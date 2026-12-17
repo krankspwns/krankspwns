@@ -369,6 +369,7 @@ function render() {
   fx = {}; newSeats.clear(); screenAnim = false; dealAnim = false; tearRows.clear(); stageEnter = false;
   renderPlayers();   // keep an open player list in step with the room
   renderSettings();
+  if (typeof syncWholeTable === 'function') syncWholeTable();
   syncEmoteUi();
   renderShop();
   syncDrinkUi();

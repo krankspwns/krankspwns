@@ -365,19 +365,23 @@ function paintCannon(g, x, y, ang, rec, spin, fuse, t) {
 // while a strike is playing the page holds still: the creatures are aimed at where the loser's card is, and a finger scroll would make them miss
 // (the attack moves the camera itself; the Skip button still works)
 { const busy = () => !!document.querySelector('.atkfx');
-  const stop = (e) => { if (busy() && !(e.target.closest && e.target.closest('.atkskip, button, .guide-ov, .drinkfx, .shop-ov, .set-ov'))) e.preventDefault(); };   // an open popup (the shop, settings, chat…) still scrolls
+  const stop = (e) => { if (busy() && !(e.target.closest && e.target.closest('.atkskip, button, .guide-ov, .drinkfx, .shop-ov, .set-ov, .arov'))) e.preventDefault(); };   // an open popup (the shop, settings, chat…) still scrolls
   for (const ev of ['wheel', 'touchmove']) document.addEventListener(ev, stop, { passive: false });
   document.addEventListener('keydown', (e) => { if (busy() && ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(e.key)) e.preventDefault(); }); }
 async function runShowdown(res) {
   const release = (id, keepCards = false) => {   // the verdict lands on that tile: the card tears, the tile turns red, the tag says LOST
     atkHeld.delete(id);
-    if (id === st.meId && tableMode()) firstPersonHit();   // the animated table: the strike lands on your own hand
     const tile = document.querySelector(`.tile[data-pid="${id}"]`), e = res.entries.find((x) => x.id === id);
+    if (id === st.meId && tableMode() && document.querySelector('.stage.armode .arena')) firstPersonHit(atkStyleOf(res), tile);   // the animated table: themed strike lands on your own hands
+    if (tableMode() && typeof arFlyPenalty === 'function') arFlyPenalty(res, id);
     if (!tile || !e) return;
     tile.classList.add('lose');
     const cards = tile.querySelector('.tcards'); if (cards && !keepCards) { cards.replaceChildren(...e.cards.map((c, ci) => tornCard(c, true, e.as ? e.as[ci] : null, 0, atkStyleOf(res)))); cards.querySelectorAll('.tcard.end').forEach((n) => n.classList.add('hitin')); }
     const tag = tile.querySelector('.tstat'); if (tag) tag.replaceWith(el('span', { class: 'tstat lost' }, icon('x', 12), t('lostTag')));
-    if (!res.losers.some((x) => atkHeld.has(x))) document.querySelectorAll('.tile .tstat.pend').forEach((n) => n.replaceWith(el('span', { class: 'tstat safe' }, icon('tick', 12), t('safeTag'))));   // the last strike landed: everyone else is safe
+    if (!res.losers.some((x) => atkHeld.has(x))) {
+      document.querySelectorAll('.tile .tstat.pend').forEach((n) => n.replaceWith(el('span', { class: 'tstat safe' }, icon('tick', 12), t('safeTag'))));   // the last strike landed: everyone else is safe
+      if (tableMode() && typeof arCallPops === 'function') arCallPops(res);
+    }
   };
   const releaseAll = () => res.losers.slice().forEach(release);
   let E = null;
@@ -389,7 +393,7 @@ async function runShowdown(res) {
     if (champ && !champs.length) champs.push(champ);
     const pairs = Array.from({ length: Math.min(3, Math.max(champs.length, targets.length)) }, (_, i) => ({ champ: champs[i % champs.length], tgt: targets[i % targets.length] }));
     const W = window.innerWidth, H = window.innerHeight, style = ATK_STYLES[(st.round * 5 + res.row * 3 + res.losers.length) % ATK_STYLES.length];
-    const blocked = !!document.querySelector('.guide-ov, .avbig') || document.hidden;
+    const blocked = !!document.querySelector('.guide-ov, .avbig, .arov') || document.hidden;
     const tileOf = (id) => document.querySelector(`.tile[data-pid="${id}"]`);
     const champTile = champ && tileOf(champ.id);
     if (!champ || !targets.length || reduceFx()) { releaseAll(); if (st) render(); return; }
@@ -408,8 +412,14 @@ async function runShowdown(res) {
     const anim = (n, f, o) => { try { return n.animate(f, o); } catch { return null; } };
     const maxScroll = () => Math.max(0, document.documentElement.scrollHeight - H);
     const docPos = (n) => { const r = n.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + window.scrollY + r.height / 2 }; };
+    const arenaEl = tableMode() ? document.querySelector('.stage.armode .arena') : null;
+    const arenaFramed = () => {
+      if (!arenaEl) return false;
+      const r = arenaEl.getBoundingClientRect();
+      return r.height <= H + 40 && r.top >= -24 && r.bottom <= H + 24;
+    };
     let scrollNow = window.scrollY;
-    const follow = (docY, rate = 0.18) => { const want = Math.max(0, Math.min(maxScroll(), docY - H * 0.45)); scrollNow += (want - scrollNow) * rate; window.scrollTo(0, scrollNow); };
+    const follow = (docY, rate = 0.18) => { if (arenaFramed()) return; const want = Math.max(0, Math.min(maxScroll(), docY - H * 0.45)); scrollNow += (want - scrollNow) * rate; window.scrollTo(0, scrollNow); };
     const vp = (pos) => ({ x: pos.x, y: pos.y - window.scrollY });
     // ---- screen effects ----
     const dimEl = mk('inset:0;width:100vw;height:100vh;background:radial-gradient(circle at 50% 45%, rgba(0,0,0,.35), rgba(0,0,0,.8));opacity:0;transition:opacity .3s ease'); dimEl.style.zIndex = '82';
@@ -440,9 +450,13 @@ async function runShowdown(res) {
     const charge = async () => {
       const cs = [...new Map(pairs.map((p) => [p.champ.id, p.champ])).values()];
       const tl0 = tileOf(cs[0].id) || champTile;
-      await panAttackCamera(docPos(tl0).y, H, tween); scrollNow = window.scrollY;
+      if (!arenaFramed()) { await panAttackCamera(docPos(tl0).y, H, tween); scrollNow = window.scrollY; }
       for (const c of cs) {
         const tl = tileOf(c.id); if (!tl) continue;
+        if (c.id === st.meId && tl.classList.contains('arhand')) {
+          tl.classList.add('champ-raise');
+          setTimeout(() => tl.classList.remove('champ-raise'), 1200);
+        }
         anim(tl, [{ boxShadow: '0 0 0 0 rgba(255,207,64,0)' }, { boxShadow: '0 0 0 5px rgba(255,207,64,.98), 0 0 70px rgba(255,207,64,.95)', offset: .4 }, { boxShadow: '0 0 0 0 rgba(255,207,64,0)' }], { duration: 950 });
         const r = tileRect(tl); for (let i = 0; i < 28; i++) E.emit({ x: r.left + rnd(0, r.width), y: r.top + rnd(0, r.height), vx: rnd(-20, 20), vy: rnd(-200, -60), g: -30, life: rnd(500, 900), s: rnd(4, 9), s1: 0, col: [255, 235, 150], col1: [255, 160, 30], drag: 0.97 });
       }
@@ -1087,7 +1101,7 @@ async function runClash(res) {
   const W = window.innerWidth, H = window.innerHeight;
   const pairs = [['🐉', '🐲'], ['🦅', '🦉'], ['🦁', '🐯'], ['🦈', '🐊']], pair = pairs[(st.round * 3 + res.row) % pairs.length];
   const tiles = [...document.querySelectorAll('.stage .tile[data-pid]')];
-  const blocked = !!document.querySelector('.guide-ov, .avbig') || document.hidden || tiles.length < 2;
+  const blocked = !!document.querySelector('.guide-ov, .avbig, .arov') || document.hidden || tiles.length < 2;
   if (reduceFx()) { atkHeld.delete('tie:' + res.row); return; }
   const fx = el('div', { class: 'atkfx' }); document.body.append(fx);
   const E = atkEngine();
@@ -1101,31 +1115,38 @@ async function runClash(res) {
   const anim = (n, f, o) => { try { return n.animate(f, o); } catch { return null; } };
   const maxScroll = () => Math.max(0, document.documentElement.scrollHeight - H);
   const docY = (n) => { const r = n.getBoundingClientRect(); return r.top + window.scrollY + r.height / 2; };
+  const arenaEl = tableMode() ? document.querySelector('.stage.armode .arena') : null;
+  const feltEl = arenaEl && arenaEl.querySelector('.arfelt');
+  const feltRect = feltEl ? feltEl.getBoundingClientRect() : null;
+  const onTable = !!(arenaEl && feltRect && feltRect.width > 0 && feltRect.top >= 0 && feltRect.bottom <= H);
   let scrollNow = window.scrollY;
-  const follow = (y, rate = 0.2) => { const want = Math.max(0, Math.min(maxScroll(), y - H * 0.45)); scrollNow += (want - scrollNow) * rate; window.scrollTo(0, scrollNow); };
+  const follow = (y, rate = 0.2) => { if (onTable) return; const want = Math.max(0, Math.min(maxScroll(), y - H * 0.45)); scrollNow += (want - scrollNow) * rate; window.scrollTo(0, scrollNow); };
   const spark = (x, y, n, cols, spd = 180, life = 700, size = [4, 9]) => E.burst(x, y, n, { spd: [spd * 0.4, spd * 1.3], life: [life * 0.6, life * 1.2], s: [size[0], size[1] * 1.8], col: [255, 230, 160], col1: [255, 110, 30], g: 80 });
   const ring = (x, y, col, sz = 140, ms = 560) => E.ring(x, y, sz * 1.15, [255, 235, 180], ms, 7);
   const shakeAll = () => { try { document.getElementById('app')?.animate([{ transform: 'none' }, { transform: 'translate(-8px,5px)' }, { transform: 'translate(8px,-4px)' }, { transform: 'translate(-5px,3px)' }, { transform: 'translate(3px)' }, { transform: 'none' }], { duration: 440 }); } catch {} };
-  const cx = W / 2, cy = H * 0.46;
+  const cx = onTable ? feltRect.left + feltRect.width / 2 : W / 2;
+  const cy = onTable ? feltRect.top + feltRect.height / 2 : H * 0.46;
   SND.play('roar');
   try {
     let first = null, last = null;
     if (!blocked) {
       first = tiles[0]; last = tiles[tiles.length - 1];
       const midY = (docY(first) + docY(last)) / 2;
-      await panAttackCamera(docY(first), H, tween); scrollNow = window.scrollY;
+      if (!onTable) { await panAttackCamera(docY(first), H, tween); scrollNow = window.scrollY; }
       anim(first, [{ boxShadow: '0 0 0 0 rgba(255,207,64,0)' }, { boxShadow: '0 0 0 4px rgba(255,207,64,.95), 0 0 46px rgba(255,207,64,.8)', offset: .4 }, { boxShadow: '0 0 0 0 rgba(255,207,64,0)' }], { duration: 800 });
       anim(last, [{ boxShadow: '0 0 0 0 rgba(255,207,64,0)' }, { boxShadow: '0 0 0 4px rgba(255,207,64,.95), 0 0 46px rgba(255,207,64,.8)', offset: .4 }, { boxShadow: '0 0 0 0 rgba(255,207,64,0)' }], { duration: 800 });
       cap.classList.add('on');
       const a = mk('font-size:72px;line-height:1;filter:drop-shadow(0 8px 12px rgba(0,0,0,.55))', pair[0]);
       const b = mk('font-size:72px;line-height:1;filter:drop-shadow(0 8px 12px rgba(0,0,0,.55))', pair[1]);
-      const ay0 = docY(first) - scrollNow;   // where the first one starts on screen
+      const fr0 = first.getBoundingClientRect(), lr0 = last.getBoundingClientRect();
+      const ax0 = onTable ? fr0.left + fr0.width / 2 : W * 0.18, ay0 = onTable ? fr0.top + fr0.height / 2 : docY(first) - scrollNow;
+      const bx0 = onTable ? lr0.left + lr0.width / 2 : W * 0.82, by0 = onTable ? lr0.top + lr0.height / 2 : H + 60;
       SND.play('swoop');
       await tween(1050, (k) => {
         const e = ease(k);
         follow(docY(first) + (midY - docY(first)) * e, 0.2);   // the screen travels from the top of the table to its middle
-        const ax = W * 0.18 + (cx - 34 - W * 0.18) * e, ay = Math.max(40, ay0 + (cy - ay0) * e) + Math.sin(k * 8) * 10;
-        const bx = W * 0.82 + (cx + 34 - W * 0.82) * e, by = H + 60 + (cy - H - 60) * e + Math.sin(k * 8 + 2) * 10;
+        const ax = ax0 + (cx - 34 - ax0) * e, ay = Math.max(40, ay0 + (cy - ay0) * e) + Math.sin(k * 8) * 10;
+        const bx = bx0 + (cx + 34 - bx0) * e, by = by0 + (cy - by0) * e + Math.sin(k * 8 + 2) * 10;
         a.style.transform = `translate(${ax - 36}px,${ay - 36}px) scale(${(0.5 + 0.6 * Math.min(1, k * 3)).toFixed(2)})`;
         b.style.transform = `translate(${bx - 36}px,${by - 36}px) scaleX(-1) scale(${(0.5 + 0.6 * Math.min(1, k * 3)).toFixed(2)})`;
         if (Math.random() < 0.6) { spark(ax, ay + 8, 1, ['#ffd23f', '#ff9a1f'], 30, 450, [6, 12]); spark(bx, by + 8, 1, ['#9fd2ff', '#fff'], 30, 450, [6, 12]); }
@@ -1138,10 +1159,10 @@ async function runClash(res) {
       anim(word, [{ transform: `translate(${cx - 100}px,${cy - 120}px) scale(.2) rotate(-8deg)`, opacity: 0 }, { transform: `translate(${cx - 100}px,${cy - 120}px) scale(1.25) rotate(-4deg)`, opacity: 1, offset: .35 }, { transform: `translate(${cx - 100}px,${cy - 130}px) scale(1) rotate(-4deg)`, opacity: 1, offset: .75 }, { transform: `translate(${cx - 100}px,${cy - 150}px) scale(1.05)`, opacity: 0 }], { duration: 1100, fill: 'forwards' });
       a.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400, delay: 200, fill: 'forwards' }); b.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400, delay: 200, fill: 'forwards' });
       await new Promise((r) => setTimeout(r, skip ? 0 : 650));
-      // settled: a handshake and a gold pulse over the whole table
+      // settled: a handshake and a gold pulse over the whole table (or center felt)
       const hs = mk('font-size:64px;line-height:1', '🤝'); anim(hs, [{ transform: `translate(${cx - 32}px,${cy}px) scale(.2)`, opacity: 0 }, { transform: `translate(${cx - 32}px,${cy - 20}px) scale(1.2)`, opacity: 1, offset: .4 }, { transform: `translate(${cx - 32}px,${cy - 60}px) scale(1)`, opacity: 0 }], { duration: 1000, fill: 'forwards' });
       spark(cx, cy, 16, ['#ffd23f', '#ff8fb8', '#7be08f', '#9fd2ff'], 200, 1100, [5, 9]);
-      document.querySelectorAll('.stage .tile').forEach((n) => anim(n, [{ boxShadow: '0 0 0 0 rgba(255,207,64,0)' }, { boxShadow: '0 0 0 3px rgba(255,207,64,.85), 0 0 26px rgba(255,207,64,.55)', offset: .4 }, { boxShadow: '0 0 0 0 rgba(255,207,64,0)' }], { duration: 900 }));
+      document.querySelectorAll('.stage .tile, .stage.armode .arfelt').forEach((n) => anim(n, [{ boxShadow: '0 0 0 0 rgba(255,207,64,0)' }, { boxShadow: '0 0 0 3px rgba(255,207,64,.85), 0 0 26px rgba(255,207,64,.55)', offset: .4 }, { boxShadow: '0 0 0 0 rgba(255,207,64,0)' }], { duration: 900 }));
       SND.play('tie');
       await new Promise((r) => setTimeout(r, skip ? 0 : 700));
     } else {   // a screen is in the way: a quick clash across the foreground
@@ -1158,14 +1179,17 @@ async function runClash(res) {
   { const y = window.scrollY; if (st) render(); window.scrollTo(0, y); }   // now the verdict chip and the results list may show
 }
 function showResult(r, view, elapsed = 0) {
+  // close any open table overview / seat peek so the player sees the live reveal and battle
+  document.querySelectorAll('.arov').forEach((o) => { if (typeof o.close === 'function') o.close(); else o.remove(); });
   // the row turns over and the cards tear first; the verdict then eases in over them
   const at = (ms) => Math.max(0, ms - elapsed);
+  const sched = (fn, ms) => (typeof arTimeout === 'function' ? arTimeout(fn, ms) : setTimeout(fn, ms));
   // the animated table turns the cards over one by one (best first); everything after waits for the last card
   const plan = tableMode() && revealPlan && revealPlan.round === view.round && revealPlan.row === r.row && !reduceFx() ? revealPlan : null;
   const cas = plan ? Math.max(0, plan.end - 700) : cascadeOf(r.entries.length);
   if (plan) {
     arSounds(plan, elapsed);
-    setTimeout(() => {   // bring the table into view for the reveal (the calls list above it can push it down)
+    sched(() => {   // bring the table into view for the reveal
       const a = document.querySelector('.stage.armode .arena'); if (!a) return;
       const r0 = a.getBoundingClientRect();
       if (r0.top < 0 || r0.bottom > window.innerHeight) window.scrollTo({ top: Math.max(0, r0.top + window.scrollY - Math.max(8, (window.innerHeight - r0.height) / 2)), behavior: 'smooth' });
@@ -1173,21 +1197,43 @@ function showResult(r, view, elapsed = 0) {
   }
   else {
     if (elapsed < 300) SND.play('flip');
-    for (let i = 1; i < r.entries.length && i * CASCADE_STEP <= CASCADE_MAX; i++) setTimeout(() => SND.play('tick'), at(i * CASCADE_STEP));   // the drumroll
+    for (let i = 1; i < r.entries.length && i * CASCADE_STEP <= CASCADE_MAX; i++) sched(() => SND.play('tick'), at(i * CASCADE_STEP));   // the drumroll
+    if (r.entries.some((e) => e.as)) sched(() => SND.play('morph'), at(520 + cas));
   }
-  if (r.entries.some((e) => e.as)) setTimeout(() => SND.play('morph'), at(520 + cas));
   const late = plan ? 1500 + plan.end : 1500;   // a phone that hears late still gets the strike while the table is turning over
   const showdown = !r.tie && r.losers.length && elapsed < late && !reduceFx();
   const clashing = r.tie && elapsed < late && !reduceFx() && r.entries.length >= 2;
-  if (r.tie && !clashing) setTimeout(() => SND.play('tie'), at(380 + cas));
-  else if (!showdown && !clashing) setTimeout(() => SND.play('tear'), at(520 + cas));   // with a showdown the tear happens when the creature lands
+  if (r.tie && !clashing) sched(() => SND.play('tie'), at(380 + cas));
+  else if (!showdown && !clashing) sched(() => SND.play('tear'), at(520 + cas));   // with a showdown the tear happens when the creature lands
+  const goShowdown = () => {
+    if (!st || st.round !== view.round) return;
+    revealPlan = null; revealSkipFn = null;
+    runShowdown(r).then(() => buildResult(r, view, 0));
+  };
+  const goClash = () => {
+    if (!st || st.round !== view.round) return;
+    revealPlan = null; revealSkipFn = null;
+    runClash(r).then(() => buildResult(r, view, 0));
+  };
+  const goVerdict = () => {
+    if (!st || st.round !== view.round) return;
+    revealPlan = null; revealSkipFn = null;
+    buildResult(r, view, Math.max(0, elapsed - 950 - cas));
+  };
   if (showdown) {   // the strongest hand's creature strikes the weakest first, then the verdict
     r.losers.forEach((id) => atkHeld.add(id));
-    setTimeout(() => { runShowdown(r).then(() => buildResult(r, view, 0)); }, at(700 + cas));
+    if (plan) revealSkipFn = () => { if (st) render(); goShowdown(); };
+    sched(goShowdown, at(700 + cas));
     return;
   }
-  if (clashing) { atkHeld.add('tie:' + r.row); setTimeout(() => { runClash(r).then(() => buildResult(r, view, 0)); }, at(700 + cas)); return; }
-  setTimeout(() => buildResult(r, view, Math.max(0, elapsed - 950 - cas)), at(950 + cas));
+  if (clashing) {
+    atkHeld.add('tie:' + r.row);
+    if (plan) revealSkipFn = () => { if (st) render(); goClash(); };
+    sched(goClash, at(700 + cas));
+    return;
+  }
+  if (plan) revealSkipFn = () => { if (st) render(); goVerdict(); };
+  sched(goVerdict, at(950 + cas));
 }
 
 function buildResult(r, view, late = 0) {
@@ -1197,44 +1243,61 @@ function buildResult(r, view, late = 0) {
   const iLose = !r.tie && r.losers.includes(meId);
   const others = r.losers.filter((id) => id !== meId).map((id) => r.entries.find((e) => e.id === id).name);
   const penalty = r.tie ? el('div', { class: 'respen big none' }, t('noPenalty')) : el('div', { class: 'respen big' }, el('small', {}, t('penalty')), '×' + r.penalty);
-  // the same torn / safe tiles as the stage, inside the pop-up (you first), sized so they all fit on screen
-  const k = r.entries[0].cards.length, n = r.entries.length;
-  const availW = Math.min(window.innerWidth * 0.92, 580) - 36, availH = window.innerHeight * 0.94 - 190;
-  let best = null;
-  for (let c = 1; c <= Math.min(n, 6); c++) {
-    const rows = Math.ceil(n / c), tw = (availW - (c - 1) * 8) / c;
-    const cw = Math.floor(Math.min(70, (tw - 16 - k * 14 - (k - 1) * 6) / k, ((availH - (rows - 1) * 8) / rows - 62) / 1.45));
-    if (!best || cw > best.cw) best = { c, cw };
-  }
-  const board = el('div', { class: 'tiles resboard', style: `--cw:${Math.max(best.cw, 14)}px; grid-template-columns: repeat(${best.c}, minmax(0, 1fr))` },
-    ...[...r.entries].sort((a, b) => (b.id === meId) - (a.id === meId)).map((e) => {
-      const lose = !r.tie && r.losers.includes(e.id), safe = !r.tie && !lose, mine = e.id === meId;
-      return el('div', { class: 'tile' + (mine ? ' me' : '') + (lose ? ' lose' : '') + (safe ? ' safe' : '') },
-        el('div', { class: 'tname' }, avatarEl(avOf(e.id), 18, lose ? 'sad' : safe ? 'happy' : '', accOf(e.id), bdOf(e.id)), el('span', { class: 'tn' }, e.name + (mine ? t('you') : ''))),
-        el('div', { class: 'tcards' }, ...(() => { const tr = tiersOf(r.row, e.cards); return e.cards.map((c, ci) => lose ? tornCard(c, true, e.as ? e.as[ci] : null, 0, atkStyleOf(r)) : cardEl(c, { up: true, as: e.as ? e.as[ci] : null, morph: !!e.as, prime: tr[ci] })); })()),
-        el('div', { class: 'tfoot' }, lose ? el('span', { class: 'tstat lost' }, icon('x', 12), t('lostTag')) : safe ? el('span', { class: 'tstat safe' }, icon('tick', 12), t('safeTag')) : ''));
-    }));
   const cm = commentFor(r);
   const extra = [cm ? el('div', { class: 'resextra' }, '🎙️ ' + cm) : '', r.hits && r.hits.length ? el('div', { class: 'resextra hit' }, t('cmCalled', { names: r.hits.join(', '), wp: r.wp || st.predWp || 3 })) : '', r.misses && r.misses.length ? el('div', { class: 'resextra miss' }, t('cmMissed', { names: r.misses.join(', '), pen: st.predPen || 1 })) : ''];
-  const box = iLose
-    ? el('div', { class: 'resbox hasboard youlose' },
-        el('div', { class: 'rf-k' }, t('rowN', { n: r.row + 1 })),
-        el('div', { class: 'resnames youlose' }, t('youLose')),
-        others.length ? el('div', { class: 'resk' }, t('alongWith', { names: others.join(' · ') })) : '',
-        penalty, ...extra, board)
-    : el('div', { class: 'resbox hasboard' },
-        el('div', { class: 'rf-k' }, t('rowN', { n: r.row + 1 })),
-        r.tie ? '' : el('div', { class: 'resk' }, t(names.length > 1 ? 'losers' : 'loser')),
-        el('div', { class: 'resnames' }, r.tie ? t('tie') : names.join(' · ')),
-        penalty, ...extra, board);
-  const o = el('div', { class: 'resfx' + (iLose ? ' lose' : '') }, iLose ? el('div', { class: 'spikes' }) : '', box);
+  const onArena = tableMode() && !!document.querySelector('.stage.armode .arena');
+  let box;
+  if (onArena) {
+    // in Animated Table mode, show a sleek floating verdict ribbon so the torn cards in your hands and the reacting table stay visible behind it
+    box = iLose
+      ? el('div', { class: 'resbox armode-box youlose' },
+          el('div', { class: 'rf-k' }, t('rowN', { n: r.row + 1 })),
+          el('div', { class: 'resnames youlose' }, t('youLose')),
+          others.length ? el('div', { class: 'resk' }, t('alongWith', { names: others.join(' · ') })) : '',
+          penalty, ...extra)
+      : el('div', { class: 'resbox armode-box' },
+          el('div', { class: 'rf-k' }, t('rowN', { n: r.row + 1 })),
+          r.tie ? '' : el('div', { class: 'resk' }, t(names.length > 1 ? 'losers' : 'loser')),
+          el('div', { class: 'resnames' }, r.tie ? t('tie') : names.join(' · ')),
+          penalty, ...extra);
+  } else {
+    // classic mode: the same torn / safe tiles as the stage, inside the pop-up (you first), sized so they all fit on screen
+    const k = r.entries[0].cards.length, n = r.entries.length;
+    const availW = Math.min(window.innerWidth * 0.92, 580) - 36, availH = window.innerHeight * 0.94 - 190;
+    let best = null;
+    for (let c = 1; c <= Math.min(n, 6); c++) {
+      const rows = Math.ceil(n / c), tw = (availW - (c - 1) * 8) / c;
+      const cw = Math.floor(Math.min(70, (tw - 16 - k * 14 - (k - 1) * 6) / k, ((availH - (rows - 1) * 8) / rows - 62) / 1.45));
+      if (!best || cw > best.cw) best = { c, cw };
+    }
+    const board = el('div', { class: 'tiles resboard', style: `--cw:${Math.max(best.cw, 14)}px; grid-template-columns: repeat(${best.c}, minmax(0, 1fr))` },
+      ...[...r.entries].sort((a, b) => (b.id === meId) - (a.id === meId)).map((e) => {
+        const lose = !r.tie && r.losers.includes(e.id), safe = !r.tie && !lose, mine = e.id === meId;
+        return el('div', { class: 'tile' + (mine ? ' me' : '') + (lose ? ' lose' : '') + (safe ? ' safe' : '') },
+          el('div', { class: 'tname' }, avatarEl(avOf(e.id), 18, lose ? 'sad' : safe ? 'happy' : '', accOf(e.id), bdOf(e.id)), el('span', { class: 'tn' }, e.name + (mine ? t('you') : ''))),
+          el('div', { class: 'tcards' }, ...(() => { const tr = tiersOf(r.row, e.cards); return e.cards.map((c, ci) => lose ? tornCard(c, true, e.as ? e.as[ci] : null, 0, atkStyleOf(r)) : cardEl(c, { up: true, as: e.as ? e.as[ci] : null, morph: !!e.as, prime: tr[ci] })); })()),
+          el('div', { class: 'tfoot' }, lose ? el('span', { class: 'tstat lost' }, icon('x', 12), t('lostTag')) : safe ? el('span', { class: 'tstat safe' }, icon('tick', 12), t('safeTag')) : ''));
+      }));
+    box = iLose
+      ? el('div', { class: 'resbox hasboard youlose' },
+          el('div', { class: 'rf-k' }, t('rowN', { n: r.row + 1 })),
+          el('div', { class: 'resnames youlose' }, t('youLose')),
+          others.length ? el('div', { class: 'resk' }, t('alongWith', { names: others.join(' · ') })) : '',
+          penalty, ...extra, board)
+      : el('div', { class: 'resbox hasboard' },
+          el('div', { class: 'rf-k' }, t('rowN', { n: r.row + 1 })),
+          r.tie ? '' : el('div', { class: 'resk' }, t(names.length > 1 ? 'losers' : 'loser')),
+          el('div', { class: 'resnames' }, r.tie ? t('tie') : names.join(' · ')),
+          penalty, ...extra, board);
+  }
+  const o = el('div', { class: 'resfx' + (iLose ? ' lose' : '') + (onArena ? ' armode-res' : '') }, iLose ? el('div', { class: 'spikes' }) : '', box);
   document.body.append(o);
   if (!r.tie) {
     if (iLose) setTimeout(() => SND.play('youlose'), 250);
     else { setTimeout(() => SND.play('names'), 250); setTimeout(() => SND.play('safe'), 700); }
   }
   if (iLose) buzz([220, 90, 220, 90, 360]);
-  setTimeout(() => { o.remove(); queueOwnCardReturn(); }, Math.max(900, 3700 - late));
+  setTimeout(() => { o.remove(); queueOwnCardReturn(); }, Math.max(900, (onArena ? 3200 : 3700) - late));
    // the host's phone says when the next row's guessing may begin
 }
 

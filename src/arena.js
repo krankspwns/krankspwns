@@ -1,13 +1,35 @@
-// ---- the animated table: your row in your hands, everyone else around the felt, and a card-by-card reveal ----
+// ---- the animated table: first-person hands holding your row, opponents seated around the felt,
+//      card-by-card reveal with center spotlight, themed first-person impacts, and live table views ----
 // A per-phone choice (Settings → Animated table). Off, the stage is the classic grid of tiles.
-// The reveal is staged from the scored row every phone already has: the best card turns over first, then the rest in a
-// shuffled order shared by every phone, while a danger marker hops to whoever is losing so far. The showdown then
-// strikes the loser's seat; if that is you, the hit lands on your own hand.
 const tableMode = () => ui.table !== false;
-let revealPlan = null;   // { round, row, t0, at: { pid: ms }, order, end, steps } for the latest scored row
-const AR_FLIP = 440;     // one card turning over
+let revealPlan = null;     // { round, row, t0, at: { pid: ms }, order, end, steps, res, view }
+let revealSkipFn = null;   // callback registered by showResult() to jump straight to battle/verdict
+let myRowsOpen = false;    // compact "My 4 rows" drawer toggle inside the table
+const arTimers = new Set();
+const AR_FLIP = 440;       // one card turning over
+const HAND_PENALTY_V = { flush: 2, triple: 3, sflush: 4, royal: 5 };
 const arStart = (row) => ROWS.slice(0, row).reduce((a, n) => a + n, 0);
 const arUp = (p, row) => { const cs = (p.board || []).slice(arStart(row), arStart(row) + ROWS[row]); return cs.length > 0 && cs.every((c) => c && c.up); };
+
+function arTimeout(fn, ms) {
+  const id = setTimeout(() => { arTimers.delete(id); fn(); }, Math.max(0, ms));
+  arTimers.add(id);
+  return id;
+}
+function arClearTimers() {
+  for (const id of arTimers) clearTimeout(id);
+  arTimers.clear();
+}
+function arCancelReveal(clearHeld = false) {
+  arClearTimers();
+  revealPlan = null;
+  revealSkipFn = null;
+  if (clearHeld) atkHeld.clear();
+}
+const arLag = () => (revealPlan ? Date.now() - revealPlan.t0 : Infinity);
+const arPlanFor = (row) => (revealPlan && st && revealPlan.round === st.round && revealPlan.row === row && !reduceFx() && arLag() < revealPlan.end + 250 ? revealPlan : null);
+const arRevealActive = () => !!(revealPlan && st && revealPlan.round === st.round && !reduceFx() && arLag() < revealPlan.end + 250);
+const arRevealExtra = (row) => (revealPlan && st && revealPlan.round === st.round && revealPlan.row === row && !reduceFx() ? revealPlan.end + 1200 : 0);
 
 // who would lose if only these entries were on the table (nobody while it is still level)
 function arLosers(row, list) {
@@ -17,17 +39,25 @@ function arLosers(row, list) {
   else { const s = (e) => strengthOf({ row }, e), lo = Math.min(...list.map(s)); out = list.filter((e) => s(e) === lo); }
   return out.length === list.length ? [] : out.map((e) => e.id);
 }
-// the penalty the cards on show have built so far (Aces, 2s and exact 10.5s double it); row 4 is only known at the end
+// the penalty the cards on show have built so far (Aces, 2s, exact 10.5s, and Row 4 strong hands by non-losers)
 function arPot(row, list, mult) {
-  const n = row === 0 ? list.filter((e) => e.val === 14).length : row === 1 ? list.filter((e) => e.val === 2).length : row === 2 ? list.filter((e) => e.total === 10.5).length : -1;
-  return n < 0 ? null : Math.ceil((n ? n * 2 : 1) * mult);
+  if (!list.length) return null;
+  if (row === 3) {
+    const curLos = arLosers(3, list);
+    const bonus = list.reduce((a, e) => a + (curLos.includes(e.id) ? 0 : HAND_PENALTY_V[e.hand] || 0), 0);
+    return Math.ceil((bonus || 1) * mult);
+  }
+  const n = row === 0 ? list.filter((e) => e.val === 14).length : row === 1 ? list.filter((e) => e.val === 2).length : list.filter((e) => e.total === 10.5).length;
+  return Math.ceil((n ? n * 2 : 1) * mult);
 }
 function arSeeded(str) {
   let h = 7; for (const ch of str) h = (h * 31 + ch.charCodeAt(0)) % 2147483647;
   if (h <= 0) h += 2147483646;
   return () => (h = (h * 16807) % 2147483647) / 2147483647;
 }
-// plan the reveal of a freshly scored row. Cards that were already face up (players who opened their own) stay put.
+// plan the reveal of a freshly scored row. Cards that were already face up stay put.
+// Best card flips first (sets the bar); remaining cards use a shared deterministic shuffle with at least one
+// eventual loser nudged into the second half at larger tables so the danger skull hops with real suspense.
 function planReveal(r, view, prev, elapsed) {
   const wasUp = new Set(prev ? prev.players.filter((p) => arUp(p, r.row)).map((p) => p.id) : []);
   const s = (e) => strengthOf(r, e);
@@ -35,25 +65,47 @@ function planReveal(r, view, prev, elapsed) {
   const best = hidden.reduce((a, e) => (!a || s(e) > s(a) ? e : a), null);
   const rest = hidden.filter((e) => e !== best), rnd = arSeeded(view.code + ':' + view.round + ':' + r.row);
   for (let i = rest.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [rest[i], rest[j]] = [rest[j], rest[i]]; }
+  if (!r.tie && rest.length >= 4) {
+    const half = Math.floor(rest.length / 2);
+    const hasLateLoser = rest.slice(half).some((e) => r.losers.includes(e.id));
+    if (!hasLateLoser) {
+      const earlyIdx = rest.findIndex((e) => r.losers.includes(e.id));
+      if (earlyIdx >= 0) {
+        const swapTo = half + Math.floor(rnd() * (rest.length - half));
+        [rest[earlyIdx], rest[swapTo]] = [rest[swapTo], rest[earlyIdx]];
+      }
+    }
+  }
   const order = best ? [best, ...rest] : [];
-  const step = Math.max(260, Math.min(520, 2600 / Math.max(1, rest.length)));
-  const at = {}; let tt = 700;
+  const step = Math.max(280, Math.min(540, 2600 / Math.max(1, rest.length)));
+  const at = {}; let tt = 650;
   order.forEach((e, i) => { at[e.id] = tt; tt += i === 0 ? 820 : step; });
   const end = order.length ? at[order[order.length - 1].id] + AR_FLIP + 420 : 400;
   const mult = ((view.settings || {}).mult) || 1, shown = r.entries.filter((e) => wasUp.has(e.id));
   const steps = [{ t: 0, los: arLosers(r.row, shown), pot: shown.length ? arPot(r.row, shown, mult) : null }];
-  order.forEach((e) => { shown.push(e); steps.push({ t: at[e.id] + AR_FLIP / 2, los: arLosers(r.row, shown), pot: arPot(r.row, shown, mult) }); });
-  steps[steps.length - 1].pot = r.tie ? null : r.penalty;   // the last card settles the real penalty (row 4's strong hands included)
-  return { round: view.round, row: r.row, t0: Date.now() - elapsed, at, order: order.map((e) => e.id), end, steps };
+  order.forEach((e) => { shown.push(e); steps.push({ t: at[e.id] + AR_FLIP / 2, los: arLosers(r.row, shown), pot: arPot(r.row, shown, mult), pid: e.id }); });
+  steps[steps.length - 1].pot = r.tie ? 'tie' : r.penalty;   // settle the final penalty or tie cleanly
+  return { round: view.round, row: r.row, t0: Date.now() - elapsed, at, order: order.map((e) => e.id), end, steps, res: r };
 }
-const arLag = () => (revealPlan ? Date.now() - revealPlan.t0 : Infinity);
-const arPlanFor = (row) => (revealPlan && st && revealPlan.round === st.round && revealPlan.row === row && !reduceFx() && arLag() < revealPlan.end + 300 ? revealPlan : null);
-// the sounds of the reveal, on the same clock as the pictures
+// the sounds of the reveal, tracked so they cancel cleanly on skip/switch/new round
 function arSounds(plan, lag) {
-  const later = (ms, name) => { if (ms - lag >= -60) setTimeout(() => SND.play(name), Math.max(0, ms - lag)); };
-  later(80, 'whoosh');
-  plan.order.forEach((id, i) => later(plan.at[id], i === 0 ? 'flip' : 'tick'));
-  plan.steps.forEach((s, i) => { const was = i ? plan.steps[i - 1].pot : null; if (i && s.pot != null && was != null && s.pot > was) later(s.t + 60, 'chime'); });
+  const later = (ms, name) => { if (ms - lag >= -60) arTimeout(() => SND.play(name), Math.max(0, ms - lag)); };
+  later(60, 'whoosh');
+  plan.order.forEach((id, i) => {
+    later(plan.at[id], i === 0 ? 'flip' : 'tick');
+    const e = plan.res && plan.res.entries.find((x) => x.id === id);
+    if (e && e.as) later(plan.at[id] + AR_FLIP + 80, 'morph');
+  });
+  plan.steps.forEach((s, i) => {
+    const was = i ? plan.steps[i - 1].pot : null;
+    if (i && typeof s.pot === 'number' && typeof was === 'number' && s.pot > was) later(s.t + 60, 'chime');
+  });
+}
+function arSkipReveal() {
+  const fn = revealSkipFn;
+  arCancelReveal(false);
+  if (fn) fn();
+  else if (st) render();
 }
 function arAnim(node, frames, opts) { try { return node.animate(frames, opts); } catch { return null; } }
 // show a node from a to b (ms after the reveal began); b = Infinity keeps it
@@ -61,7 +113,7 @@ function arWindow(node, a, b, lag, pop = true) {
   if (b !== Infinity && lag >= b + 160) { node.style.display = 'none'; return; }
   if (lag < a + 300) {
     node.style.opacity = '0';
-    arAnim(node, pop ? [{ opacity: 0, transform: 'scale(1.8)' }, { opacity: 1, transform: 'scale(1)' }] : [{ opacity: 0 }, { opacity: 1 }], { duration: 280, delay: a - lag, easing: 'cubic-bezier(.2,1.4,.4,1)', fill: 'forwards' });
+    arAnim(node, pop ? [{ opacity: 0, transform: 'scale(1.35)' }, { opacity: 1, transform: 'scale(1)' }] : [{ opacity: 0 }, { opacity: 1 }], { duration: 240, delay: a - lag, easing: 'cubic-bezier(.2,1.35,.4,1)', fill: 'forwards' });
   }
   if (b !== Infinity) arAnim(node, [{ opacity: 1 }, { opacity: 0 }], { duration: 150, delay: b - lag, fill: 'forwards' });
 }
@@ -81,25 +133,71 @@ function arValue(res, pid) {
   const e = res && res.entries.find((x) => x.id === pid);
   if (!e) return null;
   if (res.row === 2) return e.bust ? { txt: t('arBust', { n: e.total }), cls: 'bad' } : { txt: String(e.total), cls: e.total === 10.5 ? 'top' : '' };
-  if (res.row === 3) return { txt: t('gh_' + e.hand), cls: (HAND_PENALTY_C[e.hand] ? 'top' : e.hand === 'none' ? 'dim' : '') };
+  if (res.row === 3) return { txt: t('gh_' + e.hand), cls: (HAND_PENALTY_V[e.hand] ? 'top' : e.hand === 'none' ? 'dim' : '') };
   return null;
 }
-const HAND_PENALTY_C = { flush: 1, triple: 1, sflush: 1, royal: 1 };
 
-// how the seats sit: as few tiers as keep the cards readable
-function arLayout(n, row, W) {
-  const k = ROWS[row], cap = (W > 700 ? [80, 80, 64, 54] : [62, 62, 50, 42])[row];
-  let best = null;
-  for (let tiers = 1; tiers <= 4; tiers++) {
-    const per = Math.max(1, Math.ceil(n / tiers)), sw = Math.min(190, (W - (per - 1) * 8) / per);
-    const full = (sw - 14 - (k - 1) * 4) / k, ov = (sw - 14) / (1 + 0.62 * (k - 1));
-    const overlap = k > 1 && full < 30;
-    const cw = Math.floor(Math.min(cap, overlap ? ov : full));
-    const pick = { tiers, per, sw, cw, overlap };
-    if (!best || cw > best.cw + 2) best = pick;
-    if (cw >= 34 || (row < 2 && cw >= 30)) { best = pick; break; }
+// ---- illustrated first-person hands gripping the bottom corners of your card fan ----
+// Split into back layer (palms & curled fingers behind cards) and front layer (thumbs resting on lower outer corners)
+// so card rank/suit indices at top-left and center pips remain 100% readable on 1, 2, and 3 cards.
+function arHandSvg(side, layer) {
+  const flip = side === 'r' ? ' transform="translate(120 0) scale(-1 1)"' : '';
+  if (layer === 'back') {
+    return uniqSvg(`<svg class="arhg arhg-${side} arhg-back" viewBox="0 0 120 130" aria-hidden="true">
+      <defs>
+        <linearGradient id="ahSkinB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3c6a0"/><stop offset=".55" stop-color="#d79b6f"/><stop offset="1" stop-color="#9e623f"/></linearGradient>
+        <linearGradient id="ahSkinSh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c6895e"/><stop offset="1" stop-color="#7c482c"/></linearGradient>
+        <linearGradient id="ahCuff" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c3554"/><stop offset="1" stop-color="#111629"/></linearGradient>
+      </defs>
+      <g${flip}>
+        <path d="M58 28c14-4 28 2 34 14 5 10 2 22-8 27l-24 10z" fill="url(#ahSkinSh)" stroke="#5f341c" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M54 44c17-3 32 4 37 16 4 10 0 21-10 25l-27 8z" fill="url(#ahSkinB)" stroke="#6c3c22" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M48 63c18-2 32 5 36 16 3 9-2 19-12 22l-26 6z" fill="url(#ahSkinB)" stroke="#6c3c22" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M12 130l6-34c4-22 18-38 38-40l20 14c7 14 2 34-10 46l-10 14z" fill="url(#ahSkinB)" stroke="#6c3c22" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M2 130l8-28c12-6 36-4 48 6l-6 22z" fill="url(#ahCuff)" stroke="#d4a74b" stroke-width="2"/>
+        <path d="M10 105c12-4 32-3 44 5" fill="none" stroke="#ffe5a0" stroke-width="1.6" opacity=".75"/>
+      </g>
+    </svg>`);
   }
-  return best;
+  return uniqSvg(`<svg class="arhg arhg-${side} arhg-front" viewBox="0 0 120 130" aria-hidden="true">
+    <defs>
+      <linearGradient id="ahThumb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbd6b6"/><stop offset=".5" stop-color="#e3a97e"/><stop offset="1" stop-color="#b1724c"/></linearGradient>
+      <linearGradient id="ahNail" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3ea"/><stop offset="1" stop-color="#e7bfa4"/></linearGradient>
+    </defs>
+    <g${flip}>
+      <path d="M16 112c2-19 15-34 32-42 15-7 31-8 39-1 8 7 6 19-5 27-11 8-22 11-31 19l-8 15H14z" fill="url(#ahThumb)" stroke="#6c3c22" stroke-width="2.2" stroke-linejoin="round"/>
+      <path d="M58 68c9-3 19-2 23 3 3 4 1 11-6 15-6 3-13 2-16-2-4-5-5-13-1-16z" fill="url(#ahNail)" opacity=".85"/>
+      <path d="M35 84c6-4 14-7 21-9" fill="none" stroke="#fff3e6" stroke-width="2.4" stroke-linecap="round" opacity=".55"/>
+      <path d="M40 94c5 2 9 5 11 10" fill="none" stroke="#9e623f" stroke-width="1.6" stroke-linecap="round" opacity=".5"/>
+    </g>
+  </svg>`);
+}
+
+// how opponents sit around the far side: 1 arc for up to 5 opponents, 2 arcs max for 6-11 (never 4 flat stacked rows)
+function arLayout(n, row, W) {
+  const k = ROWS[row];
+  const tiers = n <= 5 ? 1 : 2;
+  const frontN = tiers === 1 ? n : Math.ceil(n / 2);
+  const backN = tiers === 1 ? 0 : n - frontN;
+  const maxPer = Math.max(frontN, backN, 1);
+  const cap = (W > 700 ? [74, 74, 58, 48] : [56, 56, 44, 36])[row];
+  const gap = W < 420 ? 5 : 8;
+  const sw = Math.min(182, (W - (maxPer - 1) * gap) / maxPer);
+  const full = (sw - 12 - (k - 1) * 3) / k;
+  const ov = (sw - 12) / (1 + 0.54 * (k - 1));
+  const overlap = k > 1 && full < 26;
+  const cw = Math.max(18, Math.floor(Math.min(cap, overlap ? ov : full)));
+  return { tiers, frontN, backN, sw, cw, overlap };
+}
+
+// four tiny row-result pips on each seat so players can track the whole round at a glance
+function arRowPips(p, curRow) {
+  const rev = Object.fromEntries(revealedResults().map((r) => [r.row, r]));
+  return el('div', { class: 'arpips', 'aria-hidden': 'true' }, ...[0, 1, 2, 3].map((r) => {
+    const rr = rev[r];
+    const cls = rr ? (rr.tie ? 'tie' : rr.losers.includes(p.id) ? 'lose' : 'safe') : (r === curRow ? 'now' : '');
+    return el('i', { class: 'arpip ' + cls });
+  }));
 }
 
 function tableScene(active, c) {
@@ -108,24 +206,29 @@ function tableScene(active, c) {
   const plan = res ? arPlanFor(row) : null, lag = plan ? arLag() : Infinity;
   const meI = active.findIndex((p) => p.id === st.meId), me = meI >= 0 ? active[meI] : null;
   const others = meI >= 0 ? [...active.slice(meI + 1), ...active.slice(0, meI)] : active;   // clockwise from your left
-  const W = Math.min(900, (document.getElementById('app').clientWidth || window.innerWidth) - (isLandscape() ? 300 : 40));
+  const W = Math.min(900, (document.getElementById('app').clientWidth || window.innerWidth) - (isLandscape() ? 300 : 32));
   const held = !!res && (res.losers.some((id) => atkHeld.has(id)) || (res.tie && atkHeld.has('tie:' + res.row)) || !!plan);
   const cellsOf = (p) => p.board.slice(start, start + k);
 
-  // the cards of one seat (or your hand), with their reveal when it is still to come
-  const cardsOf = (p, mine) => {
-    const loseReal = !!res && !res.tie && res.losers.includes(p.id), lose = loseReal && !held;
+  // the cards of one seat (or your hand), with synced flip & joker morph animations
+  const cardsOf = (p, mine, forSpotlight = false) => {
+    const loseReal = !!res && !res.tie && res.losers.includes(p.id), lose = loseReal && !held && !forSpotlight;
     const cells = cellsOf(p);
     const tiers = tiersOf(row, cells.map((cell) => cell && cell.up && cell.c !== '?' ? cell.c : null));
-    const at = plan ? plan.at[p.id] : undefined, flipping = at !== undefined && lag < at + AR_FLIP;
+    const at = plan ? plan.at[p.id] : undefined, flipping = !forSpotlight && at !== undefined && lag < at + AR_FLIP;
     const wrap = el('div', { class: 'tcards', 'data-k': String(k) });
     cells.forEach((cell, i) => {
       const known = !!cell && cell.c !== '?', vis = known && (cell.up || mine);
       const as = vis && res ? effOf(res, p.id, i) : null;
       if (vis && lose) { wrap.append(tornCard(cell.c, tearNow, as, 0, res ? atkStyleOf(res) : '')); return; }
       if (!vis) { wrap.append(cardEl('?', {})); return; }
-      const f = !flipping && fx[p.id + ':' + (start + i)];
-      const front = cardEl(cell.c, { up: true, extra: f ? 'fx-' + f : '', as, morph: !!as && tearNow, prime: cell.up ? tiers[i] : '', onclick: mine && isCurrent && !res && !guessing ? () => act('flipRow', { row, up: !arUp(p, row) }) : null });
+      const f = !flipping && !forSpotlight && fx[p.id + ':' + (start + i)];
+      const doMorph = !!as && (forSpotlight || (plan ? at !== undefined : tearNow));
+      const front = cardEl(cell.c, { up: true, extra: f ? 'fx-' + f : '', as, morph: doMorph, prime: cell.up ? tiers[i] : '', onclick: !forSpotlight && mine && isCurrent && !res && !guessing ? () => act('flipRow', { row, up: !arUp(p, row) }) : null });
+      if (doMorph && plan && at !== undefined) {
+        const md = forSpotlight ? 180 : Math.max(0, at - lag + AR_FLIP + 80);
+        front.style.setProperty('--md', md + 'ms');
+      }
       if (mine && !cell.up && !res) front.classList.add('peek');
       if (flipping && !mine) {
         const back = cardEl('?', {}), w = el('span', { class: 'arflip' + (plan.order[0] === p.id ? ' best' : '') }, back, front);
@@ -133,7 +236,7 @@ function tableScene(active, c) {
         arAnim(front, [{ transform: 'perspective(600px) rotateY(-90deg)' }, { transform: 'perspective(600px) rotateY(0)' }], { duration: AR_FLIP / 2, delay: at - lag + AR_FLIP / 2, easing: 'ease-out', fill: 'backwards' });
         wrap.append(w);
       } else if (flipping && mine) {   // you knew your card all along: it lifts out of your hand as the table sees it
-        arAnim(front, [{ transform: 'translateY(0)', filter: 'brightness(1)' }, { transform: 'translateY(-18px) scale(1.06)', filter: 'brightness(1.35)', offset: .4 }, { transform: 'translateY(0)', filter: 'brightness(1)' }], { duration: 640, delay: at - lag, easing: 'ease-out' });
+        arAnim(front, [{ transform: 'translateY(0)', filter: 'brightness(1)' }, { transform: 'translateY(-16px) scale(1.06)', filter: 'brightness(1.3)', offset: .4 }, { transform: 'translateY(0)', filter: 'brightness(1)' }], { duration: 640, delay: at - lag, easing: 'ease-out' });
         wrap.append(front);
       } else wrap.append(front);
     });
@@ -149,10 +252,10 @@ function tableScene(active, c) {
     const up = arUp(p, row);
     return el('span', { class: 'tstat ' + (up ? 'open' : 'wait') }, ...(up ? [icon('tick', 12), t('openedState')] : [t('hiddenState')]));
   };
-  const extrasOf = (p, node) => {   // the danger marker while the cards turn over, and the value once they are known
-    if (plan) for (const [a, b] of arDangerSpans(plan, p.id)) { const d = el('i', { class: 'ardanger', 'aria-hidden': 'true' }, el('b', {}, '💀')); node.append(d); arWindow(d, a, b, lag); }
+  const extrasOf = (p, dangerHost, valHost = dangerHost) => {   // the danger marker while the cards turn over, and the value once they are known
+    if (plan) for (const [a, b] of arDangerSpans(plan, p.id)) { const d = el('i', { class: 'ardanger', 'aria-hidden': 'true' }, el('b', {}, '💀')); dangerHost.append(d); arWindow(d, a, b, lag); }
     const v = res && arValue(res, p.id);
-    if (v) { const lbl = el('span', { class: 'arval ' + v.cls }, v.txt); node.append(lbl); if (plan) { const at = plan.at[p.id]; if (at !== undefined) arWindow(lbl, at + AR_FLIP, Infinity, lag); } }
+    if (v) { const lbl = el('span', { class: 'arval ' + v.cls }, v.txt); valHost.append(lbl); if (plan) { const at = plan.at[p.id]; if (at !== undefined) arWindow(lbl, at + AR_FLIP, Infinity, lag); } }
   };
   const votesOf = (p) => {
     const voters = picks ? active.filter((q) => picks[q.id] === p.id) : [];
@@ -163,88 +266,212 @@ function tableScene(active, c) {
       verdict ? el('span', { class: 'tvv' }, icon(verdict === 'right' ? 'check' : 'x', 10)) : '');
   };
 
-  // ---- the seats around the far side of the table ----
+  // ---- opponents seated in 1 or 2 curved arcs around the far side of the felt ----
   const L = arLayout(Math.max(1, others.length), row, W);
-  const seatsEl = el('div', { class: 'arseats' });
-  const tierOf = [];
-  for (let i = 0; i < L.tiers; i++) tierOf.push(others.slice(i * L.per, (i + 1) * L.per));
-  tierOf.filter((x) => x.length).forEach((list, ti, all) => {
+  const seatsEl = el('div', { class: 'arseats' + (L.tiers === 2 ? ' two' : '') });
+  const tierLists = L.tiers === 1 ? [others] : [others.slice(0, L.backN), others.slice(L.backN)];
+  tierLists.filter((x) => x.length).forEach((list, ti, all) => {
     const back = ti < all.length - 1, cw = Math.max(18, Math.floor(L.cw * (back ? 0.92 : 1)));
     const tier = el('div', { class: 'artier' + (back ? ' back' : ''), style: `--cw:${cw}px` });
     list.forEach((p, i) => {
       const m = list.length, x = m > 1 ? (i - (m - 1) / 2) / ((m - 1) / 2) : 0;
       const { wrap, lose, loseReal } = cardsOf(p, false);
       const safe = !!res && !res.tie && !loseReal && !held;
+      const pts = roundPts(p.id);
+      const lift = (1 - x * x) * (back ? 12 : 24);
+      const tilt = x * (back ? 5 : 8);
       const seat = el('div', { class: 'tile aseat' + (L.overlap ? ' ov' : '') + (lose ? ' lose' : '') + (safe ? ' safe' : '') + (arUp(p, row) ? ' opened' : ''),
-        style: `--lift:${((1 - x * x) * (back ? 10 : 16)).toFixed(1)}px; --tilt:${(x * 3).toFixed(1)}deg; max-width:${Math.floor(L.sw)}px` },
-        el('div', { class: 'arwho' }, avatarEl(p.avatar, back ? 26 : 30, lose ? 'sad' : safe ? 'happy' : '', p.acc, p.bd), el('span', { class: 'tn' }, p.name), p.isHost ? el('span', { class: 'arhost', title: t('host') }, '★') : ''),
-        wrap, el('div', { class: 'arfoot' }, statusOf(p, lose, loseReal), votesOf(p)));
+        role: 'button', tabindex: 0, title: p.name + ' · ' + t('arTapSeat'),
+        onclick: () => openSeatPeek(p.id, active),
+        onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openSeatPeek(p.id, active); } },
+        style: `--lift:${lift.toFixed(1)}px; --tilt:${tilt.toFixed(1)}deg; max-width:${Math.floor(L.sw)}px` },
+        el('div', { class: 'arwho' },
+          avatarEl(p.avatar, back ? 26 : 30, lose ? 'sad' : safe ? 'happy' : '', p.acc, p.bd),
+          el('span', { class: 'tn' }, p.name),
+          p.isHost ? el('span', { class: 'arhost', title: t('host') }, '★') : '',
+          pts ? el('span', { class: 'arpts', title: t('tptsTip') }, '×' + pts) : ''),
+        arRowPips(p, row),
+        wrap,
+        el('div', { class: 'arfoot' }, statusOf(p, lose, loseReal), votesOf(p)));
       seat.dataset.pid = p.id;
       extrasOf(p, seat);
-      if (plan && plan.at[p.id] !== undefined && lag < plan.at[p.id] + AR_FLIP) arAnim(seat, [{ scale: 1 }, { scale: 1.07 }, { scale: 1 }], { duration: 520, delay: plan.at[p.id] - lag, easing: 'ease-out' });
+      if (plan && plan.at[p.id] !== undefined && lag < plan.at[p.id] + AR_FLIP) {
+        arAnim(seat, [{ scale: 1, filter: 'brightness(1)' }, { scale: 1.12, filter: 'brightness(1.25)' }, { scale: 1, filter: 'brightness(1)' }], { duration: 540, delay: plan.at[p.id] - lag, easing: 'ease-out' });
+      }
       tier.append(seat);
     });
     seatsEl.append(tier);
   });
 
-  // ---- the middle of the felt: the row, then the penalty building up ----
+  // ---- the center of the felt: calm table emblem before opening, then live spotlight + escalating pot ----
   const centre = el('div', { class: 'arcentre' });
   if (res) {
     const pot = el('div', { class: 'arpot' });
     if (plan) {
       const spans = [];
-      plan.steps.forEach((s) => { if (s.pot == null) return; const last = spans[spans.length - 1]; if (last && last.v === s.pot) return; if (last) last.b = s.t; spans.push({ v: s.pot, a: s.t, b: Infinity }); });
+      plan.steps.forEach((s) => {
+        if (s.pot == null) return;
+        const last = spans[spans.length - 1];
+        if (last && last.v === s.pot) return;
+        if (last) last.b = s.t;
+        spans.push({ v: s.pot, a: s.t, b: Infinity });
+      });
       if (!spans.length) pot.append(el('span', { class: 'arpv q' }, '×?'));
-      for (const sp of spans) { const n = el('span', { class: 'arpv' + (sp.v > 1 ? ' hot' : '') }, '×' + sp.v); pot.append(n); arWindow(n, sp.a, sp.b, lag); }
+      for (const sp of spans) {
+        const isTie = sp.v === 'tie';
+        const n = el('span', { class: 'arpv' + (isTie ? ' tie' : sp.v > 1 ? ' hot' : '') }, isTie ? t('tie') : '×' + sp.v);
+        pot.append(n); arWindow(n, sp.a, sp.b, lag);
+      }
       if (spans.length && spans[0].a > 0) { const q = el('span', { class: 'arpv q' }, '×?'); pot.append(q); arWindow(q, 0, spans[0].a, lag, false); }
-    } else pot.append(el('span', { class: 'arpv' + (res.penalty > 1 ? ' hot' : '') }, res.tie ? t('tie') : '×' + res.penalty));
+    } else pot.append(el('span', { class: 'arpv' + (res.tie ? ' tie' : res.penalty > 1 ? ' hot' : '') }, res.tie ? t('tie') : '×' + res.penalty));
     centre.append(el('span', { class: 'arck' }, t('penalty')), pot);
   } else {
     const opened = active.filter((p) => arUp(p, row)).length;
-    centre.append(el('span', { class: 'arck' }, t('rowN', { n: row + 1 })), el('span', { class: 'arcrule' }, t('rule' + (row + 1))), el('span', { class: 'arcount' }, t('openedN', { n: opened, total: active.length })));
+    centre.append(
+      el('span', { class: 'arcrest', 'aria-hidden': 'true' }, '♛'),
+      el('span', { class: 'arcount' }, t('openedN', { n: opened, total: active.length })));
   }
-  const felt = el('div', { class: 'arfelt' }, centre);
 
-  // ---- your own cards, held in your hands ----
+  // center flip spotlight during reveal: enlarges each flipping seat's card(s) so 12-player 320px Row 4 is crystal clear
+  let spotlight = '';
+  if (plan && plan.order.length) {
+    spotlight = el('div', { class: 'arspot-stage', 'aria-hidden': 'true' });
+    plan.order.forEach((pid, idx) => {
+      const p = active.find((x) => x.id === pid); if (!p) return;
+      const tStart = plan.at[pid] + AR_FLIP * 0.35;
+      const nextPid = plan.order[idx + 1];
+      const tEnd = nextPid !== undefined ? plan.at[nextPid] + AR_FLIP * 0.2 : plan.end + 100;
+      if (lag >= tEnd + 160) return;
+      const step = plan.steps.find((s) => s.pid === pid);
+      const inDanger = step && step.los.includes(pid);
+      const isBest = idx === 0;
+      const val = arValue(res, pid);
+      const badge = isBest ? el('span', { class: 'arsp-tag best' }, '★ ' + t('arBestCard'))
+        : inDanger ? el('span', { class: 'arsp-tag bad' }, '💀 ' + t('arInDanger'))
+        : val ? el('span', { class: 'arsp-tag ' + val.cls }, val.txt) : '';
+      const { wrap } = cardsOf(p, p.id === st.meId, true);
+      const item = el('div', { class: 'arspot' + (isBest ? ' best' : inDanger ? ' bad' : '') },
+        el('div', { class: 'arsp-who' }, avatarEl(p.avatar, 24, '', p.acc, p.bd), el('b', {}, p.name), badge),
+        wrap);
+      spotlight.append(item);
+      arWindow(item, tStart, tEnd, lag, true);
+    });
+  }
+  const felt = el('div', { class: 'arfelt' + (plan ? ' live' : '') }, centre, spotlight);
+
+  // ---- your own cards, held in your illustrated first-person hands at the bottom edge ----
   let hand = '';
   if (me) {
-    const cwH = Math.floor(Math.min([112, 112, 96, 84][row], (W - 40 - (k - 1) * 12) / k * 0.92));
+    const cwH = Math.floor(Math.min([106, 106, 88, 76][row], (W - 52 - (k - 1) * 10) / k * 0.9));
     const { wrap, lose, loseReal } = cardsOf(me, true);
-    const safe = !!res && !res.tie && !loseReal && !held, up = arUp(me, row);
-    hand = el('div', { class: 'tile arhand me' + (lose ? ' lose' : '') + (safe ? ' safe' : ''), style: `--cw:${cwH}px` },
-      wrap,
+    const safe = !!res && !res.tie && !loseReal && !held, up = arUp(me, row), myPts = roundPts(me.id);
+    const stageWrap = el('div', { class: 'arhand-stage', 'data-k': String(k) });
+    const handsBack = el('div', { class: 'arhands-back', 'aria-hidden': 'true' });
+    handsBack.innerHTML = arHandSvg('l', 'back') + arHandSvg('r', 'back');
+    const handsFront = el('div', { class: 'arhands-front', 'aria-hidden': 'true' });
+    handsFront.innerHTML = arHandSvg('l', 'front') + arHandSvg('r', 'front');
+    stageWrap.append(handsBack, wrap, handsFront);
+    const valSlot = el('div', { class: 'arhval' });
+    extrasOf(me, stageWrap, valSlot);
+    // lift your hands slightly forward when your card presents during the reveal
+    if (plan && plan.at[me.id] !== undefined && lag < plan.at[me.id] + AR_FLIP) {
+      arAnim(stageWrap, [{ transform: 'translateY(0)' }, { transform: 'translateY(-14px) scale(1.03)', offset: .4 }, { transform: 'translateY(0)' }], { duration: 680, delay: plan.at[me.id] - lag, easing: 'ease-out' });
+    }
+    hand = el('div', { class: 'tile arhand me' + (lose ? ' lose' : '') + (safe ? ' safe' : '') + (!res && !up ? ' peeking' : ' presenting'), style: `--cw:${cwH}px` },
+      stageWrap,
+      valSlot.childNodes.length ? valSlot : '',
       el('div', { class: 'arhfoot' },
-        avatarEl(me.avatar, 26, lose ? 'sad' : safe ? 'happy' : '', me.acc, me.bd),
+        avatarEl(me.avatar, 24, lose ? 'sad' : safe ? 'happy' : '', me.acc, me.bd),
         el('span', { class: 'tn' }, t('arYou')),
+        myPts ? el('span', { class: 'arpts', title: t('tptsTip') }, '×' + myPts) : '',
+        arRowPips(me, row),
         !res && !up ? el('span', { class: 'aronly' }, icon('eye', 12), t('arOnlyYou')) : statusOf(me, lose, loseReal),
         votesOf(me),
         isCurrent && !res ? el('button', { class: 'ghost tflip', disabled: guessing, onclick: () => act('flipRow', { row, up: !up }) }, up ? t('flipDown') : t('flipUp')) : ''));
     hand.dataset.pid = me.id;
-    extrasOf(me, hand);
   }
 
-  const tools = el('div', { class: 'artools' }, el('button', { type: 'button', class: 'ghost arwhole', onclick: () => openWholeTable(active) }, icon('cards', 15), t('arWhole')));
-  return el('div', { class: 'arena' + (others.length ? '' : ' solo') }, tools, seatsEl, felt, hand);
+  // compact collapsible "My 4 rows" mini-strip so you can check what you set up for upcoming rows anytime
+  let myRowsStrip = '';
+  if (me && myRowsOpen) {
+    const rev = Object.fromEntries(revealedResults().map((r) => [r.row, r]));
+    myRowsStrip = el('div', { class: 'armyrows' }, ...ROWS.map((n, r) => {
+      const rr = rev[r], lost = !!rr && !rr.tie && rr.losers.includes(me.id);
+      const cells = me.board.slice(arStart(r), arStart(r) + n);
+      return el('div', { class: 'armr' + (r === row ? ' now' : '') + (lost ? ' lose' : rr ? ' safe' : '') },
+        el('span', { class: 'armr-n' }, String(r + 1)),
+        el('div', { class: 'armr-c' }, ...cells.map((cell, ci) => {
+          if (!cell || cell.c === '?') return cardEl('?', {});
+          const cn = cardEl(cell.c, { up: true, as: rr ? effOf(rr, me.id, ci) : null });
+          if (!cell.up) cn.classList.add('peek');
+          return cn;
+        })));
+    }));
+  }
+
+  const tools = el('div', { class: 'artools' },
+    plan ? el('button', { type: 'button', class: 'ghost arskip', onclick: arSkipReveal }, t('atkSkip')) : '',
+    me ? el('button', { type: 'button', class: 'ghost armybtn' + (myRowsOpen ? ' on' : ''), 'aria-pressed': String(myRowsOpen), onclick: () => { myRowsOpen = !myRowsOpen; render(); } }, icon('rows', 14), t('arMyRows')) : '',
+    el('button', { type: 'button', class: 'ghost arwhole', onclick: () => openWholeTable(active) }, icon('cards', 15), t('arWhole')));
+  return el('div', { class: 'arena' + (others.length ? '' : ' solo') }, tools, myRowsStrip, seatsEl, felt, hand);
 }
 
-// ---- everyone's whole board, rows 1-4: opened rows face up, the rest face down (your own always visible to you) ----
-function openWholeTable(active) {
-  document.querySelector('.arov')?.remove();
+// ---- inspect a single opponent seat (all 4 rows, respecting privacy and active reveal masking) ----
+function arCellVisible(p, r, cell, mine) {
+  if (!cell || cell.c === '?') return false;
+  if (mine) return true;
+  if (!cell.up) return false;
+  const plan = arPlanFor(r);
+  if (plan && plan.at[p.id] !== undefined && arLag() < plan.at[p.id] + AR_FLIP / 2) return false;
+  return true;
+}
+function openSeatPeek(pid, active) {
+  document.querySelector('.arseat-ov')?.remove();
+  const p = active.find((x) => x.id === pid); if (!p) return;
   const back = document.activeElement;
-  const rs = Object.fromEntries((st.rowResults || []).filter((r) => !r.losers.some((id) => atkHeld.has(id)) && !(r.tie && atkHeld.has('tie:' + r.row)) && !arPlanFor(r.row)).map((r) => [r.row, r]));
-  const ordered = [...active].sort((a, b) => (b.id === st.meId) - (a.id === st.meId));
+  const rs = Object.fromEntries(revealedResults().map((r) => [r.row, r]));
+  const mine = p.id === st.meId;
+  const pts = roundPts(p.id);
   const close = () => { o.remove(); if (back && back.isConnected && back.focus) back.focus(); };
-  const boards = ordered.map((p) => {
+  const rows = ROWS.map((n, r) => {
+    const rr = rs[r], lost = !!rr && !rr.tie && rr.losers.includes(p.id);
+    const cells = p.board.slice(arStart(r), arStart(r) + n);
+    return el('div', { class: 'arwr' + (lost ? ' lose' : rr ? ' safe' : '') },
+      el('span', { class: 'arwn' }, String(r + 1)),
+      el('div', { class: 'arwc' }, ...cells.map((cell, ci) => {
+        if (!arCellVisible(p, r, cell, mine)) return cardEl('?', {});
+        const cn = cardEl(cell.c, { up: true, as: rr ? effOf(rr, p.id, ci) : null });
+        if (!cell.up) cn.classList.add('peek');
+        return cn;
+      })),
+      lost ? el('span', { class: 'arwp' }, '×' + rr.penalty) : rr ? el('span', { class: 'arwp ok' }, icon('tick', 11)) : el('span', { class: 'arwp' }));
+  });
+  const shut = el('button', { type: 'button', class: 'ghost arwclose', onclick: close }, t('tipClose'));
+  const box = el('div', { class: 'arwbox arpeekbox', role: 'dialog', 'aria-modal': 'true', 'aria-label': p.name },
+    el('div', { class: 'arwhead' },
+      el('div', { class: 'arwh' }, avatarEl(p.avatar, 30, '', p.acc, p.bd), el('b', {}, p.name), el('span', { class: 'arwt' + (pts ? ' bad' : '') }, pts ? '×' + pts : '0')),
+      shut),
+    el('div', { class: 'arwb' + (mine ? ' me' : '') }, ...rows));
+  const o = el('div', { class: 'arov arseat-ov', onclick: (e) => { if (e.target === o) close(); } }, box);
+  o.close = close;
+  document.body.append(o);
+  shut.focus();
+}
+
+// ---- everyone's whole board, rows 1-4: live-synced, opened rows face up, unflipped & future rows face down ----
+function buildWholeTableBoards(active) {
+  const rs = Object.fromEntries(revealedResults().map((r) => [r.row, r]));
+  const ordered = [...active].sort((a, b) => (b.id === st.meId) - (a.id === st.meId));
+  return ordered.map((p) => {
     const mine = p.id === st.meId;
-    let pen = 0;
+    const pen = roundPts(p.id);
     const rows = ROWS.map((n, r) => {
       const res = rs[r], lost = !!res && !res.tie && res.losers.includes(p.id);
-      if (lost) pen += res.penalty;
       const cells = p.board.slice(arStart(r), arStart(r) + n);
       return el('div', { class: 'arwr' + (lost ? ' lose' : res ? ' safe' : '') }, el('span', { class: 'arwn' }, String(r + 1)),
-        el('div', { class: 'arwc' }, ...cells.map((cell) => {
-          if (!cell || cell.c === '?' || (!cell.up && !mine)) return cardEl('?', {});
-          const cn = cardEl(cell.c, { up: true, as: res ? effOf(res, p.id, cells.indexOf(cell)) : null });
+        el('div', { class: 'arwc' }, ...cells.map((cell, ci) => {
+          if (!arCellVisible(p, r, cell, mine)) return cardEl('?', {});
+          const cn = cardEl(cell.c, { up: true, as: res ? effOf(res, p.id, ci) : null });
           if (!cell.up) cn.classList.add('peek');
           return cn;
         })),
@@ -254,31 +481,172 @@ function openWholeTable(active) {
       el('div', { class: 'arwh' }, avatarEl(p.avatar, 22, '', p.acc, p.bd), el('span', { class: 'tn' }, p.name + (mine ? t('you') : '')), el('span', { class: 'arwt' + (pen ? ' bad' : '') }, pen ? '×' + pen : '0')),
       ...rows);
   });
+}
+function openWholeTable(active) {
+  document.querySelector('.arov:not(.arseat-ov)')?.remove();
+  const back = document.activeElement;
+  const close = () => { o.remove(); if (back && back.isConnected && back.focus) back.focus(); };
   const shut = el('button', { type: 'button', class: 'ghost arwclose', onclick: close }, t('tipClose'));
+  const grid = el('div', { class: 'arwgrid' }, ...buildWholeTableBoards(active));
   const box = el('div', { class: 'arwbox', role: 'dialog', 'aria-modal': 'true', 'aria-label': t('arWhole') },
     el('div', { class: 'arwhead' }, el('b', {}, t('arWhole')), shut),
     el('p', { class: 'arwhint' }, t('arWholeHint')),
-    el('div', { class: 'arwgrid' }, ...boards));
-  const o = el('div', { class: 'arov', onclick: (e) => { if (e.target === o) close(); } }, box);
+    grid);
+  const o = el('div', { class: 'arov arwhole-ov', onclick: (e) => { if (e.target === o) close(); } }, box);
   o.close = close;   // the shared dialog handling (accessibility.js) traps Tab and closes on Escape through this
   document.body.append(o);
   shut.focus();
 }
+function syncWholeTable() {
+  const o = document.querySelector('.arwhole-ov');
+  if (!o || !st) return;
+  const grid = o.querySelector('.arwgrid');
+  if (grid) grid.replaceChildren(...buildWholeTableBoards(activePlayers()));
+}
 
-// ---- you lost: the strike lands on your own hand, and the screen takes the hit ----
-function firstPersonHit() {
+// ---- round-end "cards on the table" panorama inside finalPanel ----
+function tablePanorama(active, results, legend) {
+  const winners = new Set(st.winners || []);
+  const ordered = [...active].sort((a, b) => (b.id === st.meId) - (a.id === st.meId));
+  const seats = ordered.map((p) => {
+    const mine = p.id === st.meId, isWin = winners.has(p.id);
+    let pen = (st.latePen && st.latePen[p.id]) || 0;
+    const rows = ROWS.map((n, r) => {
+      const res = results[r], entry = res && res.entries.find((e) => e.id === p.id);
+      const lose = !!res && !res.tie && res.losers.includes(p.id);
+      if (lose) pen += res.penalty;
+      const cls = !res || res.tie ? 'tie' : lose ? 'lose' : 'safe';
+      return el('div', { class: 'arwr ' + cls },
+        el('span', { class: 'arwn' }, String(r + 1)),
+        el('div', { class: 'arwc' }, ...(entry ? (() => { const tr = tiersOf(r, entry.cards); return entry.cards.map((c, ci) => cardEl(c, { up: true, as: entry.as ? entry.as[ci] : null, prime: lose ? '' : tr[ci] })); })() : [])),
+        lose ? el('span', { class: 'arwp' }, '×' + res.penalty) : res && !res.tie ? el('span', { class: 'arwp ok' }, icon('tick', 11)) : el('span', { class: 'arwp' }));
+    });
+    return el('div', { class: 'arwb arpano-seat' + (mine ? ' me' : '') + (isWin ? ' win' : '') },
+      el('div', { class: 'arwh' },
+        isWin ? el('span', { class: 'arpano-crown', title: t('hallWin') }, '♛') : '',
+        avatarEl(p.avatar, 24, isWin ? 'happy' : '', p.acc, p.bd),
+        el('span', { class: 'tn' }, p.name + (mine ? t('you') : '')),
+        el('span', { class: 'arwt' + (pen ? ' bad' : '') }, pen ? '×' + pen : '0')),
+      ...rows);
+  });
+  return el('div', { class: 'arpano' },
+    el('div', { class: 'sthead' }, el('div', {}, el('div', { class: 'kicker' }, t('allDone'))), legend),
+    el('div', { class: 'arwgrid arpano-grid' }, ...seats));
+}
+
+// ---- table battle reactions: flying penalty badge & caller +WP / -1 pops ----
+function arFlyPenalty(res, loserId) {
+  if (reduceFx() || !tableMode() || res.tie) return;
+  const fromEl = document.querySelector('.stage.armode .arfelt .arpot');
+  const toEl = document.querySelector(`.stage.armode .tile[data-pid="${loserId}"]`);
+  if (!fromEl || !toEl) return;
+  const fr = fromEl.getBoundingClientRect(), tr = toEl.getBoundingClientRect();
+  if (!fr.width || !tr.width) return;
+  const badge = el('div', { class: 'arflypen', 'aria-hidden': 'true' }, '×' + res.penalty);
+  const fx0 = fr.left + fr.width / 2, fy0 = fr.top + fr.height / 2;
+  const tx = tr.left + tr.width / 2, ty = tr.top + tr.height * 0.45;
+  badge.style.left = fx0 + 'px'; badge.style.top = fy0 + 'px';
+  document.body.append(badge);
+  arAnim(badge, [
+    { transform: 'translate(-50%,-50%) scale(.7)', opacity: 0 },
+    { transform: 'translate(-50%,-50%) scale(1.25)', opacity: 1, offset: .18 },
+    { transform: `translate(calc(-50% + ${(tx - fx0).toFixed(0)}px), calc(-50% + ${(ty - fy0).toFixed(0)}px)) scale(1.35)`, opacity: 1, offset: .78 },
+    { transform: `translate(calc(-50% + ${(tx - fx0).toFixed(0)}px), calc(-50% + ${(ty - fy0).toFixed(0)}px)) scale(.85)`, opacity: 0 },
+  ], { duration: 920, easing: 'cubic-bezier(.22,.85,.32,1)', fill: 'forwards' });
+  setTimeout(() => badge.remove(), 980);
+}
+function arCallPops(res) {
+  if (reduceFx() || !tableMode() || res.tie) return;
+  const wp = res.wp || (st && st.predWp) || 3, pen = (st && st.predPen) || 1;
+  const popOn = (pid, txt, cls, delay) => {
+    const seat = document.querySelector(`.stage.armode .tile[data-pid="${pid}"]`);
+    if (!seat) return;
+    const r = seat.getBoundingClientRect();
+    if (!r.width || r.bottom < 0 || r.top > window.innerHeight) return;
+    const node = el('div', { class: 'arcallpop ' + cls, 'aria-hidden': 'true' }, txt);
+    node.style.left = (r.left + r.width / 2) + 'px';
+    node.style.top = (r.top + Math.min(24, r.height * 0.22)) + 'px';
+    document.body.append(node);
+    arAnim(node, [
+      { transform: 'translate(-50%, 6px) scale(.6)', opacity: 0 },
+      { transform: 'translate(-50%, -14px) scale(1.1)', opacity: 1, offset: .22 },
+      { transform: 'translate(-50%, -26px) scale(1)', opacity: 1, offset: .72 },
+      { transform: 'translate(-50%, -44px) scale(.95)', opacity: 0 },
+    ], { duration: 1550, delay, easing: 'ease-out', fill: 'forwards' });
+    setTimeout(() => node.remove(), 1650 + delay);
+  };
+  (res.hitIds || []).forEach((id, i) => popOn(id, `+${wp} WP`, 'hit', i * 90));
+  const missIds = res.picks ? Object.entries(res.picks).filter(([, tgt]) => tgt && tgt !== '-' && !res.losers.includes(tgt)).map(([id]) => id) : [];
+  missIds.forEach((id, i) => popOn(id, `−${pen}`, 'miss', 120 + i * 70));
+}
+
+// ---- you lost: themed first-person impact anchored to your cards in your hands ----
+function firstPersonHit(style = 'fist', targetTile = null) {
   if (reduceFx()) return;
-  const W = window.innerWidth, H = window.innerHeight, cx = W / 2, cy = H * 0.78;
-  const rnd = arSeeded(String(Date.now()));
-  let paths = '';
-  for (let i = 0; i < 9; i++) {
-    let a = (i / 9) * Math.PI * 2 + rnd() * 0.5, x = cx, y = cy, d = `M${x.toFixed(0)},${y.toFixed(0)}`;
-    const len = Math.max(W, H) * (0.35 + rnd() * 0.5);
-    for (let s = 0; s < 6; s++) { a += (rnd() - 0.5) * 0.6; x += Math.cos(a) * len / 6; y += Math.sin(a) * len / 6; d += ` L${x.toFixed(0)},${y.toFixed(0)}`; }
-    paths += `<path d="${d}"/>`;
+  const hand = targetTile || document.querySelector('.stage.armode .arhand');
+  if (hand) {
+    hand.classList.remove('hand-recoil');
+    void hand.offsetWidth;
+    hand.classList.add('hand-recoil');
+    setTimeout(() => hand.classList.remove('hand-recoil'), 900);
   }
-  const o = el('div', { class: 'fphit', 'aria-hidden': 'true' });
-  o.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><g class="fpc">${paths}</g><circle cx="${cx}" cy="${cy}" r="18" class="fpdot"/></svg>`;
+  const W = window.innerWidth, H = window.innerHeight;
+  const cardBox = hand && hand.querySelector('.tcards');
+  const rect = cardBox ? cardBox.getBoundingClientRect() : null;
+  const cx = rect && rect.width ? rect.left + rect.width / 2 : W / 2;
+  const cy = rect && rect.height ? Math.max(H * 0.35, Math.min(H * 0.9, rect.top + rect.height * 0.5)) : H * 0.78;
+  const rnd = arSeeded(String(Date.now()) + ':' + style);
+
+  let theme = 'shatter', svg = '';
+  if (style === 'ice') {
+    theme = 'ice';
+    let paths = '';
+    for (let i = 0; i < 12; i++) {
+      let a = (i / 12) * Math.PI * 2 + rnd() * 0.25, x = cx, y = cy, d = `M${x.toFixed(0)},${y.toFixed(0)}`;
+      const len = Math.max(W, H) * (0.35 + rnd() * 0.48);
+      for (let s = 0; s < 5; s++) { a += (rnd() - 0.5) * 0.45; x += Math.cos(a) * len / 5; y += Math.sin(a) * len / 5; d += ` L${x.toFixed(0)},${y.toFixed(0)}`; }
+      paths += `<path d="${d}"/>`;
+    }
+    svg = `<g class="fpc">${paths}</g><circle cx="${cx.toFixed(0)}" cy="${cy.toFixed(0)}" r="30" class="fpdot"/>`;
+  } else if (style === 'ninja' || style === 'eagle') {
+    theme = 'slash';
+    const offsets = [-68, 0, 68];
+    const slashes = offsets.map((off, i) => {
+      const x0 = cx - W * 0.42 + off * 0.5, y0 = cy - H * 0.34 + off;
+      const x1 = cx + W * 0.42 + off * 0.5, y1 = cy + H * 0.26 + off;
+      return `<path class="fpslash" style="animation-delay:${i * 75}ms" d="M${x0.toFixed(0)},${y0.toFixed(0)} Q${(cx + off * 0.6).toFixed(0)},${(cy + off * 0.4 - 24).toFixed(0)} ${x1.toFixed(0)},${y1.toFixed(0)}"/>`;
+    }).join('');
+    svg = `<g class="fpc">${slashes}</g>`;
+  } else if (style === 'thunder') {
+    theme = 'thunder';
+    let bolts = '';
+    for (let i = 0; i < 6; i++) {
+      let a = -Math.PI * 0.85 + (i / 5) * Math.PI * 1.4, x = cx, y = cy, d = `M${x.toFixed(0)},${y.toFixed(0)}`;
+      const len = Math.max(W, H) * 0.55;
+      for (let s = 0; s < 7; s++) { a += (rnd() - 0.5) * 0.9; x += Math.cos(a) * len / 7; y += Math.sin(a) * len / 7; d += ` L${x.toFixed(0)},${y.toFixed(0)}`; }
+      bolts += `<path d="${d}"/>`;
+    }
+    svg = `<g class="fpc">${bolts}</g><circle cx="${cx.toFixed(0)}" cy="${cy.toFixed(0)}" r="24" class="fpdot"/>`;
+  } else if (style === 'ufo' || style === 'blackhole') {
+    theme = style === 'ufo' ? 'ufo' : 'warp';
+    svg = `<g class="fpc"><circle cx="${cx.toFixed(0)}" cy="${cy.toFixed(0)}" r="54"/><circle cx="${cx.toFixed(0)}" cy="${cy.toFixed(0)}" r="128"/><circle cx="${cx.toFixed(0)}" cy="${cy.toFixed(0)}" r="220"/></g>`;
+  } else if (style === 'shark') {
+    theme = 'shark';
+    const r = Math.min(W, H) * 0.24;
+    svg = `<g class="fpc"><path d="M${(cx - r).toFixed(0)},${(cy - r * 0.55).toFixed(0)} Q${cx.toFixed(0)},${(cy - r * 1.1).toFixed(0)} ${(cx + r).toFixed(0)},${(cy - r * 0.55).toFixed(0)}"/><path d="M${(cx - r * 0.9).toFixed(0)},${(cy + r * 0.5).toFixed(0)} Q${cx.toFixed(0)},${(cy + r * 1.05).toFixed(0)} ${(cx + r * 0.9).toFixed(0)},${(cy + r * 0.5).toFixed(0)}"/></g>`;
+  } else {
+    theme = (style === 'dragon' || style === 'comet' || style === 'meteors' || style === 'cannon') ? 'fire' : 'shatter';
+    let paths = '';
+    for (let i = 0; i < 9; i++) {
+      let a = (i / 9) * Math.PI * 2 + rnd() * 0.5, x = cx, y = cy, d = `M${x.toFixed(0)},${y.toFixed(0)}`;
+      const len = Math.max(W, H) * (0.35 + rnd() * 0.5);
+      for (let s = 0; s < 6; s++) { a += (rnd() - 0.5) * 0.6; x += Math.cos(a) * len / 6; y += Math.sin(a) * len / 6; d += ` L${x.toFixed(0)},${y.toFixed(0)}`; }
+      paths += `<path d="${d}"/>`;
+    }
+    svg = `<g class="fpc">${paths}</g><circle cx="${cx.toFixed(0)}" cy="${cy.toFixed(0)}" r="18" class="fpdot"/>`;
+  }
+  const o = el('div', { class: 'fphit fp-' + theme, 'aria-hidden': 'true', style: `--fx:${(cx / W * 100).toFixed(1)}%;--fy:${(cy / H * 100).toFixed(1)}%` });
+  o.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${svg}</svg>`;
   document.body.append(o);
   buzz([60, 40, 160]);
   setTimeout(() => o.remove(), 1700);

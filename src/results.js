@@ -4,11 +4,12 @@ const tearRows = new Set();   // rows whose tear animation should play on the ne
 const HOLD_MS = 7800;         // 5s pop-up + a moment to look at the torn cards
 
 let holdWait = 0;
+const rowShowBusy = () => !!document.querySelector('.atkfx, .resfx, .drinkfx') || (typeof arRevealActive === 'function' && arRevealActive()) || atkHeld.size > 0;
 function advanceStage() {
   holdTimer = null;
   if (!st) return;
-  // the next row never cuts in on a strike or a verdict that is still playing (up to 8 s of extra patience)
-  if (document.querySelector('.atkfx, .resfx, .drinkfx') && holdWait < 16) { holdWait++; holdTimer = setTimeout(advanceStage, 500); return; }
+  // the next row never cuts in on a reveal, strike or verdict that is still playing (up to 20 s of extra patience)
+  if (rowShowBusy() && holdWait < 40) { holdWait++; holdTimer = setTimeout(advanceStage, 500); return; }
   holdWait = 0;
   const target = st.currentRow ?? 0;
   { const dp = drinkPendingRow(); if (dp >= 0 && dp >= stageRow && stageRow < target) { holdTimer = setTimeout(advanceStage, 500); return; } }   // drink mode: the next row waits on the stage until the drinks are done
@@ -26,7 +27,8 @@ function advanceStage() {
 function planStage(j, prev) {
   const target = Math.min(j.currentRow ?? 0, 4);
   const last = (j.rowResults || []).reduce((a, r) => (!a || (r.at || 0) > (a.at || 0) ? r : a), null);
-  const left = last && last.at ? last.at + HOLD_MS - serverNow() : -1;
+  const extra = typeof arRevealExtra === 'function' && last ? arRevealExtra(last.row) : 0;
+  const left = last && last.at ? last.at + HOLD_MS + extra - serverNow() : -1;
   clearTimeout(holdTimer); holdTimer = null;
   if (left > 0 && last.row < target) {
     stageRow = last.row;
@@ -34,6 +36,8 @@ function planStage(j, prev) {
   } else if (left > 0 && last.row >= target) {   // the final row (4) is on show
     stageRow = last.row;
     holdTimer = setTimeout(advanceStage, left);
+  } else if (stageRow !== target && stageRow != null && prev && rowShowBusy()) {
+    holdTimer = setTimeout(advanceStage, 500);   // never rip the table away mid-reveal or mid-showdown on a routine poll
   } else if (stageRow !== target && stageRow != null && prev && (drinkPendingRow() >= stageRow || document.querySelector('.drinkfx'))) {
     holdTimer = setTimeout(advanceStage, 500);   // drink mode: stay on the scored row until its drinks are done
   } else if (stageRow !== target) {
@@ -51,7 +55,10 @@ function adopt(j) {
   if (prev && j.round > prev.round) { showRound(j.round); SND.play('round'); setTimeout(() => SND.play('shuffle'), 450); }
   if (prev && !prev.allReady && j.allReady) setTimeout(() => SND.play('allready'), 150);
   const target = j.currentRow ?? 0;
-  if (!prev || prev.round !== j.round) { stageRow = Math.min(target, 4); clearTimeout(holdTimer); holdTimer = null; }
+  if (!prev || prev.round !== j.round) {
+    stageRow = Math.min(target, 4); clearTimeout(holdTimer); holdTimer = null;
+    if (typeof arCancelReveal === 'function') arCancelReveal(true);
+  }
   st = j;   // planStage and the pop-up read the new state
   handleEmotes(j);
   handleGifts(j);
@@ -63,7 +70,12 @@ function adopt(j) {
     if (fresh.length) {
       const r = fresh[fresh.length - 1];
       const elapsed = r.at ? Math.max(0, serverNow() - r.at) : 0;   // a phone that hears late joins part-way through
-      if (elapsed < 9000) { if (tableMode() && !reduceFx()) revealPlan = planReveal(r, j, prev, Math.min(elapsed, 1200)); showResult(r, j, Math.min(elapsed, 1200)); tearRows.add(r.row); }   // a row this phone has never seen still gets its full show, however late the news came
+      if (elapsed < 9000) {
+        if (typeof arCancelReveal === 'function') arCancelReveal(false);
+        if (tableMode() && !reduceFx()) revealPlan = planReveal(r, j, prev, Math.min(elapsed, 1200));
+        showResult(r, j, Math.min(elapsed, 1200));
+        tearRows.add(r.row);
+      }   // a row this phone has never seen still gets its full show, however late the news came
     }
   }
   planStage(j, prev);
@@ -183,7 +195,7 @@ setInterval(() => { if (st && (drinkOn() || document.querySelector('.drinkfx')))
 function resultsPanel() {
   const list = st.rowResults || [];
   if (!list.length && !st.allReady) return null;
-  const byRow = Object.fromEntries(list.filter((r) => !r.losers.some((id) => atkHeld.has(id)) && !(r.tie && atkHeld.has('tie:' + r.row))).map((r) => [r.row, r]));   // a row whose creature is still flying stays a secret
+  const byRow = Object.fromEntries(revealedResults().map((r) => [r.row, r]));   // a row whose reveal or creature is still playing stays a secret
   const box = el('div', { class: 'panel results' }, el('div', { class: 'reshead' }, el('div', { class: 'name' }, t('resTitle')), el('span', { class: 'resprog' }, ...[0, 1, 2, 3].map((i) => el('i', { class: 'rc' + (i + 1) + (byRow[i] ? ' on' : '') })))));
   if (st.allReady) {   // stays visible after the banner is gone
     box.append(el('div', { class: 'lastready' },

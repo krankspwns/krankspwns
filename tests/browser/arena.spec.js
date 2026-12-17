@@ -1,7 +1,9 @@
 const { test, expect } = require('@playwright/test');
-// The animated table (Settings → Animated table): seats around the felt, your own cards in your hands,
-// a card-by-card reveal, the whole-table sheet and the switch back to the classic grid.
+// The animated table (Settings → Animated table): illustrated first-person hands holding your cards,
+// 1-2 curved opponent arcs, card-by-card reveal with center spotlight & skip, spoiler-free overview,
+// seat inspect, Row 4 live pot / tie handling, themed first-person hits, and round-end panorama.
 async function start(page, bots) {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.addInitScript(() => {
     localStorage.setItem('sct-snd', '0'); localStorage.setItem('sct-lang', 'en');
     localStorage.setItem('sct-ui', JSON.stringify({ voice: false }));
@@ -18,30 +20,78 @@ async function start(page, bots) {
   await page.locator('.readybtn').click();
   await expect(page.locator('.stcontrol button.big')).toBeEnabled({ timeout: 60000 });
 }
+
 for (const [label, viewport, bots] of [['phone, 12 players', { width: 320, height: 700 }, 11], ['desktop, 4 players', { width: 1200, height: 900 }, 3]]) {
-  test(`animated table on ${label}: seats, private hand, reveal, whole table and classic switch`, async ({ page }) => {
+  test(`animated table on ${label}: hands, curved arcs, spotlight, my rows, seat peek, whole table and classic switch`, async ({ page }) => {
     test.setTimeout(150000);
     const errors = []; page.on('pageerror', (e) => errors.push(e.message));
     await page.setViewportSize(viewport);
     await start(page, bots);
+
+    // Curved 1-2 arcs (never 3-4 flat rows), illustrated first-person hands, no horizontal overflow.
     await expect(page.locator('.arena .aseat')).toHaveCount(bots);
+    expect(await page.locator('.arena .artier').count()).toBeLessThanOrEqual(2);
+    await expect(page.locator('.arena .arhand .arhands-back svg')).toHaveCount(2);
+    await expect(page.locator('.arena .arhand .arhands-front svg')).toHaveCount(2);
     await expect(page.locator('.arena .arhand .card')).toHaveCount(1);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+
     // Your own unopened card is face up to you, and marked as private.
-    if (!(await page.evaluate(() => arUp(st.players.find((p) => p.id === st.meId), 0)))) await expect(page.locator('.arhand .aronly')).toBeVisible();
+    if (!(await page.evaluate(() => arUp(st.players.find((p) => p.id === st.meId), 0)))) {
+      await expect(page.locator('.arhand .aronly')).toBeVisible();
+    }
+
+    // "My 4 rows" mini-strip toggles cleanly.
+    await page.locator('.armybtn').click();
+    await expect(page.locator('.armyrows .armr')).toHaveCount(4);
+    await page.locator('.armybtn').click();
+    await expect(page.locator('.armyrows')).toHaveCount(0);
+
+    // Tap an opponent seat to inspect all 4 rows, then close with Escape.
+    await page.locator('.arena .aseat').first().click();
+    await expect(page.locator('.arseat-ov .arwr')).toHaveCount(4);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.arseat-ov')).toHaveCount(0);
+
+    // Open Row 1: best card flips first, center spotlight and Skip button appear during reveal.
     await page.locator('.stcontrol button.big').click();
-    // The reveal is planned best card first, then the shared shuffled order.
     await page.waitForFunction(() => !!revealPlan && revealPlan.row === 0);
-    const plan = await page.evaluate(() => { const r = st.rowResults.find((x) => x.row === 0); const s = (id) => strengthOf(r, r.entries.find((e) => e.id === id)); return { order: revealPlan.order, best: revealPlan.order.length ? Math.max(...revealPlan.order.map(s)) : null, first: revealPlan.order.length ? s(revealPlan.order[0]) : null }; });
+    const plan = await page.evaluate(() => {
+      const r = st.rowResults.find((x) => x.row === 0);
+      const s = (id) => strengthOf(r, r.entries.find((e) => e.id === id));
+      return {
+        order: revealPlan.order,
+        best: revealPlan.order.length ? Math.max(...revealPlan.order.map(s)) : null,
+        first: revealPlan.order.length ? s(revealPlan.order[0]) : null,
+      };
+    });
     expect(plan.first).toBe(plan.best);
+    await expect(page.locator('.arspot-stage')).toBeAttached();
+    await expect(page.locator('.arskip')).toBeVisible();
     await expect(page.locator('.arpot .arpv').first()).toBeAttached();
-    await expect(page.locator('.arena .tstat.lost, .arena .tstat.safe').first()).toBeVisible({ timeout: 30000 });
-    // Everyone's whole board.
+
+    // Opening Whole Table mid-reveal must not expose still-unflipped opponent cards.
+    const unflippedId = await page.evaluate(() => revealPlan && revealPlan.order.find((id) => id !== st.meId && arLag() < revealPlan.at[id]));
+    if (unflippedId) {
+      await page.locator('.arwhole').click();
+      await expect(page.locator('.arwhole-ov')).toBeVisible();
+      const masked = await page.evaluate((uid) => {
+        const p = st.players.find((x) => x.id === uid);
+        return !arCellVisible(p, 0, p.board[0], false);
+      }, unflippedId);
+      expect(masked).toBe(true);
+      await page.keyboard.press('Escape');
+    }
+
+    await expect(page.locator('.arena .tstat.lost, .arena .tstat.safe').first()).toBeVisible({ timeout: 35000 });
+
+    // Whole table modal works and closes on Escape.
     await page.locator('.arwhole').click();
     await expect(page.locator('.arwb')).toHaveCount(bots + 1);
     await expect(page.locator('.arwb.me .arwr').first().locator('.card:not(.back)')).toHaveCount(1);
     await page.keyboard.press('Escape');
     await expect(page.locator('.arov')).toHaveCount(0);
+
     // Switch to the classic grid and back.
     await page.locator('.armode-btn').click();
     await expect(page.locator('.stage .tiles .tile')).toHaveCount(bots + 1);
@@ -51,3 +101,96 @@ for (const [label, viewport, bots] of [['phone, 12 players', { width: 320, heigh
     expect(errors).toEqual([]);
   });
 }
+
+test('animated table: Row 4 live pot, tie badge, synced joker morph, themed first-person hits, reveal skip, and panorama', async ({ page }) => {
+  const errors = []; page.on('pageerror', (e) => errors.push(e.message));
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    localStorage.setItem('sct-snd', '0'); localStorage.setItem('sct-lang', 'en');
+    localStorage.setItem('sct-ui', JSON.stringify({ voice: false, calm: false, table: true }));
+  });
+  await page.route('https://fonts.googleapis.com/**', (route) => route.abort());
+  await page.goto('/reckoning.html');
+
+  const check = await page.evaluate(() => {
+    clearTimeout(timer); rtClose(); session = { code: 'DEMO', meId: 'p1' };
+    ui.calm = false; ui.table = true;
+    const mkBoard = (r4) => [{ c: 'AS', up: true }, { c: '2H', up: true }, { c: '5D', up: true }, { c: '5C', up: true }, ...r4.map((c) => ({ c, up: true }))];
+    const prevPlayers = [
+      { id: 'p1', name: 'Jamie', avatar: 'fox', ready: true, isHost: true, board: mkBoard(['2S', '5D', '8C']).map((x, i) => i >= 4 ? { ...x, up: false } : x) },
+      { id: 'p2', name: 'Kai', avatar: 'lion', ready: true, board: mkBoard(['JK', 'KH', 'QH']).map((x, i) => i >= 4 ? { ...x, up: false } : x) },
+      { id: 'p3', name: 'Mina', avatar: 'owl', ready: true, board: mkBoard(['9S', '9H', '9D']).map((x, i) => i >= 4 ? { ...x, up: false } : x) },
+    ];
+    const entries = [
+      { id: 'p1', name: 'Jamie', cards: ['2S', '5D', '8C'], hand: 'none' },
+      { id: 'p2', name: 'Kai', cards: ['JK', 'KH', 'QH'], as: ['AH', null, null], hand: 'royal' },
+      { id: 'p3', name: 'Mina', cards: ['9S', '9H', '9D'], hand: 'triple' },
+    ];
+    const row4Res = { row: 3, losers: ['p1'], penalty: 8, tie: false, at: Date.now(), entries, picks: { p2: 'p1', p3: 'p2' }, hitIds: ['p2'] };
+    const tieRes = { row: 0, losers: [], penalty: 0, tie: true, at: Date.now(), entries: [
+      { id: 'p1', name: 'Jamie', cards: ['AS'], val: 14 },
+      { id: 'p2', name: 'Kai', cards: ['AH'], val: 14 },
+    ] };
+    st = {
+      code: 'DEMO', round: 1, phase: 'dealt', currentRow: 3, meId: 'p1', isHost: true, maxPlayers: 12, settings: { mult: 1 },
+      winners: ['p2'],
+      myPreds: ['p2', '-', '-', 'p1'],
+      allCalls: { p2: ['p1', '-', '-', 'p1'] },
+      rowResults: [row4Res],
+      players: [
+        { id: 'p1', name: 'Jamie', avatar: 'fox', ready: true, isHost: true, board: mkBoard(['2S', '5D', '8C']) },
+        { id: 'p2', name: 'Kai', avatar: 'lion', ready: true, board: mkBoard(['JK', 'KH', 'QH']) },
+        { id: 'p3', name: 'Mina', avatar: 'owl', ready: true, board: mkBoard(['9S', '9H', '9D']) },
+      ],
+    };
+    stageRow = 3;
+    // 1. Row 4 live pot escalates across steps (not null) and settles at 8.
+    revealPlan = planReveal(row4Res, st, { players: prevPlayers }, 0);
+    const r4Pots = revealPlan.steps.map((s) => s.pot);
+    // 2. Tie reveal plan settles final step pot to 'tie'.
+    const tiePlan = planReveal(tieRes, st, { players: prevPlayers.map((p) => ({ ...p, board: p.board.map((x, i) => i === 0 ? { ...x, up: false } : x) })) }, 0);
+    const tieFinal = tiePlan.steps.at(-1).pot;
+    // 3. Render Row 4 during active reveal: myCallsStrip must NOT spoil Row 4 yet, Joker has synced --md delay.
+    atkHeld.clear(); atkHeld.add('p1');
+    render();
+    const callSpoiled = !!document.querySelector('.mycalls .mc.hit, .mycalls .mc.miss');
+    const jokerMd = document.querySelector('.aseat[data-pid="p2"] .card.morph')?.style.getPropertyValue('--md') || '';
+    const handCards = document.querySelectorAll('.arhand .tcards .card').length;
+    const overflow = document.documentElement.scrollWidth > innerWidth;
+    // 4. Themed first-person hit (ice) triggers .fp-ice and .hand-recoil.
+    firstPersonHit('ice');
+    const fpIce = !!document.querySelector('.fphit.fp-ice');
+    const recoiled = !!document.querySelector('.arhand.hand-recoil');
+    // 5. Non-blocking verdict ribbon on arena.
+    buildResult(row4Res, st, 0);
+    const ribbon = !!document.querySelector('.resfx.armode-res .resbox.armode-box');
+    document.querySelector('.resfx')?.remove();
+    // 6. planStage must NOT advance stageRow past row 3 while rowShowBusy() is true.
+    st.currentRow = 4;
+    row4Res.at = Date.now() - 20000;
+    planStage(st, st);
+    const keptRowDuringShow = stageRow === 3;
+    // 7. Round-end panorama renders inside finalPanel with crown on winner.
+    arCancelReveal(true);
+    stageRow = 4;
+    finalOpen = true;
+    render();
+    const hasPano = !!document.querySelector('.arpano .arpano-seat.win .arpano-crown');
+    return { r4Pots, tieFinal, callSpoiled, jokerMd, handCards, overflow, fpIce, recoiled, ribbon, keptRowDuringShow, hasPano };
+  });
+
+  expect(check.r4Pots.at(-1)).toBe(8);
+  expect(check.r4Pots.some((v) => typeof v === 'number' && v > 1 && v < 8)).toBe(true);
+  expect(check.tieFinal).toBe('tie');
+  expect(check.callSpoiled).toBe(false);
+  expect(check.jokerMd).toMatch(/^\d+ms$/);
+  expect(check.handCards).toBe(3);
+  expect(check.overflow).toBe(false);
+  expect(check.fpIce).toBe(true);
+  expect(check.recoiled).toBe(true);
+  expect(check.ribbon).toBe(true);
+  expect(check.keptRowDuringShow).toBe(true);
+  expect(check.hasPano).toBe(true);
+  expect(errors).toEqual([]);
+});

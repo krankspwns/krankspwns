@@ -1,16 +1,16 @@
 # Crown Clash: first-person reveal and battle (proposal)
 
-Status: **first version built** as the per-phone **Animated table** mode (Settings, or the Classic view / Table view button on the stage). The classic grid is unchanged when the mode is off.
+Status: **built and upgraded** as the per-phone **Animated table** mode (Settings, or the Classic view / Table view button on the stage). The classic grid is unchanged when the mode is off.
 
 ## Decisions taken (owner)
 
-1. **Reveal order:** the best card turns over first, then the rest in a random order that every phone shares.
-2. **Opening:** the host's Open row button stays, and each player can still tap their own cards. Every seat shows Opened or Hidden, and opened cards are face up for everyone.
-3. **Length:** about 0.7 s of build-up, then 0.8 s after the best card and 0.26–0.52 s for each card after it. That is roughly 2–4.5 s before the strike, whatever the table size.
-4. **Table overview:** built (the Whole table button). Whether it stays available all round is still to decide after playtests.
-5. **Art:** the current Crown Clash cards and avatars on a CSS felt table with a gold rim and lamp light. No new image files.
+1. **Reveal order:** the best card turns over first, then the rest in a deterministic shared order (nudging a loser into the second half at larger tables so the danger marker hops with suspense).
+2. **Opening:** the host's Open row button stays, and each player can still tap their own cards. Every seat shows Opened or Hidden, round penalty points, 4-row pips, and can be tapped to inspect.
+3. **Length:** about 0.65 s of build-up, then 0.82 s after the best card and 0.28–0.54 s per card, with a **Skip** button available during the reveal itself and a center **flip spotlight** for readability on 320 px / 12-player tables.
+4. **Full-hand views:** a live-updating **Whole table** sheet (respecting reveal masking), a compact **"My 4 rows"** toggle on the table, tap-to-inspect opponent seats, and a round-end **Cards on the table** panorama in `finalPanel`.
+5. **Art & battle:** illustrated SVG first-person hands holding your fanned cards at the bottom edge (with peek, present, champion launch, and hit recoil states), 1–2 curved opponent arcs on felt, attack-themed first-person impacts, flying `×penalty`, caller `+WP` / `−1` pops, seat-anchored emotes, center-felt tie clashes, and a non-blocking verdict ribbon.
 
-Built in `src/arena.js`, styles at the end of `src/styles.css`, and checked by `tests/browser/arena.spec.js` (320 px with 12 players, and desktop). Calm mode or reduced motion keep the table layout but skip the card-by-card reveal.
+Built in `src/arena.js`, `src/showdown.js`, `src/stage.js`, `src/results.js`, `src/social.js`, and `src/styles.css`, and checked by `tests/browser/arena.spec.js` (320 px with 12 players, desktop, spotlight, reveal skip, spoiler isolation, themed hits, tie pot, live overview, and panorama). Calm mode or reduced motion keep the table layout without animations.
 
 ## What happens today
 

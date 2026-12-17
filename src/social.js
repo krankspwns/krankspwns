@@ -81,13 +81,23 @@ function sendEmote(k) {
 function floatEmote(pid, key) {
   if (document.hidden) return;
   const pl = st && st.players.find((q) => q.id === pid);
-  // any free lane across the whole width, picked at random (never just the first few from the left)
-  const busy = new Set([...document.querySelectorAll('.emofloat')].map((x) => +x.style.getPropertyValue('--lane')));
-  const free = [0, 1, 2, 3, 4].filter((l) => !busy.has(l));
-  const pool = free.length ? free : [0, 1, 2, 3, 4];
-  const lane = pool[Math.floor(Math.random() * pool.length)];
-  const b = el('div', { class: 'emofloat' }, pl ? avatarEl(pl.avatar, 34, '', pl.acc, pl.bd) : '', pl ? el('small', {}, pl.name) : '', emoteEl(key, 42));
-  b.style.setProperty('--lane', lane);
+  // in Animated Table mode, launch reactions directly from the thrower's seat when visible
+  const seat = typeof tableMode === 'function' && tableMode() && pid ? document.querySelector(`.stage.armode .arena .tile[data-pid="${pid}"]`) : null;
+  const sr = seat ? seat.getBoundingClientRect() : null;
+  const onSeat = sr && sr.width > 0 && sr.bottom > 20 && sr.top < window.innerHeight - 20;
+  const b = el('div', { class: 'emofloat' + (onSeat ? ' from-seat' : '') }, pl ? avatarEl(pl.avatar, 34, '', pl.acc, pl.bd) : '', pl ? el('small', {}, pl.name) : '', emoteEl(key, 42));
+  if (onSeat) {
+    const cx = Math.max(44, Math.min(window.innerWidth - 44, sr.left + sr.width / 2));
+    const cy = Math.max(84, Math.min(window.innerHeight - 40, sr.top + sr.height * 0.35));
+    b.style.left = cx + 'px'; b.style.top = cy + 'px'; b.style.bottom = 'auto';
+  } else {
+    // any free lane across the whole width, picked at random (never just the first few from the left)
+    const busy = new Set([...document.querySelectorAll('.emofloat:not(.from-seat)')].map((x) => +x.style.getPropertyValue('--lane')));
+    const free = [0, 1, 2, 3, 4].filter((l) => !busy.has(l));
+    const pool = free.length ? free : [0, 1, 2, 3, 4];
+    const lane = pool[Math.floor(Math.random() * pool.length)];
+    b.style.setProperty('--lane', lane);
+  }
   document.body.append(b);
   setTimeout(() => b.remove(), 2800);
 }

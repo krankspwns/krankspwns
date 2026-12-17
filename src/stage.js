@@ -620,12 +620,19 @@ setInterval(() => {
 let predFixed = '';
 let predAwait = 0;
 // the four calls you made before row 1, ticked off as each row is revealed
-let callsOpen = true;
+let callsOpen = null;
+function revealedResults() {
+  const rs = st.rowResults || [];
+  const last = rs.reduce((m, r) => Math.max(m, r.row), -1);
+  const planActive = (row) => typeof arPlanFor === 'function' && !!arPlanFor(row);
+  return rs.filter((r) => !(r.row === last && r.losers.some((id) => atkHeld.has(id))) && !(r.tie && atkHeld.has('tie:' + r.row)) && !planActive(r.row));
+}
 function myCallsStrip(cur) {
   const mine = st.myPreds, all = st.allCalls || {}, hasMine = !!(mine && mine.some((x) => x && x !== '-'));
   const others = st.players.filter((p) => p.id !== st.meId && all[p.id] && all[p.id].some((x) => x && x !== '-'));
   if (!hasMine && !others.length) return '';
-  const res = st.rowResults || [];
+  const open = callsOpen === null ? !(typeof tableMode === 'function' && tableMode()) : callsOpen;
+  const res = revealedResults();
   const chips = (list, size) => list.map((pk, r) => {
     const rr = res.find((x) => x.row === r), who = pk && pk !== '-' ? st.players.find((q) => q.id === pk) : null;
     const state = !who ? 'skip' : !rr ? (r === cur ? 'now' : 'wait') : rr.tie ? 'tie' : rr.losers.includes(pk) ? 'hit' : 'miss';
@@ -633,13 +640,13 @@ function myCallsStrip(cur) {
       el('small', {}, String(r + 1)), who ? avatarEl(who.avatar, size, '', who.acc, who.bd) : el('i', { class: 'mc-skip sm' }, '–'),
       state === 'hit' ? el('b', { class: 'mc-s' }, icon('check', 10)) : state === 'miss' ? el('b', { class: 'mc-s' }, icon('x', 10)) : '');
   });
-  const more = others.length ? el('button', { type: 'button', class: 'mc-more' + (callsOpen ? ' on' : ''), 'aria-expanded': String(callsOpen), onclick: () => { callsOpen = !callsOpen; render(); } }, t('predAllCalls'), icon('caret', 12)) : '';
+  const more = others.length ? el('button', { type: 'button', class: 'mc-more' + (open ? ' on' : ''), 'aria-expanded': String(open), onclick: () => { callsOpen = !open; render(); } }, t('predAllCalls'), icon('caret', 12)) : '';
   return el('div', { class: 'mycalls-wrap' }, hasMine ? myOwnCalls(cur) : '', more,
-    callsOpen && others.length ? el('div', { class: 'mc-others' }, ...others.map((p) => el('div', { class: 'mc-row' }, avatarEl(p.avatar, 24, '', p.acc, p.bd), el('b', {}, p.name), el('div', { class: 'mc-list sm' }, ...chips(all[p.id], 20))))) : '');
+    open && others.length ? el('div', { class: 'mc-others' }, ...others.map((p) => el('div', { class: 'mc-row' }, avatarEl(p.avatar, 24, '', p.acc, p.bd), el('b', {}, p.name), el('div', { class: 'mc-list sm' }, ...chips(all[p.id], 20))))) : '');
 }
 function myOwnCalls(cur) {
   const mine = st.myPreds;
-  const res = st.rowResults || [];
+  const res = revealedResults();
   return el('div', { class: 'mycalls' }, el('span', { class: 'mc-k' }, t('predCallsK')), el('div', { class: 'mc-list' }, ...mine.map((pk, r) => {
     const rr = res.find((x) => x.row === r), who = pk && pk !== '-' ? st.players.find((q) => q.id === pk) : null;
     const state = !who ? 'skip' : !rr ? (r === cur ? 'now' : 'wait') : rr.tie ? 'tie' : rr.losers.includes(pk) ? 'hit' : 'miss';
@@ -648,11 +655,10 @@ function myOwnCalls(cur) {
       state === 'hit' ? el('b', { class: 'mc-s' }, icon('check', 10)) : state === 'miss' ? el('b', { class: 'mc-s' }, icon('x', 10)) : '');
   })));
 }
-// this round's points so far: every scored row's penalty plus the late point; a row whose strike is still flying is not counted yet
+// this round's points so far: every scored row's penalty plus the late point; a row whose reveal or strike is still playing is not counted yet
 function roundPts(id) {
   let n = (st.latePen && st.latePen[id]) || 0;
-  const rs = st.rowResults || [], last = rs.reduce((m, r) => Math.max(m, r.row), -1);
-  for (const r of rs) if (!r.tie && r.losers.includes(id) && !(r.row === last && r.losers.some((x) => atkHeld.has(x)))) n += r.penalty;
+  for (const r of revealedResults()) if (!r.tie && r.losers.includes(id)) n += r.penalty;
   return n;
 }
 function stagePanel(active) {
@@ -688,8 +694,8 @@ function stagePanel(active) {
 
   // what happens next: the host opens the row, everyone else waits (or turns their own cards over)
   let control = '';
-  if (res && (res.losers.some((id) => atkHeld.has(id)) || (res.tie && atkHeld.has('tie:' + res.row)))) {
-    control = el('div', { class: 'stcontrol' }, el('div', { class: 'swait' }, el('span', { class: 'dot' })));   // the verdict waits for the creature
+  if (res && (res.losers.some((id) => atkHeld.has(id)) || (res.tie && atkHeld.has('tie:' + res.row)) || (arena && typeof arPlanFor === 'function' && !!arPlanFor(row)))) {
+    control = el('div', { class: 'stcontrol' }, el('div', { class: 'swait' }, el('span', { class: 'dot' })));   // the verdict waits for the reveal and creature
   } else if (res) {
     const names = loserNames(res);
     control = el('div', { class: 'stresult' + (res.tie ? ' tie' : '') },
@@ -737,7 +743,7 @@ function stagePanel(active) {
       : el('span', { class: 'tstat ' + (allUp ? 'open' : 'wait') }, ...(allUp ? [icon('tick', 12), t('openedState')] : [t('hiddenState')]));
     const voters = picks ? active.filter((q) => picks[q.id] === p.id) : [];
     // who called this player as the loser, and once the row is scored whether they were right
-    const verdict = res && !res.tie ? (res.losers.includes(p.id) ? 'right' : 'wrong') : '';
+    const verdict = res && !res.tie && !held ? (res.losers.includes(p.id) ? 'right' : 'wrong') : '';
     const votes = voters.length ? el('div', { class: 'tvotes ' + verdict, title: voters.map((q) => q.name).join(', ') }, el('span', { class: 'tvl' }, t('pickedBy')),
       el('span', { class: 'tvavs' }, ...voters.slice(0, 5).map((q) => el('span', { class: 'tvav' }, avatarEl(q.avatar, 20, '', q.acc, q.bd)))), voters.length > 5 ? el('span', { class: 'tvn' }, '+' + (voters.length - 5)) : '',
       verdict ? el('span', { class: 'tvv' }, icon(verdict === 'right' ? 'check' : 'x', 11), t(verdict === 'right' ? 'predRight' : 'predWrong')) : '') : '';
@@ -782,8 +788,8 @@ function finalPanel(active) {
       el('div', { class: 'fsum' + (lostCount ? ' bad' : '') }, t('lostRows', { n: lostCount }))));
   });
   const hall = hallPanel(), recap = recapPanel();
-  const det = el('details', { class: 'fdrop' }, el('summary', {}, el('span', { class: 'fd-t' }, t('finalTitle')), el('span', { class: 'fd-h' }, t('showBoard')), el('span', { class: 'fd-c' }, '▾')),
-    el('div', { class: 'sthead' }, el('div', {}, el('div', { class: 'kicker' }, t('allDone'))), legend), grid);
+  const body = typeof tableMode === 'function' && tableMode() && typeof tablePanorama === 'function' ? tablePanorama(active, results, legend) : el('div', {}, el('div', { class: 'sthead' }, el('div', {}, el('div', { class: 'kicker' }, t('allDone'))), legend), grid);
+  const det = el('details', { class: 'fdrop' }, el('summary', {}, el('span', { class: 'fd-t' }, typeof tableMode === 'function' && tableMode() ? t('arPanoTitle') : t('finalTitle')), el('span', { class: 'fd-h' }, t('showBoard')), el('span', { class: 'fd-c' }, '▾')), body);
   det.open = finalOpen;
   det.addEventListener('toggle', () => { finalOpen = det.open; det.querySelector('.fd-h').textContent = t(det.open ? 'hideBoard' : 'showBoard'); });
   if (finalOpen) det.querySelector('.fd-h').textContent = t('hideBoard');

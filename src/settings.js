@@ -18,7 +18,7 @@ function applyUi() {
   const pct = [100, 118, 135][ui.text] || 100;
   document.documentElement.style.setProperty('-webkit-text-size-adjust', pct + '%'); document.documentElement.style.setProperty('text-size-adjust', pct + '%');
 }
-function setUi(k, v) { ui[k] = v; try { localStorage.setItem('sct-ui', JSON.stringify(ui)); } catch {} applyUi(); if ((st || session) && (k === 'fourcolor' || k === 'calm' || k === 'text' || k === 'table')) safeRender(); renderSettings(); }   // colour scheme, vibration and voice are applied without rebuilding the screen behind
+function setUi(k, v) { ui[k] = v; try { localStorage.setItem('sct-ui', JSON.stringify(ui)); } catch {} applyUi(); if ((k === 'calm' || k === 'table') && typeof arCancelReveal === 'function') arCancelReveal(true); if ((st || session) && (k === 'fourcolor' || k === 'calm' || k === 'text' || k === 'table')) safeRender(); renderSettings(); }   // colour scheme, vibration and voice are applied without rebuilding the screen behind
 const buzz = (pat) => { if (ui.haptics) { try { navigator.vibrate && navigator.vibrate(pat); } catch {} } };
 
 // ---- settings screen: host game rules (everyone sees them) + this phone's display options ----
