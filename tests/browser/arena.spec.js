@@ -28,11 +28,12 @@ for (const [label, viewport, bots] of [['phone, 12 players', { width: 320, heigh
     await page.setViewportSize(viewport);
     await start(page, bots);
 
-    // Curved 1-2 arcs (never 3-4 flat rows), illustrated first-person hands, no horizontal overflow.
+    // Curved 1-2 arcs (never 3-4 flat rows), illustrated hands for you and opponents, no horizontal overflow.
     await expect(page.locator('.arena .aseat')).toHaveCount(bots);
     expect(await page.locator('.arena .artier').count()).toBeLessThanOrEqual(2);
     await expect(page.locator('.arena .arhand .arhands-back svg')).toHaveCount(2);
     await expect(page.locator('.arena .arhand .arhands-front svg')).toHaveCount(2);
+    await expect(page.locator('.arena .aseat.holding .aropp-front svg').first()).toBeVisible();
     await expect(page.locator('.arena .arhand .card')).toHaveCount(1);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 
@@ -71,7 +72,7 @@ for (const [label, viewport, bots] of [['phone, 12 players', { width: 320, heigh
     await expect(page.locator('.arpot .arpv').first()).toBeAttached();
 
     // Opening Whole Table mid-reveal must not expose still-unflipped opponent cards.
-    const unflippedId = await page.evaluate(() => revealPlan && revealPlan.order.find((id) => id !== st.meId && arLag() < revealPlan.at[id]));
+    const unflippedId = await page.evaluate(() => revealPlan && [...revealPlan.order].reverse().find((id) => id !== st.meId && arLag() + 1200 < revealPlan.at[id]));
     if (unflippedId) {
       await page.locator('.arwhole').click();
       await expect(page.locator('.arwhole-ov')).toBeVisible();

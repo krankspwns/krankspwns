@@ -1228,7 +1228,7 @@
   .arseats.two { gap: 12px; padding-top: 24px; }
   .artier { display: flex; justify-content: center; align-items: flex-start; gap: 8px; }
   .artier.back { filter: brightness(.95); transform: scale(.96); transform-origin: 50% 100%; }
-  .arena .tile.aseat { flex: 1 1 0; min-width: 0; align-self: flex-start; padding: 6px 4px 6px; border-radius: 14px; background: rgba(4,14,10,.42); border: 1px solid rgba(255,255,255,.1); translate: 0 calc(var(--lift, 0px) * -1); rotate: var(--tilt, 0deg); transition: border-color .25s, background .25s, transform .2s; cursor: pointer; }
+  .arena .tile.aseat { flex: 1 1 0; min-width: 0; align-self: flex-start; display: flex; flex-direction: column; align-items: center; padding: 6px 4px 6px; border-radius: 14px; background: rgba(4,14,10,.42); border: 1px solid rgba(255,255,255,.1); translate: 0 calc(var(--lift, 0px) * -1); rotate: var(--tilt, 0deg); transition: border-color .25s, background .25s, transform .2s; cursor: pointer; }
   .arena .tile.aseat:hover { border-color: rgba(var(--gold-rgb),.55); background: rgba(8,22,16,.58); }
   .arena .tile.aseat.opened { border-color: rgba(111,207,151,.48); }
   .arena .tile.lose { border-color: #ff6b5e; background: rgba(120,20,16,.48); }
@@ -1248,6 +1248,26 @@
   .arena .tcards .tcard { margin: 0; }
   .arena .aseat.ov .tcards > * + * { margin-left: calc(var(--cw) * -.44); }
   .arena .aseat .card { box-shadow: 0 5px 10px rgba(0,0,0,.45); }
+  /* opponent hands gripping face-down cards from across the table, then releasing as cards toss onto the felt */
+  .aseat-stage { position: relative; display: inline-flex; justify-content: center; align-items: flex-start; padding: 6px calc(var(--cw) * .22) 2px; max-width: 100%; }
+  .aseat-stage.tossed { padding: 2px 0; }
+  .aseat-stage > .tcards { position: relative; z-index: 2; }
+  .aropp-back, .aropp-front { position: absolute; inset: 0; pointer-events: none; transition: transform .35s cubic-bezier(.22,.85,.32,1), opacity .3s ease; }
+  .aropp-back { z-index: 1; }
+  .aropp-front { z-index: 3; }
+  .aroh { position: absolute; top: -6px; width: calc(var(--cw) * .96); height: calc(var(--cw) * 1.04); filter: drop-shadow(0 4px 6px rgba(0,0,0,.5)); }
+  .aroh-l { left: calc(var(--cw) * -.12); }
+  .aroh-r { right: calc(var(--cw) * -.12); }
+  .aseat-stage[data-k="2"] .aroh, .aseat-stage[data-k="3"] .aroh { width: calc(var(--cw) * .88); height: calc(var(--cw) * .96); top: -5px; }
+  .aseat-stage[data-k="2"] .aroh-l, .aseat-stage[data-k="3"] .aroh-l { left: calc(var(--cw) * -.08); }
+  .aseat-stage[data-k="2"] .aroh-r, .aseat-stage[data-k="3"] .aroh-r { right: calc(var(--cw) * -.08); }
+  .aseat.holding .tcards .card.back { transform: translateY(-2px); box-shadow: 0 7px 14px rgba(0,0,0,.55); }
+  .aseat.tossed .tcards .card:not(.back) { box-shadow: 0 2px 6px rgba(0,0,0,.45); }
+  /* manual single-player throw-to-table animations */
+  .card.artoss-opp { animation: artossopp .52s cubic-bezier(.2,.9,.3,1) backwards; }
+  .card.artoss-mine { animation: artossmine .54s cubic-bezier(.2,.9,.3,1) backwards; }
+  @keyframes artossopp { 0% { opacity: .6; transform: perspective(600px) translateY(-14px) scale(.86) rotateY(-90deg) rotateZ(-7deg); } 65% { opacity: 1; transform: perspective(600px) translateY(5px) scale(1.06) rotateY(0) rotateZ(1deg); } 100% { opacity: 1; transform: none; } }
+  @keyframes artossmine { 0% { transform: translateY(16px) scale(.92); } 42% { transform: translateY(-24px) scale(1.08); filter: brightness(1.22); } 76% { transform: translateY(-4px) scale(.98); } 100% { transform: none; filter: none; } }
   .arfoot { display: flex; align-items: center; justify-content: center; gap: 4px; flex-wrap: wrap; margin-top: 5px; min-height: 19px; }
   .arena .tstat { font-size: 9.5px; letter-spacing: .3px; padding: 2px 7px; }
   .arvotes { display: inline-flex; align-items: center; gap: 2px; padding: 1px 5px 1px 2px; border-radius: 99px; background: rgba(0,0,0,.3); border: 1px solid rgba(255,255,255,.1); }
@@ -1287,18 +1307,20 @@
   .arsp-tag.best, .arsp-tag.top { background: linear-gradient(180deg, var(--gold-hi), var(--gold)); color: #1a1407; }
   .arsp-tag.bad { background: #d63c48; color: #fff; }
   .arspot .tcards { gap: 6px; }
-  /* ---- first-person hands holding your fanned cards ---- */
+  /* ---- first-person hands holding your fanned cards, pulling back once tossed onto the felt ---- */
   .arena .tile.arhand { padding: 4px 0 2px; margin: 2px 0 -4px; border: 0; background: none; box-shadow: none; display: flex; flex-direction: column; align-items: center; }
   .arena .tile.arhand.lose { background: radial-gradient(ellipse at 50% 42%, rgba(255,70,60,.36), transparent 72%); }
   .arena .tile.arhand.safe { background: radial-gradient(ellipse at 50% 42%, rgba(111,207,151,.22), transparent 72%); }
   .arhand-stage { position: relative; display: inline-flex; justify-content: center; align-items: flex-end; padding: 12px calc(var(--cw) * .42) 12px; transition: transform .35s cubic-bezier(.22,.85,.32,1); }
   .arhand.peeking .arhand-stage { transform: translateY(4px) scale(.985); }
-  .arhand.presenting .arhand-stage { transform: translateY(-2px); }
+  .arhand.tossed .arhand-stage { transform: translateY(-6px); }
+  .arhand.tossed .arhands-back, .arhand.tossed .arhands-front { transform: translateY(26px) scale(.92); opacity: .28; }
+  .arhand.tossed .card { box-shadow: 0 5px 14px rgba(0,0,0,.52), 0 0 0 1px rgba(255,255,255,.06); }
   .arhand.champ-raise .arhand-stage { animation: archamp 1.15s cubic-bezier(.22,.85,.32,1); }
   .arhand.hand-recoil .arhand-stage { animation: arrecoil .78s cubic-bezier(.2,.9,.3,1); }
   @keyframes archamp { 0% { transform: translateY(0) scale(1); filter: none; } 38% { transform: translateY(-22px) scale(1.07); filter: drop-shadow(0 0 22px rgba(255,210,80,.85)); } 100% { transform: translateY(0) scale(1); filter: none; } }
   @keyframes arrecoil { 0% { transform: none; } 14% { transform: translate(-10px, 14px) rotate(-3.5deg) scale(.94); } 34% { transform: translate(9px, 8px) rotate(2.5deg) scale(.97); } 58% { transform: translate(-5px, 3px) rotate(-1deg); } 100% { transform: none; } }
-  .arhands-back, .arhands-front { position: absolute; inset: 0; pointer-events: none; }
+  .arhands-back, .arhands-front { position: absolute; inset: 0; pointer-events: none; transition: transform .38s cubic-bezier(.22,.85,.32,1), opacity .35s ease; }
   .arhands-back { z-index: 1; }
   .arhand-stage > .tcards { position: relative; z-index: 2; gap: 10px; }
   .arhands-front { z-index: 3; }
@@ -1397,7 +1419,10 @@
     .arfelt { min-height: 52px; margin: 6px auto 2px; } .arpv { font-size: 24px; }
   }
   body.calm .arena .tile.aseat, body.autocalm .arena .tile.aseat,
-  body.calm .arhand-stage, body.autocalm .arhand-stage { transition: none; animation: none !important; }
+  body.calm .arhand-stage, body.autocalm .arhand-stage,
+  body.calm .arhands-back, body.calm .arhands-front, body.autocalm .arhands-back, body.autocalm .arhands-front,
+  body.calm .aropp-back, body.calm .aropp-front, body.autocalm .aropp-back, body.autocalm .aropp-front,
+  body.calm .card.artoss-opp, body.calm .card.artoss-mine, body.autocalm .card.artoss-opp, body.autocalm .card.artoss-mine { transition: none; animation: none !important; }
   @media (prefers-reduced-motion: reduce) {
-    .arhand-stage, .arena .tile.aseat { transition: none !important; animation: none !important; }
+    .arhand-stage, .arhands-back, .arhands-front, .aropp-back, .aropp-front, .arena .tile.aseat, .card.artoss-opp, .card.artoss-mine { transition: none !important; animation: none !important; }
   }

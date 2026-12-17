@@ -137,17 +137,21 @@ function arValue(res, pid) {
   return null;
 }
 
-// ---- illustrated first-person hands gripping the bottom corners of your card fan ----
-// Split into back layer (palms & curled fingers behind cards) and front layer (thumbs resting on lower outer corners)
-// so card rank/suit indices at top-left and center pips remain 100% readable on 1, 2, and 3 cards.
-function arHandSvg(side, layer) {
+// ---- illustrated hands: first-person hands at the bottom, and opponent hands reaching from across the table ----
+// Split into back layer (palms & curled fingers behind cards) and front layer (thumbs gripping outer corners)
+// so card rank/suit indices and center pips stay 100% readable while cards are held, then hands release as cards toss onto the felt.
+const AR_CUFFS = [
+  ['#2c3554', '#111629'], ['#63283a', '#2b0f18'], ['#1f5344', '#0d261f'],
+  ['#4e3166', '#221330'], ['#694722', '#2f1e0d'], ['#2b4b63', '#122230'],
+];
+function arHandSvg(side, layer, cuff = AR_CUFFS[0]) {
   const flip = side === 'r' ? ' transform="translate(120 0) scale(-1 1)"' : '';
   if (layer === 'back') {
     return uniqSvg(`<svg class="arhg arhg-${side} arhg-back" viewBox="0 0 120 130" aria-hidden="true">
       <defs>
         <linearGradient id="ahSkinB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3c6a0"/><stop offset=".55" stop-color="#d79b6f"/><stop offset="1" stop-color="#9e623f"/></linearGradient>
         <linearGradient id="ahSkinSh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c6895e"/><stop offset="1" stop-color="#7c482c"/></linearGradient>
-        <linearGradient id="ahCuff" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c3554"/><stop offset="1" stop-color="#111629"/></linearGradient>
+        <linearGradient id="ahCuff" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${cuff[0]}"/><stop offset="1" stop-color="${cuff[1]}"/></linearGradient>
       </defs>
       <g${flip}>
         <path d="M58 28c14-4 28 2 34 14 5 10 2 22-8 27l-24 10z" fill="url(#ahSkinSh)" stroke="#5f341c" stroke-width="2" stroke-linejoin="round"/>
@@ -169,6 +173,33 @@ function arHandSvg(side, layer) {
       <path d="M58 68c9-3 19-2 23 3 3 4 1 11-6 15-6 3-13 2-16-2-4-5-5-13-1-16z" fill="url(#ahNail)" opacity=".85"/>
       <path d="M35 84c6-4 14-7 21-9" fill="none" stroke="#fff3e6" stroke-width="2.4" stroke-linecap="round" opacity=".55"/>
       <path d="M40 94c5 2 9 5 11 10" fill="none" stroke="#9e623f" stroke-width="1.6" stroke-linecap="round" opacity=".5"/>
+    </g>
+  </svg>`);
+}
+// compact opponent hands reaching downward from their seat across the table to hold their face-down cards
+function arOppHandSvg(side, layer, cuff = AR_CUFFS[1]) {
+  const tf = side === 'r' ? ' transform="translate(120 130) scale(-1 -1)"' : ' transform="translate(0 130) scale(1 -1)"';
+  if (layer === 'back') {
+    return uniqSvg(`<svg class="aroh aroh-${side} aroh-back" viewBox="0 0 120 130" aria-hidden="true">
+      <defs>
+        <linearGradient id="aoSkinB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f0c19a"/><stop offset=".6" stop-color="#cf9266"/><stop offset="1" stop-color="#945a38"/></linearGradient>
+        <linearGradient id="aoCuff" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${cuff[0]}"/><stop offset="1" stop-color="${cuff[1]}"/></linearGradient>
+      </defs>
+      <g${tf}>
+        <path d="M52 40c18-3 34 4 39 17 4 10-1 22-11 26l-29 8z" fill="url(#aoSkinB)" stroke="#6c3c22" stroke-width="2.4" stroke-linejoin="round"/>
+        <path d="M46 62c18-2 33 5 37 16 3 9-2 19-12 22l-27 6z" fill="url(#aoSkinB)" stroke="#6c3c22" stroke-width="2.4" stroke-linejoin="round"/>
+        <path d="M12 130l6-34c4-22 18-38 38-40l20 14c7 14 2 34-10 46l-10 14z" fill="url(#aoSkinB)" stroke="#6c3c22" stroke-width="2.4" stroke-linejoin="round"/>
+        <path d="M2 130l8-28c12-6 36-4 48 6l-6 22z" fill="url(#aoCuff)" stroke="#d4a74b" stroke-width="2.4"/>
+      </g>
+    </svg>`);
+  }
+  return uniqSvg(`<svg class="aroh aroh-${side} aroh-front" viewBox="0 0 120 130" aria-hidden="true">
+    <defs>
+      <linearGradient id="aoThumb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f9d2b0"/><stop offset=".55" stop-color="#df9f74"/><stop offset="1" stop-color="#aa6c47"/></linearGradient>
+    </defs>
+    <g${tf}>
+      <path d="M16 114c2-20 15-35 32-43 15-7 31-8 39-1 8 7 6 19-5 27-11 8-22 11-31 19l-8 14H14z" fill="url(#aoThumb)" stroke="#6c3c22" stroke-width="2.6" stroke-linejoin="round"/>
+      <path d="M58 68c8-3 18-2 22 3 3 4 1 10-6 14-6 3-12 2-15-2-4-5-5-12-1-15z" fill="#fff2e8" opacity=".82"/>
     </g>
   </svg>`);
 }
@@ -209,13 +240,15 @@ function tableScene(active, c) {
   const W = Math.min(900, (document.getElementById('app').clientWidth || window.innerWidth) - (isLandscape() ? 300 : 32));
   const held = !!res && (res.losers.some((id) => atkHeld.has(id)) || (res.tie && atkHeld.has('tie:' + res.row)) || !!plan);
   const cellsOf = (p) => p.board.slice(start, start + k);
+  const seatVec = {};   // throw origin vector per player for the center spotlight toss-in
+  if (me) seatVec[me.id] = { dx: 0, dy: 72, rot: 0 };
 
-  // the cards of one seat (or your hand), with synced flip & joker morph animations
+  // the cards of one seat (or your hand), with toss-onto-table flip & synced joker morph animations
   const cardsOf = (p, mine, forSpotlight = false) => {
     const loseReal = !!res && !res.tie && res.losers.includes(p.id), lose = loseReal && !held && !forSpotlight;
     const cells = cellsOf(p);
     const tiers = tiersOf(row, cells.map((cell) => cell && cell.up && cell.c !== '?' ? cell.c : null));
-    const at = plan ? plan.at[p.id] : undefined, flipping = !forSpotlight && at !== undefined && lag < at + AR_FLIP;
+    const at = plan ? plan.at[p.id] : undefined, flipping = !forSpotlight && at !== undefined && lag < at + AR_FLIP + 80;
     const wrap = el('div', { class: 'tcards', 'data-k': String(k) });
     cells.forEach((cell, i) => {
       const known = !!cell && cell.c !== '?', vis = known && (cell.up || mine);
@@ -224,27 +257,42 @@ function tableScene(active, c) {
       if (!vis) { wrap.append(cardEl('?', {})); return; }
       const f = !flipping && !forSpotlight && fx[p.id + ':' + (start + i)];
       const doMorph = !!as && (forSpotlight || (plan ? at !== undefined : tearNow));
-      const front = cardEl(cell.c, { up: true, extra: f ? 'fx-' + f : '', as, morph: doMorph, prime: cell.up ? tiers[i] : '', onclick: !forSpotlight && mine && isCurrent && !res && !guessing ? () => act('flipRow', { row, up: !arUp(p, row) }) : null });
+      const front = cardEl(cell.c, { up: true, extra: f ? (f === 'flip' ? (mine ? 'artoss-mine' : 'artoss-opp') : 'fx-' + f) : '', as, morph: doMorph, prime: cell.up ? tiers[i] : '', onclick: !forSpotlight && mine && isCurrent && !res && !guessing ? () => act('flipRow', { row, up: !arUp(p, row) }) : null });
       if (doMorph && plan && at !== undefined) {
-        const md = forSpotlight ? 180 : Math.max(0, at - lag + AR_FLIP + 80);
+        const md = forSpotlight ? 220 : Math.max(0, at - lag + AR_FLIP + 120);
         front.style.setProperty('--md', md + 'ms');
       }
       if (mine && !cell.up && !res) front.classList.add('peek');
       if (flipping && !mine) {
+        // opponent throws their card forward out of their hands onto the felt, flipping mid-air and slapping down face up
         const back = cardEl('?', {}), w = el('span', { class: 'arflip' + (plan.order[0] === p.id ? ' best' : '') }, back, front);
-        arAnim(back, [{ transform: 'perspective(600px) rotateY(0)' }, { transform: 'perspective(600px) rotateY(90deg)' }], { duration: AR_FLIP / 2, delay: at - lag, easing: 'ease-in', fill: 'forwards' });
-        arAnim(front, [{ transform: 'perspective(600px) rotateY(-90deg)' }, { transform: 'perspective(600px) rotateY(0)' }], { duration: AR_FLIP / 2, delay: at - lag + AR_FLIP / 2, easing: 'ease-out', fill: 'backwards' });
+        const tilt = (i - (k - 1) / 2) * 7 + (i % 2 ? 4 : -4);
+        arAnim(back, [
+          { transform: 'perspective(600px) translateY(0) scale(1) rotateY(0) rotateZ(0)' },
+          { transform: `perspective(600px) translateY(14px) scale(1.16) rotateY(90deg) rotateZ(${tilt}deg)` },
+        ], { duration: AR_FLIP * 0.52, delay: at - lag, easing: 'ease-in', fill: 'forwards' });
+        arAnim(front, [
+          { transform: `perspective(600px) translateY(14px) scale(1.16) rotateY(-90deg) rotateZ(${tilt}deg)` },
+          { transform: 'perspective(600px) translateY(5px) scale(.96) rotateY(0) rotateZ(0)', offset: .72 },
+          { transform: 'perspective(600px) translateY(0) scale(1) rotateY(0) rotateZ(0)' },
+        ], { duration: AR_FLIP * 0.62, delay: at - lag + AR_FLIP * 0.5, easing: 'cubic-bezier(.2,.9,.3,1)', fill: 'backwards' });
         wrap.append(w);
-      } else if (flipping && mine) {   // you knew your card all along: it lifts out of your hand as the table sees it
-        arAnim(front, [{ transform: 'translateY(0)', filter: 'brightness(1)' }, { transform: 'translateY(-16px) scale(1.06)', filter: 'brightness(1.3)', offset: .4 }, { transform: 'translateY(0)', filter: 'brightness(1)' }], { duration: 640, delay: at - lag, easing: 'ease-out' });
+      } else if (flipping && mine) {
+        // your own card flicks forward out of your hands onto the felt table
+        arAnim(front, [
+          { transform: 'translateY(0) scale(1)', filter: 'brightness(1)' },
+          { transform: 'translateY(-30px) scale(1.09)', filter: 'brightness(1.3)', offset: .36 },
+          { transform: 'translateY(-6px) scale(.97)', filter: 'brightness(1.08)', offset: .72 },
+          { transform: 'translateY(0) scale(1)', filter: 'brightness(1)' },
+        ], { duration: 640, delay: at - lag, easing: 'cubic-bezier(.2,.85,.3,1)' });
         wrap.append(front);
       } else wrap.append(front);
     });
-    if (flipping && plan.order[0] === p.id) {   // the best card turns over first, in a burst of gold
+    if (flipping && plan.order[0] === p.id) {   // the best card lands in a burst of gold
       const burst = el('i', { class: 'arburst' }); wrap.append(burst);
       arWindow(burst, at + AR_FLIP / 2, at + AR_FLIP + 700, lag, false);
     }
-    return { wrap, lose, loseReal };
+    return { wrap, lose, loseReal, at, flipping };
   };
   const statusOf = (p, lose, loseReal) => {
     const safe = !!res && !res.tie && !loseReal && !held;
@@ -266,21 +314,51 @@ function tableScene(active, c) {
       verdict ? el('span', { class: 'tvv' }, icon(verdict === 'right' ? 'check' : 'x', 10)) : '');
   };
 
-  // ---- opponents seated in 1 or 2 curved arcs around the far side of the felt ----
+  // ---- opponents seated in 1 or 2 curved arcs around the far side of the felt, holding their hidden cards ----
   const L = arLayout(Math.max(1, others.length), row, W);
   const seatsEl = el('div', { class: 'arseats' + (L.tiers === 2 ? ' two' : '') });
   const tierLists = L.tiers === 1 ? [others] : [others.slice(0, L.backN), others.slice(L.backN)];
+  let seatIdx = 0;
   tierLists.filter((x) => x.length).forEach((list, ti, all) => {
     const back = ti < all.length - 1, cw = Math.max(18, Math.floor(L.cw * (back ? 0.92 : 1)));
     const tier = el('div', { class: 'artier' + (back ? ' back' : ''), style: `--cw:${cw}px` });
     list.forEach((p, i) => {
       const m = list.length, x = m > 1 ? (i - (m - 1) / 2) / ((m - 1) / 2) : 0;
-      const { wrap, lose, loseReal } = cardsOf(p, false);
+      const cuff = AR_CUFFS[(++seatIdx) % AR_CUFFS.length];
+      seatVec[p.id] = { dx: Math.round(x * 110), dy: back ? -78 : -54, rot: Math.round(x * 12) };
+      const { wrap, lose, loseReal, at, flipping } = cardsOf(p, false);
       const safe = !!res && !res.tie && !loseReal && !held;
+      const up = arUp(p, row);
+      const holding = (!res && !up) || (flipping && at !== undefined && lag < at + AR_FLIP * 0.55);
+      const tossed = (!res && up) || (!!res && !holding);
       const pts = roundPts(p.id);
       const lift = (1 - x * x) * (back ? 12 : 24);
       const tilt = x * (back ? 5 : 8);
-      const seat = el('div', { class: 'tile aseat' + (L.overlap ? ' ov' : '') + (lose ? ' lose' : '') + (safe ? ' safe' : '') + (arUp(p, row) ? ' opened' : ''),
+
+      // wrap opponent cards in .aseat-stage with holding hands that reach forward to toss & retract when opened
+      const cardStage = el('div', { class: 'aseat-stage' + (holding ? ' holding' : ' tossed'), 'data-k': String(k) });
+      if (holding || flipping) {
+        const ohBack = el('div', { class: 'aropp-back', 'aria-hidden': 'true' });
+        ohBack.innerHTML = arOppHandSvg('l', 'back', cuff) + arOppHandSvg('r', 'back', cuff);
+        const ohFront = el('div', { class: 'aropp-front', 'aria-hidden': 'true' });
+        ohFront.innerHTML = arOppHandSvg('l', 'front', cuff) + arOppHandSvg('r', 'front', cuff);
+        cardStage.append(ohBack, wrap, ohFront);
+        if (flipping && at !== undefined) {
+          // opponent hands flick forward to toss the card onto the table, then pull back out of sight
+          const releaseFrames = [
+            { transform: 'translateY(0) scale(1)', opacity: 1 },
+            { transform: 'translateY(9px) scale(1.06)', opacity: 1, offset: .36 },
+            { transform: 'translateY(-14px) scale(.86)', opacity: 0 },
+          ];
+          const releaseOpts = { duration: AR_FLIP * 0.9, delay: at - lag, easing: 'ease-out', fill: 'forwards' };
+          arAnim(ohBack, releaseFrames, releaseOpts);
+          arAnim(ohFront, releaseFrames, releaseOpts);
+        }
+      } else {
+        cardStage.append(wrap);
+      }
+
+      const seat = el('div', { class: 'tile aseat' + (L.overlap ? ' ov' : '') + (lose ? ' lose' : '') + (safe ? ' safe' : '') + (up ? ' opened' : '') + (holding ? ' holding' : '') + (tossed ? ' tossed' : ''),
         role: 'button', tabindex: 0, title: p.name + ' · ' + t('arTapSeat'),
         onclick: () => openSeatPeek(p.id, active),
         onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openSeatPeek(p.id, active); } },
@@ -291,12 +369,12 @@ function tableScene(active, c) {
           p.isHost ? el('span', { class: 'arhost', title: t('host') }, '★') : '',
           pts ? el('span', { class: 'arpts', title: t('tptsTip') }, '×' + pts) : ''),
         arRowPips(p, row),
-        wrap,
+        cardStage,
         el('div', { class: 'arfoot' }, statusOf(p, lose, loseReal), votesOf(p)));
       seat.dataset.pid = p.id;
       extrasOf(p, seat);
-      if (plan && plan.at[p.id] !== undefined && lag < plan.at[p.id] + AR_FLIP) {
-        arAnim(seat, [{ scale: 1, filter: 'brightness(1)' }, { scale: 1.12, filter: 'brightness(1.25)' }, { scale: 1, filter: 'brightness(1)' }], { duration: 540, delay: plan.at[p.id] - lag, easing: 'ease-out' });
+      if (flipping && at !== undefined) {
+        arAnim(seat, [{ scale: 1, filter: 'brightness(1)' }, { scale: 1.1, filter: 'brightness(1.22)' }, { scale: 1, filter: 'brightness(1)' }], { duration: 540, delay: at - lag, easing: 'ease-out' });
       }
       tier.append(seat);
     });
@@ -332,15 +410,15 @@ function tableScene(active, c) {
       el('span', { class: 'arcount' }, t('openedN', { n: opened, total: active.length })));
   }
 
-  // center flip spotlight during reveal: enlarges each flipping seat's card(s) so 12-player 320px Row 4 is crystal clear
+  // center flip spotlight during reveal: tossed in from the direction of the player's seat onto the center felt
   let spotlight = '';
   if (plan && plan.order.length) {
     spotlight = el('div', { class: 'arspot-stage', 'aria-hidden': 'true' });
     plan.order.forEach((pid, idx) => {
       const p = active.find((x) => x.id === pid); if (!p) return;
-      const tStart = plan.at[pid] + AR_FLIP * 0.35;
+      const tStart = plan.at[pid] + AR_FLIP * 0.25;
       const nextPid = plan.order[idx + 1];
-      const tEnd = nextPid !== undefined ? plan.at[nextPid] + AR_FLIP * 0.2 : plan.end + 100;
+      const tEnd = nextPid !== undefined ? plan.at[nextPid] + AR_FLIP * 0.18 : plan.end + 100;
       if (lag >= tEnd + 160) return;
       const step = plan.steps.find((s) => s.pid === pid);
       const inDanger = step && step.los.includes(pid);
@@ -350,34 +428,51 @@ function tableScene(active, c) {
         : inDanger ? el('span', { class: 'arsp-tag bad' }, '💀 ' + t('arInDanger'))
         : val ? el('span', { class: 'arsp-tag ' + val.cls }, val.txt) : '';
       const { wrap } = cardsOf(p, p.id === st.meId, true);
+      const vec = seatVec[pid] || { dx: 0, dy: -56, rot: 0 };
       const item = el('div', { class: 'arspot' + (isBest ? ' best' : inDanger ? ' bad' : '') },
         el('div', { class: 'arsp-who' }, avatarEl(p.avatar, 24, '', p.acc, p.bd), el('b', {}, p.name), badge),
         wrap);
       spotlight.append(item);
-      arWindow(item, tStart, tEnd, lag, true);
+      if (lag < tStart + 320) {
+        item.style.opacity = '0';
+        arAnim(item, [
+          { opacity: 0, transform: `translate(${vec.dx}px, ${vec.dy}px) scale(.55) rotate(${vec.rot}deg)` },
+          { opacity: 1, transform: 'translate(0, 4px) scale(1.04) rotate(0deg)', offset: .72 },
+          { opacity: 1, transform: 'translate(0, 0) scale(1) rotate(0deg)' },
+        ], { duration: 340, delay: tStart - lag, easing: 'cubic-bezier(.2,.9,.3,1)', fill: 'forwards' });
+      }
+      if (tEnd !== Infinity) arAnim(item, [{ opacity: 1 }, { opacity: 0, transform: 'scale(.92)' }], { duration: 150, delay: tEnd - lag, fill: 'forwards' });
     });
   }
   const felt = el('div', { class: 'arfelt' + (plan ? ' live' : '') }, centre, spotlight);
 
   // ---- your own cards, held in your illustrated first-person hands at the bottom edge ----
+  // Before opening: hands grip the cards close. Once opened / thrown onto the table: cards push forward onto the felt and hands pull back.
   let hand = '';
   if (me) {
     const cwH = Math.floor(Math.min([106, 106, 88, 76][row], (W - 52 - (k - 1) * 10) / k * 0.9));
-    const { wrap, lose, loseReal } = cardsOf(me, true);
+    const { wrap, lose, loseReal, at, flipping } = cardsOf(me, true);
     const safe = !!res && !res.tie && !loseReal && !held, up = arUp(me, row), myPts = roundPts(me.id);
-    const stageWrap = el('div', { class: 'arhand-stage', 'data-k': String(k) });
+    const myHolding = (!res && !up) || (flipping && at !== undefined && lag < at + AR_FLIP * 0.5);
+    const stageWrap = el('div', { class: 'arhand-stage' + (myHolding ? ' holding' : ' tossed'), 'data-k': String(k) });
     const handsBack = el('div', { class: 'arhands-back', 'aria-hidden': 'true' });
-    handsBack.innerHTML = arHandSvg('l', 'back') + arHandSvg('r', 'back');
+    handsBack.innerHTML = arHandSvg('l', 'back', AR_CUFFS[0]) + arHandSvg('r', 'back', AR_CUFFS[0]);
     const handsFront = el('div', { class: 'arhands-front', 'aria-hidden': 'true' });
-    handsFront.innerHTML = arHandSvg('l', 'front') + arHandSvg('r', 'front');
+    handsFront.innerHTML = arHandSvg('l', 'front', AR_CUFFS[0]) + arHandSvg('r', 'front', AR_CUFFS[0]);
     stageWrap.append(handsBack, wrap, handsFront);
     const valSlot = el('div', { class: 'arhval' });
     extrasOf(me, stageWrap, valSlot);
-    // lift your hands slightly forward when your card presents during the reveal
-    if (plan && plan.at[me.id] !== undefined && lag < plan.at[me.id] + AR_FLIP) {
-      arAnim(stageWrap, [{ transform: 'translateY(0)' }, { transform: 'translateY(-14px) scale(1.03)', offset: .4 }, { transform: 'translateY(0)' }], { duration: 680, delay: plan.at[me.id] - lag, easing: 'ease-out' });
+    // flick your hands forward to throw your card onto the table when your turn arrives during reveal
+    if (flipping && at !== undefined) {
+      const flick = [
+        { transform: 'translateY(0) scale(1)', opacity: 1 },
+        { transform: 'translateY(-16px) scale(1.04)', opacity: 1, offset: .32 },
+        { transform: 'translateY(26px) scale(.92)', opacity: .28 },
+      ];
+      arAnim(handsBack, flick, { duration: 560, delay: at - lag, easing: 'cubic-bezier(.2,.85,.3,1)', fill: 'forwards' });
+      arAnim(handsFront, flick, { duration: 560, delay: at - lag, easing: 'cubic-bezier(.2,.85,.3,1)', fill: 'forwards' });
     }
-    hand = el('div', { class: 'tile arhand me' + (lose ? ' lose' : '') + (safe ? ' safe' : '') + (!res && !up ? ' peeking' : ' presenting'), style: `--cw:${cwH}px` },
+    hand = el('div', { class: 'tile arhand me' + (lose ? ' lose' : '') + (safe ? ' safe' : '') + (myHolding ? ' peeking' : ' tossed'), style: `--cw:${cwH}px` },
       stageWrap,
       valSlot.childNodes.length ? valSlot : '',
       el('div', { class: 'arhfoot' },
