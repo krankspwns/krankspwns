@@ -176,30 +176,35 @@ function arHandSvg(side, layer, cuff = AR_CUFFS[0]) {
     </g>
   </svg>`);
 }
-// compact opponent hands reaching downward from their seat across the table to hold their face-down cards
+// opponent hands seen from across the table: because they hold their cards facing themselves,
+// you see the backs of their hands with their 4 curled fingers wrapping around the left & right edges of the card fan
+// (while their thumbs stay hidden on the face-up side only they can see).
 function arOppHandSvg(side, layer, cuff = AR_CUFFS[1]) {
-  const tf = side === 'r' ? ' transform="translate(120 130) scale(-1 -1)"' : ' transform="translate(0 130) scale(1 -1)"';
+  const flip = side === 'r' ? ' transform="translate(100 0) scale(-1 1)"' : '';
   if (layer === 'back') {
-    return uniqSvg(`<svg class="aroh aroh-${side} aroh-back" viewBox="0 0 120 130" aria-hidden="true">
+    return uniqSvg(`<svg class="aroh aroh-${side} aroh-back" viewBox="0 0 100 120" aria-hidden="true">
       <defs>
-        <linearGradient id="aoSkinB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f0c19a"/><stop offset=".6" stop-color="#cf9266"/><stop offset="1" stop-color="#945a38"/></linearGradient>
+        <linearGradient id="aoPalm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c98b5f"/><stop offset="1" stop-color="#874f30"/></linearGradient>
         <linearGradient id="aoCuff" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${cuff[0]}"/><stop offset="1" stop-color="${cuff[1]}"/></linearGradient>
       </defs>
-      <g${tf}>
-        <path d="M52 40c18-3 34 4 39 17 4 10-1 22-11 26l-29 8z" fill="url(#aoSkinB)" stroke="#6c3c22" stroke-width="2.4" stroke-linejoin="round"/>
-        <path d="M46 62c18-2 33 5 37 16 3 9-2 19-12 22l-27 6z" fill="url(#aoSkinB)" stroke="#6c3c22" stroke-width="2.4" stroke-linejoin="round"/>
-        <path d="M12 130l6-34c4-22 18-38 38-40l20 14c7 14 2 34-10 46l-10 14z" fill="url(#aoSkinB)" stroke="#6c3c22" stroke-width="2.4" stroke-linejoin="round"/>
-        <path d="M2 130l8-28c12-6 36-4 48 6l-6 22z" fill="url(#aoCuff)" stroke="#d4a74b" stroke-width="2.4"/>
+      <g${flip}>
+        <path d="M0 10l28 8c11 4 17 16 17 34v22c0 14-8 24-20 26L0 96z" fill="url(#aoPalm)" stroke="#5c3119" stroke-width="2.6" stroke-linejoin="round"/>
+        <path d="M0 4l24 8c5 16 4 36-3 50L0 56z" fill="url(#aoCuff)" stroke="#d4a74b" stroke-width="2.4" stroke-linejoin="round"/>
       </g>
     </svg>`);
   }
-  return uniqSvg(`<svg class="aroh aroh-${side} aroh-front" viewBox="0 0 120 130" aria-hidden="true">
+  return uniqSvg(`<svg class="aroh aroh-${side} aroh-front" viewBox="0 0 100 120" aria-hidden="true">
     <defs>
-      <linearGradient id="aoThumb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f9d2b0"/><stop offset=".55" stop-color="#df9f74"/><stop offset="1" stop-color="#aa6c47"/></linearGradient>
+      <linearGradient id="aoFing" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fad4b4"/><stop offset=".55" stop-color="#e1a276"/><stop offset="1" stop-color="#a86843"/></linearGradient>
+      <linearGradient id="aoFingD" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f0c19b"/><stop offset=".6" stop-color="#cf8e62"/><stop offset="1" stop-color="#945735"/></linearGradient>
     </defs>
-    <g${tf}>
-      <path d="M16 114c2-20 15-35 32-43 15-7 31-8 39-1 8 7 6 19-5 27-11 8-22 11-31 19l-8 14H14z" fill="url(#aoThumb)" stroke="#6c3c22" stroke-width="2.6" stroke-linejoin="round"/>
-      <path d="M58 68c8-3 18-2 22 3 3 4 1 10-6 14-6 3-12 2-15-2-4-5-5-12-1-15z" fill="#fff2e8" opacity=".82"/>
+    <g${flip}>
+      <path d="M16 74c18-2 36-1 43 5 6 5 3 13-6 14l-35-1c-6 0-9-5-9-10 0-5 3-8 7-8z" fill="url(#aoFingD)" stroke="#62341b" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M12 57c22-3 46-2 55 5 6 5 3 14-7 15l-45-1c-7 0-10-5-10-10 0-5 3-8 7-9z" fill="url(#aoFing)" stroke="#62341b" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M10 39c25-3 52-2 62 5 6 5 3 15-8 16l-50-1c-8 0-11-5-11-10 0-6 3-9 7-10z" fill="url(#aoFing)" stroke="#62341b" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M14 22c21-3 45-2 54 5 6 5 3 14-7 15l-44-1c-7 0-10-5-10-10 0-5 3-8 7-9z" fill="url(#aoFing)" stroke="#62341b" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M22 29h26M20 46h32M21 64h27M24 80h18" stroke="#fff4ea" stroke-width="2" stroke-linecap="round" opacity=".45"/>
+      <path d="M51 28c3 2 3 6 0 8M59 45c3 2 3 7 0 9M53 63c3 2 3 6 0 8M45 79c2 2 2 5 0 7" fill="none" stroke="#9e5d38" stroke-width="1.6" stroke-linecap="round" opacity=".55"/>
     </g>
   </svg>`);
 }
