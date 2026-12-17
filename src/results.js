@@ -63,7 +63,7 @@ function adopt(j) {
     if (fresh.length) {
       const r = fresh[fresh.length - 1];
       const elapsed = r.at ? Math.max(0, serverNow() - r.at) : 0;   // a phone that hears late joins part-way through
-      if (elapsed < 9000) { showResult(r, j, Math.min(elapsed, 1200)); tearRows.add(r.row); }   // a row this phone has never seen still gets its full show, however late the news came
+      if (elapsed < 9000) { if (tableMode() && !reduceFx()) revealPlan = planReveal(r, j, prev, Math.min(elapsed, 1200)); showResult(r, j, Math.min(elapsed, 1200)); tearRows.add(r.row); }   // a row this phone has never seen still gets its full show, however late the news came
     }
   }
   planStage(j, prev);

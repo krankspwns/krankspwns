@@ -12,6 +12,7 @@
   "cards.js",
   "table.js",
   "stage.js",
+  "arena.js",
   "game.js",
   "results.js",
   "showdown.js",

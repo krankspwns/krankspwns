@@ -1,6 +1,16 @@
 # Crown Clash: first-person reveal and battle (proposal)
 
-Status: **proposal only, no code changed.** Decisions needed are listed at the end.
+Status: **first version built** as the per-phone **Animated table** mode (Settings, or the Classic view / Table view button on the stage). The classic grid is unchanged when the mode is off.
+
+## Decisions taken (owner)
+
+1. **Reveal order:** the best card turns over first, then the rest in a random order that every phone shares.
+2. **Opening:** the host's Open row button stays, and each player can still tap their own cards. Every seat shows Opened or Hidden, and opened cards are face up for everyone.
+3. **Length:** about 0.7 s of build-up, then 0.8 s after the best card and 0.26–0.52 s for each card after it. That is roughly 2–4.5 s before the strike, whatever the table size.
+4. **Table overview:** built (the Whole table button). Whether it stays available all round is still to decide after playtests.
+5. **Art:** the current Crown Clash cards and avatars on a CSS felt table with a gold rim and lamp light. No new image files.
+
+Built in `src/arena.js`, styles at the end of `src/styles.css`, and checked by `tests/browser/arena.spec.js` (320 px with 12 players, and desktop). Calm mode or reduced motion keep the table layout but skip the card-by-card reveal.
 
 ## What happens today
 

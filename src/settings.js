@@ -1,5 +1,5 @@
 // ---- display & accessibility (kept on this phone only) ----
-const UI_DEFAULT = { fourcolor: false, text: 0, haptics: true, calm: false, voice: true, theme: 'gold' };
+const UI_DEFAULT = { fourcolor: false, text: 0, haptics: true, calm: false, voice: true, theme: 'gold', table: true };
 // each colour scheme's picker icon: a little jewel on that scheme's own background
 const THEME_ART = { gold: ['#18213b', '#080c18', '#e8d3a2', '#c9a96a', '#8d7442'], emerald: ['#15402f', '#06150e', '#f3dca0', '#e0b45a', '#9a7a35'], royal: ['#34215f', '#0d0820', '#ffc6dc', '#ff8fb8', '#b55a80'], crimson: ['#45182a', '#130609', '#ffdcc8', '#f2b49a', '#b5705a'], ocean: ['#0f3b54', '#040f18', '#c6f0fa', '#7fd6ec', '#3f93a8'] };
 function themeIcon(k, size = 40) {
@@ -18,7 +18,7 @@ function applyUi() {
   const pct = [100, 118, 135][ui.text] || 100;
   document.documentElement.style.setProperty('-webkit-text-size-adjust', pct + '%'); document.documentElement.style.setProperty('text-size-adjust', pct + '%');
 }
-function setUi(k, v) { ui[k] = v; try { localStorage.setItem('sct-ui', JSON.stringify(ui)); } catch {} applyUi(); if ((st || session) && (k === 'fourcolor' || k === 'calm' || k === 'text')) safeRender(); renderSettings(); }   // colour scheme, vibration and voice are applied without rebuilding the screen behind
+function setUi(k, v) { ui[k] = v; try { localStorage.setItem('sct-ui', JSON.stringify(ui)); } catch {} applyUi(); if ((st || session) && (k === 'fourcolor' || k === 'calm' || k === 'text' || k === 'table')) safeRender(); renderSettings(); }   // colour scheme, vibration and voice are applied without rebuilding the screen behind
 const buzz = (pat) => { if (ui.haptics) { try { navigator.vibrate && navigator.vibrate(pat); } catch {} } };
 
 // ---- settings screen: host game rules (everyone sees them) + this phone's display options ----
@@ -59,6 +59,7 @@ function renderSettings() {
     row(t('setTheme'), '', el('div', { class: 'swatches', role: 'radiogroup', 'aria-label': t('setTheme') }, ...THEMES.map(([k, c, bg]) => el('button', { type: 'button', role: 'radio', 'aria-checked': String((ui.theme || 'gold') === k), 'aria-label': t('theme_' + k), title: t('theme_' + k), class: 'swatch' + ((ui.theme || 'gold') === k ? ' on' : ''), onclick: () => setUi('theme', k) }, themeIcon(k, 38)))), true),
     row(t('setText'), '', seg([[0, 'A'], [1, 'A+'], [2, 'A++']], ui.text, (v) => setUi('text', v)), true),
     row(t('setFour'), t('setFourHint'), sw(!!ui.fourcolor, (v) => setUi('fourcolor', v))),
+    row(t('setTable'), t('setTableHint'), sw(ui.table !== false, (v) => setUi('table', v))),
     row(t('setCalm'), t('setCalmHint'), sw(!!ui.calm, (v) => setUi('calm', v)))));
   sections.push(card('feel', 'zap', t('setFeel'), t('setPhone'),
     row(t('setHaptics'), t('setHapticsHint'), sw(!!ui.haptics, (v) => setUi('haptics', v))),

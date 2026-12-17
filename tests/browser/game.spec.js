@@ -2,7 +2,7 @@ const { test, expect } = require('@playwright/test');
 async function setup(page) {
   await page.addInitScript(() => {
     localStorage.setItem('sct-snd', '0');
-    localStorage.setItem('sct-ui', JSON.stringify({ calm: true, voice: false }));
+    localStorage.setItem('sct-ui', JSON.stringify({ calm: true, voice: false, table: false }));
     localStorage.setItem('sct-lang', 'en');
   });
   await page.route('https://fonts.googleapis.com/**', (route) => route.abort());

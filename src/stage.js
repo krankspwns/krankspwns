@@ -679,9 +679,12 @@ function stagePanel(active) {
     const done = (st.rowResults || []).some((x) => x.row === r);
     dots.append(el('span', { class: 'sdot' + (done ? ' done' : '') + (r === row ? ' now' : '') }, String(r + 1)));
   }
+  const arena = tableMode();
+  // the animated table or the classic grid: a choice kept on this phone (also in Settings)
+  const modeBtn = el('button', { type: 'button', class: 'ghost armode-btn', 'aria-pressed': String(arena), title: t('setTableHint'), onclick: () => setUi('table', !arena) }, icon(arena ? 'rows' : 'cards', 14), t(arena ? 'viewClassic' : 'viewTable'));
   const head = el('div', { class: 'sthead' },
     el('div', {}, el('div', { class: 'kicker' }, t('stageRowOf', { n: row + 1 })), el('div', { class: 'strule' }, t('rule' + (row + 1)))),
-    dots);
+    el('div', { class: 'stright' }, dots, modeBtn));
 
   // what happens next: the host opens the row, everyone else waits (or turns their own cards over)
   let control = '';
@@ -747,8 +750,9 @@ function stagePanel(active) {
   });
 
   [...grid.children].forEach((c, i) => { if (ordered[i]) c.dataset.pid = ordered[i].id; });
-  return el('div', { class: 'panel stage' + (stageEnter ? ' stage-enter' : ''), style: `--cw:${cw}px` },
-    head, control, guessing ? '' : myCallsStrip(row), guessing ? (guessOpen ? predPanel(active, row, win, true) : predReady()) : grid);   // the cards stay out of sight until the guessing is over
+  const scene = arena ? tableScene(active, { row, res, isCurrent, guessing, picks, tearNow }) : grid;
+  return el('div', { class: 'panel stage' + (arena ? ' armode' : '') + (stageEnter ? ' stage-enter' : ''), style: `--cw:${cw}px` },
+    head, control, guessing ? '' : myCallsStrip(row), guessing ? (guessOpen ? predPanel(active, row, win, true) : predReady()) : scene);   // the cards stay out of sight until the guessing is over
 }
 
 // after row 4: everyone's whole board, each row coloured by whether they lost it

@@ -371,6 +371,7 @@ function paintCannon(g, x, y, ang, rec, spin, fuse, t) {
 async function runShowdown(res) {
   const release = (id, keepCards = false) => {   // the verdict lands on that tile: the card tears, the tile turns red, the tag says LOST
     atkHeld.delete(id);
+    if (id === st.meId && tableMode()) firstPersonHit();   // the animated table: the strike lands on your own hand
     const tile = document.querySelector(`.tile[data-pid="${id}"]`), e = res.entries.find((x) => x.id === id);
     if (!tile || !e) return;
     tile.classList.add('lose');
@@ -1159,12 +1160,25 @@ async function runClash(res) {
 function showResult(r, view, elapsed = 0) {
   // the row turns over and the cards tear first; the verdict then eases in over them
   const at = (ms) => Math.max(0, ms - elapsed);
-  const cas = cascadeOf(r.entries.length);
-  if (elapsed < 300) SND.play('flip');
-  for (let i = 1; i < r.entries.length && i * CASCADE_STEP <= CASCADE_MAX; i++) setTimeout(() => SND.play('tick'), at(i * CASCADE_STEP));   // the drumroll
+  // the animated table turns the cards over one by one (best first); everything after waits for the last card
+  const plan = tableMode() && revealPlan && revealPlan.round === view.round && revealPlan.row === r.row && !reduceFx() ? revealPlan : null;
+  const cas = plan ? Math.max(0, plan.end - 700) : cascadeOf(r.entries.length);
+  if (plan) {
+    arSounds(plan, elapsed);
+    setTimeout(() => {   // bring the table into view for the reveal (the calls list above it can push it down)
+      const a = document.querySelector('.stage.armode .arena'); if (!a) return;
+      const r0 = a.getBoundingClientRect();
+      if (r0.top < 0 || r0.bottom > window.innerHeight) window.scrollTo({ top: Math.max(0, r0.top + window.scrollY - Math.max(8, (window.innerHeight - r0.height) / 2)), behavior: 'smooth' });
+    }, 40);
+  }
+  else {
+    if (elapsed < 300) SND.play('flip');
+    for (let i = 1; i < r.entries.length && i * CASCADE_STEP <= CASCADE_MAX; i++) setTimeout(() => SND.play('tick'), at(i * CASCADE_STEP));   // the drumroll
+  }
   if (r.entries.some((e) => e.as)) setTimeout(() => SND.play('morph'), at(520 + cas));
-  const showdown = !r.tie && r.losers.length && elapsed < 1500 && !reduceFx();
-  const clashing = r.tie && elapsed < 1500 && !reduceFx() && r.entries.length >= 2;
+  const late = plan ? 1500 + plan.end : 1500;   // a phone that hears late still gets the strike while the table is turning over
+  const showdown = !r.tie && r.losers.length && elapsed < late && !reduceFx();
+  const clashing = r.tie && elapsed < late && !reduceFx() && r.entries.length >= 2;
   if (r.tie && !clashing) setTimeout(() => SND.play('tie'), at(380 + cas));
   else if (!showdown && !clashing) setTimeout(() => SND.play('tear'), at(520 + cas));   // with a showdown the tear happens when the creature lands
   if (showdown) {   // the strongest hand's creature strikes the weakest first, then the verdict
