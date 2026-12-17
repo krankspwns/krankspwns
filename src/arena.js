@@ -681,7 +681,7 @@ function arCallPops(res) {
 }
 
 // ---- you lost: themed first-person impact anchored to your cards in your hands ----
-function firstPersonHit(style = 'fist', targetTile = null) {
+function firstPersonHit(style = 'fist', targetTile = null, tier = 1) {
   if (reduceFx()) return;
   const hand = targetTile || document.querySelector('.stage.armode .arhand');
   if (hand) {
@@ -710,18 +710,18 @@ function firstPersonHit(style = 'fist', targetTile = null) {
     svg = `<g class="fpc">${paths}</g><circle cx="${cx.toFixed(0)}" cy="${cy.toFixed(0)}" r="30" class="fpdot"/>`;
   } else if (style === 'ninja' || style === 'eagle') {
     theme = 'slash';
-    const offsets = [-68, 0, 68];
+    const offsets = tier >= 3 ? [-96, -48, 0, 48, 96] : tier === 2 ? [-82, -28, 28, 82] : [-68, 0, 68];
     const slashes = offsets.map((off, i) => {
       const x0 = cx - W * 0.42 + off * 0.5, y0 = cy - H * 0.34 + off;
       const x1 = cx + W * 0.42 + off * 0.5, y1 = cy + H * 0.26 + off;
-      return `<path class="fpslash" style="animation-delay:${i * 75}ms" d="M${x0.toFixed(0)},${y0.toFixed(0)} Q${(cx + off * 0.6).toFixed(0)},${(cy + off * 0.4 - 24).toFixed(0)} ${x1.toFixed(0)},${y1.toFixed(0)}"/>`;
+      return `<path class="fpslash" style="animation-delay:${i * 65}ms" d="M${x0.toFixed(0)},${y0.toFixed(0)} Q${(cx + off * 0.6).toFixed(0)},${(cy + off * 0.4 - 24).toFixed(0)} ${x1.toFixed(0)},${y1.toFixed(0)}"/>`;
     }).join('');
     svg = `<g class="fpc">${slashes}</g>`;
   } else if (style === 'thunder') {
     theme = 'thunder';
     let bolts = '';
-    for (let i = 0; i < 6; i++) {
-      let a = -Math.PI * 0.85 + (i / 5) * Math.PI * 1.4, x = cx, y = cy, d = `M${x.toFixed(0)},${y.toFixed(0)}`;
+    for (let i = 0; i < 6 + (tier - 1) * 2; i++) {
+      let a = -Math.PI * 0.85 + (i / (5 + (tier - 1) * 2)) * Math.PI * 1.4, x = cx, y = cy, d = `M${x.toFixed(0)},${y.toFixed(0)}`;
       const len = Math.max(W, H) * 0.55;
       for (let s = 0; s < 7; s++) { a += (rnd() - 0.5) * 0.9; x += Math.cos(a) * len / 7; y += Math.sin(a) * len / 7; d += ` L${x.toFixed(0)},${y.toFixed(0)}`; }
       bolts += `<path d="${d}"/>`;
@@ -737,17 +737,17 @@ function firstPersonHit(style = 'fist', targetTile = null) {
   } else {
     theme = (style === 'dragon' || style === 'comet' || style === 'meteors' || style === 'cannon') ? 'fire' : 'shatter';
     let paths = '';
-    for (let i = 0; i < 9; i++) {
-      let a = (i / 9) * Math.PI * 2 + rnd() * 0.5, x = cx, y = cy, d = `M${x.toFixed(0)},${y.toFixed(0)}`;
+    for (let i = 0; i < 9 + (tier - 1) * 3; i++) {
+      let a = (i / (9 + (tier - 1) * 3)) * Math.PI * 2 + rnd() * 0.5, x = cx, y = cy, d = `M${x.toFixed(0)},${y.toFixed(0)}`;
       const len = Math.max(W, H) * (0.35 + rnd() * 0.5);
       for (let s = 0; s < 6; s++) { a += (rnd() - 0.5) * 0.6; x += Math.cos(a) * len / 6; y += Math.sin(a) * len / 6; d += ` L${x.toFixed(0)},${y.toFixed(0)}`; }
       paths += `<path d="${d}"/>`;
     }
-    svg = `<g class="fpc">${paths}</g><circle cx="${cx.toFixed(0)}" cy="${cy.toFixed(0)}" r="18" class="fpdot"/>`;
+    svg = `<g class="fpc">${paths}</g><circle cx="${cx.toFixed(0)}" cy="${cy.toFixed(0)}" r="${18 + (tier - 1) * 6}" class="fpdot"/>`;
   }
-  const o = el('div', { class: 'fphit fp-' + theme, 'aria-hidden': 'true', style: `--fx:${(cx / W * 100).toFixed(1)}%;--fy:${(cy / H * 100).toFixed(1)}%` });
+  const o = el('div', { class: 'fphit fp-' + theme + (tier >= 2 ? ' fp-t' + tier : ''), 'aria-hidden': 'true', style: `--fx:${(cx / W * 100).toFixed(1)}%;--fy:${(cy / H * 100).toFixed(1)}%` });
   o.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${svg}</svg>`;
   document.body.append(o);
-  buzz([60, 40, 160]);
+  buzz(tier >= 3 ? [100, 40, 140, 40, 260] : tier === 2 ? [80, 40, 200] : [60, 40, 160]);
   setTimeout(() => o.remove(), 1700);
 }
