@@ -512,7 +512,15 @@ function paintCardSeal(g, x, y, r, rot, open, style, tier = 1) {
     ? (tier === 3 ? { c0: '220,250,255', c1: '175,135,255', core: '#160c36' } : tier === 2 ? { c0: '190,242,255', c1: '65,155,255', core: '#091f3d' } : { c0: '205,245,255', c1: '95,190,255', core: '#0b223a' })
     : style === 'eagle'
       ? (tier === 3 ? { c0: '255,240,145', c1: '165,115,255', core: '#200c40' } : tier === 2 ? { c0: '255,215,105', c1: '255,80,30', core: '#3b0e08' } : { c0: '255,232,145', c1: '240,165,45', core: '#2b1b06' })
-      : (tier === 3 ? { c0: '215,165,255', c1: '115,235,255', core: '#19083a' } : tier === 2 ? { c0: '255,210,100', c1: '245,65,30', core: '#38090a' } : { c0: '125,248,170', c1: '255,195,70', core: '#082919' });
+      : style === 'shark'
+        ? (tier === 3 ? { c0: '130,250,255', c1: '95,120,255', core: '#071438' } : tier === 2 ? { c0: '255,175,130', c1: '215,55,75', core: '#300b14' } : { c0: '155,230,255', c1: '55,145,235', core: '#08203a' })
+        : style === 'blackhole' || style === 'ninja'
+          ? (tier === 3 ? { c0: '215,165,255', c1: '115,235,255', core: '#160530' } : tier === 2 ? { c0: '255,150,210', c1: '180,65,255', core: '#2a082c' } : { c0: '190,145,255', c1: '125,75,235', core: '#170a2e' })
+          : style === 'ufo'
+            ? (tier === 3 ? { c0: '185,240,255', c1: '175,115,255', core: '#190b3d' } : tier === 2 ? { c0: '255,220,120', c1: '245,100,45', core: '#35100c' } : { c0: '145,255,215', c1: '60,210,165', core: '#062b22' })
+            : style === 'thunder'
+              ? (tier === 3 ? { c0: '255,235,145', c1: '175,120,255', core: '#1e0e3d' } : tier === 2 ? { c0: '225,190,255', c1: '135,90,255', core: '#18103d' } : { c0: '200,225,255', c1: '110,160,255', core: '#0c1836' })
+              : (tier === 3 ? { c0: '215,165,255', c1: '115,235,255', core: '#19083a' } : tier === 2 ? { c0: '255,210,100', c1: '245,65,30', core: '#38090a' } : { c0: '125,248,170', c1: '255,195,70', core: '#082919' });
   const sc = 0.45 + 0.55 * Math.min(1, open * 1.35);
   const rad = r * sc;
   g.save(); g.translate(x, y); g.globalAlpha = Math.min(1, open * 1.6);
@@ -1078,6 +1086,7 @@ async function runShowdown(res) {
       return allChamps.length > 3 ? `${names} +${allChamps.length - 3}` : names;
     };
     const protoCardSpawn = style === 'dragon' || style === 'eagle' || style === 'ice';
+    const showCardSeal = protoCardSpawn || tier >= 2;
     const cardPosOf = (tl) => {
       const cardsEl = (tl && tl.querySelector('.tcards')) || tl;
       return cardsEl ? docPos(cardsEl) : { x: W / 2, y: H * 0.6 };
@@ -1090,7 +1099,8 @@ async function runShowdown(res) {
     };
     const cardSeals = [];
     let dropSeals = null;
-    if (protoCardSpawn) {
+    const ensureSealLayer = () => {
+      if (dropSeals) return;
       dropSeals = E.layer((g) => {
         const now = performance.now();
         for (const s of cardSeals) {
@@ -1099,7 +1109,13 @@ async function runShowdown(res) {
           paintCardSeal(g, p.x, p.y, s.r, now * 0.0032 * s.dir, s.open, style, tier);
         }
       });
-    }
+    };
+    const closeCardSeals = (ms = 260) => {
+      if (!dropSeals) return;
+      const fn = dropSeals; dropSeals = null;
+      tween(ms, (k) => { for (const s of cardSeals) s.open = 1 - k; }).then(fn);
+    };
+    if (showCardSeal) ensureSealLayer();
     const charge = async () => {
       const tl0 = tileOf(champs[0].id) || champTile;
       if (!arenaFramed()) { await panAttackCamera(docPos(tl0).y, H, tween); scrollNow = window.scrollY; }
@@ -1120,7 +1136,7 @@ async function runShowdown(res) {
           setTimeout(() => tl.classList.remove('champ-raise'), 1200);
         }
         const cardsNode = tl.querySelector('.tcards');
-        if (protoCardSpawn && cardsNode) {
+        if (showCardSeal && cardsNode) {
           // physically lift and tilt the triggering card(s) off the felt as the elemental seal ignites
           anim(cardsNode, [
             { transform: 'none', filter: 'none' },
@@ -1136,7 +1152,7 @@ async function runShowdown(res) {
       }
       cap.textContent = t(allChamps.length > 1 ? 'atkCaptionN' : 'atkCaption', { name: capNames() });
       cap.classList.add('on');
-      if (protoCardSpawn && cardSeals.length) {
+      if (showCardSeal && cardSeals.length) {
         await tween(440, (k) => {
           const e = ease(k);
           for (const s of cardSeals) s.open = e;
@@ -1153,103 +1169,253 @@ async function runShowdown(res) {
     };
     await charge();
 
-    // ---- 1b) Tier 2 (2 tied) & Tier 3 (3+ tied): convergence & evolution fusion ----
+    // ---- 1b) Tier 2 (2 tied) & Tier 3 (3+ tied): triggered players combine into the evolved power ----
     let fusedOrigin = null;
     if (tier >= 2) {
       const feltEl = arenaEl && arenaEl.querySelector('.arfelt');
       const fRect = feltEl ? feltEl.getBoundingClientRect() : null;
       const onFelt = !!(fRect && fRect.width > 40 && fRect.top >= 40 && fRect.bottom <= H - 40);
-      const fvp = { x: onFelt ? fRect.left + fRect.width / 2 : W / 2, y: onFelt ? fRect.top + fRect.height / 2 : H * 0.42 };
+      const fvp = { x: onFelt ? fRect.left + fRect.width / 2 : W / 2, y: onFelt ? fRect.top + fRect.height / 2 : H * 0.44 };
       fusedOrigin = { x: fvp.x, y: fvp.y + window.scrollY };
-      const agents = champs.map((c, idx) => {
+
+      // Compute each champion's actual screen seat position first so showcase slots match naturally with zero crossed tethers
+      const nC = champs.length;
+      const rx = Math.min(156, Math.max(78, W * (nC === 2 ? 0.275 : 0.265)));
+      const ry = Math.min(108, Math.max(66, H * 0.13));
+      const padX = Math.min(82, W * 0.23), topSafe = 86, botSafe = Math.max(108, H * 0.14);
+      const clampX = (v) => Math.max(padX, Math.min(W - padX, v));
+      const clampY = (v) => Math.max(topSafe, Math.min(H - botSafe, v));
+      const seatCoords = champs.map((c, idx) => {
         const tl = tileOf(c.id);
         const cardsNode = tl && (tl.querySelector('.tcards') || tl);
         const r = cardsNode ? tileRect(cardsNode) : null;
         const onScreen = r && r.width > 0 && r.bottom > -60 && r.top < H + 60;
-        const baseAng = (idx / champs.length) * 6.283 - Math.PI / 2;
-        const sx = onScreen ? r.left + r.width / 2 : fvp.x + Math.cos(baseAng) * Math.min(W * 0.42, 220);
-        const sy = onScreen ? r.top + r.height / 2 : fvp.y + Math.sin(baseAng) * Math.min(H * 0.32, 180);
-        return { x: sx, y: sy, sx, sy, px: sx, py: sy, ang: Math.atan2(fvp.y - sy, fvp.x - sx), baseAng };
+        const fa = (idx / nC) * 6.283 - Math.PI / 2;
+        return {
+          sx: onScreen ? r.left + r.width / 2 : clampX(fvp.x + Math.cos(fa) * rx),
+          sy: onScreen ? r.top + r.height / 2 : clampY(fvp.y + Math.sin(fa) * ry),
+        };
       });
-      const FST = { k: 0, core: 0, ringRot: 0, alpha: 1 };
+      const rawPts = nC === 2
+        ? [[-rx, 0], [rx, 0]]
+        : nC === 3
+          ? (seatCoords.filter((p) => p.sy > fvp.y + 12).length === 1
+            ? [[-rx, -ry * 0.72], [rx, -ry * 0.72], [0, ry * 0.96]]
+            : [[0, -ry * 0.96], [-rx, ry * 0.72], [rx, ry * 0.72]])
+          : [[-rx, -ry * 0.78], [rx, -ry * 0.78], [rx, ry * 0.78], [-rx, ry * 0.78]];
+      const slots = rawPts.map(([dx, dy]) => ({ hx: clampX(fvp.x + dx), hy: clampY(fvp.y + dy) }));
+      // Minimum-distance permutation assignment (nC <= 4, at most 24 checks) guarantees zero crossed seat tethers
+      const perms = (arr) => (arr.length <= 1 ? [arr] : arr.flatMap((v, i) => perms(arr.filter((_, j) => j !== i)).map((rest) => [v, ...rest])));
+      let bestPerm = slots.map((_, i) => i), bestCost = Infinity;
+      for (const perm of perms(bestPerm)) {
+        let cost = 0;
+        for (let i = 0; i < nC; i++) {
+          const dx = seatCoords[i].sx - slots[perm[i]].hx, dy = seatCoords[i].sy - slots[perm[i]].hy;
+          cost += dx * dx + dy * dy;
+        }
+        if (cost < bestCost) { bestCost = cost; bestPerm = perm; }
+      }
+
+      const suitSym = { S: '♠', H: '♥', D: '♦', C: '♣' };
+      const miniCard = (cid, eff) => {
+        const id = eff || cid || '?';
+        if (id === 'JK' || id === 'JKR') return el('span', { class: 'atkf-mc jk' }, '★');
+        const suit = id.slice(-1), rank = id.slice(0, -1);
+        const isRed = suit === 'H' || suit === 'D';
+        return el('span', { class: 'atkf-mc' + (isRed ? ' red' : '') + (eff && cid === 'JK' ? ' jk' : '') }, `${rank}${suitSym[suit] || ''}`);
+      };
+
+      const avSz = W <= 420 ? 28 : 34;
+      const playerNodes = [];
+      const agents = champs.map((c, idx) => {
+        const { sx, sy } = seatCoords[idx];
+        const { hx, hy } = slots[bestPerm[idx]];
+        const baseAng = Math.atan2(hy - fvp.y, hx - fvp.x);
+        // Build glowing player fusion medallion (live avatar + name + crisp triggering card badges)
+        const cardsWrap = el('div', { class: 'atkf-cards' },
+          ...(c.cards || []).slice(0, 3).map((cid, ci) => miniCard(cid, c.as ? c.as[ci] : null)));
+        const node = el('div', { class: 'atkf-p t' + tier, 'data-pid': c.id },
+          el('div', { class: 'atkf-av' }, typeof avatarEl === 'function' ? avatarEl(avOf(c.id), avSz, 'happy', accOf(c.id), bdOf(c.id)) : ''),
+          el('div', { class: 'atkf-meta' },
+            el('div', { class: 'atkf-name' }, c.name),
+            cardsWrap));
+        node.style.opacity = '0';
+        node.style.transform = `translate(${sx}px,${sy}px) translate(-50%,-50%) scale(.35)`;
+        fx.append(node);
+        playerNodes.push(node);
+        return {
+          c, node, sx, sy, hx, hy,
+          px2: sx, py2: sy,
+          x: sx, y: sy, px: sx, py: sy,
+          ang: Math.atan2(fvp.y - sy, fvp.x - sx),
+          baseAng,
+          hRad: Math.hypot(hx - fvp.x, hy - fvp.y) || 1,
+        };
+      });
+
+      const plusBadge = el('div', { class: 'atkf-plus t' + tier }, `×${allChamps.length}`);
+      plusBadge.style.opacity = '0';
+      plusBadge.style.transform = `translate(${fvp.x}px,${fvp.y}px) translate(-50%,-50%) scale(.2)`;
+      fx.append(plusBadge);
+
+      const FST = { k: 0, core: 0, ringRot: 0, alpha: 1, link: 0 };
       const fCol0 = tier === 3 ? [210, 145, 255] : [255, 195, 70];
       const fCol1 = tier === 3 ? [115, 225, 255] : [255, 65, 35];
       const dropFuse = E.layer((g) => {
         if (FST.alpha <= 0.01) return;
         const now = performance.now();
         g.save(); g.globalAlpha = FST.alpha;
-        // fusion convergence halo & runic energy rings at the focal point
+        // 1) Central Fusion Alchemy Seal & plasma core
         if (FST.core > 0.02) {
+          const cr = (34 + 86 * FST.core) * (tier === 3 ? 1.24 : 1.04);
+          paintCardSeal(g, fvp.x, fvp.y, cr * 0.96, FST.ringRot * 0.55, Math.min(1, FST.core * 1.2), style, tier);
           g.save(); g.globalCompositeOperation = 'lighter';
-          const cr = (24 + 92 * FST.core) * (tier === 3 ? 1.25 : 1);
           const cg = g.createRadialGradient(fvp.x, fvp.y, 0, fvp.x, fvp.y, cr);
           cg.addColorStop(0, 'rgba(255,255,245,.95)');
-          cg.addColorStop(0.38, `rgba(${fCol0[0]},${fCol0[1]},${fCol0[2]},${0.82 * FST.core})`);
-          cg.addColorStop(0.75, `rgba(${fCol1[0]},${fCol1[1]},${fCol1[2]},${0.35 * FST.core})`);
+          cg.addColorStop(0.36, `rgba(${fCol0[0]},${fCol0[1]},${fCol0[2]},${0.8 * FST.core})`);
+          cg.addColorStop(0.75, `rgba(${fCol1[0]},${fCol1[1]},${fCol1[2]},${0.34 * FST.core})`);
           cg.addColorStop(1, 'rgba(0,0,0,0)');
           g.fillStyle = cg; g.beginPath(); g.arc(fvp.x, fvp.y, cr, 0, 6.283); g.fill();
-          // spinning dashed convergence circles
+          // spinning dashed convergence rings
           g.translate(fvp.x, fvp.y); g.rotate(FST.ringRot);
-          g.strokeStyle = `rgba(${fCol0[0]},${fCol0[1]},${fCol0[2]},${0.75 * FST.core})`; g.lineWidth = tier === 3 ? 3.5 : 2.6; g.setLineDash([16, 10]);
-          g.beginPath(); g.arc(0, 0, cr * 0.92, 0, 6.283); g.stroke();
+          g.strokeStyle = `rgba(${fCol0[0]},${fCol0[1]},${fCol0[2]},${0.78 * FST.core})`; g.lineWidth = tier === 3 ? 3.5 : 2.6; g.setLineDash([16, 10]);
+          g.beginPath(); g.arc(0, 0, cr * 0.96, 0, 6.283); g.stroke();
           if (tier === 3) {
             g.rotate(-FST.ringRot * 2.2);
-            g.strokeStyle = `rgba(140,235,255,${0.7 * FST.core})`; g.lineWidth = 2.4; g.setLineDash([10, 8]);
-            g.beginPath(); g.arc(0, 0, cr * 1.25, 0, 6.283); g.stroke();
+            g.strokeStyle = `rgba(140,235,255,${0.72 * FST.core})`; g.lineWidth = 2.4; g.setLineDash([10, 8]);
+            g.beginPath(); g.arc(0, 0, cr * 1.28, 0, 6.283); g.stroke();
           }
           g.setLineDash([]); g.restore();
         }
-        // glowing energy tethers pulling each agent into the fusion core
-        g.save(); g.globalCompositeOperation = 'lighter';
+        // 2) Seat-to-medallion resonance ribbons + inter-player constellation + core tethers
+        g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
+        // faint anchor stream from each player's actual table seat to their converging medallion
+        const seatFade = Math.max(0, 1 - Math.max(0, (FST.k - 0.52) / 0.34));
+        if (seatFade > 0.02) {
+          for (const ag of agents) {
+            const sg = g.createLinearGradient(ag.sx, ag.sy, ag.px2, ag.py2);
+            sg.addColorStop(0, `rgba(${fCol0[0]},${fCol0[1]},${fCol0[2]},${0.55 * seatFade})`);
+            sg.addColorStop(1, `rgba(255,255,255,${0.32 * seatFade})`);
+            g.strokeStyle = sg; g.lineWidth = 3;
+            g.beginPath(); g.moveTo(ag.sx, ag.sy); g.lineTo(ag.px2, ag.py2); g.stroke();
+          }
+        }
+        // inter-player energy constellation linking the combining players directly together
+        if (FST.link > 0.02) {
+          const pairsN = agents.length === 2 ? 1 : agents.length;
+          for (let i = 0; i < pairsN; i++) {
+            const a = agents[i], b = agents[(i + 1) % agents.length];
+            g.strokeStyle = `rgba(${fCol1[0]},${fCol1[1]},${fCol1[2]},${0.36 * FST.link})`; g.lineWidth = 9;
+            g.beginPath(); g.moveTo(a.px2, a.py2); g.lineTo(b.px2, b.py2); g.stroke();
+            g.strokeStyle = `rgba(255,250,230,${0.86 * FST.link})`; g.lineWidth = 2.6;
+            g.beginPath(); g.moveTo(a.px2, a.py2); g.lineTo(b.px2, b.py2); g.stroke();
+          }
+        }
+        // glowing energy beams pulling every combining player & spirit straight into the core
         for (const ag of agents) {
-          const gr = g.createLinearGradient(ag.x, ag.y, fvp.x, fvp.y);
-          gr.addColorStop(0, `rgba(${fCol0[0]},${fCol0[1]},${fCol0[2]},.75)`);
-          gr.addColorStop(1, 'rgba(255,255,255,.9)');
-          g.strokeStyle = gr; g.lineWidth = 3 + 4 * FST.k; g.beginPath(); g.moveTo(ag.x, ag.y); g.lineTo(fvp.x, fvp.y); g.stroke();
+          const gr = g.createLinearGradient(ag.px2, ag.py2, fvp.x, fvp.y);
+          gr.addColorStop(0, `rgba(${fCol0[0]},${fCol0[1]},${fCol0[2]},.78)`);
+          gr.addColorStop(1, 'rgba(255,255,255,.92)');
+          g.strokeStyle = gr; g.lineWidth = 3 + 4.5 * FST.k;
+          g.beginPath(); g.moveTo(ag.px2, ag.py2); g.lineTo(fvp.x, fvp.y); g.stroke();
         }
         g.restore();
-        // draw the converging Tier-1 creatures / weapons spiralling inward
-        const sc = (0.68 + 0.34 * Math.sin(Math.min(1, FST.k) * Math.PI * 0.85)) * (1 - Math.max(0, FST.k - 0.82) / 0.18);
+        // 3) Converging Tier-1 creatures / weapons orbiting in alongside their players
+        const sc = (0.64 + 0.34 * Math.sin(Math.min(1, FST.k) * Math.PI * 0.85)) * (1 - Math.max(0, FST.k - 0.84) / 0.16);
         for (const ag of agents) {
           if (sc > 0.05) paintFuseAgent(g, style, ag.x, ag.y, ag.ang, sc, now);
         }
         g.restore();
       });
+
       SND.play('morph'); SND.play('swoop');
-      const orbitR0 = Math.min(W, H) * (tier === 3 ? 0.3 : 0.25);
-      await tween(1020, (k) => {
-        FST.k = k; FST.core = Math.pow(k, 1.35); FST.ringRot += 0.09 + k * 0.22;
+      const orbitR0 = Math.min(W, H) * (tier === 3 ? 0.31 : 0.26);
+      await tween(1340, (k) => {
+        FST.k = k; FST.core = Math.min(1, Math.pow(k, 1.15) * 1.12); FST.ringRot += 0.08 + k * 0.24;
+        FST.link = k < 0.18 ? k / 0.18 : k < 0.82 ? 1 : Math.max(0, 1 - (k - 0.82) / 0.18);
         if (cardSeals.length) {
-          const so = Math.max(0, 1 - Math.max(0, (k - 0.4) / 0.45));
+          const so = Math.max(0, 1 - Math.max(0, (k - 0.5) / 0.38));
           for (const s of cardSeals) s.open = so;
         }
-        const spin = Math.pow(k, 1.7) * (tier === 3 ? 9.5 : 7.4);
-        const rad = orbitR0 * Math.pow(1 - k, 1.15);
+
+        // Central ×N resonance emblem scales up during showcase and implodes right at fusion clash
+        const pSc = k < 0.24
+          ? 0.2 + 0.85 * ease(k / 0.24)
+          : k < 0.58
+            ? 1.05 + 0.12 * Math.sin((k - 0.24) * 28)
+            : Math.max(0, 1.12 * (1 - Math.pow((k - 0.58) / 0.42, 1.5)));
+        const pRot = k < 0.5 ? Math.sin(k * 12) * 5 : (k - 0.5) * 360;
+        plusBadge.style.opacity = String(Math.min(1, k * 6) * (k > 0.88 ? Math.max(0, 1 - (k - 0.88) / 0.12) : 1));
+        plusBadge.style.transform = `translate(${fvp.x}px,${fvp.y}px) translate(-50%,-50%) scale(${pSc.toFixed(3)}) rotate(${pRot.toFixed(1)}deg)`;
+
+        // Update each triggered player's medallion (3 beats: Erupt -> Showcase Hold -> Spiral Merge)
+        const mergeK = k <= 0.48 ? 0 : Math.min(1, (k - 0.48) / 0.52);
+        const mergeSpin = Math.pow(mergeK, 1.72) * (tier === 3 ? 6.6 : 5.4);
+        const mergeRadF = Math.pow(1 - mergeK, 1.38);
+        const spiritSpin = Math.pow(k, 1.65) * (tier === 3 ? 9.8 : 7.8);
+        const spiritRad = orbitR0 * Math.pow(1 - k, 1.12);
+
         for (const ag of agents) {
+          let mx, my, mSc = 1, mRot = 0, mOp = 1, mBr = 1;
+          if (k < 0.24) {
+            const e = ease(k / 0.24);
+            mx = ag.sx + (ag.hx - ag.sx) * e;
+            my = ag.sy + (ag.hy - ag.sy) * e;
+            mSc = 0.36 + 0.64 * e;
+            mOp = Math.min(1, (k / 0.24) * 2.4);
+          } else if (k < 0.48) {
+            const hk = (k - 0.24) / 0.24;
+            const pulse = Math.sin(hk * Math.PI);
+            mx = ag.hx + (fvp.x - ag.hx) * 0.04 * pulse;
+            my = ag.hy + (fvp.y - ag.hy) * 0.04 * pulse;
+            mSc = 1 + 0.055 * pulse;
+            mBr = 1 + 0.18 * pulse;
+          } else {
+            const a = ag.baseAng + mergeSpin;
+            mx = fvp.x + Math.cos(a) * ag.hRad * mergeRadF;
+            my = fvp.y + Math.sin(a) * ag.hRad * mergeRadF * 0.86;
+            mSc = (1 - 0.14 * mergeK) * (mergeK > 0.78 ? Math.max(0.12, 1 - (mergeK - 0.78) / 0.22) : 1);
+            mRot = mergeK * (tier === 3 ? 28 : 20) * (ag.baseAng < 0 ? -1 : 1);
+            mOp = mergeK > 0.84 ? Math.max(0, 1 - (mergeK - 0.84) / 0.16) : 1;
+            mBr = 1 + 1.15 * mergeK;
+          }
+          ag.px2 = mx; ag.py2 = my;
+          ag.node.style.opacity = String(mOp.toFixed(3));
+          ag.node.style.transform = `translate(${mx.toFixed(1)}px,${my.toFixed(1)}px) translate(-50%,-50%) scale(${mSc.toFixed(3)}) rotate(${mRot.toFixed(1)}deg)`;
+          ag.node.style.filter = mBr > 1.02 ? `brightness(${mBr.toFixed(2)})` : '';
+
+          // Orbiting Tier-1 creature spirit
           ag.px = ag.x; ag.py = ag.y;
-          const a = ag.baseAng + spin;
-          const ox = fvp.x + Math.cos(a) * rad, oy = fvp.y + Math.sin(a) * rad * 0.78;
-          const blend = Math.min(1, k * 2.4), e = blend * blend * (3 - 2 * blend);
-          ag.x = ag.sx + (ox - ag.sx) * e;
-          ag.y = ag.sy + (oy - ag.sy) * e;
+          const sa = ag.baseAng + 0.55 + spiritSpin;
+          const ox = fvp.x + Math.cos(sa) * spiritRad, oy = fvp.y + Math.sin(sa) * spiritRad * 0.78;
+          const blend = Math.min(1, k * 2.3), eb = blend * blend * (3 - 2 * blend);
+          ag.x = ag.sx + (ox - ag.sx) * eb;
+          ag.y = ag.sy + (oy - ag.sy) * eb;
           const dx = ag.x - ag.px, dy = ag.y - ag.py;
           if (Math.hypot(dx, dy) > 0.5) ag.ang = Math.atan2(dy, dx);
           if (Math.random() < 0.75) {
-            E.emit({ x: ag.x, y: ag.y, vx: rnd(-45, 45), vy: rnd(-45, 45), life: 300, s: rnd(5, 11), s1: 0, col: fCol0, col1: fCol1, drag: 0.94 });
+            E.emit({ x: mx + rnd(-12, 12), y: my + rnd(-10, 10), vx: (fvp.x - mx) * 1.4 + rnd(-35, 35), vy: (fvp.y - my) * 1.4 + rnd(-35, 35), life: 280, s: rnd(4, 10), s1: 0, col: fCol0, col1: fCol1, drag: 0.94 });
           }
         }
-        if (k > 0.45 && Math.random() < (tier === 3 ? 0.48 : 0.26)) {
+        if (k > 0.3 && Math.random() < (tier === 3 ? 0.52 : 0.3)) {
           const ag = agents[Math.floor(rnd(0, agents.length))];
-          E.bolt(ag.x, ag.y, fvp.x, fvp.y, { w: tier === 3 ? 4.5 : 3.2, ms: 130, branches: 1, col: tier === 3 ? [190, 235, 255] : [255, 220, 120] });
+          E.bolt(ag.px2, ag.py2, fvp.x, fvp.y, { w: tier === 3 ? 4.5 : 3.2, ms: 130, branches: 1, col: tier === 3 ? [190, 235, 255] : [255, 220, 120] });
         }
-        jitter(k * (tier === 3 ? 4.5 : 2.6));
+        jitter(Math.max(0, k - 0.35) * (tier === 3 ? 6.2 : 3.8));
       });
       jitter(0); dropFuse();
-      if (dropSeals) { dropSeals(); dropSeals = null; }
+      playerNodes.forEach((n) => n.remove());
+      plusBadge.remove();
+
+      // Replace individual card seals with one oversized Evolved Fusion Portal at fusedOrigin!
+      cardSeals.length = 0;
+      ensureSealLayer();
+      cardSeals.push({ id: 'fused', pos: fusedOrigin, r: tier === 3 ? 86 : 74, open: 1, dir: 1 });
+
       // Fusion climax burst!
       E.freeze(tier === 3 ? 115 : 85);
       SND.play('clash'); SND.play(tier === 3 ? 'boom' : 'roar');
-      flash(tier === 3 ? '#ead4ff' : '#ffe3a8', tier === 3 ? 0.62 : 0.46, 360);
+      flash(tier === 3 ? '#ead4ff' : '#ffe3a8', tier === 3 ? 0.56 : 0.42, 340);
       shake(tier === 3 ? 18 : 12, 460); punch(fvp.x, fvp.y, tier === 3 ? 1.09 : 1.06, 360);
       E.burst(fvp.x, fvp.y, tier === 3 ? 64 : 44, { spd: [140, 560], life: [420, 920], s: [7, 18], col: [255, 252, 230], col1: fCol1, g: 40 });
       E.ring(fvp.x, fvp.y, tier === 3 ? 340 : 250, fCol0, 560, tier === 3 ? 11 : 8);
@@ -1261,25 +1427,34 @@ async function runShowdown(res) {
           E.bolt(fvp.x, fvp.y, fvp.x + Math.cos(a) * 230, fvp.y + Math.sin(a) * 190, { w: 5, ms: 300, branches: 2, col: [215, 175, 255] });
         }
       }
-      // Show evolution crest badge & upgrade the top caption
+      // Show interlocked player-fusion Evolved Power Crest & upgrade the top caption
       const evoName = t(`atkT${tier}_${style}`);
       const tierLabel = t(tier === 3 ? 'atkTier3' : 'atkTier2');
       cap.replaceChildren(
         el('span', { class: 'atkcap-tag' }, tier === 3 ? '✦ TIER III' : '★ TIER II'),
         el('span', { class: 'atkcap-main' }, `${evoName} · ${capNames()}`));
+      const whoKids = [];
+      champs.forEach((c, idx) => {
+        if (idx > 0) whoKids.push(el('span', { class: 'atkfuse-x' }, '+'));
+        whoKids.push(el('span', { class: 'atkfuse-av' }, typeof avatarEl === 'function' ? avatarEl(avOf(c.id), 26, 'happy', accOf(c.id), bdOf(c.id)) : ''));
+      });
+      if (allChamps.length > champs.length) whoKids.push(el('span', { class: 'atkfuse-more' }, `+${allChamps.length - champs.length}`));
       const fuseBadge = el('div', { class: 'atkfuse t' + tier },
+        el('div', { class: 'atkfuse-who' }, ...whoKids),
+        el('div', { class: 'atkfuse-by' }, capNames()),
         el('div', { class: 'atkfuse-k' }, tierLabel),
         el('div', { class: 'atkfuse-n' }, evoName));
-      fuseBadge.style.left = fvp.x + 'px'; fuseBadge.style.top = Math.max(96, Math.min(H - 110, fvp.y)) + 'px';
+      fuseBadge.style.left = fvp.x + 'px'; fuseBadge.style.top = Math.max(106, Math.min(H - 120, fvp.y)) + 'px';
       fx.append(fuseBadge);
       anim(fuseBadge, [
         { transform: 'translate(-50%,-50%) scale(.35)', opacity: 0 },
-        { transform: 'translate(-50%,-50%) scale(1.14)', opacity: 1, offset: .16 },
+        { transform: 'translate(-50%,-50%) scale(1.12)', opacity: 1, offset: .15 },
         { transform: 'translate(-50%,-50%) scale(1)', opacity: 1, offset: .76 },
         { transform: 'translate(-50%,-62%) scale(.96)', opacity: 0 },
-      ], { duration: 1250, easing: 'cubic-bezier(.2,.85,.3,1)', fill: 'forwards' });
-      setTimeout(() => fuseBadge.remove(), 1300);
-      await wait(tier === 3 ? 420 : 340);
+      ], { duration: 1380, easing: 'cubic-bezier(.2,.85,.3,1)', fill: 'forwards' });
+      setTimeout(() => fuseBadge.remove(), 1420);
+      await wait(tier === 3 ? 520 : 440);
+      if (!protoCardSpawn) closeCardSeals(420);
     }
 
     const shown = pairs.map((p) => p.tgt), seen = new Set(), followBase = follow, jitterBase = jitter, flashBase = flash;
@@ -1289,11 +1464,6 @@ async function runShowdown(res) {
     const tileLayer = (draw) => {
       const scrollAtStart = window.scrollY;
       return E.layer((g) => { g.save(); g.translate(0, scrollAtStart - window.scrollY); try { draw(g); } finally { g.restore(); } });
-    };
-    const closeCardSeals = (ms = 260) => {
-      if (!dropSeals) return;
-      const fn = dropSeals; dropSeals = null;
-      tween(ms, (k) => { for (const s of cardSeals) s.open = 1 - k; }).then(fn);
     };
     // every strike is its own little show and they all run at the same time, a beat apart; only the first one steers the camera
     const strike = async (ti) => {

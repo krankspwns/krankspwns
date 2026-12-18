@@ -94,8 +94,16 @@ test.describe('3-tier evolved attack animations', () => {
         atkHeld.clear(); atkHeld.add('loser');
         window.__tierDone = false;
         window.__sawFuse = false;
+        window.__maxCombos = 0;
+        window.__fusedAvatars = 0;
         const obs = new MutationObserver(() => {
-          if (document.querySelector('.atkfuse')) window.__sawFuse = true;
+          const pCount = document.querySelectorAll('.atkf-p').length;
+          if (pCount > window.__maxCombos) window.__maxCombos = pCount;
+          const fb = document.querySelector('.atkfuse');
+          if (fb) {
+            window.__sawFuse = true;
+            window.__fusedAvatars = fb.querySelectorAll('.atkfuse-av').length;
+          }
         });
         obs.observe(document.body, { childList: true, subtree: true });
         runShowdown({ row: 0, penalty: 4, losers: ['loser'], entries }).then(() => {
@@ -106,6 +114,9 @@ test.describe('3-tier evolved attack animations', () => {
 
       await page.waitForSelector(`.atkfx[data-tier="${expectedTier}"][data-style="${style}"]`, { timeout: 5000 });
       await page.waitForFunction(() => window.__sawFuse, { timeout: 6000 });
+      const comboInfo = await page.evaluate(() => ({ maxCombos: window.__maxCombos, fusedAvatars: window.__fusedAvatars }));
+      expect(comboInfo.maxCombos).toBe(Math.min(champsCount, 4));
+      expect(comboInfo.fusedAvatars).toBe(Math.min(champsCount, 4));
       // Click Skip after fusion crest appears so the test suite stays crisp while still exercising full fusion + evolved strike
       await page.locator('.atkskip').click();
       await page.waitForFunction(() => window.__tierDone, { timeout: 10000 });
