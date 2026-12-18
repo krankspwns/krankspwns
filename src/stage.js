@@ -33,7 +33,7 @@ function layoutFor(rowIdx, n) {
 const CASCADE_STEP = 90, CASCADE_MAX = 700;
 const cascadeOf = (n) => Math.min(CASCADE_MAX, Math.max(0, n - 1) * CASCADE_STEP);
 // what is left of a loser's card depends on what hit it: every attack leaves its own mark
-const ATK_ENDS = { dragon: 'burnt', eagle: 'claws', thunder: 'zap', comet: 'crater', meteors: 'cracked', shark: 'bitten', ninja: 'sliced', blackhole: 'warp', fist: 'crushed', ice: 'frozen', cannon: 'hole', ufo: 'vapor' };
+const ATK_ENDS = { dragon: 'burnt', eagle: 'claws', thunder: 'zap', comet: 'crater', meteors: 'cracked', shark: 'bitten', ninja: 'sliced', blackhole: 'warp', fist: 'crushed', ice: 'frozen', cannon: 'hole', ufo: 'vapor', katana: 'sliced', kitsune: 'burnt', wolf: 'claws', cards: 'sliced', kraken: 'crushed', swords: 'cracked' };
 const atkStyleOf = (res) => ATK_STYLES[((st ? st.round : 0) * 5 + res.row * 3 + res.losers.length) % ATK_STYLES.length];   // the same pick on every phone
 // the damage is painted once per kind (noise, charring, cracks, frost…) and laid over the card as a mask, a shading layer and a glowing layer
 const ENDTEX = {};

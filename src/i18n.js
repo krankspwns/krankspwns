@@ -293,7 +293,13 @@ Object.assign(I18N.en, { recoveryTitle: 'Seat recovery',
   atkT2_fist: 'Runic War Hammer', atkT3_fist: 'Titan Worldbreaker',
   atkT2_ice: 'Glacier Spire', atkT3_ice: 'Absolute Zero Nova',
   atkT2_cannon: 'Royal Broadside', atkT3_cannon: 'Imperial Siege',
-  atkT2_ufo: 'Alien Dreadnought', atkT3_ufo: 'Galactic Mothership', });
+  atkT2_ufo: 'Alien Dreadnought', atkT3_ufo: 'Galactic Mothership',
+  atkT2_katana: 'Twin-Moon Cross Slash', atkT3_katana: 'Dimension Judgment Cut',
+  atkT2_kitsune: 'Crimson Nine-Tails', atkT3_kitsune: 'Celestial Inari Sovereign',
+  atkT2_wolf: 'Bloodmoon Alpha', atkT3_wolf: 'Eclipse Fenrir',
+  atkT2_cards: 'Royal Flush Cyclone', atkT3_cards: 'Grand Joker Domain',
+  atkT2_kraken: 'Coral Empress Kraken', atkT3_kraken: 'Abyssal Leviathan Maw',
+  atkT2_swords: 'Seraphic Spear Rain', atkT3_swords: 'Sovereign Excalibur', });
 Object.assign(I18N.zh, { recoveryTitle: '恢复座位',
   recoveryHint: '请保密保存此代码。在其他设备上用名字、房间代码和此代码恢复座位。恢复后代码会更新。',
   recoveryLabel: '恢复代码',
@@ -334,7 +340,13 @@ Object.assign(I18N.zh, { recoveryTitle: '恢复座位',
   atkT2_fist: '符文雷锤', atkT3_fist: '泰坦碎界锤',
   atkT2_ice: '冰川尖塔', atkT3_ice: '绝对零度新星',
   atkT2_cannon: '皇家双炮齐射', atkT3_cannon: '帝国毁灭炮阵',
-  atkT2_ufo: '星际无畏舰', atkT3_ufo: '银河母舰编队', });
+  atkT2_ufo: '星际无畏舰', atkT3_ufo: '银河母舰编队',
+  atkT2_katana: '双月十字斩', atkT3_katana: '次元裁决斩',
+  atkT2_kitsune: '绯红九尾狐', atkT3_kitsune: '星穹稻荷神狐',
+  atkT2_wolf: '血月狼王', atkT3_wolf: '蚀月芬里尔',
+  atkT2_cards: '皇家同花风暴', atkT3_cards: '至尊鬼牌领域',
+  atkT2_kraken: '珊瑚海妖克拉肯', atkT3_kraken: '深渊巨眼魔渊',
+  atkT2_swords: '炽天使圣枪雨', atkT3_swords: '圣剑王者裁决', });
 Object.assign(I18N.zht, { recoveryTitle: '恢復座位',
   recoveryHint: '請保密保存此代碼。在其他裝置上用名字、房間代碼和此代碼恢復座位。恢復後代碼會更新。',
   recoveryLabel: '恢復代碼',
@@ -375,7 +387,13 @@ Object.assign(I18N.zht, { recoveryTitle: '恢復座位',
   atkT2_fist: '符文雷錘', atkT3_fist: '泰坦碎界錘',
   atkT2_ice: '冰川尖塔', atkT3_ice: '絕對零度新星',
   atkT2_cannon: '皇家雙砲齊射', atkT3_cannon: '帝國毀滅砲陣',
-  atkT2_ufo: '星際無畏艦', atkT3_ufo: '銀河母艦編隊', });
+  atkT2_ufo: '星際無畏艦', atkT3_ufo: '銀河母艦編隊',
+  atkT2_katana: '雙月十字斬', atkT3_katana: '次元裁決斬',
+  atkT2_kitsune: '緋紅九尾狐', atkT3_kitsune: '星穹稻荷神狐',
+  atkT2_wolf: '血月狼王', atkT3_wolf: '蝕月芬里爾',
+  atkT2_cards: '皇家同花風暴', atkT3_cards: '至尊鬼牌領域',
+  atkT2_kraken: '珊瑚海妖克拉肯', atkT3_kraken: '深淵巨眼魔淵',
+  atkT2_swords: '熾天使聖槍雨', atkT3_swords: '聖劍王者裁決', });
 let lang = 'en';
 try {
   const saved = localStorage.getItem('sct-lang');

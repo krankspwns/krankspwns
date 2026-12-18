@@ -714,7 +714,7 @@ function firstPersonHit(style = 'fist', targetTile = null, tier = 1) {
       paths += `<path d="${d}"/>`;
     }
     svg = `<g class="fpc">${paths}</g><circle cx="${cx.toFixed(0)}" cy="${cy.toFixed(0)}" r="30" class="fpdot"/>`;
-  } else if (style === 'ninja' || style === 'eagle') {
+  } else if (style === 'ninja' || style === 'eagle' || style === 'katana' || style === 'wolf' || style === 'cards' || style === 'swords') {
     theme = 'slash';
     const offsets = tier >= 3 ? [-96, -48, 0, 48, 96] : tier === 2 ? [-82, -28, 28, 82] : [-68, 0, 68];
     const slashes = offsets.map((off, i) => {
@@ -733,7 +733,7 @@ function firstPersonHit(style = 'fist', targetTile = null, tier = 1) {
       bolts += `<path d="${d}"/>`;
     }
     svg = `<g class="fpc">${bolts}</g><circle cx="${cx.toFixed(0)}" cy="${cy.toFixed(0)}" r="24" class="fpdot"/>`;
-  } else if (style === 'ufo' || style === 'blackhole') {
+  } else if (style === 'ufo' || style === 'blackhole' || style === 'kraken') {
     theme = style === 'ufo' ? 'ufo' : 'warp';
     svg = `<g class="fpc"><circle cx="${cx.toFixed(0)}" cy="${cy.toFixed(0)}" r="54"/><circle cx="${cx.toFixed(0)}" cy="${cy.toFixed(0)}" r="128"/><circle cx="${cx.toFixed(0)}" cy="${cy.toFixed(0)}" r="220"/></g>`;
   } else if (style === 'shark') {
@@ -741,7 +741,7 @@ function firstPersonHit(style = 'fist', targetTile = null, tier = 1) {
     const r = Math.min(W, H) * 0.24;
     svg = `<g class="fpc"><path d="M${(cx - r).toFixed(0)},${(cy - r * 0.55).toFixed(0)} Q${cx.toFixed(0)},${(cy - r * 1.1).toFixed(0)} ${(cx + r).toFixed(0)},${(cy - r * 0.55).toFixed(0)}"/><path d="M${(cx - r * 0.9).toFixed(0)},${(cy + r * 0.5).toFixed(0)} Q${cx.toFixed(0)},${(cy + r * 1.05).toFixed(0)} ${(cx + r * 0.9).toFixed(0)},${(cy + r * 0.5).toFixed(0)}"/></g>`;
   } else {
-    theme = (style === 'dragon' || style === 'comet' || style === 'meteors' || style === 'cannon') ? 'fire' : 'shatter';
+    theme = (style === 'dragon' || style === 'comet' || style === 'meteors' || style === 'cannon' || style === 'kitsune') ? 'fire' : 'shatter';
     let paths = '';
     for (let i = 0; i < 9 + (tier - 1) * 3; i++) {
       let a = (i / (9 + (tier - 1) * 3)) * Math.PI * 2 + rnd() * 0.5, x = cx, y = cy, d = `M${x.toFixed(0)},${y.toFixed(0)}`;
