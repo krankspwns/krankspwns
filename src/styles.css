@@ -1485,7 +1485,7 @@
     /* the whole screen is the table: row info runs along its top edge, the buttons sit in its bottom-left corner,
        and the bottom-right corner stays clear for the floating profile / chat / reaction buttons */
     #app[data-screen=stage] .stage.arland { margin-inline: calc(50% - 50vw); display: block; padding: 3px; min-height: 0; height: 100dvh; border-radius: 0; background: none; border: 0; box-shadow: none; }
-    #app[data-screen=stage] .stage.arland .arena.docked { height: calc(100dvh - 6px); margin: 0; padding: 6px 10px 6px; grid-template-columns: minmax(160px, 26%) minmax(0, 1fr) auto minmax(96px, .5fr); grid-template-rows: auto auto minmax(0, 1fr) auto; grid-template-areas: 'bar bar bar bar' 'seats seats seats seats' 'dock . . .' 'dock felt hand .'; }
+    #app[data-screen=stage] .stage.arland .arena.docked { height: calc(100dvh - 6px); margin: 0; padding: 6px 10px 6px; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto; grid-template-areas: 'bar bar bar' 'seats seats seats' 'dock . felt' 'dock hand felt'; }
     .arena.docked > .arbar { grid-area: bar; display: flex; align-items: center; gap: 6px; min-width: 0; position: relative; z-index: 6; }
     .arena.docked > .arbar .grow { flex: 1; }
     .arena.docked .sdots { gap: 4px; } .arena.docked .sdot { width: 24px; height: 24px; font-size: 11.5px; }
@@ -1494,6 +1494,12 @@
     .arrule svg { flex: none; opacity: .8; }
     .arena.docked > .arbar button.armode-btn { height: 24px; min-height: 24px; padding: 0 9px; font-size: 11px; }
     .arena.docked > .arseats { padding-top: 16px; }
+    /* your own cards sit dead centre; the buttons to their left, the pot to their right, short of the floating buttons */
+    .arena.docked > .arhand { justify-self: center; }
+    .arena.docked > .ardock { justify-self: start; width: min(100%, 230px); }
+    .arena.docked > .arfelt { justify-self: start; width: 100%; max-width: min(240px, calc(100% - 108px)); min-width: 0; }
+    .arena.docked .arspot { max-width: 100%; min-width: 0; padding: 5px 8px 6px; } .arena.docked .arsp-who { flex-wrap: wrap; justify-content: center; gap: 3px 5px; min-width: 0; } .arena.docked .arsp-who b { max-width: 84px; }
+    .arena.docked > .arfelt .arpot { flex-wrap: wrap; }
     .arena.docked .arhfoot { flex-wrap: nowrap; } .arena.docked .aronly { font-size: 0; gap: 0; padding: 3px 5px; } .arena.docked .aronly svg { width: 13px; height: 13px; }
     .arena.docked > .ardock { grid-area: dock; align-self: end; display: flex; flex-direction: column; gap: 5px; min-width: 0; max-height: 100%; overflow-y: auto; margin: 0 0 8px; scrollbar-width: none; }
     .arena.docked > .ardock .stcontrol, .arena.docked > .ardock .stresult { margin: 0; padding: 6px 8px; gap: 4px 6px; border-radius: 12px; background: rgba(0,0,0,.28); }

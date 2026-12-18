@@ -214,6 +214,9 @@ test('animated table on a landscape phone fills the screen with its controls ins
     expect(b, sel).toBeTruthy();
     expect(b.x >= box.x && b.y >= box.y && b.x + b.width <= box.x + box.width && b.y + b.height <= box.y + box.height, sel).toBe(true);
   }
+  // your own cards sit in the middle of the table
+  const hand = await arena.locator('.arhand').boundingBox();
+  expect(Math.abs(hand.x + hand.width / 2 - (box.x + box.width / 2))).toBeLessThan(12);
   // the row pill is no taller than the row numbers beside it
   const pill = await arena.locator('.arbar .arrule').boundingBox(), dot = await arena.locator('.arbar .sdot').first().boundingBox();
   expect(pill.height).toBeLessThanOrEqual(dot.height + 1);
