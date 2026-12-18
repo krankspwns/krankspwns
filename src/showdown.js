@@ -1349,165 +1349,549 @@ function paintWolf(g, x, y, s, rot, stride, bite = 0, tier = 1, t = 0) {
   g.restore();
 }
 
-// 4) Razor-Sharp Glowing Holographic Anime Playing Card (for Card Master Barrage / Royal Flush Cyclone / Grand Joker Domain)
-function paintHoloCard(g, x, y, w, h, rot, spinY = 0, suit = '♠', rank = 'A', tier = 1) {
-  const sx = Math.max(0.18, Math.abs(Math.cos(spinY)));
-  g.save(); g.translate(x, y); g.rotate(rot); g.scale(sx, 1);
-  const rim = tier === 3 ? '#d8b4fe' : tier === 2 ? '#ffbe4f' : '#ffe07a';
-  const glow = tier === 3 ? 'rgba(180,105,255,.78)' : tier === 2 ? 'rgba(255,95,45,.72)' : 'rgba(255,210,80,.62)';
-  const isRed = suit === '♥' || suit === '♦';
-  const isJk = rank === '★';
-  // Glowing outer energy halo
-  g.save(); g.globalCompositeOperation = 'lighter';
-  g.shadowColor = glow; g.shadowBlur = 16;
-  g.strokeStyle = rim; g.lineWidth = 2.6;
-  g.beginPath(); g.roundRect ? g.roundRect(-w / 2, -h / 2, w, h, 6) : g.rect(-w / 2, -h / 2, w, h); g.stroke();
-  g.restore();
-  // Card face fill
-  const fg = g.createLinearGradient(-w / 2, -h / 2, w / 2, h / 2);
-  if (isJk) { fg.addColorStop(0, '#fff7d6'); fg.addColorStop(0.5, '#e8d4ff'); fg.addColorStop(1, '#bae6fd'); }
-  else { fg.addColorStop(0, '#ffffff'); fg.addColorStop(1, '#ede5d4'); }
-  g.fillStyle = fg;
-  g.beginPath(); g.roundRect ? g.roundRect(-w / 2, -h / 2, w, h, 6) : g.rect(-w / 2, -h / 2, w, h); g.fill();
-  g.strokeStyle = rim; g.lineWidth = 2; g.stroke();
-  // Bold suit & rank
-  g.fillStyle = isJk ? '#6d28d9' : isRed ? '#d62839' : '#141724';
-  g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.font = `900 ${Math.round(h * 0.42)}px system-ui`;
-  g.fillText(isJk ? '★' : suit, 0, h * 0.08);
-  g.font = `900 ${Math.round(h * 0.24)}px system-ui`;
-  g.textAlign = 'left';
-  g.fillText(rank, -w * 0.36, -h * 0.3);
+// Crisp vector card-suit painter (avoids OS color-emoji fonts turning ♠ black on dark velvet cards)
+function paintSuitGlyph(g, suit, x, y, r, fill, stroke) {
+  g.save(); g.translate(x, y); g.fillStyle = fill;
+  g.beginPath();
+  if (suit === '♦') {
+    g.moveTo(0, -r); g.quadraticCurveTo(r * 0.28, -r * 0.28, r * 0.82, 0);
+    g.quadraticCurveTo(r * 0.28, r * 0.28, 0, r); g.quadraticCurveTo(-r * 0.28, r * 0.28, -r * 0.82, 0);
+    g.quadraticCurveTo(-r * 0.28, -r * 0.28, 0, -r); g.closePath();
+  } else if (suit === '♥') {
+    g.moveTo(0, r * 0.92);
+    g.bezierCurveTo(-r * 1.15, r * 0.25, -r * 1.02, -r * 0.95, 0, -r * 0.34);
+    g.bezierCurveTo(r * 1.02, -r * 0.95, r * 1.15, r * 0.25, 0, r * 0.92); g.closePath();
+  } else if (suit === '♣') {
+    const cr = r * 0.42;
+    g.arc(0, -r * 0.42, cr, 0, 6.283);
+    g.moveTo(-r * 0.44 + cr, r * 0.06); g.arc(-r * 0.44, r * 0.06, cr, 0, 6.283);
+    g.moveTo(r * 0.44 + cr, r * 0.06); g.arc(r * 0.44, r * 0.06, cr, 0, 6.283);
+    g.moveTo(0, 0); g.lineTo(-r * 0.24, r * 0.92); g.lineTo(r * 0.24, r * 0.92); g.closePath();
+  } else if (suit === '★') {
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * 6.283 - Math.PI * 0.5, rad = i % 2 ? r * 0.34 : r;
+      i === 0 ? g.moveTo(Math.cos(a) * rad, Math.sin(a) * rad) : g.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+    }
+    g.closePath();
+  } else {
+    // Razor-crisp anime Spade (♠)
+    g.moveTo(0, -r);
+    g.bezierCurveTo(r * 1.08, -r * 0.16, r * 1.06, r * 0.68, r * 0.16, r * 0.38);
+    g.lineTo(r * 0.32, r * 0.95); g.lineTo(-r * 0.32, r * 0.95);
+    g.lineTo(-r * 0.16, r * 0.38);
+    g.bezierCurveTo(-r * 1.06, r * 0.68, -r * 1.08, -r * 0.16, 0, -r); g.closePath();
+  }
+  g.fill();
+  if (stroke) { g.strokeStyle = stroke; g.lineWidth = Math.max(1.2, r * 0.1); g.stroke(); }
   g.restore();
 }
 
-// 5) Cel-Shaded Anime Kraken Tentacle + Abyssal Leviathan Eye
+// 4) Velvet-Gold Anime Tarot Card + Illustrated Centerpiece Hero Card (Ace of Fate / Royal Crown / Grand Sovereign Joker)
+function paintHoloCard(g, x, y, w, h, rot, spinY = 0, suit = '♠', rank = 'A', tier = 1) {
+  const sx = Math.max(0.26, Math.abs(Math.cos(spinY)));
+  g.save(); g.translate(x, y); g.rotate(rot); g.scale(sx, 1);
+  g.lineJoin = 'round';
+  const P = tier === 3
+    ? { bg0: '#2d1162', bg1: '#0b0420', rim: '#ffe082', rim2: '#c084ff', glow: 'rgba(180,105,255,.85)', ink: '#94f8ff', glyph: '#fff4c2' }
+    : tier === 2
+      ? { bg0: '#540e20', bg1: '#18040a', rim: '#ffd966', rim2: '#ff5238', glow: 'rgba(255,95,40,.8)', ink: '#ffe599', glyph: '#fff2cc' }
+      : { bg0: '#18264a', bg1: '#090d1c', rim: '#ffd86b', rim2: '#7cc4ff', glow: 'rgba(255,205,85,.72)', ink: '#ffe8a3', glyph: '#ffffff' };
+  const isRed = suit === '♥' || suit === '♦';
+  const isJk = rank === '★';
+  const cardP = new Path2D();
+  if (cardP.roundRect) cardP.roundRect(-w / 2, -h / 2, w, h, 6); else cardP.rect(-w / 2, -h / 2, w, h);
+
+  // Outer anime blade-edge glow
+  g.save(); g.globalCompositeOperation = 'lighter';
+  g.shadowColor = P.glow; g.shadowBlur = 14;
+  g.strokeStyle = P.rim; g.lineWidth = 2.2; g.stroke(cardP);
+  g.restore();
+
+  // Deep velvet gradient body
+  const fg = g.createLinearGradient(-w / 2, -h / 2, w / 2, h / 2);
+  fg.addColorStop(0, P.bg0); fg.addColorStop(1, P.bg1);
+  g.fillStyle = fg; g.fill(cardP);
+
+  // Diagonal holographic sheen + inner gold filigree frame
+  g.save(); g.clip(cardP);
+  const sh = g.createLinearGradient(-w, -h * 0.6, w, h * 0.6);
+  sh.addColorStop(0.34, 'rgba(255,255,255,0)'); sh.addColorStop(0.5, 'rgba(255,255,255,.26)'); sh.addColorStop(0.66, 'rgba(255,255,255,0)');
+  g.fillStyle = sh; g.fillRect(-w / 2, -h / 2, w, h);
+  g.strokeStyle = P.rim; g.globalAlpha = 0.62; g.lineWidth = 1;
+  g.strokeRect(-w / 2 + 3.5, -h / 2 + 3.5, w - 7, h - 7);
+  g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.45;
+  g.strokeStyle = P.rim2; g.lineWidth = 1.2;
+  g.beginPath(); g.moveTo(0, -h * 0.28); g.lineTo(w * 0.28, 0); g.lineTo(0, h * 0.28); g.lineTo(-w * 0.28, 0); g.closePath(); g.stroke();
+  g.restore();
+
+  g.strokeStyle = P.rim; g.lineWidth = 1.8; g.stroke(cardP);
+
+  // Crisp vector suit glyph (glowing ruby/gold/white) + corner rank
+  const sCol = isJk ? '#ffe57f' : isRed ? '#ff6478' : P.glyph;
+  g.save();
+  g.shadowColor = isJk ? '#c084ff' : isRed ? '#ff3b52' : P.rim2; g.shadowBlur = 8;
+  paintSuitGlyph(g, isJk ? '★' : suit, 0, h * 0.03, h * 0.2, sCol);
+  g.restore();
+  g.fillStyle = P.ink; g.font = `900 ${Math.round(h * 0.2)}px system-ui`;
+  g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(rank, -w * 0.36, -h * 0.3);
+  g.restore();
+}
+function paintHeroTarot(g, x, y, s, rot, tier = 1, t = 0) {
+  const w = 108, h = 154;
+  g.save(); g.translate(x, y); g.rotate(rot); g.scale(s, s);
+  g.lineJoin = 'round'; g.lineCap = 'round';
+  const P = tier === 3
+    ? { bg0: '#381378', bg1: '#0b0420', rim: '#ffe484', acc: '#94f8ff', glow: 'rgba(180,105,255,.78)' }
+    : tier === 2
+      ? { bg0: '#751025', bg1: '#1c040a', rim: '#ffe078', acc: '#ff7043', glow: 'rgba(255,100,40,.74)' }
+      : { bg0: '#1c2f5e', bg1: '#090f26', rim: '#ffe27a', acc: '#7cc4ff', glow: 'rgba(255,210,85,.7)' };
+
+  // Radiant arcane aura behind hero card
+  g.save(); g.globalCompositeOperation = 'lighter';
+  const ag = g.createRadialGradient(0, 0, 22, 0, 0, 124);
+  ag.addColorStop(0, P.glow); ag.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = ag; g.beginPath(); g.arc(0, 0, 124, 0, 6.283); g.fill();
+  g.restore();
+
+  const cardP = new Path2D();
+  if (cardP.roundRect) cardP.roundRect(-w / 2, -h / 2, w, h, 10); else cardP.rect(-w / 2, -h / 2, w, h);
+  const bg = g.createLinearGradient(-w / 2, -h / 2, w / 2, h / 2);
+  bg.addColorStop(0, P.bg0); bg.addColorStop(1, P.bg1);
+  g.fillStyle = bg; g.fill(cardP);
+  g.save(); g.clip(cardP);
+  // Radial sunburst filigree rays
+  g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.24; g.rotate(t * 0.0012);
+  g.strokeStyle = P.rim; g.lineWidth = 2;
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * 6.283;
+    g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * 108, Math.sin(a) * 108); g.stroke();
+  }
+  g.restore();
+  // Ornate inner double filigree border + corner diamonds
+  g.strokeStyle = P.rim; g.lineWidth = 1.6; g.strokeRect(-w / 2 + 7, -h / 2 + 7, w - 14, h - 14);
+  g.strokeStyle = P.acc; g.globalAlpha = 0.6; g.lineWidth = 1; g.strokeRect(-w / 2 + 11, -h / 2 + 11, w - 22, h - 22);
+  g.globalAlpha = 1;
+  for (const [cx, cy] of [[-w / 2 + 13, -h / 2 + 13], [w / 2 - 13, -h / 2 + 13], [-w / 2 + 13, h / 2 - 13], [w / 2 - 13, h / 2 - 13]]) {
+    paintSuitGlyph(g, '♦', cx, cy, 4.5, P.rim);
+  }
+  g.restore();
+  g.strokeStyle = P.rim; g.lineWidth = 3; g.stroke(cardP);
+
+  // Centerpiece Illustrated Emblem per Tier!
+  if (tier === 3) {
+    // Tier 3: Iconic Anime Grand Sovereign Joker (3-point Jester Crown + Glowing Masquerade Mask + Cyan Anime Eyes + Wicked Grin!)
+    g.fillStyle = '#ffe078'; g.strokeStyle = '#180638'; g.lineWidth = 2;
+    g.beginPath();
+    g.moveTo(-27, -10); g.quadraticCurveTo(-39, -36, -24, -49); g.quadraticCurveTo(-14, -28, -7, -20);
+    g.lineTo(0, -56); g.lineTo(7, -20);
+    g.quadraticCurveTo(14, -28, 24, -49); g.quadraticCurveTo(39, -36, 27, -10); g.closePath();
+    g.fill(); g.stroke();
+    g.fillStyle = '#94f8ff';
+    for (const [bx, by] of [[-24, -49], [0, -56], [24, -49]]) { g.beginPath(); g.arc(bx, by, 4.8, 0, 6.283); g.fill(); g.stroke(); }
+    // Sleek phantom masquerade mask with pointed wings
+    g.fillStyle = '#fff9eb'; g.strokeStyle = '#180638'; g.lineWidth = 2;
+    g.beginPath();
+    g.moveTo(-34, -4); g.quadraticCurveTo(-18, -15, 0, -5); g.quadraticCurveTo(18, -15, 34, -4);
+    g.quadraticCurveTo(24, 15, 0, 11); g.quadraticCurveTo(-24, 15, -34, -4); g.closePath();
+    g.fill(); g.stroke();
+    // Piercing glowing cyan anime eyes inside mask
+    for (const sx of [-1, 1]) {
+      g.fillStyle = '#140530';
+      g.beginPath(); g.moveTo(sx * 6, -1); g.lineTo(sx * 23, -5); g.lineTo(sx * 17, 6); g.closePath(); g.fill();
+      g.fillStyle = '#7cf7ff'; g.beginPath(); g.arc(sx * 15, 0, 2.8, 0, 6.283); g.fill();
+      g.fillStyle = '#fff'; g.beginPath(); g.arc(sx * 14, -1, 1.1, 0, 6.283); g.fill();
+    }
+    // Stylized wicked joker crescent grin + glowing star below
+    g.strokeStyle = '#ff6be6'; g.lineWidth = 2.8;
+    g.beginPath(); g.moveTo(-20, 21); g.quadraticCurveTo(0, 38, 20, 21); g.stroke();
+    g.fillStyle = '#ffe078'; g.font = '900 13px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('JOKER', 0, 52);
+  } else if (tier === 2) {
+    // Tier 2: Blazing Royal Flush Crown over Twin Crossed Golden Swords
+    for (const sx of [-1, 1]) {
+      g.save(); g.rotate(sx * 0.72);
+      g.fillStyle = '#fff3c4'; g.strokeStyle = '#38060c'; g.lineWidth = 1.6;
+      g.beginPath(); g.moveTo(0, -44); g.lineTo(4.5, 22); g.lineTo(-4.5, 22); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = '#ffd254'; g.fillRect(-12, 20, 24, 5); g.strokeRect(-12, 20, 24, 5);
+      g.restore();
+    }
+    g.fillStyle = '#ffd966'; g.strokeStyle = '#38060c'; g.lineWidth = 2;
+    g.beginPath();
+    g.moveTo(-29, 14); g.lineTo(-34, -22); g.lineTo(-14, -4); g.lineTo(0, -34); g.lineTo(14, -4); g.lineTo(34, -22); g.lineTo(29, 14); g.closePath();
+    g.fill(); g.stroke();
+    g.fillStyle = '#ff3b4e';
+    for (const gx of [-16, 0, 16]) { g.beginPath(); g.arc(gx, 4, 4.2, 0, 6.283); g.fill(); }
+    g.fillStyle = '#fff2cc'; g.font = '900 13px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('ROYAL', 0, 50);
+  } else {
+    // Tier 1: Winged Golden Ace of Spades (crisp luminous vector Spade flanked by sculpted gold angel wings!)
+    g.fillStyle = '#ffe27a'; g.strokeStyle = '#101830'; g.lineWidth = 1.8;
+    for (const sx of [-1, 1]) {
+      g.beginPath();
+      g.moveTo(sx * 8, 2);
+      g.quadraticCurveTo(sx * 24, -26, sx * 42, -16);
+      g.quadraticCurveTo(sx * 36, -2, sx * 24, 0);
+      g.quadraticCurveTo(sx * 38, 6, sx * 30, 14);
+      g.quadraticCurveTo(sx * 18, 14, sx * 10, 10);
+      g.closePath(); g.fill(); g.stroke();
+    }
+    g.save(); g.shadowColor = '#7cc4ff'; g.shadowBlur = 14;
+    paintSuitGlyph(g, '♠', 0, -2, 27, '#ffffff', '#101830');
+    g.restore();
+    paintSuitGlyph(g, '♦', 0, -4, 6, '#ffd86b');
+    g.fillStyle = '#ffe27a'; g.font = '900 14px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('ACE', 0, 50);
+  }
+  g.restore();
+}
+
+// 5) Cel-Shaded Anime Leviathan Kraken Boss + 3D Wet-Shaded Muscular Tentacles + Organic Crashing Sea Waves
 function paintKrakenTentacle(g, pts, w0, tier = 1, t = 0) {
   if (pts.length < 3) return;
   const N = pts.length - 1;
   const P = tier === 3
-    ? { ink: '#08051c', top: '#3c1e78', mid: '#1d124a', hi: '#78f8ff', cup: '#c4f8ff', spot: '#8cfaff' }
+    ? { ink: '#060318', body0: '#6434d6', body1: '#200d54', sh: '#0c0529', spec: 'rgba(155,250,255,.78)', cup: '#b5f6ff', cupIn: '#46208a', spot: '#8cfaff' }
     : tier === 2
-      ? { ink: '#290510', top: '#c4294a', mid: '#6e1028', hi: '#ffbe6b', cup: '#ffe6d4', spot: '#ffd260' }
-      : { ink: '#061c24', top: '#1d8a8a', mid: '#0c4554', hi: '#8cf5e3', cup: '#d6faf2', spot: '#a2fae8' };
-  const L = [], R = [];
+      ? { ink: '#26040e', body0: '#e03452', body1: '#6e0d24', sh: '#380512', spec: 'rgba(255,220,165,.72)', cup: '#ffe6d4', cupIn: '#8f1b32', spot: '#ffd65c' }
+      : { ink: '#04161e', body0: '#21a09c', body1: '#0a4a59', sh: '#042430', spec: 'rgba(175,252,240,.68)', cup: '#d6faf2', cupIn: '#0f5c66', spot: '#9ffae8' };
+  const L = [], R = [], HI = [];
   for (let i = 0; i <= N; i++) {
     const p = pts[i], prev = pts[Math.max(0, i - 1)], next = pts[Math.min(N, i + 1)];
     const dx = next[0] - prev[0], dy = next[1] - prev[1], d = Math.hypot(dx, dy) || 1;
     const nx = -dy / d, ny = dx / d;
-    const u = i / N, w = Math.max(2.2, w0 * Math.pow(1 - u, 0.88));
+    const u = i / N, w = Math.max(2, w0 * Math.pow(1 - u, 0.88));
     L.push([p[0] + nx * w, p[1] + ny * w]);
     R.push([p[0] - nx * w, p[1] - ny * w]);
+    HI.push([p[0] + nx * w * 0.44, p[1] + ny * w * 0.44]);
   }
   const path = new Path2D();
   path.moveTo(L[0][0], L[0][1]);
   for (let i = 1; i <= N; i++) path.lineTo(L[i][0], L[i][1]);
   for (let i = N; i >= 0; i--) path.lineTo(R[i][0], R[i][1]);
   path.closePath();
+
   const gr = g.createLinearGradient(pts[0][0], pts[0][1], pts[N][0], pts[N][1]);
-  gr.addColorStop(0, P.mid); gr.addColorStop(0.55, P.top); gr.addColorStop(1, P.hi);
+  gr.addColorStop(0, P.body1); gr.addColorStop(0.55, P.body0); gr.addColorStop(1, P.body1);
   g.fillStyle = gr; g.fill(path);
-  g.strokeStyle = P.ink; g.lineWidth = 2; g.stroke(path);
-  // Articulated pale underside suction cups + glowing bioluminescent spots
+
+  // 3D Cylindrical Cel-Shading (dark shadow underside + glossy wet-skin ridge highlight)
+  g.save(); g.clip(path);
+  const shP = new Path2D();
+  shP.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i <= N; i++) shP.lineTo(pts[i][0], pts[i][1]);
+  for (let i = N; i >= 0; i--) shP.lineTo(R[i][0], R[i][1]);
+  shP.closePath();
+  g.fillStyle = P.sh; g.globalAlpha = 0.56; g.fill(shP);
+  g.globalAlpha = 1;
+  g.strokeStyle = P.spec; g.lineWidth = Math.max(1.8, w0 * 0.16); g.lineCap = 'round';
+  g.beginPath();
+  for (let i = 1; i < N; i++) { i === 1 ? g.moveTo(HI[i][0], HI[i][1]) : g.lineTo(HI[i][0], HI[i][1]); }
+  g.stroke();
+  g.restore();
+
+  g.strokeStyle = P.ink; g.lineWidth = 2.1; g.stroke(path);
+
+  // Sculpted 3D suction cups along shaded underside + pulsing bioluminescent nodes
   for (let i = 2; i < N - 1; i += 2) {
-    const u = i / N, r = Math.max(2, w0 * 0.28 * (1 - u * 0.85));
-    const cx = R[i][0] * 0.68 + pts[i][0] * 0.32, cy = R[i][1] * 0.68 + pts[i][1] * 0.32;
-    g.fillStyle = P.cup; g.strokeStyle = P.ink; g.lineWidth = 1.1;
+    const u = i / N, r = Math.max(2.1, w0 * 0.28 * (1 - u * 0.8));
+    const cx = R[i][0] * 0.72 + pts[i][0] * 0.28, cy = R[i][1] * 0.72 + pts[i][1] * 0.28;
+    g.fillStyle = P.cup; g.strokeStyle = P.ink; g.lineWidth = 1.25;
     g.beginPath(); g.arc(cx, cy, r, 0, 6.283); g.fill(); g.stroke();
+    g.fillStyle = P.cupIn; g.beginPath(); g.arc(cx, cy, r * 0.44, 0, 6.283); g.fill();
     if (tier >= 2 && i % 4 === 0) {
       g.save(); g.globalCompositeOperation = 'lighter';
-      g.fillStyle = P.spot; g.globalAlpha = 0.6 + 0.35 * Math.sin(t * 0.015 + i);
-      g.beginPath(); g.arc(pts[i][0], pts[i][1], r * 0.72, 0, 6.283); g.fill(); g.restore();
+      g.fillStyle = P.spot; g.globalAlpha = 0.65 + 0.3 * Math.sin(t * 0.015 + i);
+      g.beginPath(); g.arc(HI[i][0], HI[i][1], r * 0.58, 0, 6.283); g.fill(); g.restore();
     }
   }
 }
-function paintAbyssalEye(g, x, y, r, open, tier = 3, t = 0) {
-  if (open <= 0.02) return;
-  g.save(); g.translate(x, y);
-  const ry = r * 0.56 * open;
-  // Dark abyssal socket glow
-  const sg = g.createRadialGradient(0, 0, r * 0.15, 0, 0, r * 1.45);
-  sg.addColorStop(0, 'rgba(5,2,20,.94)'); sg.addColorStop(0.65, tier === 3 ? 'rgba(90,30,190,.55)' : 'rgba(18,90,120,.5)'); sg.addColorStop(1, 'rgba(0,0,0,0)');
-  g.fillStyle = sg; g.beginPath(); g.arc(0, 0, r * 1.45, 0, 6.283); g.fill();
-  const eyeP = new Path2D();
-  eyeP.moveTo(-r, 0); eyeP.quadraticCurveTo(0, -ry * 1.5, r, 0); eyeP.quadraticCurveTo(0, ry * 1.5, -r, 0); eyeP.closePath();
-  const ig = g.createRadialGradient(0, 0, 4, 0, 0, r);
-  ig.addColorStop(0, '#fff7cc'); ig.addColorStop(0.35, tier === 3 ? '#7cf7ff' : '#ffae3b'); ig.addColorStop(0.8, tier === 3 ? '#7c3aed' : '#b81d38'); ig.addColorStop(1, '#120528');
-  g.fillStyle = ig; g.fill(eyeP);
-  g.save(); g.clip(eyeP);
-  const pulse = 1 + 0.08 * Math.sin(t * 0.015);
-  g.fillStyle = '#070212';
-  g.beginPath(); g.ellipse(0, 0, r * 0.16 * pulse, ry * 1.05, 0, 0, 6.283); g.fill();
-  g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.arc(-r * 0.22, -ry * 0.25, r * 0.12, 0, 6.283); g.fill();
+function paintKrakenBoss(g, x, y, s, rise, tier = 1, t = 0) {
+  if (rise <= 0.02) return;
+  g.save(); g.translate(x, y); g.scale(s, s);
+  g.lineJoin = 'round'; g.lineCap = 'round';
+  const P = tier === 3
+    ? { ink: '#060318', aura: 'rgba(130,248,255,.46)', m0: '#7240eb', m1: '#2a1269', mSh: '#110633', fin: '#4622a3', eye: '#7cf7ff', rim: '#aef8ff', plate: '#94f8ff' }
+    : tier === 2
+      ? { ink: '#26040e', aura: 'rgba(255,95,70,.44)', m0: '#e83c54', m1: '#7d1128', mSh: '#3d0614', fin: '#b01e3b', eye: '#ffde59', rim: '#ffd980', plate: '#ffd254' }
+      : { ink: '#04161e', aura: 'rgba(90,235,215,.38)', m0: '#27aba6', m1: '#0d4e5e', mSh: '#062630', fin: '#157078', eye: '#ffb703', rim: '#9ef5e8', plate: '#8ef2e2' };
+
+  // Eerie abyssal aura behind the Leviathan hood
+  g.save(); g.globalCompositeOperation = 'lighter';
+  const ag = g.createRadialGradient(0, -34, 14, 0, -34, 112);
+  ag.addColorStop(0, P.aura); ag.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = ag; g.beginPath(); g.arc(0, -34, 112, 0, 6.283); g.fill();
   g.restore();
-  g.strokeStyle = tier === 3 ? '#aef8ff' : '#ffd87a'; g.lineWidth = 2.4; g.stroke(eyeP);
+
+  const bob = Math.sin(t * 0.008) * 3.5;
+  g.save(); g.translate(0, (1 - rise) * 44 + bob);
+
+  // Swept-back razor arrowhead spear-fins near the TOP apex of the giant-squid hood (fierce anime silhouette!)
+  for (const sx of [-1, 1]) {
+    g.fillStyle = P.fin; g.strokeStyle = P.ink; g.lineWidth = 2.1;
+    g.beginPath();
+    g.moveTo(sx * 14, -92);
+    g.lineTo(sx * 54, -108);
+    g.quadraticCurveTo(sx * 46, -74, sx * 36, -54);
+    g.lineTo(sx * 24, -64);
+    g.closePath(); g.fill(); g.stroke();
+    // Sharp glossy highlight edge on spear fin
+    g.strokeStyle = P.rim; g.globalAlpha = 0.55; g.lineWidth = 1.6;
+    g.beginPath(); g.moveTo(sx * 18, -90); g.lineTo(sx * 48, -103); g.stroke();
+    g.globalAlpha = 1;
+  }
+
+  // Sculpted Angular Armored Anime Leviathan Kraken Hood / Mantle (tapered spear apex + fierce broad brow!)
+  const mantle = new Path2D();
+  mantle.moveTo(0, -112);
+  mantle.bezierCurveTo(32, -96, 44, -62, 42, -24);
+  mantle.lineTo(48, -8);
+  mantle.lineTo(36, 18);
+  mantle.quadraticCurveTo(0, 28, -36, 18);
+  mantle.lineTo(-48, -8);
+  mantle.lineTo(-42, -24);
+  mantle.bezierCurveTo(-44, -62, -32, -96, 0, -112);
+  mantle.closePath();
+  const mg = g.createLinearGradient(-34, -108, 36, 20);
+  mg.addColorStop(0, P.m0); mg.addColorStop(0.58, P.m1); mg.addColorStop(1, P.mSh);
+  g.fillStyle = mg; g.fill(mantle);
+
+  g.save(); g.clip(mantle);
+  // Crisp anime cel-shaded dark right half + armored brow shadow + wet specular ridge
+  g.fillStyle = P.mSh; g.globalAlpha = 0.56;
+  g.beginPath(); g.moveTo(6, -116); g.quadraticCurveTo(28, -50, 18, 30); g.lineTo(56, 30); g.lineTo(56, -116); g.closePath(); g.fill();
+  g.globalAlpha = 0.72; g.strokeStyle = P.rim; g.lineWidth = 3;
+  g.beginPath(); g.moveTo(-26, -26); g.bezierCurveTo(-30, -64, -18, -92, -3, -104); g.stroke();
+  // Armored chevron ridge seams on hood
+  g.globalAlpha = 0.42; g.strokeStyle = P.ink; g.lineWidth = 1.8;
+  g.beginPath(); g.moveTo(-26, -48); g.lineTo(0, -64); g.lineTo(26, -48); g.stroke();
+  g.beginPath(); g.moveTo(-20, -72); g.lineTo(0, -86); g.lineTo(20, -72); g.stroke();
+  g.restore();
+  g.strokeStyle = P.ink; g.lineWidth = 2.4; g.stroke(mantle);
+
+  // Fierce swept bone cheek-fins / kraken mandible crests flanking lower face
+  for (const sx of [-1, 1]) {
+    g.fillStyle = P.m1; g.strokeStyle = P.ink; g.lineWidth = 1.9;
+    g.beginPath();
+    g.moveTo(sx * 36, -12); g.lineTo(sx * 54, -22); g.lineTo(sx * 44, 6); g.lineTo(sx * 32, 12); g.closePath();
+    g.fill(); g.stroke();
+  }
+
+  // Tier 2/3 jagged coral/eldritch crown spines piercing upward
+  if (tier >= 2) {
+    g.fillStyle = P.plate; g.strokeStyle = P.ink; g.lineWidth = 1.7;
+    for (const [cx, cy, tx, ty] of [[-22, -78, -36, -114], [0, -104, 0, -130], [22, -78, 36, -114]]) {
+      g.beginPath(); g.moveTo(cx - 5.5, cy + 5); g.lineTo(tx, ty); g.lineTo(cx + 5.5, cy + 5); g.closePath(); g.fill(); g.stroke();
+    }
+  }
+
+  // Tier 3 Colossal Glowing Third Abyssal Forehead Eye!
+  if (tier === 3) {
+    g.save(); g.translate(0, -60);
+    g.save(); g.globalCompositeOperation = 'lighter';
+    const eg3 = g.createRadialGradient(0, 0, 2, 0, 0, 26); eg3.addColorStop(0, '#9cfaff'); eg3.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = eg3; g.beginPath(); g.arc(0, 0, 26, 0, 6.283); g.fill(); g.restore();
+    const eP = new Path2D(); eP.moveTo(-20, 0); eP.quadraticCurveTo(0, -14, 20, 0); eP.quadraticCurveTo(0, 14, -20, 0); eP.closePath();
+    g.fillStyle = '#9cfaff'; g.fill(eP);
+    g.save(); g.clip(eP); g.fillStyle = '#0a0322'; g.beginPath(); g.ellipse(0, 0, 3.6, 12, 0, 0, 6.283); g.fill(); g.restore();
+    g.strokeStyle = '#fff'; g.lineWidth = 1.6; g.stroke(eP);
+    g.restore();
+  }
+
+  // Razor-sharp Sunken Anime Twin Predatory Eyes under Heavy Angled Brow Plates
+  for (const sx of [-1, 1]) {
+    g.save(); g.globalCompositeOperation = 'lighter';
+    const eg = g.createRadialGradient(sx * 21, -20, 0, sx * 21, -20, 18);
+    eg.addColorStop(0, '#fff'); eg.addColorStop(0.42, P.eye); eg.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = eg; g.beginPath(); g.arc(sx * 21, -20, 18, 0, 6.283); g.fill(); g.restore();
+
+    g.fillStyle = P.eye; g.strokeStyle = P.ink; g.lineWidth = 1.6;
+    g.beginPath(); g.moveTo(sx * 7, -14); g.lineTo(sx * 34, -27); g.lineTo(sx * 27, -11); g.quadraticCurveTo(sx * 16, -9, sx * 7, -14); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = '#080314'; g.beginPath(); g.ellipse(sx * 21, -17, 2.1, 5.4, sx * 0.2, 0, 6.283); g.fill();
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(sx * 19, -19, 1.4, 0, 6.283); g.fill();
+    g.strokeStyle = P.ink; g.lineWidth = 3.4;
+    g.beginPath(); g.moveTo(sx * 4, -15); g.lineTo(sx * 39, -31); g.stroke();
+  }
+  g.restore();
+  g.restore();
+}
+// Organic crashing sea-foam & swirling dark wave collar drawn cleanly over all tentacle roots (no flat rectangular edge!)
+function paintKrakenWaves(g, x, y, s, rise, tier = 1, t = 0) {
+  if (rise <= 0.02) return;
+  const P = tier === 3
+    ? { ink: '#060318', w0: '#271466', w1: 'rgba(12,5,38,0)', foam: '#9cfaff' }
+    : tier === 2
+      ? { ink: '#26040e', w0: '#5e0f2c', w1: 'rgba(28,4,14,0)', foam: '#ffe3cc' }
+      : { ink: '#04161e', w0: '#0a485c', w1: 'rgba(4,24,36,0)', foam: '#ccf9f2' };
+  g.save(); g.translate(x, y); g.scale(s, s); g.lineCap = 'round'; g.lineJoin = 'round';
+  // Soft-fading curved oceanic swell hiding every tentacle base smoothly into the table
+  const wg = g.createLinearGradient(0, -6, 0, 46);
+  wg.addColorStop(0, P.w0); wg.addColorStop(0.55, P.w0); wg.addColorStop(1, P.w1);
+  g.fillStyle = wg;
+  g.beginPath();
+  g.moveTo(-92, 26);
+  g.quadraticCurveTo(-70, 2, -46, 12);
+  g.quadraticCurveTo(-24, -4 + Math.sin(t * 0.013) * 4, 0, 8);
+  g.quadraticCurveTo(24, -4 + Math.cos(t * 0.013) * 4, 46, 12);
+  g.quadraticCurveTo(70, 2, 92, 26);
+  g.quadraticCurveTo(48, 44, 0, 46);
+  g.quadraticCurveTo(-48, 44, -92, 26);
+  g.closePath(); g.fill();
+  // Crisp anime curling white sea-foam crests
+  g.strokeStyle = P.foam; g.lineWidth = 2.8;
+  g.beginPath();
+  g.moveTo(-84, 22);
+  g.quadraticCurveTo(-66, 2, -44, 13);
+  g.quadraticCurveTo(-22, -4 + Math.sin(t * 0.013) * 4, 0, 9);
+  g.quadraticCurveTo(22, -4 + Math.cos(t * 0.013) * 4, 44, 13);
+  g.quadraticCurveTo(66, 2, 84, 22);
+  g.stroke();
+  g.strokeStyle = P.foam; g.globalAlpha = 0.6; g.lineWidth = 1.8;
+  g.beginPath();
+  g.moveTo(-58, 26); g.quadraticCurveTo(-26, 15, 0, 24); g.quadraticCurveTo(26, 15, 58, 26);
+  g.stroke();
   g.restore();
 }
 
-// 6) Cel-Shaded Anime Valkyrie Holy Sword / Seraphic Spear / Sovereign Excalibur + Golden Sky Gate
-function paintSkyGate(g, x, y, r, rot, open, tier = 1) {
+// 6) Fate-Style 3D Perspective Liquid-Gold Ripple Gates + Cel-Shaded Sweeping Seraph Wings + Razor-Sleek Anime Valkyrie Blades
+function paintSkyGate(g, x, y, r, rot, open, tier = 1, tiltAng = 0) {
   if (open <= 0.02) return;
-  const c0 = tier === 3 ? '215,175,255' : tier === 2 ? '255,195,90' : '255,232,140';
-  const c1 = tier === 3 ? '120,240,255' : tier === 2 ? '255,85,35' : '240,175,55';
-  g.save(); g.translate(x, y); g.globalAlpha = Math.min(1, open * 1.5); g.globalCompositeOperation = 'lighter';
-  const rad = r * (0.4 + 0.6 * open);
-  const rg = g.createRadialGradient(0, 0, 2, 0, 0, rad * 1.25);
-  rg.addColorStop(0, '#fff'); rg.addColorStop(0.45, `rgba(${c0},.75)`); rg.addColorStop(0.82, `rgba(${c1},.35)`); rg.addColorStop(1, 'rgba(0,0,0,0)');
-  g.fillStyle = rg; g.beginPath(); g.arc(0, 0, rad * 1.25, 0, 6.283); g.fill();
-  g.rotate(rot);
-  g.strokeStyle = `rgba(${c0},.95)`; g.lineWidth = 2.2; g.beginPath(); g.arc(0, 0, rad * 0.92, 0, 6.283); g.stroke();
-  g.strokeStyle = `rgba(${c1},.82)`; g.lineWidth = 1.5; g.setLineDash([7, 5]); g.beginPath(); g.arc(0, 0, rad * 0.65, 0, 6.283); g.stroke(); g.setLineDash([]);
+  const c0 = tier === 3 ? '210,165,255' : tier === 2 ? '255,195,75' : '255,222,105';
+  const c1 = tier === 3 ? '105,245,255' : tier === 2 ? '255,68,28' : '228,145,24';
+  const core = tier === 3 ? '#1a0845' : tier === 2 ? '#3d0908' : '#2e1a03';
+  const rad = r * (0.35 + 0.65 * open);
+  g.save(); g.translate(x, y); g.rotate(tiltAng); g.scale(1, 0.42); g.globalAlpha = Math.min(1, open * 1.5);
+  // Deep rich dimensional portal interior (NO solid white egg washout!)
+  const dk = g.createRadialGradient(0, 0, rad * 0.08, 0, 0, rad);
+  dk.addColorStop(0, core);
+  dk.addColorStop(0.58, `rgba(${c1},.68)`);
+  dk.addColorStop(0.88, `rgba(${c0},.42)`);
+  dk.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = dk; g.beginPath(); g.arc(0, 0, rad, 0, 6.283); g.fill();
+  // Crisp concentric Gate-of-Babylon liquid-gold shimmer rings
+  g.save(); g.globalCompositeOperation = 'lighter'; g.rotate(rot);
+  g.strokeStyle = `rgba(${c0},.95)`; g.lineWidth = 2.4; g.beginPath(); g.arc(0, 0, rad * 0.96, 0, 6.283); g.stroke();
+  g.strokeStyle = 'rgba(255,250,220,.85)'; g.lineWidth = 1.4; g.beginPath(); g.arc(0, 0, rad * 0.78, 0, 6.283); g.stroke();
+  g.strokeStyle = `rgba(${c1},.9)`; g.lineWidth = 1.5; g.setLineDash([7, 5]); g.beginPath(); g.arc(0, 0, rad * 0.56, 0, 6.283); g.stroke();
+  g.strokeStyle = `rgba(${c0},.75)`; g.lineWidth = 1.2; g.setLineDash([4, 4]); g.beginPath(); g.arc(0, 0, rad * 0.3, 0, 6.283); g.stroke();
+  g.setLineDash([]);
+  g.restore();
+  g.restore();
+}
+function paintSeraphWings(g, x, y, s, spread, tier = 1, t = 0) {
+  if (spread <= 0.02) return;
+  const P = tier === 3
+    ? { ink: '#220b54', f0: '#ffffff', f1: '#d8b4fe', f2: '#67e8f9', aura: 'rgba(165,120,255,.5)' }
+    : tier === 2
+      ? { ink: '#4a1208', f0: '#fffbeb', f1: '#fde047', f2: '#f97316', aura: 'rgba(255,145,40,.48)' }
+      : { ink: '#3b2406', f0: '#ffffff', f1: '#fef08a', f2: '#f59e0b', aura: 'rgba(255,220,105,.45)' };
+  g.save(); g.translate(x, y); g.scale(s, s); g.globalAlpha = Math.min(1, spread * 1.2);
+  g.lineJoin = 'round'; g.lineCap = 'round';
+  // Soft radiant halo behind the wings (without washing out individual feathers!)
+  g.save(); g.globalCompositeOperation = 'lighter';
+  const hg = g.createRadialGradient(0, -10, 12, 0, -10, 155 * spread);
+  hg.addColorStop(0, P.aura); hg.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = hg; g.beginPath(); g.ellipse(0, -10, 155 * spread, 78 * spread, 0, 0, 6.283); g.fill();
+  g.restore();
+
+  // Cel-shaded graceful arched anime angel wings (6 primary sweeping feathers + 4 lower secondary plumes per side)
+  for (const sx of [-1, 1]) {
+    g.save(); g.scale(sx, 1);
+    const sway = Math.sin(t * 0.008) * 0.035;
+    // Lower secondary plumes
+    for (let i = 0; i < 4; i++) {
+      const u = i / 3;
+      const ang = (0.14 + u * 0.56) * spread + sway;
+      const len = (96 - u * 26) * (0.45 + 0.55 * spread);
+      g.save(); g.rotate(ang);
+      const gr = g.createLinearGradient(0, 0, len, 0);
+      gr.addColorStop(0, P.f1); gr.addColorStop(1, P.f2);
+      g.fillStyle = gr; g.strokeStyle = P.ink; g.lineWidth = 1.3;
+      g.beginPath();
+      g.moveTo(10, 4); g.quadraticCurveTo(len * 0.52, -10, len, 4);
+      g.quadraticCurveTo(len * 0.52, 16, 10, 12); g.closePath();
+      g.fill(); g.stroke();
+      g.restore();
+    }
+    // Upper sweeping primary wing feathers arching majestically upward!
+    for (let i = 0; i < 6; i++) {
+      const u = i / 5;
+      const ang = (-0.54 + u * 0.72) * spread + sway;
+      const len = (156 - u * 44) * (0.45 + 0.55 * spread);
+      const fw = 15 - u * 3.5;
+      g.save(); g.rotate(ang);
+      const gr = g.createLinearGradient(0, 0, len, -8);
+      gr.addColorStop(0, P.f0); gr.addColorStop(0.58, P.f1); gr.addColorStop(1, P.f2);
+      g.fillStyle = gr; g.strokeStyle = P.ink; g.lineWidth = 1.45;
+      g.beginPath();
+      g.moveTo(8, 2);
+      g.bezierCurveTo(len * 0.36, -fw * 1.4, len * 0.76, -fw * 0.9, len, -fw * 0.35);
+      g.quadraticCurveTo(len * 0.62, fw * 0.55, 8, 8);
+      g.closePath(); g.fill(); g.stroke();
+      g.restore();
+    }
+    g.restore();
+  }
   g.restore();
 }
 function paintValkyrieSword(g, x, y, len, w, ang, tier = 1, t = 0) {
+  // Razor-sleek anime proportions: narrow needle-tapered blade, angular royal swept crossguard, wrapped tapered grip
+  const bw = Math.max(4.5, Math.min(w, len * 0.068));
   g.save(); g.translate(x, y); g.rotate(ang);
   g.lineJoin = 'round'; g.lineCap = 'round';
   const P = tier === 3
-    ? { ink: '#180838', b0: '#ffffff', b1: '#d8c4ff', b2: '#5b30b5', fuller: '#8cfaff', guard0: '#fff5b8', guard1: '#d48d18', gem: '#6ef6ff', aura: 'rgba(180,125,255,.65)' }
+    ? { ink: '#140630', b0: '#ffffff', b1: '#dfd0ff', b2: '#5529b0', fuller: '#8cfaff', g0: '#fff6c4', g1: '#c98816', gem: '#7cf7ff', aura: 'rgba(180,125,255,.52)' }
     : tier === 2
-      ? { ink: '#300b08', b0: '#fff9e6', b1: '#ffd27a', b2: '#b84214', fuller: '#fff2a6', guard0: '#fff4c2', guard1: '#c47214', gem: '#ff422e', aura: 'rgba(255,155,45,.62)' }
-      : { ink: '#161c2e', b0: '#ffffff', b1: '#d8e3f2', b2: '#6b7c96', fuller: '#ffe994', guard0: '#fff0b0', guard1: '#c98e20', gem: '#60b8ff', aura: 'rgba(255,228,135,.48)' };
+      ? { ink: '#2e0806', b0: '#fffbf0', b1: '#ffd985', b2: '#ad3510', fuller: '#fff5b8', g0: '#fff4c2', g1: '#c46c12', gem: '#ff3b2e', aura: 'rgba(255,145,40,.52)' }
+      : { ink: '#12182b', b0: '#ffffff', b1: '#dbe6f5', b2: '#5c6e8a', fuller: '#fff0a6', g0: '#fff3ba', g1: '#bd8318', gem: '#66c2ff', aura: 'rgba(255,228,135,.44)' };
 
-  // Radiant holy blade glow
+  // Sleek energy slipstream aura
   g.save(); g.globalCompositeOperation = 'lighter';
-  const ag = g.createRadialGradient(len * 0.15, 0, 4, len * 0.15, 0, len * 0.72);
+  const ag = g.createRadialGradient(len * 0.14, 0, 2, len * 0.14, 0, len * 0.62);
   ag.addColorStop(0, P.aura); ag.addColorStop(1, 'rgba(0,0,0,0)');
-  g.fillStyle = ag; g.beginPath(); g.ellipse(len * 0.15, 0, len * 0.72, w * 2.5, 0, 0, 6.283); g.fill();
+  g.fillStyle = ag; g.beginPath(); g.ellipse(len * 0.14, 0, len * 0.62, bw * 2.1, 0, 0, 6.283); g.fill();
   g.restore();
 
-  // Beveled gleaming double-edged blade (tip points +X)
-  const tip = len * 0.56, base = -len * 0.24;
-  // Upper bright bevel
-  const ug = g.createLinearGradient(base, -w, tip, 0); ug.addColorStop(0, P.b1); ug.addColorStop(1, P.b0);
-  g.fillStyle = ug; g.beginPath(); g.moveTo(tip, 0); g.lineTo(base, -w); g.lineTo(base, 0); g.closePath(); g.fill();
-  // Lower shaded bevel
-  const lg = g.createLinearGradient(base, 0, tip, w); lg.addColorStop(0, P.b2); lg.addColorStop(1, P.b1);
-  g.fillStyle = lg; g.beginPath(); g.moveTo(tip, 0); g.lineTo(base, w); g.lineTo(base, 0); g.closePath(); g.fill();
-  // Crisp blade ink outline + glowing rune fuller
-  g.strokeStyle = P.ink; g.lineWidth = 1.6;
-  g.beginPath(); g.moveTo(tip, 0); g.lineTo(base, -w); g.lineTo(base, w); g.closePath(); g.stroke();
+  // Long razor-tapered mirror-steel blade (tip at +len*0.62, guard at -len*0.18)
+  const tip = len * 0.62, base = -len * 0.18, shoulder = base + len * 0.56;
+  const upper = new Path2D(); upper.moveTo(tip, 0); upper.lineTo(shoulder, -bw * 0.78); upper.lineTo(base, -bw); upper.lineTo(base, 0); upper.closePath();
+  const lower = new Path2D(); lower.moveTo(tip, 0); lower.lineTo(shoulder, bw * 0.78); lower.lineTo(base, bw); lower.lineTo(base, 0); lower.closePath();
+  const ug = g.createLinearGradient(base, -bw, tip, 0); ug.addColorStop(0, P.b1); ug.addColorStop(1, P.b0);
+  const lg = g.createLinearGradient(base, 0, tip, bw); lg.addColorStop(0, P.b2); lg.addColorStop(1, P.b1);
+  g.fillStyle = ug; g.fill(upper);
+  g.fillStyle = lg; g.fill(lower);
+
+  // Crisp anime ink outline + gleaming white central spine + rune fuller
+  g.strokeStyle = P.ink; g.lineWidth = 1.5;
+  g.beginPath(); g.moveTo(tip, 0); g.lineTo(shoulder, -bw * 0.78); g.lineTo(base, -bw); g.lineTo(base, bw); g.lineTo(shoulder, bw * 0.78); g.closePath(); g.stroke();
   g.save(); g.globalCompositeOperation = 'lighter';
-  g.strokeStyle = P.fuller; g.lineWidth = Math.max(1.8, w * 0.26);
-  g.beginPath(); g.moveTo(base + 4, 0); g.lineTo(tip * 0.78, 0); g.stroke();
+  g.strokeStyle = P.fuller; g.lineWidth = Math.max(1.5, bw * 0.24);
+  g.beginPath(); g.moveTo(base + 5, 0); g.lineTo(tip * 0.84, 0); g.stroke();
   g.restore();
 
-  // Ornate Winged Angelic Crossguard
-  const gg = g.createLinearGradient(base - 6, -w * 2.4, base + 8, w * 2.4);
-  gg.addColorStop(0, P.guard0); gg.addColorStop(1, P.guard1);
-  g.fillStyle = gg; g.strokeStyle = P.ink; g.lineWidth = 1.6;
-  const gSpan = w * (tier >= 2 ? 2.65 : 2.15);
-  g.beginPath();
-  g.moveTo(base + 5, -w * 0.7); g.quadraticCurveTo(base + 14, -gSpan * 0.8, base - 5, -gSpan);
-  g.lineTo(base - 11, -w * 0.7); g.lineTo(base - 11, w * 0.7);
-  g.lineTo(base - 5, gSpan); g.quadraticCurveTo(base + 14, gSpan * 0.8, base + 5, w * 0.7);
-  g.closePath(); g.fill(); g.stroke();
+  // Angular Razor-Swept Royal Excalibur Crossguard (sharp forward-swept gold quillons!)
+  const gg = g.createLinearGradient(base - 8, -bw * 3.6, base + 14, bw * 3.6);
+  gg.addColorStop(0, P.g0); gg.addColorStop(1, P.g1);
+  g.fillStyle = gg; g.strokeStyle = P.ink; g.lineWidth = 1.5;
+  const span = bw * (tier >= 2 ? 3.5 : 3.0);
+  for (const sy of [-1, 1]) {
+    g.beginPath();
+    g.moveTo(base + 6, sy * bw * 0.45);
+    g.lineTo(base + len * 0.08, sy * span);
+    g.lineTo(base - len * 0.01, sy * span * 0.68);
+    g.lineTo(base - len * 0.07, sy * span * 0.76);
+    g.lineTo(base - 6, sy * bw * 0.42);
+    g.closePath(); g.fill(); g.stroke();
+  }
 
-  // Hilt & Jeweled Pommel
-  g.fillStyle = tier === 3 ? '#2c125c' : '#3a2210'; g.strokeStyle = P.ink; g.lineWidth = 1.5;
-  g.beginPath(); g.roundRect ? g.roundRect(base - len * 0.24, -w * 0.42, len * 0.22, w * 0.84, 3) : g.rect(base - len * 0.24, -w * 0.42, len * 0.22, w * 0.84); g.fill(); g.stroke();
-  g.fillStyle = P.guard0; g.beginPath(); g.arc(base - len * 0.25, 0, w * 0.56, 0, 6.283); g.fill(); g.stroke();
-  // Center glowing crossguard gem
-  g.fillStyle = P.gem; g.beginPath(); g.arc(base - 2, 0, w * 0.45 * (1 + 0.08 * Math.sin(t * 0.015)), 0, 6.283); g.fill(); g.stroke();
+  // Slender tapered wrapped grip + spear-point pommel
+  const gripL = len * 0.2;
+  g.fillStyle = tier === 3 ? '#281054' : tier === 2 ? '#4d1016' : '#1e273d';
+  g.strokeStyle = P.ink; g.lineWidth = 1.4;
+  g.beginPath(); g.moveTo(base - 6, -bw * 0.42); g.lineTo(base - 6 - gripL, -bw * 0.28); g.lineTo(base - 6 - gripL, bw * 0.28); g.lineTo(base - 6, bw * 0.42); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = P.g0;
+  g.beginPath(); g.moveTo(base - 6 - gripL, -bw * 0.46); g.lineTo(base - 14 - gripL, 0); g.lineTo(base - 6 - gripL, bw * 0.46); g.closePath(); g.fill(); g.stroke();
+
+  // Faceted diamond crossguard jewel
+  const jr = bw * 0.56 * (1 + 0.08 * Math.sin(t * 0.015));
+  g.fillStyle = P.gem; g.strokeStyle = P.ink; g.lineWidth = 1.3;
+  g.beginPath(); g.moveTo(base + jr * 1.15, 0); g.lineTo(base - 1, -jr * 0.85); g.lineTo(base - 1 - jr * 1.15, 0); g.lineTo(base - 1, jr * 0.85); g.closePath(); g.fill(); g.stroke();
   g.restore();
 }
 
@@ -2728,129 +3112,265 @@ async function runShowdown(res) {
         dropWolf();
         from = tdoc(); await wait(ti < shown.length - 1 ? 500 : 780);
       } else if (style === 'cards') {
-        // Tier 1: Ace Barrage (7 golden cards). Tier 2: Royal Flush Cyclone (14 crimson-gold cards). Tier 3: Grand Joker Domain (22 prismatic cards + giant Joker crest!)
-        const goal = tdoc(), nCards = tier === 3 ? 22 : tier === 2 ? 14 : 7;
+        // Tier 1: Ace of Fate (6 velvet-gold cards + Golden 4-Suit Ring + Winged Ace Hero Tarot).
+        // Tier 2: Royal Flush Cyclone (8 crimson-gold twin-orbit cards + Ruby Tarot Ring + Royal Crown Hero Tarot).
+        // Tier 3: Grand Sovereign Joker (10 astral cards + 8-Point Arcane Domain + Colossal Sovereign Joker Hero Tarot!).
+        const goal = tdoc(), nCards = tier === 3 ? 10 : tier === 2 ? 8 : 6;
         const suits = ['♠', '♥', '♦', '♣'], ranks = ['A', 'K', 'Q', 'J', '10'];
-        const deck = Array.from({ length: nCards }, (_, i) => ({
-          x: from.x, y: from.y, rot: 0, spin: rnd(0, 6.28),
-          suit: suits[i % 4], rank: tier === 3 && i % 4 === 0 ? '★' : ranks[i % ranks.length],
-          ang: (i / nCards) * 6.283, rr: (tier >= 2 && i % 2 ? 142 : 104) + (i % 3) * 14, dir: tier >= 2 && i % 2 ? -1 : 1, hit: false,
-        }));
-        const CSt = { joker: 0, a: 1 };
+        const maxR = Math.min(W * 0.36, 144);
+        const deck = Array.from({ length: nCards }, (_, i) => {
+          const outer = tier === 1 || i % 2 === 0;
+          return {
+            x: from.x, y: from.y, rot: 0, spin: i * 0.65,
+            suit: suits[i % 4], rank: tier === 3 && i % 5 === 0 ? '★' : ranks[i % ranks.length],
+            ang: (i / nCards) * 6.283 - Math.PI * 0.5,
+            rr: outer ? maxR : maxR * 0.66,
+            dir: outer ? 1 : -1,
+            trail: [], hit: false,
+          };
+        });
+        const CSt = { ring: 0, hero: 0, heroY: -36, slam: 0, a: 1 };
+        const ringCol = tier === 3 ? '195,130,255' : tier === 2 ? '255,105,65' : '255,215,105';
+        const rimHex = tier === 3 ? '#c084ff' : tier === 2 ? '#ff7043' : '#ffd86b';
+        const accHex = tier === 3 ? '#94f8ff' : tier === 2 ? '#ffe078' : '#7cc4ff';
         const dropCards = E.layer((g) => {
           if (CSt.a <= 0.01) return;
           const now = performance.now(), tv = vp(tdoc());
-          // Tier 3 colossal holographic Grand Joker Crest behind the cyclone
-          if (CSt.joker > 0.02) {
-            g.save(); g.globalAlpha = CSt.joker * 0.88;
-            paintHoloCard(g, tv.x, tv.y, 108 * CSt.joker, 152 * CSt.joker, Math.sin(now * 0.004) * 0.1, 0, '♠', '★', 3);
-            g.restore();
-          }
           g.save(); g.globalAlpha = CSt.a;
+
+          // Structured Geometric 4-Suit Tarot Magic Ring locked around the loser's card
+          if (CSt.ring > 0.02) {
+            const rr = maxR * (0.45 + 0.55 * CSt.ring);
+            g.save(); g.translate(tv.x, tv.y); g.globalAlpha *= Math.min(1, CSt.ring * 1.4);
+            // Deep velvet vignette behind the ring so cards & runes pop cleanly
+            const dg = g.createRadialGradient(0, 0, rr * 0.12, 0, 0, rr * 1.18);
+            dg.addColorStop(0, tier === 3 ? 'rgba(22,6,52,.72)' : tier === 2 ? 'rgba(54,8,16,.66)' : 'rgba(10,18,44,.62)');
+            dg.addColorStop(0.72, `rgba(${ringCol},.16)`);
+            dg.addColorStop(1, 'rgba(0,0,0,0)');
+            g.fillStyle = dg; g.beginPath(); g.arc(0, 0, rr * 1.18, 0, 6.283); g.fill();
+
+            g.save(); g.globalCompositeOperation = 'lighter';
+            g.rotate(now * 0.0012);
+            g.strokeStyle = rimHex; g.lineWidth = 2.2;
+            g.beginPath(); g.arc(0, 0, rr, 0, 6.283); g.stroke();
+            g.strokeStyle = accHex; g.lineWidth = 1.3; g.setLineDash([10, 7]);
+            g.beginPath(); g.arc(0, 0, rr * 0.84, 0, 6.283); g.stroke();
+            g.setLineDash([]);
+            // Geometric 4-point (or 8-point for T3) arcane tarot star
+            const pts = tier === 3 ? 8 : 4;
+            g.strokeStyle = `rgba(${ringCol},.65)`; g.lineWidth = 1.5;
+            g.beginPath();
+            for (let i = 0; i <= pts; i++) {
+              const a = (i / pts) * 6.283;
+              const px = Math.cos(a) * rr * 0.84, py = Math.sin(a) * rr * 0.84;
+              i === 0 ? g.moveTo(px, py) : g.lineTo(px, py);
+            }
+            g.stroke();
+            if (tier >= 2) {
+              g.rotate(Math.PI / pts);
+              g.strokeStyle = 'rgba(255,240,180,.55)'; g.lineWidth = 1.2;
+              g.beginPath();
+              for (let i = 0; i <= pts; i++) {
+                const a = (i / pts) * 6.283;
+                const px = Math.cos(a) * rr * 0.84, py = Math.sin(a) * rr * 0.84;
+                i === 0 ? g.moveTo(px, py) : g.lineTo(px, py);
+              }
+              g.stroke();
+            }
+            // Compass 4-suit glowing vector sigils around the outer circle
+            for (let i = 0; i < 4; i++) {
+              const a = (i / 4) * 6.283;
+              const sx = Math.cos(a) * rr * 0.92, sy = Math.sin(a) * rr * 0.92;
+              paintSuitGlyph(g, suits[i], sx, sy, 9.5, i % 2 ? '#ff6478' : '#fff4c4');
+            }
+            g.restore(); g.restore();
+          }
+
+          // Smooth glowing curved light-ribbon trails behind every orbiting tarot card
+          g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
+          for (const c of deck) {
+            if (c.hit || c.trail.length < 2) continue;
+            for (let j = 1; j < c.trail.length; j++) {
+              const p0 = vp(c.trail[j - 1]), p1 = vp(c.trail[j]);
+              const frac = j / c.trail.length;
+              g.strokeStyle = `rgba(${ringCol},${(frac * 0.65).toFixed(3)})`;
+              g.lineWidth = 2 + frac * (tier === 3 ? 6.5 : 5);
+              g.beginPath(); g.moveTo(p0.x, p0.y); g.lineTo(p1.x, p1.y); g.stroke();
+            }
+          }
+          g.restore();
+
+          // Orbiting velvet-gold anime tarot cards
           for (const c of deck) {
             if (c.hit) continue;
             const p = vp(c);
-            paintHoloCard(g, p.x, p.y, 34 + tier * 3, 48 + tier * 4, c.rot, c.spin, c.suit, c.rank, tier);
+            paintHoloCard(g, p.x, p.y, 34 + tier * 2, 48 + tier * 3, c.rot, c.spin, c.suit, c.rank, tier);
+          }
+
+          // Centerpiece Illustrated Anime Hero Tarot Card (Winged Ace / Royal Crown / Grand Sovereign Joker!)
+          if (CSt.hero > 0.02) {
+            const hy = Math.max(106, tv.y + CSt.heroY);
+            const hs = (0.55 + 0.45 * ease(CSt.hero)) * (tier === 3 ? 1.06 : tier === 2 ? 0.96 : 0.88) * (1 + CSt.slam * 0.16);
+            const hrot = Math.sin(now * 0.005) * 0.05 * (1 - CSt.slam);
+            g.save(); g.globalAlpha *= Math.min(1, CSt.hero * 1.35);
+            paintHeroTarot(g, tv.x, hy, hs, hrot, tier, now);
+            g.restore();
           }
           g.restore();
         });
-        // Beat 1: Fan holographic cards out from the winning card seal into a tight cyclone around the loser!
+
+        // Beat 1: Cards sweep out in glowing ribbon arcs into the 4-Suit Tarot Ring + Hero Tarot materializes overhead!
         SND.play('swoop');
         await tween(760, (k) => {
           const gdoc = tdoc();
-          if (k > 0.38 && cardSeals.length) for (const s of cardSeals) s.open = Math.max(0, 1 - (k - 0.38) / 0.36);
-          if (tier === 3) CSt.joker = Math.max(0, (k - 0.35) / 0.65);
+          if (k > 0.35 && cardSeals.length) for (const s of cardSeals) s.open = Math.max(0, 1 - (k - 0.35) / 0.38);
+          CSt.ring = Math.min(1, k * 1.9);
+          CSt.hero = Math.min(1, Math.max(0, (k - 0.24) / 0.56));
+          CSt.heroY = -44 + Math.sin(k * Math.PI) * -6;
           deck.forEach((c, idx) => {
-            const dk = Math.max(0, Math.min(1, (k - (idx / nCards) * 0.35) / 0.62));
+            const dk = Math.max(0, Math.min(1, (k - (idx / nCards) * 0.28) / 0.68));
             const e = ease(dk);
-            const a2 = c.ang + k * 4.8 * c.dir;
-            const ox = gdoc.x + Math.cos(a2) * c.rr, oy = gdoc.y + Math.sin(a2) * c.rr * 0.82;
+            const a2 = c.ang + k * 4.2 * c.dir;
+            const ox = gdoc.x + Math.cos(a2) * c.rr, oy = gdoc.y + Math.sin(a2) * c.rr * 0.86;
             c.x = from.x + (ox - from.x) * e; c.y = from.y + (oy - from.y) * e;
-            c.rot = a2 + Math.PI * 0.5; c.spin += 0.22;
+            c.rot = a2 + Math.PI * 0.5; c.spin = Math.sin(k * 7 + idx) * 0.55;
+            c.trail.push({ x: c.x, y: c.y });
+            if (c.trail.length > 8) c.trail.shift();
           });
           follow(gdoc.y, 0.2);
         });
         closeCardSeals(120);
-        // Beat 2: All cards snap inward like throwing knives & detonate in a royal suit burst!
+        // Beat 2: Cards snap inward like razor knives as the Hero Tarot slams down onto the loser's card!
         SND.play('whistle');
         const snapPos = deck.map((c) => ({ x: c.x, y: c.y }));
         await tween(300, (k) => {
           const e = k * k, gdoc = tdoc();
+          CSt.slam = e; CSt.heroY = -44 * (1 - e);
           deck.forEach((c, idx) => {
             c.x = snapPos[idx].x + (gdoc.x - snapPos[idx].x) * e;
             c.y = snapPos[idx].y + (gdoc.y - snapPos[idx].y) * e;
             c.rot = Math.atan2(gdoc.y - snapPos[idx].y, gdoc.x - snapPos[idx].x) + Math.PI * 0.5;
             c.spin = 0;
+            c.trail.push({ x: c.x, y: c.y });
+            if (c.trail.length > 7) c.trail.shift();
           });
         });
         const T = vp(tdoc());
-        const mCol = tier === 3 ? [205, 145, 255] : tier === 2 ? [255, 190, 75] : [255, 220, 110];
+        const mCol = tier === 3 ? [205, 145, 255] : tier === 2 ? [255, 185, 70] : [255, 220, 110];
         E.freeze(tier === 3 ? 115 : 85); SND.play('impact'); SND.play('boom');
-        for (let i = 0; i < (tier === 3 ? 6 : tier === 2 ? 4 : 2); i++) E.slash(T.x, T.y, (i / 3) * Math.PI - 0.5, 340 + tier * 35, { ms: 440, w: 13 + tier * 2, col: i % 2 && tier === 3 ? [255, 225, 125] : mCol });
-        E.explosion(T.x, T.y, 1.35 + (tier - 1) * 0.4, tier === 3 ? [[215, 150, 255], [100, 35, 225], [255, 230, 130]] : [[255, 215, 105], [220, 35, 50], [255, 240, 175]]);
+        for (let i = 0; i < (tier === 3 ? 6 : tier === 2 ? 4 : 2); i++) {
+          E.slash(T.x, T.y, (i / (tier === 3 ? 3 : 2)) * Math.PI - 0.52, 340 + tier * 35, { ms: 440, w: 12 + tier * 2, col: i % 2 && tier === 3 ? [148, 248, 255] : mCol });
+        }
+        E.explosion(T.x, T.y, 1.32 + (tier - 1) * 0.38, tier === 3 ? [[215, 150, 255], [100, 35, 225], [255, 230, 130]] : [[255, 215, 105], [220, 35, 50], [255, 240, 175]]);
         E.ring(T.x, T.y, 280 + tier * 55, mCol, 520, 8 + tier);
         flash(tier === 3 ? '#ecd6ff' : '#ffe8b8', tier === 3 ? 0.42 : 0.3, 300);
         shake(16 + (tier - 1) * 5, 520); punch(T.x, T.y, 1.07 + (tier - 1) * 0.025);
         popT(T.x, T.y, pen, tier === 3 ? '#e2c4ff' : '#ffd260'); hurt(tTile); release(tgt.id);
-        await tween(340, (k) => { CSt.a = 1 - k; CSt.joker = (1 - k) * (tier === 3 ? 1 : 0); });
+        await tween(360, (k) => { CSt.a = 1 - k; CSt.ring = 1 - k; });
         dropCards();
         from = tdoc(); await wait(ti < shown.length - 1 ? 500 : 780);
       } else if (style === 'kraken') {
-        // Tier 1: Kraken Grasp (3 teal tentacles). Tier 2: Coral Empress Kraken (5 glowing crimson-gold tentacles + eye). Tier 3: Abyssal Leviathan Maw (7 void tentacles + colossal Abyssal Eye!)
+        // Tier 1: Abyssal Kraken Boss + 4 thick teal tentacles erupting from churning sea foam.
+        // Tier 2: Coral Empress Kraken + crown spikes + 6 bioluminescent crimson-gold tentacles.
+        // Tier 3: Eldritch Leviathan Kraken + Glowing 3rd Forehead Eye + 8 void-cyan tentacles!
         if (ti === 0) { await panAttackCamera(tdoc().y, H, tween); scrollNow = window.scrollY; }
-        const nT = tier === 3 ? 7 : tier === 2 ? 5 : 3;
-        const KR = { rift: 0, reach: 0, squeeze: 0, eye: 0, a: 1 };
-        const arms = Array.from({ length: nT }, (_, i) => ({
-          ang: (i / nT) * 6.283 - Math.PI * 0.5,
-          curve: (i % 2 ? 1 : -1) * rnd(0.85, 1.25),
-          phase: rnd(0, 6.28),
-          w: (tier === 3 ? 19 : tier === 2 ? 17 : 16) - (i % 2) * 2,
-        }));
+        const KR = { rise: 0, reach: 0, squeeze: 0, a: 1 };
+        const bossS = tier === 3 ? 1.08 : tier === 2 ? 1.0 : 0.94;
+        const spreadX = Math.min(W * 0.43, 168);
+        // Asymmetric, organic Bezier tentacle descriptors rooted cleanly inside the Kraken's crashing wave collar!
+        const backSpec = tier === 3
+          ? [
+            { side: -1, rx: -32, ry: 12, c1x: -0.92, c1y: -58, c2x: -1.04, c2y: -145, tx: -0.58, ty: -124, w: 18, ph: 0.4 },
+            { side: 1, rx: 32, ry: 12, c1x: 0.96, c1y: -64, c2x: 1.02, c2y: -152, tx: 0.54, ty: -128, w: 18, ph: 2.1 },
+            { side: -1, rx: -46, ry: 15, c1x: -1.06, c1y: -16, c2x: -0.98, c2y: -94, tx: -0.66, ty: -70, w: 15, ph: 3.6 },
+            { side: 1, rx: 46, ry: 15, c1x: 1.06, c1y: -22, c2x: 0.96, c2y: -100, tx: 0.68, ty: -74, w: 15, ph: 5.0 },
+          ]
+          : [
+            { side: -1, rx: -34, ry: 12, c1x: -0.88, c1y: -52, c2x: -0.98, c2y: -136, tx: -0.54, ty: -114, w: 16 + tier, ph: 0.6 },
+            { side: 1, rx: 34, ry: 12, c1x: 0.92, c1y: -60, c2x: 0.96, c2y: -142, tx: 0.50, ty: -118, w: 16 + tier, ph: 2.4 },
+          ];
+        const frontSpec = tier === 1
+          ? [
+            { side: -1, rx: -38, ry: 16, c1x: -0.95, c1y: 20, c2x: -0.84, c2y: 88, tx: -0.14, ty: 42, w: 18, ph: 1.2 },
+            { side: 1, rx: 38, ry: 16, c1x: 0.98, c1y: 26, c2x: 0.80, c2y: 94, tx: 0.16, ty: 48, w: 18, ph: 4.1 },
+          ]
+          : [
+            { side: -1, rx: -40, ry: 16, c1x: -1.0, c1y: 16, c2x: -0.88, c2y: 84, tx: -0.14, ty: 38, w: 18 + (tier === 3 ? 2 : 0), ph: 1.0 },
+            { side: 1, rx: 40, ry: 16, c1x: 1.02, c1y: 22, c2x: 0.84, c2y: 90, tx: 0.16, ty: 44, w: 18 + (tier === 3 ? 2 : 0), ph: 3.7 },
+            { side: -1, rx: -18, ry: 18, c1x: -0.78, c1y: 66, c2x: -0.46, c2y: 118, tx: 0.10, ty: 72, w: 15 + (tier === 3 ? 1 : 0), ph: 2.3 },
+            { side: 1, rx: 18, ry: 18, c1x: 0.78, c1y: 62, c2x: 0.44, c2y: 114, tx: -0.08, ty: 66, w: 15 + (tier === 3 ? 1 : 0), ph: 5.2 },
+          ];
+        const buildTentaclePts = (arm, bx, by, tv, now) => {
+          const sq = KR.squeeze;
+          const p0x = bx + arm.rx * bossS, p0y = by + arm.ry * bossS;
+          const p1x = bx + arm.c1x * spreadX * (1 - sq * 0.14), p1y = by + arm.c1y;
+          const p2x = bx + arm.c2x * spreadX * (1 - sq * 0.22), p2y = by + arm.c2y + sq * 18;
+          // Tips sweep dramatically inward over the loser's card as the Kraken crushes!
+          const p3x = (bx + arm.tx * spreadX) * (1 - sq * 0.72) + tv.x * (sq * 0.72);
+          const p3y = (by + arm.ty) * (1 - sq * 0.72) + (tv.y + 8) * (sq * 0.72);
+          const pts = [], segs = 16;
+          for (let j = 0; j <= segs; j++) {
+            const u = (j / segs) * KR.reach;
+            const mu = 1 - u;
+            const x = mu * mu * mu * p0x + 3 * mu * mu * u * p1x + 3 * mu * u * u * p2x + u * u * u * p3x;
+            const y = mu * mu * mu * p0y + 3 * mu * mu * u * p1y + 3 * mu * u * u * p2y + u * u * u * p3y;
+            const sway = Math.sin(now * 0.011 + u * 5.2 + arm.ph) * (9 * u * (1 - sq * 0.45));
+            pts.push([x + sway, y + sway * 0.45]);
+          }
+          return pts;
+        };
         const dropKraken = E.layer((g) => {
           if (KR.a <= 0.01) return;
           const now = performance.now(), tv = vp(tdoc());
+          const bx = tv.x, by = Math.max(162, tv.y - 14);
           g.save(); g.globalAlpha = KR.a;
-          // Swirling abyssal whirlpool portal right beneath the loser's card
-          if (KR.rift > 0.02) {
-            paintCardSeal(g, tv.x, tv.y + 8, (88 + tier * 15) * KR.rift, now * 0.004, KR.rift, 'kraken', tier);
+
+          // Dark abyssal oceanic storm pool beneath the Kraken boss
+          if (KR.rise > 0.02) {
+            const pr = (122 + tier * 16) * KR.rise;
+            const wg = g.createRadialGradient(bx, by + 24, pr * 0.1, bx, by + 24, pr);
+            wg.addColorStop(0, tier === 3 ? 'rgba(10,4,34,.92)' : tier === 2 ? 'rgba(38,4,16,.88)' : 'rgba(4,24,38,.88)');
+            wg.addColorStop(0.62, tier === 3 ? 'rgba(56,22,130,.52)' : tier === 2 ? 'rgba(130,18,46,.46)' : 'rgba(12,86,98,.46)');
+            wg.addColorStop(1, 'rgba(0,0,0,0)');
+            g.fillStyle = wg; g.beginPath(); g.ellipse(bx, by + 26, pr, pr * 0.56, 0, 0, 6.283); g.fill();
           }
-          // Coiling cel-shaded anime Kraken tentacles erupting FROM inside the dark whirlpool, arching outward, and curling their tapered tips back over the card!
+
+          // Back layer: towering flanking tentacles emerging behind the Kraken boss
           if (KR.reach > 0.02) {
-            const maxR = (132 + tier * 16) * (1 - KR.squeeze * 0.28);
-            for (const arm of arms) {
-              const pts = [], segs = 16;
-              for (let j = 0; j <= segs; j++) {
-                const u = (j / segs) * KR.reach;
-                // Rise cleanly out of dark vortex center (r=10), balloon out to maxR around u=0.58, then curl tapered tip tightly back in over the card!
-                const r = 10 + Math.sin(u * Math.PI * 0.86) * maxR;
-                const spiral = arm.ang + u * arm.curve * (1.35 + KR.squeeze * 0.65);
-                const wriggle = Math.sin(now * 0.013 + u * 6.5 + arm.phase) * (11 * u * (1 - KR.squeeze * 0.45));
-                const px = tv.x + Math.cos(spiral) * r + Math.cos(spiral + 1.57) * wriggle;
-                const py = tv.y + 8 + Math.sin(spiral) * r * 0.84 + Math.sin(spiral + 1.57) * wriggle;
-                pts.push([px, py]);
-              }
-              paintKrakenTentacle(g, pts, arm.w, tier, now);
-            }
+            for (const arm of backSpec) paintKrakenTentacle(g, buildTentaclePts(arm, bx, by, tv, now), arm.w, tier, now);
           }
-          // Giant glowing Abyssal Leviathan Eye opening right at the whirlpool center over the tentacle roots (Tier 2 & Tier 3!)
-          if (KR.eye > 0.02) {
-            paintAbyssalEye(g, tv.x, tv.y + 8, tier === 3 ? 60 : 44, KR.eye, tier, now);
+
+          // Centerpiece: Fierce Armored Anime Leviathan Kraken Boss!
+          if (KR.rise > 0.02) {
+            paintKrakenBoss(g, bx, by, bossS, KR.rise, tier, now);
+          }
+
+          // Front crushing tentacles rooted inside the wave collar
+          if (KR.reach > 0.02) {
+            for (const arm of frontSpec) paintKrakenTentacle(g, buildTentaclePts(arm, bx, by, tv, now), arm.w, tier, now);
+          }
+
+          // Foreground organic crashing sea-foam collar hiding EVERY tentacle root seamlessly!
+          if (KR.rise > 0.02) {
+            paintKrakenWaves(g, bx, by, bossS, KR.rise, tier, now);
           }
           g.restore();
         });
-        // Beat 1: Abyssal whirlpool opens beneath loser + tentacles shoot up & coil around the card!
+
+        // Beat 1: Abyssal Kraken Boss rises from churning waves + muscular tentacles erupt & rear high!
         SND.play('splat');
-        await tween(680, (k) => {
-          KR.rift = Math.min(1, k * 2.2);
-          KR.reach = Math.min(1, Math.max(0, (k - 0.14) / 0.72));
-          if (tier >= 2) KR.eye = Math.min(1, Math.max(0, (k - 0.25) / 0.55));
-          if (k > 0.45 && cardSeals.length) for (const s of cardSeals) s.open = Math.max(0, 1 - (k - 0.45) / 0.35);
+        await tween(720, (k) => {
+          KR.rise = Math.min(1, ease(Math.min(1, k * 1.55)));
+          KR.reach = Math.min(1, ease(Math.max(0, (k - 0.14) / 0.76)));
+          if (k > 0.42 && cardSeals.length) for (const s of cardSeals) s.open = Math.max(0, 1 - (k - 0.42) / 0.36);
           const tv = vp(tdoc());
-          if (Math.random() < 0.7) E.emit({ x: tv.x + rnd(-90, 90), y: tv.y + rnd(-70, 70), vx: rnd(-60, 60), vy: -rnd(60, 180), g: 380, life: 520, s: rnd(4, 10), s1: 1, col: tier === 3 ? [140, 255, 245] : [170, 245, 235], col1: [20, 90, 140], add: false });
+          if (Math.random() < 0.72) {
+            E.emit({ x: tv.x + rnd(-96, 96), y: tv.y + rnd(-20, 48), vx: rnd(-85, 85), vy: -rnd(75, 210), g: 420, life: 520, s: rnd(4, 9), s1: 1, col: tier === 3 ? [145, 250, 255] : tier === 2 ? [255, 225, 195] : [195, 252, 244], col1: [16, 76, 122], add: false });
+          }
         });
         closeCardSeals(140);
-        // Beat 2: Constrict & CRUSH with ink splash!
-        await tween(360, (k) => { KR.squeeze = ease(k); jitter(4.5 * k); });
+        // Beat 2: All tentacles whip inward to CONSTRICT & CRUSH the loser's card in an ink-splash explosion!
+        await tween(340, (k) => { KR.squeeze = ease(k); jitter(4.8 * k); });
         jitter(0);
         const T = vp(tdoc());
         const inkCol = tier === 3 ? [140, 255, 245] : tier === 2 ? [255, 130, 110] : [90, 230, 205];
@@ -2861,73 +3381,109 @@ async function runShowdown(res) {
         flash(tier === 3 ? '#c8fff8' : tier === 2 ? '#ffd2c4' : '#b8fff0', tier === 3 ? 0.38 : 0.28, 300);
         shake(18 + (tier - 1) * 5, 560); punch(T.x, T.y, 1.07 + (tier - 1) * 0.025);
         popT(T.x, T.y, pen, tier === 3 ? '#8cfaff' : tier === 2 ? '#ff9d82' : '#7ef2dc'); hurt(tTile); scorch(tTile, 'rgba(8,14,38,.9)'); release(tgt.id);
-        await tween(440, (k) => { KR.reach = 1 - k; KR.rift = 1 - k; KR.eye = (1 - k) * (tier >= 2 ? 1 : 0); KR.a = 1 - k; });
+        await tween(440, (k) => { KR.reach = 1 - k; KR.rise = 1 - k; KR.a = 1 - k; });
         dropKraken();
         from = tdoc(); await wait(ti < shown.length - 1 ? 500 : 780);
       } else if (style === 'swords') {
-        // Tier 1: Blade Volley (5 golden swords). Tier 2: Seraphic Spear Rain (9 fiery-gold blades). Tier 3: Sovereign Excalibur (14 astral swords + colossal pillar-of-light Excalibur drop!)
-        const goal = tdoc(), nSw = tier === 3 ? 14 : tier === 2 ? 9 : 5;
-        const arcR = Math.min(W * 0.43, 178), arcCY = Math.max(window.scrollY + 230, goal.y + 24);
+        // Tier 1: Gate of Blades (5 tilted 3D golden ripples + sleek Valkyrie volley + Golden Wings Excalibur).
+        // Tier 2: Seraphic Spear Rain (7 staggered crimson-gold gates + blazing seraph wings + Royal Greatsword).
+        // Tier 3: Sovereign Excalibur (9 regal astral gates + colossal luminous Seraph Wings + Astral Excalibur Pillar!).
+        const goal = tdoc(), nSw = tier === 3 ? 9 : tier === 2 ? 7 : 5;
+        const arcRX = Math.min(W * 0.44, 174), arcRY = 104;
+        const arcCY = Math.max(window.scrollY + 236, goal.y - 12);
         const gates = Array.from({ length: nSw }, (_, i) => {
           const u = nSw === 1 ? 0 : (i / (nSw - 1)) * 2 - 1;
           const a = -Math.PI * 0.5 + u * 1.18;
-          const gx = Math.min(W - 36, Math.max(36, goal.x + Math.cos(a) * arcR));
-          const gy = Math.max(window.scrollY + 86, arcCY + Math.sin(a) * 142);
-          return { gx, gy, sx: gx, sy: gy, tx: goal.x + rnd(-28, 28), ty: goal.y + rnd(-24, 24), open: 0, prog: 0, hit: false, delay: i * (0.42 / nSw) };
+          // Stagger alternating gates into two graceful royal depth tiers so portals never clump into a bar!
+          const depth = i % 2 === 0 ? 1.0 : 0.78;
+          const gx = Math.min(W - 34, Math.max(34, goal.x + Math.cos(a) * arcRX * depth));
+          const gy = Math.max(window.scrollY + 110, Math.min(goal.y - 46, arcCY + Math.sin(a) * arcRY * depth));
+          return {
+            gx, gy, sx: gx, sy: gy,
+            tx: goal.x + u * 54 + rnd(-6, 6), ty: goal.y + Math.abs(u) * 14 - 8 + rnd(-8, 8),
+            open: 0, prog: 0, hit: false, delay: Math.abs(u) * 0.34 + (i % 2) * 0.08,
+          };
         });
-        const exGateY = Math.max(window.scrollY + 115, goal.y - 165);
-        const EX = { open: 0, y: exGateY - 60, a: 0, beam: 0 };
+        const exGateY = Math.max(window.scrollY + 136, goal.y - 148);
+        const EX = { open: 0, wings: 0, y: exGateY - 10, a: 0, beam: 0 };
+        const streakCol = tier === 3 ? '170,225,255' : tier === 2 ? '255,170,65' : '255,232,140';
         const dropSwords = E.layer((g) => {
           const now = performance.now(), tv = vp(tdoc());
+          const exGateVpY = vp({ x: goal.x, y: exGateY }).y;
+
+          // Back: 3D tilted Fate-style liquid-gold sky gates + gleaming sword trails + sleek Valkyrie blades
           for (const s of gates) {
-            const gp = vp({ x: s.gx, y: s.gy });
-            if (s.open > 0.02) paintSkyGate(g, gp.x, gp.y, 22 + tier * 2, now * 0.005, s.open, tier);
+            const gp = vp({ x: s.gx, y: s.gy }), tgtP = vp({ x: s.tx, y: s.ty });
+            const ang = Math.atan2(tgtP.y - gp.y, tgtP.x - gp.x);
+            if (s.open > 0.02) paintSkyGate(g, gp.x, gp.y, 26 + tier * 3, now * 0.0045, s.open, tier, ang + Math.PI * 0.5);
             if (s.prog > 0.02) {
-              const cur = vp({ x: s.sx, y: s.sy }), tgtP = vp({ x: s.tx, y: s.ty });
-              const ang = Math.atan2(tgtP.y - gp.y, tgtP.x - gp.x);
-              paintValkyrieSword(g, cur.x, cur.y, 76 + tier * 8, 9.5 + tier, ang, tier, now);
+              const cur = vp({ x: s.sx, y: s.sy });
+              // Crisp luminous slipstream streak from the gate to the sword
+              if (s.prog > 0.26) {
+                g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
+                const sg = g.createLinearGradient(gp.x, gp.y, cur.x, cur.y);
+                sg.addColorStop(0, 'rgba(255,255,255,0)');
+                sg.addColorStop(0.7, `rgba(${streakCol},.55)`);
+                sg.addColorStop(1, 'rgba(255,255,255,.92)');
+                g.strokeStyle = sg; g.lineWidth = 3.2 + tier * 0.8;
+                g.beginPath(); g.moveTo(gp.x, gp.y); g.lineTo(cur.x, cur.y); g.stroke();
+                g.restore();
+              }
+              paintValkyrieSword(g, cur.x, cur.y, 92 + tier * 10, 6.2 + tier * 0.65, ang, tier, now);
             }
           }
-          // Colossal Finisher Greatsword / Sovereign Excalibur
-          if (EX.open > 0.02) paintSkyGate(g, tv.x, vp({ x: goal.x, y: exGateY }).y, 58 + tier * 10, -now * 0.004, EX.open, tier);
+
+          // Centerpiece Finisher: Colossal Horizontal Overhead Sky Gate + Cel-Shaded Seraph Wings + Holy Pillar + Sovereign Excalibur!
+          if (EX.open > 0.02) paintSkyGate(g, tv.x, exGateVpY, 64 + tier * 12, -now * 0.004, EX.open, tier, 0);
           if (EX.beam > 0.02) {
             g.save(); g.globalCompositeOperation = 'lighter';
-            const bw = (42 + tier * 16) * EX.beam;
+            const bw = (38 + tier * 15) * EX.beam;
             const bg = g.createLinearGradient(tv.x - bw, 0, tv.x + bw, 0);
             bg.addColorStop(0, 'rgba(255,255,255,0)');
-            bg.addColorStop(0.35, tier === 3 ? 'rgba(180,125,255,.7)' : 'rgba(255,215,110,.68)');
-            bg.addColorStop(0.5, 'rgba(255,255,255,.95)');
-            bg.addColorStop(0.65, tier === 3 ? 'rgba(120,245,255,.7)' : 'rgba(255,175,60,.68)');
+            bg.addColorStop(0.32, tier === 3 ? 'rgba(175,120,255,.72)' : tier === 2 ? 'rgba(255,140,45,.72)' : 'rgba(255,220,110,.68)');
+            bg.addColorStop(0.5, 'rgba(255,255,255,.96)');
+            bg.addColorStop(0.68, tier === 3 ? 'rgba(120,248,255,.72)' : tier === 2 ? 'rgba(255,215,95,.72)' : 'rgba(255,185,65,.68)');
             bg.addColorStop(1, 'rgba(255,255,255,0)');
-            g.fillStyle = bg; g.fillRect(tv.x - bw, 0, bw * 2, tv.y + 40);
+            g.fillStyle = bg; g.fillRect(tv.x - bw, 0, bw * 2, tv.y + 44);
             g.restore();
+          }
+          if (EX.wings > 0.02) {
+            const wy = Math.max(122, vp({ x: goal.x, y: EX.y }).y - (26 + tier * 4));
+            paintSeraphWings(g, tv.x, wy, 0.74 + tier * 0.13, EX.wings, tier, now);
           }
           if (EX.a > 0.01) {
             const ep = vp({ x: goal.x, y: EX.y });
             g.save(); g.globalAlpha = EX.a;
-            paintValkyrieSword(g, ep.x, ep.y, 175 + tier * 24, 22 + tier * 3, Math.PI * 0.5, tier, now);
+            paintValkyrieSword(g, ep.x, ep.y, 190 + tier * 22, 13.5 + tier * 1.5, Math.PI * 0.5, tier, now);
             g.restore();
           }
         });
-        // Beat 1: Sky Gates ripple open & blades slide halfway out locked onto the loser!
+
+        // Beat 1: Tilted 3D liquid-gold Sky Gates ripple open in a grand sky arch & razor blades emerge locked onto the loser!
         SND.play('chime');
         await tween(480, (k) => {
           const e = ease(k);
-          if (k > 0.45 && cardSeals.length) for (const s of cardSeals) s.open = Math.max(0, 1 - (k - 0.45) / 0.4);
+          if (k > 0.42 && cardSeals.length) for (const s of cardSeals) s.open = Math.max(0, 1 - (k - 0.42) / 0.38);
           for (const s of gates) {
-            s.open = Math.min(1, e * 1.4);
+            s.open = Math.min(1, e * 1.45);
             s.prog = Math.min(0.24, e * 0.24);
             const a = Math.atan2(s.ty - s.gy, s.tx - s.gx);
-            s.sx = s.gx + Math.cos(a) * 28 * e; s.sy = s.gy + Math.sin(a) * 28 * e;
+            s.sx = s.gx + Math.cos(a) * 32 * e; s.sy = s.gy + Math.sin(a) * 32 * e;
           }
           follow(goal.y, 0.2);
         });
         closeCardSeals(140);
-        // Beat 2: Rapid-fire holy sword volley skewers the loser's card!
+        // Beat 2: Rapid-fire Valkyrie volley skewers the loser's card while the overhead Sovereign Gate & Seraph Wings begin unfurling!
         SND.play('whistle');
-        await tween(620, (k) => {
+        await tween(600, (k) => {
+          if (k > 0.48) {
+            const uk = (k - 0.48) / 0.52;
+            EX.open = Math.min(1, uk * 1.6);
+            EX.wings = ease(uk) * 0.85;
+            EX.a = Math.min(1, uk * 1.8);
+          }
           for (const s of gates) {
-            const lk = Math.max(0, Math.min(1, (k - s.delay) / 0.44));
+            const lk = Math.max(0, Math.min(1, (k - s.delay) / 0.46));
             if (lk <= 0) continue;
             const e = lk * lk;
             s.prog = 0.24 + 0.76 * e;
@@ -2935,30 +3491,31 @@ async function runShowdown(res) {
             if (lk >= 1 && !s.hit) {
               s.hit = true; SND.play('pop');
               const hp = vp({ x: s.tx, y: s.ty });
-              E.ring(hp.x, hp.y, 85, tier === 3 ? [175, 240, 255] : [255, 225, 130], 300, 3.5);
+              E.ring(hp.x, hp.y, 82, tier === 3 ? [175, 240, 255] : [255, 225, 130], 300, 3.5);
               E.burst(hp.x, hp.y, 7 + tier, { spd: [80, 280], life: [240, 480], s: [3, 8], col: [255, 255, 255], col1: tier === 3 ? [175, 110, 255] : [255, 185, 60], g: 60 });
               hurt(tTile);
             }
           }
         });
-        // Beat 3: Colossal Finisher Sword / Sovereign Excalibur drops straight through center!
+        // Beat 3: Seraph Wings flare full-span & Sovereign Excalibur plunges straight through center with a radiant holy pillar!
         SND.play('swoop');
-        const exStartY = exGateY - 20, exEndY = goal.y + 32;
+        const exStartY = exGateY - 10, exEndY = goal.y + 18;
         await tween(340, (k) => {
           const e = k * k * k;
-          EX.open = Math.min(1, k * 2.5); EX.a = Math.min(1, k * 3);
+          EX.open = 1; EX.a = 1;
+          EX.wings = 0.85 + 0.15 * ease(k);
           EX.y = exStartY + (exEndY - exStartY) * e;
         });
         const T = vp(tdoc());
-        const eCol = tier === 3 ? [195, 145, 255] : tier === 2 ? [255, 190, 75] : [255, 232, 135];
+        const eCol = tier === 3 ? [195, 145, 255] : tier === 2 ? [255, 185, 70] : [255, 232, 135];
         EX.beam = 1;
         E.freeze(tier === 3 ? 125 : 95); SND.play('impact'); SND.play('boom'); if (tier === 3) SND.play('thunder');
-        E.explosion(T.x, T.y, 1.45 + (tier - 1) * 0.42, tier === 3 ? [[255, 238, 150], [135, 65, 235], [140, 248, 255]] : [[255, 235, 140], [235, 80, 25], [255, 245, 195]]);
+        E.explosion(T.x, T.y, 1.42 + (tier - 1) * 0.4, tier === 3 ? [[255, 238, 150], [135, 65, 235], [140, 248, 255]] : [[255, 235, 140], [235, 80, 25], [255, 245, 195]]);
         E.ring(T.x, T.y, 290 + tier * 55, eCol, 560, 9 + tier);
         flash(tier === 3 ? '#eee0ff' : '#fff0c8', tier === 3 ? 0.44 : 0.34, 340);
         shake(19 + (tier - 1) * 5, 580); punch(T.x, T.y, 1.08 + (tier - 1) * 0.025);
         popT(T.x, T.y, pen, tier === 3 ? '#ffe88a' : '#ffd86b'); hurt(tTile); release(tgt.id);
-        await tween(460, (k) => { EX.beam = 1 - k; EX.open = 1 - k; EX.a = 1 - k; for (const s of gates) { s.open = 1 - k; s.prog = 1 - k; } });
+        await tween(460, (k) => { EX.beam = 1 - k; EX.open = 1 - k; EX.wings = 1 - k; EX.a = 1 - k; for (const s of gates) { s.open = 1 - k; s.prog = 1 - k; } });
         dropSwords();
         from = tdoc(); await wait(ti < shown.length - 1 ? 520 : 800);
       } else {
