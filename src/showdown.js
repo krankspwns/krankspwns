@@ -961,87 +961,218 @@ function paintIceLance(g, x, y, ang, len, w, tier = 1, t = 0) {
 
 // ---- 6 NEW ANIME-STYLED ATTACK PAINTERS: Katana, Kitsune, Direwolf/Fenrir, Holographic Cards, Kraken, Valkyrie Swords ----
 
-// 1) Ornate Cel-Shaded Anime Katana (unsheathing scabbard, diamond-wrapped tsuka, curved hamon steel, elemental edge gleam)
+// 1) Ornate Curved Anime Katana (distinct sori curve, hamon bevel, floral tsuba, fluttering silk sageo) + Demon Slayer Curved Breathing Slash Wave
 function paintKatana(g, x, y, s, ang, drawFrac = 1, tier = 1, t = 0) {
   g.save(); g.translate(x, y); g.rotate(ang); g.scale(s, s);
   g.lineJoin = 'round'; g.lineCap = 'round';
   const P = tier === 3
-    ? { ink: '#14062b', aura: 'rgba(170,120,255,.65)', edge: '#aef8ff', b0: '#ffffff', b1: '#d2b8ff', b2: '#5a32a8', wrap: '#4c1d95', cord: '#94f8ff', guard: '#ffe278', saya: '#1a0b38' }
+    ? { ink: '#120529', aura: 'rgba(175,120,255,.62)', edge: '#9ef8ff', b0: '#ffffff', b1: '#dcc4ff', b2: '#4f28a3', wrap: '#3b1278', cord: '#94f8ff', guard: '#ffe278', saya: '#170833', silk: '#c084ff' }
     : tier === 2
-      ? { ink: '#29050a', aura: 'rgba(255,75,65,.62)', edge: '#ffe896', b0: '#fff8ec', b1: '#ffb3a3', b2: '#7a1220', wrap: '#5c0c18', cord: '#ffd65c', guard: '#ffd254', saya: '#2b0810' }
-      : { ink: '#1c0b16', aura: 'rgba(255,155,195,.5)', edge: '#ffd6e8', b0: '#ffffff', b1: '#dde4f2', b2: '#6e7c96', wrap: '#211c2b', cord: '#ff8fb8', guard: '#f2c15a', saya: '#1a1524' };
+      ? { ink: '#29050a', aura: 'rgba(255,70,50,.6)', edge: '#ffe896', b0: '#fffaf0', b1: '#ffb8a6', b2: '#7a1220', wrap: '#5c0c18', cord: '#ffd65c', guard: '#ffd254', saya: '#2b0810', silk: '#ff4d4d' }
+      : { ink: '#1c0b16', aura: 'rgba(255,155,195,.5)', edge: '#ffd6e8', b0: '#ffffff', b1: '#e0e7f5', b2: '#5f6f8c', wrap: '#1e1829', cord: '#ff8fb8', guard: '#f5c762', saya: '#1a1524', silk: '#ff99bd' };
 
-  // Luminous blade aura
+  // Luminous blade slipstream aura
   g.save(); g.globalCompositeOperation = 'lighter';
-  const ag = g.createRadialGradient(45, 0, 6, 45, 0, 145);
+  const ag = g.createRadialGradient(64, -8, 8, 64, -8, 165);
   ag.addColorStop(0, P.aura); ag.addColorStop(1, 'rgba(0,0,0,0)');
-  g.fillStyle = ag; g.beginPath(); g.ellipse(45, 0, 145, 34, 0, 0, 6.283); g.fill();
+  g.fillStyle = ag; g.beginPath(); g.ellipse(64, -8, 165, 36, -0.1, 0, 6.283); g.fill();
   g.restore();
 
-  // Curved steel blade
-  const bLen = 148 + tier * 14;
+  // Fluttering silk sageo tassel ribbon off the pommel
+  const sw = Math.sin(t * 0.014) * 12;
+  g.strokeStyle = P.silk; g.lineWidth = 3.2;
+  g.beginPath(); g.moveTo(-72, 0); g.bezierCurveTo(-96, -12 + sw, -116, 16 - sw, -138, 4 + sw * 0.7); g.stroke();
+  g.strokeStyle = P.guard; g.lineWidth = 1.4;
+  g.beginPath(); g.moveTo(-72, 2); g.bezierCurveTo(-92, 12 - sw * 0.7, -110, -8 + sw, -128, 10 - sw * 0.5); g.stroke();
+
+  // Gracefully curved Japanese katana blade (pronounced sori curve + kissaki point)
+  const bLen = 172 + tier * 16;
   const blade = new Path2D();
   blade.moveTo(-12, -5.5);
-  blade.quadraticCurveTo(bLen * 0.52, -10, bLen, -14);
-  blade.lineTo(bLen + 14, -4);
-  blade.quadraticCurveTo(bLen * 0.56, 3.5, -12, 4.5);
+  blade.quadraticCurveTo(bLen * 0.56, -13, bLen, -28);
+  blade.lineTo(bLen + 18, -16);
+  blade.quadraticCurveTo(bLen * 0.58, -1, -12, 4.5);
   blade.closePath();
-  const bg = g.createLinearGradient(0, -14, 0, 6);
-  bg.addColorStop(0, P.b0); bg.addColorStop(0.55, P.b1); bg.addColorStop(1, P.b2);
+  const bg = g.createLinearGradient(0, -26, 0, 6);
+  bg.addColorStop(0, P.b0); bg.addColorStop(0.52, P.b1); bg.addColorStop(1, P.b2);
   g.fillStyle = bg; g.fill(blade);
-  // Decorative hamon temper wave inside blade
+  // Crisp shinogi spine bevel & wavy hamon temper pattern
   g.save(); g.clip(blade);
-  g.strokeStyle = 'rgba(255,255,255,.88)'; g.lineWidth = 2.2;
+  g.fillStyle = P.b2; g.globalAlpha = 0.45;
+  g.beginPath(); g.moveTo(-12, 0); g.quadraticCurveTo(bLen * 0.56, -6, bLen + 14, -20); g.lineTo(bLen + 20, 6); g.lineTo(-12, 10); g.closePath(); g.fill();
+  g.globalAlpha = 0.92; g.strokeStyle = '#ffffff'; g.lineWidth = 2.1;
   g.beginPath();
-  for (let i = 0; i <= 14; i++) {
-    const px = -8 + (i / 14) * (bLen + 10);
-    const py = -2 + Math.sin(i * 1.35) * 2.2 - (i / 14) * 5;
+  for (let i = 0; i <= 16; i++) {
+    const u = i / 16, px = -8 + u * (bLen + 12);
+    const py = -1.5 - u * u * 18 + Math.sin(i * 1.45) * 2;
     i ? g.lineTo(px, py) : g.moveTo(px, py);
   }
   g.stroke();
   g.restore();
-  g.strokeStyle = P.ink; g.lineWidth = 1.6; g.stroke(blade);
-  // Razor edge glow
+  g.strokeStyle = P.ink; g.lineWidth = 1.7; g.stroke(blade);
+  // Gleaming elemental edge highlight along the razor curve
   g.save(); g.globalCompositeOperation = 'lighter';
-  g.strokeStyle = P.edge; g.lineWidth = 2.4 + Math.sin(t * 0.02) * 0.6;
-  g.beginPath(); g.moveTo(-10, -5.5); g.quadraticCurveTo(bLen * 0.52, -10.5, bLen + 12, -4.5); g.stroke();
+  g.strokeStyle = P.edge; g.lineWidth = 2.6 + Math.sin(t * 0.02) * 0.6;
+  g.beginPath(); g.moveTo(-10, -5.5); g.quadraticCurveTo(bLen * 0.56, -13.5, bLen + 16, -16.5); g.stroke();
   g.restore();
 
   // Sliding lacquered scabbard (saya) when unsheathing
-  if (drawFrac < 0.96) {
-    const sx = (1 - drawFrac) * (bLen * 0.85) - bLen * 0.05;
+  if (drawFrac < 0.94) {
+    const sx = (1 - drawFrac) * (bLen * 0.84) - bLen * 0.06;
     g.save(); g.translate(sx, 0);
     g.fillStyle = P.saya; g.strokeStyle = P.ink; g.lineWidth = 1.8;
     g.beginPath();
-    g.moveTo(0, -8); g.quadraticCurveTo(bLen * 0.55, -13, bLen + 12, -16);
-    g.lineTo(bLen + 14, -2); g.quadraticCurveTo(bLen * 0.55, 5, 0, 7); g.closePath();
+    g.moveTo(0, -8); g.quadraticCurveTo(bLen * 0.56, -16, bLen + 12, -31);
+    g.lineTo(bLen + 16, -14); g.quadraticCurveTo(bLen * 0.58, 2, 0, 7); g.closePath();
     g.fill(); g.stroke();
-    g.fillStyle = P.guard; g.fillRect(2, -8, 10, 15);
+    g.fillStyle = P.guard; g.fillRect(2, -8, 11, 15);
     g.restore();
   }
 
-  // Ornate Tsuba (handguard)
-  g.fillStyle = P.guard; g.strokeStyle = P.ink; g.lineWidth = 1.6;
-  g.beginPath(); g.ellipse(-14, 0, 5.5, 16, 0, 0, 6.283); g.fill(); g.stroke();
-  g.fillStyle = P.ink; g.beginPath(); g.ellipse(-14, -7, 1.8, 3.2, 0, 0, 6.283); g.ellipse(-14, 7, 1.8, 3.2, 0, 0, 6.283); g.fill();
+  // Ornate gilded floral Tsuba (handguard) + habaki blade collar
+  g.fillStyle = P.guard; g.strokeStyle = P.ink; g.lineWidth = 1.5;
+  g.fillRect(-12, -5.5, 9, 10.5); g.strokeRect(-12, -5.5, 9, 10.5);
+  g.beginPath(); g.ellipse(-15, 0, 5.5, 17, 0, 0, 6.283); g.fill(); g.stroke();
+  g.fillStyle = P.ink; g.beginPath(); g.ellipse(-15, -7.5, 1.8, 3.3, 0, 0, 6.283); g.ellipse(-15, 7.5, 1.8, 3.3, 0, 0, 6.283); g.fill();
 
-  // Diamond-wrapped Tsuka (hilt)
+  // Diamond-laced Tsuka (hilt) + gilded kashira pommel
   g.fillStyle = P.wrap; g.strokeStyle = P.ink; g.lineWidth = 1.6;
-  g.beginPath(); g.roundRect ? g.roundRect(-64, -5.5, 48, 11, 3) : g.rect(-64, -5.5, 48, 11); g.fill(); g.stroke();
-  g.strokeStyle = P.cord; g.lineWidth = 1.6;
-  for (let i = 0; i < 6; i++) {
-    const hx = -58 + i * 7.5;
+  g.beginPath(); g.roundRect ? g.roundRect(-70, -5.5, 53, 11, 3) : g.rect(-70, -5.5, 53, 11); g.fill(); g.stroke();
+  g.strokeStyle = P.cord; g.lineWidth = 1.65;
+  for (let i = 0; i < 7; i++) {
+    const hx = -64 + i * 7.2;
     g.beginPath(); g.moveTo(hx, -5); g.lineTo(hx + 4, 5); g.moveTo(hx + 4, -5); g.lineTo(hx, 5); g.stroke();
   }
-  g.fillStyle = P.guard; g.fillRect(-67, -6, 6, 12);
+  g.fillStyle = P.guard; g.fillRect(-73, -6, 6, 12); g.strokeRect(-73, -6, 6, 12);
+  g.restore();
+}
+function paintKatanaArc(g, x, y, r, startA, endA, maxW, tier = 1, t = 0) {
+  // Demon Slayer / Vergil sweeping tapered curved crescent slash wave!
+  const P = tier === 3
+    ? { ink: '#140533', c0: '#c084ff', c1: '#7cf7ff', core: '#ffffff', glow: 'rgba(170,110,255,.78)' }
+    : tier === 2
+      ? { ink: '#2e050a', c0: '#ff3b2e', c1: '#ffd254', core: '#fff8e0', glow: 'rgba(255,80,35,.78)' }
+      : { ink: '#260816', c0: '#ff70a6', c1: '#ffd6e8', core: '#ffffff', glow: 'rgba(255,145,195,.72)' };
+  const segs = 22, O = [], I = [], M = [];
+  for (let i = 0; i <= segs; i++) {
+    const u = i / segs;
+    const a = startA + (endA - startA) * u;
+    const taper = Math.pow(Math.sin(u * Math.PI), 0.72);
+    const w = maxW * taper;
+    const ca = Math.cos(a), sa = Math.sin(a);
+    O.push([x + ca * (r + w * 0.55), y + sa * (r + w * 0.55)]);
+    I.push([x + ca * (r - w * 0.72), y + sa * (r - w * 0.72)]);
+    M.push([x + ca * (r + w * 0.16), y + sa * (r + w * 0.16)]);
+  }
+  const path = new Path2D();
+  path.moveTo(O[0][0], O[0][1]);
+  for (let i = 1; i <= segs; i++) path.lineTo(O[i][0], O[i][1]);
+  for (let i = segs; i >= 0; i--) path.lineTo(I[i][0], I[i][1]);
+  path.closePath();
+
+  g.save();
+  g.shadowColor = P.glow; g.shadowBlur = 16;
+  const gr = g.createLinearGradient(O[0][0], O[0][1], O[segs][0], O[segs][1]);
+  gr.addColorStop(0, P.c0); gr.addColorStop(0.55, P.c1); gr.addColorStop(1, P.c0);
+  g.fillStyle = gr; g.fill(path);
+  g.shadowBlur = 0;
+  // Calligraphic dark anime ink accent edge + razor white inner gleam
+  g.strokeStyle = P.ink; g.lineWidth = 2; g.stroke(path);
+  g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
+  g.strokeStyle = P.core; g.lineWidth = Math.max(2.2, maxW * 0.22);
+  g.beginPath();
+  for (let i = 2; i <= segs - 2; i++) i === 2 ? g.moveTo(M[i][0], M[i][1]) : g.lineTo(M[i][0], M[i][1]);
+  g.stroke();
+  // Leading 4-point anime blade-flash star at end of arc
+  const tip = O[segs - 1];
+  g.translate(tip[0], tip[1]); g.rotate(t * 0.005);
+  g.fillStyle = '#ffffff';
+  for (let k = 0; k < 2; k++) { g.rotate(Math.PI * 0.5); g.beginPath(); g.ellipse(0, 0, maxW * 0.9, 2.4, 0, 0, 6.283); g.fill(); }
+  g.restore();
   g.restore();
 }
 
-// 2) Heroic 3/4 Cel-Shaded Anime Spirit Kitsune (3 -> 7 -> 9 flowing scalloped tails + shrine markings + foxfire aura)
+// 2) Majestic Shinto Torii Gate + Cel-Shaded Kitsunebi Foxfire + Lush 9-Tail Celestial Anime Spirit Kitsune
+function paintToriiGate(g, x, y, s, open, tier = 1, t = 0) {
+  if (open <= 0.02) return;
+  const P = tier === 3
+    ? { ink: '#140530', red0: '#d92648', red1: '#6e0d24', cap: '#1a0b38', gold: '#ffe484', aura: 'rgba(175,120,255,.55)', ring: '#9cfaff' }
+    : tier === 2
+      ? { ink: '#290508', red0: '#e62e2e', red1: '#780e14', cap: '#26080c', gold: '#ffd65c', aura: 'rgba(255,105,40,.52)', ring: '#ffd65c' }
+      : { ink: '#171026', red0: '#d93848', red1: '#6e1624', cap: '#1a1529', gold: '#f5d27a', aura: 'rgba(120,225,255,.42)', ring: '#8cf4ff' };
+  g.save(); g.translate(x, y); g.scale(s * (0.65 + 0.35 * open), s * (0.65 + 0.35 * open));
+  g.globalAlpha = Math.min(1, open * 1.35); g.lineJoin = 'round'; g.lineCap = 'round';
+
+  // Rotating Shinto Spirit Ring Halo behind the Torii Gate
+  g.save(); g.globalCompositeOperation = 'lighter';
+  const hg = g.createRadialGradient(0, -18, 12, 0, -18, 122);
+  hg.addColorStop(0, P.aura); hg.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = hg; g.beginPath(); g.arc(0, -18, 122, 0, 6.283); g.fill();
+  g.translate(0, -18); g.rotate(t * 0.0018);
+  g.strokeStyle = P.gold; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, 82, 0, 6.283); g.stroke();
+  g.strokeStyle = P.ring; g.lineWidth = 1.4; g.setLineDash([9, 7]); g.beginPath(); g.arc(0, 0, 94, 0, 6.283); g.stroke();
+  g.setLineDash([]);
+  g.restore();
+
+  if (tier >= 2) {
+    // Architectural Vermilion & Gold Shinto Torii Gate (Tier 2 & Tier 3!)
+    const pg = g.createLinearGradient(-64, -46, 64, 62); pg.addColorStop(0, P.red0); pg.addColorStop(1, P.red1);
+    g.fillStyle = pg; g.strokeStyle = P.ink; g.lineWidth = 2;
+    // Two slightly angled vermilion pillars + dark stone pedestals
+    for (const sx of [-1, 1]) {
+      g.beginPath(); g.moveTo(sx * 54, -42); g.lineTo(sx * 68, -42); g.lineTo(sx * 74, 64); g.lineTo(sx * 58, 64); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = P.cap; g.fillRect(sx > 0 ? 55 : -77, 56, 22, 11); g.strokeRect(sx > 0 ? 55 : -77, 56, 22, 11);
+      g.fillStyle = pg;
+    }
+    // Lower nuki tie-beam + gilded central shrine plaque
+    g.fillRect(-84, -20, 168, 12); g.strokeRect(-84, -20, 168, 12);
+    g.fillStyle = P.cap; g.fillRect(-14, -40, 28, 28); g.strokeRect(-14, -40, 28, 28);
+    g.strokeStyle = P.gold; g.lineWidth = 1.6; g.strokeRect(-10, -36, 20, 20);
+    // Upturned curved kasagi roof lintel + dark cap + gilded ends
+    g.fillStyle = pg; g.strokeStyle = P.ink; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(-104, -52); g.quadraticCurveTo(0, -34, 104, -52); g.lineTo(96, -34); g.quadraticCurveTo(0, -22, -96, -34); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = P.cap;
+    g.beginPath(); g.moveTo(-108, -57); g.quadraticCurveTo(0, -38, 108, -57); g.lineTo(104, -47); g.quadraticCurveTo(0, -31, -104, -47); g.closePath(); g.fill(); g.stroke();
+    // Braided golden shimenawa rope + 5 crisp white zigzag shide paper talismans!
+    g.strokeStyle = P.gold; g.lineWidth = 5;
+    g.beginPath(); g.moveTo(-58, -8); g.quadraticCurveTo(0, 6, 58, -8); g.stroke();
+    g.fillStyle = '#ffffff'; g.strokeStyle = P.ink; g.lineWidth = 1.1;
+    for (const rx of [-36, -18, 0, 18, 36]) {
+      const ry = -2 + (1 - Math.abs(rx) / 48) * 5;
+      g.beginPath(); g.moveTo(rx - 3, ry); g.lineTo(rx + 3, ry); g.lineTo(rx + 5, ry + 7); g.lineTo(rx - 1, ry + 9); g.lineTo(rx + 2, ry + 16); g.lineTo(rx - 4, ry + 13); g.lineTo(rx - 1, ry + 7); g.closePath(); g.fill(); g.stroke();
+    }
+  }
+  g.restore();
+}
+function paintFoxfire(g, x, y, r, tier = 1, t = 0, phase = 0) {
+  const P = tier === 3
+    ? { c0: '#ffffff', c1: '#8cfaff', c2: '#9333ea', glow: 'rgba(140,245,255,.78)' }
+    : tier === 2
+      ? { c0: '#fffbeb', c1: '#ffd24c', c2: '#ef4444', glow: 'rgba(255,120,40,.78)' }
+      : { c0: '#ffffff', c1: '#7cf7ff', c2: '#3b82f6', glow: 'rgba(110,225,255,.74)' };
+  const sway = Math.sin(t * 0.016 + phase) * r * 0.35;
+  g.save(); g.translate(x, y);
+  g.save(); g.globalCompositeOperation = 'lighter';
+  const hg = g.createRadialGradient(0, 0, 2, 0, 0, r * 1.9);
+  hg.addColorStop(0, P.glow); hg.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = hg; g.beginPath(); g.arc(0, 0, r * 1.9, 0, 6.283); g.fill();
+  g.restore();
+  // Crisp S-curved anime spirit-flame teardrop
+  const fl = new Path2D();
+  fl.moveTo(0, r * 0.85);
+  fl.bezierCurveTo(-r * 0.95, r * 0.65, -r * 0.85, -r * 0.35, sway, -r * 1.75);
+  fl.bezierCurveTo(r * 0.45, -r * 0.65, r * 0.98, r * 0.45, 0, r * 0.85);
+  fl.closePath();
+  const gr = g.createLinearGradient(0, -r * 1.6, 0, r * 0.85);
+  gr.addColorStop(0, P.c2); gr.addColorStop(0.55, P.c1); gr.addColorStop(1, P.c0);
+  g.fillStyle = gr; g.fill(fl);
+  g.fillStyle = P.c0; g.beginPath(); g.ellipse(0, r * 0.15, r * 0.34, r * 0.48, 0, 0, 6.283); g.fill();
+  g.restore();
+}
 function paintKitsune(g, x, y, s, rot, stride, tier = 1, t = 0) {
   const facingLeft = Math.cos(rot) < 0;
   let pitch = facingLeft ? Math.atan2(Math.sin(rot), -Math.cos(rot)) : rot;
-  pitch = Math.max(-0.55, Math.min(0.55, pitch * 0.5));
+  pitch = Math.max(-0.4, Math.min(0.4, pitch * 0.38));
   g.save(); g.translate(x, y);
   if (facingLeft) g.scale(-1, 1);
   g.rotate(pitch); g.scale(s, s);
@@ -1049,156 +1180,242 @@ function paintKitsune(g, x, y, s, rot, stride, tier = 1, t = 0) {
 
   const P = tier === 3
     ? {
-      ink: '#1a083d', aura0: 'rgba(180,130,255,.52)', aura1: 'rgba(110,245,255,.26)',
-      fur0: '#ffffff', fur1: '#ece3ff', furSh: '#baa2ed', mark: '#8f4aff',
-      tip0: '#7cf7ff', tip1: '#ffe680', eye: '#7cf7ff', pupil: '#160438', earIn: '#d8b4fe',
+      ink: '#160538', aura0: 'rgba(180,125,255,.5)', aura1: 'rgba(110,248,255,.24)',
+      fur0: '#ffffff', fur1: '#ede4ff', furSh: '#ae94e8', mark: '#8f42ff',
+      tip0: '#7cf7ff', tip1: '#ffe680', eye: '#7cf7ff', pupil: '#160438', earIn: '#d8b4fe', scarf: '#8cfaff',
     }
     : tier === 2
       ? {
-        ink: '#360708', aura0: 'rgba(255,120,40,.52)', aura1: 'rgba(255,40,25,.24)',
-        fur0: '#fff8ea', fur1: '#ffd9b0', furSh: '#e88b5a', mark: '#e02424',
-        tip0: '#ff3b1f', tip1: '#ffe678', eye: '#ffd84d', pupil: '#3d0404', earIn: '#ff705c',
+        ink: '#300608', aura0: 'rgba(255,115,40,.5)', aura1: 'rgba(255,40,25,.22)',
+        fur0: '#fff8ec', fur1: '#ffd4a3', furSh: '#db7448', mark: '#d91e2a',
+        tip0: '#ff3b1f', tip1: '#ffe678', eye: '#ffd84d', pupil: '#380404', earIn: '#ff705c', scarf: '#ffd65c',
       }
       : {
-        ink: '#1a1129', aura0: 'rgba(120,225,255,.4)', aura1: 'rgba(255,105,80,.18)',
-        fur0: '#ffffff', fur1: '#f0f4ff', furSh: '#c7d2e8', mark: '#e63946',
-        tip0: '#5ce1ff', tip1: '#ff6b57', eye: '#ffb703', pupil: '#1b0d29', earIn: '#ff9ebb',
+        ink: '#170f29', aura0: 'rgba(115,225,255,.42)', aura1: 'rgba(255,95,85,.18)',
+        fur0: '#ffffff', fur1: '#eef4ff', furSh: '#b8c8e6', mark: '#e63946',
+        tip0: '#5ce1ff', tip1: '#a8f8ff', eye: '#ffb703', pupil: '#1b0d29', earIn: '#ff9ebb', scarf: '#ff6b7a',
       };
 
   // Radiant spirit aura
   g.save(); g.globalCompositeOperation = 'lighter';
-  const ag = g.createRadialGradient(-10, 0, 12, -10, 0, tier >= 2 ? 128 : 92);
+  const ag = g.createRadialGradient(-8, -4, 14, -8, -4, tier >= 2 ? 142 : 108);
   ag.addColorStop(0, P.aura0); ag.addColorStop(0.55, P.aura1); ag.addColorStop(1, 'rgba(0,0,0,0)');
-  g.fillStyle = ag; g.beginPath(); g.arc(-10, 0, tier >= 2 ? 128 : 92, 0, 6.283); g.fill();
+  g.fillStyle = ag; g.beginPath(); g.arc(-8, -4, tier >= 2 ? 142 : 108, 0, 6.283); g.fill();
   g.restore();
 
-  // Tier 3 floating golden shrine halo behind shoulders
-  if (tier === 3) {
-    g.save(); g.translate(16, -24); g.globalCompositeOperation = 'lighter';
-    g.strokeStyle = 'rgba(255,232,140,.9)'; g.lineWidth = 2.6; g.beginPath(); g.arc(0, 0, 32, 0, 6.283); g.stroke();
-    g.rotate(t * 0.003); g.strokeStyle = 'rgba(130,248,255,.78)'; g.lineWidth = 1.6; g.setLineDash([7, 6]);
-    g.beginPath(); g.arc(0, 0, 40, 0, 6.283); g.stroke(); g.setLineDash([]); g.restore();
-  }
+  // Flowing Celestial Hagoromo Silk Scarf arching behind the Kitsune's shoulders!
+  const scW = Math.sin(t * 0.011) * 10;
+  g.save(); g.globalAlpha = 0.85;
+  const scG = g.createLinearGradient(-72, -55, 68, -20);
+  scG.addColorStop(0, P.scarf); scG.addColorStop(0.5, '#ffffff'); scG.addColorStop(1, P.tip0);
+  g.strokeStyle = scG; g.lineWidth = tier === 3 ? 8 : 6;
+  g.beginPath();
+  g.moveTo(-78, -28 + scW); g.bezierCurveTo(-48, -82 - scW, 24, -84 + scW, 66, -34 - scW * 0.6);
+  g.stroke();
+  g.restore();
 
-  // Flowing Fan of Cel-Shaded Tails (3 for T1, 7 for T2, 9 for T3!)
-  const nTails = tier === 3 ? 9 : tier === 2 ? 7 : 3;
+  // LUSH, BILLOWING S-CURVED SCALLOPED ANIME FOX TAILS (3 -> 6 -> 9 majestic plume tails!)
+  const nTails = tier === 3 ? 9 : tier === 2 ? 6 : 3;
   for (let i = 0; i < nTails; i++) {
     const u = nTails === 1 ? 0 : (i / (nTails - 1)) * 2 - 1;
-    const baseA = Math.PI + u * (tier === 3 ? 1.18 : tier === 2 ? 1.02 : 0.65);
-    const wave = Math.sin(t * 0.011 + i * 0.95) * 14;
-    const len = (96 + tier * 14) - Math.abs(u) * 18;
-    const tx = -24 + Math.cos(baseA) * len, ty = 6 + Math.sin(baseA) * len * 0.85 + wave;
-    const cx = -24 + Math.cos(baseA - 0.16) * len * 0.55, cy = 6 + Math.sin(baseA - 0.16) * len * 0.55 - 12 + wave * 0.5;
-    const dx = tx + 24, dy = ty - 6, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
-    const tw = (tier >= 2 ? 14.5 : 17) * (1 - Math.abs(u) * 0.18);
+    const baseA = Math.PI + u * (tier === 3 ? 1.38 : tier === 2 ? 1.18 : 0.78);
+    const wave = Math.sin(t * 0.01 + i * 0.9) * 12;
+    const len = (108 + tier * 12) - Math.abs(u) * 16;
+    const c1x = -22 + Math.cos(baseA + 0.34) * len * 0.44, c1y = 6 + Math.sin(baseA + 0.34) * len * 0.44 - 8 + wave * 0.4;
+    const c2x = -22 + Math.cos(baseA - 0.28) * len * 0.82, c2y = 6 + Math.sin(baseA - 0.28) * len * 0.82 - 14 + wave;
+    const tx = -22 + Math.cos(baseA - 0.08) * len, ty = 6 + Math.sin(baseA - 0.08) * len * 0.88 + wave;
+    const dx = tx + 22, dy = ty - 6, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
+    const tw = (tier === 3 ? 21 : tier === 2 ? 23 : 26) * (1 - Math.abs(u) * 0.16);
     const tailP = new Path2D();
-    tailP.moveTo(-22, 6);
-    tailP.quadraticCurveTo(cx + nx * tw, cy + ny * tw, tx, ty);
-    tailP.quadraticCurveTo(cx - nx * tw * 0.72, cy - ny * tw * 0.72, -22, 10);
+    tailP.moveTo(-20, 6);
+    tailP.bezierCurveTo(c1x + nx * tw * 1.15, c1y + ny * tw * 1.15, c2x + nx * tw * 0.9, c2y + ny * tw * 0.9, tx, ty);
+    // Scalloped fur tuft notch on outer-lower edge for authentic anime plush tail silhouette!
+    tailP.quadraticCurveTo(c2x - nx * tw * 0.52, c2y - ny * tw * 0.52, c1x - nx * tw * 0.68, c1y - ny * tw * 0.68);
+    tailP.quadraticCurveTo(-24 - nx * tw * 0.32, 10 - ny * tw * 0.32, -20, 12);
     tailP.closePath();
-    const tg = g.createLinearGradient(-22, 8, tx, ty);
-    tg.addColorStop(0, P.fur0); tg.addColorStop(0.58, P.fur1); tg.addColorStop(0.82, P.tip0); tg.addColorStop(1, P.tip1);
+    const tg = g.createLinearGradient(-20, 8, tx, ty);
+    tg.addColorStop(0, P.fur0); tg.addColorStop(0.5, P.fur1); tg.addColorStop(0.78, P.tip0); tg.addColorStop(1, P.tip1);
     g.fillStyle = tg; g.fill(tailP);
-    g.strokeStyle = P.ink; g.lineWidth = 1.5; g.stroke(tailP);
-    // glowing foxfire tip flare
+    // Cel-shaded under-shadow along tail base
+    g.save(); g.clip(tailP);
+    g.fillStyle = P.furSh; g.globalAlpha = 0.42;
+    g.beginPath(); g.moveTo(-20, 8); g.quadraticCurveTo(c1x, c1y, tx, ty); g.lineTo(c1x - nx * tw * 1.4, c1y - ny * tw * 1.4); g.closePath(); g.fill();
+    g.restore();
+    g.strokeStyle = P.ink; g.lineWidth = 1.6; g.stroke(tailP);
+    // Luminous elemental foxfire tip flare
     g.save(); g.globalCompositeOperation = 'lighter';
-    const fg = g.createRadialGradient(tx, ty, 0, tx, ty, 13);
+    const fg = g.createRadialGradient(tx, ty, 0, tx, ty, 14);
     fg.addColorStop(0, '#fff'); fg.addColorStop(0.45, P.tip0); fg.addColorStop(1, 'rgba(0,0,0,0)');
-    g.fillStyle = fg; g.beginPath(); g.arc(tx, ty, 13, 0, 6.283); g.fill();
+    g.fillStyle = fg; g.beginPath(); g.arc(tx, ty, 14, 0, 6.283); g.fill();
     g.restore();
   }
 
   // Agile Leaping Fox Body & Hind Legs
-  const leap = Math.sin(stride) * 7;
-  // Far back leg
+  const leap = Math.sin(stride) * 6;
   g.fillStyle = P.furSh; g.strokeStyle = P.ink; g.lineWidth = 1.6;
-  g.beginPath(); g.moveTo(-16, 12); g.quadraticCurveTo(-36, 28 + leap, -48, 34 + leap); g.lineTo(-42, 39 + leap); g.quadraticCurveTo(-24, 30 + leap, -6, 18); g.closePath(); g.fill(); g.stroke();
-  // Torso
+  g.beginPath(); g.moveTo(-14, 10); g.quadraticCurveTo(-34, 28 + leap, -46, 36 + leap); g.lineTo(-39, 41 + leap); g.quadraticCurveTo(-22, 31 + leap, -4, 18); g.closePath(); g.fill(); g.stroke();
+
   const torso = new Path2D();
   torso.moveTo(22, -16);
-  torso.bezierCurveTo(36, -6, 34, 12, 18, 18);
-  torso.bezierCurveTo(-2, 23, -24, 18, -32, 6);
-  torso.bezierCurveTo(-22, -10, 0, -20, 22, -16);
+  torso.bezierCurveTo(36, -6, 34, 12, 18, 19);
+  torso.bezierCurveTo(-2, 24, -24, 18, -32, 6);
+  torso.bezierCurveTo(-22, -10, 0, -21, 22, -16);
   torso.closePath();
   const bg = g.createLinearGradient(26, -16, -24, 20);
   bg.addColorStop(0, P.fur0); bg.addColorStop(0.65, P.fur1); bg.addColorStop(1, P.furSh);
   g.fillStyle = bg; g.fill(torso);
   g.save(); g.clip(torso);
-  g.fillStyle = P.furSh; g.globalAlpha = 0.48;
-  g.beginPath(); g.moveTo(30, 8); g.quadraticCurveTo(0, 18, -34, 4); g.lineTo(-34, 30); g.lineTo(36, 30); g.closePath(); g.fill();
+  g.fillStyle = P.furSh; g.globalAlpha = 0.5;
+  g.beginPath(); g.moveTo(30, 8); g.quadraticCurveTo(0, 19, -34, 5); g.lineTo(-34, 30); g.lineTo(36, 30); g.closePath(); g.fill();
   g.restore();
   g.strokeStyle = P.ink; g.lineWidth = 1.8; g.stroke(torso);
 
-  // Reaching front paws + glowing shrine cuffs
-  for (const [ox, oy, sc2] of [[18, 10, 1], [8, 15, 0.88]]) {
+  // Graceful reaching front paws + glowing shrine cuffs
+  for (const [ox, oy, sc2] of [[18, 10, 1], [7, 15, 0.88]]) {
     g.save(); g.translate(ox, oy); g.scale(sc2, sc2);
     g.fillStyle = P.fur0; g.strokeStyle = P.ink; g.lineWidth = 1.5;
-    g.beginPath(); g.moveTo(-4, -2); g.quadraticCurveTo(14, 12 - leap * 0.6, 26, 20 - leap * 0.6); g.lineTo(20, 25 - leap * 0.6); g.quadraticCurveTo(6, 16 - leap * 0.6, -8, 6); g.closePath(); g.fill(); g.stroke();
-    g.fillStyle = P.mark; g.beginPath(); g.arc(22, 21 - leap * 0.6, 4.5, 0, 6.283); g.fill();
+    g.beginPath(); g.moveTo(-4, -2); g.quadraticCurveTo(14, 12 - leap * 0.5, 28, 22 - leap * 0.5); g.lineTo(22, 27 - leap * 0.5); g.quadraticCurveTo(6, 17 - leap * 0.5, -8, 6); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = P.mark; g.beginPath(); g.ellipse(23, 22 - leap * 0.5, 5.5, 3.2, 0.5, 0, 6.283); g.fill();
     g.restore();
   }
 
-  // Fluffy jagged anime neck ruff + sacred red/violet shrine rope
-  g.fillStyle = P.fur0; g.strokeStyle = P.ink; g.lineWidth = 1.6;
+  // Lush Layered Anime Chest Ruff + Sacred Shinto Collar Rope & Golden Bell!
+  g.fillStyle = P.fur0; g.strokeStyle = P.ink; g.lineWidth = 1.65;
   g.beginPath();
-  g.moveTo(12, -20); g.lineTo(32, -12); g.lineTo(37, 2); g.lineTo(26, 6); g.lineTo(29, 15);
-  g.lineTo(16, 10); g.lineTo(13, 19); g.lineTo(4, 10); g.lineTo(-2, 16); g.lineTo(0, -10); g.closePath();
+  g.moveTo(12, -22); g.lineTo(34, -12); g.lineTo(39, 2); g.lineTo(28, 7); g.lineTo(32, 17);
+  g.lineTo(17, 12); g.lineTo(14, 22); g.lineTo(4, 12); g.lineTo(-4, 18); g.lineTo(-2, -10); g.closePath();
   g.fill(); g.stroke();
-  g.strokeStyle = P.mark; g.lineWidth = 3.2;
-  g.beginPath(); g.moveTo(8, -12); g.quadraticCurveTo(22, -2, 26, 10); g.stroke();
+  // Sacred vermilion rope collar + golden shrine suzu bell + white shide charm
+  g.strokeStyle = P.mark; g.lineWidth = 3.8;
+  g.beginPath(); g.moveTo(6, -13); g.quadraticCurveTo(22, -2, 29, 10); g.stroke();
+  g.fillStyle = '#ffe278'; g.strokeStyle = P.ink; g.lineWidth = 1.4;
+  g.beginPath(); g.arc(28, 12, 5.5, 0, 6.283); g.fill(); g.stroke();
+  g.strokeStyle = P.ink; g.lineWidth = 1.2; g.beginPath(); g.moveTo(24, 12); g.lineTo(32, 12); g.stroke();
 
-  // Sleek Fierce Anime Fox Head (3/4 profile, tall pointed ears, angular snout, shrine face markings)
-  g.save(); g.translate(30, -21);
-  // Tall pointed ears
-  for (const [ex, ey, tx, ty, flipE] of [[-12, -10, -24, -44, -1], [0, -13, -4, -48, 1]]) {
-    g.fillStyle = P.fur0; g.strokeStyle = P.ink; g.lineWidth = 1.65;
-    g.beginPath(); g.moveTo(ex - 6, ey + 4); g.quadraticCurveTo(ex - 4, ey - 18, tx, ty); g.quadraticCurveTo(ex + 9, ey - 16, ex + 8, ey + 2); g.closePath(); g.fill(); g.stroke();
+  // Sculpted Aristocratic Anime Fox Head (3/4 profile, tall swept feathered ears, glowing kumadori markings)
+  g.save(); g.translate(31, -22);
+  for (const [ex, ey, tx, ty, flipE] of [[-13, -10, -28, -50, -1], [0, -13, -6, -54, 1]]) {
+    g.fillStyle = P.fur0; g.strokeStyle = P.ink; g.lineWidth = 1.7;
+    g.beginPath(); g.moveTo(ex - 7, ey + 5); g.quadraticCurveTo(ex - 6, ey - 20, tx, ty); g.quadraticCurveTo(ex + 10, ey - 18, ex + 9, ey + 3); g.closePath(); g.fill(); g.stroke();
     g.fillStyle = P.earIn;
-    g.beginPath(); g.moveTo(ex - 2, ey + 1); g.quadraticCurveTo(ex, ey - 12, tx + flipE * 2, ty + 8); g.quadraticCurveTo(ex + 5, ey - 10, ex + 4, ey + 1); g.closePath(); g.fill();
+    g.beginPath(); g.moveTo(ex - 2, ey + 2); g.quadraticCurveTo(ex - 1, ey - 13, tx + flipE * 2, ty + 10); g.quadraticCurveTo(ex + 5, ey - 11, ex + 4, ey + 1); g.closePath(); g.fill();
     g.fillStyle = P.mark;
-    g.beginPath(); g.moveTo(tx, ty); g.lineTo(tx - 3.5, ty + 10); g.lineTo(tx + 4, ty + 9); g.closePath(); g.fill();
+    g.beginPath(); g.moveTo(tx, ty); g.lineTo(tx - 4, ty + 12); g.lineTo(tx + 4.5, ty + 10); g.closePath(); g.fill();
   }
-  // Skull & sharp angular fox muzzle
   const head = new Path2D();
-  head.moveTo(-16, 10);
-  head.bezierCurveTo(-18, -8, -8, -19, 8, -17);
-  head.bezierCurveTo(18, -15, 25, -8, 38, -2);
-  head.quadraticCurveTo(41, 2, 34, 6);
-  head.quadraticCurveTo(22, 11, 10, 12);
-  head.lineTo(6, 17); head.lineTo(-2, 12); head.lineTo(-10, 16);
+  head.moveTo(-17, 10);
+  head.bezierCurveTo(-19, -9, -8, -21, 9, -18);
+  head.bezierCurveTo(20, -16, 28, -9, 43, -2);
+  head.quadraticCurveTo(45, 2, 37, 7);
+  head.quadraticCurveTo(23, 12, 11, 13);
+  head.lineTo(7, 19); head.lineTo(-1, 13); head.lineTo(-11, 18);
   head.closePath();
-  const hg = g.createLinearGradient(12, -18, -10, 16);
-  hg.addColorStop(0, P.fur0); hg.addColorStop(0.75, P.fur1); hg.addColorStop(1, P.furSh);
+  const hg = g.createLinearGradient(12, -20, -10, 18);
+  hg.addColorStop(0, P.fur0); hg.addColorStop(0.74, P.fur1); hg.addColorStop(1, P.furSh);
   g.fillStyle = hg; g.fill(head);
-  g.strokeStyle = P.ink; g.lineWidth = 1.75; g.stroke(head);
-  // Shrine vermilion/violet anime cheek & forehead markings
-  g.strokeStyle = P.mark; g.lineWidth = 2.1;
-  g.beginPath(); g.moveTo(4, -12); g.lineTo(12, -9); g.lineTo(6, -6); g.stroke();
-  g.beginPath(); g.moveTo(2, 2); g.lineTo(10, 5); g.moveTo(-4, 4); g.lineTo(4, 7); g.stroke();
-  // Dark fox nose & confident smirk
-  g.fillStyle = P.ink; g.beginPath(); g.ellipse(37.5, -1, 3, 2.2, 0.2, 0, 6.283); g.fill();
-  // Sharp glowing anime fox eye
-  g.save(); g.globalCompositeOperation = 'lighter';
-  const eg = g.createRadialGradient(13, -4, 0, 13, -4, 10);
-  eg.addColorStop(0, '#fff'); eg.addColorStop(0.5, P.eye); eg.addColorStop(1, 'rgba(0,0,0,0)');
-  g.fillStyle = eg; g.beginPath(); g.arc(13, -4, 10, 0, 6.283); g.fill(); g.restore();
-  g.fillStyle = '#fff'; g.strokeStyle = P.ink; g.lineWidth = 1.25;
-  g.beginPath(); g.moveTo(4, -6.5); g.lineTo(19, -4.5); g.quadraticCurveTo(14, 0.5, 6, -1.5); g.closePath(); g.fill(); g.stroke();
-  g.fillStyle = P.eye; g.beginPath(); g.arc(12.5, -4, 2.7, 0, 6.283); g.fill();
-  g.fillStyle = P.pupil; g.beginPath(); g.ellipse(13, -4, 0.9, 2.2, 0, 0, 6.283); g.fill();
-  g.fillStyle = '#fff'; g.beginPath(); g.arc(11.4, -5, 1, 0, 6.283); g.fill();
+  g.strokeStyle = P.ink; g.lineWidth = 1.8; g.stroke(head);
+
+  // Shinto kumadori cheek & glowing forehead flame-diamond crest
+  g.fillStyle = P.mark;
+  g.beginPath(); g.moveTo(6, -15); g.lineTo(13, -11); g.lineTo(6, -7); g.lineTo(1, -11); g.closePath(); g.fill();
   g.strokeStyle = P.mark; g.lineWidth = 2.2;
-  g.beginPath(); g.moveTo(2, -8); g.lineTo(20.5, -5); g.stroke();
+  g.beginPath(); g.moveTo(2, 2); g.lineTo(12, 5); g.moveTo(-5, 4); g.lineTo(5, 8); g.stroke();
+  g.fillStyle = P.ink; g.beginPath(); g.ellipse(41.5, -1, 3.2, 2.2, 0.2, 0, 6.283); g.fill();
+
+  // Sharp glowing anime fox eye + sweeping crimson kumadori eyeliner!
+  g.save(); g.globalCompositeOperation = 'lighter';
+  const eg = g.createRadialGradient(14, -4, 0, 14, -4, 12);
+  eg.addColorStop(0, '#fff'); eg.addColorStop(0.48, P.eye); eg.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = eg; g.beginPath(); g.arc(14, -4, 12, 0, 6.283); g.fill(); g.restore();
+  g.fillStyle = '#fff'; g.strokeStyle = P.ink; g.lineWidth = 1.3;
+  g.beginPath(); g.moveTo(4, -7); g.lineTo(22, -4.5); g.quadraticCurveTo(15, 1.5, 6, -1.5); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = P.eye; g.beginPath(); g.arc(13.5, -4, 2.9, 0, 6.283); g.fill();
+  g.fillStyle = P.pupil; g.beginPath(); g.ellipse(14, -4, 0.9, 2.4, 0, 0, 6.283); g.fill();
+  g.fillStyle = '#fff'; g.beginPath(); g.arc(12.2, -5.2, 1.1, 0, 6.283); g.fill();
+  g.strokeStyle = P.mark; g.lineWidth = 2.6;
+  g.beginPath(); g.moveTo(-2, -9.5); g.quadraticCurveTo(10, -8, 24, -4.8); g.stroke();
   g.restore();
 
   g.restore();
 }
 
-// 3) Heroic 3/4 Cel-Shaded Anime Direwolf / Bloodmoon Alpha / Eclipse Fenrir
+// 3) Atmospheric Anime Moon / Bloodmoon / Total Solar Eclipse + High-Craft Solo-Leveling Style Direwolf / Bloodmoon Alpha / Eclipse Fenrir
+function paintAnimeMoon(g, x, y, r, open, tier = 1, t = 0) {
+  if (open <= 0.02) return;
+  const mr = r * (0.45 + 0.55 * open);
+  g.save(); g.translate(x, y); g.globalAlpha = Math.min(1, open * 1.25);
+
+  // Atmospheric lunar / eclipse corona glow
+  g.save(); g.globalCompositeOperation = 'lighter';
+  const ag = g.createRadialGradient(0, 0, mr * 0.45, 0, 0, mr * 2.05);
+  if (tier === 3) {
+    ag.addColorStop(0, 'rgba(130,248,255,.78)'); ag.addColorStop(0.45, 'rgba(155,75,255,.42)'); ag.addColorStop(1, 'rgba(0,0,0,0)');
+  } else if (tier === 2) {
+    ag.addColorStop(0, 'rgba(255,95,45,.76)'); ag.addColorStop(0.5, 'rgba(195,20,30,.36)'); ag.addColorStop(1, 'rgba(0,0,0,0)');
+  } else {
+    ag.addColorStop(0, 'rgba(165,225,255,.68)'); ag.addColorStop(0.5, 'rgba(70,130,235,.28)'); ag.addColorStop(1, 'rgba(0,0,0,0)');
+  }
+  g.fillStyle = ag; g.beginPath(); g.arc(0, 0, mr * 2.05, 0, 6.283); g.fill();
+
+  // Tier 3 Total Solar Eclipse: radiating astral corona flares + diamond-ring spark!
+  if (tier === 3) {
+    g.save(); g.rotate(t * 0.0008);
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * 6.283;
+      const rl = mr * (i % 2 ? 1.85 : 1.48);
+      g.strokeStyle = i % 2 ? 'rgba(148,248,255,.55)' : 'rgba(195,130,255,.45)';
+      g.lineWidth = i % 2 ? 4 : 2.2;
+      g.beginPath(); g.moveTo(Math.cos(a) * mr * 0.9, Math.sin(a) * mr * 0.9); g.lineTo(Math.cos(a) * rl, Math.sin(a) * rl); g.stroke();
+    }
+    g.restore();
+  }
+  g.restore();
+
+  if (tier === 1) {
+    // Crisp luminous Frost Crescent Moon (true crescent arc — no ugly dark circle stamped on top!)
+    const moonP = new Path2D();
+    moonP.arc(0, 0, mr, -Math.PI * 0.72, Math.PI * 0.62, false);
+    moonP.quadraticCurveTo(-mr * 0.08, mr * 0.14, Math.cos(-Math.PI * 0.72) * mr, Math.sin(-Math.PI * 0.72) * mr);
+    moonP.closePath();
+    const mg = g.createLinearGradient(-mr, -mr, mr, mr);
+    mg.addColorStop(0, '#ffffff'); mg.addColorStop(0.6, '#d6ecff'); mg.addColorStop(1, '#78b8f5');
+    g.fillStyle = mg; g.fill(moonP);
+    g.strokeStyle = '#ffffff'; g.lineWidth = 2; g.stroke(moonP);
+  } else if (tier === 2) {
+    // Ominous Crimson Bloodmoon with dramatic dark atmospheric cloud bands!
+    const moonP = new Path2D(); moonP.arc(0, 0, mr, 0, 6.283);
+    const mg = g.createRadialGradient(-mr * 0.25, -mr * 0.25, mr * 0.1, 0, 0, mr);
+    mg.addColorStop(0, '#ff6842'); mg.addColorStop(0.55, '#c81d25'); mg.addColorStop(1, '#520810');
+    g.fillStyle = mg; g.fill(moonP);
+    g.save(); g.clip(moonP);
+    g.fillStyle = 'rgba(42,4,10,.38)';
+    for (const [cx, cy, rx, ry] of [[-18, -16, 22, 16], [24, 10, 26, 18], [-8, 26, 20, 14]]) {
+      g.beginPath(); g.ellipse(cx, cy, rx, ry, 0.3, 0, 6.283); g.fill();
+    }
+    g.fillStyle = 'rgba(26,4,10,.65)';
+    g.beginPath(); g.ellipse(-18 + Math.sin(t * 0.002) * 8, mr * 0.34, mr * 1.1, mr * 0.16, -0.06, 0, 6.283); g.fill();
+    g.beginPath(); g.ellipse(22 - Math.sin(t * 0.002) * 8, -mr * 0.28, mr * 0.9, mr * 0.12, 0.05, 0, 6.283); g.fill();
+    g.restore();
+    g.strokeStyle = '#ffd26b'; g.lineWidth = 2.6; g.stroke(moonP);
+  } else {
+    // Tier 3 Pitch-Black Total Solar Eclipse with blazing cyan-violet corona & diamond-ring flash!
+    g.fillStyle = '#070317'; g.beginPath(); g.arc(0, 0, mr, 0, 6.283); g.fill();
+    g.save(); g.globalCompositeOperation = 'lighter';
+    g.strokeStyle = '#9cfaff'; g.lineWidth = 4.2; g.shadowColor = '#a855f7'; g.shadowBlur = 20;
+    g.beginPath(); g.arc(0, 0, mr, 0, 6.283); g.stroke();
+    // Diamond-ring solar flare at upper-right rim
+    const dx = mr * 0.72, dy = -mr * 0.68;
+    const dg = g.createRadialGradient(dx, dy, 0, dx, dy, mr * 0.48);
+    dg.addColorStop(0, '#ffffff'); dg.addColorStop(0.35, 'rgba(150,248,255,.9)'); dg.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = dg; g.beginPath(); g.arc(dx, dy, mr * 0.48, 0, 6.283); g.fill();
+    g.restore();
+  }
+  g.restore();
+}
 function paintWolf(g, x, y, s, rot, stride, bite = 0, tier = 1, t = 0) {
   const facingLeft = Math.cos(rot) < 0;
   let pitch = facingLeft ? Math.atan2(Math.sin(rot), -Math.cos(rot)) : rot;
-  pitch = Math.max(-0.55, Math.min(0.55, pitch * 0.5));
+  pitch = Math.max(-0.45, Math.min(0.45, pitch * 0.42));
   g.save(); g.translate(x, y);
   if (facingLeft) g.scale(-1, 1);
   g.rotate(pitch); g.scale(s, s);
@@ -1206,144 +1423,193 @@ function paintWolf(g, x, y, s, rot, stride, bite = 0, tier = 1, t = 0) {
 
   const P = tier === 3
     ? {
-      ink: '#0d0424', aura0: 'rgba(130,235,255,.5)', aura1: 'rgba(145,75,255,.28)',
-      coat0: '#4a3d8c', coat1: '#231754', coatSh: '#10082e', belly: '#c4b8f5',
-      mane0: '#98f4ff', mane1: '#6838d4', eye: '#7cf7ff', claw: '#98f4ff', armor: '#ffe278',
+      ink: '#09031c', aura0: 'rgba(130,240,255,.5)', aura1: 'rgba(145,75,255,.26)',
+      coat0: '#493c96', coat1: '#1e144f', coatSh: '#0c0626', belly: '#c9c2ff',
+      mane0: '#98f4ff', mane1: '#6535d6', eye: '#7cf7ff', claw: '#98f4ff', rune: '#8cfaff',
     }
     : tier === 2
       ? {
-        ink: '#2b050a', aura0: 'rgba(255,80,55,.5)', aura1: 'rgba(255,175,60,.24)',
-        coat0: '#8f242c', coat1: '#4a1018', coatSh: '#24060a', belly: '#f0cfc0',
-        mane0: '#ff9a3c', mane1: '#c41e2e', eye: '#ffdf4d', claw: '#ffd966', armor: '#ffd254',
+        ink: '#240408', aura0: 'rgba(255,75,45,.5)', aura1: 'rgba(255,165,45,.24)',
+        coat0: '#99202a', coat1: '#450d14', coatSh: '#210408', belly: '#f2cfc2',
+        mane0: '#ff9638', mane1: '#c41c2c', eye: '#ffdf4d', claw: '#ffd966', rune: '#ffb84d',
       }
       : {
-        ink: '#0e1726', aura0: 'rgba(140,210,255,.42)', aura1: 'rgba(70,130,240,.2)',
-        coat0: '#7f98b8', coat1: '#3c5170', coatSh: '#1c283d', belly: '#e8f0fa',
-        mane0: '#d8e8fa', mane1: '#597499', eye: '#6ee7ff', claw: '#e0f4ff', armor: '#9cb5d4',
+        ink: '#0d1626', aura0: 'rgba(135,215,255,.42)', aura1: 'rgba(70,130,240,.2)',
+        coat0: '#829fc2', coat1: '#384e6e', coatSh: '#172338', belly: '#edf4fc',
+        mane0: '#e0efff', mane1: '#547096', eye: '#7cf4ff', claw: '#e0f4ff', rune: '#a8dcff',
       };
 
   // Predatory anime aura
   g.save(); g.globalCompositeOperation = 'lighter';
-  const ag = g.createRadialGradient(0, -4, 12, 0, -4, tier >= 2 ? 124 : 90);
+  const ag = g.createRadialGradient(4, -6, 14, 4, -6, tier >= 2 ? 132 : 98);
   ag.addColorStop(0, P.aura0); ag.addColorStop(0.55, P.aura1); ag.addColorStop(1, 'rgba(0,0,0,0)');
-  g.fillStyle = ag; g.beginPath(); g.arc(0, -4, tier >= 2 ? 124 : 90, 0, 6.283); g.fill();
+  g.fillStyle = ag; g.beginPath(); g.arc(4, -6, tier >= 2 ? 132 : 98, 0, 6.283); g.fill();
   g.restore();
 
-  // Shattering celestial chains trailing off Fenrir in Tier 3!
+  // Tier 3 Shattering 3D Metallic Celestial Chains (interlocked forged links aligned smoothly along a curved whip spline!)
   if (tier === 3) {
-    g.save(); g.strokeStyle = '#ffe278'; g.lineWidth = 2.6;
-    for (const [sy, ph] of [[-12, 0], [18, 2.1]]) {
+    g.save();
+    for (const [sy, ph] of [[-12, 0], [16, 2.2]]) {
+      const linkPos = [];
+      for (let i = 0; i <= 6; i++) linkPos.push([-26 - i * 14, sy + Math.sin(t * 0.012 + i * 0.65 + ph) * 7]);
       for (let i = 0; i < 6; i++) {
-        const cx = -34 - i * 16, cy = sy + Math.sin(t * 0.014 + i * 0.9 + ph) * 10;
-        g.beginPath(); g.ellipse(cx, cy, 8, 4.5, (i % 2 ? 0.35 : -0.35), 0, 6.283); g.stroke();
+        const [x0, y0] = linkPos[i], [x1, y1] = linkPos[i + 1];
+        const cx = (x0 + x1) * 0.5, cy = (y0 + y1) * 0.5;
+        const ang = Math.atan2(y1 - y0, x1 - x0);
+        g.save(); g.translate(cx, cy); g.rotate(ang);
+        if (i % 2 === 0) {
+          g.strokeStyle = '#09031c'; g.lineWidth = 5.6; g.beginPath(); g.ellipse(0, 0, 9.5, 4.4, 0, 0, 6.283); g.stroke();
+          g.strokeStyle = '#ffe278'; g.lineWidth = 2.8; g.beginPath(); g.ellipse(0, 0, 9.5, 4.4, 0, 0, 6.283); g.stroke();
+          g.strokeStyle = '#fff8dc'; g.lineWidth = 1.1; g.beginPath(); g.ellipse(0, -1, 7.5, 2.4, 0, Math.PI, 6.283); g.stroke();
+        } else {
+          g.fillStyle = '#e6ad35'; g.strokeStyle = '#09031c'; g.lineWidth = 1.5;
+          g.beginPath(); g.roundRect ? g.roundRect(-8.5, -2.3, 17, 4.6, 2) : g.rect(-8.5, -2.3, 17, 4.6); g.fill(); g.stroke();
+        }
+        g.restore();
       }
     }
     g.restore();
   }
 
-  // Sweeping jagged wolf tail
+  // Flowing windswept plume wolf tail
   const sw = Math.sin(t * 0.014) * 10;
   const tail = new Path2D();
   tail.moveTo(-28, 2);
-  tail.quadraticCurveTo(-68, -14 + sw, -104, -2 + sw);
-  tail.lineTo(-84, 6 + sw); tail.lineTo(-96, 16 + sw);
-  tail.quadraticCurveTo(-60, 20 + sw * 0.5, -26, 12);
+  tail.bezierCurveTo(-56, -18 + sw, -84, -14 + sw, -116, -2 + sw);
+  tail.lineTo(-92, 6 + sw); tail.lineTo(-104, 17 + sw);
+  tail.bezierCurveTo(-72, 22 + sw * 0.5, -44, 18, -26, 13);
   tail.closePath();
-  const tg = g.createLinearGradient(-28, 4, -102, 4);
-  tg.addColorStop(0, P.coat0); tg.addColorStop(0.6, P.mane1); tg.addColorStop(1, P.mane0);
-  g.fillStyle = tg; g.fill(tail); g.strokeStyle = P.ink; g.lineWidth = 1.7; g.stroke(tail);
+  const tg = g.createLinearGradient(-28, 4, -112, 4);
+  tg.addColorStop(0, P.coat0); tg.addColorStop(0.55, P.mane1); tg.addColorStop(1, P.mane0);
+  g.fillStyle = tg; g.fill(tail); g.strokeStyle = P.ink; g.lineWidth = 1.75; g.stroke(tail);
 
-  // Powerful Lunging Torso & Hind Leg
-  const leap = Math.sin(stride) * 8;
-  g.fillStyle = P.coat1; g.strokeStyle = P.ink; g.lineWidth = 1.7;
-  g.beginPath(); g.moveTo(-18, 10); g.quadraticCurveTo(-42, 30 + leap, -58, 36 + leap); g.lineTo(-48, 42 + leap); g.quadraticCurveTo(-24, 30 + leap, -4, 16); g.closePath(); g.fill(); g.stroke();
+  // Muscular Coiled Direwolf Torso & Hind Leg
+  const leap = Math.sin(stride) * 7;
+  g.fillStyle = P.coat1; g.strokeStyle = P.ink; g.lineWidth = 1.75;
+  g.beginPath(); g.moveTo(-18, 8); g.quadraticCurveTo(-44, 30 + leap, -62, 38 + leap); g.lineTo(-50, 44 + leap); g.quadraticCurveTo(-24, 31 + leap, -4, 16); g.closePath(); g.fill(); g.stroke();
 
   const torso = new Path2D();
-  torso.moveTo(24, -22);
-  torso.bezierCurveTo(44, -12, 42, 12, 24, 20);
-  torso.bezierCurveTo(2, 24, -22, 18, -36, 6);
-  torso.bezierCurveTo(-24, -12, -2, -24, 24, -22);
+  torso.moveTo(26, -22);
+  torso.bezierCurveTo(46, -11, 44, 12, 24, 21);
+  torso.bezierCurveTo(0, 26, -24, 18, -38, 6);
+  torso.bezierCurveTo(-26, -14, -2, -25, 26, -22);
   torso.closePath();
   const bg = g.createLinearGradient(28, -22, -26, 22);
-  bg.addColorStop(0, P.coat0); bg.addColorStop(0.6, P.coat1); bg.addColorStop(1, P.coatSh);
+  bg.addColorStop(0, P.coat0); bg.addColorStop(0.58, P.coat1); bg.addColorStop(1, P.coatSh);
   g.fillStyle = bg; g.fill(torso);
   g.save(); g.clip(torso);
-  g.fillStyle = P.belly; g.globalAlpha = 0.65;
-  g.beginPath(); g.moveTo(36, 6); g.quadraticCurveTo(6, 20, -34, 8); g.lineTo(-34, 32); g.lineTo(40, 32); g.closePath(); g.fill();
+  g.fillStyle = P.belly; g.globalAlpha = 0.62;
+  g.beginPath(); g.moveTo(38, 6); g.quadraticCurveTo(6, 22, -36, 8); g.lineTo(-36, 34); g.lineTo(42, 34); g.closePath(); g.fill();
+  // Glowing Fenrir / Alpha flank rune stripes!
+  if (tier >= 2) {
+    g.strokeStyle = P.rune; g.globalAlpha = 0.85; g.lineWidth = 2.4;
+    g.beginPath(); g.moveTo(-6, -12); g.lineTo(-18, 2); g.moveTo(4, -14); g.lineTo(-8, 4); g.stroke();
+  }
   g.restore();
   g.strokeStyle = P.ink; g.lineWidth = 1.9; g.stroke(torso);
 
-  // Muscular Front Forelegs + Blazing Energy Claws reaching forward
-  for (const [ox, oy, sc2] of [[22, 10, 1], [10, 16, 0.88]]) {
+  // Muscular Lunging Forelegs + Energy-Wreathed Razor Claws
+  for (const [ox, oy, sc2] of [[24, 10, 1], [11, 17, 0.88]]) {
     g.save(); g.translate(ox, oy); g.scale(sc2, sc2);
-    g.fillStyle = P.coat0; g.strokeStyle = P.ink; g.lineWidth = 1.7;
-    g.beginPath(); g.moveTo(-6, -4); g.quadraticCurveTo(16, 8 - leap * 0.5, 34, 18 - leap * 0.5); g.lineTo(26, 25 - leap * 0.5); g.quadraticCurveTo(6, 15 - leap * 0.5, -10, 6); g.closePath(); g.fill(); g.stroke();
-    // 3 glowing curved claws
-    g.fillStyle = P.claw; g.strokeStyle = P.ink; g.lineWidth = 1.1;
+    g.fillStyle = P.coat0; g.strokeStyle = P.ink; g.lineWidth = 1.75;
+    g.beginPath(); g.moveTo(-6, -5); g.quadraticCurveTo(18, 8 - leap * 0.5, 36, 19 - leap * 0.5); g.lineTo(27, 27 - leap * 0.5); g.quadraticCurveTo(6, 16 - leap * 0.5, -10, 6); g.closePath(); g.fill(); g.stroke();
+    // 3 sweeping energy-wreathed curved wolf claws
+    g.save(); g.shadowColor = P.claw; g.shadowBlur = 10;
+    g.fillStyle = P.claw; g.strokeStyle = P.ink; g.lineWidth = 1.15;
     for (let c = 0; c < 3; c++) {
-      const cy = 17 - leap * 0.5 + c * 3.5;
-      g.beginPath(); g.moveTo(28, cy); g.quadraticCurveTo(38, cy - 1, 44, cy + 5); g.quadraticCurveTo(35, cy + 4, 26, cy + 3); g.closePath(); g.fill(); g.stroke();
+      const cy = 17 - leap * 0.5 + c * 3.8;
+      g.beginPath(); g.moveTo(29, cy); g.quadraticCurveTo(42, cy - 1, 50, cy + 7); g.quadraticCurveTo(38, cy + 5, 27, cy + 3.5); g.closePath(); g.fill(); g.stroke();
     }
+    g.restore();
     g.restore();
   }
 
-  // Jagged Spiky Anime Shoulder Mane + Tier 2/3 Armor Pauldron
+  // Unified Sweeping Windswept Anime Wolf Mane (single organic multi-tuft fur collar with cel-shadow depth!)
   const mane = new Path2D();
-  mane.moveTo(14, -26);
-  mane.lineTo(-6, -34); mane.lineTo(2, -22);
-  mane.lineTo(-18, -24); mane.lineTo(-8, -12);
-  mane.lineTo(-22, -4); mane.lineTo(-6, 4);
-  mane.lineTo(8, 16); mane.lineTo(24, 12); mane.lineTo(34, -8);
+  mane.moveTo(18, -26);
+  mane.quadraticCurveTo(-2, -39, -22, -34);
+  mane.lineTo(-8, -21);
+  mane.quadraticCurveTo(-24, -22, -35, -12);
+  mane.lineTo(-14, -7);
+  mane.quadraticCurveTo(-28, 2, -26, 12);
+  mane.lineTo(-8, 8);
+  mane.quadraticCurveTo(-12, 20, 0, 24);
+  mane.lineTo(14, 15);
+  mane.quadraticCurveTo(28, 12, 34, -8);
   mane.closePath();
-  const mg = g.createLinearGradient(28, -26, -18, 12);
-  mg.addColorStop(0, P.mane0); mg.addColorStop(1, P.mane1);
-  g.fillStyle = mg; g.fill(mane); g.strokeStyle = P.ink; g.lineWidth = 1.8; g.stroke(mane);
-  if (tier >= 2) {
-    g.fillStyle = P.armor; g.strokeStyle = P.ink; g.lineWidth = 1.5;
-    g.beginPath(); g.moveTo(6, -14); g.lineTo(24, -18); g.lineTo(28, -4); g.lineTo(14, 4); g.lineTo(0, -4); g.closePath(); g.fill(); g.stroke();
-  }
+  const mg = g.createLinearGradient(28, -26, -32, 16);
+  mg.addColorStop(0, P.mane0); mg.addColorStop(0.55, P.mane1); mg.addColorStop(1, P.coatSh);
+  g.fillStyle = mg; g.fill(mane);
+  g.save(); g.clip(mane);
+  g.fillStyle = P.coatSh; g.globalAlpha = 0.45;
+  g.beginPath(); g.moveTo(28, 2); g.quadraticCurveTo(0, 14, -36, 6); g.lineTo(-36, 30); g.lineTo(36, 30); g.closePath(); g.fill();
+  g.globalAlpha = 0.72; g.strokeStyle = P.mane0; g.lineWidth = 2.2;
+  g.beginPath(); g.moveTo(18, -22); g.quadraticCurveTo(-2, -30, -18, -31); g.moveTo(16, -12); g.quadraticCurveTo(-8, -15, -28, -11); g.stroke();
+  g.restore();
+  g.strokeStyle = P.ink; g.lineWidth = 1.8; g.stroke(mane);
 
-  // Fierce Snarling Anime Wolf Head
-  g.save(); g.translate(32, -20);
-  // Swept-back pointed wolf ears
-  for (const [ex, tx, ty] of [[-14, -28, -38], [-2, -10, -42]]) {
-    g.fillStyle = P.coat0; g.strokeStyle = P.ink; g.lineWidth = 1.7;
-    g.beginPath(); g.moveTo(ex - 5, -6); g.lineTo(tx, ty); g.lineTo(ex + 8, -10); g.closePath(); g.fill(); g.stroke();
+  // Fierce Snarling Solo-Leveling Anime Wolf Head
+  g.save(); g.translate(33, -21);
+  // Swept-back sharp wolf ears with inner tufts
+  for (const [ex, tx, ty] of [[-15, -34, -44], [-1, -13, -48]]) {
+    g.fillStyle = P.coat0; g.strokeStyle = P.ink; g.lineWidth = 1.75;
+    g.beginPath(); g.moveTo(ex - 6, -6); g.quadraticCurveTo(ex - 10, -26, tx, ty); g.quadraticCurveTo(ex + 6, -24, ex + 9, -10); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = P.mane0; g.beginPath(); g.moveTo(ex - 2, -8); g.lineTo(tx + 5, ty + 11); g.lineTo(ex + 5, -10); g.closePath(); g.fill();
   }
-  // Open snarling jaw + razor fangs
-  const jawOpen = 0.25 + bite * 0.42;
-  g.save(); g.translate(10, 4); g.rotate(jawOpen);
-  g.fillStyle = P.coat1; g.strokeStyle = P.ink; g.lineWidth = 1.6;
-  g.beginPath(); g.moveTo(-4, 0); g.lineTo(26, 2); g.quadraticCurveTo(22, 10, 0, 9); g.closePath(); g.fill(); g.stroke();
-  g.fillStyle = '#fff';
-  for (const fx of [12, 18, 23]) { g.beginPath(); g.moveTo(fx - 2, 2); g.lineTo(fx, -5); g.lineTo(fx + 2, 2); g.closePath(); g.fill(); }
+  // Tier 3 Crystalline Ice-Crown Horns piercing back from Fenrir's brow
+  if (tier === 3) {
+    g.fillStyle = '#9cfaff'; g.strokeStyle = P.ink; g.lineWidth = 1.5;
+    g.beginPath(); g.moveTo(2, -17); g.lineTo(-18, -42); g.lineTo(10, -19); g.closePath(); g.fill(); g.stroke();
+  }
+  // Open snarling lower jaw + crimson inner maw + curved razor fangs
+  const jawOpen = 0.28 + bite * 0.42;
+  g.save(); g.translate(9, 4); g.rotate(jawOpen);
+  g.fillStyle = tier === 3 ? '#2c1466' : '#6e0d1c';
+  g.beginPath(); g.moveTo(-4, -3); g.lineTo(24, 1); g.lineTo(0, 6); g.closePath(); g.fill();
+  g.fillStyle = P.coat1; g.strokeStyle = P.ink; g.lineWidth = 1.65;
+  g.beginPath(); g.moveTo(-6, 0); g.lineTo(29, 2); g.quadraticCurveTo(23, 11, -2, 10); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = '#fff'; g.strokeStyle = P.ink; g.lineWidth = 1;
+  for (const [fx, fl] of [[13, 6], [20, 7.5], [25, 6]]) { g.beginPath(); g.moveTo(fx - 2, 2); g.lineTo(fx + 1, 2 - fl); g.lineTo(fx + 2.4, 2); g.closePath(); g.fill(); g.stroke(); }
   g.restore();
 
-  // Upper skull & snarling snout
+  // Sculpted angular snarling wolf skull + curved cheek fur tufts
   const skull = new Path2D();
-  skull.moveTo(-16, 8);
-  skull.bezierCurveTo(-18, -10, -6, -21, 12, -18);
-  skull.lineTo(38, -8); skull.quadraticCurveTo(42, -3, 36, 3);
-  skull.lineTo(14, 5); skull.lineTo(4, 13); skull.lineTo(-10, 14);
+  skull.moveTo(-18, 9);
+  skull.bezierCurveTo(-20, -10, -6, -23, 13, -19);
+  skull.lineTo(43, -8); skull.quadraticCurveTo(46, -2, 39, 3);
+  skull.lineTo(15, 5); skull.lineTo(6, 15); skull.lineTo(-3, 11); skull.lineTo(-12, 17);
   skull.closePath();
-  const sg = g.createLinearGradient(12, -20, -8, 12);
-  sg.addColorStop(0, P.coat0); sg.addColorStop(1, P.coat1);
-  g.fillStyle = sg; g.fill(skull); g.strokeStyle = P.ink; g.lineWidth = 1.8; g.stroke(skull);
-  // Upper fangs
-  g.fillStyle = '#fff'; g.strokeStyle = P.ink; g.lineWidth = 1;
-  for (const [fx, fl] of [[24, 7], [30, 8.5], [18, 5]]) { g.beginPath(); g.moveTo(fx - 2.2, 3); g.lineTo(fx, 3 + fl); g.lineTo(fx + 2.2, 3); g.closePath(); g.fill(); g.stroke(); }
-  g.fillStyle = P.ink; g.beginPath(); g.ellipse(38, -5.5, 3.2, 2.3, 0.2, 0, 6.283); g.fill();
+  const sg = g.createLinearGradient(14, -22, -8, 14);
+  sg.addColorStop(0, P.coat0); sg.addColorStop(0.68, P.coat1); sg.addColorStop(1, P.coatSh);
+  g.fillStyle = sg; g.fill(skull);
+  // Crisp anime muzzle highlight ridge
+  g.save(); g.clip(skull);
+  g.strokeStyle = P.mane0; g.globalAlpha = 0.5; g.lineWidth = 2.6;
+  g.beginPath(); g.moveTo(10, -16); g.lineTo(40, -7); g.stroke();
+  g.restore();
+  g.strokeStyle = P.ink; g.lineWidth = 1.85; g.stroke(skull);
 
-  // Razor-sharp glowing wolf eye under furrowed brow
+  // Curved upper canines + dark wolf nose
+  g.fillStyle = '#fff'; g.strokeStyle = P.ink; g.lineWidth = 1.05;
+  for (const [fx, fl] of [[25, 8], [32, 9.5], [18, 5.5]]) { g.beginPath(); g.moveTo(fx - 2.3, 3); g.lineTo(fx - 0.5, 3 + fl); g.lineTo(fx + 2.3, 3); g.closePath(); g.fill(); g.stroke(); }
+  g.fillStyle = P.ink; g.beginPath(); g.ellipse(42, -5.5, 3.4, 2.3, 0.2, 0, 6.283); g.fill();
+
+  // Intense glowing wolf eye + iconic anime berserk trailing eye-light streak!
   g.save(); g.globalCompositeOperation = 'lighter';
-  const eg = g.createRadialGradient(11, -7, 0, 11, -7, 12);
+  const eg = g.createRadialGradient(13, -7, 0, 13, -7, 14);
   eg.addColorStop(0, '#fff'); eg.addColorStop(0.45, P.eye); eg.addColorStop(1, 'rgba(0,0,0,0)');
-  g.fillStyle = eg; g.beginPath(); g.arc(11, -7, 12, 0, 6.283); g.fill(); g.restore();
+  g.fillStyle = eg; g.beginPath(); g.arc(13, -7, 14, 0, 6.283); g.fill();
+  // Trailing luminous berserk eye-light ribbon streaming backward!
+  const elg = g.createLinearGradient(13, -7, -38, -22);
+  elg.addColorStop(0, '#ffffff'); elg.addColorStop(0.35, P.eye); elg.addColorStop(1, 'rgba(0,0,0,0)');
+  g.strokeStyle = elg; g.lineWidth = tier === 3 ? 4.2 : 3.2;
+  g.beginPath(); g.moveTo(13, -7); g.quadraticCurveTo(-8, -14, -36, -21 + Math.sin(t * 0.02) * 3); g.stroke();
+  g.restore();
   g.fillStyle = P.eye; g.strokeStyle = P.ink; g.lineWidth = 1.3;
-  g.beginPath(); g.moveTo(3, -10); g.lineTo(18, -6); g.lineTo(6, -3.5); g.closePath(); g.fill(); g.stroke();
-  g.fillStyle = '#fff'; g.beginPath(); g.arc(10.5, -7, 1.4, 0, 6.283); g.fill();
-  g.strokeStyle = P.ink; g.lineWidth = 2.4;
-  g.beginPath(); g.moveTo(1, -11.5); g.lineTo(20, -6.5); g.stroke();
+  g.beginPath(); g.moveTo(3, -10.5); g.lineTo(20, -6); g.lineTo(7, -3.5); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = '#fff'; g.beginPath(); g.arc(12, -7, 1.5, 0, 6.283); g.fill();
+  g.strokeStyle = P.ink; g.lineWidth = 2.6;
+  g.beginPath(); g.moveTo(1, -12); g.lineTo(22, -6.5); g.stroke();
   g.restore();
 
   g.restore();
@@ -2816,200 +3082,227 @@ async function runShowdown(res) {
         from = tdoc();
         await wait(ti < shown.length - 1 ? 520 : 760);
       } else if (style === 'katana') {
-        // Tier 1: Sakura Iaijutsu. Tier 2: Twin-Moon Cross Slash. Tier 3: Dimension Judgment Cut (7-slash mirror sphere + delayed sheathe shatter!)
-        const goal = tdoc(), T0 = vp(goal), F0 = vp(from);
-        const K = { x: from.x, y: from.y, s: 0.45, ang: Math.atan2(goal.y - from.y, goal.x - from.x), draw: 0, a: 1, kanji: 0, sphere: 0 };
-        const petals = [], cuts = [];
+        // Tier 1: Sakura Iaijutsu (Sakura Moon + curved Demon Slayer sakura crescent wave + blooming petals + glowing '斬').
+        // Tier 2: Twin-Moon Cross Slash (Crimson Eclipse + twin interlocking fiery crescent waves + ink splatter).
+        // Tier 3: Dimension Judgment Cut (Cracked reality-glass mirror sphere + 4 astral crescent waves + gleaming katana!).
+        const goal = tdoc(), F0 = vp(from);
+        const K = { x: from.x, y: from.y, s: 0.45, ang: -0.52, draw: 0, a: 1, kanji: 0, moon: 0, arcs: 0 };
+        const petals = [], shards = [];
         const pCols = tier === 3 ? ['#e2c4ff', '#8cfaff', '#fff'] : tier === 2 ? ['#ff5757', '#ffd666', '#ffb4a2'] : ['#ffb3cf', '#ffe0ec', '#ff7aa8'];
         const spawnPetals = (x, y, n, spd = 220) => {
           for (let i = 0; i < n; i++) {
             const a = rnd(0, 6.283), v = rnd(spd * 0.25, spd);
-            petals.push({ x: x + rnd(-26, 26), y: y + rnd(-22, 22), vx: Math.cos(a) * v, vy: Math.sin(a) * v - rnd(20, 90), rot: rnd(0, 6.28), vr: rnd(-6, 6), sz: rnd(6, 12), col: pCols[i % pCols.length], life: rnd(0.7, 1.5) });
+            petals.push({ x: x + rnd(-34, 34), y: y + rnd(-28, 28), vx: Math.cos(a) * v, vy: Math.sin(a) * v - rnd(20, 90), rot: rnd(0, 6.28), vr: rnd(-6, 6), sz: rnd(6, 12), col: pCols[i % pCols.length], life: rnd(0.75, 1.5) });
           }
         };
+        // Pre-seeded reality-glass crack shards clipped cleanly inside Tier 3 Judgment Cut sphere
+        for (let i = 0; i < 8; i++) {
+          const a = (i / 8) * 6.283 + 0.2;
+          shards.push({ a, r0: 36 + (i % 3) * 16, r1: 108 + (i % 2) * 10, w: 0.22 });
+        }
         let lastKt = performance.now();
         const dropKatana = E.layer((g) => {
           const now = performance.now(), dt = Math.min(0.05, (now - lastKt) / 1000); lastKt = now;
           const v = vp(K), tv = vp(tdoc());
-          // Tier 3 violet dimension-judgment mirror sphere around target
-          if (K.sphere > 0.02) {
-            g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = K.sphere;
-            const sr = 122 * K.sphere;
-            const sg = g.createRadialGradient(tv.x, tv.y, 10, tv.x, tv.y, sr);
-            sg.addColorStop(0, 'rgba(30,8,65,.78)'); sg.addColorStop(0.75, 'rgba(155,85,255,.35)'); sg.addColorStop(1, 'rgba(120,245,255,0)');
-            g.fillStyle = sg; g.beginPath(); g.arc(tv.x, tv.y, sr, 0, 6.283); g.fill();
-            g.strokeStyle = 'rgba(155,245,255,.9)'; g.lineWidth = 2.6; g.beginPath(); g.arc(tv.x, tv.y, sr * 0.94, 0, 6.283); g.stroke();
-            g.restore();
-          }
-          // Glowing ink kanji seal ('斬') behind the unsheathing blade
-          if (K.kanji > 0.02) {
-            g.save(); g.globalAlpha = K.kanji * 0.72; g.translate(v.x, v.y - 12);
-            g.font = '900 76px serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-            g.fillStyle = tier === 3 ? '#c084ff' : tier === 2 ? '#ff5e4d' : '#ff99bd';
-            g.shadowColor = g.fillStyle; g.shadowBlur = 22;
-            g.fillText('斬', 0, 0); g.restore();
-          }
-          // Glowing suspended anime cut lines awaiting the sheathe *click*!
-          if (cuts.length) {
-            g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
-            for (const c of cuts) {
-              const ca = Math.cos(c.a), sa = Math.sin(c.a);
-              const x0 = tv.x + c.ox - ca * c.len, y0 = tv.y + c.oy - sa * c.len;
-              const x1 = tv.x + c.ox + ca * c.len, y1 = tv.y + c.oy + sa * c.len;
-              g.strokeStyle = tier === 3 ? 'rgba(175,115,255,.78)' : tier === 2 ? 'rgba(255,85,65,.78)' : 'rgba(255,155,195,.75)';
-              g.lineWidth = c.w * 2.4; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
-              g.strokeStyle = '#ffffff'; g.lineWidth = c.w * 0.65; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+
+          // Atmospheric Samurai Moon / Crimson Eclipse / Cracked Dimension Sphere behind the loser's card
+          if (K.moon > 0.02) {
+            const sr = (tier === 3 ? 132 : tier === 2 ? 124 : 112) * (0.55 + 0.45 * K.moon);
+            g.save(); g.globalAlpha = K.moon * 0.94;
+            const sg = g.createRadialGradient(tv.x, tv.y, sr * 0.1, tv.x, tv.y, sr);
+            if (tier === 3) {
+              sg.addColorStop(0, 'rgba(18,5,48,.88)'); sg.addColorStop(0.7, 'rgba(92,30,190,.42)'); sg.addColorStop(1, 'rgba(120,248,255,0)');
+            } else if (tier === 2) {
+              sg.addColorStop(0, 'rgba(46,6,12,.84)'); sg.addColorStop(0.68, 'rgba(185,24,36,.38)'); sg.addColorStop(1, 'rgba(255,140,40,0)');
+            } else {
+              sg.addColorStop(0, 'rgba(34,12,28,.76)'); sg.addColorStop(0.68, 'rgba(215,90,140,.28)'); sg.addColorStop(1, 'rgba(255,190,220,0)');
             }
+            g.fillStyle = sg; g.beginPath(); g.arc(tv.x, tv.y, sr, 0, 6.283); g.fill();
+            // Crisp calligraphic brush circle rim
+            g.save(); g.globalCompositeOperation = 'lighter';
+            g.strokeStyle = tier === 3 ? 'rgba(148,248,255,.92)' : tier === 2 ? 'rgba(255,195,95,.88)' : 'rgba(255,185,215,.85)';
+            g.lineWidth = tier === 3 ? 2.6 : 2.2;
+            g.beginPath(); g.arc(tv.x, tv.y, sr * 0.92, 0.25, 6.0); g.stroke();
+            // Tier 3 faceted cracked-mirror reality panes clipped strictly inside the Judgment Sphere!
+            if (tier === 3) {
+              g.save(); g.beginPath(); g.arc(tv.x, tv.y, sr * 0.91, 0, 6.283); g.clip();
+              for (const sh of shards) {
+                g.fillStyle = 'rgba(190,145,255,.16)';
+                g.strokeStyle = 'rgba(148,248,255,.68)'; g.lineWidth = 1.25;
+                g.beginPath();
+                g.moveTo(tv.x + Math.cos(sh.a) * sh.r0, tv.y + Math.sin(sh.a) * sh.r0);
+                g.lineTo(tv.x + Math.cos(sh.a - sh.w) * sh.r1, tv.y + Math.sin(sh.a - sh.w) * sh.r1);
+                g.lineTo(tv.x + Math.cos(sh.a + sh.w * 0.7) * sh.r1 * 0.94, tv.y + Math.sin(sh.a + sh.w * 0.7) * sh.r1 * 0.94);
+                g.closePath(); g.fill(); g.stroke();
+              }
+              g.restore();
+            }
+            g.restore(); g.restore();
+          }
+
+          // Glowing Calligraphic Brush Kanji ('斬' / '滅' / '絶') behind the slash arcs!
+          if (K.kanji > 0.02) {
+            g.save(); g.globalAlpha = K.kanji * 0.82; g.translate(tv.x, tv.y - 6);
+            g.font = '900 84px serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+            g.fillStyle = tier === 3 ? '#d8b4fe' : tier === 2 ? '#ffd260' : '#ffb8d6';
+            g.shadowColor = tier === 3 ? '#9333ea' : tier === 2 ? '#ef4444' : '#ff5c93'; g.shadowBlur = 24;
+            g.fillText(tier === 3 ? '絶' : tier === 2 ? '滅' : '斬', 0, 0);
             g.restore();
           }
-          // Drifting sakura petals / prism shards
+
+          // Demon Slayer / Vergil Sweeping Tapered Curved Crescent Slash Waves!
+          if (K.arcs > 0.02) {
+            const p = Math.min(1, K.arcs);
+            if (tier === 1) {
+              paintKatanaArc(g, tv.x - 6, tv.y + 8, 108, -2.55, -2.55 + 3.25 * p, 28, 1, now);
+              paintKatanaArc(g, tv.x + 8, tv.y - 10, 82, 0.45, 0.45 + 2.35 * p, 16, 1, now);
+            } else if (tier === 2) {
+              paintKatanaArc(g, tv.x - 10, tv.y + 6, 118, -2.65, -2.65 + 3.45 * p, 34, 2, now);
+              paintKatanaArc(g, tv.x + 12, tv.y - 6, 102, 0.42, 0.42 + 3.35 * p, 30, 2, now);
+              paintKatanaArc(g, tv.x, tv.y, 76, -1.2, -1.2 + 2.6 * p, 18, 2, now);
+            } else {
+              paintKatanaArc(g, tv.x - 8, tv.y + 6, 126, -2.7, -2.7 + 3.6 * p, 34, 3, now);
+              paintKatanaArc(g, tv.x + 10, tv.y - 8, 112, 0.35, 0.35 + 3.55 * p, 30, 3, now);
+              paintKatanaArc(g, tv.x - 4, tv.y - 4, 90, -1.1, -1.1 + 3.1 * p, 22, 3, now);
+              paintKatanaArc(g, tv.x + 6, tv.y + 10, 74, 1.9, 1.9 + 2.8 * p, 18, 3, now);
+            }
+          }
+
+          // Drifting sakura petals / fiery maple sparks / prism shards
           for (let i = petals.length - 1; i >= 0; i--) {
             const p = petals[i]; p.life -= dt; if (p.life <= 0) { petals.splice(i, 1); continue; }
-            p.vx *= 0.96; p.vy = p.vy * 0.96 + 75 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt;
+            p.vx *= 0.96; p.vy = p.vy * 0.96 + 65 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt;
             g.save(); g.globalAlpha = Math.min(1, p.life * 2); g.translate(p.x, p.y); g.rotate(p.rot);
             g.fillStyle = p.col; g.beginPath(); g.moveTo(p.sz, 0); g.quadraticCurveTo(0, -p.sz * 0.55, -p.sz * 0.7, 0); g.quadraticCurveTo(0, p.sz * 0.55, p.sz, 0); g.closePath(); g.fill();
             g.restore();
           }
+
           if (K.a > 0.01) {
             g.save(); g.globalAlpha = K.a;
             paintKatana(g, v.x, v.y, K.s, K.ang, K.draw, tier, now);
             g.restore();
           }
         });
-        // Beat 1: Unsheathe katana cleanly out of the card seal with sakura petals
-        spawnPetals(F0.x, F0.y, 16 + tier * 6, 200);
+
+        // Beat 1: Unsheathe gleaming curved katana cleanly out of the card seal as the Samurai Moon opens!
+        spawnPetals(F0.x, F0.y, 18 + tier * 6, 220);
         SND.play('chime');
-        await tween(440, (k) => {
+        await tween(420, (k) => {
           const e = ease(k);
-          K.draw = e; K.s = (0.48 + 0.58 * e) * (1 + (tier - 1) * 0.1);
-          K.kanji = Math.sin(k * Math.PI);
-          if (k > 0.4 && cardSeals.length) for (const s of cardSeals) s.open = Math.max(0, 1 - (k - 0.4) / 0.5);
+          K.draw = e; K.s = (0.52 + 0.54 * e) * (1 + (tier - 1) * 0.08);
+          K.moon = Math.min(1, k * 1.45);
+          K.kanji = Math.min(1, k * 1.6);
+          if (k > 0.4 && cardSeals.length) for (const s of cardSeals) s.open = Math.max(0, 1 - (k - 0.4) / 0.45);
         });
-        closeCardSeals(140);
-        // Beat 2: Blinding Iaijutsu flash-step dash across the target!
-        const dashDir = Math.atan2(goal.y - from.y, goal.x - from.x);
-        const endX = goal.x + Math.cos(dashDir) * 140, endY = goal.y + Math.sin(dashDir) * 95;
+        closeCardSeals(120);
+        // Beat 2: Blinding diagonal Iaijutsu flash-sweep across the target carving curved Demon Slayer crescent waves!
+        const endX = goal.x + 28, endY = goal.y - 14;
         SND.play('whistle');
         const sx0 = K.x, sy0 = K.y;
-        await tween(260, (k) => {
-          const e = Math.pow(k, 0.7);
+        await tween(340, (k) => {
+          const e = ease(k);
           K.x = sx0 + (endX - sx0) * e; K.y = sy0 + (endY - sy0) * e;
-          K.ang = dashDir; follow(K.y, 0.35);
+          K.ang = -0.58 + 0.14 * e;
+          K.arcs = Math.min(1, Math.max(0, (k - 0.15) / 0.72));
+          K.moon = 1; K.kanji = 1;
+          follow(K.y, 0.3);
           const v = vp(K); E.speed(v.x, v.y, endX - sx0, endY - sy0, 5 + tier * 2);
-          if (tier === 3) K.sphere = Math.min(1, k * 2.2);
         });
         const T = vp(tdoc());
-        const sCol = tier === 3 ? [195, 130, 255] : tier === 2 ? [255, 110, 90] : [255, 185, 215];
-        const cutSpecs = tier === 3
-          ? [[-0.68, 0, 0, 175, 5], [0.68, 0, 0, 175, 5], [-0.15, -24, 18, 160, 4], [1.22, 16, -12, 155, 4], [-1.18, -14, -18, 155, 4], [0.32, 22, 22, 160, 4], [-0.45, 0, -28, 165, 4]]
-          : tier === 2
-            ? [[-0.65, 0, 0, 180, 6], [0.65, 0, 0, 180, 6], [-0.12, 0, -14, 150, 4]]
-            : [[-0.62, 0, 0, 185, 6]];
-        for (let ci = 0; ci < cutSpecs.length; ci++) {
-          const [a, ox, oy, len, w] = cutSpecs[ci];
-          cuts.push({ a, ox, oy, len, w });
-          E.slash(T.x + ox, T.y + oy, a, len * 2.1, { ms: 440, w: w * 2.6, col: ci % 2 && tier === 3 ? [130, 245, 255] : sCol });
-          if (tier >= 2) await wait(42);
-        }
-        spawnPetals(T.x, T.y, 24 + tier * 10, 320);
-        // Beat 3: Signature anime blade sheathe (*click!*) -> delayed dimensional shatter!
-        await tween(240, (k) => { K.draw = 1 - k; K.ang = dashDir + 0.15; });
-        SND.play('chime'); E.ring(vp(K).x, vp(K).y, 85, [255, 255, 255], 260, 4);
-        await wait(160);
-        cuts.length = 0; K.sphere = 0;
+        const sCol = tier === 3 ? [195, 130, 255] : tier === 2 ? [255, 110, 75] : [255, 165, 205];
+        spawnPetals(T.x, T.y, 28 + tier * 10, 320);
+        // Beat 3: Dramatic anime blade sheathe (*click!*) -> delayed dimensional shatter!
+        await tween(260, (k) => { K.draw = 1 - k * 0.85; K.ang = -0.44 + k * 0.12; });
+        SND.play('chime'); E.ring(vp(K).x, vp(K).y, 92, [255, 255, 255], 260, 4);
+        await wait(140);
+        K.arcs = 0; K.moon = 0; K.kanji = 0;
         E.freeze(tier === 3 ? 120 : 95); SND.play('impact'); SND.play('tear'); if (tier === 3) SND.play('boom');
-        flash(tier === 3 ? '#e4d0ff' : tier === 2 ? '#ffd2cc' : '#ffe6f0', tier === 3 ? 0.45 : 0.34, 300);
+        for (let ci = 0; ci < (tier === 3 ? 5 : tier === 2 ? 3 : 2); ci++) {
+          E.slash(T.x, T.y, -0.65 + ci * 0.65, 340 + tier * 35, { ms: 440, w: 13 + tier * 2, col: ci % 2 && tier === 3 ? [130, 245, 255] : sCol });
+        }
+        flash(tier === 3 ? '#e4d0ff' : tier === 2 ? '#ffd2cc' : '#ffe6f0', tier === 3 ? 0.44 : 0.32, 300);
         E.ring(T.x, T.y, 270 + tier * 50, sCol, 520, 8 + tier);
         E.burst(T.x, T.y, 26 + tier * 12, { spd: [140, 520], life: [360, 820], s: [4, 10], col: [255, 255, 255], col1: sCol, g: 60 });
-        if (tier === 3) E.explosion(T.x, T.y, 1.5, [[210, 145, 255], [95, 35, 225], [140, 245, 255]]);
+        if (tier === 3) E.explosion(T.x, T.y, 1.48, [[210, 145, 255], [95, 35, 225], [140, 245, 255]]);
         shake(16 + (tier - 1) * 5, 520); punch(T.x, T.y, 1.07 + (tier - 1) * 0.025);
         popT(T.x, T.y, pen, tier === 3 ? '#d8b4ff' : tier === 2 ? '#ff8b78' : '#ffb8d2'); hurt(tTile); release(tgt.id);
         tween(380, (k) => { K.a = 1 - k; }).then(() => setTimeout(dropKatana, 800));
         from = tdoc(); await wait(ti < shown.length - 1 ? 520 : 820);
       } else if (style === 'kitsune') {
-        // Tier 1: Spirit Kitsune (3 tails, blue foxfire). Tier 2: Crimson Nine-Tails (7 blazing tails). Tier 3: Celestial Inari Sovereign (9 astral tails + Spirit Torii gate nova!)
+        // Tier 1: Spirit Kitsune (3 lush S-curved tails + Shinto Spirit Ring + cel-shaded cyan foxfire).
+        // Tier 2: Crimson Nine-Tails (6 blazing tails + Vermilion Torii Gate + shide talismans + fiery foxfire).
+        // Tier 3: Celestial Inari Sovereign (9 radiant celestial tails + Grand Torii Sanctuary + hagoromo silk scarf!).
         const goal = tdoc(), dist = Math.hypot(goal.x - from.x, goal.y - from.y);
-        const side = goal.x > W / 2 ? -1 : 1;
-        const topLim = window.scrollY + 148, botLim = window.scrollY + H - 180;
-        const perchY = goal.y - window.scrollY < 260 ? Math.min(botLim, goal.y + 112) : Math.max(topLim, goal.y - 115);
-        const perch = { x: Math.min(W - 142, Math.max(142, goal.x + side * 68)), y: perchY };
-        const FX = { x: from.x, y: from.y, s: 0.24, rot: Math.atan2(perch.y - from.y, perch.x - from.x), stride: 0, a: 1, torii: 0 };
-        const nWisps = tier === 3 ? 9 : tier === 2 ? 6 : 4;
-        const wisps = Array.from({ length: nWisps }, (_, i) => ({ ang: (i / nWisps) * 6.283, r: 78 + (i % 2) * 18, x: from.x, y: from.y, launched: false, hit: false, k: 0, sx: 0, sy: 0, bend: (i % 2 ? 1 : -1) * rnd(55, 115) }));
+        // Centerpiece perch directly over the loser's card with full room on the left for all 9 lush flowing tails!
+        const perch = {
+          x: Math.min(W - 108, Math.max(176, goal.x + 24)),
+          y: Math.max(window.scrollY + 206, goal.y + 4),
+        };
+        const FX = { x: from.x, y: from.y, s: 0.28, rot: 0.12, stride: 0, a: 1, torii: 0 };
+        const nWisps = tier === 3 ? 8 : tier === 2 ? 6 : 4;
+        const wisps = Array.from({ length: nWisps }, (_, i) => ({
+          ang: (i / nWisps) * 6.283 - 0.5, r: 96 + (i % 2) * 20, x: from.x, y: from.y,
+          launched: false, hit: false, sx: 0, sy: 0, bend: (i % 2 ? 1 : -1) * rnd(52, 108),
+        }));
         const wCol0 = tier === 3 ? [150, 248, 255] : tier === 2 ? [255, 215, 100] : [135, 232, 255];
-        const wCol1 = tier === 3 ? [175, 95, 255] : tier === 2 ? [255, 50, 25] : [255, 85, 65];
+        const wCol1 = tier === 3 ? [175, 95, 255] : tier === 2 ? [255, 50, 25] : [65, 145, 255];
         const dropFox = E.layer((g) => {
           const now = performance.now(), tv = vp(tdoc());
-          // Tier 3 radiant Golden Spirit Torii Gate behind the loser
+          // Architectural Shinto Torii Sanctuary & Spirit Ring framed prominently above & behind the Kitsune
           if (FX.torii > 0.02) {
-            g.save(); g.globalAlpha = FX.torii * 0.92; g.translate(tv.x, tv.y - 16);
-            const sc = 0.72 + 0.35 * FX.torii; g.scale(sc, sc);
-            g.strokeStyle = '#ffe58f'; g.fillStyle = '#c81e3a'; g.lineWidth = 2;
-            g.shadowColor = 'rgba(255,215,110,.85)'; g.shadowBlur = 18;
-            // Two vermilion shrine pillars
-            g.fillRect(-58, -42, 12, 108); g.fillRect(46, -42, 12, 108);
-            // Curved top kasagi lintel + nuki crossbeam
-            g.beginPath(); g.moveTo(-88, -48); g.quadraticCurveTo(0, -34, 88, -48); g.lineTo(82, -32); g.quadraticCurveTo(0, -22, -82, -32); g.closePath(); g.fill(); g.stroke();
-            g.fillRect(-70, -18, 140, 10); g.strokeRect(-70, -18, 140, 10);
-            g.restore();
+            paintToriiGate(g, tv.x, Math.max(152, tv.y - 44), tier === 3 ? 1.14 : tier === 2 ? 1.04 : 0.94, FX.torii, tier, now);
           }
-          // Orbiting / Homing Kitsunebi Foxfire wisps
-          g.save(); g.globalCompositeOperation = 'lighter';
-          for (const w of wisps) {
-            if (w.hit) continue;
-            const wp = vp(w);
-            const rg = g.createRadialGradient(wp.x, wp.y, 0, wp.x, wp.y, 20 + tier * 3);
-            rg.addColorStop(0, '#fff'); rg.addColorStop(0.42, `rgba(${wCol0[0]},${wCol0[1]},${wCol0[2]},.95)`); rg.addColorStop(1, `rgba(${wCol1[0]},${wCol1[1]},${wCol1[2]},0)`);
-            g.fillStyle = rg; g.beginPath(); g.arc(wp.x, wp.y, 20 + tier * 3, 0, 6.283); g.fill();
-            // Wisp flame tail pointing upward
-            g.fillStyle = `rgba(${wCol0[0]},${wCol0[1]},${wCol0[2]},.85)`;
-            g.beginPath(); g.moveTo(wp.x - 6, wp.y); g.quadraticCurveTo(wp.x + Math.sin(now * 0.02 + w.ang) * 5, wp.y - 16, wp.x, wp.y - 24); g.quadraticCurveTo(wp.x + 6, wp.y - 10, wp.x + 6, wp.y); g.closePath(); g.fill();
-          }
-          g.restore();
+          // Heroic Centerpiece Celestial Kitsune
           if (FX.a > 0.01) {
             const v = vp(FX);
             g.save(); g.globalAlpha = FX.a;
             paintKitsune(g, v.x, v.y, FX.s, FX.rot, FX.stride, tier, now);
             g.restore();
           }
+          // Cel-Shaded Kitsunebi Spirit-Flames orbiting & arcing onto the loser!
+          for (const w of wisps) {
+            if (w.hit) continue;
+            const wp = vp(w);
+            paintFoxfire(g, wp.x, wp.y, 12 + tier * 1.5, tier, now, w.ang);
+          }
         });
-        // Beat 1: Kitsune leaps gracefully out of the card portal to its perch
-        const kBoost = tier === 3 ? 1.12 : tier === 2 ? 1.06 : 1;
-        await tween(Math.round(Math.min(920, Math.max(680, dist * 0.8))), (k) => {
+        // Beat 1: Kitsune leaps gracefully out of the card portal to its heroic shrine perch
+        const kBoost = tier === 3 ? 1.12 : tier === 2 ? 1.06 : 1.02;
+        await tween(Math.round(Math.min(860, Math.max(660, dist * 0.78))), (k) => {
           const e = ease(k);
           FX.x = from.x + (perch.x - from.x) * e;
-          FX.y = from.y + (perch.y - from.y) * e - Math.sin(Math.PI * e) * 65;
-          FX.s = (0.24 + 0.72 * Math.min(1, k * 2.5)) * kBoost;
-          FX.stride += 0.32;
-          FX.rot = Math.atan2(goal.y - FX.y, goal.x - FX.x);
-          if (tier === 3) FX.torii = Math.max(0, (k - 0.35) / 0.65);
+          FX.y = from.y + (perch.y - from.y) * e - Math.sin(Math.PI * e) * 52;
+          FX.s = (0.28 + 0.74 * Math.min(1, k * 2.5)) * kBoost;
+          FX.stride += 0.3;
+          FX.rot = 0.14;
+          FX.torii = Math.min(1, Math.max(0, (k - 0.14) / 0.62));
           if (k > 0.35 && cardSeals.length) for (const s of cardSeals) s.open = Math.max(0, 1 - (k - 0.35) / 0.35);
           follow(FX.y, 0.2);
           for (const w of wisps) {
-            w.ang += 0.085;
-            w.x = FX.x + Math.cos(w.ang) * w.r * Math.min(1, k * 2);
-            w.y = FX.y + Math.sin(w.ang) * w.r * 0.65 * Math.min(1, k * 2);
+            w.ang += 0.075;
+            w.x = FX.x - 16 + Math.cos(w.ang) * w.r * Math.min(1, k * 1.9);
+            w.y = FX.y + Math.sin(w.ang) * w.r * 0.68 * Math.min(1, k * 1.9);
           }
           const fv = vp(FX);
-          if (Math.random() < 0.75) E.emit({ x: fv.x + rnd(-24, 24), y: fv.y + rnd(-16, 16), vx: rnd(-40, 40), vy: rnd(-90, -20), life: 360, s: rnd(4, 10), s1: 0, col: wCol0, col1: wCol1, drag: 0.95 });
+          if (Math.random() < 0.72) E.emit({ x: fv.x + rnd(-28, 28), y: fv.y + rnd(-18, 18), vx: rnd(-40, 40), vy: rnd(-90, -20), life: 360, s: rnd(4, 9), s1: 0, col: wCol0, col1: wCol1, drag: 0.95 });
         });
         closeCardSeals(140);
-        // Beat 2: Foxfire wisps home along curved arcs and detonate on the loser!
+        // Beat 2: Foxfire wisps swoop along curved arcs and detonate on the loser!
         SND.play('swoop');
         wisps.forEach((w) => { w.sx = w.x; w.sy = w.y; });
-        await tween(640, (k) => {
-          FX.stride += 0.16; FX.y = perch.y + Math.sin(k * Math.PI * 2) * 8;
+        await tween(620, (k) => {
+          FX.stride += 0.16; FX.y = perch.y + Math.sin(k * Math.PI * 2) * 7;
           const gdoc = tdoc();
           wisps.forEach((w, idx) => {
             const delay = (idx / wisps.length) * 0.42;
             const wk = Math.max(0, Math.min(1, (k - delay) / 0.54));
-            if (wk <= 0) { w.ang += 0.12; w.x = FX.x + Math.cos(w.ang) * w.r; w.y = FX.y + Math.sin(w.ang) * w.r * 0.65; w.sx = w.x; w.sy = w.y; return; }
+            if (wk <= 0) { w.ang += 0.1; w.x = FX.x - 16 + Math.cos(w.ang) * w.r; w.y = FX.y + Math.sin(w.ang) * w.r * 0.68; w.sx = w.x; w.sy = w.y; return; }
             const e = wk * wk * (3 - 2 * wk), u = 1 - e;
-            const mx = (w.sx + gdoc.x) * 0.5 + w.bend, my = (w.sy + gdoc.y) * 0.5 - 45;
+            const mx = (w.sx + gdoc.x) * 0.5 + w.bend, my = (w.sy + gdoc.y) * 0.5 - 42;
             w.x = u * u * w.sx + 2 * u * e * mx + e * e * gdoc.x;
             w.y = u * u * w.sy + 2 * u * e * my + e * e * gdoc.y;
             const wp = vp(w);
-            if (Math.random() < 0.8) E.emit({ x: wp.x, y: wp.y, vx: rnd(-30, 30), vy: rnd(-30, 30), life: 260, s: rnd(5, 11), s1: 0, col: wCol0, col1: wCol1, drag: 0.94 });
+            if (Math.random() < 0.75) E.emit({ x: wp.x, y: wp.y, vx: rnd(-30, 30), vy: rnd(-30, 30), life: 260, s: rnd(5, 10), s1: 0, col: wCol0, col1: wCol1, drag: 0.94 });
             if (wk >= 1 && !w.hit) {
               w.hit = true; SND.play('pop');
               E.burst(wp.x, wp.y, 10 + tier * 2, { spd: [80, 320], life: [260, 560], s: [4, 10], col: [255, 255, 255], col1: wCol1, g: 40 });
@@ -3020,47 +3313,37 @@ async function runShowdown(res) {
         const T = vp(tdoc());
         E.freeze(tier === 3 ? 115 : 85); SND.play('impact'); SND.play('boom');
         const kPal = tier === 3 ? [[160, 245, 255], [135, 65, 255], [255, 232, 130]] : tier === 2 ? [[255, 210, 95], [225, 30, 20], [255, 175, 70]] : [[140, 235, 255], [235, 70, 55], [210, 245, 255]];
-        E.explosion(T.x, T.y, 1.45 + (tier - 1) * 0.42, kPal);
+        E.explosion(T.x, T.y, 1.42 + (tier - 1) * 0.4, kPal);
         E.ring(T.x, T.y, 280 + tier * 55, wCol0, 540, 8 + tier);
         flash(tier === 3 ? '#e8d8ff' : tier === 2 ? '#ffd2a8' : '#d6f5ff', tier === 3 ? 0.42 : 0.32, 320);
         shake(16 + (tier - 1) * 5, 540); punch(T.x, T.y, 1.07 + (tier - 1) * 0.025);
         popT(T.x, T.y, pen, tier === 3 ? '#c8f8ff' : tier === 2 ? '#ffb84d' : '#9eeeff'); scorch(tTile, tier === 3 ? 'rgba(30,10,65,.85)' : 'rgba(45,12,10,.85)'); release(tgt.id);
-        tween(460, (k) => { FX.a = 1 - k; FX.torii = (1 - k) * (tier === 3 ? 1 : 0); FX.y -= 3.5; }).then(dropFox);
+        tween(460, (k) => { FX.a = 1 - k; FX.torii = 1 - k; FX.y -= 3.5; }).then(dropFox);
         from = tdoc(); await wait(ti < shown.length - 1 ? 520 : 840);
       } else if (style === 'wolf') {
-        // Tier 1: Frostfang Wolf under ice crescent moon. Tier 2: Bloodmoon Alpha + 2 spectral pack wolves under giant red moon. Tier 3: Eclipse Fenrir shattering chains under solar eclipse!
-        const goal = tdoc(), dist = Math.hypot(goal.x - from.x, goal.y - from.y);
-        const apex = { x: (from.x + goal.x) * 0.5, y: Math.min(from.y, goal.y) - Math.min(175, Math.max(105, dist * 0.4)) };
-        const WF = { x: from.x, y: from.y, s: 0.25, rot: Math.atan2(apex.y - from.y, apex.x - from.x), stride: 0, bite: 0, a: 1, moon: 0 };
-        const wBoost = tier === 3 ? 1.26 : tier === 2 ? 1.14 : 1;
+        // Tier 1: Frostfang Direwolf vaulting before a luminous Frost Crescent Moon.
+        // Tier 2: Bloodmoon Alpha + spectral crimson pack-wolves before a cloud-streaked Bloodmoon.
+        // Tier 3: Eclipse Fenrir shattering 3D forged celestial chains before a Diamond-Ring Total Solar Eclipse!
+        const goal = tdoc();
+        const apex = {
+          x: Math.min(W - 118, Math.max(150, goal.x + 12)),
+          y: Math.max(window.scrollY + 188, goal.y - 36),
+        };
+        const WF = { x: from.x, y: from.y, s: 0.28, rot: 0.22, stride: 0, bite: 0, a: 1, moon: 0 };
+        const wBoost = tier === 3 ? 1.18 : tier === 2 ? 1.12 : 1.04;
         const dropWolf = E.layer((g) => {
           const now = performance.now(), tv = vp(tdoc());
-          // Dramatic anime Moon / Bloodmoon / Solar Eclipse rising behind target
+          // Atmospheric Moon / Bloodmoon / Total Solar Eclipse framed cleanly below the top banner!
           if (WF.moon > 0.02) {
-            const mx = tv.x, my = Math.max(105, tv.y - 115), mr = (tier === 3 ? 76 : tier === 2 ? 68 : 54) * WF.moon;
-            g.save(); g.globalAlpha = WF.moon * 0.92;
-            const mg = g.createRadialGradient(mx, my, mr * 0.2, mx, my, mr * 1.9);
-            mg.addColorStop(0, tier === 3 ? 'rgba(130,245,255,.72)' : tier === 2 ? 'rgba(255,65,45,.68)' : 'rgba(175,225,255,.55)');
-            mg.addColorStop(1, 'rgba(0,0,0,0)');
-            g.fillStyle = mg; g.beginPath(); g.arc(mx, my, mr * 1.9, 0, 6.283); g.fill();
-            g.fillStyle = tier === 3 ? '#0a041f' : tier === 2 ? '#c81d25' : '#e6f2ff';
-            g.beginPath(); g.arc(mx, my, mr, 0, 6.283); g.fill();
-            if (tier === 3) {
-              g.strokeStyle = '#9cfaff'; g.lineWidth = 4.5; g.shadowColor = '#a855f7'; g.shadowBlur = 24; g.stroke();
-            } else if (tier === 1) {
-              g.fillStyle = 'rgba(12,24,44,.88)'; g.beginPath(); g.arc(mx + mr * 0.36, my - mr * 0.14, mr * 0.85, 0, 6.283); g.fill();
-            } else {
-              g.strokeStyle = '#ffcf70'; g.lineWidth = 3; g.stroke();
-            }
-            g.restore();
+            paintAnimeMoon(g, tv.x, Math.max(152, tv.y - 54), tier === 3 ? 74 : tier === 2 ? 68 : 58, WF.moon, tier, now);
           }
           if (WF.a > 0.01) {
             const v = vp(WF);
-            // Tier 2 spectral flanking pack wolves!
+            // Tier 2/3 spectral flanking pack-wolves in a crisp V-formation behind the Alpha!
             if (tier >= 2) {
-              for (const ox of [-58, 58]) {
-                g.save(); g.globalAlpha = WF.a * 0.44;
-                paintWolf(g, v.x + ox, v.y + 18, WF.s * 0.72, WF.rot, WF.stride + ox, WF.bite, tier, now);
+              for (const [ox, oy] of [[-78, -22], [68, 22]]) {
+                g.save(); g.globalAlpha = WF.a * 0.42;
+                paintWolf(g, v.x + ox, v.y + oy, WF.s * 0.66, WF.rot, WF.stride + ox, WF.bite, tier, now);
                 g.restore();
               }
             }
@@ -3069,16 +3352,16 @@ async function runShowdown(res) {
             g.restore();
           }
         });
-        // Beat 1: Vault out of the card seal high up in front of the rising moon!
+        // Beat 1: Vault out of the card seal high up in front of the rising Moon / Bloodmoon / Eclipse!
         SND.play('roar');
-        await tween(560, (k) => {
+        await tween(580, (k) => {
           const e = ease(k);
           WF.x = from.x + (apex.x - from.x) * e;
-          WF.y = from.y + (apex.y - from.y) * e - Math.sin(Math.PI * e) * 40;
-          WF.s = (0.25 + 0.8 * Math.min(1, k * 2.4)) * wBoost;
-          WF.moon = Math.min(1, k * 1.5);
-          WF.stride += 0.38; WF.bite = Math.min(1, k * 1.4);
-          WF.rot = Math.atan2(goal.y - WF.y, goal.x - WF.x);
+          WF.y = from.y + (apex.y - from.y) * e - Math.sin(Math.PI * e) * 38;
+          WF.s = (0.28 + 0.78 * Math.min(1, k * 2.4)) * wBoost;
+          WF.moon = Math.min(1, k * 1.55);
+          WF.stride += 0.36; WF.bite = Math.min(1, k * 1.4);
+          WF.rot = 0.24;
           if (k > 0.35 && cardSeals.length) for (const s of cardSeals) s.open = Math.max(0, 1 - (k - 0.35) / 0.35);
           follow(WF.y, 0.22);
         });
@@ -3089,7 +3372,7 @@ async function runShowdown(res) {
         await tween(310, (k) => {
           const e = k * k;
           WF.x = lx0 + (goal.x - lx0) * e; WF.y = ly0 + (goal.y - ly0) * e;
-          WF.s = (1.05 + 0.18 * e) * wBoost; WF.bite = 1; WF.stride += 0.46;
+          WF.s = (1.06 + 0.16 * e) * wBoost; WF.bite = 1; WF.stride += 0.46;
           const v = vp(WF); E.speed(v.x, v.y, goal.x - lx0, goal.y - ly0, 4 + tier * 2);
         });
         const T = vp(tdoc());
