@@ -783,7 +783,8 @@ function stagePanel(active) {
       rest.forEach((n) => n.remove());
       if (more && more.classList.contains('on') && rest.length) calls.append(el('div', { class: 'mc-pop' }, ...rest));
     }
-    const dock = { bar: el('div', { class: 'arbar' }, rule, dots, calls || '', el('span', { class: 'grow' }), modeBtn), control };
+    const exit = el('button', { type: 'button', class: 'arexit', 'aria-label': t('leaveRoom'), title: t('leaveRoom'), onclick: confirmLeave }, icon('logout', 14));   // the rest of the page is hidden while the table is up
+    const dock = { bar: el('div', { class: 'arbar' }, exit, rule, dots, calls || '', el('span', { class: 'grow' }), modeBtn), control };
     return el('div', { class: 'panel stage armode arland' + (stageEnter ? ' stage-enter' : ''), style: `--cw:${cw}px` },
       tableScene(active, { row, res, isCurrent, guessing, picks, tearNow, dock }));
   }

@@ -209,11 +209,23 @@ test('animated table on a landscape phone fills the screen with its controls ins
   expect(box.width).toBeGreaterThan(655);
   expect(box.y + box.height).toBeLessThanOrEqual(376);
   // the host's button, the table tools, the row pill and the view switch all sit inside the table
-  for (const sel of ['.ardock .stcontrol button.big', '.ardock .armybtn', '.ardock .arwhole', '.arbar .arrule', '.arbar .sdots', '.arbar .armode-btn']) {
+  for (const sel of ['.arbar .arexit', '.ardock .stcontrol button.big', '.ardock .armybtn', '.ardock .arwhole', '.arbar .arrule', '.arbar .sdots', '.arbar .armode-btn']) {
     const b = await arena.locator(sel).boundingBox();
     expect(b, sel).toBeTruthy();
     expect(b.x >= box.x && b.y >= box.y && b.x + b.width <= box.x + box.width && b.y + b.height <= box.y + box.height, sel).toBe(true);
   }
+  // while the table is up it is the whole page: no header, no results below it, nothing to scroll
+  await expect(page.locator('main > .topbar')).toBeHidden();
+  await expect(page.locator('#app > .results')).toBeHidden();
+  await page.mouse.wheel(0, 600);
+  await page.waitForTimeout(200);
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  // leaving from the table asks first
+  await arena.locator('.arbar .arexit').click();
+  await expect(page.getByRole('alertdialog')).toBeVisible();
+  await page.getByRole('button', { name: 'Stay', exact: true }).click();
+  await expect(page.getByRole('alertdialog')).toHaveCount(0);
+  await expect(arena).toBeVisible();
   // your own cards sit in the middle of the table
   const hand = await arena.locator('.arhand').boundingBox();
   expect(Math.abs(hand.x + hand.width / 2 - (box.x + box.width / 2))).toBeLessThan(12);
