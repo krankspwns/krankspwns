@@ -285,7 +285,7 @@ function tableScene(active, c) {
   const meI = active.findIndex((p) => p.id === st.meId), me = meI >= 0 ? active[meI] : null;
   const others = meI >= 0 ? [...active.slice(meI + 1), ...active.slice(0, meI)] : active;   // clockwise from your left
   const land = isLandscape();   // a phone on its side: the table fills the screen height (see the landscape styles)
-  const W = Math.min(900, (document.getElementById('app').clientWidth || window.innerWidth) - (land ? 272 : 32));
+  const W = Math.min(900, (c.dock ? window.innerWidth : document.getElementById('app').clientWidth || window.innerWidth) - (c.dock ? 28 : land ? 272 : 32));
   const held = !!res && (res.losers.some((id) => atkHeld.has(id)) || (res.tie && atkHeld.has('tie:' + res.row)) || !!plan);
   const cellsOf = (p) => p.board.slice(start, start + k);
   const seatVec = {};   // throw origin vector per player for the center spotlight toss-in
@@ -498,7 +498,7 @@ function tableScene(active, c) {
   // Before opening: hands grip the cards close. Once opened / thrown onto the table: cards push forward onto the felt and hands pull back.
   let hand = '';
   if (me) {
-    const cwH = land ? Math.floor(Math.min([72, 72, 62, 54][row], window.innerHeight * 0.19, (W * 0.42 - (k - 1) * 10) / k))
+    const cwH = land ? Math.floor(Math.min([72, 72, 62, 54][row], window.innerHeight * (c.dock ? 0.17 : 0.19), (W * 0.42 - (k - 1) * 10) / k))
       : Math.floor(Math.min([106, 106, 88, 76][row], (W - 52 - (k - 1) * 10) / k * 0.9));
     const { wrap, lose, loseReal, at, flipping } = cardsOf(me, true);
     const safe = !!res && !res.tie && !loseReal && !held, up = arUp(me, row), myPts = roundPts(me.id);
@@ -557,6 +557,9 @@ function tableScene(active, c) {
     plan ? el('button', { type: 'button', class: 'ghost arskip', onclick: arSkipReveal }, t('atkSkip')) : '',
     me ? el('button', { type: 'button', class: 'ghost armybtn' + (myRowsOpen ? ' on' : ''), 'aria-pressed': String(myRowsOpen), onclick: () => { myRowsOpen = !myRowsOpen; render(); } }, icon('rows', 14), t('arMyRows')) : '',
     el('button', { type: 'button', class: 'ghost arwhole', onclick: () => openWholeTable(active) }, icon('cards', 15), t('arWhole')));
+  const dock = c.dock;
+  if (dock) return el('div', { class: 'arena land docked' + (others.length ? '' : ' solo') }, dock.bar, myRowsStrip, seatsEl,
+    el('div', { class: 'ardock' }, dock.control || '', tools), felt, hand);
   return el('div', { class: 'arena' + (others.length ? '' : ' solo') + (land ? ' land' : '') }, tools, myRowsStrip, seatsEl, felt, hand);
 }
 

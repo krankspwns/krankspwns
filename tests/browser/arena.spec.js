@@ -195,3 +195,36 @@ test('animated table: Row 4 live pot, tie badge, synced joker morph, themed firs
   expect(check.hasPano).toBe(true);
   expect(errors).toEqual([]);
 });
+
+test('animated table on a landscape phone fills the screen with its controls inside, and the row rule opens as a popup', async ({ page }) => {
+  test.setTimeout(150000);
+  const errors = []; page.on('pageerror', (e) => errors.push(e.message));
+  await page.setViewportSize({ width: 667, height: 375 });
+  await start(page, 5);
+
+  const arena = page.locator('.stage.arland .arena.docked');
+  await expect(arena).toBeVisible();
+  await expect.poll(() => page.evaluate(() => Math.round(document.querySelector('.stage.arland').getBoundingClientRect().top))).toBeLessThanOrEqual(1);
+  const box = await arena.boundingBox();
+  expect(box.width).toBeGreaterThan(655);
+  expect(box.y + box.height).toBeLessThanOrEqual(376);
+  // the host's button, the table tools, the row pill and the view switch all sit inside the table
+  for (const sel of ['.ardock .stcontrol button.big', '.ardock .armybtn', '.ardock .arwhole', '.arbar .arrule', '.arbar .sdots', '.arbar .armode-btn']) {
+    const b = await arena.locator(sel).boundingBox();
+    expect(b, sel).toBeTruthy();
+    expect(b.x >= box.x && b.y >= box.y && b.x + b.width <= box.x + box.width && b.y + b.height <= box.y + box.height, sel).toBe(true);
+  }
+  // the row pill is no taller than the row numbers beside it
+  const pill = await arena.locator('.arbar .arrule').boundingBox(), dot = await arena.locator('.arbar .sdot').first().boundingBox();
+  expect(pill.height).toBeLessThanOrEqual(dot.height + 1);
+  await arena.locator('.arbar .arrule').click();
+  const dlg = page.getByRole('dialog', { name: 'Row 1' });
+  await expect(dlg).toBeVisible();
+  await expect(dlg.locator('.tipart')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dlg).toHaveCount(0);
+
+  await arena.locator('.ardock .stcontrol button.big').click();
+  await expect(page.locator('.arena.docked .arfelt.live')).toBeVisible({ timeout: 15000 });
+  expect(errors).toEqual([]);
+});

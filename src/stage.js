@@ -661,6 +661,19 @@ function roundPts(id) {
   for (const r of revealedResults()) if (!r.tie && r.losers.includes(id)) n += r.penalty;
   return n;
 }
+// the row's rule, explained with a little picture (the same help as the bulb while arranging)
+function openRowRule(r) {
+  document.querySelector('.arrule-ov')?.remove();
+  const back = document.activeElement;
+  const close = () => { o.remove(); if (back && back.isConnected && back.focus) back.focus(); };
+  const shut = el('button', { type: 'button', class: 'ghost', onclick: close }, t('tipClose'));
+  const box = el('div', { class: 'arwbox arrulebox rowtip', role: 'dialog', 'aria-modal': 'true', 'aria-label': t('rowN', { n: r + 1 }) },
+    el('b', {}, t('rowN', { n: r + 1 }) + ' · ' + t('rule' + (r + 1))), tipArt(r), el('p', { class: 'tnote' }, t('tip' + (r + 1))), el('p', { class: 'tj' }, t('tipJoker')), el('p', { class: 'tp' }, '✦ ' + t('tipPrime' + (r + 1))), shut);
+  const o = el('div', { class: 'arov arrule-ov', onclick: (e) => { if (e.target === o) close(); } }, box);
+  o.close = close;
+  document.body.append(o);
+  shut.focus();
+}
 function stagePanel(active) {
   const row = Math.min(stageRow ?? st.currentRow ?? 0, 4);
   if (row >= 4) return finalPanel(active);
@@ -756,6 +769,24 @@ function stagePanel(active) {
   });
 
   [...grid.children].forEach((c, i) => { if (ordered[i]) c.dataset.pid = ordered[i].id; });
+  // a phone on its side: the table fills the screen and everything you can press sits inside it
+  if (arena && !guessing && isLandscape()) {
+    const rule = el('button', { type: 'button', class: 'arrule', 'aria-haspopup': 'dialog', title: t('rowN', { n: row + 1 }) + ' · ' + t('rule' + (row + 1)), onclick: () => openRowRule(row) },
+      icon('info', 13), el('b', {}, String(row + 1)), el('span', {}, t('rule' + (row + 1))));
+    modeBtn.title = t(arena ? 'viewClassic' : 'viewTable');
+    // everyone's calls fold into one small button on the top edge that opens a drop-down
+    const calls = myCallsStrip(row);
+    if (calls && calls.children) {
+      let more = calls.querySelector('.mc-more');
+      const rest = [...calls.children].filter((n) => n !== more);
+      if (!more && rest.length) { const open = !!callsOpen; more = el('button', { type: 'button', class: 'mc-more' + (open ? ' on' : ''), 'aria-expanded': String(open), onclick: () => { callsOpen = !open; render(); } }, t('predCallsK'), icon('caret', 12)); calls.prepend(more); }
+      rest.forEach((n) => n.remove());
+      if (more && more.classList.contains('on') && rest.length) calls.append(el('div', { class: 'mc-pop' }, ...rest));
+    }
+    const dock = { bar: el('div', { class: 'arbar' }, rule, dots, calls || '', el('span', { class: 'grow' }), modeBtn), control };
+    return el('div', { class: 'panel stage armode arland' + (stageEnter ? ' stage-enter' : ''), style: `--cw:${cw}px` },
+      tableScene(active, { row, res, isCurrent, guessing, picks, tearNow, dock }));
+  }
   const scene = arena ? tableScene(active, { row, res, isCurrent, guessing, picks, tearNow }) : grid;
   return el('div', { class: 'panel stage' + (arena ? ' armode' : '') + (stageEnter ? ' stage-enter' : ''), style: `--cw:${cw}px` },
     head, control, guessing ? '' : myCallsStrip(row), guessing ? (guessOpen ? predPanel(active, row, win, true) : predReady()) : scene);   // the cards stay out of sight until the guessing is over

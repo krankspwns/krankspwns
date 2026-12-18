@@ -377,16 +377,23 @@ function render() {
   restoreFocus(focus, app);
   // measuring the half-built page can clamp the scroll position; put it back
   if (Math.abs(window.scrollY - keepY) > 1) window.scrollTo(0, keepY);
+  const arlandNow = !!document.querySelector('.stage.arland');
+  if (arlandNow && !arlandWas) stageScroll = true;   // arriving at the table, or turning the phone on its side: frame the whole table
+  arlandWas = arlandNow;
   if (stageScroll) {   // moving on to the next row: bring it into view, but never while the player is scrolling
     stageScroll = false;
     const e = document.querySelector('.stage, .final');
     const land = e && e.classList.contains('armode') && isLandscape();
-    if (land) requestAnimationFrame(() => { const r0 = e.getBoundingClientRect(); window.scrollTo({ top: Math.max(0, r0.top + window.scrollY - 4), behavior: 'smooth' }); });   // the landscape table fills the screen: frame the whole stage
+    if (land) {   // the landscape table fills the screen: frame the whole stage, and once more after the page above it settles
+      const frame = (smooth) => { const n = document.querySelector('.stage.armode'); if (!n) return; const y = Math.max(0, n.getBoundingClientRect().top + window.scrollY - (n.classList.contains('arland') ? 0 : 4)); if (Math.abs(y - window.scrollY) > 2) window.scrollTo({ top: y, behavior: smooth ? 'smooth' : 'auto' }); };
+      requestAnimationFrame(() => frame(true)); setTimeout(() => frame(false), 700);
+    }   // the landscape table fills the screen: frame the whole stage
     else if (e && !e.classList.contains('final')) queueOwnCardReturn();
   }
   syncHallFraming();
 }
 
+let arlandWas = false;
 const activePlayers = () => st.players.filter((p) => !p.spectator);   // joined mid-round players only watch
 
 
