@@ -577,165 +577,294 @@ function paintCardSeal(g, x, y, r, rot, open, style, tier = 1) {
   g.restore(); g.restore();
 }
 
-// Custom-illustrated animated winged raptor: Tier 1 Sky Eagle, Tier 2 Blazing Phoenix Hawk, Tier 3 Solar Thunderbird
+// Heroic 3/4 side-profile cel-shaded anime raptor:
+// Tier 1: Gale Sky Eagle (sleek feathered crest, sharp hawk gaze, S-curved cel-shaded wings)
+// Tier 2: Blazing Crimson Phoenix (swept flame crest, molten-gold wing tips dissolving into fire, undulating tail ribbons)
+// Tier 3: Astral Solar Thunderbird (crowned violet-gold sovereign, floating solar halo, crackling cyan wing lightning)
 function paintBird(g, x, y, s, rot, flap, dive = 0, tier = 1, t = 0) {
-  g.save(); g.translate(x, y); g.rotate(rot); g.scale(s, s);
-  g.lineJoin = 'round'; g.lineCap = 'round';
-  const beat = Math.sin(flap) * (1 - dive * 0.72);
-  const sweep = dive * 34; // wings tuck back sleekly during apex dive
-  const P = tier === 3
-    ? { aura: 'rgba(185,125,255,.42)', aura2: 'rgba(120,240,255,.25)', w0: '#fff2a8', w1: '#8f52f5', w2: '#2d1266', tip: '#8cf7ff', body0: '#ffe88a', body1: '#6c34d4', head: '#fff5cc', crest: '#7cf7ff', beak: '#ffd24d', eye: '#7cf7ff', tail0: '#a864ff', tail1: '#ffe680', stroke: 'rgba(28,10,68,.85)' }
-    : tier === 2
-      ? { aura: 'rgba(255,155,45,.45)', aura2: 'rgba(255,55,20,.25)', w0: '#ffe47a', w1: '#f04e1f', w2: '#7a1014', tip: '#fff0a0', body0: '#ffd15c', body1: '#c42419', head: '#ffdf78', crest: '#ff6a1f', beak: '#fff0a8', eye: '#fff8c4', tail0: '#ff3b14', tail1: '#ffe97a', stroke: 'rgba(72,12,8,.85)' }
-      : { aura: 'rgba(255,215,125,.28)', aura2: 'rgba(180,220,255,.14)', w0: '#c98845', w1: '#7d4b23', w2: '#3f220e', tip: '#f5d29c', body0: '#9e6331', body1: '#4d2b12', head: '#f8f5ee', crest: '#e8dcc8', beak: '#f5b832', eye: '#ffd24a', tail0: '#6e401d', tail1: '#f4efe4', stroke: 'rgba(34,17,7,.85)' };
+  const facingLeft = Math.cos(rot) < 0;
+  let pitch = facingLeft ? Math.atan2(Math.sin(rot), -Math.cos(rot)) : rot;
+  pitch = Math.max(-0.62, Math.min(0.62, pitch * 0.55));
 
-  // luminous aura behind Tier 2/3 (subtle sunlit sheen for Tier 1)
+  g.save(); g.translate(x, y);
+  if (facingLeft) g.scale(-1, 1);
+  g.rotate(pitch);
+  g.scale(s, s);
+  g.lineJoin = 'round'; g.lineCap = 'round';
+
+  const beat = Math.sin(flap) * (1 - dive * 0.58);
+  const P = tier === 3
+    ? {
+      ink: '#170738', aura0: 'rgba(185,120,255,.48)', aura1: 'rgba(110,240,255,.24)',
+      farW0: '#5a2cb8', farW1: '#230d57', farTip: '#78e8ff',
+      w0: '#ffe98a', w1: '#8648f2', w2: '#35147a', wSh: '#1e084a', tip: '#94f8ff', rim: '#fff9d6',
+      chest0: '#fff2be', chest1: '#b88aff', belly: '#3c168a',
+      head0: '#fff9ea', head1: '#dfd0ff', headSh: '#a58ce6', crest: '#7cf7ff', crest2: '#ffd966',
+      beak0: '#fff2a6', beak1: '#d98f18', eye: '#6ef6ff', pupil: '#12032e',
+      talon: '#ffe278', tail0: '#7f42eb', tail1: '#8cf7ff', tail2: '#ffe985',
+    }
+    : tier === 2
+      ? {
+        ink: '#380706', aura0: 'rgba(255,150,40,.52)', aura1: 'rgba(255,50,15,.24)',
+        farW0: '#9e1912', farW1: '#450808', farTip: '#ffa430',
+        w0: '#ffe270', w1: '#eb3b1c', w2: '#800d10', wSh: '#4a0608', tip: '#fff29e', rim: '#fff8cc',
+        chest0: '#ffea94', chest1: '#f06e1f', belly: '#7d1010',
+        head0: '#ffea8c', head1: '#f05a1f', headSh: '#b82514', crest: '#ff3b14', crest2: '#ffe97a',
+        beak0: '#fff4b8', beak1: '#e08d16', eye: '#fff69e', pupil: '#4f0704',
+        talon: '#ffd65c', tail0: '#e62e14', tail1: '#ff9e24', tail2: '#fff29e',
+      }
+      : {
+        ink: '#1f0e06', aura0: 'rgba(255,222,140,.3)', aura1: 'rgba(170,225,255,.14)',
+        farW0: '#573016', farW1: '#281307', farTip: '#ba884e',
+        w0: '#cf8e46', w1: '#7d471e', w2: '#3d1e0b', wSh: '#241005', tip: '#f5d6a2', rim: '#fff3d6',
+        chest0: '#bf7d3d', chest1: '#6b3a18', belly: '#301708',
+        head0: '#ffffff', head1: '#efe9df', headSh: '#cfc4b4', crest: '#ffffff', crest2: '#e3d8c8',
+        beak0: '#ffe26a', beak1: '#cc7b12', eye: '#ffbe24', pupil: '#170902',
+        talon: '#f0b228', tail0: '#542d13', tail1: '#f7f1e5', tail2: '#ffffff',
+      };
+
+  // Sculpted scythe-curved anime feather plume
+  const plume = (x0, y0, cx, cy, x1, y1, w0, c0, c1, rimCol) => {
+    const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
+    const gr = g.createLinearGradient(x0, y0, x1, y1);
+    gr.addColorStop(0, c0); gr.addColorStop(1, c1);
+    g.fillStyle = gr;
+    g.beginPath();
+    g.moveTo(x0 + nx * w0 * 0.52, y0 + ny * w0 * 0.52);
+    g.quadraticCurveTo(cx + nx * w0 * 0.65, cy + ny * w0 * 0.65, x1, y1);
+    g.quadraticCurveTo(cx - nx * w0 * 0.34, cy - ny * w0 * 0.34, x0 - nx * w0 * 0.42, y0 - ny * w0 * 0.42);
+    g.closePath();
+    g.fill();
+    g.strokeStyle = P.ink; g.lineWidth = 1.45; g.stroke();
+    if (rimCol) {
+      g.strokeStyle = rimCol; g.lineWidth = 1.15;
+      g.beginPath(); g.moveTo(x0 + nx * w0 * 0.32, y0 + ny * w0 * 0.32); g.quadraticCurveTo(cx + nx * w0 * 0.45, cy + ny * w0 * 0.45, x1, y1); g.stroke();
+    }
+  };
+
+  // 1) Radiant anime aura behind the creature
   g.save(); g.globalCompositeOperation = 'lighter';
-  const ag = g.createRadialGradient(0, 0, 12, 0, 0, tier >= 2 ? 115 : 78);
-  ag.addColorStop(0, P.aura); ag.addColorStop(0.55, P.aura2); ag.addColorStop(1, 'rgba(0,0,0,0)');
-  g.fillStyle = ag; g.beginPath(); g.arc(0, 0, tier >= 2 ? 115 : 78, 0, 6.283); g.fill();
+  const ag = g.createRadialGradient(4, -10, 10, 0, -6, tier >= 2 ? 124 : 82);
+  ag.addColorStop(0, P.aura0); ag.addColorStop(0.55, P.aura1); ag.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = ag; g.beginPath(); g.arc(0, -6, tier >= 2 ? 124 : 82, 0, 6.283); g.fill();
   g.restore();
 
-  // Tier 3 floating starlight halo behind head
+  // Tier 3 radiant celestial solar halo behind head & shoulders
   if (tier === 3) {
-    g.save(); g.globalCompositeOperation = 'lighter';
-    g.strokeStyle = 'rgba(255,230,130,.85)'; g.lineWidth = 2.6;
-    g.beginPath(); g.arc(28, 0, 26, 0, 6.283); g.stroke();
-    g.strokeStyle = 'rgba(130,240,255,.65)'; g.lineWidth = 1.6; g.setLineDash([6, 6]); g.lineDashOffset = -(t * 0.06);
-    g.beginPath(); g.arc(28, 0, 33, 0, 6.283); g.stroke(); g.setLineDash([]);
+    g.save(); g.translate(22, -24); g.globalCompositeOperation = 'lighter';
+    g.strokeStyle = 'rgba(255,232,130,.88)'; g.lineWidth = 2.6;
+    g.beginPath(); g.arc(0, 0, 30, 0, 6.283); g.stroke();
+    g.rotate(t * 0.0025);
+    g.strokeStyle = 'rgba(130,245,255,.72)'; g.lineWidth = 1.7; g.setLineDash([7, 6]);
+    g.beginPath(); g.arc(0, 0, 38, 0, 6.283); g.stroke(); g.setLineDash([]);
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * 6.283;
+      g.strokeStyle = 'rgba(255,240,165,.78)'; g.lineWidth = 1.5;
+      g.beginPath(); g.moveTo(Math.cos(a) * 30, Math.sin(a) * 30); g.lineTo(Math.cos(a) * 42, Math.sin(a) * 42); g.stroke();
+    }
     g.restore();
   }
 
-  // Tier 2 / Tier 3 flowing elemental tail ribbons
+  // 2) Far Wing (sweeping dynamically up-forward behind the shoulders for true 3D depth)
+  g.save();
+  g.translate(10, -14);
+  g.rotate(-0.18 + beat * 0.28 - dive * 0.18);
+  const fReach = 96 + tier * 8;
+  for (let i = 0; i < 6; i++) {
+    const u = i / 5;
+    const bx = 4 - u * 18, by = -12 + u * 8;
+    const fx = 28 - u * 44, fy = -fReach * (1.02 - u * 0.36);
+    plume(bx, by, (bx + fx) * 0.5 + 10, (by + fy) * 0.5 - 6, fx, fy, 13 - u * 2.5, P.farW0, u < 3 ? P.farTip : P.farW1, tier >= 2 ? 'rgba(255,235,160,.45)' : null);
+  }
+  const fwg = g.createLinearGradient(0, 0, 14, -fReach * 0.65);
+  fwg.addColorStop(0, P.farW0); fwg.addColorStop(1, P.farW1);
+  g.fillStyle = fwg; g.strokeStyle = P.ink; g.lineWidth = 1.7;
+  g.beginPath();
+  g.moveTo(10, 4);
+  g.bezierCurveTo(22, -24, 24, -fReach * 0.48, 12, -fReach * 0.68);
+  g.quadraticCurveTo(-8, -fReach * 0.46, -24, -8);
+  g.closePath(); g.fill(); g.stroke();
+  g.restore();
+
+  // 3) Sweeping Anime Tail Plumes & Tier 2/3 Elemental Ribbon Streamers
   if (tier >= 2) {
     g.save(); g.globalCompositeOperation = 'lighter';
-    const nRib = tier === 3 ? 3 : 2;
-    for (let r = 0; r < nRib; r++) {
-      const oy = (r - (nRib - 1) / 2) * 14, ph = t * 0.014 + r * 1.4;
-      const rg = g.createLinearGradient(-34, oy, -148, oy);
-      rg.addColorStop(0, P.tail1); rg.addColorStop(0.5, P.tail0); rg.addColorStop(1, 'rgba(255,100,20,0)');
-      g.strokeStyle = rg; g.lineWidth = tier === 3 ? 7 : 6;
-      g.beginPath(); g.moveTo(-32, oy * 0.6);
-      g.bezierCurveTo(-68, oy + Math.sin(ph) * 18, -104, oy - Math.sin(ph) * 20, -146, oy * 1.3 + Math.sin(ph + 1) * 14);
+    for (let r = 0; r < 3; r++) {
+      const oy = (r - 1) * 13, ph = t * 0.015 + r * 1.45;
+      const rg = g.createLinearGradient(-24, 10 + oy * 0.3, -158, 22 + oy);
+      rg.addColorStop(0, P.tail2); rg.addColorStop(0.45, P.tail0); rg.addColorStop(1, 'rgba(255,80,20,0)');
+      g.strokeStyle = rg; g.lineWidth = r === 1 ? 7.5 : 5;
+      g.beginPath();
+      g.moveTo(-26, 12 + oy * 0.25);
+      g.bezierCurveTo(-68, 20 + oy + Math.sin(ph) * 18, -110, 6 + oy - Math.sin(ph) * 20, -158, 22 + oy * 1.15 + Math.sin(ph + 1.2) * 13);
       g.stroke();
     }
     g.restore();
   }
-
-  // fanned tail feathers (5 overlapping plumes)
-  for (let i = -2; i <= 2; i++) {
-    const a = Math.PI + i * 0.16, len = (48 - Math.abs(i) * 4) + (tier >= 2 ? 10 : 0);
-    g.save(); g.translate(-22, 0); g.rotate(a);
-    const tg = g.createLinearGradient(0, 0, len, 0);
-    tg.addColorStop(0, P.tail0); tg.addColorStop(1, P.tail1);
-    g.fillStyle = tg; g.strokeStyle = P.stroke; g.lineWidth = 1.2;
-    g.beginPath(); g.moveTo(0, -5); g.quadraticCurveTo(len * 0.65, -8, len, 0); g.quadraticCurveTo(len * 0.65, 8, 0, 5); g.closePath();
-    g.fill(); g.stroke(); g.restore();
+  for (let i = 0; i < 5; i++) {
+    const tx1 = -88 - (2 - Math.abs(i - 2)) * 16 - tier * 8;
+    const ty1 = 4 + (i - 2) * 13 + Math.sin(t * 0.012 + i) * 2.5;
+    plume(-24, 10 + (i - 2) * 2.5, (tx1 - 24) * 0.5, (ty1 + 10) * 0.5 + 3, tx1, ty1, 12, P.tail0, i % 2 ? P.tail2 : P.tail1, tier >= 2 ? P.rim : null);
   }
 
-  // left & right multi-layered feathered wings
-  for (const sy of [-1, 1]) {
-    g.save(); g.scale(1, sy);
-    const span = 88 - dive * 20 + tier * 6;
-    const tipY = span * (0.86 + 0.18 * beat);
-    const tipX = -14 - sweep + beat * 12;
-    const midX = 12 - sweep * 0.45, midY = tipY * 0.56;
+  // 4) Sleek Aerodynamic Torso & Cel-Shaded Chest
+  const bg = g.createLinearGradient(34, -18, -24, 24);
+  bg.addColorStop(0, P.chest0); bg.addColorStop(0.55, P.chest1); bg.addColorStop(1, P.belly);
+  const torsoPath = new Path2D();
+  torsoPath.moveTo(22, -22);
+  torsoPath.bezierCurveTo(42, -12, 46, 6, 26, 19);
+  torsoPath.bezierCurveTo(8, 28, -16, 23, -34, 10);
+  torsoPath.bezierCurveTo(-22, -6, -2, -20, 22, -22);
+  torsoPath.closePath();
+  g.fillStyle = bg; g.fill(torsoPath);
+  g.save(); g.clip(torsoPath);
+  g.fillStyle = P.belly; g.globalAlpha = 0.52;
+  g.beginPath(); g.moveTo(36, 8); g.quadraticCurveTo(8, 21, -36, 5); g.lineTo(-36, 36); g.lineTo(44, 36); g.closePath(); g.fill();
+  g.globalAlpha = 0.72; g.strokeStyle = P.rim; g.lineWidth = 2.8;
+  g.beginPath(); g.moveTo(30, -12); g.quadraticCurveTo(40, 1, 25, 14); g.stroke();
+  g.restore();
+  g.strokeStyle = P.ink; g.lineWidth = 1.9; g.stroke(torsoPath);
 
-    // 5 sculpted primary flight feathers fanning cleanly off the outer wingtip
-    for (let f = 0; f < 5; f++) {
-      const u = f / 4;
-      const fx0 = midX * (1 - u * 0.6) - u * 16, fy0 = midY * (0.65 + u * 0.25);
-      const fx1 = tipX - u * 28 + (1 - u) * 18, fy1 = tipY * (1.04 - u * 0.28);
-      const fg = g.createLinearGradient(fx0, fy0, fx1, fy1);
-      fg.addColorStop(0, P.w1); fg.addColorStop(0.65, P.w0); fg.addColorStop(1, P.tip);
-      g.fillStyle = fg; g.strokeStyle = P.stroke; g.lineWidth = 1.3;
-      g.beginPath();
-      g.moveTo(fx0 + 7, fy0 - 4);
-      g.quadraticCurveTo((fx0 + fx1) * 0.5 + 8, (fy0 + fy1) * 0.5, fx1, fy1);
-      g.quadraticCurveTo((fx0 + fx1) * 0.5 - 6, (fy0 + fy1) * 0.5 + 3, fx0 - 6, fy0 + 5);
-      g.closePath(); g.fill(); g.stroke();
-    }
-
-    // main muscular wing mantle & secondary coverts
-    const wg = g.createLinearGradient(16, 4, tipX, tipY);
-    wg.addColorStop(0, P.w0); wg.addColorStop(0.45, P.w1); wg.addColorStop(1, P.w2);
-    g.fillStyle = wg; g.strokeStyle = P.stroke; g.lineWidth = 1.6;
-    g.beginPath();
-    g.moveTo(22, 6);
-    g.bezierCurveTo(28 - sweep * 0.3, tipY * 0.28, midX + 18, tipY * 0.68, tipX + 14, tipY * 0.88);
-    g.bezierCurveTo(tipX - 6, tipY * 0.68, -14 - sweep * 0.3, tipY * 0.42, -24, 10);
-    g.closePath(); g.fill(); g.stroke();
-
-    // sunlit leading-edge feather highlight & Tier 3 crackling wing veins
-    g.strokeStyle = tier >= 2 ? 'rgba(255,250,210,.78)' : 'rgba(255,235,200,.52)';
-    g.lineWidth = tier >= 2 ? 2.4 : 1.7;
-    g.beginPath(); g.moveTo(20, 8); g.quadraticCurveTo(midX + 12, tipY * 0.44, tipX + 12, tipY * 0.82); g.stroke();
-    if (tier === 3) {
-      g.save(); g.globalCompositeOperation = 'lighter';
-      g.strokeStyle = 'rgba(130,245,255,.9)'; g.lineWidth = 1.8;
-      g.beginPath(); g.moveTo(4, 12); g.lineTo(midX - 4, tipY * 0.42); g.lineTo(midX + 6, tipY * 0.58); g.lineTo(tipX + 6, tipY * 0.82); g.stroke();
-      g.restore();
+  // 5) Feathered Thigh & Razor Curved Anime Talons reaching forward
+  const tr = 1 + dive * 0.42;
+  g.save(); g.translate(10, 17);
+  g.fillStyle = P.chest1; g.strokeStyle = P.ink; g.lineWidth = 1.5;
+  g.beginPath(); g.moveTo(-10, -4); g.quadraticCurveTo(-4, 11, 7, 10); g.quadraticCurveTo(14, 3, 8, -6); g.closePath(); g.fill(); g.stroke();
+  for (const [ox, oy, sc2] of [[0, 0, 1], [10, -3, 0.85]]) {
+    g.save(); g.translate(ox, oy); g.scale(sc2, sc2);
+    g.strokeStyle = P.ink; g.lineWidth = 5;
+    g.beginPath(); g.moveTo(0, 6); g.lineTo(10 * tr, 14); g.stroke();
+    g.strokeStyle = P.talon; g.lineWidth = 3; g.stroke();
+    for (const [cx, cy, tx, ty] of [[18, 11, 26, 19], [16, 18, 21, 27], [6, 18, 2, 26]]) {
+      g.fillStyle = '#fff9e6'; g.strokeStyle = P.ink; g.lineWidth = 1.3;
+      g.beginPath(); g.moveTo(10 * tr, 13); g.quadraticCurveTo(cx * tr, cy, tx * tr, ty); g.quadraticCurveTo((cx - 4) * tr, cy + 2, 8 * tr, 16); g.closePath(); g.fill(); g.stroke();
     }
     g.restore();
   }
+  g.restore();
 
-  // outstretched gleaming talons during dive
-  if (dive > 0.25) {
-    g.save(); g.globalAlpha = Math.min(1, (dive - 0.25) * 1.8);
-    for (const sy of [-1, 1]) {
-      g.strokeStyle = tier === 3 ? '#8cf7ff' : '#ffd24d'; g.lineWidth = 2.6;
-      for (const ca of [-0.35, 0, 0.35]) {
-        g.beginPath(); g.moveTo(14, sy * 10);
-        g.quadraticCurveTo(28, sy * (16 + ca * 14), 38, sy * (12 + ca * 22));
-        g.stroke();
-      }
-    }
-    g.restore();
+  // 6) Sleek Fierce Anime Raptor Head + Jagged Feathered Neck Ruff (seamless anime silhouette!)
+  g.save(); g.translate(29, -20);
+  // Swept-back dynamic anime crest plumes streaming sharply backward from crown
+  for (const [x1, y1, w2, col] of [[-28, -22, 10, P.crest], [-38, -11, 9.5, P.crest2], [-30, 0, 8.5, P.crest]]) {
+    plume(-4, -9, x1 * 0.55, y1 * 0.85 - 4, x1 - tier * 6, y1 - tier * 3, w2, P.head0, col, P.rim);
   }
-
-  // aerodynamic torso
-  const bg = g.createLinearGradient(28, 0, -28, 0);
-  bg.addColorStop(0, P.body0); bg.addColorStop(1, P.body1);
-  g.fillStyle = bg; g.strokeStyle = P.stroke; g.lineWidth = 1.6;
-  g.beginPath();
-  g.moveTo(32, 0);
-  g.bezierCurveTo(24, -15, -6, -16, -28, -5);
-  g.lineTo(-28, 5);
-  g.bezierCurveTo(-6, 16, 24, 15, 32, 0);
-  g.closePath(); g.fill(); g.stroke();
-
-  // swept crown crest feathers (regal on Tier 2 Phoenix & Tier 3 Thunderbird)
+  // Tier 2/3 sleek angular anime forehead crest / crown
   if (tier >= 2) {
-    g.fillStyle = P.crest; g.strokeStyle = P.stroke; g.lineWidth = 1.2;
-    for (const sy of [-1, 1]) {
-      g.beginPath(); g.moveTo(28, sy * 4); g.quadraticCurveTo(14, sy * 14, 4 - tier * 3, sy * 16); g.quadraticCurveTo(16, sy * 8, 22, sy * 2); g.closePath(); g.fill(); g.stroke();
-    }
+    g.fillStyle = '#ffe066'; g.strokeStyle = P.ink; g.lineWidth = 1.4;
+    g.beginPath(); g.moveTo(0, -14); g.lineTo(-9, -28); g.lineTo(4, -18); g.lineTo(10, -29); g.lineTo(15, -13); g.closePath(); g.fill(); g.stroke();
   }
+  // Streamlined raptor skull flowing cleanly down into jagged feathered neck-ruff hackles!
+  const hg = g.createLinearGradient(16, -16, -16, 18);
+  hg.addColorStop(0, P.head0); hg.addColorStop(0.68, P.head1); hg.addColorStop(1, P.headSh);
+  const headPath = new Path2D();
+  headPath.moveTo(-16, 14);
+  headPath.bezierCurveTo(-18, -2, -10, -16, 6, -16);
+  headPath.bezierCurveTo(17, -16, 23, -10, 23, -3);
+  headPath.quadraticCurveTo(21, 5, 13, 10);
+  headPath.lineTo(15, 17); headPath.lineTo(6, 12); headPath.lineTo(4, 21); headPath.lineTo(-4, 14); headPath.lineTo(-9, 22); headPath.lineTo(-14, 15);
+  headPath.closePath();
+  g.fillStyle = hg; g.fill(headPath);
+  g.save(); g.clip(headPath);
+  g.fillStyle = P.headSh; g.globalAlpha = 0.55;
+  g.beginPath(); g.moveTo(-18, 4); g.quadraticCurveTo(4, 6, 22, 0); g.lineTo(24, 26); g.lineTo(-20, 26); g.closePath(); g.fill();
+  g.restore();
+  g.strokeStyle = P.ink; g.lineWidth = 1.8; g.stroke(headPath);
 
-  // sleek raptor head
-  g.fillStyle = P.head; g.strokeStyle = P.stroke; g.lineWidth = 1.5;
+  // Sharp hooked anime eagle beak (fiercely curved tip, slight battle screech)
+  g.fillStyle = tier === 3 ? '#3a1478' : '#73101d';
+  g.beginPath(); g.moveTo(19, -2); g.lineTo(36, 2); g.lineTo(21, 8); g.closePath(); g.fill();
+  g.fillStyle = P.beak1; g.strokeStyle = P.ink; g.lineWidth = 1.4;
+  g.beginPath(); g.moveTo(18, 4); g.quadraticCurveTo(27, 6, 33, 7); g.quadraticCurveTo(25, 10.5, 16, 8); g.closePath(); g.fill(); g.stroke();
+  const bkg = g.createLinearGradient(19, -9, 44, 6);
+  bkg.addColorStop(0, P.beak0); bkg.addColorStop(1, P.beak1);
+  g.fillStyle = bkg; g.strokeStyle = P.ink; g.lineWidth = 1.6;
   g.beginPath();
-  g.moveTo(46, 0);
-  g.bezierCurveTo(42, -11, 26, -12, 18, -7);
-  g.lineTo(18, 7);
-  g.bezierCurveTo(26, 12, 42, 11, 46, 0);
+  g.moveTo(17, -9);
+  g.bezierCurveTo(31, -10, 42, -4, 45, 7.5);
+  g.quadraticCurveTo(38, 4.5, 34, 1.5);
+  g.quadraticCurveTo(25, 0.5, 18, 1.5);
   g.closePath(); g.fill(); g.stroke();
+  g.strokeStyle = '#fffbe0'; g.lineWidth = 1.4;
+  g.beginPath(); g.moveTo(21, -6.5); g.quadraticCurveTo(33, -6, 39, 0); g.stroke();
 
-  // sharp hooked golden beak
-  g.fillStyle = P.beak; g.strokeStyle = P.stroke; g.lineWidth = 1.3;
-  g.beginPath(); g.moveTo(43, -4.5); g.quadraticCurveTo(56, -3, 60, 0); g.quadraticCurveTo(56, 3, 43, 4.5); g.closePath(); g.fill(); g.stroke();
-
-  // fierce glowing twin eyes (overhead 3/4 view)
-  for (const sy of [-1, 1]) {
-    if (tier >= 2) {
-      g.save(); g.globalCompositeOperation = 'lighter';
-      const eg = g.createRadialGradient(36, sy * 5.2, 0, 36, sy * 5.2, 8);
-      eg.addColorStop(0, '#fff'); eg.addColorStop(0.5, P.eye); eg.addColorStop(1, 'rgba(0,0,0,0)');
-      g.fillStyle = eg; g.beginPath(); g.arc(36, sy * 5.2, 8, 0, 6.283); g.fill(); g.restore();
-    }
-    g.fillStyle = P.eye; g.beginPath(); g.ellipse(36, sy * 5.2, 3.1, 1.9, sy * -0.25, 0, 6.283); g.fill();
-    g.fillStyle = '#fff'; g.beginPath(); g.arc(37.2, sy * 4.8, 1.0, 0, 6.283); g.fill();
+  // Razor-narrow intense anime hawk eye tucked under sharp furrowed brow ridge
+  if (tier >= 2) {
+    g.save(); g.globalCompositeOperation = 'lighter';
+    const eg = g.createRadialGradient(12, -5.5, 0, 12, -5.5, 11);
+    eg.addColorStop(0, '#fff'); eg.addColorStop(0.45, P.eye); eg.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = eg; g.beginPath(); g.arc(12, -5.5, 11, 0, 6.283); g.fill(); g.restore();
   }
+  g.fillStyle = '#fff'; g.strokeStyle = P.ink; g.lineWidth = 1.3;
+  g.beginPath(); g.moveTo(3, -8.5); g.lineTo(18.5, -5); g.quadraticCurveTo(13, -0.5, 5, -2.5); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = P.eye; g.beginPath(); g.arc(11.8, -5.2, 2.9, 0, 6.283); g.fill();
+  g.fillStyle = P.pupil; g.beginPath(); g.ellipse(12.4, -5.2, 1.0, 2.2, 0.1, 0, 6.283); g.fill();
+  g.fillStyle = '#fff'; g.beginPath(); g.arc(10.8, -6.2, 1.0, 0, 6.283); g.fill();
+  g.strokeStyle = P.ink; g.lineWidth = 2.4;
+  g.beginPath(); g.moveTo(1, -10.5); g.lineTo(19.5, -5.2); g.stroke();
+  g.restore();
+
+  // 7) Majestic Sweeping S-Curved Foreground Anime Wing (rises steeply up-forward, sweeps dramatically back!)
+  g.save();
+  g.translate(2, -8);
+  g.rotate(0.18 - beat * 0.42 - dive * 0.24);
+  const wSpan = 114 + tier * 10;
+
+  // 7 long, sweeping, tightly layered scythe-curved primary flight feathers fanning cleanly from wrist to back
+  const tips = [];
+  for (let i = 0; i < 7; i++) {
+    const u = i / 6;
+    const bx = -4 - u * 30, by = -22 + u * 26;
+    const tx = -42 - u * 66 + (1 - u) * 28, ty = -wSpan * (1.02 - u * 0.72) + Math.pow(u, 1.6) * 26;
+    const cx = (bx + tx) * 0.5 + (1 - u) * 14, cy = (by + ty) * 0.5 - 16;
+    tips.push([tx, ty]);
+    plume(bx, by, cx, cy, tx, ty, 16 - u * 3, i < 3 ? P.w0 : P.w1, i < 4 ? P.tip : P.w2, P.rim);
+  }
+
+  // Tier 2 Phoenix flame licks / Tier 3 lightning wisps anchored DIRECTLY onto the outer primary feather tips!
+  if (tier >= 2) {
+    g.save(); g.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 5; i++) {
+      const [fx, fy] = tips[i], sw = Math.sin(t * 0.018 + i * 1.4) * 9;
+      const flg = g.createLinearGradient(fx, fy, fx - 32, fy - 14 + sw);
+      flg.addColorStop(0, tier === 3 ? 'rgba(130,245,255,.94)' : 'rgba(255,235,120,.94)');
+      flg.addColorStop(0.5, tier === 3 ? 'rgba(175,110,255,.55)' : 'rgba(255,95,25,.6)');
+      flg.addColorStop(1, 'rgba(255,50,10,0)');
+      g.fillStyle = flg;
+      g.beginPath(); g.moveTo(fx + 5, fy - 3); g.quadraticCurveTo(fx - 14, fy - 14 + sw, fx - 34, fy - 6 + sw); g.quadraticCurveTo(fx - 14, fy + 6 + sw, fx + 3, fy + 5); g.closePath(); g.fill();
+    }
+    g.restore();
+  }
+
+  // Graceful S-curved muscular wing shoulder & scalloped secondary covert plumage
+  const covG = g.createLinearGradient(14, -14, -54, -wSpan * 0.62);
+  covG.addColorStop(0, P.w0); covG.addColorStop(0.55, P.w1); covG.addColorStop(1, P.w2);
+  const wingPath = new Path2D();
+  wingPath.moveTo(12, -2);
+  wingPath.bezierCurveTo(22, -38, 6, -wSpan * 0.62, -22, -wSpan * 0.80);
+  wingPath.quadraticCurveTo(-20, -wSpan * 0.56, -36, -wSpan * 0.58);
+  wingPath.quadraticCurveTo(-34, -wSpan * 0.36, -50, -wSpan * 0.36);
+  wingPath.quadraticCurveTo(-44, -18, -56, -12);
+  wingPath.quadraticCurveTo(-24, 6, 12, -2);
+  wingPath.closePath();
+  g.fillStyle = covG; g.fill(wingPath);
+  g.save(); g.clip(wingPath);
+  g.fillStyle = P.wSh; g.globalAlpha = 0.44;
+  g.beginPath(); g.moveTo(10, -4); g.quadraticCurveTo(-20, -24, -60, -18); g.lineTo(-64, 16); g.lineTo(24, 16); g.closePath(); g.fill();
+  g.globalAlpha = 0.9; g.strokeStyle = P.rim; g.lineWidth = 3.0;
+  g.beginPath(); g.moveTo(10, -4); g.bezierCurveTo(18, -36, 4, -wSpan * 0.58, -20, -wSpan * 0.76); g.stroke();
+  g.restore();
+  g.strokeStyle = P.ink; g.lineWidth = 1.85; g.stroke(wingPath);
+
+  // Tier 3 crackling cyan lightning vein down the near wing
+  if (tier === 3) {
+    g.save(); g.globalCompositeOperation = 'lighter';
+    g.strokeStyle = '#9cfaff'; g.lineWidth = 2.4;
+    g.beginPath(); g.moveTo(6, -10); g.lineTo(-6, -34); g.lineTo(2, -48); g.lineTo(-18, -wSpan * 0.74); g.stroke();
+    g.restore();
+  }
+  g.restore();
+
   g.restore();
 }
 
