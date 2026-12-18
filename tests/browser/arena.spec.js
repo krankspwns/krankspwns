@@ -31,9 +31,9 @@ for (const [label, viewport, bots] of [['phone, 12 players', { width: 320, heigh
     // Curved 1-2 arcs (never 3-4 flat rows), illustrated hands for you and opponents, no horizontal overflow.
     await expect(page.locator('.arena .aseat')).toHaveCount(bots);
     expect(await page.locator('.arena .artier').count()).toBeLessThanOrEqual(2);
-    await expect(page.locator('.arena .arhand .arhands-back svg')).toHaveCount(2);
-    await expect(page.locator('.arena .arhand .arhands-front svg')).toHaveCount(2);
-    await expect(page.locator('.arena .aseat.holding .aropp-front svg').first()).toBeVisible();
+    await expect(page.locator('.arena .arhand .arhands-back img')).toHaveCount(2);
+    await expect(page.locator('.arena .arhand .arhands-front img')).toHaveCount(2);
+    await expect(page.locator('.arena .aseat.holding .aropp-front img').first()).toBeVisible();
     await expect(page.locator('.arena .arhand .card')).toHaveCount(1);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 

@@ -380,7 +380,9 @@ function render() {
   if (stageScroll) {   // moving on to the next row: bring it into view, but never while the player is scrolling
     stageScroll = false;
     const e = document.querySelector('.stage, .final');
-    if (e && !e.classList.contains('final')) queueOwnCardReturn();
+    const land = e && e.classList.contains('armode') && isLandscape();
+    if (land) requestAnimationFrame(() => { const r0 = e.getBoundingClientRect(); window.scrollTo({ top: Math.max(0, r0.top + window.scrollY - 4), behavior: 'smooth' }); });   // the landscape table fills the screen: frame the whole stage
+    else if (e && !e.classList.contains('final')) queueOwnCardReturn();
   }
   syncHallFraming();
 }

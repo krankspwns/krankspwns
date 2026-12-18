@@ -7,6 +7,9 @@ async function panAttackCamera(docY, height, tween) {
   const start = window.scrollY;
   const visibleY = docY - start;
   if (visibleY >= height * .25 && visibleY <= height * .7) return;
+  // the animated table is framed on screen already: only pan for a target that is actually out of view
+  // (on a landscape phone the whole table fills the screen, and re-centring pushed your own hand off the bottom)
+  if (typeof tableMode === 'function' && tableMode() && document.querySelector('.stage.armode .arena') && visibleY >= 24 && visibleY <= height - 24) return;
   const end = Math.max(0, Math.min(document.documentElement.scrollHeight - height, docY - height * .45));
   if (Math.abs(end - start) < 4) return;
   const duration = Math.min(1000, Math.max(650, Math.abs(end - start) * .7));
@@ -36,7 +39,10 @@ function attackTierOf(res) {
 const atkWait = (ms) => new Promise((r) => setTimeout(r, ms));
 // ---- a small canvas engine for the showdown: additive fire and sparks, smoke, jagged lightning, slashes and shockwaves ----
 function atkEngine(host = document.body) {
-  const W = window.innerWidth, H = window.innerHeight, dpr = Math.min(2, window.devicePixelRatio || 1);
+  const W = window.innerWidth, H = window.innerHeight;
+  // soft glows and particles do not need the phone's full pixel density: a full-screen 2-3x canvas blended additively
+  // and uploaded every frame was the heaviest part of the battle on phones
+  const dpr = Math.min(1.5, window.devicePixelRatio || 1);
   const cv = document.createElement('canvas'); cv.className = 'atkcv'; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
   cv.style.cssText = `position:fixed;left:0;top:0;width:${W}px;height:${H}px;pointer-events:none;z-index:${host === document.body ? 81 : 5}`;
   const ctx = cv.getContext('2d'); ctx.scale(dpr, dpr);
@@ -50,8 +56,8 @@ function atkEngine(host = document.body) {
     return s;
   };
   const mix = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
-  let frozen = 0, alive = true, last = performance.now();
-  const emit = (o) => { const p = { x: 0, y: 0, vx: 0, vy: 0, g: 0, drag: 0.98, life: 600, s: 8, s1: 0, col: [255, 170, 60], col1: [150, 30, 0], a: 1, add: true, ...o }; p.max = p.life; parts.push(p); if (parts.length > 1300) parts.shift(); };
+  let frozen = 0, alive = true, last = performance.now(), dirty = false;
+  const emit = (o) => { const p = { x: 0, y: 0, vx: 0, vy: 0, g: 0, drag: 0.98, life: 600, s: 8, s1: 0, col: [255, 170, 60], col1: [150, 30, 0], a: 1, add: true, ...o }; p.max = p.life; parts.push(p); if (parts.length > 700) parts.shift(); };
   // one jagged line from a to b (midpoint displacement)
   const jag = (x0, y0, x1, y1, disp, depth = 5) => {
     let pts = [[x0, y0], [x1, y1]];
@@ -83,6 +89,10 @@ function atkEngine(host = document.body) {
     if (!alive) return;
     let dt = Math.min(48, now - last); last = now;
     if (frozen > 0) { frozen -= dt; dt = 0; }
+    // nothing to draw and nothing left on the canvas: skip the frame (no clear, no upload)
+    const busy = layers.length || parts.length || bolts.length || rings.length || slashes.length || beams.length;
+    if (!busy && !dirty) { requestAnimationFrame(loop); return; }
+    dirty = !!busy;
     ctx.clearRect(0, 0, W, H);
     ctx.globalCompositeOperation = 'source-over';
     for (const fn of layers) { ctx.save(); try { fn(ctx); } catch {} ctx.restore(); }
@@ -2293,7 +2303,9 @@ async function runShowdown(res) {
       return r.height <= H + 40 && r.top >= -24 && r.bottom <= H + 24;
     };
     let scrollNow = window.scrollY;
-    const follow = (docY, rate = 0.18) => { if (arenaFramed()) return; const want = Math.max(0, Math.min(maxScroll(), docY - H * 0.45)); scrollNow += (want - scrollNow) * rate; window.scrollTo(0, scrollNow); };
+    // on the animated table the scene is framed before the strike; scrolling the page every frame (and measuring the
+    // table to decide) repainted the screen each frame, so the table keeps still and only an off-screen target pans once
+    const follow = (docY, rate = 0.18) => { if (arenaEl) return; const want = Math.max(0, Math.min(maxScroll(), docY - H * 0.45)); scrollNow += (want - scrollNow) * rate; window.scrollTo(0, scrollNow); };
     const vp = (pos) => ({ x: pos.x, y: pos.y - window.scrollY });
     // ---- screen effects ----
     const dimEl = mk('inset:0;width:100vw;height:100vh;background:radial-gradient(circle at 50% 45%, rgba(0,0,0,.35), rgba(0,0,0,.8));opacity:0;transition:opacity .3s ease'); dimEl.style.zIndex = '1';
@@ -4542,6 +4554,7 @@ function showResult(r, view, elapsed = 0) {
   const late = plan ? 1500 + plan.end : 1500;   // a phone that hears late still gets the strike while the table is turning over
   const showdown = !r.tie && r.losers.length && elapsed < late && !reduceFx();
   const clashing = r.tie && elapsed < late && !reduceFx() && r.entries.length >= 2;
+  if (plan || showdown || clashing) arSetBusy(true, (plan ? plan.end : 0) + 16000);   // background loops hold still for the show
   if (r.tie && !clashing) sched(() => SND.play('tie'), at(380 + cas));
   else if (!showdown && !clashing) sched(() => SND.play('tear'), at(520 + cas));   // with a showdown the tear happens when the creature lands
   const goShowdown = () => {
@@ -4576,6 +4589,7 @@ function showResult(r, view, elapsed = 0) {
 }
 
 function buildResult(r, view, late = 0) {
+  arSetBusy(false);
   document.querySelector('.resfx')?.remove();
   const meId = (view || st).meId;
   const names = loserNames(r);

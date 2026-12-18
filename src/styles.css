@@ -15,11 +15,12 @@
   html { background: var(--bg3); overflow-x: clip; overflow-anchor: none; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; touch-action: manipulation; }   /* no double-tap zoom, no text inflation on rotate */
   body { overflow-x: clip; overflow-anchor: none; }
   * { box-sizing: border-box; }
-  body { margin:0; font-family: var(--serif); font-size:15px; color:var(--text); min-height:100vh;
-    background:
+  body { margin:0; font-family: var(--serif); font-size:15px; color:var(--text); min-height:100vh; }
+  /* the page backdrop is its own fixed layer: a fixed body background made every scroll step repaint the whole screen */
+  body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; background:
       radial-gradient(ellipse at 50% -10%, rgba(var(--gold-rgb),.14), transparent 55%),
       radial-gradient(ellipse at 100% 105%, rgba(var(--glow2),.16), transparent 55%),
-      radial-gradient(circle at 50% 40%, var(--bg1), var(--bg2) 60%, var(--bg3)); background-attachment: fixed; }
+      radial-gradient(circle at 50% 40%, var(--bg1), var(--bg2) 60%, var(--bg3)); }
   main { max-width: 980px; margin: 0 auto; padding: 20px 16px 40px; }
   h1 { font-weight:600; font-size: 22px; letter-spacing: 6px; text-transform: uppercase; text-align:center; margin: 6px 0 22px; color: var(--gold-hi); }
   h1::before, h1::after { content:''; display:inline-block; width: 36px; height:1px; background: var(--gold-lo); vertical-align: middle; margin: 0 16px; }
@@ -1292,7 +1293,7 @@
   .aropp-back, .aropp-front { position: absolute; inset: 0; pointer-events: none; transition: transform .35s cubic-bezier(.22,.85,.32,1), opacity .3s ease; }
   .aropp-back { z-index: 1; }
   .aropp-front { z-index: 3; }
-  .aroh { position: absolute; top: 55%; translate: 0 -50%; width: calc(var(--cw) * .64); height: calc(var(--cw) * .78); filter: drop-shadow(0 3px 5px rgba(0,0,0,.45)); }
+  .aroh { position: absolute; top: 55%; translate: 0 -50%; width: calc(var(--cw) * .64); height: calc(var(--cw) * .78); }
   .aroh-l { left: calc(var(--cw) * -.08); rotate: 4deg; }
   .aroh-r { right: calc(var(--cw) * -.08); rotate: -4deg; }
   .aseat-stage[data-k="2"] .aroh, .aseat-stage[data-k="3"] .aroh { width: calc(var(--cw) * .62); height: calc(var(--cw) * .76); top: 58%; }
@@ -1369,7 +1370,7 @@
   .arhands-back { z-index: 1; }
   .arhand-stage > .tcards { position: relative; z-index: 2; gap: 10px; }
   .arhands-front { z-index: 3; }
-  .arhg { position: absolute; bottom: -10px; width: calc(var(--cw) * 1.12); height: calc(var(--cw) * 1.22); filter: drop-shadow(0 8px 14px rgba(0,0,0,.55)); }
+  .arhg { position: absolute; bottom: -10px; width: calc(var(--cw) * 1.12); height: calc(var(--cw) * 1.22); }
   .arhg-l { left: calc(var(--cw) * -.1); }
   .arhg-r { right: calc(var(--cw) * -.1); }
   .arhand-stage[data-k="1"] .arhg-l { left: calc(var(--cw) * -.18); }
@@ -1460,8 +1461,28 @@
     .arwgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .arwbox, .arpano { --cw: 22px; padding: 11px 9px; }
   }
   @media (orientation: landscape) and (max-height: 520px) {
-    #app[data-screen=stage] .stage.armode .arena { grid-column: 2; grid-row: 1 / span 3; }
-    .arfelt { min-height: 52px; margin: 6px auto 2px; } .arpv { font-size: 24px; }
+    /* immersive landscape: a slim rail of row info on the left, and the table filling the rest of the screen height,
+       opponents in one arc across the top, then the pot, your hand and the table tools along the bottom */
+    /* the right-hand gutter stays clear for the floating profile / chat / reaction buttons */
+    #app[data-screen=stage] .stage.armode { grid-template-columns: 176px minmax(0, 1fr); gap: 6px 10px; padding: 6px 58px 6px 8px; min-height: calc(100dvh - 8px); align-items: start; }
+    .stage.armode .sthead .stright { justify-content: flex-start; }
+    .stage.armode .stcontrol button.big { padding: 9px 10px; font-size: 12px; white-space: normal; line-height: 1.25; }
+    .stage.armode .mycalls-wrap { justify-items: stretch; }
+    #app[data-screen=stage] .stage.armode .arena { grid-column: 2; grid-row: 1 / span 4; margin: 0; }
+    .arena.land { height: calc(100dvh - 22px); min-height: 300px; padding: 4px 8px 0; display: grid; grid-template-columns: auto minmax(0, 1fr) auto minmax(0, .55fr); grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: 'seats seats seats seats' '. . . .' 'tools felt hand .'; column-gap: 8px; border-radius: 22px 22px 28px 28px; }
+    .arena.land > .arseats { grid-area: seats; padding-top: 16px; gap: 6px; }
+    .arena.land > .artools { grid-area: tools; align-self: end; flex-direction: column; flex-wrap: nowrap; align-items: stretch; justify-content: flex-end; margin: 0 0 10px; }
+    .arena.land > .artools .arskip { margin: 0; }
+    .arena.land > .armyrows { position: absolute; top: 6px; left: 50%; translate: -50% 0; z-index: 8; margin: 0; max-width: calc(100% - 20px); box-shadow: 0 10px 26px rgba(0,0,0,.55); }
+    .arena.land > .arfelt { grid-area: felt; align-self: end; justify-self: end; width: 100%; max-width: 240px; margin: 0 0 10px; min-height: 52px; }
+    .arena.land > .arfelt.live { min-height: 96px; }
+    .arena.land .arspot-stage { --cw: 36px; min-height: 72px; }
+    .arena.land > .arhand { grid-area: hand; align-self: end; margin: 0; padding: 0; }
+    .arena.land .arhand-stage { padding-top: 6px; padding-bottom: 6px; }
+    .arena.land .arhfoot { margin-top: 2px; padding: 3px 10px; gap: 5px; }
+    .arena.land .aseat { padding: 4px 3px; min-width: 0; overflow: hidden; } .arena.land .arwho { width: 100%; } .arena.land .arwho .tn { font-size: 9.5px; } .arena.land .arwho { margin-bottom: 1px; } .arena.land .arpips { margin-bottom: 2px; }
+    .arena.land .arfoot { margin-top: 3px; min-height: 16px; }
+    .arpv { font-size: 24px; }
   }
   body.calm .arena .tile.aseat, body.autocalm .arena .tile.aseat,
   body.calm .arhand-stage, body.autocalm .arhand-stage,
@@ -1471,3 +1492,8 @@
   @media (prefers-reduced-motion: reduce) {
     .arhand-stage, .arhands-back, .arhands-front, .aropp-back, .aropp-front, .arena .tile.aseat, .card.artoss-opp, .card.artoss-mine { transition: none !important; animation: none !important; }
   }
+
+  /* while a row is turned over and fought on the table, the decorative loops elsewhere on the page hold still:
+     every one of them is another layer the phone repaints or composites each frame */
+  body.arbusy .bg span, body.arbusy .tstat.pend i, body.arbusy .sheen, body.arbusy .nrbtn, body.arbusy .code, body.arbusy .dot, body.arbusy .avatar *, body.arbusy .cglint, body.arbusy .card.prime { animation-play-state: paused !important; }
+  .arhg, .aroh { user-select: none; -webkit-user-drag: none; }
