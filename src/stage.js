@@ -564,14 +564,14 @@ function commentFor(res) {
 const hitSeen = new Set();
 // before a row opens: tap the player you think will lose it
 // while guesses are being made the cards are out of sight: just the players to pick from, and the clock
-function predPanel(active, row, win, open = true) {
+function predPanel(active, row, win, open = true, rail = null) {
   const others = active.filter((p) => p.id !== st.meId), total = win.until - win.from, gone = Math.max(0, Math.min(total, serverNow() - win.from));
   const joined = active.some((p) => p.id === st.meId);
   const key = 'open:' + st.round + ':' + st.currentRow, first = predSeen !== key; predSeen = key;
   const mine = st.myPreds || [null, null, null, null], decided = mine.filter((x) => x).length;
   // tap a player (or Skip) for each row; tapping the same one again leaves that row undecided
   const setPick = (r, v) => { if (!open) return; const next = mine[r] === v ? null : v; st.myPreds = mine.map((x, i) => (i === r ? next : x)); SND.play('tick'); render(); act('predict', { row: r, target: next === null ? '' : next }); };
-  return el('div', { class: 'predpanel' + (first ? ' pp-in' : '') },
+  return el('div', { class: 'predpanel' + (rail ? ' pprail' : '') + (first ? ' pp-in' : '') }, rail || '',
     el('div', { class: 'ppt' }, el('b', {}, t('predTitle')), joined ? el('small', { class: 'ppmine' + (decided === 4 ? ' all' : '') }, t('predMine', { n: decided })) : '', el('div', { class: 'ppodds' },
       el('span', { class: 'po win' }, el('small', {}, t('predRight')), el('b', {}, '+' + (st.predWp || 3) + ' WP')),
       el('span', { class: 'po lose' }, el('small', {}, t('predWrong')), el('b', {}, '−' + (st.predPen || 1) + ' WP')),
@@ -580,15 +580,15 @@ function predPanel(active, row, win, open = true) {
       const pick = mine[r], chip = (v, kids, cls = '', name = '') => el('button', { type: 'button', class: 'ppchip' + cls + (pick === v ? ' on' : ''), title: name, disabled: !open, 'aria-pressed': String(pick === v), onclick: () => setPick(r, v) }, ...kids);
       return el('div', { class: 'pprow' + (pick ? ' done' : '') + (pick === '-' ? ' skipped' : '') }, el('div', { class: 'pprh' }, el('b', {}, t('rowN', { n: r + 1 })), el('small', {}, t('rule' + (r + 1))),
           el('button', { type: 'button', class: 'ppskip' + (pick === '-' ? ' on' : ''), disabled: !open, 'aria-pressed': String(pick === '-'), onclick: () => setPick(r, '-') }, pick === '-' ? icon('check', 13) : '', t('predSkip'))),
-        el('div', { class: 'ppchips' }, ...others.map((p) => chip(p.id, [avatarEl(p.avatar, 38, '', p.acc, p.bd), el('span', {}, p.name)], '', p.name))));
+        el('div', { class: 'ppchips' }, ...others.map((p) => chip(p.id, [avatarEl(p.avatar, rail ? (others.length > 6 ? 22 : 30) : 38, '', p.acc, p.bd), el('span', {}, p.name)], '', p.name))));
     })) : el('div', { class: 'ppn' }, t('predWatch')),
     open ? el('div', { class: 'predbar' }, el('i', { style: `animation-duration:${total}ms;animation-delay:-${gone}ms` })) : el('div', { class: 'predbar idle' }),
     el('small', { class: 'ppn ppcount' }, !open ? t('predSoon') : st.predN ? t('predPicked', { n: st.predN }) : t('predNoneYet')));
 }
 // before the picker opens: a quiet screen, so nothing ever appears greyed out
-function predReady() {
+function predReady(rail = null) {
   const key = 'wait:' + st.round + ':' + st.currentRow, first = predSeen !== key; predSeen = key;
-  return el('div', { class: 'predpanel predready' + (first ? ' pp-in' : '') }, el('div', { class: 'ppt' }, el('b', {}, t('predReadyT')), el('small', {}, t('predSoon'))), el('div', { class: 'ppdots' }, el('i'), el('i'), el('i')));
+  return el('div', { class: 'predpanel predready' + (rail ? ' pprail' : '') + (first ? ' pp-in' : '') }, rail || '', el('div', { class: 'ppt' }, el('b', {}, t('predReadyT')), el('small', {}, t('predSoon'))), el('div', { class: 'ppdots' }, el('i'), el('i'), el('i')));
 }
 let predSeen = '';
 // the guessing window: re-draw the moment it opens and the moment it closes
@@ -769,6 +769,12 @@ function stagePanel(active) {
   });
 
   [...grid.children].forEach((c, i) => { if (ordered[i]) c.dataset.pid = ordered[i].id; });
+  // a phone on its side, calling the losers: one full-screen panel, the title, odds and timer down the left, the four rows across the rest
+  if (arena && guessing && isLandscape()) {
+    const rail = el('div', { class: 'ppx' }, el('button', { type: 'button', class: 'arexit', 'aria-label': t('leaveRoom'), title: t('leaveRoom'), onclick: confirmLeave }, icon('logout', 14)), el('span', { class: 'grow' }), modeBtn);
+    return el('div', { class: 'panel stage armode arland arpred' + (stageEnter ? ' stage-enter' : '') },
+      guessOpen ? predPanel(active, row, win, true, rail) : predReady(rail));
+  }
   // a phone on its side: the table fills the screen and everything you can press sits inside it
   if (arena && !guessing && isLandscape()) {
     const rule = el('button', { type: 'button', class: 'arrule', 'aria-haspopup': 'dialog', title: t('rowN', { n: row + 1 }) + ' · ' + t('rule' + (row + 1)), onclick: () => openRowRule(row) },

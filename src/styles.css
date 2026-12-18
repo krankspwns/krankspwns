@@ -1519,6 +1519,32 @@
     body:has(.stage.arland) main > :not(#app) { display: none; }
     #app:has(> .stage.arland) > :not(.stage):not(.err):not(.lastbanner) { display: none; }
     #app:has(> .stage.arland) > .err { position: fixed; top: 38px; left: 50%; translate: -50% 0; z-index: 70; margin: 0; }
+    /* calling the losers on a phone on its side: one full-screen panel, a rail on the left and the four rows filling the rest */
+    #app[data-screen=stage] .stage.arpred { margin-inline: calc(50% - 50vw); display: block; padding: 3px; min-height: 0; height: 100dvh; border-radius: 0; background: none; border: 0; box-shadow: none; }
+    .arpred .predpanel.pprail { height: calc(100dvh - 6px); box-sizing: border-box; gap: 6px 12px; padding: 8px 10px; border-radius: 22px; grid-template-columns: minmax(170px, 24%) minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto auto; grid-template-areas: 'x rows' 't rows' '. rows' 'bar rows' 'n rows'; }
+    .arpred .ppx { grid-area: x; display: flex; align-items: center; gap: 6px; }
+    .arpred .ppx button.armode-btn { height: 24px; min-height: 24px; padding: 0 9px; font-size: 11px; }
+    .arpred .ppt { grid-area: t; text-align: left; gap: 4px; } .arpred .ppt b { font-size: 17px; line-height: 1.15; } .arpred .ppt small { font-size: 12px; }
+    .arpred .ppodds { flex-wrap: nowrap; justify-content: flex-start; gap: 4px; margin-top: 4px; } .arpred .po { flex: 1 1 0; min-width: 0; padding: 4px 2px; } .arpred .po b { font-size: 13px; } .arpred .po small { font-size: 9.5px; }
+    .arpred .predbar { grid-area: bar; } .arpred .ppcount { grid-area: n; text-align: left; }
+    .arpred .pprows, .arpred .predready .ppdots { grid-area: rows; }
+    .arpred .pprows { grid-template-rows: repeat(4, minmax(0, 1fr)); gap: 5px; min-height: 0; }
+    .arpred .pprow { grid-template-columns: 112px minmax(0, 1fr); align-items: center; gap: 8px; padding: 4px 8px; min-height: 0; }
+    .arpred .pprh { display: grid; align-content: center; gap: 1px 0; justify-items: start; } .arpred .pprh b { font-size: 13px; } .arpred .pprh small { font-size: 10.5px; max-width: 100%; white-space: normal; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+    .arpred .pprh .ppskip { margin: 3px 0 0; }
+    .arpred .ppchips { align-items: center; }
+    .arpred .ppchip { flex: 0 0 auto !important; width: 62px !important; max-width: 62px; padding: 4px 3px 3px !important; gap: 2px; font-size: 10.5px !important; } .arpred .ppchip > span:last-child { -webkit-line-clamp: 1; }
+    .arpred .ppn:not(.ppcount) { grid-area: rows; align-self: center; }
+    /* a big table: two short lines of small faces per row, so everyone fits without scrolling sideways */
+    .arpred .ppchips:has(> .ppchip:nth-child(7)) { flex-wrap: wrap; gap: 3px 4px; overflow: visible; }
+    .arpred .ppchips:has(> .ppchip:nth-child(7)) .ppchip { width: 50px !important; max-width: 50px; padding: 2px 2px 1px !important; gap: 0; font-size: 9px !important; }
+    .arpred .predready { grid-template-areas: 'x rows' 't rows' '. rows' 'bar rows' 'n rows'; }
+    .arpred .predready .ppdots { align-self: center; justify-self: center; }
+    /* the "last to be ready" call-out sits in the rail's empty space, never over the rows being picked */
+    #app:has(> .stage.arpred) > .lastbanner { top: auto; bottom: 64px; left: 13px; right: auto; margin: 0; width: calc(max(170px, 24vw) - 6px); max-width: none; display: grid; gap: 2px; padding: 7px 10px 9px; text-align: left; }
+    #app:has(> .stage.arpred) > .lastbanner .lb-k { font-size: 9px; letter-spacing: 1.5px; } #app:has(> .stage.arpred) > .lastbanner .lb-name { font-size: 18px; } #app:has(> .stage.arpred) > .lastbanner .lb-name .av { width: 26px !important; height: 26px !important; } #app:has(> .stage.arpred) > .lastbanner .lpeople { justify-content: flex-start; flex-wrap: wrap; gap: 4px; } #app:has(> .stage.arpred) > .lastbanner .lpc b { font-size: 15px !important; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #app:has(> .stage.arpred) > .lastbanner .lb-k { white-space: normal; }
+    #app:has(> .stage.arpred) > .lastbanner .lb-s { margin: 0; font-size: 11px; }
+    .arpred .po b { white-space: nowrap; font-size: 12px; }
     .arexit { display: inline-grid; place-items: center; flex: none; width: 24px; height: 24px; min-height: 24px; padding: 0; border-radius: 50%; color: #ffb4b4; background: rgba(0,0,0,.32); border: 1px solid rgba(255,120,120,.45); box-shadow: none; }
     .arrulebox.rowtip { position: relative; inset: auto; top: auto; width: min(420px, 100%); max-height: 92vh; overflow: auto; }
     .arrulebox.rowtip::before { display: none; }

@@ -2,7 +2,7 @@ const { test, expect } = require('@playwright/test');
 // The animated table (Settings → Animated table): illustrated first-person hands holding your cards,
 // 1-2 curved opponent arcs, card-by-card reveal with center spotlight & skip, spoiler-free overview,
 // seat inspect, Row 4 live pot / tie handling, themed first-person hits, and round-end panorama.
-async function start(page, bots) {
+async function start(page, bots, afterReady) {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.addInitScript(() => {
     localStorage.setItem('sct-snd', '0'); localStorage.setItem('sct-lang', 'en');
@@ -18,6 +18,7 @@ async function start(page, bots) {
   await expect(page.locator('.hand .card')).toHaveCount(7);
   for (let i = 0; i < 7; i++) { await page.locator('.hand .card').first().click(); await expect(page.locator('.hand .card')).toHaveCount(6 - i); }
   await page.locator('.readybtn').click();
+  if (afterReady) await afterReady();
   await expect(page.locator('.stcontrol button.big')).toBeEnabled({ timeout: 60000 });
 }
 
@@ -241,5 +242,30 @@ test('animated table on a landscape phone fills the screen with its controls ins
 
   await arena.locator('.ardock .stcontrol button.big').click();
   await expect(page.locator('.arena.docked .arfelt.live')).toBeVisible({ timeout: 15000 });
+  expect(errors).toEqual([]);
+});
+
+test('calling the losers on a landscape phone is one full-screen panel with every row and player in view', async ({ page }) => {
+  test.setTimeout(150000);
+  const errors = []; page.on('pageerror', (e) => errors.push(e.message));
+  await page.setViewportSize({ width: 844, height: 390 });
+  await start(page, 11, async () => {
+    const panel = page.locator('.stage.arpred .predpanel.pprail');
+    await expect(panel.locator('.ppchip').first()).toBeVisible({ timeout: 30000 });
+    const box = await panel.boundingBox();
+    expect(box.width).toBeGreaterThan(830);
+    expect(box.y + box.height).toBeLessThanOrEqual(391);
+    await expect(page.locator('main > .topbar')).toBeHidden();
+    await expect(panel.locator('.arexit')).toBeVisible();
+    // all four rows and all eleven opponents fit on screen, nothing scrolled sideways
+    await expect(panel.locator('.pprow')).toHaveCount(4);
+    for (const c of await panel.locator('.ppchip').all()) {
+      const b = await c.boundingBox();
+      expect(b.x >= box.x && b.x + b.width <= box.x + box.width + 1 && b.y + b.height <= box.y + box.height + 1).toBe(true);
+    }
+    await panel.locator('.pprow').first().locator('.ppchip').first().click();
+    await expect(panel.locator('.pprow').first().locator('.ppchip.on')).toHaveCount(1);
+  });
+  await expect(page.locator('.stage.arland .arena.docked')).toBeVisible();
   expect(errors).toEqual([]);
 });
