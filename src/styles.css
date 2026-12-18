@@ -1259,18 +1259,18 @@
   .arena .aseat.ov .tcards > * + * { margin-left: calc(var(--cw) * -.44); }
   .arena .aseat .card { box-shadow: 0 5px 10px rgba(0,0,0,.45); }
   /* opponent hands seen from across the table: 4 fingers gripping the left & right edges of the card fan, then releasing on toss */
-  .aseat-stage { position: relative; display: inline-flex; justify-content: center; align-items: center; padding: 3px calc(var(--cw) * .24) 4px; max-width: 100%; }
+  .aseat-stage { position: relative; display: inline-flex; justify-content: center; align-items: center; padding: 3px calc(var(--cw) * .22) 4px; max-width: 100%; }
   .aseat-stage.tossed { padding: 2px 0; }
   .aseat-stage > .tcards { position: relative; z-index: 2; }
   .aropp-back, .aropp-front { position: absolute; inset: 0; pointer-events: none; transition: transform .35s cubic-bezier(.22,.85,.32,1), opacity .3s ease; }
   .aropp-back { z-index: 1; }
   .aropp-front { z-index: 3; }
-  .aroh { position: absolute; top: 52%; translate: 0 -50%; width: calc(var(--cw) * .72); height: calc(var(--cw) * .88); filter: drop-shadow(0 3px 5px rgba(0,0,0,.5)); }
-  .aroh-l { left: calc(var(--cw) * -.14); rotate: 6deg; }
-  .aroh-r { right: calc(var(--cw) * -.14); rotate: -6deg; }
-  .aseat-stage[data-k="2"] .aroh, .aseat-stage[data-k="3"] .aroh { width: calc(var(--cw) * .68); height: calc(var(--cw) * .84); }
-  .aseat-stage[data-k="2"] .aroh-l, .aseat-stage[data-k="3"] .aroh-l { left: calc(var(--cw) * -.12); rotate: 10deg; }
-  .aseat-stage[data-k="2"] .aroh-r, .aseat-stage[data-k="3"] .aroh-r { right: calc(var(--cw) * -.12); rotate: -10deg; }
+  .aroh { position: absolute; top: 55%; translate: 0 -50%; width: calc(var(--cw) * .64); height: calc(var(--cw) * .78); filter: drop-shadow(0 3px 5px rgba(0,0,0,.45)); }
+  .aroh-l { left: calc(var(--cw) * -.08); rotate: 4deg; }
+  .aroh-r { right: calc(var(--cw) * -.08); rotate: -4deg; }
+  .aseat-stage[data-k="2"] .aroh, .aseat-stage[data-k="3"] .aroh { width: calc(var(--cw) * .62); height: calc(var(--cw) * .76); top: 58%; }
+  .aseat-stage[data-k="2"] .aroh-l, .aseat-stage[data-k="3"] .aroh-l { left: calc(var(--cw) * -.06); rotate: 7deg; }
+  .aseat-stage[data-k="2"] .aroh-r, .aseat-stage[data-k="3"] .aroh-r { right: calc(var(--cw) * -.06); rotate: -7deg; }
   /* natural held fan for 2- and 3-card opponent hands before they toss onto the felt */
   .aseat-stage.holding .tcards[data-k="2"] { gap: 0; }
   .aseat-stage.holding .tcards[data-k="2"] > :nth-child(1) { rotate: -7deg; translate: 3px 2px; }
