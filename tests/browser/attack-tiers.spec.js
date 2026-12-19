@@ -66,6 +66,12 @@ test.describe('3-tier evolved attack animations', () => {
     ['ufo', 3, 3],
     ['cannon', 2, 2],
     ['fist', 3, 3],
+    ['katana', 2, 2],
+    ['kitsune', 3, 3],
+    ['wolf', 2, 2],
+    ['cards', 3, 3],
+    ['kraken', 2, 2],
+    ['swords', 3, 3],
   ]) {
     test(`${style} Tier ${expectedTier} (${champsCount} tied champions) fuses, displays evolution badge, and cleans up`, async ({ page }) => {
       const errors = [];

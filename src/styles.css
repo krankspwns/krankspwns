@@ -1,4 +1,10 @@
-:root {
+@font-face {
+    font-family: Inter;
+    font-weight: 100 900;
+    font-display: swap;
+    src: url('/fonts/inter-latin.woff2') format('woff2');
+  }
+  :root {
     --bg1:#18213b; --bg2:#0e1426; --bg3:#080c18; --text:#f4ead2;
     --gold:#c9a96a; --gold-hi:#e8d3a2; --gold-lo:#8d7442; --gold-rgb:201,169,106; --glow2:70,100,200;
     --panel:24,30,54; --panel-hi:34,40,70; --panel-lo:16,20,40; --deep:12,16,32;
@@ -15,11 +21,12 @@
   html { background: var(--bg3); overflow-x: clip; overflow-anchor: none; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; touch-action: manipulation; }   /* no double-tap zoom, no text inflation on rotate */
   body { overflow-x: clip; overflow-anchor: none; }
   * { box-sizing: border-box; }
-  body { margin:0; font-family: var(--serif); font-size:15px; color:var(--text); min-height:100vh;
-    background:
+  body { margin:0; font-family: var(--serif); font-size:15px; color:var(--text); min-height:100vh; }
+  /* the page backdrop is its own fixed layer: a fixed body background made every scroll step repaint the whole screen */
+  body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; background:
       radial-gradient(ellipse at 50% -10%, rgba(var(--gold-rgb),.14), transparent 55%),
       radial-gradient(ellipse at 100% 105%, rgba(var(--glow2),.16), transparent 55%),
-      radial-gradient(circle at 50% 40%, var(--bg1), var(--bg2) 60%, var(--bg3)); background-attachment: fixed; }
+      radial-gradient(circle at 50% 40%, var(--bg1), var(--bg2) 60%, var(--bg3)); }
   main { max-width: 980px; margin: 0 auto; padding: 20px 16px 40px; }
   h1 { font-weight:600; font-size: 22px; letter-spacing: 6px; text-transform: uppercase; text-align:center; margin: 6px 0 22px; color: var(--gold-hi); }
   h1::before, h1::after { content:''; display:inline-block; width: 36px; height:1px; background: var(--gold-lo); vertical-align: middle; margin: 0 16px; }
@@ -523,13 +530,8 @@
   .predbar { height: 4px; border-radius: 4px; background: rgba(255,255,255,.1); overflow: hidden; } .predbar i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, var(--gold), var(--gold-hi)); transform-origin: 0 50%; animation: predbar linear forwards; } @keyframes predbar { to { transform: scaleX(0); } }
   .missline { font-size: 13px; font-weight: 700; color: #ffb0b6; padding: 0 4px; } .resextra.miss { font-style: normal; font-weight: 700; color: #ffb0b6; opacity: 1; }
   .atkfx { position: fixed; inset: 0; z-index: 85; pointer-events: none; overflow: hidden; } .atkbit { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 3; }
-  .atkflap { display: block; transform-origin: 50% 60%; animation: atkflap .22s ease-in-out infinite alternate; } @keyframes atkflap { from { transform: scaleY(.92) rotate(-4deg); } to { transform: scaleY(1.08) rotate(4deg); } }
   .atkskip { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); pointer-events: auto; padding: 7px 18px; border-radius: 99px; background: rgba(10,14,28,.78) !important; color: #fff !important; border: 1px solid rgba(255,255,255,.3) !important; font-size: 12.5px; letter-spacing: .6px; backdrop-filter: blur(4px); z-index: 15; }
   .atkcap { position: fixed; left: 50%; top: calc(14px + env(safe-area-inset-top, 0px)); transform: translate(-50%, -14px); opacity: 0; padding: 8px 18px; border-radius: 99px; background: linear-gradient(180deg, rgba(255,207,64,.95), rgba(224,160,30,.95)); color: #2a1d00; font-weight: 800; font-size: 14px; box-shadow: 0 8px 24px rgba(0,0,0,.45); transition: opacity .25s, transform .25s; white-space: nowrap; max-width: calc(100vw - 24px); overflow: hidden; text-overflow: ellipsis; display: inline-flex; align-items: center; gap: 8px; z-index: 10; } .atkcap.on { opacity: 1; transform: translate(-50%, 0); }
-  .atkcap.tier-2 { background: linear-gradient(135deg, #ff7a2e 0%, #d92626 52%, #ffbe3b 100%); color: #fff8e6; border: 1.5px solid rgba(255,235,160,.85); box-shadow: 0 8px 28px rgba(255,90,30,.55), 0 0 18px rgba(255,195,70,.45); }
-  .atkcap.tier-3 { background: linear-gradient(135deg, #7c3aed 0%, #3b178a 45%, #c084fc 80%, #ffe082 100%); color: #fff; border: 1.5px solid rgba(225,240,255,.9); box-shadow: 0 8px 34px rgba(145,70,255,.7), 0 0 24px rgba(130,235,255,.5); }
-  .atkcap-tag { font-size: 10.5px; letter-spacing: .8px; font-weight: 900; padding: 2px 7px; border-radius: 99px; background: rgba(0,0,0,.32); border: 1px solid rgba(255,255,255,.35); flex-shrink: 0; }
-  .atkcap-main { overflow: hidden; text-overflow: ellipsis; }
   .atkf-p { position: fixed; left: 0; top: 0; z-index: 11; pointer-events: none; display: inline-flex; align-items: center; gap: 8px; padding: 6px 10px 6px 7px; border-radius: 16px; backdrop-filter: blur(8px); will-change: transform, opacity, filter; max-width: min(172px, 44vw); }
   .atkf-p.t2 { background: linear-gradient(135deg, rgba(58,14,18,.94), rgba(20,8,14,.96)); border: 1.5px solid rgba(255,218,125,.95); box-shadow: 0 10px 26px rgba(0,0,0,.62), 0 0 22px rgba(255,115,38,.7), inset 0 1px 0 rgba(255,240,185,.35); color: #fff8eb; }
   .atkf-p.t3 { background: linear-gradient(135deg, rgba(40,14,82,.95), rgba(14,8,34,.97)); border: 1.5px solid rgba(175,240,255,.95); box-shadow: 0 10px 30px rgba(0,0,0,.68), 0 0 26px rgba(155,85,255,.82), inset 0 1px 0 rgba(210,248,255,.4); color: #f6f2ff; }
@@ -1292,7 +1294,7 @@
   .aropp-back, .aropp-front { position: absolute; inset: 0; pointer-events: none; transition: transform .35s cubic-bezier(.22,.85,.32,1), opacity .3s ease; }
   .aropp-back { z-index: 1; }
   .aropp-front { z-index: 3; }
-  .aroh { position: absolute; top: 55%; translate: 0 -50%; width: calc(var(--cw) * .64); height: calc(var(--cw) * .78); filter: drop-shadow(0 3px 5px rgba(0,0,0,.45)); }
+  .aroh { position: absolute; top: 55%; translate: 0 -50%; width: calc(var(--cw) * .64); height: calc(var(--cw) * .78); }
   .aroh-l { left: calc(var(--cw) * -.08); rotate: 4deg; }
   .aroh-r { right: calc(var(--cw) * -.08); rotate: -4deg; }
   .aseat-stage[data-k="2"] .aroh, .aseat-stage[data-k="3"] .aroh { width: calc(var(--cw) * .62); height: calc(var(--cw) * .76); top: 58%; }
@@ -1363,13 +1365,13 @@
   .arhand.tossed .card { box-shadow: 0 5px 14px rgba(0,0,0,.52), 0 0 0 1px rgba(255,255,255,.06); }
   .arhand.champ-raise .arhand-stage { animation: archamp 1.15s cubic-bezier(.22,.85,.32,1); }
   .arhand.hand-recoil .arhand-stage { animation: arrecoil .78s cubic-bezier(.2,.9,.3,1); }
-  @keyframes archamp { 0% { transform: translateY(0) scale(1); filter: none; } 38% { transform: translateY(-22px) scale(1.07); filter: drop-shadow(0 0 22px rgba(255,210,80,.85)); } 100% { transform: translateY(0) scale(1); filter: none; } }
+  @keyframes archamp { 0% { transform: translateY(0) scale(1); filter: none; } 38% { transform: translateY(-22px) scale(1.07); } 100% { transform: translateY(0) scale(1); filter: none; } }
   @keyframes arrecoil { 0% { transform: none; } 14% { transform: translate(-10px, 14px) rotate(-3.5deg) scale(.94); } 34% { transform: translate(9px, 8px) rotate(2.5deg) scale(.97); } 58% { transform: translate(-5px, 3px) rotate(-1deg); } 100% { transform: none; } }
   .arhands-back, .arhands-front { position: absolute; inset: 0; pointer-events: none; transition: transform .38s cubic-bezier(.22,.85,.32,1), opacity .35s ease; }
   .arhands-back { z-index: 1; }
   .arhand-stage > .tcards { position: relative; z-index: 2; gap: 10px; }
   .arhands-front { z-index: 3; }
-  .arhg { position: absolute; bottom: -10px; width: calc(var(--cw) * 1.12); height: calc(var(--cw) * 1.22); filter: drop-shadow(0 8px 14px rgba(0,0,0,.55)); }
+  .arhg { position: absolute; bottom: -10px; width: calc(var(--cw) * 1.12); height: calc(var(--cw) * 1.22); }
   .arhg-l { left: calc(var(--cw) * -.1); }
   .arhg-r { right: calc(var(--cw) * -.1); }
   .arhand-stage[data-k="1"] .arhg-l { left: calc(var(--cw) * -.18); }
@@ -1415,8 +1417,7 @@
   .arpano-seat { background: rgba(4,14,10,.46); border-color: rgba(255,255,255,.12); }
   .arpano-seat.win { border-color: var(--gold-hi); box-shadow: 0 0 18px rgba(var(--gold-rgb),.32); background: linear-gradient(180deg, rgba(var(--gold-rgb),.18), rgba(4,14,10,.55)); }
   .arpano-crown { color: var(--gold-hi); font-size: 16px; line-height: 1; filter: drop-shadow(0 2px 4px rgba(0,0,0,.6)); }
-  /* table battle reactions: flying penalty, caller pops, seat emotes, and non-blocking verdict ribbon */
-  .arflypen { position: fixed; z-index: 94; pointer-events: none; font: 900 32px/1 Inter, system-ui, sans-serif; color: var(--gold-hi); padding: 4px 12px; border-radius: 99px; background: rgba(40,8,8,.92); border: 2px solid #ff7a6b; box-shadow: 0 0 24px rgba(255,90,70,.75); text-shadow: 0 2px 0 rgba(0,0,0,.6); }
+  /* table battle reactions: caller pops, seat emotes, and non-blocking verdict ribbon */
   .arcallpop { position: fixed; z-index: 94; pointer-events: none; font: 900 13px/1.1 Inter, system-ui, sans-serif; padding: 4px 10px; border-radius: 99px; white-space: nowrap; box-shadow: 0 4px 14px rgba(0,0,0,.55); }
   .arcallpop.hit { background: linear-gradient(180deg, var(--gold-hi), var(--gold)); color: #1a1407; }
   .arcallpop.miss { background: rgba(185,36,42,.92); color: #fff; border: 1px solid rgba(255,170,160,.6); }
@@ -1460,8 +1461,101 @@
     .arwgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .arwbox, .arpano { --cw: 22px; padding: 11px 9px; }
   }
   @media (orientation: landscape) and (max-height: 520px) {
-    #app[data-screen=stage] .stage.armode .arena { grid-column: 2; grid-row: 1 / span 3; }
-    .arfelt { min-height: 52px; margin: 6px auto 2px; } .arpv { font-size: 24px; }
+    /* immersive landscape: a slim rail of row info on the left, and the table filling the rest of the screen height,
+       opponents in one arc across the top, then the pot, your hand and the table tools along the bottom */
+    /* the right-hand gutter stays clear for the floating profile / chat / reaction buttons */
+    #app[data-screen=stage] .stage.armode { grid-template-columns: 176px minmax(0, 1fr); gap: 6px 10px; padding: 6px 58px 6px 8px; min-height: calc(100dvh - 8px); align-items: start; }
+    .stage.armode .sthead .stright { justify-content: flex-start; }
+    .stage.armode .stcontrol button.big { padding: 9px 10px; font-size: 12px; white-space: normal; line-height: 1.25; }
+    .stage.armode .mycalls-wrap { justify-items: stretch; }
+    #app[data-screen=stage] .stage.armode .arena { grid-column: 2; grid-row: 1 / span 4; margin: 0; }
+    .arena.land { height: calc(100dvh - 22px); min-height: 300px; padding: 4px 8px 0; display: grid; grid-template-columns: auto minmax(0, 1fr) auto minmax(0, .55fr); grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: 'seats seats seats seats' '. . . .' 'tools felt hand .'; column-gap: 8px; border-radius: 22px 22px 28px 28px; }
+    .arena.land > .arseats { grid-area: seats; padding-top: 16px; gap: 6px; }
+    .arena.land > .artools { grid-area: tools; align-self: end; flex-direction: column; flex-wrap: nowrap; align-items: stretch; justify-content: flex-end; margin: 0 0 10px; }
+    .arena.land > .artools .arskip { margin: 0; }
+    .arena.land > .armyrows { position: absolute; top: 6px; left: 50%; translate: -50% 0; z-index: 8; margin: 0; max-width: calc(100% - 20px); box-shadow: 0 10px 26px rgba(0,0,0,.55); }
+    .arena.land > .arfelt { grid-area: felt; align-self: end; justify-self: end; width: 100%; max-width: 240px; margin: 0 0 10px; min-height: 52px; }
+    .arena.land > .arfelt.live { min-height: 96px; }
+    .arena.land .arspot-stage { --cw: 36px; min-height: 72px; }
+    .arena.land > .arhand { grid-area: hand; align-self: end; margin: 0; padding: 0; }
+    .arena.land .arhand-stage { padding-top: 6px; padding-bottom: 6px; }
+    .arena.land .arhfoot { margin-top: 2px; padding: 3px 10px; gap: 5px; }
+    .arena.land .aseat { padding: 4px 3px; min-width: 0; overflow: hidden; } .arena.land .arwho { width: 100%; } .arena.land .arwho .tn { font-size: 9.5px; } .arena.land .arwho { margin-bottom: 1px; } .arena.land .arpips { margin-bottom: 2px; }
+    .arena.land .arfoot { margin-top: 3px; min-height: 16px; }
+    /* the whole screen is the table: row info runs along its top edge, the buttons sit in its bottom-left corner,
+       and the bottom-right corner stays clear for the floating profile / chat / reaction buttons */
+    #app[data-screen=stage] .stage.arland { margin-inline: calc(50% - 50vw); display: block; padding: 3px; min-height: 0; height: 100dvh; border-radius: 0; background: none; border: 0; box-shadow: none; }
+    #app[data-screen=stage] .stage.arland .arena.docked { height: calc(100dvh - 6px); margin: 0; padding: 6px 10px 6px; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto; grid-template-areas: 'bar bar bar' 'seats seats seats' 'dock . felt' 'dock hand felt'; }
+    .arena.docked > .arbar { grid-area: bar; display: flex; align-items: center; gap: 6px; min-width: 0; position: relative; z-index: 6; }
+    .arena.docked > .arbar .grow { flex: 1; }
+    .arena.docked .sdots { gap: 4px; } .arena.docked .sdot { width: 24px; height: 24px; font-size: 11.5px; }
+    .arrule { display: inline-flex; align-items: center; gap: 5px; height: 24px; min-width: 0; max-width: 46%; padding: 0 10px 0 7px; border-radius: 99px; font-size: 11.5px; font-weight: 700; line-height: 1; color: #fff; background: rgba(0,0,0,.32); border: 1px solid rgba(var(--gold-rgb), .45); box-shadow: none; }
+    .arrule b { color: var(--gold-hi); } .arrule span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .arrule svg { flex: none; opacity: .8; }
+    .arena.docked > .arbar button.armode-btn { height: 24px; min-height: 24px; padding: 0 9px; font-size: 11px; }
+    .arena.docked > .arseats { padding-top: 16px; }
+    /* your own cards sit dead centre; the buttons to their left, the pot to their right, short of the floating buttons */
+    .arena.docked > .arhand { justify-self: center; }
+    .arena.docked > .ardock { justify-self: start; width: min(100%, 230px); }
+    .arena.docked > .arfelt { justify-self: start; width: 100%; max-width: min(240px, calc(100% - 108px)); min-width: 0; }
+    .arena.docked .arspot { max-width: 100%; min-width: 0; padding: 5px 8px 6px; } .arena.docked .arsp-who { flex-wrap: wrap; justify-content: center; gap: 3px 5px; min-width: 0; } .arena.docked .arsp-who b { max-width: 84px; }
+    .arena.docked > .arfelt .arpot { flex-wrap: wrap; }
+    .arena.docked .arhfoot { flex-wrap: nowrap; } .arena.docked .aronly { font-size: 0; gap: 0; padding: 3px 5px; } .arena.docked .aronly svg { width: 13px; height: 13px; }
+    .arena.docked > .ardock { grid-area: dock; align-self: end; display: flex; flex-direction: column; gap: 5px; min-width: 0; max-height: 100%; overflow-y: auto; margin: 0 0 8px; scrollbar-width: none; }
+    .arena.docked > .ardock .stcontrol, .arena.docked > .ardock .stresult { margin: 0; padding: 6px 8px; gap: 4px 6px; border-radius: 12px; background: rgba(0,0,0,.28); }
+    .arena.docked > .ardock .stcontrol button.big { width: 100%; padding: 7px 8px; font-size: 11.5px; white-space: normal; line-height: 1.2; }
+    .arena.docked > .ardock .scount { display: none; }
+    .arena.docked > .ardock .stcontrol:has(> .swait:only-child) { display: none; }
+    .arena.docked > .ardock .stresult .stextra { display: none; }
+    .arena.docked > .ardock .artools { position: static; flex-direction: row; flex-wrap: wrap; gap: 5px; margin: 0; justify-content: flex-start; }
+    .arena.docked > .ardock .artools button { flex: 1 1 auto; padding: 5px 7px; min-height: 28px; font-size: 11px; }
+    .arena.docked > .arbar .mycalls-wrap { position: relative; display: block; margin: 0; flex: none; }
+    .arena.docked > .arbar .mc-more { height: 24px; padding: 0 10px; font-size: 10.5px; }
+    .arena.docked > .arbar .mc-pop { position: absolute; top: calc(100% + 6px); left: 0; z-index: 12; display: grid; gap: 8px; width: max-content; max-width: min(460px, 80vw); max-height: 62vh; overflow-y: auto; padding: 10px; border-radius: 14px; background: rgba(var(--panel-lo), .97); border: 1px solid rgba(var(--gold-rgb), .4); box-shadow: 0 16px 40px rgba(0,0,0,.6); }
+    .arena.docked > .arbar .mc-pop .mycalls { margin: 0; justify-content: flex-start; }
+    /* while the table is up on a phone on its side it is the whole page: nothing above or below it, and nothing to scroll */
+    html:has(.stage.arland), body:has(.stage.arland) { overflow: hidden; overscroll-behavior: none; }
+    body:has(.stage.arland) main { padding: 0; max-width: none; }
+    body:has(.stage.arland) main > :not(#app) { display: none; }
+    #app:has(> .stage.arland) > :not(.stage):not(.err):not(.lastbanner) { display: none; }
+    #app:has(> .stage.arland) > .err { position: fixed; top: 38px; left: 50%; translate: -50% 0; z-index: 70; margin: 0; }
+    /* calling the losers on a phone on its side: one full-screen panel, a rail on the left and the four rows filling the rest */
+    #app[data-screen=stage] .stage.arpred { margin-inline: calc(50% - 50vw); display: block; padding: 3px; min-height: 0; height: 100dvh; border-radius: 0; background: none; border: 0; box-shadow: none; }
+    .arpred .predpanel.pprail { height: calc(100dvh - 6px); box-sizing: border-box; gap: 6px 10px; padding: 7px 10px 8px; border-radius: 22px; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto minmax(0, 1fr); grid-template-areas: 'exit t mode' 'bar bar n' 'rows rows rows'; row-gap: 5px; }
+    .arpred .ppx { display: contents; } .arpred .ppx > .grow { display: none; }
+    .arpred .ppx > .arexit { grid-area: exit; align-self: center; } .arpred .ppx > .armode-btn { grid-area: mode; align-self: center; height: 24px; min-height: 24px; padding: 0 9px; font-size: 11px; }
+    /* the call's title, your progress and the odds all on one line across the top */
+    .arpred .ppt { grid-area: t; display: flex; align-items: center; gap: 4px 10px; text-align: left; min-width: 0; flex-wrap: nowrap; } .arpred .ppt b { font-size: 15px; line-height: 1.15; white-space: nowrap; } .arpred .ppt small { font-size: 11.5px; white-space: nowrap; }
+    .arpred .ppodds { flex-direction: row; gap: 5px; margin: 0; } .arpred .po { display: flex; align-items: center; gap: 5px; max-width: none; flex: none; padding: 2px 8px; border-radius: 99px; text-align: left; } .arpred .po small { font-size: 9px; letter-spacing: .04em; } .arpred .po b { font-size: 12px; white-space: nowrap; }
+    .arpred .predbar { grid-area: bar; align-self: center; } .arpred .ppcount { grid-area: n; align-self: center; font-size: 10.5px; line-height: 1; white-space: nowrap; }
+    .arpred .pprows, .arpred .predready .ppdots { grid-area: rows; }
+    .arpred .pprows { grid-template-rows: repeat(4, minmax(0, 1fr)); gap: 5px; min-height: 0; padding-right: 104px; }
+    .arpred .pprow { grid-template-columns: 112px minmax(0, 1fr); align-items: center; gap: 8px; padding: 4px 8px; min-height: 0; }
+    .arpred .pprh { display: grid; align-content: center; gap: 1px 0; justify-items: start; } .arpred .pprh b { font-size: 13px; } .arpred .pprh small { font-size: 10.5px; max-width: 100%; white-space: normal; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+    .arpred .pprh .ppskip { margin: 3px 0 0; }
+    .arpred .ppchips { display: grid; grid-template-columns: repeat(var(--ppc, 6), minmax(0, 1fr)); gap: 4px; align-content: center; overflow: visible; }
+    .arpred .ppchip { width: auto !important; max-width: none; min-width: 0; padding: 4px 3px 3px !important; gap: 2px; font-size: 10.5px !important; } .arpred .ppchip > span:last-child { -webkit-line-clamp: 1; }
+    .arpred .ppn:not(.ppcount) { grid-area: rows; align-self: center; }
+    /* a big table: two even lines of faces per row, so everyone fits without scrolling sideways */
+    .arpred .ppchips:not(.two) { grid-template-columns: repeat(var(--ppc, 6), minmax(0, 112px)); }
+    .arpred .ppchips.two { gap: 3px 4px; } .arpred .ppchips.two .ppchip { display: flex; align-items: center; justify-content: flex-start; gap: 5px; padding: 2px 6px 2px 3px !important; font-size: 10px !important; } .arpred .ppchips.two .ppchip > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
+    .arpred .predready .ppdots { align-self: center; justify-self: center; }
+    @media (max-width: 760px) {   /* a smaller phone: the view switch shrinks to its icon and your own count gives way to the odds */
+      .arpred .ppx > .armode-btn { font-size: 0; gap: 0; padding: 0 7px; } .arpred .ppt .ppmine { display: none; }
+      .arpred .po { padding: 2px 7px; gap: 4px; } .arpred .po small { font-size: 8.5px; letter-spacing: .02em; }
+    }
+    /* the "last to be ready" call-out pops up as a slim banner low on the screen, clear of the header and the faces' names */
+    #app:has(> .stage.arpred) > .lastbanner { top: auto; bottom: 14px; left: 50%; right: auto; translate: -50% 0; margin: 0; width: auto; max-width: min(520px, calc(100vw - 260px)); display: flex; align-items: center; gap: 4px 12px; padding: 6px 14px 8px; box-shadow: 0 12px 34px rgba(0,0,0,.6); animation: lbpop .35s cubic-bezier(.2,.9,.3,1.2) both; }
+    #app:has(> .stage.arpred) > .lastbanner .lb-k { font-size: 9px; letter-spacing: 1.5px; max-width: 150px; white-space: normal; }
+    #app:has(> .stage.arpred) > .lastbanner .lpeople { justify-content: flex-start; flex-wrap: nowrap; gap: 4px; } #app:has(> .stage.arpred) > .lastbanner .lb-name .av { width: 24px !important; height: 24px !important; }
+    #app:has(> .stage.arpred) > .lastbanner .lpc b { font-size: 15px !important; max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #app:has(> .stage.arpred) > .lastbanner .lb-s { margin: 0; font-size: 11px; }
+    @keyframes lbpop { from { opacity: 0; transform: translateY(14px) scale(.94); } to { opacity: 1; transform: none; } }
+    /* the "last to be ready" call-out sits in the rail's empty space, never over the rows being picked */
+    .arexit { display: inline-grid; place-items: center; flex: none; width: 24px; height: 24px; min-height: 24px; padding: 0; border-radius: 50%; color: #ffb4b4; background: rgba(0,0,0,.32); border: 1px solid rgba(255,120,120,.45); box-shadow: none; }
+    .arrulebox.rowtip { position: relative; inset: auto; top: auto; width: min(420px, 100%); max-height: 92vh; overflow: auto; }
+    .arrulebox.rowtip::before { display: none; }
+    .arpv { font-size: 24px; }
   }
   body.calm .arena .tile.aseat, body.autocalm .arena .tile.aseat,
   body.calm .arhand-stage, body.autocalm .arhand-stage,
@@ -1471,3 +1565,79 @@
   @media (prefers-reduced-motion: reduce) {
     .arhand-stage, .arhands-back, .arhands-front, .aropp-back, .aropp-front, .arena .tile.aseat, .card.artoss-opp, .card.artoss-mine { transition: none !important; animation: none !important; }
   }
+
+  /* while a row is turned over and fought on the table, the decorative loops elsewhere on the page hold still:
+     every one of them is another layer the phone repaints or composites each frame */
+  body.arbusy .bg span, body.arbusy .tstat.pend i, body.arbusy .sheen, body.arbusy .nrbtn, body.arbusy .code, body.arbusy .dot, body.arbusy .avatar *, body.arbusy .cglint, body.arbusy .card.prime { animation-play-state: paused !important; }
+  .arhg, .aroh { user-select: none; -webkit-user-drag: none; }
+
+/* The combat banner keeps the summoned power and both ends of the strike together. */
+.atkcap.battle-title {
+  top: max(8px, env(safe-area-inset-top)); padding: 0 24px; height: 38px; gap: 9px;
+  background: linear-gradient(100deg, #271d37, #101322 46%, #251727);
+  border-block: 2px solid var(--attack); border-radius: 0; color: white;
+  clip-path: polygon(0 0,100% 0,calc(100% - 10px) 50%,100% 100%,0 100%,10px 50%);
+}
+.atk-power, .atk-duel { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.battle-title strong, .atk-rank { color: var(--attack); font-weight: 900; }
+.atk-rank { display: flex; align-items: center; gap: 3px; font-size: 12px; }
+.battle-title strong, .atk-source, .atk-target { overflow: hidden; text-overflow: ellipsis; }
+.battle-title strong { letter-spacing: .35px; text-transform: uppercase; font-style: italic; }
+.atk-source { padding-left: 9px; border-left: 1px solid #fff4; }
+.atk-target { flex-shrink: .45; }
+.atk-target, .atk-arrow { color: #ff9a94; }
+.atkfx .atkskip { left: max(12px, env(safe-area-inset-left)); transform: none; bottom: max(12px, env(safe-area-inset-bottom)); min-height: 36px; }
+.atkfx :is(.atkskip,.atkfuse,.atkf-p) { backdrop-filter: none; }
+.atk-score {
+  position: fixed; z-index: 14; translate: -50% -50%; font-size: clamp(40px, 9vmin, 74px);
+  font-weight: 900; font-style: italic; line-height: 1; padding: 0 .42em .08em; color: var(--ink);
+  paint-order: stroke fill; -webkit-text-stroke: .11em #19101e; text-shadow: 0 .07em #130d19;
+}
+.atk-score::before {
+  content: ''; position: absolute; inset: 15% -6% 4%; z-index: -1;
+  background: linear-gradient(110deg, var(--ink), #3a182b 22%, #20172b 73%, var(--ink));
+  clip-path: polygon(0 18%, 100% 0, 85% 32%, 97% 36%, 81% 64%, 90% 74%, 0 100%, 14% 68%, 4% 65%, 18% 39%);
+}
+@media (max-width: 520px) {
+  .atkcap.battle-title { flex-direction: column; justify-content: center; width: max-content; max-width: 98vw; height: 54px; gap: 2px; font-size: 12px; padding-inline: 22px; }
+  .atk-power, .atk-duel { max-width: 100%; }
+  .atk-source { border: 0; padding-left: 0; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .atkcap.battle-title { top: max(3px, env(safe-area-inset-top)); flex-direction: row; height: 31px; font-size: 13px; }
+  .arena.docked > .arseats { padding-top: 12px; }
+  .arena.docked .tile.aseat { padding: 4px 2px; }
+  .arena.docked .arwho { gap: 1px; }
+  .arena.docked .arwho .avatar { width: 24px !important; height: 24px !important; }
+  .arena.docked > .arfelt { max-width: min(232px, calc(100% - 60px)); }
+  .arena.docked > .arfelt.live { padding: 4px; border-radius: 16px; gap: 3px; margin-bottom: 2px; }
+  .arena.docked .arspot-stage { min-width: 0; grid-template-columns: minmax(0,1fr); }
+  .arena.docked .arspot { width: 100%; gap: 3px; padding: 4px; border-radius: 12px; }
+  .arena.docked .arsp-who { width: 100%; flex-wrap: nowrap; }
+  .arena.docked .arsp-who b { flex: 0 1 auto; font-size: 11px; }
+  .arena.docked .arsp-tag { flex: none; font-size: 9px; padding-inline: 4px; }
+}
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 760px),
+       (orientation: landscape) and (max-height: 359px) {
+  .arena.docked .arspot-stage { --cw: clamp(22px, 4.8vw, 30px); min-height: 0; }
+  .arena.docked .arsp-who .avatar, .arena.docked .arpips { display: none; }
+  .arena.docked .arsp-who { flex-wrap: wrap; gap: 1px 3px; }
+  .arena.docked .arsp-who b { max-width: 60px; }
+  .arena.docked .arspot .tcards { gap: 2px; }
+  .arena.docked .arcentre { gap: 5px; }
+  .arena.docked .arck { font-size: 9px; }
+  .arena.docked .arpv { font-size: 18px; }
+  .arena.docked .arwho .avatar { width: 19px !important; height: 19px !important; }
+  .arena.docked .arfoot { min-height: 12px; }
+  .arena.docked .arhand-stage { padding-block: 3px; }
+  .arena.docked .arhand .arhfoot { margin: 0; }
+}
+/* Hide underlying controls without moving the hands targeted by the camera. */
+body:has(> .atkfx) .arena :is(.artools, .arbar, .ardock) { visibility: hidden; }
+@media (orientation: landscape) and (max-height: 520px) {
+  .arena.docked .arpot { min-width: 0; }
+  .arena.docked > .arfelt, .arena.docked .arspot { grid-template-columns: minmax(0,1fr); }
+  .arena.docked .arcentre { max-width: 100%; flex-wrap: wrap; row-gap: 0; }
+  .arena.docked .aseat .tstat { font-size: 8px; padding: 2px 3px; letter-spacing: 0; }
+  .arena.docked .aseat .tstat svg { width: 9px; margin-right: 1px; }
+}

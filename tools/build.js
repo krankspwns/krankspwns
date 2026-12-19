@@ -2,6 +2,7 @@
 // files. The files share the existing game scope; no runtime framework needed.
 const fs = require('node:fs');
 const path = require('node:path');
+const { transformSync } = require('esbuild');
 const vm = require('node:vm');
 const root = path.resolve(__dirname, '..');
 function build() {
@@ -11,8 +12,13 @@ function build() {
   const script = files.map((file) => `\n// Source: src/${file}\n${fs.readFileSync(path.join(root, 'src', file), 'utf8')}`).join('\n');
   new vm.Script(script, { filename: 'app.js' });
   for (const file of ['heist/world.js','heist/map.js','heist/map3d.js','heist/client.js','dialog-polyfill.js', 'storage-warning.js', 'game-i18n.js', 'game-i18n-zh.js', 'game-i18n-zht.js', 'avatar-art.js', 'arcade.js', 'platform.js', 'game-audio.js', 'game-guide.js', 'emote-art.js', 'grand-con.js', 'table-kit.js', 'bridge.js', 'hot-joker.js', 'last-train.js', 'last-train-audio.js', 'last-train-voice.js', 'last-train-notebook.js', 'last-train-letters.js', 'last-train-test-players.js', 'last-train-test-strategy.js']) new vm.Script(fs.readFileSync(path.join(root, 'public', file), 'utf8'), { filename: file });
-  fs.writeFileSync(path.join(root, 'public/app.js'), script);
-  fs.copyFileSync(path.join(root, 'src/styles.css'), path.join(root, 'public/styles.css'));
+  // Classic script mode preserves the global bindings used by the game and browser tests.
+  const bundle = (name, source, loader) => {
+    const { code } = transformSync(source, { loader, charset: 'utf8', minify: true, target: ['es2020', 'safari15'] });
+    fs.writeFileSync(path.join(root, 'public', name), code);
+  };
+  bundle('app.js', script, 'js');
+  bundle('styles.css', fs.readFileSync(path.join(root, 'src/styles.css'), 'utf8'), 'css');
   console.log(`Built ${files.length} frontend files`);
 }
 build();

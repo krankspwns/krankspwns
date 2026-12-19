@@ -16,6 +16,7 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.55.1",
+    "esbuild": "^0.25.12",
     "redis": "^4.7.0"
   }
 }

@@ -20,7 +20,15 @@ function arClearTimers() {
   for (const id of arTimers) clearTimeout(id);
   arTimers.clear();
 }
+// body.arbusy pauses decorative loops elsewhere on the page while a row is revealed and fought (with a safety timeout)
+let arBusyTimer = 0;
+function arSetBusy(on, ms = 0) {
+  document.body.classList.toggle('arbusy', !!on);
+  clearTimeout(arBusyTimer);
+  if (on && ms) arBusyTimer = setTimeout(() => arSetBusy(false), ms);
+}
 function arCancelReveal(clearHeld = false) {
+  arSetBusy(false);
   arClearTimers();
   revealPlan = null;
   revealSkipFn = null;
@@ -107,7 +115,17 @@ function arSkipReveal() {
   if (fn) fn();
   else if (st) render();
 }
-function arAnim(node, frames, opts) { try { return node.animate(frames, opts); } catch { return null; } }
+// Animations that start later are created when their moment comes. A delayed animation is already "active" to the
+// browser, so creating the whole reveal up front promoted ~100 elements to their own GPU layers at once and every frame
+// paid to commit them. Until it starts, a node keeps the look of the first keyframe when the animation fills backwards.
+function arAnim(node, frames, opts) {
+  const delay = opts.delay || 0, play = (o) => { try { return node.animate(frames, o); } catch { return null; } };
+  if (delay <= 120) return play(opts);
+  const fillBack = opts.fill === 'backwards' || opts.fill === 'both', held = [];
+  if (fillBack) for (const [k, v] of Object.entries(frames[0])) if (!['offset', 'easing', 'composite'].includes(k)) { held.push(k); node.style[k] = v; }
+  arTimeout(() => { if (!node.isConnected) return; for (const k of held) node.style[k] = ''; play({ ...opts, delay: 0 }); }, delay);
+  return null;
+}
 // show a node from a to b (ms after the reveal began); b = Infinity keeps it
 function arWindow(node, a, b, lag, pop = true) {
   if (b !== Infinity && lag >= b + 160) { node.style.display = 'none'; return; }
@@ -144,10 +162,29 @@ const AR_CUFFS = [
   ['#2c3554', '#111629'], ['#63283a', '#2b0f18'], ['#1f5344', '#0d261f'],
   ['#4e3166', '#221330'], ['#694722', '#2f1e0d'], ['#2b4b63', '#122230'],
 ];
-function arHandSvg(side, layer, cuff = AR_CUFFS[0]) {
+// Each hand is drawn once into an <img> (an SVG data URL, cached by the browser) with its shadow baked in: dozens of
+// inline SVGs with gradients and CSS drop-shadow filters had to be repainted on every frame of the reveal and battle.
+const AR_HAND_IMG = new Map();
+function arImg(draw, side, layer, cuff, shadow) {
+  const key = [side, layer, ...cuff, ...shadow].join(':');
+  let html = AR_HAND_IMG.get(key);
+  if (html) return html;
+  const svg = draw(side, layer, cuff);
+  const cls = (svg.match(/class="([^"]*)"/) || [, ''])[1];
+  const [dy, sd, op] = shadow;
+  let doc = svg.replace(/ class="[^"]*"/, ' xmlns="http://www.w3.org/2000/svg"').replace(/ aria-hidden="true"/, '');
+  doc = doc.replace('</defs>', `<filter id="ds" x="-25%" y="-25%" width="150%" height="160%"><feDropShadow dx="0" dy="${dy}" stdDeviation="${sd}" flood-color="#000" flood-opacity="${op}"/></filter></defs>`)
+    .replace(/<g( transform="[^"]*")?>/, (m) => `<g filter="url(#ds)"><g${m.slice(2, -1)}>`).replace(/<\/g>\s*<\/svg>$/, '</g></g></svg>');
+  html = `<img class="${cls}" alt="" draggable="false" decoding="sync" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(doc.replace(/\s+/g, ' '))}">`;
+  AR_HAND_IMG.set(key, html);
+  return html;
+}
+const arHandSvg = (side, layer, cuff = AR_CUFFS[0]) => arImg(arHandMarkup, side, layer, cuff, [6, 5, .5]);
+const arOppHandSvg = (side, layer, cuff = AR_CUFFS[1]) => arImg(arOppHandMarkup, side, layer, cuff, [2.5, 2.5, .45]);
+function arHandMarkup(side, layer, cuff = AR_CUFFS[0]) {
   const flip = side === 'r' ? ' transform="translate(120 0) scale(-1 1)"' : '';
   if (layer === 'back') {
-    return uniqSvg(`<svg class="arhg arhg-${side} arhg-back" viewBox="0 0 120 130" aria-hidden="true">
+    return (`<svg class="arhg arhg-${side} arhg-back" viewBox="0 0 120 130" aria-hidden="true">
       <defs>
         <linearGradient id="ahSkinB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3c6a0"/><stop offset=".55" stop-color="#d79b6f"/><stop offset="1" stop-color="#9e623f"/></linearGradient>
         <linearGradient id="ahSkinSh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c6895e"/><stop offset="1" stop-color="#7c482c"/></linearGradient>
@@ -163,7 +200,7 @@ function arHandSvg(side, layer, cuff = AR_CUFFS[0]) {
       </g>
     </svg>`);
   }
-  return uniqSvg(`<svg class="arhg arhg-${side} arhg-front" viewBox="0 0 120 130" aria-hidden="true">
+  return (`<svg class="arhg arhg-${side} arhg-front" viewBox="0 0 120 130" aria-hidden="true">
     <defs>
       <linearGradient id="ahThumb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbd6b6"/><stop offset=".5" stop-color="#e3a97e"/><stop offset="1" stop-color="#b1724c"/></linearGradient>
       <linearGradient id="ahNail" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3ea"/><stop offset="1" stop-color="#e7bfa4"/></linearGradient>
@@ -179,10 +216,10 @@ function arHandSvg(side, layer, cuff = AR_CUFFS[0]) {
 // opponent hands seen from across the table: because they hold their cards facing themselves,
 // you see the backs of their hands with 4 naturally tapered fingers & nails curling over the left & right edges
 // (while their thumbs stay hidden on the face-up side only they can see).
-function arOppHandSvg(side, layer, cuff = AR_CUFFS[1]) {
+function arOppHandMarkup(side, layer, cuff = AR_CUFFS[1]) {
   const flip = side === 'r' ? ' transform="translate(100 0) scale(-1 1)"' : '';
   if (layer === 'back') {
-    return uniqSvg(`<svg class="aroh aroh-${side} aroh-back" viewBox="0 0 100 120" aria-hidden="true">
+    return (`<svg class="aroh aroh-${side} aroh-back" viewBox="0 0 100 120" aria-hidden="true">
       <defs>
         <linearGradient id="aoWrist" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#eab389"/><stop offset=".6" stop-color="#c9875b"/><stop offset="1" stop-color="#8f5332"/></linearGradient>
         <linearGradient id="aoCuff" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${cuff[0]}"/><stop offset="1" stop-color="${cuff[1]}"/></linearGradient>
@@ -194,7 +231,7 @@ function arOppHandSvg(side, layer, cuff = AR_CUFFS[1]) {
       </g>
     </svg>`);
   }
-  return uniqSvg(`<svg class="aroh aroh-${side} aroh-front" viewBox="0 0 100 120" aria-hidden="true">
+  return (`<svg class="aroh aroh-${side} aroh-front" viewBox="0 0 100 120" aria-hidden="true">
     <defs>
       <linearGradient id="aoHand" x1="0" y1=".1" x2="1" y2=".92"><stop offset="0" stop-color="#fde3cc"/><stop offset=".42" stop-color="#edb287"/><stop offset=".82" stop-color="#ce8b5f"/><stop offset="1" stop-color="#a8643e"/></linearGradient>
       <linearGradient id="aoSh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8b4d2b" stop-opacity="0"/><stop offset="1" stop-color="#6b3519" stop-opacity=".36"/></linearGradient>
@@ -216,13 +253,14 @@ function arOppHandSvg(side, layer, cuff = AR_CUFFS[1]) {
 }
 
 // how opponents sit around the far side: 1 arc for up to 5 opponents, 2 arcs max for 6-11 (never 4 flat stacked rows)
-function arLayout(n, row, W) {
+function arLayout(n, row, W, land = false) {
   const k = ROWS[row];
-  const tiers = n <= 5 ? 1 : 2;
+  // a landscape phone has width to spare and no height: keep everyone on one arc while the seats stay readable
+  const tiers = n <= 5 || (land && (W - (n - 1) * 5) / n >= 40) ? 1 : 2;
   const frontN = tiers === 1 ? n : Math.ceil(n / 2);
   const backN = tiers === 1 ? 0 : n - frontN;
   const maxPer = Math.max(frontN, backN, 1);
-  const cap = (W > 700 ? [74, 74, 58, 48] : [56, 56, 44, 36])[row];
+  const cap = (land ? (window.innerHeight < 360 ? [32, 32, 28, 25] : [46, 46, 38, 32]) : W > 700 ? [74, 74, 58, 48] : [56, 56, 44, 36])[row];
   const gap = W < 420 ? 5 : 8;
   const sw = Math.min(182, (W - (maxPer - 1) * gap) / maxPer);
   const full = (sw - 12 - (k - 1) * 3) / k;
@@ -248,7 +286,8 @@ function tableScene(active, c) {
   const plan = res ? arPlanFor(row) : null, lag = plan ? arLag() : Infinity;
   const meI = active.findIndex((p) => p.id === st.meId), me = meI >= 0 ? active[meI] : null;
   const others = meI >= 0 ? [...active.slice(meI + 1), ...active.slice(0, meI)] : active;   // clockwise from your left
-  const W = Math.min(900, (document.getElementById('app').clientWidth || window.innerWidth) - (isLandscape() ? 300 : 32));
+  const land = isLandscape();   // a phone on its side: the table fills the screen height (see the landscape styles)
+  const W = Math.min(900, (c.dock ? window.innerWidth : document.getElementById('app').clientWidth || window.innerWidth) - (c.dock ? 28 : land ? 272 : 32));
   const held = !!res && (res.losers.some((id) => atkHeld.has(id)) || (res.tie && atkHeld.has('tie:' + res.row)) || !!plan);
   const cellsOf = (p) => p.board.slice(start, start + k);
   const seatVec = {};   // throw origin vector per player for the center spotlight toss-in
@@ -291,10 +330,10 @@ function tableScene(active, c) {
       } else if (flipping && mine) {
         // your own card flicks forward out of your hands onto the felt table
         arAnim(front, [
-          { transform: 'translateY(0) scale(1)', filter: 'brightness(1)' },
-          { transform: 'translateY(-30px) scale(1.09)', filter: 'brightness(1.3)', offset: .36 },
-          { transform: 'translateY(-6px) scale(.97)', filter: 'brightness(1.08)', offset: .72 },
-          { transform: 'translateY(0) scale(1)', filter: 'brightness(1)' },
+          { transform: 'translateY(0) scale(1)' },
+          { transform: 'translateY(-30px) scale(1.09)', offset: .36 },
+          { transform: 'translateY(-6px) scale(.97)', offset: .72 },
+          { transform: 'translateY(0) scale(1)' },
         ], { duration: 640, delay: at - lag, easing: 'cubic-bezier(.2,.85,.3,1)' });
         wrap.append(front);
       } else wrap.append(front);
@@ -326,7 +365,7 @@ function tableScene(active, c) {
   };
 
   // ---- opponents seated in 1 or 2 curved arcs around the far side of the felt, holding their hidden cards ----
-  const L = arLayout(Math.max(1, others.length), row, W);
+  const L = arLayout(Math.max(1, others.length), row, W, land);
   const seatsEl = el('div', { class: 'arseats' + (L.tiers === 2 ? ' two' : '') });
   const tierLists = L.tiers === 1 ? [others] : [others.slice(0, L.backN), others.slice(L.backN)];
   let seatIdx = 0;
@@ -343,8 +382,8 @@ function tableScene(active, c) {
       const holding = (!res && !up) || (flipping && at !== undefined && lag < at + AR_FLIP * 0.55);
       const tossed = (!res && up) || (!!res && !holding);
       const pts = roundPts(p.id);
-      const lift = (1 - x * x) * (back ? 12 : 24);
-      const tilt = x * (back ? 5 : 8);
+      const lift = (1 - x * x) * (land ? 8 : back ? 12 : 24);
+      const tilt = x * (land ? 3 : back ? 5 : 8);
 
       // wrap opponent cards in .aseat-stage with holding hands that reach forward to toss & retract when opened
       const cardStage = el('div', { class: 'aseat-stage' + (holding ? ' holding' : ' tossed'), 'data-k': String(k) });
@@ -385,7 +424,7 @@ function tableScene(active, c) {
       seat.dataset.pid = p.id;
       extrasOf(p, seat);
       if (flipping && at !== undefined) {
-        arAnim(seat, [{ scale: 1, filter: 'brightness(1)' }, { scale: 1.1, filter: 'brightness(1.22)' }, { scale: 1, filter: 'brightness(1)' }], { duration: 540, delay: at - lag, easing: 'ease-out' });
+        arAnim(seat, [{ scale: 1 }, { scale: 1.1 }, { scale: 1 }], { duration: 540, delay: at - lag, easing: 'ease-out' });
       }
       tier.append(seat);
     });
@@ -461,7 +500,8 @@ function tableScene(active, c) {
   // Before opening: hands grip the cards close. Once opened / thrown onto the table: cards push forward onto the felt and hands pull back.
   let hand = '';
   if (me) {
-    const cwH = Math.floor(Math.min([106, 106, 88, 76][row], (W - 52 - (k - 1) * 10) / k * 0.9));
+    const cwH = land ? Math.floor(Math.min([72, 72, 62, 54][row], window.innerHeight * (c.dock ? 0.145 : 0.19), (W * (c.dock ? .32 : .42) - (k - 1) * 10) / k))
+      : Math.floor(Math.min([106, 106, 88, 76][row], (W - 52 - (k - 1) * 10) / k * 0.9));
     const { wrap, lose, loseReal, at, flipping } = cardsOf(me, true);
     const safe = !!res && !res.tie && !loseReal && !held, up = arUp(me, row), myPts = roundPts(me.id);
     const myHolding = (!res && !up) || (flipping && at !== undefined && lag < at + AR_FLIP * 0.5);
@@ -519,7 +559,10 @@ function tableScene(active, c) {
     plan ? el('button', { type: 'button', class: 'ghost arskip', onclick: arSkipReveal }, t('atkSkip')) : '',
     me ? el('button', { type: 'button', class: 'ghost armybtn' + (myRowsOpen ? ' on' : ''), 'aria-pressed': String(myRowsOpen), onclick: () => { myRowsOpen = !myRowsOpen; render(); } }, icon('rows', 14), t('arMyRows')) : '',
     el('button', { type: 'button', class: 'ghost arwhole', onclick: () => openWholeTable(active) }, icon('cards', 15), t('arWhole')));
-  return el('div', { class: 'arena' + (others.length ? '' : ' solo') }, tools, myRowsStrip, seatsEl, felt, hand);
+  const dock = c.dock;
+  if (dock) return el('div', { class: 'arena land docked' + (others.length ? '' : ' solo') }, dock.bar, myRowsStrip, seatsEl,
+    el('div', { class: 'ardock' }, dock.control || '', tools), felt, hand);
+  return el('div', { class: 'arena' + (others.length ? '' : ' solo') + (land ? ' land' : '') }, tools, myRowsStrip, seatsEl, felt, hand);
 }
 
 // ---- inspect a single opponent seat (all 4 rows, respecting privacy and active reveal masking) ----
@@ -640,27 +683,7 @@ function tablePanorama(active, results, legend) {
     el('div', { class: 'arwgrid arpano-grid' }, ...seats));
 }
 
-// ---- table battle reactions: flying penalty badge & caller +WP / -1 pops ----
-function arFlyPenalty(res, loserId) {
-  if (reduceFx() || !tableMode() || res.tie) return;
-  const fromEl = document.querySelector('.stage.armode .arfelt .arpot');
-  const toEl = document.querySelector(`.stage.armode .tile[data-pid="${loserId}"]`);
-  if (!fromEl || !toEl) return;
-  const fr = fromEl.getBoundingClientRect(), tr = toEl.getBoundingClientRect();
-  if (!fr.width || !tr.width) return;
-  const badge = el('div', { class: 'arflypen', 'aria-hidden': 'true' }, '×' + res.penalty);
-  const fx0 = fr.left + fr.width / 2, fy0 = fr.top + fr.height / 2;
-  const tx = tr.left + tr.width / 2, ty = tr.top + tr.height * 0.45;
-  badge.style.left = fx0 + 'px'; badge.style.top = fy0 + 'px';
-  document.body.append(badge);
-  arAnim(badge, [
-    { transform: 'translate(-50%,-50%) scale(.7)', opacity: 0 },
-    { transform: 'translate(-50%,-50%) scale(1.25)', opacity: 1, offset: .18 },
-    { transform: `translate(calc(-50% + ${(tx - fx0).toFixed(0)}px), calc(-50% + ${(ty - fy0).toFixed(0)}px)) scale(1.35)`, opacity: 1, offset: .78 },
-    { transform: `translate(calc(-50% + ${(tx - fx0).toFixed(0)}px), calc(-50% + ${(ty - fy0).toFixed(0)}px)) scale(.85)`, opacity: 0 },
-  ], { duration: 920, easing: 'cubic-bezier(.22,.85,.32,1)', fill: 'forwards' });
-  setTimeout(() => badge.remove(), 980);
-}
+// ---- table battle reactions: caller +WP / -1 pops ----
 function arCallPops(res) {
   if (reduceFx() || !tableMode() || res.tie) return;
   const wp = res.wp || (st && st.predWp) || 3, pen = (st && st.predPen) || 1;
@@ -688,6 +711,7 @@ function arCallPops(res) {
 
 // ---- you lost: themed first-person impact anchored to your cards in your hands ----
 function firstPersonHit(style = 'fist', targetTile = null, tier = 1) {
+  SND.sample('self_hit', 'impact');   // the hit is on you: glass-crack punch (synthesised impact until the file has loaded)
   if (reduceFx()) return;
   const hand = targetTile || document.querySelector('.stage.armode .arhand');
   if (hand) {
@@ -714,7 +738,7 @@ function firstPersonHit(style = 'fist', targetTile = null, tier = 1) {
       paths += `<path d="${d}"/>`;
     }
     svg = `<g class="fpc">${paths}</g><circle cx="${cx.toFixed(0)}" cy="${cy.toFixed(0)}" r="30" class="fpdot"/>`;
-  } else if (style === 'ninja' || style === 'eagle') {
+  } else if (style === 'ninja' || style === 'eagle' || style === 'katana' || style === 'wolf' || style === 'cards' || style === 'swords') {
     theme = 'slash';
     const offsets = tier >= 3 ? [-96, -48, 0, 48, 96] : tier === 2 ? [-82, -28, 28, 82] : [-68, 0, 68];
     const slashes = offsets.map((off, i) => {
@@ -733,7 +757,7 @@ function firstPersonHit(style = 'fist', targetTile = null, tier = 1) {
       bolts += `<path d="${d}"/>`;
     }
     svg = `<g class="fpc">${bolts}</g><circle cx="${cx.toFixed(0)}" cy="${cy.toFixed(0)}" r="24" class="fpdot"/>`;
-  } else if (style === 'ufo' || style === 'blackhole') {
+  } else if (style === 'ufo' || style === 'blackhole' || style === 'kraken') {
     theme = style === 'ufo' ? 'ufo' : 'warp';
     svg = `<g class="fpc"><circle cx="${cx.toFixed(0)}" cy="${cy.toFixed(0)}" r="54"/><circle cx="${cx.toFixed(0)}" cy="${cy.toFixed(0)}" r="128"/><circle cx="${cx.toFixed(0)}" cy="${cy.toFixed(0)}" r="220"/></g>`;
   } else if (style === 'shark') {
@@ -741,7 +765,7 @@ function firstPersonHit(style = 'fist', targetTile = null, tier = 1) {
     const r = Math.min(W, H) * 0.24;
     svg = `<g class="fpc"><path d="M${(cx - r).toFixed(0)},${(cy - r * 0.55).toFixed(0)} Q${cx.toFixed(0)},${(cy - r * 1.1).toFixed(0)} ${(cx + r).toFixed(0)},${(cy - r * 0.55).toFixed(0)}"/><path d="M${(cx - r * 0.9).toFixed(0)},${(cy + r * 0.5).toFixed(0)} Q${cx.toFixed(0)},${(cy + r * 1.05).toFixed(0)} ${(cx + r * 0.9).toFixed(0)},${(cy + r * 0.5).toFixed(0)}"/></g>`;
   } else {
-    theme = (style === 'dragon' || style === 'comet' || style === 'meteors' || style === 'cannon') ? 'fire' : 'shatter';
+    theme = (style === 'dragon' || style === 'comet' || style === 'meteors' || style === 'cannon' || style === 'kitsune') ? 'fire' : 'shatter';
     let paths = '';
     for (let i = 0; i < 9 + (tier - 1) * 3; i++) {
       let a = (i / (9 + (tier - 1) * 3)) * Math.PI * 2 + rnd() * 0.5, x = cx, y = cy, d = `M${x.toFixed(0)},${y.toFixed(0)}`;

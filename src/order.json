@@ -15,6 +15,7 @@
   "arena.js",
   "game.js",
   "results.js",
+  "attack-art.js",
   "showdown.js",
   "guide.js",
   "players.js",
