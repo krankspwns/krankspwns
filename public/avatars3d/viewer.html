@@ -135,40 +135,69 @@ canvas.addEventListener('wheel', (e) => {
 }, { passive: true });
 
 const mixers = [];
+const stageRoot = new THREE.Group();
+scene.add(stageRoot);
+let manifestCache = null;
+
+async function getManifest() {
+  if (!manifestCache) manifestCache = await fetch('/models/avatars/manifest.json').then((r) => r.json());
+  return manifestCache;
+}
+
+async function attachAccessory(g, accId) {
+  if (!accId) return;
+  const mf = await getManifest();
+  const accMeta = (mf.accessories || []).find((a) => a.id === accId);
+  const acc = await loadGLB(THREE, `/models/accessories/${accId}.glb`);
+  const targetName = accMeta?.socket || 'AccessorySocket';
+  const anchor = g.scene.getObjectByName(targetName) || g.sockets.AccessorySocket || g.scene;
+  anchor.add(acc.scene);
+}
+
+async function loadSingle(id, accId = '') {
+  while (stageRoot.children.length) stageRoot.remove(stageRoot.children[0]);
+  mixers.length = 0;
+  const g = await loadGLB(THREE, `/models/avatars/${id}.glb`);
+  if (accId) await attachAccessory(g, accId);
+  stageRoot.add(g.scene);
+  const mixer = new THREE.AnimationMixer(g.scene);
+  const clip = g.animations.find((a) => a.name === animName) || g.animations[0];
+  if (clip) {
+    const act = mixer.clipAction(clip);
+    act.play();
+    mixer.setTime(animTime);
+  }
+  mixers.push(mixer);
+  document.getElementById('hud').textContent = `${id.toUpperCase()}${accId ? ' + ' + accId : ''} · ${animName}`;
+  renderer.render(scene, camera);
+}
 
 async function init() {
   if (mode === 'lineup') {
-    const ids = ['cat', 'fox', 'robot', 'dragon', 'phoenix', 'reaper'];
+    const ids = (params.get('ids') || 'cat,fox,robot,dragon,phoenix,reaper').split(',');
     const spacing = 1.24;
     const startX = -((ids.length - 1) * spacing) * 0.5;
     for (let i = 0; i < ids.length; i++) {
       const g = await loadGLB(THREE, `/models/avatars/${ids[i]}.glb`);
-      g.scene.position.set(startX + i * spacing, 0, Math.abs(i - 2.5) * -0.14);
-      g.scene.rotation.y = (2.5 - i) * 0.08;
-      scene.add(g.scene);
+      g.scene.position.set(startX + i * spacing, 0, Math.abs(i - (ids.length - 1) / 2) * -0.10);
+      g.scene.rotation.y = ((ids.length - 1) / 2 - i) * 0.06;
+      stageRoot.add(g.scene);
       const mixer = new THREE.AnimationMixer(g.scene);
       const clip = g.animations.find((a) => a.name === animName) || g.animations[0];
       if (clip) {
         const act = mixer.clipAction(clip);
         act.play();
-        mixer.setTime(animTime + i * 0.25);
+        mixer.setTime(animTime + i * 0.22);
       }
       mixers.push(mixer);
     }
-    document.getElementById('hud').textContent = '6-Avatar Prototype Lineup';
+    document.getElementById('hud').textContent = `${ids.length}-Avatar Lineup`;
   } else {
-    const g = await loadGLB(THREE, `/models/avatars/${modelId}.glb`);
-    scene.add(g.scene);
-    const mixer = new THREE.AnimationMixer(g.scene);
-    const clip = g.animations.find((a) => a.name === animName) || g.animations[0];
-    if (clip) {
-      const act = mixer.clipAction(clip);
-      act.play();
-      mixer.setTime(animTime);
-    }
-    mixers.push(mixer);
-    document.getElementById('hud').textContent = `${modelId.toUpperCase()} · ${animName}`;
+    await loadSingle(modelId, params.get('acc') || '');
   }
+  window.__loadAvatar = async (id, accId = '') => {
+    await loadSingle(id, accId);
+  };
   window.__setView = (newYawDeg, newPitchDeg, newDist, t) => {
     yaw = (newYawDeg * Math.PI) / 180;
     pitch = (newPitchDeg * Math.PI) / 180;

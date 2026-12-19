@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Builds glTF 2.0 (.glb) 3D avatar models into public/models/avatars/ and validates every binary.
+// Builds all 33 glTF 2.0 (.glb) 3D avatar models + 8 equippable 3D accessories into public/models/
+// and validates every binary against the glTF 2.0 specification.
 'use strict';
 
 const fs = require('fs');
@@ -11,29 +12,56 @@ const { buildRobot } = require('./models/robot');
 const { buildDragon } = require('./models/dragon');
 const { buildPhoenix } = require('./models/phoenix');
 const { buildReaper } = require('./models/reaper');
+const { buildDog, buildBear, buildPanda, buildRabbit, buildPig, buildMouse } = require('./models/animals-pets');
+const { buildLion, buildTiger, buildKoala, buildMonkey, buildElephant, buildCow } = require('./models/animals-wild');
+const { buildFrog, buildOwl, buildPenguin, buildChicken, buildDino, buildUnicorn } = require('./models/animals-critters');
+const { buildAlien, buildGhost, buildWizard, buildNinja } = require('./models/shop-chars');
+const { buildShadowPhoenix, buildMoonWolf, buildSamurai, buildThunderTiger, buildGoldLion } = require('./models/legendaries');
+const { ACCESSORY_BUILDERS } = require('./models/accessories');
 
-const OUT_DIR = path.resolve(__dirname, '../../public/models/avatars');
-const BUILDERS = [buildCat, buildFox, buildRobot, buildDragon, buildPhoenix, buildReaper];
+const AVATAR_DIR = path.resolve(__dirname, '../../public/models/avatars');
+const ACC_DIR = path.resolve(__dirname, '../../public/models/accessories');
+
+// Exact catalog order matching lib/catalog.js (20 Free + 6 Shop + 7 Legendary = 33 avatars)
+const AVATAR_BUILDERS = [
+  // 20 Free Animals
+  buildCat, buildDog, buildFox, buildBear, buildPanda,
+  buildRabbit, buildFrog, buildLion, buildPig, buildKoala,
+  buildOwl, buildTiger, buildPenguin, buildMonkey, buildElephant,
+  buildMouse, buildChicken, buildCow, buildDino, buildUnicorn,
+  // 6 Shop / Premium Characters
+  buildDragon, buildRobot, buildAlien, buildGhost, buildWizard, buildNinja,
+  // 7 Legendary Characters
+  buildPhoenix, buildShadowPhoenix, buildMoonWolf, buildSamurai,
+  buildThunderTiger, buildGoldLion, buildReaper,
+];
 
 function main() {
-  fs.mkdirSync(OUT_DIR, { recursive: true });
+  fs.mkdirSync(AVATAR_DIR, { recursive: true });
+  fs.mkdirSync(ACC_DIR, { recursive: true });
   const filter = process.argv.slice(2);
-  const manifest = { version: 1, format: 'glb', yUp: true, forward: '+Z', avatars: [] };
+  const manifest = {
+    version: 1,
+    format: 'glb',
+    yUp: true,
+    forward: '+Z',
+    avatars: [],
+    accessories: [],
+  };
 
-  for (const buildFn of BUILDERS) {
+  let totalBytes = 0;
+  for (const buildFn of AVATAR_BUILDERS) {
     const { builder, meta } = buildFn();
     if (filter.length && !filter.includes(meta.id)) continue;
     const t0 = Date.now();
     const buf = builder.toGLB();
     const stats = validateGLB(buf);
-    const outPath = path.join(OUT_DIR, `${meta.id}.glb`);
-    fs.writeFileSync(outPath, buf);
-    const ms = Date.now() - t0;
+    fs.writeFileSync(path.join(AVATAR_DIR, `${meta.id}.glb`), buf);
+    totalBytes += stats.bytes;
     console.log(
-      `[glb] ${meta.id.padEnd(10)} (${meta.tier.padEnd(9)}) ` +
+      `[av ] ${meta.id.padEnd(14)} (${meta.tier.padEnd(9)}) ` +
       `${String(stats.triangles).padStart(5)} tris · ${String(stats.materials).padStart(2)} mats · ` +
-      `${String(stats.textures)} tex · ${(stats.bytes / 1024).toFixed(1).padStart(6)} KB · ` +
-      `anims=[${stats.animations.join(',')}] (${ms}ms)`
+      `${(stats.bytes / 1024).toFixed(0).padStart(4)} KB (${Date.now() - t0}ms)`
     );
     manifest.avatars.push({
       ...meta,
@@ -43,10 +71,27 @@ function main() {
     });
   }
 
-  if (!filter.length) {
-    fs.writeFileSync(path.join(OUT_DIR, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
+  for (const buildFn of ACCESSORY_BUILDERS) {
+    const { builder, meta } = buildFn();
+    if (filter.length && !filter.includes(meta.id)) continue;
+    const buf = builder.toGLB();
+    const stats = validateGLB(buf);
+    fs.writeFileSync(path.join(ACC_DIR, `${meta.id}.glb`), buf);
+    totalBytes += stats.bytes;
+    console.log(
+      `[acc] ${meta.id.padEnd(14)} (${meta.socket.padEnd(15)}) ` +
+      `${String(stats.triangles).padStart(5)} tris · ${(stats.bytes / 1024).toFixed(0).padStart(4)} KB`
+    );
+    manifest.accessories.push({ ...meta, ...stats });
   }
-  console.log(`Done: ${manifest.avatars.length} validated .glb avatar models in ${OUT_DIR}`);
+
+  if (!filter.length) {
+    fs.writeFileSync(path.join(AVATAR_DIR, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
+  }
+  console.log(
+    `\nDone: ${manifest.avatars.length} avatars + ${manifest.accessories.length} accessories ` +
+    `(${(totalBytes / 1024 / 1024).toFixed(2)} MB total)`
+  );
 }
 
 main();

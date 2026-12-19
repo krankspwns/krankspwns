@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>3D Avatar &amp; Accessory Studio (33 Avatars + 8 Accessories)</title>
+<style>
+  :root {
+    --bg: #0f1322; --panel: #171c31; --panel2: #1f2640; --border: rgba(255,255,255,.11);
+    --text: #eef2ff; --muted: #9aa7c7; --gold: #f5c654;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: radial-gradient(circle at 50% 0%, #1d2544, var(--bg) 62%); color: var(--text); font-family: Inter, system-ui, -apple-system, sans-serif; min-height: 100vh; padding: 14px; }
+  .wrap { max-width: 1240px; margin: 0 auto; display: grid; grid-template-columns: 320px 1fr; gap: 14px; align-items: start; }
+  @media (max-width: 860px) { .wrap { grid-template-columns: 1fr; } }
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
+  .side { padding: 12px; display: flex; flex-direction: column; gap: 10px; max-height: calc(100vh - 28px); }
+  h1 { font-size: 17px; font-weight: 800; }
+  h1 span { color: var(--gold); }
+  .tabs { display: flex; gap: 5px; flex-wrap: wrap; }
+  button.pill { appearance: none; border: 1px solid var(--border); background: var(--panel2); color: var(--text); font-size: 11.5px; font-weight: 600; padding: 5px 10px; border-radius: 999px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
+  button.pill:hover { border-color: rgba(255,255,255,.32); }
+  button.pill.active { background: linear-gradient(135deg, #3b6ef5, #6c47f5); border-color: rgba(180,196,255,.65); color: #fff; }
+  .list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; overflow-y: auto; padding-right: 2px; }
+  .item { text-align: left; padding: 8px 9px; border-radius: 10px; border: 1px solid var(--border); background: rgba(255,255,255,.03); color: var(--text); cursor: pointer; font-size: 12px; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+  .item:hover { background: rgba(255,255,255,.08); }
+  .item.active { background: rgba(78,116,255,.26); border-color: rgba(130,164,255,.7); }
+  .dot { width: 7px; height: 7px; border-radius: 50%; flex: none; }
+  .dot.free { background: #58d68d; } .dot.shop { background: #4de3ff; } .dot.legendary { background: #f5c654; }
+  .stage { display: flex; flex-direction: column; }
+  .bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; background: rgba(11,14,26,.65); border-bottom: 1px solid var(--border); }
+  .bar.bot { border-bottom: 0; border-top: 1px solid var(--border); }
+  .grp { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+  .lbl { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-right: 2px; }
+  .vp { position: relative; height: min(580px, 68vh); min-height: 360px; background: #14182a; }
+  #cv { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+  #cv:active { cursor: grabbing; }
+  .hud { position: absolute; top: 10px; left: 10px; background: rgba(12,15,28,.76); border: 1px solid var(--border); backdrop-filter: blur(8px); padding: 8px 12px; border-radius: 11px; font-size: 12px; pointer-events: none; }
+  .hud b { font-size: 14px; }
+  .hud div { color: var(--muted); font-size: 11px; margin-top: 2px; }
+  a.dl { text-decoration: none; font-size: 11.5px; font-weight: 600; color: #ffe08a; background: rgba(245,198,84,.14); border: 1px solid rgba(245,198,84,.4); padding: 5px 10px; border-radius: 999px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <aside class="panel side">
+    <h1>3D Avatars <span>(33 + 8)</span></h1>
+    <div class="tabs" id="tierTabs">
+      <button class="pill active" data-tier="all">All (33)</button>
+      <button class="pill" data-tier="free">Free (20)</button>
+      <button class="pill" data-tier="shop">Shop (6)</button>
+      <button class="pill" data-tier="legendary">Legendary (7)</button>
+    </div>
+    <div class="list" id="avList"></div>
+  </aside>
+
+  <main class="panel stage">
+    <div class="bar">
+      <div class="grp" id="accBtns"><span class="lbl">Accessory</span><button class="pill active" data-acc="">None</button></div>
+      <div class="grp">
+        <button class="pill active" id="btnSpin">Auto-Spin</button>
+        <button class="pill" id="btnSockets">Sockets</button>
+        <button class="pill" id="btnWire">Wireframe</button>
+        <a class="dl" id="dlBtn" download>Download .glb</a>
+      </div>
+    </div>
+    <div class="vp">
+      <canvas id="cv"></canvas>
+      <div class="hud" id="hud"><b>Loading…</b><div></div></div>
+    </div>
+    <div class="bar bot">
+      <div class="grp" id="animBtns">
+        <span class="lbl">Animation</span>
+        <button class="pill active" data-anim="Idle">Idle</button>
+        <button class="pill" data-anim="Walk">Walk</button>
+        <button class="pill" data-anim="Jump">Jump</button>
+        <button class="pill" data-anim="Celebrate">Celebrate</button>
+      </div>
+      <div class="grp" id="camBtns">
+        <span class="lbl">Angle</span>
+        <button class="pill" data-cam="hero">3/4</button>
+        <button class="pill" data-cam="front">Front</button>
+        <button class="pill" data-cam="side">Side</button>
+        <button class="pill" data-cam="back">Back</button>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script type="module">
+import * as THREE from '/vendor/three-0.170.0.module.min.js';
+import { loadGLB } from '/avatars3d/glb-loader.js';
+
+const manifest = await fetch('/models/avatars/manifest.json').then((r) => r.json());
+const canvas = document.getElementById('cv');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.12;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x14182a);
+const pmrem = new THREE.PMREMGenerator(renderer);
+const envScene = new THREE.Scene();
+envScene.background = new THREE.Color(0x1a2038);
+const addBox = (p, s, c) => { const m = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: c })); m.position.set(...p); m.scale.set(...s); envScene.add(m); };
+addBox([0, 6, 3], [8, 0.4, 6], 0xfff8eb);
+addBox([6, 2.5, 4], [0.4, 5, 6], 0xffe2be);
+addBox([-6, 2, 2], [0.4, 5, 6], 0x8bb8ff);
+addBox([0, 3, -6], [9, 4, 0.4], 0xc9d8ff);
+scene.environment = pmrem.fromScene(envScene, 0.04).texture;
+pmrem.dispose();
+
+const camera = new THREE.PerspectiveCamera(34, 16 / 9, 0.1, 50);
+scene.add(new THREE.HemisphereLight(0xeef4ff, 0x2d3250, 0.65));
+const key = new THREE.DirectionalLight(0xfff4e0, 2.15);
+key.position.set(2.8, 4.4, 3.6); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -0.0005;
+scene.add(key);
+const fill = new THREE.DirectionalLight(0x8bbaff, 0.85); fill.position.set(-3.2, 2.0, 2.4); scene.add(fill);
+const rim = new THREE.DirectionalLight(0xd9c2ff, 1.15); rim.position.set(-0.6, 2.6, -3.5); scene.add(rim);
+
+const ped = new THREE.Mesh(new THREE.CylinderGeometry(1.06, 1.12, 0.10, 48), new THREE.MeshStandardMaterial({ color: 0x1e243c, roughness: 0.78, metalness: 0.12 }));
+ped.position.y = -0.05; ped.receiveShadow = true; scene.add(ped);
+const pedRim = new THREE.Mesh(new THREE.TorusGeometry(1.05, 0.012, 10, 64), new THREE.MeshStandardMaterial({ color: 0xd8b25a, metalness: 0.82, roughness: 0.24 }));
+pedRim.rotation.x = Math.PI * 0.5; pedRim.position.y = 0.002; scene.add(pedRim);
+
+const stage = new THREE.Group(); scene.add(stage);
+
+let curId = 'cat', curAcc = '', curAnim = 'Idle', curTier = 'all';
+let autoSpin = true, showSockets = false, wire = false;
+let yaw = 0.45, pitch = 0.20, radius = 2.6;
+const target = new THREE.Vector3(0, 0.60, 0);
+let mixer = null, clips = [], socketHelpers = [], activeG = null, activeAccNode = null;
+
+// Populate accessories bar
+const accBar = document.getElementById('accBtns');
+for (const a of manifest.accessories) {
+  const btn = document.createElement('button');
+  btn.className = 'pill'; btn.dataset.acc = a.id; btn.textContent = a.name;
+  accBar.appendChild(btn);
+}
+
+function renderList() {
+  const list = document.getElementById('avList');
+  list.innerHTML = '';
+  for (const av of manifest.avatars) {
+    if (curTier !== 'all' && av.tier !== curTier) continue;
+    const b = document.createElement('button');
+    b.className = 'item' + (av.id === curId ? ' active' : '');
+    b.innerHTML = `<i class="dot ${av.tier}"></i><span>${av.name}</span>`;
+    b.onclick = () => { curId = av.id; renderList(); loadSelection(); };
+    list.appendChild(b);
+  }
+}
+
+function applyFlags() {
+  stage.traverse((o) => { if (o.isMesh && !o.userData.isHelper) o.material.wireframe = wire; });
+  socketHelpers.forEach((h) => { h.visible = showSockets; });
+}
+
+function playAnim(name) {
+  curAnim = name;
+  if (!mixer) return;
+  mixer.stopAllAction();
+  const clip = clips.find((c) => c.name === name) || clips[0];
+  if (clip) mixer.clipAction(clip).reset().play();
+}
+
+async function applyAccessory() {
+  if (activeAccNode && activeAccNode.parent) activeAccNode.parent.remove(activeAccNode);
+  activeAccNode = null;
+  if (!curAcc || !activeG) return;
+  const meta = manifest.accessories.find((a) => a.id === curAcc);
+  const acc = await loadGLB(THREE, meta.file);
+  const anchor = activeG.scene.getObjectByName(meta.socket) || activeG.sockets.AccessorySocket || activeG.scene;
+  anchor.add(acc.scene);
+  activeAccNode = acc.scene;
+  applyFlags();
+}
+
+async function loadSelection() {
+  const av = manifest.avatars.find((a) => a.id === curId);
+  while (stage.children.length) stage.remove(stage.children[0]);
+  socketHelpers = []; activeAccNode = null;
+  const g = await loadGLB(THREE, av.file);
+  activeG = g;
+  for (const sNode of Object.values(g.sockets)) {
+    const mk = new THREE.Mesh(new THREE.OctahedronGeometry(0.04), new THREE.MeshBasicMaterial({ color: 0x38f2ff }));
+    mk.userData.isHelper = true; mk.visible = showSockets;
+    sNode.add(mk); socketHelpers.push(mk);
+  }
+  stage.add(g.scene);
+  mixer = new THREE.AnimationMixer(g.scene);
+  clips = g.animations;
+  playAnim(curAnim);
+  await applyAccessory();
+  applyFlags();
+  radius = av.height > 1.32 ? 2.85 : av.height > 1.24 ? 2.68 : 2.52;
+  document.getElementById('hud').innerHTML = `<b>${av.name}</b> (${av.tier.toUpperCase()})<div>${av.triangles.toLocaleString()} tris · ${av.materials} PBR mats · ${(av.bytes / 1024).toFixed(0)} KB · 4 anims · 4 sockets</div>`;
+  const dl = document.getElementById('dlBtn'); dl.href = av.file; dl.download = `${av.id}.glb`;
+}
+
+document.getElementById('tierTabs').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-tier]'); if (!b) return;
+  curTier = b.dataset.tier;
+  document.querySelectorAll('#tierTabs button').forEach((x) => x.classList.toggle('active', x === b));
+  renderList();
+});
+accBar.addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-acc]'); if (!b) return;
+  curAcc = b.dataset.acc;
+  accBar.querySelectorAll('button').forEach((x) => x.classList.toggle('active', x === b));
+  applyAccessory();
+});
+document.getElementById('animBtns').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-anim]'); if (!b) return;
+  document.querySelectorAll('#animBtns button').forEach((x) => x.classList.toggle('active', x === b));
+  playAnim(b.dataset.anim);
+});
+document.getElementById('camBtns').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-cam]'); if (!b) return;
+  autoSpin = false; document.getElementById('btnSpin').classList.remove('active');
+  [yaw, pitch] = { hero: [0.46, 0.20], front: [0, 0.14], side: [1.45, 0.16], back: [2.85, 0.22] }[b.dataset.cam];
+});
+document.getElementById('btnSpin').onclick = (e) => { autoSpin = !autoSpin; e.currentTarget.classList.toggle('active', autoSpin); };
+document.getElementById('btnSockets').onclick = (e) => { showSockets = !showSockets; e.currentTarget.classList.toggle('active', showSockets); applyFlags(); };
+document.getElementById('btnWire').onclick = (e) => { wire = !wire; e.currentTarget.classList.toggle('active', wire); applyFlags(); };
+
+let drag = false, lx = 0, ly = 0;
+canvas.addEventListener('pointerdown', (e) => { drag = true; lx = e.clientX; ly = e.clientY; canvas.setPointerCapture(e.pointerId); });
+canvas.addEventListener('pointerup', () => { drag = false; });
+canvas.addEventListener('pointermove', (e) => {
+  if (!drag) return;
+  yaw -= (e.clientX - lx) * 0.0085;
+  pitch = Math.max(-0.22, Math.min(1.05, pitch + (e.clientY - ly) * 0.0065));
+  lx = e.clientX; ly = e.clientY;
+});
+canvas.addEventListener('wheel', (e) => { e.preventDefault(); radius = Math.max(1.3, Math.min(8, radius + e.deltaY * 0.0028)); }, { passive: false });
+
+function resize() {
+  const r = canvas.parentElement.getBoundingClientRect();
+  renderer.setSize(r.width, r.height, false);
+  camera.aspect = r.width / Math.max(1, r.height);
+  camera.updateProjectionMatrix();
+}
+resize(); window.addEventListener('resize', resize);
+
+renderList();
+await loadSelection();
+
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (autoSpin && !drag) yaw += dt * 0.42;
+  if (mixer) mixer.update(dt);
+  camera.position.set(target.x + radius * Math.sin(yaw) * Math.cos(pitch), target.y + radius * Math.sin(pitch), target.z + radius * Math.cos(yaw) * Math.cos(pitch));
+  camera.lookAt(target);
+  renderer.render(scene, camera);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

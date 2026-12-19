@@ -1,0 +1,40 @@
+// Verifies complete catalog parity & glTF 2.0 structural validity for all 33 avatars + 8 accessories.
+'use strict';
+
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+const catalog = require('../lib/catalog');
+const { validateGLB } = require('../tools/avatars3d/glb');
+
+const AV_DIR = path.resolve(__dirname, '../public/models/avatars');
+const ACC_DIR = path.resolve(__dirname, '../public/models/accessories');
+const manifest = JSON.parse(fs.readFileSync(path.join(AV_DIR, 'manifest.json'), 'utf8'));
+
+const expectedAvatars = [...catalog.AVATARS, ...Object.keys(catalog.PREMIUM)];
+const expectedAccessories = Object.keys(catalog.ACC_PRICE);
+
+assert.strictEqual(manifest.avatars.length, expectedAvatars.length, 'Every catalog avatar must have a 3D model');
+assert.strictEqual(manifest.accessories.length, expectedAccessories.length, 'Every catalog accessory must have a 3D model');
+
+for (const id of expectedAvatars) {
+  const entry = manifest.avatars.find((a) => a.id === id);
+  assert(entry, `Missing manifest entry for avatar "${id}"`);
+  const filePath = path.join(AV_DIR, `${id}.glb`);
+  assert(fs.existsSync(filePath), `Missing .glb file for avatar "${id}"`);
+  const stats = validateGLB(fs.readFileSync(filePath));
+  assert(stats.triangles > 3000, `Avatar "${id}" mesh too sparse (${stats.triangles} tris)`);
+  assert.deepStrictEqual(stats.animations, ['Idle', 'Walk', 'Jump', 'Celebrate'], `Avatar "${id}" missing standard animations`);
+}
+
+for (const id of expectedAccessories) {
+  const entry = manifest.accessories.find((a) => a.id === id);
+  assert(entry, `Missing manifest entry for accessory "${id}"`);
+  const filePath = path.join(ACC_DIR, `${id}.glb`);
+  assert(fs.existsSync(filePath), `Missing .glb file for accessory "${id}"`);
+  const stats = validateGLB(fs.readFileSync(filePath));
+  assert(stats.triangles > 400, `Accessory "${id}" mesh too sparse (${stats.triangles} tris)`);
+  assert(['AccessorySocket', 'Head'].includes(entry.socket), `Unexpected socket "${entry.socket}" for "${id}"`);
+}
+
+console.log(`3D Avatars: all ${expectedAvatars.length} avatars + ${expectedAccessories.length} accessories validated as glTF 2.0 (.glb)`);

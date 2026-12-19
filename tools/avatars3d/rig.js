@@ -23,7 +23,8 @@ function createChibiRig(builder, {
   const hips = builder.addNode({ name: 'Hips', parent: root, translation: [0, hipsY, 0] });
   const torso = builder.addNode({ name: 'Torso', parent: hips, translation: [0, torsoY, 0] });
   const head = builder.addNode({ name: 'Head', parent: torso, translation: [0, headY, 0] });
-  const accessorySocket = builder.addNode({ name: 'AccessorySocket', parent: head, translation: [0, accessoryY, 0] });
+  // Head meshes are centered around y=+0.228 above the neck pivot; place AccessorySocket right on the crown!
+  const accessorySocket = builder.addNode({ name: 'AccessorySocket', parent: head, translation: [0, accessoryY + 0.212, 0] });
 
   const armL = builder.addNode({ name: 'Arm_L', parent: torso, translation: armPosL });
   const armR = builder.addNode({ name: 'Arm_R', parent: torso, translation: armPosR });
