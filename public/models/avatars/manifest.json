@@ -1,0 +1,152 @@
+{
+  "version": 1,
+  "format": "glb",
+  "yUp": true,
+  "forward": "+Z",
+  "avatars": [
+    {
+      "id": "cat",
+      "name": "Cat",
+      "tier": "free",
+      "height": 1.15,
+      "animations": [
+        "Idle",
+        "Walk",
+        "Jump",
+        "Celebrate"
+      ],
+      "file": "/models/avatars/cat.glb",
+      "sockets": [
+        "AccessorySocket",
+        "HandSocket_L",
+        "HandSocket_R",
+        "BackSocket"
+      ],
+      "triangles": 18860,
+      "nodes": 22,
+      "materials": 13,
+      "textures": 3,
+      "bytes": 548772
+    },
+    {
+      "id": "fox",
+      "name": "Fox",
+      "tier": "free",
+      "height": 1.18,
+      "animations": [
+        "Idle",
+        "Walk",
+        "Jump",
+        "Celebrate"
+      ],
+      "file": "/models/avatars/fox.glb",
+      "sockets": [
+        "AccessorySocket",
+        "HandSocket_L",
+        "HandSocket_R",
+        "BackSocket"
+      ],
+      "triangles": 18932,
+      "nodes": 22,
+      "materials": 13,
+      "textures": 4,
+      "bytes": 548684
+    },
+    {
+      "id": "robot",
+      "name": "Robot",
+      "tier": "shop",
+      "height": 1.22,
+      "animations": [
+        "Idle",
+        "Walk",
+        "Jump",
+        "Celebrate"
+      ],
+      "file": "/models/avatars/robot.glb",
+      "sockets": [
+        "AccessorySocket",
+        "HandSocket_L",
+        "HandSocket_R",
+        "BackSocket"
+      ],
+      "triangles": 20472,
+      "nodes": 21,
+      "materials": 8,
+      "textures": 1,
+      "bytes": 533532
+    },
+    {
+      "id": "dragon",
+      "name": "Dragon",
+      "tier": "shop",
+      "height": 1.22,
+      "animations": [
+        "Idle",
+        "Walk",
+        "Jump",
+        "Celebrate"
+      ],
+      "file": "/models/avatars/dragon.glb",
+      "sockets": [
+        "AccessorySocket",
+        "HandSocket_L",
+        "HandSocket_R",
+        "BackSocket"
+      ],
+      "triangles": 20336,
+      "nodes": 24,
+      "materials": 8,
+      "textures": 3,
+      "bytes": 629028
+    },
+    {
+      "id": "phoenix",
+      "name": "Phoenix",
+      "tier": "legendary",
+      "height": 1.32,
+      "animations": [
+        "Idle",
+        "Walk",
+        "Jump",
+        "Celebrate"
+      ],
+      "file": "/models/avatars/phoenix.glb",
+      "sockets": [
+        "AccessorySocket",
+        "HandSocket_L",
+        "HandSocket_R",
+        "BackSocket"
+      ],
+      "triangles": 30996,
+      "nodes": 24,
+      "materials": 10,
+      "textures": 2,
+      "bytes": 881144
+    },
+    {
+      "id": "reaper",
+      "name": "Reaper",
+      "tier": "legendary",
+      "height": 1.34,
+      "animations": [
+        "Idle",
+        "Walk",
+        "Jump",
+        "Celebrate"
+      ],
+      "file": "/models/avatars/reaper.glb",
+      "sockets": [
+        "AccessorySocket",
+        "HandSocket_L",
+        "HandSocket_R",
+        "BackSocket"
+      ],
+      "triangles": 18252,
+      "nodes": 20,
+      "materials": 8,
+      "textures": 2,
+      "bytes": 532612
+    }
+  ]
+}

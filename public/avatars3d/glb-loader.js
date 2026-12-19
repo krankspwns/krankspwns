@@ -1,0 +1,179 @@
+// Self-hosted glTF 2.0 binary (.glb) loader for Three.js (zero external CDN dependencies).
+// Parses meshes, smooth normals, UVs, PBR Metallic-Roughness materials, embedded PNG textures,
+// KHR_materials_emissive_strength, hierarchical nodes, attachment sockets, and keyframe AnimationClips.
+
+const COMP_ARRAYS = {
+  5120: Int8Array,
+  5121: Uint8Array,
+  5122: Int16Array,
+  5123: Uint16Array,
+  5125: Uint32Array,
+  5126: Float32Array,
+};
+const TYPE_COUNTS = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 };
+
+function readAccessor(gltf, bin, accIndex) {
+  const acc = gltf.accessors[accIndex];
+  const bv = gltf.bufferViews[acc.bufferView];
+  const Ctor = COMP_ARRAYS[acc.componentType];
+  const comps = TYPE_COUNTS[acc.type];
+  const byteOffset = (bv.byteOffset || 0) + (acc.byteOffset || 0);
+  const length = acc.count * comps;
+  // Copy into aligned view for safety
+  const byteLen = length * Ctor.BYTES_PER_ELEMENT;
+  const copy = bin.slice(byteOffset, byteOffset + byteLen);
+  return { array: new Ctor(copy), itemSize: comps, count: acc.count };
+}
+
+function decodeImage(bytes, mimeType) {
+  return new Promise((resolve, reject) => {
+    const blob = new Blob([bytes], { type: mimeType || 'image/png' });
+    const url = URL.createObjectURL(blob);
+    const img = new Image();
+    img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+    img.onerror = (err) => { URL.revokeObjectURL(url); reject(err); };
+    img.src = url;
+  });
+}
+
+export async function parseGLB(THREE, arrayBuffer) {
+  const dv = new DataView(arrayBuffer);
+  if (dv.getUint32(0, true) !== 0x46546c67) throw new Error('Not a valid .glb file');
+  const jsonLen = dv.getUint32(12, true);
+  const jsonStr = new TextDecoder().decode(new Uint8Array(arrayBuffer, 20, jsonLen));
+  const gltf = JSON.parse(jsonStr);
+  const binOff = 20 + jsonLen;
+  const binLen = dv.getUint32(binOff, true);
+  const bin = arrayBuffer.slice(binOff + 8, binOff + 8 + binLen);
+
+  // 1. Decode embedded PNG textures
+  const threeTextures = [];
+  if (gltf.textures && gltf.images) {
+    const decodedImages = await Promise.all(gltf.images.map((im) => {
+      const bv = gltf.bufferViews[im.bufferView];
+      const bytes = new Uint8Array(bin, bv.byteOffset || 0, bv.byteLength);
+      return decodeImage(bytes, im.mimeType);
+    }));
+    for (const texDef of gltf.textures) {
+      const tex = new THREE.Texture(decodedImages[texDef.source]);
+      tex.flipY = false; // glTF 2.0 UV origin is top-left
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.needsUpdate = true;
+      threeTextures.push(tex);
+    }
+  }
+
+  // 2. Build PBR materials
+  const threeMaterials = (gltf.materials || []).map((m) => {
+    const pbr = m.pbrMetallicRoughness || {};
+    const bc = pbr.baseColorFactor || [1, 1, 1, 1];
+    const mat = new THREE.MeshStandardMaterial({
+      name: m.name || '',
+      color: new THREE.Color().setRGB(bc[0], bc[1], bc[2], THREE.LinearSRGBColorSpace),
+      metalness: pbr.metallicFactor ?? 0,
+      roughness: pbr.roughnessFactor ?? 0.65,
+      side: m.doubleSided ? THREE.DoubleSide : THREE.FrontSide,
+    });
+    if (pbr.baseColorTexture) mat.map = threeTextures[pbr.baseColorTexture.index];
+    if (m.emissiveFactor) {
+      mat.emissive = new THREE.Color().setRGB(
+        m.emissiveFactor[0], m.emissiveFactor[1], m.emissiveFactor[2], THREE.LinearSRGBColorSpace,
+      );
+      mat.emissiveIntensity = m.extensions?.KHR_materials_emissive_strength?.emissiveStrength ?? 1.0;
+    }
+    if (m.emissiveTexture) {
+      mat.emissiveMap = threeTextures[m.emissiveTexture.index];
+      if (!m.emissiveFactor) mat.emissive = new THREE.Color(0xffffff);
+    }
+    if (m.alphaMode === 'BLEND' || bc[3] < 0.999) {
+      mat.transparent = true;
+      mat.opacity = bc[3];
+    }
+    return mat;
+  });
+
+  // 3. Build Mesh geometries
+  const meshFactories = (gltf.meshes || []).map((meshDef) => () => {
+    const grp = new THREE.Group();
+    grp.name = meshDef.name || '';
+    for (const prim of meshDef.primitives) {
+      const geo = new THREE.BufferGeometry();
+      const pos = readAccessor(gltf, bin, prim.attributes.POSITION);
+      geo.setAttribute('position', new THREE.BufferAttribute(pos.array, pos.itemSize));
+      if (prim.attributes.NORMAL !== undefined) {
+        const n = readAccessor(gltf, bin, prim.attributes.NORMAL);
+        geo.setAttribute('normal', new THREE.BufferAttribute(n.array, n.itemSize));
+      } else {
+        geo.computeVertexNormals();
+      }
+      if (prim.attributes.TEXCOORD_0 !== undefined) {
+        const uv = readAccessor(gltf, bin, prim.attributes.TEXCOORD_0);
+        geo.setAttribute('uv', new THREE.BufferAttribute(uv.array, uv.itemSize));
+      }
+      if (prim.indices !== undefined) {
+        const idx = readAccessor(gltf, bin, prim.indices);
+        geo.setIndex(new THREE.BufferAttribute(idx.array, 1));
+      }
+      const mat = prim.material !== undefined ? threeMaterials[prim.material] : new THREE.MeshStandardMaterial();
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      grp.add(mesh);
+    }
+    return grp;
+  });
+
+  // 4. Construct node hierarchy
+  const threeNodes = (gltf.nodes || []).map((nd, idx) => {
+    const obj = new THREE.Group();
+    obj.name = nd.name || `Node_${idx}`;
+    if (nd.translation) obj.position.fromArray(nd.translation);
+    if (nd.rotation) obj.quaternion.fromArray(nd.rotation);
+    if (nd.scale) obj.scale.fromArray(nd.scale);
+    if (nd.mesh !== undefined) obj.add(meshFactories[nd.mesh]());
+    return obj;
+  });
+
+  (gltf.nodes || []).forEach((nd, idx) => {
+    if (nd.children) {
+      for (const ch of nd.children) threeNodes[idx].add(threeNodes[ch]);
+    }
+  });
+
+  const scene = new THREE.Group();
+  const sceneDef = (gltf.scenes || [])[gltf.scene || 0] || { nodes: [] };
+  scene.name = sceneDef.name || 'GLBScene';
+  for (const rIdx of sceneDef.nodes || []) scene.add(threeNodes[rIdx]);
+
+  // Collect standard attachment sockets for easy game integration
+  const sockets = {};
+  for (const n of threeNodes) {
+    if (n.name.includes('Socket')) sockets[n.name] = n;
+  }
+
+  // 5. Parse glTF keyframe animations -> Three.js AnimationClips
+  const animations = (gltf.animations || []).map((anim) => {
+    const tracks = [];
+    for (const ch of anim.channels) {
+      const samp = anim.samplers[ch.sampler];
+      const targetNode = threeNodes[ch.target.node];
+      if (!targetNode) continue;
+      const times = readAccessor(gltf, bin, samp.input).array;
+      const vals = readAccessor(gltf, bin, samp.output).array;
+      const prop = ch.target.path === 'translation' ? 'position' : ch.target.path === 'rotation' ? 'quaternion' : 'scale';
+      const TrackCtor = prop === 'quaternion' ? THREE.QuaternionKeyframeTrack : THREE.VectorKeyframeTrack;
+      tracks.push(new TrackCtor(`${targetNode.name}.${prop}`, times, vals));
+    }
+    return new THREE.AnimationClip(anim.name || 'Anim', -1, tracks);
+  });
+
+  return { scene, animations, nodes: threeNodes, sockets };
+}
+
+export async function loadGLB(THREE, url) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Failed to fetch ${url} (${res.status})`);
+  return parseGLB(THREE, await res.arrayBuffer());
+}

@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>3D Avatar Studio Viewer</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #141726; font-family: system-ui, -apple-system, sans-serif; color: #eef2ff; }
+  #cv { width: 100%; height: 100%; display: block; cursor: grab; }
+  #cv:active { cursor: grabbing; }
+  .hud { position: fixed; top: 12px; left: 12px; background: rgba(12,15,28,.76); border: 1px solid rgba(255,255,255,.14); border-radius: 12px; padding: 8px 12px; font-size: 12px; backdrop-filter: blur(8px); pointer-events: none; }
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div class="hud" id="hud">Loading…</div>
+<script type="module">
+import * as THREE from '/vendor/three-0.170.0.module.min.js';
+import { loadGLB } from '/avatars3d/glb-loader.js';
+
+const params = new URLSearchParams(location.search);
+const mode = params.get('mode') || 'single'; // 'single' | 'lineup'
+const modelId = params.get('id') || 'cat';
+const animName = params.get('anim') || 'Idle';
+const animTime = parseFloat(params.get('t') || '0');
+const yawDeg = parseFloat(params.get('yaw') || '24');
+const pitchDeg = parseFloat(params.get('pitch') || '12');
+const dist = parseFloat(params.get('dist') || (mode === 'lineup' ? '6.6' : '2.55'));
+const hideHud = params.get('hud') === '0';
+if (hideHud) document.getElementById('hud').style.display = 'none';
+
+const canvas = document.getElementById('cv');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.12;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x161b2e);
+
+// Procedural Studio Softbox Environment Map for gorgeous PBR gold/metal/eye reflections!
+function makeStudioEnv() {
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const envScene = new THREE.Scene();
+  envScene.background = new THREE.Color(0x1a2038);
+  const addBox = (pos, scl, col) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: col }));
+    m.position.set(...pos); m.scale.set(...scl); envScene.add(m);
+  };
+  addBox([0, 6, 3], [8, 0.4, 6], 0xfff8eb);      // top warm softbox
+  addBox([6, 2.5, 4], [0.4, 5, 6], 0xffe2be);    // key right warm panel
+  addBox([-6, 2, 2], [0.4, 5, 6], 0x8bb8ff);     // cool fill left panel
+  addBox([0, 3, -6], [9, 4, 0.4], 0xc9d8ff);     // back rim panel
+  addBox([0, -4, 0], [12, 0.4, 12], 0x262d48);   // dark floor bounce
+  const rt = pmrem.fromScene(envScene, 0.04);
+  pmrem.dispose();
+  return rt.texture;
+}
+scene.environment = makeStudioEnv();
+
+const camera = new THREE.PerspectiveCamera(34, window.innerWidth / window.innerHeight, 0.1, 50);
+
+// Studio 3-point lighting + shadow
+const hemi = new THREE.HemisphereLight(0xeef4ff, 0x2d3250, 0.65);
+scene.add(hemi);
+const key = new THREE.DirectionalLight(0xfff4e0, 2.1);
+key.position.set(2.8, 4.4, 3.6);
+key.castShadow = true;
+key.shadow.mapSize.set(1024, 1024);
+key.shadow.camera.near = 0.5;
+key.shadow.camera.far = 16;
+const sb = mode === 'lineup' ? 4.5 : 1.5;
+key.shadow.camera.left = -sb; key.shadow.camera.right = sb;
+key.shadow.camera.top = sb; key.shadow.camera.bottom = -sb;
+key.shadow.bias = -0.0005;
+scene.add(key);
+
+const fill = new THREE.DirectionalLight(0x8bbaff, 0.85);
+fill.position.set(-3.2, 2.0, 2.4);
+scene.add(fill);
+
+const rim = new THREE.DirectionalLight(0xd9c2ff, 1.15);
+rim.position.set(-0.6, 2.6, -3.5);
+scene.add(rim);
+
+// Studio floor / pedestal
+const floorMat = new THREE.MeshStandardMaterial({ color: 0x1e243c, roughness: 0.78, metalness: 0.12 });
+const floor = new THREE.Mesh(new THREE.CylinderGeometry(mode === 'lineup' ? 5.2 : 1.05, mode === 'lineup' ? 5.4 : 1.12, 0.10, 48), floorMat);
+floor.position.y = -0.05;
+floor.receiveShadow = true;
+scene.add(floor);
+
+const rimRing = new THREE.Mesh(
+  new THREE.TorusGeometry(mode === 'lineup' ? 5.18 : 1.04, 0.012, 10, 64),
+  new THREE.MeshStandardMaterial({ color: 0xd8b25a, metalness: 0.8, roughness: 0.25 }),
+);
+rimRing.rotation.x = Math.PI * 0.5;
+rimRing.position.y = 0.002;
+scene.add(rimRing);
+
+let yaw = (yawDeg * Math.PI) / 180;
+let pitch = (pitchDeg * Math.PI) / 180;
+let radius = dist;
+const target = new THREE.Vector3(0, mode === 'lineup' ? 0.58 : 0.60, 0);
+
+function updateCamera() {
+  camera.position.set(
+    target.x + radius * Math.sin(yaw) * Math.cos(pitch),
+    target.y + radius * Math.sin(pitch),
+    target.z + radius * Math.cos(yaw) * Math.cos(pitch),
+  );
+  camera.lookAt(target);
+}
+updateCamera();
+
+// Drag-to-orbit support
+let dragging = false, lx = 0, ly = 0;
+canvas.addEventListener('pointerdown', (e) => { dragging = true; lx = e.clientX; ly = e.clientY; });
+window.addEventListener('pointerup', () => { dragging = false; });
+window.addEventListener('pointermove', (e) => {
+  if (!dragging) return;
+  yaw -= (e.clientX - lx) * 0.009;
+  pitch = Math.max(-0.3, Math.min(1.1, pitch + (e.clientY - ly) * 0.007));
+  lx = e.clientX; ly = e.clientY;
+  updateCamera();
+});
+canvas.addEventListener('wheel', (e) => {
+  radius = Math.max(1.2, Math.min(12, radius + e.deltaY * 0.002));
+  updateCamera();
+}, { passive: true });
+
+const mixers = [];
+
+async function init() {
+  if (mode === 'lineup') {
+    const ids = ['cat', 'fox', 'robot', 'dragon', 'phoenix', 'reaper'];
+    const spacing = 1.24;
+    const startX = -((ids.length - 1) * spacing) * 0.5;
+    for (let i = 0; i < ids.length; i++) {
+      const g = await loadGLB(THREE, `/models/avatars/${ids[i]}.glb`);
+      g.scene.position.set(startX + i * spacing, 0, Math.abs(i - 2.5) * -0.14);
+      g.scene.rotation.y = (2.5 - i) * 0.08;
+      scene.add(g.scene);
+      const mixer = new THREE.AnimationMixer(g.scene);
+      const clip = g.animations.find((a) => a.name === animName) || g.animations[0];
+      if (clip) {
+        const act = mixer.clipAction(clip);
+        act.play();
+        mixer.setTime(animTime + i * 0.25);
+      }
+      mixers.push(mixer);
+    }
+    document.getElementById('hud').textContent = '6-Avatar Prototype Lineup';
+  } else {
+    const g = await loadGLB(THREE, `/models/avatars/${modelId}.glb`);
+    scene.add(g.scene);
+    const mixer = new THREE.AnimationMixer(g.scene);
+    const clip = g.animations.find((a) => a.name === animName) || g.animations[0];
+    if (clip) {
+      const act = mixer.clipAction(clip);
+      act.play();
+      mixer.setTime(animTime);
+    }
+    mixers.push(mixer);
+    document.getElementById('hud').textContent = `${modelId.toUpperCase()} · ${animName}`;
+  }
+  window.__setView = (newYawDeg, newPitchDeg, newDist, t) => {
+    yaw = (newYawDeg * Math.PI) / 180;
+    pitch = (newPitchDeg * Math.PI) / 180;
+    if (newDist) radius = newDist;
+    updateCamera();
+    if (typeof t === 'number') mixers.forEach((m) => m.setTime(t));
+    renderer.render(scene, camera);
+  };
+  renderer.render(scene, camera);
+  window.__ready = true;
+}
+
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  if (!params.has('static')) {
+    mixers.forEach((m) => m.update(dt));
+  }
+  renderer.render(scene, camera);
+  requestAnimationFrame(loop);
+}
+init().then(() => {
+  if (!params.has('static')) requestAnimationFrame(loop);
+});
+window.addEventListener('resize', () => {
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+});
+</script>
+</body>
+</html>
