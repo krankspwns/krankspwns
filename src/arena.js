@@ -287,7 +287,7 @@ function tableScene(active, c) {
   const meI = active.findIndex((p) => p.id === st.meId), me = meI >= 0 ? active[meI] : null;
   const others = meI >= 0 ? [...active.slice(meI + 1), ...active.slice(0, meI)] : active;   // clockwise from your left
   const land = isLandscape();   // a phone on its side: the table fills the screen height (see the landscape styles)
-  // Main already excludes landscape safe areas and the floating button column.
+  // Main excludes the landscape safe areas. Floating controls overlay the table.
   const available = document.getElementById('app').clientWidth || window.innerWidth;
   const W = Math.min(900, available - (c.dock ? 4 : land ? 272 : 32));
   const held = !!res && (res.losers.some((id) => atkHeld.has(id)) || (res.tie && atkHeld.has('tie:' + res.row)) || !!plan);

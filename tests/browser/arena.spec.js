@@ -259,9 +259,14 @@ test('calling the losers on a landscape phone is one full-screen panel with ever
     await expect(panel.locator('.arexit')).toBeVisible();
     // all four rows and all eleven opponents fit on screen, nothing scrolled sideways
     await expect(panel.locator('.pprow')).toHaveCount(4);
-    for (const c of await panel.locator('.ppchip').all()) {
-      const b = await c.boundingBox();
-      expect(b.x >= box.x && b.x + b.width <= box.x + box.width + 1 && b.y + b.height <= box.y + box.height + 1).toBe(true);
+    // Measure all choices in one frame before the timed guessing phase ends.
+    const choices = await panel.locator('.ppchip').evaluateAll(nodes => nodes.map(n => n.getBoundingClientRect().toJSON()));
+    expect(choices).toHaveLength(44);
+    for (const b of choices) {
+      expect(b.left).toBeGreaterThanOrEqual(box.x);
+      expect(b.right).toBeLessThanOrEqual(box.x + box.width + 1);
+      expect(b.top).toBeGreaterThanOrEqual(box.y);
+      expect(b.bottom).toBeLessThanOrEqual(box.y + box.height + 1);
     }
     await panel.locator('.pprow').first().locator('.ppchip').first().click();
     await expect(panel.locator('.pprow').first().locator('.ppchip.on')).toHaveCount(1);
@@ -296,7 +301,10 @@ test('12-seat landscape reveal and attack keep the hand, spotlight, target and p
     await expect(page.locator(sel)).toBeInViewport({ ratio: .99 });
   }
   const spot = await page.locator('.arspot-stage').boundingBox();
-  expect(spot.x + spot.width).toBeLessThan(568 - 56);
+  const hand = await page.locator('.arhand').boundingBox();
+  expect(spot.x).toBeGreaterThanOrEqual(hand.x + hand.width);
+  expect(spot.x + spot.width).toBeGreaterThan(568 - 56);
+  expect(spot.x + spot.width).toBeLessThanOrEqual(568 - 14);
   await page.evaluate(() => {
     arCancelReveal(); ATK_STYLES.fill('dragon');
     app.replaceChildren(stagePanel(st.players));

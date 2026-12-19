@@ -44,21 +44,31 @@ for (const [width, height, left, right] of [[852, 393, 59, 59], [844, 280, 47, 4
       expect(box.top).toBeGreaterThanOrEqual(i ? column[i - 1].bottom : 0);
       expect(box.bottom).toBeLessThanOrEqual(height - bottom);
     }
-    const checkInside = async selector => {
+    const checkInside = async (selector, rightEdge = width - right) => {
       const boxes = await rects(selector);
       expect(boxes.length).toBeGreaterThan(0);
       for (const box of boxes) {
         expect(box.left, selector).toBeGreaterThanOrEqual(left);
-        expect(box.right, selector).toBeLessThan(column[0].left);
+        expect(box.right, selector).toBeLessThanOrEqual(rightEdge);
         expect(box.top, selector).toBeGreaterThanOrEqual(0);
         expect(box.bottom, selector).toBeLessThanOrEqual(height - bottom);
       }
     };
+    const tableParts = '.arbar, .arseats, .arhand, .ardock, .arfelt.live';
     await checkInside('.arbar button, .aseat, .arhand, .ardock, .arfelt.live');
+    const expanded = await rects(tableParts);
+    const seats = await page.locator('.arseats').boundingBox();
+    expect(seats.x + seats.width).toBeGreaterThan(column[0].left);
+    const toggle = page.locator('#toolToggle');
+    await toggle.click();
+    await expect(tools.filter({ visible: true })).toHaveCount(1);
+    expect(await rects(tableParts)).toEqual(expanded);
+    await toggle.click();
+    await expect(tools.filter({ visible: true })).toHaveCount(6);
     for (const tool of ['emote', 'gift']) {
       await page.locator('#' + tool + 'Fab').click();
       await expect(page.locator('#' + tool + 'Tray')).toBeVisible();
-      await checkInside('#' + tool + 'Tray');
+      await checkInside('#' + tool + 'Tray', column[0].left);
       await page.locator('#' + tool + 'Fab').click();
     }
     await page.evaluate(() => {
@@ -68,6 +78,11 @@ for (const [width, height, left, right] of [[852, 393, 59, 59], [844, 280, 47, 4
     });
     await expect(page.locator('.ppchip')).toHaveCount(44);
     await checkInside('.arpred button');
+    const rows = await rects('.arpred .pprow');
+    expect(rows[0].right).toBeGreaterThan(column[0].left);
+    await toggle.click();
+    expect(await rects('.arpred .pprow')).toEqual(rows);
+    await toggle.click();
     await page.evaluate(() => { st.settings.chat = false; syncEmoteUi(); });
     await expect(tools).toHaveCount(5);
     const gift = await page.locator('#giftFab').boundingBox();
@@ -170,6 +185,12 @@ test('landscape arrangement keeps both panels level and all four hints clear of 
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 0, left: 59, right: 59, bottom: 21 } });
   await setupArrangement(page);
+  const hand = page.locator('.handpanel');
+  const panels = await hand.boundingBox();
+  expect(panels.x + panels.width).toBe(852 - 59 - 14);
+  await page.locator('#toolToggle').click();
+  expect(await hand.boundingBox()).toEqual(panels);
+  await page.locator('#toolToggle').click();
   const board = page.locator('.ownpanel');
   const hints = board.locator('.rowinfo');
   await expect(hints).toHaveCount(4);
