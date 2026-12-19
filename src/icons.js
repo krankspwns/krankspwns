@@ -3,6 +3,7 @@ const SUIT = { S:'♠', H:'♥', D:'♦', C:'♣' };
 
 // ---- icons: one consistent set of line icons (drawn here, no emoji) ----
 const ICONS = {
+  foldTools: '<path d="m5 6 7 6 7-6M5 13l7 6 7-6"/>',
   users: '<circle cx="9" cy="8" r="3.2"/><path d="M2.8 19.5c.4-3.4 3-5.5 6.2-5.5s5.8 2.1 6.2 5.5"/><circle cx="17.2" cy="9" r="2.5"/><path d="M16.5 14.3c2.6.1 4.5 1.9 4.9 4.7"/>',
   cards: '<rect x="3.5" y="5.5" width="10.5" height="14.5" rx="2" transform="rotate(-10 8.75 12.75)"/><rect x="9.8" y="4" width="10.5" height="14.5" rx="2" transform="rotate(9 15 11.25)" fill="currentColor" fill-opacity=".3"/><path d="M15 9.2c.9-1.2 2.8-.6 2.8.9 0 1.4-2.8 3-2.8 3s-2.8-1.6-2.8-3c0-1.5 1.9-2.1 2.8-.9z" fill="currentColor" stroke="none" transform="rotate(9 15 11.25)"/>',
   rows: '<rect x="9.5" y="2.8" width="5" height="4.6" rx="1"/><rect x="6" y="9.2" width="5" height="4.6" rx="1"/><rect x="13" y="9.2" width="5" height="4.6" rx="1"/><rect x="2.5" y="15.6" width="5" height="4.6" rx="1"/><rect x="9.5" y="15.6" width="5" height="4.6" rx="1"/><rect x="16.5" y="15.6" width="5" height="4.6" rx="1"/>',

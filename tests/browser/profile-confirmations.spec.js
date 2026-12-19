@@ -115,6 +115,7 @@ test('Crown Clash keeps account actions clear of floating controls across rotati
       return [0.1, 0.25, 0.5, 0.75, 0.9].every(x => button.contains(document.elementFromPoint(r.x + r.width*x, r.y + r.height*0.7)));
     }))).toBe(true);
     await expect(tools).toHaveCount(0);
+    await expect(page.locator('#toolToggle')).toBeHidden();
     await box.getByRole('button', {name:'Sign out everywhere'}).click();
     await expect(tools).toHaveCount(0);
     await page.getByRole('button', {name:'Cancel', exact:true}).click();

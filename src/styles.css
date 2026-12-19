@@ -807,7 +807,8 @@
   body.calm .av .avb, body.calm .av .eye, body.calm .av.happy .avb, body.calm .av.sad .avb, body.calm .av-empty .ring, body.calm .seat.empty { animation: none !important; }
   body.hasfab { padding-bottom: 76px; }
   /* Keep floating controls and incoming reactions off account dialogs, including during rotation. */
-  body.pf-lock :is(#pf-dock, .emotefab, .emotetray, .gifttray, .chatpop, .emofloat, .giftfx, .giftbanners) {
+  .tool-toggle { display: none; }
+  body.pf-lock :is(#pf-dock, .tool-toggle, .emotefab, .emotetray, .gifttray, .chatpop, .emofloat, .giftfx, .giftbanners) {
     visibility: hidden;
   }
   .emo { display: inline-block; flex: none; line-height: 0; } .emo svg { display: block; }
@@ -1136,10 +1137,8 @@
     .panel > .board .slot, .panel > .board .card { width: 52px; height: 76px; }
     .panel > .board .card .ix { font-size: 14px; top: 4px; left: 5px; } .panel > .board .card .ix i { font-size: 13px; }
     .panel > .board .card .pip { line-height: 1; font-size: 21px; } }
-  /* ===== phone in landscape: short and wide ===== */
-  @media (orientation: landscape) and (max-height: 520px) {
-    /* The table surface can extend to the glass. Keep playable content
-       between the cutout and a single column of floating controls. */
+  /* One right-hand column for Crown Clash in portrait and on short landscape screens. */
+  @media (orientation: portrait), (max-height: 520px) {
     :root {
       --cc-left: env(safe-area-inset-left, 0px);
       --cc-right: env(safe-area-inset-right, 0px);
@@ -1154,10 +1153,23 @@
       --tool-gap: 8px;
       --tool-step: calc(var(--tool-size) + var(--tool-gap));
     }
-    main { max-width: none; padding: calc(var(--cc-top) + 6px) var(--play-right) calc(var(--cc-bottom) + 14px) var(--play-left); }
-    body.hasfab, body.pf-native-tools { padding-bottom: 0; }
+    /* Overlay the portrait game without changing its width or scroll position. */
+    body.hasfab { --dock-bottom: calc(var(--tool-bottom) + var(--tool-step)); }
+    .tool-toggle {
+      position: fixed; right: var(--tool-edge); bottom: var(--tool-bottom); z-index: 90;
+      display: grid; place-items: center; width: var(--tool-size); height: var(--tool-size);
+      padding: 0; border-radius: 50%; border: 1px solid var(--gold-lo);
+      color: var(--gold-hi); background: rgba(var(--panel), .96);
+      box-shadow: 0 6px 18px #0006; touch-action: manipulation;
+    }
+    .tool-toggle .ic { stroke-width: 2.4; transition: transform .18s ease; }
+    .tool-toggle[aria-expanded=false] {
+      color: var(--ink); background: linear-gradient(150deg, var(--gold-hi), var(--gold));
+    }
+    .tool-toggle[aria-expanded=false] .ic { transform: rotate(180deg); }
+    body.tools-collapsed :is(#pf-dock, .emotefab, .chatpop) { visibility: hidden; }
     body.pf-native-tools #pf-dock {
-      right: var(--tool-edge); bottom: var(--tool-bottom);
+      right: var(--tool-edge); bottom: var(--dock-bottom, var(--tool-bottom));
       flex-flow: column nowrap; gap: var(--tool-gap);
     }
     #pf-dock .pf-tool, #pf-dock .pf-switch-game, body .emotefab {
@@ -1170,19 +1182,32 @@
     /* The platform measures its own dock, including the optional host action. */
     body.hasfab .emotefab {
       right: var(--tool-edge);
-      bottom: calc(var(--tool-bottom) + var(--pf-dock-height, 0px) + var(--tool-gap) + var(--slot, 0) * var(--tool-step));
+      bottom: calc(var(--dock-bottom) + var(--pf-dock-height, 0px) + var(--tool-gap) + var(--slot, 0) * var(--tool-step));
     }
     body .chatfab, body .giftfab { --slot: 1; }
     body:has(.chatfab) .giftfab { --slot: 2; }
+    .gifttray { max-width: calc(100vw - var(--play-right) - var(--play-left)); }
     .emotetray, .gifttray, .chatpop {
       right: var(--play-right); bottom: var(--tool-bottom);
       max-height: calc(100dvh - var(--tool-bottom) - var(--cc-top) - 8px);
       overflow-y: auto; overscroll-behavior: contain;
-      transform-origin: right bottom; animation-name: landscape-pop;
+      transform-origin: right bottom; animation-name: tool-pop;
     }
-    @keyframes landscape-pop { from { opacity: 0; transform: scale(.95); } }
-    @media (max-height: 314px) {
+    @keyframes tool-pop { from { opacity: 0; transform: scale(.95); } }
+  }
+  /* ===== phone in landscape: short and wide ===== */
+  @media (orientation: landscape) and (max-height: 520px) {
+    /* The table surface can extend to the glass. Keep playable content
+       between the cutout and a single column of floating controls. */
+    main { max-width: none; padding: calc(var(--cc-top) + 6px) var(--play-right) calc(var(--cc-bottom) + 14px) var(--play-left); }
+    body.hasfab, body.pf-native-tools { padding-bottom: 0; }
+    @media (max-height: 354px) {
       :root { --tool-size: 44px; --tool-gap: 4px; }
+      /* Allow the full six-button stack to fit when browser chrome shortens the screen. */
+      :root:has(.pf-switch-game):has(.giftfab):has(.chatfab) {
+        --tool-size: min(44px, (100dvh - var(--cc-top) - var(--tool-bottom) - 26px) / 6);
+      }
+      #pf-dock .pf-tool { min-width: 0; min-height: 0; padding: 2px; }
     }
     h1 { display: none; } .topbar { margin-bottom: 6px; }
     .panel { padding: 10px 14px; margin-bottom: 0; border-radius: 14px; }

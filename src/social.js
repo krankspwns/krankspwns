@@ -108,10 +108,30 @@ function handleEmotes(j) {
   for (const x of list) if (x.n > emoteSeen && x.id !== j.meId && serverNow() - x.at < 6000) { floatEmote(x.id, x.e); playEmoteSound(x.e); }
   emoteSeen = Math.max(emoteSeen, j.emoteN || 0);
 }
+function syncToolToggle(show) {
+  let button = document.getElementById('toolToggle');
+  document.body.classList.toggle('tools-collapsed', show && ui.toolsCollapsed);
+  if (!show) { button?.remove(); return; }
+  if (!button) {
+    button = el('button', { id: 'toolToggle', type: 'button', class: 'tool-toggle', onclick: () => {
+      setUi('toolsCollapsed', !ui.toolsCollapsed);
+      syncToolToggle(true);
+    } }, icon('foldTools', 22));
+    document.body.append(button);
+  }
+  const label = t(ui.toolsCollapsed ? 'expandTools' : 'collapseTools');
+  if (button.title !== label) {
+    button.title = label;
+    button.setAttribute('aria-label', label);
+    button.setAttribute('aria-expanded', String(!ui.toolsCollapsed));
+  }
+}
+
 function syncEmoteUi() {
   let fab = document.getElementById('emoteFab');
   const show = !!(session && st);
   document.body.classList.toggle('hasfab', show);
+  syncToolToggle(show);
   { if (show && st.wallet) wpTo(st.wallet.pts); const sh = document.getElementById('shopBtn'); if (sh) { sh.hidden = !show; if (show && st.wallet) { let b = sh.querySelector('.shopwp'); if (!b) { b = el('b', { class: 'shopwp' }); sh.append(b); } const n = st.wallet.pts; if (!b.dataset.wpnum) odoBuild(b, 'badge', wpDisp === null ? n : wpDisp); sh.classList.add('haswp'); sh.title = sh.ariaLabel = t('shopTitle') + ' · ' + t('wpN', { n }); } } }
   syncGiftUi();
   if (!show) { fab?.remove(); document.getElementById('chatFab')?.remove(); document.getElementById('emoteTray')?.remove(); document.querySelector('.chatpop')?.remove(); return; }

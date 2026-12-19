@@ -1,5 +1,5 @@
 // ---- display & accessibility (kept on this phone only) ----
-const UI_DEFAULT = { fourcolor: false, text: 0, haptics: true, calm: false, voice: true, theme: 'gold', table: true };
+const UI_DEFAULT = { toolsCollapsed: false, fourcolor: false, text: 0, haptics: true, calm: false, voice: true, theme: 'gold', table: true };
 // each colour scheme's picker icon: a little jewel on that scheme's own background
 const THEME_ART = { gold: ['#18213b', '#080c18', '#e8d3a2', '#c9a96a', '#8d7442'], emerald: ['#15402f', '#06150e', '#f3dca0', '#e0b45a', '#9a7a35'], royal: ['#34215f', '#0d0820', '#ffc6dc', '#ff8fb8', '#b55a80'], crimson: ['#45182a', '#130609', '#ffdcc8', '#f2b49a', '#b5705a'], ocean: ['#0f3b54', '#040f18', '#c6f0fa', '#7fd6ec', '#3f93a8'] };
 function themeIcon(k, size = 40) {

@@ -32,13 +32,13 @@ for (const [width, height, left, right] of [[852, 393, 59, 59], [844, 280, 47, 4
         style.borderBottomLeftRadius, style.borderBottomRightRadius].map(parseFloat);
     });
     expect(Math.min(...corners)).toBeGreaterThanOrEqual(Math.max(left, right));
-    const tools = page.locator('#pf-dock button, .emotefab');
-    await expect(tools).toHaveCount(5);
+    const tools = page.locator('#pf-dock button, .emotefab, #toolToggle');
+    await expect(tools).toHaveCount(6);
     const rects = selector => page.locator(selector).evaluateAll(nodes => nodes.map(node => {
       const { left, top, right, bottom } = node.getBoundingClientRect();
       return { left, top, right, bottom };
     }));
-    const column = (await rects('#pf-dock button, .emotefab')).sort((a, b) => a.top - b.top);
+    const column = (await rects('#pf-dock button, .emotefab, #toolToggle')).sort((a, b) => a.top - b.top);
     for (const [i, box] of column.entries()) {
       expect(box.right).toBe(width - right - 8);
       expect(box.top).toBeGreaterThanOrEqual(i ? column[i - 1].bottom : 0);
@@ -69,7 +69,7 @@ for (const [width, height, left, right] of [[852, 393, 59, 59], [844, 280, 47, 4
     await expect(page.locator('.ppchip')).toHaveCount(44);
     await checkInside('.arpred button');
     await page.evaluate(() => { st.settings.chat = false; syncEmoteUi(); });
-    await expect(tools).toHaveCount(4);
+    await expect(tools).toHaveCount(5);
     const gift = await page.locator('#giftFab').boundingBox();
     const emote = await page.locator('#emoteFab').boundingBox();
     expect(gift.y + gift.height).toBeLessThan(emote.y);
@@ -77,10 +77,7 @@ for (const [width, height, left, right] of [[852, 393, 59, 59], [844, 280, 47, 4
   });
 }
 
-test('landscape arrangement keeps both panels level and all four hints clear of the slots', async ({ page }) => {
-  await page.setViewportSize({ width: 852, height: 393 });
-  const cdp = await page.context().newCDPSession(page);
-  await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 0, left: 59, right: 59, bottom: 21 } });
+async function setupArrangement(page) {
   await page.goto('/reckoning.html');
   await page.evaluate(() => {
     clearTimeout(timer); rtClose(); session = {}; SND.setMode(0);
@@ -94,6 +91,85 @@ test('landscape arrangement keeps both panels level and all four hints clear of 
     };
     render();
   });
+}
+
+for (const [width, height, bottom] of [[390, 780, 34], [320, 568, 0]]) {
+  test(`portrait controls collapse over the full-width game at ${width}×${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 0, left: 0, right: 0, bottom } });
+    await setupArrangement(page);
+    await page.evaluate(() => {
+      st.wallet = { pts: 20, gifts: { [GIFT_KEYS[0]]: 139900 } };
+      syncEmoteUi();
+      document.querySelector('#pf-dock').prepend(el('button', { class: 'pf-switch-game' }, 'Switch game'));
+    });
+    await page.locator('.handpanel').scrollIntoViewIfNeeded();
+    const tools = page.locator('#pf-dock button, .emotefab, #toolToggle');
+    await expect(tools).toHaveCount(6);
+    const column = await tools.evaluateAll(nodes => nodes.map(n => n.getBoundingClientRect().toJSON()).sort((a,b) => a.top - b.top));
+    for (const [i, box] of column.entries()) {
+      expect(box.right).toBe(width - 8);
+      expect(box.top).toBeGreaterThanOrEqual(i ? column[i-1].bottom + 4 : 0);
+      expect(box.bottom).toBeLessThanOrEqual(height - bottom);
+    }
+    const clear = async selector => {
+      const bounds = await page.locator(selector).evaluateAll(nodes => nodes.map(n => n.getBoundingClientRect().toJSON()));
+      expect(bounds.length).toBeGreaterThan(0);
+      for (const box of bounds) {
+        expect(box.left, selector).toBeGreaterThanOrEqual(0);
+        expect(box.right, selector).toBeLessThan(column[0].left);
+      }
+    };
+    const hand = page.locator('.handpanel');
+    const full = await hand.boundingBox();
+    expect(full.width).toBe(width - 24);
+    const toggle = page.locator('#toolToggle');
+    await expect(toggle).toHaveAccessibleName('Collapse controls');
+    await expect(page.locator('#giftFab .cbadge')).toBeInViewport({ratio: 1});
+    for (const id of ['gift', 'emote']) {
+      await page.locator('#' + id + 'Fab').click();
+      await clear('#' + id + 'Tray');
+      await toggle.click();
+      await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+      await expect(toggle).toHaveAccessibleName('Expand controls');
+      await expect(page.locator('#' + id + 'Tray')).toBeHidden();
+      await page.evaluate(() => syncEmoteUi());
+      await expect(tools.filter({ visible: true })).toHaveCount(1);
+      expect(await hand.boundingBox()).toEqual(full);
+      await toggle.click();
+      await expect(tools.filter({ visible: true })).toHaveCount(6);
+      expect(await hand.boundingBox()).toEqual(full);
+    }
+  });
+}
+
+test('collapsed controls survive rejoining and rotation without hiding the landing profile', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 780 });
+  await page.goto('/reckoning.html');
+  await page.locator('#player-name').fill('Host');
+  await page.getByRole('button', { name: 'Create a new room' }).click();
+  await page.getByRole('button', { name: 'Collapse controls' }).click();
+  await page.reload();
+  const expand = page.getByRole('button', { name: 'Expand controls' });
+  await expect(expand).toBeVisible();
+  await page.setViewportSize({ width: 852, height: 393 });
+  await expect(page.locator('#pf-dock')).toBeHidden();
+  await expand.click();
+  await expect(page.locator('#pf-dock')).toBeVisible();
+  await page.getByRole('button', { name: 'Collapse controls' }).click();
+  await page.evaluate(() => { localStorage.removeItem('sct'); sessionStorage.removeItem('sct'); });
+  await page.reload();
+  await expect(page.locator('#player-name')).toBeVisible();
+  await expect(page.locator('#toolToggle')).toHaveCount(0);
+  await expect(page.locator('#pf-dock')).toBeVisible();
+});
+
+test('landscape arrangement keeps both panels level and all four hints clear of the slots', async ({ page }) => {
+  await page.setViewportSize({ width: 852, height: 393 });
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 0, left: 59, right: 59, bottom: 21 } });
+  await setupArrangement(page);
   const board = page.locator('.ownpanel');
   const hints = board.locator('.rowinfo');
   await expect(hints).toHaveCount(4);
