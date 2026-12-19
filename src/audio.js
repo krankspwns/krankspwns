@@ -1,4 +1,5 @@
-// ---- sound: everything is synthesised live with the Web Audio API, so there are no audio files to download ----
+// ---- sound: synthesised live with the Web Audio API; voice clips and the Crown Clash attack sounds are small mp3 files ----
+const SAMPLE_GAIN = 0.3;   // the files are mastered hot (about -17.5 LUFS): this sits the hits a little above the synthesised ones
 const SND = (() => {
   let ctx = null, master = null, sfxBus = null, musBus = null, noiseBuf = null;
   let mode = 1;   // 0 = off, 1 = sound effects, 2 = effects + background music
@@ -279,6 +280,26 @@ const SND = (() => {
         src.buffer = buf; g.gain.value = 1.1; src.connect(g); g.connect(sfxBus); src.start();
         return true;
       } catch { delete this.clips[name]; return false; }
+    },
+    // designed attack sounds (pre-rendered, small mp3 files): loaded when a battle starts; until one has arrived,
+    // or if it can't load, the live synthesised sound named as the fallback plays instead
+    samples: {},
+    loadSamples(names) {
+      if (mode === 0) return;
+      const c = ensure(); if (!c) return;
+      for (const n of names) {
+        if (n in this.samples) continue;
+        this.samples[n] = fetch('/sfx/atk/' + n + '.mp3').then((r) => { if (!r.ok) throw new Error('sfx'); return r.arrayBuffer(); })
+          .then((b) => new Promise((res, rej) => c.decodeAudioData(b, res, rej)))
+          .then((buf) => { this.samples[n] = buf; }, () => { this.samples[n] = null; });
+      }
+    },
+    sample(name, fallback, vol = 1) {
+      if (mode === 0) return;
+      const buf = this.samples[name];
+      if (!buf || typeof buf.then === 'function' || !ctx || ctx.state !== 'running') { if (fallback) this.play(fallback); return; }
+      const now = performance.now(); if (now - (lastPlayed['s:' + name] || 0) < 60) return; lastPlayed['s:' + name] = now;
+      setTimeout(() => { try { const src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = buf; g.gain.value = SAMPLE_GAIN * vol; src.connect(g); g.connect(sfxBus); src.start(); } catch {} }, 0);
     },
     unlock() { ensure(); silentClip(); applyMode(); },
     get mode() { return mode; },

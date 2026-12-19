@@ -729,6 +729,7 @@ function arCallPops(res) {
 
 // ---- you lost: themed first-person impact anchored to your cards in your hands ----
 function firstPersonHit(style = 'fist', targetTile = null, tier = 1) {
+  SND.sample('self_hit', 'impact');   // the hit is on you: glass-crack punch (synthesised impact until the file has loaded)
   if (reduceFx()) return;
   const hand = targetTile || document.querySelector('.stage.armode .arhand');
   if (hand) {
