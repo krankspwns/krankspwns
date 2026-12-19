@@ -1521,12 +1521,13 @@
     #app:has(> .stage.arland) > .err { position: fixed; top: 38px; left: 50%; translate: -50% 0; z-index: 70; margin: 0; }
     /* calling the losers on a phone on its side: one full-screen panel, a rail on the left and the four rows filling the rest */
     #app[data-screen=stage] .stage.arpred { margin-inline: calc(50% - 50vw); display: block; padding: 3px; min-height: 0; height: 100dvh; border-radius: 0; background: none; border: 0; box-shadow: none; }
-    .arpred .predpanel.pprail { height: calc(100dvh - 6px); box-sizing: border-box; gap: 6px 12px; padding: 8px 10px; border-radius: 22px; grid-template-columns: minmax(170px, 24%) minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto auto; grid-template-areas: 'x rows' 't rows' '. rows' 'bar rows' 'n rows'; }
-    .arpred .ppx { grid-area: x; display: flex; align-items: center; gap: 6px; }
-    .arpred .ppx button.armode-btn { height: 24px; min-height: 24px; padding: 0 9px; font-size: 11px; }
-    .arpred .ppt { grid-area: t; text-align: left; gap: 4px; } .arpred .ppt b { font-size: 17px; line-height: 1.15; } .arpred .ppt small { font-size: 12px; }
-    .arpred .ppodds { flex-direction: column; gap: 4px; margin-top: 6px; } .arpred .po { display: flex; align-items: center; justify-content: space-between; gap: 8px; max-width: none; padding: 4px 10px; border-radius: 10px; text-align: left; } .arpred .po small { font-size: 10px; letter-spacing: .06em; } .arpred .po b { font-size: 13px; }
-    .arpred .predbar { grid-area: bar; } .arpred .ppcount { grid-area: n; text-align: left; }
+    .arpred .predpanel.pprail { height: calc(100dvh - 6px); box-sizing: border-box; gap: 6px 10px; padding: 7px 10px 8px; border-radius: 22px; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto minmax(0, 1fr); grid-template-areas: 'exit t mode' 'bar bar n' 'rows rows rows'; row-gap: 5px; }
+    .arpred .ppx { display: contents; } .arpred .ppx > .grow { display: none; }
+    .arpred .ppx > .arexit { grid-area: exit; align-self: center; } .arpred .ppx > .armode-btn { grid-area: mode; align-self: center; height: 24px; min-height: 24px; padding: 0 9px; font-size: 11px; }
+    /* the call's title, your progress and the odds all on one line across the top */
+    .arpred .ppt { grid-area: t; display: flex; align-items: center; gap: 4px 10px; text-align: left; min-width: 0; flex-wrap: nowrap; } .arpred .ppt b { font-size: 15px; line-height: 1.15; white-space: nowrap; } .arpred .ppt small { font-size: 11.5px; white-space: nowrap; }
+    .arpred .ppodds { flex-direction: row; gap: 5px; margin: 0; } .arpred .po { display: flex; align-items: center; gap: 5px; max-width: none; flex: none; padding: 2px 8px; border-radius: 99px; text-align: left; } .arpred .po small { font-size: 9px; letter-spacing: .04em; } .arpred .po b { font-size: 12px; white-space: nowrap; }
+    .arpred .predbar { grid-area: bar; align-self: center; } .arpred .ppcount { grid-area: n; align-self: center; font-size: 10.5px; line-height: 1; white-space: nowrap; }
     .arpred .pprows, .arpred .predready .ppdots { grid-area: rows; }
     .arpred .pprows { grid-template-rows: repeat(4, minmax(0, 1fr)); gap: 5px; min-height: 0; padding-right: 104px; }
     .arpred .pprow { grid-template-columns: 112px minmax(0, 1fr); align-items: center; gap: 8px; padding: 4px 8px; min-height: 0; }
@@ -1537,14 +1538,20 @@
     .arpred .ppn:not(.ppcount) { grid-area: rows; align-self: center; }
     /* a big table: two even lines of faces per row, so everyone fits without scrolling sideways */
     .arpred .ppchips:not(.two) { grid-template-columns: repeat(var(--ppc, 6), minmax(0, 112px)); }
-    .arpred .ppchips.two .ppchip { padding: 2px 2px 1px !important; gap: 0; font-size: 9.5px !important; }
-    .arpred .predready { grid-template-areas: 'x rows' 't rows' '. rows' 'bar rows' 'n rows'; }
+    .arpred .ppchips.two { gap: 3px 4px; } .arpred .ppchips.two .ppchip { display: flex; align-items: center; justify-content: flex-start; gap: 5px; padding: 2px 6px 2px 3px !important; font-size: 10px !important; } .arpred .ppchips.two .ppchip > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
     .arpred .predready .ppdots { align-self: center; justify-self: center; }
-    /* the "last to be ready" call-out sits in the rail's empty space, never over the rows being picked */
-    #app:has(> .stage.arpred) > .lastbanner { top: auto; bottom: 64px; left: 13px; right: auto; margin: 0; width: calc(max(170px, 24vw) - 6px); max-width: none; display: grid; gap: 2px; padding: 7px 10px 9px; text-align: left; }
-    #app:has(> .stage.arpred) > .lastbanner .lb-k { font-size: 9px; letter-spacing: 1.5px; } #app:has(> .stage.arpred) > .lastbanner .lb-name { font-size: 18px; } #app:has(> .stage.arpred) > .lastbanner .lb-name .av { width: 26px !important; height: 26px !important; } #app:has(> .stage.arpred) > .lastbanner .lpeople { justify-content: flex-start; flex-wrap: wrap; gap: 4px; } #app:has(> .stage.arpred) > .lastbanner .lpc b { font-size: 15px !important; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #app:has(> .stage.arpred) > .lastbanner .lb-k { white-space: normal; }
+    @media (max-width: 760px) {   /* a smaller phone: the view switch shrinks to its icon and your own count gives way to the odds */
+      .arpred .ppx > .armode-btn { font-size: 0; gap: 0; padding: 0 7px; } .arpred .ppt .ppmine { display: none; }
+      .arpred .po { padding: 2px 7px; gap: 4px; } .arpred .po small { font-size: 8.5px; letter-spacing: .02em; }
+    }
+    /* the "last to be ready" call-out pops up as a slim banner low on the screen, clear of the header and the faces' names */
+    #app:has(> .stage.arpred) > .lastbanner { top: auto; bottom: 14px; left: 50%; right: auto; translate: -50% 0; margin: 0; width: auto; max-width: min(520px, calc(100vw - 260px)); display: flex; align-items: center; gap: 4px 12px; padding: 6px 14px 8px; box-shadow: 0 12px 34px rgba(0,0,0,.6); animation: lbpop .35s cubic-bezier(.2,.9,.3,1.2) both; }
+    #app:has(> .stage.arpred) > .lastbanner .lb-k { font-size: 9px; letter-spacing: 1.5px; max-width: 150px; white-space: normal; }
+    #app:has(> .stage.arpred) > .lastbanner .lpeople { justify-content: flex-start; flex-wrap: nowrap; gap: 4px; } #app:has(> .stage.arpred) > .lastbanner .lb-name .av { width: 24px !important; height: 24px !important; }
+    #app:has(> .stage.arpred) > .lastbanner .lpc b { font-size: 15px !important; max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     #app:has(> .stage.arpred) > .lastbanner .lb-s { margin: 0; font-size: 11px; }
-    .arpred .po b { white-space: nowrap; }
+    @keyframes lbpop { from { opacity: 0; transform: translateY(14px) scale(.94); } to { opacity: 1; transform: none; } }
+    /* the "last to be ready" call-out sits in the rail's empty space, never over the rows being picked */
     .arexit { display: inline-grid; place-items: center; flex: none; width: 24px; height: 24px; min-height: 24px; padding: 0; border-radius: 50%; color: #ffb4b4; background: rgba(0,0,0,.32); border: 1px solid rgba(255,120,120,.45); box-shadow: none; }
     .arrulebox.rowtip { position: relative; inset: auto; top: auto; width: min(420px, 100%); max-height: 92vh; overflow: auto; }
     .arrulebox.rowtip::before { display: none; }
