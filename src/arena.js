@@ -256,12 +256,12 @@ function arOppHandMarkup(side, layer, cuff = AR_CUFFS[1]) {
 function arLayout(n, row, W, land = false) {
   const k = ROWS[row];
   // a landscape phone has width to spare and no height: keep everyone on one arc while the seats stay readable
-  const tiers = n <= 5 || (land && (W - (n - 1) * 5) / n >= 40) ? 1 : 2;
+  const tiers = n <= 5 || land ? 1 : 2;
   const frontN = tiers === 1 ? n : Math.ceil(n / 2);
   const backN = tiers === 1 ? 0 : n - frontN;
   const maxPer = Math.max(frontN, backN, 1);
   const cap = (land ? (window.innerHeight < 360 ? [32, 32, 28, 25] : [46, 46, 38, 32]) : W > 700 ? [74, 74, 58, 48] : [56, 56, 44, 36])[row];
-  const gap = W < 420 ? 5 : 8;
+  const gap = land ? 4 : W < 420 ? 5 : 8;
   const sw = Math.min(182, (W - (maxPer - 1) * gap) / maxPer);
   const full = (sw - 12 - (k - 1) * 3) / k;
   const ov = (sw - 12) / (1 + 0.54 * (k - 1));
@@ -287,7 +287,9 @@ function tableScene(active, c) {
   const meI = active.findIndex((p) => p.id === st.meId), me = meI >= 0 ? active[meI] : null;
   const others = meI >= 0 ? [...active.slice(meI + 1), ...active.slice(0, meI)] : active;   // clockwise from your left
   const land = isLandscape();   // a phone on its side: the table fills the screen height (see the landscape styles)
-  const W = Math.min(900, (c.dock ? window.innerWidth : document.getElementById('app').clientWidth || window.innerWidth) - (c.dock ? 28 : land ? 272 : 32));
+  // Main already excludes landscape safe areas and the floating button column.
+  const available = document.getElementById('app').clientWidth || window.innerWidth;
+  const W = Math.min(900, available - (c.dock ? 4 : land ? 272 : 32));
   const held = !!res && (res.losers.some((id) => atkHeld.has(id)) || (res.tie && atkHeld.has('tie:' + res.row)) || !!plan);
   const cellsOf = (p) => p.board.slice(start, start + k);
   const seatVec = {};   // throw origin vector per player for the center spotlight toss-in

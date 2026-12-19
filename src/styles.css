@@ -1126,7 +1126,52 @@
     .panel > .board .card .pip { line-height: 1; font-size: 21px; } }
   /* ===== phone in landscape: short and wide ===== */
   @media (orientation: landscape) and (max-height: 520px) {
-    main { max-width: none; padding: 6px max(12px, env(safe-area-inset-right)) 14px max(12px, env(safe-area-inset-left)); }
+    /* The table surface can extend to the glass. Keep playable content
+       between the cutout and a single column of floating controls. */
+    :root {
+      --cc-left: env(safe-area-inset-left, 0px);
+      --cc-right: env(safe-area-inset-right, 0px);
+      --cc-top: env(safe-area-inset-top, 0px);
+      --cc-bottom: env(safe-area-inset-bottom, 0px);
+      --play-left: calc(var(--cc-left) + 14px);
+      --tool-column: 48px;
+      --play-right: calc(var(--cc-right) + 14px + var(--tool-column));
+      --tool-edge: calc(var(--cc-right) + 8px);
+      --tool-bottom: max(18px, var(--cc-bottom) + 6px);
+      --tool-size: 46px;
+      --tool-gap: 8px;
+      --tool-step: calc(var(--tool-size) + var(--tool-gap));
+    }
+    main { max-width: none; padding: calc(var(--cc-top) + 6px) var(--play-right) calc(var(--cc-bottom) + 14px) var(--play-left); }
+    body.hasfab, body.pf-native-tools { padding-bottom: 0; }
+    body.pf-native-tools #pf-dock {
+      right: var(--tool-edge); bottom: var(--tool-bottom);
+      flex-flow: column nowrap; gap: var(--tool-gap);
+    }
+    #pf-dock .pf-tool, #pf-dock .pf-switch-game, body .emotefab {
+      width: var(--tool-size); height: var(--tool-size);
+    }
+    #pf-dock .pf-switch-game {
+      padding: 1px; font-size: 10.5px; line-height: 1.1; white-space: normal;
+      border-radius: 50%; border-color: var(--gold-lo); background: rgba(var(--panel), .94);
+    }
+    /* The platform measures its own dock, including the optional host action. */
+    body.hasfab .emotefab {
+      right: var(--tool-edge);
+      bottom: calc(var(--tool-bottom) + var(--pf-dock-height, 0px) + var(--tool-gap) + var(--slot, 0) * var(--tool-step));
+    }
+    body .chatfab, body .giftfab { --slot: 1; }
+    body:has(.chatfab) .giftfab { --slot: 2; }
+    .emotetray, .gifttray, .chatpop {
+      right: var(--play-right); bottom: var(--tool-bottom);
+      max-height: calc(100dvh - var(--tool-bottom) - var(--cc-top) - 8px);
+      overflow-y: auto; overscroll-behavior: contain;
+      transform-origin: right bottom; animation-name: landscape-pop;
+    }
+    @keyframes landscape-pop { from { opacity: 0; transform: scale(.95); } }
+    @media (max-height: 314px) {
+      :root { --tool-size: 44px; --tool-gap: 4px; }
+    }
     h1 { display: none; } .topbar { margin-bottom: 6px; }
     .panel { padding: 10px 14px; margin-bottom: 0; border-radius: 14px; }
     .name { margin-bottom: 6px; }
@@ -1172,7 +1217,7 @@
     .ritem { padding: 8px 10px; } .rtip { display: none; }
     /* overlays and the guide have to fit a short screen */
     .resbox { padding: 12px 26px 16px; } .resbox .resk { margin-top: 4px; } .resnames { margin: 2px 0 8px; }
-    .guide-ov { padding: 6px; } .guide { max-height: 97vh; --cw: 40px; } .ghead { padding: 8px 14px; } .gscroll { padding: 10px 16px 4px; } .gfoot { padding: 8px 14px; } .gbody h3 { font-size: 18px; margin-bottom: 4px; } .gbody p { font-size: 13.5px; margin-bottom: 10px; }
+    body .guide-ov, body .arov { padding: calc(6px + var(--cc-top)) calc(10px + var(--cc-right)) calc(6px + var(--cc-bottom)) calc(10px + var(--cc-left)); } .guide { max-height: 97vh; --cw: 40px; } .ghead { padding: 8px 14px; } .gscroll { padding: 10px 16px 4px; } .gfoot { padding: 8px 14px; } .gbody h3 { font-size: 18px; margin-bottom: 4px; } .gbody p { font-size: 13.5px; margin-bottom: 10px; }
     .glayout { --cw: 32px; padding: 8px; gap: 6px; } .gladder { --cw: 26px; } .gmini { --cw: 24px; } .gmini .gslot { width: 24px; height: 35px; }
     .landing { gap: 22px; } .fan, .steps { display: none; } .hero h2 { font-size: 30px; margin: 4px 0 8px; } .hero p { font-size: 14px; margin-bottom: 10px; } .chips { margin-bottom: 8px; }
     .joincard { padding: 16px; gap: 8px; }
@@ -1204,7 +1249,7 @@
     .guide { max-height: min(92dvh, 900px); } .shopbox { max-height: min(88dvh, 720px); } .setbox { max-height: min(88dvh, 700px); }
     .avbox { max-height: 90dvh; } .sbbox { max-height: 92dvh; } .guide.chatbox { height: min(82dvh, 620px); }
     @media (max-width: 520px) { .guide { max-height: calc(100dvh - max(12px, env(safe-area-inset-top))); } }
-    @media (orientation: landscape) and (max-height: 520px) { .guide { max-height: calc(100dvh - 12px); } }
+    @media (orientation: landscape) and (max-height: 520px) { .guide { max-height: calc(100dvh - var(--cc-top) - var(--cc-bottom) - 12px); } }
   }
   @supports not (height: 100dvh) { @media (max-width: 520px) { .guide { max-height: calc(100vh - 110px); } } }   /* older iPhones: keep well clear of the toolbars */
 
@@ -1482,10 +1527,12 @@
     .arena.land .arhfoot { margin-top: 2px; padding: 3px 10px; gap: 5px; }
     .arena.land .aseat { padding: 4px 3px; min-width: 0; overflow: hidden; } .arena.land .arwho { width: 100%; } .arena.land .arwho .tn { font-size: 9.5px; } .arena.land .arwho { margin-bottom: 1px; } .arena.land .arpips { margin-bottom: 2px; }
     .arena.land .arfoot { margin-top: 3px; min-height: 16px; }
-    /* the whole screen is the table: row info runs along its top edge, the buttons sit in its bottom-left corner,
-       and the bottom-right corner stays clear for the floating profile / chat / reaction buttons */
-    #app[data-screen=stage] .stage.arland { margin-inline: calc(50% - 50vw); display: block; padding: 3px; min-height: 0; height: 100dvh; border-radius: 0; background: none; border: 0; box-shadow: none; }
-    #app[data-screen=stage] .stage.arland .arena.docked { height: calc(100dvh - 6px); margin: 0; padding: 6px 10px 6px; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto; grid-template-areas: 'bar bar bar' 'seats seats seats' 'dock . felt' 'dock hand felt'; }
+    /* Extend the background through the gutters without changing the available
+       width measured by the card layout. Keep the hand centred on the felt. */
+    #app[data-screen=stage] .stage.arland { margin-inline: calc(-1 * var(--play-left)) calc(-1 * var(--play-right)); display: block; padding: 3px; min-height: 0; height: 100dvh; border-radius: 0; background: none; border: 0; box-shadow: none; }
+    #app[data-screen=stage] .stage.arland .arena.docked { height: calc(100dvh - 6px); min-height: 0; margin: 0; padding: calc(7px + var(--cc-top)) calc(11px + var(--cc-right)) calc(6px + var(--cc-bottom)) calc(11px + var(--cc-left)); grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto; grid-template-areas: 'bar bar bar' 'seats seats seats' 'dock . felt' 'dock hand felt'; }
+    .arena.docked .artier { gap: 4px; }
+    .arena.docked > .arbar, .arena.docked > .arseats { margin-right: var(--tool-column); min-width: 0; }
     .arena.docked > .arbar { grid-area: bar; display: flex; align-items: center; gap: 6px; min-width: 0; position: relative; z-index: 6; }
     .arena.docked > .arbar .grow { flex: 1; }
     .arena.docked .sdots { gap: 4px; } .arena.docked .sdot { width: 24px; height: 24px; font-size: 11.5px; }
@@ -1497,7 +1544,7 @@
     /* your own cards sit dead centre; the buttons to their left, the pot to their right, short of the floating buttons */
     .arena.docked > .arhand { justify-self: center; }
     .arena.docked > .ardock { justify-self: start; width: min(100%, 230px); }
-    .arena.docked > .arfelt { justify-self: start; width: 100%; max-width: min(240px, calc(100% - 108px)); min-width: 0; }
+    .arena.docked > .arfelt { justify-self: start; width: 100%; max-width: min(232px, calc(100% - var(--tool-column))); min-width: 0; }
     .arena.docked .arspot { max-width: 100%; min-width: 0; padding: 5px 8px 6px; } .arena.docked .arsp-who { flex-wrap: wrap; justify-content: center; gap: 3px 5px; min-width: 0; } .arena.docked .arsp-who b { max-width: 84px; }
     .arena.docked > .arfelt .arpot { flex-wrap: wrap; }
     .arena.docked .arhfoot { flex-wrap: nowrap; } .arena.docked .aronly { font-size: 0; gap: 0; padding: 3px 5px; } .arena.docked .aronly svg { width: 13px; height: 13px; }
@@ -1515,13 +1562,13 @@
     .arena.docked > .arbar .mc-pop .mycalls { margin: 0; justify-content: flex-start; }
     /* while the table is up on a phone on its side it is the whole page: nothing above or below it, and nothing to scroll */
     html:has(.stage.arland), body:has(.stage.arland) { overflow: hidden; overscroll-behavior: none; }
-    body:has(.stage.arland) main { padding: 0; max-width: none; }
+    body:has(.stage.arland) main { padding-block: 0; }
     body:has(.stage.arland) main > :not(#app) { display: none; }
     #app:has(> .stage.arland) > :not(.stage):not(.err):not(.lastbanner) { display: none; }
     #app:has(> .stage.arland) > .err { position: fixed; top: 38px; left: 50%; translate: -50% 0; z-index: 70; margin: 0; }
-    /* calling the losers on a phone on its side: one full-screen panel, a rail on the left and the four rows filling the rest */
-    #app[data-screen=stage] .stage.arpred { margin-inline: calc(50% - 50vw); display: block; padding: 3px; min-height: 0; height: 100dvh; border-radius: 0; background: none; border: 0; box-shadow: none; }
-    .arpred .predpanel.pprail { height: calc(100dvh - 6px); box-sizing: border-box; gap: 6px 10px; padding: 7px 10px 8px; border-radius: 22px; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto minmax(0, 1fr); grid-template-areas: 'exit t mode' 'bar bar n' 'rows rows rows'; row-gap: 5px; }
+    /* The prediction rows use the same safe edges as the table. */
+    .arpred .predpanel.pprail { height: calc(100dvh - 6px); box-sizing: border-box; gap: 6px 10px; padding: calc(7px + var(--cc-top)) calc(var(--play-right) - 3px) calc(8px + var(--cc-bottom)) calc(var(--play-left) - 3px); border-radius: 22px; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto minmax(0, 1fr); grid-template-areas: 'exit t mode' 'bar bar n' 'rows rows rows'; row-gap: 5px; }
+    .arpred .pp-in { animation-name: landscape-pop; }
     .arpred .ppx { display: contents; } .arpred .ppx > .grow { display: none; }
     .arpred .ppx > .arexit { grid-area: exit; align-self: center; } .arpred .ppx > .armode-btn { grid-area: mode; align-self: center; height: 24px; min-height: 24px; padding: 0 9px; font-size: 11px; }
     /* the call's title, your progress and the odds all on one line across the top */
@@ -1529,7 +1576,7 @@
     .arpred .ppodds { flex-direction: row; gap: 5px; margin: 0; } .arpred .po { display: flex; align-items: center; gap: 5px; max-width: none; flex: none; padding: 2px 8px; border-radius: 99px; text-align: left; } .arpred .po small { font-size: 9px; letter-spacing: .04em; } .arpred .po b { font-size: 12px; white-space: nowrap; }
     .arpred .predbar { grid-area: bar; align-self: center; } .arpred .ppcount { grid-area: n; align-self: center; font-size: 10.5px; line-height: 1; white-space: nowrap; }
     .arpred .pprows, .arpred .predready .ppdots { grid-area: rows; }
-    .arpred .pprows { grid-template-rows: repeat(4, minmax(0, 1fr)); gap: 5px; min-height: 0; padding-right: 104px; }
+    .arpred .pprows { grid-template-rows: repeat(4, minmax(0, 1fr)); gap: 5px; min-height: 0; }
     .arpred .pprow { grid-template-columns: 112px minmax(0, 1fr); align-items: center; gap: 8px; padding: 4px 8px; min-height: 0; }
     .arpred .pprh { display: grid; align-content: center; gap: 1px 0; justify-items: start; } .arpred .pprh b { font-size: 13px; } .arpred .pprh small { font-size: 10.5px; max-width: 100%; white-space: normal; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
     .arpred .pprh .ppskip { margin: 3px 0 0; }
@@ -1540,8 +1587,37 @@
     .arpred .ppchips:not(.two) { grid-template-columns: repeat(var(--ppc, 6), minmax(0, 112px)); }
     .arpred .ppchips.two { gap: 3px 4px; } .arpred .ppchips.two .ppchip { display: flex; align-items: center; justify-content: flex-start; gap: 5px; padding: 2px 6px 2px 3px !important; font-size: 10px !important; } .arpred .ppchips.two .ppchip > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
     .arpred .predready .ppdots { align-self: center; justify-self: center; }
-    @media (max-width: 760px) {   /* a smaller phone: the view switch shrinks to its icon and your own count gives way to the odds */
-      .arpred .ppx > .armode-btn { font-size: 0; gap: 0; padding: 0 7px; } .arpred .ppt .ppmine { display: none; }
+    @media (max-height: 385px) {
+      .arpred .pprows { gap: 3px; }
+      .arpred .pprow { padding: 1px 5px; }
+      .arpred .pprh { grid-template-columns: 1fr auto; align-items: center; }
+      .arpred .pprh small { grid-column: 1 / -1; }
+      .arpred .pprh .ppskip { grid-area: 1 / 2; margin: 0; padding: 2px 7px !important; }
+      .arpred .ppchips.two { gap: 2px 4px; }
+      .arpred .ppchips.two .ppchip { padding: 1px 3px !important; }
+      .arpred .ppchip .avatar { width: 22px !important; height: 22px !important; }
+      .arpred .ppchips.two .avatar { width: 17px !important; height: 17px !important; }
+    }
+    @media (max-height: 305px) {
+      .arpred .predpanel.pprail { row-gap: 2px; }
+      .arpred .ppchips.two .avatar { width: 15px !important; height: 15px !important; }
+      .arpred .ppchip .avatar { width: 19px !important; height: 19px !important; }
+      .arpred .pprow { padding-block: 0; }
+      .arena.docked .arseats .arfoot { margin-top: 1px; }
+      .arena.docked .aseat .arwho { flex-direction: row; gap: 3px; }
+      .arena.docked .aseat .arwho .avatar { width: 16px !important; height: 16px !important; }
+      .arena.docked .arfelt .arspot-stage { --cw: 24px; }
+    }
+    @media (max-width: 700px) {
+      .arpred .pprow { grid-template-columns: 96px minmax(0, 1fr); gap: 4px; }
+      .arpred .ppt { gap: 4px; }
+      .arpred .ppt b { font-size: 13px; }
+      .arpred .ppodds .po b { font-size: 12px !important; }
+      .arpred .ppodds .po { padding-inline: 4px; gap: 2px; }
+      .arpred .ppodds .po small { font-size: 9px !important; letter-spacing: 0; }
+    }
+    @media (max-width: 900px) {   /* a smaller phone: the view switch shrinks to its icon and your own count gives way to the odds */
+      .arpred .ppx > .armode-btn { justify-self: end; font-size: 0; gap: 0; padding: 0 7px; } .arpred .ppt .ppmine { display: none; }
       .arpred .po { padding: 2px 7px; gap: 4px; } .arpred .po small { font-size: 8.5px; letter-spacing: .02em; }
     }
     /* the "last to be ready" call-out pops up as a slim banner low on the screen, clear of the header and the faces' names */
@@ -1604,12 +1680,12 @@
   .atk-source { border: 0; padding-left: 0; }
 }
 @media (orientation: landscape) and (max-height: 520px) {
-  .atkcap.battle-title { top: max(3px, env(safe-area-inset-top)); flex-direction: row; height: 31px; font-size: 13px; }
+  .atkfx .atkskip { left: var(--play-left); bottom: calc(10px + var(--cc-bottom)); }
+  .atkcap.battle-title { max-width: calc(100vw - 2 * max(var(--play-left), var(--play-right))); top: max(3px, env(safe-area-inset-top)); flex-direction: row; height: 31px; font-size: 13px; }
   .arena.docked > .arseats { padding-top: 12px; }
   .arena.docked .tile.aseat { padding: 4px 2px; }
   .arena.docked .arwho { gap: 1px; }
   .arena.docked .arwho .avatar { width: 24px !important; height: 24px !important; }
-  .arena.docked > .arfelt { max-width: min(232px, calc(100% - 60px)); }
   .arena.docked > .arfelt.live { padding: 4px; border-radius: 16px; gap: 3px; margin-bottom: 2px; }
   .arena.docked .arspot-stage { min-width: 0; grid-template-columns: minmax(0,1fr); }
   .arena.docked .arspot { width: 100%; gap: 3px; padding: 4px; border-radius: 12px; }
