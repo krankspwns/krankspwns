@@ -580,7 +580,7 @@ function predPanel(active, row, win, open = true, rail = null) {
       const pick = mine[r], chip = (v, kids, cls = '', name = '') => el('button', { type: 'button', class: 'ppchip' + cls + (pick === v ? ' on' : ''), title: name, disabled: !open, 'aria-pressed': String(pick === v), onclick: () => setPick(r, v) }, ...kids);
       return el('div', { class: 'pprow' + (pick ? ' done' : '') + (pick === '-' ? ' skipped' : '') }, el('div', { class: 'pprh' }, el('b', {}, t('rowN', { n: r + 1 })), el('small', {}, t('rule' + (r + 1))),
           el('button', { type: 'button', class: 'ppskip' + (pick === '-' ? ' on' : ''), disabled: !open, 'aria-pressed': String(pick === '-'), onclick: () => setPick(r, '-') }, pick === '-' ? icon('check', 13) : '', t('predSkip'))),
-        el('div', { class: 'ppchips' }, ...others.map((p) => chip(p.id, [avatarEl(p.avatar, rail ? (others.length > 6 ? 22 : 30) : 38, '', p.acc, p.bd), el('span', {}, p.name)], '', p.name))));
+        el('div', { class: 'ppchips' + (rail && others.length > 6 ? ' two' : ''), style: rail ? `--ppc:${others.length > 6 ? Math.ceil(others.length / 2) : Math.max(others.length, 1)}` : '' }, ...others.map((p) => chip(p.id, [avatarEl(p.avatar, rail ? (others.length > 6 ? 22 : 30) : 38, '', p.acc, p.bd), el('span', {}, p.name)], '', p.name))));
     })) : el('div', { class: 'ppn' }, t('predWatch')),
     open ? el('div', { class: 'predbar' }, el('i', { style: `animation-duration:${total}ms;animation-delay:-${gone}ms` })) : el('div', { class: 'predbar idle' }),
     el('small', { class: 'ppn ppcount' }, !open ? t('predSoon') : st.predN ? t('predPicked', { n: st.predN }) : t('predNoneYet')));
