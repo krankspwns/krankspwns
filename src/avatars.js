@@ -218,10 +218,10 @@ document.addEventListener('pointerdown', (e) => {
 const avOf = (id) => (st && st.players.find((q) => q.id === id) || {}).avatar;
 const accOf = (id) => (st && st.players.find((q) => q.id === id) || {}).acc || '';
 const bdOf = (id) => (st && st.players.find((q) => q.id === id) || {}).bd || '';
-let formAvatar = (() => { try { const a = localStorage.getItem('sct-av'); if (AVATARS[a]) return a; } catch {} return AVATAR_KEYS[Math.floor(Math.random() * AVATAR_KEYS.length)]; })();
+let formAvatar = (() => { try { const a = localStorage.getItem('sct-av'); if (AVATAR_KEYS.includes(a)) return a; } catch {} return AVATAR_KEYS[Math.floor(Math.random() * AVATAR_KEYS.length)]; })();
 
 function setMyAvatar(k) {
-  if (AVATAR_KEYS.includes(k)) { formAvatar = k; try { localStorage.setItem('sct-av', k); } catch {} }   // only the free animals are remembered for the next room
+  if (!st?.wallet?.account && AVATAR_KEYS.includes(k)) { formAvatar = k; try { localStorage.setItem('sct-av', k); } catch {} }   // only the free animals are remembered for the next room
   const me = st && st.players.find((q) => q.id === st.meId);
   if (me) { me.avatar = k; render(); }   // show it straight away; the server copy follows
   act('avatar', { avatar: k });

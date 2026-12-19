@@ -158,7 +158,11 @@ async function openQR() {
 function editableAvatar(key, size, onPick, acc = '', bd = '') {
   const badge = el('button', { type: 'button', class: 'avbadge', title: t('changeAvatar'), 'aria-label': t('changeAvatar') }, icon('swap', 11));
   const wrap = el('span', { class: 'avedit' }, avatarEl(key, size, '', acc, bd), badge);
-  badge.onclick = (e) => { e.stopPropagation(); openAvatarPicker(key, onPick, acc); };
+  badge.onclick = (e) => {
+    e.stopPropagation();
+    if (onPick) openAvatarPicker(key, onPick, acc);
+    else Platform.openShop(false, 'av');
+  };
   return wrap;
 }
 

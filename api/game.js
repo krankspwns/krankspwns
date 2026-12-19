@@ -134,22 +134,22 @@ redis.call('SET', KEYS[1], ARGV[1], 'EX', ARGV[3])
 return 1`;
 
 // ---- signed-in players: WP and shop items live in their account (lib/platform.js) and follow them to every game ----
-async function hydrate(room, pid) {   // bring the account's wallet into the room before anything reads it
-  const uid = acctOf(room, pid), p = room.players.find((q) => q.id === pid);
-  if (!uid || !p) return;
-  const user = await P.getUser(uid);
-  if (!user) return;
-  (room.snap ||= {})[pid] = user.pts;
-  p.owned = { acc: [...user.owned.acc], av: [...user.owned.av], bd: [...user.owned.bd] }; p.gifts = { ...user.gifts };
+function applyAccount(room, p, user) {
+  if (!user || (user.roomEpoch || 0) !== (room.accountEpoch?.[p.id] || 0)) return false;
+  (room.snap ||= {})[p.id] = user.pts;
+  p.owned = { acc: [...user.owned.acc], av: [...user.owned.av], bd: [...user.owned.bd] };
+  p.gifts = { ...user.gifts };
+  const { av, bd = '', acc = '' } = P.eqOf(user);
+  const changed = p.avatar !== av || p.bd !== bd || p.acc !== acc;
+  p.avatar = av; p.bd = bd; p.acc = acc;
+  return changed;
 }
 async function linkAccount(room, p, uid) {   // a player took a seat while signed in
   const user = uid && await P.getUser(uid);
   if (!user) return;
   (room.acct ||= {})[p.id] = uid;
   (room.accountEpoch ||= {})[p.id] = user.roomEpoch || 0;
-  p.avatar = P.eqOf(user).av;
-  p.bd = user.eq.bd || ''; p.acc = user.eq.acc || '';
-  await hydrate(room, p.id);
+  applyAccount(room, p, user);
 }
 async function commitAccounts(room) {   // bank what a signed-in player earned (or lost) here, exactly once per change
   for (const [pid, uid] of Object.entries(room.acct || {})) {
@@ -876,7 +876,8 @@ async function handle(action, b, query, ctx = {}) {
     me = room.players.find((p) => p.id === pid);
   }
   need(me && tokenOk(me, ctx.tok), 404, 'You are not in this room');
-  if (acctOf(room, pid)) await hydrate(room, pid);
+  const accountId = acctOf(room, pid);
+  const lookChanged = accountId && applyAccount(room, me, await P.getUser(accountId));
   if (b.requestId) {
     const prior = (room.requests && room.requests[pid] || []).find((r) => r.id === b.requestId);
     if (prior) {
@@ -887,7 +888,11 @@ async function handle(action, b, query, ctx = {}) {
   if (acctOf(room, pid) && ['buy', 'throw', 'avatar', 'predict'].includes(action)) await P.assertRoomGrant(acctOf(room, pid), room.accountEpoch?.[pid] || 0);
   await touchPresence(code, pid);
   const botsChanged=tickBots(room);
-  if(action==='state'&&botsChanged){storeResults(room);await saveRoom(room);}
+  // A change in the account shop must reach other seats, even on an otherwise idle table.
+  if (action === 'state' && (botsChanged || lookChanged)) {
+    if (botsChanged) storeResults(room);
+    await saveRoom(room);
+  }
   if (action === 'deal') need(room.hostId === pid, 403, 'Only the host can do that');
   if (['deal','nextReady','place','move','unplace','flip','flipRow','flipRowUp','flipRowAll','ready','predict','drank'].includes(action)) {
     need(b.round !== undefined, 409, 'Please refresh and try again.');

@@ -106,15 +106,45 @@ function renderGame() {
   }
 }
 
+function landingAvatar() {
+  // Account equipment is shared across games. Keep the local animal for guests.
+  if (window.Platform?.accountReady?.() === false) {
+    return el('span', { class: 'avedit', 'aria-busy': 'true', style: 'width:46px;height:46px;display:grid;place-items:center' }, el('i', { class: 'spin sm' }));
+  }
+  const eq = window.Platform?.account()?.eq;
+  if (eq?.av) return editableAvatar(eq.av, 46, null, eq.acc, eq.bd);
+  return editableAvatar(formAvatar, 46, k => {
+    formAvatar = k;
+    try { localStorage.setItem('sct-av', k); } catch {}
+    refreshLandingAvatar();
+  });
+}
+
+function refreshLandingAvatar() {
+  const current = app.querySelector('.namerow .avedit');
+  if (current && !entering) current.replaceWith(landingAvatar());
+}
+
+// The account can arrive after the form. Don't replace the inputs or lose focus.
+window.addEventListener('platform-account-change', () => {
+  if (!session) return refreshLandingAvatar();
+  const eq = window.Platform.account()?.eq;
+  const me = st?.players.find(p => p.id === st.meId);
+  if (eq && me?.member && !pending && (eq.av !== me.avatar || eq.bd !== me.bd || eq.acc !== me.acc)) {
+    poll(true, true);
+  }
+});
+
 function renderLobby() {
   const nameIn = el('input', { id: 'player-name', 'aria-label': t('yourName'), placeholder: t('namePh'), maxLength: NAME_MAX, value: formName, oninput: (e) => { formName = e.target.value; } });
-  const pickLanding = (k) => { formAvatar = k; try { localStorage.setItem('sct-av', k); } catch {} avBtn.replaceWith((avBtn = editableAvatar(k, 46, pickLanding))); };
-  let avBtn = editableAvatar(formAvatar, 46, pickLanding);
-  const name = el('div', { class: 'namerow' }, avBtn, nameIn);
+  const name = el('div', { class: 'namerow' }, landingAvatar(), nameIn);
   const joinBtn = el('button', { class: 'ghost big joinbtn' + (formCode ? ' ready' : ''), onclick: () => go('join') }, t('join'));
   const code = el('input', { id: 'room-code', 'aria-label': t('roomCode'), class: 'codein', placeholder: 'ABCD', maxLength: 4, value: formCode, oninput: (e) => { formCode = e.target.value; joinBtn.classList.toggle('ready', formCode.trim().length > 0); } });
   const remember = () => { try { localStorage.setItem('sct-name', formName); } catch {} };
-  const go = (action) => { remember(); enter(action, { name: formName, code: formCode, avatar: formAvatar, recoveryCode: formRecovery }); };
+  const go = (action, code = formCode) => {
+    remember();
+    enter(action, { name: formName, code, avatar: window.Platform?.account()?.eq?.av || formAvatar, recoveryCode: formRecovery });
+  };
 
   const fan = el('div', { class: 'fan' });
   ['AS', 'KH', 'QD', 'JC', '10S'].forEach((id, i) => {
@@ -140,7 +170,7 @@ function renderLobby() {
     ? el('div', { class: 'panel joincard fx-in invited' },
         el('div', { class: 'invitebanner' }, el('span', { class: 'inv-i' }, icon('ticket', 30)), el('div', {}, el('b', {}, t('invitedTo', { code: inviteCode })), leftOld ? el('small', {}, t('leftOld')) : '')),
         el('label', {}, t('yourName')), name,
-        el('button', { class: 'big', onclick: () => { remember(); enter('join', { name: formName, code: inviteCode, avatar: formAvatar, recoveryCode: formRecovery }); } }, t('joinRoomN', { code: inviteCode })),
+        el('button', { class: 'big', onclick: () => go('join', inviteCode) }, t('joinRoomN', { code: inviteCode })),
         el('div', { class: 'or' }, t('createOwn')),
         el('div', { class: 'row' },
           el('button', { class: 'ghost', onclick: () => go('create') }, t('create')),

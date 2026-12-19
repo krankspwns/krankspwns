@@ -194,3 +194,46 @@ for(const game of ['bridge','hot-joker','grand-con','last-train','reckoning']) {
     await expect(page.locator('[data-guest-only=room]')).toBeVisible();
   });
 }
+
+test('Crown Clash shows account cosmetics on create and invite forms and restores the guest avatar on logout', async ({page}) => {
+  await page.route('https://**', route => route.abort());
+  await page.addInitScript(() => localStorage.setItem('sct-av', 'fox'));
+  let account = { id:'avatar-test', nick:'Benny', provider:'google', pts:99, eq:{av:'samurai',bd:'gold',acc:'crown'},
+    owned:{av:['samurai'],bd:['gold'],acc:['crown']}, gifts:{} };
+  let release;
+  const loaded = new Promise(resolve => { release = resolve; });
+  await page.route('**/api/platform', async route => {
+    await loaded;
+    const body = route.request().postDataJSON();
+    if (body?.action === 'equip') account.eq[body.kind] = body.key;
+    if (body?.action === 'logout') account = null;
+    await route.fulfill({json:{config:{enabled:false}, catalog, dailyCap:400, account}});
+  });
+  await page.goto('/reckoning.html', {waitUntil:'domcontentloaded'});
+  await page.locator('#player-name').fill('My name');
+  await page.locator('#room-code').fill('ABCD');
+  await expect(page.locator('.namerow .avedit')).toHaveAttribute('aria-busy', 'true');
+  release();
+  const avatar = page.locator('.namerow .av');
+  await expect(avatar).toHaveAttribute('data-k', 'samurai');
+  await expect(avatar).toHaveAttribute('data-bd', 'gold');
+  await expect(avatar).toHaveAttribute('data-acc', 'crown');
+  await expect(page.locator('#player-name')).toHaveValue('My name');
+  await expect(page.locator('#room-code')).toHaveValue('ABCD');
+  await expect(page.locator('#room-code')).toBeFocused();
+  await page.locator('.namerow .avbadge').click();
+  await page.locator('.pf-item').filter({has:page.getByText('Panda',{exact:true})}).getByRole('button',{name:'Use',exact:true}).click();
+  await expect(avatar).toHaveAttribute('data-k', 'panda');
+  await page.locator('.pf-x').click();
+  expect(await page.evaluate(() => localStorage.getItem('sct-av'))).toBe('fox');
+  await page.goto('/reckoning.html?room=ABCD');
+  await expect(page.locator('.invited .namerow .av')).toHaveAttribute('data-k', 'panda');
+  await page.locator('#pf-dock').getByRole('button',{name:'Profile',exact:true}).click();
+  await page.locator('[data-account-action=logout]').click();
+  await page.locator('.pf-confirm-go').click();
+  await expect(avatar).toHaveAttribute('data-k', 'fox');
+  await expect(avatar).toHaveAttribute('data-bd', '');
+  await expect(avatar).toHaveAttribute('data-acc', '');
+  await page.locator('.namerow .avbadge').click();
+  await expect(page.locator('.av-ov')).toBeVisible();
+});

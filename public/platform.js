@@ -310,7 +310,8 @@
       sfx(action === 'buy' ? 'coin' : 'pop'); renderChip(); if (overlay?.dataset.shop) openShop(true);
     } catch (e) { toast(e.message, '⚠️'); sfx('error'); } finally { busy = false; }
   }
-  function openShop(keep) {
+  function openShop(keep, tab) {
+    if (tab) shopTab = tab;
     const w = wallet(), c = catalog();
     if (!w || !c) return toast(account ? 'The shop opens inside a room, or after you sign in.' : 'Sign in, or join a room as a guest, to use the shop.', '🛍️');
     const scroll = overlay?.querySelector('.pf-grid')?.scrollTop || 0;
@@ -609,8 +610,11 @@
   }
   function guestOnly(node, room = false) {node.dataset.guestOnly = room ? 'room' : 'landing';return node;}
   const needsRecovery = () => !account || !accountSeat;
-  function renderChip() { updateRecoveryVisibility(); document.getElementById('pf-chip')?.remove(); renderDock(); }
-  window.Platform = { openLogin, openShop, shopButton, settingsButton, botControls, optimisticBot, isPendingBot, pendingAvatar, headerNav, dealOptions, roomBar, roomSeats, clearRoom, guestOnly, needsRecovery, account: () => account, avatar, toast };
+  function renderChip() {
+    updateRecoveryVisibility(); document.getElementById('pf-chip')?.remove(); renderDock();
+    window.dispatchEvent(new Event('platform-account-change'));
+  }
+  window.Platform = { openLogin, openShop, shopButton, settingsButton, botControls, optimisticBot, isPendingBot, pendingAvatar, headerNav, dealOptions, roomBar, roomSeats, clearRoom, guestOnly, needsRecovery, account: () => account, accountReady: () => !!config, refreshAccount, avatar, toast };
   // Signed in: pre-fill each game's "Your name" box with the account nickname (only when empty, never over what the player typed).
   const NAME_BOXES = '#gh-name, #lt-name, #gc-name, #player-name, #tk-name';
   function fillNames() {
@@ -623,10 +627,20 @@
   }
   document.addEventListener('input', (e) => { if (e.isTrusted && e.target.matches?.(NAME_BOXES)) e.target.dataset.pfTyped = '1'; }, true);
   new MutationObserver(fillNames).observe(document.documentElement, { childList: true, subtree: true });
-  (async () => {
-    try { const j = await (await real(API, { credentials: 'same-origin' })).json(); config = { ...j.config, catalog: j.catalog, dailyCap: j.dailyCap }; account = j.account; } catch { config = { enabled: false }; }
+  let accountRead = 0;
+  async function refreshAccount() {
+    const read = ++accountRead, previous = account;
+    try {
+      const response = await real(API, { credentials: 'same-origin', signal: window.AbortSignal?.timeout?.(10000) });
+      if (!response.ok) throw Error('Account unavailable');
+      const j = await response.json();
+      if (read !== accountRead || previous !== account) return;
+      config = { ...j.config, catalog: j.catalog, dailyCap: j.dailyCap };
+      account = j.account;
+    } catch { config ||= { enabled: false }; }
     renderChip();
-  })();
+  }
+  refreshAccount();
   document.addEventListener('click', (e) => { if (tray && !e.composedPath().some((n) => n.matches?.('.pf-tray, #pf-dock'))) closeTray(); });
   document.addEventListener('keydown', (e) => {
     if(e.key==='Escape') {closeTray();if(overlay){e.preventDefault();e.stopImmediatePropagation();dismissModal();}}
