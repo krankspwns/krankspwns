@@ -2,13 +2,13 @@ const {test,expect}=require('@playwright/test');
 const C=require('../../lib/catalog');
 const catalog={av:C.PREMIUM,bd:C.BORDER_PRICE,acc:C.ACC_PRICE,gift:C.GIFTS,uses:C.GIFT_USES,avatars:C.AVATARS};
 const account={id:'confirm-profile',nick:'Benny',provider:'google',pts:99584,earnedToday:0,eq:{av:'panda',bd:'gold',acc:'crown'},owned:{av:[],bd:['gold'],acc:['crown']},gifts:{}};
-async function fixture(page,handle=()=>null) {
+async function fixture(page,handle=()=>null,path='/hot-joker.html') {
   await page.route('**/api/platform',async route=>{
     const body=route.request().method()==='POST'?route.request().postDataJSON():null;
     const failure=body && await handle(body);
     await route.fulfill(failure || {json:body?{ok:true,account}:{config:{enabled:false},catalog,dailyCap:400,account}});
   });
-  await page.goto('/hot-joker.html');
+  await page.goto(path);
   await expect(page.locator('body')).toHaveClass(/pf-signed-in/);
 }
 const profile=page=>page.getByRole('dialog',{name:'Your account',exact:true});
@@ -83,4 +83,45 @@ for(const width of [320,390])test('Profile scroll stays in the popup and restore
   await expect(page.locator('body')).not.toHaveClass(/pf-lock/);
   expect(await page.evaluate(()=>scrollY)).toBeCloseTo(before,0);
   expect(await page.evaluate(()=>document.body.style.position)).toBe('');
+});
+
+test('Crown Clash keeps account actions clear of floating controls across rotation', async ({page}, testInfo) => {
+  await page.route('https://**', route => route.abort());
+  await page.setViewportSize({width:393, height:710});
+  await fixture(page, undefined, '/reckoning.html');
+  await page.getByRole('button', {name:'Create a new room', exact:true}).click();
+  await expect(page.locator('.bigcode')).toBeVisible();
+  await page.getByRole('button', {name:'Add a bot'}).click();
+  await expect(page.locator('.seat:not(.empty)')).toHaveCount(2);
+  await page.waitForFunction(() => !pending && st.players.length === 2);
+  await page.evaluate(() => {
+    clearTimeout(timer); rtClose();
+    st.wallet.gifts[GIFT_KEYS[0]] = 139900;
+    syncEmoteUi();
+  });
+  const tools = page.locator('.emotefab:visible');
+  await expect(tools).toHaveCount(3);
+  await open(page);
+  const box = profile(page);
+  for (const [width, height] of [[393,710], [852,393]]) {
+    await page.setViewportSize({width,height});
+    await box.evaluate(e => e.scrollTop = e.scrollHeight);
+    await page.screenshot({path:testInfo.outputPath('account-' + width + '.png')});
+    const buttons = box.locator('.pf-signout button');
+    await expect(buttons).toHaveCount(2);
+    // Check the ends of the buttons too. The gift count badge can cover just one edge.
+    expect(await buttons.evaluateAll(nodes => nodes.every(button => {
+      const r = button.getBoundingClientRect();
+      return [0.1, 0.25, 0.5, 0.75, 0.9].every(x => button.contains(document.elementFromPoint(r.x + r.width*x, r.y + r.height*0.7)));
+    }))).toBe(true);
+    await expect(tools).toHaveCount(0);
+    await box.getByRole('button', {name:'Sign out everywhere'}).click();
+    await expect(tools).toHaveCount(0);
+    await page.getByRole('button', {name:'Cancel', exact:true}).click();
+    await expect(box).toBeVisible();
+  }
+  await box.getByRole('button', {name:'Close', exact:true}).click();
+  await expect(tools).toHaveCount(3);
+  await page.locator('#emoteFab').click();
+  await expect(page.locator('#emoteTray')).toBeVisible();
 });

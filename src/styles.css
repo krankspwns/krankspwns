@@ -806,6 +806,10 @@
   body.autocalm .av .avb, body.autocalm .av .eye, body.autocalm .av-empty .ring, body.autocalm .seat.empty { animation: none !important; }
   body.calm .av .avb, body.calm .av .eye, body.calm .av.happy .avb, body.calm .av.sad .avb, body.calm .av-empty .ring, body.calm .seat.empty { animation: none !important; }
   body.hasfab { padding-bottom: 76px; }
+  /* Keep floating controls and incoming reactions off account dialogs, including during rotation. */
+  body.pf-lock :is(#pf-dock, .emotefab, .emotetray, .gifttray, .chatpop, .emofloat, .giftfx, .giftbanners) {
+    visibility: hidden;
+  }
   .emo { display: inline-block; flex: none; line-height: 0; } .emo svg { display: block; }
   .emotefab { position: fixed; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); z-index: 90; width: 48px; height: 48px; padding: 0 !important; border-radius: 50% !important; display: grid; place-items: center; background: rgba(var(--panel),.94) !important; border: 1px solid var(--gold-lo) !important; box-shadow: 0 8px 24px rgba(0,0,0,.5) !important; line-height: 0; } .emotefab:hover { transform: scale(1.06); filter: none; }
   .emotetray { position: fixed; right: 14px; bottom: calc(72px + env(safe-area-inset-bottom, 0px)); z-index: 91; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 8px; border-radius: 18px; background: rgba(var(--panel),1); border: 1px solid var(--gold-lo); box-shadow: 0 14px 40px rgba(0,0,0,.6); animation: boxpop .2s ease backwards; } .emotetray button { padding: 5px !important; border-radius: 12px !important; background: rgba(255,255,255,.06) !important; border: 0 !important; box-shadow: none !important; line-height: 0; } .emotetray button:hover { background: rgba(255,255,255,.14) !important; transform: scale(1.08); filter: none; }
