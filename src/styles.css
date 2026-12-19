@@ -1,4 +1,10 @@
-:root {
+@font-face {
+    font-family: Inter;
+    font-weight: 100 900;
+    font-display: swap;
+    src: url('/fonts/inter-latin.woff2') format('woff2');
+  }
+  :root {
     --bg1:#18213b; --bg2:#0e1426; --bg3:#080c18; --text:#f4ead2;
     --gold:#c9a96a; --gold-hi:#e8d3a2; --gold-lo:#8d7442; --gold-rgb:201,169,106; --glow2:70,100,200;
     --panel:24,30,54; --panel-hi:34,40,70; --panel-lo:16,20,40; --deep:12,16,32;
@@ -524,13 +530,8 @@
   .predbar { height: 4px; border-radius: 4px; background: rgba(255,255,255,.1); overflow: hidden; } .predbar i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, var(--gold), var(--gold-hi)); transform-origin: 0 50%; animation: predbar linear forwards; } @keyframes predbar { to { transform: scaleX(0); } }
   .missline { font-size: 13px; font-weight: 700; color: #ffb0b6; padding: 0 4px; } .resextra.miss { font-style: normal; font-weight: 700; color: #ffb0b6; opacity: 1; }
   .atkfx { position: fixed; inset: 0; z-index: 85; pointer-events: none; overflow: hidden; } .atkbit { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 3; }
-  .atkflap { display: block; transform-origin: 50% 60%; animation: atkflap .22s ease-in-out infinite alternate; } @keyframes atkflap { from { transform: scaleY(.92) rotate(-4deg); } to { transform: scaleY(1.08) rotate(4deg); } }
   .atkskip { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); pointer-events: auto; padding: 7px 18px; border-radius: 99px; background: rgba(10,14,28,.78) !important; color: #fff !important; border: 1px solid rgba(255,255,255,.3) !important; font-size: 12.5px; letter-spacing: .6px; backdrop-filter: blur(4px); z-index: 15; }
   .atkcap { position: fixed; left: 50%; top: calc(14px + env(safe-area-inset-top, 0px)); transform: translate(-50%, -14px); opacity: 0; padding: 8px 18px; border-radius: 99px; background: linear-gradient(180deg, rgba(255,207,64,.95), rgba(224,160,30,.95)); color: #2a1d00; font-weight: 800; font-size: 14px; box-shadow: 0 8px 24px rgba(0,0,0,.45); transition: opacity .25s, transform .25s; white-space: nowrap; max-width: calc(100vw - 24px); overflow: hidden; text-overflow: ellipsis; display: inline-flex; align-items: center; gap: 8px; z-index: 10; } .atkcap.on { opacity: 1; transform: translate(-50%, 0); }
-  .atkcap.tier-2 { background: linear-gradient(135deg, #ff7a2e 0%, #d92626 52%, #ffbe3b 100%); color: #fff8e6; border: 1.5px solid rgba(255,235,160,.85); box-shadow: 0 8px 28px rgba(255,90,30,.55), 0 0 18px rgba(255,195,70,.45); }
-  .atkcap.tier-3 { background: linear-gradient(135deg, #7c3aed 0%, #3b178a 45%, #c084fc 80%, #ffe082 100%); color: #fff; border: 1.5px solid rgba(225,240,255,.9); box-shadow: 0 8px 34px rgba(145,70,255,.7), 0 0 24px rgba(130,235,255,.5); }
-  .atkcap-tag { font-size: 10.5px; letter-spacing: .8px; font-weight: 900; padding: 2px 7px; border-radius: 99px; background: rgba(0,0,0,.32); border: 1px solid rgba(255,255,255,.35); flex-shrink: 0; }
-  .atkcap-main { overflow: hidden; text-overflow: ellipsis; }
   .atkf-p { position: fixed; left: 0; top: 0; z-index: 11; pointer-events: none; display: inline-flex; align-items: center; gap: 8px; padding: 6px 10px 6px 7px; border-radius: 16px; backdrop-filter: blur(8px); will-change: transform, opacity, filter; max-width: min(172px, 44vw); }
   .atkf-p.t2 { background: linear-gradient(135deg, rgba(58,14,18,.94), rgba(20,8,14,.96)); border: 1.5px solid rgba(255,218,125,.95); box-shadow: 0 10px 26px rgba(0,0,0,.62), 0 0 22px rgba(255,115,38,.7), inset 0 1px 0 rgba(255,240,185,.35); color: #fff8eb; }
   .atkf-p.t3 { background: linear-gradient(135deg, rgba(40,14,82,.95), rgba(14,8,34,.97)); border: 1.5px solid rgba(175,240,255,.95); box-shadow: 0 10px 30px rgba(0,0,0,.68), 0 0 26px rgba(155,85,255,.82), inset 0 1px 0 rgba(210,248,255,.4); color: #f6f2ff; }
@@ -1364,7 +1365,7 @@
   .arhand.tossed .card { box-shadow: 0 5px 14px rgba(0,0,0,.52), 0 0 0 1px rgba(255,255,255,.06); }
   .arhand.champ-raise .arhand-stage { animation: archamp 1.15s cubic-bezier(.22,.85,.32,1); }
   .arhand.hand-recoil .arhand-stage { animation: arrecoil .78s cubic-bezier(.2,.9,.3,1); }
-  @keyframes archamp { 0% { transform: translateY(0) scale(1); filter: none; } 38% { transform: translateY(-22px) scale(1.07); filter: drop-shadow(0 0 22px rgba(255,210,80,.85)); } 100% { transform: translateY(0) scale(1); filter: none; } }
+  @keyframes archamp { 0% { transform: translateY(0) scale(1); filter: none; } 38% { transform: translateY(-22px) scale(1.07); } 100% { transform: translateY(0) scale(1); filter: none; } }
   @keyframes arrecoil { 0% { transform: none; } 14% { transform: translate(-10px, 14px) rotate(-3.5deg) scale(.94); } 34% { transform: translate(9px, 8px) rotate(2.5deg) scale(.97); } 58% { transform: translate(-5px, 3px) rotate(-1deg); } 100% { transform: none; } }
   .arhands-back, .arhands-front { position: absolute; inset: 0; pointer-events: none; transition: transform .38s cubic-bezier(.22,.85,.32,1), opacity .35s ease; }
   .arhands-back { z-index: 1; }
@@ -1570,3 +1571,74 @@
      every one of them is another layer the phone repaints or composites each frame */
   body.arbusy .bg span, body.arbusy .tstat.pend i, body.arbusy .sheen, body.arbusy .nrbtn, body.arbusy .code, body.arbusy .dot, body.arbusy .avatar *, body.arbusy .cglint, body.arbusy .card.prime { animation-play-state: paused !important; }
   .arhg, .aroh { user-select: none; -webkit-user-drag: none; }
+
+/* The combat banner keeps the summoned power and both ends of the strike together. */
+.atkcap.battle-title {
+  top: max(8px, env(safe-area-inset-top)); padding: 0 24px; height: 38px; gap: 9px;
+  background: linear-gradient(100deg, #271d37, #101322 46%, #251727);
+  border-block: 2px solid var(--attack); border-radius: 0; color: white;
+  clip-path: polygon(0 0,100% 0,calc(100% - 10px) 50%,100% 100%,0 100%,10px 50%);
+}
+.atk-power, .atk-duel { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.battle-title strong, .atk-rank { color: var(--attack); font-weight: 900; }
+.atk-rank { display: flex; align-items: center; gap: 3px; font-size: 12px; }
+.battle-title strong, .atk-source, .atk-target { overflow: hidden; text-overflow: ellipsis; }
+.battle-title strong { letter-spacing: .35px; text-transform: uppercase; font-style: italic; }
+.atk-source { padding-left: 9px; border-left: 1px solid #fff4; }
+.atk-target { flex-shrink: .45; }
+.atk-target, .atk-arrow { color: #ff9a94; }
+.atkfx .atkskip { left: max(12px, env(safe-area-inset-left)); transform: none; bottom: max(12px, env(safe-area-inset-bottom)); min-height: 36px; }
+.atkfx :is(.atkskip,.atkfuse,.atkf-p) { backdrop-filter: none; }
+.atk-score {
+  position: fixed; z-index: 14; translate: -50% -50%; font-size: clamp(40px, 9vmin, 74px);
+  font-weight: 900; font-style: italic; line-height: 1; padding: 0 .42em .08em; color: var(--ink);
+  paint-order: stroke fill; -webkit-text-stroke: .11em #19101e; text-shadow: 0 .07em #130d19;
+}
+.atk-score::before {
+  content: ''; position: absolute; inset: 15% -6% 4%; z-index: -1;
+  background: linear-gradient(110deg, var(--ink), #3a182b 22%, #20172b 73%, var(--ink));
+  clip-path: polygon(0 18%, 100% 0, 85% 32%, 97% 36%, 81% 64%, 90% 74%, 0 100%, 14% 68%, 4% 65%, 18% 39%);
+}
+@media (max-width: 520px) {
+  .atkcap.battle-title { flex-direction: column; justify-content: center; width: max-content; max-width: 98vw; height: 54px; gap: 2px; font-size: 12px; padding-inline: 22px; }
+  .atk-power, .atk-duel { max-width: 100%; }
+  .atk-source { border: 0; padding-left: 0; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .atkcap.battle-title { top: max(3px, env(safe-area-inset-top)); flex-direction: row; height: 31px; font-size: 13px; }
+  .arena.docked > .arseats { padding-top: 12px; }
+  .arena.docked .tile.aseat { padding: 4px 2px; }
+  .arena.docked .arwho { gap: 1px; }
+  .arena.docked .arwho .avatar { width: 24px !important; height: 24px !important; }
+  .arena.docked > .arfelt { max-width: min(232px, calc(100% - 60px)); }
+  .arena.docked > .arfelt.live { padding: 4px; border-radius: 16px; gap: 3px; margin-bottom: 2px; }
+  .arena.docked .arspot-stage { min-width: 0; grid-template-columns: minmax(0,1fr); }
+  .arena.docked .arspot { width: 100%; gap: 3px; padding: 4px; border-radius: 12px; }
+  .arena.docked .arsp-who { width: 100%; flex-wrap: nowrap; }
+  .arena.docked .arsp-who b { flex: 0 1 auto; font-size: 11px; }
+  .arena.docked .arsp-tag { flex: none; font-size: 9px; padding-inline: 4px; }
+}
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 760px),
+       (orientation: landscape) and (max-height: 359px) {
+  .arena.docked .arspot-stage { --cw: clamp(22px, 4.8vw, 30px); min-height: 0; }
+  .arena.docked .arsp-who .avatar, .arena.docked .arpips { display: none; }
+  .arena.docked .arsp-who { flex-wrap: wrap; gap: 1px 3px; }
+  .arena.docked .arsp-who b { max-width: 60px; }
+  .arena.docked .arspot .tcards { gap: 2px; }
+  .arena.docked .arcentre { gap: 5px; }
+  .arena.docked .arck { font-size: 9px; }
+  .arena.docked .arpv { font-size: 18px; }
+  .arena.docked .arwho .avatar { width: 19px !important; height: 19px !important; }
+  .arena.docked .arfoot { min-height: 12px; }
+  .arena.docked .arhand-stage { padding-block: 3px; }
+  .arena.docked .arhand .arhfoot { margin: 0; }
+}
+/* Hide underlying controls without moving the hands targeted by the camera. */
+body:has(> .atkfx) .arena :is(.artools, .arbar, .ardock) { visibility: hidden; }
+@media (orientation: landscape) and (max-height: 520px) {
+  .arena.docked .arpot { min-width: 0; }
+  .arena.docked > .arfelt, .arena.docked .arspot { grid-template-columns: minmax(0,1fr); }
+  .arena.docked .arcentre { max-width: 100%; flex-wrap: wrap; row-gap: 0; }
+  .arena.docked .aseat .tstat { font-size: 8px; padding: 2px 3px; letter-spacing: 0; }
+  .arena.docked .aseat .tstat svg { width: 9px; margin-right: 1px; }
+}

@@ -165,20 +165,22 @@ const AR_CUFFS = [
 // Each hand is drawn once into an <img> (an SVG data URL, cached by the browser) with its shadow baked in: dozens of
 // inline SVGs with gradients and CSS drop-shadow filters had to be repainted on every frame of the reveal and battle.
 const AR_HAND_IMG = new Map();
-function arImg(svg, shadow) {
-  let html = AR_HAND_IMG.get(svg + shadow);
+function arImg(draw, side, layer, cuff, shadow) {
+  const key = [side, layer, ...cuff, ...shadow].join(':');
+  let html = AR_HAND_IMG.get(key);
   if (html) return html;
+  const svg = draw(side, layer, cuff);
   const cls = (svg.match(/class="([^"]*)"/) || [, ''])[1];
   const [dy, sd, op] = shadow;
   let doc = svg.replace(/ class="[^"]*"/, ' xmlns="http://www.w3.org/2000/svg"').replace(/ aria-hidden="true"/, '');
   doc = doc.replace('</defs>', `<filter id="ds" x="-25%" y="-25%" width="150%" height="160%"><feDropShadow dx="0" dy="${dy}" stdDeviation="${sd}" flood-color="#000" flood-opacity="${op}"/></filter></defs>`)
     .replace(/<g( transform="[^"]*")?>/, (m) => `<g filter="url(#ds)"><g${m.slice(2, -1)}>`).replace(/<\/g>\s*<\/svg>$/, '</g></g></svg>');
   html = `<img class="${cls}" alt="" draggable="false" decoding="sync" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(doc.replace(/\s+/g, ' '))}">`;
-  AR_HAND_IMG.set(svg + shadow, html);
+  AR_HAND_IMG.set(key, html);
   return html;
 }
-const arHandSvg = (side, layer, cuff = AR_CUFFS[0]) => arImg(arHandMarkup(side, layer, cuff), [6, 5, .5]);
-const arOppHandSvg = (side, layer, cuff = AR_CUFFS[1]) => arImg(arOppHandMarkup(side, layer, cuff), [2.5, 2.5, .45]);
+const arHandSvg = (side, layer, cuff = AR_CUFFS[0]) => arImg(arHandMarkup, side, layer, cuff, [6, 5, .5]);
+const arOppHandSvg = (side, layer, cuff = AR_CUFFS[1]) => arImg(arOppHandMarkup, side, layer, cuff, [2.5, 2.5, .45]);
 function arHandMarkup(side, layer, cuff = AR_CUFFS[0]) {
   const flip = side === 'r' ? ' transform="translate(120 0) scale(-1 1)"' : '';
   if (layer === 'back') {
@@ -258,7 +260,7 @@ function arLayout(n, row, W, land = false) {
   const frontN = tiers === 1 ? n : Math.ceil(n / 2);
   const backN = tiers === 1 ? 0 : n - frontN;
   const maxPer = Math.max(frontN, backN, 1);
-  const cap = (land ? [46, 46, 38, 32] : W > 700 ? [74, 74, 58, 48] : [56, 56, 44, 36])[row];
+  const cap = (land ? (window.innerHeight < 360 ? [32, 32, 28, 25] : [46, 46, 38, 32]) : W > 700 ? [74, 74, 58, 48] : [56, 56, 44, 36])[row];
   const gap = W < 420 ? 5 : 8;
   const sw = Math.min(182, (W - (maxPer - 1) * gap) / maxPer);
   const full = (sw - 12 - (k - 1) * 3) / k;
@@ -380,8 +382,8 @@ function tableScene(active, c) {
       const holding = (!res && !up) || (flipping && at !== undefined && lag < at + AR_FLIP * 0.55);
       const tossed = (!res && up) || (!!res && !holding);
       const pts = roundPts(p.id);
-      const lift = (1 - x * x) * (back ? 12 : 24);
-      const tilt = x * (back ? 5 : 8);
+      const lift = (1 - x * x) * (land ? 8 : back ? 12 : 24);
+      const tilt = x * (land ? 3 : back ? 5 : 8);
 
       // wrap opponent cards in .aseat-stage with holding hands that reach forward to toss & retract when opened
       const cardStage = el('div', { class: 'aseat-stage' + (holding ? ' holding' : ' tossed'), 'data-k': String(k) });
@@ -498,7 +500,7 @@ function tableScene(active, c) {
   // Before opening: hands grip the cards close. Once opened / thrown onto the table: cards push forward onto the felt and hands pull back.
   let hand = '';
   if (me) {
-    const cwH = land ? Math.floor(Math.min([72, 72, 62, 54][row], window.innerHeight * (c.dock ? 0.17 : 0.19), (W * 0.42 - (k - 1) * 10) / k))
+    const cwH = land ? Math.floor(Math.min([72, 72, 62, 54][row], window.innerHeight * (c.dock ? 0.145 : 0.19), (W * (c.dock ? .32 : .42) - (k - 1) * 10) / k))
       : Math.floor(Math.min([106, 106, 88, 76][row], (W - 52 - (k - 1) * 10) / k * 0.9));
     const { wrap, lose, loseReal, at, flipping } = cardsOf(me, true);
     const safe = !!res && !res.tie && !loseReal && !held, up = arUp(me, row), myPts = roundPts(me.id);

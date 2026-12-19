@@ -9,7 +9,7 @@ async function panAttackCamera(docY, height, tween) {
   if (visibleY >= height * .25 && visibleY <= height * .7) return;
   // the animated table is framed on screen already: only pan for a target that is actually out of view
   // (on a landscape phone the whole table fills the screen, and re-centring pushed your own hand off the bottom)
-  if (typeof tableMode === 'function' && tableMode() && document.querySelector('.stage.armode .arena') && visibleY >= 24 && visibleY <= height - 24) return;
+  if (typeof tableMode === 'function' && tableMode() && document.querySelector('.stage.armode .arena') && visibleY >= (height > 520 ? 80 : 36) && visibleY <= height - 24) return;
   const end = Math.max(0, Math.min(document.documentElement.scrollHeight - height, docY - height * .45));
   if (Math.abs(end - start) < 4) return;
   const duration = Math.min(1000, Math.max(650, Math.abs(end - start) * .7));
@@ -36,13 +36,13 @@ function attackTierOf(res) {
   const n = championsOf(res).length;
   return n >= 3 ? 3 : n === 2 ? 2 : 1;
 }
-const atkWait = (ms) => new Promise((r) => setTimeout(r, ms));
 // ---- a small canvas engine for the showdown: additive fire and sparks, smoke, jagged lightning, slashes and shockwaves ----
 function atkEngine(host = document.body) {
   const W = window.innerWidth, H = window.innerHeight;
   // soft glows and particles do not need the phone's full pixel density: a full-screen 2-3x canvas blended additively
   // and uploaded every frame was the heaviest part of the battle on phones
-  const dpr = Math.min(1.5, window.devicePixelRatio || 1);
+  // Cap the backing store even on high-DPI tablets. Keep CSS coordinates unchanged.
+  const dpr = Math.min(1.25, window.devicePixelRatio || 1, Math.max(1, Math.sqrt(1200000 / (W * H))));
   const cv = document.createElement('canvas'); cv.className = 'atkcv'; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
   cv.style.cssText = `position:fixed;left:0;top:0;width:${W}px;height:${H}px;pointer-events:none;z-index:${host === document.body ? 81 : 5}`;
   const ctx = cv.getContext('2d'); ctx.scale(dpr, dpr);
@@ -50,16 +50,27 @@ function atkEngine(host = document.body) {
   const rnd = (a, b) => a + Math.random() * (b - a);
   const sprites = new Map();
   const sprite = (c) => {   // a soft glowing dot in that colour, drawn once and reused
-    const key = (c[0] >> 3) + ',' + (c[1] >> 3) + ',' + (c[2] >> 3);
+    const key = ((c[0] >> 4) << 8) | ((c[1] >> 4) << 4) | (c[2] >> 4);
     let s = sprites.get(key);
     if (!s) { s = document.createElement('canvas'); s.width = s.height = 64; const g = s.getContext('2d'); const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, `rgba(${c[0]|0},${c[1]|0},${c[2]|0},1)`); gr.addColorStop(0.35, `rgba(${c[0]|0},${c[1]|0},${c[2]|0},.55)`); gr.addColorStop(1, `rgba(${c[0]|0},${c[1]|0},${c[2]|0},0)`); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); sprites.set(key, s); }
     return s;
   };
-  const mix = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+  // The interpolated color is consumed immediately. Reuse its storage across particles.
+  const rgb = [0, 0, 0];
+  const mix = (a, b, k) => {
+    for (let i = 0; i < 3; i++) rgb[i] = a[i] + (b[i] - a[i]) * k;
+    return rgb;
+  };
   // the battle runs on its own clock: a hit freezes it (hit-stop), then it eases back from slow motion,
   // so creatures, tweens and particles all stop together on impact instead of only the sparks pausing
-  let frozen = 0, slowLeft = 0, slowMax = 1, clock = 0, alive = true, last = performance.now(), dirty = false, stoppedAt = 0, ghost = null, gctx = null, ghostOn = false, ema = 16, lite = false;
-  const emit = (o) => { const p = { x: 0, y: 0, vx: 0, vy: 0, g: 0, drag: 0.98, life: 600, s: 8, s1: 0, col: [255, 170, 60], col1: [150, 30, 0], a: 1, add: true, ...o }; p.max = p.life; parts.push(p); if (lite && p.add && Math.random() < 0.45) { parts.pop(); return; } if (parts.length > (lite ? 320 : 700)) parts.shift(); };
+  let frozen = 0, slowLeft = 0, slowMax = 1, clock = 0, alive = true, last = performance.now(), dirty = false, stoppedAt = 0, heldFrame = false, ema = 16, lite = false;
+  const emit = (o) => {
+    if (lite && o.add !== false && Math.random() < 0.45) return;
+    const p = { x: 0, y: 0, vx: 0, vy: 0, g: 0, drag: 0.98, life: 600, s: 8, s1: 0, col: [255, 170, 60], col1: [150, 30, 0], a: 1, add: true, ...o };
+    p.max = p.life;
+    parts.push(p);
+    if (parts.length > (lite ? 320 : 700)) parts.shift();
+  };
   // one jagged line from a to b (midpoint displacement)
   const jag = (x0, y0, x1, y1, disp, depth = 5) => {
     let pts = [[x0, y0], [x1, y1]];
@@ -70,7 +81,7 @@ function atkEngine(host = document.body) {
     W, H, cv, rnd, emit,
     freeze(ms) {
       if (!(ms > 0)) return;
-      frozen = Math.max(frozen, ms); slowMax = slowLeft = Math.round(ms * 1.8);
+      heldFrame = false; frozen = Math.max(frozen, ms); slowMax = slowLeft = Math.round(ms * 1.8);
       // DOM pieces of the battle (creatures, badges, pops) hold still for the hit-stop too
       try { const list = host.getAnimations({ subtree: true }).filter((a) => a.playState === 'running'); list.forEach((a) => a.pause()); setTimeout(() => list.forEach((a) => { try { a.play(); } catch {} }), ms); } catch {}
     },
@@ -88,7 +99,7 @@ function atkEngine(host = document.body) {
     speed(x, y, dx, dy, n = 4) { const l = Math.hypot(dx, dy) || 1; for (let i = 0; i < n; i++) { emit({ x: x + rnd(-90, 90), y: y + rnd(-90, 90), vx: (-dx / l) * 900, vy: (-dy / l) * 900, g: 0, life: 260, s: 3, s1: 1, col: [230, 240, 255], col1: [150, 190, 255], drag: 1 }); } },
     // the big one: a fireball with a flash, shockwaves, sparks, smoke and embers
     explosion(x, y, power = 1, pal = null) { const c0 = pal ? pal[0] : [255, 200, 80], c1 = pal ? pal[1] : [190, 30, 0], cr = pal ? pal[2] : [255, 220, 140]; api.burst(x, y, 4, { spd: [0, 30], life: [90, 170], s: [55 * power, 95 * power], col: [255, 250, 235], col1: c0, g: 0 }); api.burst(x, y, 46 * power, { spd: [120, 560], life: [500, 1100], s: [14, 34], col: c0, col1: c1, g: 160 }); api.burst(x, y, 30 * power, { spd: [200, 700], life: [350, 800], s: [2, 5], col: [255, 245, 220], col1: c0, g: 260 }); api.smoke(x, y, 12 * power); api.ring(x, y, 220 * power, cr, 560, 10); api.ring(x, y, 140 * power, c0, 420, 6); api.debris(x, y, Math.round(9 * power)); if (power >= 1.2) api.chroma(x, y, 150 * power); },
-    // a flying creature: drawn like a layer, and it leaves a soft fading afterimage trail behind it
+    // Flying creatures draw before the other effect layers.
     trailLayer(fn) { fn.trail = true; return api.layer(fn); },
     layer(fn) { layers.push(fn); return () => { const i = layers.indexOf(fn); if (i >= 0) layers.splice(i, 1); }; },   // draw anything each frame, under the particles
     // card-paper and stone chips that tumble and fall (not glowing): sells the weight of a hit
@@ -97,7 +108,7 @@ function atkEngine(host = document.body) {
     chroma(x, y, r = 160) { rings.push({ x: x - 4, y, r1: r, col: [255, 60, 90], life: 300, max: 300, w: 7 }); rings.push({ x: x + 4, y, r1: r, col: [70, 230, 255], life: 300, max: 300, w: 7 }); },
     stop() { alive = false; stoppedAt = performance.now(); cv.remove(); },
   };
-  function step(p, dt, i) { p.life -= dt; if (p.life <= 0) { parts.splice(i, 1); return; } const f = dt / 1000; p.vx *= Math.pow(p.drag, dt / 16); p.vy *= Math.pow(p.drag, dt / 16); p.vy += p.g * f; p.x += p.vx * f; p.y += p.vy * f; if (p.shard) p.rot += p.spin * f; }
+  function step(p, dt) { p.life -= dt; if (p.life <= 0) return; const f = dt / 1000; p.vx *= Math.pow(p.drag, dt / 16); p.vy *= Math.pow(p.drag, dt / 16); p.vy += p.g * f; p.x += p.vx * f; p.y += p.vy * f; if (p.shard) p.rot += p.spin * f; }
   function draw(p) {
     if (p.streak || p.shard) {   // sparks stretch along their motion (motion blur); chips are small tumbling slivers
       const k = 1 - p.life / p.max, c = mix(p.col, p.col1, Math.min(1, k * 1.4)), al = Math.max(0, p.a * (1 - k));
@@ -109,34 +120,42 @@ function atkEngine(host = document.body) {
     const k = 1 - p.life / p.max, size = Math.max(0.5, p.s + (p.s1 - p.s) * k), c = mix(p.col, p.col1, Math.min(1, k * 1.4)); ctx.globalAlpha = Math.max(0, p.a * Math.pow(1 - k, p.add ? 1.2 : 0.8)); ctx.drawImage(sprite(c), p.x - size, p.y - size, size * 2, size * 2); ctx.globalAlpha = 1; }
   const loop = (now) => {
     if (!alive) return;
-    const raw = Math.min(100, now - last); last = now;
-    // dynamic quality: if this phone starts dropping frames, the extras (trails, half the glow particles) switch off for the rest of the battle
-    ema += (raw - ema) * 0.08; if (!lite && ema > 26) lite = true;
+    const raw = Math.max(0, Math.min(100, now - last)); last = now;
+    // dynamic quality: if this phone starts dropping frames, the extras (higher resolution, half the glow particles) switch off for the rest of the battle
+    ema += (raw - ema) * 0.08; if (!lite && ema > 23) {
+      lite = true;
+      if (dpr > 1) { cv.width = W; cv.height = H; heldFrame = false; } // resizing also resets the transform
+    }
     let dt = Math.min(48, raw), scale = 1;   // physics steps stay small; the clock keeps real time on slow phones
     if (frozen > 0) { frozen -= raw; scale = 0; }
     else if (slowLeft > 0) { const q = 1 - slowLeft / slowMax; slowLeft -= raw; scale = 0.3 + 0.7 * q * q; }   // ease back out of slow motion
     dt *= scale; clock += raw * scale;
+    // Paint the moment of contact once. Replaying the same paths during hit-stop
+    // wastes a full frame and lets time-based details creep through the pause.
+    if (!scale && heldFrame) { requestAnimationFrame(loop); return; }
+    heldFrame = !scale;
     // nothing to draw and nothing left on the canvas: skip the frame (no clear, no upload)
     const busy = layers.length || parts.length || bolts.length || rings.length || slashes.length || beams.length;
     if (!busy && !dirty) { requestAnimationFrame(loop); return; }
     dirty = !!busy;
     ctx.clearRect(0, 0, W, H);
     ctx.globalCompositeOperation = 'source-over';
-    let trails = 0;
-    for (const fn of layers) if (fn.trail) { trails++; ctx.save(); try { fn(ctx); } catch {} ctx.restore(); }
-    if (trails && !lite) {
-      // afterimages: a quarter-size buffer keeps a fading copy of the creatures and is laid in behind them
-      // (cheap motion blur: one small blit in, one blit out, whatever the creature costs to draw)
-      if (!ghost) { ghost = document.createElement('canvas'); ghost.width = Math.ceil(W / 2); ghost.height = Math.ceil(H / 2); gctx = ghost.getContext('2d'); }
-      gctx.globalCompositeOperation = 'destination-out'; gctx.fillStyle = 'rgba(0,0,0,.38)'; gctx.fillRect(0, 0, ghost.width, ghost.height);
-      gctx.globalCompositeOperation = 'source-over'; gctx.drawImage(cv, 0, 0, ghost.width, ghost.height);
-      ctx.globalCompositeOperation = 'destination-over'; ctx.globalAlpha = 0.5; ctx.drawImage(ghost, 0, 0, W, H); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
-      ghostOn = true;
-    } else if (ghostOn) { gctx.clearRect(0, 0, ghost.width, ghost.height); ghostOn = false; }
+    for (const fn of layers) if (fn.trail) { ctx.save(); try { fn(ctx); } catch {} ctx.restore(); }
     for (const fn of layers) if (!fn.trail) { ctx.save(); try { fn(ctx); } catch {} ctx.restore(); }
-    for (let i = parts.length - 1; i >= 0; i--) { const p = parts[i]; if (p.add) continue; step(p, dt, i); if (p.life > 0) draw(p); }
+    // Compact once, then draw smoke behind the sparks. Skip offscreen sprite
+    // creation and blending, but keep moving particles that can return to view.
+    let live = 0;
+    for (const p of parts) {
+      step(p, dt);
+      if (p.life <= 0) continue;
+      parts[live++] = p;
+      const pad = Math.max(p.s, p.s1, p.streak ? 46 : 0);
+      p.visible = p.x >= -pad && p.x <= W + pad && p.y >= -pad && p.y <= H + pad;
+    }
+    parts.length = live;
+    for (let i = live - 1; i >= 0; i--) if (parts[i].visible && !parts[i].add) draw(parts[i]);
     ctx.globalCompositeOperation = 'lighter';
-    for (let i = parts.length - 1; i >= 0; i--) { const p = parts[i]; if (!p.add) continue; step(p, dt, i); if (p.life > 0) draw(p); }
+    for (let i = live - 1; i >= 0; i--) if (parts[i].visible && parts[i].add) draw(parts[i]);
     for (let i = beams.length - 1; i >= 0; i--) { const b = beams[i]; b.life -= dt; if (b.life <= 0) { beams.splice(i, 1); continue; } const k = b.life / b.max; ctx.lineCap = 'round'; for (const [ww, al, cc] of [[b.w * 2.2, 0.18, b.col], [b.w, 0.5, b.col], [b.w * 0.4, 0.95, [255, 250, 230]]]) { ctx.strokeStyle = `rgba(${cc[0]},${cc[1]},${cc[2]},${al * k})`; ctx.lineWidth = ww; ctx.beginPath(); ctx.moveTo(b.x0, b.y0); ctx.lineTo(b.x1, b.y1); ctx.stroke(); } }
     for (let i = bolts.length - 1; i >= 0; i--) {   // lightning re-jags a few times so it flickers
       const b = bolts[i]; b.life -= dt; if (b.life <= 0) { bolts.splice(i, 1); continue; }
@@ -2337,10 +2356,95 @@ function atkSound(style, tier) {
   const trim = { whoosh: 0.5, roar: 0.6, thunder: 0.8, hit_t3: 0.85 };   // background swooshes and roars sit under the hits
   return { play(n) { const s = pick(n); if (s) G.sample(s, n, trim[s] || 1); else G.play(n); }, sample: (n, fb, v) => G.sample(n, fb, v) };
 }
+// A contracting sight over each threatened hand. Track document coordinates
+// through camera pans, without measuring DOM geometry on every frame.
+function attackSight(E, from, to, radius, accent) {
+  const start = E.now();
+  return E.layer((g) => {
+    const age = E.now() - start, k = Math.min(1, age / 410);
+    g.translate(to.x, to.y - window.scrollY);
+    if (k < 1) {
+      const dx = from.x - to.x, dy = from.y - to.y;
+      const bend = Math.min(90, Math.hypot(dx, dy) * .22);
+      g.strokeStyle = accent; g.lineWidth = 2;
+      g.globalAlpha = .85 * Math.sin(k * Math.PI);
+      g.setLineDash([7, 6]); g.lineDashOffset = -age * .1;
+      g.beginPath(); g.moveTo(dx, dy); g.quadraticCurveTo(dx / 2, dy / 2 - bend, 0, 0); g.stroke();
+      g.setLineDash([]);
+      const u = 1 - k;
+      g.fillStyle = '#fffbd1'; g.beginPath(); g.arc(dx * u, dy * u - 2 * bend * u * k, 4, 0, Math.PI * 2); g.fill();
+    }
+    const r = radius * (1 + .65 * (1 - k) ** 3 + .035 * Math.sin(age * .008));
+    g.rotate((1 - k) ** 2 * 1.3 + .08 * Math.sin(age * .004));
+    g.globalAlpha = .9 * k;
+    g.strokeStyle = '#ff504e'; g.lineWidth = 3; g.fillStyle = '#ff6053';
+    for (let i = 0; i < 4; i++) {
+      g.rotate(Math.PI / 2);
+      g.beginPath(); g.arc(0, 0, r, -.51, .51); g.stroke();
+      g.beginPath(); g.moveTo(r - 7, 0); g.lineTo(r + 6, -6); g.lineTo(r + 6, 6); g.fill();
+    }
+    g.strokeStyle = '#fff1bf'; g.lineWidth = 1;
+    g.beginPath(); g.arc(0, 0, r + 4, 0, 2 * Math.PI); g.stroke();
+  });
+}
+
+// Hand-cut wedges expand from the actual contact point. Two staggered
+// silhouettes give a sharp impact even when the particles are throttled.
+function attackBreak(E, x, y, color, tier) {
+  const start = E.now(), count = 12 + tier * 3;
+  const rays = new Path2D();
+  for (let i = 0; i < count; i++) {
+    const a = i * Math.PI * 2 / count, length = E.rnd(80, 150) * (i % 3 ? 1 : 1.6);
+    rays.moveTo(Math.cos(a - .16) * 34, Math.sin(a - .16) * 34);
+    rays.lineTo(Math.cos(a) * length, Math.sin(a) * length);
+    rays.lineTo(Math.cos(a + .08) * 38, Math.sin(a + .08) * 38);
+    rays.closePath();
+  }
+  const drop = E.layer((g) => {
+    const k = (E.now() - start) / 360;
+    if (k >= 1) { drop(); return; }
+    g.translate(x, y);
+    const s = (.25 + .85 * (1 - (1 - k) ** 4)) * Math.min(1.3, E.W / 440 + .22);
+    g.scale(s, s); g.globalAlpha = (1 - k) ** 1.4;
+    g.fillStyle = color; g.fill(rays);
+    g.rotate(.08); g.scale(.74, .74); g.fillStyle = '#ffffe6'; g.fill(rays);
+  });
+}
+
+// Both kinds of battle use the canvas clock for motion and real time for
+// pauses. Skip releases all pending stagger delays, even with multiple targets.
+function battleTimeline(fx, engine) {
+  let skipped = false;
+  const pending = new Set();
+  const skip = () => {
+    skipped = true;
+    for (const finish of pending) finish();
+  };
+  fx.append(el('button', { type: 'button', class: 'atkskip', onclick: skip }, t('atkSkip')));
+  const wait = (ms) => skipped ? Promise.resolve() : new Promise((resolve) => {
+    const finish = () => { clearTimeout(id); pending.delete(finish); resolve(); };
+    const id = setTimeout(finish, ms);
+    pending.add(finish);
+  });
+  const tween = async (ms, fn) => {
+    const start = engine.now();
+    let prev = -1;
+    while (prev < 1) {
+      if (!skipped) await new Promise((resolve) => requestAnimationFrame(resolve));
+      const k = skipped ? 1 : Math.min(1, (engine.now() - start) / ms);
+      if (k !== prev) fn(k);
+      prev = k;
+    }
+  };
+  return { wait, tween, skipped: () => skipped };
+}
+
 async function runShowdown(res) {
   const allChamps = championsOf(res), tier = attackTierOf(res);
   const SND = atkSound(atkStyleOf(res), tier);   // shadows the global for this battle
+  const sights = new Map();
   const release = (id, keepCards = false) => {   // the verdict lands on that tile: the card tears, the tile turns red, the tag says LOST
+    sights.get(id)?.(); sights.delete(id);
     atkHeld.delete(id);
     const tile = document.querySelector(`.tile[data-pid="${id}"]`), e = res.entries.find((x) => x.id === id);
     if (id === st.meId && tableMode() && document.querySelector('.stage.armode .arena')) firstPersonHit(atkStyleOf(res), tile, tier);   // the animated table: themed strike lands on your own hands
@@ -2354,7 +2458,7 @@ async function runShowdown(res) {
       if (tableMode() && typeof arCallPops === 'function') arCallPops(res);
     }
   };
-  const releaseAll = () => res.losers.slice().forEach(release);
+  const releaseAll = () => res.losers.forEach((id) => release(id));
   let E = null;
   try {
     const ent = res.entries, champ = allChamps[0] || null;
@@ -2363,7 +2467,7 @@ async function runShowdown(res) {
     // Tier 2 (2 tied champions) & Tier 3 (3+ tied champions): champions fuse into one evolved entity that strikes each loser (up to 3).
     const champs = allChamps.slice(0, 4);
     const pairs = targets.slice(0, 3).map((tgt) => ({ champ, tgt }));
-    const W = window.innerWidth, H = window.innerHeight, style = ATK_STYLES[(st.round * 5 + res.row * 3 + res.losers.length) % ATK_STYLES.length];
+    const W = window.innerWidth, H = window.innerHeight, style = atkStyleOf(res);
     const blocked = !!document.querySelector('.guide-ov, .avbig, .arov') || document.hidden;
     const tileOf = (id) => document.querySelector(`.tile[data-pid="${id}"]`);
     const champTile = champ && tileOf(champ.id);
@@ -2371,13 +2475,12 @@ async function runShowdown(res) {
     SND.play({ thunder: 'thunder', eagle: 'swoop', meteors: 'swoop', shark: 'swoop', ninja: 'whistle', fist: 'whistle', ufo: 'whistle', cannon: 'tick', ice: 'chime', katana: 'whistle', kitsune: 'chime', wolf: 'roar', cards: 'swoop', kraken: 'splat', swords: 'chime' }[style] || 'roar');
     const fx = el('div', { class: 'atkfx' + (tier >= 2 ? ' atk-t' + tier : ''), 'data-tier': String(tier), 'data-style': style }); document.body.append(fx);
     E = atkEngine(fx);
-    let skip = false;
-    fx.append(el('button', { type: 'button', class: 'atkskip', onclick: () => { skip = true; } }, t('atkSkip')));
-    const cap = el('div', { class: 'atkcap' + (tier >= 2 ? ' tier-' + tier : '') }, t('atkCaption', { name: champ.name })); fx.append(cap);
+    const { tween, wait, skipped } = battleTimeline(fx, E);
+    const cap = el('div', { class: 'atkcap battle-title' }); fx.append(cap);
+    const accent = tier === 3 ? '#cfadff' : tier === 2 ? '#ff995b' :
+      ({ ice: '#82edff', shark: '#69caff', kraken: '#5af6d6', ufo: '#68ffb6', wolf: '#95e6ff', thunder: '#b3adff', blackhole: '#cda1ff', kitsune: '#ff99ba' }[style] || '#ffd16b');
+    fx.style.setProperty('--attack', accent);
     const rnd = E.rnd, app = document.getElementById('app');
-    const raf = () => new Promise((r) => requestAnimationFrame(r));
-    const tween = async (ms, fn) => { const t0 = E.now(); let prev = -1; for (;;) { await raf(); const k = skip ? 1 : Math.min(1, (E.now() - t0) / ms); if (k !== prev) fn(k); prev = k; if (k >= 1) break; } };
-    const wait = (ms) => atkWait(skip ? 0 : ms);
     const ease = (k) => (k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
     const mk = (css, html = '') => { const d = el('i', { class: 'atkbit' }); d.style.cssText = css; if (html) d.innerHTML = html; fx.append(d); return d; };
     const anim = (n, f, o) => { try { return n.animate(f, o); } catch { return null; } };
@@ -2395,9 +2498,9 @@ async function runShowdown(res) {
     const follow = (docY, rate = 0.18) => { if (arenaEl) return; const want = Math.max(0, Math.min(maxScroll(), docY - H * 0.45)); scrollNow += (want - scrollNow) * rate; window.scrollTo(0, scrollNow); };
     const vp = (pos) => ({ x: pos.x, y: pos.y - window.scrollY });
     // ---- screen effects ----
-    const dimEl = mk('inset:0;width:100vw;height:100vh;background:radial-gradient(circle at 50% 45%, rgba(0,0,0,.35), rgba(0,0,0,.8));opacity:0;transition:opacity .3s ease'); dimEl.style.zIndex = '1';
+    const dimEl = mk('inset:0;width:100vw;height:100vh;background:radial-gradient(ellipse at 50% 48%, rgba(12,14,35,.32) 15%, rgba(4,6,22,.93) 88%);opacity:0;transition:opacity .3s ease'); dimEl.style.zIndex = '1';
     const setDim = (a) => { dimEl.style.opacity = String(a); };
-    const flash = (col = '#fff', a = 0.6, ms = 260) => { const f = mk(`inset:0;width:100vw;height:100vh;background:${col};z-index:8`); anim(f, [{ opacity: a }, { opacity: 0 }], { duration: ms, easing: 'ease-out', fill: 'forwards' }); setTimeout(() => f.remove(), ms + 50); };
+    const flash = (col = '#fff', a = 0.6, ms = 260) => { const f = mk(`inset:0;width:100vw;height:100vh;background:${col};z-index:8`); anim(f, [{ opacity: a * .56 }, { opacity: 0 }], { duration: ms, easing: 'ease-out', fill: 'forwards' }); setTimeout(() => f.remove(), ms + 50); };
     // trauma-style camera shake: smooth layered waves that die away quickly, not random jumps
     const shake = (amp = 10, ms = 460) => { if (!app) return; const ph = [rnd(0, 6.3), rnd(0, 6.3), rnd(0, 6.3)], fr = []; const n = 16; for (let i = 0; i <= n; i++) { const q = i / n, d = Math.pow(1 - q, 2) * amp, w = i * 1.9; fr.push({ transform: i === 0 || i === n ? 'none' : `translate(${(Math.sin(w + ph[0]) * d).toFixed(1)}px,${(Math.sin(w * 1.3 + ph[1]) * d * 0.8).toFixed(1)}px) rotate(${(Math.sin(w * 0.9 + ph[2]) * d * 0.05).toFixed(2)}deg)` }); } anim(app, fr, { duration: ms, composite: 'add' }); };
     // camera punch toward the hit: snaps in, overshoots back out, settles
@@ -2405,7 +2508,7 @@ async function runShowdown(res) {
     // squash and stretch: a creature stretches along its flight when it moves fast, and squashes flat for a moment when it
     // stops dead (a landing or a hit). It reads the creature's own drawn position each frame, so it needs no per-attack timing.
     const sqs = (g, o, x, y, amt = 1) => {
-      const now = performance.now(), m = o.__sq || (o.__sq = { x, y, t: now, vx: 0, vy: 0, sq: 0, a: 0 });
+      const now = E.now(), m = o.__sq || (o.__sq = { x, y, t: now, vx: 0, vy: 0, sq: 0, a: 0 });
       const dt = now - m.t;
       if (dt > 150 || dt <= 0 || Math.hypot(x - m.x, y - m.y) > 260) { m.vx = m.vy = 0; m.sq = 0; }   // first frame or a teleport: no fake speed
       else {
@@ -2416,38 +2519,62 @@ async function runShowdown(res) {
       }
       m.x = x; m.y = y; m.t = now; if (dt > 0) m.sq *= Math.pow(0.84, Math.min(dt, 60) / 16);
       const sp = Math.hypot(m.vx, m.vy); if (sp > 60) m.a = Math.atan2(m.vy, m.vx);
+      // Taper the slipstream along the velocity vector instead of copying
+      // the entire viewport into a second canvas and blending it back.
+      if (sp > 380) {
+        const length = Math.min(180, sp * .09) * amt;
+        g.save(); g.translate(x, y); g.rotate(m.a);
+        g.fillStyle = accent;
+        for (const offset of [-18, 0, 18]) {
+          g.globalAlpha = offset ? .48 : .23;
+          g.beginPath(); g.moveTo(0, offset - 3); g.lineTo(-length * (offset ? .76 : 1), offset * 1.3);
+          g.lineTo(0, offset + 3); g.fill();
+        }
+        g.restore();
+      }
       const k = (Math.min(0.22, sp / 7000) - m.sq) * amt;
       if (Math.abs(k) < 0.008) return;
       g.translate(x, y); g.rotate(m.a); g.scale(1 + k, 1 / (1 + k)); g.rotate(-m.a); g.translate(-x, -y);
     };
-    const freezeBase = E.freeze;
-    let lastFrame = 0;
-    E.freeze = (ms) => {
-      freezeBase(ms);
-      // the heaviest hits get one inverted "impact frame"; at most one every 700ms so several strikes never strobe
-      if (ms >= 100 && performance.now() - lastFrame > 700) {
-        lastFrame = performance.now();
-        // outside the battle layer, so it inverts the table underneath while the creature stays bright
-        const f = el('i', { class: 'atkbit' }); f.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;background:#fff;mix-blend-mode:difference;z-index:84;pointer-events:none';
-        document.body.append(f); setTimeout(() => f.remove(), 55);
-      }
-    };
     const jitter = (amp) => { if (app) app.style.transform = amp ? `translate(${rnd(-amp, amp).toFixed(1)}px,${rnd(-amp, amp).toFixed(1)}px)` : ''; };
-    const pop = (x, y, text, col = '#ff5a5a', delay = 0) => { y = Math.max(y, 250); x = Math.min(W - 130, Math.max(60, x)); const p = mk(`font:900 80px system-ui;color:${col};-webkit-text-stroke:4px #fff;paint-order:stroke fill;text-shadow:0 6px 0 rgba(0,0,0,.45), 0 0 28px ${col}, 0 0 4px #000;white-space:nowrap;z-index:95;opacity:0`, text); anim(p, [{ transform: `translate(${x - 40}px,${y - 30}px) scale(.2) rotate(-10deg)`, opacity: 0 }, { transform: `translate(${x - 40}px,${y - 60}px) scale(1.5) rotate(-6deg)`, opacity: 1, offset: .1 }, { transform: `translate(${x - 40}px,${y - 70}px) scale(1.1) rotate(-4deg)`, opacity: 1, offset: .7 }, { transform: `translate(${x - 40}px,${y - 130}px) scale(1)`, opacity: 0 }], { duration: 1900, delay, fill: 'forwards' }); };
+    const pop = (x, y, text, col, delay = 0) => {
+      if (skipped()) return;
+      attackBreak(E, x, y, col, tier);
+      const p = el('div', { class: 'atk-score', 'aria-hidden': 'true' }, text);
+      p.style.setProperty('--ink', col);
+      fx.append(p);
+      // Keep the number adjacent to the torn hand, including corner seats.
+      const margin = p.offsetWidth * .6 + 6;
+      p.style.left = Math.max(margin, Math.min(W - margin, x)) + 'px';
+      p.style.top = Math.max(82, Math.min(H - 50, y + (y < H * .46 ? 102 : -78))) + 'px';
+      anim(p, [
+        { transform: 'scale(.3) rotate(10deg)', opacity: 0 },
+        { transform: 'scale(1.16) rotate(-8deg)', opacity: 1, offset: .12 },
+        { transform: 'scale(1) rotate(-5deg)', opacity: 1, offset: .24 },
+        { transform: 'translateY(-8px) rotate(-5deg)', opacity: 1, offset: .78 },
+        { transform: 'translateY(-25px) scale(.88)', opacity: 0 },
+      ], { duration: 1420, delay: Math.max(115, delay), fill: 'both' });
+    };
     // the loser's seat takes the hit: flashes white-hot, gets knocked back and squashed, then wobbles to rest
-    const hurt = (tile) => { try { const r = tile.getBoundingClientRect(); tile.animate([{ transform: 'none', filter: 'brightness(1)' }, { transform: 'translate(-14px,6px) scale(1.1,.86) rotate(-3deg)', filter: 'brightness(3) saturate(.2)', offset: .07 }, { transform: 'translate(11px,-5px) scale(.94,1.07) rotate(2.4deg)', filter: 'brightness(1.5)', offset: .24 }, { transform: 'translate(-7px,2px) scale(1.03,.97) rotate(-1deg)', offset: .42 }, { transform: 'translate(4px) scale(.99,1.01)', offset: .62 }, { transform: 'translate(-1px)', offset: .82 }, { transform: 'none', filter: 'brightness(1)' }], { duration: 760, easing: 'cubic-bezier(.2,.8,.3,1)' }); tile.animate([{ boxShadow: '0 0 0 0 rgba(255,80,80,0)' }, { boxShadow: '0 0 0 6px rgba(255,90,90,.95), 0 0 60px rgba(255,80,80,.9)', offset: .2 }, { boxShadow: '0 0 0 0 rgba(255,80,80,0)' }], { duration: 1100 }); if (E && r.width) { const cx = r.left + r.width / 2, cy = r.top + r.height / 2; E.burst(cx, cy, 14, { spd: [260, 620], life: [220, 420], s: [2, 4], col: [255, 255, 240], col1: [255, 120, 60], g: 300 }); E.debris(cx, cy, 8, { spd: [140, 380], size: [3, 8] }); } } catch {} };
+    const hurt = (tile) => {
+      const r = tile.getBoundingClientRect();
+      anim(tile, [{ transform: 'none', filter: 'brightness(1)' }, { transform: 'translate(-14px,6px) scale(1.1,.86) rotate(-3deg)', filter: 'brightness(3) saturate(.2)', offset: .07 }, { transform: 'translate(11px,-5px) scale(.94,1.07) rotate(2.4deg)', filter: 'brightness(1.5)', offset: .24 }, { transform: 'translate(-7px,2px) scale(1.03,.97) rotate(-1deg)', offset: .42 }, { transform: 'translate(4px) scale(.99,1.01)', offset: .62 }, { transform: 'translate(-1px)', offset: .82 }, { transform: 'none', filter: 'brightness(1)' }], { duration: 760, easing: 'cubic-bezier(.2,.8,.3,1)' });
+      if (!r.width) return;
+      const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      E.burst(cx, cy, 14, { spd: [260, 620], life: [220, 420], s: [2, 4], col: [255, 255, 240], col1: [255, 120, 60], g: 300 });
+      E.debris(cx, cy, 8, { spd: [140, 380], size: [3, 8] });
+    };
     const scorch = (tile, col) => { const s = mk(`position:absolute;inset:0;width:100%;height:100%;border-radius:14px;background:radial-gradient(circle at 50% 55%, ${col}, transparent 70%);mix-blend-mode:multiply;opacity:0`); tile.append(s); anim(s, [{ opacity: 0 }, { opacity: .85, offset: .25 }, { opacity: .55 }], { duration: 1400, fill: 'forwards' }); setTimeout(() => s.remove(), 1450); };
-    const creature = (emoji, size) => { const c = mk(`font-size:${size}px;line-height:1;width:${size}px;height:${size}px;filter:drop-shadow(0 10px 14px rgba(0,0,0,.55));will-change:transform;z-index:85`); c.innerHTML = `<span class="atkflap">${emoji}</span>`; c.size = size; return c; };
-    const place = (c, x, y, s = 1, rot = 0, flip = 1) => { c.style.transform = `translate(${x - c.size / 2}px,${y - c.size / 2}px) scale(${(s * flip).toFixed(3)},${s.toFixed(3)}) rotate(${rot.toFixed(1)}deg)`; };
     const tileRect = (n) => n.getBoundingClientRect();
 
     // ---- a screen is in the way (shop, chat, settings...): one quick pass across the foreground ----
     if (blocked || !champTile) {
       cap.remove();
-      const emo = { dragon: '🐉', eagle: '🦅', thunder: '⛈️', comet: '☄️', meteors: '🌠', shark: '🦈', ninja: '🥷', blackhole: '🌀', fist: '🔨', ice: '🧊', cannon: '💣', ufo: '🛸', katana: '⚔️', kitsune: '🦊', wolf: '🐺', cards: '🃏', kraken: '🐙', swords: '🗡️' }[style], c = creature(emo, tier === 3 ? 124 : tier === 2 ? 110 : 96);
-      let hx = W * 0.8, hy = H * 0.62;
-      await tween(900, (k) => { const e = ease(k), x = -60 + (W * 0.8 + 60) * e, y = H * 0.2 + H * 0.42 * e + Math.sin(k * 9) * 14; place(c, x, y, 0.6 + 0.5 * Math.min(1, k * 3), 14); E.flame(x - 30, y + 10, -1, 0.2, 3 + tier, { spd: 160, spread: 0.6, size: [12, 26], life: [300, 500] }); });
-      c.remove(); E.explosion(hx, hy, 1.2 + (tier - 1) * 0.35); flash('#fff', 0.45, 240); shake(12 + (tier - 1) * 4); SND.play('impact'); releaseAll();
+      const mini = { x: -60, y: H * .2, scale: .6 };
+      const drop = E.layer((g) => paintFuseAgent(g, style, mini.x, mini.y, .25, mini.scale, E.now()));
+      const hx = W * 0.8, hy = H * 0.62;
+      await tween(900, (k) => { const e = ease(k), x = -60 + (W * 0.8 + 60) * e, y = H * 0.2 + H * 0.42 * e + Math.sin(k * 9) * 14; mini.x = x; mini.y = y; mini.scale = .6 + .65 * Math.min(1, k * 3); E.flame(x - 30, y + 10, -1, 0.2, 3 + tier, { spd: 160, spread: 0.6, size: [12, 26], life: [300, 500] }); });
+      drop(); E.explosion(hx, hy, 1.2 + (tier - 1) * 0.35); flash('#fff', 0.45, 240); shake(12 + (tier - 1) * 4); SND.play('impact'); releaseAll();
       await wait(700); E.stop(); fx.remove(); if (st) render(); return;
     }
 
@@ -2457,7 +2584,6 @@ async function runShowdown(res) {
       return allChamps.length > 3 ? `${names} +${allChamps.length - 3}` : names;
     };
     const protoCardSpawn = ['dragon', 'eagle', 'ice', 'katana', 'kitsune', 'wolf', 'cards', 'kraken', 'swords'].includes(style);
-    const showCardSeal = protoCardSpawn || tier >= 2;
     const cardPosOf = (tl) => {
       const cardsEl = (tl && tl.querySelector('.tcards')) || tl;
       return cardsEl ? docPos(cardsEl) : { x: W / 2, y: H * 0.6 };
@@ -2473,7 +2599,7 @@ async function runShowdown(res) {
     const ensureSealLayer = () => {
       if (dropSeals) return;
       dropSeals = E.layer((g) => {
-        const now = performance.now();
+        const now = E.now();
         for (const s of cardSeals) {
           if (s.open <= 0.01) continue;
           const p = vp(s.pos);
@@ -2486,13 +2612,10 @@ async function runShowdown(res) {
       const fn = dropSeals; dropSeals = null;
       tween(ms, (k) => { for (const s of cardSeals) s.open = 1 - k; }).then(fn);
     };
-    if (showCardSeal) ensureSealLayer();
+    ensureSealLayer();
     const charge = async () => {
       const tl0 = tileOf(champs[0].id) || champTile;
       if (!arenaFramed()) { await panAttackCamera(docPos(tl0).y, H, tween); scrollNow = window.scrollY; }
-      const glowRgb = style === 'ice'
-        ? (tier === 3 ? '180,150,255' : '120,225,255')
-        : (tier === 3 ? '195,120,255' : tier === 2 ? '255,130,55' : '255,207,64');
       const pCol0 = style === 'ice'
         ? [225, 250, 255]
         : (tier === 3 ? [230, 195, 255] : tier === 2 ? [255, 225, 130] : [255, 235, 150]);
@@ -2507,23 +2630,30 @@ async function runShowdown(res) {
           setTimeout(() => tl.classList.remove('champ-raise'), 1200);
         }
         const cardsNode = tl.querySelector('.tcards');
-        if (showCardSeal && cardsNode) {
+        if (cardsNode) {
           // physically lift and tilt the triggering card(s) off the felt as the elemental seal ignites
           anim(cardsNode, [
             { transform: 'none', filter: 'none' },
-            { transform: 'translateY(-11px) scale(1.11) perspective(460px) rotateX(11deg)', filter: `brightness(1.28) drop-shadow(0 0 18px rgba(${glowRgb},.95))`, offset: .26 },
-            { transform: 'translateY(-8px) scale(1.08) perspective(460px) rotateX(8deg)', filter: `brightness(1.18) drop-shadow(0 0 14px rgba(${glowRgb},.85))`, offset: .76 },
+            { transform: 'translateY(-11px) scale(1.11) perspective(460px) rotateX(11deg)', offset: .26 },
+            { transform: 'translateY(-8px) scale(1.08) perspective(460px) rotateX(8deg)', offset: .76 },
             { transform: 'none', filter: 'none' },
           ], { duration: tier >= 2 ? 1550 : 1250, easing: 'cubic-bezier(.22,.85,.32,1)' });
           cardSeals.push({ id: c.id, pos: cardPosOf(tl), r: cardRadiusOf(tl), open: 0, dir: ci % 2 ? -1 : 1 });
         }
-        anim(tl, [{ boxShadow: `0 0 0 0 rgba(${glowRgb},0)` }, { boxShadow: `0 0 0 5px rgba(${glowRgb},.98), 0 0 70px rgba(${glowRgb},.95)`, offset: .4 }, { boxShadow: `0 0 0 0 rgba(${glowRgb},0)` }], { duration: 950 });
         const r = tileRect(cardsNode || tl);
         for (let i = 0; i < (tier >= 2 ? 32 : 28); i++) E.emit({ x: r.left + rnd(0, r.width), y: r.top + rnd(0, r.height), vx: rnd(-28, 28), vy: rnd(-230, -70), g: -30, life: rnd(500, 900), s: rnd(4, 9), s1: 0, col: pCol0, col1: pCol1, drag: 0.97 });
       }
-      cap.textContent = t(allChamps.length > 1 ? 'atkCaptionN' : 'atkCaption', { name: capNames() });
+      cap.replaceChildren(
+        el('span', { class: 'atk-power' },
+          el('span', { class: 'atk-rank' }, icon('crown', 16), ['I', 'II', 'III'][tier - 1]),
+          el('strong', {}, t(`atkT${tier}_${style}`))),
+        el('span', { class: 'atk-duel' },
+          el('span', { class: 'atk-source' }, capNames()),
+          el('span', { class: 'atk-arrow' }, '➜'),
+          el('span', { class: 'atk-target' }, targets.map((e) => e.name).join(' + '))));
+      setDim(.6);
       cap.classList.add('on');
-      if (showCardSeal && cardSeals.length) {
+      if (cardSeals.length) {
         await tween(440, (k) => {
           const e = ease(k);
           for (const s of cardSeals) s.open = e;
@@ -2543,11 +2673,12 @@ async function runShowdown(res) {
         const r = tileRect(tl.querySelector('.tcards') || tl), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
         for (let i = 0; i < 18; i++) { const a = rnd(0, 6.283), d = rnd(70, 130), life = rnd(260, 380); E.emit({ x: cx + Math.cos(a) * d, y: cy + Math.sin(a) * d, vx: -Math.cos(a) * d / (life / 1000), vy: -Math.sin(a) * d / (life / 1000), g: 0, drag: 1, life, s: rnd(2, 4), s1: 1, col: pCol0, col1: pCol1, streak: true }); }
       }
-      if (app) { app.style.transformOrigin = `50% ${window.scrollY + H / 2}px`; const a = anim(app, [{ transform: 'scale(1)' }, { transform: 'scale(.975)', offset: .75, easing: 'cubic-bezier(.3,0,.2,1)' }, { transform: 'scale(1)' }], { duration: 420, composite: 'add' }); if (a) a.onfinish = () => { app.style.transformOrigin = ''; }; }
+      if (app && !arenaEl) { app.style.transformOrigin = `50% ${window.scrollY + H / 2}px`; const a = anim(app, [{ transform: 'scale(1)' }, { transform: 'scale(.975)', offset: .75, easing: 'cubic-bezier(.3,0,.2,1)' }, { transform: 'scale(1)' }], { duration: 420, composite: 'add' }); if (a) a.onfinish = () => { app.style.transformOrigin = ''; }; }
       await wait(320);
       setDim(style === 'thunder' ? 0.9 : tier === 3 ? 0.72 : 0.55);
     };
     await charge();
+    if (tier === 1 && !protoCardSpawn) closeCardSeals(320);
 
     // ---- 1b) Tier 2 (2 tied) & Tier 3 (3+ tied): triggered players combine into the evolved power ----
     let fusedOrigin = null;
@@ -2807,12 +2938,9 @@ async function runShowdown(res) {
           E.bolt(fvp.x, fvp.y, fvp.x + Math.cos(a) * 230, fvp.y + Math.sin(a) * 190, { w: 5, ms: 300, branches: 2, col: [215, 175, 255] });
         }
       }
-      // Show interlocked player-fusion Evolved Power Crest & upgrade the top caption
+      // Show the champions together as their powers combine.
       const evoName = t(`atkT${tier}_${style}`);
       const tierLabel = t(tier === 3 ? 'atkTier3' : 'atkTier2');
-      cap.replaceChildren(
-        el('span', { class: 'atkcap-tag' }, tier === 3 ? '✦ TIER III' : '★ TIER II'),
-        el('span', { class: 'atkcap-main' }, `${evoName} · ${capNames()}`));
       const whoKids = [];
       champs.forEach((c, idx) => {
         if (idx > 0) whoKids.push(el('span', { class: 'atkfuse-x' }, '+'));
@@ -2852,6 +2980,16 @@ async function runShowdown(res) {
       const cTile = tileOf(pairs[ti].champ.id) || champTile;
       let from = fusedOrigin ? { x: fusedOrigin.x, y: fusedOrigin.y } : docPos(cTile.querySelector('.tcards') || cTile);
       const tgt = shown[ti], tTile = tileOf(tgt.id); if (!tTile) { release(tgt.id); return; }
+      if (!skipped()) {
+        const r = tileRect(tTile);
+        sights.set(tgt.id, attackSight(E, from, docPos(tTile), Math.max(32, Math.min(74, r.width * .46, r.height * .46)), accent));
+      }
+      // A tall portrait table may have scrolled to the champion, leaving
+      // the opposing arc behind the banner. Frame the first target once.
+      if (!ti && arenaEl && !arenaFramed() && !skipped()) {
+        const goal = docPos(tTile);
+        if (vp(goal).y < 80 || vp(goal).y > H - 24) await panAttackCamera(goal.y, H, tween);
+      }
       const again = seen.has(tgt.id); seen.add(tgt.id);
       const popT = (...a) => { if (!again) pop(...a); };
       const tdoc = () => docPos(tTile), pen = '×' + res.penalty;
@@ -2862,7 +3000,8 @@ async function runShowdown(res) {
         const LEN = tier === 3 ? 520 : tier === 2 ? 460 : 400, HEAD = tier === 3 ? 1.56 : tier === 2 ? 1.48 : 1.4;
         const scBoost = tier === 3 ? 1.24 : tier === 2 ? 1.13 : 1;
         const goal = tdoc(), minHoverY = arenaFramed() ? window.scrollY + (tier >= 2 ? 175 : 135) : -1e9;
-        const hoverDoc = { x: Math.min(W - 105, Math.max(105, goal.x + (goal.x > W / 2 ? -135 : 135))), y: Math.max(minHoverY, goal.y - 190) };
+        const reach = Math.min(285, W * .4);
+        const hoverDoc = { x: Math.min(W - 85, Math.max(85, goal.x + (goal.x > W / 2 ? -reach : reach))), y: Math.max(minHoverY, goal.y - 190) };
         const dir0 = Math.atan2(hoverDoc.y - from.y, hoverDoc.x - from.x);
         const hist = []; for (let d = LEN + 80; d >= 0; d -= 6) hist.push({ x: from.x - Math.cos(dir0) * d, y: from.y - Math.sin(dir0) * d });
         const D = { x: from.x, y: from.y, ang: dir0, alpha: 0, scale: 0.34 * scBoost, mouth: 0.1, flame: 0, v: 0, charge: 0, emerge: tier >= 2 ? 0.35 : 0.08 };
@@ -2887,7 +3026,7 @@ async function runShowdown(res) {
             : { b0: '#34c46e', b1: '#1f9a58', b2: '#127046', leg: '#1c8f52', legOut: 'rgba(6,60,34,.85)', fin: '#ffb03a', belly: 'rgba(255,222,140,.9)', mane: '#ff9a3a', head0: '#6ae89a', head1: '#2cb56a', head2: '#178a4c', stroke: 'rgba(8,70,38,.75)', glow: [255, 150, 50], tail0: '#ff7a1f', tail1: '#ffe27a', eye0: '#5a3a8a', eye1: '#2a1a4a', eye2: '#120a22', ear: '#2aa862' };
         const paintDragon = (g) => {
           if (D.alpha < 0.02) return;
-          const sy = window.scrollY, tt = performance.now(), sc = D.scale; g.globalAlpha = D.alpha;
+          const sy = window.scrollY, tt = E.now(), sc = D.scale; g.globalAlpha = D.alpha;
           const fullN = shown.length > 1 ? 46 : 62;
           const N = Math.max(6, Math.min(fullN, Math.round(fullN * D.emerge)));
           const step = (LEN * sc) / fullN, L = [], R = [], C = [];
@@ -2914,6 +3053,37 @@ async function runShowdown(res) {
             g.moveTo(bx + dx * 7 * sc, by + dy * 7 * sc); g.quadraticCurveTo(bx + nx * up * h * 0.6 + dx * 2, by + ny * up * h * 0.6 + dy * 2, tipx, tipy); g.quadraticCurveTo(bx + nx * up * h * 0.3 - dx * 6, by + ny * up * h * 0.3 - dy * 6, bx - dx * 7 * sc, by - dy * 7 * sc); g.closePath();
           }
           g.fillStyle = DP.fin; g.fill();
+          // Fold the wing during emergence, then unfurl and flex the spars
+          // from the shoulder on the downbeat of each stroke.
+          if (N > 12) {
+            const shoulder = C[Math.round(fullN * .16)];
+            const beat = Math.sin(tt * .011), span = sc * Math.min(1, (D.emerge - .15) * 1.7);
+            const face = Math.cos(D.ang) < 0 ? -1 : 1;
+            g.save(); g.translate(...shoulder); g.scale(face * span, span);
+            g.rotate(.22 * beat - .15 * D.flame);
+            const tip = -91 - beat * 31, knuckle = -68 - beat * 13;
+            const membrane = g.createLinearGradient(0, 0, -100, tip);
+            membrane.addColorStop(0, DP.head2); membrane.addColorStop(.6, DP.head1);
+            membrane.addColorStop(1, DP.fin);
+            g.fillStyle = membrane; g.lineWidth = 3; g.strokeStyle = DP.stroke;
+            g.beginPath(); g.moveTo(7, 6); g.lineTo(-32, knuckle);
+            g.quadraticCurveTo(-83, tip - 18, -160, tip);
+            g.quadraticCurveTo(-123, tip + 18, -132, -22);
+            g.quadraticCurveTo(-94, -40, -92, 7);
+            g.quadraticCurveTo(-60, -14, -42, 18);
+            g.quadraticCurveTo(-18, 0, 7, 6); g.fill(); g.stroke();
+            g.strokeStyle = DP.head0; g.lineWidth = 4;
+            g.beginPath(); g.moveTo(4, 4); g.lineTo(-32, knuckle);
+            g.quadraticCurveTo(-83, tip - 18, -160, tip); g.stroke();
+            g.strokeStyle = DP.fin; g.lineWidth = 2;
+            g.beginPath();
+            for (const [x, y] of [[-132, -22], [-92, 7], [-42, 18]]) {
+              g.moveTo(-32, knuckle); g.quadraticCurveTo(x + 25, knuckle + 14, x, y);
+            }
+            g.stroke(); g.fillStyle = '#ffe69d';
+            g.beginPath(); g.moveTo(-40, knuckle + 1); g.lineTo(-28, knuckle - 19);
+            g.lineTo(-27, knuckle + 4); g.fill(); g.restore();
+          }
           // Tier 2/3 sweeping energy wing-crests on shoulders
           if (tier >= 2 && N > Math.round(fullN * 0.16)) {
             const wi = Math.round(fullN * 0.14), [, , nx, ny, w, dx, dy] = L[wi], up = ny < 0 ? 1 : -1, cx = C[wi][0], cy = C[wi][1];
@@ -2999,9 +3169,22 @@ async function runShowdown(res) {
           g.fillStyle = 'rgba(255,255,255,.24)'; g.beginPath(); g.ellipse(-2, -24, 18, 6, -0.15, 0, 6.283); g.fill();
           g.fillStyle = '#fff1c4'; g.beginPath(); g.ellipse(52, 6 + mo * 3, 23, 10 + mo * 3, 0.05, 0, 6.283); g.fill();
           if (mo > 0.35) {
-            g.fillStyle = tier === 3 ? '#2c0b59' : '#5a1630'; g.beginPath(); g.ellipse(56, 9 + mo * 3, 11 * mo, 7 * mo, 0, 0, 6.283); g.fill();
-            g.fillStyle = tier === 3 ? '#9a70ff' : '#ff7a96'; g.beginPath(); g.ellipse(55, 12 + mo * 4, 7 * mo, 3 * mo, 0, 0, 6.283); g.fill();
-            g.fillStyle = '#fff'; g.beginPath(); g.moveTo(50, 4 + mo * 2); g.lineTo(53, 9 + mo * 2); g.lineTo(56, 4 + mo * 2); g.closePath(); g.fill();
+            // A hinged lower jaw, curved fangs and a glowing throat.
+            const gap = 18 * mo;
+            g.fillStyle = '#ffdf98'; g.strokeStyle = DP.stroke; g.lineWidth = 2;
+            g.beginPath(); g.moveTo(28, 12); g.quadraticCurveTo(49, 19 + gap, 72, 5 + gap);
+            g.lineTo(66, 9); g.closePath(); g.fill(); g.stroke();
+            g.fillStyle = '#45102b';
+            g.beginPath(); g.moveTo(25, 6); g.lineTo(75, 2); g.lineTo(72, gap + 3);
+            g.quadraticCurveTo(46, gap + 11, 25, 6); g.fill();
+            g.fillStyle = tier === 3 ? '#ac83ff' : '#ff7146';
+            g.beginPath(); g.ellipse(51, 7 + gap * .67, 13, gap * .28, .1, 0, Math.PI * 2); g.fill();
+            g.fillStyle = '#fffbe3';
+            for (const x of [39, 48, 60, 69]) {
+              g.beginPath(); g.moveTo(x - 4, 7 - x * .065);
+              g.quadraticCurveTo(x - 2, 11, x + 1, 5 + mo * (x === 60 ? 13 : 7));
+              g.lineTo(x + 3, 7 - x * .065); g.fill();
+            }
           } else { g.strokeStyle = '#3a1a1a'; g.lineWidth = 2.2; g.beginPath(); g.moveTo(40, 9); g.quadraticCurveTo(52, 17, 64, 9); g.stroke(); }
           g.fillStyle = 'rgba(30,30,40,.8)'; g.beginPath(); g.ellipse(68, -4, 2.2, 1.6, 0.4, 0, 6.283); g.fill(); g.beginPath(); g.ellipse(61, -6, 2, 1.5, 0.4, 0, 6.283); g.fill();
           if (mo > 0.6) { g.fillStyle = tier === 3 ? `rgba(150,235,255,${0.6 + 0.3 * flick})` : `rgba(255,170,60,${0.5 + 0.3 * flick})`; g.beginPath(); g.arc(72, -8, 5 + 2 * flick, 0, 6.283); g.fill(); }
@@ -3012,8 +3195,9 @@ async function runShowdown(res) {
           else {
             g.fillStyle = '#fff'; g.beginPath(); g.ellipse(0, 0, 12, 13, 0, 0, 6.283); g.fill(); g.strokeStyle = DP.stroke; g.lineWidth = 1.4; g.stroke();
             const pg = g.createRadialGradient(4, 1, 1, 4, 2, 9.5); pg.addColorStop(0, DP.eye0); pg.addColorStop(0.6, DP.eye1); pg.addColorStop(1, DP.eye2); g.fillStyle = pg; g.beginPath(); g.ellipse(4, 2, 8.6, 9.6, 0, 0, 6.283); g.fill();
+            g.fillStyle = '#19142a'; g.beginPath(); g.ellipse(5, 2, 2.4, 8, .1, 0, Math.PI * 2); g.fill();
             g.fillStyle = '#fff'; g.beginPath(); g.arc(1, -3, 3.6, 0, 6.283); g.fill(); g.beginPath(); g.arc(7.5, 6, 1.7, 0, 6.283); g.fill();
-            if (mo > 0.5 || tier >= 2) { g.strokeStyle = DP.stroke; g.lineWidth = 2.6; g.beginPath(); g.moveTo(-9, -15); g.quadraticCurveTo(2, -17, 11, -12); g.stroke(); }
+            if (mo > 0.5 || tier >= 2) { g.strokeStyle = DP.stroke; g.lineWidth = 2.6; g.beginPath(); g.moveTo(-18, -20); g.quadraticCurveTo(2, -16, 15, -4); g.lineTo(-9, -12); g.fillStyle = DP.head2; g.fill(); g.stroke(); }
           }
           g.restore();
           g.restore();
@@ -3097,7 +3281,7 @@ async function runShowdown(res) {
           if (tier === 3 && Math.random() < 0.45) E.bolt(mouth.x, mouth.y, aim.x, aim.y, { w: 4.5, ms: 120, branches: 2, col: [200, 160, 255] });
           E.burst(aim.x, aim.y, 4 + tier, { spd: [80, 320], life: [300, 620], s: [10, 22], col: fCol, col1: fCol1, g: -80 });
           E.embers(r0.left, r0.top, r0.width, r0.height, 2 + tier);
-          jitter(1 + (5 + tier * 1.5) * k); setDim(0.58 + 0.1 * Math.random());
+          jitter(1 + (3 + tier) * k);
         });
         jitter(0); D.mouth = 0.3; D.charge = 0; D.flame = 0; D.aim = null;
         const expPal = tier === 3 ? [[205, 130, 255], [90, 25, 210], [150, 240, 255]] : tier === 2 ? [[255, 195, 70], [220, 25, 15], [255, 235, 150]] : null;
@@ -3196,11 +3380,12 @@ async function runShowdown(res) {
         const sCol = tier === 3 ? [255, 232, 125] : tier === 2 ? [255, 195, 80] : [220, 240, 255];
         const sCol2 = tier === 3 ? [185, 115, 255] : tier === 2 ? [255, 80, 30] : [160, 200, 255];
         slashSpec.forEach(([a, off, d], si) => setTimeout(() => {
+          if (skipped()) return;
           E.slash(T.x + off * 0.6, T.y + off, a, tier === 3 ? 400 : tier === 2 ? 350 : 310, { ms: 460, w: tier === 3 ? 18 : tier === 2 ? 15 : 13, col: si % 2 && tier === 3 ? [140, 240, 255] : sCol });
           E.burst(T.x + off, T.y + off, 7 + tier * 2, { spd: [120, 400], life: [300, 580], s: [3, 7], col: sCol, col1: sCol2, g: 40 });
           if (tier === 3 && si % 2 === 0) E.bolt(T.x + rnd(-110, 110), Math.max(0, T.y - 240), T.x + off, T.y, { w: 6, ms: 250, branches: 3, col: [255, 235, 130] });
           hurt(tTile); if (d) shake(10 + tier * 2, 280);
-        }, skip ? 0 : d));
+        }, skipped() ? 0 : d));
         // Bank gracefully upward past the target while talon slashes finish!
         const exX = B.x + Math.cos(B.rot) * 260, exY = B.y + Math.sin(B.rot) * 140 - 200;
         const bx0 = B.x, by0 = B.y;
@@ -3523,7 +3708,7 @@ async function runShowdown(res) {
         claws.forEach((off, ci) => setTimeout(() => {
           E.slash(T.x + off * 0.7, T.y + off, -0.78, 330 + tier * 35, { ms: 460, w: 14 + tier * 2, col: ci % 2 && tier === 3 ? [195, 130, 255] : cCol });
           E.burst(T.x + off, T.y + off, 9 + tier * 2, { spd: [120, 420], life: [300, 620], s: [4, 9], col: [255, 255, 255], col1: cCol, g: 70 });
-        }, skip ? 0 : ci * 45));
+        }, skipped() ? 0 : ci * 45));
         if (tier === 3) {
           E.explosion(T.x, T.y, 1.5, [[145, 245, 255], [115, 50, 235], [255, 225, 125]]);
           for (let i = 0; i < 4; i++) E.bolt(T.x, T.y, T.x + rnd(-170, 170), T.y + rnd(-130, 130), { w: 4.5, ms: 260, branches: 2, col: [140, 248, 255] });
@@ -3989,7 +4174,7 @@ async function runShowdown(res) {
             await wait(big ? 200 : (tier === 3 ? 190 : 260));
           }
           punch(T.x, T.y, 1.06 + (tier - 1) * 0.025); popT(T.x, T.y, pen, tier === 3 ? '#ffe08a' : tier === 2 ? '#e0b8ff' : '#bcd8ff');
-          const r0 = tileRect(tTile); for (let i = 0; i < 8 + tier * 4; i++) setTimeout(() => { const a = { x: r0.left + rnd(0, r0.width), y: r0.top + rnd(0, r0.height) }, b = { x: r0.left + rnd(0, r0.width), y: r0.top + rnd(0, r0.height) }; E.bolt(a.x, a.y, b.x, b.y, { w: 3, ms: 140, branches: 1, col: bCol }); }, skip ? 0 : i * 65);
+          const r0 = tileRect(tTile); for (let i = 0; i < 8 + tier * 4; i++) setTimeout(() => { const a = { x: r0.left + rnd(0, r0.width), y: r0.top + rnd(0, r0.height) }, b = { x: r0.left + rnd(0, r0.width), y: r0.top + rnd(0, r0.height) }; E.bolt(a.x, a.y, b.x, b.y, { w: 3, ms: 140, branches: 1, col: bCol }); }, skipped() ? 0 : i * 65);
           E.smoke(T.x, T.y, 8 + tier * 3); scorch(tTile, 'rgba(10,14,40,.95)'); release(tgt.id);
           tween(700, (k) => { CL.a = 1 - k; CL.x += 3; CL.f *= 0.9; }).then(dropCloud);
           await wait(ti < shown.length - 1 ? 750 : 1300);
@@ -4178,7 +4363,7 @@ async function runShowdown(res) {
               ? [[-0.9, -28], [0.9, 28], [0, 0], [-1.57, 0], [-0.45, -18]]
               : [[-0.9, -22], [0.9, 22], [0, 0]];
           const slAccent = tier === 3 ? [195, 110, 255] : tier === 2 ? [255, 190, 55] : [255, 60, 60];
-          nSlashes.forEach(([a, o], i) => setTimeout(() => { E.slash(T.x + o * 0.6, T.y + o, a + (tier === 1 && i === 2 ? -1.57 : 0), 380 + tier * 25, { ms: 460, w: 17 + tier * 2, col: [255, 255, 255] }); E.slash(T.x + o * 0.6, T.y + o, a + (tier === 1 && i === 2 ? -1.57 : 0), 380 + tier * 25, { ms: 460, w: 7 + tier, col: slAccent }); }, skip ? 0 : i * 55));
+          nSlashes.forEach(([a, o], i) => setTimeout(() => { E.slash(T.x + o * 0.6, T.y + o, a + (tier === 1 && i === 2 ? -1.57 : 0), 380 + tier * 25, { ms: 460, w: 17 + tier * 2, col: [255, 255, 255] }); E.slash(T.x + o * 0.6, T.y + o, a + (tier === 1 && i === 2 ? -1.57 : 0), 380 + tier * 25, { ms: 460, w: 7 + tier, col: slAccent }); }, skipped() ? 0 : i * 55));
           await wait(tier === 3 ? 340 : tier === 2 ? 250 : 180); flash(tier === 3 ? '#e8c4ff' : '#fff', 0.55, 320); shake(18 + (tier - 1) * 4, 540); punch(T.x, T.y, 1.07 + (tier - 1) * 0.02); popT(T.x, T.y, pen, tier === 3 ? '#e0b8ff' : tier === 2 ? '#ffd27a' : '#e6ecff'); hurt(tTile); scorch(tTile, 'rgba(10,14,40,.5)'); E.smoke(T.x, T.y, 6); SND.play('impact'); SND.play('tear'); release(tgt.id);
           setTimeout(dropN, 1300);
           await wait(ti < shown.length - 1 ? 650 : 1500);
@@ -4555,7 +4740,7 @@ async function runShowdown(res) {
           E.ring(T.x, T.y, 300 + tier * 60, [255, 255, 255], 540, 9); E.smoke(T.x, T.y, 18 + tier * 4, { size: [40, 90] });
           if (tier === 3) {
             E.ring(T.x, T.y, 460, [255, 215, 130], 720, 10);
-            setTimeout(() => { if (!skip) { E.explosion(T.x, T.y, 1.8, [[255, 220, 130], [190, 70, 255], [150, 240, 255]]); SND.play('boom'); } }, 220);
+            setTimeout(() => { if (!skipped()) { E.explosion(T.x, T.y, 1.8, [[255, 220, 130], [190, 70, 255], [150, 240, 255]]); SND.play('boom'); } }, 220);
           }
           shake(24 + (tier - 1) * 6, 720); punch(T.x, T.y, 1.1 + (tier - 1) * 0.03, 460); popT(T.x, T.y, pen, tier === 3 ? '#f0b8ff' : tier === 2 ? '#9ae8ff' : '#ffc247', 300); hurt(tTile); scorch(tTile, 'rgba(30,10,0,.5)'); SND.play('boom'); SND.play('impact'); release(tgt.id);
           await wait(ti < shown.length - 1 ? 900 : 1500);
@@ -4579,17 +4764,15 @@ async function runShowdown(res) {
 // a dead heat: two creatures set off from the two ends of the table, meet in the middle and clash, then it is settled with a handshake
 async function runClash(res) {
   const W = window.innerWidth, H = window.innerHeight;
-  const pairs = [['🐉', '🐲'], ['🦅', '🦉'], ['🦁', '🐯'], ['🦈', '🐊']], pair = pairs[(st.round * 3 + res.row) % pairs.length];
+  const pairs = [['dragon', 'eagle'], ['wolf', 'kitsune'], ['katana', 'swords'], ['ice', 'comet']];
+  const pair = pairs[(st.round * 3 + res.row) % pairs.length];
   const tiles = [...document.querySelectorAll('.stage .tile[data-pid]')];
   const blocked = !!document.querySelector('.guide-ov, .avbig, .arov') || document.hidden || tiles.length < 2;
   if (reduceFx()) { atkHeld.delete('tie:' + res.row); return; }
   const fx = el('div', { class: 'atkfx' }); document.body.append(fx);
   const E = atkEngine(fx);
-  let skip = false;
-  fx.append(el('button', { type: 'button', class: 'atkskip', onclick: () => { skip = true; } }, t('atkSkip')));
+  const { tween, wait } = battleTimeline(fx, E);
   const cap = el('div', { class: 'atkcap' }, t('atkClash')); fx.append(cap);
-  const raf = () => new Promise((r) => requestAnimationFrame(r));
-  const tween = async (ms, fn) => { const t0 = E.now(); let prev = -1; for (;;) { await raf(); const k = skip ? 1 : Math.min(1, (E.now() - t0) / ms); if (k !== prev) fn(k); prev = k; if (k >= 1) break; } };
   const ease = (k) => (k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
   const mk = (css, html = '') => { const d = el('i', { class: 'atkbit' }); d.style.cssText = css; if (html) d.innerHTML = html; fx.append(d); return d; };
   const anim = (n, f, o) => { try { return n.animate(f, o); } catch { return null; } };
@@ -4604,8 +4787,14 @@ async function runClash(res) {
   const spark = (x, y, n, cols, spd = 180, life = 700, size = [4, 9]) => E.burst(x, y, n, { spd: [spd * 0.4, spd * 1.3], life: [life * 0.6, life * 1.2], s: [size[0], size[1] * 1.8], col: [255, 230, 160], col1: [255, 110, 30], g: 80 });
   const ring = (x, y, col, sz = 140, ms = 560) => E.ring(x, y, sz * 1.15, [255, 235, 180], ms, 7);
   const shakeAll = () => { try { document.getElementById('app')?.animate([{ transform: 'none' }, { transform: 'translate(-8px,5px)' }, { transform: 'translate(8px,-4px)' }, { transform: 'translate(-5px,3px)' }, { transform: 'translate(3px)' }, { transform: 'none' }], { duration: 440 }); } catch {} };
-  const cx = onTable ? feltRect.left + feltRect.width / 2 : W / 2;
-  const cy = onTable ? feltRect.top + feltRect.height / 2 : H * 0.46;
+  const cx = W / 2, cy = H * .5;
+  // Use the same illustrated summons as the main attacks, facing each other.
+  const duel = { ax: -80, ay: cy, bx: W + 80, by: cy, s: .5 };
+  const stopDuel = E.layer((g) => {
+    paintFuseAgent(g, pair[0], duel.ax, duel.ay, 0, duel.s, E.now());
+    g.translate(duel.bx, duel.by); g.scale(-1, 1);
+    paintFuseAgent(g, pair[1], 0, 0, 0, duel.s, E.now());
+  });
   SND.play('roar');
   try {
     let first = null, last = null;
@@ -4616,8 +4805,6 @@ async function runClash(res) {
       anim(first, [{ boxShadow: '0 0 0 0 rgba(255,207,64,0)' }, { boxShadow: '0 0 0 4px rgba(255,207,64,.95), 0 0 46px rgba(255,207,64,.8)', offset: .4 }, { boxShadow: '0 0 0 0 rgba(255,207,64,0)' }], { duration: 800 });
       anim(last, [{ boxShadow: '0 0 0 0 rgba(255,207,64,0)' }, { boxShadow: '0 0 0 4px rgba(255,207,64,.95), 0 0 46px rgba(255,207,64,.8)', offset: .4 }, { boxShadow: '0 0 0 0 rgba(255,207,64,0)' }], { duration: 800 });
       cap.classList.add('on');
-      const a = mk('font-size:72px;line-height:1;filter:drop-shadow(0 8px 12px rgba(0,0,0,.55))', pair[0]);
-      const b = mk('font-size:72px;line-height:1;filter:drop-shadow(0 8px 12px rgba(0,0,0,.55))', pair[1]);
       const fr0 = first.getBoundingClientRect(), lr0 = last.getBoundingClientRect();
       const ax0 = onTable ? fr0.left + fr0.width / 2 : W * 0.18, ay0 = onTable ? fr0.top + fr0.height / 2 : docY(first) - scrollNow;
       const bx0 = onTable ? lr0.left + lr0.width / 2 : W * 0.82, by0 = onTable ? lr0.top + lr0.height / 2 : H + 60;
@@ -4627,34 +4814,37 @@ async function runClash(res) {
         follow(docY(first) + (midY - docY(first)) * e, 0.2);   // the screen travels from the top of the table to its middle
         const ax = ax0 + (cx - 34 - ax0) * e, ay = Math.max(40, ay0 + (cy - ay0) * e) + Math.sin(k * 8) * 10;
         const bx = bx0 + (cx + 34 - bx0) * e, by = by0 + (cy - by0) * e + Math.sin(k * 8 + 2) * 10;
-        a.style.transform = `translate(${ax - 36}px,${ay - 36}px) scale(${(0.5 + 0.6 * Math.min(1, k * 3)).toFixed(2)})`;
-        b.style.transform = `translate(${bx - 36}px,${by - 36}px) scaleX(-1) scale(${(0.5 + 0.6 * Math.min(1, k * 3)).toFixed(2)})`;
+        Object.assign(duel, { ax, ay, bx, by, s: .5 + Math.min(1, k * 3) * .72 });
         if (Math.random() < 0.6) { spark(ax, ay + 8, 1, ['#ffd23f', '#ff9a1f'], 30, 450, [6, 12]); spark(bx, by + 8, 1, ['#9fd2ff', '#fff'], 30, 450, [6, 12]); }
       });
-      // the clash
+      stopDuel(); attackBreak(E, cx, cy, '#ffd369', 2);
       SND.play('clash');
       const flash = mk('inset:0;width:100vw;height:100vh;background:#fff'); anim(flash, [{ opacity: .4 }, { opacity: 0 }], { duration: 320, fill: 'forwards' });
       E.freeze(90); E.explosion(cx, cy, 1.5); E.ring(cx, cy, 300, [160, 210, 255], 560, 8); for (let i = 0; i < 3; i++) E.bolt(cx + (Math.random() - 0.5) * 60, cy + (Math.random() - 0.5) * 60, cx + (Math.random() - 0.5) * 360, cy + (Math.random() - 0.5) * 360, { w: 5, ms: 340, branches: 2 }); shakeAll();
-      const word = mk('font:900 46px system-ui;color:#fff;letter-spacing:2px;-webkit-text-stroke:2px #b8780a;text-shadow:0 0 24px #ffd23f, 0 4px 0 #b8780a;white-space:nowrap', 'CLASH!');
+      const word = mk('font:900 italic clamp(28px,8vmin,46px) Inter,sans-serif;color:white;text-shadow:0 3px 0 #a16810,0 0 18px #ffa923;white-space:nowrap;width:200px;text-align:center;z-index:9');
+      word.textContent = t('tie');
       anim(word, [{ transform: `translate(${cx - 100}px,${cy - 120}px) scale(.2) rotate(-8deg)`, opacity: 0 }, { transform: `translate(${cx - 100}px,${cy - 120}px) scale(1.25) rotate(-4deg)`, opacity: 1, offset: .35 }, { transform: `translate(${cx - 100}px,${cy - 130}px) scale(1) rotate(-4deg)`, opacity: 1, offset: .75 }, { transform: `translate(${cx - 100}px,${cy - 150}px) scale(1.05)`, opacity: 0 }], { duration: 1100, fill: 'forwards' });
-      a.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400, delay: 200, fill: 'forwards' }); b.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400, delay: 200, fill: 'forwards' });
-      await new Promise((r) => setTimeout(r, skip ? 0 : 650));
+      await wait(650);
       // settled: a handshake and a gold pulse over the whole table (or center felt)
       const hs = mk('font-size:64px;line-height:1', '🤝'); anim(hs, [{ transform: `translate(${cx - 32}px,${cy}px) scale(.2)`, opacity: 0 }, { transform: `translate(${cx - 32}px,${cy - 20}px) scale(1.2)`, opacity: 1, offset: .4 }, { transform: `translate(${cx - 32}px,${cy - 60}px) scale(1)`, opacity: 0 }], { duration: 1000, fill: 'forwards' });
       spark(cx, cy, 16, ['#ffd23f', '#ff8fb8', '#7be08f', '#9fd2ff'], 200, 1100, [5, 9]);
       document.querySelectorAll('.stage .tile, .stage.armode .arfelt').forEach((n) => anim(n, [{ boxShadow: '0 0 0 0 rgba(255,207,64,0)' }, { boxShadow: '0 0 0 3px rgba(255,207,64,.85), 0 0 26px rgba(255,207,64,.55)', offset: .4 }, { boxShadow: '0 0 0 0 rgba(255,207,64,0)' }], { duration: 900 }));
       SND.play('tie');
-      await new Promise((r) => setTimeout(r, skip ? 0 : 700));
+      await wait(700);
     } else {   // a screen is in the way: a quick clash across the foreground
       cap.remove();
-      const a = mk('font-size:64px;line-height:1', pair[0]), b = mk('font-size:64px;line-height:1', pair[1]);
-      await tween(700, (k) => { const e = ease(k); a.style.transform = `translate(${-60 + (cx - 30 + 60) * e}px,${H * 0.3}px)`; b.style.transform = `translate(${W + 60 - (W + 60 - cx - 30) * e}px,${H * 0.3}px) scaleX(-1)`; });
+      await tween(700, (k) => {
+        const e = ease(k);
+        duel.ax = -60 + (cx + 30) * e; duel.bx = W - duel.ax;
+        duel.ay = duel.by = H * .3 + 32; duel.s = 1;
+      });
+      stopDuel();
       SND.play('clash'); ring(cx, H * 0.3 + 32, '#fff', 160, 500); spark(cx, H * 0.3 + 32, 22, ['#ffd23f', '#fff', '#9fd2ff'], 220); shakeAll();
-      a.remove(); b.remove(); SND.play('tie');
-      await new Promise((r) => setTimeout(r, skip ? 0 : 500));
+      SND.play('tie');
+      await wait(500);
     }
   } catch (e) { /* the verdict follows anyway */ }
-  await new Promise((r) => setTimeout(r, skip ? 0 : 300)); E.stop(); fx.remove();
+  await wait(300); E.stop(); fx.remove();
   atkHeld.delete('tie:' + res.row);
   { const y = window.scrollY; if (st) render(); window.scrollTo(0, y); }   // now the verdict chip and the results list may show
 }
@@ -4683,6 +4873,7 @@ function showResult(r, view, elapsed = 0) {
   const late = plan ? 1500 + plan.end : 1500;   // a phone that hears late still gets the strike while the table is turning over
   const showdown = !r.tie && r.losers.length && elapsed < late && !reduceFx();
   const clashing = r.tie && elapsed < late && !reduceFx() && r.entries.length >= 2;
+  if (showdown) SND.loadSamples(ATK_SAMPLES); // decode during the flip, before the opening sound
   if (plan || showdown || clashing) arSetBusy(true, (plan ? plan.end : 0) + 16000);   // background loops hold still for the show
   if (r.tie && !clashing) sched(() => SND.play('tie'), at(380 + cas));
   else if (!showdown && !clashing) sched(() => SND.play('tear'), at(520 + cas));   // with a showdown the tear happens when the creature lands

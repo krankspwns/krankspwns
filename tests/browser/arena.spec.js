@@ -269,3 +269,43 @@ test('calling the losers on a landscape phone is one full-screen panel with ever
   await expect(page.locator('.stage.arland .arena.docked')).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('12-seat landscape reveal and attack keep the hand, spotlight, target and penalty in view', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.setViewportSize({ width: 568, height: 320 });
+  await page.goto('/reckoning.html');
+  await page.evaluate(() => {
+    clearTimeout(timer); rtClose(); session = null; render = () => {};
+    ui.calm = false; ui.table = true; SND.setMode(0);
+    const entries = Array.from({ length: 12 }, (_, i) => ({
+      id: 'p' + i, name: 'Player ' + i,
+      cards: i === 0 ? ['QS', 'KS', 'AS'] : i === 11 ? ['2D', '5H', '8C'] : ['8D', '8H', 'JC'],
+      hand: i === 0 ? 'royal' : i === 11 ? 'none' : 'pair',
+    }));
+    const res = { row: 3, entries, penalty: 10, losers: ['p11'] };
+    st = {
+      code: 'TEST', round: 1, phase: 'dealt', meId: 'p0', settings: {}, currentRow: 3, rowResults: [res],
+      players: entries.map(e => ({ ...e, ready: true, avatar: 'fox',
+        board: ['3H', '3D', '4H', '4D', ...e.cards].map(c => ({ c, up: true })) })),
+    };
+    stageRow = 3; atkHeld.add('p11'); app.dataset.screen = 'stage';
+    revealPlan = planReveal(res, st, null, 1100);
+    app.replaceChildren(stagePanel(st.players));
+  });
+  for (const sel of ['.arhand', '.arwhole', '.arfelt.live', '.arspot-stage', '.arskip']) {
+    await expect(page.locator(sel)).toBeInViewport({ ratio: .99 });
+  }
+  const spot = await page.locator('.arspot-stage').boundingBox();
+  expect(spot.x + spot.width).toBeLessThan(568 - 56);
+  await page.evaluate(() => {
+    arCancelReveal(); ATK_STYLES.fill('dragon');
+    app.replaceChildren(stagePanel(st.players));
+    runShowdown(st.rowResults[0]);
+  });
+  await expect(page.locator('.battle-title strong')).toHaveText('Jade Dragon');
+  await expect(page.locator('.atk-target')).toHaveText('Player 11');
+  await expect(page.locator('.atk-score')).toHaveText('×10');
+  await expect(page.locator('.atk-score')).toBeInViewport({ ratio: .99 });
+  await expect(page.locator('.tile.lose')).toHaveAttribute('data-pid', 'p11');
+  await expect(page.locator('.atkfx')).toHaveCount(0);
+});
