@@ -41,11 +41,17 @@ test('Crown Clash branding follows language without changing the game route',asy
   await page.goto('/?games=1');
   await page.getByRole('link',{name:/Crown Clash/}).click();
   await expect(page).toHaveURL(/\/reckoning\.html$/);
-  for(const [lang,title] of [['en','Crown Clash'],['zh','王冠对决'],['zht','王冠對決']]){
-    await page.evaluate(lang=>setLang(lang),lang);
+  const languageMenu=page.locator('#langDd');
+  for(const [option,title] of [[/English$/,'Crown Clash'],[/简体中文$/,'王冠对决'],[/繁體中文$/,'王冠對決']]){
+    await languageMenu.getByRole('button').click();
+    await languageMenu.getByRole('menuitemradio',{name:option}).click();
+    await expect(page).toHaveURL(/\/reckoning\.html$/);
     await expect(page).toHaveTitle(title);
     await expect(page.locator('#h1')).toHaveText(title);
     expect(await page.evaluate(()=>t('sbPlay'))).toContain('Crown Clash');
   }
-  await page.reload();await expect(page).toHaveTitle('王冠對決');
+  await page.reload();
+  await expect(page).toHaveTitle('王冠對決');
+  await expect(page.locator('#h1')).toHaveText('王冠對決');
+  await expect(page).toHaveURL(/\/reckoning\.html$/);
 });

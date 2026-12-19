@@ -459,25 +459,31 @@ test("the glowing line leads to the nearest job by itself, moves on when it is d
   const f = await fixture(browser, 390, "3d");
   await openMuseum(f);
   const me = () => mem(f.h.code).players.find((p) => p.id === f.h.meId);
-  const guide = () => f.page.locator("#museum-map").evaluate((c) => c.__map.guideTo && c.__map.guideTo.label);
-  const r = mem(f.h.code), p = me();
+  // Both renderers expose the target coordinates; only 3D stores a label.
+  const guide = () => f.page.locator("#museum-map").evaluate((canvas) => {
+    const target = canvas.__map?.guideTo;
+    return target ? { x: target.x, y: target.y } : null;
+  });
+  const point = ({ x, y }) => ({ x, y });
+  const p = me();
   const [a, b, c] = R.W.STATIONS.slice(0, 3);
   p.jobs = [a, b, c].map((s) => ({ ...s, id: randomUUID(), station: s.id, done: false }));
-  at(p, { x: a.x + 120, y: a.y + 40 });
+  const start = { x: a.x + 120, y: a.y + 40 };
+  const [next, other] = [b, c].sort((l, r) => R.W.distance(start, l) - R.W.distance(start, r));
+  at(p, start);
   await f.page.evaluate(() => { document.getElementById("museum-map").__map.me = null; });
   // nobody chose anything, yet the line already leads to the nearest unfinished job
-  await expect.poll(guide).toBe(a.name);
+  await expect.poll(guide).toEqual(point(a));
   // finishing it sends the line to the next one
   p.jobs[0].done = true;
-  await expect.poll(guide).not.toBe(null);
+  await expect.poll(guide).toEqual(point(next));
   // choosing a different job takes over, "Guide Me" gives control back
   await f.page.getByRole("button", { name: "Your Jobs", exact: true }).click();
-  await f.page.locator(".job-tile").nth(2).click();
-  await expect.poll(guide).toBe(p.jobs[2].name);
+  await f.page.locator(".job-tile").filter({ hasText: other.name }).click();
+  await expect.poll(guide).toEqual(point(other));
   await f.page.getByRole("button", { name: "Your Jobs", exact: true }).click();
   await f.page.getByRole("button", { name: "Guide Me Automatically", exact: true }).click();
-  await expect.poll(guide).not.toBe(null);
-  void r;
+  await expect.poll(guide).toEqual(point(next));
   await f.context.close();
 });
 
