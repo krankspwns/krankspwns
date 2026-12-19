@@ -274,17 +274,6 @@ function boardEl(board, mine, pid) {
         el('b', {}, t('rowN', { n: rowIdx + 1 }) + ' · ' + t('rule' + (rowIdx + 1))), tipArt(rowIdx), el('p', { class: 'tnote' }, t('tip' + (rowIdx + 1))), el('p', { class: 'tj' }, t('tipJoker')), el('p', { class: 'tp' }, '✦ ' + t('tipPrime' + (rowIdx + 1))),
         el('button', { type: 'button', class: 'ghost', onclick: () => { tipRow = null; render(); } }, t('tipClose'))));
     }
-    if (mine && dealt && activePlayers().every((p) => p.ready)) {
-      const cards = board.slice(i - n, i).filter(Boolean);
-      const up = cards.length > 0 && cards.every((c) => c.up);   // already face up -> offer to flip back down
-      if (st.isHost) {   // host only: open / close this row for everyone, on the left
-        const start = i - n;
-        const everyoneUp = activePlayers().every((pl) => pl.board.slice(start, start + n).every((c) => c && c.up));
-        rw.append(el('button', { class: 'ghost rowbtn hostbtn', title: everyoneUp ? t('closeAllTip') : t('openAllTip'),
-          onclick: () => act('flipRowAll', { row: rowIdx, up: !everyoneUp }) }, everyoneUp ? t('closeAll') : t('openAll')));
-      }
-      rw.append(el('button', { class: 'ghost rowbtn', title: up ? t('flipDownTip') : t('flipUpTip'), onclick: () => act('flipRow', { row: rowIdx, up: !up }) }, up ? t('flipDown') : t('flipUp')));
-    }
     wrap.append(rw);
   }
   return wrap;

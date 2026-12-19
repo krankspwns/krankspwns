@@ -81,7 +81,12 @@ const post = (b) => call('POST', b, {});
   v = (await post({ action: 'flipRow', code: room.code, pid: rp[0], row: 0, up: true })).j;
   assert.ok(v.players[0].board[0].up && !v.players[0].board[1].up, 'a player can turn over their own current row');
   assert.equal(v.rowResults.length, 0, 'one player alone opening a row is not enough');
-  v = (await post({ action: 'flipRow', code: room.code, pid: rp[0], row: 0, up: false })).j;
+  for (const action of ['flip', 'flipRow', 'flipRowAll']) {
+    assert.equal((await post({ action, code: room.code, pid: rp[0], slot: 0, row: 0, up: false })).s, 409, action + ' cannot hide a revealed card');
+  }
+  const duplicateReady = (await post({ action: 'ready', code: room.code, pid: rp[0], ready: true })).j;
+  assert.ok(duplicateReady.players[0].board[0].up);
+  assert.deepEqual(duplicateReady.allReady, done.allReady, 'duplicate Ready cannot reset the round');
   // host opens each row in turn
   const sizes = [1, 1, 2, 3];
   let start = 0;
@@ -96,12 +101,10 @@ const post = (b) => call('POST', b, {});
     start += sizes[row];
   }
   assert.equal(v.currentRow, 4, 'all four rows done');
-  // results stay for the whole round, even if cards are turned back over
-  v = (await post({ action: 'flipRowAll', code: room.code, pid: rp[0], row: 3, up: false })).j;
-  assert.ok(v.players.every(pl => pl.board.slice(4).every(x => !x.up)), 'host closed row 4 for everyone');
-  assert.equal(v.rowResults.length, 4, 'results persist after closing');
+  assert.equal((await post({ action: 'flipRowAll', code: room.code, pid: rp[0], row: 3, up: false })).s, 409);
   v = (await post({ action: 'flipRowAll', code: room.code, pid: rp[0], row: 3, up: true })).j;
-  assert.equal(v.rowResults.length, 4, 'reopening does not duplicate the result');
+  assert.ok(v.players.every(pl => pl.board.every(x => x.up)));
+  assert.equal(v.rowResults.length, 4, 'repeat reveal does not duplicate the result');
   // joining while the game is in progress (everyone ready): watch only, then dealt in next round
   const watch = (await post({ action: 'join', code: room.code, name: 'Watcher' })).j;
   assert.equal(watch.players.find(pl => pl.id === watch.meId).spectator, true, 'joiner is a spectator');
@@ -323,12 +326,31 @@ const post = (b) => call('POST', b, {});
   }
   // ---- predictions: name who will lose a row, earn points when right ----
   globalThis.__predOff = false;
+  {
+    const a = (await post({ action: 'create', name: 'Quick' })).j;
+    const b = (await post({ action: 'join', code: a.code, name: 'Second' })).j;
+    const deal = (await post({ action: 'deal', code: a.code, pid: a.meId })).j;
+    const layout = deal.hand.slice().reverse();
+    await post({ action: 'place', code: a.code, pid: a.meId, slot: 0, card: layout[0] });
+    const ready = { action: 'ready', code: a.code, pid: a.meId, ready: true };
+    assert.equal((await post({ ...ready, layout: layout.slice(1) })).s, 400);
+    assert.equal((await post({ ...ready, layout: Array(7).fill(layout[0]) })).s, 400);
+    const placed = (await post({ ...ready, layout })).j;
+    assert.deepEqual(placed.players[0].board.map(c => c.c), layout);
+    assert.equal(placed.predWin, null, 'wait for all humans');
+    const hand = (await call('GET', null, { code: a.code, pid: b.meId })).j.hand;
+    globalThis.__rooms.get(a.code).deadline = Date.now() - 5;
+    const opened = (await post({ ...ready, pid: b.meId, layout: hand })).j;
+    assert.equal(opened.predWin.from, opened.allReady.at, 'guessing starts on final Ready even in deadline grace');
+    assert.equal(opened.predWin.until - opened.predWin.from, opened.settings.predSec * 1000);
+    assert.ok(opened.players[0].board.every(c => c.c === '?'));
+  }
   const pa = (await post({ action: 'create', name: 'PA' })).j, pb = (await post({ action: 'join', code: pa.code, name: 'PB' })).j, pc = (await post({ action: 'join', code: pa.code, name: 'PC' })).j;
   await post({ action: 'deal', code: pa.code, pid: pa.meId });
   assert.equal((await post({ action: 'predict', code: pa.code, pid: pa.meId, row: 0, target: pb.meId })).s, 409, 'no guessing before everyone is ready');
   const proom = globalThis.__rooms.get(pa.code);
   for (const pl of proom.players) { pl.board = Array(7).fill(null).map((_, i) => ({ c: 'x', up: false })); pl.hand = []; pl.ready = true; }
-  proom.allReady = { id: pa.meId, name: 'PA', at: Date.now() + 800 };   // the guessing window opens 2.5 s after the last ready
+  proom.allReady = { id: pa.meId, name: 'PA', at: Date.now() + 3000 };   // beyond the clock skew allowance
   proom.bonus = { [pc.meId]: 5 };
   const setRow = (cards) => { proom.players.forEach((pl, i) => { pl.board[0].c = cards[i]; }); };
   setRow(['KS', '3H', 'AD']);   // row 1: lowest card loses -> PB

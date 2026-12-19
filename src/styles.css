@@ -619,6 +619,14 @@
   @keyframes zapglow { from { opacity: .45; } to { opacity: .9; } }   /* the rim of the hole still smoulders */
   .e-claws .endc { filter: grayscale(.45) brightness(.8); } .e-cracked .endc { filter: grayscale(.4) brightness(.62); }
   .e-bitten .endc { filter: saturate(.9) brightness(.95); }
+  .e-bitten .pip { translate: -20% 0; }
+  /* Show the missing paper on contact, even when the strike is skipped. */
+  .tcard.end.e-bitten.tearing { animation: none; }
+  .tcard.end.e-bitten.tearing.hitin { animation: bitepull .32s ease-out; }
+  @keyframes bitepull {
+    30% { transform: translate(9%, -3%) rotate(5deg); }
+    66% { transform: translate(-3%, 1%) rotate(-2deg); }
+  }
   .e-vapor .endc { filter: saturate(.7) brightness(1.1) hue-rotate(110deg); } .e-vapor .tfg { animation: lavapulse 1.1s ease-in-out infinite alternate; }
   .tcard.e-sliced .sp { position: absolute; inset: 0; filter: drop-shadow(0 0 .7px rgba(255,255,255,.95)) drop-shadow(0 2px 3px rgba(0,0,0,.55)); }
   .tcard.e-sliced .sp .card.half { position: absolute; inset: 0; filter: grayscale(.4) brightness(.9); box-shadow: none; animation: none !important; }

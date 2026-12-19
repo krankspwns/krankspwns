@@ -1,6 +1,7 @@
 // ---- optimistic actions: the board updates instantly, the server confirms in the background ----
 let pending = 0, queue = Promise.resolve(), best = null, failed = false;
 
+let queuedLayout = null;
 function predict(action, x) {
   const next = structuredClone(st);
   const me = next.players.find((p) => p.id === next.meId);
@@ -26,20 +27,20 @@ function predict(action, x) {
       me.board[x.slot] = null;
       return next;
     case 'flip':
-      if (!me.board[x.slot]) return null;
+      if (!me.board[x.slot] || (me.board[x.slot].up && next.players.every(p => p.spectator || p.ready))) return null;
       me.board[x.slot].up = !me.board[x.slot].up;
       return next;
     case 'flipRow': {
-      if (!next.players.filter((p) => !p.spectator).every((p) => p.ready)) return null;
+      if (!x.up || !next.players.every(p => p.spectator || p.ready)) return null;
       const start = ROWS.slice(0, x.row).reduce((a, n) => a + n, 0);
-      for (let i = start; i < start + ROWS[x.row]; i++) if (me.board[i]) me.board[i].up = !!x.up;
+      for (let i = start; i < start + ROWS[x.row]; i++) if (me.board[i]) me.board[i].up = true;
       return next;
     }
     // Other players' hidden card identities arrive with the server response.
     // Predicting this reveal flips placeholders, then replaces them mid-animation.
     case 'flipRowAll': return null;
     case 'ready':
-      if (x.ready && !me.board.every(Boolean)) return null;
+      if (x.ready && (me.ready || !me.board.every(Boolean))) return null;
       if (!x.ready && next.players.filter((p) => !p.spectator).every((p) => p.ready)) return null;   // game in progress
       me.ready = !!x.ready;
       if (me.ready) me.board.forEach((c) => c && (c.up = false));
@@ -57,13 +58,26 @@ function act(action, extra = {}) {
   err = '';
   if (action === 'ready') SND.play(extra.ready ? 'ready' : 'unready'); else if (ACT_SOUND[action]) SND.play(ACT_SOUND[action]);
   const next = st && predict(action, extra);
+  // Ready sends the final layout in place of unsent setup moves. An
+  // in-flight request still completes first, with normal retry/recovery.
+  let batch = null;
+  if (queuedLayout && (queuedLayout.owner !== mine || queuedLayout.round !== extra.round)) queuedLayout = null;
+  if (next && ['place', 'move', 'unplace'].includes(action)) {
+    batch = queuedLayout ||= { owner: mine, round: extra.round, sentWithReady: false };
+  } else {
+    if (queuedLayout && next && action === 'ready' && extra.ready) {
+      extra.layout = next.players.find(p => p.id === next.meId).board.map(cell => cell.c);
+      queuedLayout.sentWithReady = true;
+    }
+    queuedLayout = null;
+  }
   if (next) { diffFx(st, next); st = next; render(); }
   if (action === 'deal') showBusy(t('dealing'));   // no optimistic preview for a deal: show that something is happening
   pending++;
   // Requests go out one at a time, in order, so quick successive moves can't overtake each other.
   queue = queue
     .then(async () => {
-      if (session !== mine || failed) return;
+      if (session !== mine || failed || batch?.sentWithReady) return;
       try {
         const j = await api(action, { ...extra, ...mine });
         if (session !== mine) return;
@@ -73,6 +87,7 @@ function act(action, extra = {}) {
     })
     .then(async () => {
       if (session !== mine || --pending > 0) return;
+      queuedLayout = null;
       let j = best; best = null;
       if (failed) {   // something was rejected: pull the real state so the screen can't drift
         failed = false;

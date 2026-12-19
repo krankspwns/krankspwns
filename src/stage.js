@@ -153,30 +153,6 @@ function endTex(kind) {
     og.save(); og.filter = 'blur(.7px)'; og.drawImage(ch, 0, 0); og.restore();
     // keep both rank corners clean
     for (const g2 of [og, gg]) { g2.save(); g2.globalCompositeOperation = 'destination-out'; for (const [cx, cy] of [[22, 34], [CW - 22, CH - 34]]) { const cg = g2.createRadialGradient(cx, cy, 18, cx, cy, 50); cg.addColorStop(0, 'rgba(0,0,0,1)'); cg.addColorStop(1, 'rgba(0,0,0,0)'); g2.fillStyle = cg; g2.fillRect(0, 0, CW, CH); } g2.restore(); }
-  } else if (kind === 'bitten') {
-    const cx = 236, cy = 128, rx = 86, ry = 70, N = 30;   // the jaw: an ellipse whose centre sits off the right edge
-    const edge = (a, grow = 0) => { const t = (a / 6.2832) * N + 0.35 * Math.sin(a * 7), fr = t - Math.floor(t), k = Math.floor(t), amp = 3 + 11 * nzHash(k, 3, 41), sk = 0.3 + 0.4 * nzHash(k, 5, 43); const saw = (fr < sk ? fr / sk : (1 - fr) / (1 - sk)) * amp, wob = 7 * nzF(Math.cos(a) * 1.6 + 3, Math.sin(a) * 1.6 + 3, 47) - 3.5; return [cx + Math.cos(a) * (rx + saw + wob + grow), cy + Math.sin(a) * (ry + (saw + wob) * 0.8 + grow)]; };
-    const outline = (g, grow) => { g.beginPath(); for (let i = 0; i <= 360; i++) { const [x, y] = edge(i / 360 * 6.2832, grow); i ? g.lineTo(x, y) : g.moveTo(x, y); } g.closePath(); };
-    // wet, darker paper soaking out from the bite
-    og.save(); outline(og, 26); og.clip(); const wet = og.createRadialGradient(cx, cy, rx * 0.8, cx, cy, rx + 30); wet.addColorStop(0, 'rgba(30,70,120,.4)'); wet.addColorStop(1, 'rgba(30,70,120,0)'); og.fillStyle = wet; og.fillRect(0, 0, CW, CH); og.restore();
-    // the shadow of the torn lip, then the cut itself
-    og.save(); og.filter = 'blur(3px)'; og.strokeStyle = 'rgba(10,20,35,.55)'; og.lineWidth = 7; outline(og, 3); og.stroke(); og.restore();
-    mg.globalCompositeOperation = 'destination-out'; outline(mg, 0); mg.fill(); mg.globalCompositeOperation = 'source-over';
-    og.strokeStyle = 'rgba(255,255,255,.9)'; og.lineWidth = 1.6; outline(og, 1.4); og.stroke();   // the bright torn paper edge
-    for (let i = 0; i < 70; i++) { const a = 1.6 + rnd() * 3.1, [x, y] = edge(a, 1), l = 2 + rnd() * 5; og.strokeStyle = 'rgba(255,255,255,.7)'; og.lineWidth = 0.7; og.beginPath(); og.moveTo(x, y); og.lineTo(x - Math.cos(a) * l + (rnd() - 0.5) * 2, y - Math.sin(a) * l + (rnd() - 0.5) * 2); og.stroke(); }
-    // the other row of teeth: triangular punctures just outside the bite
-    for (let i = 0; i < 9; i++) {
-      const a = 1.95 + i * 0.27 + (rnd() - 0.5) * 0.08, [x, y] = edge(a, 16 + rnd() * 6), sz = 2.6 + rnd() * 2.2, ang = a + Math.PI;
-      if (x < 4 || y < 4 || y > CH - 60) continue;
-      const tri = (g, k) => { g.beginPath(); g.moveTo(x + Math.cos(ang) * sz * 1.4 * k, y + Math.sin(ang) * sz * 1.4 * k); g.lineTo(x + Math.cos(ang + 2.3) * sz * k, y + Math.sin(ang + 2.3) * sz * k); g.lineTo(x + Math.cos(ang - 2.3) * sz * k, y + Math.sin(ang - 2.3) * sz * k); g.closePath(); };
-      og.save(); og.filter = 'blur(1.5px)'; og.fillStyle = 'rgba(15,25,40,.4)'; tri(og, 1.8); og.fill(); og.restore();
-      mg.globalCompositeOperation = 'destination-out'; tri(mg, 1); mg.fill(); mg.globalCompositeOperation = 'source-over';
-    }
-    // a few small tears running from the bite into the card
-    for (const a of [2.3, 3.0, 3.75]) { const [x, y] = edge(a, 0); crackTree(og, null, x, y, a + Math.PI + (rnd() - 0.5) * 0.4, 46, 1.3, 1); }
-    // water: beads clustered round the bite and two drips running down
-    for (let i = 0; i < 16; i++) { const a = 1.7 + rnd() * 2.9, [x, y] = edge(a, 10 + rnd() * 34), r = 2 + rnd() * 4.5; if (x < 4 || y > CH - 8) continue; const dg = og.createRadialGradient(x - r * 0.3, y - r * 0.35, 0, x, y, r); dg.addColorStop(0, 'rgba(255,255,255,.95)'); dg.addColorStop(0.35, 'rgba(200,230,255,.4)'); dg.addColorStop(1, 'rgba(25,70,140,.5)'); og.fillStyle = dg; og.beginPath(); og.ellipse(x, y, r * 0.85, r, 0, 0, 6.283); og.fill(); }
-    for (const a of [2.15, 2.6]) { const [x, y] = edge(a, 2); const len = 40 + rnd() * 30, gr = og.createLinearGradient(0, y, 0, y + len); gr.addColorStop(0, 'rgba(40,90,160,.45)'); gr.addColorStop(1, 'rgba(40,90,160,0)'); og.fillStyle = gr; og.beginPath(); og.moveTo(x - 2.5, y); og.quadraticCurveTo(x - 1, y + len * 0.6, x, y + len); og.quadraticCurveTo(x + 1, y + len * 0.6, x + 2.5, y); og.fill(); og.fillStyle = 'rgba(220,240,255,.85)'; og.beginPath(); og.arc(x, y + len - 2, 2.6, 0, 6.283); og.fill(); }
   } else if (kind === 'frozen') {
     // the card sealed in a block of clear ice: thicker (bluer) toward the edges, a bevelled glassy rim, milky patches, frost
     // feathering in from the sides, fractures from a knock, trapped air bubbles and icicles hanging off the bottom
@@ -487,10 +463,35 @@ function foldedCard(id, animate, as, cascade) {
   if (cascade) box.style.setProperty('--cd', cascade + 'ms');
   return box;
 }
+// The teeth cut through the whole card, including its face, corner shine
+// and overlays. One outline drives both the cut and the exposed paper edge.
+const BITE_EDGE = [[100, 16], [82, 15], [88, 22], [66, 22], [76, 29],
+  [55, 33], [68, 38], [51, 46], [66, 48], [54, 59], [74, 56],
+  [68, 67], [86, 62], [85, 72], [100, 69]];
+const BITE_CLIP = 'polygon(0 0, 100% 0, ' + BITE_EDGE.map(([x, y]) => x + '% ' + y + '%').join(', ') + ', 100% 100%, 0 100%)';
+const BITE_LINE = BITE_EDGE.map(([x, y]) => x + ',' + y).join(' ');
+function bittenCard(id, as, animate) {
+  const card = cardEl(id, { as });
+  card.classList.add('endc');
+  const edge = el('div', { class: 'tfx', 'aria-hidden': 'true' });
+  edge.innerHTML = `<svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none">
+    <g fill="none" stroke-linejoin="round">
+      <polyline points="${BITE_LINE}" stroke="#295484" stroke-width="11" opacity=".23"/>
+      <polyline points="${BITE_LINE}" stroke="#133651" stroke-width="5"/>
+      <polyline points="${BITE_LINE}" stroke="#d6fbff" stroke-width="2"/>
+    </g>
+    <path fill="#143550" d="M82 15L70 8L78 16 M66 22L53 15L63 23 M54 59L43 66L55 62 M68 67L59 79L71 66 M85 72L81 76L86 72"/>
+    <path fill="#245576" d="M52 25L59 29L51 30Z M44 35L51 39L43 41Z M44 53L50 53L44 58Z M55 69L60 65L60 71Z"/>
+  </svg>`;
+  const box = el('div', { class: 'tcard end e-bitten' + (animate ? ' tearing' : '') }, card, edge);
+  box.style.clipPath = BITE_CLIP;
+  return box;
+}
 function tornCard(id, animate, as = null, cascade = 0, style = '') {
   let kind = ATK_ENDS[style];
   if (kind === 'vapor' && UFO_END > 1) kind = ['vapor', 'abduct', 'glyph', 'melt', 'glitch', 'glyph2', 'glitch2', 'hud', 'beam'][UFO_END - 1];
   if (kind === 'crushed' && FIST_END === 4) kind = 'punched'; else if (kind === 'crushed' && FIST_END === 5) kind = 'crumple'; else if (kind === 'crushed' && FIST_END === 6) kind = 'smashed';
+  if (kind === 'bitten') return bittenCard(id, as, animate);
   if (kind === 'glitch') return glitchCard(id, animate, as, cascade);
   if (kind === 'glitch2') return glitchCard2(id, animate, as, cascade);
   if (kind === 'crushed' && FIST_END === 1) return foldedCard(id, animate, as, cascade);
@@ -618,7 +619,6 @@ setInterval(() => {
   if (want !== shown && !(want === 'open' && shown === 'ready' && now < w.from) && predFixed !== k) { predFixed = k; render(); }   // once per step: never a redraw loop
 }, 600);
 let predFixed = '';
-let predAwait = 0;
 // the four calls you made before row 1, ticked off as each row is revealed
 let callsOpen = null;
 function revealedResults() {
@@ -688,8 +688,7 @@ function stagePanel(active) {
   const win = !res && isCurrent && st.predWin && active.length >= 2 ? st.predWin : null;
   predSchedule(win);
   // the last "ready" is shown at once, a beat before the server's reply carries the guessing window: that beat must not show the face-down cards
-  const waitingWin = !win && !res && isCurrent && row === 0 && !st.predWin && !st.allReady && active.length >= 2 && active.every((p) => p.ready) && (predAwait = predAwait || Date.now(), Date.now() - predAwait < 6000);
-  if (!waitingWin) predAwait = 0;
+  const waitingWin = !win && !res && isCurrent && row === 0 && !st.predWin && !st.allReady && active.length >= 2 && active.every((p) => p.ready);
   const guessing = waitingWin || (!!win && serverNow() < win.until);   // nobody opens the row while guesses are being made
   const guessOpen = !waitingWin && !!win && serverNow() >= win.from - 200 && serverNow() < win.until;   // the picker appears already usable
 
@@ -704,6 +703,17 @@ function stagePanel(active) {
   const head = el('div', { class: 'sthead' },
     el('div', {}, el('div', { class: 'kicker' }, t('stageRowOf', { n: row + 1 })), el('div', { class: 'strule' }, t('rule' + (row + 1)))),
     el('div', { class: 'stright' }, dots, modeBtn));
+
+  // a phone on its side, calling the losers: one full-screen panel, the title, odds and timer down the left, the four rows across the rest
+  if (arena && guessing && isLandscape()) {
+    const rail = el('div', { class: 'ppx' }, el('button', { type: 'button', class: 'arexit', 'aria-label': t('leaveRoom'), title: t('leaveRoom'), onclick: confirmLeave }, icon('logout', 14)), el('span', { class: 'grow' }), modeBtn);
+    return el('div', { class: 'panel stage armode arland arpred' + (stageEnter ? ' stage-enter' : '') },
+      guessOpen ? predPanel(active, row, win, true, rail) : predReady(rail));
+  }
+  // No table, hand or grid is visible until the picks close. Avoid
+  // constructing them on each pick or while the Ready reply is in flight.
+  if (guessing) return el('div', { class: 'panel stage' + (arena ? ' armode' : ''), style: `--cw:${cw}px` },
+    head, guessOpen ? predPanel(active, row, win, true) : predReady());
 
   // what happens next: the host opens the row, everyone else waits (or turns their own cards over)
   let control = '';
@@ -721,10 +731,10 @@ function stagePanel(active) {
       ...(res.misses && res.misses.length ? [el('div', { class: 'stextra missline' }, t('cmMissed', { names: res.misses.join(', '), pen: st.predPen || 1 }))] : []));
     const hk = st.round + ':' + row;
     if ((res.hitIds || []).includes(st.meId) && !hitSeen.has(hk)) { hitSeen.add(hk); setTimeout(() => SND.play('chime'), 350); }
-  } else if (isCurrent && !guessing) {   // while the guesses are being made the guessing panel says it all
+  } else if (isCurrent) {
     const drinkWait = lateDrinkPending() || (drinkPendingRow() >= 0 && drinkPendingRow() < row);
     control = el('div', { class: 'stcontrol' },
-      st.isHost ? nrSheen(el('button', { class: 'big nrbtn', disabled: guessing || drinkWait || pending > 0, onclick: (event) => { event.currentTarget.disabled = true; event.currentTarget.setAttribute('aria-busy', 'true'); act('flipRowAll', { row, up: true }); } }, guessing ? t('predWaitHost') : drinkWait ? t('drinkHold') : t('stageHost', { n: row + 1 }))) : el('div', { class: 'swait' }, el('span', { class: 'dot' }), drinkWait ? t('drinkHold') : t(guessing ? 'predWaitHost' : 'stageWaitHost')),
+      st.isHost ? nrSheen(el('button', { class: 'big nrbtn', disabled: drinkWait || pending > 0, onclick: (event) => { event.currentTarget.disabled = true; event.currentTarget.setAttribute('aria-busy', 'true'); act('flipRowAll', { row, up: true }); } }, drinkWait ? t('drinkHold') : t('stageHost', { n: row + 1 }))) : el('div', { class: 'swait' }, el('span', { class: 'dot' }), drinkWait ? t('drinkHold') : t('stageWaitHost')),
       el('div', { class: 'scount' }, t('openedN', { n: openedN, total: active.length })),
       );
   }
@@ -739,7 +749,7 @@ function stagePanel(active) {
     const lose = loseReal && !held;
     const safe = !!res && !res.tie && !loseReal && !held;
     const cells = cellsOf(p), allUp = upOf(p);
-    const flipMine = () => act('flipRow', { row, up: !allUp });
+    const flipMine = () => act('flipRow', { row, up: true });
     const cards = el('div', { class: 'tcards' });
     const tiers = tiersOf(row, cells.map((cell) => cell && cell.up && cell.c !== '?' ? cell.c : null));
     cells.forEach((cell, i) => {
@@ -747,7 +757,7 @@ function stagePanel(active) {
       const f = fx[p.id + ':' + (start + i)];
       const fxCls = f ? 'fx-' + f : '';
       const as = vis && res ? effOf(res, p.id, i) : null;   // a joker turns into its best card once the row is scored
-      if (vis && lose) cards.append(tornCard(cell.c, tearNow, as, tearNow ? cascadeOf(active.length) : 0, res ? atkStyleOf(res) : ''));
+      if (vis && (lose || sharkBitten(p.id, row, i))) cards.append(tornCard(cell.c, tearNow, as, tearNow ? cascadeOf(active.length) : 0, res ? atkStyleOf(res) : ''));
       else if (vis) { const cn = cardEl(cell.c, { up: true, extra: fxCls, as, morph: !!as && tearNow, prime: tiers[i] }); cn.dataset.revealKey = [st.code, st.round, p.id, start + i, cell.c, as || ''].join(':'); if (f === 'flip') cn.style.animationDelay = Math.min(idx * CASCADE_STEP, CASCADE_MAX) + 'ms'; cards.append(cn); }
       else cards.append(cardEl(cell && cell.c !== '?' ? cell.c : '?', { up: false, extra: fxCls, onclick: mine && isCurrent && !res ? flipMine : null }));
     });
@@ -765,18 +775,12 @@ function stagePanel(active) {
       cards,
       votes,
       el('div', { class: 'tfoot' }, status,
-        mine && isCurrent && !res ? el('button', { class: 'ghost tflip', disabled: guessing, onclick: flipMine }, allUp ? t('flipDown') : t('flipUp')) : '')));
+        mine && isCurrent && !res && !allUp ? el('button', { class: 'ghost tflip', onclick: flipMine }, t('flipUp')) : '')));
   });
 
   [...grid.children].forEach((c, i) => { if (ordered[i]) c.dataset.pid = ordered[i].id; });
-  // a phone on its side, calling the losers: one full-screen panel, the title, odds and timer down the left, the four rows across the rest
-  if (arena && guessing && isLandscape()) {
-    const rail = el('div', { class: 'ppx' }, el('button', { type: 'button', class: 'arexit', 'aria-label': t('leaveRoom'), title: t('leaveRoom'), onclick: confirmLeave }, icon('logout', 14)), el('span', { class: 'grow' }), modeBtn);
-    return el('div', { class: 'panel stage armode arland arpred' + (stageEnter ? ' stage-enter' : '') },
-      guessOpen ? predPanel(active, row, win, true, rail) : predReady(rail));
-  }
   // a phone on its side: the table fills the screen and everything you can press sits inside it
-  if (arena && !guessing && isLandscape()) {
+  if (arena && isLandscape()) {
     const rule = el('button', { type: 'button', class: 'arrule', 'aria-haspopup': 'dialog', title: t('rowN', { n: row + 1 }) + ' · ' + t('rule' + (row + 1)), onclick: () => openRowRule(row) },
       icon('info', 13), el('b', {}, String(row + 1)), el('span', {}, t('rule' + (row + 1))));
     modeBtn.title = t(arena ? 'viewClassic' : 'viewTable');
@@ -796,7 +800,7 @@ function stagePanel(active) {
   }
   const scene = arena ? tableScene(active, { row, res, isCurrent, guessing, picks, tearNow }) : grid;
   return el('div', { class: 'panel stage' + (arena ? ' armode' : '') + (stageEnter ? ' stage-enter' : ''), style: `--cw:${cw}px` },
-    head, control, guessing ? '' : myCallsStrip(row), guessing ? (guessOpen ? predPanel(active, row, win, true) : predReady()) : scene);   // the cards stay out of sight until the guessing is over
+    head, control, myCallsStrip(row), scene);
 }
 
 // after row 4: everyone's whole board, each row coloured by whether they lost it

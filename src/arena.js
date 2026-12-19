@@ -305,11 +305,11 @@ function tableScene(active, c) {
     cells.forEach((cell, i) => {
       const known = !!cell && cell.c !== '?', vis = known && (cell.up || mine);
       const as = vis && res ? effOf(res, p.id, i) : null;
-      if (vis && lose) { wrap.append(tornCard(cell.c, tearNow, as, 0, res ? atkStyleOf(res) : '')); return; }
+      if (vis && (lose || sharkBitten(p.id, row, i))) { wrap.append(tornCard(cell.c, tearNow, as, 0, res ? atkStyleOf(res) : '')); return; }
       if (!vis) { wrap.append(cardEl('?', {})); return; }
       const f = !flipping && !forSpotlight && fx[p.id + ':' + (start + i)];
       const doMorph = !!as && (forSpotlight || (plan ? at !== undefined : tearNow));
-      const front = cardEl(cell.c, { up: true, extra: f ? (f === 'flip' ? (mine ? 'artoss-mine' : 'artoss-opp') : 'fx-' + f) : '', as, morph: doMorph, prime: cell.up ? tiers[i] : '', onclick: !forSpotlight && mine && isCurrent && !res && !guessing ? () => act('flipRow', { row, up: !arUp(p, row) }) : null });
+      const front = cardEl(cell.c, { up: true, extra: f ? (f === 'flip' ? (mine ? 'artoss-mine' : 'artoss-opp') : 'fx-' + f) : '', as, morph: doMorph, prime: cell.up ? tiers[i] : '', onclick: !forSpotlight && mine && !cell.up && isCurrent && !res && !guessing ? () => act('flipRow', { row, up: true }) : null });
       if (doMorph && plan && at !== undefined) {
         const md = forSpotlight ? 220 : Math.max(0, at - lag + AR_FLIP + 120);
         front.style.setProperty('--md', md + 'ms');
@@ -535,7 +535,7 @@ function tableScene(active, c) {
         arRowPips(me, row),
         !res && !up ? el('span', { class: 'aronly' }, icon('eye', 12), t('arOnlyYou')) : statusOf(me, lose, loseReal),
         votesOf(me),
-        isCurrent && !res ? el('button', { class: 'ghost tflip', disabled: guessing, onclick: () => act('flipRow', { row, up: !up }) }, up ? t('flipDown') : t('flipUp')) : ''));
+        isCurrent && !res && !up ? el('button', { class: 'ghost tflip', disabled: guessing, onclick: () => act('flipRow', { row, up: true }) }, t('flipUp')) : ''));
     hand.dataset.pid = me.id;
   }
 

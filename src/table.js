@@ -245,7 +245,9 @@ function safeRender() {
   const idle = Date.now() - lastTouch;
   if (!renderSince) renderSince = Date.now();
   // a screen waiting on a finger for more than ~2s is drawn anyway, so one phone can't fall far behind the table
-  if ((idle >= 400 && !dragging) || (!dragging && Date.now() - renderSince > 2200)) { renderQueued = false; renderSince = 0; return render(); }
+  // Do not spend the start of the timed guessing window waiting for a scroll to settle.
+  const enteringPicks = st?.predWin && serverNow() < st.predWin.until && !document.querySelector('.predpanel');
+  if (!dragging && (enteringPicks || idle >= 400 || Date.now() - renderSince > 2200)) { renderQueued = false; renderSince = 0; return render(); }
   renderQueued = true;
   clearTimeout(renderTimer);
   renderTimer = setTimeout(() => { if (renderQueued) safeRender(); }, Math.max(60, 420 - idle));

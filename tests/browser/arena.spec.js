@@ -309,3 +309,69 @@ test('12-seat landscape reveal and attack keep the hand, spotlight, target and p
   await expect(page.locator('.tile.lose')).toHaveAttribute('data-pid', 'p11');
   await expect(page.locator('.atkfx')).toHaveCount(0);
 });
+
+test('a player can reveal a row just once in both views', async ({ page }) => {
+  await page.route('https://**', route => route.abort());
+  await page.goto('/reckoning.html');
+  await page.evaluate(() => {
+    clearTimeout(timer); rtClose(); session = {}; SND.setMode(0);
+    st = {
+      code: 'TEST', round: 1, phase: 'dealt', meId: 'p0', settings: {}, currentRow: 1, rowResults: [],
+      players: ['Jamie', 'Alex'].map((name, i) => ({ id: 'p' + i, name, ready: true, avatar: 'fox',
+        board: ['3H', '5H', '6S', '7H', 'JC', 'QC', 'KS'].map((c, j) => ({ c, up: j === 0 })) })),
+    };
+    stageRow = 1; app.dataset.screen = 'stage';
+    window.drawRow = () => app.replaceChildren(stagePanel(st.players));
+    act = (action, data) => { st = predict(action, data); window.drawRow(); };
+  });
+  for (const table of [true, false]) {
+    await page.evaluate(table => { ui.table = table; st.players[0].board[1].up = false; window.drawRow(); }, table);
+    await page.locator('.me .tflip').click();
+    await expect(page.locator('.me .tflip')).toHaveCount(0);
+    await expect(page.locator('.me .tcards [role=button]')).toHaveCount(0);
+    await page.locator('.me .tcards .card').click();
+    expect(await page.evaluate(() => st.players[0].board[1].up)).toBe(true);
+  }
+});
+
+test('shark bite cuts the actual hand on contact and survives a mid-attack redraw', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.setViewportSize({ width: 852, height: 393 });
+  await page.route('https://**', route => route.abort());
+  await page.goto('/reckoning.html');
+  await page.evaluate(() => {
+    clearTimeout(timer); rtClose(); session = null; ui.calm = false; ui.table = true; SND.setMode(0);
+    const entries = [
+      { id: 'p0', name: 'Jamie', cards: ['QS', 'KS', 'AS'], hand: 'royal' },
+      { id: 'p1', name: 'Alex', cards: ['2D', '5H', '8C'], hand: 'none' },
+    ];
+    const res = { row: 3, entries, penalty: 5, losers: ['p1'] };
+    st = {
+      code: 'TEST', round: 1, phase: 'dealt', meId: 'p1', settings: {}, currentRow: 4, rowResults: [res],
+      players: entries.map(e => ({ ...e, ready: true, avatar: 'fox',
+        board: ['3H', '3D', '4H', '4D', ...e.cards].map(c => ({ c, up: true })) })),
+    };
+    ATK_STYLES.fill('shark'); stageRow = 3; atkHeld.add('p1'); app.dataset.screen = 'stage';
+    render = () => app.replaceChildren(stagePanel(st.players));
+    render();
+    const observer = new MutationObserver(() => {
+      if (!document.querySelector('.arhand .e-bitten')) return;
+      observer.disconnect();
+      render();
+      window.keptBite = !!document.querySelector('.arhand .e-bitten');
+    });
+    observer.observe(app, { childList: true, subtree: true });
+    runShowdown(res);
+  });
+  await expect(page.locator('.atkfx[data-style=shark]')).toBeVisible();
+  const bites = page.locator('.arhand .tcards > .e-bitten');
+  await expect(bites).toHaveCount(3, { timeout: 25000 });
+  expect(await page.evaluate(() => window.keptBite)).toBe(true);
+  await expect(page.locator('.atkfx')).toHaveCount(0);
+  await expect(bites).toHaveCount(3);
+  await expect(page.locator('.aseat .e-bitten')).toHaveCount(0);
+  for (const bite of await bites.all()) {
+    await expect(bite).toHaveCSS('clip-path', /polygon/);
+    await expect(bite.locator('.endc')).toBeVisible();
+  }
+});

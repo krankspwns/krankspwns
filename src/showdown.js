@@ -1,6 +1,13 @@
 // ---- the showdown: the row's strongest hand sends a creature to strike the weakest, and the screen follows it ----
 const reduceFx = () => ui.calm || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);   // no big effects for calm mode or a phone set to reduce motion
 const atkHeld = new Set();   // losers whose verdict is still being held back until the creature arrives
+// Bites land from right to left. Remember their progress if a live room
+// update replaces the hand while the shark is still chewing.
+const sharkBites = new Map();
+function sharkBitten(id, row, index) {
+  const bite = sharkBites.get(id);
+  return bite && bite.round === st.round && bite.row === row && index >= bite.first;
+}
 const ATK_STYLES = ['dragon', 'eagle', 'thunder', 'comet', 'meteors', 'shark', 'ninja', 'blackhole', 'fist', 'ice', 'cannon', 'ufo', 'katana', 'kitsune', 'wolf', 'cards', 'kraken', 'swords'];
 // Ease into the attack framing instead of moving a large fraction on the first frame.
 async function panAttackCamera(docY, height, tween) {
@@ -2301,6 +2308,7 @@ async function runShowdown(res) {
   const release = (id, keepCards = false) => {   // the verdict lands on that tile: the card tears, the tile turns red, the tag says LOST
     sights.get(id)?.(); sights.delete(id);
     atkHeld.delete(id);
+    sharkBites.delete(id);
     const tile = document.querySelector(`.tile[data-pid="${id}"]`), e = res.entries.find((x) => x.id === id);
     if (id === st.meId && tableMode() && document.querySelector('.stage.armode .arena')) firstPersonHit(atkStyleOf(res), tile, tier);   // the animated table: themed strike lands on your own hands
     if (!tile || !e) return;
@@ -4066,41 +4074,52 @@ async function runShowdown(res) {
           E.burst(F.x, wy, 12 + tier * 4, { spd: [20, 100], life: [500, 900], s: [4, 8], col: [215, 240, 255], col1: [100, 170, 235], g: -60, add: false, up: 0 });
           await wait(340);
           const Sk = { x: -999, y: -999, s: 1, rot: 0, o: 0, chunk: 0 }, dropShark = E.layer((g) => { sqs(g, Sk, Sk.x, Sk.y); paintShark(g, Sk.x, Sk.y, Sk.s, Sk.rot, -1, Sk.o, Sk.chunk, tier); });
-          const ent = res.entries.find((x) => x.id === tgt.id), cardEls = () => [...tTile.querySelectorAll('.tcards > *')];
-          const biteAt = (el2) => { const q = el2.getBoundingClientRect(), half = q.height * 70 / 290, sc = half / SHARK_GAPE; return { s: sc, x: q.left + q.width * 0.75 + SHARK_BITE_X * sc, y: q.top + q.height * 128 / 290 - SHARK_BITE_Y * sc }; };
+          const liveTile = () => tTile.isConnected ? tTile : tileOf(tgt.id) || tTile;
+          const cardAt = idx => liveTile().querySelector('.tcards')?.children[idx];
+          const biteAt = (el2) => { const q = el2.getBoundingClientRect(), half = q.height * .28, sc = half / SHARK_GAPE; return { s: sc, x: q.left + q.width * .60 + SHARK_BITE_X * sc, y: q.top + q.height * .44 - SHARK_BITE_Y * sc }; };
           const water = (x, n, big) => { for (let i = 0; i < n; i++) E.emit({ x: x + rnd(-45, 45), y: wy + rnd(-6, 10), vx: rnd(-180, 180), vy: -rnd(300, big ? 1050 : 720), g: 900, life: rnd(700, 1400), s: rnd(4, 12), s1: 1, col: tier === 3 ? [180, 252, 255] : [235, 248, 255], col1: tier === 3 ? [40, 140, 240] : [110, 175, 235], add: false, drag: 0.995 }); E.ring(x, wy, big ? 300 + tier * 40 : 200, tier === 3 ? [110, 245, 255] : [220, 242, 255], 620, big ? 9 : 6); E.ring(x, wy + 10, big ? 200 : 130, [255, 255, 255], 440, 4); };
-          const order = cardEls().map((_, i) => i).reverse();
+          const order = tgt.cards.map((_, i) => i).reverse();
           { const y0 = window.scrollY, y1 = Math.max(0, Math.min(maxScroll(), tdoc().y - H * 0.45)); if (Math.abs(y1 - y0) > 4) await tween(520, (k) => { scrollNow = y0 + (y1 - y0) * ease(k); window.scrollTo(0, scrollNow); }); }
-          let P = biteAt(cardEls()[order[0]]);
+          let P = biteAt(cardAt(order[0]));
           const startX = Math.max(P.x + 160 * P.s, W + 60 * P.s), startY = wy + 90 * P.s;
           Sk.x = startX; Sk.y = startY; Sk.s = P.s; Sk.rot = -24;
           water(Math.min(W - 20, P.x + 40 * P.s), 70 + tier * 18, true); SND.play('splat'); SND.play('boom'); if (tier === 3) SND.play('thunder'); flash(tier === 3 ? '#b0f8ff' : '#bfe6ff', 0.32 + (tier - 1) * 0.08, 300); shake(12 + tier * 3, 400);
           let trail = 0;
           await tween(620, (k) => {
-            P = biteAt(cardEls()[order[0]]); Sk.s = P.s;
+            P = biteAt(cardAt(order[0])); Sk.s = P.s;
             const pre = { x: P.x + 46 * P.s, y: P.y - 6 * P.s }, e = 1 - Math.pow(1 - k, 3), x = startX + (pre.x - startX) * e, y = startY + (pre.y - startY) * e - Math.sin(Math.PI * k) * 40 * P.s;
             Sk.x = x; Sk.y = y; Sk.rot = -24 * (1 - e) + 6 * Math.sin(Math.PI * k); Sk.o = Math.min(1, k * 1.6);
             const now = performance.now(); if (now - trail > 30) { trail = now; for (let i = 0; i < 3 + tier; i++) E.emit({ x: x + rnd(20, 110) * P.s, y: y + rnd(-10, 30) * P.s, vx: rnd(-40, 80), vy: rnd(0, 140), g: 700, life: rnd(500, 900), s: rnd(3, 8), s1: 1, col: tier === 3 ? [160, 250, 255] : [235, 248, 255], col1: [110, 175, 235], add: false }); }
           });
           for (let bi = 0; bi < order.length; bi++) {
-            const idx = order[bi], card = cardEls()[idx]; if (!card) continue;
+            const idx = order[bi];
             const fx = Sk.x, fy = Sk.y, fr = Sk.rot;
-            await tween(bi ? 200 : 150, (k) => { P = biteAt(card); Sk.s = P.s; const e = k * k; Sk.x = fx + (P.x - fx) * e; Sk.y = fy + (P.y - fy) * e; Sk.rot = fr * (1 - e); Sk.o = 1; });
-            await tween(80, (k) => { P = biteAt(card); Sk.x = P.x; Sk.y = P.y; Sk.o = 1 - k; });
-            P = biteAt(card); Sk.x = P.x; Sk.y = P.y; Sk.rot = 0; Sk.o = 0;
+            await tween(bi ? 200 : 150, (k) => { P = biteAt(cardAt(idx)); Sk.s = P.s; const e = k * k; Sk.x = fx + (P.x - fx) * e; Sk.y = fy + (P.y - fy) * e; Sk.rot = fr * (1 - e); Sk.o = 1; });
+            await tween(80, (k) => { P = biteAt(cardAt(idx)); Sk.x = P.x; Sk.y = P.y; Sk.o = 1 - k; });
+            P = biteAt(cardAt(idx)); Sk.x = P.x; Sk.y = P.y; Sk.rot = 0; Sk.o = 0;
             E.freeze(120); SND.play('impact'); SND.play('tear'); shake(18 + tier * 2 - bi * 3, 360);
             const mouth = { x: P.x - SHARK_BITE_X * P.s, y: P.y + SHARK_BITE_Y * P.s };
             E.burst(mouth.x, mouth.y, 22 + tier * 6, { spd: [120, 440], life: [500, 1000], s: [3, 8], col: [250, 248, 240], col1: [200, 190, 170], g: 600, add: false, up: 120 });
             E.ring(mouth.x, mouth.y, (120 + tier * 35) * P.s, tier === 3 ? [110, 248, 255] : tier === 2 ? [255, 160, 110] : [210, 240, 255], 380, 4 + tier);
             if (tier === 3) E.bolt(mouth.x, mouth.y, mouth.x + rnd(-150, 150), mouth.y + rnd(-120, 120), { w: 5, ms: 240, branches: 2, col: [120, 248, 255] });
-            const torn = tornCard(ent.cards[idx], true, ent.as ? ent.as[idx] : null, 0, 'shark'); torn.classList.add('hitin'); card.replaceWith(torn);
+            sharkBites.set(tgt.id, { round: st.round, row: res.row, first: idx });
+            const torn = tornCard(tgt.cards[idx], true, tgt.as?.[idx], 0, 'shark');
+            torn.classList.add('hitin');
+            cardAt(idx)?.replaceWith(torn);
+            Sk.chunk = 1;
             if (bi === 0) { punch(mouth.x, mouth.y, 1.06 + (tier - 1) * 0.02, 300); popT(T.x, T.y, pen, tier === 3 ? '#7cf7ff' : tier === 2 ? '#ff9d78' : '#9fd8ff', 300); }
             await wait(110);
-            if (bi < order.length - 1) await tween(160, (k) => { Sk.x = P.x + 34 * P.s * k; Sk.y = P.y - 4 * P.s * k; Sk.o = k; Sk.chunk = 0; });
+            // Pull the scrap clear of the cut before opening for the next bite.
+            await tween(160, k => {
+              Sk.x = P.x + 54 * P.s * k;
+              Sk.y = P.y - 13 * P.s * k;
+              if (bi < order.length - 1) { Sk.o = k; Sk.chunk = 1 - k; }
+            });
           }
-          Sk.chunk = 1; hurt(tTile); scorch(tTile, 'rgba(10,40,90,.4)');
-          await tween(420, (k) => { Sk.rot = Math.sin(k * Math.PI * 5) * 7 * (1 - k); Sk.x = P.x + Math.sin(k * Math.PI * 5) * 6 * P.s; });
-          release(tgt.id, true);
+          hurt(liveTile()); scorch(liveTile(), 'rgba(10,40,90,.4)');
+          const tugX = Sk.x;
+          await tween(260, k => { Sk.rot = Math.sin(k * Math.PI * 4) * 7 * (1 - k); Sk.x = tugX + Math.sin(k * Math.PI * 4) * 6 * P.s; });
+          release(tgt.id, liveTile().querySelectorAll('.tcards > .e-bitten').length === order.length);
           const bx = Sk.x, by0 = Sk.y, endX = bx + 150 * P.s, endY = wy + 140 * P.s;
           await tween(560, (k) => { const e = k * k; Sk.x = bx + (endX - bx) * k; Sk.y = by0 + (endY - by0) * e - Math.sin(Math.PI * k) * 30 * P.s; Sk.rot = 34 * e; });
           const xe = Math.min(W - 20, Sk.x - 60 * P.s);

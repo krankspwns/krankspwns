@@ -249,3 +249,37 @@ test('host opens confirmed cards once and refreshes preserve reveal progress', a
     expect(await page.evaluate(() => st.rowResults.length)).toBe(1);
   } finally { await context.close(); }
 });
+
+test('rapid setup sends unsent moves with Ready and opens guessing on confirmation', async ({ page }) => {
+  await create(page);
+  await page.getByRole('button', { name: 'Add a bot' }).click();
+  await expect(page.locator('.seat:not(.empty)')).toHaveCount(2);
+  await page.locator('.waitroom > button.big').click();
+  await expect(page.locator('.hand .card')).toHaveCount(7);
+  let release;
+  const hold = new Promise(resolve => { release = resolve; });
+  const sent = [];
+  await page.route('**/api/game', async route => {
+    const data = route.request().postDataJSON();
+    if (['place', 'move', 'ready'].includes(data.action)) {
+      sent.push(data);
+      if (sent.length === 1) await hold;
+    }
+    await route.continue();
+  });
+  await page.locator('.hand .card').first().click();
+  await expect.poll(() => sent.length).toBe(1);
+  const layout = await page.evaluate(() => {
+    for (let slot = 1; slot < 7; slot++) act('place', { slot, card: st.hand[0] });
+    act('move', { from: 2, to: 5 });
+    const cards = st.players.find(p => p.id === st.meId).board.map(cell => cell.c);
+    document.querySelector('.readybtn').click();
+    return cards;
+  });
+  release();
+  await expect(page.locator('.predpanel .ppchip').first()).toBeEnabled();
+  expect(sent.map(d => d.action)).toEqual(['place', 'ready']);
+  expect(sent[1].layout).toEqual(layout);
+  expect(await page.evaluate(() => st.predWin.from - st.allReady.at)).toBe(0);
+  expect(await page.evaluate(() => st.players.find(p => p.id === st.meId).board.map(c => c.c))).toEqual(layout);
+});

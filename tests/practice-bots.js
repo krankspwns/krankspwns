@@ -29,11 +29,15 @@ async function crown(){
   for(const hand of [['AS','2H','10C','JS','QH','KS','JK'],['JK','JK','2S','3C','4D','5H','6S']]){
     const cards=crownBot.arrange(hand);assert.deepEqual(cards.slice().sort(),hand.slice().sort());assert.equal(cards.length,7);
   }
+  delete process.env.BOT_FAST;
   const {seat}=await setup('reckoning',4);await send('reckoning',seat,'settings',{drink:false,timer:0});
   let state=await send('reckoning',seat,'deal');
   assert.equal((await call('reckoning',{...seat,action:'removeBot'})).status,409);
   for(let slot=0;slot<7;slot++)state=await send('reckoning',seat,'place',{slot,card:state.hand[0]});
+  assert.ok(state.players.filter(p=>p.bot).every(p=>!p.ready),'normal bot timers are still running');
   state=await send('reckoning',seat,'ready',{ready:true});
+  assert.equal(state.predWin.from,now,'start guessing on the last human Ready without another poll');
+  process.env.BOT_FAST='1';
   assert.ok(state.players.every(p=>p.ready));assert.ok(state.players.filter(p=>p.bot).every(p=>p.board.every(s=>s.c==='?')),'hidden boards stay hidden');
   now+=1500;state=ok(await call('reckoning',seat,'GET'));
   assert.equal(state.predN,3,'bots make all four calls');

@@ -451,7 +451,6 @@ function tallyWins(room) {
   }
 }
 
-// Results are kept for the whole round once a row has been scored, even if the cards are turned back over.
 // short lines in the chat about what is happening at the table (gifts, row results, people coming and going)
 function sysChat(room, o) {
   if (settingsOf(room).chat === false) return;
@@ -465,12 +464,12 @@ function predWindow(room) {
   if (globalThis.__predOff) return null;   // the tests switch the window off, except in the test of the window itself
   const row = currentRowOf(room), active = activeOf(room);
   if (room.phase !== 'dealt' || row >= ROW_SIZES.length || active.length < 2 || !active.every((p) => p.ready)) return null;
-  // a moment after the "everyone is ready" banner; the later rows have no window of their own
-  let from = row === 0 && room.allReady && room.allReady.at ? room.allReady.at + 1000 : null;
+  // The ready banner and guessing run together. Only row one has a window.
+  let from = row === 0 && room.allReady && room.allReady.at ? room.allReady.at : null;
   if (!from) return null;
   if (settingsOf(room).drink && Object.keys(drinksFor(room, 'late')).length) {   // drink mode: the late drinkers drink first, then the guessing opens
     if (lateDrinkPending(room)) return null;
-    from = Math.max(from, (room.drunkLateAt || 0) + 1000);   // a beat after the last glass is down
+    from = Math.max(from, room.drunkLateAt || 0);
   }
   // everybody has decided every row: no need to sit out the clock (a beat is kept so the last pick is seen)
   const early = room.predEnd && room.predEnd[0];
@@ -556,7 +555,9 @@ function enforceTimer(room) {
     for (let i = 0; i < p.board.length && p.hand.length; i++) if (!p.board[i]) p.board[i] = { c: p.hand.shift(), up: false };
     if (p.board.every(Boolean)) { for (const c of p.board) c.up = false; p.ready = true; p.readyAt = Date.now(); p.readySeq = ++readySeq; last = p; late.push(p.name); lateIds.push(p.id); }
   }
-  if (last && active.length > 1 && active.every((p) => p.ready)) room.allReady = { id: last.id, name: last.name, names: late, ids: lateIds, at: Date.now(), timer: true };
+  if (active.length > 1 && active.every(p => p.ready)) {
+    room.allReady = last ? { id: last.id, name: last.name, names: late, ids: lateIds, at: Date.now(), timer: true } : settleAllReady(room);
+  }
   return true;
 }
 
@@ -710,22 +711,25 @@ function need(cond, status, msg) {
 function tickBots(room) {
   if(room.phase!=='dealt')return false;
   let changed=false;
-  for(const bot of activeOf(room).filter(p=>p.bot)){
+  const active = activeOf(room);
+  // Keep the staggered practice turns, but never wait for a poll to finish
+  // arranging when the last human has already pressed Ready.
+  const humansReady = active.every(p => p.bot || p.ready);
+  for(const bot of active.filter(p=>p.bot)){
     const row=currentRowOf(room),w=predWindow(room),key=room.round+':'+(!bot.ready?'arrange':row>=4?'finished':w&&Date.now()<w.until?'calls':'row-'+row);
-    const wait=B.due(bot,key,!bot.ready?{min:6000,spread:8000}:undefined);changed=wait.changed||changed;if(!wait.act)continue;
+    const wait=B.due(bot,key,!bot.ready?{min:6000,spread:8000}:undefined);changed=wait.changed||changed;
+    if (!wait.act && (bot.ready || !humansReady)) continue;
     if(!bot.ready){
       const cards=botStrategy.arrange([...bot.hand,...bot.board.filter(Boolean).map(s=>s.c)]);
       if(cards.length!==7)continue;
       bot.hand=[];bot.board=cards.map(c=>({c,up:false}));bot.ready=true;bot.readyAt=Date.now();bot.readySeq=++readySeq;changed=true;
-      const active=activeOf(room);
       if(active.length>1&&active.every(p=>p.ready)){const l=lastToReady(room);room.allReady={id:l.id,name:l.name,at:Date.now()};room.deadline=null;}
       continue;
     }
-    for(const drinkRow of ['late',0,1,2,3]){
-      if((drinkRow==='late'&&!room.allReady)||(drinkRow!=='late'&&!room.results?.[drinkRow]))continue;
+    for(const drinkRow of [0,1,2,3]){
+      if(!room.results?.[drinkRow])continue;
       if(drinksFor(room,drinkRow)[bot.id]&&!room.drunk?.[drinkRow]?.[bot.id]){
         ((room.drunk||={})[drinkRow]||={})[bot.id]=true;changed=true;
-        if(drinkRow==='late'&&!lateDrinkPending(room))room.drunkLateAt=Date.now();
       }
     }
     if(row>=4){if(!room.nextReady?.[bot.id]&&drinksPending(room)<0){(room.nextReady||={})[bot.id]=true;changed=true;}continue;}
@@ -742,7 +746,33 @@ function tickBots(room) {
     let start=ROW_SIZES.slice(0,row).reduce((a,n)=>a+n,0);
     for(let i=start;i<start+ROW_SIZES[row];i++)if(bot.board[i]&&!bot.board[i].up){bot.board[i].up=true;changed=true;}
   }
+  // A bot that just finished last has no confirmation UI. Settle its
+  // late drink now, before computing the window returned to the players.
+  if (room.allReady && lateDrinkPending(room)) {
+    const late = drinksFor(room, 'late');
+    for (const bot of active) {
+      if (!bot.bot || !late[bot.id] || room.drunk?.late?.[bot.id]) continue;
+      ((room.drunk ||= {}).late ||= {})[bot.id] = true;
+      changed = true;
+      if (!lateDrinkPending(room)) room.drunkLateAt = Date.now();
+    }
+  }
   return changed;
+}
+
+// A fast Ready can carry moves still queued on the phone. Consume each
+// dealt card exactly once, including duplicate cards from multiple decks.
+function applyReadyLayout(player, layout) {
+  need(Array.isArray(layout) && layout.length === SLOTS, 400, 'Bad layout');
+  const remaining = [...player.hand, ...player.board.filter(Boolean).map(cell => cell.c)];
+  for (const card of layout) {
+    const index = remaining.indexOf(card);
+    need(index >= 0, 400, 'Card not in your hand');
+    remaining.splice(index, 1);
+  }
+  need(!remaining.length, 400, 'Bad layout');
+  player.board = layout.map(c => ({ c, up: false }));
+  player.hand = [];
 }
 
 async function handle(action, b, query, ctx = {}) {
@@ -772,7 +802,13 @@ async function handle(action, b, query, ctx = {}) {
     // a Ready pressed as the clock ran out (it may reach us a moment late): that player was on time, not arranged by the timer
     if (room && action === 'ready' && b.ready && Date.now() - room.deadline < READY_GRACE_MS) {
       const pl = room.players.find((q) => q.id === String(b.pid || query.pid || ''));
-      if (pl && tokenOk(pl, ctx.tok) && !pl.ready && !pl.spectator && pl.board.every(Boolean)) { pl.ready = true; pl.readyAt = pressedAt(b); pl.readySeq = ++readySeq; for (const c of pl.board) c.up = false; }
+      if (pl && tokenOk(pl, ctx.tok) && b.round === room.round && !pl.ready && !pl.spectator) {
+        if (b.layout !== undefined) applyReadyLayout(pl, b.layout);
+        if (pl.board.every(Boolean)) {
+          pl.ready = true; pl.readyAt = pressedAt(b); pl.readySeq = ++readySeq;
+          for (const c of pl.board) c.up = false;
+        }
+      }
     }
     if (room && enforceTimer(room)) { storeResults(room); await saveRoom(room); }
     need(room, 404, 'Room not found');
@@ -958,6 +994,7 @@ async function handle(action, b, query, ctx = {}) {
       { const w = predWindow(room); need(!w || Date.now() >= w.until, 409, 'Wait for the guesses'); }
       const slot = slotOf(b.slot);
       need(me.board[slot], 400, 'Nothing there');
+      need(!me.board[slot].up || !active.every(p => p.ready), 409, 'Revealed cards stay face up');
       need(rowOfSlot(slot) <= currentRowOf(room), 409, 'Not this row yet');
       { const dp = drinksPending(room); need(me.board[slot].up || (!lateDrinkPending(room) && (dp < 0 || dp >= rowOfSlot(slot))), 409, 'Finish the drinks first'); }
       me.board[slot].up = !me.board[slot].up;
@@ -965,33 +1002,23 @@ async function handle(action, b, query, ctx = {}) {
     }
 
     case 'flipRowUp': // kept for older clients
-    case 'flipRow': {
-      need(room.phase === 'dealt', 409, 'No cards dealt');
-      need(active.every((p) => p.ready), 409, 'Wait until everyone is ready');
-      { const w = predWindow(room); need(!w || Date.now() >= w.until, 409, 'Wait for the guesses'); }
-      const row = Number(b.row);
-      need(Number.isInteger(row) && row >= 0 && row < ROW_SIZES.length, 400, 'Bad row');
-      need(row <= currentRowOf(room), 409, 'Not this row yet');
-      { const dp = drinksPending(room); need(!(action === 'flipRowUp' || b.up) || (!lateDrinkPending(room) && (dp < 0 || dp >= row)), 409, 'Finish the drinks first'); }
-      const start = ROW_SIZES.slice(0, row).reduce((a, n) => a + n, 0);
-      const up = action === 'flipRowUp' ? true : !!b.up;
-      for (let i = start; i < start + ROW_SIZES[row]; i++) if (me.board[i]) me.board[i].up = up;
-      break;
-    }
-
+    case 'flipRow':
     case 'flipRowAll': {
-      // Host reveals (or hides) one row for every player at once.
-      need(room.hostId === pid, 403, 'Only the host can do that');
+      const everyone = action === 'flipRowAll';
+      if (everyone) need(room.hostId === pid, 403, 'Only the host can do that');
       need(room.phase === 'dealt', 409, 'No cards dealt');
-      need(active.every((p) => p.ready), 409, 'Wait until everyone is ready');
-      { const w = predWindow(room); need(!w || Date.now() >= w.until, 409, 'Wait for the guesses'); }
+      need(active.every(p => p.ready), 409, 'Wait until everyone is ready');
+      need(action === 'flipRowUp' || b.up === true, 409, 'Revealed cards stay face up');
+      const w = predWindow(room);
+      need(!w || Date.now() >= w.until, 409, 'Wait for the guesses');
       const row = Number(b.row);
       need(Number.isInteger(row) && row >= 0 && row < ROW_SIZES.length, 400, 'Bad row');
       need(row <= currentRowOf(room), 409, 'Not this row yet');
-      { const dp = drinksPending(room); need(!b.up || (!lateDrinkPending(room) && (dp < 0 || dp >= row)), 409, 'Finish the drinks first'); }
+      const dp = drinksPending(room);
+      need(!lateDrinkPending(room) && (dp < 0 || dp >= row), 409, 'Finish the drinks first');
       const start = ROW_SIZES.slice(0, row).reduce((a, n) => a + n, 0);
-      for (const pl of active) {
-        for (let i = start; i < start + ROW_SIZES[row]; i++) if (pl.board[i]) pl.board[i].up = !!b.up;
+      for (const pl of everyone ? active : [me]) {
+        for (let i = start; i < start + ROW_SIZES[row]; i++) if (pl.board[i]) pl.board[i].up = true;
       }
       break;
     }
@@ -1001,7 +1028,8 @@ async function handle(action, b, query, ctx = {}) {
       need(room.phase === 'dealt', 409, 'No cards dealt');
       // Once everyone is ready the round is under way: no taking it back until a new deal.
       need(b.ready || !active.every((p) => p.ready), 409, 'Game in progress');
-      if (b.ready && room.allReady && room.allReady.timer) break;   // the clock has already settled who was late: a Ready now changes nothing
+      if (b.ready && me.ready) break;   // A duplicate Ready must never reset reveals or restart guessing.
+      if (b.ready && b.layout !== undefined) applyReadyLayout(me, b.layout);
       me.ready = !!b.ready;
       me.readyAt = me.ready ? pressedAt(b) : 0; me.readySeq = ++readySeq;
       if (me.ready) {
