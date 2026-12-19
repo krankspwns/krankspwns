@@ -1,0 +1,444 @@
+// Original canvas artwork for the showdown. All coordinates are CSS pixels.
+// Keep reusable silhouettes and scenery out of the per-frame drawing work.
+const BattleArt = (() => {
+  const tau = Math.PI * 2;
+  const clamp = k => Math.max(0, Math.min(1, k));
+  const paths = new Map();
+  function shape(g, d, fill, edge, width = 1) {
+    let path = paths.get(d);
+    if (!path) { path = new Path2D(d); paths.set(d, path); }
+    if (fill) { g.fillStyle = fill; g.fill(path); }
+    if (edge) { g.strokeStyle = edge; g.lineWidth = width; g.stroke(path); }
+    return path;
+  }
+  function gradient(g, x, y, dx, dy, ...colors) {
+    const ramp = g.createLinearGradient(x, y, dx, dy);
+    colors.forEach((c, i) => ramp.addColorStop(i / (colors.length - 1), c));
+    return ramp;
+  }
+  function halo(g, x, y, r, color) {
+    const glow = g.createRadialGradient(x, y, 0, x, y, r);
+    glow.addColorStop(0, color); glow.addColorStop(1, color.slice(0, 7) + '00');
+    g.fillStyle = glow; g.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  function gleam(g, x, y, r, color, angle = 0) {
+    g.save(); g.translate(x, y); g.rotate(angle);
+    halo(g, 0, 0, r, color);
+    g.scale(r, r);
+    shape(g, 'M-1 0 Q-.05 -.04 0 -.6 Q.05 -.04 1 0 Q.05 .04 0 .6 Q-.05 .04 -1 0', '#fff');
+    g.restore();
+  }
+  const bladeColors = [null, ['#ff477f', '#ffccdf', '#541432'], ['#ff351e', '#ffe084', '#731218'], ['#9763ff', '#8dfaff', '#361276']];
+  const frostColors = [null, ['#123eae','#079eed','#60faff'], ['#11216e','#434eff','#5bdeff'], ['#4b119c','#9a50ff','#66ffef']];
+  const gold = ['#79401c', '#ffe79c', '#bd722c', '#ffffd2', '#a26119'];
+  function blossom(g, x, y, r, color) {
+    g.save(); g.translate(x, y); g.scale(r, r);
+    for (let i = 0; i < 5; i++) {
+      g.rotate(tau / 5);
+      shape(g, 'M0 0 Q-.53 -.6 -.13 -1 L0 -.84 L.15 -1 Q.54 -.5 0 0', color);
+    }
+    g.fillStyle = '#fff2bc'; g.beginPath(); g.arc(0, 0, .2, 0, tau); g.fill(); g.restore();
+  }
+
+  // A single illustrated horizon per battle. Painting this into a separate,
+  // static layer leaves just the wind, snow and weapon on the active canvas.
+  function horizon(g, W, H, style, tier, rand) {
+    const shrine = ['katana', 'kitsune', 'ninja'].includes(style);
+    const sea = ['kraken', 'shark', 'cannon'].includes(style);
+    const space = ['ufo', 'comet', 'blackhole', 'meteors'].includes(style);
+    const winter = style === 'ice';
+    const colors = shrine ? bladeColors[tier] : winter ? frostColors[tier] : null;
+    const sky = shrine ? ['#100e29', colors[2], colors[0], '#170e28'] :
+      winter ? ['#020721', '#12367e', colors[1], '#030e2d'] :
+      sea ? ['#050d22','#16456e','#2ec5c8','#032145'] :
+      space ? ['#030516','#15103a','#673081','#0e0a25'] :
+      ['wolf','thunder'].includes(style) ? ['#090820','#212252','#847ada','#100e24'] :
+      ['dragon','fist'].includes(style) ? ['#130818','#621329','#fb7225','#21061c'] :
+      ['#0b0923','#482857','#ec9a5f','#201339'];
+    g.fillStyle = gradient(g, 0, 0, 0, H, ...sky); g.fillRect(0, 0, W, H);
+    const u = Math.min(W, H);
+    if (winter) {
+      // Aurora curtains, their lower fringe following two intersecting waves.
+      for (let j = 0; j < 2; j++) {
+        for (let x = 0; x < W; x += 3) {
+          const k = x / W, y = H * (.27 + .13 * Math.sin(k * 7 + j * 3) + .07 * Math.sin(k * 13));
+          const tint = j ? '#7278ff' : '#27fff7';
+          g.fillStyle = gradient(g, x, y - u * (.27 + rand() * .2), x, y + 20, tint+'00', tint+'35', tint+'83', tint+'00');
+          g.fillRect(x, 0, 3, y + 20);
+        }
+      }
+    }
+    for (let i = 0; i < (space ? 430 : 95); i++) {
+      const x = rand() * W, y = rand() * H * .78;
+      if (i % 36 === 0) gleam(g, x, y, 4 + rand() * 6, '#fff3bb');
+      else { g.fillStyle = '#fff9'; g.fillRect(x, y, 1.4, 1.4); }
+    }
+    if (space) {
+      const r = Math.max(W,H) * .82;
+      const cx = W * .28, cy = H * .72 + r;
+      const planet = g.createRadialGradient(cx, cy, r * .7, cx, cy, r + 18);
+      planet.addColorStop(0,'#050619'); planet.addColorStop(.78,'#221355');
+      planet.addColorStop(.9,'#8b6dff'); planet.addColorStop(.92,'#fff'); planet.addColorStop(1,'#b648ff00');
+      g.fillStyle = planet; g.fillRect(0, H * .72 - 19, W, H);
+      return;
+    }
+    if (!winter && !['wolf', 'thunder'].includes(style)) {
+      const x = W * (shrine ? .30 : .72), y = H * .41, r = u * .227;
+      halo(g, x, y, r * 2, '#ffd3a079');
+      g.fillStyle = gradient(g, x, y-r, x, y+r, '#fffae4', shrine ? colors[1] : '#ffb983');
+      g.beginPath(); g.arc(x, y, r, 0, tau); g.fill();
+      if (shrine && tier > 1) {
+        g.fillStyle = sky[0]; g.beginPath(); g.arc(x + r * .2, y - r * .18, r * .94, 0, tau); g.fill();
+      }
+      for (let i = 0; i < 16; i++) {
+        g.fillStyle = '#fff5da48'; g.beginPath();
+        g.ellipse(rand()*W, H*(.32 + .32*rand()), rand()*u*.35, rand()*u*.008, 0, 0, tau); g.fill();
+      }
+    }
+    for (let j = 0; j < 3; j++) {
+      const fill = ['#24133683','#121332aa','#080b20'][j], base = H * (.72 + .13 * j);
+      g.fillStyle = fill; g.beginPath(); g.moveTo(0,H);
+      for (let i = 0; i <= 80; i++) {
+        const x = i * W / 80;
+        g.lineTo(x, base - u * (.09 * Math.sin(i*.2 + j*4) + .09 * rand() + .1 * Math.cos(i*.41+j)));
+      }
+      g.lineTo(W,H); g.fill();
+      if (winter) {
+        for (let i = -1; i < 9; i++) {
+          const x = (i + rand()) * W / 8, y = base - u * (.14 + .24 * rand());
+          g.save(); g.translate(x,y); g.scale(u*.003, u*.003);
+          shape(g,'M-111 143 L-49 48 -34 45 0 0 43 41 47 62 139 143 Z', ['#406aae','#194584','#102951'][j]);
+          shape(g,'M0 0 L43 41 47 62 139 143 13 91 22 72 -6 40 Z','#061c4d99');
+          shape(g,'M-69 80 L-49 48 -34 45 0 0 43 41 18 28 25 49 0 13 -11 45 -16 34 Z','#b9ffffb0');
+          g.restore();
+        }
+      }
+    }
+    if (shrine) {
+      g.save(); g.translate(W*.19, H*.80); g.scale(u/420, u/420);
+      for (let i = 0; i < 5; i++) {
+        g.fillStyle = '#100b23'; g.fillRect(-23,-37,46,40);
+        g.fillStyle = '#ffbc79'; for (let k=-3;k<=3;k++) g.fillRect(k*6,-18,2,8);
+        shape(g,'M-53 -29 Q-27 -20 0 -52 Q28 -20 53 -29 L39 -19 -39 -19Z','#100b23');
+        g.translate(0,-29); g.scale(.89,.94);
+      }
+      shape(g,'M-5 -18 L0 -96 5 -18Z','#100b23'); g.restore();
+      g.save(); g.translate(W,0); g.scale(-u/370, u/370);
+      shape(g,'M-20 -9 Q58 47 102 51 L177 36 122 55 Q164 75 224 75 L140 73 70 57 109 104 44 51 -12 34Z','#160b23');
+      for (let i=0;i<120;i++) {
+        const x = rand()*216, y = 22 + x*.21 + (rand()-.5)*60;
+        blossom(g, x, y, 2+rand()*10, [colors[0], colors[1], colors[2]][i%3]);
+      }
+      g.restore();
+    }
+    if (sea) {
+      g.fillStyle = gradient(g,0,.67*H,0,H,'#279abd','#0a436f','#020c20'); g.fillRect(0,.67*H,W,H);
+      for (let i=0;i<280;i++) {
+        g.fillStyle = i%3 ? '#87eeff66' : '#0615308c';
+        g.fillRect(rand()*W, (.67+.33*rand())*H, 3+rand()*u*.11, 1+rand()*2);
+      }
+    }
+  }
+
+  function stage(E, fx, style, tier) {
+    const { W,H } = E, canvas = document.createElement('canvas');
+    const scale = Math.min(1, 1280 / Math.max(W,H));
+    canvas.width = Math.ceil(W*scale); canvas.height = Math.ceil(H*scale);
+    canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;opacity:0;z-index:2;transition:opacity .28s';
+    const g = canvas.getContext('2d'); g.scale(scale,scale);
+    const rand = arSeeded(style + tier);
+    horizon(g,W,H,style,tier,rand);
+    fx.append(canvas);
+    const petals = ['katana','kitsune','ninja'].includes(style), snow = style === 'ice';
+    const sea = ['kraken','shark','cannon'].includes(style);
+    const flakes = Array.from({ length: snow ? 68 : 35 }, () => [rand(), rand(), rand()]);
+    let strength = 0;
+    const drop = E.trailLayer(ctx => {
+      if (!strength) return;
+      const t = E.now() / 1000;
+      ctx.globalAlpha = Math.min(.85, strength);
+      for (const [a,b,c] of flakes) {
+        const x = ((a + t * (.025 + .07*c)) % 1) * W + 12 * Math.sin(3*t + b*78);
+        const y = ((b + t*(.09 + c*.18)) % 1) * H;
+        if (petals) {
+          ctx.save(); ctx.translate(x,y); ctx.rotate(a*91+t*3);
+          ctx.scale(4+6*c,(4+6*c)*Math.cos(t*4+a*36));
+          shape(ctx,'M-1 0 Q-1 -1 .6 -.4 L1 0 Q.1 .8 -1 0',bladeColors[tier][1]); ctx.restore();
+        } else {
+          ctx.beginPath(); ctx.arc(x, snow ? y : H-y, (sea ? 6 : 2.5)*c+.4, 0,tau);
+          if (sea) { ctx.strokeStyle='#c5ffff9c'; ctx.stroke(); }
+          else { ctx.fillStyle=snow ? '#efffff' : '#ffe9ae'; ctx.fill(); }
+        }
+      }
+    });
+    return {
+      reveal(a) { strength = a; canvas.style.opacity = a; },
+      close() { drop(); canvas.style.opacity = 0; },
+    };
+  }
+
+  // The guard is the origin. Blade and scabbard follow the same curved spine.
+  function katana(g, x, y, scale, angle, draw, tier, time) {
+    const [red, silk, dark] = bladeColors[tier];
+    g.save(); g.translate(x,y); g.rotate(angle); g.scale(scale,scale);
+    const metal = gradient(g,0,-10,0,10,...gold);
+    const edge = 'M7 -9 Q188 6 288 -39 Q279 -23 251 -14 Q165 17 7 11Z';
+    g.lineJoin='round';
+    // Streamers trail the moving hilt.
+    for (let j=0;j<2;j++) {
+      const wave = Math.sin(time*.008+j)*13;
+      g.fillStyle = j ? red : dark; g.beginPath(); g.moveTo(-105,-4);
+      g.bezierCurveTo(-137,3+wave,-118,56-wave,-174-j*17,40+wave);
+      g.bezierCurveTo(-121,67-wave,-126,17+wave,-105,5); g.fill();
+    }
+    const steel = shape(g,edge,gradient(g,0,-9,0,11,'#748fab','#21283e','#4c627c','#adcde2','#fff'), '#101020', 3);
+    shape(g,'M6 -6 Q171 7 288 -39 Q190 13 7 2Z',gradient(g,0,0,284,-23,'#313352','#c2edff','#515973','#f3fbff','#27234b','#7788a8'));
+    shape(g,'M6 4 Q132 8 225 -15 L288 -39 Q264 -14 191 -3 Q113 14 7 11Z', gradient(g,4,1,270,-16,silk,'#fff','#97bed2','#fff',silk));
+    shape(g,'M7 11 Q166 18 251 -14 Q279 -23 288 -39',null,'#fff',2);
+    g.save(); g.clip(steel);
+    const shine = (time*.34)%410-45;
+    g.fillStyle=gradient(g,shine-40,0,shine+35,22,'#ffffff00','#fff','#ffffff00');
+    g.fillRect(shine-60,-45,120,70);
+    g.restore();
+    // Braided grip and a pierced flower guard.
+    shape(g,'M-109 -9 L-3 -11 -3 11 -109 9Z','#12132c','#080717',3);
+    for(let i=0;i<10;i++) {
+      g.save(); g.translate(-99+i*9.6,0);
+      shape(g,'M-6 -10 L6 10 1 10 -11 -10Z',dark);
+      shape(g,'M-6 10 L6 -10 1 -10 -11 10Z', gradient(g,0,-10,0,10,dark,red,silk,red,dark));
+      shape(g,'M-3 0 L0 -4 3 0 0 4Z','#ffe8af'); g.restore();
+    }
+    g.fillStyle=metal; g.fillRect(-114,-11,12,22); g.fillRect(-13,-12,9,24); g.fillRect(3,-10,20,21);
+    for (const k of [-1,1]) {
+      g.save(); g.scale(1,k);
+      shape(g,'M-5 0 C-10 16 -19 31 0 36 C18 32 13 20 6 0Z', gradient(g,-12,0,13,0,...gold),'#271521',2);
+      shape(g,'M-5 21 L0 12 6 23 0 31Z',dark);
+      g.restore();
+    }
+    blossom(g,0,0,12,red);
+    if (draw < 1) {
+      g.save(); g.translate(17+draw*278, draw*draw*-36); g.rotate(-draw*.21); g.globalAlpha *= clamp((1-draw)*3);
+      shape(g,'M0 -14 Q177 -2 273 -43 L280 -20 Q169 23 0 15Z',gradient(g,0,-10,0,16,dark,'#070918','#434363','#0b0b21'),'#050819',3);
+      g.fillStyle=metal; g.fillRect(-3,-16,12,33); g.fillRect(17,-14,3,30);
+      shape(g,'M28 5 Q104 -6 151 2 M72 0 L115 -8',null,'#ebc07d',1.4);
+      for (let i=0;i<6;i++) blossom(g,48+i*22, i%2 ? -5:5, i%2 ? 6:8, i%2 ? red:silk);
+      shape(g,'M255 -37 L274 -43 281 -19 259 -12Z',metal);
+      g.restore();
+    }
+    if (draw > .55) gleam(g,286,-37,19+14*Math.sin(time*.017),silk,-.4);
+    g.restore();
+  }
+
+  // A tapered arc swept out by the moving tip, plus finer strands of ink.
+  function cut(g,x,y,angle,span,progress,tier) {
+    const [red,silk] = bladeColors[tier];
+    const k = clamp(progress);
+    if (k<=0 || k>=1) return;
+    const end = -1.35+2.7*clamp(k*2.6), start = -1.35+2.7*k*k;
+    g.save(); g.translate(x,y); g.rotate(angle); g.scale(span,span);
+    g.globalAlpha *= Math.min(1,(1-k)*2.4);
+    for (const [width,fill] of [[.27,red+'70'],[.145,red],[.083,silk],[.034,'#fff']]) {
+      g.fillStyle=fill; g.beginPath();
+      for(let i=0;i<=32;i++) {
+        const a = start+(end-start)*i/32;
+        g.lineTo(Math.sin(a),.45-.45*Math.cos(a));
+      }
+      for(let i=32;i>=0;i--) {
+        const a = start+(end-start)*i/32;
+        g.lineTo(Math.sin(a),.45-.45*Math.cos(a)+width*Math.sin(Math.PI*i/32));
+      }
+      g.fill();
+    }
+    g.strokeStyle=silk; g.lineWidth=.006;
+    for(let i=1;i<=3;i++) {
+      g.beginPath(); g.ellipse(0,.45,1+i*.02,.45+i*.035,0,start-Math.PI/2,end-Math.PI/2); g.stroke();
+    }
+    gleam(g,Math.sin(end),.45-.45*Math.cos(end),.24,silk,end*.4);
+    g.restore();
+  }
+
+  // Sweep a real arc around the wrist. At contact (q = 0) the middle of
+  // the cutting edge intersects the target, whichever side of the table it is on.
+  function swing(g, target, direction, size, k, tier, now) {
+    const q = (k-.5)*2;
+    const a = direction + Math.PI/2 + q*1.55;
+    const h = size/290;
+    const px = target.x + Math.sin(direction)*size*.72;
+    const py = target.y - Math.cos(direction)*size*.72;
+    katana(g,px,py,h,a,1,tier,now);
+  }
+
+  // A rotating hexagonal crystal. Project the front facets and shade them
+  // separately so the bright face rolls around the shaft during flight.
+  function ice(g, x, y, angle, len, width, tier, time) {
+    const [dark,blue,light] = frostColors[tier];
+    g.save(); g.translate(x,y); g.rotate(angle); g.scale(len/200,width/32);
+    const phase = time*.004;
+    const spine = gradient(g,-75,0,100,0,dark,blue,light,'#efffff');
+    g.lineJoin = 'round';
+    for (let i=0;i<6;i++) {
+      const a = phase + i*tau/6, b = a+tau/6, normal = Math.sin(a+tau/12);
+      if (normal < 0) continue;
+      const y0=32*Math.cos(a), y1=32*Math.cos(b);
+      const x0=-42+12*Math.sin(a), x1=-42+12*Math.sin(b);
+      g.beginPath(); g.moveTo(-100,0); g.lineTo(x0,y0); g.lineTo(100,0); g.lineTo(x1,y1); g.closePath();
+      g.fillStyle=spine; g.fill();
+      g.fillStyle=normal>.88 ? '#ffffff42' : '#00125577'; g.fill();
+      g.strokeStyle='#b0ffffdb'; g.lineWidth=1.2; g.stroke();
+      g.beginPath(); g.moveTo(x0,y0); g.lineTo(x1,y1); g.lineTo(3,y1*.62); g.closePath();
+      g.fillStyle=normal>.84 ? '#fff9' : dark+'a0'; g.fill();
+      g.beginPath(); g.moveTo(-100,0); g.lineTo(x1,y1); g.lineTo(x0,y0); g.closePath();
+      g.fillStyle=normal>.9 ? light : blue; g.fill();
+      g.beginPath(); g.moveTo(x0,y0); g.lineTo(100,0); g.lineTo(-12,y0*.58);
+      g.fillStyle=normal>.9 ? '#fffe' : '#56e8ff99'; g.fill();
+    }
+    shape(g,'M-98 0 L-35 -4 100 0 -29 3Z','#e8ffff');
+    shape(g,'M-65 -9 L9 -2 -44 -5Z M-42 5 L66 1 -34 10Z','#fff9');
+    g.restore();
+  }
+
+  function snowSeal(g,x,y,r,spin,alpha,tier) {
+    g.save(); g.translate(x,y); g.rotate(spin); g.scale(r/100,r/100); g.globalAlpha*=alpha;
+    g.strokeStyle=frostColors[tier][2]; g.lineWidth=1.3;
+    g.beginPath(); g.arc(0,0,96,0,tau); g.stroke();
+    for(let i=0;i<6;i++) {
+      g.rotate(tau/6);
+      shape(g,'M0 -105 L5 -82 0 -66 -5 -82Z M0 -49 L9 -34 0 -18 -9 -34Z','#d6ffff');
+      shape(g,'M0 -86 V0 M-16 -76 L0 -59 16 -76 M-23 -70 L0 -48 23 -70 M0 -89 L77 -44.5 M0 -27 L24 -41 23.4 -13.5',null,'#b9fbff',2);
+      shape(g,'M-2 -109 L0 -119 2 -109 0 -100Z','#fff');
+    }
+    g.restore();
+  }
+
+  function glacier(g, r, k, tier, time) {
+    const x = r.left+r.width/2, y = r.top+r.height/2;
+    const [dark,blue,light] = frostColors[tier];
+    const radius = Math.min(114, Math.max(54, Math.max(r.width,r.height)*.65));
+    g.save(); g.beginPath();
+    if (g.roundRect) g.roundRect(r.left,r.top,r.width,r.height,14);
+    else g.rect(r.left,r.top,r.width,r.height);
+    g.clip();
+    g.fillStyle=gradient(g,x,r.top,x,r.bottom,light+'74',blue+'99',dark+'af');
+    g.beginPath(); g.arc(x,y,Math.hypot(r.width,r.height)*clamp(k*2),0,tau); g.fill();
+    g.restore();
+    // Stagger the peaks to grow out from the point of contact, then
+    // splinter them from the inside before the hand is released.
+    const count = 4 + tier * 2;
+    for (let i=0;i<count;i++) {
+      const side=i%2 ? 1:-1;
+      const v = (Math.floor(i/2)+.5)/(count/2);
+      const a = -Math.PI/2 + side*(.1 + v*1.25);
+      const growth = clamp((k-.25*v)*2.5);
+      const len = radius*(1.57-.66*v+.17*Math.sin(i*5))*growth;
+      const bx = x+side*v*radius*.4, by = y+radius*(.5-.37*v);
+      if (len<1) continue;
+      ice(g,bx+Math.cos(a)*len*.37,by+Math.sin(a)*len*.37,a,len,radius*.27*growth,tier,i*231+time*.09);
+      if (i%2 && growth>.9) gleam(g,bx+Math.cos(a)*len*.87,by+Math.sin(a)*len*.87,12,light);
+    }
+    for (let i=0;i<6;i++) {
+      const angle=i*tau/6-.35, len=radius*clamp((k-.6)*3.4);
+      g.save(); g.translate(x,y); g.rotate(angle); g.scale(len/100,len/100);
+      shape(g,'M0 0 L31 4 39 -8 75 -3 100 -22 76 2 41 -4 34 9Z M31 5 L45 20 71 22 44 24Z', '#f7ffff');
+      g.restore();
+    }
+    if (k>.65) gleam(g,x,y,130*(k-.65),light,time*.001);
+  }
+
+  function shatter(E, tileLayer, r, tier) {
+    const pieces = Array.from({length: 28+tier*6}, (_,i) => {
+      const a = i*2.4, speed = E.rnd(145,590);
+      return { a, vx: Math.cos(a)*speed, vy: Math.sin(a)*speed-150, len: E.rnd(12,48), spin:E.rnd(-10,10) };
+    });
+    const start = E.now();
+    const drop = tileLayer(g=>{
+      const age = (E.now()-start)/1000;
+      if (age >= 1.15) { drop(); return; }
+      g.globalAlpha=clamp((1.15-age)*2);
+      for (const p of pieces) {
+        const x = r.left+r.width/2+p.vx*(.06+age);
+        const y = r.top+r.height/2+p.vy*(.06+age)+490*age*age;
+        if (x < -48 || x > E.W+48 || y > E.H+48) continue;
+        g.save(); g.translate(x,y); g.rotate(p.a+p.spin*age);
+        g.scale(p.len,p.len*Math.cos(p.a+age*7));
+        shape(g,'M-.5 0 L-.14 -.31 .54 .02 -.26 .23Z',frostColors[tier][1],'#daffff',.035);
+        shape(g,'M-.5 0 L-.14 -.31 .54 .02Z','#bcffff');
+        shape(g,'M-.14 -.31 L.54 .02 -.06 -.1Z','#fff'); g.restore();
+      }
+    });
+  }
+  // Counter-rotating storm bands. The arcs race around the eye and feed
+  // the bolt at its centre, even when the target sits against the top edge.
+  function tempest(g, cloud, tier, time) {
+    const color = ['','#77cfff','#be80ff','#ffe784'][tier];
+    g.save(); g.translate(cloud.x,cloud.y); g.scale(cloud.s,cloud.s*.49);
+    g.globalAlpha=cloud.a;
+    halo(g,0,0,218,color+'66');
+    for (let i=0;i<3;i++) {
+      g.save(); g.rotate(time*.0011*(i%2 ? -1 : 1)+i);
+      const scale = 1-i*.24;
+      g.scale(scale,scale);
+      for(let j=0;j<7;j++) {
+        g.rotate(tau/7);
+        shape(g,'M-58 -48 Q-60 -174 157 -119 Q68 -114 30 -36 L40 -76Z',i===1?'#312f64':'#191839');
+        shape(g,'M-42 -79 Q29 -172 157 -119 Q60 -140 -42 -79Z',color+'ac');
+        shape(g,'M-41 -50 L-12 -95 0 -87 58 -117 21 -85 9 -94Z',i===2 ? '#fff':color);
+      }
+      g.restore();
+    }
+    g.fillStyle='#0a071c'; g.beginPath(); g.arc(0,0,34,0,tau); g.fill();
+    halo(g,0,0,56+cloud.f*81,color);
+    gleam(g,0,0,52+cloud.f*64,color);
+    g.restore();
+  }
+
+  // Impact debris moves on ballistic paths, with a different silhouette and
+  // motion for feathers, embers, spray, foil, metal and the gravity well.
+  function aftermath(E,x,y,style,tier,color) {
+    const start=E.now();
+    const water=style==='shark'||style==='kraken', fire=style==='dragon'||style==='kitsune';
+    const feathers=style==='eagle'||style==='swords', singular=style==='blackhole';
+    const rock=style==='fist'||style==='cannon'||style==='meteors';
+    const particles=Array.from({length:12+tier*3},(_,i)=>({
+      a:i*2.4, speed:E.rnd(140,460), size:E.rnd(.5,1.25), spin:E.rnd(-6,6)
+    }));
+    const drop=E.layer(g=>{
+      const k=(E.now()-start)/880;
+      if(k>=1){ drop(); return; }
+      g.save(); g.translate(x,y);
+      for(const p of particles) {
+        const a=p.a+(singular ? k*5 : fire ? k*1.2 : 0);
+        const d=singular ? p.speed*.8*(1-k)**2 : p.speed*(1-(1-k)**2)*.76;
+        const drift=singular ? 0 : water ? k*(360*k-240) : fire ? -k*145 : k*(190*k-80);
+        g.save(); g.translate(Math.cos(a)*d,Math.sin(a)*d+drift);
+        g.globalAlpha=Math.min(1,(1-k)*2);
+        g.rotate(a+k*p.spin*(water||fire ? .1:1));
+        const s=p.size*(1-.38*k); g.scale(s,s);
+        if(feathers) {
+          shape(g,'M-22 0 Q-12 -12 13 -8 L8 -4 17 -7 25 -3 Q9 6 4 5 L8 2 0 6 Q-16 7 -22 0',color);
+          shape(g,'M-26 2 Q-8 -4 18 -3',null,'#ffffdf',1.6);
+        } else if(water) {
+          shape(g,'M-24 0 Q14 -16 10 0 Q6 10 -24 0','#41baff','#bcffff',1.3);
+          shape(g,'M-8 -2 Q6 -8 6 -2Z','#fff');
+        } else if(fire) {
+          shape(g,'M-34 -7 Q-22 1 -4 -8 Q12 -10 14 0 Q13 11 -11 6 L-5 2 Q-22 5 -34 -7',style==='kitsune' ? '#55d9ff':'#ff5624');
+          shape(g,'M-11 0 Q14 -12 9 2 Q4 10 -11 0','#ffed9c');
+        } else if(rock) {
+          shape(g,'M-14 -5 L0 -12 11 -7 14 8 -6 12Z','#231927','#d27741');
+          shape(g,'M-14 -5 L0 -12 11 -7 -2 -1Z','#f9a35d');
+        } else if(style==='cards') {
+          g.scale(Math.cos(k*8+p.a),1);
+          g.fillStyle='#fff6df'; g.fillRect(-9,-13,18,26);
+          shape(g,'M0 -9 L6 0 0 9 -6 0Z','#d12951');
+        } else if(style==='wolf'||style==='ninja') {
+          shape(g,'M-30 -3 Q4 -2 24 -9 L9 -3 24 -4 Q-7 5 -30 -3',color);
+        } else {
+          shape(g,'M-29 0 L0 -3 12 0 0 3Z',color);
+          shape(g,'M-8 0 L0 -1 10 0 0 1Z','#fff');
+        }
+        g.restore();
+      }
+      g.restore();
+    });
+  }
+  return { tempest, aftermath, stage, katana, swing, cut, ice, snowSeal, glacier, shatter, gleam, halo, gradient, shape };
+})();

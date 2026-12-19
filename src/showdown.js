@@ -46,7 +46,7 @@ function atkEngine(host = document.body) {
   const cv = document.createElement('canvas'); cv.className = 'atkcv'; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
   cv.style.cssText = `position:fixed;left:0;top:0;width:${W}px;height:${H}px;pointer-events:none;z-index:${host === document.body ? 81 : 5}`;
   const ctx = cv.getContext('2d'); ctx.scale(dpr, dpr);
-  const parts = [], bolts = [], rings = [], slashes = [], beams = [], layers = [];
+  const parts = [], bolts = [], rings = [], slashes = [], beams = [], layers = new Set();
   const rnd = (a, b) => a + Math.random() * (b - a);
   const sprites = new Map();
   const sprite = (c) => {   // a soft glowing dot in that colour, drawn once and reused
@@ -93,7 +93,7 @@ function atkEngine(host = document.body) {
     smoke(x, y, n, o = {}) { const { size = [26, 60], life = [900, 1600] } = o; for (let i = 0; i < n; i++) emit({ x: x + rnd(-30, 30), y: y + rnd(-20, 20), vx: rnd(-40, 40), vy: rnd(-90, -20), g: -20, life: rnd(life[0], life[1]), s: size[0], s1: size[1] * rnd(0.8, 1.4), col: [70, 66, 78], col1: [30, 28, 36], a: 0.55, add: false, drag: 0.97 }); },
     embers(x0, y0, w, h, n = 24) { for (let i = 0; i < n; i++) emit({ x: x0 + rnd(0, w), y: y0 + rnd(0, h), vx: rnd(-30, 30), vy: rnd(-160, -50), g: -10, life: rnd(700, 1500), s: rnd(2, 5), s1: 0, col: [255, 200, 90], col1: [255, 80, 20], drag: 0.99 }); },
     ring(x, y, r1, col, ms = 520, w = 6) { rings.push({ x, y, r1, col, life: ms, max: ms, w }); },
-    bolt(x0, y0, x1, y1, o = {}) { const { w = 7, ms = 300, branches = 3, col = [190, 215, 255] } = o; bolts.push({ x0, y0, x1, y1, w, col, life: ms, max: ms, branches, pts: jag(x0, y0, x1, y1, Math.hypot(x1 - x0, y1 - y0) * 0.12), subs: [], next: 0 }); },
+    bolt(x0, y0, x1, y1, o = {}) { const { w = 7, ms = 300, branches = 3, col = [190, 215, 255] } = o; bolts.push({ x0, y0, x1, y1, w, col, life: ms, max: ms, branches, next: 0 }); },
     slash(x, y, ang, len, o = {}) { const { ms = 420, col = [210, 235, 255], w = 14 } = o; slashes.push({ x, y, ang, len, col, w, life: ms, max: ms }); },
     beam(x0, y0, x1, y1, o = {}) { const { w = 26, col = [255, 190, 70], ms = 80 } = o; beams.push({ x0, y0, x1, y1, w, col, life: ms, max: ms }); },
     speed(x, y, dx, dy, n = 4) { const l = Math.hypot(dx, dy) || 1; for (let i = 0; i < n; i++) { emit({ x: x + rnd(-90, 90), y: y + rnd(-90, 90), vx: (-dx / l) * 900, vy: (-dy / l) * 900, g: 0, life: 260, s: 3, s1: 1, col: [230, 240, 255], col1: [150, 190, 255], drag: 1 }); } },
@@ -101,7 +101,7 @@ function atkEngine(host = document.body) {
     explosion(x, y, power = 1, pal = null) { const c0 = pal ? pal[0] : [255, 200, 80], c1 = pal ? pal[1] : [190, 30, 0], cr = pal ? pal[2] : [255, 220, 140]; api.burst(x, y, 4, { spd: [0, 30], life: [90, 170], s: [55 * power, 95 * power], col: [255, 250, 235], col1: c0, g: 0 }); api.burst(x, y, 46 * power, { spd: [120, 560], life: [500, 1100], s: [14, 34], col: c0, col1: c1, g: 160 }); api.burst(x, y, 30 * power, { spd: [200, 700], life: [350, 800], s: [2, 5], col: [255, 245, 220], col1: c0, g: 260 }); api.smoke(x, y, 12 * power); api.ring(x, y, 220 * power, cr, 560, 10); api.ring(x, y, 140 * power, c0, 420, 6); api.debris(x, y, Math.round(9 * power)); if (power >= 1.2) api.chroma(x, y, 150 * power); },
     // Flying creatures draw before the other effect layers.
     trailLayer(fn) { fn.trail = true; return api.layer(fn); },
-    layer(fn) { layers.push(fn); return () => { const i = layers.indexOf(fn); if (i >= 0) layers.splice(i, 1); }; },   // draw anything each frame, under the particles
+    layer(fn) { layers.add(fn); return () => layers.delete(fn); },   // draw anything each frame, under the particles
     // card-paper and stone chips that tumble and fall (not glowing): sells the weight of a hit
     debris(x, y, n, o = {}) { const { spd = [160, 520], col = [[246, 240, 226], [214, 52, 64], [40, 36, 52]], size = [4, 11], up = 220 } = o; for (let i = 0; i < n; i++) { const a = rnd(0, 6.283), v = rnd(spd[0], spd[1]), c = col[i % col.length]; emit({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - up, g: 1100, life: rnd(650, 1150), s: rnd(size[0], size[1]), s1: 0, col: c, col1: c, add: false, drag: 0.985, shard: true, rot: rnd(0, 6.283), spin: rnd(-14, 14), asp: rnd(0.35, 0.8) }); } },
     // red/cyan split ring: a quick chromatic kick on the heaviest hits
@@ -135,7 +135,7 @@ function atkEngine(host = document.body) {
     if (!scale && heldFrame) { requestAnimationFrame(loop); return; }
     heldFrame = !scale;
     // nothing to draw and nothing left on the canvas: skip the frame (no clear, no upload)
-    const busy = layers.length || parts.length || bolts.length || rings.length || slashes.length || beams.length;
+    const busy = layers.size || parts.length || bolts.length || rings.length || slashes.length || beams.length;
     if (!busy && !dirty) { requestAnimationFrame(loop); return; }
     dirty = !!busy;
     ctx.clearRect(0, 0, W, H);
@@ -159,10 +159,35 @@ function atkEngine(host = document.body) {
     for (let i = beams.length - 1; i >= 0; i--) { const b = beams[i]; b.life -= dt; if (b.life <= 0) { beams.splice(i, 1); continue; } const k = b.life / b.max; ctx.lineCap = 'round'; for (const [ww, al, cc] of [[b.w * 2.2, 0.18, b.col], [b.w, 0.5, b.col], [b.w * 0.4, 0.95, [255, 250, 230]]]) { ctx.strokeStyle = `rgba(${cc[0]},${cc[1]},${cc[2]},${al * k})`; ctx.lineWidth = ww; ctx.beginPath(); ctx.moveTo(b.x0, b.y0); ctx.lineTo(b.x1, b.y1); ctx.stroke(); } }
     for (let i = bolts.length - 1; i >= 0; i--) {   // lightning re-jags a few times so it flickers
       const b = bolts[i]; b.life -= dt; if (b.life <= 0) { bolts.splice(i, 1); continue; }
-      b.next -= dt; if (b.next <= 0) { b.next = 55; b.pts = jag(b.x0, b.y0, b.x1, b.y1, Math.hypot(b.x1 - b.x0, b.y1 - b.y0) * 0.12); b.subs = []; for (let s = 0; s < b.branches; s++) { const from = b.pts[Math.floor(rnd(4, b.pts.length - 4))]; const a = Math.atan2(b.y1 - b.y0, b.x1 - b.x0) + rnd(-1.1, 1.1), l = rnd(60, 160); b.subs.push(jag(from[0], from[1], from[0] + Math.cos(a) * l, from[1] + Math.sin(a) * l, l * 0.2, 4)); } }
-      const k = Math.min(1, b.life / (b.max * 0.5)), line = (pts, w, al, c) => { ctx.strokeStyle = `rgba(${c[0]},${c[1]},${c[2]},${al * k})`; ctx.lineWidth = w; ctx.lineJoin = 'round'; ctx.beginPath(); pts.forEach((q, j) => (j ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]))); ctx.stroke(); };
-      line(b.pts, b.w * 3.2, 0.16, b.col); line(b.pts, b.w * 1.4, 0.5, b.col); line(b.pts, b.w * 0.5, 1, [255, 255, 255]);
-      for (const sp of b.subs) { line(sp, b.w * 0.9, 0.45, b.col); line(sp, b.w * 0.3, 0.9, [255, 255, 255]); }
+      // Reuse the bolt geometry across glow passes and combine the forks
+      // into a single path. Small bolts need fewer bends on slower phones.
+      b.next -= dt;
+      if (b.next <= 0) {
+        b.next = lite ? 85 : 55;
+        const len = Math.hypot(b.x1 - b.x0, b.y1 - b.y0);
+        const points = jag(b.x0, b.y0, b.x1, b.y1, len * .12, lite || len < 140 ? 4 : 5);
+        const trace = (path, pts) => {
+          path.moveTo(...pts[0]);
+          for (let j = 1; j < pts.length; j++) path.lineTo(...pts[j]);
+        };
+        b.core = new Path2D(); b.forks = new Path2D();
+        trace(b.core, points);
+        const count = lite ? Math.min(4, b.branches) : b.branches;
+        for (let j = 0; j < count; j++) {
+          const [x,y] = points[Math.floor(rnd(3, points.length - 3))];
+          const a = Math.atan2(b.y1 - b.y0, b.x1 - b.x0) + rnd(-1.1, 1.1), l = rnd(60, 160);
+          trace(b.forks, jag(x, y, x + Math.cos(a)*l, y + Math.sin(a)*l, l*.2, lite ? 3 : 4));
+        }
+      }
+      const k = Math.min(1, b.life / (b.max * .5));
+      ctx.lineJoin = 'round';
+      const line = (path, width, alpha, color) => {
+        ctx.strokeStyle = `rgba(${color[0]},${color[1]},${color[2]},${alpha * k})`;
+        ctx.lineWidth = b.w * width; ctx.stroke(path);
+      };
+      const white = [255,255,255];
+      line(b.core, 3.2, .16, b.col); line(b.core, 1.4, .5, b.col); line(b.core, .5, 1, white);
+      line(b.forks, .9, .45, b.col); line(b.forks, .3, .9, white);
     }
     for (let i = slashes.length - 1; i >= 0; i--) {   // a bright crescent that sweeps across and fades
       const s = slashes[i]; s.life -= dt; if (s.life <= 0) { slashes.splice(i, 1); continue; }
@@ -504,69 +529,91 @@ function hammerSprite(tier, glow) {
   g.fillStyle = cyl(-17, 34, tier >= 2 ? [[0, '#5a3a08'], [0.35, '#e8b642'], [0.5, '#fff0b0'], [1, '#3d2404']] : [[0, '#14181e'], [0.35, '#5c6573'], [0.5, '#8a93a1'], [1, '#101318']]); rr(-17, -HH - 22, 34, 14, 3); g.fill();
     hamCache.set(key, c); return c;
 }
-function paintNinja(g, x, y, s, a, t, tier = 1) {
-  g.save(); g.translate(x, y); g.scale(s, s); g.globalAlpha = a;
-  const flow = Math.sin(t / 110) * 6;
-  if (tier >= 2) {
-    g.save(); g.globalCompositeOperation = 'lighter';
-    const ag = g.createRadialGradient(0, 0, 12, 0, 0, 76);
-    ag.addColorStop(0, tier === 3 ? 'rgba(185,115,255,.65)' : 'rgba(255,95,70,.55)'); ag.addColorStop(1, 'rgba(0,0,0,0)');
-    g.fillStyle = ag; g.beginPath(); g.arc(0, 0, 76, 0, 6.283); g.fill(); g.restore();
-  }
-  const bandCol = tier === 3 ? '#9f4aff' : tier === 2 ? '#e6a825' : '#c41e3a';
-  g.fillStyle = bandCol; g.beginPath(); g.moveTo(24, 6); g.quadraticCurveTo(70, -4 + flow, 96, 16 + flow * 2); g.quadraticCurveTo(66, 12 + flow, 28, 18); g.closePath(); g.fill();   // headband tails
-  g.beginPath(); g.moveTo(24, 10); g.quadraticCurveTo(64, 14 + flow, 90, 40 + flow * 1.5); g.quadraticCurveTo(62, 26 + flow, 26, 22); g.closePath(); g.fill();
-  const hood = g.createRadialGradient(-10, -12, 4, 0, 0, 52); hood.addColorStop(0, tier === 3 ? '#3b1f66' : tier === 2 ? '#421622' : '#2b3350'); hood.addColorStop(1, '#070a14');
-  g.fillStyle = hood; g.beginPath(); g.arc(0, 0, 44, 0, 6.283); g.fill();
-  g.fillStyle = '#e9d2b6'; g.beginPath(); g.ellipse(2, 2, 30, 12, 0, 0, 6.283); g.fill();
-  g.fillStyle = '#0a0d18'; g.fillRect(-30, 8, 66, 24);
-  g.fillStyle = bandCol; g.fillRect(-44, -18, 88, 11);
-  if (tier >= 2) {
-    // forehead crest plate
-    g.fillStyle = '#ffd978'; g.beginPath(); g.roundRect ? g.roundRect(-14, -20, 28, 14, 3) : g.rect(-14, -20, 28, 14); g.fill();
-    g.fillStyle = tier === 3 ? '#5a18b8' : '#b81d2c'; g.beginPath(); g.arc(0, -13, 3.8, 0, 6.283); g.fill();
-  }
-  g.save(); g.globalCompositeOperation = 'lighter';
-  const eyeCol = tier === 3 ? 'rgba(180,120,255,.95)' : tier === 2 ? 'rgba(255,210,70,.95)' : 'rgba(255,90,90,.9)';
-  for (const ex of [-12, 16]) { const eg = g.createRadialGradient(ex, 2, 0, ex, 2, 16); eg.addColorStop(0, 'rgba(255,255,255,1)'); eg.addColorStop(0.4, eyeCol); eg.addColorStop(1, 'rgba(255,40,40,0)'); g.fillStyle = eg; g.beginPath(); g.arc(ex, 2, 16, 0, 6.283); g.fill(); }
-  g.restore();
-  g.fillStyle = '#0a0d18'; g.beginPath(); g.moveTo(-18, -2); g.lineTo(-4, 4); g.lineTo(-18, 5); g.closePath(); g.fill(); g.beginPath(); g.moveTo(26, -2); g.lineTo(12, 4); g.lineTo(26, 5); g.closePath(); g.fill();
-  g.restore();
-}
+// Steel blades share a single cached sprite per evolution, even during the
+// multi-star barrage. Rotate the bevel highlight independently of the body.
+const starBlades = new Map();
 function paintShuriken(g, x, y, r, rot, a, tier = 1) {
-  g.save(); g.globalAlpha = a; g.translate(x, y); g.rotate(rot * 0.0174533);
-  const blades = tier === 3 ? 6 : 4;
-  for (let i = 0; i < blades; i++) {
-    const an = i * (6.283185 / blades), tx = Math.cos(an) * r, ty = Math.sin(an) * r, l = [Math.cos(an + 0.72) * r * 0.34, Math.sin(an + 0.72) * r * 0.34], rr2 = [Math.cos(an - 0.72) * r * 0.34, Math.sin(an - 0.72) * r * 0.34];
-    const lg = g.createLinearGradient(0, 0, tx, ty);
-    lg.addColorStop(0, tier === 3 ? '#d8b0ff' : tier === 2 ? '#f5c24a' : '#9aa5b8'); lg.addColorStop(1, '#ffffff');
-    g.fillStyle = lg; g.beginPath(); g.moveTo(0, 0); g.lineTo(l[0], l[1]); g.lineTo(tx, ty); g.closePath(); g.fill();
-    const dg = g.createLinearGradient(0, 0, tx, ty);
-    dg.addColorStop(0, tier === 3 ? '#5925a8' : tier === 2 ? '#8f2520' : '#3b4458'); dg.addColorStop(1, tier === 3 ? '#a674ff' : tier === 2 ? '#e08b38' : '#8793a8');
-    g.fillStyle = dg; g.beginPath(); g.moveTo(0, 0); g.lineTo(rr2[0], rr2[1]); g.lineTo(tx, ty); g.closePath(); g.fill();
-    g.strokeStyle = 'rgba(15,20,32,.9)'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(l[0], l[1]); g.lineTo(tx, ty); g.lineTo(rr2[0], rr2[1]); g.stroke();
+  let sprite = starBlades.get(tier);
+  if (!sprite) {
+    sprite = document.createElement('canvas'); sprite.width = sprite.height = 224;
+    const c = sprite.getContext('2d'), { shape, gradient } = BattleArt;
+    const light = ['','#c6ecff','#ffe581','#92faff'][tier], alloy = ['','#324470','#8c290f','#522397'][tier];
+    c.translate(112,112);
+    const n = tier === 3 ? 6 : 4;
+    for (let i=0;i<n;i++) {
+      c.rotate(2*Math.PI/n);
+      shape(c,'M-24 8 Q-49 -46 14 -102 Q3 -60 40 -24 L13 18Z',gradient(c,-34,-80,17,-27,light,alloy,'#11132e'),'#080816',4);
+      shape(c,'M-28 -20 Q-32 -65 14 -102 Q-10 -62 -10 -22Z',gradient(c,-24,-45,0,-60,alloy,'#fff',light));
+      shape(c,'M14 -101 Q0 -65 40 -24 L24 -26 Q4 -53 14 -101','#eefbff');
+      shape(c,'M0 -42 L7 -58 12 -39 6 -30Z',light);
+    }
+    c.beginPath(); c.arc(0,0,29,0,Math.PI*2); c.fillStyle='#0e0922'; c.fill();
+    c.strokeStyle=light; c.lineWidth=4; c.stroke();
+    shape(c,'M-20 0 L0 -20 20 0 0 20Z',alloy,light,2);
+    shape(c,'M-10 0 L0 -10 10 0 0 10Z','#fff9c1');
+    starBlades.set(tier,sprite);
   }
-  g.fillStyle = '#1a2030'; g.beginPath(); g.arc(0, 0, r * 0.26, 0, 6.283); g.fill(); g.strokeStyle = tier === 3 ? '#d9b5ff' : '#c9a24a'; g.lineWidth = 2; g.stroke(); g.fillStyle = '#05070c'; g.beginPath(); g.arc(0, 0, r * 0.12, 0, 6.283); g.fill();
+  g.save(); g.globalAlpha *= a; g.translate(x,y); g.rotate(rot*Math.PI/180);
+  g.drawImage(sprite,-r,-r,2*r,2*r); g.restore();
+}
+function paintNinja(g, x, y, s, a, t, tier = 1, facing = 1) {
+  const {shape,gradient,gleam} = BattleArt;
+  const silk = ['','#ed224e','#ff8426','#a958ff'][tier], hi = ['','#ff9e9b','#ffe592','#84f5ff'][tier];
+  const ink = '#07091b', wind = Math.sin(t*.012)*12;
+  const cast = Math.min(1,Math.max(0,(t-470)/210));
+  g.save(); g.translate(x,y); g.scale(s*facing,s); g.globalAlpha*=a;
+  g.lineJoin='round';
+  const steel = gradient(g,-30,-28,42,28,'#7f87c1','#232648','#161429','#494b7c');
+  // Trailing scarf with a forked tip and an articulated throwing arm.
+  g.fillStyle=silk; g.beginPath(); g.moveTo(-12,-12);
+  g.bezierCurveTo(-64,-20,-76,-95+wind,-172,-57-wind);
+  g.lineTo(-136,-51-wind); g.lineTo(-160,-36-wind);
+  g.bezierCurveTo(-79,-69+wind,-83,6,-10,4); g.fill();
+  shape(g,'M-13 -23 Q-56 -5 -103 -89 L-95 -49 Q-67 -5 -17 -8Z',silk);
+  // Folded legs and greaves.
+  shape(g,'M-13 40 L-69 62 -118 56 -116 72 -75 84 -50 75 27 64 68 99 78 92 55 47 8 27Z',steel,ink,4);
+  shape(g,'M-66 60 L-89 76 -107 69 -104 61Z M49 71 L66 63 78 92 65 95Z',ink,'#7c85ad',2);
+  shape(g,'M-22 45 L-39 2 -20 -25 22 -16 12 22 49 51 -9 63 -49 53Z',steel,ink,4);
+  shape(g,'M-18 -13 L14 20 -22 3 -12 35 -37 7Z','#646a97');
+  shape(g,'M-29 31 L20 23 27 35 -26 43Z',silk,ink,2);
+  shape(g,'M-21 -7 L-52 13 -97 7 -114 15 -66 32 -39 34 -7 8Z',ink,'#696c9e',2);
+  shape(g,'M-98 7 L-125 2 -146 8 -112 16Z','#effcff',ink,2);
+  g.save(); g.translate(9,-5); g.rotate(-2.16+cast*2.05);
+  shape(g,'M-5 -15 L38 -11 83 -19 99 -11 80 -3 42 12 0 18Z',steel,ink,4);
+  shape(g,'M38 -10 L78 -19 75 -3 40 9Z',ink,'#8389ad',2);
+  if(cast<.86) paintShuriken(g,101,-14,25,t*.32,1,tier);
+  g.restore();
+  // Hood and folded steel fox mask.
+  g.translate(7,-40); g.rotate(-.12+.12*cast);
+  shape(g,'M-39 4 Q-42 -38 -10 -41 Q29 -51 39 -3 L23 30 -20 27Z',steel,ink,4);
+  shape(g,'M-37 -13 Q-23 -41 14 -34 L-11 -28Z','#838abb');
+  shape(g,'M-38 -8 Q-8 -17 35 -13 L36 -3 -39 4Z',silk,ink,2);
+  shape(g,'M-25 -26 L2 -7 23 -9 38 -31 37 3 26 25 12 35 -14 19 -21 3Z',gradient(g,-12,-15,28,22,'#fffbe5','#e6d5ec','#9596c8','#fcfaff'),ink,3);
+  shape(g,'M-20 -17 L4 3 -17 -5Z M36 -21 L32 -4 23 0Z M-12 11 L10 17 -4 18Z M30 10 L20 18 28 15Z',silk);
+  shape(g,'M-12 -2 L8 6 1 10 -9 7Z M20 5 L34 -2 29 8 22 9Z M9 21 L21 20 15 25Z',ink);
+  gleam(g,2,6,13,hi,.2);
+  shape(g,'M-29 17 Q-1 37 25 31 L15 44 -32 34Z',silk,ink,2);
   g.restore();
 }
-function paintMeteor(g, hx, hy, dx, dy, sz, rocks, tier = 1) {
-  const L = (tier === 3 ? 280 : tier === 2 ? 255 : 230) * sz, nx = -dy, ny = dx;
-  g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
-  const tailCols = tier === 3
-    ? [[38, 'rgba(165,70,255,.46)', 'rgba(120,40,220,0)', 1], [24, 'rgba(255,130,220,.7)', 'rgba(180,60,255,0)', 0.82], [11, 'rgba(255,250,235,.98)', 'rgba(255,215,130,0)', 0.5]]
-    : tier === 2
-      ? [[36, 'rgba(255,45,35,.46)', 'rgba(220,25,10,0)', 1], [23, 'rgba(255,185,55,.72)', 'rgba(255,100,20,0)', 0.82], [10, 'rgba(255,252,225,.98)', 'rgba(255,220,120,0)', 0.48]]
-      : [[34, 'rgba(255,70,10,.4)', 'rgba(255,60,10,0)', 1], [22, 'rgba(255,150,40,.65)', 'rgba(255,100,20,0)', 0.8], [9, 'rgba(255,250,215,.95)', 'rgba(255,200,100,0)', 0.45]];
-  for (const [w, c0, c1, l] of tailCols) { const gr = g.createLinearGradient(hx, hy, hx + dx * L * l, hy + dy * L * l); gr.addColorStop(0, c0); gr.addColorStop(1, c1); g.strokeStyle = gr; g.lineWidth = w * sz; g.beginPath(); g.moveTo(hx, hy); g.lineTo(hx + dx * L * l, hy + dy * L * l); g.stroke(); }
-  for (let i = -1; i <= 1; i += 2) { const gr = g.createLinearGradient(hx, hy, hx + dx * L * 0.7 + nx * i * 26 * sz, hy + dy * L * 0.7 + ny * i * 26 * sz); gr.addColorStop(0, tier === 3 ? 'rgba(220,160,255,.55)' : 'rgba(255,170,60,.5)'); gr.addColorStop(1, 'rgba(255,80,10,0)'); g.strokeStyle = gr; g.lineWidth = 9 * sz; g.beginPath(); g.moveTo(hx + nx * i * 6 * sz, hy + ny * i * 6 * sz); g.quadraticCurveTo(hx + dx * L * 0.35 + nx * i * 22 * sz, hy + dy * L * 0.35 + ny * i * 22 * sz, hx + dx * L * 0.7 + nx * i * 26 * sz, hy + dy * L * 0.7 + ny * i * 26 * sz); g.stroke(); }
-  const hg = g.createRadialGradient(hx, hy, 0, hx, hy, 56 * sz); hg.addColorStop(0, 'rgba(255,248,230,.9)'); hg.addColorStop(0.4, tier === 3 ? 'rgba(200,115,255,.55)' : 'rgba(255,140,40,.45)'); hg.addColorStop(1, 'rgba(255,60,10,0)'); g.fillStyle = hg; g.beginPath(); g.arc(hx, hy, 56 * sz, 0, 6.283); g.fill();
-  g.globalCompositeOperation = 'source-over';
-  const R = 19 * sz; g.beginPath(); rocks.forEach((f, i) => { const a = i / rocks.length * 6.283, q = [hx + Math.cos(a) * R * f, hy + Math.sin(a) * R * f]; i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); }); g.closePath();
-  const rg = g.createRadialGradient(hx - dx * R * 0.4, hy - dy * R * 0.4, 1, hx, hy, R * 1.2);
-  if (tier === 3) { rg.addColorStop(0, '#a870ff'); rg.addColorStop(0.5, '#3b1866'); rg.addColorStop(1, '#0c051c'); }
-  else { rg.addColorStop(0, '#7a5a40'); rg.addColorStop(0.5, '#2f1f15'); rg.addColorStop(1, '#0d0705'); }
-  g.fillStyle = rg; g.fill(); g.strokeStyle = tier === 3 ? 'rgba(255,210,140,.95)' : 'rgba(255,170,70,.85)'; g.lineWidth = 2 * sz; g.stroke();
-  g.globalCompositeOperation = 'lighter'; g.strokeStyle = tier === 3 ? 'rgba(255,220,130,.95)' : 'rgba(255,150,50,.85)'; g.lineWidth = 1.6 * sz; for (let k = 0; k < 3; k++) { const a = k * 2.1 + rocks[0]; g.beginPath(); g.moveTo(hx + Math.cos(a) * R * 0.15, hy + Math.sin(a) * R * 0.15); g.lineTo(hx + Math.cos(a + 0.4) * R * 0.8, hy + Math.sin(a + 0.4) * R * 0.8); g.stroke(); }
+
+function paintMeteor(g, hx, hy, dx, dy, sz, rocks, tier = 1, time = 0) {
+  const { shape, gradient, halo } = BattleArt;
+  const fire = tier===3 ? '#cc58ff' : tier===2 ? '#ff4034' : '#ff812a';
+  g.save(); g.translate(hx,hy); g.rotate(Math.atan2(dy,dx)); g.scale(sz,sz);
+  const length = 181 + 27*Math.sin(time*.012 + rocks[0]*40);
+  g.save(); g.scale(length/200,1);
+  shape(g,'M-21 -4 Q-20 -36 35 -29 L23 -22 108 -18 78 -11 198 -6 131 2 171 8 69 12 93 24 43 18 61 32 9 25 Q-22 23 -21 -4',gradient(g,0,0,198,0,fire,fire+'aa',fire+'00'));
+  shape(g,'M-18 2 Q-19 -27 55 -20 L34 -11 162 -4 52 6 82 14 30 12 42 20 Q-18 23 -18 2',gradient(g,0,0,149,0,'#fffbd1','#ffb451',fire+'00'));
+  g.restore();
+  halo(g,0,0,47,fire);
+  g.rotate(time*.004+rocks[0]*24);
+  for(let i=0;i<rocks.length;i++) {
+    const j=(i+1)%rocks.length, a=i*2*Math.PI/rocks.length, b=j*2*Math.PI/rocks.length;
+    const r=rocks[i]*20, s=rocks[j]*20;
+    g.beginPath(); g.moveTo(4,-3); g.lineTo(Math.cos(a)*r,Math.sin(a)*r); g.lineTo(Math.cos(b)*s,Math.sin(b)*s); g.closePath();
+    g.fillStyle=['#1f1234','#593046','#291c29','#8b4838'][i%4]; g.fill();
+    g.strokeStyle=i%2 ? '#ffed9b':fire; g.lineWidth=.84; g.stroke();
+  }
   g.restore();
 }
 function paintCannon(g, x, y, ang, rec, spin, fuse, t, tier = 1) {
@@ -990,198 +1037,6 @@ function paintBird(g, x, y, s, rot, flap, dive = 0, tier = 1, t = 0) {
   }
   g.restore();
 
-  g.restore();
-}
-
-// Faceted 3D crystalline Frost Lance launched out of the champion's card seal
-function paintIceLance(g, x, y, ang, len, w, tier = 1, t = 0) {
-  g.save(); g.translate(x, y); g.rotate(ang);
-  const L = len, W = w;
-  // luminous frost aura around the spear
-  g.save(); g.globalCompositeOperation = 'lighter';
-  const ag = g.createRadialGradient(L * 0.15, 0, 2, 0, 0, L * 0.85);
-  ag.addColorStop(0, tier === 3 ? 'rgba(210,185,255,.72)' : 'rgba(180,242,255,.68)');
-  ag.addColorStop(0.5, tier === 3 ? 'rgba(120,235,255,.35)' : 'rgba(80,175,255,.32)');
-  ag.addColorStop(1, 'rgba(0,0,0,0)');
-  g.fillStyle = ag; g.beginPath(); g.ellipse(0, 0, L * 0.85, W * 2.4, 0, 0, 6.283); g.fill();
-  g.restore();
-
-  // Tier 2/3 twin crystalline wing-barbs near the crossguard
-  if (tier >= 2) {
-    for (const sy of [-1, 1]) {
-      g.fillStyle = tier === 3 ? 'rgba(195,165,255,.9)' : 'rgba(140,215,255,.9)';
-      g.strokeStyle = 'rgba(255,255,255,.92)'; g.lineWidth = 1.2;
-      g.beginPath();
-      g.moveTo(-L * 0.18, sy * W * 0.45);
-      g.lineTo(-L * 0.04, sy * W * (tier === 3 ? 1.85 : 1.45));
-      g.lineTo(-L * 0.42, sy * W * 0.72);
-      g.closePath(); g.fill(); g.stroke();
-    }
-  }
-
-  // upper sunlit crystal facet
-  const ug = g.createLinearGradient(-L * 0.55, -W, L * 0.55, 0);
-  ug.addColorStop(0, tier === 3 ? 'rgba(215,205,255,.88)' : 'rgba(195,238,255,.88)');
-  ug.addColorStop(0.6, 'rgba(255,255,255,.98)');
-  ug.addColorStop(1, '#ffffff');
-  g.fillStyle = ug;
-  g.beginPath(); g.moveTo(L * 0.55, 0); g.lineTo(-L * 0.15, -W); g.lineTo(-L * 0.55, 0); g.closePath(); g.fill();
-
-  // lower refracted sapphire/violet crystal facet
-  const lg = g.createLinearGradient(-L * 0.55, 0, L * 0.55, W);
-  lg.addColorStop(0, tier === 3 ? 'rgba(130,85,235,.92)' : 'rgba(55,135,235,.92)');
-  lg.addColorStop(0.65, tier === 3 ? 'rgba(120,235,255,.95)' : 'rgba(145,220,255,.95)');
-  lg.addColorStop(1, '#ffffff');
-  g.fillStyle = lg;
-  g.beginPath(); g.moveTo(L * 0.55, 0); g.lineTo(-L * 0.15, W); g.lineTo(-L * 0.55, 0); g.closePath(); g.fill();
-
-  // razor-sharp center ridge & white diamond specular edge
-  g.strokeStyle = 'rgba(255,255,255,.96)'; g.lineWidth = 1.6;
-  g.beginPath(); g.moveTo(-L * 0.55, 0); g.lineTo(L * 0.55, 0); g.stroke();
-  g.lineWidth = 1.3;
-  g.beginPath(); g.moveTo(L * 0.55, 0); g.lineTo(-L * 0.15, -W); g.lineTo(-L * 0.55, 0); g.lineTo(-L * 0.15, W); g.closePath(); g.stroke();
-
-  // Tier 3 spinning aurora frost halo ring around the lance shaft
-  if (tier === 3) {
-    g.save(); g.translate(-L * 0.18, 0); g.scale(0.32, 1); g.rotate(t * 0.012);
-    g.globalCompositeOperation = 'lighter';
-    g.strokeStyle = 'rgba(175,245,255,.9)'; g.lineWidth = 2.6;
-    g.beginPath(); g.arc(0, 0, W * 1.9, 0, 6.283); g.stroke();
-    g.restore();
-  }
-  g.restore();
-}
-
-// ---- 6 NEW ANIME-STYLED ATTACK PAINTERS: Katana, Kitsune, Direwolf/Fenrir, Holographic Cards, Kraken, Valkyrie Swords ----
-
-// 1) Ornate Curved Anime Katana (distinct sori curve, hamon bevel, floral tsuba, fluttering silk sageo) + Demon Slayer Curved Breathing Slash Wave
-function paintKatana(g, x, y, s, ang, drawFrac = 1, tier = 1, t = 0) {
-  g.save(); g.translate(x, y); g.rotate(ang); g.scale(s, s);
-  g.lineJoin = 'round'; g.lineCap = 'round';
-  const P = tier === 3
-    ? { ink: '#120529', aura: 'rgba(175,120,255,.62)', edge: '#9ef8ff', b0: '#ffffff', b1: '#dcc4ff', b2: '#4f28a3', wrap: '#3b1278', cord: '#94f8ff', guard: '#ffe278', saya: '#170833', silk: '#c084ff' }
-    : tier === 2
-      ? { ink: '#29050a', aura: 'rgba(255,70,50,.6)', edge: '#ffe896', b0: '#fffaf0', b1: '#ffb8a6', b2: '#7a1220', wrap: '#5c0c18', cord: '#ffd65c', guard: '#ffd254', saya: '#2b0810', silk: '#ff4d4d' }
-      : { ink: '#1c0b16', aura: 'rgba(255,155,195,.5)', edge: '#ffd6e8', b0: '#ffffff', b1: '#e0e7f5', b2: '#5f6f8c', wrap: '#1e1829', cord: '#ff8fb8', guard: '#f5c762', saya: '#1a1524', silk: '#ff99bd' };
-
-  // Luminous blade slipstream aura
-  g.save(); g.globalCompositeOperation = 'lighter';
-  const ag = g.createRadialGradient(64, -8, 8, 64, -8, 165);
-  ag.addColorStop(0, P.aura); ag.addColorStop(1, 'rgba(0,0,0,0)');
-  g.fillStyle = ag; g.beginPath(); g.ellipse(64, -8, 165, 36, -0.1, 0, 6.283); g.fill();
-  g.restore();
-
-  // Fluttering silk sageo tassel ribbon off the pommel
-  const sw = Math.sin(t * 0.014) * 12;
-  g.strokeStyle = P.silk; g.lineWidth = 3.2;
-  g.beginPath(); g.moveTo(-72, 0); g.bezierCurveTo(-96, -12 + sw, -116, 16 - sw, -138, 4 + sw * 0.7); g.stroke();
-  g.strokeStyle = P.guard; g.lineWidth = 1.4;
-  g.beginPath(); g.moveTo(-72, 2); g.bezierCurveTo(-92, 12 - sw * 0.7, -110, -8 + sw, -128, 10 - sw * 0.5); g.stroke();
-
-  // Gracefully curved Japanese katana blade (pronounced sori curve + kissaki point)
-  const bLen = 172 + tier * 16;
-  const blade = new Path2D();
-  blade.moveTo(-12, -5.5);
-  blade.quadraticCurveTo(bLen * 0.56, -13, bLen, -28);
-  blade.lineTo(bLen + 18, -16);
-  blade.quadraticCurveTo(bLen * 0.58, -1, -12, 4.5);
-  blade.closePath();
-  const bg = g.createLinearGradient(0, -26, 0, 6);
-  bg.addColorStop(0, P.b0); bg.addColorStop(0.52, P.b1); bg.addColorStop(1, P.b2);
-  g.fillStyle = bg; g.fill(blade);
-  // Crisp shinogi spine bevel & wavy hamon temper pattern
-  g.save(); g.clip(blade);
-  g.fillStyle = P.b2; g.globalAlpha = 0.45;
-  g.beginPath(); g.moveTo(-12, 0); g.quadraticCurveTo(bLen * 0.56, -6, bLen + 14, -20); g.lineTo(bLen + 20, 6); g.lineTo(-12, 10); g.closePath(); g.fill();
-  g.globalAlpha = 0.92; g.strokeStyle = '#ffffff'; g.lineWidth = 2.1;
-  g.beginPath();
-  for (let i = 0; i <= 16; i++) {
-    const u = i / 16, px = -8 + u * (bLen + 12);
-    const py = -1.5 - u * u * 18 + Math.sin(i * 1.45) * 2;
-    i ? g.lineTo(px, py) : g.moveTo(px, py);
-  }
-  g.stroke();
-  g.restore();
-  g.strokeStyle = P.ink; g.lineWidth = 1.7; g.stroke(blade);
-  // Gleaming elemental edge highlight along the razor curve
-  g.save(); g.globalCompositeOperation = 'lighter';
-  g.strokeStyle = P.edge; g.lineWidth = 2.6 + Math.sin(t * 0.02) * 0.6;
-  g.beginPath(); g.moveTo(-10, -5.5); g.quadraticCurveTo(bLen * 0.56, -13.5, bLen + 16, -16.5); g.stroke();
-  g.restore();
-
-  // Sliding lacquered scabbard (saya) when unsheathing
-  if (drawFrac < 0.94) {
-    const sx = (1 - drawFrac) * (bLen * 0.84) - bLen * 0.06;
-    g.save(); g.translate(sx, 0);
-    g.fillStyle = P.saya; g.strokeStyle = P.ink; g.lineWidth = 1.8;
-    g.beginPath();
-    g.moveTo(0, -8); g.quadraticCurveTo(bLen * 0.56, -16, bLen + 12, -31);
-    g.lineTo(bLen + 16, -14); g.quadraticCurveTo(bLen * 0.58, 2, 0, 7); g.closePath();
-    g.fill(); g.stroke();
-    g.fillStyle = P.guard; g.fillRect(2, -8, 11, 15);
-    g.restore();
-  }
-
-  // Ornate gilded floral Tsuba (handguard) + habaki blade collar
-  g.fillStyle = P.guard; g.strokeStyle = P.ink; g.lineWidth = 1.5;
-  g.fillRect(-12, -5.5, 9, 10.5); g.strokeRect(-12, -5.5, 9, 10.5);
-  g.beginPath(); g.ellipse(-15, 0, 5.5, 17, 0, 0, 6.283); g.fill(); g.stroke();
-  g.fillStyle = P.ink; g.beginPath(); g.ellipse(-15, -7.5, 1.8, 3.3, 0, 0, 6.283); g.ellipse(-15, 7.5, 1.8, 3.3, 0, 0, 6.283); g.fill();
-
-  // Diamond-laced Tsuka (hilt) + gilded kashira pommel
-  g.fillStyle = P.wrap; g.strokeStyle = P.ink; g.lineWidth = 1.6;
-  g.beginPath(); g.roundRect ? g.roundRect(-70, -5.5, 53, 11, 3) : g.rect(-70, -5.5, 53, 11); g.fill(); g.stroke();
-  g.strokeStyle = P.cord; g.lineWidth = 1.65;
-  for (let i = 0; i < 7; i++) {
-    const hx = -64 + i * 7.2;
-    g.beginPath(); g.moveTo(hx, -5); g.lineTo(hx + 4, 5); g.moveTo(hx + 4, -5); g.lineTo(hx, 5); g.stroke();
-  }
-  g.fillStyle = P.guard; g.fillRect(-73, -6, 6, 12); g.strokeRect(-73, -6, 6, 12);
-  g.restore();
-}
-function paintKatanaArc(g, x, y, r, startA, endA, maxW, tier = 1, t = 0) {
-  // Demon Slayer / Vergil sweeping tapered curved crescent slash wave!
-  const P = tier === 3
-    ? { ink: '#140533', c0: '#c084ff', c1: '#7cf7ff', core: '#ffffff', glow: 'rgba(170,110,255,.78)' }
-    : tier === 2
-      ? { ink: '#2e050a', c0: '#ff3b2e', c1: '#ffd254', core: '#fff8e0', glow: 'rgba(255,80,35,.78)' }
-      : { ink: '#260816', c0: '#ff70a6', c1: '#ffd6e8', core: '#ffffff', glow: 'rgba(255,145,195,.72)' };
-  const segs = 22, O = [], I = [], M = [];
-  for (let i = 0; i <= segs; i++) {
-    const u = i / segs;
-    const a = startA + (endA - startA) * u;
-    const taper = Math.pow(Math.sin(u * Math.PI), 0.72);
-    const w = maxW * taper;
-    const ca = Math.cos(a), sa = Math.sin(a);
-    O.push([x + ca * (r + w * 0.55), y + sa * (r + w * 0.55)]);
-    I.push([x + ca * (r - w * 0.72), y + sa * (r - w * 0.72)]);
-    M.push([x + ca * (r + w * 0.16), y + sa * (r + w * 0.16)]);
-  }
-  const path = new Path2D();
-  path.moveTo(O[0][0], O[0][1]);
-  for (let i = 1; i <= segs; i++) path.lineTo(O[i][0], O[i][1]);
-  for (let i = segs; i >= 0; i--) path.lineTo(I[i][0], I[i][1]);
-  path.closePath();
-
-  g.save();
-  g.shadowColor = P.glow; g.shadowBlur = 16;
-  const gr = g.createLinearGradient(O[0][0], O[0][1], O[segs][0], O[segs][1]);
-  gr.addColorStop(0, P.c0); gr.addColorStop(0.55, P.c1); gr.addColorStop(1, P.c0);
-  g.fillStyle = gr; g.fill(path);
-  g.shadowBlur = 0;
-  // Calligraphic dark anime ink accent edge + razor white inner gleam
-  g.strokeStyle = P.ink; g.lineWidth = 2; g.stroke(path);
-  g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
-  g.strokeStyle = P.core; g.lineWidth = Math.max(2.2, maxW * 0.22);
-  g.beginPath();
-  for (let i = 2; i <= segs - 2; i++) i === 2 ? g.moveTo(M[i][0], M[i][1]) : g.lineTo(M[i][0], M[i][1]);
-  g.stroke();
-  // Leading 4-point anime blade-flash star at end of arc
-  const tip = O[segs - 1];
-  g.translate(tip[0], tip[1]); g.rotate(t * 0.005);
-  g.fillStyle = '#ffffff';
-  for (let k = 0; k < 2; k++) { g.rotate(Math.PI * 0.5); g.beginPath(); g.ellipse(0, 0, maxW * 0.9, 2.4, 0, 0, 6.283); g.fill(); }
-  g.restore();
   g.restore();
 }
 
@@ -2295,7 +2150,7 @@ function paintFuseAgent(g, style, x, y, ang, sc, t) {
     g.fillStyle = '#05030c'; g.beginPath(); g.arc(0, 0, 14, 0, 6.283); g.fill();
     g.strokeStyle = '#ffd27a'; g.lineWidth = 2.5; g.save(); g.rotate(t * 0.008); g.scale(1, 0.35); g.beginPath(); g.arc(0, 0, 28, 0, 6.283); g.stroke(); g.restore();
   } else if (style === 'ice') {
-    paintIceLance(g, 0, 0, ang, 54 * sc, 11 * sc, 1, t);
+    BattleArt.ice(g, 0, 0, ang, 54 * sc, 11 * sc, 1, t);
   } else if (style === 'thunder') {
     g.scale(sc, sc); g.globalCompositeOperation = 'lighter';
     const gr = g.createRadialGradient(0, 0, 0, 0, 0, 34); gr.addColorStop(0, '#fff'); gr.addColorStop(0.35, 'rgba(145,205,255,.95)'); gr.addColorStop(1, 'rgba(80,120,255,0)');
@@ -2307,7 +2162,7 @@ function paintFuseAgent(g, style, x, y, ang, sc, t) {
   } else if (style === 'eagle') {
     paintBird(g, 0, 0, sc * 0.44, ang, t * 0.024, 0.15, 1, t);
   } else if (style === 'katana') {
-    paintKatana(g, 0, 0, sc * 0.44, ang, 1, 1, t);
+    BattleArt.katana(g, 0, 0, sc * 0.28, ang, 1, 1, t);
   } else if (style === 'kitsune') {
     paintKitsune(g, 0, 0, sc * 0.46, ang, t * 0.02, 1, t);
   } else if (style === 'wolf') {
@@ -2448,7 +2303,6 @@ async function runShowdown(res) {
     atkHeld.delete(id);
     const tile = document.querySelector(`.tile[data-pid="${id}"]`), e = res.entries.find((x) => x.id === id);
     if (id === st.meId && tableMode() && document.querySelector('.stage.armode .arena')) firstPersonHit(atkStyleOf(res), tile, tier);   // the animated table: themed strike lands on your own hands
-    if (tableMode() && typeof arFlyPenalty === 'function') arFlyPenalty(res, id);
     if (!tile || !e) return;
     tile.classList.add('lose');
     const cards = tile.querySelector('.tcards'); if (cards && !keepCards) { cards.replaceChildren(...e.cards.map((c, ci) => tornCard(c, true, e.as ? e.as[ci] : null, 0, atkStyleOf(res)))); cards.querySelectorAll('.tcard.end').forEach((n) => n.classList.add('hitin')); }
@@ -2478,7 +2332,7 @@ async function runShowdown(res) {
     const { tween, wait, skipped } = battleTimeline(fx, E);
     const cap = el('div', { class: 'atkcap battle-title' }); fx.append(cap);
     const accent = tier === 3 ? '#cfadff' : tier === 2 ? '#ff995b' :
-      ({ ice: '#82edff', shark: '#69caff', kraken: '#5af6d6', ufo: '#68ffb6', wolf: '#95e6ff', thunder: '#b3adff', blackhole: '#cda1ff', kitsune: '#ff99ba' }[style] || '#ffd16b');
+      ({ katana: '#ffacc8', ice: '#82edff', shark: '#69caff', kraken: '#5af6d6', ufo: '#68ffb6', wolf: '#95e6ff', thunder: '#b3adff', blackhole: '#cda1ff', kitsune: '#ff99ba' }[style] || '#ffd16b');
     fx.style.setProperty('--attack', accent);
     const rnd = E.rnd, app = document.getElementById('app');
     const ease = (k) => (k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
@@ -2539,7 +2393,11 @@ async function runShowdown(res) {
     const jitter = (amp) => { if (app) app.style.transform = amp ? `translate(${rnd(-amp, amp).toFixed(1)}px,${rnd(-amp, amp).toFixed(1)}px)` : ''; };
     const pop = (x, y, text, col, delay = 0) => {
       if (skipped()) return;
-      attackBreak(E, x, y, col, tier);
+      if (style !== 'katana' && style !== 'ice') {
+        attackBreak(E, x, y, col, tier);
+        BattleArt.aftermath(E, x, y, style, tier, col);
+      }
+      scene.reveal(.14);
       const p = el('div', { class: 'atk-score', 'aria-hidden': 'true' }, text);
       p.style.setProperty('--ink', col);
       fx.append(p);
@@ -2966,24 +2824,28 @@ async function runShowdown(res) {
     }
 
     const shown = pairs.map((p) => p.tgt), seen = new Set(), followBase = follow, jitterBase = jitter, flashBase = flash;
-    const anchoredStrikes = style === 'ice' || style === 'blackhole';
+    const scene = skipped() ? null : BattleArt.stage(E, fx, style, tier);
+    if (scene && style !== 'katana' && style !== 'ice') requestAnimationFrame(() => scene.reveal(.62));
+    const anchoredStrikes = style === 'ice' || style === 'blackhole' || style === 'katana';
     // These effects cover a tile. Keep their drawing in document coordinates
     // while the camera travels to the next target.
     const tileLayer = (draw) => {
       const scrollAtStart = window.scrollY;
       return E.layer((g) => { g.save(); g.translate(0, scrollAtStart - window.scrollY); try { draw(g); } finally { g.restore(); } });
     };
-    // every strike is its own little show and they all run at the same time, a beat apart; only the first one steers the camera
+    // Stagger flying attacks. Sequence anchored strikes so each target gets camera time.
     const strike = async (ti) => {
       const follow = ti === 0 ? followBase : () => {}, jitter = ti === 0 ? jitterBase : () => {};
       const flash = ti === 0 ? flashBase : (c, al, ms) => flashBase(c, al * 0.4, ms);   // several strikes at once must not white the screen out
       const cTile = tileOf(pairs[ti].champ.id) || champTile;
       let from = fusedOrigin ? { x: fusedOrigin.x, y: fusedOrigin.y } : docPos(cTile.querySelector('.tcards') || cTile);
       const tgt = shown[ti], tTile = tileOf(tgt.id); if (!tTile) { release(tgt.id); return; }
-      if (!skipped()) {
+      const markTarget = () => {
+        if (skipped()) return;
         const r = tileRect(tTile);
         sights.set(tgt.id, attackSight(E, from, docPos(tTile), Math.max(32, Math.min(74, r.width * .46, r.height * .46)), accent));
-      }
+      };
+      if (!['katana','ice'].includes(style)) markTarget();
       // A tall portrait table may have scrolled to the champion, leaving
       // the opposing arc behind the banner. Frame the first target once.
       if (!ti && arenaEl && !arenaFramed() && !skipped()) {
@@ -3408,152 +3270,102 @@ async function runShowdown(res) {
         from = tdoc();
         await wait(ti < shown.length - 1 ? 520 : 760);
       } else if (style === 'katana') {
-        // Tier 1: Sakura Iaijutsu (Sakura Moon + curved Demon Slayer sakura crescent wave + blooming petals + glowing '斬').
-        // Tier 2: Twin-Moon Cross Slash (Crimson Eclipse + twin interlocking fiery crescent waves + ink splatter).
-        // Tier 3: Dimension Judgment Cut (Cracked reality-glass mirror sphere + 4 astral crescent waves + gleaming katana!).
-        const goal = tdoc(), F0 = vp(from);
-        const K = { x: from.x, y: from.y, s: 0.45, ang: -0.52, draw: 0, a: 1, kanji: 0, moon: 0, arcs: 0 };
-        const petals = [], shards = [];
-        const pCols = tier === 3 ? ['#e2c4ff', '#8cfaff', '#fff'] : tier === 2 ? ['#ff5757', '#ffd666', '#ffb4a2'] : ['#ffb3cf', '#ffe0ec', '#ff7aa8'];
-        const spawnPetals = (x, y, n, spd = 220) => {
-          for (let i = 0; i < n; i++) {
-            const a = rnd(0, 6.283), v = rnd(spd * 0.25, spd);
-            petals.push({ x: x + rnd(-34, 34), y: y + rnd(-28, 28), vx: Math.cos(a) * v, vy: Math.sin(a) * v - rnd(20, 90), rot: rnd(0, 6.28), vr: rnd(-6, 6), sz: rnd(6, 12), col: pCols[i % pCols.length], life: rnd(0.75, 1.5) });
-          }
-        };
-        // Pre-seeded reality-glass crack shards clipped cleanly inside Tier 3 Judgment Cut sphere
-        for (let i = 0; i < 8; i++) {
-          const a = (i / 8) * 6.283 + 0.2;
-          shards.push({ a, r0: 36 + (i % 3) * 16, r1: 108 + (i % 2) * 10, w: 0.22 });
-        }
-        let lastKt = performance.now();
-        const dropKatana = E.trailLayer((g) => {
-          const now = performance.now(), dt = Math.min(0.05, (now - lastKt) / 1000); lastKt = now;
-          const v = vp(K), tv = vp(tdoc());
-
-          // Atmospheric Samurai Moon / Crimson Eclipse / Cracked Dimension Sphere behind the loser's card
-          if (K.moon > 0.02) {
-            const sr = (tier === 3 ? 132 : tier === 2 ? 124 : 112) * (0.55 + 0.45 * K.moon);
-            g.save(); g.globalAlpha = K.moon * 0.94;
-            const sg = g.createRadialGradient(tv.x, tv.y, sr * 0.1, tv.x, tv.y, sr);
-            if (tier === 3) {
-              sg.addColorStop(0, 'rgba(18,5,48,.88)'); sg.addColorStop(0.7, 'rgba(92,30,190,.42)'); sg.addColorStop(1, 'rgba(120,248,255,0)');
-            } else if (tier === 2) {
-              sg.addColorStop(0, 'rgba(46,6,12,.84)'); sg.addColorStop(0.68, 'rgba(185,24,36,.38)'); sg.addColorStop(1, 'rgba(255,140,40,0)');
+        // Draw the sword across the centre of the screen, then pivot through
+        // the cards. The second and third tiers add crossing cuts at new angles.
+        if (!arenaFramed()) await panAttackCamera(tdoc().y, H, tween);
+        const T = vp(tdoc()), src = vp(from);
+        const unit = Math.min(W/470, H/305, 1.65);
+        const axis = T.x >= W/2 ? 1 : -1;
+        const center = { x: W*.5 - axis*unit*75, y: H*.55 };
+        const angles = [-.52*axis, .65*axis, -.08*axis, 1.32*axis].slice(0, [0,1,2,4][tier]);
+        const ink = tier === 3 ? '#b7faff' : tier === 2 ? '#ff9360' : '#ffacc8';
+        const swipes = [];
+        let draw = 0, lift = 0, pull = 0, swing = 0, current = -1, fade = ti ? 0 : 1;
+        const drop = E.layer(g => {
+          const time = E.now();
+          if (fade > 0) {
+            g.save(); g.globalAlpha = fade;
+            if (current < 0) {
+              const x = src.x+(center.x-src.x)*lift-axis*pull*unit*32;
+              const y = src.y+(center.y-src.y)*lift+pull*unit*12;
+              g.translate(x,y); g.scale(axis,1);
+              BattleArt.katana(g,0,0,unit*(.16+.84*lift),-.82+.54*lift-.18*pull,draw,tier,time);
             } else {
-              sg.addColorStop(0, 'rgba(34,12,28,.76)'); sg.addColorStop(0.68, 'rgba(215,90,140,.28)'); sg.addColorStop(1, 'rgba(255,190,220,0)');
+              const direction = angles[current] + (T.y < H*.5 ? Math.PI : 0);
+              BattleArt.swing(g,T,direction,Math.min(W*.43,H*.52,285),swing,tier,time);
             }
-            g.fillStyle = sg; g.beginPath(); g.arc(tv.x, tv.y, sr, 0, 6.283); g.fill();
-            // Crisp calligraphic brush circle rim
-            g.save(); g.globalCompositeOperation = 'lighter';
-            g.strokeStyle = tier === 3 ? 'rgba(148,248,255,.92)' : tier === 2 ? 'rgba(255,195,95,.88)' : 'rgba(255,185,215,.85)';
-            g.lineWidth = tier === 3 ? 2.6 : 2.2;
-            g.beginPath(); g.arc(tv.x, tv.y, sr * 0.92, 0.25, 6.0); g.stroke();
-            // Tier 3 faceted cracked-mirror reality panes clipped strictly inside the Judgment Sphere!
-            if (tier === 3) {
-              g.save(); g.beginPath(); g.arc(tv.x, tv.y, sr * 0.91, 0, 6.283); g.clip();
-              for (const sh of shards) {
-                g.fillStyle = 'rgba(190,145,255,.16)';
-                g.strokeStyle = 'rgba(148,248,255,.68)'; g.lineWidth = 1.25;
-                g.beginPath();
-                g.moveTo(tv.x + Math.cos(sh.a) * sh.r0, tv.y + Math.sin(sh.a) * sh.r0);
-                g.lineTo(tv.x + Math.cos(sh.a - sh.w) * sh.r1, tv.y + Math.sin(sh.a - sh.w) * sh.r1);
-                g.lineTo(tv.x + Math.cos(sh.a + sh.w * 0.7) * sh.r1 * 0.94, tv.y + Math.sin(sh.a + sh.w * 0.7) * sh.r1 * 0.94);
-                g.closePath(); g.fill(); g.stroke();
+            g.restore();
+          }
+          for (const swipe of swipes) {
+            const age = (time-swipe.start)/540;
+            BattleArt.cut(g,T.x,T.y,swipe.angle,Math.min(W*.66,H*.83),age,tier);
+            if (age>.18 && age<1.6) {
+              // A hairline fault stays behind the sweep until the final snap.
+              g.save(); g.translate(T.x,T.y); g.rotate(swipe.angle);
+              g.globalAlpha = Math.min(1,(1.6-age)*2);
+              const length = Math.hypot(W,H);
+              g.fillStyle = BattleArt.gradient(g,-length,0,length,0,ink+'00',ink,'#fff',ink,ink+'00');
+              g.beginPath(); g.moveTo(-length,0); g.lineTo(0,-2); g.lineTo(length,0); g.lineTo(0,2); g.fill();
+              BattleArt.gleam(g,0,0,28,ink); g.restore();
+            }
+          }
+        });
+        // One ceremonial draw for the whole round, then stagger the cuts.
+        if (!ti) {
+          scene?.reveal(.97);
+          SND.play('chime'); closeCardSeals(230);
+          await tween(420, k => { lift = 1-(1-k)**3; });
+          SND.play('clash');
+          await tween(560, k => {
+            draw = ease(k); pull = Math.sin(k*Math.PI);
+            if (k>.28 && k<.7) E.burst(center.x,center.y,2,{s:[1,4],life:[100,350],spd:[90,260]});
+          });
+          await wait(170); scene?.reveal(.35);
+        }
+        markTarget();
+        if (!ti) await tween(135,k=>{ pull=k; fade=1-k; });
+        // Split the actual hand into two clipped halves along the first slash.
+        const cards = tTile.querySelector('.tcards');
+        const halves = [];
+        for (let i=0;i<angles.length;i++) {
+          current=i; SND.play('whistle');
+          const swipe = { start: E.now()+48, angle: angles[i] };
+          swipes.push(swipe);
+          await tween(i ? 185 : 255,k=>{
+            swing = ease(k); fade = Math.min(1, k*6, (1-k)*4);
+            if (!swipe.hit && k>=.5) {
+              swipe.hit=true; SND.play('clash');
+              E.burst(T.x,T.y,16,{s:[2,4],spd:[120,550],life:[150,400],col1:[255,65,104]});
+              if (!i && cards && !skipped()) {
+                const { offsetLeft, offsetTop, offsetWidth, offsetHeight } = cards;
+                const dy = Math.tan(angles[0])*offsetWidth/2;
+                for (const sign of [-1,1]) {
+                  const half = cards.cloneNode(true);
+                  half.setAttribute('aria-hidden','true');
+                  const edge = sign<0 ? '0' : '100%';
+                  Object.assign(half.style, {
+                    position: 'absolute', pointerEvents: 'none', margin: '0',
+                    left: offsetLeft+'px', top: offsetTop+'px', width: offsetWidth+'px', height: offsetHeight+'px',
+                    clipPath: `polygon(0 ${edge},100% ${edge},100% calc(50% + ${dy}px),0 calc(50% - ${dy}px))`,
+                  });
+                  cards.parentElement.append(half); halves.push(half);
+                  anim(half,[{transform:'none'},{transform:`translate(${axis*sign*12}px,${sign*7}px) rotate(${sign*5}deg)`}],{duration:290,fill:'forwards',easing:'ease-out'});
+                }
+                cards.style.visibility='hidden';
               }
-              g.restore();
             }
-            g.restore(); g.restore();
-          }
-
-          // Glowing Calligraphic Brush Kanji ('斬' / '滅' / '絶') behind the slash arcs!
-          if (K.kanji > 0.02) {
-            g.save(); g.globalAlpha = K.kanji * 0.82; g.translate(tv.x, tv.y - 6);
-            g.font = '900 84px serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-            g.fillStyle = tier === 3 ? '#d8b4fe' : tier === 2 ? '#ffd260' : '#ffb8d6';
-            g.shadowColor = tier === 3 ? '#9333ea' : tier === 2 ? '#ef4444' : '#ff5c93'; g.shadowBlur = 24;
-            g.fillText(tier === 3 ? '絶' : tier === 2 ? '滅' : '斬', 0, 0);
-            g.restore();
-          }
-
-          // Demon Slayer / Vergil Sweeping Tapered Curved Crescent Slash Waves!
-          if (K.arcs > 0.02) {
-            const p = Math.min(1, K.arcs);
-            if (tier === 1) {
-              paintKatanaArc(g, tv.x - 6, tv.y + 8, 108, -2.55, -2.55 + 3.25 * p, 28, 1, now);
-              paintKatanaArc(g, tv.x + 8, tv.y - 10, 82, 0.45, 0.45 + 2.35 * p, 16, 1, now);
-            } else if (tier === 2) {
-              paintKatanaArc(g, tv.x - 10, tv.y + 6, 118, -2.65, -2.65 + 3.45 * p, 34, 2, now);
-              paintKatanaArc(g, tv.x + 12, tv.y - 6, 102, 0.42, 0.42 + 3.35 * p, 30, 2, now);
-              paintKatanaArc(g, tv.x, tv.y, 76, -1.2, -1.2 + 2.6 * p, 18, 2, now);
-            } else {
-              paintKatanaArc(g, tv.x - 8, tv.y + 6, 126, -2.7, -2.7 + 3.6 * p, 34, 3, now);
-              paintKatanaArc(g, tv.x + 10, tv.y - 8, 112, 0.35, 0.35 + 3.55 * p, 30, 3, now);
-              paintKatanaArc(g, tv.x - 4, tv.y - 4, 90, -1.1, -1.1 + 3.1 * p, 22, 3, now);
-              paintKatanaArc(g, tv.x + 6, tv.y + 10, 74, 1.9, 1.9 + 2.8 * p, 18, 3, now);
-            }
-          }
-
-          // Drifting sakura petals / fiery maple sparks / prism shards
-          for (let i = petals.length - 1; i >= 0; i--) {
-            const p = petals[i]; p.life -= dt; if (p.life <= 0) { petals.splice(i, 1); continue; }
-            p.vx *= 0.96; p.vy = p.vy * 0.96 + 65 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt;
-            g.save(); g.globalAlpha = Math.min(1, p.life * 2); g.translate(p.x, p.y); g.rotate(p.rot);
-            g.fillStyle = p.col; g.beginPath(); g.moveTo(p.sz, 0); g.quadraticCurveTo(0, -p.sz * 0.55, -p.sz * 0.7, 0); g.quadraticCurveTo(0, p.sz * 0.55, p.sz, 0); g.closePath(); g.fill();
-            g.restore();
-          }
-
-          if (K.a > 0.01) {
-            g.save(); g.globalAlpha = K.a;
-            g.save(); sqs(g, K, v.x, v.y, 0.5); paintKatana(g, v.x, v.y, K.s, K.ang, K.draw, tier, now); g.restore();
-            g.restore();
-          }
-        });
-
-        // Beat 1: Unsheathe gleaming curved katana cleanly out of the card seal as the Samurai Moon opens!
-        spawnPetals(F0.x, F0.y, 18 + tier * 6, 220);
-        SND.play('chime');
-        await tween(420, (k) => {
-          const e = ease(k);
-          K.draw = e; K.s = (0.52 + 0.54 * e) * (1 + (tier - 1) * 0.08);
-          K.moon = Math.min(1, k * 1.45);
-          K.kanji = Math.min(1, k * 1.6);
-          if (k > 0.4 && cardSeals.length) for (const s of cardSeals) s.open = Math.max(0, 1 - (k - 0.4) / 0.45);
-        });
-        closeCardSeals(120);
-        // Beat 2: Blinding diagonal Iaijutsu flash-sweep across the target carving curved Demon Slayer crescent waves!
-        const endX = goal.x + 28, endY = goal.y - 14;
-        SND.play('whistle');
-        const sx0 = K.x, sy0 = K.y;
-        await tween(340, (k) => {
-          const e = ease(k);
-          K.x = sx0 + (endX - sx0) * e; K.y = sy0 + (endY - sy0) * e;
-          K.ang = -0.58 + 0.14 * e;
-          K.arcs = Math.min(1, Math.max(0, (k - 0.15) / 0.72));
-          K.moon = 1; K.kanji = 1;
-          follow(K.y, 0.3);
-          const v = vp(K); E.speed(v.x, v.y, endX - sx0, endY - sy0, 5 + tier * 2);
-        });
-        const T = vp(tdoc());
-        const sCol = tier === 3 ? [195, 130, 255] : tier === 2 ? [255, 110, 75] : [255, 165, 205];
-        spawnPetals(T.x, T.y, 28 + tier * 10, 320);
-        // Beat 3: Dramatic anime blade sheathe (*click!*) -> delayed dimensional shatter!
-        await tween(260, (k) => { K.draw = 1 - k * 0.85; K.ang = -0.44 + k * 0.12; });
-        SND.play('chime'); E.ring(vp(K).x, vp(K).y, 92, [255, 255, 255], 260, 4);
-        await wait(140);
-        K.arcs = 0; K.moon = 0; K.kanji = 0;
-        E.freeze(tier === 3 ? 120 : 95); SND.play('impact'); SND.play('tear'); if (tier === 3) SND.play('boom');
-        for (let ci = 0; ci < (tier === 3 ? 5 : tier === 2 ? 3 : 2); ci++) {
-          E.slash(T.x, T.y, -0.65 + ci * 0.65, 340 + tier * 35, { ms: 440, w: 13 + tier * 2, col: ci % 2 && tier === 3 ? [130, 245, 255] : sCol });
+          });
         }
-        flash(tier === 3 ? '#e4d0ff' : tier === 2 ? '#ffd2cc' : '#ffe6f0', tier === 3 ? 0.44 : 0.32, 300);
-        E.ring(T.x, T.y, 270 + tier * 50, sCol, 520, 8 + tier);
-        E.burst(T.x, T.y, 26 + tier * 12, { spd: [140, 520], life: [360, 820], s: [4, 10], col: [255, 255, 255], col1: sCol, g: 60 });
-        if (tier === 3) E.explosion(T.x, T.y, 1.48, [[210, 145, 255], [95, 35, 225], [140, 245, 255]]);
-        shake(16 + (tier - 1) * 5, 520); punch(T.x, T.y, 1.07 + (tier - 1) * 0.025);
-        popT(T.x, T.y, pen, tier === 3 ? '#d8b4ff' : tier === 2 ? '#ff8b78' : '#ffb8d2'); hurt(tTile); release(tgt.id);
-        tween(380, (k) => { K.a = 1 - k; }).then(() => setTimeout(dropKatana, 800));
-        from = tdoc(); await wait(ti < shown.length - 1 ? 520 : 820);
+        await wait(265);
+        for (const half of halves) half.remove();
+        if (cards) cards.style.visibility='';
+        drop();
+        E.freeze(105); SND.play('tear'); SND.play('impact');
+        const cutColor = tier===3 ? [164,207,255] : tier===2 ? [255,130,40] : [255,132,170];
+        E.burst(T.x,T.y,52,{spd:[100,530],life:[380,840],s:[2,6],col1:cutColor,g:260});
+        shake(12+tier*3,420); punch(T.x,T.y,1.08);
+        popT(T.x,T.y,pen,ink); hurt(tTile); release(tgt.id);
+        await wait(ti < shown.length - 1 ? 160 : 650);
       } else if (style === 'kitsune') {
         // Tier 1: Spirit Kitsune (3 lush S-curved tails + Shinto Spirit Ring + cel-shaded cyan foxfire).
         // Tier 2: Crimson Nine-Tails (6 blazing tails + Vermilion Torii Gate + shide talismans + fiery foxfire).
@@ -4133,23 +3945,15 @@ async function runShowdown(res) {
         const T = vp(tdoc());
         if (style === 'thunder') {
           // Tier 1: storm cloud + 4 bolts. Tier 2: indigo-violet Supercell + 6 bolts & twin finale. Tier 3: apocalyptic gold-violet Skyfall + 8 bolts & orbital lightning pillar.
-          const S1 = Math.min(tier === 3 ? 1.38 : tier === 2 ? 1.22 : 1.1, (W / 2 - 8) / 185), cx = Math.min(W - 190 * S1 - 4, Math.max(190 * S1 + 4, T.x)), cy = Math.max(175 * S1 + 12, T.y - 240), CL = { x: cx + (cx > W / 2 ? 260 : -260), y: cy - 40, s: 0.35, a: 0, f: 0 };
-          const PUFFS = [[-120, 14, 62], [-70, -18, 78], [-10, -38, 90], [55, -22, 80], [115, 12, 64], [-85, 34, 54], [0, 28, 74], [82, 32, 56], [-35, -2, 66], [38, -6, 70]];
-          const clC0 = tier === 3 ? '#6d4a96' : tier === 2 ? '#594a8a' : '#59638a';
-          const clC1 = tier === 3 ? '#22103d' : tier === 2 ? '#231c4a' : '#2a3150';
-          const flCol = tier === 3 ? '255,220,140' : tier === 2 ? '210,160,255' : '190,215,255';
+          const S1 = Math.min(.94+tier*.12, W/412, H/262);
+          const cx = T.x*.35 + W*.325, cy = T.y < H*.44 ? H*.68 : Math.max(112,T.y-H*.43);
+          const CL = { x: cx, y:cy, s:.35, a:0, f:0 };
           const bCol = tier === 3 ? [255, 225, 130] : tier === 2 ? [210, 165, 255] : [190, 215, 255];
-          const dropCloud = E.layer((g) => {
-            if (CL.a < 0.01) return;
-            g.save(); g.globalAlpha = CL.a;
-            for (const [px, py, pr] of PUFFS) { const x = CL.x + px * CL.s, y = CL.y + py * CL.s, r = pr * CL.s * 1.25; const gr = g.createRadialGradient(x, y - r * 0.25, r * 0.1, x, y, r); gr.addColorStop(0, clC0); gr.addColorStop(0.55, clC1); gr.addColorStop(1, 'rgba(14,18,36,0)'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 6.283); g.fill(); }
-            if (CL.f > 0.02) { g.globalCompositeOperation = 'lighter'; for (const [px, py, pr] of PUFFS) { const x = CL.x + px * CL.s, y = CL.y + py * CL.s + pr * CL.s * 0.2, r = pr * CL.s * 1.35; const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(${flCol},${(CL.f * 0.48).toFixed(3)})`); gr.addColorStop(1, 'rgba(120,160,255,0)'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 6.283); g.fill(); } }
-            g.restore();
-          });
+          const dropCloud = E.layer(g => BattleArt.tempest(g,CL,tier,E.now()));
           const rain = (n) => { for (let i = 0; i < n; i++) E.emit({ x: CL.x + rnd(-140, 140) * CL.s, y: CL.y + 40 * CL.s, vx: -90, vy: rnd(800, 1150), g: 0, life: rnd(350, 520), s: 2.2, s1: 1.2, col: bCol, col1: [110, 150, 230], drag: 1 }); };
           SND.play('swoop');
           await tween(760, (k) => {
-            const e = ease(k); CL.x = cx + (CL.x0 === undefined ? (CL.x0 = CL.x - cx) : CL.x0) * (1 - e); CL.a = Math.min(1, k * 3); CL.s = 0.35 + (S1 - 0.35) * e;
+            const e = ease(k); CL.x = cx + (W*.5-cx)*(1-e); CL.a = Math.min(1, k * 3); CL.s = 0.35 + (S1 - 0.35) * e;
             CL.f = Math.random() < (tier >= 2 ? 0.28 : 0.18) ? rnd(0.25, 0.7) : CL.f * 0.8; rain(2 + tier);
             if (Math.random() < 0.12 * tier) E.bolt(CL.x + rnd(-90, 90) * CL.s, CL.y, CL.x + rnd(-140, 140) * CL.s, CL.y + 95 * CL.s, { w: 3 + tier, ms: 130, branches: 1 + tier, col: bCol });
           });
@@ -4157,14 +3961,15 @@ async function runShowdown(res) {
           for (let i = 0; i < strikes; i++) {
             const big = i === strikes - 1, tx = T.x + rnd(-18, 18), bx = cx + rnd(-45, 45);
             await tween(i ? (tier === 3 ? 95 : 120) : 220, () => { CL.f = rnd(0.2, 0.6); rain(2 + tier); });
-            flash(tier === 3 && big ? '#fff0c8' : '#fff', big ? 0.68 : 0.38, big ? 460 : 280); E.freeze(big ? (tier === 3 ? 115 : 85) : 0); CL.f = 1;
+            if (big) { flash('#f0e9ff', .42, 340); E.freeze(tier === 3 ? 115 : 85); }
+            CL.f = 1;
             const bColNow = tier === 3 && i % 2 ? [190, 130, 255] : bCol;
-            E.bolt(bx, CL.y + 60 * CL.s, tx, T.y, { w: big ? 14 + tier * 3 : 9 + tier, ms: big ? 600 : 340, branches: big ? 7 + tier * 2 : 4 + tier, col: bColNow });
-            E.beam(bx, CL.y + 60 * CL.s, tx, T.y, { w: big ? 70 + tier * 22 : 46 + tier * 8, col: bColNow, ms: big ? 180 : 90 });
+            E.bolt(bx, CL.y, tx, T.y, { w: big ? 14 + tier * 3 : 9 + tier, ms: big ? 600 : 340, branches: big ? 7 + tier * 2 : 4 + tier, col: bColNow });
+            E.beam(bx, CL.y, tx, T.y, { w: big ? 70 + tier * 22 : 46 + tier * 8, col: bColNow, ms: big ? 180 : 90 });
             if (big && tier >= 2) {
               // twin flanking bolts for Tier 2, triple orbital pillar for Tier 3
-              E.bolt(cx - 75, CL.y + 50 * CL.s, T.x - 10, T.y, { w: 12, ms: 560, branches: 5, col: tier === 3 ? [150, 240, 255] : [255, 220, 130] });
-              E.bolt(cx + 75, CL.y + 50 * CL.s, T.x + 10, T.y, { w: 12, ms: 560, branches: 5, col: [210, 160, 255] });
+              E.bolt(cx - 75, CL.y, T.x - 10, T.y, { w: 12, ms: 560, branches: 5, col: tier === 3 ? [150, 240, 255] : [255, 220, 130] });
+              E.bolt(cx + 75, CL.y, T.x + 10, T.y, { w: 12, ms: 560, branches: 5, col: [210, 160, 255] });
               if (tier === 3) E.beam(cx, 0, T.x, T.y, { w: 120, col: [255, 235, 165], ms: 260 });
             }
             E.burst(tx, T.y, big ? 44 + tier * 12 : 18 + tier * 4, { spd: [100, 480], life: [300, 780], s: [3, 9], col: [255, 250, 255], col1: bColNow, g: 80 }); E.ring(tx, T.y, big ? 260 + tier * 45 : 160, bColNow, 480, big ? 9 + tier : 5);
@@ -4176,12 +3981,12 @@ async function runShowdown(res) {
           punch(T.x, T.y, 1.06 + (tier - 1) * 0.025); popT(T.x, T.y, pen, tier === 3 ? '#ffe08a' : tier === 2 ? '#e0b8ff' : '#bcd8ff');
           const r0 = tileRect(tTile); for (let i = 0; i < 8 + tier * 4; i++) setTimeout(() => { const a = { x: r0.left + rnd(0, r0.width), y: r0.top + rnd(0, r0.height) }, b = { x: r0.left + rnd(0, r0.width), y: r0.top + rnd(0, r0.height) }; E.bolt(a.x, a.y, b.x, b.y, { w: 3, ms: 140, branches: 1, col: bCol }); }, skipped() ? 0 : i * 65);
           E.smoke(T.x, T.y, 8 + tier * 3); scorch(tTile, 'rgba(10,14,40,.95)'); release(tgt.id);
-          tween(700, (k) => { CL.a = 1 - k; CL.x += 3; CL.f *= 0.9; }).then(dropCloud);
+          tween(700, (k) => { CL.a = 1 - k; CL.x = cx + k * 130; CL.f *= 0.9; }).then(dropCloud);
           await wait(ti < shown.length - 1 ? 750 : 1300);
         } else if (style === 'meteors') {
           // Tier 1: 13 meteors + 1 big. Tier 2: 20 crimson-gold meteors + twin colossal magma meteors. Tier 3: 28 violet-gold starfall + giant planetoid core.
           SND.play('swoop'); setDim(0.84);
-          const dx = 0.5, dy = -0.86, dist = Math.max(H, 700), t0 = performance.now(), items = [];
+          const dx = T.x > W/2 ? -.62 : .62, dy = -.78, dist = Math.max(H, 700), t0 = E.now(), items = [];
           const rockSet = () => Array.from({ length: 9 }, () => rnd(0.78, 1.18));
           const count = tier === 3 ? 28 : tier === 2 ? 20 : 13;
           for (let i = 0; i < count; i++) items.push({ tx: Math.min(W - 20, Math.max(20, T.x + rnd(-190, 190))), ty: T.y + rnd(-140, 170), t0: i * (1200 / count) + rnd(0, 45), dur: rnd(340, 480), sz: rnd(0.5, 0.9 + tier * 0.08), rocks: rockSet(), dx, dy });
@@ -4194,7 +3999,7 @@ async function runShowdown(res) {
             items.push({ tx: T.x, ty: T.y, t0: 1300, dur: 700, sz: 1.75, big: true, rocks: rockSet(), dx, dy });
           }
           const at = (m, now) => { const k = (now - m.t0) / m.dur; if (k < 0 || k >= 1) return null; const e = Math.pow(k, 1.5); return { x: m.tx + m.dx * dist * (1 - e), y: m.ty + m.dy * dist * (1 - e) }; };
-          const dropM = E.layer((g) => { const now = performance.now() - t0; for (const m of items) { const q = at(m, now); if (q) paintMeteor(g, q.x, q.y, m.dx, m.dy, m.sz, m.rocks, tier); } });
+          const dropM = E.layer((g) => { const now = E.now() - t0; for (const m of items) { const q = at(m, now); if (q) paintMeteor(g, q.x, q.y, m.dx, m.dy, m.sz, m.rocks, tier, now); } });
           const mCol0 = tier === 3 ? [225, 165, 255] : [255, 220, 120], mCol1 = tier === 3 ? [140, 40, 255] : [255, 60, 10];
           await tween(2050, (k) => {
             const now = k * 2050;
@@ -4306,18 +4111,20 @@ async function runShowdown(res) {
         } else if (style === 'ninja') {
           // Tier 1: 10 shurikens + 1 giant blade + 3 slashes. Tier 2: 16 golden shurikens in twin rings + 2 giant blades + 5 slashes. Tier 3: 22 6-blade violet phantom shurikens + 3 giant blades + 7-slash omnislash grid.
           SND.play('whistle'); setDim(0.84);
-          const F = vp(from), st0 = performance.now(), N = tier === 3 ? 22 : tier === 2 ? 16 : 10, stars = [], NJ = { a: 0, s: 0.45, x: F.x, y: F.y - 40 }, RET = { a: 0, r: 120 };
+          const origin = vp(from), facing=T.x>W/2 ? 1 : -1;
+          const F = {x:W*(facing>0 ? .36:.64),y:H*.51};
+          const st0 = E.now(), N = tier === 3 ? 22 : tier === 2 ? 16 : 10, stars = [], NJ = { a: 0, s: 0.45, x: F.x, y: F.y - 40 }, RET = { a: 0, r: 120 };
           E.smoke(F.x, F.y, 10 + tier * 3, { size: [40, 100] }); E.burst(F.x, F.y, 18 + tier * 6, { spd: [80, 320], life: [300, 700], s: [4, 10], col: tier === 3 ? [210, 160, 255] : [210, 210, 225], col1: [50, 50, 70], g: 0, add: false }); E.ring(F.x, F.y, 160 + tier * 30, [255, 255, 255], 380, 4);
-          for (let i = 0; i < N; i++) stars.push({ ang: i / N * 6.283, rr: (tier >= 2 && i % 2 ? 156 : 118) + (i % 2) * 20, dir: tier >= 2 && i % 2 ? -1 : 1, t0: 180 + i * (580 / N), dur: 400, rot0: rnd(0, 360), sz: 18 + (i % 3) * 2 + (tier - 1) * 2, state: 0, hit: 0, bend: rnd(-90, 90) });
+          for (let i = 0; i < N; i++) stars.push({ ang: i / N * 6.283, rr: (tier >= 2 && i % 2 ? 156 : 118) + (i % 2) * 20, dir: tier >= 2 && i % 2 ? -1 : 1, t0: 620 + i * (380 / N), dur: 400, rot0: rnd(0, 360), sz: 18 + (i % 3) * 2 + (tier - 1) * 2, state: 0, hit: 0, bend: rnd(-90, 90) });
           const BIG = { a: 0, x: 0, y: 0, rot: 0, r: tier === 3 ? 82 : tier === 2 ? 72 : 64, x2: 0, y2: 0, a2: 0 };
           const ringPos = (s2, now) => { const spin = Math.max(0, now - 900) * 0.0028 * s2.dir; const a2 = s2.ang + spin; return { x: T.x + Math.cos(a2) * s2.rr, y: T.y + Math.sin(a2) * s2.rr * 0.8 }; };
           const retCol = tier === 3 ? '#b566ff' : tier === 2 ? '#ffb830' : '#ff3b3b';
           const shGlow = tier === 3 ? 'rgba(200,150,255,.55)' : tier === 2 ? 'rgba(255,210,120,.5)' : 'rgba(200,225,255,.45)';
           const dropN = E.trailLayer((g) => {
-            const now = performance.now() - st0;
+            const now = E.now() - st0;
             if (NJ.a > 0.01) {
-              if (tier === 3) { paintNinja(g, NJ.x - 42, NJ.y + 8, NJ.s * 0.85, NJ.a * 0.45, now, tier); paintNinja(g, NJ.x + 42, NJ.y + 8, NJ.s * 0.85, NJ.a * 0.45, now, tier); }
-              g.save(); sqs(g, NJ, NJ.x, NJ.y); paintNinja(g, NJ.x, NJ.y, NJ.s * (tier >= 2 ? 1.15 : 1), NJ.a, now, tier); g.restore();
+              if (tier === 3) { paintNinja(g, NJ.x - 42, NJ.y + 8, NJ.s * 0.85, NJ.a * 0.45, now, tier, facing); paintNinja(g, NJ.x + 42, NJ.y + 8, NJ.s * 0.85, NJ.a * 0.45, now, tier, facing); }
+              g.save(); sqs(g, NJ, NJ.x, NJ.y); paintNinja(g, NJ.x, NJ.y, NJ.s * (tier >= 2 ? 1.15 : 1), NJ.a, now, tier, facing); g.restore();
             }
             if (RET.a > 0.01) {
               g.save(); g.translate(T.x, T.y); g.globalAlpha = RET.a; g.strokeStyle = retCol; g.lineWidth = 3; g.shadowColor = retCol; g.shadowBlur = 14; g.rotate(now * 0.002);
@@ -4337,20 +4144,26 @@ async function runShowdown(res) {
             if (BIG.a > 0.01) { for (const back of [0.12, 0.08, 0.04]) paintShuriken(g, BIG.x - 70 * back * 4, BIG.y, BIG.r, BIG.rot - back * 400, 0.18, tier); paintShuriken(g, BIG.x, BIG.y, BIG.r, BIG.rot, BIG.a, tier); }
             if (BIG.a2 > 0.01) { for (const back of [0.12, 0.08, 0.04]) paintShuriken(g, BIG.x2 + 70 * back * 4, BIG.y2, BIG.r * 0.92, -BIG.rot + back * 400, 0.18, tier); paintShuriken(g, BIG.x2, BIG.y2, BIG.r * 0.92, -BIG.rot, BIG.a2, tier); }
           });
-          await tween(380, (k) => { NJ.a = Math.min(1, k * 3); NJ.s = 0.4 + 0.2 * ease(k); NJ.y = F.y - 40 - 20 * ease(k); });
+          const njSize = Math.min(W/420,H/265,1.72);
+          await tween(540,k=>{
+            const p=ease(k);
+            NJ.a=Math.min(1,k*3); NJ.s=njSize*(.14+.86*p);
+            NJ.x=origin.x+(F.x-origin.x)*p;
+            NJ.y=origin.y+(F.y-origin.y)*p-48*Math.sin(k*Math.PI);
+          });
           SND.play('swoop'); RET.a = 0;
           await tween(1000, (k) => {
-            NJ.a = 1 - Math.max(0, (k - 0.3) / 0.7); RET.a = Math.min(1, k * 2); RET.r = 120 - 30 * ease(k);
+            NJ.a = 1 - Math.max(0, (k - 0.43) / 0.57); NJ.x = F.x-facing*k*k*90; NJ.y=F.y+k*k*60; RET.a = Math.min(1, k * 2); RET.r = 120 - 30 * ease(k);
             for (const s2 of stars) { if (s2.state === 0 && Math.random() < 0.3) { const q = s2.px; if (q) E.emit({ x: q.x, y: q.y, vx: 0, vy: 0, life: 260, s: 5, s1: 1, col: tier === 3 ? [220, 175, 255] : [225, 235, 255], col1: [140, 170, 230], drag: 1 }); } }
           });
           NJ.a = 0;
           E.freeze(60); SND.play('beep');
           await tween(620, (k) => { setDim(0.82 + 0.12 * k); RET.r = 90 - 12 * Math.sin(k * 18); const q = stars[Math.floor(rnd(0, N))].px; if (q && Math.random() < 0.5) E.burst(q.x, q.y, 1, { spd: [10, 50], life: [200, 400], s: [3, 6], col: [255, 255, 255], col1: tier === 3 ? [190, 120, 255] : [150, 190, 255], g: 0 }); });
-          const now2 = performance.now() - st0;
+          const now2 = E.now() - st0;
           for (const s2 of stars) { s2.from = ringPos(s2, now2); s2.go = now2; s2.state = 2; }
           SND.play('whistle');
           await tween(200, () => {});
-          const nowH = performance.now() - st0; for (const s2 of stars) { s2.state = 3; s2.hit = nowH; }
+          const nowH = E.now() - st0; for (const s2 of stars) { s2.state = 3; s2.hit = nowH; }
           E.freeze(110); RET.a = 0; flash('#fff', 0.65, 300); SND.play('impact'); SND.play('tick');
           for (const s2 of stars) E.burst(T.x + Math.cos(s2.ang) * 16, T.y + Math.sin(s2.ang) * 16, 6, { spd: [80, 320], life: [200, 500], s: [3, 7], col: [255, 255, 255], col1: tier === 3 ? [190, 110, 255] : [255, 220, 120], g: 100 });
           E.ring(T.x, T.y, 280 + tier * 35, tier === 3 ? [210, 150, 255] : [255, 255, 255], 480, 7 + tier);
@@ -4393,8 +4206,21 @@ async function runShowdown(res) {
           SND.play('whistle'); setDim(0.8);
           const hmScale = tier === 3 ? 1.25 : tier === 2 ? 1.13 : 1;
           const Hm = { x: -999, y: -999, s: 0.9 * hmScale, rot: 0, glow: 0.3 }, dropHm = E.trailLayer((g) => { sqs(g, Hm, Hm.x, Hm.y, 0.6); paintHammer(g, Hm.x, Hm.y, Hm.s, Hm.rot, Hm.glow, tier); }), sh = mk('width:240px;height:70px;margin:-35px 0 0 -120px;border-radius:50%;background:radial-gradient(ellipse, rgba(0,0,0,.72), transparent 70%);opacity:0');
-          const y0 = -200, yHit = Math.max(130, T.y - 24);
-          await tween(660, (k) => { const e = k * k * k, y = y0 + (yHit - y0) * e; Hm.x = T.x + 80 * (1 - e); Hm.y = y; Hm.s = (0.75 + 0.4 * e) * hmScale; Hm.rot = 32 * (1 - e); Hm.glow = 0.3 + 0.7 * k; sh.style.opacity = String(k); sh.style.transform = `translate(${T.x}px,${T.y + 44}px) scale(${(0.4 + 0.9 * k) * hmScale})`; E.speed(Hm.x, y, 0, 1, 2 + tier); if (Math.random() < 0.85) E.emit({ x: Hm.x + rnd(-80, 80), y: y + rnd(-40, 40), vx: rnd(-30, 30), vy: -rnd(60, 200), g: 0, life: rnd(300, 600), s: rnd(4, 10), s1: 0, col: tier === 3 ? [210, 170, 255] : [255, 220, 130], col1: tier === 3 ? [130, 60, 255] : [255, 90, 20] }); });
+          const y0 = Math.min(H*.62,250), yHit = T.y - 24;
+          // Wind up into the centre, hang, then swing from the far shoulder.
+          const side = T.x < W/2 ? 1 : -1;
+          await tween(580, k=>{
+            const p=ease(k);
+            Hm.x=W/2; Hm.y=-135+(y0+135)*p;
+            Hm.rot=side*(160-52*p); Hm.s=hmScale*(.52+.54*p);
+            Hm.glow=p;
+          });
+          await tween(360,k=>{
+            const p=k*k;
+            Hm.x=W/2+(T.x-W/2)*p; Hm.y=y0+(yHit-y0)*p-85*Math.sin(p*Math.PI);
+            Hm.rot=side*108*(1-p); Hm.s=hmScale*(1.06+.1*p);
+            sh.style.transform=`translate(${T.x}px,${T.y}px) scale(${.4+p})`; sh.style.opacity=String(p);
+          });
           if (tier === 3) {
             // Tier 3 first thunderous impact -> rebound -> second devastating crush!
             SND.play('boom'); shake(18, 300); E.ring(T.x, T.y, 260, [210, 170, 255], 420, 8); E.burst(T.x, T.y, 24, { spd: [120, 460], life: [300, 650], s: [5, 12], col: [255, 240, 180], col1: [160, 80, 255], g: 300 });
@@ -4448,119 +4274,70 @@ async function runShowdown(res) {
           dropHm(); setTimeout(dropCr, 1300);
           await wait(ti < shown.length - 1 ? 650 : 1500);
         } else if (style === 'ice') {
-          // Card-cast Frost Lance(s) -> Glacier Spire Eruption -> Shatter!
-          // Tier 1: Frost Spear + frost slab + 12 crystals + 46 shards.
-          // Tier 2: Glacier Trident + 2 flanking ice darts + 18 tall sapphire spires + 68 shards.
-          // Tier 3: Prismatic Diamond Lance + 4 orbiting aurora shards + 24 obelisks + rotating aurora rune ring + 92 shards.
-          // Keep rrPath calling roundRect on the exact tile rect (r.left, r.top, r.width, r.height) for attack-anchors compatibility.
-          SND.play('chime'); setDim(0.76);
-          const r = tileRect(tTile), IC = { k: 0, impaled: 0 }, shards = [];
-          const fv = vp(from);
-          const lStart = { x: fv.x, y: fv.y };
-          const lEnd = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-          const lAng = Math.atan2(lEnd.y - lStart.y, lEnd.x - lStart.x);
-          const lLen = tier === 3 ? 128 : tier === 2 ? 108 : 90;
-          const lWid = tier === 3 ? 22 : tier === 2 ? 18 : 14;
-          const LNC = { x: lStart.x, y: lStart.y, s: 0.12, a: 1, k: 0 };
-          const dropLance = E.trailLayer((g) => {
-            if (LNC.a <= 0.01) return;
-            const now = performance.now();
-            g.save(); g.globalAlpha = LNC.a;
-            // cool frost shadow gliding across the felt below the lance
-            g.save(); g.globalAlpha = LNC.a * 0.28; g.translate(LNC.x, LNC.y + 22); g.rotate(lAng);
-            g.fillStyle = '#031224'; g.beginPath(); g.ellipse(0, 0, lLen * 0.45 * LNC.s, lWid * 0.65 * LNC.s, 0, 0, 6.283); g.fill(); g.restore();
-            // Tier 2 flanking ice darts / Tier 3 orbiting diamond shards
-            if (tier === 2) {
-              const nx = -Math.sin(lAng), ny = Math.cos(lAng), off = 32 * Math.sin(Math.min(1, LNC.k * 1.4) * Math.PI * 0.6);
-              paintIceLance(g, LNC.x + nx * off - Math.cos(lAng) * 26, LNC.y + ny * off - Math.sin(lAng) * 26, lAng, lLen * 0.52 * LNC.s, lWid * 0.48 * LNC.s, 1, now);
-              paintIceLance(g, LNC.x - nx * off - Math.cos(lAng) * 26, LNC.y - ny * off - Math.sin(lAng) * 26, lAng, lLen * 0.52 * LNC.s, lWid * 0.48 * LNC.s, 1, now);
-            } else if (tier === 3) {
-              for (let i = 0; i < 4; i++) {
-                const a = now * 0.009 + (i / 4) * 6.283, ox = LNC.x + Math.cos(a) * 44 * LNC.s, oy = LNC.y + Math.sin(a) * 28 * LNC.s;
-                paintIceLance(g, ox, oy, lAng, lLen * 0.42 * LNC.s, lWid * 0.42 * LNC.s, 2, now);
-              }
+          const r = tileRect(tTile), src = vp(from);
+          const size = Math.min(W*.62,H*.68,354);
+          const forge = { x: T.x>W/2 ? W*.36 : W*.64, y: H*.56 };
+          const angle = Math.atan2(T.y-forge.y,T.x-forge.x);
+          const dx = Math.cos(angle), dy = Math.sin(angle);
+          const tint = tier===3 ? '#bf9bff' : '#79faff';
+          let build=0, flight=0, pull=0;
+          if (!ti) scene?.reveal(.96);
+          SND.play('chime'); closeCardSeals(200);
+          const dropLance = E.layer(g=>{
+            const t = E.now(), grow=1-(1-build)**3;
+            const x = src.x+(forge.x-src.x)*grow, y = src.y+(forge.y-src.y)*grow;
+            if (grow<.01) return;
+            BattleArt.snowSeal(g,x,y,size*.49*grow,t*.0013,(1-flight)*.85,tier);
+            const len=size*grow*(1-flight*.37);
+            const cx=x+(T.x-x)*flight-dx*(len*.42*flight+pull*36);
+            const cy=y+(T.y-y)*flight-dy*(len*.42*flight+pull*36);
+            g.save(); g.translate(cx,cy); g.rotate(angle+(1-grow)*2.5);
+            BattleArt.halo(g,0,0,size*.59,tint+'70');
+            if (flight>0) {
+              g.fillStyle=BattleArt.gradient(g,-size*1.5,0,0,0,'#1780ff00','#149dff77','#dbffff');
+              g.beginPath(); g.moveTo(0,-len*.15); g.lineTo(-size*1.5,0); g.lineTo(0,len*.15); g.fill();
             }
-            g.save(); sqs(g, LNC, LNC.x, LNC.y, 0.5); paintIceLance(g, LNC.x, LNC.y, lAng, lLen * LNC.s, lWid * LNC.s, tier, now); g.restore();
+            const satellites = 2+tier*2;
+            for (let i=0;i<satellites;i++) {
+              const a=t*.005+i*Math.PI*2/satellites;
+              const orbit=(.13+.33*(1-build))*(1-flight*.8);
+              const offset=Math.sin(a)*len*(orbit+.16);
+              BattleArt.ice(g,-len*(.28+.12*Math.cos(a)),offset,-.4*Math.sin(a)*(1-flight),len*.32,len*.053,tier,t+i*95);
+            }
+            BattleArt.ice(g,0,0,0,len,len*.145,tier,t);
+            BattleArt.gleam(g,len*.49,0,12+build*18,tint,t*.003);
             g.restore();
           });
-          // Step 1: Forge crystal spear out of the champion's card seal (160ms)
-          SND.play('whistle');
-          await tween(160, (k) => {
-            LNC.s = 0.14 + 0.86 * ease(k);
-            if (Math.random() < 0.8) E.emit({ x: lStart.x + rnd(-18, 18), y: lStart.y + rnd(-18, 18), vx: rnd(-60, 60), vy: rnd(-80, 40), life: 320, s: rnd(4, 9), s1: 1, col: [235, 252, 255], col1: tier === 3 ? [180, 140, 255] : [90, 190, 255], drag: 0.94 });
+          await tween(ti ? 410 : 760,k=>{ build=k; });
+          await tween(220,k=>{ pull=ease(k); });
+          if (!ti) scene?.reveal(.24);
+          markTarget();
+          SND.play('swoop');
+          await tween(350,k=>{
+            flight=k*k; pull=1-ease(k);
+            E.speed(forge.x+(T.x-forge.x)*flight,forge.y+(T.y-forge.y)*flight,dx,dy,4);
           });
-          // Step 2: Rocket across the table straight into the loser's card (340ms)
-          await tween(340, (k) => {
-            const e = k * k * (2.4 - 1.4 * k);
-            LNC.k = k; LNC.x = lStart.x + (lEnd.x - lStart.x) * e; LNC.y = lStart.y + (lEnd.y - lStart.y) * e;
-            LNC.s = 1 + 0.12 * Math.sin(k * Math.PI);
-            if (k > 0.25 && cardSeals.length) {
-              const so = Math.max(0, 1 - (k - 0.25) / 0.45);
-              for (const s of cardSeals) s.open = so;
-            }
-            E.emit({ x: LNC.x - Math.cos(lAng) * 34 + rnd(-8, 8), y: LNC.y - Math.sin(lAng) * 34 + rnd(-8, 8), vx: -Math.cos(lAng) * 140 + rnd(-45, 45), vy: -Math.sin(lAng) * 140 + rnd(-45, 45), life: 360, s: rnd(5, 11), s1: 1, col: [240, 252, 255], col1: tier === 3 ? [185, 145, 255] : [80, 185, 255], drag: 0.95 });
-          });
-          closeCardSeals(120);
-          dropLance();
-          // Impale impact flash & ring as the frost instantly spreads across the loser's tile
-          SND.play('impact'); SND.play('chime');
-          E.ring(lEnd.x, lEnd.y, 180 + tier * 35, tier === 3 ? [195, 170, 255] : [175, 235, 255], 420, 6 + tier);
-          E.burst(lEnd.x, lEnd.y, 18 + tier * 6, { spd: [80, 320], life: [280, 560], s: [4, 9], col: [255, 255, 255], col1: tier === 3 ? [180, 150, 255] : [120, 210, 255], g: 60 });
-          IC.impaled = 1;
-
-          const seg = []; const fern = (x, y, an, len, dep, d0) => { if (dep <= 0 || len < 5) return; const x2 = x + Math.cos(an) * len, y2 = y + Math.sin(an) * len; seg.push([x, y, x2, y2, d0, dep]); fern(x2, y2, an + 0.6, len * 0.62, dep - 1, d0 + 0.08); fern(x2, y2, an - 0.6, len * 0.62, dep - 1, d0 + 0.08); fern(x2, y2, an + rnd(-0.15, 0.15), len * 0.72, dep - 1, d0 + 0.1); };
-          const nFern = tier === 3 ? 16 : tier === 2 ? 13 : 9;
-          for (let i = 0; i < nFern; i++) { const side = i % 4; const px = side === 0 ? r.left + rnd(0, r.width) : side === 1 ? r.right : side === 2 ? r.left + rnd(0, r.width) : r.left; const py = side === 0 ? r.top : side === 1 ? r.top + rnd(0, r.height) : r.bottom; const base = side === 0 ? Math.PI / 2 : side === 1 ? Math.PI : side === 2 ? -Math.PI / 2 : 0; fern(px, py, base + rnd(-0.3, 0.3), rnd(34, 52 + tier * 6), 4, rnd(0, 0.25)); }
-          const nCrys = tier === 3 ? 24 : tier === 2 ? 18 : 12;
-          const crystals = Array.from({ length: nCrys }, (_, i) => { const bottom = i < Math.ceil(nCrys * 0.58), bc = Math.ceil(nCrys * 0.58), bx = bottom ? r.left + (i + 0.5) / bc * r.width + rnd(-8, 8) : (i % 2 ? r.right : r.left), by = bottom ? r.bottom + 4 : r.top + rnd(0.18, 0.9) * r.height; return { x: bx, y: by, an: bottom ? -Math.PI / 2 + rnd(-0.45, 0.45) : (i % 2 ? -0.4 : -Math.PI + 0.4) + rnd(-0.3, 0.3), len: (bottom ? rnd(48, 96) : rnd(30, 60)) * (tier === 3 ? 1.38 : tier === 2 ? 1.2 : 1), w: rnd(15, 26) * (tier >= 2 ? 1.15 : 1), d: rnd(0, 0.35) }; });
-          const rrPath = (g, pad = 0) => { g.beginPath(); g.roundRect ? g.roundRect(r.left - pad, r.top - pad, r.width + pad * 2, r.height + pad * 2, 14 + pad) : g.rect(r.left - pad, r.top - pad, r.width + pad * 2, r.height + pad * 2); };
-          let lastT = performance.now();
-          const dropIce = tileLayer((g) => {
-            const now = performance.now(), dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
-            if (shards.length) { for (const sh of shards) { sh.life -= dt; if (sh.life <= 0) continue; sh.vy += 900 * dt; sh.x += sh.vx * dt; sh.y += sh.vy * dt; sh.rot += sh.vr * dt; g.save(); g.globalAlpha = Math.min(1, sh.life * 1.4); g.translate(sh.x, sh.y); g.rotate(sh.rot); const gr = g.createLinearGradient(-sh.sz, -sh.sz, sh.sz, sh.sz); gr.addColorStop(0, 'rgba(250,255,255,.95)'); gr.addColorStop(0.5, tier === 3 ? 'rgba(190,170,255,.85)' : 'rgba(150,210,255,.8)'); gr.addColorStop(1, tier === 3 ? 'rgba(80,220,255,.8)' : 'rgba(70,140,230,.75)'); g.fillStyle = gr; g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(sh.sz, 0); g.lineTo(-sh.sz * 0.5, sh.sz * 0.8); g.lineTo(-sh.sz * 0.7, -sh.sz * 0.6); g.closePath(); g.fill(); g.stroke(); g.restore(); } return; }
-            if (IC.k <= 0) return; const k = IC.k;
-            // Tier 3 rotating hexagonal aurora frost rune ring behind the frozen tile
-            if (tier === 3) {
-              const cx2 = r.left + r.width / 2, cy2 = r.top + r.height / 2, rad = Math.max(r.width, r.height) * 0.68 * Math.min(1, k * 1.3);
-              g.save(); g.translate(cx2, cy2); g.rotate(now * 0.0012); g.globalCompositeOperation = 'lighter';
-              g.strokeStyle = `rgba(175,235,255,${0.72 * k})`; g.lineWidth = 2.5;
-              g.beginPath(); for (let i = 0; i < 6; i++) { const a = i * 1.0472; i ? g.lineTo(Math.cos(a) * rad, Math.sin(a) * rad) : g.moveTo(Math.cos(a) * rad, Math.sin(a) * rad); } g.closePath(); g.stroke();
-              g.strokeStyle = `rgba(205,155,255,${0.55 * k})`; g.beginPath(); g.arc(0, 0, rad * 1.08, 0, 6.283); g.stroke();
-              g.restore();
-            }
-            g.save(); rrPath(g); g.clip();
-            const sl = g.createLinearGradient(r.left, r.top, r.right, r.bottom);
-            if (tier === 3) { sl.addColorStop(0, `rgba(225,255,255,${0.72 * k})`); sl.addColorStop(0.5, `rgba(165,155,255,${0.58 * k})`); sl.addColorStop(1, `rgba(130,245,255,${0.7 * k})`); }
-            else if (tier === 2) { sl.addColorStop(0, `rgba(220,248,255,${0.68 * k})`); sl.addColorStop(0.45, `rgba(75,165,255,${0.58 * k})`); sl.addColorStop(1, `rgba(200,240,255,${0.68 * k})`); }
-            else { sl.addColorStop(0, `rgba(235,250,255,${0.62 * k})`); sl.addColorStop(0.45, `rgba(130,195,255,${0.5 * k})`); sl.addColorStop(1, `rgba(215,242,255,${0.62 * k})`); }
-            g.fillStyle = sl; g.fillRect(r.left, r.top, r.width, r.height);
-            g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineCap = 'round'; for (const [x1, y1, x2, y2, d0, dep] of seg) { const p = Math.max(0, Math.min(1, (k * 1.4 - d0) * 2.2)); if (p <= 0) continue; g.lineWidth = 0.8 + dep * 0.5; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x1 + (x2 - x1) * p, y1 + (y2 - y1) * p); g.stroke(); }
-            const sx = r.left + ((now / 900) % 1.6 - 0.3) * r.width * 1.6, bg2 = g.createLinearGradient(sx - 40, 0, sx + 40, 0); bg2.addColorStop(0, 'rgba(255,255,255,0)'); bg2.addColorStop(0.5, `rgba(255,255,255,${0.4 * k})`); bg2.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = bg2; g.save(); g.translate(0, 0); g.transform(1, 0, -0.35, 1, 0, 0); g.fillRect(sx - 40, r.top, 80, r.height); g.restore();
-            g.restore();
-            g.save(); g.shadowColor = tier === 3 ? 'rgba(180,150,255,.98)' : 'rgba(150,215,255,.95)'; g.shadowBlur = 22 + tier * 5; g.strokeStyle = `rgba(255,255,255,${0.95 * k})`; g.lineWidth = 3 + (tier - 1); rrPath(g); g.stroke(); g.restore();
-            for (const c of crystals) { const q = Math.max(0, Math.min(1, (k - c.d) / 0.55)); if (q <= 0) continue; const L2 = c.len * q, ca = Math.cos(c.an), sa = Math.sin(c.an), nx = -sa, ny = ca, tx = c.x + ca * L2, ty = c.y + sa * L2, mx = c.x + ca * L2 * 0.35, my = c.y + sa * L2 * 0.35, hw = c.w * 0.5 * q; const lf = g.createLinearGradient(c.x - nx * hw, c.y - ny * hw, tx, ty); lf.addColorStop(0, tier === 3 ? 'rgba(235,230,255,.95)' : 'rgba(230,248,255,.95)'); lf.addColorStop(1, 'rgba(255,255,255,.98)'); g.fillStyle = lf; g.beginPath(); g.moveTo(c.x - nx * hw, c.y - ny * hw); g.lineTo(mx - nx * hw * 1.05, my - ny * hw * 1.05); g.lineTo(tx, ty); g.lineTo(c.x, c.y); g.closePath(); g.fill(); const rf = g.createLinearGradient(c.x + nx * hw, c.y + ny * hw, tx, ty); rf.addColorStop(0, tier === 3 ? 'rgba(145,115,250,.95)' : 'rgba(90,165,240,.95)'); rf.addColorStop(1, tier === 3 ? 'rgba(130,240,255,.95)' : 'rgba(170,220,255,.95)'); g.fillStyle = rf; g.beginPath(); g.moveTo(c.x + nx * hw, c.y + ny * hw); g.lineTo(mx + nx * hw * 1.05, my + ny * hw * 1.05); g.lineTo(tx, ty); g.lineTo(c.x, c.y); g.closePath(); g.fill(); g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(c.x - nx * hw, c.y - ny * hw); g.lineTo(mx - nx * hw * 1.05, my - ny * hw * 1.05); g.lineTo(tx, ty); g.lineTo(mx + nx * hw * 1.05, my + ny * hw * 1.05); g.lineTo(c.x + nx * hw, c.y + ny * hw); g.stroke(); if (q > 0.85) { g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 2; const gl = 9 + 4 * Math.sin(now / 120 + c.x); g.beginPath(); g.moveTo(tx - gl, ty); g.lineTo(tx + gl, ty); g.moveTo(tx, ty - gl); g.lineTo(tx, ty + gl); g.stroke(); g.restore(); } }
-            // keep the impaled Frost Lance visibly embedded in the glacier until shatter!
-            if (IC.impaled) {
-              paintIceLance(g, lEnd.x - Math.cos(lAng) * 18, lEnd.y - Math.sin(lAng) * 18, lAng, lLen * 0.92, lWid * 0.92, tier, now);
+          dropLance(); SND.play('impact'); E.freeze(70); shake(9,290);
+          E.ring(T.x,T.y,152,[130,241,255],350,5);
+          const count = tier===3 ? 26 : 16;
+          let growth = 0;
+          const dropIce=tileLayer(g=>{
+            BattleArt.glacier(g,r,growth,tier,E.now());
+            if (growth<.63) {
+              const len=size*.63*(1-growth/.63);
+              BattleArt.ice(g,T.x-dx*len*.42,T.y-dy*len*.42,angle,len,len*.145,tier,0);
             }
           });
-          await tween(920, (k) => {
-            IC.k = k;
-            if (Math.random() < 0.85) E.emit({ x: r.left + rnd(0, r.width), y: r.top - 24, vx: rnd(-30, 30), vy: rnd(50, 140), g: 20, life: 900, s: rnd(3, 6), s1: 2, col: [255, 255, 255], col1: tier === 3 ? [190, 160, 255] : [170, 215, 255], drag: 0.99 });
-            if (Math.random() < 0.55) E.emit({ x: r.left + rnd(0, r.width), y: r.bottom + 6, vx: rnd(-40, 40), vy: -rnd(20, 70), g: -10, life: 1100, s: rnd(28, 48), s1: rnd(60, 90), col: [210, 236, 255], col1: [170, 210, 250], add: false, a: 0.22, drag: 0.99 });
-          });
-          SND.play('crackle'); await wait(400);
-          E.freeze(tier === 3 ? 130 : 110); SND.play('boom'); SND.play('impact');
-          const nShards = tier === 3 ? 92 : tier === 2 ? 68 : 46;
-          for (let i = 0; i < nShards; i++) { const px = r.left + rnd(0, r.width), py = r.top + rnd(0, r.height), an = Math.atan2(py - T.y, px - T.x), sp = rnd(180, 740); shards.push({ x: px, y: py, vx: Math.cos(an) * sp + rnd(-60, 60), vy: Math.sin(an) * sp - rnd(80, 320), rot: rnd(0, 6.28), vr: rnd(-8, 8), sz: rnd(8, 28), life: rnd(0.9, 1.65) }); }
-          IC.k = 0; IC.impaled = 0;
-          E.burst(T.x, T.y, 30 + tier * 14, { spd: [100, 420], life: [400, 860], s: [6, 13], col: [255, 255, 255], col1: tier === 3 ? [180, 155, 255] : [160, 215, 255], g: 100 });
-          E.ring(T.x, T.y, 320 + tier * 50, tier === 3 ? [185, 210, 255] : [190, 230, 255], 560, 9 + tier); E.ring(T.x, T.y, 190, [255, 255, 255], 380, 5);
-          if (tier === 3) { E.ring(T.x, T.y, 440, [150, 245, 255], 680, 7); for (let i = 0; i < 4; i++) E.bolt(T.x, T.y, T.x + rnd(-200, 200), T.y + rnd(-150, 150), { w: 4, ms: 260, branches: 2, col: [185, 240, 255] }); }
-          flash(tier === 3 ? '#e4f0ff' : '#d6f0ff', tier === 3 ? 0.5 : 0.4, 340);
-          shake(20 + (tier - 1) * 5, 620); punch(T.x, T.y, 1.07 + (tier - 1) * 0.025); popT(T.x, T.y, pen, tier === 3 ? '#d8e8ff' : '#bfe6ff', 200); hurt(tTile); release(tgt.id);
-          setTimeout(dropIce, 1800);
-          await wait(ti < shown.length - 1 ? 650 : 1500);
+          SND.play('crackle');
+          await tween(860,k=>{ growth=k; });
+          await wait(145);
+          dropIce(); BattleArt.shatter(E,tileLayer,r,tier);
+          E.freeze(106); SND.play('chime'); SND.play('impact');
+          E.burst(T.x,T.y,count,{s:[2,5],col:[235,255,255],col1:[50,152,255],spd:[200,680],g:260});
+          E.ring(T.x,T.y,200+40*tier,[164,245,255],470,6);
+          shake(14+tier*2,410); punch(T.x,T.y,1.085);
+          popT(T.x,T.y,pen,tint,180); hurt(tTile); release(tgt.id);
+          await wait(740);
         } else if (style === 'cannon') {
           // Tier 1: single iron cannon. Tier 2: Twin Royal Broadside from both sides firing twin molten shells. Tier 3: Twin Imperial Siege cannons firing rapid salvo + colossal plasma shell.
           setDim(0.74);
@@ -4696,7 +4473,7 @@ async function runShowdown(res) {
           // comet — Tier 1: blazing orange comet. Tier 2: Hyper Blue-White Twin-Core Comet. Tier 3: Supernova Starfall (magenta-gold dwarf star + double detonation).
           const cBoost = tier === 3 ? 1.42 : tier === 2 ? 1.22 : 1;
           const cm = { x: -999, y: -999, s: 0.5, a: 0, k: 0 }, sh = mk(`width:240px;height:240px;margin:-120px 0 0 -120px;border-radius:50%;background:radial-gradient(circle, rgba(0,0,0,.75), transparent 70%);opacity:0`), warn = mk(`inset:0;width:100vw;height:100vh;background:radial-gradient(circle at ${T.x}px ${T.y}px, rgba(255,60,40,.0), ${tier === 3 ? 'rgba(180,60,255,.32)' : tier === 2 ? 'rgba(60,180,255,.3)' : 'rgba(255,40,30,.28)'});opacity:0`);
-          const sx = Math.min(W + 30, T.x + W * 0.62), sy = Math.max(-40, T.y - H * 0.7);
+          const sx = T.x > W/2 ? -28 : W+28, sy = T.y < H*.4 ? H*.62 : -32;
           const cdx = sx - T.x, cdy = sy - T.y, cl2 = Math.hypot(cdx, cdy) || 1, ux = cdx / cl2, uy = cdy / cl2;
           const cTails = tier === 3
             ? [[58, '190,80,255', 0.62], [38, '255,130,210', 0.78], [18, '255,250,235', 0.96]]
@@ -4710,6 +4487,17 @@ async function runShowdown(res) {
               // glowing planetary halo ring around the supernova comet
               g.save(); g.translate(cm.x, cm.y); g.rotate(cm.k * 6); g.strokeStyle = 'rgba(255,225,130,.75)'; g.lineWidth = 3 * sc; g.beginPath(); g.ellipse(0, 0, 62 * sc, 20 * sc, 0.3, 0, 6.283); g.stroke(); g.restore();
             }
+            // A pair of fragments orbit on a tilted plane. Shed them as the core dives.
+            g.save(); g.translate(cm.x,cm.y); g.rotate(Math.atan2(uy,ux));
+            for (let i=0;i<2;i++) {
+              const phase = cm.k*14+i*Math.PI;
+              const px = 64*sc*Math.cos(phase), py = (42+22*cm.k)*sc*Math.sin(phase);
+              g.strokeStyle = tier===3 ? '#fcbcff' : tier===2 ? '#83e5ff' : '#ffc888';
+              g.lineWidth = 2*sc; g.beginPath(); g.moveTo(px,py);
+              g.quadraticCurveTo(90*sc,-py,196*sc,0); g.stroke();
+              BattleArt.gleam(g,px,py,16*sc,g.strokeStyle);
+            }
+            g.restore();
             const hr = 54 * sc, og = g.createRadialGradient(cm.x, cm.y, 0, cm.x, cm.y, hr);
             if (tier === 3) { og.addColorStop(0, 'rgba(255,255,255,1)'); og.addColorStop(0.32, 'rgba(255,200,255,.95)'); og.addColorStop(0.68, 'rgba(170,70,255,.6)'); og.addColorStop(1, 'rgba(90,20,200,0)'); }
             else if (tier === 2) { og.addColorStop(0, 'rgba(255,255,255,1)'); og.addColorStop(0.32, 'rgba(165,240,255,.95)'); og.addColorStop(0.68, 'rgba(55,155,255,.6)'); og.addColorStop(1, 'rgba(20,70,220,0)'); }
@@ -4750,6 +4538,7 @@ async function runShowdown(res) {
     if (anchoredStrikes) {
       for (let ti = 0; ti < shown.length; ti++) await strike(ti);
     } else await Promise.all(shown.map(async (_, ti) => { await wait(ti * 450); await strike(ti); }));
+    scene?.close();
     targets.slice(3).forEach((e) => release(e.id));
     dimEl.style.transition = 'opacity 1.1s cubic-bezier(.4,0,.2,1)'; setDim(0); cap.classList.remove('on');
     await wait(1150);

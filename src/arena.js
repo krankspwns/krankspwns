@@ -683,27 +683,7 @@ function tablePanorama(active, results, legend) {
     el('div', { class: 'arwgrid arpano-grid' }, ...seats));
 }
 
-// ---- table battle reactions: flying penalty badge & caller +WP / -1 pops ----
-function arFlyPenalty(res, loserId) {
-  if (reduceFx() || !tableMode() || res.tie) return;
-  const fromEl = document.querySelector('.stage.armode .arfelt .arpot');
-  const toEl = document.querySelector(`.stage.armode .tile[data-pid="${loserId}"]`);
-  if (!fromEl || !toEl) return;
-  const fr = fromEl.getBoundingClientRect(), tr = toEl.getBoundingClientRect();
-  if (!fr.width || !tr.width) return;
-  const badge = el('div', { class: 'arflypen', 'aria-hidden': 'true' }, '×' + res.penalty);
-  const fx0 = fr.left + fr.width / 2, fy0 = fr.top + fr.height / 2;
-  const tx = tr.left + tr.width / 2, ty = tr.top + tr.height * 0.45;
-  badge.style.left = fx0 + 'px'; badge.style.top = fy0 + 'px';
-  document.body.append(badge);
-  arAnim(badge, [
-    { transform: 'translate(-50%,-50%) scale(.7)', opacity: 0 },
-    { transform: 'translate(-50%,-50%) scale(1.25)', opacity: 1, offset: .18 },
-    { transform: `translate(calc(-50% + ${(tx - fx0).toFixed(0)}px), calc(-50% + ${(ty - fy0).toFixed(0)}px)) scale(1.35)`, opacity: 1, offset: .78 },
-    { transform: `translate(calc(-50% + ${(tx - fx0).toFixed(0)}px), calc(-50% + ${(ty - fy0).toFixed(0)}px)) scale(.85)`, opacity: 0 },
-  ], { duration: 920, easing: 'cubic-bezier(.22,.85,.32,1)', fill: 'forwards' });
-  setTimeout(() => badge.remove(), 980);
-}
+// ---- table battle reactions: caller +WP / -1 pops ----
 function arCallPops(res) {
   if (reduceFx() || !tableMode() || res.tie) return;
   const wp = res.wp || (st && st.predWp) || 3, pen = (st && st.predPen) || 1;

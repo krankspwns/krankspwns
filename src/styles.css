@@ -1417,8 +1417,7 @@
   .arpano-seat { background: rgba(4,14,10,.46); border-color: rgba(255,255,255,.12); }
   .arpano-seat.win { border-color: var(--gold-hi); box-shadow: 0 0 18px rgba(var(--gold-rgb),.32); background: linear-gradient(180deg, rgba(var(--gold-rgb),.18), rgba(4,14,10,.55)); }
   .arpano-crown { color: var(--gold-hi); font-size: 16px; line-height: 1; filter: drop-shadow(0 2px 4px rgba(0,0,0,.6)); }
-  /* table battle reactions: flying penalty, caller pops, seat emotes, and non-blocking verdict ribbon */
-  .arflypen { position: fixed; z-index: 94; pointer-events: none; font: 900 32px/1 Inter, system-ui, sans-serif; color: var(--gold-hi); padding: 4px 12px; border-radius: 99px; background: rgba(40,8,8,.92); border: 2px solid #ff7a6b; box-shadow: 0 0 24px rgba(255,90,70,.75); text-shadow: 0 2px 0 rgba(0,0,0,.6); }
+  /* table battle reactions: caller pops, seat emotes, and non-blocking verdict ribbon */
   .arcallpop { position: fixed; z-index: 94; pointer-events: none; font: 900 13px/1.1 Inter, system-ui, sans-serif; padding: 4px 10px; border-radius: 99px; white-space: nowrap; box-shadow: 0 4px 14px rgba(0,0,0,.55); }
   .arcallpop.hit { background: linear-gradient(180deg, var(--gold-hi), var(--gold)); color: #1a1407; }
   .arcallpop.miss { background: rgba(185,36,42,.92); color: #fff; border: 1px solid rgba(255,170,160,.6); }
