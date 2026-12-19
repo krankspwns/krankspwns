@@ -254,9 +254,23 @@ function boardEl(board, mine, pid) {
       }
       row.append(node);
     }
-    if (mine && dealt && !me.ready) {   // beginner help: an (i) per row explains how that row is won or lost
-      rw.append(el('button', { type: 'button', class: 'rowinfo' + (tipRow === rowIdx ? ' on' : ''), 'aria-label': t('rowN', { n: rowIdx + 1 }), onclick: (e) => { e.stopPropagation(); tipRow = tipRow === rowIdx ? null : rowIdx; render(); } }, colorIcon(BULB_ICON, 24)));
-      if (tipRow === rowIdx) rw.append(el('div', { class: 'rowtip', onclick: (e) => e.stopPropagation() },
+    if (canMove) {
+      // In landscape a row can be just one card wide. Use the table's
+      // illustrated rule dialog instead of squeezing the tip into that width.
+      const land = isLandscape();
+      const info = el('button', {
+        type: 'button', class: 'rowinfo' + (!land && tipRow === rowIdx ? ' on' : ''),
+        'aria-label': t('rowN', { n: rowIdx + 1 }), 'data-n': rw.dataset.n,
+        onclick: (e) => {
+          e.stopPropagation();
+          if (land) return openRowRule(rowIdx);
+          tipRow = tipRow === rowIdx ? null : rowIdx;
+          render();
+        },
+      }, colorIcon(BULB_ICON, land ? 16 : 24));
+      if (land) info.setAttribute('aria-haspopup', 'dialog');
+      rw.append(info);
+      if (!land && tipRow === rowIdx) rw.append(el('div', { class: 'rowtip', onclick: (e) => e.stopPropagation() },
         el('b', {}, t('rowN', { n: rowIdx + 1 }) + ' · ' + t('rule' + (rowIdx + 1))), tipArt(rowIdx), el('p', { class: 'tnote' }, t('tip' + (rowIdx + 1))), el('p', { class: 'tj' }, t('tipJoker')), el('p', { class: 'tp' }, '✦ ' + t('tipPrime' + (rowIdx + 1))),
         el('button', { type: 'button', class: 'ghost', onclick: () => { tipRow = null; render(); } }, t('tipClose'))));
     }

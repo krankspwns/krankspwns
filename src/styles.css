@@ -1179,20 +1179,24 @@
     #app[data-screen=arrange], #app[data-screen=stage], #app[data-screen=wait] { display: grid; gap: 8px 10px; align-items: start; }
     #app[data-screen=arrange] { grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); }
     #app[data-screen=stage], #app[data-screen=wait] { grid-template-columns: minmax(0, 1fr); }
-    #app[data-screen=arrange] > .gamehead, #app[data-screen=arrange] > .lastbanner, #app[data-screen=arrange] > .results, #app[data-screen=arrange] > .others,
-    #app[data-screen=arrange] > .watchers, #app[data-screen=arrange] > .err, #app[data-screen=arrange] > .observer { grid-column: 1 / -1; }
+    #app[data-screen=arrange] > :not(.ownpanel, .handpanel),
+    #app[data-screen=arrange] > .ownpanel.is-ready { grid-column: 1 / -1; }
+    .ownpanel, .handpanel { align-self: stretch; display: flex; flex-direction: column; container-type: inline-size; }
+    .handpanel .hand { flex: 1; justify-content: center; --cw: 52px; }
+    .handpanel .hand:has(.card) { min-height: calc(var(--cw) * 2.9 + 10px); }
+    .handpanel:not(:has(.card)) { justify-content: center; }
+    .handpanel .hand:not(:has(.card)) { flex: none; }
     .gamehead { padding: 8px 14px; gap: 6px 14px; } .gamehead .code { font-size: 30px; letter-spacing: 5px; } .gamehead .kicker { font-size: 10px; }
     .hstats { font-size: 13px; } .hactions button { padding: 8px 14px; } .gamehead .leavebtn { padding: 8px 14px; }
     .lastbanner { padding: 8px 14px; } .lastbanner .lb-name { font-size: clamp(22px, 8vh, 36px); margin: 0; } .lastbanner .lb-bar { margin-top: 6px; }
     /* arranging: your board on the left, your hand on the right */
-    .ownpanel { --cw: 40px; } .handpanel { --cw: 52px; }
     .ownpanel .card, .handpanel .card, .ownpanel .slot { width: var(--cw); height: calc(var(--cw) * 1.45); border-radius: calc(var(--cw) * .11); }
     .ownpanel .card .ix, .handpanel .card .ix { font-size: calc(var(--cw) * .25); top: calc(var(--cw) * .06); left: calc(var(--cw) * .09); }
     .ownpanel .card .ix i, .handpanel .card .ix i { font-size: calc(var(--cw) * .19); }
     .ownpanel .card .pip, .handpanel .card .pip { line-height: 1; font-size: calc(var(--cw) * .42); }
-    .ownpanel .board { gap: 5px; padding: 2px 0; } .ownpanel .board .r { gap: 6px; }
+    .ownpanel .board .r { gap: 4px; }
     .ownpanel .hint, .handpanel .hint { display: none; } .readystrip { padding: 6px 10px; margin: 2px 0 6px; }
-    .ownpanel .row .readybtn, .ownpanel .row .unreadybtn { padding: 9px 16px; }
+    .ownpanel .row .readybtn, .ownpanel .row .unreadybtn { padding: 9px 10px; font-size: 13px; }
     .hand { min-height: 0; gap: 6px; padding: 2px 0; } .hand .hcards { gap: 6px; }
     .others { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
     .observer { padding: 12px; } .obs-eye { font-size: 30px; }
@@ -1225,16 +1229,71 @@
     /* compact chrome so the game itself gets the screen */
     .guidebtn { padding: 4px 12px 4px 6px; } .langsw button { padding: 4px 11px; }
     .gamehead { padding: 6px 12px; } .gamehead .code { font-size: 26px; } .gamehead .hactions button, .gamehead .leavebtn { padding: 7px 14px; font-size: 12px; }
+    /* Leave enough room for the cards when the safe areas narrow the header. */
+    #app[data-screen=arrange] .gamehead { column-gap: 8px; }
+    #app[data-screen=arrange] .gamehead .hstats { font-size: 12px; gap: 2px 5px; }
+    #app[data-screen=arrange] .gamehead .hactions button,
+    #app[data-screen=arrange] .gamehead .leavebtn { padding-inline: 9px; }
+    #app[data-screen=arrange] .rs { padding-top: 5px; }
+    #app[data-screen=arrange] .rsp { gap: 2px; padding-block: 2px; }
+    #app[data-screen=arrange] .rsav .avatar { width: 32px !important; height: 32px !important; }
+    @media (max-width: 900px) {
+      #app[data-screen=arrange] .gamehead .code { font-size: 22px; letter-spacing: 3px; }
+      #app[data-screen=arrange] .gamehead .kicker { display: none; }
+    }
+    @media (max-width: 785px) {
+      #app[data-screen=arrange] .gamehead {
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        grid-template-areas: "code stats leave" "actions actions actions";
+      }
+      #app[data-screen=arrange] .hactions { justify-content: center; }
+    }
     /* the last-to-be-ready banner floats in the top bar's empty middle, so it never pushes the game down */
     .lastbanner { position: fixed; top: 4px; left: 0; right: 0; margin: 0 auto; width: fit-content; max-width: calc(100vw - 330px); z-index: 60; display: flex; align-items: center; gap: 4px 16px; text-align: left; padding: 5px 16px 8px; border-radius: 12px; }
     .lastbanner .lb-k { font-size: 10px; letter-spacing: 2px; } .lastbanner .lb-name { font-size: 22px; margin: 0; animation: none; } .lastbanner .lb-s { margin-left: auto; font-size: 13px; }
     .lastbanner .lb-bar { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; height: 3px; border-radius: 0; }
     .stage .tname { flex-wrap: wrap; gap: 2px 6px; } .stage .tn { max-width: 100%; } .stage .tname .tag { display: none; } .stage .tile.me .tstat.wait { display: none; }
     /* arranging: the four rows sit side by side, so the whole board fits on screen */
-    .ownpanel { --cw: 44px; }
-    .ownpanel .board { flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 4px 16px; padding: 0; }
-    .ownpanel .rw { width: auto; position: relative; padding-top: 20px; }
-    .ownpanel .rw::before { content: attr(data-n); position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 800; color: #1a1407; background: linear-gradient(180deg, var(--gold-hi), var(--gold)); }
+    /* Seven slots, three gaps between groups and three within groups.
+       On narrower phones the groups wrap intact and share the available height. */
+    .ownpanel .board {
+      --cw: 40px;
+      flex: 1; flex-flow: row wrap; justify-content: center; align-content: space-evenly;
+      gap: 4px 10px; padding: 0;
+    }
+    @supports (width: 1cqw) {
+      .ownpanel .board { --cw: clamp(35px, (100cqw - 42px) / 7, 56px); }
+      .handpanel .hand { --cw: min(52px, (100cqw - 18px) / 4); }
+    }
+    @container (max-width: 335px) {
+      .ownpanel .row { gap: 6px; }
+      .ownpanel .wname { font-size: 14px; gap: 5px; }
+      .ownpanel .wtags { gap: 4px; }
+      .ownpanel .wtags .pill, .ownpanel .wtags .tag { font-size: 10px; padding: 2px 6px; }
+      .ownpanel .row .readybtn, .ownpanel .row .unreadybtn { font-size: 12px; padding-inline: 8px; }
+    }
+    @container (max-width: 265px) {
+      .ownpanel .row { flex-direction: column; align-items: stretch; gap: 3px; }
+      .ownpanel .who { flex: none; }
+      .ownpanel .wname .avatar { width: 26px !important; height: 26px !important; }
+      .ownpanel .row .readybtn, .ownpanel .row .unreadybtn { padding-block: 6px; }
+    }
+    .ownpanel .rw { width: auto; padding-top: 34px; }
+    .ownpanel .rw:not(:has(.rowinfo))::before, .ownpanel .rowinfo::before {
+      content: attr(data-n); width: 18px; height: 18px; border-radius: 50%;
+      display: grid; place-items: center; font-size: 11px; font-weight: 800;
+      color: #1a1407; background: linear-gradient(180deg, var(--gold-hi), var(--gold));
+    }
+    .ownpanel .rw:not(:has(.rowinfo))::before { position: absolute; top: 8px; }
+    .ownpanel .rowinfo {
+      inset: 0 auto auto 50%; translate: -50% 0; margin: 0;
+      display: flex; align-items: center; justify-content: center; gap: 3px;
+      width: 44px; height: 32px; background: none !important; border: none !important;
+    }
+    .ownpanel .rowinfo .cico {
+      box-sizing: content-box; padding: 2px; border-radius: 50%;
+      background: rgba(255,200,70,.12); border: 1px solid rgba(255,206,90,.5);
+    }
     .others .board { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 4px 10px; }
     .others .rw { width: auto; } .others .card, .others .slot { width: 28px; height: 40px; border-radius: 5px; } .others .card .ix { font-size: 9px; top: 2px; left: 3px; } .others .card .ix i { font-size: 8px; } .others .card .pip { line-height: 1; font-size: 10px; }
     .others { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
@@ -1531,6 +1590,15 @@
        width measured by the card layout. Keep the hand centred on the felt. */
     #app[data-screen=stage] .stage.arland { margin-inline: calc(-1 * var(--play-left)) calc(-1 * var(--play-right)); display: block; padding: 3px; min-height: 0; height: 100dvh; border-radius: 0; background: none; border: 0; box-shadow: none; }
     #app[data-screen=stage] .stage.arland .arena.docked { height: calc(100dvh - 6px); min-height: 0; margin: 0; padding: calc(7px + var(--cc-top)) calc(11px + var(--cc-right)) calc(6px + var(--cc-bottom)) calc(11px + var(--cc-left)); grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto; grid-template-areas: 'bar bar bar' 'seats seats seats' 'dock . felt' 'dock hand felt'; }
+    /* Follow the rounded glass past the inset gold rim, including when
+       the browser reports a cutout on only one side. */
+    .arena.land.docked {
+      --rim-radius: clamp(28px, max(var(--cc-left), var(--cc-right)) + 5px, 72px);
+      border-radius: var(--rim-radius);
+    }
+    .arena.docked > .arbar, .arena.docked > .ardock {
+      padding-left: max(0px, var(--rim-radius) * .7 - 14px - var(--cc-left));
+    }
     .arena.docked .artier { gap: 4px; }
     .arena.docked > .arbar, .arena.docked > .arseats { margin-right: var(--tool-column); min-width: 0; }
     .arena.docked > .arbar { grid-area: bar; display: flex; align-items: center; gap: 6px; min-width: 0; position: relative; z-index: 6; }

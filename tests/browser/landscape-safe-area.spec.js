@@ -26,6 +26,12 @@ for (const [width, height, left, right] of [[852, 393, 59, 59], [844, 280, 47, 4
       revealPlan = planReveal(res, st, null, 1300);
       app.replaceChildren(stagePanel(st.players));
     });
+    const corners = await page.locator('.arena.land.docked').evaluate(table => {
+      const style = getComputedStyle(table);
+      return [style.borderTopLeftRadius, style.borderTopRightRadius,
+        style.borderBottomLeftRadius, style.borderBottomRightRadius].map(parseFloat);
+    });
+    expect(Math.min(...corners)).toBeGreaterThanOrEqual(Math.max(left, right));
     const tools = page.locator('#pf-dock button, .emotefab');
     await expect(tools).toHaveCount(5);
     const rects = selector => page.locator(selector).evaluateAll(nodes => nodes.map(node => {
@@ -70,3 +76,51 @@ for (const [width, height, left, right] of [[852, 393, 59, 59], [844, 280, 47, 4
     expect(emote.y - gift.y - gift.height).toBeLessThanOrEqual(8);
   });
 }
+
+test('landscape arrangement keeps both panels level and all four hints clear of the slots', async ({ page }) => {
+  await page.setViewportSize({ width: 852, height: 393 });
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 0, left: 59, right: 59, bottom: 21 } });
+  await page.goto('/reckoning.html');
+  await page.evaluate(() => {
+    clearTimeout(timer); rtClose(); session = {}; SND.setMode(0);
+    screenAnim = dealAnim = false;
+    st = {
+      code: 'TEST', round: 1, phase: 'dealt', meId: 'p0', isHost: true, maxPlayers: 12,
+      settings: { mult: 2 }, currentRow: 0, rowResults: [], hand: ['KH', '8H', '8D', 'QS', '5D', '4S', '7D'],
+      players: ['Benny', 'Ken'].map((name, i) => ({
+        id: 'p' + i, name, isHost: !i, avatar: 'fox', ready: false, board: Array(7).fill(null),
+      })),
+    };
+    render();
+  });
+  const board = page.locator('.ownpanel');
+  const hints = board.locator('.rowinfo');
+  await expect(hints).toHaveCount(4);
+  await expect(board.locator('.slot')).toHaveCount(7);
+  for (const placed of [0, 4, 7]) {
+    if (placed) await page.evaluate(count => {
+      const slots = st.players[0].board;
+      while (st.hand.length > 7 - count) slots[slots.indexOf(null)] = { c: st.hand.shift(), up: false };
+      render();
+    }, placed);
+    const left = await board.boundingBox();
+    const right = await page.locator('.handpanel').boundingBox();
+    expect(left.y).toBe(right.y);
+    expect(left.height).toBe(right.height);
+    expect(left.x + left.width).toBeLessThan(right.x);
+    for (const [i, hint] of (await hints.all()).entries()) {
+      const slot = await board.locator('.rw').nth(i).locator('.slot').first().boundingBox();
+      const button = await hint.boundingBox();
+      expect(button.y + button.height).toBeLessThanOrEqual(slot.y);
+      expect(await hint.evaluate(el => getComputedStyle(el, '::before').content)).toBe('"' + (i + 1) + '"');
+      expect((await hint.locator('.cico').boundingBox()).width).toBeLessThan(24);
+    }
+  }
+  await hints.last().click();
+  const dialog = page.locator('.arrule-ov [role=dialog]');
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toHaveAccessibleName(await hints.last().getAttribute('aria-label'));
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+});
