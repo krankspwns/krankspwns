@@ -1785,6 +1785,13 @@
   background: linear-gradient(110deg, var(--ink), #3a182b 22%, #20172b 73%, var(--ink));
   clip-path: polygon(0 18%, 100% 0, 85% 32%, 97% 36%, 81% 64%, 90% 74%, 0 100%, 14% 68%, 4% 65%, 18% 39%);
 }
+.atk-score.crit {
+  color: #fff6c9;
+  filter: drop-shadow(0 0 12px var(--ink)) drop-shadow(0 4px 10px rgba(0, 0, 0, .55));
+}
+.atk-score.crit::before {
+  background: linear-gradient(110deg, #fff5b8, var(--ink) 24%, #4b1230 58%, var(--ink) 88%, #fff5b8);
+}
 @media (max-width: 520px) {
   .atkcap.battle-title { flex-direction: column; justify-content: center; width: max-content; max-width: 98vw; height: 54px; gap: 2px; font-size: 12px; padding-inline: 22px; }
   .atk-power, .atk-duel { max-width: 100%; }

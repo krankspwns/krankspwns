@@ -50,18 +50,30 @@ test('each attack charges once per volley before impact, even without downloaded
   }
 });
 
-test('all live charge sounds render at audible levels without clipping', async ({ page }) => {
+test('all live charge, cast, and aftermath sounds render at audible levels without clipping', async ({ page }) => {
   await page.goto('/reckoning.html');
   const levels = await page.evaluate(async () => {
     const result = {};
     for (const style of ['seal', ...ATK_STYLES]) {
-      result[style] = await SND.render('charge', 1, style, 1, 800);
+      result[style] = {
+        charge: await SND.render('charge', 1, style, 1, 800),
+        cast: style === 'seal' ? null : await SND.render('cast', 0.6, style, 1),
+        aftermath: style === 'seal' ? null : await SND.render('aftermath', 1.2, style, 1),
+      };
     }
     return result;
   });
   for (const [style, level] of Object.entries(levels)) {
-    expect(level.rms, style).toBeGreaterThan(.015);
-    expect(level.peak, style).toBeLessThan(1);
+    expect(level.charge.rms, `${style} charge`).toBeGreaterThan(.03);
+    expect(level.charge.peak, `${style} charge`).toBeLessThan(1);
+    if (level.cast) {
+      expect(level.cast.rms, `${style} cast`).toBeGreaterThan(.02);
+      expect(level.cast.peak, `${style} cast`).toBeLessThan(1);
+    }
+    if (level.aftermath) {
+      expect(level.aftermath.rms, `${style} aftermath`).toBeGreaterThan(.008);
+      expect(level.aftermath.peak, `${style} aftermath`).toBeLessThan(1);
+    }
   }
 });
 
@@ -83,13 +95,17 @@ test('muting prevents a charge and skipping cancels it without playing the remai
     };
     SND.sample = name => events.push(name);
     SND.play = name => events.push(name);
+    SND.cast = name => events.push('cast:' + name);
+    SND.aftermath = name => events.push('aftermath:' + name);
     const sound = atkSound('ice', 2);
     const fx = el('div');
     battleTimeline(fx, {}, sound.stop);
     sound.windUp(980);
     fx.querySelector('.atkskip').click();
     sound.windUp(980);
+    sound.cast();
     sound.play('impact');
+    sound.aftermath();
     sound.play('crackle');
     return events;
   });

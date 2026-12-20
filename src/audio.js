@@ -75,27 +75,31 @@ const SND = (() => {
   // One continuous rise follows the wind-up. Schedule on the audio clock so a
   // slow frame can't bunch up the sparks, blade harmonics or ice chimes.
   function charge(style = 'seal', tier = 1, ms = 700) {
-    const bus = ctx.createGain(), t = ctx.currentTime, dur = ms / 1000, end = t + dur;
+    const bus = ctx.createGain(), t = ctx.currentTime, dur = Math.max(0.12, ms / 1000), end = t + dur;
     bus.connect(sfxBus);
-    bus.gain.setValueAtTime(0, t);
-    bus.gain.linearRampToValueAtTime(.26, t + .045);
-    bus.gain.linearRampToValueAtTime(.76, end - .025);
-    bus.gain.linearRampToValueAtTime(0, end + .025);
-    const pitch = 1 + (tier - 1) * .07;
+    bus.gain.setValueAtTime(0.001, t);
+    bus.gain.linearRampToValueAtTime(.42, t + Math.min(.06, dur * .18));
+    bus.gain.linearRampToValueAtTime(.92, Math.max(t + .07, end - .025));
+    bus.gain.linearRampToValueAtTime(0.0001, end + .03);
+    const pitch = 1 + (tier - 1) * .08;
     const glide = (param, from, to) => {
-      param.setValueAtTime(from, t);
-      param.exponentialRampToValueAtTime(to * pitch, end);
+      param.setValueAtTime(Math.max(20, from), t);
+      param.exponentialRampToValueAtTime(Math.max(20, to * pitch), end);
     };
     const layer = (src, vol, output = src) => {
       const g = ctx.createGain();
       g.gain.value = vol;
-      output.connect(g); g.connect(bus); src.start(t); src.stop(end + .03);
+      output.connect(g); g.connect(bus); src.start(t); src.stop(end + .035);
     };
-    const hum = (from, to, vol, type = 'triangle') => {
+    const hum = (from, to, vol, type = 'triangle', lp = 0) => {
       const osc = ctx.createOscillator();
       osc.type = type;
       glide(osc.frequency, from, to);
-      layer(osc, vol);
+      if (lp) {
+        const fl = ctx.createBiquadFilter();
+        fl.type = 'lowpass'; fl.frequency.value = lp;
+        osc.connect(fl); layer(osc, vol, fl);
+      } else layer(osc, vol);
     };
     const rush = (from, to, vol, q = 1) => {
       const src = ctx.createBufferSource(), filter = ctx.createBiquadFilter();
@@ -104,54 +108,64 @@ const SND = (() => {
       glide(filter.frequency, from, to);
       src.connect(filter); layer(src, vol, filter);
     };
-    const sparks = (count, freq) => {
-      for (let i = 0; i < count; i++) noise({ bus, at: dur * Math.sqrt((i + .3) / count),
-        dur: .075, f: freq * rnd(.7, 1.3), f2: 1200, vol: .25, q: .7 });
+    const sparks = (count, freq, vol = .30) => {
+      for (let i = 0; i < count; i++) noise({ bus, at: dur * Math.sqrt((i + .25) / count),
+        dur: .075, f: freq * rnd(.75, 1.3), f2: 1200, vol, q: .8 });
     };
-    const shimmer = (base) => [1, 1.5, 2, 2.5].forEach((ratio, i) =>
-      bell({ bus, at: dur * [.04, .36, .6, .79][i], f: base * ratio * pitch, vol: .12, dur: .52 }));
+    const shimmer = (base, vol = .18) => [1, 1.5, 2, 2.5].forEach((ratio, i) =>
+      bell({ bus, at: dur * [.04, .34, .58, .78][i], f: base * ratio * pitch, vol, dur: .48 }));
     switch (style) {
       case 'dragon':
-        rush(340, 2450, .25); hum(135, 550, .14); hum(73, 170, .09, 'sine'); sparks(8, 3800); break;
+        rush(300, 2700, .34, .9); hum(115, 520, .20, 'sawtooth', 1400); hum(68, 175, .18, 'sine'); sparks(9, 3600, .30); break;
       case 'cannon':
-        rush(1150, 3900, .21); hum(95, 240, .13); sparks(12, 4700); break;
+        rush(1050, 4200, .28, 1.1); hum(82, 235, .20, 'sawtooth', 900); sparks(13, 4600, .32); break;
       case 'ice':
-        rush(900, 4200, .12, 3); hum(465, 935, .09, 'sine'); shimmer(660); break;
+        rush(950, 4600, .24, 2.4); hum(440, 980, .16, 'sine'); hum(660, 1480, .09, 'triangle'); shimmer(660, .20); break;
       case 'kitsune':
-        hum(220, 660, .12, 'sine'); hum(330, 990, .05, 'sine'); shimmer(440); break;
+        rush(520, 2900, .22, 1.8); hum(220, 680, .18, 'sine'); hum(330, 1020, .11, 'triangle'); shimmer(494, .20); break;
       case 'katana': case 'ninja': case 'swords': {
-        const base = { katana: 520, ninja: 710, swords: 370 }[style];
-        rush(700, 4800, .14, 2); hum(base, base * 1.5, .11, 'sine');
-        hum(base * 2.75, base * 3.05, .045, 'sine');
-        if (style === 'swords') shimmer(base);
-        if (style === 'ninja') sparks(5, 5500);
+        const base = { katana: 540, ninja: 740, swords: 390 }[style];
+        rush(720, 5200, .26, 1.8); hum(base, base * 1.58, .17, 'triangle');
+        hum(base * 2.5, base * 3.1, .09, 'sine');
+        if (style === 'swords') shimmer(base, .18);
+        if (style === 'ninja') sparks(7, 5200, .26);
+        if (style === 'katana') bell({ bus, at: dur * .06, f: 1480 * pitch, vol: .16, dur: .55 });
         break;
       }
       case 'thunder':
-        hum(75, 275, .15); rush(370, 1800, .28); sparks(10, 5400); break;
-      case 'ufo':
-        hum(180, 980, .11, 'sine'); hum(184, 1000, .085, 'sine'); break;
+        hum(68, 285, .22, 'sawtooth', 950); rush(340, 2200, .34, .9); sparks(12, 5200, .34); break;
+      case 'ufo': {
+        // Classic sci-fi oscillating saucer charge with pitch wobble + rising plasma sweep
+        const osc = ctx.createOscillator(), lfo = ctx.createOscillator(), lfoG = ctx.createGain();
+        osc.type = 'sawtooth'; glide(osc.frequency, 190, 960);
+        lfo.frequency.setValueAtTime(7, t); lfo.frequency.linearRampToValueAtTime(19, end);
+        lfoG.gain.value = 38; lfo.connect(lfoG); lfoG.connect(osc.frequency);
+        const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; glide(lp.frequency, 700, 3200);
+        osc.connect(lp); layer(osc, .18, lp); lfo.start(t); lfo.stop(end + .03);
+        hum(182, 990, .14, 'sine'); rush(600, 3800, .20, 2.2);
+        break;
+      }
       case 'blackhole':
-        rush(2800, 340, .28); hum(480, 68, .18); hum(120, 630, .08, 'sine'); break;
+        rush(3000, 280, .36, 1.1); hum(460, 62, .24, 'sawtooth', 1200); hum(125, 680, .14, 'sine'); break;
       case 'shark': case 'kraken':
-        rush(190, 1350, .35); hum(85, style === 'shark' ? 350 : 210, .15);
-        for (let i = 0; i < 6; i++) tone({ bus, at: dur * i / 7, f: rnd(250, 490), f2: 950, vol: .09, dur: .16 });
+        rush(180, 1550, .40, .85); hum(78, style === 'shark' ? 340 : 210, .22, 'triangle');
+        for (let i = 0; i < 6; i++) tone({ bus, at: dur * i / 7, f: rnd(260, 520), f2: 1050, vol: .14, dur: .16 });
         break;
       case 'wolf':
-        vowel({ bus, f: 200, f2: 520, a: 540, b: 1150, dur, attack: dur * .56, vol: .19 });
-        hum(170, 490, .15); rush(340, 1450, .13); break;
+        vowel({ bus, f: 205, f2: 560, a: 560, b: 1220, dur, attack: dur * .5, vol: .26 });
+        hum(165, 510, .18, 'triangle'); rush(360, 1750, .22); break;
       case 'cards':
-        rush(700, 2400, .19); sparks(9, 2200); hum(295, 880, .09); break;
+        rush(750, 2800, .26, 1.3); sparks(10, 2600, .28); hum(310, 920, .15, 'triangle'); shimmer(523, .14); break;
       case 'fist':
-        rush(200, 1200, .29); hum(90, 270, .19); break;
+        rush(180, 1350, .36, .85); hum(78, 250, .25, 'sawtooth', 800); hum(55, 130, .18, 'sine'); break;
       case 'eagle':
-        rush(620, 3400, .22); hum(410, 1150, .08, 'sine'); break;
+        rush(580, 3800, .32, 1.2); hum(420, 1280, .16, 'triangle'); bell({ bus, at: dur * .25, f: 1180 * pitch, vol: .12, dur: .35 }); break;
       case 'meteors':
-        rush(300, 2100, .3); hum(90, 370, .14); sparks(9, 2650); break;
+        rush(280, 2300, .36, .9); hum(85, 380, .20, 'sawtooth', 1100); sparks(10, 2700, .30); break;
       case 'comet':
-        rush(450, 3300, .27); hum(170, 920, .105); break;
+        rush(440, 3600, .34, 1.1); hum(175, 980, .17, 'triangle'); shimmer(587, .14); break;
       default: // card seal when the recorded summon isn't ready
-        hum(196, 392, .09, 'sine'); shimmer(392);
+        hum(196, 392, .16, 'sine'); shimmer(392, .18);
     }
     return () => {
       const now = bus.context.currentTime, level = bus.gain.value;
@@ -161,9 +175,132 @@ const SND = (() => {
     };
   }
 
+  // Step 6: crisp, full-bodied element-matched cast/release whoosh right as the spell or weapon fires.
+  function cast(style = 'dragon', tier = 1) {
+    const pitch = 1 + (tier - 1) * .09, boost = 1 + (tier - 1) * .12;
+    const bus = ctx.createGain(), t = ctx.currentTime, dur = .36, end = t + dur;
+    bus.connect(sfxBus);
+    bus.gain.setValueAtTime(0.001, t);
+    bus.gain.linearRampToValueAtTime(.92 * boost, t + .03);
+    bus.gain.linearRampToValueAtTime(.68 * boost, t + dur * .58);
+    bus.gain.linearRampToValueAtTime(0.0001, end);
+    const sweepNoise = (f0, f1, vol, q = 1, type = 'bandpass', d = dur) => {
+      const src = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), g = ctx.createGain();
+      src.buffer = noiseBuf; src.loop = true;
+      fl.type = type; fl.Q.value = q;
+      fl.frequency.setValueAtTime(Math.max(40, f0), t);
+      fl.frequency.exponentialRampToValueAtTime(Math.max(40, f1), t + d);
+      g.gain.value = vol;
+      src.connect(fl); fl.connect(g); g.connect(bus);
+      src.start(t, Math.random()); src.stop(t + d + .03);
+    };
+    const sweepTone = (f0, f1, vol, type = 'triangle', d = dur * .9, lp = 0) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(Math.max(25, f0), t);
+      o.frequency.exponentialRampToValueAtTime(Math.max(25, f1), t + d);
+      g.gain.value = vol;
+      if (lp) {
+        const fl = ctx.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = lp;
+        o.connect(fl); fl.connect(g);
+      } else o.connect(g);
+      g.connect(bus); o.start(t); o.stop(t + d + .03);
+    };
+    switch (style) {
+      case 'dragon': case 'meteors': case 'comet':
+        sweepNoise(360, 3100 * pitch, .46, .8);
+        sweepTone(210 * pitch, 64, .32, 'sawtooth', dur * .85, 1100);
+        sweepNoise(2800, 1100, .24, .7, 'highpass', .18);
+        break;
+      case 'cannon':
+        sweepNoise(2100, 140, .50, .7, 'lowpass', .34);
+        sweepTone(155 * pitch, 40, .42, 'sine', .34);
+        break;
+      case 'ice':
+        sweepNoise(1200, 5600 * pitch, .38, 1.6);
+        sweepTone(1180 * pitch, 2480 * pitch, .22, 'sine', .28);
+        bell({ bus, f: 1760 * pitch, at: .02, dur: .3, vol: .24 });
+        break;
+      case 'katana': case 'ninja': case 'swords':
+        sweepNoise(1400, 6200 * pitch, .44, 1.4);
+        sweepTone(1180 * pitch, 440, .26, 'triangle', .24);
+        sweepTone(2240 * pitch, 1520, .14, 'sine', .22);
+        break;
+      case 'thunder':
+        sweepNoise(3200, 750, .48, .7, 'highpass', .26);
+        sweepTone(880 * pitch, 125, .32, 'sawtooth', .28, 2600);
+        break;
+      case 'ufo':
+        sweepTone(980 * pitch, 210, .30, 'sawtooth', .32, 3000);
+        sweepTone(1480 * pitch, 340, .20, 'sine', .30);
+        sweepNoise(2600, 720, .30, 1.6);
+        break;
+      case 'blackhole':
+        sweepNoise(2600, 160, .48, .9);
+        sweepTone(320, 44, .38, 'sawtooth', .36, 800);
+        break;
+      case 'shark': case 'kraken':
+        sweepNoise(240, 2300, .50, .7);
+        sweepTone(150, 58, .32, 'triangle', .32);
+        break;
+      case 'kitsune':
+        sweepNoise(850, 3800, .36, 1.3);
+        sweepTone(580 * pitch, 1180 * pitch, .20, 'sine', .28);
+        bell({ bus, f: 880 * pitch, dur: .34, vol: .24 });
+        bell({ bus, f: 1320 * pitch, at: .04, dur: .30, vol: .18 });
+        break;
+      case 'cards':
+        sweepNoise(1600, 5200, .42, 1.2);
+        for (let i = 0; i < 3; i++) noise({ bus, at: i * .04, dur: .10, vol: .36, type: 'bandpass', f: 1800 + i * 600, f2: 4600, q: 1.4 });
+        sweepTone(680 * pitch, 1480 * pitch, .22, 'triangle', .24);
+        break;
+      case 'fist':
+        sweepNoise(1900, 220, .50, .7, 'lowpass', .34);
+        sweepTone(190, 54, .38, 'triangle', .34);
+        break;
+      default: // eagle, wolf
+        sweepNoise(420, 3600 * pitch, .46, .9);
+        sweepTone(540 * pitch, 175, .26, 'triangle', .28);
+    }
+  }
+
+  // Step 7: dying-down elemental aftermath tail that trails off on the struck cards.
+  function aftermath(style = 'dragon', tier = 1) {
+    const pitch = 1 + (tier - 1) * .08;
+    switch (style) {
+      case 'dragon': case 'cannon': case 'meteors': case 'comet': case 'fist':
+        R.embers();
+        break;
+      case 'ice':
+        for (let i = 0; i < 5; i++) bell({ at: .12 + i * .13 + rnd(0, .03), f: (1180 + i * 240) * pitch, vol: .19 - i * .024, dur: .46 });
+        noise({ at: .10, dur: .85, vol: .18, type: 'bandpass', f: 3800, f2: 1600, q: 1.4 });
+        break;
+      case 'thunder': case 'ufo':
+        for (let i = 0; i < 8; i++) noise({ at: .10 + i * .09 + rnd(0, .04), dur: .065, vol: .26 - i * .024, type: 'highpass', f: rnd(2400, 5400) });
+        tone({ at: .10, f: (style === 'ufo' ? 540 : 190) * pitch, f2: 75, dur: .65, vol: .18, type: 'sawtooth', lp: 1050 });
+        break;
+      case 'katana': case 'ninja': case 'swords':
+        bell({ at: .08, f: 1320 * pitch, vol: .22, dur: .85 });
+        bell({ at: .16, f: 1980 * pitch, vol: .14, dur: .70 });
+        noise({ at: .08, dur: .55, vol: .14, type: 'bandpass', f: 3400, f2: 1400, q: 1.8 });
+        break;
+      case 'shark': case 'kraken':
+        noise({ at: .10, dur: .90, vol: .24, type: 'bandpass', f: 1500, f2: 320, q: .75 });
+        for (let i = 0; i < 5; i++) tone({ at: .16 + i * .12, f: rnd(240, 420), f2: rnd(620, 960), vol: .15, dur: .14 });
+        break;
+      case 'kitsune': case 'blackhole':
+        tone({ at: .10, f: style === 'blackhole' ? 145 : 440 * pitch, f2: style === 'blackhole' ? 42 : 220, dur: .90, vol: .22, type: 'sine' });
+        bell({ at: .18, f: (style === 'blackhole' ? 660 : 880) * pitch, vol: .18, dur: .78 });
+        break;
+      default: // eagle, wolf, cards
+        noise({ at: .10, dur: .72, vol: .20, type: 'bandpass', f: 1900, f2: 450, q: 1.0 });
+        bell({ at: .16, f: 988 * pitch, vol: .15, dur: .55 });
+    }
+  }
+
   // sound effects
   const R = {
-    charge,
+    charge, cast, aftermath,
     tap: () => tone({ f: 1500, f2: 1100, dur: 0.035, vol: 0.045, type: 'triangle' }),
     place: () => { noise({ dur: 0.07, vol: 0.24, type: 'lowpass', f: 1400, q: 0.7 }); tone({ f: 190, f2: 80, dur: 0.1, vol: 0.32 }); },
     lift: () => { noise({ dur: 0.06, vol: 0.1, type: 'highpass', f: 3000, f2: 5000 }); tone({ f: 520, f2: 900, dur: 0.07, vol: 0.06, type: 'triangle' }); },
@@ -217,7 +354,6 @@ const SND = (() => {
     emo_faster: () => [0, 0.16, 0.3, 0.41, 0.5, 0.58, 0.65].forEach((at) => tone({ f: 1500, at, dur: 0.04, vol: 0.07, type: 'square', lp: 2600 })),
     emo_aiyo: () => { tone({ f: 720, f2: 520, dur: 0.2, vol: 0.1, type: 'sine' }); tone({ f: 460, f2: 330, at: 0.22, dur: 0.32, vol: 0.1, type: 'sine' }); },
     emo_steady: () => [0, 0.2].forEach((at, i) => tone({ f: i ? 330 : 247, at, dur: 0.2, vol: 0.11, type: 'triangle', lp: 1400 })),
-    pop: () => { tone({ f: 600, f2: 1100, dur: 0.09, vol: 0.09, type: 'sine' }); tone({ f: 1500, at: 0.07, dur: 0.07, vol: 0.05 }); },
     tick: () => tone({ f: 1250, dur: 0.05, vol: 0.07, type: 'square', lp: 2500 }),
     whistle: () => { tone({ f: 500, f2: 2600, dur: 0.7, vol: 0.07, type: 'triangle' }); },
     embers: () => {
@@ -231,7 +367,7 @@ const SND = (() => {
     beep: () => tone({ f: 880, dur: 0.1, vol: 0.12, type: 'square', lp: 2200 }),
     throw: () => noise({ dur: 0.3, vol: 0.12, type: 'bandpass', f: 500, f2: 2600, q: 1.2 }),
     splat: () => { noise({ dur: 0.2, vol: 0.22, type: 'lowpass', f: 1800, f2: 300 }); tone({ f: 170, f2: 60, dur: 0.2, vol: 0.2 }); },
-    boom: () => { noise({ dur: 0.8, vol: 0.3, type: 'lowpass', f: 900, f2: 70 }); tone({ f: 95, f2: 32, dur: 0.7, vol: 0.32 }); },
+    boom: () => { noise({ dur: 0.85, vol: 0.34, type: 'lowpass', f: 1050, f2: 65 }); tone({ f: 112, f2: 30, dur: 0.72, vol: 0.38 }); tone({ f: 58, f2: 26, dur: 0.55, vol: 0.24 }); },
     pop: () => { tone({ f: 520, f2: 1150, dur: 0.1, vol: 0.12, type: 'triangle' }); noise({ dur: 0.12, vol: 0.12, type: 'highpass', f: 4000 }); tone({ f: 880, at: 0.1, dur: 0.22, vol: 0.08, type: 'triangle' }); },
     chime: () => [784, 1046, 1318].forEach((f, i) => tone({ f, at: i * 0.09, dur: 0.45, vol: 0.1, type: 'triangle' })),
     // a row's best card or pattern has been placed: a different little flourish for each tier
@@ -362,6 +498,24 @@ const SND = (() => {
       try {
         if (ensure()?.state === 'running') return charge(style, tier, ms);
       } catch {} // a missing or interrupted audio device must never stop play
+    },
+    cast(style, tier) {
+      if (mode === 0) return;
+      const now = performance.now();
+      if (now - (lastPlayed['cast:' + style] || 0) < 70) return;
+      lastPlayed['cast:' + style] = now;
+      setTimeout(() => {
+        try { if (ensure()?.state === 'running') cast(style, tier); } catch {}
+      }, 0);
+    },
+    aftermath(style, tier) {
+      if (mode === 0) return;
+      const now = performance.now();
+      if (now - (lastPlayed['after:' + style] || 0) < 120) return;
+      lastPlayed['after:' + style] = now;
+      setTimeout(() => {
+        try { if (ensure()?.state === 'running') aftermath(style, tier); } catch {}
+      }, 0);
     },
     play(name) {
       if (mode === 0 || !R[name]) return;

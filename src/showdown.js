@@ -2204,7 +2204,7 @@ function atkSound(style, tier) {
   const pick = (n) => {
     switch (n) {
       case 'impact': return 'hit_t' + tier;
-      case 'boom': return style === 'cannon' ? 'cannon' : tier >= 2 ? 'hit_t3' : null;
+      case 'boom': return style === 'cannon' ? 'cannon' : null; // let synthesized sub-bass boom layer cleanly under hit_t1..3 without colliding
       case 'thunder': return 'thunder';
       case 'swoop': case 'whistle': case 'whoosh': return 'whoosh';
       case 'roar': return 'roar';
@@ -2215,15 +2215,18 @@ function atkSound(style, tier) {
       default: return null;
     }
   };
-  const trim = { whoosh: 0.5, roar: 0.6, thunder: 0.8, hit_t3: 0.85 };   // background swooshes and roars sit under the hits
+  const trim = { whoosh: 0.84, roar: 0.80, thunder: 0.90, hit_t3: 0.92 };
   let stopped = false, cancelCharge;
   return {
     play(n) {
       if (stopped) return;
+      if (n === 'swoop' || n === 'whistle' || n === 'whoosh') G.cast?.(style, tier);
       const s = pick(n);
-      if (s) G.sample(s, n, n === 'whoosh' ? .95 : trim[s] || 1);
+      if (s) G.sample(s, n, n === 'whoosh' ? .98 : trim[s] || 1);
       else G.play(n);
     },
+    cast() { if (!stopped) G.cast?.(style, tier); },
+    aftermath() { if (!stopped) G.aftermath?.(style, tier); },
     seal() { if (!stopped) G.sample('charge', 'charge', 1); },
     windUp(ms) { if (!stopped) cancelCharge = G.windUp(style, tier, ms); },
     stop() { stopped = true; cancelCharge?.(); },
@@ -2393,17 +2396,22 @@ async function runShowdown(res) {
       }
       m.x = x; m.y = y; m.t = now; if (dt > 0) m.sq *= Math.pow(0.84, Math.min(dt, 60) / 16);
       const sp = Math.hypot(m.vx, m.vy); if (sp > 60) m.a = Math.atan2(m.vy, m.vx);
-      // Taper the slipstream along the velocity vector instead of copying
-      // the entire viewport into a second canvas and blending it back.
-      if (sp > 380) {
-        const length = Math.min(180, sp * .09) * amt;
+      // Step 3: layered elemental slipstream tongues along the velocity vector
+      if (sp > 320) {
+        const length = Math.min(210, sp * .105) * amt;
+        const pal = BattleArt.stylePalette(style, tier);
         g.save(); g.translate(x, y); g.rotate(m.a);
-        g.fillStyle = accent;
+        g.globalCompositeOperation = 'lighter';
         for (const offset of [-18, 0, 18]) {
-          g.globalAlpha = offset ? .48 : .23;
-          g.beginPath(); g.moveTo(0, offset - 3); g.lineTo(-length * (offset ? .76 : 1), offset * 1.3);
-          g.lineTo(0, offset + 3); g.fill();
+          g.fillStyle = offset ? pal.mid : pal.hot;
+          g.globalAlpha = offset ? .52 : .42;
+          g.beginPath(); g.moveTo(0, offset - (offset ? 3.5 : 5));
+          g.lineTo(-length * (offset ? .78 : 1.08), offset * 1.35);
+          g.lineTo(0, offset + (offset ? 3.5 : 5)); g.fill();
         }
+        g.fillStyle = '#ffffff';
+        g.globalAlpha = .55;
+        g.beginPath(); g.moveTo(0, -2.2); g.lineTo(-length * .62, 0); g.lineTo(0, 2.2); g.fill();
         g.restore();
       }
       const k = (Math.min(0.22, sp / 7000) - m.sq) * amt;
@@ -2418,44 +2426,59 @@ async function runShowdown(res) {
         BattleArt.aftermath(E, x, y, style, tier, col);
       }
       scene.reveal(.14);
-      const p = el('div', { class: 'atk-score', 'aria-hidden': 'true' }, text);
+      const isCrit = res.penalty >= 4 || tier >= 2;
+      const p = el('div', { class: 'atk-score' + (isCrit ? ' crit' : ''), 'aria-hidden': 'true' }, text);
       p.style.setProperty('--ink', col);
-      // Emphasize the actual penalty, independently of the number of champions.
+      // Step 8: small & punchy for normal hits, dramatically bigger & punchier for high-penalty / evolved crits.
       const weight = Math.min(4, Math.log2(Math.max(1, res.penalty)));
-      p.style.setProperty('--penalty-scale', String(1 + weight * .105));
+      const pScale = Math.min(1.42, 1 + weight * .115 + (tier >= 2 ? .06 : 0));
+      p.style.setProperty('--penalty-scale', String(+pScale.toFixed(3)));
       fx.append(p);
-      // Keep the number adjacent to the torn hand, including corner seats.
-      const margin = p.offsetWidth * .6 + 6;
-      p.style.left = Math.max(margin, Math.min(W - margin, x)) + 'px';
-      p.style.top = Math.max(82, Math.min(H - 50, y + (y < H * .46 ? 102 : -78))) + 'px';
+      // Keep the number fully inside the viewport adjacent to the torn hand, even at peak slam scale.
+      const hw = p.offsetWidth * .68 + 8, hh = p.offsetHeight * .68 + 8;
+      p.style.left = Math.max(hw, Math.min(W - hw, x)) + 'px';
+      p.style.top = Math.max(Math.max(72, hh), Math.min(H - Math.max(36, hh), y + (y < H * .46 ? 96 : -74))) + 'px';
       anim(p, [
-        { transform: 'scale(.3) rotate(10deg)', opacity: 0 },
-        { transform: 'scale(1.16) rotate(-8deg)', opacity: 1, offset: .12 },
-        { transform: 'scale(1) rotate(-5deg)', opacity: 1, offset: .24 },
-        { transform: 'translateY(-8px) rotate(-5deg)', opacity: 1, offset: .78 },
-        { transform: 'translateY(-25px) scale(.88)', opacity: 0 },
-      ], { duration: 1420, delay: Math.max(115, delay), fill: 'both' });
+        { transform: 'scale(.22) rotate(12deg)', opacity: 0 },
+        { transform: `scale(${isCrit ? 1.24 : 1.15}) rotate(-9deg)`, opacity: 1, offset: .11 },
+        { transform: 'scale(.97) rotate(-4deg)', opacity: 1, offset: .22 },
+        { transform: 'scale(1.03) translateY(-6px) rotate(-5deg)', opacity: 1, offset: .34 },
+        { transform: 'translateY(-10px) rotate(-5deg)', opacity: 1, offset: .78 },
+        { transform: 'translateY(-26px) scale(.88)', opacity: 0 },
+      ], { duration: 1460, delay: Math.max(95, delay), fill: 'both' });
     };
-    // Move the hand independently of its seat so the player's name stays readable.
+    // Steps 4 & 5: pure-white hit-flash, directional flinch recoil, and sparks spraying through the struck hand.
     const flinch = (tile, source, angle) => {
       if (skipped()) return;
       const hand = tile.querySelector('.tcards') || tile;
-      const r = hand.getBoundingClientRect();
+      const first = hand.firstElementChild ? tileRect(hand.firstElementChild) : tileRect(hand);
+      const last = hand.lastElementChild ? tileRect(hand.lastElementChild) : first;
+      const r = { left: first.left, top: first.top, width: Math.max(first.width, last.right - first.left), height: first.height, bottom: first.bottom };
       if (!r.width) return;
       const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
       const a = angle ?? Math.atan2(cy - source.y, cx - source.x);
-      const force = 10 + tier * 3, x = Math.cos(a) * force, y = Math.sin(a) * force;
-      const pose = k => `translate(${x*k}px,${y*k}px) rotate(${x*k*.32}deg)`;
+      const force = 12 + tier * 3.5, x = Math.cos(a) * force, y = Math.sin(a) * force;
+      const pose = k => `translate(${x*k}px,${y*k}px) rotate(${x*k*.34}deg)`;
+      // Crisp pure-white hit-flash overlay directly over the struck hand (reads cleanly on every browser/GPU)
+      const wf = mk(`position:fixed;left:${r.left - 3}px;top:${r.top - 3}px;width:${r.width + 6}px;height:${r.height + 6}px;border-radius:10px;background:#fff;box-shadow:0 0 24px #fff;z-index:12;mix-blend-mode:screen`);
+      anim(wf, [{ opacity: .94, transform: 'scale(1.06)' }, { opacity: .62, offset: .35 }, { opacity: 0, transform: 'scale(1)' }], { duration: 145, easing: 'ease-out', fill: 'forwards' });
+      setTimeout(() => wf.remove(), 180);
       anim(hand, [
         { transform: 'none', filter: 'brightness(1)' },
-        { transform: pose(.3), filter: 'brightness(3.6) saturate(.1)', offset: .055 },
-        { transform: pose(1) + ' scale(1.08,.86)', filter: 'brightness(1.6)', offset: .16 },
-        { transform: pose(-.36) + ' scale(.96,1.04)', filter: 'brightness(1)', offset: .41 },
-        { transform: pose(.13), offset: .68 },
+        { transform: pose(.35) + ' scale(1.08,.86)', filter: 'brightness(3.8) saturate(.05)', offset: .08 },
+        { transform: pose(1) + ' scale(1.10,.84)', filter: 'brightness(1.85)', offset: .20 },
+        { transform: pose(-.38) + ' scale(.95,1.05)', filter: 'brightness(1)', offset: .45 },
+        { transform: pose(.14), offset: .72 },
         { transform: 'none', filter: 'brightness(1)' },
-      ], { duration: 480, easing: 'ease-out' });
-      E.burst(cx, cy, 14, { spd: [260, 620], life: [220, 420], s: [2, 4], col: [255, 255, 240], col1: [255, 120, 60], g: 300 });
-      E.debris(cx, cy, 8, { spd: [140, 380], size: [3, 8] });
+      ], { duration: 500, easing: 'ease-out' });
+      // Step 4: bright contact flash + high-velocity elemental sparks spraying THROUGH the struck hand
+      const pal = BattleArt.stylePalette(style, tier);
+      E.burst(cx, cy, 2, { spd: [0, 24], life: [70, 140], s: [34 + tier * 8, 56 + tier * 10], col: [255, 255, 248], col1: pal.rgb0, g: 0 });
+      for (let i = 0; i < 14 + tier * 4; i++) {
+        const sa = a + rnd(-.72, .72), spd = rnd(210, 660);
+        E.emit({ x: cx + rnd(-10, 10), y: cy + rnd(-10, 10), vx: Math.cos(sa) * spd, vy: Math.sin(sa) * spd, life: rnd(220, 480), s: rnd(2.5, 5), s1: 0, col: pal.rgb0, col1: pal.rgb1, g: 340, streak: true });
+      }
+      E.debris(cx, cy, 8 + tier * 2, { spd: [150, 400], size: [3, 8] });
     };
     const scorch = (tile, col) => { const s = mk(`position:absolute;inset:0;width:100%;height:100%;border-radius:14px;background:radial-gradient(circle at 50% 55%, ${col}, transparent 70%);mix-blend-mode:multiply;opacity:0`); tile.append(s); anim(s, [{ opacity: 0 }, { opacity: .85, offset: .25 }, { opacity: .55 }], { duration: 1400, fill: 'forwards' }); setTimeout(() => s.remove(), 1450); };
     const tileRect = (n) => n.getBoundingClientRect();
@@ -2497,24 +2520,21 @@ async function runShowdown(res) {
           if (s.open <= 0.01) continue;
           const p = vp(s.pos);
           paintCardSeal(g, p.x, p.y, s.r, now * 0.0032 * s.dir, s.open, style, tier);
+          if (s.core > 0.02) BattleArt.spellCore(g, p.x, p.y, s.r * .26 * s.core, style, tier, now, s.core);
         }
       });
     };
     const closeCardSeals = (ms = 260) => {
       if (!dropSeals) return;
       const fn = dropSeals; dropSeals = null;
-      tween(ms, (k) => { for (const s of cardSeals) s.open = 1 - k; }).then(fn);
+      tween(ms, (k) => { for (const s of cardSeals) { s.open = 1 - k; s.core = (s.core || 0) * (1 - k); } }).then(fn);
     };
     ensureSealLayer();
     const charge = async () => {
       const tl0 = tileOf(champs[0].id) || champTile;
       if (!arenaFramed()) { await panAttackCamera(docPos(tl0).y, H, tween); scrollNow = window.scrollY; }
-      const pCol0 = style === 'ice'
-        ? [225, 250, 255]
-        : (tier === 3 ? [230, 195, 255] : tier === 2 ? [255, 225, 130] : [255, 235, 150]);
-      const pCol1 = style === 'ice'
-        ? (tier === 3 ? [165, 120, 255] : [70, 165, 255])
-        : (tier === 3 ? [130, 60, 255] : tier === 2 ? [255, 70, 35] : [255, 160, 30]);
+      const pal = BattleArt.stylePalette(style, tier);
+      const pCol0 = pal.rgb0, pCol1 = pal.rgb1;
       for (let ci = 0; ci < allChamps.length; ci++) {
         const c = allChamps[ci];
         const tl = tileOf(c.id); if (!tl) continue;
@@ -2531,7 +2551,7 @@ async function runShowdown(res) {
             { transform: 'translateY(-8px) scale(1.08) perspective(460px) rotateX(8deg)', offset: .76 },
             { transform: 'none', filter: 'none' },
           ], { duration: tier >= 2 ? 1550 : 1250, easing: 'cubic-bezier(.22,.85,.32,1)' });
-          cardSeals.push({ id: c.id, pos: cardPosOf(tl), r: cardRadiusOf(tl), open: 0, dir: ci % 2 ? -1 : 1 });
+          cardSeals.push({ id: c.id, pos: cardPosOf(tl), r: cardRadiusOf(tl), open: 0, core: 0, dir: ci % 2 ? -1 : 1 });
         }
         const r = tileRect(cardsNode || tl);
         for (let i = 0; i < (tier >= 2 ? 32 : 28); i++) E.emit({ x: r.left + rnd(0, r.width), y: r.top + rnd(0, r.height), vx: rnd(-28, 28), vy: rnd(-230, -70), g: -30, life: rnd(500, 900), s: rnd(4, 9), s1: 0, col: pCol0, col1: pCol1, drag: 0.97 });
@@ -2550,21 +2570,25 @@ async function runShowdown(res) {
       if (cardSeals.length) {
         await tween(440, (k) => {
           const e = ease(k);
-          for (const s of cardSeals) s.open = e;
+          for (const s of cardSeals) {
+            s.open = e;
+            s.core = Math.pow(e, 1.3);
+            if (k < .85 && Math.random() < .55) { const p = vp(s.pos); BattleArt.pullCharge(E, p.x, p.y, style, tier, 1, [s.r * 1.1, s.r * 2.5]); }
+          }
         });
-        // flare ring on each awakened card seal as the summon breaks out
+        // flare ring on each awakened card seal as the hot core peaks & summon breaks out
         for (const s of cardSeals) {
           const p = vp(s.pos);
-          E.ring(p.x, p.y, s.r * 2.3, pCol0, 420, 5);
+          E.ring(p.x, p.y, s.r * 2.4, pCol0, 420, 5);
         }
       } else {
         await wait(420);
       }
-      // wind-up: energy is drawn into the winning cards while the camera leans back a touch, then the strike lets go
+      // Step 1 & 2 climax: pull energy sharply out of the air into the winning cards while camera leans back
       for (const c of allChamps.slice(0, 4)) {
         const tl = tileOf(c.id); if (!tl) continue;
         const r = tileRect(tl.querySelector('.tcards') || tl), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-        for (let i = 0; i < 18; i++) { const a = rnd(0, 6.283), d = rnd(70, 130), life = rnd(260, 380); E.emit({ x: cx + Math.cos(a) * d, y: cy + Math.sin(a) * d, vx: -Math.cos(a) * d / (life / 1000), vy: -Math.sin(a) * d / (life / 1000), g: 0, drag: 1, life, s: rnd(2, 4), s1: 1, col: pCol0, col1: pCol1, streak: true }); }
+        BattleArt.pullCharge(E, cx, cy, style, tier, 18, [68, 138]);
       }
       if (app && !arenaEl) { app.style.transformOrigin = `50% ${window.scrollY + H / 2}px`; const a = anim(app, [{ transform: 'scale(1)' }, { transform: 'scale(.975)', offset: .75, easing: 'cubic-bezier(.3,0,.2,1)' }, { transform: 'scale(1)' }], { duration: 420, composite: 'add' }); if (a) a.onfinish = () => { app.style.transformOrigin = ''; }; }
       await wait(320);
@@ -2892,7 +2916,20 @@ async function runShowdown(res) {
         if (vp(goal).y < 80 || vp(goal).y > H - 24) await panAttackCamera(goal.y, H, tween);
       }
       const again = seen.has(tgt.id); seen.add(tgt.id);
-      const popT = (...a) => { if (!again) pop(...a); };
+      const handRectOf = (tl) => {
+        const hand = tl.querySelector('.tcards') || tl;
+        const first = tileRect(hand.firstElementChild || hand);
+        const last = tileRect(hand.lastElementChild || hand);
+        return { left: first.left, top: first.top, width: Math.max(first.width, last.right - first.left), height: first.height, bottom: first.bottom };
+      };
+      const popT = (...a) => {
+        if (again || skipped()) return;
+        pop(...a);
+        const hr = handRectOf(tTile);
+        BattleArt.handAftermath(E, tileLayer, hr, style, tier);
+        if (res.penalty >= 4 || tier >= 2) BattleArt.ashDisintegrate(E, tileLayer, hr, style, tier);
+        if (!ti) SND.aftermath();
+      };
       const tdoc = () => docPos(tTile), pen = '×' + res.penalty;
       if (style === 'dragon') {
         // Tier 1: Emerald dragon emerging coiled out of the winning card portal.
@@ -3196,11 +3233,6 @@ async function runShowdown(res) {
         });
         dropFire();
         if (skipped()) { dropLayer(); release(tgt.id); return; }
-        const hand = tTile.querySelector('.tcards') || tTile;
-        // In classic view the flex row can be much wider than its cards.
-        const first = tileRect(hand.firstElementChild || hand);
-        const last = tileRect(hand.lastElementChild || hand);
-        const r = { left: first.left, top: first.top, width: last.right - first.left, height: first.height, bottom: first.bottom };
         // The light, knockback, sound and penalty all start on contact.
         E.freeze(52 + 10 * tier);
         SND.play('impact'); SND.play('boom');
@@ -3215,9 +3247,6 @@ async function runShowdown(res) {
         popT(T.x, T.y, pen, tier === 3 ? '#d8b4ff' : '#ffb02e');
         hurt(tTile, orb.angle);
         release(tgt.id);
-        if (!ti) SND.play('embers');
-        BattleArt.burnHand(E, tileLayer, r, tier);
-        E.embers(r.left, r.top, r.width, r.height, 12 + tier * 4);
         goTo(D.x + face * 440, D.y - 400, 950, { ease: (k) => k * k, alpha: true, fadeOut: true, follow: false }).then(dropLayer); from = tdoc(); await wait(950);
       } else if (style === 'eagle') {
         // Custom-illustrated animated winged raptor erupting directly out of the champion's card seal:
@@ -3303,7 +3332,8 @@ async function runShowdown(res) {
         });
         closeCardSeals(140);
         const T = vp(tdoc());
-        E.freeze(tier === 3 ? 115 : 95); await wait(95); SND.play('impact'); if (tier === 3) SND.play('thunder');
+        SND.play('impact'); if (tier === 3) SND.play('thunder');
+        E.freeze(tier === 3 ? 115 : 95); await wait(95);
         const slashSpec = tier === 3
           ? [[-0.85, -42, 0], [0.85, -24, 52], [-0.55, 0, 104], [0.55, 18, 156], [-1.05, -10, 208], [0.15, 34, 260], [-0.35, -30, 312]]
           : tier === 2
@@ -3316,7 +3346,7 @@ async function runShowdown(res) {
           E.slash(T.x + off * 0.6, T.y + off, a, tier === 3 ? 400 : tier === 2 ? 350 : 310, { ms: 460, w: tier === 3 ? 18 : tier === 2 ? 15 : 13, col: si % 2 && tier === 3 ? [140, 240, 255] : sCol });
           E.burst(T.x + off, T.y + off, 7 + tier * 2, { spd: [120, 400], life: [300, 580], s: [3, 7], col: sCol, col1: sCol2, g: 40 });
           if (tier === 3 && si % 2 === 0) E.bolt(T.x + rnd(-110, 110), Math.max(0, T.y - 240), T.x + off, T.y, { w: 6, ms: 250, branches: 3, col: [255, 235, 130] });
-          hurt(tTile); if (d) shake(10 + tier * 2, 280);
+          hurt(tTile, B.rot); if (d) shake(10 + tier * 2, 280);
         }, skipped() ? 0 : d));
         // Bank gracefully upward past the target while talon slashes finish!
         const exX = B.x + Math.cos(B.rot) * 260, exY = B.y + Math.sin(B.rot) * 140 - 200;
@@ -4035,6 +4065,7 @@ async function runShowdown(res) {
             const big = i === strikes - 1, tx = T.x + rnd(-18, 18), bx = cx + rnd(-45, 45);
             await tween(i ? (tier === 3 ? 95 : 120) : 220, () => { CL.f = rnd(0.2, 0.6); rain(2 + tier); });
             if (big) { flash('#f0e9ff', .42, 340); E.freeze(tier === 3 ? 115 : 85); }
+            if (!i || big) SND.cast();
             CL.f = 1;
             const bColNow = tier === 3 && i % 2 ? [190, 130, 255] : bCol;
             E.bolt(bx, CL.y, tx, T.y, { w: big ? 14 + tier * 3 : 9 + tier, ms: big ? 600 : 340, branches: big ? 7 + tier * 2 : 4 + tier, col: bColNow });
@@ -4047,7 +4078,7 @@ async function runShowdown(res) {
             }
             E.burst(tx, T.y, big ? 44 + tier * 12 : 18 + tier * 4, { spd: [100, 480], life: [300, 780], s: [3, 9], col: [255, 250, 255], col1: bColNow, g: 80 }); E.ring(tx, T.y, big ? 260 + tier * 45 : 160, bColNow, 480, big ? 9 + tier : 5);
             if (big) { E.explosion(tx, T.y, 1.1 + (tier - 1) * 0.45, tier === 3 ? [[255, 225, 120], [130, 60, 255], [160, 240, 255]] : null); setDim(0.97); setTimeout(() => setDim(0.9), 260); }
-            shake(big ? 19 + (tier - 1) * 5 : 10, big ? 620 : 340); hurt(tTile); SND.play('thunder');
+            shake(big ? 19 + (tier - 1) * 5 : 10, big ? 620 : 340); hurt(tTile, Math.PI / 2); SND.play('thunder');
             const fade = setInterval(() => { CL.f *= 0.8; }, 30); setTimeout(() => clearInterval(fade), 500);
             await wait(big ? 200 : (tier === 3 ? 190 : 260));
           }
@@ -4441,13 +4472,13 @@ async function runShowdown(res) {
             for (const gn of guns) paintCannon(g, gn.cx - gn.dir * C.off, cy, gn.ang, gn.rec, C.spin * gn.dir, C.fuse, now, tier);
             for (const b of balls) {
               if (b.a <= 0) continue;
-              const rad = b.r || 19;
-              for (const [b2, al] of [[0.3, 0.18], [0.15, 0.3]]) { const bx2 = b.x - (b.x - b.px) * b2 * 4, by2 = b.y - (b.y - b.py) * b2 * 4; g.save(); g.globalAlpha = al; g.fillStyle = tier === 3 ? '#6b28cc' : tier === 2 ? '#b84010' : '#222'; g.beginPath(); g.arc(bx2, by2, rad * 0.9, 0, 6.283); g.fill(); g.restore(); }
+              const rad = b.r || 19, bang = Math.atan2(b.y - b.py, b.x - b.px);
+              if (Math.hypot(b.x - b.px, b.y - b.py) > 1.5) BattleArt.dragonFire(g, b.x, b.y, bang, rad * 1.05, tier, now, 1.35);
               g.save(); const gr2 = g.createRadialGradient(b.x - rad * 0.3, b.y - rad * 0.35, 2, b.x, b.y, rad);
               if (tier === 3) { gr2.addColorStop(0, '#ffffff'); gr2.addColorStop(0.35, '#a8e8ff'); gr2.addColorStop(0.75, '#7c3aed'); gr2.addColorStop(1, '#1e0842'); }
               else if (tier === 2) { gr2.addColorStop(0, '#fff7cc'); gr2.addColorStop(0.38, '#ff9a24'); gr2.addColorStop(1, '#4a1206'); }
               else { gr2.addColorStop(0, '#d7dde8'); gr2.addColorStop(0.35, '#4b5566'); gr2.addColorStop(1, '#05070a'); }
-              g.fillStyle = gr2; g.beginPath(); g.arc(b.x, b.y, rad, 0, 6.283); g.fill(); g.strokeStyle = tier >= 2 ? 'rgba(255,235,160,.65)' : 'rgba(255,255,255,.3)'; g.lineWidth = 1.6; g.stroke(); g.restore();
+              g.fillStyle = gr2; g.beginPath(); g.arc(b.x, b.y, rad * .86, 0, 6.283); g.fill(); g.strokeStyle = tier >= 2 ? 'rgba(255,235,160,.75)' : 'rgba(255,220,160,.45)'; g.lineWidth = 1.6; g.stroke(); g.restore();
             }
           });
           SND.play('whistle');
@@ -4464,7 +4495,7 @@ async function runShowdown(res) {
               const b = { x: mx, y: my, px: mx, py: my, sx: mx, sy: my, a: 1, r: rSize, arc: Math.min(130, Math.hypot(T.x - mx, T.y - my) * 0.18) };
               balls.push(b); return { gn, b };
             });
-            SND.play('boom'); flash(tier === 3 ? '#e2d0ff' : '#ffe3b0', 0.32, 200); shake(10, 280);
+            SND.cast(); SND.play('boom'); flash(tier === 3 ? '#e2d0ff' : '#ffe3b0', 0.32, 200); shake(10, 280);
             const rc0 = performance.now();
             await tween(isFinal ? 540 : 340, (k) => {
               for (const { gn, b } of shotBalls) {
@@ -4475,7 +4506,7 @@ async function runShowdown(res) {
               }
             });
             for (const { gn, b } of shotBalls) { b.a = 0; gn.rec = 0; }
-            if (!isFinal) { E.explosion(T.x, T.y, 1.15, tier === 3 ? [[200, 150, 255], [110, 40, 230], [160, 240, 255]] : null); shake(14, 240); hurt(tTile); SND.play('impact'); }
+            if (!isFinal) { E.explosion(T.x, T.y, 1.15, tier === 3 ? [[200, 150, 255], [110, 40, 230], [160, 240, 255]] : null); shake(14, 240); hurt(tTile, guns[0].ang); SND.play('impact'); }
           };
           if (tier === 3) await fireVolley(16, false);
           await fireVolley(tier === 3 ? 28 : tier === 2 ? 23 : 19, true);
@@ -4483,7 +4514,7 @@ async function runShowdown(res) {
           E.explosion(T.x, T.y, tier === 3 ? 2.4 : tier === 2 ? 2.05 : 1.7, tier === 3 ? [[210, 150, 255], [115, 30, 235], [255, 225, 130]] : null);
           E.burst(T.x, T.y, 24 + tier * 10, { spd: [140, 600], life: [600, 1200], s: [6, 14], col: [90, 76, 68], col1: [30, 26, 24], g: 800, add: false });
           E.ring(T.x, T.y, 320 + tier * 50, [255, 255, 255], 540, 9); E.ring(T.x, T.y, 210 + tier * 35, tier === 3 ? [190, 140, 255] : [255, 180, 80], 460, 7);
-          shake(22 + (tier - 1) * 5, 660); punch(T.x, T.y, 1.1 + (tier - 1) * 0.025, 440); popT(T.x, T.y, pen, tier === 3 ? '#d8b4ff' : '#ffb02e', 300); hurt(tTile); scorch(tTile, 'rgba(30,10,0,.5)'); SND.play('impact'); release(tgt.id);
+          shake(22 + (tier - 1) * 5, 660); punch(T.x, T.y, 1.1 + (tier - 1) * 0.025, 440); popT(T.x, T.y, pen, tier === 3 ? '#d8b4ff' : '#ffb02e', 300); hurt(tTile, guns[0].ang); scorch(tTile, 'rgba(30,10,0,.5)'); SND.play('impact'); release(tgt.id);
           await wait(500);
           await tween(400, (k) => { C.off = 200 * k; C.spin = -k * 6; });
           dropCn();
@@ -4535,12 +4566,13 @@ async function runShowdown(res) {
           try { tTile.animate([{ transform: 'none', filter: 'none' }, { transform: 'translateY(-30px) rotate(-4deg)', filter: `brightness(1.3) drop-shadow(0 0 16px ${liftGlow})`, offset: .2 }, { transform: 'translateY(-54px) rotate(6deg)', filter: `brightness(1.5) drop-shadow(0 0 28px ${liftGlow})`, offset: .6 }, { transform: 'translateY(-48px) rotate(-5deg)', filter: `brightness(1.65) drop-shadow(0 0 34px ${liftGlow})` }], { duration: 1100, easing: 'ease-in-out' }); } catch {}
           await chargeTween(1100, (k) => {
             U.dx = U.x + Math.sin(k * 20) * 6; U.dy = uy + Math.sin(k * 13) * 5; U.ch = Math.max(0, (k - 0.35) / 0.65);
+            if (k < .85 && Math.random() < .55) BattleArt.pullCharge(E, U.dx, U.dy + 28, style, tier, 1, [48, 108]);
             for (let i = 0; i < 2 + tier; i++) { const cb = cardBox(), a = rnd(0, 6.283), rr = cb.width * rnd(0.35, 0.6), cx2 = cb.left + cb.width / 2, cy2 = cb.bottom - 6; E.emit({ x: cx2 + Math.cos(a) * rr, y: cy2 + rnd(-6, 6), vx: -Math.sin(a) * 160, vy: -rnd(160, 340), g: 0, life: rnd(500, 900), s: rnd(3, 7), s1: 1, col: tier === 3 ? [210, 180, 255] : tier === 2 ? [255, 225, 140] : [210, 255, 235], col1: tier === 3 ? [90, 225, 255] : tier === 2 ? [255, 100, 35] : [60, 230, 160], drag: 0.99 }); }
             if (k > 0.55 && Math.random() < 0.55) { const cb = cardBox(); E.bolt(U.dx + rnd(-40, 40), U.dy + 30, cb.left + rnd(0, cb.width), cb.top + rnd(0, cb.height), { w: 3 + tier, ms: 140, branches: 1, col: tier === 3 ? [160, 235, 255] : tier === 2 ? [255, 200, 90] : [150, 255, 210] }); }
             jitter(2 * k);
           });
           jitter(0);
-          E.freeze(tier === 3 ? 130 : 110); SND.play('thunder'); SND.play('boom'); flash(tier === 3 ? '#e2d0ff' : tier === 2 ? '#ffe4b0' : '#d4ffee', tier === 3 ? 0.42 : 0.25, 300); U.ch = 1;
+          E.freeze(tier === 3 ? 130 : 110); SND.cast(); SND.play('thunder'); SND.play('boom'); flash(tier === 3 ? '#e2d0ff' : tier === 2 ? '#ffe4b0' : '#d4ffee', tier === 3 ? 0.42 : 0.25, 300); U.ch = 1;
           { const cb = cardBox(), cx = cb.left + cb.width / 2, cy = cb.top + cb.height / 2, bMain = tier === 3 ? [190, 130, 255] : tier === 2 ? [255, 185, 65] : [110, 255, 190];
             for (let i = 0; i < 3; i++) E.beam(U.dx, U.dy + 30, cx, cy, { w: (46 + tier * 10) - i * 15, col: i % 2 ? [255, 255, 255] : bMain, ms: 300 });
             E.bolt(U.dx, U.dy + 30, cx, cy, { w: 8 + tier * 2, ms: 440, branches: 4 + tier, col: tier === 3 ? [150, 240, 255] : bMain });
@@ -4553,7 +4585,7 @@ async function runShowdown(res) {
           const uPal = tier === 3 ? [[195, 135, 255], [90, 35, 225], [140, 240, 255]] : tier === 2 ? [[255, 195, 75], [220, 45, 25], [255, 230, 140]] : null;
           E.explosion(T.x, T.y, 1.5 + (tier - 1) * 0.45, uPal); E.burst(T.x, T.y, 60 + tier * 15, { spd: [160, 720], life: [600, 1300], s: [4, 11], col: [235, 255, 245], col1: tier === 3 ? [150, 70, 255] : tier === 2 ? [255, 110, 30] : [30, 200, 130], g: 160 });
           for (const [rr, c, w, ms] of [[340 + tier * 50, tier === 3 ? [170, 235, 255] : tier === 2 ? [255, 200, 90] : [150, 255, 210], 9 + tier, 600], [220, [255, 255, 255], 6, 460], [120, tier === 3 ? [200, 140, 255] : [100, 255, 190], 4, 340]]) E.ring(T.x, T.y, rr, c, ms, w);
-          shake(26 + (tier - 1) * 5, 720); punch(T.x, T.y, 1.1 + (tier - 1) * 0.025, 460); popT(T.x, T.y, pen, tier === 3 ? '#d4b8ff' : tier === 2 ? '#ffd27a' : '#9dffd0', 220); hurt(tTile); scorch(tTile, 'rgba(0,40,20,.55)'); release(tgt.id);
+          shake(26 + (tier - 1) * 5, 720); punch(T.x, T.y, 1.1 + (tier - 1) * 0.025, 460); popT(T.x, T.y, pen, tier === 3 ? '#d4b8ff' : tier === 2 ? '#ffd27a' : '#9dffd0', 220); hurt(tTile, Math.PI / 2); scorch(tTile, 'rgba(0,40,20,.55)'); release(tgt.id);
           await wait(300);
           E.ring(U.dx, U.dy, 300 + tier * 40, [200, 255, 230], 520, 5); SND.play('swoop');
           await tween(520, (k) => { U.ch = 1 - k; U.f = 1 - k; U.b = 1 - k; const e = k * k; U.dx += 34; U.dy -= 38 * e * 3; E.speed(U.dx, U.dy, 1, -1, 3); });
@@ -4611,6 +4643,7 @@ async function runShowdown(res) {
             jitter((6 + tier * 2) * e);
           });
           jitter(0); dropComet(); sh.remove(); warn.remove();
+          SND.play('boom'); SND.play('impact');
           flash(tier === 3 ? '#f0d4ff' : tier === 2 ? '#d4f4ff' : '#fff', tier === 3 ? 0.72 : 0.6, 440); E.freeze(tier === 3 ? 135 : 110); await wait(110);
           const cmPal = tier === 3 ? [[230, 150, 255], [130, 30, 240], [255, 225, 130]] : tier === 2 ? [[140, 235, 255], [35, 95, 240], [210, 250, 255]] : null;
           E.explosion(T.x, T.y, tier === 3 ? 2.6 : tier === 2 ? 2.25 : 2, cmPal);
@@ -4620,7 +4653,7 @@ async function runShowdown(res) {
             E.ring(T.x, T.y, 460, [255, 215, 130], 720, 10);
             setTimeout(() => { if (!skipped()) { E.explosion(T.x, T.y, 1.8, [[255, 220, 130], [190, 70, 255], [150, 240, 255]]); SND.play('boom'); } }, 220);
           }
-          shake(24 + (tier - 1) * 6, 720); punch(T.x, T.y, 1.1 + (tier - 1) * 0.03, 460); popT(T.x, T.y, pen, tier === 3 ? '#f0b8ff' : tier === 2 ? '#9ae8ff' : '#ffc247', 300); hurt(tTile); scorch(tTile, 'rgba(30,10,0,.5)'); SND.play('boom'); SND.play('impact'); release(tgt.id);
+          shake(24 + (tier - 1) * 6, 720); punch(T.x, T.y, 1.1 + (tier - 1) * 0.03, 460); popT(T.x, T.y, pen, tier === 3 ? '#f0b8ff' : tier === 2 ? '#9ae8ff' : '#ffc247', 300); hurt(tTile, Math.atan2(T.y - sy, T.x - sx)); scorch(tTile, 'rgba(30,10,0,.5)'); release(tgt.id);
           await wait(ti < shown.length - 1 ? 900 : 1500);
         }
       }

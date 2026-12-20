@@ -454,6 +454,230 @@ const BattleArt = (() => {
     });
   }
 
+  // Unified elemental palette per style & tier for 8-step spell juice (charge, core, burst, aftermath)
+  function stylePalette(style, tier = 1) {
+    if (style === 'ice') return tier === 3 ? { edge: '#5a22c9', mid: '#8e62ff', hot: '#9bfdff', rgb0: [185, 252, 255], rgb1: [142, 98, 255] }
+      : tier === 2 ? { edge: '#14389c', mid: '#3b8bff', hot: '#b8f8ff', rgb0: [184, 248, 255], rgb1: [59, 139, 255] }
+        : { edge: '#1250a8', mid: '#39c2ff', hot: '#d6ffff', rgb0: [214, 255, 255], rgb1: [57, 194, 255] };
+    if (style === 'thunder') return tier === 3 ? { edge: '#6d30d9', mid: '#c685ff', hot: '#fff099', rgb0: [255, 240, 153], rgb1: [198, 133, 255] }
+      : { edge: '#333cb8', mid: '#7e9cff', hot: '#e3f4ff', rgb0: [227, 244, 255], rgb1: [126, 156, 255] };
+    if (style === 'ufo') return tier === 3 ? { edge: '#5a24c4', mid: '#b678ff', hot: '#9efbff', rgb0: [158, 251, 255], rgb1: [182, 120, 255] }
+      : tier === 2 ? { edge: '#b53220', mid: '#ff9038', hot: '#fff1a8', rgb0: [255, 241, 168], rgb1: [255, 144, 56] }
+        : { edge: '#0d755a', mid: '#3ef0b4', hot: '#d2ffee', rgb0: [210, 255, 238], rgb1: [62, 240, 180] };
+    if (style === 'shark' || style === 'kraken') return tier === 3 ? { edge: '#1b2082', mid: '#58b4ff', hot: '#a8ffff', rgb0: [168, 255, 255], rgb1: [88, 180, 255] }
+      : tier === 2 ? { edge: '#8a1f36', mid: '#ff6470', hot: '#ffd4b8', rgb0: [255, 212, 184], rgb1: [255, 100, 112] }
+        : { edge: '#0b507d', mid: '#38c7e0', hot: '#b8ffff', rgb0: [184, 255, 255], rgb1: [56, 199, 224] };
+    if (style === 'katana' || style === 'ninja') {
+      const [red, silk] = bladeColors[tier];
+      return { edge: red, mid: silk, hot: '#ffffff', rgb0: [255, 244, 250], rgb1: tier === 3 ? [151, 99, 255] : tier === 2 ? [255, 90, 48] : [255, 71, 127] };
+    }
+    if (style === 'kitsune') return tier === 3 ? { edge: '#5f28cc', mid: '#a87dff', hot: '#9bfdff', rgb0: [155, 253, 255], rgb1: [168, 125, 255] }
+      : tier === 2 ? { edge: '#c92616', mid: '#ff8a2b', hot: '#fff3a8', rgb0: [255, 243, 168], rgb1: [255, 138, 43] }
+        : { edge: '#265bd4', mid: '#5ee2ff', hot: '#ff96be', rgb0: [170, 245, 255], rgb1: [255, 120, 170] };
+    if (style === 'blackhole') return tier === 3 ? { edge: '#46149e', mid: '#b06aff', hot: '#a8f6ff', rgb0: [168, 246, 255], rgb1: [176, 106, 255] }
+      : { edge: '#4a1278', mid: '#b34eff', hot: '#ffd8a8', rgb0: [255, 216, 168], rgb1: [179, 78, 255] };
+    if (style === 'wolf') return tier === 3 ? { edge: '#4622b5', mid: '#9f6cff', hot: '#9efbff', rgb0: [158, 251, 255], rgb1: [159, 108, 255] }
+      : tier === 2 ? { edge: '#991426', mid: '#ff4f5c', hot: '#ffd6b0', rgb0: [255, 214, 176], rgb1: [255, 79, 92] }
+        : { edge: '#1c4f9c', mid: '#6bb8ff', hot: '#e3f7ff', rgb0: [227, 247, 255], rgb1: [107, 184, 255] };
+    if (style === 'eagle' || style === 'swords' || style === 'cards') return tier === 3 ? { edge: '#6526cc', mid: '#c480ff', hot: '#fff3a8', rgb0: [255, 243, 168], rgb1: [196, 128, 255] }
+      : tier === 2 ? { edge: '#bf2616', mid: '#ff7b24', hot: '#fff2a0', rgb0: [255, 242, 160], rgb1: [255, 123, 36] }
+        : { edge: '#b56a12', mid: '#ffbf3b', hot: '#fff6c2', rgb0: [255, 246, 194], rgb1: [255, 191, 59] };
+    // dragon, cannon, meteors, comet, fist
+    const [edge, mid, hot] = fireColors[tier];
+    return { edge, mid, hot, rgb0: tier === 3 ? [165, 252, 255] : [255, 232, 117], rgb1: tier === 3 ? [169, 80, 255] : [255, 92, 24] };
+  }
+
+  // Step 1: pull glowing elemental streaks inward out of the surrounding air into the caster/weapon.
+  function pullCharge(E, x, y, style, tier = 1, count = 2, spread = [52, 118]) {
+    const p = stylePalette(style, tier);
+    for (let i = 0; i < count; i++) {
+      const a = E.rnd(0, tau), d = E.rnd(spread[0], spread[1]);
+      const ox = Math.cos(a) * d, oy = Math.sin(a) * d, life = E.rnd(180, 290);
+      E.emit({
+        x: x + ox, y: y + oy, vx: -ox / (life / 1000), vy: -oy / (life / 1000),
+        g: 0, drag: 1, life, s: E.rnd(2.6, 5.2), s1: 1, col: p.rgb0, col1: p.rgb1, streak: true,
+      });
+    }
+  }
+
+  // Step 2: a hot swelling elemental core that pulses in the caster's card/hand before release.
+  function spellCore(g, x, y, r, style, tier, time, k = 1) {
+    if (r < 1.5 || k <= 0.01) return;
+    const p = stylePalette(style, tier);
+    const pulse = 1 + .08 * Math.sin(time * .026), rr = r * pulse;
+    g.save();
+    g.translate(x, y);
+    g.globalAlpha *= clamp(k * 1.15) * .82;
+    g.globalCompositeOperation = 'lighter';
+    halo(g, 0, 0, rr * 1.95, p.mid + '77');
+    // Swirling outer energy tongues hugging the growing core
+    g.save(); g.rotate(time * .010);
+    g.scale(rr * .92, rr * .92);
+    for (let i = 0; i < 3; i++) {
+      g.rotate(tau / 3);
+      shape(g, 'M-.75 -.48 Q-.1 -1.35 1.05 -.78 Q.58 -.82 .3 -.7 Q-.3 -.96 -.75 -.48', p.mid);
+    }
+    g.restore();
+    // Crisp jewel-hot center core (never washes out surrounding cards)
+    const cg = g.createRadialGradient(0, 0, 0, 0, 0, rr);
+    cg.addColorStop(0, '#ffffff');
+    cg.addColorStop(.28, p.hot);
+    cg.addColorStop(.64, p.mid + 'cc');
+    cg.addColorStop(1, p.edge + '00');
+    g.fillStyle = cg; g.beginPath(); g.arc(0, 0, rr, 0, tau); g.fill();
+    if (k > .5) gleam(g, 0, 0, rr * (1.05 + .35 * k), p.hot + 'cc', time * .004);
+    g.restore();
+  }
+
+  // Step 7: lingering elemental aftermath directly on the struck cards that dies down naturally
+  // while keeping the torn card ranks readable in the middle.
+  function handAftermath(E, tileLayer, rect, style, tier = 1) {
+    if (!rect || rect.width < 8) return;
+    if (['dragon', 'cannon', 'meteors', 'comet', 'fist'].includes(style)) {
+      burnHand(E, tileLayer, rect, tier);
+      E.embers(rect.left, rect.top, rect.width, rect.height, 10 + tier * 4);
+      return;
+    }
+    const p = stylePalette(style, tier), start = E.now(), dur = 1320;
+    const cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
+    const pts = Array.from({ length: 10 + tier * 2 }, (_, i) => {
+      const a = (i / (10 + tier * 2)) * tau + E.rnd(-.2, .2);
+      return {
+        u: (i + .5) / (10 + tier * 2),
+        x: rect.left + rect.width * ((i + .5) / (10 + tier * 2)),
+        y: rect.top + rect.height * E.rnd(.15, .88),
+        a, len: E.rnd(12, 26), ph: E.rnd(0, tau),
+      };
+    });
+    const drop = tileLayer((g) => {
+      const age = E.now() - start, k = age / dur;
+      if (k >= 1) { drop(); return; }
+      const fade = clamp((1 - k) * 2.4) * clamp(age / 90);
+      g.save();
+      g.globalAlpha = fade;
+      if (style === 'ice') {
+        // Shimmering translucent frost rim + thawing edge crystal needles
+        g.strokeStyle = p.hot; g.lineWidth = Math.max(1, (4.5 - 3.5 * k));
+        g.beginPath();
+        if (g.roundRect) g.roundRect(rect.left - 2, rect.top - 2, rect.width + 4, rect.height + 4, 10);
+        else g.rect(rect.left - 2, rect.top - 2, rect.width + 4, rect.height + 4);
+        g.stroke();
+        for (const q of pts) {
+          const h = q.len * (1 - k * .85);
+          if (h < 2) continue;
+          const bx = q.x, by = q.ph > Math.PI ? rect.top + 2 : rect.bottom - 2;
+          const dir = q.ph > Math.PI ? -1 : 1;
+          g.save(); g.translate(bx, by); g.rotate(Math.sin(q.ph) * .35);
+          g.fillStyle = p.hot;
+          g.beginPath(); g.moveTo(-4, 0); g.lineTo(0, dir * h); g.lineTo(4, 0); g.closePath(); g.fill();
+          g.fillStyle = '#ffffffcc';
+          g.beginPath(); g.moveTo(-1.5, 0); g.lineTo(0, dir * h * .82); g.lineTo(1.5, 0); g.closePath(); g.fill();
+          g.restore();
+        }
+        if (Math.random() < .35 * (1 - k)) {
+          E.emit({ x: rect.left + E.rnd(0, rect.width), y: rect.top + E.rnd(0, rect.height), vx: E.rnd(-18, 18), vy: E.rnd(-45, -12), g: 18, life: 380, s: 3.5, s1: 0, col: p.rgb0, col1: p.rgb1 });
+        }
+      } else if (style === 'thunder' || style === 'ufo') {
+        // Flickering electric / plasma arcs dancing across card edges and dying out
+        g.globalCompositeOperation = 'lighter';
+        const arcs = k < .65 ? 3 : 1;
+        for (let i = 0; i < arcs; i++) {
+          const tick = Math.floor(age / 65) + i * 7;
+          const s0 = (tick * 37 % 100) / 100, s1 = ((tick * 61 + 29) % 100) / 100;
+          const x0 = rect.left + rect.width * s0, y0 = rect.top + rect.height * (i % 2 ? .12 : .88);
+          const x1 = rect.left + rect.width * s1, y1 = rect.top + rect.height * (i % 2 ? .85 : .15);
+          const mx = (x0 + x1) / 2 + Math.sin(tick * 3.1) * 18, my = (y0 + y1) / 2 + Math.cos(tick * 2.7) * 16;
+          g.strokeStyle = p.mid; g.lineWidth = 4.2 * (1 - k * .6); g.lineCap = 'round';
+          g.beginPath(); g.moveTo(x0, y0); g.lineTo(mx, my); g.lineTo(x1, y1); g.stroke();
+          g.strokeStyle = '#fff'; g.lineWidth = 1.6 * (1 - k * .5); g.stroke();
+        }
+        if (Math.random() < .42 * (1 - k)) {
+          E.emit({ x: rect.left + E.rnd(0, rect.width), y: rect.top + E.rnd(0, rect.height), vx: E.rnd(-90, 90), vy: E.rnd(-90, 90), g: 120, life: 180, s: 3, s1: 0, col: p.rgb0, col1: p.rgb1, streak: true });
+        }
+      } else if (style === 'katana' || style === 'ninja' || style === 'swords' || style === 'wolf') {
+        // White-hot slash / claw scars cooling across the struck hand
+        g.globalCompositeOperation = 'lighter';
+        const cuts = style === 'wolf' ? 3 : 2;
+        for (let i = 0; i < cuts; i++) {
+          const off = (i - (cuts - 1) / 2) * 16;
+          const x0 = rect.left - 8, y0 = rect.bottom - 8 + off * .5;
+          const x1 = rect.left + rect.width + 8, y1 = rect.top + 8 + off * .5;
+          g.strokeStyle = p.edge; g.lineWidth = (7 - 5 * k); g.lineCap = 'round';
+          g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+          g.strokeStyle = k < .35 ? '#ffffff' : p.mid; g.lineWidth = Math.max(.8, 2.8 * (1 - k)); g.stroke();
+        }
+      } else if (style === 'shark' || style === 'kraken') {
+        // Wet ocean foam & translucent bubbles sliding off the cards
+        for (const q of pts) {
+          const bx = q.x + Math.sin(age * .006 + q.ph) * 6;
+          const by = q.y + k * 34 - Math.sin(q.ph) * 10;
+          const rr = Math.max(1.5, (4.5 + (q.len % 5)) * (1 - k * .75));
+          g.strokeStyle = p.hot; g.lineWidth = 1.4;
+          g.beginPath(); g.arc(bx, by, rr, 0, tau); g.stroke();
+          g.fillStyle = '#ffffffaa'; g.beginPath(); g.arc(bx - rr * .3, by - rr * .3, rr * .28, 0, tau); g.fill();
+        }
+      } else if (style === 'blackhole' || style === 'kitsune') {
+        // Void collapse ripples (blackhole) or rising ethereal spirit wisps (kitsune)
+        g.globalCompositeOperation = 'lighter';
+        if (style === 'blackhole') {
+          for (let i = 0; i < 2; i++) {
+            const rr = Math.max(6, (rect.width * (.65 - .18 * i)) * (1 - k * .78));
+            g.strokeStyle = i ? p.hot : p.mid; g.lineWidth = 3 * (1 - k);
+            g.beginPath(); g.ellipse(cx, cy, rr, rr * .42, -.22 + age * .002, 0, tau); g.stroke();
+          }
+        } else {
+          for (const q of pts.slice(0, 8)) {
+            const wy = rect.bottom - 4 - k * (46 + q.len);
+            const wx = q.x + Math.sin(age * .01 + q.ph) * 10;
+            halo(g, wx, wy, (11 + tier * 2) * (1 - k * .7), p.mid + 'cc');
+            g.fillStyle = '#fff'; g.beginPath(); g.arc(wx, wy, Math.max(1, 3.2 * (1 - k)), 0, tau); g.fill();
+          }
+        }
+      } else {
+        // Eagle & Cards: glowing gale/golden-suit sparkles swirling & settling
+        g.globalCompositeOperation = 'lighter';
+        for (const q of pts.slice(0, 9)) {
+          const gx = q.x + Math.cos(age * .006 + q.ph) * 14 * k;
+          const gy = q.y - 24 * k + Math.sin(age * .008 + q.ph) * 8;
+          gleam(g, gx, gy, (10 + tier * 2) * (1 - k * .75), p.hot, age * .004 + q.ph);
+        }
+      }
+      g.restore();
+    });
+  }
+
+  // Step 8 ("burn it to ashes"): heavy/crit hits lift charred ash flakes + glowing cinders off the torn hand.
+  function ashDisintegrate(E, tileLayer, rect, style, tier = 1) {
+    if (!rect || rect.width < 8) return;
+    const p = stylePalette(style, tier), start = E.now(), dur = 1480;
+    const flakes = Array.from({ length: 18 + tier * 6 }, () => ({
+      x: rect.left + E.rnd(0, rect.width),
+      y: rect.top + E.rnd(0, rect.height),
+      vx: E.rnd(-38, 38), vy: E.rnd(-115, -35),
+      s: E.rnd(2.6, 6.4), rot: E.rnd(0, tau), vr: E.rnd(-5, 5),
+      hot: Math.random() < .42, ph: E.rnd(0, tau),
+    }));
+    const drop = tileLayer((g) => {
+      const age = (E.now() - start) / 1000, k = (E.now() - start) / dur;
+      if (k >= 1) { drop(); return; }
+      for (const f of flakes) {
+        const x = f.x + f.vx * age + Math.sin(age * 5 + f.ph) * 9;
+        const y = f.y + f.vy * age;
+        const al = clamp((1 - k) * 2.2);
+        g.save();
+        g.translate(x, y); g.rotate(f.rot + f.vr * age);
+        g.globalAlpha = al * (f.hot ? .95 : .78);
+        g.fillStyle = f.hot && k < .55 ? p.mid : '#1c1824';
+        g.fillRect(-f.s * .6, -f.s * .35, f.s * 1.2, f.s * .7);
+        if (f.hot && k < .45) {
+          g.fillStyle = p.hot;
+          g.fillRect(-f.s * .3, -f.s * .2, f.s * .6, f.s * .4);
+        }
+        g.restore();
+      }
+    });
+  }
+
   function aftermath(E,x,y,style,tier,color) {
     const start=E.now();
     const water=style==='shark'||style==='kraken', fire=style==='dragon'||style==='kitsune';
@@ -501,5 +725,5 @@ const BattleArt = (() => {
       g.restore();
     });
   }
-  return { dragonFire, burnHand, tempest, aftermath, stage, katana, swing, cut, ice, snowSeal, glacier, shatter, gleam, halo, gradient, shape };
+  return { dragonFire, burnHand, handAftermath, ashDisintegrate, spellCore, pullCharge, stylePalette, tempest, aftermath, stage, katana, swing, cut, ice, snowSeal, glacier, shatter, gleam, halo, gradient, shape };
 })();
