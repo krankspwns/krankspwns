@@ -53,15 +53,13 @@ window.addEventListener('focus', () => { if (session && !document.hidden) resync
 window.addEventListener('pageshow', () => { if (session) resync(); });
 
 // adaptive polling keeps the free Redis quota alive: fast while cards are in play, slower in the lobby, slowest when the tab is hidden
-// avatars idle with an occasional blink or breath instead of looping forever: the same life for a fraction of the work
+// Let individual portraits breathe occasionally without looping every player at once.
 (function fidget() {
   if (!document.hidden && !document.body.classList.contains('calm') && !document.body.classList.contains('autocalm')) {
-    // each avatar has about a one in four chance per round, so all of them blink every few seconds, never all at once
-    document.querySelectorAll('.av:not(.happy):not(.sad)').forEach((a) => {
-      const r = Math.random();
-      if (r > .3) return;
-      const c = r < .26 ? 'blk' : 'fid';
-      a.classList.add(c); setTimeout(() => a.classList.remove(c), c === 'blk' ? 600 : 1400);
+    document.querySelectorAll('.av:not(.happy):not(.sad):not(.legend)').forEach((a) => {
+      if (Math.random() > .15) return;
+      a.classList.add('fid');
+      setTimeout(() => a.classList.remove('fid'), 1400);
     });
   }
   setTimeout(fidget, 1400 + Math.random() * 1400);

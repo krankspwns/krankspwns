@@ -1,0 +1,162 @@
+// Shared by the lazy preview and the offline portrait baker.
+import * as T from '/vendor/three-0.170.0.module.min.js';
+import { loadGLB } from './glb-loader.js';
+
+export function studio(canvas, size) {
+  const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  renderer.setSize(size, size, false);
+  const scene = new T.Scene();
+  const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 20);
+  scene.add(new T.HemisphereLight(0xfff4ff, 0xffd1e5, 1.16));
+  function light(color, strength, x, y, z) {
+    const l = new T.DirectionalLight(color, strength);
+    l.position.set(x, y, z);
+    scene.add(l);
+  }
+  light(0xffe6ce, 2.04, -4, 7, 4);
+  light(0x96cbff, 1.03, 3, 1, 3);
+  light(0xffe4ab, 3.4, 2, 4, -3);
+  light(0x94bcff, 2.6, -4, 2, -3);
+  function frame(x, y, span, pitch = 0.08) {
+    const r = span / 2;
+    Object.assign(camera, { left: -r, right: r, top: r, bottom: -r });
+    camera.position.set(x, y + pitch * 8, 8);
+    camera.lookAt(x, y, 0);
+    camera.updateProjectionMatrix();
+  }
+  function dispose() {
+    scene.traverse((o) => {
+      o.geometry?.dispose();
+      o.material?.map?.dispose();
+      o.material?.dispose();
+    });
+    renderer.dispose();
+    renderer.forceContextLoss();
+  }
+  return { scene, frame, dispose, draw: () => renderer.render(scene, camera) };
+}
+
+export async function character(id, acc = '') {
+  const g = await loadGLB(T, '/models/avatars/' + id + '.glb');
+  if (acc) {
+    const { accessories } = await (await fetch('/models/avatars/manifest.json')).json();
+    const info = accessories.find((a) => a.id === acc);
+    if (info) {
+      const extra = await loadGLB(T, info.file);
+      fitAccessory(g, id, info, extra);
+    }
+  }
+  const mixer = new T.AnimationMixer(g.scene);
+  return { ...g, mixer };
+}
+
+export function fitAccessory(g, id, info, extra) {
+  const anchor = g.scene.getObjectByName(info.socket);
+  anchor.add(extra.scene);
+  if (info.socket === 'Head') {
+    if (id === 'samurai') {
+      extra.scene.scale.setScalar(1.24);
+      extra.scene.position.set(0, -0.1, 0.04);
+    }
+    if (id === 'fox') {
+      extra.scene.rotation.z = -0.099;
+      extra.scene.scale.setScalar(1.18);
+      extra.scene.position.set(-0.029, -0.069, 0.013);
+    }
+    if (id === 'ghost') extra.scene.position.y = -0.206;
+    if (id === 'frog' && info.id === 'shades') {
+      extra.scene.scale.setScalar(1.27);
+      extra.scene.position.set(0, 0.09, -0.12);
+    }
+  }
+}
+
+// Both standalone viewers orbit the origin. Leave space for high ears, hats and jumps.
+export function orbitRadius(scene, camera, target, animation) {
+  const box = new T.Box3().setFromObject(scene, true);
+  const extra = animation === 'Jump' ? 0.42 : animation === 'Celebrate' ? 0.21 : 0;
+  const height = box.max.y - box.min.y + extra;
+  const width = 2 * Math.max(-box.min.x, box.max.x, -box.min.z, box.max.z);
+  target.y = (box.max.y + box.min.y + extra) / 2;
+  return 0.26 + (0.56 * Math.max(height, width / camera.aspect)) / Math.tan(T.MathUtils.degToRad(camera.fov / 2));
+}
+
+// Create just one context while the modal is open. Idle is capped at 30 fps,
+// reduced-motion stays still until an explicit interaction.
+export async function preview(dialog, id, acc) {
+  const canvas = dialog.querySelector('canvas');
+  const model = await character(id, acc);
+  if (!dialog.open) return;
+  const view = studio(canvas, Math.min(850, Math.ceil(canvas.clientWidth * devicePixelRatio)));
+  const { scene, mixer, animations } = model;
+  view.scene.add(scene);
+  const box = new T.Box3().setFromObject(scene, true);
+  const center = box.getCenter(new T.Vector3());
+  const size = box.getSize(new T.Vector3());
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches || document.body.matches('.calm,.autocalm');
+  let handle,
+    prev = 0,
+    active,
+    drag,
+    dirty = true;
+  const controls = dialog.querySelectorAll('[data-motion]');
+  function play(name) {
+    const clip = animations.find((c) => c.name === name);
+    mixer.stopAllAction();
+    active = mixer.clipAction(clip).reset();
+    if (still || name === 'Jump' || name === 'Celebrate') active.setLoop(T.LoopOnce, 1);
+    active.play();
+    if (still && name === 'Idle') active.paused = true;
+    for (const b of controls) b.setAttribute('aria-pressed', String(b.dataset.motion === name));
+    const room = name === 'Jump' ? 0.42 : name === 'Celebrate' ? 0.21 : 0;
+    const width = name === 'Idle' ? size.x : Math.max(size.x, 1.4);
+    view.frame(center.x, center.y + room * 0.5, Math.max(width, size.y + room) * 1.18);
+    dirty = true;
+    prev = 0;
+    wake();
+  }
+  function wake() {
+    if (!handle) handle = requestAnimationFrame(tick);
+  }
+  function tick(t) {
+    handle = 0;
+    if (!dialog.open) return;
+    const moving = !active.paused;
+    if (dirty || !prev || t - prev >= 32) {
+      if (moving) mixer.update(prev ? Math.min(0.06, (t - prev) / 1000) : 0);
+      if (!active.isRunning() && !active.paused) play('Idle');
+      prev = t;
+      view.draw();
+      dirty = false;
+    }
+    if (moving) wake();
+  }
+  for (const button of controls) button.onclick = () => play(button.dataset.motion);
+  canvas.onpointerdown = (e) => {
+    canvas.setPointerCapture(e.pointerId);
+    drag = { x: e.clientX, angle: scene.rotation.y };
+  };
+  canvas.onpointermove = (e) => {
+    if (!drag || !canvas.hasPointerCapture(e.pointerId)) return;
+    scene.rotation.y = drag.angle + ((e.clientX - drag.x) * Math.PI * 1.6) / canvas.clientWidth;
+    scene.position.x = center.x * (1 - Math.cos(scene.rotation.y));
+    dirty = true;
+    wake();
+  };
+  canvas.onlostpointercapture = () => {
+    drag = null;
+  };
+  dialog.addEventListener(
+    'close',
+    () => {
+      cancelAnimationFrame(handle);
+      mixer.stopAllAction();
+      view.dispose();
+    },
+    { once: true },
+  );
+  play('Idle');
+  mixer.update(0);
+  view.draw();
+  dialog.classList.add('ready');
+}

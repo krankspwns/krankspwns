@@ -31,7 +31,7 @@ const svgImg = async (svgEl, size) => {
   const v = svgEl.cloneNode(true); v.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); v.setAttribute('width', size); v.setAttribute('height', size);
   const url = URL.createObjectURL(new Blob([v.outerHTML], { type: 'image/svg+xml' })); const im = await loadImg(url); setTimeout(() => URL.revokeObjectURL(url), 4000); return im;
 };
-const avatarImg = (key) => (LEGEND_KEYS.includes(key) ? loadImg('/avatars/' + key + '.webp') : svgImg(avatarEl(key, 160).querySelector('svg'), 160));
+const avatarImg = key => loadImg(portraitPath(key));
 async function scoreboardImage(data) {
   const { list, rounds, most, caller, clean } = data, W = 1080, H = 1920;
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');

@@ -2,6 +2,7 @@
 // (Idle, Walk, Jump, Celebrate) embedded into every exported .glb model.
 'use strict';
 
+const { styleRig } = require('./character');
 const { quatFromEuler } = require('./math');
 
 function createChibiRig(builder, {
@@ -67,6 +68,7 @@ function addStandardAnimations(builder, rig, {
   wingFlapAmp = 0.22,
 } = {}) {
   const { hips, torso, head, armL, armR, legL, legR, tail, wingL, wingR, meta } = rig;
+  const { id, arm, blink, tilt } = styleRig(builder, rig);
   const PI2 = Math.PI * 2;
 
   // 1. IDLE (2.4s smooth loop: gentle breathing, head micro-bob, arm sway, tail wag / wing breath / hover float)
@@ -82,15 +84,23 @@ function addStandardAnimations(builder, rig, {
     sampleTrack(head, 'rotation', idleDur, 24, (t) => quatFromEuler(
       Math.sin(t * PI2 - 0.5) * 0.035,
       Math.sin(t * PI2 * 0.5) * 0.05,
-      Math.sin(t * PI2) * 0.025,
+      tilt + Math.sin(t * PI2) * 0.039,
     )),
-    sampleTrack(armL, 'rotation', idleDur, 24, (t) => quatFromEuler(
-      Math.sin(t * PI2) * 0.06, 0, 0.12 + Math.sin(t * PI2) * 0.05,
-    )),
-    sampleTrack(armR, 'rotation', idleDur, 24, (t) => quatFromEuler(
-      -Math.sin(t * PI2) * 0.06, 0, -0.12 - Math.sin(t * PI2) * 0.05,
-    )),
+    sampleTrack(armL, 'rotation', idleDur, 24, t => arm(1, Math.sin(t * PI2), 'Idle')),
+    sampleTrack(armR, 'rotation', idleDur, 24, t => arm(-1, Math.sin(t * PI2 * (id === 'fox' ? 2 : 1)), 'Idle')),
   ];
+  for (const node of blink) {
+    idleTracks.push({ node, path: 'scale', times: [0, 1.59, 1.674, 1.76, idleDur],
+      values: [1, 1, 1, 1, 1, 1, 1, 0.075, 1, 1, 1, 1, 1, 1, 1] });
+  }
+  if (id === 'fox') {
+    for (const [i, node] of [rig.earL, rig.earR].entries()) {
+      idleTracks.push(sampleTrack(node, 'rotation', idleDur, 48, t => {
+        const twitch = Math.max(0, 1 - Math.abs(t - 0.33 - i * 0.09) * 11);
+        return quatFromEuler(-twitch * 0.18, 0, (i ? 1 : -1) * twitch * 0.16);
+      }));
+    }
+  }
   if (hasTail) {
     idleTracks.push(sampleTrack(tail, 'rotation', idleDur, 24, (t) => quatFromEuler(
       Math.sin(t * PI2 * 2) * 0.05, Math.sin(t * PI2) * tailWagAmp, 0,
@@ -116,13 +126,13 @@ function addStandardAnimations(builder, rig, {
     sampleTrack(head, 'rotation', walkDur, 16, (t) => quatFromEuler(
       -0.05 + Math.cos(t * PI2 * 2) * 0.03, -Math.sin(t * PI2) * 0.06, -Math.sin(t * PI2) * 0.04,
     )),
-    sampleTrack(armL, 'rotation', walkDur, 16, (t) => quatFromEuler(Math.sin(t * PI2) * 0.58, 0, 0.16)),
-    sampleTrack(armR, 'rotation', walkDur, 16, (t) => quatFromEuler(-Math.sin(t * PI2) * 0.58, 0, -0.16)),
+    sampleTrack(armL, 'rotation', walkDur, 16, (t) => arm(1, Math.sin(t * PI2), 'Walk')),
+    sampleTrack(armR, 'rotation', walkDur, 16, (t) => arm(-1, Math.sin(t * PI2), 'Walk')),
     sampleTrack(legL, 'rotation', walkDur, 16, (t) => quatFromEuler(hover ? 0.15 + Math.sin(t * PI2) * 0.12 : -Math.sin(t * PI2) * 0.62, 0, 0)),
     sampleTrack(legR, 'rotation', walkDur, 16, (t) => quatFromEuler(hover ? 0.15 - Math.sin(t * PI2) * 0.12 : Math.sin(t * PI2) * 0.62, 0, 0)),
   ];
   if (hasTail) {
-    walkTracks.push(sampleTrack(tail, 'rotation', walkDur, 16, (t) => quatFromEuler(0.08, Math.sin(t * PI2) * 0.36, 0)));
+    walkTracks.push(sampleTrack(tail, 'rotation', walkDur, 16, (t) => quatFromEuler(0.08, Math.sin(t * PI2) * tailWagAmp * 1.25, 0)));
   }
   if (hasWings) {
     walkTracks.push(
@@ -157,11 +167,11 @@ function addStandardAnimations(builder, rig, {
     }),
     sampleTrack(armL, 'rotation', jumpDur, 20, (t) => {
       const lift = t > 0.16 && t < 0.82 ? Math.sin(((t - 0.16) / 0.66) * Math.PI) : 0;
-      return quatFromEuler(-lift * 0.4, 0, 0.14 + lift * 1.45);
+      return arm(1, 0, 'Jump', lift);
     }),
     sampleTrack(armR, 'rotation', jumpDur, 20, (t) => {
       const lift = t > 0.16 && t < 0.82 ? Math.sin(((t - 0.16) / 0.66) * Math.PI) : 0;
-      return quatFromEuler(-lift * 0.4, 0, -0.14 - lift * 1.45);
+      return arm(-1, 0, 'Jump', lift);
     }),
     sampleTrack(legL, 'rotation', jumpDur, 20, (t) => {
       const air = t > 0.18 && t < 0.80 ? Math.sin(((t - 0.18) / 0.62) * Math.PI) : 0;
@@ -188,13 +198,13 @@ function addStandardAnimations(builder, rig, {
     ]),
     sampleTrack(hips, 'rotation', celDur, 28, (t) => quatFromEuler(0, Math.sin(t * PI2) * 0.32, Math.sin(t * PI2 * 2) * 0.06)),
     sampleTrack(head, 'rotation', celDur, 28, (t) => quatFromEuler(-0.08, Math.sin(t * PI2 * 2) * 0.12, Math.sin(t * PI2 * 2) * 0.14)),
-    sampleTrack(armL, 'rotation', celDur, 28, (t) => quatFromEuler(-0.25, 0, 2.05 + Math.sin(t * PI2 * 4) * 0.28)),
-    sampleTrack(armR, 'rotation', celDur, 28, (t) => quatFromEuler(-0.25, 0, -2.05 - Math.sin(t * PI2 * 4) * 0.28)),
+    sampleTrack(armL, 'rotation', celDur, 28, (t) => arm(1, Math.sin(t * PI2 * 4), 'Celebrate', Math.sin(t * PI2 * 2))),
+    sampleTrack(armR, 'rotation', celDur, 28, (t) => arm(-1, Math.sin(t * PI2 * 4), 'Celebrate', Math.sin(t * PI2 * 2))),
     sampleTrack(legL, 'rotation', celDur, 28, (t) => quatFromEuler(Math.sin(t * PI2 * 2) * 0.25, 0, 0.08)),
     sampleTrack(legR, 'rotation', celDur, 28, (t) => quatFromEuler(-Math.sin(t * PI2 * 2) * 0.25, 0, -0.08)),
   ];
   if (hasTail) {
-    celTracks.push(sampleTrack(tail, 'rotation', celDur, 28, (t) => quatFromEuler(0.15, Math.sin(t * PI2 * 4) * 0.42, 0)));
+    celTracks.push(sampleTrack(tail, 'rotation', celDur, 28, (t) => quatFromEuler(0.15, Math.sin(t * PI2 * 4) * tailWagAmp * 1.55, 0)));
   }
   if (hasWings) {
     celTracks.push(

@@ -22,7 +22,16 @@ for (const id of expectedAvatars) {
   assert(entry, `Missing manifest entry for avatar "${id}"`);
   const filePath = path.join(AV_DIR, `${id}.glb`);
   assert(fs.existsSync(filePath), `Missing .glb file for avatar "${id}"`);
-  const stats = validateGLB(fs.readFileSync(filePath));
+  const glb = fs.readFileSync(filePath);
+  const stats = validateGLB(glb);
+  assert.strictEqual(stats.bytes, entry.bytes, `Stale manifest for ${id}`);
+  const json = JSON.parse(glb.toString('utf8', 20, 20 + glb.readUInt32LE(12)));
+  for (const socket of [...entry.sockets, 'Head']) {
+    assert(json.nodes.some(n => n.name === socket), `Missing ${socket} on ${id}`);
+  }
+  const portrait = fs.readFileSync(path.join(AV_DIR, '../../avatars/chibi', id + '.webp'));
+  assert.strictEqual(portrait.toString('ascii', 8, 12), 'WEBP', `Invalid portrait for ${id}`);
+  assert(portrait.length < 32 * 1024, `Oversized portrait for ${id}`);
   assert(stats.triangles > 3000, `Avatar "${id}" mesh too sparse (${stats.triangles} tris)`);
   assert.deepStrictEqual(stats.animations, ['Idle', 'Walk', 'Jump', 'Celebrate'], `Avatar "${id}" missing standard animations`);
 }

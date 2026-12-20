@@ -7,7 +7,7 @@
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { width: 100%; height: 100%; overflow: hidden; background: #141726; font-family: system-ui, -apple-system, sans-serif; color: #eef2ff; }
-  #cv { width: 100%; height: 100%; display: block; cursor: grab; }
+  #cv { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
   #cv:active { cursor: grabbing; }
   .hud { position: fixed; top: 12px; left: 12px; background: rgba(12,15,28,.76); border: 1px solid rgba(255,255,255,.14); border-radius: 12px; padding: 8px 12px; font-size: 12px; backdrop-filter: blur(8px); pointer-events: none; }
 </style>
@@ -17,6 +17,7 @@
 <div class="hud" id="hud">Loading…</div>
 <script type="module">
 import * as THREE from '/vendor/three-0.170.0.module.min.js';
+import { fitAccessory, orbitRadius } from '/avatars3d/studio.js';
 import { loadGLB } from '/avatars3d/glb-loader.js';
 
 const params = new URLSearchParams(location.search);
@@ -120,8 +121,8 @@ updateCamera();
 
 // Drag-to-orbit support
 let dragging = false, lx = 0, ly = 0;
-canvas.addEventListener('pointerdown', (e) => { dragging = true; lx = e.clientX; ly = e.clientY; });
-window.addEventListener('pointerup', () => { dragging = false; });
+canvas.addEventListener('pointerdown', (e) => { canvas.setPointerCapture(e.pointerId); dragging = true; lx = e.clientX; ly = e.clientY; });
+canvas.addEventListener('lostpointercapture', () => { dragging = false; });
 window.addEventListener('pointermove', (e) => {
   if (!dragging) return;
   yaw -= (e.clientX - lx) * 0.009;
@@ -144,21 +145,20 @@ async function getManifest() {
   return manifestCache;
 }
 
-async function attachAccessory(g, accId) {
+async function attachAccessory(g, id, accId) {
   if (!accId) return;
   const mf = await getManifest();
   const accMeta = (mf.accessories || []).find((a) => a.id === accId);
-  const acc = await loadGLB(THREE, `/models/accessories/${accId}.glb`);
-  const targetName = accMeta?.socket || 'AccessorySocket';
-  const anchor = g.scene.getObjectByName(targetName) || g.sockets.AccessorySocket || g.scene;
-  anchor.add(acc.scene);
+  if (!accMeta) return;
+  const acc = await loadGLB(THREE, accMeta.file);
+  fitAccessory(g, id, accMeta, acc);
 }
 
 async function loadSingle(id, accId = '') {
   while (stageRoot.children.length) stageRoot.remove(stageRoot.children[0]);
   mixers.length = 0;
   const g = await loadGLB(THREE, `/models/avatars/${id}.glb`);
-  if (accId) await attachAccessory(g, accId);
+  if (accId) await attachAccessory(g, id, accId);
   stageRoot.add(g.scene);
   const mixer = new THREE.AnimationMixer(g.scene);
   const clip = g.animations.find((a) => a.name === animName) || g.animations[0];
@@ -166,6 +166,10 @@ async function loadSingle(id, accId = '') {
     const act = mixer.clipAction(clip);
     act.play();
     mixer.setTime(animTime);
+  }
+  if (!params.has('dist')) {
+    radius = orbitRadius(g.scene, camera, target, animName);
+    updateCamera();
   }
   mixers.push(mixer);
   document.getElementById('hud').textContent = `${id.toUpperCase()}${accId ? ' + ' + accId : ''} · ${animName}`;
@@ -227,6 +231,11 @@ window.addEventListener('resize', () => {
   renderer.setSize(window.innerWidth, window.innerHeight);
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
+  if (mode === 'single' && !params.has('dist') && stageRoot.children.length) {
+    radius = orbitRadius(stageRoot, camera, target, animName);
+    updateCamera();
+  }
+  renderer.render(scene, camera);
 });
 </script>
 </body>

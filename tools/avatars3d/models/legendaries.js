@@ -1,4 +1,4 @@
-// Sculpted 3D chibi Legendary avatars: Shadow Phoenix, Moon Wolf, Samurai, Thunder Tiger, Gold Lion
+// Sculpted 3D chibi Legendary avatars: Shadow Phoenix, Moon Wolf, Thunder Tiger, Gold Lion
 // Each directly modeled after its painted portrait in public/avatars/*.webp with metallic gold armor & emissive effects!
 'use strict';
 
@@ -44,7 +44,11 @@ function addLegendaryArmorBody(b, rig, {
 
   const prims = [
     { mesh: mergeMeshes([torsoBase, pBaseL, mirrorX(pBaseL)]), material: mBaseArmor },
-    { mesh: mergeMeshes([collarGold, trimV1, trimV2, waistBelt, gemFrame, pGoldL, mirrorX(pGoldL), pFinL, mirrorX(pFinL)]), material: mGold },
+    { mesh: mergeMeshes([collarGold, waistBelt, gemFrame,
+        ...(prefix === 'GLion' ? [trimV1,trimV2,pGoldL,mirrorX(pGoldL)] : []),
+        ...(prefix === 'MoonWolf' ? [trimV2] : []),
+        ...(prefix === 'TTiger' ? [pFinL, mirrorX(pFinL)] : []),
+        ...(prefix === 'SPx' ? [trimV1,pFinL,mirrorX(pFinL)] : [])]), material: mGold },
     { mesh: chestGem, material: mGem },
     { mesh: mergeMeshes([tunicFront, capeBack]), material: mCape },
   ];
@@ -121,7 +125,7 @@ function buildShadowPhoenix() {
     name: 'SPxCosmicFlame', baseColorTexture: flameTex, emissiveTexture: flameTex,
     emissive: '#7848ff', emissiveIntensity: 0.85, roughness: 0.30,
   });
-  const mGold = b.addMaterial({ name: 'SPxGoldArmor', color: '#f0b83e', metallic: 0.88, roughness: 0.20 });
+  const mGold = b.addMaterial({ name: 'SPxAmethystArmor', color: '#995bfa', metallic: 0.48, roughness: 0.20 });
   const mBeak = b.addMaterial({ name: 'SPxGoldBeak', color: '#e6ae3e', metallic: 0.60, roughness: 0.24 });
   const mObsidian = b.addMaterial({ name: 'SPxObsidian', color: '#181422', metallic: 0.64, roughness: 0.32 });
   const mCape = b.addMaterial({ name: 'SPxCrimsonCape', color: '#781028', roughness: 0.72 });
@@ -255,7 +259,7 @@ function buildMoonWolf() {
   const mFrostWhite = b.addMaterial({ name: 'MoonWolfWhite', color: '#f2f7ff', roughness: 0.76 });
   const mFrostAura = b.addMaterial({ name: 'MoonWolfFrost', color: '#4ad4ff', emissive: '#009cff', emissiveIntensity: 0.80, roughness: 0.28 });
   const mArmor = b.addMaterial({ name: 'MoonWolfArmor', color: '#1b2744', metallic: 0.66, roughness: 0.30 });
-  const mGold = b.addMaterial({ name: 'MoonWolfGold', color: '#f0be4c', metallic: 0.88, roughness: 0.20 });
+  const mGold = b.addMaterial({ name: 'MoonWolfSilver', color: '#9ee6ff', metallic: 0.55, roughness: 0.20 });
   const mSapphire = b.addMaterial({ name: 'MoonWolfSapphire', color: '#14a6ff', emissive: '#0088ff', emissiveIntensity: 0.95, metallic: 0.18, roughness: 0.10 });
   const mCape = b.addMaterial({ name: 'MoonWolfCape', color: '#213a6b', roughness: 0.72 });
   const mNose = b.addMaterial({ name: 'MoonWolfNose', color: '#171b24', roughness: 0.22 });
@@ -322,100 +326,6 @@ function buildMoonWolf() {
   return { builder: b, meta: { id: 'moonwolf', name: 'Moon Wolf', tier: 'legendary', height: 1.30, animations: ['Idle', 'Walk', 'Jump', 'Celebrate'] } };
 }
 
-// ==================== 25. SAMURAI ====================
-function buildSamurai() {
-  const b = new GlbBuilder('Avatar_Samurai');
-  const rig = createChibiRig(b, {
-    hipsY: 0.275, torsoY: 0.0, headY: 0.372,
-    armPosL: [0.225, 0.26, 0.0], armPosR: [-0.225, 0.26, 0.0],
-    legPosL: [0.102, 0.0, 0.0], legPosR: [-0.102, 0.0, 0.0],
-    accessoryY: 0.28,
-    handSocketOffset: [0.068, -0.215, 0.042],
-  });
-
-  const mSkin = b.addMaterial({ name: 'SamuraiSkin', color: '#e6b28d', roughness: 0.62 });
-  const mHair = b.addMaterial({ name: 'SamuraiHair', color: '#21132e', emissive: '#380b4d', emissiveIntensity: 0.18, roughness: 0.56 });
-  const mArmor = b.addMaterial({ name: 'SamuraiObsidian', color: '#1b1824', metallic: 0.68, roughness: 0.30 });
-  const mGold = b.addMaterial({ name: 'SamuraiGold', color: '#f2be48', metallic: 0.88, roughness: 0.20 });
-  const mCyanGlow = b.addMaterial({ name: 'SamuraiCyberCyan', color: '#1ce4ff', emissive: '#00c4ff', emissiveIntensity: 0.98, roughness: 0.12 });
-  const mMagentaEye = b.addMaterial({ name: 'SamuraiMagentaEye', color: '#ff42d8', emissive: '#eb18c8', emissiveIntensity: 1.15, roughness: 0.08 });
-  const mCape = b.addMaterial({ name: 'SamuraiCrimsonCape', color: '#781424', roughness: 0.74 });
-
-  const headBase = makeChibiHead({ rx: 0.244, ry: 0.248, rz: 0.240, cheekPuff: 0.016, snoutBulge: 0.012 });
-
-  // Sleek contoured cyber-samurai jawline & forehead gold-and-cyan face trim (closely matching samurai.webp!)
-  const jawPlateL = makeTube({
-    points: [[0.185, 0.01, 0.145], [0.165, -0.095, 0.182], [0.065, -0.175, 0.205], [0, -0.185, 0.212]],
-    segL: 14, segR: 10, radiusFn: (t) => 0.026 * (1 - 0.18 * t),
-  });
-  const chinGuard = transformMesh(makeSuperEllipsoid({ rx: 0.056, ry: 0.036, rz: 0.036, n1: 0.42, n2: 0.42, segU: 14, segV: 10 }), {
-    pos: [0, -0.172, 0.205],
-  });
-  const foreheadV = makeTube({
-    points: [[-0.12, 0.125, 0.215], [-0.045, 0.055, 0.246], [0, 0.045, 0.250], [0.045, 0.055, 0.246], [0.12, 0.125, 0.215]],
-    segL: 16, segR: 8, radiusFn: () => 0.017,
-  });
-  const cyberLineL = makeTube({
-    points: [[0.168, -0.025, 0.195], [0.132, -0.095, 0.212], [0.075, -0.150, 0.218]],
-    segL: 10, segR: 6, radiusFn: () => 0.0085,
-  });
-
-  const eyeRimL = transformMesh(makeSculptSphere({ rx: 0.054, ry: 0.032, rz: 0.024, segU: 16, segV: 10 }), { pos: [0.086, 0.008, 0.228], rot: [0, 0.24, 0.18] });
-  const eyeL = transformMesh(makeSculptSphere({ rx: 0.042, ry: 0.020, rz: 0.026, segU: 16, segV: 10 }), { pos: [0.087, 0.008, 0.238], rot: [0, 0.24, 0.18] });
-  const nose = transformMesh(makeSculptSphere({ rx: 0.020, ry: 0.032, rz: 0.024, segU: 14, segV: 10 }), { pos: [0, -0.042, 0.248] });
-
-  // Swept parted anime samurai bangs & fuller layered dark hair framing the face!
-  const hairCap = transformMesh(makeSculptSphere({ rx: 0.268, ry: 0.242, rz: 0.265, segU: 28, segV: 20 }), { pos: [0, 0.058, -0.024] });
-  const hairSpikes = [];
-  for (const h of [
-    // Swept parted bangs framing temples & forehead
-    { pos: [0.03, 0.23, 0.15], rot: [2.35, 0.18, -0.42], len: 0.21, w: 0.095 },
-    { pos: [0.13, 0.20, 0.13], rot: [2.25, 0.38, -0.48], len: 0.24, w: 0.098 },
-    { pos: [0.21, 0.12, 0.05], rot: [2.25, 0.55, -0.35], len: 0.25, w: 0.095 },
-    // Back mane & crown volume
-    { pos: [0.18, 0.16, -0.10], rot: [-1.45, 0.35, -0.52], len: 0.26, w: 0.115 },
-    { pos: [0.12, 0.06, -0.18], rot: [-2.05, 0.28, -0.35], len: 0.28, w: 0.115 },
-  ]) {
-    const sp = transformMesh(makeBlade({ length: h.len, width: h.w, thickness: 0.044, bendZ: -0.03 }), { pos: h.pos, rot: h.rot });
-    hairSpikes.push(sp, mirrorX(sp));
-  }
-  hairSpikes.push(transformMesh(makeBlade({ length: 0.28, width: 0.15, thickness: 0.046 }), { pos: [0, 0.08, -0.22], rot: [-2.15, 0, 0] }));
-
-  b.addNode({
-    name: 'SamuraiHeadMesh', parent: rig.head, translation: [0, 0.228, 0],
-    mesh: b.addMesh('SamuraiHead', [
-      { mesh: mergeMeshes([headBase, nose]), material: mSkin },
-      { mesh: mergeMeshes([hairCap, ...hairSpikes]), material: mHair },
-      { mesh: mergeMeshes([jawPlateL, mirrorX(jawPlateL), eyeRimL, mirrorX(eyeRimL)]), material: mArmor },
-      { mesh: mergeMeshes([chinGuard, foreheadV]), material: mGold },
-      { mesh: mergeMeshes([cyberLineL, mirrorX(cyberLineL)]), material: mCyanGlow },
-      { mesh: mergeMeshes([eyeL, mirrorX(eyeL)]), material: mMagentaEye },
-    ]),
-  });
-
-  // Glowing cyan energy chest lines over the obsidian-gold samurai armor!
-  const chestGlowL = makeTube({ points: [[0.11, 0.25, 0.185], [0.06, 0.16, 0.215], [0.12, 0.11, 0.195]], segL: 10, segR: 6, radiusFn: () => 0.011 });
-  addLegendaryArmorBody(b, rig, {
-    prefix: 'Samurai', mBaseArmor: mArmor, mGold, mGem: mCyanGlow, mCape,
-    shoulderAuraMesh: mergeMeshes([chestGlowL, mirrorX(chestGlowL)]), mAura: mCyanGlow,
-  });
-
-  // Gleaming Cyber-Gold Katana gripped in HandSocket_R!
-  const kHilt = transformMesh(makeCapsule({ rTop: 0.018, rBot: 0.018, length: 0.24, segU: 12, segV: 8 }), { pos: [0, -0.10, 0] });
-  const kTsuba = transformMesh(makeSculptSphere({ rx: 0.052, ry: 0.014, rz: 0.052, segU: 16, segV: 8 }), { pos: [0, 0.14, 0] });
-  const kBlade = transformMesh(makeBlade({ length: 0.72, width: 0.052, thickness: 0.016, bendZ: 0.04 }), { pos: [0, 0.14, 0] });
-  const kEdge = transformMesh(makeBlade({ length: 0.70, width: 0.022, thickness: 0.019, bendZ: 0.04 }), { pos: [0, 0.15, 0.012] });
-  const katanaMesh = b.addMesh('SamuraiCyberKatana', [
-    { mesh: transformMesh(kHilt, { rot: [0.35, 0, 0.18] }), material: mArmor },
-    { mesh: transformMesh(mergeMeshes([kTsuba, kBlade]), { rot: [0.35, 0, 0.18] }), material: mGold },
-    { mesh: transformMesh(kEdge, { rot: [0.35, 0, 0.18] }), material: mCyanGlow },
-  ]);
-  b.addNode({ name: 'SamuraiKatana', parent: rig.handSocketR, translation: [-0.01, -0.01, 0.02], mesh: katanaMesh });
-
-  addStandardAnimations(b, rig, { hasTail: false, hasWings: false });
-  return { builder: b, meta: { id: 'samurai', name: 'Samurai', tier: 'legendary', height: 1.30, animations: ['Idle', 'Walk', 'Jump', 'Celebrate'] } };
-}
-
 // ==================== 26. THUNDER TIGER ====================
 function buildThunderTiger() {
   const b = new GlbBuilder('Avatar_ThunderTiger');
@@ -456,7 +366,7 @@ function buildThunderTiger() {
   const mWhite = b.addMaterial({ name: 'TTigerWhite', color: '#f7f9ff', roughness: 0.76 });
   const mTail = b.addMaterial({ name: 'TTigerTail', baseColorTexture: tailTex, roughness: 0.72 });
   const mArmor = b.addMaterial({ name: 'TTigerStormArmor', color: '#182442', metallic: 0.66, roughness: 0.30 });
-  const mGold = b.addMaterial({ name: 'TTigerGold', color: '#f2be48', metallic: 0.88, roughness: 0.20 });
+  const mGold = b.addMaterial({ name: 'TTigerCopper', color: '#e5722a', metallic: 0.58, roughness: 0.20 });
   const mBolt = b.addMaterial({ name: 'TTigerLightning', color: '#4de4ff', emissive: '#009cff', emissiveIntensity: 1.05, roughness: 0.12 });
   const mSapphire = b.addMaterial({ name: 'TTigerSapphire', color: '#1488ff', emissive: '#006eff', emissiveIntensity: 0.98, metallic: 0.2, roughness: 0.10 });
   const mCape = b.addMaterial({ name: 'TTigerCape', color: '#1a3670', roughness: 0.74 });
@@ -584,4 +494,4 @@ function buildGoldLion() {
   return { builder: b, meta: { id: 'goldlion', name: 'Gold Lion', tier: 'legendary', height: 1.34, animations: ['Idle', 'Walk', 'Jump', 'Celebrate'] } };
 }
 
-module.exports = { buildShadowPhoenix, buildMoonWolf, buildSamurai, buildThunderTiger, buildGoldLion };
+module.exports = { buildShadowPhoenix, buildMoonWolf, buildThunderTiger, buildGoldLion };

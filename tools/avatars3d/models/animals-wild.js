@@ -237,7 +237,7 @@ function buildTiger() {
   addStandardLimbs(b, rig, { prefix: 'Tiger', mBody, mPaw: mCream, mFoot: mCream, hipHeight: 0.255 });
 
   const tailGeo = makeTube({
-    points: [[0, 0, 0], [0, 0.02, -0.14], [0.04, 0.14, -0.27], [0.06, 0.30, -0.28], [0.02, 0.40, -0.20]],
+    points: [[0,0,0], [-0.23,-0.055,-0.085], [-0.376,0.027,-0.12], [-0.41,0.194,-0.136], [-0.48,0.225,-0.103]],
     segL: 26, segR: 16, radiusFn: (t) => 0.046 * (1 - 0.15 * t),
   });
   b.addNode({ name: 'TigerTailMesh', parent: rig.tail, mesh: b.addMesh('TigerTail', [{ mesh: tailGeo, material: mTail }]) });
@@ -424,7 +424,7 @@ function buildMonkey() {
 
   // Long playful spiral-tipped monkey tail!
   const tailGeo = makeTube({
-    points: [[0, 0, 0], [0, 0.02, -0.14], [0.06, 0.14, -0.26], [0.10, 0.31, -0.28], [0.06, 0.43, -0.20], [0.02, 0.39, -0.14]],
+    points: [[0,0,0], [.231,-.05,-.11], [.412,.055,-.15], [.47,.211,-.159], [.404,.26,-.15], [.356,.205,-.154], [.403,.179,-.15]],
     segL: 28, segR: 12, radiusFn: (t) => 0.030 * (1 - 0.22 * t),
   });
   b.addNode({ name: 'MonkeyTailMesh', parent: rig.tail, mesh: b.addMesh('MonkeyTail', [{ mesh: tailGeo, material: mBrown }]) });

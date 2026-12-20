@@ -128,11 +128,11 @@ function makeEyeTexture({
 
       // Luminous lower-iris crescent bounce light (classic Pixar/anime eye depth!)
       const bounce = smoothstep(0.10, 0.48, dy) * (1 - smoothstep(0.32, 0.62, Math.abs(dx))) * (1 - rim);
-      col = mixRgb(col, irisL, bounce * (glow ? 0.7 : 0.55));
+      col = mixRgb(col, irisL.map(v => Math.min(255, v * 1.48)), bounce * (glow ? 0.95 : 0.84));
 
       // Crisp dual anime/chibi specular catchlights!
-      const h1 = 1 - smoothstep(0.11, 0.145, Math.hypot(dx - 0.21, dy + 0.22));
-      const h2 = 1 - smoothstep(0.055, 0.080, Math.hypot(dx + 0.19, dy - 0.22));
+      const h1 = 1 - smoothstep(0.153, 0.178, Math.hypot(dx + 0.17, dy + 0.237));
+      const h2 = 1 - smoothstep(0.068, 0.088, Math.hypot(dx - 0.214, dy - 0.223));
       col = mixRgb(col, [255, 255, 255], Math.min(1, h1 * 0.98 + h2 * 0.82));
     }
     return [col[0], col[1], col[2], 255];

@@ -12,7 +12,6 @@
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { background: radial-gradient(circle at 50% 0%, #1d2544, var(--bg) 62%); color: var(--text); font-family: Inter, system-ui, -apple-system, sans-serif; min-height: 100vh; padding: 14px; }
   .wrap { max-width: 1240px; margin: 0 auto; display: grid; grid-template-columns: 320px 1fr; gap: 14px; align-items: start; }
-  @media (max-width: 860px) { .wrap { grid-template-columns: 1fr; } }
   .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
   .side { padding: 12px; display: flex; flex-direction: column; gap: 10px; max-height: calc(100vh - 28px); }
   h1 { font-size: 17px; font-weight: 800; }
@@ -39,6 +38,25 @@
   .hud b { font-size: 14px; }
   .hud div { color: var(--muted); font-size: 11px; margin-top: 2px; }
   a.dl { text-decoration: none; font-size: 11.5px; font-weight: 600; color: #ffe08a; background: rgba(245,198,84,.14); border: 1px solid rgba(245,198,84,.4); padding: 5px 10px; border-radius: 999px; }
+  @media (max-width: 860px) {
+    body { padding: 8px; }
+    .wrap { grid-template-columns: minmax(0,1fr); gap: 8px; }
+    .side { max-height: 28dvh; padding: 8px; gap: 6px; }
+    .list { min-height: 44px; }
+    .item { min-height: 38px; }
+    .vp { order: -1; height: min(44dvh, 100vw); min-height: 190px; }
+    .bar.bot { order: -1; }
+    .bar { padding: 8px; }
+    .hud { top: 5px; left: 5px; padding: 4px 8px; font-size: 10px; }
+    .hud div { display: none; }
+    .hud b { font-size: 11px; }
+  }
+  @media (max-width: 950px) and (orientation: landscape) {
+    .wrap { grid-template-columns: 30% minmax(0,1fr); }
+    .side { max-height: calc(100dvh - 16px); }
+    .list { grid-template-columns: 1fr; }
+    .vp { height: 68dvh; min-height: 180px; }
+  }
 </style>
 </head>
 <body>
@@ -89,6 +107,7 @@
 
 <script type="module">
 import * as THREE from '/vendor/three-0.170.0.module.min.js';
+import { fitAccessory, orbitRadius } from '/avatars3d/studio.js';
 import { loadGLB } from '/avatars3d/glb-loader.js';
 
 const manifest = await fetch('/models/avatars/manifest.json').then((r) => r.json());
@@ -161,22 +180,29 @@ function applyFlags() {
   socketHelpers.forEach((h) => { h.visible = showSockets; });
 }
 
+function frameSelection() {
+  if (activeG) radius = orbitRadius(activeG.scene, camera, target, curAnim);
+}
+
 function playAnim(name) {
   curAnim = name;
   if (!mixer) return;
   mixer.stopAllAction();
   const clip = clips.find((c) => c.name === name) || clips[0];
   if (clip) mixer.clipAction(clip).reset().play();
+  frameSelection();
 }
 
 async function applyAccessory() {
   if (activeAccNode && activeAccNode.parent) activeAccNode.parent.remove(activeAccNode);
   activeAccNode = null;
-  if (!curAcc || !activeG) return;
+  if (!curAcc || !activeG) return frameSelection();
+  const model = activeG;
   const meta = manifest.accessories.find((a) => a.id === curAcc);
   const acc = await loadGLB(THREE, meta.file);
-  const anchor = activeG.scene.getObjectByName(meta.socket) || activeG.sockets.AccessorySocket || activeG.scene;
-  anchor.add(acc.scene);
+  if (model !== activeG || curAcc !== meta.id) return;
+  fitAccessory(activeG, curId, meta, acc);
+  frameSelection();
   activeAccNode = acc.scene;
   applyFlags();
 }
@@ -184,8 +210,9 @@ async function applyAccessory() {
 async function loadSelection() {
   const av = manifest.avatars.find((a) => a.id === curId);
   while (stage.children.length) stage.remove(stage.children[0]);
-  socketHelpers = []; activeAccNode = null;
+  socketHelpers = []; activeAccNode = null; activeG = null;
   const g = await loadGLB(THREE, av.file);
+  if (curId !== av.id) return;
   activeG = g;
   for (const sNode of Object.values(g.sockets)) {
     const mk = new THREE.Mesh(new THREE.OctahedronGeometry(0.04), new THREE.MeshBasicMaterial({ color: 0x38f2ff }));
@@ -198,7 +225,7 @@ async function loadSelection() {
   playAnim(curAnim);
   await applyAccessory();
   applyFlags();
-  radius = av.height > 1.32 ? 2.85 : av.height > 1.24 ? 2.68 : 2.52;
+  if (activeG !== g) return;
   document.getElementById('hud').innerHTML = `<b>${av.name}</b> (${av.tier.toUpperCase()})<div>${av.triangles.toLocaleString()} tris · ${av.materials} PBR mats · ${(av.bytes / 1024).toFixed(0)} KB · 4 anims · 4 sockets</div>`;
   const dl = document.getElementById('dlBtn'); dl.href = av.file; dl.download = `${av.id}.glb`;
 }
@@ -231,7 +258,7 @@ document.getElementById('btnWire').onclick = (e) => { wire = !wire; e.currentTar
 
 let drag = false, lx = 0, ly = 0;
 canvas.addEventListener('pointerdown', (e) => { drag = true; lx = e.clientX; ly = e.clientY; canvas.setPointerCapture(e.pointerId); });
-canvas.addEventListener('pointerup', () => { drag = false; });
+canvas.addEventListener('lostpointercapture', () => { drag = false; });
 canvas.addEventListener('pointermove', (e) => {
   if (!drag) return;
   yaw -= (e.clientX - lx) * 0.0085;
@@ -245,6 +272,7 @@ function resize() {
   renderer.setSize(r.width, r.height, false);
   camera.aspect = r.width / Math.max(1, r.height);
   camera.updateProjectionMatrix();
+  frameSelection();
 }
 resize(); window.addEventListener('resize', resize);
 

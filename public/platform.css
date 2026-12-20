@@ -212,7 +212,7 @@ details.pf-privacy{display:block;padding:0;overflow:hidden}
 .pf-box>*{flex-shrink:0}
 .pf-box .pf-switch{margin:0;min-height:44px;font-size:13px}
 .pf-box .pf-switch input{margin:0}
-@media(max-width:380px){.pf-hero{padding:12px;gap:12px}.pf-hero>.pf-av{width:64px;height:64px;--ring-pad:4.8px!important}.pf-name-row{gap:6px}.pf-name-row .pf-name{font-size:18px}.pf-box .pf-name-row .pf-edit{padding:0 8px}}
+@media(max-width:380px){.pf-hero{padding:12px;gap:12px}.pf-hero .pf-view3d>.pf-av{width:64px;height:64px;--ring-pad:4.8px!important}.pf-name-row{gap:6px}.pf-name-row .pf-name{font-size:18px}.pf-box .pf-name-row .pf-edit{padding:0 8px}}
 
 /* Crown Clash's header controls: coloured book, gold line icons, 36px pills. */
 .header-tools{gap:6px}
@@ -370,3 +370,33 @@ html.pf-transferring:has(.pf-transfer-done) body{visibility:visible}
 .pf-av-loading>i{width:46%;height:46%;border-radius:50%;border:2.5px solid rgba(255,214,102,.25);border-top-color:#ffd666;animation:pf-av-spin .8s linear infinite}
 @keyframes pf-av-spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.pf-av-loading>i{animation-duration:2.4s}}
+
+/* Only the selected character mounts a 3D canvas. Keep the portrait visible while it loads. */
+.pf-box .pf-pre button.pf-view3d,.pf-box .pf-hero button.pf-view3d,.shoppre button.pf-view3d {
+  display:grid;place-items:center;position:relative;width:auto;min-width:0;min-height:0;padding:0;
+  border:0;background:none;box-shadow:none;border-radius:50%;cursor:zoom-in;
+}
+.pf-view3d::after {
+  content:'3D';position:absolute;bottom:-2px;right:-5px;background:#21213b;color:#ffdf95;
+  font:750 10px/1 system-ui;padding:2px 4px;border:1px solid #e2c180;border-radius:8px;
+}
+.pf-model {
+  margin:auto;padding:14px;box-sizing:border-box;width:min(94vw,448px);max-height:94vh;max-height:94dvh;
+  border-radius:22px;border:1px solid #464665;background:#13172d;color:white;text-align:center;
+  box-shadow:0 16px 58px #0008;font-family:Inter,system-ui,sans-serif;
+}
+.pf-model::backdrop {background:#050716dd}
+.pf-model-title {display:flex;justify-content:space-between;align-items:center;padding-left:10px;font-size:19px}
+.pf-model button,.avbig .av-view {font:600 13px/1.2 system-ui;min-height:42px;padding:8px 12px;background:#303753;border:0;color:white;box-shadow:none;border-radius:13px;cursor:pointer}
+.pf-model .pf-model-close {border-radius:50%;width:42px;padding:0;font:24px system-ui}
+.pf-model-stage {position:relative;display:grid;place-items:center;width:min(100%,max(150px,calc(92vh - 166px)));width:min(100%,max(150px,calc(92dvh - 166px)));aspect-ratio:1;margin:auto;background:radial-gradient(ellipse,#485478,transparent 70%)}
+.pf-model-stage::before {content:'';position:absolute;inset:84% 18% 3%;background:radial-gradient(ellipse,#090a1d,transparent 70%)}
+.pf-model canvas {position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;visibility:hidden}
+.pf-model.ready canvas {visibility:visible}
+.pf-model.ready .pf-av {display:none}
+.pf-model small {display:block;color:#bcc2db;font-size:13px;margin-bottom:12px}
+.pf-model-controls {display:none;gap:5px}
+.pf-model.ready .pf-model-controls {display:flex}
+.pf-model-controls button {flex:1;padding-inline:5px;transition:none}
+.pf-model-controls button[aria-pressed=true] {background:#ffdf95;color:#19152a}
+@media(max-width:380px){.pf-hero .pf-view3d .pf-av{width:64px;height:64px;--ring-pad:4.8px!important}}

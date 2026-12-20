@@ -1,0 +1,712 @@
+// Parametric sculpts in local art units. Bake by joint and material for the existing glTF rig.
+'use strict';
+const { GlbBuilder } = require('../glb');
+const { createChibiRig, addStandardAnimations } = require('../rig');
+module.exports = function sculpts(T) {
+  function bind(o, joint) {
+    o.userData.joint = joint;
+    return o;
+  }
+  function limb(p, side, part) {
+    return bind(mirror(p, side), part + (side > 0 ? 'L' : 'R'));
+  }
+  const V = T.Vector3,
+    pi = Math.PI,
+    sides = [-1, 1],
+    tau = 2 * pi;
+  function add(p, o, x = 0, y = 0, z = 0) {
+    o.position.set(x, y, z);
+    p.add(o);
+    return o;
+  }
+  const group = (p, ...a) => add(p, new T.Group(), ...a);
+  const material = (color, metalness = 0, roughness = 0.7) =>
+    new T.MeshStandardMaterial({ color, metalness, roughness });
+  const ink = (color) => new T.MeshBasicMaterial({ color });
+  const cache = {};
+  function mesh(p, geo, m, ...a) {
+    let o = new T.Mesh(geo, m.isMaterial ? m : (cache[m] ??= material(m)));
+    return add(p, o, ...a);
+  }
+  const spheres = [8, 12, 18, 32].map((u) => new T.SphereGeometry(1, u, Math.round(u * 0.67)));
+  function ball(p, m, x, y, z, w, h = w, d = w, r = 0) {
+    const size = Math.max(w, h, d);
+    let o = mesh(p, spheres[size < 0.056 ? 0 : size < 0.16 ? 1 : size < 0.37 ? 2 : 3], m, x, y, z);
+    o.scale.set(w, h, d);
+    o.rotation.z = r;
+    return o;
+  }
+  function shape(p, m, pts, d = 0.04, b = 0.01, z = 0, warp = 0) {
+    const s = new T.Shape();
+    s.moveTo(...pts[0]);
+    for (const a of pts.slice(1))
+      if (a.length === 2) s.lineTo(...a);
+      else if (a.length === 4) s.quadraticCurveTo(...a);
+      else s.bezierCurveTo(...a);
+    s.closePath();
+    let geo = new T.ExtrudeGeometry(s, {
+      depth: d,
+      bevelSize: b,
+      bevelThickness: b,
+      bevelSegments: 2,
+      curveSegments: 6,
+    });
+    if (warp) {
+      const v = geo.attributes.position;
+      for (let i = 0; i < v.count; i++) v.setZ(i, v.getZ(i) - warp * v.getX(i) ** 2);
+      geo.computeVertexNormals();
+    }
+    return mesh(p, geo, m, 0, 0, z - d / 2);
+  }
+  function sweep(p, m, pts, segments = pts.length * 4, n = 12) {
+    const curve = new T.CatmullRomCurve3(
+      pts.map((a) => new V(...a.slice(0, 3))),
+      false,
+      'catmullrom',
+    );
+    const radius = new T.CatmullRomCurve3(
+      pts.map((a) => new V(a[3], a[4] ?? a[3], 0)),
+      false,
+      'catmullrom',
+    );
+    const geo = new T.BufferGeometry(),
+      index = [],
+      pos = [];
+    let side = new V(0, 0, 1);
+    for (let i = 0; i <= segments; i++) {
+      const t = i / segments,
+        center = curve.getPoint(t),
+        axis = curve.getTangent(t),
+        r = radius.getPoint(t);
+      if (Math.abs(side.dot(axis)) > 0.999) side.set(1, 0, 0);
+      const normal = side.clone().cross(axis).normalize();
+      side = axis.clone().cross(normal).normalize();
+      for (let j = 0; j < n; j++) {
+        const a = (j / n) * tau,
+          q = center
+            .clone()
+            .addScaledVector(normal, Math.max(0.0001, r.x) * Math.cos(a))
+            .addScaledVector(side, Math.max(0.0001, r.y) * Math.sin(a));
+        pos.push(q.x, q.y, q.z);
+        if (i) {
+          const k = i * n + j,
+            l = i * n + ((j + 1) % n);
+          index.push(k - n, l - n, k, l - n, l, k);
+        }
+      }
+    }
+    geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+    geo.setIndex(index);
+    geo.computeVertexNormals();
+    return mesh(p, geo, m);
+  }
+  function line(p, m, r, ...a) {
+    return mesh(p, new T.TubeGeometry(new T.CatmullRomCurve3(a.map((t) => new V(...t))), a.length * 2, r, 6, false), m);
+  }
+  function mirror(p, s) {
+    let q = group(p);
+    q.scale.x = s;
+    return q;
+  }
+  function tor(p, m, x, y, z, r, w, flat = false) {
+    let o = mesh(p, new T.TorusGeometry(r, w, r < 0.06 ? 5 : 8, r < 0.06 ? 14 : 32), m, x, y, z);
+    if (flat) o.rotation.x = pi / 2;
+    return o;
+  }
+  const gold = material(0xffb437, 0.52, 0.28),
+    honey = material(0xffda6b, 0.39, 0.26),
+    spark = ink(0xfffdf0);
+  function star(p, m, x, y, z, r, n = 4) {
+    let a = [];
+    for (let i = 0; i < n * 2; i++) {
+      let t = (i * pi) / n,
+        l = i % 2 ? r * 0.41 : r;
+      a.push([Math.sin(t) * l, Math.cos(t) * l]);
+    }
+    return shape(group(p, x, y, z), m, a, 0.012, 0.004);
+  }
+  function fox() {
+    const p = new T.Group(),
+      orange = 0xf06618,
+      light = 0xff8921,
+      cream = 0xffefc8,
+      coffee = 0x50212a,
+      brown = 0x321720,
+      teal = 0x00988e,
+      aqua = 0x1fd9b2,
+      rose = 0xff8a72;
+    // brush
+    const tail = bind(group(p), 'tail'),
+      left = bind(group(p), 'armL'),
+      right = bind(group(p), 'armR');
+    sweep(tail, orange, [
+      [0, 0.44, -0.21, 0.04],
+      [0.38, 0.34, -0.37, 0.18],
+      [0.77, 0.42, -0.35, 0.29],
+      [1, 0.68, -0.32, 0.315],
+      [1.06, 0.98, -0.31, 0.245],
+      [1.06, 1.09, -0.32, 0],
+    ]);
+    sweep(tail, cream, [
+      [0.97, 0.67, -0.32, 0],
+      [1.04, 0.87, -0.31, 0.283],
+      [1.02, 1.13, -0.3, 0.225],
+      [1.02, 1.37, -0.3, 0.098],
+      [1.1, 1.52, -0.28, 0],
+    ]);
+    sweep(tail, cream, [
+      [1.12, 0.84, -0.25, 0.038],
+      [1.207, 1.04, -0.28, 0.084],
+      [1.302, 1.21, -0.32, 0],
+    ]);
+    sweep(tail, cream, [
+      [0.97, 0.99, -0.09, 0.08],
+      [1.12, 0.88, -0.072, 0.07],
+      [1.2, 0.73, -0.062, 0],
+    ]);
+    ball(p, orange, 0, 0.585, 0, 0.402, 0.465, 0.341);
+    ball(p, cream, 0, 0.562, 0.171, 0.313, 0.38, 0.203);
+    for (let s of sides) {
+      const q = limb(p, s, 'leg');
+      ball(q, orange, 0.21, 0.265, 0, 0.173, 0.224, 0.17, 0.2);
+      ball(q, coffee, 0.239, 0.151, 0.043, 0.171, 0.157, 0.221);
+      ball(q, coffee, 0.25, 0.129, 0.144, 0.174, 0.13, 0.173);
+      for (let k of [-1, 0, 1])
+        ball(q, 0x733431, 0.25 + 0.077 * k, 0.117, 0.258 - 0.021 * Math.abs(k), 0.075, 0.073, 0.062);
+    }
+    ball(left, orange, 0.385, 0.642, 0, 0.156, 0.263, 0.15, 0.48);
+    ball(left, coffee, 0.46, 0.505, 0.114, 0.151, 0.178, 0.155, 0.4);
+    ball(right, orange, -0.409, 0.735, 0.059, 0.165, 0.282, 0.176, 0.96);
+    const paw = group(right, -0.605, 0.89, 0.29);
+    paw.rotation.z = 0.32;
+    ball(paw, coffee, 0, 0, 0, 0.174, 0.166, 0.138);
+    for (let j of [-1, 0, 1]) {
+      let x = j * 0.106,
+        y = 0.132 - Math.abs(j) * 0.042;
+      ball(paw, coffee, x, y, 0, 0.079, 0.098, 0.099, -j * 0.37);
+      ball(paw, rose, x, y + 0.01, 0.089, 0.035, 0.046, 0.019, -j * 0.37);
+    }
+    ball(paw, rose, 0, -0.025, 0.125, 0.086, 0.068, 0.022);
+    // scarf
+    sweep(p, teal, [
+      [0.18, 0.855, 0, 0.05],
+      [0.423, 0.82, -0.06, 0.113, 0.066],
+      [0.59, 0.718, -0.081, 0.116, 0.043],
+      [0.796, 0.748, -0.142, 0.014, 0.006],
+    ]);
+    tor(p, teal, 0, 0.882, 0, 0.362, 0.109, true).scale.y = 0.95;
+    tor(p, aqua, 0, 0.84, 0, 0.367, 0.09, true).scale.z = 0.55;
+    shape(
+      p,
+      teal,
+      [
+        [-0.235, 0.835],
+        [0.235, 0.835],
+        [0.094, 0.589],
+        [0.058, 0.53, 0.006, 0.577],
+        [-0.235, 0.835],
+      ],
+      0.058,
+      0.023,
+      0.409,
+      0.88,
+    );
+    ball(p, gold, 0.05, 0.74, 0.474, 0.105, 0.105, 0.046);
+    ball(p, 0x156355, 0.05, 0.74, 0.511, 0.081, 0.081, 0.024);
+    star(p, honey, 0.05, 0.74, 0.541, 0.068);
+    const h = group(p, 0, 1.413, 0.03);
+    h.rotation.z = -0.099;
+    bind(h, 'head');
+    for (let s of sides) {
+      let q = mirror(h, s);
+      let ear = group(q, 0.422, 0.279, -0.07);
+      ear.rotation.z = -0.27;
+      ear.rotation.y = 0.36;
+      ear.rotation.x = -0.22;
+      bind(ear, s > 0 ? 'earL' : 'earR');
+      shape(
+        ear,
+        orange,
+        [
+          [-0.252, 0.023],
+          [-0.25, 0.254, -0.108, 0.498, 0.031, 0.65],
+          [0.076, 0.71, 0.109, 0.65],
+          [0.269, 0.23, 0.215, 0.07, 0.154, -0.059],
+          [-0.14, -0.086],
+        ],
+        0.197,
+        0.047,
+      );
+      shape(
+        ear,
+        coffee,
+        [
+          [-0.219, 0.085],
+          [-0.2, 0.248, -0.062, 0.46, 0.051, 0.596],
+          [0.086, 0.64, 0.101, 0.57],
+          [0.188, 0.23, 0.16, 0.098, 0.121, 0.03],
+        ],
+        0.04,
+        0.021,
+        0.131,
+      );
+      shape(
+        ear,
+        rose,
+        [
+          [-0.16, 0.09],
+          [-0.1, 0.25, 0.049, 0.46],
+          [0.073, 0.49, 0.08, 0.44],
+          [0.136, 0.26, 0.103, 0.1, 0.081, 0.065],
+        ],
+        0.028,
+        0.016,
+        0.167,
+      );
+      ball(ear, cream, -0.05, 0.145, 0.199, 0.09, 0.166, 0.042, -0.65);
+      for (let piece of ear.children.slice(0, 3)) {
+        let v = piece.geometry.attributes.position;
+        for (let a = 0; a < v.count; a++) {
+          let y = v.getY(a),
+            x = v.getX(a),
+            z = v.getZ(a) + piece.position.z;
+          v.setZ(a, z * (1.09 - 0.51 * y) + 0.85 * x * x - 0.17 * y * y - piece.position.z);
+        }
+        piece.geometry.computeVertexNormals();
+      }
+    }
+    ball(h, orange, 0, 0, 0, 0.703, 0.579, 0.532);
+    ball(h, cream, 0, -0.206, 0.078, 0.635, 0.357, 0.481);
+    for (let s of sides) {
+      let q = mirror(h, s);
+      sweep(q, cream, [
+        [0.23, -0.241, 0.268, 0.11, 0.15],
+        [0.455, -0.236, 0.226, 0.197, 0.226],
+        [0.68, -0.182, 0.142, 0.112, 0.11],
+        [0.855, -0.085, 0.074, 0],
+      ]);
+      sweep(q, cream, [
+        [0.411, -0.28, 0.16, 0.16],
+        [0.579, -0.342, 0.102, 0.098],
+        [0.75, -0.346, 0.019, 0],
+      ]);
+      sweep(q, orange, [
+        [0.498, -0.014, 0.041, 0.201],
+        [0.67, -0.025, 0.021, 0.115],
+        [0.812, 0.032, -0.016, 0],
+      ]);
+      ball(q, 0xffa183, 0.448, -0.199, 0.462, 0.085, 0.048, 0.027, 0.19).rotation.y = 0.36;
+      for (let i = 0; i < 2; i++)
+        ball(q, cream, 0.422 + i * 0.043, -0.198, 0.499 - i * 0.017, 0.009, 0.026, 0.01, -0.45);
+      const e = group(q, 0.281, -0.022, 0.486);
+      e.rotation.y = 0.32;
+      bind(e, s > 0 ? 'eyeL' : 'eyeR');
+      ball(e, brown, 0, 0, 0, 0.141, 0.179, 0.062);
+      ball(e, 0x983816, 0, -0.013, 0.022, 0.123, 0.151, 0.055);
+      ball(e, 0xffa529, 0, -0.044, 0.032, 0.105, 0.116, 0.051);
+      ball(e, material(0x190f22, 0, 0.27), 0, 0.018, 0.037, 0.114, 0.13, 0.063);
+      ball(e, spark, -s * 0.046, 0.086, 0.093, 0.044, 0.044, 0.015);
+      ball(e, spark, s * 0.061, -0.066, 0.087, 0.019, 0.019, 0.01);
+      sweep(q, cream, [
+        [0.159, 0.194, 0.493, 0],
+        [0.236, 0.24 + (s > 0 ? 0.025 : 0), 0.46, 0.039, 0.021],
+        [0.338, 0.218, 0.407, 0],
+      ]);
+    }
+    ball(h, cream, 0, -0.198, 0.48, 0.211, 0.145, 0.111);
+    ball(h, brown, 0, -0.144, 0.586, 0.076, 0.048, 0.036);
+    ball(h, spark, -0.021, -0.129, 0.619, 0.018, 0.008, 0.005);
+    ball(h, 0x682130, 0, -0.254, 0.574, 0.08, 0.078, 0.016);
+    ball(h, 0xff8282, 0, -0.279, 0.584, 0.054, 0.044, 0.01);
+    for (let s of sides)
+      line(h, brown, 0.012, [0, -0.187, 0.594], [0.057 * s, -0.225, 0.592], [0.113 * s, -0.2, 0.581]);
+    sweep(h, orange, [
+      [-0.2, 0.47, 0.096, 0.066],
+      [-0.068, 0.531, 0.104, 0.118],
+      [0.175, 0.654, 0.115, 0],
+    ]);
+    sweep(h, light, [
+      [-0.087, 0.485, 0.182, 0.05],
+      [0.082, 0.534, 0.183, 0.072],
+      [0.26, 0.586, 0.152, 0],
+    ]);
+    return p;
+  }
+  function samurai() {
+    let p = new T.Group();
+    const navy = material(0x1f2854, 0.31, 0.32),
+      black = material(0x101329, 0.25, 0.42),
+      blue = material(0x384b83, 0.33, 0.34),
+      red = material(0xc41630, 0.15, 0.35),
+      silk = 0xff3541;
+    const plates = (par, m, x, y, z, w, h, slope = 0, warp = 0.6) => {
+      const q = group(par, x, y, z);
+      q.rotation.z = slope;
+      shape(
+        q,
+        m,
+        [
+          [-w * 0.89, h],
+          [w * 0.89, h],
+          [w, 0],
+          [0, -h * 0.28, -w, 0],
+        ],
+        0.052,
+        0.014,
+        0,
+        warp,
+      );
+      return q;
+    };
+    for (let s of sides) {
+      const q = limb(p, s, 'leg');
+      ball(q, black, 0.244, 0.328, 0, 0.164, 0.23, 0.17, 0.49);
+      ball(q, navy, 0.281, 0.174, 0.062, 0.164, 0.158, 0.208);
+      ball(q, black, 0.304, 0.098, 0.125, 0.185, 0.097, 0.24);
+      ball(q, blue, 0.318, 0.135, 0.235, 0.163, 0.095, 0.14);
+      ball(q, gold, 0.276, 0.228, 0.267, 0.088, 0.065, 0.02);
+    }
+    ball(p, black, 0, 0.68, 0, 0.421, 0.434, 0.328);
+    const back = group(p, 0, 0, 0);
+    back.rotation.y = pi;
+    for (let i = 0; i < 3; i++) plates(back, navy, 0, 0.592 + i * 0.108, 0.321, 0.303 + i * 0.021, 0.12, 0, 1.13);
+    star(back, gold, 0, 0.735, 0.373, 0.097);
+    for (let s of sides) plates(back, navy, s * 0.18, 0.266, 0.26, 0.185, 0.209, s * 0.18, 0.37);
+    ball(back, gold, 0, 0.56, 0.351, 0.079, 0.061, 0.036);
+    for (let i = 0; i < 3; i++) {
+      let a = plates(p, i === 2 ? blue : navy, 0, 0.582 + i * 0.109, 0.325, 0.298 + i * 0.031, 0.12, 0, 1.26);
+      line(a, i === 2 ? honey : gold, 0.012, [-0.284, 0.036, -0.06], [0, 0.008, 0.046], [0.284, 0.036, -0.06]);
+    }
+    tor(p, red, 0, 0.553, 0, 0.36, 0.065, true).scale.y = 0.91;
+    plates(p, black, 0, 0.508, 0.363, 0.16, 0.097, 0, 1);
+    ball(p, gold, 0, 0.551, 0.403, 0.099, 0.099, 0.032);
+    ball(p, red, 0, 0.551, 0.435, 0.067, 0.067, 0.021);
+    for (let s of sides) {
+      let q = mirror(p, s);
+      for (let i = 0; i < 3; i++) {
+        let a = plates(
+          q,
+          i === 0 ? blue : navy,
+          0.227 - i * 0.013,
+          0.274 + 0.076 * i,
+          0.303,
+          0.191 - 0.012 * i,
+          0.074,
+          0.227,
+          0.6,
+        );
+        for (let k of [-1, 1]) ball(a, i === 0 ? gold : red, k * 0.115, 0.03, 0.028, 0.016);
+      }
+      q = limb(p, s, 'arm');
+      ball(q, black, 0.446, 0.715, 0, 0.16, 0.222, 0.172, 0.54);
+      for (let i = 0; i < 3; i++) {
+        let a = plates(q, i === 2 ? red : navy, 0.516 - i * 0.037, 0.669 + i * 0.086, 0.149, 0.19, 0.112, 0.125, 0.61);
+        line(a, gold, 0.011, [-0.18, 0.01, 0.018], [0, -0.008, 0.038], [0.18, 0.01, 0.018]);
+        for (let k of [-1, 1]) ball(a, honey, k * 0.119, 0.061, 0.027, 0.019);
+      }
+      ball(q, navy, 0.548, 0.543, 0.173, 0.148, 0.16, 0.147);
+      ball(q, black, 0.558, 0.524, 0.298, 0.132, 0.122, 0.125);
+      for (let i = 0; i < 3; i++) ball(q, blue, 0.497 + i * 0.057, 0.517, 0.395, 0.034, 0.059, 0.029);
+    }
+    const sash = bind(group(p), 'tail'),
+      right = bind(group(p), 'armR');
+    sweep(sash, red, [
+      [0.02, 0.95, -0.31, 0.047],
+      [0.433, 1, -0.398, 0.108, 0.049],
+      [0.86, 0.764, -0.372, 0.134, 0.04],
+      [1.119, 0.737, -0.25, 0.097, 0.033],
+      [1.33, 0.866, -0.213, 0],
+    ]);
+    sweep(sash, silk, [
+      [0.24, 0.943, -0.32, 0.059],
+      [0.645, 0.783, -0.361, 0.078, 0.041],
+      [0.967, 0.523, -0.338, 0.064, 0.03],
+      [1.201, 0.505, -0.308, 0],
+    ]);
+    tor(p, red, 0, 0.954, 0, 0.391, 0.112, true);
+    tor(p, silk, 0, 0.928, 0, 0.433, 0.068, true).scale.z = 0.64;
+    const h = group(p, 0, 1.456, 0.039);
+    bind(h, 'head');
+    ball(h, black, 0, 0.023, 0, 0.651, 0.588, 0.514);
+    // helmet lamellae
+    for (let i = 0; i < 3; i++) {
+      let y = -0.464 + 0.147 * i,
+        w = 0.787 - i * 0.056;
+      ball(h, navy, 0, y, -0.224, w, 0.134, 0.483);
+      let band = tor(h, i ? red : gold, 0, y - 0.02, -0.224, w, 0.016, true);
+      band.scale.y = 0.483 / w;
+      for (let a of [-0.59, -0.24, 0.24, 0.59])
+        ball(h, gold, Math.sin(a) * w, y + 0.032, -0.224 - Math.cos(a) * 0.475, 0.022);
+      for (let s of sides) {
+        let q = mirror(h, s);
+        let a = plates(q, i == 2 ? blue : navy, w - 0.154, y, 0.197, 0.172, 0.174, 0.174, 0.5);
+        line(a, i === 0 ? gold : 0xab1534, 0.016, [-0.155, 0.007, 0.029], [0, -0.008, 0.042], [0.164, 0.009, 0.024]);
+        for (let j of [-1, 1]) ball(a, gold, j * 0.079, 0.065, 0.03, 0.018);
+      }
+    }
+    ball(h, 0x0d0b20, 0, -0.068, 0.239, 0.542, 0.435, 0.323);
+    for (let s of sides) {
+      const q = mirror(h, s);
+      shape(
+        q,
+        0xed4017,
+        [
+          [0.068, -0.138],
+          [0.421, -0.005],
+          [0.366, -0.136, 0.268, -0.193, 0.142, -0.18],
+        ],
+        0.02,
+        0.016,
+        0.571,
+        0.8,
+      );
+      shape(
+        q,
+        ink(0xffec8f),
+        [
+          [0.091, -0.138],
+          [0.409, -0.018],
+          [0.32, -0.178, 0.229, -0.194, 0.132, -0.166],
+        ],
+        0.022,
+        0.006,
+        0.594,
+        0.8,
+      );
+      shape(
+        q,
+        navy,
+        [
+          [0.044, -0.083],
+          [0.483, 0.098],
+          [0.435, 0.028],
+          [0.075, -0.119],
+        ],
+        0.02,
+        0.011,
+        0.587,
+        0.79,
+      );
+      shape(
+        q,
+        blue,
+        [
+          [0, -0.489],
+          [0, -0.211],
+          [0.155, -0.263],
+          [0.48, -0.158],
+          [0.429, -0.381],
+          [0.231, -0.494],
+        ],
+        0.057,
+        0.018,
+        0.54,
+        0.89,
+      );
+      for (let i = 0; i < 3; i++)
+        line(
+          q,
+          black,
+          0.016,
+          [0.073, -0.303 - i * 0.06, 0.578],
+          [0.284 - i * 0.029, -0.252 - i * 0.063, 0.515 + i * 0.01],
+        );
+      line(q, gold, 0.015, [0, -0.211, 0.588], [0.139, -0.249, 0.57], [0.442, -0.161, 0.405]);
+    }
+    ball(h, navy, 0, 0.158, -0.013, 0.727, 0.565, 0.601);
+    for (let i = -7; i <= 7; i++) {
+      let a = (i * tau) / 15;
+      const path = Array.from({ length: 13 }, (_, k) => {
+        let t = (k / 12) * 1.575;
+        return [0.727 * Math.sin(a) * Math.sin(t), 0.16 + 0.56 * Math.cos(t), -0.013 + 0.6 * Math.cos(a) * Math.sin(t)];
+      });
+      line(h, i === 0 ? gold : blue, 0.019, ...path);
+    }
+    ball(h, black, 0, 0.129, 0.081, 0.799, 0.093, 0.63);
+    tor(h, gold, 0, 0.129, 0.081, 0.779, 0.025, true).scale.y = 0.804;
+    ball(h, red, 0, 0.135, 0.076, 0.76, 0.059, 0.624);
+    ball(h, navy, 0, 0.164, 0.068, 0.781, 0.053, 0.645);
+    ball(h, gold, 0, 0.707, 0, 0.173, 0.052, 0.158);
+    ball(h, black, 0, 0.765, 0, 0.102, 0.054, 0.1);
+    // crescent crest
+    for (let s of sides) {
+      const q = mirror(h, s);
+      shape(
+        q,
+        gold,
+        [
+          [-0.019, 0.159],
+          [0.308, 0.147, 0.656, 0.337, 0.819, 0.843],
+          [0.622, 0.605, 0.367, 0.403, 0, 0.397],
+        ],
+        0.093,
+        0.018,
+        0.656,
+        0.35,
+      );
+      shape(
+        q,
+        honey,
+        [
+          [0, 0.161],
+          [0.333, 0.165, 0.657, 0.377, 0.803, 0.803],
+          [0.568, 0.417, 0.338, 0.293, 0, 0.278],
+        ],
+        0.009,
+        0.002,
+        0.724,
+        0.35,
+      );
+    }
+    ball(h, gold, 0, 0.316, 0.708, 0.205, 0.205, 0.07);
+    ball(h, red, 0, 0.316, 0.758, 0.16, 0.16, 0.049);
+    star(h, honey, 0, 0.316, 0.815, 0.108);
+    // katana
+    let k = group(right, -0.59, 0.541, 0.354);
+    k.rotation.z = 0.49;
+    bind(k, 'handSocketR');
+    line(k, black, 0.05, [0, -0.359, 0], [0, 0.19, 0]);
+    for (let j = -4; j <= 1; j++) ball(k, gold, 0, j * 0.065, 0.046, 0.021, 0.029, 0.01);
+    ball(k, gold, 0, -0.353, 0, 0.061, 0.049, 0.061);
+    ball(k, gold, 0, 0.187, 0, 0.151, 0.035, 0.136);
+    ball(k, red, 0, 0.214, 0, 0.096, 0.036, 0.081);
+    shape(
+      k,
+      material(0x9ce8ff, 0.39, 0.26),
+      [
+        [-0.052, 0.22],
+        [-0.047, 1.042, 0.069, 1.523],
+        [0.144, 1.649],
+        [0.064, 1.012, 0.056, 0.22],
+      ],
+      0.028,
+      0.009,
+    );
+    shape(
+      k,
+      ink(0xf0ffff),
+      [
+        [-0.053, 0.23],
+        [-0.051, 1.043, 0.068, 1.525],
+        [0.144, 1.649],
+        [0.003, 1.078, -0.01, 0.23],
+      ],
+      0.006,
+      0.002,
+      0.026,
+    );
+    ball(right, black, -0.56, 0.527, 0.388, 0.127, 0.114, 0.101);
+    for (let i = 0; i < 3; i++)
+      ball(right, blue, -0.621 + 0.023 * i, 0.57 - 0.047 * i, 0.466, 0.072, 0.027, 0.026, 0.41);
+    return p;
+  }
+
+  // Flatten each rigid part in its bone's coordinate system. Mirrored faces need
+  // reversed winding. Weld shared bevel vertices while preserving hard normals.
+  function bake(builder, rig, root, scale, local = false) {
+    root.scale.setScalar(scale);
+    root.updateMatrixWorld(true);
+    const objects = new Map(),
+      materials = new Map();
+    const pivots = [];
+    // A joint's global home position is the sum of rest translations along its chain.
+    function locate(i, origin) {
+      const node = builder.nodes[i];
+      const pos = origin.clone().add(new V(...(node.translation || [])));
+      pivots[i] = pos;
+      for (const child of node.children || []) locate(child, pos);
+    }
+    if (!local) locate(rig.root, new V());
+    root.traverse((o) => {
+      const joint = o.userData.joint;
+      if (!local && joint && rig[joint] === undefined) {
+        const pos = o.getWorldPosition(new V());
+        rig[joint] = builder.addNode({
+          parent: rig.head,
+          name: joint,
+          translation: pos.clone().sub(pivots[rig.head]).toArray(),
+        });
+        pivots[rig[joint]] = pos;
+      }
+      if (!o.isMesh) return;
+      let parent = o;
+      while (parent && !parent.userData.joint) parent = parent.parent;
+      const node = rig[parent?.userData.joint || 'torso'];
+      if (node === undefined) throw Error('Unknown joint');
+      if (local) pivots[node] ??= new V();
+      const m = o.material,
+        color = '#' + m.color.getHexString();
+      const key = [color, m.metalness, m.roughness].join(':');
+      if (!materials.has(key))
+        materials.set(
+          key,
+          builder.addMaterial({
+            name: 'Finish_' + m.color.getHexString(),
+            color: m.isMeshBasicMaterial ? '#000000' : color,
+            emissive: m.isMeshBasicMaterial ? color : null,
+            metallic: m.metalness,
+            roughness: m.roughness,
+          }),
+        );
+      if (!objects.has(node)) objects.set(node, new Map());
+      const batches = objects.get(node);
+      if (!batches.has(key))
+        batches.set(key, { material: materials.get(key), mesh: { positions: [], normals: [], indices: [] } });
+      const mesh = batches.get(key).mesh;
+      const geo = o.geometry.clone().applyMatrix4(o.matrixWorld);
+      const { position, normal } = geo.attributes,
+        flip = o.matrixWorld.determinant() < 0;
+      const remap = [],
+        seen = new Map();
+      for (let j = 0; j < position.count; j++) {
+        const pos = new V().fromBufferAttribute(position, j).sub(pivots[node]);
+        const n = new V().fromBufferAttribute(normal, j).normalize();
+        const hash = [...pos, ...n].map((v) => Math.round(v * 1e6)).join();
+        if (!seen.has(hash)) {
+          seen.set(hash, mesh.positions.length / 3);
+          mesh.positions.push(...pos);
+          mesh.normals.push(...n);
+        }
+        remap.push(seen.get(hash));
+      }
+      const idx = geo.index ? Array.from(geo.index.array, (j) => remap[j]) : remap;
+      for (let j = 0; j < idx.length; j += 3) {
+        const a = idx[j],
+          b = idx[j + 1],
+          c = idx[j + 2];
+        if (a !== b && b !== c && c !== a) mesh.indices.push(a, flip ? c : b, flip ? b : c);
+      }
+    });
+    for (const [i, batches] of objects)
+      builder.nodes[i].mesh = builder.addMesh(builder.nodes[i].name + 'Art', [...batches.values()]);
+  }
+  function build(id) {
+    const warrior = id === 'samurai';
+    const name = warrior ? 'Samurai' : 'Fox';
+    const builder = new GlbBuilder('Avatar_' + name);
+    const rig = createChibiRig(builder, {
+      hipsY: 0.2,
+      torsoY: 0,
+      headY: 0.275,
+      armPosL: [0.17, 0.18, 0],
+      armPosR: [-0.17, 0.18, 0],
+      legPosL: [0.103, 0, 0],
+      legPosR: [-0.103, 0, 0],
+      tailPos: warrior ? [0, 0.275, -0.155] : [0, 0.02, -0.105],
+      accessoryY: warrior ? 0.391 : 0.29,
+      handSocketOffset: warrior ? [0.125, -0.1095, 0.177] : [0.06, -0.128, 0.057],
+    });
+    if (!warrior) builder.nodes[rig.handSocketR].translation = [-0.1325, 0.065, 0.145];
+    bake(builder, rig, warrior ? samurai() : fox(), 0.5);
+    addStandardAnimations(builder, rig, { hasTail: true, tailWagAmp: warrior ? 0.1 : 0.2 });
+    return { builder, meta: { id, name, tier: warrior ? 'legendary' : 'free', height: warrior ? 1.17 : 1.21 } };
+  }
+  function decorate(builder, id) {
+    if (id === 'fox' || id === 'samurai') return;
+    const root = new T.Group();
+    require('./details')({ group, mirror, ball, star, line, tor, sweep, ink, bind, gold, honey }, id, root);
+    const rig = Object.fromEntries(builder.nodes.map((n, i) => [n.name, i]));
+    bake(builder, rig, root, 1, true);
+  }
+  return { decorate, buildFox: () => build('fox'), buildSamurai: () => build('samurai') };
+};

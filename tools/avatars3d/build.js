@@ -7,7 +7,7 @@ const fs = require('fs');
 const path = require('path');
 const { validateGLB } = require('./glb');
 const { buildCat } = require('./models/cat');
-const { buildFox } = require('./models/fox');
+
 const { buildRobot } = require('./models/robot');
 const { buildDragon } = require('./models/dragon');
 const { buildPhoenix } = require('./models/phoenix');
@@ -16,27 +16,32 @@ const { buildDog, buildBear, buildPanda, buildRabbit, buildPig, buildMouse } = r
 const { buildLion, buildTiger, buildKoala, buildMonkey, buildElephant, buildCow } = require('./models/animals-wild');
 const { buildFrog, buildOwl, buildPenguin, buildChicken, buildDino, buildUnicorn } = require('./models/animals-critters');
 const { buildAlien, buildGhost, buildWizard, buildNinja } = require('./models/shop-chars');
-const { buildShadowPhoenix, buildMoonWolf, buildSamurai, buildThunderTiger, buildGoldLion } = require('./models/legendaries');
+const { buildShadowPhoenix, buildMoonWolf, buildThunderTiger, buildGoldLion } = require('./models/legendaries');
 const { ACCESSORY_BUILDERS } = require('./models/accessories');
 
 const AVATAR_DIR = path.resolve(__dirname, '../../public/models/avatars');
 const ACC_DIR = path.resolve(__dirname, '../../public/models/accessories');
 
-// Exact catalog order matching lib/catalog.js (20 Free + 6 Shop + 7 Legendary = 33 avatars)
-const AVATAR_BUILDERS = [
-  // 20 Free Animals
-  buildCat, buildDog, buildFox, buildBear, buildPanda,
-  buildRabbit, buildFrog, buildLion, buildPig, buildKoala,
-  buildOwl, buildTiger, buildPenguin, buildMonkey, buildElephant,
-  buildMouse, buildChicken, buildCow, buildDino, buildUnicorn,
-  // 6 Shop / Premium Characters
-  buildDragon, buildRobot, buildAlien, buildGhost, buildWizard, buildNinja,
-  // 7 Legendary Characters
-  buildPhoenix, buildShadowPhoenix, buildMoonWolf, buildSamurai,
-  buildThunderTiger, buildGoldLion, buildReaper,
-];
+async function main() {
+  // Import the same pinned browser module on Node 18+, independent of the package's CommonJS mode.
+  const vendor = fs.readFileSync(path.resolve(__dirname, '../../public/vendor/three-0.170.0.module.min.js'));
+  const THREE = await import('data:text/javascript;base64,' + vendor.toString('base64'));
+  const { buildFox, buildSamurai, decorate } = require('./models/sculpts')(THREE);
 
-function main() {
+  // Exact catalog order matching lib/catalog.js (20 Free + 6 Shop + 7 Legendary = 33 avatars)
+  const AVATAR_BUILDERS = [
+    // 20 Free Animals
+    buildCat, buildDog, buildFox, buildBear, buildPanda,
+    buildRabbit, buildFrog, buildLion, buildPig, buildKoala,
+    buildOwl, buildTiger, buildPenguin, buildMonkey, buildElephant,
+    buildMouse, buildChicken, buildCow, buildDino, buildUnicorn,
+    // 6 Shop / Premium Characters
+    buildDragon, buildRobot, buildAlien, buildGhost, buildWizard, buildNinja,
+    // 7 Legendary Characters
+    buildPhoenix, buildShadowPhoenix, buildMoonWolf, buildSamurai,
+    buildThunderTiger, buildGoldLion, buildReaper,
+  ];
+
   fs.mkdirSync(AVATAR_DIR, { recursive: true });
   fs.mkdirSync(ACC_DIR, { recursive: true });
   const filter = process.argv.slice(2);
@@ -53,6 +58,7 @@ function main() {
   for (const buildFn of AVATAR_BUILDERS) {
     const { builder, meta } = buildFn();
     if (filter.length && !filter.includes(meta.id)) continue;
+    decorate(builder, meta.id);
     const t0 = Date.now();
     const buf = builder.toGLB();
     const stats = validateGLB(buf);
@@ -94,4 +100,4 @@ function main() {
   );
 }
 
-main();
+main().catch(error => { console.error(error.message); process.exitCode = 1; });

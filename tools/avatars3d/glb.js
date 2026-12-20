@@ -119,16 +119,17 @@ class GlbBuilder {
       if (!mesh || !mesh.positions.length || !mesh.indices.length) continue;
       const posArr = new Float32Array(mesh.positions);
       const normArr = new Float32Array(mesh.normals);
-      const uvArr = new Float32Array(mesh.uvs);
+
       const vCount = posArr.length / 3;
       const use32 = vCount > 65534;
       const idxArr = use32 ? new Uint32Array(mesh.indices) : new Uint16Array(mesh.indices);
       const posAcc = this._addAccessor(posArr, 5126, 'VEC3', 34962, true);
       const normAcc = this._addAccessor(normArr, 5126, 'VEC3', 34962, false);
-      const uvAcc = this._addAccessor(uvArr, 5126, 'VEC2', 34962, false);
+      const attributes = { POSITION: posAcc, NORMAL: normAcc };
+      if (mesh.uvs) attributes.TEXCOORD_0 = this._addAccessor(new Float32Array(mesh.uvs), 5126, 'VEC2', 34962, false);
       const idxAcc = this._addAccessor(idxArr, use32 ? 5125 : 5123, 'SCALAR', 34963, false);
       gltfPrims.push({
-        attributes: { POSITION: posAcc, NORMAL: normAcc, TEXCOORD_0: uvAcc },
+        attributes,
         indices: idxAcc,
         material,
       });

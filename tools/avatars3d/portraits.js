@@ -1,0 +1,93 @@
+// Run after build.js, outside npm run build. Render one WebP per catalog entry
+// in an isolated browser with only local assets available.
+'use strict';
+const { chromium } = require('@playwright/test');
+const fs = require('node:fs');
+const path = require('node:path');
+const root = path.resolve(__dirname, '../../public');
+const { avatars } = require('../../public/models/avatars/manifest.json');
+const destination = path.join(root, 'avatars/chibi');
+async function main() {
+  fs.mkdirSync(destination, { recursive: true });
+  const browser = await chromium.launch({
+    executablePath: process.env.CHROMIUM_PATH || undefined,
+    args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+  });
+  try {
+    const page = await browser.newPage();
+    await page.route('**/*', (route) => {
+      const file = new URL(route.request().url()).pathname;
+      if (file === '/') return route.fulfill({ contentType: 'text/html', body: '<!doctype html><canvas></canvas>' });
+      if (!/^\/(avatars3d|vendor|models\/avatars)\/[\w.-]+\.(js|glb)$/.test(file)) return route.abort();
+      return route.fulfill({ path: path.join(root, file) });
+    });
+    await page.goto('http://avatars.local/');
+    await page.evaluate(async () => {
+      const { studio, character } = await import('/avatars3d/studio.js');
+      const canvas = document.querySelector('canvas'),
+        view = studio(canvas, 512);
+      const tile = document.createElement('canvas');
+      tile.width = tile.height = 256;
+      const ctx = tile.getContext('2d');
+      const crops = {
+        // center Y, square extent (model units)
+        fox: [0.747, 0.954],
+        samurai: [0.788, 0.967],
+        frog: [0.842, 1],
+        rabbit: [0.903, 1.11],
+        ghost: [0.722, 0.82],
+        reaper: [0.95, 1.03],
+        robot: [0.854, 0.915],
+        wizard: [0.904, 1.08],
+        alien: [0.893, 1.04],
+        phoenix: [0.923, 1.065],
+        shadowphoenix: [0.929, 1.1],
+        goldlion: [0.895, 1.025],
+        lion: [0.858, 1.036],
+        ninja: [0.82, 0.826],
+        unicorn: [0.886, 0.99],
+        moonwolf: [0.92, 1.03],
+        thundertiger: [0.885, 1.014],
+      };
+      window.portrait = async ({ id, tier }) => {
+        const { scene } = await character(id);
+        view.scene.add(scene);
+        const [y, w] = crops[id] || [0.827, 0.948];
+        view.frame(0, y, w, 0.035);
+        view.draw();
+        const grad = ctx.createRadialGradient(113, 72, 4, 130, 128, 177);
+        const colors =
+          tier === 'legendary'
+            ? ['#a867ba', '#32235d']
+            : tier === 'shop'
+              ? ['#68d9ed', '#334685']
+              : ['lion', 'cat', 'tiger', 'chicken', 'bear', 'monkey', 'dog', 'pig'].includes(id)
+                ? ['#a2e9ed', '#428391']
+                : ['#bea9ee', '#594a96'];
+        grad.addColorStop(0, colors[0]);
+        grad.addColorStop(1, colors[1]);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 256, 256);
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(canvas, 0, 0, 256, 256);
+        view.scene.remove(scene);
+        scene.traverse((o) => {
+          o.geometry?.dispose();
+          o.material?.map?.dispose();
+          o.material?.dispose();
+        });
+        return tile.toDataURL('image/webp', 0.92).split(',')[1];
+      };
+    });
+    for (const avatar of avatars) {
+      const data = await page.evaluate((a) => window.portrait(a), avatar);
+      fs.writeFileSync(path.join(destination, avatar.id + '.webp'), Buffer.from(data, 'base64'));
+    }
+  } finally {
+    await browser.close();
+  }
+}
+main().catch((err) => {
+  console.error(err);
+  process.exitCode = 1;
+});

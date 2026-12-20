@@ -117,6 +117,8 @@ function makeChibiLeg({ hipHeight = 0.255, rThigh = 0.086, rAnkle = 0.068, footL
 
 // Pair of glossy 3D eyes positioned symmetrically on the chibi head front.
 function makeEyePair({ x = 0.108, y = 0.015, z = 0.232, rx = 0.048, ry = 0.054, rz = 0.032, tiltY = 0.24 } = {}) {
+  // Taller eye silhouette and a fuller dome for the catchlights.
+  rx *= 1.13; ry *= 1.24; rz *= 1.1;
   const left = transformMesh(makeSculptSphere({ rx, ry, rz, segU: 24, segV: 18 }), {
     pos: [x, y, z], rot: [0, tiltY, 0],
   });

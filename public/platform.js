@@ -116,6 +116,35 @@
     const inner = window.AvatarArt.el(key, acc);
     return el('span', { class: 'pf-av' + (bd ? ' pf-bd pf-bd-' + bd : ''), style: `--s:${size}px;--ring-pad:${Math.min(10,Math.max(1.5,size*.075))}px`, 'aria-hidden': 'true' }, inner);
   }
+  function previewButton(face, key, acc) {
+    return el('button', { type:'button', class:'pf-view3d', 'aria-label':'Preview ' + cap(key) + (acc ? ' with ' + cap(acc) : '') + ' in 3D',
+      onclick: () => previewAvatar(key, acc) }, face);
+  }
+  async function previewAvatar(key, acc = '') {
+    if (!AvatarArt.has(key) || document.querySelector('.pf-model')) return;
+    const note = el('small', { role:'status', text:'Loading 3D…' });
+    const closeButton = el('button', { type:'button', class:'pf-model-close', 'aria-label':'Close preview', text:'×' });
+    const dialog = el('dialog', { class:'pf-model', 'aria-label':cap(key) + ' preview' },
+      el('div', { class:'pf-model-title' }, el('strong', { text:cap(key) }), closeButton),
+      el('div', { class:'pf-model-stage' }, avatar(key,'',acc,156), el('canvas', { 'aria-label':cap(key) })),
+      note, el('div', { class:'pf-model-controls' }, ...['Idle','Walk','Jump','Celebrate'].map(name =>
+        el('button', { type:'button', 'data-motion':name, text:name }))));
+    document.body.append(dialog);
+    const close = () => dialog.close();
+    dialog.onclose = () => dialog.remove();
+    dialog.onclick = e => { if (e.target === dialog) close(); };
+    dialog.onkeydown = e => { e.stopPropagation(); if(e.key === 'Escape'){e.preventDefault();close();} };
+    closeButton.onclick = close;
+    dialog.showModal();
+    try {
+      const studio = await import('/avatars3d/studio.js');
+      if (!dialog.open) return;
+      await studio.preview(dialog, key, acc);
+      note.textContent = 'Drag to turn';
+    } catch {
+      note.textContent = '3D preview unavailable';
+    }
+  }
   if (!window.EmoteArt) { const s = document.createElement('script'); s.src = '/emote-art.js'; document.head.append(s); }
   const emoteArt = (k) => (window.EmoteArt?.has(k) ? window.EmoteArt.el(k, 36) : TAG[k] ? el('b', { class: 'pf-tag', text: TAG[k] }) : el('span', { class: 'pf-emo', text: EMO[k] || '🙂' }));
   function toast(text, icon) {
@@ -240,7 +269,7 @@
     const toggle = (label, hint, on, fn) => el('label', { class: 'pf-switch' }, el('span', {}, el('b', { text: label }), el('small', { text: hint })), el('input', { type: 'checkbox', checked: on ? true : undefined, onchange: (e) => fn(e.target.checked) }));
     const provider = account.provider === 'apple' ? ' Apple' : 'Google';
     modal('Your account',
-      el('section', { class: 'pf-hero' }, avatar(eq.av || 'cat', eq.bd, eq.acc, 84),
+      el('section', { class: 'pf-hero' }, previewButton(avatar(eq.av || 'cat', eq.bd, eq.acc, 84), eq.av || 'cat', eq.acc),
         el('div', { class: 'pf-who' }, nameRow, el('small', { text: 'Signed in with ' + provider })), editor),
       el('section', { class: 'pf-wpcard' }, el('div', {}, el('small', { text: 'YOUR WP' }), el('b', { class: 'pf-big', text: '🏆 ' + account.pts.toLocaleString() })),
         el('div', { class: 'pf-meter', role: 'img', 'aria-label': got + ' of ' + cap + ' WP earned today' }, el('i', { style: 'width:' + Math.round(got / cap * 100) + '%' }), el('small', { text: 'Earned today ' + got + ' / ' + cap }))),
@@ -320,13 +349,13 @@
     const card = (pre, name, sub, btn) => el('div', { class: 'pf-item' }, el('div', { class: 'pf-pre' }, pre), el('b', { text: name }), el('small', { text: sub }), btn);
     const eq = w.eq || {};
     if (shopTab === 'av') {
-      for (const k of c.avatars || window.AvatarArt.free) items.push(card(avatar(k, eq.bd, '', 48), cap(k), 'Free', el('button', { type: 'button', disabled: eq.av === k || undefined, onclick: () => shopAct('equip', { kind: 'av', key: k }), text: eq.av === k ? 'In use' : 'Use' })));
+      for (const k of c.avatars || window.AvatarArt.free) items.push(card(previewButton(avatar(k, eq.bd, '', 48), k), cap(k), 'Free', el('button', { type: 'button', disabled: eq.av === k || undefined, onclick: () => shopAct('equip', { kind: 'av', key: k }), text: eq.av === k ? 'In use' : 'Use' })));
       for (const [k, price] of Object.entries(c.av).sort((x, y) => x[1] - y[1])) { const own = w.owned.av.includes(k);
-        items.push(card(avatar(k, eq.bd, '', 48), cap(k), own ? 'Owned' : price + ' WP', own ? el('button', { type: 'button', disabled: eq.av === k || undefined, onclick: () => shopAct('equip', { kind: 'av', key: k }), text: eq.av === k ? 'In use' : 'Use' }) : el('button', { type: 'button', disabled: w.pts < price || undefined, onclick: () => shopAct('buy', { kind: 'av', key: k }), text: 'Buy · ' + price }))); }
+        items.push(card(previewButton(avatar(k, eq.bd, '', 48), k), cap(k), own ? 'Owned' : price + ' WP', own ? el('button', { type: 'button', disabled: eq.av === k || undefined, onclick: () => shopAct('equip', { kind: 'av', key: k }), text: eq.av === k ? 'In use' : 'Use' }) : el('button', { type: 'button', disabled: w.pts < price || undefined, onclick: () => shopAct('buy', { kind: 'av', key: k }), text: 'Buy · ' + price }))); }
     } else if (shopTab === 'bd' || shopTab === 'acc') {
       const kind = shopTab, cur = eq[kind];
       for (const [k, price] of Object.entries(c[kind]).sort((x, y) => x[1] - y[1])) { const own = w.owned[kind].includes(k);
-        const pre = kind === 'bd' ? avatar(eq.av || 'cat', k, eq.acc, 48) : avatar(eq.av || 'cat', eq.bd, k, 48);
+        const pre = kind === 'bd' ? avatar(eq.av || 'cat', k, eq.acc, 48) : previewButton(avatar(eq.av || 'cat', eq.bd, k, 48), eq.av || 'cat', k);
         items.push(card(pre, cap(k), own ? (cur === k ? 'Wearing' : 'Owned') : price + ' WP', own ? el('button', { type: 'button', class: 'pf-ghost', onclick: () => shopAct('equip', { kind, key: cur === k ? '' : k }), text: cur === k ? 'Take off' : 'Wear' }) : el('button', { type: 'button', disabled: w.pts < price || undefined, onclick: () => shopAct('buy', { kind, key: k }), text: 'Buy · ' + price }))); }
     } else {
       for (const [k, price] of Object.entries(c.gift).sort((x, y) => x[1] - y[1])) { const left = w.gifts[k] || 0;
@@ -385,7 +414,7 @@
     if (account) return openAccount();
     const w = wallet(), eq = st?.social?.cos[st.meId] || w?.eq || {}, me = st?.players.find(p=>p.id===st.meId);
     modal('Your Profile',
-      el('section', {class:'pf-hero'}, avatar(eq.av || 'cat', eq.bd, eq.acc, 72),
+      el('section', {class:'pf-hero'}, previewButton(avatar(eq.av || 'cat', eq.bd, eq.acc, 72), eq.av || 'cat', eq.acc),
         el('div', {class:'pf-who'}, el('b', {class:'pf-name',text:me?.name || 'Guest'}), el('small',{text:'Guest Profile'}))),
       el('p', {class:'pf-wp'}, 'Your WP: ', el('b',{text:(w?.pts || 0).toLocaleString()})),
       el('p', {class:'pf-note',text:'Guest WP and items belong to this room. Sign in to keep your collection across games.'}),
@@ -614,7 +643,7 @@
     updateRecoveryVisibility(); document.getElementById('pf-chip')?.remove(); renderDock();
     window.dispatchEvent(new Event('platform-account-change'));
   }
-  window.Platform = { openLogin, openShop, shopButton, settingsButton, botControls, optimisticBot, isPendingBot, pendingAvatar, headerNav, dealOptions, roomBar, roomSeats, clearRoom, guestOnly, needsRecovery, account: () => account, accountReady: () => !!config, refreshAccount, avatar, toast };
+  window.Platform = { previewAvatar, previewButton, openLogin, openShop, shopButton, settingsButton, botControls, optimisticBot, isPendingBot, pendingAvatar, headerNav, dealOptions, roomBar, roomSeats, clearRoom, guestOnly, needsRecovery, account: () => account, accountReady: () => !!config, refreshAccount, avatar, toast };
   // Signed in: pre-fill each game's "Your name" box with the account nickname (only when empty, never over what the player typed).
   const NAME_BOXES = '#gh-name, #lt-name, #gc-name, #player-name, #tk-name';
   function fillNames() {
