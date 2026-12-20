@@ -67,12 +67,13 @@ async function signIn(sub, provider = 'google', consent = { accepted: true, age:
     const game = require('../api/game');
     const signed = await signIn('g-crown');
     const cookie = cookieOf(signed), id = signed.j.account.id;
-    await P.earn(id, 250, rid());
-    for (const [kind, key] of [['av', 'samurai'], ['acc', 'crown'], ['bd', 'gold']]) {
+    await P.earn(id, 320, rid());
+    for (const [kind, key] of [['av', 'samurai'], ['acc', 'crown'], ['bd', 'gold'], ['table', 'tide'], ['deck', 'ember']]) {
       await P.buy(id, kind, key, rid());
       await P.equip(id, kind, key, rid());
     }
     const created = (await call(game, 'POST', { action: 'create', name: 'Sam', avatar: 'cat' }, { cookie })).j;
+    assert.deepEqual(created.wallet.eq, { table: 'tide', deck: 'ember' });
     const look = p => [p.avatar, p.acc, p.bd];
     assert.deepEqual(look(created.players[0]), ['samurai', 'crown', 'gold']);
     const guest = (await call(game, 'POST', { action: 'join', name: 'Lee', code: created.code, avatar: 'fox' })).j;
@@ -87,6 +88,7 @@ async function signIn(sub, provider = 'google', consent = { accepted: true, age:
     assert.equal((await get(created)).j.version, updated.version, 'unchanged profile does not save the room again');
     const other = (await call(game, 'POST', { action: 'create', name: 'Lee' })).j;
     const joined = (await call(game, 'POST', { action: 'join', code: other.code, name: 'Sam', avatar: 'cat' }, { cookie })).j;
+    assert.deepEqual(joined.wallet.eq, created.wallet.eq);
     assert.deepEqual(look(joined.players[1]), ['panda', 'crown', 'gold']);
   }
 

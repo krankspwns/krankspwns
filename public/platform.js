@@ -11,7 +11,7 @@
   const EMO = { laugh: '😂', wow: '😮', cry: '😢', cool: '😎', fire: '🔥', rip: '🪦', angry: '😠', think: '🤔', heart: '❤️', trophy: '🏆' };
   const TAG = { gg: 'GG', ez: 'EZ', gl: 'GL', wp: 'WP', oof: 'OOF', faster: 'FASTER LEH', aiyo: 'AIYO!', steady: 'STEADY' };
   const CLIPS = new Set(['gg', 'ez', 'gl', 'wp', 'oof', 'faster', 'aiyo', 'steady']);
-  const KIND_NAME = { av: 'Avatars', bd: 'Borders', acc: 'Accessories', gift: 'Gifts' };
+  const KIND_NAME = { av: 'Avatars', bd: 'Borders', acc: 'Accessories', gift: 'Gifts', table: 'Tables', deck: 'Cards' };
   const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1).replace(/([a-z])([A-Z])/g, '$1 $2');
 
   let accountSeat = false, roomClosed = false;
@@ -330,6 +330,9 @@
   }
 
   // ---------- shop ----------
+  function designPreview(kind, key) {
+    return el('span', { class: 'cc-swatch', ['data-cc-' + kind]: key, 'aria-hidden': 'true' });
+  }
   let shopTab = 'av';
   async function shopAct(action, extra) {
     if (busy) return; busy = true;
@@ -345,11 +348,24 @@
     const w = wallet(), c = catalog();
     if (!w || !c) return toast(account ? 'The shop opens inside a room, or after you sign in.' : 'Sign in, or join a room as a guest, to use the shop.', '🛍️');
     const scroll = overlay?.querySelector('.pf-grid')?.scrollTop || 0;
-    const tabs = el('div', { class: 'pf-tabs', role: 'tablist' }, ...Object.keys(KIND_NAME).map((k) => el('button', { type: 'button', role: 'tab', class: k === shopTab ? 'on' : '', 'aria-selected': String(k === shopTab), onclick: () => { shopTab = k; openShop(true); }, text: KIND_NAME[k] })));
+    const tabs = el('div', { class: 'pf-tabs', role: 'tablist' }, ...Object.keys(KIND_NAME).map((k) => el('button', { type: 'button', role: 'tab', class: k === shopTab ? 'on' : '', 'aria-selected': String(k === shopTab), onclick: () => { shopTab = k; openShop(); }, text: KIND_NAME[k] })));
     const items = [];
     const card = (pre, name, sub, btn) => el('div', { class: 'pf-item' }, el('div', { class: 'pf-pre' }, pre), el('b', { text: name }), el('small', { text: sub }), btn);
     const eq = w.eq || {};
-    if (shopTab === 'av') {
+    const designs = shopTab === 'table' || shopTab === 'deck';
+    if (designs) {
+      const kind = shopTab;
+      const names = { '': kind === 'table' ? 'Green Felt' : 'Classic', tide: 'Azure Tide', ember: 'Firebird', astral: 'Celestial' };
+      const tiers = { '': 'Basic', tide: 'Rare', ember: 'Epic', astral: 'Legendary' };
+      for (const [key, price] of Object.entries({ '': 0, ...c[kind] })) {
+        const own = !key || w.owned[kind]?.includes(key), using = (eq[kind] || '') === key;
+        items.push(card(designPreview(kind, key), names[key], tiers[key], el('button', {
+          type: 'button', disabled: using || (!own && w.pts < price),
+          onclick: () => shopAct(own ? 'equip' : 'buy', { kind, key }),
+          text: using ? 'In use' : own ? 'Use' : 'Buy · ' + price + ' WP',
+        })));
+      }
+    } else if (shopTab === 'av') {
       for (const k of c.avatars || window.AvatarArt.free) items.push(card(previewButton(avatar(k, eq.bd, '', 48), k), cap(k), 'Free', el('button', { type: 'button', disabled: eq.av === k || undefined, onclick: () => shopAct('equip', { kind: 'av', key: k }), text: eq.av === k ? 'In use' : 'Use' })));
       for (const [k, price] of Object.entries(c.av).sort((x, y) => x[1] - y[1])) { const own = w.owned.av.includes(k);
         items.push(card(previewButton(avatar(k, eq.bd, '', 48), k), cap(k), own ? 'Owned' : price + ' WP', own ? el('button', { type: 'button', disabled: eq.av === k || undefined, onclick: () => shopAct('equip', { kind: 'av', key: k }), text: eq.av === k ? 'In use' : 'Use' }) : el('button', { type: 'button', disabled: w.pts < price || undefined, onclick: () => shopAct('buy', { kind: 'av', key: k }), text: 'Buy · ' + price }))); }
@@ -362,7 +378,7 @@
       for (const [k, price] of Object.entries(c.gift).sort((x, y) => x[1] - y[1])) { const left = w.gifts[k] || 0;
         items.push(card(window.AvatarArt.gift(k,48), cap(k), left ? `${left} left` : `Pack of ${c.uses}`, el('button', { type: 'button', disabled: w.pts < price || undefined, onclick: () => shopAct('buy', { kind: 'gift', key: k }), text: 'Buy · ' + price }))); }
     }
-    const ov = modal('Shop', el('p', { class: 'pf-wp' }, '🏆 ', el('b', { text: String(w.pts) }), ' WP', st?.social && !w.account ? el('small', { text: ' · guest WP stay in this room only' }) : null), tabs, el('div', { class: 'pf-grid' }, ...items));
+    const ov = modal('Shop', el('p', { class: 'pf-wp' }, '🏆 ', el('b', { text: String(w.pts) }), ' WP', st?.social && !w.account ? el('small', { text: ' · guest WP stay in this room only' }) : null), tabs, designs ? el('small', { text: 'Crown Clash · Only you see your table and card designs.' }) : null, el('div', { class: designs ? 'pf-grid pf-designs' : 'pf-grid' }, ...items));
     ov.dataset.shop = '1'; const g = ov.querySelector('.pf-grid'); if (keep) g.scrollTop = scroll;
   }
 
@@ -644,7 +660,7 @@
     updateRecoveryVisibility(); document.getElementById('pf-chip')?.remove(); renderDock();
     window.dispatchEvent(new Event('platform-account-change'));
   }
-  window.Platform = { previewAvatar, previewButton, openLogin, openShop, shopButton, settingsButton, botControls, optimisticBot, isPendingBot, pendingAvatar, headerNav, dealOptions, roomBar, roomSeats, clearRoom, guestOnly, needsRecovery, account: () => account, accountReady: () => !!config, refreshAccount, avatar, toast };
+  window.Platform = { designPreview, previewAvatar, previewButton, openLogin, openShop, shopButton, settingsButton, botControls, optimisticBot, isPendingBot, pendingAvatar, headerNav, dealOptions, roomBar, roomSeats, clearRoom, guestOnly, needsRecovery, account: () => account, accountReady: () => !!config, refreshAccount, avatar, toast };
   // Signed in: pre-fill each game's "Your name" box with the account nickname (only when empty, never over what the player typed).
   const NAME_BOXES = '#gh-name, #lt-name, #gc-name, #player-name, #tk-name';
   function fillNames() {

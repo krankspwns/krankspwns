@@ -1,10 +1,10 @@
 // One small WebGL surface for the whole table. Copy finished poses to the
 // seats so CSS camera movement and card reveals don't require layout reads.
 import * as T from '/vendor/three-0.170.0.module.min.js';
-import { studio, character } from './studio.js';
+import { studio, character, figureSpan } from './studio.js';
 
 const size = 160;
-const danceMs = 1200, columns = 6, frames = columns * columns;
+const danceMs = 1600, columns = 6, frames = columns * columns;
 const ease = t => {
   t = Math.min(1, t);
   return t * t * (3 - 2 * t);
@@ -30,10 +30,10 @@ async function load(actor) {
     const box = new T.Box3().setFromObject(model.scene, true);
     const extent = box.getSize(new T.Vector3());
     actor.center = box.getCenter(new T.Vector3());
-    actor.span = Math.max(extent.x, extent.y) * 1.12;
+    actor.span = figureSpan(actor.id, extent);
     actor.root = new T.Group();
     actor.root.add(model.scene);
-    actor.joints = ['Head', 'Arm_L', 'Arm_R', 'Leg_L', 'Leg_R'].map(name => model.scene.getObjectByName(name));
+    actor.joints = ['Head', 'Arm_L', 'Arm_R'].map(name => model.scene.getObjectByName(name));
     actor.dirty = true;
   } catch {
     // Keep the equipped portrait if the model or its accessory is unavailable.
@@ -48,27 +48,15 @@ function gesture(actor, mood, age) {
   const [head, left, right] = actor.joints;
   if (!head || !left || !right) return;
   const wave = Math.sin(age * 11);
-  if (mood === 'winner') {
-    // Alternate a high wave and an opposite-foot kick on each hop.
-    const beat = age * Math.PI * 2000 / danceMs;
-    const side = Math.sin(beat), swing = Math.sin(beat - .32);
-    left.rotation.set(-.55, 0, 1.54 + .96 * side);
-    right.rotation.set(-.55, 0, -1.54 + .96 * side);
-    head.rotation.set(-.1 + .07 * Math.cos(2 * beat), .22 * swing, -.12 * swing);
-    actor.root.rotation.y += .29 * side;
-    const [, , , legL, legR] = actor.joints;
-    if (legL && legR) {
-      legL.rotation.x = -.8 * Math.max(0, -side);
-      legR.rotation.x = -.8 * Math.max(0, side);
-    }
-  } else if (mood === 'charge' || mood === 'cast') {
+  const armed = ['samurai', 'reaper', 'wizard'].includes(actor.id);
+  if (mood === 'charge' || mood === 'cast') {
     // Carry the raised pose through release, then ease out of the thrust.
     const casting = mood === 'cast';
     const lift = casting ? 1 - ease(age / .12) : ease(age / .38);
     const push = casting ? (1 - lift) * (1 - ease(age / .68)) : 0;
     const spread = .26 + 1.88 * lift + .38 * push + .09 * wave * lift;
     left.rotation.set(-.64 * lift - 1.62 * push, 0, spread);
-    right.rotation.set(left.rotation.x, 0, -spread);
+    if (!armed) right.rotation.set(left.rotation.x, 0, -spread);
     head.rotation.x = -.23 * lift + .12 * push;
     actor.root.rotation.x = .19 * push;
   } else if (mood === 'fear' || mood === 'hurt') {
@@ -76,7 +64,7 @@ function gesture(actor, mood, age) {
     const brace = hit ? 1 : ease(age / .21);
     const recoil = hit ? Math.exp(-5 * age) : 0;
     left.rotation.set(-1.96 * brace, .28, -.18);
-    right.rotation.set(-1.96 * brace, -.28, .18);
+    if (!armed) right.rotation.set(-1.96 * brace, -.28, .18);
     head.rotation.set(hit ? .32 - .58 * recoil : -.13 * brace, .12 * wave, .07 * wave);
     actor.root.scale.y = 1 - (hit ? .12 : .07) * brace;
   }
@@ -87,16 +75,17 @@ function paint(actor, now, still, mood) {
   const changed = mood !== actor.mood;
   const dancing = !still && mood === 'winner';
   if (dancing && !actor.dance) {
-    // Keep the footwork on the compositor even between expensive rig updates.
+    // The embedded salute keeps both feet planted. Pulse the podium light
+    // on the same clock, including when a frame comes from the cache.
     actor.dance = actor.canvas.animate([
-      'scale(1.045,.94)', 'translate(4%,-8%) rotate(5deg)', 'scale(1.045,.94)',
-      'translate(-4%,-8%) rotate(-5deg)', 'scale(1.045,.94)',
-    ].map(transform => ({ transform, easing: 'ease-in-out' })), { duration: danceMs, iterations: Infinity });
+      { filter: 'drop-shadow(0 0 4px #ffd75544)' },
+      { filter: 'drop-shadow(0 0 11px #ffcf59aa)', offset: .38 },
+      { filter: 'drop-shadow(0 0 4px #ffd75544)' },
+    ], { duration: danceMs, easing: 'ease-in-out', iterations: Infinity });
   } else if (!dancing && actor.dance) {
     actor.dance.cancel();
     actor.dance = null;
     actor.sheet = null;
-    for (const leg of actor.joints.slice(3)) if (leg) leg.rotation.x = 0;
   }
   if (changed) {
     actor.mood = slot.dataset.pose = mood;
@@ -122,7 +111,7 @@ function paint(actor, now, still, mood) {
       return;
     }
   }
-  const cheering = mood === 'safe' && age < 1.1;
+  const cheering = dancing || (mood === 'safe' && age < danceMs / 1000);
   const name = !still && cheering ? 'Celebrate' : 'Idle';
   if (actor.clip !== name) {
     model.mixer.stopAllAction();
@@ -130,14 +119,13 @@ function paint(actor, now, still, mood) {
     actor.clip = name;
   }
   const danceTime = (frame || 0) * danceMs / frames / 1000;
-  model.mixer.setTime(still ? 0 : dancing ? danceTime * 2 : name === 'Idle' ? now / 1000 + actor.phase : age % 5);
+  model.mixer.setTime(still ? 0 : dancing ? danceTime : name === 'Idle' ? now / 1000 + actor.phase : age);
   root.rotation.y = +slot.dataset.yaw + (still || dancing ? 0 : .09 * Math.sin(now * .0016 + actor.phase));
   root.rotation.x = mood === 'lost' ? .22 : 0;
   root.rotation.z = 0;
   root.scale.y = 1;
-  if (!still) gesture(actor, mood, dancing ? danceTime : age);
-  const extra = mood === 'winner' || name === 'Celebrate' ? .2 : 0;
-  view.frame(center.x, center.y + extra * .5, span + extra, .13);
+  if (!still && !cheering) gesture(actor, mood, age);
+  view.frame(center.x, center.y, span, .13);
   view.scene.add(root);
   try { view.draw(); } finally { view.scene.remove(root); }
   actor.ctx.clearRect(0, 0, size, size);
@@ -180,7 +168,7 @@ function tick() {
     // Once the pose settles, the attack layer handles breathing and tremors.
     if (!changed && role && now - actor.since > 780 && actor.last - actor.since > 650) continue;
     // Schedule by missed frames so a large table can't starve the dancers.
-    const active = role || mood === 'winner' || (mood === 'safe' && now - actor.since < 1200);
+    const active = role || mood === 'winner' || (mood === 'safe' && now - actor.since < danceMs);
     const priority = changed ? Infinity : (now - actor.last) / (active ? 15 : 160);
     if (priority >= 1) due.push({ actor, mood, priority });
   }
@@ -202,7 +190,7 @@ export function mount(arena) {
   if (!arena.isConnected) return;
   if (!view) {
     surface = document.createElement('canvas');
-    view = studio(surface, size);
+    view = studio(surface, size, 1.32);
     surface.addEventListener('webglcontextlost', event => {
       if (surface !== event.target) return;
       for (const actor of actors.values()) actor.slot.classList.remove('standing');

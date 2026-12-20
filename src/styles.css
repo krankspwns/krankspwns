@@ -1918,3 +1918,29 @@ body:has(> .atkfx) .arena :is(.artools, .arbar, .ardock, .armyrows) { visibility
 .hrow .arfigure { width: 46px; height: 46px; vertical-align: middle; }
 .hrow .hav { display: flex; }
 .arena .arfigure.projected { opacity: 0; }
+
+/* The art is painted inside the current footprint so hit targets, masks and flips stay aligned. */
+.arena[data-cc-table] {
+  background: linear-gradient(#05092042,#08071999), var(--crest) center / min(40%, 38vh) auto no-repeat, var(--cloth);
+  box-shadow: inset 0 0 0 2px var(--rail), inset 0 0 0 6px #150f21, inset 0 0 0 7px var(--rail), inset 0 0 50px #05031599, 0 16px 34px #0007;
+}
+.card[data-cc-deck]:not(.joker,.back,.down) {
+  background:
+    var(--crest) right 7% top 5% / 24% auto no-repeat,
+    var(--crest) left 7% bottom 5% / 24% auto no-repeat,
+    radial-gradient(circle closest-side,white 58%,var(--rail) 60% 62%,transparent 65%),
+    linear-gradient(140deg,var(--paper),white 47%,var(--paper));
+  border-color: var(--rail);
+}
+.card[data-cc-deck]:is(.down,.back) {
+  background: var(--crest) center / 82% auto no-repeat, var(--cloth);
+  border-color: var(--rail);
+  outline: 1px solid var(--rail); outline-offset: -4px;
+}
+.shopgrid.shopdesigns { grid-template-columns: repeat(2, minmax(0,1fr)); }
+.shopdesigns .shoppre { width: 100%; height: 84px; }
+.shopdesigns .shopitem small { color: var(--gold-hi); }
+@media(max-width: 660px) {
+  .shopbox .shoptabs { display:grid; grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .shopbox .shoptabs button { padding-inline: 2px; font-size: 11px; }
+}

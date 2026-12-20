@@ -400,3 +400,48 @@ html.pf-transferring:has(.pf-transfer-done) body{visibility:visible}
 .pf-model-controls button {flex:1;padding-inline:5px;transition:none}
 .pf-model-controls button[aria-pressed=true] {background:#ffdf95;color:#19152a}
 @media(max-width:380px){.pf-hero .pf-view3d .pf-av{width:64px;height:64px;--ring-pad:4.8px!important}}
+
+/* Crown Clash finishes share the same artwork in both shops and in play. */
+[data-cc-table=tide], [data-cc-deck=tide] {
+  --crest: url('/finishes/tide.svg'); --rail: #9ce5ee; --paper: #e4f7ff;
+  --cloth: repeating-radial-gradient(ellipse at 50% 100%, transparent 0 5px,#8de5ff15 6px 7px,transparent 8px 13px),
+    radial-gradient(ellipse at 50% 35%,#176c94,#0b3658 60%,#041529);
+}
+[data-cc-table=ember], [data-cc-deck=ember] {
+  --crest: url('/finishes/ember.svg'); --rail: #ffbf73; --paper: #fff1d6;
+  --cloth: repeating-linear-gradient(55deg,#ffb6700d 0 1px,transparent 1px 18px),
+    repeating-linear-gradient(-55deg,#ffb6700d 0 1px,transparent 1px 18px),
+    radial-gradient(ellipse at 50% 40%,#963149,#56132c 59%,#23091a);
+}
+[data-cc-table=astral], [data-cc-deck=astral] {
+  --crest: url('/finishes/astral.svg'); --rail: #ffdf9c; --paper: #f6edff;
+  --cloth: radial-gradient(circle at 27% 62%,#ffe6a99e 0 .8px,transparent 1.4px) 0 0/47px 67px,
+    radial-gradient(circle at 72% 77%,#d4c1ff96 0 .6px,transparent 1.2px) 0 0/31px 41px,
+    conic-gradient(from 45deg at 50% 50%,#151232,#413686,#261550,#101835,#572f84,#151232);
+}
+.cc-swatch { display:grid; place-items:center; width:100%; height:80px; position:relative; pointer-events:none; }
+.cc-swatch[data-cc-table] {
+  height:72px; max-width:185px; border-radius:32% / 47%; border:2px solid var(--rail,#ccad70);
+  background:var(--cloth,radial-gradient(ellipse,#246c55,#06291c));
+  box-shadow:inset 0 0 0 3px #150d1f,inset 0 0 0 4px var(--rail,#ccad70),inset 0 0 12px #0009,0 5px 0 #080916;
+}
+.cc-swatch[data-cc-table]::before {
+  content:'♛'; color:#e6cf8788; font:32px/1 Georgia,serif;
+}
+.cc-swatch[data-cc-table]:not([data-cc-table=""])::before { content:''; width:48px; height:48px; background:var(--crest) center/contain no-repeat; }
+.cc-swatch[data-cc-deck]::before, .cc-swatch[data-cc-deck]::after {
+  position:absolute; width:48px; height:69px; border:1px solid var(--rail,#e4ca89); border-radius:6px;
+  box-shadow:0 3px 8px #0007; box-sizing:border-box;
+}
+.cc-swatch[data-cc-deck]::before {
+  content:'A\A♠'; white-space:pre; color:#151527; font:bold 16px/1 Georgia,serif; text-align:left; padding:4px;
+  background:var(--crest,none) left 7% bottom 5% / 24% auto no-repeat,linear-gradient(150deg,#fff,var(--paper,#fffdf6)); transform:translateX(-15px) rotate(-12deg);
+}
+.cc-swatch[data-cc-deck]::after {
+  content:''; transform:translateX(15px) rotate(9deg);
+  background:var(--crest,none) center/86% auto no-repeat,var(--cloth,repeating-linear-gradient(45deg,#213257 0 5px,#957f57 6px));
+  box-shadow:inset 0 0 0 3px #14132c,inset 0 0 0 4px var(--rail,#ccad70),0 3px 9px #0008;
+}
+.pf-grid.pf-designs { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.pf-designs .pf-pre { width:100%; }
+.pf-designs .pf-item { min-width:0; }

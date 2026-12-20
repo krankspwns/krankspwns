@@ -32,7 +32,7 @@ async function main() {
       const crops = {
         // center Y, square extent (model units)
         fox: [0.747, 0.954],
-        samurai: [0.788, 0.967],
+        samurai: [0.923, 0.967],
         frog: [0.842, 1],
         rabbit: [0.903, 1.11],
         ghost: [0.722, 0.82],

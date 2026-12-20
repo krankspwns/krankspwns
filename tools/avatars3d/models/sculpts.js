@@ -563,7 +563,7 @@ module.exports = function sculpts(T) {
     star(h, honey, 0, 0.316, 0.815, 0.108);
     // katana
     let k = group(right, -0.59, 0.541, 0.354);
-    k.rotation.z = 0.49;
+    k.rotation.z = 0.405;
     bind(k, 'handSocketR');
     line(k, black, 0.05, [0, -0.359, 0], [0, 0.19, 0]);
     for (let j = -4; j <= 1; j++) ball(k, gold, 0, j * 0.065, 0.046, 0.021, 0.029, 0.01);
@@ -598,6 +598,23 @@ module.exports = function sculpts(T) {
     ball(right, black, -0.56, 0.527, 0.388, 0.127, 0.114, 0.101);
     for (let i = 0; i < 3; i++)
       ball(right, blue, -0.621 + 0.023 * i, 0.57 - 0.047 * i, 0.466, 0.072, 0.027, 0.026, 0.41);
+    // Longer greaves and spaced cuirass plates. Keep the helmet, hands
+    // and blade rigid, lifting them to the new neck and shoulder pivots.
+    for (const child of p.children) {
+      const joint = child.userData.joint;
+      if (joint === 'head' || joint === 'tail') child.position.y += .27;
+      else if (joint === 'armL' || joint === 'armR') child.position.y += .22;
+      else {
+        child.scale.y *= 1.3;
+        child.position.y *= 1.3;
+      }
+    }
+    // Gold binding at the greaves and the red enamel belt seal.
+    for (const child of p.children.filter(o => o.userData.joint?.startsWith('leg'))) {
+      line(child, gold, .012, [.14,.16,.265], [.28,.17,.36], [.43,.16,.285]);
+      ball(child, red, .276,.228,.289,.044,.036,.014);
+    }
+    star(p, honey, 0, .716, .46, .045);
     return p;
   }
 
@@ -685,21 +702,21 @@ module.exports = function sculpts(T) {
     const name = warrior ? 'Samurai' : 'Fox';
     const builder = new GlbBuilder('Avatar_' + name);
     const rig = createChibiRig(builder, {
-      hipsY: 0.2,
+      hipsY: warrior ? .26 : 0.2,
       torsoY: 0,
-      headY: 0.275,
-      armPosL: [0.17, 0.18, 0],
-      armPosR: [-0.17, 0.18, 0],
+      headY: warrior ? .35 : 0.275,
+      armPosL: [0.17, warrior ? .23 : 0.18, 0],
+      armPosR: [-0.17, warrior ? .23 : 0.18, 0],
       legPosL: [0.103, 0, 0],
       legPosR: [-0.103, 0, 0],
-      tailPos: warrior ? [0, 0.275, -0.155] : [0, 0.02, -0.105],
+      tailPos: warrior ? [0, .35, -0.155] : [0, 0.02, -0.105],
       accessoryY: warrior ? 0.391 : 0.29,
       handSocketOffset: warrior ? [0.125, -0.1095, 0.177] : [0.06, -0.128, 0.057],
     });
     if (!warrior) builder.nodes[rig.handSocketR].translation = [-0.1325, 0.065, 0.145];
     bake(builder, rig, warrior ? samurai() : fox(), 0.5);
     addStandardAnimations(builder, rig, { hasTail: true, tailWagAmp: warrior ? 0.1 : 0.2 });
-    return { builder, meta: { id, name, tier: warrior ? 'legendary' : 'free', height: warrior ? 1.17 : 1.21 } };
+    return { builder, meta: { id, name, tier: warrior ? 'legendary' : 'free', height: warrior ? 1.30 : 1.21 } };
   }
   function decorate(builder, id) {
     if (id === 'fox' || id === 'samurai') return;

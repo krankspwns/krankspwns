@@ -17,7 +17,7 @@ async function handler(req, res) {
     if (req.method === 'GET') {
       const account = uid ? await P.getUser(uid) : null;
       if (uid && !account) res.setHeader('Set-Cookie', clearCookie(req));
-      return res.status(200).json({ config: P.config(), catalog: { av: C.PREMIUM, bd: C.BORDER_PRICE, acc: C.ACC_PRICE, gift: C.GIFTS, uses: C.GIFT_USES, avatars: C.AVATARS }, dailyCap: P.DAILY_EARN_CAP, account: account ? P.publicAccount(account) : null });
+      return res.status(200).json({ config: P.config(), catalog: { ...C.PRICES, uses: C.GIFT_USES, avatars: C.AVATARS }, dailyCap: P.DAILY_EARN_CAP, account: account ? P.publicAccount(account) : null });
     }
     // state changes need our own header (a cross-site form cannot send it) and a same-site origin
     need(req.headers?.['x-kp'] === '1' && sameOrigin(req), 403, 'Request blocked.');

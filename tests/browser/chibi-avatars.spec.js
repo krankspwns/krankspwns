@@ -133,3 +133,29 @@ test('Crown Clash lists every avatar and equips free animals without spending WP
   await expect(fox.getByRole('button', { name: 'In use' })).toBeDisabled();
   await expect(shop.locator('.wpchip')).toHaveText(balance);
 });
+
+test('Crown Clash buys, equips and resets a deck without changing the felt', async ({ page }) => {
+  await page.route('https://**', route => route.abort());
+  await page.goto('/reckoning.html');
+  await page.fill('#player-name', 'Host');
+  await page.getByRole('button', { name: 'Create a new room' }).tap();
+  await page.locator('#shopBtn').tap();
+  const shop = page.locator('.shopbox');
+  await shop.getByRole('tab', { name: 'Tables' }).tap();
+  await expect(shop.locator('[data-cc-table]')).toHaveCount(4);
+  await expect(shop.locator('.shopitem').first().getByRole('button')).toBeDisabled();
+  await shop.getByRole('tab', { name: 'Cards' }).tap();
+  const wave = shop.locator('.shopitem').filter({ hasText: 'Azure Tide' });
+  await wave.getByRole('button', { name: /Buy/ }).tap();
+  await wave.getByRole('button', { name: 'Use', exact: true }).tap();
+  await expect(wave.getByRole('button', { name: 'In use' })).toBeDisabled();
+  await page.reload();
+  await page.locator('#shopBtn').tap();
+  await shop.getByRole('tab', { name: 'Cards' }).tap();
+  await expect(wave.getByRole('button', { name: 'In use' })).toBeDisabled();
+  expect(await page.evaluate(() => [cardEl('?'), cardEl('AS'), cardEl('KH', { up: false })]
+    .map(e => e.dataset.ccDeck))).toEqual(['tide', 'tide', 'tide']);
+  await shop.locator('.shopitem').first().getByRole('button', { name: 'Use' }).tap();
+  await expect(wave.getByRole('button', { name: 'Use', exact: true })).toBeEnabled();
+  expect(await page.evaluate(() => st.wallet.eq)).toEqual({ table: '', deck: '' });
+});

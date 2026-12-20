@@ -579,6 +579,7 @@ function tableScene(active, c) {
     el('div', { class: 'ardock' }, dock.control || '', tools), felt, hand)
     : el('div', { class: 'arena' + (others.length ? '' : ' solo') + (land ? ' land' : '') }, tools, myRowsStrip, seatsEl, felt, hand);
   if (L.tiers > 1) arena.classList.add('double-row');
+  if (st.wallet?.eq?.table) arena.dataset.ccTable = st.wallet.eq.table;
   return mountFigures(arena);
 }
 
