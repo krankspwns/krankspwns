@@ -240,6 +240,13 @@ const post = (b) => call('POST', b, {});
     const seat = { code: wr.code, pid: winner.id };
     const use = key => post({ ...seat, action: 'avatar', [kind]: key });
     const buy = key => post({ ...seat, action: 'buy', kind, key });
+    const balance = (await wal(winner.id)).wallet.pts;
+    for (const basic of ['rose', 'pine']) {
+      const equipped = (await use(basic)).j;
+      assert.equal(equipped.wallet.eq[kind], basic);
+      assert.equal(equipped.wallet.pts, balance);
+      assert.equal((await buy(basic)).s, 409);
+    }
     assert.equal((await use('tide')).s, 403);
     assert.equal((await buy('unknown')).s, 400);
     const before = (await wal(winner.id)).wallet.pts;
@@ -252,6 +259,10 @@ const post = (b) => call('POST', b, {});
     assert.equal((await use('tide')).j.wallet.eq[kind], 'tide');
   }
   assert.deepEqual((await wal(winner.id)).wallet.eq, { table: 'tide', deck: 'tide' });
+  const opponentView = (await wal(loserId)).players.find(p => p.id === winner.id);
+  assert.equal(opponentView.deck, 'tide');
+  assert.equal(opponentView.table, undefined);
+  assert.equal(opponentView.inv.deck, undefined);
   // gifts: three throws per purchase, throttled, only at another player
   const wroom2 = globalThis.__rooms.get(wr.code); wroom2.bonus[winner.id] = 205;   // 140 points to play with
   assert.equal((await post({ action: 'throw', code: wr.code, pid: winner.id, item: 'tomato', target: loserId })).s, 403, 'nothing bought yet');

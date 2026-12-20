@@ -38,8 +38,8 @@ function renderShop() {
     const kind = shopTab;
     note = t(kind === 'table' ? 'feltNote' : 'deckNote');
     items = Object.entries({ '': 0, ...pr[kind] }).map(([key, price]) => {
-      const own = !key || w.owned[kind]?.includes(key), using = (w.eq?.[kind] || '') === key;
-      const name = t('finish_' + (key || kind)), tier = t('tier_' + (key || 'basic'));
+      const own = !price || w.owned[kind]?.includes(key), using = (w.eq?.[kind] || '') === key;
+      const name = t('finish_' + (key || kind)), tier = t('tier_' + Platform.designTiers[key]);
       return card(own, Platform.designPreview(kind, key), name, tier,
         own ? el('button', { type: 'button', class: 'ghost', disabled: using, onclick: () => act('avatar', { [kind]: key }) },
           using ? t('shopInUse') : t('shopUse')) : buy(kind, key, price), kind + ':' + key);

@@ -77,6 +77,8 @@ async function signIn(sub, provider = 'google', consent = { accepted: true, age:
     const look = p => [p.avatar, p.acc, p.bd];
     assert.deepEqual(look(created.players[0]), ['samurai', 'crown', 'gold']);
     const guest = (await call(game, 'POST', { action: 'join', name: 'Lee', code: created.code, avatar: 'fox' })).j;
+    assert.equal(guest.players[0].deck, 'ember');
+    assert.equal(guest.players[1].deck, '');
     assert.deepEqual(look(guest.players[0]), ['samurai', 'crown', 'gold']);
     assert.deepEqual(look(guest.players[1]), ['fox', '', '']);
     const get = (seat, v) => call(game, 'GET', null, { 'x-tok': seat.tok }, { code: created.code, pid: seat.meId, v });

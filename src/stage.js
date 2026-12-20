@@ -75,14 +75,14 @@ function applyDamageMask(node, tex) {
 }
 let UFO_END = 9;   // the saucer's mark: 1 vaporised pixels, 2 abducted, 3 glyph circle, 4 melted goo, 5 glitch
 let FIST_END = 6;   // which look the hammer leaves behind: 1 folded, 2 shattered, 3 squashed with a hammer imprint, 4 punched through, 5 crumpled, 6 smashed (dented, creased, torn)
-function glitchCard2(id, animate, as, cascade) {
+function glitchCard2(id, animate, as, cascade, owner) {
   const tex = endTex('glitch2'), box = el('div', { class: 'tcard end e-glitch2' + (animate ? ' tearing' : '') });
   let sd = 31; const rnd = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
   const hs = [5, 7, 6, 9, 5, 8, 7, 10, 6, 8, 7, 9, 5, 4, 3, 1];   // strip heights in percent
   let y0 = 0; const total = hs.reduce((a, b) => a + b, 0);
   hs.forEach((h, i) => {
     const top = y0 / total * 100, bot = (y0 + h) / total * 100; y0 += h; const mid = (top + bot) / 200;
-    const c = cardEl(id, { as }); c.classList.add('half', 'gl2'); c.style.clipPath = `inset(${top}% 0 ${100 - bot}% 0)`; applyDamageMask(c, tex);
+    const c = cardEl(id, { as, owner }); c.classList.add('half', 'gl2'); c.style.clipPath = `inset(${top}% 0 ${100 - bot}% 0)`; applyDamageMask(c, tex);
     const amp = 2 + 15 * Math.sin(Math.PI * Math.min(1, mid * 1.1)), off = (rnd() - 0.5) * amp * (i % 5 === 3 ? 2.2 : 1), ab = 1.2 + 3.4 * mid, holo = i === 6 || i === 10;
     const w = el('div', { class: 'gl' }, c); w.style.transform = `translateX(calc(var(--cw) * ${(off * 0.011).toFixed(3)}))`; w.style.opacity = String(mid < 0.38 ? 1 : Math.max(0.3, 1 - (mid - 0.38) * 1.15));
     w.style.filter = `drop-shadow(${ab.toFixed(1)}px 0 0 rgba(255,40,130,.85)) drop-shadow(${(-ab).toFixed(1)}px 0 0 rgba(40,255,215,.85))` + (holo ? ' hue-rotate(140deg) saturate(2.2) brightness(1.3)' : '');
@@ -93,11 +93,11 @@ function glitchCard2(id, animate, as, cascade) {
   if (cascade) box.style.setProperty('--cd', cascade + 'ms');
   return box;
 }
-function glitchCard(id, animate, as, cascade) {
+function glitchCard(id, animate, as, cascade, owner) {
   const tex = endTex('glitch'), box = el('div', { class: 'tcard end e-glitch' + (animate ? ' tearing' : '') });
   let sd = 19; const rnd = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; }, N = 9;
   for (let i = 0; i < N; i++) {
-    const top = i / N * 100, bot = (i + 1) / N * 100, c = cardEl(id, { as }); c.classList.add('half'); c.style.clipPath = `inset(${top}% 0 ${100 - bot}% 0)`;
+    const top = i / N * 100, bot = (i + 1) / N * 100, c = cardEl(id, { as, owner }); c.classList.add('half'); c.style.clipPath = `inset(${top}% 0 ${100 - bot}% 0)`;
     const w = el('div', { class: 'gl' }, c), off = (rnd() - 0.5) * (i % 3 === 1 ? 18 : 7), gone = i === 5 || i === 7;
     w.style.transform = `translateX(calc(var(--cw) * ${(off * 0.012).toFixed(3)}))`; w.style.opacity = gone ? '0.28' : i % 4 === 2 ? '0.62' : '1';
     w.style.filter = `drop-shadow(${(2 + rnd() * 2).toFixed(1)}px 0 0 rgba(255,40,120,.85)) drop-shadow(${(-2 - rnd() * 2).toFixed(1)}px 0 0 rgba(40,255,210,.85))` + (gone ? ' hue-rotate(120deg) saturate(2)' : '');
@@ -108,21 +108,21 @@ function glitchCard(id, animate, as, cascade) {
   if (cascade) box.style.setProperty('--cd', cascade + 'ms');
   return box;
 }
-function shatteredCard(id, animate, as, cascade) {
+function shatteredCard(id, animate, as, cascade, owner) {
   const cols = 3, rows = 4, pts = []; let sd = 11; const rnd = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
   for (let j = 0; j <= rows; j++) { pts.push([]); for (let i = 0; i <= cols; i++) pts[j].push([i / cols * 100 + (i > 0 && i < cols ? (rnd() - 0.5) * 24 : 0), j / rows * 100 + (j > 0 && j < rows ? (rnd() - 0.5) * 16 : 0)]); }
   const box = el('div', { class: 'tcard end e-shatter' + (animate ? ' tearing' : '') });
   for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
     const q = [pts[j][i], pts[j][i + 1], pts[j + 1][i + 1], pts[j + 1][i]], cx = i / cols * 100 + 100 / cols / 2 - 50, cy = j / rows * 100 + 100 / rows / 2 - 50;
-    const c = cardEl(id, { as }); c.classList.add('half'); c.style.clipPath = `polygon(${q.map((p) => p[0] + '% ' + p[1] + '%').join(',')})`;
+    const c = cardEl(id, { as, owner }); c.classList.add('half'); c.style.clipPath = `polygon(${q.map((p) => p[0] + '% ' + p[1] + '%').join(',')})`;
     const w = el('div', { class: 'shd' }, c); w.style.transform = `translate(calc(var(--cw) * ${(cx * 0.0016 + (rnd() - 0.5) * 0.03).toFixed(3)}), calc(var(--cw) * ${(cy * 0.0016 + (rnd() - 0.5) * 0.03).toFixed(3)})) rotate(${((rnd() - 0.5) * 9).toFixed(1)}deg)`; w.style.filter = `drop-shadow(0 0 .6px rgba(255,255,255,.9)) drop-shadow(0 2px 3px rgba(0,0,0,.55)) brightness(${(0.78 + rnd() * 0.3).toFixed(2)})`;
     box.append(w);
   }
   if (cascade) box.style.setProperty('--cd', cascade + 'ms');
   return box;
 }
-function foldedCard(id, animate, as, cascade) {
-  const panel = (n, ...extra) => { const c = cardEl(id, { as }); c.classList.add('endc'); return el('div', { class: 'fp fp' + n }, c, el('div', { class: 'fsh' }), ...extra); };
+function foldedCard(id, animate, as, cascade, owner) {
+  const panel = (n, ...extra) => { const c = cardEl(id, { as, owner }); c.classList.add('endc'); return el('div', { class: 'fp fp' + n }, c, el('div', { class: 'fsh' }), ...extra); };
   const box = el('div', { class: 'tcard end e-fold' + (animate ? ' tearing' : '') }, panel(1, el('div', { class: 'dogear' })), panel(2), panel(3));
   if (cascade) box.style.setProperty('--cd', cascade + 'ms');
   return box;
@@ -138,8 +138,8 @@ function biteClip(left) {
 }
 const BITE_CLIP = { left: biteClip(true), right: biteClip(false) };
 const BITE_LINE = BITE_EDGE.map(([x, y]) => x + ',' + y).join(' ');
-function bittenCard(id, as, animate, side) {
-  const card = cardEl(id, { as });
+function bittenCard(id, as, animate, side, owner) {
+  const card = cardEl(id, { as, owner });
   card.classList.add('endc');
   const edge = el('div', { class: 'tfx', 'aria-hidden': 'true' });
   edge.innerHTML = `<svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none">
@@ -162,15 +162,15 @@ function damageKind(style) {
   if (kind === 'crushed' && FIST_END === 4) kind = 'punched'; else if (kind === 'crushed' && FIST_END === 5) kind = 'crumple'; else if (kind === 'crushed' && FIST_END === 6) kind = 'smashed';
   return kind;
 }
-function tornCard(id, animate, as = null, cascade = 0, style = '', biteSide = null) {
+function tornCard(id, animate, as = null, cascade = 0, style = '', biteSide = null, owner = st?.meId) {
   const kind = damageKind(style);
-  if (kind === 'bitten') return bittenCard(id, as, animate, biteSide || 'right');
-  if (kind === 'glitch') return glitchCard(id, animate, as, cascade);
-  if (kind === 'glitch2') return glitchCard2(id, animate, as, cascade);
-  if (kind === 'crushed' && FIST_END === 1) return foldedCard(id, animate, as, cascade);
-  if (kind === 'crushed' && FIST_END === 2) return shatteredCard(id, animate, as, cascade);
+  if (kind === 'bitten') return bittenCard(id, as, animate, biteSide || 'right', owner);
+  if (kind === 'glitch') return glitchCard(id, animate, as, cascade, owner);
+  if (kind === 'glitch2') return glitchCard2(id, animate, as, cascade, owner);
+  if (kind === 'crushed' && FIST_END === 1) return foldedCard(id, animate, as, cascade, owner);
+  if (kind === 'crushed' && FIST_END === 2) return shatteredCard(id, animate, as, cascade, owner);
   if (!kind) {
-    const half = (side) => { const c = cardEl(id, { as }); c.classList.add('half', side); return c; };
+    const half = (side) => { const c = cardEl(id, { as, owner }); c.classList.add('half', side); return c; };
     const box = el('div', { class: 'tcard' + (animate ? ' tearing' : '') }, half('l'), half('r'));
     if (cascade) box.style.setProperty('--cd', cascade + 'ms');   // the tear waits until everyone's card is over
     return box;
@@ -183,21 +183,21 @@ function tornCard(id, animate, as = null, cascade = 0, style = '', biteSide = nu
       const top = edges[k], bot = edges[k + 1], pts = [];
       if (top === null) pts.push('0 0', '100% 0'); else pts.push(`0 ${yAt(top, 0)}%`, `100% ${yAt(top, 1)}%`);
       if (bot === null) pts.push('100% 100%', '0 100%'); else pts.push(`100% ${yAt(bot, 1)}%`, `0 ${yAt(bot, 0)}%`);
-      const c = cardEl(id, { as }); c.classList.add('half'); c.style.clipPath = `polygon(${pts.join(',')})`;
+      const c = cardEl(id, { as, owner }); c.classList.add('half'); c.style.clipPath = `polygon(${pts.join(',')})`;
       return el('div', { class: 'sp sp' + (k + 1) }, c);
     };
     box = el('div', { class: 'tcard end e-sliced' + (animate ? ' tearing' : '') }, strip(0), strip(1), strip(2), strip(3));
   } else if (kind === 'katana') {
     // clean two-piece diagonal iaijutsu cut that slides apart along the blade angle
     const piece = (cls, poly) => {
-      const c = cardEl(id, { as }); c.classList.add('half'); c.style.clipPath = `polygon(${poly})`;
+      const c = cardEl(id, { as, owner }); c.classList.add('half'); c.style.clipPath = `polygon(${poly})`;
       return el('div', { class: 'ksp ' + cls }, c);
     };
     box = el('div', { class: 'tcard end e-katana' + (animate ? ' tearing' : '') },
       piece('ksp1', '0 0, 100% 0, 100% 27%, 0 73%'),
       piece('ksp2', '0 73%, 100% 27%, 100% 100%, 0 100%'));
   } else {
-    const c = cardEl(id, { as }); c.classList.add('endc'); if (tex.mask) applyDamageMask(c, tex);
+    const c = cardEl(id, { as, owner }); c.classList.add('endc'); if (tex.mask) applyDamageMask(c, tex);
     box = el('div', { class: 'tcard end e-' + kind + (animate ? ' tearing' : '') }, c);
   }
   const fx = el('div', { class: 'tfx' }); fx.style.backgroundImage = `url(${tex.ov})`; fx.style.backgroundSize = '100% 100%';
@@ -439,9 +439,9 @@ function stagePanel(active) {
       const fxCls = f ? 'fx-' + f : '';
       const as = vis && res ? effOf(res, p.id, i) : null;   // a joker turns into its best card once the row is scored
       const biteSide = vis && res && sharkBiteSide(p.id, row, i);
-      if (vis && (lose || biteSide)) cards.append(tornCard(cell.c, tearNow, as, tearNow ? cascadeOf(active.length) : 0, atkStyleOf(res), biteSide));
-      else if (vis) { const cn = cardEl(cell.c, { up: true, extra: fxCls, as, morph: !!as && tearNow, prime: tiers[i] }); cn.dataset.revealKey = [st.code, st.round, p.id, start + i, cell.c, as || ''].join(':'); if (f === 'flip') cn.style.animationDelay = Math.min(idx * CASCADE_STEP, CASCADE_MAX) + 'ms'; cards.append(cn); }
-      else cards.append(cardEl(cell && cell.c !== '?' ? cell.c : '?', { up: false, extra: fxCls, onclick: mine && isCurrent && !res ? flipMine : null }));
+      if (vis && (lose || biteSide)) cards.append(tornCard(cell.c, tearNow, as, tearNow ? cascadeOf(active.length) : 0, atkStyleOf(res), biteSide, p.id));
+      else if (vis) { const cn = cardEl(cell.c, { owner: p.id, up: true, extra: fxCls, as, morph: !!as && tearNow, prime: tiers[i] }); cn.dataset.revealKey = [st.code, st.round, p.id, start + i, cell.c, as || ''].join(':'); if (f === 'flip') cn.style.animationDelay = Math.min(idx * CASCADE_STEP, CASCADE_MAX) + 'ms'; cards.append(cn); }
+      else cards.append(cardEl(cell && cell.c !== '?' ? cell.c : '?', { owner: p.id, up: false, extra: fxCls, onclick: mine && isCurrent && !res ? flipMine : null }));
     });
     const status = res
       ? (lose ? el('span', { class: 'tstat lost' }, icon('x', 12), t('lostTag')) : safe ? el('span', { class: 'tstat safe' }, icon('tick', 12), t('safeTag')) : el('span', { class: 'tstat wait pend', 'aria-label': '…' }, el('i'), el('i'), el('i')))
@@ -503,7 +503,7 @@ function finalPanel(active) {
       const cls = !res || res.tie ? 'tie' : lose ? 'lost' : 'safe';
       rows.append(el('div', { class: 'frow ' + cls },
         el('span', { class: 'fnum' }, String(r + 1)),
-        el('span', { class: 'fcards' }, ...(entry ? (() => { const tr = tiersOf(r, entry.cards); return entry.cards.map((c, ci) => cardEl(c, { up: true, as: entry.as ? entry.as[ci] : null, prime: lose ? '' : tr[ci] })); })() : [])),
+        el('span', { class: 'fcards' }, ...(entry ? (() => { const tr = tiersOf(r, entry.cards); return entry.cards.map((c, ci) => cardEl(c, { owner: p.id, up: true, as: entry.as ? entry.as[ci] : null, prime: lose ? '' : tr[ci] })); })() : [])),
         el('span', { class: 'fmark' }, lose ? el('b', { class: 'iconlabel' }, icon('x', 12), '×' + res.penalty) : res && !res.tie ? icon('tick', 14) : '')));
     }
     grid.append(el('div', { class: 'ftile' + (p.id === st.meId ? ' me' : '') + (screenAnim ? ' fx-in' : ''), style: screenAnim ? `animation-delay:${idx * 80}ms` : '' },

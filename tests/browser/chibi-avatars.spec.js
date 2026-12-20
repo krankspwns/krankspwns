@@ -142,9 +142,13 @@ test('Crown Clash buys, equips and resets a deck without changing the felt', asy
   await page.locator('#shopBtn').tap();
   const shop = page.locator('.shopbox');
   await shop.getByRole('tab', { name: 'Tables' }).tap();
-  await expect(shop.locator('[data-cc-table]')).toHaveCount(4);
+  await expect(shop.locator('[data-cc-table]')).toHaveCount(12);
   await expect(shop.locator('.shopitem').first().getByRole('button')).toBeDisabled();
   await shop.getByRole('tab', { name: 'Cards' }).tap();
+  await expect(shop.locator('[data-cc-deck]')).toHaveCount(12);
+  for (const tier of ['Basic', 'Rare', 'Epic', 'Legendary']) {
+    await expect(shop.getByText(tier, { exact: true })).toHaveCount(3);
+  }
   const wave = shop.locator('.shopitem').filter({ hasText: 'Azure Tide' });
   await wave.getByRole('button', { name: /Buy/ }).tap();
   await wave.getByRole('button', { name: 'Use', exact: true }).tap();
@@ -158,4 +162,32 @@ test('Crown Clash buys, equips and resets a deck without changing the felt', asy
   await shop.locator('.shopitem').first().getByRole('button', { name: 'Use' }).tap();
   await expect(wave.getByRole('button', { name: 'Use', exact: true })).toBeEnabled();
   expect(await page.evaluate(() => st.wallet.eq)).toEqual({ table: '', deck: '' });
+});
+
+test('opponents keep their own backs, faces and damaged cards in both battle views', async ({ page }) => {
+  await page.route('https://**', route => route.abort());
+  await page.goto('/reckoning.html');
+  await page.evaluate(() => {
+    clearTimeout(timer); rtClose(); session = null; SND.setMode(0);
+    const players = ['lotus', 'viper', ''].map((deck, i) => ({
+      id: 'p' + i, name: 'Player ' + i, ready: true, avatar: 'cat', deck,
+      board: ['3H','3D','4D','4C','8H','9D','JS'].map((c, j) =>
+        i && j === 4 ? { c: '?', up: false } : { c, up: true }),
+    }));
+    st = { code: 'TEST', round: 1, phase: 'dealt', meId: 'p0', settings: {}, currentRow: 3,
+      rowResults: [], players, wallet: { eq: { deck: 'lotus', table: 'pine' } } };
+    stageRow = 3; app.dataset.screen = 'stage';
+    render = () => app.replaceChildren(stagePanel(players));
+  });
+  for (const table of [true, false]) {
+    await page.evaluate(value => { ui.table = value; render(); }, table);
+    const hand = id => page.locator('.tile[data-pid="' + id + '"] .tcards');
+    await expect(hand('p0').locator('[data-cc-deck=lotus]')).toHaveCount(3);
+    await expect(hand('p1').locator('.back[data-cc-deck=viper]')).toHaveCount(1);
+    await expect(hand('p1').locator('[data-cc-deck=viper]')).toHaveCount(3);
+    await expect(hand('p2').locator('.card')).toHaveCount(3);
+    await expect(hand('p2').locator('[data-cc-deck]')).toHaveCount(0);
+  }
+  expect(await page.evaluate(() => tornCard('8H', false, null, 0, 'shark', 'left', 'p1')
+    .querySelector('.card').dataset.ccDeck)).toBe('viper');
 });

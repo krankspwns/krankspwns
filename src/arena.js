@@ -314,11 +314,11 @@ function tableScene(active, c) {
       const known = !!cell && cell.c !== '?', vis = known && (cell.up || mine);
       const as = vis && res ? effOf(res, p.id, i) : null;
       const biteSide = vis && res && !forSpotlight && sharkBiteSide(p.id, row, i);
-      if (vis && (lose || biteSide)) { wrap.append(tornCard(cell.c, tearNow, as, 0, atkStyleOf(res), biteSide)); return; }
-      if (!vis) { wrap.append(cardEl('?', {})); return; }
+      if (vis && (lose || biteSide)) { wrap.append(tornCard(cell.c, tearNow, as, 0, atkStyleOf(res), biteSide, p.id)); return; }
+      if (!vis) { wrap.append(cardEl('?', { owner: p.id })); return; }
       const f = !flipping && !forSpotlight && fx[p.id + ':' + (start + i)];
       const doMorph = !!as && (forSpotlight || (plan ? at !== undefined : tearNow));
-      const front = cardEl(cell.c, { up: true, extra: f ? (f === 'flip' ? (mine ? 'artoss-mine' : 'artoss-opp') : 'fx-' + f) : '', as, morph: doMorph, prime: cell.up ? tiers[i] : '', onclick: !forSpotlight && mine && !cell.up && isCurrent && !res && !guessing ? () => act('flipRow', { row, up: true }) : null });
+      const front = cardEl(cell.c, { owner: p.id, up: true, extra: f ? (f === 'flip' ? (mine ? 'artoss-mine' : 'artoss-opp') : 'fx-' + f) : '', as, morph: doMorph, prime: cell.up ? tiers[i] : '', onclick: !forSpotlight && mine && !cell.up && isCurrent && !res && !guessing ? () => act('flipRow', { row, up: true }) : null });
       if (doMorph && plan && at !== undefined) {
         const md = forSpotlight ? 220 : Math.max(0, at - lag + AR_FLIP + 120);
         front.style.setProperty('--md', md + 'ms');
@@ -326,7 +326,7 @@ function tableScene(active, c) {
       if (mine && !cell.up && !res) front.classList.add('peek');
       if (flipping && !mine) {
         // opponent throws their card forward out of their hands onto the felt, flipping mid-air and slapping down face up
-        const back = cardEl('?', {}), w = el('span', { class: 'arflip' + (plan.order[0] === p.id ? ' best' : '') }, back, front);
+        const back = cardEl('?', { owner: p.id }), w = el('span', { class: 'arflip' + (plan.order[0] === p.id ? ' best' : '') }, back, front);
         const tilt = (i - (k - 1) / 2) * 7 + (i % 2 ? 4 : -4);
         arAnim(back, [
           { transform: 'perspective(600px) translateY(0) scale(1) rotateY(0) rotateZ(0)' },
@@ -619,8 +619,8 @@ function openSeatPeek(pid, active) {
     return el('div', { class: 'arwr' + (lost ? ' lose' : rr ? ' safe' : '') },
       el('span', { class: 'arwn' }, String(r + 1)),
       el('div', { class: 'arwc' }, ...cells.map((cell, ci) => {
-        if (!arCellVisible(p, r, cell, mine)) return cardEl('?', {});
-        const cn = cardEl(cell.c, { up: true, as: rr ? effOf(rr, p.id, ci) : null });
+        if (!arCellVisible(p, r, cell, mine)) return cardEl('?', { owner: p.id });
+        const cn = cardEl(cell.c, { owner: p.id, up: true, as: rr ? effOf(rr, p.id, ci) : null });
         if (!cell.up) cn.classList.add('peek');
         return cn;
       })),
@@ -650,8 +650,8 @@ function buildWholeTableBoards(active) {
       const cells = p.board.slice(arStart(r), arStart(r) + n);
       return el('div', { class: 'arwr' + (lost ? ' lose' : res ? ' safe' : '') }, el('span', { class: 'arwn' }, String(r + 1)),
         el('div', { class: 'arwc' }, ...cells.map((cell, ci) => {
-          if (!arCellVisible(p, r, cell, mine)) return cardEl('?', {});
-          const cn = cardEl(cell.c, { up: true, as: res ? effOf(res, p.id, ci) : null });
+          if (!arCellVisible(p, r, cell, mine)) return cardEl('?', { owner: p.id });
+          const cn = cardEl(cell.c, { owner: p.id, up: true, as: res ? effOf(res, p.id, ci) : null });
           if (!cell.up) cn.classList.add('peek');
           return cn;
         })),
@@ -698,7 +698,7 @@ function tablePanorama(active, results, legend) {
       const cls = !res || res.tie ? 'tie' : lose ? 'lose' : 'safe';
       return el('div', { class: 'arwr ' + cls },
         el('span', { class: 'arwn' }, String(r + 1)),
-        el('div', { class: 'arwc' }, ...(entry ? (() => { const tr = tiersOf(r, entry.cards); return entry.cards.map((c, ci) => cardEl(c, { up: true, as: entry.as ? entry.as[ci] : null, prime: lose ? '' : tr[ci] })); })() : [])),
+        el('div', { class: 'arwc' }, ...(entry ? (() => { const tr = tiersOf(r, entry.cards); return entry.cards.map((c, ci) => cardEl(c, { owner: p.id, up: true, as: entry.as ? entry.as[ci] : null, prime: lose ? '' : tr[ci] })); })() : [])),
         lose ? el('span', { class: 'arwp' }, '×' + res.penalty) : res && !res.tie ? el('span', { class: 'arwp ok' }, icon('tick', 11)) : el('span', { class: 'arwp' }));
     });
     return el('div', { class: 'arwb arpano-seat' + (mine ? ' me' : '') + (isWin ? ' win' : '') },

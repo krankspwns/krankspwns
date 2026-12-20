@@ -1592,7 +1592,7 @@ async function runShowdown(res) {
     if (id === st.meId && tableMode() && document.querySelector('.stage.armode .arena')) firstPersonHit(atkStyleOf(res), tile, tier);   // the animated table: themed strike lands on your own hands
     if (!tile || !e) return;
     tile.classList.add('lose');
-    const cards = tile.querySelector('.tcards'); if (cards && !keepCards) { cards.replaceChildren(...e.cards.map((c, ci) => tornCard(c, true, e.as ? e.as[ci] : null, 0, atkStyleOf(res), sharkBiteSide(id, res.row, ci)))); cards.querySelectorAll('.tcard.end').forEach((n) => n.classList.add('hitin')); }
+    const cards = tile.querySelector('.tcards'); if (cards && !keepCards) { cards.replaceChildren(...e.cards.map((c, ci) => tornCard(c, true, e.as ? e.as[ci] : null, 0, atkStyleOf(res), sharkBiteSide(id, res.row, ci), id))); cards.querySelectorAll('.tcard.end').forEach((n) => n.classList.add('hitin')); }
     const tag = tile.querySelector('.tstat'); if (tag) tag.replaceWith(el('span', { class: 'tstat lost' }, icon('x', 12), t('lostTag')));
     if (!res.losers.some((x) => atkHeld.has(x))) {
       document.querySelectorAll('.tile .tstat.pend').forEach((n) => n.replaceWith(el('span', { class: 'tstat safe' }, icon('tick', 12), t('safeTag'))));   // the last strike landed: everyone else is safe
@@ -3480,7 +3480,7 @@ async function runShowdown(res) {
             roles.set(tgt.id, 'hurt');
             bitten.indices.add(idx);
             sharkBites.set(res.row + ':' + tgt.id, bitten);
-            const torn = tornCard(tgt.cards[idx], true, tgt.as?.[idx], 0, 'shark', biteSide);
+            const torn = tornCard(tgt.cards[idx], true, tgt.as?.[idx], 0, 'shark', biteSide, tgt.id);
             torn.classList.add('hitin');
             cardAt(idx)?.replaceWith(torn);
             Sk.chunk = 1;
@@ -4179,7 +4179,7 @@ function buildResult(r, view, late = 0) {
         const lose = !r.tie && r.losers.includes(e.id), safe = !r.tie && !lose, mine = e.id === meId;
         return el('div', { class: 'tile' + (mine ? ' me' : '') + (lose ? ' lose' : '') + (safe ? ' safe' : '') },
           el('div', { class: 'tname' }, avatarEl(avOf(e.id), 18, lose ? 'sad' : safe ? 'happy' : '', accOf(e.id), bdOf(e.id)), el('span', { class: 'tn' }, e.name + (mine ? t('you') : ''))),
-          el('div', { class: 'tcards' }, ...(() => { const tr = tiersOf(r.row, e.cards); return e.cards.map((c, ci) => lose ? tornCard(c, true, e.as ? e.as[ci] : null, 0, atkStyleOf(r), sharkBiteSide(e.id, r.row, ci)) : cardEl(c, { up: true, as: e.as ? e.as[ci] : null, morph: !!e.as, prime: tr[ci] })); })()),
+          el('div', { class: 'tcards' }, ...(() => { const tr = tiersOf(r.row, e.cards); return e.cards.map((c, ci) => lose ? tornCard(c, true, e.as ? e.as[ci] : null, 0, atkStyleOf(r), sharkBiteSide(e.id, r.row, ci), e.id) : cardEl(c, { owner: e.id, up: true, as: e.as ? e.as[ci] : null, morph: !!e.as, prime: tr[ci] })); })()),
           el('div', { class: 'tfoot' }, lose ? el('span', { class: 'tstat lost' }, icon('x', 12), t('lostTag')) : safe ? el('span', { class: 'tstat safe' }, icon('tick', 12), t('safeTag')) : ''));
       }));
     box = iLose

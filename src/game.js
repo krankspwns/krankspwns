@@ -130,7 +130,8 @@ window.addEventListener('platform-account-change', () => {
   if (!session) return refreshLandingAvatar();
   const eq = window.Platform.account()?.eq;
   const me = st?.players.find(p => p.id === st.meId);
-  if (eq && me?.member && !pending && (eq.av !== me.avatar || eq.bd !== me.bd || eq.acc !== me.acc)) {
+  if (eq && me?.member && !pending && (eq.av !== me.avatar || eq.bd !== me.bd || eq.acc !== me.acc ||
+      (eq.deck || '') !== (me.deck || '') || (eq.table || '') !== (st.wallet?.eq?.table || ''))) {
     poll(true, true);
   }
 });

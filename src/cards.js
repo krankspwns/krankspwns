@@ -12,8 +12,9 @@ function el(tag, props = {}, ...kids) {
 
 // A card on screen. src ('hand' | slot index) makes it draggable (own cards only);
 // onclick without src is a plain click. shared = visible to the other players.
-function cardEl(id, { up = true, src = null, onclick = null, extra = '', shared = false, as = null, morph = false, prime = false } = {}) {
-  const finish = st?.wallet?.eq?.deck;
+function cardEl(id, { owner = st?.meId, up = true, src = null, onclick = null, extra = '', shared = false, as = null, morph = false, prime = false } = {}) {
+  // A missing opponent deck means Classic, even if the viewer has a skin.
+  const finish = owner === st?.meId ? st?.wallet?.eq?.deck : st?.players.find(p => p.id === owner)?.deck;
   if (id === '?') return el('div', { class: 'card back', ...(finish ? { 'data-cc-deck': finish } : {}) });
   if (id !== 'JK') as = null;
   const face = as || id;   // `as`: the card a joker has turned into once its row is scored
@@ -237,7 +238,7 @@ function boardEl(board, mine, pid) {
       const f = fx[pid + ':' + slot];
       const fxCls = f ? 'fx-' + f : '';
       if (s) {
-        if (!mine) inner = cardEl(s.c, { up: s.up, extra: fxCls, prime: pmask && !pmask[k] ? '' : prime });
+        if (!mine) inner = cardEl(s.c, { owner: pid, up: s.up, extra: fxCls, prime: pmask && !pmask[k] ? '' : prime });
         else {
           // You see your own cards until you press Ready; then only the ones you flipped face up.
           const flip = () => act('flip', { slot });

@@ -330,6 +330,12 @@
   }
 
   // ---------- shop ----------
+  const designTiers = {
+    '': 'basic', rose: 'basic', pine: 'basic',
+    tide: 'rare', coral: 'rare', frost: 'rare',
+    ember: 'epic', lotus: 'epic', viper: 'epic',
+    astral: 'legendary', eclipse: 'legendary', sovereign: 'legendary',
+  };
   function designPreview(kind, key) {
     return el('span', { class: 'cc-swatch', ['data-cc-' + kind]: key, 'aria-hidden': 'true' });
   }
@@ -355,11 +361,13 @@
     const designs = shopTab === 'table' || shopTab === 'deck';
     if (designs) {
       const kind = shopTab;
-      const names = { '': kind === 'table' ? 'Green Felt' : 'Classic', tide: 'Azure Tide', ember: 'Firebird', astral: 'Celestial' };
-      const tiers = { '': 'Basic', tide: 'Rare', ember: 'Epic', astral: 'Legendary' };
+      const names = { '': kind === 'table' ? 'Green Felt' : 'Classic', rose: 'Rosewood', pine: 'Pine',
+        tide: 'Azure Tide', coral: 'Coral Reef', frost: 'Frost',
+        ember: 'Firebird', lotus: 'Lotus', viper: 'Viper',
+        astral: 'Celestial', eclipse: 'Eclipse', sovereign: 'Sovereign' };
       for (const [key, price] of Object.entries({ '': 0, ...c[kind] })) {
-        const own = !key || w.owned[kind]?.includes(key), using = (eq[kind] || '') === key;
-        items.push(card(designPreview(kind, key), names[key], tiers[key], el('button', {
+        const own = !price || w.owned[kind]?.includes(key), using = (eq[kind] || '') === key;
+        items.push(card(designPreview(kind, key), names[key], cap(designTiers[key]), el('button', {
           type: 'button', disabled: using || (!own && w.pts < price),
           onclick: () => shopAct(own ? 'equip' : 'buy', { kind, key }),
           text: using ? 'In use' : own ? 'Use' : 'Buy · ' + price + ' WP',
@@ -378,7 +386,7 @@
       for (const [k, price] of Object.entries(c.gift).sort((x, y) => x[1] - y[1])) { const left = w.gifts[k] || 0;
         items.push(card(window.AvatarArt.gift(k,48), cap(k), left ? `${left} left` : `Pack of ${c.uses}`, el('button', { type: 'button', disabled: w.pts < price || undefined, onclick: () => shopAct('buy', { kind: 'gift', key: k }), text: 'Buy · ' + price }))); }
     }
-    const ov = modal('Shop', el('p', { class: 'pf-wp' }, '🏆 ', el('b', { text: String(w.pts) }), ' WP', st?.social && !w.account ? el('small', { text: ' · guest WP stay in this room only' }) : null), tabs, designs ? el('small', { text: 'Crown Clash · Only you see your table and card designs.' }) : null, el('div', { class: designs ? 'pf-grid pf-designs' : 'pf-grid' }, ...items));
+    const ov = modal('Shop', el('p', { class: 'pf-wp' }, '🏆 ', el('b', { text: String(w.pts) }), ' WP', st?.social && !w.account ? el('small', { text: ' · guest WP stay in this room only' }) : null), tabs, designs ? el('small', { text: shopTab === 'deck' ? 'Crown Clash · Everyone sees this design on your cards only.' : 'Crown Clash · Only you see your table design.' }) : null, el('div', { class: designs ? 'pf-grid pf-designs' : 'pf-grid' }, ...items));
     ov.dataset.shop = '1'; const g = ov.querySelector('.pf-grid'); if (keep) g.scrollTop = scroll;
   }
 
@@ -660,7 +668,7 @@
     updateRecoveryVisibility(); document.getElementById('pf-chip')?.remove(); renderDock();
     window.dispatchEvent(new Event('platform-account-change'));
   }
-  window.Platform = { designPreview, previewAvatar, previewButton, openLogin, openShop, shopButton, settingsButton, botControls, optimisticBot, isPendingBot, pendingAvatar, headerNav, dealOptions, roomBar, roomSeats, clearRoom, guestOnly, needsRecovery, account: () => account, accountReady: () => !!config, refreshAccount, avatar, toast };
+  window.Platform = { designTiers, designPreview, previewAvatar, previewButton, openLogin, openShop, shopButton, settingsButton, botControls, optimisticBot, isPendingBot, pendingAvatar, headerNav, dealOptions, roomBar, roomSeats, clearRoom, guestOnly, needsRecovery, account: () => account, accountReady: () => !!config, refreshAccount, avatar, toast };
   // Signed in: pre-fill each game's "Your name" box with the account nickname (only when empty, never over what the player typed).
   const NAME_BOXES = '#gh-name, #lt-name, #gc-name, #player-name, #tk-name';
   function fillNames() {

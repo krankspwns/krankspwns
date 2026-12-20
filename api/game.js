@@ -678,6 +678,7 @@ function view(room, pid, seen, cn) {
         avatar: p.avatar || AVATARS[0],
         acc: p.acc || '',
         bd: p.bd || '',
+        deck: p.deck || '',
         wp: balanceOf(room, p.id),
         member: !!acctOf(room, p.id),
         inv: (() => { const q = inventoryOf(p); return { acc: q.owned.acc, av: q.owned.av, bd: q.owned.bd, gifts: Object.fromEntries(Object.entries(q.gifts).filter(([, n]) => n > 0)) }; })(),   // what everyone owns is public (normal animals aside)
@@ -1128,7 +1129,7 @@ async function handle(action, b, query, ctx = {}) {
       }
       for (const kind of Object.keys(DESIGNS)) {
         if (b[kind] === undefined) continue;
-        need(b[kind] === '' || inventoryOf(me).owned[kind]?.includes(b[kind]), 403, 'Buy that design first');
+        need(typeof b[kind] === 'string' && (b[kind] === '' || DESIGNS[kind][b[kind]] === 0 || inventoryOf(me).owned[kind]?.includes(b[kind])), 403, 'Buy that design first');
         me[kind] = b[kind];
       }
       if (acctOf(room, pid)) for (const [k, v] of [['av', b.avatar], ['bd', b.bd], ['acc', b.acc], ['table', b.table], ['deck', b.deck]]) if (v !== undefined) await P.equip(acctOf(room, pid), k, v, b.requestId && b.requestId + ':' + k, room.accountEpoch?.[pid] || 0);   // the look follows the account to other games
@@ -1141,6 +1142,7 @@ async function handle(action, b, query, ctx = {}) {
       const table = own(PRICES, kind) && PRICES[kind];
       const price = table && own(table, key) ? table[key] : undefined;
       need(price !== undefined, 400, 'Unknown item');
+      need(price > 0, 409, 'This design is already free');
       if (kind !== 'gift') need(!me.owned[kind]?.includes(key), 409, 'You already own that');
       if (kind === 'gift') need((me.gifts[key] || 0) + GIFT_USES <= 99, 409, 'That is plenty already');
       need(balanceOf(room, pid) >= price, 402, 'Not enough win points');

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none" stroke="#c0f8ff" stroke-width="4">
+ <path id="a" d="M60 3V117M46 14 60 27 74 14M46 106 60 93 74 106M37 46 60 34 83 46M37 74 60 86 83 74"/>
+ <use href="#a" transform="rotate(60 60 60)"/><use href="#a" transform="rotate(-60 60 60)"/>
+ <path d="M60 44 74 52V68L60 76 46 68V52Z" fill="#789de5" stroke="white"/>
+</svg>
