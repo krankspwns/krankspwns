@@ -280,6 +280,14 @@ function arRowPips(p, curRow) {
   }));
 }
 
+function arFigure(p, yaw, size, mood) {
+  const portrait = avatarEl(p.avatar, size, mood, p.acc, p.bd);
+  if (!AVATARS.has(p.avatar)) return portrait;
+  const holder = el('span', { class: 'arfigure', 'data-model': p.avatar,
+    'data-acc': ACC_KEYS.includes(p.acc) ? p.acc : '', 'data-yaw': String(yaw) }, portrait);
+  return holder;
+}
+
 function tableScene(active, c) {
   const { row, res, isCurrent, guessing, picks, tearNow } = c;
   const start = arStart(row), k = ROWS[row];
@@ -417,7 +425,7 @@ function tableScene(active, c) {
         onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openSeatPeek(p.id, active); } },
         style: `--lift:${lift.toFixed(1)}px; --tilt:${tilt.toFixed(1)}deg; max-width:${Math.floor(L.sw)}px` },
         el('div', { class: 'arwho' },
-          avatarEl(p.avatar, back ? 26 : 30, lose ? 'sad' : safe ? 'happy' : '', p.acc, p.bd),
+          arFigure(p, -x * .38, back ? 26 : 30, lose ? 'sad' : safe ? 'happy' : ''),
           el('span', { class: 'tn' }, p.name),
           p.isHost ? el('span', { class: 'arhost', title: t('host') }, '★') : '',
           pts ? el('span', { class: 'arpts', title: t('tptsTip') }, '×' + pts) : ''),
@@ -530,7 +538,7 @@ function tableScene(active, c) {
       stageWrap,
       valSlot.childNodes.length ? valSlot : '',
       el('div', { class: 'arhfoot' },
-        avatarEl(me.avatar, 24, lose ? 'sad' : safe ? 'happy' : '', me.acc, me.bd),
+        arFigure(me, .4, 24, lose ? 'sad' : safe ? 'happy' : ''),
         el('span', { class: 'tn' }, t('arYou')),
         myPts ? el('span', { class: 'arpts', title: t('tptsTip') }, '×' + myPts) : '',
         arRowPips(me, row),
@@ -567,9 +575,16 @@ function tableScene(active, c) {
     me ? el('button', { type: 'button', class: 'ghost armybtn' + (myRowsOpen ? ' on' : ''), 'aria-pressed': String(myRowsOpen), onclick: () => { myRowsOpen = !myRowsOpen; render(); } }, icon('rows', 14), t('arMyRows')) : '',
     el('button', { type: 'button', class: 'ghost arwhole', onclick: () => openWholeTable(active) }, icon('cards', 15), t('arWhole')));
   const dock = c.dock;
-  if (dock) return el('div', { class: 'arena land docked' + (others.length ? '' : ' solo') }, dock.bar, myRowsStrip, seatsEl,
-    el('div', { class: 'ardock' }, dock.control || '', tools), felt, hand);
-  return el('div', { class: 'arena' + (others.length ? '' : ' solo') + (land ? ' land' : '') }, tools, myRowsStrip, seatsEl, felt, hand);
+  const arena = dock ? el('div', { class: 'arena land docked' + (others.length ? '' : ' solo') }, dock.bar, myRowsStrip, seatsEl,
+    el('div', { class: 'ardock' }, dock.control || '', tools), felt, hand)
+    : el('div', { class: 'arena' + (others.length ? '' : ' solo') + (land ? ' land' : '') }, tools, myRowsStrip, seatsEl, felt, hand);
+  if (L.tiers > 1) arena.classList.add('double-row');
+  queueMicrotask(() => {
+    if (arena.isConnected && window.WebGL2RenderingContext) {
+      import('/avatars3d/battle.js').then(m => m.mount(arena)).catch(() => {});
+    }
+  });
+  return arena;
 }
 
 // ---- inspect a single opponent seat (all 4 rows, respecting privacy and active reveal masking) ----

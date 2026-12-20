@@ -1880,3 +1880,26 @@ body:has(> .atkfx) .arena :is(.artools, .arbar, .ardock, .armyrows) { visibility
   .arena.docked .aseat .tstat { font-size: 8px; padding: 2px 3px; letter-spacing: 0; }
   .arena.docked .aseat .tstat svg { width: 9px; margin-right: 1px; }
 }
+
+/* Full-body chibis stand on the felt just behind each hand. */
+.arfigure { display: inline-grid; position: relative; place-items: center; flex: none; width: 24px; height: 24px; }
+.arfigure > * { grid-area: 1 / 1; }
+.arfigure canvas { position: absolute; width: 100%; height: 100%; visibility: hidden; pointer-events: none; }
+.arfigure.standing canvas { visibility: visible; }
+.arfigure.standing > .avatar { opacity: 0; position: absolute; width: 100% !important; height: 100% !important; }
+.arfigure.standing::before { content: ''; position: absolute; bottom: 0; width: 85%; height: 20%; border-radius: 50%; background: radial-gradient(ellipse,#02140ce0 12%,#04150f75 55%,transparent 72%); }
+.arena .aseat .arwho { width: 100%; }
+.arena .aseat .arfigure { width: min(100%, 86px); height: auto; aspect-ratio: 1; }
+.arena .aseat .arfigure canvas { object-fit: contain; }
+.arena .arwho .tn { text-shadow: 0 1px 3px #000; }
+.arena .tile.aseat:not(.lose,.safe):has(.standing) { background: linear-gradient(#052a2100, #052a2126 55%, #02191388); border-color: transparent; box-shadow: none; }
+.arena.double-row .arwho .arfigure { max-width: 54px; }
+.arena.land .arwho .arfigure { max-width: clamp(32px, 15vh, 80px); }
+.arena.land.double-row .arwho .arfigure { max-width: 28px; }
+.arena:not(.land) .arhand .arhfoot { margin-top: 24px; }
+.arhfoot .arfigure.standing > :is(canvas,.avatar) {
+  width: var(--figure-size) !important; height: var(--figure-size) !important;
+  bottom: 0; right: var(--figure-shift);
+}
+.arhfoot .arfigure.standing::before { width: var(--figure-size); height: calc(var(--figure-size) * .2); right: var(--figure-shift); }
+.arfigure.standing:has(.bd)::before { background: radial-gradient(ellipse,#071b18 49%,transparent 53%),var(--base-ring); }
