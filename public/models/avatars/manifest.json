@@ -454,11 +454,11 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 14776,
+      "triangles": 18410,
       "nodes": 22,
-      "materials": 6,
-      "textures": 2,
-      "bytes": 425668
+      "materials": 9,
+      "textures": 3,
+      "bytes": 517080
     },
     {
       "id": "unicorn",
@@ -478,11 +478,11 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 19700,
+      "triangles": 22086,
       "nodes": 22,
-      "materials": 10,
+      "materials": 13,
       "textures": 3,
-      "bytes": 560060
+      "bytes": 614480
     },
     {
       "id": "dragon",
@@ -550,11 +550,11 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 12264,
+      "triangles": 19940,
       "nodes": 21,
-      "materials": 7,
-      "textures": 2,
-      "bytes": 360476
+      "materials": 12,
+      "textures": 3,
+      "bytes": 559644
     },
     {
       "id": "ghost",

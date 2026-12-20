@@ -19,82 +19,195 @@ function buildAlien() {
   const b = new GlbBuilder('Avatar_Alien');
   const rig = createChibiRig(b, {
     hipsY: 0.258, torsoY: 0.0, headY: 0.358,
-    armPosL: [0.194, 0.255, 0.012], armPosR: [-0.194, 0.255, 0.012],
+    armPosL: [0.194, 0.256, 0.012], armPosR: [-0.194, 0.256, 0.012],
     legPosL: [0.098, 0.0, 0.0], legPosR: [-0.098, 0.0, 0.0],
-    accessoryY: 0.28,
+    accessoryY: 0.275,
   });
 
-  const headTex = b.addTexture(makeCoatTexture({ topHex: '#c4fca8', botHex: '#3cb55d', furAmp: 5 }), 'alien_head_tex');
-  // Glossy cosmic violet-black almond eye texture with starlight glint!
+  // Bright, luminous mint-lime skin gradient (fresh & cheerful, zero muddy dark chin!)
+  const headTex = b.addTexture(makeCoatTexture({
+    topHex: '#d0ffaa', botHex: '#6dd97b', furAmp: 4,
+    markings: (col, u, v) => {
+      // Soft glowing lighter forehead highlight
+      const d = Math.hypot((u - 0.5) / 0.14, (v - 0.28) / 0.10);
+      return mixRgb(col, hexToRgb255('#ebffd6'), (1 - smoothstep(0.3, 1.0, d)) * 0.45);
+    },
+  }), 'alien_head_tex');
+
+  // Crisp pearl-white & cosmic-violet retro-futuristic space suit body texture!
+  const suitTex = b.addTexture(paintTexture(128, 128, (u, v) => {
+    const white = hexToRgb255('#eef3ff');
+    const violet = hexToRgb255('#5d42c4');
+    const navy = hexToRgb255('#342478');
+    // Upper yoke & lower shorts in vibrant cosmic violet, crisp pearl-white mid-suit!
+    let col = white;
+    const topBand = 1 - smoothstep(0.24, 0.29, v);
+    const botBand = smoothstep(0.68, 0.73, v);
+    col = mixRgb(col, violet, Math.max(topBand, botBand));
+    // Crisp side racing stripes
+    const sideL = Math.abs(u - 0.25) < 0.035;
+    const sideR = Math.abs(u - 0.75) < 0.035;
+    if ((sideL || sideR) && v > 0.28 && v < 0.70) col = mixRgb(col, navy, 0.75);
+    return [col[0], col[1], col[2], 255];
+  }), 'alien_suit_tex');
+
+  // Glossy cosmic galaxy almond eye texture with bright starlight cyan-violet glint!
   const eyeTex = b.addTexture(makeEyeTexture({
-    irisHex: '#120826', irisLightHex: '#7c56e8', pupilHex: '#05020c', fullIris: true,
+    irisHex: '#130a30', irisLightHex: '#7e66ff', pupilHex: '#04020e', fullIris: true,
   }), 'alien_eye_tex');
 
-  const mSkin = b.addMaterial({ name: 'AlienSkin', baseColorTexture: headTex, roughness: 0.44 });
-  const mDarkGreen = b.addMaterial({ name: 'AlienStem', color: '#2b8a44', roughness: 0.48 });
-  const mOrbGlow = b.addMaterial({ name: 'AlienAntennaGlow', color: '#d4ff2e', emissive: '#b8f500', emissiveIntensity: 0.95, roughness: 0.14 });
-  const mEye = b.addMaterial({ name: 'AlienEye', baseColorTexture: eyeTex, roughness: 0.05, metallic: 0.10 });
-  const mBlush = b.addMaterial({ name: 'AlienBlush', color: '#ff7ab8', roughness: 0.68 });
-  const mSuit = b.addMaterial({ name: 'AlienSpaceSuit', color: '#5f46b8', roughness: 0.52, metallic: 0.18 });
-  const mSilver = b.addMaterial({ name: 'AlienSilverTrim', color: '#dce4f4', metallic: 0.72, roughness: 0.24 });
+  const mSkin = b.addMaterial({ name: 'AlienSkin', baseColorTexture: headTex, roughness: 0.42 });
+  const mSkinSolid = b.addMaterial({ name: 'AlienSkinSolid', color: '#8ee684', roughness: 0.44 });
+  const mStem = b.addMaterial({ name: 'AlienStem', color: '#4cb866', roughness: 0.44 });
+  const mOrbGlow = b.addMaterial({ name: 'AlienBeaconGlow', color: '#6effe8', emissive: '#2df5d4', emissiveIntensity: 0.92, roughness: 0.14 });
+  const mLimeGlow = b.addMaterial({ name: 'AlienLimeGlow', color: '#d8ff4a', emissive: '#b8f500', emissiveIntensity: 0.92, roughness: 0.14 });
+  const mEye = b.addMaterial({ name: 'AlienEye', baseColorTexture: eyeTex, roughness: 0.04, metallic: 0.12 });
+  const mBlush = b.addMaterial({ name: 'AlienBlush', color: '#ff82ba', roughness: 0.68 });
+  const mMouth = b.addMaterial({ name: 'AlienMouth', color: '#267844', roughness: 0.48 });
+  const mSuit = b.addMaterial({ name: 'AlienSpaceSuit', baseColorTexture: suitTex, roughness: 0.44, metallic: 0.14 });
+  const mSuitViolet = b.addMaterial({ name: 'AlienSuitViolet', color: '#5d42c4', roughness: 0.46, metallic: 0.16 });
+  const mSuitWhite = b.addMaterial({ name: 'AlienSuitWhite', color: '#edf2ff', roughness: 0.40, metallic: 0.12 });
+  const mSilver = b.addMaterial({ name: 'AlienSilverTrim', color: '#dce4f5', metallic: 0.78, roughness: 0.22 });
 
-  // Classic sleek tapered alien cranium (wider dome top, cute tapered chin!)
+  // Adorable rounded chibi alien head (plush wide crown + gentle cute chin, NO harsh lightbulb pinch!)
   const headBase = makeSculptSphere({
-    rx: 0.285, ry: 0.268, rz: 0.258, segU: 40, segV: 28,
+    rx: 0.288, ry: 0.258, rz: 0.262, segU: 40, segV: 28,
     deform: ([x, y, z], _sx, sy) => {
       if (sy < 0) {
-        const taper = (-sy) * 0.34;
+        const taper = (-sy) * 0.18;
         x *= 1 - taper;
-        z *= 1 - taper * 0.65;
+        z *= 1 - taper * 0.35;
       } else {
-        x *= 1 + sy * 0.06;
+        x *= 1 + sy * 0.04;
       }
       return [x, y, z];
     },
   });
 
-  // Twin curved bouncy antennae with glowing chartreuse beacon orbs!
+  // Cute twin curved antennae with metallic base sockets + glowing lime orbs + tiny halo rings!
+  const antBaseL = transformMesh(makeTorus({ R: 0.026, r: 0.011, segU: 14, segV: 8 }), {
+    pos: [0.112, 0.232, 0.004], rot: [0.05, 0, -0.34],
+  });
   const antL = makeTube({
-    points: [[0.11, 0.22, 0.0], [0.165, 0.32, 0.01], [0.225, 0.39, 0.02]],
-    segL: 14, segR: 10, radiusFn: () => 0.019,
+    points: [[0.112, 0.226, 0.004], [0.162, 0.320, 0.012], [0.224, 0.392, 0.022]],
+    segL: 14, segR: 10, radiusFn: (t) => 0.020 * (1 - 0.18 * t),
   });
-  const orbL = transformMesh(makeSculptSphere({ rx: 0.048, ry: 0.048, rz: 0.048, segU: 20, segV: 14 }), { pos: [0.235, 0.405, 0.022] });
+  const orbL = transformMesh(makeSculptSphere({ rx: 0.050, ry: 0.050, rz: 0.050, segU: 20, segV: 14 }), {
+    pos: [0.232, 0.404, 0.024],
+  });
+  const orbRingL = transformMesh(makeTorus({ R: 0.064, r: 0.0085, segU: 18, segV: 8 }), {
+    pos: [0.232, 0.404, 0.024], rot: [0.55, 0.15, -0.45],
+  });
 
-  // Huge iconic angled almond cosmic alien eyes!
-  const eyeL = transformMesh(makeSculptSphere({ rx: 0.095, ry: 0.068, rz: 0.040, segU: 24, segV: 18 }), {
-    pos: [0.118, 0.012, 0.215], rot: [0.06, 0.34, 0.34],
+  // Cute tiny side ear-nubs (subtle rounded sci-fi ear fins)
+  const earNubL = transformMesh(makeSculptSphere({ rx: 0.036, ry: 0.058, rz: 0.034, segU: 16, segV: 12 }), {
+    pos: [0.278, -0.005, -0.008], rot: [0, 0.12, -0.18],
   });
-  const smile = makeTube({ points: [[-0.048, -0.115, 0.212], [0, -0.130, 0.224], [0.048, -0.115, 0.212]], segL: 12, segR: 8, radiusFn: () => 0.0062 });
-  const blush = makeBlushPair({ x: 0.162, y: -0.088, z: 0.175, rx: 0.036, ry: 0.020, rz: 0.012, tiltY: 0.56 });
+
+  // Iconic big glossy angled almond cosmic eyes + cute tiny smile + rosy cheeks!
+  const eyeL = transformMesh(makeSculptSphere({ rx: 0.092, ry: 0.068, rz: 0.042, segU: 26, segV: 18 }), {
+    pos: [0.116, 0.012, 0.226], rot: [0.04, 0.30, 0.26],
+  });
+  const smile = makeTube({
+    points: [[-0.046, -0.100, 0.234], [0, -0.116, 0.244], [0.046, -0.100, 0.234]],
+    segL: 12, segR: 8, radiusFn: () => 0.0065,
+  });
+  const blush = makeBlushPair({ x: 0.168, y: -0.072, z: 0.196, rx: 0.038, ry: 0.022, rz: 0.012, tiltY: 0.54 });
 
   b.addNode({
-    name: 'AlienHeadMesh', parent: rig.head, translation: [0, 0.235, 0],
+    name: 'AlienHeadMesh', parent: rig.head, translation: [0, 0.234, 0],
     mesh: b.addMesh('AlienHead', [
       { mesh: headBase, material: mSkin },
-      { mesh: mergeMeshes([antL, mirrorX(antL), smile]), material: mDarkGreen },
-      { mesh: mergeMeshes([orbL, mirrorX(orbL)]), material: mOrbGlow },
+      { mesh: mergeMeshes([earNubL, mirrorX(earNubL)]), material: mSkinSolid },
+      { mesh: mergeMeshes([antL, mirrorX(antL)]), material: mStem },
+      { mesh: mergeMeshes([antBaseL, mirrorX(antBaseL), orbRingL, mirrorX(orbRingL)]), material: mSilver },
+      { mesh: mergeMeshes([orbL, mirrorX(orbL)]), material: mLimeGlow },
+      { mesh: smile, material: mMouth },
       { mesh: mergeMeshes([eyeL, mirrorX(eyeL)]), material: mEye },
       { mesh: blush, material: mBlush },
     ]),
   });
 
-  // Retro-futuristic purple & silver spacesuit torso with glowing lime core badge!
-  const torsoBase = makeChibiTorso({ height: 0.365, rBelly: 0.205, rChest: 0.168, rNeck: 0.112 });
-  const collarRing = transformMesh(makeTorus({ R: 0.156, r: 0.028, segU: 28, segV: 12 }), { pos: [0, 0.328, 0.005] });
-  const belt = transformMesh(makeTorus({ R: 0.202, r: 0.024, segU: 28, segV: 10 }), { pos: [0, 0.055, 0] });
-  const chestBadge = transformMesh(makeSculptSphere({ rx: 0.048, ry: 0.048, rz: 0.022, segU: 18, segV: 12 }), { pos: [0, 0.205, 0.184] });
-  const badgeRim = transformMesh(makeTorus({ R: 0.052, r: 0.011, segU: 18, segV: 8 }), { pos: [0, 0.205, 0.180], rot: [Math.PI * 0.5, 0, 0] });
+  // Detailed retro-futuristic Astro-Suit torso + collar + chest reactor + twin-thruster Jetpack!
+  const torsoBase = makeChibiTorso({ height: 0.365, rBelly: 0.208, rChest: 0.170, rNeck: 0.114 });
+  const collarRing = transformMesh(makeTorus({ R: 0.156, r: 0.026, segU: 28, segV: 12 }), { pos: [0, 0.328, 0.005] });
+  const belt = transformMesh(makeTorus({ R: 0.206, r: 0.022, segU: 28, segV: 10 }), { pos: [0, 0.095, 0] });
+  const beltBuckle = transformMesh(makeSuperEllipsoid({ rx: 0.044, ry: 0.034, rz: 0.024, p: 0.55, segU: 16, segV: 12 }), {
+    pos: [0, 0.095, 0.206],
+  });
+  const chestPlate = transformMesh(makeSuperEllipsoid({ rx: 0.092, ry: 0.068, rz: 0.034, p: 0.55, segU: 20, segV: 14 }), {
+    pos: [0, 0.215, 0.180], rot: [-0.14, 0, 0],
+  });
+  const chestCore = transformMesh(makeGem({ rx: 0.038, ry: 0.038, rz: 0.022, sides: 6 }), {
+    pos: [0, 0.215, 0.212], rot: [-0.14, 0, 0],
+  });
+  const chestRim = transformMesh(makeTorus({ R: 0.044, r: 0.009, segU: 18, segV: 8 }), {
+    pos: [0, 0.215, 0.212], rot: [Math.PI * 0.5 - 0.14, 0, 0],
+  });
+  const chestLedL = transformMesh(makeSculptSphere({ rx: 0.012, ry: 0.012, rz: 0.010, segU: 10, segV: 8 }), {
+    pos: [0.066, 0.220, 0.208],
+  });
+
+  // Sleek Sci-Fi Twin-Thruster Jetpack on the back!
+  const packBody = transformMesh(makeSuperEllipsoid({ rx: 0.118, ry: 0.112, rz: 0.062, p: 0.50, segU: 20, segV: 14 }), {
+    pos: [0, 0.195, -0.188],
+  });
+  const tankL = transformMesh(makeCapsule({ rTop: 0.048, rBot: 0.044, length: 0.195, segU: 18, segV: 10 }), {
+    pos: [0.092, 0.110, -0.220],
+  });
+  const nozzleL = transformMesh(makeTorus({ R: 0.036, r: 0.012, segU: 16, segV: 8 }), {
+    pos: [0.092, 0.088, -0.220],
+  });
+  const flameL = transformMesh(makeSculptSphere({
+    rx: 0.034, ry: 0.056, rz: 0.034, segU: 14, segV: 10,
+    deform: ([x, y, z], _sx, sy) => [x * (1 - Math.max(0, -sy) * 0.72), y, z * (1 - Math.max(0, -sy) * 0.72)],
+  }), { pos: [0.092, 0.048, -0.220] });
+  const packCore = transformMesh(makeSculptSphere({ rx: 0.030, ry: 0.030, rz: 0.018, segU: 14, segV: 10 }), {
+    pos: [0, 0.215, -0.244],
+  });
 
   b.addNode({
     name: 'AlienTorsoMesh', parent: rig.torso,
     mesh: b.addMesh('AlienTorso', [
       { mesh: torsoBase, material: mSuit },
-      { mesh: mergeMeshes([collarRing, belt, badgeRim]), material: mSilver },
-      { mesh: chestBadge, material: mOrbGlow },
+      { mesh: mergeMeshes([chestPlate, packBody]), material: mSuitViolet },
+      { mesh: mergeMeshes([collarRing, belt, beltBuckle, chestRim, tankL, mirrorX(tankL), nozzleL, mirrorX(nozzleL)]), material: mSilver },
+      { mesh: mergeMeshes([chestCore, flameL, mirrorX(flameL), packCore]), material: mOrbGlow },
+      { mesh: mergeMeshes([chestLedL, mirrorX(chestLedL)]), material: mLimeGlow },
     ]),
   });
 
-  addStandardLimbs(b, rig, { prefix: 'Alien', mBody: mSuit, mPaw: mSkin, mFoot: mSilver, hipHeight: 0.258 });
+  // Crisp pearl-white space suit arms with silver wrist cuffs & mint-green alien hands!
+  for (const side of [1, -1]) {
+    const { arm, paw } = makeChibiArm({ len: 0.222, rTop: 0.064, rBot: 0.054, pawColor: true, side, splay: 0.28 });
+    const cuff = transformMesh(makeTorus({ R: 0.056, r: 0.013, segU: 18, segV: 8 }), {
+      pos: [side * 0.042, -0.158, 0.008], rot: [0.06, 0, side * 0.28],
+    });
+    const parent = side > 0 ? rig.armL : rig.armR;
+    const tag = side > 0 ? 'AlienArmL' : 'AlienArmR';
+    b.addNode({
+      name: `${tag}Mesh`, parent,
+      mesh: b.addMesh(tag, [
+        { mesh: arm, material: mSuitWhite },
+        { mesh: cuff, material: mSilver },
+        { mesh: paw, material: mSkinSolid },
+      ]),
+    });
+  }
+
+  // Cosmic-violet space legs + sleek silver astro-boots with glowing cyan sole trim!
+  const { leg, foot } = makeChibiLeg({ hipHeight: 0.258, rThigh: 0.086, rAnkle: 0.068, footLen: 0.124, footW: 0.084, footH: 0.056 });
+  const bootCuff = transformMesh(makeTorus({ R: 0.072, r: 0.014, segU: 18, segV: 8 }), { pos: [0, -0.188, 0] });
+  const soleGlow = transformMesh(makeTorus({ R: 0.078, r: 0.010, segU: 20, segV: 8 }), {
+    pos: [0, -0.244, 0.032], scale: [1.0, 0.75, 1.38],
+  });
+  const legMesh = b.addMesh('AlienLeg', [
+    { mesh: leg, material: mSuitViolet },
+    { mesh: mergeMeshes([foot, bootCuff]), material: mSilver },
+    { mesh: soleGlow, material: mOrbGlow },
+  ]);
+  b.addNode({ name: 'AlienLegLMesh', parent: rig.legL, mesh: legMesh });
+  b.addNode({ name: 'AlienLegRMesh', parent: rig.legR, mesh: legMesh });
 
   addStandardAnimations(b, rig, { hasTail: false, hasWings: false });
   return { builder: b, meta: { id: 'alien', name: 'Alien', tier: 'shop', height: 1.28, animations: ['Idle', 'Walk', 'Jump', 'Celebrate'] } };

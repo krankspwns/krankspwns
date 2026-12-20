@@ -17,11 +17,13 @@ const {
 
 // Shared helper to wire standard mammal limbs cleanly
 function addStandardLimbs(b, rig, { prefix, mBody, mPaw, mFoot, hipHeight = 0.255, armLen = 0.225, splay = 0.26 }) {
-  const armL = makeChibiArm({ len: armLen, rTop: 0.066, rBot: 0.056, pawColor: !!mPaw, side: 1, splay });
-  const armR = makeChibiArm({ len: armLen, rTop: 0.066, rBot: 0.056, pawColor: !!mPaw, side: -1, splay });
+  const hasPaw = mPaw !== undefined && mPaw !== null;
+  const footMat = (mFoot !== undefined && mFoot !== null) ? mFoot : (hasPaw ? mPaw : mBody);
+  const armL = makeChibiArm({ len: armLen, rTop: 0.066, rBot: 0.056, pawColor: hasPaw, side: 1, splay });
+  const armR = makeChibiArm({ len: armLen, rTop: 0.066, rBot: 0.056, pawColor: hasPaw, side: -1, splay });
   const primL = [{ mesh: armL.arm, material: mBody }];
   const primR = [{ mesh: armR.arm, material: mBody }];
-  if (mPaw) {
+  if (hasPaw) {
     primL.push({ mesh: armL.paw, material: mPaw });
     primR.push({ mesh: armR.paw, material: mPaw });
   }
@@ -31,7 +33,7 @@ function addStandardLimbs(b, rig, { prefix, mBody, mPaw, mFoot, hipHeight = 0.25
   const { leg, foot } = makeChibiLeg({ hipHeight, rThigh: 0.086, rAnkle: 0.068, footLen: 0.120, footW: 0.082, footH: 0.056 });
   const legMesh = b.addMesh(`${prefix}Leg`, [
     { mesh: leg, material: mBody },
-    { mesh: foot, material: mFoot || mPaw || mBody },
+    { mesh: foot, material: footMat },
   ]);
   b.addNode({ name: `${prefix}LegLMesh`, parent: rig.legL, mesh: legMesh });
   b.addNode({ name: `${prefix}LegRMesh`, parent: rig.legR, mesh: legMesh });
