@@ -1477,7 +1477,83 @@ function battleTimeline(fx, engine, onSkip) {
   return { wait, tween, skipped: () => skipped };
 }
 
+// Repaint the active figures above the dimmed felt, behind the projectile.
+// Their seat canvases already contain the current 3D pose.
+function showBattleFigures(engine, roles, accent) {
+  if (!document.querySelector('.arena .arfigure')) return;
+  let figures = [], refresh = -Infinity;
+  engine.layer(g => {
+    const now = engine.now();
+    if (now - refresh > 100 || figures.some(f => !f.canvas.isConnected)) {
+      refresh = now;
+      figures = [];
+      for (const canvas of document.querySelectorAll('.arena .arfigure.standing canvas')) {
+        const id = canvas.closest('.tile').dataset.pid;
+        if (!roles.has(id)) continue;
+        const rect = canvas.getBoundingClientRect();
+        if (!rect.width) continue;
+        canvas.parentElement.classList.add('projected');
+        figures.push({ canvas, id, x: rect.left + rect.width / 2,
+          bottom: rect.bottom + window.scrollY, size: rect.width });
+      }
+    }
+    for (const f of figures) {
+      const role = roles.get(f.id);
+      if (!role) continue;
+      const charge = role === 'charge', casting = role === 'cast';
+      const size = f.size * (charge || casting ? 1.18 : 1.1);
+      const pulse = Math.sin(now * .008);
+      g.save();
+      g.translate(f.x, f.bottom - window.scrollY);
+      g.scale(size, size);
+      if (charge || casting) {
+        const glow = g.createRadialGradient(0, -.5, .08, 0, -.5, .68);
+        glow.addColorStop(0, accent); glow.addColorStop(1, 'transparent');
+        g.globalAlpha = .66 + .16 * pulse;
+        g.fillStyle = glow;
+        g.fillRect(-.7, -1.2, 1.4, 1.4);
+        g.globalAlpha = 1;
+      }
+      g.drawImage(f.canvas, -.5, -1, 1, 1);
+      if (charge) {
+        // Paired motes collect in the raised paws.
+        for (const side of [-1, 1]) {
+          const x = side * .32, y = -.52 + .025 * pulse;
+          const orb = g.createRadialGradient(x, y, 0, x, y, .15);
+          orb.addColorStop(0, '#ffffff'); orb.addColorStop(.32, accent); orb.addColorStop(1, 'transparent');
+          g.fillStyle = orb; g.fillRect(x - .15, y - .15, .3, .3);
+        }
+        for (let i = 0; i < 8; i++) {
+          const k = (now / 730 + i * .125) % 1, a = i * 2.4 + now * .002;
+          const r = .69 - .43 * k;
+          g.fillStyle = i % 2 ? accent : '#fff8cf';
+          g.beginPath();
+          g.arc(Math.cos(a) * r, -.52 + Math.sin(a) * r, .029 * Math.sin(k * Math.PI), 0, 2 * Math.PI);
+          g.fill();
+        }
+      } else if (!casting) {
+        // A startled sweat bead becomes two falling tears on impact.
+        for (const side of role === 'fear' ? [1] : [-1, 1]) {
+          g.save();
+          const fall = (now / 520 + side * .17) % 1;
+          g.translate(side * (role === 'fear' ? .33 : .16), role === 'fear' ? -.77 + pulse * .04 : -.52 + fall * .32);
+          g.rotate(side * .32);
+          g.fillStyle = '#46cdff'; g.strokeStyle = '#e6ffff'; g.lineWidth = .016;
+          g.beginPath(); g.moveTo(0, -.09); g.bezierCurveTo(-.16, .11, .16, .11, 0, -.09);
+          g.fill(); g.stroke(); g.restore();
+        }
+      }
+      g.restore();
+    }
+  });
+  return () => {
+    for (const { canvas } of figures) canvas.parentElement?.classList.remove('projected');
+  };
+}
+
 async function runShowdown(res) {
+  let restoreFigures;
+  const roles = new Map();
   const allChamps = championsOf(res), tier = attackTierOf(res);
   for (const [key, bite] of sharkBites) {
     if (bite.code !== st.code || bite.round !== st.round || bite.row === res.row) sharkBites.delete(key);
@@ -1486,6 +1562,7 @@ async function runShowdown(res) {
   const SND = atkSound(atkStyleOf(res), tier);   // shadows the global for this battle
   const sights = new Map();
   const release = (id, keepCards = false) => {   // the verdict lands on that tile: the card tears, the tile turns red, the tag says LOST
+    if (roles.has(id)) roles.set(id, 'hurt');
     sights.get(id)?.(); sights.delete(id);
     atkHeld.delete(id);
     const tile = document.querySelector(`.stage .tile[data-pid="${id}"]`) || document.querySelector(`.tile[data-pid="${id}"]`), e = res.entries.find((x) => x.id === id);
@@ -1518,6 +1595,10 @@ async function runShowdown(res) {
       kitsune: 'chime', wolf: 'roar', kraken: 'splat', swords: 'chime' }[style];
     if (intro) SND.play(intro);
     const fx = el('div', { class: 'atkfx' + (tier >= 2 ? ' atk-t' + tier : ''), 'data-tier': String(tier), 'data-style': style }); document.body.append(fx);
+    fx.battleRoles = roles;
+    const poseChampions = pose => champs.forEach(c => roles.set(c.id, pose));
+    poseChampions('charge');
+    targets.forEach(target => roles.set(target.id, 'fear'));
     E = atkEngine(fx);
     const { tween, wait, skipped } = battleTimeline(fx, E, SND.stop);
     const cap = el('div', { class: 'atkcap battle-title' }); fx.append(cap);
@@ -2058,6 +2139,7 @@ async function runShowdown(res) {
     const shown = pairs.map((p) => p.tgt), seen = new Set(), followBase = follow, jitterBase = jitter, flashBase = flash;
     const scene = skipped() ? null : BattleArt.stage(E, fx, style, tier);
     if (scene && style !== 'katana' && style !== 'ice') requestAnimationFrame(() => scene.reveal(.62));
+    restoreFigures = showBattleFigures(E, roles, accent);
     const anchoredStrikes = style === 'ice' || style === 'blackhole' || style === 'katana';
     // These effects cover a tile. Keep their drawing in document coordinates
     // while the camera travels to the next target.
@@ -2074,6 +2156,7 @@ async function runShowdown(res) {
       const cast = () => {
         if (ti || fired) return;
         fired = true;
+        poseChampions('cast');
         SND.cast();
       };
       const chargeTween = (ms, draw) => { windUp(ms); return tween(ms, draw); };
@@ -3371,6 +3454,7 @@ async function runShowdown(res) {
             E.burst(mouth.x, mouth.y, 22 + tier * 6, { spd: [120, 440], life: [500, 1000], s: [3, 8], col: [250, 248, 240], col1: [200, 190, 170], g: 600, add: false, up: 120 });
             E.ring(mouth.x, mouth.y, (120 + tier * 35) * P.s, tier === 3 ? [110, 248, 255] : tier === 2 ? [255, 160, 110] : [210, 240, 255], 380, 4 + tier);
             if (tier === 3) E.bolt(mouth.x, mouth.y, mouth.x + rnd(-150, 150), mouth.y + rnd(-120, 120), { w: 5, ms: 240, branches: 2, col: [120, 248, 255] });
+            roles.set(tgt.id, 'hurt');
             bitten.indices.add(idx);
             sharkBites.set(res.row + ':' + tgt.id, bitten);
             const torn = tornCard(tgt.cards[idx], true, tgt.as?.[idx], 0, 'shark', biteSide);
@@ -3879,6 +3963,8 @@ async function runShowdown(res) {
     console.error('showdown', err);
     SND.stop();
     if (E) E.stop(); releaseAll(); document.querySelector('.atkfx')?.remove(); const a = document.getElementById('app'); if (a) { a.style.transform = ''; a.style.transformOrigin = ''; } if (st) render();
+  } finally {
+    restoreFigures?.();
   }
 }
 

@@ -587,7 +587,7 @@ function hallPanel() {
     let penalty = 0, lost = 0;
     for (const r of res) if (!r.tie && r.losers.includes(p.id)) { penalty += r.penalty; lost++; }
     penalty += (st.latePen && st.latePen[p.id]) || 0;   // the last to get ready (or arranged by the clock) carries a point
-    return { id: p.id, name: p.name, penalty, lost, wins: p.wins || 0 };
+    return { player: p, id: p.id, name: p.name, penalty, lost, wins: p.wins || 0 };
   }).sort((a, b) => a.penalty - b.penalty || a.lost - b.lost || a.name.localeCompare(b.name));
   if (!list.length) return '';
   const medals = ['#ffcf40', '#cfd6e6', '#d99a63'];
@@ -613,7 +613,7 @@ function hallPanel() {
         h === top[0] ? el('i', { class: 'pd-beam' }) : '',
         h === top[0] ? el('span', { class: 'pd-spark' }, ...[0, 1, 2, 3, 4].map(() => el('i'))) : '',
         h.rank === 1 ? el('span', { class: 'pd-crown' }, icon('trophy', 22)) : '',
-        avatarEl(avOf(h.id), size, mood(h), accOf(h.id), bdOf(h.id)),
+        arFigure(h.player, h.rank === 1 ? 0 : h === top[1] ? .32 : -.32, size, mood(h)),
         el('b', { class: 'pd-n' }, h.name + (h.id === st.meId ? t('you') : '')),
         el('span', { class: 'pd-p' }, ptsN(h.penalty)),
         el('span', { class: 'pd-w' }, winBadge(h), winsChip(h), wpChip(h)),
@@ -628,14 +628,14 @@ function hallPanel() {
     const me = h.id === st.meId;
     rows.append(el('div', { class: 'hrow' + (me ? ' me' : '') + (h.rank === 1 ? ' top' : ''), 'data-pid': h.id, style: anim ? `animation-delay:${hd + (podium ? 1.1 : 0) + i * 0.07}s` : 'animation:none' },
       el('span', { class: 'hrank', style: h.rank <= 3 ? `background:${medals[h.rank - 1]};color:#1a1407` : '' }, h.rank === 1 ? icon('trophy', 16) : String(h.rank)),
-      el('span', { class: 'hav' }, avatarEl(avOf(h.id), 30, mood(h), accOf(h.id), bdOf(h.id))),
+      el('span', { class: 'hav' }, arFigure(h.player, .28, 30, mood(h))),
       el('span', { class: 'hname' }, el('b', {}, h.name + (me ? t('you') : '')), el('small', {}, t('hallLost', { n: h.lost }))),
       winBadge(h), winsChip(h), wpChip(h),
       el('span', { class: 'hpts' }, el('b', {}, ptsN(h.penalty)))));
   });
   const tie = st.winners && !st.winners.length && list.length > 1;   // a full tie: nobody earns a round win
-  return el('div', { class: 'hallwrap' }, el('div', { class: 'sthead' }, el('div', {}, el('div', { class: 'kicker' }, t('hallSub', { n: st.round })), el('div', { class: 'strule iconlabel' }, icon('trophy', 22), t('hallTitle'))), el('button', { type: 'button', class: 'ghost sbbtn', onclick: openScoreboard }, withIcon('trophy', t('sbBtn'), 14))),
-    podium, rest.length ? rows : '', tie ? el('p', { class: 'hallnote' }, t('hallTie')) : '');
+  return mountFigures(el('div', { class: 'hallwrap' }, el('div', { class: 'sthead' }, el('div', {}, el('div', { class: 'kicker' }, t('hallSub', { n: st.round })), el('div', { class: 'strule iconlabel' }, icon('trophy', 22), t('hallTitle'))), el('button', { type: 'button', class: 'ghost sbbtn', onclick: openScoreboard }, withIcon('trophy', t('sbBtn'), 14))),
+    podium, rest.length ? rows : '', tie ? el('p', { class: 'hallnote' }, t('hallTie')) : ''));
 }
 
 

@@ -579,12 +579,16 @@ function tableScene(active, c) {
     el('div', { class: 'ardock' }, dock.control || '', tools), felt, hand)
     : el('div', { class: 'arena' + (others.length ? '' : ' solo') + (land ? ' land' : '') }, tools, myRowsStrip, seatsEl, felt, hand);
   if (L.tiers > 1) arena.classList.add('double-row');
+  return mountFigures(arena);
+}
+
+function mountFigures(container) {
   queueMicrotask(() => {
-    if (arena.isConnected && window.WebGL2RenderingContext) {
-      import('/avatars3d/battle.js').then(m => m.mount(arena)).catch(() => {});
+    if (container.isConnected && window.WebGL2RenderingContext) {
+      import('/avatars3d/battle.js').then(m => m.mount(container)).catch(() => {});
     }
   });
-  return arena;
+  return container;
 }
 
 // ---- inspect a single opponent seat (all 4 rows, respecting privacy and active reveal masking) ----

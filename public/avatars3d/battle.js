@@ -27,6 +27,7 @@ async function load(actor) {
     actor.span = Math.max(extent.x, extent.y) * 1.12;
     actor.root = new T.Group();
     actor.root.add(model.scene);
+    actor.joints = ['Head', 'Arm_L', 'Arm_R'].map(name => model.scene.getObjectByName(name));
     actor.dirty = true;
   } catch {
     // Keep the equipped portrait if the model or its accessory is unavailable.
@@ -35,27 +36,58 @@ async function load(actor) {
   }
 }
 
-function paint(actor, now, still) {
+// Layer the battle gestures over the rig's idle breathing and tail animation.
+// The mixer restores the keyed local rotations before each pose.
+function gesture(actor, mood, age) {
+  const [head, left, right] = actor.joints;
+  if (!head || !left || !right) return;
+  const wave = Math.sin(age * 11);
+  if (mood === 'charge') {
+    const lift = Math.min(1, age * 3);
+    left.rotation.set(-.64, 0, (.48 + 1.66 * lift) + .1 * wave);
+    right.rotation.set(-.64, 0, -(.48 + 1.66 * lift) - .1 * wave);
+    head.rotation.x = -.23 * lift;
+  } else if (mood === 'cast') {
+    const push = Math.max(0, 1 - age * 1.8);
+    left.rotation.set(-1.5 * push, 0, .65 * push);
+    right.rotation.set(-1.5 * push, 0, -.65 * push);
+    actor.root.rotation.x = .23 * push;
+  } else if (mood === 'fear' || mood === 'hurt') {
+    const hit = mood === 'hurt';
+    left.rotation.set(-1.96, .28, -.18);
+    right.rotation.set(-1.96, -.28, .18);
+    head.rotation.set(hit ? .28 : -.13, .16 * wave, .09 * wave);
+    actor.root.scale.y = hit ? .84 : .92 + .025 * wave;
+    actor.root.rotation.z = Math.sin(age * 24) * (hit ? .055 : .032);
+  }
+}
+
+function paint(actor, now, still, role) {
   const { slot, model, root, center, span } = actor;
-  const tile = slot.closest('.tile');
-  const mood = tile.classList.contains('lose') ? 'lost' : tile.classList.contains('safe') ? 'safe' : 'idle';
+  const seat = actor.seat;
+  const mood = role || (seat.matches('.pd1,.hrow.top') ? 'winner' :
+    seat.matches('.lose') ? 'lost' : seat.matches('.safe') ? 'safe' : 'idle');
   const changed = mood !== actor.mood;
   if (!changed && !actor.dirty && still) return false;
   if (changed) {
-    actor.mood = mood;
+    actor.mood = slot.dataset.pose = mood;
     actor.since = now;
   }
   const age = (now - actor.since) / 1000;
-  const name = !still && mood === 'safe' && age < 1.1 ? 'Celebrate' : 'Idle';
+  const cheering = mood === 'winner' ? age % 5 < 1.4 : mood === 'safe' && age < 1.1;
+  const name = !still && cheering ? 'Celebrate' : 'Idle';
   if (actor.clip !== name) {
     model.mixer.stopAllAction();
     model.mixer.clipAction(model.animations.find(c => c.name === name)).play();
     actor.clip = name;
   }
-  model.mixer.setTime(still ? 0 : name === 'Idle' ? now / 1000 + actor.phase : age);
+  model.mixer.setTime(still ? 0 : name === 'Idle' ? now / 1000 + actor.phase : age % 5);
   root.rotation.y = +slot.dataset.yaw + (still ? 0 : .09 * Math.sin(now * .0016 + actor.phase));
   root.rotation.x = mood === 'lost' ? .22 : 0;
-  const extra = name === 'Celebrate' ? .2 : 0;
+  root.rotation.z = 0;
+  root.scale.y = 1;
+  if (role) gesture(actor, role, age);
+  const extra = mood === 'winner' || name === 'Celebrate' ? .2 : 0;
   view.frame(center.x, center.y + extra * .5, span + extra, .13);
   view.scene.add(root);
   try { view.draw(); } finally { view.scene.remove(root); }
@@ -77,15 +109,17 @@ function tick() {
   }
   if (document.hidden || view.lost) { timer = setTimeout(tick, 200); return; }
   const now = performance.now();
-  const still = document.body.matches('.calm,.autocalm') ||
-    matchMedia('(prefers-reduced-motion: reduce)').matches || !!document.querySelector('.atkfx');
+  const still = document.body.matches('.calm,.autocalm') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const fx = document.querySelector('.atkfx');
   const list = [...actors.values()];
   let painted = false;
-  // Stagger model draws. Hold the last pose while the attack canvas is busy.
+  // Only participants animate while the attack canvas is busy.
   for (let i = 0; i < list.length; i++) {
     const actor = list[cursor++ % list.length];
-    if (!actor.root || (!actor.dirty && !still && now - actor.last < 80)) continue;
-    try { painted = paint(actor, now, still); }
+    const role = !still && fx?.battleRoles?.get(actor.seat.dataset.pid);
+    const hold = still || (!!fx && !role);
+    if (!actor.root || (!actor.dirty && !hold && now - actor.last < (role ? 45 : 80))) continue;
+    try { painted = paint(actor, now, hold, role); }
     catch { actor.slot.classList.remove('standing'); actor.root = null; }
     if (painted) { actor.last = now; break; }
   }
@@ -112,7 +146,8 @@ export function mount(arena) {
   const used = new Set();
   for (const slot of arena.querySelectorAll('.arfigure')) {
     const id = slot.dataset.model, acc = slot.dataset.acc;
-    const key = JSON.stringify([slot.closest('.tile').dataset.pid, id, acc]);
+    const seat = slot.closest('[data-pid]');
+    const key = JSON.stringify([seat.dataset.pid, id, acc]);
     used.add(key);
     let actor = actors.get(key);
     if (!actor) {
@@ -123,7 +158,9 @@ export function mount(arena) {
       load(actor);
     }
     if (actor.slot?.dataset.yaw !== slot.dataset.yaw) actor.dirty = true;
+    actor.seat = seat;
     actor.slot = slot;
+    if (actor.mood) slot.dataset.pose = actor.mood;
     slot.append(actor.canvas);
     if (actor.root && actor.last && !view.lost) slot.classList.add('standing');
   }

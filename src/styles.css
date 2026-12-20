@@ -1892,7 +1892,7 @@ body:has(> .atkfx) .arena :is(.artools, .arbar, .ardock, .armyrows) { visibility
 .arena .aseat .arfigure { width: min(100%, 86px); height: auto; aspect-ratio: 1; }
 .arena .aseat .arfigure canvas { object-fit: contain; }
 .arena .arwho .tn { text-shadow: 0 1px 3px #000; }
-.arena .tile.aseat:not(.lose,.safe):has(.standing) { background: linear-gradient(#052a2100, #052a2126 55%, #02191388); border-color: transparent; box-shadow: none; }
+.arena .tile.aseat:not(.lose,.safe):has(.standing) { background: linear-gradient(#052a2100, #052a2126 55%, #02191388) no-repeat border-box; border-color: transparent; box-shadow: none; }
 .arena.double-row .arwho .arfigure { max-width: 54px; }
 .arena.land .arwho .arfigure { max-width: clamp(32px, 15vh, 80px); }
 .arena.land.double-row .arwho .arfigure { max-width: 28px; }
@@ -1903,3 +1903,12 @@ body:has(> .atkfx) .arena :is(.artools, .arbar, .ardock, .armyrows) { visibility
 }
 .arhfoot .arfigure.standing::before { width: var(--figure-size); height: calc(var(--figure-size) * .2); right: var(--figure-shift); }
 .arfigure.standing:has(.bd)::before { background: radial-gradient(ellipse,#071b18 49%,transparent 53%),var(--base-ring); }
+
+/* The winner stands above the gold step. Keep tied rankings the same size. */
+.hallwrap .pd { grid-template-columns: minmax(0,1fr); }
+.pd .arfigure { width: min(100%, 90px); height: auto; aspect-ratio: 1; }
+.pd1 .arfigure { width: min(100%, 116px); }
+.pd1 .arfigure canvas { filter: drop-shadow(0 0 9px #ffd75566); }
+.hrow .arfigure { width: 46px; height: 46px; vertical-align: middle; }
+.hrow .hav { display: flex; }
+.arena .arfigure.projected { opacity: 0; }

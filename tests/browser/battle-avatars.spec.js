@@ -30,3 +30,47 @@ test('battle models keep equipment and poses across redraws, with a portrait fal
   });
   await expect.poll(() => page.evaluate(() => window.myFigure.isConnected)).toBe(true);
 });
+
+test('battle gestures follow the cast and hit, then the Hall of Fame reuses the equipped figures', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.route('https://**', route => route.abort());
+  await page.goto('/reckoning.html');
+  await page.evaluate(() => {
+    clearTimeout(timer); rtClose(); session = null; ui.table = true; ui.calm = false; SND.setMode(0);
+    document.body.classList.remove('calm', 'autocalm');
+    const entries = ['fox', 'frog', 'lion', 'panda'].map((avatar, i) => ({
+      id: 'p' + i, name: 'Player ' + i, avatar, acc: i ? '' : 'headphones',
+      cards: i ? ['2D', '5H', '8C'] : ['QS', 'KS', 'AS'], hand: i ? 'none' : 'royal',
+    }));
+    const res = { row: 3, entries, penalty: 5, losers: ['p3'] };
+    st = { code: 'TEST', round: 1, phase: 'dealt', meId: 'p0', settings: {}, currentRow: 3, rowResults: [res],
+      players: entries.map(e => ({ ...e, ready: true,
+        board: ['3H','3D','4D','4C', ...e.cards].map(c => ({ c, up: true })) })) };
+    ATK_STYLES.fill('fist'); stageRow = 3; atkHeld.add('p3'); app.dataset.screen = 'stage';
+    render = () => app.replaceChildren(stagePanel(st.players));
+    render();
+  });
+  await expect(page.locator('.arfigure.standing')).toHaveCount(4);
+  const poses = await page.evaluate(async () => {
+    const result = [];
+    const observer = new MutationObserver(records => {
+      for (const { target } of records) result.push(target.dataset.model + ':' + target.dataset.pose);
+    });
+    observer.observe(app, { subtree: true, attributes: true, attributeFilter: ['data-pose'] });
+    await runShowdown(st.rowResults[0]);
+    observer.disconnect();
+    return result;
+  });
+  expect(poses).toEqual(expect.arrayContaining(['fox:charge', 'fox:cast', 'panda:fear', 'panda:hurt']));
+  await expect(page.locator('.projected')).toHaveCount(0);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.evaluate(() => {
+    st.winners = ['p0']; st.latePen = { p1: 1, p2: 2 };
+    render = () => app.replaceChildren(hallPanel());
+    render();
+  });
+  await expect(page.locator('.podium .standing')).toHaveCount(3);
+  await expect(page.locator('.pd1 .standing[data-pose=winner][data-acc=headphones]')).toBeVisible();
+  await expect(page.locator('.hrow .standing[data-model=panda]')).toBeVisible();
+});
