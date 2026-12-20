@@ -531,7 +531,7 @@
   .missline { font-size: 13px; font-weight: 700; color: #ffb0b6; padding: 0 4px; } .resextra.miss { font-style: normal; font-weight: 700; color: #ffb0b6; opacity: 1; }
   .atkfx { position: fixed; inset: 0; z-index: 85; pointer-events: none; overflow: hidden; } .atkbit { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 3; }
   .atkskip { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); pointer-events: auto; padding: 7px 18px; border-radius: 99px; background: rgba(10,14,28,.78) !important; color: #fff !important; border: 1px solid rgba(255,255,255,.3) !important; font-size: 12.5px; letter-spacing: .6px; backdrop-filter: blur(4px); z-index: 15; }
-  .atkcap { position: fixed; left: 50%; top: calc(14px + env(safe-area-inset-top, 0px)); transform: translate(-50%, -14px); opacity: 0; padding: 8px 18px; border-radius: 99px; background: linear-gradient(180deg, rgba(255,207,64,.95), rgba(224,160,30,.95)); color: #2a1d00; font-weight: 800; font-size: 14px; box-shadow: 0 8px 24px rgba(0,0,0,.45); transition: opacity .25s, transform .25s; white-space: nowrap; max-width: calc(100vw - 24px); overflow: hidden; text-overflow: ellipsis; display: inline-flex; align-items: center; gap: 8px; z-index: 10; } .atkcap.on { opacity: 1; transform: translate(-50%, 0); }
+  .atkcap { position: fixed; left: 50%; top: calc(18px + env(safe-area-inset-top, 0px)); transform: translate(-50%, -14px); opacity: 0; padding: 8px 18px; border-radius: 99px; background: linear-gradient(180deg, rgba(255,207,64,.95), rgba(224,160,30,.95)); color: #2a1d00; font-weight: 800; font-size: 14px; box-shadow: 0 8px 24px rgba(0,0,0,.45); transition: opacity .25s, transform .25s; white-space: nowrap; max-width: calc(100vw - 24px); overflow: hidden; text-overflow: ellipsis; display: inline-flex; align-items: center; gap: 8px; z-index: 10; } .atkcap.on { opacity: 1; transform: translate(-50%, 0); }
   .atkf-p { position: fixed; left: 0; top: 0; z-index: 11; pointer-events: none; display: inline-flex; align-items: center; gap: 8px; padding: 6px 10px 6px 7px; border-radius: 16px; backdrop-filter: blur(8px); will-change: transform, opacity, filter; max-width: min(172px, 44vw); }
   .atkf-p.t2 { background: linear-gradient(135deg, rgba(58,14,18,.94), rgba(20,8,14,.96)); border: 1.5px solid rgba(255,218,125,.95); box-shadow: 0 10px 26px rgba(0,0,0,.62), 0 0 22px rgba(255,115,38,.7), inset 0 1px 0 rgba(255,240,185,.35); color: #fff8eb; }
   .atkf-p.t3 { background: linear-gradient(135deg, rgba(40,14,82,.95), rgba(14,8,34,.97)); border: 1.5px solid rgba(175,240,255,.95); box-shadow: 0 10px 30px rgba(0,0,0,.68), 0 0 26px rgba(155,85,255,.82), inset 0 1px 0 rgba(210,248,255,.4); color: #f6f2ff; }
@@ -1800,7 +1800,7 @@
 
 /* The combat banner keeps the summoned power and both ends of the strike together. */
 .atkcap.battle-title {
-  top: max(8px, env(safe-area-inset-top)); padding: 0 24px; height: 38px; gap: 9px;
+  top: calc(18px + env(safe-area-inset-top, 0px)); padding: 0 24px; height: 38px; gap: 9px;
   background: linear-gradient(100deg, #271d37, #101322 46%, #251727);
   border-block: 2px solid var(--attack); border-radius: 0; color: white;
   clip-path: polygon(0 0,100% 0,calc(100% - 10px) 50%,100% 100%,0 100%,10px 50%);
@@ -1839,7 +1839,7 @@
 }
 @media (orientation: landscape) and (max-height: 520px) {
   .atkfx .atkskip { left: var(--play-left); bottom: calc(10px + var(--cc-bottom)); }
-  .atkcap.battle-title { max-width: calc(100vw - 2 * max(var(--play-left), var(--play-right))); top: max(10px, env(safe-area-inset-top)); flex-direction: row; height: 31px; font-size: 13px; }
+  .atkcap.battle-title { max-width: calc(100vw - 2 * max(var(--play-left), var(--play-right))); top: calc(18px + var(--cc-top, 0px)); flex-direction: row; height: 31px; font-size: 13px; }
   .arena.docked > .arseats { padding-top: 8px; }
   .arena.docked .tile.aseat { padding: 4px 2px; }
   @media (max-height: 340px) { #app[data-screen=stage] .stage.arland .arena.docked { padding-top: calc(12px + var(--cc-top)); } }
