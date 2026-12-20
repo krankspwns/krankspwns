@@ -393,6 +393,67 @@ const BattleArt = (() => {
 
   // Impact debris moves on ballistic paths, with a different silhouette and
   // motion for feathers, embers, spray, foil, metal and the gravity well.
+  const fireColors = [null, ['#e9390a','#ff891c','#ffe678'], ['#e21630','#ff651e','#fff395'], ['#6924dd','#cb74ff','#89faff']];
+
+  // The same kernel grows at the jaw, then pulls out a flame in the direction of flight.
+  // Use a solid outer contour so the fire still reads over white cards and bright scenery.
+  function dragonFire(g, x, y, angle, r, tier, time, trail = 0) {
+    const [edge, flame, hot] = fireColors[tier];
+    const phase = time * .018;
+    g.save();
+    g.translate(x, y); g.rotate(angle); g.scale(r, r);
+    halo(g, 0, 0, 2.55, flame + 'cc');
+    if (trail > 0) {
+      const length = trail * (1 + .08 * Math.sin(phase));
+      // Three uneven tongues. Their tips travel independently of the hot center.
+      for (const side of [-1, 1, 0]) {
+        g.save();
+        g.translate(-.14, side * .46);
+        g.rotate(-side * .14 + .075 * Math.sin(phase + side * 2));
+        g.scale(length * (side ? .73 + side * .09 : 1), (side || 1) * (side ? .62 : .94));
+        shape(g,'M0 -.88 Q-1 -.94 -1.94 -.34 L-1.59 -.32 Q-2.2 .26 -3.62 -.17 Q-2.59 .68 -1.65 .35 L-2.06 .69 Q-.62 .48 0 .97Z',edge);
+        shape(g,'M0 -.7 Q-.7 -.85 -1.89 -.16 L-1.31 -.24 Q-2.15 .28 -2.94 .035 Q-2.42 .52 -1.42 .2 L-1.7 .43 Q-.59 .28 0 .8Z',flame);
+        shape(g,'M0 -.42 Q-.9 -.4 -1.95 .11 Q-1.24 -.04 -1.02 .05 L-1.32 .23 Q-.53 .11 0 .51Z',hot);
+        g.restore();
+      }
+    }
+    g.rotate(phase * .6);
+    const core = g.createRadialGradient(.08, -.04, .12, 0, 0, 1);
+    core.addColorStop(0, '#fff'); core.addColorStop(.4, '#fffef1');
+    core.addColorStop(.66, hot); core.addColorStop(.9, flame); core.addColorStop(1, edge);
+    g.fillStyle = core; g.beginPath(); g.arc(0, 0, 1, 0, tau); g.fill();
+    for (let i = 0; i < 3; i++) {
+      g.rotate(tau / 3);
+      shape(g,'M-.8 -.5 Q-.12 -1.35 1 -.8 Q.6 -.86 .34 -.74 Q-.32 -.99 -.8 -.5',hot);
+      shape(g,'M-.71 -.1 Q-.51 -.84 .34 -.63 Q-.32 -.66 -.71 -.1','#fff');
+    }
+    g.restore();
+  }
+
+  // Keep the charred rank readable. Fire recedes along the edges after the impact.
+  function burnHand(E, tileLayer, rect, tier) {
+    const [edge, flame, hot] = fireColors[tier];
+    const start = E.now(), count = Math.min(15, 5 + Math.ceil(rect.width / 14));
+    const drop = tileLayer(g => {
+      const age = E.now() - start, k = age / 1240;
+      if (k >= 1) { drop(); return; }
+      g.translate(rect.left, rect.bottom - 4);
+      g.globalAlpha = clamp((1 - k) * 3) * clamp(age / 100);
+      for (let i = 0; i < count; i++) {
+        const u = i / (count - 1), rim = Math.abs(2 * u - 1);
+        const phase = i * 4.2 + age * .016;
+        const h = Math.min(72, rect.height) * (.23 + .56 * rim ** 4) * (1 - k) * (1 + .26 * Math.sin(phase));
+        g.save(); g.translate(rect.width * u, 0);
+        g.transform(1, 0, .22 * Math.sin(phase * .65), 1, 0, 0);
+        g.scale(Math.min(14, rect.width / count * 1.35) * (1 - k), h);
+        shape(g,'M-1 0 C-1.1 -.4 0 -.4 -.46 -1 Q.4 -.77 .25 -.42 L.8 -.63 Q.59 -.37 1 0 Q0 .28 -1 0',edge);
+        shape(g,'M-.85 0 Q-.87 -.18 -.13 -.72 Q.67 -.24 .78 0Z',flame);
+        shape(g,'M-.53 0 Q.1 -.17 .28 -.4 L.53 0Z',hot);
+        g.restore();
+      }
+    });
+  }
+
   function aftermath(E,x,y,style,tier,color) {
     const start=E.now();
     const water=style==='shark'||style==='kraken', fire=style==='dragon'||style==='kitsune';
@@ -420,7 +481,7 @@ const BattleArt = (() => {
           shape(g,'M-24 0 Q14 -16 10 0 Q6 10 -24 0','#41baff','#bcffff',1.3);
           shape(g,'M-8 -2 Q6 -8 6 -2Z','#fff');
         } else if(fire) {
-          shape(g,'M-34 -7 Q-22 1 -4 -8 Q12 -10 14 0 Q13 11 -11 6 L-5 2 Q-22 5 -34 -7',style==='kitsune' ? '#55d9ff':'#ff5624');
+          shape(g,'M-34 -7 Q-22 1 -4 -8 Q12 -10 14 0 Q13 11 -11 6 L-5 2 Q-22 5 -34 -7',style==='kitsune' ? '#55d9ff' : fireColors[tier][1]);
           shape(g,'M-11 0 Q14 -12 9 2 Q4 10 -11 0','#ffed9c');
         } else if(rock) {
           shape(g,'M-14 -5 L0 -12 11 -7 14 8 -6 12Z','#231927','#d27741');
@@ -440,5 +501,5 @@ const BattleArt = (() => {
       g.restore();
     });
   }
-  return { tempest, aftermath, stage, katana, swing, cut, ice, snowSeal, glacier, shatter, gleam, halo, gradient, shape };
+  return { dragonFire, burnHand, tempest, aftermath, stage, katana, swing, cut, ice, snowSeal, glacier, shatter, gleam, halo, gradient, shape };
 })();

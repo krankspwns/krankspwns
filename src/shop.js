@@ -32,6 +32,7 @@ function renderShop() {
   };
   const card = (own, pre, name, sub, btn, fk) => el('div', { class: 'shopitem' + (own ? ' own' : '') + (fk && shopFlash === fk ? ' flash' : '') }, el('div', { class: 'shoppre' }, pre), el('b', {}, name), sub ? el('small', {}, sub) : '', btn);
   let items = [], note = '';
+  const jumps = el('span', { class: 'shopjumps' });
   if (shopTab === 'acc') {
     note = t('shopAccNote');
     items = Object.keys(pr.acc).sort((a, b) => pr.acc[a] - pr.acc[b]).map((k) => {
@@ -49,12 +50,24 @@ function renderShop() {
   } else if (shopTab === 'av') {
     note = t('shopAvNote');
     const avCard = (k) => {
-      const own = w.owned.av.includes(k), using = me.avatar === k;
-      return card(own, Platform.previewButton(avatarEl(k, 58, '', me.acc, me.bd), k, me.acc), t('av_' + k), own ? (using ? t('shopInUse') : t('shopOwned')) : t('wpN', { n: pr.av[k] }),
+      const free = AVATAR_KEYS.includes(k), own = free || w.owned.av.includes(k), using = me.avatar === k;
+      return card(own, Platform.previewButton(avatarEl(k, 58, '', me.acc, me.bd), k, me.acc), t('av_' + k), free ? t('shopFree') : own ? (using ? t('shopInUse') : t('shopOwned')) : t('wpN', { n: pr.av[k] }),
         own ? el('button', { type: 'button', class: 'ghost', disabled: using, onclick: () => setMyAvatar(k) }, using ? t('shopInUse') : t('shopUse')) : buy('av', k, pr.av[k]), 'av:' + k);
     };
     const byPrice = (keys) => [...keys].sort((a, b) => (pr.av[a] || 0) - (pr.av[b] || 0));   // cheapest first (a stable sort keeps the usual order within a price)
-    items = [...byPrice(PREMIUM_KEYS).map(avCard), el('div', { class: 'shopsub legend' }, icon('zap', 14), t('shopLegend')), ...byPrice(LEGEND_KEYS).map(avCard)];
+    const section = (label, keys) => {
+      const title = el('div', { class: 'shopsub', role: 'heading', 'aria-level': '3', tabindex: -1 }, t(label) + ' · ' + keys.length);
+      jumps.append(el('button', { type: 'button', class: 'ghost', onclick: () => {
+        title.scrollIntoView({ block: 'start', behavior: 'instant' });
+        title.focus({ preventScroll: true });
+      } }, t(label)));
+      return [title, ...keys.map(avCard)];
+    };
+    items = [
+      ...section('shopFree', AVATAR_KEYS),
+      ...section('shopSpecial', byPrice(PREMIUM_KEYS)),
+      ...section('shopLegend', byPrice(LEGEND_KEYS)),
+    ];
   } else {
     note = t('shopGiftNote', { n: pr.uses });
     items = [...GIFT_KEYS].sort((a, b) => (pr.gift[a] || 0) - (pr.gift[b] || 0)).map((k) => {   // cheapest first
@@ -67,8 +80,8 @@ function renderShop() {
   const oldChip = ov.querySelector('.wpchip');   // kept across redraws so a roll in progress isn't cut short
   ov.replaceChildren(el('div', { class: 'guide setbox shopbox' + (keep ? ' still' : ''), role: 'dialog', 'aria-modal': 'true' },
     el('div', { class: 'ghead shophead' }, el('div', { class: 'gtitle' }, el('b', {}, shopIcon(18)), t('shopTitle')), el('span', { class: 'wpchip', title: t('shopPtsHint') }, icon('trophy', 14), el('span', { class: 'wpplain' }, t('wpN', { n: w.pts }))   /* plain text: the rolling digits could vanish on some browsers (Brave and Safari on iPhone) */), el('button', { class: 'ghost gx', 'aria-label': t('gClose'), onclick: ov.close }, icon('x', 16))),
-    el('div', { class: 'gscroll shopscroll' }, tabs, el('p', { class: 'shopnote' }, note), el('div', { class: 'shopgrid' }, ...items)),
-    el('div', { class: 'gfoot' }, el('span'), el('button', { onclick: ov.close }, t('qrClose')))));
+    el('div', { class: 'gscroll shopscroll' }, tabs, el('p', { class: 'shopnote' }, note), el('div', { class: 'shopgrid' + (shopTab === 'av' ? ' shopavatars' : '') }, ...items)),
+    el('div', { class: 'gfoot' }, jumps, el('button', { onclick: ov.close }, t('qrClose')))));
   ov.querySelector('.shopscroll').scrollTop = top;
   if (oldChip) { const nc = ov.querySelector('.wpchip'); if (nc) nc.replaceWith(oldChip); }
   wpTo(w.pts);

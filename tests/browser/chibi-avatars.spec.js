@@ -105,3 +105,31 @@ test('Crown Clash shop lets touch gestures and animations change the rendered ch
   await page.keyboard.press('Escape');
   await expect(page.locator('.shop-ov')).toHaveCount(0);
 });
+
+test('Crown Clash lists every avatar and equips free animals without spending WP', async ({ page }) => {
+  const catalog = require('../../lib/catalog');
+  await page.addInitScript(() => localStorage.setItem('sct-av', 'cat'));
+  await page.goto('/reckoning.html');
+  await page.fill('#player-name', 'Host');
+  await page.getByRole('button', { name: 'Create a new room' }).tap();
+  await page.locator('#shopBtn').tap();
+  const shop = page.locator('.shopbox');
+  const keys = [...catalog.AVATARS, ...Object.keys(catalog.PREMIUM)];
+  const avatars = shop.locator('.pf-view3d .av');
+  await expect(avatars).toHaveCount(keys.length);
+  expect(await avatars.evaluateAll(nodes => nodes.map(n => n.dataset.k).sort())).toEqual(keys.sort());
+  const balance = await shop.locator('.wpchip').textContent();
+  const fox = shop.locator('.shopitem').filter({ has: page.locator('[data-k="fox"]') });
+  await expect(fox).toContainText('Free');
+  await expect(fox.locator('.pricepill')).toHaveCount(0);
+  await expect(shop.locator('.pricepill')).toHaveCount(Object.keys(catalog.PREMIUM).length);
+  await shop.getByRole('button', { name: 'Legendary', exact: true }).tap();
+  await expect(shop.getByRole('button', { name: 'Preview Phoenix in 3D' })).toBeInViewport();
+  await shop.getByRole('button', { name: 'Free', exact: true }).tap();
+  await expect(fox).toBeInViewport();
+  const equipped = page.waitForResponse(r => r.url().endsWith('/api/game') && r.request().postDataJSON()?.action === 'avatar');
+  await fox.getByRole('button', { name: 'Use', exact: true }).tap();
+  expect((await equipped).ok()).toBe(true);
+  await expect(fox.getByRole('button', { name: 'In use' })).toBeDisabled();
+  await expect(shop.locator('.wpchip')).toHaveText(balance);
+});

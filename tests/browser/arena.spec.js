@@ -308,6 +308,14 @@ test('12-seat landscape reveal and attack keep the hand, spotlight, target and p
   await page.evaluate(() => {
     arCancelReveal(); ATK_STYLES.fill('dragon');
     app.replaceChildren(stagePanel(st.players));
+    const paint = BattleArt.dragonFire;
+    window.fire = { charge: 0, flight: [], prematureHit: false };
+    BattleArt.dragonFire = (g, x, y, angle, radius, tier, time, trail) => {
+      paint(g, x, y, angle, radius, tier, time, trail);
+      if (trail) window.fire.flight.push([x, y]);
+      else window.fire.charge = Math.max(window.fire.charge, radius);
+      if (document.querySelector('.tile.lose, .atk-score')) window.fire.prematureHit = true;
+    };
     runShowdown(st.rowResults[0]);
   });
   await expect(page.locator('.battle-title strong')).toHaveText('Jade Dragon');
@@ -315,6 +323,12 @@ test('12-seat landscape reveal and attack keep the hand, spotlight, target and p
   await expect(page.locator('.atk-score')).toHaveText('×10');
   await expect(page.locator('.atk-score')).toBeInViewport({ ratio: .99 });
   await expect(page.locator('.tile.lose')).toHaveAttribute('data-pid', 'p11');
+  await expect(page.locator('.tile.lose .tcards .e-burnt')).toHaveCount(3);
+  const { charge, flight, prematureHit } = await page.evaluate(() => window.fire);
+  expect(charge).toBeGreaterThan(12);
+  expect(flight.length).toBeGreaterThan(1);
+  expect(Math.hypot(flight.at(-1)[0] - flight[0][0], flight.at(-1)[1] - flight[0][1])).toBeGreaterThan(30);
+  expect(prematureHit).toBe(false);
   await expect(page.locator('.atkfx')).toHaveCount(0);
 });
 
