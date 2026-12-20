@@ -73,4 +73,10 @@ test('battle gestures follow the cast and hit, then the Hall of Fame reuses the 
   await expect(page.locator('.podium .standing')).toHaveCount(3);
   await expect(page.locator('.pd1 .standing[data-pose=winner][data-acc=headphones]')).toBeVisible();
   await expect(page.locator('.hrow .standing[data-model=panda]')).toBeVisible();
+  const winner = page.locator('.pd1 .standing canvas');
+  await expect.poll(() => winner.evaluate(c => c.getAnimations()[0]?.currentTime || 0)).toBeGreaterThan(1250);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect.poll(() => winner.evaluate(c => c.getAnimations().length)).toBe(0);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await expect.poll(() => winner.evaluate(c => c.getAnimations().length)).toBe(1);
 });

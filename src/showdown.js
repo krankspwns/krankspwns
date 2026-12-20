@@ -1482,6 +1482,7 @@ function battleTimeline(fx, engine, onSkip) {
 function showBattleFigures(engine, roles, accent) {
   if (!document.querySelector('.arena .arfigure')) return;
   let figures = [], refresh = -Infinity;
+  const poses = new Map();
   engine.layer(g => {
     const now = engine.now();
     if (now - refresh > 100 || figures.some(f => !f.canvas.isConnected)) {
@@ -1506,6 +1507,28 @@ function showBattleFigures(engine, roles, accent) {
       g.save();
       g.translate(f.x, f.bottom - window.scrollY);
       g.scale(size, size);
+      // Keep the full-body motion on the effects clock through hit-stop and
+      // camera shake, even when a slow GPU is still drawing the next pose.
+      if (poses.get(f.id)?.role !== role) poses.set(f.id, { role, start: now });
+      const age = now - poses.get(f.id).start;
+      if (charge) {
+        const gather = Math.min(1, age / 420);
+        g.translate(0, -.042 * gather * (1 + pulse * .45));
+        g.scale(1 - .02 * pulse, 1 + .026 * pulse);
+      } else if (casting) {
+        const thrust = Math.sin(Math.min(1, age / 320) * Math.PI);
+        g.translate(0, -.042 * Math.exp(-age / 100));
+        g.scale(1 + thrust * .096, 1 - thrust * .08);
+      } else if (role === 'fear') {
+        g.rotate(.033 * Math.sin(age * .029));
+        g.scale(1, 1 + .028 * Math.sin(age * .016));
+      } else {
+        const kick = Math.exp(-age / 170);
+        const bounce = kick * Math.cos(age * .023);
+        g.translate(0, -.13 * kick * Math.abs(Math.sin(age * .017)));
+        g.rotate(.13 * bounce);
+        g.scale(1 + .13 * bounce, 1 - .16 * bounce + .019 * Math.sin(age * .017));
+      }
       if (charge || casting) {
         const glow = g.createRadialGradient(0, -.5, .08, 0, -.5, .68);
         glow.addColorStop(0, accent); glow.addColorStop(1, 'transparent');

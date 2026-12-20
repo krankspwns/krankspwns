@@ -582,10 +582,14 @@ function tableScene(active, c) {
   return mountFigures(arena);
 }
 
+// Reattach the same canvases before the next animation frame can dispose
+// the detached table. A fresh dynamic import can resolve after that frame.
+let figureModule;
 function mountFigures(container) {
   queueMicrotask(() => {
     if (container.isConnected && window.WebGL2RenderingContext) {
-      import('/avatars3d/battle.js').then(m => m.mount(container)).catch(() => {});
+      figureModule ??= import('/avatars3d/battle.js').catch(() => { figureModule = null; });
+      figureModule.then(m => m?.mount(container)).catch(() => {});
     }
   });
   return container;
