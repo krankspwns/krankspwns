@@ -539,22 +539,26 @@ function tableScene(active, c) {
     hand.dataset.pid = me.id;
   }
 
-  // compact collapsible "My 4 rows" mini-strip so you can check what you set up for upcoming rows anytime
+  // compact collapsible "My 4 rows" card tray so you can check what you set up for upcoming rows anytime
   let myRowsStrip = '';
   if (me && myRowsOpen) {
     const rev = Object.fromEntries(revealedResults().map((r) => [r.row, r]));
-    myRowsStrip = el('div', { class: 'armyrows' }, ...ROWS.map((n, r) => {
-      const rr = rev[r], lost = !!rr && !rr.tie && rr.losers.includes(me.id);
-      const cells = me.board.slice(arStart(r), arStart(r) + n);
-      return el('div', { class: 'armr' + (r === row ? ' now' : '') + (lost ? ' lose' : rr ? ' safe' : '') },
-        el('span', { class: 'armr-n' }, String(r + 1)),
-        el('div', { class: 'armr-c' }, ...cells.map((cell, ci) => {
-          if (!cell || cell.c === '?') return cardEl('?', {});
-          const cn = cardEl(cell.c, { up: true, as: rr ? effOf(rr, me.id, ci) : null });
-          if (!cell.up) cn.classList.add('peek');
-          return cn;
-        })));
-    }));
+    myRowsStrip = el('div', { class: 'armyrows', role: 'region', 'aria-label': t('arMyRows') },
+      el('div', { class: 'armr-head' },
+        el('span', { class: 'armr-title' }, t('arMyRows')),
+        el('button', { type: 'button', class: 'armr-x', 'aria-label': t('tipClose'), title: t('tipClose'), onclick: () => { myRowsOpen = false; render(); } }, icon('x', 11))),
+      el('div', { class: 'armr-grid' }, ...ROWS.map((n, r) => {
+        const rr = rev[r], lost = !!rr && !rr.tie && rr.losers.includes(me.id);
+        const cells = me.board.slice(arStart(r), arStart(r) + n);
+        return el('div', { class: 'armr armr-' + (r + 1) + (r === row ? ' now' : '') + (lost ? ' lose' : rr ? ' safe' : '') },
+          el('span', { class: 'armr-n' }, 'R' + (r + 1)),
+          el('div', { class: 'armr-c' }, ...cells.map((cell, ci) => {
+            if (!cell || cell.c === '?') return cardEl('?', {});
+            const cn = cardEl(cell.c, { up: true, as: rr ? effOf(rr, me.id, ci) : null });
+            if (!cell.up) cn.classList.add('peek');
+            return cn;
+          })));
+      })));
   }
 
   const tools = el('div', { class: 'artools' },

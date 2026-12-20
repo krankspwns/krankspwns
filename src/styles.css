@@ -1410,18 +1410,30 @@
   button.arwhole, button.armybtn, button.arskip { display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px; font-size: 11.5px; border-radius: 99px; min-height: 30px; background: rgba(0,0,0,.32); }
   button.armybtn.on { border-color: var(--gold); background: rgba(var(--gold-rgb),.18); color: var(--gold-hi); }
   button.arskip { margin-right: auto; border-color: rgba(var(--gold-rgb),.6); color: var(--gold-hi); background: rgba(20,16,8,.62); }
-  /* compact "My 4 rows" drawer inside the table */
-  .armyrows { --cw: 22px; display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; margin: 2px 4px 8px; padding: 7px 8px; border-radius: 14px; background: rgba(4,12,9,.58); border: 1px solid rgba(var(--gold-rgb),.28); }
-  .armr { display: flex; align-items: center; gap: 4px; padding: 3px 6px; border-radius: 9px; background: rgba(255,255,255,.05); border: 1px solid transparent; }
-  .armr.now { border-color: var(--gold); background: rgba(var(--gold-rgb),.14); }
-  .armr.lose { background: rgba(255,90,80,.22); border-color: rgba(255,90,80,.45); }
-  .armr.safe { background: rgba(111,207,151,.14); border-color: rgba(111,207,151,.35); }
-  .armr-n { font-size: 10px; font-weight: 800; color: rgba(255,255,255,.65); min-width: 10px; text-align: center; }
-  .armr-c { display: flex; gap: 2px; }
-  .armyrows .card { width: var(--cw); height: calc(var(--cw) * 1.45); border-radius: 3px; cursor: default; }
-  .armyrows .card .ix { font-size: 7px; top: 1px; left: 2px; } .armyrows .card .ix i { font-size: 6px; }
-  .armyrows .card .pip { font-size: 9px; line-height: 1; } .armyrows .card .ixr { display: none; }
-  .armyrows .card.peek { outline-width: 1px; outline-offset: 1px; }
+  /* compact "My 4 rows" card tray inside the table */
+  .armyrows { --cw: 28px; display: flex; flex-direction: column; gap: 5px; margin: 2px 4px 8px; padding: 7px 9px; border-radius: 14px; background: rgba(6,18,14,.84); border: 1px solid rgba(var(--gold-rgb),.38); box-shadow: 0 8px 20px rgba(0,0,0,.38); animation: fadeup .18s ease-out; }
+  .armr-head { display: none; align-items: center; justify-content: space-between; gap: 6px; padding: 0 2px; }
+  .armr-title { font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--gold-hi); opacity: .9; }
+  .armr-x { display: inline-grid; place-items: center; width: 20px; height: 20px; min-height: 20px; padding: 0; border-radius: 50%; background: rgba(255,255,255,.08); color: #e8ecf8; border: 1px solid rgba(255,255,255,.14); box-shadow: none; }
+  .armr-x:hover { background: rgba(255,255,255,.16); transform: none; }
+  .armr-grid { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; }
+  .armr { display: flex; align-items: center; gap: 5px; padding: 4px 7px; border-radius: 10px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.08); }
+  .armr.now { border-color: var(--gold); background: rgba(var(--gold-rgb),.18); box-shadow: 0 0 10px rgba(var(--gold-rgb),.18); }
+  .armr.lose { background: rgba(255,90,80,.22); border-color: rgba(255,90,80,.48); }
+  .armr.safe { background: rgba(111,207,151,.16); border-color: rgba(111,207,151,.4); }
+  .armr-n { font-size: 10px; font-weight: 800; color: rgba(255,255,255,.72); letter-spacing: .02em; min-width: 14px; text-align: center; }
+  .armr.now .armr-n { color: var(--gold-hi); }
+  .armr-c { display: flex; gap: 3px; }
+  .stage .armyrows .card { width: var(--cw); height: calc(var(--cw) * 1.42); border-radius: 5px; cursor: default; box-shadow: 0 2px 5px rgba(0,0,0,.35); }
+  /* clean single-rank + single-suit stacked face for mini reference cards (no colliding double suits) */
+  .stage .armyrows .card .ix { position: absolute; inset: 3px 0 auto 0; display: block; text-align: center; font-size: calc(var(--cw) * .42); font-weight: 800; line-height: 1; letter-spacing: -.03em; }
+  .stage .armyrows .card .ix i { display: none; }
+  .stage .armyrows .card .pip { position: absolute; inset: auto 0 3px 0; display: flex; align-items: center; justify-content: center; font-size: calc(var(--cw) * .54); line-height: 1; opacity: 1; }
+  .stage .armyrows .card .ixr { display: none; }
+  .stage .armyrows .card.joker .jk-star { font-size: calc(var(--cw) * .5); line-height: 1; }
+  .stage .armyrows .card.joker .jk-w { font-size: calc(var(--cw) * .22); letter-spacing: .03em; }
+  .stage .armyrows .card.joker-as .jk-badge { top: 1px; right: 1px; font-size: 7px; padding: 0 2px; }
+  .stage .armyrows .card.peek { outline-width: 1px; outline-offset: 1px; }
   /* curved opponent arcs */
   .arseats { display: grid; gap: 10px; padding: 28px 2px 0; }
   .arseats.two { gap: 12px; padding-top: 24px; }
@@ -1641,7 +1653,7 @@
     .arena.land > .arseats { grid-area: seats; padding-top: 16px; gap: 6px; }
     .arena.land > .artools { grid-area: tools; align-self: end; flex-direction: column; flex-wrap: nowrap; align-items: stretch; justify-content: flex-end; margin: 0 0 10px; }
     .arena.land > .artools .arskip { margin: 0; }
-    .arena.land > .armyrows { position: absolute; top: 6px; left: 50%; translate: -50% 0; z-index: 8; margin: 0; max-width: calc(100% - 20px); box-shadow: 0 10px 26px rgba(0,0,0,.55); }
+    .arena.land > .armyrows { position: absolute; bottom: 52px; left: 10px; z-index: 8; margin: 0; max-width: min(260px, calc(100% - 20px)); box-shadow: 0 10px 26px rgba(0,0,0,.55); }
     .arena.land > .arfelt { grid-area: felt; align-self: end; justify-self: end; width: 100%; max-width: 240px; margin: 0 0 10px; min-height: 52px; }
     .arena.land > .arfelt.live { min-height: 96px; }
     .arena.land .arspot-stage { --cw: 36px; min-height: 72px; }
@@ -1680,6 +1692,14 @@
     .arena.docked > .arfelt .arpot { flex-wrap: wrap; }
     .arena.docked .arhfoot { flex-wrap: nowrap; } .arena.docked .aronly { font-size: 0; gap: 0; padding: 3px 5px; } .arena.docked .aronly svg { width: 13px; height: 13px; }
     .arena.docked > .ardock { grid-area: dock; align-self: end; display: flex; flex-direction: column; gap: 5px; min-width: 0; max-height: 100%; overflow-y: auto; margin: 0 0 8px; scrollbar-width: none; }
+    /* Popover card tray anchored cleanly above the bottom-left "My 4 rows" button over open felt */
+    .arena.docked > .armyrows { position: absolute; top: auto; left: calc(12px + var(--cc-left) + max(0px, var(--rim-radius) * .7 - 14px - var(--cc-left))); bottom: calc(50px + var(--cc-bottom)); translate: none; z-index: 12; --cw: 24px; width: max-content; max-width: min(260px, calc(50% - 28px)); margin: 0; padding: 6px 8px 7px; gap: 5px; border-radius: 13px; background: rgba(6,18,14,.98); border-color: rgba(var(--gold-rgb),.5); box-shadow: 0 12px 28px rgba(0,0,0,.64); }
+    .arena.docked > .armyrows .armr-head { display: flex; }
+    .arena.docked > .armyrows .armr-grid { display: grid; grid-template-columns: auto auto; justify-content: start; justify-items: start; gap: 4px 5px; }
+    .arena.docked > .armyrows .armr { padding: 3px 6px; gap: 4px; border-radius: 8px; }
+    .arena.docked > .armyrows .armr-n { font-size: 9.5px; min-width: 13px; }
+    .arena.docked > .armyrows .armr-c { gap: 3px; }
+    @media (max-height: 355px) { .arena.docked > .armyrows { --cw: 21px; bottom: calc(44px + var(--cc-bottom)); padding: 5px 6px; gap: 3px; } .arena.docked > .armyrows .armr { padding: 2px 4px; } }
     .arena.docked > .ardock .stcontrol, .arena.docked > .ardock .stresult { margin: 0; padding: 6px 8px; gap: 4px 6px; border-radius: 12px; background: rgba(0,0,0,.28); }
     .arena.docked > .ardock .stcontrol button.big { width: 100%; padding: 7px 8px; font-size: 11.5px; white-space: normal; line-height: 1.2; }
     .arena.docked > .ardock .scount { display: none; }
@@ -1849,7 +1869,7 @@
   .arena.docked .arhand .arhfoot { margin: 0; }
 }
 /* Hide underlying controls without moving the hands targeted by the camera. */
-body:has(> .atkfx) .arena :is(.artools, .arbar, .ardock) { visibility: hidden; }
+body:has(> .atkfx) .arena :is(.artools, .arbar, .ardock, .armyrows) { visibility: hidden; }
 @media (orientation: landscape) and (max-height: 520px) {
   .arena.docked .arpot { min-width: 0; }
   .arena.docked > .arfelt, .arena.docked .arspot { grid-template-columns: minmax(0,1fr); }

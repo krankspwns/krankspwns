@@ -241,6 +241,16 @@ test('animated table on a landscape phone fills the screen with its controls ins
   await page.keyboard.press('Escape');
   await expect(dlg).toHaveCount(0);
 
+  // "My 4 rows" opens as a bottom-left card tray clear of the top bar and opponent seats
+  await arena.locator('.ardock .armybtn').click();
+  const rowsBox = await arena.locator('.armyrows').boundingBox();
+  const barBox = await arena.locator('.arbar').boundingBox();
+  expect(rowsBox).toBeTruthy();
+  expect(rowsBox.y).toBeGreaterThan(barBox.y + barBox.height + 20);
+  expect(rowsBox.x >= box.x && rowsBox.y + rowsBox.height <= box.y + box.height).toBe(true);
+  await arena.locator('.armyrows .armr-x').click();
+  await expect(arena.locator('.armyrows')).toHaveCount(0);
+
   await arena.locator('.ardock .stcontrol button.big').click();
   await expect(page.locator('.arena.docked .arfelt.live')).toBeVisible({ timeout: 15000 });
   expect(errors).toEqual([]);
