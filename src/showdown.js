@@ -1,12 +1,12 @@
 // ---- the showdown: the row's strongest hand sends a creature to strike the weakest, and the screen follows it ----
 const reduceFx = () => ui.calm || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);   // no big effects for calm mode or a phone set to reduce motion
 const atkHeld = new Set();   // losers whose verdict is still being held back until the creature arrives
-// The shark can approach from either edge. Preserve only the bites that
-// have actually landed if the room redraws the hand mid-attack.
+// Remember which edge took the hit through mid-attack redraws and the
+// result screen. This is local to the viewer's seating and camera.
 const sharkBites = new Map();
-function sharkBitten(id, row, index) {
-  const bite = sharkBites.get(id);
-  return bite && bite.round === st.round && bite.row === row && bite.indices.has(index);
+function sharkBiteSide(id, row, index) {
+  const bite = sharkBites.get(row + ':' + id);
+  return bite && bite.code === st.code && bite.round === st.round && bite.indices.has(index) ? bite.side : null;
 }
 const ATK_STYLES = ['dragon', 'eagle', 'thunder', 'comet', 'meteors', 'shark', 'ninja', 'blackhole', 'fist', 'ice', 'cannon', 'ufo', 'katana', 'kitsune', 'wolf', 'cards', 'kraken', 'swords'];
 // Ease into the attack framing instead of moving a large fraction on the first frame.
@@ -1479,18 +1479,20 @@ function battleTimeline(fx, engine, onSkip) {
 
 async function runShowdown(res) {
   const allChamps = championsOf(res), tier = attackTierOf(res);
+  for (const [key, bite] of sharkBites) {
+    if (bite.code !== st.code || bite.round !== st.round || bite.row === res.row) sharkBites.delete(key);
+  }
   prepareDamage(atkStyleOf(res));
   const SND = atkSound(atkStyleOf(res), tier);   // shadows the global for this battle
   const sights = new Map();
   const release = (id, keepCards = false) => {   // the verdict lands on that tile: the card tears, the tile turns red, the tag says LOST
     sights.get(id)?.(); sights.delete(id);
     atkHeld.delete(id);
-    sharkBites.delete(id);
     const tile = document.querySelector(`.stage .tile[data-pid="${id}"]`) || document.querySelector(`.tile[data-pid="${id}"]`), e = res.entries.find((x) => x.id === id);
     if (id === st.meId && tableMode() && document.querySelector('.stage.armode .arena')) firstPersonHit(atkStyleOf(res), tile, tier);   // the animated table: themed strike lands on your own hands
     if (!tile || !e) return;
     tile.classList.add('lose');
-    const cards = tile.querySelector('.tcards'); if (cards && !keepCards) { cards.replaceChildren(...e.cards.map((c, ci) => tornCard(c, true, e.as ? e.as[ci] : null, 0, atkStyleOf(res)))); cards.querySelectorAll('.tcard.end').forEach((n) => n.classList.add('hitin')); }
+    const cards = tile.querySelector('.tcards'); if (cards && !keepCards) { cards.replaceChildren(...e.cards.map((c, ci) => tornCard(c, true, e.as ? e.as[ci] : null, 0, atkStyleOf(res), sharkBiteSide(id, res.row, ci)))); cards.querySelectorAll('.tcard.end').forEach((n) => n.classList.add('hitin')); }
     const tag = tile.querySelector('.tstat'); if (tag) tag.replaceWith(el('span', { class: 'tstat lost' }, icon('x', 12), t('lostTag')));
     if (!res.losers.some((x) => atkHeld.has(x))) {
       document.querySelectorAll('.tile .tstat.pend').forEach((n) => n.replaceWith(el('span', { class: 'tstat safe' }, icon('tick', 12), t('safeTag'))));   // the last strike landed: everyone else is safe
@@ -3324,11 +3326,17 @@ async function runShowdown(res) {
           await wait(340);
           const Sk = { x: -999, y: -999, s: 1, rot: 0, o: 0, chunk: 0 }, dropShark = E.layer((g) => { sqs(g, Sk, Sk.x, Sk.y); AttackCast.shark(g, Sk.x, Sk.y, Sk.s, Sk.rot, mv, Sk.o, Sk.chunk, tier, E.now()); });
           const cardAt = idx => liveTile().querySelector('.tcards')?.children[idx];
-          const biteAt = (el2) => { const q = el2.getBoundingClientRect(), half = q.height * .28, sc = Math.min(1.1, Math.max(.48, half / SHARK_GAPE), W/342); return { s: sc, x: q.left + q.width * .60 - mv * SHARK_BITE_X * sc, y: q.top + q.height * .44 - SHARK_BITE_Y * sc }; };
+          const biteSide = mv > 0 ? 'left' : 'right';
+          const biteAt = card => {
+            const q = card.getBoundingClientRect();
+            const s = Math.min(1.1, Math.max(.48, q.height * .28 / SHARK_GAPE), W/342);
+            const x = q.left + q.width * (biteSide === 'left' ? .3 : .7);
+            return { s, x: x - mv * SHARK_BITE_X * s, y: q.top + q.height * .44 - SHARK_BITE_Y * s };
+          };
           const water = (x, n, big) => { for (let i = 0; i < n; i++) E.emit({ x: x + rnd(-45, 45), y: wy + rnd(-6, 10), vx: rnd(-180, 180), vy: -rnd(300, big ? 1050 : 720), g: 900, life: rnd(700, 1400), s: rnd(4, 12), s1: 1, col: tier === 3 ? [180, 252, 255] : [235, 248, 255], col1: tier === 3 ? [40, 140, 240] : [110, 175, 235], add: false, drag: 0.995 }); E.ring(x, wy, big ? 300 + tier * 40 : 200, tier === 3 ? [110, 245, 255] : [220, 242, 255], 620, big ? 9 : 6); E.ring(x, wy + 10, big ? 200 : 130, [255, 255, 255], 440, 4); };
           const order = tgt.cards.map((_, i) => i);
           if (mv < 0) order.reverse();
-          const bitten = { round: st.round, row: res.row, indices: new Set() };
+          const bitten = { code: st.code, round: st.round, row: res.row, side: biteSide, indices: new Set() };
           // The camera framed the target before the fin appeared. Breach on the charge cue.
           let P = biteAt(cardAt(order[0]));
           const startX = W/2 - mv*Math.min(W*.16,124), startY = wy + 38;
@@ -3364,8 +3372,8 @@ async function runShowdown(res) {
             E.ring(mouth.x, mouth.y, (120 + tier * 35) * P.s, tier === 3 ? [110, 248, 255] : tier === 2 ? [255, 160, 110] : [210, 240, 255], 380, 4 + tier);
             if (tier === 3) E.bolt(mouth.x, mouth.y, mouth.x + rnd(-150, 150), mouth.y + rnd(-120, 120), { w: 5, ms: 240, branches: 2, col: [120, 248, 255] });
             bitten.indices.add(idx);
-            sharkBites.set(tgt.id, bitten);
-            const torn = tornCard(tgt.cards[idx], true, tgt.as?.[idx], 0, 'shark');
+            sharkBites.set(res.row + ':' + tgt.id, bitten);
+            const torn = tornCard(tgt.cards[idx], true, tgt.as?.[idx], 0, 'shark', biteSide);
             torn.classList.add('hitin');
             cardAt(idx)?.replaceWith(torn);
             Sk.chunk = 1;
@@ -3487,32 +3495,67 @@ async function runShowdown(res) {
         } else if (style === 'fist') {
           // Tier 1: Steel war hammer. Tier 2: Gilded Runic Thunder Hammer + molten fissures. Tier 3: Titan Worldbreaker + double slam + celestial lightning cage!
           SND.play('whistle'); setDim(0.8);
-          const hmScale = Math.min(1, H/390, W/637) * (.87+tier*.065);
-          const Hm = { x: -999, y: -999, s: 0.9 * hmScale, rot: 0, glow: 0.3 }, dropHm = E.trailLayer((g) => { sqs(g, Hm, Hm.x, Hm.y, 0.6); AttackCast.hammer(g, Hm.x, Hm.y, Hm.s, Hm.rot, Hm.glow, tier); }), sh = mk('width:240px;height:70px;margin:-35px 0 0 -120px;border-radius:50%;background:radial-gradient(ellipse, rgba(0,0,0,.72), transparent 70%);opacity:0');
-          const y0 = H*.55, yHit = T.y - 27*hmScale;
-          // Wind up into the centre, hang, then swing from the far shoulder.
-          const side = T.x < W/2 ? 1 : -1;
-          await chargeTween(580, k=>{
-            const p=ease(k);
-            Hm.x=W/2-side*W*.095*p; Hm.y=-135+(y0+135)*p;
-            Hm.rot=side*(160-52*p); Hm.s=hmScale*(.52+.54*p);
-            Hm.glow=p;
+          const dir = T.x < W / 2 ? -1 : 1;
+          const cx = W / 2, cy = H * .55;
+          // Fit both the pommel and the outside corners of the head while turning.
+          const spinScale = Math.min(W / 438, (H - 54) / 462, .82 + tier * .05);
+          const Hm = { x: cx, y: cy, s: 0, rot: 0, glow: 0, sweep: 0 };
+          const dropHm = E.trailLayer(g => {
+            if (!Hm.s) return;
+            if (Hm.sweep > 0) AttackCast.hammerArc(g, cx, cy, Hm.s, Hm.rot, dir, Hm.sweep, tier);
+            if (Hm.flying) sqs(g, Hm, Hm.x, Hm.y, .5);
+            AttackCast.hammer(g, Hm.x, Hm.y, Hm.s, Hm.rot, Hm.glow, tier);
+          });
+          const sh = mk('width:240px;height:70px;margin:-35px 0 0 -120px;border-radius:50%;background:radial-gradient(ellipse, rgba(0,0,0,.72), transparent 70%);opacity:0');
+          // The head orbits the grip, 112 artwork units below the head's centre.
+          const pivot = (x, y, degrees, scale) => {
+            Hm.rot = dir * degrees;
+            const angle = Hm.rot * Math.PI / 180;
+            Hm.s = scale;
+            Hm.x = x - Math.sin(angle) * 112 * scale;
+            Hm.y = y + Math.cos(angle) * 112 * scale;
+          };
+          const ready = 105;
+          await chargeTween(1050, k => {
+            const appear = Math.min(1, k / .17);
+            const turn = Math.max(0, (k - .17) / .83);
+            const spin = turn * turn * (3 - 2 * turn);
+            Hm.glow = k;
+            Hm.sweep = turn < 1 ? Math.sin(Math.PI * turn) : 0;
+            pivot(cx, cy, ready + 360 * spin, spinScale * (1 - (1 - appear) ** 3));
           });
           cast();
-          await tween(360,k=>{
-            const p=k*k;
-            Hm.x=W/2-side*W*.095+(T.x-W/2+side*W*.095)*p; Hm.y=y0+(yHit-y0)*p+18*Math.sin(p*Math.PI);
-            Hm.rot=side*108*(1-p); Hm.s=hmScale*(1.06-.19*p);
-            sh.style.transform=`translate(${T.x}px,${T.y}px) scale(${.4+p})`; sh.style.opacity=String(p);
+          // Strike with the flat face, keeping the handle in view even for top-row cards.
+          Object.assign(T, vp(tcardDoc()));
+          const gripRoom = (dir > 0 ? T.x : W - T.x) - 12;
+          const scale = Math.min(spinScale * .93, gripRoom / 312);
+          // Reserve room above the contact point for both faces and the bevel.
+          const tilt = Math.asin(Math.max(0, Math.min(1, (T.y - 8 - 65 * scale) / (220 * scale))));
+          const nx = dir * Math.cos(tilt), ny = Math.sin(tilt);
+          const xHit = T.x - nx * 110 * scale, yHit = T.y - ny * 110 * scale;
+          const endX = xHit - dir * 112 * scale * ny, endY = yHit + 112 * scale * Math.cos(tilt);
+          const impact = 180 + tilt * 180 / Math.PI;
+          await tween(390, k => {
+            const p = k * k;
+            Hm.flying = k < 1;
+            pivot(cx + (endX - cx) * p, cy + (endY - cy) * p,
+              360 + ready + (impact - ready) * p, spinScale + (scale - spinScale) * p);
+            sh.style.transform = `translate(${T.x}px,${T.y}px) scale(${.4+p})`;
+            sh.style.opacity = String(p);
           });
+          const recoil = k => {
+            Hm.x = xHit - nx * 132 * scale * k;
+            Hm.y = yHit - Math.min(ny * 132 * scale, Math.max(0, yHit - 86 * scale)) * k;
+            Hm.rot = dir * (360 + impact - 32 * k);
+          };
           if (tier === 3) {
             // Tier 3 first thunderous impact -> rebound -> second devastating crush!
             SND.play('boom'); shake(18, 300); E.ring(T.x, T.y, 260, [210, 170, 255], 420, 8); E.burst(T.x, T.y, 24, { spd: [120, 460], life: [300, 650], s: [5, 12], col: [255, 240, 180], col1: [160, 80, 255], g: 300 });
-            await tween(240, (k) => { const e = 1 - Math.pow(1 - k, 2); Hm.y = yHit - Math.min(140,yHit*.6) * e; Hm.rot = -18 * e; });
-            await tween(220, (k) => { const e = k * k * k; Hm.y = yHit - Math.min(140,yHit*.6) * (1 - e); Hm.rot = -18 * (1 - e); });
+            await tween(240, k => recoil(1 - (1 - k) ** 2));
+            await tween(220, k => recoil(1 - k ** 3));
           }
           sh.remove(); E.freeze(tier === 3 ? 150 : 130); SND.play('boom'); SND.play('impact'); if (tier >= 2) SND.play('thunder'); Hm.glow = 1;
-          const CX = T.x, CY = T.y + 24, branches = [];
+          const CX = T.x, CY = T.y, branches = [];
           const crack = (x, y, ang, len, w, dep, d0) => {
             let cx = x, cy = y, a = ang, dist = d0; const n = 5 + Math.floor(rnd(0, 4)), step = len / n, pts = [{ x, y, w, d: d0 }];
             branches.push({ pts, main: dep === 2 });
@@ -3554,7 +3597,11 @@ async function runShowdown(res) {
           shake(28 + (tier - 1) * 5, 720); punch(T.x, T.y, 1.12 + (tier - 1) * 0.02, 460); popT(T.x, T.y, pen, tier === 3 ? '#d8c4ff' : '#ffd27a', 200); hurt(tTile); scorch(tTile, 'rgba(30,15,0,.5)'); release(tgt.id);
           try { liveTile().animate([{ transform: 'none' }, { transform: 'scale(1.06,.78)', offset: .25 }, { transform: 'none' }], { duration: 520 }); } catch {}
           await wait(320);
-          await tween(480, (k) => { Hm.y = yHit - 190*k*k; Hm.rot = -10 * k; Hm.glow = 1 - k; });
+          await tween(480, k => {
+            recoil(k * k);
+            Hm.s = scale * (1 - k ** 3);
+            Hm.glow = 1 - k;
+          });
           dropHm(); setTimeout(dropCr, 1300);
           await wait(ti < shown.length - 1 ? 650 : 1500);
         } else if (style === 'ice') {
@@ -4023,7 +4070,7 @@ function buildResult(r, view, late = 0) {
         const lose = !r.tie && r.losers.includes(e.id), safe = !r.tie && !lose, mine = e.id === meId;
         return el('div', { class: 'tile' + (mine ? ' me' : '') + (lose ? ' lose' : '') + (safe ? ' safe' : '') },
           el('div', { class: 'tname' }, avatarEl(avOf(e.id), 18, lose ? 'sad' : safe ? 'happy' : '', accOf(e.id), bdOf(e.id)), el('span', { class: 'tn' }, e.name + (mine ? t('you') : ''))),
-          el('div', { class: 'tcards' }, ...(() => { const tr = tiersOf(r.row, e.cards); return e.cards.map((c, ci) => lose ? tornCard(c, true, e.as ? e.as[ci] : null, 0, atkStyleOf(r)) : cardEl(c, { up: true, as: e.as ? e.as[ci] : null, morph: !!e.as, prime: tr[ci] })); })()),
+          el('div', { class: 'tcards' }, ...(() => { const tr = tiersOf(r.row, e.cards); return e.cards.map((c, ci) => lose ? tornCard(c, true, e.as ? e.as[ci] : null, 0, atkStyleOf(r), sharkBiteSide(e.id, r.row, ci)) : cardEl(c, { up: true, as: e.as ? e.as[ci] : null, morph: !!e.as, prime: tr[ci] })); })()),
           el('div', { class: 'tfoot' }, lose ? el('span', { class: 'tstat lost' }, icon('x', 12), t('lostTag')) : safe ? el('span', { class: 'tstat safe' }, icon('tick', 12), t('safeTag')) : ''));
       }));
     box = iLose

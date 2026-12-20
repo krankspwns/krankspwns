@@ -132,9 +132,13 @@ function foldedCard(id, animate, as, cascade) {
 const BITE_EDGE = [[100, 16], [82, 15], [88, 22], [66, 22], [76, 29],
   [55, 33], [68, 38], [51, 46], [66, 48], [54, 59], [74, 56],
   [68, 67], [86, 62], [85, 72], [100, 69]];
-const BITE_CLIP = 'polygon(0 0, 100% 0, ' + BITE_EDGE.map(([x, y]) => x + '% ' + y + '%').join(', ') + ', 100% 100%, 0 100%)';
+function biteClip(left) {
+  const outline = [[0, 0], [100, 0], ...BITE_EDGE, [100, 100], [0, 100]];
+  return 'polygon(' + outline.map(([x, y]) => (left ? 100 - x : x) + '% ' + y + '%').join(', ') + ')';
+}
+const BITE_CLIP = { left: biteClip(true), right: biteClip(false) };
 const BITE_LINE = BITE_EDGE.map(([x, y]) => x + ',' + y).join(' ');
-function bittenCard(id, as, animate) {
+function bittenCard(id, as, animate, side) {
   const card = cardEl(id, { as });
   card.classList.add('endc');
   const edge = el('div', { class: 'tfx', 'aria-hidden': 'true' });
@@ -148,7 +152,8 @@ function bittenCard(id, as, animate) {
     <path fill="#245576" d="M52 25L59 29L51 30Z M44 35L51 39L43 41Z M44 53L50 53L44 58Z M55 69L60 65L60 71Z"/>
   </svg>`;
   const box = el('div', { class: 'tcard end e-bitten' + (animate ? ' tearing' : '') }, card, edge);
-  box.style.clipPath = BITE_CLIP;
+  box.dataset.bite = side;
+  box.style.clipPath = BITE_CLIP[side];
   return box;
 }
 function damageKind(style) {
@@ -157,9 +162,9 @@ function damageKind(style) {
   if (kind === 'crushed' && FIST_END === 4) kind = 'punched'; else if (kind === 'crushed' && FIST_END === 5) kind = 'crumple'; else if (kind === 'crushed' && FIST_END === 6) kind = 'smashed';
   return kind;
 }
-function tornCard(id, animate, as = null, cascade = 0, style = '') {
+function tornCard(id, animate, as = null, cascade = 0, style = '', biteSide = null) {
   const kind = damageKind(style);
-  if (kind === 'bitten') return bittenCard(id, as, animate);
+  if (kind === 'bitten') return bittenCard(id, as, animate, biteSide || 'right');
   if (kind === 'glitch') return glitchCard(id, animate, as, cascade);
   if (kind === 'glitch2') return glitchCard2(id, animate, as, cascade);
   if (kind === 'crushed' && FIST_END === 1) return foldedCard(id, animate, as, cascade);
@@ -433,7 +438,8 @@ function stagePanel(active) {
       const f = fx[p.id + ':' + (start + i)];
       const fxCls = f ? 'fx-' + f : '';
       const as = vis && res ? effOf(res, p.id, i) : null;   // a joker turns into its best card once the row is scored
-      if (vis && (lose || sharkBitten(p.id, row, i))) cards.append(tornCard(cell.c, tearNow, as, tearNow ? cascadeOf(active.length) : 0, res ? atkStyleOf(res) : ''));
+      const biteSide = vis && res && sharkBiteSide(p.id, row, i);
+      if (vis && (lose || biteSide)) cards.append(tornCard(cell.c, tearNow, as, tearNow ? cascadeOf(active.length) : 0, atkStyleOf(res), biteSide));
       else if (vis) { const cn = cardEl(cell.c, { up: true, extra: fxCls, as, morph: !!as && tearNow, prime: tiers[i] }); cn.dataset.revealKey = [st.code, st.round, p.id, start + i, cell.c, as || ''].join(':'); if (f === 'flip') cn.style.animationDelay = Math.min(idx * CASCADE_STEP, CASCADE_MAX) + 'ms'; cards.append(cn); }
       else cards.append(cardEl(cell && cell.c !== '?' ? cell.c : '?', { up: false, extra: fxCls, onclick: mine && isCurrent && !res ? flipMine : null }));
     });

@@ -84,6 +84,27 @@ const AttackCast = (() => {
     g.restore();
   }
 
+  // Taper a pair of light streaks behind the spinning head. The arc is
+  // angular, so its length stays consistent across display refresh rates.
+  function hammerArc(g, x, y, s, rot, dir, sweep, tier) {
+    pose(g, x, y, rot * Math.PI / 180, s * dir, s);
+    g.globalCompositeOperation = 'lighter';
+    const span = Math.PI * 1.18 * sweep;
+    for (const [r, width, color] of [[148, 32, aura[tier] + '48'], [157, 8, aura[tier]], [119, 3, '#fff7c8']]) {
+      g.beginPath();
+      for (let i = 0; i <= 36; i++) {
+        const t = i / 36, a = span * (1 - t), d = r + width * t;
+        g.lineTo(Math.sin(a) * d, Math.cos(a) * d);
+      }
+      g.arc(0, 0, r, Math.PI / 2, Math.PI / 2 - span, true);
+      g.closePath();
+      g.fillStyle = color;
+      g.globalAlpha = sweep;
+      g.fill();
+    }
+    g.restore();
+  }
+
   function hammer(g, x, y, s, rot, glow, tier) {
     pose(g,x,y,rot*Math.PI/180,s,s);
     const hot=aura[tier], alloy=gradient(g,-84,-47,72,49,...gold);
@@ -357,5 +378,5 @@ const AttackCast = (() => {
     }
     g.restore();
   }
-  return { shark, hammer, bird, wolf, kraken, sword, beacon };
+  return { shark, hammer, hammerArc, bird, wolf, kraken, sword, beacon };
 })();

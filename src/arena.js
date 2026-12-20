@@ -305,7 +305,8 @@ function tableScene(active, c) {
     cells.forEach((cell, i) => {
       const known = !!cell && cell.c !== '?', vis = known && (cell.up || mine);
       const as = vis && res ? effOf(res, p.id, i) : null;
-      if (vis && (lose || sharkBitten(p.id, row, i))) { wrap.append(tornCard(cell.c, tearNow, as, 0, res ? atkStyleOf(res) : '')); return; }
+      const biteSide = vis && res && !forSpotlight && sharkBiteSide(p.id, row, i);
+      if (vis && (lose || biteSide)) { wrap.append(tornCard(cell.c, tearNow, as, 0, atkStyleOf(res), biteSide)); return; }
       if (!vis) { wrap.append(cardEl('?', {})); return; }
       const f = !flipping && !forSpotlight && fx[p.id + ':' + (start + i)];
       const doMorph = !!as && (forSpotlight || (plan ? at !== undefined : tearNow));

@@ -84,3 +84,65 @@ test('damage layers decode without painting on impact and cut cards separate wit
   });
   expect(check).toEqual([['ninja', 'card-split'], ['katana', 'card-split']]);
 });
+
+for (const style of ['shark', 'fist']) {
+  test(`${style} attacks face the correct side of both hands`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.route('https://**', route => route.abort());
+    await page.goto('/reckoning.html');
+    const { swings, hands } = await page.evaluate(async style => {
+      clearTimeout(timer); rtClose(); session = null;
+      ui.calm = false; ui.table = true; SND.setMode(0);
+      const entries = ['AS', '2H', '2D'].map((card, i) => ({
+        id: 'p' + i, name: 'Player ' + i, cards: [card], val: i ? 2 : 14,
+      }));
+      const res = { row: 0, entries, penalty: 2, losers: ['p1', 'p2'] };
+      st = { code: 'TEST', round: 1, phase: 'dealt', meId: 'p0', settings: {}, currentRow: 0, rowResults: [res],
+        players: entries.map(e => ({ ...e, ready: true, avatar: 'fox', board: [{ c: e.cards[0], up: true }] })) };
+      ATK_STYLES.fill(style); stageRow = 0; app.dataset.screen = 'stage';
+      res.losers.forEach(id => atkHeld.add(id));
+      render = () => app.replaceChildren(stagePanel(st.players));
+      render();
+      const hands = res.losers.map(id => {
+        const selector = '[data-pid="' + id + '"] .tcards';
+        const r = document.querySelector(selector).getBoundingClientRect();
+        return { selector, x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      }).sort((a, b) => a.x - b.x);
+      const swings = [];
+      const draw = AttackCast.hammer;
+      AttackCast.hammer = (g, x, y, scale, rot, ...args) => {
+        draw(g, x, y, scale, rot, ...args);
+        swings.push({ x, y, scale, rot });
+      };
+      await runShowdown(res);
+      // Inspect the reconstructed game state after the temporary attack layer is gone.
+      render();
+      for (const hand of hands) {
+        const mark = document.querySelector(hand.selector + ' .e-bitten');
+        if (mark) hand.clip = getComputedStyle(mark).clipPath;
+      }
+      return { swings, hands };
+    }, style);
+    expect(hands[0].x).toBeLessThan(422);
+    expect(hands[1].x).toBeGreaterThan(422);
+    if (style === 'shark') {
+      expect(hands[0].clip).toContain('51% 46%'); // Right edge cut into the left seat.
+      expect(hands[1].clip).toContain('49% 46%');
+    } else {
+      hands.forEach(({ x, y }, i) => {
+        const dir = i ? 1 : -1;
+        const turns = swings.filter(f => Math.sign(f.rot) === dir);
+        expect(turns.some(f => Math.abs(f.rot) < 160)).toBe(true);
+        expect(turns.some(f => Math.abs(f.rot) > 450 && Math.abs(f.rot) < 480)).toBe(true);
+        // The middle of the striking face is 110 units from the gem.
+        const distance = turns.map(f => {
+          const a = f.rot * Math.PI / 180;
+          return Math.hypot(f.x - dir * 110 * f.scale * Math.cos(a) - x,
+            f.y - dir * 110 * f.scale * Math.sin(a) - y);
+        });
+        expect(Math.min(...distance)).toBeLessThan(12);
+      });
+    }
+  });
+}
