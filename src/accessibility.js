@@ -69,6 +69,9 @@ function topDialog() {
   return [...document.querySelectorAll('[role="dialog"], [role="alertdialog"]')].filter((n) => n.getClientRects().length).at(-1);
 }
 function syncDialogs() {
+  // showModal() manages focus and inertness above the custom overlays. Leave
+  // their stack alone until the browser closes the preview and restores focus.
+  if (document.querySelector('dialog[open]')) return;
   const dialog = topDialog(), root = dialog && modalRoot(dialog);
   for (const [node, value] of modalInert) node.inert = value;
   modalInert.clear();
@@ -103,6 +106,8 @@ document.addEventListener('focusin', () => {
   if (dialog && entry && dialog.contains(document.activeElement)) entry.focus = focusSnapshot(dialog);
 });
 document.addEventListener('keydown', (event) => {
+  // Tab and Escape belong to the native dialog, not the shop behind it.
+  if (event.target.closest?.('dialog[open]')) return;
   const dialog = topDialog();
   if (dialog) {
     if (event.key === 'Tab') {

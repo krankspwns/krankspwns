@@ -184,6 +184,7 @@
     lockPage();overlay?.remove();
     overlay = el('div', { class: 'pf-ov', onclick: (e) => { if (e.target === overlay) dismissModal(); } }, el('div', { class: 'pf-box', role: 'dialog', 'aria-modal': 'true', 'aria-label': title,tabindex:-1 },
       el('div', { class: 'pf-head' }, el('h2', { text: title }), el('button', { type: 'button', class: 'pf-x', 'aria-label': 'Close', onclick: dismissModal, text: '✕' })), ...body));
+    overlay.close = dismissModal; // Crown Clash routes Escape to the top overlay’s close handler.
     document.body.append(overlay);overlay.querySelector('.pf-box').focus({preventScroll:true});return overlay;
   }
   const script = (src) => new Promise((ok, bad) => { if ([...document.scripts].some((s) => s.src === src)) return ok(); const s = el('script', { src, async: true }); s.onload = ok; s.onerror = bad; document.head.append(s); });

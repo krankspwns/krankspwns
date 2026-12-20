@@ -55,3 +55,53 @@ test('Crown Clash long press keeps the portrait available if the model fails', a
   await expect(dialog).toHaveCount(0);
   await expect(avatar).toBeVisible();
 });
+
+test('Crown Clash shop lets touch gestures and animations change the rendered character', async ({ page }) => {
+  const start = Date.now();
+  await page.clock.install({ time: start });
+  await page.goto('/reckoning.html');
+  await page.fill('#player-name', 'Host');
+  await page.getByRole('button', { name: 'Create a new room' }).tap();
+  await page.locator('#shopBtn').tap();
+  const preview = page.getByRole('button', { name: 'Preview Dragon in 3D' });
+  await preview.tap();
+  const dialog = page.locator('dialog.pf-model');
+  const canvas = dialog.locator('canvas');
+  await expect(canvas).toBeVisible();
+  await expect(dialog).toHaveJSProperty('inert', false);
+
+  // Step through the one-shot clips so slow and fast GPUs sample the same poses.
+  // Only compare the canvas, since the button highlight alone can mask a frozen model.
+  await page.clock.pauseAt(start + 60_000);
+  const frame = () => canvas.screenshot();
+  const front = await frame();
+  const { x, y, width } = await canvas.boundingBox();
+  const touch = await page.context().newCDPSession(page);
+  const swipe = (type, offset) => touch.send('Input.dispatchTouchEvent', {
+    type,
+    touchPoints: type === 'touchEnd' ? [] : [{ x: x + width * offset, y: y + width / 2 }],
+  });
+  await swipe('touchStart', 0.35);
+  await swipe('touchMove', 0.65);
+  await swipe('touchEnd');
+  await page.clock.runFor(50);
+  expect((await frame()).equals(front)).toBe(false);
+  await touch.detach();
+
+  for (const name of ['Walk', 'Jump', 'Celebrate']) {
+    const button = dialog.getByRole('button', { name });
+    await button.tap();
+    await page.clock.runFor(50);
+    await expect(button).toHaveAttribute('aria-pressed', 'true');
+    const first = await frame();
+    await page.clock.runFor(240);
+    expect((await frame()).equals(first), name + ' should move the model').toBe(false);
+  }
+  await dialog.getByRole('button', { name: 'Idle' }).tap();
+  await page.clock.runFor(50);
+  await dialog.getByRole('button', { name: 'Close preview' }).tap();
+  await expect(dialog).toHaveCount(0);
+  await expect(preview).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.shop-ov')).toHaveCount(0);
+});

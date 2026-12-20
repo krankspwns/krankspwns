@@ -126,3 +126,19 @@ test('Crown Clash keeps account actions clear of floating controls across rotati
   await page.locator('#emoteFab').click();
   await expect(page.locator('#emoteTray')).toBeVisible();
 });
+
+test('Escape closes the 3D preview and leaves the Crown Clash account open', async ({page}) => {
+  await page.setViewportSize({width:852, height:393});
+  await fixture(page, undefined, '/reckoning.html');
+  await open(page);
+  const button = profile(page).getByRole('button', {name:'Preview Panda with Crown in 3D'});
+  await button.focus();
+  await page.keyboard.press('Enter');
+  const dialog = page.locator('dialog.pf-model');
+  await expect(dialog.getByRole('button', {name:'Close preview'})).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(button).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(profile(page)).toHaveCount(0);
+});
