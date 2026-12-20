@@ -17,7 +17,15 @@ test('each attack charges and casts once per volley before impact, even without 
     // Advance the real branches through their keyframes without waiting for 18 full rounds.
     battleTimeline = () => ({
       wait: async () => {}, skipped: () => false,
-      tween: async (_, draw) => { for (const k of [0, .4, .75, 1]) draw(k); },
+      tween: async (ms, draw) => {
+        // Bracket the main meteor's launch, after the smaller rocks have fallen.
+        if (ATK_STYLES[0] === 'meteors' && ms === 2050) {
+          draw(0); draw(1299 / ms); calls.push('before launch');
+          draw(1301 / ms); calls.push('after launch'); draw(1);
+        } else {
+          for (const k of [0, .4, .75, 1]) draw(k);
+        }
+      },
     });
     let calls;
     SND.loadSamples = () => {};
@@ -49,6 +57,15 @@ test('each attack charges and casts once per volley before impact, even without 
     const cast = 'cast:' + style;
     expect(calls.filter(c => String(c).startsWith('cast:')), style).toEqual([cast]);
     expect(calls.indexOf(cast), style).toBeGreaterThan(calls.indexOf(cues[0]));
+    if (style === 'meteors') {
+      // The mock skips waits, so the second target may animate while the
+      // lead camera is still panning. Only the lead target starts a charge.
+      const start = calls.indexOf(cues[0]);
+      const before = calls.indexOf('before launch', start);
+      expect(before).toBeGreaterThan(start);
+      expect(calls.indexOf(cast)).toBeGreaterThan(before);
+      expect(calls.indexOf(cast)).toBeLessThan(calls.indexOf('after launch', start));
+    }
     expect(calls.slice(calls.indexOf(cast) + 1), style).toEqual(
       expect.arrayContaining([expect.stringMatching(/^(impact|boom|thunder)$/)]));
   }

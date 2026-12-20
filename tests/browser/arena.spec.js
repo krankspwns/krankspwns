@@ -397,7 +397,7 @@ test('shark bite cuts the actual hand on contact and survives a mid-attack redra
       if (!document.querySelector('.arhand .e-bitten')) return;
       observer.disconnect();
       render();
-      window.keptBite = !!document.querySelector('.arhand .e-bitten');
+      window.keptBite = document.querySelectorAll('.arhand .e-bitten').length;
     });
     observer.observe(app, { childList: true, subtree: true });
     runShowdown(res);
@@ -405,7 +405,7 @@ test('shark bite cuts the actual hand on contact and survives a mid-attack redra
   await expect(page.locator('.atkfx[data-style=shark]')).toBeVisible();
   const bites = page.locator('.arhand .tcards > .e-bitten');
   await expect(bites).toHaveCount(3, { timeout: 25000 });
-  expect(await page.evaluate(() => window.keptBite)).toBe(true);
+  expect(await page.evaluate(() => window.keptBite)).toBe(1);
   await expect(page.locator('.atkfx')).toHaveCount(0);
   await expect(bites).toHaveCount(3);
   await expect(page.locator('.aseat .e-bitten')).toHaveCount(0);
