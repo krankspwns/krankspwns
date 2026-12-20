@@ -190,11 +190,11 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 20096,
+      "triangles": 22468,
       "nodes": 22,
-      "materials": 8,
+      "materials": 11,
       "textures": 3,
-      "bytes": 597044
+      "bytes": 622404
     },
     {
       "id": "pig",
@@ -214,11 +214,11 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 14888,
+      "triangles": 17076,
       "nodes": 22,
-      "materials": 7,
+      "materials": 9,
       "textures": 2,
-      "bytes": 424876
+      "bytes": 476724
     },
     {
       "id": "koala",
@@ -262,11 +262,11 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 11112,
+      "triangles": 11784,
       "nodes": 22,
       "materials": 7,
       "textures": 3,
-      "bytes": 344088
+      "bytes": 359636
     },
     {
       "id": "tiger",
@@ -310,11 +310,11 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 11148,
+      "triangles": 11820,
       "nodes": 22,
       "materials": 7,
       "textures": 2,
-      "bytes": 333896
+      "bytes": 349448
     },
     {
       "id": "monkey",
@@ -334,11 +334,11 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 16564,
+      "triangles": 17460,
       "nodes": 22,
-      "materials": 7,
+      "materials": 9,
       "textures": 2,
-      "bytes": 472876
+      "bytes": 500252
     },
     {
       "id": "elephant",
@@ -358,11 +358,11 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 14884,
+      "triangles": 16870,
       "nodes": 22,
-      "materials": 8,
+      "materials": 10,
       "textures": 2,
-      "bytes": 423964
+      "bytes": 472076
     },
     {
       "id": "mouse",
@@ -406,11 +406,11 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 10936,
+      "triangles": 14444,
       "nodes": 22,
-      "materials": 6,
+      "materials": 7,
       "textures": 2,
-      "bytes": 326152
+      "bytes": 411520
     },
     {
       "id": "cow",

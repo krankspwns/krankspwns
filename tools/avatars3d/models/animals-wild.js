@@ -22,51 +22,73 @@ function buildLion() {
     hipsY: 0.255, torsoY: 0.0, headY: 0.355,
     armPosL: [0.200, 0.255, 0.012], armPosR: [-0.200, 0.255, 0.012],
     legPosL: [0.100, 0.0, 0.0], legPosR: [-0.100, 0.0, 0.0],
-    tailPos: [0, 0.070, -0.180], accessoryY: 0.29,
+    tailPos: [0, 0.070, -0.180], accessoryY: 0.30,
   });
 
-  const headTex = b.addTexture(makeCoatTexture({ topHex: '#ffe098', botHex: '#eba43d', furAmp: 8 }), 'lion_head_tex');
-  const maneTex = b.addTexture(makeCoatTexture({ topHex: '#ea9b2e', botHex: '#a45312', furAmp: 12 }), 'lion_mane_tex');
-  const eyeTex = b.addTexture(makeEyeTexture({ irisHex: '#331c0a', irisLightHex: '#ad681d', fullIris: true }), 'lion_eye_tex');
+  const headTex = b.addTexture(makeCoatTexture({ topHex: '#ffde8a', botHex: '#eba034', furAmp: 7 }), 'lion_head_tex');
+  // Rich warm cinnamon-amber-to-honey mane gradient!
+  const maneTex = b.addTexture(paintTexture(128, 256, (_u, v) => {
+    let col = mixRgb(hexToRgb255('#b45212'), hexToRgb255('#e5861e'), smoothstep(0.08, 0.60, v));
+    col = mixRgb(col, hexToRgb255('#f8b848'), smoothstep(0.60, 0.96, v));
+    return [col[0], col[1], col[2], 255];
+  }), 'lion_mane_tex');
+  const eyeTex = b.addTexture(makeEyeTexture({ irisHex: '#2e1808', irisLightHex: '#bd7220', fullIris: true }), 'lion_eye_tex');
 
-  const mFur = b.addMaterial({ name: 'LionFur', baseColorTexture: headTex, roughness: 0.74 });
-  const mMane = b.addMaterial({ name: 'LionMane', baseColorTexture: maneTex, roughness: 0.80 });
-  const mCream = b.addMaterial({ name: 'LionCream', color: '#fff4de', roughness: 0.78 });
-  const mPink = b.addMaterial({ name: 'LionEarPink', color: '#ffced6', roughness: 0.70 });
-  const mNose = b.addMaterial({ name: 'LionNose', color: '#8a4624', roughness: 0.35 });
-  const mMouth = b.addMaterial({ name: 'LionMouth', color: '#6a3518', roughness: 0.55 });
-  const mBlush = b.addMaterial({ name: 'LionBlush', color: '#ff8da0', roughness: 0.75 });
-  const mEye = b.addMaterial({ name: 'LionEye', baseColorTexture: eyeTex, roughness: 0.08, metallic: 0.05 });
+  const mFur = b.addMaterial({ name: 'LionFur', baseColorTexture: headTex, roughness: 0.72 });
+  const mBodyFur = b.addMaterial({ name: 'LionBodyFur', color: '#f4ba54', roughness: 0.74 });
+  const mMane = b.addMaterial({ name: 'LionMane', baseColorTexture: maneTex, roughness: 0.78 });
+  const mCream = b.addMaterial({ name: 'LionCream', color: '#fff3da', roughness: 0.76 });
+  const mPink = b.addMaterial({ name: 'LionEarPink', color: '#ffb6c4', roughness: 0.68 });
+  const mNose = b.addMaterial({ name: 'LionNose', color: '#7a3c1c', roughness: 0.28 });
+  const mMouth = b.addMaterial({ name: 'LionMouth', color: '#5e2c14', roughness: 0.55 });
+  const mBlush = b.addMaterial({ name: 'LionBlush', color: '#ff8da0', roughness: 0.74 });
+  const mEye = b.addMaterial({ name: 'LionEye', baseColorTexture: eyeTex, roughness: 0.07, metallic: 0.05 });
+  const mScarf = b.addMaterial({ name: 'LionScarf', color: '#c82e36', roughness: 0.76 });
+  const mGold = b.addMaterial({ name: 'LionCharm', color: '#ffd24c', metallic: 0.86, roughness: 0.22 });
 
-  const headBase = makeChibiHead({ rx: 0.248, ry: 0.232, rz: 0.246, cheekPuff: 0.032, snoutBulge: 0.028 });
+  const headBase = makeChibiHead({ rx: 0.258, ry: 0.236, rz: 0.252, cheekPuff: 0.036, snoutBulge: 0.026 });
 
-  // Lush 360-degree sculpted plush scalloped lion mane wrapping head & back!
-  const maneParts = [];
+  // Lush sculpted layered fluffy teardrop-tuft lion mane (NO bread-roll balls!) + cute swooping forehead forelock!
+  const maneParts = [
+    // Soft plush back mane cushion
+    transformMesh(makeSculptSphere({ rx: 0.305, ry: 0.295, rz: 0.235, segU: 28, segV: 20 }), { pos: [0, 0.005, -0.075] }),
+  ];
+  // Outer sweeping fluffy fur tufts radiating smoothly around the head!
   const N = 14;
   for (let i = 0; i < N; i++) {
     const a = (i / N) * Math.PI * 2;
-    const r = 0.265;
-    maneParts.push(transformMesh(makeSculptSphere({ rx: 0.115, ry: 0.112, rz: 0.125, segU: 14, segV: 10 }), {
-      pos: [Math.cos(a) * r, Math.sin(a) * r * 0.96, -0.025],
+    const r = 0.225;
+    const len = 0.185 + (i % 2) * 0.035;
+    maneParts.push(transformMesh(makeBlade({ length: len, width: 0.135, thickness: 0.068, bendZ: -0.045 }), {
+      pos: [Math.cos(a) * r, Math.sin(a) * r * 0.94, -0.020],
+      rot: [-0.22, Math.cos(a) * 0.22, a - Math.PI * 0.5],
     }));
   }
-  // Full plush rear mane dome so back view is equally fluffy!
-  maneParts.push(transformMesh(makeSculptSphere({ rx: 0.315, ry: 0.305, rz: 0.245, segU: 24, segV: 18 }), {
-    pos: [0, 0.01, -0.075],
-  }));
+  // Playful swooping mane forelock/bangs across top of forehead (breaks up the tall forehead!)
+  maneParts.push(
+    transformMesh(makeSculptSphere({ rx: 0.095, ry: 0.068, rz: 0.075, segU: 18, segV: 12 }), { pos: [0.015, 0.218, 0.115], rot: [0.25, 0.1, -0.18] }),
+    transformMesh(makeBlade({ length: 0.14, width: 0.092, thickness: 0.046, bendZ: 0.02 }), { pos: [0.02, 0.225, 0.155], rot: [2.25, 0.15, -0.35] }),
+    transformMesh(makeBlade({ length: 0.12, width: 0.082, thickness: 0.042, bendZ: 0.02 }), { pos: [-0.04, 0.220, 0.148], rot: [2.20, -0.18, 0.42] }),
+  );
 
-  const earOutL = transformMesh(makeSculptSphere({ rx: 0.068, ry: 0.068, rz: 0.045, segU: 18, segV: 12 }), { pos: [0.172, 0.188, 0.035] });
-  const earInL = transformMesh(makeSculptSphere({ rx: 0.038, ry: 0.038, rz: 0.022, segU: 14, segV: 10 }), { pos: [0.172, 0.188, 0.066] });
+  // Adorable rounded lion cub ears clearly peeking UP & FORWARD above the mane!
+  const earOutL = transformMesh(makeSculptSphere({ rx: 0.078, ry: 0.078, rz: 0.052, segU: 20, segV: 14 }), {
+    pos: [0.185, 0.215, 0.055], rot: [0.06, 0.18, -0.24],
+  });
+  const earInL = transformMesh(makeSculptSphere({ rx: 0.046, ry: 0.046, rz: 0.026, segU: 16, segV: 12 }), {
+    pos: [0.185, 0.214, 0.088], rot: [0.06, 0.18, -0.24],
+  });
 
-  const padL = transformMesh(makeSculptSphere({ rx: 0.056, ry: 0.040, rz: 0.042, segU: 18, segV: 12 }), { pos: [0.036, -0.058, 0.234] });
-  const chin = transformMesh(makeSculptSphere({ rx: 0.048, ry: 0.032, rz: 0.036, segU: 14, segV: 10 }), { pos: [0, -0.090, 0.220] });
+  // Soft plush cream muzzle + cute rounded heart nose + sweet cat-cub smile!
+  const padL = transformMesh(makeSculptSphere({ rx: 0.058, ry: 0.042, rz: 0.044, segU: 20, segV: 14 }), { pos: [0.038, -0.054, 0.238] });
+  const chin = transformMesh(makeSculptSphere({ rx: 0.052, ry: 0.036, rz: 0.038, segU: 16, segV: 12 }), { pos: [0, -0.088, 0.224] });
   const nose = transformMesh(makeSculptSphere({
-    rx: 0.036, ry: 0.026, rz: 0.024, segU: 18, segV: 12,
-    deform: ([x, y, z], _sx, sy) => [x * (0.78 + 0.35 * sy), y, z],
-  }), { pos: [0, -0.032, 0.272] });
-  const mouth = makeCuteMouth({ y: -0.068, z: 0.272, width: 0.054, drop: 0.017, r: 0.0062 });
-  const eyes = makeEyePair({ x: 0.098, y: 0.020, z: 0.224, rx: 0.050, ry: 0.054, rz: 0.032, tiltY: 0.22 });
-  const blush = makeBlushPair({ x: 0.160, y: -0.046, z: 0.200, rx: 0.036, ry: 0.022, rz: 0.012, tiltY: 0.52 });
+    rx: 0.034, ry: 0.024, rz: 0.022, segU: 18, segV: 12,
+    deform: ([x, y, z], _sx, sy) => [x * (0.76 + 0.36 * sy), y, z],
+  }), { pos: [0, -0.028, 0.276] });
+  const mouth = makeCuteMouth({ y: -0.064, z: 0.276, width: 0.054, drop: 0.017, r: 0.0062 });
+  const eyes = makeEyePair({ x: 0.102, y: 0.024, z: 0.228, rx: 0.054, ry: 0.058, rz: 0.034, tiltY: 0.23 });
+  const blush = makeBlushPair({ x: 0.168, y: -0.042, z: 0.204, rx: 0.038, ry: 0.023, rz: 0.012, tiltY: 0.54 });
 
   b.addNode({
     name: 'LionHeadMesh', parent: rig.head, translation: [0, 0.235, 0],
@@ -82,30 +104,33 @@ function buildLion() {
     ]),
   });
 
-  const torsoBase = makeChibiTorso({ height: 0.365, rBelly: 0.218, rChest: 0.172, rNeck: 0.116 });
-  const belly = makeBellyPatch({ rx: 0.132, ry: 0.145, rz: 0.060, y: 0.145, z: 0.176 });
+  const torsoBase = makeChibiTorso({ height: 0.365, rBelly: 0.216, rChest: 0.172, rNeck: 0.116 });
+  const belly = makeBellyPatch({ rx: 0.132, ry: 0.144, rz: 0.060, y: 0.145, z: 0.175 });
+  const scarf = makeScarf({ y: 0.324, R: 0.158, r: 0.038, tailSide: 0.075 });
+  const charm = transformMesh(makeSculptSphere({ rx: 0.030, ry: 0.030, rz: 0.018, segU: 16, segV: 10 }), { pos: [0, 0.285, 0.198] });
   b.addNode({
     name: 'LionTorsoMesh', parent: rig.torso,
     mesh: b.addMesh('LionTorso', [
-      { mesh: torsoBase, material: mFur },
+      { mesh: torsoBase, material: mBodyFur },
       { mesh: belly, material: mCream },
+      { mesh: scarf, material: mScarf },
+      { mesh: charm, material: mGold },
     ]),
   });
 
-  addStandardLimbs(b, rig, { prefix: 'Lion', mBody: mFur, mPaw: mCream, mFoot: mCream, hipHeight: 0.255 });
+  addStandardLimbs(b, rig, { prefix: 'Lion', mBody: mBodyFur, mPaw: mCream, mFoot: mCream, hipHeight: 0.255 });
 
-  // Long slender lion tail with plush amber tuft!
+  // Long slender lion tail with plush sculpted fur tuft!
   const tailStem = makeTube({
     points: [[0, 0, 0], [0, 0.01, -0.14], [0.05, 0.10, -0.27], [0.07, 0.25, -0.28]],
-    segL: 22, segR: 12, radiusFn: () => 0.026,
+    segL: 22, segR: 12, radiusFn: () => 0.025,
   });
-  const tailTuft = transformMesh(makeSculptSphere({
-    rx: 0.062, ry: 0.088, rz: 0.062, segU: 18, segV: 14,
-    deform: ([x, y, z], _sx, sy) => [x * (1 - Math.max(0, sy) * 0.45), y, z * (1 - Math.max(0, sy) * 0.45)],
-  }), { pos: [0.07, 0.295, -0.28], rot: [0.18, 0, -0.15] });
+  const tailTuft = transformMesh(makeBlade({ length: 0.14, width: 0.085, thickness: 0.065, bendZ: -0.02 }), {
+    pos: [0.07, 0.23, -0.28], rot: [0.22, 0, -0.15],
+  });
   b.addNode({
     name: 'LionTailMesh', parent: rig.tail,
-    mesh: b.addMesh('LionTail', [{ mesh: tailStem, material: mFur }, { mesh: tailTuft, material: mMane }]),
+    mesh: b.addMesh('LionTail', [{ mesh: tailStem, material: mBodyFur }, { mesh: tailTuft, material: mMane }]),
   });
 
   addStandardAnimations(b, rig, { hasTail: true, tailWagAmp: 0.26 });
@@ -304,59 +329,77 @@ function buildMonkey() {
     hipsY: 0.255, torsoY: 0.0, headY: 0.352,
     armPosL: [0.194, 0.255, 0.012], armPosR: [-0.194, 0.255, 0.012],
     legPosL: [0.098, 0.0, 0.0], legPosR: [-0.098, 0.0, 0.0],
-    tailPos: [0, 0.070, -0.175], accessoryY: 0.265,
+    tailPos: [0, 0.070, -0.175], accessoryY: 0.27,
   });
 
-  const peach = hexToRgb255('#f8dcba');
+  const peach = hexToRgb255('#f8d5ac');
   const headTex = b.addTexture(makeCoatTexture({
-    topHex: '#b3753f', botHex: '#73421c', furAmp: 8,
+    topHex: '#b8763e', botHex: '#73411a', furAmp: 8,
     markings: (col, u, v) => {
-      // Iconic monkey twin-arch heart-shaped peach face mask!
-      const d1 = Math.hypot((u - 0.445) / 0.088, (v - 0.49) / 0.13);
-      const d2 = Math.hypot((u - 0.555) / 0.088, (v - 0.49) / 0.13);
-      const d3 = Math.hypot((u - 0.50) / 0.13, (v - 0.65) / 0.14);
-      const mask = Math.min(1, (1 - smoothstep(0.85, 1.05, d1)) + (1 - smoothstep(0.85, 1.05, d2)) + (1 - smoothstep(0.85, 1.05, d3)));
-      col = mixRgb(col, peach, mask * 0.96);
-      return col;
+      // Soft blended cute chibi heart-arch face mask (higher forehead curve, wider gentle cheeks!)
+      const d1 = Math.hypot((u - 0.435) / 0.105, (v - 0.47) / 0.145);
+      const d2 = Math.hypot((u - 0.565) / 0.105, (v - 0.47) / 0.145);
+      const d3 = Math.hypot((u - 0.50) / 0.165, (v - 0.65) / 0.165);
+      const mask = Math.min(1, (1 - smoothstep(0.72, 1.04, d1)) + (1 - smoothstep(0.72, 1.04, d2)) + (1 - smoothstep(0.72, 1.04, d3)));
+      return mixRgb(col, peach, mask * 0.96);
     },
   }), 'monkey_head_tex');
-  const eyeTex = b.addTexture(makeEyeTexture({ irisHex: '#251409', irisLightHex: '#8a5022', fullIris: true }), 'monkey_eye_tex');
+  const eyeTex = b.addTexture(makeEyeTexture({ irisHex: '#251409', irisLightHex: '#965826', fullIris: true }), 'monkey_eye_tex');
 
-  const mFur = b.addMaterial({ name: 'MonkeyFur', baseColorTexture: headTex, roughness: 0.76 });
-  const mDarkFur = b.addMaterial({ name: 'MonkeyDarkFur', color: '#78451e', roughness: 0.78 });
-  const mFace = b.addMaterial({ name: 'MonkeyFace', color: '#f6d5ae', roughness: 0.74 });
-  const mMouth = b.addMaterial({ name: 'MonkeyMouth', color: '#753322', roughness: 0.55 });
-  const mBlush = b.addMaterial({ name: 'MonkeyBlush', color: '#ff889a', roughness: 0.75 });
-  const mEye = b.addMaterial({ name: 'MonkeyEye', baseColorTexture: eyeTex, roughness: 0.08, metallic: 0.05 });
-  const mBandana = b.addMaterial({ name: 'MonkeyBandana', color: '#f5b82e', roughness: 0.76 });
+  const mFur = b.addMaterial({ name: 'MonkeyFur', baseColorTexture: headTex, roughness: 0.74 });
+  const mBrown = b.addMaterial({ name: 'MonkeyBrown', color: '#8f5526', roughness: 0.76 });
+  const mFace = b.addMaterial({ name: 'MonkeyFace', color: '#f7d2a6', roughness: 0.72 });
+  const mEarIn = b.addMaterial({ name: 'MonkeyEarPink', color: '#f5be98', roughness: 0.70 });
+  const mMouth = b.addMaterial({ name: 'MonkeyMouth', color: '#6b321c', roughness: 0.52 });
+  const mBlush = b.addMaterial({ name: 'MonkeyBlush', color: '#ff8298', roughness: 0.72 });
+  const mEye = b.addMaterial({ name: 'MonkeyEye', baseColorTexture: eyeTex, roughness: 0.07, metallic: 0.05 });
+  const mScarf = b.addMaterial({ name: 'MonkeyScarf', color: '#e23d3d', roughness: 0.76 });
+  const mGold = b.addMaterial({ name: 'MonkeyGold', color: '#f8c848', metallic: 0.82, roughness: 0.24 });
 
-  const headBase = makeChibiHead({ rx: 0.278, ry: 0.252, rz: 0.258, cheekPuff: 0.032, snoutBulge: 0.035 });
+  // Cuter rounder plush monkey head with softer cheeks (less tall bald forehead!)
+  const headBase = makeChibiHead({ rx: 0.285, ry: 0.245, rz: 0.258, cheekPuff: 0.042, snoutBulge: 0.022 });
 
-  // Playful hair tuft atop crown!
-  const hairTuft1 = transformMesh(makeBlade({ length: 0.11, width: 0.068, thickness: 0.036, bendZ: -0.025 }), { pos: [0, 0.235, 0.02], rot: [-0.20, 0, -0.22] });
-  const hairTuft2 = transformMesh(makeBlade({ length: 0.085, width: 0.055, thickness: 0.030, bendZ: -0.02 }), { pos: [-0.025, 0.232, 0.01], rot: [-0.15, 0, 0.35] });
-
-  // Big round side monkey ears!
-  const earOutL = transformMesh(makeSculptSphere({ rx: 0.105, ry: 0.108, rz: 0.048, segU: 22, segV: 16 }), { pos: [0.285, 0.005, -0.010] });
-  const earInL = transformMesh(makeSculptSphere({ rx: 0.066, ry: 0.070, rz: 0.026, segU: 16, segV: 12 }), { pos: [0.285, 0.005, 0.024] });
-
-  const muzzle = transformMesh(makeSculptSphere({ rx: 0.125, ry: 0.082, rz: 0.068, segU: 22, segV: 16 }), { pos: [0, -0.068, 0.224] });
-  const nosL = transformMesh(makeSculptSphere({ rx: 0.015, ry: 0.018, rz: 0.012, segU: 12, segV: 8 }), { pos: [0.026, -0.032, 0.286] });
-  // Big cheerful monkey grin!
-  const grin = makeTube({
-    points: [[-0.078, -0.072, 0.272], [-0.038, -0.098, 0.292], [0, -0.104, 0.296], [0.038, -0.098, 0.292], [0.078, -0.072, 0.272]],
-    segL: 16, segR: 8, radiusFn: () => 0.0075,
+  // Playful fluffy 3-curl swoop hair tuft on top of head (NOT tiny sharp spikes!)
+  const hairCurl1 = transformMesh(makeSculptSphere({ rx: 0.075, ry: 0.055, rz: 0.068, segU: 18, segV: 12 }), {
+    pos: [0.015, 0.248, 0.045], rot: [0.22, 0.15, -0.35],
   });
-  const eyes = makeEyePair({ x: 0.094, y: 0.024, z: 0.236, rx: 0.050, ry: 0.055, rz: 0.033, tiltY: 0.20 });
-  const blush = makeBlushPair({ x: 0.176, y: -0.048, z: 0.204, rx: 0.040, ry: 0.023, rz: 0.012, tiltY: 0.56 });
+  const hairCurl2 = transformMesh(makeSculptSphere({ rx: 0.062, ry: 0.048, rz: 0.058, segU: 16, segV: 12 }), {
+    pos: [-0.048, 0.238, 0.032], rot: [0.18, -0.20, 0.42],
+  });
+  const hairSwoop = transformMesh(makeBlade({ length: 0.13, width: 0.088, thickness: 0.046, bendZ: 0.02 }), {
+    pos: [0.02, 0.242, 0.075], rot: [1.85, 0.18, -0.30],
+  });
+
+  // Cute cupped plush round monkey ears!
+  const earOutL = transformMesh(makeSculptSphere({ rx: 0.095, ry: 0.098, rz: 0.054, segU: 22, segV: 16 }), {
+    pos: [0.282, 0.012, -0.008], rot: [0, 0.18, 0],
+  });
+  const earInL = transformMesh(makeSculptSphere({ rx: 0.060, ry: 0.064, rz: 0.028, segU: 18, segV: 12 }), {
+    pos: [0.282, 0.012, 0.028], rot: [0, 0.18, 0],
+  });
+
+  // Gentle soft rounded lower muzzle + tiny cute nose button + sweet delicate smile!
+  const muzzle = transformMesh(makeSculptSphere({ rx: 0.118, ry: 0.068, rz: 0.056, segU: 24, segV: 16 }), {
+    pos: [0, -0.074, 0.226],
+  });
+  const noseBtn = transformMesh(makeSculptSphere({ rx: 0.020, ry: 0.013, rz: 0.014, segU: 14, segV: 10 }), {
+    pos: [0, -0.042, 0.272],
+  });
+  const smile = makeTube({
+    points: [[-0.058, -0.076, 0.268], [-0.028, -0.094, 0.278], [0, -0.098, 0.282], [0.028, -0.094, 0.278], [0.058, -0.076, 0.268]],
+    segL: 14, segR: 8, radiusFn: () => 0.0052,
+  });
+  const eyes = makeEyePair({ x: 0.098, y: 0.018, z: 0.236, rx: 0.054, ry: 0.058, rz: 0.034, tiltY: 0.22 });
+  const blush = makeBlushPair({ x: 0.175, y: -0.048, z: 0.208, rx: 0.040, ry: 0.023, rz: 0.012, tiltY: 0.56 });
 
   b.addNode({
-    name: 'MonkeyHeadMesh', parent: rig.head, translation: [0, 0.228, 0],
+    name: 'MonkeyHeadMesh', parent: rig.head, translation: [0, 0.226, 0],
     mesh: b.addMesh('MonkeyHead', [
       { mesh: headBase, material: mFur },
-      { mesh: mergeMeshes([hairTuft1, hairTuft2, earOutL, mirrorX(earOutL)]), material: mDarkFur },
-      { mesh: mergeMeshes([earInL, mirrorX(earInL), muzzle]), material: mFace },
-      { mesh: mergeMeshes([nosL, mirrorX(nosL), grin]), material: mMouth },
+      { mesh: mergeMeshes([hairCurl1, hairCurl2, hairSwoop, earOutL, mirrorX(earOutL)]), material: mBrown },
+      { mesh: mergeMeshes([earInL, mirrorX(earInL)]), material: mEarIn },
+      { mesh: muzzle, material: mFace },
+      { mesh: mergeMeshes([noseBtn, smile]), material: mMouth },
       { mesh: eyes, material: mEye },
       { mesh: blush, material: mBlush },
     ]),
@@ -364,24 +407,27 @@ function buildMonkey() {
 
   const torsoBase = makeChibiTorso({ height: 0.365, rBelly: 0.208, rChest: 0.164, rNeck: 0.112 });
   const belly = makeBellyPatch({ rx: 0.125, ry: 0.140, rz: 0.058, y: 0.145, z: 0.168 });
-  const scarf = makeScarf({ y: 0.324, R: 0.152, r: 0.038, tailSide: -0.072 });
+  const scarf = makeScarf({ y: 0.324, R: 0.154, r: 0.038, tailSide: -0.072 });
+  const clasp = transformMesh(makeSculptSphere({ rx: 0.024, ry: 0.024, rz: 0.016, segU: 14, segV: 10 }), { pos: [0, 0.294, 0.194] });
   b.addNode({
     name: 'MonkeyTorsoMesh', parent: rig.torso,
     mesh: b.addMesh('MonkeyTorso', [
-      { mesh: torsoBase, material: mDarkFur },
+      { mesh: torsoBase, material: mBrown },
       { mesh: belly, material: mFace },
-      { mesh: scarf, material: mBandana },
+      { mesh: scarf, material: mScarf },
+      { mesh: clasp, material: mGold },
     ]),
   });
 
-  addStandardLimbs(b, rig, { prefix: 'Monkey', mBody: mDarkFur, mPaw: mFace, mFoot: mFace, hipHeight: 0.255 });
+  // Warm peach-tan paws & feet matching face (not stark white!)
+  addStandardLimbs(b, rig, { prefix: 'Monkey', mBody: mBrown, mPaw: mFace, mFoot: mFace, hipHeight: 0.255 });
 
   // Long playful spiral-tipped monkey tail!
   const tailGeo = makeTube({
     points: [[0, 0, 0], [0, 0.02, -0.14], [0.06, 0.14, -0.26], [0.10, 0.31, -0.28], [0.06, 0.43, -0.20], [0.02, 0.39, -0.14]],
-    segL: 28, segR: 12, radiusFn: (t) => 0.030 * (1 - 0.25 * t),
+    segL: 28, segR: 12, radiusFn: (t) => 0.030 * (1 - 0.22 * t),
   });
-  b.addNode({ name: 'MonkeyTailMesh', parent: rig.tail, mesh: b.addMesh('MonkeyTail', [{ mesh: tailGeo, material: mDarkFur }]) });
+  b.addNode({ name: 'MonkeyTailMesh', parent: rig.tail, mesh: b.addMesh('MonkeyTail', [{ mesh: tailGeo, material: mBrown }]) });
 
   addStandardAnimations(b, rig, { hasTail: true, tailWagAmp: 0.34 });
   return { builder: b, meta: { id: 'monkey', name: 'Monkey', tier: 'free', height: 1.18, animations: ['Idle', 'Walk', 'Jump', 'Celebrate'] } };
@@ -397,21 +443,23 @@ function buildElephant() {
     tailPos: [0, 0.080, -0.195], accessoryY: 0.26,
   });
 
-  const headTex = b.addTexture(makeCoatTexture({ topHex: '#cbd6e5', botHex: '#8d9cb2', furAmp: 6 }), 'elephant_head_tex');
-  const eyeTex = b.addTexture(makeEyeTexture({ irisHex: '#20242e', irisLightHex: '#5e6b82', fullIris: true }), 'elephant_eye_tex');
+  const headTex = b.addTexture(makeCoatTexture({ topHex: '#cbd8ea', botHex: '#8fa0ba', furAmp: 5 }), 'elephant_head_tex');
+  const eyeTex = b.addTexture(makeEyeTexture({ irisHex: '#20242e', irisLightHex: '#637594', fullIris: true }), 'elephant_eye_tex');
 
-  const mSkin = b.addMaterial({ name: 'ElephantSkin', baseColorTexture: headTex, roughness: 0.70 });
-  const mEarOut = b.addMaterial({ name: 'ElephantEarOut', color: '#9aa8bd', roughness: 0.72 });
-  const mPink = b.addMaterial({ name: 'ElephantEarPink', color: '#f2b4c4', roughness: 0.72 });
-  const mIvory = b.addMaterial({ name: 'ElephantTusk', color: '#fff6df', roughness: 0.28 });
-  const mBlush = b.addMaterial({ name: 'ElephantBlush', color: '#ff8da4', roughness: 0.74 });
-  const mEye = b.addMaterial({ name: 'ElephantEye', baseColorTexture: eyeTex, roughness: 0.08, metallic: 0.05 });
+  const mSkin = b.addMaterial({ name: 'ElephantSkin', baseColorTexture: headTex, roughness: 0.66 });
+  const mBelly = b.addMaterial({ name: 'ElephantBelly', color: '#e4ecf7', roughness: 0.72 });
+  const mEarOut = b.addMaterial({ name: 'ElephantEarOut', color: '#9aaac2', roughness: 0.70 });
+  const mPink = b.addMaterial({ name: 'ElephantEarPink', color: '#f5b8c8', roughness: 0.70 });
+  const mTrunkTip = b.addMaterial({ name: 'ElephantTrunkTip', color: '#8392ab', roughness: 0.64 });
+  const mIvory = b.addMaterial({ name: 'ElephantTusk', color: '#fff7e4', roughness: 0.26 });
+  const mBlush = b.addMaterial({ name: 'ElephantBlush', color: '#ff8da4', roughness: 0.72 });
+  const mEye = b.addMaterial({ name: 'ElephantEye', baseColorTexture: eyeTex, roughness: 0.07, metallic: 0.05 });
   const mBlanket = b.addMaterial({ name: 'ElephantRoyalCloth', color: '#3b64b8', roughness: 0.76 });
   const mGold = b.addMaterial({ name: 'ElephantGoldTrim', color: '#f2be48', metallic: 0.85, roughness: 0.24 });
 
-  const headBase = makeChibiHead({ rx: 0.278, ry: 0.258, rz: 0.264, cheekPuff: 0.028, snoutBulge: 0.030 });
+  const headBase = makeChibiHead({ rx: 0.282, ry: 0.258, rz: 0.266, cheekPuff: 0.032, snoutBulge: 0.025 });
 
-  // Huge fan-shaped sculpted elephant ears with soft pink inner lobes!
+  // Huge adorable fan-shaped elephant ears!
   const earOutL = transformMesh(makeSculptSphere({
     rx: 0.175, ry: 0.215, rz: 0.044, segU: 24, segV: 18,
     deform: ([x, y, z], sx, sy) => [x * (1 - Math.max(0, -sy) * 0.28), y, z - Math.max(0, sx) * 0.035],
@@ -421,25 +469,42 @@ function buildElephant() {
     deform: ([x, y, z], sx, sy) => [x * (1 - Math.max(0, -sy) * 0.28), y, z - Math.max(0, sx) * 0.025],
   }), { pos: [0.295, 0.012, 0.008], rot: [0.04, -0.24, -0.08] });
 
-  // Iconic sculpted curved baby elephant trunk with happy upturned curl at the tip!
-  const trunk = makeTube({
-    points: [[0, -0.025, 0.220], [0, -0.068, 0.305], [0, -0.145, 0.345], [0, -0.185, 0.375], [0, -0.155, 0.410]],
-    segL: 24, segR: 16,
-    radiusFn: (t) => 0.066 * (1 - 0.52 * t) * (1 + 0.05 * Math.sin(t * Math.PI * 10)),
+  // Graceful, organic baby elephant trunk with SMOOTH ROUNDED upturned tip bulb (NO flat chopped pipe end!)
+  const trunkTube = makeTube({
+    points: [
+      [0, -0.010, 0.210],
+      [0, -0.045, 0.295],
+      [0, -0.118, 0.342],
+      [0, -0.165, 0.382],
+      [0, -0.132, 0.422],
+      [0, -0.088, 0.426],
+    ],
+    segL: 28, segR: 18,
+    capStart: true, capEnd: false,
+    radiusFn: (t) => 0.068 * Math.pow(1 - t * 0.56, 0.85),
   });
-  // Twin curved ivory baby tusks!
-  const tuskL = makeTube({
-    points: [[0.075, -0.075, 0.235], [0.108, -0.105, 0.288], [0.118, -0.082, 0.335]],
-    segL: 14, segR: 10, radiusFn: (t) => 0.024 * (1 - 0.82 * t),
+  // Soft rounded elephant trunk tip bulb + twin cute little oval nostril dimples on top-front!
+  const trunkBulb = transformMesh(makeSculptSphere({ rx: 0.036, ry: 0.032, rz: 0.034, segU: 18, segV: 14 }), {
+    pos: [0, -0.084, 0.426], rot: [-0.35, 0, 0],
+  });
+  const nosL = transformMesh(makeSculptSphere({ rx: 0.009, ry: 0.007, rz: 0.011, segU: 10, segV: 8 }), {
+    pos: [0.013, -0.062, 0.432],
   });
 
-  const eyes = makeEyePair({ x: 0.114, y: 0.042, z: 0.230, rx: 0.050, ry: 0.054, rz: 0.032, tiltY: 0.25 });
-  const blush = makeBlushPair({ x: 0.175, y: -0.032, z: 0.212, rx: 0.040, ry: 0.023, rz: 0.012, tiltY: 0.52 });
+  // Gentle smooth baby tusks tucked snugly beside the trunk base curving forward!
+  const tuskL = makeTube({
+    points: [[0.062, -0.088, 0.238], [0.086, -0.112, 0.288], [0.094, -0.095, 0.328]],
+    segL: 14, segR: 10, radiusFn: (t) => 0.022 * (1 - 0.84 * t),
+  });
+
+  const eyes = makeEyePair({ x: 0.118, y: 0.038, z: 0.232, rx: 0.052, ry: 0.056, rz: 0.034, tiltY: 0.25 });
+  const blush = makeBlushPair({ x: 0.180, y: -0.035, z: 0.212, rx: 0.042, ry: 0.024, rz: 0.012, tiltY: 0.54 });
 
   b.addNode({
     name: 'ElephantHeadMesh', parent: rig.head, translation: [0, 0.228, 0],
     mesh: b.addMesh('ElephantHead', [
-      { mesh: mergeMeshes([headBase, trunk]), material: mSkin },
+      { mesh: mergeMeshes([headBase, trunkTube, trunkBulb]), material: mSkin },
+      { mesh: mergeMeshes([nosL, mirrorX(nosL)]), material: mTrunkTip },
       { mesh: mergeMeshes([earOutL, mirrorX(earOutL)]), material: mEarOut },
       { mesh: mergeMeshes([earInL, mirrorX(earInL)]), material: mPink },
       { mesh: mergeMeshes([tuskL, mirrorX(tuskL)]), material: mIvory },
@@ -449,12 +514,14 @@ function buildElephant() {
   });
 
   const torsoBase = makeChibiTorso({ height: 0.37, rBelly: 0.240, rChest: 0.186, rNeck: 0.122 });
+  const belly = makeBellyPatch({ rx: 0.145, ry: 0.148, rz: 0.064, y: 0.145, z: 0.194 });
   const scarf = makeScarf({ y: 0.328, R: 0.168, r: 0.040, tailSide: 0.08 });
   const medallion = transformMesh(makeSculptSphere({ rx: 0.032, ry: 0.032, rz: 0.016, segU: 16, segV: 10 }), { pos: [0, 0.288, 0.205] });
   b.addNode({
     name: 'ElephantTorsoMesh', parent: rig.torso,
     mesh: b.addMesh('ElephantTorso', [
       { mesh: torsoBase, material: mSkin },
+      { mesh: belly, material: mBelly },
       { mesh: scarf, material: mBlanket },
       { mesh: medallion, material: mGold },
     ]),

@@ -391,60 +391,94 @@ function buildRabbit() {
 function buildPig() {
   const b = new GlbBuilder('Avatar_Pig');
   const rig = createChibiRig(b, {
-    hipsY: 0.252, torsoY: 0.0, headY: 0.352,
+    hipsY: 0.252, torsoY: 0.0, headY: 0.350,
     armPosL: [0.205, 0.252, 0.012], armPosR: [-0.205, 0.252, 0.012],
     legPosL: [0.102, 0.0, 0.0], legPosR: [-0.102, 0.0, 0.0],
-    tailPos: [0, 0.085, -0.195], accessoryY: 0.258,
+    tailPos: [0, 0.088, -0.195], accessoryY: 0.260,
   });
 
-  const headTex = b.addTexture(makeCoatTexture({ topHex: '#ffc2d1', botHex: '#f595ad', furAmp: 6 }), 'pig_head_tex');
-  const eyeTex = b.addTexture(makeEyeTexture({ irisHex: '#25171c', irisLightHex: '#7d4456', fullIris: true }), 'pig_eye_tex');
+  // Warm rosy pastel peach-pink coat (never washed-out pale!)
+  const headTex = b.addTexture(makeCoatTexture({ topHex: '#ffb5c9', botHex: '#f086a5', furAmp: 5 }), 'pig_head_tex');
+  const eyeTex = b.addTexture(makeEyeTexture({ irisHex: '#25151a', irisLightHex: '#8a465c', fullIris: true }), 'pig_eye_tex');
 
-  const mSkin = b.addMaterial({ name: 'PigSkin', baseColorTexture: headTex, roughness: 0.68 });
-  const mPinkDark = b.addMaterial({ name: 'PigSnout', color: '#f07698', roughness: 0.56 });
-  const mNostril = b.addMaterial({ name: 'PigNostril', color: '#9c3654', roughness: 0.62 });
-  const mHoof = b.addMaterial({ name: 'PigHoof', color: '#8f4c60', roughness: 0.45 });
-  const mBlush = b.addMaterial({ name: 'PigBlush', color: '#ff6f94', roughness: 0.72 });
-  const mEye = b.addMaterial({ name: 'PigEye', baseColorTexture: eyeTex, roughness: 0.08, metallic: 0.05 });
-  const mBandana = b.addMaterial({ name: 'PigBandana', color: '#4688d8', roughness: 0.78 });
+  const mSkin = b.addMaterial({ name: 'PigSkin', baseColorTexture: headTex, roughness: 0.64 });
+  const mSnout = b.addMaterial({ name: 'PigSnout', color: '#ff96b4', roughness: 0.50 });
+  const mEarIn = b.addMaterial({ name: 'PigEarInner', color: '#ff96b2', roughness: 0.62 });
+  const mNostril = b.addMaterial({ name: 'PigNostril', color: '#9c3252', roughness: 0.56 });
+  const mHoof = b.addMaterial({ name: 'PigHoof', color: '#9c4e66', roughness: 0.44 });
+  const mBlush = b.addMaterial({ name: 'PigBlush', color: '#ff6f94', roughness: 0.70 });
+  const mEye = b.addMaterial({ name: 'PigEye', baseColorTexture: eyeTex, roughness: 0.07, metallic: 0.05 });
+  const mOveralls = b.addMaterial({ name: 'PigDenim', color: '#467dd4', roughness: 0.76 });
+  const mGold = b.addMaterial({ name: 'PigButtonGold', color: '#f8ca4d', metallic: 0.84, roughness: 0.24 });
 
-  const headBase = makeChibiHead({ rx: 0.292, ry: 0.254, rz: 0.264, cheekPuff: 0.044, snoutBulge: 0.025 });
+  // Plump, round huggable piggy head (fuller crown, soft cheeks — NO pointy onion shape!)
+  const headBase = makeChibiHead({ rx: 0.292, ry: 0.264, rz: 0.268, cheekPuff: 0.022, snoutBulge: 0.018 });
 
-  // Cute slightly forward-folded triangular piggy ears!
-  const earL = transformMesh(makeSculptEar({ width: 0.142, height: 0.175, depth: 0.068, tipRound: 0.26, scoop: 0.42, curveBack: -0.045 }), {
-    pos: [0.185, 0.168, 0.025], rot: [0.28, 0.20, -0.52],
-  });
+  // Cute large floppy folded-forward triangular piggy ears!
+  const earL = transformMesh(makeSculptEar({
+    width: 0.162, height: 0.178, depth: 0.066, tipRound: 0.38, scoop: 0.22, curveBack: -0.045,
+  }), { pos: [0.194, 0.176, 0.016], rot: [0.24, 0.20, -0.56] });
+  const earInL = transformMesh(makeSculptEar({
+    width: 0.106, height: 0.122, depth: 0.032, tipRound: 0.36, scoop: 0.12, curveBack: -0.034,
+  }), { pos: [0.192, 0.176, 0.036], rot: [0.26, 0.20, -0.56] });
 
-  // Iconic plump oval pig snout + twin vertical oval nostrils!
+  // Plump smooth oval piggy snout + neat dark vertical nostrils + sweet curved smile tucked underneath!
   const snout = transformMesh(makeSculptSphere({
-    rx: 0.105, ry: 0.072, rz: 0.062, segU: 26, segV: 18,
-    deform: ([x, y, z], _sx, _sy, sz) => [x, y, sz > 0.4 ? z * 0.82 : z],
-  }), { pos: [0, -0.045, 0.248] });
-  const nosL = transformMesh(makeSculptSphere({ rx: 0.020, ry: 0.030, rz: 0.014, segU: 14, segV: 10 }), { pos: [0.036, -0.044, 0.300] });
-  const eyes = makeEyePair({ x: 0.115, y: 0.032, z: 0.236, rx: 0.052, ry: 0.056, rz: 0.034, tiltY: 0.24 });
-  const blush = makeBlushPair({ x: 0.188, y: -0.042, z: 0.208, rx: 0.044, ry: 0.026, rz: 0.012, tiltY: 0.56 });
+    rx: 0.102, ry: 0.070, rz: 0.058, segU: 28, segV: 18,
+    deform: ([x, y, z], _sx, _sy, sz) => [x, y, sz > 0.35 ? z * 0.78 : z],
+  }), { pos: [0, -0.026, 0.254] });
+  const nosL = transformMesh(makeSculptSphere({ rx: 0.018, ry: 0.028, rz: 0.014, segU: 14, segV: 10 }), {
+    pos: [0.034, -0.024, 0.298],
+  });
+  const smile = makeTube({
+    points: [[-0.048, -0.104, 0.268], [0, -0.120, 0.278], [0.048, -0.104, 0.268]],
+    segL: 12, segR: 8, radiusFn: () => 0.0062,
+  });
+
+  const eyes = makeEyePair({ x: 0.114, y: 0.044, z: 0.238, rx: 0.054, ry: 0.058, rz: 0.034, tiltY: 0.24 });
+  const blush = makeBlushPair({ x: 0.184, y: -0.034, z: 0.214, rx: 0.044, ry: 0.025, rz: 0.012, tiltY: 0.56 });
 
   b.addNode({
-    name: 'PigHeadMesh', parent: rig.head, translation: [0, 0.228, 0],
+    name: 'PigHeadMesh', parent: rig.head, translation: [0, 0.232, 0],
     mesh: b.addMesh('PigHead', [
-      { mesh: headBase, material: mSkin },
-      { mesh: mergeMeshes([earL, mirrorX(earL), snout]), material: mPinkDark },
-      { mesh: mergeMeshes([nosL, mirrorX(nosL)]), material: mNostril },
+      { mesh: mergeMeshes([headBase, earL, mirrorX(earL)]), material: mSkin },
+      { mesh: mergeMeshes([earInL, mirrorX(earInL)]), material: mEarIn },
+      { mesh: snout, material: mSnout },
+      { mesh: mergeMeshes([nosL, mirrorX(nosL), smile]), material: mNostril },
       { mesh: eyes, material: mEye },
       { mesh: blush, material: mBlush },
     ]),
   });
 
-  const torsoBase = makeChibiTorso({ height: 0.365, rBelly: 0.232, rChest: 0.180, rNeck: 0.120 });
-  const belly = makeBellyPatch({ rx: 0.140, ry: 0.145, rz: 0.062, y: 0.145, z: 0.190 });
-  const scarf = makeScarf({ y: 0.326, R: 0.162, r: 0.040, tailSide: 0.075 });
+  // Plump piggy torso wearing crisp blue denim farmer overalls + shoulder straps + brass buttons!
+  const torsoBase = makeChibiTorso({ height: 0.368, rBelly: 0.234, rChest: 0.182, rNeck: 0.120 });
+  const denimPants = transformMesh(makeSculptSphere({
+    rx: 0.244, ry: 0.150, rz: 0.230, segU: 30, segV: 18,
+    deform: ([x, y, z], _sx, sy) => [x, sy > 0.32 ? Math.min(y, 0.055) : y, z],
+  }), { pos: [0, 0.058, 0.004] });
+  const bib = transformMesh(makeSculptSphere({ rx: 0.132, ry: 0.115, rz: 0.068, segU: 22, segV: 14 }), {
+    pos: [0, 0.175, 0.186],
+  });
+  const strapL = makeTube({
+    points: [
+      [0.092, 0.242, 0.194],
+      [0.114, 0.348, 0.112],
+      [0.118, 0.354, -0.065],
+      [0.116, 0.278, -0.178],
+      [0.106, 0.135, -0.214],
+    ],
+    segL: 22, segR: 8, radiusFn: () => 0.021,
+  });
+  const btnL = transformMesh(makeSculptSphere({ rx: 0.022, ry: 0.022, rz: 0.014, segU: 14, segV: 10 }), {
+    pos: [0.088, 0.238, 0.236],
+  });
 
   b.addNode({
     name: 'PigTorsoMesh', parent: rig.torso,
     mesh: b.addMesh('PigTorso', [
       { mesh: torsoBase, material: mSkin },
-      { mesh: belly, material: mPinkDark },
-      { mesh: scarf, material: mBandana },
+      { mesh: mergeMeshes([denimPants, bib, strapL, mirrorX(strapL)]), material: mOveralls },
+      { mesh: mergeMeshes([btnL, mirrorX(btnL)]), material: mGold },
     ]),
   });
 
@@ -457,10 +491,10 @@ function buildPig() {
     const ang = t * Math.PI * 2.5;
     corkPts.push([Math.sin(ang) * 0.046 * (1 - 0.3 * t), 0.03 + Math.cos(ang) * 0.035 + t * 0.06, -0.02 - t * 0.13]);
   }
-  const tailGeo = makeTube({ points: corkPts, segL: 24, segR: 10, radiusFn: (t) => 0.017 * (1 - 0.35 * t) });
-  b.addNode({ name: 'PigTailMesh', parent: rig.tail, mesh: b.addMesh('PigTail', [{ mesh: tailGeo, material: mPinkDark }]) });
+  const tailGeo = makeTube({ points: corkPts, segL: 24, segR: 10, radiusFn: (t) => 0.018 * (1 - 0.32 * t) });
+  b.addNode({ name: 'PigTailMesh', parent: rig.tail, mesh: b.addMesh('PigTail', [{ mesh: tailGeo, material: mSnout }]) });
 
-  addStandardAnimations(b, rig, { hasTail: true, tailWagAmp: 0.25 });
+  addStandardAnimations(b, rig, { hasTail: true, tailWagAmp: 0.26 });
   return { builder: b, meta: { id: 'pig', name: 'Pig', tier: 'free', height: 1.15, animations: ['Idle', 'Walk', 'Jump', 'Celebrate'] } };
 }
 

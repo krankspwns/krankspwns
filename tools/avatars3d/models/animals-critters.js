@@ -157,11 +157,13 @@ function buildOwl() {
     mesh: b.addMesh('OwlTorso', [{ mesh: torsoBase, material: mBrown }, { mesh: belly, material: mBelly }]),
   });
 
-  // Sculpted feathered owl flipper-wings for Arm_L / Arm_R!
+  // Sculpted plump feathered owl wings sitting cleanly outside the shoulders!
   function makeBirdWingArm(side) {
-    const w = transformMesh(makeBlade({ length: 0.26, width: 0.135, thickness: 0.052, bendZ: -0.02 }), {
-      pos: [0, 0.02, 0], rot: [Math.PI + 0.08, side * 0.22, side * 0.34],
-    });
+    const s = side;
+    const w = transformMesh(makeSculptSphere({
+      rx: 0.056, ry: 0.125, rz: 0.090, segU: 20, segV: 14,
+      deform: ([x, y, z], _sx, sy) => [x * (1 - Math.max(0, -sy) * 0.32), y, z * (1 + Math.max(0, -sy) * 0.14)],
+    }), { pos: [s * 0.042, -0.105, -0.008], rot: [0.08, -s * 0.12, s * 0.34] });
     return b.addMesh(side > 0 ? 'OwlWingL' : 'OwlWingR', [{ mesh: w, material: mWing }]);
   }
   b.addNode({ name: 'OwlArmLMesh', parent: rig.armL, mesh: makeBirdWingArm(1) });
@@ -243,11 +245,13 @@ function buildPenguin() {
     ]),
   });
 
-  // Cute sleek penguin flippers!
+  // Cute sleek penguin flippers splayed cleanly outward!
   function makeFlipper(side) {
-    const fl = transformMesh(makeBlade({ length: 0.25, width: 0.115, thickness: 0.044, bendZ: -0.015 }), {
-      pos: [0, 0.02, 0], rot: [Math.PI + 0.06, side * 0.18, side * 0.38],
-    });
+    const s = side;
+    const fl = transformMesh(makeSculptSphere({
+      rx: 0.044, ry: 0.128, rz: 0.072, segU: 20, segV: 14,
+      deform: ([x, y, z], _sx, sy) => [x * (1 - Math.max(0, -sy) * 0.35), y, z * (1 - Math.max(0, -sy) * 0.25)],
+    }), { pos: [s * 0.045, -0.105, -0.005], rot: [0.06, -s * 0.10, s * 0.42] });
     return b.addMesh(side > 0 ? 'PenguinFlipperL' : 'PenguinFlipperR', [{ mesh: fl, material: mNavy }]);
   }
   b.addNode({ name: 'PenguinArmLMesh', parent: rig.armL, mesh: makeFlipper(1) });
@@ -270,39 +274,39 @@ function buildChicken() {
   const b = new GlbBuilder('Avatar_Chicken');
   const rig = createChibiRig(b, {
     hipsY: 0.245, torsoY: 0.0, headY: 0.348,
-    armPosL: [0.212, 0.252, 0.0], armPosR: [-0.212, 0.252, 0.0],
+    armPosL: [0.208, 0.248, 0.0], armPosR: [-0.208, 0.248, 0.0],
     legPosL: [0.096, 0.0, 0.0], legPosR: [-0.096, 0.0, 0.0],
     tailPos: [0, 0.095, -0.188], accessoryY: 0.30,
   });
 
-  const headTex = b.addTexture(makeCoatTexture({ topHex: '#ffffff', botHex: '#efe8d6', furAmp: 6 }), 'chicken_head_tex');
-  const eyeTex = b.addTexture(makeEyeTexture({ irisHex: '#25170e', irisLightHex: '#7d4d25', fullIris: true }), 'chicken_eye_tex');
+  const headTex = b.addTexture(makeCoatTexture({ topHex: '#ffffff', botHex: '#f1e9d6', furAmp: 5 }), 'chicken_head_tex');
+  const eyeTex = b.addTexture(makeEyeTexture({ irisHex: '#25170e', irisLightHex: '#845228', fullIris: true }), 'chicken_eye_tex');
 
-  const mWhite = b.addMaterial({ name: 'ChickenFeathers', baseColorTexture: headTex, roughness: 0.72 });
-  const mCream = b.addMaterial({ name: 'ChickenWing', color: '#f3ebd8', roughness: 0.74 });
-  const mComb = b.addMaterial({ name: 'ChickenCombRed', color: '#e83028', roughness: 0.45 });
-  const mBeak = b.addMaterial({ name: 'ChickenBeak', color: '#ffab24', roughness: 0.32 });
-  const mBlush = b.addMaterial({ name: 'ChickenBlush', color: '#ff8da6', roughness: 0.74 });
+  const mWhite = b.addMaterial({ name: 'ChickenFeathers', baseColorTexture: headTex, roughness: 0.70 });
+  const mWingCream = b.addMaterial({ name: 'ChickenWing', color: '#f3e5c4', roughness: 0.72 });
+  const mComb = b.addMaterial({ name: 'ChickenCombRed', color: '#e83028', roughness: 0.44 });
+  const mBeak = b.addMaterial({ name: 'ChickenBeak', color: '#ffab24', roughness: 0.30 });
+  const mBlush = b.addMaterial({ name: 'ChickenBlush', color: '#ff8da6', roughness: 0.72 });
   const mEye = b.addMaterial({ name: 'ChickenEye', baseColorTexture: eyeTex, roughness: 0.06, metallic: 0.06 });
+  const mScarf = b.addMaterial({ name: 'ChickenScarf', color: '#e23a32', roughness: 0.78 });
 
-  const headBase = makeChibiHead({ rx: 0.278, ry: 0.252, rz: 0.258, cheekPuff: 0.032, snoutBulge: 0.015 });
+  // Plump, round adorable chick/hen head (softer rounder outline!)
+  const headBase = makeChibiHead({ rx: 0.282, ry: 0.258, rz: 0.262, cheekPuff: 0.020, snoutBulge: 0.012 });
 
-  // Iconic 3-lobe bright crimson rooster comb atop head!
-  const comb1 = transformMesh(makeSculptSphere({ rx: 0.044, ry: 0.072, rz: 0.056, segU: 16, segV: 12 }), { pos: [0, 0.268, 0.048], rot: [0.18, 0, 0] });
-  const comb2 = transformMesh(makeSculptSphere({ rx: 0.048, ry: 0.088, rz: 0.062, segU: 16, segV: 12 }), { pos: [0, 0.282, -0.008], rot: [-0.08, 0, 0] });
-  const comb3 = transformMesh(makeSculptSphere({ rx: 0.042, ry: 0.068, rz: 0.054, segU: 16, segV: 12 }), { pos: [0, 0.258, -0.066], rot: [-0.32, 0, 0] });
-  // Cute crimson wattle under beak!
-  const wattle = transformMesh(makeSculptSphere({ rx: 0.028, ry: 0.042, rz: 0.024, segU: 14, segV: 10 }), { pos: [0, -0.095, 0.265] });
+  const comb1 = transformMesh(makeSculptSphere({ rx: 0.044, ry: 0.072, rz: 0.056, segU: 16, segV: 12 }), { pos: [0, 0.270, 0.048], rot: [0.18, 0, 0] });
+  const comb2 = transformMesh(makeSculptSphere({ rx: 0.048, ry: 0.088, rz: 0.062, segU: 16, segV: 12 }), { pos: [0, 0.284, -0.008], rot: [-0.08, 0, 0] });
+  const comb3 = transformMesh(makeSculptSphere({ rx: 0.042, ry: 0.068, rz: 0.054, segU: 16, segV: 12 }), { pos: [0, 0.260, -0.066], rot: [-0.32, 0, 0] });
+  const wattle = transformMesh(makeSculptSphere({ rx: 0.026, ry: 0.038, rz: 0.022, segU: 14, segV: 10 }), { pos: [0, -0.088, 0.266] });
 
   const beak = transformMesh(makeSculptSphere({
-    rx: 0.058, ry: 0.038, rz: 0.072, segU: 20, segV: 14,
-    deform: ([x, y, z], _sx, _sy, sz) => [x * (1 - Math.max(0, sz) * 0.56), y * (1 - Math.max(0, sz) * 0.45), z],
-  }), { pos: [0, -0.045, 0.258] });
-  const eyes = makeEyePair({ x: 0.106, y: 0.020, z: 0.234, rx: 0.052, ry: 0.056, rz: 0.034, tiltY: 0.24 });
-  const blush = makeBlushPair({ x: 0.174, y: -0.048, z: 0.208, rx: 0.042, ry: 0.024, rz: 0.012, tiltY: 0.56 });
+    rx: 0.058, ry: 0.038, rz: 0.074, segU: 20, segV: 14,
+    deform: ([x, y, z], _sx, _sy, sz) => [x * (1 - Math.max(0, sz) * 0.54), y * (1 - Math.max(0, sz) * 0.44), z],
+  }), { pos: [0, -0.038, 0.262] });
+  const eyes = makeEyePair({ x: 0.106, y: 0.024, z: 0.238, rx: 0.054, ry: 0.058, rz: 0.034, tiltY: 0.24 });
+  const blush = makeBlushPair({ x: 0.174, y: -0.044, z: 0.212, rx: 0.042, ry: 0.024, rz: 0.012, tiltY: 0.56 });
 
   b.addNode({
-    name: 'ChickenHeadMesh', parent: rig.head, translation: [0, 0.228, 0],
+    name: 'ChickenHeadMesh', parent: rig.head, translation: [0, 0.230, 0],
     mesh: b.addMesh('ChickenHead', [
       { mesh: headBase, material: mWhite },
       { mesh: mergeMeshes([comb1, comb2, comb3, wattle]), material: mComb },
@@ -313,13 +317,37 @@ function buildChicken() {
   });
 
   const torsoBase = makeChibiTorso({ height: 0.362, rBelly: 0.232, rChest: 0.178, rNeck: 0.118 });
-  b.addNode({ name: 'ChickenTorsoMesh', parent: rig.torso, mesh: b.addMesh('ChickenTorso', [{ mesh: torsoBase, material: mWhite }]) });
+  const scarf = makeScarf({ y: 0.324, R: 0.158, r: 0.036, tailSide: -0.072 });
+  b.addNode({
+    name: 'ChickenTorsoMesh', parent: rig.torso,
+    mesh: b.addMesh('ChickenTorso', [
+      { mesh: torsoBase, material: mWhite },
+      { mesh: scarf, material: mScarf },
+    ]),
+  });
 
+  // Plump, clearly visible sculpted feathered chibi bird wings splayed gracefully outside the shoulders!
   function makeChickWing(side) {
-    const w = transformMesh(makeBlade({ length: 0.22, width: 0.125, thickness: 0.048, bendZ: -0.015 }), {
-      pos: [0, 0.02, 0], rot: [Math.PI + 0.08, side * 0.20, side * 0.42],
+    const s = side;
+    // Main plush curved wing shoulder & paddle extending outward & down
+    const wingBody = transformMesh(makeSculptSphere({
+      rx: 0.058, ry: 0.115, rz: 0.088, segU: 20, segV: 14,
+      deform: ([x, y, z], _sx, sy) => [x * (1 - Math.max(0, -sy) * 0.28), y, z * (1 + Math.max(0, -sy) * 0.18)],
+    }), { pos: [s * 0.042, -0.095, -0.005], rot: [0.10, -s * 0.12, s * 0.36] });
+    // 3 cute overlapping feathered wing-tips fanning cleanly along the lower-outer wing edge!
+    const f1 = transformMesh(makeSculptSphere({ rx: 0.028, ry: 0.062, rz: 0.042, segU: 14, segV: 10 }), {
+      pos: [s * 0.082, -0.178, 0.025], rot: [0.18, 0, s * 0.42],
     });
-    return b.addMesh(side > 0 ? 'ChickenWingL' : 'ChickenWingR', [{ mesh: w, material: mCream }]);
+    const f2 = transformMesh(makeSculptSphere({ rx: 0.028, ry: 0.068, rz: 0.044, segU: 14, segV: 10 }), {
+      pos: [s * 0.086, -0.188, -0.018], rot: [0.04, 0, s * 0.46],
+    });
+    const f3 = transformMesh(makeSculptSphere({ rx: 0.026, ry: 0.058, rz: 0.040, segU: 14, segV: 10 }), {
+      pos: [s * 0.078, -0.172, -0.060], rot: [-0.14, 0, s * 0.42],
+    });
+    return b.addMesh(side > 0 ? 'ChickenWingL' : 'ChickenWingR', [
+      { mesh: wingBody, material: mWhite },
+      { mesh: mergeMeshes([f1, f2, f3]), material: mWingCream },
+    ]);
   }
   b.addNode({ name: 'ChickenArmLMesh', parent: rig.armL, mesh: makeChickWing(1) });
   b.addNode({ name: 'ChickenArmRMesh', parent: rig.armR, mesh: makeChickWing(-1) });
@@ -330,9 +358,9 @@ function buildChicken() {
   b.addNode({ name: 'ChickenLegRMesh', parent: rig.legR, mesh: legMesh });
 
   // Perky upturned fluffy white tail feathers!
-  const tf1 = transformMesh(makeBlade({ length: 0.20, width: 0.095, thickness: 0.032, bendZ: -0.03 }), { pos: [0, 0.02, 0], rot: [-0.72, 0, 0] });
-  const tf2 = transformMesh(makeBlade({ length: 0.16, width: 0.082, thickness: 0.028, bendZ: -0.02 }), { pos: [0.045, 0.0, 0], rot: [-0.88, 0.28, -0.25] });
-  b.addNode({ name: 'ChickenTailMesh', parent: rig.tail, mesh: b.addMesh('ChickenTail', [{ mesh: mergeMeshes([tf1, tf2, mirrorX(tf2)]), material: mCream }]) });
+  const tf1 = transformMesh(makeBlade({ length: 0.21, width: 0.10, thickness: 0.036, bendZ: -0.03 }), { pos: [0, 0.02, 0], rot: [-0.72, 0, 0] });
+  const tf2 = transformMesh(makeBlade({ length: 0.17, width: 0.086, thickness: 0.032, bendZ: -0.02 }), { pos: [0.048, 0.0, 0], rot: [-0.88, 0.28, -0.25] });
+  b.addNode({ name: 'ChickenTailMesh', parent: rig.tail, mesh: b.addMesh('ChickenTail', [{ mesh: mergeMeshes([tf1, tf2, mirrorX(tf2)]), material: mWingCream }]) });
 
   addStandardAnimations(b, rig, { hasTail: true, tailWagAmp: 0.22 });
   return { builder: b, meta: { id: 'chicken', name: 'Chicken', tier: 'free', height: 1.22, animations: ['Idle', 'Walk', 'Jump', 'Celebrate'] } };
