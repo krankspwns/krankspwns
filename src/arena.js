@@ -280,6 +280,19 @@ function arRowPips(p, curRow) {
   }));
 }
 
+// the screen height left once the phone's top and bottom safe areas (notch, home indicator) are taken off:
+// sizing the hand from the full height pushed it into the home-indicator strip on short landscape screens
+let arSafeCache = null;
+function arUsableHeight() {
+  const key = window.innerWidth + 'x' + window.innerHeight;
+  if (!arSafeCache || arSafeCache.key !== key) {
+    const probe = document.createElement('div');
+    probe.style.cssText = 'position:fixed;left:0;top:0;width:0;visibility:hidden;pointer-events:none;height:calc(env(safe-area-inset-top, 0px) + env(safe-area-inset-bottom, 0px))';
+    document.body.append(probe); const inset = probe.getBoundingClientRect().height || 0; probe.remove();
+    arSafeCache = { key, inset };
+  }
+  return Math.max(0, window.innerHeight - arSafeCache.inset);
+}
 function tableScene(active, c) {
   const { row, res, isCurrent, guessing, picks, tearNow } = c;
   const start = arStart(row), k = ROWS[row];
@@ -502,7 +515,7 @@ function tableScene(active, c) {
   // Before opening: hands grip the cards close. Once opened / thrown onto the table: cards push forward onto the felt and hands pull back.
   let hand = '';
   if (me) {
-    const cwH = land ? Math.floor(Math.min([72, 72, 62, 54][row], window.innerHeight * (c.dock ? 0.145 : 0.19), (W * (c.dock ? .32 : .42) - (k - 1) * 10) / k))
+    const cwH = land ? Math.floor(Math.min([72, 72, 62, 54][row], arUsableHeight() * (c.dock ? 0.145 : 0.19), (W * (c.dock ? .32 : .42) - (k - 1) * 10) / k))
       : Math.floor(Math.min([106, 106, 88, 76][row], (W - 52 - (k - 1) * 10) / k * 0.9));
     const { wrap, lose, loseReal, at, flipping } = cardsOf(me, true);
     const safe = !!res && !res.tie && !loseReal && !held, up = arUp(me, row), myPts = roundPts(me.id);
