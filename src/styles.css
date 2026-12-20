@@ -1218,7 +1218,7 @@
   /* ===== phone in landscape: short and wide ===== */
   @media (orientation: landscape) and (max-height: 520px) {
     /* Keep the playable area inside the cutouts on either side of the phone. */
-    main { max-width: none; padding: calc(var(--cc-top) + 6px) var(--play-right) calc(var(--cc-bottom) + 14px) var(--play-left); }
+    main { max-width: none; padding: calc(var(--cc-top) + 12px) var(--play-right) calc(var(--cc-bottom) + 14px) var(--play-left); }
     body.hasfab, body.pf-native-tools { padding-bottom: 0; }
     @media (max-height: 354px) {
       :root { --tool-size: 44px; --tool-gap: 4px; }
@@ -1653,7 +1653,7 @@
     /* Extend the background through the gutters without changing the available
        width measured by the card layout. Keep the hand centred on the felt. */
     #app[data-screen=stage] .stage.arland { margin-inline: calc(-1 * var(--play-left)) calc(-1 * var(--play-right)); display: block; padding: 3px; min-height: 0; height: 100dvh; border-radius: 0; background: none; border: 0; box-shadow: none; }
-    #app[data-screen=stage] .stage.arland .arena.docked { height: calc(100dvh - 6px); min-height: 0; margin: 0; padding: calc(7px + var(--cc-top)) calc(11px + var(--cc-right)) calc(6px + var(--cc-bottom)) calc(11px + var(--cc-left)); grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto; grid-template-areas: 'bar bar bar' 'seats seats seats' 'dock . felt' 'dock hand felt'; }
+    #app[data-screen=stage] .stage.arland .arena.docked { height: calc(100dvh - 6px); min-height: 0; margin: 0; padding: calc(16px + var(--cc-top)) calc(12px + var(--cc-right)) calc(8px + var(--cc-bottom)) calc(12px + var(--cc-left)); grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto; grid-template-areas: 'bar bar bar' 'seats seats seats' 'dock . felt' 'dock hand felt'; }
     /* Follow the rounded glass past the inset gold rim, including when
        the browser reports a cutout on only one side. */
     .arena.land.docked {
@@ -1664,14 +1664,14 @@
       padding-left: max(0px, var(--rim-radius) * .7 - 14px - var(--cc-left));
     }
     .arena.docked .artier { gap: 4px; }
-    .arena.docked > .arbar { padding-right: max(0px, var(--rim-radius) * .7 - 14px - var(--cc-right)); grid-area: bar; display: flex; align-items: center; gap: 6px; min-width: 0; position: relative; z-index: 6; }
+    .arena.docked > .arbar { padding-right: max(0px, var(--rim-radius) * .7 - 14px - var(--cc-right)); grid-area: bar; display: flex; align-items: center; gap: 8px; margin-bottom: 4px; min-width: 0; position: relative; z-index: 6; }
     .arena.docked > .arbar .grow { flex: 1; }
-    .arena.docked .sdots { gap: 4px; } .arena.docked .sdot { width: 24px; height: 24px; font-size: 11.5px; }
+    .arena.docked .sdots { gap: 5px; } .arena.docked .sdot { width: 24px; height: 24px; font-size: 11.5px; }
     .arrule { display: inline-flex; align-items: center; gap: 5px; height: 24px; min-width: 0; max-width: 46%; padding: 0 10px 0 7px; border-radius: 99px; font-size: 11.5px; font-weight: 700; line-height: 1; color: #fff; background: rgba(0,0,0,.32); border: 1px solid rgba(var(--gold-rgb), .45); box-shadow: none; }
     .arrule b { color: var(--gold-hi); } .arrule span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .arrule svg { flex: none; opacity: .8; }
     .arena.docked > .arbar button.armode-btn { height: 24px; min-height: 24px; padding: 0 9px; font-size: 11px; }
-    .arena.docked > .arseats { padding-top: 16px; min-width: 0; }
+    .arena.docked > .arseats { padding-top: 12px; min-width: 0; }
     /* Centre the hand between the table controls and the pot. */
     .arena.docked > .arhand { justify-self: center; }
     .arena.docked > .ardock { justify-self: start; width: min(100%, 230px); }
@@ -1698,7 +1698,7 @@
     #app:has(> .stage.arland) > :not(.stage):not(.err):not(.lastbanner) { display: none; }
     #app:has(> .stage.arland) > .err { position: fixed; top: 38px; left: 50%; translate: -50% 0; z-index: 70; margin: 0; }
     /* The prediction rows use the same safe edges as the table. */
-    .arpred .predpanel.pprail { height: calc(100dvh - 6px); box-sizing: border-box; gap: 6px 10px; padding: calc(7px + var(--cc-top)) calc(var(--play-right) - 3px) calc(8px + var(--cc-bottom)) calc(var(--play-left) - 3px); border-radius: 22px; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto minmax(0, 1fr); grid-template-areas: 'exit t mode' 'bar bar n' 'rows rows rows'; row-gap: 5px; }
+    .arpred .predpanel.pprail { height: calc(100dvh - 6px); box-sizing: border-box; gap: 6px 10px; padding: calc(15px + var(--cc-top)) calc(var(--play-right) - 3px) calc(8px + var(--cc-bottom)) calc(var(--play-left) - 3px); border-radius: 22px; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto minmax(0, 1fr); grid-template-areas: 'exit t mode' 'bar bar n' 'rows rows rows'; row-gap: 6px; }
     .arpred .pp-in { animation-name: landscape-pop; }
     .arpred .ppx { display: contents; } .arpred .ppx > .grow { display: none; }
     .arpred .ppx > .arexit { grid-area: exit; align-self: center; } .arpred .ppx > .armode-btn { grid-area: mode; align-self: center; height: 24px; min-height: 24px; padding: 0 9px; font-size: 11px; }
@@ -1819,9 +1819,10 @@
 }
 @media (orientation: landscape) and (max-height: 520px) {
   .atkfx .atkskip { left: var(--play-left); bottom: calc(10px + var(--cc-bottom)); }
-  .atkcap.battle-title { max-width: calc(100vw - 2 * max(var(--play-left), var(--play-right))); top: max(3px, env(safe-area-inset-top)); flex-direction: row; height: 31px; font-size: 13px; }
-  .arena.docked > .arseats { padding-top: 12px; }
+  .atkcap.battle-title { max-width: calc(100vw - 2 * max(var(--play-left), var(--play-right))); top: max(10px, env(safe-area-inset-top)); flex-direction: row; height: 31px; font-size: 13px; }
+  .arena.docked > .arseats { padding-top: 8px; }
   .arena.docked .tile.aseat { padding: 4px 2px; }
+  @media (max-height: 340px) { #app[data-screen=stage] .stage.arland .arena.docked { padding-top: calc(12px + var(--cc-top)); } }
   @media (max-height: 305px) { .arena.docked .tile.aseat { padding-block: 2px; } }
   .arena.docked .arwho { gap: 1px; }
   .arena.docked .arwho .avatar { width: 24px !important; height: 24px !important; }

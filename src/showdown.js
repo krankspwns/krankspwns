@@ -2324,7 +2324,7 @@ async function runShowdown(res) {
     sights.get(id)?.(); sights.delete(id);
     atkHeld.delete(id);
     sharkBites.delete(id);
-    const tile = document.querySelector(`.tile[data-pid="${id}"]`), e = res.entries.find((x) => x.id === id);
+    const tile = document.querySelector(`.stage .tile[data-pid="${id}"]`) || document.querySelector(`.tile[data-pid="${id}"]`), e = res.entries.find((x) => x.id === id);
     if (id === st.meId && tableMode() && document.querySelector('.stage.armode .arena')) firstPersonHit(atkStyleOf(res), tile, tier);   // the animated table: themed strike lands on your own hands
     if (!tile || !e) return;
     tile.classList.add('lose');
@@ -2346,7 +2346,7 @@ async function runShowdown(res) {
     const pairs = targets.slice(0, 3).map((tgt) => ({ champ, tgt }));
     const W = window.innerWidth, H = window.innerHeight, style = atkStyleOf(res);
     const blocked = !!document.querySelector('.guide-ov, .avbig, .arov') || document.hidden;
-    const tileOf = (id) => document.querySelector(`.tile[data-pid="${id}"]`);
+    const tileOf = (id) => document.querySelector(`.stage .tile[data-pid="${id}"]`) || document.querySelector(`.tile[data-pid="${id}"]`);
     const champTile = champ && tileOf(champ.id);
     if (!champ || !targets.length || reduceFx()) { releaseAll(); if (st) render(); return; }
     SND.play({ thunder: 'thunder', eagle: 'swoop', meteors: 'swoop', shark: 'swoop', ninja: 'whistle', fist: 'whistle', ufo: 'whistle', cannon: 'tick', ice: 'chime', katana: 'whistle', kitsune: 'chime', wolf: 'roar', cards: 'swoop', kraken: 'splat', swords: 'chime' }[style] || 'roar');
@@ -2480,8 +2480,14 @@ async function runShowdown(res) {
       }
       E.debris(cx, cy, 8 + tier * 2, { spd: [150, 400], size: [3, 8] });
     };
-    const scorch = (tile, col) => { const s = mk(`position:absolute;inset:0;width:100%;height:100%;border-radius:14px;background:radial-gradient(circle at 50% 55%, ${col}, transparent 70%);mix-blend-mode:multiply;opacity:0`); tile.append(s); anim(s, [{ opacity: 0 }, { opacity: .85, offset: .25 }, { opacity: .55 }], { duration: 1400, fill: 'forwards' }); setTimeout(() => s.remove(), 1450); };
+    const scorchBase = (tile, col) => { if (!tile || !tile.isConnected) return; const s = mk(`position:absolute;inset:0;width:100%;height:100%;border-radius:14px;background:radial-gradient(circle at 50% 55%, ${col}, transparent 70%);mix-blend-mode:multiply;opacity:0`); tile.append(s); anim(s, [{ opacity: 0 }, { opacity: .85, offset: .25 }, { opacity: .55 }], { duration: 1400, fill: 'forwards' }); setTimeout(() => s.remove(), 1450); };
     const tileRect = (n) => n.getBoundingClientRect();
+    const validDocPos = (n) => {
+      if (!n || !n.isConnected) return null;
+      const r = n.getBoundingClientRect();
+      if (!r.width && !r.height) return null;
+      return { x: r.left + r.width / 2, y: r.top + window.scrollY + r.height / 2 };
+    };
 
     // ---- a screen is in the way (shop, chat, settings...): one quick pass across the foreground ----
     if (blocked || !champTile) {
@@ -2500,9 +2506,9 @@ async function runShowdown(res) {
       return allChamps.length > 3 ? `${names} +${allChamps.length - 3}` : names;
     };
     const protoCardSpawn = ['dragon', 'eagle', 'ice', 'katana', 'kitsune', 'wolf', 'cards', 'kraken', 'swords'].includes(style);
-    const cardPosOf = (tl) => {
-      const cardsEl = (tl && tl.querySelector('.tcards')) || tl;
-      return cardsEl ? docPos(cardsEl) : { x: W / 2, y: H * 0.6 };
+    const cardPosOf = (tl, fallback = { x: W / 2, y: H * 0.6 }) => {
+      const cardsEl = tl && tl.querySelector('.tcards');
+      return validDocPos(cardsEl) || validDocPos(tl) || fallback;
     };
     const cardRadiusOf = (tl) => {
       const cardsEl = (tl && tl.querySelector('.tcards')) || tl;
@@ -2900,24 +2906,37 @@ async function runShowdown(res) {
       const follow = ti === 0 ? followBase : () => {}, jitter = ti === 0 ? jitterBase : () => {};
       const flash = ti === 0 ? flashBase : (c, al, ms) => flashBase(c, al * 0.4, ms);   // several strikes at once must not white the screen out
       const cTile = tileOf(pairs[ti].champ.id) || champTile;
-      let from = fusedOrigin ? { x: fusedOrigin.x, y: fusedOrigin.y } : docPos(cTile.querySelector('.tcards') || cTile);
-      const tgt = shown[ti], tTile = tileOf(tgt.id); if (!tTile) { release(tgt.id); return; }
-      const hurt = (tile, angle) => flinch(tile, vp(from), angle);
+      let from = fusedOrigin ? { x: fusedOrigin.x, y: fusedOrigin.y } : cardPosOf(cTile, { x: W / 2, y: H * 0.5 });
+      const tgt = shown[ti];
+      let tTile = tileOf(tgt.id); if (!tTile) { release(tgt.id); return; }
+      const liveTile = () => {
+        if (tTile && tTile.isConnected) return tTile;
+        const fresh = tileOf(tgt.id);
+        if (fresh) tTile = fresh;
+        return tTile;
+      };
+      let lastTileDoc = validDocPos(tTile) || { x: W / 2, y: H * 0.5 };
+      let lastCardDoc = cardPosOf(tTile, lastTileDoc);
+      const tdoc = () => { const p = validDocPos(liveTile()); if (p) lastTileDoc = p; return lastTileDoc; };
+      const tcardDoc = () => { const p = cardPosOf(liveTile(), null); if (p) lastCardDoc = p; return lastCardDoc; };
+      const hurt = (tile, angle) => flinch((tile && tile.isConnected) ? tile : liveTile(), vp(from), angle);
+      const scorch = (tile, col) => scorchBase((tile && tile.isConnected) ? tile : liveTile(), col);
       const markTarget = () => {
         if (skipped()) return;
-        const r = tileRect(tTile);
-        sights.set(tgt.id, attackSight(E, from, docPos(tTile), Math.max(32, Math.min(74, r.width * .46, r.height * .46)), accent));
+        const tl = liveTile(), r = tileRect(tl);
+        sights.set(tgt.id, attackSight(E, from, tdoc(), Math.max(32, Math.min(74, r.width * .46, r.height * .46)), accent));
       };
       if (!['katana','ice'].includes(style)) markTarget();
       // A tall portrait table may have scrolled to the champion, leaving
       // the opposing arc behind the banner. Frame the first target once.
       if (!ti && arenaEl && !arenaFramed() && !skipped()) {
-        const goal = docPos(tTile);
+        const goal = tdoc();
         if (vp(goal).y < 80 || vp(goal).y > H - 24) await panAttackCamera(goal.y, H, tween);
       }
       const again = seen.has(tgt.id); seen.add(tgt.id);
       const handRectOf = (tl) => {
-        const hand = tl.querySelector('.tcards') || tl;
+        const node = (tl && tl.isConnected) ? tl : liveTile();
+        const hand = (node && node.querySelector('.tcards')) || node;
         const first = tileRect(hand.firstElementChild || hand);
         const last = tileRect(hand.lastElementChild || hand);
         return { left: first.left, top: first.top, width: Math.max(first.width, last.right - first.left), height: first.height, bottom: first.bottom };
@@ -2925,19 +2944,19 @@ async function runShowdown(res) {
       const popT = (...a) => {
         if (again || skipped()) return;
         pop(...a);
-        const hr = handRectOf(tTile);
+        const hr = handRectOf(liveTile());
         BattleArt.handAftermath(E, tileLayer, hr, style, tier);
         if (res.penalty >= 4 || tier >= 2) BattleArt.ashDisintegrate(E, tileLayer, hr, style, tier);
         if (!ti) SND.aftermath();
       };
-      const tdoc = () => docPos(tTile), pen = '×' + res.penalty;
+      const pen = '×' + res.penalty;
       if (style === 'dragon') {
         // Tier 1: Emerald dragon emerging coiled out of the winning card portal.
         // Tier 2: Crimson-Gold Elder Dragon (crowned, twin-horned, fiery wings, plasma fireball).
         // Tier 3: Celestial Sovereign Dragon (astral violet & starlight gold, floating halo, antler horns, astral fireball).
         const LEN = tier === 3 ? 520 : tier === 2 ? 460 : 400, HEAD = tier === 3 ? 1.56 : tier === 2 ? 1.48 : 1.4;
         const scBoost = tier === 3 ? 1.24 : tier === 2 ? 1.13 : 1;
-        const goal = cardPosOf(tTile), minHoverY = arenaEl ? window.scrollY + (tier >= 2 ? 175 : 135) : 115;
+        const goal = tcardDoc(), minHoverY = arenaEl ? window.scrollY + (tier >= 2 ? 175 : 135) : 115;
         const reach = Math.min(285, W * .48);
         const hoverDoc = { x: Math.min(W - 85, Math.max(85, goal.x + (goal.x > W / 2 ? -reach : reach))), y: Math.max(minHoverY, goal.y - 190) };
         // On narrow tables a central target can be closer than the dragon's snout.
@@ -3184,19 +3203,20 @@ async function runShowdown(res) {
         const fire = tier === 3 ? [169, 80, 255] : [255, 80, 18];
         const hot = tier === 3 ? [165, 252, 255] : [255, 232, 117];
         const radius = Math.min(34, W * .078, H * .074) * scBoost;
-        const target = () => vp(cardPosOf(tTile));
-        const aim = target();
+        const target = () => vp(tcardDoc());
         const orb = { ...mouthAt(), r: 0, angle: 0, trail: 0 };
         const dropFire = E.layer(g => {
           if (orb.r > 0) BattleArt.dragonFire(g, orb.x, orb.y, orb.angle, orb.r, tier, E.now(), orb.trail);
         });
         await chargeTween(500, k => {
-          const hv = vp(D), grow = ease(k);
-          turn(Math.atan2(aim.y - hv.y, aim.x - hv.x) - .24 * face * (1 - grow), .26);
+          const hv = vp(D), aim = target(), grow = ease(k);
+          // Ramp turn authority to 100% by launch so the snout is dead-on aimed even on low-FPS mobile devices.
+          turn(Math.atan2(aim.y - hv.y, aim.x - hv.x) - .22 * face * (1 - grow), .28 + .72 * k * k);
           D.scale = (.68 + .08 * grow) * scBoost;
           D.mouth = .1 + .9 * grow;
           D.y = hoverDoc.y + Math.sin(k * Math.PI) * 6;
           Object.assign(orb, mouthAt());
+          orb.angle = Math.atan2(aim.y - orb.y, aim.x - orb.x);
           orb.r = radius * (.08 + .92 * grow) * (1 + .05 * Math.sin(k * 15));
           for (let i = 0; i < 2 && k < .82; i++) {
             const a = rnd(0, Math.PI * 2), d = rnd(55, 108);
@@ -3206,14 +3226,17 @@ async function runShowdown(res) {
           }
         });
         if (skipped()) { dropFire(); dropLayer(); release(tgt.id); return; }
-        // A fixed launch point decouples the flying core from the dragon's recoil.
-        const launch = { x: orb.x, y: orb.y }, T = target();
-        const dx = T.x - launch.x, dy = T.y - launch.y, distance = Math.hypot(dx, dy);
-        const bend = Math.min(56, distance * .17, Math.max(0, Math.min(launch.y, T.y) - radius));
-        const duration = Math.min(500, 300 + distance * .55);
+        // A fixed launch point decouples the flying core from the dragon's recoil while tracking live target coordinates.
+        const launch = { x: orb.x, y: orb.y };
+        let T = target();
+        const initDist = Math.hypot(T.x - launch.x, T.y - launch.y);
+        const duration = Math.min(500, 300 + initDist * .55);
         SND.play('roar'); SND.play('whoosh');
         let lastSpark = -1;
         await tween(duration, k => {
+          T = target();
+          const dx = T.x - launch.x, dy = T.y - launch.y, distance = Math.hypot(dx, dy);
+          const bend = Math.min(56, distance * .17, Math.max(0, Math.min(launch.y, T.y) - radius));
           const u = k * (.36 + .64 * k);
           orb.x = launch.x + dx * u;
           orb.y = launch.y + dy * u - 4 * bend * u * (1 - u);
@@ -3221,8 +3244,9 @@ async function runShowdown(res) {
           orb.trail = Math.min(1.55, distance * u / (radius * 3.6));
           orb.r = radius * (1 + .18 * k);
           const recoil = Math.sin(Math.PI * k) * (1 - k);
-          D.x = hoverDoc.x - face * 34 * recoil;
-          D.y = hoverDoc.y - 16 * recoil;
+          const shotAng = Math.atan2(dy, dx);
+          D.x = hoverDoc.x - Math.cos(shotAng) * 32 * recoil;
+          D.y = hoverDoc.y - Math.sin(shotAng) * 20 * recoil;
           D.mouth = 1 - .7 * k; D.flame = recoil;
           // Cap emission by distance so high-refresh screens cannot double the sparks.
           const step = Math.floor(u * 22);
@@ -3233,6 +3257,7 @@ async function runShowdown(res) {
         });
         dropFire();
         if (skipped()) { dropLayer(); release(tgt.id); return; }
+        T = target();
         // The light, knockback, sound and penalty all start on contact.
         E.freeze(52 + 10 * tier);
         SND.play('impact'); SND.play('boom');
@@ -3245,7 +3270,7 @@ async function runShowdown(res) {
         flash(tier === 3 ? '#dfc4ff' : '#ffb84a', .3, 190);
         shake(10 + tier * 3, 390); punch(T.x, T.y, 1.04 + tier * .015);
         popT(T.x, T.y, pen, tier === 3 ? '#d8b4ff' : '#ffb02e');
-        hurt(tTile, orb.angle);
+        hurt(liveTile(), orb.angle);
         release(tgt.id);
         goTo(D.x + face * 440, D.y - 400, 950, { ease: (k) => k * k, alpha: true, fadeOut: true, follow: false }).then(dropLayer); from = tdoc(); await wait(950);
       } else if (style === 'eagle') {
@@ -3426,7 +3451,7 @@ async function runShowdown(res) {
         markTarget();
         if (!ti) await tween(135,k=>{ pull=k; fade=1-k; });
         // Split the actual hand into two clipped halves along the first slash.
-        const cards = tTile.querySelector('.tcards');
+        const cards = liveTile().querySelector('.tcards');
         const halves = [];
         for (let i=0;i<angles.length;i++) {
           current=i; SND.play('whistle');
@@ -4083,7 +4108,7 @@ async function runShowdown(res) {
             await wait(big ? 200 : (tier === 3 ? 190 : 260));
           }
           punch(T.x, T.y, 1.06 + (tier - 1) * 0.025); popT(T.x, T.y, pen, tier === 3 ? '#ffe08a' : tier === 2 ? '#e0b8ff' : '#bcd8ff');
-          const r0 = tileRect(tTile); for (let i = 0; i < 8 + tier * 4; i++) setTimeout(() => { const a = { x: r0.left + rnd(0, r0.width), y: r0.top + rnd(0, r0.height) }, b = { x: r0.left + rnd(0, r0.width), y: r0.top + rnd(0, r0.height) }; E.bolt(a.x, a.y, b.x, b.y, { w: 3, ms: 140, branches: 1, col: bCol }); }, skipped() ? 0 : i * 65);
+          const r0 = tileRect(liveTile()); for (let i = 0; i < 8 + tier * 4; i++) setTimeout(() => { const a = { x: r0.left + rnd(0, r0.width), y: r0.top + rnd(0, r0.height) }, b = { x: r0.left + rnd(0, r0.width), y: r0.top + rnd(0, r0.height) }; E.bolt(a.x, a.y, b.x, b.y, { w: 3, ms: 140, branches: 1, col: bCol }); }, skipped() ? 0 : i * 65);
           E.smoke(T.x, T.y, 8 + tier * 3); scorch(tTile, 'rgba(10,14,40,.95)'); release(tgt.id);
           tween(700, (k) => { CL.a = 1 - k; CL.x = cx + k * 130; CL.f *= 0.9; }).then(dropCloud);
           await wait(ti < shown.length - 1 ? 750 : 1300);
@@ -4172,7 +4197,6 @@ async function runShowdown(res) {
           E.burst(F.x, wy, 12 + tier * 4, { spd: [20, 100], life: [500, 900], s: [4, 8], col: [215, 240, 255], col1: [100, 170, 235], g: -60, add: false, up: 0 });
           await wait(340);
           const Sk = { x: -999, y: -999, s: 1, rot: 0, o: 0, chunk: 0 }, dropShark = E.layer((g) => { sqs(g, Sk, Sk.x, Sk.y); paintShark(g, Sk.x, Sk.y, Sk.s, Sk.rot, -1, Sk.o, Sk.chunk, tier); });
-          const liveTile = () => tTile.isConnected ? tTile : tileOf(tgt.id) || tTile;
           const cardAt = idx => liveTile().querySelector('.tcards')?.children[idx];
           const biteAt = (el2) => { const q = el2.getBoundingClientRect(), half = q.height * .28, sc = half / SHARK_GAPE; return { s: sc, x: q.left + q.width * .60 + SHARK_BITE_X * sc, y: q.top + q.height * .44 - SHARK_BITE_Y * sc }; };
           const water = (x, n, big) => { for (let i = 0; i < n; i++) E.emit({ x: x + rnd(-45, 45), y: wy + rnd(-6, 10), vx: rnd(-180, 180), vy: -rnd(300, big ? 1050 : 720), g: 900, life: rnd(700, 1400), s: rnd(4, 12), s1: 1, col: tier === 3 ? [180, 252, 255] : [235, 248, 255], col1: tier === 3 ? [40, 140, 240] : [110, 175, 235], add: false, drag: 0.995 }); E.ring(x, wy, big ? 300 + tier * 40 : 200, tier === 3 ? [110, 245, 255] : [220, 242, 255], 620, big ? 9 : 6); E.ring(x, wy + 10, big ? 200 : 130, [255, 255, 255], 440, 4); };
@@ -4305,7 +4329,7 @@ async function runShowdown(res) {
           const BH = { r: 0, rot: 0, a: 1 };
           const dropBH = tileLayer((g) => { if (BH.r < 2) return; paintBlackHole(g, T.x, T.y, BH.r, BH.rot, BH.a, tier); });
           await tween(650, (k) => { BH.r = maxR * ease(k); BH.rot += 0.05 + (tier - 1) * 0.02; });
-          try { tTile.animate([{ transform: 'none' }, { transform: 'scale(.94) rotate(-3deg)', offset: .25 }, { transform: 'scale(.82) rotate(4deg)', offset: .6 }, { transform: 'scale(.56) rotate(-10deg)', opacity: .5 }], { duration: 950, easing: 'ease-in' }); } catch {}
+          try { liveTile().animate([{ transform: 'none' }, { transform: 'scale(.94) rotate(-3deg)', offset: .25 }, { transform: 'scale(.82) rotate(4deg)', offset: .6 }, { transform: 'scale(.56) rotate(-10deg)', opacity: .5 }], { duration: 950, easing: 'ease-in' }); } catch {}
           await chargeTween(950, (k) => {
             BH.rot += 0.07 + k * (0.1 + tier * 0.03); BH.r = maxR + (4 + tier) * Math.sin(k * 22);
             for (let i = 0; i < 2 + tier * 2; i++) { const a = rnd(0, 6.283), r0 = rnd(140, 260 + tier * 30), x = T.x + Math.cos(a) * r0, y = T.y + Math.sin(a) * r0 * 0.8; E.emit({ x, y, vx: -Math.cos(a) * r0 / 0.42, vy: -Math.sin(a) * r0 * 0.8 / 0.42, life: 440, s: 6 + tier, s1: 1, col: tier === 3 ? [160, 240, 255] : tier === 2 ? [255, 165, 220] : [225, 175, 255], col1: [110, 50, 200], drag: 1 }); }
@@ -4388,13 +4412,13 @@ async function runShowdown(res) {
           for (let i = 0; i < 6 + tier * 3; i++) E.bolt(Hm.x + rnd(-70, 70), Hm.y + rnd(-30, 30), T.x + rnd(-200, 200), T.y + rnd(20, 130), { w: 4 + tier, ms: 300, branches: 2 + tier, col: tier === 3 ? [185, 235, 255] : [255, 190, 90] });
           E.burst(T.x, T.y, 38 + tier * 10, { spd: [140, 620], life: [600, 1200], s: [6, 15], col: [150, 130, 110], col1: [60, 50, 45], g: 900, add: false }); E.burst(T.x, T.y, 26 + tier * 10, { spd: [100, 520], life: [500, 1000], s: [4, 10], col: tier === 3 ? [210, 245, 255] : [255, 230, 150], col1: tier === 3 ? [150, 60, 255] : [255, 80, 20], g: 500 }); E.smoke(T.x, T.y, 12 + tier * 4, { size: [40, 100] });
           shake(28 + (tier - 1) * 5, 720); punch(T.x, T.y, 1.12 + (tier - 1) * 0.02, 460); popT(T.x, T.y, pen, tier === 3 ? '#d8c4ff' : '#ffd27a', 200); hurt(tTile); scorch(tTile, 'rgba(30,15,0,.5)'); release(tgt.id);
-          try { tTile.animate([{ transform: 'none' }, { transform: 'scale(1.06,.78)', offset: .25 }, { transform: 'none' }], { duration: 520 }); } catch {}
+          try { liveTile().animate([{ transform: 'none' }, { transform: 'scale(1.06,.78)', offset: .25 }, { transform: 'none' }], { duration: 520 }); } catch {}
           await wait(320);
           await tween(480, (k) => { Hm.y -= 14 * k; Hm.rot = -10 * k; Hm.glow = 1 - k; });
           dropHm(); setTimeout(dropCr, 1300);
           await wait(ti < shown.length - 1 ? 650 : 1500);
         } else if (style === 'ice') {
-          const r = tileRect(tTile), src = vp(from);
+          const r = tileRect(liveTile()), src = vp(from);
           const size = Math.min(W*.62,H*.68,354);
           const forge = { x: T.x>W/2 ? W*.36 : W*.64, y: H*.56 };
           const angle = Math.atan2(T.y-forge.y,T.x-forge.x);
@@ -4535,7 +4559,7 @@ async function runShowdown(res) {
             }
             g.save(); sqs(g, U, U.dx, U.dy, 0.6); paintUfo(g, U.dx, U.dy, U.sc * 1.2 * uBoost, U.rot, now, U.ch, tier); g.restore();
           });
-          const cardBox = () => (tTile.querySelector('.tcards') || tTile).getBoundingClientRect();
+          const cardBox = () => { const tl = liveTile(); return (tl.querySelector('.tcards') || tl).getBoundingClientRect(); };
           const bm0 = tier === 3 ? '210,165,255' : tier === 2 ? '255,220,130' : '190,255,230';
           const bm1 = tier === 3 ? '120,235,255' : tier === 2 ? '255,145,70' : '120,255,200';
           const dropBm = E.layer((g) => {
@@ -4563,7 +4587,7 @@ async function runShowdown(res) {
           await tween(1000, (k) => { U.b = Math.min(1, k * 6); U.ang = k * 9; U.lock = k > 0.72 ? Math.min(1, (k - 0.72) / 0.28) : 0; U.dx = U.x + Math.sin(k * 16) * 7; U.dy = uy + Math.sin(k * 11) * 5; });
           U.lock = 1; SND.play('chime'); { const cb = cardBox(); E.ring(cb.left + cb.width / 2, cb.bottom, 150 + tier * 25, tier === 3 ? [160, 235, 255] : [160, 255, 215], 520, 4 + tier); }
           const liftGlow = tier === 3 ? '#c084ff' : tier === 2 ? '#ffb84d' : '#7dffc8';
-          try { tTile.animate([{ transform: 'none', filter: 'none' }, { transform: 'translateY(-30px) rotate(-4deg)', filter: `brightness(1.3) drop-shadow(0 0 16px ${liftGlow})`, offset: .2 }, { transform: 'translateY(-54px) rotate(6deg)', filter: `brightness(1.5) drop-shadow(0 0 28px ${liftGlow})`, offset: .6 }, { transform: 'translateY(-48px) rotate(-5deg)', filter: `brightness(1.65) drop-shadow(0 0 34px ${liftGlow})` }], { duration: 1100, easing: 'ease-in-out' }); } catch {}
+          try { liveTile().animate([{ transform: 'none', filter: 'none' }, { transform: 'translateY(-30px) rotate(-4deg)', filter: `brightness(1.3) drop-shadow(0 0 16px ${liftGlow})`, offset: .2 }, { transform: 'translateY(-54px) rotate(6deg)', filter: `brightness(1.5) drop-shadow(0 0 28px ${liftGlow})`, offset: .6 }, { transform: 'translateY(-48px) rotate(-5deg)', filter: `brightness(1.65) drop-shadow(0 0 34px ${liftGlow})` }], { duration: 1100, easing: 'ease-in-out' }); } catch {}
           await chargeTween(1100, (k) => {
             U.dx = U.x + Math.sin(k * 20) * 6; U.dy = uy + Math.sin(k * 13) * 5; U.ch = Math.max(0, (k - 0.35) / 0.65);
             if (k < .85 && Math.random() < .55) BattleArt.pullCharge(E, U.dx, U.dy + 28, style, tier, 1, [48, 108]);

@@ -209,11 +209,12 @@ test('animated table on a landscape phone fills the screen with its controls ins
   const box = await arena.boundingBox();
   expect(box.width).toBeGreaterThan(655);
   expect(box.y + box.height).toBeLessThanOrEqual(376);
-  // the host's button, the table tools, the row pill and the view switch all sit inside the table
+  // the host's button, the table tools, the row pill and the view switch all sit inside the table with clear breathing room below the top rim
   for (const sel of ['.arbar .arexit', '.ardock .stcontrol button.big', '.ardock .armybtn', '.ardock .arwhole', '.arbar .arrule', '.arbar .sdots', '.arbar .armode-btn']) {
     const b = await arena.locator(sel).boundingBox();
     expect(b, sel).toBeTruthy();
     expect(b.x >= box.x && b.y >= box.y && b.x + b.width <= box.x + box.width && b.y + b.height <= box.y + box.height, sel).toBe(true);
+    if (sel.startsWith('.arbar ')) expect(b.y - box.y, sel + ' top clearance').toBeGreaterThanOrEqual(12);
   }
   // while the table is up it is the whole page: no header, no results below it, nothing to scroll
   await expect(page.locator('main > .topbar')).toBeHidden();
@@ -317,6 +318,8 @@ test('12-seat landscape reveal and attack keep the hand, spotlight, target and p
       if (document.querySelector('.tile.lose, .atk-score')) window.fire.prematureHit = true;
     };
     runShowdown(st.rowResults[0]);
+    // Simulate a mid-attack redraw detaching the original target tile before Dragon fires.
+    setTimeout(() => app.replaceChildren(stagePanel(st.players)), 1100);
   });
   await expect(page.locator('.battle-title strong')).toHaveText('Jade Dragon');
   await expect(page.locator('.atk-target')).toHaveText('Player 11');
@@ -324,10 +327,14 @@ test('12-seat landscape reveal and attack keep the hand, spotlight, target and p
   await expect(page.locator('.atk-score')).toBeInViewport({ ratio: .99 });
   await expect(page.locator('.tile.lose')).toHaveAttribute('data-pid', 'p11');
   await expect(page.locator('.tile.lose .tcards .e-burnt')).toHaveCount(3);
-  const { charge, flight, prematureHit } = await page.evaluate(() => window.fire);
+  const { charge, flight, prematureHit, targetCenter } = await page.evaluate(() => {
+    const r = document.querySelector('.tile[data-pid="p11"] .tcards').getBoundingClientRect();
+    return { ...window.fire, targetCenter: [r.left + r.width / 2, r.top + r.height / 2] };
+  });
   expect(charge).toBeGreaterThan(12);
   expect(flight.length).toBeGreaterThan(1);
   expect(Math.hypot(flight.at(-1)[0] - flight[0][0], flight.at(-1)[1] - flight[0][1])).toBeGreaterThan(30);
+  expect(Math.hypot(flight.at(-1)[0] - targetCenter[0], flight.at(-1)[1] - targetCenter[1])).toBeLessThan(26);
   expect(prematureHit).toBe(false);
   await expect(page.locator('.atkfx')).toHaveCount(0);
 });
