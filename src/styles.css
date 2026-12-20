@@ -632,13 +632,13 @@
   .tcard.e-sliced .sp .card.half { position: absolute; inset: 0; filter: grayscale(.4) brightness(.9); box-shadow: none; animation: none !important; }
   .tcard.e-sliced .sp1 { transform: translate(calc(var(--cw) * .05), calc(var(--cw) * -.065)) rotate(1.2deg); } .tcard.e-sliced .sp2 { transform: translate(calc(var(--cw) * -.04), calc(var(--cw) * -.01)) rotate(-1.1deg); } .tcard.e-sliced .sp3 { transform: translate(calc(var(--cw) * .055), calc(var(--cw) * .03)) rotate(.9deg); } .tcard.e-sliced .sp4 { transform: translate(calc(var(--cw) * -.045), calc(var(--cw) * .075)) rotate(-1.3deg); }
   /* the card arrives whole with the cuts glowing on it, holds a beat, then the pieces drift gently apart */
-  .tcard.e-sliced.tearing .sp { animation: spin 1.05s calc(.08s + var(--cd, 0s)) cubic-bezier(.4,0,.2,1) backwards; } @keyframes spin { 0%, 28% { transform: none; } }   /* done before the page redraws after the strike */
+  .tcard.e-sliced.tearing .sp { animation: card-split 1.05s calc(.08s + var(--cd, 0s)) cubic-bezier(.4,0,.2,1) backwards; } @keyframes card-split { 0%, 28% { transform: none; } }   /* done before the page redraws after the strike */
   .tcard.e-sliced.tearing .tfg { animation: slglow 1.05s calc(.08s + var(--cd, 0s)) ease-out backwards; } @keyframes slglow { 0% { opacity: 0; } 18% { opacity: 1; filter: brightness(2.2); } 45% { opacity: 1; filter: brightness(1.3); } 100% { opacity: 1; filter: none; } }
   .tcard.e-katana .ksp { position: absolute; inset: 0; filter: drop-shadow(0 0 .8px rgba(255,215,232,.95)) drop-shadow(0 3px 4px rgba(0,0,0,.55)); }
   .tcard.e-katana .ksp .card.half { position: absolute; inset: 0; filter: saturate(.88) brightness(.94) contrast(1.04); box-shadow: none; animation: none !important; }
   .tcard.e-katana .ksp1 { transform: translate(calc(var(--cw) * -.048), calc(var(--cw) * -.042)) rotate(-1.6deg); }
   .tcard.e-katana .ksp2 { transform: translate(calc(var(--cw) * .048), calc(var(--cw) * .042)) rotate(1.6deg); }
-  .tcard.e-katana.tearing .ksp { animation: spin 1.05s calc(.08s + var(--cd, 0s)) cubic-bezier(.4,0,.2,1) backwards; }
+  .tcard.e-katana.tearing .ksp { animation: card-split 1.05s calc(.08s + var(--cd, 0s)) cubic-bezier(.4,0,.2,1) backwards; }
   .tcard.e-katana.tearing .tfg { animation: slglow 1.05s calc(.08s + var(--cd, 0s)) ease-out backwards; }
   .e-foxfire .endc { filter: saturate(.84) brightness(.94) hue-rotate(-6deg); } .e-foxfire .tfg { animation: lavapulse 1.5s ease-in-out infinite alternate; }
   .e-wolfclaw .endc { filter: saturate(.72) brightness(.88) contrast(1.06); } .e-wolfclaw .tfg { animation: zapglow 2.2s ease-in-out infinite alternate; }

@@ -2220,7 +2220,6 @@ function atkSound(style, tier) {
   return {
     play(n) {
       if (stopped) return;
-      if (n === 'swoop' || n === 'whistle' || n === 'whoosh') G.cast?.(style, tier);
       const s = pick(n);
       if (s) G.sample(s, n, n === 'whoosh' ? .98 : trim[s] || 1);
       else G.play(n);
@@ -2318,6 +2317,7 @@ function battleTimeline(fx, engine, onSkip) {
 
 async function runShowdown(res) {
   const allChamps = championsOf(res), tier = attackTierOf(res);
+  prepareDamage(atkStyleOf(res));
   const SND = atkSound(atkStyleOf(res), tier);   // shadows the global for this battle
   const sights = new Map();
   const release = (id, keepCards = false) => {   // the verdict lands on that tile: the card tears, the tile turns red, the tag says LOST
@@ -2902,6 +2902,13 @@ async function runShowdown(res) {
     const strike = async (ti) => {
       // One wind-up per volley, even when several targets are struck together.
       const windUp = ms => { if (!ti) SND.windUp(ms); };
+      // Only the lead target plays the release, at the actual launch frame.
+      let fired = false;
+      const cast = () => {
+        if (ti || fired) return;
+        fired = true;
+        SND.cast();
+      };
       const chargeTween = (ms, draw) => { windUp(ms); return tween(ms, draw); };
       const follow = ti === 0 ? followBase : () => {}, jitter = ti === 0 ? jitterBase : () => {};
       const flash = ti === 0 ? flashBase : (c, al, ms) => flashBase(c, al * 0.4, ms);   // several strikes at once must not white the screen out
@@ -3231,7 +3238,7 @@ async function runShowdown(res) {
         let T = target();
         const initDist = Math.hypot(T.x - launch.x, T.y - launch.y);
         const duration = Math.min(500, 300 + initDist * .55);
-        SND.play('roar'); SND.play('whoosh');
+        SND.play('roar'); cast();
         let lastSpark = -1;
         await tween(duration, k => {
           T = target();
@@ -3338,7 +3345,7 @@ async function runShowdown(res) {
           B.x = u * u * from.x + 2 * u * e * midX + e * e * goal.x;
           B.y = u * u * from.y + 2 * u * e * midY + e * e * goal.y;
           B.alt = Math.sin(Math.PI * e) * 145;
-          if (!B.dive && k > .58) SND.play('swoop');
+          if (!B.dive && k > .58) cast();
           B.dive = k > 0.58 ? Math.min(1, (k - 0.58) / 0.24) : 0;
           B.s = (0.18 + 0.84 * Math.min(1, k * 3.1) + 0.16 * B.dive) * bBoost;
           B.flap += 0.36;
@@ -3454,7 +3461,7 @@ async function runShowdown(res) {
         const cards = liveTile().querySelector('.tcards');
         const halves = [];
         for (let i=0;i<angles.length;i++) {
-          current=i; SND.play('whistle');
+          current=i; cast();
           const swipe = { start: E.now()+48, angle: angles[i] };
           swipes.push(swipe);
           await tween(i ? 185 : 255,k=>{
@@ -3552,7 +3559,7 @@ async function runShowdown(res) {
         });
         closeCardSeals(140);
         // Beat 2: Foxfire wisps swoop along curved arcs and detonate on the loser!
-        SND.play('swoop');
+        cast();
         wisps.forEach((w) => { w.sx = w.x; w.sy = w.y; });
         await tween(620, (k) => {
           FX.stride += 0.16; FX.y = perch.y + Math.sin(k * Math.PI * 2) * 7;
@@ -3631,7 +3638,7 @@ async function runShowdown(res) {
         });
         closeCardSeals(140);
         // Beat 2: Predatory downward lunge straight into the loser's card!
-        SND.play('swoop');
+        cast();
         const lx0 = WF.x, ly0 = WF.y;
         await tween(310, (k) => {
           const e = k * k;
@@ -3788,7 +3795,7 @@ async function runShowdown(res) {
         });
         closeCardSeals(120);
         // Beat 2: Cards snap inward like razor knives as the Hero Tarot slams down onto the loser's card!
-        SND.play('whistle');
+        cast();
         const snapPos = deck.map((c) => ({ x: c.x, y: c.y }));
         await tween(300, (k) => {
           const e = k * k, gdoc = tdoc();
@@ -3917,7 +3924,7 @@ async function runShowdown(res) {
         });
         closeCardSeals(140);
         // Beat 2: All tentacles whip inward to CONSTRICT & CRUSH the loser's card in an ink-splash explosion!
-        SND.play('whoosh');
+        cast();
         await tween(340, (k) => { KR.squeeze = ease(k); jitter(4.8 * k); });
         jitter(0);
         const T = vp(tdoc());
@@ -4046,7 +4053,7 @@ async function runShowdown(res) {
           }
         });
         // Beat 3: Seraph Wings flare full-span & Sovereign Excalibur plunges straight through center with a radiant holy pillar!
-        SND.play('swoop');
+        cast();
         const exStartY = exGateY - 10, exEndY = goal.y + 18;
         await tween(340, (k) => {
           const e = k * k * k;
@@ -4090,7 +4097,7 @@ async function runShowdown(res) {
             const big = i === strikes - 1, tx = T.x + rnd(-18, 18), bx = cx + rnd(-45, 45);
             await tween(i ? (tier === 3 ? 95 : 120) : 220, () => { CL.f = rnd(0.2, 0.6); rain(2 + tier); });
             if (big) { flash('#f0e9ff', .42, 340); E.freeze(tier === 3 ? 115 : 85); }
-            if (!i || big) SND.cast();
+            if (!i) cast();
             CL.f = 1;
             const bColNow = tier === 3 && i % 2 ? [190, 130, 255] : bCol;
             E.bolt(bx, CL.y, tx, T.y, { w: big ? 14 + tier * 3 : 9 + tier, ms: big ? 600 : 340, branches: big ? 7 + tier * 2 : 4 + tier, col: bColNow });
@@ -4130,9 +4137,11 @@ async function runShowdown(res) {
           const at = (m, now) => { const k = (now - m.t0) / m.dur; if (k < 0 || k >= 1) return null; const e = Math.pow(k, 1.5); return { x: m.tx + m.dx * dist * (1 - e), y: m.ty + m.dy * dist * (1 - e) }; };
           const dropM = E.layer((g) => { const now = E.now() - t0; for (const m of items) { const q = at(m, now); if (q) paintMeteor(g, q.x, q.y, m.dx, m.dy, m.sz, m.rocks, tier, now); } });
           const mCol0 = tier === 3 ? [225, 165, 255] : [255, 220, 120], mCol1 = tier === 3 ? [140, 40, 255] : [255, 60, 10];
-          windUp(items.find(m => m.big).t0);
+          const launchAt = items.find(m => m.big).t0;
+          windUp(launchAt);
           await tween(2050, (k) => {
             const now = k * 2050;
+            if (now >= launchAt) cast();
             for (const m of items) {
               const q = at(m, now); if (q && Math.random() < (m.big || m.subBig ? 1 : 0.5)) { E.emit({ x: q.x + m.dx * 24 * m.sz, y: q.y + m.dy * 24 * m.sz, vx: rnd(-50, 50) + m.dx * 90, vy: rnd(-30, 60) + m.dy * 90, g: 120, life: rnd(350, 700), s: rnd(3, 7) * m.sz, s1: 0, col: mCol0, col1: mCol1 }); if (m.big) E.emit({ x: q.x + m.dx * 60, y: q.y + m.dy * 60, vx: m.dx * 60, vy: m.dy * 60, g: -10, life: rnd(500, 900), s: rnd(14, 26), s1: rnd(40, 70), col: [60, 50, 48], col1: [30, 26, 26], add: false, a: 0.55 }); }
               if (m.done || now < m.t0 + m.dur) continue; m.done = true;
@@ -4205,6 +4214,7 @@ async function runShowdown(res) {
           let P = biteAt(cardAt(order[0]));
           const startX = Math.max(P.x + 160 * P.s, W + 60 * P.s), startY = wy + 90 * P.s;
           Sk.x = startX; Sk.y = startY; Sk.s = P.s; Sk.rot = -24;
+          cast();
           water(Math.min(W - 20, P.x + 40 * P.s), 70 + tier * 18, true); SND.play('splat'); SND.play('boom'); if (tier === 3) SND.play('thunder'); flash(tier === 3 ? '#b0f8ff' : '#bfe6ff', 0.32 + (tier - 1) * 0.08, 300); shake(12 + tier * 3, 400);
           let trail = 0;
           await tween(620, (k) => {
@@ -4303,7 +4313,7 @@ async function runShowdown(res) {
           await tween(620, (k) => { setDim(0.82 + 0.12 * k); RET.r = 90 - 12 * Math.sin(k * 18); const q = stars[Math.floor(rnd(0, N))].px; if (q && Math.random() < 0.5) E.burst(q.x, q.y, 1, { spd: [10, 50], life: [200, 400], s: [3, 6], col: [255, 255, 255], col1: tier === 3 ? [190, 120, 255] : [150, 190, 255], g: 0 }); });
           const now2 = E.now() - st0;
           for (const s2 of stars) { s2.from = ringPos(s2, now2); s2.go = now2; s2.state = 2; }
-          SND.play('whistle');
+          cast();
           await tween(200, () => {});
           const nowH = E.now() - st0; for (const s2 of stars) { s2.state = 3; s2.hit = nowH; }
           E.freeze(110); RET.a = 0; flash('#fff', 0.65, 300); SND.play('impact'); SND.play('tick');
@@ -4335,7 +4345,7 @@ async function runShowdown(res) {
             for (let i = 0; i < 2 + tier * 2; i++) { const a = rnd(0, 6.283), r0 = rnd(140, 260 + tier * 30), x = T.x + Math.cos(a) * r0, y = T.y + Math.sin(a) * r0 * 0.8; E.emit({ x, y, vx: -Math.cos(a) * r0 / 0.42, vy: -Math.sin(a) * r0 * 0.8 / 0.42, life: 440, s: 6 + tier, s1: 1, col: tier === 3 ? [160, 240, 255] : tier === 2 ? [255, 165, 220] : [225, 175, 255], col1: [110, 50, 200], drag: 1 }); }
             if (tier === 3 && Math.random() < 0.25) E.bolt(T.x, T.y, T.x + rnd(-160, 160), T.y + rnd(-160, 160), { w: 4, ms: 160, branches: 2, col: [185, 235, 255] });
           });
-          SND.play('whoosh');
+          cast();
           await tween(220, (k) => { BH.r = (maxR + 4) * (1 - k * k); });
           E.freeze(tier === 3 ? 130 : 100); flash(tier === 3 ? '#d8f4ff' : '#e3c4ff', tier === 3 ? 0.68 : 0.55, 440);
           E.burst(T.x, T.y, 46 + tier * 16, { spd: [140, 560], life: [500, 1150], s: [6, 18], col: tier === 3 ? [190, 245, 255] : [235, 200, 255], col1: [100, 40, 200], g: 80 });
@@ -4358,7 +4368,7 @@ async function runShowdown(res) {
             Hm.rot=side*(160-52*p); Hm.s=hmScale*(.52+.54*p);
             Hm.glow=p;
           });
-          SND.play('whoosh');
+          cast();
           await tween(360,k=>{
             const p=k*k;
             Hm.x=W/2+(T.x-W/2)*p; Hm.y=y0+(yHit-y0)*p-85*Math.sin(p*Math.PI);
@@ -4457,7 +4467,7 @@ async function runShowdown(res) {
           await tween(220,k=>{ pull=ease(k); });
           if (!ti) scene?.reveal(.24);
           markTarget();
-          SND.play('swoop');
+          cast();
           await tween(350,k=>{
             flight=k*k; pull=1-ease(k);
             E.speed(forge.x+(T.x-forge.x)*flight,forge.y+(T.y-forge.y)*flight,dx,dy,4);
@@ -4519,7 +4529,7 @@ async function runShowdown(res) {
               const b = { x: mx, y: my, px: mx, py: my, sx: mx, sy: my, a: 1, r: rSize, arc: Math.min(130, Math.hypot(T.x - mx, T.y - my) * 0.18) };
               balls.push(b); return { gn, b };
             });
-            SND.cast(); SND.play('boom'); flash(tier === 3 ? '#e2d0ff' : '#ffe3b0', 0.32, 200); shake(10, 280);
+            cast(); SND.play('boom'); flash(tier === 3 ? '#e2d0ff' : '#ffe3b0', 0.32, 200); shake(10, 280);
             const rc0 = performance.now();
             await tween(isFinal ? 540 : 340, (k) => {
               for (const { gn, b } of shotBalls) {
@@ -4596,7 +4606,7 @@ async function runShowdown(res) {
             jitter(2 * k);
           });
           jitter(0);
-          E.freeze(tier === 3 ? 130 : 110); SND.cast(); SND.play('thunder'); SND.play('boom'); flash(tier === 3 ? '#e2d0ff' : tier === 2 ? '#ffe4b0' : '#d4ffee', tier === 3 ? 0.42 : 0.25, 300); U.ch = 1;
+          E.freeze(tier === 3 ? 130 : 110); cast(); SND.play('thunder'); SND.play('boom'); flash(tier === 3 ? '#e2d0ff' : tier === 2 ? '#ffe4b0' : '#d4ffee', tier === 3 ? 0.42 : 0.25, 300); U.ch = 1;
           { const cb = cardBox(), cx = cb.left + cb.width / 2, cy = cb.top + cb.height / 2, bMain = tier === 3 ? [190, 130, 255] : tier === 2 ? [255, 185, 65] : [110, 255, 190];
             for (let i = 0; i < 3; i++) E.beam(U.dx, U.dy + 30, cx, cy, { w: (46 + tier * 10) - i * 15, col: i % 2 ? [255, 255, 255] : bMain, ms: 300 });
             E.bolt(U.dx, U.dy + 30, cx, cy, { w: 8 + tier * 2, ms: 440, branches: 4 + tier, col: tier === 3 ? [150, 240, 255] : bMain });
@@ -4658,7 +4668,11 @@ async function runShowdown(res) {
           SND.play('swoop');
           const cf0 = tier === 3 ? [255, 210, 255] : tier === 2 ? [175, 245, 255] : [255, 235, 140];
           const cf1 = tier === 3 ? [160, 45, 255] : tier === 2 ? [40, 120, 255] : [200, 40, 0];
-          await chargeTween(1700, (k) => {
+          // The comet accelerates through its final approach into the hit.
+          const flightMs = 1700, launchAt = flightMs - 360;
+          windUp(launchAt);
+          await tween(flightMs, (k) => {
+            if (k * flightMs >= launchAt) cast();
             const e = Math.pow(k, 1.7); cm.k = k;
             const x = sx + (T.x - sx) * e, y = sy + (T.y - sy) * e;
             cm.x = x; cm.y = y; cm.s = 0.5 + 0.9 * e; cm.a = Math.min(1, k * 5);
@@ -4810,6 +4824,7 @@ function showResult(r, view, elapsed = 0) {
   const late = plan ? 1500 + plan.end : 1500;   // a phone that hears late still gets the strike while the table is turning over
   const showdown = !r.tie && r.losers.length && elapsed < late && !reduceFx();
   const clashing = r.tie && elapsed < late && !reduceFx() && r.entries.length >= 2;
+  if (!r.tie && r.losers.length) prepareDamage(atkStyleOf(r));
   if (showdown) SND.loadSamples(ATK_SAMPLES); // decode during the flip, before the opening sound
   if (plan || showdown || clashing) arSetBusy(true, (plan ? plan.end : 0) + 16000);   // background loops hold still for the show
   if (r.tie && !clashing) sched(() => SND.play('tie'), at(380 + cas));

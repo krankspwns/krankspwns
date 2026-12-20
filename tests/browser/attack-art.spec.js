@@ -61,3 +61,26 @@ for (const style of ['katana', 'ice']) {
     await expect(page.locator('.atkfx, .tcards[aria-hidden="true"]')).toHaveCount(0);
   });
 }
+
+test('damage layers decode without painting on impact and cut cards separate without spinning', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/reckoning.html');
+  const check = await page.evaluate(async () => {
+    clearTimeout(timer); rtClose(); session = null;
+    ui.calm = false; document.body.classList.remove('calm', 'autocalm');
+    const results = [];
+    for (const style of ATK_STYLES) {
+      prepareDamage(style);
+      const tex = ENDTEX[damageKind(style)];
+      if (tex) await Promise.all(tex.images.map(image => image.decode()));
+      const box = tornCard('3C', true, null, 0, style);
+      app.replaceChildren(el('section', { class: 'stage' }, el('div', { class: 'tcards' }, box)));
+      await Promise.resolve();
+      if (tex?.mask && !box.querySelector('.endc')?.style.maskImage) throw Error('Missing mask for ' + style);
+      const piece = box.querySelector('.ksp, .sp');
+      if (piece) results.push([style, ...piece.getAnimations().map(a => a.animationName)]);
+    }
+    return results;
+  });
+  expect(check).toEqual([['ninja', 'card-split'], ['katana', 'card-split']]);
+});
