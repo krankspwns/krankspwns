@@ -634,6 +634,17 @@
   /* the card arrives whole with the cuts glowing on it, holds a beat, then the pieces drift gently apart */
   .tcard.e-sliced.tearing .sp { animation: spin 1.05s calc(.08s + var(--cd, 0s)) cubic-bezier(.4,0,.2,1) backwards; } @keyframes spin { 0%, 28% { transform: none; } }   /* done before the page redraws after the strike */
   .tcard.e-sliced.tearing .tfg { animation: slglow 1.05s calc(.08s + var(--cd, 0s)) ease-out backwards; } @keyframes slglow { 0% { opacity: 0; } 18% { opacity: 1; filter: brightness(2.2); } 45% { opacity: 1; filter: brightness(1.3); } 100% { opacity: 1; filter: none; } }
+  .tcard.e-katana .ksp { position: absolute; inset: 0; filter: drop-shadow(0 0 .8px rgba(255,215,232,.95)) drop-shadow(0 3px 4px rgba(0,0,0,.55)); }
+  .tcard.e-katana .ksp .card.half { position: absolute; inset: 0; filter: saturate(.88) brightness(.94) contrast(1.04); box-shadow: none; animation: none !important; }
+  .tcard.e-katana .ksp1 { transform: translate(calc(var(--cw) * -.048), calc(var(--cw) * -.042)) rotate(-1.6deg); }
+  .tcard.e-katana .ksp2 { transform: translate(calc(var(--cw) * .048), calc(var(--cw) * .042)) rotate(1.6deg); }
+  .tcard.e-katana.tearing .ksp { animation: spin 1.05s calc(.08s + var(--cd, 0s)) cubic-bezier(.4,0,.2,1) backwards; }
+  .tcard.e-katana.tearing .tfg { animation: slglow 1.05s calc(.08s + var(--cd, 0s)) ease-out backwards; }
+  .e-foxfire .endc { filter: saturate(.84) brightness(.94) hue-rotate(-6deg); } .e-foxfire .tfg { animation: lavapulse 1.5s ease-in-out infinite alternate; }
+  .e-wolfclaw .endc { filter: saturate(.72) brightness(.88) contrast(1.06); } .e-wolfclaw .tfg { animation: zapglow 2.2s ease-in-out infinite alternate; }
+  .e-cardcut .endc { filter: saturate(.92) brightness(.95) contrast(1.04); } .e-cardcut .tfg { animation: lavapulse 1.8s ease-in-out infinite alternate; }
+  .e-inked .endc { filter: saturate(.8) brightness(.9) contrast(1.04); } .e-inked .tfg { animation: zapglow 2.4s ease-in-out infinite alternate; }
+  .e-impaled .endc { filter: saturate(.88) brightness(.9) contrast(1.06); } .e-impaled .tfg { animation: lavapulse 1.5s ease-in-out infinite alternate; }
   .e-warp .endc { filter: hue-rotate(250deg) saturate(.7) brightness(.85); } .e-warp .tfg { animation: lavapulse 1.4s ease-in-out infinite alternate; }
   .tcard.end .tfr { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen; transform-origin: 50% 51.7%; animation: ringspin 14s linear infinite; } @keyframes ringspin { to { transform: rotate(360deg); } }
   .tcard.end .tfq0 { animation: ringspin 26s linear infinite; } .tcard.end .tfq1 { animation: ringspin 18s linear infinite reverse; } .tcard.end .tfq2 { animation: ringspin 5s linear infinite; }
@@ -1599,6 +1610,15 @@
   .fphit.fp-warp .fpc circle { stroke: #d8b5ff; stroke-width: 3; filter: drop-shadow(0 0 10px rgba(165,90,255,.95)); }
   .fphit.fp-shark { background: radial-gradient(ellipse at var(--fx, 50%) var(--fy, 78%), rgba(140,210,255,.1) 14%, rgba(16,65,125,.5)); }
   .fphit.fp-shark .fpc path { stroke: #e5f5ff; stroke-width: 4; filter: drop-shadow(0 0 8px rgba(70,170,255,.9)); }
+  .fphit.fp-wolf { background: radial-gradient(ellipse at var(--fx, 50%) var(--fy, 78%), rgba(150,215,255,.12) 16%, rgba(22,60,140,.48)); }
+  .fphit.fp-wolf .fpc path { stroke: #e8f7ff; stroke-width: 4.5; filter: drop-shadow(0 0 10px rgba(95,185,255,.95)); }
+  .fphit.fp-gold { background: radial-gradient(ellipse at var(--fx, 50%) var(--fy, 78%), rgba(255,225,120,.14) 16%, rgba(150,92,14,.46)); }
+  .fphit.fp-gold .fpc path { stroke: #fff8d6; stroke-width: 4.2; filter: drop-shadow(0 0 10px rgba(255,195,55,.95)); }
+  .fphit.fp-kraken { background: radial-gradient(ellipse at var(--fx, 50%) var(--fy, 78%), rgba(70,220,235,.14) 14%, rgba(10,36,68,.56)); }
+  .fphit.fp-kraken .fpc circle { stroke: #7ceeff; stroke-width: 3; filter: drop-shadow(0 0 10px rgba(45,195,220,.95)); }
+  .fphit.fp-foxfire { background: radial-gradient(ellipse at var(--fx, 50%) var(--fy, 78%), rgba(130,240,255,.14) 12%, rgba(92,28,132,.52)); }
+  .fphit.fp-foxfire .fpc path { stroke: #b8f6ff; stroke-width: 2.6; filter: drop-shadow(0 0 8px rgba(245,110,200,.92)); }
+  .fphit.fp-foxfire .fpdot { fill: rgba(180,250,255,.95); }
   @keyframes fphit { 0% { opacity: 0; } 8% { opacity: 1; } 65% { opacity: 1; } 100% { opacity: 0; } }
   @keyframes fpcrack { to { stroke-dashoffset: 0; } }
   @media (max-width: 420px) {

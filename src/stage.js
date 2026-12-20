@@ -33,7 +33,7 @@ function layoutFor(rowIdx, n) {
 const CASCADE_STEP = 90, CASCADE_MAX = 700;
 const cascadeOf = (n) => Math.min(CASCADE_MAX, Math.max(0, n - 1) * CASCADE_STEP);
 // what is left of a loser's card depends on what hit it: every attack leaves its own mark
-const ATK_ENDS = { dragon: 'burnt', eagle: 'claws', thunder: 'zap', comet: 'crater', meteors: 'cracked', shark: 'bitten', ninja: 'sliced', blackhole: 'warp', fist: 'crushed', ice: 'frozen', cannon: 'hole', ufo: 'vapor', katana: 'sliced', kitsune: 'burnt', wolf: 'claws', cards: 'sliced', kraken: 'crushed', swords: 'cracked' };
+const ATK_ENDS = { dragon: 'burnt', eagle: 'claws', thunder: 'zap', comet: 'crater', meteors: 'cracked', shark: 'bitten', ninja: 'sliced', blackhole: 'warp', fist: 'crushed', ice: 'frozen', cannon: 'hole', ufo: 'vapor', katana: 'katana', kitsune: 'foxfire', wolf: 'wolfclaw', cards: 'cardcut', kraken: 'inked', swords: 'impaled' };
 const atkStyleOf = (res) => ATK_STYLES[((st ? st.round : 0) * 5 + res.row * 3 + res.losers.length) % ATK_STYLES.length];   // the same pick on every phone
 // the damage is painted once per kind (noise, charring, cracks, frost…) and laid over the card as a mask, a shading layer and a glowing layer
 const ENDTEX = {};
@@ -148,9 +148,27 @@ function endTex(kind) {
       const r = hole(x, y, d), dist = Math.hypot(x - ex, y - ey), n = nzF(x / 9, y / 9, 61), grain = nzF(x / 2.2, y / 2.2, 63);
       const soot = clamp01(1 - dist / (62 + 34 * n)) ** 1.6 * 0.85, fleck = grain > 0.72 && dist < 90 ? (grain - 0.72) * 2.2 : 0;
       const sh = r[1] || [24, 16, 10, clamp01(soot + fleck)];
-      return [r[0], [sh[0], sh[1], sh[2], clamp01(Math.max(sh[3], soot + fleck))], r[2] ? [255, 110 + r[2][1] * 0.2, 40, r[2][3] * 0.45] : null];   // the rim only smoulders
+      return [r[0], [sh[0], sh[1], sh[2], clamp01(Math.max(sh[3], soot + fleck))], r[2] ? [140 + r[2][1] * 0.45, 210 + r[2][1] * 0.18, 255, r[2][3] * 0.78] : null];   // electric blue-white rim
     });
     og.save(); og.filter = 'blur(.7px)'; og.drawImage(ch, 0, 0); og.restore();
+    // crackling electric blue-white Lichtenberg arcs along the scorch channels (painted on both og & gg so they read over bright card faces)
+    og.save(); og.lineCap = 'round'; og.lineJoin = 'round';
+    for (const [x0, y0, x1, y1, w] of chan) {
+      og.strokeStyle = 'rgba(55,145,255,.55)'; og.lineWidth = Math.max(1.2, w * 0.72);
+      og.beginPath(); og.moveTo(x0, y0); og.lineTo(x1, y1); og.stroke();
+      og.strokeStyle = 'rgba(220,245,255,.92)'; og.lineWidth = Math.max(0.55, w * 0.25);
+      og.beginPath(); og.moveTo(x0, y0); og.lineTo(x1, y1); og.stroke();
+    }
+    og.restore();
+    gg.save(); gg.lineCap = 'round'; gg.lineJoin = 'round';
+    gg.shadowColor = 'rgba(95,180,255,.95)'; gg.shadowBlur = 7;
+    for (const [x0, y0, x1, y1, w] of chan) {
+      gg.strokeStyle = 'rgba(130,205,255,.78)'; gg.lineWidth = Math.max(1.2, w * 0.7);
+      gg.beginPath(); gg.moveTo(x0, y0); gg.lineTo(x1, y1); gg.stroke();
+      gg.strokeStyle = 'rgba(240,250,255,.95)'; gg.lineWidth = Math.max(0.6, w * 0.28);
+      gg.beginPath(); gg.moveTo(x0, y0); gg.lineTo(x1, y1); gg.stroke();
+    }
+    gg.restore();
     // keep both rank corners clean
     for (const g2 of [og, gg]) { g2.save(); g2.globalCompositeOperation = 'destination-out'; for (const [cx, cy] of [[22, 34], [CW - 22, CH - 34]]) { const cg = g2.createRadialGradient(cx, cy, 18, cx, cy, 50); cg.addColorStop(0, 'rgba(0,0,0,1)'); cg.addColorStop(1, 'rgba(0,0,0,0)'); g2.fillStyle = cg; g2.fillRect(0, 0, CW, CH); } g2.restore(); }
   } else if (kind === 'frozen') {
@@ -406,6 +424,415 @@ function endTex(kind) {
     const cuts = [0.22, 0.5, 0.78];
     for (const c of cuts) { const y0 = c * CH + 0.11 * CH, y1 = c * CH - 0.11 * CH; const lg = gg.createLinearGradient(0, 0, CW, 0); lg.addColorStop(0, 'rgba(255,255,255,0)'); lg.addColorStop(0.25, 'rgba(255,255,255,.75)'); lg.addColorStop(0.75, 'rgba(255,255,255,.75)'); lg.addColorStop(1, 'rgba(255,255,255,0)'); gg.strokeStyle = lg; gg.lineWidth = 2.4; gg.shadowColor = 'rgba(190,220,255,.9)'; gg.shadowBlur = 8; gg.beginPath(); gg.moveTo(0, y0); gg.lineTo(CW, y1); gg.stroke(); }
     og.save(); og.shadowColor = 'rgba(0,0,0,.65)'; og.shadowBlur = 6; og.shadowOffsetY = 3; paintShuriken(og, 150, 118, 20, 24, 1); paintShuriken(og, 52, 190, 17, -38, 1); og.restore();
+  } else if (kind === 'katana') {
+    // clean diagonal iaijutsu moon-slash across the card with crimson-sakura gleam and drifting sakura petals (no shurikens)
+    const x0 = 0, y0 = CH * 0.73, x1 = CW, y1 = CH * 0.27;
+    // subtle dark seam shadow on the overlay
+    og.save();
+    og.strokeStyle = 'rgba(28,8,20,.58)'; og.lineWidth = 5;
+    og.beginPath(); og.moveTo(x0, y0 + 2); og.lineTo(x1, y1 + 2); og.stroke();
+    og.restore();
+    // glowing crimson-pink & moonlit silver blade cut + curved moon-slash arc
+    gg.save();
+    const sg = gg.createLinearGradient(x0, y0, x1, y1);
+    sg.addColorStop(0, 'rgba(255,75,135,0)'); sg.addColorStop(0.18, 'rgba(255,88,148,.92)');
+    sg.addColorStop(0.5, 'rgba(255,240,248,1)'); sg.addColorStop(0.82, 'rgba(255,88,148,.92)');
+    sg.addColorStop(1, 'rgba(255,75,135,0)');
+    gg.shadowColor = 'rgba(255,65,130,.95)'; gg.shadowBlur = 12;
+    gg.strokeStyle = sg; gg.lineWidth = 4.6;
+    gg.beginPath(); gg.moveTo(x0, y0); gg.lineTo(x1, y1); gg.stroke();
+    gg.strokeStyle = 'rgba(255,255,255,.98)'; gg.lineWidth = 1.8;
+    gg.beginPath(); gg.moveTo(x0 + 8, y0 - 4); gg.lineTo(x1 - 8, y1 + 4); gg.stroke();
+    // faint crescent moon-arc afterimage sweeping through the cut
+    gg.strokeStyle = 'rgba(255,175,212,.55)'; gg.lineWidth = 2.2;
+    gg.beginPath(); gg.moveTo(14, y0 + 8); gg.quadraticCurveTo(CW * 0.46, CH * 0.42, CW - 10, y1 - 12); gg.stroke();
+    // crisp star-glint where the blade struck center
+    const gx = CW * 0.54, gy = CH * 0.48;
+    gg.strokeStyle = 'rgba(255,255,255,.95)'; gg.lineWidth = 1.4;
+    gg.beginPath(); gg.moveTo(gx - 14, gy); gg.lineTo(gx + 14, gy); gg.moveTo(gx, gy - 14); gg.lineTo(gx, gy + 14); gg.stroke();
+    gg.restore();
+    // 3 shaded cherry blossom petals resting along the cut
+    const petal = (px, py, ang, sc) => {
+      og.save(); og.translate(px, py); og.rotate(ang); og.scale(sc, sc);
+      og.shadowColor = 'rgba(20,4,14,.45)'; og.shadowBlur = 4; og.shadowOffsetY = 2;
+      const pg = og.createLinearGradient(-10, -6, 12, 8);
+      pg.addColorStop(0, '#fff3f8'); pg.addColorStop(0.55, '#ffb2cf'); pg.addColorStop(1, '#e84d84');
+      og.fillStyle = pg;
+      og.beginPath();
+      og.moveTo(-11, 0);
+      og.bezierCurveTo(-6, -9, 6, -9, 12, -2.5);
+      og.lineTo(8.5, 0);
+      og.lineTo(12, 2.5);
+      og.bezierCurveTo(6, 9, -6, 9, -11, 0);
+      og.closePath(); og.fill();
+      og.shadowBlur = 0; og.shadowOffsetY = 0;
+      og.strokeStyle = 'rgba(255,255,255,.65)'; og.lineWidth = 0.9;
+      og.beginPath(); og.moveTo(-7, 0); og.quadraticCurveTo(0, -1.2, 6, 0); og.stroke();
+      og.restore();
+    };
+    petal(144, 102, -0.45, 1.05); petal(58, 194, 0.72, 0.95); petal(116, 152, 2.25, 0.72);
+  } else if (kind === 'foxfire') {
+    // spectral cyan-blue & sakura-violet kitsune spirit-flame burn (distinct silhouette & palette from Dragon's orange char)
+    pix((x, y, d) => {
+      const n = nzF(x / 30, y / 30, 19) * 1.15 + nzF(x / 10, y / 10, 27) * 0.38;
+      const safe = 1 - 0.92 * Math.max(
+        Math.exp(-(Math.pow(x - 32, 2) + Math.pow(y - 38, 2)) / 3600),
+        Math.exp(-(Math.pow(x - 168, 2) + Math.pow(y - 252, 2)) / 3600)
+      );
+      // twin swirling spirit-flame tongues eating in from upper-right and lower-left flanks
+      const flankR = Math.pow(clamp01(x / CW), 2.1) * Math.exp(-Math.pow((y - CH * 0.36) / (CH * 0.38), 2));
+      const flankL = Math.pow(clamp01(1 - x / CW), 2.1) * Math.exp(-Math.pow((y - CH * 0.68) / (CH * 0.38), 2));
+      const reach = (6 + 26 * n + 64 * (flankR + flankL) * (0.45 + n)) * safe;
+      const q = reach - d;
+      const consumed = q > 23, rim = Math.exp(-Math.pow((q - 20) / 3.8, 2)), char = clamp01((q + 22) / 26);
+      const speck = nzF(x / 2.6, y / 2.6, 51) > 0.69 ? 0.18 : 0;
+      const mix = clamp01(0.5 + 0.5 * Math.sin(x * 0.055 - y * 0.045));
+      const gr = 75 + 180 * mix * rim + 40 * rim, ggg = 215 - 70 * mix + 40 * rim, gb = 255;
+      return [
+        consumed ? 0 : 1,
+        q > -22 ? [16 + 26 * (1 - char), 12 + 16 * (1 - char), 44 + 42 * (1 - char), clamp01(char * 0.9 + speck)] : null,
+        rim > 0.04 ? [gr, ggg, gb, clamp01(rim * 1.05)] : null,
+      ];
+    });
+    // glowing floating kitsune-bi spirit wisps & spectral embers on the unmasked glow layer
+    const wisp = (wx, wy, sc, flip) => {
+      gg.save(); gg.translate(wx, wy); gg.scale(flip * sc, sc);
+      const wg = gg.createRadialGradient(0, 4, 2, 0, 2, 22);
+      wg.addColorStop(0, 'rgba(245,255,255,.98)'); wg.addColorStop(0.38, 'rgba(110,235,255,.85)');
+      wg.addColorStop(0.72, 'rgba(230,105,215,.48)'); wg.addColorStop(1, 'rgba(120,70,255,0)');
+      gg.fillStyle = wg; gg.beginPath(); gg.arc(0, 2, 22, 0, 6.283); gg.fill();
+      gg.fillStyle = 'rgba(215,252,255,.95)';
+      gg.beginPath();
+      gg.moveTo(0, 12);
+      gg.bezierCurveTo(-11, 10, -10, -2, -2, -13);
+      gg.quadraticCurveTo(3, -22, 10, -26);
+      gg.quadraticCurveTo(6, -15, 7, -6);
+      gg.bezierCurveTo(11, 3, 9, 12, 0, 12);
+      gg.closePath(); gg.fill();
+      gg.restore();
+    };
+    wisp(156, 102, 0.88, 1); wisp(46, 202, 0.78, -1);
+    for (let i = 0; i < 18; i++) {
+      const mx = 16 + rnd() * (CW - 32), my = 24 + rnd() * (CH - 48), mr = 1.2 + rnd() * 2.2;
+      gg.fillStyle = i % 2 ? 'rgba(135,245,255,.85)' : 'rgba(255,130,210,.82)';
+      gg.beginPath(); gg.arc(mx, my, mr, 0, 6.283); gg.fill();
+    }
+  } else if (kind === 'wolfclaw') {
+    // 4 fierce curved diagonal beast-claw slashes (top-right -> bottom-left) with icy lunar-blue frost rim (zero feathers)
+    const gashes = [
+      [[148, 28], [102, 94], [48, 162]],
+      [[170, 58], [118, 130], [58, 206]],
+      [[178, 102], [128, 172], [72, 242]],
+      [[164, 154], [124, 208], [94, 258]],
+    ];
+    for (const [a0, a1, a2] of gashes) {
+      const pts = [];
+      for (let i = 0; i <= 26; i++) {
+        const t = i / 26, u = 1 - t;
+        const x = u * u * a0[0] + 2 * u * t * a1[0] + t * t * a2[0];
+        const y = u * u * a0[1] + 2 * u * t * a1[1] + t * t * a2[1];
+        pts.push({ x, y, w: 0.7 + 3.1 * Math.pow(Math.sin(Math.PI * Math.min(1, t * 0.96 + 0.02)), 0.72) });
+      }
+      pts.forEach((q, i) => {
+        const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
+        const dx = b.x - a.x, dy = b.y - a.y, l = Math.hypot(dx, dy) || 1;
+        q.nx = -dy / l; q.ny = dx / l;
+      });
+      const edge = (side, k) => pts.map((q) => [q.x + q.nx * side * (q.w * k), q.y + q.ny * side * (q.w * k)]);
+      const poly = (g, L, R) => { g.beginPath(); L.forEach((q, i) => (i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]))); for (let i = R.length - 1; i >= 0; i--) g.lineTo(R[i][0], R[i][1]); g.closePath(); };
+      og.fillStyle = 'rgba(10,22,48,.34)'; poly(og, edge(1, 2.1), edge(-1, 2.1)); og.fill();
+      og.fillStyle = 'rgba(14,28,58,.62)'; poly(og, edge(1, 1.25), edge(-1, 1.25)); og.fill();
+      mg.globalCompositeOperation = 'destination-out'; poly(mg, edge(1, 1), edge(-1, 1)); mg.fill(); mg.globalCompositeOperation = 'source-over';
+      // curled frosty paper lip on one side with icy lunar-blue frost edge
+      const lip = og.createLinearGradient(0, 0, CW, CH); lip.addColorStop(0, 'rgba(135,212,255,.95)'); lip.addColorStop(0.5, 'rgba(235,248,255,.98)'); lip.addColorStop(1, 'rgba(110,188,248,.94)');
+      og.fillStyle = lip; poly(og, edge(1, 1.04), pts.map((q) => [q.x + q.nx * (q.w * 1.04 + 3.0 + q.w * 0.28), q.y + q.ny * (q.w * 1.04 + 3.0 + q.w * 0.28)])); og.fill();
+      og.strokeStyle = 'rgba(42,126,218,.78)'; og.lineWidth = 1.2; og.beginPath(); edge(-1, 1.06).forEach((q, i) => (i ? og.lineTo(q[0], q[1]) : og.moveTo(q[0], q[1]))); og.stroke();
+      // frayed paper fibers
+      for (let i = 0; i < 34; i++) {
+        const q = pts[Math.floor(rnd() * pts.length)], sd = rnd() < 0.5 ? -1 : 1, l = 2 + rnd() * 5.5;
+        og.strokeStyle = 'rgba(232,246,255,.85)'; og.lineWidth = 0.8;
+        og.beginPath(); og.moveTo(q.x + q.nx * sd * q.w, q.y + q.ny * sd * q.w);
+        og.lineTo(q.x + q.nx * sd * (q.w + l) + (rnd() - 0.5) * 3, q.y + q.ny * sd * (q.w + l) + (rnd() - 0.5) * 4); og.stroke();
+      }
+      // cold silver-blue moonlight glow along the torn wolf claw edges
+      gg.save(); gg.lineCap = 'round'; gg.shadowColor = 'rgba(90,185,255,.95)'; gg.shadowBlur = 7;
+      gg.strokeStyle = 'rgba(120,205,255,.78)'; gg.lineWidth = 2.4;
+      gg.beginPath(); edge(1, 1.15).forEach((q, i) => (i ? gg.lineTo(q[0], q[1]) : gg.moveTo(q[0], q[1]))); gg.stroke();
+      gg.strokeStyle = 'rgba(232,250,255,.88)'; gg.lineWidth = 1.0;
+      gg.beginPath(); edge(-1, 1.1).forEach((q, i) => (i ? gg.lineTo(q[0], q[1]) : gg.moveTo(q[0], q[1]))); gg.stroke();
+      gg.restore();
+    }
+    // subtle icy moonlight slash mist across the middle (rank corners kept clear)
+    gg.save();
+    const mist = gg.createLinearGradient(170, 48, 44, 240);
+    mist.addColorStop(0, 'rgba(140,215,255,0)'); mist.addColorStop(0.5, 'rgba(140,215,255,.22)'); mist.addColorStop(1, 'rgba(140,215,255,0)');
+    gg.strokeStyle = mist; gg.lineWidth = 34; gg.beginPath(); gg.moveTo(166, 62); gg.lineTo(54, 224); gg.stroke();
+    gg.restore();
+  } else if (kind === 'cardcut') {
+    // razor playing-card slits + sheared upper-right corner + 2 bold embedded miniature golden playing cards (no shurikens)
+    const slits = [
+      { x: 136, y: 102, ang: -0.52, len: 54, card: { suit: '♠', rank: 'A', col: '#182038', side: 1 } },
+      { x: 64, y: 194, ang: -0.44, len: 54, card: { suit: '♦', rank: 'A', col: '#c92a2a', side: -1 } },
+      { x: 128, y: 178, ang: 0.46, len: 42, card: null },
+    ];
+    // clean diagonal corner clip off top-right edge (stays well clear of both rank corners)
+    mg.save(); mg.globalCompositeOperation = 'destination-out';
+    mg.beginPath(); mg.moveTo(156, 0); mg.lineTo(CW, 0); mg.lineTo(CW, 56); mg.closePath(); mg.fill();
+    for (const s of slits) {
+      mg.save(); mg.translate(s.x, s.y); mg.rotate(s.ang);
+      mg.beginPath(); mg.moveTo(-s.len / 2, 0); mg.quadraticCurveTo(0, -3.6, s.len / 2, 0); mg.quadraticCurveTo(0, 3.6, -s.len / 2, 0); mg.closePath(); mg.fill();
+      mg.restore();
+    }
+    mg.restore();
+    // crisp amber-gold trimmed sheared corner edge
+    og.save(); og.strokeStyle = '#c88b16'; og.lineWidth = 3.2; og.beginPath(); og.moveTo(156, 0); og.lineTo(CW, 56); og.stroke(); og.strokeStyle = '#fff5c8'; og.lineWidth = 1.2; og.stroke(); og.restore();
+    gg.save(); gg.shadowColor = 'rgba(255,195,60,.95)'; gg.shadowBlur = 7; gg.strokeStyle = 'rgba(255,232,145,.9)'; gg.lineWidth = 2; gg.beginPath(); gg.moveTo(156, 0); gg.lineTo(CW, 56); gg.stroke(); gg.restore();
+    // slit lips, golden cut flash, and bold embedded miniature golden razor cards
+    for (const s of slits) {
+      og.save(); og.translate(s.x, s.y); og.rotate(s.ang);
+      og.fillStyle = 'rgba(26,14,6,.86)';
+      og.beginPath(); og.moveTo(-s.len / 2 - 2, 0); og.quadraticCurveTo(0, -5.2, s.len / 2 + 2, 0); og.quadraticCurveTo(0, 5.2, -s.len / 2 - 2, 0); og.closePath(); og.fill();
+      og.strokeStyle = '#e5a928'; og.lineWidth = 1.6;
+      og.beginPath(); og.moveTo(-s.len / 2, 4.0); og.quadraticCurveTo(0, 6.2, s.len / 2, 4.0); og.stroke();
+      og.restore();
+      gg.save(); gg.translate(s.x, s.y); gg.rotate(s.ang);
+      gg.shadowColor = 'rgba(255,190,45,.95)'; gg.shadowBlur = 8;
+      gg.strokeStyle = 'rgba(255,236,155,.95)'; gg.lineWidth = 2.4;
+      gg.beginPath(); gg.moveTo(-s.len / 2 - 4, 0); gg.lineTo(s.len / 2 + 4, 0); gg.stroke();
+      gg.restore();
+      if (s.card) {
+        // draw the protruding half of a crisp miniature golden-bordered playing card wedged cleanly into the slit
+        og.save(); og.translate(s.x, s.y); og.rotate(s.ang);
+        const dir = s.card.side;   // +1 emerges upward (-y), -1 emerges downward (+y)
+        og.beginPath(); og.rect(-70, dir > 0 ? -85 : 0, 140, 85); og.clip();
+        og.save();
+        og.shadowColor = 'rgba(0,0,0,.64)'; og.shadowBlur = 7; og.shadowOffsetX = 2.5; og.shadowOffsetY = dir > 0 ? 5 : -2.5;
+        const cw = 44, ch = 58, cy0 = dir > 0 ? -44 : -14;
+        // rich golden metallic frame + bright ivory card face
+        const bg = og.createLinearGradient(-cw / 2, cy0, cw / 2, cy0 + ch);
+        bg.addColorStop(0, '#fffef7'); bg.addColorStop(0.55, '#faf0d6'); bg.addColorStop(1, '#e8ce8c');
+        og.fillStyle = bg; og.strokeStyle = '#b97a0d'; og.lineWidth = 3.2;
+        og.beginPath(); og.roundRect(-cw / 2, cy0, cw, ch, 5); og.fill(); og.stroke();
+        og.shadowBlur = 0; og.shadowOffsetX = 0; og.shadowOffsetY = 0;
+        // gleaming bright gold rim inside dark bronze outline
+        og.strokeStyle = '#ffd65c'; og.lineWidth = 1.4;
+        og.beginPath(); og.roundRect(-cw / 2 + 1.5, cy0 + 1.5, cw - 3, ch - 3, 4); og.stroke();
+        // crisp corner rank + bold center suit pip on the protruding half
+        og.fillStyle = s.card.col;
+        og.font = 'bold 11px system-ui, sans-serif'; og.textAlign = 'left'; og.textBaseline = 'top';
+        og.fillText(s.card.rank, -cw / 2 + 5, dir > 0 ? cy0 + 4 : cy0 + ch - 15);
+        og.font = 'bold 22px Georgia, serif'; og.textAlign = 'center'; og.textBaseline = 'middle';
+        og.fillText(s.card.suit, 2, dir > 0 ? cy0 + 23 : cy0 + ch - 21);
+        og.restore();
+        og.restore();
+        // subtle specular highlight along the mini card's golden rim
+        gg.save(); gg.translate(s.x, s.y); gg.rotate(s.ang);
+        gg.strokeStyle = 'rgba(255,244,185,.82)'; gg.lineWidth = 1.6;
+        gg.beginPath(); gg.moveTo(-20, dir > 0 ? -44 : 44); gg.lineTo(20, dir > 0 ? -44 : 44); gg.stroke();
+        gg.restore();
+      }
+    }
+    // tiny golden razor-spark motes
+    for (let i = 0; i < 12; i++) {
+      const mx = 34 + rnd() * (CW - 68), my = 56 + rnd() * (CH - 112), r = 1.5 + rnd() * 2.2;
+      og.fillStyle = 'rgba(218,154,28,.75)';
+      og.beginPath(); og.moveTo(mx, my - r); og.lineTo(mx + r * 0.7, my); og.lineTo(mx, my + r); og.lineTo(mx - r * 0.7, my); og.closePath(); og.fill();
+      gg.fillStyle = 'rgba(255,232,135,.9)';
+      gg.beginPath(); gg.moveTo(mx, my - r); gg.lineTo(mx + r * 0.7, my); gg.lineTo(mx, my + r); gg.lineTo(mx - r * 0.7, my); gg.closePath(); gg.fill();
+    }
+  } else if (kind === 'inked') {
+    // abyssal Kraken aftermath: soggy torn side notches, wet sea-teal water stains, purple-teal tentacle suction-cup trails & glossy black squid ink splatter
+    pix((x, y, d) => {
+      // soggy torn bite-like notches on mid-left and mid-right (keeps both rank corners completely safe)
+      const n = nzF(x / 14, y / 14, 33);
+      const tearL = Math.hypot((x + 12) * 1.15, (y - 208) * 0.78) < 34 + 14 * n;
+      const tearR = Math.hypot((x - CW - 14) * 1.15, (y - 108) * 0.82) < 30 + 12 * n;
+      if (tearL || tearR) return [0, null, null];
+      // translucent sea-teal waterlogged stain spreading inward
+      const damp = clamp01(1 - Math.hypot(x - 104, y - 148) / (118 + 30 * n)) * 0.34;
+      const wetEdge = (Math.hypot((x + 12) * 1.15, (y - 208) * 0.78) < 46 + 14 * n || Math.hypot((x - CW - 14) * 1.15, (y - 108) * 0.82) < 42 + 12 * n) ? 0.38 : 0;
+      const a = clamp01(damp + wetEdge);
+      return [1, a > 0.02 ? [14, 72, 92, a] : null, null];
+    });
+    // two sweeping curved tentacle-wrap trails of purple-teal suction-cup ring imprints
+    const paintSucker = (sx, sy, r) => {
+      og.save();
+      og.fillStyle = 'rgba(26,18,54,.44)'; og.beginPath(); og.arc(sx, sy, r, 0, 6.283); og.fill();
+      og.strokeStyle = 'rgba(22,12,44,.82)'; og.lineWidth = Math.max(1.5, r * 0.34); og.beginPath(); og.arc(sx, sy, r * 0.86, 0, 6.283); og.stroke();
+      og.strokeStyle = 'rgba(64,196,214,.62)'; og.lineWidth = Math.max(0.9, r * 0.16); og.beginPath(); og.arc(sx, sy, r * 0.56, 0, 6.283); og.stroke();
+      // wet specular highlight arc on the rim of the suction cup
+      og.strokeStyle = 'rgba(215,252,255,.68)'; og.lineWidth = 1.1; og.beginPath(); og.arc(sx, sy, r * 0.78, -2.5, -1.1); og.stroke();
+      og.restore();
+      gg.save(); gg.strokeStyle = 'rgba(92,235,248,.48)'; gg.lineWidth = 1.1; gg.beginPath(); gg.arc(sx, sy, r * 0.74, -2.5, -1.0); gg.stroke(); gg.restore();
+    };
+    const trails = [
+      [[188, 72], [116, 118], [26, 174]],
+      [[192, 168], [114, 206], [38, 248]],
+    ];
+    for (const [p0, p1, p2] of trails) {
+      // faint dark tentacle compression band under the suction cups
+      og.save(); og.strokeStyle = 'rgba(24,24,62,.32)'; og.lineWidth = 28; og.lineCap = 'round';
+      og.beginPath(); og.moveTo(p0[0], p0[1]); og.quadraticCurveTo(p1[0], p1[1], p2[0], p2[1]); og.stroke();
+      og.restore();
+      for (let i = 0; i <= 7; i++) {
+        const t = (i + 0.3) / 7.8, u = 1 - t;
+        const bx = u * u * p0[0] + 2 * u * t * p1[0] + t * t * p2[0];
+        const by = u * u * p0[1] + 2 * u * t * p1[1] + t * t * p2[1];
+        const tx = 2 * u * (p1[0] - p0[0]) + 2 * t * (p2[0] - p1[0]);
+        const ty = 2 * u * (p1[1] - p0[1]) + 2 * t * (p2[1] - p1[1]);
+        const l = Math.hypot(tx, ty) || 1, nx = -ty / l, ny = tx / l;
+        const side = i % 2 ? 1 : -1, r = 5.5 + (1 - Math.abs(t - 0.5)) * 3.4;
+        paintSucker(bx + nx * side * 7.5, by + ny * side * 7.5, r);
+      }
+    }
+    // glossy abyssal black-indigo squid ink splash, drips & droplets
+    const ix = 108, iy = 148;
+    og.save();
+    const ig = og.createRadialGradient(ix - 8, iy - 10, 4, ix, iy, 54);
+    ig.addColorStop(0, 'rgba(8,10,24,.94)'); ig.addColorStop(0.65, 'rgba(16,20,46,.86)'); ig.addColorStop(1, 'rgba(14,44,68,.55)');
+    og.fillStyle = ig;
+    og.beginPath();
+    for (let i = 0; i <= 48; i++) {
+      const a = i / 48 * 6.283;
+      const rad = 28 + 18 * nzF(Math.cos(a) * 2.2 + 5, Math.sin(a) * 2.2 + 5, 43) + (i % 6 === 0 ? 10 : 0);
+      const px = ix + Math.cos(a) * rad, py = iy + Math.sin(a) * rad * 0.92;
+      i ? og.lineTo(px, py) : og.moveTo(px, py);
+    }
+    og.closePath(); og.fill();
+    // runny abyssal ink drips sliding down from the splash
+    for (const [dx, len, w] of [[ix - 18, 42, 4.2], [ix + 6, 56, 5.2], [ix + 22, 34, 3.6]]) {
+      og.fillStyle = 'rgba(10,14,32,.88)';
+      og.beginPath(); og.moveTo(dx - w, iy + 24); og.quadraticCurveTo(dx - w * 0.5, iy + 24 + len * 0.7, dx, iy + 26 + len); og.quadraticCurveTo(dx + w * 0.5, iy + 24 + len * 0.7, dx + w, iy + 24); og.closePath(); og.fill();
+      og.beginPath(); og.arc(dx, iy + 26 + len, w * 0.72, 0, 6.283); og.fill();
+    }
+    // radiating squid ink droplets
+    for (let i = 0; i < 24; i++) {
+      const a = rnd() * 6.283, dist = 36 + rnd() * 54, rx = ix + Math.cos(a) * dist, ry = iy + Math.sin(a) * dist;
+      const dr = 1.6 + rnd() * 4.4;
+      og.fillStyle = i % 3 ? 'rgba(12,16,38,.86)' : 'rgba(16,66,86,.72)';
+      og.beginPath(); og.ellipse(rx, ry, dr, dr * (1 + rnd() * 0.7), a, 0, 6.283); og.fill();
+    }
+    // wet glossy specular sheen on the ink blotch
+    og.fillStyle = 'rgba(180,245,255,.32)';
+    og.beginPath(); og.ellipse(ix - 10, iy - 12, 11, 5, -0.5, 0, 6.283); og.fill();
+    og.fillStyle = 'rgba(235,252,255,.55)';
+    og.beginPath(); og.ellipse(ix - 12, iy - 13, 5, 2.2, -0.5, 0, 6.283); og.fill();
+    og.restore();
+    // keep both rank corners clear so card rank/suit stay crisp
+    for (const g2 of [og, gg]) {
+      g2.save(); g2.globalCompositeOperation = 'destination-out';
+      for (const [cx, cy] of [[24, 36], [CW - 24, CH - 36]]) {
+        const cg = g2.createRadialGradient(cx, cy, 18, cx, cy, 52);
+        cg.addColorStop(0, 'rgba(0,0,0,1)'); cg.addColorStop(1, 'rgba(0,0,0,0)');
+        g2.fillStyle = cg; g2.fillRect(0, 0, CW, CH);
+      }
+      g2.restore();
+    }
+  } else if (kind === 'impaled') {
+    // heavenly Sword Rain aftermath: 3 sharp blade-pierce slits, high-contrast amber-gold fractures & 3 impaled ornate golden sword hilts (no volcanic crater)
+    const stabs = [
+      { x: 138, y: 102, ang: -0.56, len: 38, hilt: true, sc: 1.18 },
+      { x: 66, y: 196, ang: -0.40, len: 36, hilt: true, sc: 1.08 },
+      { x: 112, y: 162, ang: -0.66, len: 30, hilt: true, sc: 0.86 },
+    ];
+    // punch 3 crisp diamond-pointed blade slits through the mask
+    mg.save(); mg.globalCompositeOperation = 'destination-out';
+    for (const s of stabs) {
+      mg.save(); mg.translate(s.x, s.y); mg.rotate(s.ang);
+      mg.beginPath();
+      mg.moveTo(-s.len / 2, 0); mg.lineTo(0, -5.0); mg.lineTo(s.len / 2, 0); mg.lineTo(0, 5.0);
+      mg.closePath(); mg.fill();
+      mg.restore();
+    }
+    mg.restore();
+    // sharp geometric golden light fractures radiating from each blade puncture (painted boldly on og & gg so they pop over bright card faces)
+    const goldCrack = (x, y, ang, len, w, dep) => {
+      for (let i = 0; i < 4 && dep > 0; i++) {
+        ang += (rnd() - 0.5) * 0.55;
+        const step = len * (0.2 + rnd() * 0.14), nx = x + Math.cos(ang) * step, ny = y + Math.sin(ang) * step;
+        og.strokeStyle = 'rgba(62,36,6,.76)'; og.lineWidth = w * 1.75; og.lineCap = 'round';
+        og.beginPath(); og.moveTo(x, y); og.lineTo(nx, ny); og.stroke();
+        og.strokeStyle = 'rgba(232,162,24,.92)'; og.lineWidth = Math.max(0.9, w * 0.72);
+        og.beginPath(); og.moveTo(x, y); og.lineTo(nx, ny); og.stroke();
+        gg.strokeStyle = 'rgba(255,195,55,.92)'; gg.lineWidth = Math.max(1.1, w * 1.0); gg.lineCap = 'round';
+        gg.beginPath(); gg.moveTo(x, y); gg.lineTo(nx, ny); gg.stroke();
+        gg.strokeStyle = 'rgba(255,252,215,.98)'; gg.lineWidth = Math.max(0.6, w * 0.42);
+        gg.beginPath(); gg.moveTo(x, y); gg.lineTo(nx, ny); gg.stroke();
+        if (rnd() < 0.35) goldCrack(nx, ny, ang + (rnd() < 0.5 ? 0.65 : -0.65), len * 0.55, w * 0.65, dep - 1);
+        x = nx; y = ny; w *= 0.82;
+      }
+    };
+    for (const s of stabs) {
+      for (let k = 0; k < 4; k++) {
+        const a = s.ang + k * 1.57 + (rnd() - 0.5) * 0.42;
+        goldCrack(s.x + Math.cos(a) * 6, s.y + Math.sin(a) * 6, a, 42 + rnd() * 24, 2.1, 2);
+      }
+      // warm golden scorch halo on og + radiant white-gold light pouring through the blade slit on gg
+      og.save();
+      const ogHalo = og.createRadialGradient(s.x, s.y, 4, s.x, s.y, 32);
+      ogHalo.addColorStop(0, 'rgba(218,142,16,.55)'); ogHalo.addColorStop(0.55, 'rgba(186,118,18,.22)'); ogHalo.addColorStop(1, 'rgba(186,118,18,0)');
+      og.fillStyle = ogHalo; og.beginPath(); og.arc(s.x, s.y, 32, 0, 6.283); og.fill();
+      og.restore();
+      gg.save();
+      const rg = gg.createRadialGradient(s.x, s.y, 2, s.x, s.y, 36);
+      rg.addColorStop(0, 'rgba(255,254,230,.98)'); rg.addColorStop(0.4, 'rgba(255,205,72,.82)'); rg.addColorStop(1, 'rgba(255,170,30,0)');
+      gg.fillStyle = rg; gg.beginPath(); gg.arc(s.x, s.y, 36, 0, 6.283); gg.fill();
+      gg.restore();
+      // deep dark blade entry slit rim on overlay
+      og.save(); og.translate(s.x, s.y); og.rotate(s.ang);
+      og.fillStyle = 'rgba(24,12,4,.88)';
+      og.beginPath(); og.moveTo(-s.len / 2 - 2, 0); og.lineTo(0, -6.2); og.lineTo(s.len / 2 + 2, 0); og.lineTo(0, 6.2); og.closePath(); og.fill();
+      og.restore();
+    }
+    // 3 bold high-contrast ornate golden sword hilts protruding at impaled angles out of the card
+    const paintSwordHilt = (sx, sy, ang, sc) => {
+      og.save(); og.translate(sx, sy); og.rotate(ang - Math.PI / 2); og.scale(sc, sc);
+      // realistic cast shadow across the card face
+      og.fillStyle = 'rgba(12,8,4,.44)';
+      og.beginPath(); og.ellipse(14, -18, 19, 6, -0.45, 0, 6.283); og.fill();
+      og.shadowColor = 'rgba(0,0,0,.68)'; og.shadowBlur = 6; og.shadowOffsetX = 2.5; og.shadowOffsetY = 3.5;
+      // gleaming steel-gold blade shoulder disappearing cleanly into the puncture slit
+      const bg = og.createLinearGradient(-8, 0, 8, 0);
+      bg.addColorStop(0, '#78849a'); bg.addColorStop(0.42, '#ffffff'); bg.addColorStop(0.58, '#dce4f2'); bg.addColorStop(1, '#58647a');
+      og.fillStyle = bg; og.strokeStyle = '#2d3444'; og.lineWidth = 1.4;
+      og.beginPath(); og.moveTo(-6, 3); og.lineTo(-8, -16); og.lineTo(8, -16); og.lineTo(6, 3); og.closePath(); og.fill(); og.stroke();
+      // winged ornate golden crossguard with crisp dark bronze outline
+      const cg = og.createLinearGradient(-25, -18, 25, -18);
+      cg.addColorStop(0, '#8f5408'); cg.addColorStop(0.28, '#ffdb6e'); cg.addColorStop(0.5, '#fffbe0'); cg.addColorStop(0.72, '#f5a81c'); cg.addColorStop(1, '#7a4504');
+      og.fillStyle = cg; og.strokeStyle = '#4a2802'; og.lineWidth = 1.6;
+      og.beginPath();
+      og.moveTo(-25, -13); og.quadraticCurveTo(-11, -24, 0, -21); og.quadraticCurveTo(11, -24, 25, -13);
+      og.lineTo(19, -10); og.quadraticCurveTo(9, -15, 0, -13); og.quadraticCurveTo(-9, -15, -19, -10);
+      og.closePath(); og.fill(); og.stroke();
+      // wrapped deep royal-blue & gold grip
+      og.fillStyle = '#142a66'; og.strokeStyle = '#5c3606'; og.lineWidth = 1.6;
+      og.beginPath(); og.roundRect(-4.2, -41, 8.4, 22, 2); og.fill(); og.stroke();
+      og.strokeStyle = '#ffd95e'; og.lineWidth = 1.3;
+      for (let ry = -37; ry <= -22; ry += 4.5) { og.beginPath(); og.moveTo(-3.8, ry); og.lineTo(3.8, ry - 2.2); og.stroke(); }
+      // jeweled golden pommel
+      og.fillStyle = '#ffd04a'; og.strokeStyle = '#4a2802'; og.lineWidth = 1.5;
+      og.beginPath(); og.moveTo(0, -50); og.lineTo(6.5, -44); og.lineTo(0, -38); og.lineTo(-6.5, -44); og.closePath(); og.fill(); og.stroke();
+      // center sapphire jewel on crossguard
+      og.fillStyle = '#38d8ff'; og.strokeStyle = '#124670'; og.lineWidth = 0.9;
+      og.beginPath(); og.arc(0, -17, 3.0, 0, 6.283); og.fill(); og.stroke();
+      og.restore();
+      // golden star-glint on the pommel
+      gg.save(); gg.translate(sx, sy); gg.rotate(ang - Math.PI / 2); gg.scale(sc, sc);
+      gg.strokeStyle = 'rgba(255,250,210,.95)'; gg.lineWidth = 1.5;
+      gg.beginPath(); gg.moveTo(-10, -44); gg.lineTo(10, -44); gg.moveTo(0, -54); gg.lineTo(0, -34); gg.stroke();
+      gg.restore();
+    };
+    for (const s of stabs) if (s.hilt) paintSwordHilt(s.x, s.y, s.ang, s.sc);
+    // keep both rank corners completely clean
+    for (const g2 of [og, gg]) {
+      g2.save(); g2.globalCompositeOperation = 'destination-out';
+      for (const [cx, cy] of [[24, 34], [CW - 24, CH - 34]]) {
+        const cg = g2.createRadialGradient(cx, cy, 18, cx, cy, 48);
+        cg.addColorStop(0, 'rgba(0,0,0,1)'); cg.addColorStop(1, 'rgba(0,0,0,0)');
+        g2.fillStyle = cg; g2.fillRect(0, 0, CW, CH);
+      }
+      g2.restore();
+    }
   }
   return (ENDTEX[kind] = { mask: mask.toDataURL(), ov: ov.toDataURL(), gl: gl.toDataURL(), rt: kind === 'glyph2' ? rt.toDataURL() : '', ex: extra.map((c) => c.toDataURL()) });
 }
@@ -515,13 +942,22 @@ function tornCard(id, animate, as = null, cascade = 0, style = '') {
       return el('div', { class: 'sp sp' + (k + 1) }, c);
     };
     box = el('div', { class: 'tcard end e-sliced' + (animate ? ' tearing' : '') }, strip(0), strip(1), strip(2), strip(3));
+  } else if (kind === 'katana') {
+    // clean two-piece diagonal iaijutsu cut that slides apart along the blade angle
+    const piece = (cls, poly) => {
+      const c = cardEl(id, { as }); c.classList.add('half'); c.style.clipPath = `polygon(${poly})`;
+      return el('div', { class: 'ksp ' + cls }, c);
+    };
+    box = el('div', { class: 'tcard end e-katana' + (animate ? ' tearing' : '') },
+      piece('ksp1', '0 0, 100% 0, 100% 27%, 0 73%'),
+      piece('ksp2', '0 73%, 100% 27%, 100% 100%, 0 100%'));
   } else {
     const c = cardEl(id, { as }); c.classList.add('endc'); if (kind !== 'frozen') { c.style.webkitMaskImage = c.style.maskImage = mask; c.style.webkitMaskSize = c.style.maskSize = '100% 100%'; }
     box = el('div', { class: 'tcard end e-' + kind + (animate ? ' tearing' : '') }, c);
   }
   const fx = el('div', { class: 'tfx' }); fx.style.backgroundImage = `url(${tex.ov})`; fx.style.backgroundSize = '100% 100%';
   const gl = el('div', { class: 'tfg' }); gl.style.backgroundImage = `url(${tex.gl})`; gl.style.backgroundSize = '100% 100%';
-  if (kind !== 'sliced' && kind !== 'warp' && kind !== 'vapor' && kind !== 'frozen' && kind !== 'abduct' && kind !== 'melt' && kind !== 'glyph' && kind !== 'glyph2' && kind !== 'hud') { fx.style.webkitMaskImage = fx.style.maskImage = mask; fx.style.webkitMaskSize = fx.style.maskSize = '100% 100%'; }
+  if (kind !== 'sliced' && kind !== 'katana' && kind !== 'cardcut' && kind !== 'impaled' && kind !== 'warp' && kind !== 'vapor' && kind !== 'frozen' && kind !== 'abduct' && kind !== 'melt' && kind !== 'glyph' && kind !== 'glyph2' && kind !== 'hud') { fx.style.webkitMaskImage = fx.style.maskImage = mask; fx.style.webkitMaskSize = fx.style.maskSize = '100% 100%'; }
   box.append(fx, gl);
   (tex.ex || []).forEach((u, i) => { const d = el('div', { class: 'tfr tfq' + i }); d.style.backgroundImage = `url(${u})`; d.style.backgroundSize = '100% 100%'; box.append(d); });
   if (kind === 'hud') box.append(el('div', { class: 'tsweep' }));
