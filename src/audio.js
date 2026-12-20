@@ -72,8 +72,98 @@ const SND = (() => {
   }
   const rnd = (a, b) => a + Math.random() * (b - a);
 
+  // One continuous rise follows the wind-up. Schedule on the audio clock so a
+  // slow frame can't bunch up the sparks, blade harmonics or ice chimes.
+  function charge(style = 'seal', tier = 1, ms = 700) {
+    const bus = ctx.createGain(), t = ctx.currentTime, dur = ms / 1000, end = t + dur;
+    bus.connect(sfxBus);
+    bus.gain.setValueAtTime(0, t);
+    bus.gain.linearRampToValueAtTime(.26, t + .045);
+    bus.gain.linearRampToValueAtTime(.76, end - .025);
+    bus.gain.linearRampToValueAtTime(0, end + .025);
+    const pitch = 1 + (tier - 1) * .07;
+    const glide = (param, from, to) => {
+      param.setValueAtTime(from, t);
+      param.exponentialRampToValueAtTime(to * pitch, end);
+    };
+    const layer = (src, vol, output = src) => {
+      const g = ctx.createGain();
+      g.gain.value = vol;
+      output.connect(g); g.connect(bus); src.start(t); src.stop(end + .03);
+    };
+    const hum = (from, to, vol, type = 'triangle') => {
+      const osc = ctx.createOscillator();
+      osc.type = type;
+      glide(osc.frequency, from, to);
+      layer(osc, vol);
+    };
+    const rush = (from, to, vol, q = 1) => {
+      const src = ctx.createBufferSource(), filter = ctx.createBiquadFilter();
+      src.buffer = noiseBuf; src.loop = true;
+      filter.type = 'bandpass'; filter.Q.value = q;
+      glide(filter.frequency, from, to);
+      src.connect(filter); layer(src, vol, filter);
+    };
+    const sparks = (count, freq) => {
+      for (let i = 0; i < count; i++) noise({ bus, at: dur * Math.sqrt((i + .3) / count),
+        dur: .075, f: freq * rnd(.7, 1.3), f2: 1200, vol: .25, q: .7 });
+    };
+    const shimmer = (base) => [1, 1.5, 2, 2.5].forEach((ratio, i) =>
+      bell({ bus, at: dur * [.04, .36, .6, .79][i], f: base * ratio * pitch, vol: .12, dur: .52 }));
+    switch (style) {
+      case 'dragon':
+        rush(340, 2450, .25); hum(135, 550, .14); hum(73, 170, .09, 'sine'); sparks(8, 3800); break;
+      case 'cannon':
+        rush(1150, 3900, .21); hum(95, 240, .13); sparks(12, 4700); break;
+      case 'ice':
+        rush(900, 4200, .12, 3); hum(465, 935, .09, 'sine'); shimmer(660); break;
+      case 'kitsune':
+        hum(220, 660, .12, 'sine'); hum(330, 990, .05, 'sine'); shimmer(440); break;
+      case 'katana': case 'ninja': case 'swords': {
+        const base = { katana: 520, ninja: 710, swords: 370 }[style];
+        rush(700, 4800, .14, 2); hum(base, base * 1.5, .11, 'sine');
+        hum(base * 2.75, base * 3.05, .045, 'sine');
+        if (style === 'swords') shimmer(base);
+        if (style === 'ninja') sparks(5, 5500);
+        break;
+      }
+      case 'thunder':
+        hum(75, 275, .15); rush(370, 1800, .28); sparks(10, 5400); break;
+      case 'ufo':
+        hum(180, 980, .11, 'sine'); hum(184, 1000, .085, 'sine'); break;
+      case 'blackhole':
+        rush(2800, 340, .28); hum(480, 68, .18); hum(120, 630, .08, 'sine'); break;
+      case 'shark': case 'kraken':
+        rush(190, 1350, .35); hum(85, style === 'shark' ? 350 : 210, .15);
+        for (let i = 0; i < 6; i++) tone({ bus, at: dur * i / 7, f: rnd(250, 490), f2: 950, vol: .09, dur: .16 });
+        break;
+      case 'wolf':
+        vowel({ bus, f: 200, f2: 520, a: 540, b: 1150, dur, attack: dur * .56, vol: .19 });
+        hum(170, 490, .15); rush(340, 1450, .13); break;
+      case 'cards':
+        rush(700, 2400, .19); sparks(9, 2200); hum(295, 880, .09); break;
+      case 'fist':
+        rush(200, 1200, .29); hum(90, 270, .19); break;
+      case 'eagle':
+        rush(620, 3400, .22); hum(410, 1150, .08, 'sine'); break;
+      case 'meteors':
+        rush(300, 2100, .3); hum(90, 370, .14); sparks(9, 2650); break;
+      case 'comet':
+        rush(450, 3300, .27); hum(170, 920, .105); break;
+      default: // card seal when the recorded summon isn't ready
+        hum(196, 392, .09, 'sine'); shimmer(392);
+    }
+    return () => {
+      const now = bus.context.currentTime, level = bus.gain.value;
+      bus.gain.cancelScheduledValues(now);
+      bus.gain.setValueAtTime(level, now);
+      bus.gain.linearRampToValueAtTime(0, now + .015);
+    };
+  }
+
   // sound effects
   const R = {
+    charge,
     tap: () => tone({ f: 1500, f2: 1100, dur: 0.035, vol: 0.045, type: 'triangle' }),
     place: () => { noise({ dur: 0.07, vol: 0.24, type: 'lowpass', f: 1400, q: 0.7 }); tone({ f: 190, f2: 80, dur: 0.1, vol: 0.32 }); },
     lift: () => { noise({ dur: 0.06, vol: 0.1, type: 'highpass', f: 3000, f2: 5000 }); tone({ f: 520, f2: 900, dur: 0.07, vol: 0.06, type: 'triangle' }); },
@@ -130,6 +220,12 @@ const SND = (() => {
     pop: () => { tone({ f: 600, f2: 1100, dur: 0.09, vol: 0.09, type: 'sine' }); tone({ f: 1500, at: 0.07, dur: 0.07, vol: 0.05 }); },
     tick: () => tone({ f: 1250, dur: 0.05, vol: 0.07, type: 'square', lp: 2500 }),
     whistle: () => { tone({ f: 500, f2: 2600, dur: 0.7, vol: 0.07, type: 'triangle' }); },
+    embers: () => {
+      // Leave the initial transient to the impact and trail off as the cards cool.
+      noise({ at: .17, dur: .98, vol: .13, f: 1850, f2: 360, attack: .14 });
+      for (let i = 0; i < 10; i++) noise({ at: .22 + i * .08 + rnd(0, .05), dur: .07,
+        vol: .19 - i * .014, type: 'highpass', f: rnd(1700, 4200) });
+    },
     crackle: () => { for (let i = 0; i < 9; i++) noise({ at: i * 0.045 + Math.random() * 0.03, dur: 0.04, vol: 0.12, type: 'highpass', f: 3000 + Math.random() * 3000 }); },
     sizzle: () => { noise({ dur: 0.9, vol: 0.1, type: 'highpass', f: 5000, f2: 9000 }); tone({ f: 2200, f2: 3400, dur: 0.9, vol: 0.025, type: 'sawtooth' }); },
     beep: () => tone({ f: 880, dur: 0.1, vol: 0.12, type: 'square', lp: 2200 }),
@@ -211,7 +307,10 @@ const SND = (() => {
     clearInterval(musicTimer); musicTimer = null;
     if (ctx) { const g = musBus.gain, now = ctx.currentTime; g.cancelScheduledValues(now); g.setValueAtTime(g.value, now); g.linearRampToValueAtTime(0, now + 0.5); }
   }
-  function applyMode() { if (mode >= 2) startMusic(); else stopMusic(); }
+  function applyMode() {
+    sfxBus.gain.setTargetAtTime(mode === 0 ? 0 : 1, ctx.currentTime, .008);
+    if (mode >= 2) startMusic(); else stopMusic();
+  }
   // leaving the browser (home screen, another app, lock screen) must silence everything, including the silent clip that keeps iOS audio alive
   let stale = false;   // set when the page was backgrounded: iOS can then report 'running' while the output is dead
   const quiet = () => {
@@ -258,6 +357,12 @@ const SND = (() => {
   ['touchend', 'click', 'pointerup'].forEach((ev) => window.addEventListener(ev, () => { if (mode === 0 || !ctx || document.hidden) return; if (stale) { stale = false; rebuild(); } else if (ctx.state !== 'running') revive(); }, true));
 
   return {
+    windUp(style, tier, ms) {
+      if (mode === 0) return;
+      try {
+        if (ensure()?.state === 'running') return charge(style, tier, ms);
+      } catch {} // a missing or interrupted audio device must never stop play
+    },
     play(name) {
       if (mode === 0 || !R[name]) return;
       const now = performance.now();
@@ -307,13 +412,13 @@ const SND = (() => {
     cycle() { this.setMode((mode + 1) % 3); return mode; },
     state() { return ctx ? ctx.state : 'none'; },
     names: Object.keys(R),
-    async render(name, sec = 2.5) {   // for testing: renders a sound offline and reports its loudness
+    async render(name, sec = 2.5, ...args) {   // for testing: renders a sound offline and reports its loudness
       const saved = { ctx, master, sfxBus, musBus, noiseBuf };
       const off = new OfflineAudioContext(1, Math.ceil(44100 * sec), 44100);
       ctx = off; build(off);
       try {
         if (name === 'music') { musBus.gain.value = 0.4; for (let i = 0; i < Math.ceil(sec / EIGHTH); i++) musicStep(i, i * EIGHTH); }
-        else R[name]();
+        else R[name](...args);
         const d = (await off.startRendering()).getChannelData(0);
         let peak = 0, sum = 0;
         for (let i = 0; i < d.length; i++) { const a = Math.abs(d[i]); if (a > peak) peak = a; sum += d[i] * d[i]; }

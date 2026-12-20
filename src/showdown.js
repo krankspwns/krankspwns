@@ -2216,7 +2216,18 @@ function atkSound(style, tier) {
     }
   };
   const trim = { whoosh: 0.5, roar: 0.6, thunder: 0.8, hit_t3: 0.85 };   // background swooshes and roars sit under the hits
-  return { play(n) { const s = pick(n); if (s) G.sample(s, n, trim[s] || 1); else G.play(n); }, sample: (n, fb, v) => G.sample(n, fb, v) };
+  let stopped = false, cancelCharge;
+  return {
+    play(n) {
+      if (stopped) return;
+      const s = pick(n);
+      if (s) G.sample(s, n, n === 'whoosh' ? .95 : trim[s] || 1);
+      else G.play(n);
+    },
+    seal() { if (!stopped) G.sample('charge', 'charge', 1); },
+    windUp(ms) { if (!stopped) cancelCharge = G.windUp(style, tier, ms); },
+    stop() { stopped = true; cancelCharge?.(); },
+  };
 }
 // A contracting sight over each threatened hand. Track document coordinates
 // through camera pans, without measuring DOM geometry on every frame.
@@ -2275,11 +2286,12 @@ function attackBreak(E, x, y, color, tier) {
 
 // Both kinds of battle use the canvas clock for motion and real time for
 // pauses. Skip releases all pending stagger delays, even with multiple targets.
-function battleTimeline(fx, engine) {
+function battleTimeline(fx, engine, onSkip) {
   let skipped = false;
   const pending = new Set();
   const skip = () => {
     skipped = true;
+    onSkip?.();
     for (const finish of pending) finish();
   };
   fx.append(el('button', { type: 'button', class: 'atkskip', onclick: skip }, t('atkSkip')));
@@ -2337,7 +2349,7 @@ async function runShowdown(res) {
     SND.play({ thunder: 'thunder', eagle: 'swoop', meteors: 'swoop', shark: 'swoop', ninja: 'whistle', fist: 'whistle', ufo: 'whistle', cannon: 'tick', ice: 'chime', katana: 'whistle', kitsune: 'chime', wolf: 'roar', cards: 'swoop', kraken: 'splat', swords: 'chime' }[style] || 'roar');
     const fx = el('div', { class: 'atkfx' + (tier >= 2 ? ' atk-t' + tier : ''), 'data-tier': String(tier), 'data-style': style }); document.body.append(fx);
     E = atkEngine(fx);
-    const { tween, wait, skipped } = battleTimeline(fx, E);
+    const { tween, wait, skipped } = battleTimeline(fx, E, SND.stop);
     const cap = el('div', { class: 'atkcap battle-title' }); fx.append(cap);
     const accent = tier === 3 ? '#cfadff' : tier === 2 ? '#ff995b' :
       ({ katana: '#ffacc8', ice: '#82edff', shark: '#69caff', kraken: '#5af6d6', ufo: '#68ffb6', wolf: '#95e6ff', thunder: '#b3adff', blackhole: '#cda1ff', kitsune: '#ff99ba' }[style] || '#ffd16b');
@@ -2534,6 +2546,7 @@ async function runShowdown(res) {
           el('span', { class: 'atk-target' }, targets.map((e) => e.name).join(' + '))));
       setDim(.6);
       cap.classList.add('on');
+      SND.seal();
       if (cardSeals.length) {
         await tween(440, (k) => {
           const e = ease(k);
@@ -2548,7 +2561,6 @@ async function runShowdown(res) {
         await wait(420);
       }
       // wind-up: energy is drawn into the winning cards while the camera leans back a touch, then the strike lets go
-      SND.sample('charge', null, 0.6);
       for (const c of allChamps.slice(0, 4)) {
         const tl = tileOf(c.id); if (!tl) continue;
         const r = tileRect(tl.querySelector('.tcards') || tl), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
@@ -2858,6 +2870,9 @@ async function runShowdown(res) {
     };
     // Stagger flying attacks. Sequence anchored strikes so each target gets camera time.
     const strike = async (ti) => {
+      // One wind-up per volley, even when several targets are struck together.
+      const windUp = ms => { if (!ti) SND.windUp(ms); };
+      const chargeTween = (ms, draw) => { windUp(ms); return tween(ms, draw); };
       const follow = ti === 0 ? followBase : () => {}, jitter = ti === 0 ? jitterBase : () => {};
       const flash = ti === 0 ? flashBase : (c, al, ms) => flashBase(c, al * 0.4, ms);   // several strikes at once must not white the screen out
       const cTile = tileOf(pairs[ti].champ.id) || champTile;
@@ -3138,7 +3153,7 @@ async function runShowdown(res) {
         const dropFire = E.layer(g => {
           if (orb.r > 0) BattleArt.dragonFire(g, orb.x, orb.y, orb.angle, orb.r, tier, E.now(), orb.trail);
         });
-        await tween(500, k => {
+        await chargeTween(500, k => {
           const hv = vp(D), grow = ease(k);
           turn(Math.atan2(aim.y - hv.y, aim.x - hv.x) - .24 * face * (1 - grow), .26);
           D.scale = (.68 + .08 * grow) * scBoost;
@@ -3200,6 +3215,7 @@ async function runShowdown(res) {
         popT(T.x, T.y, pen, tier === 3 ? '#d8b4ff' : '#ffb02e');
         hurt(tTile, orb.angle);
         release(tgt.id);
+        if (!ti) SND.play('embers');
         BattleArt.burnHand(E, tileLayer, r, tier);
         E.embers(r.left, r.top, r.width, r.height, 12 + tier * 4);
         goTo(D.x + face * 440, D.y - 400, 950, { ease: (k) => k * k, alpha: true, fadeOut: true, follow: false }).then(dropLayer); from = tdoc(); await wait(950);
@@ -3261,12 +3277,14 @@ async function runShowdown(res) {
         let prev = null;
         const midX = (from.x + goal.x) / 2 + bankSign * Math.min(130, Math.max(68, dist * 0.34));
         const midY = (from.y + goal.y) / 2 - Math.min(185, Math.max(95, dist * 0.42));
+        windUp(ms * .58);
         await tween(ms, (k) => {
           const e = k < 0.65 ? (k / 0.65) * 0.52 : 0.52 + Math.pow((k - 0.65) / 0.35, 1.45) * 0.48;
           const u = 1 - e;
           B.x = u * u * from.x + 2 * u * e * midX + e * e * goal.x;
           B.y = u * u * from.y + 2 * u * e * midY + e * e * goal.y;
           B.alt = Math.sin(Math.PI * e) * 145;
+          if (!B.dive && k > .58) SND.play('swoop');
           B.dive = k > 0.58 ? Math.min(1, (k - 0.58) / 0.24) : 0;
           B.s = (0.18 + 0.84 * Math.min(1, k * 3.1) + 0.16 * B.dive) * bBoost;
           B.flap += 0.36;
@@ -3368,6 +3386,7 @@ async function runShowdown(res) {
           SND.play('chime'); closeCardSeals(230);
           await tween(420, k => { lift = 1-(1-k)**3; });
           SND.play('clash');
+          windUp(560 + 170 + 135); // draw, hold, then pull back before the cut
           await tween(560, k => {
             draw = ease(k); pull = Math.sin(k*Math.PI);
             if (k>.28 && k<.7) E.burst(center.x,center.y,2,{s:[1,4],life:[100,350],spd:[90,260]});
@@ -3458,7 +3477,7 @@ async function runShowdown(res) {
         });
         // Beat 1: Kitsune leaps gracefully out of the card portal to its heroic shrine perch
         const kBoost = tier === 3 ? 1.12 : tier === 2 ? 1.06 : 1.02;
-        await tween(Math.round(Math.min(860, Math.max(660, dist * 0.78))), (k) => {
+        await chargeTween(Math.round(Math.min(860, Math.max(660, dist * 0.78))), (k) => {
           const e = ease(k);
           FX.x = from.x + (perch.x - from.x) * e;
           FX.y = from.y + (perch.y - from.y) * e - Math.sin(Math.PI * e) * 52;
@@ -3544,7 +3563,7 @@ async function runShowdown(res) {
         });
         // Beat 1: Vault out of the card seal high up in front of the rising Moon / Bloodmoon / Eclipse!
         SND.play('roar');
-        await tween(580, (k) => {
+        await chargeTween(580, (k) => {
           const e = ease(k);
           WF.x = from.x + (apex.x - from.x) * e;
           WF.y = from.y + (apex.y - from.y) * e - Math.sin(Math.PI * e) * 38;
@@ -3694,7 +3713,7 @@ async function runShowdown(res) {
 
         // Beat 1: Cards sweep out in glowing ribbon arcs into the 4-Suit Tarot Ring + Hero Tarot materializes overhead!
         SND.play('swoop');
-        await tween(760, (k) => {
+        await chargeTween(760, (k) => {
           const gdoc = tdoc();
           if (k > 0.35 && cardSeals.length) for (const s of cardSeals) s.open = Math.max(0, 1 - (k - 0.35) / 0.38);
           CSt.ring = Math.min(1, k * 1.9);
@@ -3832,7 +3851,7 @@ async function runShowdown(res) {
 
         // Beat 1: Abyssal Kraken Boss rises from churning waves + muscular tentacles erupt & rear high!
         SND.play('splat');
-        await tween(720, (k) => {
+        await chargeTween(720, (k) => {
           KR.rise = Math.min(1, ease(Math.min(1, k * 1.55)));
           KR.reach = Math.min(1, ease(Math.max(0, (k - 0.14) / 0.76)));
           if (k > 0.42 && cardSeals.length) for (const s of cardSeals) s.open = Math.max(0, 1 - (k - 0.42) / 0.36);
@@ -3843,6 +3862,7 @@ async function runShowdown(res) {
         });
         closeCardSeals(140);
         // Beat 2: All tentacles whip inward to CONSTRICT & CRUSH the loser's card in an ink-splash explosion!
+        SND.play('whoosh');
         await tween(340, (k) => { KR.squeeze = ease(k); jitter(4.8 * k); });
         jitter(0);
         const T = vp(tdoc());
@@ -3948,7 +3968,7 @@ async function runShowdown(res) {
         closeCardSeals(140);
         // Beat 2: Rapid-fire Valkyrie volley skewers the loser's card while the overhead Sovereign Gate & Seraph Wings begin unfurling!
         SND.play('whistle');
-        await tween(600, (k) => {
+        await chargeTween(600, (k) => {
           if (k > 0.48) {
             const uk = (k - 0.48) / 0.52;
             EX.open = Math.min(1, uk * 1.6);
@@ -4004,6 +4024,7 @@ async function runShowdown(res) {
           const dropCloud = E.layer(g => BattleArt.tempest(g,CL,tier,E.now()));
           const rain = (n) => { for (let i = 0; i < n; i++) E.emit({ x: CL.x + rnd(-140, 140) * CL.s, y: CL.y + 40 * CL.s, vx: -90, vy: rnd(800, 1150), g: 0, life: rnd(350, 520), s: 2.2, s1: 1.2, col: bCol, col1: [110, 150, 230], drag: 1 }); };
           SND.play('swoop');
+          windUp(760 + 220); // storm cloud and the first lightning flicker
           await tween(760, (k) => {
             const e = ease(k); CL.x = cx + (W*.5-cx)*(1-e); CL.a = Math.min(1, k * 3); CL.s = 0.35 + (S1 - 0.35) * e;
             CL.f = Math.random() < (tier >= 2 ? 0.28 : 0.18) ? rnd(0.25, 0.7) : CL.f * 0.8; rain(2 + tier);
@@ -4053,6 +4074,7 @@ async function runShowdown(res) {
           const at = (m, now) => { const k = (now - m.t0) / m.dur; if (k < 0 || k >= 1) return null; const e = Math.pow(k, 1.5); return { x: m.tx + m.dx * dist * (1 - e), y: m.ty + m.dy * dist * (1 - e) }; };
           const dropM = E.layer((g) => { const now = E.now() - t0; for (const m of items) { const q = at(m, now); if (q) paintMeteor(g, q.x, q.y, m.dx, m.dy, m.sz, m.rocks, tier, now); } });
           const mCol0 = tier === 3 ? [225, 165, 255] : [255, 220, 120], mCol1 = tier === 3 ? [140, 40, 255] : [255, 60, 10];
+          windUp(items.find(m => m.big).t0);
           await tween(2050, (k) => {
             const now = k * 2050;
             for (const m of items) {
@@ -4114,6 +4136,7 @@ async function runShowdown(res) {
             if (Math.random() < 0.7) E.burst(F.x - mv * 22, wy, 1, { spd: [10, 70], life: [300, 640], s: [3, 6], col: [215, 240, 255], col1: [100, 170, 235], g: 140, add: false, up: 90 });
           });
           await wait(240);
+          windUp(300 + 340); // fin submerges before the breach
           await tween(300, (k) => { F.dy = k * 46; F.a = 1 - k; });
           E.burst(F.x, wy, 12 + tier * 4, { spd: [20, 100], life: [500, 900], s: [4, 8], col: [215, 240, 255], col1: [100, 170, 235], g: -60, add: false, up: 0 });
           await wait(340);
@@ -4221,6 +4244,7 @@ async function runShowdown(res) {
           });
           NJ.a = 0;
           E.freeze(60); SND.play('beep');
+          windUp(60 + 620); // lock-on freeze and targeting ring
           await tween(620, (k) => { setDim(0.82 + 0.12 * k); RET.r = 90 - 12 * Math.sin(k * 18); const q = stars[Math.floor(rnd(0, N))].px; if (q && Math.random() < 0.5) E.burst(q.x, q.y, 1, { spd: [10, 50], life: [200, 400], s: [3, 6], col: [255, 255, 255], col1: tier === 3 ? [190, 120, 255] : [150, 190, 255], g: 0 }); });
           const now2 = E.now() - st0;
           for (const s2 of stars) { s2.from = ringPos(s2, now2); s2.go = now2; s2.state = 2; }
@@ -4251,11 +4275,12 @@ async function runShowdown(res) {
           const dropBH = tileLayer((g) => { if (BH.r < 2) return; paintBlackHole(g, T.x, T.y, BH.r, BH.rot, BH.a, tier); });
           await tween(650, (k) => { BH.r = maxR * ease(k); BH.rot += 0.05 + (tier - 1) * 0.02; });
           try { tTile.animate([{ transform: 'none' }, { transform: 'scale(.94) rotate(-3deg)', offset: .25 }, { transform: 'scale(.82) rotate(4deg)', offset: .6 }, { transform: 'scale(.56) rotate(-10deg)', opacity: .5 }], { duration: 950, easing: 'ease-in' }); } catch {}
-          await tween(950, (k) => {
+          await chargeTween(950, (k) => {
             BH.rot += 0.07 + k * (0.1 + tier * 0.03); BH.r = maxR + (4 + tier) * Math.sin(k * 22);
             for (let i = 0; i < 2 + tier * 2; i++) { const a = rnd(0, 6.283), r0 = rnd(140, 260 + tier * 30), x = T.x + Math.cos(a) * r0, y = T.y + Math.sin(a) * r0 * 0.8; E.emit({ x, y, vx: -Math.cos(a) * r0 / 0.42, vy: -Math.sin(a) * r0 * 0.8 / 0.42, life: 440, s: 6 + tier, s1: 1, col: tier === 3 ? [160, 240, 255] : tier === 2 ? [255, 165, 220] : [225, 175, 255], col1: [110, 50, 200], drag: 1 }); }
             if (tier === 3 && Math.random() < 0.25) E.bolt(T.x, T.y, T.x + rnd(-160, 160), T.y + rnd(-160, 160), { w: 4, ms: 160, branches: 2, col: [185, 235, 255] });
           });
+          SND.play('whoosh');
           await tween(220, (k) => { BH.r = (maxR + 4) * (1 - k * k); });
           E.freeze(tier === 3 ? 130 : 100); flash(tier === 3 ? '#d8f4ff' : '#e3c4ff', tier === 3 ? 0.68 : 0.55, 440);
           E.burst(T.x, T.y, 46 + tier * 16, { spd: [140, 560], life: [500, 1150], s: [6, 18], col: tier === 3 ? [190, 245, 255] : [235, 200, 255], col1: [100, 40, 200], g: 80 });
@@ -4272,12 +4297,13 @@ async function runShowdown(res) {
           const y0 = Math.min(H*.62,250), yHit = T.y - 24;
           // Wind up into the centre, hang, then swing from the far shoulder.
           const side = T.x < W/2 ? 1 : -1;
-          await tween(580, k=>{
+          await chargeTween(580, k=>{
             const p=ease(k);
             Hm.x=W/2; Hm.y=-135+(y0+135)*p;
             Hm.rot=side*(160-52*p); Hm.s=hmScale*(.52+.54*p);
             Hm.glow=p;
           });
+          SND.play('whoosh');
           await tween(360,k=>{
             const p=k*k;
             Hm.x=W/2+(T.x-W/2)*p; Hm.y=y0+(yHit-y0)*p-85*Math.sin(p*Math.PI);
@@ -4371,6 +4397,7 @@ async function runShowdown(res) {
             BattleArt.gleam(g,len*.49,0,12+build*18,tint,t*.003);
             g.restore();
           });
+          windUp(760 + 220); // crystal growth and draw
           await tween(ti ? 410 : 760,k=>{ build=k; });
           await tween(220,k=>{ pull=ease(k); });
           if (!ti) scene?.reveal(.24);
@@ -4427,7 +4454,7 @@ async function runShowdown(res) {
           await tween(520, (k) => { C.off = 190 * (1 - ease(k)); C.spin = (1 - ease(k)) * 9; });
           const fuseXY = (gn) => { const fl = Math.cos(gn.ang) < 0 ? -1 : 1, lx = -10, ly = -46 * fl, ca = Math.cos(gn.ang), sa = Math.sin(gn.ang); return [gn.cx + lx * ca - ly * sa, cy - 4 + lx * sa + ly * ca]; };
           C.fuse = true;
-          await tween(580, () => { for (const gn of guns) { const [fx, fy] = fuseXY(gn); E.burst(fx, fy, 2, { spd: [30, 140], life: [200, 420], s: [3, 6], col: [255, 240, 170], col1: tier === 3 ? [160, 80, 255] : [255, 110, 30], g: 120 }); } });
+          await chargeTween(580, () => { for (const gn of guns) { const [fx, fy] = fuseXY(gn); E.burst(fx, fy, 2, { spd: [30, 140], life: [200, 420], s: [3, 6], col: [255, 240, 170], col1: tier === 3 ? [160, 80, 255] : [255, 110, 30], g: 120 }); } });
           C.fuse = false;
           const fireVolley = async (rSize, isFinal) => {
             const shotBalls = guns.map((gn) => {
@@ -4506,7 +4533,7 @@ async function runShowdown(res) {
           U.lock = 1; SND.play('chime'); { const cb = cardBox(); E.ring(cb.left + cb.width / 2, cb.bottom, 150 + tier * 25, tier === 3 ? [160, 235, 255] : [160, 255, 215], 520, 4 + tier); }
           const liftGlow = tier === 3 ? '#c084ff' : tier === 2 ? '#ffb84d' : '#7dffc8';
           try { tTile.animate([{ transform: 'none', filter: 'none' }, { transform: 'translateY(-30px) rotate(-4deg)', filter: `brightness(1.3) drop-shadow(0 0 16px ${liftGlow})`, offset: .2 }, { transform: 'translateY(-54px) rotate(6deg)', filter: `brightness(1.5) drop-shadow(0 0 28px ${liftGlow})`, offset: .6 }, { transform: 'translateY(-48px) rotate(-5deg)', filter: `brightness(1.65) drop-shadow(0 0 34px ${liftGlow})` }], { duration: 1100, easing: 'ease-in-out' }); } catch {}
-          await tween(1100, (k) => {
+          await chargeTween(1100, (k) => {
             U.dx = U.x + Math.sin(k * 20) * 6; U.dy = uy + Math.sin(k * 13) * 5; U.ch = Math.max(0, (k - 0.35) / 0.65);
             for (let i = 0; i < 2 + tier; i++) { const cb = cardBox(), a = rnd(0, 6.283), rr = cb.width * rnd(0.35, 0.6), cx2 = cb.left + cb.width / 2, cy2 = cb.bottom - 6; E.emit({ x: cx2 + Math.cos(a) * rr, y: cy2 + rnd(-6, 6), vx: -Math.sin(a) * 160, vy: -rnd(160, 340), g: 0, life: rnd(500, 900), s: rnd(3, 7), s1: 1, col: tier === 3 ? [210, 180, 255] : tier === 2 ? [255, 225, 140] : [210, 255, 235], col1: tier === 3 ? [90, 225, 255] : tier === 2 ? [255, 100, 35] : [60, 230, 160], drag: 0.99 }); }
             if (k > 0.55 && Math.random() < 0.55) { const cb = cardBox(); E.bolt(U.dx + rnd(-40, 40), U.dy + 30, cb.left + rnd(0, cb.width), cb.top + rnd(0, cb.height), { w: 3 + tier, ms: 140, branches: 1, col: tier === 3 ? [160, 235, 255] : tier === 2 ? [255, 200, 90] : [150, 255, 210] }); }
@@ -4575,7 +4602,7 @@ async function runShowdown(res) {
           SND.play('swoop');
           const cf0 = tier === 3 ? [255, 210, 255] : tier === 2 ? [175, 245, 255] : [255, 235, 140];
           const cf1 = tier === 3 ? [160, 45, 255] : tier === 2 ? [40, 120, 255] : [200, 40, 0];
-          await tween(1700, (k) => {
+          await chargeTween(1700, (k) => {
             const e = Math.pow(k, 1.7); cm.k = k;
             const x = sx + (T.x - sx) * e, y = sy + (T.y - sy) * e;
             cm.x = x; cm.y = y; cm.s = 0.5 + 0.9 * e; cm.a = Math.min(1, k * 5);
@@ -4609,6 +4636,7 @@ async function runShowdown(res) {
     { const y = window.scrollY; if (app) { app.style.transform = ''; } if (st) render(); window.scrollTo(0, y); }   // show the verdict chip and the results list, staying where we are
   } catch (err) {
     console.error('showdown', err);
+    SND.stop();
     if (E) E.stop(); releaseAll(); document.querySelector('.atkfx')?.remove(); const a = document.getElementById('app'); if (a) { a.style.transform = ''; a.style.transformOrigin = ''; } if (st) render();
   }
 }
