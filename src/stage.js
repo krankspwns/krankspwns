@@ -414,8 +414,9 @@ function stagePanel(active) {
     if ((res.hitIds || []).includes(st.meId) && !hitSeen.has(hk)) { hitSeen.add(hk); setTimeout(() => SND.play('chime'), 350); }
   } else if (isCurrent) {
     const drinkWait = lateDrinkPending() || (drinkPendingRow() >= 0 && drinkPendingRow() < row);
+    const docked = arena && isLandscape();
     control = el('div', { class: 'stcontrol' },
-      st.isHost ? nrSheen(el('button', { class: 'big nrbtn', disabled: drinkWait || pending > 0, onclick: (event) => { event.currentTarget.disabled = true; event.currentTarget.setAttribute('aria-busy', 'true'); act('flipRowAll', { row, up: true }); } }, drinkWait ? t('drinkHold') : t('stageHost', { n: row + 1 }))) : el('div', { class: 'swait' }, el('span', { class: 'dot' }), drinkWait ? t('drinkHold') : t('stageWaitHost')),
+      st.isHost ? nrSheen(el('button', { class: docked ? 'big ar-open' : 'big nrbtn', disabled: drinkWait || pending > 0, onclick: (event) => { event.currentTarget.disabled = true; event.currentTarget.setAttribute('aria-busy', 'true'); act('flipRowAll', { row, up: true }); } }, docked && !drinkWait ? icon('eye', 16, 'mono') : '', drinkWait ? t('drinkHold') : t(docked ? 'stageHostDock' : 'stageHost', { n: row + 1 }))) : el('div', { class: 'swait' }, el('span', { class: 'dot' }), drinkWait ? t('drinkHold') : t('stageWaitHost')),
       el('div', { class: 'scount' }, t('openedN', { n: openedN, total: active.length })),
       );
   }

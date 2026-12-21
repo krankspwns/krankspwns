@@ -202,6 +202,16 @@ test('opponents keep their own backs, faces and damaged cards in both battle vie
     await expect(hand('p1').locator('.back')).toHaveCSS('background-image', /viper\.svg/);
     await expect(hand('p2').locator('.card')).toHaveCount(3);
     await expect(hand('p2').locator('[data-cc-deck]')).toHaveCount(0);
+    if (table) {
+      await page.locator('.arwhole').tap();
+      const boards = page.locator('.arwhole-ov .arwb');
+      await expect(boards.nth(0).locator('.card[data-cc-deck=lotus]')).toHaveCount(7);
+      await expect(boards.nth(1).locator('.back[data-cc-deck=viper]')).toHaveCount(1);
+      await expect(boards.nth(2).locator('[data-cc-deck]')).toHaveCount(0);
+      await expect(boards.nth(0).locator('.ixr').first()).toBeVisible();
+      await expect(boards.nth(1).locator('.card:not(.back)').first()).toHaveCSS('background-image', /viper\.svg/);
+      await page.locator('.arwclose').tap();
+    }
   }
   expect(await page.evaluate(() => tornCard('8H', false, null, 0, 'shark', 'left', 'p1')
     .querySelector('.card').dataset.ccDeck)).toBe('viper');

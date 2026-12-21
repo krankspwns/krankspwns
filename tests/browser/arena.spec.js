@@ -206,12 +206,16 @@ test('animated table on a landscape phone fills the screen with its controls ins
   const arena = page.locator('.stage.arland .arena.docked');
   await expect(arena).toBeVisible();
   await expect.poll(() => page.evaluate(() => Math.round(document.querySelector('.stage.arland').getBoundingClientRect().top))).toBeLessThanOrEqual(1);
-  const box = await arena.boundingBox();
+  // Bot flips replace the table. Measure the whole layout in the same frame.
+  const selectors = ['.arbar .arexit', '.ardock .stcontrol button.big', '.ardock .armybtn', '.ardock .arwhole', '.arbar .arrule', '.arbar .sdots', '.arbar .armode-btn'];
+  const { box, controls } = await arena.evaluate((table, selectors) => ({
+    box: table.getBoundingClientRect().toJSON(),
+    controls: Object.fromEntries(selectors.map(sel => [sel, table.querySelector(sel)?.getBoundingClientRect().toJSON()])),
+  }), selectors);
   expect(box.width).toBeGreaterThan(655);
   expect(box.y + box.height).toBeLessThanOrEqual(376);
-  // the host's button, the table tools, the row pill and the view switch all sit inside the table with clear breathing room below the top rim
-  for (const sel of ['.arbar .arexit', '.ardock .stcontrol button.big', '.ardock .armybtn', '.ardock .arwhole', '.arbar .arrule', '.arbar .sdots', '.arbar .armode-btn']) {
-    const b = await arena.locator(sel).boundingBox();
+  for (const sel of selectors) {
+    const b = controls[sel];
     expect(b, sel).toBeTruthy();
     expect(b.x >= box.x && b.y >= box.y && b.x + b.width <= box.x + box.width && b.y + b.height <= box.y + box.height, sel).toBe(true);
     if (sel.startsWith('.arbar ')) expect(b.y - box.y, sel + ' top clearance').toBeGreaterThanOrEqual(12);
@@ -241,6 +245,14 @@ test('animated table on a landscape phone fills the screen with its controls ins
   await page.keyboard.press('Escape');
   await expect(dlg).toHaveCount(0);
 
+  const open = controls['.ardock .stcontrol button.big'];
+  const rows = controls['.ardock .armybtn'];
+  const whole = controls['.ardock .arwhole'];
+  expect(open.y + open.height).toBeLessThanOrEqual(rows.y);
+  expect(rows.y).toBe(whole.y);
+  expect(rows.width).toBeCloseTo(whole.width, 0);
+  expect(open.x).toBeCloseTo(rows.x, 0);
+  expect(open.x + open.width).toBeCloseTo(whole.x + whole.width, 0);
   // "My 4 rows" opens as a bottom-left card tray clear of the top bar and opponent seats
   await arena.locator('.ardock .armybtn').click();
   const rowsBox = await arena.locator('.armyrows').boundingBox();
