@@ -233,6 +233,8 @@ test('animated table on a landscape phone fills the screen with its controls ins
   await expect(page.getByRole('alertdialog')).toHaveCount(0);
   await expect(arena).toBeVisible();
   // your own cards sit in the middle of the table
+  // the table can redraw while settling: wait until the hand is showing before measuring it
+  await expect(arena.locator('.arhand')).toBeVisible();
   const hand = await arena.locator('.arhand').boundingBox();
   expect(Math.abs(hand.x + hand.width / 2 - (box.x + box.width / 2))).toBeLessThan(12);
   // the row pill is no taller than the row numbers beside it
