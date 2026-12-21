@@ -30,7 +30,7 @@ module.exports = function buildSharedArt(root) {
   if (start < 0 || end <= start || !shop || !gift || !users || !guide || !settingsArt || Object.values(roomIcons).some(value=>!value)) throw Error('Shared artwork sources changed; update build-shared-art.js.');
   const out = `// Generated from src/avatars.js, src/icons.js and src/settings.js. Do not edit.\n(() => {\n'use strict';\n${source.slice(start,end)}\n${source.slice(giftStart,giftEnd)}\nconst LINE_ICONS = {${lineIcons}};
 const SOUND_ICONS = {${soundIcons}};
-const TOOLS = {${Object.entries(roomIcons).map(([key,value])=>JSON.stringify(key)+':'+value).join(',')},settings:${settingsArt},guide:${guide},shop:${shop}, gift:${gift}, players:${users}, profile:'<circle cx="16" cy="10" r="6" fill="#8fd3ff"/><path d="M4 29v-3a12 12 0 0124 0v3z" fill="#6b8cff"/><path d="M11 8q1-3 5-3" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/>'};
+const TOOLS = {${Object.entries(roomIcons).map(([key,value])=>JSON.stringify(key)+':'+value).join(',')},settings:${settingsArt},guide:${guide},shop:${shop}, gift:${gift}, players:${users}};
 let uid=0;
 function unique(html) {
   const suffix='shared-av-'+(++uid);
@@ -51,7 +51,18 @@ function icon(key,size=17) {
 function gift(key,size=40) {
   const n=svg(GIFT_SVG[key]||'');n.classList.add('pf-gift');n.style.width=n.style.height=size+'px';return n;
 }
-window.AvatarArt={gift,icon,el:avatar,free:AVATAR_KEYS,has:key=>AVATARS.has(key),keys:[...AVATARS],tool:key=>svg(TOOLS[key]||TOOLS.profile,32)};
+function tool(key) {
+  if (TOOLS[key]) return svg(TOOLS[key],32);
+  const portrait = document.createElement('img');
+  portrait.className = 'pf-art';
+  portrait.alt = '';
+  portrait.draggable = false;
+  portrait.style.objectFit = 'contain';
+  portrait.style.borderRadius = '50%';
+  portrait.src = '/avatars/guest-profile.webp';
+  return portrait;
+}
+window.AvatarArt={gift,icon,el:avatar,free:AVATAR_KEYS,has:key=>AVATARS.has(key),keys:[...AVATARS],tool};
 })();\n`;
   fs.writeFileSync(path.join(root,'public/avatar-art.js'),out);
 };
