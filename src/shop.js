@@ -91,14 +91,14 @@ function renderShop() {
     note = t('shopAccNote');
     items = Object.keys(pr.acc).sort((a, b) => pr.acc[a] - pr.acc[b]).map((k) => {
       const own = w.owned.acc.includes(k), worn = me.acc === k;
-      return card(own, Platform.previewButton(avatarEl(me.avatar, 54, '', k, me.bd), me.avatar, k), t('acc_' + k), own ? (worn ? t('shopWearing') : t('shopOwned')) : pr.acc[k] === null ? t('shopImmortal') : t('wpN', { n: pr.acc[k] }),
+      return card(own, Platform.previewButton(avatarEl(me.avatar, 54, '', k, me.bd), me.avatar, k), t('acc_' + k), own ? (worn ? t('shopWearing') : t('shopOwned')) : pr.acc[k] === null ? t(Platform.royalTier('acc', k) === 'legendary' ? 'shopLegend' : 'shopImmortal') : t('wpN', { n: pr.acc[k] }),
         own ? equip('acc', k, worn, true) : buy('acc', k, pr.acc[k]), 'acc:' + k);
     });
   } else if (shopTab === 'bd') {
     note = t('shopBdNote');
     items = [...BORDERS].sort((a, b) => pr.bd[a] - pr.bd[b]).map((k) => {
       const own = w.owned.bd.includes(k), worn = me.bd === k;
-      return card(own, avatarEl(me.avatar, 54, '', me.acc, k), t('bd_' + k), own ? (worn ? t('shopWearing') : t('shopOwned')) : pr.bd[k] === null ? t('shopImmortal') : t('wpN', { n: pr.bd[k] }),
+      return card(own, avatarEl(me.avatar, 54, '', me.acc, k), t('bd_' + k), own ? (worn ? t('shopWearing') : t('shopOwned')) : pr.bd[k] === null ? t(Platform.royalTier('bd', k) === 'legendary' ? 'shopLegend' : 'shopImmortal') : t('wpN', { n: pr.bd[k] }),
         own ? equip('bd', k, worn, true) : buy('bd', k, pr.bd[k]), 'bd:' + k);
     });
   } else if (shopTab === 'av') {

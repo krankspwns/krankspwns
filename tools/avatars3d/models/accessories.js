@@ -207,7 +207,7 @@ function buildAccFlower() {
 function regalia(id, name, color) {
   return wrapAccessory(id, name, 'AccessorySocket', b => {
     const metal = b.addMaterial({name:'Gilded',color:'#ffcf6a',metallic:.52,roughness:.21});
-    const crystal = b.addMaterial({name:'Crystal',color,emissive:color,emissiveIntensity:.47,roughness:.14});
+    const crystal = b.addMaterial({name:'Crystal',color,emissive:color,emissiveIntensity:.16,metallic:.32,roughness:.19});
     const light = b.addMaterial({name:'Pearl',color:'#fff2ce',emissive:'#ffe9c0',emissiveIntensity:.64});
     const gold = [], gems = [], pearls = [];
     const ring = (r,y,w) => transformMesh(makeTorus({R:r,r:w,segU:32,segV:8}),{pos:[0,y,0]});
@@ -221,21 +221,64 @@ function regalia(id, name, color) {
       const a = Math.PI*i/6;
       pearls.push(jewel(.2*Math.sin(a),y,.2*Math.cos(a),.01));
     }
-    if(id==='suncrest') {
-      for(let i=-3;i<=3;i++) {
-        const x = Math.sin(i*.42)*.18, z = Math.cos(i*.42)*.18, h = i%2 ? .092 : .147;
-        gold.push(plume(x,y,z,h,.075,-i*.15));
-        gems.push(jewel(x+h*Math.sin(i*.15), y+h*Math.cos(i*.15), z, .023));
+    if (id === 'firewing') {
+      for (const side of [-1,1]) for (let i=0;i<3;i++) {
+        const angle = -side*(.42+i*.45);
+        gems.push(plume(side*.123,y,.122,.207-i*.021,.068,angle,side*.035));
+        gold.push(plume(side*.123,y,.143,.162-i*.02,.018,angle,side*.032));
+      }
+    } else if (id === 'icecrown') {
+      for (let i=-2;i<=2;i++) {
+        const h = .085-.019*Math.abs(i), z = .15-.036*Math.abs(i);
+        gems.push(jewel(i*.081,y+h,z,h*.78));
+        pearls.push(jewel(i*.081,y+h,z+h*.57,h*.31));
+      }
+    } else if (id === 'laurel') {
+      for (const side of [-1,1]) for (let i=0;i<5;i++) {
+        const angle=.29+i*.34;
+        const x=side*.19*Math.sin(angle), z=.19*Math.cos(angle);
+        gems.push(plume(x,y,z,.101,.06,-side*.88));
+        gold.push(plume(x,y,z,.122,.04,-side*.17));
+      }
+    } else if(id==='suncrest') {
+      // Fluted gold mount, twin ruby bands and individually set sun rays.
+      gold.push(ring(.19,y+.055,.014),ring(.195,y-.025,.012));
+      gems.push(ring(.19,y+.035,.016));
+      for (let i=0;i<12;i++) {
+        const angle=i*Math.PI/6, x=.18*Math.sin(angle), z=.18*Math.cos(angle);
+        const h=i%2 ? .121 : .184;
+        gold.push(plume(x,y+.03,z,h,.064,0));
+        gems.push(jewel(x,y+h+.018,z,.025));
+        pearls.push(jewel(x*1.12,y+.063,z*1.12,.015));
+      }
+      for (const side of [-1,1]) for(let i=0;i<3;i++) {
+        gold.push(plume(side*.155,y+.007,.095,.203-i*.025,.047,-side*(.53+i*.42)));
       }
     } else if(id==='aureole') {
-      pearls.push(ring(.143,y+.037,.008));
-      for(const side of [-1,1]) for(let j=0;j<3;j++)
-        gems.push(plume(side*.127,y,.14,.18-j*.027,.047,-side*(.71+j*.37)));
+      // Inclined orbital rings surround the layered crystal feathers.
+      gold.push(transformMesh(ring(.243,0,.009),{pos:[0,y+.053,0],rot:[.31,0,0]}));
+      pearls.push(ring(.153,y+.07,.009));
+      for(const side of [-1,1]) for(let j=0;j<4;j++) {
+        const angle=-side*(.45+j*.435), len=.24-j*.03;
+        gold.push(plume(side*.127,y,.12,len+.022,.056,angle));
+        gems.push(plume(side*.127,y,.146,len,.047,angle));
+        pearls.push(plume(side*.127,y,.164,len*.84,.012,angle));
+      }
+      gems.push(jewel(0,y+.094,0,.056));
     } else {
+      // Curved sea-glass horns with a gold spine and three inset scales.
       for(const side of [-1,1]) {
-        gems.push(plume(side*.156,y,0,.237,.109,-side*.3,side*.08));
-        gold.push(plume(side*.156,y,.025,.19,.031,-side*.3,side*.07));
-        for(let j=0;j<3;j++) gems.push(plume(side*.088,y,.17,.147-j*.02,.045,-side*(.5+j*.39)));
+        const path=[[.148,.01,.06],[.235,.072,.073],[.294,.178,.041],[.281,.279,-.045]];
+        const horn=(dz,r) => makeTube({points:path.map(([x,h,z])=>[side*x,y+h,z+dz]),
+          segL:18,segR:9,radiusFn:t=>[r*(1-t)+.001,r*(1-t)+.001]});
+        gems.push(horn(0,.091));
+        gold.push(makeTube({points:path.map(([x,h,z],i)=>[side*x,y+h,z+.084*(1-i/3)]),
+          segL:18,segR:6,radiusFn:t=>[.017*(1-t)+.001,.017*(1-t)+.001]}));
+        for(let j=0;j<3;j++) {
+          gold.push(plume(side*.056,y,.16,.175-j*.022,.05,-side*(.35+j*.47)));
+          gems.push(plume(side*.056,y,.181,.15-j*.022,.036,-side*(.35+j*.47)));
+          pearls.push(jewel(side*(.153+j*.045),y+.025+j*.039,.153-j*.009,.013));
+        }
       }
     }
     gold.push(jewel(0,y+.016,.208,.05));
@@ -247,6 +290,9 @@ function regalia(id, name, color) {
 const ACCESSORY_BUILDERS = [
   buildAccHat, buildAccShades, buildAccCrown, buildAccHeadphones,
   buildAccHalo, buildAccMustache, buildAccHorns, buildAccFlower,
+  () => regalia('firewing','Flame Wings','#ff5024'),
+  () => regalia('icecrown','Frostspire','#49cfff'),
+  () => regalia('laurel','Jade Laurel','#15d486'),
   () => regalia('suncrest','Sun Crest','#ff2354'),
   () => regalia('aureole','Aureole','#c792ff'),
   () => regalia('tidehorns','Tide Horns','#19ffcc'),

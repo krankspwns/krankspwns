@@ -32,6 +32,13 @@ for (const id of expectedAvatars) {
   const portrait = fs.readFileSync(path.join(AV_DIR, '../../avatars/chibi', id + '.webp'));
   assert.strictEqual(portrait.toString('ascii', 8, 12), 'WEBP', `Invalid portrait for ${id}`);
   assert(portrait.length < 32 * 1024, `Oversized portrait for ${id}`);
+  for (const tier of Object.values(catalog.royalTiers)) {
+    for (const acc of tier.acc) {
+      const equipped = fs.readFileSync(path.join(AV_DIR, '../../avatars/chibi', id + '-' + acc + '.webp'));
+      assert.strictEqual(equipped.toString('ascii', 8, 12), 'WEBP');
+      assert(!equipped.equals(portrait) && equipped.length < 32768, 'Invalid gear portrait ' + id + '/' + acc);
+    }
+  }
   assert(stats.triangles > 3000, `Avatar "${id}" mesh too sparse (${stats.triangles} tris)`);
   assert.deepStrictEqual(stats.animations, ['Idle', 'Walk', 'Jump', 'Celebrate'], `Avatar "${id}" missing standard animations`);
 }

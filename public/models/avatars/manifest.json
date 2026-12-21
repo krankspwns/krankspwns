@@ -1039,40 +1039,76 @@
       "bytes": 57628
     },
     {
-      "id": "suncrest",
-      "name": "Sun Crest",
+      "id": "firewing",
+      "name": "Flame Wings",
       "socket": "AccessorySocket",
-      "file": "/models/accessories/suncrest.glb",
-      "triangles": 2032,
+      "file": "/models/accessories/firewing.glb",
+      "triangles": 2488,
       "nodes": 2,
       "materials": 3,
       "textures": 0,
       "animations": [],
-      "bytes": 74228
+      "bytes": 80104
+    },
+    {
+      "id": "icecrown",
+      "name": "Frostspire",
+      "socket": "AccessorySocket",
+      "file": "/models/accessories/icecrown.glb",
+      "triangles": 1312,
+      "nodes": 2,
+      "materials": 3,
+      "textures": 0,
+      "animations": [],
+      "bytes": 57684
+    },
+    {
+      "id": "laurel",
+      "name": "Jade Laurel",
+      "socket": "AccessorySocket",
+      "file": "/models/accessories/laurel.glb",
+      "triangles": 3352,
+      "nodes": 2,
+      "materials": 3,
+      "textures": 0,
+      "animations": [],
+      "bytes": 103244
+    },
+    {
+      "id": "suncrest",
+      "name": "Sun Crest",
+      "socket": "AccessorySocket",
+      "file": "/models/accessories/suncrest.glb",
+      "triangles": 4960,
+      "nodes": 2,
+      "materials": 3,
+      "textures": 0,
+      "animations": [],
+      "bytes": 164560
     },
     {
       "id": "aureole",
       "name": "Aureole",
       "socket": "AccessorySocket",
       "file": "/models/accessories/aureole.glb",
-      "triangles": 2352,
+      "triangles": 4820,
       "nodes": 2,
       "materials": 3,
       "textures": 0,
       "animations": [],
-      "bytes": 75340
+      "bytes": 141140
     },
     {
       "id": "tidehorns",
       "name": "Tide Horns",
       "socket": "AccessorySocket",
       "file": "/models/accessories/tidehorns.glb",
-      "triangles": 2272,
+      "triangles": 3700,
       "nodes": 2,
       "materials": 3,
       "textures": 0,
       "animations": [],
-      "bytes": 74324
+      "bytes": 115232
     }
   ]
 }

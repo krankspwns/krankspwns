@@ -59,6 +59,13 @@ export async function character(id, acc = '') {
 export function fitAccessory(g, id, info, extra) {
   const anchor = g.scene.getObjectByName(info.socket);
   anchor.add(extra.scene);
+  if (['suncrest','aureole','tidehorns','firewing','icecrown','laurel'].includes(info.id)) {
+    const height = { lotus:.085, chronarch:-.036, samurai:-.044, fox:-.045, sunfox:-.037, cat:-.064,
+      ghost:-.247, frog:.026, ninja:-.082, wizard:.057 };
+    extra.scene.position.set(0, height[id] ?? -.033, id === 'lotus' ? .159 : .056);
+    extra.scene.scale.setScalar(1.12);
+    extra.scene.rotation.x = .11;
+  }
   if (info.socket === 'Head') {
     if (id === 'samurai') {
       extra.scene.scale.setScalar(1.24);
@@ -75,6 +82,38 @@ export function fitAccessory(g, id, info, extra) {
       extra.scene.position.set(0, 0.09, -0.12);
     }
   }
+}
+
+// One small canvas for the selected piece. Keep the equipped WebP until the first frame.
+export async function inspectGear(dialog, key) {
+  const { scene } = await loadGLB(T, '/models/accessories/' + key + '.glb');
+  if (!dialog.open || !dialog.isConnected) return;
+  const canvas = document.createElement('canvas');
+  canvas.setAttribute('aria-hidden', 'true');
+  const view = studio(canvas, 320, 1.35);
+  view.scene.add(scene);
+  const bounds = new T.Box3().setFromObject(scene, true);
+  const center = bounds.getCenter(new T.Vector3());
+  const span = bounds.getSize(new T.Vector3()).x * 1.09;
+  view.frame(0, center.y, span, .34);
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches || document.body.matches('.calm,.autocalm');
+  let handle, last = 0;
+  const start = performance.now();
+  function frame(now) {
+    if (!dialog.open || !dialog.isConnected) return;
+    if (!last || now - last >= 1000 / 30) {
+      scene.rotation.y = -.33 + (now - start) * .00085;
+      view.draw();
+      last = now;
+    }
+    if (!still) handle = requestAnimationFrame(frame);
+  }
+  dialog.addEventListener('close', () => {
+    cancelAnimationFrame(handle);
+    view.dispose();
+  }, {once:true});
+  frame(start);
+  dialog.querySelector('.pf-buy-art').replaceChildren(canvas);
 }
 
 // Both standalone viewers orbit the origin. Leave space for high ears, hats and jumps.

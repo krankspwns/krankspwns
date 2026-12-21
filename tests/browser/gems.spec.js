@@ -2,6 +2,11 @@ const { test, expect } = require('@playwright/test');
 const { catalog } = require('../../lib/gems');
 const C = require('../../lib/catalog');
 
+test.use({ launchOptions: {
+  executablePath: process.env.CHROMIUM_PATH || undefined,
+  args: ['--enable-unsafe-swiftshader'],
+} });
+
 test('Immortal uses Royals with confirmation and keeps the selection in the account shop', async ({ page }, info) => {
   const account = { id: 'member', ...C.emptyWallet(25), gems: 500, eq: { av:'fox' } };
   const calls = [];
@@ -30,6 +35,16 @@ test('Immortal uses Royals with confirmation and keeps the selection in the acco
   await page.locator('.pf-gems .pf-box').screenshot({path:info.outputPath('decks.png')});
   const item = panel.locator('.pf-immortal').filter({hasText:'Seraph'});
   await item.getByRole('button').click();
+  const review = panel.locator('dialog[open]');
+  await expect(review).toContainText('Balance after purchase · ♛ 400');
+  await page.screenshot({path:info.outputPath('review.png')});
+  await page.keyboard.press('Escape');
+  await expect(review).toHaveCount(0);
+  await expect(item.getByRole('button')).toBeFocused();
+  await item.getByRole('button').click();
+  await review.getByRole('button',{name:'Cancel'}).click();
+  await expect(review).toHaveCount(0);
+  await item.getByRole('button').click();
   expect(calls).toEqual([]);
   await panel.getByRole('button',{name:/Confirm/}).click();
   await expect(panel.locator('.pf-gem-wallet')).toContainText('400 Royals');
@@ -51,7 +66,23 @@ test('Immortal uses Royals with confirmation and keeps the selection in the acco
     }
     await page.locator('.pf-gems .pf-box').screenshot({path:info.outputPath(category+'.png')});
   }
+  for (const id of ['suncrest','aureole','tidehorns']) {
+    const card = panel.locator(`[data-regalia=${id}]`);
+    await expect(card.locator('image')).toHaveAttribute('href','/avatars/chibi/fox-'+id+'.webp');
+    await card.getByRole('button',{name:/100/}).click();
+    await expect(review.locator('canvas')).toBeVisible();
+    await page.screenshot({path:info.outputPath(id+'.png')});
+    await review.getByRole('button',{name:'Cancel'}).click();
+  }
+  expect(calls).toEqual(['gemBuy','equip']);
   await panel.getByRole('button',{name:'Legendary'}).click();
+  for (const category of ['Gear','Borders']) {
+    await panel.getByRole('button',{name:category,exact:true}).click();
+    await expect(panel.locator('.pf-immortal')).toHaveCount(3);
+    await expect(panel.getByRole('button',{name:'♛ 50',exact:true})).toHaveCount(3);
+    await page.locator('.pf-gems .pf-box').screenshot({path:info.outputPath('Legendary'+category+'.png')});
+  }
+  await panel.getByRole('button',{name:'Avatars'}).click();
   await expect(panel.locator('.pf-immortal')).toHaveCount(7);
   const warrior = panel.locator('[data-regalia=samurai]');
   await warrior.getByRole('button',{name:/200/}).click();
@@ -64,6 +95,12 @@ test('Immortal uses Royals with confirmation and keeps the selection in the acco
   for (const [width,height] of [[320,640],[844,390]]) {
     await page.setViewportSize({width,height});
     expect(await panel.evaluate(n=>n.scrollWidth <= n.clientWidth + 1)).toBe(true);
+    await panel.getByRole('button',{name:'Gear',exact:true}).click();
+    await panel.locator('[data-regalia=laurel]').getByRole('button',{name:/50/}).click();
+    await expect(review).toContainText('Balance after purchase · ♛ 150');
+    await expect(review.getByRole('button',{name:'Confirm'})).toBeInViewport();
+    await page.screenshot({path:info.outputPath('review-'+width+'.png')});
+    await review.getByRole('button',{name:'Cancel'}).click();
   }
 });
 
@@ -80,7 +117,7 @@ test('a guest can browse Immortal from the room shop without paying', async ({pa
   await expect(page.locator('[data-regalia=samurai] [aria-pressed=true]')).toBeVisible();
   await page.locator('.pf-gem-view').getByRole('button',{name:'Immortal'}).click();
   await page.locator('[data-regalia=sunfox] button').last().click();
-  await expect(page.locator('.pf-gem-view').getByRole('button',{name:'Sign in'})).toBeVisible();
+  await expect(page.locator('dialog[open]').getByRole('button',{name:'Sign in'})).toBeVisible();
   await expect(page.locator('.pf-packs button:enabled')).toHaveCount(0);
 });
 

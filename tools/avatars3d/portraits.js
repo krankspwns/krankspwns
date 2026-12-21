@@ -5,6 +5,7 @@ const { chromium } = require('@playwright/test');
 const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '../../public');
+const { royalTiers } = require('../../lib/catalog');
 const { avatars } = require('../../public/models/avatars/manifest.json');
 const destination = path.join(root, 'avatars/chibi');
 async function main() {
@@ -18,11 +19,12 @@ async function main() {
     await page.route('**/*', (route) => {
       const file = new URL(route.request().url()).pathname;
       if (file === '/') return route.fulfill({ contentType: 'text/html', body: '<!doctype html><canvas></canvas>' });
-      if (!/^\/(avatars3d|vendor|models\/avatars)\/[\w.-]+\.(js|glb)$/.test(file)) return route.abort();
+      if (file !== '/models/avatars/manifest.json' && !/^\/(avatars3d|vendor|models\/(avatars|accessories))\/[\w.-]+\.(js|glb)$/.test(file)) return route.abort();
       return route.fulfill({ path: path.join(root, file) });
     });
     await page.goto('http://avatars.local/');
     await page.evaluate(async () => {
+      const { Box3 } = await import('/vendor/three-0.170.0.module.min.js');
       const { studio, character } = await import('/avatars3d/studio.js');
       const canvas = document.querySelector('canvas'),
         view = studio(canvas, 512);
@@ -51,11 +53,18 @@ async function main() {
         moonwolf: [0.92, 1.03],
         thundertiger: [0.885, 1.014],
       };
-      window.portrait = async ({ id, tier }) => {
-        const { scene } = await character(id);
+      window.portrait = async ({ id, tier, acc }) => {
+        const { scene } = await character(id, acc);
         view.scene.add(scene);
         const [y, w] = crops[id] || [0.827, 0.948];
-        view.frame(0, y, w, 0.035);
+        // Include the full headpiece inside the circular portrait without shrinking the face more than needed.
+        if (acc) {
+          scene.rotation.y = .12;
+          scene.updateMatrixWorld(true);
+          const bounds = new Box3().setFromObject(scene.getObjectByName('AccessorySocket'), true);
+          const span = Math.max(w, (bounds.max.y - y + .53*w) / .94);
+          view.frame(0, y + .5*span - .53*w, span, .105);
+        } else view.frame(0, y, w, 0.035);
         view.draw();
         const grad = ctx.createRadialGradient(113, 72, 4, 130, 128, 177);
         const colors =
@@ -82,9 +91,14 @@ async function main() {
         return tile.toDataURL('image/webp', 0.92).split(',')[1];
       };
     });
+    const pieces = Object.values(royalTiers).flatMap(tier => tier.acc);
     for (const avatar of avatars) {
-      const data = await page.evaluate((a) => window.portrait(a), avatar);
-      fs.writeFileSync(path.join(destination, avatar.id + '.webp'), Buffer.from(data, 'base64'));
+      if (process.argv.length > 2 && !process.argv.slice(2).includes(avatar.id)) continue;
+      for (const acc of ['', ...pieces]) {
+        const data = await page.evaluate(a => window.portrait(a), { ...avatar, acc });
+        const file = avatar.id + (acc ? '-' + acc : '') + '.webp';
+        fs.writeFileSync(path.join(destination, file), Buffer.from(data, 'base64'));
+      }
     }
   } finally {
     await browser.close();

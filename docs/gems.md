@@ -4,7 +4,7 @@ Legendary and Immortal items cost Royals. Players keep all previously unlocked i
 
 | Tier | Avatar | Border | Accessory | Deck | Table |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Legendary | 200 | — | — | 50 | 150 |
+| Legendary | 200 | 50 | 50 | 50 | 150 |
 | Immortal | 400 | 100 | 100 | 100 | 300 |
 
 Existing storage keys, API names and Stripe references retain the original `gems` identifier so balances and pending orders continue to work. Royals have no cash value, cannot be traded and do not affect gameplay. Only the account owner sees their balance. WP and gameplay rewards remain separate.

@@ -80,8 +80,9 @@ async function run() {
     }
   }
   const buyer = randomUUID();
-  await kv.set('acct:' + buyer, { id:buyer, ...C.emptyWallet(700), gems:1000, v:1 });
-  for (const [kind,key] of [['av','reaper'],['deck','eclipse'],['table','sovereign'],['bd','prism'],['acc','aureole'],['av','sunfox']]) {
+  await kv.set('acct:' + buyer, { id:buyer, ...C.emptyWallet(700), gems:1300, v:1 });
+  for (const [kind,key] of [['av','reaper'],['deck','eclipse'],['table','sovereign'],['bd','prism'],['acc','aureole'],['av','sunfox'],
+    ...C.royalTiers.legendary.acc.map(key => ['acc',key]), ...C.royalTiers.legendary.bd.map(key => ['bd',key])]) {
     await Gems.purchase(buyer,kind,key,randomUUID());
     assert.equal((await P.equip(buyer,kind,key,randomUUID())).eq[kind],key);
   }

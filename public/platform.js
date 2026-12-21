@@ -351,6 +351,12 @@
     leviathan: gemText('Leviathan', '深海巨兽', '深海巨獸'),
   });
   const itemNames = () => ({
+    ember:gemText('Ember','余烬','餘燼'),
+    frost:gemText('Glacier','冰川','冰川'),
+    jade:gemText('Jade','翡翠','翡翠'),
+    firewing:gemText('Flame Wings','焰翼','焰翼'),
+    icecrown:gemText('Frostspire','霜晶冠','霜晶冠'),
+    laurel:gemText('Jade Laurel','翠玉桂冠','翠玉桂冠'),
     ...gemNames(), chronarch:gemText('Chronarch','时序之主','時序之主'), oni:gemText('Cinder Oni','烬火鬼王','燼火鬼王'),
     lotus:gemText('Lotus Queen','莲华女皇','蓮華女皇'), sunfox:gemText('Sun Fox','日曜灵狐','日曜靈狐'), solar:gemText('Solar','日冕'),
     prism:gemText('Prism','棱镜','稜鏡'), abyss:gemText('Abyss','深渊','深淵'),
@@ -383,6 +389,25 @@
     } }, el('strong', { text: gemText('Royal Shop', '皇家商店') }), el('span', { class: 'pf-gem-count', text: balance() }), '›');
   }
 
+  // Keep the emblems decorative so each control has one readable, translated name.
+  function royalIcon(key) {
+    const paths = {
+      legendary: 'M3 6l5 5 4-8 4 8 5-5-2 11H5z M6 21h12',
+      immortal: 'M12 2l5 8-5 12-5-12z M7 8L1 5l3 9 5 4 M17 8l6-3-3 9-5 4 M8 10h8',
+      av: 'M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M4 21a8 7 0 0 1 16 0z',
+      bd: 'M10 3a9 9 0 1 0 11 11 M10 7a5.2 5.2 0 1 0 7 7 M17 1l1.5 4.5L23 7l-4.5 1.5L17 13l-1.5-4.5L11 7l4.5-1.5z',
+      acc: 'M2 9l5-5 3 1a2 2 0 0 0 4 0l3-1 5 5-3 4-2-1v9H7v-9l-2 1z',
+      deck: 'M8 5l12-2 2 16-12 2z M5 7l-3 1 3 13 M15 9l2 3-2 3-2-3z',
+      table: 'M8 5h8a7 7 0 0 1 0 14H8A7 7 0 0 1 8 5z M8 9h8a3 3 0 0 1 0 6H8a3 3 0 0 1 0-6z',
+    };
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox','0 0 24 24');
+    svg.setAttribute('aria-hidden','true');
+    const path = document.createElementNS(svg.namespaceURI, 'path');
+    path.setAttribute('d',paths[key]);
+    svg.append(path);
+    return svg;
+  }
   let gemBusy = false;
   async function openGems(message = '', initialKind = 'deck', initialKey = '') {
     if (!config?.gems?.tiers) await refreshAccount();
@@ -391,20 +416,76 @@
     const view = el('div', { class: 'pf-gem-view', 'data-no-tr': '' });
     const ov = modal(gemText('Royal Shop', '皇家商店'), view);
     ov.classList.add('pf-gems');
+    ov.querySelector('h2').prepend(royalIcon('legendary'));
     let kind = initialKind, selected = initialKey, notice = message;
     let tier = royalTier(kind, selected) || 'immortal';
     const terms = el('a', { href: '/privacy.html#gems', target: '_blank', rel: 'noopener', text: gemText('Payments and refunds', '付款和退款', '付款與退款') });
     const labels = { av:gemText('Avatars','头像','頭像'), bd:gemText('Borders','边框','邊框'),
       acc:gemText('Gear','配饰','配飾'), deck:gemText('Cards','卡牌'), table:gemText('Tables','牌桌') };
-    function preview(key) {
+    function preview(key, interactive = true) {
       const eq = account?.eq || {}, face = eq.av || 'fox';
       if (kind === 'deck' || kind === 'table') return designPreview(kind, key);
       if (kind === 'bd') return avatar(face, key, eq.acc, 74);
       const id = kind === 'av' ? key : face, acc = kind === 'acc' ? key : '';
-      return previewButton(avatar(id, '', acc, 74), id, acc);
+      const portrait = avatar(id, '', acc, 74);
+      return interactive ? previewButton(portrait, id, acc) : portrait;
     }
     const money = amount => 'S$' + amount / 100;
     const button = (text, onclick, props = {}) => el('button', { type: 'button', text, onclick, disabled: gemBusy, ...props });
+    function tab(key, label, active, change) {
+      const b = button(label, change, { 'aria-pressed': String(active), 'data-tab':key });
+      b.prepend(royalIcon(key));
+      return b;
+    }
+    function review(trigger, key, amount) {
+      if (gemBusy || view.querySelector('dialog')) return;
+      const owner = account?.id;
+      const pack = !key;
+      const cost = pack ? amount : shop.royalPrices[tier][kind];
+      const left = (account?.gems || 0) - cost;
+      const title = pack ? cost.toLocaleString() + ' ' + gemsLabel() : itemNames()[key];
+      const dialog = el('dialog', { class:'pf-gem-confirm', 'aria-labelledby':'pf-buy-title', 'aria-describedby':'pf-buy-detail' });
+      function dismiss() {
+        if (gemBusy) return;
+        ov.onDismiss = null;
+        dialog.close();
+        dialog.remove();
+        trigger.focus({preventScroll:true});
+      }
+      ov.onDismiss = dismiss;
+      dialog.oncancel = e => { e.preventDefault(); dismiss(); };
+      dialog.onclick = e => { if (e.target === dialog) dismiss(); };
+      const cancel = button(gemText('Cancel','取消'), dismiss);
+      const actions = el('div', {class:'pf-buy-actions'}, cancel);
+      const summary = pack ? gemText('Continue to Stripe Checkout', '前往 Stripe 支付') :
+        !account ? gemText('Sign in to unlock this item.', '请登录后购买。','請登入後購買。') :
+        left < 0 ? gemText('Need ', '还需 ', '還需 ') + (-left).toLocaleString() + ' ' + gemsLabel() :
+        gemText('Balance after purchase', '购买后余额', '購買後餘額') + ' · ♛ ' + left.toLocaleString();
+      if (!account) actions.append(button(gemText('Sign in', '登录', '登入'), () => { dismiss(); openLogin(); }));
+      else if (pack || left >= 0) actions.append(button(
+        pack ? gemText('Continue','继续','繼續') : gemText('Confirm','确认','確認'), e => {
+          if (account?.id !== owner) { dismiss(); draw(); return; }
+          if (pack) run('gemCheckout', {amount, path:location.pathname}, e.currentTarget);
+          else run('gemBuy', {kind, key}, e.currentTarget);
+        }));
+      else actions.append(button(gemText('Get Royals','购买皇家币','購買皇家幣'), () => {
+        dismiss();
+        view.querySelector('.pf-packs').scrollIntoView({block:'center'});
+      }));
+      dialog.append(el('div', {class:'pf-buy-body'},
+        el('small', {text:pack ? gemText('Get Royals','购买皇家币','購買皇家幣') : tierLabel(tier) + ' · ' + labels[kind]}),
+        el('div',{class:'pf-buy-art'}, pack ? royalIcon('legendary') : preview(key,false)),
+        el('h3',{id:'pf-buy-title',text:title}),
+        el('div',{id:'pf-buy-detail'},el('strong',{text:pack ? money(cost) : '♛ ' + cost + ' ' + gemsLabel()}),
+          el('span',{text:summary})), actions));
+      view.append(dialog);
+      dialog.showModal();
+      cancel.focus({preventScroll:true});
+      if (!pack && kind === 'acc') {
+        import('/avatars3d/studio.js').then(m => m.inspectGear(dialog, key))
+          .catch(() => {}); // The equipped portrait stays visible on devices without WebGL.
+      }
+    }
     async function run(action, extra, trigger) {
       if (gemBusy || !account) return;
       const owner = account.id;
@@ -432,6 +513,8 @@
       } finally {
         gemBusy = false;
         delete ov.dataset.pending;
+        ov.onDismiss = null;
+        view.querySelector('dialog')?.close();
         selected = '';
         if (ov.isConnected) draw();
       }
@@ -449,44 +532,39 @@
         const text = using ? gemText('In use', '使用中') : own ? gemText('Use', '使用') : '♛ ' + price;
         const pick = button(text, e => {
           if (own) return run('equip', { kind, key }, e.currentTarget);
-          selected = key; notice = ''; draw();
-          view.querySelector('.pf-gem-confirm')?.scrollIntoView({ block: 'nearest' });
+          review(e.currentTarget, key);
         }, { disabled: using, 'aria-pressed': String(selected === key) });
         list.append(el('div', { class: 'pf-immortal', 'data-regalia': key }, preview(key), el('b', { text: names[key] }), pick));
       }
-      const confirm = el('div', { class: 'pf-gem-confirm' });
-      if (selected && !account?.owned[kind]?.includes(selected)) {
-        confirm.append(el('b', { text: names[selected] + ' · ' + labels[kind] }));
-        if (account && account.gems >= price) confirm.append(
-          button(gemText('Confirm', '确认', '確認') + ' · ♛ ' + price, e => run('gemBuy', { kind, key: selected }, e.currentTarget)),
-          button(gemText('Cancel', '取消'), () => { selected = ''; draw(); }));
-        else if (account) confirm.append(el('span', { text: gemText('Need ', '还需 ', '還需 ') + (price - (account.gems || 0)) + ' ' + gemsLabel() }));
-      }
       for (const amount of shop.packs) {
-        const pack = button('', e => run('gemCheckout', { amount, path: location.pathname }, e.currentTarget),
+        const pack = button('', e => review(e.currentTarget, null, amount),
           { disabled: !shop.enabled || !account });
         pack.append(el('b', { text: '♛ ' + amount }), el('span', { text: money(amount) }));
         packs.append(pack);
       }
       view.replaceChildren(top,
-        el('div', { class: 'pf-gem-tabs' }, ...['legendary', 'immortal'].map(t => button(tierLabel(t), () => {
+        el('div', { class: 'pf-gem-tabs' }, ...['legendary', 'immortal'].map(t => tab(t, tierLabel(t), tier === t, () => {
           tier = t;
           if (!shop.tiers[t][kind]) kind = 'av';
           selected = ''; notice = ''; draw();
-        }, { 'aria-pressed': String(tier === t) }))),
-        el('div', { class: 'pf-royal-kinds' }, ...Object.keys(shop.tiers[tier]).map(k => button(labels[k], () => {
+        }))),
+        el('div', { class: 'pf-royal-kinds' }, ...Object.keys(shop.tiers[tier]).map(k => tab(k, labels[k], kind === k, () => {
           kind = k; selected = ''; notice = ''; draw();
-        }, { 'aria-pressed': String(kind === k) }))),
+        }))),
         el('small', { text: kind === 'deck' ? gemText('Crown Clash · Others see your deck design.', '王冠对决 · 所有人都能看到你的卡牌外观。', '王冠對決 · 所有人都能看到你的卡牌外觀。') :
           kind !== 'table' ? gemText('Equip on your account across games.', '可在多个游戏中使用。','可在多個遊戲中使用。') : gemText('Crown Clash · Only you see your table.', '王冠对决 · 仅你能看到牌桌。', '王冠對決 · 僅你能看到牌桌。') }),
-        list, confirm, status,
+        list, status,
         el('b', { text: gemText('Get Royals', '购买皇家币', '購買皇家幣') + (shop.test ? ' · TEST' : '') }), packs,
         el('small', { text: shop.enabled ? gemText('Stripe Checkout · Cosmetics only. No cash value.', 'Stripe 支付 · 仅限装饰，无法提现。', 'Stripe 支付 · 僅限裝飾，無法提現。') :
           gemText('Royals purchases are not available yet.', '皇家币购买暂未开放。', '皇家幣購買暫未開放。') }), terms);
       if (!account) view.append(button(gemText('Sign in', '登录', '登入'), openLogin));
     }
     draw();
-    if (initialKey) view.querySelector('.pf-gem-confirm')?.scrollIntoView({block:'nearest'});
+    if (initialKey) {
+      const pick = view.querySelector('.pf-immortal [aria-pressed=true]');
+      pick?.scrollIntoView({block:'nearest'});
+      if (pick && account && !account.owned[kind]?.includes(initialKey)) review(pick, initialKey);
+    }
   }
   async function gemReturn() {
     const match = /^#gems=(cancel|cs_(?:test|live)_[a-zA-Z0-9]{1,200})$/.exec(location.hash);
@@ -856,7 +934,7 @@
     updateRecoveryVisibility(); document.getElementById('pf-chip')?.remove(); renderDock();
     window.dispatchEvent(new Event('platform-account-change'));
   }
-  window.Platform = { royalButton, gemLink, gemNames, designTiers, designPreview, previewAvatar, previewButton, openLogin, openShop, shopButton, settingsButton, botControls, optimisticBot, isPendingBot, pendingAvatar, headerNav, dealOptions, roomBar, roomSeats, clearRoom, guestOnly, needsRecovery, account: () => account, accountReady: () => !!config, refreshAccount, avatar, toast };
+  window.Platform = { royalTier, royalButton, gemLink, gemNames, designTiers, designPreview, previewAvatar, previewButton, openLogin, openShop, shopButton, settingsButton, botControls, optimisticBot, isPendingBot, pendingAvatar, headerNav, dealOptions, roomBar, roomSeats, clearRoom, guestOnly, needsRecovery, account: () => account, accountReady: () => !!config, refreshAccount, avatar, toast };
   // Signed in: pre-fill each game's "Your name" box with the account nickname (only when empty, never over what the player typed).
   const NAME_BOXES = '#gh-name, #lt-name, #gc-name, #player-name, #tk-name';
   function fillNames() {
@@ -887,7 +965,8 @@
   document.addEventListener('keydown', (e) => {
     if(e.key==='Escape') {closeTray();if(overlay){e.preventDefault();e.stopImmediatePropagation();dismissModal();}}
     if(e.key==='Tab' && overlay) {
-      const controls=[...overlay.querySelectorAll('button,input,select,textarea,a[href],summary,[tabindex="0"]')].filter(n=>!n.disabled && n.getClientRects().length);
+      const scope = overlay.querySelector('dialog[open]') || overlay;
+      const controls=[...scope.querySelectorAll('button,input,select,textarea,a[href],summary,[tabindex="0"]')].filter(n=>!n.disabled && n.getClientRects().length);
       const first=controls[0],last=controls.at(-1);if(!first)return;
       if(e.shiftKey && (document.activeElement===first || !controls.includes(document.activeElement))){e.preventDefault();last.focus();}
       else if(!e.shiftKey && (document.activeElement===last || !controls.includes(document.activeElement))){e.preventDefault();first.focus();}
