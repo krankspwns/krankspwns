@@ -426,3 +426,36 @@ test('shark bite cuts the actual hand on contact and survives a mid-attack redra
     await expect(bite.locator('.endc')).toBeVisible();
   }
 });
+
+test('landscape keeps the blue host button and a steady verdict across table updates', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.setViewportSize({ width: 852, height: 393 });
+  await page.route('https://**', route => route.abort());
+  await page.goto('/reckoning.html');
+  await page.evaluate(() => {
+    clearTimeout(timer); rtClose(); session = null; ui.table = true; SND.setMode(0);
+    const players = ['Ash', 'Bao'].map((name, i) => ({
+      id: 'p' + i, name, avatar: 'fox', ready: true,
+      board: ['3H','3D','4D','4C','8H','9D','JS'].map(c => ({ c, up: true })),
+    }));
+    st = { code: 'TEST', round: 1, phase: 'dealt', meId: 'p0', isHost: true,
+      allReady: true, settings: {}, currentRow: 0, rowResults: [], players };
+    stageRow = 0; app.dataset.screen = 'stage';
+    render = () => app.replaceChildren(stagePanel(players));
+    render();
+  });
+  const host = page.locator('.ardock .stcontrol .nrbtn');
+  await expect(host).toHaveText('OPEN ROW 1 FOR EVERYONE');
+  await expect(host).toHaveCSS('background-image', /rgb\(82, 124, 187\)/);
+  await page.evaluate(() => {
+    st.rowResults = [{ row: 0, entries: st.players.map(p => ({ id: p.id, name: p.name, cards: ['3H'] })),
+      penalty: 2, losers: ['p1'] }];
+    render();
+  });
+  const verdict = page.locator('.ardock .stresult');
+  await expect(verdict.locator('.loserchip')).toHaveText('Bao');
+  await expect(verdict.locator('.rpen')).toHaveText('×2');
+  await page.locator('.ardock .armybtn').click();
+  await expect(verdict).toHaveCSS('animation-name', 'none');
+  await expect(verdict.locator('.rpen')).toHaveText('×2');
+});

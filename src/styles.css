@@ -1746,13 +1746,11 @@
       margin: 0; padding: 0; width: 100%; gap: 4px 6px; background: none;
       align-self: stretch; justify-content: center;
     }
-    .arena.docked > .ardock .stresult { padding: 4px; }
+    /* Room updates rebuild the dock. Keep the verdict visible through each refresh. */
+    .arena.docked > .ardock .stresult { padding: 4px; animation: none; }
     .arena.docked > .ardock .stcontrol button.big {
-      display: flex; align-items: center; justify-content: center; gap: 6px;
-      width: 100%; min-height: 34px; padding: 5px; border-radius: 10px;
-      font-size: 13px; font-weight: 800; letter-spacing: .1px; line-height: 1.15; white-space: normal;
-      color: #30200b; background: linear-gradient(175deg,#fff1bc,#e9b760);
-      box-shadow: inset 0 1px #fff9, inset 0 -2px #a4642544;
+      width: 100%; min-height: 34px; padding: 7px 8px; font-size: 11.5px;
+      white-space: normal; line-height: 1.2;
     }
     .arena.docked > .ardock .scount, .arena.docked > .ardock .stresult .stextra,
     .arena.docked > .ardock .stcontrol:has(> .swait:only-child) { display: none; }
@@ -1769,7 +1767,7 @@
       .ardock .artools svg { display: none; }
     }
     @media (max-height: 330px) {
-      .arena.docked > .ardock .stcontrol button.big { min-height: 30px; font-size: 12px; }
+      .arena.docked > .ardock .stcontrol button.big { min-height: 30px; }
       .arena.docked > .ardock .artools button { min-height: 27px; }
     }
     .arena.docked > .arbar .mycalls-wrap { position: relative; display: block; margin: 0; flex: none; }
