@@ -64,3 +64,45 @@ test('cancels the pending pan when a new round starts', async ({ page }) => {
   await page.clock.runFor(2000);
   expect(await page.evaluate(() => scrollY)).toBe(0);
 });
+
+test('landscape keeps the podium and ready bar visible while the rankings scroll', async ({ page }) => {
+  await page.setViewportSize({ width: 852, height: 393 });
+  await page.route('https://**', r => r.abort());
+  await page.goto('/reckoning.html');
+  await page.addStyleTag({ content: ':root { --cc-left:59px; --cc-right:59px; --cc-bottom:21px; }' });
+  await page.evaluate(() => {
+    clearTimeout(timer); rtClose(); session = null;
+    const players = Array.from({ length: 12 }, (_, i) => ({
+      id: 'p' + i, name: 'Long player name ' + i, avatar: 'fox', wins: 3, ready: true,
+      board: Array.from({ length: 7 }, () => ({ c: '3D', up: true })),
+    }));
+    st = { code: 'TEST', round: 1, phase: 'dealt', meId: 'p0', players,
+      settings: {}, currentRow: 4, rowResults: [], winners: ['p0'], placeWp: { p0: 25 },
+      latePen: Object.fromEntries(players.map((p, i) => [p.id, i])) };
+    stageRow = 4;
+    renderLobby = () => app.append(el('div', { style: 'height:440px' }), finalPanel(players));
+    render();
+  });
+  const list = page.locator('.final .hall');
+  const podium = page.locator('.final .podium');
+  await expect(list.locator('.hrow')).toHaveCount(9);
+  await expect(page.locator('.nextbar')).toBeInViewport({ ratio: 1 });
+  await expect(podium).toBeInViewport({ ratio: 1 });
+  const left = await podium.boundingBox(), right = await list.boundingBox();
+  expect(left.x).toBeGreaterThanOrEqual(59);
+  expect(left.x + left.width).toBeLessThan(right.x);
+  expect(right.x + right.width).toBeLessThanOrEqual(852 - 59);
+  expect(Math.abs(left.y - right.y)).toBeLessThan(2);
+  await list.evaluate(n => { n.scrollTop = n.scrollHeight; });
+  await expect(list.locator('.hrow').last()).toBeInViewport();
+  await page.evaluate(() => { st.players[8].nextReady = true; render(); });
+  await expect(list.locator('.hrow').last()).toBeInViewport();
+  await expect(podium).toBeInViewport({ ratio: 1 });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(() => page.evaluate(() => {
+    const hall = document.querySelector('.final .hallwrap');
+    return hall.querySelector('.hall').getBoundingClientRect().top -
+      hall.querySelector('.podium').getBoundingClientRect().top;
+  })).toBeGreaterThan(200);
+  expect(await list.evaluate(n => n.clientHeight === n.scrollHeight)).toBe(true);
+});
