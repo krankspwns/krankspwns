@@ -125,5 +125,17 @@
     if (me.role === 'signalman') return "I'm Signalman. My Signal Stop is " + (me.used?.signal ? 'already used.' : 'still available.');
     return "I'm a Passenger. I have no night power.";
   }
-  return { remember, statement, persona, PERSONAS };
+  // Both practice clients take a single physical step per update.
+  function doorMove(view, targetId) {
+    const c = view.corridor;
+    const target = view.players.find(p => p.id === targetId && p.alive && p.id !== view.meId);
+    if (!c || !target || c.done || !c.remaining) return null;
+    if (!c.at) return {action:'corridor', op:'out'};
+    if (c.at === target.seat)
+      return {action:'corridor', op:c.empty ? 'bomb' : c.lead === view.meId ? 'enter' : 'mark', targetId};
+    const count = view.players.filter(p => p.seat).length;
+    const forward = (target.seat - c.at + count) % count;
+    return {action:'corridor', op:'step', dir:forward <= count/2 ? 1 : -1};
+  }
+  return { remember, statement, persona, PERSONAS, doorMove };
 });

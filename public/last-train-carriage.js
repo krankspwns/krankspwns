@@ -258,6 +258,104 @@ export function carriage(canvas, reduced) {
     box(room, wood, 3.58, y, 1.66, 0.86, 0.55, 0.04);
     box(room, brass, 3.58, y, 1.71, 0.31, 0.05, 0.06);
   }
+  // Four connected sections flank the original window seat. Build them only
+  // for passengers who actually open their cabin search.
+  let wings,
+    walkX = 0,
+    reach = 0;
+  function furnish() {
+    wings = group(room);
+    const teal = 0x245760,
+      wine = 0x842941,
+      ivory = 0xffe1af;
+    for (const i of [-2, -1, 1, 2]) {
+      const g = group(wings, 10 * i);
+      shell(g, 10);
+      const panel = (x, y, w, h, color, z = 0.68, d = 0.4) => box(g, color, x, y, z, w, h, d);
+      const round = (x, y, r, h, color, z = 0.95) => {
+        const mesh = new T.Mesh(new T.CylinderGeometry(r, r, h, 20), material(color));
+        mesh.position.set(x, y, z);
+        g.add(mesh);
+        return mesh;
+      };
+      function luggage(x, y, w, color) {
+        panel(x, y, w, 0.68, color, 0.93, 0.64);
+        for (const side of [-1, 1]) panel(x + side * w * 0.32, y, 0.085, 0.7, brass, 1.26, 0.05);
+        panel(x, y + 0.38, 0.32, 0.08, ebony, 1.06, 0.12);
+        panel(x, y, 0.13, 0.15, brass, 1.27, 0.04);
+      }
+      for (const side of [-1, 1]) {
+        panel(side * 3.57, 1.65, 0.19, 3.3, wood, 0.16, 0.25);
+        lamp(g, side * 3.12, 2.16, 0.23);
+      }
+      panel(0, 2.72, 1.16, 0.43, brass, 0.14, 0.1);
+      panel(0, 2.72, 1.08, 0.36, ebony, 0.21, 0.05);
+      for (let n = -1; n <= 1; n++) panel(n * 0.27, 2.72, 0.11, 0.11, brass, 0.25, 0.03).rotation.z = 0.785;
+      if (i === -2) {
+        for (const x of [-2.65, -0.76, 0.76, 2.65]) panel(x, 1.35, 0.12, 2.7, wood);
+        for (const x of [-1.7, 1.7]) {
+          panel(x, 2.68, 2, 0.13, wood);
+          panel(x, 1.13, 1.85, 0.09, brass);
+        }
+        round(-1.7, 1.56, 0.54, 0.7, wine);
+        round(-1.7, 1.93, 0.57, 0.085, brass);
+        panel(1.7, 2.4, 0.14, 0.37, brass);
+        panel(1.7, 1.78, 0.84, 1.14, teal);
+        for (const side of [-1, 1]) {
+          panel(1.7 + side * 0.49, 1.88, 0.23, 0.88, teal).rotation.z = side * 0.21;
+          panel(-1.7 + side * 0.24, 0.44, 0.36, 0.84, ebony);
+          panel(-1.7 + side * 0.24, 0.16, 0.4, 0.32, wood, 1.02, 0.58);
+        }
+        luggage(1.7, 0.36, 1.57, wine);
+      } else if (i === -1) {
+        panel(0, 0.49, 5.25, 0.98, wood);
+        panel(0, 1.02, 5.55, 0.09, brass, 0.86, 1.15);
+        panel(-1.77, 1.61, 1.75, 0.12, wood);
+        for (let k = 0; k < 7; k++) {
+          const h = 0.52 + 0.12 * (k % 3),
+            x = -2.4 + k * 0.2;
+          panel(x, 1.68 + h / 2, 0.17, h, [wine, teal, ivory][k % 3]);
+          panel(x, 1.82, 0.17, 0.03, brass, 0.9, 0.03);
+        }
+        round(1.78, 2.02, 0.52, 0.15, brass).rotation.x = Math.PI / 2;
+        round(1.78, 2.02, 0.45, 0.16, ivory, 1).rotation.x = Math.PI / 2;
+        panel(1.78, 2.16, 0.04, 0.32, ebony, 1.1, 0.03);
+        panel(1.91, 2.03, 0.28, 0.04, ebony, 1.1, 0.03);
+        for (let j = 0; j < 4; j++)
+          panel(-1.66, 1.1 + 0.047 * j, 0.94, 0.04, ivory, 1, 0.54).rotation.y = j * 0.16;
+        panel(-1.7, 1.21, 0.14, 0.21, wine, 1.3, 0.05);
+        panel(1.7, 0.55, 1.5, 0.56, ebony, 0.92, 0.11);
+        panel(1.7, 0.55, 0.42, 0.08, brass, 1, 0.1);
+      } else if (i === 1) {
+        for (const side of [-1, 1]) {
+          const x = side * 1.68;
+          for (const dx of [-0.95, 0.95]) panel(x + dx, 0.86, 0.07, 1.62, brass);
+          for (const y of [0.22, 1.45]) panel(x, y, 2.07, 0.11, wood, 0.82, 0.83);
+        }
+        round(-1.68, 1.85, 0.34, 0.66, teal);
+        round(-1.68, 2.2, 0.37, 0.08, brass);
+        round(1.68, 1.8, 0.44, 0.56, ivory);
+        round(1.68, 2.1, 0.32, 0.09, brass);
+        round(1.68, 2.19, 0.08, 0.1, ebony);
+        panel(1.15, 1.94, 0.15, 0.52, ivory).rotation.z = 0.8;
+        round(-1.68, 0.39, 0.72, 0.13, brass);
+        for (const x of [-2, -1.4]) round(x, 0.63, 0.18, 0.35, ivory);
+        for (let j = 0; j < 6; j++)
+          panel(1.68, 0.35 + 0.1 * j, 1.24 + j * 0.05, 0.085, j % 2 ? brass : wood, 0.87, 0.72);
+      } else {
+        panel(-1.8, 1.77, 1.74, 0.12, wood);
+        for (let j = 0; j < 3; j++) panel(-1.87, 1.92 + j * 0.16, 1.2, 0.14, j % 2 ? teal : ivory);
+        panel(1.75, 1.54, 1.84, 0.09, brass);
+        luggage(1.75, 1.95, 1.12, teal);
+        panel(0, 0.38, 5.4, 0.69, wood);
+        panel(0, 0.8, 5.4, 0.23, ivory);
+        panel(-1.42, 0.95, 2.29, 0.21, wine, 0.94, 0.86);
+        panel(-1.42, 0.72, 2.29, 0.57, wine, 1.35, 0.08);
+        panel(-1.42, 0.52, 2.29, 0.05, brass, 1.41, 0.05);
+        luggage(1.75, 0.38, 1.53, wood);
+      }
+    }
+  }
   const actors = [group(scene), group(scene)];
   let dead = false;
   for (const g of actors) box(g, shade, 0, 0.012, 0, 1.7, 0.87).rotation.x = -Math.PI / 2;
@@ -429,7 +527,7 @@ export function carriage(canvas, reduced) {
     height,
     stride = 0,
     yaw = 0;
-  function draw({ live, pos, people, me, inside, home, turn, walking, opening, progress, power, dt }) {
+  function draw({ live, cabin, pos, people, me, inside, home, turn, walking, opening, progress, power, dt }) {
     const w = canvas.clientWidth,
       h = canvas.clientHeight;
     if (!w || !h) return;
@@ -458,6 +556,21 @@ export function carriage(canvas, reduced) {
       spark.scale.setScalar(0.45 + 0.24 * Math.sin(progress * 44));
     }
     room.visible = inside;
+    if (cabin && !wings) furnish();
+    if (wings) wings.visible = !!cabin;
+    const destination = cabin ? (cabin.zone - 2) * 10 : 0;
+    const direction = Math.sign(destination - walkX);
+    if (!cabin || reduced) walkX = destination;
+    else walkX += direction * Math.min(Math.abs(destination - walkX), dt * 18.5);
+    room.position.x = -walkX;
+    const pin = cabin?.pending?.spot;
+    const reaching = pin != null;
+    reach = T.MathUtils.damp(reach, reaching ? (pin % 2 ? 1 : -1) * 1.42 : 0, 9, dt);
+    if (!cabin) reach = 0;
+    if (cabin && !reduced && (direction || Math.abs(reach) > 0.05)) {
+      walking = direction ? 1 : 0.34;
+      turn = direction ? direction * 1.44 : Math.sign(reach) * 2.33;
+    }
     if (!inside)
       bays.forEach(({ g, door, sign }, i) => {
         const n = index + i - 2,
@@ -507,12 +620,13 @@ export function carriage(canvas, reduced) {
       attack = power === 'attack' || power === 'poison';
     const impact = progress < 0 ? 0 : Math.sin(Math.PI * clamp((progress - 0.32) / 0.68, 0, 1));
     const lunge = progress < 0 ? 0 : Math.sin(Math.PI * smooth(progress * 1.32));
-    const x = visit ? -0.93 : 0;
+    const x = visit ? -0.93 : reach;
     actors[0].position.set(x + lunge * (attack ? 0.89 : 0.31), 0, inside ? 2.1 : 1.55 - opening * 1.15);
     stride = T.MathUtils.damp(stride, walking, 19, dt);
-    yaw = T.MathUtils.damp(yaw, inside ? (visit ? 0.82 : 0) : turn, 17, dt);
+    yaw = T.MathUtils.damp(yaw, inside && !cabin ? (visit ? 0.82 : 0) : turn, 17, dt);
     actors[0].rotation.y = yaw;
-    actors[0].rotation.z = -lunge * 0.23;
+    actors[0].rotation.z =
+      -lunge * 0.23 - (reaching && !reduced ? reach * (0.1 + 0.045 * Math.sin(performance.now() * 0.013)) : 0);
     actors[0].scale.setScalar(live?.hidden && !inside ? 0.71 : 1);
     actors[1].visible = visit && !live?.empty && !fuse.visible && !powder.visible;
     actors[1].position.set(0.93 + impact * (attack ? 0.24 : 0), 0, 2);

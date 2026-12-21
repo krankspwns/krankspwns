@@ -164,7 +164,7 @@ async function execute(req, body) {
     if (rules.alive(room).filter(p => !p.departed).every(p => room.ready[p.id])) rules.board(room);
   }
   if (action === 'corridor') rules.corridor(room,me,body);
-  if (action === 'night') rules.nightChoice(room, me, body);
+  if (action === 'night') rules.submitNight(room, me, body);
   if (action === 'medicine') rules.medicineChoice(room, me, body);
   if ((action==='night'||action==='medicine') && room.nightMode==='shared' && room.night.hall?.[room.night.index]?.[me.id]?.visiting)
     rules.corridor(room,me,{op:'return'});

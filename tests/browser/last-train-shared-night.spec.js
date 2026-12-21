@@ -27,6 +27,8 @@ async function setup(browser) {
 test('shared nights give everyone private activities, preserve notes and keep power results private',async({browser},info)=>{
   const b=await setup(browser);
   try {
+    b.room.seatOrder=b.room.players.map(p=>p.id);
+    await b.save(b.room);
     const passenger=await b.open('passenger'),inspector=await b.open('inspector'),blocker=await b.open('blocker');
     await expect(passenger.page.locator('.scene-hud h1')).toHaveText('Night phase 1 of 2.');
     await expect(inspector.page.getByRole('button',{name:'Choose',exact:true})).toHaveCount(0);
@@ -35,7 +37,15 @@ test('shared nights give everyone private activities, preserve notes and keep po
     expect(passenger.requests).toHaveLength(0);
     await blocker.page.locator('.team-chat summary').click();
     expect(await blocker.page.getByLabel('Whisper To Your Team',{exact:true}).evaluate(n=>parseFloat(getComputedStyle(n).fontSize))).toBeGreaterThanOrEqual(16);
-    await blocker.page.getByRole('button',{name:'Choose Target',exact:true}).click();let d=blocker.page.getByRole('dialog');await d.locator('[data-id="'+passenger.person.id+'"]').click();await d.getByRole('button',{name:/^Confirm:/}).click();
+    const doors=blocker.page.locator('.lt-door-vote');
+    await expect(blocker.page.locator('.team-proposal.mine')).toBeDisabled();
+    await doors.getByText('Leave cabin').click();
+    await doors.getByText('Right ›').click();
+    await expect(doors).toContainText(passenger.person.name);
+    await blocker.page.screenshot({path:info.outputPath('door.png')});
+    await doors.getByText('Vote here').click();
+    await expect(blocker.page.locator('.team-proposal.mine')).toHaveAttribute('data-target',passenger.person.id);
+    let d;
     await blocker.page.getByRole('button',{name:'Use Blocker Power',exact:true}).click();d=blocker.page.getByRole('dialog');await d.locator('[data-id="'+inspector.person.id+'"]').click();await d.getByRole('button',{name:/^Confirm:/}).click();
     await expect(blocker.page.locator('.bad-console')).toContainText('Block used: '+inspector.person.name);
     let room=await store.load(b.host.code);expect(room.phase).toBe('night');expect(room.duration).toBe(45);expect(room.night.choices[blocker.person.id].attackId).toBe(passenger.person.id);
@@ -144,6 +154,7 @@ test('landscape walkers commit on entry to occupied cabins',async({browser},info
 test('landscape night respects inactive roles, rotation and WebGL fallback',async({browser},info)=>{
   const b=await setup(browser);
   try {
+    b.room.night.receivers[b.room.players[0].id].spot=5;
     const adjacent=['inspector','passenger'];
     b.room.seatOrder=[...adjacent.map(role=>b.room.players.find(p=>p.role===role).id),...b.room.players.filter(p=>!adjacent.includes(p.role)).map(p=>p.id)];
     await b.save(b.room);
@@ -157,8 +168,15 @@ test('landscape night respects inactive roles, rotation and WebGL fallback',asyn
     await expect(scene.locator('.lt-radio.searching')).toBeVisible();
     await passenger.page.waitForTimeout(900);
     await passenger.page.screenshot({path:info.outputPath('search.png')});
+    await expect(scene.locator('[data-spot]')).toHaveCount(4);
+    await scene.locator('[data-walk="-1"]').click();
+    await expect(scene.locator('.lt-radio strong')).toContainText('Writing desk');
+    await passenger.page.waitForTimeout(900);
+    await passenger.page.screenshot({path:info.outputPath('desk.png')});
     const spot=b.room.night.receivers[passenger.person.id].spot;
     await scene.locator('[data-spot="'+spot+'"]').click();
+    await expect(scene.locator('.lt-radio.checking')).toBeVisible();
+    await expect(scene.locator('[data-walk="1"]')).toBeDisabled();
     await expect(scene.locator('.lt-radio.tuned')).toBeVisible();
     const shared=await store.load(b.host.code);
     const walker=shared.players.find(p=>p.role==='inspector');
@@ -269,5 +287,48 @@ test('Inspector can dust a vacant cabin and gets a private result after voting c
     rules.advance(saved);await b.save(saved);
     await expect(page.locator('.night-result-dialog')).toContainText('Bomb residue detected');
     expect(errors).toEqual([]);
+  }finally{await b.close();}
+});
+
+test('passengers can walk through all twenty spots and supporting saboteurs vote at the door in 3D',async({browser},info)=>{
+  test.setTimeout(150000);
+  const b=await setup(browser);
+  try {
+    b.room.seatOrder=b.room.players.map(p=>p.id);
+    await b.save(b.room);
+    const rider=await b.open('passenger');
+    await rider.page.emulateMedia({reducedMotion:'no-preference'});
+    await rider.page.setViewportSize({width:844,height:390});
+    await rider.page.locator('.lt-enter-walk').click();
+    const cabin=rider.page.locator('.lt-walk[open]');
+    const spots=new Set();
+    let zone=2;
+    for (const next of [2,1,0,1,2,3,4]) {
+      if(next!==zone)await cabin.locator('[data-walk="'+Math.sign(next-zone)+'"]').click();
+      await expect(cabin.locator('.lt-radio strong')).toContainText((next+1)+' / 5');
+      await expect(cabin.locator('.lt-radio')).not.toHaveClass(/moving/);
+      for(const spot of await cabin.locator('[data-spot]').evaluateAll(nodes=>nodes.map(n=>n.dataset.spot)))spots.add(spot);
+      if([0,3,4].includes(next)){
+        await rider.page.waitForTimeout(550);
+        await rider.page.screenshot({path:info.outputPath('area-'+next+'.png')});
+      }
+      zone=next;
+    }
+    expect(spots.size).toBe(20);
+    expect(rider.errors).toEqual([]);
+    await rider.page.close();
+    const voter=await b.open('blocker');
+    await voter.page.setViewportSize({width:844,height:390});
+    await voter.page.locator('.lt-enter-walk').click();
+    const hall=voter.page.locator('.lt-walk[open]');
+    await hall.locator('.scout').click();
+    await expect(hall.locator('.act')).toHaveText('Go home');
+    await hall.locator('.next').click();
+    await expect(hall.locator('.act')).toHaveText('Vote here');
+    await expect(hall.locator('.act')).toBeEnabled();
+    await voter.page.screenshot({path:info.outputPath('vote-3d.png')});
+    await hall.locator('.act').click();
+    await expect(voter.page.locator('.team-proposal.mine')).toHaveAttribute('data-target',rider.person.id);
+    expect(voter.errors).toEqual([]);
   }finally{await b.close();}
 });

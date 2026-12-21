@@ -33,7 +33,20 @@ test('twelve phones board, meet their cabins, take sequential night turns, speak
     await expect(host.locator('.scene-hud h1')).toHaveText('Night phase 1 of 2.',{timeout:50000});const states=await Promise.all(pages.map(read)),bad=states.map((s,i)=>({s,i})).filter(x=>x.s.me.group==='saboteur');
     const wi=states.findIndex(s=>s.me.role==='witness'),mi=states.findIndex(s=>s.me.role==='medic'),ii=states.findIndex(s=>s.me.role==='inspector'),bi=states.findIndex(s=>s.me.role==='brave'),ci=states.findIndex(s=>s.me.role==='careful');
     await nightTurn(pages[ci],'careful');await pages[ci].getByRole('button',{name:'Skip',exact:true}).click();await nightTurn(pages[bi],'brave');await pages[bi].getByRole('button',{name:'Skip',exact:true}).click();
-    for(const b of bad){await nightTurn(pages[b.i],'saboteur');await expect(pages[b.i].locator('.cabin-person')).toHaveCount(2);await choose(pages[b.i],'Choose Target','Player '+bad[0].i);}
+    for(const b of bad){await nightTurn(pages[b.i],'saboteur');await expect(pages[b.i].locator('.cabin-person')).toHaveCount(2);if(b===bad[1]){
+      const doors=pages[b.i].locator('.lt-door-vote'),seats=b.s.players;
+      const dest=seats.find(p=>p.id===bad[0].s.meId).seat;
+      let at=seats.find(p=>p.id===b.s.meId).seat;
+      const dir=(dest-at+12)%12<=6?1:-1;
+      await doors.getByText('Leave cabin').click();
+      while(at!==dest){
+        await pages[b.i].waitForTimeout(240);
+        await doors.getByText(dir>0?'Right ›':'‹ Left').click();
+        at=(at-1+dir+12)%12+1;
+        await expect(doors).toContainText('Door '+at+' ·');
+      }
+      await doors.getByText('Vote here').click();
+    }}
     const team=pages[bad[0].i];if(!await team.locator('.team-chat').evaluate(n=>n.open))await team.locator('.team-chat summary').click();await team.getByLabel('Whisper To Your Team',{exact:true}).fill('Same target, team.');await team.getByRole('button',{name:'Send',exact:true}).click();const peer=pages[bad[1].i];if(!await peer.locator('.team-chat').evaluate(n=>n.open))await peer.locator('.team-chat summary').click();await expect(peer.getByRole('log',{name:'Private Saboteur chat'})).toContainText('Same target, team.');
     await team.screenshot({path:info.outputPath('journey-saboteur-cabin-mobile.png'),fullPage:true});
     const witness=pages[wi];await expect(witness.locator('.cabin-person')).toHaveCount(0);await expect(witness.getByLabel('Private Saboteur chat')).toHaveCount(0);await expect(witness.locator('.role-dock')).toBeVisible();expect(await witness.locator('[data-role-art]').evaluateAll(nodes=>nodes.every(n=>n.dataset.roleArt==='witness'))).toBe(true);await expect(witness.locator('.cabin-scene picture source')).toHaveAttribute('srcset','/last-train/cabin.webp');

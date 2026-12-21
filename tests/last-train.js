@@ -60,11 +60,29 @@ function sharedNightTests() {
     rejected(()=>go(room,i,'search',{dir:0}),403);
     assert.throws(()=>r.listen(room,p),/device/);
     const read=()=>r.view(room,p).receiver;
-    assert.deepEqual(read(),{found:false,tried:[],log:[],count:0});
+    assert.deepEqual(read(),{found:false,tried:[],log:[],count:0,zone:2,pending:null,moving:0});
+    rejected(()=>go(room,p,'search',{dir:0}),400);
+    rejected(()=>r.submitNight(room,ally,{attackId:p.id}),403);
+    rejected(()=>r.submitNight(room,ally,{power:'block',targetId:i.id,attackId:p.id}),403);
+    rejected(()=>go(room,ally,'mark',{targetId:p.id}),409);
+    room.night.receivers[p.id].spot=13;
+    go(room,p,'roam',{dir:1});
+    rejected(()=>go(room,p,'search',{dir:13}),409);
+    room.deadline-=600;
+    go(room,p,'search',{dir:12});
+    rejected(()=>go(room,p,'roam',{dir:1}),409);
+    rejected(()=>go(room,p,'search',{dir:13}),409);
+    room.deadline-=1500;r.timed(room);
+    assert(!read().found);assert.deepEqual(read().tried,[]);
+    room.deadline-=600;r.timed(room);
+    assert.deepEqual(read().tried,[12]);
+    rejected(()=>go(room,p,'search',{dir:12}),409);
     go(room,i,'out');
     const step=(who,dir)=>{room.deadline-=300;go(room,who,'step',{dir});};
     step(i,1);
-    for(let dir=0;dir<5&&!read().found;dir++)go(room,p,'search',{dir});
+    go(room,p,'search',{dir:13});
+    assert(!read().found);
+    room.deadline-=2100;r.timed(room);
     assert(read().found);assert.equal(read().log.length,0);
     for(const dir of [1,-1,-1,1,1,-1])step(i,dir);
     go(room,ally,'out');step(ally,-1);assert.equal(r.corridorView(room,ally).at,6);
@@ -72,12 +90,15 @@ function sharedNightTests() {
     step(ally,-1);step(ally,-1);
     assert.deepEqual(read().log.map(x=>[x.walker,x.dir]),[['A',-1],['A',1],['A',-1],['B',-1]]);
     assert.equal(read().count,2);assert.equal(r.view(room,b).receiver,null);
-    r.nightChoice(room,ally,{attackId:p.id});
+    rejected(()=>go(room,ally,'mark',{targetId:i.id}),403);
+    go(room,ally,'mark',{targetId:p.id});
+    assert.equal(r.corridorView(room,ally).at,0);
     toResponses(room);
     assert.deepEqual(r.corridorView(room,ally).strike,{by:b.id,target:p.id,bomb:false,alreadySeen:false});
     assert.equal(r.corridorView(room,p).strike,undefined);
     rejected(()=>go(room,p,'out'),403);
     r.beginNight(room);r.advance(room);
+    assert.notEqual(room.night.receivers[p.id].spot,13);
     assert.equal(read().found,false);assert.equal(read().log.length,0);
     assert.equal(r.corridorView(room,b).lead,ally.id);
     go(room,p,'out');
@@ -85,7 +106,9 @@ function sharedNightTests() {
   {
     const room=patrol(),[guard,medic,p,i,b,ally]=room.players;
     room.seatOrder=[b.id,p.id,i.id,guard.id,medic.id,ally.id];
-    go(room,p,'search',{dir:room.night.receivers[p.id].spot});
+    room.night.receivers[p.id].spot=9;
+    go(room,p,'search',{dir:9});
+    room.deadline-=2100;r.timed(room);
     r.nightChoice(room,ally,{attackId:i.id});
     toResponses(room);
     assert.deepEqual(r.view(room,p).receiver.log,[{walker:'A',dir:1,phase:1}]);
@@ -93,6 +116,33 @@ function sharedNightTests() {
     toMorning(room);
     assert.deepEqual(room.nightLog.at(-1).footsteps[0].route,[1,2,3]);
     assert.equal(r.view(room,p).receiver.count,1);
+  }
+  // Searching spans both night windows. A pause must not consume search time.
+  {
+    const room=patrol(),p=person(room,'passenger');
+    const d=room.night.receivers[p.id];
+    d.spot=8;
+    room.deadline=Date.now()+1000;
+    go(room,p,'search',{dir:8});
+    room.paused=true;room.pauseRemaining=750;
+    assert(!r.timed(room));
+    assert(r.view(room,p).receiver.pending.ms>1400);
+    room.paused=false;room.deadline=Date.now()-1;
+    r.timed(room);
+    assert.equal(room.night.index,1);
+    assert(!d.found);
+    room.deadline-=1100;
+    assert(r.timed(room));
+    assert(d.found);
+  }
+  {
+    const room=patrol(),p=person(room,'passenger');
+    for(let i=0;i<60;i++){
+      const old=room.night.receivers[p.id].spot;
+      r.beginNight(room);
+      const next=room.night.receivers[p.id].spot;
+      assert(next>=0 && next<20 && next!==old);
+    }
   }
   for(const save of ['none','guard','heal','outvoted']){
     const room=patrol(),[g,m,p,i,b,ally]=room.players;
@@ -893,7 +943,17 @@ function funTests() {
     for(const v of views){assert.ok(v.players.every(p=>!('role' in p)&&!('group' in p)&&!('tokenHash' in p)));assert.equal('allies' in v.me,v.me.group==='saboteur');assert.ok(!('night' in v)&&!('receipts' in v));}
     const fence=(await get(host)).j;await post(host,'pause');assert.equal((await post(seatFor(bad[0]),'night',{attackId:bad[0].meId})).s,409);await post(host,'resume');
     assert.equal((await post(host,'advance')).s,409,'host cannot shorten private turns');assert.equal((await post(seatFor(w),'night',{power:'watch'})).s,403);
-    const picks=await Promise.all(bad.map(v=>post(seatFor(v),'night',{attackId:bad[0].meId})));assert.ok(picks.every(v=>v.s===200));assert.equal((await get(host)).j.nightPhase,1);
+    const voter=seatFor(bad[1]),targetId=bad[0].meId;
+    assert.equal((await post(voter,'night',{attackId:targetId})).s,403);
+    let outside=(await post(voter,'corridor',{op:'out'})).j;
+    const dest=outside.players.find(p=>p.id===targetId).seat;
+    const dir=(dest-outside.corridor.at+12)%12<=6?1:-1;
+    for(let i=0;i<6 && outside.corridor.at!==dest;i++){
+      if(i)await new Promise(resolve=>setTimeout(resolve,220));
+      outside=(await post(voter,'corridor',{op:'step',dir})).j;
+    }
+    assert.equal((await post(voter,'corridor',{op:'mark',targetId})).s,200);
+    assert.equal((await get(host)).j.nightPhase,1);
     const whisperReq={action:'whisper',code:host.code,pid:bad[0].meId,tok:seatFor(bad[0]).tok,requestId:uuid(),match:fence.match,round:fence.round,step:(await get(host)).j.step,text:'Same target, team.'};
     assert.equal((await call(handler,whisperReq)).s,200);assert.equal((await call(handler,whisperReq)).s,200);assert.equal((await get(seatFor(bad[1]))).j.me.whispers.length,1);assert.ok(!('whispers' in (await get(seatFor(w))).j.me));
     await expire();assert.equal((await get(host)).j.nightPhase,2);assert.equal((await get(seatFor(m))).j.me.patientId,bad[0].meId);

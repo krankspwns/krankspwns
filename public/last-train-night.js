@@ -172,15 +172,17 @@ export function nightWalk({ send, sfx, finish, move, observe, loopLayout, loopPo
     route.toggleAttribute('hidden', inside);
     find('strong').hidden = !inside;
     const device = inside && !transition && mode === 'passenger' && s.receiver;
-    const k = device ? [key, lang, device.tried.length, device.log.length].join('/') : null;
+    const k = device
+      ? [key, lang, device.zone, device.pending?.spot, device.tried.length, device.log.length].join('/')
+      : null;
     if (k !== radioKey) {
       radioKey = k;
       const slot = find('.receiver');
       slot.replaceChildren();
       if (device)
         slot.append(
-          window.trainReceiver(s, (dir) =>
-            post('search', { dir }, () => sfx.play(s.receiver.found ? 'pop' : 'tick')),
+          window.trainReceiver(s, (op, dir) =>
+            post(op, { dir }, () => sfx.play(op === 'roam' ? 'nightStep' : 'tick')),
           ),
         );
     }
@@ -192,14 +194,15 @@ export function nightWalk({ send, sfx, finish, move, observe, loopLayout, loopPo
     const locked = s.me.role === 'passenger' && s.round === 1;
     scout.hidden = !passenger() || !inside || locked;
     if (passenger()) {
-      scout.disabled = !!transition || pending || locked || !live.remaining;
-      text(scout, tr('Scout aisle', '探索走廊', '探索走廊'));
+      scout.disabled = !!transition || pending || locked || !live.remaining || !!device?.pending;
+      text(scout, mode === 'support' ? tr('Walk to vote', '前往投票') : tr('Scout aisle', '探索走廊', '探索走廊'));
       if (!inside) {
         find('nav').hidden = false;
         leave.hidden = true;
         act.hidden = false;
         act.disabled = !stationary() || pending;
-        text(act, tr('Go home', '回房'));
+        const canVote = mode === 'support' && !mine() && target().alive && !live.hidden;
+        text(act, canVote ? tr('Vote here', '在此投票') : tr('Go home', '回房'));
         text(
           find('small'),
           live.hidden
@@ -218,7 +221,7 @@ export function nightWalk({ send, sfx, finish, move, observe, loopLayout, loopPo
         locked
           ? tr('Night 1 · Stay inside', '首夜请留在房内', '首夜請留在房內')
           : mode === 'support'
-            ? tr('Vote from the console', '请在控制台投票', '請在控制台投票')
+            ? tr('Vote at their door', '到目标门前投票', '到目標門前投票')
             : tr('Scout the loop', '探索环形走廊', '探索環形走廊'),
       );
       return;
@@ -408,6 +411,12 @@ export function nightWalk({ send, sfx, finish, move, observe, loopLayout, loopPo
   });
   function down(e) {
     if (!view.open) return;
+    if (inside && !transition && mode === 'passenger' && s.receiver && !s.receiver.found && keys.has(e.key)) {
+      e.preventDefault();
+      const button = find('[data-walk="' + keys.get(e.key) + '"]');
+      if (!e.repeat && button && !button.closest('[inert]')) button.click();
+      return;
+    }
     if (keys.has(e.key)) {
       e.preventDefault();
       if (!e.repeat) walk(keys.get(e.key));
@@ -440,6 +449,11 @@ export function nightWalk({ send, sfx, finish, move, observe, loopLayout, loopPo
   act.onclick = () => {
     if (passenger()) {
       if (inside) return;
+      if (mode === 'support' && !mine() && target().alive && !live.hidden)
+        return post('mark', { targetId: target().id }, () => {
+          close();
+          finish();
+        });
       return post('return', {}, () => {
         release();
         pos = goal = people.indexOf(me);
@@ -561,6 +575,7 @@ export function nightWalk({ send, sfx, finish, move, observe, loopLayout, loopPo
     if (active && !inside) mapPosition();
     world.draw({
       live: active ? live : null,
+      cabin: active && inside && mode === 'passenger' && s.receiver && !s.receiver.found ? s.receiver : null,
       people,
       me,
       pos: active ? pos : people.indexOf(me),

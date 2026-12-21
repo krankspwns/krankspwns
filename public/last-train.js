@@ -140,6 +140,7 @@
   function syncAddress(roomCode) {
     try { const url = new URL(location.href); if (url.searchParams.get('room') === roomCode) return; url.searchParams.set('room', roomCode); window.history.replaceState(window.history.state, '', url); } catch {}
   }
+  let searchTimer;
   function adopt(data) {
     if (state && state.code === data.code && data.version < state.version) return;
     if (data.code && seat?.code === data.code) syncAddress(data.code);
@@ -149,6 +150,9 @@
     if (data.me.role && state && !state.me.role && data.phase === 'settling') showCard = true;
     const previous = state;
     state = { ...data, receivedAt: Date.now() };
+    clearTimeout(searchTimer);
+    if (state.receiver?.pending && !state.paused && state.phase==='night')
+      searchTimer=setTimeout(poll,state.receiver.pending.ms+35);
     cue(previous, state);
     if (previous && previous.code === state.code && previous.match === state.match) {
       const q0 = previous.me.quest, q1 = state.me.quest, b0 = previous.me.lastBet, b1 = state.me.lastBet;
@@ -272,7 +276,7 @@
       el('div', { class: 'guide-phases' },
         el('section', { class: 'guide-phase' }, txt('span', 'guide-phase-tag', 'PHASE 1 · MOVES'), ...[['🗡️', 'Saboteurs attack'], ['⛔', 'Blocker blocks a power'], ['🎭', 'Forger disguises a teammate'], ['🖼️', 'Framer frames a good traveller'], ['🤐', 'Silencer gags someone'], ['📦', 'Smuggler hides the attack walk'], ['🛡️', 'Brave protects'], ['🔒', 'Careful locks their door'], ['🏮', 'Night Porter watches a door'], ['💂', 'Guard stands by someone'], ['💊', 'Steward hands out a sleeping pill']].map(([i, t]) => el('div', { class: 'guide-row' }, txt('span', '', i), txt('p', '', t)))),
         el('section', { class: 'guide-phase two' }, txt('span', 'guide-phase-tag', 'PHASE 2 · RESPONSES'), ...[['🧪', 'Medic heals or poisons'], ['🔎', 'Inspector checks GOOD or BAD'], ['👁️', 'Witness watches or glimpses'], ['🎫', 'Conductor checks who walked'], ['🚦', 'Signalman may call a Signal Stop']].map(([i, t]) => el('div', { class: 'guide-row' }, txt('span', '', i), txt('p', '', t))))),
-      el('div', { class: 'guide-list' }, ...[['🎯', 'Saboteurs take turns attacking. Everyone on the team votes. Ties are random. No pick means no attack.'], ['👂', 'Passengers stay in on night one. Search your cabin each night to track footsteps. Other good roles can flip a coin to listen.'], ['📓', 'Everyone has a private notebook while the timer runs.']].map(([i, t]) => el('div', { class: 'guide-row' }, txt('span', '', i), txt('p', '', t)))),
+      el('div', { class: 'guide-list' }, ...[['🎯', 'Saboteurs vote at cabin doors and take turns attacking. Ties are random. No pick means no attack.'], ['👂', 'Passengers stay in on night one. Walk around your cabin and search for the listening device. Each check takes two seconds.'], ['📓', 'Everyone has a private notebook while the timer runs.']].map(([i, t]) => el('div', { class: 'guide-row' }, txt('span', '', i), txt('p', '', t)))),
     ] },
     { title: 'Talk and vote', body: () => [
       el('div', { class: 'guide-list' }, ...[['⏱️', 'Up to 45 seconds each, in seat order. The host can choose 15–45.'], ['💬', 'Chat Room: type or record one message. In Person: speak aloud.'], ['📌', 'Pin a suspect: everyone sees the count, never who pinned.'],
@@ -796,21 +800,39 @@
     if (!id || state.me.teamChoices.length < 2) return null;
     return el('div', { class: 'walker-picker' }, el('div', { class: 'walker-head' },
       txt('b', '', 'Tonight’s attacker · ' + who(id)),
-      txt('small', '', id === state.meId ? 'Your turn. Enter an occupied cabin to lock your vote.' : 'Vote here or scout the aisle. Watch the attack when voting closes.')));
+      txt('small', '', id === state.meId ? 'Your turn. Enter an occupied cabin to lock your vote.' : 'Walk to a door and vote there. Watch the attack when voting closes.')));
   }
   const pickTeamTarget = () => chooseTarget('Who will your team attack?', 'Anyone is allowed, including yourself and teammates. You may choose Skip.', 'night', {}, { self: true, skip: true });
+  function doorVote() {
+    const c = state.corridor;
+    if (!c || c.done) return null;
+    const target = c.at && state.players.find(p => p.seat === c.at);
+    const move = (op, dir) => send('corridor', { op, dir, targetId:target?.id });
+    const lead = c.lead === state.meId;
+    const disabled = state.paused || !c.remaining;
+    return el('div', {class:'lt-door-vote'},
+      txt('strong','',target ? 'Door '+c.at+' · '+target.name : 'Walk to a door to vote'),
+      !target ? btn(c.remaining ? 'Leave cabin' : 'Patrol ended',()=>move('out'),'gold',disabled) :
+      c.empty ? el('div',{},btn('Leave room',()=>move('exit'),'secondary',disabled),btn('Plant bomb',()=>move('bomb'),'gold',disabled)) :
+      el('div',{},btn('‹ Left',()=>move('step',-1),'secondary',disabled),
+        btn(lead?'Enter & attack':'Vote here',()=>move(lead?'enter':'mark'),'gold',disabled||!target.alive||target.id===state.meId||c.hidden),
+        btn('Right ›',()=>move('step',1),'secondary',disabled)),
+      target ? btn('Go home',()=>move('return'),'text-button',state.paused) : null,
+      !target ? btn('Skip',()=>send('night',{attackId:null}),'text-button',state.paused) : null);
+  }
   function badConsole() {
     const me = state.me;
-    return el('section', { class: 'action-console bad-console', 'aria-label': 'Saboteur team choices' }, el('h2', {}, state.corridor?.planted ? 'Bomb planted · vote locked.' : state.corridor?.done ? 'Attack vote locked.' : 'Choose your target.'),
+    return el('section', { class: 'action-console bad-console', 'aria-label': 'Saboteur team choices' }, el('h2', {}, state.corridor?.planted ? 'Bomb planted · vote locked.' : state.corridor?.done ? 'Attack vote locked.' : state.nightPhase ? 'Vote at a cabin door' : 'Choose your target.'),
       txt('p','console-hint','Most votes wins. Ties are random. No target means no attack.'),
-      el('div', { class: 'team-proposals', 'aria-label': 'Your team’s target choices' }, ...me.teamChoices.map(p => el('button', { type: 'button', class: 'team-proposal' + (p.id === state.meId ? ' mine' : p.attackId ? ' adoptable' : ''), 'data-voter': p.id, 'data-target': p.attackId || (p.selected ? 'skip' : 'pending'), 'data-focus': 'proposal-' + p.id, disabled: busy || state.paused || state.corridor?.done || (p.id !== state.meId && !p.attackId) || (p.id !== state.meId && p.attackId === me.nightChoice?.attackId),
+      doorVote(),
+      el('div', { class: 'team-proposals', 'aria-label': 'Your team’s target choices' }, ...me.teamChoices.map(p => el('button', { type: 'button', class: 'team-proposal' + (p.id === state.meId ? ' mine' : p.attackId ? ' adoptable' : ''), 'data-voter': p.id, 'data-target': p.attackId || (p.selected ? 'skip' : 'pending'), 'data-focus': 'proposal-' + p.id, disabled: busy || state.paused || !!state.nightPhase || (p.id !== state.meId && !p.attackId) || (p.id !== state.meId && p.attackId === me.nightChoice?.attackId),
           // Your own card opens the picker; a teammate's chosen target can be tapped to choose it too.
-          'aria-label': p.id === state.meId ? 'Choose Target' : p.attackId ? (p.attackId === me.nightChoice?.attackId ? 'You agree on ' + who(p.attackId) : 'Also choose ' + who(p.attackId)) : who(p.id) + ' has not chosen',
+          'aria-label': state.nightPhase ? who(p.id) + ' · ' + (p.attackId ? who(p.attackId) : p.selected ? 'Skip' : 'Choosing…') : p.id === state.meId ? 'Choose Target' : p.attackId ? (p.attackId === me.nightChoice?.attackId ? 'You agree on ' + who(p.attackId) : 'Also choose ' + who(p.attackId)) : who(p.id) + ' has not chosen',
           onclick: () => p.id === state.meId ? pickTeamTarget() : p.attackId && send('night', { attackId: p.attackId }) },
         el('div', { class: 'proposal-target' }, p.attackId ? avatar(p.attackId, 'chosen-avatar') : txt('span', 'choice-symbol', p.selected ? '—' : '?'), avatar(p.id, 'chooser-avatar')),
         txt('b', 'proposal-name', p.attackId ? who(p.attackId) : p.selected ? 'Skip' : 'Choosing…'),
         txt('small', 'proposal-by', (p.id === state.meId ? 'You' : who(p.id)) + (p.selected ? ' chose' : ' · no vote yet')),
-        txt('span', 'proposal-tap', state.corridor?.done ? '' : p.id === state.meId ? (p.selected ? 'Tap to change' : 'Tap to choose') : p.attackId && p.attackId !== me.nightChoice?.attackId ? 'Tap to agree' : p.attackId ? '✓ Agreed' : '')))),
+        txt('span', 'proposal-tap', state.nightPhase ? '' : p.id === state.meId ? (p.selected ? 'Tap to change' : 'Tap to choose') : p.attackId && p.attackId !== me.nightChoice?.attackId ? 'Tap to agree' : p.attackId ? '✓ Agreed' : '')))),
       walkerPicker(),
       state.settings.footsteps !== false ? el('details', { class: 'team-map', 'data-details': 'team-map', open: true }, el('summary', {}, '🗺️ Carriage Map · Your Team In Red'), carriageMap({})) : null,
       me.role === 'forger' ? me.used.disguise ? txt('p', 'console-hint', 'Disguise used' + (me.nightChoice?.disguiseId ? ': ' + who(me.nightChoice.disguiseId) : '')) : btn('Use Forger Disguise', disguiseTarget, 'secondary', false, 'use-disguise') : null,
@@ -883,7 +905,7 @@
     + (side === 'heads' ? '<g fill="none" stroke="#6a3d10" stroke-width="1.7" stroke-linecap="round"><path d="M15.5 41.5q-4.5-9.5 1-19M48.5 41.5q4.5-9.5-1-19M14.2 36.8l3.2-.9M13.6 31.6l3.1.3M14.8 26.6l2.8 1.1M49.8 36.8l-3.2-.9M50.4 31.6l-3.1.3M49.2 26.6l-2.8 1.1"/></g><g transform="translate(0 1.9)" fill="#5e360c"><path d="M29 18.5v-3.2a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3.2z"/><rect x="21.5" y="18.5" width="21" height="22" rx="5.5"/><rect x="25" y="22" width="14" height="7.5" rx="2" fill="#fff3c0"/><path d="M32 22v7.5" stroke="#5e360c" stroke-width="1.2"/><circle cx="26.6" cy="35" r="2.3" fill="#fff3c0"/><circle cx="37.4" cy="35" r="2.3" fill="#fff3c0"/><rect x="30" y="33.6" width="4" height="2.8" rx="1" fill="#c9963a"/><path d="M21.5 40.5h21l-3 5.5h-15z"/><path d="M26 43.3h12" stroke="#c9963a" stroke-width="1"/></g>'
     : '<path d="M38 18a14 14 0 1 0 8 25 12 12 0 0 1-8-25z" fill="#6a3d10" opacity=".85"/><text x="40" y="30" font-family="Inter,sans-serif" font-weight="900" font-size="9" fill="#6a3d10">z</text><text x="45" y="23" font-family="Inter,sans-serif" font-weight="900" font-size="7" fill="#6a3d10">z</text>') + '</svg>';
   function listenCard() {
-    if (state.receiver && state.me.alive) return window.trainReceiver(state, dir => send('corridor', { op:'search', dir }));
+    if (state.receiver && state.me.alive) return window.trainReceiver(state, (op,dir) => send('corridor', { op, dir }));
     const me = state.me; if (state.settings.footsteps === false || state.nightPhase !== 1 || !me.alive || me.group === 'saboteur' || me.observer) return null;
     // While the big toss plays, the card keeps showing the flips from before it.
     const real = me.listen || { flips: [], heads: false }, flips = real.flips.slice(0, revealCap ?? real.flips.length), l = { flips, heads: flips.at(-1) === 'heads' };

@@ -66,7 +66,11 @@
           const allies = new Set(me.allies.map(p => p.id)), targets = others.filter(p => !allies.has(p.id));
           const proposed = me.teamChoices?.find(p => p.selected);
           const tests = targets.filter(p => p.name.startsWith('Bot '));
-          await request(bot, 'night', view, { attackId: proposed ? proposed.attackId : (tests.length ? tests : targets)[0]?.id || null });
+          const attackId = proposed ? proposed.attackId : (tests.length ? tests : targets)[0]?.id || null;
+          if (view.corridor && attackId) {
+            const move = window.trainTestStrategy.doorMove(view, attackId);
+            if (move) await request(bot, 'corridor', view, move);
+          } else await request(bot, 'night', view, { attackId });
         } else if (active === me.role) {
           if (active === 'medic') {
             if (!me.blocked && !me.medicineChoice) {

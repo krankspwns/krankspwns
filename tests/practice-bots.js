@@ -59,14 +59,15 @@ async function train(){
   state=await send('last-train',seat,'pause');const pausedVersion=state.version;now+=100000;
   state=ok(await call('last-train',seat,'GET'));assert.equal(state.version,pausedVersion,'paused bots do not act');assert.equal(state.paused,true);
   await send('last-train',seat,'resume');state=await send('last-train',seat,'ready');
-  let turns=0;
+  let turns=0;const memory={pid:seat.pid};
   while(state.phase!=='finished'&&turns++<250){
     state=ok(await call('last-train',seat,'GET'));
     if(state.phase==='finished')break;
     for(const p of state.players.filter(p=>p.id!==seat.pid&&p.alive)){assert.equal(p.role,undefined);assert.equal(p.group,undefined);}
-    const memory={pid:seat.pid};require('../public/last-train-test-strategy').remember(memory,state);
+    require('../public/last-train-test-strategy').remember(memory,state);
     const move=trainBot.decide(state,memory);
-    if(move){state=await send('last-train',seat,move.action,move);continue;}
+    if(move){now+=350;state=await send('last-train',seat,move.action,move);continue;}
+    if(state.phase==='night' && state.nightPhase===1 && state.remainingMs>state.duration*1000-5500){now+=550;continue;}
     if(state.deadline)now=state.deadline+1;else assert.fail('stuck phase '+state.phase);
   }
   assert.equal(state.phase,'finished','a whole journey finishes with server bots');

@@ -13,23 +13,91 @@ window.trainReceiver = function (state, search) {
     return child;
   }
   if (!d.found) {
-    add('strong', tr('Find the listening device', '寻找窃听器', '尋找竊聽器'));
-    const labels = [
-      tr('Lamp', '台灯', '檯燈'),
-      tr('Curtain', '窗帘', '窗簾'),
-      tr('Pillow', '枕头', '枕頭'),
-      tr('Drawer', '抽屉', '抽屜'),
-      tr('Seat', '座椅'),
+    const zones = [
+      [
+        tr('Wardrobe', '衣柜', '衣櫃'),
+        tr('Hat box', '帽盒'),
+        tr('Coat', '外套'),
+        tr('Boots', '靴子'),
+        tr('Trunk', '大箱子'),
+      ],
+      [
+        tr('Writing desk', '书桌', '書桌'),
+        tr('Books', '书本', '書本'),
+        tr('Clock', '时钟', '時鐘'),
+        tr('Letters', '信件'),
+        tr('Desk', '桌子'),
+      ],
+      [
+        tr('Window seat', '窗边', '窗邊'),
+        tr('Lamp', '台灯', '檯燈'),
+        tr('Curtain', '窗帘', '窗簾'),
+        tr('Seat', '座椅'),
+        tr('Pillow', '枕头', '枕頭'),
+      ],
+      [
+        tr('Tea cart', '茶车', '茶車'),
+        tr('Tin', '茶罐'),
+        tr('Teapot', '茶壶', '茶壺'),
+        tr('Tray', '托盘', '托盤'),
+        tr('Basket', '篮子', '籃子'),
+      ],
+      [
+        tr('Sleeper berth', '卧铺', '臥鋪'),
+        tr('Shelf', '置物架'),
+        tr('Bag', '背包'),
+        tr('Blanket', '毯子'),
+        tr('Suitcase', '手提箱'),
+      ],
     ];
+    const [zone, ...labels] = zones[d.zone];
+    const remaining = Math.max(0, d.moving - (Date.now() - state.receivedAt));
+    const busy = !!d.pending || state.paused;
+    const status = add('strong', zone + '   ·   ' + (d.zone + 1) + ' / 5');
+    status.setAttribute('aria-live', 'polite');
     labels.forEach((label, i) => {
-      const tried = d.tried.includes(i);
-      const b = add('button', (tried ? '× ' : '⊕ ') + label);
+      const spot = d.zone * 4 + i,
+        tried = d.tried.includes(spot),
+        checking = d.pending?.spot === spot;
+      const b = add('button', (checking ? '◷ ' : tried ? '× ' : '⊕ ') + label);
       b.type = 'button';
-      b.dataset.spot = i;
-      b.disabled = tried || state.paused;
-      b.onclick = () => search(i);
+      b.dataset.spot = spot;
+      b.dataset.pin = i;
+      b.disabled = busy || tried;
+      if (checking) b.className = 'checking';
+      b.onclick = () => search('search', spot);
     });
-    add('em', tr('Tap a hiding place to search', '点击藏匿处搜索', '點擊藏匿處搜索'));
+    const controls = add('div', '');
+    controls.className = 'radio-nav';
+    for (const dir of [-1, 1]) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.dataset.walk = dir;
+      b.textContent = dir < 0 ? '‹' : '›';
+      b.setAttribute('aria-label', dir < 0 ? tr('Walk left', '向左走') : tr('Walk right', '向右走'));
+      b.disabled = busy || !zones[d.zone + dir];
+      b.onclick = () => search('roam', dir);
+      controls.append(b);
+    }
+    const message = d.pending
+      ? tr('Searching…', '搜索中…')
+      : d.tried.length
+        ? tr('Empty · ', '没有找到 · ', '沒有找到 · ') + d.tried.length + '/20'
+        : tr('Find the listening device', '寻找窃听器', '尋找竊聽器');
+    const hint = add('em', message);
+    hint.setAttribute('role', 'status');
+    if (d.pending) {
+      box.style.setProperty('--check-left', Math.max(0, d.pending.ms - (Date.now() - state.receivedAt)) + 'ms');
+      box.classList.add('checking');
+    }
+    if (remaining > 0) {
+      box.inert = true;
+      box.classList.add('moving');
+      setTimeout(() => {
+        box.inert = false;
+        box.classList.remove('moving');
+      }, remaining);
+    }
   } else {
     const n = d.count,
       m = d.log.length;
