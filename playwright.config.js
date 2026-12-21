@@ -12,12 +12,7 @@ module.exports = defineConfig({
     baseURL: 'http://127.0.0.1:3000',
     browserName: 'chromium',
     channel: process.env.CHROMIUM_CHANNEL || undefined,
-    // CI runners have no GPU. Current Chrome only falls back to its software WebGL (SwiftShader) when told to,
-    // and the 3D battle avatars need WebGL; without it they quietly show the flat portraits instead.
-    launchOptions: {
-      args: ['--enable-unsafe-swiftshader'],
-      ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}),
-    },
+    launchOptions: process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {},
     reducedMotion: 'reduce',
     trace: 'retain-on-failure',
   },

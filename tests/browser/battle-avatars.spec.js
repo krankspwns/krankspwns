@@ -1,4 +1,8 @@
 const { test, expect } = require('@playwright/test');
+// CI runners have no GPU, and current Chrome only falls back to its software WebGL (SwiftShader) when told to.
+// The 3D battle figures need WebGL, so only this file turns it on: software 3D is too slow for the heavier
+// 3D scenes elsewhere (the museum heist), which fall back to their flat views on CI instead.
+test.use({ launchOptions: { args: ['--enable-unsafe-swiftshader'], ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}) } });
 
 test('battle models keep equipment and poses across redraws, with a portrait fallback per seat', async ({ page }) => {
   await page.setViewportSize({ width: 844, height: 390 });
