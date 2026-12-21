@@ -574,6 +574,48 @@ html.pf-transferring:has(.pf-transfer-done) body{visibility:visible}
   border:1px solid transparent;box-shadow:inset 0 0 0 3px #110d2655,0 4px 16px #06061780;
 }
 .pf-royal-kinds {display:flex;gap:2px;border-radius:15px;background:#08091994;border:1px solid #ffffff19;padding:4px}
+/* Keep Immortal recognisable even while browsing Legendary. */
+.pf-gems .pf-box .pf-gem-tabs button[data-tab=immortal] {
+  position:relative;isolation:isolate;overflow:hidden;color:#e2ddff;
+  background:radial-gradient(ellipse at 20% 100%,#164c71,transparent 54%),
+    linear-gradient(115deg,#312860,#241c47 66%,#49215e);
+  border-color:#a38aff8c;
+}
+.pf-gem-tabs [data-tab=immortal] .pf-regalia-icon {
+  scale:1.19;filter:drop-shadow(0 2px 1px #120738) drop-shadow(0 0 4px #68deff91);
+}
+.pf-gems .pf-box .pf-gem-tabs button[data-tab=immortal][aria-pressed=true] {
+  color:white;border-color:transparent;text-shadow:0 2px 1px #290957,0 0 6px #460d86;
+  background:
+    linear-gradient(155deg,#fff3 0 21%,transparent 21% 75%,#ea8bff36 75% 86%,transparent 86%) padding-box,
+    radial-gradient(ellipse at 16% 110%,#13cbff,transparent 49%) padding-box,
+    linear-gradient(115deg,#292e9e,#7137ca 52%,#532095 81%,#bc51cb) padding-box,
+    linear-gradient(115deg,#ffc5ff,#fff,#50f6ff 33%,#948aff 54%,#ff9bfa 79%,#fffbd5) border-box;
+  box-shadow:inset 0 0 0 2px #2a165b96,inset 0 4px 8px #ffffff4a,inset 0 -5px 8px #13074673,0 0 13px #8057ff80;
+}
+.pf-gem-tabs [data-tab=immortal]::after {
+  content:'';position:absolute;inset:0;pointer-events:none;opacity:.6;
+  background:radial-gradient(circle at 8% 77%,#b8faff 1px,transparent 1.5px),
+    radial-gradient(circle at 88% 16%,#fff 1px,transparent 1.5px),
+    radial-gradient(circle at 92% 76%,#ffceff 1px,transparent 1.5px);
+}
+.pf-gem-tabs [data-tab=immortal][aria-pressed=true]::after {
+  opacity:1;
+  background:
+    linear-gradient(white,white) 94% 19%/1px 11px no-repeat,
+    linear-gradient(white,white) 96% 24%/9px 1px no-repeat,
+    radial-gradient(circle at 94% 24%,white 1px,#ffceff77 3px,transparent 9px),
+    radial-gradient(circle at 9% 77%,#d4ffff 1px,transparent 2px),
+    radial-gradient(circle at 85% 85%,#ffcbff 1px,transparent 1.5px);
+}
+@media(prefers-reduced-motion:no-preference) {
+  .pf-gem-tabs [data-tab=immortal][aria-pressed=true]::before {
+    content:'';position:absolute;inset:0;pointer-events:none;z-index:-1;
+    background:linear-gradient(115deg,transparent 38%,#fff4 48%,#fff7 50%,transparent 58%);
+    animation:pf-aurora 5s ease-in-out infinite;
+  }
+  @keyframes pf-aurora {0%,70% {transform:translateX(-100%)} 100% {transform:translateX(100%)}}
+}
 .pf-gems .pf-box .pf-royal-kinds button[data-tab] {
   flex:1;min-width:0;padding:7px 0;flex-direction:column;border:1px solid transparent;color:#c6c3de;
   background:none;box-shadow:none;font:400 clamp(12px,3.5vw,15px)/1.1 var(--royal-display);border-radius:11px;
