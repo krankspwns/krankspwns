@@ -23,7 +23,7 @@ function updateLangDd() {
   buildDd(host, [el('span', { class: 'ddlang' }, LANG_NAMES[lang][0])], Object.keys(LANG_NAMES).map((l) => [l, [el('b', {}, LANG_NAMES[l][0]), el('span', {}, LANG_NAMES[l][1])]]), lang, setLang, t('langLabel'));
 }
 
-// Shared portrait renderer. Bake the 3D heads once, never load meshes at the table.
+// Shared portrait renderer. Baked heads also serve as the fallback while battle models load.
 const AVATAR_KEYS = ['cat', 'dog', 'fox', 'bear', 'panda', 'rabbit', 'frog', 'lion', 'pig', 'koala', 'owl', 'tiger', 'penguin', 'monkey', 'elephant', 'mouse', 'chicken', 'cow', 'dino', 'unicorn'];
 const LEGEND_KEYS = ['phoenix', 'shadowphoenix', 'moonwolf', 'samurai', 'thundertiger', 'goldlion', 'reaper'];
 const PREMIUM_KEYS = ['dragon', 'robot', 'alien', 'ghost', 'wizard', 'ninja'];

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="#d669c8" stroke="#ffddb0" stroke-width="2">
+ <circle cx="60" cy="58" r="47" fill="none"/><circle cx="60" cy="58" r="42" fill="none" stroke-dasharray="2 5"/>
+ <path id="leaf" d="M60 91Q25 100 4 59Q40 52 60 91M60 91Q19 75 24 28Q58 41 60 91Z"/>
+ <use href="#leaf" transform="translate(120 0) scale(-1 1)"/>
+ <path d="M60 91Q26 57 60 12Q94 57 60 91Z" fill="#ff99c5"/><path d="M60 43Q43 67 60 84Q77 67 60 43M60 94 68 103 60 115 52 103Z" fill="#ffdf9e"/>
+</svg>

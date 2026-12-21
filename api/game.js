@@ -6,7 +6,7 @@ const admission = require('../lib/room-admission');
 const crypto = require('crypto');
 const P = require('../lib/platform');
 const B=require('../lib/practice-bots'),botStrategy=require('../lib/crown-clash-bot');
-const { AVATARS, ACC_PRICE, PREMIUM, GIFTS, BORDER_PRICE, EMOTES, GIFT_USES, START_WP, placeWpFor, predWpFor } = require('../lib/catalog');
+const { AVATARS, DESIGNS, PRICES, GIFTS, EMOTES, GIFT_USES, START_WP, placeWpFor, predWpFor } = require('../lib/catalog');
 
 const REDIS_URL = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
 const REDIS_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
@@ -137,12 +137,16 @@ return 1`;
 function applyAccount(room, p, user) {
   if (!user || (user.roomEpoch || 0) !== (room.accountEpoch?.[p.id] || 0)) return false;
   (room.snap ||= {})[p.id] = user.pts;
-  p.owned = { acc: [...user.owned.acc], av: [...user.owned.av], bd: [...user.owned.bd] };
+  // A purchase can unlock Use without changing the equipped look.
+  const designsChanged = Object.keys(DESIGNS).some(kind =>
+    JSON.stringify(p.owned?.[kind] || []) !== JSON.stringify(user.owned[kind] || []));
+  p.owned = structuredClone(user.owned);
   p.gifts = { ...user.gifts };
-  const { av, bd = '', acc = '' } = P.eqOf(user);
-  const changed = p.avatar !== av || p.bd !== bd || p.acc !== acc;
+  const { av, bd = '', acc = '', table = '', deck = '' } = P.eqOf(user);
+  const changed = p.avatar !== av || p.bd !== bd || p.acc !== acc || (p.table || '') !== table || (p.deck || '') !== deck;
+  p.table = table; p.deck = deck;
   p.avatar = av; p.bd = bd; p.acc = acc;
-  return changed;
+  return changed || designsChanged;
 }
 async function linkAccount(room, p, uid) {   // a player took a seat while signed in
   const user = uid && await P.getUser(uid);
@@ -644,8 +648,8 @@ function view(room, pid, seen, cn) {
     drunk: room.drunk || {},   // drink mode: who has finished their drinks, row by row
     gifts: (room.gifts || []).filter((x) => Date.now() - x.at < 10000),
     giftN: room.giftN || 0,
-    wallet: (() => { const m = inventoryOf(me); return { pts: balanceOf(room, me.id), owned: m.owned, gifts: m.gifts, account: !!acctOf(room, me.id), dailyCap: P.DAILY_EARN_CAP }; })(),
-    prices: { wp: placeWpFor(activeOf(room).length)[0], place: placeWpFor(activeOf(room).length), acc: ACC_PRICE, av: PREMIUM, bd: BORDER_PRICE, gift: GIFTS, uses: GIFT_USES, test: isTester(me) },
+    wallet: (() => { const m = inventoryOf(me); return { pts: balanceOf(room, me.id), owned: m.owned, eq: { table: m.table || '', deck: m.deck || '' }, gifts: m.gifts, account: !!acctOf(room, me.id), dailyCap: P.DAILY_EARN_CAP }; })(),
+    prices: { wp: placeWpFor(activeOf(room).length)[0], place: placeWpFor(activeOf(room).length), ...PRICES, uses: GIFT_USES, test: isTester(me) },
     chatN: room.chatN || 0,
     chatR: room.chatR || {},
     winners: room.winnersRound === room.round && room.round ? room.winners || [] : null,
@@ -677,6 +681,7 @@ function view(room, pid, seen, cn) {
         avatar: p.avatar || AVATARS[0],
         acc: p.acc || '',
         bd: p.bd || '',
+        deck: p.deck || '',
         wp: balanceOf(room, p.id),
         member: !!acctOf(room, p.id),
         inv: (() => { const q = inventoryOf(p); return { acc: q.owned.acc, av: q.owned.av, bd: q.owned.bd, gifts: Object.fromEntries(Object.entries(q.gifts).filter(([, n]) => n > 0)) }; })(),   // what everyone owns is public (normal animals aside)
@@ -1125,31 +1130,33 @@ async function handle(action, b, query, ctx = {}) {
         need(b.acc === '' || inventoryOf(me).owned.acc.includes(b.acc), 403, 'Buy that in the shop first');
         me.acc = b.acc;
       }
-      if (acctOf(room, pid)) for (const [k, v] of [['av', b.avatar], ['bd', b.bd], ['acc', b.acc]]) if (v !== undefined) await P.equip(acctOf(room, pid), k, v, b.requestId && b.requestId + ':' + k, room.accountEpoch?.[pid] || 0);   // the look follows the account to other games
+      for (const kind of Object.keys(DESIGNS)) {
+        if (b[kind] === undefined) continue;
+        need(typeof b[kind] === 'string' && (b[kind] === '' || DESIGNS[kind][b[kind]] === 0 || inventoryOf(me).owned[kind]?.includes(b[kind])), 403, 'Buy that design first');
+        me[kind] = b[kind];
+      }
+      if (acctOf(room, pid)) for (const [k, v] of [['av', b.avatar], ['bd', b.bd], ['acc', b.acc], ['table', b.table], ['deck', b.deck]]) if (v !== undefined) await P.equip(acctOf(room, pid), k, v, b.requestId && b.requestId + ':' + k, room.accountEpoch?.[pid] || 0);   // the look follows the account to other games
       break;
 
     case 'buy': {
       inventoryOf(me);
       const buyer = acctOf(room, pid);
       const kind = String(b.kind), key = String(b.key);
-      const table = kind === 'acc' ? ACC_PRICE : kind === 'av' ? PREMIUM : kind === 'bd' ? BORDER_PRICE : kind === 'gift' ? GIFTS : null;
+      const table = own(PRICES, kind) && PRICES[kind];
       const price = table && own(table, key) ? table[key] : undefined;
       need(price !== undefined, 400, 'Unknown item');
-      if (kind === 'acc') need(!me.owned.acc.includes(key), 409, 'You already own that');
-      if (kind === 'av') need(!me.owned.av.includes(key), 409, 'You already own that');
-      if (kind === 'bd') need(!me.owned.bd.includes(key), 409, 'You already own that');
+      need(price > 0, 409, 'This design is already free');
+      if (kind !== 'gift') need(!me.owned[kind]?.includes(key), 409, 'You already own that');
       if (kind === 'gift') need((me.gifts[key] || 0) + GIFT_USES <= 99, 409, 'That is plenty already');
       need(balanceOf(room, pid) >= price, 402, 'Not enough win points');
       if (buyer) {   // the account is the wallet: it checks the price again and never charges one request twice
         const user = await P.buy(buyer, kind, key, b.requestId, room.accountEpoch?.[pid] || 0);
-        me.owned = { acc: [...user.owned.acc], av: [...user.owned.av], bd: [...user.owned.bd] }; me.gifts = { ...user.gifts }; (room.snap ||= {})[pid] = user.pts;
+        me.owned = structuredClone(user.owned); me.gifts = { ...user.gifts }; (room.snap ||= {})[pid] = user.pts;
         break;
       }
       room.spent = room.spent || {};
       room.spent[pid] = (room.spent[pid] || 0) + price;   // the win count itself is untouched
-      if (kind === 'acc') me.owned.acc.push(key);
-      else if (kind === 'av') me.owned.av.push(key);
-      else if (kind === 'bd') me.owned.bd.push(key);
+      if (kind !== 'gift') (me.owned[kind] ||= []).push(key);
       else me.gifts[key] = (me.gifts[key] || 0) + GIFT_USES;   // every purchase adds another pack of throws
       break;
     }

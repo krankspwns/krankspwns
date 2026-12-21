@@ -67,15 +67,18 @@ async function signIn(sub, provider = 'google', consent = { accepted: true, age:
     const game = require('../api/game');
     const signed = await signIn('g-crown');
     const cookie = cookieOf(signed), id = signed.j.account.id;
-    await P.earn(id, 250, rid());
-    for (const [kind, key] of [['av', 'samurai'], ['acc', 'crown'], ['bd', 'gold']]) {
+    await P.earn(id, 320, rid());
+    for (const [kind, key] of [['av', 'samurai'], ['acc', 'crown'], ['bd', 'gold'], ['table', 'tide'], ['deck', 'ember']]) {
       await P.buy(id, kind, key, rid());
       await P.equip(id, kind, key, rid());
     }
     const created = (await call(game, 'POST', { action: 'create', name: 'Sam', avatar: 'cat' }, { cookie })).j;
+    assert.deepEqual(created.wallet.eq, { table: 'tide', deck: 'ember' });
     const look = p => [p.avatar, p.acc, p.bd];
     assert.deepEqual(look(created.players[0]), ['samurai', 'crown', 'gold']);
     const guest = (await call(game, 'POST', { action: 'join', name: 'Lee', code: created.code, avatar: 'fox' })).j;
+    assert.equal(guest.players[0].deck, 'ember');
+    assert.equal(guest.players[1].deck, '');
     assert.deepEqual(look(guest.players[0]), ['samurai', 'crown', 'gold']);
     assert.deepEqual(look(guest.players[1]), ['fox', '', '']);
     const get = (seat, v) => call(game, 'GET', null, { 'x-tok': seat.tok }, { code: created.code, pid: seat.meId, v });
@@ -85,8 +88,14 @@ async function signIn(sub, provider = 'google', consent = { accepted: true, age:
     assert.deepEqual(look(updated.players[0]), ['panda', 'crown', 'gold']);
     assert.deepEqual(look((await get(guest, guest.version)).j.players[0]), ['panda', 'crown', 'gold']);
     assert.equal((await get(created)).j.version, updated.version, 'unchanged profile does not save the room again');
+    await P.buy(id, 'deck', 'tide', rid());
+    const purchased = (await get(created, updated.version)).j;
+    assert.ok(purchased.version > updated.version, 'an account purchase refreshes an idle room');
+    assert.ok(purchased.wallet.owned.deck.includes('tide'));
+    assert.deepEqual(purchased.wallet.eq, created.wallet.eq);
     const other = (await call(game, 'POST', { action: 'create', name: 'Lee' })).j;
     const joined = (await call(game, 'POST', { action: 'join', code: other.code, name: 'Sam', avatar: 'cat' }, { cookie })).j;
+    assert.deepEqual(joined.wallet.eq, created.wallet.eq);
     assert.deepEqual(look(joined.players[1]), ['panda', 'crown', 'gold']);
   }
 

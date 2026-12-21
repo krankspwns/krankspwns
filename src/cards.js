@@ -12,8 +12,10 @@ function el(tag, props = {}, ...kids) {
 
 // A card on screen. src ('hand' | slot index) makes it draggable (own cards only);
 // onclick without src is a plain click. shared = visible to the other players.
-function cardEl(id, { up = true, src = null, onclick = null, extra = '', shared = false, as = null, morph = false, prime = false } = {}) {
-  if (id === '?') return el('div', { class: 'card back' });
+function cardEl(id, { owner = st?.meId, up = true, src = null, onclick = null, extra = '', shared = false, as = null, morph = false, prime = false } = {}) {
+  // A missing opponent deck means Classic, even if the viewer has a skin.
+  const finish = owner === st?.meId ? st?.wallet?.eq?.deck : st?.players.find(p => p.id === owner)?.deck;
+  if (id === '?') return el('div', { class: 'card back', ...(finish ? { 'data-cc-deck': finish } : {}) });
   if (id !== 'JK') as = null;
   const face = as || id;   // `as`: the card a joker has turned into once its row is scored
   const suit = face.slice(-1), rank = face.slice(0, -1);
@@ -31,6 +33,7 @@ function cardEl(id, { up = true, src = null, onclick = null, extra = '', shared 
     ? el('div', { class: cls.join(' ') }, ...jokerFace())
     : el('div', { class: cls.join(' ') }, el('div', { class: 'ix' }, rank, el('i', {}, SUIT[suit])), el('div', { class: 'pip' }, SUIT[suit]), el('div', { class: 'ixr' }, el('div', { class: 'ix' }, rank, el('i', {}, SUIT[suit]))),
         ...(isJk ? [el('div', { class: 'jk-badge' }, '★'), ...(morph ? [el('div', { class: 'jk-cover' }, ...jokerFace())] : [])] : []));
+  if (finish) e.dataset.ccDeck = finish;
   if (shared) e.title = t('shared');
   if (prime && up) { e.append(el('i', { class: 'cglint' })); if (prime === 'sflush' || prime === 'royal') e.append(el('i', { class: 'cstar a' }), el('i', { class: 'cstar b' })); }
   if (src === 'hand' || src === null && onclick) {
@@ -235,7 +238,7 @@ function boardEl(board, mine, pid) {
       const f = fx[pid + ':' + slot];
       const fxCls = f ? 'fx-' + f : '';
       if (s) {
-        if (!mine) inner = cardEl(s.c, { up: s.up, extra: fxCls, prime: pmask && !pmask[k] ? '' : prime });
+        if (!mine) inner = cardEl(s.c, { owner: pid, up: s.up, extra: fxCls, prime: pmask && !pmask[k] ? '' : prime });
         else {
           // You see your own cards until you press Ready; then only the ones you flipped face up.
           const flip = () => act('flip', { slot });

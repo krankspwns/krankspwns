@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" stroke="#ffb467" fill="none">
+ <defs><radialGradient id="fire"><stop offset=".59" stop-color="#ff6315"/><stop offset="1" stop-color="#ff4214" stop-opacity="0"/></radialGradient></defs>
+ <circle cx="60" cy="60" r="58" fill="url(#fire)" stroke="none"/>
+ <path id="ray" d="M60 3 66 23 60 117 54 97ZM3 60 23 54 117 60 97 66Z" fill="#ff994a"/>
+ <use href="#ray" transform="rotate(30 60 60)"/><use href="#ray" transform="rotate(60 60 60)"/>
+ <circle cx="60" cy="60" r="43" stroke-dasharray="2 4" stroke-width="3"/>
+ <circle cx="60" cy="60" r="33" fill="#ffde89"/><circle cx="65" cy="56" r="30" fill="#210e2a"/>
+ <path fill="white" d="M40 75 43 83 54 86 43 89 40 101 37 89 25 86 37 83Z"/>
+</svg>

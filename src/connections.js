@@ -1,6 +1,6 @@
 // what the screen is drawn from: reactions, chat and the clock don't change it, so they never trigger a rebuild (which would replay every entrance animation)
-const IGNORED_FOR_RENDER = new Set(['version', 'now', 'emotes', 'emoteN', 'gifts', 'giftN', 'wallet', 'chat', 'chatN', 'recvAt', 'seenAgo', 'predN']);   // predN is patched into the page directly, so other people's guesses never redraw the screen
-const renderSig = (v) => JSON.stringify(v, (k, val) => (IGNORED_FOR_RENDER.has(k) ? undefined : val));
+const IGNORED_FOR_RENDER = new Set(['version', 'now', 'emotes', 'emoteN', 'gifts', 'giftN', 'chat', 'chatN', 'recvAt', 'seenAgo', 'predN']);   // predN is patched into the page directly, so other people's guesses never redraw the screen
+const renderSig = (v) => JSON.stringify(v, (k, val) => k === 'wallet' ? val?.eq?.table : IGNORED_FOR_RENDER.has(k) ? undefined : val);
 let connFails = 0, needsReconcile = false;
 function setConn(down) {
   const has = document.getElementById('connbar');

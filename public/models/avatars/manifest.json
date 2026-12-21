@@ -26,7 +26,7 @@
       "nodes": 24,
       "materials": 17,
       "textures": 3,
-      "bytes": 576312
+      "bytes": 574768
     },
     {
       "id": "dog",
@@ -50,7 +50,7 @@
       "nodes": 24,
       "materials": 15,
       "textures": 2,
-      "bytes": 477840
+      "bytes": 476296
     },
     {
       "id": "fox",
@@ -74,7 +74,7 @@
         "Jump",
         "Celebrate"
       ],
-      "bytes": 575040
+      "bytes": 573496
     },
     {
       "id": "bear",
@@ -98,7 +98,7 @@
       "nodes": 24,
       "materials": 11,
       "textures": 2,
-      "bytes": 485224
+      "bytes": 483680
     },
     {
       "id": "panda",
@@ -122,7 +122,7 @@
       "nodes": 24,
       "materials": 12,
       "textures": 3,
-      "bytes": 404080
+      "bytes": 402536
     },
     {
       "id": "rabbit",
@@ -146,7 +146,7 @@
       "nodes": 24,
       "materials": 14,
       "textures": 2,
-      "bytes": 501324
+      "bytes": 499780
     },
     {
       "id": "frog",
@@ -170,7 +170,7 @@
       "nodes": 23,
       "materials": 11,
       "textures": 2,
-      "bytes": 393388
+      "bytes": 391604
     },
     {
       "id": "lion",
@@ -194,7 +194,7 @@
       "nodes": 24,
       "materials": 15,
       "textures": 3,
-      "bytes": 740636
+      "bytes": 739092
     },
     {
       "id": "pig",
@@ -218,7 +218,7 @@
       "nodes": 24,
       "materials": 12,
       "textures": 2,
-      "bytes": 500604
+      "bytes": 499060
     },
     {
       "id": "koala",
@@ -242,7 +242,7 @@
       "nodes": 24,
       "materials": 13,
       "textures": 2,
-      "bytes": 496128
+      "bytes": 494584
     },
     {
       "id": "owl",
@@ -266,7 +266,7 @@
       "nodes": 24,
       "materials": 9,
       "textures": 3,
-      "bytes": 396636
+      "bytes": 395092
     },
     {
       "id": "tiger",
@@ -290,7 +290,7 @@
       "nodes": 24,
       "materials": 14,
       "textures": 3,
-      "bytes": 555528
+      "bytes": 553984
     },
     {
       "id": "penguin",
@@ -314,7 +314,7 @@
       "nodes": 24,
       "materials": 9,
       "textures": 2,
-      "bytes": 371148
+      "bytes": 369604
     },
     {
       "id": "monkey",
@@ -338,7 +338,7 @@
       "nodes": 24,
       "materials": 13,
       "textures": 2,
-      "bytes": 527248
+      "bytes": 525704
     },
     {
       "id": "elephant",
@@ -362,7 +362,7 @@
       "nodes": 24,
       "materials": 14,
       "textures": 2,
-      "bytes": 513364
+      "bytes": 511820
     },
     {
       "id": "mouse",
@@ -386,7 +386,7 @@
       "nodes": 24,
       "materials": 12,
       "textures": 2,
-      "bytes": 504436
+      "bytes": 502892
     },
     {
       "id": "chicken",
@@ -410,7 +410,7 @@
       "nodes": 24,
       "materials": 10,
       "textures": 2,
-      "bytes": 437444
+      "bytes": 435900
     },
     {
       "id": "cow",
@@ -434,7 +434,7 @@
       "nodes": 24,
       "materials": 13,
       "textures": 3,
-      "bytes": 488696
+      "bytes": 487152
     },
     {
       "id": "dino",
@@ -458,7 +458,7 @@
       "nodes": 24,
       "materials": 11,
       "textures": 3,
-      "bytes": 535772
+      "bytes": 534228
     },
     {
       "id": "unicorn",
@@ -482,7 +482,7 @@
       "nodes": 24,
       "materials": 18,
       "textures": 3,
-      "bytes": 655312
+      "bytes": 653768
     },
     {
       "id": "dragon",
@@ -506,7 +506,7 @@
       "nodes": 26,
       "materials": 10,
       "textures": 3,
-      "bytes": 664684
+      "bytes": 663620
     },
     {
       "id": "robot",
@@ -530,7 +530,7 @@
       "nodes": 21,
       "materials": 11,
       "textures": 1,
-      "bytes": 551020
+      "bytes": 549236
     },
     {
       "id": "alien",
@@ -554,7 +554,7 @@
       "nodes": 23,
       "materials": 14,
       "textures": 3,
-      "bytes": 581988
+      "bytes": 580204
     },
     {
       "id": "ghost",
@@ -578,7 +578,7 @@
       "nodes": 21,
       "materials": 8,
       "textures": 2,
-      "bytes": 225720
+      "bytes": 223948
     },
     {
       "id": "wizard",
@@ -602,7 +602,7 @@
       "nodes": 24,
       "materials": 11,
       "textures": 2,
-      "bytes": 502056
+      "bytes": 500272
     },
     {
       "id": "ninja",
@@ -626,7 +626,7 @@
       "nodes": 24,
       "materials": 9,
       "textures": 2,
-      "bytes": 397224
+      "bytes": 395440
     },
     {
       "id": "phoenix",
@@ -650,7 +650,7 @@
       "nodes": 24,
       "materials": 14,
       "textures": 2,
-      "bytes": 949276
+      "bytes": 948212
     },
     {
       "id": "shadowphoenix",
@@ -674,7 +674,7 @@
       "nodes": 24,
       "materials": 14,
       "textures": 2,
-      "bytes": 859880
+      "bytes": 858816
     },
     {
       "id": "moonwolf",
@@ -698,13 +698,13 @@
       "nodes": 22,
       "materials": 13,
       "textures": 1,
-      "bytes": 655932
+      "bytes": 654388
     },
     {
       "id": "samurai",
       "name": "Samurai",
       "tier": "legendary",
-      "height": 1.17,
+      "height": 1.3,
       "file": "/models/avatars/samurai.glb",
       "sockets": [
         "AccessorySocket",
@@ -712,7 +712,7 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 40932,
+      "triangles": 41296,
       "nodes": 15,
       "materials": 13,
       "textures": 0,
@@ -722,7 +722,7 @@
         "Jump",
         "Celebrate"
       ],
-      "bytes": 1032532
+      "bytes": 1043936
     },
     {
       "id": "thundertiger",
@@ -746,7 +746,7 @@
       "nodes": 22,
       "materials": 11,
       "textures": 2,
-      "bytes": 624816
+      "bytes": 623272
     },
     {
       "id": "goldlion",
@@ -770,7 +770,7 @@
       "nodes": 22,
       "materials": 13,
       "textures": 2,
-      "bytes": 816100
+      "bytes": 814556
     },
     {
       "id": "reaper",
@@ -794,7 +794,7 @@
       "nodes": 20,
       "materials": 11,
       "textures": 2,
-      "bytes": 578164
+      "bytes": 576380
     }
   ],
   "accessories": [

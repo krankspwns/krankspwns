@@ -235,8 +235,36 @@ const post = (b) => call('POST', b, {});
   assert.deepEqual(bdv.wallet.owned.bd, ['gold']);
   assert.equal((await post({ action: 'avatar', code: wr.code, pid: winner.id, bd: 'gold' })).j.players.find((p) => p.id === winner.id).bd, 'gold', 'border worn and visible to everyone');
   assert.equal((await post({ action: 'buy', code: wr.code, pid: winner.id, kind: 'bd', key: 'gold' })).s, 409, 'already owned');
+  // Crown Clash designs are personal, separately owned and reversible.
+  for (const kind of ['table', 'deck']) {
+    const seat = { code: wr.code, pid: winner.id };
+    const use = key => post({ ...seat, action: 'avatar', [kind]: key });
+    const buy = key => post({ ...seat, action: 'buy', kind, key });
+    const balance = (await wal(winner.id)).wallet.pts;
+    for (const basic of ['rose', 'pine']) {
+      const equipped = (await use(basic)).j;
+      assert.equal(equipped.wallet.eq[kind], basic);
+      assert.equal(equipped.wallet.pts, balance);
+      assert.equal((await buy(basic)).s, 409);
+    }
+    assert.equal((await use('tide')).s, 403);
+    assert.equal((await buy('unknown')).s, 400);
+    const before = (await wal(winner.id)).wallet.pts;
+    const purchased = (await buy('tide')).j;
+    assert.equal(purchased.wallet.pts, before - purchased.prices[kind].tide);
+    assert.equal((await buy('tide')).s, 409);
+    assert.equal((await use('tide')).j.wallet.eq[kind], 'tide');
+    assert.equal((await wal(loserId)).wallet.eq[kind], '');
+    assert.equal((await use('')).j.wallet.eq[kind], '');
+    assert.equal((await use('tide')).j.wallet.eq[kind], 'tide');
+  }
+  assert.deepEqual((await wal(winner.id)).wallet.eq, { table: 'tide', deck: 'tide' });
+  const opponentView = (await wal(loserId)).players.find(p => p.id === winner.id);
+  assert.equal(opponentView.deck, 'tide');
+  assert.equal(opponentView.table, undefined);
+  assert.equal(opponentView.inv.deck, undefined);
   // gifts: three throws per purchase, throttled, only at another player
-  const wroom2 = globalThis.__rooms.get(wr.code); wroom2.bonus[winner.id] = 140;   // 140 points to play with
+  const wroom2 = globalThis.__rooms.get(wr.code); wroom2.bonus[winner.id] = 205;   // 140 points to play with
   assert.equal((await post({ action: 'throw', code: wr.code, pid: winner.id, item: 'tomato', target: loserId })).s, 403, 'nothing bought yet');
   assert.equal((await post({ action: 'buy', code: wr.code, pid: winner.id, kind: 'gift', key: 'tomato' })).j.wallet.gifts.tomato, 3);
   assert.equal((await post({ action: 'buy', code: wr.code, pid: winner.id, kind: 'gift', key: 'tomato' })).j.wallet.gifts.tomato, 6, 'buying again adds another pack');

@@ -2,7 +2,13 @@
 import * as T from '/vendor/three-0.170.0.module.min.js';
 import { loadGLB } from './glb-loader.js';
 
-export function studio(canvas, size) {
+const legendary = new Set(['samurai', 'moonwolf', 'goldlion', 'phoenix', 'shadowphoenix', 'thundertiger', 'reaper']);
+// Crests, capes and weapons already leave breathing room around the silhouette.
+export function figureSpan(id, extent) {
+  return Math.max(extent.x, extent.y) * (legendary.has(id) ? 1.065 : 1.12);
+}
+
+export function studio(canvas, size, fill = 1.03) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.setSize(size, size, false);
   const scene = new T.Scene();
@@ -14,7 +20,7 @@ export function studio(canvas, size) {
     scene.add(l);
   }
   light(0xffe6ce, 2.04, -4, 7, 4);
-  light(0x96cbff, 1.03, 3, 1, 3);
+  light(0x96cbff, fill, 3, 1, 3);
   light(0xffe4ab, 3.4, 2, 4, -3);
   light(0x94bcff, 2.6, -4, 2, -3);
   function frame(x, y, span, pitch = 0.08) {
@@ -33,7 +39,7 @@ export function studio(canvas, size) {
     renderer.dispose();
     renderer.forceContextLoss();
   }
-  return { scene, frame, dispose, draw: () => renderer.render(scene, camera) };
+  return { scene, camera, frame, dispose, draw: () => renderer.render(scene, camera) };
 }
 
 export async function character(id, acc = '') {
@@ -87,7 +93,7 @@ export async function preview(dialog, id, acc) {
   const canvas = dialog.querySelector('canvas');
   const model = await character(id, acc);
   if (!dialog.open) return;
-  const view = studio(canvas, Math.min(850, Math.ceil(canvas.clientWidth * devicePixelRatio)));
+  const view = studio(canvas, Math.min(850, Math.ceil(canvas.clientWidth * devicePixelRatio)), 1.32);
   const { scene, mixer, animations } = model;
   view.scene.add(scene);
   const box = new T.Box3().setFromObject(scene, true);
@@ -108,9 +114,9 @@ export async function preview(dialog, id, acc) {
     active.play();
     if (still && name === 'Idle') active.paused = true;
     for (const b of controls) b.setAttribute('aria-pressed', String(b.dataset.motion === name));
-    const room = name === 'Jump' ? 0.42 : name === 'Celebrate' ? 0.21 : 0;
-    const width = name === 'Idle' ? size.x : Math.max(size.x, 1.4);
-    view.frame(center.x, center.y + room * 0.5, Math.max(width, size.y + room) * 1.18);
+    const room = name === 'Jump' ? 0.42 : 0;
+    const span = figureSpan(id, size);
+    view.frame(center.x, center.y + room * 0.5, Math.max(span, size.y + room) * 1.05);
     dirty = true;
     prev = 0;
     wake();
@@ -122,7 +128,7 @@ export async function preview(dialog, id, acc) {
     handle = 0;
     if (!dialog.open) return;
     const moving = !active.paused;
-    if (dirty || !prev || t - prev >= 32) {
+    if (dirty || !prev || t - prev >= (active.getClip().name === 'Idle' ? 32 : 15)) {
       if (moving) mixer.update(prev ? Math.min(0.06, (t - prev) / 1000) : 0);
       if (!active.isRunning() && !active.paused) play('Idle');
       prev = t;

@@ -1,5 +1,12 @@
 // ---- the shop: spend win points on accessories, special avatars and throwable gifts ----
 let shopTab = 'av', shopBusy = null, shopBusyT = null, shopFlash = null, shopBusyN = 0;
+function designOptions(kind) {
+  return Object.entries({ '': 0, ...st.prices?.[kind] }).map(([key, price]) => ({
+    key, price, name: t('finish_' + (key || kind)),
+    own: !price || st.wallet.owned[kind]?.includes(key),
+    using: (st.wallet.eq?.[kind] || '') === key,
+  }));
+}
 function openShop(tab) {
   if (!session || !st) return;
   if (tab) shopTab = tab;
@@ -33,7 +40,17 @@ function renderShop() {
   const card = (own, pre, name, sub, btn, fk) => el('div', { class: 'shopitem' + (own ? ' own' : '') + (fk && shopFlash === fk ? ' flash' : '') }, el('div', { class: 'shoppre' }, pre), el('b', {}, name), sub ? el('small', {}, sub) : '', btn);
   let items = [], note = '';
   const jumps = el('span', { class: 'shopjumps' });
-  if (shopTab === 'acc') {
+  const designs = shopTab === 'table' || shopTab === 'deck';
+  if (designs) {
+    const kind = shopTab;
+    note = t(kind === 'table' ? 'feltNote' : 'deckNote');
+    items = designOptions(kind).map(({ key, price, name, own, using }) => {
+      const tier = t('tier_' + Platform.designTiers[key]);
+      return card(own, Platform.designPreview(kind, key), name, tier,
+        own ? el('button', { type: 'button', class: 'ghost', disabled: using, onclick: () => act('avatar', { [kind]: key }) },
+          using ? t('shopInUse') : t('shopUse')) : buy(kind, key, price), kind + ':' + key);
+    });
+  } else if (shopTab === 'acc') {
     note = t('shopAccNote');
     items = Object.keys(pr.acc).sort((a, b) => pr.acc[a] - pr.acc[b]).map((k) => {
       const own = w.owned.acc.includes(k), worn = me.acc === k;
@@ -76,11 +93,11 @@ function renderShop() {
         buy('gift', k, pr.gift[k]), 'gift:' + k);   // throwing happens from the gift tray in the game
     });
   }
-  const tabs = el('div', { class: 'shoptabs', role: 'tablist' }, ...[['av', t('shopTabAv')], ['bd', t('shopTabBd')], ['acc', t('shopTabAcc')], ['gift', t('shopTabGift')]].map(([k, label]) => el('button', { type: 'button', role: 'tab', class: k === shopTab ? 'on' : '', 'aria-selected': String(k === shopTab), onclick: () => { shopTab = k; renderShop(); } }, label)));
+  const tabs = el('div', { class: 'shoptabs', role: 'tablist' }, ...[['av', t('shopTabAv')], ['bd', t('shopTabBd')], ['acc', t('shopTabAcc')], ['gift', t('shopTabGift')], ['table', t('shopTables')], ['deck', t('shopDecks')]].map(([k, label]) => el('button', { type: 'button', role: 'tab', class: k === shopTab ? 'on' : '', 'aria-selected': String(k === shopTab), onclick: () => { shopTab = k; if (keep) keep.scrollTop = 0; renderShop(); } }, label)));
   const oldChip = ov.querySelector('.wpchip');   // kept across redraws so a roll in progress isn't cut short
   ov.replaceChildren(el('div', { class: 'guide setbox shopbox' + (keep ? ' still' : ''), role: 'dialog', 'aria-modal': 'true' },
     el('div', { class: 'ghead shophead' }, el('div', { class: 'gtitle' }, el('b', {}, shopIcon(18)), t('shopTitle')), el('span', { class: 'wpchip', title: t('shopPtsHint') }, icon('trophy', 14), el('span', { class: 'wpplain' }, t('wpN', { n: w.pts }))   /* plain text: the rolling digits could vanish on some browsers (Brave and Safari on iPhone) */), el('button', { class: 'ghost gx', 'aria-label': t('gClose'), onclick: ov.close }, icon('x', 16))),
-    el('div', { class: 'gscroll shopscroll' }, tabs, el('p', { class: 'shopnote' }, note), el('div', { class: 'shopgrid' + (shopTab === 'av' ? ' shopavatars' : '') }, ...items)),
+    el('div', { class: 'gscroll shopscroll' }, tabs, el('p', { class: 'shopnote' }, note), el('div', { class: 'shopgrid' + (shopTab === 'av' ? ' shopavatars' : designs ? ' shopdesigns' : '') }, ...items)),
     el('div', { class: 'gfoot' }, jumps, el('button', { onclick: ov.close }, t('qrClose')))));
   ov.querySelector('.shopscroll').scrollTop = top;
   if (oldChip) { const nc = ov.querySelector('.wpchip'); if (nc) nc.replaceWith(oldChip); }

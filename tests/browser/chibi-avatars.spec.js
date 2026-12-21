@@ -133,3 +133,86 @@ test('Crown Clash lists every avatar and equips free animals without spending WP
   await expect(fox.getByRole('button', { name: 'In use' })).toBeDisabled();
   await expect(shop.locator('.wpchip')).toHaveText(balance);
 });
+
+test('Crown Clash buys, equips and resets a deck without changing the felt', async ({ page }) => {
+  await page.route('https://**', route => route.abort());
+  await page.goto('/reckoning.html');
+  await page.fill('#player-name', 'Host');
+  await page.getByRole('button', { name: 'Create a new room' }).tap();
+  await page.locator('#shopBtn').tap();
+  const shop = page.locator('.shopbox');
+  await shop.getByRole('tab', { name: 'Tables' }).tap();
+  await expect(shop.locator('[data-cc-table]')).toHaveCount(12);
+  await expect(shop.locator('.shopitem').first().getByRole('button')).toBeDisabled();
+  await shop.getByRole('tab', { name: 'Cards' }).tap();
+  await expect(shop.locator('[data-cc-deck]')).toHaveCount(12);
+  for (const tier of ['Basic', 'Rare', 'Epic', 'Legendary']) {
+    await expect(shop.getByText(tier, { exact: true })).toHaveCount(3);
+  }
+  const wave = shop.locator('.shopitem').filter({ hasText: 'Azure Tide' });
+  await wave.getByRole('button', { name: /Buy/ }).tap();
+  await wave.getByRole('button', { name: 'Use', exact: true }).tap();
+  await expect(wave.getByRole('button', { name: 'In use' })).toBeDisabled();
+  await page.reload();
+  await page.locator('#shopBtn').tap();
+  await shop.getByRole('tab', { name: 'Cards' }).tap();
+  await expect(wave.getByRole('button', { name: 'In use' })).toBeDisabled();
+  expect(await page.evaluate(() => [cardEl('?'), cardEl('AS'), cardEl('KH', { up: false })]
+    .map(e => e.dataset.ccDeck))).toEqual(['tide', 'tide', 'tide']);
+  await shop.locator('.shopitem').first().getByRole('button', { name: 'Use' }).tap();
+  await expect(wave.getByRole('button', { name: 'Use', exact: true })).toBeEnabled();
+  expect(await page.evaluate(() => st.wallet.eq)).toEqual({ table: '', deck: '' });
+  await page.evaluate(() => { document.querySelector('.shop-ov').close(); openAvatarPicker('cat', () => {}); });
+  const inventory = page.locator('.invbox');
+  await expect(inventory.locator('[data-cc-table]')).toHaveCount(3);
+  await expect(inventory.locator('[data-cc-deck]')).toHaveCount(4);
+  for (const selector of ['[data-cc-table=pine]', '[data-cc-deck=tide]']) {
+    const pick = inventory.getByRole('button').filter({ has: page.locator(selector) });
+    await pick.tap();
+    await expect(pick).toHaveAttribute('aria-pressed', 'true');
+  }
+  expect(await page.evaluate(() => st.wallet.eq)).toEqual({ table: 'pine', deck: 'tide' });
+});
+
+test('opponents keep their own backs, faces and damaged cards in both battle views', async ({ page }) => {
+  await page.route('https://**', route => route.abort());
+  await page.goto('/reckoning.html');
+  await page.evaluate(() => {
+    clearTimeout(timer); rtClose(); session = null; SND.setMode(0);
+    const players = ['lotus', 'viper', ''].map((deck, i) => ({
+      id: 'p' + i, name: 'Player ' + i, ready: true, avatar: 'cat', deck,
+      board: ['3H','3D','4D','4C','8H','9D','JS'].map((c, j) =>
+        i && j === 4 ? { c: '?', up: false } : { c, up: true }),
+    }));
+    st = { code: 'TEST', round: 1, phase: 'dealt', meId: 'p0', settings: {}, currentRow: 3,
+      rowResults: [], players, wallet: { eq: { deck: 'lotus', table: 'pine' } } };
+    stageRow = 3; app.dataset.screen = 'stage';
+    render = () => app.replaceChildren(stagePanel(players));
+  });
+  for (const table of [true, false]) {
+    await page.evaluate(value => { ui.table = value; render(); }, table);
+    const surface = page.locator(table ? '.arena' : '.stage');
+    await expect(surface).toHaveAttribute('data-cc-table', 'pine');
+    await expect(surface).toHaveCSS('background-image', /pine\.svg/);
+    const hand = id => page.locator('.tile[data-pid="' + id + '"] .tcards');
+    await expect(hand('p0').locator('[data-cc-deck=lotus]')).toHaveCount(3);
+    await expect(hand('p1').locator('.back[data-cc-deck=viper]')).toHaveCount(1);
+    await expect(hand('p1').locator('[data-cc-deck=viper]')).toHaveCount(3);
+    await expect(hand('p0').locator('.card').first()).toHaveCSS('background-image', /lotus\.svg/);
+    await expect(hand('p1').locator('.back')).toHaveCSS('background-image', /viper\.svg/);
+    await expect(hand('p2').locator('.card')).toHaveCount(3);
+    await expect(hand('p2').locator('[data-cc-deck]')).toHaveCount(0);
+    if (table) {
+      await page.locator('.arwhole').tap();
+      const boards = page.locator('.arwhole-ov .arwb');
+      await expect(boards.nth(0).locator('.card[data-cc-deck=lotus]')).toHaveCount(7);
+      await expect(boards.nth(1).locator('.back[data-cc-deck=viper]')).toHaveCount(1);
+      await expect(boards.nth(2).locator('[data-cc-deck]')).toHaveCount(0);
+      await expect(boards.nth(0).locator('.ixr').first()).toBeVisible();
+      await expect(boards.nth(1).locator('.card:not(.back)').first()).toHaveCSS('background-image', /viper\.svg/);
+      await page.locator('.arwclose').tap();
+    }
+  }
+  expect(await page.evaluate(() => tornCard('8H', false, null, 0, 'shark', 'left', 'p1')
+    .querySelector('.card').dataset.ccDeck)).toBe('viper');
+});

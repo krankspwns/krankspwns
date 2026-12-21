@@ -329,14 +329,15 @@ function syncHallFraming() {
     hallFramedKey = ''; return;
   }
   const key = st.code + ':' + st.round;
-  if (hallFramedKey === key || hallFrameTimer !== null) return;
+  const layout = () => key + ':' + matchMedia('(orientation: landscape) and (min-width: 540px)').matches;
+  if (hallFramedKey === layout() || hallFrameTimer !== null) return;
   const begin = () => {
     hallFrameTimer = null;
     if (!st || st.code + ':' + st.round !== key || !document.querySelector('.final .hallwrap')) return;
     if (document.querySelector('.atkfx, .resfx, .drinkfx, .nextfx, .winfx')) {
       hallFrameTimer = setTimeout(begin, 100); return;
     }
-    hallFramedKey = key;
+    hallFramedKey = layout();
     const start = window.scrollY, started = performance.now();
     const duration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1200;
     const frame = (now) => {
@@ -362,11 +363,16 @@ function render() {
   const focus = focusSnapshot(app);
   if (!st || st.phase !== 'dealt' || st.players.find((p) => p.id === st.meId)?.ready) keyboardPick = null;
   const keepY = window.scrollY;
+  const standingsY = app.querySelector('.final .hall')?.scrollTop;
   app.dataset.screen = screenName();
   app.replaceChildren();
   if (!session) renderLobby();
   else if (!st) renderRejoin();   // a saved room: show that we are getting back in, never the home page first
   else renderGame();
+  if (standingsY) {
+    const standings = app.querySelector('.final .hall');
+    if (standings) standings.scrollTop = standingsY;
+  }
   restoreRevealAnimations(app, reveals);
   fx = {}; newSeats.clear(); screenAnim = false; dealAnim = false; tearRows.clear(); stageEnter = false;
   renderPlayers();   // keep an open player list in step with the room

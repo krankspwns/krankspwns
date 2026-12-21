@@ -193,6 +193,14 @@ function openAvatarPicker(current, onPick, curAcc = '') {
       parts.push(w.owned.acc.length ? grid([['', t('accNone')], ...w.owned.acc.map((k) => [k, t('acc_' + k)])], acc, setMyAcc, (k) => avatarEl(cur, 44, '', k, bd)) : empty.cloneNode(true));
       parts.push(head(t('invBd'), w.owned.bd.length));
       parts.push(w.owned.bd.length ? grid([['', t('accNone')], ...w.owned.bd.map((k) => [k, t('bd_' + k)])], bd, setMyBd, (k) => avatarEl(cur, 44, '', acc, k)) : empty.cloneNode(true));
+      for (const kind of ['table', 'deck']) {
+        const available = designOptions(kind).filter(d => d.own);
+        parts.push(head(t(kind === 'table' ? 'shopTables' : 'shopDecks'), available.length),
+          el('div', { class: 'accgrid designpick' }, ...available.map(({ key, name, using }) =>
+            el('button', { type: 'button', class: 'accpick' + (using ? ' on' : ''), 'aria-pressed': String(using),
+              onclick: () => { if (!using) act('avatar', { [kind]: key }); } },
+            Platform.designPreview(kind, key), el('small', {}, name)))));
+      }
       const gifts = GIFT_KEYS.filter((k) => (w.gifts[k] || 0) > 0);
       parts.push(head(t('invGifts'), gifts.reduce((n, k) => n + w.gifts[k], 0)));
       parts.push(gifts.length ? el('div', { class: 'accgrid invgifts' }, ...gifts.map((k) => el('button', { type: 'button', class: 'accpick', title: t('giftThrowNow'), onclick: () => { close(); openGiftTray(k); } }, giftEl(k, 40), el('small', {}, t('gift_' + k) + ' ×' + w.gifts[k])))) : empty.cloneNode(true));
@@ -202,6 +210,7 @@ function openAvatarPicker(current, onPick, curAcc = '') {
     ov.replaceChildren(el('div', { class: 'avbox invbox', role: 'dialog', 'aria-modal': 'true' }, ...parts));
     ov.querySelector('.avbox').scrollTop = top;
   };
+  ov.refreshDesigns = draw;
   draw();
   document.body.append(ov);
   document.body.classList.add('noscroll');

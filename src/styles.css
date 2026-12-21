@@ -593,10 +593,10 @@
   .tstat.pend { display: inline-flex; gap: 3px; padding: 6px 10px; } .tstat.pend i { width: 4px; height: 4px; border-radius: 50%; background: currentColor; animation: rjdot 1.1s ease-in-out infinite; } .tstat.pend i:nth-child(2) { animation-delay: .15s; } .tstat.pend i:nth-child(3) { animation-delay: .3s; }   /* judging: the same for everyone until the strike lands */
   .tflip { padding: 6px 14px; font-size: 11px; }
   /* big cards on the stage / small ones on the final board are sized from --cw */
-  .stage .card, .final .card, .resbox .card { width: var(--cw); height: calc(var(--cw) * 1.45); border-radius: calc(var(--cw) * .11); }
-  .stage .card .ix, .final .card .ix, .resbox .card .ix { font-size: calc(var(--cw) * .25); top: calc(var(--cw) * .06); left: calc(var(--cw) * .09); }
-  .stage .card .ix i, .final .card .ix i, .resbox .card .ix i { font-size: calc(var(--cw) * .19); }
-  .stage .card .pip, .final .card .pip, .resbox .card .pip { line-height: 1; font-size: calc(var(--cw) * .42); }
+  .stage .card, .final .card, .resbox .card, .arwhole-ov .card { width: var(--cw); height: calc(var(--cw) * 1.45); border-radius: calc(var(--cw) * .11); }
+  .stage .card .ix, .final .card .ix, .resbox .card .ix, .arwhole-ov .card .ix { font-size: calc(var(--cw) * .25); top: calc(var(--cw) * .06); left: calc(var(--cw) * .09); }
+  .stage .card .ix i, .final .card .ix i, .resbox .card .ix i, .arwhole-ov .card .ix i { font-size: calc(var(--cw) * .19); }
+  .stage .card .pip, .final .card .pip, .resbox .card .pip, .arwhole-ov .card .pip { line-height: 1; font-size: calc(var(--cw) * .42); }
   .stage .tcards .card[style*="cursor"] { cursor: pointer; }
   /* torn cards: two halves along a jagged line, drifting apart */
   .tcard { position: relative; width: var(--cw); height: calc(var(--cw) * 1.45); margin: 0 4px; }
@@ -619,26 +619,29 @@
   @keyframes zapglow { from { opacity: .45; } to { opacity: .9; } }   /* the rim of the hole still smoulders */
   .e-claws .endc { filter: grayscale(.45) brightness(.8); } .e-cracked .endc { filter: grayscale(.4) brightness(.62); }
   .e-bitten .endc { filter: saturate(.9) brightness(.95); }
-  .e-bitten .pip { translate: -20% 0; }
+  .e-bitten { --pull: 1; }
+  .e-bitten[data-bite="left"] { --pull: -1; }
+  .e-bitten[data-bite="left"] .tfx { transform: scaleX(-1); }
+  .e-bitten .pip { translate: calc(-20% * var(--pull)) 0; }
   /* Show the missing paper on contact, even when the strike is skipped. */
   .tcard.end.e-bitten.tearing { animation: none; }
   .tcard.end.e-bitten.tearing.hitin { animation: bitepull .32s ease-out; }
   @keyframes bitepull {
-    30% { transform: translate(9%, -3%) rotate(5deg); }
-    66% { transform: translate(-3%, 1%) rotate(-2deg); }
+    30% { transform: translate(calc(9% * var(--pull)), -3%) rotate(calc(5deg * var(--pull))); }
+    66% { transform: translate(calc(-3% * var(--pull)), 1%) rotate(calc(-2deg * var(--pull))); }
   }
   .e-vapor .endc { filter: saturate(.7) brightness(1.1) hue-rotate(110deg); } .e-vapor .tfg { animation: lavapulse 1.1s ease-in-out infinite alternate; }
   .tcard.e-sliced .sp { position: absolute; inset: 0; filter: drop-shadow(0 0 .7px rgba(255,255,255,.95)) drop-shadow(0 2px 3px rgba(0,0,0,.55)); }
   .tcard.e-sliced .sp .card.half { position: absolute; inset: 0; filter: grayscale(.4) brightness(.9); box-shadow: none; animation: none !important; }
   .tcard.e-sliced .sp1 { transform: translate(calc(var(--cw) * .05), calc(var(--cw) * -.065)) rotate(1.2deg); } .tcard.e-sliced .sp2 { transform: translate(calc(var(--cw) * -.04), calc(var(--cw) * -.01)) rotate(-1.1deg); } .tcard.e-sliced .sp3 { transform: translate(calc(var(--cw) * .055), calc(var(--cw) * .03)) rotate(.9deg); } .tcard.e-sliced .sp4 { transform: translate(calc(var(--cw) * -.045), calc(var(--cw) * .075)) rotate(-1.3deg); }
   /* the card arrives whole with the cuts glowing on it, holds a beat, then the pieces drift gently apart */
-  .tcard.e-sliced.tearing .sp { animation: spin 1.05s calc(.08s + var(--cd, 0s)) cubic-bezier(.4,0,.2,1) backwards; } @keyframes spin { 0%, 28% { transform: none; } }   /* done before the page redraws after the strike */
+  .tcard.e-sliced.tearing .sp { animation: card-split 1.05s calc(.08s + var(--cd, 0s)) cubic-bezier(.4,0,.2,1) backwards; } @keyframes card-split { 0%, 28% { transform: none; } }   /* done before the page redraws after the strike */
   .tcard.e-sliced.tearing .tfg { animation: slglow 1.05s calc(.08s + var(--cd, 0s)) ease-out backwards; } @keyframes slglow { 0% { opacity: 0; } 18% { opacity: 1; filter: brightness(2.2); } 45% { opacity: 1; filter: brightness(1.3); } 100% { opacity: 1; filter: none; } }
   .tcard.e-katana .ksp { position: absolute; inset: 0; filter: drop-shadow(0 0 .8px rgba(255,215,232,.95)) drop-shadow(0 3px 4px rgba(0,0,0,.55)); }
   .tcard.e-katana .ksp .card.half { position: absolute; inset: 0; filter: saturate(.88) brightness(.94) contrast(1.04); box-shadow: none; animation: none !important; }
   .tcard.e-katana .ksp1 { transform: translate(calc(var(--cw) * -.048), calc(var(--cw) * -.042)) rotate(-1.6deg); }
   .tcard.e-katana .ksp2 { transform: translate(calc(var(--cw) * .048), calc(var(--cw) * .042)) rotate(1.6deg); }
-  .tcard.e-katana.tearing .ksp { animation: spin 1.05s calc(.08s + var(--cd, 0s)) cubic-bezier(.4,0,.2,1) backwards; }
+  .tcard.e-katana.tearing .ksp { animation: card-split 1.05s calc(.08s + var(--cd, 0s)) cubic-bezier(.4,0,.2,1) backwards; }
   .tcard.e-katana.tearing .tfg { animation: slglow 1.05s calc(.08s + var(--cd, 0s)) ease-out backwards; }
   .e-foxfire .endc { filter: saturate(.84) brightness(.94) hue-rotate(-6deg); } .e-foxfire .tfg { animation: lavapulse 1.5s ease-in-out infinite alternate; }
   .e-wolfclaw .endc { filter: saturate(.72) brightness(.88) contrast(1.06); } .e-wolfclaw .tfg { animation: zapglow 2.2s ease-in-out infinite alternate; }
@@ -658,7 +661,18 @@
   .tcard.e-shatter .shd { position: absolute; inset: 0; } .tcard.e-shatter .shd .card.half { position: absolute; inset: 0; box-shadow: none; animation: none !important; filter: grayscale(.3); }
   .tcard.e-shatter.tearing .shd { animation: shin 1s calc(.4s + var(--cd, 0s)) cubic-bezier(.22,.8,.3,1) backwards; } @keyframes shin { from { transform: none !important; } }
   .e-crushed .endc, .e-crushed .tfx, .e-crushed .tfg { transform: scaleY(.7) translateY(20%); transform-origin: 50% 100%; } .e-crushed .endc { filter: grayscale(.35) brightness(.85); }
-  .e-smashed .endc, .e-smashed .tfx, .e-smashed .tfg { transform: scale(.97, .95) rotate(-1.2deg); } .e-smashed .endc { filter: saturate(.85) brightness(.96); }
+  .tcard.end.e-smashed { transform: scale(.97,.91) rotate(-3deg); }
+  .tcard.end.e-smashed.tearing { animation: hammer-dent .54s var(--cd,0s) ease-out; }
+  .tcard.end.e-smashed.tearing .tfg { animation: hammer-heat 1.1s var(--cd,0s) ease-out; }
+  @keyframes hammer-dent {
+    0% { transform: scale(1.13,.58) rotate(-7deg); filter: brightness(1.9); }
+    32% { transform: scale(.93,1.02) rotate(2deg); }
+    60% { transform: scale(1,.86) rotate(-4deg); }
+  }
+  @keyframes hammer-heat {
+    from { filter: brightness(2.2) drop-shadow(0 0 7px #ff7400); }
+    to { filter: none; }
+  }
   .e-punched .endc { filter: grayscale(.3) brightness(.88); } .e-crumple .endc { transform: scale(.88, .82) rotate(-2deg); filter: grayscale(.3) brightness(.92); } .e-crumple .tfx, .e-crumple .tfg { transform: scale(.88, .82) rotate(-2deg); }
   .tcard.e-fold { perspective: 520px; }
   .e-fold .fp { position: absolute; inset: 0; } .e-fold .fp .card { position: absolute; inset: 0; box-shadow: none; } .e-fold .fsh { position: absolute; inset: 0; }
@@ -1578,12 +1592,43 @@
   .arwr + .arwr { margin-top: 2px; } .arwr.lose { background: rgba(255,90,80,.2); } .arwr.safe { background: rgba(111,207,151,.1); }
   .arwn { font-size: 10px; font-weight: 800; color: rgba(255,255,255,.5); } .arwp { font-size: 11px; font-weight: 800; color: #ff8a80; text-align: right; } .arwp.ok { color: #8fe0ae; }
   .arwc { display: flex; gap: 3px; }
-  .arwbox .card, .arpano .card { width: var(--cw); height: calc(var(--cw) * 1.45); border-radius: calc(var(--cw) * .11); cursor: default; }
-  .arwbox .card .ix, .arpano .card .ix { font-size: calc(var(--cw) * .3); top: calc(var(--cw) * .05); left: calc(var(--cw) * .08); }
-  .arwbox .card .ix i, .arpano .card .ix i { font-size: calc(var(--cw) * .22); }
-  .arwbox .card .pip, .arpano .card .pip { line-height: 1; font-size: calc(var(--cw) * .42); }
-  .arwbox .card .ixr, .arpano .card .ixr { display: none; }
-  .arwbox .card.peek { outline-width: 1.5px; outline-offset: 1px; }
+  .arpeekbox .card, .arpano .card { width: var(--cw); height: calc(var(--cw) * 1.45); border-radius: calc(var(--cw) * .11); cursor: default; }
+  .arpeekbox .card .ix, .arpano .card .ix { font-size: calc(var(--cw) * .3); top: calc(var(--cw) * .05); left: calc(var(--cw) * .08); }
+  .arpeekbox .card .ix i, .arpano .card .ix i { font-size: calc(var(--cw) * .22); }
+  .arpeekbox .card .pip, .arpano .card .pip { line-height: 1; font-size: calc(var(--cw) * .42); }
+  .arpeekbox .card .ixr, .arpano .card .ixr { display: none; }
+  /* Keep the battle face and both indices. Reserve room for the row and score
+     before fitting the widest hand, even when the grid has two narrow columns. */
+  .arwhole-ov .arwgrid { grid-template-columns: repeat(auto-fit, minmax(136px, 1fr)); }
+  @media (max-width: 420px) {
+    .arwhole-ov .arwgrid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  }
+  .arwhole-ov .arwb { container-type: inline-size; padding: 7px; }
+  .arwhole-ov .arwr {
+    --cw: clamp(20px, (100cqi - 50px) / 3, clamp(26px, 8dvh, 36px));
+    grid-template-columns: 16px minmax(0, 1fr) 20px; gap: 3px; padding: 3px 1px;
+    text-align: center;
+  }
+  .arwhole-ov .arwc { justify-content: center; }
+  .arwhole-ov .card { flex: none; cursor: default; }
+  .arwhole-ov .card .ix i { margin-top: calc(var(--cw) * .034); }
+  .arwhole-ov .card.peek { filter: none; outline: 1px dashed rgba(var(--gold-rgb),.68); outline-offset: 1px; }
+  @media (orientation: landscape) and (max-height: 370px) {
+    .arwhole-ov .arwbox { padding-block: 8px; max-height: calc(100dvh - 12px - var(--cc-top) - var(--cc-bottom)); }
+    .arwhole-ov .arwhint { margin: 2px 0 6px; font-size: 12px; }
+    .arwhole-ov .arwr { padding-block: 2px; }
+  }
+  @media (orientation: landscape) and (max-height: 310px) {
+    .arwhole-ov .arwbox { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 4px 12px; padding-block: 5px; }
+    .arwhole-ov .arwhead { display: contents; }
+    .arwhole-ov .arwclose { grid-area: 1 / 3; }
+    .arwhole-ov .arwhint { margin: 0; font-size: 11px; }
+    .arwhole-ov .arwgrid { grid-column: 1 / -1; }
+    .arwhole-ov .arwb { padding-block: 4px; }
+    .arwhole-ov .arwh { margin-bottom: 2px; }
+    .arwhole-ov .arwr { --cw: min(25px, (100cqi - 50px) / 3); }
+  }
+  .arpeekbox .card.peek { outline-width: 1.5px; outline-offset: 1px; }
   /* round-end cards-on-the-table panorama */
   .arpano { --cw: 26px; margin-top: 8px; padding: 12px 10px; border-radius: 20px; background: radial-gradient(ellipse 90% 70% at 50% 35%, #1c5744, #0c2e23 76%, #071d16); box-shadow: inset 0 0 0 1.5px rgba(var(--gold-rgb),.45), inset 0 0 40px rgba(0,0,0,.5); }
   .arpano-seat { background: rgba(4,14,10,.46); border-color: rgba(255,255,255,.12); }
@@ -1672,7 +1717,7 @@
       --rim-radius: clamp(28px, max(var(--cc-left), var(--cc-right)) + 5px, 72px);
       border-radius: var(--rim-radius);
     }
-    .arena.docked > .arbar, .arena.docked > .ardock {
+    .arena.docked > .arbar {
       padding-left: max(0px, var(--rim-radius) * .7 - 14px - var(--cc-left));
     }
     .arena.docked .artier { gap: 4px; }
@@ -1686,27 +1731,56 @@
     .arena.docked > .arseats { padding-top: 12px; min-width: 0; }
     /* Centre the hand between the table controls and the pot. */
     .arena.docked > .arhand { justify-self: center; }
-    .arena.docked > .ardock { justify-self: start; width: min(100%, 230px); }
     .arena.docked > .arfelt { justify-self: start; width: 100%; max-width: 232px; min-width: 0; }
     .arena.docked .arspot { max-width: 100%; min-width: 0; padding: 5px 8px 6px; } .arena.docked .arsp-who { flex-wrap: wrap; justify-content: center; gap: 3px 5px; min-width: 0; } .arena.docked .arsp-who b { max-width: 84px; }
     .arena.docked > .arfelt .arpot { flex-wrap: wrap; }
     .arena.docked .arhfoot { flex-wrap: nowrap; } .arena.docked .aronly { font-size: 0; gap: 0; padding: 3px 5px; } .arena.docked .aronly svg { width: 13px; height: 13px; }
-    .arena.docked > .ardock { grid-area: dock; align-self: end; display: flex; flex-direction: column; gap: 5px; min-width: 0; max-height: 100%; overflow-y: auto; margin: 0 0 8px; scrollbar-width: none; }
+    .arena.docked > .ardock {
+      --dock-inset: max(0px, var(--rim-radius) * .7 - 14px - var(--cc-left));
+      grid-area: dock; place-self: end start; display: flex; flex-direction: column; gap: 4px;
+      width: min(216px, 100% - var(--dock-inset)); min-width: 0; max-height: calc(100% - 4px);
+      margin: 0 0 4px var(--dock-inset); padding: 4px; overflow-y: auto; scrollbar-width: none;
+      background: linear-gradient(165deg, #1d233bec, #090d1df5);
+      border: 1px solid rgba(var(--gold-rgb),.42); border-radius: 15px;
+      box-shadow: inset 0 1px #ffffff12, 0 4px 12px #0004;
+      container-type: inline-size;
+    }
     /* Popover card tray anchored cleanly above the bottom-left "My 4 rows" button over open felt */
-    .arena.docked > .armyrows { position: absolute; top: auto; left: calc(12px + var(--cc-left) + max(0px, var(--rim-radius) * .7 - 14px - var(--cc-left))); bottom: calc(50px + var(--cc-bottom)); translate: none; z-index: 12; --cw: 24px; width: max-content; max-width: min(260px, calc(50% - 28px)); margin: 0; padding: 6px 8px 7px; gap: 5px; border-radius: 13px; background: rgba(6,18,14,.98); border-color: rgba(var(--gold-rgb),.5); box-shadow: 0 12px 28px rgba(0,0,0,.64); }
+    .arena.docked > .armyrows { position: absolute; top: auto; left: calc(12px + var(--cc-left) + max(0px, var(--rim-radius) * .7 - 14px - var(--cc-left))); bottom: calc(54px + var(--cc-bottom)); translate: none; z-index: 12; --cw: 24px; width: max-content; max-width: min(260px, calc(50% - 28px)); margin: 0; padding: 6px 8px 7px; gap: 5px; border-radius: 13px; background: rgba(6,18,14,.98); border-color: rgba(var(--gold-rgb),.5); box-shadow: 0 12px 28px rgba(0,0,0,.64); }
     .arena.docked > .armyrows .armr-head { display: flex; }
     .arena.docked > .armyrows .armr-grid { display: grid; grid-template-columns: auto auto; justify-content: start; justify-items: start; gap: 4px 5px; }
     .arena.docked > .armyrows .armr { padding: 3px 6px; gap: 4px; border-radius: 8px; }
     .arena.docked > .armyrows .armr-n { font-size: 9.5px; min-width: 13px; }
     .arena.docked > .armyrows .armr-c { gap: 3px; }
-    @media (max-height: 355px) { .arena.docked > .armyrows { --cw: 21px; bottom: calc(44px + var(--cc-bottom)); padding: 5px 6px; gap: 3px; } .arena.docked > .armyrows .armr { padding: 2px 4px; } }
-    .arena.docked > .ardock .stcontrol, .arena.docked > .ardock .stresult { margin: 0; padding: 6px 8px; gap: 4px 6px; border-radius: 12px; background: rgba(0,0,0,.28); }
-    .arena.docked > .ardock .stcontrol button.big { width: 100%; padding: 7px 8px; font-size: 11.5px; white-space: normal; line-height: 1.2; }
-    .arena.docked > .ardock .scount { display: none; }
+    @media (max-height: 355px) { .arena.docked > .armyrows { --cw: 21px; bottom: calc(49px + var(--cc-bottom)); padding: 5px 6px; gap: 3px; } .arena.docked > .armyrows .armr { padding: 2px 4px; } }
+    .arena.docked > .ardock :is(.stcontrol,.stresult) {
+      margin: 0; padding: 0; width: 100%; gap: 4px 6px; background: none;
+      align-self: stretch; justify-content: center;
+    }
+    /* Room updates rebuild the dock. Keep the verdict visible through each refresh. */
+    .arena.docked > .ardock .stresult { padding: 4px; animation: none; }
+    .arena.docked > .ardock .stcontrol button.big {
+      width: 100%; min-height: 34px; padding: 7px 8px; font-size: 11.5px;
+      white-space: normal; line-height: 1.2;
+    }
+    .arena.docked > .ardock .scount, .arena.docked > .ardock .stresult .stextra,
     .arena.docked > .ardock .stcontrol:has(> .swait:only-child) { display: none; }
-    .arena.docked > .ardock .stresult .stextra { display: none; }
-    .arena.docked > .ardock .artools { position: static; flex-direction: row; flex-wrap: wrap; gap: 5px; margin: 0; justify-content: flex-start; }
-    .arena.docked > .ardock .artools button { flex: 1 1 auto; padding: 5px 7px; min-height: 28px; font-size: 11px; }
+    .arena.docked > .ardock .artools {
+      position: static; display: grid; grid-template-columns: repeat(2,minmax(0,1fr));
+      align-items: stretch; margin: 0; gap: 4px;
+    }
+    .arena.docked > .ardock .artools button {
+      justify-content: center; min-width: 0; padding: 4px 2px; gap: 4px;
+      min-height: 32px; border-radius: 9px; font-size: 11px; letter-spacing: 0; line-height: 1.1;
+    }
+    .ardock .artools > :is(.arskip,:only-child) { grid-column: 1 / -1; margin: 0; }
+    @container (max-width: 180px) {
+      .ardock .artools svg { display: none; }
+    }
+    @media (max-height: 330px) {
+      .arena.docked > .ardock .stcontrol button.big { min-height: 30px; }
+      .arena.docked > .ardock .artools button { min-height: 27px; }
+    }
     .arena.docked > .arbar .mycalls-wrap { position: relative; display: block; margin: 0; flex: none; }
     .arena.docked > .arbar .mc-more { height: 24px; padding: 0 10px; font-size: 10.5px; }
     .arena.docked > .arbar .mc-pop { position: absolute; top: calc(100% + 6px); left: 0; z-index: 12; display: grid; gap: 8px; width: max-content; max-width: min(460px, 80vw); max-height: 62vh; overflow-y: auto; padding: 10px; border-radius: 14px; background: rgba(var(--panel-lo), .97); border: 1px solid rgba(var(--gold-rgb), .4); box-shadow: 0 16px 40px rgba(0,0,0,.6); }
@@ -1843,7 +1917,16 @@
   .arena.docked > .arseats { padding-top: 8px; }
   .arena.docked .tile.aseat { padding: 4px 2px; }
   @media (max-height: 340px) { #app[data-screen=stage] .stage.arland .arena.docked { padding-top: calc(12px + var(--cc-top)); } }
-  @media (max-height: 305px) { .arena.docked .tile.aseat { padding-block: 2px; } }
+  @media (max-height: 305px) {
+    /* Leave the bottom controls inside the safe area when both hands show a verdict. */
+    .arena.docked .tile.aseat { padding-block: 2px; }
+    .arena.land.docked .arwho .arfigure { max-width: 26px; }
+    .arena.docked .aseat .arval { margin-top: 1px; padding-block: 1px; }
+    .arena.docked .arhval { margin: -4px 0 0; }
+    .arena.docked .arhval .arval { font-size: 10px; padding-block: 1px; }
+    .arena.docked .arhfoot { padding-block: 1px; }
+    .arena.docked .arhand .arhand-stage { padding-block: 1px; }
+  }
   .arena.docked .arwho { gap: 1px; }
   .arena.docked .arwho .avatar { width: 24px !important; height: 24px !important; }
   .arena.docked > .arfelt.live { padding: 4px; border-radius: 16px; gap: 3px; margin-bottom: 2px; }
@@ -1876,4 +1959,161 @@ body:has(> .atkfx) .arena :is(.artools, .arbar, .ardock, .armyrows) { visibility
   .arena.docked .arcentre { max-width: 100%; flex-wrap: wrap; row-gap: 0; }
   .arena.docked .aseat .tstat { font-size: 8px; padding: 2px 3px; letter-spacing: 0; }
   .arena.docked .aseat .tstat svg { width: 9px; margin-right: 1px; }
+}
+
+/* Full-body chibis stand on the felt just behind each hand. */
+.arfigure { display: inline-grid; position: relative; place-items: center; flex: none; width: 24px; height: 24px; }
+.arfigure > * { grid-area: 1 / 1; }
+.arfigure canvas { position: absolute; width: 100%; height: 100%; visibility: hidden; pointer-events: none; }
+.arfigure.standing canvas { visibility: visible; }
+.arfigure.standing > .avatar { opacity: 0; position: absolute; width: 100% !important; height: 100% !important; }
+.arfigure.standing::before { content: ''; position: absolute; bottom: 0; width: 85%; height: 20%; border-radius: 50%; background: radial-gradient(ellipse,#02140ce0 12%,#04150f75 55%,transparent 72%); }
+.arena .aseat .arwho { width: 100%; }
+.arena .aseat .arfigure { width: min(100%, 86px); height: auto; aspect-ratio: 1; }
+.arena .aseat .arfigure canvas { object-fit: contain; }
+.arena .arwho .tn { text-shadow: 0 1px 3px #000; }
+.arena .tile.aseat:not(.lose,.safe):has(.standing) { background: linear-gradient(#052a2100, #052a2126 55%, #02191388) no-repeat border-box; border-color: transparent; box-shadow: none; }
+.arena.double-row .arwho .arfigure { max-width: 54px; }
+.arena.land .arwho .arfigure { max-width: clamp(32px, 15vh, 80px); }
+.arena.land.double-row .arwho .arfigure { max-width: 28px; }
+.arena:not(.land) .arhand .arhfoot { margin-top: 24px; }
+.arhfoot .arfigure.standing > :is(canvas,.avatar) {
+  width: var(--figure-size) !important; height: var(--figure-size) !important;
+  bottom: 0; right: var(--figure-shift);
+}
+.arhfoot .arfigure.standing::before { width: var(--figure-size); height: calc(var(--figure-size) * .2); right: var(--figure-shift); }
+.arfigure.standing:has(.bd)::before { background: radial-gradient(ellipse,#071b18 49%,transparent 53%),var(--base-ring); }
+
+/* The winner stands above the gold step. Keep tied rankings the same size. */
+.hallwrap .pd { grid-template-columns: minmax(0,1fr); }
+.pd .arfigure { width: min(100%, 90px); height: auto; aspect-ratio: 1; }
+.pd1 .arfigure { width: min(100%, 116px); }
+.pd1 .arfigure canvas { transform-origin: 50% 91%; filter: drop-shadow(0 0 9px #ffd75566); }
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.calm,.autocalm) .hallwrap :is(.pd:not(.pd1),.hrow:not(.top)) .standing canvas {
+    transform-origin: 50% 90%; animation: podiumBreathe 2.4s ease-in-out infinite alternate;
+  }
+}
+@keyframes podiumBreathe { to { transform: scale(1.015,.975) rotate(1.5deg); } }
+.hrow .arfigure { width: 46px; height: 46px; vertical-align: middle; }
+.hrow .hav { display: flex; }
+.arena .arfigure.projected { opacity: 0; }
+
+/* The art is painted inside the current footprint so hit targets, masks and flips stay aligned. */
+.accgrid.designpick { grid-template-columns: repeat(3, minmax(0,1fr)); }
+.designpick .accpick { min-width: 0; align-items: center; grid-template-rows: 80px auto; }
+.designpick small { font-size: 12px; }
+.stage[data-cc-table], .arena[data-cc-table] {
+  background: linear-gradient(#05092042,#08071999), var(--crest) center / min(40%, 38vh) auto no-repeat, var(--cloth);
+  box-shadow: inset 0 0 0 2px var(--rail), inset 0 0 0 6px #150f21, inset 0 0 0 7px var(--rail), inset 0 0 50px #05031599, 0 16px 34px #0007;
+}
+.card[data-cc-deck]:not(.joker,.back,.down) {
+  background:
+    var(--crest) right 7% top 5% / 24% auto no-repeat,
+    var(--crest) left 7% bottom 5% / 24% auto no-repeat,
+    radial-gradient(circle closest-side,white 58%,var(--rail) 60% 62%,transparent 65%),
+    linear-gradient(140deg,var(--paper),white 47%,var(--paper));
+  border-color: var(--rail);
+}
+.card[data-cc-deck]:is(.down,.back) {
+  background: var(--crest) center / 82% auto no-repeat, var(--cloth);
+  border-color: var(--rail);
+  outline: 1px solid var(--rail); outline-offset: -4px;
+}
+.shopgrid.shopdesigns { grid-template-columns: repeat(3, minmax(0,1fr)); }
+.shopdesigns .shoppre { width: 100%; height: 84px; }
+.shopdesigns .shopitem small { color: var(--gold-hi); }
+@media(max-width: 660px) {
+  .shopbox .shoptabs { display:grid; grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .shopbox .shoptabs button { padding-inline: 2px; font-size: 11px; }
+}
+@media(max-width:370px) {
+  .shopgrid.shopdesigns { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+
+/* Give the podium and standings the same stretch of screen in landscape.
+   The recap and full board stay in the document's normal scroll flow. */
+@media (orientation: landscape) and (min-width: 540px) {
+  main:has(.panel.final .hallwrap) { max-width: 1280px; }
+  .panel.final {
+    --hall-space: clamp(172px, 100dvh - 142px - var(--cc-top, 0px) - var(--cc-bottom, 0px), 370px);
+    padding: 10px 12px;
+  }
+  .final .nextbar {
+    grid-template-columns: minmax(min(235px, 42%), 1fr) minmax(0, 1.25fr) auto;
+    gap: 8px; margin-bottom: 8px; padding: 7px 12px; border-radius: 13px;
+  }
+  .final .nb-l > b { font-size: 14px; }
+  .final .nb-l small { font-size: 11px; }
+  .final .nb-avs { grid-area: 1 / 2; justify-content: center; }
+  .final .nb-avs:has(> :nth-child(10)) { column-gap: 0; }
+  .final .nb-avs:has(> :nth-child(10)) .nb-av + .nb-av { margin-left: -4px; }
+  .final .nextbar > .nbbtn { grid-area: 1 / 3; min-width: 104px; padding: 6px 12px !important; font-size: 14px !important; --lift: 3px; }
+  .final .hallwrap {
+    display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+    gap: 8px 12px; margin-bottom: 12px;
+  }
+  .final .hallwrap > .sthead, .final .hallnote,
+  .final .hallwrap:not(:has(.hall)) .podium, .final .hallwrap:not(:has(.podium)) .hall { grid-column: 1 / -1; }
+  .final .hallwrap > .sthead { margin: 0; }
+  .final .hallwrap .sthead > div { display: flex; align-items: center; gap: 12px; }
+  .final .hallwrap .strule { order: -1; margin: 0; white-space: nowrap; }
+  .final .hallwrap .kicker { font-size: 10px; letter-spacing: .12em; }
+  .final .podium {
+    margin: 0; min-height: var(--hall-space); padding: 8px 8px 0;
+    overflow: hidden; border-radius: 16px; isolation: isolate;
+    background: radial-gradient(ellipse at 50% 95%, #ffc65532, transparent 69%),
+      linear-gradient(160deg, #ffffff0c, #ffffff02 65%), #090e212e;
+    box-shadow: inset 0 0 0 1px #efcf8329;
+  }
+  .final .pd { gap: 2px; max-width: 168px; }
+  .final .pd .arfigure { width: min(100%, calc(var(--hall-space) * .34)); }
+  .final .pd1 .arfigure { width: min(100%, calc(var(--hall-space) * .41)); }
+  .final .pd-b { height: clamp(24px, calc(var(--hall-space) * .115), 44px) !important; font-size: 19px; }
+  .final .pd2 .pd-b { height: calc(var(--hall-space) * .16) !important; }
+  .final .pd1 .pd-b { height: calc(var(--hall-space) * .21) !important; }
+  .final .pd-w { margin-bottom: 4px; gap: 3px; }
+  .final .pd-w .winbadge .ic { display: none; }
+  .final .hallwrap .pd-crown {
+    position: absolute; z-index: 1; bottom: calc(var(--hall-space) * .105 - 10px);
+    left: 9%; color: #604116; margin: 0;
+  }
+  .final .pd-crown svg { width: 17px; height: 17px; }
+  .final .hallwrap :is(.winbadge, .winscount, .wpgain) { font-size: 10px; padding: 1px 4px; }
+  .final .hall {
+    max-height: var(--hall-space); overflow-y: auto; align-content: start;
+    gap: 5px; scrollbar-width: thin; scrollbar-color: #ddbc6d88 transparent;
+  }
+  .final .hall:has(> .hrow:nth-child(3):last-child) { grid-auto-rows: 1fr; }
+  .final .hrow { padding: 5px 9px; gap: 8px; border-radius: 12px; }
+  .final .hrank { height: 26px; width: 26px; font-size: 13px; }
+  .final .hname { font-size: 14px; grid-template-columns: minmax(0, 1fr); }
+  .final .hname small { font-size: 11px; }
+  .final .hpts b { font-size: 15px; }
+  .final .hrow .arfigure { width: 40px; height: 40px; }
+  .final .recap { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .final .recap .kicker, .final .recap .rcp:nth-child(2):last-child { grid-column: 1 / -1; }
+  .final .rcp { overflow-wrap: anywhere; }
+  @media (max-height: 520px) {
+    .final .hall { padding-right: 30px; }
+  }
+  @media (max-width: 800px), (max-height: 360px) {
+    .panel.final { padding-inline: 8px; }
+    .final .nextbar { padding: 6px 8px; }
+    .final .nb-avs { gap: 3px; }
+    .final .nb-l small { font-size: 10px; }
+    .final .hall { padding-right: 34px; }
+    .final .hname small { font-size: 10px; }
+    .final .podium .arfigure { max-width: calc(var(--hall-space) * .33); }
+    .final .nb-av .avatar { width: 21px !important; height: 21px !important; }
+    .final .hallwrap { gap: 6px; }
+    .final .hallwrap .strule { font-size: 16px; }
+    .final .podium { padding-inline: 4px; gap: 3px; }
+    .final .pd-n, .final .pd-p { font-size: 11px; }
+    .final .pd-w { gap: 2px; }
+    .final .hrow { padding: 4px 5px; gap: 4px; }
+    .final .hrow .arfigure { width: 32px; height: 32px; }
+    .final .hname, .final .hpts b { font-size: 12px; }
+    .final .hallwrap :is(.winbadge, .winscount, .wpgain) { font-size: 9px; padding: 1px 3px; }
+  }
 }

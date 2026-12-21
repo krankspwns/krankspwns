@@ -190,27 +190,38 @@ function addStandardAnimations(builder, rig, {
   }
   builder.addAnimation('Jump', jumpTracks);
 
-  // 4. CELEBRATE (1.4s joyful double-hop with raised waving arms & happy head sway)
-  const celDur = 1.4;
+  // 4. CELEBRATE: dip, lift one arm, hold the salute, settle into idle.
+  // Foot positions stay planted. The sword and staff stay clear of the face.
+  const celDur = 1.6;
+  const smooth = t => {
+    t = Math.max(0, Math.min(1, t));
+    return t * t * (3 - 2 * t);
+  };
+  const salute = t => smooth((t - .12) / .23) * smooth((1 - t) / .3);
+  const dip = t => smooth(t / .12) * smooth((.3 - t) / .18);
+  const cheer = (side, t) => {
+    const a = salute(t);
+    const home = arm(side, 0, 'Idle');
+    if (side < 0 && ['samurai', 'wizard', 'reaper'].includes(id)) return arm(side, 0, 'Idle', a * .35);
+    const target = id === 'fox' ? quatFromEuler(-.12, 0, side === 1 ? .6 : .32)
+      : id === 'samurai' ? quatFromEuler(-1.35, 0, .55)
+      : quatFromEuler(side === 1 ? -.72 : -.48, 0, side === 1 ? 2.18 : -.48);
+    // Normalized quaternion blend from the individual character's home pose.
+    const q = home.map((v, i) => v + (target[i] - v) * a);
+    const length = Math.hypot(...q);
+    return q.map(v => v / length);
+  };
+  const track = (node, fn) => sampleTrack(node, 'rotation', celDur, 40, fn);
   const celTracks = [
-    sampleTrack(hips, 'translation', celDur, 28, (t) => [
-      0, meta.hipsY + Math.abs(Math.sin(t * PI2 * 2)) * 0.14 + (hover ? 0.04 : 0), 0,
-    ]),
-    sampleTrack(hips, 'rotation', celDur, 28, (t) => quatFromEuler(0, Math.sin(t * PI2) * 0.32, Math.sin(t * PI2 * 2) * 0.06)),
-    sampleTrack(head, 'rotation', celDur, 28, (t) => quatFromEuler(-0.08, Math.sin(t * PI2 * 2) * 0.12, Math.sin(t * PI2 * 2) * 0.14)),
-    sampleTrack(armL, 'rotation', celDur, 28, (t) => arm(1, Math.sin(t * PI2 * 4), 'Celebrate', Math.sin(t * PI2 * 2))),
-    sampleTrack(armR, 'rotation', celDur, 28, (t) => arm(-1, Math.sin(t * PI2 * 4), 'Celebrate', Math.sin(t * PI2 * 2))),
-    sampleTrack(legL, 'rotation', celDur, 28, (t) => quatFromEuler(Math.sin(t * PI2 * 2) * 0.25, 0, 0.08)),
-    sampleTrack(legR, 'rotation', celDur, 28, (t) => quatFromEuler(-Math.sin(t * PI2 * 2) * 0.25, 0, -0.08)),
+    track(torso, t => quatFromEuler(.14 * dip(t) - .05 * salute(t), -.13 * salute(t), 0)),
+    track(head, t => quatFromEuler(.18 * dip(t) - .08 * salute(t), .19 * salute(t), tilt - .06 * salute(t))),
+    track(armL, t => cheer(1, t)),
+    track(armR, t => cheer(-1, t)),
   ];
-  if (hasTail) {
-    celTracks.push(sampleTrack(tail, 'rotation', celDur, 28, (t) => quatFromEuler(0.15, Math.sin(t * PI2 * 4) * tailWagAmp * 1.55, 0)));
-  }
+  if (hasTail) celTracks.push(track(tail, t => quatFromEuler(.12, Math.sin(t * PI2 * 2) * tailWagAmp, 0)));
   if (hasWings) {
-    celTracks.push(
-      sampleTrack(wingL, 'rotation', celDur, 28, (t) => quatFromEuler(0, -0.25 + Math.sin(t * PI2 * 3) * 0.42, 0.15)),
-      sampleTrack(wingR, 'rotation', celDur, 28, (t) => quatFromEuler(0, 0.25 - Math.sin(t * PI2 * 3) * 0.42, -0.15)),
-    );
+    celTracks.push(track(wingL, t => quatFromEuler(0, -.25 - .4 * salute(t), .15)));
+    celTracks.push(track(wingR, t => quatFromEuler(0, .25 + .4 * salute(t), -.15)));
   }
   builder.addAnimation('Celebrate', celTracks);
 }

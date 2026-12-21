@@ -1,6 +1,6 @@
 const { test, expect } = require('@playwright/test');
 
-test('each attack charges once per volley before impact, even without downloaded samples', async ({ page }) => {
+test('each attack charges and casts once per volley before impact, even without downloaded samples', async ({ page }) => {
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', msg => { if (msg.text().startsWith('showdown')) errors.push(msg.text()); });
@@ -17,12 +17,21 @@ test('each attack charges once per volley before impact, even without downloaded
     // Advance the real branches through their keyframes without waiting for 18 full rounds.
     battleTimeline = () => ({
       wait: async () => {}, skipped: () => false,
-      tween: async (_, draw) => { for (const k of [0, .4, .75, 1]) draw(k); },
+      tween: async (ms, draw) => {
+        // Bracket the main meteor's launch, after the smaller rocks have fallen.
+        if (ATK_STYLES[0] === 'meteors' && ms === 2050) {
+          draw(0); draw(1299 / ms); calls.push('before launch');
+          draw(1301 / ms); calls.push('after launch'); draw(1);
+        } else {
+          for (const k of [0, .4, .75, 1]) draw(k);
+        }
+      },
     });
     let calls;
     SND.loadSamples = () => {};
     SND.samples = {};
     SND.play = name => calls.push(name);
+    SND.cast = style => calls.push('cast:' + style);
     SND.windUp = (style, tier, ms) => calls.push({ style, tier, ms });
     const results = [];
     for (const style of [...ATK_STYLES]) {
@@ -45,7 +54,19 @@ test('each attack charges once per volley before impact, even without downloaded
     expect(cues[0].ms, style).toBeGreaterThan(350);
     expect(calls, style).toContain('charge');
     expect(calls.indexOf('charge'), style).toBeLessThan(calls.indexOf(cues[0]));
-    expect(calls.slice(calls.indexOf(cues[0]) + 1), style).toEqual(
+    const cast = 'cast:' + style;
+    expect(calls.filter(c => String(c).startsWith('cast:')), style).toEqual([cast]);
+    expect(calls.indexOf(cast), style).toBeGreaterThan(calls.indexOf(cues[0]));
+    if (style === 'meteors') {
+      // The mock skips waits, so the second target may animate while the
+      // lead camera is still panning. Only the lead target starts a charge.
+      const start = calls.indexOf(cues[0]);
+      const before = calls.indexOf('before launch', start);
+      expect(before).toBeGreaterThan(start);
+      expect(calls.indexOf(cast)).toBeGreaterThan(before);
+      expect(calls.indexOf(cast)).toBeLessThan(calls.indexOf('after launch', start));
+    }
+    expect(calls.slice(calls.indexOf(cast) + 1), style).toEqual(
       expect.arrayContaining([expect.stringMatching(/^(impact|boom|thunder)$/)]));
   }
 });

@@ -206,12 +206,16 @@ test('animated table on a landscape phone fills the screen with its controls ins
   const arena = page.locator('.stage.arland .arena.docked');
   await expect(arena).toBeVisible();
   await expect.poll(() => page.evaluate(() => Math.round(document.querySelector('.stage.arland').getBoundingClientRect().top))).toBeLessThanOrEqual(1);
-  const box = await arena.boundingBox();
+  // Bot flips replace the table. Measure the whole layout in the same frame.
+  const selectors = ['.arbar .arexit', '.ardock .stcontrol button.big', '.ardock .armybtn', '.ardock .arwhole', '.arbar .arrule', '.arbar .sdots', '.arbar .armode-btn'];
+  const { box, controls } = await arena.evaluate((table, selectors) => ({
+    box: table.getBoundingClientRect().toJSON(),
+    controls: Object.fromEntries(selectors.map(sel => [sel, table.querySelector(sel)?.getBoundingClientRect().toJSON()])),
+  }), selectors);
   expect(box.width).toBeGreaterThan(655);
   expect(box.y + box.height).toBeLessThanOrEqual(376);
-  // the host's button, the table tools, the row pill and the view switch all sit inside the table with clear breathing room below the top rim
-  for (const sel of ['.arbar .arexit', '.ardock .stcontrol button.big', '.ardock .armybtn', '.ardock .arwhole', '.arbar .arrule', '.arbar .sdots', '.arbar .armode-btn']) {
-    const b = await arena.locator(sel).boundingBox();
+  for (const sel of selectors) {
+    const b = controls[sel];
     expect(b, sel).toBeTruthy();
     expect(b.x >= box.x && b.y >= box.y && b.x + b.width <= box.x + box.width && b.y + b.height <= box.y + box.height, sel).toBe(true);
     if (sel.startsWith('.arbar ')) expect(b.y - box.y, sel + ' top clearance').toBeGreaterThanOrEqual(12);
@@ -241,6 +245,14 @@ test('animated table on a landscape phone fills the screen with its controls ins
   await page.keyboard.press('Escape');
   await expect(dlg).toHaveCount(0);
 
+  const open = controls['.ardock .stcontrol button.big'];
+  const rows = controls['.ardock .armybtn'];
+  const whole = controls['.ardock .arwhole'];
+  expect(open.y + open.height).toBeLessThanOrEqual(rows.y);
+  expect(rows.y).toBe(whole.y);
+  expect(rows.width).toBeCloseTo(whole.width, 0);
+  expect(open.x).toBeCloseTo(rows.x, 0);
+  expect(open.x + open.width).toBeCloseTo(whole.x + whole.width, 0);
   // "My 4 rows" opens as a bottom-left card tray clear of the top bar and opponent seats
   await arena.locator('.ardock .armybtn').click();
   const rowsBox = await arena.locator('.armyrows').boundingBox();
@@ -397,7 +409,7 @@ test('shark bite cuts the actual hand on contact and survives a mid-attack redra
       if (!document.querySelector('.arhand .e-bitten')) return;
       observer.disconnect();
       render();
-      window.keptBite = !!document.querySelector('.arhand .e-bitten');
+      window.keptBite = document.querySelectorAll('.arhand .e-bitten').length;
     });
     observer.observe(app, { childList: true, subtree: true });
     runShowdown(res);
@@ -405,7 +417,7 @@ test('shark bite cuts the actual hand on contact and survives a mid-attack redra
   await expect(page.locator('.atkfx[data-style=shark]')).toBeVisible();
   const bites = page.locator('.arhand .tcards > .e-bitten');
   await expect(bites).toHaveCount(3, { timeout: 25000 });
-  expect(await page.evaluate(() => window.keptBite)).toBe(true);
+  expect(await page.evaluate(() => window.keptBite)).toBe(1);
   await expect(page.locator('.atkfx')).toHaveCount(0);
   await expect(bites).toHaveCount(3);
   await expect(page.locator('.aseat .e-bitten')).toHaveCount(0);
@@ -413,4 +425,37 @@ test('shark bite cuts the actual hand on contact and survives a mid-attack redra
     await expect(bite).toHaveCSS('clip-path', /polygon/);
     await expect(bite.locator('.endc')).toBeVisible();
   }
+});
+
+test('landscape keeps the blue host button and a steady verdict across table updates', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.setViewportSize({ width: 852, height: 393 });
+  await page.route('https://**', route => route.abort());
+  await page.goto('/reckoning.html');
+  await page.evaluate(() => {
+    clearTimeout(timer); rtClose(); session = null; ui.table = true; SND.setMode(0);
+    const players = ['Ash', 'Bao'].map((name, i) => ({
+      id: 'p' + i, name, avatar: 'fox', ready: true,
+      board: ['3H','3D','4D','4C','8H','9D','JS'].map(c => ({ c, up: true })),
+    }));
+    st = { code: 'TEST', round: 1, phase: 'dealt', meId: 'p0', isHost: true,
+      allReady: true, settings: {}, currentRow: 0, rowResults: [], players };
+    stageRow = 0; app.dataset.screen = 'stage';
+    render = () => app.replaceChildren(stagePanel(players));
+    render();
+  });
+  const host = page.locator('.ardock .stcontrol .nrbtn');
+  await expect(host).toHaveText('OPEN ROW 1 FOR EVERYONE');
+  await expect(host).toHaveCSS('background-image', /rgb\(82, 124, 187\)/);
+  await page.evaluate(() => {
+    st.rowResults = [{ row: 0, entries: st.players.map(p => ({ id: p.id, name: p.name, cards: ['3H'] })),
+      penalty: 2, losers: ['p1'] }];
+    render();
+  });
+  const verdict = page.locator('.ardock .stresult');
+  await expect(verdict.locator('.loserchip')).toHaveText('Bao');
+  await expect(verdict.locator('.rpen')).toHaveText('×2');
+  await page.locator('.ardock .armybtn').click();
+  await expect(verdict).toHaveCSS('animation-name', 'none');
+  await expect(verdict.locator('.rpen')).toHaveText('×2');
 });
