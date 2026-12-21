@@ -88,6 +88,11 @@ async function signIn(sub, provider = 'google', consent = { accepted: true, age:
     assert.deepEqual(look(updated.players[0]), ['panda', 'crown', 'gold']);
     assert.deepEqual(look((await get(guest, guest.version)).j.players[0]), ['panda', 'crown', 'gold']);
     assert.equal((await get(created)).j.version, updated.version, 'unchanged profile does not save the room again');
+    await P.buy(id, 'deck', 'tide', rid());
+    const purchased = (await get(created, updated.version)).j;
+    assert.ok(purchased.version > updated.version, 'an account purchase refreshes an idle room');
+    assert.ok(purchased.wallet.owned.deck.includes('tide'));
+    assert.deepEqual(purchased.wallet.eq, created.wallet.eq);
     const other = (await call(game, 'POST', { action: 'create', name: 'Lee' })).j;
     const joined = (await call(game, 'POST', { action: 'join', code: other.code, name: 'Sam', avatar: 'cat' }, { cookie })).j;
     assert.deepEqual(joined.wallet.eq, created.wallet.eq);

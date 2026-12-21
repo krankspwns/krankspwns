@@ -481,7 +481,9 @@ function stagePanel(active) {
       tableScene(active, { row, res, isCurrent, guessing, picks, tearNow, dock }));
   }
   const scene = arena ? tableScene(active, { row, res, isCurrent, guessing, picks, tearNow }) : grid;
-  return el('div', { class: 'panel stage' + (arena ? ' armode' : '') + (stageEnter ? ' stage-enter' : ''), style: `--cw:${cw}px` },
+  const felt = !arena && st.wallet?.eq?.table;
+  return el('div', { class: 'panel stage' + (arena ? ' armode' : '') + (stageEnter ? ' stage-enter' : ''), style: `--cw:${cw}px`,
+    ...(felt ? { 'data-cc-table': felt } : {}) },
     head, control, myCallsStrip(row), scene);
 }
 

@@ -162,6 +162,16 @@ test('Crown Clash buys, equips and resets a deck without changing the felt', asy
   await shop.locator('.shopitem').first().getByRole('button', { name: 'Use' }).tap();
   await expect(wave.getByRole('button', { name: 'Use', exact: true })).toBeEnabled();
   expect(await page.evaluate(() => st.wallet.eq)).toEqual({ table: '', deck: '' });
+  await page.evaluate(() => { document.querySelector('.shop-ov').close(); openAvatarPicker('cat', () => {}); });
+  const inventory = page.locator('.invbox');
+  await expect(inventory.locator('[data-cc-table]')).toHaveCount(3);
+  await expect(inventory.locator('[data-cc-deck]')).toHaveCount(4);
+  for (const selector of ['[data-cc-table=pine]', '[data-cc-deck=tide]']) {
+    const pick = inventory.getByRole('button').filter({ has: page.locator(selector) });
+    await pick.tap();
+    await expect(pick).toHaveAttribute('aria-pressed', 'true');
+  }
+  expect(await page.evaluate(() => st.wallet.eq)).toEqual({ table: 'pine', deck: 'tide' });
 });
 
 test('opponents keep their own backs, faces and damaged cards in both battle views', async ({ page }) => {
@@ -181,10 +191,15 @@ test('opponents keep their own backs, faces and damaged cards in both battle vie
   });
   for (const table of [true, false]) {
     await page.evaluate(value => { ui.table = value; render(); }, table);
+    const surface = page.locator(table ? '.arena' : '.stage');
+    await expect(surface).toHaveAttribute('data-cc-table', 'pine');
+    await expect(surface).toHaveCSS('background-image', /pine\.svg/);
     const hand = id => page.locator('.tile[data-pid="' + id + '"] .tcards');
     await expect(hand('p0').locator('[data-cc-deck=lotus]')).toHaveCount(3);
     await expect(hand('p1').locator('.back[data-cc-deck=viper]')).toHaveCount(1);
     await expect(hand('p1').locator('[data-cc-deck=viper]')).toHaveCount(3);
+    await expect(hand('p0').locator('.card').first()).toHaveCSS('background-image', /lotus\.svg/);
+    await expect(hand('p1').locator('.back')).toHaveCSS('background-image', /viper\.svg/);
     await expect(hand('p2').locator('.card')).toHaveCount(3);
     await expect(hand('p2').locator('[data-cc-deck]')).toHaveCount(0);
   }

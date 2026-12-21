@@ -1920,7 +1920,10 @@ body:has(> .atkfx) .arena :is(.artools, .arbar, .ardock, .armyrows) { visibility
 .arena .arfigure.projected { opacity: 0; }
 
 /* The art is painted inside the current footprint so hit targets, masks and flips stay aligned. */
-.arena[data-cc-table] {
+.accgrid.designpick { grid-template-columns: repeat(3, minmax(0,1fr)); }
+.designpick .accpick { min-width: 0; align-items: center; grid-template-rows: 80px auto; }
+.designpick small { font-size: 12px; }
+.stage[data-cc-table], .arena[data-cc-table] {
   background: linear-gradient(#05092042,#08071999), var(--crest) center / min(40%, 38vh) auto no-repeat, var(--cloth);
   box-shadow: inset 0 0 0 2px var(--rail), inset 0 0 0 6px #150f21, inset 0 0 0 7px var(--rail), inset 0 0 50px #05031599, 0 16px 34px #0007;
 }

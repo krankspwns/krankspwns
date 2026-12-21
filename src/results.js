@@ -60,6 +60,9 @@ function adopt(j) {
     if (typeof arCancelReveal === 'function') arCancelReveal(true);
   }
   st = j;   // planStage and the pop-up read the new state
+  if (prev && document.querySelector('.invbox') && JSON.stringify(prev.wallet) !== JSON.stringify(j.wallet)) {
+    document.querySelector('.av-ov')?.refreshDesigns?.();
+  }
   handleEmotes(j);
   handleGifts(j);
   handleChat(j, prev);

@@ -137,13 +137,16 @@ return 1`;
 function applyAccount(room, p, user) {
   if (!user || (user.roomEpoch || 0) !== (room.accountEpoch?.[p.id] || 0)) return false;
   (room.snap ||= {})[p.id] = user.pts;
+  // A purchase can unlock Use without changing the equipped look.
+  const designsChanged = Object.keys(DESIGNS).some(kind =>
+    JSON.stringify(p.owned?.[kind] || []) !== JSON.stringify(user.owned[kind] || []));
   p.owned = structuredClone(user.owned);
   p.gifts = { ...user.gifts };
   const { av, bd = '', acc = '', table = '', deck = '' } = P.eqOf(user);
   const changed = p.avatar !== av || p.bd !== bd || p.acc !== acc || (p.table || '') !== table || (p.deck || '') !== deck;
   p.table = table; p.deck = deck;
   p.avatar = av; p.bd = bd; p.acc = acc;
-  return changed;
+  return changed || designsChanged;
 }
 async function linkAccount(room, p, uid) {   // a player took a seat while signed in
   const user = uid && await P.getUser(uid);

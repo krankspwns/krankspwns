@@ -82,7 +82,7 @@ function act(action, extra = {}) {
         const j = await api(action, { ...extra, ...mine });
         if (session !== mine) return;
         if (!best || j.version > best.version) best = j;
-        if (action === 'avatar' && j.wallet?.account) window.Platform?.refreshAccount?.();
+        if ((action === 'avatar' || action === 'buy') && j.wallet?.account) window.Platform?.refreshAccount?.();
       }
       catch (e) { if (session !== mine) return; err = e.message; failed = true; needsReconcile = true; SND.play('error'); if (!e.status || e.status >= 500) { connFails = Math.max(connFails, 1); setConn(true); } }
     })
