@@ -88,7 +88,11 @@ test('landscape keeps the podium and ready bar visible while the rankings scroll
   await expect(list.locator('.hrow')).toHaveCount(9);
   await expect(page.locator('.nextbar')).toBeInViewport({ ratio: 1 });
   await expect(podium).toBeInViewport({ ratio: 1 });
-  const left = await podium.boundingBox(), right = await list.boundingBox();
+  // measure both in the same frame: the screen can still be easing into place, and two separate reads then disagree
+  const [left, right] = await page.evaluate(() => ['.final .podium', '.final .hall'].map(q => {
+    const r = document.querySelector(q).getBoundingClientRect();
+    return { x: r.x, y: r.y, width: r.width, height: r.height };
+  }));
   expect(left.x).toBeGreaterThanOrEqual(59);
   expect(left.x + left.width).toBeLessThan(right.x);
   expect(right.x + right.width).toBeLessThanOrEqual(852 - 59);
