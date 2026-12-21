@@ -2148,3 +2148,6 @@ body:has(> .atkfx) .arena :is(.artools, .arbar, .ardock, .armyrows) { visibility
     .final .hallwrap :is(.winbadge, .winscount, .wpgain) { font-size: 9px; padding: 1px 3px; }
   }
 }
+.arena .pf-master-badge,.rsn .pf-master-badge,.pd-n .pf-master-badge {
+  padding:1px 3px;font-size:9px;border-radius:4px;margin-right:3px;letter-spacing:0;
+}

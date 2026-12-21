@@ -166,6 +166,7 @@ function renderList() {
   const list = document.getElementById('avList');
   list.innerHTML = '';
   for (const av of manifest.avatars) {
+    if (av.tier === 'exclusive') continue;
     if (curTier !== 'all' && av.tier !== curTier) continue;
     const b = document.createElement('button');
     b.className = 'item' + (av.id === curId ? ' active' : '');

@@ -51,6 +51,11 @@ async function main() {
     immortal('sunfox', 'Sun Fox', buildSunFox),
     immortal('seraph', 'Seraph', () => buildMoonWolf(true)),
     immortal('leviathan', 'Leviathan', () => buildDragon(true)),
+    () => {
+      const model = buildImmortal('spadeking', 'King of Spades');
+      model.meta.tier = 'exclusive';
+      return model;
+    },
   ];
 
   fs.mkdirSync(AVATAR_DIR, { recursive: true });

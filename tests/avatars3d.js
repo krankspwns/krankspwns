@@ -11,7 +11,7 @@ const AV_DIR = path.resolve(__dirname, '../public/models/avatars');
 const ACC_DIR = path.resolve(__dirname, '../public/models/accessories');
 const manifest = JSON.parse(fs.readFileSync(path.join(AV_DIR, 'manifest.json'), 'utf8'));
 
-const expectedAvatars = [...catalog.AVATARS, ...Object.keys(catalog.PREMIUM)];
+const expectedAvatars = [...catalog.AVATARS, ...Object.keys(catalog.PREMIUM), 'spadeking'];
 const expectedAccessories = Object.keys(catalog.ACC_PRICE);
 
 assert.strictEqual(manifest.avatars.length, expectedAvatars.length, 'Every catalog avatar must have a 3D model');

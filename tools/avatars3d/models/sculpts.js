@@ -750,7 +750,7 @@ module.exports = function sculpts(T) {
     });
     rig.customFit = true;
     bake(builder, rig, originals[id](), .5);
-    addStandardAnimations(builder, rig, { hasTail:id === 'chronarch', hasWings:id === 'lotus',
+    addStandardAnimations(builder, rig, { hasTail:id === 'chronarch', hasWings:id === 'lotus' || id === 'spadeking',
       wingFlapAmp:.22, hover:id === 'chronarch' });
     return { builder, meta: { id, name, tier:'immortal', height:1.32 } };
   }

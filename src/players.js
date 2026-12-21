@@ -123,7 +123,7 @@ function openScoreboard() {
   const rows = list.map((e) => el('div', { class: 'sbr' + (e.p.id === st.meId ? ' me' : '') + (e.rank === 1 && rounds ? ' top' : '') },
     el('span', { class: 'sbrk', style: e.rank <= 3 && rounds ? `background:${medals[e.rank - 1]};color:#1a1407` : '' }, String(e.rank)),
     avatarEl(e.p.avatar, 28, '', e.p.acc, e.p.bd),
-    el('span', { class: 'sbn' }, el('b', {}, e.p.name), titleBadge(e.p.title, 15)),
+    el('span', { class: 'sbn' }, gmBadge(e.p), el('b', {}, e.p.name), titleBadge(e.p.title, 15)),
     el('span', { class: 'sbv' }, String(e.p.wins || 0)), el('span', { class: 'sbv' }, String(e.x.pen)), el('span', { class: 'sbv' }, e.x.hits + '/' + e.x.calls), el('span', { class: 'sbv wp' }, String(e.p.wp ?? 0))));
   const d = new Date();
   const box = el('div', { class: 'avbox sbbox' + (list.length > 7 ? ' many' : ''), role: 'dialog', 'aria-modal': 'true', 'aria-label': t('sbTitle') },
@@ -189,7 +189,7 @@ function renderPlayers() {
               p.isHost ? el('span', { class: 'tag' }, t('host')) : ''),
         renameId === p.id && renameErr ? el('div', { class: 'rnerr' }, renameErr) : '',
         p.released ? el('div', { class: 'relnote' }, t('relNote', { name: p.name })) : '',
-        el('div', { class: 'ptags' }, status, presence, el('span', { class: 'wpchip sm', title: t('shopPtsHint') }, icon('trophy', 12), t('wpN', { n: p.wp || 0 }))),
+        el('div', { class: 'ptags' }, gmBadge(p, false), status, presence, el('span', { class: 'wpchip sm', title: t('shopPtsHint') }, icon('trophy', 12), t('wpN', { n: p.wp || 0 }))),
         playerInv(p)),
       canKick ? el('div', { class: 'pacts' }, relBtn, kickBusy === p.id
         ? el('button', { class: 'kickbtn armed busy', disabled: true }, el('i', { class: 'spin' }), t('kickWorking'))

@@ -42,7 +42,7 @@ function renderWaitingRoom() {
           p.id === st.meId
             ? editableAvatar(p.avatar, 54, setMyAvatar, p.acc, p.bd)
             : avatarEl(p.avatar, 54, '', p.acc, p.bd),
-          el('div', { class: 'sname' }, p.name + (p.id === st.meId ? t('you') : '')),
+          el('div', { class: 'sname' }, gmBadge(p), p.name + (p.id === st.meId ? t('you') : '')),
           p.bot ? el('span',{class:'tag'},'BOT') : p.isHost ? el('span', { class: 'tag' }, t('host')) : p.online === false ? el('span', { class: 'tag offl' }, t('offlineTag')) : el('span', { class: 'tag joined' }, t('joined')))
       : el('div', { class: 'seat empty' + (i - st.players.length < 2 ? ' live' : '') },
           el('div', { class: 'avatar av-empty' }, el('i', { class: 'ring' }), icon('plus', 18)),
@@ -66,10 +66,14 @@ function renderWaitingRoom() {
     el('div', { class: 'row center' }, el('button', { class: 'ghost', onclick: confirmLeave }, t('leaveRoom')))));
 }
 
+function gmBadge(p, compact = true) {
+  return p?.gameMaster ? Platform.masterBadge(compact) : '';
+}
+
 // player label: name on one line, status tags underneath so it never wraps messily
 function who(p, label, size = 26) {
   const w = el('div', { class: 'who' },
-    el('div', { class: 'wname' }, avatarEl(p.avatar, size, '', p.acc, p.bd), el('span', { class: 'wtxt' }, label)),
+    el('div', { class: 'wname' }, avatarEl(p.avatar, size, '', p.acc, p.bd), gmBadge(p), el('span', { class: 'wtxt' }, label)),
     el('div', { class: 'wtags' }, p.bot ? el('span',{class:'tag'},'BOT') : p.isHost ? el('span', { class: 'tag' }, t('host')) : '', pill(p)));
   w.dataset.pid = p.id;   // so a thrown gift knows where to fly
   return w;

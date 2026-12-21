@@ -62,7 +62,7 @@ function tool(key) {
   portrait.src = '/avatars/guest-profile.webp';
   return portrait;
 }
-window.AvatarArt={gift,icon,el:avatar,free:AVATAR_KEYS,has:key=>AVATARS.has(key),keys:[...AVATARS],tool};
+window.AvatarArt={gift,icon,el:avatar,free:AVATAR_KEYS,has:key=>AVATARS.has(key),keys:[...CATALOG_AVATARS],tool};
 })();\n`;
   fs.writeFileSync(path.join(root,'public/avatar-art.js'),out);
 };

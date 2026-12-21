@@ -439,7 +439,7 @@ function tableScene(active, c) {
         style: `--lift:${lift.toFixed(1)}px; --tilt:${tilt.toFixed(1)}deg; max-width:${Math.floor(L.sw)}px` },
         el('div', { class: 'arwho' },
           arFigure(p, -x * .38, back ? 26 : 30, lose ? 'sad' : safe ? 'happy' : ''),
-          el('span', { class: 'tn' }, p.name),
+          el('span', { class: 'tn' }, gmBadge(p), p.name),
           p.isHost ? el('span', { class: 'arhost', title: t('host') }, '★') : '',
           pts ? el('span', { class: 'arpts', title: t('tptsTip') }, '×' + pts) : ''),
         arRowPips(p, row),
@@ -504,7 +504,7 @@ function tableScene(active, c) {
       const { wrap } = cardsOf(p, p.id === st.meId, true);
       const vec = seatVec[pid] || { dx: 0, dy: -56, rot: 0 };
       const item = el('div', { class: 'arspot' + (isBest ? ' best' : inDanger ? ' bad' : '') },
-        el('div', { class: 'arsp-who' }, avatarEl(p.avatar, 24, '', p.acc, p.bd), el('b', {}, p.name), badge),
+        el('div', { class: 'arsp-who' }, avatarEl(p.avatar, 24, '', p.acc, p.bd), el('b', {}, gmBadge(p), p.name), badge),
         wrap);
       spotlight.append(item);
       if (lag < tStart + 320) {
@@ -552,7 +552,7 @@ function tableScene(active, c) {
       valSlot.childNodes.length ? valSlot : '',
       el('div', { class: 'arhfoot' },
         arFigure(me, .4, 24, lose ? 'sad' : safe ? 'happy' : ''),
-        el('span', { class: 'tn' }, t('arYou')),
+        el('span', { class: 'tn' }, gmBadge(me), t('arYou')),
         myPts ? el('span', { class: 'arpts', title: t('tptsTip') }, '×' + myPts) : '',
         arRowPips(me, row),
         !res && !up ? el('span', { class: 'aronly' }, icon('eye', 12), t('arOnlyYou')) : statusOf(me, lose, loseReal),
@@ -672,7 +672,7 @@ function buildWholeTableBoards(active) {
         lost ? el('span', { class: 'arwp' }, '×' + res.penalty) : res ? el('span', { class: 'arwp ok' }, icon('tick', 11)) : el('span', { class: 'arwp' }));
     });
     return el('div', { class: 'arwb' + (mine ? ' me' : '') },
-      el('div', { class: 'arwh' }, avatarEl(p.avatar, 22, '', p.acc, p.bd), el('span', { class: 'tn' }, p.name + (mine ? t('you') : '')), el('span', { class: 'arwt' + (pen ? ' bad' : '') }, pen ? '×' + pen : '0')),
+      el('div', { class: 'arwh' }, avatarEl(p.avatar, 22, '', p.acc, p.bd), el('span', { class: 'tn' }, gmBadge(p), p.name + (mine ? t('you') : '')), el('span', { class: 'arwt' + (pen ? ' bad' : '') }, pen ? '×' + pen : '0')),
       ...rows);
   });
 }
@@ -719,7 +719,7 @@ function tablePanorama(active, results, legend) {
       el('div', { class: 'arwh' },
         isWin ? el('span', { class: 'arpano-crown', title: t('hallWin') }, '♛') : '',
         avatarEl(p.avatar, 24, isWin ? 'happy' : '', p.acc, p.bd),
-        el('span', { class: 'tn' }, p.name + (mine ? t('you') : '')),
+        el('span', { class: 'tn' }, gmBadge(p), p.name + (mine ? t('you') : '')),
         el('span', { class: 'arwt' + (pen ? ' bad' : '') }, pen ? '×' + pen : '0')),
       ...rows);
   });

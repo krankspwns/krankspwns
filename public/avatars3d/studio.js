@@ -2,7 +2,7 @@
 import * as T from '/vendor/three-0.170.0.module.min.js';
 import { loadGLB } from './glb-loader.js';
 
-const legendary = new Set(['chronarch', 'oni', 'lotus', 'sunfox', 'seraph', 'leviathan', 'samurai', 'moonwolf', 'goldlion', 'phoenix', 'shadowphoenix', 'thundertiger', 'reaper']);
+const legendary = new Set(['spadeking', 'chronarch', 'oni', 'lotus', 'sunfox', 'seraph', 'leviathan', 'samurai', 'moonwolf', 'goldlion', 'phoenix', 'shadowphoenix', 'thundertiger', 'reaper']);
 // Crests, capes and weapons already leave breathing room around the silhouette.
 export function figureSpan(id, extent) {
   return Math.max(extent.x, extent.y) * (legendary.has(id) ? 1.065 : 1.12);
@@ -60,7 +60,7 @@ export function fitAccessory(g, id, info, extra) {
   const anchor = g.scene.getObjectByName(info.socket);
   anchor.add(extra.scene);
   if (['suncrest','aureole','tidehorns','firewing','icecrown','laurel'].includes(info.id)) {
-    const height = { lotus:.085, chronarch:-.036, samurai:-.044, fox:-.045, sunfox:-.037, cat:-.064,
+    const height = { spadeking:.117, lotus:.085, chronarch:-.036, samurai:-.044, fox:-.045, sunfox:-.037, cat:-.064,
       ghost:-.247, frog:.026, ninja:-.082, wizard:.057 };
     extra.scene.position.set(0, height[id] ?? -.033, id === 'lotus' ? .159 : .056);
     extra.scene.scale.setScalar(1.12);

@@ -27,7 +27,7 @@ function dispose(actor) {
 // the fox blinks each eye separately and masked heroes use luminous inlays.
 function lowerLids(head, id) {
   if (!head) return [];
-  const lid = {chronarch:-.046, oni:-.029, lotus:-.058}[id];
+  const lid = {spadeking:-.025, chronarch:-.046, oni:-.029, lotus:-.058}[id];
   if (lid || id === 'fox' || id === 'sunfox') return ['eyeR', 'eyeL'].map(name => ({
     node: head.getObjectByName(name), point: new T.Vector3(0, lid ?? -.061, .033),
   }));

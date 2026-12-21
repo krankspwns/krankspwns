@@ -939,6 +939,30 @@
       "materials": 12,
       "textures": 3,
       "bytes": 718620
+    },
+    {
+      "id": "spadeking",
+      "name": "King of Spades",
+      "tier": "exclusive",
+      "height": 1.32,
+      "file": "/models/avatars/spadeking.glb",
+      "sockets": [
+        "AccessorySocket",
+        "HandSocket_L",
+        "HandSocket_R",
+        "BackSocket"
+      ],
+      "triangles": 25728,
+      "nodes": 17,
+      "materials": 10,
+      "textures": 0,
+      "animations": [
+        "Idle",
+        "Walk",
+        "Jump",
+        "Celebrate"
+      ],
+      "bytes": 860504
     }
   ],
   "accessories": [

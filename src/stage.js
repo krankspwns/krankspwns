@@ -460,7 +460,7 @@ function stagePanel(active) {
       el('span', { class: 'tvavs' }, ...voters.slice(0, 5).map((q) => el('span', { class: 'tvav' }, avatarEl(q.avatar, 20, '', q.acc, q.bd)))), voters.length > 5 ? el('span', { class: 'tvn' }, '+' + (voters.length - 5)) : '',
       verdict ? el('span', { class: 'tvv' }, icon(verdict === 'right' ? 'check' : 'x', 11), t(verdict === 'right' ? 'predRight' : 'predWrong')) : '') : '';
     grid.append(el('div', { class: 'tile' + (mine ? ' me' : '') + (lose ? ' lose' : '') + (safe ? ' safe' : '') + (screenAnim ? ' fx-in' : ''), style: screenAnim ? `animation-delay:${idx * 70}ms` : '' },
-      el('div', { class: 'tname' }, avatarEl(p.avatar, 20, lose ? 'sad' : safe ? 'happy' : '', p.acc, p.bd), el('span', { class: 'tn' }, p.name + (mine ? t('you') : '')), p.isHost ? el('span', { class: 'tag' }, t('host')) : '', (() => { const n = roundPts(p.id); return el('span', { class: 'tpts' + (n ? ' some' : ''), title: t('tptsTip') }, ptsN(n)); })()),
+      el('div', { class: 'tname' }, avatarEl(p.avatar, 20, lose ? 'sad' : safe ? 'happy' : '', p.acc, p.bd), el('span', { class: 'tn' }, gmBadge(p), p.name + (mine ? t('you') : '')), p.isHost ? el('span', { class: 'tag' }, t('host')) : '', (() => { const n = roundPts(p.id); return el('span', { class: 'tpts' + (n ? ' some' : ''), title: t('tptsTip') }, ptsN(n)); })()),
       cards,
       votes,
       el('div', { class: 'tfoot' }, status,
@@ -516,7 +516,7 @@ function finalPanel(active) {
         el('span', { class: 'fmark' }, lose ? el('b', { class: 'iconlabel' }, icon('x', 12), '×' + res.penalty) : res && !res.tie ? icon('tick', 14) : '')));
     }
     grid.append(el('div', { class: 'ftile' + (p.id === st.meId ? ' me' : '') + (screenAnim ? ' fx-in' : ''), style: screenAnim ? `animation-delay:${idx * 80}ms` : '' },
-      el('div', { class: 'tname' }, avatarEl(p.avatar, 20, '', p.acc, p.bd), el('span', { class: 'tn' }, p.name + (p.id === st.meId ? t('you') : '')), p.isHost ? el('span', { class: 'tag' }, t('host')) : ''),
+      el('div', { class: 'tname' }, avatarEl(p.avatar, 20, '', p.acc, p.bd), el('span', { class: 'tn' }, gmBadge(p), p.name + (p.id === st.meId ? t('you') : '')), p.isHost ? el('span', { class: 'tag' }, t('host')) : ''),
       rows,
       el('div', { class: 'fsum' + (lostCount ? ' bad' : '') }, t('lostRows', { n: lostCount }))));
   });
@@ -623,7 +623,7 @@ function hallPanel() {
         h === top[0] ? el('span', { class: 'pd-spark' }, ...[0, 1, 2, 3, 4].map(() => el('i'))) : '',
         h.rank === 1 ? el('span', { class: 'pd-crown' }, icon('trophy', 22)) : '',
         arFigure(h.player, h.rank === 1 ? 0 : h === top[1] ? .32 : -.32, size, mood(h)),
-        el('b', { class: 'pd-n' }, h.name + (h.id === st.meId ? t('you') : '')),
+        el('b', { class: 'pd-n' }, gmBadge(h.player), h.name + (h.id === st.meId ? t('you') : '')),
         el('span', { class: 'pd-p' }, ptsN(h.penalty)),
         el('span', { class: 'pd-w' }, winBadge(h), winsChip(h), wpChip(h)),
         el('div', { class: 'pd-b', style: `height:${heights[r3]}px;background:linear-gradient(180deg,${medals[r3 - 1]},${['#c28a10', '#8d96ab', '#9a5f2e'][r3 - 1]})` }, el('span', {}, String(h.rank))));
@@ -638,7 +638,7 @@ function hallPanel() {
     rows.append(el('div', { class: 'hrow' + (me ? ' me' : '') + (h.rank === 1 ? ' top' : ''), 'data-pid': h.id, style: anim ? `animation-delay:${hd + (podium ? 1.1 : 0) + i * 0.07}s` : 'animation:none' },
       el('span', { class: 'hrank', style: h.rank <= 3 ? `background:${medals[h.rank - 1]};color:#1a1407` : '' }, h.rank === 1 ? icon('trophy', 16) : String(h.rank)),
       el('span', { class: 'hav' }, arFigure(h.player, .28, 30, mood(h))),
-      el('span', { class: 'hname' }, el('b', {}, h.name + (me ? t('you') : '')), el('small', {}, t('hallLost', { n: h.lost }))),
+      el('span', { class: 'hname' }, el('b', {}, gmBadge(h.player), h.name + (me ? t('you') : '')), el('small', {}, t('hallLost', { n: h.lost }))),
       winBadge(h), winsChip(h), wpChip(h),
       el('span', { class: 'hpts' }, el('b', {}, ptsN(h.penalty)))));
   });
@@ -677,7 +677,7 @@ function rosterStrip() {
     const b = el('button', { type: 'button', class: 'rsp' + (p.ready ? ' ready' : '') + (me ? ' me' : '') + (canThrow && !me ? ' hit' : ''), 'data-pid': p.id, title: p.name + (p.ready ? ' · ' + t('pillReady') : ''),
       onclick: (e) => { if (me || !canThrow) return; e.stopPropagation(); giftTarget = p.id; giftPick = null; giftTrayOpen = true; syncEmoteUi(); } },
       el('span', { class: 'rsav' }, avatarEl(p.avatar, 40, '', p.acc, p.bd), titleBadge(p.title)),
-      el('span', { class: 'rsn' }, p.name),
+      el('span', { class: 'rsn' }, gmBadge(p), p.name),
       el('span', { class: 'rsw' + (p.wins ? '' : ' zero'), title: t('hallWins', { n: p.wins || 0 }) }, icon('trophy', 11), '×' + (p.wins || 0)));
     return b;
   }));

@@ -683,7 +683,7 @@ function view(room, pid, seen, cn) {
         bd: p.bd || '',
         deck: p.deck || '',
         wp: balanceOf(room, p.id),
-        member: !!acctOf(room, p.id),
+        member: !!acctOf(room, p.id), gameMaster: P.isGameMaster(acctOf(room, p.id)),
         inv: (() => { const q = inventoryOf(p); return { acc: q.owned.acc, av: q.owned.av, bd: q.owned.bd, gifts: Object.fromEntries(Object.entries(q.gifts).filter(([, n]) => n > 0)) }; })(),   // what everyone owns is public (normal animals aside)
         wins: (room.wins && room.wins[p.id]) || 0,
         nextReady: !!(room.nextReady && room.nextReady[p.id]),
@@ -1128,7 +1128,7 @@ async function handle(action, b, query, ctx = {}) {
     }
 
     case 'avatar':
-      if (b.avatar !== undefined) { need(AVATARS.includes(b.avatar) || inventoryOf(me).owned.av.includes(b.avatar), 403, 'Buy that avatar in the shop first'); me.avatar = b.avatar; }
+      if (b.avatar !== undefined) { need(b.avatar === 'spadeking' ? P.isGameMaster(accountId) : AVATARS.includes(b.avatar) || inventoryOf(me).owned.av.includes(b.avatar), 403, 'Buy that avatar in the shop first'); me.avatar = b.avatar; }
       if (b.bd !== undefined) { need(b.bd === '' || inventoryOf(me).owned.bd.includes(b.bd), 403, 'Buy that border in the shop first'); me.bd = b.bd; }
       if (b.acc !== undefined) {
         need(b.acc === '' || inventoryOf(me).owned.acc.includes(b.acc), 403, 'Buy that in the shop first');

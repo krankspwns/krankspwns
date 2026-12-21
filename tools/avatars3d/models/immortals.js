@@ -185,5 +185,80 @@ module.exports = ({ T, group, mesh, ball, shape, sweep, line, mirror, tor, star,
     star(p,gold,0,.834,.291,.112);
     return p;
   }
-  return { chronarch, oni, lotus };
+  function spadeking() {
+    const p = new T.Group(), head = bind(group(p),'head');
+    const onyx = material(0x15132a,.46,.26), steel = material(0x383456,.48,.29);
+    const velvet = material(0x981134,.16,.44), ruby = material(0xf52046,.28,.18);
+    const fire = ink(0xff7829), light = ink(0xffed97), ivory = 0xfff0cf;
+    function spade(parent,m,x,y,z,size) {
+      const g=group(parent,x,y,z);
+      g.scale.setScalar(size);
+      shape(g,m,[[0,1],[-.57,.45,-1,.17,-.87,-.26],[-.76,-.66,-.27,-.62,-.12,-.34],[-.12,-.63,-.34,-.85],[.34,-.85],[.12,-.63,.12,-.34],[.27,-.62,.76,-.66,.87,-.26],[1,.17,.57,.45,0,1]],.12,.035);
+    }
+    // A gilded visor beneath the ermine and the arched crown.
+    ball(head,steel,0,1.63,-.05,.734,.631,.646);
+    ball(head,onyx,0,1.564,.199,.67,.538,.494);
+    ball(head,velvet,0,2.093,0,.663,.444,.553);
+    tor(head,ivory,0,1.986,0,.607,.102,true).scale.y=.897;
+    for(let i=0;i<10;i++) {
+      const a=i*pi/5;
+      const arch=group(head);
+      arch.rotation.y=a;
+      sweep(arch,gold,[[0,2.078,.617,.046],[0,2.329,.531,.043],[0,2.494,.258,.031],[0,2.54,0,.019]],12,8);
+      jewel(arch,honey,0,2.129,.641,.09,i%2 ? .122 : .19);
+      jewel(arch,ruby,0,2.129,.703,.055,i%2 ? .078 : .118);
+      ball(arch,onyx,0,1.985,.709,.024,.034,.023);
+    }
+    tor(head,gold,0,2.076,0,.65,.044,true);
+    tor(head,honey,0,2.169,0,.612,.026,true);
+    jewel(head,gold,0,2.572,0,.126,.153);
+    jewel(head,ruby,0,2.58,.082,.073,.105);
+    for(const s of sides) {
+      const h=mirror(head,s), e=eye(head,s,.267,1.603,.66);
+      e.rotation.y=.31;
+      ball(e,fire,0,0,0,.189,.076,.031,.244);
+      ball(e,light,0,.003,.026,.151,.047,.019,.244);
+      star(e,spark,-.015,0,.045,.06);
+      sweep(h,gold,[[.012,1.688,.701,.016],[.353,1.814,.628,.046],[.662,1.931,.377,.009]]);
+      shape(h,steel,[[.06,1.264],[.487,1.464],[.682,1.786],[.566,1.286],[.15,1.08]],.069,.018,.64,.65);
+      line(h,honey,.019,[.036,1.244,.688],[.455,1.447,.56],[.679,1.776,.359]);
+      jewel(h,gold,.671,1.557,.23,.116,.311);
+      jewel(h,ruby,.675,1.567,.321,.065,.157);
+      const cloak=mirror(p,s);
+      shape(cloak,velvet,[[0,1.15],[.393,1.023],[.511,.525,.844,.211],[.525,.01,0,.12]],.133,.03,-.261,.38);
+      line(cloak,gold,.025,[.434,.924,-.23],[.548,.573,-.284],[.814,.209,-.426],[.303,.113,-.204]);
+      const arm=limb(p,s,'arm'), boot=limb(p,s,'leg');
+      ball(arm,onyx,.421,.689,0,.137,.23,.154,.25);
+      ball(arm,gold,.399,.919,0,.212,.164,.232);
+      tor(arm,honey,.399,.898,0,.211,.022,true);
+      jewel(arm,ruby,.406,.936,.236,.067,.086);
+      tor(arm,gold,.477,.591,.008,.149,.036,true);
+      ball(arm,steel,.491,.48,.061,.137,.154,.154);
+      spade(arm,honey,.495,.479,.215,.072);
+      ball(boot,onyx,.194,.314,0,.148,.25,.163);
+      ball(boot,steel,.202,.137,.084,.169,.137,.224);
+      tor(boot,gold,.194,.267,.02,.157,.028,true);
+      jewel(boot,honey,.202,.154,.305,.053,.077);
+      // Two aces at each shoulder ride the wing joints.
+      const fan=limb(p,s,'wing');
+      for(let i=0;i<2;i++) {
+        const card=group(fan,.775+i*.076,1.254-i*.269,-.239+i*.096);
+        card.rotation.z=-.36-i*.52;
+        const corners=[[-.152,.242],[.152,.242],[.152,-.242],[-.152,-.242]];
+        shape(card,gold,corners,.045,.015);
+        shape(card,ivory,corners,.015,.003,.034);
+        spade(card,i ? ruby : onyx,0,0,.053,.115);
+        spade(card,i ? ruby : onyx,-.099,.177,.052,.036);
+      }
+    }
+    spade(head,gold,0,1.814,.717,.127);
+    spade(head,onyx,0,1.818,.735,.084);
+    ball(p,onyx,0,.737,0,.362,.407,.287);
+    tor(p,velvet,0,.564,0,.344,.051,true).scale.y=.83;
+    spade(p,honey,0,.783,.302,.175);
+    spade(p,ruby,0,.787,.327,.114);
+    jewel(p,gold,0,.558,.324,.094,.076);
+    return p;
+  }
+  return { chronarch, oni, lotus, spadeking };
 };

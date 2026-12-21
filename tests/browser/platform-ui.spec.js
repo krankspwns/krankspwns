@@ -248,3 +248,29 @@ test('Crown Clash shows account cosmetics on create and invite forms and restore
   await page.locator('.namerow .avbadge').click();
   await expect(page.locator('.av-ov')).toBeVisible();
 });
+
+test('Game Master can equip King of Spades from the account panel', async ({page},info) => {
+  const account = {id:'test-owner',nick:'Benny',provider:'google',pts:25,gameMaster:true,
+    eq:{av:'fox'},owned:{av:[],bd:[],acc:[]},gifts:{}};
+  await page.route('https://**',route=>route.abort());
+  await page.route('**/api/platform', async route=>{
+    const body=route.request().postDataJSON();
+    if(body?.action==='equip'){
+      expect([body.kind,body.key]).toEqual(['av','spadeking']);
+      account.eq.av=body.key;
+    }
+    await route.fulfill({json:{config:{enabled:false},catalog,account}});
+  });
+  await page.setViewportSize({width:390,height:844});
+  await page.goto('/reckoning.html');
+  await expect(page.locator('.namerow .av')).toHaveAttribute('data-k','fox');
+  await page.locator('#pf-dock').getByRole('button',{name:'Profile',exact:true}).click();
+  const card=page.locator('.pf-master-card');
+  await expect(card).toContainText('Game Master');
+  await card.getByRole('button',{name:'Use',exact:true}).click();
+  await expect(card.getByRole('button',{name:'In use'})).toBeDisabled();
+  await expect(page.locator('.pf-hero image')).toHaveAttribute('href','/avatars/chibi/spadeking.webp');
+  await page.locator('.pf-box').screenshot({path:info.outputPath('exclusive.png')});
+  await page.setViewportSize({width:320,height:600});
+  expect(await card.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+});

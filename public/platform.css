@@ -744,3 +744,31 @@ html.pf-transferring:has(.pf-transfer-done) body{visibility:visible}
   body:not(.calm,.autocalm) .pf-immortal::after {animation-delay:-1.8s}
   body:not(.calm,.autocalm) .immortal::after {animation:royal-light 5s ease-out infinite}
 }
+
+/* Account-only title. A room host can independently wear the Host tag. */
+.pf-master-badge {
+  display:inline-flex;align-items:center;justify-content:center;flex:none;vertical-align:middle;
+  margin:-2px 4px 0 0;padding:2px 4px;border-radius:5px;border:1px solid #fff0ab;
+  background:linear-gradient(125deg,#d69036,#fff5af 47%,#ffbd55);color:#441031;
+  font:900 10px/1 system-ui,sans-serif;letter-spacing:.3px;text-transform:uppercase;
+  text-shadow:none;box-shadow:0 1px 3px #1c092e88,0 0 7px #ffac342e;white-space:nowrap;
+}
+.pf-master-card {
+  display:flex;align-items:center;gap:14px;padding:13px;border-radius:16px;border:1px solid #ffce75;
+  background:radial-gradient(circle at 12% 12%,#912845,transparent 54%),linear-gradient(135deg,#43152f,#211531);
+  box-shadow:inset 0 0 0 3px #17061670;
+}
+.pf-master-card>div {display:grid;justify-items:start;gap:6px;flex:1;min-width:0}
+.pf-master-card strong {font:400 19px/1.05 'Lilita One',system-ui,sans-serif;color:#ffedc8}
+.pf-box .pf-master-card button.pf-view3d {display:grid;position:relative;padding:0;box-shadow:none;background:none;min-width:0;border-radius:50%}
+.pf-box .pf-master-card button:not(.pf-view3d):not(.pf-x) {
+  padding:0 12px;background:linear-gradient(135deg,#ffd775,#fff1b5 52%,#edaf52);color:#38152b;min-width:62px;
+}
+.pf-box .pf-master-card button:disabled {opacity:.82}
+.pf-master-card .pf-spin {height:16px;width:16px}
+@media(max-width:365px) {
+  .pf-master-card {padding:9px;gap:9px}
+  .pf-master-card .pf-av {width:44px;height:44px}
+  .pf-master-card strong {font-size:16px}
+  .pf-master-card .pf-master-badge {font-size:9px}
+}

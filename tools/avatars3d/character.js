@@ -3,6 +3,7 @@
 'use strict';
 const { quatFromEuler } = require('./math');
 const poses = {
+  spadeking: [-.038, .39, .51, .19],
   chronarch: [0, .49, .49, .31],
   oni: [-.065, .38, .74, .23],
   lotus: [.09, .68, .25, .36],

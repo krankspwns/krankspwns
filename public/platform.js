@@ -122,10 +122,11 @@
   }
   async function previewAvatar(key, acc = '') {
     if (!AvatarArt.has(key) || document.querySelector('.pf-model')) return;
+    const displayName = key === 'spadeking' ? gemText('King of Spades','黑桃国王','黑桃國王') : cap(key);
     const note = el('small', { role:'status', text:'Loading 3D…' });
     const closeButton = el('button', { type:'button', class:'pf-model-close', 'aria-label':'Close preview', text:'×' });
-    const dialog = el('dialog', { class:'pf-model', 'aria-label':cap(key) + ' preview' },
-      el('div', { class:'pf-model-title' }, el('strong', { text:cap(key) }), closeButton),
+    const dialog = el('dialog', { class:'pf-model', 'aria-label':displayName + ' preview' },
+      el('div', { class:'pf-model-title' }, el('strong', { text:displayName }), closeButton),
       el('div', { class:'pf-model-stage' }, avatar(key,'',acc,156), el('canvas', { 'aria-label':cap(key) })),
       note, el('div', { class:'pf-model-controls' }, ...['Idle','Walk','Jump','Celebrate'].map(name =>
         el('button', { type:'button', 'data-motion':name, text:name }))));
@@ -250,6 +251,42 @@
   }
 
   // ---------- account ----------
+  function masterBadge(compact = true) {
+    const label = gemText('Game Master','游戏大师','遊戲大師');
+    return el('span', {class:'pf-master-badge', title:label, 'aria-label':label}, compact ? 'GM' : label);
+  }
+  function privateAvatar(eq) {
+    const key = 'spadeking', active = eq.av === key;
+    const title = gemText('King of Spades','黑桃国王','黑桃國王');
+    const use = el('button', {type:'button', disabled:active, text:active ? gemText('In use','使用中') : gemText('Use','使用'),
+      onclick:async () => {
+        const owner = account?.id;
+        if (!owner || use.disabled) return;
+        use.disabled = true;
+        use.setAttribute('aria-busy','true');
+        use.replaceChildren(el('i',{class:'pf-spin'}));
+        try {
+          const args = {kind:'av', key}, signal = window.AbortSignal?.timeout?.(15000);
+          if (st?.social?.wallet?.account && seat) await roomAct('equip',args,signal);
+          else {
+            const result = await api({action:'equip',...args},signal);
+            if (account?.id !== owner) return;
+            account = result.account;
+          }
+          renderChip();
+          if (use.isConnected && account?.id === owner) openAccount();
+        } catch (e) {
+          use.disabled = false;
+          use.removeAttribute('aria-busy');
+          use.textContent = gemText('Use','使用');
+          toast(e.message,'⚠️');
+        }
+      }});
+    const preview = previewButton(avatar(key,eq.bd,eq.acc,60),key,eq.acc);
+    preview.setAttribute('aria-label',title + ' · 3D');
+    return el('section',{class:'pf-master-card'},preview,
+      el('div',{},masterBadge(false),el('strong',{text:title})),use);
+  }
   function openAccount() {
     const eq = account.eq || {}, a = window.GameAudio, prefs = a?.prefs() || {};
     const run = (fn) => async () => { try { await fn(); } catch (e) { toast(e.message, '⚠️'); } };
@@ -272,6 +309,7 @@
     modal('Your account',
       el('section', { class: 'pf-hero' }, previewButton(avatar(eq.av || 'cat', eq.bd, eq.acc, 84), eq.av || 'cat', eq.acc),
         el('div', { class: 'pf-who' }, nameRow, el('small', { text: 'Signed in with ' + provider })), editor),
+      account.gameMaster ? privateAvatar(eq) : null,
       el('section', { class: 'pf-wpcard' }, el('div', {}, el('small', { text: 'YOUR WP' }), el('b', { class: 'pf-big', text: '🏆 ' + account.pts.toLocaleString() })),
         el('div', { class: 'pf-meter', role: 'img', 'aria-label': got + ' of ' + cap + ' WP earned today' }, el('i', { style: 'width:' + Math.round(got / cap * 100) + '%' }), el('small', { text: 'Earned today ' + got + ' / ' + cap }))),
       gemLink(),
@@ -676,7 +714,7 @@
   function playerRows() {
     const host = st.hostId === st.meId;
     return st.players.filter((p) => !p.bot && !p.departed).map((p) => { const c = st.social.cos[p.id] || {};
-      return el('div', { class: 'pf-prow' }, avatar(c.av || 'cat', c.bd, c.acc, 34), el('span', { class: 'pf-pname' }, p.name + (p.id === st.meId ? ' (you)' : ''), c.member ? el('i', { title: 'Signed-in player', text: ' ✔' }) : null), host && p.id !== st.meId ? removeButton(p) : null); });
+      return el('div', { class: 'pf-prow' }, avatar(c.av || 'cat', c.bd, c.acc, 34), el('span', { class: 'pf-pname' }, c.gameMaster ? masterBadge() : null, p.name + (p.id === st.meId ? ' (you)' : ''), c.member ? el('i', { title: 'Signed-in player', text: ' ✔' }) : null), host && p.id !== st.meId ? removeButton(p) : null); });
   }
   function pickTarget(item) {
     closeTray(); tray = el('div', { class: 'pf-tray', 'data-kind': 'target' }, el('p', { class: 'pf-note', text: 'Throw ' + cap(item) + ' at…' }),
@@ -919,7 +957,7 @@
     updateRecoveryVisibility(); document.getElementById('pf-chip')?.remove(); renderDock();
     window.dispatchEvent(new Event('platform-account-change'));
   }
-  window.Platform = { royalTier, royalButton, gemLink, gemNames, designTiers, designPreview, previewAvatar, previewButton, openLogin, openShop, shopButton, settingsButton, botControls, optimisticBot, isPendingBot, pendingAvatar, headerNav, dealOptions, roomBar, roomSeats, clearRoom, guestOnly, needsRecovery, account: () => account, accountReady: () => !!config, refreshAccount, avatar, toast };
+  window.Platform = { masterBadge, royalTier, royalButton, gemLink, gemNames, designTiers, designPreview, previewAvatar, previewButton, openLogin, openShop, shopButton, settingsButton, botControls, optimisticBot, isPendingBot, pendingAvatar, headerNav, dealOptions, roomBar, roomSeats, clearRoom, guestOnly, needsRecovery, account: () => account, accountReady: () => !!config, refreshAccount, avatar, toast };
   // Signed in: pre-fill each game's "Your name" box with the account nickname (only when empty, never over what the player typed).
   const NAME_BOXES = '#gh-name, #lt-name, #gc-name, #player-name, #tk-name';
   function fillNames() {

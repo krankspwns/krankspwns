@@ -28,7 +28,8 @@ const AVATAR_KEYS = ['cat', 'dog', 'fox', 'bear', 'panda', 'rabbit', 'frog', 'li
 const IMMORTAL_KEYS = ['chronarch', 'oni', 'lotus', 'sunfox', 'seraph', 'leviathan'];
 const LEGEND_KEYS = ['phoenix', 'shadowphoenix', 'moonwolf', 'samurai', 'thundertiger', 'goldlion', 'reaper'];
 const PREMIUM_KEYS = ['dragon', 'robot', 'alien', 'ghost', 'wizard', 'ninja'];
-const AVATARS = new Set([...AVATAR_KEYS, ...PREMIUM_KEYS, ...LEGEND_KEYS, ...IMMORTAL_KEYS]);
+const CATALOG_AVATARS = [...AVATAR_KEYS, ...PREMIUM_KEYS, ...LEGEND_KEYS, ...IMMORTAL_KEYS];
+const AVATARS = new Set([...CATALOG_AVATARS, 'spadeking']);
 const portraitPath = (key, acc) => '/avatars/chibi/' + (AVATARS.has(key) ? key : 'cat') +
   (MODEL_GEAR.includes(acc) ? '-' + acc : '') + '.webp';
 

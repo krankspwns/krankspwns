@@ -61,6 +61,17 @@ async function signIn(sub, provider = 'google', consent = { accepted: true, age:
   assert.equal((await post({ action: 'equip', kind: 'bd', key: 'silver' }, ann)).j.account.eq.bd, 'silver');
   assert.equal((await post({ action: 'buy', kind: 'bd', key: 'silver' }, null)).s, 401, 'sign in required');
 
+  // Host status, nicknames and client flags are never proof of the private entitlement.
+  assert.equal((await post({action:'equip',kind:'av',key:'spadeking',gameMaster:true},ann)).s,403);
+  assert.equal((await post({action:'buy',kind:'av',key:'spadeking'},ann)).s,400);
+  {
+    const game = require('../api/game');
+    const host = (await call(game,'POST',{action:'create',name:'Benny',gameMaster:true,avatar:'spadeking'})).j;
+    assert.equal(host.players[0].gameMaster,false);
+    assert.notEqual(host.players[0].avatar,'spadeking');
+    assert.equal((await call(game,'POST',{action:'avatar',code:host.code,pid:host.meId,tok:host.tok,avatar:'spadeking'})).s,403);
+  }
+
   // Crown Clash gets the look from the authenticated account, including
   // owned portraits that are unavailable to the guest picker.
   {
