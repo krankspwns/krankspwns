@@ -80,3 +80,44 @@ test('battle gestures follow the cast and hit, then the Hall of Fame reuses the 
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await expect.poll(() => winner.evaluate(c => c.getAnimations().length)).toBe(1);
 });
+
+test('tear origins follow the rendered eyes through a head turn on every rig', async ({ page }) => {
+  await page.route('https://**', route => route.abort());
+  await page.goto('/reckoning.html');
+  await page.evaluate(async () => {
+    const { mount } = await import('/avatars3d/battle.js');
+    const { avatars } = await (await fetch('/models/avatars/manifest.json')).json();
+    const arena = document.createElement('div');
+    document.body.replaceChildren(arena);
+    for (const { id } of avatars) {
+      const seat = document.createElement('div'), slot = document.createElement('div');
+      seat.dataset.pid = slot.dataset.model = id;
+      slot.className = 'arfigure';
+      slot.dataset.yaw = '-0.3';
+      seat.append(slot);
+      arena.append(seat);
+    }
+    mount(arena);
+  });
+  const missing = () => page.locator('.arfigure').evaluateAll(slots => slots.filter(slot => {
+    const eyes = slot.querySelector('canvas')?.tearOrigins;
+    if (eyes?.length !== 2 || !eyes.every(p => Math.abs(p.x) < .35 && p.y < -.25 && p.y > -.85)) return true;
+    const center = (eyes[0].x + eyes[1].x) / 2;
+    // An asymmetric weapon can shift the figure's center away from its face.
+    return Math.abs(eyes[0].x - eyes[1].x) < .06 ||
+      (slot.dataset.start !== undefined && center <= Number(slot.dataset.start) + .025);
+  }).map(slot => slot.dataset.model));
+  await expect.poll(missing, { timeout: 30000 }).toEqual([]);
+  await page.evaluate(async () => {
+    const { mount } = await import('/avatars3d/battle.js');
+    for (const slot of document.querySelectorAll('.arfigure')) {
+      const turned = slot.cloneNode(false);
+      const [a, b] = slot.querySelector('canvas').tearOrigins;
+      turned.dataset.start = String((a.x + b.x) / 2);
+      turned.dataset.yaw = '0.3';
+      slot.replaceWith(turned);
+    }
+    mount(document.querySelector('.arfigure').parentElement.parentElement);
+  });
+  await expect.poll(missing, { timeout: 30000 }).toEqual([]);
+});

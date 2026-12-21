@@ -39,7 +39,7 @@ export function studio(canvas, size, fill = 1.03) {
     renderer.dispose();
     renderer.forceContextLoss();
   }
-  return { scene, frame, dispose, draw: () => renderer.render(scene, camera) };
+  return { scene, camera, frame, dispose, draw: () => renderer.render(scene, camera) };
 }
 
 export async function character(id, acc = '') {

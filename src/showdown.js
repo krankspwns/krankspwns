@@ -1555,16 +1555,26 @@ function showBattleFigures(engine, roles, accent) {
           g.fill();
         }
       } else if (!casting) {
-        // A startled sweat bead becomes two falling tears on impact.
-        for (const side of role === 'fear' ? [1] : [-1, 1]) {
+        const sweat = role === 'fear';
+        const origins = sweat ? [{ x: .33, y: -.77 + pulse * .04 }] : f.canvas.tearOrigins || [];
+        origins.forEach(({ x, y }, i) => {
+          // Swell on the lid before separating. Start both eyes at impact.
+          const phase = (age / (i ? 560 : 490)) % 1;
+          const fall = Math.max(0, (phase - .32) / .68);
           g.save();
-          const fall = (now / 520 + side * .17) % 1;
-          g.translate(side * (role === 'fear' ? .33 : .16), role === 'fear' ? -.77 + pulse * .04 : -.52 + fall * .32);
-          g.rotate(side * .32);
+          g.translate(x, y);
+          if (sweat) g.rotate(.32);
+          else {
+            const swell = Math.min(1, .28 + phase * 2.5);
+            g.translate(0, .25 * fall * fall);
+            g.scale(.62 * swell, (.55 + .24 * fall) * swell);
+            g.translate(0, .09);
+            g.globalAlpha *= Math.min(1, (1 - phase) * 5);
+          }
           g.fillStyle = '#46cdff'; g.strokeStyle = '#e6ffff'; g.lineWidth = .016;
           g.beginPath(); g.moveTo(0, -.09); g.bezierCurveTo(-.16, .11, .16, .11, 0, -.09);
           g.fill(); g.stroke(); g.restore();
-        }
+        });
       }
       g.restore();
     }

@@ -22,6 +22,38 @@ function dispose(actor) {
   });
 }
 
+// Resolve the lower lids once in mesh space. Most rigs share an iris mesh,
+// the fox blinks each eye separately and masked heroes use luminous inlays.
+function lowerLids(head, id) {
+  if (!head) return [];
+  if (id === 'fox') return ['eyeR', 'eyeL'].map(name => ({
+    node: head.getObjectByName(name), point: new T.Vector3(0, -.061, .033),
+  }));
+  const material = {
+    robot: 'RobotCyanLED', samurai: 'Finish_ffec8f', thundertiger: 'TTigerEyeRim',
+    shadowphoenix: 'SPxCrimsonEye', reaper: 'ReaperEyeCore',
+    phoenix: 'PhoenixEyeGlow', goldlion: 'GLionEyeGlow', moonwolf: 'MoonWolfEyeGlow',
+  }[id];
+  let eyes;
+  head.traverse(node => {
+    if (node.isMesh && (material ? node.material.name === material : node.material.name.endsWith('Eye'))) eyes = node;
+  });
+  if (!eyes) return [];
+  const vertices = eyes.geometry.attributes.position;
+  const boxes = [new T.Box3(), new T.Box3()], v = new T.Vector3();
+  for (let i = 0; i < vertices.count; i++) {
+    v.fromBufferAttribute(vertices, i);
+    if (id === 'robot' && v.z < .22) continue; // LEDs also wrap around the ears
+    boxes[+(v.x > 0)].expandByPoint(v);
+  }
+  return boxes.map(box => {
+    const point = box.getCenter(new T.Vector3());
+    point.y = T.MathUtils.lerp(box.min.y, box.max.y, .23);
+    point.z = T.MathUtils.lerp(point.z, box.max.z, .65);
+    return { node: eyes, point };
+  });
+}
+
 async function load(actor) {
   try {
     const model = await character(actor.id, actor.acc);
@@ -34,6 +66,8 @@ async function load(actor) {
     actor.root = new T.Group();
     actor.root.add(model.scene);
     actor.joints = ['Head', 'Arm_L', 'Arm_R'].map(name => model.scene.getObjectByName(name));
+    actor.lids = lowerLids(actor.joints[0], actor.id);
+    actor.canvas.tearOrigins = actor.lids.map(() => new T.Vector3());
     actor.dirty = true;
   } catch {
     // Keep the equipped portrait if the model or its accessory is unavailable.
@@ -130,6 +164,12 @@ function paint(actor, now, still, mood) {
   try { view.draw(); } finally { view.scene.remove(root); }
   actor.ctx.clearRect(0, 0, size, size);
   actor.ctx.drawImage(surface, 0, 0);
+  // Use the exact pose copied to the seat, including blinks and camera yaw.
+  if (!dancing) actor.lids.forEach(({ node, point }, i) => {
+    const origin = actor.canvas.tearOrigins[i];
+    origin.copy(point).applyMatrix4(node.matrixWorld).project(view.camera);
+    origin.set(origin.x / 2, -(1 + origin.y) / 2, 0);
+  });
   if (dancing) {
     actor.sheet.clearRect(x, y, size, size);
     actor.sheet.drawImage(actor.canvas, x, y);
