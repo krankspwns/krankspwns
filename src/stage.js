@@ -402,10 +402,17 @@ function stagePanel(active) {
     control = el('div', { class: 'stcontrol' }, el('div', { class: 'swait' }, el('span', { class: 'dot' })));   // the verdict waits for the reveal and creature
   } else if (res) {
     const names = loserNames(res);
+    const compact = arena && isLandscape() && !res.tie;
+    const label = el('span', { class: 'resk' }, t(names.length > 1 ? 'losers' : 'loser'),
+      compact && names.length > 2 ? ' (' + names.length + ')' : '');
+    const chips = names.map(n => el('span', { class: 'loserchip', title: n }, n));
+    const id = res.losers[0];
+    const summary = compact ? [
+      names.length === 1 ? avatarEl(avOf(id), 30, '', accOf(id), bdOf(id)) : '',
+      el('div', { class: 'verdict-copy' }, label, el('div', { class: 'verdict-names' }, ...chips)),
+    ] : [res.tie ? el('span', { class: 'tiechip' }, t('tie')) : label, ...chips, el('span', { class: 'grow' })];
     control = el('div', { class: 'stresult' + (res.tie ? ' tie' : '') },
-      res.tie ? el('span', { class: 'tiechip' }, t('tie')) : el('span', { class: 'resk' }, t(names.length > 1 ? 'losers' : 'loser')),
-      ...(res.tie ? [] : names.map((n) => el('span', { class: 'loserchip' }, n))),
-      el('span', { class: 'grow' }),
+      ...summary,
       res.tie ? el('div', { class: 'rpen none' }, t('noPenalty')) : el('div', { class: 'rpen' }, '×' + res.penalty),
       ...(commentFor(res) ? [el('div', { class: 'stextra commentary' }, el('span', { class: 'cmic' }, '🎙️'), el('span', {}, commentFor(res)))] : []),
       ...(res.hits && res.hits.length ? [el('div', { class: 'stextra hitline' + ((res.hitIds || []).includes(st.meId) ? ' me' : '') }, t('cmCalled', { names: res.hits.join(', '), wp: res.wp || st.predWp || 3 }))] : []),

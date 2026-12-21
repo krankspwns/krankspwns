@@ -102,40 +102,26 @@ function makeEyeTexture({
   const irisL = hexToRgb255(irisLightHex);
   const pupil = hexToRgb255(pupilHex);
   const sclera = hexToRgb255(scleraHex);
+  // Paint in projected sphere coordinates so the iris stays round at the edges.
+  const light = irisL.map(c => Math.min(255, c * 1.9 + 24));
   return paintTexture(256, 256, (u, v) => {
-    const dx = (u - 0.5) * 3.6;
-    const dy = (v - 0.5) * 2.1;
-    const d = Math.hypot(dx, dy);
-    const irisR = fullIris ? 0.88 : 0.62;
-    let col = sclera;
-    if (d < irisR) {
-      // Deep glossy top shadow -> luminous lower jewel crescent
-      const tGrad = smoothstep(-0.25, 0.55, dy);
-      const rim = smoothstep(irisR - 0.14, irisR, d);
-      col = mixRgb(iris, irisL, tGrad * 0.92);
-      col = mixRgb(col, pupil, rim * 0.65);
-
-      // Rich pupil (round chibi pupil or sharp vertical reptile slit)
-      if (slit) {
-        const pDist = Math.hypot(dx * 3.8, dy * 0.95);
-        const pMask = 1 - smoothstep(0.28, 0.36, pDist);
-        col = mixRgb(col, pupil, pMask);
-      } else {
-        const pDist = Math.hypot(dx, dy + 0.04);
-        const pMask = 1 - smoothstep(0.32, 0.42, pDist);
-        col = mixRgb(col, pupil, pMask * 0.92);
-      }
-
-      // Luminous lower-iris crescent bounce light (classic Pixar/anime eye depth!)
-      const bounce = smoothstep(0.10, 0.48, dy) * (1 - smoothstep(0.32, 0.62, Math.abs(dx))) * (1 - rim);
-      col = mixRgb(col, irisL.map(v => Math.min(255, v * 1.48)), bounce * (glow ? 0.95 : 0.84));
-
-      // Crisp dual anime/chibi specular catchlights!
-      const h1 = 1 - smoothstep(0.153, 0.178, Math.hypot(dx + 0.17, dy + 0.237));
-      const h2 = 1 - smoothstep(0.068, 0.088, Math.hypot(dx - 0.214, dy - 0.223));
-      col = mixRgb(col, [255, 255, 255], Math.min(1, h1 * 0.98 + h2 * 0.82));
-    }
-    return [col[0], col[1], col[2], 255];
+    const angle = (u - 0.5) * 2 * Math.PI;
+    if (Math.abs(angle) > Math.PI / 2) return [...(fullIris ? pupil : sclera), 255];
+    const x = Math.sin(angle) * Math.sin(v * Math.PI);
+    const y = -Math.cos(v * Math.PI);
+    const r = Math.hypot(x, y) / (fullIris ? 1 : 0.89);
+    // A dark limbal ring frames the broad, backlit lower crescent.
+    const shade = smoothstep(-0.18, 0.68, y);
+    let col = mixRgb(iris, irisL, shade);
+    const arc = smoothstep(0.31, 0.74, y) * (1 - smoothstep(0.22, 0.82, Math.abs(x)));
+    col = mixRgb(col, light, arc * (glow ? 1 : 0.88));
+    const d = Math.hypot(x * (slit ? 3.6 : 1), y + 0.12);
+    col = mixRgb(col, pupil, 1 - smoothstep(0.54, 0.59, d));
+    col = mixRgb(col, pupil, smoothstep(0.78, 0.94, r));
+    if (!fullIris) col = mixRgb(col, sclera, smoothstep(0.96, 1, r));
+    const key = 1 - smoothstep(0.206, 0.245, Math.hypot(x + 0.31, y + 0.395));
+    const fill = 1 - smoothstep(0.087, 0.119, Math.hypot(x - 0.35, y - 0.32));
+    return [...mixRgb(col, [255, 255, 255], key + fill * 0.94), 255];
   });
 }
 

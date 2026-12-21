@@ -150,8 +150,8 @@ function buildShadowPhoenix() {
     radiusFn: (t) => [0.062 * Math.pow(1 - t * 0.90, 0.78), 0.056 * Math.pow(1 - t * 0.88, 0.78)],
   });
   const beakLow = transformMesh(makeSculptSphere({ rx: 0.038, ry: 0.025, rz: 0.052, segU: 16, segV: 12 }), { pos: [0, -0.058, 0.278] });
-  const eyeRimL = transformMesh(makeSculptSphere({ rx: 0.052, ry: 0.038, rz: 0.024, segU: 18, segV: 12 }), { pos: [0.094, 0.016, 0.218], rot: [0.05, 0.28, 0.24] });
-  const eyeL = transformMesh(makeSculptSphere({ rx: 0.040, ry: 0.026, rz: 0.025, segU: 18, segV: 12 }), { pos: [0.095, 0.017, 0.228], rot: [0.05, 0.28, 0.24] });
+  const eyeRimL = transformMesh(makeSculptSphere({ rx: 0.063, ry: 0.046, rz: 0.024, segU: 18, segV: 12 }), { pos: [0.094, 0.016, 0.227], rot: [0.05, 0.28, 0.24] });
+  const eyeL = transformMesh(makeSculptSphere({ rx: 0.049, ry: 0.032, rz: 0.025, segU: 18, segV: 12 }), { pos: [0.095, 0.017, 0.237], rot: [0.05, 0.28, 0.24] });
 
   const darkPlumes = [];
   const hoodSpecs = [
@@ -296,8 +296,8 @@ function buildMoonWolf() {
   ];
 
   const browL = makeTube({ points: [[0.025, 0.038, 0.256], [0.105, 0.072, 0.246], [0.185, 0.086, 0.190]], segL: 10, segR: 8, radiusFn: (t) => 0.028 * Math.sin(t * Math.PI * 0.85 + 0.2) });
-  const eyeRimL = transformMesh(makeSculptSphere({ rx: 0.058, ry: 0.042, rz: 0.026, segU: 16, segV: 12 }), { pos: [0.100, 0.018, 0.232], rot: [0.04, 0.26, 0.22] });
-  const eyeL = transformMesh(makeSculptSphere({ rx: 0.042, ry: 0.024, rz: 0.028, segU: 16, segV: 12 }), { pos: [0.101, 0.019, 0.244], rot: [0.04, 0.26, 0.22] });
+  const eyeRimL = transformMesh(makeSculptSphere({ rx: 0.071, ry: 0.051, rz: 0.026, segU: 16, segV: 12 }), { pos: [0.100, 0.018, 0.241], rot: [0.04, 0.26, 0.22] });
+  const eyeL = transformMesh(makeSculptSphere({ rx: 0.051, ry: 0.029, rz: 0.028, segU: 16, segV: 12 }), { pos: [0.101, 0.019, 0.253], rot: [0.04, 0.26, 0.22] });
   const nose = transformMesh(makeSculptSphere({ rx: 0.036, ry: 0.026, rz: 0.026, segU: 18, segV: 12 }), { pos: [0, -0.040, 0.336] });
 
   b.addNode({
@@ -379,8 +379,8 @@ function buildThunderTiger() {
   const padL = transformMesh(makeSculptSphere({ rx: 0.068, ry: 0.046, rz: 0.048, segU: 18, segV: 12 }), { pos: [0.042, -0.064, 0.242] });
   const chin = transformMesh(makeSculptSphere({ rx: 0.056, ry: 0.040, rz: 0.042, segU: 16, segV: 10 }), { pos: [0, -0.102, 0.232] });
   const browL = makeTube({ points: [[0.020, 0.036, 0.256], [0.102, 0.068, 0.246], [0.182, 0.082, 0.195]], segL: 10, segR: 8, radiusFn: (t) => 0.026 * Math.sin(t * Math.PI * 0.85 + 0.2) });
-  const eyeRimL = transformMesh(makeSculptSphere({ rx: 0.058, ry: 0.040, rz: 0.026, segU: 16, segV: 12 }), { pos: [0.098, 0.019, 0.232], rot: [0.04, 0.26, 0.22] });
-  const eyeL = transformMesh(makeSculptSphere({ rx: 0.042, ry: 0.024, rz: 0.028, segU: 16, segV: 12 }), { pos: [0.099, 0.020, 0.244], rot: [0.04, 0.26, 0.22] });
+  const eyeRimL = transformMesh(makeSculptSphere({ rx: 0.071, ry: 0.049, rz: 0.026, segU: 16, segV: 12 }), { pos: [0.098, 0.019, 0.241], rot: [0.04, 0.26, 0.22] });
+  const eyeL = transformMesh(makeSculptSphere({ rx: 0.051, ry: 0.029, rz: 0.028, segU: 16, segV: 12 }), { pos: [0.099, 0.020, 0.253], rot: [0.04, 0.26, 0.22] });
   const nose = transformMesh(makeSculptSphere({ rx: 0.038, ry: 0.026, rz: 0.024, segU: 18, segV: 12 }), { pos: [0, -0.038, 0.285] });
 
   // Crackling sculpted electric-blue lightning bolts framing cheeks & ears (iconic thundertiger.webp!)
@@ -466,8 +466,8 @@ function buildGoldLion() {
   const padL = transformMesh(makeSculptSphere({ rx: 0.066, ry: 0.046, rz: 0.048, segU: 18, segV: 12 }), { pos: [0.040, -0.064, 0.238] });
   const chin = transformMesh(makeSculptSphere({ rx: 0.060, ry: 0.046, rz: 0.044, segU: 16, segV: 10 }), { pos: [0, -0.108, 0.228] });
   const browL = makeTube({ points: [[0.018, 0.036, 0.252], [0.098, 0.068, 0.242], [0.175, 0.082, 0.190]], segL: 10, segR: 8, radiusFn: (t) => 0.028 * Math.sin(t * Math.PI * 0.85 + 0.2) });
-  const eyeRimL = transformMesh(makeSculptSphere({ rx: 0.050, ry: 0.034, rz: 0.024, segU: 16, segV: 12 }), { pos: [0.094, 0.020, 0.224], rot: [0.04, 0.26, 0.20] });
-  const eyeL = transformMesh(makeSculptSphere({ rx: 0.038, ry: 0.024, rz: 0.026, segU: 16, segV: 12 }), { pos: [0.095, 0.021, 0.234], rot: [0.04, 0.26, 0.20] });
+  const eyeRimL = transformMesh(makeSculptSphere({ rx: 0.061, ry: 0.041, rz: 0.024, segU: 16, segV: 12 }), { pos: [0.094, 0.020, 0.233], rot: [0.04, 0.26, 0.20] });
+  const eyeL = transformMesh(makeSculptSphere({ rx: 0.046, ry: 0.029, rz: 0.026, segU: 16, segV: 12 }), { pos: [0.095, 0.021, 0.243], rot: [0.04, 0.26, 0.20] });
   const nose = transformMesh(makeSculptSphere({ rx: 0.042, ry: 0.028, rz: 0.026, segU: 18, segV: 12 }), { pos: [0, -0.036, 0.282] });
 
   b.addNode({

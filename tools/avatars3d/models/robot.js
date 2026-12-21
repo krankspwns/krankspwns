@@ -55,7 +55,7 @@ function buildRobot() {
   });
   const eyeR = mirrorX(eyeL);
   const blushL = transformMesh(makeSculptSphere({ rx: 0.030, ry: 0.016, rz: 0.014, segU: 14, segV: 10 }), {
-    pos: [0.168, -0.058, 0.246], rot: [0, 0.30, 0],
+    pos: [0.155, -0.05, 0.268], rot: [0, 0.30, 0],
   });
   const blushR = mirrorX(blushL);
 

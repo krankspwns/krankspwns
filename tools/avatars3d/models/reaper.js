@@ -111,13 +111,13 @@ function buildReaper() {
 
   // Vivid purple spectral flame-eyes + bright inner pupil streak + sweeping purple aura wisps!
   const eyeOuterL = transformMesh(makeBlade({ length: 0.105, width: 0.052, thickness: 0.022, bendZ: -0.015 }), {
-    pos: [0.032, 0.002, 0.222], rot: [0.05, 0.18, -1.24],
+    pos: [0.032, 0.002, 0.236], rot: [0.05, 0.18, -1.24],
   });
   const eyeCoreL = transformMesh(makeBlade({ length: 0.068, width: 0.028, thickness: 0.026, bendZ: -0.01 }), {
-    pos: [0.044, 0.008, 0.228], rot: [0.05, 0.18, -1.24],
+    pos: [0.044, 0.008, 0.242], rot: [0.05, 0.18, -1.24],
   });
   const wispL = transformMesh(makeBlade({ length: 0.115, width: 0.034, thickness: 0.016, bendZ: -0.02, curl: 0.02 }), {
-    pos: [0.102, 0.032, 0.208], rot: [-0.08, 0.35, -0.92],
+    pos: [0.102, 0.032, 0.231], rot: [-0.08, 0.35, -0.92],
   });
 
   const headMesh = b.addMesh('ReaperHead', [

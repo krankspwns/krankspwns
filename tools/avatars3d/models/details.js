@@ -53,8 +53,62 @@ module.exports = function details({ group, mirror, ball, star, line, tor, sweep,
       ]);
     }
   }
+  // Overlapping locks follow the dome from the crown down to the brow.
+  function fringe(coat, tip, scale = 1) {
+    const g = group(h, -0.016, 0.208, 0.104);
+    g.scale.setScalar(scale);
+    sweep(g, coat, [
+      [-0.085, -0.039, -0.058, 0.025],
+      [-0.039, 0.027, 0.004, 0.056],
+      [0.028, 0.056, -0.007, 0.029],
+      [0.068, 0.1, -0.07, 0],
+    ], 10, 8);
+    sweep(g, tip, [
+      [-0.064, -0.035, 0, 0.02],
+      [-0.019, 0.003, 0.045, 0.05],
+      [0.045, -0.014, 0.069, 0.034],
+      [0.052, -0.085, 0.126, 0],
+    ], 10, 8);
+  }
+  function ruff(col, underside) {
+    both(q => {
+      for (let i = 0; i < 2; i++) {
+        const y = -0.065 - 0.048 * i;
+        sweep(q, i ? underside : col, [
+          [0.09, y - 0.036, 0.145, 0.03],
+          [0.193 - i * 0.018, y - 0.015, 0.147, 0.067, 0.066],
+          [0.277 - i * 0.018, y + 0.009, 0.11, 0.04],
+          [0.345 - i * 0.03, y + 0.057 - i * 0.026, 0.07, 0],
+        ], 9, 8);
+      }
+    });
+  }
+  function smile(z) {
+    line(h, 0x501e2b, 0.006, [-0.042, -0.088, z - 0.008], [0, -0.102, z], [0.042, -0.088, z - 0.008]);
+  }
+  // Folded bib with a narrow contrast seam behind the character's clasp.
+  function kerchief(fabric, hem) {
+    sweep(body, fabric, [
+      [0, 0.138, 0.219, 0],
+      [0, 0.211, 0.208, 0.056, 0.018],
+      [0, 0.271, 0.169, 0.061, 0.015],
+      [0, 0.299, 0.136, 0],
+    ], 8, 8);
+    both((_, b) => {
+      sweep(b, fabric, [
+        [-0.012, 0.145, 0.221, 0],
+        [0.025, 0.217, 0.207, 0.056, 0.024],
+        [0.111, 0.283, 0.164, 0.056, 0.039],
+        [0.186, 0.316, 0.037, 0.026],
+        [0.155, 0.32, -0.069, 0],
+      ], 12, 8);
+      line(b, hem, 0.006, [0, 0.156, 0.228], [0.072, 0.211, 0.219], [0.144, 0.26, 0.167], [0.179, 0.3, 0.082]);
+    });
+  }
   switch (id) {
     case 'cat':
+      kerchief(0x01698b, 0x62e6ed);
+      ruff(0xffc074, cream);
       // Curved cream brows, ear stud and scarf knot.
       both((q) => ball(q, cream, 0.115, 0.111, 0.202, 0.036, 0.015, 0.016, 0.2));
       tor(h, gold, 0.234, 0.194, 0.054, 0.041, 0.009);
@@ -62,19 +116,28 @@ module.exports = function details({ group, mirror, ball, star, line, tor, sweep,
       bow(body, 0, 0.283, 0.213, 0x0293ac, gold);
       break;
     case 'dog':
+      kerchief(0xbb1733, honey);
+      fringe(0xb96631, 0xf3a558);
+      ball(h, 0x522231, 0, -0.088, 0.298, 0.056, 0.032, 0.015);
       both((q) => ball(q, 0x964726, 0.107, 0.115, 0.205, 0.042, 0.016, 0.016, 0.18));
-      ball(h, 0xff6584, 0.003, -0.11, 0.286, 0.042, 0.05, 0.018);
+      ball(h, 0xff6584, 0, -0.112, 0.307, 0.031, 0.033, 0.013);
       medal(body, 0.252, red);
       break;
     case 'bear':
+      fringe(0x8c4828, 0xb76a39);
+      smile(0.318);
       bow(body, 0, 0.27, 0.223, 0xb5222e, honey);
       both((q) => ball(q, cream, 0.112, 0.11, 0.217, 0.032, 0.013, 0.018, 0.23));
       break;
     case 'panda':
+      kerchief(0x207345, 0xcde57a);
+      ruff(0xffffff, 0xe5e6ff);
       sprout(h, 0.016, 0.24, 0.034);
       both((_, q) => ball(q, 0x6dc841, 0.054, 0.253, 0.21, 0.075, 0.033, 0.022, 0.48));
       break;
     case 'rabbit':
+      fringe(0xffeee9, 0xffffff, 0.82);
+      ruff(0xfff8fa, 0xffdae5);
       bow(h, 0.152, 0.197, 0.075, pink, cream).rotation.z = -0.27;
       ball(body, 0xff9533, 0, 0.201, 0.233, 0.042, 0.077, 0.043, -0.16);
       sprout(body, 0.007, 0.254, 0.25);
@@ -99,6 +162,9 @@ module.exports = function details({ group, mirror, ball, star, line, tor, sweep,
       });
       break;
     case 'lion':
+      kerchief(0xa7221b, honey);
+      fringe(0xab481b, 0xe57820, 1.16);
+      ruff(0xffca69, cream);
       both((q) => mane(q, 0xe6751a, 7));
       medal(body, 0.251, 0x96701c);
       break;
@@ -109,6 +175,9 @@ module.exports = function details({ group, mirror, ball, star, line, tor, sweep,
       star(body, honey, 0, 0.14, 0.25, 0.045);
       break;
     case 'koala':
+      kerchief(0x258559, 0xa1ef71);
+      ball(body, honey, 0, 0.229, 0.235, 0.033, 0.033, 0.015);
+      fringe(0x939dbb, 0xcad8ef);
       sprout(h, -0.148, 0.221, 0.02);
       both((q) =>
         sweep(q, 0xc6d4e9, [
@@ -119,6 +188,7 @@ module.exports = function details({ group, mirror, ball, star, line, tor, sweep,
       );
       break;
     case 'owl':
+      ruff(0xae6532, 0xfdd391);
       both((q) => {
         tor(q, gold, 0.121, 0.018, 0.26, 0.102, 0.009).rotation.y = 0.24;
         sweep(q, 0x673918, [
@@ -130,6 +200,7 @@ module.exports = function details({ group, mirror, ball, star, line, tor, sweep,
       line(h, gold, 0.011, [-0.03, 0.028, 0.285], [0, 0.045, 0.294], [0.03, 0.028, 0.285]);
       break;
     case 'tiger':
+      kerchief(0xb72a23, honey);
       both((q) => {
         for (const y of [-0.096, -0.042])
           sweep(q, cream, [
@@ -142,6 +213,7 @@ module.exports = function details({ group, mirror, ball, star, line, tor, sweep,
       medal(body, 0.254, 0x153e63);
       break;
     case 'penguin':
+      fringe(0x1a294a, 0x394677, 0.87);
       bow(body, 0, 0.274, 0.216, red, honey);
       star(h, honey, 0.193, 0.133, 0.14, 0.05);
       break;
@@ -156,15 +228,18 @@ module.exports = function details({ group, mirror, ball, star, line, tor, sweep,
       medal(body, 0.194, leaf);
       break;
     case 'elephant':
+      kerchief(0x3351ab, honey);
       crest(h, 0, 0.231, 0.058, 0x7591c2);
       both((q) => star(q, honey, 0.327, -0.038, 0.074, 0.043));
       medal(body, 0.223, 0x4975c8);
       break;
     case 'mouse':
+      fringe(0x96839f, 0xd4c1db, 0.85);
       bow(h, -0.186, 0.167, 0.119, 0xff5379, honey).rotation.z = 0.48;
       ball(body, honey, 0.018, 0.22, 0.227, 0.05, 0.051, 0.041);
       break;
     case 'chicken':
+      ruff(0xfffdf0, 0xffebc2);
       both((q) =>
         sweep(q, cream, [
           [0.126, -0.104, 0.139, 0.05],
@@ -214,6 +289,8 @@ module.exports = function details({ group, mirror, ball, star, line, tor, sweep,
       star(h, honey, 0, 0.144, 0.227, 0.053);
       break;
     case 'robot':
+      star(h, honey, 0, 0.19, 0.237, 0.034);
+      both(q => line(q, aqua, 0.008, [0.112, 0.187, 0.227], [0.198, 0.174, 0.214], [0.246, 0.112, 0.201]));
       both((q, b) => {
         ball(q, 0xf34e4e, 0.312, 0, 0, 0.061, 0.099, 0.088);
         ball(q, honey, 0.355, 0.01, 0.04, 0.027);
@@ -285,6 +362,8 @@ module.exports = function details({ group, mirror, ball, star, line, tor, sweep,
       });
       break;
     case 'moonwolf':
+      ruff(0xeafaff, 0x9ddcff);
+      smile(0.302);
       both((q, b) => {
         sweep(q, honey, [
           [0, 0.11, 0.251, 0.013],
@@ -319,6 +398,7 @@ module.exports = function details({ group, mirror, ball, star, line, tor, sweep,
       });
       break;
     case 'goldlion':
+      ruff(0xffdf84, 0xd58516);
       both((q, b) => {
         mane(q, 0xe49219, 8);
         sweep(b, 0xc6163b, [
@@ -332,6 +412,8 @@ module.exports = function details({ group, mirror, ball, star, line, tor, sweep,
       star(h, honey, 0, 0.15, 0.212, 0.057);
       break;
     case 'reaper':
+      star(h, gold, 0, 0.252, 0.28, 0.069);
+      star(h, ink(0xc279ff), 0, 0.252, 0.299, 0.041);
       both((q, b) => {
         for (let j = 0; j < 6; j++) {
           let link = tor(

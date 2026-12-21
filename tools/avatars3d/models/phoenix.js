@@ -100,11 +100,11 @@ function buildPhoenix() {
   });
 
   // Fierce dark-rimmed glowing molten-gold eagle eyes!
-  const eyeRimL = transformMesh(makeSculptSphere({ rx: 0.052, ry: 0.038, rz: 0.024, segU: 18, segV: 12 }), {
-    pos: [0.094, 0.016, 0.218], rot: [0.05, 0.28, 0.24],
+  const eyeRimL = transformMesh(makeSculptSphere({ rx: 0.063, ry: 0.046, rz: 0.024, segU: 18, segV: 12 }), {
+    pos: [0.094, 0.016, 0.227], rot: [0.05, 0.28, 0.24],
   });
-  const eyeL = transformMesh(makeSculptSphere({ rx: 0.040, ry: 0.026, rz: 0.025, segU: 18, segV: 12 }), {
-    pos: [0.095, 0.017, 0.228], rot: [0.05, 0.28, 0.24],
+  const eyeL = transformMesh(makeSculptSphere({ rx: 0.049, ry: 0.032, rz: 0.025, segU: 18, segV: 12 }), {
+    pos: [0.095, 0.017, 0.237], rot: [0.05, 0.28, 0.24],
   });
 
   // LAYER 1: Swept dark-crimson layered head plumage hood (covers crown, temples, cheeks & nape so head looks feathered, not bald!)

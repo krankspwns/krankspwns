@@ -436,7 +436,7 @@ test('landscape keeps the blue host button and a steady verdict across table upd
   await page.goto('/reckoning.html');
   await page.evaluate(() => {
     clearTimeout(timer); rtClose(); session = null; ui.table = true; SND.setMode(0);
-    const players = ['Ash', 'Bao'].map((name, i) => ({
+    const players = ['Ash', 'Bao', 'Jun', 'Ken'].map((name, i) => ({
       id: 'p' + i, name, avatar: 'fox', ready: true,
       board: ['3H','3D','4D','4C','8H','9D','JS'].map(c => ({ c, up: true })),
     }));
@@ -460,4 +460,24 @@ test('landscape keeps the blue host button and a steady verdict across table upd
   await page.locator('.ardock .armybtn').click();
   await expect(verdict).toHaveCSS('animation-name', 'none');
   await expect(verdict.locator('.rpen')).toHaveText('×2');
+  await expect(verdict.locator('.av')).toHaveAttribute('data-k', 'fox');
+  const label = await verdict.locator('.resk').boundingBox();
+  const name = await verdict.locator('.loserchip').boundingBox();
+  expect(label.x).toBeCloseTo(name.x, 0);
+  expect(label.y + label.height).toBeLessThanOrEqual(name.y);
+  await page.evaluate(() => {
+    const res = st.rowResults[0];
+    res.entries[0].name = 'AReallyLongPlayerName';
+    res.losers = ['p0', 'p1', 'p2'];
+    render();
+  });
+  await expect(verdict.locator('.loserchip')).toHaveText(['AReallyLongPlayerName', 'Bao', 'Jun']);
+  await expect(verdict.locator('.resk')).toHaveText('Losers (3)');
+  await verdict.locator('.loserchip').last().scrollIntoViewIfNeeded();
+  await expect(verdict.locator('.loserchip').last()).toBeInViewport();
+  const badge = await verdict.locator('.rpen').boundingBox();
+  const copy = await verdict.locator('.verdict-copy').boundingBox();
+  expect(copy.x + copy.width).toBeLessThan(badge.x);
+  expect(await verdict.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
+  await expect(page.locator('.ardock .armybtn')).toBeInViewport();
 });
