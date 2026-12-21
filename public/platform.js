@@ -114,7 +114,7 @@
   // ---------- small art ----------
   function avatar(key, bd = '', acc = '', size = 40) {
     const inner = window.AvatarArt.el(key, acc);
-    return el('span', { class: 'pf-av' + (['sunfox','seraph','leviathan'].includes(key) ? ' immortal' : '') + (bd ? ' pf-bd pf-bd-' + bd : ''), style: `--s:${size}px;--ring-pad:${Math.min(10,Math.max(1.5,size*.075))}px`, 'aria-hidden': 'true' }, inner);
+    return el('span', { class: 'pf-av' + (['chronarch', 'oni', 'lotus', 'sunfox','seraph','leviathan'].includes(key) ? ' immortal' : '') + (bd ? ' pf-bd pf-bd-' + bd : ''), style: `--s:${size}px;--ring-pad:${Math.min(10,Math.max(1.5,size*.075))}px`, 'aria-hidden': 'true' }, inner);
   }
   function previewButton(face, key, acc) {
     return el('button', { type:'button', class:'pf-view3d', 'aria-label':'Preview ' + cap(key) + (acc ? ' with ' + cap(acc) : '') + ' in 3D',
@@ -351,7 +351,8 @@
     leviathan: gemText('Leviathan', '深海巨兽', '深海巨獸'),
   });
   const itemNames = () => ({
-    ...gemNames(), sunfox:gemText('Sun Fox','日曜灵狐','日曜靈狐'), solar:gemText('Solar','日冕'),
+    ...gemNames(), chronarch:gemText('Chronarch','时序之主','時序之主'), oni:gemText('Cinder Oni','烬火鬼王','燼火鬼王'),
+    lotus:gemText('Lotus Queen','莲华女皇','蓮華女皇'), sunfox:gemText('Sun Fox','日曜灵狐','日曜靈狐'), solar:gemText('Solar','日冕'),
     prism:gemText('Prism','棱镜','稜鏡'), abyss:gemText('Abyss','深渊','深淵'),
     suncrest:gemText('Sun Crest','日曜冠'), aureole:gemText('Aureole','圣光环','聖光環'),
     tidehorns:gemText('Tide Horns','潮汐角'), astral:gemText('Celestial','星辰'),

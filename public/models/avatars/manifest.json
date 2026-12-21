@@ -797,6 +797,78 @@
       "bytes": 590392
     },
     {
+      "id": "chronarch",
+      "name": "Chronarch",
+      "tier": "immortal",
+      "height": 1.32,
+      "file": "/models/avatars/chronarch.glb",
+      "sockets": [
+        "AccessorySocket",
+        "HandSocket_L",
+        "HandSocket_R",
+        "BackSocket"
+      ],
+      "triangles": 12100,
+      "nodes": 17,
+      "materials": 6,
+      "textures": 0,
+      "animations": [
+        "Idle",
+        "Walk",
+        "Jump",
+        "Celebrate"
+      ],
+      "bytes": 332792
+    },
+    {
+      "id": "oni",
+      "name": "Cinder Oni",
+      "tier": "immortal",
+      "height": 1.32,
+      "file": "/models/avatars/oni.glb",
+      "sockets": [
+        "AccessorySocket",
+        "HandSocket_L",
+        "HandSocket_R",
+        "BackSocket"
+      ],
+      "triangles": 21244,
+      "nodes": 17,
+      "materials": 7,
+      "textures": 0,
+      "animations": [
+        "Idle",
+        "Walk",
+        "Jump",
+        "Celebrate"
+      ],
+      "bytes": 441860
+    },
+    {
+      "id": "lotus",
+      "name": "Lotus Queen",
+      "tier": "immortal",
+      "height": 1.32,
+      "file": "/models/avatars/lotus.glb",
+      "sockets": [
+        "AccessorySocket",
+        "HandSocket_L",
+        "HandSocket_R",
+        "BackSocket"
+      ],
+      "triangles": 22184,
+      "nodes": 17,
+      "materials": 9,
+      "textures": 0,
+      "animations": [
+        "Idle",
+        "Walk",
+        "Jump",
+        "Celebrate"
+      ],
+      "bytes": 487512
+    },
+    {
       "id": "sunfox",
       "name": "Sun Fox",
       "tier": "immortal",

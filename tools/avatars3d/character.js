@@ -3,6 +3,9 @@
 'use strict';
 const { quatFromEuler } = require('./math');
 const poses = {
+  chronarch: [0, .49, .49, .31],
+  oni: [-.065, .38, .74, .23],
+  lotus: [.09, .68, .25, .36],
   cat: [-0.11, 0.23, 0.77, 0.09],
   dog: [0.14, 0.71, 0.39, 0.16],
   bear: [0.044, 0.42, 0.4, 0.08],
@@ -41,7 +44,7 @@ function styleRig(b, r) {
   const [tilt, left, right, spread] = poses[id] || [0, 0, 0, 0];
   const hero = id === 'fox' || id === 'samurai';
   const regal = ['phoenix', 'shadowphoenix', 'reaper', 'goldlion', 'thundertiger', 'moonwolf'].includes(id);
-  const standing = !hero && !['reaper', 'ghost', 'wizard'].includes(id);
+  const standing = !r.customFit && !hero && !['reaper', 'ghost', 'wizard'].includes(id);
   if (standing) {
     const leg = regal ? 0.86 : 0.765;
     b.nodes[r.hips].translation[1] = r.meta.hipsY *= leg;
@@ -51,7 +54,7 @@ function styleRig(b, r) {
     }
     for (const node of [r.armL, r.armR]) b.nodes[node].scale = [1.12, 1, 1.1];
   }
-  if (!hero && id !== 'ghost') {
+  if (!r.customFit && !hero && id !== 'ghost') {
     const width = regal ? 1.09 : id === 'rabbit' ? 1.14 : 1.19;
     b.nodes[r.head].scale = [width, regal ? 1.085 : 1.14, width];
   }
@@ -90,7 +93,7 @@ function styleRig(b, r) {
     if (action === 'Idle') return quatFromEuler(-reach + side * phase * 0.06, 0, side * (spread + 0.054 * phase));
     if (action === 'Walk') return quatFromEuler(side * phase * 0.58, 0, side * 0.16);
     if (action === 'Jump') return quatFromEuler(-lift * 0.4, 0, side * (0.14 + lift * 1.45));
-    const rise = regal ? 1.16 : 1.89;
+    const rise = regal || r.customFit ? 1.16 : 1.89;
     return quatFromEuler(-0.36 - reach * 0.29, 0, side * (rise + phase * 0.27 + reach * 0.17));
   }
   b.nodes[r.head].rotation = quatFromEuler(0, 0, tilt);

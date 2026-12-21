@@ -31,6 +31,7 @@ async function main() {
       const ctx = tile.getContext('2d');
       const crops = {
         // center Y, square extent (model units)
+        chronarch: [.84,1.17], oni: [.84,1.18], lotus: [.85,1.16],
         sunfox: [0.80, 1.13], seraph: [0.91, 1.1], leviathan: [0.87, 1.12],
         fox: [0.747, 0.954],
         samurai: [0.923, 0.967],
@@ -58,7 +59,7 @@ async function main() {
         view.draw();
         const grad = ctx.createRadialGradient(113, 72, 4, 130, 128, 177);
         const colors =
-          tier === 'immortal' ? ({ sunfox: ['#ef893e','#641d41'], seraph: ['#e192ff','#422382'], leviathan: ['#40edda','#092a57'] })[id] :
+          tier === 'immortal' ? ({ chronarch:['#619bff','#17063f'], oni:['#ffb521','#781535'], lotus:['#85ffcf','#2b3762'], sunfox: ['#ef893e','#641d41'], seraph: ['#e192ff','#422382'], leviathan: ['#40edda','#092a57'] })[id] :
           tier === 'legendary'
             ? ['#a867ba', '#32235d']
             : tier === 'shop'

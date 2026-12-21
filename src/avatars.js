@@ -25,7 +25,7 @@ function updateLangDd() {
 
 // Shared portrait renderer. Baked heads also serve as the fallback while battle models load.
 const AVATAR_KEYS = ['cat', 'dog', 'fox', 'bear', 'panda', 'rabbit', 'frog', 'lion', 'pig', 'koala', 'owl', 'tiger', 'penguin', 'monkey', 'elephant', 'mouse', 'chicken', 'cow', 'dino', 'unicorn'];
-const IMMORTAL_KEYS = ['sunfox', 'seraph', 'leviathan'];
+const IMMORTAL_KEYS = ['chronarch', 'oni', 'lotus', 'sunfox', 'seraph', 'leviathan'];
 const LEGEND_KEYS = ['phoenix', 'shadowphoenix', 'moonwolf', 'samurai', 'thundertiger', 'goldlion', 'reaper'];
 const PREMIUM_KEYS = ['dragon', 'robot', 'alien', 'ghost', 'wizard', 'ninja'];
 const AVATARS = new Set([...AVATAR_KEYS, ...PREMIUM_KEYS, ...LEGEND_KEYS, ...IMMORTAL_KEYS]);
@@ -51,6 +51,7 @@ const BORDERS = ['silver', 'gold', 'emerald', 'ice', 'neon', 'royal', 'fire', 'r
 const STAR_BADGE = '<circle cx="36" cy="36" r="5.600" fill="#ffcf40" stroke="#fff" stroke-width="1.200"/><path d="M36 32.100l1.100 2.400 2.600.3-1.900 1.800.5 2.600-2.300-1.300-2.300 1.300.5-2.600-1.900-1.800 2.600-.3z" fill="#b87a00"/>';
 // Eye line and head roll on the 48-unit portrait grid, followed by optional lens scale.
 const PORTRAIT_FIT = {
+  chronarch: [25, 3], oni: [25, 6], lotus: [26, 4],
   sunfox: [26, 6], seraph: [26, -4, .9], leviathan: [25, 5],
   cat: [24, 6], dog: [23, -8], fox: [27, 6, 1.16], bear: [23, -3], panda: [24, 5], rabbit: [28, -7],
   frog: [17, 2, 1.34], lion: [25, -3], pig: [22, 5], koala: [25, -9], owl: [25, 9, 1.17], tiger: [25, 5],

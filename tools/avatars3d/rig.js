@@ -101,7 +101,10 @@ function addStandardAnimations(builder, rig, {
       }));
     }
   }
-  if (hasTail) {
+  if (id === 'chronarch') {
+    // One continuous clockwise turn of the dial around the shoulders.
+    idleTracks.push(sampleTrack(tail, 'rotation', idleDur, 32, t => quatFromEuler(0, 0, -t * PI2)));
+  } else if (hasTail) {
     idleTracks.push(sampleTrack(tail, 'rotation', idleDur, 24, (t) => quatFromEuler(
       Math.sin(t * PI2 * 2) * 0.05, Math.sin(t * PI2) * tailWagAmp, 0,
     )));

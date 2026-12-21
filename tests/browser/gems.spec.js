@@ -42,7 +42,12 @@ test('Immortal uses Royals with confirmation and keeps the selection in the acco
   await page.locator('.pf-gems .pf-box').screenshot({path:info.outputPath('tables.png')});
   for (const category of ['Avatars','Borders','Gear']) {
     await panel.getByRole('button',{name:category,exact:true}).click();
-    await expect(panel.locator('.pf-immortal')).toHaveCount(3);
+    await expect(panel.locator('.pf-immortal')).toHaveCount(category === 'Avatars' ? 6 : 3);
+    if (category === 'Avatars') for (const id of ['chronarch','oni','lotus']) {
+      const card = panel.locator(`[data-regalia=${id}]`);
+      await expect(card.getByRole('button',{name:/400/})).toBeEnabled();
+      await expect(card.locator('image').first()).toHaveAttribute('href','/avatars/chibi/'+id+'.webp');
+    }
     await page.locator('.pf-gems .pf-box').screenshot({path:info.outputPath(category+'.png')});
   }
   await panel.getByRole('button',{name:'Legendary'}).click();

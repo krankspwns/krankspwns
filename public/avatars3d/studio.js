@@ -2,7 +2,7 @@
 import * as T from '/vendor/three-0.170.0.module.min.js';
 import { loadGLB } from './glb-loader.js';
 
-const legendary = new Set(['sunfox', 'seraph', 'leviathan', 'samurai', 'moonwolf', 'goldlion', 'phoenix', 'shadowphoenix', 'thundertiger', 'reaper']);
+const legendary = new Set(['chronarch', 'oni', 'lotus', 'sunfox', 'seraph', 'leviathan', 'samurai', 'moonwolf', 'goldlion', 'phoenix', 'shadowphoenix', 'thundertiger', 'reaper']);
 // Crests, capes and weapons already leave breathing room around the silhouette.
 export function figureSpan(id, extent) {
   return Math.max(extent.x, extent.y) * (legendary.has(id) ? 1.065 : 1.12);

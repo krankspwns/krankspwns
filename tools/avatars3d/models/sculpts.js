@@ -739,12 +739,28 @@ module.exports = function sculpts(T) {
     addStandardAnimations(builder, rig, { hasTail: true, tailWagAmp: warrior ? 0.1 : 0.2 });
     return { builder, meta: { id, name, tier: warrior ? 'legendary' : 'free', height: warrior ? 1.30 : 1.21 } };
   }
+  const originals = require('./immortals')({ T, group, mesh, ball, shape, sweep, line, mirror, tor, star,
+    bind, limb, material, ink, gold, honey, spark, sides, pi });
+  function buildImmortal(id, name) {
+    const builder = new GlbBuilder('Avatar_' + id);
+    const rig = createChibiRig(builder, {
+      hipsY: .235, torsoY: 0, headY: .335, accessoryY: .363,
+      armPosL: [.184,.211,0], armPosR: [-.184,.211,0],
+      tailPos: [0,.59,-.225], handSocketOffset: [.057,-.193,.039],
+    });
+    rig.customFit = true;
+    bake(builder, rig, originals[id](), .5);
+    addStandardAnimations(builder, rig, { hasTail:id === 'chronarch', hasWings:id === 'lotus',
+      wingFlapAmp:.22, hover:id === 'chronarch' });
+    return { builder, meta: { id, name, tier:'immortal', height:1.32 } };
+  }
   function decorate(builder, id) {
+    if (Object.hasOwn(originals, id)) return;
     if (id === 'fox' || id === 'sunfox' || id === 'samurai') return;
     const root = new T.Group();
     require('./details')({ group, mirror, ball, star, line, tor, sweep, ink, bind, gold, honey }, id, root);
     const rig = Object.fromEntries(builder.nodes.map((n, i) => [n.name, i]));
     bake(builder, rig, root, 1, true);
   }
-  return { decorate, buildSunFox: () => build('sunfox'), buildFox: () => build('fox'), buildSamurai: () => build('samurai') };
+  return { decorate, buildImmortal, buildSunFox: () => build('sunfox'), buildFox: () => build('fox'), buildSamurai: () => build('samurai') };
 };
