@@ -25,9 +25,10 @@ function updateLangDd() {
 
 // Shared portrait renderer. Baked heads also serve as the fallback while battle models load.
 const AVATAR_KEYS = ['cat', 'dog', 'fox', 'bear', 'panda', 'rabbit', 'frog', 'lion', 'pig', 'koala', 'owl', 'tiger', 'penguin', 'monkey', 'elephant', 'mouse', 'chicken', 'cow', 'dino', 'unicorn'];
+const IMMORTAL_KEYS = ['sunfox', 'seraph', 'leviathan'];
 const LEGEND_KEYS = ['phoenix', 'shadowphoenix', 'moonwolf', 'samurai', 'thundertiger', 'goldlion', 'reaper'];
 const PREMIUM_KEYS = ['dragon', 'robot', 'alien', 'ghost', 'wizard', 'ninja'];
-const AVATARS = new Set([...AVATAR_KEYS, ...PREMIUM_KEYS, ...LEGEND_KEYS]);
+const AVATARS = new Set([...AVATAR_KEYS, ...PREMIUM_KEYS, ...LEGEND_KEYS, ...IMMORTAL_KEYS]);
 const portraitPath = (key) => '/avatars/chibi/' + (AVATARS.has(key) ? key : 'cat') + '.webp';
 
 // accessories earned by winning rounds in a room: [wins needed, drawing]
@@ -41,12 +42,16 @@ const ACC = {
 ACC.mustache = [6, '<path d="M24 31.600q-3.200-3-8-1.600 1 5.200 8 3.400 7 1.800 8-3.400-4.800-1.400-8 1.600z" fill="#3a2410"/>'];
 ACC.horns = [8, '<path d="M13 15.500q-3.800-6.500.8-9.800.8 4.600 4.600 6.800zM35 15.500q3.800-6.500-.8-9.800-.8 4.600-4.600 6.800z" fill="#ff4d4d" stroke="#a81818" stroke-width="1"/>'];
 ACC.flower = [10, '<g transform="translate(35 12)"><circle r="3" cx="0" cy="-4.200" fill="#ff8fc0"/><circle r="3" cx="4" cy="-1.300" fill="#ff8fc0"/><circle r="3" cx="2.500" cy="3.400" fill="#ff8fc0"/><circle r="3" cx="-2.500" cy="3.400" fill="#ff8fc0"/><circle r="3" cx="-4" cy="-1.300" fill="#ff8fc0"/><circle r="2.400" fill="#ffd23f"/></g>'];
+ACC.suncrest = [11, '<path d="M11 7 19 11 24 2 29 11 37 7 34 15Q24 13 14 15Z" fill="#ffbd29" stroke="#fff0a7"/><path fill="#ed174b" stroke="#fff6b5" d="M24 6 28 11 24 16 20 11Z"/><circle cx="13" cy="7" r="2" fill="#ff4351"/><circle cx="35" cy="7" r="2" fill="#ff4351"/>'];
+ACC.aureole = [12, '<ellipse cx="24" cy="7" rx="14" ry="4" stroke="#ffdf85" stroke-width="2" fill="none"/><path fill="#ce83ff" stroke="#fff6d1" d="M22 12Q11 5 6 4L11 10 8 10 18 14ZM26 12Q37 5 42 4L37 10 40 10 30 14ZM24 6 28 11 24 16 20 11Z"/>'];
+ACC.tidehorns = [13, '<path fill="#2cfaca" stroke="#ffe48d" d="M17 14Q7 10 9 1L16 9 19 6 22 13ZM31 14Q41 10 39 1L32 9 29 6 26 13Z"/><path fill="#087297" stroke="#ffe48d" stroke-width="2" d="M24 6 28 12 24 17 20 12Z"/>'];
 const ACC_KEYS = Object.keys(ACC).sort((a, b) => ACC[a][0] - ACC[b][0]);
-const BORDERS = ['silver', 'gold', 'emerald', 'ice', 'neon', 'royal', 'fire', 'rainbow'];   // avatar borders sold in the shop
+const BORDERS = ['silver', 'gold', 'emerald', 'ice', 'neon', 'royal', 'fire', 'rainbow', 'solar', 'prism', 'abyss'];   // avatar borders sold in the shop
 // shop characters carry a little gold star so they stand out from the free animals
 const STAR_BADGE = '<circle cx="36" cy="36" r="5.600" fill="#ffcf40" stroke="#fff" stroke-width="1.200"/><path d="M36 32.100l1.100 2.400 2.600.3-1.900 1.800.5 2.600-2.300-1.300-2.300 1.300.5-2.600-1.900-1.800 2.600-.3z" fill="#b87a00"/>';
 // Eye line and head roll on the 48-unit portrait grid, followed by optional lens scale.
 const PORTRAIT_FIT = {
+  sunfox: [26, 6], seraph: [26, -4, .9], leviathan: [25, 5],
   cat: [24, 6], dog: [23, -8], fox: [27, 6, 1.16], bear: [23, -3], panda: [24, 5], rabbit: [28, -7],
   frog: [17, 2, 1.34], lion: [25, -3], pig: [22, 5], koala: [25, -9], owl: [25, 9, 1.17], tiger: [25, 5],
   penguin: [25, -4], monkey: [25, -7], elephant: [24, 5, 1.1], mouse: [25, 7], chicken: [25, -5], cow: [22, -6],
@@ -56,7 +61,7 @@ const PORTRAIT_FIT = {
 };
 function accFit(key, acc) {
   const [y, roll, lenses = 1] = PORTRAIT_FIT[key] || PORTRAIT_FIT.cat;
-  const top = ['hat', 'crown', 'halo', 'horns', 'flower'].includes(acc);
+  const top = ['hat', 'crown', 'halo', 'horns', 'flower', 'suncrest', 'aureole', 'tidehorns'].includes(acc);
   const scale = top ? (key === 'frog' ? .73 : .95) : acc === 'headphones' ? 1.13 : lenses;
   const line = top ? (key === 'frog' ? 20 : 26) : y;
   const x = 24 + (top ? 0 : roll * .18);
@@ -65,7 +70,7 @@ function accFit(key, acc) {
 // the gold frame every legendary avatar wears, plus its purple diamond badge
 const LEGEND_BADGE = '<defs><linearGradient id="lgFr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff4b0"/><stop offset=".5" stop-color="#e8a82a"/><stop offset="1" stop-color="#fff0a0"/></linearGradient><radialGradient id="lgGb" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#5a33c9"/><stop offset="1" stop-color="#1a0c52"/></radialGradient><linearGradient id="lgGm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffbe0"/><stop offset="1" stop-color="#ffc83d"/></linearGradient></defs><circle cx="24" cy="24" r="22.900" fill="none" stroke="url(#lgFr)" stroke-width="2"/><circle cx="24" cy="24" r="21.200" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width=".5"/><circle cx="35.500" cy="35.500" r="5.900" fill="url(#lgGb)" stroke="url(#lgFr)" stroke-width="1.100"/><path d="M31.200 34.700L33.100 32.600h4.800l1.900 2.100-4.300 5.700z" fill="#7fd0ff"/><path d="M33.100 32.600h4.800l-1.200 2.100h-2.400z" fill="#f4fdff"/><path d="M31.200 34.700l1.900-2.100 1.200 2.100z" fill="#a9e4ff"/><path d="M39.800 34.700l-1.900-2.100-1.200 2.100z" fill="#4f9cf5"/><path d="M31.200 34.700h3.100l1.200 5.700z" fill="#5aa8ff"/><path d="M34.300 34.700h2.400l-1.200 5.700z" fill="#cfeeff"/><path d="M36.700 34.700h3.100l-1.900 3z" fill="#3f6fe0"/><path d="M36.700 34.700l-1.200 5.700 4.300-5.700z" fill="#6a56e8" opacity=".85"/><path d="M31.200 34.700L33.100 32.600h4.800l1.900 2.100-4.300 5.700z" fill="none" stroke="#fff" stroke-width=".45" stroke-linejoin="round"/><path d="M39.900 30.400l.5 1.200 1.200.5-1.200.5-.5 1.200-.5-1.200-1.200-.5 1.200-.5z" fill="#fff"/><path d="M30.600 31.400l.3.8.8.3-.8.3-.3.8-.3-.8-.8-.3.8-.3z" fill="#fff" opacity=".85"/>';
 function portraitArt(key, acc) {
-  const badge = LEGEND_KEYS.includes(key) ? LEGEND_BADGE : PREMIUM_KEYS.includes(key) ? STAR_BADGE : '';
+  const badge = IMMORTAL_KEYS.includes(key) ? '<circle cx="24" cy="24" r="22.5" stroke="#ffe8a6" stroke-width="1.4" fill="none"/><path d="M32 34 37 37 40 31 42 37 47 36 43 44 33 43Z" fill="#ffe581" stroke="#be6e19"/><path d="M39 36 42 40 39 43 36 40Z" fill="#ff547a"/>' : LEGEND_KEYS.includes(key) ? LEGEND_BADGE : PREMIUM_KEYS.includes(key) ? STAR_BADGE : '';
   return `<circle cx="24" cy="24" r="24" fill="#483c76"/><g class="avb"><image href="${portraitPath(key)}" width="48" height="48"/>${Object.hasOwn(ACC, acc) ? accFit(key, acc) : ''}</g>${badge}`;
 }
 // throwable gifts: [glyph, effect, colour]
@@ -98,7 +103,7 @@ const uniqSvg = (h) => { const n = ++svgUid; const ids = [...h.matchAll(/\bid="(
 function avatarEl(key, size = 40, cls = '', acc = '', bd = '') {
   if (key === 'pending-bot' && window.Platform?.pendingAvatar) return Platform.pendingAvatar('av ' + cls, size);   // a bot still on its way
   if (!AVATARS.has(key)) key = 'cat';
-  const w = el('span', { class: 'av avatar ' + cls + (BORDERS.includes(bd) ? ' bd bd-' + bd : '') + (LEGEND_KEYS.includes(key) ? ' legend' + (size >= 36 ? ' live' : '') : '') });
+  const w = el('span', { class: 'av avatar ' + cls + (BORDERS.includes(bd) ? ' bd bd-' + bd : '') + (IMMORTAL_KEYS.includes(key) ? ' immortal' : LEGEND_KEYS.includes(key) ? ' legend' + (size >= 36 ? ' live' : '') : '') });
   if (BORDERS.includes(bd)) w.style.padding = Math.min(10, Math.max(1.5, size * 0.075)) + 'px';
   w.style.width = w.style.height = size + 'px';
   w.dataset.k = key; w.dataset.acc = acc || ''; w.dataset.bd = bd || '';   // what a long press needs to draw it large

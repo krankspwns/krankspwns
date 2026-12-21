@@ -441,7 +441,7 @@ html.pf-transferring:has(.pf-transfer-done) body{visibility:visible}
 }
 .cc-swatch[data-cc-deck]::after {
   content:''; transform:translateX(15px) rotate(9deg);
-  background:var(--crest,none) center/86% auto no-repeat,var(--cloth,repeating-linear-gradient(45deg,#213257 0 5px,#957f57 6px));
+  background:var(--foil,none),var(--crest,none) center/86% auto no-repeat,var(--cloth,repeating-linear-gradient(45deg,#213257 0 5px,#957f57 6px));
   box-shadow:inset 0 0 0 3px #14132c,inset 0 0 0 4px var(--rail,#ccad70),0 3px 9px #0008;
 }
 .pf-grid.pf-designs { grid-template-columns:repeat(3,minmax(0,1fr)); }
@@ -544,3 +544,68 @@ html.pf-transferring:has(.pf-transfer-done) body{visibility:visible}
 }
 
 .pf-gem-view a {color:#cdbaff;font-size:12px;justify-self:start}
+
+/* Royals. The same cut-metal edges and enamel colours carry from the store to the table. */
+.pf-gems .pf-box {background:radial-gradient(ellipse at 82% 0,#54288666,transparent 50%),linear-gradient(145deg,#241542,#101226 68%);border:1px solid #f6d4948c}
+.pf-gems .pf-head h2 {font:bold 25px Georgia,serif;letter-spacing:.4px}
+.pf-gem-wallet b,.pf-gem-count {color:#ffdc8a}
+.pf-gem-tabs {padding:3px;border:1px solid #fff1d42b;border-radius:14px;background:#090c20aa}
+.pf-gems .pf-gem-tabs button[aria-pressed=true]:not(.pf-x):not(.pf-apple) {
+  color:#321b40;background:linear-gradient(116deg,#b7bfff,#fff2f3 33%,#ffdaa2 50%,#f0b7ff 78%,#91f5ee);
+  border-color:#fff4c8;box-shadow:inset 0 1px 2px #fff,0 0 15px #cd8aff44;text-transform:uppercase;font-size:12px;letter-spacing:1px;
+}
+.pf-gems[data-tier=legendary] .pf-gem-tabs button[aria-pressed=true]:not(.pf-x):not(.pf-apple) {background:linear-gradient(120deg,#ce8531,#ffefa5,#e9ab50)}
+.pf-royal-kinds {display:flex;gap:3px}
+.pf-gems .pf-royal-kinds button:not(.pf-x):not(.pf-apple) {flex:1;background:transparent;border:none;border-radius:0;min-height:36px;color:#c8bedf;font-size:12px}
+.pf-gems .pf-royal-kinds button[aria-pressed=true]:not(.pf-x):not(.pf-apple) {color:#ffdf99;box-shadow:0 2px #fad28d}
+.pf-immortal {position:relative;isolation:isolate;overflow:hidden;justify-items:center;align-items:center;
+  --tone:#8971ed;
+  border:1px solid #0000;
+  background:radial-gradient(circle at 50% 21%,color-mix(in srgb,var(--tone) 62%,#261135),#18152d 64%) padding-box,
+    linear-gradient(125deg,#fff1c5,var(--tone) 35%,#463560 55%,#ffda8a 85%,#fff) border-box;
+  box-shadow:inset 0 0 0 2px #160f2b, inset 0 0 0 3px #fff2b723,0 4px 8px #0003}
+.pf-immortal:nth-child(3n+1) {--tone:#e34a39}
+.pf-immortal:nth-child(3n) {--tone:#0ab6a2}
+.pf-immortal::before,.pf-immortal::after {content:'✦';font-size:15px;position:absolute;left:7%;top:5%;color:#ffffe5;text-shadow:0 0 7px #ffe594;pointer-events:none;z-index:1}
+.pf-immortal::after {left:auto;right:7%;top:39%;font-size:11px}
+.pf-immortal .pf-av {filter:drop-shadow(0 3px 6px #08021d99);width:min(74px,20vw);height:min(74px,20vw)}
+.pf-gems .pf-immortal button.pf-view3d:not(.pf-x):not(.pf-apple) {position:relative;display:grid;padding:0;border:none;background:none;box-shadow:none;border-radius:50%}
+.pf-gems .pf-immortal button[aria-pressed]:not(.pf-x):not(.pf-apple),.pf-box .pf-item button.pf-royal-buy,.shopitem button.pf-royal-buy {
+  width:100%;color:#ffe49c;font-weight:800;background:linear-gradient(#423257,#231d3a);border:1px solid #edc17480;
+  box-shadow:inset 0 1px #fff2,0 2px 3px #0d052055}
+.pf-gems .pf-immortal button[aria-pressed=true]:not(.pf-x):not(.pf-apple) {background:linear-gradient(#fff0bc,#e9ac53);color:#29173c}
+.pf-gems .pf-immortal button:disabled {opacity:.85}
+.pf-immortal b {font-size:clamp(11px,3.2vw,13px);line-height:1.15;min-height:2.3em;display:grid;align-items:center}
+.pf-gem-view .pf-gem-confirm {background:#110f23;padding:8px;border-radius:10px}
+.pf-gem-view .pf-gem-confirm:empty {display:none}
+.pf-box .pf-item button.pf-royal-buy {padding-inline:2px}
+.pf-gem-view .pf-packs b {color:#ffe295}
+:is(.bd-solar,.pf-bd-solar) {--cut:#ff4263;--enamel:#911541;--edge:#ffd05e}
+:is(.bd-prism,.pf-bd-prism) {--cut:#ed9eff;--enamel:#6925bf;--edge:#bdecff}
+:is(.bd-abyss,.pf-bd-abyss) {--cut:#5effd2;--enamel:#084b85;--edge:#a5fff5}
+:is(.av,.pf-av):is(.bd-solar,.bd-prism,.bd-abyss,.pf-bd-solar,.pf-bd-prism,.pf-bd-abyss) {
+  --ring:repeating-conic-gradient(from 0deg,#fffbe0 0deg,var(--edge) 7deg,var(--cut) 13deg,var(--enamel) 21deg,var(--cut) 27deg,#ffebb4 30deg);
+  --bdg:var(--ring);--bdglow:var(--cut);position:relative;box-shadow:0 0 0 1px #ffeab4,0 0 10px var(--cut), inset 0 0 0 1px #fff8;
+}
+:is(.av,.pf-av):is(.bd-solar,.bd-prism,.bd-abyss,.pf-bd-solar,.pf-bd-prism,.pf-bd-abyss)::before {
+  content:'';position:absolute;inset:0;pointer-events:none;z-index:2;border-radius:50%;
+  background:radial-gradient(ellipse 6% 7% at 50% 6%,#fff 12%,var(--cut) 40%,#ffedaa 61%,transparent 70%),
+  radial-gradient(ellipse 7% 6% at 6% 50%,#fff 10%,var(--cut) 40%,#ffedaa 62%,transparent 70%),
+  radial-gradient(ellipse 7% 6% at 94% 50%,#fff 10%,var(--cut) 40%,#ffedaa 62%,transparent 70%),
+  radial-gradient(ellipse 6% 7% at 50% 94%,#fff 10%,var(--cut) 40%,#ffedaa 62%,transparent 70%);
+}
+:is(.av,.pf-av).immortal {position:relative;box-shadow:0 0 0 1px #ffd980,0 0 10px #ed91ffb3}
+:is(.av,.pf-av).immortal::after {content:'';position:absolute;inset:0;pointer-events:none;border-radius:50%;background:linear-gradient(115deg,transparent 42%,#fff8 49%,transparent 55%) 100% 0/300% 100%}
+[data-cc-deck] { --foil:none; }
+:is([data-cc-deck=solstice],[data-cc-deck=seraph],[data-cc-deck=leviathan],[data-cc-table=solstice],[data-cc-table=seraph],[data-cc-table=leviathan],[data-cc-deck=astral],[data-cc-deck=eclipse],[data-cc-deck=sovereign],[data-cc-table=astral],[data-cc-table=eclipse],[data-cc-table=sovereign]) {
+  --foil:linear-gradient(122deg,transparent 23%,#fff2 29%,#ffeab64a 32%,#fff1 35%,transparent 41%,transparent 68%,#d3fffd38 73%,transparent 78%);
+  --bezel:repeating-conic-gradient(from 12deg,#ffffee,#ffc951 8deg,var(--rail) 18deg,#fffed1 23deg,#a66d37 28deg,#ffffee 32deg);
+}
+.cc-swatch[data-cc-table]::after {content:'';position:absolute;inset:0;background:var(--foil,none);border-radius:inherit}
+@keyframes royal-light {0%,70%{background-position:100% 0}100%{background-position:0 0}}
+@keyframes royal-spark {0%,70%,100%{transform:scale(.65);opacity:.65}85%{transform:scale(1.2) rotate(45deg);opacity:1}}
+@media(prefers-reduced-motion:no-preference){
+  body:not(.calm,.autocalm) .pf-immortal::before, body:not(.calm,.autocalm) .pf-immortal::after {animation:royal-spark 3.6s ease-in-out infinite}
+  body:not(.calm,.autocalm) .pf-immortal::after {animation-delay:-1.8s}
+  body:not(.calm,.autocalm) .immortal::after {animation:royal-light 5s ease-out infinite}
+}

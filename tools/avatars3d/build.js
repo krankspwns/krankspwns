@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Builds all 33 glTF 2.0 (.glb) 3D avatar models + 8 equippable 3D accessories into public/models/
+// Builds all glTF 2.0 (.glb) 3D avatar models + equippable 3D accessories into public/models/
 // and validates every binary against the glTF 2.0 specification.
 'use strict';
 
@@ -26,9 +26,14 @@ async function main() {
   // Import the same pinned browser module on Node 18+, independent of the package's CommonJS mode.
   const vendor = fs.readFileSync(path.resolve(__dirname, '../../public/vendor/three-0.170.0.module.min.js'));
   const THREE = await import('data:text/javascript;base64,' + vendor.toString('base64'));
-  const { buildFox, buildSamurai, decorate } = require('./models/sculpts')(THREE);
+  const { buildFox, buildSunFox, buildSamurai, decorate } = require('./models/sculpts')(THREE);
 
-  // Exact catalog order matching lib/catalog.js (20 Free + 6 Shop + 7 Legendary = 33 avatars)
+  // Reuse the skeleton and clips while sculpting each Immortal edition separately.
+  const immortal = (id, name, build) => () => {
+    const { builder, meta } = build();
+    builder.name = 'Avatar_' + name;
+    return { builder, meta: { ...meta, id, name, tier: 'immortal' } };
+  };
   const AVATAR_BUILDERS = [
     // 20 Free Animals
     buildCat, buildDog, buildFox, buildBear, buildPanda,
@@ -40,6 +45,9 @@ async function main() {
     // 7 Legendary Characters
     buildPhoenix, buildShadowPhoenix, buildMoonWolf, buildSamurai,
     buildThunderTiger, buildGoldLion, buildReaper,
+    immortal('sunfox', 'Sun Fox', buildSunFox),
+    immortal('seraph', 'Seraph', () => buildMoonWolf(true)),
+    immortal('leviathan', 'Leviathan', () => buildDragon(true)),
   ];
 
   fs.mkdirSync(AVATAR_DIR, { recursive: true });

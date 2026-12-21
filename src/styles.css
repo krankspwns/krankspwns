@@ -784,7 +784,7 @@
   .shopnote { margin: 0 0 12px; font-size: 12.5px; opacity: .7; line-height: 1.4; }
   .shopsub { grid-column: 1 / -1; display: flex; align-items: center; gap: 7px; margin: 8px 0 -2px; font-size: 13px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #ffe27a; } .shopsub .ic { color: #ffe27a !important; } .shopsub::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(255,226,122,.6), transparent); }
   .shopgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding-bottom: 6px; }
-  .shopjumps { display: flex; gap: 5px; }
+  .shopjumps { display: flex; flex-wrap:wrap; gap: 5px; }
   .shopjumps button.ghost { padding: 8px; font-size: 12px; }
   .shopavatars .shopsub { scroll-margin-top: 12px; }
   @media (min-width: 510px) {
@@ -2025,11 +2025,21 @@ body:has(> .atkfx) .arena :is(.artools, .arbar, .ardock, .armyrows) { visibility
 .designpick .accpick { min-width: 0; align-items: center; grid-template-rows: 80px auto; }
 .designpick small { font-size: 12px; }
 .stage[data-cc-table], .arena[data-cc-table] {
-  background: linear-gradient(#05092042,#08071999), var(--crest) center / min(40%, 38vh) auto no-repeat, var(--cloth);
+  background: var(--foil,none), linear-gradient(#05092042,#08071999), var(--crest) center / min(40%, 38vh) auto no-repeat, var(--cloth);
   box-shadow: inset 0 0 0 2px var(--rail), inset 0 0 0 6px #150f21, inset 0 0 0 7px var(--rail), inset 0 0 50px #05031599, 0 16px 34px #0007;
+}
+@supports (mask-composite: exclude) or (-webkit-mask-composite: xor) {
+  .arena[data-cc-table]::before {
+    content: ""; position: absolute; inset: 2px; padding: 3px; pointer-events: none;
+    border-radius: inherit; background: var(--bezel,none);
+    -webkit-mask: linear-gradient(white 0 0) content-box, linear-gradient(white 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+  }
 }
 .card[data-cc-deck]:not(.joker,.back,.down) {
   background:
+    var(--foil,none),
     var(--crest) right 7% top 5% / 24% auto no-repeat,
     var(--crest) left 7% bottom 5% / 24% auto no-repeat,
     radial-gradient(circle closest-side,white 58%,var(--rail) 60% 62%,transparent 65%),
@@ -2037,7 +2047,7 @@ body:has(> .atkfx) .arena :is(.artools, .arbar, .ardock, .armyrows) { visibility
   border-color: var(--rail);
 }
 .card[data-cc-deck]:is(.down,.back) {
-  background: var(--crest) center / 82% auto no-repeat, var(--cloth);
+  background: var(--foil,none), var(--crest) center / 82% auto no-repeat, var(--cloth);
   border-color: var(--rail);
   outline: 1px solid var(--rail); outline-offset: -4px;
 }

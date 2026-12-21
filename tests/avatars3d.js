@@ -1,4 +1,4 @@
-// Verifies complete catalog parity & glTF 2.0 structural validity for all 33 avatars + 8 accessories.
+// Verifies complete catalog parity & glTF 2.0 structural validity for all avatars and accessories.
 'use strict';
 
 const assert = require('assert');

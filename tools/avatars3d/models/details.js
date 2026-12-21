@@ -361,6 +361,41 @@ module.exports = function details({ group, mirror, ball, star, line, tor, sweep,
         star(q, ink(0xff5eda), 0.314, -0.06, 0.123, 0.036);
       });
       break;
+    case 'seraph': {
+      // Paired flight feathers with polished leading edges and floating aureoles.
+      both((q, b) => {
+        for (let j = 0; j < 4; j++) {
+          sweep(b, j % 2 ? 0xefc6ff : 0xfff6ff, [
+            [0.1, 0.15, -0.1, 0.04], [0.30, 0.25 + j * 0.034, -0.13, 0.084],
+            [0.48, 0.24 + j * 0.084, -0.15, 0.064], [0.56 + j * 0.028, 0.32 + j * 0.133, -0.2, 0],
+          ], 10, 8);
+        }
+        line(b, honey, 0.017, [0.14, 0.28, 0.17], [0.34, 0.36, 0.01], [0.59, 0.58, -0.14]);
+        star(q, honey, 0.324, 0.014, 0.164, 0.058);
+        line(q, gold, 0.012, [0, 0.115, 0.25], [0.098, 0.155, 0.195], [0.163, 0.22, 0.11]);
+      });
+      tor(h, honey, 0, 0.318, 0, 0.284, 0.017, true);
+      tor(h, gold, 0, 0.355, 0, 0.206, 0.009, true);
+      star(h, honey, 0, 0.133, 0.248, 0.084);
+      star(h, ink(0xff6aea), 0, 0.133, 0.27, 0.048);
+      break;
+    }
+    case 'leviathan':
+      both((q, b) => {
+        for (let i = 0; i < 3; i++) {
+          sweep(q, i === 1 ? honey : aqua, [
+            [0.165, 0.046 - i * 0.061, 0.09, 0.036], [0.303, 0.081 - i * 0.074, 0.085, 0.057],
+            [0.463 - i * 0.018, 0.193 - i * 0.12, -0.016, 0],
+          ], 10, 8);
+        }
+        line(q, gold, 0.012, [0.11, -0.074, 0.256], [0.285, -0.183, 0.251], [0.421, -0.121, 0.184]);
+        star(q, aqua, 0.421, -0.121, 0.184, 0.039);
+        sweep(b, gold, [[0,0.181,0.21,0.016],[0.16,0.244,0.17,0.054],[0.32,0.371,0.06,0]]);
+      });
+      star(h, gold, 0, 0.14, 0.229, 0.084);
+      star(h, aqua, 0, 0.14, 0.252, 0.045);
+      medal(body, 0.182, 0x06b6c0);
+      break;
     case 'moonwolf':
       ruff(0xeafaff, 0x9ddcff);
       smile(0.302);

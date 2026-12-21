@@ -1,7 +1,7 @@
 # Accounts, WP and the shared shop
 
 ## What players get
-- **[Gems and Immortal](gems.md)** are optional paid cosmetics for signed-in accounts. Checkout stays disabled until configured.
+- **[Royals and Immortal](gems.md)** are optional paid cosmetics for signed-in accounts. Checkout stays disabled until configured.
 - **Sign in with Google or Apple** (optional). Signed-in WP, avatars, borders, accessories and gifts follow the account to every game.
 - **Guests** can play everything. A guest earns and spends WP inside a room only; it disappears when they leave the room, the room expires, or they switch game.
 - **WP** is earned by finishing in the top places of a game with at least two people (bots earn nothing, and a table of one person plus bots pays nothing). Rewards use `placeWpFor` in `lib/catalog.js`; signed-in earnings are capped at 400 WP a day (SGT).

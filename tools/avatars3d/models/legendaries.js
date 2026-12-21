@@ -233,7 +233,7 @@ function buildShadowPhoenix() {
 }
 
 // ==================== 24. MOON WOLF ====================
-function buildMoonWolf() {
+function buildMoonWolf(angel = false) {
   const b = new GlbBuilder('Avatar_MoonWolf');
   const rig = createChibiRig(b, {
     hipsY: 0.275, torsoY: 0.0, headY: 0.375,
@@ -244,7 +244,7 @@ function buildMoonWolf() {
 
   // Silver-frost wolf fur texture with white facial mask & icy blue rim sheen (moonwolf.webp!)
   const furTex = b.addTexture(makeCoatTexture({
-    topHex: '#dce6f5', botHex: '#7d92b2', furAmp: 12,
+    topHex: angel ? '#ffecff' : '#dce6f5', botHex: angel ? '#b477ed' : '#7d92b2', furAmp: 12,
     markings: (col, u, v) => {
       const du = Math.abs(u - 0.5);
       const muzzle = smoothstep(0.48, 0.62, v) * (1 - smoothstep(0.18, 0.30, du));
@@ -257,13 +257,13 @@ function buildMoonWolf() {
 
   const mFur = b.addMaterial({ name: 'MoonWolfFur', baseColorTexture: furTex, roughness: 0.72 });
   const mFrostWhite = b.addMaterial({ name: 'MoonWolfWhite', color: '#f2f7ff', roughness: 0.76 });
-  const mFrostAura = b.addMaterial({ name: 'MoonWolfFrost', color: '#4ad4ff', emissive: '#009cff', emissiveIntensity: 0.80, roughness: 0.28 });
-  const mArmor = b.addMaterial({ name: 'MoonWolfArmor', color: '#1b2744', metallic: 0.66, roughness: 0.30 });
-  const mGold = b.addMaterial({ name: 'MoonWolfSilver', color: '#9ee6ff', metallic: 0.55, roughness: 0.20 });
-  const mSapphire = b.addMaterial({ name: 'MoonWolfSapphire', color: '#14a6ff', emissive: '#0088ff', emissiveIntensity: 0.95, metallic: 0.18, roughness: 0.10 });
-  const mCape = b.addMaterial({ name: 'MoonWolfCape', color: '#213a6b', roughness: 0.72 });
+  const mFrostAura = b.addMaterial({ name: 'MoonWolfFrost', color: angel ? '#f591ff' : '#4ad4ff', emissive: angel ? '#bc42ff' : '#009cff', emissiveIntensity: 0.80, roughness: 0.28 });
+  const mArmor = b.addMaterial({ name: 'MoonWolfArmor', color: angel ? '#523096' : '#1b2744', metallic: 0.66, roughness: 0.30 });
+  const mGold = b.addMaterial({ name: 'MoonWolfSilver', color: angel ? '#ffd688' : '#9ee6ff', metallic: 0.55, roughness: 0.20 });
+  const mSapphire = b.addMaterial({ name: 'MoonWolfSapphire', color: angel ? '#fc66ff' : '#14a6ff', emissive: angel ? '#ff26ee' : '#0088ff', emissiveIntensity: 0.95, metallic: 0.18, roughness: 0.10 });
+  const mCape = b.addMaterial({ name: 'MoonWolfCape', color: angel ? '#8430cb' : '#213a6b', roughness: 0.72 });
   const mNose = b.addMaterial({ name: 'MoonWolfNose', color: '#171b24', roughness: 0.22 });
-  const mEyeGlow = b.addMaterial({ name: 'MoonWolfEyeGlow', color: '#4de4ff', emissive: '#00b8ff', emissiveIntensity: 1.05, roughness: 0.08 });
+  const mEyeGlow = b.addMaterial({ name: 'MoonWolfEyeGlow', color: angel ? '#ffb5ff' : '#4de4ff', emissive: angel ? '#ef43ff' : '#00b8ff', emissiveIntensity: 1.05, roughness: 0.08 });
 
   const headBase = makeChibiHead({ rx: 0.268, ry: 0.244, rz: 0.265, cheekPuff: 0.044, snoutBulge: 0.055, brow: 0.022 });
   const snout = transformMesh(makeSculptSphere({

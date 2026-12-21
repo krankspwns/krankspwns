@@ -125,15 +125,15 @@ module.exports = function sculpts(T) {
     }
     return shape(group(p, x, y, z), m, a, 0.012, 0.004);
   }
-  function fox() {
+  function fox(solar) {
     const p = new T.Group(),
-      orange = 0xf06618,
-      light = 0xff8921,
+      orange = solar ? 0xa51638 : 0xf06618,
+      light = solar ? 0xffbf32 : 0xff8921,
       cream = 0xffefc8,
       coffee = 0x50212a,
       brown = 0x321720,
-      teal = 0x00988e,
-      aqua = 0x1fd9b2,
+      teal = solar ? 0x392046 : 0x00988e,
+      aqua = solar ? 0xffbd35 : 0x1fd9b2,
       rose = 0xff8a72;
     // brush
     const tail = bind(group(p), 'tail'),
@@ -217,6 +217,27 @@ module.exports = function sculpts(T) {
     const h = group(p, 0, 1.413, 0.03);
     h.rotation.z = -0.099;
     bind(h, 'head');
+    if (solar) {
+      // A solar disc and layered rays behind the ears, with a ruby diadem.
+      tor(h, gold, 0, 0.18, -0.39, 0.69, 0.028);
+      tor(h, honey, 0, 0.18, -0.39, 0.63, 0.012);
+      for (let j = -5; j <= 5; j++) {
+        const ray = group(h, 0, 0.18, -0.39);
+        ray.rotation.z = j * pi / 10;
+        star(ray, j % 2 ? honey : gold, 0, 0.69, 0, j % 2 ? 0.078 : 0.135).scale.x = 0.55;
+      }
+      for (const side of sides) {
+        const q = mirror(h, side);
+        line(q, gold, 0.024, [0, 0.24, 0.502], [0.25, 0.35, 0.416], [0.47, 0.37, 0.14]);
+        star(q, honey, 0.49, -0.105, 0.48, 0.063);
+        for (let j = 0; j < 2; j++) sweep(mirror(tail, side), j ? light : orange, [
+          [0, 0.37, -0.33, 0.08], [0.55, 0.47 + j * 0.2, -0.46, 0.17],
+          [0.88, 0.85 + j * 0.26, -0.54, 0.18], [1.01, 1.22 + j * 0.24, -0.55, 0],
+        ], 12, 8);
+      }
+      star(h, honey, 0, 0.278, 0.52, 0.16);
+      star(h, ink(0xff3056), 0, 0.278, 0.545, 0.093);
+    }
     for (let s of sides) {
       let q = mirror(h, s);
       let ear = group(q, 0.422, 0.279, -0.07);
@@ -714,16 +735,16 @@ module.exports = function sculpts(T) {
       handSocketOffset: warrior ? [0.125, -0.1095, 0.177] : [0.06, -0.128, 0.057],
     });
     if (!warrior) builder.nodes[rig.handSocketR].translation = [-0.1325, 0.065, 0.145];
-    bake(builder, rig, warrior ? samurai() : fox(), 0.5);
+    bake(builder, rig, warrior ? samurai() : fox(id === 'sunfox'), 0.5);
     addStandardAnimations(builder, rig, { hasTail: true, tailWagAmp: warrior ? 0.1 : 0.2 });
     return { builder, meta: { id, name, tier: warrior ? 'legendary' : 'free', height: warrior ? 1.30 : 1.21 } };
   }
   function decorate(builder, id) {
-    if (id === 'fox' || id === 'samurai') return;
+    if (id === 'fox' || id === 'sunfox' || id === 'samurai') return;
     const root = new T.Group();
     require('./details')({ group, mirror, ball, star, line, tor, sweep, ink, bind, gold, honey }, id, root);
     const rig = Object.fromEntries(builder.nodes.map((n, i) => [n.name, i]));
     bake(builder, rig, root, 1, true);
   }
-  return { decorate, buildFox: () => build('fox'), buildSamurai: () => build('samurai') };
+  return { decorate, buildSunFox: () => build('sunfox'), buildFox: () => build('fox'), buildSamurai: () => build('samurai') };
 };

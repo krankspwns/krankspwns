@@ -129,10 +129,10 @@ function refreshLandingAvatar() {
 window.addEventListener('platform-account-change', () => {
   if (!session) return refreshLandingAvatar();
   const account = window.Platform.account(), eq = account?.eq;
-  const designsChanged = ['table', 'deck'].some(kind =>
+  const inventoryChanged = ['av', 'bd', 'acc', 'table', 'deck'].some(kind =>
     JSON.stringify(account?.owned?.[kind] || []) !== JSON.stringify(st?.wallet?.owned?.[kind] || []));
   const me = st?.players.find(p => p.id === st.meId);
-  if (eq && me?.member && !pending && (designsChanged || eq.av !== me.avatar || eq.bd !== me.bd || eq.acc !== me.acc ||
+  if (eq && me?.member && !pending && (inventoryChanged || eq.av !== me.avatar || eq.bd !== me.bd || eq.acc !== me.acc ||
       (eq.deck || '') !== (me.deck || '') || (eq.table || '') !== (st.wallet?.eq?.table || ''))) {
     poll(true, true);
   }

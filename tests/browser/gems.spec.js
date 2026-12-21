@@ -2,7 +2,7 @@ const { test, expect } = require('@playwright/test');
 const { catalog } = require('../../lib/gems');
 const C = require('../../lib/catalog');
 
-test('Immortal uses Gems with confirmation and keeps the selection in the account shop', async ({ page }, info) => {
+test('Immortal uses Royals with confirmation and keeps the selection in the account shop', async ({ page }, info) => {
   const account = { id: 'member', ...C.emptyWallet(25), gems: 500, eq: { av:'fox' } };
   const calls = [];
   await page.route('https://**', r => r.abort());
@@ -11,7 +11,7 @@ test('Immortal uses Gems with confirmation and keeps the selection in the accoun
     if (body) {
       calls.push(body.action);
       if (body.action === 'gemBuy') {
-        account.gems -= catalog().prices[body.kind];
+        account.gems -= C.royalCost(body.kind,body.key);
         (account.owned[body.kind] ||= []).push(body.key);
       }
       if (body.action === 'equip') account.eq[body.kind] = body.key;
@@ -23,7 +23,7 @@ test('Immortal uses Gems with confirmation and keeps the selection in the accoun
   await page.locator('.namerow .avbadge').click();
   await page.locator('.pf-gem-link').click();
   const panel = page.locator('.pf-gem-view');
-  await expect(panel.locator('.pf-gem-wallet')).toContainText('S$1 = 100 Gems');
+  await expect(panel.locator('.pf-gem-wallet')).toContainText('S$1 = 100 Royals');
   await expect(panel.locator('.pf-packs button:enabled')).toHaveCount(0);
   await expect(panel.locator('[data-cc-deck]')).toHaveCount(3);
   await page.locator('.pf-gems .pf-box').screenshot({path:info.outputPath('decks.png')});
@@ -31,7 +31,7 @@ test('Immortal uses Gems with confirmation and keeps the selection in the accoun
   await item.getByRole('button').click();
   expect(calls).toEqual([]);
   await panel.getByRole('button',{name:/Confirm/}).click();
-  await expect(panel.locator('.pf-gem-wallet')).toContainText('400 Gems');
+  await expect(panel.locator('.pf-gem-wallet')).toContainText('400 Royals');
   await item.getByRole('button',{name:'Use'}).click();
   await expect(item.getByRole('button',{name:'In use'})).toBeDisabled();
   expect(calls).toEqual(['gemBuy','equip']);
@@ -40,6 +40,21 @@ test('Immortal uses Gems with confirmation and keeps the selection in the accoun
   await panel.getByRole('button',{name:'Tables'}).click();
   await expect(panel.locator('[data-cc-table]')).toHaveCount(3);
   await page.locator('.pf-gems .pf-box').screenshot({path:info.outputPath('tables.png')});
+  for (const category of ['Avatars','Borders','Gear']) {
+    await panel.getByRole('button',{name:category,exact:true}).click();
+    await expect(panel.locator('.pf-immortal')).toHaveCount(3);
+    await page.locator('.pf-gems .pf-box').screenshot({path:info.outputPath(category+'.png')});
+  }
+  await panel.getByRole('button',{name:'Legendary'}).click();
+  await expect(panel.locator('.pf-immortal')).toHaveCount(7);
+  const warrior = panel.locator('[data-regalia=samurai]');
+  await warrior.getByRole('button',{name:/200/}).click();
+  await panel.getByRole('button',{name:/Confirm/}).click();
+  await warrior.getByRole('button',{name:'Use',exact:true}).click();
+  await expect(warrior.getByRole('button',{name:'In use'})).toBeDisabled();
+  expect(account.eq.av).toBe('samurai');
+  expect(account.gems).toBe(200);
+  expect(account.pts).toBe(25);
   for (const [width,height] of [[320,640],[844,390]]) {
     await page.setViewportSize({width,height});
     expect(await panel.evaluate(n=>n.scrollWidth <= n.clientWidth + 1)).toBe(true);
@@ -52,7 +67,13 @@ test('a guest can browse Immortal from the room shop without paying', async ({pa
   await page.fill('#player-name','Guest');
   await page.getByRole('button',{name:'Create a new room'}).click();
   await page.locator('#shopBtn').click();
-  await page.locator('.shopbox .pf-gem-link').click();
+  await expect(page.locator('.shopbox .pf-gem-link')).toBeVisible();
+  const samurai = page.locator('.shopitem').filter({hasText:'Samurai'}).locator('.pf-royal-buy');
+  await expect(samurai).toHaveText('♛ 200');
+  await samurai.click();
+  await expect(page.locator('[data-regalia=samurai] [aria-pressed=true]')).toBeVisible();
+  await page.locator('.pf-gem-view').getByRole('button',{name:'Immortal'}).click();
+  await page.locator('[data-regalia=sunfox] button').last().click();
   await expect(page.locator('.pf-gem-view').getByRole('button',{name:'Sign in'})).toBeVisible();
   await expect(page.locator('.pf-packs button:enabled')).toHaveCount(0);
 });
@@ -72,7 +93,7 @@ test('checkout return confirms with the server and clears the reference from the
   });
   await page.goto('/reckoning.html#gems=cs_test_example');
   await expect(page.locator('.pf-gem-status')).toContainText('Payment confirmed');
-  await expect(page.locator('.pf-gem-wallet b')).toContainText('100 Gems');
+  await expect(page.locator('.pf-gem-wallet b')).toContainText('100 Royals');
   expect(new URL(page.url()).hash).toBe('');
   await page.goto('/reckoning.html#gems=cancel');
   await page.reload();

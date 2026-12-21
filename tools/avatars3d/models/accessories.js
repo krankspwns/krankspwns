@@ -1,4 +1,4 @@
-// All 8 equippable 3D accessories (glTF 2.0 .glb) designed to snap cleanly onto any chibi avatar's
+// All equippable 3D accessories (glTF 2.0 .glb) designed to snap cleanly onto any chibi avatar's
 // AccessorySocket (top-of-head) or Head node (eyes/ears/mouth)!
 'use strict';
 
@@ -203,9 +203,53 @@ function buildAccFlower() {
   });
 }
 
+// Each headpiece batches its metal, crystal and light into three primitives.
+function regalia(id, name, color) {
+  return wrapAccessory(id, name, 'AccessorySocket', b => {
+    const metal = b.addMaterial({name:'Gilded',color:'#ffcf6a',metallic:.52,roughness:.21});
+    const crystal = b.addMaterial({name:'Crystal',color,emissive:color,emissiveIntensity:.47,roughness:.14});
+    const light = b.addMaterial({name:'Pearl',color:'#fff2ce',emissive:'#ffe9c0',emissiveIntensity:.64});
+    const gold = [], gems = [], pearls = [];
+    const ring = (r,y,w) => transformMesh(makeTorus({R:r,r:w,segU:32,segV:8}),{pos:[0,y,0]});
+    const jewel = (x,y,z,r) => transformMesh(makeGem({rx:r,ry:r*1.52,rz:r*.78}),{pos:[x,y,z]});
+    const plume = (x,y,z,length,width,roll,bendX=0) => transformMesh(
+      makeBlade({length,width,bendX,bendZ:0,thickness:.02,segL:9,segW:6}),{pos:[x,y,z],rot:[0,0,roll]});
+    const y = id === 'aureole' ? .145 : .05;
+    gold.push(ring(.191,y,.014));
+    gems.push(ring(.189,y+.017,.009));
+    for(let i=0;i<12;i++) {
+      const a = Math.PI*i/6;
+      pearls.push(jewel(.2*Math.sin(a),y,.2*Math.cos(a),.01));
+    }
+    if(id==='suncrest') {
+      for(let i=-3;i<=3;i++) {
+        const x = Math.sin(i*.42)*.18, z = Math.cos(i*.42)*.18, h = i%2 ? .092 : .147;
+        gold.push(plume(x,y,z,h,.075,-i*.15));
+        gems.push(jewel(x+h*Math.sin(i*.15), y+h*Math.cos(i*.15), z, .023));
+      }
+    } else if(id==='aureole') {
+      pearls.push(ring(.143,y+.037,.008));
+      for(const side of [-1,1]) for(let j=0;j<3;j++)
+        gems.push(plume(side*.127,y,.14,.18-j*.027,.047,-side*(.71+j*.37)));
+    } else {
+      for(const side of [-1,1]) {
+        gems.push(plume(side*.156,y,0,.237,.109,-side*.3,side*.08));
+        gold.push(plume(side*.156,y,.025,.19,.031,-side*.3,side*.07));
+        for(let j=0;j<3;j++) gems.push(plume(side*.088,y,.17,.147-j*.02,.045,-side*(.5+j*.39)));
+      }
+    }
+    gold.push(jewel(0,y+.016,.208,.05));
+    gems.push(jewel(0,y+.016,.233,.036));
+    return [{mesh:mergeMeshes(gold),material:metal},{mesh:mergeMeshes(gems),material:crystal},{mesh:mergeMeshes(pearls),material:light}];
+  });
+}
+
 const ACCESSORY_BUILDERS = [
   buildAccHat, buildAccShades, buildAccCrown, buildAccHeadphones,
   buildAccHalo, buildAccMustache, buildAccHorns, buildAccFlower,
+  () => regalia('suncrest','Sun Crest','#ff2354'),
+  () => regalia('aureole','Aureole','#c792ff'),
+  () => regalia('tidehorns','Tide Horns','#19ffcc'),
 ];
 
 module.exports = { ACCESSORY_BUILDERS };

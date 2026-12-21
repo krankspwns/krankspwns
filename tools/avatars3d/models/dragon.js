@@ -53,7 +53,7 @@ function makeBatWingMembrane(side) {
   return recomputeNormals(m);
 }
 
-function buildDragon() {
+function buildDragon(ocean = false) {
   const b = new GlbBuilder('Avatar_Dragon');
   const rig = createChibiRig(b, {
     hipsY: 0.258, torsoY: 0.0, headY: 0.355,
@@ -64,10 +64,10 @@ function buildDragon() {
     accessoryY: 0.265,
   });
 
-  const scaleDark = hexToRgb255('#156e3c');
-  const scaleHi = hexToRgb255('#a5f2ac');
+  const scaleDark = hexToRgb255(ocean ? '#081942' : '#156e3c');
+  const scaleHi = hexToRgb255(ocean ? '#57ffe4' : '#a5f2ac');
   const scaleTex = b.addTexture(makeCoatTexture({
-    topHex: '#7de08e', botHex: '#1f9152', furAmp: 6,
+    topHex: ocean ? '#10dec7' : '#7de08e', botHex: ocean ? '#153275' : '#1f9152', furAmp: 6,
     markings: (col, u, v) => {
       const sx = u * 18, sy = v * 14;
       const row = Math.floor(sy);
@@ -96,10 +96,10 @@ function buildDragon() {
   }), 'dragon_eye_tex');
 
   const mScale = b.addMaterial({ name: 'DragonScale', baseColorTexture: scaleTex, roughness: 0.48, metallic: 0.06 });
-  const mDarkCrest = b.addMaterial({ name: 'DragonCrest', color: '#146b3b', roughness: 0.46 });
-  const mBelly = b.addMaterial({ name: 'DragonBelly', color: '#d8f9c8', roughness: 0.62 });
+  const mDarkCrest = b.addMaterial({ name: 'DragonCrest', color: ocean ? '#0c3872' : '#146b3b', roughness: 0.46 });
+  const mBelly = b.addMaterial({ name: 'DragonBelly', color: ocean ? '#b2fff8' : '#d8f9c8', roughness: 0.62 });
   const mHorn = b.addMaterial({ name: 'DragonHorn', baseColorTexture: hornTex, roughness: 0.36, metallic: 0.12 });
-  const mWingMem = b.addMaterial({ name: 'DragonWingMembrane', color: '#f2b138', roughness: 0.48, doubleSided: true });
+  const mWingMem = b.addMaterial({ name: 'DragonWingMembrane', color: ocean ? '#29dec5' : '#f2b138', roughness: 0.48, doubleSided: true });
   const mEye = b.addMaterial({ name: 'DragonEye', baseColorTexture: eyeTex, emissive: '#e08900', emissiveIntensity: 0.24, roughness: 0.08 });
   const mNostril = b.addMaterial({ name: 'DragonNostril', color: '#144c2d', roughness: 0.65 });
   const mFang = b.addMaterial({ name: 'DragonFang', color: '#ffffff', roughness: 0.22 });

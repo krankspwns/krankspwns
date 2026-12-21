@@ -68,7 +68,10 @@ async function signIn(sub, provider = 'google', consent = { accepted: true, age:
     const signed = await signIn('g-crown');
     const cookie = cookieOf(signed), id = signed.j.account.id;
     await P.earn(id, 320, rid());
-    for (const [kind, key] of [['av', 'samurai'], ['acc', 'crown'], ['bd', 'gold'], ['table', 'tide'], ['deck', 'ember']]) {
+    // Existing Legendary owners retain access after the move from WP to Royals.
+    await require('../lib/kv').update('acct:' + id, u => { u.owned.av.push('samurai'); return u; });
+    await P.equip(id, 'av', 'samurai', rid());
+    for (const [kind, key] of [['acc', 'crown'], ['bd', 'gold'], ['table', 'tide'], ['deck', 'ember']]) {
       await P.buy(id, kind, key, rid());
       await P.equip(id, kind, key, rid());
     }

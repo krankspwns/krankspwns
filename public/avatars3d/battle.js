@@ -27,13 +27,13 @@ function dispose(actor) {
 // the fox blinks each eye separately and masked heroes use luminous inlays.
 function lowerLids(head, id) {
   if (!head) return [];
-  if (id === 'fox') return ['eyeR', 'eyeL'].map(name => ({
+  if (id === 'fox' || id === 'sunfox') return ['eyeR', 'eyeL'].map(name => ({
     node: head.getObjectByName(name), point: new T.Vector3(0, -.061, .033),
   }));
   const material = {
     robot: 'RobotCyanLED', samurai: 'Finish_ffec8f', thundertiger: 'TTigerEyeRim',
     shadowphoenix: 'SPxCrimsonEye', reaper: 'ReaperEyeCore',
-    phoenix: 'PhoenixEyeGlow', goldlion: 'GLionEyeGlow', moonwolf: 'MoonWolfEyeGlow',
+    phoenix: 'PhoenixEyeGlow', goldlion: 'GLionEyeGlow', moonwolf: 'MoonWolfEyeGlow', seraph: 'MoonWolfEyeGlow',
   }[id];
   let eyes;
   head.traverse(node => {

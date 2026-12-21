@@ -72,6 +72,22 @@ async function run() {
   assert.deepEqual(await Promise.all([send(charge), send(charge)]), [200,200]);
   assert.equal((await P.getUser(uid)).gems, 500);
   assert.equal((await verify()).body.account.gems,500);
+  // Every paid item rejects WP, including direct requests with a large guest balance.
+  for (const [tier, groups] of Object.entries(C.royalTiers)) {
+    for (const [kind, keys] of Object.entries(groups)) for (const key of keys) {
+      assert.throws(() => C.buyInto(C.emptyWallet(99999), kind, key), /Royals|not for sale/);
+      assert.equal(C.royalCost(kind, key), C.royalPrices[tier][kind]);
+    }
+  }
+  const buyer = randomUUID();
+  await kv.set('acct:' + buyer, { id:buyer, ...C.emptyWallet(700), gems:1000, v:1 });
+  for (const [kind,key] of [['av','reaper'],['deck','eclipse'],['table','sovereign'],['bd','prism'],['acc','aureole'],['av','sunfox']]) {
+    await Gems.purchase(buyer,kind,key,randomUUID());
+    assert.equal((await P.equip(buyer,kind,key,randomUUID())).eq[kind],key);
+  }
+  const wallet = await P.getUser(buyer);
+  assert.equal(wallet.gems,0);
+  assert.equal(wallet.pts,700);
   const id = randomUUID();
   await Promise.all([Gems.purchase(uid,'table','seraph',id), Gems.purchase(uid,'table','seraph',id)]);
   await assert.rejects(Gems.purchase(uid,'deck','seraph',id), {status:409});

@@ -795,6 +795,78 @@
       "materials": 12,
       "textures": 2,
       "bytes": 590392
+    },
+    {
+      "id": "sunfox",
+      "name": "Sun Fox",
+      "tier": "immortal",
+      "height": 1.21,
+      "file": "/models/avatars/sunfox.glb",
+      "sockets": [
+        "AccessorySocket",
+        "HandSocket_L",
+        "HandSocket_R",
+        "BackSocket"
+      ],
+      "triangles": 26724,
+      "nodes": 19,
+      "materials": 20,
+      "textures": 0,
+      "animations": [
+        "Idle",
+        "Walk",
+        "Jump",
+        "Celebrate"
+      ],
+      "bytes": 706696
+    },
+    {
+      "id": "seraph",
+      "name": "Seraph",
+      "tier": "immortal",
+      "height": 1.3,
+      "animations": [
+        "Idle",
+        "Walk",
+        "Jump",
+        "Celebrate"
+      ],
+      "file": "/models/avatars/seraph.glb",
+      "sockets": [
+        "AccessorySocket",
+        "HandSocket_L",
+        "HandSocket_R",
+        "BackSocket"
+      ],
+      "triangles": 24260,
+      "nodes": 22,
+      "materials": 14,
+      "textures": 1,
+      "bytes": 674100
+    },
+    {
+      "id": "leviathan",
+      "name": "Leviathan",
+      "tier": "immortal",
+      "height": 1.22,
+      "animations": [
+        "Idle",
+        "Walk",
+        "Jump",
+        "Celebrate"
+      ],
+      "file": "/models/avatars/leviathan.glb",
+      "sockets": [
+        "AccessorySocket",
+        "HandSocket_L",
+        "HandSocket_R",
+        "BackSocket"
+      ],
+      "triangles": 22708,
+      "nodes": 26,
+      "materials": 12,
+      "textures": 3,
+      "bytes": 718620
     }
   ],
   "accessories": [
@@ -893,6 +965,42 @@
       "textures": 0,
       "animations": [],
       "bytes": 57628
+    },
+    {
+      "id": "suncrest",
+      "name": "Sun Crest",
+      "socket": "AccessorySocket",
+      "file": "/models/accessories/suncrest.glb",
+      "triangles": 2032,
+      "nodes": 2,
+      "materials": 3,
+      "textures": 0,
+      "animations": [],
+      "bytes": 74228
+    },
+    {
+      "id": "aureole",
+      "name": "Aureole",
+      "socket": "AccessorySocket",
+      "file": "/models/accessories/aureole.glb",
+      "triangles": 2352,
+      "nodes": 2,
+      "materials": 3,
+      "textures": 0,
+      "animations": [],
+      "bytes": 75340
+    },
+    {
+      "id": "tidehorns",
+      "name": "Tide Horns",
+      "socket": "AccessorySocket",
+      "file": "/models/accessories/tidehorns.glb",
+      "triangles": 2272,
+      "nodes": 2,
+      "materials": 3,
+      "textures": 0,
+      "animations": [],
+      "bytes": 74324
     }
   ]
 }
