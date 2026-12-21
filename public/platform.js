@@ -469,7 +469,7 @@
         packs.append(pack);
       }
       view.replaceChildren(top,
-        el('div', { class: 'pf-gem-tabs' }, ...Object.keys(shop.tiers).map(t => button(tierLabel(t), () => {
+        el('div', { class: 'pf-gem-tabs' }, ...['legendary', 'immortal'].map(t => button(tierLabel(t), () => {
           tier = t;
           if (!shop.tiers[t][kind]) kind = 'av';
           selected = ''; notice = ''; draw();

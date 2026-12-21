@@ -23,6 +23,7 @@ test('Immortal uses Royals with confirmation and keeps the selection in the acco
   await page.locator('.namerow .avbadge').click();
   await page.locator('.pf-gem-link').click();
   const panel = page.locator('.pf-gem-view');
+  await expect(panel.locator('.pf-gem-tabs button')).toHaveText(['Legendary', 'Immortal']);
   await expect(panel.locator('.pf-gem-wallet')).toContainText('S$1 = 100 Royals');
   await expect(panel.locator('.pf-packs button:enabled')).toHaveCount(0);
   await expect(panel.locator('[data-cc-deck]')).toHaveCount(3);
