@@ -274,6 +274,7 @@
         el('div', { class: 'pf-who' }, nameRow, el('small', { text: 'Signed in with ' + provider })), editor),
       el('section', { class: 'pf-wpcard' }, el('div', {}, el('small', { text: 'YOUR WP' }), el('b', { class: 'pf-big', text: '🏆 ' + account.pts.toLocaleString() })),
         el('div', { class: 'pf-meter', role: 'img', 'aria-label': got + ' of ' + cap + ' WP earned today' }, el('i', { style: 'width:' + Math.round(got / cap * 100) + '%' }), el('small', { text: 'Earned today ' + got + ' / ' + cap }))),
+      gemLink(),
       el('div', { class: 'pf-stats' },
         el('div', {}, el('b', { text: String(count({ a: account.owned.av }) + 20) }), el('small', { text: 'Avatars' })),
         el('div', {}, el('b', { text: String(account.owned.bd.length) }), el('small', { text: 'Borders' })),
@@ -324,7 +325,7 @@
         pending=false;delete ov.dataset.pending;submit.disabled=deleting && input.value!=='DELETE';back.disabled=false;if(input)input.disabled=false;
         error.textContent=e.message;error.hidden=false;
       }
-    }},el('p',{class:'pf-note',text:deleting?'This permanently deletes your account, WP and items. Type DELETE to confirm.':everywhere?'This signs you out on every device. Your account, WP and items will stay saved.':'Sign out on this device? Your account, WP and items will stay saved.'}),
+    }},el('p',{class:'pf-note',text:deleting?'This permanently deletes your account, Gems, WP and items. Type DELETE to confirm.':everywhere?'This signs you out on every device. Your account, WP and items will stay saved.':'Sign out on this device? Your account, WP and items will stay saved.'}),
       deleting?el('label',{for:'pf-delete-confirm',text:'Type DELETE to confirm'}):null,input,error,el('div',{class:'pf-row'},back,submit));
     const ov=modal(title,form);ov.onDismiss=cancel;back.focus({preventScroll:true});
   }
@@ -339,6 +340,128 @@
   function designPreview(kind, key) {
     return el('span', { class: 'cc-swatch', ['data-cc-' + kind]: key, 'aria-hidden': 'true' });
   }
+  // Gems stay in the signed-in wallet. The room only receives the owned cosmetics.
+  const gemText = (en, zh, zht = zh) => {
+    const lang = document.documentElement.lang;
+    return /^zh/i.test(lang) ? (/TW|HK|Hant/i.test(lang) ? zht : zh) : en;
+  };
+  const gemNames = () => ({
+    solstice: gemText('Solstice', '日曜'),
+    seraph: gemText('Seraph', '炽天使', '熾天使'),
+    leviathan: gemText('Leviathan', '深海巨兽', '深海巨獸'),
+  });
+  const gemsLabel = () => gemText('Gems', '宝石', '寶石');
+  const immortalLabel = () => gemText('Immortal', '不朽');
+  const balance = () => '💎 ' + (account?.gems || 0).toLocaleString() + ' ' + gemsLabel();
+  function gemLink(before) {
+    return el('button', { type: 'button', class: 'pf-gem-link', onclick: () => {
+      if (before) before();
+      openGems();
+    } }, el('strong', { text: immortalLabel() }), el('span', { class: 'pf-gem-count', text: balance() }), '›');
+  }
+
+  let gemBusy = false;
+  async function openGems(message = '') {
+    if (!config?.gems) await refreshAccount();
+    const shop = config?.gems;
+    if (!shop) return toast(gemText('Shop unavailable. Try again.', '商店暂时无法使用。', '商店暫時無法使用。'), '⚠️');
+    const view = el('div', { class: 'pf-gem-view', 'data-no-tr': '' });
+    const ov = modal(immortalLabel(), view);
+    ov.classList.add('pf-gems');
+    let kind = 'deck', selected = '', notice = message;
+    const terms = el('a', { href: '/privacy.html#gems', target: '_blank', rel: 'noopener', text: gemText('Payments and refunds', '付款和退款', '付款與退款') });
+    const label = k => k === 'deck' ? gemText('Cards', '卡牌') : gemText('Tables', '牌桌');
+    const money = amount => 'S$' + amount / 100;
+    const button = (text, onclick, props = {}) => el('button', { type: 'button', text, onclick, disabled: gemBusy, ...props });
+    async function run(action, extra, trigger) {
+      if (gemBusy || !account) return;
+      const owner = account.id;
+      gemBusy = true;
+      ov.dataset.pending = '1';
+      view.querySelectorAll('button').forEach(b => b.disabled = true);
+      trigger.setAttribute('aria-busy', 'true');
+      trigger.replaceChildren(el('i', { class: 'pf-spin' }), gemText('Saving…', '保存中…', '儲存中…'));
+      try {
+        const result = await api({ action, ...extra }, window.AbortSignal?.timeout?.(20000));
+        if (account?.id !== owner) return;
+        if (action === 'gemCheckout') {
+          if (new URL(result.url).origin !== 'https://checkout.stripe.com') throw Error('Invalid Checkout URL');
+          location.assign(result.url);
+          return;
+        }
+        account = result.account;
+        notice = action === 'gemBuy' ? gemText('Unlocked. Tap Use to equip.', '已解锁，点击使用。', '已解鎖，點擊使用。') : '';
+        renderChip();
+      } catch (error) {
+        notice = error.message;
+        await refreshAccount();
+      } finally {
+        gemBusy = false;
+        delete ov.dataset.pending;
+        selected = '';
+        if (ov.isConnected) draw();
+      }
+    }
+    function draw() {
+      const price = shop.prices[kind], names = gemNames();
+      const list = el('div', { class: 'pf-immortals' });
+      const packs = el('div', { class: 'pf-packs' });
+      const top = el('div', { class: 'pf-gem-wallet' },
+        el('b', { text: balance() }), el('span', { text: money(100) + ' = 100 ' + gemsLabel() }));
+      const status = el('p', { role: 'status', class: 'pf-gem-status', text: notice });
+      for (const key of shop.finishes) {
+        const own = account?.owned[kind]?.includes(key), using = account?.eq[kind] === key;
+        const text = using ? gemText('In use', '使用中') : own ? gemText('Use', '使用') : '💎 ' + price;
+        const pick = button(text, e => {
+          if (own) return run('equip', { kind, key }, e.currentTarget);
+          selected = key; notice = ''; draw();
+          view.querySelector('.pf-gem-confirm')?.scrollIntoView({ block: 'nearest' });
+        }, { disabled: using, 'aria-pressed': String(selected === key) });
+        list.append(el('div', { class: 'pf-immortal' }, designPreview(kind, key), el('b', { text: names[key] }), pick));
+      }
+      const confirm = el('div', { class: 'pf-gem-confirm' });
+      if (selected) {
+        confirm.append(el('b', { text: names[selected] + ' · ' + label(kind) }));
+        if (account && account.gems >= price) confirm.append(
+          button(gemText('Confirm', '确认', '確認') + ' · 💎 ' + price, e => run('gemBuy', { kind, key: selected }, e.currentTarget)),
+          button(gemText('Cancel', '取消'), () => { selected = ''; draw(); }));
+        else if (account) confirm.append(el('span', { text: gemText('Need ', '还需 ', '還需 ') + (price - (account.gems || 0)) + ' ' + gemsLabel() }));
+      }
+      for (const amount of shop.packs) {
+        const pack = button('', e => run('gemCheckout', { amount, path: location.pathname }, e.currentTarget),
+          { disabled: !shop.enabled || !account });
+        pack.append(el('b', { text: '💎 ' + amount }), el('span', { text: money(amount) }));
+        packs.append(pack);
+      }
+      view.replaceChildren(top,
+        el('div', { class: 'pf-gem-tabs' }, ...['deck', 'table'].map(k => button(label(k), () => {
+          kind = k; selected = ''; notice = ''; draw();
+        }, { 'aria-pressed': String(kind === k) }))),
+        el('small', { text: kind === 'deck' ? gemText('Crown Clash · Others see your deck design.', '王冠对决 · 所有人都能看到你的卡牌外观。', '王冠對決 · 所有人都能看到你的卡牌外觀。') :
+          gemText('Crown Clash · Only you see your table.', '王冠对决 · 仅你能看到牌桌。', '王冠對決 · 僅你能看到牌桌。') }),
+        list, confirm, status,
+        el('b', { text: gemText('Get Gems', '购买宝石', '購買寶石') + (shop.test ? ' · TEST' : '') }), packs,
+        el('small', { text: shop.enabled ? gemText('Stripe Checkout · Cosmetics only. No cash value.', 'Stripe 支付 · 仅限装饰，无法提现。', 'Stripe 支付 · 僅限裝飾，無法提現。') :
+          gemText('Gem purchases are not available yet.', '宝石购买暂未开放。', '寶石購買暫未開放。') }), terms);
+      if (!account) view.append(button(gemText('Sign in', '登录', '登入'), openLogin));
+    }
+    draw();
+  }
+  async function gemReturn() {
+    const match = /^#gems=(cancel|cs_(?:test|live)_[a-zA-Z0-9]{1,200})$/.exec(location.hash);
+    if (!match) return;
+    history.replaceState(history.state, '', location.pathname + location.search);
+    if (match[1] === 'cancel') return openGems(gemText('Checkout cancelled.', '已取消支付。'));
+    try {
+      const result = await api({ action: 'gemConfirm', session: match[1] });
+      account = result.account;
+      renderChip();
+      openGems(gemText('Payment confirmed. Balance updated.', '支付成功，余额已更新。', '支付成功，餘額已更新。'));
+    } catch {
+      openGems(gemText('Payment not confirmed yet. Check your balance before trying again.', '尚未确认支付，请先查看余额。', '尚未確認支付，請先查看餘額。'));
+    }
+  }
+
   let shopTab = 'av';
   let shopPending = null;
   function markShopPending() {
@@ -408,7 +531,7 @@
       for (const [k, price] of Object.entries(c.gift).sort((x, y) => x[1] - y[1])) { const left = w.gifts[k] || 0;
         items.push(card(window.AvatarArt.gift(k,48), cap(k), left ? `${left} left` : `Pack of ${c.uses}`, buy(k, price))); }
     }
-    const ov = modal('Shop', el('p', { class: 'pf-wp' }, '🏆 ', el('b', { text: String(w.pts) }), ' WP', st?.social && !w.account ? el('small', { text: ' · guest WP stay in this room only' }) : null), tabs, designs ? el('small', { text: shopTab === 'deck' ? 'Crown Clash · Everyone sees this design on your cards only.' : 'Crown Clash · Only you see your table design.' }) : null, el('div', { class: designs ? 'pf-grid pf-designs' : 'pf-grid' }, ...items));
+    const ov = modal('Shop', el('p', { class: 'pf-wp' }, '🏆 ', el('b', { text: String(w.pts) }), ' WP', st?.social && !w.account ? el('small', { text: ' · guest WP stay in this room only' }) : null), gemLink(), tabs, designs ? el('small', { text: shopTab === 'deck' ? 'Crown Clash · Everyone sees this design on your cards only.' : 'Crown Clash · Only you see your table design.' }) : null, el('div', { class: designs ? 'pf-grid pf-designs' : 'pf-grid' }, ...items));
     ov.dataset.shop = '1'; if (shopPending) markShopPending(); const g = ov.querySelector('.pf-grid'); if (keep) g.scrollTop = scroll;
   }
 
@@ -687,10 +810,11 @@
   function guestOnly(node, room = false) {node.dataset.guestOnly = room ? 'room' : 'landing';return node;}
   const needsRecovery = () => !account || !accountSeat;
   function renderChip() {
+    document.querySelectorAll('.pf-gem-count').forEach(n => n.textContent = balance());
     updateRecoveryVisibility(); document.getElementById('pf-chip')?.remove(); renderDock();
     window.dispatchEvent(new Event('platform-account-change'));
   }
-  window.Platform = { designTiers, designPreview, previewAvatar, previewButton, openLogin, openShop, shopButton, settingsButton, botControls, optimisticBot, isPendingBot, pendingAvatar, headerNav, dealOptions, roomBar, roomSeats, clearRoom, guestOnly, needsRecovery, account: () => account, accountReady: () => !!config, refreshAccount, avatar, toast };
+  window.Platform = { gemLink, gemNames, designTiers, designPreview, previewAvatar, previewButton, openLogin, openShop, shopButton, settingsButton, botControls, optimisticBot, isPendingBot, pendingAvatar, headerNav, dealOptions, roomBar, roomSeats, clearRoom, guestOnly, needsRecovery, account: () => account, accountReady: () => !!config, refreshAccount, avatar, toast };
   // Signed in: pre-fill each game's "Your name" box with the account nickname (only when empty, never over what the player typed).
   const NAME_BOXES = '#gh-name, #lt-name, #gc-name, #player-name, #tk-name';
   function fillNames() {
@@ -711,12 +835,12 @@
       if (!response.ok) throw Error('Account unavailable');
       const j = await response.json();
       if (read !== accountRead || previous !== account) return;
-      config = { ...j.config, catalog: j.catalog, dailyCap: j.dailyCap };
+      config = { ...j.config, gems: j.gems, catalog: j.catalog, dailyCap: j.dailyCap };
       account = j.account;
     } catch { config ||= { enabled: false }; }
     renderChip();
   }
-  refreshAccount();
+  refreshAccount().then(gemReturn);
   document.addEventListener('click', (e) => { if (tray && !e.composedPath().some((n) => n.matches?.('.pf-tray, #pf-dock'))) closeTray(); });
   document.addEventListener('keydown', (e) => {
     if(e.key==='Escape') {closeTray();if(overlay){e.preventDefault();e.stopImmediatePropagation();dismissModal();}}

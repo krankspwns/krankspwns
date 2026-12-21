@@ -195,6 +195,9 @@ function openAvatarPicker(current, onPick, curAcc = '') {
       parts.push(w.owned.bd.length ? grid([['', t('accNone')], ...w.owned.bd.map((k) => [k, t('bd_' + k)])], bd, setMyBd, (k) => avatarEl(cur, 44, '', acc, k)) : empty.cloneNode(true));
       for (const kind of ['table', 'deck']) {
         const available = designOptions(kind).filter(d => d.own);
+        for (const [key, name] of Object.entries(Platform.gemNames())) {
+          if (w.owned[kind]?.includes(key)) available.push({ key, name, using: w.eq?.[kind] === key });
+        }
         parts.push(head(t(kind === 'table' ? 'shopTables' : 'shopDecks'), available.length),
           el('div', { class: 'accgrid designpick' }, ...available.map(({ key, name, using }) =>
             el('button', { type: 'button', class: 'accpick' + (using ? ' on' : ''), 'aria-pressed': String(using),

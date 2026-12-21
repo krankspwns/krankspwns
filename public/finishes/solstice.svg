@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+ <defs>
+  <linearGradient id="g" x2="0" y2="1"><stop stop-color="#fffce1"/><stop offset=".5" stop-color="#ffd671"/><stop offset="1" stop-color="#ea7130"/></linearGradient>
+  <radialGradient id="r"><stop stop-color="#fff7b2"/><stop offset=".42" stop-color="#ff982b"/><stop offset="1" stop-color="#bc1a46"/></radialGradient>
+  <g id="ray"><path d="M60 1 68 29 60 40 52 29Z" fill="url(#g)"/><path d="M60 10V37L55 29Z" fill="#ab3536"/><path d="M71 30 78 14 78 35Z" fill="#ffbb5d"/><circle cx="72" cy="16" r="1.7" fill="#fff2bd"/></g>
+  <g id="q"><use href="#ray"/><use href="#ray" transform="rotate(45 60 60)"/></g>
+ </defs>
+ <circle cx="60" cy="60" r="44" stroke="#fa6" stroke-width="1.4" fill="#5c0a3a"/>
+ <use href="#q"/><use href="#q" transform="rotate(90 60 60)"/><use href="#q" transform="rotate(180 60 60)"/><use href="#q" transform="rotate(270 60 60)"/>
+ <circle cx="60" cy="60" r="29" fill="url(#r)" stroke="url(#g)" stroke-width="4"/>
+ <path fill="#661333" d="M36 60Q60 32 84 60Q60 88 36 60Z"/><path d="M60 42 70 60 60 78 50 60Z" fill="url(#g)"/><path d="M60 49 64 60 60 71 56 60Z" fill="#a82735"/>
+</svg>

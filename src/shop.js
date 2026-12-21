@@ -133,7 +133,7 @@ function renderShop() {
   const oldChip = ov.querySelector('.wpchip');   // kept across redraws so a roll in progress isn't cut short
   ov.replaceChildren(el('div', { class: 'guide setbox shopbox' + (keep ? ' still' : ''), role: 'dialog', 'aria-modal': 'true' },
     el('div', { class: 'ghead shophead' }, el('div', { class: 'gtitle' }, el('b', {}, shopIcon(18)), t('shopTitle')), el('span', { class: 'wpchip', title: t('shopPtsHint') }, icon('trophy', 14), el('span', { class: 'wpplain' }, t('wpN', { n: w.pts }))   /* plain text: the rolling digits could vanish on some browsers (Brave and Safari on iPhone) */), el('button', { class: 'ghost gx', 'aria-label': t('gClose'), onclick: ov.close }, icon('x', 16))),
-    el('div', { class: 'gscroll shopscroll' }, tabs, el('p', { class: 'shopnote' }, note), el('div', { class: 'shopgrid' + (shopTab === 'av' ? ' shopavatars' : designs ? ' shopdesigns' : '') }, ...items)),
+    el('div', { class: 'gscroll shopscroll' }, tabs, Platform.gemLink(ov.close), el('p', { class: 'shopnote' }, note), el('div', { class: 'shopgrid' + (shopTab === 'av' ? ' shopavatars' : designs ? ' shopdesigns' : '') }, ...items)),
     el('div', { class: 'gfoot' }, jumps, el('button', { onclick: ov.close }, t('qrClose')))));
   ov.querySelector('.shopscroll').scrollTop = top;
   if (oldChip) { const nc = ov.querySelector('.wpchip'); if (nc) nc.replaceWith(oldChip); }

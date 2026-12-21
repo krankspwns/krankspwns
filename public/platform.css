@@ -485,3 +485,62 @@ html.pf-transferring:has(.pf-transfer-done) body{visibility:visible}
 @media(max-width:370px) {
   .pf-grid.pf-designs { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
+
+/* Immortal matching sets. The same surfaces are used on the felt and on players' cards. */
+[data-cc-table=solstice],[data-cc-deck=solstice] {
+  --crest:url('/finishes/solstice.svg'); --rail:#ffcf74; --paper:#ffebc6;
+  --cloth:repeating-conic-gradient(from 0deg,#ffbb5712 0deg 5deg,transparent 6deg 15deg),
+    radial-gradient(ellipse,#bd402b,#751531 49%,#2b091a 90%);
+}
+[data-cc-table=seraph],[data-cc-deck=seraph] {
+  --crest:url('/finishes/seraph.svg'); --rail:#ffda9c; --paper:#f7dfff;
+  --cloth:radial-gradient(circle,#ffe6ff99 0 .8px,transparent 1.5px) 0 0/21px 27px,
+    repeating-radial-gradient(ellipse at center,#ffd0fa14 0 1px,transparent 2px 14px),
+    radial-gradient(ellipse,#b269e5,#603194 52%,#201541);
+}
+[data-cc-table=leviathan],[data-cc-deck=leviathan] {
+  --crest:url('/finishes/leviathan.svg'); --rail:#64feda; --paper:#cefaf3;
+  --cloth:radial-gradient(ellipse at 50% 0,transparent 58%,#68ffda22 61%,transparent 66%) 0 0/23px 15px,
+    radial-gradient(ellipse,#0e8780,#083b56 55%,#07122f);
+}
+.pf-box button.pf-gem-link:not(.pf-x):not(.pf-apple),.shopbox button.pf-gem-link {
+  width:100%;display:flex;gap:9px;align-items:center;justify-content:space-between;padding:8px 13px;
+  min-height:42px;border-radius:12px;border:1px solid #9970eeaa;background:linear-gradient(115deg,#533481,#271c4d 55%,#163659);
+  color:#f6e9ff;font-weight:700;font-size:14px;line-height:1.15;
+}
+.shopbox .pf-gem-link {margin-bottom:10px}
+.pf-gem-link strong {letter-spacing:1.4px;text-transform:uppercase;font-size:11px;color:#ffe1ad}
+.pf-gem-count {margin-left:auto;color:#beedff}
+.pf-gems .pf-box {background:radial-gradient(ellipse at 50% -20%,#513581,#14152d 65%);border-color:#ac81fb80}
+.pf-gems .pf-head h2 {font-size:23px;color:#ffe6be;letter-spacing:1px}
+.pf-gem-view {display:grid;gap:12px;min-width:0}
+.pf-gem-view small {color:#c6c5e6;font-size:12px}
+.pf-gem-view button:focus-visible {outline:2px solid #ffc964;outline-offset:2px}
+.pf-gem-wallet {display:flex;flex-wrap:wrap;gap:5px;align-items:center;justify-content:space-between;background:#120c29a8;padding:11px;border:1px solid #b17bfe52;border-radius:12px}
+.pf-gem-wallet b {color:#b5f4ff;font-size:18px}
+.pf-gem-wallet span {font-size:13px;color:#ede2ff}
+.pf-gem-tabs,.pf-immortals,.pf-packs {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pf-gem-tabs {grid-template-columns:1fr 1fr}
+.pf-box .pf-gem-view button:not(.pf-x):not(.pf-apple) {padding:5px 2px;gap:4px;font-size:13px;background:#312e51;border:1px solid #ffffff1a}
+.pf-box .pf-gem-view button[aria-pressed=true]:not(.pf-x):not(.pf-apple),.pf-box .pf-gem-confirm button:first-of-type {background:#8058db;border-color:#c5a7ff}
+.pf-immortal {display:grid;gap:8px;min-width:0;padding:12px 6px 6px;background:linear-gradient(#ffffff12,#ffffff06);border:1px solid #f8d99e4f;border-radius:14px;text-align:center;font-size:13px}
+.pf-immortal:has([aria-pressed=true]) {border-color:#ffdb91}
+.pf-immortal b {color:#ffe5ae}
+.pf-immortal .cc-swatch {margin:auto}
+.pf-gem-confirm {display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px}
+.pf-gem-confirm b {flex:auto}
+.pf-gem-confirm button {min-width:28%}
+.pf-gem-status {margin:0;font-size:13px;color:#ffe5ae}
+.pf-gem-confirm:empty,.pf-gem-status:empty {display:none}
+.pf-packs button {flex-direction:column;min-height:65px}
+.pf-packs button b {color:#b8ecff}
+.pf-packs button:disabled {opacity:.68}
+.pf-gem-view .pf-spin {width:14px;height:14px;border-width:2px}
+@media(max-width:390px) {
+  .pf-gems .pf-box {padding:12px}
+  .pf-immortals,.pf-packs {gap:4px}
+  .pf-immortal {font-size:12px;padding-inline:3px}
+  .pf-immortal .cc-swatch[data-cc-deck] {transform:scale(.85)}
+}
+
+.pf-gem-view a {color:#cdbaff;font-size:12px;justify-self:start}
