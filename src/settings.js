@@ -218,12 +218,12 @@ function openAvatarPicker(current, onPick, curAcc = '') {
 function setMyBd(k) {
   const me = st && st.players.find((q) => q.id === st.meId);
   if (me) { me.bd = k; render(); }
-  act('avatar', { bd: k });
+  return act('avatar', { bd: k });
 }
 function setMyAcc(k) {
   const me = st && st.players.find((q) => q.id === st.meId);
   if (me) { me.acc = k; render(); }
-  act('avatar', { acc: k });
+  return act('avatar', { acc: k });
 }
 
 // the how-to-play button's full-colour icon: an open book

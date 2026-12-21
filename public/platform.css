@@ -36,6 +36,8 @@ body.pf-lock{overflow:hidden}
 .pf-x{width:36px;height:36px;border-radius:50%;border:0;background:rgba(255,255,255,.1);color:#fff;cursor:pointer}
 .pf-box button:not(.pf-x):not(.pf-apple){min-height:44px;padding:0 14px;border-radius:12px;border:0;background:#7c5cff;color:#fff;font-weight:700;cursor:pointer}
 .pf-box button:disabled{opacity:.4;cursor:not-allowed}
+.pf-box .pf-item button[aria-busy=true]:disabled{opacity:1;cursor:progress;padding-inline:2px;gap:4px;font-size:12px}
+.pf-item button .pf-spin{flex:none;width:14px;height:14px;border-width:2px}
 .pf-box .pf-ghost{background:rgba(255,255,255,.1)}.pf-box .pf-danger{background:#b3261e}
 .pf-box input[type=text]{flex:1;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:#0d0f22;color:#fff}
 .pf-note,.pf-fine{margin:0;opacity:.85}.pf-fine{font-size:12px;opacity:.65}.pf-fine a,.pf-note a,.pf-check a{color:#9bc1ff}

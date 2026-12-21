@@ -15,7 +15,7 @@
   const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1).replace(/([a-z])([A-Z])/g, '$1 $2');
 
   let accountSeat = false, roomClosed = false;
-  let account = null, config = null, seat = null, st = null, seenFeed = null, seenAward = null, busy = false;
+  let account = null, config = null, seat = null, st = null, seenFeed = null, seenAward = null;
   const real = window.fetch.bind(window);
   const uid = () => (crypto.randomUUID ? crypto.randomUUID().replace(/-/g, '') : String(Math.random()).slice(2) + Date.now());
 
@@ -25,8 +25,8 @@
     for (const c of kids.flat()) if (c !== null && c !== undefined && c !== false) n.append(c);
     return n;
   }
-  async function api(body) {
-    const r = await real(API, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'x-kp': '1' }, body: JSON.stringify({ requestId: uid(), ...body }) });
+  async function api(body, signal) {
+    const r = await real(API, { method: 'POST', signal, credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'x-kp': '1' }, body: JSON.stringify({ requestId: uid(), ...body }) });
     const j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(Error(j.error || 'Please try again.'), { status: r.status, needConsent: j.needConsent }); return j;
   }
   const sfx = (n) => window.GameAudio?.sfx(n);
@@ -340,14 +340,31 @@
     return el('span', { class: 'cc-swatch', ['data-cc-' + kind]: key, 'aria-hidden': 'true' });
   }
   let shopTab = 'av';
-  async function shopAct(action, extra) {
-    if (busy) return; busy = true;
+  let shopPending = null;
+  function markShopPending() {
+    for (const button of overlay?.querySelectorAll('.pf-item > button[data-item]') || []) {
+      button.disabled = true;
+      if (button.dataset.item === shopPending) {
+        button.setAttribute('aria-busy', 'true');
+        button.replaceChildren(el('i', { class: 'pf-spin', 'aria-hidden': 'true' }), el('span', { role: 'status', text: 'Saving…' }));
+      }
+    }
+  }
+  async function shopAct(action, extra, item) {
+    if (shopPending) return;
+    shopPending = item;
+    markShopPending();
     try {
-      if (st?.social && seat) { const r = await roomAct(action, extra); if (!r) throw Error('Please try again.'); }
-      else if (account) account = (await api({ action, ...extra })).account;
+      const signal = action === 'equip' ? window.AbortSignal?.timeout?.(10000) : undefined;
+      if (st?.social && seat) { const r = await roomAct(action, extra, signal); if (!r) throw Error('Please try again.'); }
+      else if (account) account = (await api({ action, ...extra }, signal)).account;
       else throw Error('Join a room or sign in first.');
-      sfx(action === 'buy' ? 'coin' : 'pop'); renderChip(); if (overlay?.dataset.shop) openShop(true);
-    } catch (e) { toast(e.message, '⚠️'); sfx('error'); } finally { busy = false; }
+      sfx(action === 'buy' ? 'coin' : 'pop'); renderChip();
+    } catch (e) { toast(e.message, '⚠️'); sfx('error'); }
+    finally {
+      shopPending = null;
+      if (overlay?.dataset.shop) openShop(true);
+    }
   }
   function openShop(keep, tab) {
     if (tab) shopTab = tab;
@@ -357,7 +374,15 @@
     const tabs = el('div', { class: 'pf-tabs', role: 'tablist' }, ...Object.keys(KIND_NAME).map((k) => el('button', { type: 'button', role: 'tab', class: k === shopTab ? 'on' : '', 'aria-selected': String(k === shopTab), onclick: () => { shopTab = k; openShop(); }, text: KIND_NAME[k] })));
     const items = [];
     const card = (pre, name, sub, btn) => el('div', { class: 'pf-item' }, el('div', { class: 'pf-pre' }, pre), el('b', { text: name }), el('small', { text: sub }), btn);
+    const actionButton = (key, text, disabled, action, target = key) => {
+      const kind = shopTab, item = kind + ':' + key;
+      return el('button', { type: 'button', 'data-item': item, disabled,
+        class: action === 'equip' && (kind === 'bd' || kind === 'acc') ? 'pf-ghost' : '',
+        onclick: () => shopAct(action, { kind, key: target }, item), text });
+    };
     const eq = w.eq || {};
+    const useAvatar = k => actionButton(k, eq.av === k ? 'In use' : 'Use', eq.av === k, 'equip');
+    const buy = (k, price) => actionButton(k, 'Buy · ' + price, w.pts < price, 'buy');
     const designs = shopTab === 'table' || shopTab === 'deck';
     if (designs) {
       const kind = shopTab;
@@ -367,33 +392,30 @@
         astral: 'Celestial', eclipse: 'Eclipse', sovereign: 'Sovereign' };
       for (const [key, price] of Object.entries({ '': 0, ...c[kind] })) {
         const own = !price || w.owned[kind]?.includes(key), using = (eq[kind] || '') === key;
-        items.push(card(designPreview(kind, key), names[key], cap(designTiers[key]), el('button', {
-          type: 'button', disabled: using || (!own && w.pts < price),
-          onclick: () => shopAct(own ? 'equip' : 'buy', { kind, key }),
-          text: using ? 'In use' : own ? 'Use' : 'Buy · ' + price + ' WP',
-        })));
+        items.push(card(designPreview(kind, key), names[key], cap(designTiers[key]), actionButton(key,
+          using ? 'In use' : own ? 'Use' : 'Buy · ' + price + ' WP', using || (!own && w.pts < price), own ? 'equip' : 'buy')));
       }
     } else if (shopTab === 'av') {
-      for (const k of c.avatars || window.AvatarArt.free) items.push(card(previewButton(avatar(k, eq.bd, '', 48), k), cap(k), 'Free', el('button', { type: 'button', disabled: eq.av === k || undefined, onclick: () => shopAct('equip', { kind: 'av', key: k }), text: eq.av === k ? 'In use' : 'Use' })));
+      for (const k of c.avatars || window.AvatarArt.free) items.push(card(previewButton(avatar(k, eq.bd, '', 48), k), cap(k), 'Free', useAvatar(k)));
       for (const [k, price] of Object.entries(c.av).sort((x, y) => x[1] - y[1])) { const own = w.owned.av.includes(k);
-        items.push(card(previewButton(avatar(k, eq.bd, '', 48), k), cap(k), own ? 'Owned' : price + ' WP', own ? el('button', { type: 'button', disabled: eq.av === k || undefined, onclick: () => shopAct('equip', { kind: 'av', key: k }), text: eq.av === k ? 'In use' : 'Use' }) : el('button', { type: 'button', disabled: w.pts < price || undefined, onclick: () => shopAct('buy', { kind: 'av', key: k }), text: 'Buy · ' + price }))); }
+        items.push(card(previewButton(avatar(k, eq.bd, '', 48), k), cap(k), own ? 'Owned' : price + ' WP', own ? useAvatar(k) : buy(k, price))); }
     } else if (shopTab === 'bd' || shopTab === 'acc') {
       const kind = shopTab, cur = eq[kind];
       for (const [k, price] of Object.entries(c[kind]).sort((x, y) => x[1] - y[1])) { const own = w.owned[kind].includes(k);
         const pre = kind === 'bd' ? avatar(eq.av || 'cat', k, eq.acc, 48) : previewButton(avatar(eq.av || 'cat', eq.bd, k, 48), eq.av || 'cat', k);
-        items.push(card(pre, cap(k), own ? (cur === k ? 'Wearing' : 'Owned') : price + ' WP', own ? el('button', { type: 'button', class: 'pf-ghost', onclick: () => shopAct('equip', { kind, key: cur === k ? '' : k }), text: cur === k ? 'Take off' : 'Wear' }) : el('button', { type: 'button', disabled: w.pts < price || undefined, onclick: () => shopAct('buy', { kind, key: k }), text: 'Buy · ' + price }))); }
+        items.push(card(pre, cap(k), own ? (cur === k ? 'Wearing' : 'Owned') : price + ' WP', own ? actionButton(k, cur === k ? 'Take off' : 'Wear', false, 'equip', cur === k ? '' : k) : buy(k, price))); }
     } else {
       for (const [k, price] of Object.entries(c.gift).sort((x, y) => x[1] - y[1])) { const left = w.gifts[k] || 0;
-        items.push(card(window.AvatarArt.gift(k,48), cap(k), left ? `${left} left` : `Pack of ${c.uses}`, el('button', { type: 'button', disabled: w.pts < price || undefined, onclick: () => shopAct('buy', { kind: 'gift', key: k }), text: 'Buy · ' + price }))); }
+        items.push(card(window.AvatarArt.gift(k,48), cap(k), left ? `${left} left` : `Pack of ${c.uses}`, buy(k, price))); }
     }
     const ov = modal('Shop', el('p', { class: 'pf-wp' }, '🏆 ', el('b', { text: String(w.pts) }), ' WP', st?.social && !w.account ? el('small', { text: ' · guest WP stay in this room only' }) : null), tabs, designs ? el('small', { text: shopTab === 'deck' ? 'Crown Clash · Everyone sees this design on your cards only.' : 'Crown Clash · Only you see your table design.' }) : null, el('div', { class: designs ? 'pf-grid pf-designs' : 'pf-grid' }, ...items));
-    ov.dataset.shop = '1'; const g = ov.querySelector('.pf-grid'); if (keep) g.scrollTop = scroll;
+    ov.dataset.shop = '1'; if (shopPending) markShopPending(); const g = ov.querySelector('.pf-grid'); if (keep) g.scrollTop = scroll;
   }
 
   // ---------- table: reactions, gifts, players ----------
-  async function roomAct(action, extra = {}) {
+  async function roomAct(action, extra = {}, signal) {
     if (!seat || !st) return null;
-    const r = await real(seat.api, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, ...extra, code: seat.code, pid: seat.pid, tok: seat.tok, match: st.match, requestId: uid() }) });
+    const r = await real(seat.api, { method: 'POST', signal, credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, ...extra, code: seat.code, pid: seat.pid, tok: seat.tok, match: st.match, requestId: uid() }) });
     const j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(Error(j.error || 'Please try again.'), { status: r.status });
     observe(seat.api, { action, pid: seat.pid, tok: seat.tok }, j); return j;
   }

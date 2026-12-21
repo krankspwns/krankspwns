@@ -882,7 +882,11 @@ async function handle(action, b, query, ctx = {}) {
   }
   need(me && tokenOk(me, ctx.tok), 404, 'You are not in this room');
   const accountId = acctOf(room, pid);
-  const lookChanged = accountId && applyAccount(room, me, await P.getUser(accountId));
+  // Use the grant-checked snapshot for inventory too. The equip write rechecks the epoch atomically.
+  const user = accountId && (action === 'avatar'
+    ? await P.assertRoomGrant(accountId, room.accountEpoch?.[pid] || 0)
+    : await P.getUser(accountId));
+  const lookChanged = accountId && applyAccount(room, me, user);
   if (b.requestId) {
     const prior = (room.requests && room.requests[pid] || []).find((r) => r.id === b.requestId);
     if (prior) {
@@ -890,7 +894,7 @@ async function handle(action, b, query, ctx = {}) {
       return viewFor(room, pid, cnOf);
     }
   }
-  if (acctOf(room, pid) && ['buy', 'throw', 'avatar', 'predict'].includes(action)) await P.assertRoomGrant(acctOf(room, pid), room.accountEpoch?.[pid] || 0);
+  if (acctOf(room, pid) && ['buy', 'throw', 'predict'].includes(action)) await P.assertRoomGrant(acctOf(room, pid), room.accountEpoch?.[pid] || 0);
   await touchPresence(code, pid);
   const botsChanged=tickBots(room);
   // A change in the account shop must reach other seats, even on an otherwise idle table.

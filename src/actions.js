@@ -102,6 +102,7 @@ function act(action, extra = {}) {
       if (!dragging) render();
       hideBusy();
     });
+  return queue;
 }
 
 // a full-screen "working…" layer for actions the server has to finish before anything can be shown

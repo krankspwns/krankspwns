@@ -151,7 +151,32 @@ test('Crown Clash buys, equips and resets a deck without changing the felt', asy
   }
   const wave = shop.locator('.shopitem').filter({ hasText: 'Azure Tide' });
   await wave.getByRole('button', { name: /Buy/ }).tap();
-  await wave.getByRole('button', { name: 'Use', exact: true }).tap();
+  // Hold the first equip, then reject it. Preview immediately and restore Classic on failure.
+  let release;
+  const hold = new Promise(resolve => { release = resolve; });
+  let attempts = 0;
+  await page.route('**/api/game', async route => {
+    if (route.request().postDataJSON()?.action === 'avatar' && ++attempts === 1) {
+      await hold;
+      return route.fulfill({ status: 403, json: { error: 'Could not save deck' } });
+    }
+    await route.continue();
+  });
+  const use = wave.getByRole('button', { name: 'Use', exact: true });
+  await use.tap();
+  const saving = wave.locator('button[aria-busy=true]');
+  await expect(saving).toBeDisabled();
+  await expect(saving).toHaveText('Saving…');
+  await expect(saving.locator('.spin')).toBeVisible();
+  expect(await page.evaluate(() => cardEl('AS').dataset.ccDeck)).toBe('tide');
+  await shop.getByRole('tab', { name: 'Tables' }).tap();
+  await shop.getByRole('tab', { name: 'Cards' }).tap();
+  await expect(saving).toBeDisabled();
+  release();
+  await expect(use).toBeEnabled();
+  await expect(page.locator('.toast.shop-error')).toHaveText('Could not save deck');
+  expect(await page.evaluate(() => cardEl('AS').dataset.ccDeck)).toBeUndefined();
+  await use.tap();
   await expect(wave.getByRole('button', { name: 'In use' })).toBeDisabled();
   await page.reload();
   await page.locator('#shopBtn').tap();

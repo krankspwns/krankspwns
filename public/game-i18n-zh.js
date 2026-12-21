@@ -314,6 +314,7 @@ window.GAME_I18N_REGISTER("zh",{
     "Free": "免费",
     "Owned": "已拥有",
     "In use": "使用中",
+    "Saving…":"保存中…",
     "Use": "使用",
     "Wear": "佩戴",
     "Wearing": "佩戴中",

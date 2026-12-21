@@ -202,10 +202,15 @@ test('Crown Clash shows account cosmetics on create and invite forms and restore
     owned:{av:['samurai'],bd:['gold'],acc:['crown']}, gifts:{} };
   let release;
   const loaded = new Promise(resolve => { release = resolve; });
+  let confirmSave;
+  const save = new Promise(resolve => { confirmSave = resolve; });
   await page.route('**/api/platform', async route => {
     await loaded;
     const body = route.request().postDataJSON();
-    if (body?.action === 'equip') account.eq[body.kind] = body.key;
+    if (body?.action === 'equip') {
+      await save;
+      account.eq[body.kind] = body.key;
+    }
     if (body?.action === 'logout') account = null;
     await route.fulfill({json:{config:{enabled:false}, catalog, dailyCap:400, account}});
   });
@@ -222,7 +227,13 @@ test('Crown Clash shows account cosmetics on create and invite forms and restore
   await expect(page.locator('#room-code')).toHaveValue('ABCD');
   await expect(page.locator('#room-code')).toBeFocused();
   await page.locator('.namerow .avbadge').click();
-  await page.locator('.pf-item').filter({has:page.getByText('Panda',{exact:true})}).getByRole('button',{name:'Use',exact:true}).click();
+  const panda = page.locator('.pf-item').filter({has:page.getByText('Panda',{exact:true})});
+  await panda.getByRole('button',{name:'Use',exact:true}).click();
+  await expect(panda.locator('button[aria-busy=true]')).toBeDisabled();
+  await expect(panda.locator('.pf-spin')).toBeVisible();
+  await expect(page.locator('.pf-grid button[data-item]:enabled')).toHaveCount(0);
+  confirmSave();
+  await expect(panda.getByRole('button',{name:'In use'})).toBeDisabled();
   await expect(avatar).toHaveAttribute('data-k', 'panda');
   await page.locator('.pf-x').click();
   expect(await page.evaluate(() => localStorage.getItem('sct-av'))).toBe('fox');

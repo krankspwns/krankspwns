@@ -14,7 +14,7 @@ function el(tag, props = {}, ...kids) {
 // onclick without src is a plain click. shared = visible to the other players.
 function cardEl(id, { owner = st?.meId, up = true, src = null, onclick = null, extra = '', shared = false, as = null, morph = false, prime = false } = {}) {
   // A missing opponent deck means Classic, even if the viewer has a skin.
-  const finish = owner === st?.meId ? st?.wallet?.eq?.deck : st?.players.find(p => p.id === owner)?.deck;
+  const finish = owner === st?.meId ? myFinish('deck') : st?.players.find(p => p.id === owner)?.deck;
   if (id === '?') return el('div', { class: 'card back', ...(finish ? { 'data-cc-deck': finish } : {}) });
   if (id !== 'JK') as = null;
   const face = as || id;   // `as`: the card a joker has turned into once its row is scored

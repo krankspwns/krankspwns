@@ -157,7 +157,7 @@ function setMyAvatar(k) {
   if (!st?.wallet?.account && AVATAR_KEYS.includes(k)) { formAvatar = k; try { localStorage.setItem('sct-av', k); } catch {} }   // only the free animals are remembered for the next room
   const me = st && st.players.find((q) => q.id === st.meId);
   if (me) { me.avatar = k; render(); }   // show it straight away; the server copy follows
-  act('avatar', { avatar: k });
+  return act('avatar', { avatar: k });
 }
 
 

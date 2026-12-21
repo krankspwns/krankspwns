@@ -1,5 +1,33 @@
 // ---- the shop: spend win points on accessories, special avatars and throwable gifts ----
 let shopTab = 'av', shopBusy = null, shopBusyT = null, shopFlash = null, shopBusyN = 0;
+let shopSave = null;
+// Preview a finish while the normal room queue commits it. Never change the confirmed wallet.
+function myFinish(kind) {
+  return shopSave?.owner === session && shopSave?.kind === kind ? shopSave.key : st?.wallet?.eq?.[kind];
+}
+async function saveShopItem(kind, key, item) {
+  if (!session || shopSave?.owner === session || shopBusy) return;
+  const save = { owner: session, kind, key, item };
+  shopSave = save;
+  const finish = kind === 'table' || kind === 'deck';
+  try {
+    if (finish) {
+      const request = act('avatar', { [kind]: key });
+      if (st.phase === 'lobby') renderShop();
+      else render();
+      await request;
+    } else {
+      await ({ av: setMyAvatar, acc: setMyAcc, bd: setMyBd })[kind](key);
+    }
+  } finally {
+    if (shopSave === save) shopSave = null;
+    if (session === save.owner) {
+      if (err) toast(tErr(err), 'shop-error');
+      if (finish && st.phase !== 'lobby' && myFinish(kind) !== key) render();
+      else renderShop();
+    }
+  }
+}
 function designOptions(kind) {
   return Object.entries({ '': 0, ...st.prices?.[kind] }).map(([key, price]) => ({
     key, price, name: t('finish_' + (key || kind)),
@@ -26,14 +54,23 @@ function renderShop() {
     const got = bk === 'gift' ? (w.gifts[bkey] || 0) > shopBusyN : (w.owned[bk] || []).includes(bkey);
     if (got) { shopFlash = shopBusy; shopBusy = null; clearTimeout(shopBusyT); setTimeout(() => { shopFlash = null; renderShop(); }, 900); SND.play('safe'); }
   }
-  const sig = JSON.stringify([lang, shopTab, w, me.avatar, me.acc, me.bd, shopBusy, shopFlash]);
+  const saving = shopSave?.owner === session ? shopSave : null;
+  const sig = JSON.stringify([lang, shopTab, w, me.avatar, me.acc, me.bd, shopBusy, shopFlash, saving?.kind, saving?.item]);
   if (ov.dataset.sig === sig) return;
   const keep = ov.querySelector('.shopscroll'), top = keep ? keep.scrollTop : 0;
   ov.dataset.sig = sig;
   const pr = st.prices;
+  const equip = (kind, key, using, wearable = false) => {
+    const target = wearable && using ? '' : key;
+    const busy = saving?.kind === kind && saving.item === key;
+    const label = wearable ? (using ? 'shopTakeOff' : 'shopWear') : (using ? 'shopInUse' : 'shopUse');
+    return el('button', { type: 'button', class: busy ? 'busy' : 'ghost', 'aria-busy': String(busy),
+      disabled: !!saving || !!shopBusy || (using && !wearable), onclick: () => saveShopItem(kind, target, key) },
+      ...(busy ? [el('i', { class: 'spin sm' }), t('shopSaving')] : [t(label)]));
+  };
   const buy = (kind, key, price, label) => {
     const busy = shopBusy === kind + ':' + key;
-    return el('button', { type: 'button', class: busy ? 'busy' : '', 'aria-busy': String(busy), disabled: busy || !!shopBusy || w.pts < price, title: w.pts < price ? t('shopNeed', { n: price - w.pts }) : '',
+    return el('button', { type: 'button', class: busy ? 'busy' : '', 'aria-busy': String(busy), disabled: !!saving || !!shopBusy || w.pts < price, title: w.pts < price ? t('shopNeed', { n: price - w.pts }) : '',
       onclick: () => { shopBusy = kind + ':' + key; shopBusyN = kind === 'gift' ? (w.gifts[key] || 0) : 0; clearTimeout(shopBusyT); shopBusyT = setTimeout(() => { shopBusy = null; renderShop(); }, 6000); SND.play('ready'); renderShop(); act('buy', { kind, key }); } },
       ...(busy ? [el('i', { class: 'spin sm' }), t('shopBuying')] : [el('span', { class: 'buylbl' }, label || t('shopBuyLbl')), el('span', { class: 'pricepill' }, icon('trophy', 12, 'mono'), String(price))]));
   };
@@ -47,29 +84,28 @@ function renderShop() {
     items = designOptions(kind).map(({ key, price, name, own, using }) => {
       const tier = t('tier_' + Platform.designTiers[key]);
       return card(own, Platform.designPreview(kind, key), name, tier,
-        own ? el('button', { type: 'button', class: 'ghost', disabled: using, onclick: () => act('avatar', { [kind]: key }) },
-          using ? t('shopInUse') : t('shopUse')) : buy(kind, key, price), kind + ':' + key);
+        own ? equip(kind, key, using) : buy(kind, key, price), kind + ':' + key);
     });
   } else if (shopTab === 'acc') {
     note = t('shopAccNote');
     items = Object.keys(pr.acc).sort((a, b) => pr.acc[a] - pr.acc[b]).map((k) => {
       const own = w.owned.acc.includes(k), worn = me.acc === k;
       return card(own, Platform.previewButton(avatarEl(me.avatar, 54, '', k, me.bd), me.avatar, k), t('acc_' + k), own ? (worn ? t('shopWearing') : t('shopOwned')) : t('wpN', { n: pr.acc[k] }),
-        own ? el('button', { type: 'button', class: 'ghost', onclick: () => setMyAcc(worn ? '' : k) }, worn ? t('shopTakeOff') : t('shopWear')) : buy('acc', k, pr.acc[k]), 'acc:' + k);
+        own ? equip('acc', k, worn, true) : buy('acc', k, pr.acc[k]), 'acc:' + k);
     });
   } else if (shopTab === 'bd') {
     note = t('shopBdNote');
     items = [...BORDERS].sort((a, b) => pr.bd[a] - pr.bd[b]).map((k) => {
       const own = w.owned.bd.includes(k), worn = me.bd === k;
       return card(own, avatarEl(me.avatar, 54, '', me.acc, k), t('bd_' + k), own ? (worn ? t('shopWearing') : t('shopOwned')) : t('wpN', { n: pr.bd[k] }),
-        own ? el('button', { type: 'button', class: 'ghost', onclick: () => setMyBd(worn ? '' : k) }, worn ? t('shopTakeOff') : t('shopWear')) : buy('bd', k, pr.bd[k]), 'bd:' + k);
+        own ? equip('bd', k, worn, true) : buy('bd', k, pr.bd[k]), 'bd:' + k);
     });
   } else if (shopTab === 'av') {
     note = t('shopAvNote');
     const avCard = (k) => {
       const free = AVATAR_KEYS.includes(k), own = free || w.owned.av.includes(k), using = me.avatar === k;
       return card(own, Platform.previewButton(avatarEl(k, 58, '', me.acc, me.bd), k, me.acc), t('av_' + k), free ? t('shopFree') : own ? (using ? t('shopInUse') : t('shopOwned')) : t('wpN', { n: pr.av[k] }),
-        own ? el('button', { type: 'button', class: 'ghost', disabled: using, onclick: () => setMyAvatar(k) }, using ? t('shopInUse') : t('shopUse')) : buy('av', k, pr.av[k]), 'av:' + k);
+        own ? equip('av', k, using) : buy('av', k, pr.av[k]), 'av:' + k);
     };
     const byPrice = (keys) => [...keys].sort((a, b) => (pr.av[a] || 0) - (pr.av[b] || 0));   // cheapest first (a stable sort keeps the usual order within a price)
     const section = (label, keys) => {
