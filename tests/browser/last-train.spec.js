@@ -7,6 +7,7 @@ const choose=async(p,title,name)=>{await p.getByRole('button',{name:title,exact:
 const nightTurn=async(p,name)=>{
   await expect(p.locator('#lt-app')).toHaveAttribute('data-night-role',name,{timeout:50000});
   if(p.viewportSize().width>p.viewportSize().height && ['saboteur','brave','medic','inspector'].includes(name)) {
+    if(name==='saboteur'){const s=await read(p);if(s.corridor?.lead && s.corridor.lead!==s.meId)return;}
     await p.locator('.lt-walk .back').click();
   }
 };

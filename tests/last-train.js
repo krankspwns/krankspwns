@@ -23,6 +23,7 @@ function sharedNightTests() {
   const go=(room,who,op,extras={})=>r.corridor(room,who,{op,...extras});
   {
     const room=patrol(),[, ,p,i,b,ally]=room.players;
+    room.round=2;
     for(const who of [p,i,b,ally])go(room,who,'out');
     const seen=who=>r.corridorView(room,who);
     assert.deepEqual(seen(b).team,[{id:ally.id,seat:1}]);
@@ -30,12 +31,12 @@ function sharedNightTests() {
     for(const who of [p,i]) {
       assert.equal(seen(who).team.length,0);
       assert(seen(who).nearby.length);
-      for(const o of seen(who).nearby)assert.deepEqual(Object.keys(o).sort(),['beam','dir','seat']);
+      for(const o of seen(who).nearby)assert.deepEqual(Object.keys(o).sort(),['dir','seat']);
     }
     assert.equal(seen(i).nearby.length,2);
     go(room,b,'hide');assert.equal(seen(i).nearby.length,1);
-    go(room,i,'flash');assert.equal(seen(i).nearby.length,3);
-    rejected(()=>go(room,p,'flash'),409);
+    rejected(()=>go(room,i,'flash'),409);assert.equal(seen(i).nearby.length,1);
+    rejected(()=>go(room,p,'flash'),403);
     go(room,p,'step',{dir:-1});
     rejected(()=>go(room,p,'enter',{targetId:i.id}),403);
     go(room,i,'step',{dir:-1});
@@ -47,11 +48,51 @@ function sharedNightTests() {
     assert.deepEqual(room.night.choices[i.id],{power:'check',targetId:b.id});
     assert.equal(i.reports.length,0);
     rejected(()=>go(room,i,'out'),403);
-    go(room,p,'return');go(room,p,'listen');go(room,p,'listen');
+    go(room,p,'return');rejected(()=>go(room,p,'listen'),409);
     rejected(()=>go(room,p,'peek'),409);
     r.nightChoice(room,ally,{power:'block',targetId:i.id});
     toResponses(room);assert.equal(i.reports.at(-1).type,'check-blocked');
     assert.equal(room.night.attackId,null);
+  }
+  {
+    const room=patrol(),[,,p,i,b,ally]=room.players;
+    rejected(()=>go(room,p,'out'),403);
+    rejected(()=>go(room,i,'search',{dir:0}),403);
+    assert.throws(()=>r.listen(room,p),/device/);
+    const read=()=>r.view(room,p).receiver;
+    assert.deepEqual(read(),{found:false,tried:[],log:[],count:0});
+    go(room,i,'out');
+    const step=(who,dir)=>{room.deadline-=300;go(room,who,'step',{dir});};
+    step(i,1);
+    for(let dir=0;dir<5&&!read().found;dir++)go(room,p,'search',{dir});
+    assert(read().found);assert.equal(read().log.length,0);
+    for(const dir of [1,-1,-1,1,1,-1])step(i,dir);
+    go(room,ally,'out');step(ally,-1);assert.equal(r.corridorView(room,ally).at,6);
+    rejected(()=>go(room,ally,'enter',{targetId:room.players[0].id}),403);
+    step(ally,-1);step(ally,-1);
+    assert.deepEqual(read().log.map(x=>[x.walker,x.dir]),[['A',-1],['A',1],['A',-1],['B',-1]]);
+    assert.equal(read().count,2);assert.equal(r.view(room,b).receiver,null);
+    r.nightChoice(room,ally,{attackId:p.id});
+    toResponses(room);
+    assert.deepEqual(r.corridorView(room,ally).strike,{by:b.id,target:p.id,bomb:false,alreadySeen:false});
+    assert.equal(r.corridorView(room,p).strike,undefined);
+    rejected(()=>go(room,p,'out'),403);
+    r.beginNight(room);r.advance(room);
+    assert.equal(read().found,false);assert.equal(read().log.length,0);
+    assert.equal(r.corridorView(room,b).lead,ally.id);
+    go(room,p,'out');
+  }
+  {
+    const room=patrol(),[guard,medic,p,i,b,ally]=room.players;
+    room.seatOrder=[b.id,p.id,i.id,guard.id,medic.id,ally.id];
+    go(room,p,'search',{dir:room.night.receivers[p.id].spot});
+    r.nightChoice(room,ally,{attackId:i.id});
+    toResponses(room);
+    assert.deepEqual(r.view(room,p).receiver.log,[{walker:'A',dir:1,phase:1}]);
+    assert.equal(r.corridorView(room,b).strike.alreadySeen,false);
+    toMorning(room);
+    assert.deepEqual(room.nightLog.at(-1).footsteps[0].route,[1,2,3]);
+    assert.equal(r.view(room,p).receiver.count,1);
   }
   for(const save of ['none','guard','heal','outvoted']){
     const room=patrol(),[g,m,p,i,b,ally]=room.players;
@@ -75,7 +116,7 @@ function sharedNightTests() {
   }
   {
     const room=patrol(),p=person(room,'passenger');
-    go(room,p,'out');room.deadline-=15100;
+    room.round=2;go(room,p,'out');room.deadline-=15100;
     assert.equal(r.corridorView(room,p).at,0);
     rejected(()=>go(room,p,'out'),409);
   }
@@ -86,7 +127,7 @@ function sharedNightTests() {
     go(room,i,'out');
     go(room,i,'step',{dir:target===p?1:-1});
     rejected(()=>go(room,i,'dust',{targetId:target.id}),403);
-    go(room,target,'out');
+    room.round=2;go(room,target,'out');
     go(room,i,'enter',{targetId:target.id});
     rejected(()=>go(room,i,'dust',{targetId:bl.id}),403);
     go(room,i,'dust',{targetId:target.id});
@@ -110,7 +151,7 @@ function sharedNightTests() {
     const room = crewRoom(['careful', 'brave', 'passenger', 'conductor', 'medic', 'saboteur', 'saboteur']), c = person(room, 'conductor'), b = person(room, 'brave');
     const [s1, s2] = room.players.filter(p => r.group(p) === 'saboteur'), victim = person(room, 'passenger');
     r.nightChoice(room, b, { power: 'cover', targetId: person(room, 'careful').id });
-    for (const s of [s1, s2]) r.nightChoice(room, s, { attackId: victim.id, power: 'walk', walkerId: s1.id }); r.nightChoice(room, s1, { attackId: victim.id }); r.nightChoice(room, s2, { attackId: victim.id });
+    r.nightChoice(room, s1, { attackId: victim.id }); r.nightChoice(room, s2, { attackId: victim.id });
     toResponses(room);
     rejected(() => r.nightChoice(room, c, { power: 'manifest', targetId: c.id }), 400);
     r.nightChoice(room, c, { power: 'manifest', targetId: s1.id });
@@ -119,8 +160,8 @@ function sharedNightTests() {
     r.nightChoice(room2, b2, { power: 'cover', targetId: p2.id }); toResponses(room2);
     r.nightChoice(room2, c2, { power: 'manifest', targetId: b2.id }); assert.equal(c2.reports.at(-1).walked, true);
     const room3 = crewRoom(['careful', 'brave', 'passenger', 'conductor', 'medic', 'forger', 'saboteur']), c3 = person(room3, 'conductor'), f = person(room3, 'forger'), t = person(room3, 'passenger');
-    r.nightChoice(room3, f, { attackId: t.id, power: 'walk', walkerId: f.id }); r.nightChoice(room3, f, { power: 'disguise', targetId: f.id });
-    r.nightChoice(room3, person(room3, 'saboteur'), { attackId: t.id, power: 'walk', walkerId: f.id }); r.nightChoice(room3, person(room3, 'saboteur'), { attackId: t.id });
+    r.nightChoice(room3, f, { attackId: t.id }); r.nightChoice(room3, f, { power: 'disguise', targetId: f.id });
+    r.nightChoice(room3, person(room3, 'saboteur'), { attackId: t.id });
     toResponses(room3); r.nightChoice(room3, c3, { power: 'manifest', targetId: f.id });
     assert.equal(c3.reports.at(-1).walked, false);
   }
@@ -185,7 +226,7 @@ function sharedNightTests() {
     const room = crewRoom(['careful', 'brave', 'passenger', 'conductor', 'medic', 'smuggler', 'saboteur']), sm = person(room, 'smuggler'), c = person(room, 'conductor'), t = person(room, 'passenger');
     // Using the power before choosing a target does not count as choosing Skip.
     r.nightChoice(room, sm, { power: 'smuggle' }); assert.equal(r.view(room, sm).me.teamChoices.find(c => c.id === sm.id).selected, false);
-    for (const s of room.players.filter(p => r.group(p) === 'saboteur')) { r.nightChoice(room, s, { attackId: t.id, power: 'walk', walkerId: sm.id }); r.nightChoice(room, s, { attackId: t.id }); }
+    for (const s of room.players.filter(p => r.group(p) === 'saboteur')) { r.nightChoice(room, s, { attackId: t.id }); }
     toResponses(room);
     r.nightChoice(room, c, { power: 'manifest', targetId: sm.id }); assert.equal(c.reports.at(-1).walked, false);
     toMorning(room); assert.equal(t.alive, false); assert.ok(room.nightLog[0].silentWalk); assert.ok(!room.nightLog[0].footsteps.some(w => w.kind === 'saboteur'));
@@ -400,7 +441,7 @@ function roundFiveTests() {
   }
   {
     // Coin flips: phase 1 only, good travellers only, at most two flips, stop after heads.
-    const room = shared(['passenger','passenger','passenger','brave','inspector','medic','saboteur']); const good = room.players.find(p => p.role === 'passenger'), bad = room.players.find(p => r.group(p) === 'saboteur');
+    const room = shared(['passenger','passenger','passenger','brave','inspector','medic','saboteur']); const good = room.players.find(p => p.role === 'brave'), bad = room.players.find(p => r.group(p) === 'saboteur');
     while (r.nightRole(room) !== 'moves') r.advance(room);
     assert.throws(() => r.listen(room, bad), /Only good/);
     r.listen(room, good); const first = room.night.listen[good.id];
@@ -422,14 +463,15 @@ function roundFiveTests() {
     while (r.nightRole(off) !== 'moves') r.advance(off); r.nightChoice(off, b2, { attackId: off.players.find(p => p !== b2).id }); while (off.phase === 'night') r.advance(off);
     assert.deepEqual(off.nightLog.at(-1).footsteps, []); assert.throws(() => r.listen(off, off.players[0]));
   }
-  for (let i = 0; i < 12; i++) {
-    const room = shared(['passenger','passenger','passenger','passenger','inspector','medic','saboteur','saboteur']); const [a, b] = room.players.filter(p => r.group(p) === 'saboteur'), target = room.players.find(p => r.group(p) !== 'saboteur');
-    while (r.nightRole(room) !== 'moves') r.advance(room);
-    r.nightChoice(room, a, { power: 'walk', walkerId: b.id }); assert.equal(r.view(room, b).me.teamChoices.find(c => c.id === a.id).selected, false); assert.equal(r.view(room, b).me.teamChoices.find(c => c.id === a.id).walkerId, b.id);
-    r.nightChoice(room, a, { attackId: target.id }); r.nightChoice(room, b, { attackId: target.id }); assert.equal(room.night.choices[a.id].walkerId, b.id);
-    if (i % 2) r.nightChoice(room, b, { power: 'walk', walkerId: a.id });
-    while (room.phase === 'night') r.advance(room);
-    const by = room.nightLog.at(-1).footsteps[0].by; if (i % 2) assert.ok([a.id, b.id].includes(by)); else assert.equal(by, b.id);
+  {
+    const room=shared(['passenger','passenger','passenger','passenger','inspector','medic','saboteur','saboteur']);
+    const [a,b]=room.players.slice(-2);
+    rejected(()=>r.nightChoice(room,a,{power:'walk',walkerId:b.id}),403);
+    for(let n=0;n<4;n++){
+      assert.equal(r.corridorView(room,b).lead,n%2?b.id:a.id);
+      r.advance(room);assert(!r.corridorView(room,a).strike);
+      r.beginNight(room);r.advance(room);
+    }
   }
   // A locked door clicks: listening neighbours on either side hear which cabin; others and a blocked lock hear nothing.
   for (const blocked of [false, true]) {
@@ -446,7 +488,7 @@ function roundFiveTests() {
   // Two tails, then rubbing the coin earns exactly one more flip; heads plus a steady ear gives sharp ears,
   // which names the side of a lock click.
   {
-    const room = shared(['careful','passenger','passenger','passenger','inspector','medic','saboteur']), c = person(room,'careful'), order = room.seatOrder, at = order.indexOf(c.id), n = order.length;
+    const room = shared(['careful','brave','trainee','speaker','inspector','medic','saboteur']), c = person(room,'careful'), order = room.seatOrder, at = order.indexOf(c.id), n = order.length;
     const near = [order[(at + 1) % n], order[(at + n - 1) % n]].map(id => room.players.find(p => p.id === id)).find(p => r.group(p) !== 'saboteur'); while (r.nightRole(room) !== 'moves') r.advance(room);
     assert.throws(() => r.earnFlip(room, near), /used up/);
     room.night.listen = { [near.id]: { flips: ['tails', 'tails'], heads: false } };

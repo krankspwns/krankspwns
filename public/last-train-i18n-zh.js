@@ -543,7 +543,14 @@
     'The host can pick a quick journey: shorter nights, mornings and votes, and speaking turns of at most 20 seconds.': '房主可以选择快速旅程：夜晚、早晨和投票都更短，每次发言最多 20 秒。',
     'Two 45-second phases (30 on a Quick Journey). Everyone with a power uses it at the same time, in secret.': '两个 45 秒的阶段（快速旅程为 30 秒）。所有有能力的人同时秘密使用能力。',
   });
+  add({
+    'Saboteurs take turns attacking. Everyone on the team votes. Ties are random. No pick means no attack.': '破坏者轮流袭击，队员各自投票。平票随机，无人选择就不袭击。',
+    'Passengers stay in on night one. Search your cabin each night to track footsteps. Other good roles can flip a coin to listen.': '普通乘客首夜留在房内。每晚搜索房间寻找窃听器，追踪脚步。其他好人可以抛硬币听脚步。',
+    'Your turn. Enter an occupied cabin to lock your vote.': '轮到你了。进入有人的房间就会锁定投票。',
+    'Vote here or scout the aisle. Watch the attack when voting closes.': '在这里投票或探索走廊。投票结束后可观看袭击。',
+  });
   const patterns = [
+    ['Tonight’s attacker · {N0}', '今晚的袭击者 · {0}'],
     ['{N0}’s ghost whispers “{1}” about {N2}.', '{0} 的幽灵低语：“{1}”，关于 {2}。'], ['{N0}’s ghost whispers “{1}”.', '{0} 的幽灵低语：“{1}”。'], ['{N0}’s ghost whispers:', '{0} 的幽灵低语：'],
     ['{N0}’s ghost whispered “{1}” about {N2} to {N3} at dawn.', '{0} 的幽灵在黎明向 {3} 低语“{1}”，关于 {2}。'], ['{N0}’s ghost whispered “{1}” to {N2} at dawn.', '{0} 的幽灵在黎明向 {2} 低语“{1}”。'],
     ['“{0}” about {N1} to {N2}.', '向 {2} 低语“{0}”，关于 {1}。'], ['“{0}” to {N1}.', '向 {1} 低语“{0}”。'], ['Whisper “{0}” To {N1}', '向 {1} 低语“{0}”'], ['About {N0}.', '关于 {0}。'],

@@ -2608,8 +2608,47 @@ button.lt-enter-walk{display:block;margin:6px auto 12px;touch-action:manipulatio
 .lt-walk .notice{left:50%;right:auto;transform:translateX(-50%);font-size:13px;color:#ffdf8c;padding:6px 12px;text-align:center;background:#0b152ae3;border-radius:12px;max-width:46vw}
 .lt-walk .notice.alert{color:#fff;background:#83253ae6}
 .lt-walk .notice:empty{display:none}
-.lt-walk.peek::after{background:radial-gradient(circle,#02051000 0 26%,#060911ea 40%,#03050b 65%)}
-.lt-walk button.lit{box-shadow:0 0 0 6px #ffd56888,0 0 35px #ffcd55;background:#fff4ba}
 .lt-walk .extra[hidden]{display:none}
 .lt-walk .scout{justify-self:start;min-height:48px;border-color:#ffe298;background:linear-gradient(#226471,#133548)}
 .lt-walk .scout[hidden]{display:none}
+
+/* Private night receiver and the team's cutaway replay */
+.lt-radio{position:relative;border:1px solid #c79756;border-radius:16px;color:#ffe7b7;text-align:center;overflow:hidden;background:linear-gradient(125deg,#122c35,#071323);box-shadow:0 6px 24px #03091666;font-size:14px}
+.lt-radio.searching{min-height:225px;background:linear-gradient(#030d20a8,transparent,#030d20b3),url('/last-train/cabin.webp') center/cover}
+.lt-radio strong,.lt-radio em{display:block;font-style:normal;padding:9px 10px;text-shadow:0 2px 4px #000}
+.lt-radio em{font-size:12px;color:#fff}
+.lt-radio.searching em{position:absolute;bottom:0;width:100%}
+.lt-radio.searching button{position:absolute;transform:translate(-50%,-50%);border:1px solid #ffe4a8;border-radius:24px;color:#ffeec2;background:#201523ee;box-shadow:0 0 0 4px #ffb54f36,0 4px 12px #13091a;padding:8px 11px;min-height:40px;font-size:13px;touch-action:manipulation;white-space:nowrap}
+.lt-radio.searching button:disabled{opacity:.48;box-shadow:none}
+.lt-radio [data-spot="0"]{left:20%;top:32%}
+.lt-radio [data-spot="1"]{left:69%;top:25%}
+.lt-radio [data-spot="2"]{left:46%;top:52%}
+.lt-radio [data-spot="3"]{left:82%;top:67%}
+.lt-radio [data-spot="4"]{left:21%;top:74%}
+.lt-radio.tuned strong{color:#91f6cf;border-bottom:1px solid #a2ecd330}
+.lt-radio ol{list-style:none;margin:0;padding:0 12px;overflow:auto;max-height:145px;font-variant-numeric:tabular-nums}
+.lt-radio li{display:flex;justify-content:space-between;gap:10px;padding:7px 0;white-space:pre;border-bottom:1px solid #ffffff12}
+.lt-radio li span{color:#ffcf83}
+.lt-radio li:last-child{color:#fff}
+.lt-walk .receiver{position:absolute;inset:16% var(--edge) 18%;pointer-events:none;display:grid;align-items:center}
+.lt-walk .lt-radio.searching{background:none;border:none;box-shadow:none;min-height:0;height:100%}
+.lt-walk .lt-radio.searching button,.lt-walk .lt-radio.tuned{pointer-events:auto}
+.lt-walk .lt-radio.searching strong,.lt-walk .lt-radio em{background:#061527e0;border-radius:18px;width:max-content;margin:auto;left:0;right:0}
+.lt-walk .lt-radio.tuned{width:min(260px,42vw);font-size:13px}
+.lt-walk .lt-radio ol{max-height:40svh}
+.lt-walk .route{width:clamp(138px,42svh,200px);height:13svh;overflow:visible}
+.lt-walk .route:not([hidden])~time{grid-column:3}
+.lt-walk:has(.route:not([hidden])) .notice{top:max(16svh,62px)}
+.lt-strike{position:fixed;z-index:500;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));width:min(320px,80vw,72svh);overflow:hidden;border:1px solid #ffbd83;border-radius:18px;background:#23121c;box-shadow:0 10px 44px #030916bb;color:#ffe2b0}
+.lt-strike canvas{display:block;width:100%;aspect-ratio:1.8}
+.lt-strike button{float:right;width:40px;height:40px;color:inherit;background:none;border:none;font-size:22px}
+.lt-strike b{display:block;padding:10px;font-size:14px;overflow-wrap:anywhere}
+.lt-walk .searching [data-spot="2"]{left:68%;top:61%}
+.lt-walk .searching [data-spot="3"]{left:87%;top:69%}
+.lt-walk .searching [data-spot="4"]{left:31%;top:65%}
+.lt-walk .lt-radio.searching em{display:none}
+.lt-walk .lt-radio.searching strong{font-size:14px}
+.lt-walk .lt-radio.tuned em{max-width:100%}
+.lt-radio.tuned strong::before{content:"";display:inline-block;vertical-align:middle;width:7px;height:7px;border-radius:50%;background:#7af7c5;box-shadow:0 0 10px #65ffd0;margin-right:8px}
+.lt-radio.tuned li:last-child{background:linear-gradient(90deg,transparent,#2a797637,transparent)}
+@media(max-width:600px){.lt-walk .lt-radio.searching button{padding:5px;font-size:12px}.lt-walk .searching [data-spot="2"]{top:50%;left:65%}}

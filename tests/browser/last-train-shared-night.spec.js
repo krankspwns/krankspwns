@@ -8,7 +8,11 @@ async function setup(browser) {
   for(let i=1;i<9;i++)seats.push(await make('join',{code:host.code,name:'Rider '+i}));
   const room = await store.load(host.code); rules.start(room);
   ['passenger','careful','brave','witness','inspector','medic','trainee','saboteur','blocker'].forEach((role,i)=>Object.assign(room.players[i],{role,originalRole:role}));
-  rules.beginNight(room); rules.advance(room); room.deadline=Date.now()+120000; await store.save(room);
+  rules.beginNight(room); rules.advance(room); room.deadline=Date.now()+120000;
+  // Leave time for software WebGL screenshots between clicks. The rules suite
+  // tests the real 15-second patrol deadline and first-night lock separately.
+  room.night.hall={0:Object.fromEntries(room.players.map(p=>[p.id,{left:90000}]))};
+  await store.save(room);
   const contexts=[];
   const open=async(role,width=390)=>{
     const person=room.players.find(p=>p.role===role),s=seats.find(s=>s.meId===person.id),context=await browser.newContext({viewport:{width,height:844}}); contexts.push(context);
@@ -36,6 +40,10 @@ test('shared nights give everyone private activities, preserve notes and keep po
     await expect(blocker.page.locator('.bad-console')).toContainText('Block used: '+inspector.person.name);
     let room=await store.load(b.host.code);expect(room.phase).toBe('night');expect(room.duration).toBe(45);expect(room.night.choices[blocker.person.id].attackId).toBe(passenger.person.id);
     rules.advance(room);await b.save(room);
+    await expect(blocker.page.locator('.lt-strike')).toContainText(passenger.person.name);
+    await blocker.page.waitForTimeout(1100);
+    await blocker.page.screenshot({path:info.outputPath('strike.png')});
+    await expect(passenger.page.locator('.lt-strike')).toHaveCount(0);
     await expect(passenger.page.locator('.scene-hud h1')).toHaveText('Night phase 2 of 2.');
     await expect(chip('Suspect')).toHaveAttribute('aria-pressed','true');await chip('Trust').click();await passenger.page.reload();await expect(chip('Trust')).toHaveAttribute('aria-pressed','true');await expect(chip('Suspect')).toHaveAttribute('aria-pressed','false');
     await expect(passenger.page.getByRole('heading',{name:'Who do you trust?',exact:true})).toBeVisible();
@@ -133,16 +141,37 @@ test('landscape walkers commit on entry to occupied cabins',async({browser},info
   } finally {await b.close();}
 });
 
-test('landscape night respects inactive roles, rotation and WebGL fallback',async({browser})=>{
+test('landscape night respects inactive roles, rotation and WebGL fallback',async({browser},info)=>{
   const b=await setup(browser);
   try {
+    const adjacent=['inspector','passenger'];
+    b.room.seatOrder=[...adjacent.map(role=>b.room.players.find(p=>p.role===role).id),...b.room.players.filter(p=>!adjacent.includes(p.role)).map(p=>p.id)];
+    await b.save(b.room);
     const passenger=await b.open('passenger');
     await passenger.page.setViewportSize({width:740,height:360});
     await expect(passenger.page.locator('.cabin-view canvas')).toBeVisible();
     await expect(passenger.page.locator('.lt-walk[open]')).toHaveCount(0);
     await passenger.page.locator('.lt-enter-walk').click();
-    await passenger.page.locator('.lt-walk .leave').click();
-    await expect(passenger.page.locator('.lt-walk.peek')).toBeVisible();
+    const scene=passenger.page.locator('.lt-walk[open]');
+    await expect(scene.locator('.scout')).toBeHidden();
+    await expect(scene.locator('.lt-radio.searching')).toBeVisible();
+    await passenger.page.waitForTimeout(900);
+    await passenger.page.screenshot({path:info.outputPath('search.png')});
+    const spot=b.room.night.receivers[passenger.person.id].spot;
+    await scene.locator('[data-spot="'+spot+'"]').click();
+    await expect(scene.locator('.lt-radio.tuned')).toBeVisible();
+    const shared=await store.load(b.host.code);
+    const walker=shared.players.find(p=>p.role==='inspector');
+    rules.corridor(shared,walker,{op:'out'});
+    for(const dir of [1,1,-1,-1,1]){
+      shared.deadline-=350;
+      rules.corridor(shared,walker,{op:'step',dir});
+    }
+    await store.save(shared);
+    await expect(scene.locator('.lt-radio li')).toHaveCount(3);
+    await expect(scene.locator('.lt-radio li span')).toHaveText(['From left →','← From right','From left →']);
+    await expect(scene.locator('.lt-radio strong')).toContainText('1 walker / 3 passes');
+    await passenger.page.screenshot({path:info.outputPath('listening.png')});
     await expect(passenger.page.locator('.lt-walk nav')).toBeHidden();
     await passenger.page.close();
     const {page,requests,errors}=await b.open('brave');
@@ -174,6 +203,7 @@ test('shared corridor shows anonymous encounters and allows an empty-cabin bomb 
     for(const role of ['blocker','inspector'])rules.corridor(others,others.players.find(p=>p.role===role),{op:'out'});
     await store.save(others);
     await scene.locator('.leave').click();
+    await expect(scene.locator('.route')).toBeVisible();
     await expect(scene.locator('.notice')).toContainText('Movement nearby');
     await expect(scene.locator('aside')).toContainText(byRole('blocker').name);
     await scene.locator('.next').click();
@@ -188,6 +218,7 @@ test('shared corridor shows anonymous encounters and allows an empty-cabin bomb 
     expect(requests.filter(r=>r.op==='bomb')).toHaveLength(1);
     expect(errors).toEqual([]);
     await page.close();
+    const next=await store.load(room.code);next.round=2;await b.save(next);
     const rider=await b.open('passenger');
     await rider.page.setViewportSize({width:740,height:360});
     await rider.page.locator('.lt-enter-walk').click();

@@ -1,16 +1,16 @@
 // Smooth local movement between server-confirmed, role-filtered corridor snapshots.
 import { carriage } from './last-train-carriage.js';
 
-export function nightWalk({ send, sfx, finish, move, observe }) {
+export function nightWalk({ send, sfx, finish, move, observe, loopLayout, loopPosition, loopPoint, loopLength }) {
   const canvas = document.createElement('canvas');
   const view = document.createElement('dialog');
   view.className = 'lt-walk';
   view.dataset.noTr = '';
   view.innerHTML = `
-    <header><button class="back"></button><strong></strong><time></time></header>
+    <header><button class="back"></button><strong></strong><svg class="route" viewBox="27 50 286 130" hidden></svg><time></time></header>
     <aside></aside><div class="notice"></div>
-    <div class="extra"><button class="lamp"></button><button class="secret"></button></div>
-    <section>
+    <div class="extra"><button class="secret"></button></div>
+    <div class="receiver"></div><section>
       <button class="scout" hidden></button><nav><button class="prev">‹</button><button class="next">›</button></nav>
       <div role="status"><b></b><small></small></div>
       <footer><button class="leave"></button><button class="act"></button></footer>
@@ -63,16 +63,12 @@ export function nightWalk({ send, sfx, finish, move, observe }) {
     generation = 0;
   let msg = '',
     messageEnd = 0,
-    beat = 0,
-    hits = 0,
-    deadline = 0,
-    playing = false;
+    radioKey;
   const now = () => performance.now();
   const left = (field) => Math.max(0, (live?.[field] || 0) - (now() - received));
-  const passenger = () => mode === 'passenger';
+  const passenger = () => mode === 'passenger' || mode === 'support';
   const forced = () => !!live && (mode === 'attack' || mode === 'check');
   const extra = find('.extra'),
-    lamp = find('.lamp'),
     secret = find('.secret'),
     note = find('.notice');
   function say(value, duration = 2300) {
@@ -93,7 +89,7 @@ export function nightWalk({ send, sfx, finish, move, observe }) {
       pending ||
       now() < nextWatch ||
       !view.open ||
-      (!live.at && !left('peek') && mode !== 'attack')
+      (!live.at && mode !== 'support' && mode !== 'attack')
     )
       return;
     nextWatch = now() + 350;
@@ -137,53 +133,66 @@ export function nightWalk({ send, sfx, finish, move, observe }) {
     goal += dir;
     if (live) post('step', { dir });
   }
-  function activity() {
-    if (playing) {
-      const delta = Math.abs(now() - beat);
-      if (delta < 215) {
-        hits++;
-        beat += 980;
-        sfx.play('punch');
-        if (hits === 3) {
-          playing = false;
-          post('listen', {}, () =>
-            say(
-              live.echo?.dir === 1
-                ? tr('Steps heading right →', '脚步向右', '腳步向右')
-                : live.echo?.dir === -1
-                  ? tr('← Steps heading left', '脚步向左', '腳步向左')
-                  : tr('Quiet nearby · last 12s', '附近12秒内没有动静', '附近12秒內沒有動靜'),
-              5200,
-            ),
-          );
-        }
-      } else {
-        hits = 0;
-        beat = now() + 700;
-        sfx.play('tick');
-      }
-    } else {
-      playing = true;
-      beat = now() + 720;
-      deadline = now() + 10000;
-      hits = 0;
+  const route = find('.route');
+  let distances, marker;
+  function mapPosition() {
+    if (!distances || distances.length !== people.length) {
+      const spots = Object.values(loopLayout(people.length));
+      distances = spots.map((p) => loopPosition({ x: p.cx, y: p.cy }));
+      route.innerHTML =
+        '<rect x="67" y="75" width="206" height="80" rx="40" fill="#071224dd" stroke="#cc9d5a" stroke-width="7"/>' +
+        distances
+          .map((t, i) => {
+            const { x, y } = loopPoint(t);
+            return (
+              '<circle cx="' +
+              x +
+              '" cy="' +
+              y +
+              '" r="17" fill="#122138" stroke="#ffdf91" stroke-width="2"/><text x="' +
+              x +
+              '" y="' +
+              (y + 7) +
+              '" text-anchor="middle" fill="white" font-size="21">' +
+              (i + 1) +
+              '</text>'
+            );
+          })
+          .join('') +
+        '<circle r="21" stroke="#6afed4" stroke-width="6" fill="#66ffd431"/>';
+      marker = route.lastElementChild;
     }
-    update();
+    const n = people.length,
+      i = ((Math.floor(pos) % n) + n) % n;
+    const step = (distances[(i + 1) % n] - distances[i] + loopLength) % loopLength;
+    const { x, y } = loopPoint(distances[i] + step * (pos - Math.floor(pos)));
+    marker.setAttribute('transform', 'translate(' + x + ' ' + y + ')');
   }
   function liveControls() {
+    route.toggleAttribute('hidden', inside);
+    find('strong').hidden = !inside;
+    const device = inside && !transition && mode === 'passenger' && s.receiver;
+    const k = device ? [key, lang, device.tried.length, device.log.length].join('/') : null;
+    if (k !== radioKey) {
+      radioKey = k;
+      const slot = find('.receiver');
+      slot.replaceChildren();
+      if (device)
+        slot.append(
+          window.trainReceiver(s, (dir) =>
+            post('search', { dir }, () => sfx.play(s.receiver.found ? 'pop' : 'tick')),
+          ),
+        );
+    }
     scout.hidden = !passenger();
     if (!live) return;
-    const peek = left('peek') > 0;
-    view.classList.toggle('peek', peek);
     extra.hidden = inside || !!transition || !!action;
     secret.disabled = pending || !stationary();
-    lamp.disabled = secret.disabled || !live.battery || !!left('light');
-    lamp.hidden = mode !== 'check';
-    text(lamp, '◉ ' + tr('Torch', '照明') + ' ×' + live.battery);
     text(secret, live.hidden ? tr('Reveal', '现身', '現身') : tr('Hide', '躲藏'));
-    scout.hidden = !passenger() || !inside;
+    const locked = s.me.role === 'passenger' && s.round === 1;
+    scout.hidden = !passenger() || !inside || locked;
     if (passenger()) {
-      scout.disabled = !!transition || pending || playing || peek || !live.remaining;
+      scout.disabled = !!transition || pending || locked || !live.remaining;
       text(scout, tr('Scout aisle', '探索走廊', '探索走廊'));
       if (!inside) {
         find('nav').hidden = false;
@@ -195,28 +204,22 @@ export function nightWalk({ send, sfx, finish, move, observe }) {
           find('small'),
           live.hidden
             ? tr('Hidden · move to reveal', '已隐藏 · 移动后现身', '已隱藏 · 移動後現身')
-            : tr('All walkers appear as shadows', '所有人都显示为黑影', '所有人都顯示為黑影'),
+            : mode === 'support'
+              ? tr('Watch for teammates', '留意队友', '留意隊友')
+              : tr('All walkers appear as shadows', '所有人都显示为黑影', '所有人都顯示為黑影'),
         );
         return;
       }
       find('nav').hidden = true;
-      act.hidden = false;
-      leave.hidden = false;
-      leave.disabled = pending || playing || peek || !live.uses;
-      act.disabled = pending || peek || !live.uses;
-      text(leave, peek ? Math.ceil(left('peek') / 1000) + 's' : tr('Peek', '偷看'));
-      text(act, playing ? tr('Tap', '轻按', '輕按') + ' ' + hits + '/3' : tr('Listen', '听声', '聽聲'));
-      text(
-        find('b'),
-        tr('Cabin ', '房间 ', '房間 ') + num(me) + ' · ' + live.uses + tr(' chances', ' 次机会', ' 次機會'),
-      );
+      act.hidden = leave.hidden = true;
+      text(find('b'), tr('Cabin ', '房间 ', '房間 ') + num(me));
       text(
         find('small'),
-        playing
-          ? tr('Tap on each gold pulse', '金圈亮起时轻按', '金圈亮起時輕按')
-          : peek
-            ? tr('Watch for shadows', '留意黑影')
-            : tr('Watch the aisle or trace footsteps', '观察走廊或追踪脚步', '觀察走廊或追蹤腳步'),
+        locked
+          ? tr('Night 1 · Stay inside', '首夜请留在房内', '首夜請留在房內')
+          : mode === 'support'
+            ? tr('Vote from the console', '请在控制台投票', '請在控制台投票')
+            : tr('Scout the loop', '探索环形走廊', '探索環形走廊'),
       );
       return;
     }
@@ -248,32 +251,11 @@ export function nightWalk({ send, sfx, finish, move, observe }) {
       leave.disabled = true;
     }
   }
-  lamp.onclick = () => post('flash', {}, () => sfx.play('pop'));
   secret.onclick = () => post('hide');
   function liveFrame(time) {
     if (!live) return;
     refresh();
-    const peek = left('peek') > 0;
-    if (playing) {
-      if (time > deadline) {
-        playing = false;
-        update();
-      } else {
-        if (time > beat + 215) {
-          beat += 980;
-          hits = 0;
-          update();
-        }
-        const pulse = Math.abs(time - beat) < 215;
-        act.classList.toggle('lit', pulse);
-        if (pulse && time - pulseAt > 500) {
-          pulseAt = time;
-          sfx.play('tick');
-        }
-      }
-    } else act.classList.remove('lit');
-    if (passenger()) liveControls();
-    const danger = (live.at || peek) && live.nearby.some((o) => !o.ally);
+    const danger = live.at && live.nearby.some((o) => !o.ally);
     if (danger && time - pulseAt > 900) {
       sfx.play('nightStep');
       pulseAt = time;
@@ -301,6 +283,7 @@ export function nightWalk({ send, sfx, finish, move, observe }) {
     note.classList.toggle('alert', danger);
   }
   const names = {
+    support: ['Lookout', '望风', '望風'],
     passenger: ['Night watch', '夜间观察', '夜間觀察'],
     attack: ['Attack', '袭击', '襲擊'],
     check: ['Inspect', '调查', '調查'],
@@ -345,7 +328,9 @@ export function nightWalk({ send, sfx, finish, move, observe }) {
     text(
       open,
       passenger()
-        ? tr('Scout, peek & listen · 3D', '探索、窥视与听声 · 3D', '探索、窺視與聽聲 · 3D')
+        ? s.receiver
+          ? tr('Cabin receiver · 3D', '房间监听 · 3D', '房間監聽 · 3D')
+          : tr('Night watch · 3D', '夜间观察 · 3D', '夜間觀察 · 3D')
         : tr('Walk the train · 3D', '步行探索 · 3D', '步行探索 · 3D'),
     );
     text(back, '‹ ' + tr('Console', '控制台'));
@@ -382,7 +367,9 @@ export function nightWalk({ send, sfx, finish, move, observe }) {
     act.classList.toggle('danger', inside && ['attack', 'poison'].includes(power()));
     find('nav').hidden = inside;
     const notes = [];
-    if (mode === 'attack') {
+    if (mode === 'attack' || mode === 'support') {
+      if (live?.lead && s.me.teamChoices?.length > 1)
+        notes.push(tr('Attacker · ', '袭击者 · ', '襲擊者 · ') + people.find((p) => p.id === live.lead)?.name);
       if (s.event?.key === 'full-moon')
         notes.push(tr('Full moon · first 15s only', '满月 · 仅前15秒', '滿月 · 僅前15秒'));
       for (const v of s.me.teamChoices || []) {
@@ -447,12 +434,12 @@ export function nightWalk({ send, sfx, finish, move, observe }) {
   scout.onclick = () => post('out', {}, through);
   leave.onclick = () => {
     if (!live) return through();
-    if (passenger()) return post('peek', {}, () => sfx.play('door'));
+    if (passenger()) return;
     post(mine() ? 'out' : 'exit', {}, through);
   };
   act.onclick = () => {
     if (passenger()) {
-      if (inside) return activity();
+      if (inside) return;
       return post('return', {}, () => {
         release();
         pos = goal = people.indexOf(me);
@@ -483,7 +470,6 @@ export function nightWalk({ send, sfx, finish, move, observe }) {
   function close() {
     release();
     action = transition = null;
-    playing = false;
     if (view.open) view.close();
     if (world) embed();
   }
@@ -572,9 +558,9 @@ export function nightWalk({ send, sfx, finish, move, observe }) {
         }
       }
     }
+    if (active && !inside) mapPosition();
     world.draw({
       live: active ? live : null,
-      peek: active && left('peek') > 0,
       people,
       me,
       pos: active ? pos : people.indexOf(me),
@@ -626,6 +612,7 @@ export function nightWalk({ send, sfx, finish, move, observe }) {
     me = people.find((p) => p.id === s.meId);
     const fresh = key !== data.key;
     if (fresh) {
+      radioKey = undefined;
       generation++;
       pending = false;
       version = -1;
@@ -665,4 +652,82 @@ export function nightWalk({ send, sfx, finish, move, observe }) {
     if (!view.open) embed();
   }
   return { sync, dispose, acting: () => !!action };
+}
+
+// Reconstruct only the resolved attempt. Protection and the outcome remain private.
+export function replay(state, calm) {
+  const { by, target, bomb } = state.corridor.strike;
+  const people = state.players
+    .filter((p) => p.seat)
+    .sort((a, b) => a.seat - b.seat)
+    .map((p) => ({ ...p, cos: p.look || { av: 'fox' } }));
+  const me = people.find((p) => p.id === by),
+    pos = people.findIndex((p) => p.id === target);
+  if (!me || pos < 0) return;
+  const box = document.createElement('aside');
+  box.className = 'lt-strike';
+  box.dataset.noTr = '';
+  box.innerHTML = '<button type="button" aria-label="Close">×</button><b></b><canvas></canvas>';
+  const canvas = box.querySelector('canvas');
+  const lang = window.ltI18n.lang;
+  const title = bomb
+    ? lang === 'en'
+      ? 'Bomb'
+      : '爆破'
+    : lang === 'en'
+      ? 'Attack'
+      : lang === 'zh'
+        ? '袭击'
+        : '襲擊';
+  box.querySelector('b').textContent = title + ' · ' + me.name + ' → ' + people[pos].name;
+  document.body.append(box);
+  let frame,
+    world,
+    start,
+    last = performance.now(),
+    timer,
+    done = false;
+  function close() {
+    if (done) return;
+    done = true;
+    cancelAnimationFrame(frame);
+    clearTimeout(timer);
+    world?.dispose();
+    box.remove();
+  }
+  box.querySelector('button').onclick = close;
+  timer = setTimeout(close, 7500);
+  try {
+    world = carriage(canvas, calm);
+  } catch {
+    canvas.remove();
+    return close;
+  }
+  canvas.addEventListener('modelerror', close);
+  function draw(t) {
+    const dt = Math.min(0.08, (t - last) / 1000);
+    last = t;
+    const progress = start ? Math.min(1, (t - start - 450) / 1650) : -1;
+    const ready = world.draw({
+      people,
+      me,
+      pos,
+      inside: true,
+      home: false,
+      turn: 0,
+      walking: 0,
+      opening: 0,
+      dt,
+      progress: calm ? 0.59 : progress,
+      power: bomb ? 'bomb' : 'attack',
+    });
+    if (ready && !start) {
+      start = t;
+      clearTimeout(timer);
+      timer = setTimeout(close, 4200);
+    }
+    if (!done && (!start || (!calm && progress < 1))) frame = requestAnimationFrame(draw);
+  }
+  frame = requestAnimationFrame(draw);
+  return close;
 }

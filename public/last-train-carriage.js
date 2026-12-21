@@ -249,6 +249,15 @@ export function carriage(canvas, reduced) {
   box(room, 0x1a4754, 0, 0.69, 0.41, 4.3, 0.69, 0.26);
   for (let i = -3; i <= 3; i++) box(room, 0x27606a, i * 0.595, 0.49, 0.85, 0.583, 0.17, 0.68);
   box(room, brass, 0, 0.31, 1.19, 4.3, 0.035, 0.05);
+  const cushion = group(room, 1.46, 0.85, 0.8);
+  cushion.rotation.z = -0.2;
+  box(cushion, brass, 0, 0, 0, 0.86, 0.67, 0.28);
+  box(cushion, 0x933251, 0, 0, 0, 0.81, 0.62, 0.31);
+  box(cushion, brass, 0, 0, 0.16, 0.14, 0.14, 0.018).rotation.z = Math.PI / 4;
+  for (const y of [0.4, 1.04]) {
+    box(room, wood, 3.58, y, 1.66, 0.86, 0.55, 0.04);
+    box(room, brass, 3.58, y, 1.71, 0.31, 0.05, 0.06);
+  }
   const actors = [group(scene), group(scene)];
   let dead = false;
   for (const g of actors) box(g, shade, 0, 0.012, 0, 1.7, 0.87).rotation.x = -Math.PI / 2;
@@ -316,12 +325,12 @@ export function carriage(canvas, reduced) {
     const body = group(g);
     const parts = [];
     for (const [x, y, r, h] of [
-      [0, 1.05, 0.32, 0.31],
-      [0, 0.57, 0.25, 0.35],
-      [-0.13, 0.21, 0.102, 0.24],
-      [0.13, 0.21, 0.102, 0.24],
-      [-0.26, 0.58, 0.092, 0.25],
-      [0.26, 0.58, 0.092, 0.25],
+      [0, 1.04, 0.51, 0.49],
+      [0, 0.54, 0.34, 0.36],
+      [-0.16, 0.21, 0.135, 0.24],
+      [0.16, 0.21, 0.135, 0.24],
+      [-0.34, 0.56, 0.117, 0.25],
+      [0.34, 0.56, 0.117, 0.25],
     ]) {
       const p = new T.Mesh(new T.SphereGeometry(1, 12, 10), ink);
       p.position.set(x, y, 0);
@@ -331,8 +340,6 @@ export function carriage(canvas, reduced) {
     }
     g.parts = parts;
   }
-  const beam = box(hall, halo(0xffecac, 0.65), 0, 1.5, 0.56, 4.2, 3.5);
-  beam.material.blending = T.AdditiveBlending;
   const fuse = group(room);
   const orb = new T.Mesh(new T.SphereGeometry(0.23, 20, 14), material(0x182336));
   fuse.add(orb);
@@ -362,9 +369,8 @@ export function carriage(canvas, reduced) {
     }
     grains.instanceMatrix.needsUpdate = true;
   }
-  function crowd(live, pos, people, dt, peek) {
+  function crowd(live, pos, people, dt) {
     const keep = new Set();
-    beam.visible = !!live?.light;
     let count = 0;
     for (const o of hall.visible ? live?.nearby || [] : []) {
       const key = o.ally || 'shadow' + count++;
@@ -372,7 +378,7 @@ export function carriage(canvas, reduced) {
       let g = visitors.get(key);
       let d = o.seat - 1 - pos;
       d -= Math.round(d / people.length) * people.length;
-      const x = d * bay + (Math.abs(d) < 0.22 && !peek ? 0.93 : 0);
+      const x = d * bay + (Math.abs(d) < 0.22 ? 1.25 : 0);
       if (!g) {
         g = group(hall, x - (o.dir || 0) * 0.64, 0, 1);
         visitors.set(key, g);
@@ -394,12 +400,10 @@ export function carriage(canvas, reduced) {
           g.tag = box(g, label, 0, 1.69, 0, 1.19, 0.29);
           g.tag.material.transparent = true;
         } else stranger(g);
-        g.glow = box(g, halo(0xffeab3, 0.85), 0, 0.74, 0.42, 1.4, 1.3);
       }
-      g.glow.visible = o.beam;
       const stride = Math.abs(x - g.position.x) > 0.08;
       g.position.x = T.MathUtils.damp(g.position.x, x, 7, dt);
-      g.position.z = peek ? 1.94 : 1.02;
+      g.position.z = 1.55;
       const yaw = (o.dir || 0) * 1.2;
       if (g.model) {
         g.model.scene.rotation.y = yaw;
@@ -425,7 +429,7 @@ export function carriage(canvas, reduced) {
     height,
     stride = 0,
     yaw = 0;
-  function draw({ live, peek, pos, people, me, inside, home, turn, walking, opening, progress, power, dt }) {
+  function draw({ live, pos, people, me, inside, home, turn, walking, opening, progress, power, dt }) {
     const w = canvas.clientWidth,
       h = canvas.clientHeight;
     if (!w || !h) return;
@@ -440,9 +444,8 @@ export function carriage(canvas, reduced) {
     const index = Math.round(pos),
       at = (i) => people[((i % people.length) + people.length) % people.length],
       target = at(index);
-    if (peek) inside = false;
     hall.visible = !inside;
-    crowd(live, pos, people, dt, peek);
+    crowd(live, pos, people, dt);
     powder.visible = power === 'dust';
     if (powder.visible) sprinkle(progress);
     fuse.visible = power === 'bomb';
@@ -459,7 +462,24 @@ export function carriage(canvas, reduced) {
       bays.forEach(({ g, door, sign }, i) => {
         const n = index + i - 2,
           p = at(n);
-        g.position.x = (n - pos) * bay;
+        // Join the panels at their edges. The camera follows the tangent between
+        // two doors, turning at either end of the same loop as the cabin map.
+        const bend = (k) => [Math.ceil(people.length / 2), people.length].includes(at(k).seat);
+        const joint = (k) => (bend(k) || bend(k + 1) ? 0.53 : 0);
+        const base = Math.floor(pos),
+          fraction = pos - base;
+        let yaw = joint(base) * fraction;
+        let x = (-fraction * bay * (Math.cos(yaw) + Math.cos(yaw - joint(base)))) / 2;
+        let z = (fraction * bay * (Math.sin(yaw) + Math.sin(yaw - joint(base)))) / 2;
+        const dir = Math.sign(n - base);
+        for (let k = base; k !== n; k += dir) {
+          const next = yaw - dir * joint(dir > 0 ? k : k - 1);
+          x += (dir * bay * (Math.cos(yaw) + Math.cos(next))) / 2;
+          z -= (dir * bay * (Math.sin(yaw) + Math.sin(next))) / 2;
+          yaw = next;
+        }
+        g.position.set(x, p.seat * 0.0002, z);
+        g.rotation.y = yaw;
         door.position.x = n === index ? -1.82 * opening : 0;
         const key = [p.seat, p.name, p.alive].join('/');
         if (sign.key === key) return;
@@ -493,7 +513,6 @@ export function carriage(canvas, reduced) {
     yaw = T.MathUtils.damp(yaw, inside ? (visit ? 0.82 : 0) : turn, 17, dt);
     actors[0].rotation.y = yaw;
     actors[0].rotation.z = -lunge * 0.23;
-    actors[0].visible = !peek;
     actors[0].scale.setScalar(live?.hidden && !inside ? 0.71 : 1);
     actors[1].visible = visit && !live?.empty && !fuse.visible && !powder.visible;
     actors[1].position.set(0.93 + impact * (attack ? 0.24 : 0), 0, 2);
@@ -558,6 +577,7 @@ export function carriage(canvas, reduced) {
     );
     camera.lookAt(0, 1.14, inside ? 1.65 : 1.23);
     renderer.render(scene, camera);
+    return actors.every((g) => !g.visible || g.model);
   }
   return {
     draw,
