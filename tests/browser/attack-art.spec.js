@@ -77,6 +77,14 @@ test('damage layers decode without painting on impact and cut cards separate wit
       app.replaceChildren(el('section', { class: 'stage' }, el('div', { class: 'tcards' }, box)));
       await Promise.resolve();
       if (tex?.mask && !box.querySelector('.endc')?.style.maskImage) throw Error('Missing mask for ' + style);
+      if (style === 'fist') {
+        box.classList.add('hitin');
+        if (getComputedStyle(box).animationName !== 'hammer-dent') throw Error('Hammer should buckle on contact');
+        if (getComputedStyle(box.querySelector('.tfg')).animationName !== 'hammer-heat') throw Error('Missing hot imprint');
+        const settled = tornCard('3C', false, null, 0, style);
+        box.replaceWith(settled);
+        if (settled.getAnimations({ subtree: true }).length) throw Error('Hammer replayed on redraw');
+      }
       const piece = box.querySelector('.ksp, .sp');
       if (piece) results.push([style, ...piece.getAnimations().map(a => a.animationName)]);
     }

@@ -128,7 +128,7 @@ export async function preview(dialog, id, acc) {
     handle = 0;
     if (!dialog.open) return;
     const moving = !active.paused;
-    if (dirty || !prev || t - prev >= 32) {
+    if (dirty || !prev || t - prev >= (active.getClip().name === 'Idle' ? 32 : 15)) {
       if (moving) mixer.update(prev ? Math.min(0.06, (t - prev) / 1000) : 0);
       if (!active.isRunning() && !active.paused) play('Idle');
       prev = t;

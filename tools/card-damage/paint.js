@@ -209,39 +209,63 @@ function paintDamage(kind) {
     });
     for (const [x0, y0] of [[28, 110], [172, 110], [28, 190], [172, 190]]) { const dir = Math.atan2(y0 - 150, x0 - 100); crackTree(og, null, x0, y0, dir + (rnd() - 0.5) * 0.4, 90, 1.7, 2); }
   } else if (kind === 'smashed') {
-    // a paper card that took a hammer blow: a shallow dent the shape of the hammer's face with soft walls and a raised lip,
-    // creases running from it to the edges, fine wrinkles, steel scuffs in the dent and a tear where the paper split
-    const IX = 100, IY = 138, HX = 60, HY = 36, R = 9;
-    const rectSd = (x, y) => { const qx = Math.abs(x - IX) - HX + R, qy = Math.abs(y - IY) - HY + R; return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - R; };
-    const smooth = (e0, e1, v) => { const t = clamp01((v - e0) / (e1 - e0)); return t * t * (3 - 2 * t); };
-    const creases = [];   // from the corners and sides of the dent out to the card's edge: alternately a fold up (ridge) and a fold down (valley)
-    for (const [sx, sy, ex, ey] of [[IX - HX, IY - HY, 4, 30], [IX + HX, IY - HY, 196, 22], [IX - HX, IY + HY, 6, 262], [IX + HX, IY + HY, 194, 270], [IX - 18, IY - HY, 70, 4], [IX + HX, IY + 6, 198, 150], [IX - HX, IY - 4, 2, 128], [IX + 22, IY + HY, 140, 288]]) {
-      const mx = (sx + ex) / 2 + (rnd() - 0.5) * 26, my = (sy + ey) / 2 + (rnd() - 0.5) * 26; creases.push({ pts: [[sx, sy], [mx, my], [ex, ey]], s: creases.length % 2 ? 1 : -1, w: 0.8 + rnd() * 0.7 });
-    }
-    const segD = (x, y, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], t = clamp01(((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy)); return [Math.hypot(x - a[0] - dx * t, y - a[1] - dy * t), t]; };
-    const hgt = (x, y) => {
-      const sd = rectSd(x, y);
-      let h = -2.2 * (1 - smooth(-10, 0, sd)) + 0.5 * Math.exp(-Math.pow((sd - 3) / 4.5, 2));   // the dent and the lip pushed up round it
-      if (sd < 0) h -= 0.1 * nzF(x / 5, y / 5, 9, 2);   // the floor is compressed, faintly grainy
-      for (const c of creases) { const [d1, t1] = segD(x, y, c.pts[0], c.pts[1]), [d2, t2] = segD(x, y, c.pts[1], c.pts[2]), dd = Math.min(d1, d2), along = d1 < d2 ? t1 * 0.5 : 0.5 + t2 * 0.5; if (dd < 6) h += c.s * c.w * Math.exp(-dd * dd / 3.2) * (1 - along * 0.75) * smooth(-2, 6, sd); }
-      const rid = 1 - Math.abs(2 * nzF(x / 52, y / 52, 4) - 1); h += 0.13 * rid * rid * rid;   // a few soft wrinkles
-      return h;
+    // The die leaves a bevelled impression. Splits continue through the
+    // paper to the edges, away from both indices, even on a tiny seat.
+    const path = (ctx, pts, colour, width = 0) => {
+      ctx.beginPath();
+      for (const [i, [x, y]] of pts.entries()) i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+      if (width) { ctx.strokeStyle = colour; ctx.lineWidth = width; ctx.stroke(); }
+      else { ctx.closePath(); ctx.fillStyle = colour; ctx.fill(); }
     };
-    const tear = [[124, 290]]; { let tx = 124, ty = 290; while (ty > IY + HY + 2) { ty -= 7 + rnd() * 6; tx += (rnd() - 0.5) * 9; tear.push([tx, Math.max(ty, IY + HY + 2)]); } }
-    const tearD = (x, y) => { let best = 1e9, at = 0; for (let i = 0; i < tear.length - 1; i++) { const [d, t] = segD(x, y, tear[i], tear[i + 1]); if (d < best) { best = d; at = (i + t) / (tear.length - 1); } } return [best, at]; };
-    pix((x, y) => {
-      const l = (hgt(x + 1.5, y + 1.5) - hgt(x - 1.5, y - 1.5)) * 1.15, sd = rectSd(x, y);   // lit from the top left: a slope rising toward the bottom right faces the light
-      const [td, tat] = tearD(x, y), gap = 2.6 * (1 - tat) + 0.4;   // the split is widest at the edge and closes up toward the dent
-      if (td < gap) return [0, null, null];
-      if (td < gap + 1.4) return [1, [250, 246, 236, 0.95], null];   // torn fibres along the split
-      const ao = sd < 0 ? 0.16 * (1 - smooth(-12, 0, -sd)) : 0;   // darker in the dent's corners and walls
-      const scuff = sd < 0 ? clamp01((nzF(x / 9, y / 3, 17) - 0.55) * 2.2) * 0.22 : 0;   // steel scuffs, dragged sideways
-      const shade = l > 0 ? [255, 251, 242, Math.min(0.7, l * 0.75)] : [26, 18, 12, Math.min(0.5, -l * 0.7 + ao + scuff)];   // a shallow dent in card: soft shadows, never a black bar
-      if (l > 0 && (ao || scuff)) return [1, [70, 66, 64, clamp01(ao + scuff)], null];
-      const tearSh = td < gap + 6 && x > tear[0][0] - 2 ? 0.25 * (1 - (td - gap) / 6) : 0;   // one side of the split curls up a little and throws a shadow
-      if (tearSh > 0) return [1, [26, 18, 12, clamp01(shade[3] + tearSh)], null];
-      return [1, shade, null];
-    });
+    const ash = og.createRadialGradient(100, 145, 32, 100, 145, 113);
+    ash.addColorStop(0, '#160c14'); ash.addColorStop(.48, '#5a261acc'); ash.addColorStop(1, '#9e571800');
+    og.fillStyle = ash; og.fillRect(0, 0, CW, CH);
+    mg.globalCompositeOperation = 'destination-out';
+    for (const [x, y, width] of [[75,-4,10],[164,-4,18],[204,53,8],[204,133,26],[204,203,12],
+      [125,294,19],[38,294,12],[-4,245,16],[-4,164,28],[-4,95,10]]) {
+      const dx = x - 100, dy = y - 145, len = Math.hypot(dx, dy);
+      const shift = ([a,b], n) => [a - n*dy/len, b + n*dx/len];
+      const line = [[100,145]];
+      for (let i = 1; i < 10; i++) {
+        line.push(shift([100 + dx*i/10,145 + dy*i/10], (rnd() - .5)*19));
+      }
+      line.push([x,y]);
+      // Triangular folds catch light on one side and cast a hard shadow on the other.
+      path(og, [...line, shift([x,y], 18)], '#30131b58');
+      path(og, [...line, shift([x,y], -13)], '#fff2ceaa');
+      path(og, line, '#21151b', 6);
+      path(gg, line.slice(0,8), '#ff721d', 3);
+      path(gg, line.slice(0,6), '#ffed90', 1.8);
+      const split = [...line.slice(6), shift([x,y],width), shift(line[9], 4), shift(line[8], 2)];
+      path(og, split, '#321f23', 4);
+      path(mg, split, '#000');
+      const [a,b] = line[6];
+      crackTree(og, null, a, b, Math.atan2(dy,dx) - .72, 38, 2.5, 2);
+    }
+    for (let i = 0; i < 150; i++) {
+      const a = rnd()*Math.PI*2, r = 50 + rnd()*56, x = 100 + Math.cos(a)*r, y = 145 + Math.sin(a)*r;
+      const w = rnd()*5;
+      path(og, [[x,y],[x+w,y-2],[x+2,y+w]], i%4 ? '#311820bc' : '#fff6c4');
+    }
+    const rim = [[-47,-46],[45,-46],[62,-28],[62,29],[45,46],[-45,46],[-62,29],[-62,-29]];
+    const ring = scale => rim.map(([x,y]) => [100 + x*scale,145 + y*scale]);
+    const outer = ring(1), inner = ring(.77);
+    path(og, ring(1.09), '#29121a');
+    path(og, ring(1.04), '#ffca69');
+    const facets = ['#220f17','#4a2021','#a3461c','#f69230','#ffc571','#e17826','#622024','#341521'];
+    for (let i = 0; i < 8; i++) {
+      const j = (i+1)%8;
+      path(og, [outer[i],outer[j],inner[j],inner[i]], facets[i]);
+    }
+    const pit = og.createLinearGradient(0,105,0,188);
+    pit.addColorStop(0,'#100d19'); pit.addColorStop(.6,'#3c1921'); pit.addColorStop(1,'#a03d19');
+    path(og, inner, pit);
+    path(gg, [...inner,inner[0]], '#ff7315', 3);
+    // White-hot lightning stamped into the floor of the crater.
+    const bolt = [[99,115],[125,115],[107,138],[127,138],[86,177],[94,151],[75,151]];
+    gg.shadowColor = '#ff6100'; gg.shadowBlur = 13;
+    path(gg, bolt, '#ff921a', 5);
+    path(gg, bolt, '#fff8b7');
   } else if (kind === 'punched') {
     const rectSd = (x, y) => { const qx = Math.abs(x - 100) - 64, qy = Math.abs(y - 150) - 30; return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0); };   // the hammer-head sized hole
     pix((x, y, d) => {

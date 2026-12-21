@@ -121,3 +121,48 @@ test('tear origins follow the rendered eyes through a head turn on every rig', a
   });
   await expect.poll(missing, { timeout: 30000 }).toEqual([]);
 });
+
+test('idle poses replay from cache and a new attack takes over immediately', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.route('https://**', route => route.abort());
+  await page.goto('/reckoning.html');
+  await page.evaluate(async () => {
+    const { mount } = await import('/avatars3d/battle.js');
+    document.body.className = '';
+    document.body.innerHTML = '<section data-pid="seat"><div class="arfigure" data-model="fox" data-yaw="0"></div></section>';
+    mount(document.querySelector('section'));
+  });
+  await expect(page.locator('.standing')).toHaveCount(1);
+  const result = await page.evaluate(async () => {
+    // Sample two identical 2.4 s loops independently of GPU speed.
+    const canvas = document.querySelector('.standing canvas');
+    const original = CanvasRenderingContext2D.prototype.drawImage;
+    let draws = 0, renders = 0;
+    CanvasRenderingContext2D.prototype.drawImage = function (image, ...args) {
+      if (this.canvas === canvas) draws++;
+      if (image instanceof HTMLCanvasElement && image.width === canvas.width) renders++;
+      return original.call(this, image, ...args);
+    };
+    let t = 10000;
+    performance.now = () => t;
+    const step = () => new Promise(resolve => requestAnimationFrame(resolve));
+    const loop = async () => {
+      draws = renders = 0;
+      for (let i = 0; i < 96; i++) { t += 25; await step(); }
+      return { draws, renders };
+    };
+    const first = await loop(), second = await loop();
+    const fx = document.createElement('div');
+    fx.className = 'atkfx';
+    fx.battleRoles = new Map([['seat', 'hurt']]);
+    document.body.append(fx);
+    t += 25;
+    await step();
+    return { first, second, pose: canvas.parentNode.dataset.pose, live: renders };
+  });
+  expect(result.first.draws).toBeGreaterThanOrEqual(70);
+  expect(result.second.draws).toBe(72);
+  expect(result.second.renders).toBe(0);
+  expect(result.pose).toBe('hurt');
+  expect(result.live).toBeGreaterThan(0);
+});
