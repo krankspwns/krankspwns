@@ -15,7 +15,7 @@ module.exports = defineConfig({
     // CI runners have no GPU. Current Chrome only falls back to its software WebGL (SwiftShader) when told to,
     // and the 3D battle avatars need WebGL; without it they quietly show the flat portraits instead.
     launchOptions: {
-      args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'],
+      args: ['--enable-unsafe-swiftshader'],
       ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}),
     },
     reducedMotion: 'reduce',
