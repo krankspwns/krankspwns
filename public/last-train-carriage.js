@@ -309,11 +309,123 @@ export function carriage(canvas, reduced) {
   const streaks = Array.from({ length: 16 }, () => box(fx, new T.MeshBasicMaterial(), 0, 0, 0, 0.35, 0.036));
   const ring = new T.Mesh(new T.TorusGeometry(0.65, 0.035, 6, 48), new T.MeshBasicMaterial());
   fx.add(ring);
+  // Strangers are built from identical primitives. Their real GLBs are never loaded here.
+  const visitors = new Map(),
+    ink = new T.MeshBasicMaterial({ color: 0x060713 });
+  function stranger(g) {
+    const body = group(g);
+    const parts = [];
+    for (const [x, y, r, h] of [
+      [0, 1.05, 0.32, 0.31],
+      [0, 0.57, 0.25, 0.35],
+      [-0.13, 0.21, 0.102, 0.24],
+      [0.13, 0.21, 0.102, 0.24],
+      [-0.26, 0.58, 0.092, 0.25],
+      [0.26, 0.58, 0.092, 0.25],
+    ]) {
+      const p = new T.Mesh(new T.SphereGeometry(1, 12, 10), ink);
+      p.position.set(x, y, 0);
+      p.scale.set(r, h, r);
+      body.add(p);
+      parts.push(p);
+    }
+    g.parts = parts;
+  }
+  const beam = box(hall, halo(0xffecac, 0.65), 0, 1.5, 0.56, 4.2, 3.5);
+  beam.material.blending = T.AdditiveBlending;
+  const fuse = group(room);
+  const orb = new T.Mesh(new T.SphereGeometry(0.23, 20, 14), material(0x182336));
+  fuse.add(orb);
+  box(fuse, brass, 0, 0.235, 0, 0.14, 0.11, 0.13);
+  box(fuse, brass, 0.04, 0.32, 0, 0.035, 0.14, 0.035).rotation.z = -0.69;
+  const spark = box(fuse, halo(0xff5522, 1), 0.09, 0.4, 0.04, 0.52, 0.52);
+  spark.material.blending = T.AdditiveBlending;
+  const powder = group(room),
+    dustMaterial = new T.MeshBasicMaterial({ color: 0xb7fdff, transparent: true, depthWrite: false });
+  const grains = new T.InstancedMesh(new T.OctahedronGeometry(0.019), dustMaterial, 84);
+  powder.add(grains);
+  const dustPose = new T.Object3D();
+  const sample = box(powder, halo(0x42dfff, 0.9), 0.63, 0.035, 2.18, 1.6, 1.12);
+  sample.rotation.x = -Math.PI / 2;
+  function sprinkle(t) {
+    dustMaterial.opacity = smooth(t * 7) * smooth((1 - t) * 5);
+    sample.material.opacity = 0.95 * smooth((t - 0.36) * 4);
+    for (let i = 0; i < grains.count; i++) {
+      const age = clamp((t - (i % 14) * 0.023) * 1.7, 0, 1),
+        angle = i * 2.4;
+      const x = -0.52 + age * (1.18 + 0.52 * Math.cos(angle)),
+        y = 0.75 + age * 0.86 - 1.57 * age * age;
+      dustPose.position.set(x, y, 2.18 + 0.45 * Math.sin(angle) * age);
+      dustPose.scale.setScalar(age === 0 ? 0 : 1.05 + 0.45 * Math.sin(i + age * 9));
+      dustPose.updateMatrix();
+      grains.setMatrixAt(i, dustPose.matrix);
+    }
+    grains.instanceMatrix.needsUpdate = true;
+  }
+  function crowd(live, pos, people, dt, peek) {
+    const keep = new Set();
+    beam.visible = !!live?.light;
+    let count = 0;
+    for (const o of hall.visible ? live?.nearby || [] : []) {
+      const key = o.ally || 'shadow' + count++;
+      keep.add(key);
+      let g = visitors.get(key);
+      let d = o.seat - 1 - pos;
+      d -= Math.round(d / people.length) * people.length;
+      const x = d * bay + (Math.abs(d) < 0.22 && !peek ? 0.93 : 0);
+      if (!g) {
+        g = group(hall, x - (o.dir || 0) * 0.64, 0, 1);
+        visitors.set(key, g);
+        if (o.ally) {
+          const p = people.find((p) => p.id === o.ally);
+          dress(g, p.cos).catch(() => stranger(g));
+          const band = box(g, halo(0xff2d34, 0.95), 0, 0.035, 0, 2.2, 1.2);
+          band.rotation.x = -Math.PI / 2;
+          const label = texture(320, 76, (c) => {
+            c.fillStyle = '#8e2034';
+            c.beginPath();
+            c.roundRect(0, 0, 320, 76, 30);
+            c.fill();
+            c.textAlign = 'center';
+            c.fillStyle = '#fff7e0';
+            c.font = 'bold 47px sans-serif';
+            c.fillText(p.name, 160, 55, 290);
+          });
+          g.tag = box(g, label, 0, 1.69, 0, 1.19, 0.29);
+          g.tag.material.transparent = true;
+        } else stranger(g);
+        g.glow = box(g, halo(0xffeab3, 0.85), 0, 0.74, 0.42, 1.4, 1.3);
+      }
+      g.glow.visible = o.beam;
+      const stride = Math.abs(x - g.position.x) > 0.08;
+      g.position.x = T.MathUtils.damp(g.position.x, x, 7, dt);
+      g.position.z = peek ? 1.94 : 1.02;
+      const yaw = (o.dir || 0) * 1.2;
+      if (g.model) {
+        g.model.scene.rotation.y = yaw;
+        g.Walk.weight = stride ? 1 : 0;
+        g.Idle.weight = 1 - g.Walk.weight;
+        g.model.mixer.update(dt);
+      }
+      if (g.parts) {
+        g.parts[0].parent.rotation.y = yaw;
+        for (let k = 2; k < 6; k++)
+          g.parts[k].rotation.x = stride ? Math.sin(performance.now() * 0.018 + (k % 2) * Math.PI) * 0.7 : 0;
+      }
+    }
+    for (const [key, g] of visitors)
+      if (!keep.has(key)) {
+        g.key = null;
+        hall.remove(g);
+        dispose(g);
+        visitors.delete(key);
+      }
+  }
   let width,
     height,
     stride = 0,
     yaw = 0;
-  function draw({ pos, people, me, inside, home, turn, walking, opening, progress, power, dt }) {
+  function draw({ live, peek, pos, people, me, inside, home, turn, walking, opening, progress, power, dt }) {
     const w = canvas.clientWidth,
       h = canvas.clientHeight;
     if (!w || !h) return;
@@ -328,7 +440,20 @@ export function carriage(canvas, reduced) {
     const index = Math.round(pos),
       at = (i) => people[((i % people.length) + people.length) % people.length],
       target = at(index);
+    if (peek) inside = false;
     hall.visible = !inside;
+    crowd(live, pos, people, dt, peek);
+    powder.visible = power === 'dust';
+    if (powder.visible) sprinkle(progress);
+    fuse.visible = power === 'bomb';
+    if (fuse.visible) {
+      fuse.position.set(
+        -0.5 + smooth(progress * 1.55) * 1.34,
+        0.24 + 0.76 * Math.sin(Math.PI * clamp(progress * 1.55, 0, 1)),
+        2.16,
+      );
+      spark.scale.setScalar(0.45 + 0.24 * Math.sin(progress * 44));
+    }
     room.visible = inside;
     if (!inside)
       bays.forEach(({ g, door, sign }, i) => {
@@ -368,12 +493,14 @@ export function carriage(canvas, reduced) {
     yaw = T.MathUtils.damp(yaw, inside ? (visit ? 0.82 : 0) : turn, 17, dt);
     actors[0].rotation.y = yaw;
     actors[0].rotation.z = -lunge * 0.23;
-    actors[1].visible = visit;
+    actors[0].visible = !peek;
+    actors[0].scale.setScalar(live?.hidden && !inside ? 0.71 : 1);
+    actors[1].visible = visit && !live?.empty && !fuse.visible && !powder.visible;
     actors[1].position.set(0.93 + impact * (attack ? 0.24 : 0), 0, 2);
     actors[1].rotation.set(0, -0.62, attack ? -impact * 0.29 : 0);
     tools.visible = false;
     actors.forEach((g, i) => {
-      if (!g.visible && !(i && !inside && opening > 0 && !home)) return;
+      if (!g.visible) return;
       const look = (i ? target : me).cos;
       if (g.key !== look.av + ':' + (look.acc || ''))
         dress(g, look).catch(() => canvas.dispatchEvent(new Event('modelerror')));
@@ -384,7 +511,7 @@ export function carriage(canvas, reduced) {
       const m = g.model;
       if (m.rest) m.arm.quaternion.copy(m.rest);
       m.mixer.update(reduced && weight < 0.01 ? 0 : dt * (1 + 0.35 * weight));
-      if (!i && progress >= 0 && m.arm && m.hand) {
+      if (!i && progress >= 0 && !fuse.visible && m.arm && m.hand) {
         m.rest = m.arm.quaternion.clone();
         m.arm.rotateX(-1.35 * lunge);
         m.arm.rotateZ(0.58 * lunge);
@@ -394,11 +521,11 @@ export function carriage(canvas, reduced) {
         tools.scale.setScalar(Math.min(1, progress * 6, (1 - progress) * 6));
         tools.rotation.z = attack ? 0.42 - 2.28 * smooth((progress - 0.18) * 3.5) : -0.48;
         knife.visible = attack;
-        glass.visible = ['check', 'manifest', 'post'].includes(power);
+        glass.visible = ['check', 'manifest', 'post', 'dust'].includes(power);
         aid.visible = !attack && !glass.visible;
       } else m.rest = null;
     });
-    fx.visible = impact > 0;
+    fx.visible = impact > 0 && !fuse.visible && !powder.visible;
     if (fx.visible) {
       const color = attack ? 0xff4924 : power === 'check' || power === 'manifest' ? 0x62daff : 0x54ffd3;
       fx.position.set(0.87, 0.82, 2.68);

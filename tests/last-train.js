@@ -18,6 +18,93 @@ function sharedNightTests() {
   const crewRoom = roles => { const room = fixture(roles); room.nightMode = 'shared'; room.settings.footsteps = true; r.phase(room, 'night', 45); return room; };
   const toResponses = room => { r.advance(room); assert.equal(r.nightRole(room), 'responses'); };
   const toMorning = room => { while (room.phase === 'night') r.advance(room); };
+  // Anonymous encounters, empty rooms and single-use visits all use real cabin order.
+  const patrol=()=>crewRoom(['guard','medic','passenger','inspector','saboteur','blocker']);
+  const go=(room,who,op,extras={})=>r.corridor(room,who,{op,...extras});
+  {
+    const room=patrol(),[, ,p,i,b,ally]=room.players;
+    for(const who of [p,i,b,ally])go(room,who,'out');
+    const seen=who=>r.corridorView(room,who);
+    assert.deepEqual(seen(b).team,[{id:ally.id,seat:1}]);
+    assert.equal(seen(b).nearby.find(o=>o.ally)?.ally,ally.id);
+    for(const who of [p,i]) {
+      assert.equal(seen(who).team.length,0);
+      assert(seen(who).nearby.length);
+      for(const o of seen(who).nearby)assert.deepEqual(Object.keys(o).sort(),['beam','dir','seat']);
+    }
+    assert.equal(seen(i).nearby.length,2);
+    go(room,b,'hide');assert.equal(seen(i).nearby.length,1);
+    go(room,i,'flash');assert.equal(seen(i).nearby.length,3);
+    rejected(()=>go(room,p,'flash'),409);
+    go(room,p,'step',{dir:-1});
+    rejected(()=>go(room,p,'enter',{targetId:i.id}),403);
+    go(room,i,'step',{dir:-1});
+    go(room,i,'enter',{targetId:b.id});
+    assert(seen(i).empty);assert(!room.night.choices[i.id]);
+    rejected(()=>go(room,i,'bomb',{targetId:b.id}),403);
+    go(room,i,'exit');go(room,b,'return');
+    go(room,i,'enter',{targetId:b.id});
+    assert.deepEqual(room.night.choices[i.id],{power:'check',targetId:b.id});
+    assert.equal(i.reports.length,0);
+    rejected(()=>go(room,i,'out'),403);
+    go(room,p,'return');go(room,p,'listen');go(room,p,'listen');
+    rejected(()=>go(room,p,'peek'),409);
+    r.nightChoice(room,ally,{power:'block',targetId:i.id});
+    toResponses(room);assert.equal(i.reports.at(-1).type,'check-blocked');
+    assert.equal(room.night.attackId,null);
+  }
+  for(const save of ['none','guard','heal','outvoted']){
+    const room=patrol(),[g,m,p,i,b,ally]=room.players;
+    go(room,i,'out');go(room,b,'out');
+    rejected(()=>go(room,b,'enter',{targetId:i.id}),409);
+    rejected(()=>go(room,b,'bomb',{targetId:i.id}),403);
+    go(room,b,'step',{dir:1});go(room,b,'enter',{targetId:i.id});
+    assert(!room.night.choices[b.id]);assert(r.corridorView(room,b).empty);
+    go(room,b,'bomb',{targetId:i.id});
+    rejected(()=>r.nightChoice(room,b,{attackId:p.id}),409);
+    if(save==='guard')r.nightChoice(room,g,{power:'guard',targetId:i.id});
+    if(save==='outvoted'){
+      room.players.push({...ally,id:'extra',role:'saboteur',used:{},reports:[]});room.seatOrder.push('extra');
+      for(const attacker of [ally,room.players.at(-1)])r.nightChoice(room,attacker,{attackId:p.id});
+    }
+    toResponses(room);
+    assert.equal(room.night.bomb,save!=='outvoted');
+    if(save==='heal')r.medicineChoice(room,m,{power:'heal'});
+    toMorning(room);
+    assert.equal(i.alive,save!=='none');assert.equal(g.alive,save!=='guard');assert.equal(p.alive,save!=='outvoted');
+  }
+  {
+    const room=patrol(),p=person(room,'passenger');
+    go(room,p,'out');room.deadline-=15100;
+    assert.equal(r.corridorView(room,p).at,0);
+    rejected(()=>go(room,p,'out'),409);
+  }
+  for (const variant of ['bad','good','disguise','frame','blocked']) {
+    const room=crewRoom(['passenger','inspector','saboteur','forger','framer','blocker']);
+    const [p,i,b,f,fr,bl]=room.players;
+    const target=['good','frame'].includes(variant)?p:b;
+    go(room,i,'out');
+    go(room,i,'step',{dir:target===p?1:-1});
+    rejected(()=>go(room,i,'dust',{targetId:target.id}),403);
+    go(room,target,'out');
+    go(room,i,'enter',{targetId:target.id});
+    rejected(()=>go(room,i,'dust',{targetId:bl.id}),403);
+    go(room,i,'dust',{targetId:target.id});
+    rejected(()=>go(room,i,'out'),403);
+    if(variant==='disguise')r.nightChoice(room,f,{power:'disguise',targetId:b.id});
+    if(variant==='frame')r.nightChoice(room,fr,{power:'frame',targetId:p.id});
+    if(variant==='blocked')r.nightChoice(room,bl,{power:'block',targetId:i.id});
+    toResponses(room);
+    assert.equal(i.reports.length,1);
+    const report=i.reports[0];
+    if(variant==='blocked')assert.deepEqual(report,{type:'check-blocked',round:room.round});
+    else {
+      assert.equal(report.dust,true);
+      assert.equal(report.alignment,['bad','frame'].includes(variant)?'bad':'good');
+    }
+    assert(!JSON.stringify(r.view(room,bl)).includes('"dust"'));
+    rejected(()=>r.nightChoice(room,i,{power:'check',targetId:bl.id}),409);
+  }
   // Conductor: an attacker and a Brave protector "walked"; a traveller who stayed in did not; a disguised attacker hides the walk.
   {
     const room = crewRoom(['careful', 'brave', 'passenger', 'conductor', 'medic', 'saboteur', 'saboteur']), c = person(room, 'conductor'), b = person(room, 'brave');

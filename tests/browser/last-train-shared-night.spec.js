@@ -12,7 +12,7 @@ async function setup(browser) {
   const contexts=[];
   const open=async(role,width=390)=>{
     const person=room.players.find(p=>p.role===role),s=seats.find(s=>s.meId===person.id),context=await browser.newContext({viewport:{width,height:844}}); contexts.push(context);
-    await context.addInitScript(s=>window.top===window&&localStorage.setItem('lt-seat',JSON.stringify(s)),{code:s.code,pid:s.meId,tok:s.tok});
+    await context.addInitScript(s=>location.protocol==='http:'&&window.top===window&&localStorage.setItem('lt-seat',JSON.stringify(s)),{code:s.code,pid:s.meId,tok:s.tok});
     const requests=[];
     await context.route('**/api/last-train**',async route=>{const req=route.request(),url=new URL(req.url()),body=req.method()==='POST'?JSON.parse(req.postData()):null;if(body)requests.push(body);const r=await call(body,Object.fromEntries(url.searchParams),req.headers());await route.fulfill({status:r.s,contentType:'application/json',body:JSON.stringify(r.j)});});
     const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('/last-train.html');await expect(page.locator('.room-code')).toHaveText(host.code);return {page,person,requests,errors};
@@ -94,7 +94,7 @@ test('mobile controls keep text at 16px including lobby, discussion, private let
   }finally{await b.close();}
 });
 
-test('landscape walkers visit cabins privately and submit only the confirmed action',async({browser},info)=>{
+test('landscape walkers commit on entry to occupied cabins',async({browser},info)=>{
   test.setTimeout(180000);
   const b=await setup(browser);
   try {
@@ -118,18 +118,15 @@ test('landscape walkers visit cabins privately and submit only the confirmed act
       await page.waitForTimeout(1100);
       await page.screenshot({path:info.outputPath(role+'-hall.png')});
       await expect(scene.locator('b')).toContainText(b.room.players.find(p=>p.id===target).name);
-      await scene.locator('.act').click();
-      await expect(scene.locator('.act')).toHaveText(role==='saboteur'?'Attack':'Inspect');
-      await page.waitForTimeout(1300);
-      await page.screenshot({path:info.outputPath(role+'-visit.png')});
-      expect(requests.filter(r=>r.action==='night')).toHaveLength(0);
+      expect(requests.some(r=>r.op==='enter')).toBe(false);
+      await expect(scene.locator('.act')).toContainText(role==='saboteur'?'Attack':'Inspect');
       await scene.locator('.act').click();
       await expect(scene).toHaveCount(0);
       if(role==='inspector')await expect(page.locator('.night-result-dialog')).toBeVisible();
       else await expect(page.locator('.team-proposal.mine')).toHaveAttribute('data-target',target);
-      const actions=requests.filter(r=>r.action==='night');
+      const actions=requests.filter(r=>r.action==='corridor'&&r.op==='enter');
       expect(actions).toHaveLength(1);
-      expect(actions[0]).toMatchObject(role==='saboteur'?{attackId:target}:{power:'check',targetId:target});
+      expect(actions[0].targetId).toBe(target);
       expect(errors).toEqual([]);
       await page.close();
     }
@@ -142,7 +139,11 @@ test('landscape night respects inactive roles, rotation and WebGL fallback',asyn
     const passenger=await b.open('passenger');
     await passenger.page.setViewportSize({width:740,height:360});
     await expect(passenger.page.locator('.cabin-view canvas')).toBeVisible();
-    await expect(passenger.page.locator('.lt-walk[open],.lt-enter-walk')).toHaveCount(0);
+    await expect(passenger.page.locator('.lt-walk[open]')).toHaveCount(0);
+    await passenger.page.locator('.lt-enter-walk').click();
+    await passenger.page.locator('.lt-walk .leave').click();
+    await expect(passenger.page.locator('.lt-walk.peek')).toBeVisible();
+    await expect(passenger.page.locator('.lt-walk nav')).toBeHidden();
     await passenger.page.close();
     const {page,requests,errors}=await b.open('brave');
     await page.setViewportSize({width:640,height:320});
@@ -156,4 +157,86 @@ test('landscape night respects inactive roles, rotation and WebGL fallback',asyn
     expect(requests.some(r=>r.action==='night')).toBe(false);
     expect(errors).toEqual([]);
   } finally {await b.close();}
+});
+
+test('shared corridor shows anonymous encounters and allows an empty-cabin bomb vote',async({browser},info)=>{
+  const b=await setup(browser);
+  try{
+    const room=b.room,byRole=role=>room.players.find(p=>p.role===role);
+    const order=['blocker','saboteur','inspector','passenger'];
+    room.seatOrder=[...order.map(role=>byRole(role).id),...room.players.filter(p=>!order.includes(p.role)).map(p=>p.id)];
+    await b.save(room);
+    const {page,requests,errors}=await b.open('saboteur');
+    await page.setViewportSize({width:844,height:390});
+    const scene=page.locator('.lt-walk[open]');
+    await expect(scene).toBeVisible();
+    const others=await store.load(room.code);
+    for(const role of ['blocker','inspector'])rules.corridor(others,others.players.find(p=>p.role===role),{op:'out'});
+    await store.save(others);
+    await scene.locator('.leave').click();
+    await expect(scene.locator('.notice')).toContainText('Movement nearby');
+    await expect(scene.locator('aside')).toContainText(byRole('blocker').name);
+    await scene.locator('.next').click();
+    await expect(scene.locator('.act')).toBeEnabled();
+    await page.screenshot({path:info.outputPath('encounter.png')});
+    await scene.locator('.act').click();
+    await expect(scene.locator('.act')).toHaveText('Plant bomb');
+    await expect(scene.locator('.act')).toBeEnabled();
+    expect((await store.load(room.code)).night.choices[byRole('saboteur').id]).toBeUndefined();
+    await scene.locator('.act').click();
+    await expect(page.locator('.bad-console h2')).toContainText('Bomb planted');
+    expect(requests.filter(r=>r.op==='bomb')).toHaveLength(1);
+    expect(errors).toEqual([]);
+    await page.close();
+    const rider=await b.open('passenger');
+    await rider.page.setViewportSize({width:740,height:360});
+    await rider.page.locator('.lt-enter-walk').click();
+    const patrol=await store.load(room.code);
+    const ins=patrol.players.find(p=>p.role==='inspector');
+    rules.corridor(patrol,ins,{op:'return'});
+    const guard=patrol.players.find(p=>p.role==='careful');
+    rules.corridor(patrol,guard,{op:'out'});
+    await store.save(patrol);
+    const scout=rider.page.locator('.lt-walk[open]');
+    await scout.locator('.scout').click();
+    await expect(scout.locator('nav')).toBeVisible();
+    await expect(scout.locator('.notice')).toContainText('Movement nearby');
+    await expect(scout.locator('aside')).toBeEmpty();
+    await expect(scout.locator('.act')).toHaveText('Go home');
+    await rider.page.screenshot({path:info.outputPath('scout.png')});
+    await scout.locator('.act').click();
+    await expect(scout.locator('.scout')).toBeVisible();
+    expect(rider.errors).toEqual([]);
+  }finally{await b.close();}
+});
+
+test('Inspector can dust a vacant cabin and gets a private result after voting closes',async({browser},info)=>{
+  const b=await setup(browser);
+  try{
+    const room=b.room,ins=room.players.find(p=>p.role==='inspector'),bad=room.players.find(p=>p.role==='saboteur');
+    room.seatOrder=[ins.id,bad.id,...room.seatOrder.filter(id=>id!==ins.id&&id!==bad.id)];
+    await b.save(room);
+    const {page,errors}=await b.open('inspector');
+    await page.setViewportSize({width:844,height:390});
+    const scene=page.locator('.lt-walk[open]');
+    await expect(scene).toBeVisible();
+    const shared=await store.load(room.code);
+    rules.corridor(shared,shared.players.find(p=>p.id===bad.id),{op:'out'});
+    await store.save(shared);
+    await scene.locator('.leave').click();
+    await expect(scene.locator('nav')).toBeVisible();
+    await scene.locator('.next').click();
+    await expect(scene.locator('.act')).toBeEnabled();
+    await scene.locator('.act').click();
+    await expect(scene.locator('.act')).toHaveText('Dust for traces');
+    await expect(scene.locator('.leave')).toBeEnabled();
+    await page.screenshot({path:info.outputPath('empty.png')});
+    await scene.locator('.act').click();
+    await expect(scene).toHaveCount(0);
+    const saved=await store.load(room.code);
+    expect(saved.night.choices[ins.id]).toMatchObject({power:'check',dust:true,targetId:bad.id});
+    rules.advance(saved);await b.save(saved);
+    await expect(page.locator('.night-result-dialog')).toContainText('Bomb residue detected');
+    expect(errors).toEqual([]);
+  }finally{await b.close();}
 });

@@ -272,7 +272,7 @@
       el('div', { class: 'guide-phases' },
         el('section', { class: 'guide-phase' }, txt('span', 'guide-phase-tag', 'PHASE 1 · MOVES'), ...[['🗡️', 'Saboteurs attack'], ['⛔', 'Blocker blocks a power'], ['🎭', 'Forger disguises a teammate'], ['🖼️', 'Framer frames a good traveller'], ['🤐', 'Silencer gags someone'], ['📦', 'Smuggler hides the attack walk'], ['🛡️', 'Brave protects'], ['🔒', 'Careful locks their door'], ['🏮', 'Night Porter watches a door'], ['💂', 'Guard stands by someone'], ['💊', 'Steward hands out a sleeping pill']].map(([i, t]) => el('div', { class: 'guide-row' }, txt('span', '', i), txt('p', '', t)))),
         el('section', { class: 'guide-phase two' }, txt('span', 'guide-phase-tag', 'PHASE 2 · RESPONSES'), ...[['🧪', 'Medic heals or poisons'], ['🔎', 'Inspector checks GOOD or BAD'], ['👁️', 'Witness watches or glimpses'], ['🎫', 'Conductor checks who walked'], ['🚦', 'Signalman may call a Signal Stop']].map(([i, t]) => el('div', { class: 'guide-row' }, txt('span', '', i), txt('p', '', t))))),
-      el('div', { class: 'guide-list' }, ...[['🎯', 'Saboteurs agree on one target. A tie is random; no pick means no attack.'], ['👂', 'Good travellers can flip a coin to listen for footsteps at their door.'], ['📓', 'Everyone has a private notebook while the timer runs.']].map(([i, t]) => el('div', { class: 'guide-row' }, txt('span', '', i), txt('p', '', t)))),
+      el('div', { class: 'guide-list' }, ...[['🎯', 'Saboteurs vote. A tie is random. No pick means no attack.'], ['👂', 'Good travellers can flip a coin to listen for footsteps at their door.'], ['📓', 'Everyone has a private notebook while the timer runs.']].map(([i, t]) => el('div', { class: 'guide-row' }, txt('span', '', i), txt('p', '', t)))),
     ] },
     { title: 'Talk and vote', body: () => [
       el('div', { class: 'guide-list' }, ...[['⏱️', 'Up to 45 seconds each, in seat order. The host can choose 15–45.'], ['💬', 'Chat Room: type or record one message. In Person: speak aloud.'], ['📌', 'Pin a suspect: everyone sees the count, never who pinned.'],
@@ -309,7 +309,7 @@
     conductor: ['Night · phase 2', 'Every night', 'Learn whether a traveller left their cabin tonight.'], porter: ['Night · phase 1', 'Every night', 'Watch a door; learn who came to it.'],
     guard: ['Night · phase 1', 'Every night', 'Guard someone; take the attack in their place.'], steward: ['Night · phase 1', 'Every night', 'A sleeping pill: no power tonight, but safe from attack.'],
     signalman: ['Night · phase 2', 'Once', 'Signal Stop: a tie in the next vote removes nobody.'],
-    saboteur: ['Night · phase 1', 'Every night', 'Agree on one attack with your team.'], blocker: ['Night · phase 1', 'Once', 'Stop one player’s night power.'],
+    saboteur: ['Night · phase 1', 'Every night', 'Vote for one attack target.'], blocker: ['Night · phase 1', 'Once', 'Stop one player’s night power.'],
     forger: ['Night · phase 1', 'Once', 'Make a teammate read GOOD to the Inspector.'],
     framer: ['Night · phase 1', 'Once', 'Make a good traveller read BAD to the Inspector.'], silencer: ['Night · phase 1', 'Once', 'Gag someone: they skip the next lounge.'],
     smuggler: ['Night · phase 1', 'Once', 'A silent attack: no footsteps, no walk seen.'],
@@ -804,16 +804,16 @@
   const pickTeamTarget = () => chooseTarget('Who will your team attack?', 'Anyone is allowed, including yourself and teammates. You may choose Skip.', 'night', {}, { self: true, skip: true });
   function badConsole() {
     const me = state.me;
-    return el('section', { class: 'action-console bad-console', 'aria-label': 'Saboteur team choices' }, el('h2', {}, me.allies.filter(p => p.alive).length > 1 ? 'Agree on one target.' : 'Choose your target.'),
-      txt('p', 'console-hint', 'Pick a player or Skip. You can choose again until time ends.'),
-      el('div', { class: 'team-proposals', 'aria-label': 'Your team’s target choices' }, ...me.teamChoices.map(p => el('button', { type: 'button', class: 'team-proposal' + (p.id === state.meId ? ' mine' : p.attackId ? ' adoptable' : ''), 'data-voter': p.id, 'data-target': p.attackId || (p.selected ? 'skip' : 'pending'), 'data-focus': 'proposal-' + p.id, disabled: busy || state.paused || (p.id !== state.meId && !p.attackId) || (p.id !== state.meId && p.attackId === me.nightChoice?.attackId),
+    return el('section', { class: 'action-console bad-console', 'aria-label': 'Saboteur team choices' }, el('h2', {}, state.corridor?.planted ? 'Bomb planted · vote locked.' : state.corridor?.done ? 'Attack vote locked.' : 'Choose your target.'),
+      txt('p','console-hint','Most votes wins. Ties are random. No target means no attack.'),
+      el('div', { class: 'team-proposals', 'aria-label': 'Your team’s target choices' }, ...me.teamChoices.map(p => el('button', { type: 'button', class: 'team-proposal' + (p.id === state.meId ? ' mine' : p.attackId ? ' adoptable' : ''), 'data-voter': p.id, 'data-target': p.attackId || (p.selected ? 'skip' : 'pending'), 'data-focus': 'proposal-' + p.id, disabled: busy || state.paused || state.corridor?.done || (p.id !== state.meId && !p.attackId) || (p.id !== state.meId && p.attackId === me.nightChoice?.attackId),
           // Your own card opens the picker; a teammate's chosen target can be tapped to choose it too.
           'aria-label': p.id === state.meId ? 'Choose Target' : p.attackId ? (p.attackId === me.nightChoice?.attackId ? 'You agree on ' + who(p.attackId) : 'Also choose ' + who(p.attackId)) : who(p.id) + ' has not chosen',
           onclick: () => p.id === state.meId ? pickTeamTarget() : p.attackId && send('night', { attackId: p.attackId }) },
         el('div', { class: 'proposal-target' }, p.attackId ? avatar(p.attackId, 'chosen-avatar') : txt('span', 'choice-symbol', p.selected ? '—' : '?'), avatar(p.id, 'chooser-avatar')),
         txt('b', 'proposal-name', p.attackId ? who(p.attackId) : p.selected ? 'Skip' : 'Choosing…'),
         txt('small', 'proposal-by', (p.id === state.meId ? 'You' : who(p.id)) + (p.selected ? ' chose' : ' · no vote yet')),
-        txt('span', 'proposal-tap', p.id === state.meId ? (p.selected ? 'Tap to change' : 'Tap to choose') : p.attackId && p.attackId !== me.nightChoice?.attackId ? 'Tap to agree' : p.attackId ? '✓ Agreed' : '')))),
+        txt('span', 'proposal-tap', state.corridor?.done ? '' : p.id === state.meId ? (p.selected ? 'Tap to change' : 'Tap to choose') : p.attackId && p.attackId !== me.nightChoice?.attackId ? 'Tap to agree' : p.attackId ? '✓ Agreed' : '')))),
       walkerPicker(),
       state.settings.footsteps !== false ? el('details', { class: 'team-map', 'data-details': 'team-map', open: true }, el('summary', {}, '🗺️ Carriage Map · Your Team In Red'), carriageMap({})) : null,
       me.role === 'forger' ? me.used.disguise ? txt('p', 'console-hint', 'Disguise used' + (me.nightChoice?.disguiseId ? ': ' + who(me.nightChoice.disguiseId) : '')) : btn('Use Forger Disguise', disguiseTarget, 'secondary', false, 'use-disguise') : null,
@@ -1005,6 +1005,7 @@
     if (state.paused) return el('section', { class: 'rest-note' }, txt('span','','Ⅱ'), el('h2', {}, 'Time stands still.'), txt('p', '', 'The host has paused the journey.'));
     if (!me.alive) return el('section', { class: 'rest-note' }, txt('span','','🎟️'), el('h2', {}, 'Your journey is over.'), txt('p', '', 'Watch quietly. The living players still have a train to save.'), ghostBlock());
     if (active === 'saboteur' && me.group === 'saboteur') return badConsole();
+    if (me.role==='inspector' && active==='rest' && me.nightChoice?.power==='check') return el('section',{class:'rest-note'},el('h2',{},'Inspection locked in.'),txt('p','','Your private result arrives in phase 2.'));
     if (active !== me.role && state.nightPhase) return el('section', { class: 'rest-note' }, txt('span', 'sleep-icon', '☾'), el('h2', {}, 'Keep your thoughts private.'), txt('p', '', 'Use your night notebook while the timer runs.'));
     if (active !== me.role) return el('section', { class: 'rest-note' }, txt('span', 'sleep-icon', '☾'), el('h2', {}, 'Rest in your cabin.'), txt('p', '', roleName(active) + ' are taking their turn. Keep your eyes closed and your role secret.'));
     if (active === 'medic') {
@@ -1676,7 +1677,7 @@
     return el('section', { class: 'panel night-replay' }, txt('span', 'eyebrow', 'WHAT REALLY HAPPENED'), el('h2', {}, 'Night Replay'),
       ...log.map(n => el('article', { class: 'replay-night' }, el('h3', {}, nightBadge(n.round), n.event ? txt('span', 'replay-event', (EVENT_ICONS[n.event] || '✦') + ' ' + ({ 'long-tunnel': 'Long Tunnel', express: 'Express Stop', fog: 'Fogged Windows', snack: 'Midnight Snack', 'power-cut': 'Power Cut', sealed: 'Sealed Ballots', luggage: 'Lost Luggage', 'full-moon': 'Full Moon', quiet: 'Quiet Carriage' }[n.event] || n.event)) : null),
         el('ol', {}, ...[
-          n.attackId ? line('🗡️', 'The Saboteurs attacked ' + name(n.attackId) + '.', n.attackId) : line('🗡️', 'The Saboteurs chose no attack.'),
+          n.attackId ? line(n.bomb?'💣':'🗡️', (n.bomb?'A bomb was planted in the cabin of ':'The Saboteurs attacked ') + name(n.attackId) + '.', n.attackId) : line('🗡️', 'The Saboteurs chose no attack.'),
           n.blockedId ? line('🚫', 'The Blocker blocked ' + name(n.blockedId) + '.', n.blockedId) : null,
           n.disguiseId ? line('🎭', 'The Forger disguised ' + name(n.disguiseId) + '.', n.disguiseId) : null,
           ...(n.locks?.length ? n.locks.map(l => line('🔒', name(l.by) + ' locked their door' + (n.lockId === l.by ? ', which stopped the attack' : '') + (l.heardBy?.length ? '. ' + l.heardBy.map(who).join(' and ') + ' heard it click.' : '.'), l.by)) : n.lockId ? [line('🔒', name(n.lockId) + ' locked their door.', n.lockId)] : []),
@@ -1972,7 +1973,7 @@
       !blocked && result.targetId ? avatar(result.targetId, 'result-portrait') : txt('span', 'result-symbol', blocked ? '⊘' : '—'),
       el('h3', {}, blocked ? 'Your power was blocked.' : result.targetId ? who(result.targetId) : 'Nobody was targeted.'),
       !blocked && check ? txt('strong', 'result-verdict', result.alignment.toUpperCase()) : !blocked && result.targetId ? txt('strong', 'result-verdict', 'ATTACK TARGET') : null,
-      txt('p', '', blocked ? 'No result was revealed tonight.' : check ? 'Their exact role stays secret.' : 'This shows the attack target. It does not reveal healing or poison.'));
+      txt('p', '', blocked ? 'No result was revealed tonight.' : check && result.dust ? (result.alignment==='bad'?'Bomb residue detected on their equipment.':'No bomb residue detected on their equipment.') : check ? 'Their exact role stays secret.' : 'This shows the attack target. It does not reveal healing or poison.'));
   }
   // A new journey opens with the roles being shuffled: face-down cards fan out, flip, swap places twice,
   // flip back and gather, then the curtain lifts onto the team page. It never takes clicks.
@@ -2016,7 +2017,7 @@
     d.addEventListener('close', () => requestAnimationFrame(syncPrivateResult));
   }
   // Keep the renderer outside the polling DOM. Portrait, spectators and unavailable WebGL
-  // retain the ordinary cabin controls. Never send transient positions to other seats.
+  // retain the ordinary cabin controls. The server filters all movement per viewer.
   const landscapeNight = matchMedia('(orientation: landscape)');
   let walk, walkModule, walkFailed;
   function syncWalk() {
@@ -2033,18 +2034,36 @@
         syncWalk();
       }).catch(()=>{walkFailed=true;});
       if (!walkModule.nightWalk) return;
-      walk=walkModule.nightWalk({send,sfx,finish:render});
+      walk=walkModule.nightWalk({send,sfx,finish:render,
+        async move(op,extra){
+          const owner=seat,bound=fence();
+          const data=await request('corridor',{op,...extra},owner,state,{timeout:3200});
+          if(owner!==seat||bound!==fence())return null;
+          adopt(data);
+          return state;
+        },
+        async observe(){
+          const owner=seat,bound=fence();
+          if(!owner||!state)return;
+          const response=await fetch('/api/last-train?code='+owner.code+'&pid='+owner.pid+'&step='+state.step+'&hall=1',{headers:{'x-tok':owner.tok},signal:AbortSignal.timeout(2000)});
+          if(!response.ok)return;
+          const snapshot=await response.json();
+          if(owner===seat&&bound===fence()&&snapshot.step===state.step&&snapshot.version>=state.version)return snapshot;
+        }
+      });
     }
     let mode=null;
     if (state.phase==='night') {
       const role=state.nightRole;
-      if (role==='saboteur' && me.group==='saboteur') mode='attack';
+      if(state.corridor && me.role==='inspector' && state.nightPhase===1 && !me.nightChoice && state.event?.key!=='power-cut')mode='check';
+      else if (role==='saboteur' && me.group==='saboteur' && !state.corridor?.done) mode='attack';
       else if (role===me.role) {
         if (role==='medic' && !me.blocked && !me.medicineChoice && (me.medicine.poison || (me.medicine.heal && me.patientId))) mode='medic';
         if (['brave','inspector','conductor','porter','guard','steward'].includes(role) &&
             !me.nightChoice && !me.used[POWER_OF[role]] && !(role==='inspector' && state.event?.key==='power-cut')) mode=POWER_OF[role];
       }
     }
+    if(!mode&&state.corridor&&['passenger','speaker','careful','trainee'].includes(me.role))mode='passenger';
     walk.sync({state,mode,key:fence()+':'+state.nightRole,lang:i18n.lang,calm:!motionOK,busy,error});
   }
   landscapeNight.addEventListener('change',syncWalk);

@@ -2603,3 +2603,13 @@ button.lt-enter-walk{display:block;margin:6px auto 12px;touch-action:manipulatio
   .lt-walk section div{max-width:35vw}
   .lt-walk section{grid-template-columns:auto 1fr auto}
 }
+.lt-walk .extra,.lt-walk .notice{position:absolute;top:max(61px,calc(env(safe-area-inset-top) + 51px));right:var(--edge);display:flex;gap:6px}
+.lt-walk .extra button{padding:8px 12px;min-height:40px}
+.lt-walk .notice{left:50%;right:auto;transform:translateX(-50%);font-size:13px;color:#ffdf8c;padding:6px 12px;text-align:center;background:#0b152ae3;border-radius:12px;max-width:46vw}
+.lt-walk .notice.alert{color:#fff;background:#83253ae6}
+.lt-walk .notice:empty{display:none}
+.lt-walk.peek::after{background:radial-gradient(circle,#02051000 0 26%,#060911ea 40%,#03050b 65%)}
+.lt-walk button.lit{box-shadow:0 0 0 6px #ffd56888,0 0 35px #ffcd55;background:#fff4ba}
+.lt-walk .extra[hidden]{display:none}
+.lt-walk .scout{justify-self:start;min-height:48px;border-color:#ffe298;background:linear-gradient(#226471,#133548)}
+.lt-walk .scout[hidden]{display:none}

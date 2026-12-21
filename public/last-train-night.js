@@ -1,16 +1,17 @@
-// Private movement is local. Only an explicit cabin action submits a normal, fenced night choice.
+// Smooth local movement between server-confirmed, role-filtered corridor snapshots.
 import { carriage } from './last-train-carriage.js';
 
-export function nightWalk({ send, sfx, finish }) {
+export function nightWalk({ send, sfx, finish, move, observe }) {
   const canvas = document.createElement('canvas');
   const view = document.createElement('dialog');
   view.className = 'lt-walk';
   view.dataset.noTr = '';
   view.innerHTML = `
     <header><button class="back"></button><strong></strong><time></time></header>
-    <aside></aside>
+    <aside></aside><div class="notice"></div>
+    <div class="extra"><button class="lamp"></button><button class="secret"></button></div>
     <section>
-      <nav><button class="prev">‹</button><button class="next">›</button></nav>
+      <button class="scout" hidden></button><nav><button class="prev">‹</button><button class="next">›</button></nav>
       <div role="status"><b></b><small></small></div>
       <footer><button class="leave"></button><button class="act"></button></footer>
     </section>`;
@@ -19,6 +20,7 @@ export function nightWalk({ send, sfx, finish }) {
     leave = find('.leave'),
     act = find('.act'),
     timer = find('time');
+  const scout = find('.scout');
   const arrows = [find('.prev'), find('.next')];
   const open = document.createElement('button');
   open.className = 'lt-enter-walk';
@@ -51,7 +53,255 @@ export function nightWalk({ send, sfx, finish }) {
     turn,
     stepAt = 0;
   const tr = (en, zh, zht = zh) => (lang === 'en' ? en : lang === 'zh' ? zh : zht);
+  let live,
+    version = -1,
+    received = 0,
+    pending = false,
+    watching = false,
+    nextWatch = 0,
+    pulseAt = 0,
+    generation = 0;
+  let msg = '',
+    messageEnd = 0,
+    beat = 0,
+    hits = 0,
+    deadline = 0,
+    playing = false;
+  const now = () => performance.now();
+  const left = (field) => Math.max(0, (live?.[field] || 0) - (now() - received));
+  const passenger = () => mode === 'passenger';
+  const forced = () => !!live && (mode === 'attack' || mode === 'check');
+  const extra = find('.extra'),
+    lamp = find('.lamp'),
+    secret = find('.secret'),
+    note = find('.notice');
+  function say(value, duration = 2300) {
+    msg = value;
+    messageEnd = now() + duration;
+    text(note, value);
+  }
+  function snapshot(data) {
+    if (!data || data.version < version || !data.corridor) return;
+    version = data.version;
+    live = data.corridor;
+    received = now();
+  }
+  function refresh() {
+    if (
+      !live ||
+      watching ||
+      pending ||
+      now() < nextWatch ||
+      !view.open ||
+      (!live.at && !left('peek') && mode !== 'attack')
+    )
+      return;
+    nextWatch = now() + 350;
+    watching = true;
+    const owner = generation;
+    observe()
+      .then((data) => {
+        if (owner === generation && data && !pending) {
+          snapshot(data);
+          update();
+        }
+      })
+      .catch(() => {})
+      .finally(() => (watching = false));
+  }
+  async function post(op, params = {}, success = () => {}) {
+    if (pending) return;
+    const owner = generation;
+    pending = true;
+    update();
+    try {
+      const data = await move(op, params);
+      if (!data || owner !== generation) return;
+      snapshot(data);
+      s = data;
+      pending = false;
+      success();
+    } catch (e) {
+      if (owner !== generation) return;
+      release();
+      goal = pos = live?.at ? live.at - 1 : people.indexOf(me);
+      say(e.message);
+    } finally {
+      if (owner === generation) {
+        pending = false;
+        update();
+      }
+    }
+  }
+  function beginStep(dir) {
+    goal += dir;
+    if (live) post('step', { dir });
+  }
+  function activity() {
+    if (playing) {
+      const delta = Math.abs(now() - beat);
+      if (delta < 215) {
+        hits++;
+        beat += 980;
+        sfx.play('punch');
+        if (hits === 3) {
+          playing = false;
+          post('listen', {}, () =>
+            say(
+              live.echo?.dir === 1
+                ? tr('Steps heading right →', '脚步向右', '腳步向右')
+                : live.echo?.dir === -1
+                  ? tr('← Steps heading left', '脚步向左', '腳步向左')
+                  : tr('Quiet nearby · last 12s', '附近12秒内没有动静', '附近12秒內沒有動靜'),
+              5200,
+            ),
+          );
+        }
+      } else {
+        hits = 0;
+        beat = now() + 700;
+        sfx.play('tick');
+      }
+    } else {
+      playing = true;
+      beat = now() + 720;
+      deadline = now() + 10000;
+      hits = 0;
+    }
+    update();
+  }
+  function liveControls() {
+    scout.hidden = !passenger();
+    if (!live) return;
+    const peek = left('peek') > 0;
+    view.classList.toggle('peek', peek);
+    extra.hidden = inside || !!transition || !!action;
+    secret.disabled = pending || !stationary();
+    lamp.disabled = secret.disabled || !live.battery || !!left('light');
+    lamp.hidden = mode !== 'check';
+    text(lamp, '◉ ' + tr('Torch', '照明') + ' ×' + live.battery);
+    text(secret, live.hidden ? tr('Reveal', '现身', '現身') : tr('Hide', '躲藏'));
+    scout.hidden = !passenger() || !inside;
+    if (passenger()) {
+      scout.disabled = !!transition || pending || playing || peek || !live.remaining;
+      text(scout, tr('Scout aisle', '探索走廊', '探索走廊'));
+      if (!inside) {
+        find('nav').hidden = false;
+        leave.hidden = true;
+        act.hidden = false;
+        act.disabled = !stationary() || pending;
+        text(act, tr('Go home', '回房'));
+        text(
+          find('small'),
+          live.hidden
+            ? tr('Hidden · move to reveal', '已隐藏 · 移动后现身', '已隱藏 · 移動後現身')
+            : tr('All walkers appear as shadows', '所有人都显示为黑影', '所有人都顯示為黑影'),
+        );
+        return;
+      }
+      find('nav').hidden = true;
+      act.hidden = false;
+      leave.hidden = false;
+      leave.disabled = pending || playing || peek || !live.uses;
+      act.disabled = pending || peek || !live.uses;
+      text(leave, peek ? Math.ceil(left('peek') / 1000) + 's' : tr('Peek', '偷看'));
+      text(act, playing ? tr('Tap', '轻按', '輕按') + ' ' + hits + '/3' : tr('Listen', '听声', '聽聲'));
+      text(
+        find('b'),
+        tr('Cabin ', '房间 ', '房間 ') + num(me) + ' · ' + live.uses + tr(' chances', ' 次机会', ' 次機會'),
+      );
+      text(
+        find('small'),
+        playing
+          ? tr('Tap on each gold pulse', '金圈亮起时轻按', '金圈亮起時輕按')
+          : peek
+            ? tr('Watch for shadows', '留意黑影')
+            : tr('Watch the aisle or trace footsteps', '观察走廊或追踪脚步', '觀察走廊或追蹤腳步'),
+      );
+      return;
+    }
+    if (live.empty && inside) {
+      act.hidden = false;
+      text(
+        act,
+        mode === 'attack'
+          ? tr('Plant bomb', '放置炸弹', '放置炸彈')
+          : tr('Dust for traces', '撒粉取证', '撒粉取證'),
+      );
+      act.disabled = !stationary();
+      text(
+        find('small'),
+        mode === 'attack'
+          ? tr('Empty · plant to lock vote', '空房 · 放置后锁定投票', '空房 · 放置後鎖定投票')
+          : tr('Empty · dust uses your check', '空房 · 取证会用掉调查', '空房 · 取證會用掉調查'),
+      );
+    } else if (!inside && forced()) {
+      text(act, tr('Enter & ', '进入并', '進入並') + tr(...names[mode]));
+      if (!blocked())
+        text(find('small'), tr('Occupied cabin uses your skill', '有人就自动使用技能', '有人就自動使用技能'));
+    }
+    if (live.done || !live.remaining) leave.disabled = true;
+    if (inside && mine() && !live.remaining)
+      text(find('small'), tr('Patrol ended · use Console', '巡查结束 · 返回控制台', '巡查結束 · 返回控制台'));
+    if (pending || action) {
+      act.disabled = true;
+      leave.disabled = true;
+    }
+  }
+  lamp.onclick = () => post('flash', {}, () => sfx.play('pop'));
+  secret.onclick = () => post('hide');
+  function liveFrame(time) {
+    if (!live) return;
+    refresh();
+    const peek = left('peek') > 0;
+    if (playing) {
+      if (time > deadline) {
+        playing = false;
+        update();
+      } else {
+        if (time > beat + 215) {
+          beat += 980;
+          hits = 0;
+          update();
+        }
+        const pulse = Math.abs(time - beat) < 215;
+        act.classList.toggle('lit', pulse);
+        if (pulse && time - pulseAt > 500) {
+          pulseAt = time;
+          sfx.play('tick');
+        }
+      }
+    } else act.classList.remove('lit');
+    if (passenger()) liveControls();
+    const danger = (live.at || peek) && live.nearby.some((o) => !o.ally);
+    if (danger && time - pulseAt > 900) {
+      sfx.play('nightStep');
+      pulseAt = time;
+    }
+    if (!transition && !action && (!inside || !mine()) && !pending && (!live.at || !left('remaining'))) {
+      close();
+      finish();
+      return;
+    }
+    const info =
+      live.at && !action
+        ? tr('Outside ', '外出 ') +
+          Math.ceil(left('remaining') / 1000) +
+          's' +
+          (live.hidden ? tr(' · Hidden', ' · 隐藏', ' · 隱藏') : '')
+        : '';
+    text(
+      note,
+      time < messageEnd
+        ? msg
+        : danger
+          ? info + tr('  •  Movement nearby', '  •  附近有动静', '  •  附近有動靜')
+          : info,
+    );
+    note.classList.toggle('alert', danger);
+  }
   const names = {
+    passenger: ['Night watch', '夜间观察', '夜間觀察'],
     attack: ['Attack', '袭击', '襲擊'],
     check: ['Inspect', '调查', '調查'],
     cover: ['Protect', '保护', '保護'],
@@ -92,7 +342,12 @@ export function nightWalk({ send, sfx, finish }) {
     const previous = s.me.reports?.find((r) => r.type === mode && r.targetId === p.id);
     const ally = s.me.allies?.some((a) => a.id === p.id);
     const label = tr(...names[power()]);
-    text(open, tr('Walk the train · 3D', '步行探索 · 3D', '步行探索 · 3D'));
+    text(
+      open,
+      passenger()
+        ? tr('Scout, peek & listen · 3D', '探索、窥视与听声 · 3D', '探索、窺視與聽聲 · 3D')
+        : tr('Walk the train · 3D', '步行探索 · 3D', '步行探索 · 3D'),
+    );
     text(back, '‹ ' + tr('Console', '控制台'));
     text(
       find('strong'),
@@ -137,12 +392,15 @@ export function nightWalk({ send, sfx, finish }) {
     }
     if (medic() && s.me.patientId)
       notes.push(tr('Attacked · ', '被袭 · ', '被襲 · ') + people.find((p) => p.id === s.me.patientId)?.name);
+    for (const a of live?.team || [])
+      notes.push(people.find((p) => p.id === a.id)?.name + ' ⇢ ' + String(a.seat).padStart(2, '0'));
     text(find('aside'), notes.join('   /   '));
+    liveControls();
   }
   function walk(dir) {
-    if (!view.open || inside || transition || action || busy) return;
+    if (!view.open || inside || transition || action || busy || pending) return;
     held = dir;
-    if (pos === goal) goal += dir;
+    if (pos === goal) beginStep(dir);
     update();
   }
   function release() {
@@ -180,9 +438,37 @@ export function nightWalk({ send, sfx, finish }) {
     sfx.play('door');
     update();
   }
-  leave.onclick = through;
+  function commitEffect(kind) {
+    action = kind;
+    started = now();
+    sfx.play('nightCast');
+    update();
+  }
+  scout.onclick = () => post('out', {}, through);
+  leave.onclick = () => {
+    if (!live) return through();
+    if (passenger()) return post('peek', {}, () => sfx.play('door'));
+    post(mine() ? 'out' : 'exit', {}, through);
+  };
   act.onclick = () => {
-    if (!inside) return through();
+    if (passenger()) {
+      if (inside) return activity();
+      return post('return', {}, () => {
+        release();
+        pos = goal = people.indexOf(me);
+        inside = true;
+        turn = 0;
+        sfx.play('door');
+      });
+    }
+    if (live?.empty) {
+      const op = mode === 'attack' ? 'bomb' : 'dust';
+      return post(op, { targetId: target().id }, () => commitEffect(op));
+    }
+    if (!inside) {
+      if (!live) return through();
+      return post('enter', { targetId: target().id }, through);
+    }
     if (!stationary() || busy || blocked()) return;
     const targetId = target().id;
     action = power();
@@ -197,13 +483,14 @@ export function nightWalk({ send, sfx, finish }) {
   function close() {
     release();
     action = transition = null;
+    playing = false;
     if (view.open) view.close();
     if (world) embed();
   }
   function show() {
     if (!mode || !world || view.open || busy) return;
-    pos = goal = people.indexOf(me);
-    inside = true;
+    pos = goal = live?.at ? live.at - 1 : people.indexOf(me);
+    inside = !live?.at || live.empty;
     turn = 0;
     last = 0;
     view.prepend(canvas);
@@ -217,10 +504,19 @@ export function nightWalk({ send, sfx, finish }) {
     else if (!cabin || cabin.closest('.infirmary,.conspiracy')) canvas.remove();
   }
   open.onclick = show;
-  back.onclick = close;
+  back.onclick = () => {
+    if (pending) return;
+    if (live?.at)
+      return post('return', {}, () => {
+        close();
+        finish();
+      });
+    close();
+    finish();
+  };
   view.oncancel = (e) => {
     e.preventDefault();
-    close();
+    back.click();
   };
   function draw(now) {
     frame = requestAnimationFrame(draw);
@@ -233,6 +529,7 @@ export function nightWalk({ send, sfx, finish }) {
     let opening = 0,
       progress = -1;
     if (active) {
+      liveFrame(now);
       const seconds = Math.max(0, Math.ceil((s.deadline - s.now - (Date.now() - s.receivedAt)) / 1000));
       text(timer, seconds + 's');
       timer.classList.toggle('low', seconds <= 5);
@@ -242,11 +539,14 @@ export function nightWalk({ send, sfx, finish }) {
         opening = inside ? 0 : Math.min(1, (transition === 'out' ? 1 - t : t) * 2.4);
         turn = transition === 'out' ? 0 : Math.PI;
         if (t >= 1) {
+          if (transition === 'in' && forced() && live.done) commitEffect(mode);
           transition = null;
           turn = 0;
           opening = 0;
           update();
         }
+      } else if (held && !inside && !pending && pos === goal) {
+        beginStep(held);
       } else if (pos !== goal) {
         const dir = Math.sign(goal - pos);
         turn = dir * 1.37;
@@ -257,13 +557,13 @@ export function nightWalk({ send, sfx, finish }) {
         }
         if (Math.abs(goal - pos) < 0.001) {
           pos = goal;
-          if (held) goal += held;
+          if (held && !pending) beginStep(held);
           else turn = 0;
         }
         update();
       }
       if (action) {
-        progress = (now - started) / (calm ? 320 : 940);
+        progress = (now - started) / (calm ? 420 : action === 'dust' ? 1550 : action === 'bomb' ? 1250 : 940);
         if (progress >= 1) {
           action = null;
           close();
@@ -273,6 +573,8 @@ export function nightWalk({ send, sfx, finish }) {
       }
     }
     world.draw({
+      live: active ? live : null,
+      peek: active && left('peek') > 0,
       people,
       me,
       pos: active ? pos : people.indexOf(me),
@@ -287,6 +589,9 @@ export function nightWalk({ send, sfx, finish }) {
     });
   }
   function dispose() {
+    if (view.open && live?.at && !pending && !matchMedia('(orientation: landscape)').matches)
+      move('return', {}).catch(() => {});
+    generation++;
     canvas.removeEventListener('webglcontextlost', fail);
     canvas.removeEventListener('modelerror', fail);
     close();
@@ -320,6 +625,14 @@ export function nightWalk({ send, sfx, finish }) {
       .map((p) => ({ ...p, cos: p.look || { av: 'fox' } }));
     me = people.find((p) => p.id === s.meId);
     const fresh = key !== data.key;
+    if (fresh) {
+      generation++;
+      pending = false;
+      version = -1;
+      live = null;
+      messageEnd = 0;
+    }
+    snapshot(s);
     if (fresh || data.error) {
       close();
       pos = goal = people.indexOf(me);
@@ -338,16 +651,16 @@ export function nightWalk({ send, sfx, finish }) {
       window.addEventListener('keydown', down);
       window.addEventListener('keyup', up);
     }
-    if (action) return;
+    if (action || pending || transition) return;
     mode = data.mode;
     if (mode) {
       arrows.forEach((b, i) =>
         b.setAttribute('aria-label', i ? tr('Walk right', '向右走') : tr('Walk left', '向左走')),
       );
       view.setAttribute('aria-label', tr('Night carriage', '夜间车厢', '夜間車廂'));
-      document.querySelector('.action-console')?.prepend(open);
+      (document.querySelector('.action-console') || document.querySelector('.rest-note'))?.prepend(open);
       update();
-      if (fresh && !data.error && !busy && !document.querySelector('dialog[open]')) show();
+      if (fresh && !passenger() && !data.error && !busy && !document.querySelector('dialog[open]')) show();
     } else close();
     if (!view.open) embed();
   }
