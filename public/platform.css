@@ -509,9 +509,40 @@ html.pf-transferring:has(.pf-transfer-done) body{visibility:visible}
   color:#f6e9ff;font-weight:700;font-size:14px;line-height:1.15;
 }
 .shopbox .pf-gem-link {margin-bottom:10px}
-.pf-gem-link strong {letter-spacing:1.4px;text-transform:uppercase;font-size:11px;color:#ffe1ad}
-.pf-gem-count {margin-left:auto;color:#beedff}
-/* Royal Shop */
+/* Royal Shop. One image request for the nine illustrated emblems. */
+@font-face {
+  font-family:'Lilita One';font-display:swap;
+  src:url('/fonts/lilita-one-latin.woff2') format('woff2');
+}
+.pf-gems,.pf-gem-link {--royal-display:'Lilita One','Arial Rounded MT Bold',system-ui,sans-serif}
+.pf-gem-link strong {font:400 17px/1 var(--royal-display);color:#ffe1ad}
+.pf-gem-count {margin-left:auto}
+.pf-regalia-icon,.pf-coins::before,.pf-gem-wallet b::before,.pf-gem-count::before,.pf-royal-buy .pricepill::before {
+  display:inline-block;flex:none;width:1.27em;height:1.27em;vertical-align:middle;
+  background:url('/game-art/royal-shop.webp') 100% 100% / 300% 300% no-repeat;
+  filter:drop-shadow(0 2px 1px #08041f88);pointer-events:none;
+}
+.pf-coins::before,.pf-gem-wallet b::before,.pf-gem-count::before,.pf-royal-buy .pricepill::before {content:''}
+:is(.pf-gem-count,.pf-gem-wallet b,.pf-packs b.pf-coins,#pf-buy-detail strong.pf-coins,.pf-royal-buy .pricepill) {
+  display:inline-flex;justify-content:center;align-items:center;gap:5px;
+}
+.pf-regalia-icon[data-emblem=crown] {background-position:0 0;width:42px;height:42px}
+.pf-regalia-icon[data-emblem=legendary] {background-position:50% 0}
+.pf-regalia-icon[data-emblem=immortal] {background-position:100% 0}
+.pf-regalia-icon[data-emblem=av] {background-position:0 50%}
+.pf-regalia-icon[data-emblem=bd] {background-position:50% 50%}
+.pf-regalia-icon[data-emblem=acc] {background-position:100% 50%}
+.pf-regalia-icon[data-emblem=deck] {background-position:0 100%}
+.pf-regalia-icon[data-emblem=table] {background-position:50% 100%}
+.pf-gem-tabs .pf-regalia-icon {width:36px;height:36px}
+.pf-royal-kinds .pf-regalia-icon {width:30px;height:30px}
+.pf-gems [aria-pressed=true]>.pf-regalia-icon {filter:drop-shadow(0 2px 1px #0a0522) drop-shadow(0 0 5px var(--shine))}
+@media(prefers-reduced-motion:no-preference) {
+  .pf-gems [data-tab]:is(:hover,:focus-visible) .pf-regalia-icon {transform:translateY(-2px) scale(1.1)}
+  .pf-gems [data-tab] .pf-regalia-icon {transition:transform .18s ease-out}
+  .pf-gems [aria-pressed=true]>.pf-regalia-icon {animation:pf-royal-lift .33s ease-out}
+  @keyframes pf-royal-lift {45% {transform:translateY(-3px) rotate(-7deg) scale(1.13)}}
+}
 .pf-gems {--accent:#ead4ff;--shine:#a078ff;--deep:#4b2d90}
 .pf-gems[data-tier=legendary] {--accent:#ffdf93;--shine:#efae47;--deep:#82381d}
 .pf-gems .pf-box {
@@ -519,36 +550,33 @@ html.pf-transferring:has(.pf-transfer-done) body{visibility:visible}
   border:1px solid #f6d49496;box-shadow:inset 0 0 0 3px #15102a,inset 0 0 0 4px #ffdb911a,0 18px 70px #0008;
   gap:10px;overscroll-behavior:contain;
 }
-.pf-gems .pf-head h2 {display:flex;gap:10px;align-items:center;font:bold 26px Georgia,serif;letter-spacing:.4px;color:#ffe8b4}
-.pf-gems :is(h2,.pf-gem-tabs,.pf-royal-kinds,.pf-buy-art)>svg,
-.pf-gems [data-tab] svg {width:22px;height:22px;flex:none;stroke:currentColor;fill:none;stroke-linejoin:round;stroke-linecap:round;stroke-width:1.65}
-.pf-gems h2>svg {color:#ffce69;fill:#ec982960;width:28px;height:28px;filter:drop-shadow(0 0 7px #ffba3b80)}
+.pf-gems .pf-head h2 {
+  display:flex;gap:9px;align-items:center;font:400 31px/1.08 var(--royal-display);letter-spacing:.3px;
+  color:#ffe9a6;text-shadow:0 2px #9d5019,0 4px #29132e,0 0 16px #ffb03d38;
+}
 .pf-gem-view {display:grid;grid-template-columns:minmax(0,1fr);gap:11px;min-width:0}
 .pf-gem-view small {color:#ccc7e3;font-size:12px;line-height:1.35}
 .pf-gem-view button:focus-visible {outline:2px solid #ffc964;outline-offset:2px}
 .pf-gem-wallet {display:flex;flex-wrap:wrap;gap:5px;align-items:center;justify-content:space-between;padding:8px 2px;border-block:1px solid #f7dc9540}
 .pf-gem-wallet b,.pf-gem-count {color:#ffdb85}
-.pf-gem-wallet b {font-size:17px;font-variant-numeric:tabular-nums}
+.pf-gem-wallet b {font:400 19px/1.1 var(--royal-display);font-variant-numeric:tabular-nums}
 .pf-gem-wallet span {font-size:12px;color:#e0d5fa}
 .pf-gem-tabs,.pf-immortals,.pf-packs {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .pf-gem-tabs {grid-template-columns:1fr 1fr}
 .pf-box .pf-gem-view button:not(.pf-x):not(.pf-apple) {padding:5px 2px;gap:4px;font-size:13px;background:#312e51;border:1px solid #ffffff1a}
 .pf-gems .pf-box .pf-gem-tabs button[data-tab] {
   gap:8px;min-height:49px;border-radius:14px;background:linear-gradient(160deg,#343154,#19192f);
-  color:#d7d1ed;border:1px solid #aca7eb42;font-size:15px;letter-spacing:.2px;box-shadow:inset 0 1px #fff1;
+  color:#d7d1ed;border:1px solid #aca7eb42;font:400 19px/1 var(--royal-display);text-shadow:0 2px 2px #130727;letter-spacing:.2px;box-shadow:inset 0 1px #fff1;
 }
-.pf-gem-tabs [data-tab=legendary] svg {color:#ffcd71;fill:#ffb63336}
-.pf-gem-tabs [data-tab=immortal] svg {color:#9eeafa;fill:#c785ff50}
 .pf-gems .pf-box .pf-gem-tabs button[aria-pressed=true] {
   color:#fff;background:linear-gradient(115deg,#fff2,transparent 40%),linear-gradient(150deg,var(--deep),#201835 105%) padding-box,
   linear-gradient(115deg,var(--accent),var(--shine),#fff8dc) border-box;
   border:1px solid transparent;box-shadow:inset 0 0 0 3px #110d2655,0 4px 16px #06061780;
 }
-.pf-gem-tabs [aria-pressed=true] svg {filter:drop-shadow(0 0 5px currentColor)}
 .pf-royal-kinds {display:flex;gap:2px;border-radius:15px;background:#08091994;border:1px solid #ffffff19;padding:4px}
 .pf-gems .pf-box .pf-royal-kinds button[data-tab] {
   flex:1;min-width:0;padding:7px 0;flex-direction:column;border:1px solid transparent;color:#c6c3de;
-  background:none;box-shadow:none;font-size:clamp(10px,3vw,13px);font-weight:600;border-radius:11px;
+  background:none;box-shadow:none;font:400 clamp(12px,3.5vw,15px)/1.1 var(--royal-display);border-radius:11px;
 }
 .pf-gems .pf-box .pf-royal-kinds button[aria-pressed=true] {
   color:var(--accent);border-color:var(--shine);background:linear-gradient(165deg,var(--deep),#211b38);
@@ -565,7 +593,7 @@ html.pf-transferring:has(.pf-transfer-done) body{visibility:visible}
 .pf-packs button:disabled {opacity:.68}
 .pf-gem-view .pf-spin {width:14px;height:14px;border-width:2px}
 .pf-gem-view a {color:#cdbaff;font-size:12px;justify-self:center}
-.pf-gem-view>b {display:flex;align-items:center;gap:12px;color:#ffe8b4;font: bold 17px Georgia,serif;margin-top:5px}
+.pf-gem-view>b {display:flex;align-items:center;gap:12px;color:#ffe8b4;font:400 21px/1.15 var(--royal-display);margin-top:5px}
 .pf-gem-view>b::before,.pf-gem-view>b::after {content:'';height:1px;flex:1;background:linear-gradient(90deg,transparent,#ffcf6c77)}
 .pf-gem-view>b::after {transform:rotate(180deg)}
 .pf-gem-confirm {
@@ -584,8 +612,8 @@ html.pf-transferring:has(.pf-transfer-done) body{visibility:visible}
 .pf-buy-art::before,.pf-buy-art::after {content:'✦';position:absolute;color:#ffdb7a;font-size:20px;left:17%;top:14%;text-shadow:0 0 12px #ffc450}
 .pf-buy-art::after {left:auto;right:17%;top:57%;font-size:14px}
 .pf-buy-art :is(.pf-av,.cc-swatch) {transform:scale(1.2)}
-.pf-gems .pf-buy-art>svg {color:#ffda80;width:68px;height:68px;fill:#ffc13444}
-.pf-buy-body h3 {margin:0;font:700 26px/1.15 Georgia,serif;color:#fff3d0}
+.pf-gems .pf-buy-art .pf-regalia-icon {width:78px;height:78px}
+.pf-buy-body h3 {margin:0;font:400 28px/1.15 var(--royal-display);color:#fff3d0}
 #pf-buy-detail {display:grid;gap:5px;font-size:13px;color:#dad6f2}
 #pf-buy-detail strong {color:#ffda84;font-size:19px}
 .pf-buy-actions {display:flex;gap:10px;margin-top:6px}
@@ -606,7 +634,7 @@ html.pf-transferring:has(.pf-transfer-done) body{visibility:visible}
   .pf-immortals,.pf-packs {gap:4px}
   .pf-immortal {font-size:12px;padding-inline:3px}
   .pf-immortal .cc-swatch[data-cc-deck] {transform:scale(.85)}
-  .pf-gems .pf-box .pf-gem-tabs button[data-tab] {gap:5px;font-size:14px}
+  .pf-gems .pf-box .pf-gem-tabs button[data-tab] {gap:5px;font-size:17px}
 }
 .pf-immortal {position:relative;isolation:isolate;overflow:hidden;justify-items:center;align-items:center;
   --tone:#8971ed;
@@ -627,7 +655,16 @@ html.pf-transferring:has(.pf-transfer-done) body{visibility:visible}
 .pf-gems .pf-immortal button:disabled {opacity:.85}
 .pf-immortal b {font-size:clamp(11px,3.2vw,13px);line-height:1.15;min-height:2.3em;display:grid;align-items:center}
 .pf-box .pf-item button.pf-royal-buy {padding-inline:2px}
-.pf-gem-view .pf-packs b {color:#ffe295}
+.pf-gem-view .pf-packs b {color:#ffe295;font-size:clamp(10px,2.85vw,13px);gap:3px}
+.pf-gems .pf-box .pf-immortal button.pf-coins {font:400 17px/1 var(--royal-display);gap:5px}
+.pf-gems .pf-immortal b {font:400 clamp(13px,3.8vw,16px)/1.1 var(--royal-display);min-height:2.2em}
+@media(max-width:355px) {
+  .pf-gem-tabs .pf-regalia-icon {width:28px;height:28px}
+  .pf-gems .pf-box .pf-gem-tabs button[data-tab] {font-size:16px}
+  .pf-gem-wallet span {font-size:11px}
+  .pf-gem-wallet b {font-size:16px}
+  .pf-gems .pf-packs b.pf-coins {flex-direction:column}
+}
 /* Legendary lacquer with metallic inlays. */
 :is(.bd-ember,.pf-bd-ember) {--lacquer:#c12918;--glint:#ffb32e}
 :is(.bd-frost,.pf-bd-frost) {--lacquer:#2252bd;--glint:#71f0ff}

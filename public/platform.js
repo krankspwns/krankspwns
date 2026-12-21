@@ -376,12 +376,12 @@
   function royalButton(kind, key, before) {
     const tier = royalTier(kind, key);
     const price = config?.gems?.royalPrices?.[tier]?.[kind];
-    return el('button', { type:'button', class:'pf-royal-buy', onclick: () => {
+    return el('button', { type:'button', class:'pf-royal-buy', 'aria-label':price ? price + ' ' + gemsLabel() : gemsLabel(), onclick: () => {
       before?.();
       openGems('', kind, key);
-    } }, el('span', {class:'pricepill',text: price ? '♛ ' + price : gemsLabel()}));
+    } }, el('span', {class:'pricepill',text: price ? price : gemsLabel()}));
   }
-  const balance = () => '♛ ' + (account?.gems || 0).toLocaleString() + ' ' + gemsLabel();
+  const balance = () => (account?.gems || 0).toLocaleString() + ' ' + gemsLabel();
   function gemLink(before) {
     return el('button', { type: 'button', class: 'pf-gem-link', onclick: () => {
       if (before) before();
@@ -391,22 +391,7 @@
 
   // Keep the emblems decorative so each control has one readable, translated name.
   function royalIcon(key) {
-    const paths = {
-      legendary: 'M3 6l5 5 4-8 4 8 5-5-2 11H5z M6 21h12',
-      immortal: 'M12 2l5 8-5 12-5-12z M7 8L1 5l3 9 5 4 M17 8l6-3-3 9-5 4 M8 10h8',
-      av: 'M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M4 21a8 7 0 0 1 16 0z',
-      bd: 'M10 3a9 9 0 1 0 11 11 M10 7a5.2 5.2 0 1 0 7 7 M17 1l1.5 4.5L23 7l-4.5 1.5L17 13l-1.5-4.5L11 7l4.5-1.5z',
-      acc: 'M2 9l5-5 3 1a2 2 0 0 0 4 0l3-1 5 5-3 4-2-1v9H7v-9l-2 1z',
-      deck: 'M8 5l12-2 2 16-12 2z M5 7l-3 1 3 13 M15 9l2 3-2 3-2-3z',
-      table: 'M8 5h8a7 7 0 0 1 0 14H8A7 7 0 0 1 8 5z M8 9h8a3 3 0 0 1 0 6H8a3 3 0 0 1 0-6z',
-    };
-    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    svg.setAttribute('viewBox','0 0 24 24');
-    svg.setAttribute('aria-hidden','true');
-    const path = document.createElementNS(svg.namespaceURI, 'path');
-    path.setAttribute('d',paths[key]);
-    svg.append(path);
-    return svg;
+    return el('i', { class:'pf-regalia-icon', 'data-emblem':key, 'aria-hidden':'true' });
   }
   let gemBusy = false;
   async function openGems(message = '', initialKind = 'deck', initialKey = '') {
@@ -416,7 +401,7 @@
     const view = el('div', { class: 'pf-gem-view', 'data-no-tr': '' });
     const ov = modal(gemText('Royal Shop', '皇家商店'), view);
     ov.classList.add('pf-gems');
-    ov.querySelector('h2').prepend(royalIcon('legendary'));
+    ov.querySelector('h2').prepend(royalIcon('crown'));
     let kind = initialKind, selected = initialKey, notice = message;
     let tier = royalTier(kind, selected) || 'immortal';
     const terms = el('a', { href: '/privacy.html#gems', target: '_blank', rel: 'noopener', text: gemText('Payments and refunds', '付款和退款', '付款與退款') });
@@ -460,7 +445,7 @@
       const summary = pack ? gemText('Continue to Stripe Checkout', '前往 Stripe 支付') :
         !account ? gemText('Sign in to unlock this item.', '请登录后购买。','請登入後購買。') :
         left < 0 ? gemText('Need ', '还需 ', '還需 ') + (-left).toLocaleString() + ' ' + gemsLabel() :
-        gemText('Balance after purchase', '购买后余额', '購買後餘額') + ' · ♛ ' + left.toLocaleString();
+        gemText('Balance after purchase', '购买后余额', '購買後餘額') + ' · ' + left.toLocaleString() + ' ' + gemsLabel();
       if (!account) actions.append(button(gemText('Sign in', '登录', '登入'), () => { dismiss(); openLogin(); }));
       else if (pack || left >= 0) actions.append(button(
         pack ? gemText('Continue','继续','繼續') : gemText('Confirm','确认','確認'), e => {
@@ -474,9 +459,9 @@
       }));
       dialog.append(el('div', {class:'pf-buy-body'},
         el('small', {text:pack ? gemText('Get Royals','购买皇家币','購買皇家幣') : tierLabel(tier) + ' · ' + labels[kind]}),
-        el('div',{class:'pf-buy-art'}, pack ? royalIcon('legendary') : preview(key,false)),
+        el('div',{class:'pf-buy-art'}, pack ? royalIcon('coin') : preview(key,false)),
         el('h3',{id:'pf-buy-title',text:title}),
-        el('div',{id:'pf-buy-detail'},el('strong',{text:pack ? money(cost) : '♛ ' + cost + ' ' + gemsLabel()}),
+        el('div',{id:'pf-buy-detail'},el('strong',{class: pack ? '' : 'pf-coins',text:pack ? money(cost) : cost + ' ' + gemsLabel()}),
           el('span',{text:summary})), actions));
       view.append(dialog);
       dialog.showModal();
@@ -529,17 +514,17 @@
       const status = el('p', { role: 'status', class: 'pf-gem-status', text: notice });
       for (const key of shop.tiers[tier][kind]) {
         const own = account?.owned[kind]?.includes(key), using = account?.eq[kind] === key;
-        const text = using ? gemText('In use', '使用中') : own ? gemText('Use', '使用') : '♛ ' + price;
+        const text = using ? gemText('In use', '使用中') : own ? gemText('Use', '使用') : String(price);
         const pick = button(text, e => {
           if (own) return run('equip', { kind, key }, e.currentTarget);
           review(e.currentTarget, key);
-        }, { disabled: using, 'aria-pressed': String(selected === key) });
+        }, { disabled: using, class: own ? '' : 'pf-coins', 'aria-label':own ? null : price + ' ' + gemsLabel(), 'aria-pressed': String(selected === key) });
         list.append(el('div', { class: 'pf-immortal', 'data-regalia': key }, preview(key), el('b', { text: names[key] }), pick));
       }
       for (const amount of shop.packs) {
         const pack = button('', e => review(e.currentTarget, null, amount),
           { disabled: !shop.enabled || !account });
-        pack.append(el('b', { text: '♛ ' + amount }), el('span', { text: money(amount) }));
+        pack.append(el('b', { class:'pf-coins', text:amount.toLocaleString() + ' ' + gemsLabel() }), el('span', { text: money(amount) }));
         packs.append(pack);
       }
       view.replaceChildren(top,

@@ -36,7 +36,7 @@ test('Immortal uses Royals with confirmation and keeps the selection in the acco
   const item = panel.locator('.pf-immortal').filter({hasText:'Seraph'});
   await item.getByRole('button').click();
   const review = panel.locator('dialog[open]');
-  await expect(review).toContainText('Balance after purchase · ♛ 400');
+  await expect(review).toContainText('Balance after purchase · 400 Royals');
   await page.screenshot({path:info.outputPath('review.png')});
   await page.keyboard.press('Escape');
   await expect(review).toHaveCount(0);
@@ -79,7 +79,7 @@ test('Immortal uses Royals with confirmation and keeps the selection in the acco
   for (const category of ['Gear','Borders']) {
     await panel.getByRole('button',{name:category,exact:true}).click();
     await expect(panel.locator('.pf-immortal')).toHaveCount(3);
-    await expect(panel.getByRole('button',{name:'♛ 50',exact:true})).toHaveCount(3);
+    await expect(panel.getByRole('button',{name:'50 Royals',exact:true})).toHaveCount(3);
     await page.locator('.pf-gems .pf-box').screenshot({path:info.outputPath('Legendary'+category+'.png')});
   }
   await panel.getByRole('button',{name:'Avatars'}).click();
@@ -97,7 +97,7 @@ test('Immortal uses Royals with confirmation and keeps the selection in the acco
     expect(await panel.evaluate(n=>n.scrollWidth <= n.clientWidth + 1)).toBe(true);
     await panel.getByRole('button',{name:'Gear',exact:true}).click();
     await panel.locator('[data-regalia=laurel]').getByRole('button',{name:/50/}).click();
-    await expect(review).toContainText('Balance after purchase · ♛ 150');
+    await expect(review).toContainText('Balance after purchase · 150 Royals');
     await expect(review.getByRole('button',{name:'Confirm'})).toBeInViewport();
     await page.screenshot({path:info.outputPath('review-'+width+'.png')});
     await review.getByRole('button',{name:'Cancel'}).click();
@@ -112,7 +112,7 @@ test('a guest can browse Immortal from the room shop without paying', async ({pa
   await page.locator('#shopBtn').click();
   await expect(page.locator('.shopbox .pf-gem-link')).toBeVisible();
   const samurai = page.locator('.shopitem').filter({hasText:'Samurai'}).locator('.pf-royal-buy');
-  await expect(samurai).toHaveText('♛ 200');
+  await expect(samurai).toHaveAccessibleName('200 Royals');
   await samurai.click();
   await expect(page.locator('[data-regalia=samurai] [aria-pressed=true]')).toBeVisible();
   await page.locator('.pf-gem-view').getByRole('button',{name:'Immortal'}).click();
