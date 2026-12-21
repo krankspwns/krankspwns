@@ -51,6 +51,8 @@
       creak: () => { tone({ f: 180, f2: 260, dur: .45, vol: .05, type: 'sawtooth', lp: 700, attack: .1 }); noise({ dur: .4, vol: .05, type: 'bandpass', f: 900, q: 3, attack: .1 }); },
       bell: () => { bell({ f: 1175, dur: 1.2, vol: .12 }); bell({ f: 1175, at: .55, dur: 1.4, vol: .1 }); },
       sting: () => { tone({ f: 110, f2: 98, dur: 1.2, vol: .14, type: 'sawtooth', lp: 500, attack: .03 }); tone({ f: 147, f2: 139, dur: 1.2, vol: .08, type: 'sawtooth', lp: 600 }); },
+      nightStep: () => { noise({dur:.075,vol:.055,type:"lowpass",f:610}); tone({f:117,f2:60,dur:.09,vol:.04}); },
+      nightCast: () => { noise({dur:.34,attack:.15,vol:.13,type:"bandpass",f:400,f2:2900}); tone({at:.32,f:168,f2:55,dur:.28,vol:.18}); noise({at:.32,dur:.16,vol:.16,type:"lowpass",f:1700}); },
       punch: () => { tone({ f: 1800, f2: 900, dur: .04, vol: .1, type: 'square', lp: 3000 }); noise({ at: .02, dur: .06, vol: .2, type: 'highpass', f: 2500 }); },
       tap: () => { tone({ f: 1500, f2: 900, dur: .045, vol: .045, type: 'triangle' }); noise({ dur: .02, vol: .03, type: 'highpass', f: 3000 }); },
       coin: () => { tone({ f: 2600, dur: .05, vol: .06, type: 'triangle' }); for (let i = 0; i < 7; i++) tone({ f: 3200 + (i % 2) * 400, at: .06 + i * .1, dur: .03, vol: .04 - i * .004, type: 'triangle' }); tone({ f: 1800, f2: 1500, at: .85, dur: .35, vol: .07, type: 'triangle' }); },

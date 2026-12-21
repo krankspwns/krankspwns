@@ -1,0 +1,444 @@
+// A cutaway sleeper car. Recycle five bays around the camera, regardless of party size.
+import * as T from '/vendor/three-0.170.0.module.min.js';
+import { character } from './avatars3d/studio.js';
+
+const bay = 4.4,
+  clamp = T.MathUtils.clamp;
+const smooth = (t) => T.MathUtils.smoothstep(t, 0, 1);
+function texture(w, h, paint) {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  paint(c.getContext('2d'), w, h);
+  const t = new T.CanvasTexture(c);
+  t.colorSpace = T.SRGBColorSpace;
+  return t;
+}
+function gradient(c, h, ...colors) {
+  const g = c.createLinearGradient(0, 0, 0, h);
+  colors.forEach((v, i) => g.addColorStop(i / (colors.length - 1), v));
+  return g;
+}
+function frame(c, x, y, w, h, r = 8) {
+  c.beginPath();
+  c.roundRect(x, y, w, h, r);
+  c.stroke();
+}
+function wallpaper(c, w, h) {
+  c.fillStyle = gradient(c, h, '#081522', '#236165', '#173743', '#29161d', '#170e18');
+  c.fillRect(0, 0, w, h);
+  c.strokeStyle = '#efbf692e';
+  c.lineWidth = 2;
+  for (let y = 0; y < 460; y += 48)
+    for (let x = -32; x < w + 40; x += 64) {
+      c.beginPath();
+      c.moveTo(x, y);
+      c.lineTo(x + 32, y - 24);
+      c.lineTo(x + 64, y);
+      c.stroke();
+      c.fillStyle = '#ffdb8f55';
+      c.fillRect(x - 2, y - 2, 4, 4);
+    }
+  c.fillStyle = gradient(c, h, '#27131d', '#a05836', '#271320');
+  c.fillRect(0, 450, w, h);
+  for (let x = 0; x < w; x += 128) {
+    c.strokeStyle = '#160e18';
+    c.lineWidth = 10;
+    frame(c, x + 10, 469, 108, 250);
+    c.strokeStyle = '#c0814a';
+    c.lineWidth = 2;
+    frame(c, x + 15, 474, 98, 240);
+  }
+  c.fillStyle = '#e1a95d';
+  for (const y of [36, 45, 442, 451, 735]) c.fillRect(0, y, w, 4);
+}
+function night(c, w, h) {
+  c.fillStyle = gradient(c, h, '#06102d', '#334981', '#81b7db', '#272845');
+  c.fillRect(0, 0, w, h);
+  c.fillStyle = '#fffae3';
+  for (let i = 0; i < 160; i++) c.fillRect((i * 127) % w, (i * i * 17) % 300, 2, 2);
+  c.shadowColor = '#b8faff';
+  c.shadowBlur = 50;
+  c.beginPath();
+  c.arc(840, 138, 58, 0, 7);
+  c.fill();
+  c.shadowBlur = 0;
+  for (let j = 0; j < 3; j++) {
+    c.fillStyle = ['#425889', '#203252', '#0a1b37'][j];
+    c.beginPath();
+    c.moveTo(0, h);
+    for (let x = 0; x <= w; x += 4)
+      c.lineTo(
+        x,
+        285 + j * 68 + 46 * Math.sin(0.013 * x + j * 2) + 16 * Math.sin(0.035 * x) + 6 * Math.sin(0.4 * x),
+      );
+    c.lineTo(w, h);
+    c.fill();
+  }
+  c.fillStyle = '#ffcf72';
+  for (let i = 0; i < 52; i++) c.fillRect(15 * i + ((i * i) % 33), 365 + ((i * i) % 32), 5, 3);
+}
+function dispose(root) {
+  root.traverse((o) => {
+    o.geometry?.dispose();
+    o.material?.map?.dispose();
+    o.material?.dispose();
+  });
+}
+export function carriage(canvas, reduced) {
+  const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: false });
+  const scene = new T.Scene(),
+    camera = new T.PerspectiveCamera(39, 2, 0.08, 28);
+  scene.background = new T.Color(0x0c101e);
+  scene.add(new T.HemisphereLight(0xfff5ee, 0xffcad0, 1.28));
+  for (const [color, power, x, y, z] of [
+    [0xffdebb, 2.1, -4, 5, 4],
+    [0x86d9ff, 3, 2, 3, -3],
+  ]) {
+    const sun = new T.DirectionalLight(color, power);
+    sun.position.set(x, y, z);
+    scene.add(sun);
+  }
+  const cube = new T.BoxGeometry(),
+    quad = new T.PlaneGeometry(),
+    mats = new Map();
+  function material(color) {
+    if (color.isMaterial) return color;
+    if (!mats.has(color))
+      mats.set(
+        color,
+        color.isTexture
+          ? new T.MeshBasicMaterial({ map: color })
+          : new T.MeshStandardMaterial({ color, roughness: 0.65 }),
+      );
+    return mats.get(color);
+  }
+  function group(parent, x = 0, y = 0, z = 0) {
+    const g = new T.Group();
+    g.position.set(x, y, z);
+    parent.add(g);
+    return g;
+  }
+  function box(parent, color, x, y, z, w, h, d) {
+    const mesh = new T.Mesh(d ? cube : quad, material(color));
+    mesh.scale.set(w, h, d || 1);
+    mesh.position.set(x, y, z);
+    parent.add(mesh);
+    return mesh;
+  }
+  const wall = texture(1024, 768, wallpaper),
+    sky = texture(1024, 512, night);
+  const runner = texture(512, 512, (c, w, h) => {
+    c.fillStyle = gradient(c, h, '#21121f', '#821939', '#a62b42', '#6a1933', '#170f1b');
+    c.fillRect(0, 0, w, h);
+    for (let x = 0; x < w; x += 64)
+      for (let y = 64; y < 450; y += 64) {
+        c.save();
+        c.translate(x, y);
+        c.rotate(0.785);
+        c.strokeStyle = '#f7b56a35';
+        frame(c, -17, -17, 34, 34);
+        c.restore();
+      }
+    c.fillStyle = '#e3ab60';
+    for (const y of [61, 68, 442, 449]) c.fillRect(0, y, w, 3);
+  });
+  const doorArt = texture(384, 640, (c, w, h) => {
+    c.fillStyle = gradient(c, h, '#28131a', '#9c5031', '#70321f', '#301525');
+    c.fillRect(0, 0, w, h);
+    for (let i = 0; i < w; i++) {
+      c.fillStyle = 'rgba(42,12,5,' + (0.08 + 0.06 * Math.sin(i * 0.61)) + ')';
+      c.fillRect(i, 0, 1, h);
+    }
+    c.strokeStyle = '#df9f50';
+    c.lineWidth = 5;
+    frame(c, 14, 13, 356, 615, 20);
+    for (const [y, height] of [
+      [38, 326],
+      [396, 200],
+    ]) {
+      c.fillStyle = '#361c22';
+      c.fillRect(38, y, 308, height);
+      frame(c, 39, y, 306, height);
+      c.strokeStyle = '#956235';
+      frame(c, 50, y + 12, 284, height - 24);
+    }
+    c.save();
+    c.translate(192, 196);
+    c.rotate(0.785);
+    c.strokeStyle = '#efb55d';
+    frame(c, -83, -83, 166, 166);
+    frame(c, -70, -70, 140, 140);
+    c.restore();
+  });
+  function halo(color, opacity) {
+    return new T.MeshBasicMaterial({
+      map: texture(128, 128, (c) => {
+        const g = c.createRadialGradient(64, 64, 1, 64, 64, 64);
+        g.addColorStop(0, '#fff');
+        g.addColorStop(0.42, '#ffffff66');
+        g.addColorStop(1, '#ffffff00');
+        c.fillStyle = g;
+        c.fillRect(0, 0, 128, 128);
+      }),
+      color,
+      opacity,
+      transparent: true,
+      depthWrite: false,
+    });
+  }
+  const glow = halo(0xffa53c, 0.46),
+    shade = halo(0x080311, 0.92);
+  glow.blending = T.AdditiveBlending;
+  const brass = 0xd39a49,
+    wood = 0x462128,
+    ebony = 0x191421;
+  function lamp(g, x, y, z) {
+    box(g, brass, x, y, z, 0.23, 0.59, 0.14);
+    box(g, new T.MeshBasicMaterial({ color: 0xffedab }), x, y, z + 0.08, 0.16, 0.41, 0.1);
+    box(g, glow, x, y, z + 0.16, 1.8, 2.1);
+  }
+  function shell(g, w) {
+    box(g, wall, 0, 1.65, 0, w, 3.3);
+    box(g, runner, 0, 0, 2, w, 4).rotation.x = -Math.PI / 2;
+    for (const y of [0.07, 3.2]) box(g, wood, 0, y, 0.055, w, 0.14, 0.14);
+    box(g, brass, 0, 1.33, 0.05, w, 0.043, 0.09);
+    box(g, ebony, 0, 3.5, 1.8, w, 0.38, 4);
+  }
+  const hall = group(scene),
+    room = group(scene);
+  const bays = Array.from({ length: 5 }, () => {
+    const g = group(hall);
+    shell(g, bay);
+    box(g, ebony, 0, 1.36, 0.15, 1.93, 2.72, 0.1);
+    for (const s of [-1, 1]) {
+      box(g, brass, s * 0.93, 1.37, 0.24, 0.074, 2.74, 0.12);
+      box(g, wood, s * 2.13, 1.65, 0.1, 0.14, 3.3, 0.23);
+    }
+    box(g, brass, 0, 2.73, 0.21, 2.03, 0.085, 0.19);
+    lamp(g, -1.58, 2.05, 0.24);
+    const door = group(g, 0, 0, 0.27);
+    box(door, doorArt, 0, 1.34, 0, 1.79, 2.68);
+    box(door, brass, 0.67, 1.24, 0.06, 0.085, 0.39, 0.1);
+    const sign = box(door, new T.MeshBasicMaterial(), 0, 1.86, 0.03, 1.48, 0.63);
+    return { g, door, sign };
+  });
+  shell(room, 10);
+  box(room, brass, 0, 1.93, 0.15, 3.68, 1.98, 0.19);
+  box(room, sky, 0, 1.93, 0.26, 3.56, 1.86);
+  for (const s of [-1, 1]) {
+    box(room, wood, s * 0.72, 1.94, 0.29, 0.055, 1.89, 0.06);
+    for (let i = 0; i < 6; i++)
+      box(
+        room,
+        i % 2 ? 0x78223b : 0x48152e,
+        s * (1.63 + 0.11 * i),
+        1.9,
+        0.36 + (i % 2) * 0.06,
+        0.15,
+        2.26,
+        0.18,
+      ).rotation.z = s * 0.095;
+    box(room, brass, s * 2, 1.48, 0.54, 0.77, 0.09, 0.07);
+    lamp(room, 2.63 * s, 2.09, 0.3);
+    box(room, wood, s * 3.29, 1.7, 0.14, 0.19, 3.4, 0.31);
+    box(room, ebony, s * 3.58, 0.7, 0.85, 0.94, 1.4, 1.6);
+    box(room, brass, s * 3.58, 1.4, 0.85, 1, 0.05, 1.66);
+  }
+  box(room, wood, 0, 0.22, 0.68, 4.4, 0.44, 1);
+  box(room, 0x1a4754, 0, 0.69, 0.41, 4.3, 0.69, 0.26);
+  for (let i = -3; i <= 3; i++) box(room, 0x27606a, i * 0.595, 0.49, 0.85, 0.583, 0.17, 0.68);
+  box(room, brass, 0, 0.31, 1.19, 4.3, 0.035, 0.05);
+  const actors = [group(scene), group(scene)];
+  let dead = false;
+  for (const g of actors) box(g, shade, 0, 0.012, 0, 1.7, 0.87).rotation.x = -Math.PI / 2;
+  async function dress(g, cos) {
+    const key = cos.av + ':' + (cos.acc || '');
+    if (g.key === key) return;
+    g.key = key;
+    if (g.model) {
+      g.remove(g.model.scene);
+      dispose(g.model.scene);
+      g.model = null;
+    }
+    const m = await character(cos.av, cos.acc).catch(() => character('cat'));
+    if (dead || g.key !== key) {
+      dispose(m.scene);
+      return;
+    }
+    const bounds = new T.Box3().setFromObject(m.scene, true);
+    const scale = 1.45 / (bounds.max.y - bounds.min.y);
+    m.arm = m.scene.getObjectByName('Arm_L');
+    m.hand = m.scene.getObjectByName('HandSocket_L');
+    m.scene.scale.setScalar(scale);
+    m.scene.position.y = -bounds.min.y * scale;
+    g.model = m;
+    g.add(m.scene);
+    for (const name of ['Idle', 'Walk'])
+      g[name] = m.mixer.clipAction(m.animations.find((a) => a.name === name)).play();
+  }
+  // Props follow the avatar's actual hand socket even on oversized legendary rigs.
+  const tools = group(scene),
+    knife = group(tools),
+    glass = group(tools),
+    aid = group(tools);
+  const steel = new T.MeshStandardMaterial({ color: 0xe6fbff, metalness: 0.35, roughness: 0.22 });
+  box(knife, wood, 0, 0, 0, 0.068, 0.28, 0.064);
+  box(knife, brass, 0, 0.12, 0, 0.32, 0.058, 0.09);
+  box(knife, steel, 0, 0.39, 0, 0.126, 0.49, 0.042);
+  const tip = new T.Mesh(new T.ConeGeometry(0.09, 0.19, 4), steel);
+  tip.position.y = 0.72;
+  knife.add(tip);
+  box(glass, brass, 0, 0.11, 0, 0.073, 0.42, 0.065);
+  const rim = new T.Mesh(new T.TorusGeometry(0.215, 0.032, 8, 32), material(brass));
+  rim.position.y = 0.51;
+  glass.add(rim);
+  const lens = new T.Mesh(
+    new T.CircleGeometry(0.21, 32),
+    new T.MeshBasicMaterial({ color: 0x8de4ff, transparent: true, opacity: 0.48 }),
+  );
+  lens.position.y = 0.51;
+  glass.add(lens);
+  box(aid, brass, 0, 0.11, 0, 0.06, 0.37, 0.06);
+  const mint = new T.MeshBasicMaterial({ color: 0x92ffe2 });
+  box(aid, mint, 0, 0.37, 0, 0.38, 0.13, 0.11);
+  box(aid, mint, 0, 0.37, 0, 0.13, 0.38, 0.11);
+  const fx = group(scene);
+  const flash = box(fx, halo(0xff5937, 1), 0, 0, 0, 3, 3);
+  flash.material.blending = T.AdditiveBlending;
+  const streaks = Array.from({ length: 16 }, () => box(fx, new T.MeshBasicMaterial(), 0, 0, 0, 0.35, 0.036));
+  const ring = new T.Mesh(new T.TorusGeometry(0.65, 0.035, 6, 48), new T.MeshBasicMaterial());
+  fx.add(ring);
+  let width,
+    height,
+    stride = 0,
+    yaw = 0;
+  function draw({ pos, people, me, inside, home, turn, walking, opening, progress, power, dt }) {
+    const w = canvas.clientWidth,
+      h = canvas.clientHeight;
+    if (!w || !h) return;
+    if (width !== w || height !== h) {
+      width = w;
+      height = h;
+      const factor = Math.min(devicePixelRatio, 1.65, Math.sqrt(1250000 / (w * h)));
+      renderer.setSize(w * factor, h * factor, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    }
+    const index = Math.round(pos),
+      at = (i) => people[((i % people.length) + people.length) % people.length],
+      target = at(index);
+    hall.visible = !inside;
+    room.visible = inside;
+    if (!inside)
+      bays.forEach(({ g, door, sign }, i) => {
+        const n = index + i - 2,
+          p = at(n);
+        g.position.x = (n - pos) * bay;
+        door.position.x = n === index ? -1.82 * opening : 0;
+        const key = [p.seat, p.name, p.alive].join('/');
+        if (sign.key === key) return;
+        sign.key = key;
+        sign.material.map?.dispose();
+        sign.material.map = texture(512, 216, (c) => {
+          c.fillStyle = '#091e2c';
+          c.beginPath();
+          c.roundRect(2, 2, 508, 212, 32);
+          c.fill();
+          c.lineWidth = 6;
+          c.strokeStyle = '#d6a659';
+          frame(c, 6, 6, 500, 204, 28);
+          c.textAlign = 'center';
+          c.fillStyle = '#ffda83';
+          c.font = 'bold 90px Georgia';
+          c.fillText(String(p.seat).padStart(2, '0'), 256, 99);
+          c.fillStyle = p.alive ? '#fff7dc' : '#918b89';
+          c.font = 'bold 62px sans-serif';
+          c.fillText(p.name, 256, 177, 460);
+        });
+        sign.material.needsUpdate = true;
+      });
+    const visit = inside && !home,
+      attack = power === 'attack' || power === 'poison';
+    const impact = progress < 0 ? 0 : Math.sin(Math.PI * clamp((progress - 0.32) / 0.68, 0, 1));
+    const lunge = progress < 0 ? 0 : Math.sin(Math.PI * smooth(progress * 1.32));
+    const x = visit ? -0.93 : 0;
+    actors[0].position.set(x + lunge * (attack ? 0.89 : 0.31), 0, inside ? 2.1 : 1.55 - opening * 1.15);
+    stride = T.MathUtils.damp(stride, walking, 19, dt);
+    yaw = T.MathUtils.damp(yaw, inside ? (visit ? 0.82 : 0) : turn, 17, dt);
+    actors[0].rotation.y = yaw;
+    actors[0].rotation.z = -lunge * 0.23;
+    actors[1].visible = visit;
+    actors[1].position.set(0.93 + impact * (attack ? 0.24 : 0), 0, 2);
+    actors[1].rotation.set(0, -0.62, attack ? -impact * 0.29 : 0);
+    tools.visible = false;
+    actors.forEach((g, i) => {
+      if (!g.visible && !(i && !inside && opening > 0 && !home)) return;
+      const look = (i ? target : me).cos;
+      if (g.key !== look.av + ':' + (look.acc || ''))
+        dress(g, look).catch(() => canvas.dispatchEvent(new Event('modelerror')));
+      if (!g.model) return;
+      const weight = i ? 0 : stride;
+      g.Walk.weight = weight;
+      g.Idle.weight = 1 - weight;
+      const m = g.model;
+      if (m.rest) m.arm.quaternion.copy(m.rest);
+      m.mixer.update(reduced && weight < 0.01 ? 0 : dt * (1 + 0.35 * weight));
+      if (!i && progress >= 0 && m.arm && m.hand) {
+        m.rest = m.arm.quaternion.clone();
+        m.arm.rotateX(-1.35 * lunge);
+        m.arm.rotateZ(0.58 * lunge);
+        m.hand.getWorldPosition(tools.position);
+        tools.position.z += 0.22;
+        tools.visible = true;
+        tools.scale.setScalar(Math.min(1, progress * 6, (1 - progress) * 6));
+        tools.rotation.z = attack ? 0.42 - 2.28 * smooth((progress - 0.18) * 3.5) : -0.48;
+        knife.visible = attack;
+        glass.visible = ['check', 'manifest', 'post'].includes(power);
+        aid.visible = !attack && !glass.visible;
+      } else m.rest = null;
+    });
+    fx.visible = impact > 0;
+    if (fx.visible) {
+      const color = attack ? 0xff4924 : power === 'check' || power === 'manifest' ? 0x62daff : 0x54ffd3;
+      fx.position.set(0.87, 0.82, 2.68);
+      flash.material.color.setHex(color);
+      flash.material.opacity = 0.95 * impact;
+      ring.visible = !attack;
+      ring.material.color.setHex(color);
+      ring.rotation.x = 1.26;
+      ring.position.y = 1.03 - 1.98 * progress;
+      streaks.forEach((s, i) => {
+        const angle = i * 2.4,
+          r = 0.12 + (progress - 0.32) * ((i % 3) * 0.4 + 1.3);
+        s.material.color.setHex(i % 2 ? color : 0xffedaf);
+        s.position.set(r * Math.cos(angle), r * Math.sin(angle), 0.03);
+        s.rotation.z = angle;
+        s.scale.x = 0.37 * impact;
+      });
+      if (attack)
+        for (let i = 0; i < 2; i++) {
+          streaks[i].position.set(0, 0, 0.09);
+          streaks[i].scale.set(2.35 * impact, 0.085, 1);
+          streaks[i].rotation.z = i ? 0.8 : -0.8;
+        }
+    }
+    const zoom = reduced ? 0 : impact * 0.49 + opening * 0.58;
+    camera.position.set(
+      inside ? 0 : -0.94,
+      inside ? 2.05 : 2.21,
+      (inside ? 6.54 : 6.85) + Math.max(0, 1.55 - w / h) * 1.55 - zoom,
+    );
+    camera.lookAt(0, 1.14, inside ? 1.65 : 1.23);
+    renderer.render(scene, camera);
+  }
+  return {
+    draw,
+    dispose() {
+      dead = true;
+      dispose(scene);
+      renderer.dispose();
+      renderer.forceContextLoss();
+    },
+  };
+}

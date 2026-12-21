@@ -12,7 +12,7 @@ async function setup(browser) {
   const contexts=[];
   const open=async(role,width=390)=>{
     const person=room.players.find(p=>p.role===role),s=seats.find(s=>s.meId===person.id),context=await browser.newContext({viewport:{width,height:844}}); contexts.push(context);
-    await context.addInitScript(s=>localStorage.setItem('lt-seat',JSON.stringify(s)),{code:s.code,pid:s.meId,tok:s.tok});
+    await context.addInitScript(s=>window.top===window&&localStorage.setItem('lt-seat',JSON.stringify(s)),{code:s.code,pid:s.meId,tok:s.tok});
     const requests=[];
     await context.route('**/api/last-train**',async route=>{const req=route.request(),url=new URL(req.url()),body=req.method()==='POST'?JSON.parse(req.postData()):null;if(body)requests.push(body);const r=await call(body,Object.fromEntries(url.searchParams),req.headers());await route.fulfill({status:r.s,contentType:'application/json',body:JSON.stringify(r.j)});});
     const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('/last-train.html');await expect(page.locator('.room-code')).toHaveText(host.code);return {page,person,requests,errors};
@@ -92,4 +92,68 @@ test('mobile controls keep text at 16px including lobby, discussion, private let
     for(const control of await fields.all())expect(await control.evaluate(n=>parseFloat(getComputedStyle(n).fontSize))).toBeGreaterThanOrEqual(16);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);expect(a.errors).toEqual([]);
   }finally{await b.close();}
+});
+
+test('landscape walkers visit cabins privately and submit only the confirmed action',async({browser},info)=>{
+  test.setTimeout(180000);
+  const b=await setup(browser);
+  try {
+    for(const role of ['saboteur','inspector']){
+      if(role==='inspector'){
+        const room=await store.load(b.host.code);
+        rules.advance(room);await b.save(room);
+      }
+      const {page,person,requests,errors}=await b.open(role);
+      await page.setViewportSize({width:844,height:390});
+      const scene=page.locator('.lt-walk[open]');
+      await expect(scene).toBeVisible();
+      await page.waitForTimeout(1200);
+      await page.screenshot({path:info.outputPath(role+'-home.png')});
+      await scene.locator('.leave').click();
+      await expect(scene.locator('nav')).toBeVisible();
+      if(role==='inspector')await scene.locator('.next').click();
+      else await page.keyboard.press('ArrowRight');
+      const target=b.room.seatOrder[(b.room.seatOrder.indexOf(person.id)+1)%b.room.seatOrder.length];
+      await expect(scene.locator('.act')).toBeEnabled();
+      await page.waitForTimeout(1100);
+      await page.screenshot({path:info.outputPath(role+'-hall.png')});
+      await expect(scene.locator('b')).toContainText(b.room.players.find(p=>p.id===target).name);
+      await scene.locator('.act').click();
+      await expect(scene.locator('.act')).toHaveText(role==='saboteur'?'Attack':'Inspect');
+      await page.waitForTimeout(1300);
+      await page.screenshot({path:info.outputPath(role+'-visit.png')});
+      expect(requests.filter(r=>r.action==='night')).toHaveLength(0);
+      await scene.locator('.act').click();
+      await expect(scene).toHaveCount(0);
+      if(role==='inspector')await expect(page.locator('.night-result-dialog')).toBeVisible();
+      else await expect(page.locator('.team-proposal.mine')).toHaveAttribute('data-target',target);
+      const actions=requests.filter(r=>r.action==='night');
+      expect(actions).toHaveLength(1);
+      expect(actions[0]).toMatchObject(role==='saboteur'?{attackId:target}:{power:'check',targetId:target});
+      expect(errors).toEqual([]);
+      await page.close();
+    }
+  } finally {await b.close();}
+});
+
+test('landscape night respects inactive roles, rotation and WebGL fallback',async({browser})=>{
+  const b=await setup(browser);
+  try {
+    const passenger=await b.open('passenger');
+    await passenger.page.setViewportSize({width:740,height:360});
+    await expect(passenger.page.locator('.cabin-view canvas')).toBeVisible();
+    await expect(passenger.page.locator('.lt-walk[open],.lt-enter-walk')).toHaveCount(0);
+    await passenger.page.close();
+    const {page,requests,errors}=await b.open('brave');
+    await page.setViewportSize({width:640,height:320});
+    await expect(page.locator('.lt-walk[open]')).toBeVisible();
+    await page.setViewportSize({width:390,height:844});
+    await expect(page.locator('.lt-walk,.lt-enter-walk')).toHaveCount(0);
+    await page.evaluate(()=>{HTMLCanvasElement.prototype.getContext=()=>null;});
+    await page.setViewportSize({width:640,height:320});
+    await expect(page.getByRole('button',{name:'Choose',exact:true})).toBeVisible();
+    await expect(page.locator('.lt-walk[open]')).toHaveCount(0);
+    expect(requests.some(r=>r.action==='night')).toBe(false);
+    expect(errors).toEqual([]);
+  } finally {await b.close();}
 });

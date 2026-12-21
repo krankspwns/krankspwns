@@ -86,6 +86,12 @@ async function signIn(sub, provider = 'google', consent = { accepted: true, age:
       await P.buy(id, kind, key, rid());
       await P.equip(id, kind, key, rid());
     }
+    const train = require('../api/last-train');
+    const conductor = (await call(train,'POST',{action:'create',name:'Sam',requestId:rid()},{cookie})).j;
+    const rider = (await call(train,'POST',{action:'join',name:'Guest',code:conductor.code,look:{av:'spadeking'},requestId:rid()})).j;
+    assert.deepEqual(rider.players[0].look,{av:'samurai',acc:'crown'});
+    assert.notEqual(rider.players[1].look.av,'spadeking');
+    assert(!JSON.stringify(rider).includes(id));
     const created = (await call(game, 'POST', { action: 'create', name: 'Sam', avatar: 'cat' }, { cookie })).j;
     assert.deepEqual(created.wallet.eq, { table: 'tide', deck: 'ember' });
     const look = p => [p.avatar, p.acc, p.bd];

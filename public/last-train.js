@@ -2015,6 +2015,39 @@
     if (result.type === 'footsteps') sfx.play('steps');
     d.addEventListener('close', () => requestAnimationFrame(syncPrivateResult));
   }
+  // Keep the renderer outside the polling DOM. Portrait, spectators and unavailable WebGL
+  // retain the ordinary cabin controls. Never send transient positions to other seats.
+  const landscapeNight = matchMedia('(orientation: landscape)');
+  let walk, walkModule, walkFailed;
+  function syncWalk() {
+    const me=state?.me;
+    if (!landscapeNight.matches || !seat || !me?.alive || me.observer || state.paused ||
+        !['settling','night'].includes(state.phase) || !player(state.meId)?.seat) {
+      walk?.dispose(); walk=null;
+      return;
+    }
+    if (walkFailed) return;
+    if (!walk) {
+      if (!walkModule) walkModule=import('/last-train-night.js').then(module=>{
+        walkModule=module;
+        syncWalk();
+      }).catch(()=>{walkFailed=true;});
+      if (!walkModule.nightWalk) return;
+      walk=walkModule.nightWalk({send,sfx,finish:render});
+    }
+    let mode=null;
+    if (state.phase==='night') {
+      const role=state.nightRole;
+      if (role==='saboteur' && me.group==='saboteur') mode='attack';
+      else if (role===me.role) {
+        if (role==='medic' && !me.blocked && !me.medicineChoice && (me.medicine.poison || (me.medicine.heal && me.patientId))) mode='medic';
+        if (['brave','inspector','conductor','porter','guard','steward'].includes(role) &&
+            !me.nightChoice && !me.used[POWER_OF[role]] && !(role==='inspector' && state.event?.key==='power-cut')) mode=POWER_OF[role];
+      }
+    }
+    walk.sync({state,mode,key:fence()+':'+state.nightRole,lang:i18n.lang,calm:!motionOK,busy,error});
+  }
+  landscapeNight.addEventListener('change',syncWalk);
   function render() {
     const active = document.activeElement, focusId = active?.id, focusKey = active?.dataset.focus, cursor = active?.selectionStart;
     const detailStates = new Map([...root.querySelectorAll('details[data-details]')].map(n => [n.dataset.details, n.open]));
@@ -2049,7 +2082,8 @@
     mapFab.hidden = !(seat && state && !['lobby', 'briefing', 'boarding'].includes(state.phase) && state.players.some(p => p.seat));
     rolesFab.hidden = !(seat && state && state.phase !== 'lobby' && state.mix?.length);
     social.sync(state, seat);
-    syncPrivateResult();
+    syncWalk();
+    if (!walk?.acting()) syncPrivateResult();
     syncShuffle();
     syncClimbNews();
     syncRevoteNotice();

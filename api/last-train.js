@@ -5,6 +5,7 @@ const rules = require('../lib/last-train-rules');
 const voice = require('../lib/last-train-voice');
 const B=require('../lib/practice-bots'),bots=require('../lib/last-train-bot');
 const P = require('../lib/platform');
+const { AVATARS } = require('../lib/catalog');
 const { need, present } = rules;
 const hash = value => crypto.createHash('sha256').update(String(value)).digest('hex');
 const secret = () => crypto.randomBytes(24).toString('base64url');
@@ -14,13 +15,25 @@ const NAME_MAX = 10;
 const cleanName = value => Array.from(String(value || '').normalize('NFC').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff]/g, '').replace(/\s+/g, ' ').trim()).slice(0, NAME_MAX).join('').trim();
 const recovery = (room, p) => crypto.createHmac('sha256', p.tokenHash).update('last-train:' + room.code + ':' + p.id).digest('base64url').slice(0, 24);
 function player(name) { const tok = secret(); return { p: { id: crypto.randomUUID(), name, tokenHash: hash(tok) }, tok }; }
-function view(room, me) { const result = rules.view(room, me); result.me.recoveryCode = recovery(room, me); return result; }
+function view(room, me) {
+  const result = rules.view(room, me);
+  result.me.recoveryCode = recovery(room, me);
+  // Only the equipped model and accessory are public. No inventory or account identifiers.
+  for (const p of result.players) {
+    p.look = (room.acct?.[p.id] && room.looks?.[p.id]) || { av: AVATARS[p.avatarIndex % AVATARS.length] };
+  }
+  return result;
+}
 // signed-in players: WP lives in their account; frames they own there are available here too
 async function hydrate(room, p) {
   const uid = room.acct?.[p.id]; if (!uid) return;
   const user = await P.getUser(uid); if (!user) return;
   (room.snap ||= {})[p.id] = user.pts;
+  const { av, acc = '' } = P.eqOf(user);
+  const previous = room.looks?.[p.id];
+  (room.looks ||= {})[p.id] = { av, acc };
   const w = rules.wallet(room, p.id); for (const f of user.owned.bd) if (!w.frames.includes(f)) w.frames.push(f);
+  return previous?.av !== av || previous?.acc !== acc;
 }
 async function link(room, p, uid) {
   const user = uid && await P.getUser(uid);
@@ -106,7 +119,7 @@ async function execute(req, body) {
   const receipt = (room.receipts || []).find(r => r.pid === me.id && r.id === body.requestId);
   if (action !== 'state' && receipt) { need(receipt.fingerprint === fingerprint, 409, 'That request was already used. Reload the game.'); return view(room, me); }
   need(!me.kicked, 410, 'The host removed you from this room.');
-  await hydrate(room, me);
+  const lookChanged = await hydrate(room, me);
   need(!me.departed || ['state', 'voice', 'dismissLetters', 'wear', 'buy'].includes(action), 403, 'Use your rejoin code to come back.');
   need(!me.observer || ['state', 'voice', 'emote', 'leave', 'bet'].includes(action) || action === 'restart' && body.to === 'lobby' && room.hostId === me.id && !present(room).some(p => !p.bot), 403, 'Observers watch this journey. You take a seat when the next journey starts.');
   let changed = rules.timed(room);
@@ -116,9 +129,9 @@ async function execute(req, body) {
     need(speech, 404, 'Recording not found.');
     need(me.id === speech.id || room.phase !== 'discussion' || room.round !== speech.round || rules.speakerId(room) !== speech.id, 409, 'You can listen after their turn ends.');
     const clip = await store.loadVoice(code, room.match, body.voice); need(clip, 404, 'This recording has expired.');
-    if (changed || upgraded) await store.save(room); return clip;
+    if (changed || upgraded || lookChanged) await store.save(room); return clip;
   }
-  if (action === 'state') { if (changed || upgraded) await save(room); return view(room, me); }
+  if (action === 'state') { if (changed || upgraded || lookChanged) await save(room); return view(room, me); }
   // Versioned phase fences stop delayed choices applying to a different night or phase.
   if (action === 'speakVoice') need(body.match === room.match && body.round === room.round, 409, 'This recording belongs to an earlier turn.');
   else if (['letter', 'dismissLetters'].includes(action)) need(body.match === (room.match || 0), 409, 'A new journey has started. Open your letters again.');

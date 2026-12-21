@@ -4,7 +4,12 @@ const call=(handler,body,query,headers)=>rawCall(handler,body,query,{...headers,
 const crypto=require('node:crypto');
 const read=p=>p.evaluate(async()=>{const s=JSON.parse(localStorage.getItem('lt-seat'));return(await fetch('/api/last-train?code='+s.code+'&pid='+s.pid,{headers:{'x-tok':s.tok}})).json();});
 const choose=async(p,title,name)=>{await p.getByRole('button',{name:title,exact:true}).click();const d=p.getByRole('dialog');await d.locator('.manifest-target').filter({has:p.getByText(new RegExp('^'+name+'(?: · You)?$'))}).click();await d.getByRole('button',{name:/^Confirm:/}).click();};
-const nightTurn=async(p,name)=>expect(p.locator('#lt-app')).toHaveAttribute('data-night-role',name,{timeout:50000});
+const nightTurn=async(p,name)=>{
+  await expect(p.locator('#lt-app')).toHaveAttribute('data-night-role',name,{timeout:50000});
+  if(p.viewportSize().width>p.viewportSize().height && ['saboteur','brave','medic','inspector'].includes(name)) {
+    await p.locator('.lt-walk .back').click();
+  }
+};
 test('journey rules, room settings and the game selector work at 320px',async({page},info)=>{
   await page.setViewportSize({width:320,height:720});await page.goto('/?games=1');await page.getByRole('link',{name:/Last Train/}).click();
   await expect(page.getByRole('heading',{name:'Catch the last train.'})).toBeVisible();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);

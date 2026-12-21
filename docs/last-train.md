@@ -59,6 +59,12 @@ Everyone can use a private night notebook in both phases, including players whos
 
 All choices except Saboteur proposals lock on confirmation. A confirmed limited power is spent even if blocked or unnecessary. Missing choices skip without spending a limited power. Dead characters cannot act or receive future Saboteur chat, proposals, patient information or medicine stock.
 
+### Landscape night cabins
+
+Turn the phone sideways for a private 3D cabin. On an active Saboteur, Brave, Guard, Night Porter, Steward, Inspector, Conductor or Medic turn, use **Leave**, tap an arrow to walk one cabin or hold it to continue, then **Enter** and press the named action. On a keyboard use the arrow keys or A/D and E. **Console** returns to team chat, special powers, skip, notes and the original controls. **Walk the train · 3D** reopens the carriage. Portrait and devices without WebGL retain the original controls.
+
+Movement stays on the visitor’s device. Exploring never exposes a live position or another role. An attack submits a team proposal. The chosen walker, shortest route, footsteps, blocks, protection and final outcome still follow the normal night rules. The Inspector’s visit opens the existing private result. The Medic’s patient offers healing when available, with other choices including poisoning the patient available through the console.
+
 ### Resolve the whole night together
 
 A living, unblocked Brave shield and an unblocked door lock prevent the original attack. A confirmed heal prevents the original attack. If a player receives both Brave protection and healing, overdose removes that player **even if their door was locked**. Brave does not take the victim's place.
