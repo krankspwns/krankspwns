@@ -1510,6 +1510,11 @@
     const arrow = el('span', { class: 'drawer-arrow', 'aria-hidden': 'true' });
     arrow.innerHTML = '<svg viewBox="0 0 16 16" fill="none" stroke="#f5c95c" stroke-width="2"><path d="M4 10l4-4 4 4"/></svg>';
     handle.replaceChildren(...[arrow, txt('span', '', showCard ? 'Hide Role' : 'Show Role'), !showCard && state.me.reports.length ? txt('small', 'drawer-report-count', String(state.me.reports.length)) : null].filter(Boolean));
+    if (showCard && window.trainMobileLayout) {
+      const cabin = player(state.meId)?.seat;
+      if (cabin) handle.prepend(el('span', {class:'ticket-cabin'}, txt('span','','CABIN'), txt('b','',String(cabin).padStart(2,'0'))));
+      if (state.deadline || state.paused) handle.append(clock());
+    }
     handle.setAttribute('aria-label', showCard ? 'Hide Role' : 'Show Role');
     handle.setAttribute('aria-expanded', String(showCard));
     content.inert = !showCard;
@@ -2047,6 +2052,7 @@
   // flip back and gather, then the curtain lifts onto the team page. It never takes clicks.
   let shuffledKey = '';
   function syncShuffle() {
+    if (window.trainMobileLayout && state?.phase !== 'briefing') document.querySelector('.shuffle-overlay')?.remove();
     if (state?.phase !== 'briefing' || !state.mix?.length || !motionOK) return;
     const key = state.code + ':' + state.match; if (shuffledKey === key) return; shuffledKey = key;
     try { if (sessionStorage.getItem('lt-shuffled') === key) return; sessionStorage.setItem('lt-shuffled', key); } catch {}
@@ -2235,7 +2241,7 @@
     if (mustAct && !state.paused && seconds > 0 && seconds <= 5 && tickKey !== lastTick) { lastTick = tickKey; sfx.play('tick'); if (ui.haptics) try { navigator.vibrate?.(15); } catch {} }
     // The last five seconds turn red, wherever a countdown is shown.
     const urgent = !!state.deadline && !state.paused && seconds <= 5;
-    document.querySelectorAll('#lt-app .countdown,.lt-dialog .countdown').forEach(n => {n.textContent=state.paused?'Ⅱ':String(seconds).padStart(2,'0');n.classList.toggle('urgent',urgent);n.setAttribute('aria-label',state.paused?'Paused':seconds+' seconds remaining');});
+    document.querySelectorAll('#lt-app .countdown,.lt-dialog .countdown,.drawer-handle .countdown').forEach(n => {n.textContent=state.paused?'Ⅱ':String(seconds).padStart(2,'0');n.classList.toggle('urgent',urgent);n.setAttribute('aria-label',state.paused?'Paused':seconds+' seconds remaining');});
     root.querySelectorAll('.think-icon').forEach(n => n.style.setProperty('--p', (state.duration ? Math.min(100, seconds / state.duration * 100) : 100).toFixed(1) + '%'));
     // The train pulls into Morning and lights it just before the lounge opens.
     root.querySelectorAll('.night-track').forEach(n => { const done = state.phase === 'night' && state.duration ? 1 - seconds / state.duration : 0, arrived = n.dataset.step === '2' && done > .955 && !state.paused;

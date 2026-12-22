@@ -2,7 +2,7 @@ const { test, expect } = require('@playwright/test');
 
 for (const [width,height] of [[568,320],[740,369],[852,393],[1024,768]]) {
   test('Last Train app landscape at '+width, async ({browser,baseURL},info) => {
-    const context = await browser.newContext({baseURL,viewport:{width,height},userAgent:'GameRoomMobile/3',reducedMotion:'reduce'});
+    const context = await browser.newContext({baseURL,viewport:{width,height},userAgent:'GameRoomMobile/3',reducedMotion:width===740?'no-preference':'reduce'});
     try {
       const page = await context.newPage();
       const shot = async name => {
@@ -88,6 +88,17 @@ for (const [width,height] of [[568,320],[740,369],[852,393],[1024,768]]) {
       await expect(page.locator('.intro-footer button')).toBeInViewport({ratio:0.99});
       await expect(page.locator('.team-intros')).toBeInViewport();
       await shot('briefing');
+      if (width === 740) {
+        await page.locator('.intro-footer button').click();
+        await expect(page.locator('.boarding-person')).toHaveCount(5);
+        await expect(page.locator('.shuffle-overlay')).toHaveCount(0);
+        await expect(page.locator('.boarding-cinema')).toBeInViewport({ratio:.99});
+        await expect(page.locator('.boarding-person').last()).toBeInViewport({ratio:.99});
+        await page.screenshot({path:info.outputPath('five-boarding.png')});
+        await expect(page.locator('.role-dock.revealed')).toBeVisible();
+        await expect(page.locator('.boarding-departure')).toHaveCount(0);
+        await expect(page.locator('.ticket-face')).toBeInViewport({ratio:.99});
+      }
     } finally {await context.close();}
   });
 }
@@ -125,5 +136,57 @@ test('largest briefing shows every public role and opens abilities in place', as
     await expect(page.locator('.brief-dialog .brief-detail')).toBeVisible();
     await page.locator('.brief-dialog button').click();
     await expect(cards.first()).toBeFocused();
+  } finally {await page.close()}
+});
+
+test('boarding and private tickets fit landscape without scrolling', async ({browser,baseURL},info)=>{
+  const {call}=require('../helpers'), handler=require('../../api/last-train');
+  const rules=require('../../lib/last-train-rules'), store=require('../../lib/last-train-store');
+  const make=async(action,extra)=>(await call(handler,{action,requestId:crypto.randomUUID(),...extra})).j;
+  const host=await make('create',{name:'Traveller'});
+  for(let i=1;i<12;i++) await make('join',{name:'Guest '+i,code:host.code});
+  const room=await store.load(host.code);
+  room.settings.roles={passengers:['careful','brave','witness','speaker'],crew:['inspector','conductor','signalman'],bad:['blocker','smuggler']};
+  room.settings.autoShuffle=false;
+  rules.start(room);
+  rules.board(room);
+  let me=room.players.find(p=>p.role==='smuggler');
+  const page=await browser.newPage({baseURL,userAgent:'GameRoomMobile/3',reducedMotion:'reduce',viewport:{width:568,height:320}});
+  const sizes=[[568,320],[852,393],[1024,768]];
+  async function preview(name,selector){
+    for(const [width,height] of sizes){
+      await page.setViewportSize({width,height});
+      await page.evaluate(insets=>document.documentElement.style.cssText=insets,width===852?'--app-left:59px;--app-right:59px;--app-bottom:21px':'');
+      await page.screenshot({path:info.outputPath(name+'-'+width+'.png')});
+      if(name==='boarding'){
+        const rows=page.locator('.boarding-person');
+        expect((await rows.first().boundingBox()).height).toBeGreaterThan(26);
+        await expect(rows.last()).toBeInViewport({ratio:.99});
+        await expect(page.locator('.bp-stub b').last()).toBeInViewport({ratio:.99});
+      }
+      const box=page.locator(selector);
+      await expect(box).toBeInViewport({ratio:.99});
+      expect(await box.evaluate(n=>[n.scrollHeight-n.clientHeight,n.scrollWidth-n.clientWidth])).toEqual([0,0]);
+    }
+  }
+  try{
+    await page.addInitScript(s=>localStorage.setItem('lt-seat',JSON.stringify(s)),{code:host.code,pid:me.id,tok:host.tok});
+    await page.route('**/api/last-train**',route=>route.fulfill({json:rules.view(room,me)}));
+    await page.goto('/last-train.html');
+    await expect(page.locator('.boarding-person')).toHaveCount(12);
+    await preview('boarding','.platform-scene');
+    rules.beginNight(room);
+    room.version++;
+    await expect(page.locator('.role-dock.revealed')).toBeVisible();
+    await expect(page.locator('.ticket-cabin b')).toHaveText(String(rules.view(room,me).players.find(p=>p.id===me.id).seat).padStart(2,'0'));
+    await preview('role','.drawer-content');
+    await page.getByRole('button',{name:'Hide Role'}).click();
+    await expect(page.locator('.ticket-copy')).toBeHidden();
+    await page.getByRole('button',{name:'Show Role'}).click();
+    await expect(page.locator('.ticket-copy')).toBeVisible();
+    me=room.players.find(p=>p.role==='conductor');
+    room.version++;
+    await expect(page.locator('.ticket-copy b')).toHaveText('Conductor');
+    await preview('crew','.drawer-content');
   } finally {await page.close()}
 });
