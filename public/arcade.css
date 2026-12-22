@@ -98,7 +98,18 @@ body.app-catalog{padding:0;background:radial-gradient(ellipse at 4% 95%,#283764,
   .app-catalog .game-facts span+span{display:none}
   .app-catalog .game-card h2{font-size:18px}
 }
-/* Older Expo shells can still rotate before the native update. */
-@media(orientation:portrait){
-  .app-catalog .game-grid{grid-template-columns:1fr;grid-template-rows:repeat(2,minmax(0,1fr))}
+/* A portrait Expo host can outlive the native rotation request. Only rotate
+   the catalogue when its actual viewport is still taller than wide. */
+@media (orientation:portrait) {
+  body.app-catalog {overflow:hidden}
+  .app-catalog .arcade {
+    position:fixed;top:0;left:100%;width:100dvh;max-width:none;height:100vw;
+    min-height:0;transform-origin:top left;transform:rotate(90deg);
+    --space:clamp(10px,3.6vw,26px);padding:var(--space) clamp(12px,3dvh,40px)
+  }
+  .app-catalog .game-card-body {padding:0 4dvw 4dvw}
+  .app-catalog .game-card h2 {font-size:clamp(20px,3.6dvh,36px)}
+  .app-catalog .game-cta {width:clamp(42px,6dvh,64px)}
+  .app-catalog .game-facts span+span {display:inline}
+  .app-catalog .wordmark {font-size:12px;gap:12px}
 }

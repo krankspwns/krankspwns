@@ -24,3 +24,23 @@ for (const version of [1,3]) test('landscape app catalogue, WebView '+version, a
     await expect(page.getByRole('dialog')).toBeVisible();
   } finally { await page.close(); }
 });
+
+test('a portrait Expo window still has two playable landscape cards',async ({browser,baseURL},info)=>{
+  const page=await browser.newPage({baseURL,userAgent:'GameRoomMobile/3',viewport:{width:390,height:763},hasTouch:true,isMobile:true});
+  try {
+    for(const [index,route] of ['/reckoning.html','/last-train.html'].entries()){
+      await page.goto('/?games=1');
+      const cards=page.locator('.game-card');
+      await expect(cards).toHaveCount(2);
+      const [a,b]=await cards.evaluateAll(items=>items.map(item=>item.getBoundingClientRect()));
+      expect(a.left).toBeCloseTo(b.left);
+      expect(a.bottom).toBeLessThan(b.top);
+      expect(b.bottom).toBeLessThanOrEqual(763);
+      expect(a.width).toBeGreaterThan(a.height*0.7);
+      await expect(cards.nth(index)).toBeInViewport({ratio:0.99});
+      if(!index) await page.screenshot({path:info.outputPath('portrait-host.png')});
+      await cards.nth(index).tap();
+      await expect(page).toHaveURL(baseURL+route);
+    }
+  } finally {await page.close();}
+});
