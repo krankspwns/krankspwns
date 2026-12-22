@@ -357,7 +357,7 @@ function openRowRule(r) {
 }
 function stagePanel(active) {
   const row = Math.min(stageRow ?? st.currentRow ?? 0, 4);
-  if (row >= 4) return finalPanel(active);
+  if (row >= 4) return pendingBreak() ? el('div', { class: 'cc-break-slot' }) : finalPanel(active);
   const res = (st.rowResults || []).find((r) => r.row === row);
   const isCurrent = row === st.currentRow;
   const start = ROWS.slice(0, row).reduce((a, n) => a + n, 0), k = ROWS[row];
@@ -682,4 +682,54 @@ function rosterStrip() {
     return b;
   }));
   return rs;
+}
+
+// The fourth reveal has finished. Keep the break outside the rerendered table
+// so presence updates cannot restart it or steal keyboard focus.
+let activeBreak = null, lastBreak = '';
+function pendingBreak() {
+  const id = st?.matchBreak;
+  if (!id) return false;
+  if (activeBreak?.id === id) return true;
+  try { if (sessionStorage.getItem('cc-break') === id) return false; } catch {}
+  return lastBreak !== id;
+}
+
+function syncMatchBreak() {
+  const id = app.querySelector('.cc-break-slot') && st?.matchBreak;
+  if (activeBreak && activeBreak.id !== id) activeBreak.close(false);
+  if (!id || activeBreak || drinkPendingRow() >= 0 || lateDrinkPending()) return;
+  let timer, dialog;
+  const close = (resume = true) => {
+    if (activeBreak?.id !== id) return;
+    clearTimeout(timer);
+    dialog?.remove();
+    activeBreak = null;
+    if (resume) {
+      lastBreak = id;
+      safeRender();
+    }
+  };
+  activeBreak = { id, close };
+  const start = Date.now();
+  function show() {
+    if (document.querySelector('.nextfx,.resfx,.atkfx,.drinkfx')) {
+      if (Date.now() - start > 5000) return close();
+      timer = setTimeout(show, 100);
+      return;
+    }
+    lastBreak = id;
+    try { sessionStorage.setItem('cc-break', id); } catch {}
+    timer = setTimeout(close, 5000);
+    const button = el('button', { type: 'button', onclick: () => close() }, t('hallTitle') + ' →');
+    dialog = el('dialog', { class: 'cc-break', 'aria-labelledby': 'cc-break-title',
+      oncancel: e => { e.preventDefault(); close(); } },
+      el('img', { src: '/game-art/last-train.webp', alt: '', onerror: () => close() }),
+      el('div', {}, el('small', {}, t('breakLabel')),
+        el('h2', { id: 'cc-break-title' }, t('breakTitle')),
+        el('p', {}, t('breakCopy')), button));
+    document.body.append(dialog);
+    try { dialog.showModal(); } catch { close(); }
+  }
+  show();
 }

@@ -1,6 +1,7 @@
 // ---- translations (English / 简体中文) ----
 const I18N = {
   en: {
+    vipLabel: 'VIP supporter', breakLabel: 'Ad · From our arcade', breakTitle: 'Last Train', breakCopy: 'Board the night train. Find the traitor before the last stop.',
     botAdd:'Add a bot',botRemove:'Remove a bot',botTitle:'Practice players',botHint:'Bots arrange cards, make calls and reveal each row.',
     title: 'Crown Clash', langLabel: 'Language',
     kicker: 'Every row has a loser', h2a: 'Deal. Arrange. ', h2b: 'Reveal.',
@@ -91,6 +92,7 @@ const I18N = {
     e_busy: 'Busy, try again', e_server: 'Server error', e_unknown: 'Something went wrong',
   },
   zh: {
+    vipLabel: 'VIP 支持者', breakLabel: '广告 · 游戏推荐', breakTitle: '末班列车', breakCopy: '登上夜车，在终点站前找出叛徒。',
     botAdd:'添加电脑玩家',botRemove:'移除电脑玩家',botTitle:'练习玩家',botHint:'电脑玩家会摆牌、猜输家，并逐行翻牌。',
     title: '王冠对决', langLabel: '语言',
     kicker: '每一行，都有一个输家', h2a: '发牌，排列，', h2b: '揭晓！',
@@ -181,6 +183,7 @@ const I18N = {
     e_busy: '服务器繁忙，请重试', e_server: '服务器错误', e_unknown: '出错了',
   },
   zht: {
+    vipLabel: 'VIP 支持者', breakLabel: '廣告 · 遊戲推薦', breakTitle: '末班列車', breakCopy: '登上夜車，在終點站前找出叛徒。',
     botAdd:'新增電腦玩家',botRemove:'移除電腦玩家',botTitle:'練習玩家',botHint:'電腦玩家會擺牌、猜輸家，並逐行翻牌。',
     title: '王冠對決', langLabel: '語言',
     kicker: '每一行，都有一個輸家', h2a: '發牌，排列，', h2b: '揭曉！',

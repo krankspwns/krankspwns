@@ -2151,3 +2151,22 @@ body:has(> .atkfx) .arena :is(.artools, .arbar, .ardock, .armyrows) { visibility
 .arena .pf-master-badge,.rsn .pf-master-badge,.pd-n .pf-master-badge {
   padding:1px 3px;font-size:9px;border-radius:4px;margin-right:3px;letter-spacing:0;
 }
+
+/* Crown Clash supporter badge and between-match arcade spot. */
+.pf-master-badge.cc-vip {
+  color:#281345; border-color:#f1e2ff;
+  background:linear-gradient(120deg,#a994ff,#fff0ff 47%,#da9cff);
+  box-shadow:0 1px 4px #20103899,0 0 8px #bc96ff45;
+}
+.cc-break {
+  width:min(360px,90vw); max-height:90dvh; overflow:auto; padding:0; margin:auto;
+  text-align:center; color:#fff5dc; border:1px solid #b79862; border-radius:20px;
+  background:#101f32; box-shadow:0 24px 80px #020712ad;
+}
+.cc-break::backdrop { background:#050b18da }
+.cc-break img { display:block; width:100%; height:min(24dvh,185px); object-fit:cover }
+.cc-break div { padding:20px }
+.cc-break small { font-size:11px; font-weight:800; letter-spacing:1.4px; color:#ffc476; text-transform:uppercase }
+.cc-break h2 { font-size:28px; margin:8px 0 }
+.cc-break p { font-size:15px; line-height:1.5; color:#c5d4e6; margin:0 auto 18px; max-width:29ch }
+.cc-break button { width:100%; min-height:46px; color:#302017; background:linear-gradient(#ffe6a5,#f9b957); border-radius:12px; font-weight:800 }

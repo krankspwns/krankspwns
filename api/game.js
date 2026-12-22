@@ -140,13 +140,17 @@ function applyAccount(room, p, user) {
   // A purchase can unlock Use without changing the equipped look.
   const inventoryChanged = ['av', 'bd', 'acc', ...Object.keys(DESIGNS)].some(kind =>
     JSON.stringify(p.owned?.[kind] || []) !== JSON.stringify(user.owned[kind] || []));
+  // Settled Royals receipts survive spending. Never expose the ledger to the table.
+  const vip = Object.values(user.gemReceipts || {}).some(r => r.amount > r.refunded);
+  const vipChanged = !!p.vip !== vip;
+  p.vip = vip;
   p.owned = structuredClone(user.owned);
   p.gifts = { ...user.gifts };
   const { av, bd = '', acc = '', table = '', deck = '' } = P.eqOf(user);
   const changed = p.avatar !== av || p.bd !== bd || p.acc !== acc || (p.table || '') !== table || (p.deck || '') !== deck;
   p.table = table; p.deck = deck;
   p.avatar = av; p.bd = bd; p.acc = acc;
-  return changed || inventoryChanged;
+  return changed || inventoryChanged || vipChanged;
 }
 async function linkAccount(room, p, uid) {   // a player took a seat while signed in
   const user = uid && await P.getUser(uid);
@@ -411,6 +415,7 @@ function rowResults(room) {
 function tallyWins(room) {
   if (!ROW_SIZES.every((_, i) => room.results[i]) || room.tallied === room.round) return;
   room.tallied = room.round;
+  room.gmAtFinish = hasRoomGM(room);
   const act = activeOf(room);
   const tot = Object.fromEntries(act.map((p) => [p.id, 0]));
   for (const r of Object.values(room.results)) if (!r.tie) for (const id of r.losers) if (id in tot) tot[id] += r.penalty;
@@ -632,6 +637,18 @@ async function viewFor(room, pid, cn) {
   return { ...view(room, pid, seen, cn), ...emo };
 }
 
+function hasRoomGM(room) {
+  return room.players.some(p => !p.bot && P.isGameMaster(acctOf(room, p.id)));
+}
+
+// Count only completed matches this seat played, never redeals or spectating.
+function matchBreak(room, me) {
+  const played = room.sess?.[me.id]?.rounds;
+  if (!played || played % 3 || room.tallied !== room.round || me.spectator || me.bot || (acctOf(room, me.id) && me.vip)) return null;
+  if (room.gmAtFinish || hasRoomGM(room)) return null;
+  return [room.code, me.id, room.round, room.results[3].at].join('.');
+}
+
 function view(room, pid, seen, cn) {
   const me = room.players.find((p) => p.id === pid);
   if (!me) throw new HttpError(404, 'You are not in this room');
@@ -640,6 +657,7 @@ function view(room, pid, seen, cn) {
     version: room.version,
     phase: room.phase,
     round: room.round,
+    matchBreak: matchBreak(room, me),
     maxPlayers: MAX_PLAYERS,
     now: Date.now(),
     allReady: room.allReady || null,
@@ -683,7 +701,7 @@ function view(room, pid, seen, cn) {
         bd: p.bd || '',
         deck: p.deck || '',
         wp: balanceOf(room, p.id),
-        member: !!acctOf(room, p.id), gameMaster: P.isGameMaster(acctOf(room, p.id)),
+        member: !!acctOf(room, p.id), vip: !!acctOf(room, p.id) && !!p.vip, gameMaster: P.isGameMaster(acctOf(room, p.id)),
         inv: (() => { const q = inventoryOf(p); return { acc: q.owned.acc, av: q.owned.av, bd: q.owned.bd, gifts: Object.fromEntries(Object.entries(q.gifts).filter(([, n]) => n > 0)) }; })(),   // what everyone owns is public (normal animals aside)
         wins: (room.wins && room.wins[p.id]) || 0,
         nextReady: !!(room.nextReady && room.nextReady[p.id]),
@@ -1312,3 +1330,4 @@ module.exports.enforceTimer = enforceTimer;
 module.exports.placeWpFor = placeWpFor;
 module.exports.predWpFor = predWpFor;
 module.exports.tallyWins = tallyWins;
+module.exports.matchBreak = matchBreak;

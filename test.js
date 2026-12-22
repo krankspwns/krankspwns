@@ -515,6 +515,34 @@ const post = (b) => call('POST', b, {});
   }
   { // ---- WP rewards scale with the number of players ----
     const { placeWpFor, predWpFor, tallyWins } = require('./api/game.js');
+    const { matchBreak } = require('./api/game.js');
+    const platform = require('./lib/platform');
+    const originalGM = platform.isGameMaster;
+    try {
+      platform.isGameMaster = id => id === 'master';
+      const guest = {id:'a'}, vip = {id:'b', vip:true}, gm = {id:'c', spectator:true};
+      const room = { code:'TEST', players:[guest,vip], acct:{b:'supporter',c:'master'}, results:{} };
+      for (let n=1; n<=9; n++) {
+        room.round = n + 1; // an unscored redeal does not count
+        room.results = {};
+        assert.equal(matchBreak(room, guest), null);
+        if (n === 6) room.players.push(gm);
+        for (let row=0;row<4;row++) room.results[row] = { row, tie:true, losers:[], at:n };
+        tallyWins(room); tallyWins(room);
+        assert.equal(!!matchBreak(room, guest), n === 3 || n === 9);
+        assert.equal(matchBreak(room, vip), null);
+        if (n === 3) {
+          room.players.push(gm);
+          assert.equal(matchBreak(room, guest), null);
+          room.players.pop();
+        }
+        if (n === 6) {
+          room.players.pop();
+          assert.equal(matchBreak(room, guest), null);
+        }
+      }
+    } finally { platform.isGameMaster = originalGM; }
+
     assert.deepEqual([2, 3, 4, 6, 7, 9, 10, 12].map((n) => placeWpFor(n)), [[10, 5, 0], [10, 5, 0], [15, 10, 5], [15, 10, 5], [20, 15, 10], [20, 15, 10], [25, 20, 15], [25, 20, 15]]);
     assert.deepEqual([2, 3, 5, 12].map(predWpFor), [2, 3, 5, 12], 'a correct call is worth one WP per player');
     // a finished round where player i lost pens[i] one-point rows (rows 1-3 tied, the extra keys stand for row 0 lost by several players)

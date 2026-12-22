@@ -67,7 +67,8 @@ function renderWaitingRoom() {
 }
 
 function gmBadge(p, compact = true) {
-  return p?.gameMaster ? Platform.masterBadge(compact) : '';
+  if (p?.gameMaster) return Platform.masterBadge(compact);
+  return p?.vip ? el('span', { class: 'pf-master-badge cc-vip', title: t('vipLabel'), 'aria-label': t('vipLabel') }, 'VIP') : '';
 }
 
 // player label: name on one line, status tags underneath so it never wraps messily
@@ -402,6 +403,7 @@ function render() {
     }   // the landscape table fills the screen: frame the whole stage
     else if (e && !e.classList.contains('final')) queueOwnCardReturn();
   }
+  syncMatchBreak();
   syncHallFraming();
 }
 

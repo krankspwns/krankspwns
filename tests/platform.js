@@ -66,8 +66,9 @@ async function signIn(sub, provider = 'google', consent = { accepted: true, age:
   assert.equal((await post({action:'buy',kind:'av',key:'spadeking'},ann)).s,400);
   {
     const game = require('../api/game');
-    const host = (await call(game,'POST',{action:'create',name:'Benny',gameMaster:true,avatar:'spadeking'})).j;
+    const host = (await call(game,'POST',{action:'create',name:'Benny',gameMaster:true,vip:true,avatar:'spadeking'})).j;
     assert.equal(host.players[0].gameMaster,false);
+    assert.equal(host.players[0].vip,false);
     assert.notEqual(host.players[0].avatar,'spadeking');
     assert.equal((await call(game,'POST',{action:'avatar',code:host.code,pid:host.meId,tok:host.tok,avatar:'spadeking'})).s,403);
   }
@@ -113,6 +114,18 @@ async function signIn(sub, provider = 'google', consent = { accepted: true, age:
     assert.ok(purchased.version > updated.version, 'an account purchase refreshes an idle room');
     assert.ok(purchased.wallet.owned.deck.includes('tide'));
     assert.deepEqual(purchased.wallet.eq, created.wallet.eq);
+    assert.equal(purchased.players[0].vip, false);
+    await require('../lib/kv').update('acct:' + id, u => {
+      u.gemReceipts = { ch_private: {amount:100, refunded:0} };
+      u.gems = 0;
+      return u;
+    });
+    const supporter = (await get(created, purchased.version)).j;
+    assert.equal(supporter.players[0].vip, true);
+    const publicView = (await get(guest)).j;
+    assert.equal(publicView.players[0].vip, true);
+    assert.equal(publicView.players[1].vip, false);
+    assert.ok(!JSON.stringify(publicView).includes('ch_private'));
     const other = (await call(game, 'POST', { action: 'create', name: 'Lee' })).j;
     const joined = (await call(game, 'POST', { action: 'join', code: other.code, name: 'Sam', avatar: 'cat' }, { cookie })).j;
     assert.deepEqual(joined.wallet.eq, created.wallet.eq);
