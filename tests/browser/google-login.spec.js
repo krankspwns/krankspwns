@@ -104,3 +104,51 @@ test('a stalled server cannot leave the sign-in spinner open indefinitely', asyn
   await expect(page.locator('.pf-busy')).toHaveCount(0);
   await page.waitForFunction(() => attempts.length === 2);
 });
+
+test('Expo Go starts Google in a separate browser and accepts the code back in the game', async ({browser,baseURL}) => {
+  const app = await browser.newContext({baseURL,viewport:{width:390,height:844},
+    userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148'});
+  const phone = await browser.newContext({baseURL,viewport:{width:390,height:844}});
+  try {
+    const game = await app.newPage();
+    const external = await phone.newPage();
+    const config = {enabled:true,google:'test',consentVersion:3};
+    const requests = [];
+    for (const page of [game, external]) {
+      await page.route('**/api/platform', route => {
+        const body = route.request().postDataJSON();
+        if (!body) return route.fulfill({json:{config,account:null}});
+        requests.push([page === game ? 'app' : 'browser',body]);
+        if (body.action === 'nonce') return route.fulfill({json:{nonce:'phone'}});
+        if (body.action === 'appLogin') return route.fulfill({json:{code:'only-a-test-code'}});
+        if (body.action === 'redeemAppCode') return route.fulfill({json:{account:{nick:'Test',pts:10,eq:{av:'cat'}}}});
+        return route.abort();
+      });
+    }
+    await external.route('https://accounts.google.com/gsi/client', route =>
+      route.fulfill({contentType:'application/javascript',body:googleStub}));
+    await game.goto('/?games=1');
+    await game.waitForFunction(() => window.Platform?.accountReady());
+    await game.getByRole('button',{name:'Profile',exact:true}).click();
+    await game.getByRole('button',{name:'Sign In with Google or Apple'}).click();
+    const link = game.getByRole('link',{name:/Open sign-in in browser/});
+    await expect(link).toHaveAttribute('target','_blank');
+    await expect(game.locator('script[src*="accounts.google.com"]')).toHaveCount(0);
+    await external.goto(await link.getAttribute('href'));
+    await consent(external);
+    await external.getByText('Continue with Google',{exact:true}).click();
+    await external.evaluate(() => attempts[0].callback({credential:'simulated'}));
+    const code = external.getByLabel('Your sign-in code',{exact:true});
+    await expect(code).toHaveValue('only-a-test-code');
+    await game.getByLabel('Sign-in code',{exact:true}).fill(await code.inputValue());
+    await game.getByRole('button',{name:'Finish sign-in'}).click();
+    await expect(game.locator('body')).toHaveClass(/pf-signed-in/);
+    expect(requests.map(([site,body]) => [site,body.action])).toEqual([
+      ['browser','nonce'],['browser','appLogin'],['app','redeemAppCode']]);
+    expect(requests[2][1].code).toBe('only-a-test-code');
+    expect(external.url()).not.toContain('only-a-test-code');
+  } finally {
+    await app.close();
+    await phone.close();
+  }
+});

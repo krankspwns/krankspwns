@@ -33,6 +33,34 @@ async function signIn(sub, provider = 'google', consent = { accepted: true, age:
   assert.equal((await call(platform, 'POST', { action: 'nonce' }, {})).s, 403, 'state changes need the custom header');
   assert.equal((await call(platform, 'POST', { action: 'nonce' }, { 'x-kp': '1', origin: 'https://evil.test' })).s, 403, 'cross-site origin is refused');
 
+  // The external browser gets a single-use code, never a new browser session.
+  async function appCode() {
+    const nonce = (await post({ action: 'nonce' })).j.nonce;
+    const result = await post({ action:'appLogin', provider:'google', idToken:'g-mobile', nonce,
+      consent:{ accepted:true, age:true, version:P.CONSENT_VERSION } });
+    assert.equal(result.s, 200);
+    assert.deepEqual(Object.keys(result.j), ['code']);
+    assert.match(result.j.code, /^[A-Za-z0-9_-]{16}$/);
+    assert.equal(result.headers['set-cookie'], undefined);
+    return result.j.code;
+  }
+  const redeem = code => post({ action:'redeemAppCode', code });
+  const first = await appCode();
+  const claims = await Promise.all([redeem(first), redeem(first)]);
+  assert.deepEqual(claims.map(r => r.s).sort(), [200,401]);
+  const accepted = claims.find(r => r.s === 200);
+  assert.match(accepted.headers['set-cookie'], /HttpOnly/);
+  assert.equal(await P.identify({headers:{cookie:cookieOf(accepted)}}), accepted.j.account.id);
+  const revoked = await appCode();
+  await P.signOutEverywhere(accepted.j.account.id);
+  assert.equal((await redeem(revoked)).s, 401);
+  const expired = await appCode();
+  const now = Date.now;
+  try {
+    Date.now = () => now() + 121000;
+    assert.equal((await redeem(expired)).s, 401);
+  } finally { Date.now = now; }
+
   // login needs consent for a new account, a fresh nonce, and a valid token
   let r = await signIn('g-ann', 'google', null); assert.equal(r.s, 428); assert.equal(r.j.needConsent, true);
   r = await signIn('g-ann', 'google', { accepted: true, age: false, version: P.CONSENT_VERSION }); assert.equal(r.s, 428, 'age confirmation is required');

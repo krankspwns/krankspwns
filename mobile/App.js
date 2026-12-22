@@ -66,6 +66,7 @@ function GameRoom() {
           ref={web}
           style={styles.screen}
           source={source}
+          applicationNameForUserAgent="GameRoomMobile/1"
           originWhitelist={['*']}
           onShouldStartLoadWithRequest={allowNavigation}
           onOpenWindow={({ nativeEvent }) => openBrowser(nativeEvent.targetUrl)}

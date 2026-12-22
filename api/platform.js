@@ -26,8 +26,10 @@ async function handler(req, res) {
     const ip = String(req.headers?.['x-forwarded-for'] || 'local').split(',')[0].trim();
     const action = body.action;
     if (action === 'nonce') return res.status(200).json({ nonce: await P.issueNonce(ip) });
-    if (action === 'login') {
-      const out = await P.login(req, body);
+    if (action === 'appLogin') return res.status(200).json(await P.login(req, body, true));
+    if (action === 'login' || action === 'redeemAppCode') {
+      if (action === 'redeemAppCode') need(!uid, 409, 'You are already signed in. Refresh the game.');
+      const out = action === 'login' ? await P.login(req, body) : await P.redeemAppCode(body.code, ip);
       res.setHeader('Set-Cookie', P.cookie(req, out.tok, 30 * 86400));
       return res.status(200).json({ account: out.account, created: out.created });
     }

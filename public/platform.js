@@ -213,17 +213,90 @@
     box.querySelector('.pf-busy')?.remove(); box.removeAttribute('aria-busy');
     if (on) { box.setAttribute('aria-busy', 'true'); box.append(el('div', { class: 'pf-busy', role: 'status' }, el('i', { class: 'pf-spin', 'aria-hidden': 'true' }), el('span', { text: 'Signing you in…' }))); }
   }
+  // A WebView popup launched via Linking has no opener. Start the entire
+  // provider flow in the phone browser and redeem the result in this view.
+  const appLoginPage = PAGE === 'arcade' && new URLSearchParams(location.search).get('appLogin') === '1';
+  const embeddedGame = /GameRoomMobile\/|; wv\)/.test(navigator.userAgent) ||
+    (/AppleWebKit.*Mobile\//.test(navigator.userAgent) && !/Safari\//.test(navigator.userAgent));
+  const appLoginPath = '/?games=1&appLogin=1';
+
+  function showAppCode(code) {
+    const field = el('input', { type: 'text', class: 'pf-app-code', readonly: true, 'aria-label': 'Your sign-in code' });
+    field.value = code;
+    field.onclick = () => field.select();
+    const copy = el('button', { type: 'button', text: 'Copy code', onclick: async () => {
+      try {
+        await navigator.clipboard.writeText(field.value);
+        copy.textContent = 'Copied · Return to the app';
+      } catch {
+        field.focus();
+        field.select();
+        copy.textContent = 'Select Copy on your phone';
+      }
+    } });
+    const note = el('p', { role: 'status', text: 'Return to The Game Room in Expo Go and paste this code within 2 minutes. Never share it.' });
+    modal('Your app sign-in code', note, field, copy);
+    setTimeout(() => {
+      field.value = '';
+      field.hidden = copy.hidden = true;
+      note.textContent = 'Code expired. Sign in again to get a new code.';
+    }, 120000);
+  }
+
+  function openAppLogin() {
+    const field = el('input', {
+      type: 'text', class: 'pf-app-code', 'aria-label': 'Sign-in code', placeholder: 'Paste sign-in code',
+      autocomplete: 'off', autocorrect: 'off', autocapitalize: 'none', spellcheck: 'false',
+    });
+    const error = el('p', { class: 'pf-err', role: 'alert', hidden: true });
+    const submit = el('button', { type: 'button', text: 'Finish sign-in', disabled: true, onclick: async () => {
+      const code = field.value.trim();
+      if (submit.disabled || !code) return;
+      submit.disabled = field.disabled = true;
+      submit.textContent = 'Signing in…';
+      error.hidden = true;
+      try {
+        const result = await api({ action: 'redeemAppCode', code }, AbortSignal.timeout(20000));
+        if (!result.account) throw Error('Could not finish sign-in. Please try again.');
+        field.value = '';
+        completeLogin(result, field.isConnected);
+      } catch (e) {
+        error.textContent = e.name === 'TimeoutError' ? 'Sign-in timed out. Refresh to check your account.' : e.message;
+        error.hidden = false;
+        submit.disabled = field.disabled = false;
+        submit.textContent = 'Finish sign-in';
+      }
+    } });
+    field.oninput = () => { submit.disabled = !field.value.trim(); };
+    modal('Sign in to the app',
+      el('p', { class: 'pf-note', text: 'Choose your account in your phone’s browser. Copy the one-time code, then come back here.' }),
+      el('a', { class: 'pf-app-browser', href: appLoginPath, target: '_blank', rel: 'noopener noreferrer', text: 'Open sign-in in browser ↗' }),
+      field, error, submit,
+      el('small', { class: 'pf-fine', text: 'Only use a code you generated yourself. It expires in 2 minutes.' }));
+  }
+
+  function completeLogin(j, dismiss) {
+    account = j.account;
+    sfx('good');
+    if (dismiss) close();
+    renderChip();
+    relink();
+    toast(j.created ? `Welcome! You start with ${config.startWp} C.` : 'Signed in.', '👋');
+    if (seat) toast('This seat now plays on your account, so Crowns you earn here is banked to it.', 'ℹ️');
+  }
   async function finishLogin(provider, idToken, nonce, ui) {
     if (!ui.current(nonce) || !ui.consent() || ui.busy) return;
     ui.busy = true;
     ui.status.hidden = true;
     setBusy(true); ui.error.hidden = true;
     try {
-      const j = await api({ action: 'login', provider, idToken, nonce, consent: { accepted: true, age: true, version: config.consentVersion } }, AbortSignal.timeout(20000));
+      const j = await api({ action: ui.forApp ? 'appLogin' : 'login', provider, idToken, nonce, consent: { accepted: true, age: true, version: config.consentVersion } }, AbortSignal.timeout(20000));
+      if (ui.forApp && j.code) {
+        if (ui.current(nonce)) showAppCode(j.code);
+        return;
+      }
       if (!j.account) throw Error('Sign-in did not finish. Please try again.');
-      account = j.account; sfx('good'); if (ui.current(nonce)) close(); renderChip(); relink();
-      toast(j.created ? `Welcome! You start with ${config.startWp} C.` : 'Signed in.', '👋');
-      if (seat) toast('This seat now plays on your account, so Crowns you earn here is banked to it.', 'ℹ️');
+      completeLogin(j, ui.current(nonce));
     } catch (e) {
       if (!ui.current(nonce)) return;
       ui.busy = false;
@@ -284,13 +357,14 @@
       ui.status.hidden = true;
     }
   }
-  async function openLogin() {
+  async function openLogin(forApp = false) {
     if (!config?.enabled) return toast('Sign-in is not switched on yet.', '⚠️');
+    if (embeddedGame && forApp !== true) return openAppLogin();
     const a = el('input', { type: 'checkbox', id: 'pf-c1' }), b = el('input', { type: 'checkbox', id: 'pf-c2' });
     const buttons = el('div', { class: 'pf-providers' });
     const hint = el('p', { class: 'pf-hint', text: 'Tick both boxes to continue' });
     const ui = {
-      nonce: '', fedcm: !!window.IdentityCredential,
+      forApp: forApp === true, nonce: '', fedcm: !!window.IdentityCredential,
       error: el('p', { class: 'pf-err', role: 'alert', hidden: true }),
       status: el('p', { class: 'pf-hint', role: 'status', hidden: true }),
       gbox: el('div', { class: 'pf-gbox' }),
@@ -332,7 +406,7 @@
     const ov = modal('',
       el('section', { class: 'pf-login-hero' },
         el('div', { class: 'pf-logo', 'aria-hidden': 'true' }, ...['🃏', '🏆', '🎁'].map((t) => el('span', { text: t }))),
-        el('h2', { text: 'Join the Game Room' }), el('p', { text: 'One account for every game. Your Crowns and style go wherever you play.' })),
+        el('h2', { text: ui.forApp ? 'Sign in for Expo Go' : 'Join the Game Room' }), el('p', { text: ui.forApp ? 'Sign in to get a private code for your app. Never share this code.' : 'One account for every game. Your Crowns and style go wherever you play.' })),
       el('ul', { class: 'pf-perks' },
         perk('🏆', 'Keep your Crowns', 'Earn Crowns by winning with friends and spend it in any game'),
         perk('🎨', 'Your own style', 'Avatars, borders and accessories are yours in every game'),
@@ -1083,7 +1157,12 @@
     } catch { config ||= { enabled: false }; }
     renderChip();
   }
-  refreshAccount().then(gemReturn);
+  refreshAccount().then(() => {
+    if (!appLoginPage) return gemReturn();
+    if (config?.enabled) return openLogin(true);
+    modal('App sign-in unavailable', el('p', { text: 'Check your connection and try again.' }),
+      el('button', { type: 'button', text: 'Try again', onclick: () => location.reload() }));
+  });
   document.addEventListener('click', (e) => { if (tray && !e.composedPath().some((n) => n.matches?.('.pf-tray, #pf-dock'))) closeTray(); });
   document.addEventListener('keydown', (e) => {
     if(e.key==='Escape') {closeTray();if(overlay){e.preventDefault();e.stopImmediatePropagation();dismissModal();}}
