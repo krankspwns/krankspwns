@@ -59,7 +59,7 @@ function renderSettings() {
     row(t('setTheme'), '', el('div', { class: 'swatches', role: 'radiogroup', 'aria-label': t('setTheme') }, ...THEMES.map(([k, c, bg]) => el('button', { type: 'button', role: 'radio', 'aria-checked': String((ui.theme || 'gold') === k), 'aria-label': t('theme_' + k), title: t('theme_' + k), class: 'swatch' + ((ui.theme || 'gold') === k ? ' on' : ''), onclick: () => setUi('theme', k) }, themeIcon(k, 38)))), true),
     row(t('setText'), '', seg([[0, 'A'], [1, 'A+'], [2, 'A++']], ui.text, (v) => setUi('text', v)), true),
     row(t('setFour'), t('setFourHint'), sw(!!ui.fourcolor, (v) => setUi('fourcolor', v))),
-    row(t('setTable'), t('setTableHint'), sw(ui.table !== false, (v) => setUi('table', v))),
+    appTableOnly() ? '' : row(t('setTable'), t('setTableHint'), sw(ui.table !== false, (v) => setUi('table', v))),
     row(t('setCalm'), t('setCalmHint'), sw(!!ui.calm, (v) => setUi('calm', v)))));
   sections.push(card('feel', 'zap', t('setFeel'), t('setPhone'),
     row(t('setHaptics'), t('setHapticsHint'), sw(!!ui.haptics, (v) => setUi('haptics', v))),

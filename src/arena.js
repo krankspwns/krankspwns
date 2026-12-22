@@ -1,7 +1,8 @@
 // ---- the animated table: first-person hands holding your row, opponents seated around the felt,
 //      card-by-card reveal with center spotlight, themed first-person impacts, and live table views ----
-// A per-phone choice (Settings → Animated table). Off, the stage is the classic grid of tiles.
-const tableMode = () => ui.table !== false;
+// Respect the saved browser preference without carrying Classic View into the app.
+const appTableOnly = () => !!window.Platform?.mobileGames;
+const tableMode = () => appTableOnly() || ui.table !== false;
 let revealPlan = null;     // { round, row, t0, at: { pid: ms }, order, end, steps, res, view }
 let revealSkipFn = null;   // callback registered by showResult() to jump straight to battle/verdict
 let myRowsOpen = false;    // compact "My 4 rows" drawer toggle inside the table

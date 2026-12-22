@@ -93,13 +93,31 @@ function bannerRemaining() {
   return BANNER_SECONDS - elapsed;
 }
 
+// Share a single overlay between win celebrations, ready banners and party gifts.
+let activeConfetti;
 function burstConfetti() {
-  if (reduceFx()) return;
-  const W = innerWidth, H = innerHeight, dpr = Math.min(2, devicePixelRatio || 1);
-  const cv = el('canvas', { class: 'confetti' }); cv.width = W * dpr; cv.height = H * dpr;
-  const g = cv.getContext('2d'); g.scale(dpr, dpr);
-  const COLS = [[255, 214, 102], [245, 185, 65], [255, 236, 170], [255, 255, 255], [111, 207, 151], [255, 128, 128], [122, 170, 255], [190, 140, 255]];
-  const ps = [], n = W < 500 ? 120 : 180;
+  if (reduceFx() || document.hidden) return;
+  activeConfetti?.();
+  const W = innerWidth, H = innerHeight;
+  const compact = appTableOnly() || Math.min(W, H) < 500;
+  const dpr = Math.min(devicePixelRatio || 1, compact ? 1.25 : 2, Math.sqrt(1600000 / (W * H)));
+  const cv = el('canvas', { class: 'confetti', 'aria-hidden': 'true' });
+  cv.width = Math.ceil(W * dpr); cv.height = Math.ceil(H * dpr);
+  const g = cv.getContext('2d');
+  if (!g) return;
+  // Quantize the foil highlights once instead of creating colour strings on each frame.
+  const COLS = [[255,214,102],[245,185,65],[255,236,170],[255,255,255],[111,207,151],[255,128,128],[122,170,255],[190,140,255]]
+    .map(rgb => Array.from({length: 17}, (_, i) => {
+      const f = i / 16, light = .62 + .38 * f, glint = 153 * f ** 18;
+      return 'rgb(' + rgb.map(channel => Math.min(255, Math.round(channel * light + glint))).join(',') + ')';
+    }));
+  const star = new Path2D();
+  for (let i = 0; i < 8; i++) {
+    const a = i * Math.PI / 4, r = i % 2 ? .32 : 1;
+    star.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+  }
+  star.closePath();
+  const ps = [], n = compact ? 84 : 180;
   const add = (x, y, ang, spd, k) => { const c = COLS[k % COLS.length]; ps.push({ x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, c, w: 8 + Math.random() * 6, h: 5 + Math.random() * 4, r: Math.random() * 6.28, vr: (Math.random() - 0.5) * 0.3, f: Math.random() * 6.28, vf: 0.08 + Math.random() * 0.14, sway: Math.random() * 6.28, star: Math.random() < 0.12, d: Math.random() * 6 | 0 }); };
   for (let i = 0; i < n; i++) {
     const side = i % 3;   // two corner cannons and a pop from the top centre
@@ -108,27 +126,48 @@ function burstConfetti() {
     else add(W * (0.2 + Math.random() * 0.6), -20, 1.57 + (Math.random() - 0.5) * 0.6, 2 + Math.random() * 4, i);
   }
   document.body.append(cv);
-  const t0 = performance.now(); let last = t0;
-  const tick = (now) => {
-    const dt = Math.min(2.5, (now - last) / 16.67), t = now - t0; last = now;
-    g.clearRect(0, 0, W, H);
-    const fade = t > 4200 ? Math.max(0, 1 - (t - 4200) / 900) : 1;
-    for (const q of ps) {
-      if (q.d > 0) { q.d -= dt; continue; }   // a few frames of stagger so it reads as a burst, not a block
-      q.vx *= Math.pow(0.975, dt); q.vy = q.vy * Math.pow(0.975, dt) + 0.32 * dt; if (q.vy > 3.2) q.vy = 3.2;   // air drag gives the slow flutter
-      q.sway += 0.05 * dt; q.x += (q.vx + Math.sin(q.sway) * 0.9) * dt; q.y += q.vy * dt; q.r += q.vr * dt; q.f += q.vf * dt;
-      if (q.y > H + 30) continue;
-      const fl = Math.cos(q.f), lit = 0.62 + 0.38 * Math.abs(fl), shine = Math.pow(Math.abs(fl), 18);   // the foil catches the light as it turns
-      const [r0, g0, b0] = q.c, cr = Math.min(255, r0 * lit + 255 * shine * 0.6), cg = Math.min(255, g0 * lit + 255 * shine * 0.6), cb = Math.min(255, b0 * lit + 255 * shine * 0.6);
-      g.save(); g.translate(q.x, q.y); g.rotate(q.r); g.globalAlpha = fade;
-      g.fillStyle = `rgb(${cr | 0},${cg | 0},${cb | 0})`;
-      if (q.star) { const s2 = q.w * 0.55 * (0.6 + 0.4 * Math.abs(fl)); g.beginPath(); for (let k = 0; k < 8; k++) { const a = k * 0.785, rr = k % 2 ? s2 * 0.32 : s2; g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } g.fill(); }
-      else { g.scale(1, Math.max(0.08, Math.abs(fl))); g.fillRect(-q.w / 2, -q.h / 2, q.w, q.h); }
-      g.restore();
-    }
-    if (t < 5200) requestAnimationFrame(tick); else cv.remove();
+  let frame, last = performance.now();
+  const t0 = last;
+  const stop = activeConfetti = () => {
+    cancelAnimationFrame(frame);
+    document.removeEventListener('visibilitychange', stop);
+    cv.remove();
+    activeConfetti = null;
   };
-  requestAnimationFrame(tick);
+  document.addEventListener('visibilitychange', stop);
+  function tick(now) {
+    const t = now - t0;
+    if (t >= 5100 || !cv.isConnected || reduceFx()) return stop();
+    const dt = Math.min(2.5, Math.max(0, now - last) / 16.67);
+    last = now;
+    const drag = .975 ** dt;
+    g.resetTransform();
+    g.clearRect(0, 0, cv.width, cv.height);
+    g.globalAlpha = Math.min(1, (5100 - t) / 900);
+    let remaining = false;
+    for (const q of ps) {
+      if (q.y > H + 30) continue;
+      remaining = true;
+      if (q.d > 0) { q.d -= dt; continue; }
+      q.vx *= drag; q.vy = Math.min(3.2, q.vy * drag + .32 * dt);
+      q.sway += .05 * dt; q.x += (q.vx + Math.sin(q.sway) * .9) * dt;
+      q.y += q.vy * dt; q.r += q.vr * dt; q.f += q.vf * dt;
+      if (q.y < -12 || q.x < -12 || q.x > W + 12) continue;
+      const f = Math.abs(Math.cos(q.f));
+      const scale = q.star ? dpr * q.w * .55 * (.6 + .4 * f) : dpr;
+      const c = Math.cos(q.r) * scale, s = Math.sin(q.r) * scale;
+      g.setTransform(c, s, -s, c, q.x * dpr, q.y * dpr);
+      g.fillStyle = q.c[Math.round(f * 16)];
+      if (q.star) g.fill(star);
+      else {
+        const h = q.h * Math.max(.08, f);
+        g.fillRect(-q.w / 2, -h / 2, q.w, h);
+      }
+    }
+    if (remaining) frame = requestAnimationFrame(tick);
+    else stop();
+  }
+  frame = requestAnimationFrame(tick);
 }
 
 // the arranging countdown: the same server-time deadline on every phone

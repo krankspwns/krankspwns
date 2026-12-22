@@ -790,7 +790,7 @@ html.pf-transferring:has(.pf-transfer-done) body{visibility:visible}
 :is(.pf-big,.pf-wp,.pf-shop-wp,.shopwp,.wpchip,.pf-crown-price:not([aria-busy=true]),.shop-wp,.shop-price:not(.own),.wp-earned .wp-badge,.wpgain)::before {
   content:'';display:inline-block;vertical-align:middle;flex:none;
   width:1.35em;height:1.35em;margin-right:.18em;
-  background:var(--game-icon-sheet) 0 0 / 200% 200% no-repeat;
+  background:url("/game-art/crown-coin.webp") center / contain no-repeat;
   filter:drop-shadow(0 1px 1px #140a0580);pointer-events:none
 }
 :is(.pf-shop-wp,.shopwp,.wpchip,.pricepill,.pf-item button.pf-crown-price)::before {margin-right:0}

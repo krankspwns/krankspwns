@@ -379,8 +379,7 @@ function stagePanel(active) {
     dots.append(el('span', { class: 'sdot' + (done ? ' done' : '') + (r === row ? ' now' : '') }, String(r + 1)));
   }
   const arena = tableMode();
-  // the animated table or the classic grid: a choice kept on this phone (also in Settings)
-  const modeBtn = el('button', { type: 'button', class: 'ghost armode-btn', 'aria-pressed': String(arena), title: t('setTableHint'), onclick: () => setUi('table', !arena) }, icon(arena ? 'rows' : 'cards', 14), t(arena ? 'viewClassic' : 'viewTable'));
+  const modeBtn = appTableOnly() ? '' : el('button', { type: 'button', class: 'ghost armode-btn', 'aria-pressed': String(arena), title: t('setTableHint'), onclick: () => setUi('table', !arena) }, icon(arena ? 'rows' : 'cards', 14), t(arena ? 'viewClassic' : 'viewTable'));
   const head = el('div', { class: 'sthead' },
     el('div', {}, el('div', { class: 'kicker' }, t('stageRowOf', { n: row + 1 })), el('div', { class: 'strule' }, t('rule' + (row + 1)))),
     el('div', { class: 'stright' }, dots, modeBtn));
@@ -472,7 +471,7 @@ function stagePanel(active) {
   if (arena && isLandscape()) {
     const rule = el('button', { type: 'button', class: 'arrule', 'aria-haspopup': 'dialog', title: t('rowN', { n: row + 1 }) + ' · ' + t('rule' + (row + 1)), onclick: () => openRowRule(row) },
       icon('info', 13), el('b', {}, String(row + 1)), el('span', {}, t('rule' + (row + 1))));
-    modeBtn.title = t(arena ? 'viewClassic' : 'viewTable');
+    if (modeBtn) modeBtn.title = t(arena ? 'viewClassic' : 'viewTable');
     // everyone's calls fold into one small button on the top edge that opens a drop-down
     const calls = myCallsStrip(row);
     if (calls && calls.children) {

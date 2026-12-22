@@ -481,3 +481,33 @@ test('landscape keeps the blue host button and a steady verdict across table upd
   expect(await verdict.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
   await expect(page.locator('.ardock .armybtn')).toBeInViewport();
 });
+
+test('Expo keeps the animated table and runs only one compact celebration', async ({browser,baseURL},info) => {
+  const page = await browser.newPage({baseURL, viewport:{width:844,height:390}, deviceScaleFactor:3,
+    userAgent:'GameRoomMobile/3', reducedMotion:'no-preference'});
+  try {
+    await page.addInitScript(()=>localStorage.setItem('sct-ui',JSON.stringify({table:false})));
+    await page.goto('/reckoning.html');
+    await page.evaluate(()=>openSettings());
+    await expect(page.locator('.setscroll')).toBeVisible();
+    await expect(page.locator('.setscroll')).not.toContainText('Animated table');
+    await page.locator('.setbox .gx').click();
+    await page.evaluate(()=>{
+      clearTimeout(timer); rtClose(); session=null; SND.setMode(0);
+      st={code:'TEST',round:1,phase:'dealt',meId:'p0',isHost:true,allReady:true,settings:{},currentRow:0,rowResults:[],
+        players:['Jamie','Alex','Jun'].map((name,i)=>({id:'p'+i,name,ready:true,avatar:['fox','cat','panda'][i],
+          board:['3H','3D','4D','4C','8H','9D','JS'].map(c=>({c,up:true}))}))};
+      stageRow=0;app.dataset.screen='stage';
+      app.replaceChildren(stagePanel(st.players));
+    });
+    await expect(page.locator('.arena.docked')).toBeVisible();
+    await expect(page.locator('.armode-btn')).toHaveCount(0);
+    await page.screenshot({path:info.outputPath('app-table.png')});
+    await page.evaluate(()=>{burstConfetti();burstConfetti();});
+    const confetti=page.locator('canvas.confetti');
+    await expect(confetti).toHaveCount(1);
+    expect(await confetti.evaluate(c=>c.width*c.height)).toBeLessThan(520000);
+    await page.emulateMedia({reducedMotion:'reduce'});
+    await expect(confetti).toHaveCount(0);
+  } finally {await page.close();}
+});
