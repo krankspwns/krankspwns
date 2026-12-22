@@ -585,8 +585,8 @@ function tableScene(active, c) {
 
   const tools = el('div', { class: 'artools' },
     plan ? el('button', { type: 'button', class: 'ghost arskip', onclick: arSkipReveal }, t('atkSkip')) : '',
-    me ? el('button', { type: 'button', class: 'ghost armybtn' + (myRowsOpen ? ' on' : ''), 'aria-pressed': String(myRowsOpen), onclick: () => { myRowsOpen = !myRowsOpen; render(); } }, icon('rows', 14), t('arMyRows')) : '',
-    el('button', { type: 'button', class: 'ghost arwhole', onclick: () => openWholeTable(active) }, icon('cards', 15), t('arWhole')));
+    me ? el('button', { type: 'button', class: 'ghost armybtn' + (myRowsOpen ? ' on' : ''), 'aria-pressed': String(myRowsOpen), onclick: () => { myRowsOpen = !myRowsOpen; render(); } }, t('arMyRows')) : '',
+    el('button', { type: 'button', class: 'ghost arwhole', onclick: () => openWholeTable(active) }, t('arWhole')));
   const dock = c.dock;
   const arena = dock ? el('div', { class: 'arena land docked' + (others.length ? '' : ' solo') }, dock.bar, myRowsStrip, seatsEl,
     el('div', { class: 'ardock' }, dock.control || '', tools), felt, hand)

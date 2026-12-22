@@ -605,7 +605,7 @@
       el('section', { class: 'pf-hero' }, previewButton(avatar(eq.av || 'cat', eq.bd, eq.acc, 84), eq.av || 'cat', eq.acc),
         el('div', { class: 'pf-who' }, nameRow, el('small', { text: 'Signed in with ' + provider })), editor),
       account.gameMaster ? privateAvatar(eq) : null,
-      el('section', { class: 'pf-wpcard' }, el('div', {}, el('small', { text: 'YOUR CROWNS' }), el('b', { class: 'pf-big', text: '🏆 ' + account.pts.toLocaleString() })),
+      el('section', { class: 'pf-wpcard' }, el('div', {}, el('small', { text: 'YOUR CROWNS' }), el('b', { class: 'pf-big', text: account.pts.toLocaleString() })),
         el('div', { class: 'pf-meter', role: 'img', 'aria-label': got + ' of ' + cap + ' C earned today' }, el('i', { style: 'width:' + Math.round(got / cap * 100) + '%' }), el('small', { text: 'Earned today ' + got + ' / ' + cap }))),
       gemLink(),
       el('div', { class: 'pf-stats' },
@@ -937,7 +937,7 @@
     const actionButton = (key, text, disabled, action, target = key) => {
       const kind = shopTab, item = kind + ':' + key;
       return el('button', { type: 'button', 'data-item': item, disabled,
-        class: action === 'equip' && (kind === 'bd' || kind === 'acc') ? 'pf-ghost' : '',
+        class: action === 'buy' ? 'pf-crown-price' : (kind === 'bd' || kind === 'acc') ? 'pf-ghost' : '',
         onclick: () => shopAct(action, { kind, key: target }, item), text });
     };
     const eq = w.eq || {};
@@ -969,7 +969,7 @@
       for (const [k, price] of Object.entries(c.gift).sort((x, y) => x[1] - y[1])) { const left = w.gifts[k] || 0;
         items.push(card(window.AvatarArt.gift(k,48), cap(k), left ? `${left} left` : `Pack of ${c.uses}`, buy(k, price))); }
     }
-    const ov = modal('Shop', el('p', { class: 'pf-wp' }, '🏆 ', el('b', { text: String(w.pts) }), ' Crowns', st?.social && !w.account ? el('small', { text: ' · guest Crowns stay in this room only' }) : null), gemLink(), tabs, designs ? el('small', { text: shopTab === 'deck' ? 'Crown Clash · Everyone sees this design on your cards only.' : 'Crown Clash · Only you see your table design.' }) : null, el('div', { class: designs ? 'pf-grid pf-designs' : 'pf-grid' }, ...items));
+    const ov = modal('Shop', el('p', { class: 'pf-wp' }, el('b', { text: String(w.pts) }), ' Crowns', st?.social && !w.account ? el('small', { text: ' · guest Crowns stay in this room only' }) : null), gemLink(), tabs, designs ? el('small', { text: shopTab === 'deck' ? 'Crown Clash · Everyone sees this design on your cards only.' : 'Crown Clash · Only you see your table design.' }) : null, el('div', { class: designs ? 'pf-grid pf-designs' : 'pf-grid' }, ...items));
     ov.dataset.shop = '1'; if (shopPending) markShopPending(); const g = ov.querySelector('.pf-grid'); if (keep) g.scrollTop = scroll;
   }
 

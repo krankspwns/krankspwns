@@ -517,15 +517,17 @@ html.pf-transferring:has(.pf-transfer-done) body{visibility:visible}
 .pf-gems,.pf-gem-link {--royal-display:'Lilita One','Arial Rounded MT Bold',system-ui,sans-serif}
 .pf-gem-link strong {font:400 17px/1 var(--royal-display);color:#ffe1ad}
 .pf-gem-count {margin-left:auto}
+:root {--game-icon-sheet:url('/game-art/currency-views.webp')}
 .pf-regalia-icon,.pf-coins::before,.pf-gem-wallet b::before,.pf-gem-count::before,.pf-royal-buy .pricepill::before {
   display:inline-block;flex:none;width:1.27em;height:1.27em;vertical-align:middle;
-  background:url('/game-art/royal-shop.webp') 100% 100% / 300% 300% no-repeat;
+  background:var(--game-icon-sheet) 100% 0 / 200% 200% no-repeat;
   filter:drop-shadow(0 2px 1px #08041f88);pointer-events:none;
 }
 .pf-coins::before,.pf-gem-wallet b::before,.pf-gem-count::before,.pf-royal-buy .pricepill::before {content:''}
 :is(.pf-gem-count,.pf-gem-wallet b,.pf-packs b.pf-coins,#pf-buy-detail strong.pf-coins,.pf-royal-buy .pricepill) {
   display:inline-flex;justify-content:center;align-items:center;gap:5px;
 }
+.pf-regalia-icon:not([data-emblem=coin]) {background-image:url('/game-art/royal-shop.webp');background-size:300% 300%}
 .pf-regalia-icon[data-emblem=crown] {background-position:0 0;width:42px;height:42px}
 .pf-regalia-icon[data-emblem=legendary] {background-position:50% 0}
 .pf-regalia-icon[data-emblem=immortal] {background-position:100% 0}
@@ -783,3 +785,14 @@ html.pf-transferring:has(.pf-transfer-done) body{visibility:visible}
 .pf-box a.pf-app-browser{display:block;padding:13px;border-radius:12px;background:#7451dc;color:white;text-align:center;font-weight:700;text-decoration:none}
 .pf-box input.pf-app-code[type=text]{box-sizing:border-box;min-width:0;width:100%;font:600 17px monospace;letter-spacing:.04em;text-align:center;user-select:text;-webkit-user-select:text}
 .pf-box button.pf-app-google:not(.pf-x):not(.pf-apple){width:100%;max-width:400px;border-radius:24px;background:white;color:#202124;font:500 15px system-ui;box-shadow:0 1px 3px #0002}
+
+/* Currency marks leave the translated amounts and animated digits intact. */
+:is(.pf-big,.pf-wp,.pf-shop-wp,.shopwp,.wpchip,.pf-crown-price:not([aria-busy=true]),.shop-wp,.shop-price:not(.own),.wp-earned .wp-badge,.wpgain)::before {
+  content:'';display:inline-block;vertical-align:middle;flex:none;
+  width:1.35em;height:1.35em;margin-right:.18em;
+  background:var(--game-icon-sheet) 0 0 / 200% 200% no-repeat;
+  filter:drop-shadow(0 1px 1px #140a0580);pointer-events:none
+}
+:is(.pf-shop-wp,.shopwp,.wpchip,.pricepill,.pf-item button.pf-crown-price)::before {margin-right:0}
+:is(.pf-shop-wp,.shopwp) {display:inline-flex;align-items:center;gap:2px}
+.pf-big::before {width:1.16em;height:1.16em;vertical-align:-.16em}

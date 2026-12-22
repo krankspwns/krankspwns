@@ -189,7 +189,7 @@ function renderPlayers() {
               p.isHost ? el('span', { class: 'tag' }, t('host')) : ''),
         renameId === p.id && renameErr ? el('div', { class: 'rnerr' }, renameErr) : '',
         p.released ? el('div', { class: 'relnote' }, t('relNote', { name: p.name })) : '',
-        el('div', { class: 'ptags' }, gmBadge(p, false), status, presence, el('span', { class: 'wpchip sm', title: t('shopPtsHint') }, icon('trophy', 12), t('wpN', { n: p.wp || 0 }))),
+        el('div', { class: 'ptags' }, gmBadge(p, false), status, presence, el('span', { class: 'wpchip sm', title: t('shopPtsHint') }, t('wpN', { n: p.wp || 0 }))),
         playerInv(p)),
       canKick ? el('div', { class: 'pacts' }, relBtn, kickBusy === p.id
         ? el('button', { class: 'kickbtn armed busy', disabled: true }, el('i', { class: 'spin' }), t('kickWorking'))

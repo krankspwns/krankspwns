@@ -1424,6 +1424,12 @@
     box-shadow: inset 0 0 0 2px rgba(var(--gold-rgb),.58), inset 0 0 0 7px rgba(42,23,11,.88), inset 0 0 0 8px rgba(var(--gold-rgb),.32), inset 0 0 64px rgba(0,0,0,.55), 0 18px 40px rgba(0,0,0,.45); }
   .artools { display: flex; justify-content: flex-end; align-items: center; gap: 6px; flex-wrap: wrap; margin: 0 4px 4px; position: relative; z-index: 4; }
   button.arwhole, button.armybtn, button.arskip { display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px; font-size: 11.5px; border-radius: 99px; min-height: 30px; background: rgba(0,0,0,.32); }
+  .artools :is(.armybtn,.arwhole)::before {
+    content: ''; flex: none; width: 23px; height: 23px;
+    background: var(--game-icon-sheet) 0 100% / 200% 200% no-repeat;
+    filter: drop-shadow(0 1px 2px #0009);
+  }
+  .artools .arwhole::before { background-position: 100% 100%; }
   button.armybtn.on { border-color: var(--gold); background: rgba(var(--gold-rgb),.18); color: var(--gold-hi); }
   button.arskip { margin-right: auto; border-color: rgba(var(--gold-rgb),.6); color: var(--gold-hi); background: rgba(20,16,8,.62); }
   /* compact "My 4 rows" card tray inside the table */
@@ -1796,7 +1802,8 @@
     }
     .ardock .artools > :is(.arskip,:only-child) { grid-column: 1 / -1; margin: 0; }
     @container (max-width: 180px) {
-      .ardock .artools svg { display: none; }
+      .ardock .artools :is(.armybtn,.arwhole) { white-space: normal; }
+      .ardock .artools :is(.armybtn,.arwhole)::before { width: 19px; height: 19px; }
     }
     @media (max-height: 330px) {
       .arena.docked > .ardock .stcontrol button.big { min-height: 30px; }

@@ -73,7 +73,7 @@ function renderShop() {
     const busy = shopBusy === kind + ':' + key;
     return el('button', { type: 'button', class: busy ? 'busy' : '', 'aria-busy': String(busy), disabled: !!saving || !!shopBusy || w.pts < price, title: w.pts < price ? t('shopNeed', { n: price - w.pts }) : '',
       onclick: () => { shopBusy = kind + ':' + key; shopBusyN = kind === 'gift' ? (w.gifts[key] || 0) : 0; clearTimeout(shopBusyT); shopBusyT = setTimeout(() => { shopBusy = null; renderShop(); }, 6000); SND.play('ready'); renderShop(); act('buy', { kind, key }); } },
-      ...(busy ? [el('i', { class: 'spin sm' }), t('shopBuying')] : [el('span', { class: 'buylbl' }, label || t('shopBuyLbl')), el('span', { class: 'pricepill' }, icon('trophy', 12, 'mono'), String(price))]));
+      ...(busy ? [el('i', { class: 'spin sm' }), t('shopBuying')] : [el('span', { class: 'buylbl' }, label || t('shopBuyLbl')), el('span', { class: 'pricepill pf-crown-price' }, String(price))]));
   };
   const card = (own, pre, name, sub, btn, fk) => el('div', { class: 'shopitem' + (own ? ' own' : '') + (fk && shopFlash === fk ? ' flash' : '') }, el('div', { class: 'shoppre' }, pre), el('b', {}, name), sub ? el('small', {}, sub) : '', btn);
   let items = [], note = '';
@@ -134,7 +134,7 @@ function renderShop() {
   const tabs = el('div', { class: 'shoptabs', role: 'tablist' }, ...[['av', t('shopTabAv')], ['bd', t('shopTabBd')], ['acc', t('shopTabAcc')], ['gift', t('shopTabGift')], ['table', t('shopTables')], ['deck', t('shopDecks')]].map(([k, label]) => el('button', { type: 'button', role: 'tab', class: k === shopTab ? 'on' : '', 'aria-selected': String(k === shopTab), onclick: () => { shopTab = k; if (keep) keep.scrollTop = 0; renderShop(); } }, label)));
   const oldChip = ov.querySelector('.wpchip');   // kept across redraws so a roll in progress isn't cut short
   ov.replaceChildren(el('div', { class: 'guide setbox shopbox' + (keep ? ' still' : ''), role: 'dialog', 'aria-modal': 'true' },
-    el('div', { class: 'ghead shophead' }, el('div', { class: 'gtitle' }, el('b', {}, shopIcon(18)), t('shopTitle')), el('span', { class: 'wpchip', title: t('shopPtsHint') }, icon('trophy', 14), el('span', { class: 'wpplain' }, t('wpN', { n: w.pts }))   /* plain text: the rolling digits could vanish on some browsers (Brave and Safari on iPhone) */), el('button', { class: 'ghost gx', 'aria-label': t('gClose'), onclick: ov.close }, icon('x', 16))),
+    el('div', { class: 'ghead shophead' }, el('div', { class: 'gtitle' }, el('b', {}, shopIcon(18)), t('shopTitle')), el('span', { class: 'wpchip', title: t('shopPtsHint') }, el('span', { class: 'wpplain' }, t('wpN', { n: w.pts }))   /* plain text: the rolling digits could vanish on some browsers (Brave and Safari on iPhone) */), el('button', { class: 'ghost gx', 'aria-label': t('gClose'), onclick: ov.close }, icon('x', 16))),
     el('div', { class: 'gscroll shopscroll' }, tabs, Platform.gemLink(ov.close), el('p', { class: 'shopnote' }, note), el('div', { class: 'shopgrid' + (shopTab === 'av' ? ' shopavatars' : designs ? ' shopdesigns' : '') }, ...items)),
     el('div', { class: 'gfoot' }, jumps, el('button', { onclick: ov.close }, t('qrClose')))));
   ov.querySelector('.shopscroll').scrollTop = top;
