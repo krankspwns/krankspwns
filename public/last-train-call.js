@@ -8,6 +8,42 @@ window.trainCall = function (controls, signal, note) {
     epoch = 0,
     chain = Promise.resolve();
   const peers = new Map();
+  // Meter the existing tracks locally. Nothing is recorded or sent to the game server.
+  let context, local;
+  function meter(media) {
+    if (!context) return;
+    try {
+      const source = context.createMediaStreamSource(media),
+        analyser = context.createAnalyser();
+      analyser.fftSize = 1024;
+      source.connect(analyser);
+      const samples = new Float32Array(analyser.fftSize),
+        track = media.getAudioTracks()[0];
+      let until = 0,
+        peak = 0;
+      return {
+        read(now) {
+          if (!track.enabled || track.muted || track.readyState !== 'live') return 0;
+          analyser.getFloatTimeDomainData(samples);
+          let power = 0;
+          for (const x of samples) power += x * x;
+          const rms = Math.sqrt(power / samples.length);
+          if (rms > 0.014) until = now + 210;
+          peak = Math.max(peak * 0.72, Math.min(1, rms * 10));
+          return now < until ? Math.max(0.16, peak) : 0;
+        },
+        close() {
+          source.disconnect();
+          analyser.disconnect();
+        },
+      };
+    } catch {
+      return null;
+    }
+  }
+  function level(id, own, now) {
+    return (own ? local : peers.get(id)?.meter)?.read(now) || 0;
+  }
   const action = document.createElement('button'),
     exit = document.createElement('button');
   controls.append(action, exit);
@@ -25,6 +61,7 @@ window.trainCall = function (controls, signal, note) {
   }
   function drop(id) {
     const p = peers.get(id);
+    p.meter?.close();
     p.pc.close();
     p.audio.srcObject = null;
     p.audio.remove();
@@ -35,6 +72,10 @@ window.trainCall = function (controls, signal, note) {
     stream?.getTracks().forEach((t) => t.stop());
     stream = null;
     for (const id of peers.keys()) drop(id);
+    local?.close();
+    local = null;
+    context?.close().catch(() => {});
+    context = null;
     joining = pending = false;
     session = null;
     paint();
@@ -61,6 +102,12 @@ window.trainCall = function (controls, signal, note) {
     if (!navigator.mediaDevices?.getUserMedia || !window.RTCPeerConnection)
       return note('Voice unavailable. You can still type.');
     const token = ++epoch;
+    try {
+      context = new (window.AudioContext || window.webkitAudioContext)();
+      context.resume().catch(() => {});
+    } catch {
+      /* Voice can still work without a visual meter. */
+    }
     document.addEventListener('visibilitychange', onHide);
     joining = true;
     paint();
@@ -75,6 +122,7 @@ window.trainCall = function (controls, signal, note) {
         return;
       }
       stream = media;
+      local = meter(media);
       session = crypto.randomUUID();
       pending = true;
       stream.getAudioTracks()[0].onended = leave;
@@ -154,7 +202,10 @@ window.trainCall = function (controls, signal, note) {
           if (pc.connectionState === 'failed') fail();
         };
         pc.ontrack = (e) => {
+          if (peers.get(id) !== p) return;
           audio.srcObject = e.streams[0];
+          p.meter?.close();
+          p.meter = meter(audio.srcObject);
           audio.play().catch(() => note('Tap Mute or Unmute to enable playback.'));
         };
         pc.addTrack(stream.getAudioTracks()[0], stream);
@@ -169,5 +220,5 @@ window.trainCall = function (controls, signal, note) {
     paint();
   }
   paint();
-  return { sync, leave, stop };
+  return { sync, leave, stop, level };
 };

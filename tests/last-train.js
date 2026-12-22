@@ -39,6 +39,29 @@ function sharedNightTests() {
       assert.equal(room.loungeSpots[p.id].angle, undefined);
     }
   }
+  {
+    const room=patrol(), [a,b,c]=room.players;
+    room.openFloor=true;
+    const punch=(actor,target)=>r.floorAction(room,actor,{action:'punch',targetId:target.id});
+    morning(room);
+    rejected(()=>punch(a,b),403);
+    r.advance(room);
+    const before=JSON.stringify([room.players,room.loungeSpots,room.deadline,room.votes]);
+    rejected(()=>punch(a,a),409);
+    rejected(()=>punch(a,c),409);
+    punch(a,b);
+    assert.equal(r.view(room,c).punches[0].to,b.id);
+    rejected(()=>punch(a,b),429);
+    rejected(()=>punch(c,b),429);
+    assert.equal(JSON.stringify([room.players,room.loungeSpots,room.deadline,room.votes]),before);
+    room.punches[0].at-=4200;
+    assert.deepEqual(r.view(room,c).punches,[]);
+    punch(a,b);
+    assert.equal(room.punches.length,1);
+    r.advance(room);
+    rejected(()=>punch(a,b),403);
+    assert.equal(r.view(room,c).punches,undefined);
+  }
   for(const [picks,duration] of [[[],120],[[2,3,5],150],[[2,2,3],120],[[2,2,2,3],120],[[5],150],[[5,5,5,5,5,5],300]]){
     const room=patrol(),[a,b,c]=room.players;
     room.openFloor=true;

@@ -58,7 +58,7 @@ async function commit(room) {
 const save = async (room) => { await commit(room); await store.save(room); };
 async function execute(req, body) {
   const action = req.method === 'GET' ? (body.voice ? 'voice' : 'state') : body.action;
-  need(['roam','minutes','loungeChat','call','endFloor','corridor','voice', 'beginVoice', 'speakVoice', 'addBot', 'removeBot', 'switchGame', 'state', 'create', 'join', 'settings', 'shuffleRoles', 'start', 'ready', 'night', 'medicine', 'advance', 'speak', 'finishSpeech', 'whisper', 'letter', 'dismissLetters', 'vote', 'pause', 'resume', 'leave', 'emote', 'buy', 'wear', 'throw', 'suspect', 'listen', 'earnFlip', 'sharpen', 'ghostClimb', 'ghostReveal', 'lastWords', 'ghostGuess', 'restart', 'kick', 'ghostWhisper', 'bet'].includes(action), 400, 'Unknown choice. Please reload.');
+  need(['punch','roam','minutes','loungeChat','call','endFloor','corridor','voice', 'beginVoice', 'speakVoice', 'addBot', 'removeBot', 'switchGame', 'state', 'create', 'join', 'settings', 'shuffleRoles', 'start', 'ready', 'night', 'medicine', 'advance', 'speak', 'finishSpeech', 'whisper', 'letter', 'dismissLetters', 'vote', 'pause', 'resume', 'leave', 'emote', 'buy', 'wear', 'throw', 'suspect', 'listen', 'earnFlip', 'sharpen', 'ghostClimb', 'ghostReveal', 'lastWords', 'ghostGuess', 'restart', 'kick', 'ghostWhisper', 'bet'].includes(action), 400, 'Unknown choice. Please reload.');
   if (action === 'create') {
     const name = cleanName(body.name); need(name, 400, 'Enter your name.');
     let code;
@@ -169,7 +169,7 @@ async function execute(req, body) {
     room.ready[me.id] = true;
     if (rules.alive(room).filter(p => !p.departed).every(p => room.ready[p.id])) rules.board(room);
   }
-  if (['roam','minutes','loungeChat','call'].includes(action)) rules.floorAction(room,me,body);
+  if (['punch','roam','minutes','loungeChat','call'].includes(action)) rules.floorAction(room,me,body);
   if (action === 'endFloor') {
     host(); need(room.openFloor && room.phase === 'discussion',409,'Discussion has ended.');
     rules.beginVote(room);

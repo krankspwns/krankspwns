@@ -403,6 +403,12 @@ test('open lounge votes on time, chats, pins and waits for the sealed ballot',as
     await expect(other.locator('.floor-end')).toBeHidden();
     await expect(panel.locator('.salon-player.model-ready')).toHaveCount(9);
     await shot('salon');
+    await panel.locator('.salon-punch').click();
+    await expect(panel.locator('.salon-punch')).toBeDisabled();
+    await expect(panel.locator('.salon-impact:visible').filter({hasText:'💥'})).toBeVisible();
+    await shot('punch');
+    await expect.poll(async()=>(await store.load(room.code)).punches?.length).toBe(1);
+    await expect(panel.locator('.salon-punch')).toBeEnabled();
     const carpet=await panel.locator('.salon').boundingBox();
     await page.mouse.click(carpet.x+carpet.width*.52,carpet.y+carpet.height*.68);
     await expect.poll(async()=>(await store.load(room.code)).loungeSpots[rider.person.id].y).toBeCloseTo(.5,1);
@@ -435,9 +441,13 @@ test('open lounge votes on time, chats, pins and waits for the sealed ballot',as
       for(const view of [panel,other]){
         await expect.poll(()=>view.locator('audio').evaluate(a=>!a.paused && a.currentTime>0 && a.srcObject.getAudioTracks()[0].readyState==='live')).toBe(true);
       }
+      await expect(panel.locator('.salon-player.mine.talking')).toBeVisible();
+      await expect(other.locator('[data-rider="'+rider.person.id+'"].talking')).toBeVisible();
       await shot('voice');
       await panel.getByText('Mute · 1',{exact:true}).click();
       await expect(panel.locator('.floor-controls')).toContainText('Unmute');
+      await expect(panel.locator('.salon-player.mine.talking')).toHaveCount(0);
+      await expect(other.locator('[data-rider="'+rider.person.id+'"].talking')).toHaveCount(0);
 
     }
     for(const n of [90,60,30]){

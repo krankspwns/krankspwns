@@ -120,8 +120,10 @@ window.createTrainLounge = ({ el, avatar, send, request, notebook, sfx, outs, re
         stage.append(b);
         const { x, y } = s.spots?.[id] || { x: 0.5, y: 0.5 };
         const shadow = node('i', 'salon-shadow' + (own ? ' mine' : ''));
-        stage.append(shadow);
-        return { id, person, own, x, y, bubble, label, button: b, shadow };
+        const effect = node('span', 'salon-impact');
+        effect.setAttribute('aria-hidden', 'true');
+        stage.append(shadow, effect);
+        return { effect, id, person, own, x, y, bubble, label, button: b, shadow };
       });
     let dead = false,
       world,
@@ -150,6 +152,104 @@ window.createTrainLounge = ({ el, avatar, send, request, notebook, sfx, outs, re
       return { left, width: 0.925 * w - left, top: 0.44 * h, height: 0.48 * h };
     };
     const mine = riders.find((r) => r.own);
+    let target,
+      readyAt = 0;
+    const punch = button(
+      node('span', '', '🥊'),
+      () => {
+        if (!target) return note('Walk closer to a traveller to punch.', 1500);
+        send('punch', { targetId: target.id });
+      },
+      'salon-punch',
+    );
+    const punchLabel = node('small', '', 'Punch');
+    punch.append(punchLabel);
+    if (mine) stage.append(punch);
+    const seen = new Set();
+    function punches() {
+      for (const hit of s.punches || []) {
+        const key = hit.from + ':' + hit.at;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const age = s.now - hit.at;
+        if (hit.from === s.meId) readyAt = performance.now() + 3000 - age;
+        const from = riders.find((r) => r.id === hit.from),
+          to = riders.find((r) => r.id === hit.to);
+        if (!from || !to || age > 3200) continue;
+        const start = performance.now();
+        const dx = to.x - from.x,
+          dy = (to.y - from.y) * 0.42;
+        const distance = Math.max(0.01, Math.hypot(dx, dy));
+        const direction = Math.atan2(dx, dy);
+        const motion = { start, direction, dx: dx / distance, dy: dy / distance, distance };
+        from.hit = { ...motion, attack: true };
+        to.hit = { ...motion, attack: false };
+      }
+    }
+    function aim(now) {
+      let reach = 0.25;
+      target = null;
+      for (const r of riders) {
+        if (r.own || r.button.hidden) continue;
+        const d = Math.hypot(r.x - mine.x, ((r.y - mine.y) * 5) / 12);
+        if (d <= reach) {
+          reach = d;
+          target = r;
+        }
+      }
+      punch.disabled = now < readyAt;
+      const title = punch.disabled
+        ? Math.ceil((readyAt - now) / 1000) + 's'
+        : target
+          ? target.person.name
+          : 'Punch';
+      if (title !== punchLabel.textContent) punchLabel.textContent = title;
+      punch.setAttribute('aria-label', target ? 'Punch ' + target.person.name : 'Punch');
+    }
+    function animateHit(r, now, c) {
+      const hit = r.hit;
+      if (!hit) return;
+      // Avoid dropping the entire contact pose on a slow WebGL frame.
+      hit.time = (hit.time || 0) + Math.max(0, Math.min(0.105, (now - hit.start) / 1000));
+      hit.start = now;
+      const t = hit.time;
+      if (t >= 0.9) {
+        r.hit = null;
+        return;
+      }
+      // Anticipation, contact and spring recovery, relative to the live walk path.
+      const jab =
+        t < 0.14
+          ? (-0.18 * t) / 0.14
+          : t < 0.29
+            ? -0.18 + 1.18 * ((t - 0.14) / 0.15) ** 2
+            : 1 - Math.sin((clamp((t - 0.39) / 0.32) * Math.PI) / 2) ** 2;
+      const u = clamp((t - 0.29) / 0.61);
+      const recoil = Math.sin(Math.PI * Math.sqrt(u)) * (1 - u) * 1.45;
+      hit.weight = hit.attack ? jab : recoil;
+      const offset = calm ? 0 : hit.weight * (hit.attack ? Math.max(0.018, hit.distance - 0.085) : 0.105);
+      r.left = c.left + c.width * clamp(r.x + offset * hit.dx);
+      r.top = c.top + c.height * clamp(r.y + (offset * hit.dy) / 0.42);
+      if (!hit.attack && t >= 0.29 && !hit.sound) {
+        hit.sound = true;
+        sfx.play('punch');
+      }
+      const angle = Math.atan2((hit.dy * c.height) / 0.42, hit.dx * c.width);
+      const x = Math.cos(angle),
+        y = Math.sin(angle);
+      if (hit.attack && t < 0.63) {
+        r.effect.textContent = '🥊';
+        const reach = r.size * (0.48 + 0.25 * jab);
+        r.effect.style.transform = `translate(-50%,-50%) translate(${x * reach}px,${y * reach}px) rotate(${angle + Math.PI / 2}rad)`;
+      } else if (!hit.attack && t >= 0.29 && t < 0.72) {
+        r.effect.textContent = '💥';
+        const edge = -r.size * 0.53;
+        r.effect.style.transform = `translate(-50%,-50%) translate(${x * edge}px,${y * edge}px) scale(${calm ? 1 : 0.55 + recoil * 0.5})`;
+      } else return;
+      r.effect.hidden = false;
+      r.effect.style.left = r.left + 'px';
+      r.effect.style.top = r.top - r.size * 0.61 + 'px';
+    }
     const stick = button(node('i', ''), () => {}, 'salon-stick');
     stick.setAttribute('aria-label', 'Drag to walk around the lounge');
     if (mine) stage.append(stick);
@@ -224,6 +324,7 @@ window.createTrainLounge = ({ el, avatar, send, request, notebook, sfx, outs, re
       mine.goal = pending = { x, y };
     };
     updateRoom = () => {
+      punches();
       const latest = s.messages.at(-1);
       if (latest && unread !== latest.at) {
         if (drawer.hidden && latest.id !== s.meId) toggle.classList.add('unread');
@@ -235,8 +336,8 @@ window.createTrainLounge = ({ el, avatar, send, request, notebook, sfx, outs, re
         const player = s.players.find((p) => p.id === r.id);
         r.button.hidden = player.departed;
         const angle = r.goal.angle;
-        r.button.classList.toggle('arc-left', angle < -.92 && angle > -1.95);
-        r.button.classList.toggle('arc-right', angle > .92 && angle < 1.95);
+        r.button.classList.toggle('arc-left', angle < -0.92 && angle > -1.95);
+        r.button.classList.toggle('arc-right', angle > 0.92 && angle < 1.95);
         const pinned = s.me.suspect === r.id;
         r.button.setAttribute('aria-pressed', pinned);
         const text =
@@ -267,13 +368,18 @@ window.createTrainLounge = ({ el, avatar, send, request, notebook, sfx, outs, re
         const step = calm || !d ? 1 : Math.min(1, (dt * 0.38) / d);
         r.moving = step < 1 || (r.own && pointer != null && d > 0 && !calm);
         r.changed = d > 0.0001;
-        r.facing = r.goal.angle == null ? null : -r.goal.angle * .67;
+        r.facing = r.goal.angle == null ? null : -r.goal.angle * 0.67;
         r.direction = Math.atan2(dx, dy * 0.42);
         r.x += dx * step;
         r.y += dy * step;
         r.left = c.left + c.width * r.x;
         r.top = c.top + c.height * r.y;
-        r.size = Math.min(h * (riders.length > 9 ? .21 : .235), w * 0.134, 156) * (0.78 + 0.23 * r.y);
+        r.size = Math.min(h * (riders.length > 9 ? 0.21 : 0.235), w * 0.134, 156) * (0.78 + 0.23 * r.y);
+        r.effect.hidden = true;
+        if (!r.button.hidden) animateHit(r, now, c);
+        r.volume = voice?.level(r.id, r.own, now) || 0;
+        r.shadow.classList.toggle('talking', r.volume > 0);
+        r.button.classList.toggle('talking', r.volume > 0);
         r.shadow.hidden = r.button.hidden;
         r.shadow.style.transform =
           'translate(' + r.left + 'px,' + r.top + 'px) translate(-50%,-50%) scale(' + r.size / 100 + ')';
@@ -289,9 +395,14 @@ window.createTrainLounge = ({ el, avatar, send, request, notebook, sfx, outs, re
           marker.style.top = c.top + c.height * r.goal.y + 'px';
         }
       }
+      if (mine) aim(now);
       if (!idle) settle = now + 320;
-      const freeze = idle && (calm || slow >= 4) && now > settle && !riders.some((r) => r.changed);
-      idle = !riders.some((r) => r.moving);
+      const freeze =
+        idle &&
+        (calm || slow >= 4) &&
+        now > settle &&
+        !riders.some((r) => r.changed || r.hit || (r.volume && !calm));
+      idle = !riders.some((r) => r.moving || r.hit || (r.volume && !calm));
       world?.draw(now, freeze);
     }
     updateRoom();

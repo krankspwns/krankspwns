@@ -239,6 +239,12 @@ export function procession(canvas, state, out, elapsed, riders) {
         model.scene.position.y = -bounds.min.y * scale + 0.04 - (out ? 0.9 : 0);
         rig.add(model.scene);
         w.mixer = model.mixer;
+        if (w.rider) {
+          w.head = model.scene.getObjectByName('Head');
+          w.arm = model.scene.getObjectByName('Arm_L');
+          w.headPose = new T.Quaternion();
+          w.armPose = new T.Quaternion();
+        }
         w.rider?.button.classList.add('model-ready');
         dirty = true;
         for (const clip of model.animations)
@@ -318,12 +324,20 @@ export function procession(canvas, state, out, elapsed, riders) {
         point.project(camera);
         rig.scale.setScalar((0.89 * r.size) / Math.max(1, r.top - (height * (1 - point.y)) / 2));
         rig.rotation.order = 'YXZ';
-        rig.rotation.x = -0.18;
+        const hit = reduced ? null : r.hit;
+        const weight = hit?.weight || 0;
+        rig.rotation.x = -0.18 + (hit?.attack ? 0.32 : -0.52) * weight;
+        rig.rotation.z = hit && !hit.attack ? -0.48 * hit.dx * weight : 0;
+        rig.position.y = hit && !hit.attack ? 0.36 * weight : 0;
         shadow.visible = false;
         walking = r.moving;
         rig.rotation.y = T.MathUtils.damp(
           rig.rotation.y,
-          walking ? r.direction : r.facing ?? Math.atan2(-actor.position.x, camera.position.z - actor.position.z),
+          hit?.attack
+            ? hit.direction
+            : walking
+              ? r.direction
+              : (r.facing ?? Math.atan2(-actor.position.x, camera.position.z - actor.position.z)),
           16,
           dt,
         );
@@ -358,7 +372,31 @@ export function procession(canvas, state, out, elapsed, riders) {
       if (w.mixer) {
         w.Walk.weight = walking ? 1 : 0;
         w.Idle.weight = 1 - w.Walk.weight;
+        // Restore the unmodified clip pose before applying this frame's gestures.
+        if (w.posed) {
+          if (w.head) w.head.quaternion.copy(w.headPose);
+          if (w.arm) w.arm.quaternion.copy(w.armPose);
+        }
         w.mixer.update(dt * (walking ? 1.4 : 1));
+        w.posed = false;
+        const r = w.rider;
+        if (!reduced && r && (r.volume || r.hit)) {
+          w.posed = true;
+          const beat = (0.4 + r.volume * 0.6) * Math.sin(now * 0.022);
+          if (w.head) {
+            w.headPose.copy(w.head.quaternion);
+            if (r.volume) {
+              w.head.rotateX(0.15 * beat);
+              w.head.rotateZ(0.085 * Math.sin(now * 0.009));
+            }
+            if (r.hit && !r.hit.attack) w.head.rotateX(-0.32 * r.hit.weight);
+          }
+          if (w.arm) {
+            w.armPose.copy(w.arm.quaternion);
+            if (r.hit?.attack) w.arm.rotateX(-1.6 * r.hit.weight);
+            else if (r.volume) w.arm.rotateZ(0.45 + 0.26 * beat);
+          }
+        }
       }
     }
     renderer.render(scene, camera);
