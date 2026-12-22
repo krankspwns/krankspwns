@@ -361,6 +361,7 @@ window.createTrainLounge = ({ el, avatar, send, request, notebook, sfx, outs, re
         unread = latest.at;
       }
       const messages = new Map(s.messages.map((m) => [m.id, m]));
+      let bubblesChanged = false;
       for (const r of riders) {
         if (!r.own || (!sending && !pending)) r.goal = s.spots?.[r.id] || r;
         const player = s.players.find((p) => p.id === r.id);
@@ -375,10 +376,14 @@ window.createTrainLounge = ({ el, avatar, send, request, notebook, sfx, outs, re
         if (r.caption.textContent !== text) r.caption.textContent = text;
         const m = messages.get(r.id);
         const live = m && s.now + Date.now() - s.receivedAt - m.at < 6500;
+        if (r.bubble.hidden !== !live) bubblesChanged = true;
         r.bubble.hidden = !live;
         r.button.classList.toggle('speaking', !!live);
         if (live && r.bubble.textContent !== m.text) r.bubble.textContent = m.text;
       }
+      // Chat arrives between frames. Move the voice plates before the new
+      // bubbles paint, even when the idle renderer is throttled.
+      if (bubblesChanged && last) showSpeakers(stage.clientWidth, stage.clientHeight);
     };
     const speakers = node('span', 'salon-names');
     const live = node('div', 'salon-live', node('strong', '', 'On air'), speakers);
