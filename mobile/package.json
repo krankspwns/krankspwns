@@ -1,6 +1,6 @@
 {
   "name": "krankspwns-mobile",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "private": true,
   "main": "index.js",
   "scripts": {
@@ -12,6 +12,7 @@
     "expo": "~58.1.4",
     "expo-constants": "~58.0.16",
     "expo-navigation-bar": "~58.0.4",
+    "expo-screen-orientation": "~58.0.4",
     "expo-splash-screen": "~58.0.15",
     "expo-status-bar": "~58.0.6",
     "expo-web-browser": "~58.1.0",

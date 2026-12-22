@@ -2,6 +2,8 @@
 
 This standalone Expo SDK 58 project displays https://krankspwns.vercel.app/ in a native WebView. No local game server, Vercel secrets or changes to the website are required. It needs internet access.
 
+The app locks to landscape and offers Crown Clash and Last Train. The browser website keeps the full catalogue.
+
 ## Mac Studio and iPhone
 
 1. Install Node.js 24 LTS (24.3 or later) and the Expo Go app that supports SDK 58. Connect both devices to the same trusted Wi-Fi.
@@ -29,7 +31,7 @@ Android builds register the `krankspwns` scheme. Android Expo Go cannot register
 ## Test before distributing
 
 - Run `npm test` for navigation checks and `npm run bundle` to export JS for iOS and Android. These are not signed native builds.
-- Check rotation, safe areas, game audio, reconnection and joining a room with another phone. Review the splash and icon in a native build. Expo Go uses its own launcher icon and may show its own splash.
+- Check both landscape orientations, safe areas, game audio, reconnection and joining a room with another phone. Review the splash and icon in a native build. Expo Go uses its own launcher icon and may show its own splash.
 - The WebView keeps its own site storage, separate from Safari and Chrome. Test successful return, cancellation, retry and fallback on device. Verify that the account remains signed in after relaunch.
 - HTTPS links to other sites and new windows open in the system browser. Check voice permissions, checkout return and account refresh on real devices before relying on them. Do not use live payments for tests. Review store requirements for digital goods before distribution.
 - This wrapper does not add advertising. Any future web ad integration needs a separate compatibility and policy review in the app.

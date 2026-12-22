@@ -5,6 +5,7 @@ import {
 } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
+import * as ScreenOrientation from 'expo-screen-orientation';
 import * as NavigationBar from 'expo-navigation-bar';
 import { WebView } from 'react-native-webview';
 import Constants, { ExecutionEnvironment } from 'expo-constants';
@@ -67,6 +68,9 @@ function GameRoom() {
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
+    // Expo Go shares its native shell with other projects.
+    ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.LANDSCAPE)
+      .catch(error => console.warn('Landscape lock unavailable', error));
     if (Platform.OS !== 'android') return;
     NavigationBar.setVisibilityAsync('hidden').catch(() => {});
     const listener = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -134,7 +138,7 @@ function GameRoom() {
         <View style={styles.cover}>
           <Image source={require('./assets/mark.png')} style={styles.mark} />
           <Text style={styles.brand}>THE GAME ROOM</Text>
-          <Text style={styles.version}>MOBILE · 1.0.3</Text>
+          <Text style={styles.version}>MOBILE · {Constants.expoConfig?.version}</Text>
           {phase === 'loading' ? (
             <ActivityIndicator color="#ffdc92" accessibilityLabel="Opening the game room" />
           ) : (

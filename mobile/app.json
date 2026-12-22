@@ -3,12 +3,13 @@
     "name": "The Game Room",
     "slug": "krankspwns",
     "scheme": "krankspwns",
-    "version": "1.0.3",
-    "orientation": "default",
+    "version": "1.0.4",
+    "orientation": "landscape",
     "icon": "./assets/icon.png",
     "backgroundColor": "#0e1424",
     "ios": {
       "supportsTablet": true,
+      "requireFullScreen": true,
       "infoPlist": {
         "NSMicrophoneUsageDescription": "Use voice chat and record messages when you choose to speak in a game."
       }

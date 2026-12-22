@@ -33,6 +33,8 @@
 
   // Room-wide switching uses the same authenticated seat as each game's own client.
   // No secrets in URLs; save and verify the destination seat before navigating.
+  const mobileGames = navigator.userAgent.includes('GameRoomMobile/') || window.gameRoomAuth === 3
+    ? ['reckoning', 'last-train'] : null;
   const SWITCH_GAMES = {
     reckoning: ['Crown Clash', 'sct', 2, 12],
     'last-train': ['Last Train', 'lt-seat', 5, 12],
@@ -81,7 +83,7 @@
     const live = !['lobby', 'finished'].includes(current.phase);
     const list = el('div', { class: 'pf-switch-list' });
     for (const [game, [title, , min, max]] of Object.entries(SWITCH_GAMES)) {
-      if (game === PAGE) continue;
+      if (game === PAGE || (mobileGames && !mobileGames.includes(game))) continue;
       const reason = people.length > max ? 'Fits up to ' + max + ' players' : '';
       list.append(el('button', { type: 'button', class: 'pf-switch-choice', disabled: !!reason, onclick: () => {
         const confirmError = el('p', { role: 'alert', class: 'pf-error' });
@@ -1175,7 +1177,10 @@
       btn('Profile',profileArt,openProfile,{title:account?.nick || 'Your Profile'}));
     document.body.classList.toggle('pf-native-tools',OWN_TABLE_UI);
     document.body.classList.add('pf-floating-tools');
-    dock ? dock.replaceWith(next) : document.body.append(next); dock=next; dockSize.disconnect(); dockSize.observe(next);
+    const header = mobileGames && PAGE === 'arcade' && document.querySelector('.arcade-header');
+    if (dock) dock.replaceWith(next);
+    else (header || document.body).append(next);
+    dock=next; dockSize.disconnect(); dockSize.observe(next);
   }
   // my own emote / gift is shown the moment I tap it; when the server's copy comes back in the feed it is skipped once
   const pending = [];
@@ -1250,7 +1255,7 @@
     updateRecoveryVisibility(); document.getElementById('pf-chip')?.remove(); renderDock();
     window.dispatchEvent(new Event('platform-account-change'));
   }
-  window.Platform = { masterBadge, royalTier, royalButton, gemLink, gemNames, designTiers, designPreview, previewAvatar, previewButton, openLogin, openShop, shopButton, settingsButton, botControls, optimisticBot, isPendingBot, pendingAvatar, headerNav, dealOptions, roomBar, roomSeats, clearRoom, guestOnly, needsRecovery, account: () => account, accountReady: () => !!config, refreshAccount, avatar, toast };
+  window.Platform = { mobileGames, masterBadge, royalTier, royalButton, gemLink, gemNames, designTiers, designPreview, previewAvatar, previewButton, openLogin, openShop, shopButton, settingsButton, botControls, optimisticBot, isPendingBot, pendingAvatar, headerNav, dealOptions, roomBar, roomSeats, clearRoom, guestOnly, needsRecovery, account: () => account, accountReady: () => !!config, refreshAccount, avatar, toast };
   // Signed in: pre-fill each game's "Your name" box with the account nickname (only when empty, never over what the player typed).
   const NAME_BOXES = '#gh-name, #lt-name, #gc-name, #player-name, #tk-name';
   function fillNames() {
