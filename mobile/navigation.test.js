@@ -40,3 +40,16 @@ test('app sign-in accepts only this game, callback and pending request', () => {
   assert.equal(signInResult({...result, url:'other:' + url}, state), null);
   assert.equal(signInResult({...result, url:url + 'extra'}, state), null);
 });
+
+test('landscape stays upright in a wide window and fills a portrait Expo Go host sideways', () => {
+  const { gameFrame } = require('./landscape');
+  for (const [width, height] of [[390,763],[393,759],[768,1004],[320,567.5]]) {
+    const frame = gameFrame(width, height);
+    assert.equal(frame.width, height);
+    assert.equal(frame.height, width);
+    assert.equal(frame.left + frame.width / 2, width / 2);
+    assert.equal(frame.top + frame.height / 2, height / 2);
+    assert.deepEqual(frame.transform, [{rotate:'90deg'}]);
+    assert.deepEqual(gameFrame(height,width), {width:height,height:width});
+  }
+});

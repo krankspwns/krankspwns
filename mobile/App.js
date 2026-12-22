@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator, Alert, BackHandler, Image, Linking, Platform,
+  ActivityIndicator, Alert, AppState, BackHandler, Image, Linking, Platform,
   Pressable, StyleSheet, Text, View,
 } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
@@ -10,6 +10,7 @@ import * as NavigationBar from 'expo-navigation-bar';
 import { WebView } from 'react-native-webview';
 import Constants, { ExecutionEnvironment } from 'expo-constants';
 import * as WebBrowser from 'expo-web-browser';
+import { gameFrame } from './landscape';
 import { home, route, callback, signInRequest, signInLink, signInResult } from './navigation';
 
 // iOS captures a matching scheme in the active ASWebAuthenticationSession.
@@ -68,9 +69,6 @@ function GameRoom() {
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    // Expo Go shares its native shell with other projects.
-    ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.LANDSCAPE)
-      .catch(error => console.warn('Landscape lock unavailable', error));
     if (Platform.OS !== 'android') return;
     NavigationBar.setVisibilityAsync('hidden').catch(() => {});
     const listener = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -98,7 +96,7 @@ function GameRoom() {
   };
 
   return (
-    <SafeAreaView style={styles.screen}>
+    <View style={styles.screen}>
       <StatusBar hidden />
       {phase !== 'offline' && (
         <WebView
@@ -154,15 +152,57 @@ function GameRoom() {
           )}
         </View>
       )}
+    </View>
+  );
+}
+
+function lockLandscape() {
+  ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.LANDSCAPE)
+    .catch(error => console.warn('Using landscape layout fallback', error));
+}
+
+function LandscapeWindow() {
+  const [size, setSize] = useState(null);
+  const portrait = size && size.height > size.width;
+
+  useEffect(() => {
+    lockLandscape();
+    const subscription = AppState.addEventListener('change', state => {
+      if (state === 'active') lockLandscape();
+    });
+    return () => subscription.remove();
+  }, []);
+
+  useEffect(() => {
+    // Expo Go can finish activating the project after our first lock request.
+    if (!portrait) return;
+    const retry = setTimeout(lockLandscape, 800);
+    return () => clearTimeout(retry);
+  }, [portrait]);
+
+  function measure({ nativeEvent: { layout: { width, height } } }) {
+    if (width > 0 && height > 0) setSize({ width, height });
+  }
+
+  return (
+    <SafeAreaView style={styles.screen}>
+      <View style={styles.screen} onLayout={measure}>
+        {size && (
+          <View style={[styles.frame, gameFrame(size.width, size.height)]}>
+            <GameRoom />
+          </View>
+        )}
+      </View>
     </SafeAreaView>
   );
 }
 
 export default function App() {
-  return <SafeAreaProvider><GameRoom /></SafeAreaProvider>;
+  return <SafeAreaProvider><LandscapeWindow /></SafeAreaProvider>;
 }
 
 const styles = StyleSheet.create({
+  frame: { position: 'absolute', left: 0, top: 0 },
   screen: { flex: 1, backgroundColor: '#0e1424' },
   cover: {
     ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center',
