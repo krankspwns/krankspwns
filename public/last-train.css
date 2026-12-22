@@ -2930,3 +2930,19 @@ button.lt-enter-walk{display:block;margin:6px auto 12px;touch-action:manipulatio
 }
 .role-symbol.portrait {background:transparent;box-shadow:none;border:0}
 .role-symbol.portrait::before {width:100%;height:100%}
+
+/* A lit platform grounds each model without cropping ears or accessories. */
+.roster .traveller-model {
+  position:relative;display:grid;place-items:center;flex:none;width:56px;aspect-ratio:1;
+  --platform:#87dfff;isolation:isolate
+}
+.roster .mine .traveller-model {--platform:#ffce69}
+.roster .traveller-model>.avatar {width:100%;height:100%;position:absolute;border-radius:50%}
+.roster .traveller-model>canvas {position:absolute;width:112%;height:112%;bottom:0;visibility:hidden;pointer-events:none}
+.roster .traveller-model.standing>canvas {visibility:visible}
+.roster .traveller-model.standing>.avatar {visibility:hidden}
+.roster .traveller-model.standing::before {
+  content:"";position:absolute;bottom:0;width:80%;height:13%;border-radius:50%;
+  border:1px solid var(--platform);background:radial-gradient(#111827 20%,var(--platform));
+  box-shadow:0 0 7px color-mix(in srgb,var(--platform) 55%,transparent)
+}

@@ -31,16 +31,23 @@ for (const [width,height] of [[568,320],[740,369],[852,393],[1024,768]]) {
       await expect(page.getByRole('button',{name:'Open lounge'})).toHaveClass(/selected/);
       await expect(page.locator('.roster .lt-player-face .pf-av')).toHaveCount(5);
       await expect(page.locator('.lobby-grid .portrait-passengers,.lobby-grid .portrait-roles,.lobby-grid .portrait-role-additional')).toHaveCount(0);
-      await expect(page.locator('.roster .avatar').last()).toBeInViewport({ratio:0.98});
+      await expect(page.locator('.roster .traveller-model').last()).toBeInViewport({ratio:0.98});
       await expect(page.locator('.lt-topbar .notebook-launcher')).toBeVisible();
+      await expect(page.locator('.traveller-model.standing canvas')).toHaveCount(5);
       await shot('lobby');
       if (width === 852) {
+        const original = await page.locator('.seat.mine canvas').elementHandle();
         for (let count = 6; count <= 12; count++) {
           await page.getByRole('button',{name:'Add a bot'}).click();
           await expect(page.locator('.roster .lt-player-face .pf-av')).toHaveCount(count);
         }
-        await expect(page.locator('.roster .avatar').last()).toBeInViewport({ratio:0.98});
+        await expect(page.locator('.roster .traveller-model').last()).toBeInViewport({ratio:0.98});
+        await expect(page.locator('.traveller-model.standing canvas')).toHaveCount(12);
+        expect(await original.evaluate(canvas => canvas === document.querySelector('.seat.mine canvas'))).toBe(true);
         await shot('full-lobby');
+        await page.emulateMedia({reducedMotion:'no-preference'});
+        const initial = await original.evaluate(canvas => canvas.toDataURL());
+        await expect.poll(() => original.evaluate((canvas, first) => canvas.toDataURL() !== first, initial)).toBe(true);
       }
       await page.locator('.panel.waiting-panel').evaluate(n=>n.scrollTop=n.scrollHeight);
       await expect(start).toBeInViewport({ratio:0.99});

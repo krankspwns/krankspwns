@@ -542,8 +542,25 @@
     return el('div', { class: cls, 'data-avatar-index': face.dataset.avatarIndex, 'aria-hidden': 'true' }, face);
   }
   const seatedTraveller = p => travellerFigure(p, 'seated-traveller');
+  // Share the table's renderer and pose cache across all lobby seats.
+  let lobbyModels;
+  function mountTravellers(panel) {
+    if (!panel?.querySelector('.arfigure')) return;
+    lobbyModels ??= import('/avatars3d/battle.js').catch(() => { lobbyModels = null; });
+    lobbyModels.then(renderer => renderer?.mount(panel)).catch(() => {
+      // The equipped portrait stays visible when WebGL is unavailable.
+    });
+  }
+  function lobbyFigure(p) {
+    const face = avatar(p, 'avatar');
+    if (!p.look?.av || Platform.isPendingBot?.(p.id)) return face;
+    return el('span', {
+      class: 'arfigure traveller-model', 'aria-hidden': 'true',
+      'data-pid': p.id, 'data-model': p.look.av, 'data-acc': p.look.acc || '', 'data-yaw': '0',
+    }, face);
+  }
   function roster() {
-    return el('section', { class: 'panel roster-panel' }, el('div', { class: 'panel-heading' }, el('h3', {}, 'Your Fellow Travellers'), txt('small', 'muted', state.players.filter(p => !p.departed).length + '/12 IN ROOM')), el('div', { class: 'roster' }, ...state.players.map(p => el('div', { class: 'seat' + (p.id === state.meId ? ' mine' : '') + (!p.alive ? ' out' : '') }, avatar(p, 'avatar'), el('div', { class: 'seat-label', title: p.name }, el('b', {}, p.name, p.id === state.meId ? txt('span', 'self-label', ' · You') : null), txt('small', '', p.role ? role(p.role).name + ' · ' + (p.alive ? groupName(p.group) : 'OUT') : p.departed ? 'AWAY' : p.id === state.hostId ? 'HOST' : 'READY TO BOARD'))))));
+    return el('section', { class: 'panel roster-panel' }, el('div', { class: 'panel-heading' }, el('h3', {}, 'Your Fellow Travellers'), txt('small', 'muted', state.players.filter(p => !p.departed).length + '/12 IN ROOM')), el('div', { class: 'roster' }, ...state.players.map(p => el('div', { class: 'seat' + (p.id === state.meId ? ' mine' : '') + (!p.alive ? ' out' : '') }, lobbyFigure(p), el('div', { class: 'seat-label', title: p.name }, el('b', {}, p.name, p.id === state.meId ? txt('span', 'self-label', ' · You') : null), txt('small', '', p.role ? role(p.role).name + ' · ' + (p.alive ? groupName(p.group) : 'OUT') : p.departed ? 'AWAY' : p.id === state.hostId ? 'HOST' : 'READY TO BOARD'))))));
   }
   // Lobby settings change on screen at once and save in the background (no greyed-out buttons while waiting for the server)
   let settingSeq = 0;
@@ -2120,6 +2137,7 @@
       state?.paused ? el('div',{class:'pause-banner',role:'status'},txt('b','','Ⅱ Journey paused'),txt('span','','Timers and choices are on hold.'),state.hostId === state.meId ? btn('RESUME JOURNEY',()=>send('resume'),'host') : null) : null,
       content,txt('footer','','Last Train · Every cabin hides a secret.')].filter(Boolean));
     restoreLayout?.(fabDock, overlayRoot);
+    mountTravellers(content.querySelector('.roster-panel'));
     for (const [cls, left] of strips) { const n = root.querySelector('.' + cls); if (n && left) n.scrollLeft = left; }
     for (const n of root.querySelectorAll('details[data-details]')) if (String(state?.round || 0) === root.dataset.round && detailStates.has(n.dataset.details)) n.open = detailStates.get(n.dataset.details);
     testPlayers?.sync(state, seat);
