@@ -65,7 +65,7 @@ body.lt-mobile #pf-dock {position:absolute;top:var(--gap);right:var(--right);bot
 .lt-mobile .lobby-grid .roster-panel {display:flex;flex-direction:column;gap:6px}
 .lt-mobile .roster-panel .panel-heading {margin:0}
 .lt-mobile .roster-panel h3 {font-size:15px;margin:0}
-.lt-mobile .roster-panel .roster {min-height:48px;overflow:auto;flex:1;margin:0}
+.lt-mobile .roster-panel .roster {min-height:48px;overflow:clip;flex:1;margin:0}
 .lt-mobile .roster-panel .departure-controls {padding:0;flex:none;margin:0;display:grid;gap:6px}
 .lt-mobile .lt-gamecard .pf-bot-controls>p,.lt-mobile .departure-copy small {display:none}
 .lt-mobile .departure-controls .departure-button {margin:0!important;padding:4px 14px!important;min-height:46px!important;height:46px!important}
@@ -198,12 +198,12 @@ body.lt-mobile #pf-dock {position:absolute;top:var(--gap);right:var(--right);bot
 }
 .lt-mobile #lt-app .lobby-grid {grid-template-columns:minmax(0,1fr) max(237px,calc(32% + var(--right)))}
 .lt-mobile #lt-app .roster-panel {
-  background:linear-gradient(180deg,#0e2034f5,#0e2034a8 44%,#0b182bf7 80%),url('/last-train/platform.webp') center/cover!important;
+  background:linear-gradient(#09182bf0,#11233b52 45%,#071528ed 95%),url('/last-train/platform.webp') center 60%/cover!important;
   border-color:#cfaa715c
 }
 .lt-mobile #lt-app .roster {
-  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100px,18%),1fr));align-content:safe center;align-items:center;
-  gap:10px 4px;padding:5px 0;scrollbar-width:thin;container-type:size
+  display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-content:safe center;align-items:center;
+  gap:5px 3px;padding:5px 0;container-type:size
 }
 .lt-mobile #lt-app .seat-label {max-width:100%;min-width:0;text-shadow:0 1px 3px #000}
 .lt-mobile #lt-app .seat.mine .seat-label b {color:#ffe3a1}
@@ -228,17 +228,14 @@ body.lt-mobile:has(#lt-app:is([data-phase=home],[data-phase=lobby],[data-phase=b
 }
 
 /* Let the panels extend into the margins while keeping taps inside the cutout. */
-.lt-mobile #lt-app.full-width :is(.landing,.lobby-grid,.lt-gamecard) {
+.lt-mobile #lt-app.full-width :is(.landing,.lobby-grid) {
   margin-inline:calc(10px - var(--left)) calc(10px - var(--right))
 }
-.lt-mobile #lt-app.full-width :is(.landing .intro,.roster-panel,.lt-gamecard) {
+.lt-mobile #lt-app.full-width :is(.landing .intro,.roster-panel) {
   padding-left:max(12px,var(--left) - 6px)
 }
-.lt-mobile #lt-app.full-width :is(.entrance,.waiting-panel.panel,.lt-gamecard) {
+.lt-mobile #lt-app.full-width :is(.entrance,.waiting-panel.panel) {
   padding-right:max(12px,var(--right) - 6px)
-}
-.lt-mobile #lt-app .roster:has(.seat:nth-child(6)) {
-  grid-template-columns:repeat(6,minmax(0,1fr));gap:5px 3px
 }
 .lt-mobile #lt-app .roster:has(.seat:nth-child(7)) .seat>:is(.avatar,.traveller-model) {
   width:clamp(30px,calc(50cqh - 20px),105px);max-width:92%
@@ -347,29 +344,42 @@ body.lt-mobile:has(#lt-app:is([data-phase=home],[data-phase=lobby],[data-phase=b
 .brief-team header strong {color:#ffe3e7}
 .brief-team>p {display:none}
 .brief-row {display:flex;align-items:center;gap:4px;min-height:0;min-width:0}
-.brief-row>strong {width:21%;font-size:clamp(10px,1.5vw,17px);color:#ffdc99}
+.brief-row>strong {width:17%;font-size:clamp(10px,1.4vw,17px);color:#ffdc99}
 .brief-row.crew>strong {color:#9bdaff}
 .brief-cards {display:flex;gap:4px;height:100%;min-width:0;flex:1}
 .brief-team.bad .brief-cards {flex-direction:column}
 .lt-mobile #lt-app .brief-role {
   container-type:size;position:relative;flex:1;display:flex;align-items:center;justify-content:center;
-  gap:5px;padding:2px;min-height:0;min-width:0;margin:0;line-height:1.1;
-  color:#fff6e0;background:#040e1a55;border:1px solid #ffffff21;border-radius:9px
+  gap:5px;padding:0;min-height:0;min-width:0;margin:0;line-height:1.1;
+  color:#fff6e0;background:#10192b;border:1px solid color-mix(in srgb,var(--accent) 46%,transparent);border-radius:10px;box-shadow:0 4px 8px #0003
 }
-.brief-content {display:flex;align-items:center;justify-content:center;gap:5px;width:100%;height:100%}
-.brief-role .brief-art {width:min(94cqh,39cqw,105px);height:auto;aspect-ratio:1;border-radius:7px}
-.brief-name {font-size:clamp(10px,8cqw,15px);font-weight:700;white-space:normal}
-.brief-role small {color:var(--accent);font-size:clamp(10px,8cqw,14px)}
-@container (max-width:155px) or (min-height:145px) {
-  .good .brief-content {flex-direction:column;gap:2px}
-  .good .brief-art {width:min(58cqh,92cqw,130px)}
-  .good .brief-name {font-size:clamp(9px,13cqw,14px);line-height:1.04}
-  .good .brief-content small {position:absolute;top:1px;right:1px;background:#091626e6;border-radius:5px;padding:2px}
+.brief-content {
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  overflow:hidden;border-radius:inherit;background:radial-gradient(ellipse at 50% 32%,#392248,#160f29 62%,#101222)
 }
-@container (max-height:64px) {
-  .good .brief-content {gap:1px}
-  .good .brief-art {width:min(54cqh,75cqw)}
-  .good .brief-name {font-size:clamp(9px,12cqw,11px)}
+.brief-role .brief-art {
+  width:min(100cqw,101cqh);height:auto;aspect-ratio:1;border:0;border-radius:0;box-shadow:none;
+  mask-image:radial-gradient(ellipse 63% 77% at center,#000 55%,transparent 95%)
+}
+.brief-name {
+  position:absolute;inset:auto 0 0;padding:15px 2px 5px;
+  background:linear-gradient(transparent,#080d1be6 58%,#070f1c);
+  font-size:clamp(10px,13cqw,16px);font-weight:700;white-space:normal;
+  line-height:1.05;text-shadow:0 1px 3px #000
+}
+.brief-role small {
+  position:absolute;right:3px;top:3px;padding:2px 4px;color:var(--accent);
+  font-size:clamp(10px,12cqw,14px);background:#060f21ed;border:1px solid #ffffff36;border-radius:6px
+}
+@container (min-aspect-ratio: 9/4) {
+  .brief-content {justify-content:start;background:linear-gradient(110deg,#261a37,#0b1727 85%)}
+  .brief-role .brief-art {width:100cqh;mask-image:linear-gradient(to right,#000 72%,transparent)}
+  .brief-name {position:static;flex:1;background:none;padding:0 4px 0 0;font-size:clamp(11px,8cqw,17px)}
+  .brief-role small {position:static;margin-right:5px;border:none;background:none;padding:0}
+}
+@container (max-width:75px) {
+  .brief-name {font-size:9px;padding-bottom:3px}
+  .brief-role small {top:0;right:0;padding:1px 2px}
 }
 @media(max-width:700px){
   .lt-mobile #lt-app .role-intro .scene-hud h1 {font-size:18px!important}
@@ -382,3 +392,62 @@ body.lt-mobile:has(#lt-app:is([data-phase=home],[data-phase=lobby],[data-phase=b
   .brief-team.bad {grid-template-rows:auto auto minmax(0,1fr)}
   .brief-team>p {display:block;margin:0;font-size:13px;color:#ede6db}
 }
+
+/* The platform account dock shares the room bar, including the host switcher. */
+.lt-mobile #lt-app .in-room .lt-gamecard {
+  margin:0;gap:clamp(5px,1vw,14px);height:46px;padding:3px 50px 3px 4px;
+  background:linear-gradient(105deg,#23384e,#101d30 60%,#192f47);
+  border:1px solid #eac48350;box-shadow:inset 0 1px #ffffff16,0 4px 12px #02091866
+}
+.lt-mobile:has(.pf-switch-game) #lt-app .in-room .lt-gamecard {padding-right:160px}
+.lt-mobile .in-room .gamecard-stats,.lt-mobile .in-room .room-badge small,
+.lt-mobile .train-menu .lt-spacer {display:none}
+.lt-mobile .in-room .gamecard-buttons {margin-left:auto;flex-wrap:nowrap;gap:4px}
+.lt-mobile .in-room .card-button {white-space:nowrap;border-radius:9px}
+.lt-mobile .train-menu summary {
+  display:grid;place-items:center;width:40px;height:38px;cursor:pointer;color:#ffdb96;
+  background:#06152580;border-radius:10px;list-style:none
+}
+.train-menu summary::-webkit-details-marker {display:none}
+.train-menu[open] summary {box-shadow:inset 0 0 0 1px #eac483}
+.lt-mobile #lt-app .train-menu .lt-topbar {
+  position:absolute;top:calc(var(--gap) + 50px);left:var(--left);z-index:101;
+  display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0;padding:12px;
+  width:min(364px,100% - var(--left) - var(--right));height:auto;max-height:calc(100dvh - 85px);overflow:auto;
+  background:linear-gradient(145deg,#21384f,#091729);border:1px solid #f0c58580;
+  box-shadow:0 12px 30px #010515bd;border-radius:16px
+}
+.lt-mobile .train-menu .lt-fabs {order:1;width:100%;justify-content:space-evenly}
+.lt-mobile .train-menu :is(.leave-button,.restart-button) {order:2;flex:1}
+.lt-mobile .in-room .pf-bot-controls {margin-left:auto}
+.lt-mobile .in-room .pf-bot-row button {height:36px;padding-inline:10px}
+@media(max-width:740px) {
+  .lt-mobile:has(.pf-switch-game) #lt-app .in-room .lt-gamecard {padding-right:146px}
+  .lt-mobile .in-room .pf-bot-row button {padding:3px 6px}
+  .lt-mobile .in-room .room-code {letter-spacing:1px!important;font-size:16px!important}
+}
+@media(max-width:775px) {
+  .lt-mobile .in-room .pf-bot-row button>span:last-child {
+    position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden
+  }
+  .lt-mobile .in-room .pf-bot-row button {width:44px;justify-content:center}
+  .lt-mobile .pf-bot-add::after {font-size:16px;content:"+" / ""}
+}
+
+/* Offset the two ranks so a small cast can stand closer together. */
+.lt-mobile #lt-app .roster-panel h3 {font-size:clamp(16px,2.2vw,23px);color:#ffdfa5;letter-spacing:-.025em}
+.lt-mobile #lt-app .roster-panel .panel-heading small {color:#ffdfa5;letter-spacing:.07em;font-weight:700}
+.lt-mobile #lt-app .roster:not(:has(.seat:nth-child(7))) {
+  grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);grid-template-columns:none;
+  padding-block:10px;gap:0
+}
+.lt-mobile #lt-app .roster:not(:has(.seat:nth-child(7))) .seat>.traveller-model {
+  width:min(100%,calc(68cqh - 20px),160px)
+}
+.lt-mobile #lt-app .roster:has(.seat:nth-child(4)):not(:has(.seat:nth-child(7))) .seat:nth-child(odd) {translate:0 10cqh}
+.lt-mobile #lt-app .roster:has(.seat:nth-child(4)):not(:has(.seat:nth-child(7))) .seat:nth-child(even) {translate:0 -10cqh}
+.lt-mobile #lt-app .roster .seat-label {
+  padding:2px;border-radius:6px;background:#081322b8;line-height:1.1
+}
+.lt-mobile #lt-app .roster:not(:has(.seat:nth-child(7))) .seat-label b {font-size:clamp(10px,1.45vw,15px)}
+.lt-mobile #lt-app .roster:not(:has(.seat:nth-child(7))) .traveller-model canvas {width:128%;height:128%}

@@ -2,6 +2,35 @@
 (() => {
   if (!window.Platform?.mobileGames) return;
   document.body.classList.add('lt-mobile');
+  function roomBar(root, phase) {
+    const card = root.querySelector('.lt-gamecard');
+    if (!card) return;
+    const menu = document.createElement('details');
+    menu.className = 'train-menu';
+    menu.dataset.details = 'room-tools-' + phase;
+    const toggle = document.createElement('summary');
+    toggle.setAttribute('aria-label', 'Room menu');
+    toggle.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+    const top = root.querySelector('.lt-topbar');
+    top.append(...card.querySelectorAll('.restart-button,.leave-button'));
+    menu.append(toggle, top);
+    card.prepend(menu);
+    // Anchor-based sound and language menus calculate their position on click.
+    top.addEventListener('click', e => {
+      if (e.target.closest('button,a')) menu.open = false;
+    });
+  }
+  document.addEventListener('pointerdown', e => {
+    const menu = document.querySelector('.train-menu[open]');
+    if (menu && !menu.contains(e.target)) menu.open = false;
+  }, true);
+  document.addEventListener('keydown', e => {
+    const menu = document.querySelector('.train-menu[open]');
+    if (menu && e.key === 'Escape') {
+      menu.open = false;
+      menu.querySelector('summary').focus();
+    }
+  });
   window.trainMobileLayout = (root, content, phase) => {
     const samePhase = root.dataset.phase === phase;
     const offsets = new Map();
@@ -31,6 +60,7 @@
       if (inHeader) {
         root.querySelector('.lt-spacer').before(tools);
       } else if (tools.parentNode !== overlay) overlay.append(tools);
+      roomBar(root, phase);
       for (const name of ['waiting-panel','roster','team-intros','boarding-board']) {
         const pane = content.querySelector('.'+name+':not(.departure-controls)');
         if (!pane) continue;

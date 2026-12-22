@@ -7,6 +7,13 @@ for (const [width,height] of [[568,320],[740,369],[852,393],[1024,768]]) {
       const page = await context.newPage();
       const shot = async name => {
         expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+        if (name !== 'ticket') {
+          const bar = await page.locator('.lt-header').boundingBox();
+          expect(bar.height).toBeLessThanOrEqual(48);
+          const controls = await page.locator('.gamecard-buttons').boundingBox();
+          const dock = await page.locator('#pf-dock').boundingBox();
+          expect(controls.x + controls.width).toBeLessThanOrEqual(dock.x);
+        }
         if (name.includes('lobby')) {
           const panel = page.locator('.waiting-panel.panel');
           expect(await panel.evaluate(n => n.scrollHeight <= n.clientHeight + 1 && n.scrollWidth <= n.clientWidth + 1)).toBe(true);
@@ -40,9 +47,14 @@ for (const [width,height] of [[568,320],[740,369],[852,393],[1024,768]]) {
       await expect(page.locator('.roster .lt-player-face .pf-av')).toHaveCount(5);
       await expect(page.locator('.lobby-grid .portrait-passengers,.lobby-grid .portrait-roles,.lobby-grid .portrait-role-additional')).toHaveCount(0);
       await expect(page.locator('.roster .traveller-model').last()).toBeInViewport({ratio:0.98});
+      await page.locator('.train-menu summary').click();
       await expect(page.locator('.lt-topbar .notebook-launcher')).toBeVisible();
+      await shot('tools');
+      await page.keyboard.press('Escape');
       await expect(page.locator('.traveller-model.standing canvas')).toHaveCount(5);
       await expect(page.locator(".lt-gamecard .pf-bot-row button")).toHaveCount(2);
+      await expect(page.locator('.train-menu')).not.toHaveAttribute('open','');
+      await page.locator('.train-menu summary').evaluate(n=>n.blur());
       await shot('lobby');
       if (width === 740) {
         await page.getByRole("button",{name:"Remove a bot"}).click();
@@ -60,7 +72,7 @@ for (const [width,height] of [[568,320],[740,369],[852,393],[1024,768]]) {
         await expect(page.locator('.roster .traveller-model').last()).toBeInViewport({ratio:0.98});
         await expect(page.locator('.traveller-model.standing canvas')).toHaveCount(12);
         expect(await original.evaluate(canvas => canvas === document.querySelector('.seat.mine canvas'))).toBe(true);
-        expect((await page.locator(".roster .traveller-model").first().boundingBox()).width).toBeGreaterThan(48);
+        expect((await page.locator(".roster .traveller-model").first().boundingBox()).width).toBeGreaterThan(60);
         await shot('full-lobby');
         await page.emulateMedia({reducedMotion:'no-preference'});
         const initial = await original.evaluate(canvas => canvas.toDataURL());
