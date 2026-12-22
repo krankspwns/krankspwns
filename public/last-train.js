@@ -32,6 +32,7 @@
   rolesFab.onclick = () => rolesDialog(); mapFab.after(rolesFab);
   const fromModule = (data, owner) => { if (seat?.tok === owner.tok && seat.code === owner.code) { adopt(data); render(); } };
   const notebook = window.createTrainNotebook(fabDock);
+  const floor = window.createTrainLounge({el,avatar,send,request,notebook,sfx,outs});
   const letters = window.createTrainLetters(fabDock, { request, onState: fromModule, sfx });
   const social = window.createTrainSocial({ dock: fabDock, request, onState: fromModule, sfx });
   const testPlayers = new URLSearchParams(location.search).get('test') === '1' ? window.createTrainTestPlayers(root) : null;
@@ -159,7 +160,7 @@
       if (q1?.done && q0 && !q0.done) { toast('📜', 'Side Quest Complete!', q1.name + ' · +' + q1.wp + ' WP'); sfx.play('chime'); }
       if (b1 && JSON.stringify(b0) !== JSON.stringify(b1)) toast(b1.won ? '🪙' : '🎲', b1.won ? 'Your Bet Paid Out' : 'Your Bet Missed', b1.won ? '+' + b1.stake * 2 + ' WP' : '−' + b1.stake + ' WP');
     }
-    if (changed) announce(data.phase === 'night' ? (data.nightPhase ? 'Night phase ' + data.nightPhase + ' of 2. Everyone has ' + data.duration + ' seconds.' : roleName(data.nightRole) + ' turn.') : data.phase === 'discussion' ? 'Speaking turn: ' + data.players.find(p => p.id === data.speakerId)?.name : ({ briefing: 'Meet the good and bad teams.', boarding: 'All aboard.', settling: 'Close your eyes. Your cabin is ready.', gathering: 'Meet in the lounge.', morning: 'Morning. See who is out.', revoteInfo: 'The vote is tied. A re-vote will begin shortly.', voting: data.voteAttempt === 2 ? 'The vote tied. Vote again between the tied players.' : 'Time to vote.', voteResult: 'The votes are in.', finished: 'The game has ended.' }[data.phase] || 'Room ready.'));
+    if (changed) announce(data.phase === 'night' ? (data.nightPhase ? 'Night phase ' + data.nightPhase + ' of 2. Everyone has ' + data.duration + ' seconds.' : roleName(data.nightRole) + ' turn.') : data.phase === 'discussion' ? data.openFloor ? 'Open discussion.' : 'Speaking turn: ' + data.players.find(p => p.id === data.speakerId)?.name : ({ briefing: 'Meet the good and bad teams.', boarding: 'All aboard.', settling: 'Close your eyes. Your cabin is ready.', gathering: 'Meet in the lounge.', morning: 'Morning. See who is out.', revoteInfo: 'The vote is tied. A re-vote will begin shortly.', voting: data.voteAttempt === 2 ? 'The vote tied. Vote again between the tied players.' : 'Time to vote.', voteResult: 'The votes are in.', finished: 'The game has ended.' }[data.phase] || 'Room ready.'));
   }
   // A short private note that slides in at the top and leaves on its own.
   function toast(icon, title, sub) {
@@ -241,7 +242,7 @@
       if (action === 'leave') { seat = null; state = null; showCard = false; save('lt-seat', null); clearTimeout(timer); }
       else adopt(data);
       if (action === 'vote') sfx.play('punch');
-      connected = true;
+      connected = true; return true;
     } catch (e) { error = e.name === 'AbortError' ? 'Connection stopped. We are checking whether your choice was saved.' : e.message; await poll(); }
     finally { busy = false; render(); }
   }
@@ -441,9 +442,10 @@
       body.replaceChildren(...[
         inRoom ? card('🚂', 'Room Rules', host ? (editable ? 'HOST' : 'BETWEEN JOURNEYS') : 'HOST ONLY',
           !editable ? txt('p', 'set-note', host ? 'You can change these on the platform or after the journey ends.' : 'Only the host can change these. Everyone sees the same rules.') : null,
-          row('Sharing Findings', '', seg([['in-person', 'In Person'], ['chat', 'Chat Room']], st.discussion, v => change({ discussion: v }), !editable), true),
+          row('Open discussion', 'Voice and text together. Players vote for 2–5 minutes.', sw(st.openFloor ?? landscapeNight.matches, v => change({openFloor:v}), !editable, 'Open discussion')),
+          !(st.openFloor ?? landscapeNight.matches) ? row('Sharing Findings', '', seg([['in-person', 'In Person'], ['chat', 'Chat Room']], st.discussion, v => change({ discussion: v }), !editable), true) : null,
           row('Journey Pace', st.quick ? 'Shorter waits; turns of at most 20s' : 'The standard timers', seg([[false, 'Full'], [true, 'Quick']], !!st.quick, v => change({ quick: v }), !editable), true),
-          row('Speaking Time', 'Per player, per turn', seg([15, 20, 30, 45].map(n => [n, n + 's']), state.speakSeconds, v => change({ speakSeconds: v }), !editable), true),
+          !(st.openFloor ?? landscapeNight.matches) ? row('Speaking Time', 'Per player, per turn', seg([15, 20, 30, 45].map(n => [n, n + 's']), state.speakSeconds, v => change({ speakSeconds: v }), !editable), true) : null,
           row('Carriage Events', 'A random event on some nights', sw(st.events !== false, v => change({ events: v }), !editable, 'Carriage Events')),
           row('Footsteps & Carriage Map', 'Walks can be heard; good travellers flip to listen', sw(st.footsteps !== false, v => change({ footsteps: v }), !editable, 'Footsteps & Carriage Map')),
           row('Allow Observers', 'Late joiners watch until the next journey', sw(st.observers !== false, v => change({ observers: v }), !editable, 'Allow Observers')),
@@ -559,7 +561,7 @@
     finally { if (mine === settingSeq) render(); }
   }
   function startJourneyButton(disabled, replay = false) {
-    const n = btn(replay ? 'PLAY AGAIN' : 'START JOURNEY', () => send('start'), 'host departure-button', disabled);
+    const n = btn(replay ? 'PLAY AGAIN' : 'START JOURNEY', () => send('start',{openFloor: state.settings.openFloor ?? landscapeNight.matches}), 'host departure-button', disabled);
     n.setAttribute('aria-label', replay ? 'PLAY AGAIN' : 'START JOURNEY');
     const icon = el('span', { class: 'departure-icon', 'aria-hidden': 'true' });
     icon.append(trainMark('ticket-train'));
@@ -576,8 +578,8 @@
     return el('div', { class: 'room-setting rules-summary', 'aria-label': 'Room rules set by the host' },
       el('div', { class: 'rules-summary-head' }, txt('b', '', 'Room Rules'), txt('small', '', 'SET BY HOST')),
       el('div', { class: 'rules-chips' },
-        el('span', { class: 'rules-chip on' }, txt('i', '', chat ? '💬' : '🗣️'), txt('span', '', chat ? 'Chat Room' : 'In Person')),
-        el('span', { class: 'rules-chip on' }, txt('i', '', '⏱️'), txt('span', '', state.speakSeconds + 's Each')),
+        el('span', { class: 'rules-chip on' }, txt('i', '', chat ? '💬' : '🗣️'), txt('span', '', state.settings.openFloor ? 'Open lounge' : chat ? 'Chat Room' : 'In Person')),
+        el('span', { class: 'rules-chip on' }, txt('i', '', '⏱️'), txt('span', '', state.settings.openFloor ? '2–5 min' : state.speakSeconds + 's Each')),
         state.settings.quick ? el('span', { class: 'rules-chip on' }, txt('i', '', '🚄'), txt('span', '', 'Quick Journey')) : null,
         ...ROOM_TOGGLES.map(([key, label]) => { const on = toggleOn(key); return el('span', { class: 'rules-chip' + (on ? ' on' : ' off'), title: on ? 'On' : 'Off' }, toggleIcon(key), txt('span', '', label), on ? null : txt('em', '', 'Off')); })));
   }
@@ -586,9 +588,9 @@
     const n = state.players.filter(p => !p.departed).length, host = state.hostId === state.meId;
     return el('div', { class: 'lobby-grid' }, el('section', { class: 'panel waiting-panel' }, art('platform'), txt('span', 'eyebrow', 'PLATFORM 07 · LAST DEPARTURE'), el('h1', {}, 'Your train is waiting.'), txt('p', 'muted', 'Share your code. Gather at least 5 players. Each person needs their own phone.'), txt('div', 'large-code', state.code),
       host ? null : roomRulesSummary(),
-      !host ? null : el('div', { class: 'room-setting' }, txt('b', '', 'How will everyone talk each round?'), el('div', { class: 'mode-switch', role: 'group', 'aria-label': 'Speaking mode' }, ...[['chat','Chat Room'],['in-person','In Person']].map(([mode,label]) => btn(label, () => setting({ discussion: mode }), state.settings.discussion === mode ? 'selected' : '', !host, 'mode-' + mode))), txt('p', 'muted small', state.settings.discussion === 'chat' ? 'Each player gets ' + state.speakSeconds + ' seconds to type or record one message. Voice recordings can be played after their turn.' : 'Sit together. Each player gets ' + state.speakSeconds + ' seconds to speak aloud, in seat order.')),
+      !host ? null : el('div', { class: 'room-setting' }, txt('b', '', 'How will everyone talk each round?'), el('div', { class: 'mode-switch', role: 'group', 'aria-label': 'Speaking mode' }, ...[['open','Open lounge'],['chat','Chat Room'],['in-person','In Person']].map(([mode,label]) => btn(label, () => setting({ openFloor:mode==='open', discussion:mode==='open'?'chat':mode }), ((state.settings.openFloor ?? landscapeNight.matches)?'open':state.settings.discussion) === mode ? 'selected' : '', !host, 'mode-' + mode))), txt('p', 'muted small', (state.settings.openFloor ?? landscapeNight.matches) ? 'Live voice and text together. Choose 2–5 minutes at dawn, then vote in 10 seconds.' : state.settings.discussion === 'chat' ? 'Each player gets ' + state.speakSeconds + ' seconds to type or record one message. Voice recordings can be played after their turn.' : 'Sit together. Each player gets ' + state.speakSeconds + ' seconds to speak aloud, in seat order.')),
       !host ? null : el('div', { class: 'room-setting' }, txt('b', '', 'How long is the journey?'), el('div', { class: 'mode-switch pace-switch', role: 'group', 'aria-label': 'Journey pace' }, ...[[false, 'Full Journey'], [true, 'Quick Journey']].map(([fast, label]) => btn(label, () => setting({ quick: fast }), !!state.settings.quick === fast ? 'selected' : '', false, fast ? 'pace-quick' : 'pace-full'))), txt('p', 'muted small', state.settings.quick ? 'About 10 minutes: shorter nights, mornings and votes. Speaking turns last at most 20 seconds.' : 'The standard timers: 45-second nights and a full morning to talk.')),
-      !host ? null : el('div', { class: 'room-setting' }, txt('b', '', 'Speaking time per player'), el('div', { class: 'mode-switch speak-switch', role: 'group', 'aria-label': 'Speaking time per player' }, ...[15, 20, 30, 45].map(n => btn(n + 's', () => setting({ speakSeconds: n }), state.speakSeconds === n ? 'selected' : '', !!state.settings.quick && n > 20, 'speak-' + n)))),
+      !host || (state.settings.openFloor ?? landscapeNight.matches) ? null : el('div', { class: 'room-setting' }, txt('b', '', 'Speaking time per player'), el('div', { class: 'mode-switch speak-switch', role: 'group', 'aria-label': 'Speaking time per player' }, ...[15, 20, 30, 45].map(n => btn(n + 's', () => setting({ speakSeconds: n }), state.speakSeconds === n ? 'selected' : '', !!state.settings.quick && n > 20, 'speak-' + n)))),
       // Four room switches as a compact 2×2 grid: title and switch on top, a short line under.
       !host ? null : el('div', { class: 'room-setting toggles toggle-grid' }, ...ROOM_TOGGLES.map(([key, label, hint]) =>
         el('label', { class: 'switch-row toggle-card' }, toggleIcon(key), el('span', {}, txt('b', '', label), txt('small', '', hint)), el('input', { type: 'checkbox', role: 'switch', checked: toggleOn(key), disabled: busy, onchange: e => setting({ [key]: e.target.checked }) })))),
@@ -1359,6 +1361,7 @@
   }
   // Before anyone speaks: a quiet moment to think, with a nudge to pin a suspect.
   function thinkCard() {
+    if (state.openFloor) return state.canChooseTime ? btn('Choose discussion time',floor.show,'gold') : null;
     const first = state.players.filter(p => p.alive).sort((x, y) => x.seat - y.seat)[0]?.id, mine = state.me.suspect;
     return el('div', { class: 'think-card' }, el('div', { class: 'think-head' }, el('span', { class: 'think-icon', 'aria-hidden': 'true' }, txt('span', 'countdown', '')), el('div', {}, txt('small', '', 'BEFORE THE DISCUSSION'), el('h3', {}, 'Take a moment to think.'))),
       txt('p', 'console-hint', 'Look at who is out and check your reports. ' + (first ? (first === state.meId ? 'You speak first.' : who(first) + ' speaks first.') : '')),
@@ -1391,6 +1394,11 @@
     const phase = state.phase, latest = state.history.at(-1), gathering = phase === 'gathering';
     const titles = { revoteInfo: 'The vote is tied.', gathering: 'Everyone to the lounge.', morning: 'A new morning. A few secrets.', discussion: 'One seat. One story.', voting: state.voteAttempt === 2 ? 'A tie. Vote once more.' : 'Who leaves the train?', voteResult: latest?.outs.length ? 'One player leaves the train.' : 'No one leaves this time.' };
     const subtitles = { revoteInfo: 'Take a moment to review the tied players. Everyone will vote again.', gathering: 'Cabin doors open. Meet your fellow travellers.', morning: 'See who is out. Check your ticket for any new private report.', discussion: 'Speak in seat order. You have up to ' + state.speakSeconds + ' seconds; sharing moves to the next player.', voting: state.voteAttempt === 2 ? 'Choose between the tied players. Another tie means a random elimination.' : 'The player with most votes leaves. Skip does not cancel votes for a player.', voteResult: 'Their team is revealed. Their role stays secret until the end.' };
+    if (state.openFloor && ['discussion','voting'].includes(phase)) return el('section',{class:'world lounge-scene'},
+      hud('ROUND '+state.round,phase==='discussion'?'Open discussion':titles.voting,''),
+      btn(phase==='discussion'?'Open lounge':'Open ballot',floor.show,'gold'),pinBar(),ghostBlock(),carriagePanel());
+    if(state.openFloor && phase==='voteResult' && latest.outs.length && !latest.outs[0].alignment)
+      return el('section',{class:'world lounge-scene'},txt('h2','','Counting votes…'));
     return el('section', { class: 'world lounge-scene phase-' + phase, 'aria-label': 'The train gathering lounge' }, hud('ROUND ' + state.round + ' · THE GATHERING LOUNGE', titles[phase], subtitles[phase]), el('div', { class: 'lounge-room', 'aria-label': 'Everyone seated together in the observation lounge' }, art('lounge-room'), loungeSeats(), el('div', { class: 'lounge-light', 'aria-hidden': 'true' }), pinBar()), ghostBlock(), carriagePanel(),
       gathering ? txt('p', 'gathering-caption', 'Take your seat…') : phase === 'morning' ? el('section', { class: 'lounge-console morning-reveal' }, outs(latest), thinkCard()) : phase === 'revoteInfo' ? el('section', { class: 'lounge-console' }, revoteInfoCard(), el('details', {}, el('summary', {}, 'See The First Vote'), ledger(latest))) : phase === 'discussion' ? speechConsole() : phase === 'voting' ? el('section', { class: 'lounge-console voting-console' }, el('h2', {}, state.me.vote ? 'Your vote is sealed.' : state.me.alive ? 'Your vote. Your decision.' : 'Watch the vote quietly.'), state.me.vote ? txt('p', 'choice-saved', '✓ ' + (state.me.vote.targetId ? who(state.me.vote.targetId) : 'Skip') + (state.me.vote.weight === 2 ? ' · counts twice' : '')) : state.me.alive && !state.paused ? btn('Choose A Player Or Skip', () => chooseTarget('Who should leave the train?', state.voteAttempt === 2 ? 'Only tied players can be chosen. Another tie is decided at random.' : 'Your vote is final. Skip is an abstention. A tie starts one re-vote.', 'vote', {}, { self: true, skip: true }), 'gold') : null, txt('p', 'console-hint', state.players.filter(p => p.voteLocked).length + ' / ' + state.players.filter(p => p.alive).length + ' votes sealed'), state.voteAttempt === 2 && latest?.reason === 'revote' ? el('details', { class: 'previous-vote', 'data-details': 'first-vote-' + state.round }, el('summary', {}, 'See The First Vote'), ledger(latest)) : null) : el('section', { class: 'lounge-console ejection-reveal' }, outs(latest), lastWordsBlock(latest), latest?.reason === 'random' ? txt('p', 'console-hint', 'The re-vote tied. One tied player was chosen at random.') : latest?.reason === 'skip' ? txt('p', 'console-hint', 'No player received a vote. Everyone stays aboard.') : latest?.reason === 'signal' ? txt('p', 'console-hint', '🚦 Signal Stop: the vote tied, so nobody leaves this time.') : null, latest?.votes ? el('div', { class: 'inline-votes' }, ledger(latest)) : latest?.sealed ? txt('p', 'console-hint sealed-note', '✉️ Sealed ballots: who voted for whom is revealed at the end.') : null, txt('p', 'console-hint', 'The next part begins when the timer ends.')));
   }
@@ -1538,7 +1546,7 @@
     + '</svg>';
   function syncElimination() {
     const entry = state?.history.at(-1);
-    if (state?.phase !== 'voteResult' || entry?.type !== 'vote' || !entry.outs.length) {
+    if (state?.openFloor || state?.phase !== 'voteResult' || entry?.type !== 'vote' || !entry.outs.length) {
       cinemaNode?.close(); cinemaNode = null; cinemaKey = ''; return;
     }
     const key = [state.code, state.match, state.round, state.history.length].join(':');
@@ -1808,7 +1816,7 @@
     const latest = state.history.at(-1), names = ids => ids.map(o => who(o.id)).join(' and ');
     const text = ['settling', 'night'].includes(state.phase) ? 'Night ' + state.round + ' falls. Cabins are dark.'
       : state.phase === 'morning' ? (latest?.outs.length ? 'Morning: ' + names(latest.outs) + (latest.outs.length > 1 ? ' are out.' : ' is out.') : 'Morning: everyone is still aboard.')
-      : state.phase === 'discussion' ? who(state.speakerId) + ' has the floor.'
+      : state.phase === 'discussion' ? state.openFloor ? 'Open discussion.' : who(state.speakerId) + ' has the floor.'
       : state.phase === 'voting' ? (state.voteAttempt === 2 ? 'A tie. They vote again.' : 'The vote is open.')
       : state.phase === 'voteResult' ? (latest?.outs.length ? names(latest.outs) + ' left the train.' : 'Nobody left the train.') : '';
     climbHandle.notify(text);
@@ -1948,7 +1956,7 @@
       el('p', { class: 'revote-countdown' }, 'Re-vote begins in ', txt('span', 'countdown', ''), ' seconds.'));
   }
   function syncRevoteNotice() {
-    if (state?.phase !== 'revoteInfo' || state.paused) return;
+    if (state?.openFloor || state?.phase !== 'revoteInfo' || state.paused) return;
     const key = [state.code,state.match,state.round].join(':'); if (revoteNoticeKey === key) return;
     revoteNoticeKey = key;
     const d = dialog('The vote is tied.', revoteInfoCard()); d.classList.add('revote-dialog'); d.dataset.turn = fence();
@@ -2023,7 +2031,7 @@
     at(3800, () => overlay.remove());
   }
   function syncPrivateResult() {
-    if (!state || state.paused || !['night','gathering','morning'].includes(state.phase)) return;
+    if (!state || state.paused || (state.openFloor && state.phase==='gathering') || !['night','gathering','morning'].includes(state.phase)) return;
     const result = currentPrivateResult(); if (!result) return;
     const key = resultKey(result);
     if (key === privateResultKey) return;
@@ -2101,7 +2109,7 @@
     if(!mode&&state.corridor&&['passenger','speaker','careful','trainee'].includes(me.role))mode='passenger';
     walk.sync({state,mode,key:fence()+':'+state.nightRole,lang:i18n.lang,calm:!motionOK,busy,error});
   }
-  landscapeNight.addEventListener('change',syncWalk);
+  landscapeNight.addEventListener('change',()=>state?.phase==='lobby'?render():syncWalk());
   function render() {
     const active = document.activeElement, focusId = active?.id, focusKey = active?.dataset.focus, cursor = active?.selectionStart;
     const detailStates = new Map([...root.querySelectorAll('details[data-details]')].map(n => [n.dataset.details, n.open]));
@@ -2111,6 +2119,7 @@
       const step = [state.code,state.match,state.round,state.phase,state.nightRole,state.nightPhase,state.speakerId].join(':');
       if (step !== draftStep) { draftStep = step; speechDraft = ''; whisperDraft = ''; }
     }
+    floor.sync(state,seat,busy,error,connected);
     voice.sync(state, seat);
     bridgeBoarding();
     const playing = !!state && !!seat && state.phase !== 'lobby';
@@ -2131,7 +2140,7 @@
     syncElimination();
     // Pins stay open while speakers change, and close when the lounge ends.
     if (!state?.pinsOpen) document.querySelectorAll('dialog.tone-pin[open]').forEach(d => d.close());
-    if (state?.phase === 'voteResult') requestAnimationFrame(flyVotes);
+    if (state?.phase === 'voteResult' && !state.openFloor) requestAnimationFrame(flyVotes);
     letters.sync(state?.me?.observer ? null : state, state?.me?.observer ? null : seat);
     mapFab.hidden = !(seat && state && !['lobby', 'briefing', 'boarding'].includes(state.phase) && state.players.some(p => p.seat));
     rolesFab.hidden = !(seat && state && state.phase !== 'lobby' && state.mix?.length);
@@ -2165,6 +2174,7 @@
     tick();
   }
   function tick() {
+    floor.sync(state,seat,busy,error,connected);
     voice.sync(state, seat);
     soundtrack.sync(state, !!seat, boardingVideo);
     syncBoardingVideo();

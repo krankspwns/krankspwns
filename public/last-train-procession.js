@@ -1,0 +1,255 @@
+import * as T from '/vendor/three-0.170.0.module.min.js';
+import { character } from './avatars3d/studio.js';
+
+// Timeline is relative to the room clock, including for a late join or reload.
+export function procession(canvas, state, out, elapsed) {
+  const renderer = new T.WebGLRenderer({ canvas, antialias: true });
+  const scene = new T.Scene(),
+    camera = new T.PerspectiveCamera(40, 1, 0.05, 65);
+  scene.background = new T.Color(0x35577b);
+  scene.fog = new T.FogExp2(0x354760, out ? 0.022 : 0.05);
+  scene.add(new T.HemisphereLight(0xfff7ed, 0xffdacb, 1.65));
+  const sun = new T.DirectionalLight(0xffe1ad, 2.1);
+  sun.position.set(-4, 6, 5);
+  scene.add(sun);
+  const cyan = new T.DirectionalLight(0x8fdfff, 1.4);
+  cyan.position.set(2, 4, -4);
+  scene.add(cyan);
+  const gold = 0xd5a65e,
+    teal = 0x143e48,
+    wood = 0x49252a,
+    ink = 0x101c2d,
+    cream = 0xffdf91;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const boxGeometry = new T.BoxGeometry(),
+    materials = new Map();
+  function mat(color) {
+    if (!materials.has(color))
+      materials.set(
+        color,
+        new T.MeshStandardMaterial({
+          color,
+          roughness: 0.55,
+          metalness: color === gold ? 0.45 : 0.08,
+          emissive: color === cream ? 0xffb73a : 0,
+        }),
+      );
+    return materials.get(color);
+  }
+  function box(x, y, z, w, h, d, color, parent = scene) {
+    const m = new T.Mesh(boxGeometry, mat(color));
+    m.scale.set(w, h, d);
+    m.position.set(x, y, z);
+    parent.add(m);
+    return m;
+  }
+  function group(x, y, z) {
+    const g = new T.Group();
+    g.position.set(x, y, z);
+    scene.add(g);
+    return g;
+  }
+  const ease = (t, a, b) => T.MathUtils.smoothstep(t, a, b);
+  const shutters = [],
+    cabins = [],
+    trees = [],
+    walkers = [];
+  let dead = false,
+    frame,
+    last = 0;
+  box(0, -0.14, out ? 7 : 0, 20, 0.22, out ? 16 : 30, wood);
+  box(0, 0, out ? 7 : 0, out ? 16 : 3, 0.03, out ? 16 : 29, 0x77243a);
+  if (out) {
+    // A vestibule with two brass-framed sliding doors and a moving mountain pass beyond.
+    for (const side of [-1, 1]) {
+      box(side * 6, 2, -1, 9, 5, 0.3, teal);
+      for (let j = 0; j < 5; j++) {
+        const x = side * (2.9 + j * 2.65);
+        box(x, 2, -0.8, 2.35, 2.4, 0.15, gold);
+        box(x, 2, -0.69, 2.2, 2.25, 0.16, 0x214764);
+        box(x, 1.93, -0.57, 2.23, 0.065, 0.08, gold);
+        box(x, 0.43, -0.68, 2.38, 0.7, 0.22, wood);
+      }
+      box(side * 1.57, 1.8, -0.8, 0.17, 3.8, 0.45, gold);
+      box(side * 1.91, 2, -0.45, 0.12, 1.45, 0.18, cream);
+      const door = group(side * 0.75, 0, -1);
+      const panel = box(0, 1.75, 0, 1.5, 3.5, 0.15, 0x254758, door);
+      box(0, 2.3, 0.1, 1.07, 1.32, 0.1, gold, door);
+      box(0, 2.3, 0.17, 0.96, 1.2, 0.08, ink, door);
+      box(-side * 0.68, 1.75, 0.12, 0.055, 3.5, 0.06, gold, door);
+      box(-side * 0.43, 1.18, 0.2, 0.07, 0.48, 0.14, cream, door);
+      shutters.push({ door, panel, side });
+    }
+    box(0, 3.98, -1, 4, 1, 0.4, wood);
+    box(0, 3.51, -0.72, 3.33, 0.09, 0.1, gold);
+    box(0, 0, -0.48, 3, 0.06, 0.65, gold);
+    box(0, -2, -8, 21, 0.6, 14, 0x1a374b);
+    for (let i = 0; i < 18; i++) {
+      const m = new T.Mesh(new T.ConeGeometry(1.4, 4.6, 8), mat(i % 2 ? 0x244d55 : 0x112c40));
+      m.position.set(i, 1, -6 - (i % 4));
+      scene.add(m);
+      trees.push(m);
+    }
+  } else {
+    box(0, 3.85, -5, 8, 0.2, 22, ink);
+    box(0, 2, -13, 8, 5, 0.2, teal);
+    for (const side of [-1, 1]) {
+      box(side * 1.45, 0.03, -4, 0.06, 0.02, 20, gold);
+      box(side * 2.55, 1.9, -7, 0.2, 4, 17, teal);
+      for (let j = 0; j < 6; j++) {
+        const z = 0.2 - j * 2.1;
+        box(side * 2.4, 1.5, z, 0.14, 3, 1.62, gold);
+        box(side * 2.3, 1.45, z, 0.13, 2.9, 1.5, ink);
+        const door = group(side * 2.18, 0, z);
+        box(0, 1.45, 0, 0.11, 2.9, 1.48, wood, door);
+        box(-side * 0.08, 1.9, 0, 0.06, 1.18, 1.1, gold, door);
+        box(-side * 0.13, 1.9, 0, 0.05, 1.08, 1, teal, door);
+        box(-side * 0.17, 1, -0.5, 0.12, 0.1, 0.28, cream, door);
+        box(side * 2.16, 2.3, z + 0.9, 0.16, 0.68, 0.16, cream);
+        cabins.push({ door, z });
+      }
+      for (let j = 0; j < 3; j++) {
+        const x = side * (3.65 + j * 2.7);
+        box(x, 1.9, 1.35, 2.75, 4, 0.2, teal);
+        box(x, 2.25, 1.54, 2.4, 2, 0.12, gold);
+        box(x, 2.25, 1.63, 2.24, 1.85, 0.1, 0x385675);
+        box(x, 2.25, 1.73, 0.07, 1.85, 0.1, gold);
+        box(x, 0.55, 1.8, 2.7, 1.1, 0.5, wood);
+        box(x, 0.4, 2.2, 2.7, 0.3, 0.9, 0x93334a);
+      }
+    }
+    const table = group(0, 0.42, 5.3);
+    for (const [h, r, c] of [
+      [0, 1.65, wood],
+      [0.11, 1.68, gold],
+      [0.14, 1.58, teal],
+    ]) {
+      const top = new T.Mesh(new T.CylinderGeometry(r, r, 0.18, 48), mat(c));
+      top.position.y = h;
+      top.scale.x = 1.65;
+      table.add(top);
+    }
+  }
+  function dispose(root) {
+    root.traverse((o) => {
+      o.geometry?.dispose();
+      o.material?.map?.dispose();
+      o.material?.dispose();
+    });
+  }
+  const people = state.players.filter((p) => (out ? p.id === out : p.alive));
+  const order = [...people].sort((a, b) => Number(b.id === state.meId) - Number(a.id === state.meId));
+  for (const p of order) {
+    const i = people.indexOf(p),
+      seat = (p.id === state.meId ? state.fromSeat : p.seat) || p.seat;
+    const actor = group(0, 0, 0);
+    const shadow = new T.Mesh(
+      new T.CircleGeometry(0.45, 20),
+      new T.MeshBasicMaterial({ color: 0x080910, transparent: true, opacity: 0.45 }),
+    );
+    shadow.rotation.x = -Math.PI / 2;
+    shadow.position.y = 0.045;
+    actor.add(shadow);
+    const rig = group(0, out ? 0.9 : 0, 0);
+    actor.add(rig);
+    const w = { actor, rig, shadow, i, seat, own: p.id === state.meId };
+    walkers.push(w);
+    character(p.look?.av || 'fox', p.look?.acc)
+      .catch(() => character('cat'))
+      .then((model) => {
+        if (dead) {
+          dispose(model.scene);
+          return;
+        }
+        const bounds = new T.Box3().setFromObject(model.scene, true),
+          scale = (out ? 1.8 : 1.35) / (bounds.max.y - bounds.min.y);
+        model.scene.scale.setScalar(scale);
+        model.scene.position.y = -bounds.min.y * scale + 0.04 - (out ? 0.9 : 0);
+        rig.add(model.scene);
+        w.mixer = model.mixer;
+        for (const clip of model.animations)
+          if (['Walk', 'Idle'].includes(clip.name)) w[clip.name] = model.mixer.clipAction(clip).play();
+      })
+      .catch(() => {});
+  }
+  function draw(now) {
+    frame = requestAnimationFrame(draw);
+    if (document.hidden || now - last < (reduced ? 100 : 30)) return;
+    const dt = Math.min(0.12, (now - last) / 1000);
+    last = now;
+    const width = canvas.clientWidth,
+      height = canvas.clientHeight;
+    if (!width || !height) return;
+    const factor = Math.min(1.5, devicePixelRatio, 1250 / width);
+    if (canvas.width !== Math.floor(width * factor) || canvas.height !== Math.floor(height * factor))
+      renderer.setSize(width * factor, height * factor, false);
+    const t = elapsed(),
+      aspect = width / height;
+    camera.aspect = aspect;
+    camera.updateProjectionMatrix();
+    if (out) {
+      const open = ease(t, 2, 3.2) - ease(t, 5.6, 6.94);
+      const team = canvas.closest('dialog')?.dataset.team;
+      const push = reduced ? 0 : ease(t, 1.5, 4.6);
+      sun.intensity = team ? 2.7 : 2.1;
+      for (const { door, panel, side } of shutters) {
+        door.position.x = side * (0.75 + open * 1.45);
+        if (team) panel.material = mat(team === 'bad' ? 0xcf1832 : 0x0bbe75);
+      }
+      for (const [i, m] of trees.entries()) m.position.x = ((i * 2.5 + (reduced ? 0 : t * 12)) % 24) - 12;
+      camera.position.set(0, 1.95, Math.max(5.8 - push * 0.8, 4 / aspect));
+      camera.lookAt(0, 1.65, -0.6);
+    } else {
+      for (const { door, z } of cabins) door.position.z = z + 1.46 * (ease(t, 0.25, 1.25) - ease(t, 2.9, 4));
+      const pan = reduced ? 1 : ease(t, 0.6, 6);
+      camera.position.set(0, 2.15 + pan * 2.65, 5.6 + pan * 6.2 + Math.max(0, 5 / aspect - 3));
+      camera.lookAt(0, 0.8 - pan * 0.35, -3 + pan * 7.9);
+    }
+    for (const w of walkers) {
+      const { actor, rig, shadow, i, seat, own } = w;
+      let walking = false;
+      if (out) {
+        const walk = ease(t, 0.75, 3.9),
+          fly = T.MathUtils.clamp((t - 4.16) / 1.5, 0, 1);
+        walking = !reduced && walk < 1 && walk > 0;
+        actor.position.set(
+          reduced ? 0 : -Math.min(3.5, aspect * 1.45) * (1 - walk),
+          0,
+          0.76 - 0.9 * walk - fly * 5,
+        );
+        rig.rotation.y = reduced ? 0 : 1.56 * (1 - ease(t, 3, 4)) + Math.PI * ease(t, 4, 4.5);
+        rig.position.y = 0.9 + (reduced ? 0 : fly * (5.4 - 6.6 * fly));
+        rig.rotation.z = reduced ? 0 : -fly * 3.4;
+        shadow.visible = !fly;
+        actor.visible = t < 5.56 && (!reduced || !fly);
+      } else {
+        const side = seat % 2 ? -1 : 1,
+          z = 0.2 - Math.floor((seat - 1) / 2) * 2.1;
+        const u = reduced || (own && state.inAisle) ? 1 : ease(t, own ? 0.65 : 0.85 + i * 0.06, 2.3 + i * 0.06);
+        const v = reduced ? 1 : ease(t, 1.7 + i * 0.06, 5.1 + Math.floor(seat / 2) * 0.41);
+        const a = (i - (people.length - 1) / 2) * Math.min(0.62, 4.75 / people.length);
+        const x = side * (2.95 - 2.33 * u),
+          endX = 3.38 * Math.sin(a),
+          endZ = 5.3 - 2.46 * Math.cos(a);
+        const spread = ease(v, 0.59, 1);
+        actor.position.set(T.MathUtils.lerp(x, endX, spread), 0, T.MathUtils.lerp(z, endZ, v));
+        rig.rotation.y = -side * 1.57 * (1 - u) - a * 0.67 * spread;
+        walking = !reduced && u > 0 && v < 1;
+      }
+      if (w.mixer) {
+        w.Walk.weight = walking ? 1 : 0;
+        w.Idle.weight = 1 - w.Walk.weight;
+        w.mixer.update(dt * (walking ? 1.4 : 1));
+      }
+    }
+    renderer.render(scene, camera);
+  }
+  frame = requestAnimationFrame(draw);
+  return () => {
+    dead = true;
+    cancelAnimationFrame(frame);
+    dispose(scene);
+    renderer.dispose();
+    renderer.forceContextLoss();
+  };
+}

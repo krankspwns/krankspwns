@@ -2693,3 +2693,70 @@ button.lt-enter-walk{display:block;margin:6px auto 12px;touch-action:manipulatio
 .lt-radio.attaching em::after{content:"";height:3px;background:#e9b867;position:absolute;bottom:0;left:0;width:100%;transform-origin:left;animation:lt-dial var(--attach-left) linear}
 .lt-walk .lt-radio.attaching{width:min(225px,36vw);align-self:start}
 .night-panels .lt-radio canvas{display:block;width:100%;aspect-ratio:1.85}
+
+/* Observation lounge. The roster scrolls independently of the chat and ballot. */
+.train-floor[open]{
+  --brass:#f3ce89;
+  position:fixed;inset:0;margin:auto;width:min(1120px,calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)));
+  height:min(680px,calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
+  max-width:none;max-height:none;display:flex;flex-direction:column;overflow:hidden;
+  padding:clamp(8px,2vh,20px);color:#f9f2dd;border:1px solid #d5ab6d;border-radius:20px;
+  background:radial-gradient(ellipse at 50% 0,#214751,transparent 72%),linear-gradient(#142834,#101623);
+  box-shadow:inset 0 0 0 4px #09141d,inset 0 0 0 5px #c99b6244,0 18px 65px #0009;
+}
+.train-floor::backdrop{background:#030813dc;backdrop-filter:blur(5px)}
+.train-floor .floor-top,.floor-compose,.floor-controls,.floor-minutes>div{display:flex;align-items:center;gap:8px}
+.floor-top{padding:0 5px 7px;border-bottom:1px solid #e6c98a33}
+.floor-top h2{font-size:clamp(15px,3.8vh,24px);line-height:1.15;margin:0 auto 0 0;letter-spacing:-.02em;color:#ffe5af}
+.floor-top time{font:700 18px/1.3 Inter,sans-serif;font-variant-numeric:tabular-nums;color:var(--brass)}
+.train-floor button,.floor-minutes button{border-radius:12px;border:1px solid #b8c9d548;background:#ffffff0c;color:#f3f6f7;min-height:40px;width:auto;padding:7px 13px;font:650 14px/1.1 Inter,sans-serif;touch-action:manipulation}
+.train-floor button:disabled{opacity:.7}
+.train-floor button[aria-pressed=true],.floor-minutes button[aria-pressed=true]{border-color:#ffcf83;background:#80593366;color:#ffdf9c;box-shadow:inset 0 0 14px #ffcd6b22}
+.train-floor .floor-close,.train-floor .walk-notes{width:40px;height:40px;padding:0;font-size:22px;display:grid;place-items:center}
+.floor-content{display:flex;flex:1;min-height:0;flex-direction:column;gap:6px;padding-top:6px;position:relative}
+.floor-roster{display:flex;align-items:stretch;gap:4px;overflow-x:auto;flex:none;padding:2px;justify-content:safe center;scrollbar-width:thin}
+.train-floor .floor-roster>button,.floor-roster>.floor-person{flex:0 0 clamp(65px,calc(100% / var(--tiles) - 5px),110px);min-width:0;padding:5px 2px}
+.floor-person{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px;font-weight:650}
+.floor-person span:not(.portrait){max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.floor-person .floor-face{width:clamp(33px,10vh,62px)!important;height:clamp(33px,10vh,62px)!important;flex:none;border-radius:50%;border:1px solid #e9bd73}
+.floor-person small,.floor-total{color:#ffcf88;font-weight:750;font-size:11px}
+.floor-feed{flex:1;overflow-y:auto;overscroll-behavior:contain;background:#040b1980;padding:7px 12px;border-radius:12px;font-size:14px;text-align:left}
+.floor-feed p{margin:4px 0;color:#f6f3ed;overflow-wrap:anywhere}
+.floor-feed b{color:#87e6cc;margin-right:6px}
+.floor-compose input{flex:1;min-width:0;font-size:16px;margin:0;background:#0c1725;border:1px solid #c9d4d548;color:white;padding:9px;border-radius:11px}
+.train-floor .floor-end{margin-left:auto;background:#28517a}
+.train-floor .floor-seal,.floor-compose button{background:linear-gradient(120deg,#ffd887,#deaf66);color:#201827;font-weight:800}
+.floor-controls{overflow-x:auto;flex:none}
+.floor-controls button{flex:none}
+.floor-notice:not(:empty){position:absolute;z-index:2;top:50%;left:50%;transform:translate(-50%,-50%);padding:12px 18px;border-radius:14px;color:#ffe0a6;background:#171a29f7;border:1px solid #f7c479;pointer-events:none}
+.train-floor.voting{height:fit-content;max-height:95dvh;overflow-y:auto}
+.voting .floor-content{align-items:center;gap:14px;padding:14px 0}
+.voting .floor-roster{width:100%}
+.train-floor .floor-content canvas{display:block;flex:1;min-height:0;width:100%;border-radius:12px;background:#10202d}
+.floor-caption{color:var(--brass);font-weight:750;font-size:clamp(15px,4vh,24px);text-align:center;margin:auto}
+.train-floor[data-team=good] .floor-caption{color:#77ffc5}
+.train-floor[data-team=bad] .floor-caption{color:#ff9087}
+.floor-minutes{padding:12px;border-radius:16px;background:#0c1725;text-align:center}
+.floor-minutes>div{justify-content:center}
+.floor-minutes button{flex:1;padding:7px 3px}
+.floor-minutes p{font-size:13px;margin:8px 0 0}
+@media(max-height:410px){
+  .train-floor[open]{height:calc(100dvh - 8px)}
+  .train-floor.voting{height:fit-content}
+  .floor-top{padding-bottom:2px}
+  .floor-content{gap:3px;padding-top:2px}
+  .train-floor .floor-roster>button,.floor-roster>.floor-person{padding:2px}
+  .floor-person{gap:1px}
+}
+@media(max-width:500px){
+  .floor-controls button{font-size:12px;padding:6px}
+  .floor-top{gap:4px}
+}
+.train-floor.morning{width:min(560px,94vw);height:fit-content;max-height:95dvh}
+.train-floor.morning .floor-content{overflow-y:auto}
+.floor-face>.pf-av{width:100%!important;height:100%!important;display:block}
+.floor-minutes h3{margin:0 0 10px;font-size:18px}
+
+.floor-fallback{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:center;flex:1;background:#142f3c;border-radius:14px}
+[data-team=good] .floor-fallback{background:#14563d}
+[data-team=bad] .floor-fallback{background:#762d38}

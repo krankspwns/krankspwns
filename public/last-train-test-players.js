@@ -88,6 +88,10 @@
           }
         }
       }
+      if (phase === 'discussion' && view.openFloor && view.canTalk && !view.messages.some(m => m.id === view.meId)) {
+        await request(bot, 'loungeChat', view, { text: window.trainTestStrategy.statement(bot, view) });
+        return;
+      }
       if (phase === 'discussion' && view.speakerId === view.meId) {
         if (!view.speeches.some(s => s.round === view.round && s.id === view.meId)) {
           await request(bot, 'speak', view, { text: window.trainTestStrategy.statement(bot, view) });

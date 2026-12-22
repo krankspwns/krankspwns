@@ -367,3 +367,82 @@ test('passengers can walk through all fifteen spots and supporting saboteurs vot
     expect(voter.errors).toEqual([]);
   }finally{await b.close();}
 });
+
+test('open lounge votes on time, chats, pins and waits for the sealed ballot',async({browser},info)=>{
+  test.setTimeout(120000);
+  const b=await setup(browser);
+  try{
+    const room=b.room;room.openFloor=true;
+    while(room.phase==='night')rules.advance(room);
+    await store.save(room);
+    const rider=await b.open('passenger',844),page=rider.page;
+    const panel=page.locator('.train-floor[open]');
+    await page.setViewportSize({width:844,height:390});
+    await page.emulateMedia({reducedMotion:'no-preference'});
+    await expect(panel.locator('canvas')).toBeVisible();
+    await page.waitForTimeout(2500);
+    const shot=slug=>page.screenshot({path:info.outputPath(slug+'.png')});
+    await shot('arrival');
+    const expire=async()=>{const r=await store.load(room.code);r.deadline=Date.now()-1;await store.save(r)};
+    await expect(page.locator('.floor-minutes')).toBeVisible();
+    await page.locator('.floor-minutes button').first().click();
+    await expect(page.locator('.floor-minutes button').first()).toHaveAttribute('aria-pressed','true');
+    await shot('minutes');
+    await expire();
+    await expect(panel.locator('input')).toBeVisible();
+    const friend=await b.open('inspector');
+    const other=friend.page.locator('.train-floor[open]');
+    await expect(other.locator('.floor-end')).toBeHidden();
+    await panel.locator('input').fill('Check cabin 7');
+    await panel.getByText('Send',{exact:true}).click();
+    await expect(other.locator('.floor-feed')).toContainText('Check cabin 7');
+    await panel.locator('.floor-roster button:enabled').first().click();
+    await expect(panel.locator('[aria-pressed=true]')).toHaveCount(1);
+    await shot('open');
+    await friend.page.screenshot({path:info.outputPath('open-portrait.png')});
+    if(process.env.TRAIN_RTC){
+      for(const client of [page,friend.page]){
+        await client.context().grantPermissions(['microphone']);
+        await client.getByText('Join voice',{exact:true}).click();
+      }
+      for(const view of [panel,other])await expect(view.locator('.floor-controls')).toContainText('Mute · 1',{timeout:18000});
+      for(const view of [panel,other]){
+        await expect.poll(()=>view.locator('audio').evaluate(a=>!a.paused && a.currentTime>0 && a.srcObject.getAudioTracks()[0].readyState==='live')).toBe(true);
+      }
+      await shot('voice');
+      await panel.getByText('Mute · 1',{exact:true}).click();
+      await expect(panel.locator('.floor-controls')).toContainText('Unmute');
+
+    }
+    for(const n of [90,60,30]){
+      const r=await store.load(room.code);r.deadline=Date.now()+n*1000;await store.save(r);
+      await expect(panel.locator('.floor-notice')).toHaveText(n+' seconds left');
+    }
+    await panel.locator('.floor-end').click();
+    await expect(panel.locator('.floor-seal')).toBeVisible();
+    await expect(page.locator('.floor-controls audio')).toHaveCount(0);
+    await panel.locator('[data-pick="'+friend.person.id+'"]').click();
+    await panel.locator('.floor-seal').click();
+    await expect(panel.locator('.floor-seal')).toContainText('sealed');
+    await shot('ballot');
+    await expect(other.locator('.floor-total')).toHaveCount(0);
+    await expire();
+    await expect(panel.locator('.floor-total')).toContainText(['1']);
+    await page.waitForTimeout(1800);await shot('eject');
+    await page.waitForTimeout(1000);await shot('flight');
+    await expect(panel).toHaveAttribute('data-team','good');
+    await shot('green');
+    await friend.page.close();
+    const red=await store.load(room.code);
+    rules.beginNight(red);rules.advance(red);
+    while(red.phase==='night')rules.advance(red);
+    rules.advance(red);rules.advance(red);rules.advance(red);
+    const suspect=red.players.find(p=>p.role==='saboteur');
+    rules.vote(red,red.players[0],{targetId:suspect.id});
+    rules.advance(red);red.deadline-=5700;await store.save(red);
+    await expect(panel).toHaveAttribute('data-team','bad');
+    await page.waitForTimeout(400);
+    await shot('red');
+    expect([...rider.errors,...friend.errors]).toEqual([]);
+  } finally{await b.close()}
+});

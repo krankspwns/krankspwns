@@ -17,6 +17,11 @@ const recovery = (room, p) => crypto.createHmac('sha256', p.tokenHash).update('l
 function player(name) { const tok = secret(); return { p: { id: crypto.randomUUID(), name, tokenHash: hash(tok) }, tok }; }
 function view(room, me) {
   const result = rules.view(room, me);
+  if (result.calls?.[me.id] && process.env.LAST_TRAIN_TURN_URL && process.env.LAST_TRAIN_TURN_SECRET) {
+    const username = (Math.floor(Date.now()/1000)+600) + ':' + me.id;
+    result.turn = { urls: process.env.LAST_TRAIN_TURN_URL, username,
+      credential: crypto.createHmac('sha1',process.env.LAST_TRAIN_TURN_SECRET).update(username).digest('base64') };
+  }
   result.me.recoveryCode = recovery(room, me);
   // Only the equipped model and accessory are public. No inventory or account identifiers.
   for (const p of result.players) {
@@ -53,7 +58,7 @@ async function commit(room) {
 const save = async (room) => { await commit(room); await store.save(room); };
 async function execute(req, body) {
   const action = req.method === 'GET' ? (body.voice ? 'voice' : 'state') : body.action;
-  need(['corridor','voice', 'beginVoice', 'speakVoice', 'addBot', 'removeBot', 'switchGame', 'state', 'create', 'join', 'settings', 'shuffleRoles', 'start', 'ready', 'night', 'medicine', 'advance', 'speak', 'finishSpeech', 'whisper', 'letter', 'dismissLetters', 'vote', 'pause', 'resume', 'leave', 'emote', 'buy', 'wear', 'throw', 'suspect', 'listen', 'earnFlip', 'sharpen', 'ghostClimb', 'ghostReveal', 'lastWords', 'ghostGuess', 'restart', 'kick', 'ghostWhisper', 'bet'].includes(action), 400, 'Unknown choice. Please reload.');
+  need(['minutes','loungeChat','call','endFloor','corridor','voice', 'beginVoice', 'speakVoice', 'addBot', 'removeBot', 'switchGame', 'state', 'create', 'join', 'settings', 'shuffleRoles', 'start', 'ready', 'night', 'medicine', 'advance', 'speak', 'finishSpeech', 'whisper', 'letter', 'dismissLetters', 'vote', 'pause', 'resume', 'leave', 'emote', 'buy', 'wear', 'throw', 'suspect', 'listen', 'earnFlip', 'sharpen', 'ghostClimb', 'ghostReveal', 'lastWords', 'ghostGuess', 'restart', 'kick', 'ghostWhisper', 'bet'].includes(action), 400, 'Unknown choice. Please reload.');
   if (action === 'create') {
     const name = cleanName(body.name); need(name, 400, 'Enter your name.');
     let code;
@@ -115,7 +120,8 @@ async function execute(req, body) {
   need(!(room.kicked || []).includes(body.pid), 410, 'The host removed you from this room.');
   const me = room.players.find(p => p.id === body.pid) || (room.observers || []).find(p => p.id === body.pid);
   need(me && body.tok && equal(me.tokenHash, hash(body.tok)), 401, 'Use your private rejoin code to return to the game.');
-  const fingerprint = hash(JSON.stringify([action, body.match, body.round, body.step, body.power, body.targetId, body.attackId, body.doubled, body.extra, body.blocker, body.discussion, body.text, body.roles, body.letterIds, body.ids, body.to, body.events, body.observers, body.autoShuffle, body.footsteps, body.e, body.kind, body.key, body.item, body.frame, body.voiceId, body.mimeType, body.durationMs, body.word, body.aboutId, body.stake, body.quick, ...(action === 'corridor' ? [body.op,body.dir] : []),body.audioData ? hash(body.audioData) : null]));
+  const fingerprint = hash(JSON.stringify([action, ...(action==='call' ? [body.op,body.session,body.peer,body.description] : []),
+    ...(action==='minutes' ? [body.minutes] : []), ...(body.openFloor===undefined ? [] : [body.openFloor]), body.match, body.round, body.step, body.power, body.targetId, body.attackId, body.doubled, body.extra, body.blocker, body.discussion, body.text, body.roles, body.letterIds, body.ids, body.to, body.events, body.observers, body.autoShuffle, body.footsteps, body.e, body.kind, body.key, body.item, body.frame, body.voiceId, body.mimeType, body.durationMs, body.word, body.aboutId, body.stake, body.quick, ...(action === 'corridor' ? [body.op,body.dir] : []),body.audioData ? hash(body.audioData) : null]));
   const receipt = (room.receipts || []).find(r => r.pid === me.id && r.id === body.requestId);
   if (action !== 'state' && receipt) { need(receipt.fingerprint === fingerprint, 409, 'That request was already used. Reload the game.'); return view(room, me); }
   need(!me.kicked, 410, 'The host removed you from this room.');
@@ -123,7 +129,7 @@ async function execute(req, body) {
     return {version:room.version,step:room.step,corridor:rules.corridorView(room,me)};
   const lookChanged = action!=='corridor' && await hydrate(room, me);
   need(!me.departed || ['state', 'voice', 'dismissLetters', 'wear', 'buy'].includes(action), 403, 'Use your rejoin code to come back.');
-  need(!me.observer || ['state', 'voice', 'emote', 'leave', 'bet'].includes(action) || action === 'restart' && body.to === 'lobby' && room.hostId === me.id && !present(room).some(p => !p.bot), 403, 'Observers watch this journey. You take a seat when the next journey starts.');
+  need(!me.observer || ['endFloor', 'state', 'voice', 'emote', 'leave', 'bet'].includes(action) || action === 'restart' && body.to === 'lobby' && room.hostId === me.id && !present(room).some(p => !p.bot), 403, 'Observers watch this journey. You take a seat when the next journey starts.');
   let changed = rules.timed(room);
   changed=bots.tick(room)||changed;
   if (action === 'voice') {
@@ -154,14 +160,19 @@ async function execute(req, body) {
     const roles = body.roles === undefined ? room.settings.roles || null : body.roles === null ? null : rules.validateLoadout(present(room).length, body.roles);
     // A mix the host picks or shuffles is kept for the next journey, even with auto shuffle on.
     const mixPicked = roles !== null && (JSON.stringify(roles) !== JSON.stringify(room.settings.roles || null) || !!room.settings.mixPicked);
-    room.settings = { mixPicked, extra: body.extra, blocker: body.blocker, discussion: body.discussion, speakSeconds, roles, events: body.events === undefined ? room.settings.events !== false : !!body.events, observers: body.observers === undefined ? room.settings.observers !== false : !!body.observers, autoShuffle: body.autoShuffle === undefined ? !!room.settings.autoShuffle : !!body.autoShuffle, footsteps: body.footsteps === undefined ? room.settings.footsteps !== false : !!body.footsteps, quick: body.quick === undefined ? !!room.settings.quick : !!body.quick };
+    room.settings = { openFloor: typeof body.openFloor === 'boolean' ? body.openFloor : room.settings.openFloor, mixPicked, extra: body.extra, blocker: body.blocker, discussion: body.discussion, speakSeconds, roles, events: body.events === undefined ? room.settings.events !== false : !!body.events, observers: body.observers === undefined ? room.settings.observers !== false : !!body.observers, autoShuffle: body.autoShuffle === undefined ? !!room.settings.autoShuffle : !!body.autoShuffle, footsteps: body.footsteps === undefined ? room.settings.footsteps !== false : !!body.footsteps, quick: body.quick === undefined ? !!room.settings.quick : !!body.quick };
   }
   if (action === 'shuffleRoles') { host(); need(['lobby','finished'].includes(room.phase), 409, 'Shuffle roles before the journey starts.'); room.settings.roles = rules.randomLoadout(present(room).length); room.settings.mixPicked = true; }
-  if (action === 'start') { host(); need(['lobby', 'finished'].includes(room.phase), 409, 'A game is already running.'); rules.start(room); }
+  if (action === 'start') { host(); need(['lobby', 'finished'].includes(room.phase), 409, 'A game is already running.'); room.openFloor = room.settings.openFloor ?? (body.openFloor === true); rules.start(room); }
   if (action === 'ready') {
     need(room.phase === 'briefing' && me.alive, 409, 'You cannot use Ready now.');
     room.ready[me.id] = true;
     if (rules.alive(room).filter(p => !p.departed).every(p => room.ready[p.id])) rules.board(room);
+  }
+  if (['minutes','loungeChat','call'].includes(action)) rules.floorAction(room,me,body);
+  if (action === 'endFloor') {
+    host(); need(room.openFloor && room.phase === 'discussion',409,'Discussion has ended.');
+    rules.beginVote(room);
   }
   if (action === 'corridor') rules.corridor(room,me,body);
   if (action === 'night') rules.submitNight(room, me, body);
@@ -193,10 +204,11 @@ async function execute(req, body) {
   if (action === 'bet') rules.bet(room, me, { targetId: body.targetId ? String(body.targetId) : null, stake: body.stake });
   if (action === 'restart') { host(); need(room.phase !== 'lobby', 409, 'There is no journey to restart.'); need(['lobby', 'deal'].includes(body.to), 400, 'Choose how to restart.'); rules.restart(room, body.to); }
   if (action === 'advance') {
-    host(); need(['morning', 'voteResult'].includes(room.phase), 409, 'Everyone gets their full turn. Wait for this step to finish.'); rules.advance(room);
+    host(); need(!room.openFloor || (room.phase === 'voteResult' && (room.revealed || !room.history.at(-1).outs.length)),409,'Wait for the timer.'); need(['morning', 'voteResult'].includes(room.phase), 409, 'Everyone gets their full turn. Wait for this step to finish.'); rules.advance(room);
   }
   if (action === 'pause') {
     host(); need(!['lobby', 'finished'].includes(room.phase) && !room.paused, 409, 'There is no running timer to pause.');
+    room.rtc = {};
     room.pauseRemaining = room.deadline ? Math.max(0, room.deadline - Date.now()) : null;
     room.deadline = null; room.paused = true; room.step++;
   }
@@ -224,6 +236,7 @@ async function execute(req, body) {
   }
   if (['kick', 'leave'].includes(action)) {
     if (!present(room).some(p => p.id === room.hostId && !p.bot)) room.hostId = present(room).find(p => !p.bot)?.id || (room.observers || []).find(p => !p.departed)?.id || null;
+    if (room.rtc) for (const p of room.players) if (p.departed) delete room.rtc[p.id];
     rules.afterDeparture(room);
   }
   bots.tick(room);

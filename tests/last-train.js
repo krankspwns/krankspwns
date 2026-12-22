@@ -20,6 +20,36 @@ function sharedNightTests() {
   const toMorning = room => { while (room.phase === 'night') r.advance(room); };
   // Anonymous encounters, empty rooms and single-use visits all use real cabin order.
   const patrol=()=>crewRoom(['guard','medic','passenger','inspector','saboteur','blocker']);
+  for(const [picks,duration] of [[[],180],[[2,3,5],210],[[2,2,3],150],[[2,2,2,3],150],[[5],300]]){
+    const room=patrol(),[a,b,c]=room.players;
+    room.openFloor=true;
+    morning(room);
+    const pick=(p,minutes)=>r.floorAction(room,p,{action:'minutes',minutes});
+    rejected(()=>pick(a,1),409);
+    picks.forEach((m,i)=>pick(room.players[i],m));
+    r.advance(room);
+    assert.equal(room.duration,duration);assert.equal(r.speakerId(room),null);
+    r.floorAction(room,a,{action:'loungeChat',text:'What happened?'});
+    assert.equal(r.view(room,b).messages.length,1);
+    const session=uuid(),peer=uuid();
+    r.floorAction(room,a,{action:'call',op:'join',session});
+    r.floorAction(room,b,{action:'call',op:'join',session:peer});
+    r.floorAction(room,a,{action:'call',op:'signal',session,peer,to:b.id,description:{type:'offer',sdp:'m=audio 9'}});
+    assert.equal(r.view(room,b).inbox[a.id].session,session);
+    assert.deepEqual(r.view(room,c).inbox,{});
+    r.advance(room);
+    assert.equal(room.duration,10);
+    assert.deepEqual(room.rtc,{});
+    rejected(()=>r.floorAction(room,a,{action:'loungeChat',text:'too late'}),403);
+    for(const p of room.players)r.vote(room,p,{targetId:c.id});
+    assert.equal(room.phase,'voting');assert(!r.view(room,b).totals);
+    room.deadline=Date.now()-1;r.timed(room);
+    const v=r.view(room,b);
+    assert.equal(v.totals[c.id],6);assert(!v.history.at(-1).outs[0].alignment);
+    assert(!v.players.find(p=>p.id===c.id).alignment);
+    room.deadline-=7100;r.timed(room);
+    assert.equal(r.view(room,b).history.at(-1).outs[0].alignment,'good');
+  }
   const go=(room,who,op,extras={})=>r.corridor(room,who,{op,...extras});
   {
     const room=patrol(),[, ,p,i,b,ally]=room.players;

@@ -80,6 +80,21 @@ Resolve all victims together, then promote a surviving Trainee, check the winner
 
 ## Gathering, speaking and voting
 
+### Open lounge
+
+Select **Open lounge** in the lobby. This is the default when the host starts in landscape. The choice applies to the whole room until the next deal, including portrait clients. Rotating a phone during play does not change the rules.
+
+- **Arrival** lasts nine seconds. The camera follows the living travellers from the cabins to the observation table. Your own view takes account of a patrol still in progress at dawn. Other travellers emerge at their assigned cabins to keep their routes private.
+- **Morning** shows the night result. Living players can pick or change a 2, 3, 4 or 5 minute preference. When morning ends, the server averages submitted choices from living players still aboard, rounding to the nearest 30 seconds with ties rounded up. No choices gives three minutes. A winning night goes to the finale.
+- **Discussion** allows simultaneous text and optional live voice. Tap another traveller to pin or unpin a suspect. Counts are public. The notebook remains private. A silenced traveller can still pin and vote. Eliminated players and observers can read the chat but cannot join voice or send messages. The host can end early. Alerts sound and appear at 90, 60 and 30 seconds. The latest 80 messages are kept for this discussion. Express Stop and Long Tunnel are excluded in this mode.
+- **Voting** gives everyone ten seconds, even if all ballots are in. Choose a portrait or Skip, then confirm. Runoffs also last ten seconds. The existing double vote, Signal Stop and tie rules apply. Totals appear only after the deadline. Sealed Ballots still hides individual choices. The ejected traveller walks to the vestibule and tumbles out. The closed door turns red for BAD or green for GOOD. Their exact role stays hidden. Reduced motion and a non-WebGL fallback are available.
+
+**Voice setup.** Join voice requires HTTPS or localhost and explicit microphone permission. WebRTC sends audio between browsers with a connection per pair. Peers may learn one another’s network addresses. The game API exchanges session descriptions with the addressed participant and does not record audio. Leaving the lounge, hiding the page, pausing or ending discussion stops the microphone. Rejoin manually after returning. Text works independently.
+
+Direct connections use Google STUN. For restricted networks configure server-side `LAST_TRAIN_TURN_URL` (for example `turns:relay.example.com:443?transport=tcp`) and `LAST_TRAIN_TURN_SECRET` matching a TURN REST shared secret. The server issues short-lived credentials only to joined participants. Keep the shared secret off the client. Verify on separate networks and test a full table before relying on voice in a large game. The optional browser integration test uses `TRAIN_RTC=1` with a simulated audio input and a reachable relay.
+
+### Turn-based modes
+
 At night end a 4-second gathering transition brings everyone to the train lounge. A 30-second morning reveal shows who is out and whether they were GOOD or BAD, and the fatal cause: Attacked, Poisoned or Overdose. Multiple fatal causes are shown together. Exact roles remain secret. These causes also appear in the journey log; saved players are not announced as deaths. Private reports are accessible from the owner's role ticket. If the game is over, this proceeds to the winner; otherwise speaking begins automatically.
 
 The host chooses **In person** or **Chat room** before starting:
