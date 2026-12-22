@@ -12,8 +12,7 @@
     const person = id => state.players.find(p => p.id === id);
     const canWrite = p => p && p.id !== state.meId && !p.departed && (['lobby', 'finished'].includes(state.phase) || p.alive === state.me.alive);
     function face(p, cls = '') {
-      const f = node('span', 'portrait portrait-passengers letter-face ' + (p?.frame ? 'has-frame bd-' + p.frame + ' ' : '') + cls), i = p?.avatarIndex || 0;
-      f.style.setProperty('--px', (i % 4 * 100 / 3) + '%'); f.style.setProperty('--py', (Math.floor(i / 4) * 50) + '%'); f.setAttribute('aria-hidden', 'true'); return f;
+      return TRAIN_ART.playerFace(p, 'letter-face ' + cls);
     }
     const when = m => m.match && m.match !== state.match ? 'Earlier journey' : m.round ? 'Night ' + m.round : 'Before departure';
     function conversations() {

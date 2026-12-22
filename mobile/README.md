@@ -3,7 +3,7 @@
 This standalone Expo SDK 58 project displays https://krankspwns.vercel.app/ in a native WebView. No local game server, Vercel secrets or changes to the website are required. It needs internet access.
 
 The app locks to landscape and offers Crown Clash and Last Train. The browser website keeps the full catalogue.
-Expo Go can display its own launcher upright. If the native window stays in portrait, the app rotates the game surface inside the safe area. Hold the phone with the top edge on your left in this mode. To update the native wrapper, stop Metro with Control-C, update this folder and run `bash "Start Game Room.command" --clear`. Check the mobile version in Terminal and scan the new QR.
+Expo Go can display its own launcher upright. If the native window stays in portrait, the app rotates the full game surface. Cutout and home indicator insets are passed to the game so it can keep controls clear while drawing the scene edge to edge. Hold the phone with the top edge on your left in this mode. To update the native wrapper, stop Metro with Control-C, update this folder and run `bash "Start Game Room.command" --clear`. Check the mobile version in Terminal and scan the new QR.
 
 ## Mac Studio and iPhone
 

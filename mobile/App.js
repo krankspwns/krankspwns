@@ -3,14 +3,14 @@ import {
   ActivityIndicator, Alert, AppState, BackHandler, Image, Linking, Platform,
   Pressable, StyleSheet, Text, View,
 } from 'react-native';
-import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import * as NavigationBar from 'expo-navigation-bar';
 import { WebView } from 'react-native-webview';
 import Constants, { ExecutionEnvironment } from 'expo-constants';
 import * as WebBrowser from 'expo-web-browser';
-import { gameFrame } from './landscape';
+import { gameFrame, gameInsets } from './landscape';
 import { home, route, callback, signInRequest, signInLink, signInResult } from './navigation';
 
 // iOS captures a matching scheme in the active ASWebAuthenticationSession.
@@ -31,8 +31,12 @@ function allowNavigation(request) {
   return action === 'game';
 }
 
-function GameRoom() {
+function GameRoom({ insets }) {
   const web = useRef(null);
+  const setInsets = Object.entries(insets).map(([side, value]) =>
+    `document.documentElement?.style.setProperty('--app-${side}', '${value}px');`
+  ).join('') + 'true;';
+  useEffect(() => { web.current?.injectJavaScript(setInsets); }, [setInsets]);
   const canGoBack = useRef(false);
   const authenticating = useRef(false);
 
@@ -104,14 +108,16 @@ function GameRoom() {
           ref={web}
           style={styles.screen}
           source={source}
+          automaticallyAdjustContentInsets={false}
+          contentInsetAdjustmentBehavior="never"
           applicationNameForUserAgent={autoLogin ? 'GameRoomMobile/3' : 'GameRoomMobile/1'}
-          injectedJavaScriptBeforeContentLoaded={autoLogin ? 'window.gameRoomAuth = 3; true;' : undefined}
+          injectedJavaScriptBeforeContentLoaded={(autoLogin ? 'window.gameRoomAuth = 3;' : '') + setInsets}
           onMessage={autoLogin ? onMessage : undefined}
           originWhitelist={['*']}
           onShouldStartLoadWithRequest={allowNavigation}
           onOpenWindow={onOpenWindow}
           onNavigationStateChange={state => { canGoBack.current = state.canGoBack; }}
-          onLoad={() => setPhase('ready')}
+          onLoad={() => { web.current?.injectJavaScript(setInsets); setPhase('ready'); }}
           onError={fail}
           onHttpError={({ nativeEvent }) => {
             if (nativeEvent.url === home) fail();
@@ -162,6 +168,7 @@ function lockLandscape() {
 }
 
 function LandscapeWindow() {
+  const insets = useSafeAreaInsets();
   const [size, setSize] = useState(null);
   const portrait = size && size.height > size.width;
 
@@ -185,15 +192,13 @@ function LandscapeWindow() {
   }
 
   return (
-    <SafeAreaView style={styles.screen}>
-      <View style={styles.screen} onLayout={measure}>
-        {size && (
-          <View style={[styles.frame, gameFrame(size.width, size.height)]}>
-            <GameRoom />
-          </View>
-        )}
-      </View>
-    </SafeAreaView>
+    <View style={styles.screen} onLayout={measure}>
+      {size && (
+        <View style={[styles.frame, gameFrame(size.width, size.height)]}>
+          <GameRoom insets={gameInsets(insets, portrait)} />
+        </View>
+      )}
+    </View>
   );
 }
 

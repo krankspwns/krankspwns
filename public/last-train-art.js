@@ -57,3 +57,15 @@ window.TRAIN_ART.noteTags = [
   ['steps', 'Walk Path', '<g fill="currentColor"><ellipse cx="8" cy="8" rx="3" ry="4"/><ellipse cx="8" cy="15" rx="2.3" ry="2"/><ellipse cx="16.5" cy="11" rx="3" ry="4"/><ellipse cx="16.5" cy="18" rx="2.3" ry="2"/></g>'],
   ['clash', 'Role Clash', '<path d="M5 19 15.5 8.5M15.5 8.5l1-3.5 3.5-1-1 3.5zM19 19 8.5 8.5M8.5 8.5l-1-3.5-3.5-1 1 3.5z" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M4.5 16.5l3 3M19.5 16.5l-3 3" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>'],
 ];
+
+// Keep player identity separate from the illustrated role cards.
+window.TRAIN_ART.playerFace = (p, cls = '') => {
+  const face = document.createElement('span');
+  face.className = 'portrait lt-player-face ' + cls + (p?.frame ? ' has-frame bd-' + p.frame : '');
+  face.setAttribute('aria-hidden', 'true');
+  face.dataset.portraitSet = 'passengers';
+  face.dataset.avatarIndex = p?.avatarIndex ?? Math.max(0, (p?.seat || 1) - 1);
+  const fallback = AvatarArt.free[face.dataset.avatarIndex % AvatarArt.free.length];
+  face.append(Platform.avatar(p?.look?.av || fallback, '', p?.look?.acc || '', 44));
+  return face;
+};

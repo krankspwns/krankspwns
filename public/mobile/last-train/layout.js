@@ -22,7 +22,13 @@
       people.append(actions);
       content.prepend(people);
     }
-    return () => {
+    return (tools, overlay) => {
+      // Share the header on single-screen pages. Longer scenes keep floating tools.
+      const inHeader = ['lobby','briefing','boarding'].includes(phase);
+      root.classList.toggle('full-width', inHeader || !phase || phase === 'home');
+      if (inHeader) {
+        root.querySelector('.lt-spacer').before(tools);
+      } else if (tools.parentNode !== overlay) overlay.append(tools);
       for (const name of ['waiting-panel','roster','team-intros','boarding-board']) {
         const pane = content.querySelector('.'+name+':not(.departure-controls)');
         if (!pane) continue;

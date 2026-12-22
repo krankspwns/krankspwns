@@ -1,6 +1,6 @@
 const { test, expect } = require('@playwright/test');
 
-for (const [width,height] of [[568,320],[740,369],[1024,768]]) {
+for (const [width,height] of [[568,320],[740,369],[852,393],[1024,768]]) {
   test('Last Train app landscape at '+width, async ({browser,baseURL},info) => {
     const context = await browser.newContext({baseURL,viewport:{width,height},userAgent:'GameRoomMobile/3',reducedMotion:'reduce'});
     try {
@@ -10,6 +10,11 @@ for (const [width,height] of [[568,320],[740,369],[1024,768]]) {
         await page.screenshot({path:info.outputPath(name+'.png')});
       };
       await page.goto('/last-train.html');
+      if (width === 852) {
+        await page.evaluate(() => document.documentElement.style.cssText = '--app-left:59px;--app-right:59px;--app-bottom:21px');
+        expect((await page.locator('.home-link').boundingBox()).x).toBeGreaterThanOrEqual(59);
+        expect((await page.locator('#lt-app').boundingBox()).width).toBe(width);
+      }
       await expect(page.locator('.join-go')).toBeInViewport({ratio:0.99});
       await expect(page.locator('.intro')).toBeInViewport();
       await shot('ticket');
@@ -24,7 +29,19 @@ for (const [width,height] of [[568,320],[740,369],[1024,768]]) {
       }
       await expect(start).toBeEnabled();
       await expect(page.getByRole('button',{name:'Open lounge'})).toHaveClass(/selected/);
+      await expect(page.locator('.roster .lt-player-face .pf-av')).toHaveCount(5);
+      await expect(page.locator('.lobby-grid .portrait-passengers,.lobby-grid .portrait-roles,.lobby-grid .portrait-role-additional')).toHaveCount(0);
+      await expect(page.locator('.roster .avatar').last()).toBeInViewport({ratio:0.98});
+      await expect(page.locator('.lt-topbar .notebook-launcher')).toBeVisible();
       await shot('lobby');
+      if (width === 852) {
+        for (let count = 6; count <= 12; count++) {
+          await page.getByRole('button',{name:'Add a bot'}).click();
+          await expect(page.locator('.roster .lt-player-face .pf-av')).toHaveCount(count);
+        }
+        await expect(page.locator('.roster .avatar').last()).toBeInViewport({ratio:0.98});
+        await shot('full-lobby');
+      }
       await page.locator('.panel.waiting-panel').evaluate(n=>n.scrollTop=n.scrollHeight);
       await expect(start).toBeInViewport({ratio:0.99});
       await start.click();

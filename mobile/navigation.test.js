@@ -53,3 +53,11 @@ test('landscape stays upright in a wide window and fills a portrait Expo Go host
     assert.deepEqual(gameFrame(height,width), {width:height,height:width});
   }
 });
+
+test('controls respect the cutout in native and rotated landscape', () => {
+  const { gameInsets } = require('./landscape');
+  const landscape = { left: 59, right: 59, top: 0, bottom: 21 };
+  assert.deepEqual(gameInsets(landscape, false), landscape);
+  assert.deepEqual(gameInsets({ left: 0, right: 0, top: 59, bottom: 34 }, true),
+    { left: 59, right: 34, top: 0, bottom: 0 });
+});

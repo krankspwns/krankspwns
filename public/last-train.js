@@ -79,6 +79,10 @@
   function portrait(index, set, cls = '', label = '') {
     return el('span', { class: 'portrait portrait-' + set + ' ' + cls, style: '--px:' + ((index % 4) * 100 / 3) + '%;--py:' + (Math.floor(index / 4) * 50) + '%', 'aria-hidden': 'true', 'data-portrait-set': set, ...(label ? { 'data-role-art': label } : {}) });
   }
+  function roleSymbol(key, cls) {
+    const icon = role(key).group === 'passenger' ? 'engine' : role(key).group === 'saboteur' ? 'masks' : 'gear';
+    return el('span', { class: 'portrait role-symbol ' + icon + ' ' + cls, 'aria-hidden': 'true', 'data-role-art': key });
+  }
   function rolePortrait(key, cls = '') {
     const additional = ADDITIONAL_ROLE_ART[key];
     if (additional !== undefined) return el('span', { class: 'portrait portrait-role-additional ' + cls, style: '--px:' + ((additional % 4) * 100 / 3) + '%;--py:' + (Math.floor(additional / 4) * 100) + '%', 'aria-hidden': 'true', 'data-role-art': key });
@@ -90,12 +94,10 @@
   const isAlly = id => !!id && id !== state?.meId && !!state?.me?.allies?.some(a => a.id === id);
   const allyCls = id => isAlly(id) ? ' ally-name' : '';
   function avatar(id, cls = '') {
-    if (window.Platform?.isPendingBot?.(typeof id === 'object' ? id?.id : id)) return Platform.pendingAvatar('portrait portrait-passengers ' + cls);
-    const p = typeof id === 'object' ? id : state?.players.find(p => p.id === id);
-    const index = p?.avatarIndex ?? Math.max(0, (p?.seat || 1) - 1);
-    const node = portrait(index, 'passengers', cls + (p?.frame ? ' has-frame bd-' + p.frame : '') + (isAlly(p?.id) ? ' is-ally' : ''));
-    node.dataset.avatarIndex = index;
-    return node;
+    const key = typeof id === 'object' ? id?.id : id;
+    if (window.Platform?.isPendingBot?.(key)) return Platform.pendingAvatar('portrait ' + cls);
+    const p = state?.players.find(p => p.id === key) || id;
+    return TRAIN_ART.playerFace(p, cls + (isAlly(key) ? ' is-ally' : ''));
   }
   function el(tag, props = {}, ...children) {
     const n = document.createElement(tag);
@@ -508,7 +510,7 @@
     const inRoom = !!(state && seat), w = state?.me?.wallet;
     const top = el('div', { class: 'lt-topbar' },
       el('a', { href: '/?games=1', class: 'lt-iconbtn home-link', 'aria-label': 'All games', title: 'All games' }, '←'),
-      svgButton('lt-iconbtn', 'How to play', ICONS.guide, rules),
+      svgButton('lt-iconbtn guide-button', 'How to play', ICONS.guide, rules),
       svgButton('lt-iconbtn settings-button', 'Settings', ICONS.gear, settingsDialog),
       el('span', { class: 'lt-spacer' }),
       (() => { const b = svgButton('lt-pill sound-pill', SOUND_MODES[sfx.mode], ICONS.sound[sfx.mode], e => soundMenu(e.currentTarget)); b.insertAdjacentHTML('beforeend', '<svg class="caret" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'); b.setAttribute('aria-haspopup', 'menu'); return b; })(),
@@ -535,16 +537,13 @@
   function traveller(p, cls = '') {
     return el('div', { class: 'traveller ' + cls, 'aria-hidden': 'true' }, avatar(p));
   }
-  function seatedTraveller(p) {
-    const index = p.avatarIndex ?? Math.max(0, (p.seat || 1) - 1);
-    // Measured row boundaries keep neighbouring shoes outside each rendered sprite.
-    const col = index % 4, row = Math.floor(index / 4);
-    const bands = [[0,368,722,1086],[0,374,729,1086],[0,368,725,1086],[0,368,728,1086]][col];
-    const y = bands[row], height = bands[row + 1] - y;
-    return el('div', { class: 'seated-traveller', 'data-avatar-index': index, 'data-atlas-row': row, 'aria-hidden': 'true', style: '--px:' + (col * 100 / 3) + '%;--py:' + (y / (1086 - height) * 100) + '%;--sprite-y-size:' + (1086 / height * 100) + '%;--back-y:' + (row * 50) + '%;--head-x:' + [57.5, 52.8, 51.4, 56][col] + '%' });
+  function travellerFigure(p, cls) {
+    const face = avatar(p);
+    return el('div', { class: cls, 'data-avatar-index': face.dataset.avatarIndex, 'aria-hidden': 'true' }, face);
   }
+  const seatedTraveller = p => travellerFigure(p, 'seated-traveller');
   function roster() {
-    return el('section', { class: 'panel roster-panel' }, el('div', { class: 'panel-heading' }, el('h3', {}, 'Your Fellow Travellers'), txt('small', 'muted', state.players.filter(p => !p.departed).length + '/12 IN ROOM')), el('div', { class: 'roster' }, ...state.players.map(p => el('div', { class: 'seat' + (p.id === state.meId ? ' mine' : '') + (!p.alive ? ' out' : '') }, avatar(p, 'avatar'), el('div', { class: 'seat-label' }, txt('b', '', p.name + (p.id === state.meId ? ' · You' : '')), txt('small', '', p.role ? role(p.role).name + ' · ' + (p.alive ? groupName(p.group) : 'OUT') : p.departed ? 'AWAY' : p.id === state.hostId ? 'HOST' : 'READY TO BOARD'))))));
+    return el('section', { class: 'panel roster-panel' }, el('div', { class: 'panel-heading' }, el('h3', {}, 'Your Fellow Travellers'), txt('small', 'muted', state.players.filter(p => !p.departed).length + '/12 IN ROOM')), el('div', { class: 'roster' }, ...state.players.map(p => el('div', { class: 'seat' + (p.id === state.meId ? ' mine' : '') + (!p.alive ? ' out' : '') }, avatar(p, 'avatar'), el('div', { class: 'seat-label', title: p.name }, el('b', {}, p.name, p.id === state.meId ? txt('span', 'self-label', ' · You') : null), txt('small', '', p.role ? role(p.role).name + ' · ' + (p.alive ? groupName(p.group) : 'OUT') : p.departed ? 'AWAY' : p.id === state.hostId ? 'HOST' : 'READY TO BOARD'))))));
   }
   // Lobby settings change on screen at once and save in the background (no greyed-out buttons while waiting for the server)
   let settingSeq = 0;
@@ -595,7 +594,7 @@
       // Four room switches as a compact 2×2 grid: title and switch on top, a short line under.
       !host ? null : el('div', { class: 'room-setting toggles toggle-grid' }, ...ROOM_TOGGLES.map(([key, label, hint]) =>
         el('label', { class: 'switch-row toggle-card' }, toggleIcon(key), el('span', {}, txt('b', '', label), txt('small', '', hint)), el('input', { type: 'checkbox', role: 'switch', checked: toggleOn(key), disabled: busy, onchange: e => setting({ [key]: e.target.checked }) })))),
-      n >= 5 ? el('div', { class: 'role-mix' }, ...state.mix.map(m => el('span', {}, rolePortrait(m.role, 'mix-portrait'), txt('b', '', m.count + '×'), role(m.role).name))) : txt('p', 'muted', (5 - n) + ' more needed to start.'),
+      n >= 5 ? el('div', { class: 'role-mix' }, ...state.mix.map(m => el('span', {}, roleSymbol(m.role, 'mix-portrait'), txt('b', '', m.count + '×'), role(m.role).name))) : txt('p', 'muted', (5 - n) + ' more needed to start.'),
       host ? el('div', { class: 'role-settings-actions' }, btn('Choose Roles', roleSettingsDialog, 'secondary', n < 5), btn('Shuffle Roles', () => send('shuffleRoles'), 'text-button', n < 5), txt('p', 'muted small', state.settings.autoShuffle ? (state.settings.mixPicked ? 'This journey uses the mix you set. After it, a new mix is drawn each journey.' : 'Shuffle is on: a new role mix is drawn when the journey starts.') : 'Roles are dealt to players at random.')) : null,
       botControls(),
       host ? startJourneyButton(n < 5) : txt('p', 'waiting', 'The host will start your journey.'), btn('See The Rules', rules, 'text-button')), roster());
@@ -617,7 +616,7 @@
       const valid = free >= 0 && draft.bad.length <= slots.saboteur && draft.crew.length >= 1 && draft.crew.length <= slots.maxCrew && (!draft.crew.includes('trainee') || draft.crew.some(k => k === 'inspector' || k === 'medic')) && (slots.maxCrew > 1 || SOLO_CREW.includes(draft.crew[0])) && draft.passengers.length <= passengerSeats;
       commit.disabled = !valid || busy;
       const option = (key, list, disabled = false) => el('label', { class: 'role-option' + (draft[list].includes(key) ? ' selected' : '') },
-        el('input', { type: list === 'crew' && slots.maxCrew === 1 ? 'radio' : 'checkbox', name: list === 'crew' && slots.maxCrew === 1 ? 'crew-role' : 'role-' + key, checked: draft[list].includes(key), disabled, onchange: e => { draft[list] = list === 'crew' && slots.maxCrew === 1 ? [key] : e.target.checked ? [...draft[list], key] : draft[list].filter(k => k !== key); refresh(); } }), rolePortrait(key, 'picker-portrait'), el('div', {}, txt('b', '', role(key).name), txt('small', '', rolePreview[key])));
+        el('input', { type: list === 'crew' && slots.maxCrew === 1 ? 'radio' : 'checkbox', name: list === 'crew' && slots.maxCrew === 1 ? 'crew-role' : 'role-' + key, checked: draft[list].includes(key), disabled, onchange: e => { draft[list] = list === 'crew' && slots.maxCrew === 1 ? [key] : e.target.checked ? [...draft[list], key] : draft[list].filter(k => k !== key); refresh(); } }), roleSymbol(key, 'picker-portrait'), el('div', {}, txt('b', '', role(key).name), txt('small', '', rolePreview[key])));
       content.replaceChildren(
         el('div', { class: 'role-budget' }, txt('b', '', passengerSeats + ' Passengers'), txt('span', '', draft.crew.length + ' Crew'), txt('span', '', slots.saboteur + (slots.saboteur === 1 ? ' Saboteur' : ' Saboteurs'))),
         el('section', { class: 'picker-group' }, el('div', { class: 'picker-heading' }, el('h3', {}, 'Crew'), txt('small', '', slots.maxCrew === 1 ? 'CHOOSE 1' : 'CHOOSE 1–' + slots.maxCrew)), txt('p', 'muted small', slots.maxCrew === 1 ? 'With 5 players, choose a Crew member who brings information.' : 'A Trainee needs an Inspector or Medic to take over from.'), el('div', { class: 'picker-grid' }, ...CREW_KEYS.map(k => option(k, 'crew', slots.maxCrew === 1 ? !SOLO_CREW.includes(k) : !draft.crew.includes(k) && (draft.crew.length >= slots.maxCrew || draft.passengers.length > passengerSeats - 1))))),
@@ -1078,20 +1077,12 @@
         btn(active === 'signalman' ? 'Call Signal Stop' : 'Choose', () => active === 'signalman' ? send('night', { power }) : chooseTarget(c.pick, c.pickHint, 'night', { power }), 'gold'),
         btn('Skip', () => send('night', { power: 'pass' }), 'secondary skip-power')));
   }
-  // Lying figures overhang their 362px atlas cells, so each is cropped from its own measured left edge (396px wide).
-  function patientCrop(index) {
-    const row = Math.floor(index / 4), col = index % 4;
-    const left = [[18,386,728,1104],[2,374,734,1094],[6,388,728,1096]][row][col], right = [[380,746,1098,1442],[380,746,1114,1446],[388,740,1108,1446]][row][col];
-    const start = Math.max(0, Math.min(1448 - 396, left - 8));
-    // Neighbouring figures overlap the crop, so clip to this figure's own extent.
-    return { x: start / (1448 - 396) * 100, clip: 'inset(0 ' + Math.max(0, (start + 396 - right - 3) / 396 * 100) + '% 0 ' + Math.max(0, (left - 3 - start) / 396 * 100) + '%)' };
-  }
   function patientScene() {
     const me = state.me;
     if (state.phase !== 'night' || state.nightRole !== 'medic' || me.role !== 'medic' || !me.alive || me.blocked || !me.patientId) return null;
-    const p = player(me.patientId), index = p.avatarIndex ?? p.seat - 1;
+    const p = player(me.patientId);
     return el('div', { class: 'patient-scene' + (me.medicineChoice?.power === 'heal' ? ' treated' : ''), 'data-patient': p.id, 'aria-label': p.name + ' is unconscious on the cabin floor' },
-      el('div', { class: 'patient-body', 'data-avatar-index': index, 'aria-hidden': 'true', style: 'clip-path:' + patientCrop(index).clip + ';--px:' + patientCrop(index).x + '%;--py:' + ([100,436,752][Math.floor(index / 4)] / 806 * 100) + '%;--patient-x-size:' + (1448 / 396 * 100) + '%;--patient-y-size:' + (1086 / 280 * 100) + '%' }),
+      travellerFigure(p, 'patient-body'),
       txt('span', 'patient-floor-label', p.name + (me.medicineChoice?.power === 'heal' ? ' · HEAL GIVEN' : ' · ATTACKED')));
   }
   // The role at a glance in the cabin corner. Tap to hide it if someone can see your screen.
@@ -1314,7 +1305,7 @@
       picking?.pick ? el('div', { class: 'phrase-people' }, ...state.players.filter(p => p.alive && p.id !== state.meId).map(p => el('button', { type: 'button', class: 'phrase-person', disabled: off, 'aria-label': p.name,
         onclick: () => add(window.ltI18n.t(picking.pick(p.name))) }, avatar(p), txt('small', allyCls(p.id), p.name)))) : null,
       picking?.roles ? el('div', { class: 'phrase-people phrase-roles' }, ...GOOD_ROLES.filter(k => k === 'passenger' || !state.mix?.length || state.mix.some(m => m.role === k)).map(k => el('button', { type: 'button', class: 'phrase-person', disabled: off, 'aria-label': role(k).name,
-        onclick: () => add(window.ltI18n.t(picking.roles(k))) }, rolePortrait(k, 'phrase-role-art'), txt('small', '', role(k).name)))) : null);
+        onclick: () => add(window.ltI18n.t(picking.roles(k))) }, roleSymbol(k, 'phrase-role-art'), txt('small', '', role(k).name)))) : null);
   }
   function speechConsole() {
     const me = state.me, own = state.speakerId === state.meId, mode = state.settings.discussion;
@@ -1449,7 +1440,7 @@
     const verdict = kind === 'check' ? txt('span', 'report-verdict ' + r.alignment, r.alignment.toUpperCase()) : kind === 'watch' && r.targetId ? txt('span', 'report-verdict watch', 'TARGET') : kind === 'manifest' ? txt('span', 'report-verdict ticket' + (r.walked ? ' walked' : ''), r.walked ? 'WALKED' : 'STAYED IN') : null;
     return el('article', { class: 'report-item ' + kind + (r.alignment ? ' ' + r.alignment : '') },
       icon, el('div', { class: 'report-body' }, txt('small', '', title), txt('p', '', reportMessage(r))),
-      kind === 'ghostWhisper' ? el('div', { class: 'report-faces' }, ...[r.from, r.aboutId].filter(Boolean).map(id => avatar(id, 'report-face'))) : kind === 'glimpse' && r.ids?.length ? el('div', { class: 'report-faces' }, ...r.ids.map(id => avatar(id, 'report-face'))) : kind === 'lock' ? el('div', { class: 'report-faces' }, ...lockNeighbours(r).map(p => avatar(p.id, 'report-face'))) : kind === 'post' && r.ids?.length ? el('div', { class: 'report-faces' }, ...r.ids.map(id => avatar(id, 'report-face'))) : r.targetId && kind !== 'blocked' ? el('div', { class: 'report-target' }, avatar(r.targetId, 'report-face'), verdict) : kind === 'promotion' ? rolePortrait(r.role, 'report-face') : null);
+      kind === 'ghostWhisper' ? el('div', { class: 'report-faces' }, ...[r.from, r.aboutId].filter(Boolean).map(id => avatar(id, 'report-face'))) : kind === 'glimpse' && r.ids?.length ? el('div', { class: 'report-faces' }, ...r.ids.map(id => avatar(id, 'report-face'))) : kind === 'lock' ? el('div', { class: 'report-faces' }, ...lockNeighbours(r).map(p => avatar(p.id, 'report-face'))) : kind === 'post' && r.ids?.length ? el('div', { class: 'report-faces' }, ...r.ids.map(id => avatar(id, 'report-face'))) : r.targetId && kind !== 'blocked' ? el('div', { class: 'report-target' }, avatar(r.targetId, 'report-face'), verdict) : kind === 'promotion' ? roleSymbol(r.role, 'report-face') : null);
   }
   function reportList() {
     const rounds = [...new Set(state.me.reports.map(r => r.round))].sort((a, b) => a - b);
@@ -1671,13 +1662,7 @@
         return el('details', { class: 'night-accordion', 'data-details': 'log-night-' + round, open: round === state.round }, el('summary', {}, nightBadge(round), txt('b', '', 'From Nightfall To The Vote'), txt('small', '', outsCount ? outsCount + ' Out' : 'All Aboard'), txt('span', 'accordion-chevron', '⌄')), el('div', { class: 'night-log-body' }, ...entries.map(entry => el('section', { class: 'night-log-event' }, el('h3', {}, entry.type === 'night' ? 'At Daybreak' : entry.reason === 'revote' ? 'First vote · tied' : entry.attempt === 2 ? 'Re-vote' : 'The group’s vote'), outs(entry), entry.votes ? ledger(entry) : null))));
       }))) : null;
   }
-  function standingTraveller(p) {
-    const index = p.avatarIndex ?? Math.max(0, p.seat - 1);
-    // Alpha bounds differ in each atlas cell. Center the person and place their soles on the nameplate's ground line.
-    const centerOffsets = [-17.2, -1.76, 2.88, 7.96, -14.17, -5.75, 3.04, 1.43, -7.64, -8.31, 4.15, 2.71];
-    const groundOffsets = [1.435, .239, 1.435, 0, .957, 1.196, 1.435, 1.675, 4.067, 5.742, 5.024, 5.263];
-    return el('div', { class: 'standing-traveller', 'data-avatar-index': index, 'aria-hidden': 'true', style: '--px:' + (index % 4 * 100 / 3) + '%;--py:' + (Math.floor(index / 4) * 50) + '%;--figure-shift:' + (centerOffsets[index] || 0) + '%;--ground-shift:' + (groundOffsets[index] || 0) + '%' });
-  }
+  const standingTraveller = p => travellerFigure(p, 'standing-traveller');
   const AWARDS = [
     ['eye', 'Sharpest Eye', 'Most votes on Saboteurs', '<svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="mEr" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#16656a"/><stop offset=".5" stop-color="#3fc7c0"/><stop offset="1" stop-color="#16656a"/></linearGradient><linearGradient id="mErim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff4c8"/><stop offset=".35" stop-color="#e6b453"/><stop offset=".7" stop-color="#a8701f"/><stop offset="1" stop-color="#ffe29a"/></linearGradient><radialGradient id="mEf" cx=".38" cy=".3" r=".85"><stop offset="0" stop-color="#1a4d5c"/><stop offset="1" stop-color="#0b1f2c"/></radialGradient></defs><path d="M17 1h11l7 23-8.5 5z" fill="url(#mEr)"/><path d="M47 1H36l-7 23 8.5 5z" fill="url(#mEr)"/><path d="M22.5 1h2.5l7 23-2.4 1.4zM41.5 1H39l-7 23 2.4 1.4z" fill="#fff" opacity=".22"/><ellipse cx="32" cy="61" rx="15" ry="2.2" fill="#000" opacity=".28"/><circle cx="32" cy="39" r="21" fill="url(#mErim)"/><circle cx="32" cy="39" r="21" fill="none" stroke="#7a4e14" stroke-width=".8" opacity=".6"/><circle cx="32" cy="39" r="16.6" fill="url(#mEf)"/><circle cx="32" cy="39" r="16.6" fill="none" stroke="#5a3a0e" stroke-width="1" opacity=".55"/><circle cx="32" cy="39" r="18.8" fill="none" stroke="#fff3c6" stroke-width=".7" stroke-dasharray="1.2 2.2" opacity=".8"/><circle cx="29.5" cy="37" r="10.2" fill="#d9fbff" opacity=".2" stroke="#f2feff" stroke-width="2.8"/><path d="M36.8 44.3l6.4 6.4" stroke="#f2ce86" stroke-width="4.8" stroke-linecap="round"/><path d="M36.8 44.3l6.4 6.4" stroke="#7a4e14" stroke-width="1" stroke-linecap="round" opacity=".5"/><path d="M21.6 37q7.9-7.6 15.8 0-7.9 7.6-15.8 0z" fill="#fff"/><circle cx="29.5" cy="37" r="3.7" fill="#14a3ad"/><circle cx="29.5" cy="37" r="1.7" fill="#04212a"/><circle cx="30.8" cy="35.7" r=".9" fill="#fff"/><path d="M17.5 31a16 16 0 0 1 11-8.5" stroke="#fff" stroke-width="2.2" stroke-linecap="round" fill="none" opacity=".55"/><path d="M50 18l1.1 2.7 2.7 1.1-2.7 1.1L50 25.6l-1.1-2.7-2.7-1.1 2.7-1.1z" fill="#fff6d2"/></svg>'],
     ['liar', 'Best Liar', 'The Saboteur who hid best', '<svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="mLr" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6a2a5c"/><stop offset=".5" stop-color="#d46ab0"/><stop offset="1" stop-color="#6a2a5c"/></linearGradient><linearGradient id="mLrim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff4c8"/><stop offset=".35" stop-color="#e6b453"/><stop offset=".7" stop-color="#a8701f"/><stop offset="1" stop-color="#ffe29a"/></linearGradient><radialGradient id="mLf" cx=".38" cy=".3" r=".85"><stop offset="0" stop-color="#5a2a62"/><stop offset="1" stop-color="#21102a"/></radialGradient></defs><path d="M17 1h11l7 23-8.5 5z" fill="url(#mLr)"/><path d="M47 1H36l-7 23 8.5 5z" fill="url(#mLr)"/><path d="M22.5 1h2.5l7 23-2.4 1.4zM41.5 1H39l-7 23 2.4 1.4z" fill="#fff" opacity=".22"/><ellipse cx="32" cy="61" rx="15" ry="2.2" fill="#000" opacity=".28"/><circle cx="32" cy="39" r="21" fill="url(#mLrim)"/><circle cx="32" cy="39" r="21" fill="none" stroke="#7a4e14" stroke-width=".8" opacity=".6"/><circle cx="32" cy="39" r="16.6" fill="url(#mLf)"/><circle cx="32" cy="39" r="16.6" fill="none" stroke="#5a3a0e" stroke-width="1" opacity=".55"/><circle cx="32" cy="39" r="18.8" fill="none" stroke="#fff3c6" stroke-width=".7" stroke-dasharray="1.2 2.2" opacity=".8"/><g transform="rotate(14 36 38)"><path d="M29 29h14v8.5c0 5.5-3.2 9.5-7 9.5s-7-4-7-9.5z" fill="#9b5bb5" stroke="#e9c9ff" stroke-width=".8"/><path d="M31.6 35.2q1.6-1.4 3.2 0M37.4 35.2q1.6-1.4 3.2 0" stroke="#2a0f3a" stroke-width="1.4" fill="none" stroke-linecap="round"/><path d="M32.6 42.4q3.4-2.6 6.8 0" stroke="#2a0f3a" stroke-width="1.3" fill="none" stroke-linecap="round"/></g><g transform="rotate(-12 28 40)"><path d="M20.5 30.5h15v9c0 6-3.4 10-7.5 10s-7.5-4-7.5-10z" fill="#fffaf2" stroke="#c9a96a" stroke-width=".8"/><path d="M23 36.5q1.8-1.8 3.6 0M29.4 36.5q1.8-1.8 3.6 0" stroke="#3a1a40" stroke-width="1.5" fill="none" stroke-linecap="round"/><path d="M23.8 41.6q4.2 3.6 8.4 0" stroke="#c3366f" stroke-width="1.6" fill="none" stroke-linecap="round"/><circle cx="23" cy="39.6" r="1.2" fill="#ff9ab8" opacity=".7"/><circle cx="33" cy="39.6" r="1.2" fill="#ff9ab8" opacity=".7"/></g><path d="M17.5 31a16 16 0 0 1 11-8.5" stroke="#fff" stroke-width="2.2" stroke-linecap="round" fill="none" opacity=".55"/><path d="M50 18l1.1 2.7 2.7 1.1-2.7 1.1L50 25.6l-1.1-2.7-2.7-1.1 2.7-1.1z" fill="#fff6d2"/></svg>'],
@@ -1828,7 +1813,7 @@
     d.append(el('div', { class: 'manifest-targets' }, ...state.players.filter(p => p.id !== state.meId && !seen.has(p.id)).map(p => targetCard(p, async () => {
       d.close(); await send('ghostReveal', { targetId: p.id });
       const r = (state.me.reports || []).find(x => x.type === 'ghostReveal' && x.targetId === p.id); if (!r) return;
-      const res = dialog('From the peak', el('section', { class: 'private-night-result reveal-result' }, txt('span', 'eyebrow', 'ONLY YOU CAN SEE THIS'), avatar(r.targetId, 'result-portrait'), el('h3', {}, who(r.targetId)), rolePortrait(r.role, 'reveal-role-art'), txt('strong', 'result-verdict', role(r.role).name.toUpperCase()), txt('p', '', 'Keep it to yourself. Ghosts do not help the living.')));
+      const res = dialog('From the peak', el('section', { class: 'private-night-result reveal-result' }, txt('span', 'eyebrow', 'ONLY YOU CAN SEE THIS'), avatar(r.targetId, 'result-portrait'), el('h3', {}, who(r.targetId)), roleSymbol(r.role, 'reveal-role-art'), txt('strong', 'result-verdict', role(r.role).name.toUpperCase()), txt('p', '', 'Keep it to yourself. Ghosts do not help the living.')));
       res.append(btn('Got It', () => res.close(), 'gold')); sfx.play('chime');
     }))), el('div', { class: 'confirm-bar' }, btn('Choose Later', () => d.close(), 'text-button')));
   }
@@ -1902,7 +1887,7 @@
     })));
     function paint() {
       slots.replaceChildren(...roles.map((r, i) => { const b = el('button', { type: 'button', class: 'power-slot' + (i === active ? ' active' : '') + (picks[i] ? ' set' : ''), 'aria-pressed': String(i === active) },
-        el('span', { class: 'power-slot-pic' }, rolePortrait(r, 'power-slot-art'), picks[i] ? avatar(picks[i], 'power-slot-face') : null), el('span', { class: 'power-slot-text' }, txt('b', '', role(r).name), txt('small', '', picks[i] ? who(picks[i]) : 'Choose who')));
+        el('span', { class: 'power-slot-pic' }, roleSymbol(r, 'power-slot-art'), picks[i] ? avatar(picks[i], 'power-slot-face') : null), el('span', { class: 'power-slot-text' }, txt('b', '', role(r).name), txt('small', '', picks[i] ? who(picks[i]) : 'Choose who')));
         b.onclick = () => { active = i; paint(); }; return b; }));
       grid.querySelectorAll('.manifest-target').forEach(n => { const i = picks.indexOf(n.dataset.id); n.classList.toggle('selected', i >= 0); n.setAttribute('aria-pressed', String(i >= 0)); });
       const left = picks.filter(x => !x).length; confirm.disabled = left > 0; confirm.textContent = left ? left + ' Left To Match' : 'Lock My Guess';
@@ -2013,7 +1998,7 @@
     try { if (sessionStorage.getItem('lt-shuffled') === key) return; sessionStorage.setItem('lt-shuffled', key); } catch {}
     const roles = state.mix.flatMap(m => Array(m.count).fill(m.role)).slice(0, 12);
     const deck = el('div', { class: 'shuffle-deck' }), cards = roles.map(r => el('div', { class: 'shuffle-card' + (role(r).group === 'saboteur' ? ' bad' : '') },
-      el('div', { class: 'shuffle-face shuffle-back' }, txt('span', '', '🎟️')), el('div', { class: 'shuffle-face shuffle-front' }, rolePortrait(r, 'shuffle-art'), txt('b', '', role(r).name))));
+      el('div', { class: 'shuffle-face shuffle-back' }, txt('span', '', '🎟️')), el('div', { class: 'shuffle-face shuffle-front' }, roleSymbol(r, 'shuffle-art'), txt('b', '', role(r).name))));
     deck.append(...cards);
     const overlay = el('div', { class: 'shuffle-overlay', 'aria-hidden': 'true' }, el('div', { class: 'shuffle-title' }, txt('small', '', state.match > 1 ? 'A NEW DEAL. A NEW SECRET.' : 'TONIGHT’S ROLES'), txt('b', '', 'Shuffling The Roles')), deck);
     document.body.append(overlay);
@@ -2134,7 +2119,7 @@
       state?.me?.observer ? el('div',{class:'observer-banner',role:'status'},txt('span','','👀'),el('div',{},txt('b','','You are watching this journey.'),txt('small','','You see what everyone sees. You take a seat when the next journey starts.'))) : null,
       state?.paused ? el('div',{class:'pause-banner',role:'status'},txt('b','','Ⅱ Journey paused'),txt('span','','Timers and choices are on hold.'),state.hostId === state.meId ? btn('RESUME JOURNEY',()=>send('resume'),'host') : null) : null,
       content,txt('footer','','Last Train · Every cabin hides a secret.')].filter(Boolean));
-    restoreLayout?.();
+    restoreLayout?.(fabDock, overlayRoot);
     for (const [cls, left] of strips) { const n = root.querySelector('.' + cls); if (n && left) n.scrollLeft = left; }
     for (const n of root.querySelectorAll('details[data-details]')) if (String(state?.round || 0) === root.dataset.round && detailStates.has(n.dataset.details)) n.open = detailStates.get(n.dataset.details);
     testPlayers?.sync(state, seat);

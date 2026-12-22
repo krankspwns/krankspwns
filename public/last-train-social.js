@@ -19,9 +19,7 @@
     }
     const player = id => state?.players.find(p => p.id === id) || state?.observers?.find(p => p.id === id);
     function portrait(p, cls = '') {
-      const i = p?.avatarIndex ?? 0, face = node('span', 'portrait portrait-passengers ' + (p?.frame ? 'has-frame bd-' + p.frame + ' ' : '') + cls);
-      face.style.setProperty('--px', (i % 4) * 100 / 3 + '%'); face.style.setProperty('--py', Math.floor(i / 4) * 50 + '%'); face.setAttribute('aria-hidden', 'true');
-      return face;
+      return ART.playerFace(p, cls);
     }
     const wallet = () => state?.me.wallet || { wp: 0, frames: [], frame: '', gifts: {} };
     const owned = () => Object.values(wallet().gifts || {}).reduce((a, n) => a + Math.max(0, n), 0);

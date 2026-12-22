@@ -26,8 +26,7 @@
       if (!others.length) { peopleBox.append(node('p', 'notebook-tip', 'Your fellow travellers will appear here.')); return; }
       for (const p of others) {
         const row = node('div', 'people-row' + (p.alive === false ? ' out' : '')), mark = notes.marks[p.id] || 'unsure';
-        const face = node('span', 'portrait portrait-passengers people-face'); const i = p.avatarIndex || 0;
-        face.style.setProperty('--px', (i % 4 * 100 / 3) + '%'); face.style.setProperty('--py', (Math.floor(i / 4) * 50) + '%'); face.setAttribute('aria-hidden', 'true');
+        const face = TRAIN_ART.playerFace(p, 'people-face');
         const name = node('div', 'people-name'); name.append(node('b', '', p.name), node('small', '', p.alive === false ? 'Out' : p.seat ? 'Seat ' + p.seat : 'In the room'));
         const chips = node('div', 'trust-chips'); chips.setAttribute('role', 'group'); chips.setAttribute('aria-label', 'Your view of ' + p.name);
         for (const [value, label] of MARKS) {

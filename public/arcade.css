@@ -57,8 +57,8 @@ h1 em{color:#e0bb79}
 body.app-catalog{padding:0;background:radial-gradient(ellipse at 4% 95%,#283764,transparent 65%),radial-gradient(ellipse at 100% 55%,#143d3f,transparent 60%),#0e1424}
 .app-catalog .arcade{
   --space:clamp(10px,3.6dvh,26px);
-  max-width:1280px;height:100dvh;min-height:260px;
-  padding:var(--space) clamp(12px,3vw,40px);
+  max-width:none;height:100dvh;min-height:260px;
+  padding:var(--space) max(12px,var(--app-right,0px),env(safe-area-inset-right)) max(var(--space),var(--app-bottom,0px)) max(12px,var(--app-left,0px),env(safe-area-inset-left));
   display:grid;grid-template-rows:auto minmax(0,1fr);gap:var(--space)
 }
 .app-catalog :is(.arcade-intro,.arcade-footer,.live-note,.game-tag,.game-card p){display:none}

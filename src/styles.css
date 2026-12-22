@@ -1176,10 +1176,10 @@
   /* One floating column on portrait and touch screens, including landscape phones. */
   @media (orientation: portrait), (max-height: 520px), (pointer: coarse) {
     :root {
-      --cc-left: env(safe-area-inset-left, 0px);
-      --cc-right: env(safe-area-inset-right, 0px);
+      --cc-left: max(env(safe-area-inset-left, 0px), var(--app-left, 0px));
+      --cc-right: max(env(safe-area-inset-right, 0px), var(--app-right, 0px));
       --cc-top: env(safe-area-inset-top, 0px);
-      --cc-bottom: env(safe-area-inset-bottom, 0px);
+      --cc-bottom: max(env(safe-area-inset-bottom, 0px), var(--app-bottom, 0px));
       --play-left: calc(var(--cc-left) + 14px);
       --play-right: calc(var(--cc-right) + 14px);
       --tool-edge: calc(var(--cc-right) + 8px);
