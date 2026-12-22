@@ -1,0 +1,31 @@
+{
+  "expo": {
+    "name": "The Game Room",
+    "slug": "krankspwns",
+    "version": "1.0.0",
+    "orientation": "default",
+    "icon": "./assets/icon.png",
+    "backgroundColor": "#0e1424",
+    "ios": {
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSMicrophoneUsageDescription": "Use voice chat and record messages when you choose to speak in a game."
+      }
+    },
+    "android": {
+      "permissions": ["android.permission.RECORD_AUDIO"],
+      "blockedPermissions": ["android.permission.CAMERA"],
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/mark.png",
+        "backgroundColor": "#0e1424"
+      }
+    },
+    "plugins": [
+      ["expo-splash-screen", {
+        "backgroundColor": "#0e1424",
+        "image": "./assets/mark.png",
+        "imageWidth": 112
+      }]
+    ]
+  }
+}
