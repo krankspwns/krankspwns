@@ -106,7 +106,8 @@ window.createTrainLounge = ({ el, avatar, send, request, notebook, sfx, outs, re
         const id = person.id,
           own = id === s.meId;
         const bubble = node('span', 'salon-bubble'),
-          label = node('span', 'salon-label');
+          caption = node('span', 'salon-caption'),
+          label = node('span', 'salon-label', caption);
         const b = button(
           playerTile(person),
           () => send('suspect', { targetId: s.me.suspect === id ? null : id }),
@@ -116,14 +117,32 @@ window.createTrainLounge = ({ el, avatar, send, request, notebook, sfx, outs, re
         b.dataset.rider = id;
         b.setAttribute('aria-label', own ? 'You' : 'Pin ' + person.name);
         b.classList.toggle('mine', own);
-        b.append(label, bubble);
+        const bars = Array.from({ length: 7 }, () => node('i', ''));
+        const badge = node('span', 'salon-wave', ...bars);
+        badge.setAttribute('aria-hidden', 'true');
+        b.append(label, bubble, badge);
         stage.append(b);
         const { x, y } = s.spots?.[id] || { x: 0.5, y: 0.5 };
         const shadow = node('i', 'salon-shadow' + (own ? ' mine' : ''));
         const effect = node('span', 'salon-impact');
         effect.setAttribute('aria-hidden', 'true');
         stage.append(shadow, effect);
-        return { effect, id, person, own, x, y, bubble, label, button: b, shadow };
+        return {
+          effect,
+          caption,
+          bars,
+          badge,
+          levels: new Float32Array(bars.length),
+          id,
+          person,
+          own,
+          x,
+          y,
+          bubble,
+          label,
+          button: b,
+          shadow,
+        };
       });
     let dead = false,
       world,
@@ -351,9 +370,9 @@ window.createTrainLounge = ({ el, avatar, send, request, notebook, sfx, outs, re
         r.button.classList.toggle('arc-right', angle > 0.92 && angle < 1.95);
         const pinned = s.me.suspect === r.id;
         r.button.setAttribute('aria-pressed', pinned);
-        const text =
-          (s.calls?.[r.id] ? '● ' : '') + (r.own ? 'You' : player.name) + (player.pins ? ' ⚑ ' + player.pins : '');
-        if (r.label.textContent !== text) r.label.textContent = text;
+        r.button.classList.toggle('in-call', !!s.calls?.[r.id]);
+        const text = (r.own ? 'You' : player.name) + (player.pins ? ' ⚑ ' + player.pins : '');
+        if (r.caption.textContent !== text) r.caption.textContent = text;
         const m = messages.get(r.id);
         const live = m && s.now + Date.now() - s.receivedAt - m.at < 6500;
         r.bubble.hidden = !live;
@@ -361,6 +380,51 @@ window.createTrainLounge = ({ el, avatar, send, request, notebook, sfx, outs, re
         if (live && r.bubble.textContent !== m.text) r.bubble.textContent = m.text;
       }
     };
+    const mic = node('span', 'salon-mic');
+    mic.setAttribute('aria-hidden', 'true');
+    mic.innerHTML =
+      '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><rect x="8" y="1" width="8" height="14" rx="4"/><path d="M5 10v1a7 7 0 0 0 14 0v-1M12 18v4m-4 0h8" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>';
+    const speakers = node('span', 'salon-names');
+    const live = node('div', 'salon-live', mic, node('strong', '', 'Speaking'), speakers);
+    live.hidden = true;
+    clock.before(live);
+    let speakerKey = '';
+    function showSpeakers() {
+      const active = riders.filter((r) => r.volume > 0);
+      const key = active.map((r) => r.id).join('/');
+      if (key !== speakerKey) {
+        speakerKey = key;
+        live.hidden = !active.length;
+        live.parentNode.classList.toggle('has-speaker', !!active.length);
+        const names = active.map((r) => (r.own ? 'You' : r.person.name));
+        speakers.replaceChildren(...names.slice(0, 3).map((n) => node('span', '', n)));
+        if (names.length > 3) speakers.append(node('b', '', '+' + (names.length - 3)));
+        live.setAttribute('aria-label', 'Speaking, ' + names.join(', '));
+      }
+      for (const r of active) {
+        // Keep the meter next to the name when a chat bubble or a neighbour needs the space above.
+        const y = r.top - r.size - 20;
+        const crowded =
+          !r.bubble.hidden ||
+          y < 15 ||
+          riders.some(
+            (other) =>
+              other !== r &&
+              !other.button.hidden &&
+              Math.abs(other.left - r.left) < other.size * 0.5 + 23 &&
+              y > other.top - other.size - 12 &&
+              y < other.top + 28,
+          );
+        if (crowded && r.badge.parentNode !== r.label) r.label.prepend(r.badge);
+        if (!crowded && r.badge.parentNode !== r.button) r.button.append(r.badge);
+        if (calm) continue;
+        r.shadow.style.setProperty('--power', r.volume.toFixed(2));
+        r.bars.forEach((bar, i) => {
+          const level = 0.2 + Math.min(0.8, Math.sqrt(r.levels[i] * 5));
+          bar.style.transform = 'scaleY(' + level.toFixed(2) + ')';
+        });
+      }
+    }
     function draw(now) {
       if (dead) return;
       frame = requestAnimationFrame(draw);
@@ -388,7 +452,7 @@ window.createTrainLounge = ({ el, avatar, send, request, notebook, sfx, outs, re
         r.size = Math.min(h * (riders.length > 9 ? 0.21 : 0.235), w * 0.134, 156) * (0.78 + 0.23 * r.y);
         r.effect.hidden = true;
         if (!r.button.hidden) animateHit(r, now, c);
-        r.volume = voice?.level(r.id, r.own, now) || 0;
+        r.volume = r.button.hidden ? 0 : voice?.level(r.id, r.own, now, r.levels) || 0;
         r.mouth = r.volume ? Math.min(1, 0.32 + r.volume * 1.2) * (0.58 + 0.42 * Math.sin(now * 0.029)) : 0;
         r.shadow.classList.toggle('talking', r.volume > 0);
         r.button.classList.toggle('talking', r.volume > 0);
@@ -399,7 +463,7 @@ window.createTrainLounge = ({ el, avatar, send, request, notebook, sfx, outs, re
         style.left = r.left + 'px';
         style.top = r.top + 'px';
         style.setProperty('--size', r.size + 'px');
-        style.zIndex = Math.round(r.top) + (r.bubble.hidden ? 0 : 1000);
+        style.zIndex = Math.round(r.top) + (r.bubble.hidden ? (r.volume ? 500 : 0) : 1000);
         style.setProperty('--shift', Math.max(0, Math.min(w - 166, r.left - 83)) + 83 - r.left + 'px');
         if (r.own) {
           marker.hidden = !r.moving || pointer != null;
@@ -407,6 +471,7 @@ window.createTrainLounge = ({ el, avatar, send, request, notebook, sfx, outs, re
           marker.style.top = c.top + c.height * r.goal.y + 'px';
         }
       }
+      showSpeakers();
       if (mine) aim(now);
       if (!idle) settle = now + 320;
       const freeze =

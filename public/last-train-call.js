@@ -22,11 +22,19 @@ window.trainCall = function (controls, signal, note) {
       let until = 0,
         peak = 0;
       return {
-        read(now) {
+        read(now, bars) {
           if (!track.enabled || track.muted || track.readyState !== 'live') return 0;
           analyser.getFloatTimeDomainData(samples);
+          // The seven bars show consecutive slices of the same local audio buffer.
           let power = 0;
-          for (const x of samples) power += x * x;
+          for (let i = 0; i < bars.length; i++) {
+            const start = Math.floor((i * samples.length) / bars.length);
+            const end = Math.floor(((i + 1) * samples.length) / bars.length);
+            let sum = 0;
+            for (let j = start; j < end; j++) sum += samples[j] * samples[j];
+            power += sum;
+            bars[i] = Math.sqrt(sum / (end - start));
+          }
           const rms = Math.sqrt(power / samples.length);
           if (rms > 0.014) until = now + 210;
           peak = Math.max(peak * 0.72, Math.min(1, rms * 10));
@@ -41,8 +49,8 @@ window.trainCall = function (controls, signal, note) {
       return null;
     }
   }
-  function level(id, own, now) {
-    return (own ? local : peers.get(id)?.meter)?.read(now) || 0;
+  function level(id, own, now, bars) {
+    return (own ? local : peers.get(id)?.meter)?.read(now, bars) || 0;
   }
   const action = document.createElement('button'),
     exit = document.createElement('button');

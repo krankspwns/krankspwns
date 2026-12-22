@@ -513,3 +513,43 @@ test('every lounge avatar moves its face and restores its resting mesh on silenc
   });
   expect(failures).toEqual([]);
 });
+
+test('lounge identifies simultaneous speakers, preserves chat bubbles and clears on silence',async({browser},info)=>{
+  const b=await setup(browser);
+  try {
+    const {page,errors}=await b.open('passenger');
+    // Exercise the indicator layout independently of microphone permissions and TURN.
+    await page.evaluate(()=>{
+      const call=window.trainCall;
+      window.trainCall=(...args)=>({...call(...args),level(id,own,now,bars){
+        bars.fill(.08);
+        return window.testSpeakers.includes(id) ? .7 : 0;
+      }});
+    });
+    const room=b.room;
+    room.openFloor=true;
+    while(room.phase==='night')rules.advance(room);
+    rules.advance(room);rules.advance(room);
+    const ids=room.seatOrder;
+    const speakers=[ids[2],ids[4],ids[7],ids[8]];
+    await page.evaluate(ids=>window.testSpeakers=ids,speakers);
+    await b.save(room);
+    const panel=page.locator('.train-floor[open]');
+    await expect(panel.locator('.salon-player.model-ready')).toHaveCount(9);
+    await expect(panel.locator('.salon-wave:visible')).toHaveCount(4);
+    await expect(panel.locator('.salon-names b')).toHaveText('+1');
+    await page.screenshot({path:info.outputPath('portrait.png')});
+    await page.setViewportSize({width:844,height:390});
+    await page.evaluate(ids=>window.testSpeakers=ids,speakers.slice(0,2));
+    await expect(panel.locator('.salon-wave:visible')).toHaveCount(2);
+    await page.screenshot({path:info.outputPath('landscape.png')});
+    room.loungeChat=[{id:speakers[1],text:'I heard footsteps',at:Date.now()}];
+    await b.save(room);
+    await expect(panel.locator('.speaking .salon-label .salon-wave')).toBeVisible();
+    await expect(panel.locator('.speaking .salon-bubble')).toHaveText('I heard footsteps');
+    await page.evaluate(()=>window.testSpeakers=[]);
+    await expect(panel.locator('.salon-live')).toBeHidden();
+    await expect(panel.locator('.salon-wave:visible')).toHaveCount(0);
+    expect(errors).toEqual([]);
+  }finally{await b.close()}
+});
