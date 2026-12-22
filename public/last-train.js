@@ -677,10 +677,35 @@
   function hud(kicker, title, subtitle) { return el('div', { class: 'scene-hud' }, el('div', {}, txt('span', 'eyebrow', kicker), el('h1', {}, title), subtitle ? txt('p', '', subtitle) : null, eventChip(), signalChip()), state.deadline || state.paused ? clock() : null); }
   const art = name => { const mobile = { cabin:'cabin', 'lounge-room':'lounge-room-mobile' }[name]; return el('picture', { class: 'world-picture' }, mobile ? el('source', { media: '(max-width: 680px)', srcset: '/last-train/' + mobile + '.webp' }) : null, el('img', { class: 'world-art', src: '/last-train/' + name + '.webp', alt: '', 'aria-hidden': 'true' })); };
   const rolePreview = { passenger: 'Listen, share and vote.', careful: 'Lock your own door once.', brave: 'Protect someone once. Heal + protection is deadly.', witness: 'Twice: watch the attack, or glimpse two faces (one is bad).', speaker: 'Use a double vote once.', inspector: 'Check GOOD or BAD each night.', medic: 'One heal and one poison. Choose one per night.', trainee: 'Take a fallen Crew member’s job.', conductor: 'Each night, learn whether someone left their cabin.', porter: 'Each night, watch a door and learn who came.', guard: 'Each night, take an attack for someone.', steward: 'Each night, a sleeping pill: no power, but safe.', signalman: 'Once: a tie in the next vote removes nobody.', saboteur: 'Choose one shared attack. Anyone can be a target.', blocker: 'A Saboteur who can also block one power once.', forger: 'A Saboteur who can disguise one teammate once: they read GOOD to the Inspector that night.', framer: 'A Saboteur who can frame a good traveller once: they read BAD to the Inspector.', silencer: 'A Saboteur who can gag someone once: they skip the next lounge.', smuggler: 'A Saboteur who can make one attack silent: no footsteps, no walk seen.' };
+  // Only the public role mix belongs on the board. Never associate it with seats.
+  function teamBoard(groups) {
+    const row = (kind, label, goal) => {
+      const mix = state.mix.filter(m => role(m.role).group === kind);
+      return el('div', { class: 'brief-row ' + kind },
+        label ? txt('strong', '', label) : null,
+        el('div', { class: 'brief-cards' }, ...mix.map(({role: key, count}) => {
+          const name = role(key).name;
+          const show = () => {
+            const d = dialog(name, el('div', { class: 'brief-detail' }, rolePortrait(key, 'brief-art'),
+              el('div', {}, txt('b', '', rolePreview[key]), txt('p', '', goal))));
+            d.classList.add('brief-dialog');
+            d.dataset.turn = 'briefing';
+            d.append(btn('Close', () => d.close(), 'gold'));
+          };
+          return el('button', { type:'button', class:'brief-role', 'data-focus':'brief-' + key, onclick:show },
+            el('span', {class:'brief-content'}, rolePortrait(key, 'brief-art'), txt('span', 'brief-name', name), txt('small', '', '×' + count)));
+        })));
+    };
+    return el('div', { class: 'team-intros' }, ...groups.map(([side, tag, title, goal]) =>
+      el('section', { class:'brief-team ' + side },
+        el('header', {}, txt('b', '', tag), side === 'bad' ? txt('strong', '', title) : null),
+        txt('p', '', goal),
+        side === 'good' ? [row('passenger', 'Passengers', goal), row('crew', 'Crew', goal)] : row('saboteur', null, goal))));
+  }
   function introScene() {
     prepareBoardingVideo();
     const groups = [['good', 'GOOD TEAM', 'Passengers + Crew', 'Find every Saboteur. Keep both good groups alive.'], ['bad', 'BAD TEAM', 'Saboteurs', 'Get all Passengers OR all Crew out. Your team knows each other.']];
-    return el('section', { class: 'role-intro scene-panel' }, art('platform'), hud('BEFORE WE DEPART', 'Meet the two teams.', 'These are the roles aboard tonight. Who gets which role stays secret.'), el('div', { class: 'team-intros' }, ...groups.map(([g,tag,title,goal]) => el('section', { class: 'team-intro ' + g }, txt('span', 'team-label', tag), el('h2', {}, title), txt('p', 'team-intro-goal', goal), ...(g === 'good' ? [['passenger', 'Passengers', 'Ordinary travellers. Some have a once-per-game power.'], ['crew', 'Crew', 'Train staff with a job every night. If every Crew member is out, the Saboteurs win.']] : [['saboteur', null, null]]).map(([kind, head, about]) => {
+    return el('section', { class: 'role-intro scene-panel' }, art('platform'), hud('BEFORE WE DEPART', 'Meet the two teams.', 'These are the roles aboard tonight. Who gets which role stays secret.'), window.trainMobileLayout ? teamBoard(groups) : el('div', { class: 'team-intros' }, ...groups.map(([g,tag,title,goal]) => el('section', { class: 'team-intro ' + g }, txt('span', 'team-label', tag), el('h2', {}, title), txt('p', 'team-intro-goal', goal), ...(g === 'good' ? [['passenger', 'Passengers', 'Ordinary travellers. Some have a once-per-game power.'], ['crew', 'Crew', 'Train staff with a job every night. If every Crew member is out, the Saboteurs win.']] : [['saboteur', null, null]]).map(([kind, head, about]) => {
         const mix = state.mix.filter(m => role(m.role).group === kind), count = mix.reduce((n, m) => n + m.count, 0);
         return el('div', { class: 'intro-subgroup ' + kind }, head ? el('div', { class: 'intro-subhead' }, txt('b', '', head), txt('span', 'intro-count', String(count)), txt('small', '', about)) : null,
           el('div', { class: 'introduced-roles' }, ...mix.map(m => el('div', { class: 'introduced-role' }, rolePortrait(m.role, 'intro-portrait'), el('div', {}, el('b', {}, role(m.role).name, txt('small', '', ' ×' + m.count)), txt('p', '', rolePreview[m.role]))))));

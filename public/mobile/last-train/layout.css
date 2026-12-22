@@ -67,10 +67,7 @@ body.lt-mobile #pf-dock {position:absolute;top:var(--gap);right:var(--right);bot
 .lt-mobile .roster-panel h3 {font-size:15px;margin:0}
 .lt-mobile .roster-panel .roster {min-height:48px;overflow:auto;flex:1;margin:0}
 .lt-mobile .roster-panel .departure-controls {padding:0;flex:none;margin:0;display:grid;gap:6px}
-.lt-mobile .departure-controls .pf-bot-controls {margin:0}
-.lt-mobile .departure-controls .pf-bot-row {grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:6px}
-.lt-mobile .departure-controls .pf-bot-row button {min-height:36px;padding:4px;font-size:12px}
-.lt-mobile .departure-controls .pf-bot-controls>p,.lt-mobile .departure-copy small {display:none}
+.lt-mobile .lt-gamecard .pf-bot-controls>p,.lt-mobile .departure-copy small {display:none}
 .lt-mobile .departure-controls .departure-button {margin:0!important;padding:4px 14px!important;min-height:46px!important;height:46px!important}
 .lt-mobile .departure-controls :is(.departure-arrow,.departure-icon) {width:30px;height:30px}
 .lt-mobile .intro .train-art img {width:100%;height:100%;object-fit:cover;border:0;border-radius:0}
@@ -85,8 +82,8 @@ body.lt-mobile #pf-dock {position:absolute;top:var(--gap);right:var(--right);bot
 .lt-mobile .waiting-panel .mode-switch button {flex:1;min-width:0;padding:4px;font-size:11px}
 .lt-mobile #lt-app .journey {min-height:0;margin:0;flex:1}
 .lt-mobile #lt-app .role-intro {
-  height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;
-  margin:0;padding:8px 12px;gap:6px
+  height:100%;display:grid;grid-template: auto minmax(0,1fr) / minmax(0,1fr) auto;
+  margin:0;padding:5px 8px 7px;gap:5px 12px
 }
 .lt-mobile #lt-app .scene-hud {min-height:0;padding:6px 10px;gap:6px;align-items:center}
 .lt-mobile #lt-app .scene-hud h1 {font-size:clamp(18px,2.8vw,30px);margin:0}
@@ -94,15 +91,9 @@ body.lt-mobile #pf-dock {position:absolute;top:var(--gap);right:var(--right);bot
 .lt-mobile #lt-app .journey-clock {width:44px;height:44px;min-width:44px;padding:0;flex:none}
 .lt-mobile #lt-app .countdown {font-size:17px}
 .lt-mobile #lt-app .journey-clock small {font-size:7px}
-.lt-mobile #lt-app .role-intro .scene-hud {padding:0}
+.lt-mobile #lt-app .role-intro .scene-hud {padding:0;display:flex;text-align:left;border:0}
 .lt-mobile .role-intro .scene-hud :is(p,.eyebrow) {display:none}
-.lt-mobile #lt-app .team-intros {display:grid;grid-template-columns:1.4fr 1fr;gap:10px;overflow:auto;padding:0;margin:0}
-.lt-mobile #lt-app .team-intro {padding:10px;border-radius:12px}
-.lt-mobile #lt-app .team-intro h2 {font-size:17px;margin:4px 0}
-.lt-mobile #lt-app .team-intro-goal {font-size:12px;margin:0}
-.lt-mobile #lt-app .introduced-roles {grid-template-columns:1fr}
-.lt-mobile #lt-app .introduced-role {padding:6px}
-.lt-mobile #lt-app .intro-footer {padding:0;display:flex;align-items:center;justify-content:center;gap:10px;margin:0}
+.lt-mobile #lt-app .intro-footer {grid-area:1/2;padding:0;display:flex;align-items:center;justify-content:center;gap:10px;margin:0}
 .lt-mobile #lt-app .intro-footer .muted {display:none}
 .lt-mobile #lt-app .intro-footer>* {margin:0;padding:6px 15px;min-height:40px;font-size:14px}
 .lt-mobile #lt-app.on-journey:not([data-phase=briefing]) {padding-bottom:calc(52px + var(--bottom))!important}
@@ -148,7 +139,6 @@ body.lt-mobile #pf-dock {position:absolute;top:var(--gap);right:var(--right);bot
   .lt-mobile .lt-gamecard .card-button {padding:3px 6px}
   .lt-mobile #lt-app .intro h1 {font-size:21px}
   .lt-mobile .entrance .cta-arrow {display:none}
-  .lt-mobile .departure-controls .pf-bot-row button {font-size:11px;gap:3px}
 }
 /* A second human unlocks the host's game switcher. */
 .lt-mobile:has(.pf-switch-game) .lt-topbar {padding-right:116px}
@@ -206,19 +196,19 @@ body.lt-mobile #pf-dock {position:absolute;top:var(--gap);right:var(--right);bot
 .lt-mobile #lt-app .room-setting .mode-switch .selected {
   color:#fff0c4;border-color:#efc885;background:linear-gradient(#855524,#50381e)
 }
-.lt-mobile #lt-app .lobby-grid {grid-template-columns:minmax(0,1.18fr) minmax(0,1fr)}
+.lt-mobile #lt-app .lobby-grid {grid-template-columns:minmax(0,1fr) max(237px,calc(32% + var(--right)))}
 .lt-mobile #lt-app .roster-panel {
   background:linear-gradient(180deg,#0e2034f5,#0e2034a8 44%,#0b182bf7 80%),url('/last-train/platform.webp') center/cover!important;
   border-color:#cfaa715c
 }
 .lt-mobile #lt-app .roster {
   display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100px,18%),1fr));align-content:safe center;align-items:center;
-  gap:10px 4px;padding:4px 0;scrollbar-width:thin
+  gap:10px 4px;padding:5px 0;scrollbar-width:thin;container-type:size
 }
 .lt-mobile #lt-app .seat-label {max-width:100%;min-width:0;text-shadow:0 1px 3px #000}
 .lt-mobile #lt-app .seat.mine .seat-label b {color:#ffe3a1}
 .lt-mobile #lt-app .seat>:is(.avatar,.traveller-model) {
-  width:min(92%,clamp(34px,13dvh,86px));height:auto;aspect-ratio:1;border-radius:50%;
+  width:min(94%,calc(100cqh - 22px),142px);height:auto;aspect-ratio:1;border-radius:50%;
 }
 .lt-mobile #lt-app .seat>.avatar {
   box-shadow:0 0 0 1px #a2c4d886,0 4px 9px #040a18ab
@@ -248,10 +238,10 @@ body.lt-mobile:has(#lt-app:is([data-phase=home],[data-phase=lobby],[data-phase=b
   padding-right:max(12px,var(--right) - 6px)
 }
 .lt-mobile #lt-app .roster:has(.seat:nth-child(6)) {
-  grid-template-columns:repeat(6,minmax(0,1fr));gap:5px 3px;container-type:size
+  grid-template-columns:repeat(6,minmax(0,1fr));gap:5px 3px
 }
 .lt-mobile #lt-app .roster:has(.seat:nth-child(7)) .seat>:is(.avatar,.traveller-model) {
-  width:clamp(30px,calc(50cqh - 25px),68px);max-width:92%
+  width:clamp(30px,calc(50cqh - 20px),105px);max-width:92%
 }
 .lt-mobile #lt-app .roster:has(.seat:nth-child(7)) .seat {gap:2px}
 @media(max-height:410px) {
@@ -262,7 +252,8 @@ body.lt-mobile:has(#lt-app:is([data-phase=home],[data-phase=lobby],[data-phase=b
 /* Five rows keep the room controls independent of the number of roles. */
 .lt-mobile #lt-app .lobby-grid .waiting-panel.panel {
   --space:clamp(4px,1.45dvh,10px);
-  --type:clamp(10px,1.42vw,14px);
+  --type:clamp(10px,1.3vw,14px);
+  padding-left:8px;
   container-type:inline-size;display:grid;gap:var(--space);
   padding-block:clamp(6px,2.4dvh,18px);align-content:safe center;
 }
@@ -324,4 +315,70 @@ body.lt-mobile:has(#lt-app:is([data-phase=home],[data-phase=lobby],[data-phase=b
 }
 @media(max-height:550px) {
   .lt-mobile .waiting-panel.panel .toggle-card small,.lt-mobile .waiting-panel.panel .room-setting>p {display:none}
+}
+
+/* Bot actions share the room toolbar, leaving the platform for models. */
+.lt-mobile .lt-gamecard .pf-bot-controls {width:auto;margin:0;flex:none}
+.lt-mobile .lt-gamecard:has(.pf-bot-controls) .gamecard-stats {display:none}
+.lt-mobile .lt-gamecard .pf-bot-row {display:flex;gap:6px}
+.lt-mobile .lt-gamecard .pf-bot-row button {min-height:34px;min-width:0;padding:3px 8px;gap:4px;font-size:11px;border-radius:10px}
+.lt-mobile .lt-gamecard .pf-bot-remove>span:first-child {font-size:18px}
+.lt-mobile #lt-app .roster-panel {padding-right:8px;padding-block:8px}
+.lt-mobile #lt-app .waiting-panel.panel .team-counts {font-size:clamp(10px,4.4cqw,14px)}
+.lt-mobile #lt-app .roster-panel .departure-button {height:40px!important;min-height:40px!important}
+@media(max-width:640px){
+  .lt-mobile .lt-gamecard .pf-bot-row button {padding-inline:5px;font-size:10px}
+}
+
+/* The good side has two tracks, the saboteurs have up to three seats. */
+.lt-mobile #lt-app .team-intros {
+  grid-column:1/-1;display:grid;grid-template-columns:minmax(0,2.55fr) minmax(0,1fr);
+  grid-template-rows:100%;gap:7px;min-height:0;margin:0;padding:0
+}
+.brief-team {
+  --accent:#8df1c8;display:grid;min-width:0;min-height:0;
+  grid-template-rows:auto repeat(2,minmax(0,1fr));gap:4px;
+  padding:5px 7px;border:1px solid #70e4ba61;border-radius:13px;
+  background:linear-gradient(145deg,#123f38ed,#0c2727f5)
+}
+.brief-team.bad {--accent:#ff9eb1;grid-template-rows:auto minmax(0,1fr);border-color:#ff8ca366;background:linear-gradient(145deg,#521c32eb,#2e1221f5)}
+.brief-team header {display:flex;gap:8px;align-items:center;font-size:clamp(10px,1.35vw,15px);line-height:1.2;color:var(--accent)}
+.brief-team header b {letter-spacing:.08em}
+.brief-team header strong {color:#ffe3e7}
+.brief-team>p {display:none}
+.brief-row {display:flex;align-items:center;gap:4px;min-height:0;min-width:0}
+.brief-row>strong {width:21%;font-size:clamp(10px,1.5vw,17px);color:#ffdc99}
+.brief-row.crew>strong {color:#9bdaff}
+.brief-cards {display:flex;gap:4px;height:100%;min-width:0;flex:1}
+.brief-team.bad .brief-cards {flex-direction:column}
+.lt-mobile #lt-app .brief-role {
+  container-type:size;position:relative;flex:1;display:flex;align-items:center;justify-content:center;
+  gap:5px;padding:2px;min-height:0;min-width:0;margin:0;line-height:1.1;
+  color:#fff6e0;background:#040e1a55;border:1px solid #ffffff21;border-radius:9px
+}
+.brief-content {display:flex;align-items:center;justify-content:center;gap:5px;width:100%;height:100%}
+.brief-role .brief-art {width:min(94cqh,39cqw,105px);height:auto;aspect-ratio:1;border-radius:7px}
+.brief-name {font-size:clamp(10px,8cqw,15px);font-weight:700;white-space:normal}
+.brief-role small {color:var(--accent);font-size:clamp(10px,8cqw,14px)}
+@container (max-width:155px) or (min-height:145px) {
+  .good .brief-content {flex-direction:column;gap:2px}
+  .good .brief-art {width:min(58cqh,92cqw,130px)}
+  .good .brief-name {font-size:clamp(9px,13cqw,14px);line-height:1.04}
+  .good .brief-content small {position:absolute;top:1px;right:1px;background:#091626e6;border-radius:5px;padding:2px}
+}
+@container (max-height:64px) {
+  .good .brief-content {gap:1px}
+  .good .brief-art {width:min(54cqh,75cqw)}
+  .good .brief-name {font-size:clamp(9px,12cqw,11px)}
+}
+@media(max-width:700px){
+  .lt-mobile #lt-app .role-intro .scene-hud h1 {font-size:18px!important}
+  .lt-mobile #lt-app .intro-footer>* {font-size:12px;padding-inline:9px;max-width:215px}
+}
+.brief-detail {display:flex;align-items:center;gap:16px;margin:12px 0}
+.brief-detail .brief-art {width:80px;height:80px}
+@media(min-height:500px) {
+  .brief-team {grid-template-rows:auto auto repeat(2,minmax(0,1fr));padding:12px;gap:8px}
+  .brief-team.bad {grid-template-rows:auto auto minmax(0,1fr)}
+  .brief-team>p {display:block;margin:0;font-size:13px;color:#ede6db}
 }

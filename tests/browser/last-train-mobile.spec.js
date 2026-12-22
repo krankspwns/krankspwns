@@ -42,7 +42,15 @@ for (const [width,height] of [[568,320],[740,369],[852,393],[1024,768]]) {
       await expect(page.locator('.roster .traveller-model').last()).toBeInViewport({ratio:0.98});
       await expect(page.locator('.lt-topbar .notebook-launcher')).toBeVisible();
       await expect(page.locator('.traveller-model.standing canvas')).toHaveCount(5);
+      await expect(page.locator(".lt-gamecard .pf-bot-row button")).toHaveCount(2);
       await shot('lobby');
+      if (width === 740) {
+        await page.getByRole("button",{name:"Remove a bot"}).click();
+        await expect(page.locator(".seat")).toHaveCount(4);
+        await expect(start).toBeDisabled();
+        await page.getByRole("button",{name:"Add a bot"}).click();
+        await expect(start).toBeEnabled();
+      }
       if (width === 852) {
         const original = await page.locator('.seat.mine canvas').elementHandle();
         for (let count = 6; count <= 12; count++) {
@@ -52,6 +60,7 @@ for (const [width,height] of [[568,320],[740,369],[852,393],[1024,768]]) {
         await expect(page.locator('.roster .traveller-model').last()).toBeInViewport({ratio:0.98});
         await expect(page.locator('.traveller-model.standing canvas')).toHaveCount(12);
         expect(await original.evaluate(canvas => canvas === document.querySelector('.seat.mine canvas'))).toBe(true);
+        expect((await page.locator(".roster .traveller-model").first().boundingBox()).width).toBeGreaterThan(48);
         await shot('full-lobby');
         await page.emulateMedia({reducedMotion:'no-preference'});
         const initial = await original.evaluate(canvas => canvas.toDataURL());
@@ -70,3 +79,39 @@ for (const [width,height] of [[568,320],[740,369],[852,393],[1024,768]]) {
     } finally {await context.close();}
   });
 }
+
+test('largest briefing shows every public role and opens abilities in place', async ({browser,baseURL},info)=>{
+  const {call}=require('../helpers'), handler=require('../../api/last-train');
+  const rules=require('../../lib/last-train-rules'), store=require('../../lib/last-train-store');
+  const make=async(action,extra)=>(await call(handler,{action,requestId:crypto.randomUUID(),...extra})).j;
+  const host=await make('create',{name:'Host'});
+  for(let i=1;i<12;i++) await make('join',{name:'Guest '+i,code:host.code});
+  const room=await store.load(host.code);
+  room.settings.roles={passengers:['careful','brave','witness','speaker'],crew:['inspector','porter','signalman'],bad:['blocker','smuggler']};
+  room.settings.autoShuffle=false;
+  rules.start(room);
+  await store.save(room);
+  const page=await browser.newPage({baseURL,userAgent:'GameRoomMobile/3',reducedMotion:'reduce',viewport:{width:568,height:320}});
+  try {
+    await page.addInitScript(s=>localStorage.setItem('lt-seat',JSON.stringify(s)),{code:host.code,pid:host.meId,tok:host.tok});
+    await page.route('**/api/last-train**',async route=>{
+      const req=route.request(), url=new URL(req.url());
+      const res=await call(handler,req.method()==='POST'?req.postDataJSON():null,Object.fromEntries(url.searchParams),req.headers());
+      await route.fulfill({status:res.s,json:res.j});
+    });
+    await page.goto('/last-train.html');
+    const cards=page.locator('.brief-role');
+    await expect(cards).toHaveCount(11);
+    for(const [width,height] of [[568,320],[852,393],[1024,768]]) {
+      await page.setViewportSize({width,height});
+      await page.evaluate(insets=>document.documentElement.style.cssText=insets,width===852?'--app-left:59px;--app-right:59px;--app-bottom:21px':'');
+      await page.screenshot({path:info.outputPath('teams-'+width+'.png')});
+      await expect(page.locator('.intro-footer button')).toBeInViewport({ratio:.99});
+      for(const card of await cards.all()) await expect(card).toBeInViewport({ratio:.99});
+    }
+    await cards.first().click();
+    await expect(page.locator('.brief-dialog .brief-detail')).toBeVisible();
+    await page.locator('.brief-dialog button').click();
+    await expect(cards.first()).toBeFocused();
+  } finally {await page.close()}
+});
