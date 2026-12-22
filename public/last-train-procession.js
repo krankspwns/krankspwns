@@ -208,6 +208,39 @@ export function procession(canvas, state, out, elapsed, riders) {
       o.material?.dispose();
     });
   }
+  // A single shared texture on the floor so shoes and other travellers occlude the light.
+  function spotlight() {
+    const tile = document.createElement('canvas');
+    tile.width = tile.height = 256;
+    const ctx = tile.getContext('2d');
+    ctx.translate(128, 128);
+    const light = ctx.createRadialGradient(0, 0, 0, 0, 0, 128);
+    for (const [stop, value] of [
+      [0, '#ffb03144'],
+      [0.48, '#ffae3088'],
+      [0.62, '#ffd466d9'],
+      [0.65, '#fff6ba'],
+      [0.68, '#ffd475aa'],
+      [1, '#ff9a1600'],
+    ])
+      light.addColorStop(stop, value);
+    ctx.fillStyle = light;
+    ctx.fillRect(-128, -128, 256, 256);
+    ctx.fillStyle = '#fffbd4';
+    for (let i = 0; i < 8; i++) {
+      ctx.rotate(Math.PI / 4);
+      ctx.beginPath();
+      ctx.moveTo(0, 69);
+      ctx.lineTo(5, 83);
+      ctx.lineTo(0, 97);
+      ctx.lineTo(-5, 83);
+      ctx.fill();
+    }
+    const map = new T.CanvasTexture(tile);
+    map.colorSpace = T.SRGBColorSpace;
+    return map;
+  }
+  const lightMap = riders ? spotlight() : null;
   const people = riders
     ? riders.map((r) => r.person)
     : state.players.filter((p) => (out ? p.id === out : p.alive && !p.departed));
@@ -218,7 +251,11 @@ export function procession(canvas, state, out, elapsed, riders) {
     const actor = group(0, 0, 0);
     const shadow = new T.Mesh(
       new T.CircleGeometry(0.45, 20),
-      new T.MeshBasicMaterial({ color: 0x080910, transparent: true, opacity: 0.45 }),
+      new T.MeshBasicMaterial(
+        riders
+          ? { map: lightMap, transparent: true, depthWrite: false }
+          : { color: 0x080910, transparent: true, opacity: 0.45 },
+      ),
     );
     shadow.rotation.x = -Math.PI / 2;
     shadow.position.y = 0.045;
@@ -343,7 +380,12 @@ export function procession(canvas, state, out, elapsed, riders) {
         rig.rotation.x = -0.18 + (hit?.attack ? 0.32 : -0.52) * weight;
         rig.rotation.z = hit && !hit.attack ? -0.48 * hit.dx * weight : 0;
         rig.position.y = hit && !hit.attack ? 0.36 * weight : 0;
-        shadow.visible = false;
+        shadow.visible = !!r.volume;
+        if (shadow.visible) {
+          const power = reduced ? 0.6 : r.volume;
+          shadow.scale.setScalar(rig.scale.x * (2.9 + power * 0.42));
+          shadow.material.opacity = 0.85 + 0.15 * power;
+        }
         walking = r.moving;
         rig.rotation.y = T.MathUtils.damp(
           rig.rotation.y,

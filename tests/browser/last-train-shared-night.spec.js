@@ -543,10 +543,17 @@ test('lounge identifies simultaneous speakers, preserves chat bubbles and clears
     await page.evaluate(ids=>window.testSpeakers=ids,speakers.slice(0,2));
     await expect(panel.locator('.salon-wave:visible')).toHaveCount(2);
     await page.screenshot({path:info.outputPath('landscape.png')});
+    await page.evaluate(id=>window.testSpeakers=[id],speakers[1]);
+    await expect(panel.locator('.salon-wave:visible')).toHaveCount(1);
+    await page.screenshot({path:info.outputPath('solo.png')});
     room.loungeChat=[{id:speakers[1],text:'I heard footsteps',at:Date.now()}];
     await b.save(room);
     await expect(panel.locator('.speaking .salon-label .salon-wave')).toBeVisible();
     await expect(panel.locator('.speaking .salon-bubble')).toHaveText('I heard footsteps');
+    const badge=await panel.locator('.speaking .salon-label').boundingBox();
+    const message=await panel.locator('.speaking .salon-bubble').boundingBox();
+    expect(badge.y).toBeGreaterThanOrEqual(message.y+message.height);
+    await page.screenshot({path:info.outputPath('with-chat.png')});
     await page.evaluate(()=>window.testSpeakers=[]);
     await expect(panel.locator('.salon-live')).toBeHidden();
     await expect(panel.locator('.salon-wave:visible')).toHaveCount(0);

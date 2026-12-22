@@ -120,7 +120,8 @@ window.createTrainLounge = ({ el, avatar, send, request, notebook, sfx, outs, re
         const bars = Array.from({ length: 7 }, () => node('i', ''));
         const badge = node('span', 'salon-wave', ...bars);
         badge.setAttribute('aria-hidden', 'true');
-        b.append(label, bubble, badge);
+        label.append(badge);
+        b.append(label, bubble);
         stage.append(b);
         const { x, y } = s.spots?.[id] || { x: 0.5, y: 0.5 };
         const shadow = node('i', 'salon-shadow' + (own ? ' mine' : ''));
@@ -131,7 +132,6 @@ window.createTrainLounge = ({ el, avatar, send, request, notebook, sfx, outs, re
           effect,
           caption,
           bars,
-          badge,
           levels: new Float32Array(bars.length),
           id,
           person,
@@ -380,16 +380,12 @@ window.createTrainLounge = ({ el, avatar, send, request, notebook, sfx, outs, re
         if (live && r.bubble.textContent !== m.text) r.bubble.textContent = m.text;
       }
     };
-    const mic = node('span', 'salon-mic');
-    mic.setAttribute('aria-hidden', 'true');
-    mic.innerHTML =
-      '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><rect x="8" y="1" width="8" height="14" rx="4"/><path d="M5 10v1a7 7 0 0 0 14 0v-1M12 18v4m-4 0h8" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>';
     const speakers = node('span', 'salon-names');
-    const live = node('div', 'salon-live', mic, node('strong', '', 'Speaking'), speakers);
+    const live = node('div', 'salon-live', node('strong', '', 'On air'), speakers);
     live.hidden = true;
     clock.before(live);
     let speakerKey = '';
-    function showSpeakers() {
+    function showSpeakers(w, h) {
       const active = riders.filter((r) => r.volume > 0);
       const key = active.map((r) => r.id).join('/');
       if (key !== speakerKey) {
@@ -401,24 +397,66 @@ window.createTrainLounge = ({ el, avatar, send, request, notebook, sfx, outs, re
         if (names.length > 3) speakers.append(node('b', '', '+' + (names.length - 3)));
         live.setAttribute('aria-label', 'Speaking, ' + names.join(', '));
       }
+      // One nameplate per speaker. Give faces, typed messages and earlier plates priority.
+      if (!active.length) return;
+      const compact = innerWidth <= 690,
+        half = compact ? 50 : 61;
+      const bounds = [];
+      for (const r of riders) {
+        if (r.button.hidden) continue;
+        bounds.push([r.left, r.top - r.size * 0.53, r.size * 0.45, r.size * 0.47]);
+        if (!r.volume) {
+          const side =
+            innerWidth <= innerHeight
+              ? 0
+              : r.button.classList.contains('arc-right')
+                ? 1
+                : r.button.classList.contains('arc-left')
+                  ? -1
+                  : 0;
+          bounds.push([
+            r.left + side * (r.size * 0.6 + 30),
+            side ? r.top - r.size * 0.46 : r.top + 10,
+            compact ? 27 : 36,
+            11,
+          ]);
+        }
+        if (!r.bubble.hidden) bounds.push([Math.max(83, Math.min(w - 83, r.left)), r.top - r.size - 27, 83, 26]);
+      }
       for (const r of active) {
-        // Keep the meter next to the name when a chat bubble or a neighbour needs the space above.
-        const y = r.top - r.size - 20;
-        const crowded =
-          !r.bubble.hidden ||
-          y < 15 ||
-          riders.some(
-            (other) =>
-              other !== r &&
-              !other.button.hidden &&
-              Math.abs(other.left - r.left) < other.size * 0.5 + 23 &&
-              y > other.top - other.size - 12 &&
-              y < other.top + 28,
-          );
-        if (crowded && r.badge.parentNode !== r.label) r.label.prepend(r.badge);
-        if (!crowded && r.badge.parentNode !== r.button) r.button.append(r.badge);
+        const above = r.top - r.size - 22;
+        const side = half + r.size * 0.48 + 6;
+        const near = r.left < w / 2 ? -side : side;
+        const options = [
+          [r.left, above, 'up'],
+          [r.left, r.top + 18, 'down'],
+          [r.left + near, r.top - r.size * 0.52, 'side'],
+          [r.left - near, r.top - r.size * 0.52, 'side'],
+        ];
+        let best = Infinity;
+        let plate;
+        for (const [x, y, place] of options) {
+          if (x < half || x > w - half || y < 18 || y > h - 16) continue;
+          let overlap = place === 'side' ? 220 : 0;
+          for (const [cx, cy, rx, ry] of bounds) {
+            overlap += Math.max(0, half + rx - Math.abs(x - cx)) * Math.max(0, 17 + ry - Math.abs(y - cy));
+          }
+          if (overlap < best) {
+            plate = { x, y, place };
+            best = overlap;
+            if (!overlap) break;
+          }
+        }
+        const { x, y, place } = plate || {
+          x: Math.max(half, Math.min(w - half, r.left)),
+          y: Math.max(18, above),
+          place: 'up',
+        };
+        bounds.push([x, y, half, 16]);
+        if (r.label.dataset.place !== place) r.label.dataset.place = place;
+        r.label.style.setProperty('--dx', x - r.left + 'px');
+        r.label.style.setProperty('--dy', y - r.top + 'px');
         if (calm) continue;
-        r.shadow.style.setProperty('--power', r.volume.toFixed(2));
         r.bars.forEach((bar, i) => {
           const level = 0.2 + Math.min(0.8, Math.sqrt(r.levels[i] * 5));
           bar.style.transform = 'scaleY(' + level.toFixed(2) + ')';
@@ -452,7 +490,9 @@ window.createTrainLounge = ({ el, avatar, send, request, notebook, sfx, outs, re
         r.size = Math.min(h * (riders.length > 9 ? 0.21 : 0.235), w * 0.134, 156) * (0.78 + 0.23 * r.y);
         r.effect.hidden = true;
         if (!r.button.hidden) animateHit(r, now, c);
+        const wasTalking = !!r.volume;
         r.volume = r.button.hidden ? 0 : voice?.level(r.id, r.own, now, r.levels) || 0;
+        if (wasTalking !== !!r.volume) r.changed = true;
         r.mouth = r.volume ? Math.min(1, 0.32 + r.volume * 1.2) * (0.58 + 0.42 * Math.sin(now * 0.029)) : 0;
         r.shadow.classList.toggle('talking', r.volume > 0);
         r.button.classList.toggle('talking', r.volume > 0);
@@ -471,7 +511,7 @@ window.createTrainLounge = ({ el, avatar, send, request, notebook, sfx, outs, re
           marker.style.top = c.top + c.height * r.goal.y + 'px';
         }
       }
-      showSpeakers();
+      showSpeakers(w, h);
       if (mine) aim(now);
       if (!idle) settle = now + 320;
       const freeze =

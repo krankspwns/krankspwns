@@ -2845,63 +2845,61 @@ button.lt-enter-walk{display:block;margin:6px auto 12px;touch-action:manipulatio
 .salon-impact{position:absolute;pointer-events:none;z-index:1800;font-size:clamp(24px,4.6vw,55px);line-height:1;filter:drop-shadow(0 2px 3px #32152480)}
 @media (orientation:portrait){.train-floor .salon-punch{top:4%;bottom:auto}}
 
-/* Live voice above the table, independent of the typed chat bubbles. */
-.salon-live:not([hidden]){
-  display:flex;min-width:0;align-items:center;gap:7px;padding:3px 11px 3px 4px;margin:0 auto;
-  border-radius:24px;background:linear-gradient(100deg,#0f433f,#091b29);color:white;
-  border:1px solid #65f8d0aa;box-shadow:inset 0 1px #b4ffe622,0 0 12px #1df5bc21;
+/* The microphone, name and live meter share one floating brass plate. */
+.salon-wave,.salon-live[hidden]{display:none}
+.salon-live{
+  display:flex;min-width:0;align-items:center;gap:10px;margin:0 auto;
+  font-size:14px;font-weight:700;color:#ffedc4;
 }
-.salon-mic{display:grid;place-items:center;color:#092e30;background:linear-gradient(#a9ffe7,#32e9c0);border-radius:50%;width:25px;height:25px;flex:none}
-.salon-live strong{color:#82ffdb;font-size:11px;text-transform:uppercase;letter-spacing:.08em}
-.salon-names{display:flex;gap:6px;min-width:0;font-size:14px;font-weight:750}
+.salon-live strong{
+  color:#ffcf8d;font-size:10px;letter-spacing:.14em;text-transform:uppercase;
+  display:flex;align-items:center;gap:6px;white-space:nowrap;
+}
+.salon-live strong:before{content:'';border-radius:50%;width:7px;height:7px;background:#ff8266;box-shadow:0 0 7px #ff7955}
+.salon-names{display:flex;gap:8px;min-width:0;align-items:center}
 .salon-names span,.salon-caption{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.salon-names span+span{padding-left:6px;border-left:1px solid #9df7df69}
-.salon-wave{
-  display:none;align-items:center;justify-content:center;gap:2px;pointer-events:none;
-  position:absolute;left:50%;bottom:calc(100% + 7px);transform:translateX(-50%);
-  width:50px;height:26px;border-radius:14px;background:linear-gradient(#175565,#06202f);
-  border:2px solid #7effdf;box-shadow:0 2px 4px #010711bb,0 0 12px #27ffce99;
-}
-.talking .salon-wave{display:flex}
-.salon-wave:after{content:"";position:absolute;top:100%;border:6px solid transparent;border-top:7px solid #7effdf}
-.salon-wave i{width:3px;height:16px;border-radius:4px;background:#afffeb;transition:transform 75ms linear}
-.salon-wave i:nth-child(1),.salon-wave i:nth-child(7){height:8px}
-.salon-wave i:nth-child(2),.salon-wave i:nth-child(6){height:13px}
-.salon-wave i:nth-child(4){height:19px;background:#fff3b6}
+.salon-names span+span{padding-left:8px;border-left:1px solid #edc99055}
 .salon-player.in-call:not(.talking) .salon-caption:before{content:'● ';color:#8fe4d2}
 .salon-player.talking .salon-label{
-  width:max-content;max-width:clamp(82px,11vw,110px);display:flex;align-items:center;gap:4px;background:linear-gradient(#caffeb,#49ecc9);color:#062832;
-  font-weight:850;border-color:#effffc;text-shadow:none;box-shadow:0 2px 4px #0009,0 0 12px #1affbf88;
+  top:100%;left:50%;right:auto;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy)));
+  display:flex;align-items:center;gap:6px;overflow:visible;
+  width:max-content;max-width:108px;height:26px;padding:0 8px 0 19px;
+  background:linear-gradient(155deg,#235266,#12273b 70%) padding-box,
+    linear-gradient(#fff1ae,#e9a144 65%,#ffda79) border-box;
+  border:1.5px solid transparent;border-radius:9px;
+  color:#fff8e2;text-shadow:0 1px 2px #081428;font-size:13px;font-weight:800;
+  box-shadow:0 2px 0 #5c2d19,0 4px 7px #120b1dad,inset 0 1px #ffffff42;
+  pointer-events:none;
 }
-.salon-label .salon-wave{position:static;transform:none;flex:none;width:15px;height:14px;border:none;background:none;box-shadow:none;gap:1px}
-.salon-label .salon-wave:after,.salon-label .salon-wave i:first-child,.salon-label .salon-wave i:last-child{display:none}
-.salon-label .salon-wave i{width:2px;max-height:13px;background:#07554e}
-.salon-shadow.talking{
-  --power:.5;width:115px;height:31px;margin-top:-4px;border-radius:50%;
-  border:3px solid #d9fffa;box-shadow:0 0 7px 3px #37ffc7,0 0 22px 6px #11dba9,inset 0 0 12px #00ffb3;
-  background:radial-gradient(ellipse,transparent 40%,#1dfec388);
+.salon-player.talking .salon-label:before{
+  position:absolute;content:'';left:-14px;width:36px;height:36px;
+  background:url('/last-train/mic.webp') center/contain no-repeat;
+  filter:drop-shadow(0 2px 1px #22101aac);transform:rotate(-26deg);
 }
-.salon-shadow.talking:before,.salon-shadow.talking:after{content:'';position:absolute;pointer-events:none}
-.salon-shadow.talking:before{
-  inset:-8px;border:2px solid #9dffe7;border-radius:50%;
-  transform:scale(calc(1 + .2 * var(--power)));transition:transform .1s;
+.talking .salon-label[data-place=up]:after,.talking .salon-label[data-place=down]:after{
+  content:'';position:absolute;left:50%;top:100%;transform:translateX(-50%);
+  border:6px solid transparent;border-top-color:#ffda79;
 }
-.salon-shadow.talking:after{
-  inset:auto -18px 30% -18px;height:90px;opacity:calc(.36 + .24 * var(--power));
-  background:linear-gradient(transparent 12%,#35ffe322 58%,#28ffbd99);
-  clip-path:polygon(0 0,100% 0,84% 100%,16% 100%);
-}
+.talking .salon-label[data-place=down]:after{top:auto;bottom:100%;transform:translateX(-50%) rotate(180deg)}
+.talking .salon-wave{display:flex;align-items:center;gap:2px;flex:none}
+.salon-wave i{width:2px;height:10px;border-radius:3px;background:#7bf5df;transition:transform 85ms linear}
+.salon-wave i:nth-child(3),.salon-wave i:nth-child(5){height:14px}
+.salon-wave i:nth-child(4){height:17px;background:#fff1ab}
+.salon-wave i:first-child,.salon-wave i:last-child{height:6px}
+.salon-shadow.talking{border:0;box-shadow:none}
+.salon:has(.talking:not(.model-ready)) .salon-shadow.talking{box-shadow:0 0 14px #ffcf6a;border:2px solid #ffdc96}
 @media(max-width:690px){
   .has-speaker>h2{display:none}
-  .salon-live:not([hidden]){margin:0 auto 0 0}
-  .salon-live strong{display:none}
-  .salon-names{font-size:12px}
+  .salon-live{margin:0 auto 0 0;gap:6px;font-size:12px}
+  .salon-player.talking .salon-label{height:22px;max-width:91px;font-size:11px;gap:4px;padding:0 5px 0 13px}
+  .salon-player.talking .salon-label:before{width:27px;height:27px;left:-12px}
+  .salon-wave i:first-child,.salon-wave i:last-child{display:none}
+  .talking .salon-wave{gap:1px}
 }
-@media(prefers-reduced-motion:reduce){.salon-wave i,.salon-shadow.talking:before{transition:none}}
 @media(max-width:500px){
   .train-floor.discussion>.floor-top{min-height:58px}
-  .salon-live:not([hidden]){padding-right:6px;gap:4px}
   .salon-names{display:grid;grid-template-columns:repeat(2,minmax(0,auto));gap:2px 5px;font-size:11px}
   .salon-names span+span{padding:0;border:none}
-  .salon-player.talking .salon-label{max-width:72px}
+  .salon-live strong{font-size:9px;letter-spacing:.04em}
 }
+@media(prefers-reduced-motion:reduce){.salon-wave i{transition:none}}
