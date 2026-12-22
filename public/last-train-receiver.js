@@ -51,19 +51,22 @@ window.trainReceiver = function (state, search) {
       ],
     ];
     const [zone, ...labels] = zones[d.zone];
+    if (!d.legacy) labels.pop();
     const remaining = Math.max(0, d.moving - (Date.now() - state.receivedAt));
     const busy = !!d.pending || state.paused;
     const status = add('strong', zone + '   ·   ' + (d.zone + 1) + ' / 5');
     status.setAttribute('aria-live', 'polite');
     labels.forEach((label, i) => {
-      const spot = d.zone * 4 + i,
+      const spot = d.zone * labels.length + i,
         tried = d.tried.includes(spot),
         checking = d.pending?.spot === spot;
-      const b = add('button', (checking ? '◷ ' : tried ? '× ' : '⊕ ') + label);
+      const half = d.parts.includes(spot);
+      const b = add('button', (half ? '✓ ' : checking ? '◷ ' : tried ? '× ' : '⊕ ') + label);
       b.type = 'button';
       b.dataset.spot = spot;
       b.dataset.pin = i;
       b.disabled = busy || tried;
+      if (half) b.className = 'collected';
       if (checking) b.className = 'checking';
       b.onclick = () => search('search', spot);
     });
@@ -79,11 +82,16 @@ window.trainReceiver = function (state, search) {
       b.onclick = () => search('roam', dir);
       controls.append(b);
     }
-    const message = d.pending
-      ? tr('Searching…', '搜索中…')
-      : d.tried.length
-        ? tr('Empty · ', '没有找到 · ', '沒有找到 · ') + d.tried.length + '/20'
-        : tr('Find the listening device', '寻找窃听器', '尋找竊聽器');
+    const progress = d.legacy ? '' : d.parts.length + '/2 ' + tr('parts', '零件') + '  ·  ';
+    const message =
+      progress +
+      (d.pending
+        ? tr('Searching…', '搜索中…')
+        : d.parts.includes(d.tried.at(-1))
+          ? tr('Half found!', '找到一半！')
+          : d.tried.length
+            ? tr('Empty · ', '没有找到 · ', '沒有找到 · ') + d.tried.length + (d.legacy ? '/20' : '/15')
+            : tr('Find the receiver', '寻找窃听器', '尋找竊聽器'));
     const hint = add('em', message);
     hint.setAttribute('role', 'status');
     if (d.pending) {
@@ -98,6 +106,16 @@ window.trainReceiver = function (state, search) {
         box.classList.remove('moving');
       }, remaining);
     }
+  } else if (!d.listening) {
+    box.className = 'lt-radio attaching';
+    add('strong', tr('Receiver assembled', '组装完成', '組裝完成'));
+    add(
+      'em',
+      state.corridor?.at
+        ? tr('Away from the door', '已离开房门', '已離開房門')
+        : tr('Moving to the door…', '正在前往房门…', '正在前往房門…'),
+    ).setAttribute('role', 'status');
+    box.style.setProperty('--attach-left', (d.doorMs || 0) + 'ms');
   } else {
     const n = d.count,
       m = d.log.length;
@@ -111,7 +129,7 @@ window.trainReceiver = function (state, search) {
         m +
         tr(m === 1 ? ' pass' : ' passes', ' 次'),
     );
-    if (!m) add('em', tr('No footsteps since you tuned in', '暂时没有脚步声', '暫時沒有腳步聲'));
+    if (!m) add('em', tr('No footsteps since you reached the door', '暂时没有脚步声', '暫時沒有腳步聲'));
     const log = add('ol', '');
     log.tabIndex = 0;
     d.log.forEach(({ walker, dir }, index) => {

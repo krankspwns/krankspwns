@@ -173,7 +173,15 @@ export function nightWalk({ send, sfx, finish, move, observe, loopLayout, loopPo
     find('strong').hidden = !inside;
     const device = inside && !transition && mode === 'passenger' && s.receiver;
     const k = device
-      ? [key, lang, device.zone, device.pending?.spot, device.tried.length, device.log.length].join('/')
+      ? [
+          key,
+          lang,
+          device.zone,
+          device.listening,
+          device.pending?.spot,
+          device.tried.length,
+          device.log.length,
+        ].join('/')
       : null;
     if (k !== radioKey) {
       radioKey = k;
@@ -194,7 +202,8 @@ export function nightWalk({ send, sfx, finish, move, observe, loopLayout, loopPo
     const locked = s.me.role === 'passenger' && s.round === 1;
     scout.hidden = !passenger() || !inside || locked;
     if (passenger()) {
-      scout.disabled = !!transition || pending || locked || !live.remaining || !!device?.pending;
+      scout.disabled =
+        !!transition || pending || locked || !live.remaining || !!device?.pending || device?.doorMs != null;
       text(scout, mode === 'support' ? tr('Walk to vote', '前往投票') : tr('Scout aisle', '探索走廊', '探索走廊'));
       if (!inside) {
         find('nav').hidden = false;
@@ -368,7 +377,7 @@ export function nightWalk({ send, sfx, finish, move, observe, loopLayout, loopPo
     act.disabled = busy || !still || !!stop;
     leave.disabled = busy || !still;
     act.classList.toggle('danger', inside && ['attack', 'poison'].includes(power()));
-    find('nav').hidden = inside;
+    find('nav').hidden = inside || !!transition;
     const notes = [];
     if (mode === 'attack' || mode === 'support') {
       if (live?.lead && s.me.teamChoices?.length > 1)
@@ -499,7 +508,9 @@ export function nightWalk({ send, sfx, finish, move, observe, loopLayout, loopPo
     update();
   }
   function embed() {
-    const cabin = document.querySelector('.cabin-view');
+    const cabin =
+      (s?.receiver?.found && document.querySelector('.night-panels .lt-radio')) ||
+      document.querySelector('.cabin-view');
     if (cabin && !cabin.closest('.infirmary,.conspiracy') && canvas.parentNode !== cabin) cabin.prepend(canvas);
     else if (!cabin || cabin.closest('.infirmary,.conspiracy')) canvas.remove();
   }
@@ -573,7 +584,12 @@ export function nightWalk({ send, sfx, finish, move, observe, loopLayout, loopPo
       }
     }
     if (active && !inside) mapPosition();
+    const receiver = mode === 'passenger' && s.receiver && (!active || inside) && !live?.at ? s.receiver : null;
+    const approach = receiver?.found
+      ? 1 - Math.max(0, (receiver.doorMs || 0) - (Date.now() - s.receivedAt)) / receiver.doorDuration
+      : null;
     world.draw({
+      approach,
       live: active ? live : null,
       cabin: active && inside && mode === 'passenger' && s.receiver && !s.receiver.found ? s.receiver : null,
       people,
@@ -616,6 +632,14 @@ export function nightWalk({ send, sfx, finish, move, observe, loopLayout, loopPo
   canvas.addEventListener('modelerror', fail);
   function sync(data) {
     if (failed) return;
+    const stayInCabin =
+      view.open &&
+      inside &&
+      s?.receiver &&
+      data.state.receiver &&
+      s.round === data.state.round &&
+      s.match === data.state.match &&
+      s.meId === data.state.meId;
     s = data.state;
     lang = data.lang;
     busy = data.busy;
@@ -635,7 +659,7 @@ export function nightWalk({ send, sfx, finish, move, observe, loopLayout, loopPo
       messageEnd = 0;
     }
     snapshot(s);
-    if (fresh || data.error) {
+    if ((fresh && !stayInCabin) || data.error) {
       close();
       pos = goal = people.indexOf(me);
       inside = true;
@@ -660,7 +684,12 @@ export function nightWalk({ send, sfx, finish, move, observe, loopLayout, loopPo
         b.setAttribute('aria-label', i ? tr('Walk right', '向右走') : tr('Walk left', '向左走')),
       );
       view.setAttribute('aria-label', tr('Night carriage', '夜间车厢', '夜間車廂'));
-      (document.querySelector('.action-console') || document.querySelector('.rest-note'))?.prepend(open);
+      if (matchMedia('(orientation: landscape)').matches)
+        (document.querySelector('.action-console') || document.querySelector('.rest-note'))?.prepend(open);
+      else {
+        open.remove();
+        if (view.open) close();
+      }
       update();
       if (fresh && !passenger() && !data.error && !busy && !document.querySelector('dialog[open]')) show();
     } else close();

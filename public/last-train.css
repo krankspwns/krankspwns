@@ -2666,3 +2666,9 @@ button.lt-enter-walk{display:block;margin:6px auto 12px;touch-action:manipulatio
 .cabin-scene .lt-door-vote>div button{min-width:0;width:auto;margin:2px;padding:9px 6px;font-size:14px}
 .lt-walk .lt-radio.searching em{padding:5px 14px;bottom:1px}
 .lt-radio.searching button[data-walk]:active,.lt-radio.searching button[data-pin]:active{transform:translate(-50%,-50%) scale(.95)}
+.lt-radio.searching button.collected:disabled{color:#83ffce;border-color:#83ffce;opacity:1;background:#0c3637}
+.lt-radio.attaching strong{color:#ffdc8b}
+.lt-radio.attaching em{position:relative;display:block;overflow:hidden}
+.lt-radio.attaching em::after{content:"";height:3px;background:#e9b867;position:absolute;bottom:0;left:0;width:100%;transform-origin:left;animation:lt-dial var(--attach-left) linear}
+.lt-walk .lt-radio.attaching{width:min(225px,36vw);align-self:start}
+.night-panels .lt-radio canvas{display:block;width:100%;aspect-ratio:1.85}

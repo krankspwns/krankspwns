@@ -545,7 +545,7 @@
   });
   add({
     'Saboteurs vote at cabin doors and take turns attacking. Ties are random. No pick means no attack.': '破坏者在房门前投票，轮流袭击。平票随机，无人选择就不袭击。',
-    'Passengers stay in on night one. Walk around your cabin and search for the listening device. Each check takes two seconds.': '普通乘客首夜留在房内。在房内走动寻找窃听器。每次搜索需要两秒。',
+    'Find both receiver halves. Each search takes two seconds. Only footsteps after you reach the door count.': '找到窃听器的两个零件。每次搜索需要两秒。只有到门口装好窃听器后才能听到脚步声。',
     'Your turn. Enter an occupied cabin to lock your vote.': '轮到你了。进入有人的房间就会锁定投票。',
     'Walk to a door and vote there. Watch the attack when voting closes.': '走到目标门前投票。投票结束后可观看袭击。',
     'Vote at a cabin door':'在房门前投票', 'Walk to a door to vote':'走到目标门前投票', 'Leave cabin':'离开房间', 'Patrol ended':'巡查结束',

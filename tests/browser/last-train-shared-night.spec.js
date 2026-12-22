@@ -154,11 +154,12 @@ test('landscape walkers commit on entry to occupied cabins',async({browser},info
 test('landscape night respects inactive roles, rotation and WebGL fallback',async({browser},info)=>{
   const b=await setup(browser);
   try {
-    b.room.night.receivers[b.room.players[0].id].spot=5;
+    b.room.night.receivers[b.room.players[0].id].spots=[6,4];
     const adjacent=['inspector','passenger'];
     b.room.seatOrder=[...adjacent.map(role=>b.room.players.find(p=>p.role===role).id),...b.room.players.filter(p=>!adjacent.includes(p.role)).map(p=>p.id)];
     await b.save(b.room);
     const passenger=await b.open('passenger');
+    await passenger.page.emulateMedia({reducedMotion:'no-preference'});
     await passenger.page.setViewportSize({width:740,height:360});
     await expect(passenger.page.locator('.cabin-view canvas')).toBeVisible();
     await expect(passenger.page.locator('.lt-walk[open]')).toHaveCount(0);
@@ -168,16 +169,31 @@ test('landscape night respects inactive roles, rotation and WebGL fallback',asyn
     await expect(scene.locator('.lt-radio.searching')).toBeVisible();
     await passenger.page.waitForTimeout(900);
     await passenger.page.screenshot({path:info.outputPath('search.png')});
-    await expect(scene.locator('[data-spot]')).toHaveCount(4);
+    await expect(scene.locator('[data-spot]')).toHaveCount(3);
+    await scene.locator('[data-spot="6"]').click();
+    await expect(scene.locator('.lt-radio')).toContainText('1/2 parts');
+    await expect(scene.locator('.lt-radio.tuned')).toHaveCount(0);
+    await passenger.page.screenshot({path:info.outputPath('half.png')});
     await scene.locator('[data-walk="-1"]').click();
     await expect(scene.locator('.lt-radio strong')).toContainText('Writing desk');
     await passenger.page.waitForTimeout(900);
     await passenger.page.screenshot({path:info.outputPath('desk.png')});
-    const spot=b.room.night.receivers[passenger.person.id].spot;
+    const spot=4;
     await scene.locator('[data-spot="'+spot+'"]').click();
     await expect(scene.locator('.lt-radio.checking')).toBeVisible();
     await expect(scene.locator('[data-walk="1"]')).toBeDisabled();
+    await expect(scene.locator('.lt-radio.attaching')).toBeVisible();
+    const early=await store.load(b.host.code);
+    const earlyWalker=early.players.find(p=>p.role==='inspector');
+    rules.corridor(early,earlyWalker,{op:'out'});
+    rules.corridor(early,earlyWalker,{op:'step',dir:1});
+    rules.corridor(early,earlyWalker,{op:'return'});
+    await store.save(early);
+    await passenger.page.waitForTimeout(1000);
+    await passenger.page.screenshot({path:info.outputPath('approach.png')});
     await expect(scene.locator('.lt-radio.tuned')).toBeVisible();
+    await expect(scene.locator('.lt-radio li')).toHaveCount(0);
+    await passenger.page.screenshot({path:info.outputPath('door-listening.png')});
     const shared=await store.load(b.host.code);
     const walker=shared.players.find(p=>p.role==='inspector');
     rules.corridor(shared,walker,{op:'out'});
@@ -191,6 +207,10 @@ test('landscape night respects inactive roles, rotation and WebGL fallback',asyn
     await expect(scene.locator('.lt-radio strong')).toContainText('1 walker / 3 passes');
     await passenger.page.screenshot({path:info.outputPath('listening.png')});
     await expect(passenger.page.locator('.lt-walk nav')).toBeHidden();
+    await passenger.page.setViewportSize({width:390,height:844});
+    await expect(passenger.page.locator('.night-panels .lt-radio canvas')).toBeVisible();
+    await expect(passenger.page.locator('.night-panels .lt-radio li')).toHaveCount(3);
+    expect(passenger.errors).toEqual([]);
     await passenger.page.close();
     const {page,requests,errors}=await b.open('brave');
     await page.setViewportSize({width:640,height:320});
@@ -290,7 +310,7 @@ test('Inspector can dust a vacant cabin and gets a private result after voting c
   }finally{await b.close();}
 });
 
-test('passengers can walk through all twenty spots and supporting saboteurs vote at the door in 3D',async({browser},info)=>{
+test('passengers can walk through all fifteen spots and supporting saboteurs vote at the door in 3D',async({browser},info)=>{
   test.setTimeout(150000);
   const b=await setup(browser);
   try {
@@ -314,7 +334,7 @@ test('passengers can walk through all twenty spots and supporting saboteurs vote
       }
       zone=next;
     }
-    expect(spots.size).toBe(20);
+    expect(spots.size).toBe(15);
     expect(rider.errors).toEqual([]);
     await rider.page.close();
     const voter=await b.open('blocker');

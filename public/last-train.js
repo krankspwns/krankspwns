@@ -151,8 +151,8 @@
     const previous = state;
     state = { ...data, receivedAt: Date.now() };
     clearTimeout(searchTimer);
-    if (state.receiver?.pending && !state.paused && state.phase==='night')
-      searchTimer=setTimeout(poll,state.receiver.pending.ms+35);
+    const wait = state.receiver?.pending?.ms ?? state.receiver?.doorMs;
+    if (wait != null && !state.paused && state.phase === 'night') searchTimer = setTimeout(poll, wait + 35);
     cue(previous, state);
     if (previous && previous.code === state.code && previous.match === state.match) {
       const q0 = previous.me.quest, q1 = state.me.quest, b0 = previous.me.lastBet, b1 = state.me.lastBet;
@@ -276,7 +276,7 @@
       el('div', { class: 'guide-phases' },
         el('section', { class: 'guide-phase' }, txt('span', 'guide-phase-tag', 'PHASE 1 · MOVES'), ...[['🗡️', 'Saboteurs attack'], ['⛔', 'Blocker blocks a power'], ['🎭', 'Forger disguises a teammate'], ['🖼️', 'Framer frames a good traveller'], ['🤐', 'Silencer gags someone'], ['📦', 'Smuggler hides the attack walk'], ['🛡️', 'Brave protects'], ['🔒', 'Careful locks their door'], ['🏮', 'Night Porter watches a door'], ['💂', 'Guard stands by someone'], ['💊', 'Steward hands out a sleeping pill']].map(([i, t]) => el('div', { class: 'guide-row' }, txt('span', '', i), txt('p', '', t)))),
         el('section', { class: 'guide-phase two' }, txt('span', 'guide-phase-tag', 'PHASE 2 · RESPONSES'), ...[['🧪', 'Medic heals or poisons'], ['🔎', 'Inspector checks GOOD or BAD'], ['👁️', 'Witness watches or glimpses'], ['🎫', 'Conductor checks who walked'], ['🚦', 'Signalman may call a Signal Stop']].map(([i, t]) => el('div', { class: 'guide-row' }, txt('span', '', i), txt('p', '', t))))),
-      el('div', { class: 'guide-list' }, ...[['🎯', 'Saboteurs vote at cabin doors and take turns attacking. Ties are random. No pick means no attack.'], ['👂', 'Passengers stay in on night one. Walk around your cabin and search for the listening device. Each check takes two seconds.'], ['📓', 'Everyone has a private notebook while the timer runs.']].map(([i, t]) => el('div', { class: 'guide-row' }, txt('span', '', i), txt('p', '', t)))),
+      el('div', { class: 'guide-list' }, ...[['🎯', 'Saboteurs vote at cabin doors and take turns attacking. Ties are random. No pick means no attack.'], ['👂', 'Find both receiver halves. Each search takes two seconds. Only footsteps after you reach the door count.'], ['📓', 'Everyone has a private notebook while the timer runs.']].map(([i, t]) => el('div', { class: 'guide-row' }, txt('span', '', i), txt('p', '', t)))),
     ] },
     { title: 'Talk and vote', body: () => [
       el('div', { class: 'guide-list' }, ...[['⏱️', 'Up to 45 seconds each, in seat order. The host can choose 15–45.'], ['💬', 'Chat Room: type or record one message. In Person: speak aloud.'], ['📌', 'Pin a suspect: everyone sees the count, never who pinned.'],
@@ -1916,7 +1916,7 @@
   }
   function match() {
     const scene = state.phase === 'briefing' ? introScene() : state.phase === 'boarding' ? boardingScene() : ['settling','night'].includes(state.phase) ? (state.me.observer ? observerNight() : cabinScene()) : loungeScene();
-    return el('div', {class:'journey'}, scene, state.phase !== 'night' && state.receiver?.found ? window.trainReceiver(state) : null, el('div', { class: 'journey-columns' }, chatLog(), history()));
+    return el('div', {class:'journey'}, scene, state.phase !== 'night' && state.receiver?.listening ? window.trainReceiver(state) : null, el('div', { class: 'journey-columns' }, chatLog(), history()));
   }
   function bridgeBoarding() {
     if (root.dataset.phase !== 'boarding' || state?.phase !== 'settling' || !motionOK) return;
@@ -2057,7 +2057,7 @@
   }
   function syncWalk() {
     const me=state?.me;
-    if (!landscapeNight.matches || !seat || !me?.alive || me.observer || state.paused ||
+    if ((!landscapeNight.matches && !state?.receiver?.found) || !seat || !me?.alive || me.observer || state.paused ||
         !['settling','night'].includes(state.phase) || !player(state.meId)?.seat) {
       walk?.dispose(); walk=null;
       return;

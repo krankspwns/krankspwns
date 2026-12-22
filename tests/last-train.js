@@ -60,30 +60,38 @@ function sharedNightTests() {
     rejected(()=>go(room,i,'search',{dir:0}),403);
     assert.throws(()=>r.listen(room,p),/device/);
     const read=()=>r.view(room,p).receiver;
-    assert.deepEqual(read(),{found:false,tried:[],log:[],count:0,zone:2,pending:null,moving:0});
+    assert.deepEqual(read(),{legacy:false,parts:[],listening:false,doorMs:null,doorDuration:3200,found:false,tried:[],log:[],count:0,zone:2,pending:null,moving:0});
     rejected(()=>go(room,p,'search',{dir:0}),400);
     rejected(()=>r.submitNight(room,ally,{attackId:p.id}),403);
     rejected(()=>r.submitNight(room,ally,{power:'block',targetId:i.id,attackId:p.id}),403);
     rejected(()=>go(room,ally,'mark',{targetId:p.id}),409);
-    room.night.receivers[p.id].spot=13;
+    room.night.receivers[p.id].spots=[10,11];
     go(room,p,'roam',{dir:1});
-    rejected(()=>go(room,p,'search',{dir:13}),409);
+    rejected(()=>go(room,p,'search',{dir:11}),409);
     room.deadline-=600;
-    go(room,p,'search',{dir:12});
+    go(room,p,'search',{dir:9});
     rejected(()=>go(room,p,'roam',{dir:1}),409);
-    rejected(()=>go(room,p,'search',{dir:13}),409);
+    rejected(()=>go(room,p,'search',{dir:11}),409);
     room.deadline-=1500;r.timed(room);
     assert(!read().found);assert.deepEqual(read().tried,[]);
     room.deadline-=600;r.timed(room);
-    assert.deepEqual(read().tried,[12]);
-    rejected(()=>go(room,p,'search',{dir:12}),409);
+    assert.deepEqual(read().tried,[9]);
+    rejected(()=>go(room,p,'search',{dir:9}),409);
     go(room,i,'out');
     const step=(who,dir)=>{room.deadline-=300;go(room,who,'step',{dir});};
     step(i,1);
-    go(room,p,'search',{dir:13});
-    assert(!read().found);
+    go(room,p,'search',{dir:10});
     room.deadline-=2100;r.timed(room);
-    assert(read().found);assert.equal(read().log.length,0);
+    assert.deepEqual(read().parts,[10]);assert(!read().found);
+    assert(!('spots' in read()));
+    step(i,1);step(i,-1);
+    go(room,p,'search',{dir:11});
+    room.deadline-=2100;r.timed(room);
+    assert(read().found);assert(!read().listening);
+    step(i,-1);step(i,1);
+    assert.equal(read().log.length,0);assert.equal(read().count,0);
+    room.deadline-=2700;r.timed(room);
+    assert(read().listening);
     for(const dir of [1,-1,-1,1,1,-1])step(i,dir);
     go(room,ally,'out');step(ally,-1);assert.equal(r.corridorView(room,ally).at,6);
     rejected(()=>go(room,ally,'enter',{targetId:room.players[0].id}),403);
@@ -98,7 +106,7 @@ function sharedNightTests() {
     assert.equal(r.corridorView(room,p).strike,undefined);
     rejected(()=>go(room,p,'out'),403);
     r.beginNight(room);r.advance(room);
-    assert.notEqual(room.night.receivers[p.id].spot,13);
+    assert(room.night.receivers[p.id].spots.every(x=>![10,11].includes(x)));
     assert.equal(read().found,false);assert.equal(read().log.length,0);
     assert.equal(r.corridorView(room,b).lead,ally.id);
     go(room,p,'out');
@@ -106,22 +114,28 @@ function sharedNightTests() {
   {
     const room=patrol(),[guard,medic,p,i,b,ally]=room.players;
     room.seatOrder=[b.id,p.id,i.id,guard.id,medic.id,ally.id];
-    room.night.receivers[p.id].spot=9;
-    go(room,p,'search',{dir:9});
-    room.deadline-=2100;r.timed(room);
+    room.night.receivers[p.id].spots=[6,7];
+    for(const dir of [6,7]){
+      go(room,p,'search',{dir});
+      room.deadline-=2100;r.timed(room);
+    }
+    room.deadline-=3300;r.timed(room);
+    assert(r.view(room,p).receiver.listening);
     r.nightChoice(room,ally,{attackId:i.id});
     toResponses(room);
-    assert.deepEqual(r.view(room,p).receiver.log,[{walker:'A',dir:1,phase:1}]);
+    assert.deepEqual(r.view(room,p).receiver.log,[], 'replay routes cannot backfill live footsteps');
     assert.equal(r.corridorView(room,b).strike.alreadySeen,false);
     toMorning(room);
     assert.deepEqual(room.nightLog.at(-1).footsteps[0].route,[1,2,3]);
-    assert.equal(r.view(room,p).receiver.count,1);
+    assert.equal(r.view(room,p).receiver.count,0);
   }
   // Searching spans both night windows. A pause must not consume search time.
   {
     const room=patrol(),p=person(room,'passenger');
     const d=room.night.receivers[p.id];
-    d.spot=8;
+    d.spots=[6,8];
+    go(room,p,'search',{dir:6});
+    room.deadline-=2100;r.timed(room);
     room.deadline=Date.now()+1000;
     go(room,p,'search',{dir:8});
     room.paused=true;room.pauseRemaining=750;
@@ -133,15 +147,18 @@ function sharedNightTests() {
     assert(!d.found);
     room.deadline-=1100;
     assert(r.timed(room));
-    assert(d.found);
+    assert(d.found && !d.listening);
+    room.deadline-=3300; r.timed(room);
+    assert(d.listening);
   }
   {
     const room=patrol(),p=person(room,'passenger');
     for(let i=0;i<60;i++){
-      const old=room.night.receivers[p.id].spot;
+      const old=room.night.receivers[p.id].spots;
       r.beginNight(room);
-      const next=room.night.receivers[p.id].spot;
-      assert(next>=0 && next<20 && next!==old);
+      const next=room.night.receivers[p.id].spots;
+      assert.equal(new Set(next).size,2);
+      assert(next.every(x=>x>=0 && x<15 && !old.includes(x)));
     }
   }
   for(const save of ['none','guard','heal','outvoted']){
@@ -943,7 +960,8 @@ function funTests() {
     for(const v of views){assert.ok(v.players.every(p=>!('role' in p)&&!('group' in p)&&!('tokenHash' in p)));assert.equal('allies' in v.me,v.me.group==='saboteur');assert.ok(!('night' in v)&&!('receipts' in v));}
     const fence=(await get(host)).j;await post(host,'pause');assert.equal((await post(seatFor(bad[0]),'night',{attackId:bad[0].meId})).s,409);await post(host,'resume');
     assert.equal((await post(host,'advance')).s,409,'host cannot shorten private turns');assert.equal((await post(seatFor(w),'night',{power:'watch'})).s,403);
-    const voter=seatFor(bad[1]),targetId=bad[0].meId;
+    const targetId=bad[0].meId;
+    const voter=seatFor(bad.find(v=>v.meId!==targetId && v.meId!==v.corridor.lead));
     assert.equal((await post(voter,'night',{attackId:targetId})).s,403);
     let outside=(await post(voter,'corridor',{op:'out'})).j;
     const dest=outside.players.find(p=>p.id===targetId).seat;

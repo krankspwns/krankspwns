@@ -356,6 +356,85 @@ export function carriage(canvas, reduced) {
       }
     }
   }
+  // Private cutaway facing the inside of the door. The contact microphone
+  // follows the hand, then seats flush against the angled wood panel.
+  let listeningSet, pickup, socket, indicator, earpiece, wire;
+  function buildListeningSet() {
+    listeningSet = group(scene);
+    shell(listeningSet, 10);
+    box(listeningSet, brass, -1.65, 1.86, 0.16, 3.04, 1.96, 0.14);
+    box(listeningSet, sky, -1.65, 1.86, 0.25, 2.91, 1.83);
+    for (const x of [-3.02, -0.28]) {
+      for (let i = 0; i < 4; i++)
+        box(listeningSet, i % 2 ? 0x7d2039 : 0x48152e, x + i * 0.07, 1.93, 0.34 + i * 0.03, 0.16, 2.26, 0.16);
+    }
+    box(listeningSet, wood, -1.65, 0.4, 0.65, 3.23, 0.8, 0.95);
+    box(listeningSet, 0x245760, -1.65, 0.83, 0.65, 3.25, 0.15, 0.99);
+    lamp(listeningSet, 0.54, 2.1, 0.32);
+    const door = group(listeningSet, 1.85, 0, 1.54);
+    door.rotation.y = -0.95;
+    box(door, ebony, 0, 1.52, -0.12, 2.6, 3.04, 0.22);
+    box(door, doorArt, 0, 1.44, 0.015, 2.21, 2.88);
+    for (const side of [-1, 1]) box(door, brass, side * 1.15, 1.47, 0.02, 0.085, 2.94, 0.12);
+    box(door, brass, 0, 2.92, 0.02, 2.38, 0.085, 0.12);
+    box(door, brass, 0.77, 1.18, 0.085, 0.1, 0.47, 0.13);
+    box(door, brass, 0.64, 1.24, 0.18, 0.34, 0.065, 0.09);
+    socket = group(door, 0, 0.93, 0.19);
+    pickup = group(listeningSet);
+    function disc(parent, color, radius, depth, z) {
+      const part = new T.Mesh(new T.CylinderGeometry(radius, radius, depth, 32), material(color));
+      part.rotation.x = Math.PI / 2;
+      part.position.z = z;
+      parent.add(part);
+      return part;
+    }
+    disc(pickup, ebony, 0.25, 0.08, -0.12);
+    disc(pickup, brass, 0.244, 0.145, -0.025);
+    disc(pickup, 0x153e46, 0.208, 0.05, 0.061);
+    disc(pickup, brass, 0.151, 0.028, 0.092);
+    disc(pickup, ebony, 0.127, 0.04, 0.116);
+    indicator = disc(pickup, new T.MeshBasicMaterial({ color: 0x89fbd1 }), 0.081, 0.025, 0.146);
+    earpiece = group(listeningSet);
+    disc(earpiece, brass, 0.126, 0.075, 0);
+    disc(earpiece, ebony, 0.092, 0.05, 0.05);
+    const cable = new T.BufferGeometry();
+    cable.setAttribute('position', new T.BufferAttribute(new Float32Array(25 * 3), 3));
+    wire = new T.Line(cable, new T.LineBasicMaterial({ color: 0xffc976 }));
+    wire.frustumCulled = false;
+    listeningSet.add(wire);
+  }
+  const contact = new T.Vector3();
+  function holdReceiver(actor, model, t) {
+    const press = smooth((t - 0.69) / 0.31);
+    if (model.arm) {
+      model.rest = model.arm.quaternion.clone();
+      model.arm.rotateX(-1.22 * press);
+      model.arm.rotateZ(0.36 * press);
+    }
+    if (model.hand) model.hand.getWorldPosition(pickup.position);
+    else pickup.position.copy(actor.position).add(contact.set(0.35, 0.56, 0.25));
+    socket.getWorldPosition(contact);
+    pickup.position.lerp(contact, press);
+    pickup.rotation.y = -0.95 * press;
+    pickup.scale.setScalar(0.72 + 0.28 * press);
+    indicator.material.color.setHex(t >= 1 ? 0x63ffbf : 0xffb846);
+    earpiece.position.copy(actor.position);
+    earpiece.position.y = 1.02;
+    earpiece.position.z += 0.48;
+    earpiece.position.x += 0.04;
+    const points = wire.geometry.attributes.position;
+    for (let i = 0; i < points.count; i++) {
+      const u = i / (points.count - 1);
+      contact.lerpVectors(earpiece.position, pickup.position, u);
+      points.setXYZ(
+        i,
+        contact.x,
+        contact.y - 0.54 * Math.sin(Math.PI * u),
+        contact.z + 0.19 * Math.sin(Math.PI * u),
+      );
+    }
+    points.needsUpdate = true;
+  }
   const actors = [group(scene), group(scene)];
   let dead = false;
   for (const g of actors) box(g, shade, 0, 0.012, 0, 1.7, 0.87).rotation.x = -Math.PI / 2;
@@ -527,7 +606,22 @@ export function carriage(canvas, reduced) {
     height,
     stride = 0,
     yaw = 0;
-  function draw({ live, cabin, pos, people, me, inside, home, turn, walking, opening, progress, power, dt }) {
+  function draw({
+    live,
+    approach,
+    cabin,
+    pos,
+    people,
+    me,
+    inside,
+    home,
+    turn,
+    walking,
+    opening,
+    progress,
+    power,
+    dt,
+  }) {
     const w = canvas.clientWidth,
       h = canvas.clientHeight;
     if (!w || !h) return;
@@ -555,7 +649,11 @@ export function carriage(canvas, reduced) {
       );
       spark.scale.setScalar(0.45 + 0.24 * Math.sin(progress * 44));
     }
-    room.visible = inside;
+    const atDoor = approach != null;
+    const tDoor = reduced ? (approach >= 1 ? 1 : 0.98) : approach;
+    if (atDoor && !listeningSet) buildListeningSet();
+    if (listeningSet) listeningSet.visible = atDoor;
+    room.visible = inside && !atDoor;
     if (cabin && !wings) furnish();
     if (wings) wings.visible = !!cabin;
     const destination = cabin ? (cabin.zone - 2) * 10 : 0;
@@ -565,7 +663,7 @@ export function carriage(canvas, reduced) {
     room.position.x = -walkX;
     const pin = cabin?.pending?.spot;
     const reaching = pin != null;
-    reach = T.MathUtils.damp(reach, reaching ? (pin % 2 ? 1 : -1) * 1.42 : 0, 9, dt);
+    reach = T.MathUtils.damp(reach, reaching ? (pin % (cabin.legacy ? 4 : 3) === 1 ? 1 : -1) * 1.42 : 0, 9, dt);
     if (!cabin) reach = 0;
     if (cabin && !reduced && (direction || Math.abs(reach) > 0.05)) {
       walking = direction ? 1 : 0.34;
@@ -620,10 +718,19 @@ export function carriage(canvas, reduced) {
       attack = power === 'attack' || power === 'poison';
     const impact = progress < 0 ? 0 : Math.sin(Math.PI * clamp((progress - 0.32) / 0.68, 0, 1));
     const lunge = progress < 0 ? 0 : Math.sin(Math.PI * smooth(progress * 1.32));
-    const x = visit ? -0.93 : reach;
-    actors[0].position.set(x + lunge * (attack ? 0.89 : 0.31), 0, inside ? 2.1 : 1.55 - opening * 1.15);
+    const walkToDoor = atDoor ? smooth(tDoor / 0.71) : 0;
+    if (atDoor) {
+      walking = tDoor < 0.7 ? 1 : 0;
+      turn = 1.49 + 0.46 * walkToDoor;
+    }
+    const x = atDoor ? -1.86 + 2.68 * walkToDoor : visit ? -0.93 : reach;
+    actors[0].position.set(
+      x + lunge * (attack ? 0.89 : 0.31),
+      0,
+      atDoor ? 2.45 - 0.54 * walkToDoor : inside ? 2.1 : 1.55 - opening * 1.15,
+    );
     stride = T.MathUtils.damp(stride, walking, 19, dt);
-    yaw = T.MathUtils.damp(yaw, inside && !cabin ? (visit ? 0.82 : 0) : turn, 17, dt);
+    yaw = T.MathUtils.damp(yaw, inside && !cabin && !atDoor ? (visit ? 0.82 : 0) : turn, 17, dt);
     actors[0].rotation.y = yaw;
     actors[0].rotation.z =
       -lunge * 0.23 - (reaching && !reduced ? reach * (0.1 + 0.045 * Math.sin(performance.now() * 0.013)) : 0);
@@ -644,6 +751,7 @@ export function carriage(canvas, reduced) {
       const m = g.model;
       if (m.rest) m.arm.quaternion.copy(m.rest);
       m.mixer.update(reduced && weight < 0.01 ? 0 : dt * (1 + 0.35 * weight));
+      if (!i && atDoor) holdReceiver(g, m, tDoor);
       if (!i && progress >= 0 && !fuse.visible && m.arm && m.hand) {
         m.rest = m.arm.quaternion.clone();
         m.arm.rotateX(-1.35 * lunge);
@@ -689,7 +797,11 @@ export function carriage(canvas, reduced) {
       inside ? 2.05 : 2.21,
       (inside ? 6.54 : 6.85) + Math.max(0, 1.55 - w / h) * 1.55 - zoom,
     );
-    camera.lookAt(0, 1.14, inside ? 1.65 : 1.23);
+    if (atDoor) {
+      const close = reduced ? 0 : smooth((tDoor - 0.47) / 0.53);
+      camera.position.set(-0.35, 1.65, 6.65 - 0.71 * close + Math.max(0, 1.58 - w / h) * 2);
+      camera.lookAt(0.35 + 0.18 * close, 1.1, 1.72);
+    } else camera.lookAt(0, 1.14, inside ? 1.65 : 1.23);
     renderer.render(scene, camera);
     return actors.every((g) => !g.visible || g.model);
   }
