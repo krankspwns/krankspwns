@@ -772,3 +772,6 @@ html.pf-transferring:has(.pf-transfer-done) body{visibility:visible}
   .pf-master-card strong {font-size:16px}
   .pf-master-card .pf-master-badge {font-size:9px}
 }
+
+.pf-login-retry[hidden]{display:none}
+.pf-box button.pf-login-retry:not(.pf-x):not(.pf-apple){background:transparent;color:#b8d8ff;text-decoration:underline;text-underline-offset:3px;font-size:13px}

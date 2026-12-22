@@ -1,0 +1,106 @@
+const { test, expect } = require('@playwright/test');
+
+// Keep Google's account chooser and all identities outside the test environment.
+const googleStub = `
+  window.attempts = [];
+  window.google = {accounts:{id:{
+    initialize(options) { window.attempts.push(options); },
+    renderButton(container, options) {
+      const button = document.createElement('button');
+      button.onclick = options.click_listener;
+      button.textContent = 'Continue with Google';
+      container.append(button);
+    }
+  }}};
+`;
+
+async function setup(page, { blockFirst = false, rejectFirst = false } = {}) {
+  let loads = 0, nonces = 0;
+  const logins = [];
+  await page.route('https://accounts.google.com/gsi/client', route =>
+    ++loads === 1 && blockFirst ? route.abort() : route.fulfill({contentType:'application/javascript', body:googleStub}));
+  await page.route('**/api/platform', async route => {
+    const body = route.request().postDataJSON();
+    if (!body) return route.fulfill({json:{config:{enabled:true,google:'example',consentVersion:3},account:null}});
+    if (body.action === 'nonce') return route.fulfill({json:{nonce:'test-'+ ++nonces}});
+    if (body.action === 'login') {
+      logins.push(body);
+      if (rejectFirst && logins.length === 1) return route.fulfill({status:401,json:{error:'Sign-in expired.'}});
+      return route.fulfill({json:{account:{nick:'Player',provider:'google',pts:10,eq:{av:'cat'}}}});
+    }
+    return route.abort();
+  });
+  await page.goto('/?games=1');
+  await page.waitForFunction(() => window.Platform?.accountReady());
+  await page.getByRole('button',{name:'Profile',exact:true}).click();
+  await page.getByRole('button',{name:'Sign In with Google or Apple'}).click();
+  return logins;
+}
+
+async function consent(page) {
+  await page.check('#pf-c1');
+  await page.check('#pf-c2');
+}
+
+test('Chrome chooser with no response can switch to popup and reject stale callbacks', async ({page}) => {
+  await page.addInitScript(() => { window.IdentityCredential ||= class {}; });
+  const logins = await setup(page);
+  const google = page.getByText('Continue with Google', {exact:true});
+  await expect(google).toBeVisible();
+  await page.evaluate(() => attempts[0].callback({credential:'no-consent'}));
+  await consent(page);
+  await google.click();
+  await expect(page.getByText(/Choose your Google account/)).toBeVisible();
+  await page.getByRole('button',{name:/Try popup mode/}).click();
+  await expect(page.locator('.pf-login-retry')).toContainText('browser chooser');
+  expect(await page.evaluate(() => attempts.map(a => a.use_fedcm_for_button))).toEqual([true,false]);
+  await page.evaluate(() => {
+    attempts[0].callback({credential:'stale'});
+    attempts[1].callback({credential:'current'});
+    attempts[1].callback({credential:'duplicate'});
+  });
+  await expect(page.locator('body')).toHaveClass(/pf-signed-in/);
+  expect(logins).toHaveLength(1);
+  expect(logins[0]).toMatchObject({idToken:'current',nonce:'test-2',consent:{accepted:true,age:true,version:3}});
+});
+
+test('blocked Google library can load on retry without refreshing the game', async ({page}) => {
+  await setup(page, {blockFirst:true});
+  await expect(page.locator('.pf-err')).toContainText('couldn’t load');
+  await page.getByRole('button',{name:'Retry sign-in'}).click();
+  await expect(page.getByText('Continue with Google', {exact:true})).toBeVisible();
+  await expect(page.locator('.pf-providers')).toHaveAttribute('aria-disabled','true');
+  await consent(page);
+  await expect(page.locator('.pf-providers')).toHaveAttribute('aria-disabled','false');
+});
+
+test('failed verification clears spinner and renews the sign-in code', async ({page}) => {
+  const logins = await setup(page, {rejectFirst:true});
+  await consent(page);
+  await page.getByText('Continue with Google', {exact:true}).click();
+  await page.evaluate(() => attempts[0].callback({credential:'expired'}));
+  await expect(page.locator('.pf-busy')).toHaveCount(0);
+  await expect(page.locator('.pf-err')).toHaveText('Sign-in expired.');
+  await page.waitForFunction(() => attempts.length === 2);
+  await page.evaluate(() => attempts[1].callback({credential:'new'}));
+  await expect(page.locator('body')).toHaveClass(/pf-signed-in/);
+  expect(logins.map(l => l.nonce)).toEqual(['test-1','test-2']);
+});
+
+test('a stalled server cannot leave the sign-in spinner open indefinitely', async ({page}) => {
+  await setup(page);
+  await consent(page);
+  await page.getByText('Continue with Google',{exact:true}).click();
+  await page.evaluate(() => {
+    const timeout = AbortSignal.timeout.bind(AbortSignal);
+    AbortSignal.timeout = ms => timeout(ms === 20000 ? 100 : ms);
+  });
+  await page.route('**/api/platform', route => {
+    if (route.request().postDataJSON()?.action === 'login') return;
+    return route.fallback();
+  });
+  await page.evaluate(() => attempts[0].callback({credential:'stalled'}));
+  await expect(page.locator('.pf-err')).toContainText('timed out');
+  await expect(page.locator('.pf-busy')).toHaveCount(0);
+  await page.waitForFunction(() => attempts.length === 2);
+});

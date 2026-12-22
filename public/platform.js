@@ -188,43 +188,144 @@
     overlay.close = dismissModal; // Crown Clash routes Escape to the top overlay’s close handler.
     document.body.append(overlay);overlay.querySelector('.pf-box').focus({preventScroll:true});return overlay;
   }
-  const script = (src) => new Promise((ok, bad) => { if ([...document.scripts].some((s) => s.src === src)) return ok(); const s = el('script', { src, async: true }); s.onload = ok; s.onerror = bad; document.head.append(s); });
+  // A script tag can still be loading or have failed on an earlier visit.
+  const loadingScripts = new Map();
+  function script(src, ready) {
+    if (ready()) return Promise.resolve();
+    if (loadingScripts.has(src)) return loadingScripts.get(src);
+    const task = new Promise((resolve, reject) => {
+      const tag = el('script', { src, async: true });
+      const timer = setTimeout(failed, 12000);
+      function failed() {
+        clearTimeout(timer);
+        tag.remove();
+        reject(Error('Sign-in library unavailable'));
+      }
+      tag.onerror = failed;
+      tag.onload = () => { clearTimeout(timer); ready() ? resolve() : failed(); };
+      document.head.append(tag);
+    }).finally(() => loadingScripts.delete(src));
+    loadingScripts.set(src, task);
+    return task;
+  }
   function setBusy(on) {   // full-dialog spinner while the server verifies the sign-in
     const box = overlay?.querySelector('.pf-box'); if (!box) return;
     box.querySelector('.pf-busy')?.remove(); box.removeAttribute('aria-busy');
     if (on) { box.setAttribute('aria-busy', 'true'); box.append(el('div', { class: 'pf-busy', role: 'status' }, el('i', { class: 'pf-spin', 'aria-hidden': 'true' }), el('span', { text: 'Signing you in…' }))); }
   }
   async function finishLogin(provider, idToken, nonce, ui) {
+    if (!ui.current(nonce) || !ui.consent() || ui.busy) return;
+    ui.busy = true;
+    ui.status.hidden = true;
     setBusy(true); ui.error.hidden = true;
     try {
-      const j = await api({ action: 'login', provider, idToken, nonce, consent: { accepted: true, age: true, version: config.consentVersion } });
-      account = j.account; sfx('good'); close(); renderChip(); relink();
+      const j = await api({ action: 'login', provider, idToken, nonce, consent: { accepted: true, age: true, version: config.consentVersion } }, AbortSignal.timeout(20000));
+      if (!j.account) throw Error('Sign-in did not finish. Please try again.');
+      account = j.account; sfx('good'); if (ui.current(nonce)) close(); renderChip(); relink();
       toast(j.created ? `Welcome! You start with ${config.startWp} C.` : 'Signed in.', '👋');
       if (seat) toast('This seat now plays on your account, so Crowns you earn here is banked to it.', 'ℹ️');
-    } catch (e) { ui.error.textContent = e.message; ui.error.hidden = false; sfx('error'); setBusy(false); await prepare(ui); }
+    } catch (e) {
+      if (!ui.current(nonce)) return;
+      ui.busy = false;
+      setBusy(false);
+      sfx('error');
+      ui.showError(e.name === 'TimeoutError' ? 'Sign-in timed out. Please try again.' : e.message);
+      await prepare(ui);
+    }
   }
   // the room keeps its own record of whose seat this is: tell it when the player signs in or out
   const relink = async () => { if (seat && st?.social) { try { await roomAct('relink'); } catch {} renderChip(); } };
-  async function prepare(ui) {   // a fresh one-time code for each attempt (stops a captured sign-in being replayed)
-    ui.nonce = (await api({ action: 'nonce' })).nonce;
-    if (config.google && window.google?.accounts?.id) {
-      google.accounts.id.initialize({ client_id: config.google, nonce: ui.nonce, callback: (r) => finishLogin('google', r.credential, ui.nonce, ui), ux_mode: 'popup' });
-      ui.gbox.replaceChildren(); google.accounts.id.renderButton(ui.gbox, { theme: 'filled_black', size: 'large', text: 'continue_with', shape: 'pill', width: Math.min(400, Math.max(200, Math.round(ui.gbox.parentElement?.clientWidth || 280))), logo_alignment: 'center' });
+  async function prepare(ui) {
+    ui.nonce = '';
+    ui.sync();
+    ui.retry.hidden = true;
+    ui.switchMode = false;
+    ui.gbox.replaceChildren();
+    ui.status.hidden = false;
+    ui.status.textContent = 'Loading sign-in…';
+    try {
+      const { nonce } = await api({ action: 'nonce' }, AbortSignal.timeout(10000));
+      if (!ui.error.isConnected) return;
+      if (!nonce) throw Error();
+      ui.nonce = nonce;
+      ui.sync();
+      if (!config.google) return;
+      await script('https://accounts.google.com/gsi/client', () => window.google?.accounts?.id?.renderButton);
+      if (!ui.current(nonce) || ui.busy) return;
+      const gis = window.google.accounts.id;
+      gis.initialize({
+        client_id: config.google, nonce, ux_mode: 'popup',
+        use_fedcm_for_button: ui.fedcm,
+        callback: response => finishLogin('google', response.credential, nonce, ui),
+      });
+      gis.renderButton(ui.gbox, {
+        theme: 'filled_black', size: 'large', text: 'continue_with', shape: 'pill',
+        width: Math.min(400, Math.max(200, Math.round(ui.gbox.parentElement.clientWidth))),
+        logo_alignment: 'center',
+        click_listener: () => {
+          if (!ui.current(nonce) || ui.busy || !ui.consent()) return;
+          ui.error.hidden = true;
+          ui.status.textContent = ui.fedcm ? 'Choose your Google account. If nothing opens, try popup mode below.' :
+            'Check for the Google window. If it didn’t open, allow pop-ups for this site and try again.';
+          ui.status.hidden = false;
+        },
+      });
+      // An iframe can be blocked before Google ever fires its click listener.
+      ui.switchMode = !!window.IdentityCredential;
+      ui.retry.textContent = !ui.switchMode ? 'Reload Google sign-in' :
+        ui.fedcm ? 'Google not opening? Try popup mode' : 'Try Google’s browser chooser';
+      ui.retry.hidden = false;
+    } catch {
+      if (!ui.error.isConnected) return;
+      ui.showError(ui.nonce ? 'Google sign-in couldn’t load. Check your connection or content blocker.' : 'Couldn’t start sign-in. Check your connection and try again.');
+      ui.retry.textContent = 'Retry sign-in';
+      ui.retry.hidden = false;
+    } finally {
+      ui.status.hidden = true;
     }
   }
   async function openLogin() {
     if (!config?.enabled) return toast('Sign-in is not switched on yet.', '⚠️');
-    const ui = { error: el('p', { class: 'pf-err', role: 'alert', hidden: true }), gbox: el('div', { class: 'pf-gbox' }), nonce: '' };
     const a = el('input', { type: 'checkbox', id: 'pf-c1' }), b = el('input', { type: 'checkbox', id: 'pf-c2' });
-    const buttons = el('div', { class: 'pf-providers', 'aria-disabled': 'true' });
-    const sync = () => { const on = a.checked && b.checked; buttons.classList.toggle('off', !on); document.querySelector('.pf-hint')?.toggleAttribute('hidden', on); };
-    a.onchange = b.onchange = sync;
+    const buttons = el('div', { class: 'pf-providers' });
+    const hint = el('p', { class: 'pf-hint', text: 'Tick both boxes to continue' });
+    const ui = {
+      nonce: '', fedcm: !!window.IdentityCredential,
+      error: el('p', { class: 'pf-err', role: 'alert', hidden: true }),
+      status: el('p', { class: 'pf-hint', role: 'status', hidden: true }),
+      gbox: el('div', { class: 'pf-gbox' }),
+      retry: el('button', { type: 'button', class: 'pf-login-retry', hidden: true }),
+      consent: () => a.checked && b.checked,
+      current: nonce => !!nonce && ui.error.isConnected && nonce === ui.nonce,
+      showError(message) { ui.error.textContent = message; ui.error.hidden = false; },
+      sync() {
+        const on = ui.consent() && !!ui.nonce;
+        buttons.classList.toggle('off', !on);
+        buttons.inert = !on;
+        buttons.setAttribute('aria-disabled', String(!on));
+        hint.hidden = ui.consent();
+      },
+    };
+    ui.retry.onclick = () => {
+      if (ui.busy) return;
+      if (ui.switchMode) ui.fedcm = !ui.fedcm;
+      ui.error.hidden = true;
+      prepare(ui).then(() => {
+        if (ui.consent() && ui.switchMode && !ui.busy && ui.current(ui.nonce)) {
+          ui.status.textContent = 'Click Continue with Google again.';
+          ui.status.hidden = false;
+        }
+      });
+    };
+    a.onchange = b.onchange = ui.sync;
     if (config.google) buttons.append(ui.gbox);
     if (config.apple) buttons.append(el('button', { type: 'button', class: 'pf-apple', onclick: async () => {
-      if (!a.checked || !b.checked) return;
-      try { await script('https://appleid.cdn-apple.com/appleauth/static/jsapi/appleid/1/en_US/appleid.auth.js');
-        AppleID.auth.init({ clientId: config.apple, scope: '', redirectURI: location.origin + '/', state: 'kp', nonce: ui.nonce, usePopup: true });
-        const r = await AppleID.auth.signIn(); await finishLogin('apple', r.authorization.id_token, ui.nonce, ui);
+      const nonce = ui.nonce;
+      if (!ui.consent() || !nonce || ui.busy) return;
+      try { await script('https://appleid.cdn-apple.com/appleauth/static/jsapi/appleid/1/en_US/appleid.auth.js', () => window.AppleID?.auth);
+        if (!ui.current(nonce)) return;
+        AppleID.auth.init({ clientId: config.apple, scope: '', redirectURI: location.origin + '/', state: 'kp', nonce, usePopup: true });
+        const r = await AppleID.auth.signIn(); await finishLogin('apple', r.authorization.id_token, nonce, ui);
       } catch (e) { if (e && e.error !== 'popup_closed_by_user') { ui.error.textContent = 'Apple sign-in did not finish.'; ui.error.hidden = false; } }
     }, text: ' Continue with Apple' }));
     const perk = (icon, title, text) => el('li', {}, el('span', { class: 'pf-perk', text: icon }), el('div', {}, el('b', { text: title }), el('small', { text })));
@@ -239,15 +340,14 @@
       el('section', { class: 'pf-consent' },
         el('label', { class: 'pf-check', for: 'pf-c1' }, a, el('span', {}, 'I have read the ', el('a', { href: '/privacy.html', target: '_blank', rel: 'noopener', text: 'Privacy Notice' }), ' and agree to my data being used as it describes.')),
         el('label', { class: 'pf-check', for: 'pf-c2' }, b, el('span', { text: 'I am 13 or older, or a parent or guardian agrees for me.' }))),
-      buttons, el('p', { class: 'pf-hint', text: 'Tick both boxes to continue' }), ui.error,
+      buttons, hint, ui.status, ui.error, ui.retry,
       el('p', { class: 'pf-fine', text: 'We keep no name, email or photo from Google or Apple. Download or delete your data any time.' }),
       el('div', { class: 'pf-or' }, el('span', { text: 'or' })),
       el('button', { type: 'button', class: 'pf-ghost pf-guest', onclick: close, text: 'Play as a guest' }),
       el('p', { class: 'pf-fine', text: 'Guests earn Crowns inside a room, but they are lost when they leave the room or change game.' }));
     ov.querySelector('.pf-head')?.remove();
     ov.querySelector('.pf-box').prepend(el('button', { type: 'button', class: 'pf-x pf-x-float', 'aria-label': 'Close', onclick: close, text: '✕' }));
-    sync();
-    try { if (config.google) await script('https://accounts.google.com/gsi/client'); await prepare(ui); } catch { ui.error.textContent = 'Could not reach the sign-in service. Check your connection.'; ui.error.hidden = false; }
+    await prepare(ui);
   }
 
   // ---------- account ----------
@@ -989,7 +1089,7 @@
     if(e.key==='Escape') {closeTray();if(overlay){e.preventDefault();e.stopImmediatePropagation();dismissModal();}}
     if(e.key==='Tab' && overlay) {
       const scope = overlay.querySelector('dialog[open]') || overlay;
-      const controls=[...scope.querySelectorAll('button,input,select,textarea,a[href],summary,[tabindex="0"]')].filter(n=>!n.disabled && n.getClientRects().length);
+      const controls=[...scope.querySelectorAll('button,input,select,textarea,a[href],summary,iframe,[tabindex="0"]')].filter(n=>!n.disabled && !n.closest('[inert]') && n.getClientRects().length);
       const first=controls[0],last=controls.at(-1);if(!first)return;
       if(e.shiftKey && (document.activeElement===first || !controls.includes(document.activeElement))){e.preventDefault();last.focus();}
       else if(!e.shiftKey && (document.activeElement===last || !controls.includes(document.activeElement))){e.preventDefault();first.focus();}
