@@ -383,6 +383,7 @@ test('open lounge votes on time, chats, pins and waits for the sealed ballot',as
     await page.waitForTimeout(2500);
     const shot=slug=>page.screenshot({path:info.outputPath(slug+'.png')});
     await shot('arrival');
+    await page.waitForTimeout(3000);await shot('arrival-wide');
     const expire=async()=>{const r=await store.load(room.code);r.deadline=Date.now()-1;await store.save(r)};
     await expect(page.locator('.floor-minutes')).toBeVisible();
     await expect(page.locator('.floor-minutes button').first()).toHaveAttribute('aria-pressed','true');
@@ -406,6 +407,13 @@ test('open lounge votes on time, chats, pins and waits for the sealed ballot',as
     await page.mouse.click(carpet.x+carpet.width*.52,carpet.y+carpet.height*.68);
     await expect.poll(async()=>(await store.load(room.code)).loungeSpots[rider.person.id].y).toBeCloseTo(.5,1);
     await expect.poll(()=>other.locator('[data-rider="'+rider.person.id+'"]').evaluate(n=>parseFloat(n.style.top)/n.parentNode.clientHeight)).toBeCloseTo(.68,1);
+    const stick=await panel.locator('.salon-stick').boundingBox();
+    await page.mouse.move(stick.x+stick.width/2,stick.y+stick.height/2);
+    await page.mouse.down();
+    await page.mouse.move(stick.x+stick.width,stick.y+stick.height/2);
+    await expect.poll(async()=>(await store.load(room.code)).loungeSpots[rider.person.id].x).toBeGreaterThan(.57);
+    await page.mouse.up();
+    await expect.poll(()=>other.locator('[data-rider="'+rider.person.id+'"]').evaluate(n=>parseFloat(n.style.left)/n.parentNode.clientWidth)).toBeGreaterThan(.55);
     await panel.locator('.salon-chat').click();
     await panel.locator('input').fill('Check cabin 7');
     await panel.getByText('Send',{exact:true}).click();

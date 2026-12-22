@@ -32,7 +32,7 @@
   rolesFab.onclick = () => rolesDialog(); mapFab.after(rolesFab);
   const fromModule = (data, owner) => { if (seat?.tok === owner.tok && seat.code === owner.code) { adopt(data); render(); } };
   const notebook = window.createTrainNotebook(fabDock);
-  const floor = window.createTrainLounge({el,avatar,send,request,notebook,sfx,outs,reportsDialog});
+  const floor = window.createTrainLounge({el,avatar,send,request,notebook,sfx,outs,reportsDialog,onState:fromModule});
   const letters = window.createTrainLetters(fabDock, { request, onState: fromModule, sfx });
   const social = window.createTrainSocial({ dock: fabDock, request, onState: fromModule, sfx });
   const testPlayers = new URLSearchParams(location.search).get('test') === '1' ? window.createTrainTestPlayers(root) : null;

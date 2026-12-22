@@ -1,5 +1,5 @@
 // A persistent surface so polling never replaces the microphone, chat input or canvas.
-window.createTrainLounge = ({ el, avatar, send, request, notebook, sfx, outs, reportsDialog }) => {
+window.createTrainLounge = ({ el, avatar, send, request, notebook, sfx, outs, reportsDialog, onState }) => {
   const node = (tag, cls, ...children) => el(tag, { class: cls }, ...children);
   const button = (label, onclick, cls = '') => el('button', { type: 'button', class: cls, onclick }, label);
   const book = notebook.nightButton();
@@ -65,7 +65,7 @@ window.createTrainLounge = ({ el, avatar, send, request, notebook, sfx, outs, re
     const hint = node(
       'small',
       'salon-tip',
-      s.me.alive ? 'Tap carpet to walk · Tap a player to pin' : 'Watching the discussion',
+      s.me.alive ? 'Drag to walk · Tap a player to pin' : 'Watching the discussion',
     );
     const toggle = button('', () => chat(drawer.hidden), 'salon-chat');
     toggle.innerHTML =
@@ -132,9 +132,9 @@ window.createTrainLounge = ({ el, avatar, send, request, notebook, sfx, outs, re
       idle = false,
       unread = s.messages.at(-1)?.at;
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    import('/last-train-salon.js')
-      .then(({ salon }) => {
-        if (!dead) world = salon(canvas, riders);
+    import('/last-train-procession.js')
+      .then(({ procession }) => {
+        if (!dead) world = procession(canvas, s, null, elapsed, riders);
       })
       .catch(() => {});
     canvas.onwebglcontextlost = () => {
@@ -143,17 +143,85 @@ window.createTrainLounge = ({ el, avatar, send, request, notebook, sfx, outs, re
       for (const r of riders) r.button.classList.remove('model-ready');
     };
     const clamp = (x) => Math.max(0, Math.min(1, x));
-    const carpet = (w, h) => ({ left: 0.075 * w, width: 0.85 * w, top: 0.44 * h, height: 0.48 * h });
+    const carpet = (w, h) => {
+      const left = matchMedia('(orientation: landscape)').matches
+        ? Math.max(0.14 * w, stick.offsetWidth + 0.045 * w)
+        : 0.075 * w;
+      return { left, width: 0.925 * w - left, top: 0.44 * h, height: 0.48 * h };
+    };
+    const mine = riders.find((r) => r.own);
+    const stick = button(node('i', ''), () => {}, 'salon-stick');
+    stick.setAttribute('aria-label', 'Drag to walk around the lounge');
+    if (mine) stage.append(stick);
+    let pointer,
+      vx = 0,
+      vy = 0,
+      pending,
+      sending = false,
+      nextMove = 0;
+    function steer(e) {
+      if (e.pointerId !== pointer) return;
+      const rect = stick.getBoundingClientRect();
+      const x = e.clientX - rect.left - rect.width / 2,
+        y = e.clientY - rect.top - rect.height / 2;
+      const radius = rect.width * 0.32,
+        length = Math.max(radius, Math.hypot(x, y));
+      vx = x / length;
+      vy = y / length;
+      stick.firstChild.style.transform = 'translate(' + vx * radius + 'px,' + vy * radius + 'px)';
+    }
+    stick.onpointerdown = (e) => {
+      if (pointer != null || e.button !== 0) return;
+      pointer = e.pointerId;
+      stick.setPointerCapture(pointer);
+      steer(e);
+    };
+    stick.onpointermove = steer;
+    function release() {
+      pointer = null;
+      vx = vy = 0;
+      stick.firstChild.style.transform = '';
+    }
+    stick.onlostpointercapture = stick.onpointercancel = stick.onpointerup = release;
+    const occupied = (x, y) =>
+      riders.some((r) => !r.own && !r.button.hidden && Math.hypot((r.goal.x - x) * 12, (r.goal.y - y) * 3) < 1);
+    // Keep movement separate from chat and voting. Only send the newest point after each acknowledgement.
+    async function publish() {
+      const dest = pending,
+        owner = seat;
+      pending = null;
+      sending = true;
+      try {
+        const data = await request('roam', dest, owner, s);
+        if (!dead) onState(data, owner);
+      } catch (e) {
+        if (!dead && !pending) note(e.message, 1200);
+      } finally {
+        sending = false;
+        nextMove = performance.now() + 215;
+        if (!dead && !pending) mine.goal = s.spots[mine.id] || mine;
+      }
+    }
+    function drive(now, dt) {
+      if (pointer != null && Math.hypot(vx, vy) > 0.12) {
+        const x = clamp(mine.x + vx * dt * 0.36),
+          y = clamp(mine.y + (vy * dt * 0.36) / 0.42);
+        const goal = !occupied(x, y) ? { x, y } : !occupied(x, mine.y) ? { x, y: mine.y } : { x: mine.x, y };
+        if (!occupied(goal.x, goal.y) && (goal.x !== mine.x || goal.y !== mine.y)) {
+          mine.goal = pending = goal;
+        }
+      }
+      if (pending && !sending && now >= nextMove) publish();
+    }
     stage.onclick = (e) => {
-      if (!s.me.alive || e.target.closest('button')) return;
+      if (!mine || e.target.closest('button')) return;
       const rect = stage.getBoundingClientRect(),
         c = carpet(rect.width, rect.height);
       const x = clamp((e.clientX - rect.left - c.left) / c.width),
         y = clamp((e.clientY - rect.top - c.top) / c.height);
       if (e.clientY - rect.top < c.top - 24) return;
-      if (riders.some((r) => !r.own && Math.hypot((r.goal.x - x) * 12, (r.goal.y - y) * 3) < 1))
-        return note('That spot is taken.', 1200);
-      send('roam', { x, y });
+      if (occupied(x, y)) return note('That spot is taken.', 1200);
+      mine.goal = pending = { x, y };
     };
     updateRoom = () => {
       const latest = s.messages.at(-1);
@@ -163,7 +231,7 @@ window.createTrainLounge = ({ el, avatar, send, request, notebook, sfx, outs, re
       }
       const messages = new Map(s.messages.map((m) => [m.id, m]));
       for (const r of riders) {
-        r.goal = s.spots?.[r.id] || r;
+        if (!r.own || (!sending && !pending)) r.goal = s.spots?.[r.id] || r;
         const player = s.players.find((p) => p.id === r.id);
         r.button.hidden = player.departed;
         const pinned = s.me.suspect === r.id;
@@ -185,6 +253,7 @@ window.createTrainLounge = ({ el, avatar, send, request, notebook, sfx, outs, re
       if (last && now - last > 120) slow++;
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
+      drive(now, dt);
       const w = stage.clientWidth,
         h = stage.clientHeight,
         c = carpet(w, h);
@@ -193,14 +262,14 @@ window.createTrainLounge = ({ el, avatar, send, request, notebook, sfx, outs, re
           dy = r.goal.y - r.y,
           d = Math.hypot(dx, dy * 0.42);
         const step = calm || !d ? 1 : Math.min(1, (dt * 0.38) / d);
-        r.moving = step < 1;
+        r.moving = step < 1 || (r.own && pointer != null && d > 0 && !calm);
         r.changed = d > 0.0001;
         r.direction = Math.atan2(dx, dy * 0.42);
         r.x += dx * step;
         r.y += dy * step;
         r.left = c.left + c.width * r.x;
         r.top = c.top + c.height * r.y;
-        r.size = Math.min(h * 0.305, w * 0.134, 156) * (0.78 + 0.23 * r.y);
+        r.size = Math.min(h * 0.252, w * 0.134, 156) * (0.78 + 0.23 * r.y);
         r.shadow.hidden = r.button.hidden;
         r.shadow.style.transform =
           'translate(' + r.left + 'px,' + r.top + 'px) translate(-50%,-50%) scale(' + r.size / 100 + ')';
@@ -211,7 +280,7 @@ window.createTrainLounge = ({ el, avatar, send, request, notebook, sfx, outs, re
         style.zIndex = Math.round(r.top) + (r.bubble.hidden ? 0 : 1000);
         style.setProperty('--shift', Math.max(0, Math.min(w - 166, r.left - 83)) + 83 - r.left + 'px');
         if (r.own) {
-          marker.hidden = !r.moving;
+          marker.hidden = !r.moving || pointer != null;
           marker.style.left = c.left + c.width * r.goal.x + 'px';
           marker.style.top = c.top + c.height * r.goal.y + 'px';
         }
@@ -219,7 +288,7 @@ window.createTrainLounge = ({ el, avatar, send, request, notebook, sfx, outs, re
       if (!idle) settle = now + 320;
       const freeze = idle && (calm || slow >= 4) && now > settle && !riders.some((r) => r.changed);
       idle = !riders.some((r) => r.moving);
-      world?.draw(w, h, dt, freeze);
+      world?.draw(now, freeze);
     }
     updateRoom();
     marker.hidden = true;
@@ -365,6 +434,7 @@ window.createTrainLounge = ({ el, avatar, send, request, notebook, sfx, outs, re
       if (out || phase === 'gathering') {
         const canvas = el('canvas', { 'aria-label': caption.textContent });
         const vestibule = node('div', 'vestibule', canvas);
+        if (out) for (const team of ['good', 'bad']) new Image().src = '/last-train/verdict-' + team + '.webp';
         body.append(out ? vestibule : canvas);
         import('/last-train-procession.js')
           .then(({ procession }) => {
@@ -384,7 +454,7 @@ window.createTrainLounge = ({ el, avatar, send, request, notebook, sfx, outs, re
       talk = phase === 'discussion',
       vote = phase === 'voting';
     if (phase === 'gathering') {
-      body.querySelector('.floor-caption').textContent = elapsed() < 4 ? 'Cabin doors open' : 'Take your seat';
+      body.querySelector('.floor-caption').textContent = elapsed() < 4 ? 'Cabin doors open' : 'Enter the lounge';
       return;
     }
     if (phase === 'morning') {
@@ -471,11 +541,7 @@ window.createTrainLounge = ({ el, avatar, send, request, notebook, sfx, outs, re
         sfx.play(out.alignment === 'bad' ? 'bad' : 'good');
         const seal = node('div', 'verdict-seal');
         seal.setAttribute('aria-hidden', 'true');
-        const sigil =
-          out.alignment === 'bad'
-            ? '<path d="M19 39 9 20l28 12 13-12 13 12 28-12-10 19-6 30-25 14-25-14Z"/><path d="m26 44 19 9-5 7-11-6zm48 0-19 9 5 7 11-6z" fill="#4a1124"/>'
-            : '<path fill-rule="evenodd" d="m50 12 31 12v23q-1 25-31 40Q20 72 19 47V24zm0 9-23 9v17q1 19 23 31 22-12 23-31V30z"/><path d="m34 47 12 12 21-23" fill="none" stroke="#fff6d0" stroke-width="7" stroke-linejoin="round"/>';
-        seal.innerHTML = '<svg viewBox="0 0 100 100" fill="#fff3c8">' + sigil + '</svg>';
+        seal.append(el('img', { alt: '', src: '/last-train/verdict-' + out.alignment + '.webp' }));
         body.querySelector('.vestibule').append(seal);
       }
       panel.dataset.team = out.alignment;
