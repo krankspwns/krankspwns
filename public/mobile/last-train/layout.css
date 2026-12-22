@@ -1,0 +1,195 @@
+/* The native shell provides the safe area on both landscape orientations. */
+.lt-mobile {--rail:60px;--gap:clamp(8px,2.5dvh,18px);padding:0!important}
+.lt-mobile #lt-app {
+  width:100%;max-width:1440px;margin:auto;min-height:0;
+  padding:var(--gap) var(--rail) var(--gap) 12px!important;
+}
+.lt-mobile #lt-app>footer,.lt-mobile .lt-header .lt-title,.lt-mobile .lt-gamecard .lt-roster {display:none}
+.lt-mobile #lt-app .lt-header {margin:0 0 var(--gap)}
+.lt-mobile .lt-topbar {height:44px;gap:6px}
+.lt-mobile .lt-topbar>:is(button,a) {height:40px;min-height:40px}
+body.lt-mobile #pf-dock {position:absolute;top:var(--gap);right:8px;bottom:auto;flex-direction:row;gap:4px}
+.lt-mobile #pf-dock .pf-tool {width:44px;height:44px}
+.lt-mobile #lt-overlays .lt-fabs {
+  right:3px;top:calc(var(--gap) + 54px);bottom:auto;gap:5px;
+  max-height:calc(100dvh - 70px);overflow-y:auto;overflow-x:hidden;
+  padding:5px;pointer-events:auto;scrollbar-width:none
+}
+.lt-mobile #lt-overlays .lt-fabs:empty {display:none}
+.lt-mobile #lt-overlays .lt-fabs>* {flex:none;width:44px!important;height:44px!important;min-height:44px!important}
+.lt-mobile #lt-app:is([data-phase=home],[data-phase=lobby],[data-phase=briefing]) {
+  height:100dvh;display:flex;flex-direction:column;min-height:290px
+}
+.lt-mobile #lt-app>.lt-header {flex:none}
+.lt-mobile #lt-app :is(.landing,.lobby-grid) {
+  flex:1;min-height:170px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  grid-template-rows:100%;align-items:stretch;gap:12px;margin:0;padding:0
+}
+.lt-mobile #lt-app :is(.entrance,.waiting-panel.panel,.roster-panel) {
+  min-width:0;min-height:0;overflow:auto;margin:0;padding:clamp(10px,1.8vw,22px);border-radius:18px
+}
+.lt-mobile .landing .intro {
+  position:relative;isolation:isolate;overflow:hidden;border-radius:18px;border:1px solid #e7bf7466;
+  display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;
+  text-align:left;padding:clamp(14px,2.6vw,36px);background:#0e192b
+}
+.lt-mobile .landing .intro .train-art {
+  position:absolute;inset:0;z-index:-2;width:100%;height:100%;max-width:none;max-height:none;
+  border:0;border-radius:0;margin:0;object-fit:cover
+}
+.lt-mobile .landing .intro::after {content:"";position:absolute;inset:0;background:linear-gradient(transparent 32%,#091322 98%);z-index:-1}
+.lt-mobile .landing .intro h1 {font-size:clamp(24px,4vw,48px);line-height:1.08;margin:7px 0 0;letter-spacing:-.03em}
+.lt-mobile .landing .intro :is(p,.chips),.lt-mobile .entrance>:is(.eyebrow,.muted,.or) {display:none}
+.lt-mobile .landing .intro .eyebrow {font-size:10px}
+.lt-mobile #lt-app .entrance {display:flex;flex-direction:column;gap:7px;justify-content:safe center}
+.lt-mobile #lt-app .entrance>* {margin:0;flex:none}
+.lt-mobile .entrance h2 {font-size:clamp(19px,3vw,30px)}
+.lt-mobile .entrance>label {font-size:12px}
+.lt-mobile #lt-app .entrance :is(input,.join-go,.cta) {height:44px;min-height:44px!important;padding-block:0!important;margin:0}
+.lt-mobile .entrance .cta-text small {display:none}
+.lt-mobile .entrance details summary {font-size:12px}
+.lt-mobile #lt-app .lt-gamecard {
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  margin:var(--gap) 0 0;padding:5px 9px;border-radius:14px
+}
+.lt-mobile .lt-gamecard :is(.gamecard-row,.gamecard-buttons) {display:flex;align-items:center;gap:6px;margin:0;flex:none}
+.lt-mobile .lt-gamecard .room-code {font-size:20px!important}
+.lt-mobile .lt-gamecard .gamecard-stats {margin:0;font-size:11px}
+.lt-mobile .lt-gamecard .card-button {min-height:34px;padding:4px 10px;width:auto}
+.lt-mobile .lobby-grid .waiting-panel.panel>:is(.world-picture,.large-code,.eyebrow,h1,h1+p) {display:none}
+.lt-mobile .lobby-grid .waiting-panel.panel>.room-setting {margin:0 0 12px;padding:0;border:none}
+.lt-mobile .lobby-grid .roster-panel {display:flex;flex-direction:column;gap:6px}
+.lt-mobile .roster-panel .panel-heading {margin:0}
+.lt-mobile .roster-panel h3 {font-size:15px;margin:0}
+.lt-mobile .roster-panel .roster {min-height:48px;overflow:auto;flex:1;margin:0}
+.lt-mobile .roster-panel .departure-controls {padding:0;flex:none;margin:0;display:grid;gap:6px}
+.lt-mobile .departure-controls .pf-bot-controls {margin:0}
+.lt-mobile .departure-controls .pf-bot-row {grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:6px}
+.lt-mobile .departure-controls .pf-bot-row button {min-height:36px;padding:4px;font-size:12px}
+.lt-mobile .departure-controls .pf-bot-controls>p,.lt-mobile .departure-copy small {display:none}
+.lt-mobile .departure-controls .departure-button {margin:0!important;padding:4px 14px!important;min-height:46px!important;height:46px!important}
+.lt-mobile .departure-controls :is(.departure-arrow,.departure-icon) {width:30px;height:30px}
+.lt-mobile .intro .train-art img {width:100%;height:100%;object-fit:cover;border:0;border-radius:0}
+.lt-mobile #lt-app .entrance .cta-icon {height:32px;width:32px}
+.lt-mobile .entrance .cta-text b {font-size:15px}
+.lt-mobile #lt-app .entrance details {padding:0}
+.lt-mobile .departure-icon .train-mark {width:23px;height:25px}
+.lt-mobile #lt-app .roster {display:flex;gap:9px;align-items:center;overflow-x:auto}
+.lt-mobile #lt-app .roster .seat {flex:0 0 68px;display:grid;justify-items:center;gap:4px;text-align:center;padding:0;background:none;border:none}
+.lt-mobile #lt-app .seat-label {max-width:68px}
+.lt-mobile #lt-app .seat-label b {font-size:11px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lt-mobile .roster .seat-label small {display:none}
+.lt-mobile .waiting-panel .mode-switch {display:flex;gap:4px;margin-top:6px}
+.lt-mobile .waiting-panel .mode-switch button {flex:1;min-width:0;padding:4px;font-size:11px}
+.lt-mobile .waiting-panel.panel .toggle-grid {grid-template-columns:1fr}
+.lt-mobile #lt-app .journey {min-height:0;margin:0;flex:1}
+.lt-mobile #lt-app .role-intro {
+  height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;
+  margin:0;padding:8px 12px;gap:6px
+}
+.lt-mobile #lt-app .scene-hud {min-height:0;padding:6px 10px;gap:6px;align-items:center}
+.lt-mobile #lt-app .scene-hud h1 {font-size:clamp(18px,2.8vw,30px);margin:0}
+.lt-mobile #lt-app .scene-hud p {font-size:12px;margin:3px 0}
+.lt-mobile #lt-app .journey-clock {width:44px;height:44px;min-width:44px;padding:0;flex:none}
+.lt-mobile #lt-app .countdown {font-size:17px}
+.lt-mobile #lt-app .journey-clock small {font-size:7px}
+.lt-mobile #lt-app .role-intro .scene-hud {padding:0}
+.lt-mobile .role-intro .scene-hud :is(p,.eyebrow) {display:none}
+.lt-mobile #lt-app .team-intros {display:grid;grid-template-columns:1.4fr 1fr;gap:10px;overflow:auto;padding:0;margin:0}
+.lt-mobile #lt-app .team-intro {padding:10px;border-radius:12px}
+.lt-mobile #lt-app .team-intro h2 {font-size:17px;margin:4px 0}
+.lt-mobile #lt-app .team-intro-goal {font-size:12px;margin:0}
+.lt-mobile #lt-app .introduced-roles {grid-template-columns:1fr}
+.lt-mobile #lt-app .introduced-role {padding:6px}
+.lt-mobile #lt-app .intro-footer {padding:0;display:flex;align-items:center;justify-content:center;gap:10px;margin:0}
+.lt-mobile #lt-app .intro-footer .muted {display:none}
+.lt-mobile #lt-app .intro-footer>* {margin:0;padding:6px 15px;min-height:40px;font-size:14px}
+.lt-mobile #lt-app.on-journey:not([data-phase=briefing]) {padding-bottom:60px!important}
+.lt-mobile #lt-app .journey-columns {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.lt-mobile #lt-app .journey-columns:empty {display:none}
+.lt-mobile #lt-app .platform-scene {display:grid;grid-template-columns:1.65fr 1fr;align-items:center;gap:0;min-height:0;grid-template-rows:auto minmax(0,1fr)}
+.lt-mobile .platform-scene .boarding-cinema {grid-row:1/3}
+.lt-mobile .platform-scene .boarding-board {padding:6px;overflow:auto}
+.lt-mobile #lt-app .cabin-scene,.lt-mobile #lt-app .lounge-scene {
+  display:grid;min-height:0;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:start;
+  gap:8px;padding:6px
+}
+.lt-mobile #lt-app .cabin-view,.lt-mobile #lt-app .lounge-room {
+  grid-column:1;min-height:190px;height:clamp(190px,54dvh,460px);width:100%;margin:0
+}
+.lt-mobile #lt-app .night-panels {grid-column:2;grid-row:1/3;display:flex;flex-direction:column;gap:8px;padding:0}
+.lt-mobile #lt-app .night-panels>* {width:100%;margin:0}
+.lt-mobile #lt-app .night-panels .action-console {order:-1}
+.lt-mobile .cabin-scene .night-track {grid-column:1;margin:0}
+.lt-mobile #lt-app .lounge-scene>.scene-hud {grid-column:1/-1}
+.lt-mobile #lt-app .lounge-scene>.lounge-console {grid-column:2;grid-row:2;padding:10px;margin:0}
+.lt-mobile #lt-app .finale-scene {grid-column:1/-1;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:start;gap:12px}
+.lt-mobile .finale-scene .victory-actions {padding:10px}
+.lt-mobile .role-dock {right:var(--rail);width:auto;max-width:640px}
+@media(max-width:790px){
+  .lt-mobile .lt-gamecard .gamecard-stats {display:none}
+  .lt-mobile .lt-gamecard .room-badge small {display:none}
+  .lt-mobile .lt-gamecard .card-button {font-size:11px;padding:4px 7px}
+}
+@media(max-height:350px){
+  .lt-mobile #lt-app .entrance {gap:4px}
+  .lt-mobile .entrance h2,.lt-mobile .roster-panel .panel-heading {display:none}
+  .lt-mobile #lt-app .roster-panel {padding:6px}
+  .lt-mobile .roster .avatar {width:32px;height:32px}
+  .lt-mobile .roster .seat-label b {line-height:13px}
+}
+.lt-mobile #lt-app[data-phase=briefing] .journey {display:block}
+.lt-mobile #lt-app .entrance .cta {gap:8px;padding-inline:9px!important}
+.lt-mobile #lt-app .departure-controls .departure-button {display:flex;justify-content:space-between;align-items:center;gap:4px}
+.lt-mobile .departure-controls .departure-copy {padding:0;border:none}
+.lt-mobile .departure-controls .departure-copy b {font-size:clamp(14px,2.3vw,20px)}
+.lt-mobile .lt-header .lt-topbar .shop-button {margin:0}
+.lt-mobile #lt-app .waiting-panel.panel>.room-setting {padding:9px}
+@media(max-width:640px){
+  .lt-mobile .lt-gamecard .card-button {padding:3px 6px}
+  .lt-mobile #lt-app .intro h1 {font-size:21px}
+  .lt-mobile .entrance .cta-arrow {display:none}
+  .lt-mobile .departure-controls .pf-bot-row button {font-size:11px;gap:3px}
+}
+/* A second human unlocks the host's game switcher. */
+.lt-mobile:has(.pf-switch-game) .lt-topbar {padding-right:116px}
+.lt-mobile #pf-dock .pf-switch-game {max-width:108px;white-space:normal;font-size:11px;padding:4px 7px}
+.lt-mobile #lt-app .departure-controls .departure-copy {flex:1;text-align:center}
+.lt-mobile .lt-fabs button[hidden] {display:none!important}
+.lt-mobile #lt-app .journey .world {min-width:0}
+.lt-mobile #lt-app .platform-scene .scene-hud {display:flex;text-align:left}
+.lt-mobile #lt-app .platform-scene .scene-hud :is(.eyebrow,p) {display:none}
+.lt-mobile #lt-app .boarding-board {max-height:calc(100dvh - 212px);margin:0}
+.lt-mobile #lt-app .boarding-cinema {max-height:calc(100dvh - 155px)}
+.lt-mobile #lt-app[data-phase=boarding] {padding-bottom:var(--gap)!important}
+.lt-mobile .journey-columns>*:only-child {grid-column:1/-1}
+.lt-mobile .journey-columns>* {min-width:0}
+.lt-mobile #lt-app .finale {grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+.lt-mobile .finale-scene .winner-stage {padding:12px}
+.lt-mobile .winner-heading h1 {font-size:24px}
+.lt-mobile .finale-scene .final-roles {grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.lt-mobile .finale-scene .final-manifest {padding:12px;min-width:0}
+.lt-mobile .finale-scene .victory-actions {grid-column:2;grid-row:1}
+.lt-mobile .finale-scene .final-manifest {grid-column:1/-1}
+.lt-mobile .victory-actions .pf-bot-controls {margin:0}
+.lt-mobile .victory-actions .pf-bot-controls>p {display:none}
+.lt-mobile .victory-actions .pf-bot-row {grid-template-columns:repeat(auto-fit,minmax(100px,1fr))}
+.lt-mobile .train-floor[open] {width:100vw;height:100dvh;border:0;border-radius:0}
+.lt-mobile #lt-app .victory-actions {width:100%;min-width:0;margin:auto}
+.lt-mobile .finale>* {min-width:0}
+.lt-mobile .lt-header .storage-warning {max-height:54px;overflow:auto}
+.lt-mobile .lt-header .lt-gamecard {min-width:0}
+.lt-mobile .lt-gamecard .gamecard-buttons {flex-wrap:wrap;flex-shrink:1;justify-content:flex-end}
+@media(max-width:650px) {
+  .lt-mobile .lt-topbar .lt-pill {min-width:36px;padding-inline:5px}
+  .lt-mobile .lt-topbar .lt-pill .caret {display:none}
+  .lt-mobile .lt-topbar {gap:4px}
+  .lt-mobile:has(.pf-switch-game) .lt-topbar {padding-right:97px}
+  .lt-mobile #pf-dock .pf-switch-game {max-width:92px}
+  .lt-mobile .victory-actions .departure-button {padding:6px!important;gap:4px}
+  .lt-mobile .victory-actions .departure-icon {display:none}
+}
+@media(max-width:1320px) {
+  .lt-mobile .lounge-seat .seat-identity {display:none}
+  .lt-mobile .lounge-seat .seat-name-row {max-width:80%}
+}

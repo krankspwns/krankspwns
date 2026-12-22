@@ -1,0 +1,34 @@
+// Keep the same room, controls and event handlers as the browser game.
+(() => {
+  if (!window.Platform?.mobileGames) return;
+  document.body.classList.add('lt-mobile');
+  window.trainMobileLayout = (root, content, phase) => {
+    const samePhase = root.dataset.phase === phase;
+    const offsets = new Map();
+    if (samePhase) {
+      for (const panel of root.querySelectorAll('[data-scroll-pane]'))
+        offsets.set(panel.dataset.scrollPane, [panel.scrollLeft, panel.scrollTop]);
+    }
+    if (content.matches('.finale')) {
+      content.querySelector('.winner-stage').after(content.querySelector('.victory-actions'));
+    }
+    if (content.matches('.lobby-grid')) {
+      const settings = content.querySelector('.waiting-panel');
+      const people = content.querySelector('.roster-panel');
+      const actions = document.createElement('div');
+      actions.className = 'departure-controls waiting-panel';
+      for (const control of settings.querySelectorAll(':scope > :is(.pf-bot-controls,.departure-button,.waiting)'))
+        actions.append(control);
+      people.append(actions);
+      content.prepend(people);
+    }
+    return () => {
+      for (const name of ['waiting-panel','roster','team-intros','boarding-board']) {
+        const pane = content.querySelector('.'+name+':not(.departure-controls)');
+        if (!pane) continue;
+        pane.dataset.scrollPane = name;
+        if (offsets.has(name)) pane.scrollTo(...offsets.get(name));
+      }
+    };
+  };
+})();

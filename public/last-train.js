@@ -36,7 +36,8 @@
   const letters = window.createTrainLetters(fabDock, { request, onState: fromModule, sfx });
   const social = window.createTrainSocial({ dock: fabDock, request, onState: fromModule, sfx });
   const testPlayers = new URLSearchParams(location.search).get('test') === '1' ? window.createTrainTestPlayers(root) : null;
-  const compactScene = matchMedia('(max-width: 680px)');
+  // The app seats travellers in the left half of the screen.
+  const compactScene = matchMedia(window.trainMobileLayout ? '(max-width: 1320px)' : '(max-width: 680px)');
   // Phone preferences (like Crown Clash): colour scheme, text size, calm mode and vibration.
   const THEMES = [['navy', 'Orient Navy', '#1f3157', '#e9c46f'], ['plum', 'Midnight Plum', '#2b2350', '#f2ce86'], ['emerald', 'Emerald Sleeper', '#163d34', '#e9c46f'], ['oxblood', 'Oxblood', '#4a1426', '#f2d9a6'], ['smoke', 'Smoke & Brass', '#2a2d33', '#d9a441']];
   let ui = { theme: 'navy', text: 0, calm: false, haptics: true, ...(read('lt-ui') || {}) };
@@ -2128,10 +2129,12 @@
     const key = [state?.code,state?.match,state?.phase,state?.nightRole,state?.nightPhase,state?.phase === 'discussion' ? state.speakerId : ''].join(':');
     // Sideways strips (the traveller strip, the face pickers) keep their scroll position when the page redraws.
     const strips = new Map([...root.querySelectorAll('.lt-roster, .phrase-people')].map(n => [n.classList[0], n.scrollLeft]));
+    const restoreLayout = window.trainMobileLayout?.(root, content, state?.phase);
     root.replaceChildren(...[header(), error ? el('div',{class:'error',role:'alert'},error,btn('Close',()=>{error='';render();},'text-button')) : null, seat && !connected ? txt('p','connection','Reconnecting. Your ticket is saved.') : null, state?.notice ? txt('p','waiting',state.notice) : null,
       state?.me?.observer ? el('div',{class:'observer-banner',role:'status'},txt('span','','👀'),el('div',{},txt('b','','You are watching this journey.'),txt('small','','You see what everyone sees. You take a seat when the next journey starts.'))) : null,
       state?.paused ? el('div',{class:'pause-banner',role:'status'},txt('b','','Ⅱ Journey paused'),txt('span','','Timers and choices are on hold.'),state.hostId === state.meId ? btn('RESUME JOURNEY',()=>send('resume'),'host') : null) : null,
       content,txt('footer','','Last Train · Every cabin hides a secret.')].filter(Boolean));
+    restoreLayout?.();
     for (const [cls, left] of strips) { const n = root.querySelector('.' + cls); if (n && left) n.scrollLeft = left; }
     for (const n of root.querySelectorAll('details[data-details]')) if (String(state?.round || 0) === root.dataset.round && detailStates.has(n.dataset.details)) n.open = detailStates.get(n.dataset.details);
     testPlayers?.sync(state, seat);
