@@ -1,4 +1,5 @@
 const { test, expect } = require('@playwright/test');
+test.use({ launchOptions: require('./last-train-webgl') });
 const { call: rawCall } = require('../helpers');
 const api = require('../../api/last-train'), rules = require('../../lib/last-train-rules'), store = require('../../lib/last-train-store');
 const call = (body, query = {}, headers = {}) => rawCall(api, body, query, { ...headers, 'x-forwarded-for': test.info().testId });

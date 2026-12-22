@@ -1,4 +1,5 @@
 const { test, expect } = require('@playwright/test');
+test.use({ launchOptions: require('./last-train-webgl') });
 
 for (const [width,height] of [[568,320],[740,369],[852,393],[1024,768]]) {
   test('Last Train app landscape at '+width, async ({browser,baseURL},info) => {
