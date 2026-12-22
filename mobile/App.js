@@ -7,8 +7,13 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import * as NavigationBar from 'expo-navigation-bar';
 import { WebView } from 'react-native-webview';
-import { home, route } from './navigation';
+import Constants, { ExecutionEnvironment } from 'expo-constants';
+import * as WebBrowser from 'expo-web-browser';
+import { home, route, callback, signInRequest, signInResult } from './navigation';
 
+// iOS captures a matching scheme in the active ASWebAuthenticationSession.
+// Android requires a registered intent filter, which Expo Go cannot install.
+const autoLogin = Platform.OS === 'ios' || Constants.executionEnvironment !== ExecutionEnvironment.StoreClient;
 const source = { uri: home };
 
 function openBrowser(url) {
@@ -27,6 +32,28 @@ function allowNavigation(request) {
 function GameRoom() {
   const web = useRef(null);
   const canGoBack = useRef(false);
+  const authenticating = useRef(false);
+
+  async function onMessage({ nativeEvent }) {
+    const request = signInRequest(nativeEvent.url, nativeEvent.data);
+    if (!request || authenticating.current || !autoLogin) return;
+    authenticating.current = true;
+    let code = null;
+    try {
+      const result = await WebBrowser.openAuthSessionAsync(request.url, callback);
+      code = signInResult(result, request.state);
+    } catch {
+      // The game offers retry and manual sign-in on cancellation or failure.
+    } finally {
+      authenticating.current = false;
+    }
+    const detail = JSON.stringify({ state: request.state, code });
+    web.current?.injectJavaScript(
+      `if (location.origin + '/' === ${JSON.stringify(home)}) {
+        window.dispatchEvent(new CustomEvent('game-room-auth', { detail: ${detail} }));
+      } true;`
+    );
+  }
   const [phase, setPhase] = useState('loading');
   const [attempt, setAttempt] = useState(0);
 
@@ -66,7 +93,8 @@ function GameRoom() {
           ref={web}
           style={styles.screen}
           source={source}
-          applicationNameForUserAgent="GameRoomMobile/1"
+          applicationNameForUserAgent={autoLogin ? 'GameRoomMobile/2' : 'GameRoomMobile/1'}
+          onMessage={autoLogin ? onMessage : undefined}
           originWhitelist={['*']}
           onShouldStartLoadWithRequest={allowNavigation}
           onOpenWindow={({ nativeEvent }) => openBrowser(nativeEvent.targetUrl)}

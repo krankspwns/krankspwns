@@ -167,6 +167,7 @@
     document.body.classList.add('pf-lock');document.documentElement.classList.add('pf-page-lock');
   }
   function close() {
+    pendingAppLogin = null;
     overlay?.remove();overlay=null;
     if(pageLock){
       const saved=pageLock;pageLock=null;
@@ -182,6 +183,7 @@
   }
   function modal(title, ...body) {
     // Replacing a popup keeps the original page position locked throughout.
+    pendingAppLogin = null;
     lockPage();overlay?.remove();
     overlay = el('div', { class: 'pf-ov', onclick: (e) => { if (e.target === overlay) dismissModal(); } }, el('div', { class: 'pf-box', role: 'dialog', 'aria-modal': 'true', 'aria-label': title,tabindex:-1 },
       el('div', { class: 'pf-head' }, el('h2', { text: title }), el('button', { type: 'button', class: 'pf-x', 'aria-label': 'Close', onclick: dismissModal, text: '✕' })), ...body));
@@ -219,6 +221,60 @@
   const embeddedGame = /GameRoomMobile\/|; wv\)/.test(navigator.userAgent) ||
     (/AppleWebKit.*Mobile\//.test(navigator.userAgent) && !/Safari\//.test(navigator.userAgent));
   const appLoginPath = '/?games=1&appLogin=1';
+
+  const appChallenge = appLoginPage && /^#auto=([a-f0-9]{64})$/.exec(location.hash)?.[1];
+  let pendingAppLogin;
+  const hex = bytes => Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+
+  async function startAppLogin() {
+    const status = el('p', { role: 'status', text: 'Continue in the sign-in sheet. You’ll return here automatically.' });
+    const retry = el('button', { type: 'button', text: 'Try again', class: 'pf-login-retry', hidden: true, onclick: startAppLogin });
+    const fallback = el('button', { type: 'button', class: 'pf-ghost', text: 'Use a code instead', onclick: openAppLogin });
+    const dialog = modal('Sign in', status, retry, fallback);
+    const failed = text => {
+      status.textContent = text;
+      retry.hidden = false;
+      fallback.hidden = false;
+    };
+    try {
+      // Only this WebView holds the verifier. It never goes into a browser URL.
+      const verifier = hex(crypto.getRandomValues(new Uint8Array(32)));
+      const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
+      const state = hex(new Uint8Array(digest));
+      if (!dialog.isConnected) return;
+      pendingAppLogin = { state, dialog, async finish(code) {
+        if (!code) return failed('Sign-in didn’t finish. You can try again.');
+        status.textContent = 'Signing you in…';
+        fallback.hidden = true;
+        try {
+          const result = await api({ action: 'redeemAppCode', code, verifier }, AbortSignal.timeout(20000));
+          if (!result.account) throw Error('Sign-in did not finish. Try again.');
+          completeLogin(result, dialog.isConnected);
+        } catch (error) {
+          failed(error.name === 'TimeoutError' ? 'Sign-in timed out. Refresh to check your account.' : error.message);
+        }
+      } };
+      window.ReactNativeWebView.postMessage('login:' + state);
+    } catch {
+      pendingAppLogin = null;
+      failed('Couldn’t open the sign-in sheet.');
+    }
+  }
+
+  window.addEventListener('game-room-auth', event => {
+    const attempt = pendingAppLogin;
+    if (!attempt || event.detail?.state !== attempt.state) return;
+    pendingAppLogin = null;
+    if (attempt.dialog.isConnected) attempt.finish(event.detail.code);
+  });
+
+  function returnToApp(code) {
+    const href = 'krankspwns://auth/complete#state=' + appChallenge + '&code=' + encodeURIComponent(code);
+    modal('Returning to your game',
+      el('p', { text: 'If the sign-in sheet stays open, tap below.' }),
+      el('a', { class: 'pf-app-browser', href, text: 'Return to the game' }));
+    location.replace(href);
+  }
 
   function showAppCode(code) {
     const field = el('input', { type: 'text', class: 'pf-app-code', readonly: true, 'aria-label': 'Your sign-in code' });
@@ -290,9 +346,16 @@
     ui.status.hidden = true;
     setBusy(true); ui.error.hidden = true;
     try {
-      const j = await api({ action: ui.forApp ? 'appLogin' : 'login', provider, idToken, nonce, consent: { accepted: true, age: true, version: config.consentVersion } }, AbortSignal.timeout(20000));
+      const j = await api({
+        action: ui.forApp ? 'appLogin' : 'login', provider, idToken, nonce,
+        challenge: ui.forApp && appChallenge ? appChallenge : undefined,
+        consent: { accepted: true, age: true, version: config.consentVersion },
+      }, AbortSignal.timeout(20000));
       if (ui.forApp && j.code) {
-        if (ui.current(nonce)) showAppCode(j.code);
+        if (ui.current(nonce)) {
+          if (appChallenge) returnToApp(j.code);
+          else showAppCode(j.code);
+        }
         return;
       }
       if (!j.account) throw Error('Sign-in did not finish. Please try again.');
@@ -359,7 +422,10 @@
   }
   async function openLogin(forApp = false) {
     if (!config?.enabled) return toast('Sign-in is not switched on yet.', '⚠️');
-    if (embeddedGame && forApp !== true) return openAppLogin();
+    if (embeddedGame && forApp !== true) {
+      if (navigator.userAgent.includes('GameRoomMobile/2') && window.ReactNativeWebView?.postMessage) return startAppLogin();
+      return openAppLogin();
+    }
     const a = el('input', { type: 'checkbox', id: 'pf-c1' }), b = el('input', { type: 'checkbox', id: 'pf-c2' });
     const buttons = el('div', { class: 'pf-providers' });
     const hint = el('p', { class: 'pf-hint', text: 'Tick both boxes to continue' });
@@ -406,8 +472,8 @@
     const ov = modal('',
       el('section', { class: 'pf-login-hero' },
         el('div', { class: 'pf-logo', 'aria-hidden': 'true' }, ...['🃏', '🏆', '🎁'].map((t) => el('span', { text: t }))),
-        el('h2', { text: ui.forApp ? 'Sign in for Expo Go' : 'Join the Game Room' }), el('p', { text: ui.forApp ? 'Sign in to get a private code for your app. Never share this code.' : 'One account for every game. Your Crowns and style go wherever you play.' })),
-      el('ul', { class: 'pf-perks' },
+        el('h2', { text: ui.forApp ? 'Sign in to The Game Room' : 'Join the Game Room' }), el('p', { text: ui.forApp && appChallenge ? 'Choose your account to return to the game automatically.' : ui.forApp ? 'Sign in to get a private code for your app. Never share this code.' : 'One account for every game. Your Crowns and style go wherever you play.' })),
+      ui.forApp ? null : el('ul', { class: 'pf-perks' },
         perk('🏆', 'Keep your Crowns', 'Earn Crowns by winning with friends and spend it in any game'),
         perk('🎨', 'Your own style', 'Avatars, borders and accessories are yours in every game'),
         perk('🎁', 'Gifts & reactions', 'Your gifts follow you from room to room')),
@@ -416,9 +482,9 @@
         el('label', { class: 'pf-check', for: 'pf-c2' }, b, el('span', { text: 'I am 13 or older, or a parent or guardian agrees for me.' }))),
       buttons, hint, ui.status, ui.error, ui.retry,
       el('p', { class: 'pf-fine', text: 'We keep no name, email or photo from Google or Apple. Download or delete your data any time.' }),
-      el('div', { class: 'pf-or' }, el('span', { text: 'or' })),
-      el('button', { type: 'button', class: 'pf-ghost pf-guest', onclick: close, text: 'Play as a guest' }),
-      el('p', { class: 'pf-fine', text: 'Guests earn Crowns inside a room, but they are lost when they leave the room or change game.' }));
+      ui.forApp ? null : el('div', { class: 'pf-or' }, el('span', { text: 'or' })),
+      ui.forApp ? null : el('button', { type: 'button', class: 'pf-ghost pf-guest', onclick: close, text: 'Play as a guest' }),
+      ui.forApp ? null : el('p', { class: 'pf-fine', text: 'Guests earn Crowns inside a room, but they are lost when they leave the room or change game.' }));
     ov.querySelector('.pf-head')?.remove();
     ov.querySelector('.pf-box').prepend(el('button', { type: 'button', class: 'pf-x pf-x-float', 'aria-label': 'Close', onclick: close, text: '✕' }));
     await prepare(ui);

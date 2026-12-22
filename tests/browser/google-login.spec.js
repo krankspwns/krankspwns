@@ -105,9 +105,9 @@ test('a stalled server cannot leave the sign-in spinner open indefinitely', asyn
   await page.waitForFunction(() => attempts.length === 2);
 });
 
-test('Expo Go starts Google in a separate browser and accepts the code back in the game', async ({browser,baseURL}) => {
+for (const automatic of [true, false]) test('Expo Go sign-in with ' + (automatic ? 'automatic return' : 'manual fallback'), async ({browser,baseURL}) => {
   const app = await browser.newContext({baseURL,viewport:{width:390,height:844},
-    userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148'});
+    userAgent:automatic ? 'GameRoomMobile/2' : 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148'});
   const phone = await browser.newContext({baseURL,viewport:{width:390,height:844}});
   try {
     const game = await app.newPage();
@@ -127,25 +127,65 @@ test('Expo Go starts Google in a separate browser and accepts the code back in t
     }
     await external.route('https://accounts.google.com/gsi/client', route =>
       route.fulfill({contentType:'application/javascript',body:googleStub}));
+    if (automatic) await game.addInitScript(() => {
+      window.ReactNativeWebView = {postMessage: data => window.messageToApp = data};
+    });
     await game.goto('/?games=1');
     await game.waitForFunction(() => window.Platform?.accountReady());
     await game.getByRole('button',{name:'Profile',exact:true}).click();
     await game.getByRole('button',{name:'Sign In with Google or Apple'}).click();
-    const link = game.getByRole('link',{name:/Open sign-in in browser/});
-    await expect(link).toHaveAttribute('target','_blank');
+    let state;
+    const native = require('../../mobile/navigation');
+    if (automatic) {
+      await game.waitForFunction(() => window.messageToApp);
+      const request = native.signInRequest(native.home, await game.evaluate(() => window.messageToApp));
+      state = request.state;
+      await external.addInitScript(() => {
+        navigation.addEventListener("navigate", event => {
+          if (event.destination.url.startsWith("krankspwns:")) {
+            window.returnUrl = event.destination.url;
+            event.preventDefault();
+          }
+        });
+      });
+      await external.goto(request.url.slice(native.home.length-1));
+    } else {
+      const link = game.getByRole('link',{name:/Open sign-in in browser/});
+      await expect(link).toHaveAttribute('target','_blank');
+      await external.goto(await link.getAttribute('href'));
+    }
     await expect(game.locator('script[src*="accounts.google.com"]')).toHaveCount(0);
-    await external.goto(await link.getAttribute('href'));
     await consent(external);
     await external.getByText('Continue with Google',{exact:true}).click();
     await external.evaluate(() => attempts[0].callback({credential:'simulated'}));
-    const code = external.getByLabel('Your sign-in code',{exact:true});
-    await expect(code).toHaveValue('only-a-test-code');
-    await game.getByLabel('Sign-in code',{exact:true}).fill(await code.inputValue());
-    await game.getByRole('button',{name:'Finish sign-in'}).click();
+    if (automatic) {
+      const url = await external.getByRole('link',{name:'Return to the game'}).getAttribute('href');
+      expect(await external.evaluate(() => window.returnUrl)).toBe(url);
+      const code = native.signInResult({type:'success',url}, state);
+      expect(code).toBe('only-a-test-code');
+      await expect(external.getByText('Copy code')).toHaveCount(0);
+      await game.evaluate(detail => {
+        const send = value => window.dispatchEvent(new CustomEvent('game-room-auth',{detail:value}));
+        send({...detail,state:'unrelated',code:'wrong'});
+        send(detail);
+        send(detail);
+      }, {state,code});
+    } else {
+      const code = external.getByLabel('Your sign-in code',{exact:true});
+      await expect(code).toHaveValue('only-a-test-code');
+      await game.getByLabel('Sign-in code',{exact:true}).fill(await code.inputValue());
+      await game.getByRole('button',{name:'Finish sign-in'}).click();
+    }
     await expect(game.locator('body')).toHaveClass(/pf-signed-in/);
     expect(requests.map(([site,body]) => [site,body.action])).toEqual([
       ['browser','nonce'],['browser','appLogin'],['app','redeemAppCode']]);
     expect(requests[2][1].code).toBe('only-a-test-code');
+    if (automatic) {
+      const verifier = requests[2][1].verifier;
+      expect(require('node:crypto').createHash('sha256').update(verifier).digest('hex')).toBe(state);
+      expect(requests[1][1].challenge).toBe(state);
+      expect(external.url()).not.toContain(verifier);
+    }
     expect(external.url()).not.toContain('only-a-test-code');
   } finally {
     await app.close();

@@ -19,3 +19,19 @@ test('reject malformed URLs, credentials and non-HTTPS schemes', () => {
     assert.equal(route(url), 'block');
   }
 });
+
+test('app sign-in accepts only this game, callback and pending request', () => {
+  const { callback, signInRequest, signInResult } = require('./navigation');
+  const state = 'a'.repeat(64);
+  const request = 'login:' + state;
+  assert.equal(signInRequest(home, request).url, home + '?games=1&appLogin=1#auto=' + state);
+  assert.equal(signInRequest('https://other.example', request), null);
+  assert.equal(signInRequest(home, request + '&redirect=elsewhere'), null);
+  const url = callback + '#state=' + state + '&code=only-a-test-code';
+  const result = { type:'success', url };
+  assert.equal(signInResult(result, state), 'only-a-test-code');
+  assert.equal(signInResult(result, 'b'.repeat(64)), null);
+  assert.equal(signInResult({...result, type:'cancel'}, state), null);
+  assert.equal(signInResult({...result, url:'other:' + url}, state), null);
+  assert.equal(signInResult({...result, url:url + 'extra'}, state), null);
+});

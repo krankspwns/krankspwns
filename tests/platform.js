@@ -34,9 +34,9 @@ async function signIn(sub, provider = 'google', consent = { accepted: true, age:
   assert.equal((await call(platform, 'POST', { action: 'nonce' }, { 'x-kp': '1', origin: 'https://evil.test' })).s, 403, 'cross-site origin is refused');
 
   // The external browser gets a single-use code, never a new browser session.
-  async function appCode() {
+  async function appCode(challenge) {
     const nonce = (await post({ action: 'nonce' })).j.nonce;
-    const result = await post({ action:'appLogin', provider:'google', idToken:'g-mobile', nonce,
+    const result = await post({ action:'appLogin', challenge, provider:'google', idToken:'g-mobile', nonce,
       consent:{ accepted:true, age:true, version:P.CONSENT_VERSION } });
     assert.equal(result.s, 200);
     assert.deepEqual(Object.keys(result.j), ['code']);
@@ -45,6 +45,13 @@ async function signIn(sub, provider = 'google', consent = { accepted: true, age:
     return result.j.code;
   }
   const redeem = code => post({ action:'redeemAppCode', code });
+  const verifier = 'a'.repeat(64);
+  const bound = await appCode(P.sha(verifier));
+  assert.equal((await redeem(bound)).s, 401, 'auto grants cannot be pasted as manual codes');
+  const auto = v => post({ action:'redeemAppCode', code:bound, verifier:v });
+  assert.equal((await auto('b'.repeat(64))).s, 401);
+  assert.equal((await auto(verifier)).s, 200);
+  assert.equal((await auto(verifier)).s, 401);
   const first = await appCode();
   const claims = await Promise.all([redeem(first), redeem(first)]);
   assert.deepEqual(claims.map(r => r.s).sort(), [200,401]);

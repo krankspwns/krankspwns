@@ -13,3 +13,21 @@ function route(url) {
 }
 
 module.exports = { home, route };
+
+// Only the fixed game origin and callback are allowed. The request contains
+// a public challenge, never the verifier held in the initiating WebView.
+const callback = 'krankspwns://auth/complete';
+function signInRequest(url, data) {
+  if (route(url) !== 'game' || typeof data !== 'string' || !/^login:[a-f0-9]{64}$/.test(data)) return null;
+  const state = data.slice(6);
+  return { state, url: home + '?games=1&appLogin=1#auto=' + state };
+}
+
+function signInResult(result, state) {
+  if (result.type !== 'success' || typeof result.url !== 'string') return null;
+  const prefix = callback + '#state=' + state + '&code=';
+  const code = result.url.slice(prefix.length);
+  return result.url.startsWith(prefix) && /^[A-Za-z0-9_-]{16}$/.test(code) ? code : null;
+}
+
+Object.assign(module.exports, { callback, signInRequest, signInResult });

@@ -2,6 +2,7 @@
   "expo": {
     "name": "The Game Room",
     "slug": "krankspwns",
+    "scheme": "krankspwns",
     "version": "1.0.0",
     "orientation": "default",
     "icon": "./assets/icon.png",
