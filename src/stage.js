@@ -255,8 +255,8 @@ function predPanel(active, row, win, open = true, rail = null) {
   const setPick = (r, v) => { if (!open) return; const next = mine[r] === v ? null : v; st.myPreds = mine.map((x, i) => (i === r ? next : x)); SND.play('tick'); render(); act('predict', { row: r, target: next === null ? '' : next }); };
   return el('div', { class: 'predpanel' + (rail ? ' pprail' : '') + (first ? ' pp-in' : '') }, rail || '',
     el('div', { class: 'ppt' }, el('b', {}, t('predTitle')), joined ? el('small', { class: 'ppmine' + (decided === 4 ? ' all' : '') }, t('predMine', { n: decided })) : '', el('div', { class: 'ppodds' },
-      el('span', { class: 'po win' }, el('small', {}, t('predRight')), el('b', {}, '+' + (st.predWp || 3) + ' WP')),
-      el('span', { class: 'po lose' }, el('small', {}, t('predWrong')), el('b', {}, '−' + (st.predPen || 1) + ' WP')),
+      el('span', { class: 'po win' }, el('small', {}, t('predRight')), el('b', {}, '+' + (st.predWp || 3) + ' C')),
+      el('span', { class: 'po lose' }, el('small', {}, t('predWrong')), el('b', {}, '−' + (st.predPen || 1) + ' C')),
       el('span', { class: 'po skip' }, el('small', {}, t('predSkip')), el('b', {}, '0')))),
     joined ? el('div', { class: 'pprows' }, ...[0, 1, 2, 3].map((r) => {
       const pick = mine[r], chip = (v, kids, cls = '', name = '') => el('button', { type: 'button', class: 'ppchip' + cls + (pick === v ? ' on' : ''), title: name, disabled: !open, 'aria-pressed': String(pick === v), onclick: () => setPick(r, v) }, ...kids);
@@ -607,7 +607,7 @@ function hallPanel() {
   const hd = anim && document.querySelector('.nextfx') ? 1.5 : 0;   // the "Final Board" banner is still crossing the screen: start once it has gone
   const won = (st.winners || []);
   const winBadge = (h) => won.includes(h.id) ? el('span', { class: 'winbadge' }, icon('trophy', 12), t('hallWin')) : '';
-  const wpChip = (h) => st.placeWp && st.placeWp[h.id] ? el('span', { class: 'wpgain' }, '+' + st.placeWp[h.id] + ' WP') : '';
+  const wpChip = (h) => st.placeWp && st.placeWp[h.id] ? el('span', { class: 'wpgain' }, '+' + st.placeWp[h.id] + ' C') : '';
   const winsChip = (h) => h.wins ? el('span', { class: 'winscount', title: t('hallWins', { n: h.wins }) }, icon('trophy', 12), '×' + h.wins) : '';
   const mood = (h) => (won.includes(h.id) || h.rank === 1 ? 'happy' : h.i === list.length - 1 && list.length > 1 && h.penalty > list[0].penalty ? 'sad' : '');
   // the podium: 2nd - 1st - 3rd, blocks as tall as the finish

@@ -18,12 +18,12 @@ function pickAvatar(want, taken = []) {
   const pool = free.length ? free : AVATARS;
   return pool[crypto.randomInt(pool.length)];
 }
-// ---- the shop: every round won earns win points; points are spent on accessories, special avatars and throwable gifts ----
+// ---- the shop: every round won earns Crowns; points are spent on accessories, special avatars and throwable gifts ----
 // Spending lowers the points, never the win count. Everything lives with the player inside the room.
 const WP_PER_WIN = 10;   // what a round win was worth before the rewards scaled with the table (rooms older than wpv 2 still count it)
-// the top three of a round earn WP, more at a bigger table: 1st gets 10 at up to 3 players and 5 more for every 3 players after that
+// the top three of a round earn Crowns, more at a bigger table: 1st gets 10 at up to 3 players and 5 more for every 3 players after that
 // (4-6: 15 / 10 / 5, 7-9: 20 / 15 / 10, 10-12: 25 / 20 / 15); 2nd and 3rd get 5 and 10 less
-// the tester (a player called Benny) gets 1000 WP to try the shop, and may throw gifts at themselves
+// the tester (a player called Benny) gets 1000 C to try the shop, and may throw gifts at themselves
 // a player called Benny gets the test points; set the TESTER_NAME environment variable to another name, or to "off", to change or disable it
 const testerEnv = process.env.TESTER_NAME === undefined ? 'benny' : String(process.env.TESTER_NAME).trim().toLowerCase();
 const TESTER_NAME = testerEnv === 'off' ? '' : testerEnv, TESTER_WP = 1000;
@@ -133,7 +133,7 @@ end
 redis.call('SET', KEYS[1], ARGV[1], 'EX', ARGV[3])
 return 1`;
 
-// ---- signed-in players: WP and shop items live in their account (lib/platform.js) and follow them to every game ----
+// ---- signed-in players: Crowns and shop items live in their account (lib/platform.js) and follow them to every game ----
 function applyAccount(room, p, user) {
   if (!user || (user.roomEpoch || 0) !== (room.accountEpoch?.[p.id] || 0)) return false;
   (room.snap ||= {})[p.id] = user.pts;
@@ -431,7 +431,7 @@ function tallyWins(room) {
       room.winners.push(p.id);
       room.wins[p.id] = (room.wins[p.id] || 0) + 1;
     }
-    // WP for the top three places; tied players share a place (1, 1, 3) and each gets its full reward; last place earns nothing
+    // Crowns for the top three places; tied players share a place (1, 1, 3) and each gets its full reward; last place earns nothing
     if (room.wpv !== 2) {   // an older room: its round wins were worth 10 each, keep what they already earned
       room.bonus = room.bonus || {};
       for (const [id, n] of Object.entries(room.wins)) room.bonus[id] = (room.bonus[id] || 0) + (id in tot && tot[id] === best ? n - 1 : n) * WP_PER_WIN;
@@ -671,7 +671,7 @@ function view(room, pid, seen, cn) {
     chatN: room.chatN || 0,
     chatR: room.chatR || {},
     winners: room.winnersRound === room.round && room.round ? room.winners || [] : null,
-    placeWp: room.winnersRound === room.round && room.round ? room.placeWp || {} : null,   // WP each player earned for their place this round   // who won the round that just finished ([] = a full tie, null = not finished)
+    placeWp: room.winnersRound === room.round && room.round ? room.placeWp || {} : null,   // Crowns each player earned for their place this round   // who won the round that just finished ([] = a full tie, null = not finished)
     // chat: only what this phone hasn't got yet (its last seen number comes with every request)
     chat: (room.chat || []).filter((m) => m.n > (Number.isFinite(cn) ? cn : (room.chatN || 0) - 30)),
     deadline: room.deadline || null,
@@ -1171,7 +1171,7 @@ async function handle(action, b, query, ctx = {}) {
       need(price > 0, 409, 'This design is already free');
       if (kind !== 'gift') need(!me.owned[kind]?.includes(key), 409, 'You already own that');
       if (kind === 'gift') need((me.gifts[key] || 0) + GIFT_USES <= 99, 409, 'That is plenty already');
-      need(balanceOf(room, pid) >= price, 402, 'Not enough win points');
+      need(balanceOf(room, pid) >= price, 402, 'Not enough Crowns');
       if (buyer) {   // the account is the wallet: it checks the price again and never charges one request twice
         const user = await P.buy(buyer, kind, key, b.requestId, room.accountEpoch?.[pid] || 0);
         me.owned = structuredClone(user.owned); me.gifts = { ...user.gifts }; (room.snap ||= {})[pid] = user.pts;

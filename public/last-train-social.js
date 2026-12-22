@@ -167,7 +167,7 @@
     function renderShop() {
       if (!shop) return;
       const w = wallet(), body = shop.querySelector('.shop-body');
-      shop.querySelector('.shop-wp').textContent = w.wp + ' WP';
+      shop.querySelector('.shop-wp').textContent = w.wp + ' C';
       shop.querySelectorAll('.shop-tab').forEach(t => { t.classList.toggle('on', t.dataset.tab === shopTab); t.setAttribute('aria-selected', String(t.dataset.tab === shopTab)); });
       body.replaceChildren();
       body.append(node('p', 'shop-note', shopTab === 'frames' ? 'A ring around your portrait, seen by everyone in this room: the roster, letters, Players list and the finale.' : 'Each pack is ' + state.prices.uses + ' throws. Throw from the reaction button in the lounge. Never at night.'));
@@ -178,22 +178,22 @@
         const mine = shopTab === 'frames' ? w.frames.includes(key) : (w.gifts[key] || 0), wearing = shopTab === 'frames' && w.frame === key;
         const card = button('shop-item' + (wearing ? ' wearing' : '') + (mine ? ' owned' : ''), null, async () => {
           if (shopTab === 'frames' && mine) { await act('wear', { frame: wearing ? '' : key }); sfx.play('pop'); return; }
-          if (w.wp < price) { toast('You need ' + (price - w.wp) + ' more WP. Win journeys, vote out Saboteurs and stay aboard to earn more.'); return; }
+          if (w.wp < price) { toast('You need ' + (price - w.wp) + ' more Crowns. Win journeys, vote out Saboteurs and stay aboard to earn more.'); return; }
           const done = await act('buy', { kind: shopTab === 'frames' ? 'frame' : 'gift', key }); if (done) { sfx.play('buy'); card.animate?.([{ transform: 'scale(1)' }, { transform: 'scale(1.06)' }, { transform: 'scale(1)' }], { duration: 320 }); }
         });
         if (shopTab === 'frames') { const f = portrait({ ...state.players.find(p => p.id === state.meId), frame: key }, 'shop-frame'); card.append(f); }
         else card.append(svg(ART.gifts[key], 'shop-gift'));
         card.append(node('b', '', shopTab === 'frames' ? FRAME_NAMES[key] : GIFT_NAMES[key]));
-        card.append(node('small', 'shop-price' + (mine && shopTab === 'frames' ? ' own' : ''), shopTab === 'frames' && mine ? (wearing ? 'Wearing' : 'Wear') : price + ' WP'));
+        card.append(node('small', 'shop-price' + (mine && shopTab === 'frames' ? ' own' : ''), shopTab === 'frames' && mine ? (wearing ? 'Wearing' : 'Wear') : price + ' C'));
         if (shopTab === 'gifts' && mine) card.append(node('span', 'shop-count', '×' + mine));
-        card.setAttribute('aria-label', (shopTab === 'frames' ? FRAME_NAMES[key] + ' frame' : GIFT_NAMES[key]) + (shopTab === 'frames' && mine ? wearing ? ', wearing. Take off' : ', owned. Wear it' : ', ' + price + ' WP'));
+        card.setAttribute('aria-label', (shopTab === 'frames' ? FRAME_NAMES[key] + ' frame' : GIFT_NAMES[key]) + (shopTab === 'frames' && mine ? wearing ? ', wearing. Take off' : ', owned. Wear it' : ', ' + price + ' C'));
         grid.append(card);
       }
       body.append(grid);
       const earned = w.earnings || [];
-      if (earned.length) { const list = node('details', 'shop-earned'); list.append(node('summary', '', 'Earned this journey · +' + earned.reduce((a, e) => a + e.n, 0) + ' WP')); for (const e of earned) list.append(node('p', '', '+' + e.n + ' · ' + e.reason)); body.append(list); }
-      const how = node('details', 'shop-how'); how.append(node('summary', '', 'How to earn WP'));
-      for (const line of ['Your team wins: +15 (5–7 players), +20 (8–10), +25 (11–12)', 'Still aboard at the end: +5', 'Your vote removes a Saboteur: +5', 'Saboteurs: a good player is voted out: +5', 'Everyone starts with 25 WP. WP stays in this room only.']) how.append(node('p', '', line));
+      if (earned.length) { const list = node('details', 'shop-earned'); list.append(node('summary', '', 'Earned this journey · +' + earned.reduce((a, e) => a + e.n, 0) + ' C')); for (const e of earned) list.append(node('p', '', '+' + e.n + ' · ' + e.reason)); body.append(list); }
+      const how = node('details', 'shop-how'); how.append(node('summary', '', 'How to earn Crowns'));
+      for (const line of ['Your team wins: +15 (5–7 players), +20 (8–10), +25 (11–12)', 'Still aboard at the end: +5', 'Your vote removes a Saboteur: +5', 'Saboteurs: a good player is voted out: +5', 'Everyone starts with 25 C. Crowns stay in this room only.']) how.append(node('p', '', line));
       body.append(how);
     }
     function openShop(tab) {

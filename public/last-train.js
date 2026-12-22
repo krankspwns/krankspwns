@@ -157,8 +157,8 @@
     cue(previous, state);
     if (previous && previous.code === state.code && previous.match === state.match) {
       const q0 = previous.me.quest, q1 = state.me.quest, b0 = previous.me.lastBet, b1 = state.me.lastBet;
-      if (q1?.done && q0 && !q0.done) { toast('📜', 'Side Quest Complete!', q1.name + ' · +' + q1.wp + ' WP'); sfx.play('chime'); }
-      if (b1 && JSON.stringify(b0) !== JSON.stringify(b1)) toast(b1.won ? '🪙' : '🎲', b1.won ? 'Your Bet Paid Out' : 'Your Bet Missed', b1.won ? '+' + b1.stake * 2 + ' WP' : '−' + b1.stake + ' WP');
+      if (q1?.done && q0 && !q0.done) { toast('📜', 'Side Quest Complete!', q1.name + ' · +' + q1.wp + ' C'); sfx.play('chime'); }
+      if (b1 && JSON.stringify(b0) !== JSON.stringify(b1)) toast(b1.won ? '🪙' : '🎲', b1.won ? 'Your Bet Paid Out' : 'Your Bet Missed', b1.won ? '+' + b1.stake * 2 + ' C' : '−' + b1.stake + ' C');
     }
     if (changed) announce(data.phase === 'night' ? (data.nightPhase ? 'Night phase ' + data.nightPhase + ' of 2. Everyone has ' + data.duration + ' seconds.' : roleName(data.nightRole) + ' turn.') : data.phase === 'discussion' ? data.openFloor ? 'Open discussion.' : 'Speaking turn: ' + data.players.find(p => p.id === data.speakerId)?.name : ({ briefing: 'Meet the good and bad teams.', boarding: 'All aboard.', settling: 'Close your eyes. Your cabin is ready.', gathering: 'Meet in the lounge.', morning: 'Morning. See who is out.', revoteInfo: 'The vote is tied. A re-vote will begin shortly.', voting: data.voteAttempt === 2 ? 'The vote tied. Vote again between the tied players.' : 'Time to vote.', voteResult: 'The votes are in.', finished: 'The game has ended.' }[data.phase] || 'Room ready.'));
   }
@@ -329,10 +329,10 @@
     ['🎖️', 'Five-player backup', 'With 5 players there is one Crew member. If they are out on the first night, a random Passenger still aboard secretly takes their job next night, with any medicine already used, and loses their own power.'],
     ['⚖️', 'Dawn ties', 'Night deaths happen together. If the last Saboteur and the last good group fall together, good wins.'],
     ['🎲', 'Carriage events', 'Some nights one public event changes the rules: Power Cut, Long Tunnel, Sealed Ballots and more. The host can turn events off.'],
-    ['👻', 'Ghosts', 'Out players watch quietly. They can climb the Ghost Climb to see a role, and make a guess before the journey ends for +5 WP each.'],
+    ['👻', 'Ghosts', 'Out players watch quietly. They can climb the Ghost Climb to see a role, and make a guess before the journey ends for +5 C each.'],
     ['🕯️', 'Ghost whisper', 'Once per journey, an out player can send one word, about someone or no one, to a traveller still aboard. It arrives at dawn with their name. Climbing to see a role gives it up.'],
-    ['🎲', 'Vote bets', 'Ghosts and observers can bet 5 or 10 WP on who leaves this round, or on nobody. A right bet pays back double.'],
-    ['📜', 'Side quests', 'Everyone gets a private goal each journey, shown on their role card, worth +10 WP. All quests are revealed at the end.'],
+    ['🎲', 'Vote bets', 'Ghosts and observers can bet 5 or 10 C on who leaves this round, or on nobody. A right bet pays back double.'],
+    ['📜', 'Side quests', 'Everyone gets a private goal each journey, shown on their role card, worth +10 C. All quests are revealed at the end.'],
     ['🚄', 'Quick Journey', 'The host can pick a quick journey: shorter nights, mornings and votes, and speaking turns of at most 20 seconds.'],
     ['👀', 'Observers', 'People who join mid-journey watch what is public and take a seat next journey.'],
     ['⏱️', 'Fair timing', 'Night windows never shorten, so nobody learns who acted from the timing. Missing votes count as Skip; leaving never kills a character.'],
@@ -1474,7 +1474,7 @@
   function questBox(q) {
     if (!q) return null;
     return el('section', { class: 'quest-box' + (q.done ? ' done' : ''), 'aria-label': 'Your side quest' }, txt('span', 'quest-seal', q.done ? '✓' : '📜'),
-      el('div', { class: 'quest-copy' }, txt('small', '', 'SIDE QUEST · +' + q.wp + ' WP'), txt('b', '', q.name), txt('p', '', q.goal)),
+      el('div', { class: 'quest-copy' }, txt('small', '', 'SIDE QUEST · +' + q.wp + ' C'), txt('b', '', q.name), txt('p', '', q.goal)),
       txt('span', 'quest-status', q.done ? 'Done' : q.end ? 'Scored At The End' : q.n + '/' + q.target));
   }
   function syncRoleDock(visible) {
@@ -1689,7 +1689,7 @@
     return el('section', { class: 'panel journey-awards' }, txt('span', 'eyebrow', 'JOURNEY AWARDS'), el('h2', {}, 'Tonight’s Honours'),
       el('div', { class: 'award-cards' }, ...AWARDS.map(([key, name, about, art]) => el('article', { class: 'award-card award-' + key }, medal(art), txt('b', '', name), txt('small', '', about),
         el('div', { class: 'award-winners' }, ...(awards[key].length ? awards[key].map(id => el('span', { class: 'award-winner' }, avatar(id, 'award-face'), txt('span', '', id === state.meId ? 'You' : who(id)))) : [txt('span', 'award-none', 'Nobody this time')]))))),
-      earned.length ? el('div', { class: 'wp-earned' }, el('div', { class: 'wp-earned-head' }, txt('b', '', 'Your WP this journey'), txt('span', 'wp-badge', '+' + earned.reduce((a, e) => a + e.n, 0) + ' WP')), ...earned.map(e => el('p', {}, txt('span', '', e.reason), txt('b', '', '+' + e.n)))) : null,
+      earned.length ? el('div', { class: 'wp-earned' }, el('div', { class: 'wp-earned-head' }, txt('b', '', 'Your Crowns this journey'), txt('span', 'wp-badge', '+' + earned.reduce((a, e) => a + e.n, 0) + ' C')), ...earned.map(e => el('p', {}, txt('span', '', e.reason), txt('b', '', '+' + e.n)))) : null,
       table.length ? el('div', { class: 'session-board' }, txt('span', 'eyebrow', 'THIS ROOM SO FAR'), el('div', { class: 'session-table', role: 'table', 'aria-label': 'Session scoreboard' },
         el('div', { class: 'session-row head', role: 'row' }, txt('span', '', 'Traveller'), txt('span', '', 'Wins'), ...AWARDS.map(([key, name, , art]) => { const h = medal(art); h.title = name; h.setAttribute('aria-label', name); h.removeAttribute('aria-hidden'); return h; })),
         ...table.map(p => el('div', { class: 'session-row' + (p.id === state.meId ? ' me' : ''), role: 'row' }, el('span', { class: 'session-name' }, avatar(p, 'session-face'), txt('span', '', p.id === state.meId ? 'You' : p.name)), txt('b', '', sess[p.id].wins + '/' + sess[p.id].journeys), ...['eye', 'liar', 'guard'].map(k => txt('span', sess[p.id][k] ? 'has' : '', String(sess[p.id][k]))))))) : null);
@@ -1755,7 +1755,7 @@
     return el('section', { class: 'panel quests-panel' }, txt('span', 'eyebrow', 'SIDE QUESTS'), el('h2', {}, done + ' Of ' + all.length + ' Completed'),
       el('div', { class: 'quest-list' }, ...all.sort(([, a], [, b]) => b.done - a.done).map(([id, q]) => el('div', { class: 'quest-row' + (q.done ? ' done' : '') }, avatar(id, 'claim-face'),
         el('div', { class: 'quest-row-copy' }, txt('b', '', (id === state.meId ? 'You' : who(id)) + ' · ' + q.name), txt('small', '', q.goal)),
-        txt('span', 'quest-row-status', q.done ? '✓ +' + q.wp + ' WP' : q.n + '/' + q.target)))));
+        txt('span', 'quest-row-status', q.done ? '✓ +' + q.wp + ' C' : q.n + '/' + q.target)))));
   }
   function ghostStrip() {
     const ghosts = Object.entries(state.ghosts || {}); if (!ghosts.length) return null;
@@ -1862,9 +1862,9 @@
   // Vote betting for ghosts and observers: who leaves this round? A right bet pays back double.
   function betBlock() {
     const me = state.me; if (!['morning', 'discussion', 'voting', 'revoteInfo'].includes(state.phase) || (me.alive && !me.observer)) return null;
-    if (me.bet) return el('div', { class: 'ghost-block locked bet-block' }, txt('span', 'bet-icon', '🎲'), el('div', {}, txt('b', '', 'Your Bet Is On'), txt('small', '', (me.bet.targetId ? who(me.bet.targetId) + ' leaves' : 'Nobody leaves') + ' · ' + me.bet.stake + ' WP. If you are right, you get ' + me.bet.stake * 2 + ' WP.')));
+    if (me.bet) return el('div', { class: 'ghost-block locked bet-block' }, txt('span', 'bet-icon', '🎲'), el('div', {}, txt('b', '', 'Your Bet Is On'), txt('small', '', (me.bet.targetId ? who(me.bet.targetId) + ' leaves' : 'Nobody leaves') + ' · ' + me.bet.stake + ' C. If you are right, you get ' + me.bet.stake * 2 + ' C.')));
     if (!me.betOpen) return null;
-    return el('div', { class: 'ghost-block bet-block' }, txt('span', 'bet-icon', '🎲'), el('div', {}, txt('b', '', 'Bet On The Vote'), txt('small', '', 'Who leaves the train this round? A right bet pays back double. You have ' + me.wallet.wp + ' WP.')), btn('Place A Bet', betDialog, 'gold', busy || state.paused || me.wallet.wp < Math.min(...state.betStakes), 'place-bet'));
+    return el('div', { class: 'ghost-block bet-block' }, txt('span', 'bet-icon', '🎲'), el('div', {}, txt('b', '', 'Bet On The Vote'), txt('small', '', 'Who leaves the train this round? A right bet pays back double. You have ' + me.wallet.wp + ' C.')), btn('Place A Bet', betDialog, 'gold', busy || state.paused || me.wallet.wp < Math.min(...state.betStakes), 'place-bet'));
   }
   function betDialog() {
     let stake = state.betStakes[0], choice;
@@ -1873,26 +1873,26 @@
     const confirm = btn('Choose Who Leaves', () => { d.close(); send('bet', { targetId: choice === 'skip' ? null : choice, stake }); }, 'gold', true, 'confirm-bet');
     const grid = el('div', { class: 'manifest-targets' }, ...state.players.filter(p => p.alive !== false).map(p => targetCard(p, () => { choice = p.id; paint(); })), (() => { const b = skipCard(() => { choice = 'skip'; paint(); }); b.querySelector('b').textContent = 'Nobody'; b.querySelector('small').textContent = 'No one leaves'; b.setAttribute('aria-label', 'Nobody leaves'); return b; })());
     function paint() {
-      stakes.replaceChildren(...state.betStakes.map(n => btn(n + ' WP', () => { stake = n; paint(); }, stake === n ? 'selected' : '', state.me.wallet.wp < n, 'stake-' + n)));
+      stakes.replaceChildren(...state.betStakes.map(n => btn(n + ' C', () => { stake = n; paint(); }, stake === n ? 'selected' : '', state.me.wallet.wp < n, 'stake-' + n)));
       grid.querySelectorAll('.manifest-target').forEach(n => { n.classList.toggle('selected', n.dataset.id === choice); n.setAttribute('aria-pressed', String(n.dataset.id === choice)); });
-      confirm.disabled = !choice; confirm.textContent = !choice ? 'Choose Who Leaves' : 'Bet ' + stake + ' WP · ' + (choice === 'skip' ? 'Nobody Leaves' : who(choice));
+      confirm.disabled = !choice; confirm.textContent = !choice ? 'Choose Who Leaves' : 'Bet ' + stake + ' C · ' + (choice === 'skip' ? 'Nobody Leaves' : who(choice));
     }
     paint(); d.append(stakes, grid, el('div', { class: 'confirm-bar' }, confirm, btn('Cancel', () => d.close(), 'text-button')));
   }
   function ghostGuessBlock() {
     const me = state.me;
     if (me.observer || me.alive || !state.saboteurCount || ['lobby', 'finished'].includes(state.phase)) return null;
-    if (me.ghostGuess) return el('div', { class: 'ghost-block locked' }, ghostIcon(), el('div', {}, txt('b', '', me.ghostGuess.kind === 'powers' ? 'Your Powers Guess Is Locked' : 'Your Ghost Guess Is Locked'), el('div', { class: 'ghost-faces' }, ...me.ghostGuess.ids.map((id, i) => el('span', { class: 'ghost-face' }, avatar(id), txt('small', '', who(id) + (me.ghostGuess.roles ? ' · ' + role(me.ghostGuess.roles[i]).name : ''))))), txt('small', '', 'Revealed at the end. +5 WP for each right guess.')));
+    if (me.ghostGuess) return el('div', { class: 'ghost-block locked' }, ghostIcon(), el('div', {}, txt('b', '', me.ghostGuess.kind === 'powers' ? 'Your Powers Guess Is Locked' : 'Your Ghost Guess Is Locked'), el('div', { class: 'ghost-faces' }, ...me.ghostGuess.ids.map((id, i) => el('span', { class: 'ghost-face' }, avatar(id), txt('small', '', who(id) + (me.ghostGuess.roles ? ' · ' + role(me.ghostGuess.roles[i]).name : ''))))), txt('small', '', 'Revealed at the end. +5 C for each right guess.')));
     if (!me.ghostOpen || !me.ghostNeed) return null;
     const n = me.ghostNeed, powers = me.ghostKind === 'powers', gone = state.saboteurCount - n;
     const ask = powers ? 'Who holds each power still aboard? ' + me.ghostRoles.map(r => role(r).name).join(', ') + '.'
       : (n > 1 ? 'Who are the ' + n + ' Saboteurs' : 'Who is the Saboteur') + (gone ? ' still aboard' : '') + '?';
-    return el('div', { class: 'ghost-block' }, ghostIcon(), el('div', {}, txt('b', '', powers ? 'Make Your Powers Guess' : 'Make Your Ghost Guess'), txt('small', '', ask + ' Open until the journey ends. +5 WP for each right guess. Climb to the peak first to learn a role.')), btn('Guess Now', powers ? powersDialog : ghostDialog, 'gold', false, 'ghost-guess'));
+    return el('div', { class: 'ghost-block' }, ghostIcon(), el('div', {}, txt('b', '', powers ? 'Make Your Powers Guess' : 'Make Your Ghost Guess'), txt('small', '', ask + ' Open until the journey ends. +5 C for each right guess. Climb to the peak first to learn a role.')), btn('Guess Now', powers ? powersDialog : ghostDialog, 'gold', false, 'ghost-guess'));
   }
   // Saboteur ghosts match each power still aboard to the traveller they think holds it.
   function powersDialog() {
     const roles = state.me.ghostRoles, picks = roles.map(() => null); let active = 0;
-    const d = dialog('Your powers guess', el('div', { class: 'target-hint' }, ghostIcon('tone-icon ghost-tone'), txt('p', '', 'Pick a power, then the traveller you think holds it. +5 WP for each right match. Your guess locks once you confirm.'))); d.classList.add('target-dialog', 'tone-pin', 'ghost-dialog', 'powers-dialog');
+    const d = dialog('Your powers guess', el('div', { class: 'target-hint' }, ghostIcon('tone-icon ghost-tone'), txt('p', '', 'Pick a power, then the traveller you think holds it. +5 C for each right match. Your guess locks once you confirm.'))); d.classList.add('target-dialog', 'tone-pin', 'ghost-dialog', 'powers-dialog');
     const slots = el('div', { class: 'power-slots' }), confirm = btn('Match Every Power', () => { d.close(); send('ghostGuess', { ids: picks }); }, 'gold', true, 'confirm-ghost');
     const people = state.players.filter(p => p.id !== state.meId && p.alive !== false && !isAlly(p.id));
     const grid = el('div', { class: 'manifest-targets' }, ...people.map(p => targetCard(p, () => {

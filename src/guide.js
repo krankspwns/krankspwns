@@ -57,11 +57,11 @@ function guideBody(i) {
     wrap.append(h('g7t'), p('g7p'),
       el('div', { class: 'gladder-wrap' }, el('div', { class: 'gl-end weak' }, el('b', {}, t('h7a')), ' ▼'), ladder, el('div', { class: 'gl-end strong' }, el('b', {}, t('h7b')), ' ▲')),
       el('p', { class: 'gnote' }, t('g7pen')), el('p', { class: 'gnote dim' }, t('g7note')));
-  } else if (i === 7) {   // calling the losers, WP and the shop
+  } else if (i === 7) {   // calling the losers, Crowns and the shop
     const demo = el('div', { class: 'pprow done gdemo' }, el('div', { class: 'pprh' }, el('b', {}, t('rowN', { n: 1 })), el('small', {}, t('rule1')), el('span', { class: 'ppskip' }, t('predSkip'))),
       el('div', { class: 'ppchips' }, ...[['Ann', 'panda'], ['Bob', 'frog'], ['Cy', 'owl']].map(([n, av], k) => el('span', { class: 'ppchip' + (k === 1 ? ' on' : '') }, avatarEl(av, 38), el('span', {}, n)))));
     wrap.append(h('gGt'), el('p', {}, t('gGp', { n: (st && st.settings && st.settings.predSec) || 15 })), demo,
-      el('div', { class: 'ppodds' }, el('span', { class: 'po win' }, el('small', {}, t('predRight')), el('b', {}, '+3 WP')), el('span', { class: 'po lose' }, el('small', {}, t('predWrong')), el('b', {}, '−1 WP')), el('span', { class: 'po skip' }, el('small', {}, t('predSkip')), el('b', {}, '0'))),
+      el('div', { class: 'ppodds' }, el('span', { class: 'po win' }, el('small', {}, t('predRight')), el('b', {}, '+3 C')), el('span', { class: 'po lose' }, el('small', {}, t('predWrong')), el('b', {}, '−1 C')), el('span', { class: 'po skip' }, el('small', {}, t('predSkip')), el('b', {}, '0'))),
       el('ul', { class: 'glist bullets' }, ...['gGa', 'gGb', 'gGc', 'gGd'].map((k) => el('li', {}, t(k)))));
   } else {   // good to know
     wrap.append(h('g8t'),

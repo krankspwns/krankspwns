@@ -288,7 +288,7 @@ window.GAME_I18N_REGISTER("zh",{
     "Guest Profile": "访客资料",
     "Open Shop": "打开商店",
     "Sign In with Google or Apple": "通过 Google 或 Apple 登录",
-    "Guest WP and items belong to this room. Sign in to keep your collection across games.": "访客的 WP 和物品仅在当前房间保存。登录后，你的收藏可跨游戏保留。",
+    "Guest Crowns and items belong to this room. Sign in to keep your collection across games.": "访客的 Crowns 和物品仅在当前房间保存。登录后，你的收藏可跨游戏保留。",
     "Privacy & Data": "隐私与数据",
     "Download My Data": "下载我的数据",
     "Delete My Account": "删除我的账户",
@@ -301,7 +301,7 @@ window.GAME_I18N_REGISTER("zh",{
     "Sound: Sound off": "声音：静音",
     "Sound: Effects": "声音：仅音效",
     "Sound: Effects + music": "声音：音效与音乐",
-    "Your WP": "你的 WP",
+    "Your Crowns": "你的 Crowns",
     "Avatars": "头像",
     "Borders": "边框",
     "Accessories": "饰品",
@@ -1070,12 +1070,12 @@ window.GAME_I18N_REGISTER("zh",{
     "You can come back later with the room code, your name and your rejoin code.": "以后可使用房间代码、名字和重返代码回到游戏。",
     "Signing you in…": "正在登录…",
     "Signed in.": "已登录。",
-    "This seat now plays on your account, so WP you earn here is banked to it.": "此座位已关联你的账户，在此获得的 WP 将存入账户。",
+    "This seat now plays on your account, so Crowns you earn here is banked to it.": "此座位已关联你的账户，在此获得的 Crowns 将存入账户。",
     "Apple sign-in did not finish.": "Apple 登录未完成。",
     "Continue with Apple": "通过 Apple 继续",
-    "One account for every game. Your WP and style go wherever you play.": "一个账户畅玩所有游戏，WP 和装扮随你同行。",
-    "Keep your WP": "保留你的 WP",
-    "Earn WP by winning with friends and spend it in any game": "与好友对战获胜赚取 WP，可在任一游戏消费",
+    "One account for every game. Your Crowns and style go wherever you play.": "一个账户畅玩所有游戏，Crowns 和装扮随你同行。",
+    "Keep your Crowns": "保留你的 Crowns",
+    "Earn Crowns by winning with friends and spend it in any game": "与好友对战获胜赚取 Crowns，可在任一游戏消费",
     "Your own style": "展现你的风格",
     "Avatars, borders and accessories are yours in every game": "头像、边框与饰品可在所有游戏使用",
     "Gifts & reactions": "礼物与表情",
@@ -1085,12 +1085,12 @@ window.GAME_I18N_REGISTER("zh",{
     "Tick both boxes to continue": "勾选两项后继续",
     "We keep no name, email or photo from Google or Apple. Download or delete your data any time.": "我们不保存 Google 或 Apple 的姓名、电邮或照片，你可随时下载或删除数据。",
     "Play as a guest": "以访客身份游玩",
-    "Guests earn WP inside a room, but it is lost when they leave the room or change game.": "访客可在房间中赚取 WP，离开房间或更换游戏后不会保留。",
+    "Guests earn Crowns inside a room, but they are lost when they leave the room or change game.": "访客可在房间中赚取 Crowns，离开房间或更换游戏后不会保留。",
     "Could not reach the sign-in service. Check your connection.": "无法连接登录服务，请检查网络。",
     "Pick a nickname": "设置昵称",
     "Nickname saved.": "昵称已保存。",
-    "Win games with other people to earn WP. Use them in the shop in any game.": "与其他玩家对战可赚取 WP，并在任一游戏的商店使用。",
-    "This permanently deletes your account, WP and items. Type DELETE to confirm.": "这会永久删除账户、WP 和物品。输入 DELETE 确认。",
+    "Win games with other people to earn Crowns. Use them in the shop in any game.": "与其他玩家对战可赚取 Crowns，并在任一游戏的商店使用。",
+    "This permanently deletes your account, Crowns and items. Type DELETE to confirm.": "这会永久删除账户、Crowns 和物品。输入 DELETE 确认。",
     "Your account and data were deleted.": "你的账户和数据已删除。",
     "Sign out": "退出登录",
     "Signed out.": "已退出登录。",
@@ -1104,7 +1104,7 @@ window.GAME_I18N_REGISTER("zh",{
     "Guest": "访客",
     "Player Tools": "玩家工具",
     "Join a room or sign in to use the shop": "加入房间或登录后即可使用商店",
-    "No WP for games with bots only. Play with another person to earn WP.": "仅与电脑对战不会获得 WP，与真人一起玩才能赚取 WP。",
+    "No Crowns for games with bots only. Play with another person to earn Crowns.": "仅与电脑对战不会获得 Crowns，与真人一起玩才能赚取 Crowns。",
     "Save this code and keep it private. To play on another phone, enter the room code, your same name, and this code. The old phone will be signed out.": "保存并保密此代码。换手机时输入房间代码、原来的名字及此代码；旧手机会退出该座位。",
     "The declarer names any card, for example the ace of hearts. Whoever holds that card is the declarer’s secret partner. Nobody is told who it is. The declarer may even call a card from their own hand and play alone.": "庄家指定任意一张牌，例如红桃 A。持有者就是秘密搭档，身份不会公开。庄家也可指定自己的牌，独自迎战。",
     "The player left of the declarer leads. In no trump, the declarer leads. You must follow suit if you can. The highest trump wins the trick, or else the highest card of the suit led. The partner stays hidden until they play the called card. All teams are shown when the deal ends.": "庄家左边玩家先出，无将时由庄家先出。持有首出花色必须跟牌。最大王牌获胜，否则由首出花色中最大牌获胜。搭档出示指定牌前身份保密，本局结束后全部公开。",
@@ -1130,7 +1130,7 @@ window.GAME_I18N_REGISTER("zh",{
     "I have read the": "我已阅读",
     "and agree to my data being used as it describes.": "并同意按其中说明使用我的数据。",
     "consent version": "同意条款版本",
-    "guest WP stay in this room only": "访客 WP 仅在当前房间保存",
+    "guest Crowns stay in this room only": "访客 Crowns 仅在当前房间保存",
     "or fake?": "还是赝品？",
     "Joker.": "鬼牌。",
     "Last": "笑到",
@@ -1762,24 +1762,24 @@ window.GAME_I18N_REGISTER("zh",{
       "今日已赚取 {#} / {#}"
     ],
     [
-      "{#} of {#} WP earned today",
-      "今日已赚取 {#} / {#} WP"
+      "{#} of {#} C earned today",
+      "今日已赚取 {#} / {#} C"
     ],
     [
       "Buy · {#}",
       "购买 · {#}"
     ],
     [
-      "{#} WP",
-      "{#} WP"
+      "{#} C",
+      "{#} C"
     ],
     [
-      "Your WP: {#}",
-      "你的 WP：{#}"
+      "Your Crowns: {#}",
+      "你的 Crowns：{#}"
     ],
     [
-      "Shop · {#} WP",
-      "商店 · {#} WP"
+      "Shop · {#} C",
+      "商店 · {#} C"
     ],
     [
       "{#} left",
@@ -1802,8 +1802,8 @@ window.GAME_I18N_REGISTER("zh",{
       "声音：{0}"
     ],
     [
-      "We keep your nickname, WP, items and consent record. No name, email or photo from {0}.",
-      "我们保留昵称、WP、物品及同意记录，不保存 {0} 的姓名、电邮或照片。"
+      "We keep your nickname, Crowns, items and consent record. No name, email or photo from {0}.",
+      "我们保留昵称、Crowns、物品及同意记录，不保存 {0} 的姓名、电邮或照片。"
     ],
     [
       "BOT · SEAT {#}",

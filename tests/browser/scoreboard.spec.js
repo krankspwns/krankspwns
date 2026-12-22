@@ -1,6 +1,6 @@
 const { test, expect } = require('@playwright/test');
 for (const width of [320,390,430,1280]) {
-  test(`scoreboard keeps Calls and WP separate at ${width}px`, async ({ page }) => {
+  test(`scoreboard keeps Calls and Crowns separate at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height:900 });
     await page.route('https://fonts.googleapis.com/**', route=>route.abort());
     await page.goto('/reckoning.html');
@@ -12,6 +12,7 @@ for (const width of [320,390,430,1280]) {
     });
     await expect(page.getByRole('dialog', { name:'Session Scoreboard' })).toBeVisible();
     await expect(page.locator('.sb-k')).toHaveText('CROWN CLASH');
+    await expect(page.locator('.sbr.hd .sbv').last()).toHaveText('C');
     const measurements = await page.locator('.sbr:not(.hd)').evaluateAll(rows => rows.map(row => {
       const values=[...row.querySelectorAll('.sbv')];
       const bounds=values.map(n=>{const range=document.createRange();range.selectNodeContents(n);const r=range.getBoundingClientRect();return {left:r.left,right:r.right}});
@@ -22,7 +23,7 @@ for (const width of [320,390,430,1280]) {
       expect(row.columns).toEqual(measurements[0].columns);
     }
     expect(await page.locator('.sbtab').evaluate(n=>n.scrollWidth<=n.clientWidth+1)).toBe(true);
-    // Longer sessions reserve enough width for four-digit calls and five-digit WP.
+    // Longer sessions reserve enough width for four-digit calls and five-digit Crowns.
     await page.evaluate(() => {
       document.querySelector('.sb-ov').remove();
       st.players[0].sess.hits=999;st.players[0].sess.calls=1000;st.players[0].wp=10000;

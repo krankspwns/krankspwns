@@ -1,4 +1,4 @@
-// Shared client for every game: Google / Apple sign-in, the account and WP wallet, the shop (avatars, borders, accessories,
+// Shared client for every game: Google / Apple sign-in, the account and Crowns wallet, the shop (avatars, borders, accessories,
 // consumables), reactions and gifts, and the sound controls. It watches the game's own server replies, so each game
 // only needs to load this one script.
 (() => {
@@ -103,7 +103,7 @@
           finally { switching = false; go.disabled = false; delete ov.dataset.pending; }
         } });
         modal('Switch to ' + title + '?', el('p', { text: live ? 'This ends the current game without awarding unfinished results. Everyone still in the room moves to a fresh lobby.' : 'Everyone still in the room moves to a fresh lobby together.' }),
-          el('p', { text: 'Names, seats and WP stay with you. Game progress and roles reset. The room code stays the same unless it is already in use in that game.' }),
+          el('p', { text: 'Names, seats and Crowns stay with you. Game progress and roles reset. The room code stays the same unless it is already in use in that game.' }),
           people.length < min ? el('p', { text: title + ' needs ' + min + ' players to start. You can invite more friends in the new lobby.' }) : null,
           el('button', { type: 'button', class: 'pf-ghost', text: 'Cancel', onclick: close }), go, confirmError);
       } }, el('b', { text: title }), el('small', { text: reason || min + '–' + max + ' players' })));
@@ -199,8 +199,8 @@
     try {
       const j = await api({ action: 'login', provider, idToken, nonce, consent: { accepted: true, age: true, version: config.consentVersion } });
       account = j.account; sfx('good'); close(); renderChip(); relink();
-      toast(j.created ? `Welcome! You start with ${config.startWp} WP.` : 'Signed in.', '👋');
-      if (seat) toast('This seat now plays on your account, so WP you earn here is banked to it.', 'ℹ️');
+      toast(j.created ? `Welcome! You start with ${config.startWp} C.` : 'Signed in.', '👋');
+      if (seat) toast('This seat now plays on your account, so Crowns you earn here is banked to it.', 'ℹ️');
     } catch (e) { ui.error.textContent = e.message; ui.error.hidden = false; sfx('error'); setBusy(false); await prepare(ui); }
   }
   // the room keeps its own record of whose seat this is: tell it when the player signs in or out
@@ -231,9 +231,9 @@
     const ov = modal('',
       el('section', { class: 'pf-login-hero' },
         el('div', { class: 'pf-logo', 'aria-hidden': 'true' }, ...['🃏', '🏆', '🎁'].map((t) => el('span', { text: t }))),
-        el('h2', { text: 'Join the Game Room' }), el('p', { text: 'One account for every game. Your WP and style go wherever you play.' })),
+        el('h2', { text: 'Join the Game Room' }), el('p', { text: 'One account for every game. Your Crowns and style go wherever you play.' })),
       el('ul', { class: 'pf-perks' },
-        perk('🏆', 'Keep your WP', 'Earn WP by winning with friends and spend it in any game'),
+        perk('🏆', 'Keep your Crowns', 'Earn Crowns by winning with friends and spend it in any game'),
         perk('🎨', 'Your own style', 'Avatars, borders and accessories are yours in every game'),
         perk('🎁', 'Gifts & reactions', 'Your gifts follow you from room to room')),
       el('section', { class: 'pf-consent' },
@@ -243,7 +243,7 @@
       el('p', { class: 'pf-fine', text: 'We keep no name, email or photo from Google or Apple. Download or delete your data any time.' }),
       el('div', { class: 'pf-or' }, el('span', { text: 'or' })),
       el('button', { type: 'button', class: 'pf-ghost pf-guest', onclick: close, text: 'Play as a guest' }),
-      el('p', { class: 'pf-fine', text: 'Guests earn WP inside a room, but it is lost when they leave the room or change game.' }));
+      el('p', { class: 'pf-fine', text: 'Guests earn Crowns inside a room, but they are lost when they leave the room or change game.' }));
     ov.querySelector('.pf-head')?.remove();
     ov.querySelector('.pf-box').prepend(el('button', { type: 'button', class: 'pf-x pf-x-float', 'aria-label': 'Close', onclick: close, text: '✕' }));
     sync();
@@ -310,8 +310,8 @@
       el('section', { class: 'pf-hero' }, previewButton(avatar(eq.av || 'cat', eq.bd, eq.acc, 84), eq.av || 'cat', eq.acc),
         el('div', { class: 'pf-who' }, nameRow, el('small', { text: 'Signed in with ' + provider })), editor),
       account.gameMaster ? privateAvatar(eq) : null,
-      el('section', { class: 'pf-wpcard' }, el('div', {}, el('small', { text: 'YOUR WP' }), el('b', { class: 'pf-big', text: '🏆 ' + account.pts.toLocaleString() })),
-        el('div', { class: 'pf-meter', role: 'img', 'aria-label': got + ' of ' + cap + ' WP earned today' }, el('i', { style: 'width:' + Math.round(got / cap * 100) + '%' }), el('small', { text: 'Earned today ' + got + ' / ' + cap }))),
+      el('section', { class: 'pf-wpcard' }, el('div', {}, el('small', { text: 'YOUR CROWNS' }), el('b', { class: 'pf-big', text: '🏆 ' + account.pts.toLocaleString() })),
+        el('div', { class: 'pf-meter', role: 'img', 'aria-label': got + ' of ' + cap + ' C earned today' }, el('i', { style: 'width:' + Math.round(got / cap * 100) + '%' }), el('small', { text: 'Earned today ' + got + ' / ' + cap }))),
       gemLink(),
       el('div', { class: 'pf-stats' },
         el('div', {}, el('b', { text: String(count({ a: account.owned.av }) + 20) }), el('small', { text: 'Avatars' })),
@@ -319,13 +319,13 @@
         el('div', {}, el('b', { text: String(account.owned.acc.length) }), el('small', { text: 'Accessories' })),
         el('div', {}, el('b', { text: gifts > 9999 ? '9999+' : String(gifts) }), el('small', { text: 'Gifts' }))),
       el('div', { class: 'pf-cta' }, el('button', { type: 'button', class:'pf-customise', onclick: () => openShop() }, window.AvatarArt.tool('shop'), 'Customise Avatar')),
-      el('p', { class: 'pf-note', text: 'Win games with other people to earn WP. Use them in the shop in any game.' }),
+      el('p', { class: 'pf-note', text: 'Win games with other people to earn Crowns. Use them in the shop in any game.' }),
       a ? el('section', { class: 'pf-card' }, el('h3', { text: 'Sound' }),
         toggle('Sound effects', 'Taps, cards and reactions', prefs.sfx, (v) => a.setSfx(v)),
         a.game ? toggle('Background music', a.themeName() + ' theme', prefs.music, (v) => a.setMusic(v)) : null) : null,
       el('details', { class: 'pf-card pf-privacy' }, el('summary', {}, el('span',{text:'Privacy & Data'})),
         el('div',{class:'pf-privacy-content'},
-        el('p', { class: 'pf-note', text: 'We keep your nickname, WP, items and consent record. No name, email or photo from ' + provider.trim() + '.' }),
+        el('p', { class: 'pf-note', text: 'We keep your nickname, Crowns, items and consent record. No name, email or photo from ' + provider.trim() + '.' }),
         el('div', { class: 'pf-privacy-actions' },
           el('button', { type: 'button', class: 'pf-ghost', text: 'Download My Data', onclick: run(async () => {
             const j = await api({ action: 'export' }), url = URL.createObjectURL(new Blob([JSON.stringify(j, null, 2)], { type: 'application/json' }));
@@ -363,7 +363,7 @@
         pending=false;delete ov.dataset.pending;submit.disabled=deleting && input.value!=='DELETE';back.disabled=false;if(input)input.disabled=false;
         error.textContent=e.message;error.hidden=false;
       }
-    }},el('p',{class:'pf-note',text:deleting?'This permanently deletes your account, Royals, WP and items. Type DELETE to confirm.':everywhere?'This signs you out on every device. Your account, WP and items will stay saved.':'Sign out on this device? Your account, WP and items will stay saved.'}),
+    }},el('p',{class:'pf-note',text:deleting?'This permanently deletes your account, Royals, Crowns and items. Type DELETE to confirm.':everywhere?'This signs you out on every device. Your account, Crowns and items will stay saved.':'Sign out on this device? Your account, Crowns and items will stay saved.'}),
       deleting?el('label',{for:'pf-delete-confirm',text:'Type DELETE to confirm'}):null,input,error,el('div',{class:'pf-row'},back,submit));
     const ov=modal(title,form);ov.onDismiss=cancel;back.focus({preventScroll:true});
   }
@@ -659,22 +659,22 @@
       for (const [key, price] of Object.entries({ '': 0, ...c[kind] })) {
         const own = price === 0 || w.owned[kind]?.includes(key), using = (eq[kind] || '') === key;
         items.push(card(designPreview(kind, key), names[key], cap(designTiers[key]), price === null && !own ? royalButton(kind, key) : actionButton(key,
-          using ? 'In use' : own ? 'Use' : 'Buy · ' + price + ' WP', using || (!own && w.pts < price), own ? 'equip' : 'buy')));
+          using ? 'In use' : own ? 'Use' : 'Buy · ' + price + ' C', using || (!own && w.pts < price), own ? 'equip' : 'buy')));
       }
     } else if (shopTab === 'av') {
       for (const k of c.avatars || window.AvatarArt.free) items.push(card(previewButton(avatar(k, eq.bd, '', 48), k), cap(k), 'Free', useAvatar(k)));
       for (const [k, price] of Object.entries(c.av).sort((x, y) => x[1] - y[1])) { const own = w.owned.av.includes(k);
-        items.push(card(previewButton(avatar(k, eq.bd, '', 48), k), premiumNames[k] || cap(k), own ? 'Owned' : price === null ? tierLabel(royalTier(shopTab, k)) : price + ' WP', own ? useAvatar(k) : buy(k, price))); }
+        items.push(card(previewButton(avatar(k, eq.bd, '', 48), k), premiumNames[k] || cap(k), own ? 'Owned' : price === null ? tierLabel(royalTier(shopTab, k)) : price + ' C', own ? useAvatar(k) : buy(k, price))); }
     } else if (shopTab === 'bd' || shopTab === 'acc') {
       const kind = shopTab, cur = eq[kind];
       for (const [k, price] of Object.entries(c[kind]).sort((x, y) => x[1] - y[1])) { const own = w.owned[kind].includes(k);
         const pre = kind === 'bd' ? avatar(eq.av || 'cat', k, eq.acc, 48) : previewButton(avatar(eq.av || 'cat', eq.bd, k, 48), eq.av || 'cat', k);
-        items.push(card(pre, premiumNames[k] || cap(k), own ? (cur === k ? 'Wearing' : 'Owned') : price === null ? tierLabel(royalTier(shopTab, k)) : price + ' WP', own ? actionButton(k, cur === k ? 'Take off' : 'Wear', false, 'equip', cur === k ? '' : k) : buy(k, price))); }
+        items.push(card(pre, premiumNames[k] || cap(k), own ? (cur === k ? 'Wearing' : 'Owned') : price === null ? tierLabel(royalTier(shopTab, k)) : price + ' C', own ? actionButton(k, cur === k ? 'Take off' : 'Wear', false, 'equip', cur === k ? '' : k) : buy(k, price))); }
     } else {
       for (const [k, price] of Object.entries(c.gift).sort((x, y) => x[1] - y[1])) { const left = w.gifts[k] || 0;
         items.push(card(window.AvatarArt.gift(k,48), cap(k), left ? `${left} left` : `Pack of ${c.uses}`, buy(k, price))); }
     }
-    const ov = modal('Shop', el('p', { class: 'pf-wp' }, '🏆 ', el('b', { text: String(w.pts) }), ' WP', st?.social && !w.account ? el('small', { text: ' · guest WP stay in this room only' }) : null), gemLink(), tabs, designs ? el('small', { text: shopTab === 'deck' ? 'Crown Clash · Everyone sees this design on your cards only.' : 'Crown Clash · Only you see your table design.' }) : null, el('div', { class: designs ? 'pf-grid pf-designs' : 'pf-grid' }, ...items));
+    const ov = modal('Shop', el('p', { class: 'pf-wp' }, '🏆 ', el('b', { text: String(w.pts) }), ' Crowns', st?.social && !w.account ? el('small', { text: ' · guest Crowns stay in this room only' }) : null), gemLink(), tabs, designs ? el('small', { text: shopTab === 'deck' ? 'Crown Clash · Everyone sees this design on your cards only.' : 'Crown Clash · Only you see your table design.' }) : null, el('div', { class: designs ? 'pf-grid pf-designs' : 'pf-grid' }, ...items));
     ov.dataset.shop = '1'; if (shopPending) markShopPending(); const g = ov.querySelector('.pf-grid'); if (keep) g.scrollTop = scroll;
   }
 
@@ -729,8 +729,8 @@
     modal('Your Profile',
       el('section', {class:'pf-hero'}, previewButton(avatar(eq.av || 'cat', eq.bd, eq.acc, 72), eq.av || 'cat', eq.acc),
         el('div', {class:'pf-who'}, el('b', {class:'pf-name',text:me?.name || 'Guest'}), el('small',{text:'Guest Profile'}))),
-      el('p', {class:'pf-wp'}, 'Your WP: ', el('b',{text:(w?.pts || 0).toLocaleString()})),
-      el('p', {class:'pf-note',text:'Guest WP and items belong to this room. Sign in to keep your collection across games.'}),
+      el('p', {class:'pf-wp'}, 'Your Crowns: ', el('b',{text:(w?.pts || 0).toLocaleString()})),
+      el('p', {class:'pf-note',text:'Guest Crowns and items belong to this room. Sign in to keep your collection across games.'}),
       el('button', {type:'button',onclick:()=>openShop(),disabled:!w || undefined,text:'Open Shop'}),
       el('button', {type:'button',class:'pf-ghost',onclick:openLogin,text:'Sign In with Google or Apple'}));
   }
@@ -846,7 +846,7 @@
   }
   function shopButton(options = {}) {
     const w = wallet(), points = options.points ?? w?.pts;
-    const b = el('button', {type:'button',class:'pf-header-shop', 'aria-label':points == null ? 'Shop' : 'Shop · '+points+' WP', title:points == null ? 'Shop' : 'Shop · '+points+' WP', onclick:options.open || (()=>{closeTray();openShop();})}, window.AvatarArt.tool('shop'));
+    const b = el('button', {type:'button',class:'pf-header-shop', 'aria-label':points == null ? 'Shop' : 'Shop · '+points+' C', title:points == null ? 'Shop' : 'Shop · '+points+' C', onclick:options.open || (()=>{closeTray();openShop();})}, window.AvatarArt.tool('shop'));
     if (options.open) b.dataset.nativeWallet = '1';
     if (points != null) b.append(el('b',{class:'pf-shop-wp','data-no-tr':'',text:points >= 10000 ? Math.round(points / 1000)+'k' : String(points)}));
     return b;
@@ -878,7 +878,7 @@
     const profileArt = eq?.av ? avatar(eq.av,eq.bd,eq.acc,32) : window.AvatarArt.tool('profile');
     const next = el('div', { id:'pf-dock', role:'toolbar', 'aria-label':'Player Tools' }, ...tools,
       ...(switchSeat && switchState?.hostId === switchState.meId && [...switchState.players, ...(switchState.observers || [])].filter(p => !p.bot && !p.departed && !p.kicked && !p.released).length >= 2 ? [el('button', { type: 'button', class: 'pf-switch-game', onclick: openSwitchGame, text: 'Switch game' })] : []),
-      ...(PAGE === 'arcade' ? [btn('Shop',window.AvatarArt.tool('shop'),()=>{closeTray();openShop();},{disabled:!w || undefined,title:w?'Shop · '+w.pts.toLocaleString()+' WP':'Join a room or sign in to use the shop'})] : []),
+      ...(PAGE === 'arcade' ? [btn('Shop',window.AvatarArt.tool('shop'),()=>{closeTray();openShop();},{disabled:!w || undefined,title:w?'Shop · '+w.pts.toLocaleString()+' C':'Join a room or sign in to use the shop'})] : []),
       btn('Profile',profileArt,openProfile,{title:account?.nick || 'Your Profile'}));
     document.body.classList.toggle('pf-native-tools',OWN_TABLE_UI);
     document.body.classList.add('pf-floating-tools');
@@ -928,7 +928,7 @@
       seenFeed = Math.max(seenFeed, j.social.n);
     }
     const aw = j.social.awards;
-    if (aw && seenAward !== aw.match) { if (seenAward !== null || prev) { const n = aw.wp[j.meId]; if (n) { toast(`+${n} WP${j.social.wallet.account ? ' added to your account' : ' (guest: kept for this room only)'}`, '🏆'); sfx('win'); } else if (aw.note === 'solo') toast('No WP for games with bots only. Play with another person to earn WP.', 'ℹ️'); } seenAward = aw.match; }
+    if (aw && seenAward !== aw.match) { if (seenAward !== null || prev) { const n = aw.wp[j.meId]; if (n) { toast(`+${n} C${j.social.wallet.account ? ' added to your account' : ' (guest: kept for this room only)'}`, '🏆'); sfx('win'); } else if (aw.note === 'solo') toast('No Crowns for games with bots only. Play with another person to earn Crowns.', 'ℹ️'); } seenAward = aw.match; }
     if (prev && prev.phase !== j.phase && PHASE_SFX[j.phase] && window.GameAudio?.game) sfx(PHASE_SFX[j.phase]);
     if (!prev || prev.social.wallet.pts !== j.social.wallet.pts || prev.social.n !== j.social.n || prev.meId !== j.meId || prev.players.filter(p=>!p.bot && !p.departed).length !== j.players.filter(p=>!p.bot && !p.departed).length) { renderChip(); }
   }

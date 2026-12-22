@@ -728,7 +728,7 @@ function tablePanorama(active, results, legend) {
     el('div', { class: 'arwgrid arpano-grid' }, ...seats));
 }
 
-// ---- table battle reactions: caller +WP / -1 pops ----
+// ---- table battle reactions: caller +Crowns / -1 pops ----
 function arCallPops(res) {
   if (reduceFx() || !tableMode() || res.tie) return;
   const wp = res.wp || (st && st.predWp) || 3, pen = (st && st.predPen) || 1;
@@ -749,7 +749,7 @@ function arCallPops(res) {
     ], { duration: 1550, delay, easing: 'ease-out', fill: 'forwards' });
     setTimeout(() => node.remove(), 1650 + delay);
   };
-  (res.hitIds || []).forEach((id, i) => popOn(id, `+${wp} WP`, 'hit', i * 90));
+  (res.hitIds || []).forEach((id, i) => popOn(id, `+${wp} C`, 'hit', i * 90));
   const missIds = res.picks ? Object.entries(res.picks).filter(([, tgt]) => tgt && tgt !== '-' && !res.losers.includes(tgt)).map(([id]) => id) : [];
   missIds.forEach((id, i) => popOn(id, `−${pen}`, 'miss', 120 + i * 70));
 }
