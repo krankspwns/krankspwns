@@ -46,21 +46,45 @@ function sharedNightTests() {
     morning(room);
     rejected(()=>punch(a,b),403);
     r.advance(room);
-    const before=JSON.stringify([room.players,room.loungeSpots,room.deadline,room.votes]);
+    const before=JSON.stringify([room.players,room.deadline,room.votes]);
     rejected(()=>punch(a,a),409);
     rejected(()=>punch(a,c),409);
+    const origin=room.loungeSpots[b.id];
     punch(a,b);
+    const landing=room.loungeSpots[b.id];
+    assert.notDeepEqual(landing,origin);
+    assert.deepEqual(r.view(room,b).spots[b.id],landing);
+    assert.deepEqual(r.view(room,c).spots[b.id],landing);
+    r.floorAction(room,b,{action:'roam',x:origin.x,y:origin.y});
+    assert.deepEqual(room.loungeSpots[b.id],landing);
     assert.equal(r.view(room,c).punches[0].to,b.id);
     rejected(()=>punch(a,b),429);
     rejected(()=>punch(c,b),429);
-    assert.equal(JSON.stringify([room.players,room.loungeSpots,room.deadline,room.votes]),before);
+    assert.equal(JSON.stringify([room.players,room.deadline,room.votes]),before);
     room.punches[0].at-=4200;
     assert.deepEqual(r.view(room,c).punches,[]);
+    assert.deepEqual(r.view(room,c).spots[b.id],landing);
+    r.floorAction(room,b,{action:'roam',x:origin.x,y:origin.y,bump:landing.bump});
+    assert.equal(room.loungeSpots[b.id].x,origin.x);
     punch(a,b);
     assert.equal(room.punches.length,1);
     r.advance(room);
     rejected(()=>punch(a,b),403);
     assert.equal(r.view(room,c).punches,undefined);
+  }
+  // A corner and a bystander rule out a straight push. The landing must still be playable.
+  {
+    const room=patrol(), [a,b,c]=room.players;
+    room.openFloor=true;
+    morning(room); r.advance(room);
+    room.loungeSpots[a.id]={x:.86,y:1};
+    room.loungeSpots[b.id]={x:1,y:1};
+    room.loungeSpots[c.id]={x:1,y:.72};
+    r.floorAction(room,a,{action:'punch',targetId:b.id});
+    const {x,y}=room.loungeSpots[b.id];
+    assert(x>=0 && x<=1 && y>=0 && y<=1 && (x!==1 || y!==1));
+    for(const [id,p] of Object.entries(room.loungeSpots))
+      if(id!==b.id)assert(Math.hypot((p.x-x)*12,(p.y-y)*4.5)>=1);
   }
   for(const [picks,duration] of [[[],120],[[2,3,5],150],[[2,2,3],120],[[2,2,2,3],120],[[5],150],[[5,5,5,5,5,5],300]]){
     const room=patrol(),[a,b,c]=room.players;

@@ -482,3 +482,34 @@ test('open lounge votes on time, chats, pins and waits for the sealed ballot',as
     expect([...rider.errors,...friend.errors]).toEqual([]);
   } finally{await b.close()}
 });
+
+test('every lounge avatar moves its face and restores its resting mesh on silence',async({page})=>{
+  await page.goto('/');
+  const failures=await page.evaluate(async()=>{
+    const {character}=await import('/avatars3d/studio.js');
+    const {face}=await import('/last-train-face.js');
+    const {avatars}=await (await fetch('/models/avatars/manifest.json')).json();
+    const failures=[];
+    for(const {id} of avatars){
+      const {scene}=await character(id);
+      const head=scene.getObjectByName('Head');
+      const speak=face(head,id);
+      const vertices=[];
+      head.traverse(node=>{
+        if(node.isMesh){
+          const position=node.geometry.attributes.position.array;
+          vertices.push({position,rest:position.slice()});
+        }
+      });
+      const changed=()=>vertices.some(({position,rest})=>position.some((value,i)=>value!==rest[i]));
+      speak(1);
+      if(!changed())failures.push(id+' did not move');
+      speak(.3);
+      speak(0);
+      if(changed())failures.push(id+' did not reset');
+      scene.traverse(node=>{node.geometry?.dispose();node.material?.map?.dispose();node.material?.dispose()});
+    }
+    return failures;
+  });
+  expect(failures).toEqual([]);
+});

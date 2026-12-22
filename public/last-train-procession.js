@@ -1,4 +1,5 @@
 import * as T from '/vendor/three-0.170.0.module.min.js';
+import { face } from './last-train-face.js';
 import { character } from './avatars3d/studio.js';
 
 // Timeline is relative to the room clock, including for a late join or reload.
@@ -241,9 +242,22 @@ export function procession(canvas, state, out, elapsed, riders) {
         w.mixer = model.mixer;
         if (w.rider) {
           w.head = model.scene.getObjectByName('Head');
-          w.arm = model.scene.getObjectByName('Arm_L');
+          w.speak = face(w.head, p.look?.av || 'fox');
+          w.arms = ['L', 'R'].map((side) => {
+            const arm = model.scene.getObjectByName('Arm_' + side);
+            const hand = model.scene.getObjectByName('HandSocket_' + side);
+            if (!arm || !hand) return null;
+            // Aim the actual paw, including the raised hands on the special rigs.
+            const axis = hand.position.clone().normalize();
+            const aim = new T.Vector3(side === 'L' ? -0.19 : 0.19, 0.24, 1).normalize();
+            return {
+              arm,
+              scale: arm.scale.clone(),
+              pose: new T.Quaternion(),
+              jab: new T.Quaternion().setFromUnitVectors(axis, aim),
+            };
+          });
           w.headPose = new T.Quaternion();
-          w.armPose = new T.Quaternion();
         }
         w.rider?.button.classList.add('model-ready');
         dirty = true;
@@ -375,11 +389,17 @@ export function procession(canvas, state, out, elapsed, riders) {
         // Restore the unmodified clip pose before applying this frame's gestures.
         if (w.posed) {
           if (w.head) w.head.quaternion.copy(w.headPose);
-          if (w.arm) w.arm.quaternion.copy(w.armPose);
+          if (w.activeArm) {
+            const { arm, pose, scale } = w.activeArm;
+            arm.quaternion.copy(pose);
+            arm.scale.copy(scale);
+            w.activeArm = null;
+          }
         }
         w.mixer.update(dt * (walking ? 1.4 : 1));
         w.posed = false;
         const r = w.rider;
+        if (!reduced && r) w.speak?.(r.mouth);
         if (!reduced && r && (r.volume || r.hit)) {
           w.posed = true;
           const beat = (0.4 + r.volume * 0.6) * Math.sin(now * 0.022);
@@ -391,10 +411,16 @@ export function procession(canvas, state, out, elapsed, riders) {
             }
             if (r.hit && !r.hit.attack) w.head.rotateX(-0.32 * r.hit.weight);
           }
-          if (w.arm) {
-            w.armPose.copy(w.arm.quaternion);
-            if (r.hit?.attack) w.arm.rotateX(-1.6 * r.hit.weight);
-            else if (r.volume) w.arm.rotateZ(0.45 + 0.26 * beat);
+          const limb = w.arms[r.hit?.attack && r.hit.dx > 0 ? 1 : 0];
+          if (limb) {
+            w.activeArm = limb;
+            limb.pose.copy(limb.arm.quaternion);
+            if (r.hit?.attack) {
+              const reach = Math.max(0, r.hit.weight);
+              limb.arm.quaternion.slerp(limb.jab, reach);
+              limb.arm.scale.copy(limb.scale).multiplyScalar(1 + reach * 0.85);
+              if (r.hit.weight < 0) limb.arm.rotateX(-r.hit.weight * 2);
+            } else if (r.volume) limb.arm.rotateZ(0.45 + 0.26 * beat);
           }
         }
       }

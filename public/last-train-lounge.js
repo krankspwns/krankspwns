@@ -155,7 +155,7 @@ window.createTrainLounge = ({ el, avatar, send, request, notebook, sfx, outs, re
     let target,
       readyAt = 0;
     const punch = button(
-      node('span', '', '🥊'),
+      node('span', '', '👊'),
       () => {
         if (!target) return note('Walk closer to a traveller to punch.', 1500);
         send('punch', { targetId: target.id });
@@ -177,13 +177,19 @@ window.createTrainLounge = ({ el, avatar, send, request, notebook, sfx, outs, re
           to = riders.find((r) => r.id === hit.to);
         if (!from || !to || age > 3200) continue;
         const start = performance.now();
-        const dx = to.x - from.x,
-          dy = (to.y - from.y) * 0.42;
+        if (!hit.origin || !hit.landing || s.spots[hit.to]?.bump !== hit.at) continue;
+        if (to.own) {
+          release();
+          pending = null;
+          to.goal = s.spots[hit.to];
+        }
+        const dx = hit.origin.x - from.x,
+          dy = (hit.origin.y - from.y) * 0.42;
         const distance = Math.max(0.01, Math.hypot(dx, dy));
         const direction = Math.atan2(dx, dy);
         const motion = { start, direction, dx: dx / distance, dy: dy / distance, distance };
         from.hit = { ...motion, attack: true };
-        to.hit = { ...motion, attack: false };
+        to.hit = { ...motion, attack: false, origin: hit.origin, landing: hit.landing };
       }
     }
     function aim(now) {
@@ -227,9 +233,18 @@ window.createTrainLounge = ({ el, avatar, send, request, notebook, sfx, outs, re
       const u = clamp((t - 0.29) / 0.61);
       const recoil = Math.sin(Math.PI * Math.sqrt(u)) * (1 - u) * 1.45;
       hit.weight = hit.attack ? jab : recoil;
-      const offset = calm ? 0 : hit.weight * (hit.attack ? Math.max(0.018, hit.distance - 0.085) : 0.105);
-      r.left = c.left + c.width * clamp(r.x + offset * hit.dx);
-      r.top = c.top + c.height * clamp(r.y + (offset * hit.dy) / 0.42);
+      if (hit.attack) {
+        const offset = calm ? 0 : jab * Math.max(0.018, hit.distance - 0.06);
+        r.left = c.left + c.width * clamp(r.x + offset * hit.dx);
+        r.top = c.top + c.height * clamp(r.y + (offset * hit.dy) / 0.42);
+      } else {
+        const travel = calm ? 1 : 1 - (1 - clamp(u * 1.6)) ** 3;
+        r.x = hit.origin.x + (hit.landing.x - hit.origin.x) * travel;
+        r.y = hit.origin.y + (hit.landing.y - hit.origin.y) * travel;
+        r.left = c.left + c.width * r.x;
+        r.top = c.top + c.height * r.y;
+        r.moving = false;
+      }
       if (!hit.attack && t >= 0.29 && !hit.sound) {
         hit.sound = true;
         sfx.play('punch');
@@ -237,14 +252,10 @@ window.createTrainLounge = ({ el, avatar, send, request, notebook, sfx, outs, re
       const angle = Math.atan2((hit.dy * c.height) / 0.42, hit.dx * c.width);
       const x = Math.cos(angle),
         y = Math.sin(angle);
-      if (hit.attack && t < 0.63) {
-        r.effect.textContent = '🥊';
-        const reach = r.size * (0.48 + 0.25 * jab);
-        r.effect.style.transform = `translate(-50%,-50%) translate(${x * reach}px,${y * reach}px) rotate(${angle + Math.PI / 2}rad)`;
-      } else if (!hit.attack && t >= 0.29 && t < 0.72) {
+      if (!hit.attack && t >= 0.29 && t < 0.72) {
         r.effect.textContent = '💥';
-        const edge = -r.size * 0.53;
-        r.effect.style.transform = `translate(-50%,-50%) translate(${x * edge}px,${y * edge}px) scale(${calm ? 1 : 0.55 + recoil * 0.5})`;
+        const edge = -r.size * 0.43;
+        r.effect.style.transform = `translate(-50%,-50%) translate(${x * edge}px,${y * edge}px) scale(${calm ? 1 : 0.35 + recoil * 0.37})`;
       } else return;
       r.effect.hidden = false;
       r.effect.style.left = r.left + 'px';
@@ -271,7 +282,7 @@ window.createTrainLounge = ({ el, avatar, send, request, notebook, sfx, outs, re
       stick.firstChild.style.transform = 'translate(' + vx * radius + 'px,' + vy * radius + 'px)';
     }
     stick.onpointerdown = (e) => {
-      if (pointer != null || e.button !== 0) return;
+      if (mine.hit || pointer != null || e.button !== 0) return;
       pointer = e.pointerId;
       stick.setPointerCapture(pointer);
       steer(e);
@@ -292,7 +303,7 @@ window.createTrainLounge = ({ el, avatar, send, request, notebook, sfx, outs, re
       pending = null;
       sending = true;
       try {
-        const data = await request('roam', dest, owner, s);
+        const data = await request('roam', { ...dest, bump: s.spots?.[mine.id]?.bump }, owner, s);
         if (!dead) onState(data, owner);
       } catch (e) {
         if (!dead && !pending) note(e.message, 1200);
@@ -314,7 +325,7 @@ window.createTrainLounge = ({ el, avatar, send, request, notebook, sfx, outs, re
       if (pending && !sending && now >= nextMove) publish();
     }
     stage.onclick = (e) => {
-      if (!mine || e.target.closest('button')) return;
+      if (!mine || mine.hit || e.target.closest('button')) return;
       const rect = stage.getBoundingClientRect(),
         c = carpet(rect.width, rect.height);
       const x = clamp((e.clientX - rect.left - c.left) / c.width),
@@ -378,6 +389,7 @@ window.createTrainLounge = ({ el, avatar, send, request, notebook, sfx, outs, re
         r.effect.hidden = true;
         if (!r.button.hidden) animateHit(r, now, c);
         r.volume = voice?.level(r.id, r.own, now) || 0;
+        r.mouth = r.volume ? Math.min(1, 0.32 + r.volume * 1.2) * (0.58 + 0.42 * Math.sin(now * 0.029)) : 0;
         r.shadow.classList.toggle('talking', r.volume > 0);
         r.button.classList.toggle('talking', r.volume > 0);
         r.shadow.hidden = r.button.hidden;
