@@ -239,3 +239,27 @@ test('landscape guests see the compact read-only rules and team counts', async (
     await page.screenshot({path:info.outputPath('guest.png')});
   } finally {await page.close()}
 });
+
+test('landscape lobby keeps illustrated controls clear of the host game switcher', async ({browser,baseURL},info)=>{
+  const {call}=require('../helpers'), handler=require('../../api/last-train');
+  const make=async(action,extra)=>(await call(handler,{action,requestId:crypto.randomUUID(),...extra})).j;
+  const host=await make('create',{name:'Host'});
+  await make('join',{name:'Friend',code:host.code});
+  const page=await browser.newPage({baseURL,userAgent:'GameRoomMobile/3',reducedMotion:'reduce',viewport:{width:812,height:375}});
+  try {
+    await page.addInitScript(s=>localStorage.setItem('lt-seat',JSON.stringify(s)),{code:host.code,pid:host.meId,tok:host.tok});
+    await page.route('**/api/last-train**',async route=>{
+      const req=route.request();
+      const res=await call(handler,req.method()==='POST'?req.postDataJSON():null,Object.fromEntries(new URL(req.url()).searchParams),req.headers());
+      await route.fulfill({status:res.s,json:res.j});
+    });
+    await page.goto('/last-train.html');
+    await page.evaluate(()=>document.documentElement.style.cssText='--app-left:59px;--app-right:59px;--app-bottom:21px');
+    await expect(page.locator('.pf-switch-game')).toBeVisible();
+    await page.getByRole('button',{name:'Add a bot'}).click();
+    await expect(page.locator('.pf-bot-remove')).toBeVisible();
+    const invite=await page.locator('[data-invite]').boundingBox();
+    expect(invite.x+invite.width).toBeLessThanOrEqual((await page.locator('#pf-dock').boundingBox()).x);
+    await page.screenshot({path:info.outputPath('host-controls.png')});
+  } finally {await page.close()}
+});
