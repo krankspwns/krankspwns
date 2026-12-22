@@ -105,9 +105,10 @@ test('a stalled server cannot leave the sign-in spinner open indefinitely', asyn
   await page.waitForFunction(() => attempts.length === 2);
 });
 
-for (const automatic of [true, false]) test('Expo Go sign-in with ' + (automatic ? 'automatic return' : 'manual fallback'), async ({browser,baseURL}) => {
+for (const mode of ['automatic return', 'unmarked iPhone', 'native signal', 'manual fallback']) test('Expo Go sign-in with ' + mode, async ({browser,baseURL}) => {
+  const automatic = mode !== 'manual fallback';
   const app = await browser.newContext({baseURL,viewport:{width:390,height:844},
-    userAgent:automatic ? 'GameRoomMobile/2' : 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148'});
+    userAgent:mode === 'automatic return' ? 'GameRoomMobile/2' : mode === 'native signal' ? 'Example' : 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148'});
   const phone = await browser.newContext({baseURL,viewport:{width:390,height:844}});
   try {
     const game = await app.newPage();
@@ -127,9 +128,13 @@ for (const automatic of [true, false]) test('Expo Go sign-in with ' + (automatic
     }
     await external.route('https://accounts.google.com/gsi/client', route =>
       route.fulfill({contentType:'application/javascript',body:googleStub}));
-    if (automatic) await game.addInitScript(() => {
-      window.ReactNativeWebView = {postMessage: data => window.messageToApp = data};
-    });
+    if (automatic) await game.addInitScript(mode => {
+      const bridge = {postMessage: data => window.messageToApp = data};
+      if (mode === 'native signal') {
+        window.gameRoomAuth = true;
+        window.webkit = {messageHandlers:{ReactNativeWebView:bridge}};
+      } else window.ReactNativeWebView = bridge;
+    }, mode);
     await game.goto('/?games=1');
     await game.waitForFunction(() => window.Platform?.accountReady());
     await game.getByRole('button',{name:'Profile',exact:true}).click();
@@ -148,8 +153,12 @@ for (const automatic of [true, false]) test('Expo Go sign-in with ' + (automatic
           }
         });
       });
-      await external.goto(request.url.slice(native.home.length-1));
+      const path = mode === 'automatic return' ? '/?games=1&appLogin=1#auto=' + state : request.url.slice(native.home.length-1);
+      await external.goto(path);
     } else {
+      await expect(game.getByText('Automatic sign-in unavailable')).toBeVisible();
+      await expect(game.getByLabel('Sign-in code',{exact:true})).toHaveCount(0);
+      await game.getByRole('button',{name:'Use a code instead'}).click();
       const link = game.getByRole('link',{name:/Open sign-in in browser/});
       await expect(link).toHaveAttribute('target','_blank');
       await external.goto(await link.getAttribute('href'));
@@ -191,4 +200,11 @@ for (const automatic of [true, false]) test('Expo Go sign-in with ' + (automatic
     await app.close();
     await phone.close();
   }
+});
+
+test('incomplete automatic sign-in link never switches to manual login', async ({page}) => {
+  await page.route('**/api/platform', route => route.fulfill({json:{config:{enabled:true,google:'test'}}}));
+  await page.goto('/?games=1&appLogin=auto');
+  await expect(page.getByText('Sign-in interrupted')).toBeVisible();
+  await expect(page.locator('script[src*="accounts.google.com"]')).toHaveCount(0);
 });

@@ -94,6 +94,7 @@ function GameRoom() {
           style={styles.screen}
           source={source}
           applicationNameForUserAgent={autoLogin ? 'GameRoomMobile/2' : 'GameRoomMobile/1'}
+          injectedJavaScriptBeforeContentLoaded={autoLogin ? 'window.gameRoomAuth = true; true;' : undefined}
           onMessage={autoLogin ? onMessage : undefined}
           originWhitelist={['*']}
           onShouldStartLoadWithRequest={allowNavigation}

@@ -20,7 +20,7 @@ const callback = 'krankspwns://auth/complete';
 function signInRequest(url, data) {
   if (route(url) !== 'game' || typeof data !== 'string' || !/^login:[a-f0-9]{64}$/.test(data)) return null;
   const state = data.slice(6);
-  return { state, url: home + '?games=1&appLogin=1#auto=' + state };
+  return { state, url: home + '?games=1&appLogin=auto&challenge=' + state };
 }
 
 function signInResult(result, state) {

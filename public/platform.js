@@ -217,12 +217,25 @@
   }
   // A WebView popup launched via Linking has no opener. Start the entire
   // provider flow in the phone browser and redeem the result in this view.
-  const appLoginPage = PAGE === 'arcade' && new URLSearchParams(location.search).get('appLogin') === '1';
+  const appParams = new URLSearchParams(location.search);
+  const appMode = PAGE === 'arcade' && appParams.get('appLogin');
+  const appLoginPage = appMode === 'auto' || appMode === '1';
   const embeddedGame = /GameRoomMobile\/|; wv\)/.test(navigator.userAgent) ||
     (/AppleWebKit.*Mobile\//.test(navigator.userAgent) && !/Safari\//.test(navigator.userAgent));
   const appLoginPath = '/?games=1&appLogin=1';
+  // Old launchers used a fragment. New automatic requests stay distinct
+  // from manual sign-in even if the browser drops part of the URL.
+  const appChallenge = appMode === 'auto' ? appParams.get('challenge') :
+    appMode === '1' && /^#auto=([a-f0-9]{64})$/.exec(location.hash)?.[1];
 
-  const appChallenge = appLoginPage && /^#auto=([a-f0-9]{64})$/.exec(location.hash)?.[1];
+  function loginBridge() {
+    // WKWebView can omit the custom application name. Check at tap time
+    // because the native bridge may be installed after this script runs.
+    if (!window.gameRoomAuth && !embeddedGame) return null;
+    const bridge = window.ReactNativeWebView?.postMessage ? window.ReactNativeWebView :
+      window.webkit?.messageHandlers?.ReactNativeWebView;
+    return typeof bridge?.postMessage === 'function' ? bridge : null;
+  }
   let pendingAppLogin;
   const hex = bytes => Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
 
@@ -254,7 +267,7 @@
           failed(error.name === 'TimeoutError' ? 'Sign-in timed out. Refresh to check your account.' : error.message);
         }
       } };
-      window.ReactNativeWebView.postMessage('login:' + state);
+      loginBridge().postMessage('login:' + state);
     } catch {
       pendingAppLogin = null;
       failed('Couldn’t open the sign-in sheet.');
@@ -422,9 +435,15 @@
   }
   async function openLogin(forApp = false) {
     if (!config?.enabled) return toast('Sign-in is not switched on yet.', '⚠️');
-    if (embeddedGame && forApp !== true) {
-      if (navigator.userAgent.includes('GameRoomMobile/2') && window.ReactNativeWebView?.postMessage) return startAppLogin();
-      return openAppLogin();
+    if (forApp !== true) {
+      if (loginBridge()) return startAppLogin();
+      if (embeddedGame || window.gameRoomAuth) {
+        if (/Android/.test(navigator.userAgent) && !window.gameRoomAuth) return openAppLogin();
+        return modal('Automatic sign-in unavailable',
+          el('p', { text: 'This app hasn’t connected to the sign-in sheet. Update the mobile project on your Mac, restart Expo and scan the new QR code.' }),
+          el('button', { type: 'button', text: 'Try again', onclick: openLogin }),
+          el('button', { type: 'button', class: 'pf-ghost', text: 'Use a code instead', onclick: openAppLogin }));
+      }
     }
     const a = el('input', { type: 'checkbox', id: 'pf-c1' }), b = el('input', { type: 'checkbox', id: 'pf-c2' });
     const buttons = el('div', { class: 'pf-providers' });
@@ -1225,6 +1244,9 @@
   }
   refreshAccount().then(() => {
     if (!appLoginPage) return gemReturn();
+    if (appMode === 'auto' && !/^[a-f0-9]{64}$/.test(appChallenge || '')) {
+      return modal('Sign-in interrupted', el('p', { text: 'Close this sheet and try signing in again from the app.' }));
+    }
     if (config?.enabled) return openLogin(true);
     modal('App sign-in unavailable', el('p', { text: 'Check your connection and try again.' }),
       el('button', { type: 'button', text: 'Try again', onclick: () => location.reload() }));
