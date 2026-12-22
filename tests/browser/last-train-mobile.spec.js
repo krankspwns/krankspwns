@@ -64,6 +64,37 @@ for (const [width,height] of [[568,320],[740,369],[852,393],[1024,768]]) {
         await expect(start).toBeEnabled();
       }
       if (width === 852) {
+        const picker = page.locator('.pace-picker');
+        const pace = picker.locator('summary');
+        const saved = () => page.waitForResponse(r => r.url().includes('/api/last-train') && r.request().method()==='POST' && r.request().postDataJSON().action==='settings');
+        expect((await page.locator('.roster-panel').boundingBox()).width).toBeGreaterThan(600);
+        await expect(pace).toHaveText('Full Journey');
+        await pace.hover();
+        await page.mouse.down();
+        await expect(picker.getByText('Quick Journey')).toBeVisible();
+        await page.mouse.up();
+        expect((await picker.getByText('Quick Journey').boundingBox()).height).toBeGreaterThanOrEqual(44);
+        await shot('pace');
+        let save = saved();
+        await picker.getByText('Quick Journey').click();
+        expect((await (await save).json()).settings.quick).toBe(true);
+        await expect(pace).toHaveText('Quick Journey');
+        await expect(picker.getByText('Full Journey')).toBeHidden();
+        await pace.press('Enter');
+        save = saved();
+        await picker.getByRole('button',{name:'Full Journey'}).click();
+        expect((await (await save).json()).settings.quick).toBe(false);
+        await pace.click();
+        await expect(picker).toHaveAttribute('open','');
+        await page.keyboard.press('Escape');
+        await expect(picker).not.toHaveAttribute('open','');
+        const events = page.getByRole('switch',{name:'Carriage Events'});
+        for (const enabled of [false,true]) {
+          save = saved();
+          await events.click();
+          expect((await (await save).json()).settings.events).toBe(enabled);
+          await expect(events).toBeChecked({checked:enabled});
+        }
         const original = await page.locator('.seat.mine canvas').elementHandle();
         for (let count = 6; count <= 12; count++) {
           await page.getByRole('button',{name:'Add a bot'}).click();
@@ -188,5 +219,23 @@ test('boarding and private tickets fit landscape without scrolling', async ({bro
     room.version++;
     await expect(page.locator('.ticket-copy b')).toHaveText('Conductor');
     await preview('crew','.drawer-content');
+  } finally {await page.close()}
+});
+
+test('landscape guests see the compact read-only rules and team counts', async ({browser,baseURL},info)=>{
+  const {call}=require('../helpers'), handler=require('../../api/last-train');
+  const make=async(action,extra)=>(await call(handler,{action,requestId:crypto.randomUUID(),...extra})).j;
+  const host=await make('create',{name:'Host'});
+  let guest;
+  for(let i=1;i<5;i++) guest=await make('join',{name:'Guest '+i,code:host.code});
+  const page=await browser.newPage({baseURL,userAgent:'GameRoomMobile/3',reducedMotion:'reduce',viewport:{width:568,height:320}});
+  try {
+    await page.addInitScript(s=>localStorage.setItem('lt-seat',JSON.stringify(s)),{code:host.code,pid:guest.meId,tok:guest.tok});
+    await page.route('**/api/last-train**',route=>route.fulfill({json:guest}));
+    await page.goto('/last-train.html');
+    await expect(page.locator('.rules-summary')).toBeInViewport({ratio:.99});
+    await expect(page.locator('.team-counts')).toBeInViewport({ratio:.99});
+    await expect(page.locator('.waiting-panel.panel :is(button,input,summary):visible')).toHaveCount(0);
+    await page.screenshot({path:info.outputPath('guest.png')});
   } finally {await page.close()}
 });

@@ -21,8 +21,8 @@
     });
   }
   document.addEventListener('pointerdown', e => {
-    const menu = document.querySelector('.train-menu[open]');
-    if (menu && !menu.contains(e.target)) menu.open = false;
+    for (const menu of document.querySelectorAll('.train-menu[open],.pace-picker[open]'))
+      if (!menu.contains(e.target)) menu.open = false;
   }, true);
   document.addEventListener('keydown', e => {
     const menu = document.querySelector('.train-menu[open]');
@@ -31,6 +31,53 @@
       menu.querySelector('summary').focus();
     }
   });
+  // Reuse the original pace buttons so both layouts save the same room settings.
+  function compactPace(group) {
+    const picker = document.createElement('details');
+    picker.className = 'pace-picker';
+    picker.dataset.details = 'pace';
+    const trigger = document.createElement('summary');
+    trigger.dataset.focus = 'pace-trigger';
+    trigger.textContent = group.querySelector('.selected').textContent;
+    const choices = document.createElement('div');
+    for (const button of group.querySelectorAll('button')) {
+      button.setAttribute('aria-pressed', String(button.classList.contains('selected')));
+      choices.append(button);
+    }
+    picker.append(trigger, choices);
+    group.append(picker);
+    let hold, held = false;
+    const cancel = () => clearTimeout(hold);
+    trigger.onpointerdown = e => {
+      if (!e.isPrimary || e.button !== 0) return;
+      held = false;
+      if (picker.open) return;
+      hold = setTimeout(() => {
+        if (!picker.isConnected) return;
+        held = true;
+        picker.open = true;
+      }, 380);
+    };
+    trigger.onpointerup = trigger.onpointercancel = trigger.onpointerleave = cancel;
+    trigger.oncontextmenu = e => e.preventDefault();
+    trigger.onclick = e => {
+      if (held && e.detail) e.preventDefault();
+      held = false;
+    };
+    choices.addEventListener('click', () => {
+      picker.open = false;
+      trigger.focus({preventScroll:true});
+    }, true);
+    picker.onkeydown = e => {
+      if (e.key === 'Escape') {
+        picker.open = false;
+        trigger.focus();
+      }
+    };
+    picker.onfocusout = e => {
+      if (e.relatedTarget && !picker.contains(e.relatedTarget)) picker.open = false;
+    };
+  }
   window.trainMobileLayout = (root, content, phase) => {
     const samePhase = root.dataset.phase === phase;
     const offsets = new Map();
@@ -47,6 +94,13 @@
       const people = content.querySelector('.roster-panel');
       const actions = document.createElement('div');
       actions.className = 'departure-controls waiting-panel';
+      const pace = settings.querySelector('.pace-switch');
+      if (matchMedia('(orientation: landscape)').matches) {
+        content.classList.add('compact-room');
+        if (pace) compactPace(pace);
+        const counts = settings.querySelector('.team-counts') || settings.querySelector(':scope > .muted:not(h1+p)');
+        if (counts) actions.append(counts);
+      }
       for (const control of settings.querySelectorAll(':scope > :is(.departure-button,.waiting)'))
         actions.append(control);
       people.append(actions);
