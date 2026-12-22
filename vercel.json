@@ -1,6 +1,17 @@
 {
   "buildCommand": "npm run build",
   "outputDirectory": "public",
+  "redirects": [
+    {
+      "source": "/",
+      "has": [
+        { "type": "query", "key": "appLogin", "value": "auto" },
+        { "type": "query", "key": "challenge", "value": "(?<appchallenge>[a-f0-9]{64})" }
+      ],
+      "destination": "/api/google-mobile?start=:appchallenge",
+      "permanent": false
+    }
+  ],
   "headers": [
     {
       "source": "/last-train/boarding.c0472ce51f03.mp4",

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="strict-origin">
+<title>Continue with Google</title>
+<style>
+  body { margin:0; display:grid; place-items:center; min-height:100dvh; font:16px system-ui; color:#f6f7fc; background:#101528 }
+  main { text-align:center; padding:18px; max-width:340px }
+  #provider { display:flex; justify-content:center }
+  a { color:#ffe09a; font-weight:700 }
+</style>
+</head>
+<body>
+<main>
+  <div id="provider"></div>
+  <p role="status" id="status">Connecting to Google…</p>
+  <a hidden id="back">Return to the game</a>
+</main>
+<script>
+(async () => {
+  const challenge = location.hash.slice(1);
+  const status = document.getElementById('status');
+  const button = document.getElementById('provider');
+  const back = document.getElementById('back');
+  const fail = () => { status.textContent = 'Couldn’t finish Google sign-in. Close this sheet and try again in the app.'; };
+  async function request(idToken) {
+    const res = await fetch('/api/platform', {
+      method: 'POST', credentials:'omit', signal: AbortSignal.timeout(15000),
+      headers:{'Content-Type':'application/json','x-kp':'1'},
+      body: JSON.stringify({action:'appGoogleButton',challenge,idToken}),
+    });
+    if (!res.ok) throw Error();
+    return res.json();
+  }
+  async function complete({credential}) {
+    button.replaceChildren();
+    status.textContent = 'Signing in…';
+    try {
+      const {url} = await request(credential);
+      if (!url.startsWith('krankspwns://auth/complete#state=' + challenge + '&code=')) throw Error();
+      back.href = url;
+      back.hidden = false;
+      status.textContent = 'Returning to the game…';
+      location.replace(url);
+    } catch { fail(); }
+  }
+  try {
+    const {clientId,nonce} = await request();
+    const script = document.createElement('script');
+    script.src = 'https://accounts.google.com/gsi/client';
+    const timer = setTimeout(fail,12000);
+    script.onerror = fail;
+    script.onload = () => {
+      clearTimeout(timer);
+      try {
+        window.google.accounts.id.initialize({client_id:clientId,nonce,callback:complete,ux_mode:'popup',use_fedcm_for_button:!!window.IdentityCredential});
+        window.google.accounts.id.renderButton(button,{theme:'outline',size:'large',text:'continue_with',shape:'pill'});
+        status.textContent = 'Choose your account to return to the game.';
+      } catch { fail(); }
+    };
+    document.head.append(script);
+  } catch { fail(); }
+})();
+</script>
+</body>
+</html>

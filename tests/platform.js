@@ -68,6 +68,68 @@ async function signIn(sub, provider = 'google', consent = { accepted: true, age:
     assert.equal((await redeem(expired)).s, 401);
   } finally { Date.now = now; }
 
+  // App consent precedes Google's account chooser. Neither browser path gets
+  // a game cookie and an intercepted callback is useless without the app.
+  const mobileHandler = require('../api/google-mobile');
+  const mobile = body => post(body, null, { 'x-forwarded-for':'test-mobile' });
+  const navigate = async query => {
+    const out = { headers:{} };
+    await mobileHandler({method:'GET',headers:{'x-forwarded-for':'test-mobile'},query}, {
+      setHeader(k,v){out.headers[k]=v;},status(s){out.status=s;return this;},end(){},
+    });
+    assert.equal(out.headers['Set-Cookie'], undefined);
+    return out;
+  };
+  const challenge = P.sha('e'.repeat(64));
+  const begin = {action:'beginAppGoogle',challenge,consent:{accepted:true,age:true,version:P.CONSENT_VERSION}};
+  const claim = async url => {
+    const {signInResult} = require('../mobile/navigation');
+    const code = signInResult({type:'success',url},challenge);
+    assert.ok(code);
+    assert.equal((await mobile({action:'redeemAppCode',code})).s,401);
+    assert.equal((await mobile({action:'redeemAppCode',code,verifier:'e'.repeat(64)})).s,200);
+  };
+  assert.equal((await mobile({...begin,consent:null})).s,428);
+  const oldFetch = global.fetch, oldSecret = process.env.GOOGLE_CLIENT_SECRET;
+  try {
+    delete process.env.GOOGLE_CLIENT_SECRET;
+    assert.equal((await mobile(begin)).s,200);
+    assert.equal((await navigate({start:challenge})).headers.Location,'/google-button.html#'+challenge);
+    const button = {action:'appGoogleButton',challenge};
+    assert.equal((await mobile(button)).j.clientId,'test-google');
+    const clicked = {...button,idToken:'g-phone'};
+    await claim((await mobile(clicked)).j.url);
+    assert.equal((await mobile(clicked)).s,401);
+
+    process.env.GOOGLE_CLIENT_SECRET = 'mock-secret';
+    assert.equal((await mobile(begin)).s,200);
+    const auth = new URL((await navigate({start:challenge})).headers.Location);
+    assert.equal(auth.origin+auth.pathname,'https://accounts.google.com/o/oauth2/v2/auth');
+    const params = auth.searchParams;
+    assert.equal(params.get('redirect_uri'),'https://krankspwns.vercel.app/api/google-mobile');
+    assert.equal(params.get('scope'),'openid');
+    assert(!auth.href.includes('mock-secret'));
+    const response = {state:params.get('state'),code:'mock-code'};
+    let exchanges = 0;
+    global.fetch = async (url,options) => {
+      exchanges++;
+      assert.equal(url,'https://oauth2.googleapis.com/token');
+      assert.equal(options.body.get('client_secret'),'mock-secret');
+      assert.equal(options.body.get('code'),'mock-code');
+      assert.equal(options.body.get('redirect_uri'),params.get('redirect_uri'));
+      assert.equal(require('node:crypto').createHash('sha256').update(options.body.get('code_verifier')).digest('base64url'),params.get('code_challenge'));
+      return {ok:true,json:async()=>({id_token:'g-phone'})};
+    };
+    assert.equal((await navigate({...response,state:'z'.repeat(43)})).status,400);
+    await claim((await navigate(response)).headers.Location);
+    assert.equal((await navigate(response)).status,400);
+    assert.equal(exchanges,1);
+  } finally {
+    global.fetch = oldFetch;
+    if (oldSecret === undefined) delete process.env.GOOGLE_CLIENT_SECRET;
+    else process.env.GOOGLE_CLIENT_SECRET = oldSecret;
+  }
+
   // login needs consent for a new account, a fresh nonce, and a valid token
   let r = await signIn('g-ann', 'google', null); assert.equal(r.s, 428); assert.equal(r.j.needConsent, true);
   r = await signIn('g-ann', 'google', { accepted: true, age: false, version: P.CONSENT_VERSION }); assert.equal(r.s, 428, 'age confirmation is required');

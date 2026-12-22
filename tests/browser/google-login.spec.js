@@ -120,6 +120,9 @@ for (const mode of ['automatic return', 'unmarked iPhone', 'native signal', 'win
         const body = route.request().postDataJSON();
         if (!body) return route.fulfill({json:{config,account:null}});
         requests.push([page === game ? 'app' : 'browser',body]);
+        if (body.action === 'beginAppGoogle') return route.fulfill({json:{ready:true}});
+        if (body.action === 'appGoogleButton') return route.fulfill({json:body.idToken ?
+          {url:'krankspwns://auth/complete#state='+body.challenge+'&code=only-a-test-code'} : {nonce:'phone',clientId:'test'}});
         if (body.action === 'nonce') return route.fulfill({json:{nonce:'phone'}});
         if (body.action === 'appLogin') return route.fulfill({json:{code:'only-a-test-code'}});
         if (body.action === 'redeemAppCode') return route.fulfill({json:{account:{nick:'Test',pts:10,eq:{av:'cat'}}}});
@@ -144,6 +147,10 @@ for (const mode of ['automatic return', 'unmarked iPhone', 'native signal', 'win
     let state;
     const native = require('../../mobile/navigation');
     if (automatic) {
+      await expect(game.getByText('Join the Game Room')).toBeVisible();
+      expect(requests).toHaveLength(0);
+      await consent(game);
+      await game.getByText('Continue with Google',{exact:true}).click();
       let request;
       if (mode === 'window link') {
         const link = game.getByRole('link',{name:'Open sign-in sheet'});
@@ -164,8 +171,10 @@ for (const mode of ['automatic return', 'unmarked iPhone', 'native signal', 'win
           }
         });
       });
-      const path = mode === 'automatic return' ? '/?games=1&appLogin=1#auto=' + state : request.url.slice(native.home.length-1);
-      await external.goto(path);
+      await external.route('**/?games=1&appLogin=auto&challenge=*', route =>
+        route.fulfill({status:302,headers:{Location:'/google-button.html#'+state}}));
+      await external.goto(request.url.slice(native.home.length-1));
+      await expect(external.locator('.arcade, .pf-consent')).toHaveCount(0);
     } else {
       await expect(game.getByText('Update the mobile app')).toBeVisible();
       await expect(game.getByLabel('Sign-in code',{exact:true})).toHaveCount(0);
@@ -175,7 +184,7 @@ for (const mode of ['automatic return', 'unmarked iPhone', 'native signal', 'win
       await external.goto(await link.getAttribute('href'));
     }
     await expect(game.locator('script[src*="accounts.google.com"]')).toHaveCount(0);
-    await consent(external);
+    if (!automatic) await consent(external);
     await external.getByText('Continue with Google',{exact:true}).click();
     await external.evaluate(() => attempts[0].callback({credential:'simulated'}));
     if (automatic) {
@@ -197,11 +206,12 @@ for (const mode of ['automatic return', 'unmarked iPhone', 'native signal', 'win
       await game.getByRole('button',{name:'Finish sign-in'}).click();
     }
     await expect(game.locator('body')).toHaveClass(/pf-signed-in/);
-    expect(requests.map(([site,body]) => [site,body.action])).toEqual([
+    expect(requests.map(([site,body]) => [site,body.action])).toEqual(automatic ?
+      [['app','beginAppGoogle'],['browser','appGoogleButton'],['browser','appGoogleButton'],['app','redeemAppCode']] : [
       ['browser','nonce'],['browser','appLogin'],['app','redeemAppCode']]);
-    expect(requests[2][1].code).toBe('only-a-test-code');
+    expect(requests.at(-1)[1].code).toBe('only-a-test-code');
     if (automatic) {
-      const verifier = requests[2][1].verifier;
+      const verifier = requests.at(-1)[1].verifier;
       expect(require('node:crypto').createHash('sha256').update(verifier).digest('hex')).toBe(state);
       expect(requests[1][1].challenge).toBe(state);
       expect(external.url()).not.toContain(verifier);

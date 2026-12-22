@@ -240,9 +240,9 @@
   let pendingAppLogin;
   const hex = bytes => Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
 
-  async function startAppLogin() {
+  async function startAppLogin(provider) {
     const status = el('p', { role: 'status', text: 'Continue in the sign-in sheet. You’ll return here automatically.' });
-    const retry = el('button', { type: 'button', text: 'Try again', class: 'pf-login-retry', hidden: true, onclick: startAppLogin });
+    const retry = el('button', { type: 'button', text: 'Try again', class: 'pf-login-retry', hidden: true, onclick: () => startAppLogin(provider) });
     const fallback = el('button', { type: 'button', class: 'pf-ghost', text: 'Use a code instead', onclick: openAppLogin });
     const dialog = modal('Sign in', status, retry, fallback);
     const link = el('a', { class: 'pf-app-browser', target: '_blank', rel: 'noopener noreferrer', text: 'Open sign-in sheet' });
@@ -258,6 +258,14 @@
       const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
       const state = hex(new Uint8Array(digest));
       if (!dialog.isConnected) return;
+      if (provider === 'google') {
+        const result = await api({
+          action: 'beginAppGoogle', challenge: state,
+          consent: { accepted:true, age:true, version:config.consentVersion },
+        }, AbortSignal.timeout(10000));
+        if (!dialog.isConnected) return;
+        if (!result.ready) return failed('Could not start Google sign-in.');
+      }
       pendingAppLogin = { state, dialog, async finish(code) {
         if (!code) return failed('Sign-in didn’t finish. You can try again.');
         link.remove();
@@ -452,8 +460,8 @@
   }
   async function openLogin(forApp = false) {
     if (!config?.enabled) return toast('Sign-in is not switched on yet.', '⚠️');
-    if (forApp !== true) {
-      if (loginBridge() || supportsSignInLink()) return startAppLogin();
+    const inApp = forApp !== true && !!(loginBridge() || supportsSignInLink());
+    if (forApp !== true && !inApp) {
       if (embeddedGame || window.gameRoomAuth) {
         if (/Android/.test(navigator.userAgent) && !window.gameRoomAuth) return openAppLogin();
         return modal('Update the mobile app',
@@ -474,7 +482,7 @@
       current: nonce => !!nonce && ui.error.isConnected && nonce === ui.nonce,
       showError(message) { ui.error.textContent = message; ui.error.hidden = false; },
       sync() {
-        const on = ui.consent() && !!ui.nonce;
+        const on = ui.consent() && (inApp || !!ui.nonce);
         buttons.classList.toggle('off', !on);
         buttons.inert = !on;
         buttons.setAttribute('aria-disabled', String(!on));
@@ -493,8 +501,13 @@
       });
     };
     a.onchange = b.onchange = ui.sync;
-    if (config.google) buttons.append(ui.gbox);
+    if (config.google && inApp) {
+      const google = el('button', { type:'button', class:'pf-app-google', text:'Continue with Google',
+        onclick: () => { if (ui.consent()) startAppLogin('google'); } });
+      buttons.append(google);
+    } else if (config.google) buttons.append(ui.gbox);
     if (config.apple) buttons.append(el('button', { type: 'button', class: 'pf-apple', onclick: async () => {
+      if (inApp && ui.consent()) return startAppLogin('apple');
       const nonce = ui.nonce;
       if (!ui.consent() || !nonce || ui.busy) return;
       try { await script('https://appleid.cdn-apple.com/appleauth/static/jsapi/appleid/1/en_US/appleid.auth.js', () => window.AppleID?.auth);
@@ -522,7 +535,8 @@
       ui.forApp ? null : el('p', { class: 'pf-fine', text: 'Guests earn Crowns inside a room, but they are lost when they leave the room or change game.' }));
     ov.querySelector('.pf-head')?.remove();
     ov.querySelector('.pf-box').prepend(el('button', { type: 'button', class: 'pf-x pf-x-float', 'aria-label': 'Close', onclick: close, text: '✕' }));
-    await prepare(ui);
+    if (inApp) ui.sync();
+    else await prepare(ui);
   }
 
   // ---------- account ----------

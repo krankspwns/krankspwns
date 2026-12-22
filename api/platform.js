@@ -3,6 +3,7 @@ const P = require('../lib/platform');
 const C = require('../lib/catalog');
 const { need } = P;
 const Gems = require('../lib/gems');
+const mobileGoogle = require('../lib/mobile-google');
 
 function sameOrigin(req) {
   const origin = req.headers?.origin; if (!origin) return true;
@@ -26,6 +27,11 @@ async function handler(req, res) {
     const ip = String(req.headers?.['x-forwarded-for'] || 'local').split(',')[0].trim();
     const action = body.action;
     if (action === 'nonce') return res.status(200).json({ nonce: await P.issueNonce(ip) });
+    if (action === 'beginAppGoogle') {
+      await mobileGoogle.begin(body, ip);
+      return res.status(200).json({ ready: true });
+    }
+    if (action === 'appGoogleButton') return res.status(200).json(await mobileGoogle.button(req, body));
     if (action === 'appLogin') return res.status(200).json(await P.login(req, body, true));
     if (action === 'login' || action === 'redeemAppCode') {
       if (action === 'redeemAppCode') need(!uid, 409, 'You are already signed in. Refresh the game.');

@@ -12,6 +12,7 @@
 | Variable | Purpose |
 |---|---|
 | `GOOGLE_CLIENT_ID` | OAuth web client ID (Google Cloud console). Authorised JavaScript origin = your site. |
+| `GOOGLE_CLIENT_SECRET` | Server only. For direct Google sign-in in the iPhone app, first register `https://krankspwns.vercel.app/api/google-mobile` as an authorised redirect URI for the same web client. Add the matching secret to Vercel Production and redeploy. Omit for the Google button fallback. |
 | `APPLE_CLIENT_ID` | Apple Services ID. Register the site domain and return URL `https://<site>/` in Apple Developer. |
 | `ACCOUNT_PEPPER` | Long random secret used to hash provider user ids. **Required in production** (sign-in stays off without it). Never change it, or existing accounts cannot be found. |
 | `UPSTASH_REDIS_REST_URL` / `_TOKEN` | Already used for rooms; accounts are stored here too. |

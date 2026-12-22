@@ -18,7 +18,9 @@ If you get a connection timeout, check local network permissions for Expo Go and
 
 ## Sign in
 
-On iPhone, open Profile and start sign-in. Allow the iOS sign-in sheet, complete the consent checks and choose your Google account. If the sheet does not appear, tap **Open sign-in sheet**. This uses the native window handler if messaging is unavailable. The sheet should dismiss and sign you into the existing game. If the browser stays open, tap **Return to the game**. No Google redirect URI changes are needed. Google completes its part on the game website.
+On iPhone, open Profile and accept the two consent checks inside the game. Choose **Continue with Google** to start the iOS sign-in sheet. If it does not appear, tap **Open sign-in sheet**. On success the app redeems the result without a separate browser login.
+
+For direct Google selection, register the exact authorized redirect URI `https://krankspwns.vercel.app/api/google-mobile` on the existing Google web client. Set its matching `GOOGLE_CLIENT_SECRET` only in Vercel Production and redeploy. Without it the sheet uses a dedicated Google button page. Do not put the secret in Expo, Git or any public environment variable. The manual flow, Apple and older launchers retain their web fallback.
 
 The WebView retains a private verifier in memory until the callback. The server issues a two-minute single-use grant bound to that verifier. Only the WebView gets a game session. Closing or reloading the game during sign-in discards the verifier.
 
