@@ -111,6 +111,8 @@ Only explicit public fields and the authenticated owner's private data are retur
 
 ## Private notebook
 
+In the 3D night view, every role can tap the book beside the timer to open the same notebook as in portrait. The night timer continues. Close the notebook to resume movement. The receiver icon fills one gold earpiece per half and turns green when listening starts at the door.
+
 Notes, Letters and Reactions sit together as round buttons in the bottom-right corner, above the role ticket, in the lobby and during every phase. Notes opens a private notebook with four tabs. **People** lists every traveller with Trust / Unsure / Suspect chips (tap again to clear) and a one-line note each; the chips are the same marks as the night notebook in the cabin, which also uses chips instead of a dropdown. **Reports** lists the player's private night results (checks, sightings, promotions), newest first; the same list is in the role ticket, and a My Reports button appears on their own speaking turn. **Type** and **Draw** work as before: six ink colors, Pen, Eraser, Undo and Clear drawing. Everything autosaves on the current device and survives reloads, phase changes and pause/resume. The game continues while the notebook is open.
 
 Notes belong to the current room, player and game. Lobby notes carry into the first game; another game starts a fresh notebook. Notes never enter game requests, room state or shared chat. They do not transfer to another device through a rejoin code.

@@ -2069,7 +2069,7 @@
         syncWalk();
       }).catch(()=>{walkFailed=true;});
       if (!walkModule.nightWalk) return;
-      walk=walkModule.nightWalk({send,sfx,finish:render,loopLayout,loopPosition,loopPoint,loopLength:LOOP_LEN,
+      walk=walkModule.nightWalk({notebook,send,sfx,finish:render,loopLayout,loopPosition,loopPoint,loopLength:LOOP_LEN,
         async move(op,extra){
           const owner=seat,bound=fence();
           const data=await request('corridor',{op,...extra},owner,state,{timeout:3200});

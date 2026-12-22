@@ -127,6 +127,7 @@ test('landscape walkers commit on entry to occupied cabins',async({browser},info
       await expect(scene).toBeVisible();
       await page.waitForTimeout(1200);
       await page.screenshot({path:info.outputPath(role+'-home.png')});
+      await expect(scene.locator('.walk-notes')).toBeVisible();
       await scene.locator('.leave').click();
       await expect(scene.locator('nav')).toBeVisible();
       if(role==='inspector')await scene.locator('.next').click();
@@ -170,9 +171,20 @@ test('landscape night respects inactive roles, rotation and WebGL fallback',asyn
     await passenger.page.waitForTimeout(900);
     await passenger.page.screenshot({path:info.outputPath('search.png')});
     await expect(scene.locator('[data-spot]')).toHaveCount(3);
+    await scene.locator('.walk-notes').click();
+    const book = passenger.page.locator('dialog.notebook[open]');
+    await expect(book.locator('.notebook-people')).toBeVisible();
+    await passenger.page.screenshot({path:info.outputPath('landscape-notebook.png')});
+    await book.locator('[data-note-mode="type"]').click();
+    await book.locator('textarea').fill('Cabin 02');
+    await book.locator('textarea').press('ArrowRight');
+    await book.locator('.notebook-close').click();
+    await expect(scene.locator('.walk-notes')).toBeFocused();
+    expect(passenger.requests.some(r=>r.op==='roam')).toBe(false);
     await scene.locator('[data-spot="6"]').click();
     await expect(scene.locator('.lt-radio')).toContainText('1/2 parts');
     await expect(scene.locator('.lt-radio.tuned')).toHaveCount(0);
+    await expect(scene.locator('.receiver-icon')).toHaveAttribute('data-halves','1');
     await passenger.page.screenshot({path:info.outputPath('half.png')});
     await scene.locator('[data-walk="-1"]').click();
     await expect(scene.locator('.lt-radio strong')).toContainText('Writing desk');
@@ -183,6 +195,7 @@ test('landscape night respects inactive roles, rotation and WebGL fallback',asyn
     await expect(scene.locator('.lt-radio.checking')).toBeVisible();
     await expect(scene.locator('[data-walk="1"]')).toBeDisabled();
     await expect(scene.locator('.lt-radio.attaching')).toBeVisible();
+    await expect(scene.locator('.receiver-icon')).toHaveAttribute('data-halves','2');
     const early=await store.load(b.host.code);
     const earlyWalker=early.players.find(p=>p.role==='inspector');
     rules.corridor(early,earlyWalker,{op:'out'});
@@ -210,6 +223,8 @@ test('landscape night respects inactive roles, rotation and WebGL fallback',asyn
     await passenger.page.setViewportSize({width:390,height:844});
     await expect(passenger.page.locator('.night-panels .lt-radio canvas')).toBeVisible();
     await expect(passenger.page.locator('.night-panels .lt-radio li')).toHaveCount(3);
+    await passenger.page.locator('.notebook-launcher').click();
+    await expect(book.locator('textarea')).toHaveValue('Cabin 02');
     expect(passenger.errors).toEqual([]);
     await passenger.page.close();
     const {page,requests,errors}=await b.open('brave');

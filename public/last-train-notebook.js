@@ -93,8 +93,9 @@
       if (mode === 'people') renderPeople(); if (mode === 'reports') renderReports();
       if (mode === 'draw') resize();
     }
-    function open() {
-      if (book) return;
+    function open(event) {
+      if (book || !launcher) return;
+      const origin = event.currentTarget;
       book = node('dialog', 'notebook'); book.setAttribute('aria-labelledby', 'notebook-title');
       const top = node('header', 'notebook-header'), title = node('div');
       title.append(node('small', 'eyebrow', 'FOR YOUR EYES ONLY'), Object.assign(node('h2', '', 'My Notebook'), { id: 'notebook-title' }));
@@ -149,7 +150,7 @@
       book.addEventListener('cancel', e => { e.preventDefault(); close(); });
       book.addEventListener('close', () => {
         finish(); persist(); observer?.disconnect(); book.remove(); book = canvas = ctx = status = phaseLabel = peopleBox = reportsBox = null;
-        document.body.classList.remove('notebook-open'); launcher?.focus({ preventScroll: true });
+        document.body.classList.remove('notebook-open'); (origin.isConnected && !origin.closest('dialog:not([open])') ? origin : launcher)?.focus({ preventScroll: true });
       });
       document.body.append(book); book.showModal(); document.body.classList.add('notebook-open');
       showMode(mode); observer = new ResizeObserver(resize); observer.observe(canvas);
@@ -176,6 +177,12 @@
     }
     addEventListener('pagehide', () => { finish(); persist(); });
     document.addEventListener('visibilitychange', () => { if (document.hidden) { finish(); persist(); } });
-    return { sync };
+    function nightButton() {
+      const b = button('', open, 'walk-notes');
+      b.innerHTML = icon.replaceAll('lt-notes-', 'lt-walk-notes-');
+      b.setAttribute('aria-haspopup', 'dialog');
+      return b;
+    }
+    return { sync, nightButton };
   };
 })();

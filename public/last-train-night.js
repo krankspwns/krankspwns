@@ -1,13 +1,13 @@
 // Smooth local movement between server-confirmed, role-filtered corridor snapshots.
 import { carriage } from './last-train-carriage.js';
 
-export function nightWalk({ send, sfx, finish, move, observe, loopLayout, loopPosition, loopPoint, loopLength }) {
+export function nightWalk({ notebook, send, sfx, finish, move, observe, loopLayout, loopPosition, loopPoint, loopLength }) {
   const canvas = document.createElement('canvas');
   const view = document.createElement('dialog');
   view.className = 'lt-walk';
   view.dataset.noTr = '';
   view.innerHTML = `
-    <header><button class="back"></button><strong></strong><svg class="route" viewBox="27 50 286 130" hidden></svg><time></time></header>
+    <header><button class="back"></button><strong></strong><svg class="route" viewBox="27 50 286 130" hidden></svg><div class="walk-tools"><time></time></div></header>
     <aside></aside><div class="notice"></div>
     <div class="extra"><button class="secret"></button></div>
     <div class="receiver"></div><section>
@@ -20,6 +20,9 @@ export function nightWalk({ send, sfx, finish, move, observe, loopLayout, loopPo
     leave = find('.leave'),
     act = find('.act'),
     timer = find('time');
+  const notesButton = notebook.nightButton();
+  notesButton.addEventListener('click', release);
+  timer.before(notesButton);
   const scout = find('.scout');
   const arrows = [find('.prev'), find('.next')];
   const open = document.createElement('button');
@@ -345,6 +348,7 @@ export function nightWalk({ send, sfx, finish, move, observe, loopLayout, loopPo
           : tr('Night watch · 3D', '夜间观察 · 3D', '夜間觀察 · 3D')
         : tr('Walk the train · 3D', '步行探索 · 3D', '步行探索 · 3D'),
     );
+    notesButton.setAttribute('aria-label', tr('Open private notebook', '打开私人笔记本', '開啟私人筆記本'));
     text(back, '‹ ' + tr('Console', '控制台'));
     text(
       find('strong'),
@@ -419,7 +423,7 @@ export function nightWalk({ send, sfx, finish, move, observe, loopLayout, loopPo
     };
   });
   function down(e) {
-    if (!view.open) return;
+    if (!view.open || document.body.classList.contains('notebook-open')) return;
     if (inside && !transition && mode === 'passenger' && s.receiver && !s.receiver.found && keys.has(e.key)) {
       e.preventDefault();
       const button = find('[data-walk="' + keys.get(e.key) + '"]');

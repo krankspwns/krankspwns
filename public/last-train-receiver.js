@@ -12,6 +12,20 @@ window.trainReceiver = function (state, search) {
     box.append(child);
     return child;
   }
+  // Mirror the two earpieces so the missing half stays visible as a silhouette.
+  const halves = d.found ? 2 : d.parts.length;
+  const badge = document.createElement('span');
+  badge.className = 'receiver-icon';
+  badge.dataset.halves = halves;
+  badge.setAttribute('aria-hidden', 'true');
+  badge.innerHTML = '<svg viewBox="0 0 36 32" fill="none">' +
+    [0, 1].map(i => `<g transform="${i ? 'translate(36 0) scale(-1 1)' : ''}" opacity="${i < halves ? 1 : 0.25}">
+      <path d="M18 4C8 4 5 11 5 21" stroke="currentColor" stroke-width="4"/>
+      <path d="M17 3Q7 3 5 14" stroke="#fff6da" stroke-width="1.4"/>
+      <rect x="1" y="16" width="10" height="12" rx="4" fill="currentColor"/>
+      <rect x="7" y="14" width="6" height="16" rx="3" fill="#243040" stroke="currentColor" stroke-width="2"/>
+      <path d="M4 20v4" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+    </g>`).join('') + '</svg>';
   if (!d.found) {
     const zones = [
       [
@@ -143,5 +157,6 @@ window.trainReceiver = function (state, search) {
     });
     requestAnimationFrame(() => (log.scrollTop = log.scrollHeight));
   }
+  if (!d.legacy || d.found) box.querySelector(d.found ? 'strong' : 'em').prepend(badge);
   return box;
 };
