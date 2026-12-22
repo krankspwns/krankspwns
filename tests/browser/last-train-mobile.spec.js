@@ -28,7 +28,9 @@ for (const [width,height] of [[568,320],[740,369],[852,393],[1024,768]]) {
         await expect(page.locator('.seat')).toHaveCount(i);
       }
       await expect(start).toBeEnabled();
-      await expect(page.getByRole('button',{name:'Open lounge'})).toHaveClass(/selected/);
+      await expect(page.getByRole('group',{name:'Speaking mode'})).toHaveCount(0);
+      await expect(page.getByText('How will everyone talk each round?')).toHaveCount(0);
+      await expect(page.getByRole('group',{name:'Journey pace'})).toBeInViewport();
       await expect(page.locator('.roster .lt-player-face .pf-av')).toHaveCount(5);
       await expect(page.locator('.lobby-grid .portrait-passengers,.lobby-grid .portrait-roles,.lobby-grid .portrait-role-additional')).toHaveCount(0);
       await expect(page.locator('.roster .traveller-model').last()).toBeInViewport({ratio:0.98});
@@ -51,7 +53,9 @@ for (const [width,height] of [[568,320],[740,369],[852,393],[1024,768]]) {
       }
       await page.locator('.panel.waiting-panel').evaluate(n=>n.scrollTop=n.scrollHeight);
       await expect(start).toBeInViewport({ratio:0.99});
+      const starting = page.waitForResponse(r => r.url().includes('/api/last-train') && r.request().method() === 'POST' && r.request().postDataJSON().action === 'start');
       await start.click();
+      expect((await (await starting).json()).openFloor).toBe(true);
       await expect(page.locator('.intro-footer button')).toBeInViewport({ratio:0.99});
       await expect(page.locator('.team-intros')).toBeInViewport();
       await shot('briefing');
