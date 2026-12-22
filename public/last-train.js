@@ -32,7 +32,7 @@
   rolesFab.onclick = () => rolesDialog(); mapFab.after(rolesFab);
   const fromModule = (data, owner) => { if (seat?.tok === owner.tok && seat.code === owner.code) { adopt(data); render(); } };
   const notebook = window.createTrainNotebook(fabDock);
-  const floor = window.createTrainLounge({el,avatar,send,request,notebook,sfx,outs});
+  const floor = window.createTrainLounge({el,avatar,send,request,notebook,sfx,outs,reportsDialog});
   const letters = window.createTrainLetters(fabDock, { request, onState: fromModule, sfx });
   const social = window.createTrainSocial({ dock: fabDock, request, onState: fromModule, sfx });
   const testPlayers = new URLSearchParams(location.search).get('test') === '1' ? window.createTrainTestPlayers(root) : null;
@@ -2031,7 +2031,7 @@
     at(3800, () => overlay.remove());
   }
   function syncPrivateResult() {
-    if (!state || state.paused || (state.openFloor && state.phase==='gathering') || !['night','gathering','morning'].includes(state.phase)) return;
+    if (!state || state.paused || (state.openFloor && (state.phase==='gathering' || state.canChooseTime)) || !['night','gathering','morning'].includes(state.phase)) return;
     const result = currentPrivateResult(); if (!result) return;
     const key = resultKey(result);
     if (key === privateResultKey) return;

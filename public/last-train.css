@@ -2760,3 +2760,68 @@ button.lt-enter-walk{display:block;margin:6px auto 12px;touch-action:manipulatio
 .floor-fallback{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:center;flex:1;background:#142f3c;border-radius:14px}
 [data-team=good] .floor-fallback{background:#14563d}
 [data-team=bad] .floor-fallback{background:#762d38}
+
+/* The observation car is the discussion surface. Chat slides over it without replacing the stage. */
+.train-floor.discussion .salon{
+  flex:1;min-height:0;position:relative;isolation:isolate;overflow:hidden;border-radius:13px;
+  background:#431f29 url('/last-train/lounge-room.webp') center/100% 100% no-repeat;
+  touch-action:manipulation;
+}
+.salon canvas{position:absolute;inset:0;height:100%;pointer-events:none;background:none!important;z-index:1}
+.train-floor .salon-player{
+  display:block;position:absolute;transform:translate(-50%,-100%);height:var(--size);width:calc(var(--size)*.82);
+  min-height:0;background:none;border:0;box-shadow:none;padding:0;opacity:1!important;
+}
+.train-floor .salon-player[hidden],.salon-drawer[hidden],.salon-bubble[hidden]{display:none}
+.train-floor .salon-player[aria-pressed=true]{background:none;box-shadow:none}
+.salon-player .floor-person>span:last-child,.salon-player.model-ready .floor-person{display:none}
+.salon-player .floor-person .floor-face{width:var(--size)!important;height:var(--size)!important}
+.salon-player .floor-face .pf-av{--s:var(--size)!important}
+.salon-label{display:block;position:absolute;top:100%;left:50%;transform:translateX(-50%);padding:3px 7px;white-space:nowrap;max-width:105px;text-overflow:ellipsis;overflow:hidden;color:white;text-shadow:0 1px 3px #000;font-size:clamp(11px,1.5vw,14px);background:#140d1dd9;border-radius:12px;border:1px solid #ffffff32}
+.mine .salon-label{color:#ffdaa3;border-color:#ffc973}
+.salon-player[aria-pressed=true] .salon-label{background:#872a3e;border-color:#ff9575}
+.salon-bubble{position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(calc(-50% + var(--shift)));background:#fff6db;color:#21192b;padding:7px 10px;width:max-content;max-width:166px;line-height:1.25;font-size:13px;box-shadow:0 3px 13px #0008;border-radius:14px;overflow-wrap:anywhere;pointer-events:none;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.salon-player.speaking:before{content:"";position:absolute;bottom:100%;left:50%;border-top:9px solid #fff6db;border-inline:7px solid transparent;transform:translateX(-50%)}
+.salon-mark{position:absolute;transform:translate(-50%,-50%);width:42px;height:18px;border-radius:50%;border:2px solid #ffe5a1;box-shadow:0 0 12px #ffc75c;pointer-events:none}
+.train-floor .salon-chat{position:relative;display:grid;place-items:center;padding:6px 10px;border-color:#8dece384;background:#163c46}
+.salon-chat.unread:after{content:"";position:absolute;right:3px;top:3px;background:#ff875d;border:2px solid #4f2337;border-radius:50%;width:11px;height:11px}
+.salon-tip{font-size:12px;color:#ebd3aa;margin:auto;text-align:center}
+.salon-drawer{display:flex;flex-direction:column;position:absolute;inset:4px 0 46px auto;width:min(395px,100%);padding:10px;gap:7px;z-index:3;border-radius:15px;background:linear-gradient(145deg,#163442f7,#101524fc);border:1px solid #e6b46d96;box-shadow:-8px 0 25px #03091077}
+.salon-drawer .floor-feed{min-height:0}
+.train-floor.discussion .floor-notice{z-index:4}
+@media(max-width:640px){
+ .salon-tip{display:none}
+ .salon-label{font-size:10px;padding:3px;max-width:54px}
+ .train-floor.discussion .salon{background-image:url('/last-train/lounge-room-mobile.webp')}
+ .train-floor.discussion .floor-controls{gap:4px}
+ .train-floor.discussion .floor-controls button{font-size:11px;padding-inline:6px}
+}
+.salon-drawer .floor-compose button{background:#92eacf;color:#092e37}
+.salon:focus-within .salon-player:focus-visible{outline:2px solid #ffda8c}
+.vestibule{position:relative;display:flex;flex:1;min-height:0;isolation:isolate;overflow:hidden;border-radius:13px;container-type:size}
+.train-floor[data-team=bad]{--aura:255 53 83;--jewel:#60122a}
+.train-floor[data-team=good]{--aura:27 248 164;--jewel:#075342}
+[data-team] .vestibule:before,[data-team] .vestibule:after{
+  content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:radial-gradient(ellipse at center,rgb(var(--aura)/.42),transparent 45%,#060a19c9 94%),linear-gradient(transparent 66%,rgb(var(--aura)/.33));
+  animation:verdict-arrive .65s ease-out both;
+}
+[data-team] .vestibule:after{background:linear-gradient(90deg,transparent 10%,rgb(var(--aura)/.85),#fff1be,rgb(var(--aura)/.85),transparent 90%) center / 100% 2px no-repeat;box-shadow:inset 0 0 24px rgb(var(--aura)/.28)}
+.verdict-seal{
+  position:absolute;inset:0;margin:auto;width:min(21vw,58cqh);aspect-ratio:1;height:auto;z-index:2;
+  display:grid;place-items:center;border-radius:50%;padding:4px;
+  background:conic-gradient(#fff3ba,#9b6136,#ffe8a2,#f7cf7f,#8e512d,#fff9cb,#b6733a,#fff3ba);
+  box-shadow:0 0 0 4px #140f20,0 0 0 5px #e1bf7e,0 0 20px 6px rgb(var(--aura)/.78),0 0 60px 16px rgb(var(--aura)/.66);
+  animation:seal-in .68s cubic-bezier(.2,.95,.34,1.26) both;
+}
+.verdict-seal svg{display:block;width:100%;height:100%;border-radius:50%;padding:12%;background:radial-gradient(circle at 43% 26%,rgb(var(--aura)),var(--jewel) 58%,#0b0e20);box-shadow:inset 0 0 0 3px #24182b,inset 0 0 0 4px #fbe8a477}
+.verdict-seal svg path{filter:drop-shadow(0 2px 2px #161225a6)}
+.verdict-seal:after{content:"";position:absolute;inset:0;border-radius:50%;background:linear-gradient(125deg,transparent 39%,#fff9 49%,transparent 57%) 110% 0/300% 100%;animation:seal-shine .92s .22s ease-out both}
+[data-team] .floor-caption{letter-spacing:.05em;text-shadow:0 0 18px rgb(var(--aura)/.7)}
+@keyframes seal-shine{from{background-position:110% 0}to{background-position:-10% 0}}
+@keyframes verdict-arrive{from{opacity:0}to{opacity:1}}
+@keyframes seal-in{from{opacity:0;transform:scale(.42) rotateY(90deg)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.verdict-seal,.verdict-seal:after,[data-team] .vestibule:before,[data-team] .vestibule:after{animation:none}}
+.salon-shadow{position:absolute;left:0;top:0;width:85px;height:19px;border-radius:50%;background:radial-gradient(ellipse,#100716dc,transparent 70%);pointer-events:none}
+.salon-shadow.mine{border:2px solid #ffdb8c;box-shadow:0 0 9px #ffb45899,inset 0 0 11px #ffb45880}
+.train-floor .salon-player:disabled{pointer-events:none}

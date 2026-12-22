@@ -369,7 +369,7 @@ test('passengers can walk through all fifteen spots and supporting saboteurs vot
 });
 
 test('open lounge votes on time, chats, pins and waits for the sealed ballot',async({browser},info)=>{
-  test.setTimeout(120000);
+  test.setTimeout(180000);
   const b=await setup(browser);
   try{
     const room=b.room;room.openFloor=true;
@@ -385,18 +385,36 @@ test('open lounge votes on time, chats, pins and waits for the sealed ballot',as
     await shot('arrival');
     const expire=async()=>{const r=await store.load(room.code);r.deadline=Date.now()-1;await store.save(r)};
     await expect(page.locator('.floor-minutes')).toBeVisible();
+    await expect(page.locator('.floor-minutes button').first()).toHaveAttribute('aria-pressed','true');
+    await page.locator('.floor-minutes button').last().click();
+    await expect(page.locator('.floor-minutes button').last()).toHaveAttribute('aria-pressed','true');
     await page.locator('.floor-minutes button').first().click();
     await expect(page.locator('.floor-minutes button').first()).toHaveAttribute('aria-pressed','true');
     await shot('minutes');
     await expire();
-    await expect(panel.locator('input')).toBeVisible();
+    await expect(panel.locator('.salon')).toBeVisible();
+    await expect(panel.locator('input')).toBeHidden();
+    // Leave room for voice negotiation on software-rendered browsers before testing alerts.
+    const discussion=await store.load(room.code);expect(discussion.duration).toBe(120);
+    discussion.deadline=Date.now()+240000;await store.save(discussion);
     const friend=await b.open('inspector');
     const other=friend.page.locator('.train-floor[open]');
     await expect(other.locator('.floor-end')).toBeHidden();
+    await expect(panel.locator('.salon-player.model-ready')).toHaveCount(9);
+    await shot('salon');
+    const carpet=await panel.locator('.salon').boundingBox();
+    await page.mouse.click(carpet.x+carpet.width*.52,carpet.y+carpet.height*.68);
+    await expect.poll(async()=>(await store.load(room.code)).loungeSpots[rider.person.id].y).toBeCloseTo(.5,1);
+    await expect.poll(()=>other.locator('[data-rider="'+rider.person.id+'"]').evaluate(n=>parseFloat(n.style.top)/n.parentNode.clientHeight)).toBeCloseTo(.68,1);
+    await panel.locator('.salon-chat').click();
     await panel.locator('input').fill('Check cabin 7');
     await panel.getByText('Send',{exact:true}).click();
     await expect(other.locator('.floor-feed')).toContainText('Check cabin 7');
-    await panel.locator('.floor-roster button:enabled').first().click();
+    await expect(other.locator('.salon-bubble:visible')).toHaveText('Check cabin 7');
+    await friend.page.screenshot({path:info.outputPath('bubble.png')});
+    await shot('drawer');
+    await panel.locator('.salon-chat').click();
+    await panel.locator('.salon-player:enabled').first().click();
     await expect(panel.locator('[aria-pressed=true]')).toHaveCount(1);
     await shot('open');
     await friend.page.screenshot({path:info.outputPath('open-portrait.png')});
@@ -431,7 +449,7 @@ test('open lounge votes on time, chats, pins and waits for the sealed ballot',as
     await page.waitForTimeout(1800);await shot('eject');
     await page.waitForTimeout(1000);await shot('flight');
     await expect(panel).toHaveAttribute('data-team','good');
-    await shot('green');
+    await page.waitForTimeout(650);await shot('green');
     await friend.page.close();
     const red=await store.load(room.code);
     rules.beginNight(red);rules.advance(red);
@@ -441,7 +459,7 @@ test('open lounge votes on time, chats, pins and waits for the sealed ballot',as
     rules.vote(red,red.players[0],{targetId:suspect.id});
     rules.advance(red);red.deadline-=5700;await store.save(red);
     await expect(panel).toHaveAttribute('data-team','bad');
-    await page.waitForTimeout(400);
+    await page.waitForTimeout(850);
     await shot('red');
     expect([...rider.errors,...friend.errors]).toEqual([]);
   } finally{await b.close()}

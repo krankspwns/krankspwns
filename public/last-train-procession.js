@@ -59,7 +59,11 @@ export function procession(canvas, state, out, elapsed) {
     last = 0;
   box(0, -0.14, out ? 7 : 0, 20, 0.22, out ? 16 : 30, wood);
   box(0, 0, out ? 7 : 0, out ? 16 : 3, 0.03, out ? 16 : 29, 0x77243a);
+  let backlight;
   if (out) {
+    backlight = new T.PointLight(0xffc882, 2, 7);
+    backlight.position.set(0, 1.52, 1);
+    scene.add(backlight);
     // A vestibule with two brass-framed sliding doors and a moving mountain pass beyond.
     for (const side of [-1, 1]) {
       box(side * 6, 2, -1, 9, 5, 0.3, teal);
@@ -78,7 +82,15 @@ export function procession(canvas, state, out, elapsed) {
       box(0, 2.3, 0.17, 0.96, 1.2, 0.08, ink, door);
       box(-side * 0.68, 1.75, 0.12, 0.055, 3.5, 0.06, gold, door);
       box(-side * 0.43, 1.18, 0.2, 0.07, 0.48, 0.14, cream, door);
-      shutters.push({ door, panel, side });
+      for (const x of [-0.61, 0.61]) {
+        box(x, 1.73, 0.084, 0.024, 3.3, 0.035, gold, door);
+        for (const y of [0.17, 3.28]) box(x, y, 0.105, 0.09, 0.09, 0.04, gold, door).rotation.z = Math.PI / 4;
+      }
+      for (const y of [0.18, 1, 3.26]) box(0, y, 0.09, 1.22, 0.035, 0.035, gold, door);
+      for (const r of [0.24, 0.16])
+        box(0, 0.59, 0.1, r, r, 0.04, r === 0.24 ? gold : ink, door).rotation.z = Math.PI / 4;
+      const light = box(-side * 0.72, 1.76, 0.18, 0.044, 3.41, 0.046, cream, door);
+      shutters.push({ door, panel, side, light });
     }
     box(0, 3.98, -1, 4, 1, 0.4, wood);
     box(0, 3.51, -0.72, 3.33, 0.09, 0.1, gold);
@@ -191,10 +203,19 @@ export function procession(canvas, state, out, elapsed) {
       const open = ease(t, 2, 3.2) - ease(t, 5.6, 6.94);
       const team = canvas.closest('dialog')?.dataset.team;
       const push = reduced ? 0 : ease(t, 1.5, 4.6);
-      sun.intensity = team ? 2.7 : 2.1;
-      for (const { door, panel, side } of shutters) {
+      const glow = team ? (reduced ? 1 : ease(t, 6.96, 7.9)) : 0;
+      if (team) {
+        backlight.color.setHex(team === 'bad' ? 0xff233d : 0x22ffad);
+        backlight.intensity = glow * (10 + (reduced ? 0 : Math.sin(t * 4) * 1.1));
+      }
+      sun.intensity = 2.1 - glow * 0.85;
+      for (const { door, panel, side, light } of shutters) {
         door.position.x = side * (0.75 + open * 1.45);
-        if (team) panel.material = mat(team === 'bad' ? 0xcf1832 : 0x0bbe75);
+        if (team) {
+          panel.material.emissive.copy(backlight.color).multiplyScalar(0.19 * glow);
+          light.material = mat(team === 'bad' ? 0xff6262 : 0x72ffd7);
+          light.material.emissive.copy(backlight.color).multiplyScalar(2);
+        }
       }
       for (const [i, m] of trees.entries()) m.position.x = ((i * 2.5 + (reduced ? 0 : t * 12)) % 24) - 12;
       camera.position.set(0, 1.95, Math.max(5.8 - push * 0.8, 4 / aspect));

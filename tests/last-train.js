@@ -20,15 +20,23 @@ function sharedNightTests() {
   const toMorning = room => { while (room.phase === 'night') r.advance(room); };
   // Anonymous encounters, empty rooms and single-use visits all use real cabin order.
   const patrol=()=>crewRoom(['guard','medic','passenger','inspector','saboteur','blocker']);
-  for(const [picks,duration] of [[[],180],[[2,3,5],210],[[2,2,3],150],[[2,2,2,3],150],[[5],300]]){
+  for(const [picks,duration] of [[[],120],[[2,3,5],150],[[2,2,3],120],[[2,2,2,3],120],[[5],150],[[5,5,5,5,5,5],300]]){
     const room=patrol(),[a,b,c]=room.players;
     room.openFloor=true;
     morning(room);
     const pick=(p,minutes)=>r.floorAction(room,p,{action:'minutes',minutes});
+    assert.equal(room.duration,10);
+    assert.equal(r.view(room,a).minutes,2);
+    pick(a,5);pick(a,2);
     rejected(()=>pick(a,1),409);
     picks.forEach((m,i)=>pick(room.players[i],m));
     r.advance(room);
     assert.equal(room.duration,duration);assert.equal(r.speakerId(room),null);
+    rejected(()=>pick(a,4),409);
+    rejected(()=>r.floorAction(room,b,{action:'roam',x:-1,y:0}),400);
+    r.floorAction(room,b,{action:'roam',x:.4,y:.5});
+    assert.equal(r.view(room,a).spots[b.id].x,.4);
+    rejected(()=>r.floorAction(room,c,{action:'roam',x:.4,y:.5}),409);
     r.floorAction(room,a,{action:'loungeChat',text:'What happened?'});
     assert.equal(r.view(room,b).messages.length,1);
     const session=uuid(),peer=uuid();
