@@ -323,7 +323,7 @@ export function procession(canvas, state, out, elapsed, riders) {
         walking = r.moving;
         rig.rotation.y = T.MathUtils.damp(
           rig.rotation.y,
-          walking ? r.direction : Math.atan2(-actor.position.x, camera.position.z - actor.position.z),
+          walking ? r.direction : r.facing ?? Math.atan2(-actor.position.x, camera.position.z - actor.position.z),
           16,
           dt,
         );
@@ -346,7 +346,7 @@ export function procession(canvas, state, out, elapsed, riders) {
           z = 0.2 - Math.floor((seat - 1) / 2) * 2.1;
         const u = reduced || (own && state.inAisle) ? 1 : ease(t, own ? 0.65 : 0.85 + i * 0.06, 2.3 + i * 0.06);
         const v = reduced ? 1 : ease(t, 1.7 + i * 0.06, 5.1 + Math.floor(seat / 2) * 0.41);
-        const a = (i - (people.length - 1) / 2) * Math.min(0.62, 4.75 / people.length);
+        const a = state.spots?.[people[i].id]?.angle ?? 0;
         const x = side * (2.95 - 2.33 * u),
           endX = 3.38 * Math.sin(a),
           endZ = 5.3 - 2.46 * Math.cos(a);

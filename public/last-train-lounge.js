@@ -184,7 +184,7 @@ window.createTrainLounge = ({ el, avatar, send, request, notebook, sfx, outs, re
     }
     stick.onlostpointercapture = stick.onpointercancel = stick.onpointerup = release;
     const occupied = (x, y) =>
-      riders.some((r) => !r.own && !r.button.hidden && Math.hypot((r.goal.x - x) * 12, (r.goal.y - y) * 3) < 1);
+      riders.some((r) => !r.own && !r.button.hidden && Math.hypot((r.goal.x - x) * 12, (r.goal.y - y) * 4.5) < 1);
     // Keep movement separate from chat and voting. Only send the newest point after each acknowledgement.
     async function publish() {
       const dest = pending,
@@ -234,6 +234,9 @@ window.createTrainLounge = ({ el, avatar, send, request, notebook, sfx, outs, re
         if (!r.own || (!sending && !pending)) r.goal = s.spots?.[r.id] || r;
         const player = s.players.find((p) => p.id === r.id);
         r.button.hidden = player.departed;
+        const angle = r.goal.angle;
+        r.button.classList.toggle('arc-left', angle < -.92 && angle > -1.95);
+        r.button.classList.toggle('arc-right', angle > .92 && angle < 1.95);
         const pinned = s.me.suspect === r.id;
         r.button.setAttribute('aria-pressed', pinned);
         const text =
@@ -264,12 +267,13 @@ window.createTrainLounge = ({ el, avatar, send, request, notebook, sfx, outs, re
         const step = calm || !d ? 1 : Math.min(1, (dt * 0.38) / d);
         r.moving = step < 1 || (r.own && pointer != null && d > 0 && !calm);
         r.changed = d > 0.0001;
+        r.facing = r.goal.angle == null ? null : -r.goal.angle * .67;
         r.direction = Math.atan2(dx, dy * 0.42);
         r.x += dx * step;
         r.y += dy * step;
         r.left = c.left + c.width * r.x;
         r.top = c.top + c.height * r.y;
-        r.size = Math.min(h * 0.252, w * 0.134, 156) * (0.78 + 0.23 * r.y);
+        r.size = Math.min(h * (riders.length > 9 ? .21 : .235), w * 0.134, 156) * (0.78 + 0.23 * r.y);
         r.shadow.hidden = r.button.hidden;
         r.shadow.style.transform =
           'translate(' + r.left + 'px,' + r.top + 'px) translate(-50%,-50%) scale(' + r.size / 100 + ')';

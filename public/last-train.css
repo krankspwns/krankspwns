@@ -2835,3 +2835,7 @@ button.lt-enter-walk{display:block;margin:6px auto 12px;touch-action:manipulatio
 .salon-stick i{width:47%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 34% 21%,#fff2c6,#dca653 57%,#84512b);border:2px solid #ffdfa5;box-shadow:0 4px 6px #04091599}
 .salon-stick:active{cursor:grabbing;border-color:#ffe4ac}
 @media (max-aspect-ratio:1){.train-floor .salon-stick{bottom:auto;top:4%}}
+@media (orientation: landscape){
+  .arc-right .salon-label{left:110%;max-width:min(9vw,90px);top:54%;transform:translateY(-50%)}
+  .arc-left .salon-label{left:auto;right:110%;max-width:min(9vw,90px);top:54%;transform:translateY(-50%)}
+}

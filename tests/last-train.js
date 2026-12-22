@@ -20,6 +20,25 @@ function sharedNightTests() {
   const toMorning = room => { while (room.phase === 'night') r.advance(room); };
   // Anonymous encounters, empty rooms and single-use visits all use real cabin order.
   const patrol=()=>crewRoom(['guard','medic','passenger','inspector','saboteur','blocker']);
+  // The same arc survives the morning report even when join order differs from cabin order.
+  for (const n of [4, 9, 12]) {
+    const room = crewRoom(['saboteur', 'medic', ...Array(n - 2).fill('passenger')]);
+    room.openFloor = true;
+    toMorning(room);
+    const spots = r.view(room,room.players[0]).spots;
+    assert.deepEqual(Object.keys(spots), room.seatOrder);
+    const arc = room.seatOrder.map(id => spots[id]);
+    assert(arc[0].x < arc[n - 1].x && arc[0].y > arc[Math.floor(n / 2)].y);
+    assert.equal(arc[0].y, arc[n - 1].y);
+    r.advance(room);
+    r.advance(room);
+    assert.deepEqual(r.view(room,room.players[1]).spots, spots);
+    for (const p of room.players) {
+      const {x,y} = spots[p.id];
+      r.floorAction(room,p,{action:'roam',x,y});
+      assert.equal(room.loungeSpots[p.id].angle, undefined);
+    }
+  }
   for(const [picks,duration] of [[[],120],[[2,3,5],150],[[2,2,3],120],[[2,2,2,3],120],[[5],150],[[5,5,5,5,5,5],300]]){
     const room=patrol(),[a,b,c]=room.players;
     room.openFloor=true;
