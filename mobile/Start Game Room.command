@@ -13,6 +13,7 @@ if [[ ! -x node_modules/.bin/expo || ! -f node_modules/.installed-lock ]] || ! c
   npm ci --no-fund --no-audit
   cp package-lock.json node_modules/.installed-lock
 fi
+echo "The Game Room mobile $(node -p 'require("./app.json").expo.version')"
 echo "Connect your phone to this Mac's Wi-Fi. Scan the Expo QR with your iPhone Camera."
 echo "Leave this window open while playing. Press Control-C to stop."
 exec npm start -- "$@"

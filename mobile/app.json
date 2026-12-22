@@ -3,7 +3,7 @@
     "name": "The Game Room",
     "slug": "krankspwns",
     "scheme": "krankspwns",
-    "version": "1.0.0",
+    "version": "1.0.3",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "backgroundColor": "#0e1424",

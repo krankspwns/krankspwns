@@ -105,7 +105,7 @@ test('a stalled server cannot leave the sign-in spinner open indefinitely', asyn
   await page.waitForFunction(() => attempts.length === 2);
 });
 
-for (const mode of ['automatic return', 'unmarked iPhone', 'native signal', 'manual fallback']) test('Expo Go sign-in with ' + mode, async ({browser,baseURL}) => {
+for (const mode of ['automatic return', 'unmarked iPhone', 'native signal', 'window link', 'manual fallback']) test('Expo Go sign-in with ' + mode, async ({browser,baseURL}) => {
   const automatic = mode !== 'manual fallback';
   const app = await browser.newContext({baseURL,viewport:{width:390,height:844},
     userAgent:mode === 'automatic return' ? 'GameRoomMobile/2' : mode === 'native signal' ? 'Example' : 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148'});
@@ -130,7 +130,9 @@ for (const mode of ['automatic return', 'unmarked iPhone', 'native signal', 'man
       route.fulfill({contentType:'application/javascript',body:googleStub}));
     if (automatic) await game.addInitScript(mode => {
       const bridge = {postMessage: data => window.messageToApp = data};
-      if (mode === 'native signal') {
+      if (mode === 'window link') {
+        window.gameRoomAuth = 3;
+      } else if (mode === 'native signal') {
         window.gameRoomAuth = true;
         window.webkit = {messageHandlers:{ReactNativeWebView:bridge}};
       } else window.ReactNativeWebView = bridge;
@@ -142,8 +144,17 @@ for (const mode of ['automatic return', 'unmarked iPhone', 'native signal', 'man
     let state;
     const native = require('../../mobile/navigation');
     if (automatic) {
-      await game.waitForFunction(() => window.messageToApp);
-      const request = native.signInRequest(native.home, await game.evaluate(() => window.messageToApp));
+      let request;
+      if (mode === 'window link') {
+        const link = game.getByRole('link',{name:'Open sign-in sheet'});
+        await expect(link).toHaveAttribute('target','_blank');
+        const url = new URL(await link.getAttribute('href'),native.home);
+        request = native.signInLink(url.href);
+        await expect(game.getByText('Try again')).toBeHidden();
+      } else {
+        await game.waitForFunction(() => window.messageToApp);
+        request = native.signInRequest(native.home, await game.evaluate(() => window.messageToApp));
+      }
       state = request.state;
       await external.addInitScript(() => {
         navigation.addEventListener("navigate", event => {
@@ -156,7 +167,7 @@ for (const mode of ['automatic return', 'unmarked iPhone', 'native signal', 'man
       const path = mode === 'automatic return' ? '/?games=1&appLogin=1#auto=' + state : request.url.slice(native.home.length-1);
       await external.goto(path);
     } else {
-      await expect(game.getByText('Automatic sign-in unavailable')).toBeVisible();
+      await expect(game.getByText('Update the mobile app')).toBeVisible();
       await expect(game.getByLabel('Sign-in code',{exact:true})).toHaveCount(0);
       await game.getByRole('button',{name:'Use a code instead'}).click();
       const link = game.getByRole('link',{name:/Open sign-in in browser/});

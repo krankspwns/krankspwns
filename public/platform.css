@@ -773,7 +773,7 @@ html.pf-transferring:has(.pf-transfer-done) body{visibility:visible}
   .pf-master-card .pf-master-badge {font-size:9px}
 }
 
-.pf-login-retry[hidden]{display:none}
+.pf-box button.pf-login-retry[hidden],.pf-box button.pf-ghost[hidden]{display:none!important}
 .pf-box button.pf-login-retry:not(.pf-x):not(.pf-apple){background:transparent;color:#b8d8ff;text-decoration:underline;text-underline-offset:3px;font-size:13px}
 .pf-box a.pf-app-browser{display:block;padding:13px;border-radius:12px;background:#7451dc;color:white;text-align:center;font-weight:700;text-decoration:none}
 .pf-box input.pf-app-code[type=text]{box-sizing:border-box;min-width:0;width:100%;font:600 17px monospace;letter-spacing:.04em;text-align:center;user-select:text;-webkit-user-select:text}

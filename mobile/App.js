@@ -9,7 +9,7 @@ import * as NavigationBar from 'expo-navigation-bar';
 import { WebView } from 'react-native-webview';
 import Constants, { ExecutionEnvironment } from 'expo-constants';
 import * as WebBrowser from 'expo-web-browser';
-import { home, route, callback, signInRequest, signInResult } from './navigation';
+import { home, route, callback, signInRequest, signInLink, signInResult } from './navigation';
 
 // iOS captures a matching scheme in the active ASWebAuthenticationSession.
 // Android requires a registered intent filter, which Expo Go cannot install.
@@ -34,8 +34,17 @@ function GameRoom() {
   const canGoBack = useRef(false);
   const authenticating = useRef(false);
 
-  async function onMessage({ nativeEvent }) {
-    const request = signInRequest(nativeEvent.url, nativeEvent.data);
+  function onMessage({ nativeEvent }) {
+    authenticate(signInRequest(nativeEvent.url, nativeEvent.data));
+  }
+
+  function onOpenWindow({ nativeEvent }) {
+    const request = signInLink(nativeEvent.targetUrl);
+    if (request && autoLogin) authenticate(request);
+    else openBrowser(nativeEvent.targetUrl);
+  }
+
+  async function authenticate(request) {
     if (!request || authenticating.current || !autoLogin) return;
     authenticating.current = true;
     let code = null;
@@ -93,12 +102,12 @@ function GameRoom() {
           ref={web}
           style={styles.screen}
           source={source}
-          applicationNameForUserAgent={autoLogin ? 'GameRoomMobile/2' : 'GameRoomMobile/1'}
-          injectedJavaScriptBeforeContentLoaded={autoLogin ? 'window.gameRoomAuth = true; true;' : undefined}
+          applicationNameForUserAgent={autoLogin ? 'GameRoomMobile/3' : 'GameRoomMobile/1'}
+          injectedJavaScriptBeforeContentLoaded={autoLogin ? 'window.gameRoomAuth = 3; true;' : undefined}
           onMessage={autoLogin ? onMessage : undefined}
           originWhitelist={['*']}
           onShouldStartLoadWithRequest={allowNavigation}
-          onOpenWindow={({ nativeEvent }) => openBrowser(nativeEvent.targetUrl)}
+          onOpenWindow={onOpenWindow}
           onNavigationStateChange={state => { canGoBack.current = state.canGoBack; }}
           onLoad={() => setPhase('ready')}
           onError={fail}
@@ -125,6 +134,7 @@ function GameRoom() {
         <View style={styles.cover}>
           <Image source={require('./assets/mark.png')} style={styles.mark} />
           <Text style={styles.brand}>THE GAME ROOM</Text>
+          <Text style={styles.version}>MOBILE · 1.0.3</Text>
           {phase === 'loading' ? (
             <ActivityIndicator color="#ffdc92" accessibilityLabel="Opening the game room" />
           ) : (
@@ -154,6 +164,7 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center',
     backgroundColor: '#0e1424', paddingHorizontal: 28,
   },
+  version: { color: '#b7bfd4', fontSize: 12, marginBottom: 16, letterSpacing: 1 },
   mark: { width: 82, height: 82 },
   brand: { color: '#ffdc92', fontSize: 17, letterSpacing: 3, fontWeight: '800', marginVertical: 14 },
   message: { color: '#e1e5f2', textAlign: 'center', maxWidth: 290, lineHeight: 21, marginBottom: 14 },

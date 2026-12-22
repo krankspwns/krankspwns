@@ -23,6 +23,14 @@ function signInRequest(url, data) {
   return { state, url: home + '?games=1&appLogin=auto&challenge=' + state };
 }
 
+// WKWebView sends target=_blank through onOpenWindow even when its
+// JavaScript messaging object is missing. Accept only the exact app URL.
+function signInLink(url) {
+  const prefix = home + '?games=1&appLogin=auto&challenge=';
+  if (typeof url !== 'string' || !url.startsWith(prefix)) return null;
+  return signInRequest(home, 'login:' + url.slice(prefix.length));
+}
+
 function signInResult(result, state) {
   if (result.type !== 'success' || typeof result.url !== 'string') return null;
   const prefix = callback + '#state=' + state + '&code=';
@@ -30,4 +38,4 @@ function signInResult(result, state) {
   return result.url.startsWith(prefix) && /^[A-Za-z0-9_-]{16}$/.test(code) ? code : null;
 }
 
-Object.assign(module.exports, { callback, signInRequest, signInResult });
+Object.assign(module.exports, { callback, signInRequest, signInLink, signInResult });

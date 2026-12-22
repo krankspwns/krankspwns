@@ -18,7 +18,7 @@ If you get a connection timeout, check local network permissions for Expo Go and
 
 ## Sign in
 
-On iPhone, open Profile and start sign-in. Allow the iOS sign-in sheet, complete the consent checks and choose your Google account. The sheet should dismiss and sign you into the existing game. If the browser stays open, tap **Return to the game**. No Google redirect URI changes are needed. Google completes its part on the game website.
+On iPhone, open Profile and start sign-in. Allow the iOS sign-in sheet, complete the consent checks and choose your Google account. If the sheet does not appear, tap **Open sign-in sheet**. This uses the native window handler if messaging is unavailable. The sheet should dismiss and sign you into the existing game. If the browser stays open, tap **Return to the game**. No Google redirect URI changes are needed. Google completes its part on the game website.
 
 The WebView retains a private verifier in memory until the callback. The server issues a two-minute single-use grant bound to that verifier. Only the WebView gets a game session. Closing or reloading the game during sign-in discards the verifier.
 

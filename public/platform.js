@@ -236,6 +236,7 @@
       window.webkit?.messageHandlers?.ReactNativeWebView;
     return typeof bridge?.postMessage === 'function' ? bridge : null;
   }
+  const supportsSignInLink = () => window.gameRoomAuth === 3 || navigator.userAgent.includes('GameRoomMobile/3');
   let pendingAppLogin;
   const hex = bytes => Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
 
@@ -244,7 +245,9 @@
     const retry = el('button', { type: 'button', text: 'Try again', class: 'pf-login-retry', hidden: true, onclick: startAppLogin });
     const fallback = el('button', { type: 'button', class: 'pf-ghost', text: 'Use a code instead', onclick: openAppLogin });
     const dialog = modal('Sign in', status, retry, fallback);
+    const link = el('a', { class: 'pf-app-browser', target: '_blank', rel: 'noopener noreferrer', text: 'Open sign-in sheet' });
     const failed = text => {
+      link.remove();
       status.textContent = text;
       retry.hidden = false;
       fallback.hidden = false;
@@ -257,6 +260,7 @@
       if (!dialog.isConnected) return;
       pendingAppLogin = { state, dialog, async finish(code) {
         if (!code) return failed('Sign-in didn’t finish. You can try again.');
+        link.remove();
         status.textContent = 'Signing you in…';
         fallback.hidden = true;
         try {
@@ -267,7 +271,20 @@
           failed(error.name === 'TimeoutError' ? 'Sign-in timed out. Refresh to check your account.' : error.message);
         }
       } };
-      loginBridge().postMessage('login:' + state);
+      const showLink = () => {
+        if (!dialog.isConnected || pendingAppLogin?.state !== state) return;
+        status.textContent = 'Tap below to continue. The sign-in sheet will return you to this game.';
+        link.href = '/?games=1&appLogin=auto&challenge=' + state;
+        status.after(link);
+      };
+      const bridge = loginBridge();
+      if (supportsSignInLink()) {
+        if (!bridge) return showLink();
+        // A user tap on the link uses the native window handler independently
+        // of the message channel. Keep the same pending verifier for both.
+        setTimeout(showLink, 2500);
+      }
+      bridge.postMessage('login:' + state);
     } catch {
       pendingAppLogin = null;
       failed('Couldn’t open the sign-in sheet.');
@@ -436,12 +453,11 @@
   async function openLogin(forApp = false) {
     if (!config?.enabled) return toast('Sign-in is not switched on yet.', '⚠️');
     if (forApp !== true) {
-      if (loginBridge()) return startAppLogin();
+      if (loginBridge() || supportsSignInLink()) return startAppLogin();
       if (embeddedGame || window.gameRoomAuth) {
         if (/Android/.test(navigator.userAgent) && !window.gameRoomAuth) return openAppLogin();
-        return modal('Automatic sign-in unavailable',
-          el('p', { text: 'This app hasn’t connected to the sign-in sheet. Update the mobile project on your Mac, restart Expo and scan the new QR code.' }),
-          el('button', { type: 'button', text: 'Try again', onclick: openLogin }),
+        return modal('Update the mobile app',
+          el('p', { text: 'This copy can’t open the sign-in sheet. Start mobile 1.0.3 or later on your Mac and scan its QR code in Expo Go.' }),
           el('button', { type: 'button', class: 'pf-ghost', text: 'Use a code instead', onclick: openAppLogin }));
       }
     }
