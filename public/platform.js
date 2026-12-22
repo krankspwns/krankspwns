@@ -246,6 +246,7 @@
     const fallback = el('button', { type: 'button', class: 'pf-ghost', hidden: true, text: 'Use a code instead', onclick: openAppLogin });
     const spinner = el('div', { class: 'pf-spin', 'aria-hidden': 'true' });
     const dialog = modal('Sign in', spinner, status, retry, fallback);
+    dialog.classList.add('pf-app-signin');
     const link = el('a', { class: 'pf-app-browser', target: '_blank', rel: 'noopener noreferrer', text: 'Open sign-in sheet' });
     const failed = text => {
       spinner.remove();

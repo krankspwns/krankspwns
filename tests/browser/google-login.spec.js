@@ -170,6 +170,19 @@ for (const mode of ['automatic return', 'unmarked iPhone', 'native signal', 'win
         request = native.signInRequest(native.home, await game.evaluate(() => window.messageToApp));
       }
       await expect(fallback).toBeHidden();
+      if (mode === 'automatic return') {
+        const dialog = game.getByRole('dialog',{name:'Sign in'});
+        for (const viewport of [{width:390,height:844},{width:844,height:390}]) {
+          await game.setViewportSize(viewport);
+          await expect(dialog.getByRole('status')).toHaveCSS('text-align','center');
+          for (const part of [dialog, dialog.locator('.pf-spin'), dialog.getByRole('heading')]) {
+            const box = await part.boundingBox();
+            expect(Math.abs(box.x + box.width / 2 - viewport.width / 2)).toBeLessThan(1);
+          }
+          const box = await dialog.boundingBox();
+          expect(Math.abs(box.y + box.height / 2 - viewport.height / 2)).toBeLessThan(1);
+        }
+      }
       state = request.state;
       await external.addInitScript(() => {
         navigation.addEventListener("navigate", event => {
