@@ -7,6 +7,12 @@ for (const [width,height] of [[568,320],[740,369],[852,393],[1024,768]]) {
       const page = await context.newPage();
       const shot = async name => {
         expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+        if (name.includes('lobby')) {
+          const panel = page.locator('.waiting-panel.panel');
+          expect(await panel.evaluate(n => n.scrollHeight <= n.clientHeight + 1 && n.scrollWidth <= n.clientWidth + 1)).toBe(true);
+          await expect(panel.getByRole('switch')).toHaveCount(4);
+          await expect(panel.getByRole('button',{name:'Choose Roles'})).toBeInViewport({ratio:0.99});
+        }
         await page.screenshot({path:info.outputPath(name+'.png')});
       };
       await page.goto('/last-train.html');
@@ -51,7 +57,9 @@ for (const [width,height] of [[568,320],[740,369],[852,393],[1024,768]]) {
         const initial = await original.evaluate(canvas => canvas.toDataURL());
         await expect.poll(() => original.evaluate((canvas, first) => canvas.toDataURL() !== first, initial)).toBe(true);
       }
-      await page.locator('.panel.waiting-panel').evaluate(n=>n.scrollTop=n.scrollHeight);
+      await page.locator('.team-counts').click();
+      await expect(page.getByRole('dialog',{name:'Roles This Journey'})).toBeVisible();
+      await page.keyboard.press('Escape');
       await expect(start).toBeInViewport({ratio:0.99});
       const starting = page.waitForResponse(r => r.url().includes('/api/last-train') && r.request().method() === 'POST' && r.request().postDataJSON().action === 'start');
       await start.click();

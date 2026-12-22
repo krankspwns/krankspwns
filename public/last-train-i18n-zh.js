@@ -38,7 +38,7 @@
     'Speaking time per player': '每位玩家的发言时间', 'Carriage Events': '车厢事件', 'A random twist on some nights.': '某些夜晚会有随机变化。',
     'Allow Observers': '允许旁观', 'Late joiners watch, then play next.': '中途加入的人先旁观，下一程再玩。',
     'Footsteps & Map': '脚步声与地图', 'Hear Saboteurs walk past your door.': '听见破坏者从你门前走过。',
-    'Shuffle Roles': '随机身份', 'A new role mix every journey.': '每程都换一套新身份组合。',
+    'Auto Shuffle': '自动随机身份', 'Shuffle Roles': '随机身份', 'A new role mix every journey.': '每程都换一套新身份组合。',
     'Shuffle is on: a new role mix is drawn when the journey starts.': '随机已开启：旅程开始时会抽一套新的身份组合。',
     'This journey uses the mix you set. After it, a new mix is drawn each journey.': '这一程使用你设定的组合，之后每程都会抽新的组合。',
     'Roles are dealt to players at random.': '身份会随机发给玩家。', 'The host will start your journey.': '房主会开始你的旅程。', 'See The Rules': '查看规则',

@@ -592,15 +592,27 @@
   // Guests can't change the room, so they get one compact read-only line of chips instead of disabled controls.
   function roomRulesSummary() {
     const chat = state.settings.discussion === 'chat';
+    // With no override the host's orientation decides the discussion mode at start.
+    const showMode = !window.trainMobileLayout || state.settings.openFloor != null;
     return el('div', { class: 'room-setting rules-summary', 'aria-label': 'Room rules set by the host' },
       el('div', { class: 'rules-summary-head' }, txt('b', '', 'Room Rules'), txt('small', '', 'SET BY HOST')),
       el('div', { class: 'rules-chips' },
-        el('span', { class: 'rules-chip on' }, txt('i', '', chat ? '💬' : '🗣️'), txt('span', '', state.settings.openFloor ? 'Open lounge' : chat ? 'Chat Room' : 'In Person')),
-        el('span', { class: 'rules-chip on' }, txt('i', '', '⏱️'), txt('span', '', state.settings.openFloor ? '2–5 min' : state.speakSeconds + 's Each')),
-        state.settings.quick ? el('span', { class: 'rules-chip on' }, txt('i', '', '🚄'), txt('span', '', 'Quick Journey')) : null,
+        showMode && el('span', { class: 'rules-chip on' }, txt('i', '', chat ? '💬' : '🗣️'), txt('span', '', state.settings.openFloor ? 'Open lounge' : chat ? 'Chat Room' : 'In Person')),
+        showMode && el('span', { class: 'rules-chip on' }, txt('i', '', '⏱️'), txt('span', '', state.settings.openFloor ? '2–5 min' : state.speakSeconds + 's Each')),
+        state.settings.quick || window.trainMobileLayout ? el('span', { class: 'rules-chip on' }, txt('i', '', '🚄'), txt('span', '', state.settings.quick ? 'Quick Journey' : 'Full Journey')) : null,
         ...ROOM_TOGGLES.map(([key, label]) => { const on = toggleOn(key); return el('span', { class: 'rules-chip' + (on ? ' on' : ' off'), title: on ? 'On' : 'Off' }, toggleIcon(key), txt('span', '', label), on ? null : txt('em', '', 'Off')); })));
   }
   function botControls(){return Platform.botControls({state,getState:()=>state,max:12,onSend:action=>send(action),hint:'Bots use their roles, share findings and vote. Saboteurs may lie.'});}
+  function lobbyMix() {
+    if (!window.trainMobileLayout) return el('div', { class: 'role-mix' }, ...state.mix.map(m =>
+      el('span', {}, roleSymbol(m.role, 'mix-portrait'), txt('b', '', m.count + '×'), role(m.role).name)));
+    const counts = { passenger: 0, crew: 0, saboteur: 0 };
+    for (const m of state.mix) counts[role(m.role).group] += m.count;
+    return el('button', { type: 'button', class: 'team-counts', onclick: rolesDialog, 'data-focus': 'team-counts', title: 'Roles This Journey' },
+      ...[['passenger', counts.passenger === 1 ? 'Passenger' : 'Passengers'], ['crew', 'Crew'], ['saboteur', counts.saboteur === 1 ? 'Saboteur' : 'Saboteurs']].map(([group, label]) =>
+        el('span', { class: group }, txt('b', '', String(counts[group])), label)),
+      txt('span', 'chevron', '›'));
+  }
   function waitingRoom() {
     const n = state.players.filter(p => !p.departed).length, host = state.hostId === state.meId;
     return el('div', { class: 'lobby-grid' }, el('section', { class: 'panel waiting-panel' }, art('platform'), txt('span', 'eyebrow', 'PLATFORM 07 · LAST DEPARTURE'), el('h1', {}, 'Your train is waiting.'), txt('p', 'muted', 'Share your code. Gather at least 5 players. Each person needs their own phone.'), txt('div', 'large-code', state.code),
@@ -610,8 +622,8 @@
       !host || landscapeNight.matches || state.settings.openFloor ? null : el('div', { class: 'room-setting' }, txt('b', '', 'Speaking time per player'), el('div', { class: 'mode-switch speak-switch', role: 'group', 'aria-label': 'Speaking time per player' }, ...[15, 20, 30, 45].map(n => btn(n + 's', () => setting({ speakSeconds: n }), state.speakSeconds === n ? 'selected' : '', !!state.settings.quick && n > 20, 'speak-' + n)))),
       // Four room switches as a compact 2×2 grid: title and switch on top, a short line under.
       !host ? null : el('div', { class: 'room-setting toggles toggle-grid' }, ...ROOM_TOGGLES.map(([key, label, hint]) =>
-        el('label', { class: 'switch-row toggle-card' }, toggleIcon(key), el('span', {}, txt('b', '', label), txt('small', '', hint)), el('input', { type: 'checkbox', role: 'switch', checked: toggleOn(key), disabled: busy, onchange: e => setting({ [key]: e.target.checked }) })))),
-      n >= 5 ? el('div', { class: 'role-mix' }, ...state.mix.map(m => el('span', {}, roleSymbol(m.role, 'mix-portrait'), txt('b', '', m.count + '×'), role(m.role).name))) : txt('p', 'muted', (5 - n) + ' more needed to start.'),
+        el('label', { class: 'switch-row toggle-card', title: hint }, toggleIcon(key), el('span', {}, txt('b', '', window.trainMobileLayout && key === 'autoShuffle' ? 'Auto Shuffle' : label), txt('small', '', hint)), el('input', { type: 'checkbox', role: 'switch', checked: toggleOn(key), disabled: busy, onchange: e => setting({ [key]: e.target.checked }) })))),
+      n >= 5 ? lobbyMix() : txt('p', 'muted', (5 - n) + ' more needed to start.'),
       host ? el('div', { class: 'role-settings-actions' }, btn('Choose Roles', roleSettingsDialog, 'secondary', n < 5), btn('Shuffle Roles', () => send('shuffleRoles'), 'text-button', n < 5), txt('p', 'muted small', state.settings.autoShuffle ? (state.settings.mixPicked ? 'This journey uses the mix you set. After it, a new mix is drawn each journey.' : 'Shuffle is on: a new role mix is drawn when the journey starts.') : 'Roles are dealt to players at random.')) : null,
       botControls(),
       host ? startJourneyButton(n < 5) : txt('p', 'waiting', 'The host will start your journey.'), btn('See The Rules', rules, 'text-button')), roster());
