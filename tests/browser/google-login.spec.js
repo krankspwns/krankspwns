@@ -151,10 +151,17 @@ for (const mode of ['automatic return', 'unmarked iPhone', 'native signal', 'win
       expect(requests).toHaveLength(0);
       await consent(game);
       await game.getByText('Continue with Google',{exact:true}).click();
+      const fallback = game.getByText('Use a code instead', {exact:true});
       let request;
       if (mode === 'window link') {
         const link = game.getByRole('link',{name:'Open sign-in sheet'});
         await expect(link).toHaveAttribute('target','_blank');
+        await expect(fallback).toBeHidden();
+        const first = native.signInLink(new URL(await link.getAttribute('href'),native.home).href);
+        await game.evaluate(state => window.dispatchEvent(new CustomEvent('game-room-auth',{detail:{state}})),first.state);
+        await expect(fallback).toBeVisible();
+        await game.getByRole('button',{name:'Try again'}).click();
+        await expect(link).toBeVisible();
         const url = new URL(await link.getAttribute('href'),native.home);
         request = native.signInLink(url.href);
         await expect(game.getByText('Try again')).toBeHidden();
@@ -162,6 +169,7 @@ for (const mode of ['automatic return', 'unmarked iPhone', 'native signal', 'win
         await game.waitForFunction(() => window.messageToApp);
         request = native.signInRequest(native.home, await game.evaluate(() => window.messageToApp));
       }
+      await expect(fallback).toBeHidden();
       state = request.state;
       await external.addInitScript(() => {
         navigation.addEventListener("navigate", event => {
@@ -206,6 +214,7 @@ for (const mode of ['automatic return', 'unmarked iPhone', 'native signal', 'win
       await game.getByRole('button',{name:'Finish sign-in'}).click();
     }
     await expect(game.locator('body')).toHaveClass(/pf-signed-in/);
+    if (mode === 'window link') expect(requests.shift()[1].action).toBe('beginAppGoogle');
     expect(requests.map(([site,body]) => [site,body.action])).toEqual(automatic ?
       [['app','beginAppGoogle'],['browser','appGoogleButton'],['browser','appGoogleButton'],['app','redeemAppCode']] : [
       ['browser','nonce'],['browser','appLogin'],['app','redeemAppCode']]);

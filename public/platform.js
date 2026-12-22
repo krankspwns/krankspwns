@@ -243,10 +243,12 @@
   async function startAppLogin(provider) {
     const status = el('p', { role: 'status', text: 'Continue in the sign-in sheet. You’ll return here automatically.' });
     const retry = el('button', { type: 'button', text: 'Try again', class: 'pf-login-retry', hidden: true, onclick: () => startAppLogin(provider) });
-    const fallback = el('button', { type: 'button', class: 'pf-ghost', text: 'Use a code instead', onclick: openAppLogin });
-    const dialog = modal('Sign in', status, retry, fallback);
+    const fallback = el('button', { type: 'button', class: 'pf-ghost', hidden: true, text: 'Use a code instead', onclick: openAppLogin });
+    const spinner = el('div', { class: 'pf-spin', 'aria-hidden': 'true' });
+    const dialog = modal('Sign in', spinner, status, retry, fallback);
     const link = el('a', { class: 'pf-app-browser', target: '_blank', rel: 'noopener noreferrer', text: 'Open sign-in sheet' });
     const failed = text => {
+      spinner.remove();
       link.remove();
       status.textContent = text;
       retry.hidden = false;
@@ -270,7 +272,7 @@
         if (!code) return failed('Sign-in didn’t finish. You can try again.');
         link.remove();
         status.textContent = 'Signing you in…';
-        fallback.hidden = true;
+        status.before(spinner);
         try {
           const result = await api({ action: 'redeemAppCode', code, verifier }, AbortSignal.timeout(20000));
           if (!result.account) throw Error('Sign-in did not finish. Try again.');
@@ -281,6 +283,7 @@
       } };
       const showLink = () => {
         if (!dialog.isConnected || pendingAppLogin?.state !== state) return;
+        spinner.remove();
         status.textContent = 'Tap below to continue. The sign-in sheet will return you to this game.';
         link.href = '/?games=1&appLogin=auto&challenge=' + state;
         status.after(link);
