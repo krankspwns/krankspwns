@@ -471,7 +471,7 @@ window.createTrainLounge = ({ el, avatar, send, request, notebook, sfx, outs, re
     function draw(now) {
       if (dead) return;
       frame = requestAnimationFrame(draw);
-      if (!stage.clientWidth || document.hidden || now - last < (idle ? (calm ? 150 : 62) : 32)) return;
+      if (!stage.clientWidth || document.hidden || now - last < (idle ? (calm ? 150 : 62) : 15)) return;
       if (last && now - last > 120) slow++;
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;

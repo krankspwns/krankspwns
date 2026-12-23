@@ -12,6 +12,17 @@ function build() {
   const script = files.map((file) => `\n// Source: src/${file}\n${fs.readFileSync(path.join(root, 'src', file), 'utf8')}`).join('\n');
   new vm.Script(script, { filename: 'app.js' });
   for (const file of ['heist/world.js','heist/map.js','heist/map3d.js','heist/client.js','dialog-polyfill.js', 'storage-warning.js', 'game-i18n.js', 'game-i18n-zh.js', 'game-i18n-zht.js', 'avatar-art.js', 'arcade.js', 'platform.js', 'game-audio.js', 'game-guide.js', 'emote-art.js', 'grand-con.js', 'table-kit.js', 'bridge.js', 'hot-joker.js', 'last-train.js', 'last-train-call.js', 'last-train-lounge.js', 'last-train-audio.js', 'last-train-voice.js', 'last-train-notebook.js', 'last-train-letters.js', 'last-train-test-players.js', 'last-train-test-strategy.js']) new vm.Script(fs.readFileSync(path.join(root, 'public', file), 'utf8'), { filename: file });
+  // Validate lazy scenes too. A parse error here otherwise silently switches
+  // the game to its non-WebGL fallback after a successful build.
+  for (const file of [
+    'last-train-carriage.js', 'last-train-night.js', 'last-train-procession.js',
+    'last-train-resolution.js', 'last-train-sfx.js', 'mobile/last-train/layout.js',
+    'mobile/last-train/salon.js', 'avatars3d/battle.js', 'avatars3d/glb-loader.js',
+  ]) {
+    transformSync(fs.readFileSync(path.join(root, 'public', file), 'utf8'), {
+      loader: 'js', sourcefile: file, target: 'safari15',
+    });
+  }
   // Classic script mode preserves the global bindings used by the game and browser tests.
   const bundle = (name, source, loader) => {
     const { code } = transformSync(source, { loader, charset: 'utf8', minify: true, target: ['es2020', 'safari15'] });

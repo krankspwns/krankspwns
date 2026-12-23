@@ -1,5 +1,6 @@
 // A cutaway sleeper car. Recycle five bays around the camera, regardless of party size.
 import * as T from '/vendor/three-0.170.0.module.min.js';
+import { resolution, limited } from './last-train-resolution.js';
 import { character } from './avatars3d/studio.js';
 
 const bay = 4.4,
@@ -86,11 +87,12 @@ function dispose(root) {
   });
 }
 export function carriage(canvas, reduced) {
-  const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: false });
+  const renderer = new T.WebGLRenderer({ canvas, antialias: !limited, alpha: false });
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(39, 2, 0.08, 28);
   scene.background = new T.Color(0x0c101e);
   scene.add(new T.HemisphereLight(0xfff5ee, 0xffcad0, 1.28));
+  let rimLight;
   for (const [color, power, x, y, z] of [
     [0xffdebb, 2.1, -4, 5, 4],
     [0x86d9ff, 3, 2, 3, -3],
@@ -98,6 +100,7 @@ export function carriage(canvas, reduced) {
     const sun = new T.DirectionalLight(color, power);
     sun.position.set(x, y, z);
     scene.add(sun);
+    if (z<0) rimLight=sun;
   }
   const cube = new T.BoxGeometry(),
     quad = new T.PlaneGeometry(),
@@ -437,7 +440,11 @@ export function carriage(canvas, reduced) {
   }
   const actors = [group(scene), group(scene)];
   let dead = false;
-  for (const g of actors) box(g, shade, 0, 0.012, 0, 1.7, 0.87).rotation.x = -Math.PI / 2;
+  const shadows = actors.map(g=>{
+    const patch=box(g, shade, 0, 0.012, 0, 1.7, 0.87);
+    patch.rotation.x=-Math.PI/2;
+    return patch;
+  });
   async function dress(g, cos) {
     const key = cos.av + ':' + (cos.acc || '');
     if (g.key === key) return;
@@ -454,6 +461,7 @@ export function carriage(canvas, reduced) {
     }
     const bounds = new T.Box3().setFromObject(m.scene, true);
     const scale = 1.45 / (bounds.max.y - bounds.min.y);
+    m.head = m.scene.getObjectByName('Head');
     m.arm = m.scene.getObjectByName('Arm_L');
     m.hand = m.scene.getObjectByName('HandSocket_L');
     m.scene.scale.setScalar(scale);
@@ -602,11 +610,14 @@ export function carriage(canvas, reduced) {
         visitors.delete(key);
       }
   }
+  const quality=resolution();
+  let clock=0, lead=0, scale=1;
   let width,
     height,
     stride = 0,
     yaw = 0;
   function draw({
+    active=false,
     live,
     approach,
     cabin,
@@ -625,17 +636,23 @@ export function carriage(canvas, reduced) {
     const w = canvas.clientWidth,
       h = canvas.clientHeight;
     if (!w || !h) return;
-    if (width !== w || height !== h) {
+    const nextScale=quality(active && !reduced);
+    if (width !== w || height !== h || scale!==nextScale) {
+      scale=nextScale;
       width = w;
       height = h;
       const factor = Math.min(devicePixelRatio, 1.65, Math.sqrt(1250000 / (w * h)));
-      renderer.setSize(w * factor, h * factor, false);
+      renderer.setSize(w * factor * scale, h * factor * scale, false);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
     }
     const index = Math.round(pos),
       at = (i) => people[((i % people.length) + people.length) % people.length],
       target = at(index);
+    if (!reduced) clock+=dt;
+    const sweep = Math.sin(clock*1.65);
+    rimLight.position.x=2+3*sweep;
+    rimLight.intensity=2.55+.45*Math.cos(clock*3.3);
     hall.visible = !inside;
     crowd(live, pos, people, dt);
     powder.visible = power === 'dust';
@@ -739,6 +756,7 @@ export function carriage(canvas, reduced) {
     actors[1].position.set(0.93 + impact * (attack ? 0.24 : 0), 0, 2);
     actors[1].rotation.set(0, -0.62, attack ? -impact * 0.29 : 0);
     tools.visible = false;
+    const wary = !inside && live?.nearby?.some(o=>!o.ally);
     actors.forEach((g, i) => {
       if (!g.visible) return;
       const look = (i ? target : me).cos;
@@ -746,11 +764,32 @@ export function carriage(canvas, reduced) {
         dress(g, look).catch(() => canvas.dispatchEvent(new Event('modelerror')));
       if (!g.model) return;
       const weight = i ? 0 : stride;
+      const shadeX = -.19*sweep;
+      shadows[i].position.set(shadeX*Math.cos(g.rotation.y),.012,shadeX*Math.sin(g.rotation.y));
+      shadows[i].scale.x=1.7+Math.abs(shadeX);
+
       g.Walk.weight = weight;
       g.Idle.weight = 1 - weight;
       const m = g.model;
+      if (m.headPose) m.head.quaternion.copy(m.headPose);
       if (m.rest) m.arm.quaternion.copy(m.rest);
       m.mixer.update(reduced && weight < 0.01 ? 0 : dt * (1 + 0.35 * weight));
+      if (!reduced && m.head) {
+        m.headPose ??= new T.Quaternion();
+        m.headPose.copy(m.head.quaternion);
+        if (i && attack) {
+          const fear=smooth(progress*5)*(1-smooth((progress-.72)*4));
+          m.head.rotateX(-.28*fear+.45*impact);
+          m.head.rotateZ(.10*fear*Math.sin(40*progress));
+          g.scale.y=1-.11*impact;
+        } else if (!i && !inside) {
+          const crouch=live?.hidden ? 1 : .48*stride;
+          m.head.rotateY((wary ? .57:.16)*Math.sin(clock*3));
+          m.head.rotateZ(wary ? .13:0);
+          m.head.rotateX(.21*crouch);
+          g.scale.y*=1-.11*crouch;
+        } else if (i) g.scale.y=1;
+      }
       if (!i && atDoor) holdReceiver(g, m, tDoor);
       if (!i && progress >= 0 && !fuse.visible && m.arm && m.hand) {
         m.rest = m.arm.quaternion.clone();
@@ -792,8 +831,9 @@ export function carriage(canvas, reduced) {
         }
     }
     const zoom = reduced ? 0 : impact * 0.49 + opening * 0.58;
+    lead=T.MathUtils.damp(lead,inside||reduced ? 0 : Math.sin(turn)*stride*.48,7,dt);
     camera.position.set(
-      inside ? 0 : -0.94,
+      inside ? 0 : -0.94+lead*.5,
       inside ? 2.05 : 2.21,
       (inside ? 6.54 : 6.85) + Math.max(0, 1.55 - w / h) * 1.55 - zoom,
     );
@@ -801,7 +841,7 @@ export function carriage(canvas, reduced) {
       const close = reduced ? 0 : smooth((tDoor - 0.47) / 0.53);
       camera.position.set(-0.35, 1.65, 6.65 - 0.71 * close + Math.max(0, 1.58 - w / h) * 2);
       camera.lookAt(0.35 + 0.18 * close, 1.1, 1.72);
-    } else camera.lookAt(0, 1.14, inside ? 1.65 : 1.23);
+    } else camera.lookAt(inside ? 0 : lead, 1.14, inside ? 1.65 : 1.23);
     renderer.render(scene, camera);
     return actors.every((g) => !g.visible || g.model);
   }

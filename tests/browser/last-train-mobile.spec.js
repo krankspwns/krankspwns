@@ -119,6 +119,15 @@ for (const [width,height] of [[568,320],[740,369],[852,393],[1024,768]]) {
           expect((await (await save).json()).settings.events).toBe(enabled);
           await expect(events).toBeChecked({checked:enabled});
         }
+        await page.getByRole('button',{name:'Hide room settings'}).click();
+        await expect(settings).toBeHidden();
+        expect((await roster.boundingBox()).width).toBeGreaterThan(before.width+100);
+        await page.screenshot({path:info.outputPath('expanded.png')});
+        await page.locator('.seat.mine .inspect-seat').click();
+        await expect(page.locator('.traveller-profile')).toContainText('HOST');
+        await page.locator('.traveller-profile .gold').click();
+        await page.getByRole('button',{name:'Show room settings'}).click();
+        await expect(settings).toBeVisible();
         const original = await page.locator('.seat.mine canvas').elementHandle();
         for (let count = 6; count <= 12; count++) {
           await page.getByRole('button',{name:'Add a bot'}).click();
@@ -257,6 +266,8 @@ test('landscape guests see the compact read-only rules and team counts', async (
     await page.addInitScript(s=>localStorage.setItem('lt-seat',JSON.stringify(s)),{code:host.code,pid:guest.meId,tok:guest.tok});
     await page.route('**/api/last-train**',route=>route.fulfill({json:guest}));
     await page.goto('/last-train.html');
+    await expect(page.locator('.rules-summary')).toBeHidden();
+    await page.getByRole('button',{name:'Show room settings'}).click();
     await expect(page.locator('.rules-summary')).toBeInViewport({ratio:.99});
     await expect(page.locator('.team-counts')).toBeInViewport({ratio:.99});
     await expect(page.locator('.waiting-panel.panel :is(button,input,summary):visible')).toHaveCount(0);

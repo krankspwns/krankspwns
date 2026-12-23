@@ -270,9 +270,11 @@ export function nightWalk({ notebook, send, sfx, finish, move, observe, loopLayo
   function liveFrame(time) {
     if (!live) return;
     refresh();
-    const danger = live.at && live.nearby.some((o) => !o.ally);
+    const danger = live.at && live.nearby.find((o) => !o.ally);
     if (danger && time - pulseAt > 900) {
-      sfx.play('nightStep');
+      let offset = danger.seat - 1 - pos;
+      offset -= Math.round(offset/people.length)*people.length;
+      sfx.play('nightStep', offset*.65);
       pulseAt = time;
     }
     if (!transition && !action && (!inside || !mine()) && !pending && (!live.at || !left('remaining'))) {
@@ -401,20 +403,41 @@ export function nightWalk({ notebook, send, sfx, finish, move, observe, loopLayo
     liveControls();
   }
   function walk(dir) {
-    if (!view.open || inside || transition || action || busy || pending) return;
+    if (!view.open || inside || transition || action || busy) return;
     held = dir;
-    if (pos === goal) beginStep(dir);
+    if (!pending && pos === goal) beginStep(dir);
     update();
   }
+  // One horizontal stick with two independent tap and keyboard targets.
+  const stick = find('nav');
+  let pointer = null, center = 0, radius = 0;
   function release() {
     held = 0;
+    pointer = null;
+    stick.style.removeProperty('--deflection');
   }
+  function steer(e) {
+    if (pointer !== e.pointerId) return;
+    const x = Math.max(-1,Math.min(1,(e.clientX-center)/radius));
+    stick.style.setProperty('--deflection', x*radius*.63+'px');
+    const dir = Math.abs(x)<.16 ? 0 : Math.sign(x);
+    if (!dir) held=0;
+    else if (held!==dir) walk(dir);
+  }
+  stick.onpointerdown = e => {
+    if (!e.isPrimary || e.button!==0) return;
+    const box=stick.getBoundingClientRect();
+    radius=box.width/2;
+    center=box.left+radius;
+    pointer=e.pointerId;
+    stick.setPointerCapture(pointer);
+    steer(e);
+  };
+  stick.onpointermove=steer;
+  stick.onlostpointercapture=stick.onpointercancel=stick.onpointerup=e=>{
+    if (e.pointerId===pointer) release();
+  };
   arrows.forEach((b, i) => {
-    b.onpointerdown = (e) => {
-      b.setPointerCapture(e.pointerId);
-      walk(i ? 1 : -1);
-    };
-    b.onlostpointercapture = b.onpointercancel = b.onpointerup = release;
     b.onclick = (e) => {
       if (!e.detail) {
         walk(i ? 1 : -1);
@@ -444,7 +467,7 @@ export function nightWalk({ notebook, send, sfx, finish, move, observe, loopLayo
     release();
     transition = inside ? 'out' : 'in';
     started = performance.now();
-    sfx.play('door');
+    sfx.play('door',inside ? -.38 : .38);
     update();
   }
   function commitEffect(kind) {
@@ -568,7 +591,7 @@ export function nightWalk({ notebook, send, sfx, finish, move, observe, loopLayo
         pos += dir * Math.min(dt * 1.94, Math.abs(goal - pos));
         if (now - stepAt > 225) {
           stepAt = now;
-          sfx.play('nightStep');
+          sfx.play('nightStep',dir*.3);
         }
         if (Math.abs(goal - pos) < 0.001) {
           pos = goal;
@@ -593,6 +616,7 @@ export function nightWalk({ notebook, send, sfx, finish, move, observe, loopLayo
       ? 1 - Math.max(0, (receiver.doorMs || 0) - (Date.now() - s.receivedAt)) / receiver.doorDuration
       : null;
     world.draw({
+      active,
       approach,
       live: active ? live : null,
       cabin: active && inside && mode === 'passenger' && s.receiver && !s.receiver.found ? s.receiver : null,

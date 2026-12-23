@@ -172,8 +172,24 @@ export async function parseGLB(THREE, arrayBuffer) {
   return { scene, animations, nodes: threeNodes, sockets };
 }
 
-export async function loadGLB(THREE, url) {
+// Retain only a bounded set of source buffers in Last Train. Parsed rigs own
+// their materials, tracks and GPU resources, so scenes can dispose independently.
+const models = new Map();
+async function bytes(url) {
   const res = await fetch(url);
   if (!res.ok) throw new Error(`Failed to fetch ${url} (${res.status})`);
-  return parseGLB(THREE, await res.arrayBuffer());
+  return res.arrayBuffer();
+}
+export async function loadGLB(THREE, url) {
+  if (!globalThis.document?.body?.classList.contains('lt-mobile')) return parseGLB(THREE, await bytes(url));
+  const pending = models.get(url) || bytes(url);
+  models.delete(url);
+  models.set(url, pending);
+  if (models.size > 12) models.delete(models.keys().next().value);
+  try {
+    return await parseGLB(THREE, await pending);
+  } catch (error) {
+    if (models.get(url) === pending) models.delete(url);
+    throw error;
+  }
 }

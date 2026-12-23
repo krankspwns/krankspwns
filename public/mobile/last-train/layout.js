@@ -115,6 +115,7 @@
       }
       for (const control of settings.querySelectorAll(':scope > :is(.departure-button,.waiting)'))
         actions.append(control);
+      if (content.classList.contains("compact-room")) window.trainSalon(content, people, settings, actions, !!pace);
       people.append(actions);
       content.prepend(people);
     }

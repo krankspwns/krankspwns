@@ -12,6 +12,8 @@ const ease = t => {
 };
 let table, surface, view, timer;
 const actors = new Map();
+const calmMode = () => document.body.matches('.calm,.autocalm') ||
+  document.documentElement.classList.contains('lt-calm') || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function dispose(actor) {
   actor.dance?.cancel();
@@ -70,6 +72,11 @@ async function load(actor) {
     actor.joints = ['Head', 'Arm_L', 'Arm_R'].map(name => model.scene.getObjectByName(name));
     actor.lids = lowerLids(actor.joints[0], actor.id);
     actor.canvas.tearOrigins = actor.lids.map(() => new T.Vector3());
+    if (actor.arriving && !calmMode()) {
+      actor.entry = performance.now();
+      actor.slot.animate([{transform:'translateX(110%)',opacity:0},{opacity:1,offset:.26},{transform:'translateX(0)',opacity:1}],
+        {duration:850,easing:'ease-out'});
+    }
     actor.dirty = true;
   } catch {
     // Keep the equipped portrait if the model or its accessory is unavailable.
@@ -157,13 +164,17 @@ function paint(actor, now, still, mood, frame) {
   const age = (now - actor.since) / 1000;
   if (frame?.poses[frame.index]) return showPose(actor, frame);
   const cheering = dancing || (mood === 'safe' && age < danceMs / 1000);
-  const name = !still && cheering ? 'Celebrate' : 'Idle';
+  const name = mood === 'arrive' ? 'Walk' : !still && cheering ? 'Celebrate' : 'Idle';
   if (actor.clip !== name) {
     model.mixer.stopAllAction();
     model.mixer.clipAction(model.animations.find(c => c.name === name)).play();
     actor.clip = name;
   }
   const time = frame ? frame.time : name === 'Idle' ? now / 1000 + actor.phase : age;
+  if (actor.gesturing) {
+    actor.neutral.forEach((q,i)=>actor.joints[i].quaternion.copy(q));
+    actor.gesturing=false;
+  }
   model.mixer.setTime(still ? 0 : time);
   const turn = (frame ? time : now / 1000 + actor.phase) * 2 * Math.PI / (idleMs / 1000);
   root.rotation.y = +slot.dataset.yaw + (still || dancing ? 0 : .065 * Math.sin(turn));
@@ -171,6 +182,19 @@ function paint(actor, now, still, mood, frame) {
   root.rotation.z = 0;
   root.scale.y = 1;
   if (!still && !cheering) gesture(actor, mood, age);
+  if (mood==='arrive') root.rotation.y = -1.25*(1-ease(age/.8));
+  if (mood==='greet' && actor.joints.every(Boolean)) {
+    const [head,left,right]=actor.joints;
+    actor.neutral ??= actor.joints.map(()=>new T.Quaternion());
+    actor.neutral.forEach((q,i)=>q.copy(actor.joints[i].quaternion));
+    actor.gesturing=true;
+    const lift=Math.sin(Math.PI*Math.min(1,actor.greeting/1.6))**2;
+    const stretch=actor.phase%3>1.7;
+    head.rotateY(lift*(stretch?-.44:.46));
+    head.rotateX(-.19*lift);
+    left.rotateZ(lift*(1.97+.32*Math.sin(age*15)));
+    if (stretch) right.rotateZ(-1.96*lift);
+  }
   view.frame(center.x, center.y, span, .13);
   view.scene.add(root);
   try { view.draw(); } finally { view.scene.remove(root); }
@@ -205,7 +229,7 @@ function tick() {
   }
   if (document.hidden || view.lost) { timer = setTimeout(tick, 200); return; }
   const now = performance.now();
-  const still = document.body.matches('.calm,.autocalm') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const still = calmMode();
   const fx = document.querySelector('.atkfx');
   const due = [], ready = [];
   const hall = table.classList.contains('hallwrap');
@@ -213,7 +237,13 @@ function tick() {
     if (!actor.root) continue;
     const seat = actor.seat;
     const role = !still && fx?.battleRoles?.get(seat.dataset.pid);
-    const mood = role || (seat.matches('.pd1,.hrow.top') ? 'winner' :
+    let lobbyPose;
+    if (actor.lobby && !still) {
+      actor.greeting=(now/1000+actor.phase)%20;
+      if (now-actor.entry<850) lobbyPose='arrive';
+      else if (actor.greeting<1.6) lobbyPose='greet';
+    }
+    const mood = lobbyPose || role || (seat.matches('.pd1,.hrow.top') ? 'winner' :
       seat.matches('.lose') ? 'lost' : seat.matches('.safe') ? 'safe' : 'idle');
     const changed = actor.dirty || actor.mood !== mood || actor.still !== still;
     if (!changed && (still || (fx && !role))) continue;
@@ -224,7 +254,7 @@ function tick() {
     // A changed pose needs a live first frame. A yaw change invalidates
     // every cached view, not just the frame currently on screen.
     if (actor.dirty) actor.loop = null;
-    const frame = !changed && !role && !cheering ? loopFrame(actor, mood, now) : null;
+    const frame = !changed && !lobbyPose && !role && !cheering ? loopFrame(actor, mood, now) : null;
     if (frame && frame.index === actor.lastFrame) continue;
     if (!frame && !changed && now - actor.last < 15) continue;
     const job = { actor, mood, frame, priority: changed ? Infinity : (now - actor.last) * (role ? 4 : cheering ? 2 : 1) };
@@ -264,6 +294,8 @@ export function mount(arena) {
       for (const actor of actors.values()) actor.dirty = true;
     });
   }
+  const lobby=arena.matches('.compact-room .roster-panel');
+  const joining=lobby && actors.size>0;
   table = arena;
   const used = new Set();
   for (const slot of arena.querySelectorAll('.arfigure')) {
@@ -275,7 +307,7 @@ export function mount(arena) {
     if (!actor) {
       const canvas = document.createElement('canvas');
       canvas.width = canvas.height = size;
-      actor = { id, acc, key, canvas, ctx: canvas.getContext('2d'), phase: used.size * 1.7 };
+      actor = { id, acc, key, lobby, arriving:joining, canvas, ctx: canvas.getContext('2d'), phase: used.size * 1.7 };
       actors.set(key, actor);
       load(actor);
     }

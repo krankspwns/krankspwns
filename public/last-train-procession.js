@@ -1,10 +1,11 @@
 import * as T from '/vendor/three-0.170.0.module.min.js';
+import { resolution, limited } from './last-train-resolution.js';
 import { face } from './last-train-face.js';
 import { character } from './avatars3d/studio.js';
 
 // Timeline is relative to the room clock, including for a late join or reload.
 export function procession(canvas, state, out, elapsed, riders) {
-  const renderer = new T.WebGLRenderer({ canvas, antialias: true });
+  const renderer = new T.WebGLRenderer({ canvas, antialias: !limited });
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(40, 1, 0.05, 65);
   scene.background = new T.Color(0x35577b);
@@ -303,19 +304,20 @@ export function procession(canvas, state, out, elapsed, riders) {
       })
       .catch(() => {});
   }
+  const quality=resolution();
   let dirty = true;
   const ray = new T.Raycaster(),
     floor = new T.Plane(new T.Vector3(0, 1, 0), 0);
   const point = new T.Vector3();
   function draw(now, still) {
     if (!riders) frame = requestAnimationFrame(draw);
-    if (document.hidden || (!riders && now - last < (reduced ? 100 : 30))) return;
+    if (document.hidden || (!riders && now - last < (reduced ? 100 : 15))) return;
     const dt = Math.min(0.12, (now - last) / 1000);
     last = now;
     const width = canvas.clientWidth,
       height = canvas.clientHeight;
     if (!width || !height) return;
-    const factor = Math.min(1.5, devicePixelRatio, 1250 / width);
+    const factor = Math.min(1.5, devicePixelRatio, 1250 / width) * quality(!reduced && !still && (!riders || riders.some(r=>r.moving || r.hit || r.volume)));
     if (
       still &&
       !dirty &&

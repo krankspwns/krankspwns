@@ -44,14 +44,27 @@
       tone({ f, at, dur, vol }); tone({ f: f * 2.01, at, dur: dur * .6, vol: vol * .35 }); tone({ f: f * 3.02, at, dur: dur * .3, vol: vol * .15 });
     }
     const rnd = (a, b) => a + Math.random() * (b - a);
+    // Only pan sounds for events already visible to this listener.
+    function spatial(pan, duration) {
+      if (!pan || !ctx.createStereoPanner) return bus;
+      const out = ctx.createStereoPanner();
+      out.pan.value = Math.max(-1,Math.min(1,pan));
+      out.connect(bus);
+      setTimeout(()=>out.disconnect(),duration);
+      return out;
+    }
     const R = {
       // the journey
+      steam: () => {
+        noise({dur:1.7,vol:.12,f:3100,f2:600,attack:.14});
+        for (const f of [740,987]) tone({f,f2:f*.96,at:.22,dur:1.24,vol:.041,attack:.17});
+      },
       horn: () => { [[233, 0], [294, 0], [349, .02]].forEach(([f, at]) => { tone({ f, at, dur: 1.1, vol: .07, type: 'sawtooth', lp: 900, attack: .08 }); tone({ f: f * .995, at: at + 1.25, dur: .9, vol: .06, type: 'sawtooth', lp: 800, attack: .06 }); }); },
-      door: () => { noise({ dur: .55, vol: .16, type: 'bandpass', f: 500, f2: 1400, q: .8, attack: .05 }); tone({ f: 120, f2: 70, at: .5, dur: .18, vol: .22 }); noise({ at: .5, dur: .08, vol: .2, type: 'lowpass', f: 800 }); },
+      door: pan => { const out=spatial(pan,900); noise({ out, dur: .55, vol: .16, type: 'bandpass', f: 500, f2: 1400, q: .8, attack: .05 }); tone({ out, f: 120, f2: 70, at: .5, dur: .18, vol: .22 }); noise({ out, at: .5, dur: .08, vol: .2, type: 'lowpass', f: 800 }); },
       creak: () => { tone({ f: 180, f2: 260, dur: .45, vol: .05, type: 'sawtooth', lp: 700, attack: .1 }); noise({ dur: .4, vol: .05, type: 'bandpass', f: 900, q: 3, attack: .1 }); },
       bell: () => { bell({ f: 1175, dur: 1.2, vol: .12 }); bell({ f: 1175, at: .55, dur: 1.4, vol: .1 }); },
       sting: () => { tone({ f: 110, f2: 98, dur: 1.2, vol: .14, type: 'sawtooth', lp: 500, attack: .03 }); tone({ f: 147, f2: 139, dur: 1.2, vol: .08, type: 'sawtooth', lp: 600 }); },
-      nightStep: () => { noise({dur:.075,vol:.055,type:"lowpass",f:610}); tone({f:117,f2:60,dur:.09,vol:.04}); },
+      nightStep: pan => { const out=spatial(pan,240); noise({out,dur:.075,vol:.055,type:"lowpass",f:610}); tone({out,f:117,f2:60,dur:.09,vol:.04}); },
       nightCast: () => { noise({dur:.34,attack:.15,vol:.13,type:"bandpass",f:400,f2:2900}); tone({at:.32,f:168,f2:55,dur:.28,vol:.18}); noise({at:.32,dur:.16,vol:.16,type:"lowpass",f:1700}); },
       punch: () => { tone({ f: 1800, f2: 900, dur: .04, vol: .1, type: 'square', lp: 3000 }); noise({ at: .02, dur: .06, vol: .2, type: 'highpass', f: 2500 }); },
       tap: () => { tone({ f: 1500, f2: 900, dur: .045, vol: .045, type: 'triangle' }); noise({ dur: .02, vol: .03, type: 'highpass', f: 3000 }); },
@@ -91,11 +104,11 @@
       emo_aiyo: () => { tone({ f: 720, f2: 520, dur: .2, vol: .1 }); tone({ f: 460, f2: 330, at: .22, dur: .32, vol: .1 }); },
       emo_steady: () => [0, .2].forEach((at, i) => tone({ f: i ? 330 : 247, at, dur: .2, vol: .11, type: 'triangle', lp: 1400 })),
     };
-    function play(name) {
+    function play(name, pan = 0) {
       if (!mode || document.hidden || !R[name]) return;
       const now = performance.now(); if (now - (last[name] || 0) < 60) return; last[name] = now;
       if (!ensure()) return;
-      try { R[name](); } catch {}
+      try { R[name](pan); } catch {}
     }
     // Recorded voices from Crown Clash for the word reactions; the synthesised sound is the fallback.
     const VOICED = new Set(['gg', 'gl', 'wp', 'faster', 'aiyo', 'steady', 'oof']);

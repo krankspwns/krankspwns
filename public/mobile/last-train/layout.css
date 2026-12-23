@@ -697,3 +697,95 @@ body.lt-mobile:has(.role-dock.revealed) {overflow:hidden}
 .lt-mobile .platform-scene .boarding-board .boarding-person.mine {
   background:linear-gradient(100deg,#745431,#433326);border-color:#ffd989!important
 }
+
+/* Observation car. The safe insets belong to the controls, not the scenery. */
+.lt-mobile .traveller-profile {width:min(340px,90vw);text-align:center;padding:14px}
+.lt-mobile .traveller-profile h2 {margin:0;overflow-wrap:anywhere}
+.lt-mobile .traveller-profile .pf-view3d {display:block;margin:8px auto}
+.lt-mobile .traveller-profile>div {display:flex;justify-content:space-between;text-transform:capitalize;margin:4px}
+.lt-mobile .traveller-profile .gold {margin-top:8px;width:100%}
+.lt-mobile .roster .seat {position:relative}
+.lt-mobile #lt-app .inspect-seat {position:absolute;inset:0;width:100%;height:100%;border:0;box-shadow:none;background:none;z-index:2;padding:0}
+.lt-mobile #lt-app .inspect-seat:focus-visible {outline:2px solid #fff0ba;outline-offset:-2px}
+.lt-mobile #lt-app .compact-room .roster-panel {position:relative;isolation:isolate;overflow:hidden;background:#091424!important}
+.observation-car {position:absolute;inset:0;z-index:-1;overflow:hidden;perspective:420px;pointer-events:none;
+  background:linear-gradient(#081323,#372436 12%,#151a29 18%,#392332 58%,#151323)}
+.observation-car .scenery,.window-bays {position:absolute;inset:16% 0 51%;overflow:hidden}
+.observation-car .scenery>div {display:flex;width:200%;height:100%;position:absolute}
+.observation-car canvas {width:50%;height:100%;flex:none}
+.window-bays {display:flex;box-shadow:0 0 0 3px #956535,0 0 0 6px #211a21,0 0 0 7px #e6bb74;overflow:visible}
+.window-bays i {position:relative;flex:1;border-radius:16%/22%;border:3px solid #241828;
+  background:linear-gradient(118deg,#fff3 12%,transparent 12% 16%,#fff1 16% 23%,transparent 23%);
+  box-shadow:inset 0 0 18px 4px #080f26,inset 0 0 0 2px #edbc70,0 0 0 6px #402431}
+.window-bays i+i:before {content:"";position:absolute;inset:-6% auto -6% -9px;width:14px;
+  background:linear-gradient(90deg,#160e1c,#bb8855 10%,#533240 24% 76%,#b0804e 90%,#120e21)}
+.window-bays i+i:after {content:"";position:absolute;left:-9px;top:12%;width:13px;height:24%;border-radius:45%;
+  background:linear-gradient(#c18d41 10%,#fff9cc 20% 75%,#f9a752 83%,#73482c 85%);box-shadow:0 0 12px 3px #ffb553,0 0 34px 12px #ff972244}
+.velvet {position:absolute;inset:49% 0 43%;border-block:3px ridge #ce9566;background:
+  linear-gradient(#aa4d54,#722d42 16%,transparent 24% 65%,#240f25 80%,#6c3245),
+  repeating-linear-gradient(90deg,#3f1b35,#69273f 4px,#732d44 17px,#41172d 22px)}
+.parquet {position:absolute;inset:57% -50% -70%;transform-origin:top;transform:rotateX(66deg);
+  background:linear-gradient(#150d19aa,#0b1426d9 50%),repeating-linear-gradient(90deg,#784535,#533534 24px,#e8bd7e 25px,#301732 26px)}
+.observation-car:after {content:"";position:absolute;inset:0;background:linear-gradient(#06101fe6,transparent 28% 62%,#081122b8),radial-gradient(ellipse,transparent 40%,#050a1988)}
+.lt-mobile #lt-app .compact-room .traveller-model.standing::before {border:none;box-shadow:none;bottom:1%;width:96%;height:18%;background:radial-gradient(ellipse,#030513ed 10%,#100a17aa 40%,transparent 71%)}
+.lt-mobile #lt-app .compact-room .seat-label {padding:2px 6px;border-radius:12px;background:#081225e8;box-shadow:0 1px 3px #0008}
+.lt-mobile .seat-ready .seat-label b:before {content:"";display:inline-block;width:6px;height:6px;background:#76ffd4;box-shadow:0 0 5px #4affaf;border-radius:50%;margin:0 5px 1px 0}
+.lt-mobile .seat-host .seat-label {outline:1px solid #d9a65a}
+.lt-mobile .seat-host .seat-label b:before {content:"";display:inline-block;background:linear-gradient(#fff3b3,#f7ac39);width:13px;height:10px;margin-right:4px;clip-path:polygon(0 10%,30% 45%,50% 0,70% 45%,100% 10%,86% 100%,14% 100%)}
+.lt-mobile #lt-app .compact-room .roster:not(:has(.seat:nth-child(4))) .seat>.traveller-model {width:min(97%,78cqh,225px)}
+.lt-mobile #lt-app .compact-room .roster:has(.seat:nth-child(7)):not(:has(.seat:nth-child(11))) {grid-template-columns:repeat(5,minmax(0,1fr))}
+.lt-mobile #lt-app .compact-room .roster:has(.seat:nth-child(7)):not(:has(.seat:nth-child(9))) {grid-template-columns:repeat(4,minmax(0,1fr))}
+.lt-mobile #lt-app.full-width .compact-room.folded {grid-template-columns:minmax(0,1fr)}
+.lt-mobile #lt-app .compact-room.folded .waiting-panel.panel {display:none}
+.lt-mobile #lt-app .compact-room .departure-controls {grid-template-columns:minmax(0,1fr) minmax(0,1fr) 40px;align-items:center}
+.lt-mobile #lt-app .compact-room .departure-controls:has(>:only-child) {display:flex}
+.lt-mobile #lt-app .console-key {width:40px;height:40px;padding:7px;border-radius:12px;color:#ffe4a4;border:1px solid #e7c380;background:linear-gradient(#435877,#14253a);box-shadow:inset 0 1px #fff5,0 2px 4px #0009}
+.lt-mobile #lt-app .console-key svg {width:100%}
+.lt-mobile #lt-app .console-key[aria-expanded=true] {background:linear-gradient(#ffecb3,#bc7d34);color:#321c14}
+.lt-mobile #lt-app.full-width .compact-room .waiting-panel.panel {
+  background:linear-gradient(115deg,#ffdc9214,transparent 42%),repeating-linear-gradient(0deg,#0001 0 1px,transparent 1px 3px),#182231;
+  border:2px solid #c19a62;box-shadow:inset 0 0 0 2px #271d1c,inset 0 0 0 3px #a97a44,inset 0 0 16px #0009}
+.lt-mobile .compact-room .toggle-card:has(input:checked) .toggle-icon {box-shadow:0 0 10px #35efc675,inset 0 0 6px #64f7e2}
+@media(prefers-reduced-motion:no-preference) {
+  .ridge-strip {animation:rail-pass 50s linear infinite}
+  .pine-strip {animation:rail-pass 11s linear infinite}
+  .lt-mobile .seat-host .seat-label {animation:host-glint 3s ease-in-out infinite alternate}
+  .lt-mobile .compact-room .toggle-card:active .toggle-icon {transform:translateY(3px) rotate(-9deg) scale(.91)}
+  @keyframes rail-pass {to{transform:translateX(-50%)}}
+  @keyframes host-glint {to{box-shadow:0 0 9px #ffbd50a8}}
+}
+.lt-mobile .roster-panel:has(.seat:nth-child(7)) .velvet {inset:34% 0 60%}
+.lt-mobile .roster-panel:has(.seat:nth-child(7)) .parquet {top:40%}
+.lt-mobile .roster-panel:has(.seat:nth-child(7)) :is(.scenery,.window-bays) {bottom:66%}
+
+/* Travel through a sequence of illuminated vestibules during the existing
+   handoff. The ticket stays behind its privacy shade until it is safe to show. */
+@media(prefers-reduced-motion:no-preference) {
+  .lt-mobile .boarding-cinema:after {content:"";position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(ellipse at 20% 102%,#e4f3ffac,transparent 48%),radial-gradient(ellipse at 65% 110%,#f4e3d8a6,transparent 50%);
+    animation:vent-steam 2.1s ease-out both;animation-delay:calc(-1 * var(--elapsed,0s))}
+  .lt-mobile #lt-app[data-paused=true] .boarding-cinema:after {animation-play-state:paused}
+  @keyframes vent-steam {from{transform:translateY(30%);opacity:0}26%{opacity:.9}to{transform:translate(16%,-22%);opacity:0}}
+  .coach-run {position:absolute;inset:0;perspective:440px;overflow:hidden;animation:coach-appear 1.9s both}
+  .coach-track {position:absolute;inset:0;transform-style:preserve-3d;animation:coach-ride 1.75s cubic-bezier(.45,.1,.4,1) both}
+  .coach-track i {position:absolute;inset:0;transform:translateZ(calc(var(--bay)* -340px));
+    border:6px solid #bd844d;border-radius:9%;box-shadow:0 0 0 15px #312131,0 0 0 18px #d49653,0 0 0 40vmax #101427,inset 0 0 26px #ffd394;
+    background:radial-gradient(ellipse at 50% 0%,#ffe7a4,transparent 24%),linear-gradient(90deg,#253b5d 0 10%,transparent 10% 90%,#253b5d 90%),
+    linear-gradient(#1c1527 9%,transparent 9% 80%,#6a2736 80%)}
+  .coach-track i:before,.coach-track i:after {content:"";position:absolute;top:20%;left:4%;width:2%;height:25%;border-radius:35%;background:#fff0bf;box-shadow:0 0 24px 8px #ffab56}
+  .coach-track i:after {left:94%}
+  @keyframes coach-appear {0%,100%{opacity:0}23%,75%{opacity:1}42%,53%{filter:brightness(1)}48%{filter:brightness(.57)}}
+  @keyframes coach-ride {from{transform:translateZ(-510px)}to{transform:translateZ(2060px)}}
+  .lt-mobile .revealed .ticket-face {animation:unseal .52s ease-out both}
+  .lt-mobile .revealed .ticket-face:after {content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 32%,#fff1c655,transparent 68%);animation:foil .9s ease-out both}
+  @keyframes unseal {from{transform:perspective(700px) rotateY(-55deg);opacity:0}}
+  @keyframes foil {from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+}
+.lt-mobile .ticket-face:before {content:"CONFIDENTIAL";position:absolute;top:6%;left:5%;z-index:1;font-size:clamp(9px,4cqw,14px);font-weight:850;letter-spacing:.1em;color:#ffe0ab;background:#571829ed;padding:3px 6px;border:1px solid;border-radius:3px;transform:rotate(-7deg)}
+.lt-calm .lt-mobile :is(.ridge-strip,.pine-strip,.seat-host .seat-label,.ticket-face,.ticket-face:after,.boarding-cinema:after) {animation:none}
+.lt-calm .lt-mobile :is(.ticket-face:after,.boarding-cinema:after) {display:none}
+/* Start the reveal only once the full-screen departure has cleared. */
+.lt-mobile:has(.boarding-departure) .revealed .ticket-face,
+.lt-mobile:has(.boarding-departure) .revealed .ticket-face:after {animation-play-state:paused}
+.lt-mobile:lang(zh) .ticket-face:before {content:"机密"}
+.lt-mobile:lang(zh-TW) .ticket-face:before {content:"機密"}

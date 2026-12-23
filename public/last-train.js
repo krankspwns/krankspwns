@@ -175,7 +175,10 @@
     if (!prev || prev.code !== next.code || prev.match !== next.match && next.phase !== 'briefing') return;
     const entered = prev.phase !== next.phase, latest = next.history.at(-1);
     if (entered) {
-      if (next.phase === 'boarding') sfx.play('horn');
+      if (next.phase === 'boarding') {
+        sfx.play('horn');
+        if (window.trainMobileLayout) sfx.play('steam');
+      }
       else if (next.phase === 'settling' || next.phase === 'gathering') sfx.play('door');
       else if (next.phase === 'morning') { sfx.play('bell'); if (latest?.outs.length) setTimeout(() => sfx.play('sting'), 1100); }
       else if (next.phase === 'revoteInfo') sfx.play('tie');
@@ -543,9 +546,15 @@
   }
   const seatedTraveller = p => travellerFigure(p, 'seated-traveller');
   // Share the table's renderer and pose cache across all lobby seats.
-  let lobbyModels;
+  let lobbyModels, warmedNight;
   function mountTravellers(panel) {
     if (!panel?.querySelector('.arfigure')) return;
+    if (window.trainMobileLayout && !navigator.connection?.saveData && !warmedNight) {
+      warmedNight=true;
+      // Warm the scene modules without constructing another WebGL context.
+      import('/last-train-night.js').catch(()=>{});
+      import('/last-train-procession.js').catch(()=>{});
+    }
     lobbyModels ??= import('/avatars3d/battle.js').catch(() => { lobbyModels = null; });
     lobbyModels.then(renderer => renderer?.mount(panel)).catch(() => {
       // The equipped portrait stays visible when WebGL is unavailable.
@@ -559,8 +568,29 @@
       'data-pid': p.id, 'data-model': p.look.av, 'data-acc': p.look.acc || '', 'data-yaw': '0',
     }, face);
   }
+  function travellerProfile(p) {
+    const {av,bd,acc}=p.look;
+    const names = Platform.itemNames();
+    const tr = (en, zh, zht=zh) => i18n.lang === 'en' ? en : i18n.lang === 'zh' ? zh : zht;
+    const label = value => value ? names[value] || value.replace(/[-_]/g,' ') : tr('None','无','無');
+    const preview = Platform.previewButton(Platform.avatar(av,bd,acc,92),av,acc);
+    const d = dialog(p.name, preview,
+      txt('small','eyebrow',p.id===state.hostId?'HOST':'READY TO BOARD'),
+      ...[[tr('Avatar','头像','頭像'),av],[tr('Border','头像框','頭像框'),bd],[tr('Accessory','配饰','配飾'),acc]].map(([k,v])=>el('div',{},k,txt('b','',label(v)))));
+    d.classList.add('traveller-profile');
+    preview.title = preview.getAttribute('aria-label');
+    d.append(btn('Close',()=>d.close(),'gold'));
+  }
   function roster() {
-    return el('section', { class: 'panel roster-panel' }, el('div', { class: 'panel-heading' }, el('h3', {}, 'Your Fellow Travellers'), txt('small', 'muted', state.players.filter(p => !p.departed).length + '/12 IN ROOM')), el('div', { class: 'roster' }, ...state.players.map(p => el('div', { class: 'seat' + (p.id === state.meId ? ' mine' : '') + (!p.alive ? ' out' : '') }, lobbyFigure(p), el('div', { class: 'seat-label', title: p.name }, el('b', {}, p.name, p.id === state.meId ? txt('span', 'self-label', ' · You') : null), txt('small', '', p.role ? role(p.role).name + ' · ' + (p.alive ? groupName(p.group) : 'OUT') : p.departed ? 'AWAY' : p.id === state.hostId ? 'HOST' : 'READY TO BOARD'))))));
+    const panel = el('section', { class: 'panel roster-panel' }, el('div', { class: 'panel-heading' }, el('h3', {}, 'Your Fellow Travellers'), txt('small', 'muted', state.players.filter(p => !p.departed).length + '/12 IN ROOM')), el('div', { class: 'roster' }, ...state.players.map(p => el('div', { class: 'seat' + (p.id === state.meId ? ' mine' : '') + (!p.alive ? ' out' : '') }, lobbyFigure(p), el('div', { class: 'seat-label', title: p.name }, el('b', {}, p.name, p.id === state.meId ? txt('span', 'self-label', ' · You') : null), txt('small', '', p.role ? role(p.role).name + ' · ' + (p.alive ? groupName(p.group) : 'OUT') : p.departed ? 'AWAY' : p.id === state.hostId ? 'HOST' : 'READY TO BOARD'))))));
+    if (window.trainMobileLayout) panel.querySelectorAll('.seat').forEach((seat,i)=>{
+      const p=state.players[i];
+      if (!p.look?.av || Platform.isPendingBot?.(p.id)) return;
+      seat.classList.add(p.id===state.hostId?'seat-host':'seat-ready');
+      seat.append(el('button',{type:'button',class:'inspect-seat','aria-label':(i18n.lang==='en'?'View ':'查看 ')+p.name,
+        'data-focus':'inspect-'+p.id,onclick:()=>travellerProfile(p)}));
+    });
+    return panel;
   }
   // Lobby settings change on screen at once and save in the background (no greyed-out buttons while waiting for the server)
   let settingSeq = 0;
@@ -615,7 +645,7 @@
   }
   function waitingRoom() {
     const n = state.players.filter(p => !p.departed).length, host = state.hostId === state.meId;
-    return el('div', { class: 'lobby-grid' }, el('section', { class: 'panel waiting-panel' }, art('platform'), txt('span', 'eyebrow', 'PLATFORM 07 · LAST DEPARTURE'), el('h1', {}, 'Your train is waiting.'), txt('p', 'muted', 'Share your code. Gather at least 5 players. Each person needs their own phone.'), txt('div', 'large-code', state.code),
+    return el('div', { class: 'lobby-grid', 'data-room': state.code }, el('section', { class: 'panel waiting-panel' }, art('platform'), txt('span', 'eyebrow', 'PLATFORM 07 · LAST DEPARTURE'), el('h1', {}, 'Your train is waiting.'), txt('p', 'muted', 'Share your code. Gather at least 5 players. Each person needs their own phone.'), txt('div', 'large-code', state.code),
       host ? null : roomRulesSummary(),
       !host || landscapeNight.matches ? null : el('div', { class: 'room-setting' }, txt('b', '', 'How will everyone talk each round?'), el('div', { class: 'mode-switch', role: 'group', 'aria-label': 'Speaking mode' }, ...[['open','Open lounge'],['chat','Chat Room'],['in-person','In Person']].map(([mode,label]) => btn(label, () => setting({ openFloor:mode==='open', discussion:mode==='open'?'chat':mode }), ((state.settings.openFloor ?? landscapeNight.matches)?'open':state.settings.discussion) === mode ? 'selected' : '', !host, 'mode-' + mode))), txt('p', 'muted small', (state.settings.openFloor ?? landscapeNight.matches) ? 'Live voice and text together. Choose 2–5 minutes at dawn, then vote in 10 seconds.' : state.settings.discussion === 'chat' ? 'Each player gets ' + state.speakSeconds + ' seconds to type or record one message. Voice recordings can be played after their turn.' : 'Sit together. Each player gets ' + state.speakSeconds + ' seconds to speak aloud, in seat order.')),
       !host ? null : el('div', { class: 'room-setting' }, txt('b', '', 'How long is the journey?'), el('div', { class: 'mode-switch pace-switch', role: 'group', 'aria-label': 'Journey pace' }, ...[[false, 'Full Journey'], [true, 'Quick Journey']].map(([fast, label]) => btn(label, () => setting({ quick: fast }), !!state.settings.quick === fast ? 'selected' : '', false, fast ? 'pace-quick' : 'pace-full'))), txt('p', 'muted small', state.settings.quick ? 'About 10 minutes: shorter nights, mornings and votes. Speaking turns last at most 20 seconds.' : 'The standard timers: 45-second nights and a full morning to talk.')),
@@ -1988,6 +2018,11 @@
     Object.assign(snapshot.style, { position: 'absolute', top: rect.top + 'px', left: rect.left + 'px', width: rect.width + 'px', maxWidth: 'none', padding: styles.padding, margin: '0' });
     boardingExit = el('div', { class: 'boarding-departure', 'aria-hidden': 'true' },
       el('div', { class: 'boarding-departure-frame' }, snapshot), el('div', { class: 'boarding-departure-shade' }));
+    if (window.trainMobileLayout) {
+      const aisle=el('div',{class:'coach-run'},el('div',{class:'coach-track'},
+        ...Array.from({length:6},(_,i)=>el('i',{style:'--bay:'+i}))));
+      boardingExit.append(aisle);
+    }
     document.body.append(boardingExit);
     const exit = boardingExit;
     exit.addEventListener('animationend', e => { if (e.target === exit) { exit.remove(); if (boardingExit === exit) boardingExit = null; } });
@@ -2164,6 +2199,13 @@
       if (next !== sceneKey) { sceneKey = next; showCard = false; }
       const step = [state.code,state.match,state.round,state.phase,state.nightRole,state.nightPhase,state.speakerId].join(':');
       if (step !== draftStep) { draftStep = step; speechDraft = ''; whisperDraft = ''; }
+    }
+    if (!seat || state?.phase !== 'lobby') {
+      const profile = document.querySelector('.traveller-profile');
+      if (profile) {
+        document.querySelector('.pf-model')?.close();
+        profile.close();
+      }
     }
     floor.sync(state,seat,busy,error,connected);
     voice.sync(state, seat);
