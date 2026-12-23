@@ -350,18 +350,26 @@ body.lt-mobile:has(#lt-app:is([data-phase=home],[data-phase=lobby],[data-phase=b
 .lt-mobile #lt-app .waiting-panel.panel:has(.pace-picker) .room-setting>p {display:none}
 .lt-mobile #lt-app .waiting-panel.panel .pace-switch:has(.pace-picker) {display:block}
 .pace-picker {position:relative;height:100%;z-index:2}
+/* Brass-edged enamel selector. Leave the warm gold face for departure. */
 .pace-picker summary {
-  display:flex;align-items:center;justify-content:center;gap:4px;list-style:none;--art-size:clamp(20px,21cqw,38px);
-  font-size:clamp(10px,8.5cqw,17px);font-weight:800;cursor:pointer;user-select:none;
+  --art-size:min(29cqw,10dvh,48px);
+  display:flex;align-items:center;justify-content:space-between;gap:4px;padding:0 6%;
+  height:100%;list-style:none;cursor:pointer;user-select:none;
   -webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation;
-  color:#382009;text-shadow:0 1px #fff6c2;
-  background:linear-gradient(115deg,transparent 20%,#fff8c58c 46%,transparent 65%),linear-gradient(#fff1ac,#efb753 48%,#dc9034 52%,#ffcf6c);
-  border:1px solid #ffdf85;box-shadow:inset 0 1px #fffbd1,inset 0 -3px #7e40136b,0 2px 6px #040712ad;
-  border-radius:10px;height:100%
+  font-size:clamp(11px,10.5cqw,19px);line-height:1.02;font-weight:800;letter-spacing:-.02em;
+  color:#fff3cf;text-shadow:0 2px 2px #06112e;text-align:left;
+  background:linear-gradient(115deg,#ffffff19,transparent 36%) padding-box,linear-gradient(#365784,#19365d 55%,#122446) padding-box,
+    linear-gradient(120deg,#ffeda3,#a46a32 44%,#ffe397 80%,#bb7730) border-box;
+  border:1.5px solid transparent;border-radius:12px;
+  box-shadow:inset 0 1px #a3d9ff88,inset 0 -3px #07122b77,0 2px 4px #040712bb
 }
 .pace-picker summary::-webkit-details-marker {display:none}
-.pace-picker summary::after {content:'';width:6px;height:6px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
-.pace-picker[open] summary::after {transform:translateY(2px) rotate(225deg)}
+.pace-picker summary::after {
+  content:'';flex:none;width:9px;height:6px;background:#ffdc82;
+  clip-path:polygon(0 0,50% 100%,100% 0,74% 0,50% 46%,26% 0)
+}
+.pace-picker[open] summary {box-shadow:inset 0 2px 5px #08132d,0 0 9px #f8c56755}
+.pace-picker[open] summary::after {transform:rotate(180deg)}
 .pace-picker>div {
   position:absolute;top:calc(100% + 4px);inset-inline:0;display:grid;gap:5px;padding:5px;
   border-radius:12px;border:1px solid #cfad75;background:#0c192a;box-shadow:0 8px 20px #000c
@@ -415,9 +423,34 @@ body.lt-mobile:has(#lt-app:is([data-phase=home],[data-phase=lobby],[data-phase=b
 .lt-mobile .departure-controls>.muted {margin:auto;font-size:12px;text-align:center}
 .lt-mobile #lt-app .departure-controls .team-counts {font-size:clamp(10px,1.37vw,15px);gap:3px;background:#091626db}
 .lt-mobile .departure-controls .team-counts span {gap:2px;flex-direction:column}
-.lt-mobile #lt-app .departure-controls .departure-button {min-width:0;width:100%;padding-inline:7px!important}
+/* A single launch control with a pair of express chevrons. */
+.lt-mobile #lt-app .departure-controls .departure-button {
+  --ticket-foil:radial-gradient(ellipse at 50% 0,#fffbd2,transparent 70%),linear-gradient(#ffdc66,#ffb52d 75%,#ffce4e);
+  min-width:0;width:100%;padding-inline:6px!important;justify-content:center;gap:clamp(5px,1vw,12px);
+  mask:none;border-radius:13px;border:1px solid #ffed96!important;background-size:100% 100%!important;
+  box-shadow:inset 0 2px #fff9ce,inset 0 -3px #d7730c,0 2px 0 #803b13,0 3px 12px #ffac242e!important
+}
+.lt-mobile .departure-controls .departure-button::before {
+  inset:0!important;border:0!important;box-shadow:none!important;
+  background:repeating-linear-gradient(115deg,#b955081f 0 6px,transparent 6px 10px);
+  mask:linear-gradient(90deg,black,transparent 22% 78%,black)
+}
+.lt-mobile .departure-controls .departure-button::after {opacity:.55}
+.lt-mobile .departure-controls .departure-button:disabled {filter:grayscale(.75);opacity:.62}
+.lt-mobile #lt-app .departure-controls .departure-button:active:not(:disabled) {transform:translateY(2px);filter:brightness(.94)}
+.lt-mobile .departure-controls .departure-icon {display:none}
+.lt-mobile #lt-app .departure-controls .departure-copy {flex:0 1 auto;white-space:nowrap}
+.lt-mobile .departure-controls .departure-copy b {
+  font-family:inherit!important;font-style:normal;font-weight:900!important;letter-spacing:-.035em;
+  color:#40200a!important;text-shadow:0 1px #fff3a6!important
+}
+.lt-mobile .departure-controls .departure-arrow {
+  width:clamp(15px,2.4vw,22px);height:clamp(14px,2vw,18px);margin:0;flex:none;
+  background:#61300b;box-shadow:none;border-radius:0;
+  clip-path:polygon(0 0,26% 0,57% 50%,26% 100%,0 100%,31% 50%,0 0,43% 0,69% 0,100% 50%,69% 100%,43% 100%,74% 50%,43% 0)
+}
+.lt-mobile .departure-controls .departure-arrow svg {display:none}
 @media(max-width:680px) {
-  .lt-mobile .departure-controls .departure-icon {display:none}
   .lt-mobile .departure-controls .team-counts .chevron {display:none}
 }
 
