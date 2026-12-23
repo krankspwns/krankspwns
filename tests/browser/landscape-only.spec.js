@@ -26,6 +26,10 @@ for (const [game,field] of [['reckoning','#player-name'],['last-train','#lt-name
       const phone=gate.locator('.turn-phone');
       const animations=await phone.evaluate(el=>el.getAnimations().map(a=>a.animationName));
       if(mobile) expect(animations).toEqual([]);
+      const title=gate.locator('.turn-name');
+      const motion=await title.locator('span').evaluateAll(words=>words.map(w=>w.getAnimations().map(a=>a.animationName)));
+      const effects=mobile ? [] : [game==='reckoning'?'turn-clash':'turn-arrive','turn-glint'];
+      expect(motion).toEqual([effects,effects]);
       await phone.evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished)));
       const bounds=await phone.boundingBox();
       expect(bounds.width).toBeGreaterThan(240);

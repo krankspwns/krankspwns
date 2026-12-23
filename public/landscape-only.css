@@ -39,12 +39,13 @@ html:has(#rotate-game[open]) {overflow:hidden;overscroll-behavior:none}
 }
 #rotate-game[data-game=train] .turn-name {filter:drop-shadow(0 3px 0 #1b3657) drop-shadow(0 4px 5px #040a19)}
 #rotate-game .turn-name span {
-  background:linear-gradient(#fff 30%,#e2ebff 54%,#b0c9f3 90%);
+  --lettering:linear-gradient(#fff 30%,#e2ebff 54%,#b0c9f3 90%);
+  display:inline-block;background-image:var(--lettering);
   -webkit-background-clip:text;background-clip:text;color:transparent;
   -webkit-text-stroke:1px #fff9
 }
 #rotate-game .turn-name span+span {
-  background-image:linear-gradient(#fffbce 14%,#ffd66a 48%,#ffa930 78%,#ffce4b);
+  --lettering:linear-gradient(#fffbce 14%,#ffd66a 48%,#ffa930 78%,#ffce4b);
   -webkit-text-stroke-color:#ffed9dc9
 }
 #rotate-game .turn-demo {
@@ -66,6 +67,31 @@ html:has(#rotate-game[open]) {overflow:hidden;overscroll-behavior:none}
 #rotate-game .turn-face svg {width:73.53%;margin:auto;border-radius:50%;transform:scale(.79);filter:none}
 #rotate-game .turn-face .ready svg {display:none}
 @media (prefers-reduced-motion:no-preference) {
+  /* The train glides in together. The two halves of the crown title meet in the middle. */
+  #rotate-game .turn-name span {
+    --arrival:turn-clash;--offset:-.65em;--tilt:-5deg;--delay:0s;
+    background-image:linear-gradient(110deg,transparent 42%,#fff9 48%,white 50%,#fff9 52%,transparent 58%),var(--lettering);
+    background-size:250% 100%,100% 100%;background-repeat:no-repeat;
+    animation:var(--arrival) .68s cubic-bezier(.2,.7,.25,1) both,
+      turn-glint 5s linear calc(1.04s + var(--delay)) infinite both
+  }
+  #rotate-game .turn-name span+span {--offset:.65em;--tilt:5deg;--delay:.32s}
+  #rotate-game[data-game=train] .turn-name span {--arrival:turn-arrive}
+  @keyframes turn-arrive {
+    from {opacity:0;transform:translateX(-1.1em) skewX(-12deg)}
+    65% {opacity:1;transform:translateX(.09em) skewX(3deg)}
+    to {transform:none}
+  }
+  @keyframes turn-clash {
+    from {opacity:0;transform:translateX(var(--offset)) rotate(var(--tilt)) scale(.8)}
+    55% {opacity:1;transform:scale(1.04)}
+    75% {transform:scale(.98)}
+    to {transform:none}
+  }
+  @keyframes turn-glint {
+    from {background-position:100% 0,0 0}
+    11%,100% {background-position:0 0,0 0}
+  }
   #rotate-game .turn-demo>svg {animation:turn-arrows 1.5s ease both}
   @keyframes turn-arrows {0%,55% {opacity:0}100% {opacity:1}}
   #rotate-game .turn-phone,#rotate-game .turn-face {animation:turn-device 1.5s cubic-bezier(.4,0,.2,1)}
