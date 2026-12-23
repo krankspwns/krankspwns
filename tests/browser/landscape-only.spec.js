@@ -4,6 +4,7 @@ for (const [game,field] of [['reckoning','#player-name'],['last-train','#lt-name
   for (const mobile of [false,true]) test(game+' requires landscape in '+(mobile?'Expo':'browser'),async({browser,baseURL},info)=>{
     const upright={width:390,height:844}, wide={width:844,height:390};
     const page=await browser.newPage({baseURL,viewport:upright,hasTouch:true,isMobile:true,
+      reducedMotion:mobile?'reduce':'no-preference',
       ...(mobile ? {userAgent:'GameRoomMobile/3'} : {})});
     try {
       await page.goto('/'+game+'.html');
@@ -12,7 +13,16 @@ for (const [game,field] of [['reckoning','#player-name'],['last-train','#lt-name
       await expect(gate).toHaveAccessibleName('Rotate to landscape');
       await page.keyboard.press('Escape');
       expect(await gate.evaluate(d=>d.matches(':modal'))).toBe(true);
+      const phone=gate.locator('.turn-phone');
+      const animations=await phone.evaluate(el=>el.getAnimations().map(a=>a.animationName));
+      if(mobile) expect(animations).toEqual([]);
+      await phone.evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished)));
+      const bounds=await phone.boundingBox();
+      expect(bounds.width).toBeGreaterThan(bounds.height);
       await page.screenshot({path:info.outputPath('rotate.png')});
+      await page.setViewportSize({width:320,height:568});
+      await expect(gate.getByRole('link')).toBeInViewport({ratio:.99});
+      await page.screenshot({path:info.outputPath('compact.png')});
       await page.setViewportSize(wide);
       await expect(gate).toHaveCount(0);
       await page.locator(field).fill('Taylor');
