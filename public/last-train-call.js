@@ -1,5 +1,5 @@
 // Explicit opt-in, audio-only WebRTC. One offerer per pair, with complete ICE descriptions.
-window.trainCall = function (controls, signal, note) {
+window.trainCall = function (controls, signal, note, privateTeam = false) {
   let stream,
     session,
     joining = false,
@@ -58,13 +58,14 @@ window.trainCall = function (controls, signal, note) {
   exit.textContent = 'Leave voice';
   function paint() {
     action.disabled = joining || !enabled;
+    if (privateTeam) controls.dataset.mic = !stream ? 'off' : stream.getAudioTracks()[0].enabled ? 'live' : 'muted';
     action.textContent = joining
       ? 'Joining…'
       : stream
         ? (stream.getAudioTracks()[0].enabled ? 'Mute' : 'Unmute') +
           ' · ' +
           Array.from(peers.values()).filter((p) => p.pc.connectionState === 'connected').length
-        : 'Join voice';
+        : privateTeam ? 'Open team mic' : 'Join voice';
     exit.hidden = !stream;
   }
   function drop(id) {
@@ -108,7 +109,7 @@ window.trainCall = function (controls, signal, note) {
       return;
     }
     if (!navigator.mediaDevices?.getUserMedia || !window.RTCPeerConnection)
-      return note('Voice unavailable. You can still type.');
+      return note(privateTeam ? 'Voice unavailable on this device.' : 'Voice unavailable. You can still type.');
     const token = ++epoch;
     try {
       context = new (window.AudioContext || window.webkitAudioContext)();
@@ -141,7 +142,7 @@ window.trainCall = function (controls, signal, note) {
     } catch {
       if (token === epoch) {
         leave();
-        note('Could not join voice. Check microphone access or type below.');
+        note(privateTeam ? 'Check microphone access and try again.' : 'Could not join voice. Check microphone access or type below.');
       }
     }
   };
@@ -186,7 +187,7 @@ window.trainCall = function (controls, signal, note) {
       if (id === s.meId) continue;
       let p = peers.get(id);
       const fail = () => {
-        if (peers.get(id) === p) note('Voice link failed. Leave and rejoin voice or use text.');
+        if (peers.get(id) === p) note(privateTeam ? 'Voice link failed. Leave and rejoin.' : 'Voice link failed. Leave and rejoin voice or use text.');
       };
       if (!p) {
         let pc;
@@ -196,13 +197,14 @@ window.trainCall = function (controls, signal, note) {
           });
         } catch {
           leave();
-          note('Voice configuration unavailable. Use text.');
+          note(privateTeam ? 'Voice unavailable.' : 'Voice configuration unavailable. Use text.');
           return;
         }
         const audio = document.createElement('audio');
         audio.autoplay = true;
         audio.playsInline = true;
-        controls.append(audio);
+        // The team controls move between the cabin and the modal carriage.
+        (privateTeam ? document.body : controls).append(audio);
         p = { pc, audio, peer };
         peers.set(id, p);
         pc.onconnectionstatechange = () => {

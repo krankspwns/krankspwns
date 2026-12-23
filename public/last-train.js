@@ -2182,6 +2182,41 @@
       })
       .catch(() => {});
   }
+  // One opt-in call per night, even when the carriage opens or the team
+  // advances from patrol to responses. Never carry a mic into discussion.
+  let teamVoice;
+  function syncTeamVoice() {
+    const scope = seat && connected && state?.nightVoice && state.phase === 'night' &&
+      !state.paused && [state.code,state.match,state.round,state.meId].join(':');
+    if (teamVoice && scope !== teamVoice.scope) {
+      teamVoice.call.stop();
+      teamVoice.bar.remove();
+      teamVoice = null;
+    }
+    if (!scope) return;
+    if (!teamVoice) {
+      const owner = seat;
+      const bar = el('div', {class:'team-voice',role:'group','aria-label':'Private Saboteur voice'});
+      const notice = el('output',{role:'status'});
+      const call = window.trainCall(bar, data => {
+        if (seat !== owner || teamVoice?.call !== call) return Promise.reject();
+        return request('call',{...data,channel:'saboteurs'},owner,state).then(result => {
+          if (teamVoice?.call === call) fromModule(result,owner);
+        });
+      }, message => {
+        notice.textContent = message;
+        setTimeout(()=>{if(notice.textContent===message) notice.textContent='';},4000);
+      }, true);
+      bar.append(notice);
+      teamVoice = {scope,bar,call};
+    }
+    const {bar,call} = teamVoice;
+    const mount = document.querySelector('.lt-walk[open]') || root.querySelector('.night-panels');
+    if (mount && bar.parentNode !== mount) mount.prepend(bar);
+    // Allow one normal polling interval for the first phase to roll over.
+    const grace = state.nightPhase === 1 ? 2000 : 0;
+    call.sync({...state,canTalk:true,remainingMs:state.remainingMs+grace});
+  }
   function syncWalk() {
     const me=state?.me;
     if ((!landscapeNight.matches && !state?.receiver?.found) || !seat || !me?.alive || me.observer || state.paused ||
@@ -2196,7 +2231,7 @@
         syncWalk();
       }).catch(()=>{walkFailed=true;});
       if (!walkModule.nightWalk) return;
-      walk=walkModule.nightWalk({notebook,send,sfx,finish:render,loopLayout,loopPosition,loopPoint,loopLength:LOOP_LEN,
+      walk=walkModule.nightWalk({notebook,send,sfx,syncTeamVoice,finish:render,loopLayout,loopPosition,loopPoint,loopLength:LOOP_LEN,
         async move(op,extra){
           const owner=seat,bound=fence();
           const data=await request('corridor',{op,...extra},owner,state,{timeout:3200});
@@ -2304,6 +2339,7 @@
     tick();
   }
   function tick() {
+    syncTeamVoice();
     floor.sync(state,seat,busy,error,connected);
     voice.sync(state, seat);
     soundtrack.sync(state, !!seat, boardingVideo);

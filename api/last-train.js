@@ -101,6 +101,7 @@ async function execute(req, body) {
       need(!me.kicked, 403, 'The host removed you from this room.');
       if (me.recoveryReceipt === body.requestId && replay && equal(me.tokenHash, hash(replay))) return { ...view(room, me), tok: replay };
       need(owned || body.recoveryCode && equal(recovery(room, me), String(body.recoveryCode).trim()), 409, 'That name is already here. Enter its private rejoin code.');
+      if (room.rtc) delete room.rtc[me.id];
       tok = replay; me.tokenHash = hash(tok); me.departed = false; me.recoveryReceipt = body.requestId;
     } else {
       // Mid-journey arrivals watch as Observers and take a seat when the next journey starts.
@@ -120,7 +121,7 @@ async function execute(req, body) {
   need(!(room.kicked || []).includes(body.pid), 410, 'The host removed you from this room.');
   const me = room.players.find(p => p.id === body.pid) || (room.observers || []).find(p => p.id === body.pid);
   need(me && body.tok && equal(me.tokenHash, hash(body.tok)), 401, 'Use your private rejoin code to return to the game.');
-  const fingerprint = hash(JSON.stringify([action, ...(action==='call' ? [body.op,body.session,body.peer,body.description] : []),
+  const fingerprint = hash(JSON.stringify([action, ...(action==='call' ? [body.op,body.session,body.peer,body.description,body.channel] : []),
     ...(action==='roam' ? [body.x,body.y,body.bump] : []), ...(action==='minutes' ? [body.minutes] : []), ...(body.openFloor===undefined ? [] : [body.openFloor]), body.match, body.round, body.step, body.power, body.targetId, body.attackId, body.doubled, body.extra, body.blocker, body.discussion, body.text, body.roles, body.letterIds, body.ids, body.to, body.events, body.observers, body.autoShuffle, body.footsteps, body.e, body.kind, body.key, body.item, body.frame, body.voiceId, body.mimeType, body.durationMs, body.word, body.aboutId, body.stake, body.quick, ...(action === 'corridor' ? [body.op,body.dir] : []),body.audioData ? hash(body.audioData) : null]));
   const receipt = (room.receipts || []).find(r => r.pid === me.id && r.id === body.requestId);
   if (action !== 'state' && receipt) { need(receipt.fingerprint === fingerprint, 409, 'That request was already used. Reload the game.'); return view(room, me); }

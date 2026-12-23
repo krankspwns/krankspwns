@@ -18,6 +18,34 @@ function sharedNightTests() {
   const crewRoom = roles => { const room = fixture(roles); room.nightMode = 'shared'; room.settings.footsteps = true; r.phase(room, 'night', 45); return room; };
   const toResponses = room => { r.advance(room); assert.equal(r.nightRole(room), 'responses'); };
   const toMorning = room => { while (room.phase === 'night') r.advance(room); };
+  {
+    const room=crewRoom(['saboteur','blocker','inspector','guard','medic','passenger']);
+    const [a,b,c]=room.players;
+    const session=uuid(), peer=uuid();
+    const teamCall=(p,op,extra={})=>r.floorAction(room,p,{action:'call',channel:'saboteurs',session,op,...extra});
+    rejected(()=>teamCall(c,'join'),403);
+    rejected(()=>teamCall({...a,observer:true},'join'),403);
+    for(const flag of ['bot','departed','alive']) {
+      b[flag]=flag!=='alive';
+      assert.equal(r.view(room,a).nightVoice,undefined);
+      rejected(()=>teamCall(a,'join'),403);
+      b[flag]=flag==='alive';
+    }
+    teamCall(a,'join');
+    teamCall(b,'join',{session:peer});
+    const description={type:'offer',sdp:'m=audio 9'};
+    teamCall(a,'signal',{peer,to:b.id,description});
+    assert.equal(r.view(room,b).inbox[a.id].sdp,description.sdp);
+    rejected(()=>teamCall(a,'signal',{peer,to:c.id,description}),409);
+    for(const field of ['nightVoice','calls','inbox'])assert.equal(r.view(room,c)[field],undefined);
+    toResponses(room);
+    assert.equal(r.view(room,b).calls[a.id],session);
+    teamCall(a,'leave');
+    assert.deepEqual(r.view(room,b).inbox,{});
+    toMorning(room);
+    assert.deepEqual(room.rtc,{});
+    rejected(()=>teamCall(b,'join'),403);
+  }
   // Anonymous encounters, empty rooms and single-use visits all use real cabin order.
   const patrol=()=>crewRoom(['guard','medic','passenger','inspector','saboteur','blocker']);
   // The same arc survives the morning report even when join order differs from cabin order.

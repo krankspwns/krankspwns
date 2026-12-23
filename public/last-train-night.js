@@ -1,7 +1,7 @@
 // Smooth local movement between server-confirmed, role-filtered corridor snapshots.
 import { carriage } from './last-train-carriage.js';
 
-export function nightWalk({ notebook, send, sfx, finish, move, observe, loopLayout, loopPosition, loopPoint, loopLength }) {
+export function nightWalk({ notebook, send, sfx, syncTeamVoice, finish, move, observe, loopLayout, loopPosition, loopPoint, loopLength }) {
   const canvas = document.createElement('canvas');
   const view = document.createElement('dialog');
   view.className = 'lt-walk';
@@ -520,7 +520,7 @@ export function nightWalk({ notebook, send, sfx, finish, move, observe, loopLayo
   function close() {
     release();
     action = transition = null;
-    if (view.open) view.close();
+    if (view.open) { view.close(); syncTeamVoice(); }
     if (world) embed();
   }
   function show() {
@@ -532,6 +532,7 @@ export function nightWalk({ notebook, send, sfx, finish, move, observe, loopLayo
     view.prepend(canvas);
     document.body.append(view);
     view.showModal();
+    syncTeamVoice();
     update();
   }
   function embed() {

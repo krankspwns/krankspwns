@@ -1,6 +1,7 @@
 const { narrowContext } = require('./narrow-layout');
 const { test, expect } = require('@playwright/test');
-test.use({ launchOptions: require('./last-train-webgl') });
+const options=require('./last-train-webgl');
+test.use({launchOptions:{...options,args:[...options.args,'--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']}});
 const { call: rawCall } = require('../helpers');
 const api = require('../../api/last-train'), rules = require('../../lib/last-train-rules'), store = require('../../lib/last-train-store');
 const call = (body, query = {}, headers = {}) => rawCall(api, body, query, { ...headers, 'x-forwarded-for': test.info().testId });
@@ -561,4 +562,56 @@ test('lounge identifies simultaneous speakers, preserves chat bubbles and clears
     await expect(panel.locator('.salon-wave:visible')).toHaveCount(0);
     expect(errors).toEqual([]);
   }finally{await b.close()}
+});
+
+test('only teammates can open, mute and leave the night mic',async({browser},info)=>{
+  const b=await setup(browser);
+  try {
+    const a=await b.open('saboteur'), other=await b.open('blocker');
+    const bar=a.page.locator('.team-voice');
+    const mic=bar.locator('button').first();
+    await a.page.setViewportSize({width:740,height:360});
+    await expect(a.page.locator('.lt-walk[open] .team-voice')).toBeVisible();
+    await expect(bar.getByText('Leave voice')).toBeHidden();
+    for(const client of [a,other]) {
+      await client.page.evaluate(()=>{
+        const acquire=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+        navigator.mediaDevices.getUserMedia=async options=>{
+          const media=await acquire(options);
+          window.mic=media.getAudioTracks()[0];
+          return media;
+        };
+      });
+      await client.page.locator('.team-voice').getByText('Open team mic').click();
+    }
+    for (const client of [a,other]) await expect(client.page.locator('.team-voice')).toContainText('Mute ·');
+    await expect.poll(async()=>Object.keys((await store.load(b.room.code)).rtc).length).toBe(2);
+    if (process.env.TRAIN_RTC) {
+      await expect(mic).toHaveText('Mute · 1',{timeout:30000});
+      await expect.poll(()=>other.page.evaluate(()=>Array.from(document.querySelectorAll('audio')).some(n=>n.srcObject && !n.paused && n.currentTime>0))).toBe(true);
+    }
+    if (process.env.TRAIN_RTC) await expect(bar.locator('output')).toBeEmpty();
+    await a.page.screenshot({path:info.outputPath('team.png')});
+    await mic.click();
+    await expect(mic).toContainText('Unmute ·');
+    expect(await a.page.evaluate(()=>window.mic.enabled)).toBe(false);
+    const phaseOne=await store.load(b.room.code);
+    rules.advance(phaseOne);
+    await b.save(phaseOne);
+    await expect(a.page.locator('.night-panels .team-voice')).toBeVisible();
+    await expect(mic).toContainText('Unmute ·');
+    if (process.env.TRAIN_RTC) await expect(mic).toHaveText('Unmute · 1');
+    await mic.click();
+    expect(await a.page.evaluate(()=>window.mic.enabled)).toBe(true);
+    await bar.getByText('Leave voice').click();
+    await expect(mic).toHaveText('Open team mic');
+    expect(await a.page.evaluate(()=>window.mic.readyState)).toBe('ended');
+    await expect.poll(async()=>Object.keys((await store.load(b.room.code)).rtc).length).toBe(1);
+    const room=await store.load(b.room.code);
+    room.players.find(p=>p.id===a.person.id).departed=true;
+    await b.save(room);
+    await expect(other.page.locator('.team-voice')).toHaveCount(0);
+    expect(await other.page.evaluate(()=>window.mic.readyState)).toBe('ended');
+    expect([...a.errors,...other.errors]).toEqual([]);
+  } finally {await b.close()}
 });
