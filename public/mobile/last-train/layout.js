@@ -2,18 +2,6 @@
 (() => {
   if (!window.Platform?.mobileGames) return;
   document.body.classList.add('lt-mobile');
-  // iOS can report the notch inset on both edges. A +90° rotation puts
-  // the top of the phone on the left. A 180° flip need not resize the page.
-  if (/iPhone/i.test(navigator.userAgent)) {
-    const updateCutout = () => {
-      const angle = screen.orientation?.angle ?? window.orientation;
-      document.body.classList.toggle('lt-cutout-left', angle === 90);
-    };
-    updateCutout();
-    screen.orientation?.addEventListener('change', updateCutout);
-    window.addEventListener('orientationchange', updateCutout);
-    window.addEventListener('pageshow', updateCutout);
-  }
   function roomBar(root, phase) {
     const card = root.querySelector('.lt-gamecard');
     if (!card) return;

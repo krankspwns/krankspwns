@@ -23,13 +23,13 @@ html:has(#rotate-game[open]) {overflow:hidden;overscroll-behavior:none}
 /* Cap the image height relative to its width so the cards stay in frame. */
 #rotate-game[data-game=crown] .turn-scene {
   max-height:79vw;background-position:center 40%;
-  margin-top:env(safe-area-inset-top);
-  -webkit-mask-image:linear-gradient(transparent 0,black min(env(safe-area-inset-top),12%) 59%,transparent);
-  mask-image:linear-gradient(transparent 0,black min(env(safe-area-inset-top),12%) 59%,transparent)
+  margin-top:var(--screen-top);
+  -webkit-mask-image:linear-gradient(transparent 0,black min(var(--screen-top),12%) 59%,transparent);
+  mask-image:linear-gradient(transparent 0,black min(var(--screen-top),12%) 59%,transparent)
 }
 #rotate-game .turn-content {
   position:relative;display:flex;flex-direction:column;align-items:center;
-  padding:0 12px calc(clamp(50px,13vh,165px) + env(safe-area-inset-bottom))
+  padding:0 12px calc(clamp(36px,9vh,116px) + var(--screen-bottom))
 }
 #rotate-game .turn-name {
   font:400 min(11.8vw,6.5vh,64px)/1.14 'Lilita One',system-ui,sans-serif;
@@ -48,24 +48,26 @@ html:has(#rotate-game[open]) {overflow:hidden;overscroll-behavior:none}
   -webkit-text-stroke-color:#ffed9dc9
 }
 #rotate-game .turn-demo {
-  position:relative;display:grid;place-items:center;width:min(73vw,33vh,300px);aspect-ratio:4/3;
+  position:relative;display:grid;place-items:center;width:min(92vw,45vh,428px);aspect-ratio:4/3;
   margin:clamp(12px,3vh,32px) auto clamp(10px,2.5vh,26px);color:#ffda82;
   background:radial-gradient(ellipse,var(--glow),transparent 70%)
 }
 #rotate-game .turn-demo svg {position:absolute;width:100%;height:100%;filter:drop-shadow(0 0 6px #ffac3d66)}
 #rotate-game .turn-phone {
-  width:57%;aspect-ratio:1.84;display:grid;place-items:center;position:relative;box-sizing:border-box;
+  width:73%;aspect-ratio:1.82;display:grid;place-items:center;position:relative;box-sizing:border-box;
   border-radius:13% / 24%;overflow:hidden;border:3px solid transparent;
   background:radial-gradient(ellipse at bottom,var(--tint),#111936) padding-box,
     linear-gradient(125deg,#cd792d,#fffac7 23%,#eda74b 56%,#fff5b4 83%,#bf7435) border-box;
   box-shadow:inset 0 0 0 4px #070917,0 2px 0 #9c6025,0 9px 20px #03020a88
 }
 #rotate-game .turn-phone::before {content:'';position:absolute;left:4%;width:4%;height:28%;border-radius:10px;background:#060716}
-#rotate-game .turn-face {position:absolute;height:92%;aspect-ratio:1;pointer-events:none}
+#rotate-game .turn-face {position:absolute;height:94%;aspect-ratio:1.36;pointer-events:none}
 #rotate-game .turn-face canvas,#rotate-game .turn-face svg {position:absolute;inset:0;width:100%;height:100%}
-#rotate-game .turn-face svg {border-radius:50%;transform:scale(.79);filter:none}
+#rotate-game .turn-face svg {width:73.53%;margin:auto;border-radius:50%;transform:scale(.79);filter:none}
 #rotate-game .turn-face .ready svg {display:none}
 @media (prefers-reduced-motion:no-preference) {
+  #rotate-game .turn-demo>svg {animation:turn-arrows 1.5s ease both}
+  @keyframes turn-arrows {0%,55% {opacity:0}100% {opacity:1}}
   #rotate-game .turn-phone,#rotate-game .turn-face {animation:turn-device 1.5s cubic-bezier(.4,0,.2,1)}
   #rotate-game .turn-face {--angle:90deg}
   @keyframes turn-device {0%,22% {transform:rotate(var(--angle,-90deg))}100% {transform:rotate(0)}}
@@ -77,7 +79,7 @@ html:has(#rotate-game[open]) {overflow:hidden;overscroll-behavior:none}
 #rotate-game h1::before,#rotate-game h1::after {display:none}
 #rotate-game p {margin:9px 0 0;color:#d6d9ef;font:500 clamp(14px,4vw,17px)/1.4 system-ui,sans-serif}
 #rotate-game a {
-  position:absolute;z-index:1;top:calc(14px + env(safe-area-inset-top));left:calc(14px + env(safe-area-inset-left));
+  position:absolute;z-index:1;top:calc(14px + var(--screen-top));left:calc(14px + var(--screen-left));
   display:grid;place-items:center;box-sizing:border-box;width:46px;height:46px;
   border-radius:50%;border:1px solid #ffe3a7ad;color:#fff1c8;background:#0a1025d9;
   -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);

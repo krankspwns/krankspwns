@@ -1,22 +1,23 @@
 /* Paint the whole landscape window. Apply cutout insets only to controls. */
 .lt-mobile {
-  --left:max(10px,env(safe-area-inset-left),var(--app-left,0px));
-  --right:max(10px,env(safe-area-inset-right),var(--app-right,0px));
-  --bottom:max(var(--gap),env(safe-area-inset-bottom),var(--app-bottom,0px));
+  --left:max(10px,var(--screen-left));
+  --right:max(10px,var(--screen-right));
+  --top:max(var(--gap),var(--screen-top));
+  --bottom:max(var(--gap),var(--screen-bottom));
   --rail:calc(var(--right) + 50px);--gap:clamp(8px,2.5dvh,18px);padding:0!important
 }
 .lt-mobile #lt-app {
   width:100%;max-width:none;margin:auto;min-height:0;
-  padding:var(--gap) var(--rail) var(--bottom) var(--left)!important;
+  padding:var(--top) var(--rail) var(--bottom) var(--left)!important;
 }
 .lt-mobile #lt-app>footer,.lt-mobile .lt-header .lt-title,.lt-mobile .lt-gamecard .lt-roster {display:none}
 .lt-mobile #lt-app .lt-header {margin:0 0 var(--gap)}
 .lt-mobile .lt-topbar {height:44px;gap:6px}
 .lt-mobile .lt-topbar>:is(button,a) {height:40px;min-height:40px}
-body.lt-mobile #pf-dock {position:absolute;top:var(--gap);right:var(--right);bottom:auto;flex-direction:row;gap:4px}
+body.lt-mobile #pf-dock {position:absolute;top:var(--top);right:var(--right);bottom:auto;flex-direction:row;gap:4px}
 .lt-mobile #pf-dock .pf-tool {width:44px;height:44px}
 .lt-mobile #lt-overlays .lt-fabs {
-  right:calc(var(--right) - 5px);top:calc(var(--gap) + 54px);bottom:auto;gap:5px;
+  right:calc(var(--right) - 5px);top:calc(var(--top) + 54px);bottom:auto;gap:5px;
   max-height:calc(100dvh - 70px);overflow-y:auto;overflow-x:hidden;
   padding:5px;pointer-events:auto;scrollbar-width:none
 }
@@ -205,8 +206,8 @@ body.lt-mobile #pf-dock {position:absolute;top:var(--gap);right:var(--right);bot
   box-shadow:0 0 0 1px #a2c4d886,0 4px 9px #040a18ab
 }
 .lt-mobile #lt-app .seat.mine>.avatar {box-shadow:0 0 0 2px #ffcf73,0 0 14px #ffcc644a}
-.lt-mobile .lt-walk[open] {--edge:max(16px,var(--left),var(--right));padding-bottom:var(--bottom)}
-.lt-mobile .train-floor[open] {padding-inline:var(--left) var(--right);padding-bottom:var(--bottom)}
+.lt-mobile .lt-walk[open] {padding-bottom:var(--bottom)}
+.lt-mobile .train-floor[open] {inset:0;padding:var(--top) var(--right) var(--bottom) var(--left)}
 body.lt-mobile:has(#lt-app:is([data-phase=home],[data-phase=lobby],[data-phase=briefing],[data-phase=boarding])) {
   background:linear-gradient(110deg,#071220b8,#091428dc 50%,#08101cba),url('/last-train/platform.webp') center/cover fixed!important
 }
@@ -223,10 +224,10 @@ body.lt-mobile:has(#lt-app:is([data-phase=home],[data-phase=lobby],[data-phase=b
   margin-inline:calc(10px - var(--left)) calc(10px - var(--right))
 }
 .lt-mobile #lt-app.full-width :is(.landing .intro,.roster-panel) {
-  padding-left:max(12px,var(--left) - 6px)
+  padding-left:max(12px,var(--middle-left) - 6px)
 }
 .lt-mobile #lt-app.full-width :is(.entrance,.waiting-panel.panel) {
-  padding-right:max(12px,var(--right) - 6px)
+  padding-right:max(12px,var(--middle-right) - 6px)
 }
 .lt-mobile #lt-app .roster:has(.seat:nth-child(7)) .seat>:is(.avatar,.traveller-model) {
   width:clamp(30px,calc(50cqh - 20px),105px);max-width:92%
@@ -334,8 +335,8 @@ body.lt-mobile:has(#lt-app:is([data-phase=home],[data-phase=lobby],[data-phase=b
   margin-right:0;
   grid-template-columns:minmax(0,1fr) clamp(138px,calc(16vw + 10px),220px)
 }
-.lt-mobile.lt-cutout-left #lt-app.full-width .lobby-grid.compact-room {
-  margin-right:min(0px,16px - var(--right))
+.lt-mobile #lt-app.full-width .lobby-grid.compact-room {
+  margin-right:min(0px,var(--middle-right) - var(--screen-right))
 }
 .lt-mobile #lt-app.full-width .compact-room .waiting-panel.panel {
   padding-inline:6px
@@ -538,7 +539,7 @@ body.lt-mobile:has(#lt-app:is([data-phase=home],[data-phase=lobby],[data-phase=b
 .train-menu summary::-webkit-details-marker {display:none}
 .train-menu[open] summary {box-shadow:inset 0 0 0 1px #eac483}
 .lt-mobile #lt-app .train-menu .lt-topbar {
-  position:absolute;top:calc(var(--gap) + 50px);left:var(--left);z-index:101;
+  position:absolute;top:calc(var(--top) + 50px);left:var(--left);z-index:101;
   display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0;padding:12px;
   width:min(364px,100% - var(--left) - var(--right));height:auto;max-height:calc(100dvh - 85px);overflow:auto;
   background:linear-gradient(145deg,#21384f,#091729);border:1px solid #f0c58580;
@@ -642,7 +643,7 @@ body.lt-mobile:has(#lt-app:is([data-phase=home],[data-phase=lobby],[data-phase=b
   --drawer-handle:calc(44px + var(--bottom));--paper:#ffdb93;
   left:0;right:0;width:100%;height:100%;max-width:none;border:0;border-radius:0;
   background:radial-gradient(ellipse at 0 0,#2e4159,transparent 68%),linear-gradient(120deg,#112439,#080f20);
-  padding:0 var(--right) var(--bottom) var(--left)
+  padding:var(--screen-top) var(--right) var(--bottom) var(--left)
 }
 .lt-mobile .role-dock.revealed:has(.ticket-allies) {--paper:#ffadad;background:linear-gradient(125deg,#461c31,#130f21 74%)}
 .lt-mobile .role-dock .drawer-handle {

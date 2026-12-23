@@ -53,12 +53,12 @@ h1 em{color:#e0bb79}
 .arcade-header .pf-ddbtn{min-width:64px;min-height:44px;border-color:#c9a96a55;background:#ffffff08}
 @media(max-width:620px){.arcade-header .header-tools{flex-basis:100%;justify-content:flex-end}.arcade-header .live-note{display:none}}
 
-/* The native WebView already sits inside the device safe area. */
+/* Keep the WebView background full bleed and inset the controls. */
 body.app-catalog{padding:0;background:radial-gradient(ellipse at 4% 95%,#283764,transparent 65%),radial-gradient(ellipse at 100% 55%,#143d3f,transparent 60%),#0e1424}
 .app-catalog .arcade{
   --space:clamp(10px,3.6dvh,26px);
   max-width:none;height:100dvh;min-height:260px;
-  padding:var(--space) max(12px,var(--app-right,0px),env(safe-area-inset-right)) max(var(--space),var(--app-bottom,0px)) max(12px,var(--app-left,0px),env(safe-area-inset-left));
+  padding:max(var(--space),var(--screen-top)) max(12px,var(--screen-right)) max(var(--space),var(--screen-bottom)) max(12px,var(--screen-left));
   display:grid;grid-template-rows:auto minmax(0,1fr);gap:var(--space)
 }
 .app-catalog :is(.arcade-intro,.arcade-footer,.live-note,.game-tag,.game-card p){display:none}
@@ -105,7 +105,8 @@ body.app-catalog{padding:0;background:radial-gradient(ellipse at 4% 95%,#283764,
   .app-catalog .arcade {
     position:fixed;top:0;left:100%;width:100dvh;max-width:none;height:100vw;
     min-height:0;transform-origin:top left;transform:rotate(90deg);
-    --space:clamp(10px,3.6vw,26px);padding:var(--space) clamp(12px,3dvh,40px)
+    --space:clamp(10px,3.6vw,26px);--side:clamp(12px,3dvh,40px);
+    padding:max(var(--space),var(--screen-right)) max(var(--side),var(--screen-bottom)) max(var(--space),var(--screen-left)) max(var(--side),var(--screen-top))
   }
   .app-catalog .game-card-body {padding:0 4dvw 4dvw}
   .app-catalog .game-card h2 {font-size:clamp(20px,3.6dvh,36px)}

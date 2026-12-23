@@ -28,7 +28,8 @@ for (const [game,field] of [['reckoning','#player-name'],['last-train','#lt-name
       if(mobile) expect(animations).toEqual([]);
       await phone.evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished)));
       const bounds=await phone.boundingBox();
-      expect(bounds.width).toBeGreaterThan(bounds.height);
+      expect(bounds.width).toBeGreaterThan(240);
+      expect((await model.locator('canvas').boundingBox()).height).toBeGreaterThan(115);
       await page.screenshot({path:info.outputPath('rotate.png')});
       await page.setViewportSize({width:320,height:568});
       await expect(gate.getByRole('link',{name:'Back to games'})).toBeInViewport({ratio:.99});

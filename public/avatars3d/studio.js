@@ -135,7 +135,10 @@ export async function preview(dialog, id, acc, signal) {
   const model = await character(id, acc);
   if (!visible()) return;
   const pixels = Math.ceil(canvas.clientWidth * devicePixelRatio);
-  const view = studio(canvas, signal ? Math.min(240, Math.max(144, pixels)) : Math.min(850, pixels), 1.32);
+  const resolution = signal ? Math.min(384, Math.max(192, pixels)) : Math.min(850, pixels);
+  const view = studio(canvas, resolution, 1.32);
+  const aspect = signal ? canvas.clientWidth / canvas.clientHeight || 1 : 1;
+  if (signal) view.resize(resolution, resolution / aspect);
   const { scene, mixer, animations } = model;
   view.scene.add(scene);
   const box = new T.Box3().setFromObject(scene, true);
@@ -147,6 +150,17 @@ export async function preview(dialog, id, acc, signal) {
     active,
     drag,
     dirty = true;
+  // The rotation guide has room beside the body for shoulder gear and a wave.
+  const arm = signal && scene.getObjectByName('Arm_L');
+  const head = signal && scene.getObjectByName('Head');
+  function greet(seconds) {
+    const phase = seconds % 5.6;
+    const lift = T.MathUtils.smoothstep(phase, .25, .7) * (1 - T.MathUtils.smoothstep(phase, 1.9, 2.4));
+    const beat = Math.sin((phase - .7) * 10);
+    scene.rotation.y = .26 * Math.sin(seconds * Math.PI / 2.8);
+    if (arm) arm.rotation.set(-.72 * lift, 0, T.MathUtils.lerp(.18, 2.1 + .33 * beat, lift));
+    if (head) head.rotation.z = lift * (.08 + .035 * beat);
+  }
   const controls = dialog.querySelectorAll('[data-motion]');
   function play(name) {
     const clip = animations.find((c) => c.name === name);
@@ -158,7 +172,12 @@ export async function preview(dialog, id, acc, signal) {
     for (const b of controls) b.setAttribute('aria-pressed', String(b.dataset.motion === name));
     const room = name === 'Jump' ? 0.42 : 0;
     const span = figureSpan(id, size);
-    view.frame(center.x, center.y + room * 0.5, Math.max(span, size.y + room) * 1.05);
+    if (signal) {
+      view.frame(center.x, center.y, Math.max(size.y * 1.09, size.x * 1.1 / aspect));
+      view.camera.left *= aspect;
+      view.camera.right *= aspect;
+      view.camera.updateProjectionMatrix();
+    } else view.frame(center.x, center.y + room * 0.5, Math.max(span, size.y + room) * 1.05);
     dirty = true;
     prev = 0;
     wake();
@@ -172,6 +191,7 @@ export async function preview(dialog, id, acc, signal) {
     const moving = !active.paused;
     if (dirty || !prev || t - prev >= (active.getClip().name === 'Idle' ? 32 : 15)) {
       if (moving) mixer.update(prev ? Math.min(0.06, (t - prev) / 1000) : 0);
+      if (signal && moving) greet(mixer.time);
       if (!active.isRunning() && !active.paused) play('Idle');
       prev = t;
       view.draw();

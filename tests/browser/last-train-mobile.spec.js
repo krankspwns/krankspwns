@@ -177,15 +177,13 @@ test('largest briefing shows every public role and opens abilities in place', as
   room.settings.roles={passengers:['careful','brave','witness','speaker'],crew:['inspector','porter','signalman'],bad:['blocker','smuggler']};
   room.settings.autoShuffle=false;
   rules.start(room);
-  await store.save(room);
+  // Keep the briefing visible across all three sizes, even when screenshot
+  // rendering takes longer than the real game's twenty-second countdown.
+  const briefing=rules.view(room,room.players.find(p=>p.id===host.meId));
   const page=await browser.newPage({baseURL,userAgent:'GameRoomMobile/3',reducedMotion:'reduce',viewport:{width:568,height:320}});
   try {
     await page.addInitScript(s=>localStorage.setItem('lt-seat',JSON.stringify(s)),{code:host.code,pid:host.meId,tok:host.tok});
-    await page.route('**/api/last-train**',async route=>{
-      const req=route.request(), url=new URL(req.url());
-      const res=await call(handler,req.method()==='POST'?req.postDataJSON():null,Object.fromEntries(url.searchParams),req.headers());
-      await route.fulfill({status:res.s,json:res.j});
-    });
+    await page.route('**/api/last-train**',route=>route.fulfill({json:briefing}));
     await page.goto('/last-train.html');
     const cards=page.locator('.brief-role');
     await expect(cards).toHaveCount(11);

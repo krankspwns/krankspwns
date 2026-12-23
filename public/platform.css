@@ -1,15 +1,33 @@
+/* Safe insets are in CSS pixels. The WebView and browser can both
+   describe the same obstruction, so never add their values together. */
+:root {
+  --screen-top:max(env(safe-area-inset-top,0px),var(--app-top,0px));
+  --screen-bottom:max(env(safe-area-inset-bottom,0px),var(--app-bottom,0px));
+  --screen-left:max(env(safe-area-inset-left,0px),var(--app-left,0px));
+  --screen-right:max(env(safe-area-inset-right,0px),var(--app-right,0px));
+  --middle-left:var(--screen-left);
+  --middle-right:var(--screen-right);
+  --screen-insets:var(--screen-top) var(--screen-right) var(--screen-bottom) var(--screen-left);
+}
+@media (orientation:landscape) {
+  :root[data-cutout=left] {--middle-right:16px}
+  :root[data-cutout=right] {--middle-left:16px}
+}
+body:has(> :is(.gc-shell,.tk-shell,.heist-shell)),body:not(.app-catalog):has(> .arcade),body:not(.lt-mobile):has(> .lt-shell) {
+  padding:var(--screen-insets)
+}
 /* Account chip, shop, table dock, reactions and gifts shared by every game */
-#pf-dock{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:60;display:flex;gap:6px;align-items:center;padding:0;border:0;background:transparent;box-shadow:none}
+#pf-dock{position:fixed;right:max(12px,var(--screen-right));bottom:calc(12px + var(--screen-bottom));z-index:60;display:flex;gap:6px;align-items:center;padding:0;border:0;background:transparent;box-shadow:none}
 #pf-dock .pf-tool{display:grid;place-items:center;box-sizing:border-box;flex:none;width:44px;height:44px;min-width:44px;min-height:44px;padding:6px;margin:0;border:0;border-radius:50%;background:transparent;box-shadow:none;line-height:0;cursor:pointer;filter:drop-shadow(0 3px 5px #0009)}
 #pf-dock .pf-tool:hover:not(:disabled){background:transparent;transform:translateY(-2px)}
 #pf-dock .pf-tool:focus-visible{outline:2px solid #edcf8b;outline-offset:2px}
 #pf-dock .pf-tool:disabled{opacity:.4;cursor:default}
 #pf-dock .pf-tool>.pf-art{width:32px;height:32px;display:block;line-height:0}
 #pf-dock .pf-tool>.pf-art svg,#pf-dock .pf-tool>svg{display:block;width:32px;height:32px}
-body.pf-floating-tools{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
-body.pf-native-tools #pf-dock{bottom:calc(78px + env(safe-area-inset-bottom,0px))}
-body.pf-native-tools{padding-bottom:calc(132px + env(safe-area-inset-bottom,0px))}
-.pf-tray{position:fixed;right:max(8px,env(safe-area-inset-right));bottom:calc(max(8px,env(safe-area-inset-bottom)) + 62px);z-index:61;display:flex;flex-wrap:wrap;gap:6px;max-width:min(340px,calc(100vw - 16px));padding:10px;border-radius:16px;background:rgba(17,19,38,.97);border:1px solid rgba(255,255,255,.25);color:#fff}
+body.pf-floating-tools{padding-bottom:calc(76px + var(--screen-bottom))}
+body.pf-native-tools #pf-dock{bottom:calc(78px + var(--screen-bottom))}
+body.pf-native-tools{padding-bottom:calc(132px + var(--screen-bottom))}
+.pf-tray{position:fixed;right:max(8px,var(--screen-right));bottom:calc(max(8px,var(--screen-bottom)) + 62px);z-index:61;display:flex;flex-wrap:wrap;gap:6px;max-width:min(340px,calc(100vw - 16px));padding:10px;border-radius:16px;background:rgba(17,19,38,.97);border:1px solid rgba(255,255,255,.25);color:#fff}
 .pf-tray button{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:52px;min-height:52px;padding:4px;border-radius:12px;border:0;background:rgba(255,255,255,.08);color:#fff;cursor:pointer}
 .pf-tray .pf-note{flex-basis:100%;margin:0}
 .pf-prow{display:flex;align-items:center;gap:8px;flex-basis:100%}
@@ -27,11 +45,11 @@ body.pf-native-tools{padding-bottom:calc(132px + env(safe-area-inset-bottom,0px)
 .pf-fly{position:fixed;left:50%;top:40%;z-index:70;display:flex;flex-direction:column;align-items:center;pointer-events:none;color:#fff;animation:pf-fly 2.2s ease-in-out forwards;text-shadow:0 1px 3px #000}
 .pf-fly .pf-gift{font-size:72px}.pf-fly small{font:700 14px system-ui,sans-serif}
 @keyframes pf-fly{0%{transform:translate(-50%,120%) scale(.3);opacity:0}25%{transform:translate(-50%,0) scale(1.1);opacity:1}70%{transform:translate(-50%,-10%) rotate(14deg) scale(1)}100%{transform:translate(-50%,-30%) scale(1.6);opacity:0}}
-#pf-toasts{position:fixed;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);z-index:90;display:flex;flex-direction:column;gap:6px;align-items:center;width:min(92vw,420px);pointer-events:none}
+#pf-toasts{position:fixed;left:50%;top:max(10px,var(--screen-top));transform:translateX(-50%);z-index:90;display:flex;flex-direction:column;gap:6px;align-items:center;width:min(92vw,420px);pointer-events:none}
 .pf-toast{display:flex;gap:8px;align-items:center;padding:10px 14px;border-radius:14px;background:rgba(17,19,38,.96);color:#fff;font:600 14px system-ui,sans-serif;border:1px solid rgba(255,255,255,.25)}
-.pf-ov{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:12px;background:rgba(5,6,16,.7)}
+.pf-ov{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:max(12px,var(--screen-top)) max(12px,var(--screen-right)) max(12px,var(--screen-bottom)) max(12px,var(--screen-left));background:rgba(5,6,16,.7)}
 body.pf-lock{overflow:hidden}
-.pf-box{width:min(480px,100%);max-height:calc(100dvh - 24px);overflow:auto;padding:18px;border-radius:18px;background:#15172e;color:#f4f5ff;border:1px solid rgba(255,255,255,.2);font:15px/1.45 system-ui,sans-serif;display:flex;flex-direction:column;gap:12px}
+.pf-box{width:min(480px,100%);max-height:calc(100dvh - max(12px,var(--screen-top)) - max(12px,var(--screen-bottom)));overflow:auto;padding:18px;border-radius:18px;background:#15172e;color:#f4f5ff;border:1px solid rgba(255,255,255,.2);font:15px/1.45 system-ui,sans-serif;display:flex;flex-direction:column;gap:12px}
 .pf-box h2{margin:0;font-size:20px}.pf-head{display:flex;justify-content:space-between;align-items:center}
 .pf-x{width:36px;height:36px;border-radius:50%;border:0;background:rgba(255,255,255,.1);color:#fff;cursor:pointer}
 .pf-box button:not(.pf-x):not(.pf-apple){min-height:44px;padding:0 14px;border-radius:12px;border:0;background:#7c5cff;color:#fff;font-weight:700;cursor:pointer}
@@ -383,7 +401,9 @@ html.pf-transferring:has(.pf-transfer-done) body{visibility:visible}
   font:750 10px/1 system-ui;padding:2px 4px;border:1px solid #e2c180;border-radius:8px;
 }
 .pf-model {
-  margin:auto;padding:14px;box-sizing:border-box;width:min(94vw,448px);max-height:94vh;max-height:94dvh;
+  inset:var(--screen-insets);margin:auto;padding:14px;box-sizing:border-box;
+  width:min(94vw,448px,100vw - var(--screen-left) - var(--screen-right));
+  max-height:min(94dvh,100dvh - var(--screen-top) - var(--screen-bottom));
   border-radius:22px;border:1px solid #464665;background:#13172d;color:white;text-align:center;
   box-shadow:0 16px 58px #0008;font-family:Inter,system-ui,sans-serif;
 }
@@ -641,7 +661,9 @@ html.pf-transferring:has(.pf-transfer-done) body{visibility:visible}
 .pf-gem-view>b::before,.pf-gem-view>b::after {content:'';height:1px;flex:1;background:linear-gradient(90deg,transparent,#ffcf6c77)}
 .pf-gem-view>b::after {transform:rotate(180deg)}
 .pf-gem-confirm {
-  position:fixed;inset:0;margin:auto;width:min(348px,calc(100vw - 32px));max-height:calc(100dvh - 28px);
+  position:fixed;inset:var(--screen-insets);margin:auto;
+  width:min(348px,100vw - 32px - var(--screen-left) - var(--screen-right));
+  max-height:calc(100dvh - 28px - var(--screen-top) - var(--screen-bottom));
   overflow:auto;overscroll-behavior:contain;padding:0;border-radius:24px;color:#fff;background:#13122b;
   border:1px solid #ffdc98;box-shadow:0 24px 90px #000a;font:15px/1.4 system-ui,sans-serif;
 }

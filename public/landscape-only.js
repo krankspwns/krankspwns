@@ -19,10 +19,10 @@
       <div class="turn-demo" aria-hidden="true">
         <svg viewBox="0 0 240 180" fill="none">
           <g stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="5">
-            <path d="M38 58Q58 9 119 10M106 1l14 9-13 11" transform="translate(0 4)"/>
-            <path d="M38 58Q58 9 119 10M106 1l14 9-13 11" transform="rotate(180 120 90) translate(0 4)"/>
+            <path d="M22 60Q36 10 108 10M96 2l13 8-13 10" transform="translate(0 4)"/>
+            <path d="M22 60Q36 10 108 10M96 2l13 8-13 10" transform="rotate(180 120 90) translate(0 4)"/>
           </g>
-          <path fill="currentColor" d="M184 12q1 13 12 14-11 1-12 14-1-13-12-14 11-1 12-14M59 142q1 10 10 11-9 1-10 11-1-10-10-11 9-1 10-11M206 40l3 5-3 5-3-5zM35 126l3 5-3 5-3-5z"/>
+          <path fill="currentColor" d="M184 12q1 13 12 14-11 1-12 14-1-13-12-14 11-1 12-14M59 142q1 10 10 11-9 1-10 11-1-10-10-11 9-1 10-11M211 29l3 5-3 5-3-5zM29 141l3 5-3 5-3-5z"/>
         </svg>
         <div class="turn-phone"><div class="turn-face"></div></div>
       </div>

@@ -3,6 +3,29 @@
 // only needs to load this one script.
 (() => {
   'use strict';
+  // Safari can reserve the same space on both sides of a notched iPhone.
+  // Only reclaim the clear side away from the corners. Other devices use
+  // the reported edges as-is, including asymmetric Android display cutouts.
+  if (/iPhone/i.test(navigator.userAgent)) {
+    const root = document.documentElement;
+    const probe = document.createElement('div');
+    probe.setAttribute('aria-hidden', 'true');
+    probe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;top:0;left:0;width:var(--screen-left);height:var(--screen-right)';
+    document.body.append(probe);
+    function updateCutout() {
+      const angle = screen.orientation?.angle ?? window.orientation;
+      const symmetric = innerWidth > innerHeight && probe.offsetWidth >= 40 && probe.offsetWidth === probe.offsetHeight;
+      const side = angle === 90 ? 'left' : angle === 270 || angle === -90 ? 'right' : '';
+      if (symmetric && side) root.dataset.cutout = side;
+      else delete root.dataset.cutout;
+    }
+    updateCutout();
+    // Insets can arrive after the WebView rotates. A half turn can also
+    // change the angle without changing either viewport dimension.
+    if (window.ResizeObserver) new ResizeObserver(updateCutout).observe(probe);
+    screen.orientation?.addEventListener('change', updateCutout);
+    for (const event of ['orientationchange','resize','pageshow']) window.addEventListener(event, updateCutout);
+  }
   const API = '/api/platform';
   const GAME_API = /^\/api\/(bridge|hot-joker|grand-con|grand-heist)$/;
   const PAGE = { '/bridge.html': 'bridge', '/hot-joker.html': 'hot-joker', '/grand-con.html': 'grand-con', '/grand-heist.html':'grand-heist', '/last-train.html': 'last-train', '/reckoning.html':'reckoning' }[location.pathname] || 'arcade';
