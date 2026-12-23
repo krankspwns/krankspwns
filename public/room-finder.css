@@ -21,13 +21,24 @@ dialog.rd-dialog {
 }
 dialog.rd-dialog[open] {display:flex;flex-direction:column;gap:10px}
 dialog.rd-dialog::backdrop {background:#030815cd}
-.rd-dialog .rd-head,.rd-dialog .rd-form {display:flex;align-items:center;gap:8px;flex:none}
+.rd-dialog .rd-head {display:flex;align-items:center;gap:8px;flex:none}
 .rd-head strong {font-size:20px;margin-right:auto}
 dialog.rd-dialog .rd-head button {width:42px;min-height:42px;padding:0;border-radius:50%;font-size:23px}
 .rd-dialog .rd-feedback,.rd-dialog p {font-size:14px;color:#cad7ec;margin:0}
 .rd-dialog .rd-feedback:empty,.rd-dialog .rd-rows:empty {display:none}
 .rd-dialog .rd-rows {display:grid;gap:7px;overflow:auto;min-height:56px;overscroll-behavior:contain}
-.rd-dialog .rd-form input {flex:1;min-width:0;width:100%;font-size:16px;color:white;background:#081427;border:1px solid #aabedd77;padding:11px;border-radius:12px}
+dialog.rd-password[open] {padding:16px 18px 20px;gap:12px}
+.rd-password .rd-form {
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(130px,35%);gap:14px;
+  align-items:center;margin:0;flex:none
+}
+.rd-password .rd-form input {box-sizing:border-box;height:46px;min-width:0;width:100%;font-size:16px;color:white;background:#081427;border:1px solid #aabedd77;padding:11px;border-radius:12px}
+.rd-password .rd-form input:focus {outline:2px solid #f8d48c;outline-offset:2px}
+.rd-password .rd-form button:disabled {filter:saturate(.35);opacity:.65;cursor:default}
+.rd-password .rd-feedback {color:#ffdaa0}
+@media (max-width:420px) {
+  .rd-password .rd-form {grid-template-columns:1fr}
+}
 .rd-dialog .rd-form input::placeholder {color:#afc2d9}
 @media (orientation:landscape) and (max-height:520px){
   .landing .hero .turn-name {font-size:clamp(28px,4.6vw,44px)}
@@ -68,8 +79,13 @@ dialog.rd-dialog .rd-head button {width:42px;min-height:42px;padding:0;border-ra
   width:26px;height:26px;flex:none;filter:drop-shadow(0 2px 1px #26124488)
 }
 .landing .rd-create button {font-size:clamp(12px,4.2cqw,16px);gap:5px;min-height:48px}
-.landing .rd-create button.rd-open {--topcoat:#20b69d;--base:#08666d;--rim:#86f8dc;--edge:#064044}
-.landing .rd-create button.rd-private {--topcoat:#9c73ea;--base:#56339b;--rim:#e0caff;--edge:#36235c}
+.landing .rd-create button.rd-open,dialog.rd-password .rd-form button.rd-main {
+  --topcoat:#ffedb9;--base:#d9a550;--rim:#fff0bc;--edge:#865422;
+  color:#322010;text-shadow:0 1px #fff6
+}
+.landing .rd-create button.rd-private {
+  --topcoat:#364b6e;--base:#17243c;--rim:#cfa76a;--edge:#0b1323;color:#ffe5ab
+}
 .landing :is(.rd-tools,.rd-create) button:hover {filter:brightness(1.1)}
 .landing :is(.rd-tools,.rd-create) button:active {transform:translateY(2px)}
 dialog.rd-dialog .rd-rows {grid-auto-rows:max-content}
@@ -102,4 +118,10 @@ dialog.rd-dialog button.rd-main {min-height:43px;font-size:15px}
 @container (max-width:295px) {
   .landing .rd-create button {gap:3px;padding-inline:2px;font-size:11px}
   .landing .rd-create button svg {width:16px;height:16px}
+}
+
+@media (orientation:landscape) and (max-height:360px) {
+  dialog.rd-password[open] {padding:10px 16px 15px;gap:9px}
+  .rd-password .rd-head strong {font-size:18px}
+  .rd-password .rd-hint {font-size:13px}
 }

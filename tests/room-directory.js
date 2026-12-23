@@ -13,7 +13,9 @@ async function run(){
       const list=async()=>{const result=await call(handler,null,{rooms:'1'});assert.equal(result.s,200);return result.j.rooms;};
       assert.deepEqual(await list(),[]);
       assert.equal((await post('create',{name:'Bob',privateRoom:true})).s,400);
-      const password='my-secret-ticket';
+      for(const password of ['123','12345678901','    '])
+        assert.equal((await post('create',{name:'Bob',privateRoom:true,password})).s,400);
+      const password=game==='game'?'1234':'1234567890';
       const {j:host,s}=await post('create',{name:'Bob',privateRoom:true,password});
       assert.equal(s,200);
       const code=host.code;

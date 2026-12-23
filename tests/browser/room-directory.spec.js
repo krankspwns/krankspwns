@@ -2,7 +2,7 @@ const {test,expect}=require('@playwright/test');
 for (const train of [false,true]) test((train?'Last Train':'Crown Clash')+' room finder and private entry',async({page},info)=>{
   const api=train?'/api/last-train':'/api/game',url=train?'/last-train.html':'/reckoning.html';
   const name=train?'#lt-name':'#player-name',inRoom=train?'.room-code':'.bigcode';
-  const password='a private test';
+  const password=train?'1234567890':'1234';
   const open=async nick=>{
     await page.goto(url);
     await expect(page.locator('.landing .turn-name')).toHaveText(train?'Last Train':'Crown Clash');
@@ -13,7 +13,14 @@ for (const train of [false,true]) test((train?'Last Train':'Crown Clash')+' room
   await open('Host');
   await page.screenshot({path:info.outputPath('landing.png')});
   await page.locator('.rd-private').click();
-  await page.locator('.rd-form input').fill(password);
+  const field=page.locator('.rd-form input');
+  await expect(field).toHaveAttribute('maxlength','10');
+  await expect(page.locator('.rd-hint')).toContainText('4–10');
+  await field.fill('123');
+  await expect(page.locator('.rd-form button')).toBeDisabled();
+  await field.fill(password);
+  await expect(page.locator('.rd-form button')).toBeEnabled();
+  expect((await field.boundingBox()).width).toBeGreaterThan(180);
   await page.locator('.rd-form button').click();
   await expect(page.locator(inRoom)).toHaveText(/^[A-Z]{4}$/);
   const code=await page.locator(inRoom).textContent();
@@ -32,7 +39,8 @@ for (const train of [false,true]) test((train?'Last Train':'Crown Clash')+' room
   await expect(row.locator('.rd-details strong')).toHaveText('Host');
   await expect(row.locator('.standing canvas')).toBeVisible();
   await row.click();
-  await page.locator('.rd-form input').fill('wrong');
+  expect((await field.boundingBox()).width).toBeGreaterThan(180);
+  await field.fill('wrong');
   await page.locator('.rd-form button').click();
   await expect(page.locator('.rd-feedback')).toContainText('Incorrect');
   await page.locator('.rd-form input').fill(password);

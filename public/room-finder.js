@@ -47,21 +47,32 @@
   }
   function locked(create,code,submit) {
     const {d,status}=modal(create?tr('Create private room','创建私人房间','建立私人房間'):privateRoom()+' · '+code);
+    d.classList.add('rd-password');
     const form=node('form','rd-form');
     const input=node('input','');
-    Object.assign(input,{type:'password',minLength:4,maxLength:64,required:true,autocomplete:'off',placeholder:password()});
+    Object.assign(input,{type:'password',minLength:4,maxLength:create?10:64,required:true,autocomplete:'off',placeholder:password()});
     input.setAttribute('aria-label',password());
     const go=node('button','rd-main',create?tr('Create room','创建房间','建立房間'):tr('Join room','加入房间','加入房間'));
     form.append(input,go);
-    d.append(node('p','',create?tr('Listed with a lock. Share the password separately. Use 4–64 characters.','房间将显示锁标志。请另行分享 4–64 位密码。','房間將顯示鎖標誌。請另行分享 4–64 位密碼。'):tr('Enter the password from the host.','请输入房主提供的密码。','請輸入房主提供的密碼。')),form);
+    const hint=node('p','rd-hint',create?
+      tr('Set a 4–10 character password. Share it with your guests.','设置 4–10 位密码，并分享给好友。','設定 4–10 位密碼，並分享給好友。'):
+      tr('Enter the password from the host.','请输入房主提供的密码。','請輸入房主提供的密碼。'));
+    d.append(hint,form,status);
+    function validate(){
+      go.disabled=input.value.trim().length<4 || input.value.length>input.maxLength;
+    }
+    input.oninput=()=>{status.textContent='';validate();};
+    validate();
     form.onsubmit=async e=>{
       e.preventDefault();
       if(go.disabled)return;
       go.disabled=true;
+      input.readOnly=true;
       status.textContent=tr('Connecting…','连接中…','連線中…');
       const error=await submit(input.value);
       if(!error)return d.close();
-      go.disabled=false;
+      input.readOnly=false;
+      validate();
       status.textContent=error.status===403?tr('Incorrect room password.','房间密码错误。','房間密碼錯誤。'):error.message;
       input.select();
     };
