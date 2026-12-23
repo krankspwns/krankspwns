@@ -235,7 +235,7 @@
       e.preventDefault();
       if(!make.disabled && requireName())join('create',draft===null?{}:{privateRoom:true,password:draft});
     };
-    bar.append(make,toggle,field);
+    bar.append(toggle,make,field);
     update();
     return bar;
   }

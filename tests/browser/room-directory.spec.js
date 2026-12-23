@@ -14,6 +14,8 @@ for (const train of [false,true]) test((train?'Last Train':'Crown Clash')+' room
   await page.screenshot({path:info.outputPath('landing.png')});
   const toggle=page.locator('.rd-lock'),secret=page.locator('.rd-secret'),make=page.locator('.rd-open');
   await expect(toggle).toHaveAttribute('aria-pressed','false');
+  const lockBox=await toggle.boundingBox();
+  expect(lockBox.x+lockBox.width).toBeLessThanOrEqual((await make.boundingBox()).x);
   await expect(secret).toBeHidden();
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-pressed','true');
