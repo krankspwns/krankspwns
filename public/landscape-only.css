@@ -29,17 +29,24 @@ html:has(#rotate-game[open]) {overflow:hidden;overscroll-behavior:none}
 }
 #rotate-game .turn-content {
   position:relative;display:flex;flex-direction:column;align-items:center;
-  padding:0 12px calc(clamp(22px,8vh,82px) + env(safe-area-inset-bottom))
+  padding:0 12px calc(clamp(50px,13vh,165px) + env(safe-area-inset-bottom))
 }
 #rotate-game .turn-name {
-  display:flex;align-items:center;gap:14px;color:#ffdb91;text-shadow:0 2px 6px #090617,0 1px 3px #000;
-  font:700 clamp(17px,5.4vw,26px)/1.25 Georgia,serif;letter-spacing:.13em;text-transform:uppercase
+  font:400 min(11.8vw,6.5vh,64px)/1.14 'Lilita One',system-ui,sans-serif;
+  text-transform:uppercase;letter-spacing:-.025em;white-space:nowrap;
+  transform:skewX(-6deg);
+  filter:drop-shadow(0 3px 0 #522143) drop-shadow(0 4px 5px #090313c9)
 }
-#rotate-game .turn-name::before,#rotate-game .turn-name::after {
-  content:'';width:min(13vw,70px);height:9px;background:linear-gradient(90deg,transparent,#ffd582);
-  clip-path:polygon(0 44%,80% 44%,90% 0,100% 50%,90% 100%,80% 56%,0 56%)
+#rotate-game[data-game=train] .turn-name {filter:drop-shadow(0 3px 0 #1b3657) drop-shadow(0 4px 5px #040a19)}
+#rotate-game .turn-name span {
+  background:linear-gradient(#fff 30%,#e2ebff 54%,#b0c9f3 90%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  -webkit-text-stroke:1px #fff9
 }
-#rotate-game .turn-name::after {transform:scaleX(-1)}
+#rotate-game .turn-name span+span {
+  background-image:linear-gradient(#fffbce 14%,#ffd66a 48%,#ffa930 78%,#ffce4b);
+  -webkit-text-stroke-color:#ffed9dc9
+}
 #rotate-game .turn-demo {
   position:relative;display:grid;place-items:center;width:min(73vw,33vh,300px);aspect-ratio:4/3;
   margin:clamp(12px,3vh,32px) auto clamp(10px,2.5vh,26px);color:#ffda82;
@@ -70,12 +77,11 @@ html:has(#rotate-game[open]) {overflow:hidden;overscroll-behavior:none}
 #rotate-game h1::before,#rotate-game h1::after {display:none}
 #rotate-game p {margin:9px 0 0;color:#d6d9ef;font:500 clamp(14px,4vw,17px)/1.4 system-ui,sans-serif}
 #rotate-game a {
-  display:flex;align-items:center;justify-content:center;gap:12px;margin-top:clamp(18px,4vh,40px);
-  padding:0 26px;min-height:46px;color:white;font-weight:750;text-decoration:none;border-radius:14px;
-  background:linear-gradient(#ffffff42,#ffffff08 45%,#07153222 50%,#08082455),var(--tint);
-  border:1px solid #c4ddff80;text-shadow:0 1px 2px #030d26;
-  box-shadow:inset 0 1px #fff6,inset 0 -3px #050d263d,0 4px 12px #030a1899
+  position:absolute;z-index:1;top:calc(14px + env(safe-area-inset-top));left:calc(14px + env(safe-area-inset-left));
+  display:grid;place-items:center;box-sizing:border-box;width:46px;height:46px;
+  border-radius:50%;border:1px solid #ffe3a7ad;color:#fff1c8;background:#0a1025d9;
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  box-shadow:inset 0 1px 0 #ffffff35,0 3px 10px #03061870
 }
-#rotate-game a::before {content:'';width:8px;height:8px;border:solid currentColor;border-width:0 0 2px 2px;transform:rotate(45deg)}
-#rotate-game a:active {transform:translateY(2px)}
+#rotate-game a:active {transform:scale(.93);background:#273456}
 #rotate-game a:focus-visible {outline:2px solid #ffda82;outline-offset:4px}

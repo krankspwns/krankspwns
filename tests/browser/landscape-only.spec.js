@@ -31,7 +31,8 @@ for (const [game,field] of [['reckoning','#player-name'],['last-train','#lt-name
       expect(bounds.width).toBeGreaterThan(bounds.height);
       await page.screenshot({path:info.outputPath('rotate.png')});
       await page.setViewportSize({width:320,height:568});
-      await expect(gate.getByRole('link')).toBeInViewport({ratio:.99});
+      await expect(gate.getByRole('link',{name:'Back to games'})).toBeInViewport({ratio:.99});
+      await expect(gate.locator('.turn-name')).toBeInViewport({ratio:.99});
       await page.screenshot({path:info.outputPath('compact.png')});
       await page.setViewportSize(wide);
       await expect(gate).toHaveCount(0);

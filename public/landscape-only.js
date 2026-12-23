@@ -9,8 +9,13 @@
   prompt.dataset.game = train ? 'train' : 'crown';
   prompt.innerHTML = `
     <div class="turn-scene" aria-hidden="true"></div>
+    <a href="/?games=1">
+      <svg width="25" height="25" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M11 5 4 12l7 7M5 12h15" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </a>
     <div class="turn-content">
-      <div class="turn-name">${train ? 'Last Train' : 'Crown Clash'}</div>
+      <div class="turn-name"><span>${train ? 'Last' : 'Crown'}</span> <span>${train ? 'Train' : 'Clash'}</span></div>
       <div class="turn-demo" aria-hidden="true">
         <svg viewBox="0 0 240 180" fill="none">
           <g stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="5">
@@ -22,7 +27,6 @@
         <div class="turn-phone"><div class="turn-face"></div></div>
       </div>
       <h1 id="rotate-title" tabindex="-1" autofocus></h1><p id="rotate-help"></p>
-      <a href="/?games=1"></a>
     </div>`;
   prompt.addEventListener('cancel', event => event.preventDefault());
   const game = document.getElementById(train ? 'lt-app' : 'app');
@@ -66,7 +70,7 @@
       : ['Rotate to landscape', 'Still upright? Turn off rotation lock.', 'Back to games'];
     prompt.querySelector('h1').textContent = title;
     prompt.querySelector('p').textContent = help;
-    prompt.querySelector('a').textContent = back;
+    prompt.querySelector('a').setAttribute('aria-label', back);
     document.body.append(prompt);
     prompt.showModal();
     updateAvatar();
