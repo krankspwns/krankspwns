@@ -1,3 +1,4 @@
+const directory = require('../lib/room-directory');
 const admission = require('../lib/room-admission');
 // Single serverless endpoint for the whole game.
 // State lives in Redis (Upstash, via Vercel Marketplace) so every serverless
@@ -798,6 +799,7 @@ function applyReadyLayout(player, layout) {
   player.hand = [];
 }
 
+const lobbies = directory.directory('reckoning', REDIS_URL && redis, mem);
 async function handle(action, b, query, ctx = {}) {
   if (action === 'create') {
     need(!(await strike(ctx.ip, 'c', 20, 600)), 429, 'Too many new rooms. Try again in a few minutes.');
@@ -809,9 +811,10 @@ async function handle(action, b, query, ctx = {}) {
     const host = { id: crypto.randomUUID(), name, avatar: pickAvatar(b.avatar), hand: [], board: Array(SLOTS).fill(null), ready: false };
     const tok = issueToken(host);
     const room = { code, hostId: host.id, phase: 'lobby', round: 0, players: [host], version: 0, wpv: 2 };
+    Object.assign(room, await directory.access(b));
     await linkAccount(room, host, ctx.uid);
     await saveRoom(room);
-    await touchPresence(code, host.id);
+    await Promise.all([touchPresence(code, host.id), lobbies.announce(room)]);
     return { ...(await viewFor(room, host.id)), tok };
   }
 
@@ -842,6 +845,7 @@ async function handle(action, b, query, ctx = {}) {
     need(name, 400, 'Enter a name');
     const retry = admission.replay('reckoning', room, { ...b, code }, name);
     if (retry) return { ...(await viewFor(room, retry.p.id)), tok: retry.tok };
+    await directory.check(room,b);
     // Account ownership restores its seat; guests prove ownership with a private code.
     const owned = ctx.uid && room.players.find(p=>!p.bot&&acctOf(room,p.id)===ctx.uid);
     const same = owned || room.players.find((p) => !p.bot && p.name.toLowerCase() === name.toLowerCase());
@@ -899,6 +903,11 @@ async function handle(action, b, query, ctx = {}) {
     me = room.players.find((p) => p.id === pid);
   }
   need(me && tokenOk(me, ctx.tok), 404, 'You are not in this room');
+  if (action === 'advertise') {
+    need(room.hostId === pid, 403, 'Only the host can refresh a listing.');
+    await lobbies.announce(room);
+    return {ok:true};
+  }
   const accountId = acctOf(room, pid);
   // Use the grant-checked snapshot for inventory too. The equip write rechecks the epoch atomically.
   const user = accountId && (action === 'avatar'
@@ -1295,6 +1304,7 @@ module.exports = async (req, res) => {
     const ip = clientIp(req);
     if (ip) need(!memStrike('all' + ip, 1500, 60000), 429, 'Slow down a little.');
     const query = req.query || Object.fromEntries(new URL(req.url, 'http://x').searchParams);
+    if (req.method === 'GET' && query.rooms === '1') return res.status(200).json(await lobbies.list());
     let body = req.body;
     if (typeof body === 'string') { need(body.length <= 8000, 413, 'Too much data'); try { body = body ? JSON.parse(body) : {}; } catch { throw new HttpError(400, 'Bad request'); } }
     body = body && typeof body === 'object' && !Array.isArray(body) ? body : {};

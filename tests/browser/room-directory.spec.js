@@ -1,0 +1,54 @@
+const {test,expect}=require('@playwright/test');
+for (const train of [false,true]) test((train?'Last Train':'Crown Clash')+' room finder and private entry',async({page,request},info)=>{
+  const api=train?'/api/last-train':'/api/game',url=train?'/last-train.html':'/reckoning.html';
+  const name=train?'#lt-name':'#player-name',inRoom=train?'.room-code':'.bigcode';
+  const password='a private test';
+  const open=async nick=>{
+    await page.goto(url);
+    await expect(page.locator('.landing .turn-name')).toHaveText(train?'Last Train':'Crown Clash');
+    await page.locator(name).fill(nick);
+  };
+  const reset=async()=>{await page.evaluate(()=>{localStorage.clear();sessionStorage.clear();});};
+  await page.setViewportSize({width:844,height:390});
+  await open('Host');
+  await page.screenshot({path:info.outputPath('landing.png')});
+  await page.locator('.rd-private').click();
+  await page.locator('.rd-form input').fill(password);
+  await page.locator('.rd-form button').click();
+  await expect(page.locator(inRoom)).toHaveText(/^[A-Z]{4}$/);
+  const code=await page.locator(inRoom).textContent();
+  // Other browser suites can share the same dev server.
+  const allowed=new Set([code]);
+  await page.route('**'+api+'?rooms=1',async route=>{
+    const response=await route.fetch();
+    const json=await response.json();
+    await route.fulfill({response,json:{rooms:json.rooms.filter(r=>allowed.has(r.code))}});
+  });
+  await reset();
+  await open('Friend');
+  await page.locator('.rd-browse').click();
+  const row=page.locator('.rd-row').filter({hasText:code});
+  await expect(row).toContainText('1 / 12');
+  await row.click();
+  await page.locator('.rd-form input').fill('wrong');
+  await page.locator('.rd-form button').click();
+  await expect(page.locator('.rd-feedback')).toContainText('Incorrect');
+  await page.locator('.rd-form input').fill(password);
+  await page.locator('.rd-form button').click();
+  await expect(page.locator(inRoom)).toHaveText(code);
+  await reset();
+  await open('By code');
+  await page.locator(train?'#lt-code':'#room-code').fill(code);
+  await page.locator(train?'.join-go':'.joinbtn').click();
+  await expect(page.locator('.rd-form input')).toBeVisible();
+  await page.locator('.rd-close').click();
+  const response=await request.post(api,{data:{name:'Public',action:'create',requestId:crypto.randomUUID()}});
+  const room=await response.json();
+  allowed.add(room.code);
+  await page.locator('.rd-browse').click();
+  await expect(row).toContainText('2 / 12');
+  await page.screenshot({path:info.outputPath('directory.png')});
+  await page.locator('.rd-close').click();
+  await page.locator('.rd-tools .rd-main').click();
+  await expect(page.locator(inRoom)).toHaveText(room.code);
+});

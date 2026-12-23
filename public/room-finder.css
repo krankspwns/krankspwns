@@ -1,0 +1,73 @@
+.landing .hero .turn-name,.landing .intro .turn-name {
+  font-family:'Lilita One',system-ui,sans-serif;font-weight:400;letter-spacing:-.025em;
+  font-size:clamp(32px,5vw,66px);margin:7px 0 14px;line-height:1.1
+}
+.landing .rd-tools {
+  display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 15px;
+  width:100%;position:relative;z-index:1
+}
+.landing .rd-tools button,dialog.rd-dialog button {
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  font:700 14px/1.2 Inter,system-ui,sans-serif;text-transform:none;letter-spacing:0;
+  width:auto;min-height:44px;min-width:0;padding:10px 14px;margin:0;border-radius:13px;
+  color:#edf5ff;border:1px solid #96bbe278;background:linear-gradient(160deg,#344968,#182438);
+  box-shadow:inset 0 1px #ffffff29,0 4px 10px #060d1d47;cursor:pointer;touch-action:manipulation
+}
+.landing .rd-tools button svg,dialog.rd-dialog button svg {flex:none;color:#a4d9ff}
+.landing .rd-tools button.rd-main,dialog.rd-dialog button.rd-main {
+  background:linear-gradient(155deg,#4e92da,#274888);border-color:#acceff;color:white
+}
+.landing .rd-tools .rd-main svg,dialog.rd-dialog .rd-main svg,.landing .rd-tools .rd-private svg {color:#ffdd94}
+.landing .rd-tools button.rd-private {border-color:#ffd99470;background:linear-gradient(150deg,#49384a,#241c30);color:#ffeac7}
+.landing .rd-tools button:active,dialog.rd-dialog button:active {transform:scale(.97)}
+dialog.rd-dialog {
+  position:fixed;inset:var(--screen-insets);margin:auto;box-sizing:border-box;
+  width:min(480px,100vw - var(--screen-left) - var(--screen-right) - 24px);
+  max-width:none;max-height:calc(100dvh - var(--screen-top) - var(--screen-bottom) - 20px);
+  padding:16px;border:1px solid #d9b881aa;border-radius:22px;overflow:auto;
+  color:#fff3dc;background:radial-gradient(ellipse at top left,#30415c,transparent 75%),#0e1729;
+  box-shadow:0 18px 80px #0009;font:500 15px/1.45 Inter,system-ui,sans-serif;text-align:left
+}
+dialog.rd-dialog[open] {display:flex;flex-direction:column;gap:10px}
+dialog.rd-dialog::backdrop {background:#030815cd}
+.rd-dialog .rd-head,.rd-dialog .rd-form {display:flex;align-items:center;gap:8px;flex:none}
+.rd-head strong {font-size:20px;margin-right:auto}
+dialog.rd-dialog .rd-head button {width:42px;min-height:42px;padding:0;border-radius:50%;font-size:23px}
+.rd-dialog .rd-feedback,.rd-dialog p {font-size:14px;color:#cad7ec;margin:0}
+.rd-dialog .rd-feedback:empty,.rd-dialog .rd-rows:empty {display:none}
+.rd-dialog .rd-rows {display:grid;gap:7px;overflow:auto;min-height:56px;overscroll-behavior:contain}
+dialog.rd-dialog .rd-row {display:grid;grid-template-columns:auto auto 1fr auto auto;text-align:left;gap:10px;font-size:18px;letter-spacing:1px;min-height:52px}
+.rd-dialog .rd-row small,.rd-dialog .rd-row b {font:600 13px/1.2 system-ui;letter-spacing:0;color:#c4d5ee}
+.rd-dialog .rd-row b {color:#ffe0a3;font-variant-numeric:tabular-nums}
+.rd-dialog .rd-form input {flex:1;min-width:0;width:100%;font-size:16px;color:white;background:#081427;border:1px solid #aabedd77;padding:11px;border-radius:12px}
+.rd-dialog .rd-form input::placeholder {color:#afc2d9}
+@media (orientation:landscape) and (max-height:520px){
+  .landing .rd-tools {gap:6px;margin-bottom:6px}
+  .landing .rd-tools button {min-height:40px;font-size:12px;padding:7px 9px;gap:4px}
+  .landing .rd-tools button svg {width:15px}
+  .landing .hero .turn-name {font-size:clamp(28px,4.6vw,44px)}
+  .landing .intro .turn-name {margin-bottom:6px}
+  #app .landing {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+  #app .landing .hero {display:block;min-width:0}
+  #app .landing .joincard {margin:0;order:1;min-width:0}
+  #app .landing .hero :is(.chips,.fan) {display:none}
+  #app .landing .joincard {padding:10px 12px;gap:6px}
+  #app .landing .joincard .big {padding:10px 7px;font-size:14px}
+  #app .landing .joincard .namerow input {min-width:0}
+}
+@media (max-height:355px) and (orientation:landscape){
+  #app .landing .hero p,.lt-mobile .landing .intro .eyebrow {display:none}
+  .landing .rd-tools button {padding:7px;font-size:12px}
+}
+.landing .rd-public {
+  display:inline-block;margin-inline-start:7px;padding:3px 6px;border-radius:6px;
+  color:#ffe9b5;background:#492f17;font:700 11px/1.15 system-ui;vertical-align:middle;letter-spacing:0
+}
+.landing .rd-tools {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-width:360px}
+.landing .rd-tools .rd-private {grid-column:1/-1}
+@media (max-width:720px) {
+  .landing .rd-tools button {padding-inline:3px}
+  .landing .rd-tools button svg {display:none}
+  .landing .rd-tools .rd-private svg {display:block}
+  .lt-mobile #lt-app .landing .entrance .cta-icon {display:none}
+}

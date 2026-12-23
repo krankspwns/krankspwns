@@ -149,9 +149,9 @@ function renderLobby() {
   const joinBtn = el('button', { class: 'ghost big joinbtn' + (formCode ? ' ready' : ''), onclick: () => go('join') }, t('join'));
   const code = el('input', { id: 'room-code', 'aria-label': t('roomCode'), class: 'codein', placeholder: 'ABCD', maxLength: 4, value: formCode, oninput: (e) => { formCode = e.target.value; joinBtn.classList.toggle('ready', formCode.trim().length > 0); } });
   const remember = () => { try { localStorage.setItem('sct-name', formName); } catch {} };
-  const go = (action, code = formCode) => {
+  const go = (action, code = formCode, extra = {}) => {
     remember();
-    enter(action, { name: formName, code, avatar: window.Platform?.account()?.eq?.av || formAvatar, recoveryCode: formRecovery });
+    return enter(action, { name: formName, code, avatar: window.Platform?.account()?.eq?.av || formAvatar, recoveryCode: extra.fromList ? '' : formRecovery, ...extra });
   };
 
   const fan = el('div', { class: 'fan' });
@@ -164,7 +164,8 @@ function renderLobby() {
 
   const hero = el('div', { class: 'hero' },
     el('div', { class: 'kicker' }, t('kicker')),
-    el('h2', {}, t('h2a'), el('em', {}, t('h2b'))),
+    RoomFinder.title(t('title')),
+    RoomFinder.controls((action,extra)=>go(action,extra.code || '',extra)),
     el('p', {}, t('heroP')),
     el('div', { class: 'chips' },
       el('span', { class: 'chip' }, icon('users', 16), t('chip1')),
@@ -187,7 +188,7 @@ function renderLobby() {
     : el('div', { class: 'panel joincard fx-in' },
     el('h3', {}, t('takeSeat')),
     el('label', {}, t('yourName')), name,
-    el('button', { class: 'big', onclick: () => go('create') }, t('create')),
+    RoomFinder.publicButton(el('button', { class: 'big', onclick: () => go('create') }, t('create'))),
     el('div', { class: 'or' }, t('orJoin')),
     el('label', {}, t('roomCode')),
     el('div', { class: 'row' }, el('div', { class: 'grow' }, code), joinBtn),
@@ -220,7 +221,14 @@ async function enter(action, body) {
     inviteCode = ''; leftOld = false; formRecovery = '';
     session = { code: st.code, pid: st.meId, tok: st.tok, recoveryCode: st.recoveryCode };   // the token is this seat's secret: the id alone proves nothing
     save(); startPolling();
-  } catch (e) { err = e.message; }
+  } catch (e) {
+    entering = false;
+    const ask = action === 'join' && !body.password && e.status === 403 && e.message === 'Room password required.';
+    if (!ask && !body.fromList && !body.password) err = e.message;
+    render();
+    if (ask) RoomFinder.locked(false,body.code,password=>enter(action,{...body,password}));
+    return e;
+  }
   entering = false;
   render();
 }

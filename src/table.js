@@ -403,6 +403,7 @@ function syncHallFraming() {
 }
 
 function render() {
+  RoomFinder.sync(st,session);
   const reveals = captureRevealAnimations(app);
   const focus = focusSnapshot(app);
   if (!st || st.phase !== 'dealt' || st.players.find((p) => p.id === st.meId)?.ready) keyboardPick = null;

@@ -232,13 +232,18 @@
     })();
     return polling;
   }
-  async function enter(action) {
+  async function enter(action,extra={}) {
     if (busy) return; busy = true; error = ''; render();
     try {
-      const data = await request(action, { name: name.trim(), code: code.trim().toUpperCase(), recoveryCode: recovery.trim() }, null);
+      const data = await request(action, { name: name.trim(), code: code.trim().toUpperCase(), recoveryCode: extra.fromList ? '' : recovery.trim(), ...extra }, null);
       seat = { code: data.code, pid: data.meId, tok: data.tok }; save('lt-seat', seat); save('lt-name', name.trim()); lastGame();
       showCard = false; adopt(data); connected = true; schedule();
-    } catch (e) { error = e.name === 'AbortError' ? 'No reply. Check your internet and try again.' : e.message; }
+    } catch (e) {
+      if (action==='join' && !extra.password && e.status===403 && e.message==='Room password required.')
+        RoomFinder.locked(false,code,password=>enter(action,{password}));
+      else if (!extra.fromList && !extra.password) error = e.name === 'AbortError' ? 'No reply. Check your internet and try again.' : e.message;
+      return e;
+    }
     finally { busy = false; render(); }
   }
   async function send(action, extra = {}) {
@@ -535,8 +540,8 @@
     return el('header', { class: 'lt-header in-room' }, top, title, card, unsaved);
   }
   function landing() {
-    return el('div', { class: 'landing' }, el('section', { class: 'intro' }, txt('span', 'eyebrow', 'EVERY CABIN HIDES A SECRET.'), train(), el('h1', {}, 'All aboard.', el('br'), el('em', {}, 'Trust no easy story.')), txt('p', 'muted', 'A secret role. A private cabin. A train full of suspects. Use your power at night, then meet to talk and vote.'), el('div', { class: 'chips' }, txt('span', '', '5–12 friends'), txt('span', '', 'Secret teams'), txt('span', '', 'Night powers'))),
-      el('section', { class: 'panel entrance' }, txt('span', 'eyebrow', 'YOUR TICKET TO PLAY'), el('h2', {}, 'Catch the last train.'), el('label', { htmlFor: 'lt-name' }, 'Your name'), el('input', { id: 'lt-name', value: name, maxLength: 10, autocomplete: 'nickname', placeholder: 'Your name', oninput: e => name = e.target.value }), ctaButton('Create A Room', 'Host a game for friends', () => enter('create'), 'cta-create', CTA_ICONS.create), txt('div', 'or', 'or join your friends'), el('label', { htmlFor: 'lt-code' }, 'Room code'), el('form', { class: 'join-row', onsubmit: e => { e.preventDefault(); enter('join'); } }, el('input', { id: 'lt-code', class: 'code-input', maxLength: 4, value: code, placeholder: 'ABCD', autocomplete: 'off', enterkeyhint: 'go', oninput: e => code = e.target.value }), el('button', { type: 'submit', class: 'join-go', disabled: busy, 'data-focus': 'Join Room', 'aria-label': 'Join Room' }, txt('span', '', 'Join'), arrowMark('join-arrow'))), savedSeat ? btn('Return To Room ' + savedSeat.code, () => { seat = savedSeat; savedSeat = null; code = ''; syncAddress(seat.code); lastGame(); render(); poll(); }, 'secondary return-room', busy, 'return-room') : null, el('details', {'data-guest-only':'landing'}, el('summary', {}, 'Rejoin On Another Phone'), txt('p', 'muted small', 'Use the same name and your saved private code.'), el('label', { htmlFor: 'lt-recovery' }, 'Rejoin code'), el('input', { id: 'lt-recovery', value: recovery, oninput: e => recovery = e.target.value })), txt('p', 'muted small', 'Good players and bad players can both lie. Your private role tells you which side you are on.')));
+    return el('div', { class: 'landing' }, el('section', { class: 'intro' }, txt('span', 'eyebrow', 'EVERY CABIN HIDES A SECRET.'), train(), RoomFinder.title(i18n.t('Last Train')), RoomFinder.controls(enter), txt('p', 'muted', 'A secret role. A private cabin. A train full of suspects. Use your power at night, then meet to talk and vote.'), el('div', { class: 'chips' }, txt('span', '', '5–12 friends'), txt('span', '', 'Secret teams'), txt('span', '', 'Night powers'))),
+      el('section', { class: 'panel entrance' }, txt('span', 'eyebrow', 'YOUR TICKET TO PLAY'), el('h2', {}, 'Catch the last train.'), el('label', { htmlFor: 'lt-name' }, 'Your name'), el('input', { id: 'lt-name', value: name, maxLength: 10, autocomplete: 'nickname', placeholder: 'Your name', oninput: e => name = e.target.value }), RoomFinder.publicButton(ctaButton('Create A Room', 'Host a game for friends', () => enter('create'), 'cta-create', CTA_ICONS.create)), txt('div', 'or', 'or join your friends'), el('label', { htmlFor: 'lt-code' }, 'Room code'), el('form', { class: 'join-row', onsubmit: e => { e.preventDefault(); enter('join'); } }, el('input', { id: 'lt-code', class: 'code-input', maxLength: 4, value: code, placeholder: 'ABCD', autocomplete: 'off', enterkeyhint: 'go', oninput: e => code = e.target.value }), el('button', { type: 'submit', class: 'join-go', disabled: busy, 'data-focus': 'Join Room', 'aria-label': 'Join Room' }, txt('span', '', 'Join'), arrowMark('join-arrow'))), savedSeat ? btn('Return To Room ' + savedSeat.code, () => { seat = savedSeat; savedSeat = null; code = ''; syncAddress(seat.code); lastGame(); render(); poll(); }, 'secondary return-room', busy, 'return-room') : null, el('details', {'data-guest-only':'landing'}, el('summary', {}, 'Rejoin On Another Phone'), txt('p', 'muted small', 'Use the same name and your saved private code.'), el('label', { htmlFor: 'lt-recovery' }, 'Rejoin code'), el('input', { id: 'lt-recovery', value: recovery, oninput: e => recovery = e.target.value })), txt('p', 'muted small', 'Good players and bad players can both lie. Your private role tells you which side you are on.')));
   }
   function traveller(p, cls = '') {
     return el('div', { class: 'traveller ' + cls, 'aria-hidden': 'true' }, avatar(p));
@@ -2264,7 +2269,15 @@
     walk.sync({state,mode,key:fence()+':'+state.nightRole,lang:i18n.lang,calm:!motionOK,busy,error});
   }
   landscapeNight.addEventListener('change',()=>state?.phase==='lobby'?render():syncWalk());
+  // Use the app's compact ticket layout on landscape phone browsers too.
+  const compactTicket = matchMedia('(orientation: landscape) and (max-height: 520px)');
+  function syncTicket() {
+    if (!window.Platform?.mobileGames) document.body.classList.toggle('lt-mobile', !state && compactTicket.matches);
+  }
+  compactTicket.addEventListener('change',syncTicket);
   function render() {
+    syncTicket();
+    RoomFinder.sync(state,seat);
     const active = document.activeElement, focusId = active?.id, focusKey = active?.dataset.focus, cursor = active?.selectionStart;
     const detailStates = new Map([...root.querySelectorAll('details[data-details]')].map(n => [n.dataset.details, n.open]));
     if (state) {

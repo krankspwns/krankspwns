@@ -4,7 +4,7 @@
   transform:skewX(-6deg);
   filter:drop-shadow(0 3px 0 #522143) drop-shadow(0 4px 5px #090313c9)
 }
-:is(#rotate-game[data-game=train],.train-card) .turn-name {filter:drop-shadow(0 3px 0 #1b3657) drop-shadow(0 4px 5px #040a19)}
+:is(#rotate-game[data-game=train],.train-card,.landing .intro) .turn-name {filter:drop-shadow(0 3px 0 #1b3657) drop-shadow(0 4px 5px #040a19)}
 .turn-name span {
   --lettering:linear-gradient(#fff 30%,#e2ebff 54%,#b0c9f3 90%);
   display:inline-block;background-image:var(--lettering);
@@ -25,7 +25,7 @@
       turn-glint 5s linear calc(1.04s + var(--delay)) infinite both
   }
   .turn-name span+span {--offset:.65em;--tilt:5deg;--delay:.32s}
-  :is(#rotate-game[data-game=train],.train-card) .turn-name span {--arrival:turn-arrive}
+  :is(#rotate-game[data-game=train],.train-card,.landing .intro) .turn-name span {--arrival:turn-arrive}
   @keyframes turn-arrive {
     from {opacity:0;transform:translateX(-1.1em) skewX(-12deg)}
     65% {opacity:1;transform:translateX(.09em) skewX(3deg)}

@@ -1,3 +1,4 @@
+const directory = require('../lib/room-directory');
 const admission = require('../lib/room-admission');
 const crypto = require('node:crypto');
 const store = require('../lib/last-train-store');
@@ -58,7 +59,8 @@ async function commit(room) {
 const save = async (room) => { await commit(room); await store.save(room); };
 async function execute(req, body) {
   const action = req.method === 'GET' ? (body.voice ? 'voice' : 'state') : body.action;
-  need(['punch','roam','minutes','loungeChat','call','endFloor','corridor','voice', 'beginVoice', 'speakVoice', 'addBot', 'removeBot', 'switchGame', 'state', 'create', 'join', 'settings', 'shuffleRoles', 'start', 'ready', 'night', 'medicine', 'advance', 'speak', 'finishSpeech', 'whisper', 'letter', 'dismissLetters', 'vote', 'pause', 'resume', 'leave', 'emote', 'buy', 'wear', 'throw', 'suspect', 'listen', 'earnFlip', 'sharpen', 'ghostClimb', 'ghostReveal', 'lastWords', 'ghostGuess', 'restart', 'kick', 'ghostWhisper', 'bet'].includes(action), 400, 'Unknown choice. Please reload.');
+  if (req.method === 'GET' && body.rooms === '1') return store.lobbies.list();
+  need(['advertise','punch','roam','minutes','loungeChat','call','endFloor','corridor','voice', 'beginVoice', 'speakVoice', 'addBot', 'removeBot', 'switchGame', 'state', 'create', 'join', 'settings', 'shuffleRoles', 'start', 'ready', 'night', 'medicine', 'advance', 'speak', 'finishSpeech', 'whisper', 'letter', 'dismissLetters', 'vote', 'pause', 'resume', 'leave', 'emote', 'buy', 'wear', 'throw', 'suspect', 'listen', 'earnFlip', 'sharpen', 'ghostClimb', 'ghostReveal', 'lastWords', 'ghostGuess', 'restart', 'kick', 'ghostWhisper', 'bet'].includes(action), 400, 'Unknown choice. Please reload.');
   if (action === 'create') {
     const name = cleanName(body.name); need(name, 400, 'Enter your name.');
     let code;
@@ -70,7 +72,8 @@ async function execute(req, body) {
     need(code, 503, 'Please try creating the room again.');
     const { p, tok } = player(name); p.avatarIndex = crypto.randomInt(12);
     const room = { code, version: 0, hostId: p.id, phase: 'lobby', rulesVersion: 2, settings: { extra: 'brave', blocker: true, discussion: 'chat', speakSeconds: 45, autoShuffle: process.env.LAST_TRAIN_AUTO_SHUFFLE !== 'off' }, players: [p], history: [], step: 0 };
-    await link(room, p, await P.identify(req)); await save(room); return { ...view(room, p), tok };
+    Object.assign(room, await directory.access(body));
+    await link(room, p, await P.identify(req)); await save(room); await store.lobbies.announce(room); return { ...view(room, p), tok };
   }
   const code = String(body.code || '').toUpperCase(); need(/^[A-Z]{4}$/.test(code), 400, 'Enter a four-letter room code.');
   // A room that was just written can briefly read as missing from the database; look once more before saying it is gone.
@@ -92,6 +95,7 @@ async function execute(req, body) {
     const name = cleanName(body.name); need(name, 400, 'Enter your name.');
     room.observers ||= [];
     const retry=admission.replay('last-train',room,body,name,[...room.players,...room.observers]);if(retry)return {...view(room,retry.p),tok:retry.tok};
+    await directory.check(room,body);
     const uid=await P.identify(req), owned=uid && [...room.players,...room.observers].find(p=>!p.bot && room.acct?.[p.id]===uid);
     // A name carried over from a game with longer names (up to 12 characters) is matched by its first 10.
     const same = p => !p.bot && (p.name.toLowerCase() === name.toLowerCase() || Array.from(p.name).slice(0, NAME_MAX).join('').toLowerCase() === name.toLowerCase());
@@ -121,6 +125,11 @@ async function execute(req, body) {
   need(!(room.kicked || []).includes(body.pid), 410, 'The host removed you from this room.');
   const me = room.players.find(p => p.id === body.pid) || (room.observers || []).find(p => p.id === body.pid);
   need(me && body.tok && equal(me.tokenHash, hash(body.tok)), 401, 'Use your private rejoin code to return to the game.');
+  if (action==='advertise') {
+    need(me.id===room.hostId && !me.departed && !me.kicked,403,'Only the host can refresh a listing.');
+    await store.lobbies.announce(room);
+    return {ok:true};
+  }
   const fingerprint = hash(JSON.stringify([action, ...(action==='call' ? [body.op,body.session,body.peer,body.description,body.channel] : []),
     ...(action==='roam' ? [body.x,body.y,body.bump] : []), ...(action==='minutes' ? [body.minutes] : []), ...(body.openFloor===undefined ? [] : [body.openFloor]), body.match, body.round, body.step, body.power, body.targetId, body.attackId, body.doubled, body.extra, body.blocker, body.discussion, body.text, body.roles, body.letterIds, body.ids, body.to, body.events, body.observers, body.autoShuffle, body.footsteps, body.e, body.kind, body.key, body.item, body.frame, body.voiceId, body.mimeType, body.durationMs, body.word, body.aboutId, body.stake, body.quick, ...(action === 'corridor' ? [body.op,body.dir] : []),body.audioData ? hash(body.audioData) : null]));
   const receipt = (room.receipts || []).find(r => r.pid === me.id && r.id === body.requestId);
