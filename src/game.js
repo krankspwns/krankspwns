@@ -224,9 +224,9 @@ async function enter(action, body) {
   } catch (e) {
     entering = false;
     const ask = action === 'join' && !body.password && e.status === 403 && e.message === 'Room password required.';
-    if (!ask && !body.fromList && !body.password) err = e.message;
+    if (!ask && !body.fromList && (action==='create' || !body.password)) err = e.message;
     render();
-    if (ask) RoomFinder.locked(false,body.code,password=>enter(action,{...body,password}));
+    if (ask) RoomFinder.locked(body.code,password=>enter(action,{...body,password}));
     return e;
   }
   entering = false;

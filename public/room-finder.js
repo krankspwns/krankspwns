@@ -12,10 +12,6 @@
   }
   const icons={
     lock:'<rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 15v2"/>',
-    list:'<circle cx="10" cy="10" r="7" fill="#60cfff" stroke="#e7fbff"/><path d="M6 9q1-3 4-3" stroke="white"/><path d="m15 15 6 6" stroke-width="5" stroke="#ffba43"/><path d="m16 15 5 5" stroke="#fff4b3"/>',
-    bolt:'<path d="M13 2 3 14h8l-1 8 11-13h-8Z" stroke="#ffed96" fill="#ffb31b"/><path d="M13 2 3 14l10-5Z" fill="#fff8ca" stroke="none"/>',
-    globe:'<circle cx="12" cy="12" r="10" fill="#237eb9" stroke="#bcfaff"/><path d="M3 9h18M3 15h18M12 2q-9 10 0 20 9-10 0-20Z" stroke="#a4fffa" stroke-width="1.6"/>',
-    key:'<rect x="7" y="2" width="10" height="14" rx="5" stroke-width="3" stroke="#fff3cf"/><rect x="3" y="10" width="18" height="12" rx="3" fill="#ffb836" stroke="#ffe599"/><path d="M4 12h16" stroke="#fff9d3"/><path d="M12 15v4" stroke="#61354e" stroke-width="3"/>',
     refresh:'<path d="M20 5v6h-6M4 19v-6h6M20 11a8 8 0 0 0-15-3M4 13a8 8 0 0 0 15 3"/>'
   };
   function button(cls,label,fn,icon) {
@@ -45,17 +41,17 @@
     d.addEventListener('close',()=>d.remove(),{once:true});
     return {d,status,head};
   }
-  function locked(create,code,submit) {
-    const {d,status}=modal(create?tr('Create private room','创建私人房间','建立私人房間'):privateRoom()+' · '+code);
+  function locked(code,submit) {
+    const {d,status}=modal(privateRoom()+' · '+code);
     d.classList.add('rd-password');
     const form=node('form','rd-form');
     const input=node('input','');
-    Object.assign(input,{type:'password',minLength:4,maxLength:create?10:64,required:true,autocomplete:'off',placeholder:password()});
+    Object.assign(input,{type:'password',minLength:4,maxLength:64,required:true,autocomplete:'off',placeholder:password()});
     input.setAttribute('aria-label',password());
-    const go=node('button','rd-main',create?tr('Create room','创建房间','建立房間'):tr('Join room','加入房间','加入房間'));
+    const go=node('button','rd-main');
+    go.append(wordmark(tr('Join room','加入房间','加入房間')));
     form.append(input,go);
-    const hint=node('p','rd-hint',create?
-      tr('Set a 4–10 character password. Share it with your guests.','设置 4–10 位密码，并分享给好友。','設定 4–10 位密碼，並分享給好友。'):
+    const hint=node('p','rd-hint',
       tr('Enter the password from the host.','请输入房主提供的密码。','請輸入房主提供的密碼。'));
     d.append(hint,form,status);
     function validate(){
@@ -128,7 +124,7 @@
     const update=button('rd-refresh','',()=>refresh(false),'refresh');
     update.setAttribute('aria-label',tr('Refresh rooms','刷新房间','重新整理房間'));
     head.lastChild.before(update);
-    const auto=button('rd-main',quick(),()=>refresh(true),'bolt');
+    const auto=button('rd-main',wordmark(quick()),()=>refresh(true));
     d.append(rows,auto);
     const show=previews(rows,d);
     let busy=false, signature='';
@@ -143,7 +139,7 @@
       for(const room of choices){
         if(!d.open)break;
         const attempt=pass=>join('join',{code:room.code,password:pass,fromList:true,quick:fast});
-        if(room.locked){d.close();return locked(false,room.code,attempt);}
+        if(room.locked){d.close();return locked(room.code,attempt);}
         status.textContent=tr('Joining ','正在加入 ')+room.code+'…';
         error=await attempt();
         if(!error)return d.close();
@@ -198,20 +194,49 @@
   function controls(join){
     const bar=node('div','rd-tools');
     bar.dataset.noTr='';
-    bar.append(button('rd-main',quick(),()=>requireName()&&openRooms(true,join),'bolt'),
-      button('rd-browse',browse(),()=>openRooms(false,join),'list'));
+    bar.append(button('rd-main',wordmark(quick()),()=>requireName()&&openRooms(true,join)),
+      button('rd-browse',wordmark(browse()),()=>openRooms(false,join)));
     return bar;
   }
+  // Keep the draft through a landing-page rerender only. Never persist it.
+  let draft=null;
   function createButtons(join,label,busy=false){
-    const bar=node('div','rd-create');
+    const bar=node('form','rd-create');
     bar.dataset.noTr='';
-    const make=button('rd-open cta-create',tr('Create public','创建公开房间','建立公開房間'),()=>join('create',{}),'globe');
+    const make=node('button','rd-open cta-create');
+    make.type='submit';
+    make.append(wordmark(tr('Create room','创建房间','建立房間')));
     make.setAttribute('aria-label',label);
-    make.setAttribute('aria-description',tr('Public room','公开房间','公開房間'));
-    const secret=button('rd-private',tr('Create private','创建私人房间','建立私人房間'),()=>requireName()&&locked(true,'',password=>join('create',{privateRoom:true,password})),'key');
-    secret.setAttribute('aria-label',tr('Create private room','创建私人房间','建立私人房間'));
-    make.disabled=secret.disabled=busy;
-    bar.append(make,secret);
+    const field=node('input','rd-secret');
+    Object.assign(field,{id:'rd-new-password',type:'password',minLength:4,maxLength:10,
+      value:draft ?? '',autocomplete:'new-password',required:true,
+      placeholder:tr('Password (4–10 characters)','密码（4–10 位）','密碼（4–10 位）')});
+    field.setAttribute('aria-label',field.placeholder);
+    const toggle=button('rd-lock','',()=>{
+      draft=draft===null?'':null;
+      field.value='';
+      update();
+      if(draft!==null)field.focus();
+    });
+    toggle.disabled=busy;
+    toggle.setAttribute('aria-label',privateRoom());
+    toggle.setAttribute('aria-controls',field.id);
+    toggle.innerHTML='<svg aria-hidden="true" viewBox="0 0 32 34"><defs><linearGradient id="rd-metal" x2="0" y2="1"><stop stop-color="white"/><stop offset=".46" stop-color="currentColor"/><stop offset="1" stop-color="var(--shade)"/></linearGradient></defs><path class="rd-shackle" d="M9 17V10a7 7 0 0 1 14 0v7" fill="none" stroke="url(#rd-metal)" stroke-width="4" stroke-linecap="round"/><rect x="4" y="14" width="24" height="17" rx="4" fill="url(#rd-metal)" stroke="currentColor"/><path fill="#312138" d="M15 23a3 3 0 1 1 2 0l1 4h-4Z"/></svg>';
+    function update(){
+      const active=draft!==null;
+      toggle.setAttribute('aria-pressed',String(active));
+      make.setAttribute('aria-description',active?privateRoom():tr('Public room','公开房间','公開房間'));
+      field.hidden=!active;
+      field.disabled=busy || !active;
+      make.disabled=busy || (active && (draft.trim().length<4 || draft.length>10));
+    }
+    field.oninput=()=>{draft=field.value;update();};
+    bar.onsubmit=e=>{
+      e.preventDefault();
+      if(!make.disabled && requireName())join('create',draft===null?{}:{privateRoom:true,password:draft});
+    };
+    bar.append(make,toggle,field);
+    update();
     return bar;
   }
   let host=null;
@@ -220,12 +245,16 @@
     fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...host,action:'advertise',requestId:crypto.randomUUID()})}).catch(()=>{});
   }
   function sync(state,seat){
+    if(seat)draft=null;
     host=seat && state?.phase==='lobby' && state.hostId===seat.pid ? {code:seat.code,pid:seat.pid,tok:seat.tok}:null;
   }
   setInterval(pulse,45000);
   document.addEventListener('visibilitychange',pulse);
   function title(name){
-    const h=node(train?'h1':'h2','turn-name');
+    return wordmark(name,train?'h1':'h2');
+  }
+  function wordmark(name,tag='span'){
+    const h=node(tag,tag==='span'?'rd-wordmark':'turn-name');
     h.dataset.noTr='';
     const split=name.indexOf(' ');
     h.append(node('span','',name.slice(0,split<0?2:split)),split<0?'':' ',node('span','',name.slice(split<0?2:split+1)));

@@ -240,8 +240,8 @@
       showCard = false; adopt(data); connected = true; schedule();
     } catch (e) {
       if (action==='join' && !extra.password && e.status===403 && e.message==='Room password required.')
-        RoomFinder.locked(false,code,password=>enter(action,{password}));
-      else if (!extra.fromList && !extra.password) error = e.name === 'AbortError' ? 'No reply. Check your internet and try again.' : e.message;
+        RoomFinder.locked(code,password=>enter(action,{password}));
+      else if (!extra.fromList && (action==='create' || !extra.password)) error = e.name === 'AbortError' ? 'No reply. Check your internet and try again.' : e.message;
       return e;
     }
     finally { busy = false; render(); }
