@@ -216,7 +216,7 @@
       draft=draft===null?'':null;
       field.value='';
       update();
-      if(draft!==null)field.focus();
+      if(draft!==null)field.focus({preventScroll:true});
     });
     toggle.disabled=busy;
     toggle.setAttribute('aria-label',privateRoom());
@@ -226,7 +226,7 @@
       const active=draft!==null;
       toggle.setAttribute('aria-pressed',String(active));
       make.setAttribute('aria-description',active?privateRoom():tr('Public room','公开房间','公開房間'));
-      field.hidden=!active;
+      toggle.setAttribute('aria-expanded',String(active));
       field.disabled=busy || !active;
       make.disabled=busy || (active && (draft.trim().length<4 || draft.length>10));
     }
@@ -235,7 +235,9 @@
       e.preventDefault();
       if(!make.disabled && requireName())join('create',draft===null?{}:{privateRoom:true,password:draft});
     };
-    bar.append(toggle,make,field);
+    const reveal=node('div','rd-reveal');
+    reveal.append(field);
+    bar.append(toggle,make,reveal);
     update();
     return bar;
   }

@@ -17,7 +17,9 @@ for (const train of [false,true]) test((train?'Last Train':'Crown Clash')+' room
   const lockBox=await toggle.boundingBox();
   expect(lockBox.x+lockBox.width).toBeLessThanOrEqual((await make.boundingBox()).x);
   await expect(secret).toBeHidden();
+  await page.emulateMedia({reducedMotion:'no-preference'});
   await toggle.click();
+  await expect(secret).toBeFocused();
   await expect(toggle).toHaveAttribute('aria-pressed','true');
   await expect(secret).toHaveAttribute('maxlength','10');
   await secret.fill('123');
@@ -25,7 +27,9 @@ for (const train of [false,true]) test((train?'Last Train':'Crown Clash')+' room
   await toggle.click();
   await expect(secret).toBeHidden();
   await expect(make).toBeEnabled();
+  await page.emulateMedia({reducedMotion:'reduce'});
   await toggle.click();
+  expect(await page.locator('.rd-reveal').evaluate(el=>el.getAnimations().length)).toBe(0);
   await expect(secret).toHaveValue('');
   await secret.fill(password);
   await expect(make).toBeEnabled();
