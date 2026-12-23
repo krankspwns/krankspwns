@@ -166,7 +166,7 @@ test('collapsed controls survive rejoining and rotation without hiding the landi
   await page.setViewportSize({ width: 390, height: 780 });
   await page.goto('/reckoning.html');
   await page.locator('#player-name').fill('Host');
-  await page.getByRole('button', { name: 'Create a new room' }).click();
+  await page.getByRole('button', { name: 'Create a new room' }).click(); await page.locator('.rd-setup .rd-open').click();
   await page.getByRole('button', { name: 'Collapse controls' }).click();
   await page.reload();
   const expand = page.getByRole('button', { name: 'Expand controls' });

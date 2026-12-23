@@ -11,7 +11,7 @@ async function setup(page) {
 async function create(page, name = 'Host') {
   await setup(page);
   await page.getByLabel('Your name', { exact: true }).fill(name);
-  await page.getByRole('button', { name: 'Create a new room', exact: true }).click();
+  await page.getByRole('button', { name: 'Create a new room', exact: true }).click(); await page.locator('.rd-setup .rd-open').click();
   await expect(page.locator('.bigcode')).toBeVisible();
   return (await page.locator('.bigcode').textContent()).trim();
 }

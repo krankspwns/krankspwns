@@ -6,6 +6,7 @@ for(const game of games)for(const width of [320,390,1100])test(game.page+': host
   await page.setViewportSize({width,height:900});const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto('/'+game.page+'.html');await expect(page.locator('.pf-bot-controls')).toHaveCount(0);
   await page.getByLabel('Your name',{exact:true}).fill('Host');await page.getByRole('button',{name:/^Create (a new room|A Room|a Room|a room)$/}).click();
+  if(game.page!=='grand-con') await page.locator('.rd-setup .rd-open').click();
   const controls=page.locator('.pf-bot-controls');await expect(controls).toBeVisible();
   const read=()=>page.evaluate(async({game,key})=>{const s=JSON.parse(localStorage.getItem(key));const r=await fetch('/api/'+(game==='reckoning'?'game':game)+'?code='+s.code+'&pid='+s.pid,{headers:{'x-tok':s.tok}});return r.json();},{game:game.page,key:game.key});
   await controls.getByRole('button',{name:'Add a bot',exact:true}).click();

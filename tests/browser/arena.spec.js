@@ -12,7 +12,7 @@ async function start(page, bots, afterReady) {
   await page.route('https://fonts.googleapis.com/**', (route) => route.abort());
   await page.goto('/reckoning.html');
   await page.getByLabel('Your name', { exact: true }).fill('Jamie');
-  await page.getByRole('button', { name: 'Create a new room', exact: true }).click();
+  await page.getByRole('button', { name: 'Create a new room', exact: true }).click(); await page.locator('.rd-setup .rd-open').click();
   await expect(page.locator('.bigcode')).toBeVisible();
   for (let i = 0; i < bots; i++) { await page.getByRole('button', { name: 'Add a bot' }).click(); await expect(page.locator('.seat:not(.empty)')).toHaveCount(i + 2); }
   await page.locator('.waitroom > button.big').click();

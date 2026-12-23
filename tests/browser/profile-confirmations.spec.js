@@ -90,7 +90,7 @@ test('Crown Clash keeps account actions clear of floating controls across rotati
   await page.route('https://**', route => route.abort());
   await narrowLayout(page); await page.setViewportSize({width:393, height:710});
   await fixture(page, undefined, '/reckoning.html');
-  await page.getByRole('button', {name:'Create a new room', exact:true}).click();
+  await page.getByRole('button', {name:'Create a new room', exact:true}).click(); await page.locator('.rd-setup .rd-open').click();
   await expect(page.locator('.bigcode')).toBeVisible();
   await page.getByRole('button', {name:'Add a bot'}).click();
   await expect(page.locator('.seat:not(.empty)')).toHaveCount(2);

@@ -154,26 +154,8 @@ function renderLobby() {
     return enter(action, { name: RoomFinder.playerName(formName), code, avatar: window.Platform?.account()?.eq?.av || formAvatar, recoveryCode: extra.fromList || window.Platform.account() ? '' : formRecovery, ...extra });
   };
 
-  const fan = el('div', { class: 'fan' });
-  ['AS', 'KH', 'QD', 'JC', '10S'].forEach((id, i) => {
-    const c = cardEl(id, {});
-    c.style.setProperty('--r', (i - 2) * 14 + 'deg');
-    c.style.setProperty('--d', i * 90 + 'ms');
-    fan.append(c);
-  });
-
-  const hero = el('div', { class: 'hero' },
-    el('div', { class: 'kicker' }, t('kicker')),
-    RoomFinder.title(t('title')),
-    RoomFinder.controls((action,extra)=>go(action,extra.code || '',extra)),
-    el('p', {}, t('heroP')),
-    el('div', { class: 'chips' },
-      el('span', { class: 'chip' }, icon('users', 16), t('chip1')),
-      el('span', { class: 'chip' }, icon('hand', 16), t('chip2')),
-      el('span', { class: 'chip' }, icon('eye-off', 16), t('chip3')),
-      el('span', { class: 'chip' }, icon('phone', 16), t('chip4'))),
-    fan);
-
+  const join = (action,extra)=>go(action,extra.code || '',extra);
+  const rooms = RoomFinder.directory(t('title'),join);
   const invited = !!inviteCode;
   const form = invited
     ? el('div', { class: 'panel joincard fx-in invited' },
@@ -182,14 +164,12 @@ function renderLobby() {
         el('button', { class: 'big', onclick: () => go('join', inviteCode) }, t('joinRoomN', { code: inviteCode })),
         el('div', { class: 'or' }, t('createOwn')),
         el('div', { class: 'row' },
-          el('button', { class: 'ghost', onclick: () => go('create') }, t('create')),
+          el('button', { class: 'ghost', onclick: () => RoomFinder.setup(join) }, t('create')),
           el('button', { class: 'ghost', onclick: () => { formCode = inviteCode; inviteCode = ''; leftOld = false; render(); } }, t('otherCode'))),
         el('div', { class: 'err' }, tErr(err)))
     : el('div', { class: 'panel joincard fx-in' },
-    el('h3', {}, t('takeSeat')),
     el('label', {}, t('yourName')), name,
-    RoomFinder.createButtons((action,extra)=>go(action,'',extra),t('create')),
-    el('div', { class: 'or' }, t('orJoin')),
+    RoomFinder.controls(join,t('create')),
     el('label', {}, t('roomCode')),
     el('div', { class: 'row' }, el('div', { class: 'grow' }, code), joinBtn),
     el('div', { class: 'err' }, tErr(err)));
@@ -199,7 +179,7 @@ function renderLobby() {
     el('div', { class: 'recovery-fields' }, el('label', { htmlFor: 'seat-recovery' }, t('recoveryLabel')), recoveryInput)));
   const jb = form.querySelector('.row .big'); if (jb) jb.style.cssText = 'width:auto;padding:12px 22px;font-size:14px';
 
-  app.append(el('div', { class: 'landing' + (invited ? ' invited' : '') }, hero, form));
+  app.append(el('div', { class: 'landing' + (invited ? ' invited' : '') }, rooms, form));
 }
 
 let entering = false;
@@ -224,7 +204,7 @@ async function enter(action, body) {
   } catch (e) {
     entering = false;
     const ask = action === 'join' && !body.password && e.status === 403 && e.message === 'Room password required.';
-    if (!ask && !body.fromList && (action==='create' || !body.password)) err = e.message;
+    if (!ask && !body.password && !body.quick) err = e.message;
     render();
     if (ask) RoomFinder.locked(body.code,password=>enter(action,{...body,password}));
     return e;

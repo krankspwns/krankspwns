@@ -179,6 +179,7 @@ for(const game of ['bridge','hot-joker','grand-con','last-train','reckoning']) {
     if(['reckoning','last-train'].includes(game))await expect(page.locator('.rd-profile strong')).toHaveText('Owner');
     else await page.fill(game==='grand-con'?'#gc-name':'#tk-name','Owner');
     await page.getByRole('button',{name:/^Create (a Room|a room|A Room|a new room)$/}).click();
+    if(['reckoning','last-train'].includes(game)) await page.locator('.rd-setup .rd-open').click();
     await expect(page.locator('body')).toHaveClass(/pf-account-seat/);
     if(game==='last-train')await page.getByRole('button',{name:'Invite ▾',exact:true}).click();
     if(game==='reckoning')await page.locator('#setBtn').click();

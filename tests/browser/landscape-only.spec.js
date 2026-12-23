@@ -70,6 +70,7 @@ for (const [game,code] of [['reckoning','.bigcode'],['last-train','.room-code']]
     await page.goto('/'+game+'.html');
     await page.getByLabel('Your name',{exact:true}).fill('Traveller');
     await page.getByRole('button',{name:/^Create (a new room|A Room)$/i}).click();
+    await page.locator('.rd-setup .rd-open').click();
     await expect(page.locator(code)).toBeVisible();
     const room=await page.locator(code).textContent();
     await page.setViewportSize({width:393,height:852});

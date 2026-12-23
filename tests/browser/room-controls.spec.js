@@ -54,7 +54,7 @@ test('Shared waiting room uses Row’s actual room-code, panel and button styles
         })),selectors);
       };
       await page.goto('/reckoning.html');
-      if(await page.locator('#player-name').count()) {await page.fill('#player-name','Style');await page.getByRole('button',{name:'Create a new room',exact:true}).click();}
+      if(await page.locator('#player-name').count()) {await page.fill('#player-name','Style');await page.getByRole('button',{name:'Create a new room',exact:true}).click(); await page.locator('.rd-setup .rd-open').click();}
       await expect(page.locator('.waitroom')).toBeVisible();
       const reference=await styles({panel:'.waitroom',code:'.bigcode',label:'.waitroom>.kicker',invite:'.waitact .invwrap>button',players:'.waitact>button'});
       for(const game of ['bridge','hot-joker','grand-con']) {

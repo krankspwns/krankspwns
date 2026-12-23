@@ -12,10 +12,12 @@ for (const train of [false,true]) test((train?'Last Train':'Crown Clash')+' room
   await page.setViewportSize({width:844,height:390});
   await open('Host');
   await page.screenshot({path:info.outputPath('landing.png')});
+  await expect(page.locator('.rd-directory')).toBeVisible();
+  await expect(page.locator('.rd-lock')).toHaveCount(0);
+  await page.locator('.rd-host').click();
   const toggle=page.locator('.rd-lock'),secret=page.locator('.rd-secret'),make=page.locator('.rd-open');
   await expect(toggle).toHaveAttribute('aria-pressed','false');
-  const lockBox=await toggle.boundingBox();
-  expect(lockBox.x+lockBox.width).toBeLessThanOrEqual((await make.boundingBox()).x);
+  await expect(page.locator('.rd-public')).toHaveAttribute('aria-pressed','true');
   await expect(secret).toBeHidden();
   await page.emulateMedia({reducedMotion:'no-preference'});
   await toggle.click();
@@ -24,7 +26,7 @@ for (const train of [false,true]) test((train?'Last Train':'Crown Clash')+' room
   await expect(secret).toHaveAttribute('maxlength','10');
   await secret.fill('123');
   await expect(make).toBeDisabled();
-  await toggle.click();
+  await page.locator('.rd-public').click();
   await expect(secret).toBeHidden();
   await expect(make).toBeEnabled();
   await page.emulateMedia({reducedMotion:'reduce'});
@@ -48,7 +50,6 @@ for (const train of [false,true]) test((train?'Last Train':'Crown Clash')+' room
   });
   await reset();
   await open('Friend');
-  await page.locator('.rd-browse').click();
   const row=page.locator('.rd-row').filter({hasText:code});
   await expect(row).toContainText('1 / 12');
   await expect(row.locator('.rd-details strong')).toHaveText('Host');
@@ -57,7 +58,7 @@ for (const train of [false,true]) test((train?'Last Train':'Crown Clash')+' room
   expect((await field.boundingBox()).width).toBeGreaterThan(180);
   await field.fill('wrong');
   await page.locator('.rd-form button').click();
-  await expect(page.locator('.rd-feedback')).toContainText('Incorrect');
+  await expect(page.locator('dialog .rd-feedback')).toContainText('Incorrect');
   await page.locator('.rd-form input').fill(password);
   await page.locator('.rd-form button').click();
   await expect(page.locator(inRoom)).toHaveText(code);
@@ -75,12 +76,14 @@ for (const train of [false,true]) test((train?'Last Train':'Crown Clash')+' room
   allowed.add(publicCode);
   await reset();
   await open('New guest');
-  await page.locator('.rd-browse').click();
   await expect(row).toContainText('2 / 12');
   await expect(page.locator('.rd-row .standing canvas')).toHaveCount(2);
   await page.screenshot({path:info.outputPath('directory.png')});
-  await page.locator('.rd-close').click();
   await page.locator('.rd-tools .rd-main').click();
+  await expect(page.locator(inRoom)).toHaveText(publicCode);
+  await reset();
+  await open('From list');
+  await page.locator('.rd-row').filter({hasText:publicCode}).click();
   await expect(page.locator(inRoom)).toHaveText(publicCode);
 });
 
@@ -115,6 +118,24 @@ for (const train of [false,true]) test((train?'Last Train':'Crown Clash')+' uses
   account={id:'another',nick:'Taylor',...catalog.emptyWallet(25),eq:{av:'dog'}};
   await page.evaluate(()=>Platform.refreshAccount());
   const payload=page.waitForRequest(r=>r.url().endsWith(api)&&r.postDataJSON()?.action==='create');
+  await page.locator('.rd-host').click();
   await page.locator('.rd-open').click();
   expect((await payload).postDataJSON().name).toBe('Taylor');
+});
+
+for (const train of [false,true]) test((train?'Last Train':'Crown Clash')+' guest can start from an empty directory',async({page})=>{
+  await page.setViewportSize({width:568,height:320});
+  const api=train?'/api/last-train':'/api/game';
+  await page.route('**'+api+'?rooms=1',route=>route.fulfill({json:{rooms:[]}}));
+  await page.goto(train?'/last-train.html':'/reckoning.html');
+  await expect(page.locator('.rd-empty')).toBeVisible();
+  await page.locator('.rd-host').click();
+  const dialog=page.locator('.rd-setup');
+  await expect(dialog.locator('.rd-open')).toBeDisabled();
+  await dialog.locator('.rd-create>input').fill('Alex');
+  await expect(dialog.locator('.rd-open')).toBeInViewport({ratio:.99});
+  const created=page.waitForRequest(r=>r.url().endsWith(api)&&r.postDataJSON()?.action==='create');
+  await dialog.locator('.rd-open').click();
+  expect((await created).postDataJSON().name).toBe('Alex');
+  await expect(page.locator(train?'.room-code':'.bigcode')).toBeVisible();
 });

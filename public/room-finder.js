@@ -22,7 +22,6 @@
     b.onclick=fn;
     return b;
   }
-  const browse=()=>tr('Browse rooms','浏览房间','瀏覽房間');
   const quick=()=>tr('Quick Join','快速加入');
   const password=()=>tr('Room password','房间密码','房間密碼');
   const privateRoom=()=>tr('Private room','私人房间','私人房間');
@@ -88,8 +87,10 @@
     figure.setAttribute('aria-hidden','true');
     figure.append(Platform.avatar(av,'',acc,40));
     const details=node('span','rd-details');
-    details.append(node('strong','',name),node('small','',tr('Host','房主','房主')+' · '+room.code));
-    const tag=node('span','rd-tag',room.locked?privateRoom():tr('Public','公开','公開'));
+    const code=node('small','');
+    code.append(node('span','',tr('Host','房主','房主')+' · '),room.code);
+    details.append(node('strong','',name),code);
+    const tag=node('span','rd-tag',room.locked?tr('Private','私人'):tr('Public','公开','公開'));
     if(room.locked){
       tag.classList.add('locked');
       tag.insertAdjacentHTML('afterbegin','<svg width="15" height="15" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" aria-hidden="true">'+icons.lock+'</svg>');
@@ -98,86 +99,105 @@
     return b;
   }
   // Only keep models for visible rows in the shared table renderer.
-  function previews(rows,d){
+  function previews(rows){
     let renderer;
     const observer=new IntersectionObserver(entries=>{
-      if(!d.open)return;
+      if(!rows.isConnected)return;
       for(const entry of entries){
         entry.target.classList.toggle('arfigure',entry.isIntersecting);
         if(!entry.isIntersecting)entry.target.classList.remove('standing');
       }
       import('/avatars3d/battle.js').then(m=>{
-        if(d.open){renderer=m;m.mount(rows);}
+        if(rows.isConnected){renderer=m;m.mount(rows);}
       }).catch(()=>{}); // Keep the equipped portrait on devices without WebGL.
     },{root:rows});
-    d.addEventListener('close',()=>observer.disconnect(),{once:true});
-    return rooms=>{
+    function show(rooms){
       observer.disconnect();
       rows.replaceChildren(...rooms);
       if(!rooms.length)renderer?.mount(rows);
       rows.querySelectorAll('.rd-figure').forEach(el=>observer.observe(el));
-    };
+    }
+    return {show,disconnect:()=>observer.disconnect()};
   }
-  function openRooms(startQuick,join) {
-    const {d,head,status}=modal(browse());
-    const rows=node('div','rd-rows');
-    const update=button('rd-refresh','',()=>refresh(false),'refresh');
+  // The list belongs to the landing screen. Stop polling and observing its
+  // models when either game replaces that screen.
+  let stopDirectory;
+  function directory(name,join){
+    const panel=node('section',(train?'intro':'hero')+' rd-directory');
+    panel.dataset.noTr='';
+    const head=node('div','rd-heading');
+    const count=node('span','rd-count');
+    const update=button('rd-refresh','',()=>refresh(),'refresh');
     update.setAttribute('aria-label',tr('Refresh rooms','刷新房间','重新整理房間'));
-    head.lastChild.before(update);
-    const auto=button('rd-main',wordmark(quick()),()=>refresh(true));
-    d.append(rows,auto);
-    const show=previews(rows,d);
-    let busy=false, signature='';
-    function wait(value){
-      busy=value;
-      d.querySelectorAll('button:not(.rd-close)').forEach(b=>b.disabled=value);
-    }
-    async function choose(choices,fast){
-      if(!requireName(d))return;
-      wait(true);
-      let error;
-      for(const room of choices){
-        if(!d.open)break;
-        const attempt=pass=>join('join',{code:room.code,password:pass,fromList:true,quick:fast});
-        if(room.locked){d.close();return locked(room.code,attempt);}
-        status.textContent=tr('Joining ','正在加入 ')+room.code+'…';
-        error=await attempt();
-        if(!error)return d.close();
-        if(!fast || ![404,409].includes(error.status))break;
-      }
-      if(fast && d.open && (!error || [404,409].includes(error.status))){
-        status.textContent=tr('Opening a public room…','正在创建公开房间…','正在建立公開房間…');
-        error=await join('create',{});
-        if(!error)return d.close();
-      }
-      wait(false);
-      if(error)status.textContent=error.message;
-    }
-    async function refresh(fast,quiet=false){
-      if(busy || !d.open)return;
-      wait(true);
-      if(!quiet)status.textContent=tr('Finding rooms…','正在搜索房间…','正在搜尋房間…');
+    const titles=node('div','');
+    titles.append(title(name),count);
+    head.append(titles,update);
+    const status=node('div','rd-feedback');
+    status.setAttribute('role','status');
+    const rows=node('div','rd-rows');
+    const empty=node('div','rd-empty');
+    empty.append(node('strong','',tr('No rooms waiting','暂无房间','暫無房間')),
+      node('span','',tr('Create a room and invite your friends.','创建房间，邀请好友一起玩。','建立房間，邀請好友一起玩。')));
+    empty.hidden=true;
+    panel.append(head,status,rows,empty);
+    const {show,disconnect}=previews(rows);
+    let loading=false, signature='';
+    async function refresh(){
+      if(loading || !panel.isConnected || document.hidden)return;
+      loading=update.disabled=true;
+      if(!signature)status.textContent=tr('Finding rooms…','正在搜索房间…','正在搜尋房間…');
       try {
         const rooms=await list();
-        if(!d.open)return;
-        // Quick Join does not need to download the host models.
-        if(fast)return await choose(rooms.filter(r=>!r.locked),true);
-        if(!quiet || signature!==JSON.stringify(rooms))status.textContent=rooms.length?
-          tr('Waiting for players · Seats taken','等待玩家 · 已占座位','等待玩家 · 已佔座位'):tr('No rooms waiting. Create one to get started.','暂无房间，创建一个吧。','暫無房間，建立一個吧。');
-        if(signature!==JSON.stringify(rooms)){
-          signature=JSON.stringify(rooms);
-          show(rooms.map(room=>hostRow(room,()=>choose([room],false))));
+        if(!panel.isConnected)return;
+        status.textContent='';
+        count.textContent=tr('Available rooms','可加入的房间','可加入的房間')+' · '+rooms.length;
+        const data=JSON.stringify(rooms);
+        if(signature!==data){
+          signature=data;
+          empty.hidden=rooms.length!==0;
+          show(rooms.map(room=>hostRow(room,()=>withName(()=>select(room,join)))));
         }
-        wait(false);
       } catch {
-        wait(false);
         status.textContent=tr('Could not load rooms. Tap refresh to retry.','无法加载，请刷新。','無法載入，請重新整理。');
-      }
+      } finally {loading=update.disabled=false;}
     }
+    const timer=setInterval(refresh,12000);
+    document.addEventListener('visibilitychange',refresh);
+    stopDirectory=()=>{
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange',refresh);
+      disconnect();
+    };
+    queueMicrotask(refresh);
+    return panel;
+  }
+  function select(room,join){
+    const attempt=password=>join('join',{code:room.code,password,fromList:true});
+    if(room.locked)return locked(room.code,attempt);
+    return attempt();
+  }
+  async function quickJoin(join){
+    const {d,status}=modal(quick());
+    status.textContent=tr('Finding rooms…','正在搜索房间…','正在搜尋房間…');
     d.showModal();
-    refresh(startQuick);
-    const timer=setInterval(()=>{if(!document.hidden)refresh(false,true);},12000);
-    d.addEventListener('close',()=>clearInterval(timer),{once:true});
+    try{
+      const rooms=await list();
+      for(const room of rooms){
+        if(!d.open)return;
+        if(room.locked)continue;
+        status.textContent=tr('Joining ','正在加入 ')+room.code+'…';
+        const error=await join('join',{code:room.code,fromList:true,quick:true});
+        if(!error)return d.close();
+        if(![404,409].includes(error.status)){status.textContent=error.message;return;}
+      }
+      if(!d.open)return;
+      status.textContent=tr('Opening a public room…','正在创建公开房间…','正在建立公開房間…');
+      const error=await join('create',{});
+      if(error)status.textContent=error.message;
+      else d.close();
+    }catch{
+      status.textContent=tr('Could not load rooms. Try again.','无法加载，请重试。','無法載入，請重試。');
+    }
   }
   // Keep the guest input detached while signed in, so signing out restores
   // the guest draft without saving the account nickname on this device.
@@ -203,68 +223,109 @@
     const next=identity(guestField);
     if(next!==current)current.replaceWith(next);
   });
-  function requireName(d){
-    if(Platform.account())return true;
-    const input=document.querySelector('#player-name,#lt-name');
-    if(input?.value.trim())return true;
-    d?.close();
-    input?.focus();
-    if(input){
-      input.setCustomValidity(tr('Enter your name first.','请先输入名字。','請先輸入名字。'));
-      input.reportValidity();
-      input.addEventListener('input',()=>input.setCustomValidity(''),{once:true});
-    }
-    return false;
+  function nameField(){
+    const input=guestField.cloneNode();
+    input.removeAttribute('id');
+    input.placeholder=tr('Your name','你的名字','你的名字');
+    input.setAttribute('aria-label',input.placeholder);
+    input.required=true;
+    return input;
   }
-  function controls(join){
+  function withName(run){
+    if(Platform.account() || guestField.value.trim())return run();
+    const {d}=modal(tr('Your name','你的名字','你的名字'));
+    const form=node('form','rd-form');
+    const input=nameField();
+    const go=node('button','rd-main',tr('Continue','继续','繼續'));
+    form.append(input,go);
+    form.onsubmit=e=>{
+      e.preventDefault();
+      if(!input.value.trim())return input.focus();
+      guestField.value=input.value.trim();
+      guestField.dispatchEvent(new Event('input',{bubbles:true}));
+      d.close();
+      run();
+    };
+    d.classList.add('rd-password');
+    d.append(form);
+    d.showModal();
+    input.focus();
+  }
+  const create=()=>tr('Create room','创建房间','建立房間');
+  function controls(join,label,busy=false){
     const bar=node('div','rd-tools');
     bar.dataset.noTr='';
-    bar.append(button('rd-main',wordmark(quick()),()=>requireName()&&openRooms(true,join)),
-      button('rd-browse',wordmark(browse()),()=>openRooms(false,join)));
+    const quickButton=button('rd-main',wordmark(quick()),()=>withName(()=>quickJoin(join)));
+    const make=button('rd-host cta-create',wordmark(create()),()=>setup(join));
+    make.setAttribute('aria-label',label);
+    make.setAttribute('aria-haspopup','dialog');
+    quickButton.disabled=make.disabled=busy;
+    bar.append(quickButton,make);
     return bar;
   }
-  // Keep the draft through a landing-page rerender only. Never persist it.
-  let draft=null;
-  function createButtons(join,label,busy=false){
-    const bar=node('form','rd-create');
-    bar.dataset.noTr='';
-    const make=node('button','rd-open cta-create');
-    make.type='submit';
-    make.append(wordmark(tr('Create room','创建房间','建立房間')));
-    make.setAttribute('aria-label',label);
+  function setup(join){
+    const {d,status}=modal(create());
+    d.classList.add('rd-setup');
+    const form=node('form','rd-create');
+    let busy=false,privateMode=false;
+    const choices=node('div','rd-choices');
+    const open=button('rd-public',tr('Public','公开','公開'),()=>switchMode(false));
+    const toggle=button('rd-lock',tr('Private','私人','私人'),()=>switchMode(true),'lock');
+    choices.append(open,toggle);
+    const hint=node('p','rd-hint');
     const field=node('input','rd-secret');
     Object.assign(field,{id:'rd-new-password',type:'password',minLength:4,maxLength:10,
-      value:draft ?? '',autocomplete:'new-password',required:true,
-      placeholder:tr('Password (4–10 characters)','密码（4–10 位）','密碼（4–10 位）')});
+      autocomplete:'new-password',required:true,placeholder:tr('Password (4–10 characters)','密码（4–10 位）','密碼（4–10 位）')});
     field.setAttribute('aria-label',field.placeholder);
-    const toggle=button('rd-lock','',()=>{
-      draft=draft===null?'':null;
-      field.value='';
-      update();
-      if(draft!==null)field.focus({preventScroll:true});
-    });
-    toggle.disabled=busy;
-    toggle.setAttribute('aria-label',privateRoom());
     toggle.setAttribute('aria-controls',field.id);
-    toggle.innerHTML='<svg aria-hidden="true" viewBox="0 0 32 34"><defs><linearGradient id="rd-metal" x2="0" y2="1"><stop stop-color="white"/><stop offset=".46" stop-color="currentColor"/><stop offset="1" stop-color="var(--shade)"/></linearGradient></defs><path class="rd-shackle" d="M9 17V10a7 7 0 0 1 14 0v7" fill="none" stroke="url(#rd-metal)" stroke-width="4" stroke-linecap="round"/><rect x="4" y="14" width="24" height="17" rx="4" fill="url(#rd-metal)" stroke="currentColor"/><path fill="#312138" d="M15 23a3 3 0 1 1 2 0l1 4h-4Z"/></svg>';
-    function update(){
-      const active=draft!==null;
-      toggle.setAttribute('aria-pressed',String(active));
-      make.setAttribute('aria-description',active?privateRoom():tr('Public room','公开房间','公開房間'));
-      toggle.setAttribute('aria-expanded',String(active));
-      field.disabled=busy || !active;
-      make.disabled=busy || (active && (draft.trim().length<4 || draft.length>10));
-    }
-    field.oninput=()=>{draft=field.value;update();};
-    bar.onsubmit=e=>{
-      e.preventDefault();
-      if(!make.disabled && requireName())join('create',draft===null?{}:{privateRoom:true,password:draft});
-    };
     const reveal=node('div','rd-reveal');
     reveal.append(field);
-    bar.append(toggle,make,reveal);
-    update();
-    return bar;
+    const make=node('button','rd-main rd-open');
+    make.type='submit';
+    make.append(wordmark(create()));
+    const guest=!Platform.account() && !guestField.value.trim() ? nameField() : null;
+    if(guest){
+      guest.oninput=validate;
+      form.append(guest);
+    }
+    function validate(){
+      make.disabled=busy || (guest && !guest.value.trim()) || (privateMode && field.value.trim().length<4);
+    }
+    function switchMode(value){
+      privateMode=value;
+      open.setAttribute('aria-pressed',String(!value));
+      toggle.setAttribute('aria-pressed',String(value));
+      toggle.setAttribute('aria-expanded',String(value));
+      form.classList.toggle('rd-private',value);
+      field.disabled=!value;
+      hint.textContent=value?tr('Listed with a lock. Guests need the password.','房间将显示锁标志，加入需要密码。','房間將顯示鎖標誌，加入需要密碼。'):
+        tr('Anyone can join from the list or Quick Join.','所有人都可通过列表或快速加入进入。','所有人都可透過列表或快速加入進入。');
+      if(value)field.focus({preventScroll:true});
+      else field.value='';
+      validate();
+    }
+    field.oninput=validate;
+    form.onsubmit=async e=>{
+      e.preventDefault();
+      if(make.disabled)return;
+      if(guest){
+        guestField.value=guest.value.trim();
+        guestField.dispatchEvent(new Event('input',{bubbles:true}));
+      }
+      busy=open.disabled=toggle.disabled=field.readOnly=true;
+      validate();
+      status.textContent=tr('Creating room…','正在创建房间…','正在建立房間…');
+      const error=await join('create',privateMode?{privateRoom:true,password:field.value}:{});
+      if(!error)return d.close();
+      busy=open.disabled=toggle.disabled=field.readOnly=false;
+      validate();
+      status.textContent=error.message;
+    };
+    form.append(choices,hint,reveal,make);
+    d.append(form,status);
+    switchMode(false);
+    d.showModal();
+    (guest||open).focus();
   }
   let host=null;
   function pulse(){
@@ -272,7 +333,8 @@
     fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...host,action:'advertise',requestId:crypto.randomUUID()})}).catch(()=>{});
   }
   function sync(state,seat){
-    if(seat)draft=null;
+    stopDirectory?.();
+    stopDirectory=null;
     host=seat && state?.phase==='lobby' && state.hostId===seat.pid ? {code:seat.code,pid:seat.pid,tok:seat.tok}:null;
   }
   setInterval(pulse,45000);
@@ -287,5 +349,5 @@
     h.append(node('span','',name.slice(0,split<0?2:split)),split<0?'':' ',node('span','',name.slice(split<0?2:split+1)));
     return h;
   }
-  window.RoomFinder={identity,playerName,createButtons,controls,sync,title,locked};
+  window.RoomFinder={identity,playerName,directory,controls,setup,sync,locked};
 })();

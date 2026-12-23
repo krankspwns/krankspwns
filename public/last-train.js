@@ -124,7 +124,6 @@
   }
   const btn = (label, click, cls = '', disabled = false, key = label) => el('button', { type: 'button', class: cls, disabled: busy || disabled, 'data-focus': key, onclick: click }, label);
   const panel = (...children) => el('section', { class: 'panel' }, ...children);
-  const train = cls => el('div', { class: 'train-art ' + (cls || ''), 'aria-hidden': 'true' }, el('img', { src: '/last-train/train-icon.webp', alt: '', width: 1254, height: 1254 }));
   const announce = text => document.getElementById('lt-announcer').textContent = text;
   async function request(action, extra = {}, owner = seat, context = state, { timeout: limit = 8000 } = {}) {
     const payload = { action, ...owner, ...extra, requestId: extra.requestId || crypto.randomUUID(), match: context?.match || 0, round: context?.round || 0, step: context?.step || 0 };
@@ -241,7 +240,7 @@
     } catch (e) {
       if (action==='join' && !extra.password && e.status===403 && e.message==='Room password required.')
         RoomFinder.locked(code,password=>enter(action,{password}));
-      else if (!extra.fromList && (action==='create' || !extra.password)) error = e.name === 'AbortError' ? 'No reply. Check your internet and try again.' : e.message;
+      else if (!extra.password && !extra.quick) error = e.name === 'AbortError' ? 'No reply. Check your internet and try again.' : e.message;
       return e;
     }
     finally { busy = false; render(); }
@@ -540,8 +539,8 @@
     return el('header', { class: 'lt-header in-room' }, top, title, card, unsaved);
   }
   function landing() {
-    return el('div', { class: 'landing' }, el('section', { class: 'intro' }, txt('span', 'eyebrow', 'EVERY CABIN HIDES A SECRET.'), train(), RoomFinder.title(i18n.t('Last Train')), RoomFinder.controls(enter), txt('p', 'muted', 'A secret role. A private cabin. A train full of suspects. Use your power at night, then meet to talk and vote.'), el('div', { class: 'chips' }, txt('span', '', '5–12 friends'), txt('span', '', 'Secret teams'), txt('span', '', 'Night powers'))),
-      el('section', { class: 'panel entrance' }, txt('span', 'eyebrow', 'YOUR TICKET TO PLAY'), el('h2', {}, 'Catch the last train.'), el('label', { htmlFor: 'lt-name' }, 'Your name'), RoomFinder.identity(el('input', { id: 'lt-name', value: name, maxLength: 10, autocomplete: 'nickname', placeholder: 'Your name', oninput: e => name = e.target.value })), RoomFinder.createButtons(enter,i18n.t('Create A Room'),busy), txt('div', 'or', 'or join your friends'), el('label', { htmlFor: 'lt-code' }, 'Room code'), el('form', { class: 'join-row', onsubmit: e => { e.preventDefault(); enter('join'); } }, el('input', { id: 'lt-code', class: 'code-input', maxLength: 4, value: code, placeholder: 'ABCD', autocomplete: 'off', enterkeyhint: 'go', oninput: e => code = e.target.value }), el('button', { type: 'submit', class: 'join-go', disabled: busy, 'data-focus': 'Join Room', 'aria-label': 'Join Room' }, txt('span', '', 'Join'), arrowMark('join-arrow'))), savedSeat ? btn('Return To Room ' + savedSeat.code, () => { seat = savedSeat; savedSeat = null; code = ''; syncAddress(seat.code); lastGame(); render(); poll(); }, 'secondary return-room', busy, 'return-room') : null, el('details', {'data-guest-only':'landing'}, el('summary', {}, 'Rejoin On Another Phone'), txt('p', 'muted small', 'Use the same name and your saved private code.'), el('label', { htmlFor: 'lt-recovery' }, 'Rejoin code'), el('input', { id: 'lt-recovery', value: recovery, oninput: e => recovery = e.target.value })), txt('p', 'muted small', 'Good players and bad players can both lie. Your private role tells you which side you are on.')));
+    return el('div', { class: 'landing' }, RoomFinder.directory(i18n.t('Last Train'),enter),
+      el('section', { class: 'panel entrance' }, el('label', { htmlFor: 'lt-name' }, 'Your name'), RoomFinder.identity(el('input', { id: 'lt-name', value: name, maxLength: 10, autocomplete: 'nickname', placeholder: 'Your name', oninput: e => name = e.target.value })), RoomFinder.controls(enter,i18n.t('Create A Room'),busy), el('label', { htmlFor: 'lt-code' }, 'Room code'), el('form', { class: 'join-row', onsubmit: e => { e.preventDefault(); enter('join'); } }, el('input', { id: 'lt-code', class: 'code-input', maxLength: 4, value: code, placeholder: 'ABCD', autocomplete: 'off', enterkeyhint: 'go', oninput: e => code = e.target.value }), el('button', { type: 'submit', class: 'join-go', disabled: busy, 'data-focus': 'Join Room', 'aria-label': 'Join Room' }, txt('span', '', 'Join'), arrowMark('join-arrow'))), savedSeat ? btn('Return To Room ' + savedSeat.code, () => { seat = savedSeat; savedSeat = null; code = ''; syncAddress(seat.code); lastGame(); render(); poll(); }, 'secondary return-room', busy, 'return-room') : null, el('details', {'data-guest-only':'landing'}, el('summary', {}, 'Rejoin On Another Phone'), txt('p', 'muted small', 'Use the same name and your saved private code.'), el('label', { htmlFor: 'lt-recovery' }, 'Rejoin code'), el('input', { id: 'lt-recovery', value: recovery, oninput: e => recovery = e.target.value }))));
   }
   function traveller(p, cls = '') {
     return el('div', { class: 'traveller ' + cls, 'aria-hidden': 'true' }, avatar(p));
