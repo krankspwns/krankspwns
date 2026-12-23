@@ -2108,7 +2108,7 @@ body.climbing { user-select: none; -webkit-user-select: none; -webkit-touch-call
 .cta-text small { font-size: 12px; font-weight: 600; opacity: .78; }
 .cta-arrow { font-size: 20px; font-weight: 800; transition: transform .18s; }
 .cta:hover:not(:disabled) .cta-arrow { transform: translateX(3px); }
-.cta-create { background: linear-gradient(120deg, #fff0c8, #f0c46e 55%, #d49a3e) !important; border: 1px solid #fff3cf !important; color: #2a1a06 !important; box-shadow: 0 10px 28px #d9ac6040, inset 0 1px #ffffffa0 !important; }
+.cta.cta-create { background: linear-gradient(120deg, #fff0c8, #f0c46e 55%, #d49a3e) !important; border: 1px solid #fff3cf !important; color: #2a1a06 !important; box-shadow: 0 10px 28px #d9ac6040, inset 0 1px #ffffffa0 !important; }
 .cta-create .cta-icon { background: #2a1a0614; box-shadow: inset 0 0 0 1px #2a1a0622; }
 /* Join: the code and a compact green button share one row. */
 .join-row { display: flex; gap: 8px; align-items: stretch; margin: 6px 0; }
@@ -2219,7 +2219,7 @@ body.climbing { user-select: none; -webkit-user-select: none; -webkit-touch-call
 /* Map cabins: a little air between the face and the name under it. */
 .map-cabin .map-name { margin-top: 3px; }
 /* Create A Room: deep amber so white text reads clearly; the arrow sits in a circle like Join's. */
-.cta-create { background: linear-gradient(135deg, #f0b048, #d48a24 45%, #a85e14) !important; border: 1px solid #ffd790 !important; color: #fff !important;
+.cta.cta-create { background: linear-gradient(135deg, #f0b048, #d48a24 45%, #a85e14) !important; border: 1px solid #ffd790 !important; color: #fff !important;
   box-shadow: 0 10px 26px #d48a2455, inset 0 1px #ffffff66, inset 0 -3px 8px #7a3e0a55 !important; text-shadow: 0 1px 2px #6a340a88; }
 .cta-create .cta-icon { background: #ffffff26; box-shadow: inset 0 0 0 1px #ffffff40; color: #fff; }
 .cta-create .cta-text small { opacity: .9; color: #fff3df; }

@@ -1,5 +1,5 @@
 const {test,expect}=require('@playwright/test');
-for (const train of [false,true]) test((train?'Last Train':'Crown Clash')+' room finder and private entry',async({page,request},info)=>{
+for (const train of [false,true]) test((train?'Last Train':'Crown Clash')+' room finder and private entry',async({page},info)=>{
   const api=train?'/api/last-train':'/api/game',url=train?'/last-train.html':'/reckoning.html';
   const name=train?'#lt-name':'#player-name',inRoom=train?'.room-code':'.bigcode';
   const password='a private test';
@@ -29,6 +29,8 @@ for (const train of [false,true]) test((train?'Last Train':'Crown Clash')+' room
   await page.locator('.rd-browse').click();
   const row=page.locator('.rd-row').filter({hasText:code});
   await expect(row).toContainText('1 / 12');
+  await expect(row.locator('.rd-details strong')).toHaveText('Host');
+  await expect(row.locator('.standing canvas')).toBeVisible();
   await row.click();
   await page.locator('.rd-form input').fill('wrong');
   await page.locator('.rd-form button').click();
@@ -42,13 +44,19 @@ for (const train of [false,true]) test((train?'Last Train':'Crown Clash')+' room
   await page.locator(train?'.join-go':'.joinbtn').click();
   await expect(page.locator('.rd-form input')).toBeVisible();
   await page.locator('.rd-close').click();
-  const response=await request.post(api,{data:{name:'Public',action:'create',requestId:crypto.randomUUID()}});
-  const room=await response.json();
-  allowed.add(room.code);
+  // With only a locked room available, Quick Join creates a public one.
+  await page.locator('.rd-tools .rd-main').click();
+  await expect(page.locator(inRoom)).toHaveText(/^[A-Z]{4}$/);
+  const publicCode=await page.locator(inRoom).textContent();
+  expect(publicCode).not.toBe(code);
+  allowed.add(publicCode);
+  await reset();
+  await open('New guest');
   await page.locator('.rd-browse').click();
   await expect(row).toContainText('2 / 12');
+  await expect(page.locator('.rd-row .standing canvas')).toHaveCount(2);
   await page.screenshot({path:info.outputPath('directory.png')});
   await page.locator('.rd-close').click();
   await page.locator('.rd-tools .rd-main').click();
-  await expect(page.locator(inRoom)).toHaveText(room.code);
+  await expect(page.locator(inRoom)).toHaveText(publicCode);
 });

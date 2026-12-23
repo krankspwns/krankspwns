@@ -12,8 +12,10 @@
   }
   const icons={
     lock:'<rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 15v2"/>',
-    list:'<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M8 9h.1M8 15h.1M12 9h5M12 15h5"/>',
-    bolt:'<path d="M14 2 4 14h7l-1 8 10-13h-7Z" fill="currentColor"/>',
+    list:'<circle cx="10" cy="10" r="7" fill="#60cfff" stroke="#e7fbff"/><path d="M6 9q1-3 4-3" stroke="white"/><path d="m15 15 6 6" stroke-width="5" stroke="#ffba43"/><path d="m16 15 5 5" stroke="#fff4b3"/>',
+    bolt:'<path d="M13 2 3 14h8l-1 8 11-13h-8Z" stroke="#ffed96" fill="#ffb31b"/><path d="M13 2 3 14l10-5Z" fill="#fff8ca" stroke="none"/>',
+    globe:'<circle cx="12" cy="12" r="10" fill="#237eb9" stroke="#bcfaff"/><path d="M3 9h18M3 15h18M12 2q-9 10 0 20 9-10 0-20Z" stroke="#a4fffa" stroke-width="1.6"/>',
+    key:'<rect x="7" y="2" width="10" height="14" rx="5" stroke-width="3" stroke="#fff3cf"/><rect x="3" y="10" width="18" height="12" rx="3" fill="#ffb836" stroke="#ffe599"/><path d="M4 12h16" stroke="#fff9d3"/><path d="M12 15v4" stroke="#61354e" stroke-width="3"/>',
     refresh:'<path d="M20 5v6h-6M4 19v-6h6M20 11a8 8 0 0 0-15-3M4 13a8 8 0 0 0 15 3"/>'
   };
   function button(cls,label,fn,icon) {
@@ -71,7 +73,45 @@
     if(!response.ok)throw Error();
     return (await response.json()).rooms;
   }
-  function openRooms(startQuick,join,requireName) {
+  function hostRow(room,select){
+    const {name,av,acc}=room.host;
+    const b=button('rd-row','',select);
+    const figure=node('span','rd-figure');
+    Object.assign(figure.dataset,{pid:room.code,model:av,acc,yaw:'0'});
+    figure.setAttribute('aria-hidden','true');
+    figure.append(Platform.avatar(av,'',acc,40));
+    const details=node('span','rd-details');
+    details.append(node('strong','',name),node('small','',tr('Host','房主','房主')+' · '+room.code));
+    const tag=node('span','rd-tag',room.locked?privateRoom():tr('Public','公开','公開'));
+    if(room.locked){
+      tag.classList.add('locked');
+      tag.insertAdjacentHTML('afterbegin','<svg width="15" height="15" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" aria-hidden="true">'+icons.lock+'</svg>');
+    }
+    b.append(figure,details,tag,node('b','',room.count+' / 12'),node('span','rd-next','›'));
+    return b;
+  }
+  // Only keep models for visible rows in the shared table renderer.
+  function previews(rows,d){
+    let renderer;
+    const observer=new IntersectionObserver(entries=>{
+      if(!d.open)return;
+      for(const entry of entries){
+        entry.target.classList.toggle('arfigure',entry.isIntersecting);
+        if(!entry.isIntersecting)entry.target.classList.remove('standing');
+      }
+      import('/avatars3d/battle.js').then(m=>{
+        if(d.open){renderer=m;m.mount(rows);}
+      }).catch(()=>{}); // Keep the equipped portrait on devices without WebGL.
+    },{root:rows});
+    d.addEventListener('close',()=>observer.disconnect(),{once:true});
+    return rooms=>{
+      observer.disconnect();
+      rows.replaceChildren(...rooms);
+      if(!rooms.length)renderer?.mount(rows);
+      rows.querySelectorAll('.rd-figure').forEach(el=>observer.observe(el));
+    };
+  }
+  function openRooms(startQuick,join) {
     const {d,head,status}=modal(browse());
     const rows=node('div','rd-rows');
     const update=button('rd-refresh','',()=>refresh(false),'refresh');
@@ -79,6 +119,7 @@
     head.lastChild.before(update);
     const auto=button('rd-main',quick(),()=>refresh(true),'bolt');
     d.append(rows,auto);
+    const show=previews(rows,d);
     let busy=false, signature='';
     function wait(value){
       busy=value;
@@ -86,10 +127,6 @@
     }
     async function choose(choices,fast){
       if(!requireName(d))return;
-      if(!choices.length){
-        status.textContent=tr('No public rooms available. Create one or try again shortly.','暂无公开房间。请创建房间或稍后重试。','暫無公開房間。請建立房間或稍後重試。');
-        return;
-      }
       wait(true);
       let error;
       for(const room of choices){
@@ -101,6 +138,11 @@
         if(!error)return d.close();
         if(!fast || ![404,409].includes(error.status))break;
       }
+      if(fast && d.open && (!error || [404,409].includes(error.status))){
+        status.textContent=tr('Opening a public room…','正在创建公开房间…','正在建立公開房間…');
+        error=await join('create',{});
+        if(!error)return d.close();
+      }
       wait(false);
       if(error)status.textContent=error.message;
     }
@@ -111,18 +153,15 @@
       try {
         const rooms=await list();
         if(!d.open)return;
+        // Quick Join does not need to download the host models.
+        if(fast)return await choose(rooms.filter(r=>!r.locked),true);
         if(!quiet || signature!==JSON.stringify(rooms))status.textContent=rooms.length?
           tr('Waiting for players · Seats taken','等待玩家 · 已占座位','等待玩家 · 已佔座位'):tr('No rooms waiting. Create one to get started.','暂无房间，创建一个吧。','暫無房間，建立一個吧。');
         if(signature!==JSON.stringify(rooms)){
           signature=JSON.stringify(rooms);
-          rows.replaceChildren(...rooms.map(room=>{
-            const b=button('rd-row',room.code,()=>choose([room],false),room.locked?'lock':'list');
-            b.append(node('small','',room.locked?privateRoom():tr('Public','公开','公開')),node('b','',room.count+' / 12'),node('span','','›'));
-            return b;
-          }));
+          show(rooms.map(room=>hostRow(room,()=>choose([room],false))));
         }
         wait(false);
-        if(fast)await choose(rooms.filter(r=>!r.locked).slice(0,5),true);
       } catch {
         wait(false);
         status.textContent=tr('Could not load rooms. Tap refresh to retry.','无法加载，请刷新。','無法載入，請重新整理。');
@@ -133,24 +172,35 @@
     const timer=setInterval(()=>{if(!document.hidden)refresh(false,true);},12000);
     d.addEventListener('close',()=>clearInterval(timer),{once:true});
   }
+  function requireName(d){
+    const input=document.querySelector('#player-name,#lt-name');
+    if(input?.value.trim())return true;
+    d?.close();
+    input?.focus();
+    if(input){
+      input.setCustomValidity(tr('Enter your name first.','请先输入名字。','請先輸入名字。'));
+      input.reportValidity();
+      input.addEventListener('input',()=>input.setCustomValidity(''),{once:true});
+    }
+    return false;
+  }
   function controls(join){
     const bar=node('div','rd-tools');
     bar.dataset.noTr='';
-    function requireName(d){
-      const input=document.querySelector('#player-name,#lt-name');
-      if(input?.value.trim())return true;
-      d?.close();
-      input?.focus();
-      if(input){
-        input.setCustomValidity(tr('Enter your name first.','请先输入名字。','請先輸入名字。'));
-        input.reportValidity();
-        input.addEventListener('input',()=>input.setCustomValidity(''),{once:true});
-      }
-      return false;
-    }
-    bar.append(button('rd-browse',browse(),()=>openRooms(false,join,requireName),'list'),
-      button('rd-main',quick(),()=>requireName()&&openRooms(true,join,requireName),'bolt'),
-      button('rd-private',tr('Create private room','创建私人房间','建立私人房間'),()=>requireName()&&locked(true,'',password=>join('create',{privateRoom:true,password})),'lock'));
+    bar.append(button('rd-main',quick(),()=>requireName()&&openRooms(true,join),'bolt'),
+      button('rd-browse',browse(),()=>openRooms(false,join),'list'));
+    return bar;
+  }
+  function createButtons(join,label,busy=false){
+    const bar=node('div','rd-create');
+    bar.dataset.noTr='';
+    const make=button('rd-open cta-create',tr('Create public','创建公开房间','建立公開房間'),()=>join('create',{}),'globe');
+    make.setAttribute('aria-label',label);
+    make.setAttribute('aria-description',tr('Public room','公开房间','公開房間'));
+    const secret=button('rd-private',tr('Create private','创建私人房间','建立私人房間'),()=>requireName()&&locked(true,'',password=>join('create',{privateRoom:true,password})),'key');
+    secret.setAttribute('aria-label',tr('Create private room','创建私人房间','建立私人房間'));
+    make.disabled=secret.disabled=busy;
+    bar.append(make,secret);
     return bar;
   }
   let host=null;
@@ -170,13 +220,5 @@
     h.append(node('span','',name.slice(0,split<0?2:split)),split<0?'':' ',node('span','',name.slice(split<0?2:split+1)));
     return h;
   }
-  function publicButton(b){
-    const badge=node('span','rd-public',tr('Public','公开','公開'));
-    badge.dataset.noTr='';
-    badge.setAttribute('aria-hidden','true');
-    b.setAttribute('aria-description',badge.textContent);
-    (b.querySelector('.cta-text b')||b).append(badge);
-    return b;
-  }
-  window.RoomFinder={publicButton,controls,sync,title,locked};
+  window.RoomFinder={createButtons,controls,sync,title,locked};
 })();

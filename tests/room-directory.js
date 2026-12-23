@@ -20,22 +20,32 @@ async function run(){
       assert(!JSON.stringify(host).includes(password));
       assert.equal(host.lock,undefined);
       const {j:open}=await post('create',{name:'Pat'});
-      assert.deepEqual(await list(),[{code:open.code,count:1,locked:false},{code,count:1,locked:true}]);
+      const summary=(state,count,locked)=>{
+        const p=state.players.find(p=>p.id===state.hostId);
+        return {code:state.code,count,locked,host:{name:p.name,av:p.look?.av || p.avatar,acc:p.look?.acc || p.acc || ''}};
+      };
+      assert.deepEqual(await list(),[summary(open,1,false),summary(host,1,true)]);
       for(const guess of [undefined,'incorrect'])assert.equal((await post('join',{code,name:'Rider',password:guess})).s,403);
       assert.equal((await post('join',{code,name:'Rider',password,quick:true})).s,409);
       const rider=await post('join',{code,name:'Rider',password});
       assert.equal(rider.s,200);
       assert.equal((await post('advertise',{code,pid:rider.j.meId,tok:rider.j.tok})).s,403);
       assert.equal((await post('advertise',{code,pid:host.meId,tok:host.tok})).s,200);
-      assert.deepEqual((await list())[0],{code,count:2,locked:true});
+      assert.deepEqual((await list())[0],summary(host,2,true));
       const prefix=game==='game'?'':'last-train:';
       const memory=game==='game'?globalThis.__rooms:globalThis.__lastTrainRooms;
       const key=prefix+'room:'+code;
       const room=redis?JSON.parse(await redis.client.get(key)):memory.get(code);
       assert(room.lock.digest && !JSON.stringify(room).includes(password));
+      // Signed-in cosmetics are public. The account reference must stay private.
+      room.acct={[host.meId]:'private-account'};
+      if(game==='game')Object.assign(room.players[0],{avatar:'samurai',acc:'icecrown'});
+      else room.looks={[host.meId]:{av:'samurai',acc:'icecrown'}};
+      if(redis)await redis.client.set(key,JSON.stringify(room));
+      assert.deepEqual((await list())[0],{code,count:2,locked:true,host:{name:'Bob',av:'samurai',acc:'icecrown'}});
       room.phase=game==='game'?'dealt':'night';
       if(redis)await redis.client.set(key,JSON.stringify(room));
-      assert.deepEqual(await list(),[{code:open.code,count:1,locked:false}]);
+      assert.deepEqual(await list(),[summary(open,1,false)]);
       assert.equal((await post('join',{code,name:'Late',fromList:true,password})).s,409);
       const seat=name=>post('join',{name,code:open.code,quick:true,fromList:true});
       for(let i=1;i<11;i++)assert.equal((await seat('Guest'+i)).s,200);

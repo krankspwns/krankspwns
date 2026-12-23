@@ -188,7 +188,7 @@ function renderLobby() {
     : el('div', { class: 'panel joincard fx-in' },
     el('h3', {}, t('takeSeat')),
     el('label', {}, t('yourName')), name,
-    RoomFinder.publicButton(el('button', { class: 'big', onclick: () => go('create') }, t('create'))),
+    RoomFinder.createButtons((action,extra)=>go(action,'',extra),t('create')),
     el('div', { class: 'or' }, t('orJoin')),
     el('label', {}, t('roomCode')),
     el('div', { class: 'row' }, el('div', { class: 'grow' }, code), joinBtn),
