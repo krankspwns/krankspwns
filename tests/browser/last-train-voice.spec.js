@@ -1,3 +1,4 @@
+const { narrowContext } = require('./narrow-layout');
 const {test,expect}=require('@playwright/test');
 const {call}=require('../helpers');
 const handler=require('../../api/last-train'),rules=require('../../lib/last-train-rules'),store=require('../../lib/last-train-store');
@@ -8,7 +9,7 @@ async function fixture(browser,{mode='chat',denied=false}={}){
   let room=await store.load(host.code);room.settings.discussion=mode;rules.start(room);room.round=1;rules.beginDiscussion(room);room.speakingOrder=[host.meId,...seats.slice(1).map(s=>s.meId)];room.deadline=Date.now()+120000;await store.save(room);
   const contexts=[];
   const open=async seat=>{
-    const context=await browser.newContext({viewport:{width:390,height:844},permissions:['microphone']});contexts.push(context);
+    const context=await narrowContext(browser, {viewport:{width:390,height:844},permissions:['microphone']});contexts.push(context);
     await context.addInitScript(s=>localStorage.setItem('lt-seat',JSON.stringify(s)),{code:seat.code,pid:seat.meId,tok:seat.tok});
     if(denied)await context.addInitScript(()=>navigator.mediaDevices.getUserMedia=()=>Promise.reject(new DOMException('Denied','NotAllowedError')));
     await context.addInitScript(()=>{const get=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);window.micRequests=0;navigator.mediaDevices.getUserMedia=async(...a)=>{window.micRequests++;const s=await get(...a);window.recordedStream=s;return s;};});

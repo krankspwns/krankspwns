@@ -1,3 +1,4 @@
+const { narrowLayout, narrowContext } = require('./narrow-layout');
 const {test,expect}=require('@playwright/test');
 const {call:rawCall}=require('../helpers');
 const call=(handler,body,query,headers)=>rawCall(handler,body,query,{...headers,'x-forwarded-for':test.info().testId});
@@ -12,6 +13,7 @@ const nightTurn=async(p,name)=>{
   }
 };
 test('journey rules, room settings and the game selector work at 320px',async({page},info)=>{
+  await narrowLayout(page);
   await page.setViewportSize({width:320,height:720});await page.goto('/?games=1');await page.getByRole('link',{name:/Last Train/}).click();
   await expect(page.getByRole('heading',{name:'Catch the last train.'})).toBeVisible();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   await page.getByRole('button',{name:'How to play'}).click();const d=page.getByRole('dialog');await expect(d.getByRole('heading',{name:'One train. Two secret teams.'})).toBeInViewport();expect(await d.evaluate(n=>n.scrollWidth<=n.clientWidth+1)).toBe(true);await page.keyboard.press('Escape');await expect(page.getByRole('button',{name:'How to play'})).toBeFocused();
@@ -22,7 +24,7 @@ test('journey rules, room settings and the game selector work at 320px',async({p
 test('twelve phones board, meet their cabins, take sequential night turns, speak in order and reveal the vote',async({browser},info)=>{
   test.setTimeout(300000);const contexts=[],pages=[],errors=[];
   try{
-    for(let i=0;i<12;i++){const c=await browser.newContext({viewport:{width:i===0?1240:390,height:i===0?960:844},reducedMotion:'reduce'});contexts.push(c);const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));pages.push(p);await p.goto('/last-train.html');await p.getByLabel('Your name',{exact:true}).fill('Player '+i);}
+    for(let i=0;i<12;i++){const c=await narrowContext(browser, {viewport:{width:i===0?1240:390,height:i===0?960:844},reducedMotion:'reduce'});contexts.push(c);const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));pages.push(p);await p.goto('/last-train.html');await p.getByLabel('Your name',{exact:true}).fill('Player '+i);}
     const host=pages[0];await host.getByRole('button',{name:'Create A Room',exact:true}).click();const code=await host.locator('.room-code').textContent();
     for(const p of pages.slice(1)){await p.getByLabel('Room code',{exact:true}).fill(code);await p.getByRole('button',{name:'Join Room',exact:true}).click();}
     await expect(host.locator('.seat')).toHaveCount(12);
@@ -87,7 +89,7 @@ test('ordered chat preserves drafts through pause, shows findings safely and ret
   const post=async(s,action,extra={})=>{const room=await store.load(host.code);return call(handler,{action,code:host.code,pid:s.meId,tok:s.tok,match:room.match,round:room.round,step:room.step,requestId:crypto.randomUUID(),...extra});};
   const expire=async()=>{const room=await store.load(host.code);room.deadline=Date.now()-1;await store.save(room);return call(handler,null,{code:host.code,pid:host.meId},{'x-tok':host.tok});};
   try{
-    const pages=[];for(const s of [first,second]){const c=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce'});contexts.push(c);await c.addInitScript(seat=>localStorage.setItem('lt-seat',JSON.stringify(seat)),{code:s.code,pid:s.meId,tok:s.tok});await c.route('**/api/last-train**',async route=>{const q=new URL(route.request().url()),req=route.request();const result=await call(handler,req.method()==='POST'?JSON.parse(req.postData()):null,Object.fromEntries(q.searchParams),req.headers());await route.fulfill({status:result.s,contentType:'application/json',body:JSON.stringify(result.j)});});const p=await c.newPage();pages.push(p);await p.goto('/last-train.html');}
+    const pages=[];for(const s of [first,second]){const c=await narrowContext(browser, {viewport:{width:390,height:844},reducedMotion:'reduce'});contexts.push(c);await c.addInitScript(seat=>localStorage.setItem('lt-seat',JSON.stringify(seat)),{code:s.code,pid:s.meId,tok:s.tok});await c.route('**/api/last-train**',async route=>{const q=new URL(route.request().url()),req=route.request();const result=await call(handler,req.method()==='POST'?JSON.parse(req.postData()):null,Object.fromEntries(q.searchParams),req.headers());await route.fulfill({status:result.s,contentType:'application/json',body:JSON.stringify(result.j)});});const p=await c.newPage();pages.push(p);await p.goto('/last-train.html');}
     const [a,b]=pages;await expect(a.getByRole('button',{name:'Type Message'})).toBeVisible();await expect(b.getByLabel('Your findings',{exact:true})).toHaveCount(0);
     await a.getByRole('button',{name:'Type Message'}).click();await a.getByLabel('Your findings',{exact:true}).fill('I am watching seat four.');await a.getByRole('button',{name:'Share Message',exact:true}).click();await expect(b.getByRole('log',{name:/Shared findings/})).toContainText('I am watching seat four.');
     await b.getByRole('button',{name:'Type Message'}).click();await expect(b.getByLabel('Your findings',{exact:true})).toBeVisible();await b.getByLabel('Your findings',{exact:true}).fill('This draft survives a pause.');await post(host,'pause');await expect(b.locator('.pause-banner')).toBeVisible();await expect(b.getByLabel('Your findings',{exact:true})).toBeDisabled();await post(host,'resume');await expect(b.getByLabel('Your findings',{exact:true})).toHaveValue('This draft survives a pause.');
@@ -113,7 +115,7 @@ test('seated public identities stay private and the role drawer supports drag, k
   for(let i=1;i<12;i++)seats.push((await make('join',{code:host.code,name:'Rider '+i})).j);
   let room=await store.load(host.code);rules.start(room);room.nightMode='legacy';rules.board(room);rules.beginNight(room);rules.advance(room);while(rules.nightRole(room)!=='saboteur')rules.advance(room);await store.save(room);
   const bad=room.players.filter(p=>rules.group(p)==='saboteur'),owner=seats.find(s=>s.meId===bad[0].id);
-  const context=await browser.newContext({viewport:{width:390,height:844},hasTouch:true});
+  const context=await narrowContext(browser, {viewport:{width:390,height:844},hasTouch:true});
   try{
     await context.addInitScript(s=>localStorage.setItem('lt-seat',JSON.stringify(s)),{code:owner.code,pid:owner.meId,tok:owner.tok});
     await context.route('**/api/last-train**',async route=>{const q=new URL(route.request().url()),req=route.request();const r=await call(handler,req.method()==='POST'?JSON.parse(req.postData()):null,Object.fromEntries(q.searchParams),req.headers());await route.fulfill({status:r.s,contentType:'application/json',body:JSON.stringify(r.j)});});
@@ -158,7 +160,7 @@ test('cabin controls keep patient identity private and vote cinema pauses withou
   let room=await store.load(host.code);rules.start(room);room.nightMode='legacy';rules.board(room);rules.beginNight(room);rules.advance(room);while(rules.nightRole(room)!=='saboteur')rules.advance(room);await store.save(room);
   const bad=room.players.filter(p=>rules.group(p)==='saboteur'),medic=room.players.find(p=>p.role==='medic'),patient=room.players.find(p=>rules.group(p)==='passenger');
   const seat=p=>seats.find(s=>s.meId===p.id),contexts=[];
-  const open=async(s)=>{const c=await browser.newContext({viewport:{width:390,height:844}});contexts.push(c);await c.addInitScript(s=>localStorage.setItem('lt-seat',JSON.stringify(s)),{code:s.code,pid:s.meId,tok:s.tok});await c.route('**/api/last-train**',async route=>{const q=new URL(route.request().url()),req=route.request(),r=await call(handler,req.method()==='POST'?JSON.parse(req.postData()):null,Object.fromEntries(q.searchParams),req.headers());await route.fulfill({status:r.s,contentType:'application/json',body:JSON.stringify(r.j)});});const p=await c.newPage();await p.goto('/last-train.html');return p;};
+  const open=async(s)=>{const c=await narrowContext(browser, {viewport:{width:390,height:844}});contexts.push(c);await c.addInitScript(s=>localStorage.setItem('lt-seat',JSON.stringify(s)),{code:s.code,pid:s.meId,tok:s.tok});await c.route('**/api/last-train**',async route=>{const q=new URL(route.request().url()),req=route.request(),r=await call(handler,req.method()==='POST'?JSON.parse(req.postData()):null,Object.fromEntries(q.searchParams),req.headers());await route.fulfill({status:r.s,contentType:'application/json',body:JSON.stringify(r.j)});});const p=await c.newPage();await p.goto('/last-train.html');return p;};
   const post=async(action)=>{const r=await store.load(host.code);return call(handler,{action,code:host.code,pid:host.meId,tok:host.tok,match:r.match,round:r.round,step:r.step,requestId:crypto.randomUUID()});};
   try{
     const a=await open(seat(bad[0]));await expect(a.locator('.team-proposal')).toHaveCount(3);await expect(a.locator('.team-proposal[data-target=pending]')).toHaveCount(3);
@@ -188,7 +190,7 @@ test('private notebook preserves text and handwriting through polling, reload an
   const handler=require('../../api/last-train'),rules=require('../../lib/last-train-rules'),store=require('../../lib/last-train-store');
   const make=(action,data)=>call(handler,{action,requestId:crypto.randomUUID(),...data});
   const host=(await make('create',{name:'Note host'})).j,seats=[host];for(let i=1;i<6;i++)seats.push((await make('join',{code:host.code,name:'Note '+i})).j);
-  const context=await browser.newContext({viewport:{width:390,height:844},hasTouch:true}),payloads=[],errors=[];
+  const context=await narrowContext(browser, {viewport:{width:390,height:844},hasTouch:true}),payloads=[],errors=[];
   const connect=async(owner)=>{
     await context.addInitScript(s=>{if(!sessionStorage.getItem('notebook-seeded')){localStorage.setItem('lt-seat',JSON.stringify(s));sessionStorage.setItem('notebook-seeded','1');}},{code:owner.code,pid:owner.meId,tok:owner.tok});
     await context.route('**/api/last-train**',async route=>{const q=new URL(route.request().url()),req=route.request(),body=req.method()==='POST'?JSON.parse(req.postData()):null;if(body)payloads.push(body);const r=await call(handler,body,Object.fromEntries(q.searchParams),req.headers());await route.fulfill({status:r.s,contentType:'application/json',body:JSON.stringify(r.j)});});
@@ -220,7 +222,7 @@ test('host test mode adds five independent players, readies them and plays throu
   test.setTimeout(90000);
   const handler=require('../../api/last-train'),rules=require('../../lib/last-train-rules'),store=require('../../lib/last-train-store');
   const host=(await call(handler,{action:'create',name:'Human host',requestId:crypto.randomUUID()})).j;
-  const context=await browser.newContext({viewport:{width:390,height:844}}),errors=[];
+  const context=await narrowContext(browser, {viewport:{width:390,height:844}}),errors=[];
   try{
     await context.addInitScript(s=>localStorage.setItem('lt-seat',JSON.stringify(s)),{code:host.code,pid:host.meId,tok:host.tok});
     await context.route('**/api/last-train**',async route=>{const req=route.request(),q=new URL(req.url());const r=await call(handler,req.method()==='POST'?JSON.parse(req.postData()):null,Object.fromEntries(q.searchParams),req.headers());await route.fulfill({status:r.s,contentType:'application/json',body:JSON.stringify(r.j)});});
@@ -254,7 +256,7 @@ test('host test mode adds five independent players, readies them and plays throu
     await p.goto('/last-train.html');await expect(p.getByRole('region',{name:'Test players'})).toHaveCount(0);
     // A guest never receives test controls even if they copy the test-mode URL.
     await p.evaluate(s=>localStorage.setItem('lt-seat',JSON.stringify(s)),{code:host.code,pid:pool[0].pid,tok:pool[0].tok});await context.clearCookies();
-    const guest=await browser.newContext({viewport:{width:320,height:720}});await guest.addInitScript(s=>localStorage.setItem('lt-seat',JSON.stringify(s)),{code:host.code,pid:pool[0].pid,tok:pool[0].tok});await guest.route('**/api/last-train**',async route=>{const req=route.request(),q=new URL(req.url());const r=await call(handler,req.method()==='POST'?JSON.parse(req.postData()):null,Object.fromEntries(q.searchParams),req.headers());await route.fulfill({status:r.s,contentType:'application/json',body:JSON.stringify(r.j)});});const gp=await guest.newPage();await gp.goto('/last-train.html?test=1');await expect(gp.locator('.room-code')).toHaveText(host.code);await expect(gp.getByRole('region',{name:'Test players'})).toHaveCount(0);await guest.close();
+    const guest=await narrowContext(browser, {viewport:{width:320,height:720}});await guest.addInitScript(s=>localStorage.setItem('lt-seat',JSON.stringify(s)),{code:host.code,pid:pool[0].pid,tok:pool[0].tok});await guest.route('**/api/last-train**',async route=>{const req=route.request(),q=new URL(req.url());const r=await call(handler,req.method()==='POST'?JSON.parse(req.postData()):null,Object.fromEntries(q.searchParams),req.headers());await route.fulfill({status:r.s,contentType:'application/json',body:JSON.stringify(r.j)});});const gp=await guest.newPage();await gp.goto('/last-train.html?test=1');await expect(gp.locator('.room-code')).toHaveText(host.code);await expect(gp.getByRole('region',{name:'Test players'})).toHaveCount(0);await guest.close();
     expect(errors).toEqual([]);
   }finally{await context.close();}
 });
@@ -264,7 +266,7 @@ test('four-bot host links leave a friend seat, reuse saved bots and resize only 
   const host=(await call(api,{action:'create',name:'Host with friend',requestId:crypto.randomUUID()})).j;
   const contexts=[];
   const open=async(seat)=>{
-    const c=await browser.newContext({viewport:{width:390,height:844}});contexts.push(c);
+    const c=await narrowContext(browser, {viewport:{width:390,height:844}});contexts.push(c);
     if(seat)await c.addInitScript(s=>localStorage.setItem('lt-seat',JSON.stringify(s)),{code:seat.code,pid:seat.meId,tok:seat.tok});
     await c.route('**/api/last-train**',async route=>{const req=route.request(),q=new URL(req.url());const r=await call(api,req.method()==='POST'?JSON.parse(req.postData()):null,Object.fromEntries(q.searchParams),req.headers());await route.fulfill({status:r.s,contentType:'application/json',body:JSON.stringify(r.j)});});
     return c.newPage();
@@ -290,7 +292,7 @@ test('four-bot host links leave a friend seat, reuse saved bots and resize only 
 test('test mode chats once per turn and removes only its five seats from the lobby',async({browser})=>{
   const handler=require('../../api/last-train'),rules=require('../../lib/last-train-rules'),store=require('../../lib/last-train-store');
   const host=(await call(handler,{action:'create',name:'Chat host',requestId:crypto.randomUUID()})).j;
-  const context=await browser.newContext({viewport:{width:320,height:720}});
+  const context=await narrowContext(browser, {viewport:{width:320,height:720}});
   try{
     await context.addInitScript(s=>localStorage.setItem('lt-seat',JSON.stringify(s)),{code:host.code,pid:host.meId,tok:host.tok});
     await context.route('**/api/last-train**',async route=>{const req=route.request(),q=new URL(req.url());const r=await call(handler,req.method()==='POST'?JSON.parse(req.postData()):null,Object.fromEntries(q.searchParams),req.headers());await route.fulfill({status:r.s,contentType:'application/json',body:JSON.stringify(r.j)});});
@@ -311,7 +313,7 @@ for(const count of [5,6])test(count+' players can start and replay with the corr
   const enter=(action,data)=>call(handler,{action,requestId:crypto.randomUUID(),...data});
   const host=(await enter('create',{name:'Small host'})).j;
   for(let i=1;i<4;i++)await enter('join',{code:host.code,name:'Guest '+i});
-  const context=await browser.newContext({viewport:{width:320,height:720}});
+  const context=await narrowContext(browser, {viewport:{width:320,height:720}});
   try{
     await context.addInitScript(s=>localStorage.setItem('lt-seat',JSON.stringify(s)),{code:host.code,pid:host.meId,tok:host.tok});
     await context.route('**/api/last-train**',async route=>{const req=route.request(),q=new URL(req.url());const r=await call(handler,req.method()==='POST'?JSON.parse(req.postData()):null,Object.fromEntries(q.searchParams),req.headers());await route.fulfill({status:r.s,contentType:'application/json',body:JSON.stringify(r.j)});});
@@ -331,7 +333,7 @@ test('host picks normal Passengers and Crew, then edits the next mix without cha
   const api=require('../../api/last-train'),rules=require('../../lib/last-train-rules'),store=require('../../lib/last-train-store');
   const make=(action,data)=>call(api,{action,requestId:crypto.randomUUID(),...data});const host=(await make('create',{name:'Role host'})).j;
   for(let i=1;i<12;i++)await make('join',{code:host.code,name:'Cast '+i});
-  const c=await browser.newContext({viewport:{width:390,height:844}});
+  const c=await narrowContext(browser, {viewport:{width:390,height:844}});
   try{
     await c.addInitScript(s=>localStorage.setItem('lt-seat',JSON.stringify(s)),{code:host.code,pid:host.meId,tok:host.tok});await c.route('**/api/last-train**',async route=>{const req=route.request(),u=new URL(req.url());const r=await call(api,req.method()==='POST'?JSON.parse(req.postData()):null,Object.fromEntries(u.searchParams),req.headers());await route.fulfill({status:r.s,contentType:'application/json',body:JSON.stringify(r.j)});});const p=await c.newPage();await p.goto('/last-train.html');
     await p.getByRole('button',{name:'Choose Roles',exact:true}).click();const d=p.getByRole('dialog');await d.getByRole('button',{name:'All Normal',exact:true}).click();
@@ -347,7 +349,7 @@ test('host picks normal Passengers and Crew, then edits the next mix without cha
 
 test('a five-player host can choose Medic in the single Crew slot, and a single Saboteur can be a Forger but never a Blocker',async({browser})=>{
   const api=require('../../api/last-train');const make=(action,data)=>call(api,{action,requestId:crypto.randomUUID(),...data});const host=(await make('create',{name:'Five host'})).j;for(let i=1;i<5;i++)await make('join',{code:host.code,name:'Five '+i});
-  const c=await browser.newContext({viewport:{width:320,height:720}});
+  const c=await narrowContext(browser, {viewport:{width:320,height:720}});
   try{
     await c.addInitScript(s=>localStorage.setItem('lt-seat',JSON.stringify(s)),{code:host.code,pid:host.meId,tok:host.tok});await c.route('**/api/last-train**',async route=>{const req=route.request(),u=new URL(req.url());const r=await call(api,req.method()==='POST'?JSON.parse(req.postData()):null,Object.fromEntries(u.searchParams),req.headers());await route.fulfill({status:r.s,contentType:'application/json',body:JSON.stringify(r.j)});});const p=await c.newPage();await p.goto('/last-train.html');await p.getByRole('button',{name:'Choose Roles',exact:true}).click();const d=p.getByRole('dialog');await d.locator('.role-option').filter({has:p.getByText('Medic',{exact:true})}).getByRole('radio').check();await expect(d.locator('.bad-picker .role-option')).toHaveCount(4);await expect(d.locator('.bad-picker')).not.toContainText('Blocker');await expect(d.locator('.bad-picker')).toContainText('Forger');await d.getByRole('button',{name:'All Normal'}).click();await d.getByRole('button',{name:'Use These Roles'}).click();await expect.poll(async()=>(await read(p)).settings.roles.crew).toEqual(['medic']);await expect(p.locator('.role-mix')).toContainText('3×Passenger');expect(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   }finally{await c.close();}
@@ -356,7 +358,7 @@ test('a five-player host can choose Medic in the single Crew slot, and a single 
 test('night accordions retain their state and the larger colored notebook prevents page selection',async({browser},info)=>{
   const api=require('../../api/last-train'),rules=require('../../lib/last-train-rules'),store=require('../../lib/last-train-store');const make=(action,data)=>call(api,{action,requestId:crypto.randomUUID(),...data});const host=(await make('create',{name:'Archive host'})).j;for(let i=1;i<12;i++)await make('join',{code:host.code,name:'Reader '+i});
   let room=await store.load(host.code);room.settings.discussion='chat';rules.start(room);room.nightMode='legacy';rules.beginNight(room);const good=room.players.find(p=>p.role==='medic'),bad=room.players.find(p=>p.role==='saboteur');const out1=rules.remove(room,[good.id]),out2=rules.remove(room,[bad.id]);room.round=2;rules.beginDiscussion(room);room.deadline=Date.now()+120000;room.history=[{round:1,type:'night',outs:out1},{round:1,type:'vote',outs:out2,votes:[],reason:'voted'},{round:2,type:'night',outs:[]}];room.speeches=[{round:1,id:host.meId,text:'Yesterday’s conversation.'},{round:2,id:host.meId,text:'Today’s conversation.'}];await store.save(room);
-  const c=await browser.newContext({viewport:{width:390,height:844}});
+  const c=await narrowContext(browser, {viewport:{width:390,height:844}});
   try{
     await c.addInitScript(s=>localStorage.setItem('lt-seat',JSON.stringify(s)),{code:host.code,pid:host.meId,tok:host.tok});await c.route('**/api/last-train**',async route=>{const req=route.request(),u=new URL(req.url());const r=await call(api,req.method()==='POST'?JSON.parse(req.postData()):null,Object.fromEntries(u.searchParams),req.headers());await route.fulfill({status:r.s,contentType:'application/json',body:JSON.stringify(r.j)});});const p=await c.newPage();await p.goto('/last-train.html');const old=p.locator('[data-details=chat-night-1]'),now=p.locator('[data-details=chat-night-2]');await expect(old).toHaveJSProperty('open',false);await expect(now).toHaveJSProperty('open',true);await old.locator('summary').click();await now.locator('summary').click();room=await store.load(host.code);room.notice='Archive update';await store.save(room);await expect(p.locator('.waiting')).toContainText('Archive update');await expect(old).toHaveJSProperty('open',true);await expect(now).toHaveJSProperty('open',false);await expect(p.locator('.journey-log .night-accordion')).toHaveCount(2);
     const view=await read(p);expect(view.players.filter(p=>!p.alive).every(p=>!p.role&&!p.group)).toBe(true);expect(view.history.flatMap(e=>e.outs).every(p=>!p.role&&!p.group)).toBe(true);expect(view.counts).toEqual({passenger:6,crew:3,saboteur:3});
@@ -368,7 +370,7 @@ test('night accordions retain their state and the larger colored notebook preven
 test('bot discussion reports an actual check, remembered heal and door lock while Saboteurs claim good roles',async({browser})=>{
   const handler=require('../../api/last-train'),rules=require('../../lib/last-train-rules'),store=require('../../lib/last-train-store');
   const host=(await call(handler,{action:'create',name:'Benny',requestId:crypto.randomUUID()})).j;
-  const c=await browser.newContext({viewport:{width:390,height:844}});
+  const c=await narrowContext(browser, {viewport:{width:390,height:844}});
   try{
     await c.addInitScript(s=>localStorage.setItem('lt-seat',JSON.stringify(s)),{code:host.code,pid:host.meId,tok:host.tok});
     await c.route('**/api/last-train**',async route=>{const req=route.request(),q=new URL(req.url());const r=await call(handler,req.method()==='POST'?JSON.parse(req.postData()):null,Object.fromEntries(q.searchParams),req.headers());await route.fulfill({status:r.s,contentType:'application/json',body:JSON.stringify(r.j)});});

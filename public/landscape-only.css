@@ -1,0 +1,18 @@
+html:has(#rotate-game[open]) {overflow:hidden;overscroll-behavior:none}
+#rotate-game::backdrop {background:#080e20}
+#rotate-game[open] {
+  position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;
+  box-sizing:border-box;width:100%;height:100%;max-width:none;max-height:none;
+  margin:0;border:0;border-radius:0;overflow:auto;overscroll-behavior:contain;
+  padding:calc(24px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));
+  text-align:center;color:#fff9ea;font:500 16px/1.55 system-ui,sans-serif;
+  background:radial-gradient(ellipse at 50% 35%,#233960,transparent 65%),#080e20
+}
+#rotate-game div {max-width:330px}
+#rotate-game svg {width:min(32vw,18vh,128px);color:#ffda82;filter:drop-shadow(0 6px 12px #050b1d99)}
+#rotate-game h1 {text-transform:none;outline:none;margin:20px 0 10px;color:inherit;font:800 clamp(22px,7vw,30px)/1.15 system-ui;letter-spacing:-.035em}
+#rotate-game p {margin:0;color:#c5d2e8;font:inherit}
+#rotate-game a {display:inline-block;margin-top:20px;padding:12px 18px;color:#ffda82;font-weight:700;text-underline-offset:4px}
+#rotate-game h1::before,#rotate-game h1::after {display:none}
+#rotate-game a:focus {outline:none}
+#rotate-game a:focus-visible {outline:2px solid #ffda82;border-radius:12px}

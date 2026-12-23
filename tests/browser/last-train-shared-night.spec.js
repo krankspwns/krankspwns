@@ -1,3 +1,4 @@
+const { narrowContext } = require('./narrow-layout');
 const { test, expect } = require('@playwright/test');
 test.use({ launchOptions: require('./last-train-webgl') });
 const { call: rawCall } = require('../helpers');
@@ -16,7 +17,7 @@ async function setup(browser) {
   await store.save(room);
   const contexts=[];
   const open=async(role,width=390)=>{
-    const person=room.players.find(p=>p.role===role),s=seats.find(s=>s.meId===person.id),context=await browser.newContext({viewport:{width,height:844}}); contexts.push(context);
+    const person=room.players.find(p=>p.role===role),s=seats.find(s=>s.meId===person.id),context=await narrowContext(browser, {viewport:{width,height:844}}); contexts.push(context);
     await context.addInitScript(s=>location.protocol==='http:'&&window.top===window&&localStorage.setItem('lt-seat',JSON.stringify(s)),{code:s.code,pid:s.meId,tok:s.tok});
     const requests=[];
     await context.route('**/api/last-train**',async route=>{const req=route.request(),url=new URL(req.url()),body=req.method()==='POST'?JSON.parse(req.postData()):null;if(body)requests.push(body);const r=await call(body,Object.fromEntries(url.searchParams),req.headers());await route.fulfill({status:r.s,contentType:'application/json',body:JSON.stringify(r.j)});});

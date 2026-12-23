@@ -1,8 +1,9 @@
+const { narrowLayout } = require('./narrow-layout');
 const { test, expect } = require('@playwright/test');
 for (const style of ['ice', 'blackhole']) {
   test(`${style} stays attached to vertically stacked targets during scrolling`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
-    await page.setViewportSize({ width: 390, height: 600 });
+    await narrowLayout(page); await page.setViewportSize({ width: 390, height: 600 });
     await page.goto('/reckoning.html');
     await page.evaluate(style => {
       clearTimeout(timer); rtClose(); session = null; render = () => {};

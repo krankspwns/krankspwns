@@ -1,3 +1,4 @@
+const { narrowLayout } = require('./narrow-layout');
 const { test, expect } = require('@playwright/test');
 
 test.describe('3-tier evolved attack animations', () => {
@@ -77,7 +78,7 @@ test.describe('3-tier evolved attack animations', () => {
       const errors = [];
       page.on('pageerror', (err) => errors.push(err.message));
       await page.emulateMedia({ reducedMotion: 'no-preference' });
-      await page.setViewportSize({ width: 390, height: 760 });
+      await narrowLayout(page); await page.setViewportSize({ width: 390, height: 760 });
       await page.goto('/reckoning.html');
       await page.evaluate(({ style, champsCount }) => {
         clearTimeout(timer); rtClose(); session = null; render = () => {};

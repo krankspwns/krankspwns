@@ -1,3 +1,4 @@
+const { narrowContext } = require('./narrow-layout');
 const { test, expect } = require('@playwright/test');
 const { call } = require('../helpers');
 const handler = require('../../api/last-train');
@@ -17,7 +18,7 @@ async function boarding(browser, { reducedMotion = 'no-preference', blockedDownl
   rules.start(room); if (phase === 'boarding') rules.board(room);
   Object.assign(room, paused ? { paused: true, pauseRemaining: 3000, deadline: null } : { paused: false, deadline: Date.now() + 6000 });
   await store.save(room);
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion });
+  const context = await narrowContext(browser, { viewport: { width: 390, height: 844 }, reducedMotion });
   const owner = { code: host.code, pid: host.meId, tok: host.tok };
   await context.addInitScript(seat => localStorage.setItem('lt-seat', JSON.stringify(seat)), owner);
   if (holdFirstFrame) await context.addInitScript(() => {

@@ -1,7 +1,9 @@
+const { narrowLayout } = require('./narrow-layout');
 const {test, expect} = require('@playwright/test');
 
 for (const width of [320, 390, 1180]) {
   test('Crown Clash break precedes standings once at ' + width, async ({page}, info) => {
+    if (width < 900) await narrowLayout(page);
     await page.setViewportSize({width, height:width === 320 ? 568 : 844});
     await page.goto('/reckoning.html');
     await page.evaluate(() => {

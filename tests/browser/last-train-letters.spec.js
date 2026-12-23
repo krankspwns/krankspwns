@@ -1,3 +1,4 @@
+const { narrowContext } = require('./narrow-layout');
 const {test,expect}=require('@playwright/test');
 const {call:rawCall}=require('../helpers');
 const crypto=require('node:crypto');
@@ -10,7 +11,7 @@ async function roomFixture(){
   const room=await store.load(host.code);rules.start(room);rules.beginNight(room);room.deadline=Date.now()+120000;await store.save(room);return seats;
 }
 async function open(browser,seat,width=390,failDismiss=()=>false){
-  const context=await browser.newContext({viewport:{width,height:844}}),errors=[];
+  const context=await narrowContext(browser, {viewport:{width,height:844}}),errors=[];
   await context.addInitScript(s=>localStorage.setItem('lt-seat',JSON.stringify(s)),{code:seat.code,pid:seat.meId,tok:seat.tok});
   await context.route('**/api/last-train**',async route=>{
     const req=route.request(),url=new URL(req.url()),body=req.method()==='POST'?JSON.parse(req.postData()):null;

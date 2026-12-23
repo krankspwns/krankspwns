@@ -1,3 +1,4 @@
+const { narrowLayout } = require('./narrow-layout');
 const { test, expect } = require('@playwright/test');
 const { catalog } = require('../../lib/gems');
 const C = require('../../lib/catalog');
@@ -23,7 +24,7 @@ test('Immortal uses Royals with confirmation and keeps the selection in the acco
     }
     await route.fulfill({json: {config:{enabled:false}, gems:{...catalog(), enabled:false}, account, catalog:C.PRICES}});
   });
-  await page.setViewportSize({width:390,height:844});
+  await narrowLayout(page); await page.setViewportSize({width:390,height:844});
   await page.goto('/reckoning.html');
   await page.locator('.namerow .avbadge').click();
   await page.locator('.pf-gem-link').click();

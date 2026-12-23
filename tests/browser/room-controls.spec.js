@@ -1,3 +1,4 @@
+const { narrowLayout } = require('./narrow-layout');
 const {test,expect}=require('@playwright/test');
 for(const game of ['bridge','hot-joker','grand-con']) {
   test(game+': Row room code and Invite actions work on a small phone',async({page},testInfo)=>{
@@ -42,7 +43,7 @@ for(const game of ['bridge','hot-joker','grand-con']) {
 test('Shared waiting room uses Row’s actual room-code, panel and button styles',async({browser})=>{
   const context=await browser.newContext({reducedMotion:'reduce'}),page=await context.newPage();
   try {
-    for(const width of [320,390,1100]) {
+    await narrowLayout(page); for(const width of [320,390,1100]) {
       await page.setViewportSize({width,height:844});
       const styles=async selectors=>{
         await page.evaluate(()=>document.fonts.ready);

@@ -1,3 +1,4 @@
+const { narrowContext } = require('./narrow-layout');
 const { test, expect } = require('@playwright/test');
 const crypto = require('node:crypto');
 const SEATS = { bridge: 'br-seat', 'hot-joker': 'hj-seat', reckoning: 'sct', 'grand-con': 'gc-seat', 'last-train': 'lt-seat', 'grand-heist':'gh-seat' };
@@ -10,7 +11,7 @@ for (const width of [320, 390, 1100]) test('whole party switches games without r
   const friend = await post(request, 'bridge', { action: 'join', code: host.code, name: 'Friend' });
   for (const name of ['Third', 'Fourth']) await post(request, 'bridge', { action: 'join', code: host.code, name });
   const contexts = await Promise.all([host, friend].map(async s => {
-    const context = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion: 'reduce' });
+    const context = await narrowContext(browser, { viewport: { width, height: 900 }, reducedMotion: 'reduce' });
     await context.addInitScript(({ s }) => { if (location.protocol === 'http:' && !localStorage.getItem('br-seat')) localStorage.setItem('br-seat', JSON.stringify({ code: s.code, pid: s.meId, tok: s.tok })); }, { s });
     return context;
   }));

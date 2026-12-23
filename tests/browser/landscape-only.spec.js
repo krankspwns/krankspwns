@@ -1,0 +1,61 @@
+const {test,expect}=require('@playwright/test');
+
+for (const [game,field] of [['reckoning','#player-name'],['last-train','#lt-name']]) {
+  for (const mobile of [false,true]) test(game+' requires landscape in '+(mobile?'Expo':'browser'),async({browser,baseURL},info)=>{
+    const upright={width:390,height:844}, wide={width:844,height:390};
+    const page=await browser.newPage({baseURL,viewport:upright,hasTouch:true,isMobile:true,
+      ...(mobile ? {userAgent:'GameRoomMobile/3'} : {})});
+    try {
+      await page.goto('/'+game+'.html');
+      const gate=page.locator('#rotate-game');
+      await expect(gate).toBeVisible();
+      await expect(gate).toHaveAccessibleName('Rotate to landscape');
+      await page.keyboard.press('Escape');
+      expect(await gate.evaluate(d=>d.matches(':modal'))).toBe(true);
+      await page.screenshot({path:info.outputPath('rotate.png')});
+      await page.setViewportSize(wide);
+      await expect(gate).toHaveCount(0);
+      await page.locator(field).fill('Taylor');
+      await page.evaluate(()=>{
+        const d=document.createElement('dialog');
+        d.id='sample'; d.textContent='Open game menu';
+        document.body.append(d); d.showModal();
+      });
+      await page.setViewportSize(upright);
+      await expect(gate).toBeVisible();
+      expect(await page.evaluate(()=>document.elementFromPoint(40,40).closest('dialog')?.id)).toBe('rotate-game');
+      await page.setViewportSize(wide);
+      await expect(gate).toHaveCount(0);
+      await expect(page.locator('#sample')).toBeVisible();
+      await page.evaluate(()=>document.querySelector('#sample').close());
+      await expect(page.locator(field)).toHaveValue('Taylor');
+      await page.setViewportSize(upright);
+      await gate.getByRole('link').click();
+      await expect(page).toHaveURL(baseURL+'/?games=1');
+      await expect(gate).toHaveCount(0);
+    } finally {await page.close();}
+  });
+}
+
+for (const [game,code] of [['reckoning','.bigcode'],['last-train','.room-code']]) {
+  test(game+' keeps a live room across rotation',async({page})=>{
+    await page.setViewportSize({width:852,height:393});
+    await page.goto('/'+game+'.html');
+    await page.getByLabel('Your name',{exact:true}).fill('Traveller');
+    await page.getByRole('button',{name:/^Create (a new room|A Room)$/i}).click();
+    await expect(page.locator(code)).toBeVisible();
+    const room=await page.locator(code).textContent();
+    await page.setViewportSize({width:393,height:852});
+    await expect(page.locator('#rotate-game')).toBeVisible();
+    await page.evaluate(()=>{
+      const d=document.createElement('dialog');
+      document.body.append(d);
+      d.showModal();
+    });
+    await expect.poll(()=>page.evaluate(()=>document.elementFromPoint(40,40).closest('dialog')?.id)).toBe('rotate-game');
+    await page.setViewportSize({width:852,height:393});
+    await expect(page.locator('#rotate-game')).toHaveCount(0);
+    await page.evaluate(()=>document.querySelector('dialog[open]').close());
+    await expect(page.locator(code)).toHaveText(room);
+  });
+}

@@ -28,7 +28,7 @@ async function placeCards(page) {
 test('two players complete a round using keyboard cards on desktop and mobile', async ({ page, browser }) => {
   const errors = []; page.on('pageerror', (error) => errors.push(error.message));
   const code = await create(page);
-  const mobile = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
+  const mobile = await browser.newContext({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
   const guest = await mobile.newPage(); guest.on('pageerror', (error) => errors.push(error.message));
   try {
     await setup(guest);

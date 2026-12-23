@@ -1,3 +1,4 @@
+const { narrowLayout } = require('./narrow-layout');
 const { test, expect } = require('@playwright/test');
 
 for (const [width, height, left, right] of [[852, 393, 59, 59], [844, 280, 47, 47], [932, 430, 0, 62]]) {
@@ -110,6 +111,7 @@ async function setupArrangement(page) {
 
 for (const [width, height, bottom] of [[390, 780, 34], [320, 568, 0]]) {
   test(`portrait controls collapse over the full-width game at ${width}×${height}`, async ({ page }) => {
+    await narrowLayout(page);
     await page.setViewportSize({ width, height });
     const cdp = await page.context().newCDPSession(page);
     await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 0, left: 0, right: 0, bottom } });
@@ -160,6 +162,7 @@ for (const [width, height, bottom] of [[390, 780, 34], [320, 568, 0]]) {
 }
 
 test('collapsed controls survive rejoining and rotation without hiding the landing profile', async ({ page }) => {
+  await narrowLayout(page);
   await page.setViewportSize({ width: 390, height: 780 });
   await page.goto('/reckoning.html');
   await page.locator('#player-name').fill('Host');

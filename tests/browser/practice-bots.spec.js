@@ -1,6 +1,8 @@
+const { narrowLayout } = require('./narrow-layout');
 const {test,expect}=require('@playwright/test');
 const games=[{page:'reckoning',key:'sct',min:2,start:/deal.*cards/i},{page:'last-train',key:'lt-seat',min:5,start:'Start Journey'},{page:'grand-con',key:'gc-seat',min:4,start:'START GAME'}];
 for(const game of games)for(const width of [320,390,1100])test(game.page+': host practice controls at '+width,async({page},testInfo)=>{
+  if (width < 900) await narrowLayout(page);
   await page.setViewportSize({width,height:900});const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto('/'+game.page+'.html');await expect(page.locator('.pf-bot-controls')).toHaveCount(0);
   await page.getByLabel('Your name',{exact:true}).fill('Host');await page.getByRole('button',{name:/^Create (a new room|A Room|a Room|a room)$/}).click();

@@ -1,4 +1,7 @@
+const { narrowLayout } = require('./narrow-layout');
 const { test, expect } = require('@playwright/test');
+
+test.beforeEach(async ({page}) => narrowLayout(page));
 
 test.use({
   viewport: { width: 390, height: 844 },

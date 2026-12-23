@@ -1,3 +1,4 @@
+const { narrowContext } = require('./narrow-layout');
 const { test, expect } = require('@playwright/test');
 const { call } = require('../helpers');
 const handler = require('../../api/last-train'), rules = require('../../lib/last-train-rules'), store = require('../../lib/last-train-store');
@@ -6,7 +7,7 @@ async function fixture(browser, instrumentAudio = false) {
   const host=await make('create',{name:'Host'}),seats=[host];
   for(let i=1;i<6;i++)seats.push(await make('join',{code:host.code,name:i===1?'Luna':'Guest '+i}));
   const room=await store.load(host.code);rules.start(room);room.nightMode='legacy';rules.beginVote(room);await store.save(room);
-  const context=await browser.newContext({viewport:{width:390,height:844}});
+  const context=await narrowContext(browser, {viewport:{width:390,height:844}});
   await context.addInitScript(s=>localStorage.setItem('lt-seat',JSON.stringify(s)),{code:host.code,pid:host.meId,tok:host.tok});
   if(instrumentAudio)await context.addInitScript(()=>{
     const Native=window.AudioContext;

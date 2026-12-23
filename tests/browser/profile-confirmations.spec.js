@@ -1,3 +1,4 @@
+const { narrowLayout } = require('./narrow-layout');
 const {test,expect}=require('@playwright/test');
 const C=require('../../lib/catalog');
 const catalog={av:C.PREMIUM,bd:C.BORDER_PRICE,acc:C.ACC_PRICE,gift:C.GIFTS,uses:C.GIFT_USES,avatars:C.AVATARS};
@@ -87,7 +88,7 @@ for(const width of [320,390])test('Profile scroll stays in the popup and restore
 
 test('Crown Clash keeps account actions clear of floating controls across rotation', async ({page}, testInfo) => {
   await page.route('https://**', route => route.abort());
-  await page.setViewportSize({width:393, height:710});
+  await narrowLayout(page); await page.setViewportSize({width:393, height:710});
   await fixture(page, undefined, '/reckoning.html');
   await page.getByRole('button', {name:'Create a new room', exact:true}).click();
   await expect(page.locator('.bigcode')).toBeVisible();

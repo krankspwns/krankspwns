@@ -1,3 +1,4 @@
+const { narrowLayout } = require('./narrow-layout');
 const {test,expect}=require('@playwright/test');
 const C=require('../../lib/catalog');
 const catalog={av:C.PREMIUM,bd:C.BORDER_PRICE,acc:C.ACC_PRICE,gift:C.GIFTS,uses:C.GIFT_USES,avatars:C.AVATARS};
@@ -104,6 +105,7 @@ for(const width of [320,390]) {
 
 for(const game of ['bridge','hot-joker','grand-con','last-train']) {
   test(game+': header keeps sound, language and wallet shop together',async({page},testInfo)=>{
+    if (game==='last-train') await narrowLayout(page);
     await page.setViewportSize({width:320,height:844});
     const account={id:'header-profile',nick:'Benny',provider:'google',pts:99584,eq:{av:'panda'},owned:{av:[],bd:[],acc:[]},gifts:{}};
     await page.route('**/api/platform',route=>route.fulfill({json:{config:{enabled:false},catalog,dailyCap:400,account}}));
@@ -261,7 +263,7 @@ test('Game Master can equip King of Spades from the account panel', async ({page
     }
     await route.fulfill({json:{config:{enabled:false},catalog,account}});
   });
-  await page.setViewportSize({width:390,height:844});
+  await narrowLayout(page); await page.setViewportSize({width:390,height:844});
   await page.goto('/reckoning.html');
   await expect(page.locator('.namerow .av')).toHaveAttribute('data-k','fox');
   await page.locator('#pf-dock').getByRole('button',{name:'Profile',exact:true}).click();

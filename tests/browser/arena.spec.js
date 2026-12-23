@@ -1,3 +1,4 @@
+const { narrowLayout } = require('./narrow-layout');
 const { test, expect } = require('@playwright/test');
 // The animated table (Settings → Animated table): illustrated first-person hands holding your cards,
 // 1-2 curved opponent arcs, card-by-card reveal with center spotlight & skip, spoiler-free overview,
@@ -26,6 +27,7 @@ for (const [label, viewport, bots] of [['phone, 12 players', { width: 320, heigh
   test(`animated table on ${label}: hands, curved arcs, spotlight, my rows, seat peek, whole table and classic switch`, async ({ page }) => {
     test.setTimeout(150000);
     const errors = []; page.on('pageerror', (e) => errors.push(e.message));
+    if (viewport.height > viewport.width) await narrowLayout(page);
     await page.setViewportSize(viewport);
     await start(page, bots);
 
@@ -107,7 +109,7 @@ for (const [label, viewport, bots] of [['phone, 12 players', { width: 320, heigh
 test('animated table: Row 4 live pot, tie badge, synced joker morph, themed first-person hits, reveal skip, and panorama', async ({ page }) => {
   const errors = []; page.on('pageerror', (e) => errors.push(e.message));
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.setViewportSize({ width: 390, height: 844 });
+  await narrowLayout(page); await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(() => {
     localStorage.setItem('sct-snd', '0'); localStorage.setItem('sct-lang', 'en');
     localStorage.setItem('sct-ui', JSON.stringify({ voice: false, calm: false, table: true }));

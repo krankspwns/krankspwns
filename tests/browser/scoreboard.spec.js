@@ -1,6 +1,8 @@
+const { narrowLayout } = require('./narrow-layout');
 const { test, expect } = require('@playwright/test');
 for (const width of [320,390,430,1280]) {
   test(`scoreboard keeps Calls and Crowns separate at ${width}px`, async ({ page }) => {
+    if (width < 900) await narrowLayout(page);
     await page.setViewportSize({ width, height:900 });
     await page.route('https://fonts.googleapis.com/**', route=>route.abort());
     await page.goto('/reckoning.html');

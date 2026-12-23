@@ -1,3 +1,4 @@
+const { narrowContext } = require('./narrow-layout');
 const {test,expect}=require('@playwright/test');
 const {call}=require('../helpers');
 const handler=require('../../api/last-train'),rules=require('../../lib/last-train-rules'),store=require('../../lib/last-train-store');
@@ -7,7 +8,7 @@ async function fixture(browser,count=12){
   const room=await store.load(host.code);rules.start(room);room.nightMode='legacy';rules.beginNight(room);rules.advance(room);await store.save(room);
   const contexts=[];
   const open=async person=>{
-    const seat=seats.find(s=>s.meId===person.id),context=await browser.newContext({viewport:{width:390,height:844}});contexts.push(context);
+    const seat=seats.find(s=>s.meId===person.id),context=await narrowContext(browser, {viewport:{width:390,height:844}});contexts.push(context);
     await context.addInitScript(s=>localStorage.setItem('lt-seat',JSON.stringify(s)),{code:seat.code,pid:seat.meId,tok:seat.tok});
     await context.route('**/api/last-train**',async route=>{const req=route.request(),q=new URL(req.url()),r=await call(handler,req.method()==='POST'?JSON.parse(req.postData()):null,Object.fromEntries(q.searchParams),req.headers());await route.fulfill({status:r.s,contentType:'application/json',body:JSON.stringify(r.j)});});
     const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('/last-train.html');await expect(page.locator('.room-code')).toHaveText(host.code);return{page,errors,seat};
