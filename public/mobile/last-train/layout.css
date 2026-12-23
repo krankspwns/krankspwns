@@ -329,14 +329,18 @@ body.lt-mobile:has(#lt-app:is([data-phase=home],[data-phase=lobby],[data-phase=b
 .lt-mobile .compact-room :is(button:enabled,summary):active,
 .lt-mobile .compact-room .toggle-card:active .toggle-icon {transform:translateY(2px) scale(.96);filter:brightness(1.18)}
 
-/* Landscape host controls. The safe area is outside the usable button width. */
-.lt-mobile #lt-app .lobby-grid.compact-room {
-  grid-template-columns:minmax(0,1fr) calc(clamp(128px,16vw,210px) + var(--right))
+/* Keep the cutout outside the settings panel, aligned with the room bar. */
+.lt-mobile #lt-app.full-width .lobby-grid.compact-room {
+  margin-right:0;
+  grid-template-columns:minmax(0,1fr) clamp(138px,calc(16vw + 10px),220px)
+}
+.lt-mobile #lt-app.full-width .compact-room .waiting-panel.panel {
+  padding-inline:6px
 }
 .lt-mobile #lt-app .lobby-grid .waiting-panel.panel:has(.pace-picker) {
   --space:clamp(4px,1.6dvh,12px);
   grid-template-rows:minmax(36px,1fr) minmax(122px,3.3fr) minmax(40px,1.3fr);
-  padding-block:var(--space);padding-left:6px;
+  padding-block:var(--space);
   background:linear-gradient(145deg,#1a3047,#091524);border:1px solid #ddc28a55
 }
 .lt-mobile #lt-app .waiting-panel.panel:has(.pace-picker) .room-setting>p {display:none}

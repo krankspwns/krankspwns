@@ -18,6 +18,10 @@ for (const [width,height] of [[568,320],[740,369],[852,393],[1024,768]]) {
         if (name.includes('lobby')) {
           const panel = page.locator('.waiting-panel.panel');
           expect(await panel.evaluate(n => n.scrollHeight <= n.clientHeight + 1 && n.scrollWidth <= n.clientWidth + 1)).toBe(true);
+          const settings = await panel.boundingBox();
+          const bar = await page.locator('.lt-gamecard').boundingBox();
+          expect(settings.x + settings.width).toBeCloseTo(bar.x + bar.width, 0);
+          expect(await panel.evaluate(n => getComputedStyle(n).paddingLeft === getComputedStyle(n).paddingRight)).toBe(true);
           await expect(panel.getByRole('switch')).toHaveCount(4);
           await expect(panel.getByRole('button',{name:'Choose Roles'})).toBeInViewport({ratio:0.99});
         }
