@@ -1,11 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 56" preserveAspectRatio="none">
  <defs>
-  <linearGradient id="felt" x2="0" y2="1"><stop stop-color="#385ac8"/><stop offset=".36" stop-color="#08277c"/><stop offset=".8" stop-color="#020d40"/><stop offset="1" stop-color="#133999"/></linearGradient>
-  <linearGradient id="foil" x2="0" y2="1"><stop stop-color="#fff9ce"/><stop offset=".3" stop-color="#ffc233"/><stop offset=".65" stop-color="#fff4bb"/><stop offset="1" stop-color="#e79b10"/></linearGradient>
+  <linearGradient id="felt" x2="0" y2="1"><stop stop-color="#223b66"/><stop offset="1" stop-color="#0b1934"/></linearGradient>
+  <linearGradient id="foil" x2="0" y2="1"><stop stop-color="#d3b783"/><stop offset="1" stop-color="#998057"/></linearGradient>
   <path id="edge" d="M14 2H286Q287 12 298 13V19C287 20 287 36 298 37V43Q287 44 286 54H14Q13 44 2 43V37C13 36 13 20 2 19V13Q13 12 14 2Z"/>
   <path id="fan" d="M23 18L36 32 27 15ZM20 24L36 34 21 21ZM18 31L36 36 18 28Z"/>
  </defs>
- <use href="#edge" fill="url(#felt)" stroke="url(#foil)" stroke-width="2.5"/>
- <use href="#edge" transform="translate(5 4) scale(.96667 .85714)" fill="none" stroke="url(#foil)"/>
- <g fill="url(#foil)"><use href="#fan"/><use href="#fan" transform="translate(300 0) scale(-1 1)"/></g>
+ <use href="#edge" fill="url(#felt)" stroke="url(#foil)" stroke-width="1.35"/>
+ <g opacity=".7" fill="url(#foil)"><use href="#fan"/><use href="#fan" transform="translate(300 0) scale(-1 1)"/></g>
 </svg>

@@ -65,44 +65,35 @@ dialog.rd-password[open] {padding:16px 18px 20px;gap:12px}
 .landing :is(.rd-tools,.rd-create) button,dialog.rd-dialog button.rd-main {
   position:relative;display:flex;align-items:center;justify-content:center;
   min-width:0;min-height:54px;padding:6px 4px 8px;margin:0;width:100%;cursor:pointer;
-  border:2px solid transparent;border-radius:999px;
-  background:linear-gradient(#737477,#242427 20%,#080809 53%,#030303 78%,#242221) padding-box,
-    linear-gradient(#fffbd6,#ffcf54 22%,#bd6c08 50%,#ffea8e 78%,#ffad13) border-box;
-  box-shadow:inset 0 0 0 2px #110d08,inset 0 0 0 3px #fff3bd70,inset 0 6px 5px #ffffff38,
-    inset 0 -6px 8px #ffc85014,0 3px #693604,0 6px 9px #000a;
-  font-size:25px;touch-action:manipulation
+  border:1px solid #aa905f;border-radius:999px;
+  background:linear-gradient(#252529,#0e0e11);
+  box-shadow:inset 0 1px #ffffff14,0 2px 4px #0004;
+  font-size:20px;touch-action:manipulation
 }
-#app .landing :is(.rd-tools,.rd-create) button:not(.rd-lock)::before,
-#app .landing :is(.rd-tools,.rd-create) button:not(.rd-lock)::after {
-  content:'';position:absolute;width:8px;height:8px;transform:rotate(45deg);
-  background:conic-gradient(#fff9be,#ffa327,#ab4a0b,#ffcc52,#fff9be);
-  border:1px solid #ffda76;box-shadow:1px 2px 3px #11001a
-}
-#app .landing button::before {left:6%}
-#app .landing button::after {right:6%}
+#app .landing .rd-tools .rd-browse {border-color:#ffffff40;background:#11131cbb}
 #lt-app .landing :is(.rd-tools,.rd-create) button:not(.rd-lock),body:has(#lt-app) dialog.rd-dialog button.rd-main {
   background:url('/game-art/room-ticket.svg') center/100% 100% no-repeat;
-  border:0;border-radius:0;box-shadow:none;filter:drop-shadow(0 3px 2px #010e1a)
+  border:0;border-radius:0;box-shadow:none;filter:drop-shadow(0 2px 2px #010e1a55)
 }
-.landing .rd-create button.rd-open {min-height:50px;font-size:clamp(16px,6.8cqw,24px)}
+.landing .rd-create button.rd-open {min-height:50px;font-size:clamp(16px,5.5cqw,20px)}
 .rd-wordmark {
-  display:inline-flex;gap:.16em;transform:skewX(-6deg);
-  font:400 1em/1.1 'Lilita One',system-ui,sans-serif;letter-spacing:-.015em;
-  text-transform:uppercase;white-space:nowrap;text-shadow:none;
-  filter:drop-shadow(0 2px 0 #271905) drop-shadow(0 2px 1px #000c)
+  display:inline-flex;gap:.22em;white-space:nowrap;
+  font:400 1em/1.2 'Lilita One',system-ui,sans-serif;
+  text-transform:capitalize;letter-spacing:.01em;text-shadow:none
 }
-body:has(#lt-app) .rd-wordmark {filter:drop-shadow(0 2px 0 #06143c) drop-shadow(0 2px 2px #01051c)}
-button .rd-wordmark span {-webkit-text-stroke-width:0}
+button .rd-wordmark span {background:none;color:#f6f3ec;-webkit-text-stroke:0}
+button .rd-wordmark span+span {color:#e7c98e}
+button.rd-browse .rd-wordmark span {color:#d6dbe5}
 .landing .rd-create button.rd-lock {
   --shade:#62627b;color:#bbc1d7;min-height:44px;padding:0;
-  background:linear-gradient(#343a55,#151728);border:2px solid #9195ad;
+  background:#1b2334;border:1px solid #667086;
   border-radius:11px;box-shadow:inset 0 1px #fff3,0 3px 4px #05091299
 }
-.rd-lock svg {width:32px;height:34px;filter:drop-shadow(0 2px 2px #100c24)}
+.rd-lock svg {width:25px;height:27px}
 .rd-lock[aria-pressed=false] .rd-shackle {transform:translateX(13px) translateY(-1px) scaleY(.85)}
 .landing .rd-create button.rd-lock[aria-pressed=true] {
   --shade:#ed7911;color:#ffdf53;background:radial-gradient(#ae6311,#462309);
-  border-color:#ffe399;box-shadow:inset 0 0 5px #ffbc42,0 0 10px #ffa52388
+  border-color:#edc57a;box-shadow:0 0 6px #ffa52355
 }
 /* Keep the input mounted so closing and quick reversals use the same transition. */
 .landing .rd-reveal {
@@ -128,12 +119,6 @@ button .rd-wordmark span {-webkit-text-stroke-width:0}
   .landing .rd-lock[aria-expanded=true] ~ .rd-reveal {transition-property:height,transform,opacity}
   .landing .rd-shackle {transition:transform var(--rd-slide)}
   .landing :is(.rd-tools,.rd-create) button {transition:transform .13s ease}
-  button:is(:hover,:focus-visible) .rd-wordmark span {
-    background-image:linear-gradient(110deg,transparent 42%,white 50%,transparent 58%),var(--lettering);
-    background-size:250% 100%,100% 100%;background-repeat:no-repeat;
-    animation:turn-glint 5s linear both
-  }
-  button:is(:hover,:focus-visible) .rd-wordmark span+span {animation-delay:.18s}
 }
 .landing :is(.rd-tools,.rd-create) button:active {transform:translateY(2px) scale(.98)}
 dialog.rd-dialog .rd-rows {grid-auto-rows:max-content}
@@ -157,7 +142,7 @@ dialog.rd-dialog .rd-row {
 dialog.rd-dialog button.rd-main {min-height:43px;font-size:18px}
 @media (orientation:landscape) and (max-height:520px) {
   .landing .rd-tools {margin:8px 0 7px;gap:8px;max-width:305px}
-  .landing .rd-tools button {min-height:44px;font-size:clamp(19px,3vw,24px)}
+  .landing .rd-tools button {min-height:44px;font-size:clamp(17px,2.3vw,20px)}
   .landing .rd-create {grid-template-columns:44px minmax(0,1fr)}
   .landing .rd-create button.rd-open {min-height:44px}
   #app .landing .joincard .namerow {margin-block:4px}

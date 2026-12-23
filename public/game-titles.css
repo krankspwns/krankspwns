@@ -5,13 +5,13 @@
   filter:drop-shadow(0 3px 0 #522143) drop-shadow(0 4px 5px #090313c9)
 }
 :is(#rotate-game[data-game=train],.train-card,.landing .intro) .turn-name {filter:drop-shadow(0 3px 0 #1b3657) drop-shadow(0 4px 5px #040a19)}
-:is(.turn-name,.rd-wordmark) span {
+.turn-name span {
   --lettering:linear-gradient(#fff 30%,#e2ebff 54%,#b0c9f3 90%);
   display:inline-block;background-image:var(--lettering);
   -webkit-background-clip:text;background-clip:text;color:transparent;
   -webkit-text-stroke:1px #fff9
 }
-:is(.turn-name,.rd-wordmark) span+span {
+.turn-name span+span {
   --lettering:linear-gradient(#fffbce 14%,#ffd66a 48%,#ffa930 78%,#ffce4b);
   -webkit-text-stroke-color:#ffed9dc9
 }
