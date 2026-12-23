@@ -25,6 +25,38 @@
       <a href="/?games=1"></a>
     </div>`;
   prompt.addEventListener('cancel', event => event.preventDefault());
+  const game = document.getElementById(train ? 'lt-app' : 'app');
+  const face = prompt.querySelector('.turn-face');
+  let current, controller;
+  function clearAvatar() {
+    controller?.abort();
+    controller = current = null;
+    face.replaceChildren();
+  }
+  function updateAvatar() {
+    if (!prompt.open) return;
+    const look = game.rotationLook?.();
+    if (!look?.av && !window.Platform?.accountReady()) return;
+    const av = window.AvatarArt?.has(look?.av) ? look.av : (train ? 'fox' : 'goldlion');
+    const acc = look?.acc || '';
+    if (current?.av === av && current.acc === acc) return;
+    clearAvatar();
+    current = { av, acc };
+    controller = new AbortController();
+    const { signal } = controller;
+    const slot = document.createElement('div');
+    slot.dataset.model = av;
+    slot.dataset.acc = acc;
+    const canvas = document.createElement('canvas');
+    slot.append(AvatarArt.el(av, acc), canvas);
+    face.append(slot);
+    canvas.addEventListener('webglcontextlost', () => slot.classList.remove('ready'), {once:true});
+    import('/avatars3d/studio.js').then(({preview}) => {
+      if (!signal.aborted) return preview(slot, av, acc, signal);
+    }).catch(() => {}); // Keep the equipped portrait when 3D is unavailable.
+  }
+  const roomChanges = new MutationObserver(updateAvatar);
+  window.addEventListener('platform-account-change', updateAvatar);
   function show() {
     const lang = document.documentElement.lang;
     const [title, help, back] = lang === 'zh-TW'
@@ -37,6 +69,8 @@
     prompt.querySelector('a').textContent = back;
     document.body.append(prompt);
     prompt.showModal();
+    updateAvatar();
+    roomChanges.observe(game, {childList:true});
   }
 
   // A round can open another modal while the player is holding the phone upright.
@@ -52,6 +86,8 @@
       watch.observe(document.body, {subtree:true, attributes:true, attributeFilter:['open']});
     } else {
       watch.disconnect();
+      roomChanges.disconnect();
+      clearAvatar();
       if (prompt.open) prompt.close();
       prompt.remove();
     }

@@ -128,11 +128,14 @@ export function orbitRadius(scene, camera, target, animation) {
 
 // Create just one context while the modal is open. Idle is capped at 30 fps,
 // reduced-motion stays still until an explicit interaction.
-export async function preview(dialog, id, acc) {
+export async function preview(dialog, id, acc, signal) {
+  // Embedded previews have their own lifetime, independent of the parent dialog.
+  const visible = () => signal ? !signal.aborted : dialog.open;
   const canvas = dialog.querySelector('canvas');
   const model = await character(id, acc);
-  if (!dialog.open) return;
-  const view = studio(canvas, Math.min(850, Math.ceil(canvas.clientWidth * devicePixelRatio)), 1.32);
+  if (!visible()) return;
+  const pixels = Math.ceil(canvas.clientWidth * devicePixelRatio);
+  const view = studio(canvas, signal ? Math.min(240, Math.max(144, pixels)) : Math.min(850, pixels), 1.32);
   const { scene, mixer, animations } = model;
   view.scene.add(scene);
   const box = new T.Box3().setFromObject(scene, true);
@@ -165,7 +168,7 @@ export async function preview(dialog, id, acc) {
   }
   function tick(t) {
     handle = 0;
-    if (!dialog.open) return;
+    if (!visible()) return;
     const moving = !active.paused;
     if (dirty || !prev || t - prev >= (active.getClip().name === 'Idle' ? 32 : 15)) {
       if (moving) mixer.update(prev ? Math.min(0.06, (t - prev) / 1000) : 0);
@@ -191,8 +194,8 @@ export async function preview(dialog, id, acc) {
   canvas.onlostpointercapture = () => {
     drag = null;
   };
-  dialog.addEventListener(
-    'close',
+  (signal || dialog).addEventListener(
+    signal ? 'abort' : 'close',
     () => {
       cancelAnimationFrame(handle);
       mixer.stopAllAction();

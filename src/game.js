@@ -106,6 +106,11 @@ function renderGame() {
   }
 }
 
+app.rotationLook = () => {
+  const self = st?.players.find(p => p.id === st.meId);
+  return self ? { av: self.avatar, acc: self.acc } : window.Platform?.account()?.eq || (window.Platform?.accountReady() ? { av: formAvatar } : null);
+};
+
 function landingAvatar() {
   // Account equipment is shared across games. Keep the local animal for guests.
   if (window.Platform?.accountReady?.() === false) {

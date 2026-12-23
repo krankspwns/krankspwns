@@ -1,5 +1,8 @@
 const {test,expect}=require('@playwright/test');
 
+test.use({launchOptions:require('./last-train-webgl')});
+const catalog=require('../../lib/catalog');
+
 for (const [game,field] of [['reckoning','#player-name'],['last-train','#lt-name']]) {
   for (const mobile of [false,true]) test(game+' requires landscape in '+(mobile?'Expo':'browser'),async({browser,baseURL},info)=>{
     const upright={width:390,height:844}, wide={width:844,height:390};
@@ -7,12 +10,19 @@ for (const [game,field] of [['reckoning','#player-name'],['last-train','#lt-name
       reducedMotion:mobile?'reduce':'no-preference',
       ...(mobile ? {userAgent:'GameRoomMobile/3'} : {})});
     try {
+      const eq=game==='reckoning'?{av:'samurai',acc:'aureole'}:{av:'panda',acc:'crown'};
+      const account={id:'sample',nick:'Traveller',...catalog.emptyWallet(25),eq};
+      await page.route('**/api/platform',route=>route.fulfill({json:{config:{enabled:false},catalog:catalog.PRICES,account}}));
       await page.goto('/'+game+'.html');
       const gate=page.locator('#rotate-game');
       await expect(gate).toBeVisible();
       await expect(gate).toHaveAccessibleName('Rotate to landscape');
       await page.keyboard.press('Escape');
       expect(await gate.evaluate(d=>d.matches(':modal'))).toBe(true);
+      const model=gate.locator('.turn-face .ready');
+      await expect(model.locator('canvas')).toBeVisible();
+      await expect(model).toHaveAttribute('data-model',eq.av);
+      await expect(model).toHaveAttribute('data-acc',eq.acc);
       const phone=gate.locator('.turn-phone');
       const animations=await phone.evaluate(el=>el.getAnimations().map(a=>a.animationName));
       if(mobile) expect(animations).toEqual([]);
@@ -69,3 +79,19 @@ for (const [game,code] of [['reckoning','.bigcode'],['last-train','.room-code']]
     await expect(page.locator(code)).toHaveText(room);
   });
 }
+
+test('the rotation guide follows equipment changes and falls back to the equipped portrait', async ({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  const account={id:'sample',nick:'Traveller',...catalog.emptyWallet(25),eq:{av:'rabbit',acc:'flower'}};
+  await page.route('**/api/platform',route=>route.fulfill({json:{config:{enabled:false},catalog:catalog.PRICES,account}}));
+  await page.goto('/last-train.html');
+  const face=page.locator('#rotate-game .turn-face');
+  await expect(face.locator('.ready[data-model="rabbit"] canvas')).toBeVisible();
+  await page.route('**/models/avatars/tiger.glb',route=>route.abort());
+  account.eq={av:'tiger',acc:'shades'};
+  const failed=page.waitForEvent('requestfailed',req=>req.url().endsWith('/tiger.glb'));
+  await page.evaluate(()=>Platform.refreshAccount());
+  await failed;
+  await expect(face.locator('[data-model="tiger"][data-acc="shades"] svg')).toBeVisible();
+  await expect(face.locator('canvas')).toHaveCount(1);
+});

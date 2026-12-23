@@ -261,6 +261,7 @@
   }
   const roleName = key => key === 'saboteur' ? 'Saboteurs' : role(key).name;
   const player = id => state?.players.find(p => p.id === id);
+  root.rotationLook = () => (state && player(state.meId)?.look) || Platform.account()?.eq;
   const fence = () => [state?.code, state?.match, state?.step].join(':');
   // How to play: short pages with an icon per idea, like Crown Clash's guide. Back / Next and dots move between them.
   const GUIDE_PAGES = [
