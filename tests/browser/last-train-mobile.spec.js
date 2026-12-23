@@ -251,14 +251,18 @@ test('boarding and private tickets fit landscape without scrolling', async ({bro
     await expect(page.locator('.role-dock.revealed')).toBeVisible();
     await expect(page.locator('.ticket-cabin b')).toHaveText(String(rules.view(room,me).players.find(p=>p.id===me.id).seat).padStart(2,'0'));
     await expect(page.locator('.ticket-model.ready')).toBeVisible();
+    await expect(page.locator('.ally-models.ready')).toHaveAttribute('data-loaded','2');
+    await expect(page.locator('.ticket-ally.has-model')).toHaveCount(2);
     await preview('role','.drawer-content');
     await page.getByRole('button',{name:'Hide Role'}).click();
     await expect(page.locator('.ticket-copy')).toBeHidden();
+    await expect(page.locator('.ally-models')).toHaveCount(0);
     await page.getByRole('button',{name:'Show Role'}).click();
     await expect(page.locator('.ticket-copy')).toBeVisible();
     me=room.players.find(p=>p.role==='conductor');
     room.version++;
     await expect(page.locator('.ticket-copy b')).toHaveText('Conductor');
+    await expect(page.locator('.ally-models')).toHaveCount(0);
     await preview('crew','.drawer-content');
   } finally {await page.close()}
 });

@@ -66,7 +66,7 @@ function platform(scene) {
   return doors;
 }
 
-export function mount(canvas, cast, ticket, timeline) {
+export function mount(canvas, cast, ticket, timeline, slots=[]) {
   const view=studio(canvas,ticket?320:512);
   const {scene,camera}=view;
   if (!ticket) scene.background=new T.Color(0x182344);
@@ -79,6 +79,7 @@ export function mount(canvas, cast, ticket, timeline) {
     dead=true;
     cancelAnimationFrame(frame);
     canvas.classList.remove('ready');
+    for (const slot of slots) slot.classList.remove('has-model');
     view.dispose();
   };
   canvas.addEventListener('webglcontextlost',stop,{once:true});
@@ -124,9 +125,26 @@ export function mount(canvas, cast, ticket, timeline) {
       dirty=true;
     }
     if (!dirty && (calm || paused && time===previous)) return;
+    const dirtyLayout=dirty;
     dirty=false; previous=time; last=now;
     const t=Math.min(1,time/duration);
-    if (ticket) {
+    if (slots.length) {
+      // One transparent scene for the entire row. Anchor models to the portrait
+      // boxes so wrapped names and changing safe areas cannot shift the cast.
+      if (dirtyLayout) {
+        const rect=canvas.getBoundingClientRect();
+        const unit=(camera.top-camera.bottom)/rect.height;
+        for (const {root,i} of actors) {
+          const box=slots[i].querySelector('.ally-portrait').getBoundingClientRect();
+          const size=box.height*unit;
+          root.scale.setScalar(size/1.74);
+          root.position.set((box.left+box.width/2-rect.left-rect.width/2)*unit,
+            (rect.bottom-box.bottom-rect.height/2)*unit+size*.05,0);
+        }
+      }
+      camera.position.set(0,0,8);
+      camera.lookAt(0,0,0);
+    } else if (ticket) {
       camera.position.set(0,1.57,8);
       camera.lookAt(0,.78,0);
     } else {
@@ -160,6 +178,7 @@ export function mount(canvas, cast, ticket, timeline) {
     view.draw();
     if (+canvas.dataset.loaded !== actors.length) {
       canvas.dataset.loaded=actors.length;
+      for (const {i} of actors) slots[i]?.classList.add('has-model');
       canvas.classList.add('ready');
     }
   }

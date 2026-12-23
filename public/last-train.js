@@ -744,8 +744,8 @@
       el('div', { class: 'intro-footer' }, txt('p', 'muted small', 'Seats are shuffled separately from roles. Your seat number sets your speaking order.'), state.me.ready ? txt('p', 'choice-saved', '✓ Ready to board. Waiting for the others…') : btn('I’m Ready · Board The Train', () => send('ready'), 'gold')));
   }
   let platformCanvas;
-  function trainCast(players, ticket=false) {
-    const canvas=el('canvas',{class:ticket?'ticket-model':'boarding-model','aria-hidden':'true'});
+  function trainCast(players, ticket=false, slots=[]) {
+    const canvas=el('canvas',{class:slots.length?'ally-models':ticket?'ticket-model':'boarding-model','aria-hidden':'true'});
     const looks=players.map(p=>p.look?.av ? p.look : {av:AvatarArt.free[(p.avatarIndex ?? p.seat-1)%AvatarArt.free.length]});
     import('/mobile/last-train/boarding.js').then(({mount})=>{
       if (!canvas.isConnected) return;
@@ -753,7 +753,7 @@
         const duration=state?.duration || 6;
         return {duration,calm:!motionOK,paused:state?.paused,
           elapsed:Math.max(0,duration-(state?.remainingMs || 0)/1000+(state?.paused ? 0 : (Date.now()-state?.receivedAt)/1000))};
-      });
+      },slots);
     }).catch(()=>{});
     return canvas;
   }
@@ -1557,6 +1557,16 @@
       const model=stage.querySelector('canvas');
       if (showCard && !model) stage.append(trainCast([player(state.meId)],true));
       if (!showCard) model?.remove();
+      const list=dockNode.querySelector('.ticket-allies-list');
+      if (list) {
+        const crew=list.querySelector('.ally-models');
+        if (showCard && !crew) {
+          const slots=[...list.querySelectorAll('.ticket-ally')];
+          const players=slots.map(slot=>player(slot.dataset.player));
+          if (players.length && players.every(Boolean)) list.append(trainCast(players,true,slots));
+        }
+        if (!showCard) crew?.remove();
+      }
     }
     const handle = dockNode.querySelector('.drawer-handle'), content = dockNode.querySelector('.drawer-content');
     const arrow = el('span', { class: 'drawer-arrow', 'aria-hidden': 'true' });
@@ -1624,7 +1634,7 @@
     }
     const me = state.me, limited = { careful:'lock', brave:'cover', witness:'watch', speaker:'double', blocker:'block', forger:'disguise' }[me.role];
     const self=player(state.meId);
-    const stamp = JSON.stringify([me.role, me.alive, me.used, me.medicine, me.reports, me.allies, me.quest, busy,self?.id,self?.look]);
+    const stamp = JSON.stringify([me.role, me.alive, me.used, me.medicine, me.reports, me.allies, me.quest, busy,self?.id,self?.look,me.allies?.map(p=>player(p.id)?.look)]);
     if (stamp !== dockStamp) {
       const focusedReports = document.activeElement?.dataset.focus === 'role-reports';
       dockNode.querySelector('.drawer-content').replaceChildren(...[
