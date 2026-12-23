@@ -789,3 +789,20 @@ body.lt-mobile:has(.role-dock.revealed) {overflow:hidden}
 .lt-mobile:has(.boarding-departure) .revealed .ticket-face:after {animation-play-state:paused}
 .lt-mobile:lang(zh) .ticket-face:before {content:"机密"}
 .lt-mobile:lang(zh-TW) .ticket-face:before {content:"機密"}
+
+/* Model dimensions are independent of the WebGL drawing buffer. */
+.lt-mobile .boarding-model,.lt-mobile .ticket-model {position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none}
+.lt-mobile :is(.boarding-model,.ticket-model).ready {opacity:1}
+.lt-mobile .ticket-stage {position:absolute;inset:8% 0 26%;display:grid;place-items:center;background:radial-gradient(ellipse,#ffde9224,transparent 68%)}
+.lt-mobile .ticket-stage .ticket-fallback {width:44px;height:44px;transform:scale(2.3)}
+.lt-mobile .ticket-stage:has(.ready) .ticket-fallback {visibility:hidden}
+.lt-mobile .ticket-face .ticket-copy {pointer-events:none}
+.lt-mobile #lt-app .platform-scene .scene-hud .journey-clock,
+.lt-mobile .drawer-handle .journey-clock {
+  box-sizing:border-box;flex:none;min-width:max-content;width:auto;height:auto;
+  border-radius:12px;padding:6px 10px;gap:3px;border-width:1px
+}
+.lt-mobile #lt-app .platform-scene .scene-hud .journey-clock small,
+.lt-mobile .drawer-handle .journey-clock small {font-size:9px;letter-spacing:.06em;line-height:1.25;white-space:nowrap;margin:0}
+.lt-mobile #lt-app .platform-scene .scene-hud .countdown {font-size:18px;line-height:1}
+.lt-mobile #lt-app .platform-scene .scene-hud h1 {font-size:clamp(15px,2.6vw,24px);line-height:1.1}

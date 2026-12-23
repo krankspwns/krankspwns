@@ -17,7 +17,7 @@ function build() {
   for (const file of [
     'last-train-carriage.js', 'last-train-night.js', 'last-train-procession.js',
     'last-train-resolution.js', 'last-train-sfx.js', 'mobile/last-train/layout.js',
-    'mobile/last-train/salon.js', 'avatars3d/battle.js', 'avatars3d/glb-loader.js',
+    'mobile/last-train/salon.js', 'mobile/last-train/boarding.js', 'avatars3d/studio.js', 'avatars3d/battle.js', 'avatars3d/glb-loader.js',
   ]) {
     transformSync(fs.readFileSync(path.join(root, 'public', file), 'utf8'), {
       loader: 'js', sourcefile: file, target: 'safari15',

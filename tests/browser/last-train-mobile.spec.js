@@ -221,6 +221,11 @@ test('boarding and private tickets fit landscape without scrolling', async ({bro
     for(const [width,height] of sizes){
       await page.setViewportSize({width,height});
       await page.evaluate(insets=>document.documentElement.style.cssText=insets,width===852?'--app-left:59px;--app-right:59px;--app-bottom:21px':'');
+      const clock=page.locator(name==='boarding'?'.platform-scene .journey-clock':'.drawer-handle .journey-clock');
+      expect(await clock.evaluate(el=>{
+        const a=el.getBoundingClientRect(), b=el.querySelector('small').getBoundingClientRect();
+        return b.left>a.left && b.right<a.right && b.top>a.top && b.bottom<a.bottom;
+      })).toBe(true);
       await page.screenshot({path:info.outputPath(name+'-'+width+'.png')});
       if(name==='boarding'){
         const rows=page.locator('.boarding-person');
@@ -238,11 +243,14 @@ test('boarding and private tickets fit landscape without scrolling', async ({bro
     await page.route('**/api/last-train**',route=>route.fulfill({json:rules.view(room,me)}));
     await page.goto('/last-train.html');
     await expect(page.locator('.boarding-person')).toHaveCount(12);
+    await expect(page.locator('.boarding-model.ready')).toHaveAttribute('data-loaded','12',{timeout:15000});
+    await expect(page.locator('.boarding-video')).toHaveCount(0);
     await preview('boarding','.platform-scene');
     rules.beginNight(room);
     room.version++;
     await expect(page.locator('.role-dock.revealed')).toBeVisible();
     await expect(page.locator('.ticket-cabin b')).toHaveText(String(rules.view(room,me).players.find(p=>p.id===me.id).seat).padStart(2,'0'));
+    await expect(page.locator('.ticket-model.ready')).toBeVisible();
     await preview('role','.drawer-content');
     await page.getByRole('button',{name:'Hide Role'}).click();
     await expect(page.locator('.ticket-copy')).toBeHidden();

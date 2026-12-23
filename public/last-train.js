@@ -552,6 +552,7 @@
     if (window.trainMobileLayout && !navigator.connection?.saveData && !warmedNight) {
       warmedNight=true;
       // Warm the scene modules without constructing another WebGL context.
+      import('/mobile/last-train/boarding.js').catch(()=>{});
       import('/last-train-night.js').catch(()=>{});
       import('/last-train-procession.js').catch(()=>{});
     }
@@ -742,7 +743,22 @@
       })))),
       el('div', { class: 'intro-footer' }, txt('p', 'muted small', 'Seats are shuffled separately from roles. Your seat number sets your speaking order.'), state.me.ready ? txt('p', 'choice-saved', '✓ Ready to board. Waiting for the others…') : btn('I’m Ready · Board The Train', () => send('ready'), 'gold')));
   }
+  let platformCanvas;
+  function trainCast(players, ticket=false) {
+    const canvas=el('canvas',{class:ticket?'ticket-model':'boarding-model','aria-hidden':'true'});
+    const looks=players.map(p=>p.look?.av ? p.look : {av:AvatarArt.free[(p.avatarIndex ?? p.seat-1)%AvatarArt.free.length]});
+    import('/mobile/last-train/boarding.js').then(({mount})=>{
+      if (!canvas.isConnected) return;
+      mount(canvas,looks,ticket,()=>{
+        const duration=state?.duration || 6;
+        return {duration,calm:!motionOK,paused:state?.paused,
+          elapsed:Math.max(0,duration-(state?.remainingMs || 0)/1000+(state?.paused ? 0 : (Date.now()-state?.receivedAt)/1000))};
+      });
+    }).catch(()=>{});
+    return canvas;
+  }
   function prepareBoardingVideo() {
+    if (window.trainMobileLayout) return;
     const key = [state.code, state.match, 'boarding'].join(':');
     if (!motionOK || (boardingVideo && boardingVideoKey === key)) return;
     boardingVideo?.pause();
@@ -767,7 +783,7 @@
   function boardingScene() {
     prepareBoardingVideo();
     return el('section', { style: '--elapsed:' + Math.max(0,(state.duration || 6) - (state.remainingMs || 0)/1000) + 's', class: 'world platform-scene', 'aria-label': 'Everyone boards the train' },
-      el('div', { class: 'boarding-cinema', 'aria-hidden': 'true' }, el('img', { class: 'boarding-poster', src: '/last-train/boarding-poster.webp', alt: '' }), motionOK ? boardingVideo : null),
+      el('div', { class: 'boarding-cinema', 'aria-hidden': 'true' }, el('img', { class: 'boarding-poster', src: '/last-train/boarding-poster.webp', alt: '' }), window.trainMobileLayout ? (platformCanvas ??= trainCast(state.players)) : motionOK ? boardingVideo : null),
       hud('ALL ABOARD', 'Next stop: the unknown.', 'The carriage is ready. Find your cabin.'),
       el('div', { class: 'boarding-board' }, el('div', { class: 'boarding-board-head' }, txt('span', 'eyebrow', 'PASSENGER MANIFEST'), el('span', { class: 'boarding-count', style: '--total:' + state.players.length }, txt('b', '', String(state.players.length)), ' Boarding')), el('div', { class: 'boarding-progress', 'aria-hidden': 'true' }, el('i')),
         el('div', { class: 'boarding-queue', 'aria-label': 'Passenger boarding checks' }, ...state.players.map((p,i) => el('div', { class: 'boarding-person' + (p.id === state.meId ? ' mine' : ''), style: '--order:' + i + ';--total:' + state.players.length }, avatar(p, 'boarding-avatar'), el('div', { class: 'bp-copy' }, txt('b', '', p.name + (p.id === state.meId ? ' · You' : '')), txt('small', '', 'LAST TRAIN · FIRST CLASS')), el('div', { class: 'bp-stub' }, txt('small', '', 'CABIN'), txt('b', '', String(p.seat).padStart(2, '0'))), txt('span', 'boarding-check', 'ABOARD'))))));
@@ -1536,6 +1552,12 @@
     showCard = !!open;
     if (!dockNode) return;
     dockNode.classList.toggle('revealed', showCard);
+    const stage=dockNode.querySelector('.ticket-stage');
+    if (stage) {
+      const model=stage.querySelector('canvas');
+      if (showCard && !model) stage.append(trainCast([player(state.meId)],true));
+      if (!showCard) model?.remove();
+    }
     const handle = dockNode.querySelector('.drawer-handle'), content = dockNode.querySelector('.drawer-content');
     const arrow = el('span', { class: 'drawer-arrow', 'aria-hidden': 'true' });
     arrow.innerHTML = '<svg viewBox="0 0 16 16" fill="none" stroke="#f5c95c" stroke-width="2"><path d="M4 10l4-4 4 4"/></svg>';
@@ -1601,11 +1623,14 @@
       });
     }
     const me = state.me, limited = { careful:'lock', brave:'cover', witness:'watch', speaker:'double', blocker:'block', forger:'disguise' }[me.role];
-    const stamp = JSON.stringify([me.role, me.alive, me.used, me.medicine, me.reports, me.allies, me.quest, busy]);
+    const self=player(state.meId);
+    const stamp = JSON.stringify([me.role, me.alive, me.used, me.medicine, me.reports, me.allies, me.quest, busy,self?.id,self?.look]);
     if (stamp !== dockStamp) {
       const focusedReports = document.activeElement?.dataset.focus === 'role-reports';
       dockNode.querySelector('.drawer-content').replaceChildren(...[
-        el('div', { class: 'ticket-face' }, rolePortrait(me.role, 'ticket-icon ticket-role-portrait'), el('div', { class:'ticket-copy' }, txt('small','', !me.alive ? 'YOUR ROLE · YOU ARE OUT' : 'YOUR PRIVATE ROLE'), el('b',{},role(me.role).name), txt('span','ticket-subtitle',groupName(me.group) + (limited ? ' · ' + (me.used[limited] ? 'POWER USED' : 'POWER AVAILABLE') : me.medicine ? ' · Heal ' + me.medicine.heal + ' / Poison ' + me.medicine.poison : '')))),
+        el('div', { class: 'ticket-face' }, window.trainMobileLayout && self
+          ? el('div',{class:'ticket-stage'},avatar(self,'ticket-fallback'))
+          : rolePortrait(me.role, 'ticket-icon ticket-role-portrait'), el('div', { class:'ticket-copy' }, txt('small','', !me.alive ? 'YOUR ROLE · YOU ARE OUT' : 'YOUR PRIVATE ROLE'), el('b',{},role(me.role).name), txt('span','ticket-subtitle',groupName(me.group) + (limited ? ' · ' + (me.used[limited] ? 'POWER USED' : 'POWER AVAILABLE') : me.medicine ? ' · Heal ' + me.medicine.heal + ' / Poison ' + me.medicine.poison : '')))),
         me.group === 'saboteur' ? el('section', { class: 'ticket-allies', 'aria-label': 'Your Saboteur teammates' }, txt('small', 'eyebrow', 'YOUR TEAMMATES'), me.allies.filter(p => p.id !== state.meId).length ? el('div', { class: 'ticket-allies-list' }, ...me.allies.filter(p => p.id !== state.meId).map(p => el('div', { class: 'ticket-ally' + (p.alive ? '' : ' is-out'), 'data-player': p.id }, avatar(p.id, 'ally-portrait'), el('div', {}, txt('b', '', p.name), txt('small', '', role(p.role).name + (p.alive ? ' · On board' : ' · Out')))))) : txt('p', '', 'You are the only Saboteur.')) : null,
         txt('p','ticket-rule',role(me.role).description),
         questBox(me.quest),
@@ -2009,6 +2034,8 @@
     snapshot.removeAttribute('id'); snapshot.inert = true;
     snapshot.querySelectorAll('[id]').forEach(n => n.removeAttribute('id'));
     snapshot.querySelectorAll('.scene-enter').forEach(n => n.classList.remove('scene-enter'));
+    const modelCopy=snapshot.querySelector('.boarding-model');
+    if (modelCopy && platformCanvas) modelCopy.replaceWith(platformCanvas);
     const videoCopy = snapshot.querySelector('video.boarding-video');
     if (videoCopy && boardingVideo?.readyState >= 2) {
       const frame = document.createElement('canvas'); frame.className = 'boarding-video';
@@ -2210,6 +2237,7 @@
     floor.sync(state,seat,busy,error,connected);
     voice.sync(state, seat);
     bridgeBoarding();
+    if (!seat || state?.phase !== 'boarding') platformCanvas=null;
     const playing = !!state && !!seat && state.phase !== 'lobby';
     root.classList.toggle('on-journey',playing);
     const content = !seat ? landing() : !state ? panel(el('h2',{},'Finding your train…'),btn('Try Again',poll,'secondary')) : state.phase === 'lobby' ? waitingRoom() : state.phase === 'finished' ? finale() : match();
