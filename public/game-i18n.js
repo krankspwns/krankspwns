@@ -39,7 +39,22 @@
     if(node.tagName==='TEXTAREA')return;
     for(const child of node.childNodes)process(child);
   }
-  function refresh(){document.documentElement.lang=LANGS[lang][2];document.title=t(englishTitle);if(document.body)process(document.body);draw();}
+  function refresh(){
+    document.documentElement.lang=LANGS[lang][2];
+    document.title=t(englishTitle);
+    if(document.body)process(document.body);
+    // Translate the whole name before styling its two words (two pairs in Chinese).
+    for(const title of document.querySelectorAll('[data-game-title]')){
+      const name=t(title.dataset.gameTitle);
+      if(title.childElementCount && title.textContent===name)continue;
+      const gap=name.indexOf(' ');
+      const first=document.createElement('span'),last=document.createElement('span');
+      first.textContent=name.slice(0,gap<0?2:gap);
+      last.textContent=name.slice(gap<0?2:gap+1);
+      title.replaceChildren(first,gap<0?'':' ',last);
+    }
+    draw();
+  }
   async function set(code){if(!LANGS[code])return;try{await load(code);lang=code;try{localStorage.setItem('sct-lang',code);}catch{}refresh();}catch{window.Platform?.toast('Could not load the language. Please try again.');}}
   function draw(){if(!host)return;const open=host.classList.contains('open');host.replaceChildren();
     const b=document.createElement('button');b.type='button';b.className='pf-ddbtn';b.dataset.focus='language';b.setAttribute('aria-label','Language');b.setAttribute('aria-haspopup','menu');b.setAttribute('aria-expanded',String(open));b.textContent=LANGS[lang][0];b.append(window.AvatarArt.icon('caret',11));

@@ -114,3 +114,5 @@ body.app-catalog{padding:0;background:radial-gradient(ellipse at 4% 95%,#283764,
   .app-catalog .game-facts span+span {display:inline}
   .app-catalog .wordmark {font-size:12px;gap:12px}
 }
+
+.game-card .turn-name.offscreen span {animation-play-state:paused}

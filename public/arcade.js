@@ -7,6 +7,16 @@
       else card.querySelector('img').loading = 'eager';
     }
   }
+  // Let each entrance play when the title reaches the screen, even in a long list.
+  if ('IntersectionObserver' in window) {
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) entry.target.classList.toggle('offscreen', !entry.isIntersecting);
+    });
+    for (const title of document.querySelectorAll('.game-card .turn-name')) {
+      title.classList.add('offscreen');
+      observer.observe(title);
+    }
+  }
   const controls=document.querySelector('.arcade-header .header-tools');
   if(controls)controls.append(GameAudio.soundMenu(),GameI18n.menu());
   const query=new URLSearchParams(location.search);

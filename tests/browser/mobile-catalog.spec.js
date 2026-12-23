@@ -44,3 +44,27 @@ test('a portrait Expo window still has two playable landscape cards',async ({bro
     }
   } finally {await page.close();}
 });
+
+test('game selection shares title animations and preserves translated names', async ({page},info)=>{
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.setViewportSize({width:390,height:844});
+  await page.goto('/?games=1');
+  const titles=page.locator('.game-card h2.turn-name');
+  await expect(titles).toHaveText(['Crown Clash','Last Train']);
+  const effects=()=>titles.locator('span').evaluateAll(words=>words.map(w=>w.getAnimations().map(a=>a.animationName)));
+  const crown=['turn-clash','turn-glint'],train=['turn-arrive','turn-glint'];
+  expect(await effects()).toEqual([crown,crown,train,train]);
+  await expect(titles.last()).toHaveClass(/offscreen/);
+  for(const title of await titles.all()){
+    await title.scrollIntoViewIfNeeded();
+    await expect(title).not.toHaveClass(/offscreen/);
+    await title.evaluate(n=>Promise.all(n.getAnimations({subtree:true}).filter(a=>a.animationName!=='turn-glint').map(a=>a.finished)));
+  }
+  await page.screenshot({path:info.outputPath('games.png')});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  expect(await effects()).toEqual([[],[],[],[]]);
+  await page.evaluate(()=>GameI18n.set('zh'));
+  await expect(titles).toHaveText(['王冠对决','末班列车']);
+  await page.evaluate(()=>GameI18n.set('en'));
+  await expect(titles).toHaveText(['Crown Clash','Last Train']);
+});
