@@ -185,7 +185,7 @@ function renderPlayers() {
               el('button', { type: 'submit', class: 'rnok', 'aria-label': t('renameSave') }, icon('tick', 16)),
               el('button', { type: 'button', class: 'rnx', 'aria-label': t('gClose'), onclick: () => { renameId = null; renderPlayers(); } }, icon('x', 15)))
           : el('div', { class: 'pname' }, el('span', { class: 'pnm' }, p.name + (me ? t('you') : '')),
-              (me || st.isHost) ? el('button', { type: 'button', class: 'rnbtn', title: t('renameTip'), 'aria-label': t('renameTip'), onclick: () => startRename(p) }, icon('edit', 14)) : '',
+              !p.member && (me || st.isHost) ? el('button', { type: 'button', class: 'rnbtn', title: t('renameTip'), 'aria-label': t('renameTip'), onclick: () => startRename(p) }, icon('edit', 14)) : '',
               p.isHost ? el('span', { class: 'tag' }, t('host')) : ''),
         renameId === p.id && renameErr ? el('div', { class: 'rnerr' }, renameErr) : '',
         p.released ? el('div', { class: 'relnote' }, t('relNote', { name: p.name })) : '',

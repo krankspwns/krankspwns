@@ -167,3 +167,15 @@ dialog.rd-dialog button.rd-main {min-height:43px;font-size:18px}
   .rd-password .rd-head strong {font-size:18px}
   .rd-password .rd-hint {font-size:13px}
 }
+
+/* Account identity replaces guest entry without moving the room code field. */
+.landing .entrance:has(.rd-profile) label[for=lt-name],
+.landing .joincard:has(.rd-profile) label:has(+ .namerow) {display:none}
+.landing :is(.namerow,.entrance) button.rd-profile {
+  display:flex;align-items:center;gap:10px;flex:1;min-width:0;min-height:44px;
+  margin:0;padding:4px 10px;border:1px solid #ffffff21;border-radius:12px;
+  color:#f7f3eb;background:#11182980;box-shadow:none;text-transform:none;letter-spacing:0;
+  font:600 16px/1.2 Inter,system-ui,sans-serif
+}
+.landing .rd-profile strong {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.landing .rd-profile small {margin-left:auto;font-size:13px;color:#ead09f;white-space:nowrap}

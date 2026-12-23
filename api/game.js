@@ -153,8 +153,7 @@ function applyAccount(room, p, user) {
   p.avatar = av; p.bd = bd; p.acc = acc;
   return changed || inventoryChanged || vipChanged;
 }
-async function linkAccount(room, p, uid) {   // a player took a seat while signed in
-  const user = uid && await P.getUser(uid);
+function linkAccount(room, p, uid, user) {   // a player took a seat while signed in
   if (!user) return;
   (room.acct ||= {})[p.id] = uid;
   (room.accountEpoch ||= {})[p.id] = user.roomEpoch || 0;
@@ -803,7 +802,8 @@ const lobbies = directory.directory('reckoning', REDIS_URL && redis, mem);
 async function handle(action, b, query, ctx = {}) {
   if (action === 'create') {
     need(!(await strike(ctx.ip, 'c', 20, 600)), 429, 'Too many new rooms. Try again in a few minutes.');
-    const name = cleanName(b.name);
+    const user = ctx.uid && await P.getUser(ctx.uid);
+    const name = cleanName(user ? user.nick || 'Player' : b.name);
     need(name, 400, 'Enter a name');
     let code;
     do code = makeCode();
@@ -812,7 +812,7 @@ async function handle(action, b, query, ctx = {}) {
     const tok = issueToken(host);
     const room = { code, hostId: host.id, phase: 'lobby', round: 0, players: [host], version: 0, wpv: 2 };
     Object.assign(room, await directory.access(b));
-    await linkAccount(room, host, ctx.uid);
+    linkAccount(room, host, ctx.uid, user);
     await saveRoom(room);
     await Promise.all([touchPresence(code, host.id), lobbies.announce(room)]);
     return { ...(await viewFor(room, host.id)), tok };
@@ -841,14 +841,16 @@ async function handle(action, b, query, ctx = {}) {
   }
 
   if (action === 'join') {
-    const name = cleanName(b.name);
+    const user = ctx.uid && await P.getUser(ctx.uid);
+    const name = cleanName(user ? user.nick || 'Player' : b.name);
     need(name, 400, 'Enter a name');
     const retry = admission.replay('reckoning', room, { ...b, code }, name);
     if (retry) return { ...(await viewFor(room, retry.p.id)), tok: retry.tok };
     await directory.check(room,b);
     // Account ownership restores its seat; guests prove ownership with a private code.
     const owned = ctx.uid && room.players.find(p=>!p.bot&&acctOf(room,p.id)===ctx.uid);
-    const same = owned || room.players.find((p) => !p.bot && p.name.toLowerCase() === name.toLowerCase());
+    const seatName = user && !owned ? admission.uniqueName(name, room.players, NAME_MAX) : name;
+    const same = owned || room.players.find((p) => !p.bot && p.name.toLowerCase() === seatName.toLowerCase());
     if (same) {
       const receipt = same.recoveryReceipt;
       const replayTok = owned ? P.seatToken(ctx.uid,'reckoning:'+code,same.id,b.requestId) : b.requestId && b.recoveryCode ? recoveredToken(room, same, b.recoveryCode, b.requestId) : null;
@@ -861,14 +863,14 @@ async function handle(action, b, query, ctx = {}) {
       const tok = replayTok || issueToken(same);
       same.tkh = hashToken(tok);   // the old token stops working
       same.recoveryReceipt = b.requestId ? { id: b.requestId, at: Date.now() } : null;
-      if (ctx.uid) await linkAccount(room, same, ctx.uid);
+      linkAccount(room, same, ctx.uid, user);
       await saveRoom(room);
       seenThrottle.delete(code + ':' + same.id);
       await touchPresence(code, same.id);
       return { ...(await viewFor(room, same.id)), tok };
     }
     need(room.players.length < MAX_PLAYERS, 409, `Room is full (${MAX_PLAYERS} players)`);   // checked after a rejoin, which takes no new seat
-    const p = { id: crypto.randomUUID(), name, avatar: pickAvatar(b.avatar, room.players.map((q) => q.avatar)), hand: [], board: Array(SLOTS).fill(null), ready: false };
+    const p = { id: crypto.randomUUID(), name: seatName, avatar: pickAvatar(b.avatar, room.players.map((q) => q.avatar)), hand: [], board: Array(SLOTS).fill(null), ready: false };
     if (room.phase === 'dealt') {
       if (activeOf(room).every((q) => q.ready)) {
         // Game in progress (everyone is ready): watch this round, get dealt in at the next one.
@@ -883,8 +885,8 @@ async function handle(action, b, query, ctx = {}) {
     const tok = admission.remember('reckoning', p, { ...b, code }, name) || issueToken(p); p.tkh = hashToken(tok);
     room.players.push(p);
     if (!room.players.some(q => q.id === room.hostId && !q.bot && !q.released)) room.hostId = p.id;
-    if (ctx.uid) await linkAccount(room, p, ctx.uid);
-    sysChat(room, { k: 'join', fn: name });
+    linkAccount(room, p, ctx.uid, user);
+    sysChat(room, { k: 'join', fn: seatName });
     await saveRoom(room);
     await touchPresence(code, p.id);
     return { ...(await viewFor(room, p.id)), tok };
@@ -1214,10 +1216,11 @@ async function handle(action, b, query, ctx = {}) {
       break;
     }
 
-    case 'rename': {   // a player renames themselves; the host can rename anyone
+    case 'rename': {   // guest seats can be renamed by the guest or host
       const target = room.players.find((q) => q.id === String(b.target || pid));
       need(target, 404, 'Player not found');
       need(target.id === pid || room.hostId === pid, 403, 'Only the host can rename someone else');
+      need(!acctOf(room, target.id), 403, 'Edit the nickname in the account profile.');
       const name = cleanName(b.name);
       need(name, 400, 'Enter a name');
       if (name === target.name) break;

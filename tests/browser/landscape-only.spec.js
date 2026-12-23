@@ -41,7 +41,8 @@ for (const [game,field] of [['reckoning','#player-name'],['last-train','#lt-name
       await page.screenshot({path:info.outputPath('compact.png')});
       await page.setViewportSize(wide);
       await expect(gate).toHaveCount(0);
-      await page.locator(field).fill('Taylor');
+      await expect(page.locator(field)).toHaveCount(0);
+      await expect(page.locator('.rd-profile strong')).toHaveText('Traveller');
       await page.evaluate(()=>{
         const d=document.createElement('dialog');
         d.id='sample'; d.textContent='Open game menu';
@@ -54,7 +55,7 @@ for (const [game,field] of [['reckoning','#player-name'],['last-train','#lt-name
       await expect(gate).toHaveCount(0);
       await expect(page.locator('#sample')).toBeVisible();
       await page.evaluate(()=>document.querySelector('#sample').close());
-      await expect(page.locator(field)).toHaveValue('Taylor');
+      await expect(page.locator('.rd-profile strong')).toHaveText('Traveller');
       await page.setViewportSize(upright);
       await gate.getByRole('link').click();
       await expect(page).toHaveURL(baseURL+'/?games=1');

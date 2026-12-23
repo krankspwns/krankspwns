@@ -31,9 +31,9 @@ function view(room, me) {
   return result;
 }
 // signed-in players: WP lives in their account; frames they own there are available here too
-async function hydrate(room, p) {
+async function hydrate(room, p, profile) {
   const uid = room.acct?.[p.id]; if (!uid) return;
-  const user = await P.getUser(uid); if (!user) return;
+  const user = profile || await P.getUser(uid); if (!user) return;
   (room.snap ||= {})[p.id] = user.pts;
   const { av, acc = '' } = P.eqOf(user);
   const previous = room.looks?.[p.id];
@@ -41,12 +41,11 @@ async function hydrate(room, p) {
   const w = rules.wallet(room, p.id); for (const f of user.owned.bd) if (!w.frames.includes(f)) w.frames.push(f);
   return previous?.av !== av || previous?.acc !== acc;
 }
-async function link(room, p, uid) {
-  const user = uid && await P.getUser(uid);
+async function link(room, p, uid, user) {
   if (!user) return;
   (room.acct ||= {})[p.id] = uid;
   (room.accountEpoch ||= {})[p.id] = user.roomEpoch || 0;
-  await hydrate(room, p);
+  await hydrate(room, p, user);
 }
 async function commit(room) {
   for (const [pid, uid] of Object.entries(room.acct || {})) {
@@ -62,7 +61,8 @@ async function execute(req, body) {
   if (req.method === 'GET' && body.rooms === '1') return store.lobbies.list();
   need(['advertise','punch','roam','minutes','loungeChat','call','endFloor','corridor','voice', 'beginVoice', 'speakVoice', 'addBot', 'removeBot', 'switchGame', 'state', 'create', 'join', 'settings', 'shuffleRoles', 'start', 'ready', 'night', 'medicine', 'advance', 'speak', 'finishSpeech', 'whisper', 'letter', 'dismissLetters', 'vote', 'pause', 'resume', 'leave', 'emote', 'buy', 'wear', 'throw', 'suspect', 'listen', 'earnFlip', 'sharpen', 'ghostClimb', 'ghostReveal', 'lastWords', 'ghostGuess', 'restart', 'kick', 'ghostWhisper', 'bet'].includes(action), 400, 'Unknown choice. Please reload.');
   if (action === 'create') {
-    const name = cleanName(body.name); need(name, 400, 'Enter your name.');
+    const uid=await P.identify(req), user=uid && await P.getUser(uid);
+    const name = cleanName(user ? user.nick || 'Player' : body.name); need(name, 400, 'Enter your name.');
     let code;
     for (let i = 0; i < 10; i++) {
       code = Array.from({ length: 4 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ'[crypto.randomInt(24)]).join('');
@@ -73,7 +73,7 @@ async function execute(req, body) {
     const { p, tok } = player(name); p.avatarIndex = crypto.randomInt(12);
     const room = { code, version: 0, hostId: p.id, phase: 'lobby', rulesVersion: 2, settings: { extra: 'brave', blocker: true, discussion: 'chat', speakSeconds: 45, autoShuffle: process.env.LAST_TRAIN_AUTO_SHUFFLE !== 'off' }, players: [p], history: [], step: 0 };
     Object.assign(room, await directory.access(body));
-    await link(room, p, await P.identify(req)); await save(room); await store.lobbies.announce(room); return { ...view(room, p), tok };
+    await link(room, p, uid, user); await save(room); await store.lobbies.announce(room); return { ...view(room, p), tok };
   }
   const code = String(body.code || '').toUpperCase(); need(/^[A-Z]{4}$/.test(code), 400, 'Enter a four-letter room code.');
   // A room that was just written can briefly read as missing from the database; look once more before saying it is gone.
@@ -92,14 +92,16 @@ async function execute(req, body) {
     upgraded = true;
   }
   if (action === 'join') {
-    const name = cleanName(body.name); need(name, 400, 'Enter your name.');
+    const uid=await P.identify(req), user=uid && await P.getUser(uid);
+    const name = cleanName(user ? user.nick || 'Player' : body.name); need(name, 400, 'Enter your name.');
     room.observers ||= [];
     const retry=admission.replay('last-train',room,body,name,[...room.players,...room.observers]);if(retry)return {...view(room,retry.p),tok:retry.tok};
     await directory.check(room,body);
-    const uid=await P.identify(req), owned=uid && [...room.players,...room.observers].find(p=>!p.bot && room.acct?.[p.id]===uid);
-    // A name carried over from a game with longer names (up to 12 characters) is matched by its first 10.
-    const same = p => !p.bot && (p.name.toLowerCase() === name.toLowerCase() || Array.from(p.name).slice(0, NAME_MAX).join('').toLowerCase() === name.toLowerCase());
-    let me = owned || [...room.players, ...room.observers].find(same), tok;
+    const people=[...room.players,...room.observers];
+    const owned=uid && people.find(p=>!p.bot && room.acct?.[p.id]===uid);
+    const seatName=user && !owned ? admission.uniqueName(name,people,NAME_MAX) : name;
+    const same = p => !p.bot && Array.from(p.name).slice(0, NAME_MAX).join('').toLowerCase() === seatName.toLowerCase();
+    let me = owned || people.find(same), tok;
     if (me) {
       const replay = owned ? P.seatToken(uid,'lt:'+code,me.id,body.requestId) : body.recoveryCode ? crypto.createHmac('sha256', String(body.recoveryCode).trim()).update('lt:' + code + ':' + me.id + ':' + body.requestId).digest('base64url') : null;
       need(!me.kicked, 403, 'The host removed you from this room.');
@@ -112,14 +114,14 @@ async function execute(req, body) {
       const watching = room.phase !== 'lobby';
       if (watching) { need(room.settings.observers !== false, 409, 'This journey has started. The host has turned off observers.'); need(room.observers.length < 12, 409, 'This room has enough observers.'); }
       else need(room.players.length < 12, 409, 'This room already has 12 players.');
-      const created = player(name); me = created.p; tok = admission.remember('last-train',me,body,name)||created.tok; me.tokenHash=hash(tok);
+      const created = player(seatName); me = created.p; tok = admission.remember('last-train',me,body,name)||created.tok; me.tokenHash=hash(tok);
       const taken = [...room.players.map((p, index) => p.avatarIndex ?? index), ...room.observers.map(o => o.avatarIndex)];
       const available = Array.from({ length: 12 }, (_, i) => i).filter(i => !taken.includes(i));
       me.avatarIndex = available.length ? available[crypto.randomInt(available.length)] : crypto.randomInt(12);
       if (watching) { me.observer = true; me.alive = false; room.observers.push(me); } else room.players.push(me);
     }
     if (!room.players.some(p => p.id === room.hostId && !p.departed)) room.hostId = me.id;
-    await link(room, me, uid); await save(room); return { ...view(room, me), tok };
+    await link(room, me, uid, user); await save(room); return { ...view(room, me), tok };
   }
   // A phone the host removed hears so plainly instead of a generic sign-in error.
   need(!(room.kicked || []).includes(body.pid), 410, 'The host removed you from this room.');

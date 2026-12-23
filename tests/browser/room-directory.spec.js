@@ -83,3 +83,38 @@ for (const train of [false,true]) test((train?'Last Train':'Crown Clash')+' room
   await page.locator('.rd-tools .rd-main').click();
   await expect(page.locator(inRoom)).toHaveText(publicCode);
 });
+
+for (const train of [false,true]) test((train?'Last Train':'Crown Clash')+' uses profile identity over a saved guest name',async({page},info)=>{
+  const api=train?'/api/last-train':'/api/game',url=train?'/last-train.html':'/reckoning.html';
+  const key=train?'lt-name':'sct-name', input=train?'#lt-name':'#player-name';
+  await page.setViewportSize({width:844,height:390});
+  await page.addInitScript(({key,train})=>localStorage.setItem(key,train?JSON.stringify('Guest'):'Guest'),{key,train});
+  const catalog=require('../../lib/catalog');
+  let account={id:'example',provider:'google',nick:'',...catalog.emptyWallet(25),eq:{av:'fox',acc:'crown'}};
+  await page.route('**/api/platform',async route=>{
+    const body=route.request().postDataJSON();
+    if(body?.action==='nick')account.nick=body.nick;
+    if(body?.action==='logout')account=null;
+    await route.fulfill({json:{account,config:{enabled:false},catalog:catalog.PRICES,dailyCap:400}});
+  });
+  await page.goto(url);
+  const profile=page.locator('.rd-profile');
+  await expect(profile.locator('strong')).toHaveText('Player');
+  await expect(page.locator(input)).toHaveCount(0);
+  await profile.click();
+  await page.getByRole('button',{name:'Edit Nickname'}).click();
+  await page.getByLabel('Nickname',{exact:true}).fill('Benny');
+  await page.getByRole('button',{name:'Save',exact:true}).click();
+  await expect(profile.locator('strong')).toHaveText('Benny');
+  await page.locator('.pf-x').click();
+  await page.screenshot({path:info.outputPath('profile.png')});
+  await profile.click();
+  await page.locator('[data-account-action=logout]').click();
+  await page.locator('.pf-confirm-go').click();
+  await expect(page.locator(input)).toHaveValue('Guest');
+  account={id:'another',nick:'Taylor',...catalog.emptyWallet(25),eq:{av:'dog'}};
+  await page.evaluate(()=>Platform.refreshAccount());
+  const payload=page.waitForRequest(r=>r.url().endsWith(api)&&r.postDataJSON()?.action==='create');
+  await page.locator('.rd-open').click();
+  expect((await payload).postDataJSON().name).toBe('Taylor');
+});

@@ -145,13 +145,13 @@ window.addEventListener('platform-account-change', () => {
 
 function renderLobby() {
   const nameIn = el('input', { id: 'player-name', 'aria-label': t('yourName'), placeholder: t('namePh'), maxLength: NAME_MAX, value: formName, oninput: (e) => { formName = e.target.value; } });
-  const name = el('div', { class: 'namerow' }, landingAvatar(), nameIn);
+  const name = el('div', { class: 'namerow' }, landingAvatar(), RoomFinder.identity(nameIn));
   const joinBtn = el('button', { class: 'ghost big joinbtn' + (formCode ? ' ready' : ''), onclick: () => go('join') }, t('join'));
   const code = el('input', { id: 'room-code', 'aria-label': t('roomCode'), class: 'codein', placeholder: 'ABCD', maxLength: 4, value: formCode, oninput: (e) => { formCode = e.target.value; joinBtn.classList.toggle('ready', formCode.trim().length > 0); } });
   const remember = () => { try { localStorage.setItem('sct-name', formName); } catch {} };
   const go = (action, code = formCode, extra = {}) => {
-    remember();
-    return enter(action, { name: formName, code, avatar: window.Platform?.account()?.eq?.av || formAvatar, recoveryCode: extra.fromList ? '' : formRecovery, ...extra });
+    if (!window.Platform.account()) remember();
+    return enter(action, { name: RoomFinder.playerName(formName), code, avatar: window.Platform?.account()?.eq?.av || formAvatar, recoveryCode: extra.fromList || window.Platform.account() ? '' : formRecovery, ...extra });
   };
 
   const fan = el('div', { class: 'fan' });

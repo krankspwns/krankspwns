@@ -179,7 +179,32 @@
     const timer=setInterval(()=>{if(!document.hidden)refresh(false,true);},12000);
     d.addEventListener('close',()=>clearInterval(timer),{once:true});
   }
+  // Keep the guest input detached while signed in, so signing out restores
+  // the guest draft without saving the account nickname on this device.
+  function playerName(guest){
+    const account=Platform.account();
+    return account ? Array.from(account.nick || 'Player').slice(0,train?10:12).join('').trim() : guest;
+  }
+  let guestField;
+  function identity(input){
+    guestField=input;
+    const account=Platform.account();
+    if(!account)return input;
+    const profile=button('rd-profile','',()=>Platform.openProfile());
+    profile.dataset.noTr='';
+    const eq=account.eq || {};
+    if(train)profile.append(Platform.avatar(eq.av || 'cat',eq.bd,eq.acc,36));
+    profile.append(node('strong','',playerName()),node('small','',tr('Profile','个人资料','個人資料')+' ›'));
+    return profile;
+  }
+  window.addEventListener('platform-account-change',()=>{
+    const current=document.querySelector('.landing .rd-profile,#player-name,#lt-name');
+    if(!current || !guestField)return;
+    const next=identity(guestField);
+    if(next!==current)current.replaceWith(next);
+  });
   function requireName(d){
+    if(Platform.account())return true;
     const input=document.querySelector('#player-name,#lt-name');
     if(input?.value.trim())return true;
     d?.close();
@@ -262,5 +287,5 @@
     h.append(node('span','',name.slice(0,split<0?2:split)),split<0?'':' ',node('span','',name.slice(split<0?2:split+1)));
     return h;
   }
-  window.RoomFinder={createButtons,controls,sync,title,locked};
+  window.RoomFinder={identity,playerName,createButtons,controls,sync,title,locked};
 })();

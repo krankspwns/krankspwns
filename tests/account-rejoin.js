@@ -42,4 +42,20 @@ async function login(sub) {
     assert.equal(rejoined.status,200,game+': guest code still works');assert.equal(rejoined.data.meId,g.meId);
     console.log(game+': account ownership, token rotation/retries and guest recovery passed');
   }
+  for(const cookie of [owner,other]){
+    assert.equal((await call(platform,{action:'nick',nick:'Benny'},cookie)).status,200);
+  }
+  for(const game of ['game','last-train']){
+    const api=require('../api/'+game);
+    const {data:host}=await call(api,{action:'create',name:'Old guest'},owner);
+    assert.equal(host.players[0].name,'Benny');
+    const join={action:'join',code:host.code,requestId:randomUUID()};
+    const {data:friend}=await call(api,join,other);
+    assert.deepEqual(friend.players.map(p=>p.name),['Benny','Benny 2']);
+    assert.equal((await call(api,join,other)).data.tok,friend.tok);
+    if(game==='game'){
+      const rename=await call(api,{action:'rename',code:host.code,pid:host.meId,tok:host.tok,target:friend.meId,name:'Changed'},owner);
+      assert.equal(rename.status,403);
+    }
+  }
 })().catch(e=>{console.error(e);process.exitCode=1;});
