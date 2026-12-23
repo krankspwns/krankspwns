@@ -329,10 +329,14 @@ body.lt-mobile:has(#lt-app:is([data-phase=home],[data-phase=lobby],[data-phase=b
 .lt-mobile .compact-room :is(button:enabled,summary):active,
 .lt-mobile .compact-room .toggle-card:active .toggle-icon {transform:translateY(2px) scale(.96);filter:brightness(1.18)}
 
-/* Keep the cutout outside the settings panel, aligned with the room bar. */
+/* On the clear edge leave room for the rounded corner. Keep the header
+   at the full inset because it sits much closer to the top corner. */
 .lt-mobile #lt-app.full-width .lobby-grid.compact-room {
   margin-right:0;
   grid-template-columns:minmax(0,1fr) clamp(138px,calc(16vw + 10px),220px)
+}
+.lt-mobile.lt-cutout-left #lt-app.full-width .lobby-grid.compact-room {
+  margin-right:min(0px,16px - var(--right))
 }
 .lt-mobile #lt-app.full-width .compact-room .waiting-panel.panel {
   padding-inline:6px

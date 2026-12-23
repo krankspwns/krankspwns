@@ -3,7 +3,7 @@ test.use({ launchOptions: require('./last-train-webgl') });
 
 for (const [width,height] of [[568,320],[740,369],[852,393],[1024,768]]) {
   test('Last Train app landscape at '+width, async ({browser,baseURL},info) => {
-    const context = await browser.newContext({baseURL,viewport:{width,height},userAgent:'GameRoomMobile/3',reducedMotion:width===740?'no-preference':'reduce'});
+    const context = await browser.newContext({baseURL,viewport:{width,height},userAgent:width===852?'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) GameRoomMobile/3':'GameRoomMobile/3',reducedMotion:width===740?'no-preference':'reduce'});
     try {
       const page = await context.newPage();
       const shot = async name => {
@@ -69,6 +69,25 @@ for (const [width,height] of [[568,320],[740,369],[852,393],[1024,768]]) {
         await expect(start).toBeEnabled();
       }
       if (width === 852) {
+        // Flipping between landscape directions leaves the same viewport and insets.
+        const rotate = angle => page.evaluate(value => {
+          Object.defineProperty(screen.orientation,'angle',{configurable:true,value});
+          screen.orientation.dispatchEvent(new Event('change'));
+        }, angle);
+        const roster = page.locator('.roster-panel');
+        const settings = page.locator('.waiting-panel.panel');
+        const before = await roster.boundingBox();
+        const originalPanel = await settings.boundingBox();
+        await rotate(90);
+        const expanded = await roster.boundingBox();
+        const shifted = await settings.boundingBox();
+        expect(shifted.width).toBeCloseTo(originalPanel.width);
+        expect(shifted.x + shifted.width).toBeCloseTo(width - 16);
+        expect(expanded.width - before.width).toBeCloseTo(43);
+        await page.screenshot({path:info.outputPath('island-left.png')});
+        await rotate(270);
+        expect(await settings.boundingBox()).toEqual(originalPanel);
+        expect(await roster.boundingBox()).toEqual(before);
         const picker = page.locator('.pace-picker');
         const pace = picker.locator('summary');
         const saved = () => page.waitForResponse(r => r.url().includes('/api/last-train') && r.request().method()==='POST' && r.request().postDataJSON().action==='settings');
