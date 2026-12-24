@@ -27,6 +27,12 @@ function platform(scene) {
   }
   const navy=0x102541, brass=0xe9a74b, red=0x761e36, lamp=0xffdb89;
   box(0x282436,0,-.1,2,24,.2,11);
+  const glow = new T.PlaneGeometry(2.6,4);
+  const light = new T.ShaderMaterial({
+    transparent:true, depthWrite:false, blending:T.AdditiveBlending,
+    vertexShader:'varying vec2 v; void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader:'varying vec2 v; void main(){float a=1.-smoothstep(.0,.5,abs(v.x-.5));gl_FragColor=vec4(1.,.45,.12,.38*a*v.y*v.y);}'
+  });
   for(let i=0;i<12;i++) box(0x514459,0,.002,i*.57-1.3,22,.004,.018);
   for(let i=-8;i<=8;i++) box(0x514459,i*1.4,.002,2,.017,.004,8);
   box(brass,0,.008,-.27,22,.01,.045);
@@ -50,8 +56,14 @@ function platform(scene) {
   const doors=[];
   for(const side of [-1,1]) {
     const x=2*side;
+    const pool = new T.Mesh(glow,light);
+    pool.rotation.x=-Math.PI/2;
+    pool.position.set(x,.015,1.67);
+    scene.add(pool);
     box(0xaa5933,x,1.93,-3,1.68,2.76,.1);
     box(lamp,x,2.27,-2.91,1.28,1.38,.04,true);
+    box(brass,x,1.45,-2.89,1.46,.055,.05);
+    box(brass,x,1.01,-2.89,1.46,.035,.05);
     box(0x9c593b,x,.39,-2,1.72,.22,2);
     for(const sign of [-1,1]) {
       box(brass,x+sign*.83,1.88,-1.02,.09,2.84,.16);
@@ -118,7 +130,7 @@ export function mount(canvas, cast, ticket, timeline, slots=[]) {
       w=width; h=height;
       const factor=Math.min(devicePixelRatio,limited?1.25:2,Math.sqrt(490000/(w*h)));
       view.resize(w*factor,h*factor);
-      const aspect=w/h, span=ticket?Math.max(2.08,1.92/aspect):Math.max(calm?6.7:6.2,7.3/aspect);
+      const aspect=w/h, span=ticket?Math.max(2.08,1.92/aspect):Math.max(6.55, (calm ? 7.2 : 9.1)/aspect);
       camera.top=span/2; camera.bottom=-span/2;
       camera.right=span*aspect/2; camera.left=-camera.right;
       camera.updateProjectionMatrix();
@@ -148,9 +160,9 @@ export function mount(canvas, cast, ticket, timeline, slots=[]) {
       camera.position.set(0,1.57,8);
       camera.lookAt(0,.78,0);
     } else {
-      camera.position.set(calm?0:.86-1.72*t,calm?9:7,10);
-      camera.lookAt(0,.06,1.15);
-      for (const {x,sign,mesh} of doors) mesh.position.x=x+sign*(.415+.86*(calm?1:1-ease((t-.93)/.07)));
+      camera.position.set(calm?0:.64-1.28*t,calm?8:6.25,10);
+      camera.lookAt(0,1.02,.45);
+      for (const {x,sign,mesh} of doors) mesh.position.x=x+sign*(.415+.86*(calm?1:ease(t/.14)*(1-ease((t-.93)/.07))));
     }
     for (const {root,i,mixer,idle,walk} of actors) {
       const side=i%2?1:-1;
@@ -158,19 +170,23 @@ export function mount(canvas, cast, ticket, timeline, slots=[]) {
         root.rotation.y=calm?0:.21*Math.sin(time*1.45)-.74*(1-ease(time/.65));
         walk.weight=0;
       } else {
-        // Stagger both queues and step up onto each tread before entering.
-        const row=Math.floor(i/2);
-        const progress=(t*.98+.18-row*.70/Math.max(1,Math.ceil(cast.length/2)-1))/.40;
-        const u=calm ? 0 : progress;
-        root.visible=calm || u>-.72 && u<1;
+        // Face the platform first. Each pair turns towards its own doorway,
+        // merges into the aisle and climbs the three treads before disappearing.
+        const row=Math.floor(i/2), back=row>=3;
+        const start=.13+row*.48/Math.max(1,Math.ceil(cast.length/2)-1);
+        const u=calm ? 0 : (t-start)/.33;
+        root.visible=u<1;
         if (!root.visible) continue;
-        const z=calm ? -.24+Math.floor(i/4)*1.38 : 2.5-4.92*u;
-        const x=calm ? (i%4-1.5)*1.48 : side*(2+2.1*(1-ease((u+.22)/.72)));
-        root.scale.setScalar(calm?.8:1);
+        const turn=ease((u+.22)/.34);
+        const fromX=[2,.67,3.33][row%3], fromZ=back?2.57:1.05;
+        const z=calm ? -.24+Math.floor(i/4)*1.38 : T.MathUtils.lerp(fromZ,-2.5,Math.max(0,u));
+        const x=calm ? (i%4-1.5)*1.48 : side*T.MathUtils.lerp(fromX,2,ease(u/.45));
+        root.scale.setScalar(calm?.8:.94);
         const y=calm ? (i<4?.16:0) : .16*(ease((.06-z)/.38)+ease((-.21-z)/.38)+ease((-.48-z)/.38));
         root.position.set(x,y,z);
-        root.rotation.y=calm ? -x*.1 : -side*(2.25+.89*ease((u-.14)/.41));
-        walk.weight=calm ? 0 : 1;
+        const direction=fromX<2?side:-side;
+        root.rotation.y=calm ? -x*.1 : T.MathUtils.lerp(-x*.065,direction*(Math.PI-Math.abs(fromX-2)*.57*(1-ease(u/.45))),turn);
+        walk.weight=turn;
       }
       idle.weight=1-walk.weight;
       mixer.setTime(time*(ticket?1:1.45)+i*.27);

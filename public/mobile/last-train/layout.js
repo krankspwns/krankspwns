@@ -1,7 +1,10 @@
 // Keep the same room, controls and event handlers as the browser game.
 (() => {
-  if (!window.Platform?.mobileGames) return;
-  document.body.classList.add('lt-mobile');
+  // The app and web share the same landscape screens, including after rotation.
+  const landscape = matchMedia('(orientation: landscape)');
+  Object.defineProperty(window, 'trainMobileLayout', {
+    get: () => landscape.matches || window.Platform?.mobileGames ? layout : undefined,
+  });
   function roomBar(root, phase) {
     const card = root.querySelector('.lt-gamecard');
     if (!card) return;
@@ -78,7 +81,7 @@
       if (e.relatedTarget && !picker.contains(e.relatedTarget)) picker.open = false;
     };
   }
-  window.trainMobileLayout = (root, content, phase) => {
+  function layout(root, content, phase) {
     const samePhase = root.dataset.phase === phase;
     const offsets = new Map();
     if (samePhase) {
@@ -116,7 +119,7 @@
         root.querySelector('.lt-spacer').before(tools);
       } else if (tools.parentNode !== overlay) overlay.append(tools);
       roomBar(root, phase);
-      for (const name of ['waiting-panel','roster','team-intros','boarding-board']) {
+      for (const name of ['waiting-panel','roster','team-intros','boarding-board','winner-cast']) {
         const pane = content.querySelector('.'+name+':not(.departure-controls)');
         if (!pane) continue;
         pane.dataset.scrollPane = name;

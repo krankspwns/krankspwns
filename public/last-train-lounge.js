@@ -1,5 +1,5 @@
 // A persistent surface so polling never replaces the microphone, chat input or canvas.
-window.createTrainLounge = ({ el, avatar, send, request, notebook, sfx, outs, reportsDialog, onState }) => {
+window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, request, notebook, sfx, outs, reportsDialog, onState }) => {
   const node = (tag, cls, ...children) => el(tag, { class: cls }, ...children);
   const button = (label, onclick, cls = '') => el('button', { type: 'button', class: cls, onclick }, label);
   const book = notebook.nightButton();
@@ -28,11 +28,11 @@ window.createTrainLounge = ({ el, avatar, send, request, notebook, sfx, outs, re
     lastCue;
   const name = (id) => s.players.find((p) => p.id === id)?.name || 'Traveller';
   const elapsed = () => s.duration - (s.remainingMs - (s.paused ? 0 : Date.now() - s.receivedAt)) / 1000;
-  const playerTile = (p) =>
+  const playerTile = (p, model = false) =>
     node(
       'span',
       'floor-person',
-      p.look && window.Platform?.avatar
+      model ? node('span', 'floor-face cast-member', lobbyFigure(p)) : p.look && window.Platform?.avatar
         ? node('span', 'floor-face', Platform.avatar(p.look.av, '', p.look.acc, 44))
         : avatar(p, 'floor-face'),
       node('span', '', p.name),
@@ -53,11 +53,13 @@ window.createTrainLounge = ({ el, avatar, send, request, notebook, sfx, outs, re
   function show() {
     if (!panel || panel.open) return;
     panel.showModal();
+    if (s.phase === 'morning') mountTravellers(panel);
   }
   function minimize() {
     if (!panel || !['morning', 'discussion', 'voting'].includes(s.phase)) return;
     voice?.leave();
     panel.close();
+    if (s.phase === 'morning') mountTravellers(document.querySelector('.lounge-scene'));
   }
   function mountRoom(controls) {
     const canvas = el('canvas', { 'aria-hidden': 'true' });
@@ -582,7 +584,7 @@ window.createTrainLounge = ({ el, avatar, send, request, notebook, sfx, outs, re
     show();
     if (phase === 'morning') {
       body.append(
-        outs(s.history.at(-1)),
+        outs(s.history.at(-1), true),
         node(
           'div',
           'floor-minutes',
@@ -595,6 +597,7 @@ window.createTrainLounge = ({ el, avatar, send, request, notebook, sfx, outs, re
           node('p', '', 'Change your pick until time runs out. We round the average to the nearest 30 seconds.'),
         ),
       );
+      mountTravellers(panel);
       if (s.me.reports?.some((r) => r.round === s.round))
         body.append(button('View private reports', reportsDialog));
     } else if (phase === 'discussion') {
@@ -680,7 +683,7 @@ window.createTrainLounge = ({ el, avatar, send, request, notebook, sfx, outs, re
           .catch(() => {
             if (!canvas.isConnected) return;
             const lineup = out ? s.players.filter((p) => p.id === out.id) : s.players.filter((p) => p.alive);
-            canvas.replaceWith(node('div', 'floor-fallback', ...lineup.map(playerTile)));
+            canvas.replaceWith(node('div', 'floor-fallback', ...lineup.map(p => playerTile(p))));
           });
       }
       body.append(caption);
@@ -718,7 +721,7 @@ window.createTrainLounge = ({ el, avatar, send, request, notebook, sfx, outs, re
       const options = eligible.filter((p) => !vote || !s.voteCandidates || s.voteCandidates.includes(p.id));
       roster.style.setProperty('--tiles', options.length + (vote ? 1 : 0));
       for (const p of options) {
-        const tile = playerTile(p);
+        const tile = playerTile(p, !!window.trainMobileLayout);
         if (vote) choice(tile, p.id);
         else {
           tile.append(node('b', 'floor-total', String(s.totals[p.id] || 0)));
@@ -727,6 +730,7 @@ window.createTrainLounge = ({ el, avatar, send, request, notebook, sfx, outs, re
       }
       if (vote) choice(node('span', 'floor-person', 'Skip'), '');
       roster.scrollLeft = left;
+      if (window.trainMobileLayout) mountTravellers(roster);
     }
     function choice(tile, id) {
       const b = button(tile, () => {
@@ -803,7 +807,9 @@ window.createTrainLounge = ({ el, avatar, send, request, notebook, sfx, outs, re
     seat = owner;
     const time = elapsed();
     if (phase === 'voteResult' && time >= Math.min(11, s.duration - 4)) {
+      if (!panel) return;
       close();
+      mountTravellers(document.querySelector('.lounge-scene'));
       return;
     }
     if (!panel) start();

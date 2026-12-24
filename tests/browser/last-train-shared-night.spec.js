@@ -165,6 +165,8 @@ test('landscape night respects inactive roles, rotation and WebGL fallback',asyn
     const passenger=await b.open('passenger');
     await passenger.page.emulateMedia({reducedMotion:'no-preference'});
     await passenger.page.setViewportSize({width:740,height:360});
+    await expect(passenger.page.locator('.lt-walk[open] .lt-radio.searching')).toBeVisible();
+    await passenger.page.locator('.lt-walk .back').click();
     await expect(passenger.page.locator('.cabin-view canvas')).toBeVisible();
     await expect(passenger.page.locator('.lt-walk[open]')).toHaveCount(0);
     await passenger.page.locator('.lt-enter-walk').click();
@@ -277,7 +279,7 @@ test('shared corridor shows anonymous encounters and allows an empty-cabin bomb 
     const next=await store.load(room.code);next.round=2;await b.save(next);
     const rider=await b.open('passenger');
     await rider.page.setViewportSize({width:740,height:360});
-    await rider.page.locator('.lt-enter-walk').click();
+    await expect(rider.page.locator('.lt-walk[open]')).toBeVisible();
     const patrol=await store.load(room.code);
     const ins=patrol.players.find(p=>p.role==='inspector');
     rules.corridor(patrol,ins,{op:'return'});
@@ -337,7 +339,7 @@ test('passengers can walk through all fifteen spots and supporting saboteurs vot
     const rider=await b.open('passenger');
     await rider.page.emulateMedia({reducedMotion:'no-preference'});
     await rider.page.setViewportSize({width:844,height:390});
-    await rider.page.locator('.lt-enter-walk').click();
+    await expect(rider.page.locator('.lt-walk[open]')).toBeVisible();
     const cabin=rider.page.locator('.lt-walk[open]');
     const spots=new Set();
     let zone=2;
@@ -357,7 +359,7 @@ test('passengers can walk through all fifteen spots and supporting saboteurs vot
     await rider.page.close();
     const voter=await b.open('blocker');
     await voter.page.setViewportSize({width:844,height:390});
-    await voter.page.locator('.lt-enter-walk').click();
+    await expect(voter.page.locator('.lt-walk[open]')).toBeVisible();
     const hall=voter.page.locator('.lt-walk[open]');
     await hall.locator('.scout').click();
     await expect(hall.locator('.act')).toHaveText('Go home');
@@ -372,7 +374,7 @@ test('passengers can walk through all fifteen spots and supporting saboteurs vot
 });
 
 test('open lounge votes on time, chats, pins and waits for the sealed ballot',async({browser},info)=>{
-  test.setTimeout(180000);
+  test.setTimeout(240000);
   const b=await setup(browser);
   try{
     const room=b.room;room.openFloor=true;
@@ -383,12 +385,16 @@ test('open lounge votes on time, chats, pins and waits for the sealed ballot',as
     await page.setViewportSize({width:844,height:390});
     await page.emulateMedia({reducedMotion:'no-preference'});
     await expect(panel.locator('canvas')).toBeVisible();
-    await page.waitForTimeout(2500);
     const shot=slug=>page.screenshot({path:info.outputPath(slug+'.png')});
-    await shot('arrival');
-    await page.waitForTimeout(3000);await shot('arrival-wide');
+    // Observe the transition immediately so a slow GPU readback can't skip
+    // the entire ten-second choice window before we start looking for it.
+    await expect(panel.locator('.floor-caption')).toHaveText('Enter the lounge');
     const expire=async()=>{const r=await store.load(room.code);r.deadline=Date.now()-1;await store.save(r)};
     await expect(page.locator('.floor-minutes')).toBeVisible();
+    // Verify the real timer before allowing slow software WebGL to finish the two edits.
+    const morning=await store.load(room.code);
+    expect(morning.duration).toBe(10);
+    morning.deadline=Date.now()+30000;await store.save(morning);
     await expect(page.locator('.floor-minutes button').first()).toHaveAttribute('aria-pressed','true');
     await page.locator('.floor-minutes button').last().click();
     await expect(page.locator('.floor-minutes button').last()).toHaveAttribute('aria-pressed','true');
@@ -459,6 +465,10 @@ test('open lounge votes on time, chats, pins and waits for the sealed ballot',as
     }
     await panel.locator('.floor-end').click();
     await expect(panel.locator('.floor-seal')).toBeVisible();
+    const voting=await store.load(room.code);
+    expect(voting.duration).toBe(10);
+    voting.deadline=Date.now()+30000;await store.save(voting);
+    await expect(panel.locator('.floor-roster .arfigure.standing canvas').first()).toBeVisible();
     await expect(page.locator('.floor-controls audio')).toHaveCount(0);
     await panel.locator('[data-pick="'+friend.person.id+'"]').click();
     await panel.locator('.floor-seal').click();
@@ -467,9 +477,13 @@ test('open lounge votes on time, chats, pins and waits for the sealed ballot',as
     await expect(other.locator('.floor-total')).toHaveCount(0);
     await expire();
     await expect(panel.locator('.floor-total')).toContainText(['1']);
-    await page.waitForTimeout(1800);await shot('eject');
-    await page.waitForTimeout(1000);await shot('flight');
-    await expect(panel).toHaveAttribute('data-team','good');
+    // Watch for the timed reveal while capturing the cutscene. Software
+    // rendering may take longer than the reveal itself to encode two frames.
+    await Promise.all([
+      expect(panel).toHaveAttribute('data-team','good'),
+      (async()=>{await page.waitForTimeout(1800);await shot('eject');
+        await page.waitForTimeout(1000);await shot('flight');})(),
+    ]);
     await page.waitForTimeout(650);await shot('green');
     await friend.page.close();
     const red=await store.load(room.code);

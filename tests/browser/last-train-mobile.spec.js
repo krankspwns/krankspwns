@@ -310,3 +310,39 @@ test('landscape lobby keeps illustrated controls clear of the host game switcher
     await page.screenshot({path:info.outputPath('host-controls.png')});
   } finally {await page.close()}
 });
+
+test('landscape browser carries the live cast from briefing onto the platform',async({browser,baseURL},info)=>{
+  const {call}=require('../helpers'), handler=require('../../api/last-train');
+  const rules=require('../../lib/last-train-rules'), store=require('../../lib/last-train-store');
+  const make=async(action,extra)=>(await call(handler,{action,requestId:crypto.randomUUID(),...extra})).j;
+  const host=await make('create',{name:'Traveller'});
+  for(let i=1;i<5;i++) await make('join',{name:'Guest '+i,code:host.code});
+  const room=await store.load(host.code), me=room.players[0];
+  const page=await browser.newPage({baseURL,reducedMotion:'no-preference',viewport:{width:852,height:393}});
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  try {
+    await page.addInitScript(s=>localStorage.setItem('lt-seat',JSON.stringify(s)),{code:host.code,pid:host.meId,tok:host.tok});
+    await page.route('**/api/last-train**',route=>route.fulfill({json:rules.view(room,me)}));
+    await page.goto('/last-train.html');
+    await expect(page.locator('.compact-room .seat')).toHaveCount(5);
+    rules.start(room);room.version++;
+    room.paused=true;room.pauseRemaining=10000;room.deadline=null;
+    await expect(page.locator('.role-intro .boarding-model.ready')).toHaveAttribute('data-loaded','5',{timeout:30000});
+    const canvas=await page.locator('.boarding-model').elementHandle();
+    rules.board(room);room.version++;
+    room.paused=true;room.pauseRemaining=3850;room.deadline=null;
+    await expect(page.locator('.boarding-cinema .boarding-model.ready')).toBeInViewport({ratio:.99});
+    expect(await canvas.evaluate(n=>n.isConnected)).toBe(true);
+    await expect(page.locator('.boarding-video')).toHaveCount(0);
+    await page.screenshot({path:info.outputPath('web-platform.png')});
+    Object.assign(room,{phase:'finished',paused:false,deadline:null,winner:'good',winReason:'No saboteurs remain.'});
+    room.version++;
+    const cast=page.locator('.winner-person');
+    await expect(cast).toHaveCount(room.players.filter(p=>rules.group(p)!=='saboteur').length);
+    await expect(cast.first().locator('.arfigure.standing canvas')).toBeVisible();
+    await expect(page.locator('.victory-actions .departure-button')).toBeInViewport({ratio:.99});
+    await page.screenshot({path:info.outputPath('web-results.png')});
+    expect(errors).toEqual([]);
+  } finally {await page.close();}
+});

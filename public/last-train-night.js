@@ -720,7 +720,10 @@ export function nightWalk({ notebook, send, sfx, syncTeamVoice, finish, move, ob
         if (view.open) close();
       }
       update();
-      if (fresh && !passenger() && !data.error && !busy && !document.querySelector('dialog[open]')) show();
+      // Enter the shared 3D experience for every active role, including
+      // receiver searches and supporting saboteurs. Back still opens the console.
+      if (fresh && !data.error && !busy && matchMedia('(orientation: landscape)').matches &&
+          !document.querySelector('dialog[open]')) show();
     } else close();
     if (!view.open) embed();
   }

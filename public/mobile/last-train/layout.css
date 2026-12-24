@@ -311,7 +311,7 @@ body.lt-mobile:has(#lt-app:is([data-phase=home],[data-phase=lobby],[data-phase=b
 }
 .lt-mobile #lt-app[data-phase=lobby] .gamecard-buttons .card-button,
 .lt-mobile #lt-app[data-phase=lobby] .pf-bot-row button,
-.lt-mobile #lt-app .compact-room .departure-controls :is(.departure-button,.console-key),
+.lt-mobile #lt-app :is(.compact-room .departure-controls,.victory-actions) :is(.departure-button,.console-key),
 .lt-mobile #lt-app .compact-room .waiting-panel.panel :is(.role-settings-actions button,.pace-picker summary,.pace-picker button) {
   display:flex;align-items:center;justify-content:center;gap:4px;
   color:#fff9ed!important;text-shadow:0 1px 2px #030d26;
@@ -417,20 +417,20 @@ body.lt-mobile:has(#lt-app:is([data-phase=home],[data-phase=lobby],[data-phase=b
 .lt-mobile #lt-app .departure-controls .team-counts {font-size:clamp(10px,1.37vw,15px);gap:3px;background:#091626db}
 .lt-mobile .departure-controls .team-counts span {gap:2px;flex-direction:column}
 /* Keep the lobby launch button in the same family as the role controls. */
-.lt-mobile #lt-app .compact-room .departure-controls .departure-button {
+.lt-mobile #lt-app :is(.compact-room .departure-controls,.victory-actions) .departure-button {
   --enamel:#078369;mask:none;border-radius:10px;min-width:0;width:100%;
   padding-inline:5px!important;gap:clamp(4px,1vw,10px)
 }
-.lt-mobile .departure-controls .departure-button::before,
-.lt-mobile .departure-controls .departure-button::after,
-.lt-mobile .departure-controls .departure-arrow {display:none}
-.lt-mobile .departure-controls .departure-button:disabled {filter:saturate(.4);opacity:.65}
-.lt-mobile .departure-controls .departure-icon {
+.lt-mobile :is(.departure-controls,.victory-actions) .departure-button::before,
+.lt-mobile :is(.departure-controls,.victory-actions) .departure-button::after,
+.lt-mobile :is(.departure-controls,.victory-actions) .departure-arrow {display:none}
+.lt-mobile :is(.departure-controls,.victory-actions) .departure-button:disabled {filter:saturate(.4);opacity:.65}
+.lt-mobile :is(.departure-controls,.victory-actions) .departure-icon {
   display:grid;background:none!important;border:none!important;box-shadow:none!important;
   filter:drop-shadow(0 2px 1px #040b21a6)
 }
-.lt-mobile #lt-app .departure-controls .departure-copy {flex:0 1 auto;white-space:nowrap}
-.lt-mobile .departure-controls .departure-copy b {
+.lt-mobile #lt-app :is(.departure-controls,.victory-actions) .departure-copy {flex:0 1 auto;white-space:nowrap}
+.lt-mobile :is(.departure-controls,.victory-actions) .departure-copy b {
   font-family:inherit!important;font-style:normal;font-weight:750!important;letter-spacing:-.02em;
   color:inherit!important;text-shadow:inherit!important
 }
@@ -825,3 +825,39 @@ body.lt-mobile:has(.role-dock.revealed) {overflow:hidden}
 .lt-mobile .drawer-handle .journey-clock small {font-size:9px;letter-spacing:.06em;line-height:1.25;white-space:nowrap;margin:0}
 .lt-mobile #lt-app .platform-scene .scene-hud .countdown {font-size:18px;line-height:1}
 .lt-mobile #lt-app .platform-scene .scene-hud h1 {font-size:clamp(15px,2.6vw,24px);line-height:1.1}
+
+/* Prime the live platform behind the briefing without changing the role grid. */
+.lt-mobile .role-intro > .boarding-model {visibility:hidden;width:400px;height:260px}
+.lt-mobile .boarding-cinema:has(.boarding-model.ready) .boarding-poster {visibility:hidden}
+.lt-mobile .cast-member > .traveller-model {display:grid;place-items:center;position:relative;width:100%;height:100%}
+.lt-mobile .cast-member > .traveller-model canvas {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.lt-mobile .cast-member > .traveller-model.standing > .portrait {visibility:hidden}
+.lt-mobile .floor-person .floor-face.cast-member {width:clamp(46px,17dvh,84px)!important;height:clamp(46px,17dvh,84px)!important;border:0;border-radius:0;background:none;overflow:visible}
+.lt-mobile .platform-scene .boarding-board .boarding-person {grid-template-columns:minmax(0,1fr) auto;padding-left:16px}
+.lt-mobile .platform-scene .boarding-person .bp-stub {grid-column:2}
+.lt-mobile .platform-scene .boarding-board .boarding-person>.boarding-check {left:4px;transform:translateY(-50%)}
+.lt-mobile #lt-app .platform-scene .scene-hud {padding:6% 3% 2%;align-items:center}
+.lt-mobile #lt-app .platform-scene .scene-hud h1 {font-size:clamp(14px,4.6dvh,24px);margin:0}
+.lt-mobile .platform-scene .scene-hud .eyebrow {display:none}
+
+/* Leave replay controls alongside the cast even when nine players win. */
+.lt-mobile #lt-app .finale-scene {grid-template-columns:minmax(0,1fr) clamp(200px,32vw,360px)}
+.lt-mobile .finale-scene .winner-stage {min-width:0;padding:10px}
+.lt-mobile .winner-heading :is(.eyebrow,.victory-mark,p),.lt-mobile .winner-team-label {display:none}
+.lt-mobile .winner-heading h1 {font-size:clamp(19px,5.6dvh,34px);margin:0 0 4px}
+.lt-mobile .winner-cast {
+  display:flex;justify-content:safe center;overflow-x:auto;scroll-snap-type:x proximity;
+  scrollbar-width:thin;scrollbar-color:#d6b780 #171327;gap:6px;padding-top:6px
+}
+.lt-mobile .winner-person {flex:0 0 clamp(82px,min(31dvh,25% - 5px),180px);scroll-snap-align:center;padding:0 0 5px}
+.lt-mobile .winner-person::before {inset:0}
+.lt-mobile .winner-nameplate {padding:4px 0 0}
+.lt-mobile .winner-nameplate b {font-size:clamp(11px,3dvh,15px);white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.lt-mobile .finale-scene .victory-actions {margin:0;padding:0;width:100%}
+.lt-mobile .finale-scene .final-manifest {margin-top:0}
+.lt-mobile #lt-app .victory-actions .departure-button {height:46px;min-height:46px;padding-block:4px!important}
+.lt-mobile .victory-actions .departure-icon {width:30px;height:30px}
+.lt-mobile .victory-actions .departure-copy {border:0;padding:0}
+.lt-mobile .victory-actions .departure-copy b {font-size:clamp(14px,2vw,19px)}
+.lt-mobile .revealed-out .cast-member.reveal-avatar {display:block;flex:none;width:clamp(54px,17dvh,90px);aspect-ratio:1}
+.lt-mobile .cast-member > .traveller-model:not(.standing) > .portrait {display:grid;place-items:center;width:100%;height:100%}

@@ -243,7 +243,7 @@ function tick() {
       if (now-actor.entry<850) lobbyPose='arrive';
       else if (actor.greeting<1.6) lobbyPose='greet';
     }
-    const mood = lobbyPose || role || (seat.matches('.pd1,.hrow.top') ? 'winner' :
+    const mood = lobbyPose || role || (seat.matches('.pd1,.hrow.top,[data-pose-winner]') ? 'winner' :
       seat.matches('.lose') ? 'lost' : seat.matches('.safe') ? 'safe' : 'idle');
     const changed = actor.dirty || actor.mood !== mood || actor.still !== still;
     if (!changed && (still || (fx && !role))) continue;
