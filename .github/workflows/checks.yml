@@ -24,7 +24,20 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [journey, multiplayer, cards, scenes, other]
+        shard:
+          - journey
+          - train
+          - night
+          - carriage
+          - grand-con
+          - heist
+          - arena
+          - cards
+          - attacks
+          - tables
+          - rooms
+          - accounts
+          - other
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -42,23 +55,33 @@ jobs:
           CHROMIUM_CHANNEL: chrome
           SHARD: ${{ matrix.shard }}
         run: |
-          journey='last-train|practice-bots'
-          multiplayer='grand-con|heist|room-switch'
-          cards='arena|attack-[^/]+|game|bridge-[^/]+'
-          scenes='last-train-[^/]+|heist-graphics'
-          case "$SHARD" in
-            journey) files=$journey ;;
-            multiplayer) files=$multiplayer ;;
-            cards) files=$cards ;;
-            scenes) files=$scenes ;;
-            other)
-              # Automatically include new specs without maintaining a file list.
-              files="$journey|$multiplayer|$cards|$scenes"
-              ;;
-            *) exit 1 ;;
-          esac
-          pattern="/($files)\.spec\.js$"
-          if [[ "$SHARD" == other ]]; then pattern="^(?!.*$pattern)"; fi
+          # Split the longest file by test title, keeping both halves complementary.
+          if [[ "$SHARD" == journey || "$SHARD" == train ]]; then
+            filter=--grep
+            if [[ "$SHARD" == train ]]; then filter=--grep-invert; fi
+            npm run test:browser -- --reporter=list '/last-train\.spec\.js$' "$filter" 'twelve phones board'
+            exit 0
+          fi
+
+          declare -A groups=(
+            [night]='last-train-shared-night'
+            [carriage]='last-train-(boarding|letters|reveals|voting|mobile|voice)'
+            [grand-con]='grand-con'
+            [heist]='heist|heist-graphics'
+            [arena]='arena'
+            [cards]='game|hall-framing|crown-break|drinks|own-card-return'
+            [attacks]='attack-[^/]+|battle-avatars'
+            [tables]='bridge-[^/]+|hot-joker-draw|practice-bots'
+            [rooms]='room-[^/]+|admission-retry|table-games-lobby'
+            [accounts]='google-login|chibi-avatars|gems|platform-ui|profile-confirmations'
+          )
+          if [[ "$SHARD" == other ]]; then
+            # New specs run here automatically unless assigned above.
+            IFS='|'
+            pattern="^(?!.*/(last-train|${groups[*]})\.spec\.js$)"
+          else
+            pattern="/(${groups[$SHARD]:?Unknown shard})\.spec\.js$"
+          fi
           npm run test:browser -- --reporter=list "$pattern"
       - uses: actions/upload-artifact@v4
         if: failure()
