@@ -4,6 +4,6 @@ async function guestName(page, name) {
   await prompt.getByLabel('Your name', {exact:true}).fill(name);
   const original = await prompt.elementHandle();
   await prompt.getByRole('button', {name:'Continue',exact:true}).click();
-  await page.waitForFunction(d => !d.isConnected, original);
+  await page.waitForFunction(d => !d.isConnected || !!d.querySelector('[aria-invalid=true]'), original);
 }
 module.exports = { guestName };

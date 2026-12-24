@@ -15,6 +15,12 @@ for (const train of [false,true]) test((train?'Last Train':'Crown Clash')+' room
   await page.setViewportSize({width:844,height:390});
   await open();
   await page.screenshot({path:info.outputPath('landing.png')});
+  if(!train){
+    const avatar=await page.locator('.rd-player .avedit').boundingBox();
+    const codeBtn=await page.locator('.rd-bycode').boundingBox();
+    expect(codeBtn.x-avatar.x-avatar.width).toBeGreaterThanOrEqual(0);
+    expect(codeBtn.x-avatar.x-avatar.width).toBeLessThanOrEqual(14);
+  }
   await expect(page.locator('.rd-directory')).toBeVisible();
   await expect(page.locator('.rd-lock')).toHaveCount(0);
   await page.locator('.rd-host').click();
@@ -45,7 +51,7 @@ for (const train of [false,true]) test((train?'Last Train':'Crown Clash')+' room
   expect((await secret.boundingBox()).width).toBeGreaterThan(180);
   await page.screenshot({path:info.outputPath('locked.png')});
   await make.click();
-  const field=page.locator('.rd-form input');
+  const field=page.locator('.rd-form input[type=password]');
   await expect(page.locator(inRoom)).toHaveText(/^[A-Z]{4}$/);
   const code=await page.locator(inRoom).textContent();
   // Other browser suites can share the same dev server.
@@ -62,15 +68,24 @@ for (const train of [false,true]) test((train?'Last Train':'Crown Clash')+' room
   await expect(row.locator('.rd-details strong')).toHaveText('Host');
   await expect(row.locator('.standing canvas')).toBeVisible();
   await row.click();
-  await guestName(page,'Host');
+  const prompt=page.locator('dialog.rd-combined[open]');
+  await expect(prompt.locator(name)).toBeVisible();
+  await expect(prompt.locator('input[type=password]')).toBeVisible();
+  await prompt.locator(name).fill('Host');
+  const original=await prompt.elementHandle();
+  await page.screenshot({path:info.outputPath('join.png')});
   expect((await field.boundingBox()).width).toBeGreaterThan(180);
   await field.fill('wrong');
   await page.locator('.rd-form button').click();
   await expect(page.locator('dialog .rd-feedback')).toContainText('Incorrect');
-  await page.locator('.rd-form input').fill(password);
+  await expect(prompt.locator(name)).toHaveValue('Host');
+  await field.fill(password);
   await page.locator('.rd-form button').click();
   await expect(page.locator('.rd-name-prompt')).toContainText('Choose another name');
-  await guestName(page,'Friend');
+  expect(await original.evaluate(d=>d.open)).toBe(true);
+  await expect(field).toHaveValue(password);
+  await prompt.locator(name).fill('Friend');
+  await prompt.locator('.rd-main').click();
   await expect(page.locator(inRoom)).toHaveText(code);
   await reset();
   await open();
@@ -83,7 +98,7 @@ for (const train of [false,true]) test((train?'Last Train':'Crown Clash')+' room
   await page.screenshot({path:info.outputPath('code.png')});
   await codeField.fill(code);
   await page.locator(train?'.join-go':'.joinbtn').click();
-  await guestName(page,'By code');
+  await expect(prompt.locator(name)).toBeVisible();
   await expect(page.locator('.rd-password input[type=password]')).toBeVisible();
   await page.locator('dialog[open] .rd-close').click();
   // With only a locked room available, Quick Join creates a public one.
@@ -130,10 +145,17 @@ for (const train of [false,true]) test((train?'Last Train':'Crown Clash')+' uses
     if(body?.action==='logout')account=null;
     await route.fulfill({json:{account,config:{enabled:false},catalog:catalog.PRICES,dailyCap:400}});
   });
+  await page.route('**'+api+'?rooms=1',route=>route.fulfill({json:{rooms:[
+    {code:'LOCK',locked:true,count:1,host:{name:'Host',av:'cat',acc:''}}
+  ]}}));
   await page.goto(url);
   const profile=page.locator('.rd-profile');
   await expect(profile.locator('strong')).toHaveText('Player');
   await expect(page.locator(input)).toHaveCount(0);
+  await page.locator('.rd-row').click();
+  await expect(page.locator('dialog[open] input[type=password]')).toBeVisible();
+  await expect(page.locator(input)).toHaveCount(0);
+  await page.locator('dialog[open] .rd-close').click();
   await profile.click();
   await page.getByRole('button',{name:'Edit Nickname'}).click();
   await page.getByLabel('Nickname',{exact:true}).fill('Benny');
@@ -141,6 +163,13 @@ for (const train of [false,true]) test((train?'Last Train':'Crown Clash')+' uses
   await expect(profile.locator('strong')).toHaveText('Benny');
   await page.locator('.pf-x').click();
   await page.screenshot({path:info.outputPath('profile.png')});
+  await page.setViewportSize({width:568,height:320});
+  const face=page.locator(train?'.rd-player .pf-av':'.rd-player .avedit');
+  const avatar=await face.boundingBox(),codeBtn=await page.locator('.rd-bycode').boundingBox();
+  expect(Math.abs(avatar.y+avatar.height/2-codeBtn.y-codeBtn.height/2)).toBeLessThan(4);
+  expect(codeBtn.x-avatar.x-avatar.width).toBeLessThan(22);
+  await page.screenshot({path:info.outputPath('compact.png')});
+  await page.setViewportSize({width:844,height:390});
   await profile.click();
   await page.locator('[data-account-action=logout]').click();
   await page.locator('.pf-confirm-go').click();

@@ -36,6 +36,9 @@ dialog.rd-password[open] {padding:16px 18px 20px;gap:12px}
 .rd-password .rd-form input:focus {outline:2px solid #f8d48c;outline-offset:2px}
 .rd-password .rd-form button:disabled {filter:saturate(.35);opacity:.65;cursor:default}
 .rd-password .rd-feedback {color:#ffdaa0}
+.rd-combined .rd-form {grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.rd-combined .rd-form button {grid-column:1/-1}
+.rd-password .rd-form input[aria-invalid=true] {border-color:#ffb78a}
 @media (max-width:420px) {
   .rd-password .rd-form {grid-template-columns:1fr}
 }
@@ -218,9 +221,11 @@ main:has(.rd-directory) #h1,#lt-app:has(.rd-directory) .lt-title {display:none}
 .rd-lobby .rd-heading {justify-content:flex-start;gap:10px;padding:0 0 9px;flex:none}
 :is(#app,#lt-app) .rd-lobby .rd-heading .turn-name {font-size:clamp(23px,3.4cqw,34px);margin:0 0 3px}
 .rd-lobby .rd-heading .rd-refresh {width:36px;height:36px}
-.rd-lobby .rd-player {display:flex;align-items:center;gap:7px;min-width:0;flex:1;margin:0;max-width:245px}
+.rd-lobby .rd-player {display:flex;align-items:center;gap:7px;min-width:0;flex:1;margin:0 0 0 auto;max-width:245px}
 .rd-lobby .rd-player:has(.rd-guest) {flex:0 0 auto}
-.rd-lobby .rd-player .avedit {flex:none}
+.rd-lobby .rd-player .avedit {flex:none;order:1}
+.rd-lobby .rd-player .rd-profile .pf-av {order:1}
+.rd-lobby .rd-player:has(.avedit,.rd-profile) + .rd-tools {margin-left:0}
 .rd-lobby .rd-player .rd-profile {width:100%}
 .rd-lobby .rd-heading .rd-tools {width:49%;max-width:500px;grid-template-columns:repeat(3,minmax(0,1fr));margin-left:auto;gap:7px}
 .rd-lobby .rd-tools button {font-size:clamp(13px,4cqw,18px);min-height:44px}
@@ -256,11 +261,17 @@ main:has(#app .rd-lobby)>.topbar {padding-right:54px}
 @container directory (max-width:645px) {
   .rd-lobby .rd-heading {flex-wrap:wrap}
   .rd-lobby .rd-heading .rd-tools {width:100%;max-width:none}
-  .rd-lobby .rd-player {margin-left:auto;flex-basis:130px}
+  .rd-lobby .rd-heading:has(.avedit,.rd-profile) {
+    display:grid;grid-template-columns:auto minmax(0,1fr) auto
+  }
+  .rd-lobby .rd-heading:has(.avedit,.rd-profile) > :first-child {grid-column:1/3}
+  .rd-lobby .rd-player {grid-column:1;grid-row:2}
+  .rd-lobby .rd-player:has(.rd-profile) {max-width:28cqw}
+  .rd-lobby .rd-player:has(.avedit,.rd-profile) + .rd-tools {grid-column:2/-1;grid-row:2}
 }
 @container directory (max-width:490px) {
   .rd-lobby .rd-rows {grid-template-columns:1fr}
   .rd-lobby .rd-heading .rd-tools {grid-template-columns:repeat(2,minmax(0,1fr))}
   .rd-lobby .rd-tools .rd-bycode {grid-column:1/-1;min-height:34px}
-  .rd-lobby .rd-player {flex-basis:100%;max-width:none}
+  .rd-lobby .rd-player {align-self:start}
 }

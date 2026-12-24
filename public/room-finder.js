@@ -41,40 +41,78 @@
     d.addEventListener('close',()=>d.remove(),{once:true});
     return {d,status,head};
   }
-  function challenge(code,submit) {
-    const label=password();
-    const {d,status}=modal(privateRoom()+' · '+code);
+  // A code or invitation may refer to an unlisted room. In that case allow
+  // a password in the same form, and let the server enforce the room lock.
+  let locks=new Map();
+  function joinPrompt(code,locked,submit,conflict=false) {
+    const nickname=Platform.account()?null:nameField();
+    const secret=locked===false?null:node('input','rd-join-secret');
+    const title=locked?privateRoom()+' · '+code:tr('Your name','你的名字','你的名字');
+    const {d,status}=modal(title);
     d.classList.add('rd-password');
     const form=node('form','rd-form');
-    const input=node('input','');
-    Object.assign(input,{type:'password',minLength:4,maxLength:64,required:true,autocomplete:'off',placeholder:label});
-    input.setAttribute('aria-label',label);
-    const go=node('button','rd-main');
-    go.append(wordmark(tr('Join room','加入房间','加入房間')));
-    form.append(input,go);
-    const hint=node('p','rd-hint',
-      tr('Enter the password from the host.','请输入房主提供的密码。','請輸入房主提供的密碼。'));
-    d.append(hint,form,status);
-    function validate(){
-      go.disabled=input.value.trim().length<4 || input.value.length>input.maxLength;
+    if(nickname){
+      d.classList.add('rd-name-prompt');
+      form.append(nickname);
     }
-    input.oninput=()=>{status.textContent='';validate();};
+    if(secret){
+      Object.assign(secret,{type:'password',minLength:4,maxLength:64,required:!!locked,autocomplete:'off',
+        placeholder:locked?password():tr('Password if private','私人房间密码（如有）','私人房間密碼（如有）')});
+      secret.setAttribute('aria-label',password());
+      form.append(secret);
+      if(nickname)d.classList.add('rd-combined');
+    }
+    const go=node('button','rd-main');
+    go.append(locked?wordmark(tr('Join room','加入房间','加入房間')):tr('Continue','继续','繼續'));
+    form.append(go);
+    d.append(form,status);
+    function validate(){
+      go.disabled=!!(nickname && !nickname.value.trim()) ||
+        !!(secret && (secret.required || secret.value) && secret.value.trim().length<4);
+    }
+    function invalid(field,message){
+      status.textContent=message;
+      status.id='rd-join-error';
+      field.setAttribute('aria-invalid','true');
+      field.setAttribute('aria-describedby',status.id);
+      field.focus();
+      field.select();
+    }
+    form.oninput=()=>{
+      status.textContent='';
+      for(const field of form.querySelectorAll('input')){
+        field.removeAttribute('aria-invalid');
+        field.removeAttribute('aria-describedby');
+      }
+      validate();
+    };
     validate();
     form.onsubmit=async e=>{
       e.preventDefault();
       if(go.disabled)return;
+      if(nickname)guest.setName(nickname.value.trim());
       go.disabled=true;
-      input.readOnly=true;
+      for(const input of form.querySelectorAll('input'))input.readOnly=true;
       status.textContent=tr('Connecting…','连接中…','連線中…');
-      const error=await submit(input.value);
+      const error=await submit(secret?.value || undefined);
+      if(!d.open)return;
       if(!error)return d.close();
-      input.readOnly=false;
+      for(const input of form.querySelectorAll('input'))input.readOnly=false;
       validate();
-      status.textContent=error.status===403?tr('Incorrect room password.','房间密码错误。','房間密碼錯誤。'):error.message;
-      input.select();
+      if(nickname && nameTaken(error))return invalid(nickname,takenMessage());
+      if(secret && error.status===403 && error.message==='Incorrect room password.')
+        return invalid(secret,tr('Incorrect room password.','房间密码错误。','房間密碼錯誤。'));
+      if(secret && passwordRequired(error)){
+        secret.required=true;
+        validate();
+        return invalid(secret,tr('Enter the password from the host.','请输入房主提供的密码。','請輸入房主提供的密碼。'));
+      }
+      if(!secret?.value)return d.close(); // The game displays ordinary admission errors.
+      status.textContent=error.message;
     };
     d.showModal();
-    input.focus();
+    if(conflict && nickname)invalid(nickname,takenMessage());
+    else (nickname||secret).focus();
   }
   async function list(){
     const response=await fetch(endpoint+'?rooms=1',{cache:'no-store',signal:AbortSignal.timeout(8000)});
@@ -153,6 +191,7 @@
       try {
         const rooms=await list();
         if(!panel.isConnected)return;
+        locks=new Map(rooms.map(room=>[room.code,room.locked]));
         status.textContent='';
         count.textContent=tr('Available rooms','可加入的房间','可加入的房間')+' · '+rooms.length;
         const data=JSON.stringify(rooms);
@@ -178,17 +217,15 @@
   function nameTaken(error){
     return error?.status===409 && !Platform.account() && error.message==='That name is taken. Choose another name.';
   }
-  function joinRoom(join,code,locked=false){
-    const attempt=async password=>{
-      const error=await join('join',{code,password});
-      if(!password && error?.status===403 && error.message==='Room password required.'){
-        challenge(code,attempt);
-      }else if(nameTaken(error)){
-        // Retry the same room without making guests enter its password twice.
-        withName(()=>attempt(password),true);
-      }else return error;
-    };
-    withName(()=>locked?challenge(code,attempt):attempt());
+  const takenMessage=()=>tr('That name is taken. Choose another name.','这个名字已被使用，请换一个。','這個名字已被使用，請換一個。');
+  const passwordRequired=error=>error?.status===403 && error.message==='Room password required.';
+  async function joinRoom(join,code,locked){
+    if(!Platform.accountReady())return waitForProfile(()=>joinRoom(join,code,locked));
+    code=code.trim().toUpperCase();
+    locked??=locks.get(code);
+    const submit=password=>join('join',{code,password});
+    if(locked || !Platform.account())return joinPrompt(code,locked,submit);
+    if(passwordRequired(await submit()))joinPrompt(code,true,submit);
   }
   async function quickJoin(join){
     const {d,status}=modal(quick());
@@ -204,7 +241,7 @@
         if(!error)return d.close();
         if(nameTaken(error)){
           d.close();
-          return withName(()=>quickJoin(join),true);
+          return startQuickJoin(join,true);
         }
         if(![404,409].includes(error.status)){status.textContent=error.message;return;}
       }
@@ -261,39 +298,16 @@
     window.addEventListener('platform-account-change',ready);
     d.showModal();
   }
-  function withName(run,conflict=false){
-    if(!Platform.accountReady())return waitForProfile(()=>withName(run,conflict));
-    if(Platform.account())return run();
-    const {d,status}=modal(tr('Your name','你的名字','你的名字'));
-    const form=node('form','rd-form');
-    const input=nameField();
-    const go=node('button','rd-main',tr('Continue','继续','繼續'));
-    form.append(input,go);
-    form.onsubmit=e=>{
-      e.preventDefault();
-      if(!input.value.trim())return input.focus();
-      guest.setName(input.value.trim());
-      d.close();
-      run();
-    };
-    d.classList.add('rd-password','rd-name-prompt');
-    if(conflict){
-      status.textContent=tr('That name is taken. Choose another name.','这个名字已被使用，请换一个。','這個名字已被使用，請換一個。');
-      input.setAttribute('aria-invalid','true');
-      status.id='rd-name-error';
-      input.setAttribute('aria-describedby',status.id);
-      input.oninput=()=>{status.textContent='';input.removeAttribute('aria-invalid');};
-    }
-    d.append(form,status);
-    d.showModal();
-    input.focus();
-    if(conflict)input.select();
+  function startQuickJoin(join,conflict=false){
+    if(!Platform.accountReady())return waitForProfile(()=>startQuickJoin(join,conflict));
+    if(Platform.account())return quickJoin(join);
+    joinPrompt('',false,()=>{quickJoin(join);},conflict);
   }
   const create=()=>tr('Create room','创建房间','建立房間');
   function controls(join,label,busy=false){
     const bar=node('div','rd-tools');
     bar.dataset.noTr='';
-    const quickButton=button('rd-main',wordmark(quick()),()=>withName(()=>quickJoin(join)));
+    const quickButton=button('rd-main',wordmark(quick()),()=>startQuickJoin(join));
     const make=button('rd-host cta-create',wordmark(create()),()=>setup(join));
     make.setAttribute('aria-label',label);
     make.setAttribute('aria-haspopup','dialog');
