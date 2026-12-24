@@ -2065,8 +2065,9 @@ body:has(> .atkfx) .arena :is(.artools, .arbar, .ardock, .armyrows) { visibility
    The recap and full board stay in the document's normal scroll flow. */
 @media (orientation: landscape) and (min-width: 540px) {
   main:has(.panel.final .hallwrap) { max-width: 1280px; }
+  .panel.final:has(.hallnote) { --tie-space: 30px; }
   .panel.final {
-    --hall-space: clamp(172px, 100dvh - 142px - var(--cc-top, 0px) - var(--cc-bottom, 0px), 370px);
+    --hall-space: clamp(172px, 100dvh - 142px - var(--tie-space, 0px) - var(--cc-top, 0px) - var(--cc-bottom, 0px), 370px);
     padding: 10px 12px;
   }
   .final .nextbar {

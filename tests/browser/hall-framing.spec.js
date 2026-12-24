@@ -6,7 +6,8 @@ const framing = table.slice(table.indexOf('// Frame the next-round controls'), t
 async function setup(page, height = 844, hallHeight = 340) {
   await page.setViewportSize({ width: 390, height });
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.clock.install();
+  await page.clock.install({time:new Date('2025-01-01T00:00:00Z')});
+  await page.clock.pauseAt(new Date('2025-01-01T00:00:10Z'));
   await page.setContent(`<style>body{margin:0}.before,.after{height:1400px}.final{padding:16px}.nextbar{height:90px;margin-bottom:16px}.hallwrap{height:${hallHeight}px}</style><div class="before"></div><div class="final"><div class="nextbar">Another Round?</div><div class="hallwrap">Hall of Fame</div></div><div class="after"></div>`);
   await page.addScriptTag({ content: 'var st={code:"TEST",round:1};' + framing });
 }
@@ -109,4 +110,24 @@ test('landscape keeps the podium and ready bar visible while the rankings scroll
       hall.querySelector('.podium').getBoundingClientRect().top;
   })).toBeGreaterThan(200);
   expect(await list.evaluate(n => n.clientHeight === n.scrollHeight)).toBe(true);
+});
+
+test('a tied two-player round keeps the tie note and next-round controls in landscape', async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.route('https://**', r => r.abort());
+  await page.goto('/reckoning.html');
+  await page.evaluate(() => {
+    clearTimeout(timer); rtClose(); session = null;
+    const players = ['Host','Guest'].map((name,i) => ({
+      id: 'p'+i, name, avatar: 'fox', wins: 0, ready: true,
+      board: Array.from({length:7},()=>({c:'3D',up:true})),
+    }));
+    st = {code:'TEST',round:1,phase:'dealt',meId:'p0',players,
+      settings:{},currentRow:4,rowResults:[],winners:[],placeWp:{}};
+    stageRow = 4;
+    renderLobby = () => app.append(el('div',{style:'height:440px'}),finalPanel(players));
+    render();
+  });
+  await expect(page.locator('.final .nextbar')).toBeInViewport({ratio:1});
+  await expect(page.locator('.final .hallnote')).toBeInViewport({ratio:1,timeout:3000});
 });
