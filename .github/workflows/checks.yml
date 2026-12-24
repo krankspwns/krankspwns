@@ -1,7 +1,12 @@
 name: Checks
 on: [push, pull_request]
+
+concurrency:
+  group: checks-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  test:
+  rules:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -13,14 +18,45 @@ jobs:
       - run: npm test
       - run: sudo apt-get update && sudo apt-get install -y redis-server
       - run: npm run test:redis
-      # The boarding clip uses H.264/AAC. Use Chrome's licensed codecs rather
-      # than Playwright's Chromium headless shell for real media playback.
-      - run: npx playwright install --with-deps chrome
-      - run: npm run test:browser
+
+  browser:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, journey]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Use the hosted runner's Chrome for H.264/AAC boarding playback.
+      - run: google-chrome --version || npx playwright install --with-deps chrome
+      # Each runner has its own game server. Keep one worker per server.
+      # The timed multiplayer journeys take over five minutes on their own.
+      - name: Run browser tests
         env:
           CHROMIUM_CHANNEL: chrome
+          SHARD: ${{ matrix.shard }}
+        run: |
+          journey='last-train\.spec\.js'
+          if [[ "$SHARD" == journey ]]; then
+            npm run test:browser -- --reporter=list --grep "$journey"
+          else
+            npm run test:browser -- --reporter=list --grep-invert "$journey" --shard="$SHARD/4"
+          fi
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: browser-test-results
+          name: browser-test-results-${{ matrix.shard }}
           path: test-results/
+
+  # Keep the original check name for branch protection.
+  test:
+    needs: [rules, browser]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - run: test "${{ needs.rules.result }}" = success && test "${{ needs.browser.result }}" = success
