@@ -14,7 +14,6 @@ const equal = (a, b) => crypto.timingSafeEqual(Buffer.from(hash(a)), Buffer.from
 // Names stay short so they fit under a seat in the lounge and on the carriage map.
 const NAME_MAX = 10;
 const cleanName = value => Array.from(String(value || '').normalize('NFC').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff]/g, '').replace(/\s+/g, ' ').trim()).slice(0, NAME_MAX).join('').trim();
-const recovery = (room, p) => crypto.createHmac('sha256', p.tokenHash).update('last-train:' + room.code + ':' + p.id).digest('base64url').slice(0, 24);
 function player(name) { const tok = secret(); return { p: { id: crypto.randomUUID(), name, tokenHash: hash(tok) }, tok }; }
 function view(room, me) {
   const result = rules.view(room, me);
@@ -23,7 +22,6 @@ function view(room, me) {
     result.turn = { urls: process.env.LAST_TRAIN_TURN_URL, username,
       credential: crypto.createHmac('sha1',process.env.LAST_TRAIN_TURN_SECRET).update(username).digest('base64') };
   }
-  result.me.recoveryCode = recovery(room, me);
   // Only the equipped model and accessory are public. No inventory or account identifiers.
   for (const p of result.players) {
     p.look = (room.acct?.[p.id] && room.looks?.[p.id]) || { av: AVATARS[p.avatarIndex % AVATARS.length] };
@@ -100,13 +98,16 @@ async function execute(req, body) {
     const people=[...room.players,...room.observers];
     const owned=uid && people.find(p=>!p.bot && room.acct?.[p.id]===uid);
     const seatName=user && !owned ? admission.uniqueName(name,people,NAME_MAX) : name;
-    const same = p => !p.bot && Array.from(p.name).slice(0, NAME_MAX).join('').toLowerCase() === seatName.toLowerCase();
-    let me = owned || people.find(same), tok;
+    if (!owned) {
+      const conflict = people.find(p => Array.from(p.name).slice(0, NAME_MAX).join('').toLowerCase() === seatName.toLowerCase());
+      need(!conflict?.kicked, 403, 'The host removed you from this room.');
+      need(!conflict, 409, 'That name is taken. Choose another name.');
+    }
+    let me = owned, tok;
     if (me) {
-      const replay = owned ? P.seatToken(uid,'lt:'+code,me.id,body.requestId) : body.recoveryCode ? crypto.createHmac('sha256', String(body.recoveryCode).trim()).update('lt:' + code + ':' + me.id + ':' + body.requestId).digest('base64url') : null;
+      const replay = P.seatToken(uid,'lt:'+code,me.id,body.requestId);
       need(!me.kicked, 403, 'The host removed you from this room.');
       if (me.recoveryReceipt === body.requestId && replay && equal(me.tokenHash, hash(replay))) return { ...view(room, me), tok: replay };
-      need(owned || body.recoveryCode && equal(recovery(room, me), String(body.recoveryCode).trim()), 409, 'That name is already here. Enter its private rejoin code.');
       if (room.rtc) delete room.rtc[me.id];
       tok = replay; me.tokenHash = hash(tok); me.departed = false; me.recoveryReceipt = body.requestId;
     } else {
@@ -126,7 +127,7 @@ async function execute(req, body) {
   // A phone the host removed hears so plainly instead of a generic sign-in error.
   need(!(room.kicked || []).includes(body.pid), 410, 'The host removed you from this room.');
   const me = room.players.find(p => p.id === body.pid) || (room.observers || []).find(p => p.id === body.pid);
-  need(me && body.tok && equal(me.tokenHash, hash(body.tok)), 401, 'Use your private rejoin code to return to the game.');
+  need(me && body.tok && equal(me.tokenHash, hash(body.tok)), 401, 'This session has ended.');
   if (action==='advertise') {
     need(me.id===room.hostId && !me.departed && !me.kicked,403,'Only the host can refresh a listing.');
     await store.lobbies.announce(room);
@@ -140,7 +141,7 @@ async function execute(req, body) {
   if(action==='state' && body.hall==='1' && room.phase==='night' && room.deadline>Date.now() && !room.paused && Number(body.step)===room.step)
     return {version:room.version,step:room.step,corridor:rules.corridorView(room,me)};
   const lookChanged = action!=='corridor' && await hydrate(room, me);
-  need(!me.departed || ['state', 'voice', 'dismissLetters', 'wear', 'buy'].includes(action), 403, 'Use your rejoin code to come back.');
+  need(!me.departed || ['state', 'voice', 'dismissLetters', 'wear', 'buy'].includes(action), 403, 'You have left this journey.');
   need(!me.observer || ['endFloor', 'state', 'voice', 'emote', 'leave', 'bet'].includes(action) || action === 'restart' && body.to === 'lobby' && room.hostId === me.id && !present(room).some(p => !p.bot), 403, 'Observers watch this journey. You take a seat when the next journey starts.');
   let changed = rules.timed(room);
   changed=bots.tick(room)||changed;

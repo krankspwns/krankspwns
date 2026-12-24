@@ -38,6 +38,13 @@ async function login(sub) {
     assert.equal(fresh.status,200,game+': new token works');
     const guest=await call(api,{action:'create',name:'Guest'});assert.equal(guest.status,200);
     const g=guest.data;
+    if(['game','last-train'].includes(game)){
+      assert.equal(g.recoveryCode ?? g.me?.recoveryCode,undefined);
+      const conflict=await call(api,{action:'join',code:g.code,name:'guest',recoveryCode:'legacy'});
+      assert.equal(conflict.status,409);
+      assert.match(conflict.data.error,/Choose another name/);
+      continue;
+    }
     const rejoined=await call(api,{action:'join',code:g.code,name:'Guest',recoveryCode:g.recoveryCode||g.me.recoveryCode});
     assert.equal(rejoined.status,200,game+': guest code still works');assert.equal(rejoined.data.meId,g.meId);
     console.log(game+': account ownership, token rotation/retries and guest recovery passed');

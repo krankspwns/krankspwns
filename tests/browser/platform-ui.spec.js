@@ -184,7 +184,7 @@ for(const game of ['bridge','hot-joker','grand-con','last-train','reckoning']) {
     if(game==='last-train')await page.getByRole('button',{name:'Invite ▾',exact:true}).click();
     if(game==='reckoning')await page.locator('#setBtn').click();
     const recovery=page.locator('[data-guest-only=room]');
-    await expect(recovery).toHaveCount(1);await expect(recovery).toBeHidden();
+    await expect(recovery).toHaveCount(['reckoning','last-train'].includes(game)?0:1);await expect(recovery).toBeHidden();
     if(game==='reckoning')await page.keyboard.press('Escape');
     if(game==='last-train')await page.keyboard.press('Escape');
     // Signing out brings guest code controls back without a page reload.
@@ -195,7 +195,8 @@ for(const game of ['bridge','hot-joker','grand-con','last-train','reckoning']) {
     if(game==='last-train')await page.getByRole('button',{name:'Invite ▾',exact:true}).click();
     if(game==='reckoning')await page.locator('#setBtn').click();
     if(['bridge','hot-joker','grand-con'].includes(game))await page.locator('.pf-room-invite').click();
-    await expect(page.locator('[data-guest-only=room]')).toBeVisible();
+    if(['reckoning','last-train'].includes(game))await expect(recovery).toHaveCount(0);
+    else await expect(recovery).toBeVisible();
   });
 }
 

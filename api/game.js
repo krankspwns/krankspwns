@@ -233,18 +233,6 @@ function tokenOk(p, tok) {
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 function issueToken(p) { const tok = newToken(); p.tkh = hashToken(tok); return tok; }
-// The recovery secret rotates with the seat token; only its owner sees it.
-function recoveryCode(room, p) {
-  return crypto.createHmac('sha256', p.tkh).update('recover:' + room.code + ':' + p.id).digest('base64url').slice(0, 24);
-}
-function recoveredToken(room, p, code, requestId) {
-  return crypto.createHmac('sha256', String(code).trim()).update('seat:' + room.code + ':' + p.id + ':' + requestId).digest('base64url');
-}
-function recoveryOk(room, p, code) {
-  const a = Buffer.from(hashToken(recoveryCode(room, p)));
-  const b = Buffer.from(hashToken(String(code || '').trim()));
-  return crypto.timingSafeEqual(a, b);
-}
 const REQUEST_TTL_MS = 120000;
 function requestFingerprint(action, b) {
   const { requestId, cn, tok, ...data } = b;
@@ -685,7 +673,6 @@ function view(room, pid, seen, cn) {
     predN: activeOf(room).filter((p) => [0, 1, 2, 3].every((r) => room.preds && room.preds[r] && p.id in room.preds[r])).length,   // players who have decided every row
     predWp: predWpFor(activeOf(room).length),
     predPen: PRED_PENALTY,
-    recoveryCode: recoveryCode(room, me),
     meId: me.id,
     hostId: room.hostId,
     isHost: room.hostId === me.id,
@@ -847,27 +834,25 @@ async function handle(action, b, query, ctx = {}) {
     const retry = admission.replay('reckoning', room, { ...b, code }, name);
     if (retry) return { ...(await viewFor(room, retry.p.id)), tok: retry.tok };
     await directory.check(room,b);
-    // Account ownership restores its seat; guests prove ownership with a private code.
+    // Only the signed-in owner can restore an existing seat.
     const owned = ctx.uid && room.players.find(p=>!p.bot&&acctOf(room,p.id)===ctx.uid);
     const seatName = user && !owned ? admission.uniqueName(name, room.players, NAME_MAX) : name;
-    const same = owned || room.players.find((p) => !p.bot && p.name.toLowerCase() === seatName.toLowerCase());
-    if (same) {
-      const receipt = same.recoveryReceipt;
-      const replayTok = owned ? P.seatToken(ctx.uid,'reckoning:'+code,same.id,b.requestId) : b.requestId && b.recoveryCode ? recoveredToken(room, same, b.recoveryCode, b.requestId) : null;
-      // Recover the response to a committed recovery without rotating the token twice.
-      if (receipt && receipt.id === b.requestId && Date.now() - receipt.at < REQUEST_TTL_MS && tokenOk(same, replayTok)) {
-        return { ...(await viewFor(room, same.id)), tok: replayTok };
+    need(owned || !room.players.some(p => p.name.toLowerCase() === seatName.toLowerCase()), 409, 'That name is taken. Choose another name.');
+    if (owned) {
+      const receipt = owned.recoveryReceipt;
+      const tok = P.seatToken(ctx.uid,'reckoning:'+code,owned.id,b.requestId);
+      // Replay an account rejoin without rotating the token twice.
+      if (receipt && receipt.id === b.requestId && Date.now() - receipt.at < REQUEST_TTL_MS && tokenOk(owned, tok)) {
+        return { ...(await viewFor(room, owned.id)), tok };
       }
-      need(owned || recoveryOk(room, same, b.recoveryCode), 409, 'Recovery code required for this name');
-      delete same.released;
-      const tok = replayTok || issueToken(same);
-      same.tkh = hashToken(tok);   // the old token stops working
-      same.recoveryReceipt = b.requestId ? { id: b.requestId, at: Date.now() } : null;
-      linkAccount(room, same, ctx.uid, user);
+      delete owned.released;
+      owned.tkh = hashToken(tok);   // the old token stops working
+      owned.recoveryReceipt = b.requestId ? { id: b.requestId, at: Date.now() } : null;
+      linkAccount(room, owned, ctx.uid, user);
       await saveRoom(room);
-      seenThrottle.delete(code + ':' + same.id);
-      await touchPresence(code, same.id);
-      return { ...(await viewFor(room, same.id)), tok };
+      seenThrottle.delete(code + ':' + owned.id);
+      await touchPresence(code, owned.id);
+      return { ...(await viewFor(room, owned.id)), tok };
     }
     need(room.players.length < MAX_PLAYERS, 409, `Room is full (${MAX_PLAYERS} players)`);   // checked after a rejoin, which takes no new seat
     const p = { id: crypto.randomUUID(), name: seatName, avatar: pickAvatar(b.avatar, room.players.map((q) => q.avatar)), hand: [], board: Array(SLOTS).fill(null), ready: false };
@@ -1247,7 +1232,7 @@ async function handle(action, b, query, ctx = {}) {
       if (row === 'late' && !room.drunkLateAt && !lateDrinkPending(room)) room.drunkLateAt = Date.now();   // the guessing opens a beat after the last of them
       break;
     }
-    case 'release': {   // inactive players keep their seat, cards and points; recovery still requires their private code
+    case 'release': {   // Mark inactive without transferring the seat.
       need(room.hostId === pid, 403, 'Only the host can do that');
       const target = room.players.find((q) => q.id === String(b.target));
       need(target, 404, 'Player not found');

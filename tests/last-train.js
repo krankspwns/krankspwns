@@ -1122,14 +1122,15 @@ function funTests() {
     const living=seats.filter(s=>order.includes(s.meId));const voted=await Promise.all(living.map(s=>post(s,'vote',{targetId:bad[2].meId})));assert.ok(voted.every(v=>v.s===200));
     const result=(await get(host)).j;assert.equal(result.phase,'voteResult');assert.equal(result.history[1].outs[0].alignment,'bad');assert.equal(result.history[1].votes.length,10);assert.ok(result.players.filter(p=>p.alive).every(p=>!p.role));
     const done=await expire();assert.equal(done.phase,'finished');assert.equal(done.winner,'good');assert.ok(done.players.every(p=>p.role));
-    const recoverBody={action:'join',code:host.code,name:'Host',recoveryCode:done.me.recoveryCode,requestId:uuid()},back=await call(handler,recoverBody);
-    assert.equal(back.s,200);assert.deepEqual(back.j.players.map(p=>p.avatarIndex),done.players.map(p=>p.avatarIndex));assert.equal((await get(host)).s,401);assert.equal((await call(handler,recoverBody)).j.tok,back.j.tok);
-    const fresh=back.j;await post(fresh,'start');await expire();await expire();await expire();
+    assert.equal(done.me.recoveryCode,undefined);
+    assert.equal((await enter('join',{code:host.code,name:'Host',recoveryCode:'legacy'})).s,409);
+    assert.deepEqual((await get(host)).j.players.map(p=>p.avatarIndex),done.players.map(p=>p.avatarIndex));
+    const fresh=host;await post(fresh,'start');await expire();await expire();await expire();
     const before=(await get(fresh)).j,left=(await post(fresh,'leave')).j;assert.notEqual(left.hostId,fresh.meId);assert.deepEqual(left.counts,before.counts);assert.equal(left.me.alive,true);
-    const returned=await enter('join',{code:host.code,name:'Host',recoveryCode:left.me.recoveryCode});assert.equal(returned.j.me.alive,true);assert.equal(returned.j.me.departed,false);
+    assert.equal((await enter('join',{code:host.code,name:'Host'})).s,409);
     // Old local seats survive the journey upgrade, but obsolete simultaneous-night matches reset safely.
-    const old=await raw();delete old.rulesVersion;old.phase='quiet';await save(old);const upgrade=(await get(returned.j)).j;assert.equal(upgrade.phase,'lobby');assert.equal(upgrade.me.role,null);assert.ok(upgrade.notice);
-    if(redis){assert.ok(await redis.client.ttl('last-train:room:'+host.code)>0);redis.fault.unavailable=true;assert.equal((await get(returned.j)).s,503);redis.fault.unavailable=false;}
+    const old=await raw();delete old.rulesVersion;old.phase='quiet';await save(old);const upgrade=(await get(seats[1])).j;assert.equal(upgrade.phase,'lobby');assert.equal(upgrade.me.role,null);assert.ok(upgrade.notice);
+    if(redis){assert.ok(await redis.client.ttl('last-train:room:'+host.code)>0);redis.fault.unavailable=true;assert.equal((await get(seats[1])).s,503);redis.fault.unavailable=false;}
     console.log('Last Train '+(redis?'Redis':'memory')+': cinematic phases, sealed introduction, fixed seats, two shared 45-second phases, legacy night compatibility and public death causes, editable self/team attacks, target abstentions, runoff votes, random second ties, overdose, medicine limits, private chat, reports, promotion, ordered speaking, voting, 12-player concurrency, recovery and migration passed');
   }finally{if(redis)await redis.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

@@ -74,15 +74,15 @@ const consent = () => ({ accepted: true, age: true, version: P.CONSENT_VERSION }
     assert.equal(live.phase, 'voting'); last[0].departed = true; rules.afterDeparture(live);
     assert.notEqual(live.phase, 'voting');
   }
-  // 5. Last Train: a 12-character name carried over from another game can still be recovered by typing it.
+  // 5. Last Train: a 12-character name carried over from another game stays reserved even when truncated.
   {
     const h = (await post(hotJoker, { action: 'create', name: 'Abcdefghijkl' })).j;
     const guest = (await post(hotJoker, { action: 'join', code: h.code, name: 'Mnopqrstuvwx' })).j;
     const cur = (await get(hotJoker, h, h.code)).j;
     const sw = await post(hotJoker, { action: 'switchGame', code: h.code, pid: h.meId, tok: h.tok, game: 'last-train', version: cur.version }); assert.equal(sw.s, 200);
     const code = sw.j.roomSwitch.code, seen = (await get(lastTrain, guest, code)).j;
-    const re = await post(lastTrain, { action: 'join', code, name: 'Mnopqrstuvwx', recoveryCode: seen.me.recoveryCode });
-    assert.equal(re.s, 200); assert.equal(re.j.meId, guest.meId, 'it is the same seat, not a duplicate');
+    const re = await post(lastTrain, { action: 'join', code, name: 'Mnopqrstuvwx', recoveryCode: 'legacy' });
+    assert.equal(seen.me.recoveryCode, undefined); assert.equal(re.s, 409); assert.match(re.j.error, /Choose another name/);
     assert.equal((await get(lastTrain, h, code)).j.players.length, 2);
   }
   // 6. Last Laugh: the first draw never goes to a player who is already out of cards.

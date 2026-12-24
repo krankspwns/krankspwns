@@ -211,7 +211,7 @@
           if ([401, 404].includes(response.status)) {
             if (++goneStrikes < 5) { connected = false; connectionError = true; error = 'Reconnecting to your room…'; render(); return; }
             seat = null; state = null; save('lt-seat', null);
-            throw Error(response.status === 404 ? 'That room has closed. Rooms close after 12 hours without play.' : 'This seat was opened on another phone. Rejoin with your name and private rejoin code.');
+            throw Error(response.status === 404 ? 'That room has closed. Rooms close after 12 hours without play.' : 'This session has ended.');
           }
           throw Error(data.error || 'Please try again.');
         }
@@ -239,7 +239,7 @@
       showCard = false; adopt(data); connected = true; schedule();
     } catch (e) {
       const ask=action==='join' && e.status===403 && e.message==='Room password required.';
-      if (!ask && !extra.password && !extra.quick && !extra.recoveryCode && !RoomFinder.nameTaken(e)) error = e.name === 'AbortError' ? 'No reply. Check your internet and try again.' : e.message;
+      if (!ask && !extra.password && !extra.quick && !RoomFinder.nameTaken(e)) error = e.name === 'AbortError' ? 'No reply. Check your internet and try again.' : e.message;
       return e;
     }
     finally { busy = false; render(); }
@@ -373,10 +373,6 @@
     return el('div', { class: 'powers-rules' },
       el('section', { class: 'extra-rules' }, ...EXTRA_RULES.map(([icon, title, text]) => el('div', { class: 'extra-rule' }, txt('span', 'extra-icon', icon), el('div', {}, txt('b', '', title), txt('p', '', text))))));
   }
-  function recoveryDialog() {
-    const d = dialog('Save your rejoin code', txt('p', '', 'Keep this code private. On another phone, use the same name, room and this code. Rejoining signs out the old phone.'), el('input', { readOnly: true, value: state.me.recoveryCode, 'aria-label': 'Rejoin code', onclick: e => e.target.select() }));
-    d.append(btn('Close', () => d.close(), 'gold'));
-  }
   async function invite() {
     const url = location.origin + '/last-train.html?room=' + state.code;
     try { await navigator.clipboard.writeText(url); announce('Link copied'); root.querySelector('[data-invite]').textContent = 'Copied!'; }
@@ -423,8 +419,7 @@
   function inviteMenu(anchor) {
     popMenu(anchor, el('div', { class: 'lt-menu', role: 'menu' },
       el('button', { type: 'button', role: 'menuitem', onclick: e => { e.currentTarget.parentNode.remove(); invite(); } }, 'Copy Invite Link'),
-      el('button', { type: 'button', role: 'menuitem', onclick: e => { e.currentTarget.parentNode.remove(); qrDialog(); } }, 'QR Code'),
-      el('button', { type: 'button', role: 'menuitem', 'data-guest-only':'room', onclick: e => { e.currentTarget.parentNode.remove(); recoveryDialog(); } }, 'My Rejoin Code')));
+      el('button', { type: 'button', role: 'menuitem', onclick: e => { e.currentTarget.parentNode.remove(); qrDialog(); } }, 'QR Code')));
   }
   function loadQR() {
     if (window.qrcode) return Promise.resolve();
@@ -484,7 +479,7 @@
   }
   function leaveDialog() {
     const host = state.hostId === state.meId;
-    const d = dialog('Leave the train?', txt('p', 'muted', Platform.needsRecovery() === false ? 'Sign in to the same account and enter the room code to return.' : state.phase === 'lobby' ? 'You can join again with the room code.' : 'Your character stays aboard. Save your rejoin code if you want to come back.'), host ? txt('p', 'muted small', 'You are the host: another player becomes host.') : null);
+    const d = dialog('Leave the train?', txt('p', 'muted', Platform.needsRecovery() === false ? 'Sign in to the same account and enter the room code to return.' : state.phase === 'lobby' ? 'You can join again with the room code.' : RoomFinder.leaveWarning()), host ? txt('p', 'muted small', 'You are the host: another player becomes host.') : null);
     d.classList.add('leave-dialog');
     d.append(el('div', { class: 'dialog-actions' }, btn('Stay', () => d.close(), 'secondary'), btn('Leave', () => { d.close(); send('leave'); }, 'danger leave-confirm')));
   }

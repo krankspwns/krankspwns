@@ -1,4 +1,4 @@
-// The two games keep their own admission, recovery and seat persistence paths.
+// The two games keep their own admission and seat persistence paths.
 (() => {
   const train = location.pathname.endsWith('last-train.html');
   const endpoint = train ? '/api/last-train' : '/api/game';
@@ -11,6 +11,7 @@
     return n;
   }
   const icons={
+    unlock:'<rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8-1M12 15v2"/>',
     lock:'<rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 15v2"/>',
     refresh:'<path d="M20 5v6h-6M4 19v-6h6M20 11a8 8 0 0 0-15-3M4 13a8 8 0 0 0 15 3"/>'
   };
@@ -40,9 +41,9 @@
     d.addEventListener('close',()=>d.remove(),{once:true});
     return {d,status,head};
   }
-  function challenge(code,submit,reclaim=false) {
-    const label=reclaim ? (train?tr('Rejoin code','重返码','重返碼'):tr('Recovery code','恢复码','恢復碼')) : password();
-    const {d,status}=modal((reclaim?label:privateRoom())+' · '+code);
+  function challenge(code,submit) {
+    const label=password();
+    const {d,status}=modal(privateRoom()+' · '+code);
     d.classList.add('rd-password');
     const form=node('form','rd-form');
     const input=node('input','');
@@ -52,7 +53,6 @@
     go.append(wordmark(tr('Join room','加入房间','加入房間')));
     form.append(input,go);
     const hint=node('p','rd-hint',
-      reclaim?tr('That name is taken. Enter your private code or close this and choose another name.','该名字已被使用。请输入你的私人代码，或关闭后换个名字。','該名字已被使用。請輸入你的私人代碼，或關閉後換個名字。'):
       tr('Enter the password from the host.','请输入房主提供的密码。','請輸入房主提供的密碼。'));
     d.append(hint,form,status);
     function validate(){
@@ -70,7 +70,7 @@
       if(!error)return d.close();
       input.readOnly=false;
       validate();
-      status.textContent=reclaim && nameTaken(error)?tr('Incorrect code.','代码不正确。','代碼不正確。'):!reclaim && error.status===403?tr('Incorrect room password.','房间密码错误。','房間密碼錯誤。'):error.message;
+      status.textContent=error.status===403?tr('Incorrect room password.','房间密码错误。','房間密碼錯誤。'):error.message;
       input.select();
     };
     d.showModal();
@@ -176,24 +176,19 @@
     return panel;
   }
   function nameTaken(error){
-    return error?.status===409 && !Platform.account() &&
-      ['Recovery code required for this name','That name is already here. Enter its private rejoin code.'].includes(error.message);
+    return error?.status===409 && !Platform.account() && error.message==='That name is taken. Choose another name.';
   }
   function joinRoom(join,code,locked=false){
-    withName(()=>{
-      const attempt=async password=>{
-        const error=await join('join',{code,password});
-        if(!password && error?.status===403 && error.message==='Room password required.'){
-          challenge(code,attempt);
-        }else if(nameTaken(error)){
-          // Only an occupied guest seat can require this second proof.
-          // Keep the password and recovery code scoped to this join attempt.
-          challenge(code,recoveryCode=>join('join',{code,password,recoveryCode}),true);
-        }else return error;
-      };
-      if(locked)challenge(code,attempt);
-      else attempt();
-    });
+    const attempt=async password=>{
+      const error=await join('join',{code,password});
+      if(!password && error?.status===403 && error.message==='Room password required.'){
+        challenge(code,attempt);
+      }else if(nameTaken(error)){
+        // Retry the same room without making guests enter its password twice.
+        withName(()=>attempt(password),true);
+      }else return error;
+    };
+    withName(()=>locked?challenge(code,attempt):attempt());
   }
   async function quickJoin(join){
     const {d,status}=modal(quick());
@@ -207,6 +202,10 @@
         status.textContent=tr('Joining ','正在加入 ')+room.code+'…';
         const error=await join('join',{code:room.code,fromList:true,quick:true});
         if(!error)return d.close();
+        if(nameTaken(error)){
+          d.close();
+          return withName(()=>quickJoin(join),true);
+        }
         if(![404,409].includes(error.status)){status.textContent=error.message;return;}
       }
       if(!d.open)return;
@@ -262,10 +261,10 @@
     window.addEventListener('platform-account-change',ready);
     d.showModal();
   }
-  function withName(run){
-    if(!Platform.accountReady())return waitForProfile(()=>withName(run));
+  function withName(run,conflict=false){
+    if(!Platform.accountReady())return waitForProfile(()=>withName(run,conflict));
     if(Platform.account())return run();
-    const {d}=modal(tr('Your name','你的名字','你的名字'));
+    const {d,status}=modal(tr('Your name','你的名字','你的名字'));
     const form=node('form','rd-form');
     const input=nameField();
     const go=node('button','rd-main',tr('Continue','继续','繼續'));
@@ -278,9 +277,17 @@
       run();
     };
     d.classList.add('rd-password','rd-name-prompt');
-    d.append(form);
+    if(conflict){
+      status.textContent=tr('That name is taken. Choose another name.','这个名字已被使用，请换一个。','這個名字已被使用，請換一個。');
+      input.setAttribute('aria-invalid','true');
+      status.id='rd-name-error';
+      input.setAttribute('aria-describedby',status.id);
+      input.oninput=()=>{status.textContent='';input.removeAttribute('aria-invalid');};
+    }
+    d.append(form,status);
     d.showModal();
     input.focus();
+    if(conflict)input.select();
   }
   const create=()=>tr('Create room','创建房间','建立房間');
   function controls(join,label,busy=false){
@@ -327,9 +334,9 @@
     const form=node('form','rd-create');
     let busy=false,privateMode=false;
     const choices=node('div','rd-choices');
-    const open=button('rd-public',tr('Public','公开','公開'),()=>switchMode(false));
-    const toggle=button('rd-lock',tr('Private','私人','私人'),()=>switchMode(true),'lock');
-    choices.append(open,toggle);
+    const toggle=button('rd-lock','',()=>switchMode(!privateMode),'lock');
+    toggle.setAttribute('aria-label',privateRoom());
+    toggle.title=privateRoom();
     const hint=node('p','rd-hint');
     const field=node('input','rd-secret');
     Object.assign(field,{id:'rd-new-password',type:'password',minLength:4,maxLength:10,
@@ -342,22 +349,20 @@
     make.type='submit';
     make.append(wordmark(create()));
     const nickname=Platform.account()?null:nameField();
-    if(nickname){
-      nickname.oninput=validate;
-      form.append(nickname);
-    }
+    if(nickname)nickname.oninput=validate;
+    choices.append(toggle,nickname||node('strong','rd-owner',playerName()));
     function validate(){
       make.disabled=busy || (nickname && !nickname.value.trim()) || (privateMode && field.value.trim().length<4);
     }
     function switchMode(value){
       privateMode=value;
-      open.setAttribute('aria-pressed',String(!value));
+      toggle.querySelector('svg').innerHTML=value?icons.lock:icons.unlock;
       toggle.setAttribute('aria-pressed',String(value));
       toggle.setAttribute('aria-expanded',String(value));
       form.classList.toggle('rd-private',value);
       field.disabled=!value;
-      hint.textContent=value?tr('Listed with a lock. Guests need the password.','房间将显示锁标志，加入需要密码。','房間將顯示鎖標誌，加入需要密碼。'):
-        tr('Anyone can join from the list or Quick Join.','所有人都可通过列表或快速加入进入。','所有人都可透過列表或快速加入進入。');
+      hint.textContent=value?tr('Private room · Password required to join.','房间将显示锁标志，加入需要密码。','房間將顯示鎖標誌，加入需要密碼。'):
+        tr('Public room · Tap the lock to make it private.','公开房间 · 点击锁设为私人房间。','公開房間 · 點擊鎖設為私人房間。');
       if(value)field.focus({preventScroll:true});
       else field.value='';
       validate();
@@ -367,12 +372,12 @@
       e.preventDefault();
       if(make.disabled)return;
       if(nickname)guest.setName(nickname.value.trim());
-      busy=open.disabled=toggle.disabled=field.readOnly=true;
+      busy=toggle.disabled=field.readOnly=true;
       validate();
       status.textContent=tr('Creating room…','正在创建房间…','正在建立房間…');
       const error=await join('create',privateMode?{privateRoom:true,password:field.value}:{});
       if(!error)return d.close();
-      busy=open.disabled=toggle.disabled=field.readOnly=false;
+      busy=toggle.disabled=field.readOnly=false;
       validate();
       status.textContent=error.message;
     };
@@ -380,7 +385,7 @@
     d.append(form,status);
     switchMode(false);
     d.showModal();
-    (nickname||open).focus();
+    (nickname||toggle).focus();
   }
   let host=null;
   function pulse(){
@@ -404,5 +409,6 @@
     h.append(node('span','',name.slice(0,split<0?2:split)),split<0?'':' ',node('span','',name.slice(split<0?2:split+1)));
     return h;
   }
-  window.RoomFinder={identity,playerName,directory,lobby,controls,setup,sync,joinRoom,nameTaken};
+  const leaveWarning=()=>tr('If you leave, you cannot return to this guest seat.','离开后无法返回这个访客座位。','離開後無法返回這個訪客座位。');
+  window.RoomFinder={leaveWarning,identity,playerName,directory,lobby,controls,setup,sync,joinRoom,nameTaken};
 })();

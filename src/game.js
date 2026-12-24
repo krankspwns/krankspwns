@@ -192,12 +192,12 @@ async function enter(action, body) {
     pending = 0; queue = Promise.resolve(); best = null; failed = false; needsReconcile = false; connFails = 0; setConn(false);
     adopt(await api(action, body));
     inviteCode = ''; leftOld = false;
-    session = { code: st.code, pid: st.meId, tok: st.tok, recoveryCode: st.recoveryCode };   // the token is this seat's secret: the id alone proves nothing
+    session = { code: st.code, pid: st.meId, tok: st.tok };   // the token is this seat's secret: the id alone proves nothing
     save(); startPolling();
   } catch (e) {
     entering = false;
     const ask = action === 'join' && !body.password && e.status === 403 && e.message === 'Room password required.';
-    if (!ask && !body.password && !body.quick && !body.recoveryCode && !RoomFinder.nameTaken(e)) err = e.message;
+    if (!ask && !body.password && !body.quick && !RoomFinder.nameTaken(e)) err = e.message;
     render();
     return e;
   }

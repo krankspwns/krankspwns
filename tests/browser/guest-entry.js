@@ -2,7 +2,8 @@
 async function guestName(page, name) {
   const prompt = page.locator('.rd-name-prompt');
   await prompt.getByLabel('Your name', {exact:true}).fill(name);
+  const original = await prompt.elementHandle();
   await prompt.getByRole('button', {name:'Continue',exact:true}).click();
-  await prompt.waitFor({state:'detached'});
+  await page.waitForFunction(d => !d.isConnected, original);
 }
 module.exports = { guestName };

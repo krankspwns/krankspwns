@@ -104,10 +104,10 @@ test('a lost action response is retried once without repeating the purchase', as
   expect(bought.wallet.gifts.tomato).toBe(3);
   expect(bought.wallet.pts).toBe(15);
 });
-test('seat recovery requires the private code and invalidates the old session', async ({ page, browser }) => {
+test('duplicate guest names prompt for another name and preserve the original session', async ({ page, browser }) => {
   const code = await create(page);
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
-  const recovery = await page.getByLabel('Recovery code', { exact: true }).inputValue();
+  await expect(page.getByLabel('Recovery code')).toHaveCount(0);
   await page.keyboard.press('Escape');
   const other = await browser.newContext(); const newcomer = await other.newPage();
   try {
@@ -115,19 +115,11 @@ test('seat recovery requires the private code and invalidates the old session', 
     await newcomer.locator('.rd-bycode').click(); await newcomer.getByLabel('Room code', { exact: true }).fill(code);
     await newcomer.getByRole('button', { name: 'Join', exact: true }).click();
     await guestName(newcomer,'Host');
-    await expect(newcomer.locator('.rd-password')).toContainText('That name is taken');
-    let dropped = false;
-    await newcomer.route('**/api/game', async (route) => {
-      const data = route.request().postDataJSON();
-      if (data?.action === 'join' && data.recoveryCode && !dropped) { dropped = true; await route.fetch(); await route.abort('connectionreset'); }
-      else await route.continue();
-    });
-    await newcomer.getByLabel('Recovery code', { exact: true }).fill(recovery);
-    await newcomer.locator('.rd-password .rd-main').click();
+    await expect(newcomer.locator('.rd-name-prompt')).toContainText('Choose another name');
+    await guestName(newcomer,'Guest');
     await expect(newcomer.locator('.bigcode')).toHaveText(code);
-    expect(dropped).toBe(true);
     await page.reload();
-    await expect(page.locator('.joincard')).toBeVisible();
+    await expect(page.locator('.bigcode')).toHaveText(code);
   } finally { await other.close(); }
 });
 

@@ -24,9 +24,14 @@ async function login(sub){const req={headers:{'x-forwarded-for':'edge-login'}};r
     assert.ok(both.every(r=>r.s===200));assert.equal(both[0].j.meId,both[1].j.meId,g+' concurrent admission commits once');
     assert.equal(mem(g).get(h.code).players.length,3);
     assert.equal((await post(g,{...body,name:'Other'})).s,409,'an admission cannot change identity');
-    const recovery=first.j.recoveryCode||first.j.me.recoveryCode;
-    assert.equal((await post(g,{action:'join',code:h.code,name:'RetryGuest',recoveryCode:recovery})).s,200);
-    assert.equal((await post(g,body)).s,409,'a recovered seat cannot be reclaimed using its old admission');
+    if(['game','last-train'].includes(g)){
+      assert.equal((await post(g,{action:'join',code:h.code,name:'RetryGuest'})).s,409);
+      assert.equal((await post(g,body)).j.tok,first.j.tok);
+    }else{
+      const recovery=first.j.recoveryCode||first.j.me.recoveryCode;
+      assert.equal((await post(g,{action:'join',code:h.code,name:'RetryGuest',recoveryCode:recovery})).s,200);
+      assert.equal((await post(g,body)).s,409,'a recovered seat cannot be reclaimed using its old admission');
+    }
     const copy=JSON.stringify((await state(g,h)).j);assert.ok(!copy.includes('admission')&&!copy.includes(body.requestId),'admission capabilities stay private');
   }
   {

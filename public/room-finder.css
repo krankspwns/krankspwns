@@ -76,14 +76,16 @@ button .rd-wordmark span {background:none;color:#f6f3ec;-webkit-text-stroke:0}
 button .rd-wordmark span+span {color:#e7c98e}
 
 dialog.rd-setup .rd-create {display:grid;gap:0;flex:none}
-.rd-choices {display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:9px}
-dialog.rd-setup .rd-choices button {color:#b7c5d9;background:#141d30;box-shadow:none}
-dialog.rd-setup .rd-choices button[aria-pressed=true] {color:#ffe4a5;border-color:#e0b96c;background:#483823}
-dialog.rd-setup .rd-choices button[aria-pressed=true]::before {content:'✓'}
-dialog.rd-setup .rd-choices button[aria-pressed=true] svg {color:inherit}
+.rd-choices {display:grid;grid-template-columns:44px minmax(0,1fr);align-items:center;gap:10px;margin-bottom:9px}
+dialog.rd-setup .rd-choices .rd-lock {display:grid;place-items:center;width:44px;height:44px;padding:0;border:1px solid #607698;border-radius:12px;color:#bac9de;background:linear-gradient(#24344d,#121d31);box-shadow:inset 0 1px #ffffff20}
+dialog.rd-setup .rd-lock svg {width:22px;height:22px;color:inherit}
+dialog.rd-setup .rd-choices .rd-lock[aria-pressed=true] {color:#ffdf8c;border-color:#eabe67;background:linear-gradient(#694725,#35241b);box-shadow:inset 0 1px #ffe4a655,0 0 12px #ffc15440}
+.rd-owner {font-size:18px;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 dialog.rd-setup .rd-create button.rd-open {margin-top:11px}
-.rd-setup .rd-create input {box-sizing:border-box;width:100%;min-width:0;height:44px;font:500 16px system-ui;border-radius:11px;border:1px solid #607698;background:#0a1326;color:white;padding:8px 12px}
-.rd-setup .rd-create>input {margin-bottom:12px}
+.rd-setup .rd-create input {box-sizing:border-box;min-height:44px;width:100%;min-width:0;height:44px;font:500 16px system-ui;border-radius:11px;border:1px solid #607698;background:#0a1326;color:white;padding:8px 12px}
+/* Keep keyboard focus inside the field, clear of the label above it. */
+:is(#app,#lt-app) #rd-entry input:focus-visible,dialog.rd-setup .rd-create input:focus-visible {outline:2px solid #ffe09b;outline-offset:-2px;box-shadow:none}
+:is(#app,#lt-app) #rd-entry>label {margin:0;line-height:1.4;flex:none}
 /* Keep the input mounted so closing and quick reversals use the same transition. */
 .rd-setup .rd-reveal {
   grid-column:1/-1;min-width:0;height:0;visibility:hidden;opacity:0;

@@ -22,7 +22,7 @@ async function api(action, extra = {}) {
   const t0 = Date.now(), owner = session;
   const body = { action, round: st?.round || 0, ...(session || {}), cn: chatHave, ...extra };
   // These requests either do not mutate the room, or have no seat yet to deduplicate against.
-  const retryable = action === 'join' && !!body.recoveryCode || !['create', 'join', 'leave', 'emote', 'rt', 'predStart'].includes(action);
+  const retryable = !['create', 'join', 'leave', 'emote', 'rt', 'predStart'].includes(action);
   if (retryable || action === 'join') body.requestId = newRequestId();
   body.requestId = window.RoomIntent?.id('reckoning', body, body.requestId) || body.requestId;
   const payload = JSON.stringify(body);
