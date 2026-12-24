@@ -220,6 +220,7 @@ test('Crown Clash shows account cosmetics on create and invite forms and restore
   });
   await page.goto('/reckoning.html', {waitUntil:'domcontentloaded'});
   await page.locator('#player-name').fill('My name');
+  await page.locator('.rd-bycode').click();
   await page.locator('#room-code').fill('ABCD');
   await expect(page.locator('.namerow .avedit')).toHaveAttribute('aria-busy', 'true');
   release();

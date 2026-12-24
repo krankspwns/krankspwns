@@ -175,6 +175,8 @@ body.lt-mobile #pf-dock {position:absolute;top:var(--top);right:var(--right);bot
   .lt-mobile .lounge-seat .seat-name-row {max-width:80%}
 }
 
+/* The profile is in the top bar, so the room list can use its rail. */
+.lt-mobile #lt-app:not(.full-width) .landing.rd-lobby {margin-right:calc(var(--right) - var(--rail))}
 .lt-mobile #lt-app.full-width {padding-right:var(--right)!important}
 .lt-mobile #lt-app.full-width .lt-topbar {margin-right:52px}
 .lt-mobile .lt-topbar .lt-fabs {
@@ -226,7 +228,7 @@ body.lt-mobile:has(#lt-app:is([data-phase=home],[data-phase=lobby],[data-phase=b
 .lt-mobile #lt-app.full-width :is(.landing .intro,.roster-panel) {
   padding-left:max(12px,var(--middle-left) - 6px)
 }
-.lt-mobile #lt-app.full-width :is(.entrance,.waiting-panel.panel) {
+.lt-mobile #lt-app.full-width :is(.landing .rd-directory,.entrance,.waiting-panel.panel) {
   padding-right:max(12px,var(--middle-right) - 6px)
 }
 .lt-mobile #lt-app .roster:has(.seat:nth-child(7)) .seat>:is(.avatar,.traveller-model) {

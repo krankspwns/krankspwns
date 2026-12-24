@@ -33,7 +33,7 @@ test('two players complete a round using keyboard cards on desktop and mobile', 
   try {
     await setup(guest);
     await guest.getByLabel('Your name', { exact: true }).fill('Guest');
-    await guest.getByLabel('Room code', { exact: true }).fill(code);
+    await guest.locator('.rd-bycode').click(); await guest.getByLabel('Room code', { exact: true }).fill(code);
     await guest.getByRole('button', { name: 'Join', exact: true }).click();
     await expect(guest.locator('.bigcode')).toHaveText(code);
     await expect(page.locator('.seat:not(.empty)')).toHaveCount(2);
@@ -112,7 +112,7 @@ test('seat recovery requires the private code and invalidates the old session', 
   try {
     await setup(newcomer);
     await newcomer.getByLabel('Your name', { exact: true }).fill('Host');
-    await newcomer.getByLabel('Room code', { exact: true }).fill(code);
+    await newcomer.locator('.rd-bycode').click(); await newcomer.getByLabel('Room code', { exact: true }).fill(code);
     await newcomer.getByRole('button', { name: 'Join', exact: true }).click();
     await expect(newcomer.locator('.err')).toContainText('recovery code');
     let dropped = false;
@@ -204,7 +204,7 @@ test('host opens confirmed cards once and refreshes preserve reveal progress', a
   try {
     await setup(guest);
     await guest.getByLabel('Your name', { exact: true }).fill('Guest');
-    await guest.getByLabel('Room code', { exact: true }).fill(code);
+    await guest.locator('.rd-bycode').click(); await guest.getByLabel('Room code', { exact: true }).fill(code);
     await guest.getByRole('button', { name: 'Join', exact: true }).click();
     await expect(page.locator('.seat:not(.empty)')).toHaveCount(2);
     await page.locator('.waitroom > button.big').click();

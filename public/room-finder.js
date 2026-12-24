@@ -95,7 +95,7 @@
       tag.classList.add('locked');
       tag.insertAdjacentHTML('afterbegin','<svg width="15" height="15" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" aria-hidden="true">'+icons.lock+'</svg>');
     }
-    b.append(figure,details,tag,node('b','',room.count+' / 12'),node('span','rd-next','›'));
+    b.append(figure,details,tag,node('b','',room.count+' / 12'),node('span','rd-next',room.locked?tr('Enter','进入','進入'):tr('Join','加入')));
     return b;
   }
   // Only keep models for visible rows in the shared table renderer.
@@ -124,8 +124,9 @@
   let stopDirectory;
   function directory(name,join){
     const panel=node('section',(train?'intro':'hero')+' rd-directory');
-    panel.dataset.noTr='';
+
     const head=node('div','rd-heading');
+    head.dataset.noTr='';
     const count=node('span','rd-count');
     const update=button('rd-refresh','',()=>refresh(),'refresh');
     update.setAttribute('aria-label',tr('Refresh rooms','刷新房间','重新整理房間'));
@@ -135,6 +136,7 @@
     const status=node('div','rd-feedback');
     status.setAttribute('role','status');
     const rows=node('div','rd-rows');
+    rows.dataset.noTr='';
     const empty=node('div','rd-empty');
     empty.append(node('strong','',tr('No rooms waiting','暂无房间','暫無房間')),
       node('span','',tr('Create a room and invite your friends.','创建房间，邀请好友一起玩。','建立房間，邀請好友一起玩。')));
@@ -260,8 +262,34 @@
     make.setAttribute('aria-label',label);
     make.setAttribute('aria-haspopup','dialog');
     quickButton.disabled=make.disabled=busy;
-    bar.append(quickButton,make);
+    bar.append(make,quickButton);
     return bar;
+  }
+  function lobby(panel,player,bar,entry,expanded){
+    const root=node('div','landing rd-lobby');
+    const head=panel.querySelector('.rd-heading');
+    const toggle=button('rd-bycode','',()=>{
+      disclose(entry.hidden);
+      if(entry.hidden)toggle.focus();
+      else entry.querySelector('input')?.focus();
+    });
+    entry.id='rd-entry';
+    toggle.setAttribute('aria-controls',entry.id);
+    function disclose(show){
+      entry.hidden=!show;
+      toggle.textContent=show ? tr('Show rooms','查看房间','查看房間') : tr('Join by code','输入房号','輸入房號');
+      toggle.setAttribute('aria-expanded',String(!!show));
+    }
+    entry.addEventListener('keydown',event=>{
+      if(event.key==='Escape'){disclose(false);toggle.focus();}
+    });
+    disclose(expanded);
+    bar.prepend(toggle);
+    player.classList.add('rd-player');
+    head.append(player,bar);
+    head.after(entry);
+    root.append(panel);
+    return root;
   }
   function setup(join){
     const {d,status}=modal(create());
@@ -349,5 +377,5 @@
     h.append(node('span','',name.slice(0,split<0?2:split)),split<0?'':' ',node('span','',name.slice(split<0?2:split+1)));
     return h;
   }
-  window.RoomFinder={identity,playerName,directory,controls,setup,sync,locked};
+  window.RoomFinder={identity,playerName,directory,lobby,controls,setup,sync,locked};
 })();

@@ -26,7 +26,7 @@ test('twelve phones board, meet their cabins, take sequential night turns, speak
   try{
     for(let i=0;i<12;i++){const c=await narrowContext(browser, {viewport:{width:i===0?1240:390,height:i===0?960:844},reducedMotion:'reduce'});contexts.push(c);const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));pages.push(p);await p.goto('/last-train.html');await p.getByLabel('Your name',{exact:true}).fill('Player '+i);}
     const host=pages[0];await host.getByRole('button',{name:'Create A Room',exact:true}).click(); await host.locator('.rd-setup .rd-open').click();const code=await host.locator('.room-code').textContent();
-    for(const p of pages.slice(1)){await p.getByLabel('Room code',{exact:true}).fill(code);await p.getByRole('button',{name:'Join Room',exact:true}).click();}
+    for(const p of pages.slice(1)){await p.locator('.rd-bycode').click(); await p.getByLabel('Room code',{exact:true}).fill(code);await p.getByRole('button',{name:'Join Room',exact:true}).click();}
     await expect(host.locator('.seat')).toHaveCount(12);
     await host.getByRole('button',{name:'Settings',exact:true}).click();
     const settings=host.getByRole('dialog',{name:'Settings'});

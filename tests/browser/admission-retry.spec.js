@@ -22,7 +22,7 @@ for(const [game,apiName,input,join,code] of [
   await page.goto('/'+game+'.html');
   // Each game's name and code fields keep their native IDs.
   const fields=async()=>{
-    const name=page.locator(input);await name.fill('Lost Guest');await page.locator(code).fill(h.code);
+    const name=page.locator(input);await name.fill('Lost Guest');if(['reckoning','last-train'].includes(game))await page.locator('.rd-bycode').click();await page.locator(code).fill(h.code);
     await page.getByRole('button',{name:join,exact:true}).click();
   };
   await fields();await expect.poll(()=>lost).toBe(true);

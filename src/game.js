@@ -144,7 +144,7 @@ window.addEventListener('platform-account-change', () => {
 });
 
 function renderLobby() {
-  const nameIn = el('input', { id: 'player-name', 'aria-label': t('yourName'), placeholder: t('namePh'), maxLength: NAME_MAX, value: formName, oninput: (e) => { formName = e.target.value; } });
+  const nameIn = el('input', { id: 'player-name', 'aria-label': t('yourName'), placeholder: t('yourName'), maxLength: NAME_MAX, value: formName, oninput: (e) => { formName = e.target.value; } });
   const name = el('div', { class: 'namerow' }, landingAvatar(), RoomFinder.identity(nameIn));
   const joinBtn = el('button', { class: 'ghost big joinbtn' + (formCode ? ' ready' : ''), onclick: () => go('join') }, t('join'));
   const code = el('input', { id: 'room-code', 'aria-label': t('roomCode'), class: 'codein', placeholder: 'ABCD', maxLength: 4, value: formCode, oninput: (e) => { formCode = e.target.value; joinBtn.classList.toggle('ready', formCode.trim().length > 0); } });
@@ -168,8 +168,6 @@ function renderLobby() {
           el('button', { class: 'ghost', onclick: () => { formCode = inviteCode; inviteCode = ''; leftOld = false; render(); } }, t('otherCode'))),
         el('div', { class: 'err' }, tErr(err)))
     : el('div', { class: 'panel joincard fx-in' },
-    el('label', {}, t('yourName')), name,
-    RoomFinder.controls(join,t('create')),
     el('label', {}, t('roomCode')),
     el('div', { class: 'row' }, el('div', { class: 'grow' }, code), joinBtn),
     el('div', { class: 'err' }, tErr(err)));
@@ -179,7 +177,8 @@ function renderLobby() {
     el('div', { class: 'recovery-fields' }, el('label', { htmlFor: 'seat-recovery' }, t('recoveryLabel')), recoveryInput)));
   const jb = form.querySelector('.row .big'); if (jb) jb.style.cssText = 'width:auto;padding:12px 22px;font-size:14px';
 
-  app.append(el('div', { class: 'landing' + (invited ? ' invited' : '') }, rooms, form));
+  app.append(invited ? el('div', { class: 'landing invited' }, rooms, form)
+    : RoomFinder.lobby(rooms, name, RoomFinder.controls(join,t('create')), form, !!(formCode || formRecovery || err)));
 }
 
 let entering = false;
@@ -188,7 +187,7 @@ async function enter(action, body) {
   entering = true;
   err = '';
   // instant feedback: a banner over the form while the room is being created / joined
-  const card = document.querySelector('.joincard');
+  const card = document.querySelector('.rd-lobby .rd-directory, .joincard');
   if (card) {
     card.classList.add('busy');
     card.querySelectorAll('button, input').forEach((x) => { x.disabled = true; });

@@ -33,7 +33,9 @@ for (const [width,height] of [[568,320],[740,369],[852,393],[1024,768]]) {
         expect((await page.locator('.home-link').boundingBox()).x).toBeGreaterThanOrEqual(59);
         expect((await page.locator('#lt-app').boundingBox()).width).toBe(width);
       }
+      await page.locator('.rd-bycode').click();
       await expect(page.locator('.join-go')).toBeInViewport({ratio:0.99});
+      await page.locator('.rd-bycode').click();
       await expect(page.locator('.intro')).toBeInViewport();
       await shot('ticket');
       await page.locator('#lt-name').fill('Traveller');

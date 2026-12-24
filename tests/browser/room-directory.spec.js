@@ -66,6 +66,8 @@ for (const train of [false,true]) test((train?'Last Train':'Crown Clash')+' room
   await expect(page.locator(inRoom)).toHaveText(code);
   await reset();
   await open('By code');
+  await expect(page.locator('#rd-entry')).toBeHidden();
+  await page.locator('.rd-bycode').click();
   await page.locator(train?'#lt-code':'#room-code').fill(code);
   await page.locator(train?'.join-go':'.joinbtn').click();
   await expect(page.locator('.rd-form input')).toBeVisible();
@@ -80,6 +82,15 @@ for (const train of [false,true]) test((train?'Last Train':'Crown Clash')+' room
   await open('New guest');
   await expect(row).toContainText('2 / 12');
   await expect(page.locator('.rd-row .standing canvas')).toHaveCount(2);
+  const directory=page.locator('.rd-directory');
+  const cards=await directory.locator('.rd-row').evaluateAll(rows=>rows.map(row=>row.getBoundingClientRect().toJSON()));
+  expect((await directory.boundingBox()).width).toBeGreaterThan(780);
+  expect(cards[0].top).toBeCloseTo(cards[1].top,0);
+  expect(cards[1].left).toBeGreaterThan(cards[0].right);
+  await page.getByRole('button',{name:'Join by code',exact:true}).click();
+  await expect(page.locator('#rd-entry')).toBeVisible();
+  await page.getByRole('button',{name:'Show rooms',exact:true}).click();
+  await expect(directory.locator('.rd-row').first()).toBeVisible();
   await page.screenshot({path:info.outputPath('directory.png')});
   await page.locator('.rd-tools .rd-main').click();
   await expect(page.locator(inRoom)).toHaveText(publicCode);
