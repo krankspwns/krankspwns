@@ -1,3 +1,4 @@
+const { guestName } = require('./guest-entry');
 const {test,expect}=require('@playwright/test');
 test.use({launchOptions:require('./last-train-webgl')});
 
@@ -5,18 +6,19 @@ for (const train of [false,true]) test((train?'Last Train':'Crown Clash')+' room
   const api=train?'/api/last-train':'/api/game',url=train?'/last-train.html':'/reckoning.html';
   const name=train?'#lt-name':'#player-name',inRoom=train?'.room-code':'.bigcode';
   const password=train?'1234567890':'1234';
-  const open=async nick=>{
+  const open=async ()=>{
     await page.goto(url);
     await expect(page.locator('.landing .turn-name')).toHaveText(train?'Last Train':'Crown Clash');
-    await page.locator(name).fill(nick);
+    await expect(page.locator(name+',.recovery-form,#lt-recovery,[data-guest-only=landing]')).toHaveCount(0);
   };
   const reset=async()=>{await page.evaluate(()=>{localStorage.clear();sessionStorage.clear();});};
   await page.setViewportSize({width:844,height:390});
-  await open('Host');
+  await open();
   await page.screenshot({path:info.outputPath('landing.png')});
   await expect(page.locator('.rd-directory')).toBeVisible();
   await expect(page.locator('.rd-lock')).toHaveCount(0);
   await page.locator('.rd-host').click();
+  await page.locator(name).fill('Host');
   const toggle=page.locator('.rd-lock'),secret=page.locator('.rd-secret'),make=page.locator('.rd-open');
   await expect(toggle).toHaveAttribute('aria-pressed','false');
   await expect(page.locator('.rd-public')).toHaveAttribute('aria-pressed','true');
@@ -51,12 +53,13 @@ for (const train of [false,true]) test((train?'Last Train':'Crown Clash')+' room
     await route.fulfill({response,json:{rooms:json.rooms.filter(r=>allowed.has(r.code))}});
   });
   await reset();
-  await open('Friend');
+  await open();
   const row=page.locator('.rd-row').filter({hasText:code});
   await expect(row).toContainText('1 / 12');
   await expect(row.locator('.rd-details strong')).toHaveText('Host');
   await expect(row.locator('.standing canvas')).toBeVisible();
   await row.click();
+  await guestName(page,'Friend');
   expect((await field.boundingBox()).width).toBeGreaterThan(180);
   await field.fill('wrong');
   await page.locator('.rd-form button').click();
@@ -65,21 +68,24 @@ for (const train of [false,true]) test((train?'Last Train':'Crown Clash')+' room
   await page.locator('.rd-form button').click();
   await expect(page.locator(inRoom)).toHaveText(code);
   await reset();
-  await open('By code');
+  await open();
   await expect(page.locator('#rd-entry')).toBeHidden();
   await page.locator('.rd-bycode').click();
+  await expect(page.locator(name+',.recovery-form,#lt-recovery,#seat-recovery')).toHaveCount(0);
   await page.locator(train?'#lt-code':'#room-code').fill(code);
   await page.locator(train?'.join-go':'.joinbtn').click();
-  await expect(page.locator('.rd-form input')).toBeVisible();
-  await page.locator('.rd-close').click();
+  await guestName(page,'By code');
+  await expect(page.locator('.rd-password input[type=password]')).toBeVisible();
+  await page.locator('dialog[open] .rd-close').click();
   // With only a locked room available, Quick Join creates a public one.
   await page.locator('.rd-tools .rd-main').click();
+  await guestName(page,'By code');
   await expect(page.locator(inRoom)).toHaveText(/^[A-Z]{4}$/);
   const publicCode=await page.locator(inRoom).textContent();
   expect(publicCode).not.toBe(code);
   allowed.add(publicCode);
   await reset();
-  await open('New guest');
+  await open();
   await expect(row).toContainText('2 / 12');
   await expect(page.locator('.rd-row .standing canvas')).toHaveCount(2);
   const directory=page.locator('.rd-directory');
@@ -93,10 +99,12 @@ for (const train of [false,true]) test((train?'Last Train':'Crown Clash')+' room
   await expect(directory.locator('.rd-row').first()).toBeVisible();
   await page.screenshot({path:info.outputPath('directory.png')});
   await page.locator('.rd-tools .rd-main').click();
+  await guestName(page,'New guest');
   await expect(page.locator(inRoom)).toHaveText(publicCode);
   await reset();
-  await open('From list');
+  await open();
   await page.locator('.rd-row').filter({hasText:publicCode}).click();
+  await guestName(page,'From list');
   await expect(page.locator(inRoom)).toHaveText(publicCode);
 });
 
@@ -127,11 +135,15 @@ for (const train of [false,true]) test((train?'Last Train':'Crown Clash')+' uses
   await profile.click();
   await page.locator('[data-account-action=logout]').click();
   await page.locator('.pf-confirm-go').click();
+  await expect(page.locator(input)).toHaveCount(0);
+  await page.locator('.rd-host').click();
   await expect(page.locator(input)).toHaveValue('Guest');
+  await page.locator('dialog[open] .rd-close').click();
   account={id:'another',nick:'Taylor',...catalog.emptyWallet(25),eq:{av:'dog'}};
   await page.evaluate(()=>Platform.refreshAccount());
   const payload=page.waitForRequest(r=>r.url().endsWith(api)&&r.postDataJSON()?.action==='create');
   await page.locator('.rd-host').click();
+  await expect(page.locator(input)).toHaveCount(0);
   await page.locator('.rd-open').click();
   expect((await payload).postDataJSON().name).toBe('Taylor');
 });

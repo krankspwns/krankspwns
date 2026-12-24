@@ -38,8 +38,8 @@ for (const [width,height] of [[568,320],[740,369],[852,393],[1024,768]]) {
       await page.locator('.rd-bycode').click();
       await expect(page.locator('.intro')).toBeInViewport();
       await shot('ticket');
-      await page.locator('#lt-name').fill('Traveller');
-      await page.locator('.cta-create').click(); await page.locator('.rd-setup .rd-open').click();
+      await page.locator('.cta-create').click();
+      await page.locator('#lt-name').fill('Traveller'); await page.locator('.rd-setup .rd-open').click();
       await expect(page.locator('.room-code')).toBeVisible();
       const start=page.getByRole('button',{name:'START JOURNEY'});
       await expect(start).toBeInViewport({ratio:0.99});

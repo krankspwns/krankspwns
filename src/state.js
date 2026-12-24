@@ -31,7 +31,6 @@ const NAME_MAX = 12;   // same limit as the server
 let formName = Array.from(localStorage.getItem('sct-name') || '').slice(0, NAME_MAX).join(''), formCode = inviteCode;
 const BANNER_SECONDS = 8;
 let confettiAt = 0;
-let formRecovery = '';
 
 // ambient floating suits
 (() => {

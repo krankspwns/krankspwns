@@ -165,8 +165,8 @@ test('collapsed controls survive rejoining and rotation without hiding the landi
   await narrowLayout(page);
   await page.setViewportSize({ width: 390, height: 780 });
   await page.goto('/reckoning.html');
-  await page.locator('#player-name').fill('Host');
-  await page.getByRole('button', { name: 'Create a new room' }).click(); await page.locator('.rd-setup .rd-open').click();
+  await page.getByRole('button', { name: 'Create a new room' }).click();
+  await page.locator('#player-name').fill('Host'); await page.locator('.rd-setup .rd-open').click();
   await page.getByRole('button', { name: 'Collapse controls' }).click();
   await page.reload();
   const expand = page.getByRole('button', { name: 'Expand controls' });
@@ -178,7 +178,8 @@ test('collapsed controls survive rejoining and rotation without hiding the landi
   await page.getByRole('button', { name: 'Collapse controls' }).click();
   await page.evaluate(() => { localStorage.removeItem('sct'); sessionStorage.removeItem('sct'); });
   await page.reload();
-  await expect(page.locator('#player-name')).toBeVisible();
+  await expect(page.locator('.rd-host')).toBeVisible();
+  await expect(page.locator('#player-name')).toHaveCount(0);
   await expect(page.locator('#toolToggle')).toHaveCount(0);
   await expect(page.locator('#pf-dock')).toBeVisible();
 });

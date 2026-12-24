@@ -144,24 +144,22 @@ window.addEventListener('platform-account-change', () => {
 });
 
 function renderLobby() {
-  const nameIn = el('input', { id: 'player-name', 'aria-label': t('yourName'), placeholder: t('yourName'), maxLength: NAME_MAX, value: formName, oninput: (e) => { formName = e.target.value; } });
-  const name = el('div', { class: 'namerow' }, landingAvatar(), RoomFinder.identity(nameIn));
-  const joinBtn = el('button', { class: 'ghost big joinbtn' + (formCode ? ' ready' : ''), onclick: () => go('join') }, t('join'));
+  const name = el('div', { class: 'namerow' }, landingAvatar(), RoomFinder.identity(()=>formName, value=>formName=value, NAME_MAX));
+  const joinBtn = el('button', { class: 'ghost big joinbtn' + (formCode ? ' ready' : ''), onclick: () => RoomFinder.joinRoom(join,formCode) }, t('join'));
   const code = el('input', { id: 'room-code', 'aria-label': t('roomCode'), class: 'codein', placeholder: 'ABCD', maxLength: 4, value: formCode, oninput: (e) => { formCode = e.target.value; joinBtn.classList.toggle('ready', formCode.trim().length > 0); } });
   const remember = () => { try { localStorage.setItem('sct-name', formName); } catch {} };
-  const go = (action, code = formCode, extra = {}) => {
+  const join = (action, extra) => {
     if (!window.Platform.account()) remember();
-    return enter(action, { name: RoomFinder.playerName(formName), code, avatar: window.Platform?.account()?.eq?.av || formAvatar, recoveryCode: extra.fromList || window.Platform.account() ? '' : formRecovery, ...extra });
+    return enter(action, { name: RoomFinder.playerName(formName), avatar: window.Platform?.account()?.eq?.av || formAvatar, ...extra });
   };
 
-  const join = (action,extra)=>go(action,extra.code || '',extra);
   const rooms = RoomFinder.directory(t('title'),join);
   const invited = !!inviteCode;
   const form = invited
     ? el('div', { class: 'panel joincard fx-in invited' },
         el('div', { class: 'invitebanner' }, el('span', { class: 'inv-i' }, icon('ticket', 30)), el('div', {}, el('b', {}, t('invitedTo', { code: inviteCode })), leftOld ? el('small', {}, t('leftOld')) : '')),
-        el('label', {}, t('yourName')), name,
-        el('button', { class: 'big', onclick: () => go('join', inviteCode) }, t('joinRoomN', { code: inviteCode })),
+        name,
+        el('button', { class: 'big', onclick: () => RoomFinder.joinRoom(join,inviteCode) }, t('joinRoomN', { code: inviteCode })),
         el('div', { class: 'or' }, t('createOwn')),
         el('div', { class: 'row' },
           el('button', { class: 'ghost', onclick: () => RoomFinder.setup(join) }, t('create')),
@@ -171,14 +169,10 @@ function renderLobby() {
     el('label', {}, t('roomCode')),
     el('div', { class: 'row' }, el('div', { class: 'grow' }, code), joinBtn),
     el('div', { class: 'err' }, tErr(err)));
-  const recoveryInput = el('input', { id: 'seat-recovery', type: 'password', autocomplete: 'off', maxLength: 24, value: formRecovery, 'aria-label': t('recoveryLabel'), oninput: (e) => { formRecovery = e.target.value.trim(); } });
-  form.append(el('details', { class: 'recovery-form', 'data-guest-only':'landing', open: !!formRecovery || err.startsWith('Recovery code') },
-    el('summary', {}, t('recoveryOptional')),
-    el('div', { class: 'recovery-fields' }, el('label', { htmlFor: 'seat-recovery' }, t('recoveryLabel')), recoveryInput)));
   const jb = form.querySelector('.row .big'); if (jb) jb.style.cssText = 'width:auto;padding:12px 22px;font-size:14px';
 
   app.append(invited ? el('div', { class: 'landing invited' }, rooms, form)
-    : RoomFinder.lobby(rooms, name, RoomFinder.controls(join,t('create')), form, !!(formCode || formRecovery || err)));
+    : RoomFinder.lobby(rooms, name, RoomFinder.controls(join,t('create')), form, !!(formCode || err)));
 }
 
 let entering = false;
@@ -197,15 +191,14 @@ async function enter(action, body) {
     session = null;
     pending = 0; queue = Promise.resolve(); best = null; failed = false; needsReconcile = false; connFails = 0; setConn(false);
     adopt(await api(action, body));
-    inviteCode = ''; leftOld = false; formRecovery = '';
+    inviteCode = ''; leftOld = false;
     session = { code: st.code, pid: st.meId, tok: st.tok, recoveryCode: st.recoveryCode };   // the token is this seat's secret: the id alone proves nothing
     save(); startPolling();
   } catch (e) {
     entering = false;
     const ask = action === 'join' && !body.password && e.status === 403 && e.message === 'Room password required.';
-    if (!ask && !body.password && !body.quick) err = e.message;
+    if (!ask && !body.password && !body.quick && !body.recoveryCode && !RoomFinder.nameTaken(e)) err = e.message;
     render();
-    if (ask) RoomFinder.locked(body.code,password=>enter(action,{...body,password}));
     return e;
   }
   entering = false;

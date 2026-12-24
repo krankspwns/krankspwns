@@ -175,7 +175,7 @@ for(const game of ['bridge','hot-joker','grand-con','last-train','reckoning']) {
     await page.goto('/'+game+'.html');
     await expect(page.locator('body')).toHaveClass(/pf-signed-in/);
     const entrance=page.locator('[data-guest-only=landing]');
-    await expect(entrance).toHaveCount(1);await expect(entrance).toBeHidden();
+    await expect(entrance).toHaveCount(['reckoning','last-train'].includes(game)?0:1);await expect(entrance).toBeHidden();
     if(['reckoning','last-train'].includes(game))await expect(page.locator('.rd-profile strong')).toHaveText('Owner');
     else await page.fill(game==='grand-con'?'#gc-name':'#tk-name','Owner');
     await page.getByRole('button',{name:/^Create (a Room|a room|A Room|a new room)$/}).click();
@@ -219,7 +219,7 @@ test('Crown Clash shows account cosmetics on create and invite forms and restore
     await route.fulfill({json:{config:{enabled:false}, catalog, dailyCap:400, account}});
   });
   await page.goto('/reckoning.html', {waitUntil:'domcontentloaded'});
-  await page.locator('#player-name').fill('My name');
+  await expect(page.locator('#player-name')).toHaveCount(0);
   await page.locator('.rd-bycode').click();
   await page.locator('#room-code').fill('ABCD');
   await expect(page.locator('.namerow .avedit')).toHaveAttribute('aria-busy', 'true');

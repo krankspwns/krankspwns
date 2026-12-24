@@ -1,3 +1,4 @@
+const { guestName } = require('./guest-entry');
 const { test, expect } = require('@playwright/test');
 async function setup(page) {
   await page.addInitScript(() => {
@@ -10,8 +11,8 @@ async function setup(page) {
 }
 async function create(page, name = 'Host') {
   await setup(page);
-  await page.getByLabel('Your name', { exact: true }).fill(name);
-  await page.getByRole('button', { name: 'Create a new room', exact: true }).click(); await page.locator('.rd-setup .rd-open').click();
+  await page.getByRole('button', { name: 'Create a new room', exact: true }).click();
+  await page.getByLabel('Your name', { exact: true }).fill(name); await page.locator('.rd-setup .rd-open').click();
   await expect(page.locator('.bigcode')).toBeVisible();
   return (await page.locator('.bigcode').textContent()).trim();
 }
@@ -32,9 +33,9 @@ test('two players complete a round using keyboard cards on desktop and mobile', 
   const guest = await mobile.newPage(); guest.on('pageerror', (error) => errors.push(error.message));
   try {
     await setup(guest);
-    await guest.getByLabel('Your name', { exact: true }).fill('Guest');
     await guest.locator('.rd-bycode').click(); await guest.getByLabel('Room code', { exact: true }).fill(code);
     await guest.getByRole('button', { name: 'Join', exact: true }).click();
+    await guestName(guest,'Guest');
     await expect(guest.locator('.bigcode')).toHaveText(code);
     await expect(page.locator('.seat:not(.empty)')).toHaveCount(2);
     await page.locator('.waitroom > button.big').click();
@@ -111,10 +112,10 @@ test('seat recovery requires the private code and invalidates the old session', 
   const other = await browser.newContext(); const newcomer = await other.newPage();
   try {
     await setup(newcomer);
-    await newcomer.getByLabel('Your name', { exact: true }).fill('Host');
     await newcomer.locator('.rd-bycode').click(); await newcomer.getByLabel('Room code', { exact: true }).fill(code);
     await newcomer.getByRole('button', { name: 'Join', exact: true }).click();
-    await expect(newcomer.locator('.err')).toContainText('recovery code');
+    await guestName(newcomer,'Host');
+    await expect(newcomer.locator('.rd-password')).toContainText('That name is taken');
     let dropped = false;
     await newcomer.route('**/api/game', async (route) => {
       const data = route.request().postDataJSON();
@@ -122,7 +123,7 @@ test('seat recovery requires the private code and invalidates the old session', 
       else await route.continue();
     });
     await newcomer.getByLabel('Recovery code', { exact: true }).fill(recovery);
-    await newcomer.getByRole('button', { name: 'Join', exact: true }).click();
+    await newcomer.locator('.rd-password .rd-main').click();
     await expect(newcomer.locator('.bigcode')).toHaveText(code);
     expect(dropped).toBe(true);
     await page.reload();
@@ -203,9 +204,9 @@ test('host opens confirmed cards once and refreshes preserve reveal progress', a
   const guest = await context.newPage();
   try {
     await setup(guest);
-    await guest.getByLabel('Your name', { exact: true }).fill('Guest');
     await guest.locator('.rd-bycode').click(); await guest.getByLabel('Room code', { exact: true }).fill(code);
     await guest.getByRole('button', { name: 'Join', exact: true }).click();
+    await guestName(guest,'Guest');
     await expect(page.locator('.seat:not(.empty)')).toHaveCount(2);
     await page.locator('.waitroom > button.big').click();
     await expect(page.locator('.hand .card')).toHaveCount(7);

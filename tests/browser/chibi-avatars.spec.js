@@ -63,8 +63,8 @@ test('Crown Clash shop lets touch gestures and animations change the rendered ch
   const start = Date.now();
   await page.clock.install({ time: start });
   await page.goto('/reckoning.html');
-  await page.fill('#player-name', 'Host');
-  await page.getByRole('button', { name: 'Create a new room' }).tap(); await page.locator('.rd-setup .rd-open').click();
+  await page.getByRole('button', { name: 'Create a new room' }).tap();
+  await page.fill('#player-name', 'Host'); await page.locator('.rd-setup .rd-open').click();
   await page.locator('#shopBtn').tap();
   const preview = page.getByRole('button', { name: 'Preview Dragon in 3D' });
   await preview.tap();
@@ -113,8 +113,8 @@ test('Crown Clash lists every avatar and equips free animals without spending WP
   const catalog = require('../../lib/catalog');
   await page.addInitScript(() => localStorage.setItem('sct-av', 'cat'));
   await page.goto('/reckoning.html');
-  await page.fill('#player-name', 'Host');
-  await page.getByRole('button', { name: 'Create a new room' }).tap(); await page.locator('.rd-setup .rd-open').click();
+  await page.getByRole('button', { name: 'Create a new room' }).tap();
+  await page.fill('#player-name', 'Host'); await page.locator('.rd-setup .rd-open').click();
   await page.locator('#shopBtn').tap();
   const shop = page.locator('.shopbox');
   const keys = [...catalog.AVATARS, ...Object.keys(catalog.PREMIUM)];
@@ -140,8 +140,8 @@ test('Crown Clash lists every avatar and equips free animals without spending WP
 test('Crown Clash buys, equips and resets a deck without changing the felt', async ({ page }) => {
   await page.route('https://**', route => route.abort());
   await page.goto('/reckoning.html');
-  await page.fill('#player-name', 'Host');
-  await page.getByRole('button', { name: 'Create a new room' }).tap(); await page.locator('.rd-setup .rd-open').click();
+  await page.getByRole('button', { name: 'Create a new room' }).tap();
+  await page.fill('#player-name', 'Host'); await page.locator('.rd-setup .rd-open').click();
   await page.locator('#shopBtn').tap();
   const shop = page.locator('.shopbox');
   await shop.getByRole('tab', { name: 'Tables' }).tap();

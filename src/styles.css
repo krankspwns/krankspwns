@@ -747,7 +747,7 @@
   @media (prefers-reduced-motion: reduce) { .av .avb, .av.hop, .av.happy .avb, .av.sad .avb { animation: none !important; } }
   .avedit { position: relative; display: inline-block; flex: none; line-height: 0; border-radius: 50%; }
   .avbadge { position: absolute; right: -11px; bottom: -11px; width: 24px; height: 24px; padding: 0 !important; border-radius: 50% !important; display: grid; place-items: center; background: var(--gold) !important; color: #1a1407; border: 2px solid #1b2038 !important; box-shadow: none !important; line-height: 0; } .seat .avbadge, .prow .avbadge { width: 20px; height: 20px; right: -8px; bottom: -8px; } .avbadge:hover { transform: scale(1.1); filter: none; } .avbadge .ic { stroke-width: 2.6; color: #1a1407; width: 12px; height: 12px; }
-  .namerow { display: flex; align-items: center; gap: 10px; } .namerow input { flex: 1; min-width: 0; }
+  .namerow { display: flex; align-items: center; gap: 10px; }
   .avbox { max-height: 90vh; overflow-y: auto; width: min(92vw, 380px); padding: 18px; border-radius: 20px; background: rgba(var(--panel),1); border: 1px solid var(--line); box-shadow: 0 20px 60px rgba(0,0,0,.6); animation: boxpop .3s ease backwards; }   .leavebox { text-align: center; } .leavep { margin: 0 0 16px; font-size: 14px; opacity: .8; line-height: 1.45; } .leaverow { display: flex; gap: 10px; } .leaverow button { flex: 1; padding: 12px; }
   .dangerbtn { background: linear-gradient(180deg, #ff8d80, #e0513f) !important; color: #2a0805 !important; border: 0 !important; font-weight: 700; } .dangerbtn .ic { color: inherit; }
   .joincard { position: relative; } .loadbanner { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; border-radius: inherit; background: rgba(var(--deep),.88); font-weight: 600; animation: lbin .25s ease both; }
@@ -1394,14 +1394,6 @@
 .recovery-controls { display: grid; gap: 10px; min-width: 0; }
 .recovery-controls input { min-width: 0; min-height: 44px; }
 .recovery-copy { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 44px; padding: 11px 14px; line-height: 1.4; }
-.recovery-form { margin: 0; padding-top: 10px; border-top: 1px solid var(--line); min-width: 0; }
-.recovery-form summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; margin: 0; cursor: pointer; list-style: none; font-size: 13px; line-height: 1.5; color: var(--text); }
-.recovery-form summary::-webkit-details-marker { display: none; }
-.recovery-form summary::after { content: ''; flex: none; width: 7px; height: 7px; margin: -4px 3px 0 0; border-right: 1.5px solid var(--gold); border-bottom: 1.5px solid var(--gold); transform: rotate(45deg); }
-.recovery-form[open] summary::after { margin-top: 4px; transform: rotate(225deg); }
-.recovery-fields { display: grid; gap: 8px; min-width: 0; padding-top: 10px; }
-.joincard .recovery-fields label { margin: 0; line-height: 1.5; }
-.recovery-fields input { min-width: 0; min-height: 44px; }
 
 .games-back { display:grid; place-items:center; flex:none; width:42px; height:42px; padding:0; border-radius:14px; border:1px solid var(--gold-lo); background:linear-gradient(160deg,rgba(var(--panel-hi),1),rgba(var(--panel),1)); color:var(--gold-hi); box-shadow:inset 0 1px #ffffff12,0 4px 14px #0006; font:600 17px/1 Inter,system-ui,sans-serif; text-decoration:none; transition:border-color .2s,transform .15s; }
 .games-back:hover { border-color:var(--gold-hi); }

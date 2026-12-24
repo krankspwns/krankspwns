@@ -108,8 +108,8 @@ test('Immortal uses Royals with confirmation and keeps the selection in the acco
 test('a guest can browse Immortal from the room shop without paying', async ({page}) => {
   await page.route('https://**', r => r.abort());
   await page.goto('/reckoning.html');
-  await page.fill('#player-name','Guest');
-  await page.getByRole('button',{name:'Create a new room'}).click(); await page.locator('.rd-setup .rd-open').click();
+  await page.getByRole('button',{name:'Create a new room'}).click();
+  await page.fill('#player-name','Guest'); await page.locator('.rd-setup .rd-open').click();
   await page.locator('#shopBtn').click();
   await expect(page.locator('.shopbox .pf-gem-link')).toBeVisible();
   const samurai = page.locator('.shopitem').filter({hasText:'Samurai'}).locator('.pf-royal-buy');

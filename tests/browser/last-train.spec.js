@@ -1,3 +1,4 @@
+const { guestName } = require('./guest-entry');
 const { narrowLayout, narrowContext } = require('./narrow-layout');
 const {test,expect}=require('@playwright/test');
 const {call:rawCall}=require('../helpers');
@@ -17,16 +18,16 @@ test('journey rules, room settings and the game selector work at 320px',async({p
   await page.setViewportSize({width:320,height:720});await page.goto('/?games=1');await page.getByRole('link',{name:/Last Train/}).click();
   await expect(page.getByRole('heading',{name:'Last Train',exact:true})).toBeVisible();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   await page.getByRole('button',{name:'How to play'}).click();const d=page.getByRole('dialog');await expect(d.getByRole('heading',{name:'One train. Two secret teams.'})).toBeInViewport();expect(await d.evaluate(n=>n.scrollWidth<=n.clientWidth+1)).toBe(true);await page.keyboard.press('Escape');await expect(page.getByRole('button',{name:'How to play'})).toBeFocused();
-  await page.getByLabel('Your name',{exact:true}).fill('Small host');await page.getByRole('button',{name:'Create A Room',exact:true}).click(); await page.locator('.rd-setup .rd-open').click();await expect(page.locator('.room-code')).toBeVisible();
+  await page.getByRole('button',{name:'Create A Room',exact:true}).click();await page.getByLabel('Your name',{exact:true}).fill('Small host'); await page.locator('.rd-setup .rd-open').click();await expect(page.locator('.room-code')).toBeVisible();
   await page.getByRole('button',{name:'Chat Room',exact:true}).click();await expect(page.getByRole('button',{name:'Chat Room',exact:true})).toHaveClass(/selected/);expect((await read(page)).settings.discussion).toBe('chat');
   await page.screenshot({path:info.outputPath('journey-settings-mobile.png'),fullPage:true});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
 test('twelve phones board, meet their cabins, take sequential night turns, speak in order and reveal the vote',async({browser},info)=>{
   test.setTimeout(300000);const contexts=[],pages=[],errors=[];
   try{
-    for(let i=0;i<12;i++){const c=await narrowContext(browser, {viewport:{width:i===0?1240:390,height:i===0?960:844},reducedMotion:'reduce'});contexts.push(c);const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));pages.push(p);await p.goto('/last-train.html');await p.getByLabel('Your name',{exact:true}).fill('Player '+i);}
-    const host=pages[0];await host.getByRole('button',{name:'Create A Room',exact:true}).click(); await host.locator('.rd-setup .rd-open').click();const code=await host.locator('.room-code').textContent();
-    for(const p of pages.slice(1)){await p.locator('.rd-bycode').click(); await p.getByLabel('Room code',{exact:true}).fill(code);await p.getByRole('button',{name:'Join Room',exact:true}).click();}
+    for(let i=0;i<12;i++){const c=await narrowContext(browser, {viewport:{width:i===0?1240:390,height:i===0?960:844},reducedMotion:'reduce'});contexts.push(c);const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));pages.push(p);await p.goto('/last-train.html');}
+    const host=pages[0];await host.getByRole('button',{name:'Create A Room',exact:true}).click(); await host.locator('#lt-name').fill('Player 0');await host.locator('.rd-setup .rd-open').click();const code=await host.locator('.room-code').textContent();
+    for(const p of pages.slice(1)){await p.locator('.rd-bycode').click(); await p.getByLabel('Room code',{exact:true}).fill(code);await p.getByRole('button',{name:'Join Room',exact:true}).click();await guestName(p,'Player '+pages.indexOf(p));}
     await expect(host.locator('.seat')).toHaveCount(12);
     await host.getByRole('button',{name:'Settings',exact:true}).click();
     const settings=host.getByRole('dialog',{name:'Settings'});
@@ -101,8 +102,13 @@ test('ordered chat preserves drafts through pause, shows findings safely and ret
   }finally{await Promise.all(contexts.map(c=>c.close()));}
 });
 test('private recovery rotates the old phone and saved games stay independent',async({page,browser})=>{
-  await page.goto('/last-train.html');await page.getByLabel('Your name',{exact:true}).fill('Returnee');await page.getByRole('button',{name:'Create A Room',exact:true}).click(); await page.locator('.rd-setup .rd-open').click();await expect(page.locator('.room-code')).toBeVisible();const initial=await read(page);await page.getByRole('button',{name:'Invite ▾',exact:true}).click();await page.getByRole('menuitem',{name:'My Rejoin Code'}).click();await expect(page.getByLabel('Rejoin code',{exact:true})).toHaveValue(initial.me.recoveryCode);await page.keyboard.press('Escape');
-  const c=await browser.newContext();try{const p=await c.newPage();await p.goto('/last-train.html?room='+initial.code);await p.getByLabel('Your name',{exact:true}).fill('Returnee');await p.getByText('Rejoin On Another Phone',{exact:true}).click();await p.getByLabel('Rejoin code',{exact:true}).fill(initial.me.recoveryCode);await p.getByRole('button',{name:'Join Room',exact:true}).click();await expect(p.locator('.room-code')).toHaveText(initial.code);await expect(page.getByRole('heading',{name:'Last Train',exact:true})).toBeVisible();
+  await page.goto('/last-train.html');await page.getByRole('button',{name:'Create A Room',exact:true}).click();await page.getByLabel('Your name',{exact:true}).fill('Returnee'); await page.locator('.rd-setup .rd-open').click();await expect(page.locator('.room-code')).toBeVisible();const initial=await read(page);await page.getByRole('button',{name:'Invite ▾',exact:true}).click();await page.getByRole('menuitem',{name:'My Rejoin Code'}).click();await expect(page.getByLabel('Rejoin code',{exact:true})).toHaveValue(initial.me.recoveryCode);await page.keyboard.press('Escape');
+  const c=await browser.newContext();try{const p=await c.newPage();await p.goto('/last-train.html?room='+initial.code);await expect(p.locator('#lt-name,[data-guest-only=landing]')).toHaveCount(0);
+    await p.getByRole('button',{name:'Join Room',exact:true}).click();
+    await guestName(p,'Returnee');
+    await p.getByLabel('Rejoin code',{exact:true}).fill(initial.me.recoveryCode);
+    await p.locator('.rd-password .rd-main').click();
+    await expect(p.locator('.room-code')).toHaveText(initial.code);await expect(page.getByRole('heading',{name:'Last Train',exact:true})).toBeVisible();
     await p.evaluate(async()=>{const make=async(url,name)=>{const v=await(await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'create',name,requestId:crypto.randomUUID()})})).json();return{code:v.code,pid:v.meId,tok:v.tok};};localStorage.setItem('gc-seat',JSON.stringify(await make('/api/grand-con','Con tester')));localStorage.setItem('sct',JSON.stringify(await make('/api/game','Row tester')));localStorage.setItem('arcade-last-game','last-train');});
     await p.goto('/');await expect(p).toHaveURL(/last-train\.html/);await expect(p.locator('.room-code')).toHaveText(initial.code);await p.getByRole('link',{name:'All games',exact:true}).click();await p.getByRole('link',{name:/Grand Con: Gallery/}).click();await expect(p.locator('.room-code')).toBeVisible();await p.goto('/');await expect(p).toHaveURL(/grand-con\.html/);await p.getByRole('link',{name:'All games',exact:true}).click();await p.getByRole('link',{name:/Last Train/}).click();await expect(p.locator('.room-code')).toHaveText(initial.code);
   }finally{await c.close();}
@@ -276,7 +282,7 @@ test('four-bot host links leave a friend seat, reuse saved bots and resize only 
     await expect(p.locator('.seat')).toHaveCount(5);await expect(controls.getByRole('status')).toContainText('4 test players');
     const botIds=(await store.load(host.code)).players.filter(p=>p.name.startsWith('Bot ')).map(p=>p.id);
     await p.reload();await expect(p.locator('.seat')).toHaveCount(5);expect((await store.load(host.code)).players.filter(p=>p.name.startsWith('Bot ')).map(p=>p.id)).toEqual(botIds);
-    const friend=await open();await friend.goto(url);await friend.getByLabel('Your name',{exact:true}).fill('My friend');await friend.getByRole('button',{name:'Join Room',exact:true}).click();await expect(friend.locator('.seat')).toHaveCount(6);await expect(friend.getByRole('region',{name:'Test players'})).toHaveCount(0);
+    const friend=await open();await friend.goto(url);await friend.getByRole('button',{name:'Join Room',exact:true}).click();await guestName(friend,'My friend');await expect(friend.locator('.seat')).toHaveCount(6);await expect(friend.getByRole('region',{name:'Test players'})).toHaveCount(0);
     const friendId=(await read(friend)).meId;await expect(p.locator('.seat')).toHaveCount(6);
     // A former five-bot setup is reduced to four without removing either human.
     await p.goto(url.replace('bots=4','bots=5'));await expect(p.locator('.seat')).toHaveCount(7);await expect(controls.getByRole('status')).toContainText('5 test players');

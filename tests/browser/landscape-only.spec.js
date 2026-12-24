@@ -68,8 +68,8 @@ for (const [game,code] of [['reckoning','.bigcode'],['last-train','.room-code']]
   test(game+' keeps a live room across rotation',async({page})=>{
     await page.setViewportSize({width:852,height:393});
     await page.goto('/'+game+'.html');
-    await page.getByLabel('Your name',{exact:true}).fill('Traveller');
     await page.getByRole('button',{name:/^Create (a new room|A Room)$/i}).click();
+    await page.getByLabel('Your name',{exact:true}).fill('Traveller');
     await page.locator('.rd-setup .rd-open').click();
     await expect(page.locator(code)).toBeVisible();
     const room=await page.locator(code).textContent();

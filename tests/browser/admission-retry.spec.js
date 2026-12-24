@@ -1,3 +1,4 @@
+const { guestName } = require('./guest-entry');
 const {test,expect}=require('@playwright/test');
 const {call}=require('../helpers'),{randomUUID}=require('node:crypto');
 for(const [game,apiName,input,join,code] of [
@@ -22,8 +23,12 @@ for(const [game,apiName,input,join,code] of [
   await page.goto('/'+game+'.html');
   // Each game's name and code fields keep their native IDs.
   const fields=async()=>{
-    const name=page.locator(input);await name.fill('Lost Guest');if(['reckoning','last-train'].includes(game))await page.locator('.rd-bycode').click();await page.locator(code).fill(h.code);
+    const prompt=['reckoning','last-train'].includes(game);
+    if(prompt)await page.locator('.rd-bycode').click();
+    else await page.locator(input).fill('Lost Guest');
+    await page.locator(code).fill(h.code);
     await page.getByRole('button',{name:join,exact:true}).click();
+    if(prompt)await guestName(page,'Lost Guest');
   };
   await fields();await expect.poll(()=>lost).toBe(true);
   await expect(page.getByRole('button',{name:join,exact:true})).toBeEnabled();

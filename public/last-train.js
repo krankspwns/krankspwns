@@ -6,7 +6,7 @@
   const lastGame = () => { try { localStorage.setItem('arcade-last-game', 'last-train'); } catch {} };
   const invitation = new URLSearchParams(location.search).get('room')?.toUpperCase() || '';
   let goneStrikes = 0, seat = read('lt-seat'), state = null, busy = false, error = '', connected = true, timer, polling, pollFails = 0, connectionError = false;
-  let name = read('lt-name') || '', code = invitation, recovery = '', showCard = false, sceneKey = '', enteredKey = '';
+  let name = read('lt-name') || '', code = invitation, showCard = false, sceneKey = '', enteredKey = '';
   let speechDraft = '', whisperDraft = '', draftStep = '';
   let dockNode = null, dockStamp = '', drawerGesture = null, suppressDrawerClick = false;
   let cinemaNode = null, cinemaKey = '', cinemaEnd = null;
@@ -234,13 +234,12 @@
   async function enter(action,extra={}) {
     if (busy) return; busy = true; error = ''; render();
     try {
-      const data = await request(action, { name: RoomFinder.playerName(name.trim()), code: code.trim().toUpperCase(), recoveryCode: extra.fromList || Platform.account() ? '' : recovery.trim(), ...extra }, null);
+      const data = await request(action, { name: RoomFinder.playerName(name.trim()), code: code.trim().toUpperCase(), ...extra }, null);
       seat = { code: data.code, pid: data.meId, tok: data.tok }; save('lt-seat', seat); if (!Platform.account()) save('lt-name', name.trim()); lastGame();
       showCard = false; adopt(data); connected = true; schedule();
     } catch (e) {
-      if (action==='join' && !extra.password && e.status===403 && e.message==='Room password required.')
-        RoomFinder.locked(code,password=>enter(action,{password}));
-      else if (!extra.password && !extra.quick) error = e.name === 'AbortError' ? 'No reply. Check your internet and try again.' : e.message;
+      const ask=action==='join' && e.status===403 && e.message==='Room password required.';
+      if (!ask && !extra.password && !extra.quick && !extra.recoveryCode && !RoomFinder.nameTaken(e)) error = e.name === 'AbortError' ? 'No reply. Check your internet and try again.' : e.message;
       return e;
     }
     finally { busy = false; render(); }
@@ -539,21 +538,15 @@
     return el('header', { class: 'lt-header in-room' }, top, title, card, unsaved);
   }
   function landing() {
-    const player = el('div', {}, RoomFinder.identity(el('input', {
-      id: 'lt-name', 'aria-label': i18n.t('Your name'), value: name, maxLength: 10,
-      autocomplete: 'nickname', placeholder: i18n.t('Your name'), oninput: e => name = e.target.value
-    })));
+    const player = el('div', {}, RoomFinder.identity(()=>name, value=>name=value, 10));
     const entry = el('section', { class: 'panel entrance' },
       el('label', { htmlFor: 'lt-code' }, 'Room code'),
-      el('form', { class: 'join-row', onsubmit: e => { e.preventDefault(); enter('join'); } },
+      el('form', { class: 'join-row', onsubmit: e => { e.preventDefault(); RoomFinder.joinRoom(enter,code.trim().toUpperCase()); } },
         el('input', { id: 'lt-code', class: 'code-input', maxLength: 4, value: code, placeholder: 'ABCD', autocomplete: 'off', enterkeyhint: 'go', oninput: e => code = e.target.value }),
         el('button', { type: 'submit', class: 'join-go', disabled: busy, 'data-focus': 'Join Room', 'aria-label': 'Join Room' }, txt('span', '', 'Join'), arrowMark('join-arrow'))),
-      savedSeat ? btn('Return To Room ' + savedSeat.code, () => { seat = savedSeat; savedSeat = null; code = ''; syncAddress(seat.code); lastGame(); render(); poll(); }, 'secondary return-room', busy, 'return-room') : null,
-      el('details', {'data-guest-only':'landing', open: !!recovery || error?.includes('rejoin code')},
-        el('summary', {}, 'Rejoin On Another Phone'), txt('p', 'muted small', 'Use the same name and your saved private code.'),
-        el('label', { htmlFor: 'lt-recovery' }, 'Rejoin code'), el('input', { id: 'lt-recovery', value: recovery, oninput: e => recovery = e.target.value })));
+      savedSeat ? btn('Return To Room ' + savedSeat.code, () => { seat = savedSeat; savedSeat = null; code = ''; syncAddress(seat.code); lastGame(); render(); poll(); }, 'secondary return-room', busy, 'return-room') : null);
     return RoomFinder.lobby(RoomFinder.directory(i18n.t('Last Train'),enter), player,
-      RoomFinder.controls(enter,i18n.t('Create A Room'),busy), entry, !!(code || recovery || savedSeat || error));
+      RoomFinder.controls(enter,i18n.t('Create A Room'),busy), entry, !!(code || savedSeat || error));
   }
   function traveller(p, cls = '') {
     return el('div', { class: 'traveller ' + cls, 'aria-hidden': 'true' }, avatar(p));
