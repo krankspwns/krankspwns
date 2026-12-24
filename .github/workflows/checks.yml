@@ -24,7 +24,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, journey]
+        shard: [journey, multiplayer, cards, scenes, other]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -35,18 +35,31 @@ jobs:
       # Use the hosted runner's Chrome for H.264/AAC boarding playback.
       - run: google-chrome --version || npx playwright install --with-deps chrome
       # Each runner has its own game server. Keep one worker per server.
-      # The timed multiplayer journeys take over five minutes on their own.
+      # Group by measured runtime. Playwright counts tests, but one timed
+      # multiplayer game can take longer than dozens of UI tests.
       - name: Run browser tests
         env:
           CHROMIUM_CHANNEL: chrome
           SHARD: ${{ matrix.shard }}
         run: |
-          journey='last-train\.spec\.js'
-          if [[ "$SHARD" == journey ]]; then
-            npm run test:browser -- --reporter=list --grep "$journey"
-          else
-            npm run test:browser -- --reporter=list --grep-invert "$journey" --shard="$SHARD/4"
-          fi
+          journey='last-train'
+          multiplayer='grand-con|heist'
+          cards='arena|attack-[^/]+|game|bridge-[^/]+'
+          scenes='last-train-[^/]+|heist-graphics'
+          case "$SHARD" in
+            journey) files=$journey ;;
+            multiplayer) files=$multiplayer ;;
+            cards) files=$cards ;;
+            scenes) files=$scenes ;;
+            other)
+              # Automatically include new specs without maintaining a file list.
+              files="$journey|$multiplayer|$cards|$scenes"
+              ;;
+            *) exit 1 ;;
+          esac
+          pattern="/($files)\.spec\.js$"
+          if [[ "$SHARD" == other ]]; then pattern="^(?!.*$pattern)"; fi
+          npm run test:browser -- --reporter=list "$pattern"
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
