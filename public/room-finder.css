@@ -66,10 +66,9 @@ dialog.rd-password[open] {padding:16px 18px 20px;gap:12px}
   box-shadow:inset 0 1px #ffffff14,0 2px 4px #0004;
   font-size:20px;touch-action:manipulation
 }
-#app .landing .rd-tools .rd-host {border-color:#ffffff40;background:#11131cbb}
-#lt-app .landing .rd-tools button,body:has(#lt-app) dialog.rd-dialog button.rd-main {
-  background:url('/game-art/room-ticket.svg') center/100% 100% no-repeat;
-  border:0;border-radius:0;box-shadow:none;filter:drop-shadow(0 2px 2px #010e1a55)
+.landing .rd-tools .rd-host {
+  border-color:#7991b6;
+  background:linear-gradient(#2c3751,#172339)
 }
 .rd-wordmark {
   display:inline-flex;gap:.22em;white-space:nowrap;
@@ -210,5 +209,4 @@ main:has(.rd-directory) #h1,#lt-app:has(.rd-directory) .lt-title {display:none}
   #app .landing .joincard {padding:7px 10px;gap:5px}
   .rd-directory .rd-empty {font-size:12px}
   .rd-empty strong {font-size:16px}
-  #lt-app .landing .entrance .rd-tools button {font-size:13px}
 }
