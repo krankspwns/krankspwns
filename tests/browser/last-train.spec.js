@@ -7,10 +7,10 @@ const read=p=>p.evaluate(async()=>{const s=JSON.parse(localStorage.getItem('lt-s
 const choose=async(p,title,name)=>{await p.getByRole('button',{name:title,exact:true}).click();const d=p.getByRole('dialog');await d.locator('.manifest-target').filter({has:p.getByText(new RegExp('^'+name+'(?: · You)?$'))}).click();await d.getByRole('button',{name:/^Confirm:/}).click();};
 const nightTurn=async(p,name)=>{
   await expect(p.locator('#lt-app')).toHaveAttribute('data-night-role',name,{timeout:50000});
-  if(p.viewportSize().width>p.viewportSize().height && ['saboteur','brave','medic','inspector'].includes(name)) {
-    if(name==='saboteur'){const s=await read(p);if(s.corridor?.lead && s.corridor.lead!==s.meId)return;}
-    await p.locator('.lt-walk .back').click();
-  }
+  // syncWalk runs before data-night-role is set. The console is already
+  // available on phones without WebGL and for roles that stay in the cabin.
+  const back=p.locator('.lt-walk[open] .back');
+  if(await back.isVisible())await back.click();
 };
 test('journey rules, room settings and the game selector work at 320px',async({page},info)=>{
   await narrowLayout(page);
