@@ -1,4 +1,6 @@
 const {test,expect}=require('@playwright/test');
+test.use({launchOptions:require('./last-train-webgl')});
+
 for (const train of [false,true]) test((train?'Last Train':'Crown Clash')+' room finder and private entry',async({page},info)=>{
   const api=train?'/api/last-train':'/api/game',url=train?'/last-train.html':'/reckoning.html';
   const name=train?'#lt-name':'#player-name',inRoom=train?'.room-code':'.bigcode';
