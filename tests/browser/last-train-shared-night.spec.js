@@ -119,6 +119,10 @@ test('landscape walkers commit on entry to occupied cabins',async({browser},info
   test.setTimeout(180000);
   const b=await setup(browser);
   try {
+    const ids=['saboteur','careful','witness','inspector','trainee','brave'].map(role=>b.room.players.find(p=>p.role===role).id);
+    b.room.seatOrder=[...ids,...b.room.seatOrder.filter(id=>!ids.includes(id))];
+    rules.remove(b.room,[ids[1],ids[4]]);
+    await b.save(b.room);
     for(const role of ['saboteur','inspector']){
       if(role==='inspector'){
         const room=await store.load(b.host.code);
@@ -135,7 +139,13 @@ test('landscape walkers commit on entry to occupied cabins',async({browser},info
       await expect(scene.locator('nav')).toBeVisible();
       if(role==='inspector')await scene.locator('.next').click();
       else await page.keyboard.press('ArrowRight');
-      const target=b.room.seatOrder[(b.room.seatOrder.indexOf(person.id)+1)%b.room.seatOrder.length];
+      await expect(scene.locator('section small')).toHaveText('Cabin closed');
+      await expect(scene.locator('.secret')).toBeEnabled();
+      await expect(scene.locator('.act')).toBeHidden();
+      await page.keyboard.press('e');
+      await expect(scene.locator('.next')).toBeEnabled();
+      await scene.locator('.next').click();
+      const target=b.room.seatOrder[(b.room.seatOrder.indexOf(person.id)+2)%b.room.seatOrder.length];
       await expect(scene.locator('.act')).toBeEnabled();
       await page.waitForTimeout(1100);
       await page.screenshot({path:info.outputPath(role+'-hall.png')});

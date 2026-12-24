@@ -128,7 +128,7 @@
   // Both practice clients take a single physical step per update.
   function doorMove(view, targetId) {
     const c = view.corridor;
-    const target = view.players.find(p => p.id === targetId && p.alive && p.id !== view.meId);
+    const target = view.players.find(p => p.id === targetId && p.alive && !p.departed && p.id !== view.meId);
     if (!c || !target || c.done || !c.remaining) return null;
     if (!c.at) return {action:'corridor', op:'out'};
     if (c.at === target.seat)

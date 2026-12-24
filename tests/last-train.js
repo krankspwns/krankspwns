@@ -153,6 +153,38 @@ function sharedNightTests() {
     assert.equal(r.view(room,b).history.at(-1).outs[0].alignment,'good');
   }
   const go=(room,who,op,extras={})=>r.corridor(room,who,{op,...extras});
+  // A closed door is never a temporarily empty cabin. Walking past it is legal.
+  for (const role of ['saboteur','blocker','inspector']) {
+    const room=patrol(), walker=person(room,role), out=person(room,'passenger');
+    const next=person(room,'guard');
+    room.seatOrder=[walker.id,out.id,next.id,...room.seatOrder.filter(id=>![walker.id,out.id,next.id].includes(id))];
+    r.remove(room,[out.id]);
+    go(room,walker,'out');
+    go(room,walker,'step',{dir:1});
+    const op=role==='blocker'?'mark':'enter';
+    rejected(()=>go(room,walker,op,{targetId:out.id}),409);
+    assert(!room.night.choices[walker.id]);
+    assert(!r.corridorView(room,walker).empty);
+    room.deadline-=250;
+    go(room,walker,'step',{dir:1});
+    go(room,walker,op,{targetId:next.id});
+    assert.equal(room.night.choices[walker.id][role==='inspector'?'targetId':'attackId'],next.id);
+  }
+  for (const op of ['dust','bomb']) {
+    const room=patrol(), [,,,i,b]=room.players;
+    const [walker,other,dir]=op==='dust'?[i,b,-1]:[b,i,1];
+    go(room,other,'out');
+    go(room,walker,'out');
+    go(room,walker,'step',{dir});
+    go(room,walker,'enter',{targetId:other.id});
+    assert(r.corridorView(room,walker).empty);
+    other.alive=false;
+    rejected(()=>go(room,walker,op,{targetId:other.id}),409);
+    assert(!room.night.choices[walker.id]);
+    assert(!room.night.bombs?.[walker.id]);
+    go(room,walker,'exit');
+    assert(!r.corridorView(room,walker).empty);
+  }
   {
     const room=patrol(),[, ,p,i,b,ally]=room.players;
     room.round=2;

@@ -709,7 +709,8 @@ export function carriage(canvas, reduced) {
         g.position.set(x, p.seat * 0.0002, z);
         g.rotation.y = yaw;
         door.position.x = n === index ? -1.82 * opening : 0;
-        const key = [p.seat, p.name, p.alive].join('/');
+        const closed = !p.alive || p.departed;
+        const key = [p.seat, p.name, closed].join('/');
         if (sign.key === key) return;
         sign.key = key;
         sign.material.map?.dispose();
@@ -725,7 +726,15 @@ export function carriage(canvas, reduced) {
           c.fillStyle = '#ffda83';
           c.font = 'bold 90px Georgia';
           c.fillText(String(p.seat).padStart(2, '0'), 256, 99);
-          c.fillStyle = p.alive ? '#fff7dc' : '#918b89';
+          if (closed) {
+            c.strokeStyle = '#ff8876';
+            c.lineWidth = 14;
+            c.beginPath();
+            c.moveTo(64, 36); c.lineTo(128, 100);
+            c.moveTo(128, 36); c.lineTo(64, 100);
+            c.stroke();
+          }
+          c.fillStyle = closed ? '#c0b4af' : '#fff7dc';
           c.font = 'bold 62px sans-serif';
           c.fillText(p.name, 256, 177, 460);
         });

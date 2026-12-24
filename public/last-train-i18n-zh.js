@@ -551,6 +551,7 @@
     'Vote at a cabin door':'在房门前投票', 'Walk to a door to vote':'走到目标门前投票', 'Leave cabin':'离开房间', 'Patrol ended':'巡查结束',
     'Vote here':'投票', 'Go home':'回房', 'Enter & attack':'进入并袭击', 'Leave room':'离开房间', 'Plant bomb':'放置炸弹',
     '‹ Left':'‹ 向左', 'Right ›':'向右 ›', 'Finish your current action first.':'请先完成当前动作。',
+    'Cabin closed':'房间已关闭', 'Cabin closed. Choose another door.':'房间已关闭。请选择另一扇门。',
     'Walk to that door to vote.':'走到目标门前投票。', 'Too late to start a search.':'剩余时间不足以搜索。',
   });
   const patterns = [

@@ -1,5 +1,5 @@
 // Smooth local movement between server-confirmed, role-filtered corridor snapshots.
-import { carriage } from './last-train-carriage.js';
+import { carriage } from './last-train-carriage.js?doors=1';
 
 export function nightWalk({ notebook, send, sfx, syncTeamVoice, finish, move, observe, loopLayout, loopPosition, loopPoint, loopLength }) {
   const canvas = document.createElement('canvas');
@@ -213,11 +213,11 @@ export function nightWalk({ notebook, send, sfx, syncTeamVoice, finish, move, ob
         leave.hidden = true;
         act.hidden = false;
         act.disabled = !stationary() || pending;
-        const canVote = mode === 'support' && !mine() && target().alive && !live.hidden;
+        const canVote = mode === 'support' && !mine() && !closed() && !live.hidden;
         text(act, canVote ? tr('Vote here', '在此投票') : tr('Go home', '回房'));
         text(
           find('small'),
-          live.hidden
+          closed() ? closedLabel() : live.hidden
             ? tr('Hidden · move to reveal', '已隐藏 · 移动后现身', '已隱藏 · 移動後現身')
             : mode === 'support'
               ? tr('Watch for teammates', '留意队友', '留意隊友')
@@ -238,7 +238,11 @@ export function nightWalk({ notebook, send, sfx, syncTeamVoice, finish, move, ob
       );
       return;
     }
-    if (live.empty && inside) {
+    if (closed()) {
+      act.hidden = true;
+      act.disabled = true;
+      text(find('small'), closedLabel());
+    } else if (live.empty && inside) {
       act.hidden = false;
       text(
         act,
@@ -315,6 +319,8 @@ export function nightWalk({ notebook, send, sfx, syncTeamVoice, finish, move, ob
   const num = (p) => String(p.seat).padStart(2, '0');
   const target = () => people[((Math.round(pos) % people.length) + people.length) % people.length];
   const mine = () => target().id === me.id;
+  const closed = () => !target().alive || target().departed;
+  const closedLabel = () => tr('Cabin closed', '房间已关闭', '房間已關閉');
   const stationary = () => pos === goal && !transition && !action;
   const medic = () => mode === 'medic';
   function power() {
@@ -323,7 +329,7 @@ export function nightWalk({ notebook, send, sfx, syncTeamVoice, finish, move, ob
   function blocked() {
     const p = target(),
       last = s.me.used?.last;
-    if (!p.alive) return tr('Empty cabin', '空房');
+    if (closed()) return closedLabel();
     if (mine()) return tr('Your cabin', '你的房间', '你的房間');
     if (['guard', 'post', 'pill'].includes(mode) && last?.round === s.round - 1 && p.id === last.targetId)
       return tr('Visited last night', '昨晚已去过', '昨晚已去過');
@@ -485,7 +491,7 @@ export function nightWalk({ notebook, send, sfx, syncTeamVoice, finish, move, ob
   act.onclick = () => {
     if (passenger()) {
       if (inside) return;
-      if (mode === 'support' && !mine() && target().alive && !live.hidden)
+      if (mode === 'support' && !mine() && !closed() && !live.hidden)
         return post('mark', { targetId: target().id }, () => {
           close();
           finish();
@@ -498,6 +504,7 @@ export function nightWalk({ notebook, send, sfx, syncTeamVoice, finish, move, ob
         sfx.play('door');
       });
     }
+    if (blocked() || !stationary() || busy || pending) return;
     if (live?.empty) {
       const op = mode === 'attack' ? 'bomb' : 'dust';
       return post(op, { targetId: target().id }, () => commitEffect(op));
@@ -506,7 +513,6 @@ export function nightWalk({ notebook, send, sfx, syncTeamVoice, finish, move, ob
       if (!live) return through();
       return post('enter', { targetId: target().id }, through);
     }
-    if (!stationary() || busy || blocked()) return;
     const targetId = target().id;
     action = power();
     started = performance.now();

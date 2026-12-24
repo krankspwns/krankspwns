@@ -577,7 +577,7 @@
       warmedNight=true;
       // Warm the scene modules without constructing another WebGL context.
       import('/mobile/last-train/boarding.js?v=2').catch(()=>{});
-      import('/last-train-night.js?journey=2').catch(()=>{});
+      import('/last-train-night.js?doors=1').catch(()=>{});
       import('/last-train-procession.js').catch(()=>{});
     }
     lobbyModels ??= import('/avatars3d/battle.js').catch(() => { lobbyModels = null; });
@@ -899,7 +899,7 @@
     // The Conductor sees earlier ticket checks; the Porter, Guard and Steward cannot pick last night's traveller again.
     const tickets = new Map(extra.power === 'manifest' ? (state.me.reports || []).filter(r => r.type === 'manifest').map(r => [r.targetId, r]) : []);
     const last = ['post', 'guard', 'pill'].includes(extra.power) && state.me.used?.last?.round === state.round - 1 ? state.me.used.last.targetId : null;
-    for (const p of state.players.filter(p => p.alive && (self || p.id !== state.meId) && (!only || only(p)) && (action !== 'vote' || !state.voteCandidates || state.voteCandidates.includes(p.id)))) {
+    for (const p of state.players.filter(p => p.alive && (extra.power !== 'check' || !p.departed) && (self || p.id !== state.meId) && (!only || only(p)) && (action !== 'vote' || !state.voteCandidates || state.voteCandidates.includes(p.id)))) {
       const c = checked.get(p.id), card = targetCard(p, () => select(p.id), c ? 'checked checked-' + c.alignment : '');
       if (action === 'night' && state.nightRole === 'saboteur' && !extra.power && state.settings.footsteps !== false) { const k = walkNoise(plannedWalker(), p.id); card.append(txt('span', 'noise-tag' + (k ? ' loud' : ''), k ? '👣 Passes ' + k + (k === 1 ? ' door' : ' doors') : '🔇 Silent')); }
       if (c) { card.append(txt('span', 'checked-tag', c.alignment.toUpperCase() + ' · N' + c.round)); card.setAttribute('aria-label', p.name + ', already checked: ' + c.alignment.toUpperCase() + ' on Night ' + c.round); }
@@ -945,13 +945,14 @@
     const target = c.at && state.players.find(p => p.seat === c.at);
     const move = (op, dir) => send('corridor', { op, dir, targetId:target?.id });
     const lead = c.lead === state.meId;
+    const closed = target && (!target.alive || target.departed);
     const disabled = state.paused || !c.remaining;
     return el('div', {class:'lt-door-vote'},
       txt('strong','',target ? 'Door '+c.at+' · '+target.name : 'Walk to a door to vote'),
       !target ? btn(c.remaining ? 'Leave cabin' : 'Patrol ended',()=>move('out'),'gold',disabled) :
-      c.empty ? el('div',{},btn('Leave room',()=>move('exit'),'secondary',disabled),btn('Plant bomb',()=>move('bomb'),'gold',disabled)) :
+      c.empty ? el('div',{},btn('Leave room',()=>move('exit'),'secondary',disabled),closed ? null : btn('Plant bomb',()=>move('bomb'),'gold',disabled)) :
       el('div',{},btn('‹ Left',()=>move('step',-1),'secondary',disabled),
-        btn(lead?'Enter & attack':'Vote here',()=>move(lead?'enter':'mark'),'gold',disabled||!target.alive||target.id===state.meId||c.hidden),
+        btn(closed?'Cabin closed':lead?'Enter & attack':'Vote here',()=>move(lead?'enter':'mark'),'gold',disabled||closed||target.id===state.meId||c.hidden),
         btn('Right ›',()=>move('step',1),'secondary',disabled)),
       target ? btn('Go home',()=>move('return'),'text-button',state.paused) : null,
       !target ? btn('Skip',()=>send('night',{attackId:null}),'text-button',state.paused) : null);
@@ -2212,7 +2213,7 @@
     dismissStrike?.();
     dismissStrike = null;
     if (!strike || strike.alreadySeen) return;
-    import('/last-train-night.js?journey=2')
+    import('/last-train-night.js?doors=1')
       .then(({ replay }) => {
         if (strikeKey === key && state?.corridor?.strike) dismissStrike = replay(state, !motionOK);
       })
@@ -2262,7 +2263,7 @@
     }
     if (walkFailed) return;
     if (!walk) {
-      if (!walkModule) walkModule=import('/last-train-night.js?journey=2').then(module=>{
+      if (!walkModule) walkModule=import('/last-train-night.js?doors=1').then(module=>{
         walkModule=module;
         syncWalk();
       }).catch(()=>{walkFailed=true;});
