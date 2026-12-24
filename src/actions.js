@@ -57,7 +57,8 @@ function act(action, extra = {}) {
   if (['place', 'move', 'unplace', 'ready', 'deal'].includes(action)) keyboardPick = null;
   err = '';
   if (action === 'ready') SND.play(extra.ready ? 'ready' : 'unready'); else if (ACT_SOUND[action]) SND.play(ACT_SOUND[action]);
-  const next = st && predict(action, extra);
+  const standaloneThrow = action === 'throw' && !pending;
+  const next = action !== 'throw' && st && predict(action, extra);
   // Ready sends the final layout in place of unsent setup moves. An
   // in-flight request still completes first, with normal retry/recovery.
   let batch = null;
@@ -98,8 +99,12 @@ function act(action, extra = {}) {
         } catch (e) { if (session === mine && e.status === 404) return dropSession(/not in this room/i.test(e.message) ? 'You were removed from the room by the host' : 'Room no longer available'); }
         if (session !== mine) return;
       }
+      // A gift receipt normally changes only inventory, chat and the gift log.
+      // Preserve live canvases, but never skip a concurrent move or error.
+      const giftOnly = standaloneThrow && st && j && !j.error && !err && renderSig(st) === renderSig(j);
       if (j && !j.error) adopt(j);
-      if (!dragging) render();
+      if (giftOnly) { renderShop(); syncEmoteUi(); }
+      else if (!dragging) render();
       hideBusy();
     });
   return queue;

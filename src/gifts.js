@@ -66,13 +66,17 @@ function runGiftQ() {
   if (giftRun || !giftQ.length) return;
   const g = giftQ.shift(); giftRun = true;
   const all = g.to === 'all' && !!st, others = all ? st.players.filter((p) => p.id !== g.from).map((p) => p.id) : [];
-  const mini = giftIsMini(g), atMe = !!st && g.from !== st.meId && (g.to === st.meId || (all && others.includes(st.meId))), lead = atMe ? 600 : 0;
+  const mini = giftIsMini(g), atMe = !!st && g.from !== st.meId && (g.to === st.meId || (all && others.includes(st.meId)));
   giftBanner(g);
   let ms;
   if (all && g.from === st.meId && others.length) {   // I threw at everyone: one throw flies to each of them, one after another
-    others.forEach((id, i) => setTimeout(() => playGiftMini({ ...g, to: id }), i * 140)); ms = 1900 + (others.length - 1) * 140;
+    others.forEach((id, i) => setTimeout(() => playGiftMini({ ...g, to: id, volley: true }), i * 140)); ms = 1900 + (others.length - 1) * 140;
   } else if (atMe) {   // aimed at me (alone or with everyone): it flies from the thrower's avatar onto mine, then the full show
-    playGiftMini({ ...g, to: st.meId }); setTimeout(() => playGift(g), lead); ms = lead + (GIFT_MS[g.item] || 3000);
+    const room = st.code;
+    const show = () => { if (st?.code === room) playGift(g); };
+    const lead = playGiftMini({ ...g, to: st.meId }, show);
+    if (!lead) show();
+    ms = (lead || 0) + (GIFT_MS[g.item] || 3000);
   } else if (mini) { playGiftMini(g); ms = 1900; }
   else { playGift(g); ms = GIFT_MS[g.item] || 3000; }
   setTimeout(() => { giftRun = false; runGiftQ(); }, ms + (giftQ.length ? 250 : 0));
@@ -82,34 +86,43 @@ function runGiftQ() {
 const giftIsMini = (g) => !!st && g.to !== 'all' && g.to !== st.meId;
 function giftAnchor(pid, anyWhere = false) {
   if (!/^[\w-]+$/.test(String(pid))) return null;
+  // The local model is offset from its tiny footer slot. Use the displayed
+  // canvas (or its portrait while loading), never the slot or a prediction icon.
+  const id = '[data-pid="' + pid + '"]';
+  const figure = document.querySelector(`.arena .tile${id} :is(.arwho,.arhfoot) > .arfigure, .final :is(.pd,.hrow)${id} .arfigure`);
+  if (figure) return figure.querySelector(figure.classList.contains('standing') ? 'canvas' : '.av') || figure;
+  const portraits = document.querySelectorAll(`.tile${id} .tname .av, .tile${id} :is(.arwho,.arhfoot) > .av, :is(.who,.seat,.prow,.pd,.rsp,.hrow)${id} .av`);
   let off = null;
-  for (const sel of [`.tile[data-pid="${pid}"] .tname .av`, `.who[data-pid="${pid}"] .av`, `.seat[data-pid="${pid}"] .av`, `.prow[data-pid="${pid}"] .av`, `.pd[data-pid="${pid}"] .av`, `.rsp[data-pid="${pid}"] .av`, `.hrow[data-pid="${pid}"] .av`]) {
-    for (const n of document.querySelectorAll(sel)) {
-      const r = n.getBoundingClientRect();
-      if (!r.width) continue;
-      if (r.bottom > 0 && r.top < window.innerHeight) return n;
-      off = off || n;
-    }
+  for (const n of portraits) {
+    const r = n.getBoundingClientRect();
+    if (!r.width || !r.height) continue;
+    if (r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth) return n;
+    off ||= n;
   }
   return anyWhere ? off : null;
 }
-function playGiftMini(g) {
+function playGiftMini(g, onImpact) {
   const art = GIFT_ART[g.item] || GIFT_ART.tomato, kind = art[1], color = art[2] || '#fff';
   const W = window.innerWidth, H = window.innerHeight, rnd = (a, b) => a + Math.random() * (b - a), pick = (a) => a[Math.floor(Math.random() * a.length)];
-  const mineThrow = g.from === st.meId;
+  if (!st) return;
+  const room = st.code, mineThrow = g.from === st.meId;
   const toName = (st.players.find((q) => q.id === g.to) || {}).name || '';
-  // where the target is right now (it is looked up every frame, so a layout change mid-flight cannot make the throw miss);
-  // a player scrolled off the screen is aimed at on the nearest edge, with their name shown
+  let target = giftAnchor(g.to, true);
+  if (!target) return; // no seat for a spectator or a departed player
   const tgt = () => {
-    const n = giftAnchor(g.to, true);
-    if (!n) return { x: W / 2, y: H * 0.3, n: null, edge: '' };
-    const r = n.getBoundingClientRect();
-    let x = r.left + r.width / 2, y = r.top + r.height / 2, edge = '';
-    if (y < 40) { y = 40; edge = '▲'; } else if (y > H - 40) { y = H - 40; edge = '▼'; }
-    return { x: Math.min(W - 26, Math.max(26, x)), y, n, edge };
+    if (!target.isConnected || (target.matches('.av') && target.parentElement.classList.contains('standing'))) {
+      target = giftAnchor(g.to, true);
+    }
+    if (!target) return null;
+    const r = target.getBoundingClientRect();
+    const x = r.left + r.width / 2, y = r.top + r.height / 2;
+    if (!(r.width && r.height)) return null;
+    const edge = y < 0 ? '▲' : y > innerHeight ? '▼' : x < 0 ? '◀' : x > innerWidth ? '▶' : '';
+    return { x: Math.min(innerWidth - 18, Math.max(18, x)), y: Math.min(innerHeight - 18, Math.max(18, y)), n: target, edge };
   };
-  const fEl = mineThrow ? document.getElementById('giftFab') : giftAnchor(g.from);
   let T = tgt();
+  if (!T) return;
+  const fEl = giftAnchor(g.from) || (mineThrow && document.getElementById('giftFab'));
   const [x0, y0] = (() => { if (fEl) { const r = fEl.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; } return mineThrow ? [W - 44, H - 70] : [T.x < W / 2 ? W + 30 : -30, T.y + 90]; })();
   let x1 = T.x, y1 = T.y;
   const impactSnd = kind === 'boom' ? 'boom' : kind === 'petals' || kind === 'kiss' || kind === 'disco' ? 'chime' : kind === 'splat' || kind === 'splash' ? 'splat' : kind === 'zap' ? 'thunder' : kind === 'ghost' ? 'whoosh' : 'pop';
@@ -117,16 +130,19 @@ function playGiftMini(g) {
   const dist = Math.hypot(x1 - x0, y1 - y0), dur = Math.round(Math.min(760, Math.max(440, dist * 0.9)));
   const hit = (n) => {   // the target flinches
     if (!n) return;
-    const tile = n.closest('.tile, .who, .seat, .prow') || n;
-    try { tile.animate([{ transform: 'none' }, { transform: 'translateX(-5px) rotate(-1.5deg)' }, { transform: 'translateX(5px) rotate(1.5deg)' }, { transform: 'translateX(-3px)' }, { transform: 'none' }], { duration: 420 }); } catch {}
-    n.classList.add('hop'); setTimeout(() => n.classList.remove('hop'), 720);
+    // Preserve the seat's tilt and the hand's layout while the character recoils.
+    const figure = n.closest('.arfigure');
+    const hitNode = figure || n.closest('.tile, .who, .seat, .prow') || n;
+    try { hitNode.animate([{ translate: '0 0' }, { translate: '-4px 2px' }, { translate: '4px -2px' }, { translate: '-2px 0' }, { translate: '0 0' }], { duration: 320 }); } catch {}
+    if (!figure) { n.classList.add('hop'); setTimeout(() => n.classList.remove('hop'), 720); }
   };
-  if (ui.calm) { setTimeout(() => { SND.play(impactSnd); hit(T.n); }, dur); return; }
+  if (ui.calm) { setTimeout(() => { if (st?.code === room) { SND.play(impactSnd); hit(T.n); onImpact?.(); } }, dur); return dur; }
   const fx = el('div', { class: 'giftfx' }); document.body.append(fx);
   const anim = (n, frames, opt) => { try { return n.animate(frames, opt); } catch { return null; } };
   const box = (css, html = '') => { const d = el('i', { class: 'giftbit' }); d.style.cssText = 'position:fixed;left:0;top:0;pointer-events:none;' + css; if (html) d.innerHTML = html; fx.append(d); return d; };
   // little particles that fly out and fall
   const spray = (n, o = {}) => { const { cols = [color], spd = [60, 150], life = [500, 900], size = [4, 8], g: grav = 140, round = true, rect = false } = o;
+    if (g.volley) n = Math.min(5, n);
     for (let i = 0; i < n; i++) { const a = rnd(0, Math.PI * 2), v = rnd(spd[0], spd[1]), L = rnd(life[0], life[1]), sz = rnd(size[0], size[1]);
       const d = box(`width:${rect ? sz * 1.6 : sz}px;height:${sz}px;background:${pick(cols)};border-radius:${round ? '50%' : '2px'}`);
       const dx = Math.cos(a) * v, dy = Math.sin(a) * v;
@@ -136,7 +152,7 @@ function playGiftMini(g) {
     anim(d, [{ transform: `translate(${x1}px,${y1}px) scale(.2)`, opacity: 1 }, { transform: `translate(${x1}px,${y1}px) scale(1.15)`, opacity: 1, offset: .22 }, { transform: `translate(${x1}px,${y1 + 6}px) scale(1)`, opacity: 1, offset: .75 }, { transform: `translate(${x1}px,${y1 + 14}px) scale(.95)`, opacity: 0 }], { duration: stay, fill: 'forwards' }); };
   const impact = () => {
     SND.play(impactSnd); hit(T.n);
-    if (T.edge) { const lb = box('padding:3px 10px;border-radius:99px;background:rgba(20,26,48,.92);border:1px solid rgba(255,255,255,.35);color:#fff;font:700 12px system-ui;white-space:nowrap', `${toName} ${T.edge}`); anim(lb, [{ transform: `translate(${x1 - 30}px,${y1 + (T.edge === '▲' ? 26 : -40)}px)`, opacity: 0 }, { transform: `translate(${x1 - 30}px,${y1 + (T.edge === '▲' ? 26 : -40)}px)`, opacity: 1, offset: .15 }, { transform: `translate(${x1 - 30}px,${y1 + (T.edge === '▲' ? 26 : -40)}px)`, opacity: 1, offset: .8 }, { transform: `translate(${x1 - 30}px,${y1 + (T.edge === '▲' ? 26 : -40)}px)`, opacity: 0 }], { duration: 1500, fill: 'forwards' }); }
+    if (T.edge) { const lb = box('padding:3px 10px;border-radius:99px;background:rgba(20,26,48,.92);border:1px solid rgba(255,255,255,.35);color:#fff;font:700 12px system-ui;white-space:nowrap'); lb.textContent = `${toName} ${T.edge}`; anim(lb, [{ transform: `translate(${x1 - 30}px,${y1 + (T.edge === '▲' ? 26 : -40)}px)`, opacity: 0 }, { transform: `translate(${x1 - 30}px,${y1 + (T.edge === '▲' ? 26 : -40)}px)`, opacity: 1, offset: .15 }, { transform: `translate(${x1 - 30}px,${y1 + (T.edge === '▲' ? 26 : -40)}px)`, opacity: 1, offset: .8 }, { transform: `translate(${x1 - 30}px,${y1 + (T.edge === '▲' ? 26 : -40)}px)`, opacity: 0 }], { duration: 1500, fill: 'forwards' }); }
     if (kind === 'splat') { blob(color); spray(7, { cols: [color], spd: [50, 110], size: [3, 7], g: 120 }); }
     else if (kind === 'petals') { spray(9, { cols: ['#ff4d6d', '#ff8fb8', '#ffc2d4'], spd: [30, 80], life: [900, 1400], size: [5, 9], g: 90, round: false }); const h = box('font-size:22px;line-height:1', '❤️'); anim(h, [{ transform: `translate(${x1 - 11}px,${y1 - 11}px) scale(.3)`, opacity: 1 }, { transform: `translate(${x1 - 11}px,${y1 - 46}px) scale(1.1)`, opacity: 0 }], { duration: 1000, easing: 'ease-out', fill: 'forwards' }); }
     else if (kind === 'confetti') spray(16, { cols: ['#ffd23f', '#ff5a8a', '#4fc3ff', '#7be08f', '#b77bff'], spd: [70, 170], life: [800, 1300], size: [4, 7], g: 160, rect: true, round: false });
@@ -151,21 +167,31 @@ function playGiftMini(g) {
     else if (kind === 'cash') spray(14, { cols: ['#3fbf6a', '#8fe3a6', '#ffcf40'], spd: [60, 150], life: [900, 1400], size: [5, 8], g: 180, rect: true, round: false });
     else spray(8, {});
   };
-  const proj = giftEl(g.item, 34); proj.style.cssText += ';position:fixed;left:0;top:0;pointer-events:none;will-change:transform;filter:drop-shadow(0 4px 6px rgba(0,0,0,.45))';
+  const proj = giftEl(g.item, 34); proj.style.cssText += ';position:fixed;left:0;top:0;pointer-events:none;will-change:transform';
   fx.append(proj);
-  const arc = -Math.min(110, dist * 0.3), start = performance.now();
-  let lastTrail = -1;
+  // Keep the top of a cross-table toss inside the screen.
+  const arc = -Math.min(110, dist * 0.3, Math.max(0, (y0 + y1) / 2 - 24)), start = performance.now();
+  // Recheck geometry during motion and at impact. The common path only
+  // updates a composited transform, even with several simultaneous throws.
+  let measured = start, lastTrail = -1;
+  const trailCount = g.volley ? 2 : 5;
   const step = (now) => {
-    const k = Math.min(1, (now - start) / dur), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;   // eases in and out
-    T = tgt(); x1 = T.x; y1 = T.y;   // follows the target
+    const k = Math.max(0, Math.min(1, (now - start) / dur)), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;   // eases in and out
+    if (!st || st.code !== room) return fx.remove();
+    if (k === 1 || now - measured >= 90 || !target.isConnected) {
+      T = tgt();
+      if (!T) return fx.remove();
+      x1 = T.x; y1 = T.y; measured = now;
+    }
     const x = x0 + (x1 - x0) * e, y = y0 + (y1 - y0) * e + arc * 4 * e * (1 - e);
     proj.style.transform = `translate(${x - 17}px,${y - 17}px) scale(${(0.55 + 0.55 * Math.sin(Math.PI * Math.min(1, k * 1.1))).toFixed(2)}) rotate(${(k * 380).toFixed(0)}deg)`;
-    const tb = Math.floor(k * 6);
-    if (tb !== lastTrail && tb < 6) { lastTrail = tb; const d = box(`width:7px;height:7px;margin:-3px 0 0 -3px;border-radius:50%;background:${color};opacity:.5`); anim(d, [{ transform: `translate(${x}px,${y}px) scale(1)`, opacity: .5 }, { transform: `translate(${x}px,${y}px) scale(.2)`, opacity: 0 }], { duration: 320, fill: 'forwards' }); }
+    const tb = Math.floor(k * trailCount);
+    if (tb !== lastTrail && tb < trailCount) { lastTrail = tb; const d = box(`width:7px;height:7px;margin:-3px 0 0 -3px;border-radius:50%;background:${color};opacity:.5`); anim(d, [{ transform: `translate(${x}px,${y}px) scale(1)`, opacity: .5 }, { transform: `translate(${x}px,${y}px) scale(.2)`, opacity: 0 }], { duration: 320, fill: 'forwards' }); }
     if (k < 1) requestAnimationFrame(step);
-    else { proj.remove(); impact(); setTimeout(() => fx.remove(), 1800); }
+    else { proj.remove(); impact(); onImpact?.(); setTimeout(() => fx.remove(), 1800); }
   };
   requestAnimationFrame(step);
+  return dur;
 }
 function playGift(g) {
   if (!st) return;
@@ -185,6 +211,8 @@ function playGift(g) {
   let deadline = Date.now() + 3600; const keepFor = (ms) => { deadline = Math.max(deadline, Date.now() + ms); };
   const tx = toMe ? W / 2 : W * rnd(0.3, 0.7), ty = toMe ? H * 0.42 : H * rnd(0.3, 0.5);
 
+  // Limit full-screen fill cost on high-density phones while 3D is active.
+  const giftDpr = Math.min(devicePixelRatio || 1, 2, Math.max(1, Math.sqrt(750000 / (W * H))));
   // --- toolkit ---
   const node = (css, cls = 'giftbit', html = '') => { const d = el('i', { class: cls }); d.style.cssText = css; if (html) d.innerHTML = html; fx.append(d); return d; };
   // a particle thrown from (x,y) that arcs and falls
@@ -439,7 +467,7 @@ function playGift(g) {
     });
     keepFor(LAND + FUSE + 3800);
   } else if (kind === 'splash') {   // a water balloon: it swells and wobbles, bursts, a wave crashes down and the screen is left beaded with water
-    const cv = document.createElement('canvas'), dpr = Math.min(2, devicePixelRatio || 1); cv.width = W * dpr; cv.height = H * dpr; cv.style.cssText = `position:fixed;left:0;top:0;width:${W}px;height:${H}px;pointer-events:none`; fx.append(cv);
+    const cv = document.createElement('canvas'), dpr = giftDpr; cv.width = W * dpr; cv.height = H * dpr; cv.style.cssText = `position:fixed;left:0;top:0;width:${W}px;height:${H}px;pointer-events:none`; fx.append(cv);
     const g = cv.getContext('2d'); g.scale(dpr, dpr);
     const T0 = performance.now(), DUR = 3300, FLY = 560, SWELL = 420, POP = FLY + SWELL, sc = toMe ? 1 : 0.45;
     const cx = toMe ? W / 2 : tx, cy = toMe ? H * 0.45 : ty, R0 = 34, R1 = toMe ? Math.min(W, H) * 0.34 : 70;
@@ -498,7 +526,7 @@ function playGift(g) {
     requestAnimationFrame(frame);
     keepFor(DUR + 200);
   } else if (kind === 'kiss') {   // a romantic moment: pink haze, glossy lips pucker and blow a kiss, prints stamped around, a big heart bursts into a shower of hearts
-    const cv = document.createElement('canvas'), dpr = Math.min(2, devicePixelRatio || 1); cv.width = W * dpr; cv.height = H * dpr; cv.style.cssText = `position:fixed;left:0;top:0;width:${W}px;height:${H}px;pointer-events:none`; fx.append(cv);
+    const cv = document.createElement('canvas'), dpr = giftDpr; cv.width = W * dpr; cv.height = H * dpr; cv.style.cssText = `position:fixed;left:0;top:0;width:${W}px;height:${H}px;pointer-events:none`; fx.append(cv);
     const g = cv.getContext('2d'); g.scale(dpr, dpr);
     const T0 = performance.now(), DUR = 3400, cx = toMe ? W / 2 : tx, cy = toMe ? H * .42 : ty, S = toMe ? Math.min(W, H) * .5 : 120;
     const bokeh = Array.from({ length: toMe ? 26 : 8 }, () => ({ x: toMe ? rnd(0, W) : cx + rnd(-120, 120), y: toMe ? rnd(0, H) : cy + rnd(-90, 90), r: rnd(8, 26) * (toMe ? 1 : .6), v: rnd(10, 30), ph: rnd(0, 6.28) }));
@@ -545,7 +573,7 @@ function playGift(g) {
     requestAnimationFrame(frame);
     keepFor(DUR + 200);
   } else if (kind === 'ghost') {   // a haunting: moonlit dark, fog rolls in, the lights flicker, a ghost drifts in, stares, then rushes the screen: BOO! and leaves frosty handprints
-    const cv = document.createElement('canvas'), dpr = Math.min(2, devicePixelRatio || 1); cv.width = W * dpr; cv.height = H * dpr; cv.style.cssText = `position:fixed;left:0;top:0;width:${W}px;height:${H}px;pointer-events:none`; fx.append(cv);
+    const cv = document.createElement('canvas'), dpr = giftDpr; cv.width = W * dpr; cv.height = H * dpr; cv.style.cssText = `position:fixed;left:0;top:0;width:${W}px;height:${H}px;pointer-events:none`; fx.append(cv);
     const g = cv.getContext('2d'); g.scale(dpr, dpr);
     const T0 = performance.now(), DUR = 3700, LUNGE = 2150, cx = toMe ? W / 2 : tx, cy = toMe ? H * 0.46 : ty, S = toMe ? Math.min(W, H) * 0.34 : 64;
     const fog = Array.from({ length: toMe ? 22 : 9 }, () => ({ x: toMe ? rnd(-100, W + 100) : cx + rnd(-130, 130), y: toMe ? rnd(H * 0.62, H * 1.05) : cy + rnd(10, 60), r: rnd(90, 210) * (toMe ? 1 : 0.45), v: rnd(-26, 26), ph: rnd(0, 6.28) }));
@@ -622,7 +650,7 @@ function playGift(g) {
     requestAnimationFrame(frame);
     keepFor(DUR + 200);
   } else if (kind === 'zap') {   // a storm: the sky darkens, rain sweeps in, clouds roll and flicker, then a huge bolt cracks down
-    const cv = document.createElement('canvas'), dpr = Math.min(2, devicePixelRatio || 1); cv.width = W * dpr; cv.height = H * dpr; cv.style.cssText = `position:fixed;left:0;top:0;width:${W}px;height:${H}px;pointer-events:none`; fx.append(cv);
+    const cv = document.createElement('canvas'), dpr = giftDpr; cv.width = W * dpr; cv.height = H * dpr; cv.style.cssText = `position:fixed;left:0;top:0;width:${W}px;height:${H}px;pointer-events:none`; fx.append(cv);
     const g = cv.getContext('2d'); g.scale(dpr, dpr);
     const T0 = performance.now(), DUR = 3200, hitAt = 1250, hx = tx, hy = toMe ? H * 0.8 : ty;   // aimed at you it splits the whole screen
     const drops = Array.from({ length: 160 }, () => ({ x: rnd(-W * 0.3, W * 1.1), y: rnd(-H, H), v: rnd(900, 1500), l: rnd(14, 30) }));
@@ -681,7 +709,7 @@ function playGift(g) {
     requestAnimationFrame(frame);
     keepFor(DUR + 200);
   } else if (kind === 'disco') {   // the club opens: lights drop, a mirrored ball lowers on its chain and spins, beams sweep, light spots race across everything, the floor lights up to the beat
-    const cv = document.createElement('canvas'), dpr = Math.min(2, devicePixelRatio || 1); cv.width = W * dpr; cv.height = H * dpr; cv.style.cssText = `position:fixed;left:0;top:0;width:${W}px;height:${H}px;pointer-events:none`; fx.append(cv);
+    const cv = document.createElement('canvas'), dpr = giftDpr; cv.width = W * dpr; cv.height = H * dpr; cv.style.cssText = `position:fixed;left:0;top:0;width:${W}px;height:${H}px;pointer-events:none`; fx.append(cv);
     const g = cv.getContext('2d'); g.scale(dpr, dpr);
     const T0 = performance.now(), DUR = 4400, BEAT = 470, R = toMe ? Math.min(W, H) * 0.13 : 30, bx = toMe ? W / 2 : tx, by = toMe ? H * 0.24 : Math.max(60, ty - 95);
     const COLS = [[255, 70, 200], [80, 220, 255], [255, 215, 80], [150, 255, 140], [180, 120, 255]];
@@ -743,7 +771,7 @@ function playGift(g) {
     requestAnimationFrame(frame);
     keepFor(DUR + 200);
   } else if (kind === 'cash') {   // jackpot: money guns fire banknotes from the bottom corners, coins rain and bounce, a giant gold coin spins
-    const cv = document.createElement('canvas'), dpr = Math.min(2, devicePixelRatio || 1); cv.width = W * dpr; cv.height = H * dpr; cv.style.cssText = `position:fixed;left:0;top:0;width:${W}px;height:${H}px;pointer-events:none`; fx.append(cv);
+    const cv = document.createElement('canvas'), dpr = giftDpr; cv.width = W * dpr; cv.height = H * dpr; cv.style.cssText = `position:fixed;left:0;top:0;width:${W}px;height:${H}px;pointer-events:none`; fx.append(cv);
     const g = cv.getContext('2d'); g.scale(dpr, dpr);
     const T0 = performance.now(), DUR = 4100, bills = [], coins = [], floor = H - 14, sc = toMe ? 1 : 0.75;
     const gun = (side, n, d0) => { for (let i = 0; i < n; i++) later(d0 + i * 45, () => { const x0 = side < 0 ? -10 : W + 10, a = side < 0 ? rnd(-1.45, -0.75) : Math.PI - rnd(-1.45, -0.75), v = rnd(700, 1250) * (toMe ? 1 : 0.8), z = rnd(0.55, 1.35); bills.push({ x: x0, y: H * 0.92, vx: Math.cos(a) * v, vy: Math.sin(a) * v, rot: rnd(0, 6.28), vr: rnd(-6, 6), flip: rnd(0, 6.28), vf: rnd(5, 11), sway: rnd(0, 6.28), z, born: performance.now() }); if (i % 6 === 0) SND.play('whoosh'); }); };
