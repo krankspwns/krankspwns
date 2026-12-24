@@ -234,14 +234,25 @@ test('animated table on a landscape phone fills the screen with its controls ins
   await page.getByRole('button', { name: 'Stay', exact: true }).click();
   await expect(page.getByRole('alertdialog')).toHaveCount(0);
   await expect(arena).toBeVisible();
-  // your own cards sit in the middle of the table
-  // the table can redraw while settling: wait until the hand is showing before measuring it
+  // A bot flip can replace the table between visibility and boundingBox().
+  // Wait for one attached frame with all three controls, then check its layout.
   await expect(arena.locator('.arhand')).toBeVisible();
-  const hand = await arena.locator('.arhand').boundingBox();
-  expect(Math.abs(hand.x + hand.width / 2 - (box.x + box.width / 2))).toBeLessThan(12);
-  // the row pill is no taller than the row numbers beside it
-  const pill = await arena.locator('.arbar .arrule').boundingBox(), dot = await arena.locator('.arbar .sdot').first().boundingBox();
-  expect(pill.height).toBeLessThanOrEqual(dot.height + 1);
+  const layout = await page.waitForFunction(() => {
+    const table = document.querySelector('.stage.arland .arena.docked');
+    const hand = table?.querySelector('.arhand')?.getBoundingClientRect();
+    const pill = table?.querySelector('.arbar .arrule')?.getBoundingClientRect();
+    const dot = table?.querySelector('.arbar .sdot')?.getBoundingClientRect();
+    if (!hand?.width || !hand.height || !pill?.height || !dot?.height) return;
+    const bounds = table.getBoundingClientRect();
+    return {
+      centerOffset: Math.abs(hand.x + hand.width / 2 - (bounds.x + bounds.width / 2)),
+      pillHeight: pill.height, dotHeight: dot.height,
+    };
+  }, null, { timeout: 15000 });
+  const { centerOffset, pillHeight, dotHeight } = await layout.jsonValue();
+  await layout.dispose();
+  expect(centerOffset).toBeLessThan(12);
+  expect(pillHeight).toBeLessThanOrEqual(dotHeight + 1);
   await arena.locator('.arbar .arrule').click();
   const dlg = page.getByRole('dialog', { name: 'Row 1' });
   await expect(dlg).toBeVisible();

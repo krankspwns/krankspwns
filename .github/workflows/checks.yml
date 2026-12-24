@@ -42,8 +42,8 @@ jobs:
           CHROMIUM_CHANNEL: chrome
           SHARD: ${{ matrix.shard }}
         run: |
-          journey='last-train'
-          multiplayer='grand-con|heist'
+          journey='last-train|practice-bots'
+          multiplayer='grand-con|heist|room-switch'
           cards='arena|attack-[^/]+|game|bridge-[^/]+'
           scenes='last-train-[^/]+|heist-graphics'
           case "$SHARD" in
