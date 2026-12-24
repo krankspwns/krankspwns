@@ -16,12 +16,16 @@ async function run(){
       for(const password of ['123','12345678901','    '])
         assert.equal((await post('create',{name:'Bob',privateRoom:true,password})).s,400);
       const password=game==='game'?'1234':'1234567890';
-      const {j:host,s}=await post('create',{name:'Bob',privateRoom:true,password});
+      const {j:host,s}=await post('create',{name:'Bob',privateRoom:true,password,avatar:'unicorn'});
       assert.equal(s,200);
       const code=host.code;
       assert(!JSON.stringify(host).includes(password));
       assert.equal(host.lock,undefined);
-      const {j:open}=await post('create',{name:'Pat'});
+      const {j:open}=await post('create',{name:'Pat',avatar:'samurai'});
+      if(game==='last-train'){
+        assert.equal(host.players[0].look.av,'unicorn');
+        assert.ok(require('../lib/catalog').AVATARS.includes(open.players[0].look.av));
+      }
       const summary=(state,count,locked)=>{
         const p=state.players.find(p=>p.id===state.hostId);
         return {code:state.code,count,locked,host:{name:p.name,av:p.look?.av || p.avatar,acc:p.look?.acc || p.acc || ''}};
@@ -29,7 +33,8 @@ async function run(){
       assert.deepEqual(await list(),[summary(open,1,false),summary(host,1,true)]);
       for(const guess of [undefined,'incorrect'])assert.equal((await post('join',{code,name:'Rider',password:guess})).s,403);
       assert.equal((await post('join',{code,name:'Rider',password,quick:true})).s,409);
-      const rider=await post('join',{code,name:'Rider',password});
+      const rider=await post('join',{code,name:'Rider',password,avatar:'penguin'});
+      if(game==='last-train')assert.equal(rider.j.players.find(p=>p.id===rider.j.meId).look.av,'penguin');
       assert.equal(rider.s,200);
       assert.equal((await post('advertise',{code,pid:rider.j.meId,tok:rider.j.tok})).s,403);
       assert.equal((await post('advertise',{code,pid:host.meId,tok:host.tok})).s,200);

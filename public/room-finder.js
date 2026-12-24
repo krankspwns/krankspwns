@@ -260,13 +260,51 @@
     return account ? Array.from(account.nick || 'Player').slice(0,train?10:12).join('').trim() : guest;
   }
   let guest;
-  function identity(getName,setName,maxLength){
-    guest={getName,setName,maxLength};
+  function animalPicker(current,select){
+    const {d}=modal(tr('Choose your animal','选择你的动物','選擇你的動物'));
+    d.classList.add('rd-animals');
+    const grid=node('div','rd-animal-grid');
+    for(const key of AvatarArt.free){
+      const pick=button('rd-animal',Platform.avatar(key,'','',48),()=>{
+        d.close();
+        select(key);
+      });
+      pick.setAttribute('aria-label',key);
+      pick.setAttribute('aria-pressed',String(key===current));
+      grid.append(pick);
+    }
+    d.append(grid);
+    d.showModal();
+    grid.querySelector('[aria-pressed=true]')?.focus();
+  }
+  function identity(getName,setName,maxLength,portrait){
+    guest={getName,setName,maxLength,portrait};
     return profileControl();
   }
   function profileControl(){
     const account=Platform.account();
-    if(!account)return node('span','rd-guest');
+    if(!account){
+      if(!guest.portrait)return node('span','rd-guest');
+      const control=button('rd-guest avedit',Platform.avatar(guest.portrait.key,'','',46),()=>{
+        animalPicker(guest.portrait.key,key=>{
+          guest.portrait.select(key);
+          const current=document.querySelector('.landing .rd-guest.avedit');
+          if(current){
+            const next=profileControl();
+            current.replaceWith(next);
+            next.focus({preventScroll:true});
+          }
+        });
+      });
+      control.dataset.avatar=guest.portrait.key;
+      control.setAttribute('aria-label',tr('Change avatar','更换头像','更換頭像'));
+      control.setAttribute('aria-haspopup','dialog');
+      const badge=node('span','avbadge');
+      badge.setAttribute('aria-hidden','true');
+      badge.innerHTML='<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">'+icons.refresh+'</svg>';
+      control.append(badge);
+      return control;
+    }
     const profile=button('rd-profile','',()=>Platform.openProfile());
     profile.dataset.noTr='';
     const eq=account.eq || {};

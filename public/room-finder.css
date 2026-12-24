@@ -147,7 +147,23 @@ dialog.rd-dialog button.rd-main {min-height:43px;font-size:18px}
 }
 
 /* Signed-in players can open their profile from the directory. */
-.rd-guest,.rd-player:has(>.rd-guest:only-child){display:none}
+.rd-guest:empty {display:none}
+.rd-player button.rd-guest.avedit {
+  position:relative;display:grid;place-items:center;flex:none;width:46px;height:46px;
+  min-height:0;padding:0;margin:0;border:0;border-radius:50%;background:none;box-shadow:none
+}
+.rd-guest .avbadge {
+  display:grid;place-items:center;position:absolute;right:-10px;bottom:-10px;
+  width:24px;height:24px;border:2px solid #1b2038;border-radius:50%;background:#e4bd72;color:#211706
+}
+dialog.rd-animals {width:min(692px,100vw - var(--screen-left) - var(--screen-right) - 24px)}
+.rd-animal-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(56px,1fr));gap:8px;flex:none}
+dialog.rd-animals .rd-animal {
+  width:56px;height:56px;justify-self:center;padding:2px;border-radius:50%;
+  border:2px solid transparent;background:none;box-shadow:none
+}
+dialog.rd-animals .rd-animal[aria-pressed=true] {border-color:#ffe09b;background:#e4bd7233}
+dialog.rd-animals .rd-animal:focus-visible {outline:2px solid #ffe09b;outline-offset:1px}
 .landing :is(.namerow,.entrance,.rd-player) button.rd-profile {
   display:flex;align-items:center;gap:10px;flex:1;min-width:0;min-height:44px;
   margin:0;padding:4px 10px;border:1px solid #ffffff21;border-radius:12px;

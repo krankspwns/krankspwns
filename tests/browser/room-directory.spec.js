@@ -15,11 +15,21 @@ for (const train of [false,true]) test((train?'Last Train':'Crown Clash')+' room
   await page.setViewportSize({width:844,height:390});
   await open();
   await page.screenshot({path:info.outputPath('landing.png')});
-  if(!train){
+  {
     const avatar=await page.locator('.rd-player .avedit').boundingBox();
     const codeBtn=await page.locator('.rd-bycode').boundingBox();
     expect(codeBtn.x-avatar.x-avatar.width).toBeGreaterThanOrEqual(0);
     expect(codeBtn.x-avatar.x-avatar.width).toBeLessThanOrEqual(14);
+  }
+  if(train){
+    const picker=page.getByRole('button',{name:'Change avatar',exact:true});
+    await picker.click();
+    await expect(page.locator('.rd-animal')).toHaveCount(20);
+    await page.screenshot({path:info.outputPath('animals.png')});
+    await page.getByRole('button',{name:'unicorn',exact:true}).click();
+    await expect(picker).toHaveAttribute('data-avatar','unicorn');
+    await open();
+    await expect(picker).toHaveAttribute('data-avatar','unicorn');
   }
   await expect(page.locator('.rd-directory')).toBeVisible();
   await expect(page.locator('.rd-lock')).toHaveCount(0);
@@ -67,6 +77,7 @@ for (const train of [false,true]) test((train?'Last Train':'Crown Clash')+' room
   await expect(row).toContainText('1 / 12');
   await expect(row.locator('.rd-details strong')).toHaveText('Host');
   await expect(row.locator('.standing canvas')).toBeVisible();
+  if(train)await expect(row.locator('.rd-figure')).toHaveAttribute('data-model','unicorn');
   await row.click();
   const prompt=page.locator('dialog.rd-combined[open]');
   await expect(prompt.locator(name)).toBeVisible();
@@ -151,6 +162,7 @@ for (const train of [false,true]) test((train?'Last Train':'Crown Clash')+' uses
   await page.goto(url);
   const profile=page.locator('.rd-profile');
   await expect(profile.locator('strong')).toHaveText('Player');
+  if(train)await expect(page.locator('.rd-player .avedit')).toHaveCount(0);
   await expect(page.locator(input)).toHaveCount(0);
   await page.locator('.rd-row').click();
   await expect(page.locator('dialog[open] input[type=password]')).toBeVisible();
@@ -176,6 +188,7 @@ for (const train of [false,true]) test((train?'Last Train':'Crown Clash')+' uses
   await expect(page.locator(input)).toHaveCount(0);
   await page.locator('.rd-host').click();
   await expect(page.locator(input)).toHaveValue('Guest');
+  if(train)await expect(page.locator('.rd-player .avedit')).toBeVisible();
   await page.locator('dialog[open] .rd-close').click();
   account={id:'another',nick:'Taylor',...catalog.emptyWallet(25),eq:{av:'dog'}};
   await page.evaluate(()=>Platform.refreshAccount());

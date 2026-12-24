@@ -14,6 +14,13 @@ const equal = (a, b) => crypto.timingSafeEqual(Buffer.from(hash(a)), Buffer.from
 // Names stay short so they fit under a seat in the lounge and on the carriage map.
 const NAME_MAX = 10;
 const cleanName = value => Array.from(String(value || '').normalize('NFC').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff]/g, '').replace(/\s+/g, ' ').trim()).slice(0, NAME_MAX).join('').trim();
+// The directory, train and observer views all resolve the same free animal index.
+// Guests can pick the same animal. Older clients still get a random assignment.
+function guestAnimal(user, avatar, available) {
+  const index = AVATARS.indexOf(avatar);
+  if (!user && index >= 0) return index;
+  return available?.length ? available[crypto.randomInt(available.length)] : crypto.randomInt(12);
+}
 function player(name) { const tok = secret(); return { p: { id: crypto.randomUUID(), name, tokenHash: hash(tok) }, tok }; }
 function view(room, me) {
   const result = rules.view(room, me);
@@ -68,7 +75,7 @@ async function execute(req, body) {
       code = null;
     }
     need(code, 503, 'Please try creating the room again.');
-    const { p, tok } = player(name); p.avatarIndex = crypto.randomInt(12);
+    const { p, tok } = player(name); p.avatarIndex = guestAnimal(user, body.avatar);
     const room = { code, version: 0, hostId: p.id, phase: 'lobby', rulesVersion: 2, settings: { extra: 'brave', blocker: true, discussion: 'chat', speakSeconds: 45, autoShuffle: process.env.LAST_TRAIN_AUTO_SHUFFLE !== 'off' }, players: [p], history: [], step: 0 };
     Object.assign(room, await directory.access(body));
     await link(room, p, uid, user); await save(room); await store.lobbies.announce(room); return { ...view(room, p), tok };
@@ -118,7 +125,7 @@ async function execute(req, body) {
       const created = player(seatName); me = created.p; tok = admission.remember('last-train',me,body,name)||created.tok; me.tokenHash=hash(tok);
       const taken = [...room.players.map((p, index) => p.avatarIndex ?? index), ...room.observers.map(o => o.avatarIndex)];
       const available = Array.from({ length: 12 }, (_, i) => i).filter(i => !taken.includes(i));
-      me.avatarIndex = available.length ? available[crypto.randomInt(available.length)] : crypto.randomInt(12);
+      me.avatarIndex = guestAnimal(user, body.avatar, available);
       if (watching) { me.observer = true; me.alive = false; room.observers.push(me); } else room.players.push(me);
     }
     if (!room.players.some(p => p.id === room.hostId && !p.departed)) room.hostId = me.id;

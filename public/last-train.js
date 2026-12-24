@@ -234,7 +234,7 @@
   async function enter(action,extra={}) {
     if (busy) return; busy = true; error = ''; render();
     try {
-      const data = await request(action, { name: RoomFinder.playerName(name.trim()), code: code.trim().toUpperCase(), ...extra }, null);
+      const data = await request(action, { name: RoomFinder.playerName(name.trim()), avatar: Platform.account() ? undefined : guestPortrait.key, code: code.trim().toUpperCase(), ...extra }, null);
       seat = { code: data.code, pid: data.meId, tok: data.tok }; save('lt-seat', seat); if (!Platform.account()) save('lt-name', name.trim()); lastGame();
       showCard = false; adopt(data); connected = true; schedule();
     } catch (e) {
@@ -532,8 +532,21 @@
     const unsaved = state.storageWarning && host ? el('p', { class: 'storage-warning', role: 'alert' }, txt('b', '', '⚠️ This room is not being saved.'), ' The server has no database set up, so the room disappears a few minutes after everyone closes the game.') : null;
     return el('header', { class: 'lt-header in-room' }, top, title, card, unsaved);
   }
+  // Both games use the same free animals and remember the guest's choice.
+  const guestPortrait = {
+    key: (() => {
+      let saved;
+      try { saved = localStorage.getItem('sct-av'); } catch {}
+      const animals = AvatarArt.free;
+      return animals.includes(saved) ? saved : animals[Math.floor(Math.random() * animals.length)];
+    })(),
+    select(key) {
+      this.key = key;
+      try { localStorage.setItem('sct-av', key); } catch {}
+    }
+  };
   function landing() {
-    const player = el('div', {}, RoomFinder.identity(()=>name, value=>name=value, 10));
+    const player = el('div', {}, RoomFinder.identity(()=>name, value=>name=value, 10, guestPortrait));
     const entry = el('section', { class: 'panel entrance' },
       el('label', { htmlFor: 'lt-code' }, 'Room code'),
       el('form', { class: 'join-row', onsubmit: e => { e.preventDefault(); RoomFinder.joinRoom(enter,code.trim().toUpperCase()); } },
