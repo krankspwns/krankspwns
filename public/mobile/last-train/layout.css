@@ -861,3 +861,7 @@ body.lt-mobile:has(.role-dock.revealed) {overflow:hidden}
 .lt-mobile .victory-actions .departure-copy b {font-size:clamp(14px,2vw,19px)}
 .lt-mobile .revealed-out .cast-member.reveal-avatar {display:block;flex:none;width:clamp(54px,17dvh,90px);aspect-ratio:1}
 .lt-mobile .cast-member > .traveller-model:not(.standing) > .portrait {display:grid;place-items:center;width:100%;height:100%}
+@media (min-height: 600px) {
+  .lt-mobile #lt-app .in-room .lt-gamecard {padding-block:0}
+  .lt-mobile #lt-app .in-room .pf-bot-row button {min-height:44px}
+}

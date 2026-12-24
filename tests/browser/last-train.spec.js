@@ -29,6 +29,7 @@ test('twelve phones board, meet their cabins, take sequential night turns, speak
     const host=pages[0];await host.getByRole('button',{name:'Create A Room',exact:true}).click(); await host.locator('#lt-name').fill('Player 0');await host.locator('.rd-setup .rd-open').click();const code=await host.locator('.room-code').textContent();
     for(const p of pages.slice(1)){await p.locator('.rd-bycode').click(); await p.getByLabel('Room code',{exact:true}).fill(code);await p.getByRole('button',{name:'Join Room',exact:true}).click();await guestName(p,'Player '+pages.indexOf(p));}
     await expect(host.locator('.seat')).toHaveCount(12);
+    await host.locator('.train-menu summary').click();
     await host.getByRole('button',{name:'Settings',exact:true}).click();
     const settings=host.getByRole('dialog',{name:'Settings'});
     await settings.getByRole('switch',{name:'Open discussion'}).click();
@@ -36,7 +37,7 @@ test('twelve phones board, meet their cabins, take sequential night turns, speak
     await expect.poll(async()=> (await read(host)).settings.discussion).toBe('in-person');
     await settings.getByRole('button',{name:'Done',exact:true}).click();
     await host.getByRole('button',{name:'START JOURNEY'}).click();
-    await expect(host.getByRole('heading',{name:'Meet the two teams.'})).toBeVisible();await expect(host.locator('.introduced-role')).toHaveCount(9);expect((await read(host)).me.role).toBeNull();
+    await expect(host.getByRole('heading',{name:'Meet the two teams.'})).toBeVisible();await expect(host.locator('.brief-role')).toHaveCount(9);expect((await read(host)).me.role).toBeNull();
     await host.screenshot({path:info.outputPath('journey-team-introductions.png'),fullPage:true});
     await Promise.all(pages.map(async p=>{await expect(p.getByRole('button',{name:'I’m Ready · Board The Train',exact:true})).toBeVisible();await p.getByRole('button',{name:'I’m Ready · Board The Train',exact:true}).click();}));
     await expect(host.locator('.platform-scene')).toBeVisible();await expect(host.locator('.boarding-person')).toHaveCount(12);await host.screenshot({path:info.outputPath('journey-boarding.png'),fullPage:true});
@@ -111,7 +112,7 @@ test('duplicate guests choose another name and saved games stay independent',asy
     await expect(p.locator('.room-code')).toHaveText(initial.code);
     await expect(page.locator('.room-code')).toHaveText(initial.code);
     await p.evaluate(async()=>{const make=async(url,name)=>{const v=await(await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'create',name,requestId:crypto.randomUUID()})})).json();return{code:v.code,pid:v.meId,tok:v.tok};};localStorage.setItem('gc-seat',JSON.stringify(await make('/api/grand-con','Con tester')));localStorage.setItem('sct',JSON.stringify(await make('/api/game','Row tester')));localStorage.setItem('arcade-last-game','last-train');});
-    await p.goto('/');await expect(p).toHaveURL(/last-train\.html/);await expect(p.locator('.room-code')).toHaveText(initial.code);await p.getByRole('link',{name:'All games',exact:true}).click();await p.getByRole('link',{name:/Grand Con: Gallery/}).click();await expect(p.locator('.room-code')).toBeVisible();await p.goto('/');await expect(p).toHaveURL(/grand-con\.html/);await p.getByRole('link',{name:'All games',exact:true}).click();await p.getByRole('link',{name:/Last Train/}).click();await expect(p.locator('.room-code')).toHaveText(initial.code);
+    await p.goto('/');await expect(p).toHaveURL(/last-train\.html/);await expect(p.locator('.room-code')).toHaveText(initial.code);await p.locator('.train-menu summary').click();await p.getByRole('link',{name:'All games',exact:true}).click();await p.getByRole('link',{name:/Grand Con: Gallery/}).click();await expect(p.locator('.room-code')).toBeVisible();await p.goto('/');await expect(p).toHaveURL(/grand-con\.html/);await p.getByRole('link',{name:'All games',exact:true}).click();await p.getByRole('link',{name:/Last Train/}).click();await expect(p.locator('.room-code')).toHaveText(initial.code);
   }finally{await c.close();}
 });
 

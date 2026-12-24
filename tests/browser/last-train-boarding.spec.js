@@ -87,7 +87,12 @@ test('boarding video seeks on reload, survives updates, pauses and resumes on se
     await page.screenshot({ path: info.outputPath('boarding-mobile.png'), fullPage: true });
     await page.setViewportSize({ width: 1240, height: 960 });
     expect(await manifestFits()).toBe(true);
+    await expect(page.locator('.boarding-model')).toBeAttached();
+    await expect(page.locator('.boarding-video')).toHaveCount(0);
     await page.screenshot({ path: info.outputPath('boarding-desktop.png'), fullPage: true });
+    // Return to the video layout to verify its decoded-frame handoff.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(page.locator('.boarding-video')).toHaveAttribute('data-ready','true');
     await b.post('resume');
     await expect(page.locator('#lt-app')).toHaveAttribute('data-phase', 'settling', { timeout: 7000 });
     await expect(page.locator('.boarding-departure')).toBeVisible();
