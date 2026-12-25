@@ -62,6 +62,169 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
     panel.close();
     if (s.phase === 'morning') mountTravellers(document.querySelector('.lounge-scene'));
   }
+  function mountTimeVote() {
+    const owner = seat;
+    const canvas = el('canvas', { 'aria-hidden': 'true' });
+    const stage = node('div', 'time-lounge', canvas);
+    const choices = [2, 3, 4, 5];
+    const lanes = choices.map(m => button(node('b', '', m + ' min'), () => choose(m)));
+    const floor = node('div', 'floor-minutes', lanes);
+    const entry = s.history.at(-1);
+    const losses = entry?.outs || [];
+    const report = node('div', 'time-news', losses.length
+      ? losses.map(p => name(p.id) + ' is out').join(' · ') : 'Everyone is still aboard.');
+    const bar = node('div', 'time-bar', report);
+    if (losses.length) {
+      const details = node('div', 'time-details', outs(entry, true));
+      details.hidden = true;
+      const toggle = button('Morning report', () => {
+        details.hidden = !details.hidden;
+        toggle.setAttribute('aria-expanded', !details.hidden);
+        if (!details.hidden) mountTravellers(panel);
+      });
+      toggle.setAttribute('aria-expanded', 'false');
+      bar.append(toggle);
+      body.append(details);
+    }
+    if (s.me.reports?.some(r => r.round === s.round)) bar.append(button('View private reports', reportsDialog));
+    stage.append(floor);
+    body.append(stage, bar);
+    const riders = s.players.filter(p => p.alive && !p.departed).map(person => {
+      const own = person.id === s.meId;
+      const tag = node('span', 'time-rider' + (own ? ' mine' : ''), playerTile(person),
+        node('b', '', own ? 'You' : person.name));
+      tag.dataset.rider = person.id;
+      stage.append(tag);
+      return { person, own, button: tag, mouth: 0 };
+    });
+    let dead = false, sending = false, desired, locked, world, frame, last = 0, idle = false;
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // Publish only zone changes. A fast swipe can cross several lanes during one request.
+    async function choose(minutes) {
+      if (dead || locked || minutes === (desired ?? s.minutes)) return;
+      desired = minutes;
+      arrange();
+      if (sending) return;
+      sending = true;
+      try {
+        while (!dead && !locked && desired !== s.minutes) {
+          const pick = desired;
+          const data = await request('minutes', { minutes: pick }, owner, s);
+          if (dead) return;
+          onState(data, owner);
+          if (desired === pick) break;
+        }
+      } catch (e) {
+        if (!dead) note(e.message);
+      } finally {
+        sending = false;
+        desired = undefined;
+        if (!dead) arrange();
+      }
+    }
+    let pointer = null;
+    function walk(e) {
+      if (e.pointerId !== pointer) return;
+      const rect = floor.getBoundingClientRect();
+      choose(2 + Math.max(0, Math.min(3, Math.floor(4 * (e.clientX - rect.left) / rect.width))));
+    }
+    floor.onpointerdown = e => {
+      if (e.button !== 0 || pointer !== null || locked) return;
+      pointer = e.pointerId;
+      floor.setPointerCapture(pointer);
+      walk(e);
+    };
+    floor.onpointermove = walk;
+    floor.onlostpointercapture = () => { pointer = null; };
+    panel.onkeydown = e => {
+      if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+      e.preventDefault();
+      const next = Math.max(2, Math.min(5, (desired ?? s.minutes) + (e.key === 'ArrowLeft' ? -1 : 1)));
+      choose(next);
+      lanes[next - 2].focus();
+    };
+    function arrange() {
+      const mine = desired ?? s.minutes;
+      const groups = choices.map(() => []);
+      for (const r of riders) {
+        const zone = r.own ? mine : s.timeZones?.[r.person.id] ?? 2;
+        r.button.hidden = !!s.timeZones && !(r.person.id in s.timeZones);
+        if (!r.button.hidden) groups[zone - 2].push(r);
+      }
+      groups.forEach((group, i) => {
+        lanes[i].disabled = locked;
+        lanes[i].setAttribute('aria-pressed', mine === i + 2);
+        lanes[i].dataset.count = group.length;
+        const cols = Math.min(3, Math.ceil(Math.sqrt(group.length)));
+        const rows = Math.ceil(group.length / cols);
+        group.forEach((r, j) => {
+          const row = Math.floor(j / cols);
+          const across = Math.min(cols, group.length - row * cols);
+          // Leave room for the perspective camera to project tall headgear outwards.
+          const inset = i === 0 ? .014 : i === 3 ? -.014 : 0;
+          r.tx = (i + .5 + (j % cols - (across - 1) / 2) * .89 / cols) / 4 + inset;
+          r.ty = rows === 1 ? .75 : .89 - (rows - 1 - row) * Math.min(.29, .49 / (rows - 1));
+          r.x ??= r.tx;
+          r.y ??= r.ty;
+          r.cols = cols;
+          r.rows = rows;
+        });
+      });
+      idle = false;
+    }
+    let previousZones;
+    updateRoom = silent => {
+      if (locked === silent && previousZones === s.timeZones) return;
+      previousZones = s.timeZones;
+      locked = silent;
+      arrange();
+    };
+    import('/last-train-procession.js?lounge=3').then(({ procession }) => {
+      if (!dead) world = procession(canvas, s, null, elapsed, riders);
+    }).catch(() => {});
+    canvas.onwebglcontextlost = () => {
+      world?.dispose();
+      world = null;
+      for (const r of riders) r.button.classList.remove('model-ready');
+    };
+    function draw(now) {
+      if (dead) return;
+      frame = requestAnimationFrame(draw);
+      if (document.hidden || !panel.open || now - last < (idle ? 90 : 16)) return;
+      const w = stage.clientWidth, h = stage.clientHeight;
+      if (!w || !h) return;
+      const step = calm ? 1 : Math.min(1, (now - last) / 420);
+      last = now;
+      let moving = false;
+      for (const r of riders) {
+        if (r.button.hidden) continue;
+        const dx = r.tx - r.x, dy = r.ty - r.y;
+        const fraction = Math.min(1, step / Math.max(.001, Math.hypot(dx, dy * h / w)));
+        r.moving = fraction < 1;
+        moving ||= r.moving;
+        r.direction = Math.atan2(dx, dy * h / w);
+        r.x += dx * fraction;
+        r.y += dy * fraction;
+        r.left = w * r.x;
+        r.top = h * r.y;
+        r.size = Math.min(w * .194 / r.cols, h * .67 / (r.rows + .5), 148);
+        const style = r.button.style;
+        style.transform = 'translate(' + r.left + 'px,' + r.top + 'px)';
+        style.setProperty('--figure', r.size + 'px');
+        style.setProperty('--label', (w * .212 / r.cols) + 'px');
+      }
+      world?.draw(now, idle && !moving, w, h);
+      idle = !moving;
+    }
+    frame = requestAnimationFrame(draw);
+    stopScene = () => {
+      dead = true;
+      cancelAnimationFrame(frame);
+      canvas.onwebglcontextlost = null;
+      world?.dispose();
+    };
+  }
+
   function mountRoom(controls) {
     const canvas = el('canvas', { 'aria-hidden': 'true' });
     const stage = node('div', 'salon', canvas);
@@ -156,7 +319,7 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
       idle = false,
       unread = s.messages.at(-1)?.at;
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    import('/last-train-procession.js?lounge=2')
+    import('/last-train-procession.js?lounge=3')
       .then(({ procession }) => {
         if (!dead) world = procession(canvas, s, null, elapsed, riders);
       })
@@ -563,7 +726,7 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
     revealAt = null;
     lastCue = elapsed();
     const labels = {
-      morning: 'Morning report',
+      morning: 'Walk to choose discussion time',
       gathering: 'To the observation lounge',
       discussion: 'Observation lounge',
       voting: s.voteAttempt === 2 ? 'Runoff vote' : 'Who leaves the train?',
@@ -602,23 +765,7 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
     document.body.append(panel);
     show();
     if (phase === 'morning') {
-      body.append(
-        outs(s.history.at(-1), true),
-        node(
-          'div',
-          'floor-minutes',
-          node('h3', '', 'How long should we talk?'),
-          node(
-            'div',
-            '',
-            ...[2, 3, 4, 5].map((minutes) => button(minutes + ' min', () => send('minutes', { minutes }))),
-          ),
-          node('p', '', 'Change your pick until time runs out. We round the average to the nearest 30 seconds.'),
-        ),
-      );
-      mountTravellers(panel);
-      if (s.me.reports?.some((r) => r.round === s.round))
-        body.append(button('View private reports', reportsDialog));
+      mountTimeVote();
     } else if (phase === 'discussion') {
       feed = el('div', { role: 'log', class: 'floor-feed' });
       input = el('input', {
@@ -711,7 +858,7 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
         const vestibule = node('div', 'vestibule', canvas);
         if (out) for (const team of ['good', 'bad']) new Image().src = '/last-train/verdict-' + team + '.webp';
         body.append(out ? vestibule : canvas);
-        import('/last-train-procession.js?lounge=2')
+        import('/last-train-procession.js?lounge=3')
           .then(({ procession }) => {
             if (canvas.isConnected) stopScene = procession(canvas, s, out?.id, elapsed);
           })
@@ -733,10 +880,7 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
       return;
     }
     if (phase === 'morning') {
-      body.querySelectorAll('.floor-minutes button').forEach((b, i) => {
-        b.disabled = silent;
-        b.setAttribute('aria-pressed', s.minutes === i + 2);
-      });
+      updateRoom(silent);
       return;
     }
     if (talk) updateRoom();

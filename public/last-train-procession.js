@@ -188,6 +188,7 @@ export function procession(canvas, state, out, elapsed, riders) {
         box(x, 1.9, 1.85, 0.09, 2.7, 0.12, gold);
         box(x, 2.35, 1.96, 0.16, 0.75, 0.14, cream);
       }
+      if (state.phase === "morning") continue; // Keep both outer voting lanes clear.
       const table = group(side * 9.5, 0.42, 5.3);
       table.scale.set(0.48, 1, 0.8);
       for (const [h, r, c] of [

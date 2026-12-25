@@ -121,11 +121,15 @@ function sharedNightTests() {
     const pick=(p,minutes)=>r.floorAction(room,p,{action:'minutes',minutes});
     assert.equal(room.duration,10);
     assert.equal(r.view(room,a).minutes,2);
-    pick(a,5);pick(a,2);
+    assert.equal(r.view(room,b).timeZones[a.id],2);
+    pick(a,5);
+    assert.equal(r.view(room,b).timeZones[a.id],5);
+    pick(a,2);
     rejected(()=>pick(a,1),409);
     picks.forEach((m,i)=>pick(room.players[i],m));
     r.advance(room);
     assert.equal(room.duration,duration);assert.equal(r.speakerId(room),null);
+    assert.equal(r.view(room,b).timeZones,undefined);
     rejected(()=>pick(a,4),409);
     rejected(()=>r.floorAction(room,b,{action:'roam',x:-1,y:0}),400);
     r.floorAction(room,b,{action:'roam',x:.4,y:.5});

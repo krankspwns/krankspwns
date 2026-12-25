@@ -438,6 +438,11 @@ test('open lounge votes on time, chats, pins and waits for the sealed ballot',as
     await expect(page.locator('.floor-minutes button').last()).toHaveAttribute('aria-pressed','true');
     await page.locator('.floor-minutes button').first().click();
     await expect(page.locator('.floor-minutes button').first()).toHaveAttribute('aria-pressed','true');
+    await expect(panel.locator('.time-rider.mine.model-ready')).toHaveCount(1,{timeout:20000});
+    const lanes = await panel.locator('.floor-minutes button').evaluateAll(nodes =>
+      nodes.map(n => [n.getBoundingClientRect().left,n.getBoundingClientRect().right]));
+    expect(lanes).toHaveLength(4);
+    for(let i=1;i<4;i++) expect(lanes[i][0]).toBeCloseTo(lanes[i-1][1],1);
     await shot('minutes');
     await expire();
     await expect(panel.locator('.salon')).toBeVisible();

@@ -577,7 +577,7 @@
       // Warm the scene modules without constructing another WebGL context.
       import('/mobile/last-train/boarding.js?v=2').catch(()=>{});
       import('/last-train-night.js?cabin=7').catch(()=>{});
-      import('/last-train-procession.js?lounge=2').catch(()=>{});
+      import('/last-train-procession.js?lounge=3').catch(()=>{});
     }
     lobbyModels ??= import('/avatars3d/battle.js').catch(() => { lobbyModels = null; });
     lobbyModels.then(renderer => {
