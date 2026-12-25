@@ -372,6 +372,16 @@
     return el('div', { class: 'powers-rules' },
       el('section', { class: 'extra-rules' }, ...EXTRA_RULES.map(([icon, title, text]) => el('div', { class: 'extra-rule' }, txt('span', 'extra-icon', icon), el('div', {}, txt('b', '', title), txt('p', '', text))))));
   }
+  async function copyRoomCode() {
+    const code = state.code;
+    try {
+      await navigator.clipboard.writeText(code);
+      toast('✓', 'Room code copied', code);
+    } catch {
+      const d = dialog('Copy Room Code', txt('p', 'room-code', code));
+      d.append(btn('Close', () => d.close(), 'gold'));
+    }
+  }
   async function invite() {
     const url = location.origin + '/last-train.html?room=' + state.code;
     try { await navigator.clipboard.writeText(url); announce('Link copied'); root.querySelector('[data-invite]').textContent = 'Copied!'; }
@@ -420,6 +430,7 @@
       state.phase==='lobby' && Platform.account() ? el('button',{type:'button',role:'menuitem',onclick:e=>{
         e.currentTarget.parentNode.remove(); Platform.openFriends(state.code);
       }},Platform.friendIcon(),'Invite friends') : null,
+      el('button', { type: 'button', role: 'menuitem', onclick: e => { e.currentTarget.parentNode.remove(); copyRoomCode(); } }, AvatarArt.tool('copy'), 'Copy Room Code'),
       el('button', { type: 'button', role: 'menuitem', onclick: e => { e.currentTarget.parentNode.remove(); invite(); } }, AvatarArt.tool('link'), 'Copy Invite Link'),
       el('button', { type: 'button', role: 'menuitem', onclick: e => { e.currentTarget.parentNode.remove(); qrDialog(); } }, AvatarArt.tool('qr'), 'QR Code')));
   }

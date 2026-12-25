@@ -44,9 +44,14 @@ for(const [crown,locked] of [[false,false],[true,false],[false,true],[true,true]
     await a.page.locator(crown?'.invwrap>button':'[data-focus=invite]').click();
     if (!crown) {
       const items=a.page.locator('.lt-invite-menu [role="menuitem"]');
-      await expect(items).toHaveCount(3);
-      await expect(items.locator('img,svg')).toHaveCount(3);
+      await expect(items).toHaveCount(4);
+      await expect(items.locator('img,svg')).toHaveCount(4);
       await a.page.screenshot({path:info.outputPath('menu.png')});
+      await a.page.context().grantPermissions(['clipboard-read','clipboard-write']);
+      await a.page.bringToFront();
+      await a.page.getByRole('menuitem',{name:'Copy Room Code'}).click();
+      await expect.poll(()=>a.page.evaluate(()=>navigator.clipboard.readText())).toBe(j.code);
+      await a.page.locator('[data-focus=invite]').click();
     }
     await a.page.getByRole('menuitem',{name:'Invite friends'}).click();
     await a.page.locator('.pf-friends').getByRole('button',{name:'Invite',exact:true}).click();

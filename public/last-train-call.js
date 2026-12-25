@@ -1,5 +1,5 @@
 // Explicit opt-in, audio-only WebRTC. One offerer per pair, with complete ICE descriptions.
-window.trainCall = function (controls, signal, note, privateTeam = false) {
+window.trainCall = function (controls, signal, note, privateTeam = false, options = {}) {
   let stream,
     session,
     joining = false,
@@ -55,18 +55,23 @@ window.trainCall = function (controls, signal, note, privateTeam = false) {
   const action = document.createElement('button'),
     exit = document.createElement('button');
   controls.append(action, exit);
-  exit.textContent = 'Leave voice';
+  exit.textContent = options.exit || 'Leave voice';
   function paint() {
     action.disabled = joining || !enabled;
     if (privateTeam) controls.dataset.mic = !stream ? 'off' : stream.getAudioTracks()[0].enabled ? 'live' : 'muted';
+    const connected = Array.from(peers.values()).filter((p) => p.pc.connectionState === 'connected').length;
+    exit.hidden = !stream;
+    if (options.paint) {
+      options.paint(action, joining, stream?.getAudioTracks()[0].enabled, session, connected, peers.size, Array.from(peers.values()).some(p => p.failed));
+      return;
+    }
     action.textContent = joining
       ? 'Joining…'
       : stream
         ? (stream.getAudioTracks()[0].enabled ? 'Mute' : 'Unmute') +
           ' · ' +
-          Array.from(peers.values()).filter((p) => p.pc.connectionState === 'connected').length
+          connected
         : privateTeam ? 'Open team mic' : 'Join voice';
-    exit.hidden = !stream;
   }
   function drop(id) {
     const p = peers.get(id);
@@ -187,7 +192,10 @@ window.trainCall = function (controls, signal, note, privateTeam = false) {
       if (id === s.meId) continue;
       let p = peers.get(id);
       const fail = () => {
-        if (peers.get(id) === p) note(privateTeam ? 'Voice link failed. Leave and rejoin.' : 'Voice link failed. Leave and rejoin voice or use text.');
+        if (peers.get(id) !== p) return;
+        p.failed = true;
+        paint();
+        note(privateTeam ? 'Voice link failed. Leave and rejoin.' : 'Voice link failed. Leave and rejoin voice or use text.');
       };
       if (!p) {
         let pc;
@@ -204,7 +212,7 @@ window.trainCall = function (controls, signal, note, privateTeam = false) {
         audio.autoplay = true;
         audio.playsInline = true;
         // The team controls move between the cabin and the modal carriage.
-        (privateTeam ? document.body : controls).append(audio);
+        ((privateTeam || options.keepAudio) ? document.body : controls).append(audio);
         p = { pc, audio, peer };
         peers.set(id, p);
         pc.onconnectionstatechange = () => {

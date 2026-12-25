@@ -132,6 +132,7 @@ function syncEmoteUi() {
   const show = !!(session && st);
   document.body.classList.toggle('hasfab', show);
   syncToolToggle(show);
+  syncCrownVoice(show);
   { if (show && st.wallet) wpTo(st.wallet.pts); const sh = document.getElementById('shopBtn'); if (sh) { sh.hidden = !show; if (show && st.wallet) { let b = sh.querySelector('.shopwp'); if (!b) { b = el('b', { class: 'shopwp' }); sh.append(b); } const n = st.wallet.pts; if (!b.dataset.wpnum) odoBuild(b, 'badge', wpDisp === null ? n : wpDisp); sh.classList.add('haswp'); sh.title = sh.ariaLabel = t('shopTitle') + ' · ' + t('wpN', { n }); } } }
   syncGiftUi();
   if (!show) { fab?.remove(); document.getElementById('chatFab')?.remove(); document.getElementById('emoteTray')?.remove(); document.querySelector('.chatpop')?.remove(); return; }
@@ -195,7 +196,7 @@ function openChat() {
   chatLog.forEach((m) => chatShown.add(m.n));   // what is already there appears at once; only new arrivals pop in
   renderChat(false);
   syncEmoteUi();
-  setTimeout(() => document.querySelector('.chat-in input')?.focus(), 120);
+  if (matchMedia('(pointer:fine)').matches) setTimeout(() => document.querySelector('.chat-in input')?.focus(), 120);
 }
 function sendChat(text) {
   text = (text || '').trim();
@@ -273,7 +274,7 @@ function chatShell(ov) {
   const input = el('input', { type: 'text', maxLength: 140, placeholder: t('chatPh'), enterKeyHint: 'send', 'aria-label': t('chatPh'), onkeydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); const v = input.value; input.value = ''; sendChat(v); } } });
   const quick = ['chatQ1', 'chatQ2', 'chatQ3', 'chatQ4'].map((k) => el('button', { type: 'button', class: 'ghost qchip', onclick: () => sendChat(t(k)) }, t(k)));
   const box = el('div', { class: 'guide chatbox', role: 'dialog', 'aria-modal': 'true' },
-    el('div', { class: 'ghead' }, el('div', { class: 'gtitle' }, el('b', { class: 'colorful' }, colorIcon(CHAT_ICON, 22)), t('chatTitle')), el('button', { class: 'ghost gx', 'aria-label': t('gClose'), onclick: ov.close }, icon('x', 16))),
+    el('div', { class: 'ghead' }, el('div', { class: 'gtitle' }, el('b', { class: 'colorful' }, colorIcon(CHAT_ICON, 22)), t('chatTitle')), crownVoiceControls(), el('button', { class: 'ghost gx', 'aria-label': t('gClose'), onclick: ov.close }, icon('x', 16))),
     el('div', { class: 'chatwho' }),
     el('div', { class: 'chatlist' }),
     el('div', { class: 'qrow' }, ...quick),

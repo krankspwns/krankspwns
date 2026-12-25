@@ -890,6 +890,10 @@ async function handle(action, b, query, ctx = {}) {
     me = room.players.find((p) => p.id === pid);
   }
   need(me && tokenOk(me, ctx.tok), 404, 'You are not in this room');
+  if (action === 'voice') {
+    need(settingsOf(room).chat && !me.bot && !me.released, 403, 'Voice is off for this seat.');
+    return require('../lib/crown-voice')(room, me, b);
+  }
   if (action === 'advertise') {
     need(room.hostId === pid, 403, 'Only the host can refresh a listing.');
     await lobbies.announce(room);

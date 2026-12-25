@@ -2171,3 +2171,26 @@ body:has(> .atkfx) .arena :is(.artools, .arbar, .ardock, .armyrows) { visibility
 .cc-break h2 { font-size:28px; margin:8px 0 }
 .cc-break p { font-size:15px; line-height:1.5; color:#c5d4e6; margin:0 auto 18px; max-width:29ch }
 .cc-break button { width:100%; min-height:46px; color:#302017; background:linear-gradient(#ffe6a5,#f9b957); border-radius:12px; font-weight:800 }
+
+/* Room voice stays in the existing chat slot, even in short landscape views. */
+.chatbox .ghead { flex-wrap: wrap; gap: 7px; }
+.cc-voice { display:flex; align-items:center; gap:6px; }
+.cc-voice button { min-height:40px; padding:0 12px; font-size:13px; border-radius:14px; font-weight:800; }
+.cc-voice button:first-of-type { display:flex; align-items:center; gap:7px; background:linear-gradient(#ffebae,#dca951); color:#251908; }
+.cc-voice button:first-of-type::before, body[data-voice] #chatFab::before {
+  content:""; width:17px; height:17px; background:currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='8' y='1' width='8' height='14' rx='4'/%3E%3Cpath fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' d='M4 11a8 8 0 0 0 16 0M12 19v3M8 22h8'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+.cc-voice[data-mic=live] button:first-of-type { background:linear-gradient(#a7ffe1,#41cfaa); color:#063930; }
+.cc-voice button:nth-of-type(2) { background:#49273a; border:1px solid #bb6680; color:#ffd4db; }
+.cc-voice button[hidden] { display:none; }
+body[data-voice] #chatFab::before { position:absolute; bottom:0; left:-3px; background:#ffedbe; filter:drop-shadow(0 1px 2px black); }
+body[data-voice=live] #chatFab,
+body.tools-collapsed[data-voice=live] #toolToggle { box-shadow:0 0 0 2px #68ffd1,0 0 12px #36e8b499; }
+body[data-voice=live] #chatFab::before { background:#65ffcd; }
+body[data-voice=muted] #chatFab::before { background:#ff98a5; }
+body[data-voice=muted] #chatFab::after { content:""; position:absolute; left:-4px; bottom:8px; width:19px; height:2px; transform:rotate(45deg); background:#ff98a5; }
+@media(max-width:420px){.chatbox .ghead .cc-voice {order:3; width:100%}}
+
+.cc-voice small { font-size:12px; font-weight:600; color:#a2eed6; margin-right:4px; }
+@media(max-width:570px) { .cc-voice small { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); } }

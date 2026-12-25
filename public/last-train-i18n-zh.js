@@ -46,7 +46,7 @@
     'Host': '房主', 'Away': '离开', 'Ready to board': '准备登车', 'On board': '在车上', 'Observer': '旁观者',
     'WATCHING · SEAT AT THE NEXT JOURNEY': '旁观中 · 下一程入座', 'You': '你', 'Me': '我', 'Nobody': '没有人', 'Someone': '某人', 'Secret team': '秘密阵营', 'Secret role': '秘密身份',
     'Copy Invite Link': '复制邀请链接', 'QR Code': '二维码', 'My Rejoin Code': '我的重新加入码', 'QR code for the room link': '房间链接的二维码', 'Scan to join': '扫码加入',
-    'Copy Link': '复制链接', 'Close': '关闭', 'Link copied': '链接已复制', 'Copied!': '已复制！', 'Done': '完成', 'Cancel': '取消', 'Stay': '留下',
+    "Copy Room Code":"复制房间代码","Room code copied":"房间代码已复制",'Copy Link': '复制链接', 'Close': '关闭', 'Link copied': '链接已复制', 'Copied!': '已复制！', 'Done': '完成', 'Cancel': '取消', 'Stay': '留下',
     'Save your rejoin code': '保存你的重新加入码', 'Rejoin code': '重新加入码',
     'Keep this code private. On another phone, use the same name, room and this code. Rejoining signs out the old phone.': '请保密此代码。在另一部手机上使用相同的名字、房间和此代码。重新加入会让旧手机退出。',
     'Leave the train?': '要下车吗？', 'You can join again with the room code.': '你可以用房间码再次加入。',

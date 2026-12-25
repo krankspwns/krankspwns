@@ -157,6 +157,7 @@ function confirmLeave() {
 }
 
 async function leave() {
+  syncCrownVoice(false);
   const s = session;
   emoteSeen = null; giftSeen = null; wpDisp = null; wpTarget = null; chatLog = []; chatHave = undefined;
   clearTimeout(timer); session = null; rtClose();   // stop polling at once
