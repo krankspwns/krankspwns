@@ -400,17 +400,20 @@ test('open lounge votes on time, chats, pins and waits for the sealed ballot',as
   try{
     const room=b.room;room.openFloor=true;
     while(room.phase==='night')rules.advance(room);
-    await store.save(room);
+    // Hold the arrival scene while the software renderer starts up.
+    await b.save(room);
     const rider=await b.open('passenger',844),page=rider.page;
     const panel=page.locator('.train-floor[open]');
     await page.setViewportSize({width:844,height:390});
     await page.emulateMedia({reducedMotion:'no-preference'});
     await expect(panel.locator('canvas')).toBeVisible();
     const shot=slug=>page.screenshot({path:info.outputPath(slug+'.png')});
-    // Observe the transition immediately so a slow GPU readback can't skip
-    // the entire ten-second choice window before we start looking for it.
+    await expect(panel.locator(".floor-caption")).toHaveText("Cabin doors open");
+    const arrival=await store.load(room.code);
+    arrival.deadline=Date.now()+4000;await store.save(arrival);
     await expect(panel.locator('.floor-caption')).toHaveText('Enter the lounge');
     const expire=async()=>{const r=await store.load(room.code);r.deadline=Date.now()-1;await store.save(r)};
+    await expire();
     await expect(page.locator('.floor-minutes')).toBeVisible();
     // Verify the real timer before allowing slow software WebGL to finish the two edits.
     const morning=await store.load(room.code);
