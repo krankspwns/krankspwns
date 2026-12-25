@@ -163,7 +163,7 @@
   // models when either game replaces that screen.
   let stopDirectory;
   function directory(name,join){
-    window.Platform?.joinAccepted?.((code,locked)=>joinRoom(join,code,locked));
+    window.Platform?.joinAccepted?.((code,locked,nick,friendInvite)=>locked ? join('join',{code,friendInvite}) : joinRoom(join,code,false));
     const panel=node('section',(train?'intro':'hero')+' rd-directory');
 
     const head=node('div','rd-heading');

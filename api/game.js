@@ -833,7 +833,7 @@ async function handle(action, b, query, ctx = {}) {
     need(name, 400, 'Enter a name');
     const retry = admission.replay('reckoning', room, { ...b, code }, name);
     if (retry) return { ...(await viewFor(room, retry.p.id)), tok: retry.tok };
-    await directory.check(room,b);
+    await directory.check(room,b,'reckoning',user?.id);
     // Only the signed-in owner can restore an existing seat.
     const owned = ctx.uid && room.players.find(p=>!p.bot&&acctOf(room,p.id)===ctx.uid);
     const seatName = user && !owned ? admission.uniqueName(name, room.players, NAME_MAX) : name;

@@ -31,7 +31,7 @@ async function create(nick) {
   assert.equal((await b.action('accept',a.code)).s,200);
   assert.equal((await a.action('list')).j.people[0].state,'friend');
   for(const game of ['reckoning','last-train','bridge','hot-joker','grand-con','grand-heist']){
-    const room=await call(require('../api/'+(game==='reckoning'?'game':game)),{action:'create',name:'Ann',requestId:randomUUID(),...(game==='last-train'?{privateRoom:true,password:'secret'}:{})},{},{cookie:a.cookie});
+    const room=await call(require('../api/'+(game==='reckoning'?'game':game)),{action:'create',name:'Ann',requestId:randomUUID(),...(['reckoning','last-train'].includes(game)?{privateRoom:true,password:'secret'}:{})},{},{cookie:a.cookie});
     assert.equal(room.s,200,JSON.stringify(room.j.error));
     const dest={game,room:room.j.code};
     assert.equal((await b.action('invite',a.code,dest)).s,403);
@@ -43,13 +43,21 @@ async function create(nick) {
     assert.ok(!JSON.stringify(list.j).includes(a.id));
     assert.ok(!JSON.stringify(list.j).includes('secret'));
     assert.deepEqual((await b.action('open',a.code)).j,dest);
-    if(game==='last-train') {
-      assert.equal(list.j.people.find(p=>p.code===a.code).invite.locked,true);
-      const joined=await call(require('../api/last-train'),{action:'join',code:dest.room,name:'Ben',requestId:randomUUID()},{},{cookie:b.cookie});
-      assert.equal(joined.s,403);
+    const invite=list.j.people.find(p=>p.code===a.code).invite;
+    const join=(cookie,friendInvite)=>call(require('../api/'+(game==='reckoning'?'game':game)),
+      {action:'join',code:dest.room,name:'Ben',requestId:randomUUID(),friendInvite},{},{cookie});
+    const ref={friend:a.code,expires:invite.expires};
+    if(['reckoning','last-train'].includes(game)) {
+      assert.equal(invite.locked,true);
+      assert.equal(invite.senderSeat,undefined);
+      assert.equal((await join(b.cookie)).s,403);
+      assert.equal((await join(c.cookie,ref)).s,403);
+      assert.equal((await join(b.cookie,{...ref,expires:1})).s,403);
+      assert.equal((await join(b.cookie,ref)).s,200);
     }
     await kv.update('friends:'+b.id,d=>{d.links[a.id].invite.expires=1;return d;});
     assert.equal((await b.action('open',a.code)).s,409);
+    if (invite.locked) assert.equal((await join(b.cookie,{...ref,expires:1})).s,403);
     await b.action('dismiss',a.code);
   }
   assert.equal((await P.exportData(a.id)).friends[0].code,b.code);

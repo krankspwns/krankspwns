@@ -3,7 +3,7 @@ const {randomUUID}=require('node:crypto');
 const {call}=require('../helpers');
 const kv=require('../../lib/kv'),P=require('../../lib/platform'),C=require('../../lib/catalog');
 const api=require('../../api/platform'),train=require('../../api/last-train');
-for(const [crown,locked] of [[false,false],[true,false],[false,true]]) test((locked?'Private ':'')+(crown?'Crown Clash':'Last Train')+' friends can connect, invite from a lobby and join',async({browser,baseURL},info)=>{
+for(const [crown,locked] of [[false,false],[true,false],[false,true],[true,true]]) test((locked?'Private ':'')+(crown?'Crown Clash':'Last Train')+' friends can connect, invite from a lobby and join',async({browser,baseURL},info)=>{
   test.setTimeout(90000);
   const game=crown?require('../../api/game'):train;
   const path=crown?'/reckoning.html':'/last-train.html';
@@ -34,6 +34,8 @@ for(const [crown,locked] of [[false,false],[true,false],[false,true]]) test((loc
     await a.click('Add friend');
     await expect(a.page.locator('.pf-friend-status')).toHaveText('Request sent');
     await b.click('Refresh');
+    await expect(b.page.getByRole('button',{name:'Accept',exact:true})).toBeVisible();
+    await b.page.screenshot({path:info.outputPath('request.png')});
     await b.click('Accept');
     await expect(b.page.locator('.pf-friend-status')).toHaveText('Friend added');
     const {j}=await call(game,{action:'create',name:'Sky',requestId:randomUUID(),...(locked?{privateRoom:true,password:'Rail88'}:{})},{},{cookie:a.cookie});
@@ -49,16 +51,9 @@ for(const [crown,locked] of [[false,false],[true,false],[false,true]]) test((loc
     await b.page.screenshot({path:info.outputPath('invite.png')});
     await b.click('Accept');
     await expect(b.page).toHaveURL(new RegExp(path+'[?]room='+j.code));
-    if(locked){
-      await b.page.locator('.rd-password .rd-close').click();
-      await b.page.goto('/?games=1');
-      await b.click('Friends');
-      await expect(b.page.locator('.pf-friends')).toContainText(j.code);
-      await b.click('Accept');
-      await b.page.getByLabel('Room password').fill('Rail88');
-      await b.page.locator('.rd-password form button').click();
-    }
     await expect(b.page.locator(crown?'.bigcode':'.room-code').first()).toHaveText(j.code);
+    await expect(b.page.locator('.rd-password')).toHaveCount(0);
+    await b.page.screenshot({path:info.outputPath('joined.png')});
     await expect.poll(async()=> (await call(api,{action:'friends',op:'count'},{},{cookie:b.cookie,'x-kp':'1'})).j.count).toBe(0);
   }finally{await a.page.close();await b.page.close();}
 });

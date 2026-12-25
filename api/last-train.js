@@ -101,7 +101,7 @@ async function execute(req, body) {
     const name = cleanName(user ? user.nick || 'Player' : body.name); need(name, 400, 'Enter your name.');
     room.observers ||= [];
     const retry=admission.replay('last-train',room,body,name,[...room.players,...room.observers]);if(retry)return {...view(room,retry.p),tok:retry.tok};
-    await directory.check(room,body);
+    await directory.check(room,body,'last-train',user?.id);
     const people=[...room.players,...room.observers];
     const owned=uid && people.find(p=>!p.bot && room.acct?.[p.id]===uid);
     const seatName=user && !owned ? admission.uniqueName(name,people,NAME_MAX) : name;

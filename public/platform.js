@@ -92,7 +92,7 @@
     if (data.roomSwitch) { followSwitch(data, owner); return; }
     if (body.action === 'leave') { switchSeat = null; switchState = null; renderDock(); return; }
     if (!data.meId || !tok || !Array.isArray(data.players)) return;
-    // Keep the invite if admission fails or the password prompt is cancelled.
+    // Keep the invite until admission succeeds.
     if (joiningInvite?.room===data.code && joiningInvite.owner===account?.id) {
       const {friend,expires}=joiningInvite;
       joiningInvite=null;
@@ -627,7 +627,7 @@
     const intent=accepted;
     accepted=null;
     const start=()=>{
-      if (account?.id===intent.owner) join(intent.room, intent.locked, account.nick || 'Player');
+      if (account?.id===intent.owner) join(intent.room, intent.locked, account.nick || 'Player', {friend:intent.friend,expires:intent.expires});
     };
     if (config) queueMicrotask(start);
     else window.addEventListener('platform-account-change',start,{once:true});
@@ -649,10 +649,11 @@
     const owner = account.id;
     checkingFriends = true;
     try {
+      const pending = joiningInvite?.owner===owner ? 1 : 0;
       const {count} = await api({action:'friends',op:'count'});
       if (account?.id !== owner || !Number.isInteger(count)) return;
       if (count !== friendCount && overlay?.querySelector('.pf-friends')) overlay.querySelector('.pf-refresh')?.click();
-      else if (count > friendCount) toast('New friend request or room invite · Open Friends','✉');
+      else if (count > friendCount + pending) toast('New friend request or room invite · Open Friends','✉');
       showFriendCount(count);
     } catch { /* Opening Friends retries and shows any connection error. */ }
     finally { checkingFriends = false; }
@@ -670,6 +671,9 @@
     const code = el('b',{'data-no-tr':'',text:'Loading…'});
     const input = el('input',{'aria-label':'Friend code',placeholder:'Friend code',maxlength:16,autocomplete:'off',spellcheck:'false'});
     const control = (text,onclick,kind='') => el('button',{type:'button',class:kind,onclick,text});
+    function decisions(accept,reject) {
+      return el('div',{class:'pf-decisions'},control('Accept',accept,'pf-yes'),control('Reject',reject,'pf-no'));
+    }
     const form = el('form',{onsubmit:e=>{e.preventDefault();run('request',input.value);}},
       input,el('button',{type:'submit',text:'Add friend'}));
     const root = el('section',{class:'pf-friends'},
@@ -698,10 +702,10 @@
       group('Game invites',people.filter(p=>p.invite), (row,p)=>{
         const inv = p.invite;
         row.querySelector('small').textContent = SWITCH_GAMES[inv.game][0]+' · '+inv.room+(inv.locked?' · Private':'');
-        row.append(control('Accept',()=>run('open',p.code,inv),'pf-yes'),control('Reject',()=>run('dismiss',p.code,inv),'pf-no'));
+        row.append(decisions(()=>run('open',p.code,inv),()=>run('dismiss',p.code,inv)));
       });
       group('Requests',people.filter(p=>p.state==='incoming'),(row,p)=>{
-        row.append(control('Accept',()=>run('accept',p.code),'pf-yes'),control('Reject',()=>run('remove',p.code),'pf-no'));
+        row.append(decisions(()=>run('accept',p.code),()=>run('remove',p.code)));
       });
       group('Friends',people.filter(p=>p.state==='friend'),(row,p)=>{
         if (destination) row.append(control('Invite',()=>run('invite',p.code)));
