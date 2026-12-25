@@ -7,7 +7,7 @@ const hash=t=>crypto.createHash('sha256').update(t).digest('hex');
 const key=(room,p)=>'vault-input:'+room.start+':'+p.id;
 const view=(room,id)=>({
   code:room.code,version:room.version,phase:room.phase,team:room.team,meId:id,hostId:room.hostId,
-  players:room.players.map(({tkh,...p})=>p),start:room.start,end:room.end,now:Date.now(),
+  players:room.players.map(({tkh,...p})=>p),start:room.start,tick:room.tick,end:room.end,now:Date.now(),
   loot:room.loot,chests:room.chests,flare:room.flare
 });
 async function run(body,uid){
@@ -46,24 +46,48 @@ async function run(body,uid){
   const now=Date.now();
   if(action==='state'){
     if(r.phase==='run'){
+      const humans=r.players.filter(p=>!p.bot&&!p.departed&&!p.out);
+      const solo=humans[0]===me&&r.players.every(p=>p===me||p.bot);
       const input=body.input;
+      let command;
       if(input&&body.start===r.start&&!me.out){
         const {x,z,seq,op}=input;
         need([x,z].every(n=>Number.isFinite(n)&&Math.abs(n)<=1)&&Number.isSafeInteger(seq)&&['','jump','grab','exit','punch'].includes(op),400,'Invalid move');
-        await kv.set(key(r,me),{x,z,seq,op,at:now},3);
+        command={x,z,seq,op,at:now};
+        if(input.path!==undefined){
+          need(Array.isArray(input.path)&&input.path.length>0&&input.path.length<=48,400,'Invalid path');
+          let prev=0;
+          command.path=input.path.map(m=>{
+            need(m&&Number.isSafeInteger(m.at)&&m.at>=prev&&[m.x,m.z].every(n=>Number.isFinite(n)&&Math.abs(n)<=1),400,'Invalid path');
+            prev=m.at;
+            return {at:Math.max(now-1250,Math.min(now,m.at)),x:m.x,z:m.z};
+          });
+        }
       }
       // Coalesce simultaneous requests into one authoritative simulation tick.
+      // A lone human can send the complete path with each poll. No
+      // cross-player mailbox or extra Redis round trips are needed.
+      const write=command&&!solo?kv.set(key(r,me),command,3):null;
       if(now-r.tick>=80){
-        const humans=r.players.filter(p=>!p.bot&&!p.departed&&!p.out);
-        const values=await kv.getMany(humans.map(p=>key(r,p)));
-        advance(r,Object.fromEntries(humans.map((p,i)=>[p.id,values[i]])),now);
+        const others=humans.filter(p=>p!==me||(!command&&!solo));
+        const [values]=await Promise.all([kv.getMany(others.map(p=>key(r,p))),write]);
+        const inputs=Object.fromEntries(others.map((p,i)=>[p.id,values[i]]));
+        if(command)inputs[me.id]=command;
+        if(solo){
+          if(command)r.lastMove={id:me.id,start:r.start,command};
+          else if(r.lastMove?.id===me.id&&r.lastMove.start===r.start)inputs[me.id]=r.lastMove.command;
+        }
+        advance(r,inputs,now);
         try{await store.save(r)}catch(e){
           if(!(e instanceof Conflict))throw e;
           const latest=await store.load(code);
           need(latest?.players.some(p=>p.id===me.id&&p.tkh===me.tkh&&!p.departed),403,'Seat closed.');
           return view(latest,me.id);
         }
-      }
+      }else if(solo&&command){
+        r.lastMove={id:me.id,start:r.start,command};
+        await store.save(r);
+      }else await write;
     }
   }else{
     change(r,me,body,now);
@@ -72,6 +96,7 @@ async function run(body,uid){
   return view(r,me.id);
 }
 module.exports=async(req,res)=>{
+  const received=Date.now();
   res.setHeader('Cache-Control','no-store');
   try{
     need(req.method==='POST',405,'Use POST');
@@ -80,7 +105,11 @@ module.exports=async(req,res)=>{
     const entry=['create','join'].includes(b.action);
     if(entry)await store.rateLimit(req.headers?.['x-forwarded-for']||'local');
     const uid=entry&&await P.identify(req);
-    for(let i=0;i<8;i++)try{return res.status(200).json(await run(b,uid))}
+    for(let i=0;i<8;i++)try{
+      const result=await run(b,uid);
+      if(result?.players)result.received=received;
+      return res.status(200).json(result);
+    }
     catch(e){if(!(e instanceof Conflict))throw e}
     res.status(409).json({error:'Room changed. Try again.'});
   }catch(e){res.status(e.status||500).json({error:e.status?e.message:'Please reconnect.'})}

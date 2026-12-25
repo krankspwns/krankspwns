@@ -1,6 +1,7 @@
 import {world} from './world.js';
 const $=id=>document.getElementById(id);
 let room,seat,clock=0,preview={id:'preview',name:'',av:'fox'},timer,notice,layout='',busy=false;
+const path=[];
 let team=false,seq=Date.now(),input={x:0,z:0,seq,op:''},voice,voiceTimer,active;
 const now=()=>Date.now()+clock;
 const own=()=>room?.players.find(p=>p.id===room.meId);
@@ -16,9 +17,11 @@ const save=()=>{
 };
 try{seat=JSON.parse(localStorage.getItem('vr-seat'))}catch{}
 async function api(action,data={},owner=seat){
+  const started=Date.now();
   const res=await fetch('/api/vault',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...owner,...data,action}),signal:AbortSignal.timeout(6500)});
   const result=await res.json();
   if(!res.ok)throw Object.assign(Error(result.error),{status:res.status});
+  if(result.received)result.offset=Math.round(((result.received-started)+(result.now-Date.now()))/2);
   return result;
 }
 function stop(){
@@ -29,18 +32,19 @@ function schedule(delay){
   clearTimeout(timer);
   timer=setTimeout(poll,delay);
 }
-let flight=false,lastInput='',sent=0;
+let flight=false,lastInput='',sent=0,revision=0;
+const inputKey=()=>revision+'/'+input.seq;
 async function poll(){
   if(!seat||flight)return;
   if(document.hidden)return schedule(1300);
-  const owner=seat;
+  const owner=seat,started=Date.now();
   flight=true;
-  const move=[input.x,input.z,input.seq].join('/');
-  const update=room?.phase==='run'&&!own()?.out&&(move!==lastInput||((input.x||input.z)&&Date.now()-sent>410));
+  const move=inputKey();
+  const update=room?.phase==='run'&&!own()?.out&&(move!==lastInput||((input.x||input.z)&&started-sent>=300));
   try{
-    const snap=await api('state',update?{input,start:room.start}:{});
+    const snap=await api('state',update?{input:{...input,path},start:room.start}:{});
     if(owner!==seat)return;
-    if(update){lastInput=move;sent=Date.now()}
+    if(update){lastInput=move;sent=started}
     adopt(snap);
   }catch(e){
     if(owner===seat){
@@ -49,7 +53,7 @@ async function poll(){
     }
   }finally{
     flight=false;
-    if(seat)schedule(room?.phase==='run'?(move!==[input.x,input.z,input.seq].join('/')?0:165):1100);
+    if(seat)schedule(room?.phase==='run'?(move!==inputKey()?0:Math.max(12,165-(Date.now()-started))):1100);
   }
 }
 async function action(name,data={}){
@@ -83,7 +87,11 @@ function adopt(s){
   if(room&&s.version<room.version)return;
   const old=own(),fresh=s.phase!==room?.phase;
   if(fresh){reset();input.seq=++seq;input.op='';input.jump=input.punch=0;lastInput=''}
-  room=s;room.tickTime=s.now;clock=s.now-Date.now();
+  const offset=s.offset??s.now-Date.now();
+  // Jitter in response time must not wind the render clock back.
+  clock=fresh||Math.abs(offset-clock)>2000?offset:clock+Math.max(-2,Math.min(2,offset-clock));
+  room=s;
+  if(fresh){path.length=0;path.push({at:now(),x:0,z:0})}
   const p=own();
   if(!p||s.phase==='closed'){stop();return}
   if(!fresh&&s.phase==='run'){
@@ -174,6 +182,18 @@ function hud(){
 function wake(){if(!flight&&seat)schedule(0)}
 function move(x,z){
   const len=Math.max(1,Math.hypot(x,z));input.x=x/len;input.z=z/len;
+  if(room?.phase==='run'){
+    const last=path.at(-1),at=Math.max(now(),last.at);
+    if(input.x!==last.x||input.z!==last.z)revision++;
+    while(path.length>1&&path[1].at<at-1250)path.shift();
+    // Bound high-frequency pointer events, preserving the start and stop.
+    if(at-last.at<32&&(last.x||last.z)&&(input.x||input.z)){
+      last.x=input.x;last.z=input.z;
+    }else if(input.x!==last.x||input.z!==last.z){
+      path.push({at,x:input.x,z:input.z});
+      if(path.length>48)path.shift();
+    }
+  }
   $('stick').firstChild.style.transform='translate('+input.x*62+'%,'+input.z*62+'%)';
 }
 function reset(){keys.clear();move(0,0)}
@@ -244,7 +264,7 @@ function init(){
   else if(code)Platform.joinAccepted((room,locked,nick)=>action('join',{code:room,name:nick}));
   else if(!seat)render();
   setInterval(hud,100);setInterval(proximity,180);
-  try{world($('sky'),$('labels'),()=>({room,preview,input,now:now()}))}
+  try{world($('sky'),$('labels'),()=>({room,preview,input,path,now:now()}))}
   catch{tell('Enable WebGL to play Vault Rush.')}
 }
 init();
