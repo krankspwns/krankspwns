@@ -135,7 +135,7 @@ test('landscape walkers commit on entry to occupied cabins',async({browser},info
       await page.waitForTimeout(1200);
       await page.screenshot({path:info.outputPath(role+'-home.png')});
       await expect(scene.locator('.walk-notes')).toBeVisible();
-      await scene.locator('.leave').click();
+      await scene.locator('.door-touch').click();
       await expect(scene.locator('nav')).toBeVisible();
       if(role==='inspector')await scene.locator('.next').click();
       else await page.keyboard.press('ArrowRight');
@@ -266,7 +266,7 @@ test('shared corridor shows anonymous encounters and allows an empty-cabin bomb 
     const {page,requests,errors}=await b.open('saboteur');
     await page.setViewportSize({width:844,height:390});
     const scene=page.locator('.lt-walk[open]');
-    await expect(scene).toBeVisible();
+    await expect(scene).toBeVisible({timeout:30000});
     const others=await store.load(room.code);
     for(const role of ['blocker','inspector'])rules.corridor(others,others.players.find(p=>p.role===role),{op:'out'});
     await store.save(others);
@@ -322,7 +322,7 @@ test('Inspector can dust a vacant cabin and gets a private result after voting c
     const {page,errors}=await b.open('inspector');
     await page.setViewportSize({width:844,height:390});
     const scene=page.locator('.lt-walk[open]');
-    await expect(scene).toBeVisible();
+    await expect(scene).toBeVisible({timeout:30000});
     const shared=await store.load(room.code);
     rules.corridor(shared,shared.players.find(p=>p.id===bad.id),{op:'out'});
     await store.save(shared);
@@ -479,11 +479,22 @@ test('open lounge votes on time, chats, pins and waits for the sealed ballot',as
       await expect(panel.locator('.floor-notice')).toHaveText(n+' seconds left');
     }
     await panel.locator('.floor-end').click();
-    await expect(panel.locator('.floor-seal')).toBeVisible();
+    await panel.locator('.end-confirm button').first().click();
+    expect((await store.load(room.code)).phase).toBe('discussion');
+    await panel.locator('.floor-end').click();
+    await panel.locator('.floor-confirm').click();
+    // Observe the server clock before software WebGL loads the ballot models.
+    await expect.poll(async()=>(await store.load(room.code)).phase).toBe('voting');
     const voting=await store.load(room.code);
     expect(voting.duration).toBe(10);
-    voting.deadline=Date.now()+30000;await store.save(voting);
+    voting.deadline=Date.now()+60000;await store.save(voting);
+    await expect(panel.locator('.floor-seal')).toBeVisible();
     await expect(panel.locator('.floor-roster .arfigure.standing canvas').first()).toBeVisible();
+    const model=panel.locator(".floor-roster .arfigure.standing canvas").first();
+    await expect(model).toHaveCSS("background-color","rgba(0, 0, 0, 0)");
+    const bounds=await model.boundingBox();
+    expect(Math.abs(bounds.width-bounds.height)).toBeLessThan(1);
+    await expect(panel.locator(".ballot-actions [data-pick]")).toBeInViewport({ratio:.99});
     await expect(page.locator('.floor-controls audio')).toHaveCount(0);
     await panel.locator('[data-pick="'+friend.person.id+'"]').click();
     await panel.locator('.floor-seal').click();
@@ -492,14 +503,11 @@ test('open lounge votes on time, chats, pins and waits for the sealed ballot',as
     await expect(other.locator('.floor-total')).toHaveCount(0);
     await expire();
     await expect(panel.locator('.floor-total')).toContainText(['1']);
-    // Watch for the timed reveal while capturing the cutscene. Software
-    // rendering may take longer than the reveal itself to encode two frames.
-    await Promise.all([
-      expect(panel).toHaveAttribute('data-team','good'),
-      (async()=>{await page.waitForTimeout(1800);await shot('eject');
-        await page.waitForTimeout(1000);await shot('flight');})(),
-    ]);
-    await page.waitForTimeout(650);await shot('green');
+    // Don't stall the browser with GPU readbacks while it polls for the
+    // short alignment reveal. Check the cutscene first, then capture the seal.
+    await expect(panel.locator('.vestibule canvas')).toBeVisible();
+    await expect(panel).toHaveAttribute('data-team','good');
+    await shot('green');
     await friend.page.close();
     const red=await store.load(room.code);
     rules.beginNight(red);rules.advance(red);

@@ -261,6 +261,18 @@ export function carriage(canvas, reduced) {
     box(room, wood, 3.58, y, 1.66, 0.86, 0.55, 0.04);
     box(room, brass, 3.58, y, 1.71, 0.31, 0.05, 0.06);
   }
+  // A sliding compartment door on the right of the window seat.
+  const jamb = group(room, 2.5, 0, 1.03);
+  jamb.rotation.y = -0.46;
+  box(jamb, ebony, 0, 1.5, 0, 1.94, 3, .12);
+  box(jamb, 0x214653, 0, 1.57, .07, 1.7, 2.62);
+  box(jamb, brass, 0, 1.09, .08, 1.7, .05);
+  for (const side of [-1,1]) box(jamb, brass, .92*side, 1.49, .16, .08, 2.98, .1);
+  box(jamb, brass, 0, 2.96, .16, 1.92, .08, .1);
+  const leaf = group(jamb,0,0,.14);
+  box(leaf,doorArt,0,1.46,0,1.8,2.92);
+  box(leaf,brass,-.65,1.18,.09,.09,.43,.09);
+  box(leaf,brass,-.52,1.24,.16,.32,.06,.08);
   // Four connected sections flank the original window seat. Build them only
   // for passengers who actually open their cabin search.
   let wings,
@@ -629,6 +641,7 @@ export function carriage(canvas, reduced) {
     turn,
     walking,
     opening,
+    crossing = 0,
     progress,
     power,
     dt,
@@ -671,6 +684,7 @@ export function carriage(canvas, reduced) {
     if (atDoor && !listeningSet) buildListeningSet();
     if (listeningSet) listeningSet.visible = atDoor;
     room.visible = inside && !atDoor;
+    leaf.position.x = 1.74 * opening;
     if (cabin && !wings) furnish();
     if (wings) wings.visible = !!cabin;
     const destination = cabin ? (cabin.zone - 2) * 10 : 0;
@@ -749,14 +763,14 @@ export function carriage(canvas, reduced) {
       walking = tDoor < 0.7 ? 1 : 0;
       turn = 1.49 + 0.46 * walkToDoor;
     }
-    const x = atDoor ? -1.86 + 2.68 * walkToDoor : visit ? -0.93 : reach;
+    const x = crossing ? 2.38 * crossing : atDoor ? -1.86 + 2.68 * walkToDoor : visit ? -0.93 : reach;
     actors[0].position.set(
       x + lunge * (attack ? 0.89 : 0.31),
       0,
-      atDoor ? 2.45 - 0.54 * walkToDoor : inside ? 2.1 : 1.55 - opening * 1.15,
+      crossing ? 2.1 - .62 * crossing ** 4 : atDoor ? 2.45 - 0.54 * walkToDoor : inside ? 2.1 : 1.55 - opening * 1.15,
     );
     stride = T.MathUtils.damp(stride, walking, 19, dt);
-    yaw = T.MathUtils.damp(yaw, inside && !cabin && !atDoor ? (visit ? 0.82 : 0) : turn, 17, dt);
+    yaw = T.MathUtils.damp(yaw, inside && !cabin && !atDoor && !crossing ? (visit ? 0.82 : 0) : turn, 17, dt);
     actors[0].rotation.y = yaw;
     actors[0].rotation.z =
       -lunge * 0.23 - (reaching && !reduced ? reach * (0.1 + 0.045 * Math.sin(performance.now() * 0.013)) : 0);

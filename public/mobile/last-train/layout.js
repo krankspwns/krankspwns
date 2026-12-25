@@ -16,6 +16,15 @@
     toggle.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
     const top = root.querySelector('.lt-topbar');
     top.append(...card.querySelectorAll('.restart-button,.leave-button'));
+    const pause = card.querySelector('[data-focus="pause"]');
+    const timer = root.querySelector('.role-intro .journey-clock');
+    if (pause && timer) {
+      pause.setAttribute('aria-label',pause.textContent);
+      pause.className = 'journey-pause';
+      const path = pause.textContent === 'Pause' ? 'M5 4h5v16H5zM14 4h5v16h-5z' : 'M6 3l15 9-15 9z';
+      pause.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18" aria-hidden="true"><path d="'+path+'"/></svg>';
+      timer.before(pause);
+    }
     menu.append(toggle, top);
     card.prepend(menu);
     // Anchor-based sound and language menus calculate their position on click.

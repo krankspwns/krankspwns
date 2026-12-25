@@ -25,6 +25,7 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
     chatKey,
     listKey,
     updateRoom,
+    revealAt,
     lastCue;
   const name = (id) => s.players.find((p) => p.id === id)?.name || 'Traveller';
   const elapsed = () => s.duration - (s.remainingMs - (s.paused ? 0 : Date.now() - s.receivedAt)) / 1000;
@@ -155,7 +156,7 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
       idle = false,
       unread = s.messages.at(-1)?.at;
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    import('/last-train-procession.js')
+    import('/last-train-procession.js?lounge=2')
       .then(({ procession }) => {
         if (!dead) world = procession(canvas, s, null, elapsed, riders);
       })
@@ -179,7 +180,20 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
       node('span', '', '👊'),
       () => {
         if (!target) return note('Walk closer to a traveller to punch.', 1500);
-        send('punch', { targetId: target.id });
+        if (mine.hit || target.hit || performance.now() < readyAt) return;
+        const victim = target, owner = seat;
+        // Wind up locally. Only a server-confirmed punch can move another player.
+        const dx = victim.x - mine.x, dy = (victim.y - mine.y) * .42;
+        const distance = Math.max(.01, Math.hypot(dx,dy));
+        const windup = mine.hit = {start:performance.now(), attack:true, waiting:true,
+          direction:Math.atan2(dx,dy), distance, dx:dx/distance, dy:dy/distance};
+        idle = false;
+        punch.disabled = true;
+        request('punch', {targetId:victim.id}, owner, s).then(data => {
+          if (!dead) onState(data,owner);
+        }).catch(e => { if (!dead) note(e.message,1500); }).finally(() => {
+          if (mine.hit === windup) mine.hit = null;
+        });
       },
       'salon-punch',
     );
@@ -208,7 +222,9 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
           dy = (hit.origin.y - from.y) * 0.42;
         const distance = Math.max(0.01, Math.hypot(dx, dy));
         const direction = Math.atan2(dx, dy);
-        const motion = { start, direction, dx: dx / distance, dy: dy / distance, distance };
+        idle = false;
+        const time = from.hit?.waiting ? from.hit.time || 0 : Math.min(.14, Math.max(0,age / 1000));
+        const motion = { start, time, direction, dx: dx / distance, dy: dy / distance, distance };
         from.hit = { ...motion, attack: true };
         to.hit = { ...motion, attack: false, origin: hit.origin, landing: hit.landing };
       }
@@ -224,8 +240,8 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
           target = r;
         }
       }
-      punch.disabled = now < readyAt;
-      const title = punch.disabled
+      punch.disabled = !!mine.hit?.waiting || now < readyAt;
+      const title = mine.hit?.waiting ? '…' : punch.disabled
         ? Math.ceil((readyAt - now) / 1000) + 's'
         : target
           ? target.person.name
@@ -239,6 +255,7 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
       // Avoid dropping the entire contact pose on a slow WebGL frame.
       hit.time = (hit.time || 0) + Math.max(0, Math.min(0.105, (now - hit.start) / 1000));
       hit.start = now;
+      if (hit.waiting) hit.time = Math.min(hit.time, .14);
       const t = hit.time;
       if (t >= 0.9) {
         r.hit = null;
@@ -274,7 +291,7 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
       const x = Math.cos(angle),
         y = Math.sin(angle);
       if (!hit.attack && t >= 0.29 && t < 0.72) {
-        r.effect.textContent = '💥';
+        if (!r.effect.textContent) r.effect.textContent = '💥';
         const edge = -r.size * 0.43;
         r.effect.style.transform = `translate(-50%,-50%) translate(${x * edge}px,${y * edge}px) scale(${calm ? 1 : 0.35 + recoil * 0.37})`;
       } else return;
@@ -495,7 +512,7 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
         r.left = c.left + c.width * r.x;
         r.top = c.top + c.height * r.y;
         r.size = Math.min(h * (riders.length > 9 ? 0.21 : 0.235), w * 0.134, 156) * (0.78 + 0.23 * r.y);
-        r.effect.hidden = true;
+        if (!r.hit || r.hit.attack || r.hit.time >= .72) r.effect.hidden = true;
         if (!r.button.hidden) animateHit(r, now, c);
         const wasTalking = !!r.volume;
         r.volume = r.button.hidden ? 0 : voice?.level(r.id, r.own, now, r.levels) || 0;
@@ -527,7 +544,8 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
         now > settle &&
         !riders.some((r) => r.changed || r.hit || (r.volume && !calm));
       idle = !riders.some((r) => r.moving || r.hit || (r.volume && !calm));
-      world?.draw(now, freeze);
+      // The canvas fills the stage. Reuse the measurements taken before nameplates moved.
+      world?.draw(now, freeze, w, h);
     }
     updateRoom();
     marker.hidden = true;
@@ -542,6 +560,7 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
 
   function start() {
     const phase = s.phase;
+    revealAt = null;
     lastCue = elapsed();
     const labels = {
       morning: 'Morning report',
@@ -631,7 +650,22 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
         el('button', { type: 'submit' }, 'Send'),
       );
       const controls = node('div', 'floor-controls');
-      finish = button('End discussion', () => send('endFloor'), 'floor-end');
+      finish = button('End discussion', () => {
+        if (s.hostId !== s.meId || panel.querySelector('.end-confirm')) return;
+        const turn = key;
+        const confirm = node('dialog','end-confirm');
+        confirm.setAttribute('aria-label','End discussion?');
+        const cancel = button('Keep talking', () => confirm.close());
+        confirm.append(node('h2','','End discussion?'),node('p','','Everyone will move straight to voting.'),
+          node('div','',cancel,button('Start voting', () => {
+            confirm.close();
+            if (key === turn && s.phase === 'discussion' && s.hostId === s.meId) send('endFloor');
+          },'floor-confirm')));
+        confirm.onclose = () => confirm.remove();
+        panel.append(confirm);
+        confirm.showModal();
+        cancel.focus();
+      }, 'floor-end');
       const owner = seat,
         context = s;
       if (s.canTalk) voice = window.trainCall(controls, (data) => request('call', data, owner, context), note);
@@ -639,7 +673,8 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
       if (!s.canTalk)
         form.replaceChildren(node('span', '', s.me.alive ? 'Silenced this round' : 'Watching the discussion'));
     } else if (phase === 'voting') {
-      body.append(roster);
+      const actions = node('div','ballot-actions');
+      body.append(roster,actions);
       if (s.me.role === 'speaker' && !s.me.used.double && !s.me.vote) {
         const double = button(
           'Double vote',
@@ -649,14 +684,14 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
           },
           'floor-double',
         );
-        body.append(double);
+        actions.append(double);
       }
       finish = button(
         'Seal vote',
         () => send('vote', { targetId: selected || null, doubled: !!selected && twice }),
         'floor-seal',
       );
-      body.append(finish);
+      actions.append(finish);
     } else {
       if (phase !== 'gathering') body.append(roster);
       const out = phase === 'voteResult' && s.history.at(-1).outs[0];
@@ -676,7 +711,7 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
         const vestibule = node('div', 'vestibule', canvas);
         if (out) for (const team of ['good', 'bad']) new Image().src = '/last-train/verdict-' + team + '.webp';
         body.append(out ? vestibule : canvas);
-        import('/last-train-procession.js')
+        import('/last-train-procession.js?lounge=2')
           .then(({ procession }) => {
             if (canvas.isConnected) stopScene = procession(canvas, s, out?.id, elapsed);
           })
@@ -708,6 +743,7 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
     const out = s.history.at(-1)?.outs?.[0];
     const eligible = s.players.filter((p) => p.alive || (!talk && !vote && p.id === out?.id));
     const next = JSON.stringify([
+      !!window.trainMobileLayout,
       eligible.map((p) => [p.id, p.pins, p.departed]),
       s.me.suspect,
       s.me.vote,
@@ -719,7 +755,7 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
       const left = roster.scrollLeft;
       roster.replaceChildren();
       const options = eligible.filter((p) => !vote || !s.voteCandidates || s.voteCandidates.includes(p.id));
-      roster.style.setProperty('--tiles', options.length + (vote ? 1 : 0));
+      roster.style.setProperty('--tiles', Math.max(options.length,1));
       for (const p of options) {
         const tile = playerTile(p, !!window.trainMobileLayout);
         if (vote) choice(tile, p.id);
@@ -739,7 +775,11 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
       });
       b.dataset.pick = id;
       b.disabled = !!s.me.vote || !s.me.alive;
-      roster.append(b);
+      if (id) roster.append(b);
+      else {
+        body.querySelector('.ballot-actions [data-pick]')?.remove();
+        body.querySelector('.ballot-actions').prepend(b);
+      }
     }
     if (talk) {
       const last = s.messages.at(-1);
@@ -761,10 +801,11 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
         if (bottom || last?.id === s.meId) feed.scrollTop = feed.scrollHeight;
       }
       finish.hidden = s.hostId !== s.meId;
+      if (finish.hidden) panel.querySelector('.end-confirm')?.close();
       if (!silent) voice?.sync(s);
       input.readOnly = silent;
     } else if (vote) {
-      for (const b of roster.children)
+      for (const b of body.querySelectorAll('[data-pick]'))
         b.setAttribute('aria-pressed', b.dataset.pick === (s.me.vote ? s.me.vote.targetId || '' : selected));
       if (s.me.vote) body.querySelector('.floor-double')?.remove();
       finish.disabled = !!s.me.vote || selected === null || !s.me.alive || silent;
@@ -779,6 +820,7 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
               : 'Confirm skip';
     } else if (phase === 'voteResult' && out?.alignment) {
       if (!panel.dataset.team) {
+        revealAt = performance.now();
         sfx.play(out.alignment === 'bad' ? 'bad' : 'good');
         const seal = node('div', 'verdict-seal');
         seal.setAttribute('aria-hidden', 'true');
@@ -808,9 +850,14 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
     const time = elapsed();
     if (phase === 'voteResult' && time >= Math.min(11, s.duration - 4)) {
       if (!panel) return;
-      close();
-      mountTravellers(document.querySelector('.lounge-scene'));
-      return;
+      // A slow frame or poll may deliver the verdict after the normal exit cue.
+      // Keep it readable without extending the server clock or taking the last words slot.
+      const waiting = s.history.at(-1)?.outs.length && (revealAt == null || performance.now()-revealAt < 1800);
+      if (!waiting || time >= s.duration - 3) {
+        close();
+        mountTravellers(document.querySelector('.lounge-scene'));
+        return;
+      }
     }
     if (!panel) start();
     if (phase === 'voteResult' && s.history.at(-1).outs.length) {

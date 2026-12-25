@@ -3,6 +3,7 @@
 (() => {
   const exact = {};
   const add = o => Object.assign(exact, o);
+  add({'End discussion':'结束讨论','End discussion?':'结束讨论？','Keep talking':'继续讨论','Start voting':'开始投票','Everyone will move straight to voting.':'所有人将立即进入投票环节。'});
   add({"Vote for a target or skip. Most votes wins, with random ties. Nobody chosen means no attack.":"为目标投票或跳过。票多者被袭击，平票随机。无人选目标就不袭击。","Saboteurs must vote in the first 15 seconds tonight.":"破坏者今晚必须在前15秒投票。","Check one player each night. Dust an empty cabin or leave. Early results arrive in phase 2.":"每晚调查一人。空房可撒粉取证或离开。提前调查的结果在第二阶段揭晓。","Saboteurs vote. A tie is random. No pick means no attack.":"破坏者投票。平票随机，无人选择就不袭击。","Vote for one attack target.":"投票选择一个袭击目标。","Most votes wins. Ties are random. No target means no attack.":"票多者被袭击。平票随机。没有目标就不袭击。","Bomb planted · vote locked.":"炸弹已放置 · 投票已锁定。","Attack vote locked.":"袭击投票已锁定。","Inspection locked in.":"调查已锁定。","Your private result arrives in phase 2.":"第二阶段将收到私人结果。","Bomb residue detected on their equipment.":"其装备上检出炸弹残留。","No bomb residue detected on their equipment.":"其装备上没有检出炸弹残留。","That cabin is empty. Try another door.":"空房，请试另一间。"});
 
   add({'Sign in to the same account and enter the room code to return.':'登录同一个账号，并输入房间代码即可返回。'});

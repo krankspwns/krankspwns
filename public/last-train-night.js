@@ -1,5 +1,5 @@
 // Smooth local movement between server-confirmed, role-filtered corridor snapshots.
-import { carriage } from './last-train-carriage.js?doors=1';
+import { carriage } from './last-train-carriage.js?cabin=3';
 
 export function nightWalk({ notebook, send, sfx, syncTeamVoice, finish, move, observe, loopLayout, loopPosition, loopPoint, loopLength }) {
   const canvas = document.createElement('canvas');
@@ -8,7 +8,7 @@ export function nightWalk({ notebook, send, sfx, syncTeamVoice, finish, move, ob
   view.dataset.noTr = '';
   view.innerHTML = `
     <header><button class="back"></button><strong></strong><svg class="route" viewBox="27 50 286 130" hidden></svg><div class="walk-tools"><time></time></div></header>
-    <aside></aside><div class="notice"></div>
+    <button class="door-touch" hidden></button><aside></aside><div class="notice"></div>
     <div class="extra"><button class="secret"></button></div>
     <div class="receiver"></div><section>
       <button class="scout" hidden></button><nav><button class="prev">‹</button><button class="next">›</button></nav>
@@ -24,6 +24,8 @@ export function nightWalk({ notebook, send, sfx, syncTeamVoice, finish, move, ob
   notesButton.addEventListener('click', release);
   timer.before(notesButton);
   const scout = find('.scout');
+  const door = find('.door-touch');
+  door.onclick = () => (passenger() ? scout : leave).click();
   const arrows = [find('.prev'), find('.next')];
   const open = document.createElement('button');
   open.className = 'lt-enter-walk';
@@ -422,6 +424,10 @@ export function nightWalk({ notebook, send, sfx, syncTeamVoice, finish, move, ob
       notes.push(people.find((p) => p.id === a.id)?.name + ' ⇢ ' + String(a.seat).padStart(2, '0'));
     text(find('aside'), notes.join('   /   '));
     liveControls();
+    const exit = passenger() ? scout : leave;
+    door.setAttribute('aria-label', tr('Open cabin door', '打开房门', '打開房門'));
+    door.hidden = !inside || !mine() || exit.hidden || exit.disabled || !!transition ||
+      (mode === 'passenger' && s.receiver && (s.receiver.found || s.receiver.zone !== 2));
   }
   function walk(dir) {
     if (!view.open || inside || transition || action || busy) return;
@@ -521,8 +527,9 @@ export function nightWalk({ notebook, send, sfx, syncTeamVoice, finish, move, ob
           finish();
         });
       return post('return', {}, () => {
-        returnHome();
-        sfx.play('door');
+        release();
+        pos = goal = people.indexOf(me);
+        through();
       });
     }
     if (blocked() || !stationary() || busy || pending) return;
@@ -592,7 +599,7 @@ export function nightWalk({ notebook, send, sfx, syncTeamVoice, finish, move, ob
     const dt = Math.min(0.09, (now - last) / 1000);
     if (active && calm && stationary() && now - last < 100) return;
     last = now;
-    let opening = 0,
+    let opening = 0, crossing = 0,
       progress = -1;
     if (active) {
       liveFrame(now);
@@ -600,15 +607,23 @@ export function nightWalk({ notebook, send, sfx, syncTeamVoice, finish, move, ob
       text(timer, seconds + 's');
       timer.classList.toggle('low', seconds <= 5);
       if (transition) {
-        const t = (now - started) / (calm ? 180 : 740);
-        inside = transition === 'out' ? t < 0.38 : t >= 0.62;
-        opening = inside ? 0 : Math.min(1, (transition === 'out' ? 1 - t : t) * 2.4);
-        turn = transition === 'out' ? 0 : Math.PI;
+        const home = mine();
+        const t = (now - started) / (calm ? 180 : home ? 1300 : 740);
+        const travel = transition === 'out' ? t : 1 - t;
+        inside = travel < (home ? .68 : .38);
+        if (home && !calm && inside) {
+          crossing = Math.max(0, travel / .68);
+          opening = Math.min(1,Math.max(0,(crossing - .54) * 3.8));
+          turn = transition === 'out' ? 1.54 + crossing ** 4 : -1.54 + crossing ** 4;
+        } else {
+          opening = inside ? 0 : Math.max(0,Math.min(1,(1-travel) / (home ? .32 : .62)));
+          turn = transition === 'out' ? 0 : Math.PI;
+        }
         if (t >= 1) {
           if (transition === 'in' && forced() && live.done) commitEffect(mode);
           transition = null;
           turn = 0;
-          opening = 0;
+          opening = crossing = 0;
           update();
         }
       } else if (held && !inside && !pending && pos === goal) {
@@ -648,7 +663,7 @@ export function nightWalk({ notebook, send, sfx, syncTeamVoice, finish, move, ob
       active,
       approach,
       live: active ? live : null,
-      cabin: active && inside && mode === 'passenger' && s.receiver && !s.receiver.found ? s.receiver : null,
+      cabin: active && inside && !transition && mode === 'passenger' && s.receiver && !s.receiver.found ? s.receiver : null,
       people,
       me,
       pos: active ? pos : people.indexOf(me),
@@ -657,6 +672,7 @@ export function nightWalk({ notebook, send, sfx, syncTeamVoice, finish, move, ob
       turn,
       walking: active && (pos !== goal || transition) ? 1 : 0,
       opening,
+      crossing,
       progress,
       power: action,
       dt,

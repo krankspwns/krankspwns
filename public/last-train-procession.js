@@ -309,13 +309,13 @@ export function procession(canvas, state, out, elapsed, riders) {
   const ray = new T.Raycaster(),
     floor = new T.Plane(new T.Vector3(0, 1, 0), 0);
   const point = new T.Vector3();
-  function draw(now, still) {
+  function draw(now, still, stageWidth, stageHeight) {
     if (!riders) frame = requestAnimationFrame(draw);
     if (document.hidden || (!riders && now - last < (reduced ? 100 : 15))) return;
     const dt = Math.min(0.12, (now - last) / 1000);
     last = now;
-    const width = canvas.clientWidth,
-      height = canvas.clientHeight;
+    const width = stageWidth ?? canvas.clientWidth,
+      height = stageHeight ?? canvas.clientHeight;
     if (!width || !height) return;
     const factor = Math.min(1.5, devicePixelRatio, 1250 / width) * quality(!reduced && !still && (!riders || riders.some(r=>r.moving || r.hit || r.volume)));
     if (
