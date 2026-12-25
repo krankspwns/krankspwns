@@ -416,12 +416,12 @@
     menu.querySelector('button')?.focus({ preventScroll: true });
   }
   function inviteMenu(anchor) {
-    popMenu(anchor, el('div', { class: 'lt-menu', role: 'menu' },
+    popMenu(anchor, el('div', { class: 'lt-menu lt-invite-menu', role: 'menu' },
       state.phase==='lobby' && Platform.account() ? el('button',{type:'button',role:'menuitem',onclick:e=>{
         e.currentTarget.parentNode.remove(); Platform.openFriends(state.code);
       }},Platform.friendIcon(),'Invite friends') : null,
-      el('button', { type: 'button', role: 'menuitem', onclick: e => { e.currentTarget.parentNode.remove(); invite(); } }, 'Copy Invite Link'),
-      el('button', { type: 'button', role: 'menuitem', onclick: e => { e.currentTarget.parentNode.remove(); qrDialog(); } }, 'QR Code')));
+      el('button', { type: 'button', role: 'menuitem', onclick: e => { e.currentTarget.parentNode.remove(); invite(); } }, AvatarArt.tool('link'), 'Copy Invite Link'),
+      el('button', { type: 'button', role: 'menuitem', onclick: e => { e.currentTarget.parentNode.remove(); qrDialog(); } }, AvatarArt.tool('qr'), 'QR Code')));
   }
   function loadQR() {
     if (window.qrcode) return Promise.resolve();

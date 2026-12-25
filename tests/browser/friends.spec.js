@@ -42,6 +42,12 @@ for(const [crown,locked] of [[false,false],[true,false],[false,true],[true,true]
     await a.page.evaluate(([key,s])=>localStorage.setItem(key,JSON.stringify(s)),[crown?'sct':'lt-seat',{code:j.code,pid:j.meId,tok:j.tok}]);
     await a.page.goto(path);
     await a.page.locator(crown?'.invwrap>button':'[data-focus=invite]').click();
+    if (!crown) {
+      const items=a.page.locator('.lt-invite-menu [role="menuitem"]');
+      await expect(items).toHaveCount(3);
+      await expect(items.locator('img,svg')).toHaveCount(3);
+      await a.page.screenshot({path:info.outputPath('menu.png')});
+    }
     await a.page.getByRole('menuitem',{name:'Invite friends'}).click();
     await a.page.locator('.pf-friends').getByRole('button',{name:'Invite',exact:true}).click();
     await expect(a.page.locator('.pf-friend-status')).toContainText('Invite sent');
