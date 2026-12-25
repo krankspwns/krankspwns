@@ -117,7 +117,6 @@
   };
   // One arrow drawing for every round arrow button, so it always sits in the exact centre of its circle.
   const ARROW_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg>';
-  const arrowMark = cls => { const n = el('span', { class: cls, 'aria-hidden': 'true' }); n.innerHTML = ARROW_SVG; return n; };
   function ctaButton(label, sub, click, cls, icon) {
     const b = el('button', { type: 'button', class: 'cta ' + cls, disabled: busy, 'data-focus': label, 'aria-label': label, onclick: click }, el('span', { class: 'cta-icon', 'aria-hidden': 'true' }), el('span', { class: 'cta-text' }, txt('b', '', label), txt('small', '', sub)), el('span', { class: 'cta-arrow', 'aria-hidden': 'true' }));
     b.querySelector('.cta-icon').innerHTML = icon; b.querySelector('.cta-arrow').innerHTML = ARROW_SVG; return b;
@@ -551,7 +550,7 @@
       el('label', { htmlFor: 'lt-code' }, 'Room code'),
       el('form', { class: 'join-row', onsubmit: e => { e.preventDefault(); RoomFinder.joinRoom(enter,code.trim().toUpperCase()); } },
         el('input', { id: 'lt-code', class: 'code-input', maxLength: 4, value: code, placeholder: 'ABCD', autocomplete: 'off', enterkeyhint: 'go', oninput: e => code = e.target.value }),
-        el('button', { type: 'submit', class: 'join-go', disabled: busy, 'data-focus': 'Join Room', 'aria-label': 'Join Room' }, txt('span', '', 'Join'), arrowMark('join-arrow'))),
+        el('button', { type: 'submit', class: 'join-go', disabled: busy, 'data-focus': 'Join Room', 'aria-label': 'Join Room' }, txt('span', '', 'Join'))),
       savedSeat ? btn('Return To Room ' + savedSeat.code, () => { seat = savedSeat; savedSeat = null; code = ''; syncAddress(seat.code); lastGame(); render(); poll(); }, 'secondary return-room', busy, 'return-room') : null);
     return RoomFinder.lobby(RoomFinder.directory(i18n.t('Last Train'),enter), player,
       RoomFinder.controls(enter,i18n.t('Create A Room'),busy), entry, !!(code || savedSeat || error));

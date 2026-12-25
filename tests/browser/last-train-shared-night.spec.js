@@ -135,7 +135,11 @@ test('landscape walkers commit on entry to occupied cabins',async({browser},info
       await page.waitForTimeout(1200);
       await page.screenshot({path:info.outputPath(role+'-home.png')});
       await expect(scene.locator('.walk-notes')).toBeVisible();
-      await scene.locator('.door-touch').click();
+      const door=scene.locator('.door-touch');
+      const frame=await door.boundingBox(), exit=await scene.locator('.leave').boundingBox();
+      expect(exit.y+exit.height/2).toBeLessThan(frame.y+frame.height);
+      expect(await door.evaluate(n=>getComputedStyle(n,'::after').content)).not.toBe('none');
+      await door.click();
       await expect(scene.locator('nav')).toBeVisible();
       if(role==='inspector')await scene.locator('.next').click();
       else await page.keyboard.press('ArrowRight');
@@ -333,6 +337,8 @@ test('Inspector can dust a vacant cabin and gets a private result after voting c
     await scene.locator('.act').click();
     await expect(scene.locator('.act')).toHaveText('Dust for traces');
     await expect(scene.locator('.leave')).toBeEnabled();
+    const dust=await scene.locator('.act').boundingBox();
+    expect(dust.y+dust.height/2).toBeLessThan(390*.65);
     await page.screenshot({path:info.outputPath('empty.png')});
     await scene.locator('.act').click();
     await expect(scene.locator('[role=status] b')).toHaveText('Traces collected');
@@ -503,6 +509,7 @@ test('open lounge votes on time, chats, pins and waits for the sealed ballot',as
     await expect(other.locator('.floor-total')).toHaveCount(0);
     await expire();
     await expect(panel.locator('.floor-total')).toContainText(['1']);
+    await expect(panel.locator('.floor-roster .traveller-model').first()).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
     // Don't stall the browser with GPU readbacks while it polls for the
     // short alignment reveal. Check the cutscene first, then capture the seal.
     await expect(panel.locator('.vestibule canvas')).toBeVisible();
