@@ -298,19 +298,21 @@ body.lt-mobile:has(#lt-app:is([data-phase=home],[data-phase=lobby],[data-phase=b
 .compact-room [data-setting=observers] {--art-pos:50% 0%}
 .compact-room [data-setting=footsteps] {--art-pos:100% 0%}
 .compact-room [data-setting=autoShuffle] {--art-pos:0% 50%}
-.compact-room .role-settings-actions button:first-child {--art-pos:50% 50%;}
-.compact-room .role-settings-actions button:nth-child(2) {--art-pos:100% 50%;}
+.victory-actions .chip-roles,.compact-room .role-settings-actions button:first-child {--art-pos:50% 50%;}
+.victory-actions .chip-shuffle,.compact-room .role-settings-actions button:nth-child(2) {--art-pos:100% 50%;}
 .pace-picker {--art-pos:0% 100%;}
-.lt-mobile #lt-app[data-phase=lobby] [data-focus=players] {--art-pos:50% 100%;}
-.lt-mobile #lt-app[data-phase=lobby] [data-focus=invite] {--art-pos:100% 100%;}
+.lt-mobile #lt-app:is([data-phase=lobby],[data-phase=finished]) [data-focus=players] {--art-pos:50% 100%;}
+.lt-mobile #lt-app:is([data-phase=lobby],[data-phase=finished]) [data-focus=invite] {--art-pos:100% 100%;}
+.lt-mobile .victory-actions :is(.chip-roles,.chip-shuffle)::before,
 .lt-mobile .compact-room :is(.toggle-icon,.role-settings-actions button,.pace-picker summary)::before,
-.lt-mobile #lt-app[data-phase=lobby] .gamecard-buttons .card-button::before {
+.lt-mobile #lt-app:is([data-phase=lobby],[data-phase=finished]) .gamecard-buttons .card-button::before {
   content:'';display:block;flex:none;width:var(--art-size,24px);aspect-ratio:1;
   background:url('/last-train/lobby-controls.webp') var(--art-pos) / 300% 300% no-repeat;
   filter:drop-shadow(0 2px 1px #040b21a6);pointer-events:none
 }
-.lt-mobile #lt-app[data-phase=lobby] .gamecard-buttons .card-button,
-.lt-mobile #lt-app[data-phase=lobby] .pf-bot-row button,
+.lt-mobile #lt-app:is([data-phase=lobby],[data-phase=finished]) .gamecard-buttons .card-button,
+.lt-mobile #lt-app:is([data-phase=lobby],[data-phase=finished]) .pf-bot-row button,
+.lt-mobile #lt-app .victory-actions .action-chip,
 .lt-mobile #lt-app :is(.compact-room .departure-controls,.victory-actions) :is(.departure-button,.console-key),
 .lt-mobile #lt-app .compact-room .waiting-panel.panel :is(.role-settings-actions button,.pace-picker summary,.pace-picker button) {
   display:flex;align-items:center;justify-content:center;gap:4px;
@@ -319,12 +321,12 @@ body.lt-mobile:has(#lt-app:is([data-phase=home],[data-phase=lobby],[data-phase=b
   border:1px solid var(--control-edge,#bb955eca)!important;
   box-shadow:inset 0 0 0 2px #101726,inset 0 0 0 3px #fcd69220!important
 }
-.lt-mobile #lt-app[data-phase=lobby] .gamecard-buttons .card-button {--art-size:22px}
+.lt-mobile #lt-app:is([data-phase=lobby],[data-phase=finished]) .gamecard-buttons .card-button {--art-size:22px}
 @media(max-width:780px) {
-  .lt-mobile #lt-app[data-phase=lobby] .gamecard-buttons .card-button {padding-inline:5px!important;--art-size:18px}
+  .lt-mobile #lt-app:is([data-phase=lobby],[data-phase=finished]) .gamecard-buttons .card-button {padding-inline:5px!important;--art-size:18px}
 }
 .lt-mobile {--midnight-brass:linear-gradient(130deg,#2b3144,#101c31)}
-.lt-mobile #lt-app[data-phase=lobby] .pf-bot-row .pf-bot-remove {--control-ink:#ffc4ba;--control-edge:#ce827b}
+.lt-mobile #lt-app:is([data-phase=lobby],[data-phase=finished]) .pf-bot-row .pf-bot-remove {--control-ink:#ffc4ba;--control-edge:#ce827b}
 @media(prefers-reduced-motion:no-preference) {
   .lt-mobile .compact-room :is(button,summary,.toggle-icon) {transition:transform .13s ease,filter .13s ease}
 }
@@ -895,15 +897,15 @@ body.lt-mobile:has(.role-dock.revealed) {overflow:hidden}
   background:var(--midnight-brass)!important;color:#ffda96!important;border:1px solid #efc77a!important;border-radius:9px!important;
   text-shadow:none;box-shadow:inset 0 0 0 3px #101726,inset 0 0 0 4px #fcd69230!important;letter-spacing:0;font-weight:750
 }
-.lt-mobile #lt-app .roster-panel .departure-button {position:relative;overflow:hidden;isolation:isolate}
+.lt-mobile #lt-app :is(.roster-panel,.victory-actions) .departure-button {position:relative;overflow:hidden;isolation:isolate}
 .lt-mobile #lt-app .departure-button::after {animation:none;display:none}
 @media (prefers-reduced-motion:no-preference) {
-  html:not(.lt-calm) .lt-mobile #lt-app[data-phase=lobby] .roster-panel .departure-button:enabled::after {
+  html:not(.lt-calm) .lt-mobile #lt-app :is(.roster-panel,.victory-actions) .departure-button:enabled::after {
     display:block;animation:ticket-gold-glint 4.5s ease-in-out infinite;
     background:linear-gradient(110deg,transparent 42%,#ffdc8a28 47%,#fff0c588 50%,#ffda8528 53%,transparent 58%)!important
   }
 }
-.lt-mobile #lt-app .roster-panel .departure-copy b {color:inherit;text-shadow:none}
+.lt-mobile #lt-app :is(.roster-panel,.victory-actions) .departure-copy b {color:inherit;text-shadow:none}
 /* Only show in-game communication tools once the journey begins. */
 .lt-mobile #lt-app[data-phase=lobby] .train-menu .lt-fabs {display:none}
 .lt-mobile #lt-app .train-menu .lt-topbar>:is(.lt-pill,.pf-header-shop) {
@@ -924,4 +926,76 @@ body.lt-mobile:has(.role-dock.revealed) {overflow:hidden}
 @media(max-width:660px){
  .lt-mobile #lt-app .role-intro .scene-hud {gap:2px}
  .lt-mobile #lt-app .role-intro .journey-pause {margin:0 3px;width:34px;height:34px}
+}
+
+/* Replay uses the same controls as boarding, with room for the final ballot. */
+.lt-mobile #lt-app .victory-actions {display:grid;gap:7px}
+.lt-mobile .victory-actions .departure-button {grid-row:1}
+.lt-mobile #lt-app .victory-actions .pf-bot-row button {border-radius:9px;min-height:38px;padding:4px}
+.lt-mobile .victory-role-actions {margin:0!important;gap:6px!important}
+.lt-mobile #lt-app .victory-actions .action-chip {
+  flex:1 1 42%;flex-direction:column;min-width:0;border-radius:9px;padding:6px 2px!important;text-align:center
+}
+.lt-mobile .victory-actions :is(.chip-roles,.chip-shuffle) .chip-icon,
+.lt-mobile .victory-actions .chip-copy small {display:none}
+.lt-mobile .victory-actions .chip-copy b {font-size:clamp(11px,1.5vw,14px)}
+.lt-mobile #lt-app .victory-actions .chip-votes {flex-direction:row;min-height:38px!important}
+.lt-mobile .chip-votes .chip-icon {width:24px;height:24px;background:none;box-shadow:none}
+
+/* The morning station and the time ballot share the landscape viewport. */
+.lt-mobile .train-floor.morning[open] {
+  max-height:none;box-shadow:none;
+  background:linear-gradient(90deg,#090e19a1,#0a1221 48%,#121e32),url('/last-train/platform.webp') left center/auto 100% no-repeat #0a1221
+}
+.lt-mobile .morning .floor-top {padding:0 0 5px;border-color:#ffcc8052}
+.lt-mobile .morning .floor-top h2 {font-size:clamp(18px,5dvh,28px)}
+.lt-mobile .morning .floor-top time {color:#ffd58d;font-size:clamp(18px,5dvh,28px)}
+.lt-mobile .morning .floor-content {
+  display:grid;grid-template-columns:40% 1fr;grid-template-rows:minmax(0,1fr) auto;
+  gap:6px 3%;overflow:hidden;padding:6px 1% 0
+}
+.lt-mobile .morning .nobody-out {
+  flex-direction:column;justify-content:center;text-align:center;
+  margin:0!important;padding:0;border:none!important;box-shadow:none;background:none!important
+}
+.lt-mobile .morning .nobody-icon {
+  width:clamp(65px,24dvh,142px);height:auto;aspect-ratio:1;
+  background:url('/last-train/lobby-controls.webp') 0 100%/300% 300% no-repeat;border-radius:0;
+  filter:drop-shadow(0 5px 14px #ffbd464f);box-shadow:none;font-size:0
+}
+.lt-mobile .morning .nobody-out b {font-size:clamp(18px,2.8vw,34px);color:#ffe4ac;letter-spacing:-.035em;text-shadow:0 2px 8px #000}
+.lt-mobile .morning .nobody-out small {color:#c4f6e0;margin-top:5px;font-size:clamp(12px,1.6vw,18px)}
+.lt-mobile .morning .revealed-outs {margin:auto 0;max-height:100%;overflow:auto;display:flex;flex-direction:column;gap:5px}
+.lt-mobile .morning .revealed-out {flex:none;background:#0b1426eb;padding:6px;margin:0;gap:8px;line-height:1.25}
+.lt-mobile .morning .revealed-out .death-cause {display:inline;margin-left:6px;font-size:12px}
+.lt-mobile .morning .revealed-out small {margin-top:3px}
+.lt-mobile .morning .revealed-out b {overflow-wrap:anywhere}
+.lt-mobile .morning .floor-content>button {grid-column:1;border-color:#c4955f;color:#ffda96;background:var(--midnight-brass)}
+.lt-mobile .morning .floor-minutes {
+  grid-area:1/2/3/3;align-self:center;text-align:center;background:none;padding:0 2%;min-width:0
+}
+.lt-mobile .floor-minutes h3 {font-size:clamp(18px,3vw,36px);letter-spacing:-.035em;margin:0 0 5dvh}
+.lt-mobile .floor-minutes p {margin:4dvh auto 0;color:#c3cede;font-size:clamp(12px,1.6vw,17px);max-width:42ch;text-wrap:balance}
+.lt-mobile .floor-minutes button {
+  position:relative;background:var(--midnight-brass);color:#fff1d7;border-color:#aa906a80;
+  font-size:clamp(14px,2vw,22px);padding:3dvh 0;box-shadow:inset 0 0 0 3px #101726,inset 0 0 0 4px #fcd69220
+}
+.lt-mobile .floor-minutes button::before {
+  content:'';display:block;width:clamp(29px,min(6vw,13dvh),70px);aspect-ratio:1;border-radius:50%;margin:0 auto 2dvh;
+  background:
+    radial-gradient(circle,#ffedbd 8%,transparent 10%),
+    linear-gradient(#ffedbd 0 0) 50% 30%/2px 30% no-repeat,
+    linear-gradient(35deg,transparent 43%,#ffedbd 45% 56%,transparent 58%) 62% 57%/21% 15% no-repeat,
+    radial-gradient(circle,#20304a 47%,transparent 49%),conic-gradient(#ffcd72 var(--time),#455773 0);
+  border:2px solid #ffe2a5;box-shadow:0 0 0 3px #060f20,inset 0 0 0 2px #101a2c
+}
+.lt-mobile .floor-minutes button:nth-child(1){--time:40%}
+.lt-mobile .floor-minutes button:nth-child(2){--time:60%}
+.lt-mobile .floor-minutes button:nth-child(3){--time:80%}
+.lt-mobile .floor-minutes button:nth-child(4){--time:100%}
+.lt-mobile .floor-minutes button[aria-pressed=true] {
+  color:#291b10;background:linear-gradient(145deg,#fff4c0,#edb658);border-color:#fff3c2;box-shadow:0 0 20px #ffbe493d,inset 0 0 0 3px #f9d989,inset 0 0 0 4px #936028
+}
+.lt-mobile .floor-minutes button[aria-pressed=true]::after {
+  content:'✓';position:absolute;top:-10px;right:-4px;background:#8af4d1;color:#0c2930;border-radius:50%;width:22px;font:900 15px/22px Inter,sans-serif;box-shadow:0 0 0 2px #0b1426
 }
