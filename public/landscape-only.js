@@ -6,7 +6,8 @@
   prompt.setAttribute('aria-labelledby', 'rotate-title');
   prompt.setAttribute('aria-describedby', 'rotate-help');
   const train = location.pathname.endsWith('/last-train.html');
-  prompt.dataset.game = train ? 'train' : 'crown';
+  const vault = location.pathname.endsWith('/vault.html');
+  prompt.dataset.game = vault ? 'vault' : train ? 'train' : 'crown';
   prompt.innerHTML = `
     <div class="turn-scene" aria-hidden="true"></div>
     <a href="/?games=1">
@@ -15,7 +16,7 @@
       </svg>
     </a>
     <div class="turn-content">
-      <div class="turn-name"><span>${train ? 'Last' : 'Crown'}</span> <span>${train ? 'Train' : 'Clash'}</span></div>
+      <div class="turn-name"><span>${vault ? 'Vault' : train ? 'Last' : 'Crown'}</span> <span>${vault ? 'Rush' : train ? 'Train' : 'Clash'}</span></div>
       <div class="turn-demo" aria-hidden="true">
         <svg viewBox="0 0 240 180" fill="none">
           <g stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="5">

@@ -28,7 +28,7 @@
   }
   const API = '/api/platform';
   const GAME_API = /^\/api\/(bridge|hot-joker|grand-con|grand-heist)$/;
-  const PAGE = { '/bridge.html': 'bridge', '/hot-joker.html': 'hot-joker', '/grand-con.html': 'grand-con', '/grand-heist.html':'grand-heist', '/last-train.html': 'last-train', '/reckoning.html':'reckoning' }[location.pathname] || 'arcade';
+  const PAGE = { '/vault.html':'vault', '/bridge.html': 'bridge', '/hot-joker.html': 'hot-joker', '/grand-con.html': 'grand-con', '/grand-heist.html':'grand-heist', '/last-train.html': 'last-train', '/reckoning.html':'reckoning' }[location.pathname] || 'arcade';
   const OWN_TABLE_UI = PAGE === 'reckoning' || PAGE === 'last-train';   // these two already draw their own reactions, shop and gifts
 
   const EMO = { laugh: '😂', wow: '😮', cry: '😢', cool: '😎', fire: '🔥', rip: '🪦', angry: '😠', think: '🤔', heart: '❤️', trophy: '🏆' };
@@ -57,8 +57,9 @@
   // Room-wide switching uses the same authenticated seat as each game's own client.
   // No secrets in URLs; save and verify the destination seat before navigating.
   const mobileGames = navigator.userAgent.includes('GameRoomMobile/') || window.gameRoomAuth === 3
-    ? ['reckoning', 'last-train'] : null;
+    ? ['reckoning', 'last-train', 'vault'] : null;
   const SWITCH_GAMES = {
+    vault: ['Vault Rush','vr-seat',1,12],
     reckoning: ['Crown Clash', 'sct', 2, 12],
     'last-train': ['Last Train', 'lt-seat', 5, 12],
     bridge: ['Hidden Alliance', 'br-seat', 4, 4],
@@ -92,12 +93,7 @@
     if (data.roomSwitch) { followSwitch(data, owner); return; }
     if (body.action === 'leave') { switchSeat = null; switchState = null; renderDock(); return; }
     if (!data.meId || !tok || !Array.isArray(data.players)) return;
-    // Keep the invite until admission succeeds.
-    if (joiningInvite?.room===data.code && joiningInvite.owner===account?.id) {
-      const {friend,expires}=joiningInvite;
-      joiningInvite=null;
-      api({action:'friends',op:'dismiss',friend,expires}).then(checkFriends).catch(()=>{});
-    }
+    roomJoined(data.code);
     window.GameTransfer?.ready();
     if (switchState && switchSeat.code === data.code && switchSeat.pid === data.meId && switchState.version > data.version) return;
     const signature = value => value ? [value.hostId, value.meId, [...value.players, ...(value.observers || [])].filter(p => !p.bot && !p.departed && !p.kicked && !p.released).length].join(':') : '';
@@ -112,7 +108,7 @@
     const live = !['lobby', 'finished'].includes(current.phase);
     const list = el('div', { class: 'pf-switch-list' });
     for (const [game, [title, , min, max]] of Object.entries(SWITCH_GAMES)) {
-      if (game === PAGE || (mobileGames && !mobileGames.includes(game))) continue;
+      if (game === 'vault' || game === PAGE || (mobileGames && !mobileGames.includes(game))) continue;
       const reason = people.length > max ? 'Fits up to ' + max + ' players' : '';
       list.append(el('button', { type: 'button', class: 'pf-switch-choice', disabled: !!reason, onclick: () => {
         const confirmError = el('p', { role: 'alert', class: 'pf-error' });
@@ -622,6 +618,14 @@
         && intent.until>Date.now()) accepted=joiningInvite=intent;
     sessionStorage.removeItem(pendingKey);
   } catch {}
+  function roomJoined(code) {
+    // Keep the invite until admission succeeds.
+    if (joiningInvite?.room===code && joiningInvite.owner===account?.id) {
+      const {friend,expires}=joiningInvite;
+      joiningInvite=null;
+      api({action:'friends',op:'dismiss',friend,expires}).then(checkFriends).catch(()=>{});
+    }
+  }
   function joinAccepted(join) {
     if (!accepted) return;
     const intent=accepted;
@@ -1435,7 +1439,7 @@
     updateRecoveryVisibility(); document.getElementById('pf-chip')?.remove(); renderDock();
     window.dispatchEvent(new Event('platform-account-change'));
   }
-  window.Platform = { friendIcon, joinAccepted, openFriends, mobileGames, masterBadge, royalTier, royalButton, gemLink, gemNames, itemNames, designTiers, designPreview, previewAvatar, previewButton, openLogin, openProfile, openShop, shopButton, settingsButton, botControls, optimisticBot, isPendingBot, pendingAvatar, headerNav, dealOptions, roomBar, roomSeats, clearRoom, guestOnly, needsRecovery, account: () => account, accountReady: () => !!config, refreshAccount, avatar, toast };
+  window.Platform = { roomJoined, friendIcon, joinAccepted, openFriends, mobileGames, masterBadge, royalTier, royalButton, gemLink, gemNames, itemNames, designTiers, designPreview, previewAvatar, previewButton, openLogin, openProfile, openShop, shopButton, settingsButton, botControls, optimisticBot, isPendingBot, pendingAvatar, headerNav, dealOptions, roomBar, roomSeats, clearRoom, guestOnly, needsRecovery, account: () => account, accountReady: () => !!config, refreshAccount, avatar, toast };
   // Signed in: pre-fill each game's "Your name" box with the account nickname (only when empty, never over what the player typed).
   const NAME_BOXES = '#gh-name, #gc-name, #tk-name';
   function fillNames() {

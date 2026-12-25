@@ -96,6 +96,10 @@ function sharedNightTests() {
     assert.equal(room.loungeSpots[b.id].x,origin.x);
     punch(a,b);
     assert.equal(room.punches.length,1);
+    const spots=JSON.stringify(room.loungeSpots);
+    r.floorAction(room,c,{action:'punch',targetId:null,direction:1});
+    assert.equal(room.punches.at(-1).to,null);
+    assert.equal(JSON.stringify(room.loungeSpots),spots);
     r.advance(room);
     rejected(()=>punch(a,b),403);
     assert.equal(r.view(room,c).punches,undefined);

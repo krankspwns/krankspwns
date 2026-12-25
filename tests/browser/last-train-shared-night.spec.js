@@ -187,10 +187,9 @@ test('landscape night respects inactive roles, rotation and WebGL fallback',asyn
     await passenger.page.emulateMedia({reducedMotion:'no-preference'});
     await passenger.page.setViewportSize({width:740,height:360});
     await expect(passenger.page.locator('.lt-walk[open] .lt-radio.searching')).toBeVisible();
-    await passenger.page.locator('.lt-walk .back').click();
-    await expect(passenger.page.locator('.cabin-view canvas')).toBeVisible();
-    await expect(passenger.page.locator('.lt-walk[open]')).toHaveCount(0);
-    await passenger.page.locator('.lt-enter-walk').click();
+    await expect(passenger.page.locator('.lt-walk .night-shortcuts button')).toHaveCount(3);
+    await passenger.page.locator('.night-shortcuts [aria-label="Your role"]').click();
+    await passenger.page.locator('.lt-dialog[open]').last().getByRole('button',{name:'Close',exact:true}).click();
     const scene=passenger.page.locator('.lt-walk[open]');
     await expect(scene.locator('.scout')).toBeHidden();
     await expect(scene.locator('.lt-radio.searching')).toBeVisible();

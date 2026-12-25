@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="/icon.svg"><title>Vault Rush · The Game Room</title>
+<link rel="stylesheet" href="/platform.css"><link rel="stylesheet" href="/game-titles.css"><link rel="stylesheet" href="/landscape-only.css"><link rel="stylesheet" href="/vault/style.css">
+<script defer src="/game-audio.js"></script><script defer src="/avatar-art.js"></script><script defer src="/emote-art.js"></script><script defer src="/platform.js"></script>
+<script defer src="/last-train-call.js"></script><script defer src="/landscape-only.js"></script><script src="/vault/map.js"></script><script type="module" src="/vault/play.js"></script>
+</head><body>
+<main id="app"><canvas id="sky"></canvas><div id="labels"></div>
+<header><a href="/?games=1" id="back">‹ Games</a><button id="leave" hidden>Leave</button>
+<div id="stats"></div><div id="voice" hidden></div><button id="help" aria-label="How to play">?</button></header>
+<article id="panel"></article><output id="note"></output>
+<section id="controls" hidden>
+<div id="compass"><b>Bank</b><i>➤</i></div>
+<div id="stick" aria-label="Movement joystick"><i></i></div>
+<div id="moves"><button id="grab">Lift</button><button id="exit" hidden>Escape</button><button id="jump">Jump</button><button id="punch">Punch</button></div>
+<div id="hint"></div>
+</section></main>
+<dialog id="rules"><h2>Escape with the most gold</h2>
+<p>Five minutes. Bank loot in the glowing centre. Your bag is at risk until you bank it. Escape from the bank for 40 extra points, or stay out for more treasure.</p>
+<p>Use the stick or WASD to walk. Jump (Space) over red traps and broken planks, or climb a high shrine for 65 gold. Use Trap (E) on top to fire the bridge trap. Bridges begin breaking with one minute left.</p>
+<p>Punch (F) nearby rivals to steal their haul. The bank is safe. Falling costs your bag and sends you home.</p>
+<p>Alone, open a chest for 60 gold. With others, lift (E) a chest together and walk it home side by side for 120 each. In team mode, pair with a teammate. The highest combined score wins. Voice fades with distance during a run.</p>
+<button class="primary" onclick="this.closest('dialog').close()">Got it</button></dialog>
+</body></html>

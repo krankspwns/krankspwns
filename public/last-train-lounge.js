@@ -397,32 +397,45 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
       return { left, width: 0.925 * w - left, top: 0.44 * h, height: 0.48 * h };
     };
     const mine = riders.find((r) => r.own);
-    let target,
-      readyAt = 0;
-    const punch = button(
-      node('span', '', '👊'),
-      () => {
-        if (!target) return note('Walk closer to a traveller to punch.', 1500);
-        if (mine.hit || target.hit || performance.now() < readyAt) return;
-        const victim = target, owner = seat;
-        // Wind up locally. Only a server-confirmed punch can move another player.
-        const dx = victim.x - mine.x, dy = (victim.y - mine.y) * .42;
-        const distance = Math.max(.01, Math.hypot(dx,dy));
-        const windup = mine.hit = {start:performance.now(), attack:true, waiting:true,
-          direction:Math.atan2(dx,dy), distance, dx:dx/distance, dy:dy/distance};
-        idle = false;
-        punch.disabled = true;
-        request('punch', {targetId:victim.id}, owner, s).then(data => {
-          if (!dead) onState(data,owner);
-        }).catch(e => { if (!dead) note(e.message,1500); }).finally(() => {
-          if (mine.hit === windup) mine.hit = null;
-        });
-      },
-      'salon-punch',
-    );
-    const punchLabel = node('small', '', 'Punch');
-    punch.append(punchLabel);
+    let readyAt = 0, lastSwing = -Infinity;
+    const punch = button(node('span', '', '👊'), swing, 'salon-punch');
+    punch.setAttribute('aria-label', 'Punch');
+    punch.append(node('small', '', 'Punch'));
+    punch.onpointerdown = e => {
+      if (e.button === 0) swing();
+    };
     if (mine) stage.append(punch);
+    function swing() {
+      const start = performance.now();
+      if (!mine || start < readyAt || mine.hit) return;
+      const aiming = pointer != null && Math.hypot(vx,vy) > .12;
+      let victim, reach = .25;
+      for (const r of riders) {
+        if (r.own || r.button.hidden || r.hit) continue;
+        const x = r.x - mine.x, y = (r.y - mine.y) * .42;
+        const d = Math.hypot(x,y);
+        if (d > reach || (aiming && x*vx + y*vy < .45*d)) continue;
+        victim = r;
+        reach = d;
+      }
+      const direction = victim ? Math.atan2(victim.x-mine.x,(victim.y-mine.y)*.42)
+        : aiming ? Math.atan2(vx,vy) : mine.facing || 0;
+      mine.hit = {start, attack:true, direction, distance:victim ? reach : .12,
+        dx:Math.sin(direction), dy:Math.cos(direction)};
+      lastSwing = start;
+      readyAt = start + (victim ? 3000 : 900);
+      idle = false;
+      punch.disabled = true;
+      const owner = seat;
+      request('punch', {targetId:victim?.id || null,direction}, owner, s).then(data => {
+        if (!dead) onState(data,owner);
+      }).catch(e => {
+        if (!dead && lastSwing === start) {
+          readyAt = start + 900;
+          if (!/closer|recover|space/.test(e.message)) note(e.message,1500);
+        }
+      });
+    }
     const seen = new Set();
     function punches() {
       for (const hit of s.punches || []) {
@@ -430,10 +443,20 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
         if (seen.has(key)) continue;
         seen.add(key);
         const age = s.now - hit.at;
-        if (hit.from === s.meId) readyAt = performance.now() + 3000 - age;
+        const local = hit.from === s.meId && performance.now() - lastSwing < 4000;
+        if (hit.from === s.meId && !local) readyAt = performance.now() + (hit.to ? 3000 : 900) - age;
         const from = riders.find((r) => r.id === hit.from),
           to = riders.find((r) => r.id === hit.to);
-        if (!from || !to || age > 3200) continue;
+        if (!from || age > 3200) continue;
+        if (!hit.to) {
+          if (!local && age < 900) {
+            idle = false;
+            from.hit = {start:performance.now(),attack:true,direction:hit.direction,
+              distance:.12,dx:Math.sin(hit.direction),dy:Math.cos(hit.direction)};
+          }
+          continue;
+        }
+        if (!to) continue;
         const start = performance.now();
         if (!hit.origin || !hit.landing || s.spots[hit.to]?.bump !== hit.at) continue;
         if (to.own) {
@@ -446,31 +469,11 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
         const distance = Math.max(0.01, Math.hypot(dx, dy));
         const direction = Math.atan2(dx, dy);
         idle = false;
-        const time = from.hit?.waiting ? from.hit.time || 0 : Math.min(.14, Math.max(0,age / 1000));
+        const time = local ? Math.min(.29, (start-lastSwing)/1000) : Math.min(.14, Math.max(0,age / 1000));
         const motion = { start, time, direction, dx: dx / distance, dy: dy / distance, distance };
-        from.hit = { ...motion, attack: true };
+        if (!local) from.hit = { ...motion, attack: true };
         to.hit = { ...motion, attack: false, origin: hit.origin, landing: hit.landing };
       }
-    }
-    function aim(now) {
-      let reach = 0.25;
-      target = null;
-      for (const r of riders) {
-        if (r.own || r.button.hidden) continue;
-        const d = Math.hypot(r.x - mine.x, ((r.y - mine.y) * 5) / 12);
-        if (d <= reach) {
-          reach = d;
-          target = r;
-        }
-      }
-      punch.disabled = !!mine.hit?.waiting || now < readyAt;
-      const title = mine.hit?.waiting ? '…' : punch.disabled
-        ? Math.ceil((readyAt - now) / 1000) + 's'
-        : target
-          ? target.person.name
-          : 'Punch';
-      if (title !== punchLabel.textContent) punchLabel.textContent = title;
-      punch.setAttribute('aria-label', target ? 'Punch ' + target.person.name : 'Punch');
     }
     function animateHit(r, now, c) {
       const hit = r.hit;
@@ -478,7 +481,7 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
       // Avoid dropping the entire contact pose on a slow WebGL frame.
       hit.time = (hit.time || 0) + Math.max(0, Math.min(0.105, (now - hit.start) / 1000));
       hit.start = now;
-      if (hit.waiting) hit.time = Math.min(hit.time, .14);
+
       const t = hit.time;
       if (t >= 0.9) {
         r.hit = null;
@@ -559,7 +562,7 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
       riders.some((r) => !r.own && !r.button.hidden && Math.hypot((r.goal.x - x) * 12, (r.goal.y - y) * 4.5) < 1);
     // Keep movement separate from chat and voting. Only send the newest point after each acknowledgement.
     async function publish() {
-      const dest = pending,
+      const sentAt = performance.now(), dest = pending,
         owner = seat;
       pending = null;
       sending = true;
@@ -570,7 +573,7 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
         if (!dead && !pending) note(e.message, 1200);
       } finally {
         sending = false;
-        nextMove = performance.now() + 215;
+        nextMove = sentAt + 215;
         if (!dead && !pending) mine.goal = s.spots[mine.id] || mine;
       }
     }
@@ -759,7 +762,7 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
         }
       }
       showSpeakers(w, h);
-      if (mine) aim(now);
+      if (mine && punch.disabled && now >= readyAt) punch.disabled = false;
       if (!idle) settle = now + 320;
       const freeze =
         idle &&

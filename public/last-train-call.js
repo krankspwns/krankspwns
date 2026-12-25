@@ -238,5 +238,5 @@ window.trainCall = function (controls, signal, note, privateTeam = false, option
     paint();
   }
   paint();
-  return { sync, leave, stop, level };
+  return { sync, leave, stop, level, tracks: () => Array.from(peers, ([id,p]) => [id,p.audio]) };
 };

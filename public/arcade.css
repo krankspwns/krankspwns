@@ -116,3 +116,10 @@ body.app-catalog{padding:0;background:radial-gradient(ellipse at 4% 95%,#283764,
 }
 
 .game-card .turn-name.offscreen span {animation-play-state:paused}
+.vault-card{--accent:#ffc86b;--shade:#291843;background:linear-gradient(145deg,#32204d,#1e142f);--card-muted:#e1d5f5;--card-tag:#f0d391;--card-accent:#ffd17d}
+.app-catalog .game-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.app-catalog .game-card-body{grid-template-columns:1fr;padding:10px 8px;text-align:center}
+.app-catalog .game-card h2{font-size:clamp(16px,3vw,38px);grid-column:1}
+.app-catalog .game-facts{justify-content:center}
+.app-catalog .game-cta,.app-catalog .game-facts span+span{display:none}
+@media(orientation:portrait){.app-catalog .game-card h2{font-size:3dvh}}

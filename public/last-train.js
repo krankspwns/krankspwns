@@ -2282,7 +2282,18 @@
         syncWalk();
       }).catch(()=>{walkFailed=true;});
       if (!walkModule.nightWalk) return;
-      walk=walkModule.nightWalk({notebook,send,sfx,syncTeamVoice,finish:render,loopLayout,loopPosition,loopPoint,loopLength:LOOP_LEN,
+      walk=walkModule.nightWalk({notebook,
+        tools:[
+          [fabDock.querySelector('.letters-launcher'),'Open private letters',()=>letters.open()],
+          [mapFab,'Open carriage map',mapDialog],
+          [rolesFab,'Your role',()=>{
+            const me=state.me, info=role(me.role);
+            const d=dialog(info.name,txt('b','',groupName(me.group)),txt('p','',info.description),
+              me.allies?.length ? txt('p','',me.allies.filter(p=>p.id!==state.meId).map(p=>p.name).join(' · ')) : null,
+              btn('Roles this journey',rolesDialog,'secondary'),btn('Your private reports',reportsDialog,'secondary'));
+            d.append(btn('Close',()=>d.close(),'gold'));
+          }]
+        ],send,sfx,syncTeamVoice,finish:render,loopLayout,loopPosition,loopPoint,loopLength:LOOP_LEN,
         async move(op,extra){
           const owner=seat,bound=fence();
           const data=await request('corridor',{op,...extra},owner,state,{timeout:3200});

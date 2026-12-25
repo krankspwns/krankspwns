@@ -1,0 +1,250 @@
+import {world} from './world.js';
+const $=id=>document.getElementById(id);
+let room,seat,clock=0,preview={id:'preview',name:'',av:'fox'},timer,notice,layout='',busy=false;
+let team=false,seq=Date.now(),input={x:0,z:0,seq,op:''},voice,voiceTimer,active;
+const now=()=>Date.now()+clock;
+const own=()=>room?.players.find(p=>p.id===room.meId);
+const code=new URLSearchParams(location.search).get('room')?.toUpperCase()||'';
+const keys=new Set();
+const tell=msg=>{$('note').textContent=msg;clearTimeout(notice);notice=setTimeout(()=>$('note').textContent='',2300)};
+const setText=(id,value)=>{if($(id).textContent!==value)$(id).textContent=value};
+const save=()=>{
+  try{
+    if(seat){localStorage.setItem('vr-seat',JSON.stringify(seat));localStorage.setItem('arcade-last-game','vault')}
+    else localStorage.removeItem('vr-seat');
+  }catch{}
+};
+try{seat=JSON.parse(localStorage.getItem('vr-seat'))}catch{}
+async function api(action,data={},owner=seat){
+  const res=await fetch('/api/vault',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...owner,...data,action}),signal:AbortSignal.timeout(6500)});
+  const result=await res.json();
+  if(!res.ok)throw Object.assign(Error(result.error),{status:res.status});
+  return result;
+}
+function stop(){
+  voice?.leave();clearTimeout(voiceTimer);active=null;
+  seat=room=null;save();clearTimeout(timer);layout='';team=false;reset();render();
+}
+function schedule(delay){
+  clearTimeout(timer);
+  timer=setTimeout(poll,delay);
+}
+let flight=false,lastInput='',sent=0;
+async function poll(){
+  if(!seat||flight)return;
+  if(document.hidden)return schedule(1300);
+  const owner=seat;
+  flight=true;
+  const move=[input.x,input.z,input.seq].join('/');
+  const update=room?.phase==='run'&&!own()?.out&&(move!==lastInput||((input.x||input.z)&&Date.now()-sent>410));
+  try{
+    const snap=await api('state',update?{input,start:room.start}:{});
+    if(owner!==seat)return;
+    if(update){lastInput=move;sent=Date.now()}
+    adopt(snap);
+  }catch(e){
+    if(owner===seat){
+      if([403,404].includes(e.status))stop();
+      tell(e.message);
+    }
+  }finally{
+    flight=false;
+    if(seat)schedule(room?.phase==='run'?(move!==[input.x,input.z,input.seq].join('/')?0:165):1100);
+  }
+}
+async function action(name,data={}){
+  if(busy)return;
+  busy=true;
+  const owner=seat;
+  try{
+    const snap=await api(name,data);
+    if(owner!==seat)return;
+    if(name==='leave'){stop();return}
+    if(snap.tok){
+      seat={code:snap.code,pid:snap.meId,tok:snap.tok};save();
+      history.replaceState(null,'','/vault.html');
+      if(name==='join')window.Platform?.roomJoined?.(snap.code);
+    }
+    adopt(snap);schedule(110);
+  }catch(e){tell(e.message)}finally{busy=false}
+}
+let audio;
+function tone(freq){
+  try{
+    audio ||= new AudioContext();
+    if(audio.state==='suspended')audio.resume();
+    const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;
+    o.frequency.value=freq;o.frequency.exponentialRampToValueAtTime(freq*1.7,t+.13);
+    g.gain.setValueAtTime(.055,t);g.gain.exponentialRampToValueAtTime(.0001,t+.2);
+    o.connect(g).connect(audio.destination);o.start();o.stop(t+.21);
+  }catch{}
+}
+function adopt(s){
+  if(room&&s.version<room.version)return;
+  const old=own(),fresh=s.phase!==room?.phase;
+  if(fresh){reset();input.seq=++seq;input.op='';input.jump=input.punch=0;lastInput=''}
+  room=s;room.tickTime=s.now;clock=s.now-Date.now();
+  const p=own();
+  if(!p||s.phase==='closed'){stop();return}
+  if(!fresh&&s.phase==='run'){
+    if(p.fall!==old.fall)tell('Fell! Your banked gold is safe.');
+    else if(p.hit!==old.hit){tone(85);tell('Knocked back!')}
+    else if(p.score>old.score){tone(880);tell('Banked +'+(p.score-old.score))}
+    else if(p.pick!==old.pick)tone(580);
+  }
+  render();
+}
+function entry(name,joinCode){
+  const nick=window.Platform?.account()?.nick||$('name')?.value.trim()||'';
+  action(name,{name:nick,code:joinCode});
+}
+function render(){
+  const p=own(),phase=room?.phase,run=phase==='run',host=room?.hostId===p?.id;
+  const account=window.Platform?.account(),people=room?.players||[];
+  preview={id:'preview'+(account?.eq?.av||'fox')+(account?.eq?.acc||''),av:account?.eq?.av||'fox',acc:account?.eq?.acc,name:''};
+  $('back').hidden=!!room;$('leave').hidden=!room;$('voice').hidden=!room;
+  $('panel').hidden=run;$('controls').hidden=!run||p.out;
+  if(!run)setText('stats',room?'VAULT RUSH':'THE GAME ROOM');
+  if(!people.length||people.length%2)team=false;
+  const sig=[phase,people.length,host,team,account?.id,people.map(q=>q.id).join()].join('/');
+  if(layout===sig)return;
+  layout=sig;
+  if(!room){
+    $('panel').innerHTML='<small>Sky vaults · 1–12 players</small><h1 class="turn-name"><span>Vault</span> <span>Rush</span></h1><p>Grab treasure. Bank it before the bridges fall.</p>'+
+      (!account?'<input id="name" placeholder="Your name" maxlength="16" aria-label="Your name">':'')+
+      '<button class="primary" id="create">Create room</button><div class="row"><input id="code" placeholder="Code" maxlength="4" aria-label="Room code"><button id="join">Join</button></div>';
+    $('code').value=code;$('create').onclick=()=>entry('create');$('join').onclick=()=>entry('join',$('code').value.trim());
+    $('code').onkeydown=e=>{if(e.key==='Enter')$('join').click()};
+    return;
+  }
+  if(phase==='lobby'){
+    const bots=people.some(q=>q.bot);
+    $('panel').innerHTML='<small>Raid party · '+people.length+'/12</small><div class="row"><button id="roomCode" title="Copy room code"></button><button id="invite">Invite</button></div>'+
+      (host?'<div class="row"><button id="add">+ Bot</button><button id="remove">− Bot</button></div><button id="mode"></button><p id="desc"></p><button class="primary" id="start">Start run</button>':'<p>Waiting for the host to start the run.</p>');
+    setText('roomCode',room.code);
+    $('roomCode').onclick=async()=>{try{await navigator.clipboard.writeText(room.code);tell('Room code copied')}catch{tell(room.code)}};
+    $('invite').onclick=async()=>{
+      if(account)return Platform.openFriends(room.code);
+      const url=location.origin+'/vault.html?room='+room.code;
+      try{await navigator.clipboard.writeText(url);tell('Invite link copied')}catch{tell('Share code '+room.code)}
+    };
+    if(host){
+      $('add').disabled=people.length>=12;$('remove').disabled=!bots;
+      $('add').onclick=()=>action('bot');$('remove').onclick=()=>action('bot',{remove:true});
+      const even=people.length%2===0;
+      $('mode').disabled=!even;
+      setText('mode',team?'Teams · Jade vs Coral ⇄':people.length===1?'Solo run':'Free-for-all'+(even?' · Switch to teams':''));
+      setText('desc',team?'Jade: '+people.filter((_,i)=>i%2===0).map(p=>p.name).join(', ')+' · Coral: '+people.filter((_,i)=>i%2).map(p=>p.name).join(', '):even?'Highest score wins. Tap above to switch to teams.':people.length===1?'Bank 400 gold to win. Add a player to unlock teams.':'Teams unlock with an even player count.');
+      $('mode').onclick=()=>{team=!team;render()};
+      $('start').onclick=()=>{tone(350);action('start',{team})};
+    }
+  }else if(phase==='results'){
+    $('panel').innerHTML='<small>Run complete</small><h2 id="winner"></h2><div id="scores"></div>';
+    const totals=new Map();
+    for(const q of people){
+      const name=room.team?['Jade','Coral'][q.side]:q.name;
+      totals.set(name,(totals.get(name)||0)+q.score);
+    }
+    const scores=[...totals].sort((a,b)=>b[1]-a[1]);
+    setText('winner',people.length===1?(p.score>=400?'Vault mastered':'Try for 400 gold'):scores[0][1]===scores[1][1]?'Draw':scores[0][0]+' wins!');
+    scores.forEach(([n,v])=>{const el=document.createElement('p');el.textContent=n+' · '+v+' gold';$('scores').append(el)});
+    if(host){const b=document.createElement('button');b.className='primary';b.textContent='Back to lobby';b.onclick=()=>action('reset');$('panel').append(b)}
+  }
+}
+function hud(){
+  if(room?.phase!=='run')return;
+  const p=own(),left=Math.max(0,Math.ceil((room.end-now())/1000)),wait=Math.ceil((room.start-now())/1000);
+  const score=i=>room.players.filter(q=>q.side===i).reduce((n,q)=>n+q.score,0);
+  const text=wait>0?'5:00':Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
+  const board=room.team?'<strong>Jade '+score(0)+'</strong> Coral '+score(1):'Bank '+p.score+(room.players.length===1?'/400':'');
+  const stats=text+'<b>Bag '+p.bag+'</b>'+board+(p.out?' · Escaped':'');
+  if($('stats').innerHTML!==stats)$('stats').innerHTML=stats;
+  const home=Math.hypot(p.x,p.z)<2;
+  const shrine=vaultMap.shrines.findIndex(s=>vaultMap.distance(s,p)<1.44&&p.y>=.85);
+  const alone=room.players.filter(q=>!q.departed&&!q.out).length===1;
+  const c=room.chests.find(c=>c.ids.includes(p.id)),near=room.chests.find(c=>!c.wait&&vaultMap.distance(c,p)<1.85);
+  $('compass').lastChild.style.transform='rotate('+Math.atan2(-p.z,-p.x)+'rad)';
+  $('exit').hidden=!home||wait>0;
+  $('grab').hidden=!c&&!near&&shrine<0;
+  $('grab').disabled=!c&&shrine>=0&&room.flare[shrine]>now()-7500;
+  setText('grab',c?'Drop':shrine>=0?'Trap':alone?'Open':'Lift');
+  $('punch').disabled=p.swing>now()-800;
+  setText('hint',wait>0?'Ready · '+wait:c?c.ids.length===1?'Waiting for a partner':'Walk together to the bank':shrine>=0?'Trigger the trap at the bridge':near?(alone?'Open the chest for 60 gold':'Two players can lift a chest'):home?'Escape now for +40 or keep raiding':left<=60?'Bridges breaking · Jump the gaps!':p.bag?'Follow the arrow to bank your bag':'Collect gems · Jump red traps');
+}
+function wake(){if(!flight&&seat)schedule(0)}
+function move(x,z){
+  const len=Math.max(1,Math.hypot(x,z));input.x=x/len;input.z=z/len;
+  $('stick').firstChild.style.transform='translate('+input.x*62+'%,'+input.z*62+'%)';
+}
+function reset(){keys.clear();move(0,0)}
+const stick=$('stick');
+function steer(e){
+  const b=stick.getBoundingClientRect();
+  move((e.clientX-b.left-b.width/2)/(b.width*.32),(e.clientY-b.top-b.height/2)/(b.height*.32));
+}
+stick.onpointerdown=e=>{stick.setPointerCapture(e.pointerId);steer(e);wake()};
+stick.onpointermove=e=>{if(stick.hasPointerCapture(e.pointerId))steer(e)};
+stick.onlostpointercapture=()=>{reset();wake()};
+function use(op){
+  if(room?.phase!=='run'||innerHeight>=innerWidth||own().out||now()<room.start||$(op).disabled||$(op).hidden)return;
+  if(op==='exit'&&!confirm('Escape for +40 gold and watch the rest of this run?'))return;
+  input.op=op;input.seq=++seq;input[op]=now();tone(op==='punch'?95:320);wake();
+}
+for(const op of ['jump','grab','punch','exit'])$(op).onclick=()=>use(op);
+function keyboard(e){
+  if(room?.phase!=='run'||innerHeight>=innerWidth||document.querySelector('dialog[open]'))return;
+  const key=e.key.toLowerCase(),op={' ':'jump',e:'grab',f:'punch'}[key];
+  if(op){e.preventDefault();if(e.type==='keydown'&&!e.repeat)use(op);return}
+  if(!['a','s','d','w','arrowleft','arrowright','arrowup','arrowdown'].includes(key))return;
+  e.preventDefault();
+  if(e.repeat)return;
+  if(e.type==='keydown')keys.add(key);else keys.delete(key);
+  const down=(a,b)=>Number(keys.has(a)||keys.has(b));
+  move(down('d','arrowright')-down('a','arrowleft'),down('s','arrowdown')-down('w','arrowup'));wake();
+}
+addEventListener('keydown',keyboard);addEventListener('keyup',keyboard);addEventListener('blur',reset);
+addEventListener('resize',()=>{if(innerHeight>=innerWidth)reset()});
+$('help').onclick=()=>{reset();$('rules').showModal()};
+$('leave').onclick=()=>{if(confirm('Leave Vault Rush?'))action('leave')};
+$('app').rotationLook=()=>own()||preview;
+function setupVoice(){
+  const send=data=>api('voice',data);
+  async function refresh(id){
+    try{
+      const data=await send({op:'sync',session:id});
+      if(active!==id)return;
+      voice.sync({...data,canTalk:true,remainingMs:Infinity,receivedAt:Date.now()});
+      if(active===id)voiceTimer=setTimeout(()=>refresh(id),2300);
+    }catch{if(active===id)voice.leave()}
+  }
+  voice=window.trainCall($('voice'),async data=>{
+    const res=await send(data);
+    if(data.op==='join'){active=data.session;voiceTimer=setTimeout(()=>refresh(active),100)}
+    return res;
+  },tell,false,{paint(button,joining,mic,id){
+    if(!id&&!joining){active=null;clearTimeout(voiceTimer)}
+    button.textContent=joining?'Joining…':mic===undefined?'Voice':mic?'Mute':'Unmute';
+  }});
+}
+function proximity(){
+  if(!room||!voice)return;
+  for(const [id,audio] of voice.tracks()){
+    const q=room.players.find(q=>q.id===id);
+    const d=q?vaultMap.distance(q,own()):Infinity;
+    audio.volume=room.phase==='run'?Math.max(0,Math.min(1,(10-d)/6)):1;
+    audio.muted=room.phase==='run'&&(d>=10||q?.out!==own().out);
+  }
+}
+addEventListener('platform-account-change',render);
+function init(){
+  if(!window.Platform||!window.trainCall)return setTimeout(init,60);
+  setupVoice();render();
+  if(seat&&code&&code!==seat.code)seat=null;
+  if(seat)poll();
+  else if(code)Platform.joinAccepted((room,locked,nick)=>action('join',{code:room,name:nick}));
+  else if(!seat)render();
+  setInterval(hud,100);setInterval(proximity,180);
+  try{world($('sky'),$('labels'),()=>({room,preview,input,now:now()}))}
+  catch{tell('Enable WebGL to play Vault Rush.')}
+}
+init();

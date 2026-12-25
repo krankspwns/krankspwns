@@ -133,6 +133,6 @@
       updateLauncher(); render(false);
     }
     addEventListener('pagehide', () => { if (book) { body?.replaceChildren(); book.close(); } });
-    return { sync };
+    return { sync, open };
   };
 })();

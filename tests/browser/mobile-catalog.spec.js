@@ -6,9 +6,9 @@ for (const version of [1,3]) test('landscape app catalogue, WebView '+version, a
     await page.addInitScript(()=>localStorage.setItem('br-seat',JSON.stringify({tok:'old-browser-seat'})));
     await page.goto('/');
     const cards = page.locator('.game-card');
-    await expect(cards.locator('h2')).toHaveText(['Crown Clash','Last Train']);
+    await expect(cards.locator('h2')).toHaveText(['Crown Clash','Last Train','Vault Rush']);
     await expect(cards.first()).toHaveAttribute('href','/reckoning.html');
-    await expect(cards.last()).toHaveAttribute('href','/last-train.html');
+    await expect(cards.last()).toHaveAttribute('href','/vault.html');
     await expect(page.locator('.arcade-header #pf-dock button')).toHaveCount(2);
     for (const [width,height] of [[568,320],[740,369],[844,390],[1024,768]]) {
       await page.setViewportSize({width,height});
@@ -25,13 +25,13 @@ for (const version of [1,3]) test('landscape app catalogue, WebView '+version, a
   } finally { await page.close(); }
 });
 
-test('a portrait Expo window still has two playable landscape cards',async ({browser,baseURL},info)=>{
+test('a portrait Expo window still has three playable landscape cards',async ({browser,baseURL},info)=>{
   const page=await browser.newPage({baseURL,userAgent:'GameRoomMobile/3',viewport:{width:390,height:763},hasTouch:true,isMobile:true});
   try {
-    for(const [index,route] of ['/reckoning.html','/last-train.html'].entries()){
+    for(const [index,route] of ['/reckoning.html','/last-train.html','/vault.html'].entries()){
       await page.goto('/?games=1');
       const cards=page.locator('.game-card');
-      await expect(cards).toHaveCount(2);
+      await expect(cards).toHaveCount(3);
       const [a,b]=await cards.evaluateAll(items=>items.map(item=>item.getBoundingClientRect()));
       expect(a.left).toBeCloseTo(b.left);
       expect(a.bottom).toBeLessThan(b.top);
@@ -50,10 +50,10 @@ test('game selection shares title animations and preserves translated names', as
   await page.setViewportSize({width:390,height:844});
   await page.goto('/?games=1');
   const titles=page.locator('.game-card h2.turn-name');
-  await expect(titles).toHaveText(['Crown Clash','Last Train']);
+  await expect(titles).toHaveText(['Crown Clash','Last Train','Vault Rush']);
   const effects=()=>titles.locator('span').evaluateAll(words=>words.map(w=>w.getAnimations().map(a=>a.animationName)));
   const crown=['turn-clash','turn-glint'],train=['turn-arrive','turn-glint'];
-  expect(await effects()).toEqual([crown,crown,train,train]);
+  expect(await effects()).toEqual([crown,crown,train,train,crown,crown]);
   await expect(titles.last()).toHaveClass(/offscreen/);
   for(const title of await titles.all()){
     await title.scrollIntoViewIfNeeded();
@@ -62,9 +62,9 @@ test('game selection shares title animations and preserves translated names', as
   }
   await page.screenshot({path:info.outputPath('games.png')});
   await page.emulateMedia({reducedMotion:'reduce'});
-  expect(await effects()).toEqual([[],[],[],[]]);
+  expect(await effects()).toEqual([[],[],[],[],[],[]]);
   await page.evaluate(()=>GameI18n.set('zh'));
-  await expect(titles).toHaveText(['王冠对决','末班列车']);
+  await expect(titles).toHaveText(['王冠对决','末班列车','Vault Rush']);
   await page.evaluate(()=>GameI18n.set('en'));
-  await expect(titles).toHaveText(['Crown Clash','Last Train']);
+  await expect(titles).toHaveText(['Crown Clash','Last Train','Vault Rush']);
 });

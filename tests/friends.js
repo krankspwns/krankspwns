@@ -30,7 +30,7 @@ async function create(nick) {
   assert.equal((await b.action('count')).j.count,2);
   assert.equal((await b.action('accept',a.code)).s,200);
   assert.equal((await a.action('list')).j.people[0].state,'friend');
-  for(const game of ['reckoning','last-train','bridge','hot-joker','grand-con','grand-heist']){
+  for(const game of ['reckoning','last-train','bridge','hot-joker','grand-con','grand-heist','vault']){
     const room=await call(require('../api/'+(game==='reckoning'?'game':game)),{action:'create',name:'Ann',requestId:randomUUID(),...(['reckoning','last-train'].includes(game)?{privateRoom:true,password:'secret'}:{})},{},{cookie:a.cookie});
     assert.equal(room.s,200,JSON.stringify(room.j.error));
     const dest={game,room:room.j.code};

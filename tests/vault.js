@@ -1,0 +1,45 @@
+const assert=require('node:assert/strict');
+const {advance,change}=require('../lib/vault');
+const {floor}=require('../public/vault/map');
+const {call}=require('./helpers');
+const api=require('../api/vault');
+function room(n,team=false){
+  const r={players:Array.from({length:n},(_,i)=>({id:String(i)})),hostId:'0',phase:'lobby'};
+  change(r,r.players[0],{action:'start',team},10000);
+  return r;
+}
+assert.throws(()=>room(3,true),/even/);
+assert.throws(()=>room(1,true),/even/);
+assert.deepEqual(room(12,true).players.map(p=>p.side),[0,1,0,1,0,1,0,1,0,1,0,1]);
+const r=room(4,true);
+const [a,b,c]=r.players;
+const input=(p,seq,op,x=0,z=0)=>({[p.id]:{seq,op,x,z,at:r.tick}});
+const tick=(inputs,dt=100)=>advance(r,inputs,r.tick+dt);
+Object.assign(a,{x:11,z:-.5});Object.assign(c,{x:11,z:.5});
+tick({...input(a,1,'grab'),...input(c,1,'grab')});
+assert.equal(r.chests[0].ids.length,2);
+for(let j=0;j<37;j++)tick({...input(a,1,'grab',-1),...input(c,1,'grab',-1)});
+assert.ok(a.score>=120&&c.score>=120);
+assert.equal(r.chests[0].ids.length,0);
+Object.assign(a,{x:4,z:0});Object.assign(b,{x:4.5,z:0,bag:50});
+tick(input(a,2,'punch'));
+assert.equal(b.bag,0);assert.ok(b.x>4.5);assert.ok(a.bag>=50);
+Object.assign(a,{x:3,z:3,bag:30});tick(input(a,3,'jump'));assert.ok(a.y>0);
+assert.equal(floor({x:6,z:0},30000),-5);
+assert.equal(floor({x:6,z:0},80000),0);
+advance(r,{},r.end);assert.equal(r.phase,'results');
+const solo=room(1),p=solo.players[0];
+Object.assign(p,{x:0,z:0,bag:360});advance(solo,{0:{seq:1,op:'exit',x:0,z:0,at:solo.start}},solo.start+100);
+assert.equal(solo.phase,'results');assert.equal(p.score,400);
+(async()=>{
+  const create=await call(api,{action:'create',name:'Sky'});
+  const {code,meId:pid,tok}=create.j;
+  const guest=(await call(api,{action:'join',code,name:'Riley'})).j;
+  assert.equal(guest.players.length,2);
+  assert.ok(!JSON.stringify(guest).includes(tok)&&!guest.players[0].tkh);
+  assert.equal((await call(api,{action:'start',code,pid:guest.meId,tok:guest.tok})).s,403);
+  assert.equal((await call(api,{action:'state',code,pid,tok:'bad'})).s,403);
+  assert.equal((await call(api,{action:'start',team:true,code,pid,tok})).j.team,true);
+  assert.equal((await call(api,{action:'join',code,name:'Late'})).s,409);
+  console.log('Vault Rush banking, team balance, two-player carry, punches, jumping, exits and seat isolation passed.');
+})().catch(e=>{console.error(e);process.exitCode=1});

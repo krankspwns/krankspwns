@@ -2638,8 +2638,8 @@ button.lt-enter-walk{display:block;margin:6px auto 12px;touch-action:manipulatio
 .lt-walk .lt-radio ol{max-height:40svh}
 .lt-walk .route{width:clamp(138px,42svh,200px);height:13svh;overflow:visible}
 .lt-walk .walk-tools{grid-column:3;justify-self:end;display:flex;align-items:center;gap:7px}
-.lt-walk header .walk-notes{display:grid;place-items:center;padding:4px;width:42px;height:42px;background:linear-gradient(#59425c,#242438);border-color:#e9ba77}
-.walk-notes svg{width:30px;height:30px}
+.lt-walk header :is(.walk-notes,.night-tool){display:grid;place-items:center;padding:4px;width:42px;height:42px;background:linear-gradient(#59425c,#242438);border-color:#e9ba77}
+.night-tool svg,.walk-notes svg{width:30px;height:30px}
 .lt-radio .receiver-icon{display:inline-block;width:27px;vertical-align:middle;margin:-3px 7px -2px 0;color:#ffc66b}
 .receiver-icon svg{display:block;width:100%}
 .lt-radio.tuned .receiver-icon{color:#73faca;filter:drop-shadow(0 0 4px #42e5c955)}
@@ -3126,3 +3126,8 @@ dialog.lt-dialog.climb-dialog {
 .lt-walk button.door-touch:active {background:#ffd88724}
 .ballot-actions {width:100%;display:flex;justify-content:center;align-items:center;gap:8px}
 .ballot-actions .floor-person {font-size:14px}
+.lt-walk .night-shortcuts{display:flex;gap:5px;z-index:3}
+.lt-walk .night-shortcuts button{position:relative}
+.night-shortcuts .unread:after{content:"";position:absolute;right:-2px;top:-2px;width:10px;height:10px;background:#ff5674;border-radius:50%;border:2px solid #211a31}
+@media(max-width:700px){.lt-walk .night-shortcuts .night-tool{width:36px;height:36px}.lt-walk .night-shortcuts svg{width:25px;height:25px}}
+.salon-punch{touch-action:manipulation}

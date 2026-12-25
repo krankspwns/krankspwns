@@ -1,14 +1,14 @@
 // Smooth local movement between server-confirmed, role-filtered corridor snapshots.
 import { carriage } from './last-train-carriage.js?cabin=7';
 
-export function nightWalk({ notebook, send, sfx, syncTeamVoice, finish, move, observe, loopLayout, loopPosition, loopPoint, loopLength }) {
+export function nightWalk({ notebook, tools, send, sfx, syncTeamVoice, finish, move, observe, loopLayout, loopPosition, loopPoint, loopLength }) {
   const canvas = document.createElement('canvas');
   const view = document.createElement('dialog');
   view.className = 'lt-walk';
   view.dataset.noTr = '';
   view.innerHTML = `
     <div class="cabin-signs" aria-hidden="true" hidden></div>
-    <header><button class="back"></button><strong></strong><svg class="route" viewBox="27 50 286 130" hidden></svg><div class="walk-tools"><time></time></div></header>
+    <header><div class="night-shortcuts"></div><strong></strong><svg class="route" viewBox="27 50 286 130" hidden></svg><div class="walk-tools"><time></time></div></header>
     <button class="door-touch" hidden></button><aside></aside><div class="notice"></div>
     <div class="extra"><button class="secret signal"></button></div>
     <div class="receiver"></div><section>
@@ -17,8 +17,16 @@ export function nightWalk({ notebook, send, sfx, syncTeamVoice, finish, move, ob
       <footer><button class="leave signal"></button><button class="act signal"></button></footer>
     </section>`;
   const find = (q) => view.querySelector(q);
-  const back = find('.back'),
-    leave = find('.leave'),
+  for (const [source,label,openTool] of tools) {
+    const button = document.createElement('button');
+    button.className = 'night-tool';
+    button.setAttribute('aria-label',label);
+    button.title = label;
+    button.innerHTML = source.querySelector('svg').outerHTML.replaceAll('lt-', 'night-tool-').replaceAll('ltmap','nightmap').replaceAll('ltrf','nightrf');
+    button.onclick = () => { release(); openTool(); };
+    find('.night-shortcuts').append(button);
+  }
+  const leave = find('.leave'),
     act = find('.act'),
     timer = find('time');
   const notesButton = notebook.nightButton();
@@ -282,7 +290,7 @@ export function nightWalk({ notebook, send, sfx, syncTeamVoice, finish, move, ob
     }
     if (live.done || !live.remaining) leave.disabled = true;
     if (inside && mine() && !live.remaining)
-      text(find('small'), tr('Patrol ended · use Console', '巡查结束 · 返回控制台', '巡查結束 · 返回控制台'));
+      text(find('small'), tr('Patrol ended', '巡查结束', '巡查結束'));
     if (pending || action) {
       act.disabled = true;
       leave.disabled = true;
@@ -380,7 +388,7 @@ export function nightWalk({ notebook, send, sfx, syncTeamVoice, finish, move, ob
         : tr('Walk the train · 3D', '步行探索 · 3D', '步行探索 · 3D'),
     );
     notesButton.setAttribute('aria-label', tr('Open private notebook', '打开私人笔记本', '開啟私人筆記本'));
-    text(back, '‹ ' + tr('Console', '控制台'));
+    find('.night-shortcuts button').classList.toggle('unread', !!s.me.letters?.some(m=>m.to===s.meId && !m.read));
     text(
       find('strong'),
       tr('Night ', '夜晚 ') + s.round + '  /  ' + (medic() ? tr('Medic', '医生', '醫生') : label),
@@ -480,7 +488,7 @@ export function nightWalk({ notebook, send, sfx, syncTeamVoice, finish, move, ob
     };
   });
   function down(e) {
-    if (!view.open || document.body.classList.contains('notebook-open')) return;
+    if (!view.open || document.querySelector('dialog[open]:not(.lt-walk)') || document.body.classList.contains('notebook-open')) return;
     if (inside && !transition && mode === 'passenger' && s.receiver && !s.receiver.found && keys.has(e.key)) {
       e.preventDefault();
       const button = find('[data-walk="' + keys.get(e.key) + '"]');
@@ -584,20 +592,7 @@ export function nightWalk({ notebook, send, sfx, syncTeamVoice, finish, move, ob
     else if (!cabin || cabin.closest('.infirmary,.conspiracy')) canvas.remove();
   }
   open.onclick = show;
-  back.onclick = () => {
-    if (pending) return;
-    if (live?.at)
-      return post('return', {}, () => {
-        close();
-        finish();
-      });
-    close();
-    finish();
-  };
-  view.oncancel = (e) => {
-    e.preventDefault();
-    back.click();
-  };
+  view.oncancel = e => e.preventDefault();
   function draw(now) {
     frame = requestAnimationFrame(draw);
     if (!canvas.isConnected || document.hidden) return;
@@ -776,7 +771,7 @@ export function nightWalk({ notebook, send, sfx, syncTeamVoice, finish, move, ob
       }
       update();
       // Enter the shared 3D experience for every active role, including
-      // receiver searches and supporting saboteurs. Back still opens the console.
+      // receiver searches and supporting saboteurs.
       if (fresh && !data.error && !busy && matchMedia('(orientation: landscape)').matches &&
           !document.querySelector('dialog[open]')) show();
     } else close();
