@@ -48,6 +48,8 @@ for (const [width,height] of [[568,320],[740,369],[852,393],[1024,768]]) {
         await expect(page.locator('.seat')).toHaveCount(i);
       }
       await expect(start).toBeEnabled();
+      const glimmer=()=>start.evaluate(n=>getComputedStyle(n,'::after').animationName);
+      expect(await glimmer()).toBe(width===740?'ticket-gold-glint':'none');
       await expect(page.getByRole('group',{name:'Speaking mode'})).toHaveCount(0);
       await expect(page.getByText('How will everyone talk each round?')).toHaveCount(0);
       await expect(page.getByRole('group',{name:'Journey pace'})).toBeInViewport();
@@ -67,6 +69,7 @@ for (const [width,height] of [[568,320],[740,369],[852,393],[1024,768]]) {
         await page.getByRole("button",{name:"Remove a bot"}).click();
         await expect(page.locator(".seat")).toHaveCount(4);
         await expect(start).toBeDisabled();
+        expect(await glimmer()).toBe('none');
         await page.getByRole("button",{name:"Add a bot"}).click();
         await expect(start).toBeEnabled();
       }
