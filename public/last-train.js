@@ -577,7 +577,7 @@
       warmedNight=true;
       // Warm the scene modules without constructing another WebGL context.
       import('/mobile/last-train/boarding.js?v=2').catch(()=>{});
-      import('/last-train-night.js?doors=1').catch(()=>{});
+      import('/last-train-night.js?cabin=2').catch(()=>{});
       import('/last-train-procession.js').catch(()=>{});
     }
     lobbyModels ??= import('/avatars3d/battle.js').catch(() => { lobbyModels = null; });
@@ -2213,7 +2213,7 @@
     dismissStrike?.();
     dismissStrike = null;
     if (!strike || strike.alreadySeen) return;
-    import('/last-train-night.js?doors=1')
+    import('/last-train-night.js?cabin=2')
       .then(({ replay }) => {
         if (strikeKey === key && state?.corridor?.strike) dismissStrike = replay(state, !motionOK);
       })
@@ -2254,6 +2254,7 @@
     const grace = state.nightPhase === 1 ? 2000 : 0;
     call.sync({...state,canTalk:true,remainingMs:state.remainingMs+grace});
   }
+  const walkingRoles = new Set(['brave','inspector','conductor','porter','guard','steward']);
   function syncWalk() {
     const me=state?.me;
     if ((!landscapeNight.matches && !state?.receiver?.found) || !seat || !me?.alive || me.observer || state.paused ||
@@ -2263,7 +2264,7 @@
     }
     if (walkFailed) return;
     if (!walk) {
-      if (!walkModule) walkModule=import('/last-train-night.js?doors=1').then(module=>{
+      if (!walkModule) walkModule=import('/last-train-night.js?cabin=2').then(module=>{
         walkModule=module;
         syncWalk();
       }).catch(()=>{walkFailed=true;});
@@ -2293,10 +2294,17 @@
       else if (role==='saboteur' && me.group==='saboteur' && !state.corridor?.done) mode=state.corridor?.lead && state.corridor.lead!==state.meId?'support':'attack';
       else if (role===me.role) {
         if (role==='medic' && !me.blocked && !me.medicineChoice && (me.medicine.poison || (me.medicine.heal && me.patientId))) mode='medic';
-        if (['brave','inspector','conductor','porter','guard','steward'].includes(role) &&
+        if (walkingRoles.has(role) &&
             !me.nightChoice && !me.used[POWER_OF[role]] && !(role==='inspector' && state.event?.key==='power-cut')) mode=POWER_OF[role];
       }
     }
+    // Keep confirmed visits in the carriage, including reconnects and the response phase.
+    if (!mode && state.phase === 'night' && (
+      (me.group === 'saboteur' && (state.corridor?.done || state.nightPhase === 2)) ||
+      (me.medicineChoice && me.medicineChoice.power !== 'pass') ||
+      (walkingRoles.has(me.role) &&
+        me.nightChoice?.power === POWER_OF[me.role])
+    )) mode = 'rest';
     if(!mode&&state.corridor&&['passenger','speaker','careful','trainee'].includes(me.role))mode='passenger';
     walk.sync({state,mode,key:fence()+':'+state.nightRole,lang:i18n.lang,calm:!motionOK,busy,error});
   }

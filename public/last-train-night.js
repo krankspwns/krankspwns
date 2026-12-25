@@ -198,6 +198,21 @@ export function nightWalk({ notebook, send, sfx, syncTeamVoice, finish, move, ob
         );
     }
     scout.hidden = !passenger();
+    if (mode === 'rest') {
+      extra.hidden = find('nav').hidden = leave.hidden = act.hidden = true;
+      leave.disabled = act.disabled = true;
+      const choice = s.me.medicineChoice || s.me.nightChoice;
+      const status = s.me.group === 'saboteur'
+        ? s.nightPhase === 2 ? tr('Vote closed', '投票结束', '投票結束')
+          : live?.planted ? tr('Bomb planted · vote locked', '炸弹已放置 · 投票已锁定', '炸彈已放置 · 投票已鎖定')
+          : tr('Attack vote locked', '袭击投票已锁定', '襲擊投票已鎖定')
+        : choice?.dust ? tr('Traces collected', '取证完成', '取證完成')
+        : tr('Action saved', '行动已确认', '行動已確認');
+      text(find('b'), status);
+      const selected = people.find(p => p.id === (choice?.attackId || choice?.targetId));
+      text(find('small'), selected ? num(selected) + ' · ' + selected.name : '');
+      return;
+    }
     if (!live) return;
     extra.hidden = inside || !!transition || !!action;
     secret.disabled = pending || !stationary();
@@ -282,8 +297,7 @@ export function nightWalk({ notebook, send, sfx, syncTeamVoice, finish, move, ob
       pulseAt = time;
     }
     if (!transition && !action && (!inside || !mine()) && !pending && (!live.at || !left('remaining'))) {
-      close();
-      finish();
+      returnHome();
       return;
     }
     const info =
@@ -304,6 +318,7 @@ export function nightWalk({ notebook, send, sfx, syncTeamVoice, finish, move, ob
     note.classList.toggle('alert', danger);
   }
   const names = {
+    rest: ['Your cabin', '你的房间', '你的房間'],
     support: ['Lookout', '望风', '望風'],
     passenger: ['Night watch', '夜间观察', '夜間觀察'],
     attack: ['Attack', '袭击', '襲擊'],
@@ -391,7 +406,7 @@ export function nightWalk({ notebook, send, sfx, syncTeamVoice, finish, move, ob
     act.classList.toggle('danger', inside && ['attack', 'poison'].includes(power()));
     find('nav').hidden = inside || !!transition;
     const notes = [];
-    if (mode === 'attack' || mode === 'support') {
+    if (mode === 'attack' || mode === 'support' || (mode === 'rest' && s.me.group === 'saboteur')) {
       if (live?.lead && s.me.teamChoices?.length > 1)
         notes.push(tr('Attacker · ', '袭击者 · ', '襲擊者 · ') + people.find((p) => p.id === live.lead)?.name);
       if (s.event?.key === 'full-moon')
@@ -482,6 +497,14 @@ export function nightWalk({ notebook, send, sfx, syncTeamVoice, finish, move, ob
     sfx.play('nightCast');
     update();
   }
+  function returnHome() {
+    release();
+    action = transition = null;
+    pos = goal = people.indexOf(me);
+    inside = true;
+    turn = 0;
+    update();
+  }
   scout.onclick = () => post('out', {}, through);
   leave.onclick = () => {
     if (!live) return through();
@@ -493,14 +516,12 @@ export function nightWalk({ notebook, send, sfx, syncTeamVoice, finish, move, ob
       if (inside) return;
       if (mode === 'support' && !mine() && !closed() && !live.hidden)
         return post('mark', { targetId: target().id }, () => {
-          close();
+          returnHome();
+          say(tr('Vote saved', '投票已保存', '投票已儲存'));
           finish();
         });
       return post('return', {}, () => {
-        release();
-        pos = goal = people.indexOf(me);
-        inside = true;
-        turn = 0;
+        returnHome();
         sfx.play('door');
       });
     }
@@ -609,9 +630,10 @@ export function nightWalk({ notebook, send, sfx, syncTeamVoice, finish, move, ob
       }
       if (action) {
         progress = (now - started) / (calm ? 420 : action === 'dust' ? 1550 : action === 'bomb' ? 1250 : 940);
-        if (progress >= 1) {
-          action = null;
-          close();
+        // Keep the last frame while a crew action awaits server confirmation.
+        progress = Math.min(1, progress);
+        if (progress === 1 && !busy) {
+          returnHome();
           finish();
           return;
         }
@@ -714,6 +736,7 @@ export function nightWalk({ notebook, send, sfx, syncTeamVoice, finish, move, ob
     }
     if (action || pending || transition) return;
     mode = data.mode;
+    if (mode === 'rest' && view.open && (!inside || !mine())) returnHome();
     if (mode) {
       arrows.forEach((b, i) =>
         b.setAttribute('aria-label', i ? tr('Walk right', '向右走') : tr('Walk left', '向左走')),
@@ -746,7 +769,7 @@ export function replay(state, calm) {
   const me = people.find((p) => p.id === by),
     pos = people.findIndex((p) => p.id === target);
   if (!me || pos < 0) return;
-  const box = document.createElement('aside');
+  const box = document.createElement('div');
   box.className = 'lt-strike';
   box.dataset.noTr = '';
   box.innerHTML = '<button type="button" aria-label="Close">×</button><b></b><canvas></canvas>';
@@ -762,7 +785,7 @@ export function replay(state, calm) {
         ? '袭击'
         : '襲擊';
   box.querySelector('b').textContent = title + ' · ' + me.name + ' → ' + people[pos].name;
-  document.body.append(box);
+  (document.querySelector('.lt-walk[open]') || document.body).append(box);
   let frame,
     world,
     start,

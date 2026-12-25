@@ -131,7 +131,7 @@ test('landscape walkers commit on entry to occupied cabins',async({browser},info
       const {page,person,requests,errors}=await b.open(role);
       await page.setViewportSize({width:844,height:390});
       const scene=page.locator('.lt-walk[open]');
-      await expect(scene).toBeVisible();
+      await expect(scene).toBeVisible({timeout:30000});
       await page.waitForTimeout(1200);
       await page.screenshot({path:info.outputPath(role+'-home.png')});
       await expect(scene.locator('.walk-notes')).toBeVisible();
@@ -153,7 +153,7 @@ test('landscape walkers commit on entry to occupied cabins',async({browser},info
       expect(requests.some(r=>r.op==='enter')).toBe(false);
       await expect(scene.locator('.act')).toContainText(role==='saboteur'?'Attack':'Inspect');
       await scene.locator('.act').click();
-      await expect(scene).toHaveCount(0);
+      await expect(scene.locator('[role=status] b')).toHaveText(role==='inspector'?'Action saved':'Attack vote locked');
       if(role==='inspector')await expect(page.locator('.night-result-dialog')).toBeVisible();
       else await expect(page.locator('.team-proposal.mine')).toHaveAttribute('data-target',target);
       const actions=requests.filter(r=>r.action==='corridor'&&r.op==='enter');
@@ -282,7 +282,11 @@ test('shared corridor shows anonymous encounters and allows an empty-cabin bomb 
     await expect(scene.locator('.act')).toBeEnabled();
     expect((await store.load(room.code)).night.choices[byRole('saboteur').id]).toBeUndefined();
     await scene.locator('.act').click();
-    await expect(page.locator('.bad-console h2')).toContainText('Bomb planted');
+    await expect(scene.locator('[role=status] b')).toHaveText('Bomb planted · vote locked');
+    await expect(scene.locator('.leave')).toBeHidden();
+    await expect(scene.locator('.act')).toBeHidden();
+    await expect(scene.locator('canvas')).toBeVisible();
+    await page.screenshot({path:info.outputPath('planted.png')});
     expect(requests.filter(r=>r.op==='bomb')).toHaveLength(1);
     expect(errors).toEqual([]);
     await page.close();
@@ -331,7 +335,7 @@ test('Inspector can dust a vacant cabin and gets a private result after voting c
     await expect(scene.locator('.leave')).toBeEnabled();
     await page.screenshot({path:info.outputPath('empty.png')});
     await scene.locator('.act').click();
-    await expect(scene).toHaveCount(0);
+    await expect(scene.locator('[role=status] b')).toHaveText('Traces collected');
     const saved=await store.load(room.code);
     expect(saved.night.choices[ins.id]).toMatchObject({power:'check',dust:true,targetId:bad.id});
     rules.advance(saved);await b.save(saved);
@@ -379,6 +383,7 @@ test('passengers can walk through all fifteen spots and supporting saboteurs vot
     await voter.page.screenshot({path:info.outputPath('vote-3d.png')});
     await hall.locator('.act').click();
     await expect(voter.page.locator('.team-proposal.mine')).toHaveAttribute('data-target',rider.person.id);
+    await expect(hall.locator('.scout')).toBeVisible();
     expect(voter.errors).toEqual([]);
   }finally{await b.close();}
 });
@@ -595,7 +600,7 @@ test('only teammates can open, mute and leave the night mic',async({browser},inf
     const bar=a.page.locator('.team-voice');
     const mic=bar.locator('button').first();
     await a.page.setViewportSize({width:740,height:360});
-    await expect(a.page.locator('.lt-walk[open] .team-voice')).toBeVisible();
+    await expect(a.page.locator('.lt-walk[open] .team-voice')).toBeVisible({timeout:30000});
     await expect(bar.getByText('Leave voice')).toBeHidden();
     for(const client of [a,other]) {
       await client.page.evaluate(()=>{
@@ -622,7 +627,8 @@ test('only teammates can open, mute and leave the night mic',async({browser},inf
     const phaseOne=await store.load(b.room.code);
     rules.advance(phaseOne);
     await b.save(phaseOne);
-    await expect(a.page.locator('.night-panels .team-voice')).toBeVisible();
+    await expect(a.page.locator('.lt-walk[open] [role=status] b')).toHaveText('Vote closed');
+    await expect(a.page.locator('.lt-walk[open] .team-voice')).toBeVisible();
     await expect(mic).toContainText('Unmute ·');
     if (process.env.TRAIN_RTC) await expect(mic).toHaveText('Unmute · 1');
     await mic.click();

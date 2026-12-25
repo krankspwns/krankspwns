@@ -153,6 +153,20 @@ function sharedNightTests() {
     assert.equal(r.view(room,b).history.at(-1).outs[0].alignment,'good');
   }
   const go=(room,who,op,extras={})=>r.corridor(room,who,{op,...extras});
+  // The waiting scene shows the actor at home. The server must agree, so
+  // another visitor cannot find their cabin empty after the action resolves.
+  for (const [role,power] of Object.entries({guard:'guard',brave:'cover',porter:'post',steward:'pill',conductor:'manifest',medic:'poison'})) {
+    const room=crewRoom([role,'passenger','inspector','saboteur','blocker','careful']);
+    const actor=person(room,role), target=person(room,'passenger');
+    if (role==='medic'||role==='conductor') toResponses(room);
+    go(room,actor,'out');
+    go(room,actor,'step',{dir:-1});
+    go(room,actor,'enter',{targetId:target.id});
+    assert(r.corridorView(room,actor).at);
+    const choose=role==='medic'?r.medicineChoice:r.nightChoice;
+    choose(room,actor,{power,targetId:target.id});
+    assert.equal(r.corridorView(room,actor).at,0,role);
+  }
   // A closed door is never a temporarily empty cabin. Walking past it is legal.
   for (const role of ['saboteur','blocker','inspector']) {
     const room=patrol(), walker=person(room,role), out=person(room,'passenger');
