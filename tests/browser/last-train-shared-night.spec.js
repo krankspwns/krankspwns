@@ -5,10 +5,10 @@ test.use({launchOptions:{...options,args:[...options.args,'--use-fake-device-for
 const { call: rawCall } = require('../helpers');
 const api = require('../../api/last-train'), rules = require('../../lib/last-train-rules'), store = require('../../lib/last-train-store');
 const call = (body, query = {}, headers = {}) => rawCall(api, body, query, { ...headers, 'x-forwarded-for': test.info().testId });
-async function setup(browser) {
+async function setup(browser, count=9) {
   const make = async (action, extra) => { const r = await call({ action, requestId: crypto.randomUUID(), ...extra }); expect(r.s).toBe(200); return r.j; };
   const host = await make('create', { name: 'Host' }), seats = [host];
-  for(let i=1;i<9;i++)seats.push(await make('join',{code:host.code,name:'Rider '+i}));
+  for(let i=1;i<count;i++)seats.push(await make('join',{code:host.code,name:'Rider '+i}));
   const room = await store.load(host.code); rules.start(room);
   ['passenger','careful','brave','witness','inspector','medic','trainee','saboteur','blocker'].forEach((role,i)=>Object.assign(room.players[i],{role,originalRole:role}));
   rules.beginNight(room); rules.advance(room); room.deadline=Date.now()+120000;
@@ -681,4 +681,42 @@ test('only teammates can open, mute and leave the night mic',async({browser},inf
     expect(await other.page.evaluate(()=>window.mic.readyState)).toBe('ended');
     expect([...a.errors,...other.errors]).toEqual([]);
   } finally {await b.close()}
+});
+
+test('all twelve travellers fit one time zone and can move without changing votes', async({browser})=>{
+  const b=await setup(browser,12);
+  try {
+    const room=b.room;
+    room.openFloor=true;
+    while(room.phase==='night')rules.advance(room);
+    rules.advance(room);
+    await b.save(room);
+    const {page,person,errors}=await b.open('passenger',852);
+    await page.setViewportSize({width:852,height:393});
+    const floor=page.locator('.floor-minutes'), lanes=floor.locator('button');
+    await expect(page.locator('.time-rider.model-ready')).toHaveCount(12,{timeout:40000});
+    for(const m of [2,5,3,4]){
+      if(m!==2){
+        const next=await store.load(room.code);
+        for(const p of next.players)rules.floorAction(next,p,{action:'minutes',minutes:m});
+        await b.save(next);
+      }
+      const lane=lanes.nth(m-2);
+      await expect(lane).toHaveAttribute('data-count','12');
+      await expect.poll(async()=>lane.evaluate(n=>{
+        const rect=n.getBoundingClientRect();
+        const labels=Array.from(document.querySelectorAll('.time-rider>b'),l=>l.getBoundingClientRect());
+        return rect.width>n.parentElement.clientWidth/2 && labels.every(l=>
+          l.left>=rect.left && l.right<=rect.right && l.bottom<=rect.bottom);
+      })).toBe(true);
+      if(m===2)await page.setViewportSize({width:568,height:320});
+    }
+    const rect=await floor.boundingBox();
+    for(const y of [.55,.82]){
+      await page.mouse.click(rect.x+rect.width*.93,rect.y+rect.height*y);
+      await expect.poll(async()=>(await store.load(room.code)).timeSpots?.[person.id]?.y).toBeCloseTo(y,1);
+      await expect(lanes.last()).toHaveAttribute('aria-pressed','true');
+    }
+    expect(errors).toEqual([]);
+  } finally {await b.close();}
 });

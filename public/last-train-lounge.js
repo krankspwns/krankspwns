@@ -99,17 +99,35 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
     });
     let dead = false, sending = false, desired, locked, world, frame, last = 0, idle = false;
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    // Publish only zone changes. A fast swipe can cross several lanes during one request.
-    async function choose(minutes) {
-      if (dead || locked || minutes === (desired ?? s.minutes)) return;
-      desired = minutes;
-      arrange();
-      if (sending) return;
+    // Keep the empty lanes reachable. Divide the rest in proportion to attendance.
+    function layout(mine) {
+      const groups = choices.map(() => []);
+      for (const r of riders) {
+        const zone = r.own ? mine : s.timeZones?.[r.person.id] ?? 2;
+        r.button.hidden = !!s.timeZones && !(r.person.id in s.timeZones);
+        if (!r.button.hidden) groups[zone - 2].push(r);
+      }
+      const min = Math.min(.21, Math.max(.12, 76 / Math.max(1, stage.clientWidth)));
+      const unit = (1 - 4 * min) / Math.max(1, groups.flat().length);
+      let left = 0;
+      return groups.map(group => {
+        const width = min + unit * group.length;
+        const lane = { group, width, left };
+        left += width;
+        return lane;
+      });
+    }
+    const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
+    // Coalesce drag events and always flush the last destination on release.
+    let publishTimer;
+    async function publish() {
+      clearTimeout(publishTimer);
+      if (dead || locked || sending || !desired) return;
       sending = true;
       try {
-        while (!dead && !locked && desired !== s.minutes) {
+        while (!dead && !locked && desired) {
           const pick = desired;
-          const data = await request('minutes', { minutes: pick }, owner, s);
+          const data = await request('minutes', pick, owner, s);
           if (dead) return;
           onState(data, owner);
           if (desired === pick) break;
@@ -122,11 +140,33 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
         if (!dead) arrange();
       }
     }
+    function choose(minutes, point, dragging = false) {
+      if (dead || locked) return;
+      const changed = minutes !== (desired?.minutes ?? s.minutes);
+      if (!changed && !point) return;
+      desired = { minutes };
+      if (point) {
+        // Store the position relative to the destination lane after it expands.
+        const lane = layout(minutes)[minutes - 2];
+        desired.x = clamp((point.x - lane.left) / lane.width, 0, 1);
+        desired.y = clamp(point.y, 0, 1);
+      }
+      arrange();
+      if (!dragging || changed) publish();
+      else if (!sending) {
+        clearTimeout(publishTimer);
+        publishTimer = setTimeout(publish, 100);
+      }
+    }
     let pointer = null;
     function walk(e) {
       if (e.pointerId !== pointer) return;
       const rect = floor.getBoundingClientRect();
-      choose(2 + Math.max(0, Math.min(3, Math.floor(4 * (e.clientX - rect.left) / rect.width))));
+      const index = lanes.findIndex(lane => e.clientX < lane.getBoundingClientRect().right);
+      const y = (e.clientY - rect.top) / rect.height;
+      choose(index < 0 ? 5 : index + 2, y < .2 ? null : {
+        x: (e.clientX - rect.left) / rect.width, y,
+      }, e.type === 'pointermove');
     }
     floor.onpointerdown = e => {
       if (e.button !== 0 || pointer !== null || locked) return;
@@ -135,40 +175,59 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
       walk(e);
     };
     floor.onpointermove = walk;
-    floor.onlostpointercapture = () => { pointer = null; };
+    floor.onlostpointercapture = () => { pointer = null; publish(); };
     panel.onkeydown = e => {
       if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
       e.preventDefault();
-      const next = Math.max(2, Math.min(5, (desired ?? s.minutes) + (e.key === 'ArrowLeft' ? -1 : 1)));
+      const next = clamp((desired?.minutes ?? s.minutes) + (e.key === 'ArrowLeft' ? -1 : 1), 2, 5);
       choose(next);
       lanes[next - 2].focus();
     };
+    let lastWidth, lastHeight;
     function arrange() {
-      const mine = desired ?? s.minutes;
-      const groups = choices.map(() => []);
-      for (const r of riders) {
-        const zone = r.own ? mine : s.timeZones?.[r.person.id] ?? 2;
-        r.button.hidden = !!s.timeZones && !(r.person.id in s.timeZones);
-        if (!r.button.hidden) groups[zone - 2].push(r);
-      }
-      groups.forEach((group, i) => {
+      const w = lastWidth = stage.clientWidth, h = lastHeight = stage.clientHeight;
+      if (!w || !h) return;
+      const mine = desired?.minutes ?? s.minutes;
+      const zones = layout(mine);
+      floor.style.gridTemplateColumns = zones.map(z => z.width + 'fr').join(' ');
+      zones.forEach(({ group, width, left }, i) => {
         lanes[i].disabled = locked;
         lanes[i].setAttribute('aria-pressed', mine === i + 2);
         lanes[i].dataset.count = group.length;
-        const cols = Math.min(3, Math.ceil(Math.sqrt(group.length)));
+        if (!group.length) return;
+        const cols = Math.ceil(group.length / (group.length > 3 ? 2 : 1));
         const rows = Math.ceil(group.length / cols);
-        group.forEach((r, j) => {
-          const row = Math.floor(j / cols);
-          const across = Math.min(cols, group.length - row * cols);
-          // Leave room for the perspective camera to project tall headgear outwards.
-          const inset = i === 0 ? .014 : i === 3 ? -.014 : 0;
-          r.tx = (i + .5 + (j % cols - (across - 1) / 2) * .89 / cols) / 4 + inset;
-          r.ty = rows === 1 ? .75 : .89 - (rows - 1 - row) * Math.min(.29, .49 / (rows - 1));
+        const cell = (width - .028) / cols;
+        const size = Math.min(w * cell * .86, h * (rows === 1 ? .39 : .266), 148);
+        const slots = group.map((r, j) => ({
+          x: left + width / 2 + (i === 0 ? .014 : i === 3 ? -.014 : 0) + (j % cols - (Math.min(cols, group.length - j + j % cols) - 1) / 2) * cell,
+          y: rows === 1 ? .72 : j < cols ? .51 : .88,
+        }));
+        // Reserve the nearest free place for explicit taps before filling the formation.
+        const spot = r => r.own && desired ? desired : s.timeSpots?.[r.person.id];
+        const positioned = r => spot(r)?.x != null;
+        const taken = [];
+        for (const r of [...group.filter(positioned), ...group.filter(r => !positioned(r))]) {
+          let index = 0, target;
+          if (positioned(r)) {
+            const p = spot(r);
+            const edge = Math.min(width / 2, size * .48 / w + .014);
+            target = { x: left + clamp(width * p.x, edge, width - edge),
+              y: clamp(p.y, .19 + size / h, .89) };
+            const distance = q => Math.hypot((target.x-q.x)*w, (target.y-q.y)*h);
+            slots.forEach((q, j) => { if (distance(q) < distance(slots[index])) index = j; });
+          }
+          const [slot] = slots.splice(index, 1);
+          const blocks = q => Math.abs(q.x - target.x) < cell * .91 && Math.abs(q.y - target.y) < size / h + .06;
+          if (!target || slots.some(blocks) || taken.some(blocks)) target = slot;
+          taken.push(target);
+          r.tx = target.x;
+          r.ty = target.y;
           r.x ??= r.tx;
           r.y ??= r.ty;
-          r.cols = cols;
-          r.rows = rows;
-        });
+          r.size = size;
+          r.label = cell * w - 2;
+        }
       });
       idle = false;
     }
@@ -193,6 +252,7 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
       if (document.hidden || !panel.open || now - last < (idle ? 90 : 16)) return;
       const w = stage.clientWidth, h = stage.clientHeight;
       if (!w || !h) return;
+      if (w !== lastWidth || h !== lastHeight) arrange();
       const step = calm ? 1 : Math.min(1, (now - last) / 420);
       last = now;
       let moving = false;
@@ -207,11 +267,10 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
         r.y += dy * fraction;
         r.left = w * r.x;
         r.top = h * r.y;
-        r.size = Math.min(w * .194 / r.cols, h * .67 / (r.rows + .5), 148);
         const style = r.button.style;
         style.transform = 'translate(' + r.left + 'px,' + r.top + 'px)';
         style.setProperty('--figure', r.size + 'px');
-        style.setProperty('--label', (w * .212 / r.cols) + 'px');
+        style.setProperty('--label', r.label + 'px');
       }
       world?.draw(now, idle && !moving, w, h);
       idle = !moving;
@@ -219,6 +278,7 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
     frame = requestAnimationFrame(draw);
     stopScene = () => {
       dead = true;
+      clearTimeout(publishTimer);
       cancelAnimationFrame(frame);
       canvas.onwebglcontextlost = null;
       world?.dispose();

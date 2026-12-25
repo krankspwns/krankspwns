@@ -122,9 +122,15 @@ function sharedNightTests() {
     assert.equal(room.duration,10);
     assert.equal(r.view(room,a).minutes,2);
     assert.equal(r.view(room,b).timeZones[a.id],2);
-    pick(a,5);
+    const move = (x,y) => r.floorAction(room,a,{action:'minutes',minutes:5,x,y});
+    rejected(()=>move(1.1,.4),400);
+    rejected(()=>move(.3,undefined),400);
+    move(.45,.6);
+    move(.53,.78);
+    assert.deepEqual(r.view(room,b).timeSpots[a.id],{x:.53,y:.78});
     assert.equal(r.view(room,b).timeZones[a.id],5);
     pick(a,2);
+    assert.equal(r.view(room,b).timeSpots[a.id],undefined);
     rejected(()=>pick(a,1),409);
     picks.forEach((m,i)=>pick(room.players[i],m));
     r.advance(room);
