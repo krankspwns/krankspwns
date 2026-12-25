@@ -1,5 +1,5 @@
 // Smooth local movement between server-confirmed, role-filtered corridor snapshots.
-import { carriage } from './last-train-carriage.js?cabin=5';
+import { carriage } from './last-train-carriage.js?cabin=7';
 
 export function nightWalk({ notebook, send, sfx, syncTeamVoice, finish, move, observe, loopLayout, loopPosition, loopPoint, loopLength }) {
   const canvas = document.createElement('canvas');
@@ -7,6 +7,7 @@ export function nightWalk({ notebook, send, sfx, syncTeamVoice, finish, move, ob
   view.className = 'lt-walk';
   view.dataset.noTr = '';
   view.innerHTML = `
+    <div class="cabin-signs" aria-hidden="true" hidden></div>
     <header><button class="back"></button><strong></strong><svg class="route" viewBox="27 50 286 130" hidden></svg><div class="walk-tools"><time></time></div></header>
     <button class="door-touch" hidden></button><aside></aside><div class="notice"></div>
     <div class="extra"><button class="secret signal"></button></div>
@@ -750,7 +751,7 @@ export function nightWalk({ notebook, send, sfx, syncTeamVoice, finish, move, ob
     key = data.key;
     if (!world) {
       try {
-        world = carriage(canvas, calm);
+        world = carriage(canvas, calm, find('.cabin-signs'));
       } catch {
         return fail();
       }

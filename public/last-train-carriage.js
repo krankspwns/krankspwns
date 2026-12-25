@@ -86,7 +86,7 @@ function dispose(root) {
     o.material?.dispose();
   });
 }
-export function carriage(canvas, reduced) {
+export function carriage(canvas, reduced, signs) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: !limited, alpha: false });
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(39, 2, 0.08, 28);
@@ -223,9 +223,48 @@ export function carriage(canvas, reduced) {
     const door = group(g, 0, 0, 0.27);
     box(door, doorArt, 0, 1.34, 0, 1.79, 2.68);
     box(door, brass, 0.67, 1.24, 0.06, 0.085, 0.39, 0.1);
-    const sign = box(door, new T.MeshBasicMaterial(), 0, 1.86, 0.03, 1.48, 0.63);
-    return { g, door, sign };
+    const sign = group(door, 0, 1.77, 0.03);
+    const plate = document.createElement('span');
+    plate.className = 'cabin-plate';
+    const number = document.createElement('span'), name = document.createElement('span');
+    plate.append(number, name);
+    signs?.append(plate);
+    return { g, door, sign, plate, number, name };
   });
+
+  // Project each plaque after the camera and sliding door matrices update.
+  // Text stays at device resolution even when the 3D renderer drops to 60%.
+  const left = new T.Vector3(), right = new T.Vector3(), top = new T.Vector3(), bottom = new T.Vector3();
+  function placeSigns(w, h) {
+    const hidden = !hall.visible;
+    if (signs.hidden !== hidden) signs.hidden = hidden;
+    if (hidden) return;
+    for (const bay of bays) {
+      const { sign, plate } = bay;
+      left.set(-.74, 0, 0).applyMatrix4(sign.matrixWorld).project(camera);
+      right.set(.74, 0, 0).applyMatrix4(sign.matrixWorld).project(camera);
+      const offscreen = left.x > 1 || right.x < -1 || right.x <= left.x || left.z > 1 || right.z > 1;
+      if (plate.hidden !== offscreen) plate.hidden = offscreen;
+      if (offscreen) continue;
+      top.set(0, .31, 0).applyMatrix4(sign.matrixWorld).project(camera);
+      bottom.set(0, -.31, 0).applyMatrix4(sign.matrixWorld).project(camera);
+      const x = Math.round((1 + left.x) * w / 2), y = Math.round((1 - top.y) * h / 2);
+      const width = Math.round((right.x - left.x) * w / 2);
+      const height = Math.round((top.y - bottom.y) * h / 2);
+      if (bay.x !== x || bay.y !== y) {
+        plate.style.transform = 'translate(' + x + 'px,' + y + 'px)';
+        bay.x = x;
+        bay.y = y;
+      }
+      if (bay.width !== width || bay.height !== height) {
+        plate.style.width = width + 'px';
+        plate.style.height = height + 'px';
+        plate.style.fontSize = clamp(Math.round(height * .29), 11, 20) + 'px';
+        bay.width = width;
+        bay.height = height;
+      }
+    }
+  }
   shell(room, 10);
   box(room, brass, 0, 1.93, 0.15, 3.68, 1.98, 0.19);
   box(room, sky, 0, 1.93, 0.26, 3.56, 1.86);
@@ -719,7 +758,7 @@ export function carriage(canvas, reduced) {
       turn = direction ? direction * 1.44 : side * (t > .9 ? -1.3 : 1.63 + .15*scan);
     }
     if (!inside)
-      bays.forEach(({ g, door, sign }, i) => {
+      bays.forEach(({ g, door, plate, number, name }, i) => {
         const n = index + i - 2,
           p = at(n);
         // Join the panels at their edges. The camera follows the tangent between
@@ -741,36 +780,11 @@ export function carriage(canvas, reduced) {
         g.position.set(x, p.seat * 0.0002, z);
         g.rotation.y = yaw;
         door.position.x = n === index ? -1.82 * opening : 0;
-        const closed = !p.alive || p.departed;
-        const key = [p.seat, p.name, closed].join('/');
-        if (sign.key === key) return;
-        sign.key = key;
-        sign.material.map?.dispose();
-        sign.material.map = texture(512, 216, (c) => {
-          c.fillStyle = '#091e2c';
-          c.beginPath();
-          c.roundRect(2, 2, 508, 212, 32);
-          c.fill();
-          c.lineWidth = 6;
-          c.strokeStyle = '#d6a659';
-          frame(c, 6, 6, 500, 204, 28);
-          c.textAlign = 'center';
-          c.fillStyle = '#ffda83';
-          c.font = 'bold 90px Georgia';
-          c.fillText(String(p.seat).padStart(2, '0'), 256, 99);
-          if (closed) {
-            c.strokeStyle = '#ff8876';
-            c.lineWidth = 14;
-            c.beginPath();
-            c.moveTo(64, 36); c.lineTo(128, 100);
-            c.moveTo(128, 36); c.lineTo(64, 100);
-            c.stroke();
-          }
-          c.fillStyle = closed ? '#c0b4af' : '#fff7dc';
-          c.font = 'bold 62px sans-serif';
-          c.fillText(p.name, 256, 177, 460);
-        });
-        sign.material.needsUpdate = true;
+        const closed = !p.alive || !!p.departed;
+        const seat = String(p.seat).padStart(2, '0');
+        if (number.textContent !== seat) number.textContent = seat;
+        if (name.textContent !== p.name) name.textContent = p.name;
+        plate.classList.toggle('closed', closed);
       });
     const visit = inside && !home,
       attack = power === 'attack' || power === 'poison';
@@ -910,12 +924,14 @@ export function carriage(canvas, reduced) {
       camera.lookAt(0.35 + 0.18 * close, 1.1, 1.72);
     } else camera.lookAt(inside ? 0 : lead, 1.14, inside ? 1.65 : 1.23);
     renderer.render(scene, camera);
+    if (signs) placeSigns(w, h);
     return actors.every((g) => !g.visible || g.model);
   }
   return {
     draw,
     dispose() {
       dead = true;
+      signs?.replaceChildren();
       dispose(scene);
       renderer.dispose();
       renderer.forceContextLoss();
