@@ -495,6 +495,8 @@
     );
   }
   function landing() {
+    window.Platform?.joinAccepted?.((room,locked,nick)=>{ code=room; name=nick; enter('join'); });
+
     return el(
       "div",
       {},

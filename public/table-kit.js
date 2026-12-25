@@ -171,6 +171,8 @@
     }
     const header = () => el('header', { class: 'tk-header game-header' }, Platform.headerNav({page:cfg.page,title:cfg.title,art:icon(cfg.icon || 'cards')}), el('div', {class:'header-controls'}, el('div',{class:'header-left'}, cfg.guide && window.GameGuide ? GameGuide.button(openRules) : button('How to Play', openRules, 'text-button'), window.Platform?.settingsButton() || null), el('div',{class:'header-tools'}, window.GameAudio?.soundMenu?.() || null, window.GameI18n?.menu() || null, window.Platform?.shopButton() || null)));
     function landing() {
+      window.Platform?.joinAccepted?.((room,locked,nick)=>{ code=room; name=nick; enter('join'); });
+
       const L = cfg.landing;
       return el('div', { class: 'tk-landing' },
         el('section', { class: 'tk-intro' }, text('span', 'eyebrow', L.eyebrow), L.art ? L.art() : null, el('h1', {}, L.title[0], el('br'), el('em', {}, L.title[1])), el('p', {}, L.lead), el('div', { class: 'chips' }, L.chips.map((c) => text('span', '', c))),

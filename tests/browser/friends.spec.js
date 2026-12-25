@@ -3,7 +3,7 @@ const {randomUUID}=require('node:crypto');
 const {call}=require('../helpers');
 const kv=require('../../lib/kv'),P=require('../../lib/platform'),C=require('../../lib/catalog');
 const api=require('../../api/platform'),train=require('../../api/last-train');
-for(const crown of [false,true]) test((crown?'Crown Clash':'Last Train')+' friends can connect, invite from a lobby and join',async({browser,baseURL},info)=>{
+for(const [crown,locked] of [[false,false],[true,false],[false,true]]) test((locked?'Private ':'')+(crown?'Crown Clash':'Last Train')+' friends can connect, invite from a lobby and join',async({browser,baseURL},info)=>{
   test.setTimeout(90000);
   const game=crown?require('../../api/game'):train;
   const path=crown?'/reckoning.html':'/last-train.html';
@@ -36,7 +36,7 @@ for(const crown of [false,true]) test((crown?'Crown Clash':'Last Train')+' frien
     await b.click('Refresh');
     await b.click('Accept');
     await expect(b.page.locator('.pf-friend-status')).toHaveText('Friend added');
-    const {j}=await call(game,{action:'create',name:'Sky',requestId:randomUUID()},{},{cookie:a.cookie});
+    const {j}=await call(game,{action:'create',name:'Sky',requestId:randomUUID(),...(locked?{privateRoom:true,password:'Rail88'}:{})},{},{cookie:a.cookie});
     await a.page.evaluate(([key,s])=>localStorage.setItem(key,JSON.stringify(s)),[crown?'sct':'lt-seat',{code:j.code,pid:j.meId,tok:j.tok}]);
     await a.page.goto(path);
     await a.page.locator(crown?'.invwrap>button':'[data-focus=invite]').click();
@@ -45,14 +45,20 @@ for(const crown of [false,true]) test((crown?'Crown Clash':'Last Train')+' frien
     await expect(a.page.locator('.pf-friend-status')).toContainText('Invite sent');
     await b.click('Refresh');
     await expect(b.page.locator('.pf-friends')).toContainText(j.code);
+    await expect(b.page.getByRole('button',{name:'Reject',exact:true})).toBeVisible();
     await b.page.screenshot({path:info.outputPath('invite.png')});
-    await b.click('Open');
+    await b.click('Accept');
     await expect(b.page).toHaveURL(new RegExp(path+'[?]room='+j.code));
-    if(crown) await b.page.locator('.joincard.invited button.big').click();
-    else {
-      await expect(b.page.locator('#lt-code')).toHaveValue(j.code);
-      await b.click('Join Room');
+    if(locked){
+      await b.page.locator('.rd-password .rd-close').click();
+      await b.page.goto('/?games=1');
+      await b.click('Friends');
+      await expect(b.page.locator('.pf-friends')).toContainText(j.code);
+      await b.click('Accept');
+      await b.page.getByLabel('Room password').fill('Rail88');
+      await b.page.locator('.rd-password form button').click();
     }
     await expect(b.page.locator(crown?'.bigcode':'.room-code').first()).toHaveText(j.code);
+    await expect.poll(async()=> (await call(api,{action:'friends',op:'count'},{},{cookie:b.cookie,'x-kp':'1'})).j.count).toBe(0);
   }finally{await a.page.close();await b.page.close();}
 });
