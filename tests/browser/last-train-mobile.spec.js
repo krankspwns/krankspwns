@@ -57,7 +57,8 @@ for (const [width,height] of [[568,320],[740,369],[852,393],[1024,768]]) {
       await expect(page.locator('.lobby-grid .portrait-passengers,.lobby-grid .portrait-roles,.lobby-grid .portrait-role-additional')).toHaveCount(0);
       await expect(page.locator('.roster .traveller-model').last()).toBeInViewport({ratio:0.98});
       await page.locator('.train-menu summary').click();
-      await expect(page.locator('.lt-topbar .notebook-launcher')).toBeVisible();
+      await expect(page.locator('.lt-topbar .lt-fabs')).toBeHidden();
+      await expect(page.locator('.train-menu .lang-pill')).toBeVisible();
       await shot('tools');
       await page.keyboard.press('Escape');
       await expect(page.locator('.traveller-model.standing canvas')).toHaveCount(5);
@@ -160,6 +161,7 @@ for (const [width,height] of [[568,320],[740,369],[852,393],[1024,768]]) {
       if (width === 740) {
         await page.locator('.intro-footer button').click();
         await expect(page.locator('.boarding-person')).toHaveCount(5);
+        await expect(page.locator('[data-focus=pause]')).toHaveCount(0);
         await expect(page.locator('.shuffle-overlay')).toHaveCount(0);
         await expect(page.locator('.boarding-cinema')).toBeInViewport({ratio:.99});
         await expect(page.locator('.boarding-person').last()).toBeInViewport({ratio:.99});

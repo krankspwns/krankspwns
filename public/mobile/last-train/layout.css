@@ -904,7 +904,23 @@ body.lt-mobile:has(.role-dock.revealed) {overflow:hidden}
   }
 }
 .lt-mobile #lt-app .roster-panel .departure-copy b {color:inherit;text-shadow:none}
-.lt-mobile #lt-app .intro-footer button.gold:after {content:'  ›';font-size:1.25em}
+/* Only show in-game communication tools once the journey begins. */
+.lt-mobile #lt-app[data-phase=lobby] .train-menu .lt-fabs {display:none}
+.lt-mobile #lt-app .train-menu .lt-topbar>:is(.lt-pill,.pf-header-shop) {
+  display:flex;align-items:center;padding:0!important;gap:3px;color:#ffe4af;
+  background:linear-gradient(145deg,#273f59,#0b1729 85%)!important;
+  border:1px solid #deb67588!important;box-shadow:inset 0 1px #ffffff20,0 3px 7px #030b1859
+}
+.train-menu .lt-pill svg,.train-menu .pf-header-shop>:not(.pf-shop-wp) {display:none!important}
+.train-menu :is(.lt-pill,.pf-header-shop)::before {
+  content:"";width:29px;height:29px;flex:none;
+  background:url('/last-train/action-icons.webp') var(--symbol,0%) 0 / 400% 300% no-repeat
+}
+.train-menu .sound-pill[data-sound="0"] {--symbol:100%}
+.train-menu .lang-pill {--symbol:33.333%}
+.train-menu .pf-header-shop {--symbol:66.667%}
+.train-menu .pf-header-shop .pf-shop-wp {position:static;transform:none}
+.lt-mobile #lt-app .intro-footer button.gold::after {content:none}
 @media(max-width:660px){
  .lt-mobile #lt-app .role-intro .scene-hud {gap:2px}
  .lt-mobile #lt-app .role-intro .journey-pause {margin:0 3px;width:34px;height:34px}

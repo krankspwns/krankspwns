@@ -514,7 +514,7 @@
       svgButton('lt-iconbtn guide-button', 'How to play', ICONS.guide, rules),
       svgButton('lt-iconbtn settings-button', 'Settings', ICONS.gear, settingsDialog),
       el('span', { class: 'lt-spacer' }),
-      (() => { const b = svgButton('lt-pill sound-pill', SOUND_MODES[sfx.mode], ICONS.sound[sfx.mode], e => soundMenu(e.currentTarget)); b.insertAdjacentHTML('beforeend', '<svg class="caret" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'); b.setAttribute('aria-haspopup', 'menu'); return b; })(),
+      (() => { const b = svgButton('lt-pill sound-pill', SOUND_MODES[sfx.mode], ICONS.sound[sfx.mode], e => soundMenu(e.currentTarget)); b.dataset.sound = sfx.mode; b.insertAdjacentHTML('beforeend', '<svg class="caret" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'); b.setAttribute('aria-haspopup', 'menu'); return b; })(),
       (() => { const b = el('button', { type: 'button', class: 'lt-pill lang-pill', 'aria-haspopup': 'menu', 'aria-label': 'Language', title: 'Language', onclick: e => langMenu(e.currentTarget) }, el('span', { 'data-no-tr': '' }, i18n.LANGS[i18n.lang][0])); b.insertAdjacentHTML('beforeend', '<svg class="caret" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'); return b; })(),
       window.Platform?.shopButton(inRoom && w ? {points:w.wp, open:()=>social.openShop()} : {}) || null);
     const title = el('a', { href: '/last-train.html', class: 'lt-title' }, txt('i', '', ''), trainMark('brand-icon'), txt('span', '', 'LAST TRAIN'), txt('i', '', ''));
@@ -524,7 +524,7 @@
       el('div', { class: 'gamecard-row' }, el('span', { class: 'room-badge' }, txt('small', '', 'ROOM'), txt('b', 'room-code', state.code)), btn('Leave', leaveDialog, 'leave-button', false, 'leave-room')),
       el('p', { class: 'gamecard-stats' }, txt('b', '', String(state.players.filter(p => !p.departed).length)), ' Travellers · ', txt('span', 'aboard', aboard + (state.phase === 'lobby' ? ' Ready' : ' Aboard')), ' · ' + phaseLabel(), (state.observers || []).length ? txt('span', 'watching', ' · 👀 ' + state.observers.length + ' watching') : null),
       el('div', { class: 'gamecard-buttons' }, btn('Players', playersDialog, 'card-button', false, 'players'), (() => { const b = btn('Invite ▾', e => inviteMenu(e.currentTarget), 'card-button', false, 'invite'); b.dataset.invite = ''; b.setAttribute('aria-haspopup', 'menu'); return b; })(),
-        !['lobby', 'finished'].includes(state.phase) && host ? btn(state.paused ? 'Resume' : 'Pause', () => send(state.paused ? 'resume' : 'pause'), 'card-button slate', false, 'pause') : null,
+        !['lobby', 'finished'].includes(state.phase) && host && (state.phase !== 'boarding' || state.paused) ? btn(state.paused ? 'Resume' : 'Pause', () => send(state.paused ? 'resume' : 'pause'), 'card-button slate', false, 'pause') : null,
         state.phase !== 'lobby' && host ? (() => { const b = btn('Restart', restartDialog, 'card-button restart-button', false, 'restart'); b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M20.5 3.5v5h-5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Restart</span>'; b.setAttribute('aria-label', 'Restart'); return b; })() : null),
       el('div', { class: 'lt-roster', 'aria-label': 'Travellers in seat order' }, ...state.players.filter(p => !p.departed || state.phase !== 'lobby').map(rosterPerson)));
     // The host is told plainly when the server is not saving rooms, since the room would vanish when the server idles.
@@ -576,7 +576,7 @@
       warmedNight=true;
       // Warm the scene modules without constructing another WebGL context.
       import('/mobile/last-train/boarding.js?v=2').catch(()=>{});
-      import('/last-train-night.js?cabin=3').catch(()=>{});
+      import('/last-train-night.js?cabin=5').catch(()=>{});
       import('/last-train-procession.js?lounge=2').catch(()=>{});
     }
     lobbyModels ??= import('/avatars3d/battle.js').catch(() => { lobbyModels = null; });
@@ -2212,7 +2212,7 @@
     dismissStrike?.();
     dismissStrike = null;
     if (!strike || strike.alreadySeen) return;
-    import('/last-train-night.js?cabin=3')
+    import('/last-train-night.js?cabin=5')
       .then(({ replay }) => {
         if (strikeKey === key && state?.corridor?.strike) dismissStrike = replay(state, !motionOK);
       })
@@ -2263,7 +2263,7 @@
     }
     if (walkFailed) return;
     if (!walk) {
-      if (!walkModule) walkModule=import('/last-train-night.js?cabin=3').then(module=>{
+      if (!walkModule) walkModule=import('/last-train-night.js?cabin=5').then(module=>{
         walkModule=module;
         syncWalk();
       }).catch(()=>{walkFailed=true;});

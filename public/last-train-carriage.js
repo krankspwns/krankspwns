@@ -276,8 +276,7 @@ export function carriage(canvas, reduced) {
   // Four connected sections flank the original window seat. Build them only
   // for passengers who actually open their cabin search.
   let wings,
-    walkX = 0,
-    reach = 0;
+    walkX = 0;
   function furnish() {
     wings = group(room);
     const teal = 0x245760,
@@ -450,6 +449,9 @@ export function carriage(canvas, reduced) {
     }
     points.needsUpdate = true;
   }
+  // Keep the lens in world space so every avatar carries the same size tool.
+  let searchGlass;
+  const aim = new T.Vector3(), wrist = new T.Quaternion();
   const actors = [group(scene), group(scene)];
   let dead = false;
   const shadows = actors.map(g=>{
@@ -476,6 +478,14 @@ export function carriage(canvas, reduced) {
     m.head = m.scene.getObjectByName('Head');
     m.arm = m.scene.getObjectByName('Arm_L');
     m.hand = m.scene.getObjectByName('HandSocket_L');
+    if (g === actors[0]) {
+      m.paws = ['L','R'].map(side => {
+        const arm = m.scene.getObjectByName('Arm_' + side);
+        const hand = m.scene.getObjectByName('HandSocket_' + side);
+        if (!arm || !hand) return null;
+        return {arm, hand, axis:hand.position.clone().normalize(), pose:new T.Quaternion()};
+      });
+    }
     m.scene.scale.setScalar(scale);
     m.scene.position.y = -bounds.min.y * scale;
     g.model = m;
@@ -633,6 +643,7 @@ export function carriage(canvas, reduced) {
     live,
     approach,
     cabin,
+    searchProgress = 0,
     pos,
     people,
     me,
@@ -693,12 +704,19 @@ export function carriage(canvas, reduced) {
     else walkX += direction * Math.min(Math.abs(destination - walkX), dt * 18.5);
     room.position.x = -walkX;
     const pin = cabin?.pending?.spot;
-    const reaching = pin != null;
-    reach = T.MathUtils.damp(reach, reaching ? (pin % (cabin.legacy ? 4 : 3) === 1 ? 1 : -1) * 1.42 : 0, 9, dt);
-    if (!cabin) reach = 0;
-    if (cabin && !reduced && (direction || Math.abs(reach) > 0.05)) {
-      walking = direction ? 1 : 0.34;
-      turn = direction ? direction * 1.44 : Math.sign(reach) * 2.33;
+    // Follow the server's two-second search even if polling replaces the cabin.
+    const slot = pin == null ? -1 : pin % (cabin.legacy ? 4 : 3);
+    const side = slot % 2 ? 1 : -1;
+    const low = slot >= 2;
+    const t = searchProgress;
+    const scan = Math.sin(t * Math.PI * 6);
+    const study = slot < 0 || reduced ? 0 : smooth((t-.16)/.16) * smooth((.94-t)/.13);
+    const travel = slot < 0 || reduced ? 0 : smooth(t/.24) * smooth((1-t)/.21);
+    const reach = side * travel * 1.38;
+    if (searchGlass) searchGlass.visible = false;
+    if (cabin && !reduced && (direction || travel)) {
+      walking = direction ? 1 : 1 - smooth(travel);
+      turn = direction ? direction * 1.44 : side * (t > .9 ? -1.3 : 1.63 + .15*scan);
     }
     if (!inside)
       bays.forEach(({ g, door, sign }, i) => {
@@ -767,13 +785,14 @@ export function carriage(canvas, reduced) {
     actors[0].position.set(
       x + lunge * (attack ? 0.89 : 0.31),
       0,
-      crossing ? 2.1 - .62 * crossing ** 4 : atDoor ? 2.45 - 0.54 * walkToDoor : inside ? 2.1 : 1.55 - opening * 1.15,
+      crossing ? 2.1 - .62 * crossing ** 4 : atDoor ? 2.45 - 0.54 * walkToDoor : inside ? 2.1 - .42*travel : 1.55 - opening * 1.15,
     );
     stride = T.MathUtils.damp(stride, walking, 19, dt);
     yaw = T.MathUtils.damp(yaw, inside && !cabin && !atDoor && !crossing ? (visit ? 0.82 : 0) : turn, 17, dt);
     actors[0].rotation.y = yaw;
     actors[0].rotation.z =
-      -lunge * 0.23 - (reaching && !reduced ? reach * (0.1 + 0.045 * Math.sin(performance.now() * 0.013)) : 0);
+      -lunge * 0.23 - side * study * (low ? .17 : .05);
+    actors[0].rotation.x = study * (low ? .43 : -.1) + study * scan * .055;
     actors[0].scale.setScalar(live?.hidden && !inside ? 0.71 : 1);
     actors[1].visible = visit && !live?.empty && !fuse.visible && !powder.visible;
     actors[1].position.set(0.93 + impact * (attack ? 0.24 : 0), 0, 2);
@@ -794,6 +813,10 @@ export function carriage(canvas, reduced) {
       g.Walk.weight = weight;
       g.Idle.weight = 1 - weight;
       const m = g.model;
+      if (m.searching) {
+        m.searching.arm.quaternion.copy(m.searching.pose);
+        m.searching = null;
+      }
       if (m.headPose) m.head.quaternion.copy(m.headPose);
       if (m.rest) m.arm.quaternion.copy(m.rest);
       m.mixer.update(reduced && weight < 0.01 ? 0 : dt * (1 + 0.35 * weight));
@@ -812,6 +835,27 @@ export function carriage(canvas, reduced) {
           m.head.rotateX(.21*crouch);
           g.scale.y*=1-.11*crouch;
         } else if (i) g.scale.y=1;
+      }
+      if (!i && study) {
+        m.head?.rotateX(study * ((low ? .33 : -.29) + .14 * scan));
+        m.head?.rotateY(study * .23 * Math.cos(t * Math.PI * 6));
+        const paw = m.paws[side > 0 ? 1 : 0];
+        if (paw) {
+          m.searching = paw;
+          paw.pose.copy(paw.arm.quaternion);
+          aim.set(-side * .23, (low ? -.33 : .65) + .31 * scan, 1).normalize();
+          paw.arm.quaternion.slerp(wrist.setFromUnitVectors(paw.axis, aim), study);
+          if (!searchGlass) {
+            searchGlass = glass.clone();
+            box(searchGlass, 0x892739, 0, .07, 0, .08, .19, .072);
+            box(searchGlass, 0xfffbd7, -.09, .61, .01, .12, .036).rotation.z = .68;
+            scene.add(searchGlass);
+          }
+          searchGlass.visible = true;
+          paw.hand.getWorldPosition(searchGlass.position);
+          searchGlass.rotation.z = -side * ((low ? 1.17 : .62) + .24 * scan);
+          searchGlass.scale.setScalar(study);
+        }
       }
       if (!i && atDoor) holdReceiver(g, m, tDoor);
       if (!i && progress >= 0 && !fuse.visible && m.arm && m.hand) {

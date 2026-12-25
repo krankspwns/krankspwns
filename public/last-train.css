@@ -2668,6 +2668,8 @@ button.lt-enter-walk{display:block;margin:6px auto 12px;touch-action:manipulatio
 .lt-radio [data-walk="-1"]{left:7%}
 .lt-radio [data-walk="1"]{left:93%}
 .lt-radio.moving [data-pin]{opacity:0}
+.lt-walk .lt-radio.checking button[data-pin]:not(.checking) {opacity:0;pointer-events:none}
+.lt-walk .lt-radio.checking button.checking[data-pin] {top:18%}
 .lt-radio.searching .checking:disabled{opacity:1;background:#683b21;box-shadow:0 0 22px #f9c16e}
 .lt-radio.checking em{overflow:hidden}
 .lt-radio.checking em::after{content:"";position:absolute;left:0;bottom:0;height:3px;background:#ffda87;width:100%;animation:lt-dial var(--check-left) linear;transform-origin:left}

@@ -1,5 +1,5 @@
 // Smooth local movement between server-confirmed, role-filtered corridor snapshots.
-import { carriage } from './last-train-carriage.js?cabin=3';
+import { carriage } from './last-train-carriage.js?cabin=5';
 
 export function nightWalk({ notebook, send, sfx, syncTeamVoice, finish, move, observe, loopLayout, loopPosition, loopPoint, loopLength }) {
   const canvas = document.createElement('canvas');
@@ -662,6 +662,9 @@ export function nightWalk({ notebook, send, sfx, syncTeamVoice, finish, move, ob
     world.draw({
       active,
       approach,
+      searchProgress: receiver?.pending
+        ? 1 - Math.max(0, receiver.pending.ms - (s.paused ? 0 : Date.now() - s.receivedAt)) / 2000
+        : 0,
       live: active ? live : null,
       cabin: active && inside && !transition && mode === 'passenger' && s.receiver && !s.receiver.found ? s.receiver : null,
       people,
