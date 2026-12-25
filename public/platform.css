@@ -818,3 +818,27 @@ html.pf-transferring:has(.pf-transfer-done) body{visibility:visible}
 :is(.pf-shop-wp,.shopwp,.wpchip,.pricepill,.pf-item button.pf-crown-price)::before {margin-right:0}
 :is(.pf-shop-wp,.shopwp) {display:inline-flex;align-items:center;gap:2px}
 .pf-big::before {width:1.16em;height:1.16em;vertical-align:-.16em}
+
+/* Shared friends and game invitations */
+#pf-dock .pf-tool[data-friends] {position:relative;overflow:visible}
+#pf-dock .pf-tool[data-friends]::after {content:attr(data-friends);position:absolute;right:-2px;top:-2px;background:#ed466d;color:white;border-radius:16px;padding:2px 5px;font:800 11px/14px Inter,sans-serif;box-shadow:0 0 0 2px #15172e}
+.pf-box .pf-friends-entry:not(.pf-x):not(.pf-apple),.pf-friend-code {
+  display:flex;align-items:center;gap:12px;border-radius:15px;padding:12px;
+  background:linear-gradient(112deg,#353060,#1c2444);border:1px solid #9e97ff55;color:#fff
+}
+.pf-friends-entry span {margin-left:auto;color:#dddaff;font-size:12px}
+.pf-friends-entry>:first-child,.pf-friend-code>:first-child {width:34px;height:34px;flex:none}
+.pf-friend-code>div {flex:1}
+.pf-friend-code small,.pf-friend-name small {display:block;color:#c5c7e3;font-size:12px}
+.pf-friend-code b {font-size:clamp(14px,4vw,20px);color:#ffe0a1;letter-spacing:.05em}
+.pf-friends form,.pf-friend-row {display:flex;align-items:center;gap:8px;margin-top:10px}
+.pf-friends input {flex:1;width:0;min-width:0;font-size:16px;padding:10px;border-radius:10px;background:#0f1329;border:1px solid #ffffff42;color:white}
+.pf-friend-status {font-size:13px;color:#ffda96;margin:8px 0}
+.pf-friends[aria-busy] {pointer-events:none;opacity:.74}
+.pf-friend-list h3 {font-size:14px;color:#ffda96;margin:14px 0 4px}
+.pf-friend-row {border-top:1px solid #ffffff16;padding-top:8px;flex-wrap:wrap}
+.pf-friend-name {flex:1;min-width:76px;overflow-wrap:anywhere}
+.pf-box .pf-friends button:not(.pf-x):not(.pf-apple),.pf-box .pf-refresh:not(.pf-x):not(.pf-apple) {width:auto;padding:0 10px;font-size:13px;min-height:40px}
+.pf-box .pf-refresh:not(.pf-x):not(.pf-apple) {background:none;color:#c9bcff;margin-left:auto}
+.pf-box .pf-friends .pf-ghost:not(.pf-x):not(.pf-apple) {background:#ffffff0e;border:1px solid #ffffff29;color:#dedbf5}
+.pf-friends-entry {width:100%}

@@ -605,6 +605,118 @@
     return el('section',{class:'pf-master-card'},preview,
       el('div',{},masterBadge(false),el('strong',{text:title})),use);
   }
+  let friendCount = 0, friendOwner, checkingFriends = false;
+  function showFriendCount(n) {
+    friendCount = n;
+    const profile = dock?.querySelector('[aria-label="Friends"]') || dock?.querySelector('[aria-label="Profile"]');
+    if (profile) {
+      if (n) profile.dataset.friends = n;
+      else delete profile.dataset.friends;
+    }
+    const entry = overlay?.querySelector('.pf-friends-entry span');
+    if (entry) entry.textContent = n ? n + ' new' : 'Requests & invites';
+  }
+  async function checkFriends() {
+    if (!config?.friends || !account || document.hidden || checkingFriends || appLoginPage ||
+        (switchState && switchState.phase !== 'lobby')) return;
+    const owner = account.id;
+    checkingFriends = true;
+    try {
+      const {count} = await api({action:'friends',op:'count'});
+      if (account?.id !== owner || !Number.isInteger(count)) return;
+      if (count !== friendCount && overlay?.querySelector('.pf-friends')) overlay.querySelector('.pf-refresh')?.click();
+      else if (count > friendCount) toast('New friend request or room invite · Open Friends','✉');
+      showFriendCount(count);
+    } catch { /* Opening Friends retries and shows any connection error. */ }
+    finally { checkingFriends = false; }
+  }
+  setInterval(checkFriends, 30000);
+  document.addEventListener('visibilitychange',checkFriends);
+  function openFriends(room) {
+    closeInvite();
+    closeTray();
+    if (!account) return openProfile();
+    const owner = account.id;
+    const destination = room || (switchState?.phase==='lobby' ? switchSeat?.code : null);
+    const status = el('p',{class:'pf-friend-status',role:'status'});
+    const list = el('div',{class:'pf-friend-list'});
+    const code = el('b',{'data-no-tr':'',text:'Loading…'});
+    const input = el('input',{'aria-label':'Friend code',placeholder:'Friend code',maxlength:16,autocomplete:'off',spellcheck:'false'});
+    const control = (text,onclick,kind='') => el('button',{type:'button',class:kind,onclick,text});
+    const form = el('form',{onsubmit:e=>{e.preventDefault();run('request',input.value);}},
+      input,el('button',{type:'submit',text:'Add friend'}));
+    const root = el('section',{class:'pf-friends'},
+      el('div',{class:'pf-friend-code'},window.AvatarArt.tool('users'),
+        el('div',{},el('small',{text:'MY FRIEND CODE'}),code),
+        control('Copy',()=>copyRoomText(code.textContent),'pf-ghost')),
+      form,status,list);
+    const ov = modal(destination ? 'Invite friends · '+destination : 'Friends',root);
+    let busy = false;
+    function draw(data) {
+      code.textContent = data.code.slice(0,5)+'-'+data.code.slice(5);
+      const people = data.people;
+      showFriendCount(people.filter(p=>p.invite || p.state==='incoming').length);
+      list.replaceChildren();
+      function group(title,rows,render) {
+        if (!rows.length) return;
+        list.append(el('h3',{text:title+' · '+rows.length}));
+        for (const p of rows) {
+          const row = el('div',{class:'pf-friend-row'},avatar(p.av,p.bd,p.acc,40),
+            el('div',{class:'pf-friend-name'},el('b',{'data-no-tr':'',text:p.name}),
+              el('small',{text:'#'+p.code.slice(-5)})));
+          render(row,p);
+          list.append(row);
+        }
+      }
+      group('Game invites',people.filter(p=>p.invite), (row,p)=>{
+        const inv = p.invite;
+        row.querySelector('small').textContent = SWITCH_GAMES[inv.game][0]+' · '+inv.room+(inv.locked?' · Private':'');
+        row.append(control('Open',()=>run('open',p.code)),control('Dismiss',()=>run('dismiss',p.code),'pf-ghost'));
+      });
+      group('Requests',people.filter(p=>p.state==='incoming'),(row,p)=>{
+        row.append(control('Accept',()=>run('accept',p.code)),control('Decline',()=>run('remove',p.code),'pf-ghost'));
+      });
+      group('Friends',people.filter(p=>p.state==='friend'),(row,p)=>{
+        if (destination) row.append(control('Invite',()=>run('invite',p.code)));
+        row.append(control('Remove',()=>{
+          if (confirm('Remove '+p.name+' from your friends?')) run('remove',p.code);
+        },'pf-ghost'));
+      });
+      group('Sent requests',people.filter(p=>p.state==='outgoing'),(row,p)=>{
+        row.append(control('Cancel',()=>run('remove',p.code),'pf-ghost'));
+      });
+      if (!people.length) list.append(el('p',{class:'pf-note',text:'Share your code or enter a friend’s code above. Once accepted, you can invite each other from a lobby.'}));
+    }
+    async function run(op,friend) {
+      if (busy || account?.id!==owner) return;
+      busy = true;
+      status.textContent = op==='list' ? 'Loading friends…' : 'Please wait…';
+      root.setAttribute('aria-busy','true');
+      try {
+        const data = await api({action:'friends',op,friend,game:PAGE,room:destination});
+        if (ov!==overlay || account?.id!==owner) return;
+        if (op==='open') {
+          status.textContent='';
+          if (mobileGames && !mobileGames.includes(data.game)) {
+            status.textContent='Open this game in your browser.'; return;
+          }
+          let previous;
+          try { previous = JSON.parse(localStorage.getItem(SWITCH_GAMES[data.game][1])); } catch {}
+          if (previous?.code && previous.code!==data.room && data.game==='reckoning') {
+            if (!confirm('Opening this invite leaves Crown Clash room '+previous.code+'. Continue?')) return;
+          } else if (switchSeat && !confirm('Leave this screen and open '+SWITCH_GAMES[data.game][0]+' room '+data.room+'?')) return;
+          location.assign('/'+data.game+'.html?room='+encodeURIComponent(data.room));
+          return;
+        }
+        draw(data);
+        if (op==='request') input.value='';
+        status.textContent = ({request:'Request sent',invite:'Invite sent · Valid for 10 minutes',accept:'Friend added'})[op] || '';
+      } catch(e) {status.textContent=e.message;}
+      finally {busy=false;root.removeAttribute('aria-busy');}
+    }
+    ov.querySelector('.pf-head').insertBefore(control('Refresh',()=>run('list'),'pf-refresh'),ov.querySelector('.pf-x'));
+    run('list');
+  }
   function openAccount() {
     const eq = account.eq || {}, a = window.GameAudio, prefs = a?.prefs() || {};
     const run = (fn) => async () => { try { await fn(); } catch (e) { toast(e.message, '⚠️'); } };
@@ -627,6 +739,8 @@
     modal('Your account',
       el('section', { class: 'pf-hero' }, previewButton(avatar(eq.av || 'cat', eq.bd, eq.acc, 84), eq.av || 'cat', eq.acc),
         el('div', { class: 'pf-who' }, nameRow, el('small', { text: 'Signed in with ' + provider })), editor),
+      el('button',{type:'button',class:'pf-friends-entry',onclick:()=>openFriends()},
+        window.AvatarArt.tool('users'),'Friends',el('span',{text:friendCount ? friendCount+' new' : 'Requests & invites'})),
       account.gameMaster ? privateAvatar(eq) : null,
       el('section', { class: 'pf-wpcard' }, el('div', {}, el('small', { text: 'YOUR CROWNS' }), el('b', { class: 'pf-big', text: account.pts.toLocaleString() })),
         el('div', { class: 'pf-meter', role: 'img', 'aria-label': got + ' of ' + cap + ' C earned today' }, el('i', { style: 'width:' + Math.round(got / cap * 100) + '%' }), el('small', { text: 'Earned today ' + got + ' / ' + cap }))),
@@ -1084,6 +1198,7 @@
     const icon=k=>['link','copy','qr','users'].includes(k)?window.AvatarArt.tool(k):window.AvatarArt.icon(k,16);
     const menu=el('div',{class:'pf-invite-menu',role:'menu',hidden:true});
     const item=(label,key,fn)=>el('button',{type:'button',role:'menuitem',onclick:fn},icon(key),label);
+    if (phase==='lobby' && account) menu.append(item('Invite friends','users',()=>openFriends(code)));
     menu.append(item('Copy Room Code','copy',()=>copyRoomText(code)),item('Copy Invite Link','link',()=>copyRoomText(link)),item('QR Code','qr',()=>roomQR(code,link)));
     if(onRecovery)menu.append(guestOnly(item('Rejoin Code','lock',()=>{closeInvite();onRecovery();}),true));
     const wrap=el('span',{class:'pf-invite-wrap'});
@@ -1196,6 +1311,7 @@
     const profileArt = eq?.av ? avatar(eq.av,eq.bd,eq.acc,32) : window.AvatarArt.tool('profile');
     const next = el('div', { id:'pf-dock', role:'toolbar', 'aria-label':'Player Tools' }, ...tools,
       ...(switchSeat && switchState?.hostId === switchState.meId && [...switchState.players, ...(switchState.observers || [])].filter(p => !p.bot && !p.departed && !p.kicked && !p.released).length >= 2 ? [el('button', { type: 'button', class: 'pf-switch-game', onclick: openSwitchGame, text: 'Switch game' })] : []),
+      ...(PAGE === 'arcade' && account ? [btn('Friends',window.AvatarArt.tool('users'),()=>openFriends())] : []),
       ...(PAGE === 'arcade' ? [btn('Shop',window.AvatarArt.tool('shop'),()=>{closeTray();openShop();},{disabled:!w || undefined,title:w?'Shop · '+w.pts.toLocaleString()+' C':'Join a room or sign in to use the shop'})] : []),
       btn('Profile',profileArt,openProfile,{title:account?.nick || 'Your Profile'}));
     document.body.classList.toggle('pf-native-tools',OWN_TABLE_UI);
@@ -1203,7 +1319,14 @@
     const header = mobileGames && PAGE === 'arcade' && document.querySelector('.arcade-header');
     if (dock) dock.replaceWith(next);
     else (header || document.body).append(next);
-    dock=next; dockSize.disconnect(); dockSize.observe(next);
+    dock=next;
+    if (friendOwner!==account?.id) {
+      friendOwner=account?.id;
+      friendCount=0;
+      if (account) queueMicrotask(checkFriends);
+    }
+    showFriendCount(friendCount);
+    dockSize.disconnect(); dockSize.observe(next);
   }
   // my own emote / gift is shown the moment I tap it; when the server's copy comes back in the feed it is skipped once
   const pending = [];
@@ -1278,7 +1401,7 @@
     updateRecoveryVisibility(); document.getElementById('pf-chip')?.remove(); renderDock();
     window.dispatchEvent(new Event('platform-account-change'));
   }
-  window.Platform = { mobileGames, masterBadge, royalTier, royalButton, gemLink, gemNames, itemNames, designTiers, designPreview, previewAvatar, previewButton, openLogin, openProfile, openShop, shopButton, settingsButton, botControls, optimisticBot, isPendingBot, pendingAvatar, headerNav, dealOptions, roomBar, roomSeats, clearRoom, guestOnly, needsRecovery, account: () => account, accountReady: () => !!config, refreshAccount, avatar, toast };
+  window.Platform = { openFriends, mobileGames, masterBadge, royalTier, royalButton, gemLink, gemNames, itemNames, designTiers, designPreview, previewAvatar, previewButton, openLogin, openProfile, openShop, shopButton, settingsButton, botControls, optimisticBot, isPendingBot, pendingAvatar, headerNav, dealOptions, roomBar, roomSeats, clearRoom, guestOnly, needsRecovery, account: () => account, accountReady: () => !!config, refreshAccount, avatar, toast };
   // Signed in: pre-fill each game's "Your name" box with the account nickname (only when empty, never over what the player typed).
   const NAME_BOXES = '#gh-name, #gc-name, #tk-name';
   function fillNames() {

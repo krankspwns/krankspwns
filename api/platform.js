@@ -19,7 +19,7 @@ async function handler(req, res) {
     if (req.method === 'GET') {
       const account = uid ? await P.getUser(uid) : null;
       if (uid && !account) res.setHeader('Set-Cookie', clearCookie(req));
-      return res.status(200).json({ config: P.config(), gems: Gems.catalog(), catalog: { ...C.PRICES, uses: C.GIFT_USES, avatars: C.AVATARS }, dailyCap: P.DAILY_EARN_CAP, account: account ? P.publicAccount(account) : null });
+      return res.status(200).json({ config: { ...P.config(), friends: true }, gems: Gems.catalog(), catalog: { ...C.PRICES, uses: C.GIFT_USES, avatars: C.AVATARS }, dailyCap: P.DAILY_EARN_CAP, account: account ? P.publicAccount(account) : null });
     }
     // state changes need our own header (a cross-site form cannot send it) and a same-site origin
     need(req.headers?.['x-kp'] === '1' && sameOrigin(req), 403, 'Request blocked.');
@@ -41,6 +41,7 @@ async function handler(req, res) {
     }
     if (action === 'logout') { await P.endSession(req); res.setHeader('Set-Cookie', clearCookie(req)); return res.status(200).json({ ok: true }); }
     need(uid, 401, 'Please sign in.');
+    if (action === 'friends') return res.status(200).json(await require('../lib/friends').handle(uid,body));
     const idem = typeof body.requestId === 'string' && /^[a-zA-Z0-9_-]{16,80}$/.test(body.requestId) ? body.requestId : null;
     let user;
     if (action === 'gemCheckout') return res.status(200).json(await Gems.checkout(uid, body, idem, req.headers.host));

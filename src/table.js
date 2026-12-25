@@ -21,6 +21,9 @@ function inviteControl() {
   const close = () => { inviteOpen = false; render(); };
   const copyItem = (icon_, label, text) => { const b = el('button', { type: 'button', role: 'menuitem', onclick: () => { copyText(text, b); setTimeout(() => { if (inviteOpen) close(); }, 900); } }, withIcon(icon_, label)); return b; };
   const menu = el('div', { class: 'invmenu', role: 'menu', onclick: (e) => e.stopPropagation() },
+    ...(st.phase==='lobby' && window.Platform?.account?.() ? [
+      el('button',{type:'button',role:'menuitem',onclick:()=>{close();Platform.openFriends(st.code);}},withIcon('users','Invite friends'))
+    ] : []),
     copyItem('copy', t('copyCode'), st.code),
     copyItem('link', t('inviteCopy'), link),
     el('button', { type: 'button', role: 'menuitem', onclick: () => { inviteOpen = false; render(); openQR(); } }, withIcon('qr', t('qrBtn'))));

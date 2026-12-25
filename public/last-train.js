@@ -417,6 +417,9 @@
   }
   function inviteMenu(anchor) {
     popMenu(anchor, el('div', { class: 'lt-menu', role: 'menu' },
+      state.phase==='lobby' && Platform.account() ? el('button',{type:'button',role:'menuitem',onclick:e=>{
+        e.currentTarget.parentNode.remove(); Platform.openFriends(state.code);
+      }},'Invite friends') : null,
       el('button', { type: 'button', role: 'menuitem', onclick: e => { e.currentTarget.parentNode.remove(); invite(); } }, 'Copy Invite Link'),
       el('button', { type: 'button', role: 'menuitem', onclick: e => { e.currentTarget.parentNode.remove(); qrDialog(); } }, 'QR Code')));
   }
