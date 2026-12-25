@@ -9,11 +9,11 @@ export function nightWalk({ notebook, send, sfx, syncTeamVoice, finish, move, ob
   view.innerHTML = `
     <header><button class="back"></button><strong></strong><svg class="route" viewBox="27 50 286 130" hidden></svg><div class="walk-tools"><time></time></div></header>
     <button class="door-touch" hidden></button><aside></aside><div class="notice"></div>
-    <div class="extra"><button class="secret"></button></div>
+    <div class="extra"><button class="secret signal"></button></div>
     <div class="receiver"></div><section>
-      <button class="scout" hidden></button><nav><button class="prev">‹</button><button class="next">›</button></nav>
+      <button class="scout signal" hidden></button><nav><button class="prev">‹</button><button class="next">›</button></nav>
       <div role="status"><b></b><small></small></div>
-      <footer><button class="leave"></button><button class="act"></button></footer>
+      <footer><button class="leave signal"></button><button class="act signal"></button></footer>
     </section>`;
   const find = (q) => view.querySelector(q);
   const back = find('.back'),
@@ -218,20 +218,20 @@ export function nightWalk({ notebook, send, sfx, syncTeamVoice, finish, move, ob
     if (!live) return;
     extra.hidden = inside || !!transition || !!action;
     secret.disabled = pending || !stationary();
-    text(secret, live.hidden ? tr('Reveal', '现身', '現身') : tr('Hide', '躲藏'));
+    signal(secret, live.hidden ? 'reveal' : 'hide', live.hidden ? tr('Reveal', '现身', '現身') : tr('Hide', '躲藏'));
     const locked = s.me.role === 'passenger' && s.round === 1;
     scout.hidden = !passenger() || !inside || locked;
     if (passenger()) {
       scout.disabled =
         !!transition || pending || locked || !live.remaining || !!device?.pending || device?.doorMs != null;
-      text(scout, mode === 'support' ? tr('Walk to vote', '前往投票') : tr('Scout aisle', '探索走廊', '探索走廊'));
+      signal(scout, 'scout', mode === 'support' ? tr('Walk to vote', '前往投票') : tr('Scout aisle', '探索走廊', '探索走廊'));
       if (!inside) {
         find('nav').hidden = false;
         leave.hidden = true;
         act.hidden = false;
         act.disabled = !stationary() || pending;
         const canVote = mode === 'support' && !mine() && !closed() && !live.hidden;
-        text(act, canVote ? tr('Vote here', '在此投票') : tr('Go home', '回房'));
+        signal(act, canVote ? 'vote' : 'home', canVote ? tr('Vote here', '在此投票') : tr('Go home', '回房'));
         text(
           find('small'),
           closed() ? closedLabel() : live.hidden
@@ -261,8 +261,8 @@ export function nightWalk({ notebook, send, sfx, syncTeamVoice, finish, move, ob
       text(find('small'), closedLabel());
     } else if (live.empty && inside) {
       act.hidden = false;
-      text(
-        act,
+      signal(
+        act, mode === 'attack' ? 'bomb' : 'dust',
         mode === 'attack'
           ? tr('Plant bomb', '放置炸弹', '放置炸彈')
           : tr('Dust for traces', '撒粉取证', '撒粉取證'),
@@ -275,7 +275,7 @@ export function nightWalk({ notebook, send, sfx, syncTeamVoice, finish, move, ob
           : tr('Empty · dust uses your check', '空房 · 取证会用掉调查', '空房 · 取證會用掉調查'),
       );
     } else if (!inside && forced()) {
-      text(act, tr('Enter & ', '进入并', '進入並') + tr(...names[mode]));
+      signal(act, mode, tr('Enter & ', '进入并', '進入並') + tr(...names[mode]));
       if (!blocked())
         text(find('small'), tr('Occupied cabin uses your skill', '有人就自动使用技能', '有人就自動使用技能'));
     }
@@ -356,6 +356,11 @@ export function nightWalk({ notebook, send, sfx, syncTeamVoice, finish, move, ob
   function text(el, value) {
     if (el.textContent !== value) el.textContent = value;
   }
+  function signal(button, action, label) {
+    if (button.dataset.action !== action) button.dataset.action = action;
+    if (!button.firstElementChild) button.append(document.createElement('span'));
+    text(button.firstElementChild, label);
+  }
   function update() {
     if (!mode) return;
     const p = target(),
@@ -399,13 +404,14 @@ export function nightWalk({ notebook, send, sfx, syncTeamVoice, finish, move, ob
               ? tr('Checked · night ', '已查 · 夜晚 ') + previous.round
               : tr('Tap or hold to walk', '轻按或长按行走', '輕按或長按行走')),
     );
-    text(leave, tr('Leave', '出门', '出門'));
-    text(act, inside ? label : tr('Enter', '进入', '進入'));
+    signal(leave, 'leave', tr('Leave', '出门', '出門'));
+    // Live actions below supply their own icon and label together.
+    if (!passenger() && !(inside && live?.empty) && (inside || !forced()))
+      signal(act, inside ? power() : 'enter', inside ? label : tr('Enter', '进入', '進入'));
     leave.hidden = !inside;
     act.hidden = inside && home;
     act.disabled = busy || !still || !!stop;
     leave.disabled = busy || !still;
-    act.classList.toggle('danger', inside && ['attack', 'poison'].includes(power()));
     find('nav').hidden = inside || !!transition;
     const notes = [];
     if (mode === 'attack' || mode === 'support' || (mode === 'rest' && s.me.group === 'saboteur')) {

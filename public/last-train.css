@@ -2579,7 +2579,7 @@ dialog.lt-walk[open]{
 .lt-walk nav button{font:36px/1 sans-serif;width:clamp(48px,14svh,68px);height:clamp(48px,14svh,68px);border-radius:50%;padding:0 0 4px}
 .lt-walk button.act,button.lt-enter-walk{background:linear-gradient(#ffeaac,#d79c4c);color:#301c19;border-color:#ffe6a0}
 button.lt-enter-walk{display:block;margin:6px auto 12px;touch-action:manipulation}
-.lt-walk button.danger{background:linear-gradient(#ce4743,#851b32);color:#fff6e8}
+@media (orientation:portrait){.lt-walk button:is([data-action=attack],[data-action=bomb],[data-action=poison]){background:linear-gradient(#ce4743,#851b32);color:#fff6e8}}
 .lt-walk footer button{min-height:48px;min-width:76px}
 .lt-walk [hidden]{display:none}
 .lt-walk section div{grid-column:2;max-width:40vw;text-align:center;text-shadow:0 2px 5px #000}
@@ -2990,17 +2990,46 @@ dialog.lt-dialog.climb-dialog {
 @media (orientation:landscape) {
  .lt-walk footer {
    position:absolute;right:max(var(--edge-right),5vw);top:59%;transform:translateY(-50%);
-   flex-direction:column-reverse;align-items:stretch;gap:8px
+   align-items:flex-end;gap:clamp(8px,1.4vw,16px)
  }
- .lt-walk footer button,.lt-walk .scout {
-   border-radius:14px;min-height:clamp(46px,14dvh,64px);font-size:clamp(15px,4.3dvh,20px);
-   font-weight:800;padding:6px 12px;min-width:min(21vw,160px);max-width:29vw;white-space:normal
+ .lt-walk:has(.notice:not(:empty)) aside {max-width:calc(30vw - var(--edge-left))}
+ .lt-walk .notice {max-width:38vw}
+ /* Signal Lights. Keep the translated action in the button's accessible name. */
+ .lt-walk button.signal:not([hidden]) {
+   --size:clamp(52px,min(9vw,20dvh),92px);
+   --light:93 251 242;
+   display:flex;flex-direction:column;align-items:center;justify-content:flex-start;
+   min-width:var(--size);max-width:22vw;min-height:0;padding:0;border:0;
+   background:none;box-shadow:none;color:white;white-space:normal;
+   font:800 clamp(12px,1.75vw,17px)/1.15 Inter,sans-serif;
  }
- .lt-walk footer .act,.lt-walk footer .leave:has(+.act[hidden]),.lt-walk .scout {
-   color:#231606;background:linear-gradient(#ffefb8,#edb251);border:2px solid #ffdfa0;
-   box-shadow:0 0 0 3px #342313b3,0 6px 20px #0007,inset 0 2px #fff7;
+ .lt-walk .signal::before {
+   content:"";width:var(--size);height:var(--size);border-radius:50%;
+   background:radial-gradient(#215870,#061225 70%);
+   box-shadow:inset 0 0 calc(var(--size)*.17) rgb(var(--light)/.64),
+     0 0 0 2px rgb(var(--light)),0 0 calc(var(--size)*.22) rgb(var(--light)/.62)
  }
- .lt-walk footer .leave:has(+.act:not([hidden])) {min-height:44px;font-size:15px;background:#101c31ed}
+ .lt-walk .signal::after {
+   content:"";position:absolute;width:calc(var(--size)*.7);height:calc(var(--size)*.7);
+   margin-top:calc(var(--size)*.15);pointer-events:none;
+   background:url('/last-train/action-icons.webp') var(--icon,0% 50%) / 400% 300% no-repeat
+ }
+ .lt-walk .signal span {
+   z-index:1;margin-top:calc(var(--size)*-.15);border-radius:20px;padding:4px 9px;
+   background:#081220f5;box-shadow:0 0 0 1px #ffffff38;text-align:center;text-wrap:balance
+ }
+ .lt-walk button.signal:is(.leave,[data-action=home]) {--light:255 218 139}
+ .lt-walk button.signal:is(.secret,.leave:has(+.act:not([hidden]))) {--size:clamp(44px,min(7vw,15dvh),72px)}
+ .lt-walk .signal:is([data-action=check],[data-action=manifest]) {--icon:33.333% 50%}
+ .lt-walk .signal[data-action=dust] {--icon:66.667% 50%}
+ .lt-walk .signal:is(.scout,[data-action=post],[data-action=reveal]) {--icon:100% 50%}
+ .lt-walk .signal[data-action=bomb] {--icon:0% 100%}
+ .lt-walk .signal:is([data-action=attack],[data-action=vote]) {--icon:33.333% 100%}
+ .lt-walk .signal[data-action=hide] {--icon:66.667% 100%}
+ .lt-walk .signal:is([data-action=guard],[data-action=cover]) {--icon:100% 100%}
+ .lt-walk .signal:is([data-action=pill],[data-action=heal])::after {background:url('/last-train/medicine-heal.svg') center/contain no-repeat}
+ .lt-walk .signal[data-action=poison]::after {background:url('/last-train/medicine-poison.svg') center/contain no-repeat}
+ .lt-walk .signal:disabled {opacity:.55;filter:saturate(.3)}
  .lt-walk .extra {top:auto;bottom:calc(clamp(48px,14svh,68px) + max(12px,var(--screen-bottom)) + 10px);left:var(--edge-left);right:auto}
  /* Keep the centre of the door tappable above its exit label. */
  .lt-walk:has(.door-touch:not([hidden])) footer:has(.leave:not([hidden])),
@@ -3008,7 +3037,7 @@ dialog.lt-dialog.climb-dialog {
    position:absolute;left:clamp(50%,calc(50% + 64dvh),calc(100% - var(--edge-right) - 13vw));
    right:auto;top:68%;transform:translate(-50%,-50%)
  }
- .lt-walk footer button:active,.lt-walk .scout:active {transform:scale(.96)}
+ .lt-walk button.signal:active {scale:.94}
  .lt-walk section:not(:has(.scout:not([hidden]))) {grid-template-columns:1fr auto 1fr}
  .lt-walk section div {max-width:37vw}
  .lt-walk section:has(.act[hidden]):has(.leave[hidden]) div {max-width:64vw}

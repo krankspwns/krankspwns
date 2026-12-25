@@ -283,6 +283,9 @@ test('shared corridor shows anonymous encounters and allows an empty-cabin bomb 
     await page.screenshot({path:info.outputPath('encounter.png')});
     await scene.locator('.act').click();
     await expect(scene.locator('.act')).toHaveText('Plant bomb');
+    await expect(scene.locator('.act')).toHaveAttribute('data-action','bomb');
+    await expect(scene.locator('.act')).toHaveCSS('background-image','none');
+    await expect(scene.locator('.leave')).toHaveAttribute('data-action','leave');
     await expect(scene.locator('.act')).toBeEnabled();
     expect((await store.load(room.code)).night.choices[byRole('saboteur').id]).toBeUndefined();
     await scene.locator('.act').click();
@@ -337,7 +340,11 @@ test('Inspector can dust a vacant cabin and gets a private result after voting c
     await scene.locator('.act').click();
     await expect(scene.locator('.act')).toHaveText('Dust for traces');
     await expect(scene.locator('.leave')).toBeEnabled();
+    await expect(scene.locator('.act')).toHaveAttribute('data-action','dust');
     const dust=await scene.locator('.act').boundingBox();
+    const exit=await scene.locator('.leave').boundingBox();
+    expect(exit.x + exit.width).toBeLessThan(dust.x);
+    expect(Math.min(exit.width,exit.height,dust.width,dust.height)).toBeGreaterThanOrEqual(44);
     expect(dust.y+dust.height/2).toBeLessThan(390*.65);
     await page.screenshot({path:info.outputPath('empty.png')});
     await scene.locator('.act').click();
