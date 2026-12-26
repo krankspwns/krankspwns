@@ -140,10 +140,18 @@ async function execute(req, body) {
     await store.lobbies.announce(room);
     return {ok:true};
   }
+  const response=async()=>{
+    const result=view(room,me);
+    if(action==='call'&&body.op==='join'&&result.calls?.[me.id]===body.session){
+      const scope=room.phase==='night'?'train-night':'train-lounge';
+      result.livekit=await require('../lib/livekit').voiceGrant(scope,room.rtc[me.id],me.id,body.session);
+    }
+    return result;
+  };
   const fingerprint = hash(JSON.stringify([action, ...(action==='call' ? [body.op,body.session,body.peer,body.description,body.channel] : []),
     ...(action==='punch' ? [body.direction] : []), ...(action==='roam' ? [body.x,body.y,body.bump] : []), ...(action==='minutes' ? [body.minutes,body.x,body.y] : []), ...(body.openFloor===undefined ? [] : [body.openFloor]), body.match, body.round, body.step, body.power, body.targetId, body.attackId, body.doubled, body.extra, body.blocker, body.discussion, body.text, body.roles, body.letterIds, body.ids, body.to, body.events, body.observers, body.autoShuffle, body.footsteps, body.e, body.kind, body.key, body.item, body.frame, body.voiceId, body.mimeType, body.durationMs, body.word, body.aboutId, body.stake, body.quick, ...(action === 'corridor' ? [body.op,body.dir] : []),body.audioData ? hash(body.audioData) : null]));
   const receipt = (room.receipts || []).find(r => r.pid === me.id && r.id === body.requestId);
-  if (action !== 'state' && receipt) { need(receipt.fingerprint === fingerprint, 409, 'That request was already used. Reload the game.'); return view(room, me); }
+  if (action !== 'state' && receipt) { need(receipt.fingerprint === fingerprint, 409, 'That request was already used. Reload the game.'); return response(); }
   need(!me.kicked, 410, 'The host removed you from this room.');
   if(action==='state' && body.hall==='1' && room.phase==='night' && room.deadline>Date.now() && !room.paused && Number(body.step)===room.step)
     return {version:room.version,step:room.step,corridor:rules.corridorView(room,me)};
@@ -261,7 +269,7 @@ async function execute(req, body) {
   }
   bots.tick(room);
   room.receipts = [...(room.receipts || []), { pid: me.id, id: body.requestId, fingerprint }].slice(-200);
-  await save(room); return view(room, me);
+  await save(room); return response();
 }
 module.exports = async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');

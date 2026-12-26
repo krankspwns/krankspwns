@@ -1,6 +1,6 @@
 // Explicit opt-in, audio-only WebRTC. One offerer per pair, with complete ICE descriptions.
 window.trainCall = function (controls, signal, note, privateTeam = false, options = {}) {
-  let stream,
+  let cloud, stream,
     session,
     joining = false,
     enabled = true,
@@ -59,7 +59,7 @@ window.trainCall = function (controls, signal, note, privateTeam = false, option
   function paint() {
     action.disabled = joining || !enabled;
     if (privateTeam) controls.dataset.mic = !stream ? 'off' : stream.getAudioTracks()[0].enabled ? 'live' : 'muted';
-    const connected = Array.from(peers.values()).filter((p) => p.pc.connectionState === 'connected').length;
+    const connected = Array.from(peers.values()).filter((p) => p.pc ? p.pc.connectionState === 'connected' : !!p.remote).length;
     exit.hidden = !stream;
     if (options.paint) {
       options.paint(action, joining, stream?.getAudioTracks()[0].enabled, session, connected, peers.size, Array.from(peers.values()).some(p => p.failed));
@@ -76,13 +76,17 @@ window.trainCall = function (controls, signal, note, privateTeam = false, option
   function drop(id) {
     const p = peers.get(id);
     p.meter?.close();
-    p.pc.close();
+    p.pc?.close();
+    p.remote?.detach(p.audio);
     p.audio.srcObject = null;
     p.audio.remove();
     peers.delete(id);
   }
   function stop() {
     epoch++;
+    const old=cloud;
+    cloud=null;
+    old?.room.disconnect().catch(()=>{});
     stream?.getTracks().forEach((t) => t.stop());
     stream = null;
     for (const id of peers.keys()) drop(id);
@@ -109,6 +113,14 @@ window.trainCall = function (controls, signal, note, privateTeam = false, option
     if (stream) {
       const track = stream.getAudioTracks()[0];
       track.enabled = !track.enabled;
+      if(cloud){
+        const current=cloud;
+        current.room.startAudio().catch(()=>{});
+        const publication=current.publication;
+        (track.enabled?publication.unmute():publication.mute()).catch(()=>{
+          if(cloud===current){leave();note('Voice disconnected. Please rejoin.')}
+        });
+      }
       peers.forEach(({ audio }) => audio.play().catch(() => {}));
       paint();
       return;
@@ -140,17 +152,86 @@ window.trainCall = function (controls, signal, note, privateTeam = false, option
       session = crypto.randomUUID();
       pending = true;
       stream.getAudioTracks()[0].onended = leave;
-      await signal({ op: 'join', session });
+      const joined=await signal({ op: 'join', session });
+      if(token!==epoch)return;
+      if(joined?.livekit)await connectCloud(joined,token);
       if (token !== epoch) return;
       joining = false;
       paint();
     } catch {
       if (token === epoch) {
+        const acquired=!!stream;
         leave();
+        if(acquired)return note('Voice could not connect. Please try again.');
         note(privateTeam ? 'Check microphone access and try again.' : 'Could not join voice. Check microphone access or type below.');
       }
     }
   };
+  function audioElement(){
+    const audio=document.createElement('audio');
+    audio.autoplay=true;
+    audio.playsInline=true;
+    ((privateTeam||options.keepAudio)?document.body:controls).append(audio);
+    return audio;
+  }
+  function syncCloud(s){
+    const {room}=cloud;
+    // Scope playback AND publication to seats still authorized by the game.
+    const allowed=Object.entries(s.calls).filter(([id])=>id!==s.meId);
+    const key=JSON.stringify(allowed);
+    if(cloud.key!==key){
+      cloud.key=key;
+      room.localParticipant.setTrackSubscriptionPermissions(false,allowed.map(([id,peer])=>({
+        participantIdentity:id+':'+peer,allowAll:true,
+      })));
+    }
+    for(const [id,p] of peers)if(s.calls[id]!==p.peer)drop(id);
+    for(const [id,peer] of allowed){
+      let p=peers.get(id);
+      if(!p){
+        p={peer,audio:audioElement()};
+        peers.set(id,p);
+      }
+      const participant=room.remoteParticipants.get(id+':'+peer);
+      const remote=participant?.getTrackPublication(cloud.source)?.track;
+      if(remote===p.remote)continue;
+      p.meter?.close();
+      p.remote?.detach(p.audio);
+      p.remote=remote;
+      p.meter=null;
+      if(remote){
+        remote.attach(p.audio);
+        p.meter=meter(new MediaStream([remote.mediaStreamTrack]));
+        p.audio.play().catch(()=>{if(peers.get(id)===p)note('Tap Mute or Unmute to enable playback.')});
+      }
+    }
+    cloud.state=s;
+    paint();
+  }
+  async function connectCloud(joined,token){
+    const {Room,RoomEvent,Track}=await import('/vendor/livekit.js');
+    if(token!==epoch)return;
+    const room=new Room({disconnectOnPageLeave:true});
+    const current=cloud={room,source:Track.Source.Microphone,state:joined};
+    const refresh=()=>{if(cloud===current)syncCloud(current.state)};
+    room.on(RoomEvent.TrackSubscribed,refresh);
+    room.on(RoomEvent.TrackUnsubscribed,refresh);
+    room.on(RoomEvent.ParticipantDisconnected,refresh);
+    room.on(RoomEvent.Reconnecting,()=>{if(cloud===current)note('Reconnecting voice…')});
+    room.on(RoomEvent.Reconnected,()=>{
+      if(cloud!==current)return;
+      current.key=null;refresh();note('Voice reconnected');
+    });
+    room.on(RoomEvent.Disconnected,()=>{
+      if(cloud===current){leave();note('Voice disconnected. Please rejoin.')}
+    });
+    await room.connect(joined.livekit.url,joined.livekit.token);
+    if(token!==epoch){await room.disconnect();return}
+    syncCloud(joined);
+    current.publication=await room.localParticipant.publishTrack(stream.getAudioTracks()[0],{
+      source:current.source,dtx:true,red:true,
+    });
+  }
   async function exchange(p, id, description) {
     const token = epoch;
     if (description) await p.pc.setRemoteDescription(description);
@@ -187,6 +268,7 @@ window.trainCall = function (controls, signal, note, privateTeam = false, option
       return;
     }
     pending = false;
+    if(cloud)return syncCloud(s);
     for (const [id, p] of peers) if (s.calls[id] !== p.peer) drop(id);
     for (const [id, peer] of Object.entries(s.calls)) {
       if (id === s.meId) continue;
@@ -208,11 +290,7 @@ window.trainCall = function (controls, signal, note, privateTeam = false, option
           note(privateTeam ? 'Voice unavailable.' : 'Voice configuration unavailable. Use text.');
           return;
         }
-        const audio = document.createElement('audio');
-        audio.autoplay = true;
-        audio.playsInline = true;
-        // The team controls move between the cabin and the modal carriage.
-        ((privateTeam || options.keepAudio) ? document.body : controls).append(audio);
+        const audio=audioElement();
         p = { pc, audio, peer };
         peers.set(id, p);
         pc.onconnectionstatechange = () => {

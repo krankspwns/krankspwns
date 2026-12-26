@@ -16,3 +16,4 @@ node_modules
 /public/retry.py
 /public/bg.py
 /public/mac.py
+/public/vendor/livekit.js

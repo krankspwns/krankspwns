@@ -1,4 +1,5 @@
 # Crown Clash room voice
+See [LiveKit deployment](livekit.md) for hosted voice. The direct WebRTC transport described below applies when LiveKit is unconfigured.
 
 Open Chat and select **Join voice**. The browser requests microphone access when you join. Close Chat to play, then reopen it to mute, unmute or leave. The connection count measures other connected players out of the other players who joined voice. Voice continues across deals. Leaving the room, hiding the page or turning off room chat ends the local call. Return to Chat to rejoin.
 

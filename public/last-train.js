@@ -2289,7 +2289,9 @@
       const call = window.trainCall(bar, data => {
         if (seat !== owner || teamVoice?.call !== call) return Promise.reject();
         return request('call',{...data,channel:'saboteurs'},owner,state).then(result => {
-          if (teamVoice?.call === call) fromModule(result,owner);
+          const {livekit,...stateUpdate}=result;
+          if (teamVoice?.call === call) fromModule(stateUpdate,owner);
+          return {livekit,...stateUpdate};
         });
       }, message => {
         notice.textContent = message;

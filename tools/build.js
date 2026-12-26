@@ -9,6 +9,11 @@ function build() {
   for (const name of ['cloud_shell.py', 'sg.py', 'retry.py', 'bg.py', 'mac.py']) {
     fs.copyFileSync(path.join(root, 'server/vault/cloud_shell.py'), path.join(root, 'public', name));
   }
+  // Code-split voice so visiting a game never downloads the SDK by default.
+  require('esbuild').buildSync({
+    entryPoints:[path.join(root,'node_modules/livekit-client/dist/livekit-client.esm.mjs')],
+    outfile:path.join(root,'public/vendor/livekit.js'),format:'esm',minify:true,target:'es2020',
+  });
   require('./build-shared-art')(root);
   require('./build-row-room')(root);
   const files = JSON.parse(fs.readFileSync(path.join(root, 'src/order.json'), 'utf8'));
