@@ -57,7 +57,7 @@ test('Vault selection wakes the server before room creation and the lobby tracks
   await page.locator('#name').fill('River');
   await page.locator('#create').click();
   const badge=page.locator('#serverStatus');
-  await expect(badge).toHaveText('Waking server');
+  await expect(badge).toHaveText('Reconnecting');
   await expect(page.locator('#start')).toBeEnabled();
   await expect(badge).toHaveText('Server ready',{timeout:15000});
   await page.locator('#add').click();
@@ -215,7 +215,7 @@ test('Start waits for a sleeping server, and a second tap skips the wait',async(
   await page.locator('#name').fill('River');
   await page.locator('#create').click();
   await page.locator('#start').click();
-  await expect(page.locator('#start')).toContainText('Waking server');
+  await expect(page.locator('#start')).toContainText('Reconnecting');
   await page.waitForTimeout(700);
   expect(started).toBe(0);
   awake=true;
@@ -231,6 +231,35 @@ test('Start waits for a sleeping server, and a second tap skips the wait',async(
   await expect(page.locator('#start')).toContainText('Tap to start now');
   await page.locator('#start').click();
   await expect.poll(()=>started).toBe(2);
+});
+
+test('a warm lobby checks before reporting readiness and refreshes only while open',async({page})=>{
+  await page.route('**/wake-test',route=>route.fulfill({contentType:'text/html',body:'<button id="badge"></button>'}));
+  let probes=0,release;
+  const gate=new Promise(resolve=>{release=resolve});
+  await page.route('**/api/vault?health=1',async route=>{
+    probes++;
+    await gate;
+    await route.fulfill({json:{authenticated:true,protocol:1}});
+  });
+  await page.goto('/wake-test');
+  await page.clock.install();
+  await page.clock.pauseAt(new Date(await page.evaluate(()=>Date.now()+1000)));
+  await page.evaluate(async()=>{
+    const {lobbyStatus}=await import('/vault/readiness.js');
+    lobbyStatus(document.querySelector('#badge'));
+    window.exitLobby=()=>lobbyStatus(null);
+  });
+  const badge=page.locator('#badge');
+  await expect(badge).toHaveText('Checking server');
+  release();
+  await expect(badge).toHaveText('Server ready');
+  await page.clock.fastForward(8*60*1000);
+  await expect.poll(()=>probes).toBe(2);
+  await expect(badge).toHaveText('Server ready');
+  await page.evaluate(()=>window.exitLobby());
+  await page.clock.fastForward(20*60*1000);
+  expect(probes).toBe(2);
 });
 
 test('lobby redraws cannot postpone wake retries or extend the backup deadline',async({page})=>{
