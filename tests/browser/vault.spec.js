@@ -283,3 +283,85 @@ test('Start releases to backup after eight seconds without another tap',async({p
   await page.clock.runFor(750);
   expect(await page.evaluate(()=>window.released)).toBe(true);
 });
+
+test('fast clicks, Shift clicks, pinches and right clicks never zoom or highlight the page',async({page})=>{
+  await page.setViewportSize({width:844,height:390});
+  await page.goto('/vault.html');
+  await page.fill('#name','Sky');
+  await page.locator('#name').selectText();
+  expect(await page.locator('#name').evaluate(el=>el.selectionEnd-el.selectionStart)).toBe(3);
+  await page.locator('#create').click();
+  await expect(page.locator('#start')).toBeEnabled();
+  await page.locator('#start').click();
+  await expect(page.locator('#jump')).toBeVisible({timeout:15000});
+  await page.mouse.dblclick(420,200);
+  await page.mouse.click(420,30);
+  await page.keyboard.down('Shift');await page.mouse.click(120,300);await page.mouse.click(500,340);await page.keyboard.up('Shift');
+  await page.mouse.dblclick(330,33);
+  expect(await page.evaluate(()=>String(getSelection()))).toBe('');
+  const blocked=await page.evaluate(()=>[
+    new WheelEvent('wheel',{ctrlKey:true,deltaY:-90,bubbles:true,cancelable:true}),
+    new Event('gesturestart',{bubbles:true,cancelable:true}),
+    new MouseEvent('contextmenu',{bubbles:true,cancelable:true}),
+  ].map(e=>!document.getElementById('look').dispatchEvent(e)));
+  expect(blocked).toEqual([true,true,true]);
+  // Real fingers still steer and jump.
+  await page.evaluate(()=>document.exitPointerLock());
+  await expect(page.locator('#stick')).toBeVisible();
+  const box=await page.locator('#stick').boundingBox(),jump=await page.locator('#jump').boundingBox();
+  const cdp=await page.context().newCDPSession(page),point=(id,x,y)=>({id,x,y});
+  const x=box.x+box.width/2,y=box.y+box.height/2,jx=jump.x+jump.width/2,jy=jump.y+jump.height/2;
+  const taps=page.evaluate(()=>new Promise(r=>{const got=[];for(const id of ['stick','jump'])document.getElementById(id).addEventListener('pointerdown',()=>{got.push(id);if(got.length===2)r(got)})}));
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point(1,x,y)]});
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point(1,x,y),point(2,jx,jy)]});
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[point(1,x-30,y),point(2,jx+30,jy)]});
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  expect(await taps).toEqual(['stick','jump']);
+  expect(await page.evaluate(()=>visualViewport.scale)).toBe(1);
+});
+
+test('the stick follows the left thumb, a held punch still aims, and the mouse plays like a shooter',async({page},info)=>{
+  await page.setViewportSize({width:844,height:390});
+  // Report each move the page sends: which way it faces and which buttons it used.
+  const sent=[];
+  page.on('request',r=>{if(r.url().includes('/api/vault')&&r.method()==='POST'){const b=r.postDataJSON();if(b?.input)sent.push(b.input)}});
+  await page.goto('/vault.html');
+  await page.fill('#name','Sky');await page.locator('#create').click();
+  await expect(page.locator('#start')).toBeEnabled();await page.locator('#start').click();
+  await expect(page.locator('#hint')).toBeVisible({timeout:15000});await page.waitForTimeout(3600);
+  const mid=async id=>{const b=await page.locator(id).boundingBox();return {x:b.x+b.width/2,y:b.y+b.height/2,r:b.width/2}};
+  const four={};for(const id of ['#punch','#jump','#slide'])four[id]=await mid(id);
+  expect(four['#punch'].r).toBeGreaterThan(four['#jump'].r);
+  for(const id of ['#jump','#slide']){
+    const gap=Math.hypot(four[id].x-four['#punch'].x,four[id].y-four['#punch'].y)-four[id].r-four['#punch'].r;
+    expect(gap).toBeGreaterThan(4);expect(gap).toBeLessThan(20);
+    expect(four[id].y+four[id].r).toBeLessThanOrEqual(390);
+  }
+  const cdp=await page.context().newCDPSession(page);
+  const touch=(type,...at)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:at.map(([id,x,y])=>({id,x,y}))});
+  // Left thumb lands well away from the resting stick.
+  await touch('touchStart',[1,250,240]);
+  const stick=await mid('#stick');
+  expect(Math.abs(stick.x-250)).toBeLessThan(4);expect(Math.abs(stick.y-240)).toBeLessThan(4);
+  await touch('touchMove',[1,250,190]);
+  await expect.poll(()=>sent.at(-1)?.z).toBeLessThan(-.5);
+  await touch('touchEnd');
+  await expect.poll(()=>sent.at(-1)?.z).toBe(0);
+  // Drag while holding Punch: the view turns, and letting go still attacks.
+  const p=four['#punch'],before=sent.at(-1)?.face??0;
+  await touch('touchStart',[2,p.x,p.y]);
+  await touch('touchMove',[2,p.x-20,p.y]);await touch('touchMove',[2,p.x-90,p.y]);
+  await touch('touchEnd');
+  await expect.poll(()=>sent.some(i=>i.actions?.some(a=>['punch','smash'].includes(a.op))||['punch','smash'].includes(i.op))).toBe(true);
+  await expect.poll(()=>Math.abs((sent.at(-1)?.face??0)-before)).toBeGreaterThan(.2);
+  // Mouse: a plain click takes the pointer, then the buttons fight.
+  await page.mouse.click(420,150);
+  await expect.poll(()=>page.evaluate(()=>document.pointerLockElement?.id)).toBe('look');
+  await expect(page.locator('#stick')).toBeHidden();
+  const count=()=>sent.flatMap(i=>i.actions||[]).filter(a=>a.op==='punch').map(a=>a.seq).at(-1)||0,last=count();
+  await page.waitForTimeout(700);await page.mouse.down();await page.mouse.up();
+  await expect.poll(count).toBeGreaterThan(last);
+  await page.screenshot({path:info.outputPath('mouse.png')});
+  await page.evaluate(()=>document.exitPointerLock());
+  await expect(page.locator('#stick')).toBeVisible();
+});

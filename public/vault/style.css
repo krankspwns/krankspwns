@@ -1,5 +1,9 @@
 @font-face{font-family:Inter;src:url(/fonts/inter-latin.woff2)}
 *{box-sizing:border-box}
+html,body{touch-action:none;overscroll-behavior:none;-webkit-text-size-adjust:100%}
+body,body *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+input,textarea,[contenteditable]{-webkit-user-select:text!important;user-select:text!important}
+article,dialog{touch-action:pan-y}
 body{margin:0;color:#fff9e7;font:600 14px Inter,system-ui,sans-serif;overflow:hidden;background:#9cc4e2}
 #app{position:fixed;inset:0;background:linear-gradient(#2a6fbd,#86bfe6 45%,#f6dfc0 75%);touch-action:none;user-select:none;--l:max(14px,var(--screen-left));--r:max(14px,var(--screen-right));--b:max(14px,var(--screen-bottom))}
 #sky,#labels{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:hidden}
@@ -133,3 +137,20 @@ article>.primary:last-child{position:sticky;bottom:0;z-index:2;flex:none}
 #health{bottom:calc(var(--b) + 17px);height:13px;width:min(25vw,240px)}
 #sack{bottom:calc(var(--b) - 3px);height:16px;width:min(25vw,240px)}
 #app.run #hint{bottom:calc(var(--b) + 37px)}
+/* Punch fills the thumb's corner. The rest fan out on an arc around it, all one
+   thumb-width away. */
+#moves{--p:clamp(80px,25vh,124px);--s:clamp(56px,17.5vh,86px);--arc:calc(var(--p)/2 + var(--s)/2 + 9px);display:block;width:calc(var(--p)/2 + var(--arc) + var(--s)/2);height:calc(var(--p)/2 + var(--arc) + var(--s)/2);pointer-events:none}
+#moves button{position:absolute;pointer-events:auto;width:var(--s)!important;--x:0;--y:0;right:calc(var(--p)/2 - var(--s)/2 + var(--arc)*var(--x));bottom:calc(var(--p)/2 - var(--s)/2 + var(--arc)*var(--y));transition:scale .09s,filter .09s}
+#moves #punch{width:var(--p)!important;right:0;bottom:0;font-size:clamp(12px,1.5vw,16px)}
+#moves #jump{--x:-.03;--y:1}
+#moves #grab{--x:.77;--y:.72}
+#moves #slide{--x:1.05;--y:-.17}
+/* A finger a little off the edge still counts. */
+#moves button::before{content:"";position:absolute;inset:-6px;border-radius:50%}
+#moves button:active:not(:disabled){scale:.9;filter:brightness(1.2)}
+#moves button[data-key]::after{display:none;content:attr(data-key);position:absolute;top:-4px;left:50%;transform:translateX(-50%);padding:1px 6px;border-radius:6px;background:#0f1628;border:1px solid #ffffff4d;color:#fff;font:700 10px Inter,system-ui,sans-serif}
+@media(hover:hover) and (pointer:fine){#moves button[data-key]::after{display:block}}
+/* With the mouse in play the buttons are only a reminder. */
+#app.mouse #stick{visibility:hidden}
+#app.mouse #moves{scale:.72;transform-origin:bottom right;opacity:.9}
+#app.mouse #punch::after{content:"Click"!important}#app.mouse #grab::after{content:"Right click"!important;white-space:nowrap}

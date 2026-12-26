@@ -159,6 +159,7 @@ function render(){
   const account=window.Platform?.account(),people=room?.players||[];
   preview={id:'preview'+(account?.eq?.av||'fox')+(account?.eq?.acc||''),av:account?.eq?.av||'fox',acc:account?.eq?.acc,name:''};
   $('back').hidden=!!room;$('leave').hidden=!room;$('voice').hidden=!room;
+  if(!run&&locked())document.exitPointerLock();
   $('app').classList.toggle('run',run);$('panel').hidden=run;$('controls').hidden=!run||p.out&&!p.aboard;
   if(!run)setText('stats',room?'VAULT RUSH':'THE GAME ROOM');
   if(!people.length||people.length%2)team=false;
@@ -281,7 +282,7 @@ function hud(){
   const prize=vaultMap.jackpot(room.start,at),crown=current.loot.find(q=>q.garden===prize&&prize>=0),worn=current.players.find(q=>q.crown&&q!==p);
   const garden=vaultMap.gardenAt(p),trick=garden<0?-1:vaultMap.kind(current.tricks,garden);
   // Only what changes the next few seconds. Everything else lives in the rules.
-  setText('hint',wait>0?'Drag to look around · '+wait:
+  setText('hint',wait>0?(matchMedia('(hover:hover) and (pointer:fine)').matches&&!locked()?'Click to aim with the mouse · ':locked()?'Left click punches · Right click uses items · ':'Drag to look around · ')+wait:
     p.pour?'Banking…':
     p.stun>at?'':
     docked?'Board the airship: +100 and everything banked':
@@ -316,26 +317,67 @@ function move(x,z){
   $('stick').firstChild.style.transform='translate('+axisX*62+'%,'+axisZ*62+'%)';
 }
 let steering;
-function reset(){drag=null;held=0;view.back=false;steering=undefined;keys.clear();move(0,0)}
+function reset(){drag=null;held=0;aims.clear();view.back=false;steering=undefined;stick.style.translate='';keys.clear();move(0,0)}
 // Keep camera, stick and action touches independent, even across control boundaries.
-const look=$('look');
+const look=$('look'),stick=$('stick'),aims=new Map();
+const locked=()=>document.pointerLockElement===look;
+function turn(dx,dy,scale){
+  view.yaw+=dx*scale;
+  view.pitch=Math.max(-1.12,Math.min(.68,view.pitch-dy*scale*.72));
+  if(axisX||axisZ)move(axisX,axisZ);
+}
+const swipe=()=>Math.PI/Math.max(300,innerWidth*.53)*options.look/100;
+// The thumb on a button can keep aiming, so nobody lets go to turn.
+function aimable(el){
+  el.addEventListener('pointerdown',e=>{if(e.button!==0)return;el.setPointerCapture(e.pointerId);aims.set(e.pointerId,{x:e.clientX,y:e.clientY,on:false})});
+  el.addEventListener('pointermove',e=>{
+    const a=aims.get(e.pointerId);if(!a)return;
+    // Ignore the wobble of a plain tap.
+    if(!a.on&&Math.hypot(e.clientX-a.x,e.clientY-a.y)<9)return;
+    if(a.on)turn(e.clientX-a.x,e.clientY-a.y,swipe());
+    a.on=true;a.x=e.clientX;a.y=e.clientY;
+  });
+  for(const type of ['pointerup','pointercancel','lostpointercapture'])el.addEventListener(type,e=>aims.delete(e.pointerId));
+}
+let still=null;
 look.onpointerdown=e=>{
-  if(drag||e.button!==0)return;
+  if(e.button!==0||locked())return;
+  // The stick comes to the left thumb, wherever it lands.
+  if(e.pointerType==='touch'&&steering===undefined&&room?.phase==='run'&&!stick.hidden&&e.clientX<innerWidth*.4&&e.clientY>innerHeight*.38){
+    const b=stick.getBoundingClientRect(),r=b.width/2,x=Math.max(r+4,e.clientX),y=Math.min(innerHeight-r-4,e.clientY);
+    stick.style.translate=(x-b.left-r)+'px '+(y-b.top-r)+'px';
+    steering=e.pointerId;look.setPointerCapture(steering);steer(e);wake();return;
+  }
+  if(drag)return;
+  still=e.pointerType==='mouse'?{x:e.clientX,y:e.clientY}:null;
   drag={id:e.pointerId,x:e.clientX,y:e.clientY};
   look.setPointerCapture(e.pointerId);
 };
 look.onpointermove=e=>{
+  if(e.pointerId===steering)return steer(e);
   if(e.pointerId!==drag?.id)return;
-  const scale=Math.PI/Math.max(300,innerWidth*.53)*options.look/100;
-  view.yaw+=(e.clientX-drag.x)*scale;
-  view.pitch=Math.max(-1.12,Math.min(.68,view.pitch-(e.clientY-drag.y)*scale*.72));
+  if(still&&Math.hypot(e.clientX-still.x,e.clientY-still.y)>6)still=null;
+  turn(e.clientX-drag.x,e.clientY-drag.y,swipe());
   drag.x=e.clientX;drag.y=e.clientY;
-  if(axisX||axisZ)move(axisX,axisZ);
 };
 look.onpointerup=look.onpointercancel=look.onlostpointercapture=e=>{
-  if(e.pointerId===drag?.id)drag=null;
+  if(e.pointerId===steering)return letGo(e);
+  if(e.pointerId!==drag?.id)return;
+  drag=null;
+  // A plain click hands the mouse to the game. Esc gives it back.
+  if(e.type==='pointerup'&&still&&room?.phase==='run'&&innerHeight<innerWidth)try{look.requestPointerLock()?.catch?.(()=>{})}catch{}
+  still=null;
 };
-const stick=$('stick');
+// Mouse play: move to aim, left button to punch, right button for the item.
+look.addEventListener('mousedown',e=>{if(!locked())return;e.preventDefault();if(e.button===0)pull();if(e.button===2)use('grab')});
+addEventListener('mouseup',e=>{if(locked()&&e.button===0)release()});
+addEventListener('mousemove',e=>{
+  if(!locked())return;
+  if(room?.phase!=='run'||document.querySelector('dialog[open]'))return document.exitPointerLock();
+  const far=n=>Math.max(-160,Math.min(160,n));
+  turn(far(e.movementX),far(e.movementY),.0026*options.look/100);
+});
+document.addEventListener('pointerlockchange',()=>{$('app').classList.toggle('mouse',locked());if(!locked())reset()});
 function steer(e){
   const b=stick.getBoundingClientRect();
   move((e.clientX-b.left-b.width/2)/(b.width*.32),(e.clientY-b.top-b.height/2)/(b.height*.32));
@@ -345,9 +387,11 @@ stick.onpointerdown=e=>{
   steering=e.pointerId;stick.setPointerCapture(steering);steer(e);wake();
 };
 stick.onpointermove=e=>{if(e.pointerId===steering)steer(e)};
-stick.onpointerup=stick.onpointercancel=stick.onlostpointercapture=e=>{
-  if(e.pointerId===steering){steering=undefined;move(0,0);wake()}
-};
+function letGo(e){
+  if(e.pointerId!==steering)return;
+  steering=undefined;stick.style.translate='';move(0,0);wake();
+}
+stick.onpointerup=stick.onpointercancel=stick.onlostpointercapture=letGo;
 function use(op){
   const button=$({charge:'punch',smash:'punch'}[op]||op);
   if(room?.phase!=='run'||innerHeight>=innerWidth||own().out&&!own().aboard||now()<room.start||button.hidden||button.disabled&&op!=='smash')return;
@@ -368,6 +412,7 @@ $('behind').innerHTML=icon('back');
 $('behind').onpointerdown=e=>{e.preventDefault();$('behind').setPointerCapture(e.pointerId);view.back=true};
 $('behind').onpointerup=$('behind').onpointercancel=$('behind').onlostpointercapture=()=>view.back=false;
 $('behind').oncontextmenu=e=>e.preventDefault();
+for(const id of ['punch','jump','grab','slide'])aimable($(id));
 for(const op of ['jump','grab','slide']){
   // A secondary touch often never generates a click while the stick is held.
   $(op).onpointerdown=e=>{if(e.button===0){e.preventDefault();use(op)}};
@@ -388,6 +433,17 @@ function keyboard(e){
   move(down('d','arrowright')-down('a','arrowleft'),down('s','arrowdown')-down('w','arrowup'));wake();
 }
 addEventListener('keydown',keyboard);addEventListener('keyup',keyboard);addEventListener('blur',reset);
+// Two thumbs, a trackpad or fast taps must never zoom, highlight or open a
+// menu. Browser zoom from the keyboard still works.
+{
+  const block=e=>{if(e.cancelable)e.preventDefault()},firm={passive:false,capture:true};
+  const typing=e=>e.target.closest?.('input,textarea,[contenteditable]');
+  for(const type of ['gesturestart','gesturechange','gestureend'])document.addEventListener(type,block,firm);
+  document.addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey)block(e)},firm);
+  document.addEventListener('touchmove',e=>{if(e.touches.length>1)block(e)},firm);
+  for(const type of ['selectstart','dragstart','contextmenu'])document.addEventListener(type,e=>{if(!typing(e))block(e)},firm);
+  for(const id of ['look','stick','moves','views'])if($(id))$(id).addEventListener('touchstart',e=>{if(id!=='views'||e.target.closest('#behind'))block(e)},firm);
+}
 addEventListener('resize',()=>{if(innerHeight>=innerWidth)reset()});
 $('help').onclick=()=>{reset();$('rules').showModal()};
 $('leave').onclick=()=>ask('Leave Vault Rush?',room?.phase==='run'?'Your seat and any gold in your sack will be lost.':'You can come back with the room code.','Leave',()=>action('leave'));
