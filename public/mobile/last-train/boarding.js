@@ -1,6 +1,6 @@
 // The public platform and private ticket use only each traveller's public look.
 import * as T from '/vendor/three-0.170.0.module.min.js';
-import { character, studio } from '/avatars3d/studio.js';
+import { character, studio, standAt } from '/avatars3d/studio.js';
 import { limited } from '/last-train-resolution.js';
 
 const ease = x => T.MathUtils.smoothstep(x, 0, 1);
@@ -100,10 +100,7 @@ export function mount(canvas, cast, ticket, timeline, slots=[]) {
   cast.forEach(({av,acc},i)=>{
     character(av,acc).then(model=>{
       if (dead) return release(model.scene);
-      const bounds=new T.Box3().setFromObject(model.scene,true);
-      const scale=1.56/Math.max(bounds.max.y-bounds.min.y,(bounds.max.x-bounds.min.x)*.85);
-      model.scene.scale.setScalar(scale);
-      model.scene.position.y=-bounds.min.y*scale;
+      standAt(model, 1.56);
       const root=new T.Group();
       root.add(model.scene);
       const patch=new T.Mesh(shadow,shadowMat);

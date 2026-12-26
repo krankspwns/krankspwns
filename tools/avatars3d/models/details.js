@@ -208,7 +208,7 @@ module.exports = function details({ group, mirror, ball, star, line, tor, sweep,
             [0.219, y, 0.156, 0.041],
             [0.315, y + 0.018, 0.065, 0],
           ]);
-        ball(q, 0x662c18, 0.112, 0.111, 0.21, 0.045, 0.014, 0.018, 0.33);
+        ball(q, 0x662c18, 0.112, 0.111, 0.21, 0.039, 0.013, 0.018, -0.12);
       });
       medal(body, 0.254, 0x153e63);
       break;

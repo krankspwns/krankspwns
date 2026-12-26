@@ -2,10 +2,24 @@
 import * as T from '/vendor/three-0.170.0.module.min.js';
 import { loadGLB } from './glb-loader.js';
 
-const legendary = new Set(['spadeking', 'chronarch', 'oni', 'lotus', 'sunfox', 'seraph', 'leviathan', 'samurai', 'moonwolf', 'goldlion', 'phoenix', 'shadowphoenix', 'thundertiger', 'reaper']);
-// Crests, capes and weapons already leave breathing room around the silhouette.
-export function figureSpan(id, extent) {
-  return Math.max(extent.x, extent.y) * (legendary.has(id) ? 1.065 : 1.12);
+// Measure once in the rest pose. Hats and wings must never shrink a player.
+export function standAt(model, height, floor = 0) {
+  const {scene, standingBounds:box} = model;
+  const scale = height / (box.max.y - box.min.y);
+  scene.scale.setScalar(scale);
+  scene.position.y = floor - box.min.y * scale;
+}
+
+export function seatFrame(model) {
+  const box = model.standingBounds;
+  const center = box.getCenter(new T.Vector3());
+  const base = (box.max.y - box.min.y) * 1.12;
+  // Extend the drawing surface around the same center for tall headgear.
+  const gear = model.gearBounds;
+  const span = gear ? Math.max(base, 2.08 * Math.max(
+    gear.max.y-center.y, center.y-gear.min.y, gear.max.x-center.x, center.x-gear.min.x
+  )) : base;
+  return {center, span, scale:span/base};
 }
 
 export function studio(canvas, size, fill = 1.03) {
@@ -44,16 +58,20 @@ export function studio(canvas, size, fill = 1.03) {
 
 export async function character(id, acc = '') {
   const g = await loadGLB(T, '/models/avatars/' + id + '.glb');
+  const standingBounds = new T.Box3().setFromObject(g.scene, true);
+  let gearBounds;
   if (acc) {
     const { accessories } = await (await fetch('/models/avatars/manifest.json')).json();
     const info = accessories.find((a) => a.id === acc);
     if (info) {
       const extra = await loadGLB(T, info.file);
       fitAccessory(g, id, info, extra);
+      extra.scene.updateWorldMatrix(true, false);
+      gearBounds = new T.Box3().setFromObject(extra.scene, true);
     }
   }
   const mixer = new T.AnimationMixer(g.scene);
-  return { ...g, mixer };
+  return { ...g, mixer, standingBounds, gearBounds };
 }
 
 export function fitAccessory(g, id, info, extra) {
@@ -171,7 +189,7 @@ export async function preview(dialog, id, acc, signal) {
     if (still && name === 'Idle') active.paused = true;
     for (const b of controls) b.setAttribute('aria-pressed', String(b.dataset.motion === name));
     const room = name === 'Jump' ? 0.42 : 0;
-    const span = figureSpan(id, size);
+    const span = Math.max(size.x, size.y) * 1.12;
     if (signal) {
       view.frame(center.x, center.y, Math.max(size.y * 1.09, size.x * 1.1 / aspect));
       view.camera.left *= aspect;

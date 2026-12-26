@@ -6,12 +6,12 @@ const {
   makeSculptSphere, makeTube, makeTorus, makeBlade,
   transformMesh, mergeMeshes, mirrorX,
 } = require('../mesh');
-const { makeCoatTexture, makeEyeTexture, mixRgb, paintTexture } = require('../textures');
+const { makeCoatTexture, makePetIris, mixRgb, paintTexture } = require('../textures');
 const { GlbBuilder } = require('../glb');
 const { createChibiRig, addStandardAnimations } = require('../rig');
 const {
   makeChibiHead, makeChibiTorso, makeBellyPatch,
-  makeEyePair, makeBlushPair, makeScarf, makeCuteMouth,
+  makePetEyes, makeBlushPair, makeScarf, makeCuteMouth,
 } = require('../parts');
 const { addStandardLimbs } = require('./animals-pets');
 
@@ -32,7 +32,7 @@ function buildLion() {
     col = mixRgb(col, hexToRgb255('#f8b848'), smoothstep(0.60, 0.96, v));
     return [col[0], col[1], col[2], 255];
   }), 'lion_mane_tex');
-  const eyeTex = b.addTexture(makeEyeTexture({ irisHex: '#2e1808', irisLightHex: '#bd7220', fullIris: true }), 'lion_eye_tex');
+  const eyeTex = b.addTexture(makePetIris({ irisHex: '#2e1808', irisLightHex: '#bd7220' }), 'lion_eye_tex');
 
   const mFur = b.addMaterial({ name: 'LionFur', baseColorTexture: headTex, roughness: 0.72 });
   const mBodyFur = b.addMaterial({ name: 'LionBodyFur', color: '#f4ba54', roughness: 0.74 });
@@ -42,7 +42,7 @@ function buildLion() {
   const mNose = b.addMaterial({ name: 'LionNose', color: '#7a3c1c', roughness: 0.28 });
   const mMouth = b.addMaterial({ name: 'LionMouth', color: '#5e2c14', roughness: 0.55 });
   const mBlush = b.addMaterial({ name: 'LionBlush', color: '#ff8da0', roughness: 0.74 });
-  const mEye = b.addMaterial({ name: 'LionEye', baseColorTexture: eyeTex, roughness: 0.07, metallic: 0.05 });
+  const mEye = b.addMaterial({ name: 'LionEye', baseColorTexture: eyeTex, roughness: 0.47, metallic: 0 });
   const mScarf = b.addMaterial({ name: 'LionScarf', color: '#c82e36', roughness: 0.76 });
   const mGold = b.addMaterial({ name: 'LionCharm', color: '#ffd24c', metallic: 0.86, roughness: 0.22 });
 
@@ -87,7 +87,7 @@ function buildLion() {
     deform: ([x, y, z], _sx, sy) => [x * (0.76 + 0.36 * sy), y, z],
   }), { pos: [0, -0.028, 0.276] });
   const mouth = makeCuteMouth({ y: -0.064, z: 0.276, width: 0.054, drop: 0.017, r: 0.0062 });
-  const eyes = makeEyePair({ x: 0.102, y: 0.024, z: 0.228, rx: 0.054, ry: 0.058, rz: 0.034, tiltY: 0.23 });
+  const eyes = makePetEyes({ x: 0.102, y: 0.024, z: 0.228, rx: 0.054, ry: 0.058, rz: 0.034, tiltY: 0.23 });
   const blush = makeBlushPair({ x: 0.168, y: -0.042, z: 0.204, rx: 0.038, ry: 0.023, rz: 0.012, tiltY: 0.54 });
 
   b.addNode({
@@ -183,7 +183,7 @@ function buildTiger() {
     return [col[0], col[1], col[2], 255];
   }), 'tiger_tail_tex');
 
-  const eyeTex = b.addTexture(makeEyeTexture({ irisHex: '#281508', irisLightHex: '#c47b1e', fullIris: true }), 'tiger_eye_tex');
+  const eyeTex = b.addTexture(makePetIris({ irisHex: '#281508', irisLightHex: '#c47b1e' }), 'tiger_eye_tex');
 
   const mHead = b.addMaterial({ name: 'TigerHead', baseColorTexture: headTex, roughness: 0.74 });
   const mBody = b.addMaterial({ name: 'TigerBody', color: '#f39828', roughness: 0.76 });
@@ -192,7 +192,7 @@ function buildTiger() {
   const mNose = b.addMaterial({ name: 'TigerNose', color: '#e85a78', roughness: 0.34 });
   const mMouth = b.addMaterial({ name: 'TigerMouth', color: '#5a2414', roughness: 0.55 });
   const mBlush = b.addMaterial({ name: 'TigerBlush', color: '#ff8da0', roughness: 0.75 });
-  const mEye = b.addMaterial({ name: 'TigerEye', baseColorTexture: eyeTex, roughness: 0.08, metallic: 0.05 });
+  const mEye = b.addMaterial({ name: 'TigerEye', baseColorTexture: eyeTex, roughness: 0.47, metallic: 0 });
   const mSash = b.addMaterial({ name: 'TigerSash', color: '#d42c2c', roughness: 0.76 });
 
   const headBase = makeChibiHead({ rx: 0.288, ry: 0.252, rz: 0.258, cheekPuff: 0.044, snoutBulge: 0.028 });
@@ -206,7 +206,7 @@ function buildTiger() {
     deform: ([x, y, z], _sx, sy) => [x * (0.78 + 0.35 * sy), y, z],
   }), { pos: [0, -0.034, 0.280] });
   const mouth = makeCuteMouth({ y: -0.068, z: 0.280, width: 0.056, drop: 0.017, r: 0.0064 });
-  const eyes = makeEyePair({ x: 0.106, y: 0.020, z: 0.233, rx: 0.054, ry: 0.058, rz: 0.035, tiltY: 0.24 });
+  const eyes = makePetEyes({ x: 0.106, y: 0.020, z: 0.233, rx: 0.054, ry: 0.058, rz: 0.035, tiltY: 0.24 });
   const blush = makeBlushPair({ x: 0.178, y: -0.048, z: 0.206, rx: 0.040, ry: 0.023, rz: 0.012, tiltY: 0.55 });
 
   b.addNode({
@@ -257,7 +257,7 @@ function buildKoala() {
   });
 
   const headTex = b.addTexture(makeCoatTexture({ topHex: '#c4cdd9', botHex: '#8d99aa', furAmp: 10 }), 'koala_head_tex');
-  const eyeTex = b.addTexture(makeEyeTexture({ irisHex: '#1f222a', irisLightHex: '#5c667a', fullIris: true }), 'koala_eye_tex');
+  const eyeTex = b.addTexture(makePetIris({ irisHex: '#1f222a', irisLightHex: '#5c667a' }), 'koala_eye_tex');
 
   const mFur = b.addMaterial({ name: 'KoalaFur', baseColorTexture: headTex, roughness: 0.80 });
   const mEarOut = b.addMaterial({ name: 'KoalaEarOut', color: '#8f9bab', roughness: 0.80 });
@@ -266,7 +266,7 @@ function buildKoala() {
   const mNose = b.addMaterial({ name: 'KoalaNose', color: '#2b2f3a', roughness: 0.24 });
   const mMouth = b.addMaterial({ name: 'KoalaMouth', color: '#4a5160', roughness: 0.55 });
   const mBlush = b.addMaterial({ name: 'KoalaBlush', color: '#ff8ea6', roughness: 0.75 });
-  const mEye = b.addMaterial({ name: 'KoalaEye', baseColorTexture: eyeTex, roughness: 0.08, metallic: 0.05 });
+  const mEye = b.addMaterial({ name: 'KoalaEye', baseColorTexture: eyeTex, roughness: 0.47, metallic: 0 });
   const mLeaf = b.addMaterial({ name: 'KoalaEucalyptus', color: '#4da876', roughness: 0.74 });
 
   const headBase = makeChibiHead({ rx: 0.285, ry: 0.258, rz: 0.262, cheekPuff: 0.036, snoutBulge: 0.020 });
@@ -285,7 +285,7 @@ function buildKoala() {
     deform: ([x, y, z], _sx, sy) => [x * (1 - sy * 0.15), y, z],
   }), { pos: [0, -0.025, 0.262] });
   const mouth = makeCuteMouth({ y: -0.095, z: 0.260, width: 0.048, drop: 0.015, r: 0.0058 });
-  const eyes = makeEyePair({ x: 0.120, y: 0.026, z: 0.226, rx: 0.048, ry: 0.052, rz: 0.032, tiltY: 0.26 });
+  const eyes = makePetEyes({ x: 0.120, y: 0.026, z: 0.226, rx: 0.048, ry: 0.052, rz: 0.032, tiltY: 0.26 });
   const blush = makeBlushPair({ x: 0.184, y: -0.044, z: 0.204, rx: 0.042, ry: 0.024, rz: 0.012, tiltY: 0.56 });
 
   b.addNode({
@@ -344,7 +344,7 @@ function buildMonkey() {
       return mixRgb(col, peach, mask * 0.96);
     },
   }), 'monkey_head_tex');
-  const eyeTex = b.addTexture(makeEyeTexture({ irisHex: '#251409', irisLightHex: '#965826', fullIris: true }), 'monkey_eye_tex');
+  const eyeTex = b.addTexture(makePetIris({ irisHex: '#251409', irisLightHex: '#965826' }), 'monkey_eye_tex');
 
   const mFur = b.addMaterial({ name: 'MonkeyFur', baseColorTexture: headTex, roughness: 0.74 });
   const mBrown = b.addMaterial({ name: 'MonkeyBrown', color: '#8f5526', roughness: 0.76 });
@@ -352,7 +352,7 @@ function buildMonkey() {
   const mEarIn = b.addMaterial({ name: 'MonkeyEarPink', color: '#f5be98', roughness: 0.70 });
   const mMouth = b.addMaterial({ name: 'MonkeyMouth', color: '#6b321c', roughness: 0.52 });
   const mBlush = b.addMaterial({ name: 'MonkeyBlush', color: '#ff8298', roughness: 0.72 });
-  const mEye = b.addMaterial({ name: 'MonkeyEye', baseColorTexture: eyeTex, roughness: 0.07, metallic: 0.05 });
+  const mEye = b.addMaterial({ name: 'MonkeyEye', baseColorTexture: eyeTex, roughness: 0.47, metallic: 0 });
   const mScarf = b.addMaterial({ name: 'MonkeyScarf', color: '#e23d3d', roughness: 0.76 });
   const mGold = b.addMaterial({ name: 'MonkeyGold', color: '#f8c848', metallic: 0.82, roughness: 0.24 });
 
@@ -389,7 +389,7 @@ function buildMonkey() {
     points: [[-0.058, -0.076, 0.268], [-0.028, -0.094, 0.278], [0, -0.098, 0.282], [0.028, -0.094, 0.278], [0.058, -0.076, 0.268]],
     segL: 14, segR: 8, radiusFn: () => 0.0052,
   });
-  const eyes = makeEyePair({ x: 0.098, y: 0.018, z: 0.236, rx: 0.054, ry: 0.058, rz: 0.034, tiltY: 0.22 });
+  const eyes = makePetEyes({ x: 0.098, y: 0.018, z: 0.236, rx: 0.054, ry: 0.058, rz: 0.034, tiltY: 0.22 });
   const blush = makeBlushPair({ x: 0.175, y: -0.048, z: 0.208, rx: 0.040, ry: 0.023, rz: 0.012, tiltY: 0.56 });
 
   b.addNode({
@@ -444,7 +444,7 @@ function buildElephant() {
   });
 
   const headTex = b.addTexture(makeCoatTexture({ topHex: '#cbd8ea', botHex: '#8fa0ba', furAmp: 5 }), 'elephant_head_tex');
-  const eyeTex = b.addTexture(makeEyeTexture({ irisHex: '#20242e', irisLightHex: '#637594', fullIris: true }), 'elephant_eye_tex');
+  const eyeTex = b.addTexture(makePetIris({ irisHex: '#20242e', irisLightHex: '#637594' }), 'elephant_eye_tex');
 
   const mSkin = b.addMaterial({ name: 'ElephantSkin', baseColorTexture: headTex, roughness: 0.66 });
   const mBelly = b.addMaterial({ name: 'ElephantBelly', color: '#e4ecf7', roughness: 0.72 });
@@ -453,7 +453,7 @@ function buildElephant() {
   const mTrunkTip = b.addMaterial({ name: 'ElephantTrunkTip', color: '#8392ab', roughness: 0.64 });
   const mIvory = b.addMaterial({ name: 'ElephantTusk', color: '#fff7e4', roughness: 0.26 });
   const mBlush = b.addMaterial({ name: 'ElephantBlush', color: '#ff8da4', roughness: 0.72 });
-  const mEye = b.addMaterial({ name: 'ElephantEye', baseColorTexture: eyeTex, roughness: 0.07, metallic: 0.05 });
+  const mEye = b.addMaterial({ name: 'ElephantEye', baseColorTexture: eyeTex, roughness: 0.47, metallic: 0 });
   const mBlanket = b.addMaterial({ name: 'ElephantRoyalCloth', color: '#3b64b8', roughness: 0.76 });
   const mGold = b.addMaterial({ name: 'ElephantGoldTrim', color: '#f2be48', metallic: 0.85, roughness: 0.24 });
 
@@ -497,7 +497,7 @@ function buildElephant() {
     segL: 14, segR: 10, radiusFn: (t) => 0.022 * (1 - 0.84 * t),
   });
 
-  const eyes = makeEyePair({ x: 0.118, y: 0.038, z: 0.232, rx: 0.052, ry: 0.056, rz: 0.034, tiltY: 0.25 });
+  const eyes = makePetEyes({ x: 0.118, y: 0.038, z: 0.232, rx: 0.052, ry: 0.056, rz: 0.034, tiltY: 0.25 });
   const blush = makeBlushPair({ x: 0.180, y: -0.035, z: 0.212, rx: 0.042, ry: 0.024, rz: 0.012, tiltY: 0.54 });
 
   b.addNode({
@@ -570,7 +570,7 @@ function buildCow() {
     },
   }), 'cow_body_tex');
 
-  const eyeTex = b.addTexture(makeEyeTexture({ irisHex: '#261810', irisLightHex: '#7d4f2c', fullIris: true }), 'cow_eye_tex');
+  const eyeTex = b.addTexture(makePetIris({ irisHex: '#261810', irisLightHex: '#7d4f2c' }), 'cow_eye_tex');
 
   const mHead = b.addMaterial({ name: 'CowHead', baseColorTexture: headTex, roughness: 0.76 });
   const mBody = b.addMaterial({ name: 'CowBody', baseColorTexture: bodyTex, roughness: 0.76 });
@@ -579,7 +579,7 @@ function buildCow() {
   const mMuzzle = b.addMaterial({ name: 'CowPinkMuzzle', color: '#f8b2be', roughness: 0.66 });
   const mNostril = b.addMaterial({ name: 'CowNostril', color: '#b05066', roughness: 0.60 });
   const mBlush = b.addMaterial({ name: 'CowBlush', color: '#ff8da0', roughness: 0.75 });
-  const mEye = b.addMaterial({ name: 'CowEye', baseColorTexture: eyeTex, roughness: 0.08, metallic: 0.05 });
+  const mEye = b.addMaterial({ name: 'CowEye', baseColorTexture: eyeTex, roughness: 0.47, metallic: 0 });
   const mCollar = b.addMaterial({ name: 'CowCollar', color: '#d43a3a', roughness: 0.72 });
   const mBell = b.addMaterial({ name: 'CowBellGold', color: '#f5c446', metallic: 0.86, roughness: 0.22 });
 
@@ -602,7 +602,7 @@ function buildCow() {
   const muzzle = transformMesh(makeSculptSphere({ rx: 0.155, ry: 0.096, rz: 0.082, segU: 26, segV: 18 }), { pos: [0, -0.078, 0.228] });
   const nosL = transformMesh(makeSculptSphere({ rx: 0.022, ry: 0.030, rz: 0.014, segU: 14, segV: 10 }), { pos: [0.058, -0.064, 0.302], rot: [0, 0.25, -0.2] });
   const smile = makeTube({ points: [[-0.048, -0.118, 0.292], [0, -0.132, 0.300], [0.048, -0.118, 0.292]], segL: 12, segR: 8, radiusFn: () => 0.0062 });
-  const eyes = makeEyePair({ x: 0.114, y: 0.040, z: 0.232, rx: 0.052, ry: 0.056, rz: 0.034, tiltY: 0.24 });
+  const eyes = makePetEyes({ x: 0.114, y: 0.040, z: 0.232, rx: 0.052, ry: 0.056, rz: 0.034, tiltY: 0.24 });
   const blush = makeBlushPair({ x: 0.186, y: -0.022, z: 0.208, rx: 0.038, ry: 0.022, rz: 0.012, tiltY: 0.56 });
 
   b.addNode({

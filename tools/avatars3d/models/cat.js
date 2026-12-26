@@ -6,12 +6,12 @@ const {
   makeSculptSphere, makeTube, makeSculptEar, makeTorus, makeBlade,
   transformMesh, mergeMeshes, mirrorX,
 } = require('../mesh');
-const { makeCoatTexture, makeEyeTexture, mixRgb, paintTexture } = require('../textures');
+const { makeCoatTexture, makePetIris, mixRgb, paintTexture } = require('../textures');
 const { GlbBuilder } = require('../glb');
 const { createChibiRig, addStandardAnimations } = require('../rig');
 const {
   makeChibiHead, makeChibiTorso, makeBellyPatch,
-  makeChibiArm, makeChibiLeg, makeEyePair, makeBlushPair,
+  makeChibiArm, makeChibiLeg, makePetEyes, makeBlushPair,
   makeScarf, makeCuteMouth,
 } = require('../parts');
 
@@ -61,9 +61,8 @@ function buildCat() {
     return [col[0], col[1], col[2], 255];
   }), 'cat_tail_tex');
 
-  const eyeTex = b.addTexture(makeEyeTexture({
-    irisHex: '#24150d', irisLightHex: '#945724', pupilHex: '#0d0704', fullIris: true,
-  }), 'cat_eye_tex');
+  const eyeTex = b.addTexture(makePetIris({
+    irisHex: '#24150d', irisLightHex: '#945724' }), 'cat_eye_tex');
 
   const mHeadFur = b.addMaterial({ name: 'CatHeadFur', baseColorTexture: headTex, roughness: 0.74 });
   const mBodyFur = b.addMaterial({ name: 'CatBodyFur', color: '#f29b45', roughness: 0.76 });
@@ -75,7 +74,7 @@ function buildCat() {
   const mMouth = b.addMaterial({ name: 'CatMouth', color: '#7a3524', roughness: 0.55 });
   const mBlush = b.addMaterial({ name: 'CatBlush', color: '#ff8da4', roughness: 0.75 });
   const mWhisker = b.addMaterial({ name: 'CatWhisker', color: '#fff9ef', roughness: 0.45 });
-  const mEye = b.addMaterial({ name: 'CatEye', baseColorTexture: eyeTex, roughness: 0.08, metallic: 0.05 });
+  const mEye = b.addMaterial({ name: 'CatEye', baseColorTexture: eyeTex, roughness: 0.47, metallic: 0 });
   const mScarf = b.addMaterial({ name: 'CatScarf', color: '#2b8f9c', roughness: 0.80 });
   const mGold = b.addMaterial({ name: 'CatBellGold', color: '#ffd354', metallic: 0.86, roughness: 0.22 });
 
@@ -111,7 +110,7 @@ function buildCat() {
 
   const mouth = makeCuteMouth({ y: -0.068, z: 0.281, width: 0.054, drop: 0.017, r: 0.0062 });
   // Big warm glossy chibi eyes!
-  const eyes = makeEyePair({ x: 0.106, y: 0.018, z: 0.232, rx: 0.054, ry: 0.060, rz: 0.036, tiltY: 0.24 });
+  const eyes = makePetEyes({ x: 0.106, y: 0.018, z: 0.232, rx: 0.054, ry: 0.060, rz: 0.036, tiltY: 0.24 });
   const blush = makeBlushPair({ x: 0.178, y: -0.048, z: 0.206, rx: 0.042, ry: 0.024, rz: 0.012, tiltY: 0.56 });
 
   const w1L = makeTube({

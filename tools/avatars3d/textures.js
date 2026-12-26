@@ -89,6 +89,25 @@ function mixRgb(a, b, t) {
 }
 
 // Reusable glossy stylized eye texture (centered at u=0.5, v=0.5 — front of an eye sphere!)
+// A warm ink outline, rounded pupil and painted catchlights stay readable
+// even when the avatar is reduced to a small seat on the table.
+function makePetIris({irisHex,irisLightHex}) {
+  const rim = mixRgb(hexToRgb255(irisHex), [56,29,46], .52);
+  const honey = mixRgb(hexToRgb255(irisLightHex), [255,185,131], .34);
+  return paintTexture(256,256,(u,v)=>{
+    const a=(u-.5)*2*Math.PI;
+    if(Math.abs(a)>Math.PI/2)return [...rim,255];
+    const x=Math.sin(a)*Math.sin(v*Math.PI), y=-Math.cos(v*Math.PI);
+    const r=Math.hypot(x,y);
+    const lit=smoothstep(-.34,.72,y)*(1-smoothstep(.77,.93,r));
+    let c=mixRgb(rim,honey,lit);
+    c=mixRgb(c,[39,22,41],1-smoothstep(.55,.62,Math.hypot(x,y+.13)));
+    const shine=1-smoothstep(.244,.29,Math.hypot(x+.29,y+.36));
+    const glint=1-smoothstep(.092,.14,Math.hypot(x-.34,y-.27));
+    return [...mixRgb(c,[255,250,240],shine+glint),255];
+  });
+}
+
 function makeEyeTexture({
   irisHex = '#2a1d17',
   irisLightHex = '#7c4b27',
@@ -139,5 +158,5 @@ function makeCoatTexture({ topHex, botHex, furAmp = 10, width = 256, height = 25
 }
 
 module.exports = {
-  encodePNG, paintTexture, noise2, fbm, mixRgb, makeEyeTexture, makeCoatTexture,
+  encodePNG, paintTexture, noise2, fbm, mixRgb, makePetIris, makeEyeTexture, makeCoatTexture,
 };

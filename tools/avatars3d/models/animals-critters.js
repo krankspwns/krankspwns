@@ -6,12 +6,12 @@ const {
   makeSculptSphere, makeTube, makeSculptEar, makeTorus, makeBlade, makeGem,
   transformMesh, mergeMeshes, mirrorX,
 } = require('../mesh');
-const { makeCoatTexture, makeEyeTexture, mixRgb, paintTexture } = require('../textures');
+const { makeCoatTexture, makePetIris, mixRgb, paintTexture } = require('../textures');
 const { GlbBuilder } = require('../glb');
 const { createChibiRig, addStandardAnimations } = require('../rig');
 const {
   makeChibiHead, makeChibiTorso, makeBellyPatch,
-  makeChibiArm, makeChibiLeg, makeEyePair, makeBlushPair, makeScarf,
+  makeChibiArm, makeChibiLeg, makePetEyes, makeBlushPair, makeScarf,
 } = require('../parts');
 const { addStandardLimbs } = require('./animals-pets');
 
@@ -26,16 +26,15 @@ function buildFrog() {
   });
 
   const headTex = b.addTexture(makeCoatTexture({ topHex: '#76d476', botHex: '#46a84c', furAmp: 5 }), 'frog_head_tex');
-  // Frog eyes have classic bright white scleras with big glossy pupils!
-  const eyeTex = b.addTexture(makeEyeTexture({
-    irisHex: '#1e1610', irisLightHex: '#4a3a22', pupilHex: '#0b0805', scleraHex: '#ffffff', fullIris: false,
-  }), 'frog_eye_tex');
+  // The frog keeps its raised eye sockets.
+  const eyeTex = b.addTexture(makePetIris({
+    irisHex: '#1e1610', irisLightHex: '#4a3a22' }), 'frog_eye_tex');
 
   const mGreen = b.addMaterial({ name: 'FrogGreen', baseColorTexture: headTex, roughness: 0.42 });
   const mBelly = b.addMaterial({ name: 'FrogBelly', color: '#cef5bc', roughness: 0.56 });
   const mDarkGreen = b.addMaterial({ name: 'FrogSmile', color: '#246b30', roughness: 0.52 });
   const mBlush = b.addMaterial({ name: 'FrogBlush', color: '#ff8da0', roughness: 0.65 });
-  const mEye = b.addMaterial({ name: 'FrogEye', baseColorTexture: eyeTex, roughness: 0.06, metallic: 0.06 });
+  const mEye = b.addMaterial({ name: 'FrogEye', baseColorTexture: eyeTex, roughness: 0.47, metallic: 0 });
   const mScarf = b.addMaterial({ name: 'FrogScarf', color: '#ffcb3d', roughness: 0.74 });
 
   // Wide, cheerful plush frog head!
@@ -43,8 +42,8 @@ function buildFrog() {
 
   // Iconic big raised green eye-turrets perched atop the frog's head!
   const domeL = transformMesh(makeSculptSphere({ rx: 0.112, ry: 0.112, rz: 0.105, segU: 24, segV: 18 }), { pos: [0.155, 0.195, 0.065] });
-  const eyeL = transformMesh(makeSculptSphere({ rx: 0.082, ry: 0.082, rz: 0.064, segU: 24, segV: 18 }), {
-    pos: [0.155, 0.198, 0.122], rot: [0, 0.16, 0],
+  const eyeL = transformMesh(makeSculptSphere({ rx: 0.066, ry: 0.069, rz: 0.046, segU: 24, segV: 18 }), {
+    pos: [0.155, 0.198, 0.143], rot: [0, 0.16, 0],
   });
 
   // Big joyful curved frog smile + tiny nostrils!
@@ -116,7 +115,7 @@ function buildOwl() {
     col = mixRgb(col, hexToRgb255('#cfa16a'), mark * 0.72);
     return [col[0], col[1], col[2], 255];
   }), 'owl_belly_tex');
-  const eyeTex = b.addTexture(makeEyeTexture({ irisHex: '#25150c', irisLightHex: '#d99824', fullIris: true }), 'owl_eye_tex');
+  const eyeTex = b.addTexture(makePetIris({ irisHex: '#25150c', irisLightHex: '#d99824' }), 'owl_eye_tex');
 
   const mHead = b.addMaterial({ name: 'OwlHead', baseColorTexture: headTex, roughness: 0.74 });
   const mBrown = b.addMaterial({ name: 'OwlBrown', color: '#ba7a46', roughness: 0.76 });
@@ -124,7 +123,7 @@ function buildOwl() {
   const mBelly = b.addMaterial({ name: 'OwlBelly', baseColorTexture: bellyTex, roughness: 0.76 });
   const mBeak = b.addMaterial({ name: 'OwlBeak', color: '#ff9b26', roughness: 0.34 });
   const mBlush = b.addMaterial({ name: 'OwlBlush', color: '#ff8da0', roughness: 0.75 });
-  const mEye = b.addMaterial({ name: 'OwlEye', baseColorTexture: eyeTex, roughness: 0.06, metallic: 0.06 });
+  const mEye = b.addMaterial({ name: 'OwlEye', baseColorTexture: eyeTex, roughness: 0.47, metallic: 0 });
 
   const headBase = makeChibiHead({ rx: 0.292, ry: 0.258, rz: 0.264, cheekPuff: 0.032, snoutBulge: 0.015 });
 
@@ -133,7 +132,7 @@ function buildOwl() {
     pos: [0.182, 0.162, 0.015], rot: [0.06, 0.16, -0.44],
   });
   // Huge soulful glossy owl eyes!
-  const eyes = makeEyePair({ x: 0.118, y: 0.020, z: 0.236, rx: 0.072, ry: 0.074, rz: 0.040, tiltY: 0.24 });
+  const eyes = makePetEyes({ x: 0.118, y: 0.020, z: 0.236, rx: 0.072, ry: 0.074, rz: 0.040, tiltY: 0.24 });
   const beak = transformMesh(makeBlade({ length: 0.088, width: 0.064, thickness: 0.054, bendZ: 0.018 }), {
     pos: [0, -0.008, 0.262], rot: [Math.PI - 0.12, 0, 0],
   });
@@ -205,14 +204,14 @@ function buildPenguin() {
       return mixRgb(col, white, m * 0.98);
     },
   }), 'penguin_head_tex');
-  const eyeTex = b.addTexture(makeEyeTexture({ irisHex: '#1b1d28', irisLightHex: '#506494', fullIris: true }), 'penguin_eye_tex');
+  const eyeTex = b.addTexture(makePetIris({ irisHex: '#1b1d28', irisLightHex: '#506494' }), 'penguin_eye_tex');
 
   const mHead = b.addMaterial({ name: 'PenguinHead', baseColorTexture: headTex, roughness: 0.52 });
   const mNavy = b.addMaterial({ name: 'PenguinNavy', color: '#242e48', roughness: 0.54 });
   const mWhite = b.addMaterial({ name: 'PenguinWhite', color: '#ffffff', roughness: 0.62 });
   const mBeak = b.addMaterial({ name: 'PenguinBeak', color: '#ff9c24', roughness: 0.30 });
   const mBlush = b.addMaterial({ name: 'PenguinBlush', color: '#ff8da6', roughness: 0.72 });
-  const mEye = b.addMaterial({ name: 'PenguinEye', baseColorTexture: eyeTex, roughness: 0.06, metallic: 0.06 });
+  const mEye = b.addMaterial({ name: 'PenguinEye', baseColorTexture: eyeTex, roughness: 0.47, metallic: 0 });
   const mScarf = b.addMaterial({ name: 'PenguinScarf', color: '#e03542', roughness: 0.80 });
 
   const headBase = makeChibiHead({ rx: 0.278, ry: 0.258, rz: 0.262, cheekPuff: 0.028, snoutBulge: 0.015 });
@@ -220,7 +219,7 @@ function buildPenguin() {
     rx: 0.062, ry: 0.036, rz: 0.072, segU: 20, segV: 14,
     deform: ([x, y, z], _sx, _sy, sz) => [x * (1 - Math.max(0, sz) * 0.52), y * (1 - Math.max(0, sz) * 0.45), z],
   }), { pos: [0, -0.044, 0.258] });
-  const eyes = makeEyePair({ x: 0.104, y: 0.020, z: 0.236, rx: 0.052, ry: 0.056, rz: 0.034, tiltY: 0.24 });
+  const eyes = makePetEyes({ x: 0.104, y: 0.020, z: 0.236, rx: 0.052, ry: 0.056, rz: 0.034, tiltY: 0.24 });
   const blush = makeBlushPair({ x: 0.172, y: -0.046, z: 0.212, rx: 0.040, ry: 0.023, rz: 0.012, tiltY: 0.54 });
 
   b.addNode({
@@ -280,14 +279,14 @@ function buildChicken() {
   });
 
   const headTex = b.addTexture(makeCoatTexture({ topHex: '#ffffff', botHex: '#f1e9d6', furAmp: 5 }), 'chicken_head_tex');
-  const eyeTex = b.addTexture(makeEyeTexture({ irisHex: '#25170e', irisLightHex: '#845228', fullIris: true }), 'chicken_eye_tex');
+  const eyeTex = b.addTexture(makePetIris({ irisHex: '#25170e', irisLightHex: '#845228' }), 'chicken_eye_tex');
 
   const mWhite = b.addMaterial({ name: 'ChickenFeathers', baseColorTexture: headTex, roughness: 0.70 });
   const mWingCream = b.addMaterial({ name: 'ChickenWing', color: '#f3e5c4', roughness: 0.72 });
   const mComb = b.addMaterial({ name: 'ChickenCombRed', color: '#e83028', roughness: 0.44 });
   const mBeak = b.addMaterial({ name: 'ChickenBeak', color: '#ffab24', roughness: 0.30 });
   const mBlush = b.addMaterial({ name: 'ChickenBlush', color: '#ff8da6', roughness: 0.72 });
-  const mEye = b.addMaterial({ name: 'ChickenEye', baseColorTexture: eyeTex, roughness: 0.06, metallic: 0.06 });
+  const mEye = b.addMaterial({ name: 'ChickenEye', baseColorTexture: eyeTex, roughness: 0.47, metallic: 0 });
   const mScarf = b.addMaterial({ name: 'ChickenScarf', color: '#e23a32', roughness: 0.78 });
 
   // Plump, round adorable chick/hen head (softer rounder outline!)
@@ -302,7 +301,7 @@ function buildChicken() {
     rx: 0.058, ry: 0.038, rz: 0.074, segU: 20, segV: 14,
     deform: ([x, y, z], _sx, _sy, sz) => [x * (1 - Math.max(0, sz) * 0.54), y * (1 - Math.max(0, sz) * 0.44), z],
   }), { pos: [0, -0.038, 0.262] });
-  const eyes = makeEyePair({ x: 0.106, y: 0.024, z: 0.238, rx: 0.054, ry: 0.058, rz: 0.034, tiltY: 0.24 });
+  const eyes = makePetEyes({ x: 0.106, y: 0.024, z: 0.238, rx: 0.054, ry: 0.058, rz: 0.034, tiltY: 0.24 });
   const blush = makeBlushPair({ x: 0.174, y: -0.044, z: 0.212, rx: 0.042, ry: 0.024, rz: 0.012, tiltY: 0.56 });
 
   b.addNode({
@@ -403,9 +402,8 @@ function buildDino() {
   }), 'dino_belly_tex');
 
   // Warm golden-amber glossy eyes!
-  const eyeTex = b.addTexture(makeEyeTexture({
-    irisHex: '#24180c', irisLightHex: '#c88c32', fullIris: true,
-  }), 'dino_eye_tex');
+  const eyeTex = b.addTexture(makePetIris({
+    irisHex: '#24180c', irisLightHex: '#c88c32' }), 'dino_eye_tex');
 
   const mSkin = b.addMaterial({ name: 'DinoSkin', baseColorTexture: headTex, roughness: 0.54 });
   const mSkinSolid = b.addMaterial({ name: 'DinoSkinSolid', color: '#56c96c', roughness: 0.54 });
@@ -415,7 +413,7 @@ function buildDino() {
   const mDark = b.addMaterial({ name: 'DinoDark', color: '#1b5a34', roughness: 0.56 });
   const mTooth = b.addMaterial({ name: 'DinoTooth', color: '#ffffff', roughness: 0.22 });
   const mBlush = b.addMaterial({ name: 'DinoBlush', color: '#ff8e96', roughness: 0.72 });
-  const mEye = b.addMaterial({ name: 'DinoEye', baseColorTexture: eyeTex, roughness: 0.07, metallic: 0.05 });
+  const mEye = b.addMaterial({ name: 'DinoEye', baseColorTexture: eyeTex, roughness: 0.47, metallic: 0 });
 
   // Helper for plump rounded Stego/T-Rex dorsal plates (cute rounded shields, NOT thin grass needles!)
   const makePlate = (r, pos, rot) => transformMesh(makeSculptSphere({
@@ -454,7 +452,7 @@ function buildDino() {
     deform: ([x, y, z], _sx, sy) => [x * (1 - Math.max(0, -sy) * 0.72), y, z * (1 - Math.max(0, -sy) * 0.72)],
   }), { pos: [0.048, -0.089, 0.314], rot: [0.08, 0.18, 0] });
 
-  const eyes = makeEyePair({ x: 0.106, y: 0.040, z: 0.230, rx: 0.055, ry: 0.060, rz: 0.036, tiltY: 0.22 });
+  const eyes = makePetEyes({ x: 0.106, y: 0.040, z: 0.230, rx: 0.055, ry: 0.060, rz: 0.036, tiltY: 0.22 });
   const blush = makeBlushPair({ x: 0.172, y: -0.036, z: 0.204, rx: 0.040, ry: 0.023, rz: 0.012, tiltY: 0.56 });
 
   b.addNode({
@@ -569,7 +567,7 @@ function buildUnicorn() {
     col = mixRgb(col, hexToRgb255('#c77b0e'), Math.pow(spiral, 4) * 0.44);
     return [col[0], col[1], col[2], 255];
   }), 'unicorn_horn_tex');
-  const eyeTex = b.addTexture(makeEyeTexture({ irisHex: '#2b1660', irisLightHex: '#b288ff', fullIris: true }), 'unicorn_eye_tex');
+  const eyeTex = b.addTexture(makePetIris({ irisHex: '#2b1660', irisLightHex: '#b288ff' }), 'unicorn_eye_tex');
 
   const mWhite = b.addMaterial({ name: 'UnicornPearl', baseColorTexture: headTex, roughness: 0.58 });
   const mMuzzle = b.addMaterial({ name: 'UnicornSoftMuzzle', color: '#fff0f7', roughness: 0.62 });
@@ -583,7 +581,7 @@ function buildUnicorn() {
   const mRibbon = b.addMaterial({ name: 'UnicornRibbon', color: '#b284ff', roughness: 0.56 });
   const mHoof = b.addMaterial({ name: 'UnicornHoofGold', color: '#f6cb5a', metallic: 0.76, roughness: 0.24 });
   const mBlush = b.addMaterial({ name: 'UnicornBlush', color: '#ff8eb8', roughness: 0.70 });
-  const mEye = b.addMaterial({ name: 'UnicornEye', baseColorTexture: eyeTex, roughness: 0.05, metallic: 0.06 });
+  const mEye = b.addMaterial({ name: 'UnicornEye', baseColorTexture: eyeTex, roughness: 0.47, metallic: 0 });
 
   // Clean, sleeker rounded chibi pony head (NO onion cheeks, NO pig snout!)
   const headBase = makeChibiHead({ rx: 0.270, ry: 0.248, rz: 0.262, cheekPuff: 0.018, snoutBulge: 0.036 });
@@ -661,7 +659,7 @@ function buildUnicorn() {
     points: [[-0.038, -0.092, 0.292], [0, -0.104, 0.300], [0.038, -0.092, 0.292]],
     segL: 12, segR: 8, radiusFn: () => 0.0056,
   });
-  const eyes = makeEyePair({ x: 0.106, y: 0.022, z: 0.232, rx: 0.054, ry: 0.058, rz: 0.035, tiltY: 0.22 });
+  const eyes = makePetEyes({ x: 0.106, y: 0.022, z: 0.232, rx: 0.054, ry: 0.058, rz: 0.035, tiltY: 0.22 });
   const blush = makeBlushPair({ x: 0.172, y: -0.046, z: 0.204, rx: 0.040, ry: 0.022, rz: 0.012, tiltY: 0.56 });
 
   b.addNode({

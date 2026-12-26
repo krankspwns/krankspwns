@@ -1,5 +1,5 @@
 import * as T from '/vendor/three-0.170.0.module.min.js';
-import {character} from '/avatars3d/studio.js';
+import {character,standAt} from '/avatars3d/studio.js';
 import {resolution,limited} from '/last-train-resolution.js';
 import {scenery} from './scenery.js';
 import {props} from './props.js';
@@ -113,8 +113,7 @@ export function world(canvas,layer,read,feel){
     actors.set(p.id,a);
     character(p.av,p.acc).catch(()=>character('fox')).then(model=>{
       if(!root.parent)return;
-      const bounds=new T.Box3().setFromObject(model.scene,true),factor=1.85/(bounds.max.y-bounds.min.y);
-      model.scene.scale.setScalar(factor);model.scene.position.y=-bounds.min.y*factor;
+      standAt(model,1.85);
       rig.add(model.scene);a.mixer=model.mixer;
       a.arm=model.scene.getObjectByName('Arm_R');
       model.scene.traverse(m=>{if(m.isMesh)m.castShadow=!limited});

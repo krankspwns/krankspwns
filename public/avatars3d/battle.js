@@ -1,7 +1,7 @@
 // One small WebGL surface for the whole table. Copy finished poses to the
 // seats so CSS camera movement and card reveals don't require layout reads.
 import * as T from '/vendor/three-0.170.0.module.min.js';
-import { studio, character, figureSpan } from './studio.js';
+import { studio, character, seatFrame } from './studio.js';
 
 const size = 160;
 // Both clips loop exactly. Sample at 30 fps, two refreshes on a 60 Hz display.
@@ -63,10 +63,13 @@ async function load(actor) {
     const model = await character(actor.id, actor.acc);
     actor.model = model;
     if (actors.get(actor.key) !== actor) return dispose(actor);
-    const box = new T.Box3().setFromObject(model.scene, true);
-    const extent = box.getSize(new T.Vector3());
-    actor.center = box.getCenter(new T.Vector3());
-    actor.span = figureSpan(actor.id, extent);
+    const frame = seatFrame(model);
+    actor.center = frame.center;
+    actor.span = frame.span;
+    if (frame.scale > 1) {
+      actor.canvas.style.scale = String(frame.scale);
+      actor.canvas.style.transformOrigin = 'center';
+    }
     actor.root = new T.Group();
     actor.root.add(model.scene);
     actor.joints = ['Head', 'Arm_L', 'Arm_R'].map(name => model.scene.getObjectByName(name));

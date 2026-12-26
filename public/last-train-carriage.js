@@ -1,7 +1,7 @@
 // A cutaway sleeper car. Recycle five bays around the camera, regardless of party size.
 import * as T from '/vendor/three-0.170.0.module.min.js';
 import { resolution, limited } from './last-train-resolution.js';
-import { character } from './avatars3d/studio.js';
+import { character, standAt } from './avatars3d/studio.js';
 
 const bay = 4.4,
   clamp = T.MathUtils.clamp;
@@ -512,8 +512,6 @@ export function carriage(canvas, reduced, signs) {
       dispose(m.scene);
       return;
     }
-    const bounds = new T.Box3().setFromObject(m.scene, true);
-    const scale = 1.45 / (bounds.max.y - bounds.min.y);
     m.head = m.scene.getObjectByName('Head');
     m.arm = m.scene.getObjectByName('Arm_L');
     m.hand = m.scene.getObjectByName('HandSocket_L');
@@ -525,8 +523,7 @@ export function carriage(canvas, reduced, signs) {
         return {arm, hand, axis:hand.position.clone().normalize(), pose:new T.Quaternion()};
       });
     }
-    m.scene.scale.setScalar(scale);
-    m.scene.position.y = -bounds.min.y * scale;
+    standAt(m, 1.45);
     g.model = m;
     g.add(m.scene);
     for (const name of ['Idle', 'Walk'])

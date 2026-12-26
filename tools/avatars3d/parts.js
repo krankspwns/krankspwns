@@ -115,6 +115,11 @@ function makeChibiLeg({ hipHeight = 0.255, rThigh = 0.086, rAnkle = 0.068, footL
   return { leg, foot };
 }
 
+// Shallow, round plush eyes. Leave the larger stylized eyes on fantasy characters.
+function makePetEyes({rx,ry,rz,...pose}) {
+  return makeEyePair({...pose, rx:rx*.85, ry:ry*.76, rz:rz*.69});
+}
+
 // Pair of glossy 3D eyes positioned symmetrically on the chibi head front.
 function makeEyePair({ x = 0.108, y = 0.015, z = 0.232, rx = 0.048, ry = 0.054, rz = 0.032, tiltY = 0.24 } = {}) {
   // Taller eye silhouette and a fuller dome for the catchlights.
@@ -163,9 +168,9 @@ function makeCuteMouth({ y = -0.072, z = 0.278, width = 0.056, drop = 0.018, r =
   const leftArc = makeTube({
     points: [
       [0, y + 0.006, z],
-      [width * 0.35, y - drop, z - 0.003],
-      [width * 0.78, y - drop * 0.55, z - 0.010],
-      [width, y + 0.002, z - 0.018],
+      [width * 0.35, y - drop, z + 0.006],
+      [width * 0.78, y - drop * 0.55, z + 0.008],
+      [width, y + 0.004, z + 0.006],
     ],
     segL: 12, segR: 8, radiusFn: (t) => r * (1 - 0.35 * t),
   });
@@ -196,6 +201,6 @@ function makePauldron({ scaleX = 1, width = 0.15, height = 0.12, depth = 0.15 } 
 
 module.exports = {
   makeChibiHead, makeChibiTorso, makeBellyPatch,
-  makeChibiArm, makeChibiLeg, makeEyePair, makeBlushPair,
+  makeChibiArm, makeChibiLeg, makeEyePair, makePetEyes, makeBlushPair,
   makeScarf, makeCuteMouth, makePauldron,
 };

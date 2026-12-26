@@ -77,6 +77,9 @@ test('battle gestures follow the cast and hit, then the Hall of Fame reuses the 
   await expect(page.locator('.podium .standing')).toHaveCount(3);
   await expect(page.locator('.pd1 .standing[data-pose=winner][data-acc=headphones]')).toBeVisible();
   await expect(page.locator('.hrow .standing[data-model=panda]')).toBeVisible();
+  // Software rendering can exceed the game's idle timer during the showdown.
+  // Keep the player active while testing the separate motion preference.
+  await page.keyboard.press('Shift');
   const winner = page.locator('.pd1 .standing canvas');
   await expect.poll(() => winner.evaluate(c => c.getAnimations()[0]?.currentTime || 0)).toBeGreaterThan(1250);
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -169,4 +172,32 @@ test('idle poses replay from cache and a new attack takes over immediately', asy
   expect(result.second.renders).toBe(0);
   expect(result.pose).toBe('hurt');
   expect(result.live).toBeGreaterThan(0);
+});
+
+test('every avatar keeps the same standing height and baseline with headgear', async ({page}) => {
+  await page.goto('/avatars3d/studio.js');
+  const ids=await page.evaluate(async()=>{
+    const {character,standAt,seatFrame}=await import('/avatars3d/studio.js');
+    const {avatars}=await (await fetch('/models/avatars/manifest.json')).json();
+    const near=(a,b)=>Math.abs(a-b)<.00001;
+    for(const {id} of avatars){
+      let scale;
+      for(const acc of ['', 'icecrown']){
+        const model=await character(id,acc);
+        const box=model.standingBounds;
+        const frame=seatFrame(model);
+        const height=box.max.y-box.min.y;
+        if(!near(height*frame.scale/frame.span,1/1.12)||!near(frame.center.y-height/2,box.min.y))
+          throw Error('Uneven seat: '+id);
+        standAt(model,1.85,.04);
+        const s=model.scene.scale.y;
+        if(!near(s*height,1.85)||!near(model.scene.position.y+box.min.y*s,.04)||(scale&&!near(scale,s)))
+          throw Error('Uneven world height: '+id);
+        scale=s;
+        model.scene.traverse(o=>{o.geometry?.dispose();o.material?.map?.dispose();o.material?.dispose()});
+      }
+    }
+    return avatars.map(a=>a.id);
+  });
+  expect(ids.length).toBeGreaterThanOrEqual(40);
 });

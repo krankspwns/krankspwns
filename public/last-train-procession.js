@@ -1,7 +1,7 @@
 import * as T from '/vendor/three-0.170.0.module.min.js';
 import { resolution, limited } from './last-train-resolution.js';
 import { face } from './last-train-face.js';
-import { character } from './avatars3d/studio.js';
+import { character, standAt } from './avatars3d/studio.js';
 
 // Timeline is relative to the room clock, including for a late join or reload.
 export function procession(canvas, state, out, elapsed, riders) {
@@ -273,10 +273,7 @@ export function procession(canvas, state, out, elapsed, riders) {
           dispose(model.scene);
           return;
         }
-        const bounds = new T.Box3().setFromObject(model.scene, true),
-          scale = (out ? 1.8 : 1.35) / (bounds.max.y - bounds.min.y);
-        model.scene.scale.setScalar(scale);
-        model.scene.position.y = -bounds.min.y * scale + 0.04 - (out ? 0.9 : 0);
+        standAt(model, out ? 1.8 : 1.35, 0.04 - (out ? 0.9 : 0));
         rig.add(model.scene);
         w.mixer = model.mixer;
         if (w.rider) {
