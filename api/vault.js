@@ -1,6 +1,6 @@
 const crypto=require('node:crypto');
 const parseInput=require('../lib/vault-input');
-const {checkLive,syncRun,configured,lobbyHealth}=require('../lib/vault-live');
+const {checkLive,syncRun,configured}=require('../lib/vault-live');
 const kv=require('../lib/kv'),P=require('../lib/platform');
 const {need,change,advance}=require('../lib/vault');
 const {createStore,Conflict}=require('../lib/room-store');
@@ -38,7 +38,7 @@ async function run(body,uid){
     const tok=crypto.randomBytes(30).toString('hex');
     p.tkh=hash(tok);
     await store.save(r);
-    return {...view(r,p.id),tok,warmup:action==='create'?lobbyHealth():undefined};
+    return {...view(r,p.id),tok};
   }
   const me=r.players.find(p=>p.id===body.pid&&!p.departed&&!p.bot);
   need(me&&typeof body.tok==='string'&&me.tkh===hash(body.tok),403,'Seat closed.');
@@ -113,8 +113,9 @@ module.exports=async(req,res)=>{
   res.setHeader('Cache-Control','no-store');
   try{
     if(req.method==='GET'&&req.query?.health==='1'){
-      res.setHeader('Cache-Control','public, max-age=0, s-maxage=15');
-      return res.status(200).json(await checkLive());
+      const result=await checkLive();
+      if(result.authenticated)res.setHeader('Cache-Control','public, max-age=0, s-maxage=15');
+      return res.status(200).json(result);
     }
     need(req.method==='POST',405,'Use POST');
     const b=typeof req.body==='string'?JSON.parse(req.body):req.body;

@@ -1,3 +1,4 @@
+import {lobbyStatus} from './readiness.js';
 import {transport} from './live.js';
 import {world} from './world.js';
 const $=id=>document.getElementById(id);
@@ -86,10 +87,6 @@ async function action(name,data={}){
     const snap=await api(name,data);
     if(owner!==seat)return;
     if(name==='leave'){stop();return}
-    if(snap.warmup){
-      fetch(snap.warmup,{mode:'no-cors',credentials:'omit',referrerPolicy:'no-referrer',
-        cache:'no-store',redirect:'error'}).catch(()=>{});
-    }
     if(snap.tok){
       seat={code:snap.code,pid:snap.meId,tok:snap.tok};save();
       history.replaceState(null,'','/vault.html');
@@ -145,6 +142,7 @@ function render(){
   const sig=[phase,people.length,host,team,account?.id,people.map(q=>q.id).join()].join('/');
   if(layout===sig)return;
   layout=sig;
+  if(phase!=='lobby')lobbyStatus(null);
   if(!room){
     $('panel').innerHTML='<small>Sky vaults · 1–12 players</small><h1 class="turn-name"><span>Vault</span> <span>Rush</span></h1><p>Grab treasure. Bank it before the bridges fall.</p>'+
       (!account?'<input id="name" placeholder="Your name" maxlength="16" aria-label="Your name">':'')+
@@ -155,8 +153,9 @@ function render(){
   }
   if(phase==='lobby'){
     const bots=people.some(q=>q.bot);
-    $('panel').innerHTML='<small>Raid party · '+people.length+'/12</small><div class="row"><button id="roomCode" title="Copy room code"></button><button id="invite">Invite</button></div>'+
+    $('panel').innerHTML='<div class="party"><small>Raid party · '+people.length+'/12</small><button id="serverStatus" aria-live="polite"></button></div><div class="row"><button id="roomCode" title="Copy room code"></button><button id="invite">Invite</button></div>'+
       (host?'<div class="row"><button id="add">+ Bot</button><button id="remove">− Bot</button></div><button id="mode"></button><p id="desc"></p><button class="primary" id="start">Start run</button>':'<p>Waiting for the host to start the run.</p>');
+    lobbyStatus($('serverStatus'));
     setText('roomCode',room.code);
     $('roomCode').onclick=async()=>{try{await navigator.clipboard.writeText(room.code);tell('Room code copied')}catch{tell(room.code)}};
     $('invite').onclick=async()=>{

@@ -50,3 +50,15 @@ dialog h2{margin:0}
 dialog button{width:100%}
 @media(max-height:440px){article{padding:12px 15px;gap:7px}article .turn-name{font-size:32px}article p{font-size:12px}article>button{min-height:40px}}
 @media(max-width:710px){header button,header a,#voice button{padding:0 8px;font-size:11px}#stats{gap:7px}#hint{max-width:36vw;font-size:11px}article{left:var(--l)}}
+.party{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.party small{font-size:clamp(10px,1.3vw,12px);letter-spacing:.08em}
+#serverStatus{color:#ffda88;gap:7px;min-height:26px;padding:0 9px;border-radius:20px;font-size:11px;white-space:nowrap;border-color:#ffda8855;background:#17112d;box-shadow:none}
+#serverStatus:disabled{opacity:1;cursor:default}
+#serverStatus::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 9px currentColor}
+#serverStatus[data-state=ready]{color:#83ffe1;border-color:#83ffe14a;background:#113137}
+#serverStatus[data-state=fallback]{color:#ffb29c}
+@media(prefers-reduced-motion:no-preference){
+  #serverStatus[data-state=waking]::before{animation:server-pulse .85s ease-in-out infinite alternate}
+  @keyframes server-pulse{to{opacity:.4;transform:scale(.75)}}
+}
+@media(max-height:380px){article:has(.party){gap:5px;padding-block:9px}}

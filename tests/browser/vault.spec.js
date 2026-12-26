@@ -42,3 +42,29 @@ test('Vault Rush landscape gate, shared team lobby and 3D run', async({page,requ
   await shot('bridge');
   expect(errors).toEqual([]);
 });
+
+test('Vault selection wakes the server before room creation and the lobby tracks readiness',async({page},info)=>{
+  await page.setViewportSize({width:780,height:360});
+  let probes=0;
+  await page.route('**/api/vault?health=1',route=>{
+    probes++;
+    return route.fulfill({json:probes===1?{authenticated:false,status:'timeout'}:{authenticated:true,protocol:1}});
+  });
+  await page.goto('/?games=1');
+  expect(probes).toBe(0);
+  await page.locator('.vault-card').click();
+  await expect.poll(()=>probes).toBe(1);
+  await page.locator('#name').fill('River');
+  await page.locator('#create').click();
+  const badge=page.locator('#serverStatus');
+  await expect(badge).toHaveText('Waking server');
+  await expect(page.locator('#start')).toBeEnabled();
+  await expect(badge).toHaveText('Server ready',{timeout:15000});
+  await page.locator('#add').click();
+  await expect(page.locator('#mode')).toBeEnabled();
+  await expect(badge).toHaveText('Server ready');
+  expect(probes).toBe(2);
+  await page.screenshot({path:info.outputPath('ready.png')});
+  await page.locator('#start').click();
+  await expect(badge).toBeHidden();
+});

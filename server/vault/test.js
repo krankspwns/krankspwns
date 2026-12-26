@@ -37,9 +37,8 @@ async function main(signed){
   try{
     assert.deepEqual(await (await fetch(url+'/health')).json(),{ok:true,protocol:1});
     assert.equal((await fetch(url+'/sync',{method:'POST'})).status,403);
-    process.env.VAULT_SERVER_URL='https://test-vault.onrender.com';
     const a=await post({action:'create',name:'Sky'});
-    assert.equal(a.warmup,'https://test-vault.onrender.com/health');
+    assert.equal(a.warmup,undefined);
     assert.ok(!JSON.stringify(a).includes(secret));
     process.env.VAULT_SERVER_URL=url;
     const {checkLive}=require('../../lib/vault-live');
