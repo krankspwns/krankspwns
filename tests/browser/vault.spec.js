@@ -263,3 +263,20 @@ test('lobby redraws cannot postpone wake retries or extend the backup deadline',
   await expect(page.locator('#badge')).toHaveText('Retry server');
   await expect(page.locator('#badge')).toBeEnabled();
 });
+
+test('Start releases to backup after eight seconds without another tap',async({page})=>{
+  await page.route('**/wake-test',route=>route.fulfill({contentType:'text/html',body:'<button id="start"></button><button id="badge"></button>'}));
+  await page.route('**/api/vault?health=1',route=>route.fulfill({json:{authenticated:false,status:'server-502'}}));
+  await page.goto('/wake-test');
+  await page.clock.install();
+  await page.clock.pauseAt(new Date(await page.evaluate(()=>Date.now()+1000)));
+  await page.evaluate(async()=>{
+    const {lobbyStatus,serverReady}=await import('/vault/readiness.js');
+    lobbyStatus(document.querySelector('#badge'));
+    serverReady().done.then(()=>window.released=true);
+  });
+  await page.clock.runFor(7500);
+  expect(await page.evaluate(()=>!!window.released)).toBe(false);
+  await page.clock.runFor(750);
+  expect(await page.evaluate(()=>window.released)).toBe(true);
+});

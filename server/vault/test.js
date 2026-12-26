@@ -42,6 +42,16 @@ async function main(signed){
     assert.ok(!JSON.stringify(a).includes(secret));
     process.env.VAULT_SERVER_URL=url;
     const {checkLive}=require('../../lib/vault-live');
+    const realFetch=global.fetch;
+    const requests=[];
+    try{
+      global.fetch=async(target,opts)=>{
+        requests.push([target,opts.method||'GET',!!opts.headers?.authorization]);
+        return target.endsWith('/sync')?new Response(null,{status:502}):realFetch(target,opts);
+      };
+      assert.deepEqual(await checkLive(),{authenticated:false,status:'server-502'});
+      assert.deepEqual(requests,[[url+'/sync','POST',true],[url+'/health','GET',false]]);
+    }finally{global.fetch=realFetch}
     if(signed){
       assert.deepEqual(await checkLive(),{authenticated:false,status:'server-403'});
       process.env.VAULT_SIGNING_KEY=signingKey;

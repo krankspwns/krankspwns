@@ -51,7 +51,7 @@ async function probe(){
 }
 // Starting on a sleeping server would leave the run on the slow backup. Give
 // it a moment to wake; resolves early if the player would rather not wait.
-export function serverReady(limit=45000){
+export function serverReady(limit=8000){
   if(state!=='waking')return {done:Promise.resolve(),waiting:false,skip(){}};
   let skip;
   holding=true;paint();
