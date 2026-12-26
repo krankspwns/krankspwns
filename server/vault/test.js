@@ -44,17 +44,17 @@ async function main(signed){
     process.env.VAULT_SERVER_URL=url;
     const {checkLive}=require('../../lib/vault-live');
     if(signed){
-      assert.equal(await checkLive(),false);
+      assert.deepEqual(await checkLive(),{authenticated:false,status:'server-403'});
       process.env.VAULT_SIGNING_KEY=signingKey;
       const original=global.fetch;
       let captured;
       try{
         global.fetch=(url,opts)=>{captured=opts;return original(url,opts)};
-        assert.ok(await checkLive());
+        assert.ok((await checkLive()).authenticated);
       }finally{global.fetch=original}
       assert.equal((await fetch(url+'/sync',captured)).status,403);
     }
-    assert.ok(await checkLive());
+    assert.ok((await checkLive()).authenticated);
     const b=await post({action:'join',code:a.code,name:'Sam'});
     assert.equal(b.warmup,undefined);
     const seat=p=>({code:a.code,pid:p.meId,tok:p.tok,action:'state'});

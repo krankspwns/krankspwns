@@ -114,8 +114,7 @@ module.exports=async(req,res)=>{
   try{
     if(req.method==='GET'&&req.query?.health==='1'){
       res.setHeader('Cache-Control','public, max-age=0, s-maxage=15');
-      const authenticated=await checkLive();
-      return res.status(200).json({authenticated,protocol:1});
+      return res.status(200).json(await checkLive());
     }
     need(req.method==='POST',405,'Use POST');
     const b=typeof req.body==='string'?JSON.parse(req.body):req.body;
