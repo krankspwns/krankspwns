@@ -70,7 +70,8 @@ for (const [width,height] of [[568,320],[740,369],[852,393],[1024,768]]) {
         await page.getByRole("button",{name:"Remove a bot"}).click();
         await expect(page.locator(".seat")).toHaveCount(4);
         await expect(start).toBeDisabled();
-        expect(await glimmer()).toBe('none');
+        // The button may be replaced by a refresh between locating it and reading its style.
+        await expect.poll(glimmer).toBe('none');
         await page.getByRole("button",{name:"Add a bot"}).click();
         await expect(start).toBeEnabled();
       }
