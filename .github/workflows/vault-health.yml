@@ -1,0 +1,27 @@
+name: Vault Rush health
+on:
+  schedule:
+    - cron: '4,14,24,34,44,54 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths: ['.github/workflows/vault-health.yml']
+
+permissions: {}
+concurrency: vault-production-health
+jobs:
+  health:
+    if: github.repository == 'krankspwns/krankspwns'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Check Render and signed game gateway
+        shell: bash
+        run: |
+          check() {
+            local url="$1" identity="$2" seconds="$3"
+            curl --fail --silent --show-error --max-time "$seconds" --retry 2 --retry-delay 5 --retry-max-time 65 "$url" |
+              jq -e --arg field "$identity" '.[$field] == true and .protocol == 1'
+          }
+          check https://krankspwns-vault-rush.onrender.com/health ok 75
+          check 'https://krankspwns.vercel.app/api/vault?health=1' authenticated 12
