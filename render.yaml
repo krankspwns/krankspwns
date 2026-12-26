@@ -10,15 +10,6 @@ services:
     startCommand: node server/vault/index.js
     healthCheckPath: /health
     autoDeployTrigger: commit
-    buildFilter:
-      paths:
-        - server/vault/index.js
-        - server/vault/package*.json
-        - lib/vault.js
-        - lib/vault-input.js
-        - public/vault/map.js
-        - public/vault/simulation.js
-        - render.yaml
     envVars:
       - key: NODE_VERSION
         value: "22"
