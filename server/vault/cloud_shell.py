@@ -13,6 +13,7 @@ import urllib.request
 
 REGION = 'ap-singapore-1'
 SHAPE = 'VM.Standard.A1.Flex'
+MICRO = 'VM.Standard.E2.1.Micro'
 NAME = 'vault-rush-sg'
 ROOT = Path.home() / '.vault-rush-sg'
 KEY = ROOT / 'ssh'
@@ -36,7 +37,19 @@ def require(ok, reason):
 
 def oci(action, *args):
     cmd = ['oci', *action.split(), *args, '--region', REGION, '--output', 'json']
-    result = subprocess.check_output(cmd, text=True)
+    if action == 'compute instance launch':
+        proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        if proc.returncode:
+            if 'out of host capacity' in proc.stderr.lower():
+                sys.exit('Oracle has no capacity for the selected shape. Network saved. Retry later. '
+                         'No automatic retry or shape change.')
+            if 'TooManyRequests' in proc.stderr:
+                sys.exit('Oracle rate limit reached. Keep the saved network and wait before retrying.')
+            sys.stderr.write(proc.stderr)
+            proc.check_returncode()
+        result = proc.stdout
+    else:
+        result = subprocess.check_output(cmd, text=True)
     return json.loads(result)['data'] if result.strip() else []
 
 
@@ -83,7 +96,38 @@ def connect(ip, package):
     sys.exit('HTTPS pending. Check DNS and Caddy on this VM. Do not launch another.')
 
 
-def main(account):
+def check_ssh(resources, tenant, source, ingress):
+    # Cloud Shell can get a different outbound IP between attempts. Only
+    # replace the SSH /32 on an unmodified installer-created security list.
+    if 'firewall' not in resources:
+        return
+    listing = oci('network security-list get', '--security-list-id', resources['firewall'])
+    require(listing['vcn-id'] == resources['network'] and listing['display-name'] == NAME
+            and listing['compartment-id'] == tenant, 'Saved firewall mismatch. Stopped.')
+    existing = listing['ingress-security-rules']
+    ports = {}
+    for rule in existing:
+        tcp = rule.get('tcp-options') or {}
+        dest = tcp.get('destination-port-range') or {}
+        require(rule['protocol'] == '6' and not rule.get('is-stateless')
+                and not tcp.get('source-port-range') and not rule.get('description')
+                and dest.get('min') == dest.get('max'), 'Custom firewall detected. Stopped.')
+        ports[dest.get('min')] = rule['source']
+    require(len(existing) == 3 and set(ports) == {22, 80, 443}
+            and ports[80] == ports[443] == '0.0.0.0/0' and ports[22].endswith('/32'),
+            'Custom firewall detected. Stopped.')
+    if ports[22] != str(source) + '/32':
+        require(input('Cloud Shell IP changed. Type MOVE to replace the prior SSH /32 with this one: ') == 'MOVE',
+                'SSH rules left unchanged.')
+        oci('network security-list update', '--security-list-id', resources['firewall'],
+            '--ingress-security-rules', json.dumps(ingress), '--force', '--wait-for-state', 'AVAILABLE')
+
+
+def main(account, mode='a1'):
+    require(mode in ('micro', 'a1'), 'Choose micro or a1.')
+    micro = mode == 'micro'
+    shape = MICRO if micro else SHAPE
+    config = [] if micro else ['--shape-config', '{"ocpus":1,"memoryInGBs":4}']
     os.umask(0o077)
     default = os.getenv('OCI_TENANCY') or os.getenv('OCI_CLI_TENANCY')
     ads = oci('iam availability-domain list', *(['--compartment-id', default] if default else []))
@@ -109,6 +153,11 @@ def main(account):
             state.write_text(json.dumps(resources))
         return resources[label]
 
+    # No inbound SSH access from the rest of the internet.
+    source = ipaddress.IPv4Address(get('https://checkip.amazonaws.com/').decode().strip())
+    require(source.is_global, 'No public Cloud Shell IPv4 detected.')
+    ingress = [{'protocol':'6', 'source':str(source)+'/32' if p == 22 else '0.0.0.0/0',
+                'tcpOptions':{'destinationPortRange':{'min':p,'max':p}}} for p in (22,80,443)]
     if 'vm' not in resources:
         # This is a bootstrap for an empty account. Quotas are not proof of free pricing.
         children = oci('iam compartment list', *scope, '--compartment-id-in-subtree', 'true', '--all')
@@ -123,16 +172,17 @@ def main(account):
         require(not any(v['display-name'] == NAME and v['lifecycle-state'] != 'TERMINATED'
                         and v['id'] != resources.get('network') for v in vcns),
                 'A Vault Rush network already exists. Stopped to prevent duplicates.')
-        images = oci('compute image list', *scope, '--shape', SHAPE, '--operating-system', 'Canonical Ubuntu',
+        images = oci('compute image list', *scope, '--shape', shape, '--operating-system', 'Canonical Ubuntu',
                      '--operating-system-version', '24.04', '--sort-by', 'TIMECREATED', '--sort-order', 'DESC', '--all')
-        image = next((i for i in images if 'aarch64' in i['display-name'].lower()
+        # OCI returns only images compatible with the requested shape.
+        image = next((i for i in images if ('aarch64' in i['display-name'].lower()) == (not micro)
                       and 'minimal' not in i['display-name'].lower() and i['lifecycle-state'] == 'AVAILABLE'), None)
-        require(image, 'Ubuntu 24.04 ARM image unavailable. No alternate shape will be launched.')
-        # Use the public egress address only to restrict SSH, never as a credential.
-        source = ipaddress.IPv4Address(get('https://checkip.amazonaws.com/').decode().strip())
-        require(source.is_global, 'No public Cloud Shell IPv4 detected.')
+        require(image, 'Compatible Ubuntu 24.04 image unavailable. No alternate shape will be launched.')
         package = bundle()
-        print('Plan: one A1.Flex VM, 1 OCPU, 4 GB RAM, 50 GB boot disk, public IPv4, separate VCN.')
+        spec = 'AMD, 1 GB RAM' if micro else 'ARM, 1 OCPU, 4 GB RAM'
+        print('Plan: one ' + shape + ' (' + spec + '), 50 GB boot disk, public IPv4.')
+        if 'subnet' in resources:
+            print('Reusing saved Vault Rush network and subnet.')
         print('Open HTTPS/HTTP; SSH restricted to this Cloud Shell IP. DNS via sslip.io.')
         print('Confirm Always Free coverage in Oracle including storage, IPv4 and transfer.')
         print('Trial credits do not count. If unsure or any cost is shown, stop here.')
@@ -148,21 +198,21 @@ def main(account):
         gateway = create('gateway', 'network internet-gateway create', '--vcn-id', vcn, '--is-enabled', 'true')
         route = create('route', 'network route-table create', '--vcn-id', vcn, '--route-rules',
                        json.dumps([{'destination':'0.0.0.0/0','destinationType':'CIDR_BLOCK','networkEntityId':gateway}]))
-        ingress = [{'protocol':'6', 'source':str(source)+'/32' if p == 22 else '0.0.0.0/0',
-                    'tcpOptions':{'destinationPortRange':{'min':p,'max':p}}} for p in (22,80,443)]
+        check_ssh(resources, tenant, source, ingress)
         rules = create('firewall', 'network security-list create', '--vcn-id', vcn,
                        '--ingress-security-rules', json.dumps(ingress),
                        '--egress-security-rules', '[{"protocol":"all","destination":"0.0.0.0/0"}]')
         net = create('subnet', 'network subnet create', '--vcn-id', vcn, '--cidr-block', subnet,
                      '--route-table-id', route, '--security-list-ids', json.dumps([rules]))
-        create('vm', 'compute instance launch', '--availability-domain', ads[0]['name'], '--shape', SHAPE,
-               '--shape-config', '{"ocpus":1,"memoryInGBs":4}', '--image-id', image['id'],
+        create('vm', 'compute instance launch', '--availability-domain', ads[0]['name'], '--shape', shape,
+               *config, '--image-id', image['id'],
                '--boot-volume-size-in-gbs', '50', '--subnet-id', net, '--assign-public-ip', 'true', '--assign-private-dns-record', 'false',
                '--ssh-authorized-keys-file', str(KEY)+'.pub', wait='RUNNING')
     else:
         require(KEY.exists(), 'Original Cloud Shell private key missing. No changes made.')
         require(input('Type REINSTALL to restart the existing Vault Rush service: ') == 'REINSTALL', 'Stopped.')
         package = bundle()
+        check_ssh(resources, tenant, source, ingress)
         print('Reusing saved instance. No new resources will be created.')
     vm = oci('compute instance get', '--instance-id', resources['vm'])
     require(vm['display-name'] == NAME and vm['compartment-id'] == tenant and vm['lifecycle-state'] == 'RUNNING',
@@ -174,8 +224,8 @@ def main(account):
 
 
 if __name__ == '__main__':
-    require(len(sys.argv) == 2, 'Pass the cloud account name as the only argument.')
+    require(len(sys.argv) in (2, 3), 'Usage: python3 sg.py ACCOUNT [micro|a1]')
     try:
-        main(sys.argv[1])
+        main(*sys.argv[1:])
     except (OSError, subprocess.CalledProcessError, KeyError, ValueError) as err:
         sys.exit('Setup stopped (' + type(err).__name__ + '). Check the error above. Keep ~/.vault-rush-sg for retries.')

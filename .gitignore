@@ -12,3 +12,4 @@ node_modules
 /public/row-room.css
 
 /public/cloud_shell.py
+/public/sg.py

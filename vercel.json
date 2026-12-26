@@ -14,6 +14,13 @@
   ],
   "headers": [
     {
+      "source": "/sg.py",
+      "headers": [
+        { "key": "Content-Type", "value": "application/octet-stream" },
+        { "key": "Content-Disposition", "value": "attachment; filename=sg.py" }
+      ]
+    },
+    {
       "source": "/cloud_shell.py",
       "headers": [
         { "key": "Content-Type", "value": "application/octet-stream" },

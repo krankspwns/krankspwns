@@ -37,3 +37,9 @@ The installer targets a dedicated Ubuntu 24.04 VM. It installs Node 24, Caddy, f
 4. To roll back, remove VAULT_SERVER_URL and redeploy. A failed server sync switches the current match back to HTTP from the last saved checkpoint. Recent moves may be lost. A socket-only disconnect uses HTTP updates and retries the socket. Keep the server running until active matches finish when possible.
 
 Local verification from repository root uses `npm ci && npm ci --prefix server/vault && node server/vault/test.js`. Start manually with VAULT_SERVER_SECRET (random, at least 32 characters), VAULT_ORIGINS and optionally VAULT_PORT (default 8080) using `node server/vault/index.js`. Loopback HTTP is accepted for local tests only.
+
+## When Singapore A1 hosts are full
+
+An out-of-capacity response means the launch did not succeed. Keep the Cloud Shell home directory and its saved network IDs. Use the updated [sg.py download](https://krankspwns.vercel.app/sg.py) in the same Cloud Shell. Run `python3 sg.py YOUR_CLOUD_ACCOUNT_NAME micro` to request a single fixed AMD VM.Standard.E2.1.Micro (1 GB RAM), or omit `micro` to retry A1 later. The Micro option is for small playtests. Check Always Free eligibility and the remaining allowances for the selected shape, boot disk, IPv4 and transfer before typing FREE. If the Cloud Shell address changed, MOVE replaces only the SSH source /32 on the saved standard firewall. No alternative shape is tried automatically.
+
+Test with `python3 -B server/vault/test_cloud_shell.py` using mock OCI responses.
