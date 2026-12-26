@@ -197,6 +197,8 @@ for(const game of ['bridge','hot-joker','grand-con','last-train','reckoning']) {
     if(['bridge','hot-joker','grand-con'].includes(game))await page.locator('.pf-room-invite').click();
     if(['reckoning','last-train'].includes(game))await expect(recovery).toHaveCount(0);
     else await expect(recovery).toBeVisible();
+    // The room keeps polling. Let a request in flight finish without failing the test.
+    await page.unrouteAll({behavior:'ignoreErrors'});
   });
 }
 
