@@ -1,6 +1,6 @@
-// North is always screen-up. Keep the map in the same coordinates as the stick.
+// North is always screen-up. The white marker turns with the camera.
 const {gardens,routes,islands,jackpot}=vaultMap;
-export function radar(canvas,r,now){
+export function radar(canvas,r,now,yaw){
   const ctx=canvas.getContext('2d');
   ctx.setTransform(4,0,0,4,108,108);
   ctx.clearRect(-27,-27,54,54);
@@ -26,5 +26,10 @@ export function radar(canvas,r,now){
   for(const p of r.players)if(!p.out&&!p.departed&&p!==me){
     dot(p,1.65,'#1b1035');dot(p,1.15,r.team&&me.side===p.side?'#69ffda':'#ff7874');
   }
-  if(!me.out){dot(me,2.5,'#141427');dot(me,1.8,'white')}
+  if(!me.out){
+    ctx.save();ctx.translate(me.x,me.z);ctx.rotate(yaw);
+    ctx.beginPath();ctx.moveTo(0,-3.6);ctx.lineTo(2.55,2.35);ctx.lineTo(0,1.25);ctx.lineTo(-2.55,2.35);ctx.closePath();
+    ctx.strokeStyle='#12102b';ctx.lineWidth=1.4;ctx.lineJoin='round';ctx.stroke();
+    ctx.fillStyle='white';ctx.fill();ctx.restore();
+  }
 }

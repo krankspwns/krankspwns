@@ -12,6 +12,21 @@ const now=()=>Date.now()+clock;
 const own=()=>room?.players.find(p=>p.id===room.meId);
 const code=new URLSearchParams(location.search).get('room')?.toUpperCase()||'';
 const keys=new Set();
+const view={yaw:0,pitch:-.24,chase:false};
+let axisX=0,axisZ=0,drag;
+try{view.chase=localStorage.getItem('vr-view')==='chase'}catch{}
+function cameraButton(){
+  const button=$('cameraMode');
+  button.lastChild.textContent=view.chase?'3P':'1P';
+  button.title=view.chase?'Switch to first person':'Switch to chase view';
+  button.setAttribute('aria-label',button.title);
+}
+cameraButton();
+$('cameraMode').onclick=()=>{
+  view.chase=!view.chase;
+  cameraButton();
+  try{localStorage.setItem('vr-view',view.chase?'chase':'first')}catch{}
+};
 const tell=msg=>{$('note').textContent=msg;clearTimeout(notice);notice=setTimeout(()=>$('note').textContent='',2300)};
 const setText=(id,value)=>{if($(id).textContent!==value)$(id).textContent=value};
 const save=()=>{
@@ -115,7 +130,7 @@ function tone(freq){
 function adopt(s){
   if(room&&s.version<room.version)return;
   const oldHost=room?.hostId,old=own(),fresh=s.phase!==room?.phase;
-  if(fresh){stream.close();actions.length=0;reset();input.seq=++seq;input.op='';lastInput=''}
+  if(fresh){view.yaw=0;view.pitch=-.24;stream.close();actions.length=0;reset();input.seq=++seq;input.op='';lastInput=''}
   const offset=s.offset??s.now-Date.now();
   // Jitter in response time must not wind the render clock back.
   clock=fresh||Math.abs(offset-clock)>2000?offset:clock+Math.max(-2,Math.min(2,offset-clock));
@@ -197,7 +212,7 @@ function hud(){
   if(room?.phase!=='run')return;
   const current=scene(now());
   const p=current.players.find(q=>q.id===room.meId),left=Math.max(0,Math.ceil((room.end-now())/1000)),wait=Math.ceil((room.start-now())/1000);
-  radar($('radar'),current,now());
+  radar($('radar'),current,now(),view.yaw);
   const score=i=>room.players.filter(q=>q.side===i).reduce((n,q)=>n+q.score,0);
   const text=wait>0?'5:00':Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
   const board=room.team?'<strong>Jade '+score(0)+'</strong> Coral '+score(1):'Bank '+p.score+(room.players.length===1?'/400':'');
@@ -208,7 +223,7 @@ function hud(){
   const alone=room.players.filter(q=>!q.departed&&!q.out).length===1;
   const c=current.chests.find(c=>c.ids.includes(p.id)),near=current.chests.find(c=>!c.wait&&vaultMap.distance(c,p)<1.85);
   const target=vaultMap.bankTarget(p);
-  $('compass').lastChild.style.transform='rotate('+Math.atan2(target.z-p.z,target.x-p.x)+'rad)';
+  $('compass').lastChild.style.transform='rotate('+(Math.atan2(target.z-p.z,target.x-p.x)-view.yaw)+'rad)';
   $('exit').hidden=!home||wait>0;
   $('grab').hidden=!c&&!near&&shrine<0;
   $('grab').disabled=!c&&shrine>=0&&current.flare[shrine]>now()-7500;
@@ -217,11 +232,14 @@ function hud(){
   const prize=vaultMap.jackpot(room.start,now());
   const crown=current.loot.find(g=>g.garden===prize);
   const objective=crown?.wait?'Crown taken · Collect gems':'Crown +150 · Moves in '+Math.ceil((30000-(now()-room.start)%30000)/1000)+'s';
-  setText('hint',wait>0?'Ready · '+wait:c?c.ids.length===1?'Waiting for a partner':'Walk together to the bank':shrine>=0?'Trigger the trap at the bridge':near?(alone?'Open the chest for 60 gold':'Two players can lift a chest'):home?'Escape now for +40 or keep raiding':p.boost>now()?'Speed boost!':left<=60?'Bridges breaking · Jump the gaps!':p.bag?'Follow the arrow to bank your bag':objective);
+  setText('hint',wait>0?'Drag to look around · '+wait:c?c.ids.length===1?'Waiting for a partner':'Walk together to the bank':shrine>=0?'Trigger the trap at the bridge':near?(alone?'Open the chest for 60 gold':'Two players can lift a chest'):home?'Escape now for +40 or keep raiding':p.boost>now()?'Speed boost!':left<=60?'Bridges breaking · Jump the gaps!':p.bag?'Follow the arrow to bank your bag':objective);
 }
 function wake(){if(!stream.active()&&!flight&&seat)schedule(0)}
 function move(x,z){
-  const len=Math.max(1,Math.hypot(x,z));input.x=x/len;input.z=z/len;
+  const len=Math.max(1,Math.hypot(x,z));
+  axisX=x/len;axisZ=z/len;
+  const cos=Math.cos(view.yaw),sin=Math.sin(view.yaw);
+  input.x=axisX*cos-axisZ*sin;input.z=axisX*sin+axisZ*cos;
   if(room?.phase==='run'){
     const last=path.at(-1),at=Math.max(now(),last.at);
     if(input.x!==last.x||input.z!==last.z)revision++;
@@ -234,10 +252,28 @@ function move(x,z){
       if(path.length>48)path.shift();
     }
   }
-  $('stick').firstChild.style.transform='translate('+input.x*62+'%,'+input.z*62+'%)';
+  $('stick').firstChild.style.transform='translate('+axisX*62+'%,'+axisZ*62+'%)';
 }
 let steering;
-function reset(){steering=undefined;keys.clear();move(0,0)}
+function reset(){drag=null;steering=undefined;keys.clear();move(0,0)}
+// Keep camera, stick and action touches independent, even across control boundaries.
+const look=$('look');
+look.onpointerdown=e=>{
+  if(drag||e.button!==0)return;
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY};
+  look.setPointerCapture(e.pointerId);
+};
+look.onpointermove=e=>{
+  if(e.pointerId!==drag?.id)return;
+  const scale=Math.PI/Math.max(300,innerWidth*.53);
+  view.yaw+=(e.clientX-drag.x)*scale;
+  view.pitch=Math.max(-1.12,Math.min(.68,view.pitch-(e.clientY-drag.y)*scale*.72));
+  drag.x=e.clientX;drag.y=e.clientY;
+  if(axisX||axisZ)move(axisX,axisZ);
+};
+look.onpointerup=look.onpointercancel=look.onlostpointercapture=e=>{
+  if(e.pointerId===drag?.id)drag=null;
+};
 const stick=$('stick');
 function steer(e){
   const b=stick.getBoundingClientRect();
@@ -249,7 +285,7 @@ stick.onpointerdown=e=>{
 };
 stick.onpointermove=e=>{if(e.pointerId===steering)steer(e)};
 stick.onpointerup=stick.onpointercancel=stick.onlostpointercapture=e=>{
-  if(e.pointerId===steering){reset();wake()}
+  if(e.pointerId===steering){steering=undefined;move(0,0);wake()}
 };
 function use(op){
   if(room?.phase!=='run'||innerHeight>=innerWidth||own().out||now()<room.start||$(op).disabled||$(op).hidden)return;
@@ -268,6 +304,7 @@ $('exit').onclick=()=>use('exit');
 function keyboard(e){
   if(room?.phase!=='run'||innerHeight>=innerWidth||document.querySelector('dialog[open]'))return;
   const key=e.key.toLowerCase(),op={' ':'jump',e:'grab',f:'punch'}[key];
+  if(key==='v'&&e.type==='keydown'&&!e.repeat&&!own().out){$('cameraMode').click();return}
   if(op){e.preventDefault();if(e.type==='keydown'&&!e.repeat)use(op);return}
   if(!['a','s','d','w','arrowleft','arrowright','arrowup','arrowdown'].includes(key))return;
   e.preventDefault();
@@ -318,7 +355,7 @@ function init(){
   else if(code)Platform.joinAccepted((room,locked,nick)=>action('join',{code:room,name:nick}));
   else if(!seat)render();
   setInterval(hud,100);setInterval(proximity,180);
-  try{world($('sky'),$('labels'),()=>{const at=now();return {room:scene(at),preview,now:at}})}
+  try{world($('sky'),$('labels'),()=>{const at=now();return {room:scene(at),preview,now:at,view}})}
   catch{tell('Enable WebGL to play Vault Rush.')}
 }
 init();

@@ -11,6 +11,8 @@
 <div id="stats"></div><div id="voice" hidden></div><button id="help" aria-label="How to play">?</button></header>
 <article id="panel"></article><output id="note"></output>
 <section id="controls" hidden>
+<div id="look" aria-label="Drag to look around"></div>
+<button id="cameraMode" aria-label="Switch to chase view" title="Switch to chase view"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 6.8h4L9 4h6l2 2.8h4q1 0 1 1V19q0 1-1 1H3q-1 0-1-1V8q0-1.2 1-1.2Z"/><circle cx="12" cy="13" r="4"/></svg><span>1P</span></button>
 <canvas id="radar" width="216" height="216" aria-label="Island map. You are white. The gold crown is worth 150."></canvas><div id="compass"><b>Bank</b><i>➤</i></div>
 <div id="stick" aria-label="Movement joystick"><i></i></div>
 <div id="moves"><button id="grab">Lift</button><button id="exit" hidden>Escape</button><button id="jump">Jump</button><button id="punch">Punch</button></div>
@@ -19,7 +21,7 @@
 <dialog id="rules"><h2>Escape with the most gold</h2>
 <p>Five minutes. Bank loot in the glowing centre. Your bag is at risk until you bank it. Escape from the bank for 40 extra points, or stay out for more treasure.</p>
 <p>Follow the map to the outer gardens. The crown moves every 30 seconds and adds 150 gold to your bag. Cross the glowing arrows for a speed boost.</p>
-<p>Use the stick or WASD to walk. Jump (Space) over red traps and broken planks, or climb a high shrine for 65 gold. Use Trap (E) on top to fire the bridge trap. Bridges begin breaking with one minute left.</p>
+<p>Drag the scenery to look around. Push the stick up or press W to go where you look. Tap the camera or press V to switch between first person and chase view. The white arrow shows your heading on the map. Jump (Space) over red traps and broken planks, or climb a high shrine for 65 gold. Use Trap (E) on top to fire the bridge trap. Bridges begin breaking with one minute left.</p>
 <p>Punch (F) nearby rivals to steal their haul. The bank is safe. Falling costs your bag and sends you home.</p>
 <p>Alone, open a chest for 60 gold. With others, lift (E) a chest together and walk it home side by side for 120 each. In team mode, pair with a teammate. The highest combined score wins. Voice fades with distance during a run.</p>
 <button class="primary" onclick="this.closest('dialog').close()">Got it</button></dialog>

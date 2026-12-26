@@ -101,3 +101,38 @@ test('a second finger jumps while the joystick remains held',async({page,browser
   await expect.poll(()=>moves.at(-1)?.z).toBe(0);
   await page.screenshot({path:info.outputPath('touch.png')});
 });
+
+test('first person turns a held movement vector and chase view keeps the heading',async({page},info)=>{
+  await page.setViewportSize({width:852,height:393});
+  const errors=[],moves=[];
+  page.on('pageerror',err=>errors.push(err.message));
+  page.on('request',req=>{
+    if(req.url().endsWith('/api/vault')&&req.postDataJSON()?.input)moves.push(req.postDataJSON().input);
+  });
+  await page.goto('/vault.html');
+  await page.locator('#name').fill('Sky');
+  await page.locator('#create').click();
+  await page.locator('#start').click();
+  const button=page.locator('#cameraMode');
+  await expect(button).toHaveText('1P');
+  await expect(page.locator('#labels span:visible')).toHaveCount(0);
+  await page.keyboard.down('w');
+  await expect.poll(()=>moves.at(-1)?.z).toBe(-1);
+  await page.mouse.move(320,190);
+  await page.mouse.down();
+  await page.mouse.move(546,190);
+  await page.mouse.up();
+  await expect.poll(()=>moves.at(-1)?.x).toBeGreaterThan(.99);
+  await page.keyboard.up('w');
+  await expect.poll(()=>moves.at(-1)?.x).toBe(0);
+  await page.screenshot({path:info.outputPath('turned.png')});
+  await button.click();
+  await expect(button).toHaveText('3P');
+  await page.keyboard.down('w');
+  await expect.poll(()=>moves.at(-1)?.x).toBeGreaterThan(.99);
+  await page.keyboard.up('w');
+  await page.screenshot({path:info.outputPath('chase.png')});
+  await page.keyboard.press('v');
+  await expect(button).toHaveText('1P');
+  expect(errors).toEqual([]);
+});
