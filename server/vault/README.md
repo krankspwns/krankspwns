@@ -1,3 +1,14 @@
+# Vault Rush on Render Free
+
+[Deploy the Render blueprint](https://render.com/deploy?repo=https://github.com/krankspwns/krankspwns) once, or select **New → Blueprint** on Render and connect the repository on master. Check that the proposed service is a single **Free** Node web service in **Singapore** without additional resources before applying it. If Free is unavailable, stop. Avoid duplicating an existing service. The service needs repository-root access because it imports the same simulation and input validation used on Vercel.
+
+1. Wait for Live and open `https://YOUR-SERVICE.onrender.com/health`. Expect `{"ok":true,"protocol":1}`. Render assigns the final hostname.
+2. Run `node server/vault/allow-host.js YOUR-SERVICE.onrender.com` from the repo root. Verify the exact HTTPS and WSS entries in vercel.json. Deploy that change before activation.
+3. In Vercel project **row-of-reckoning**, set production VAULT_SERVER_URL to the verified HTTPS origin. Securely copy Render's generated VAULT_SERVER_SECRET into the same named sensitive production variable in Vercel. Never put the key in source, chat or client code. Redeploy, then test a new room as described below.
+4. Check Render usage and free limits. An idle service can sleep. New lobby creation requests /health once in the background. A run started before the service is ready can use HTTP for that run. Start a fresh run to retry the real-time connection. Removing VAULT_SERVER_URL and redeploying disables live transport.
+
+Render supplies PORT and RENDER=true. The process listens publicly on that port only in Render mode. Render handles TLS. No VM installer or Oracle credentials are required.
+
 # Vault Rush on OCI Singapore
 
 The static game, lobby, sign-in, invitations, voice signalling, durable checkpoints and final scores stay on Vercel. Only active runs use the Node WebSocket service. It simulates 20 ms steps and sends frames roughly every 60 ms. Each browser gets a one-use 12-second ticket through the existing authenticated API. The VM needs no database, payment or Google credentials.

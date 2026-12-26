@@ -1,6 +1,6 @@
 const crypto=require('node:crypto');
 const parseInput=require('../lib/vault-input');
-const {syncRun,configured}=require('../lib/vault-live');
+const {syncRun,configured,lobbyHealth}=require('../lib/vault-live');
 const kv=require('../lib/kv'),P=require('../lib/platform');
 const {need,change,advance}=require('../lib/vault');
 const {createStore,Conflict}=require('../lib/room-store');
@@ -38,7 +38,7 @@ async function run(body,uid){
     const tok=crypto.randomBytes(30).toString('hex');
     p.tkh=hash(tok);
     await store.save(r);
-    return {...view(r,p.id),tok};
+    return {...view(r,p.id),tok,warmup:action==='create'?lobbyHealth():undefined};
   }
   const me=r.players.find(p=>p.id===body.pid&&!p.departed&&!p.bot);
   need(me&&typeof body.tok==='string'&&me.tkh===hash(body.tok),403,'Seat closed.');

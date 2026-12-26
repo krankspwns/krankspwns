@@ -4,12 +4,14 @@ const {randomBytes}=require('node:crypto');
 const WebSocket=require('ws');
 const {call}=require('../../tests/helpers');
 const api=require('../../api/vault');
-const {createServer}=require('./index');
+const {createServer,listenAddress}=require('./index');
 
 async function main(){
   const secret=randomBytes(32).toString('hex'),origin='https://krankspwns.vercel.app';
   const server=createServer({secret,origins:[origin]});
-  server.listen(0,'127.0.0.1');
+  assert.deepEqual(listenAddress({PORT:'8888'}),[8080,'127.0.0.1']);
+  assert.deepEqual(listenAddress({RENDER:'true',PORT:'10001'}),[10001,'0.0.0.0']);
+  server.listen(...listenAddress({RENDER:'true',PORT:'0'}));
   await once(server,'listening');
   const url='http://127.0.0.1:'+server.address().port;
   process.env.VAULT_SERVER_URL=url;
@@ -29,9 +31,15 @@ async function main(){
   };
   const read=async c=>JSON.parse((await once(c,'message',{signal:AbortSignal.timeout(5000)}))[0]);
   try{
+    assert.deepEqual(await (await fetch(url+'/health')).json(),{ok:true,protocol:1});
     assert.equal((await fetch(url+'/sync',{method:'POST'})).status,403);
+    process.env.VAULT_SERVER_URL='https://test-vault.onrender.com';
     const a=await post({action:'create',name:'Sky'});
+    assert.equal(a.warmup,'https://test-vault.onrender.com/health');
+    assert.ok(!JSON.stringify(a).includes(secret));
+    process.env.VAULT_SERVER_URL=url;
     const b=await post({action:'join',code:a.code,name:'Sam'});
+    assert.equal(b.warmup,undefined);
     const seat=p=>({code:a.code,pid:p.meId,tok:p.tok,action:'state'});
     const {start}=await post({...seat(a),action:'start'});
     const first=await post(seat(a)),second=await post(seat(b));

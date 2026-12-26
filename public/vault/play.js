@@ -86,6 +86,10 @@ async function action(name,data={}){
     const snap=await api(name,data);
     if(owner!==seat)return;
     if(name==='leave'){stop();return}
+    if(snap.warmup){
+      fetch(snap.warmup,{mode:'no-cors',credentials:'omit',referrerPolicy:'no-referrer',
+        cache:'no-store',redirect:'error'}).catch(()=>{});
+    }
     if(snap.tok){
       seat={code:snap.code,pid:snap.meId,tok:snap.tok};save();
       history.replaceState(null,'','/vault.html');

@@ -112,8 +112,15 @@ function createServer({secret,origins,maxRooms=12}){
   server.on('close',()=>{clearInterval(interval);ws.close()});
   return server;
 }
-module.exports={createServer};
+// Render terminates TLS and forwards HTTP and WebSocket upgrades on PORT.
+// A self-hosted instance stays behind its local Caddy proxy.
+function listenAddress(env){
+  return env.RENDER==='true'
+    ? [Number(env.PORT||10000),'0.0.0.0']
+    : [Number(env.VAULT_PORT||8080),'127.0.0.1'];
+}
+module.exports={createServer,listenAddress};
 if(require.main===module){
-  createServer({secret:process.env.VAULT_SERVER_SECRET,origins:process.env.VAULT_ORIGINS?.split(',')})
-    .listen(Number(process.env.VAULT_PORT||8080),'127.0.0.1');
+  createServer({secret:process.env.VAULT_SERVER_SECRET,origins:process.env.VAULT_ORIGINS?.split(',').map(s=>s.trim()).filter(Boolean)})
+    .listen(...listenAddress(process.env),()=>console.log('Vault Rush ready'));
 }

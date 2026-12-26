@@ -1,0 +1,28 @@
+# Single process: the current simulation lives in memory on this host.
+services:
+  - type: web
+    name: krankspwns-vault-rush
+    runtime: node
+    region: singapore
+    plan: free
+    branch: master
+    buildCommand: npm ci --prefix server/vault --omit=dev --ignore-scripts
+    startCommand: node server/vault/index.js
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+    buildFilter:
+      paths:
+        - server/vault/index.js
+        - server/vault/package*.json
+        - lib/vault.js
+        - lib/vault-input.js
+        - public/vault/map.js
+        - public/vault/simulation.js
+        - render.yaml
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: VAULT_ORIGINS
+        value: https://krankspwns.vercel.app
+      - key: VAULT_SERVER_SECRET
+        generateValue: true
