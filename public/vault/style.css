@@ -108,3 +108,4 @@ dialog button{width:100%}
 #app.run #stats{gap:7px}
 article>.primary:last-child{position:sticky;bottom:0;z-index:2;flex:none}
 @media(max-height:380px){#panel:has(#winner){top:calc(50% + 28px);gap:6px}#winner{font-size:21px;margin:0}#scores p{padding:3px 10px}#awards p{padding:4px 8px}}
+#options select{font:700 14px Inter,system-ui,sans-serif;min-height:38px;padding:0 10px;border-radius:10px;border:1px solid #a9bfe04d;background:#222d45;color:#fff}

@@ -9,15 +9,41 @@ const {haul}=vaultSimulation;
 const ice=0x62ffef;
 const glow=c=>new T.MeshBasicMaterial({color:c,toneMapped:false});
 export const TUMBLE=vaultSimulation.TUMBLE;
+const phone=matchMedia('(pointer: coarse)').matches;
+// Watch real frame times and settle on the best level this device can hold.
+// The lobby draws the same city, so most devices settle before a run starts.
+export function governor(start,change){
+  let tier=start,last=0,skip=30;const times=[];
+  return {
+    get tier(){return tier},
+    set(n){if(n!==tier){tier=n;change(n)}times.length=0;skip=20},
+    frame(ms,auto){
+      const gap=ms-last;last=ms;
+      if(!auto||!tier||gap>400){times.length=0;return}
+      if(skip>0){skip--;return}
+      times.push(gap);
+      if(times.length<24)return;
+      times.sort((a,b)=>a-b);
+      const slow=times[12]>21||times[19]>34;times.length=0;
+      if(slow){tier--;skip=24;change(tier)}
+    }
+  };
+}
 export function world(canvas,layer,read,feel){
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(42,1,.08,260);
   scene.add(camera);
-  const renderer=new T.WebGLRenderer({canvas,antialias:!limited,powerPreference:'high-performance'});
+  let remembered;try{remembered=Number(localStorage.getItem('vr-quality')??NaN)}catch{}
+  const renderer=new T.WebGLRenderer({canvas,antialias:!limited&&!phone&&!(remembered<2),powerPreference:'high-performance'});
   renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.02;
-  renderer.shadowMap.enabled=!limited;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;
+  renderer.shadowMap.enabled=!limited;renderer.shadowMap.type=phone?T.PCFShadowMap:T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;
   const quality=resolution();
-  const kit=scenery(scene,renderer,limited),make=props(scene,kit,limited);
+  const kit=scenery(scene,renderer,limited,phone),make=props(scene,kit,limited);
   const planks=[],traps=[],chests=[],actors=new Map(),peels=[],throws=[];
+  const best=limited?0:phone?1:2,shadowAt=new T.Vector3(1e3,0,0);
+  const level=governor(Math.min(best,Number.isFinite(remembered)?remembered:best),n=>{
+    kit.setTier(n);shadowAt.x=1e3;shadow.opacity=n===2?.22:.42;canvas.dataset.quality=n;
+    try{localStorage.setItem('vr-quality',n)}catch{}
+  });
   const box=make.box,diamond=new T.OctahedronGeometry();
   function mesh(g,m,x,y,z,w,h,d,parent=scene){
     const o=new T.Mesh(g,m);o.scale.set(w,h,d);o.position.set(x,y,z);parent.add(o);return o;
@@ -53,6 +79,7 @@ export function world(canvas,layer,read,feel){
   }
   const decks=[deck,make.dark,make.gold].map((mat,set)=>{
     const list=planks.filter(p=>p.set===set),m=new T.InstancedMesh(box,mat,list.length);
+    if(!set)kit.register(m,deck,new T.MeshLambertMaterial({map:deck.map}));
     m.castShadow=!limited;m.receiveShadow=true;m.frustumCulled=false;scene.add(m);return {m,list};
   }),pose=new T.Object3D();
   let decked='';
@@ -68,7 +95,8 @@ export function world(canvas,layer,read,feel){
   // Wind is easier to read as streaks crossing the garden.
   const streaks=[];
   for(let i=0;i<22;i++){const m=mesh(new T.PlaneGeometry(1,.025),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.6,depthWrite:false,side:T.DoubleSide}),0,0,0,1,1,1);m.visible=false;streaks.push(m)}
-  const shadow=new T.MeshBasicMaterial({color:0x141a24,transparent:true,opacity:limited?.42:.22,depthWrite:false});
+  const shadow=new T.MeshBasicMaterial({color:0x141a24,transparent:true,opacity:.42,depthWrite:false});
+  kit.setTier(level.tier);canvas.dataset.quality=level.tier;if(level.tier===2)shadow.opacity=.22;
   const shadowGeo=new T.CircleGeometry(.5,24);
   const bubbleGeo=new T.SphereGeometry(1.15,28,20),bubbleMat=new T.MeshStandardMaterial({color:0x8af3ff,roughness:.03,metalness:.1,transparent:true,opacity:.28,depthWrite:false});
   function actor(p){
@@ -113,7 +141,7 @@ export function world(canvas,layer,read,feel){
   const furs={panda:0xf4f1ea,cat:0xf0a65b,koala:0xa7afbd,fox:0xe9803a,frog:0x6fbf4b,ninja:0x39404f,ghost:0xeef3ff,wizard:0xf0c39c,bear:0xa06a42,rabbit:0xf5e7e2,pig:0xf4a6b0,tiger:0xf09a3c,lion:0xe5a948,goldlion:0xffc34f,penguin:0x3b4658,chicken:0xfff3d8,cow:0xf3ece4,dog:0xc98d57,dragon:0x4fae7a,dino:0x71b95a,elephant:0x9aa6b8,monkey:0xa36d47,mouse:0xb9b2bd,owl:0x9a7250,robot:0xb7c4d0,unicorn:0xfaf0ff,alien:0x86dd73};
   const aim=new T.Vector3(),eye=new T.Vector3(),v=new T.Vector3(),focus=new T.Vector3(),q=new T.Vector3();
   const colors=[0x44ffd7,0xff826c,0xffd44c,0x63ccff];
-  let last=0,phase,frame=0,bob=0,land=0,wasUp=0,roll=0,shake=0,look=0,gait=0,over=null,fovNow=72;
+  let graphics,last=0,phase,frame=0,bob=0,land=0,wasUp=0,roll=0,shake=0,look=0,gait=0,over=null,fovNow=72;
   const sparks=[];
   for(let i=0;i<(limited?36:72);i++){
     const m=mesh(diamond,light,0,0,0,.1,.15,.1);
@@ -140,10 +168,11 @@ export function world(canvas,layer,read,feel){
     const {room:r,now,preview,view}=read();
     const run=r?.phase==='run', people=r?.players||[preview],left=run?r.end-now:vaultMap.LENGTH;
     const w=canvas.clientWidth,h=canvas.clientHeight,dt=Math.min(.06,(ms-last)/1000),t=ms/1000;last=ms;
-    const scale=quality(run),density=Math.min(1.75,devicePixelRatio,1560/w)*scale;
+    level.frame(ms,view.graphics!=='high');
+    if(view.graphics!==graphics){graphics=view.graphics;if(graphics==='high')level.set(limited?0:2);else if(graphics==='low')level.set(0)}
+    // Let the detail level settle before giving up sharpness.
+    const scale=quality(run&&!level.tier),density=Math.min([1.15,1.4,1.75][level.tier],devicePixelRatio,[1000,1250,1560][level.tier]/w)*scale;
     if(canvas.width!==Math.floor(w*density)||canvas.height!==Math.floor(h*density))renderer.setSize(w*density,h*density,false);
-    // A phone that is falling behind keeps the look and loses the shadows.
-    if(scale<=.6&&kit.sun.castShadow){kit.sun.castShadow=false;shadow.opacity=.42}
     const player=run&&people.find(p=>p.id===r.meId);
     const playing=run&&!player.out,first=playing&&!view.chase,falling=playing&&vaultSimulation.falling(player,now);
     camera.aspect=w/h;
@@ -376,13 +405,18 @@ export function world(canvas,layer,read,feel){
       if(t-a.time>.6)m.visible=false;
     }
     phase=r?.phase;
-    // Half-rate shadows are indistinguishable at this scale and far cheaper.
-    if(kit.sun.castShadow&&frame%2===0)renderer.shadowMap.needsUpdate=true;
+    // Half-rate shadows are indistinguishable at this scale. On phones the
+    // scenery's shadows are kept and only redrawn after a few steps.
+    if(kit.sun.castShadow){
+      if(level.tier===2?frame%2===0:shadowAt.distanceToSquared(focus)>12||frame%240===0){renderer.shadowMap.needsUpdate=true;shadowAt.copy(focus);kit.follow(focus)}
+    }
     frame++;
     // A few frames of stillness make a landed punch feel solid.
     if(playing&&strong&&player.landed&&now-player.landed>30&&now-player.landed<100)return;
     renderer.render(scene,camera);
     canvas.dataset.calls=renderer.info.render.calls;canvas.dataset.triangles=renderer.info.render.triangles;
   }
-  requestAnimationFrame(draw);
+  // Prepare every material and texture now, not when it first comes into view.
+  scene.traverse(o=>{for(const key of ['map','normalMap'])if(o.material?.[key]?.image)renderer.initTexture(o.material[key])});
+  renderer.compileAsync(scene,camera).catch(()=>{}).finally(()=>requestAnimationFrame(draw));
 }

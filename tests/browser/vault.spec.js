@@ -202,3 +202,30 @@ test('hold to smash, in-game questions, settings and the Guardian act',async({pa
   await page.screenshot({path:info.outputPath('results.png')});
   expect(errors).toEqual([]);
 });
+
+test('Start waits for a sleeping server, and a second tap skips the wait',async({page})=>{
+  await page.setViewportSize({width:780,height:360});
+  let awake=false,started=0;
+  await page.route('**/api/vault?health=1',route=>route.fulfill({json:awake?{authenticated:true,protocol:1}:{authenticated:false,status:'server-502'}}));
+  page.on('request',r=>{if(r.url().endsWith('/api/vault')&&r.postDataJSON()?.action==='start')started++});
+  await page.goto('/vault.html');
+  await page.locator('#name').fill('River');
+  await page.locator('#create').click();
+  await page.locator('#start').click();
+  await expect(page.locator('#start')).toContainText('Waking server');
+  await page.waitForTimeout(700);
+  expect(started).toBe(0);
+  awake=true;
+  await expect.poll(()=>started).toBe(1);
+  await expect(page.locator('#controls')).toBeVisible();
+  awake=false;
+  await page.locator('#leave').click();
+  await page.locator('#ask .primary').click();
+  await page.reload();
+  await page.locator('#name').fill('River');
+  await page.locator('#create').click();
+  await page.locator('#start').click();
+  await expect(page.locator('#start')).toContainText('Tap to start now');
+  await page.locator('#start').click();
+  await expect.poll(()=>started).toBe(2);
+});

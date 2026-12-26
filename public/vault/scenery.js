@@ -12,7 +12,7 @@ export const palettes=[
 ];
 function random(seed){return ()=>{seed=seed*16807%2147483647;return seed/2147483647}}
 
-export function scenery(scene,renderer,limited){
+export function scenery(scene,renderer,limited,phone){
   const uniforms={eye:{value:V(0,0,0)},sight:{value:V(0,0,0)},time:{value:0},mood:{value:0}};
   const images=new T.TextureLoader(),aniso=Math.min(limited?2:8,renderer.capabilities.getMaxAnisotropy());
   function texture(name,color=true){
@@ -58,6 +58,15 @@ export function scenery(scene,renderer,limited){
     gold:dissolve(metal(0xffb54a,.27)),steel:dissolve(metal(0x57606f,.42,.85)),
     light:new T.MeshBasicMaterial({vertexColors:true,toneMapped:false})
   };
+  // The same surfaces with simple shading. Most of the picture is matte, so on
+  // a phone this looks nearly identical at a fraction of the cost.
+  const simple={};
+  for(const key of ['rock','grass','paver','wood','panel','stone','bark']){
+    const m=new T.MeshLambertMaterial({map:M[key].map,vertexColors:true});
+    simple[key]=['panel','stone','bark'].includes(key)?dissolve(m):m;
+  }
+  const swaps=[];
+  function register(mesh,rich,plain){swaps.push({mesh,rich,plain});return mesh}
   const scale={rock:.23,grass:.26,paver:.34,wood:.46,panel:.38,stone:.42,bark:.5,gold:1,steel:1,light:1};
   const tint=new T.Color(),va=V(),vb=V(),vc=V(),normal=V(),edge=V();
   // Merge pieces into one mesh per material. Textures follow world position,
@@ -91,7 +100,7 @@ export function scenery(scene,renderer,limited){
           for(const [name,data,size] of [['position',s.p,3],['normal',s.n,3],['uv',s.u,2],['color',s.c,3]])
             g.setAttribute(name,new T.Float32BufferAttribute(data,size));
           g.computeBoundingSphere();
-          const m=new T.Mesh(g,M[key]);
+          const m=new T.Mesh(g,M[key]);if(simple[key])register(m,M[key],simple[key]);
           m.castShadow=cast&&!['grass','paver','light'].includes(key);m.receiveShadow=key!=='light';
           parent.add(m);
         }
@@ -174,11 +183,14 @@ export function scenery(scene,renderer,limited){
   // Both faces of a leaf use the shared normal.
   const compile=foliage.onBeforeCompile;
   foliage.onBeforeCompile=(s,r)=>{compile(s,r);s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_begin>','vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;')};
+  const plainLeaf=dissolve(sway(new T.MeshLambertMaterial({map:leaf,alphaTest:.46,side:T.DoubleSide,vertexColors:true}),'.03*max(0.,position.y-1.)','leaf'));
+  const compilePlain=plainLeaf.onBeforeCompile;
+  plainLeaf.onBeforeCompile=(s,r)=>{compilePlain(s,r);s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_begin>','vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;')};
   function canopies(parent,list,colors){
     const p=[],n=[],u=[],c=[],rand=random(list.length*77+list[0].x*31|1);
     const pal=colors.map(k=>new T.Color(k)),q=new T.Quaternion(),e=new T.Euler();
     for(const {x,y,z,r,flat=.72} of list){
-      const count=Math.round((limited?34:72)*Math.min(1.4,r));
+      const count=Math.round((limited?24:phone?34:72)*Math.min(1.4,r));
       for(let i=0;i<count;i++){
         const a=rand()*Math.PI*2,h=rand()*2-1,w=Math.sqrt(1-h*h),d=r*(.62+.38*rand());
         const o=V(Math.sin(a)*w,h,Math.cos(a)*w),size=r*(.32+.16*rand());
@@ -195,7 +207,7 @@ export function scenery(scene,renderer,limited){
     }
     const g=new T.BufferGeometry();
     for(const [name,data,size] of [['position',p,3],['normal',n,3],['uv',u,2],['color',c,3]])g.setAttribute(name,new T.Float32BufferAttribute(data,size));
-    const m=new T.Mesh(g,foliage);m.castShadow=!limited;m.receiveShadow=true;parent.add(m);
+    const m=register(new T.Mesh(g,foliage),foliage,plainLeaf);m.castShadow=!limited;m.renderOrder=1;m.receiveShadow=true;parent.add(m);
     m.customDepthMaterial=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map:leaf,alphaTest:.46,side:T.DoubleSide});
   }
   function tree(b,list,x,z,h,seed){
@@ -385,7 +397,7 @@ export function scenery(scene,renderer,limited){
     // The upper quads take turf, the rest bare rock.
     const uv=[],col=[];for(let i=0;i<p.length;i+=3){uv.push((p[i])*.26,(p[i+2]+p[i+1])*.26);const face=Math.floor(i/18)%3;const v=face?.42:1;col.push(v,face?.36:1,face?.34:1)}
     top.setAttribute('uv',new T.Float32BufferAttribute(uv,2));top.setAttribute('color',new T.Float32BufferAttribute(col,3));
-    const m=new T.InstancedMesh(top,M.grass,n*4);m.receiveShadow=true;m.frustumCulled=false;scene.add(m);
+    const m=register(new T.InstancedMesh(top,M.grass,n*4),M.grass,simple.grass);m.receiveShadow=true;m.frustumCulled=false;scene.add(m);
     slabs.push({m,n,edge:inner+band*(j+1)});
   }
 
@@ -423,13 +435,13 @@ export function scenery(scene,renderer,limited){
         #include <fog_fragment>
       }`
   });
-  const lawns=[];
+  const lawns=[],lawnMeshes=[];
   function lawn(parent,pal,spots){
     const m=new T.InstancedMesh(tuft,turfMat(pal.root,pal.tip),spots.length),o=new T.Object3D(),rand=random(spots.length+9);
     spots.forEach((p,i)=>{o.position.set(p.x,-.015,p.z);o.rotation.y=rand()*6;const h=.2+.2*rand();o.scale.set(1.1,h,1.1);o.updateMatrix();m.setMatrixAt(i,o.matrix)});
-    m.computeBoundingSphere();parent.add(m);lawns.push(m.material);
+    m.computeBoundingSphere();parent.add(m);lawns.push(m.material);lawnMeshes.push({m,full:spots.length});
   }
-  const density=limited?230:1050;
+  const density=limited?230:phone?520:1050;
   for(const [kind,pal] of palettes.entries()){
     const rand=random(kind*51+13),spots=[];
     for(let i=0;i<density*(kind===2?.35:1);i++){
@@ -498,8 +510,8 @@ export function scenery(scene,renderer,limited){
 
   // Soft cumulus banks: a cloud sea underfoot and tall fronts on the horizon.
   const puffs=[],rand=random(5);
-  for(let i=0;i<(limited?54:96);i++){const a=i*2.4,d=12+Math.sqrt(i)*8.4;puffs.push([Math.sin(a)*d,-13-rand()*6,Math.cos(a)*d,20+rand()*16,.46,1])}
   for(let i=0;i<30;i++){const a=i*Math.PI/15+rand()*.2,d=92+rand()*16;puffs.push([Math.sin(a)*d,i%3?-3+rand()*9:16+rand()*18,Math.cos(a)*d,i%3?46+rand()*30:26+rand()*14,.62,1])}
+  for(let i=0;i<(limited?26:phone?44:96);i++){const a=i*2.4,d=12+Math.sqrt(i)*8.4;puffs.push([Math.sin(a)*d,-13-rand()*6,Math.cos(a)*d,20+rand()*16,.46,1])}
   const cloudGeo=new T.InstancedBufferGeometry(),quad=new T.PlaneGeometry(1,1);
   cloudGeo.index=quad.index;cloudGeo.setAttribute('position',quad.attributes.position);cloudGeo.setAttribute('uv',quad.attributes.uv);
   cloudGeo.setAttribute('at',new T.InstancedBufferAttribute(new Float32Array(puffs.flatMap(p=>p.slice(0,3))),3));
@@ -555,7 +567,7 @@ export function scenery(scene,renderer,limited){
   const ambient=new T.HemisphereLight(0xffffff,0xffffff,.55);scene.add(ambient);
   const sun=new T.DirectionalLight(0xffffff,3);scene.add(sun,sun.target);
   if(!limited){
-    sun.castShadow=true;sun.shadow.mapSize.set(1536,1536);
+    sun.castShadow=true;sun.shadow.mapSize.setScalar(phone?1024:1536);
     Object.assign(sun.shadow.camera,{left:-15,right:15,top:15,bottom:-15,near:1,far:70});
     sun.shadow.bias=-.0006;sun.shadow.normalBias=.035;
   }
@@ -584,10 +596,19 @@ export function scenery(scene,renderer,limited){
     scene.environment=target.texture;scene.environmentIntensity=.62;maker.dispose();
   }
   light(0);reflect();
+  // 2: full shading and moving shadows. 1: simple shading with shadows that
+  // refresh as you travel. 0: simple shading, no shadow map.
+  function setTier(tier){
+    for(const {mesh,rich,plain} of swaps)mesh.material=tier===2?rich:plain;
+    sun.castShadow=!limited&&tier>0;
+    ambient.intensity=tier===2?.55:1.5;scene.environmentIntensity=tier===2?.62:.4;
+    for(const {m,full} of lawnMeshes)m.count=tier?full:Math.min(full,Math.ceil(full*.45));
+    clouds.geometry.instanceCount=tier?puffs.length:Math.ceil(puffs.length*.7);
+  }
   const pose=new T.Object3D(),dealt=[-1,-1,-1,-1];
   let slabState='';
   const kinds=new Array(4).fill(0).map((_,i)=>i);
-  return {sun,sunDir,uniforms,M,surface,metal,texture,dissolve,boulders,bevel,sky,
+  return {setTier,register,sun,sunDir,uniforms,M,surface,metal,texture,dissolve,boulders,bevel,sky,
     // left is the time to go; tricks deals the garden looks.
     update({t,dt,eye,aim,focus,left,tricks,run}){
       uniforms.time.value=t;uniforms.eye.value.copy(eye);uniforms.sight.value.copy(aim).sub(eye);
@@ -596,7 +617,6 @@ export function scenery(scene,renderer,limited){
       mood+=(goal-mood)*(1-Math.exp(-dt*.7));if(!run)mood=0;
       if(Math.abs(mood-shown)>.004){light(mood);shown=mood}
       sky.position.copy(eye);
-      sun.target.position.copy(focus);sun.position.copy(focus).addScaledVector(sunDir,36);
       for(let i=0;i<4;i++){
         const kind=tricks?.[i]??kinds[i];
         if(dealt[kind]!==i){dealt[kind]=i;groups[kind].rotation.y=-i*Math.PI/2;slabState=''}
@@ -623,6 +643,8 @@ export function scenery(scene,renderer,limited){
         if(s===0&&p>8650)m.visible=true;
       });
     },
+    // The light moves only when its shadows are redrawn, so they stay put.
+    follow(focus){sun.target.position.copy(focus);sun.position.copy(focus).addScaledVector(sunDir,36)},
     bounce(i,k,amount){const m=caps[k];if(m)m.scale.set(1+amount*.22,1-amount*.5,1+amount*.22)},
     caps,groups,tiles
   };

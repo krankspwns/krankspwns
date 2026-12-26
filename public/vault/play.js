@@ -1,5 +1,5 @@
 import {radar} from './radar.js';
-import {lobbyStatus} from './readiness.js';
+import {lobbyStatus,serverReady} from './readiness.js';
 import {transport} from './live.js';
 import {world} from './world.js';
 import {hud as sense,icon} from './hud.js';
@@ -16,11 +16,11 @@ const own=()=>room?.players.find(p=>p.id===room.meId);
 const code=new URLSearchParams(location.search).get('room')?.toUpperCase()||'';
 const keys=new Set();
 const view={yaw:0,pitch:-.24,chase:false,back:false,gentle:matchMedia('(prefers-reduced-motion: reduce)').matches};
-const options={look:100,buzz:true,gentle:view.gentle};
+const options={look:100,buzz:true,gentle:view.gentle,graphics:'auto'};
 try{Object.assign(options,JSON.parse(localStorage.getItem('vr-options')))}catch{}
-view.gentle=options.gentle;
+view.gentle=options.gentle;view.graphics=options.graphics;
 const effects=sense(options);
-let easy=false;
+let easy=false,waking=null;
 // A quiet in-game question instead of a browser alert.
 function ask(title,body,yes,go){
   const d=$('ask');reset();
@@ -194,7 +194,19 @@ function render(){
       setText('mode',team?'Teams · Jade vs Coral ⇄':people.length===1?'Solo run':'Free-for-all'+(even?' · Switch to teams':''));
       setText('desc',team?'Jade: '+people.filter((_,i)=>i%2===0).map(p=>p.name).join(', ')+' · Coral: '+people.filter((_,i)=>i%2).map(p=>p.name).join(', '):even?'Highest score wins. Tap above to switch to teams.':people.length===1?'Earn up to three stars against the Guardian.':'Teams unlock with an even player count.');
       $('mode').onclick=()=>{team=!team;render()};
-      $('start').onclick=()=>{effects.play.click();action('start',{team,easy})};
+      $('start').onclick=async()=>{
+        effects.play.click();
+        if(waking){waking.skip();return}
+        const wait=serverReady(),code=room.code;
+        if(wait.waiting){
+          waking=wait;tell('Waking the game server for a smooth run…');setText('start','Waking server… Tap to start now');
+          await wait.done;waking=null;
+          if($('start'))setText('start','Start run');
+          if(room?.code!==code||room.phase!=='lobby')return;
+        }
+        action('start',{team,easy});
+      };
+      if(waking)setText('start','Waking server… Tap to start now');
       if($('bots'))$('bots').onclick=()=>{easy=!easy;render()};
     }
   }else if(phase==='results'){
@@ -389,12 +401,13 @@ const store=()=>{try{localStorage.setItem('vr-options',JSON.stringify(options))}
 $('settings').onclick=()=>{
   reset();
   const prefs=window.GameAudio?.prefs?.()||{sfx:true,music:true};
-  $('optMotion').checked=!options.gentle;$('optBuzz').checked=options.buzz;$('optLook').value=options.look;
+  $('optMotion').checked=!options.gentle;$('optBuzz').checked=options.buzz;$('optLook').value=options.look;$('optGraphics').value=options.graphics;
   $('optSound').checked=prefs.sfx;$('optMusic').checked=prefs.music;$('options').showModal();
 };
 $('optMotion').onchange=e=>{options.gentle=view.gentle=!e.target.checked;store()};
 $('optBuzz').onchange=e=>{options.buzz=e.target.checked;store()};
 $('optLook').oninput=e=>{options.look=Number(e.target.value);store()};
+$('optGraphics').onchange=e=>{options.graphics=view.graphics=e.target.value;store()};
 $('optSound').onchange=e=>window.GameAudio?.setSfx(e.target.checked);
 $('optMusic').onchange=e=>window.GameAudio?.setMusic(e.target.checked);
 addEventListener('pointerdown',effects.wake,{passive:true});addEventListener('keydown',effects.wake);

@@ -35,6 +35,18 @@ async function probe(){
   pending=false;
   schedule();
 }
+// Starting on a sleeping server would leave the run on the slow backup. Give
+// it a moment to wake; resolves early if the player would rather not wait.
+export function serverReady(limit=45000){
+  if(state!=='waking')return {done:Promise.resolve(),waiting:false,skip(){}};
+  let skip;
+  const until=Date.now()+limit;
+  const done=new Promise(resolve=>{
+    skip=resolve;
+    (function look(){state!=='waking'||Date.now()>until?resolve():setTimeout(look,150)})();
+  });
+  return {done,waiting:true,skip};
+}
 export function lobbyStatus(button){
   const entering=button&&!badge;
   badge=button;
