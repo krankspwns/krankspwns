@@ -16,9 +16,9 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 20524,
+      "triangles": 20404,
       "nodes": 19,
-      "materials": 17,
+      "materials": 18,
       "textures": 0,
       "animations": [
         "Idle",
@@ -26,7 +26,7 @@
         "Jump",
         "Celebrate"
       ],
-      "bytes": 498840
+      "bytes": 492144
     },
     {
       "id": "dog",
@@ -40,7 +40,7 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 20456,
+      "triangles": 20240,
       "nodes": 19,
       "materials": 16,
       "textures": 0,
@@ -50,7 +50,7 @@
         "Jump",
         "Celebrate"
       ],
-      "bytes": 446456
+      "bytes": 438148
     },
     {
       "id": "fox",
@@ -64,7 +64,7 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 22544,
+      "triangles": 22476,
       "nodes": 19,
       "materials": 19,
       "textures": 0,
@@ -74,7 +74,7 @@
         "Jump",
         "Celebrate"
       ],
-      "bytes": 557116
+      "bytes": 563388
     },
     {
       "id": "bear",
@@ -88,7 +88,7 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 18176,
+      "triangles": 17960,
       "nodes": 19,
       "materials": 16,
       "textures": 0,
@@ -98,7 +98,7 @@
         "Jump",
         "Celebrate"
       ],
-      "bytes": 404444
+      "bytes": 396136
     },
     {
       "id": "panda",
@@ -112,7 +112,7 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 18088,
+      "triangles": 17232,
       "nodes": 19,
       "materials": 18,
       "textures": 0,
@@ -122,7 +122,7 @@
         "Jump",
         "Celebrate"
       ],
-      "bytes": 402520
+      "bytes": 381908
     },
     {
       "id": "rabbit",
@@ -136,9 +136,9 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 19568,
+      "triangles": 18712,
       "nodes": 19,
-      "materials": 18,
+      "materials": 17,
       "textures": 0,
       "animations": [
         "Idle",
@@ -146,7 +146,7 @@
         "Jump",
         "Celebrate"
       ],
-      "bytes": 431560
+      "bytes": 410176
     },
     {
       "id": "frog",
@@ -160,9 +160,9 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 17124,
+      "triangles": 16908,
       "nodes": 19,
-      "materials": 21,
+      "materials": 20,
       "textures": 0,
       "animations": [
         "Idle",
@@ -170,7 +170,7 @@
         "Jump",
         "Celebrate"
       ],
-      "bytes": 388800
+      "bytes": 379712
     },
     {
       "id": "lion",
@@ -184,7 +184,7 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 24756,
+      "triangles": 24636,
       "nodes": 19,
       "materials": 18,
       "textures": 0,
@@ -194,7 +194,7 @@
         "Jump",
         "Celebrate"
       ],
-      "bytes": 531724
+      "bytes": 524876
     },
     {
       "id": "pig",
@@ -208,9 +208,9 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 17072,
+      "triangles": 16856,
       "nodes": 19,
-      "materials": 18,
+      "materials": 17,
       "textures": 0,
       "animations": [
         "Idle",
@@ -218,7 +218,7 @@
         "Jump",
         "Celebrate"
       ],
-      "bytes": 397720
+      "bytes": 388640
     },
     {
       "id": "koala",
@@ -232,7 +232,7 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 18440,
+      "triangles": 18224,
       "nodes": 19,
       "materials": 17,
       "textures": 0,
@@ -242,7 +242,7 @@
         "Jump",
         "Celebrate"
       ],
-      "bytes": 410980
+      "bytes": 402672
     },
     {
       "id": "owl",
@@ -280,9 +280,9 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 20668,
+      "triangles": 20548,
       "nodes": 19,
-      "materials": 16,
+      "materials": 17,
       "textures": 0,
       "animations": [
         "Idle",
@@ -290,7 +290,7 @@
         "Jump",
         "Celebrate"
       ],
-      "bytes": 453168
+      "bytes": 447076
     },
     {
       "id": "penguin",
@@ -328,7 +328,7 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 18820,
+      "triangles": 18604,
       "nodes": 19,
       "materials": 16,
       "textures": 0,
@@ -338,7 +338,7 @@
         "Jump",
         "Celebrate"
       ],
-      "bytes": 417008
+      "bytes": 408704
     },
     {
       "id": "elephant",
@@ -352,9 +352,9 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 19676,
+      "triangles": 21384,
       "nodes": 19,
-      "materials": 13,
+      "materials": 15,
       "textures": 0,
       "animations": [
         "Idle",
@@ -362,7 +362,7 @@
         "Jump",
         "Celebrate"
       ],
-      "bytes": 434848
+      "bytes": 467764
     },
     {
       "id": "mouse",
@@ -376,9 +376,9 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 19092,
+      "triangles": 18236,
       "nodes": 19,
-      "materials": 20,
+      "materials": 19,
       "textures": 0,
       "animations": [
         "Idle",
@@ -386,7 +386,7 @@
         "Jump",
         "Celebrate"
       ],
-      "bytes": 427424
+      "bytes": 406040
     },
     {
       "id": "chicken",
@@ -400,9 +400,9 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 14452,
+      "triangles": 18384,
       "nodes": 19,
-      "materials": 17,
+      "materials": 23,
       "textures": 0,
       "animations": [
         "Idle",
@@ -410,7 +410,7 @@
         "Jump",
         "Celebrate"
       ],
-      "bytes": 320788
+      "bytes": 397692
     },
     {
       "id": "cow",
@@ -424,9 +424,9 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 17548,
+      "triangles": 17332,
       "nodes": 19,
-      "materials": 20,
+      "materials": 19,
       "textures": 0,
       "animations": [
         "Idle",
@@ -434,7 +434,7 @@
         "Jump",
         "Celebrate"
       ],
-      "bytes": 396624
+      "bytes": 387536
     },
     {
       "id": "dino",
@@ -448,9 +448,9 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 16816,
+      "triangles": 19340,
       "nodes": 19,
-      "materials": 19,
+      "materials": 20,
       "textures": 0,
       "animations": [
         "Idle",
@@ -458,7 +458,7 @@
         "Jump",
         "Celebrate"
       ],
-      "bytes": 385004
+      "bytes": 458668
     },
     {
       "id": "unicorn",
@@ -472,9 +472,9 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 19592,
+      "triangles": 18736,
       "nodes": 19,
-      "materials": 23,
+      "materials": 22,
       "textures": 0,
       "animations": [
         "Idle",
@@ -482,7 +482,7 @@
         "Jump",
         "Celebrate"
       ],
-      "bytes": 474532
+      "bytes": 453152
     },
     {
       "id": "dragon",
