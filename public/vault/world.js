@@ -154,7 +154,7 @@ export function world(canvas,layer,read){
   function draw(ms){
     requestAnimationFrame(draw);
     if(document.hidden||innerHeight>=innerWidth||ms-last<12)return;
-    const state=read(),{room:r,input,path,now,preview}=state;
+    const state=read(),{room:r,now,preview}=state;
     const run=r?.phase==='run', people=r?.players||[preview],left=run?r.end-now:300000;
     const w=canvas.clientWidth,h=canvas.clientHeight,dt=Math.min(.06,(ms-last)/1000),t=ms/1000;last=ms;
     const q=Math.min(1.65,devicePixelRatio,1400/w)*quality(run);
@@ -180,41 +180,33 @@ export function world(canvas,layer,read){
       const event=Math.max(p.pick||0,p.hit||0,p.banked||0);
       if(run&&event&&event!==a.event&&now-event<700)burst(root.position,t,p.hit===event?magenta:p.pick===event?light:halo);
       a.event=event;
-      const drive=run&&own&&now>=r.start&&!(p.stun>now);
-      const tick=run?(r.tick??r.now):0;
-      const age=run?Math.max(0,(now-tick)/1000):0;
-      const carrying=drive&&r.chests.some(c=>c.ids.includes(p.id));
-      const steer=drive?vaultMap.velocity(input,carrying):null;
-      const dx=drive?steer.x:p.dx||0,dz=drive?steer.z:p.dz||0;
-      const {x,z}=drive?vaultMap.predict(p,path,tick,now,carrying):
-        {x:tx+dx*Math.min(.32,age),z:tz+dz*Math.min(.32,age)};
+      const dx=p.dx||0,dz=p.dz||0;
+      // Render between fixed physics ticks. Retain the visual offset only
+      // across server corrections, never across a respawn.
+      const fraction=run?Math.min(vaultSimulation.STEP,Math.max(0,now-r.tick))/1000:0;
+      const x=tx+dx*fraction,z=tz+dz*fraction;
       if(!a.ready||phase!==r?.phase||p.fall!==a.fall||Math.hypot(root.position.x-x,root.position.z-z)>5){
         root.position.set(x,0,z);a.ready=true;
-      }else if(drive){
-        // Integrate frame motion, then ease only the residual prediction error.
-        // Limit corrections so a stale snapshot can't yank the camera back.
-        // Account for turns between frames, including slow GPU frames.
-        const from=Math.max(a.frameAt??now,now-220,r.start);
-        const frame=vaultMap.predict(root.position,path,from,Math.min(now,tick+950),carrying);
-        root.position.x=frame.x;root.position.z=frame.z;
-        const ex=x-root.position.x,ez=z-root.position.z;
-        const weight=Math.min(1-Math.exp(-dt*9),dt*3.5/(Math.hypot(ex,ez)||1));
-        root.position.x+=ex*weight;root.position.z+=ez*weight;
+      }else if(run&&own){
+        const elapsed=Math.min(.22,Math.max(0,now-a.frameAt)/1000);
+        const moved=Math.min(elapsed,Math.max(0,r.tick+fraction*1000-a.frameAt)/1000);
+        const ex=root.position.x+dx*moved-x,ez=root.position.z+dz*moved-z;
+        const weight=Math.exp(-elapsed*13);
+        root.position.x=x+ex*weight;root.position.z=z+ez*weight;
       }else {
-        root.position.lerp(v.set(x,0,z),1-Math.exp(-dt*11));
+        root.position.lerp(v.set(x,0,z),1-Math.exp(-dt*14));
       }
       a.fall=p.fall;a.frameAt=now;
       const ground=run?Math.max(-.1,floor(p,left)):0;
       root.position.y=ground;
-      const jumping=own&&input.jump&&now-input.jump<740?Math.sin((now-input.jump)/740*Math.PI)*1.36:0;
-      const punch=run?Math.max(p.swing||0,own?input.punch||0:0):0;
+      const punch=run?p.swing||0:0;
       const jab=Math.max(0,Math.sin(Math.min(1,(now-punch)/390)*Math.PI));
       const hit=run&&p.hit?Math.max(0,1-(now-p.hit)/420):0;
       const moving=run&&Math.hypot(dx,dz)>.1;
       const dir=run?(moving&&!jab?Math.atan2(dx,dz):p.angle):.28*Math.sin(t*.7+i);
       a.face+=Math.atan2(Math.sin(dir-a.face),Math.cos(dir-a.face))*(1-Math.exp(-dt*19));
       rig.rotation.set(.22*jab-.67*hit,a.face,.38*hit,'YXZ');
-      rig.position.set(Math.sin(a.face)*jab*.4,run?Math.max(jumping,p.y-ground):0,Math.cos(a.face)*jab*.4);
+      rig.position.set(Math.sin(a.face)*jab*.4,run?p.y-ground+(p.vy||0)*fraction:0,Math.cos(a.face)*jab*.4);
       if(a.mixer){
         if(a.arm&&a.rest)a.arm.quaternion.copy(a.rest);
         if(a.Walk)a.Walk.weight=moving?1:0;

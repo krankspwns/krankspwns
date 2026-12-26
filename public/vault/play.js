@@ -1,7 +1,9 @@
 import {world} from './world.js';
 const $=id=>document.getElementById(id);
 let room,seat,clock=0,preview={id:'preview',name:'',av:'fox'},timer,notice,layout='',busy=false;
-const path=[];
+const path=[],actions=[];
+const predict=vaultSimulation.createPrediction();
+const scene=at=>predict(room,path,actions,at);
 let team=false,seq=Date.now(),input={x:0,z:0,seq,op:''},voice,voiceTimer,active;
 const now=()=>Date.now()+clock;
 const own=()=>room?.players.find(p=>p.id===room.meId);
@@ -40,9 +42,9 @@ async function poll(){
   const owner=seat,started=Date.now();
   flight=true;
   const move=inputKey();
-  const update=room?.phase==='run'&&!own()?.out&&(move!==lastInput||((input.x||input.z)&&started-sent>=300));
+  const update=room?.phase==='run'&&!own()?.out&&(move!==lastInput||((input.x||input.z||actions.length)&&started-sent>=300));
   try{
-    const snap=await api('state',update?{input:{...input,path},start:room.start}:{});
+    const snap=await api('state',update?{input:{...input,path,actions},start:room.start}:{});
     if(owner!==seat)return;
     if(update){lastInput=move;sent=started}
     adopt(snap);
@@ -86,7 +88,7 @@ function tone(freq){
 function adopt(s){
   if(room&&s.version<room.version)return;
   const old=own(),fresh=s.phase!==room?.phase;
-  if(fresh){reset();input.seq=++seq;input.op='';input.jump=input.punch=0;lastInput=''}
+  if(fresh){actions.length=0;reset();input.seq=++seq;input.op='';lastInput=''}
   const offset=s.offset??s.now-Date.now();
   // Jitter in response time must not wind the render clock back.
   clock=fresh||Math.abs(offset-clock)>2000?offset:clock+Math.max(-2,Math.min(2,offset-clock));
@@ -94,6 +96,8 @@ function adopt(s){
   if(fresh){path.length=0;path.push({at:now(),x:0,z:0})}
   const p=own();
   if(!p||s.phase==='closed'){stop();return}
+  seq=Math.max(seq,p.seq||0);
+  while(actions.length&&actions[0].seq<=p.seq)actions.shift();
   if(!fresh&&s.phase==='run'){
     if(p.fall!==old.fall)tell('Fell! Your banked gold is safe.');
     else if(p.hit!==old.hit){tone(85);tell('Knocked back!')}
@@ -161,7 +165,8 @@ function render(){
 }
 function hud(){
   if(room?.phase!=='run')return;
-  const p=own(),left=Math.max(0,Math.ceil((room.end-now())/1000)),wait=Math.ceil((room.start-now())/1000);
+  const current=scene(now());
+  const p=current.players.find(q=>q.id===room.meId),left=Math.max(0,Math.ceil((room.end-now())/1000)),wait=Math.ceil((room.start-now())/1000);
   const score=i=>room.players.filter(q=>q.side===i).reduce((n,q)=>n+q.score,0);
   const text=wait>0?'5:00':Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
   const board=room.team?'<strong>Jade '+score(0)+'</strong> Coral '+score(1):'Bank '+p.score+(room.players.length===1?'/400':'');
@@ -170,11 +175,11 @@ function hud(){
   const home=Math.hypot(p.x,p.z)<2;
   const shrine=vaultMap.shrines.findIndex(s=>vaultMap.distance(s,p)<1.44&&p.y>=.85);
   const alone=room.players.filter(q=>!q.departed&&!q.out).length===1;
-  const c=room.chests.find(c=>c.ids.includes(p.id)),near=room.chests.find(c=>!c.wait&&vaultMap.distance(c,p)<1.85);
+  const c=current.chests.find(c=>c.ids.includes(p.id)),near=current.chests.find(c=>!c.wait&&vaultMap.distance(c,p)<1.85);
   $('compass').lastChild.style.transform='rotate('+Math.atan2(-p.z,-p.x)+'rad)';
   $('exit').hidden=!home||wait>0;
   $('grab').hidden=!c&&!near&&shrine<0;
-  $('grab').disabled=!c&&shrine>=0&&room.flare[shrine]>now()-7500;
+  $('grab').disabled=!c&&shrine>=0&&current.flare[shrine]>now()-7500;
   setText('grab',c?'Drop':shrine>=0?'Trap':alone?'Open':'Lift');
   $('punch').disabled=p.swing>now()-800;
   setText('hint',wait>0?'Ready · '+wait:c?c.ids.length===1?'Waiting for a partner':'Walk together to the bank':shrine>=0?'Trigger the trap at the bridge':near?(alone?'Open the chest for 60 gold':'Two players can lift a chest'):home?'Escape now for +40 or keep raiding':left<=60?'Bridges breaking · Jump the gaps!':p.bag?'Follow the arrow to bank your bag':'Collect gems · Jump red traps');
@@ -208,7 +213,10 @@ stick.onlostpointercapture=()=>{reset();wake()};
 function use(op){
   if(room?.phase!=='run'||innerHeight>=innerWidth||own().out||now()<room.start||$(op).disabled||$(op).hidden)return;
   if(op==='exit'&&!confirm('Escape for +40 gold and watch the rest of this run?'))return;
-  input.op=op;input.seq=++seq;input[op]=now();tone(op==='punch'?95:320);wake();
+  if(actions.length>=16)return tell('Waiting for the connection…');
+  input.op=op;input.seq=++seq;
+  actions.push({op,seq,at:now()});
+  tone(op==='punch'?95:320);wake();
 }
 for(const op of ['jump','grab','punch','exit'])$(op).onclick=()=>use(op);
 function keyboard(e){
@@ -264,7 +272,7 @@ function init(){
   else if(code)Platform.joinAccepted((room,locked,nick)=>action('join',{code:room,name:nick}));
   else if(!seat)render();
   setInterval(hud,100);setInterval(proximity,180);
-  try{world($('sky'),$('labels'),()=>({room,preview,input,path,now:now()}))}
+  try{world($('sky'),$('labels'),()=>{const at=now();return {room:scene(at),preview,now:at}})}
   catch{tell('Enable WebGL to play Vault Rush.')}
 }
 init();

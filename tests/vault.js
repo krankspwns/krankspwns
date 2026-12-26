@@ -1,6 +1,7 @@
 const assert=require('node:assert/strict');
 const {advance,change}=require('../lib/vault');
-const {floor,predict}=require('../public/vault/map');
+const {floor}=require('../public/vault/map');
+const {createPrediction}=require('../public/vault/simulation');
 const {call}=require('./helpers');
 const api=require('../api/vault');
 function room(n,team=false){
@@ -13,12 +14,13 @@ function room(n,team=false){
 {
   const game=room(1),me=game.players[0],start=game.start;
   const path=[{at:start,x:0,z:.25}];
+  const predict=createPrediction();
   let last=me.z;
   for(const [tick,delay] of [[0,180],[210,325],[580,80],[700,210]]){
     advance(game,{0:{path,at:start}},start+tick);
-    const predicted=predict(me,path,game.tick,start+tick+delay,false);
+    const predicted=predict({...game,meId:me.id},path,[],start+tick+delay).players[0];
     assert.ok(predicted.z>=last);
-    assert.ok(Math.abs(predicted.z-(2.6+4.65*(tick+delay)/1000))<1e-6);
+    assert.ok(Math.abs(predicted.z-(2.6+4.65*Math.floor((tick+delay)/20)/50))<1e-6);
     last=predicted.z;
   }
   advance(game,{0:{path,at:start}},start+1000);
@@ -29,12 +31,31 @@ function room(n,team=false){
 {
   const game=room(1),me=game.players[0],start=game.start;
   const path=[{at:start,x:0,z:-1},{at:start+200,x:.4,z:0},{at:start+360,x:0,z:0}];
-  const expected=predict(me,path,start,start+600,false);
-  const carrying=predict(me,path,start,start+600,true);
-  assert.ok(Math.abs(carrying.x-.16*3.05)<1e-6);
+  const expected=createPrediction()({...game,meId:me.id},path,[],start+600).players[0];
+  assert.ok(Math.abs(expected.x-.16*4.65)<1e-6);
+  assert.equal(me.x,0,'prediction must not mutate confirmed state');
   advance(game,{0:{path,at:start+600}},start+600);
   assert.ok(Math.hypot(me.x-expected.x,me.z-expected.z)<1e-6);
   assert.equal(me.dx,0);
+}
+// Cross a collapsed bridge with a delayed jump and punch. Different
+// frame cadences, repeated actions and network batches must agree.
+{
+  const game=room(2),me=game.players[0],predict=createPrediction();
+  game.tick=game.end-30000;
+  const t=game.tick;
+  Object.assign(me,{x:4.2,z:0});
+  const path=[{at:t,x:1,z:0},{at:t+800,x:0,z:0}];
+  const actions=[{at:t+100,seq:1,op:'jump'},{at:t+140,seq:2,op:'punch'}];
+  const snapshot={...game,meId:me.id};
+  for(const time of [17,45,130,205,302,499,620,705,865])predict(snapshot,path,actions,t+time);
+  const expected=predict(snapshot,path,actions,t+900).players[0];
+  assert.equal(expected.swing,t+140);
+  assert.equal(expected.fall,undefined);
+  assert.ok(expected.x>7.1);
+  for(const time of [256,470,900])advance(game,{0:{actions,path,at:t+time}},t+time);
+  assert.deepEqual(me,expected);
+  assert.equal(me.y,0);
 }
 assert.throws(()=>room(3,true),/even/);
 assert.throws(()=>room(1,true),/even/);
@@ -73,7 +94,7 @@ assert.equal(solo.phase,'results');assert.equal(p.score,400);
     assert.equal(snap.tick,start+400);
     Date.now=()=>start+650;
     const next=(await call(api,state)).j;
-    assert.ok(Math.abs(next.players[0].z-(2.6+.65*4.65))<1e-6);
+    assert.ok(Math.abs(next.players[0].z-(2.6+.64*4.65))<1e-6);
     assert.ok(!next.lastMove);
   }finally{Date.now=realNow}
   const create=await call(api,{action:'create',name:'Sky'});
@@ -83,7 +104,32 @@ assert.equal(solo.phase,'results');assert.equal(p.score,400);
   assert.ok(!JSON.stringify(guest).includes(tok)&&!guest.players[0].tkh);
   assert.equal((await call(api,{action:'start',code,pid:guest.meId,tok:guest.tok})).s,403);
   assert.equal((await call(api,{action:'state',code,pid,tok:'bad'})).s,403);
-  assert.equal((await call(api,{action:'start',team:true,code,pid,tok})).j.team,true);
+  const run=(await call(api,{action:'start',team:true,code,pid,tok})).j;
+  assert.equal(run.team,true);
+  // A second player's faster poll must not erase a turn in transit.
+  const t=run.start;
+  try{
+    const state={action:'state',code,pid,tok,start:t};
+    const peer={...state,pid:guest.meId,tok:guest.tok};
+    const path=[{at:t,x:0,z:-1}];
+    const input={x:0,z:-1,seq:1,op:'',actions:[],path};
+    Date.now=()=>t+240;
+    await call(api,{...state,input});
+    Date.now=()=>t+420;
+    const early=(await call(api,peer)).j;
+    assert.ok(early.tick<=t+260);
+    path.push({at:t+260,x:1,z:0},{at:t+340,x:0,z:0});
+    Date.now=()=>t+430;
+    input.actions=[{at:t+300,op:'jump',seq:1},{at:t+340,op:'punch',seq:2}];
+    await call(api,{...state,input});
+    Date.now=()=>t+640;
+    const hero=(await call(api,peer)).j.players[0];
+    assert.ok(Math.abs(hero.x-.08*4.65)<1e-6);
+    assert.ok(Math.abs(hero.z-(2.6-.26*4.65))<1e-6);
+    assert.ok(hero.y>0&&hero.swing===t+340);
+    assert.equal(hero.seq,2);
+    assert.equal((await call(api,{...state,input:{...input,actions:[null]}})).s,400);
+  }finally{Date.now=realNow}
   assert.equal((await call(api,{action:'join',code,name:'Late'})).s,409);
   console.log('Vault Rush banking, team balance, two-player carry, punches, jumping, exits and seat isolation passed.');
 })().catch(e=>{console.error(e);process.exitCode=1});
