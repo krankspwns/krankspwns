@@ -139,8 +139,11 @@ def main(account):
         require(input('Type FREE only after verifying eligibility to create these resources: ') == 'FREE',
                 'Stopped before creating resources.')
         ROOT.mkdir(mode=0o700, exist_ok=True)
+        # OCI Cloud Shell in FIPS mode rejects Ed25519. Preserve existing key pairs.
+        require(KEY.exists() == KEY.with_suffix('.pub').exists(),
+                'Incomplete SSH key pair. Check ~/.vault-rush-sg before proceeding.')
         if not KEY.exists():
-            subprocess.run(['ssh-keygen', '-q', '-t', 'ed25519', '-N', '', '-f', str(KEY)], check=True)
+            subprocess.run(['ssh-keygen', '-q', '-t', 'rsa', '-b', '3072', '-N', '', '-f', str(KEY)], check=True)
         vcn = create('network', 'network vcn create', '--cidr-block', '10.167.0.0/16')
         gateway = create('gateway', 'network internet-gateway create', '--vcn-id', vcn, '--is-enabled', 'true')
         route = create('route', 'network route-table create', '--vcn-id', vcn, '--route-rules',
