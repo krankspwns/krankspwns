@@ -48,3 +48,20 @@ if (process.argv.includes('--watch')) {
     debounce = setTimeout(() => { try { build(); } catch (error) { console.error(error.message); } }, 100);
   });
 }
+
+// Verify hosted voice without creating a room, joining a call or logging credentials.
+// An external service outage should not block a game deployment.
+async function checkVoice(){
+  const {LIVEKIT_URL:url,LIVEKIT_API_KEY:key,LIVEKIT_API_SECRET:secret}=process.env;
+  if(!url&&!key&&!secret)return;
+  try{
+    if(!/^wss:\/\/[a-z0-9-]+\.livekit\.cloud\/?$/i.test(url)||!key||!secret)throw Error();
+    const {RoomServiceClient}=require('livekit-server-sdk');
+    const service=new RoomServiceClient(url.replace(/^wss:/i,'https:'),key,secret,{requestTimeout:5});
+    await service.listRooms(['voice-deployment-check']);
+    console.log('LiveKit authentication verified');
+  }catch{
+    console.warn('LiveKit authentication check failed. Check production configuration and service availability.');
+  }
+}
+if(process.env.VERCEL_ENV==='production')checkVoice();
