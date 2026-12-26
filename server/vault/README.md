@@ -38,6 +38,14 @@ The installer targets a dedicated Ubuntu 24.04 VM. It installs Node 24, Caddy, f
 
 Local verification from repository root uses `npm ci && npm ci --prefix server/vault && node server/vault/test.js`. Start manually with VAULT_SERVER_SECRET (random, at least 32 characters), VAULT_ORIGINS and optionally VAULT_PORT (default 8080) using `node server/vault/index.js`. Loopback HTTP is accepted for local tests only.
 
+## Run the retries on a Mac Studio instead
+
+Stop other retry processes before switching machines. The process lock is local to each computer. Wait for any in-flight launch to finish. This option expects an existing Vault Rush VCN and subnet from the Cloud Shell installer, with no VM yet. It verifies their names and configuration before using them. No SSH private key transfer is needed.
+
+Download [mac.py](https://krankspwns.vercel.app/mac.py) on the Mac and run `python3 ~/Downloads/mac.py` in Terminal with a current Python 3 installation. Enter the cloud account name and use Oracle's browser sign-in. If OCI CLI is missing the launcher offers to install it in a local Python virtual environment. The temporary profile is separate from the normal Oracle configuration. The Mac generates its own SSH key. MOVE changes the allowed SSH /32 from Cloud Shell to your current public IP.
+
+Keep Terminal open and the Mac connected. Safari can close after sign-in. The launcher runs caffeinate to prevent idle system sleep during setup. Ctrl+C during the countdown stops retries. It refreshes the temporary Oracle session while allowed. If Oracle requires a new sign-in, run the same command to resume. See below for pricing checks and retry intervals.
+
 ## Background retries from a phone
 
 Upload [bg.py](https://krankspwns.vercel.app/bg.py) to the same Singapore Cloud Shell home. If a foreground retry is already waiting, stop it with Ctrl+C during its countdown. Avoid interrupting an in-flight launch. Run `python3 bg.py YOUR_CLOUD_ACCOUNT_NAME bg`. Confirm only after checking the Always Free coverage described below. Wait for **Background started** before closing Safari. All interactive prompts happen before detaching.

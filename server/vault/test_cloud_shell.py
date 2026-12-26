@@ -214,6 +214,47 @@ c.main('test', 'bg')
             detach.assert_not_called()
         self.assertFalse(self.writes)
 
+    def test_mac_reuses_remote_network(self):
+        self.state.unlink()
+        original = self.cli
+        kinds = {'internet-gateway':'gateway', 'security-list':'firewall',
+                 'route-table':'route', 'subnet':'subnet'}
+
+        def discover(command, *args):
+            if command == 'network vcn list':
+                return [dict(original(command, *args)[0], **{'cidr-block':'10.167.0.0/16'})]
+            if command.startswith('network ') and command.endswith(' list'):
+                return [{'vcn-id':'network', 'display-name':installer.NAME, 'lifecycle-state':'AVAILABLE',
+                         'compartment-id':self.tenant, 'id':kinds[command.split()[1]],
+                         'cidr-block':'10.167.1.0/24', 'route-table-id':'route', 'security-list-ids':['firewall']}]
+            return original(command, *args)
+
+        with patch.object(installer.sys, 'platform', 'darwin'), patch.object(self, 'cli', discover):
+            self.attempt('mac', 'FREE')
+        self.assertEqual(len(self.writes), 1)
+        self.assertEqual(json.loads(self.state.read_text()), dict(self.saved, vm='vm'))
+
+    def test_mac_refuses_missing_network(self):
+        with self.assertRaises(SystemExit):
+            installer.discover_network([], self.tenant, [])
+
+    def test_mac_login(self):
+        def login(cmd, **options):
+            self.assertEqual(cmd[:3], ['oci', 'session', 'authenticate'])
+            self.assertIn('demo', cmd)
+            path = Path(cmd[cmd.index('--config-location')+1])
+            path.write_text('[VaultRush]\ntenancy='+self.tenant+'\nsecurity_token_file=temp\n')
+
+        with patch.dict(os.environ, OCI_CLI_PROFILE='untouched'), patch.object(installer.sys, 'platform', 'darwin'), \
+                patch.object(installer, 'ROOT', self.root), patch('builtins.input', return_value='demo'), \
+                patch('shutil.which', return_value='/usr/local/bin/oci'), patch.object(installer, 'main') as main, \
+                patch.object(installer.subprocess, 'run', side_effect=login), patch.object(installer.subprocess, 'Popen') as awake:
+            installer.mac_start()
+            main.assert_called_once_with('demo', 'mac')
+            self.assertEqual(os.environ['OCI_CLI_AUTH'], 'security_token')
+            self.assertFalse(Path(os.environ['OCI_CLI_CONFIG_FILE']).exists())
+            awake.return_value.terminate.assert_called_once()
+
     def test_no_implicit_launch(self):
         with self.assertRaises(SystemExit):
             self.attempt('micro', '')

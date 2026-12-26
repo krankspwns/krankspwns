@@ -95,7 +95,7 @@ def connect(ip, package):
             break
         time.sleep(5)
     else:
-        sys.exit('SSH unavailable. Keep this Cloud Shell session. Do not create a second VM.')
+        sys.exit('SSH unavailable. Keep your SSH key. Do not create a second VM.')
     subprocess.run(ssh + ['mkdir -p vault && tar -xzf - -C vault'], input=package, check=True)
     subprocess.run(ssh + ['cloud-init status --wait >/dev/null; cd vault && sudo bash server/vault/install.sh ' + host], check=True)
     for _ in range(20):
@@ -130,7 +130,7 @@ def check_ssh(resources, tenant, source, ingress):
             and ports[80] == ports[443] == '0.0.0.0/0' and ports[22].endswith('/32'),
             'Custom firewall detected. Stopped.')
     if ports[22] != str(source) + '/32':
-        require(input('Cloud Shell IP changed. Type MOVE to replace the prior SSH /32 with this one: ') == 'MOVE',
+        require(input('SSH source IP changed. Type MOVE to replace the prior SSH /32 with this one: ') == 'MOVE',
                 'SSH rules left unchanged.')
         oci('network security-list update', '--security-list-id', resources['firewall'],
             '--ingress-security-rules', json.dumps(ingress), '--force', '--wait-for-state', 'AVAILABLE')
@@ -242,7 +242,8 @@ def check_stop():
 
 def launch(state, resources, scope, tenant, ad, images, mode):
     background = mode == 'bg'
-    shape = resources.get('next_shape', SHAPE) if mode in ('auto', 'bg') else next(iter(images))
+    shape = resources.get('next_shape', SHAPE) if mode in ('auto', 'bg', 'mac') else next(iter(images))
+    last_refresh = time.time()
     while True:
         delay = resources.get('retry_at', 0) - time.time()
         if delay > 0:
@@ -257,6 +258,10 @@ def launch(state, resources, scope, tenant, ad, images, mode):
                 time.sleep(delay)
         if background:
             check_stop()
+        if mode == 'mac' and time.time() - last_refresh >= 15 * 60:
+            # Oracle decides the maximum session lifetime. Stop if it expires.
+            subprocess.run(['oci', 'session', 'refresh'], check=True)
+            last_refresh = time.time()
         check_usage(scope, tenant)
         if background:
             check_stop()
@@ -284,7 +289,7 @@ def launch(state, resources, scope, tenant, ad, images, mode):
             resources.update(failures=failures, next_shape=shape, retry_at=time.time()+minutes*60)
             save(state, resources)
             print(str(err) + '. Network saved.', flush=True)
-            if mode not in ('auto', 'bg'):
+            if mode not in ('auto', 'bg', 'mac'):
                 sys.exit('Single attempt complete. Retry later.')
         except (OSError, subprocess.CalledProcessError, ValueError, KeyError):
             recover(state, resources, scope)
@@ -294,15 +299,82 @@ def launch(state, resources, scope, tenant, ad, images, mode):
             return
 
 
+def discover_network(scope, tenant, vcns):
+    """Reuse only the dedicated network made by the Cloud Shell installer."""
+    matches = [v for v in vcns if v['display-name'] == NAME and v['lifecycle-state'] == 'AVAILABLE']
+    require(len(matches) == 1 and matches[0]['cidr-block'] == '10.167.0.0/16',
+            'Expected exactly one saved Vault Rush network in Singapore. No resources created.')
+    network = matches[0]['id']
+    found = {'network': network}
+    for key, kind in [('gateway', 'internet-gateway'), ('route', 'route-table'),
+                      ('firewall', 'security-list'), ('subnet', 'subnet')]:
+        listed = oci('network ' + kind + ' list', *scope, '--vcn-id', network, '--all')
+        options = [r for r in listed if r['display-name'] == NAME and r['lifecycle-state'] == 'AVAILABLE'
+                   and r['compartment-id'] == tenant and r['vcn-id'] == network]
+        require(len(options) == 1, 'Cannot identify saved ' + key + '. Stopped.')
+        item = options[0]
+        found[key] = item['id']
+    require(item['cidr-block'] == '10.167.1.0/24' and item['route-table-id'] == found['route']
+            and item['security-list-ids'] == [found['firewall']], 'Unexpected subnet configuration.')
+    print('Found the existing Vault Rush network. No Cloud Shell keys will be copied.')
+    return found
+
+
+def mac_start():
+    import configparser
+    import shutil
+    import tempfile
+
+    require(sys.platform == 'darwin', 'Use this launcher on macOS.')
+    os.umask(0o077)
+    ROOT.mkdir(mode=0o700, exist_ok=True)
+    print('Vault Rush Singapore — Mac Studio')
+    print('Stop any Cloud Shell retry first. The Mac will use its own SSH key.')
+    account = input('Oracle cloud account name (not email or password): ').strip()
+    require(account and account.isascii() and account.isalnum(), 'Expected an alphanumeric cloud account name.')
+    env_bin = ROOT / 'cli' / 'bin'
+    if not shutil.which('oci'):
+        if not (env_bin / 'oci').exists():
+            require(input('Install Oracle CLI in a private Python environment under ~/.vault-rush-sg? [y/N] ').lower() == 'y',
+                    'Oracle CLI required.')
+            subprocess.run([sys.executable, '-m', 'venv', str(env_bin.parent)], check=True)
+            subprocess.run([str(env_bin / 'python'), '-m', 'pip', 'install', 'oci-cli'], check=True)
+        os.environ['PATH'] = str(env_bin) + os.pathsep + os.environ['PATH']
+
+    # A one-run browser session. Keep the normal ~/.oci/config untouched.
+    for name in list(os.environ):
+        if name.startswith('OCI_CLI_') or name == 'OCI_TENANCY':
+            del os.environ[name]
+    with tempfile.TemporaryDirectory(prefix='login-', dir=str(ROOT)) as folder:
+        config_file = str(Path(folder) / 'config')
+        profile = 'VaultRush'
+        subprocess.run(['oci', 'session', 'authenticate', '--region', REGION, '--tenancy-name', account,
+                        '--profile-name', profile, '--config-location', config_file,
+                        '--token-location', folder], check=True)
+        config = configparser.RawConfigParser()
+        config.read(config_file)
+        require(config.has_option(profile, 'tenancy') and config.has_option(profile, 'security_token_file'),
+                'Oracle login did not complete.')
+        os.environ.update(OCI_CLI_PROFILE=profile, OCI_CLI_CONFIG_FILE=config_file,
+                          OCI_CLI_AUTH='security_token', OCI_TENANCY=config[profile]['tenancy'])
+        print('Signed in. Leave Terminal open. You can close Safari and let the display sleep.')
+        awake = subprocess.Popen(['/usr/bin/caffeinate', '-i', '-w', str(os.getpid())])
+        try:
+            main(account, 'mac')
+        finally:
+            awake.terminate()
+            awake.wait()
+
+
 def main(account, mode='a1'):
-    require(mode in ('micro', 'a1', 'auto', 'bg'), 'Choose micro, a1, auto or bg.')
+    require(mode in ('micro', 'a1', 'auto', 'bg') or (mode == 'mac' and sys.platform == 'darwin'), 'Choose micro, a1, auto or bg.')
     os.umask(0o077)
     ROOT.mkdir(mode=0o700, exist_ok=True)
     with (ROOT / 'setup.lock').open('a') as lock:
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
-            sys.exit('Vault Rush setup is already running in this Cloud Shell home.')
+            sys.exit('Vault Rush setup is already running in this home directory.')
         setup(account, mode)
 
 
@@ -336,31 +408,36 @@ def setup(account, mode):
 
     # No inbound SSH access from the rest of the internet.
     source = ipaddress.IPv4Address(get('https://checkip.amazonaws.com/').decode().strip())
-    require(source.is_global, 'No public Cloud Shell IPv4 detected.')
+    require(source.is_global, 'No public IPv4 detected.')
     ingress = [{'protocol':'6', 'source':str(source)+'/32' if p == 22 else '0.0.0.0/0',
                 'tcpOptions':{'destinationPortRange':{'min':p,'max':p}}} for p in (22,80,443)]
     if 'vm' not in resources:
         check_usage(scope, tenant)
         vcns = oci('network vcn list', *scope, '--all')
+        if mode == 'mac':
+            found = discover_network(scope, tenant, vcns)
+            require(all(resources.get(k, v) == v for k, v in found.items()), 'Saved network changed. Stopped.')
+            resources.update(found)
         require(not any(v['display-name'] == NAME and v['lifecycle-state'] != 'TERMINATED'
                         and v['id'] != resources.get('network') for v in vcns),
                 'A Vault Rush network already exists. Stopped to prevent duplicates.')
-        shapes = (SHAPE, MICRO) if mode in ('auto', 'bg') else (MICRO if mode == 'micro' else SHAPE,)
+        shapes = (SHAPE, MICRO) if mode in ('auto', 'bg', 'mac') else (MICRO if mode == 'micro' else SHAPE,)
         images = {shape: image_id(scope, shape) for shape in shapes}
         package = bundle()
         print('Plan: one VM, 50 GB boot disk, public IPv4.')
         for shape in shapes:
             print(shape, '(AMD, 1 GB RAM)' if shape == MICRO else '(ARM, 1 OCPU, 4 GB RAM)')
-        if mode in ('auto', 'bg'):
+        if mode in ('auto', 'bg', 'mac'):
             print('Alternate until one succeeds. Delays: 5, 10, 20, then 30 minutes. Rate limits: at least 20 minutes.')
-            print('Verify BOTH shapes are Always Free. Keep Cloud Shell running.')
+            print('Verify BOTH shapes are Always Free. Keep Terminal open.' if mode == 'mac' else
+                  'Verify BOTH shapes are Always Free. Keep Cloud Shell running.')
             if mode == 'bg':
                 print('Wait for Background started before closing Safari. Oracle session limits still apply.')
             else:
                 print('Ctrl+C stops retries.')
         if 'subnet' in resources:
             print('Reusing saved Vault Rush network and subnet.')
-        print('Open HTTPS/HTTP; SSH restricted to this Cloud Shell IP. DNS via sslip.io.')
+        print('Open HTTPS/HTTP; SSH restricted to this public IP. DNS via sslip.io.')
         print('Confirm Always Free coverage in Oracle including storage, IPv4 and transfer.')
         print('Trial credits do not count. If unsure or any cost is shown, stop here.')
         require(input('Type FREE only after verifying eligibility to create these resources: ') == 'FREE',
@@ -386,7 +463,7 @@ def setup(account, mode):
                 return
         launch(state, resources, scope, tenant, ads[0]['name'], images, mode)
     else:
-        require(KEY.exists(), 'Original Cloud Shell private key missing. No changes made.')
+        require(KEY.exists(), 'Original private key missing. No changes made.')
         require(input('Type REINSTALL to restart the existing Vault Rush service: ') == 'REINSTALL', 'Stopped.')
         package = bundle()
         check_ssh(resources, tenant, source, ingress)
