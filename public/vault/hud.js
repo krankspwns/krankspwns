@@ -1,0 +1,124 @@
+// Everything the player feels but does not steer: sounds, warnings, banners
+// and the sack. It only reads the match; rules stay in the simulation.
+import {play,score,air,wake} from './sound.js';
+const {act,TRICKS,distance,shrines,docks,DOCK,wind,gardenAt,kind}=vaultMap;
+const {haul,falling,POUR}=vaultSimulation;
+const $=id=>document.getElementById(id);
+export const ITEM={bubble:'Bubble shield',banana:'Banana',magnet:'Magnet',hook:'Grappling hook'};
+const line='fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"';
+export const icon=name=>'<svg viewBox="0 0 24 24" aria-hidden="true" '+line+'>'+({
+  jump:'<path d="M12 19V6M6 11l6-6 6 6"/>',dash:'<path d="M5 6l6 6-6 6M12 6l6 6-6 6"/>',
+  punch:'<path d="M5 11V8.500a1.700 1.700 0 0 1 3.400 0V7a1.700 1.700 0 0 1 3.400 0 1.700 1.700 0 0 1 3.400.500 1.600 1.600 0 0 1 3.300.600V13c0 4-2.500 6.500-6.500 6.500S5 17 5 13.500zM8.400 8.500V11M11.800 7.500V11M15.200 8V11"/>',
+  throw:'<path d="M4 17 3 8l5 4 4-7 4 7 5-4-1 9z"/>',
+  bubble:'<circle cx="12" cy="12" r="8.500"/><path d="M8 9.500A5 5 0 0 1 11 7"/>',
+  banana:'<path d="M5 6c1 8 6 12 14 11-2 3-6 4-9 3C5 18 3 12 5 6zM5 6 4 4"/>',
+  magnet:'<path d="M5 4v8a7 7 0 0 0 14 0V4h-4v8a3 3 0 0 1-6 0V4zM5 8h4M15 8h4"/>',
+  hook:'<path d="M12 3v9M12 12c-5 0-7 3-7 7M12 12c5 0 7 3 7 7M12 12v8M5 19l-2-2M5 19l2-2M19 19l-2-2M19 19l2-2"/>',
+  hand:'<path d="M7 12V6.500a1.500 1.500 0 0 1 3 0V11 4.500a1.500 1.500 0 0 1 3 0V11 6a1.500 1.500 0 0 1 3 0v8c0 4-2 6-5 6s-4-1.500-7-6c-1-2 1-3 3-2z"/>',
+  coins:'<ellipse cx="12" cy="7" rx="7" ry="3"/><path d="M5 7v5c0 1.700 3 3 7 3s7-1.300 7-3V7M5 12v5c0 1.700 3 3 7 3s7-1.300 7-3v-5"/>',
+  back:'<path d="M4 9h11a5 5 0 0 1 0 10h-4M4 9l4-4M4 9l4 4"/>'
+}[name]||'')+'</svg>';
+const TITLES=[['Sneak in','Fill your sack. Bank it before someone takes it.'],['The vault wakes','The Guardian hunts the richest sack.'],['Get out!','The city is falling. Reach the airship.']];
+export function hud(settings){
+  const seen=new Map();let current=-2,ticked=0,banner,lastStep=0,lastJingle=0,poured=0,mineHit=0,since=0;
+  const text=(id,value)=>{const el=$(id);if(el.textContent!==value)el.textContent=value};
+  const buzz=pattern=>{if(!settings.gentle&&settings.buzz!==false)try{navigator.vibrate?.(pattern)}catch{}};
+  function announce(title,sub,tone=''){
+    const el=$('banner');clearTimeout(banner);
+    el.innerHTML='<b></b><span></span>';el.firstChild.textContent=title;el.lastChild.textContent=sub||'';
+    el.dataset.tone=tone;el.hidden=false;el.classList.remove('in');void el.offsetWidth;el.classList.add('in');
+    banner=setTimeout(()=>el.hidden=true,3100);
+  }
+  // Where a sound sits, relative to the way the player is looking.
+  function place(me,p,yaw,range=15){
+    const d=distance(me,p);if(d>range)return {gain:0,pan:0};
+    const a=Math.atan2(p.x-me.x,-(p.z-me.z))-yaw;
+    return {gain:Math.pow(1-d/range,1.6),pan:Math.max(-1,Math.min(1,Math.sin(a)*Math.min(1,d/2.5))),behind:Math.cos(a)<-.2,angle:a,d};
+  }
+  function run(r,now,view,tell){
+    const me=r.players.find(p=>p.id===r.meId);
+    if(!me)return;
+    const left=r.end-now,phase=now<r.start?-1:act(left),yaw=view.yaw+(view.back?Math.PI:0);
+    if(phase!==current){
+      if(phase>=0){announce(...TITLES[phase],['','gold','red'][phase]);if(phase===1)play.roar();if(phase===2)play.horn()}
+      current=phase;
+    }
+    score(phase);
+    const secs=Math.ceil(left/1000);
+    if(secs!==ticked){ticked=secs;if(secs<=10&&secs>0&&!me.out)play.tick();if(secs===Math.ceil(DOCK/1000)&&phase===2){play.horn();announce('Airship docked','Get aboard to bank everything +100','gold')}}
+    const fresh=(p,key,limit=500)=>{
+      const id=p.id+key,stamp=p[key]||0,old=seen.get(id);
+      if(old===undefined){seen.set(id,stamp);return false}
+      if(stamp<=old)return false;
+      seen.set(id,stamp);return now-stamp<limit;
+    };
+    let threat=null;
+    for(const p of r.players){
+      if(p.departed)continue;
+      const own=p===me,at=own?undefined:place(me,p,yaw);
+      if(at&&!at.gain&&!p.crown){for(const k of ['pick','hit','swing','dash','bounce','slip'])seen.set(p.id+k,Math.max(seen.get(p.id+k)||0,p[k]||0));continue}
+      if(fresh(p,'pick')&&own){play.coin(p.chain||0)}
+      if(fresh(p,'jackpot',900)&&own){play.crown();tell('You have the crown! Bank it.')}
+      if(fresh(p,'swing'))play[p.crown===0&&r.world?.toss.some(t=>t.by===p.id)?'throw':'swing'](at);
+      if(own&&fresh(p,'landed')){play.hit(undefined,p.heavy===p.swing);buzz(25)}
+      if(fresh(p,'hit',700)){
+        if(own){
+          play.hurt();play.spill();buzz([70,40,90]);
+          mineHit=now;$('blow').style.transform='rotate('+(((p.from||0)*-1+Math.PI)-yaw)+'rad)';
+          tell(p.by==='guard'?'The Guardian got you!':p.by==='trap'?'Burned! Jump over the vents.':'Shoved by '+(r.players.find(q=>q.id===p.by)?.name||'a rival')+'!');
+        }else play.hit(at);
+      }
+      if(fresh(p,'slip',700)){play.slip(at);if(own){tell('Slipped on a banana!');buzz(60)}}
+      if(fresh(p,'bounce'))play.bounce(at);
+      if(fresh(p,'dash'))play.dash(at);
+      if(own){
+        if(fresh(p,'fall',900)){play.fall();buzz(120);tell(haul(p)?'Half your sack fell with you':'Your banked gold is safe');setTimeout(play.bird,900)}
+        if(fresh(p,'banked',900)){play.bank();buzz([20,30,20]);$('gain').textContent='+'+p.gain;$('gain').classList.remove('in');void $('gain').offsetWidth;$('gain').classList.add('in')}
+        if(fresh(p,'got',800)){play.item();tell(ITEM[p.item]+' · '+(p.item==='hook'?'aim and tap Use':'tap Use'))}
+        if(fresh(p,'popped',800))tell('Bubble blocked it!');
+        if(fresh(p,'saved',500))tell('Saved!');
+        if(fresh(p,'aboard',1500)){play.horn();announce('You made it out','+'+p.gain+' gold · Now help or heckle','gold')}
+        const boost=p.boost||0;if(boost>(seen.get('boost')||0)+400){seen.set('boost',boost);if(boost>now)play.boost()}
+        if(fresh(p,'charge'))play.charge();
+      }else if(!p.out&&!falling(p,now)){
+        // Footsteps and a jingling sack give away someone behind you.
+        const speed=Math.hypot(p.dx||0,p.dz||0),key='step'+p.id;
+        if(speed>1&&p.y<.05&&now-(seen.get(key)||0)>330){seen.set(key,now);play.step(at,haul(p)>=100);if(haul(p)>=60&&now-lastJingle>260){lastJingle=now;play.jingle(at,.022)}}
+        const foe=!(r.team&&p.side===me.side);
+        if(foe&&at.d<5.2&&Math.cos(at.angle)<.1&&(!threat||at.d<threat.d))threat=at;
+      }
+    }
+    // Vault, Guardian and bridges
+    const g=r.world?.guard;
+    if(g){
+      const at=place(me,g,yaw,20),foot=Math.floor(g.steps*2.1/Math.PI);
+      if(foot!==seen.get('foot')){seen.set('foot',foot);if(at.gain)play.stomp(at)}
+      if((g.mode==='wind'?g.at:0)>(seen.get('wind')||0)){seen.set('wind',g.at);if(at.gain)play.windup(at)}
+      if((g.slam||0)>(seen.get('slam')||0)){seen.set('slam',g.slam);if(at.gain){play.slam(at);if(at.d<7)buzz(90)}}
+      if((g.hit||0)>(seen.get('ghit')||0)){seen.set('ghit',g.hit);play.hit(at,true)}
+      if(g.mode==='daze'&&seen.get('daze')!==g.at){seen.set('daze',g.at);announce('Guardian down!','Grab the Royal Crown +300','gold')}
+    }
+    $('hunted').hidden=!(g?.target===me.id&&g.mode!=='daze'&&!me.out);
+    for(let i=0;i<4;i++)if(vaultMap.gap(i,left)&&!seen.get('gap'+i)){seen.set('gap'+i,1);if(left>58500-i*12000)play.crack(place(me,vaultMap.point(i,6),yaw,24))}
+    // Edges of the screen: a rival close behind, and the last blow taken.
+    $('threat').style.opacity=threat&&!me.out?Math.min(.95,1.25-threat.d/5.2):0;
+    if(threat)$('threat').style.setProperty('--x',50+46*Math.sin(threat.angle)+'%');
+    $('blow').style.opacity=Math.max(0,1-(now-mineHit)/900);
+    $('app').classList.toggle('struck',now-mineHit<260);
+    const drop=falling(me,now)?(now-me.fall)/1000:-1;
+    $('veil').style.opacity=drop<0?0:settings.gentle?1-Math.min(1,Math.max(0,drop-.9)/.5):Math.max(0,Math.sin(Math.min(1,Math.max(0,(drop-.45)/.95))*Math.PI));
+    air(drop>=0?1:Math.min(1,Math.hypot(me.dx||0,me.dz||0)/14+(kind(r.tricks,gardenAt(me))===1&&gardenAt(me)>=0&&wind(left)?.5:0)));
+    // Sack and banking
+    const total=haul(me),bonus=total>=200?'×1.5':total>=100?'×1.25':'';
+    $('sack').hidden=me.out||!total;
+    $('sack').style.setProperty('--fill',Math.min(100,total/2.6)+'%');
+    $('sack').dataset.tier=total>=200?2:total>=100?1:0;
+    text('sackText',total+(bonus?' '+bonus:''));
+    const pour=me.pour?Math.min(1,(now-me.pour)/POUR):0;
+    $('pour').hidden=!pour;$('pour').style.setProperty('--turn',pour*360+'deg');
+    if(pour&&now-poured>95){poured=now;play.pour(Math.floor(pour*14))}
+  }
+  function reset(){seen.clear();current=-2;mineHit=0;score(-1);air(0);for(const id of ['hunted','sack','pour','banner'])$(id).hidden=true;for(const id of ['threat','blow','veil'])$(id).style.opacity=0;$('app').classList.remove('struck')}
+  return {run,reset,announce,wake,play,
+    feel:{step:()=>play.step(undefined,false),land:()=>play.land()}};
+}

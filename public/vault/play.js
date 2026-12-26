@@ -2,17 +2,33 @@ import {radar} from './radar.js';
 import {lobbyStatus} from './readiness.js';
 import {transport} from './live.js';
 import {world} from './world.js';
+import {hud as sense,icon} from './hud.js';
 const $=id=>document.getElementById(id);
 let room,seat,clock=0,preview={id:'preview',name:'',av:'fox'},timer,notice,layout='',busy=false;
 const path=[],actions=[];
 const predict=vaultSimulation.createPrediction();
-const scene=at=>predict(room,path,actions,at);
+// The way you look is the way you punch, throw and hook.
+const heading=()=>Math.atan2(Math.sin(view.yaw),-Math.cos(view.yaw));
+const scene=at=>predict(room,path,actions,at,heading());
 let team=false,seq=Date.now(),input={x:0,z:0,seq,op:''},voice,voiceTimer,active;
 const now=()=>Date.now()+clock;
 const own=()=>room?.players.find(p=>p.id===room.meId);
 const code=new URLSearchParams(location.search).get('room')?.toUpperCase()||'';
 const keys=new Set();
-const view={yaw:0,pitch:-.24,chase:false};
+const view={yaw:0,pitch:-.24,chase:false,back:false,gentle:matchMedia('(prefers-reduced-motion: reduce)').matches};
+const options={look:100,buzz:true,gentle:view.gentle};
+try{Object.assign(options,JSON.parse(localStorage.getItem('vr-options')))}catch{}
+view.gentle=options.gentle;
+const effects=sense(options);
+let easy=false;
+// A quiet in-game question instead of a browser alert.
+function ask(title,body,yes,go){
+  const d=$('ask');reset();
+  d.querySelector('h2').textContent=title;d.querySelector('p').textContent=body;
+  const [no,ok]=d.querySelectorAll('button');ok.textContent=yes;
+  no.onclick=()=>d.close();ok.onclick=()=>{d.close();go()};
+  if(!d.open)d.showModal();
+}
 let axisX=0,axisZ=0,drag;
 try{view.chase=localStorage.getItem('vr-view')==='chase'}catch{}
 function cameraButton(){
@@ -45,7 +61,7 @@ async function api(action,data={},owner=seat){
   return result;
 }
 function stop(){
-  stream.close();
+  stream.close();effects.reset();
   voice?.leave();clearTimeout(voiceTimer);active=null;
   seat=room=null;save();clearTimeout(timer);layout='';team=false;reset();render();
 }
@@ -56,7 +72,7 @@ function schedule(delay){
 let flight=false,lastInput='',sent=0,revision=0,retrying=false;
 const inputKey=()=>revision+'/'+input.seq;
 const stream=transport(
-  ()=>({key:inputKey(),input:{...input,path,actions}}),
+  ()=>({key:inputKey()+'/'+Math.round(heading()*12),input:{...input,face:heading(),path,actions}}),
   update=>{
     if(room?.phase!=='run'||room.start!==update.start||room.tick>update.tick)return;
     adopt({...room,...update,offset:clock});
@@ -69,9 +85,9 @@ async function poll(){
   const owner=seat,started=Date.now();
   flight=true;
   const move=inputKey();
-  const update=!stream.active()&&room?.phase==='run'&&!own()?.out&&(move!==lastInput||((input.x||input.z||actions.length)&&started-sent>=300));
+  const update=!stream.active()&&room?.phase==='run'&&(!own()?.out||own().aboard)&&(move!==lastInput||((input.x||input.z||actions.length)&&started-sent>=300));
   try{
-    const snap=await api('state',update?{input:{...input,path,actions},start:room.start}:{});
+    const snap=await api('state',update?{input:{...input,face:heading(),path,actions},start:room.start}:{});
     if(owner!==seat)return;
     if(update){lastInput=move;sent=started}
     const {live,retryLive,...state}=snap;
@@ -116,17 +132,6 @@ async function action(name,data={}){
     adopt(snap);schedule(110);
   }catch(e){tell(e.message)}finally{busy=false}
 }
-let audio;
-function tone(freq){
-  try{
-    audio ||= new AudioContext();
-    if(audio.state==='suspended')audio.resume();
-    const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;
-    o.frequency.value=freq;o.frequency.exponentialRampToValueAtTime(freq*1.7,t+.13);
-    g.gain.setValueAtTime(.055,t);g.gain.exponentialRampToValueAtTime(.0001,t+.2);
-    o.connect(g).connect(audio.destination);o.start();o.stop(t+.21);
-  }catch{}
-}
 function adopt(s){
   if(room&&s.version<room.version)return;
   const oldHost=room?.hostId,old=own(),fresh=s.phase!==room?.phase;
@@ -137,18 +142,14 @@ function adopt(s){
   room=s;
   if(fresh){path.length=0;path.push({at:now(),x:0,z:0})}
   const p=own();
+  if(fresh){effects.reset();view.back=false;if(s.phase==='results')effects.play.horn()}
   if(!p||s.phase==='closed'){stop();return}
   seq=Math.max(seq,p.seq||0);
   while(actions.length&&actions[0].seq<=p.seq)actions.shift();
-  if(!fresh&&s.phase==='run'){
-    if(p.jackpot&&p.jackpot!==old.jackpot)tell('Crown +150 · Bank it!');
-    if(p.fall!==old.fall)tell('Fell! Your banked gold is safe.');
-    else if(p.hit!==old.hit){tone(85);tell('Knocked back!')}
-    else if(p.score>old.score){tone(880);tell('Banked +'+(p.score-old.score))}
-    else if(p.pick!==old.pick)tone(580);
-  }
   if(fresh||s.phase!=='run'||p.out!==old.out||s.hostId!==oldHost)render();
 }
+// Solo targets, tuned against the bots' own pace.
+const STARS=[500,1000,1600];
 function entry(name,joinCode){
   const nick=window.Platform?.account()?.nick||$('name')?.value.trim()||'';
   action(name,{name:nick,code:joinCode});
@@ -158,15 +159,15 @@ function render(){
   const account=window.Platform?.account(),people=room?.players||[];
   preview={id:'preview'+(account?.eq?.av||'fox')+(account?.eq?.acc||''),av:account?.eq?.av||'fox',acc:account?.eq?.acc,name:''};
   $('back').hidden=!!room;$('leave').hidden=!room;$('voice').hidden=!room;
-  $('panel').hidden=run;$('controls').hidden=!run||p.out;
+  $('app').classList.toggle('run',run);$('panel').hidden=run;$('controls').hidden=!run||p.out&&!p.aboard;
   if(!run)setText('stats',room?'VAULT RUSH':'THE GAME ROOM');
   if(!people.length||people.length%2)team=false;
-  const sig=[phase,people.length,host,team,account?.id,people.map(q=>q.id).join()].join('/');
+  const sig=[phase,people.length,host,team,easy,account?.id,people.map(q=>q.id).join()].join('/');
   if(layout===sig)return;
   layout=sig;
   if(phase!=='lobby')lobbyStatus(null);
   if(!room){
-    $('panel').innerHTML='<small>Sky vaults · 1–12 players</small><h1 class="turn-name"><span>Vault</span> <span>Rush</span></h1><p>Grab treasure. Bank it before the bridges fall.</p>'+
+    $('panel').innerHTML='<small>Sky vaults · 1–12 players</small><h1 class="turn-name"><span>Vault</span> <span>Rush</span></h1><p>Rob the sky city. Get out before it falls.</p>'+
       (!account?'<input id="name" placeholder="Your name" maxlength="16" aria-label="Your name">':'')+
       '<button class="primary" id="create">Create room</button><div class="row"><input id="code" placeholder="Code" maxlength="4" aria-label="Room code"><button id="join">Join</button></div>';
     $('code').value=code;$('create').onclick=()=>entry('create');$('join').onclick=()=>entry('join',$('code').value.trim());
@@ -176,7 +177,7 @@ function render(){
   if(phase==='lobby'){
     const bots=people.some(q=>q.bot);
     $('panel').innerHTML='<div class="party"><small>Raid party · '+people.length+'/12</small><button id="serverStatus" aria-live="polite"></button></div><div class="row"><button id="roomCode" title="Copy room code"></button><button id="invite">Invite</button></div>'+
-      (host?'<div class="row"><button id="add">+ Bot</button><button id="remove">− Bot</button></div><button id="mode"></button><p id="desc"></p><button class="primary" id="start">Start run</button>':'<p>Waiting for the host to start the run.</p>');
+      (host?'<div class="row"><button id="add">+ Bot</button><button id="remove">− Bot</button>'+(bots?'<button id="bots">'+(easy?'Easy':'Sharp')+' bots</button>':'')+'</div><button id="mode"></button><p id="desc"></p><button class="primary" id="start">Start run</button>':'<p>Waiting for the host to start the run.</p>');
     lobbyStatus($('serverStatus'));
     setText('roomCode',room.code);
     $('roomCode').onclick=async()=>{try{await navigator.clipboard.writeText(room.code);tell('Room code copied')}catch{tell(room.code)}};
@@ -191,48 +192,102 @@ function render(){
       const even=people.length%2===0;
       $('mode').disabled=!even;
       setText('mode',team?'Teams · Jade vs Coral ⇄':people.length===1?'Solo run':'Free-for-all'+(even?' · Switch to teams':''));
-      setText('desc',team?'Jade: '+people.filter((_,i)=>i%2===0).map(p=>p.name).join(', ')+' · Coral: '+people.filter((_,i)=>i%2).map(p=>p.name).join(', '):even?'Highest score wins. Tap above to switch to teams.':people.length===1?'Bank 400 gold to win. Add a player to unlock teams.':'Teams unlock with an even player count.');
+      setText('desc',team?'Jade: '+people.filter((_,i)=>i%2===0).map(p=>p.name).join(', ')+' · Coral: '+people.filter((_,i)=>i%2).map(p=>p.name).join(', '):even?'Highest score wins. Tap above to switch to teams.':people.length===1?'Earn up to three stars against the Guardian.':'Teams unlock with an even player count.');
       $('mode').onclick=()=>{team=!team;render()};
-      $('start').onclick=()=>{tone(350);action('start',{team})};
+      $('start').onclick=()=>{effects.play.click();action('start',{team,easy})};
+      if($('bots'))$('bots').onclick=()=>{easy=!easy;render()};
     }
   }else if(phase==='results'){
-    $('panel').innerHTML='<small>Run complete</small><h2 id="winner"></h2><div id="scores"></div>';
+    $('panel').innerHTML='<small>Run complete</small><h2 id="winner"></h2><div id="scores"></div><div id="awards"></div>';
     const totals=new Map();
     for(const q of people){
       const name=room.team?['Jade','Coral'][q.side]:q.name;
       totals.set(name,(totals.get(name)||0)+q.score);
     }
-    const scores=[...totals].sort((a,b)=>b[1]-a[1]);
-    setText('winner',people.length===1?(p.score>=400?'Vault mastered':'Try for 400 gold'):scores[0][1]===scores[1][1]?'Draw':scores[0][0]+' wins!');
-    scores.forEach(([n,v])=>{const el=document.createElement('p');el.textContent=n+' · '+v+' gold';$('scores').append(el)});
+    const scores=[...totals].sort((a,b)=>b[1]-a[1]),top=Math.max(1,scores[0][1]);
+    const stars=STARS.filter(n=>p.score>=n).length;
+    setText('winner',people.length===1?'★'.repeat(stars)+'☆'.repeat(3-stars)+(stars===3?' Master thief':stars?' Clean getaway':' Try again'):scores[0][1]===scores[1]?.[1]?'Draw':scores[0][0]+' wins!');
+    if(people.length===1&&stars<3)scores.push(['Next star',STARS[stars]]);
+    scores.forEach(([n,v],i)=>{
+      const el=document.createElement('p');el.style.setProperty('--w',Math.min(100,v/top*100)+'%');
+      el.innerHTML='<b></b><span></span>';el.firstChild.textContent=(people.length>1?i+1+'. ':'')+n;el.lastChild.textContent=v+' gold';$('scores').append(el);
+    });
+    const award=(title,pick,unit)=>{
+      const best=[...people].sort((a,b)=>pick(b)-pick(a))[0];
+      if(!pick(best))return;
+      const el=document.createElement('p');el.innerHTML='<small></small><b></b>';el.firstChild.textContent=title;el.lastChild.textContent=best.name+' · '+pick(best)+unit;$('awards').append(el);
+    };
+    award('Biggest haul',q=>q.st?.best||0,' gold');award('Best shover',q=>q.st?.shoves||0,'');award('Most falls',q=>q.st?.falls||0,'');
     if(host){const b=document.createElement('button');b.className='primary';b.textContent='Back to lobby';b.onclick=()=>action('reset');$('panel').append(b)}
   }
 }
+const label=(id,name,words)=>{
+  const el=$(id),key=name+words;
+  if(el.dataset.face===key)return;
+  el.dataset.face=key;el.innerHTML=icon(name)+'<span></span>';el.lastChild.textContent=words;
+};
 function hud(){
   if(room?.phase!=='run')return;
-  const current=scene(now());
-  const p=current.players.find(q=>q.id===room.meId),left=Math.max(0,Math.ceil((room.end-now())/1000)),wait=Math.ceil((room.start-now())/1000);
-  radar($('radar'),current,now(),view.yaw);
-  const score=i=>room.players.filter(q=>q.side===i).reduce((n,q)=>n+q.score,0);
-  const text=wait>0?'5:00':Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
-  const board=room.team?'<strong>Jade '+score(0)+'</strong> Coral '+score(1):'Bank '+p.score+(room.players.length===1?'/400':'');
-  const stats=text+'<b>Bag '+p.bag+'</b>'+board+(p.out?' · Escaped':'');
+  const at=now(),current=scene(at);
+  if(current.phase!=='run')return;
+  const p=current.players.find(q=>q.id===room.meId),left=Math.max(0,Math.ceil((room.end-at)/1000)),wait=Math.ceil((room.start-at)/1000);
+  const w=current.world,g=w?.guard,act=vaultMap.act(room.end-at),docked=room.end-at<vaultMap.DOCK;
+  radar($('radar'),current,at,view.yaw);
+  effects.run(current,at,view,tell);
+  const score=i=>current.players.filter(q=>q.side===i).reduce((n,q)=>n+q.score,0);
+  const time=wait>0?'4:00':Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
+  const rank=1+current.players.filter(q=>!q.departed&&q.score>p.score).length;
+  const board=room.team?'<strong>Jade '+score(0)+'</strong> Coral '+score(1):'<span>Bank '+p.score+(room.players.length>1?' · '+(['1st','2nd','3rd'][rank-1]||rank+'th'):'')+'</span>';
+  const stats='<i class="'+(act===2?'late':'')+'">'+time+'</i><b>Bag '+vaultSimulation.haul(p)+'</b>'+board;
   if($('stats').innerHTML!==stats)$('stats').innerHTML=stats;
-  const home=Math.hypot(p.x,p.z)<2;
+  const aboard=!!p.aboard,ready=!(p.tossed>at-10000);
+  for(const id of ['radar','compass','stick','views','jump'])$(id).hidden=aboard;
+  if(aboard){
+    $('grab').hidden=false;$('grab').disabled=$('punch').disabled=!ready;
+    label('grab','coins','Gift');label('punch','banana','Banana');
+    setText('hint',ready?'Send coins to the runner in last place, or a banana to the leader':'Ready again in '+Math.ceil((10000-(at-p.tossed))/1000)+'s');
+    return;
+  }
+  const home=Math.hypot(p.x,p.z)<2,air=p.y>.35&&!p.hang;
   const shrine=vaultMap.shrines.findIndex(s=>vaultMap.distance(s,p)<1.44&&p.y>=.85);
   const alone=room.players.filter(q=>!q.departed&&!q.out).length===1;
   const c=current.chests.find(c=>c.ids.includes(p.id)),near=current.chests.find(c=>!c.wait&&vaultMap.distance(c,p)<1.85);
-  const target=vaultMap.bankTarget(p);
+  const friend=current.players.find(q=>q!==p&&q.hang&&vaultMap.distance(p,q)<2.4);
+  const loaded=vaultSimulation.haul(p)>0,ship=w&&act===2,berth=ship?vaultMap.docks[w.dock]:null;
+  const target=ship?vaultMap.toward(p,berth):vaultMap.bankTarget(p);
+  setText('goal',ship?'Airship':'Bank');
   $('compass').lastChild.style.transform='rotate('+(Math.atan2(target.z-p.z,target.x-p.x)-view.yaw)+'rad)';
-  $('exit').hidden=!home||wait>0;
-  $('grab').hidden=!c&&!near&&shrine<0;
-  $('grab').disabled=!c&&shrine>=0&&current.flare[shrine]>now()-7500;
-  setText('grab',c?'Drop':shrine>=0?'Trap':alone?'Open':'Lift');
-  $('punch').disabled=p.swing>now()-800;
-  const prize=vaultMap.jackpot(room.start,now());
-  const crown=current.loot.find(g=>g.garden===prize);
-  const objective=crown?.wait?'Crown taken · Collect gems':'Crown +150 · Moves in '+Math.ceil((30000-(now()-room.start)%30000)/1000)+'s';
-  setText('hint',wait>0?'Drag to look around · '+wait:c?c.ids.length===1?'Waiting for a partner':'Walk together to the bank':shrine>=0?'Trigger the trap at the bridge':near?(alone?'Open the chest for 60 gold':'Two players can lift a chest'):home?'Escape now for +40 or keep raiding':p.boost>now()?'Speed boost!':left<=60?'Bridges breaking · Jump the gaps!':p.bag?'Follow the arrow to bank your bag':objective);
+  $('grab').hidden=!c&&!near&&shrine<0&&!p.item&&!friend;
+  $('grab').disabled=!friend&&!c&&shrine>=0&&current.flare[shrine]>at-7500;
+  if(friend)label('grab','hand','Pull up');
+  else if(shrine>=0&&!c)label('grab','hand','Trap');
+  else if(c||near)label('grab','hand',c?'Drop':alone?'Open':'Lift');
+  else if(p.item)label('grab',p.item,'Use');
+  label('jump',air&&!p.dashed?'dash':'jump',p.hang?'Climb':air&&!p.dashed?'Dash':'Jump');
+  label('punch',p.crown?'throw':'punch',p.crown?'Throw':'Punch');
+  $('punch').disabled=p.swing>at-800;
+  $('punch').classList.toggle('ready',p.charge>at-3000&&at-p.charge>=450&&!p.crown);
+  const prize=vaultMap.jackpot(room.start,at),crown=current.loot.find(q=>q.garden===prize&&prize>=0),worn=current.players.find(q=>q.crown&&q!==p);
+  const garden=vaultMap.gardenAt(p),trick=garden<0?-1:vaultMap.kind(current.tricks,garden);
+  setText('hint',wait>0?'Drag to look around · '+wait:
+    p.hang?'Hanging on! Tap Jump to climb':
+    p.pour?'Banking… hold your ground':
+    p.stun>at?'':
+    c?c.ids.length===1?'Waiting for a partner':'Walk together to the bank':
+    docked?'Board the airship: bank everything +100':
+    ship?'Follow the arrow to the airship berth':
+    g?.mode==='wind'&&vaultMap.distance(g,p)<4?'Jump the slam!':
+    g?.mode==='rest'&&vaultMap.distance(g,p)<4?'Hold Punch, then release to smash it':
+    p.crown?'Bank the crown, or throw it to a friend':
+    vaultSimulation.haul(p)>=200?'Full sack! Bank now for ×1.5':
+    loaded&&home?'Stand still on the vault to bank':
+    shrine>=0?'Trigger the vent at the bridge':
+    near?(alone?'Open the chest for 60 gold':'Two players can lift a chest'):
+    trick===3?'Glowing tiles are about to drop':
+    worn?worn.name+' has the crown · Take it!':
+    loaded?vaultSimulation.haul(p)<100?'100 in the sack banks ×1.25':'Bank for ×1.25, or push to 200 for ×1.5':
+    act===1?'Smash the Guardian three times for +300':
+    crown?.wait?'Crown taken · Collect gems':'Crown +150 on your map · Moves in '+Math.ceil((30000-(at-room.start)%30000)/1000)+'s');
 }
 function wake(){if(!stream.active()&&!flight&&seat)schedule(0)}
 function move(x,z){
@@ -255,7 +310,7 @@ function move(x,z){
   $('stick').firstChild.style.transform='translate('+axisX*62+'%,'+axisZ*62+'%)';
 }
 let steering;
-function reset(){drag=null;steering=undefined;keys.clear();move(0,0)}
+function reset(){drag=null;held=0;view.back=false;steering=undefined;keys.clear();move(0,0)}
 // Keep camera, stick and action touches independent, even across control boundaries.
 const look=$('look');
 look.onpointerdown=e=>{
@@ -265,7 +320,7 @@ look.onpointerdown=e=>{
 };
 look.onpointermove=e=>{
   if(e.pointerId!==drag?.id)return;
-  const scale=Math.PI/Math.max(300,innerWidth*.53);
+  const scale=Math.PI/Math.max(300,innerWidth*.53)*options.look/100;
   view.yaw+=(e.clientX-drag.x)*scale;
   view.pitch=Math.max(-1.12,Math.min(.68,view.pitch-(e.clientY-drag.y)*scale*.72));
   drag.x=e.clientX;drag.y=e.clientY;
@@ -288,22 +343,35 @@ stick.onpointerup=stick.onpointercancel=stick.onlostpointercapture=e=>{
   if(e.pointerId===steering){steering=undefined;move(0,0);wake()}
 };
 function use(op){
-  if(room?.phase!=='run'||innerHeight>=innerWidth||own().out||now()<room.start||$(op).disabled||$(op).hidden)return;
-  if(op==='exit'&&!confirm('Escape for +40 gold and watch the rest of this run?'))return;
+  const button=$({charge:'punch',smash:'punch'}[op]||op);
+  if(room?.phase!=='run'||innerHeight>=innerWidth||own().out&&!own().aboard||now()<room.start||button.hidden||button.disabled&&op!=='smash')return;
   if(actions.length>=16)return tell('Waiting for the connection…');
   input.op=op;input.seq=++seq;
   actions.push({op,seq,at:now()});
-  tone(op==='punch'?95:320);wake();
+  if(op==='jump')effects.play.jump();
+  wake();
 }
-for(const op of ['jump','grab','punch']){
+// Tap to punch. Hold for a moment, then let go to smash.
+let held=0;
+function pull(){if(held||$('punch').disabled)return;held=Date.now();if(own()?.aboard)return;use('charge')}
+function release(){if(!held)return;const heavy=Date.now()-held>=470&&!own()?.aboard;held=0;use(heavy?'smash':'punch')}
+$('punch').onpointerdown=e=>{if(e.button===0){e.preventDefault();$('punch').setPointerCapture(e.pointerId);pull()}};
+$('punch').onpointerup=$('punch').onpointercancel=release;
+$('punch').onclick=e=>{if(e.detail===0&&!held)use('punch')};
+$('behind').innerHTML=icon('back');
+$('behind').onpointerdown=e=>{e.preventDefault();$('behind').setPointerCapture(e.pointerId);view.back=true};
+$('behind').onpointerup=$('behind').onpointercancel=$('behind').onlostpointercapture=()=>view.back=false;
+$('behind').oncontextmenu=e=>e.preventDefault();
+for(const op of ['jump','grab']){
   // A secondary touch often never generates a click while the stick is held.
   $(op).onpointerdown=e=>{if(e.button===0){e.preventDefault();use(op)}};
   $(op).onclick=e=>{if(e.detail===0)use(op)}; // keyboard and assistive activation
 }
-$('exit').onclick=()=>use('exit');
 function keyboard(e){
   if(room?.phase!=='run'||innerHeight>=innerWidth||document.querySelector('dialog[open]'))return;
-  const key=e.key.toLowerCase(),op={' ':'jump',e:'grab',f:'punch'}[key];
+  const key=e.key.toLowerCase(),op={' ':'jump',e:'grab'}[key];
+  if(key==='f'){e.preventDefault();if(!e.repeat)e.type==='keydown'?pull():release();return}
+  if(key==='q'){view.back=e.type==='keydown';return}
   if(key==='v'&&e.type==='keydown'&&!e.repeat&&!own().out){$('cameraMode').click();return}
   if(op){e.preventDefault();if(e.type==='keydown'&&!e.repeat)use(op);return}
   if(!['a','s','d','w','arrowleft','arrowright','arrowup','arrowdown'].includes(key))return;
@@ -316,7 +384,20 @@ function keyboard(e){
 addEventListener('keydown',keyboard);addEventListener('keyup',keyboard);addEventListener('blur',reset);
 addEventListener('resize',()=>{if(innerHeight>=innerWidth)reset()});
 $('help').onclick=()=>{reset();$('rules').showModal()};
-$('leave').onclick=()=>{if(confirm('Leave Vault Rush?'))action('leave')};
+$('leave').onclick=()=>ask('Leave Vault Rush?',room?.phase==='run'?'Your seat and any gold in your sack will be lost.':'You can come back with the room code.','Leave',()=>action('leave'));
+const store=()=>{try{localStorage.setItem('vr-options',JSON.stringify(options))}catch{}};
+$('settings').onclick=()=>{
+  reset();
+  const prefs=window.GameAudio?.prefs?.()||{sfx:true,music:true};
+  $('optMotion').checked=!options.gentle;$('optBuzz').checked=options.buzz;$('optLook').value=options.look;
+  $('optSound').checked=prefs.sfx;$('optMusic').checked=prefs.music;$('options').showModal();
+};
+$('optMotion').onchange=e=>{options.gentle=view.gentle=!e.target.checked;store()};
+$('optBuzz').onchange=e=>{options.buzz=e.target.checked;store()};
+$('optLook').oninput=e=>{options.look=Number(e.target.value);store()};
+$('optSound').onchange=e=>window.GameAudio?.setSfx(e.target.checked);
+$('optMusic').onchange=e=>window.GameAudio?.setMusic(e.target.checked);
+addEventListener('pointerdown',effects.wake,{passive:true});addEventListener('keydown',effects.wake);
 $('app').rotationLook=()=>own()||preview;
 function setupVoice(){
   const send=data=>api('voice',data);
@@ -354,8 +435,8 @@ function init(){
   if(seat)poll();
   else if(code)Platform.joinAccepted((room,locked,nick)=>action('join',{code:room,name:nick}));
   else if(!seat)render();
-  setInterval(hud,100);setInterval(proximity,180);
-  try{world($('sky'),$('labels'),()=>{const at=now();return {room:scene(at),preview,now:at,view}})}
-  catch{tell('Enable WebGL to play Vault Rush.')}
+  setInterval(hud,50);setInterval(proximity,180);
+  try{world($('sky'),$('labels'),()=>{const at=now();return {room:scene(at),preview,now:at,view}},effects.feel)}
+  catch(e){console.error(e);tell('Enable WebGL to play Vault Rush.')}
 }
 init();

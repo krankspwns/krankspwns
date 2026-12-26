@@ -11,7 +11,7 @@ const view=(room,id)=>({
   code:room.code,version:room.version,phase:room.phase,team:room.team,meId:id,hostId:room.hostId,
   players:room.players.map(({tkh,...p})=>p),start:room.start,tick:room.tick,end:room.end,now:Date.now(),
   retryLive:room.phase==='run'&&room.retryAt<=Date.now()||undefined,
-  loot:room.loot,chests:room.chests,flare:room.flare
+  loot:room.loot,chests:room.chests,flare:room.flare,world:room.world,tricks:room.tricks,easy:room.easy
 });
 // Claim a room-wide check without holding up the movement requests.
 // After the probe, promote only the latest committed state of this same run.
@@ -69,11 +69,11 @@ async function run(body,uid){
   const now=Date.now();
   if(action==='state'){
     if(r.phase==='run'){
-      const humans=r.players.filter(p=>!p.bot&&!p.departed&&!p.out);
+      const humans=r.players.filter(p=>!p.bot&&!p.departed&&(!p.out||p.aboard));
       const solo=humans[0]===me&&r.players.every(p=>p===me||p.bot);
       const input=body.input;
       let command;
-      if(input&&body.start===r.start&&!me.out){
+      if(input&&body.start===r.start&&(!me.out||me.aboard)){
         command=parseInput(input,now);
       }
       if(r.realtime){

@@ -3,6 +3,7 @@ const http=require('node:http');
 const crypto=require('node:crypto');
 const {WebSocketServer}=require('ws');
 const {advance,drop}=require('../../public/vault/simulation');
+const {VERSION}=require('../../public/vault/map');
 const parseInput=require('../../lib/vault-input');
 
 // Public verification key for this Render service only. Keep forks independent.
@@ -38,7 +39,7 @@ function createServer({secret,origins,maxRooms=12,publicKey}){
         used.set(prefix,Number(time)+30000);
       }
       const {snapshot:s,command,protocol,probe}=JSON.parse(raw);
-      if(probe===true&&protocol===1)return reply(200,{authenticated:true,protocol,map:2});
+      if(probe===true&&protocol===1)return reply(200,{authenticated:true,protocol,map:VERSION});
       if(protocol!==1||s.phase!=='run'||!s.players.some(p=>p.id===s.meId&&!p.bot&&!p.departed))return reply(409);
       const key=s.code+'/'+s.start,now=Date.now();
       let game=rooms.get(key);
@@ -64,7 +65,7 @@ function createServer({secret,origins,maxRooms=12,publicKey}){
       // One short-lived, single-use login. No tokens in URLs or logs.
       const ticket=crypto.randomBytes(32).toString('base64url');
       tickets.set(ticket,{key,id:s.meId,until:now+12000});
-      return reply(200,{state:r,ticket,map:2});
+      return reply(200,{state:r,ticket,map:VERSION});
     }catch{return reply(400)}
   });
   server.on('upgrade',(req,socket,head)=>{
@@ -117,7 +118,7 @@ function createServer({secret,origins,maxRooms=12,publicKey}){
       if(now-game.sent<49||!game.peers.size)continue;
       game.sent=now;
       const payload=JSON.stringify({tick:r.tick,start:r.start,players:r.players,chests:r.chests,
-        loot:r.loot,flare:r.flare,done:r.phase==='results'});
+        loot:r.loot,flare:r.flare,world:r.world,done:r.phase==='results'});
       for(const c of game.peers.values())if(c.readyState===1&&c.bufferedAmount<32768)c.send(payload);
     }
   },20);

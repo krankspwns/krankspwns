@@ -1,6 +1,18 @@
 # Vault Rush: make it a heist you feel (proposal, version 3)
 
-Status: **proposal only**. Written against the first-person version (`90db8c3`).
+Status: **built** (26 December 2026), all four steps, plus a new look for the world. It has been tested by
+bots and browser tests, not yet by a room of real people.
+
+What changed from the plan while building:
+- The look: a bright floating sky city with textured stone, painted panels, grass, trees, soft shadows, a cloud sea and
+  light that turns from afternoon to a burning dusk across the three acts. All art is original and made by
+  `tools/vault-textures.py` and `public/vault/scenery.js`. Phones with less memory skip shadows and some detail.
+- Bank time is 1.5 seconds, falling costs half the sack, and the match is four minutes, as proposed.
+- The final escape replaces the old "Escape +40" button: board the airship for +100, and +60, +30 more for second and third
+  (+100 more for first).
+- A smash needs Punch held for about half a second. Three smashes daze the Guardian and drop the 300 gold Royal Crown.
+- Hosts can pick Easy or Sharp bots.
+- Rule changes must bump `VERSION` in `public/vault/map.js`. A live server on an older version is skipped until it redeploys.
 
 **The idea in one line:** you are inside a floating vault, your arms are full of gold, and you can hear someone running behind you.
 

@@ -1,35 +1,48 @@
 // North is always screen-up. The white marker turns with the camera.
-const {gardens,routes,islands,jackpot}=vaultMap;
+const {gardens,routes,islands,jackpot,point,gap,kind,gardenSize,docks,act}=vaultMap;
+const hues=['#5da24a','#d76f9a','#5fb8dc','#e58a3a'];
 export function radar(canvas,r,now,yaw){
-  const ctx=canvas.getContext('2d');
+  const ctx=canvas.getContext('2d'),left=r.end-now;
   ctx.setTransform(4,0,0,4,108,108);
   ctx.clearRect(-27,-27,54,54);
-  function dot(p,size,color){
+  ctx.lineCap='round';ctx.lineJoin='round';
+  function dot(p,size,color,edge){
     ctx.beginPath();ctx.arc(p.x,p.z,size,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();
+    if(edge){ctx.strokeStyle=edge;ctx.lineWidth=.55;ctx.stroke()}
   }
-  ctx.beginPath();
-  for(const a of islands){ctx.moveTo(0,0);ctx.lineTo(a.x,a.z)}
-  for(const b of routes){ctx.moveTo(b.a.x,b.a.z);ctx.lineTo(b.end.x,b.end.z)}
-  ctx.lineWidth=2.3;ctx.strokeStyle='#ada3be';ctx.stroke();
-  for(const a of islands)dot(a,4,'#817fa4');
-  gardens.forEach((g,i)=>dot(g,7.5,['#26796e','#a44e76','#427eb2','#a06432'][i]));
-  dot(vaultMap.origin,4.4,'#2ac2b1');
-  dot(vaultMap.origin,2,'#d0ffef');
+  function line(a,b,width,color){ctx.beginPath();ctx.moveTo(a.x,a.z);ctx.lineTo(b.x,b.z);ctx.lineWidth=width;ctx.strokeStyle=color;ctx.stroke()}
+  for(const b of routes)line(b.a,b.end,3.4,'#e9edf3');
+  for(let i=0;i<4;i++){
+    if(gap(i,left)){line(point(i,3),point(i,4.4),2.8,'#ff7a5c');line(point(i,7.6),point(i,9),2.8,'#ff7a5c')}
+    else line(point(i,3),point(i,9),2.8,'#d8a878');
+  }
+  for(const a of islands)dot(a,4,'#8fae6a','#ffffffb0');
+  const size=gardenSize(left);
+  gardens.forEach((g,i)=>dot(g,size,hues[kind(r.tricks,i)],'#ffffffc8'));
+  dot(vaultMap.origin,4.4,'#2c3a55','#ffd277');dot(vaultMap.origin,1.9,'#6ff0ff');
+  const crown=(p,k=1)=>{
+    ctx.save();ctx.translate(p.x,p.z);ctx.scale(k,k);ctx.beginPath();ctx.moveTo(-3.6,-2);ctx.lineTo(-1.8,0);ctx.lineTo(0,-3);ctx.lineTo(1.8,0);
+    ctx.lineTo(3.6,-2);ctx.lineTo(2.8,2.2);ctx.lineTo(-2.8,2.2);ctx.closePath();ctx.fillStyle='#ffd84a';ctx.strokeStyle='#5b3205';ctx.lineWidth=.8;ctx.stroke();ctx.fill();ctx.restore();
+  };
   const active=jackpot(r.start,now);
-  if(r.loot.some(g=>g.garden===active&&!g.wait)){
-    const g=gardens[active];
-    ctx.save();ctx.translate(g.x,g.z);ctx.fillStyle='#ffea75';
-    ctx.beginPath();ctx.moveTo(-4,-2);ctx.lineTo(-2,0);ctx.lineTo(0,-3);ctx.lineTo(2,0);
-    ctx.lineTo(4,-2);ctx.lineTo(3,2.4);ctx.lineTo(-3,2.4);ctx.fill();ctx.restore();
+  for(const g of r.loot)if(!g.wait&&(g.crown||g.garden!==undefined&&g.garden===active))crown(g,g.royal?1.25:1);
+  if(r.world&&act(left)===2){
+    const d=docks[r.world.dock],k=1+.18*Math.sin(now/180);
+    ctx.beginPath();ctx.ellipse(d.x,d.z,3.5*k,2*k,0,0,Math.PI*2);ctx.fillStyle='#fff6e0';ctx.fill();ctx.lineWidth=.9;ctx.strokeStyle='#d4483b';ctx.stroke();
   }
   const me=r.players.find(p=>p.id===r.meId);
-  for(const p of r.players)if(!p.out&&!p.departed&&p!==me){
-    dot(p,1.65,'#1b1035');dot(p,1.15,r.team&&me.side===p.side?'#69ffda':'#ff7874');
+  for(const p of r.players)if(!p.out&&!p.departed&&p!==me&&!vaultSimulation.falling(p,now)){
+    dot(p,1.35,r.team&&me.side===p.side?'#35e8c0':'#ff4f4a','#1b1035');if(p.crown)crown({x:p.x,z:p.z-2.6},.62);
+  }
+  const g=r.world?.guard;
+  if(g){
+    ctx.save();ctx.translate(g.x,g.z);ctx.rotate(Math.PI/4);ctx.fillStyle=g.mode==='daze'?'#8b93a5':'#ff2f2f';ctx.strokeStyle='#fff';ctx.lineWidth=.8;
+    ctx.beginPath();ctx.rect(-1.9,-1.9,3.8,3.8);ctx.fill();ctx.stroke();ctx.restore();
   }
   if(!me.out){
     ctx.save();ctx.translate(me.x,me.z);ctx.rotate(yaw);
     ctx.beginPath();ctx.moveTo(0,-3.6);ctx.lineTo(2.55,2.35);ctx.lineTo(0,1.25);ctx.lineTo(-2.55,2.35);ctx.closePath();
-    ctx.strokeStyle='#12102b';ctx.lineWidth=1.4;ctx.lineJoin='round';ctx.stroke();
+    ctx.strokeStyle='#12102b';ctx.lineWidth=1.4;ctx.stroke();
     ctx.fillStyle='white';ctx.fill();ctx.restore();
   }
 }

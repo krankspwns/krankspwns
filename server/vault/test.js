@@ -69,16 +69,22 @@ async function main(signed){
     do{snap=await read(two);updates++}while(snap.tick<start+400&&updates<20);
     assert.ok(updates>=3&&snap.players[0].z<1.5&&snap.players[0].y>0);
     assert.ok(!snap.players[0].tkh&&!snap.acct);
-    one.send(JSON.stringify({start,input:{x:0,z:0,seq:2,op:'exit'}}));
-    two.send(JSON.stringify({start,input:{x:0,z:1,seq:3,op:''}}));
-    do{snap=await read(two)}while(snap.tick<start+900);
-    assert.ok(snap.players[0].out);
-    two.send(JSON.stringify({start,input:{x:0,z:0,seq:4,op:'exit'}}));
-    do{snap=await read(two)}while(!snap.done&&snap.tick<start+1600);
-    assert.ok(snap.done);
-    const final=await post(seat(a));
-    assert.equal(final.phase,'results');
-    assert.ok(final.players.every(p=>p.score===40));
+    assert.ok(snap.world&&snap.world.crates.length===4);
+    // Move the shared clock to the last bell without waiting four minutes.
+    const clock=Date.now;
+    let jump=0;
+    Date.now=()=>clock()+jump;
+    try{
+      let final;
+      for(let i=0;i<20&&final?.phase!=='results';i++){
+        jump+=15000;
+        await new Promise(resolve=>setTimeout(resolve,45));
+        final=await post(seat(a));
+      }
+      assert.equal(final.phase,'results');
+      assert.ok(final.players.every(p=>p.bag===0));
+      for(const c of [one,two])c.terminate();
+    }finally{Date.now=clock}
     await post({...seat(a),action:'reset'});
     const cold=await post({...seat(a),action:'start'});
     if(signed)delete process.env.VAULT_SIGNING_KEY;

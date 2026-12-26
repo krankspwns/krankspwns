@@ -1,236 +1,86 @@
 import * as T from '/vendor/three-0.170.0.module.min.js';
 import {character} from '/avatars3d/studio.js';
 import {resolution,limited} from '/last-train-resolution.js';
+import {scenery} from './scenery.js';
+import {props} from './props.js';
 
-const {gardens,gardenRadius,routes,jackpot,islands,shrines,point,floor,trap,gap}=vaultMap;
-const gold=0xffbf55,limestone=0x82739d,dark=0x24204a,blue=0x385690,ice=0x62ffef;
-const glow=c=>new T.MeshBasicMaterial({color:c});
-export function world(canvas,layer,read){
-  const scene=new T.Scene(), camera=new T.PerspectiveCamera(42,1,.1,130);
-  // A world-space horizon stays level as the player turns or looks up.
-  const sky=new T.Mesh(new T.SphereGeometry(100,32,16),new T.ShaderMaterial({
-    side:T.BackSide,depthWrite:false,
-    vertexShader:`varying vec3 ray;
-      void main(){ray=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader:`varying vec3 ray;
-      void main(){
-        vec3 d=normalize(ray);
-        vec3 sky=mix(vec3(1.,.61,.38),vec3(.47,.23,.65),smoothstep(-.08,.27,d.y));
-        sky=mix(sky,vec3(.075,.06,.30),smoothstep(.2,.72,d.y));
-        sky=mix(sky,vec3(.19,.13,.46),smoothstep(.06,.68,-d.y));
-        float sun=distance(d,normalize(vec3(.66,.19,-1.)));
-        sky+=vec3(.88,.44,.16)*exp(-sun*6.);
-        sky=mix(sky,vec3(1.,.96,.76),1.-smoothstep(.082,.086,sun));
-        gl_FragColor=vec4(sky,1.);
-      }`
-  }));
-  scene.add(sky,camera);
-  const renderer=new T.WebGLRenderer({canvas,antialias:!limited,alpha:true});
+const {gardens,jackpot,shrines,point,floor,trap,gap,mushrooms,crates,docks,TRICKS}=vaultMap;
+const {haul}=vaultSimulation;
+const ice=0x62ffef;
+const glow=c=>new T.MeshBasicMaterial({color:c,toneMapped:false});
+export const TUMBLE=vaultSimulation.TUMBLE;
+export function world(canvas,layer,read,feel){
+  const scene=new T.Scene(),camera=new T.PerspectiveCamera(42,1,.08,260);
+  scene.add(camera);
+  const renderer=new T.WebGLRenderer({canvas,antialias:!limited,powerPreference:'high-performance'});
+  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.02;
+  renderer.shadowMap.enabled=!limited;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;
   const quality=resolution();
-  scene.fog=new T.FogExp2(0x9996e4,.024);
-  scene.add(new T.HemisphereLight(0xfffaff,0xffc1de,1.68));
-  const sun=new T.DirectionalLight(0xffebbd,2.35);
-  sun.position.set(-5,10,4);scene.add(sun);
-  const rim=new T.DirectionalLight(0x7dfdff,2.6);
-  rim.position.set(1,3,-6);scene.add(rim);
-  const box=new T.BoxGeometry(),round=new T.CylinderGeometry(1,1,1,32),rock=new T.DodecahedronGeometry(1);
-  const diamond=new T.OctahedronGeometry(),taper=new T.CylinderGeometry(.95,.48,1,12);
-  const mats=new Map(),batches=new Map(),planks=[],traps=[],chests=[],gems=[],actors=new Map();
-  function mat(c){
-    if(c.isMaterial)return c;
-    if(!mats.has(c))mats.set(c,new T.MeshStandardMaterial({color:c,roughness:.55,metalness:c===gold?.44:.12,flatShading:true}));
-    return mats.get(c);
+  const kit=scenery(scene,renderer,limited),make=props(scene,kit,limited);
+  const planks=[],traps=[],chests=[],actors=new Map(),peels=[],throws=[];
+  const box=make.box,diamond=new T.OctahedronGeometry();
+  function mesh(g,m,x,y,z,w,h,d,parent=scene){
+    const o=new T.Mesh(g,m);o.scale.set(w,h,d);o.position.set(x,y,z);parent.add(o);return o;
   }
-  function mesh(g,c,x,y,z,w,h,d,parent=scene){
-    const m=new T.Mesh(g,mat(c));m.scale.set(w,h,d);m.position.set(x,y,z);parent.add(m);return m;
-  }
-  // Props have no collision. Hide only pieces crossing the sight line.
-  const props=[],hiddenPose=new T.Matrix4().makeTranslation(0,-200,0);
-  function fixed(g,c,x,y,z,w,h,d,yaw=0,roll=0){
-    const material=mat(c),key=g.uuid+material.uuid;
-    if(!batches.has(key))batches.set(key,{g,material,poses:[]});
-    const pose=new T.Object3D();pose.rotation.set(0,yaw,roll);pose.scale.set(w,h,d);pose.position.set(x,y,z);pose.updateMatrix();
-    const batch=batches.get(key);
-    if(y>.32&&w<1.6&&x*x+z*z<700)props.push({batch,index:batch.poses.length,x,z,radius:Math.max(w,d)*.77+.26,hidden:false});
-    batch.poses.push(pose.matrix);
-  }
-  const halo=glow(ice),light=glow(0xffe596),magenta=glow(0xff7156);
+  const halo=glow(ice),light=glow(0xffe596),magenta=glow(0xff5a3c);
   function band(x,y,z,r,c,w=.04,parent=scene){
-    const m=mesh(new T.RingGeometry(r-w,r,64),c,x,y,z,1,1,1,parent);
+    const m=mesh(new T.RingGeometry(r-w,r,48),c,x,y,z,1,1,1,parent);
     m.rotation.x=-Math.PI/2;return m;
   }
-  const palettes=[
-    [0x197e85,0x22ae91,0x81ed92,0x0c6068],
-    [0x773f86,0xe97395,0xffc3ae,0x973368],
-    [0x3a6daf,0x42bce5,0xacfaff,0x315599],
-    [0x9c573c,0xf78238,0xffde65,0xa34130]
-  ];
-  const pine=new T.ConeGeometry(1,1,7);
-  function grove(x,z,i,k){
-    const [,mid,tip,base]=palettes[i],size=.76+(k%4)*.13;
-    fixed(round,dark,x,.38,z,.17,.92,.17);
-    for(let j=0;j<3;j++){
-      const shape=i===2?diamond:i===3?pine:rock;
-      fixed(shape,[base,mid,tip][j],x+.18*Math.sin(j*4+k),(.86+j*.55)*size,z,
-        (.95-.19*j)*size,(i===3?1.55:i===2?1.05:.66)*size,(.95-.19*j)*size,k,.09);
-    }
-    for(let j=-1;j<2;j++)fixed(diamond,j===0?light:tip,x+j*.34,.24,z+.46,.18,.28+.16*Math.cos(j+k),.18,0,-j*.35);
-  }
-  function island(x,z,r,y=0,surface=blue){
-    fixed(taper,dark,x,y-2,z,r,3.5,r);
-    for(let j=0;j<12;j++){
-      const a=j*Math.PI/6,xx=Math.cos(a),zz=Math.sin(a);
-      fixed(rock,j%2?blue:dark,x+xx*r*.65,y-2.33,z+zz*r*.65,r*.32,1.13+(j%3)*.48,r*.32,a,.16);
-      fixed(diamond,halo,x+xx*r*.95,y-.59,z+zz*r*.95,.11,.31,.11,a);
-    }
-    for(const [dy,s,c] of [[-.41,1,gold],[-.27,1.01,blue],[-.11,1,gold],[-.055,.985,limestone],[-.035,.94,surface]]){
-      fixed(round,c,x,y+dy,z,r*s,dy===-.035?.07:.105,r*s);
-    }
-    band(x,y+.012,z,r*.89,light);
-    band(x,y+.012,z,r*.84,gold,.018);
-    for(let j=0;j<32;j++){
-      const a=j*Math.PI/16;
-      fixed(box,j%4?limestone:gold,x+Math.sin(a)*r*.79,y+.01,z+Math.cos(a)*r*.79,.1,.014,j%4?.15:.42,a);
-    }
-  }
-  island(0,0,4.42,0,0x214776);
-  // Tile the treasury like a compass rose.
-  for(let j=0;j<16;j++){
-    const a=j*Math.PI/8;
-    fixed(diamond,j%2?0x39769c:0x60a0af,Math.sin(a)*2.85,.018,Math.cos(a)*2.85,.32,.018,j%2?.43:.77,a);
-    if(j%4===2){
-      const x=Math.sin(a)*4.16,z=Math.cos(a)*4.16;
-      fixed(round,gold,x,.15,z,.34,.3,.34);
-      fixed(round,dark,x,.52,z,.23,.56,.23);
-      fixed(round,gold,x,.84,z,.32,.1,.32);
-      fixed(diamond,halo,x,1.21,z,.22,.45,.22);
-    }
-  }
   const core=new T.Group();scene.add(core);
-  for(const r of [1.25,1.8,2])band(0,.03,0,r,halo,.055);
-  for(let j=0;j<8;j++){
-    const a=j*Math.PI/4;
-    fixed(diamond,gold,Math.sin(a)*1.1,.035,Math.cos(a)*1.1,.19,.018,.8,a);
-  }
-  const beacon=mesh(diamond,halo,0,2.25,0,.34,.59,.34,core);
-  mesh(round,new T.MeshBasicMaterial({color:ice,transparent:true,opacity:.09,depthWrite:false}),0,2.4,0,1.29,4.8,1.29,core);
+  const beacon=mesh(diamond,make.std(0x9ff8ff,.05,.1,{emissive:0x2bd8f0,emissiveIntensity:1.3,flatShading:true}),0,6.5,0,.62,1.05,.62,core);
+  make.glow(core,0x6ff0ff,5,0,6.5,0,.65);
+  const column=make.beam(core,0x7df3ff,1.35,6.2,.22);column.rotation.x=Math.PI;
+  // A ring closes in while your gold is being counted.
+  const counter=band(0,.05,0,1.95,glow(0x8dfff0),.12);counter.visible=false;
+  const deck=make.std(0xffffff,.8,0,{map:kit.M.wood.map,normalMap:kit.M.wood.normalMap});
+  const hotMats=[];
   for(let i=0;i<4;i++){
-    const {x,z}=islands[i];island(x,z,4.15,0,palettes[i][0]);
-    for(const sign of [-1,1]){
-      const t=point(i,9.65,sign*3.21);
-      grove(t.x,t.z,i,sign+1);
-    }
-    const s=shrines[i];
-    for(let j=0;j<4;j++)fixed(round,j%2?blue:gold,s.x,.13+.25*j,s.z,1.62-.069*j,.25,1.62-.069*j);
-    band(s.x,1.02,s.z,1.34,light,.08);
-    for(const sign of [-1,1]){
-      const p=point(i,14.95,sign*2.28);
-      for(const [y,w,h,c] of [[.2,.88,.4,dark],[.48,.82,.15,gold],[1.6,.58,2.2,limestone],[2.6,.63,.2,gold],[2.9,.76,.45,blue],[3.18,.8,.1,gold]])
-        fixed(box,c,p.x,y,p.z,w,h,w);
-      fixed(diamond,light,p.x,3.65,p.z,.29,.52,.29);
-      const f=point(i,14.55,sign*2.28);
-      fixed(box,i%2?0xce445d:0x098c9a,f.x,1.86,f.z,.43,1.54,.06,Math.PI*(1-i)/2);
-    }
     for(let j=0;j<13;j++){
       const pos=point(i,3.48+j*.42);
-      const m=mesh(box,j%2?0x87473e:0xb86245,pos.x,-.1,pos.z,.405,.2,3.1);
-      m.rotation.y=i*Math.PI/2;
-      if(j>=4&&j<=8)planks.push({m,i});
-      for(const k of [-1,1]){
-        const p=point(i,3.48+j*.42,k*1.45);
-        if(j<4||j>8){
-          fixed(box,gold,p.x,.03,p.z,.41,.073,.14,i*Math.PI/2);
-          if(j%3===0)fixed(box,dark,p.x,.14,p.z,.2,.4,.2);
-        }
+      planks.push({set:0,x:pos.x,y:-.1,z:pos.z,size:[.39,.2,3.1],yaw:-i*Math.PI/2,i,loose:j>=4&&j<=8});
+      if(j%3===0)for(const k of [-1,1]){
+        const p=point(i,3.48+j*.42,k*1.46);
+        planks.push({set:j%6?1:2,x:p.x,y:.16,z:p.z,size:[.13,.5,.13],yaw:0,i,loose:j>=4&&j<=8});
       }
     }
-    const hot=point(i,8.7);
-    traps.push(band(hot.x,.045,hot.z,1.22,magenta,.135));
+    // A hot vent: glows a warning before the flame.
+    const hot=point(i,8.7),vent=mesh(make.drum(1.2,1.26,.08,32),make.dark,hot.x,.0,hot.z,1,1,1);vent.receiveShadow=true;
+    const mat=glow(0xffc46b);hotMats.push(mat);
+    const o=new T.Group();o.position.set(hot.x,.05,hot.z);scene.add(o);
+    for(const r of [.45,.8,1.14])band(0,0,0,r,mat,.09,o);
+    const flame=make.beam(o,0xff6a2c,1.1,2.4,.8);traps.push({o,mat,flame});
   }
-  for(const [i,g] of gardens.entries()){
-    const {x,z}=g,[surface,mid,tip]=palettes[i];
-    island(x,z,gardenRadius,0,surface);
-    band(x,.025,z,2.08,gold,.23);
-    band(x,.028,z,1.8,light,.055);
-    fixed(round,dark,x,.012,z,1.73,.022,1.73);
-    for(let k=0;k<16;k++){
-      const a=k*Math.PI/8,dx=Math.sin(a),dz=Math.cos(a);
-      fixed(diamond,k%2?tip:mid,x+dx*3,.02,z+dz*3,.37,.02,k%2?.44:.91,a);
-      const xx=x+dx*6.96,zz=z+dz*6.96;
-      if(routes.some(b=>b.end===g&&Math.abs(b.dx*dz-b.dz*dx)<.43&&b.dx*dx+b.dz*dz<0))continue;
-      if(k%3)grove(xx,zz,i,k);
-      else{
-        fixed(rock,dark,xx,.35,zz,.72,.59,.72,a);
-        fixed(diamond,tip,xx,1.25,zz,.51,1.34,.51,a,.21);
-      }
-    }
-  }
-  for(const b of routes){
-    const yaw=b.angle;
-    for(let j=0;j<18;j++){
-      const d=3.4+j*.43,p=b.at(d);
-      fixed(box,j%2?0x49578f:0x58699f,p.x,-.13,p.z,.414,.24,4,yaw);
-      for(const side of [-1,1]){
-        const edge=b.at(d,side*1.92);
-        fixed(box,j%4?gold:light,edge.x,.015,edge.z,.419,.065,.13,yaw);
-        if(j%4===0)fixed(diamond,halo,edge.x,.25,edge.z,.085,.26,.085);
-      }
-    }
-    fixed(box,dark,b.pad.x,.018,b.pad.z,2.62,.04,2.7,yaw);
-    for(const sign of [-1,1])for(const side of [-1,1])for(let k=0;k<2;k++){
-      const p=b.at(6.9+sign*(.34+.51*k),side*.52);
-      fixed(box,halo,p.x,.052,p.z,.16,.035,1.2,yaw-side*sign*.49);
-    }
-  }
-  // Broken towers drifting beyond the playable platforms.
-  for(let i=0;i<37;i++){
-    const a=i*2.4,d=36+i%6*3,x=d*Math.sin(a),z=d*Math.cos(a);
-    const y=-7+(i*13%17)*.57;
-    fixed(taper,dark,x,y-3,z,2,6,2);
-    fixed(round,blue,x,y,z,2,.33,2);
-    for(let j=-1;j<=1;j++)fixed(box,blue,x+j,y+1,z,.6,2+(i+j+4)%5,.7,a);
-    fixed(diamond,light,x,y+4.3,z,.2,.47,.2);
-  }
-  const cloud=new T.MeshLambertMaterial({color:0x9690cb});
-  const puff=new T.SphereGeometry(1,10,7);
-  for(let i=0;i<48;i++){
-    const a=i*2.4,d=10+i%9*3.7;
-    for(let j=0;j<4;j++)fixed(puff,cloud,d*Math.sin(a)+j*1.8,-10-i%5,d*Math.cos(a),2.5,1+(i+j)%3,2.3,a);
-  }
-  for(const b of batches.values()){
-    const inst=new T.InstancedMesh(b.g,b.material,b.poses.length);
-    b.mesh=inst;
-    b.poses.forEach((m,i)=>inst.setMatrixAt(i,m));scene.add(inst);
-  }
-  function chest(){
-    const g=new T.Group();scene.add(g);
-    mesh(box,0xb44227,0,.38,0,1.26,.76,.82,g);
-    mesh(box,gold,0,.67,0,1.34,.11,.88,g);
-    for(const x of [-.51,.51])mesh(box,gold,x,.44,0,.13,.9,.91,g);
-    mesh(box,light,0,.48,.45,.21,.24,.08,g);
-    mesh(box,dark,0,.48,.5,.075,.12,.02,g);return g;
-  }
-  const crown=new T.Group();scene.add(crown);crown.rotation.x=-.78;crown.scale.setScalar(1.26);
-  mesh(round,gold,0,0,0,.58,.26,.58,crown);
-  mesh(round,light,0,-.12,0,.63,.09,.63,crown);
-  for(let i=0;i<6;i++){
-    const a=i*Math.PI/3,x=Math.sin(a)*.5,z=Math.cos(a)*.5;
-    mesh(pine,gold,x,.32,z,.31,.76,.31,crown);
-    mesh(diamond,light,x,.71,z,.095,.13,.095,crown);
-    mesh(diamond,magenta,x*1.2,0,z*1.2,.105,.14,.105,crown);
-  }
+  const decks=[deck,make.dark,make.gold].map((mat,set)=>{
+    const list=planks.filter(p=>p.set===set),m=new T.InstancedMesh(box,mat,list.length);
+    m.castShadow=!limited;m.receiveShadow=true;m.frustumCulled=false;scene.add(m);return {m,list};
+  }),pose=new T.Object3D();
+  let decked='';
+  const jewels=make.gems();
+  const crown=make.crown(),royal=make.crown(true),shaft=make.beam(scene,0xffc95c,.55,16,.5);scene.add(crown,royal);
+  const spare=[];
+  const pods=crates.map(c=>{const o=make.crate();o.position.set(c.x,0,c.z);scene.add(o);return o});
+  const guard=make.guardian(),ship=make.airship();
   const motes=new T.BufferGeometry(),coords=[];
-  for(let i=0;i<650;i++)coords.push(Math.random()*56-28,Math.random()*12-4,Math.random()*56-28);
+  for(let i=0;i<(limited?120:320);i++)coords.push(Math.random()*56-28,Math.random()*9-1,Math.random()*56-28);
   motes.setAttribute('position',new T.Float32BufferAttribute(coords,3));
-  const stars=new T.Points(motes,new T.PointsMaterial({color:0xffe2aa,size:1.65,sizeAttenuation:false}));scene.add(stars);
-  const shadow=new T.MeshBasicMaterial({color:0x11082d,transparent:true,opacity:.48,depthWrite:false});
-  const shadowGeo=new T.CircleGeometry(.55,24);
+  const stars=new T.Points(motes,new T.PointsMaterial({color:0xfff2c8,size:.055,transparent:true,opacity:.75,depthWrite:false}));scene.add(stars);
+  // Wind is easier to read as streaks crossing the garden.
+  const streaks=[];
+  for(let i=0;i<22;i++){const m=mesh(new T.PlaneGeometry(1,.025),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.6,depthWrite:false,side:T.DoubleSide}),0,0,0,1,1,1);m.visible=false;streaks.push(m)}
+  const shadow=new T.MeshBasicMaterial({color:0x141a24,transparent:true,opacity:limited?.42:.22,depthWrite:false});
+  const shadowGeo=new T.CircleGeometry(.5,24);
+  const bubbleGeo=new T.SphereGeometry(1.15,28,20),bubbleMat=new T.MeshStandardMaterial({color:0x8af3ff,roughness:.03,metalness:.1,transparent:true,opacity:.28,depthWrite:false});
   function actor(p){
     const root=new T.Group(),rig=new T.Group();root.add(rig);scene.add(root);
     mesh(shadowGeo,shadow,0,.05,0,1,1,1,root).rotation.x=-Math.PI/2;
     const ring=band(0,.07,0,.71,glow(ice),.075,root);
     const label=document.createElement('span');layer.append(label);
-    const a={root,rig,ring,label,pos:new T.Vector3(),face:0};
+    const bag=make.sack();bag.position.set(0,.78,-.42);rig.add(bag);
+    const hat=make.crown(),bubble=mesh(bubbleGeo,bubbleMat,0,.95,0,1,1,1,root),pillar=make.beam(root,0xffc95c,.4,14,.45);
+    hat.position.y=2.02;hat.scale.setScalar(.72);rig.add(hat);
+    const rope=mesh(make.drum(.025,.025,1,6),make.gold,0,0,0,1,1,1);
+    const a={root,rig,ring,label,bag,hat,bubble,pillar,rope,pos:new T.Vector3(),face:0};
     actors.set(p.id,a);
     character(p.av,p.acc).catch(()=>character('fox')).then(model=>{
       if(!root.parent)return;
@@ -238,49 +88,65 @@ export function world(canvas,layer,read){
       model.scene.scale.setScalar(factor);model.scene.position.y=-bounds.min.y*factor;
       rig.add(model.scene);a.mixer=model.mixer;
       a.arm=model.scene.getObjectByName('Arm_R');
+      model.scene.traverse(m=>{if(m.isMesh)m.castShadow=!limited});
       for(const clip of model.animations)if(['Idle','Walk','Celebrate'].includes(clip.name))a[clip.name]=model.mixer.clipAction(clip).play();
       label.dataset.loaded='yes';
     }).catch(()=>{label.textContent='Model unavailable'});
     return a;
   }
-  // The avatar is hidden at eye level. A short camera-space jab keeps
-  // punch feedback visible without blocking the landing area while running.
-  const fist=new T.Group();camera.add(fist);
-  mesh(rock,blue,0,0,0,.14,.125,.14,fist);
-  mesh(round,gold,0,-.018,.09,.126,.068,.126,fist).rotation.x=Math.PI/2;
-  mesh(rock,dark,0,-.04,.23,.105,.115,.20,fist);
-  for(let k=0;k<4;k++)mesh(rock,gold,(k-1.5)*.059,.042,-.075,.038,.062,.068,fist);
-  mesh(diamond,halo,0,.123,0,.042,.024,.055,fist);
-  const aim=new T.Vector3(),eye=new T.Vector3(),v=new T.Vector3();
+  // First person hands: one paw swings, the other holds the sack.
+  const hands=new T.Group();camera.add(hands);
+  const fur=make.std(0xe39a55,.85),cuff=make.std(0x2f6f8f,.6),pad=make.std(0x5b3a36,.8);
+  function paw(side){
+    const o=new T.Group();hands.add(o);
+    make.add(o,make.drum(.06,.074,.3,14),cuff,0,-.02,.19,1,1,1,Math.PI/2);
+    make.add(o,new T.TorusGeometry(.07,.018,8,20),make.gold,0,-.02,.05);
+    make.add(o,make.ball,fur,0,0,-.03,.088,.075,.1);
+    for(let i=0;i<3;i++)make.add(o,make.ball,fur,(i-1)*.052,.012-.008*Math.abs(i-1),-.115,.033,.032,.045);
+    make.add(o,make.ball,fur,-side*.082,.01,-.05,.028,.03,.045);
+    return o;
+  }
+  const right=paw(1),left0=paw(-1),pouch=make.sack();hands.add(pouch);
+  const ownHat=make.crown();ownHat.scale.setScalar(.34);hands.add(ownHat);
+  const gauntlet=make.glow(right,0xffb14a,.7,0,0,-.08,0);
+  hands.traverse(m=>{m.castShadow=false;m.frustumCulled=false});
+  const furs={panda:0xf4f1ea,cat:0xf0a65b,koala:0xa7afbd,fox:0xe9803a,frog:0x6fbf4b,ninja:0x39404f,ghost:0xeef3ff,wizard:0xf0c39c,bear:0xa06a42,rabbit:0xf5e7e2,pig:0xf4a6b0,tiger:0xf09a3c,lion:0xe5a948,goldlion:0xffc34f,penguin:0x3b4658,chicken:0xfff3d8,cow:0xf3ece4,dog:0xc98d57,dragon:0x4fae7a,dino:0x71b95a,elephant:0x9aa6b8,monkey:0xa36d47,mouse:0xb9b2bd,owl:0x9a7250,robot:0xb7c4d0,unicorn:0xfaf0ff,alien:0x86dd73};
+  const aim=new T.Vector3(),eye=new T.Vector3(),v=new T.Vector3(),focus=new T.Vector3(),q=new T.Vector3();
   const colors=[0x44ffd7,0xff826c,0xffd44c,0x63ccff];
-  let last=0,phase;
+  let last=0,phase,frame=0,bob=0,land=0,wasUp=0,roll=0,shake=0,look=0,gait=0,over=null,fovNow=72;
   const sparks=[];
-  for(let i=0;i<32;i++){
+  for(let i=0;i<(limited?36:72);i++){
     const m=mesh(diamond,light,0,0,0,.1,.15,.1);
     m.visible=false;sparks.push(m);
   }
   let nextSpark=0;
-  function burst(pos,time,material){
-    for(let i=0;i<9;i++){
-      const m=sparks[nextSpark++%sparks.length],a=i*Math.PI*2/9;
+  function burst(pos,time,material,count=9,power=1){
+    for(let i=0;i<count;i++){
+      const m=sparks[nextSpark++%sparks.length],a=i*Math.PI*2/count+Math.random();
       m.visible=true;m.material=material;
-      m.position.copy(pos);m.position.y+=.8;
-      m.userData={time,x:Math.cos(a)*2,z:Math.sin(a)*2,vy:1+Math.random()*3};
+      m.position.copy(pos);m.position.y+=.8;m.scale.set(.07,.11,.07);
+      m.userData={time,x:Math.cos(a)*2*power,z:Math.sin(a)*2*power,vy:(1+Math.random()*3)*power};
     }
+  }
+  function carry(o,amount){
+    // The sack grows quickly at first, then keeps bulging.
+    const s=amount?.13+.05*Math.sqrt(amount/25):0;
+    o.visible=amount>0;if(!s)return s;
+    o.scale.setScalar(s);o.coins.visible=amount>=60;return s;
   }
   function draw(ms){
     requestAnimationFrame(draw);
     if(document.hidden||innerHeight>=innerWidth||ms-last<12)return;
     const {room:r,now,preview,view}=read();
-    const run=r?.phase==='run', people=r?.players||[preview],left=run?r.end-now:300000;
+    const run=r?.phase==='run', people=r?.players||[preview],left=run?r.end-now:vaultMap.LENGTH;
     const w=canvas.clientWidth,h=canvas.clientHeight,dt=Math.min(.06,(ms-last)/1000),t=ms/1000;last=ms;
-    const q=Math.min(1.65,devicePixelRatio,1400/w)*quality(run);
-    if(canvas.width!==Math.floor(w*q)||canvas.height!==Math.floor(h*q))renderer.setSize(w*q,h*q,false);
+    const scale=quality(run),density=Math.min(1.75,devicePixelRatio,1560/w)*scale;
+    if(canvas.width!==Math.floor(w*density)||canvas.height!==Math.floor(h*density))renderer.setSize(w*density,h*density,false);
+    // A phone that is falling behind keeps the look and loses the shadows.
+    if(scale<=.6&&kit.sun.castShadow){kit.sun.castShadow=false;shadow.opacity=.42}
     const player=run&&people.find(p=>p.id===r.meId);
-    const playing=run&&!player.out,first=playing&&!view.chase;
+    const playing=run&&!player.out,first=playing&&!view.chase,falling=playing&&vaultSimulation.falling(player,now);
     camera.aspect=w/h;
-    camera.fov=playing?(first?72:59):42;
-    camera.updateProjectionMatrix();
     const seen=new Set();
     for(const [i,p] of people.entries()){
       if(p.departed)continue;
@@ -291,9 +157,9 @@ export function world(canvas,layer,read){
       const color=run&&p.boost>now?0xfff4a9:run&&r.team?colors[p.side]:own?ice:0xffcc69;
       ring.material.color.setHex(color);
       label.style.setProperty('--tone','#'+color.toString(16).padStart(6,'0'));
-      const text=p.name+(run?(p.out?' ✓':p.bag?' · '+p.bag:''):'');
+      const text=p.name+(run?(p.out?' ✓':haul(p)?' · '+haul(p):''):'');
       if(label.textContent!==text)label.textContent=text;
-      root.visible=!(run&&p.out)&&!(first&&own);
+      root.visible=!(run&&(p.out||vaultSimulation.falling(p,now)))&&!((first||falling)&&own);
       label.hidden=!r||!root.visible||(playing&&own);
       const count=Math.min(4,people.length),lane=Math.floor(i/4);
       const tx=run?p.x:((i%4)-(Math.min(count,people.length-lane*4)-1)/2)*1.69;
@@ -301,7 +167,7 @@ export function world(canvas,layer,read){
       const event=Math.max(p.pick||0,p.hit||0,p.banked||0);
       if(run&&p.boost>now&&p.boost!==a.boost)burst(root.position,t,halo);
       a.boost=p.boost;
-      if(run&&event&&event!==a.event&&now-event<700)burst(root.position,t,p.hit===event?magenta:p.pick===event?light:halo);
+      if(run&&event&&event!==a.event&&now-event<700)burst(root.position,t,p.hit===event?magenta:p.pick===event?light:halo,p.banked===event?24:p.hit===event?16:9,p.banked===event?1.7:1.2);
       a.event=event;
       const dx=p.dx||0,dz=p.dz||0;
       // Render between fixed physics ticks. Retain the visual offset only
@@ -320,7 +186,7 @@ export function world(canvas,layer,read){
         root.position.lerp(v.set(x,0,z),1-Math.exp(-dt*14));
       }
       a.fall=p.fall;a.frameAt=now;
-      const ground=run?Math.max(-.1,floor(p,left)):0;
+      const ground=run?Math.max(-.1,floor(p,left,r.tricks)):0;
       root.position.y=ground;
       const punch=run?p.swing||0:0;
       const jab=Math.max(0,Math.sin(Math.min(1,(now-punch)/390)*Math.PI));
@@ -329,6 +195,14 @@ export function world(canvas,layer,read){
       const dir=run?(moving&&!jab?Math.atan2(dx,dz):p.angle):.28*Math.sin(t*.7+i);
       a.face+=Math.atan2(Math.sin(dir-a.face),Math.cos(dir-a.face))*(1-Math.exp(-dt*19));
       rig.rotation.set(.22*jab-.67*hit,a.face,.38*hit,'YXZ');
+      const slip=run&&p.slip?Math.max(0,1-(now-p.slip)/780):0;
+      if(slip)rig.rotation.x=-1.35*Math.sin(slip*Math.PI);
+      if(run&&p.charge>now-3000)rig.rotation.y+=.45;
+      const load=carry(a.bag,run?p.bag:0);a.bag.position.set(0,.62+load*.5,-.3-load);
+      a.hat.visible=run?!!p.crown:r?.phase==='results'&&p.score>0&&p.score===Math.max(...people.map(q=>q.score));a.hat.rotation.y=t;a.pillar.visible=run&&a.hat.visible&&!own;
+      a.bubble.visible=!!(run&&p.shield>now);
+      a.rope.visible=!!(run&&p.hook&&root.visible);
+      if(a.rope.visible){q.set(p.hook.x,.2,p.hook.z);v.copy(root.position);v.y+=1.2+p.y;a.rope.position.copy(v).lerp(q,.5);a.rope.scale.y=v.distanceTo(q);a.rope.quaternion.setFromUnitVectors(camera.up,q.sub(v).normalize())}
       rig.position.set(Math.sin(a.face)*jab*.4,run?p.y-ground+(p.vy||0)*fraction:0,Math.cos(a.face)*jab*.4);
       if(a.mixer&&root.visible){
         if(a.arm&&a.rest)a.arm.quaternion.copy(a.rest);
@@ -339,98 +213,176 @@ export function world(canvas,layer,read){
         if(a.arm){a.rest ||= new T.Quaternion();a.rest.copy(a.arm.quaternion);a.arm.rotateX(-jab*1.75)}
       }
     }
-    for(const [id,a] of actors)if(!seen.has(id)){scene.remove(a.root);a.label.remove();actors.delete(id)}
+    for(const [id,a] of actors)if(!seen.has(id)){scene.remove(a.root,a.rope);a.label.remove();actors.delete(id)}
     const mine=actors.get(r?.meId);
-    sky.visible=playing;
-    fist.visible=false;
+    hands.visible=false;
+    // Shake and tilt are strong only with full effects on.
+    const strong=!view.gentle;
+    const g=run?r.world?.guard:null;
     if(playing){
       const {x,z}=mine.root.position;
-      const dx=Math.sin(view.yaw),dz=-Math.cos(view.yaw);
-      const height=Math.max(-.65,mine.root.position.y+mine.rig.position.y);
-      if(first){
-        eye.set(x,1.48+height,z);
-        aim.set(x+dx,eye.y+Math.tan(view.pitch),z+dz);
-        const punch=(now-player.swing)/350;
-        if(punch>=0&&punch<1){
-          const reach=Math.sin(Math.PI*Math.sqrt(punch));
-          fist.visible=true;
-          fist.position.set(.39-.26*reach,-.46+.36*reach,-.35-.32*reach);
-          fist.rotation.set(-.3,.36,-.5*reach);
+      const yaw=view.yaw+(view.back?Math.PI:0),dx=Math.sin(yaw),dz=-Math.cos(yaw);
+      const height=Math.max(-.95,mine.root.position.y+mine.rig.position.y);
+      const speed=Math.hypot(player.dx||0,player.dz||0),grounded=height<.03||height===1;
+      if(grounded&&speed>.6&&!(player.stun>now))gait+=dt*speed*1.42;
+      if(Math.floor(gait/Math.PI)!==bob){bob=Math.floor(gait/Math.PI);feel?.step?.(speed)}
+      if(wasUp&&grounded){land=t;feel?.land?.()}
+      wasUp=height>.35;
+      const dip=Math.max(0,1-(t-land)/.26)*.13;
+      const hurt=player.hit?Math.max(0,1-(now-player.hit)/480):0;
+      const quake=g?.slam?Math.max(0,1-(now-g.slam)/520)*Math.max(0,1-Math.hypot(g.x-x,g.z-z)/16):0;
+      const thud=g?.mode==='hunt'?Math.pow(Math.abs(Math.cos(g.steps*2.1)),14)*Math.max(0,1-Math.hypot(g.x-x,g.z-z)/11)*.3:0;
+      shake=strong?Math.max(hurt*.55,quake,thud,player.landed&&now-player.landed<140?.35:0):0;
+      if(!falling)over={x,z};
+      if(falling){
+        // Spin out through the clouds, then ride a bird back to the bank.
+        const age=(now-player.fall)/1000,from=view.edge||over||{x,z};
+        if(age<.95||!strong){
+          eye.set(from.x,1-age*age*17,from.z);
+          aim.set(from.x+dx,eye.y-.5-age*.7,from.z+dz);roll=strong?age*2.3:0;
+        }else{
+          const k=Math.min(1,(age-.95)/.55),e=1-(1-k)*(1-k);
+          eye.set(-dx*7*(1-e),1.48+9*(1-e),-dz*7*(1-e));aim.set(dx*2,eye.y-1.6*(1-e),dz*2);roll=.12*Math.sin(age*9)*(1-e);
         }
+      }else if(first){
+        const sway=grounded?Math.min(1,speed/4.65)*(strong?1:.25):0;
+        eye.set(x,1.48+height-dip*(strong?1:.4)+Math.abs(Math.sin(gait))*.055*sway,z);
+        aim.set(x+dx,eye.y+Math.tan(view.pitch),z+dz);
+        const strafe=((player.dx||0)*Math.cos(yaw)+(player.dz||0)*Math.sin(yaw))/4.65;
+        roll+=((strong?-strafe*.022+.10*hurt:0)-roll)*Math.min(1,dt*9);
+        // Hands
+        hands.visible=!view.back;
+        const swing=(now-player.swing)/340,punch=swing>=0&&swing<1?Math.sin(Math.PI*Math.sqrt(swing)):0;
+        const wind=player.charge>now-3000?Math.min(1,(now-player.charge)/450):0;
+        const air=wasUp?.05:0,s1=Math.sin(gait)*.022*sway,s2=Math.abs(Math.cos(gait))*.02*sway;
+        fur.color.setHex(furs[player.av]||0xe0a878);
+        right.position.set(.36-.26*punch+.05*wind+s1,-.33+.17*punch-.03*wind-s2+air-dip*.3,-.52-.42*punch+.2*wind);
+        right.rotation.set(.28-.2*punch,.22+.3*punch,-.12-.7*punch+(wind===1?.03*Math.sin(t*60):0));
+        gauntlet.material.opacity=wind*.9;
+        const load=carry(pouch,player.bag),big=Math.min(.24,load*.62);
+        left0.position.set(load?-.50+s1*1.5:-.36+s1,(load?-.37+big*.95:-.35)-s2+air-dip*.3,load?-.62:-.52);left0.rotation.set(load?.5:.32,load?-.62:-.22,load?.35:.12);
+        pouch.scale.setScalar(Math.max(.001,big));
+        // Swing late behind the hand, like real weight.
+        look+=((strafe*.12)-look)*Math.min(1,dt*5);
+        pouch.position.set(-.47+s1*1.8,-.38-s2*1.6+air*.5,-.66);pouch.rotation.set(.08+.05*Math.sin(gait*.5)*sway,.4,look+s1*2.4);
+        ownHat.visible=!!player.crown;ownHat.position.set(.02+s1,-.30-s2+air,-.62);ownHat.rotation.set(.35,t*.6,0);
+        if(player.crown){right.position.set(.17+s1,-.35-s2,-.56);left0.position.set(-.14+s1,-.35-s2,-.56)}
       }else{
         const pitch=Math.min(-.07,view.pitch-.17);
         const back=4.6*Math.cos(pitch);
         eye.set(x-dx*back,1.36+height*.63-4.6*Math.sin(pitch),z-dz*back);
-        aim.set(x,1.36+height*.63,z);
+        aim.set(x,1.36+height*.63,z);roll=0;
       }
-      sky.position.copy(eye);
+      if(shake){
+        eye.x+=Math.sin(t*71)*.055*shake;eye.y+=Math.sin(t*83)*.06*shake;aim.y+=Math.sin(t*67)*.02*shake;
+      }
+      const wide=first?72+(strong?(player.dash>now-240?9:0)+(player.boost>now?7:0)+(player.hook?8:0):0):59;
+      fovNow+=(wide-fovNow)*Math.min(1,dt*10);camera.fov=fovNow;focus.set(x,0,z);
     }else if(run){
-      aim.set(0,0,0);eye.set(0,52,30);
+      // Aboard the airship, watch the last runners below.
+      const d=docks[r.world?.dock||0],a=t*.09;
+      aim.set(0,0,0);eye.set(d.x*1.35+Math.sin(a)*3,15,d.z*1.35+Math.cos(a)*3);focus.set(0,0,0);camera.fov=52;roll=0;
     }else{
-      const dist=(people.length>4?11:people.length>2?10:6)*Math.max(1,1.92/camera.aspect);
-      aim.set(-dist*.168*camera.aspect,1,0);eye.set(-dist*.168*camera.aspect,people.length>4?6.7:2.75,dist+1.3);
+      const dist=(people.length>8?8.6:people.length>2?7:6)*Math.max(1,1.92/camera.aspect);
+      aim.set(-dist*.168*camera.aspect,1.25,0);eye.set(-dist*.168*camera.aspect+Math.sin(t*.16)*.3,people.length>4?4:people.length>2?2.7:2.1,dist+1.1);
+      focus.set(0,0,0);camera.fov=people.length>2?55:42;roll=0;
     }
-    const vx=aim.x-eye.x,vz=aim.z-eye.z;
-    for(const prop of props){
-      const dx=prop.x-eye.x,dz=prop.z-eye.z;
-      const ratio=first?0:Math.max(0,Math.min(1,(dx*vx+dz*vz)/(vx*vx+vz*vz)));
-      const hide=playing&&(dx-vx*ratio)**2+(dz-vz*ratio)**2<prop.radius**2;
-      if(hide===prop.hidden)continue;
-      prop.hidden=hide;
-      const {batch,index}=prop;
-      batch.mesh.setMatrixAt(index,hide?hiddenPose:batch.poses[index]);
-      batch.mesh.instanceMatrix.needsUpdate=true;
-    }
-    camera.position.copy(eye);camera.lookAt(aim);camera.updateMatrixWorld();
+    camera.position.copy(eye);camera.lookAt(aim);if(roll)camera.rotateZ(roll);
+    camera.updateProjectionMatrix();camera.updateMatrixWorld();
+    kit.update({t,dt,eye,aim:first||!playing?eye:aim,focus,left,tricks:r?.tricks,run});
     for(const a of actors.values()){
       if(a.label.hidden)continue;
-      const at=a.pos.copy(a.root.position);at.y+=2.24+a.rig.position.y;at.project(camera);
+      const at=a.pos.copy(a.root.position);at.y+=2.24+a.rig.position.y+(a.hat.visible?.45:0);at.project(camera);
       a.label.style.transform='translate(-50%,-100%) translate('+Math.round((at.x+1)*w/2)+'px,'+Math.round((1-at.y)*h/2)+'px)';
-      a.label.style.visibility=at.z>1||at.z< -1||a.root.position.distanceToSquared(eye)>625?'hidden':'';
+      a.label.style.visibility=falling||at.z>1||at.z< -1||a.root.position.distanceToSquared(eye)>625?'hidden':'';
     }
-    for(const {m,i} of planks){
-      const age=gap(i,left)?(60000-i*12000-left)/1000:0;
-      m.visible=age<1.3;
-      m.position.y=-.1-6*age*age;m.rotation.z=age*2.1;
+    const breaking=run&&left<62000&&left>21000?left:run&&left<=21000?'gone':'whole';
+    if(breaking!==decked){
+      decked=breaking;
+      for(const {m,list} of decks){
+        list.forEach((p,k)=>{
+          const age=p.loose&&gap(p.i,left)?(60000-p.i*12000-left)/1000:0;
+          // A second of shivering warns before each bridge breaks.
+          const warn=run&&p.loose&&age===0&&left<61500-p.i*12000;
+          pose.position.set(p.x,p.y-6*age*age+(warn?.03*Math.sin(t*50+k):0),p.z);
+          pose.rotation.set(0,p.yaw,age*2.1);pose.scale.set(...(age<1.3?p.size:[0,0,0]));pose.updateMatrix();m.setMatrixAt(k,pose.matrix);
+        });
+        m.instanceMatrix.needsUpdate=true;
+      }
     }
-    traps.forEach((m,i)=>{m.visible=!!run;const red=trap(i,left)||r?.flare?.[i]>now-2200;
-      m.material=red?magenta:light;m.position.y=red?.21:.03;});
-    beacon.visible=!first||Math.hypot(eye.x,eye.z)>1.65;
-    core.visible=!!run;core.rotation.y=t;beacon.position.y=2.25+.16*Math.sin(t*3);
-    stars.rotation.y=t*.028;
+    traps.forEach(({mat,flame},i)=>{
+      const set=r?.flare?.[i]>now-2200,on=run&&(trap(i,left)||set),soon=run&&trap(i,left-600);
+      mat.color.setHex(on?0xff4a24:soon?0xffa53b:0x5a4334);
+      flame.visible=!!on;flame.scale.y=2.2+.5*Math.sin(t*23+i);flame.position.y=flame.scale.y/2;
+    });
+    core.visible=true;beacon.rotation.y=t*.6;beacon.position.y=6.5+.12*Math.sin(t*1.7);
+    const pour=playing&&player.pour?Math.min(1,(now-player.pour)/vaultSimulation.POUR):0;
+    counter.visible=pour>0;if(pour)counter.scale.setScalar(1.05-.85*pour);
+    if(pour&&frame%4===0)burst(q.set(mine.root.position.x,.2,mine.root.position.z),t,light,2,.7);
+    stars.rotation.y=t*.02;
     const loot=run?r.loot:people.length===1?[
       {x:-1.45,z:1.3,value:21},{x:1.42,z:1.5,value:65},{x:-1.04,z:1.65,value:11},{x:1.17,z:.8,value:25}
     ]:[];
-    crown.rotation.x=playing?-.18:-.78;
-    crown.visible=false;
     const active=run?jackpot(r.start,now):-1;
-    for(let i=0;i<Math.max(loot.length,gems.length);i++){
-      const g=loot[i],m=gems[i] ||= mesh(diamond,ice,0,0,0,1,1,1);
-      m.visible=!!g&&!g.wait&&(!run||Math.abs(g.x-aim.x)<25&&Math.abs(g.z-aim.z)<25);
-      if(m.visible&&g.garden===active){
-        crown.visible=true;m.visible=false;
-        crown.position.set(g.x,1.1+.12*Math.sin(t*3),g.z);crown.rotation.y=t*1.7;
-      }
-      if(!m.visible)continue;
-      m.material=mat(g.value>=50?0xff418c:g.value>=20?gold:ice);
-      m.position.set(g.x,.66+Math.max(0,floor(g,left))+.13*Math.sin(t*3+i),g.z);
-      m.rotation.y=t*2+i;m.scale.set(.31,.51,.31);
+    let hats=0;
+    crown.visible=royal.visible=shaft.visible=false;for(const m of spare)m.visible=false;
+    const prize=(x,y,z,big)=>{
+      const m=big?royal:hats===0?crown:spare[hats-1] ||= (()=>{const o=make.crown();scene.add(o);return o})();
+      if(!big)hats++;
+      m.visible=true;m.scale.setScalar(big?1.7:1.35);m.position.set(x,y,z);m.rotation.set(.12,t*1.4,0);
+      shaft.visible=true;shaft.position.set(x,8,z);
+    };
+    jewels.begin();
+    for(const [i,g] of loot.entries()){
+      if(g.wait||run&&(Math.abs(g.x-focus.x)>27||Math.abs(g.z-focus.z)>27))continue;
+      if(g.crown||g.garden!==undefined&&g.garden===active){prize(g.x,1.15+.1*Math.sin(t*2.4),g.z,g.royal);continue}
+      const tier=g.value>=40?2:g.value>=20?1:0;
+      let gy=.62+Math.max(0,floor(g,left,r?.tricks))+.1*Math.sin(t*3+i);
+      if(g.hold>now){const k=(g.hold-now)/450;gy+=Math.sin(Math.min(1,k)*Math.PI)*1.2}
+      jewels.put(g.x,gy,g.z,tier,t*1.8+i);
     }
+    jewels.end();
     for(let i=0;i<4;i++){
-      const c=r?.chests?.[i],m=chests[i] ||= chest();
+      const c=r?.chests?.[i],m=chests[i] ||= (()=>{const o=make.chest();scene.add(o);return o})();
       m.visible=run?!c.wait:i<2;
       if(run)m.position.set(c.x,c.ids.length===2?1.1:0,c.z);
-      else m.position.set((i===0?-1:1)*(people.length>1?2.6:1.53),.04,people.length>1?1:1.92);
-      m.rotation.y=run?0:i===0?.5:-.5;
+      else m.position.set((i===0?-1:1)*(people.length>1?2.6:1.53),.02,people.length>1?1:1.92);
+      m.rotation.y=run?i*.8:i===0?.5:-.5;
     }
+    pods.forEach((o,i)=>{const c=r?.world?.crates?.[i];o.visible=run&&!c?.wait;o.core.rotation.y=t;o.core.position.y=.85+.06*Math.sin(t*2+i)});
+    const list=(pool,data,build,place)=>{for(let i=0;i<Math.max(pool.length,data.length);i++){const d=data[i],m=pool[i] ||= (()=>{const o=build();scene.add(o);return o})();m.visible=!!d;if(d)place(m,d)}};
+    list(peels,run&&r.world?.peels||[],make.peel,(m,d)=>m.position.set(d.x,0,d.z));
+    list(throws,run&&r.world?.toss||[],()=>make.crown(),(m,d)=>{m.position.set(d.x,d.y,d.z);m.rotation.set(t*9,t*5,0)});
+    guard.update(g,now,t,dt);
+    ship.update(run?r.world?.dock??-1:-1,left,t);
+    // Garden tricks
+    const spot=run?r.tricks?.indexOf(0):-1;
+    for(let k=0;k<3;k++){
+      let amount=0;
+      if(spot>=0)for(const p of people)if(p.bounce>now-420&&vaultMap.distance(p,mushrooms[spot][k])<2.6)amount=Math.max(amount,Math.sin((now-p.bounce)/420*Math.PI*3)*(1-(now-p.bounce)/420));
+      kit.bounce(spot,k,Math.max(-.6,amount));
+    }
+    const windy=run?r.tricks?.indexOf(1):-1,gust=windy>=0?vaultMap.wind(left):null;
+    streaks.forEach((m,i)=>{
+      m.visible=!!gust;if(!gust)return;
+      const l=Math.hypot(gust.x,gust.z)||1,ux=gust.x/l,uz=gust.z/l,s=((t*9+i*3.1)%15)-7.5,w0=((i*37%22)/22-.5)*12;
+      const gx=gardens[windy].x+ux*s-uz*w0,gz=gardens[windy].z+uz*s+ux*w0;
+      m.position.set(gx,.4+(i%6)*.38,gz);m.rotation.y=-Math.atan2(uz,ux);m.scale.x=1.1+.5*l;m.material.opacity=.5*Math.min(1,l/1.4)*(1-Math.abs(s)/7.5);
+    });
     for(const m of sparks)if(m.visible){
       const a=m.userData;
       m.position.x+=a.x*dt;m.position.z+=a.z*dt;m.position.y+=a.vy*dt;
       a.vy-=13*dt;m.rotation.z+=dt*9;
-      if(t-a.time>.5)m.visible=false;
+      if(t-a.time>.6)m.visible=false;
     }
     phase=r?.phase;
+    // Half-rate shadows are indistinguishable at this scale and far cheaper.
+    if(kit.sun.castShadow&&frame%2===0)renderer.shadowMap.needsUpdate=true;
+    frame++;
+    // A few frames of stillness make a landed punch feel solid.
+    if(playing&&strong&&player.landed&&now-player.landed>30&&now-player.landed<100)return;
     renderer.render(scene,camera);
+    canvas.dataset.calls=renderer.info.render.calls;canvas.dataset.triangles=renderer.info.render.triangles;
   }
   requestAnimationFrame(draw);
 }

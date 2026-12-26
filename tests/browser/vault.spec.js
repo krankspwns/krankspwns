@@ -136,3 +136,69 @@ test('first person turns a held movement vector and chase view keeps the heading
   await expect(button).toHaveText('1P');
   expect(errors).toEqual([]);
 });
+
+test('hold to smash, in-game questions, settings and the Guardian act',async({page},info)=>{
+  await page.setViewportSize({width:740,height:340});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  const errors=[],ops=[];
+  let stage='';
+  page.on('pageerror',err=>errors.push(err.message));
+  page.on('dialog',d=>{errors.push('browser dialog');d.dismiss()});
+  await page.route('**/api/vault',async route=>{
+    const body=route.request().postDataJSON();
+    for(const a of body?.input?.actions||[])ops.push(a.op);
+    const response=await route.fetch(),room=await response.json();
+    if(stage&&room.phase==='run'){
+      const left=stage==='guard'?100000:38000,me=room.players[0];
+      Object.assign(room,{end:room.now+left,start:room.now+left-240000,tick:room.now-20});
+      room.world.guard={x:me.x,z:me.z-3,angle:0,mode:'hunt',at:room.now,until:0,hp:3,crown:300,target:me.id,steps:0};
+      Object.assign(me,{bag:120,crown:0});
+      if(stage==='results'){
+        room.phase='results';
+        room.players.forEach((p,i)=>Object.assign(p,{bag:0,crown:0,score:900-i*200,st:{shoves:i*2,falls:1+i,best:300-i*50}}));
+      }
+    }
+    await route.fulfill({response,json:room});
+  });
+  await page.goto('/vault.html');
+  await page.locator('#name').fill('Sky');
+  await page.locator('#create').click();
+  for(const n of [2,3]){await page.locator('#add').click();await expect(page.locator('.party small')).toContainText(n+'/12')}
+  await expect(page.locator('#labels [data-loaded=yes]')).toHaveCount(3);
+  await page.locator('#bots').click();
+  await expect(page.locator('#bots')).toHaveText('Easy bots');
+  await page.locator('#start').click();
+  await expect(page.locator('#banner')).toContainText('Sneak in',{timeout:20000});
+  await page.locator('#punch').hover();
+  await page.mouse.down();
+  await page.waitForTimeout(650);
+  await page.mouse.up();
+  await expect.poll(()=>ops.includes('charge')&&ops.includes('smash')).toBe(true);
+  await page.locator('#settings').click();
+  await expect(page.locator('#optMotion')).not.toBeChecked(); // Reduced motion starts gentle.
+  await page.locator('#options .primary').click();
+  await page.locator('#leave').click();
+  await expect(page.locator('#ask')).toBeVisible();
+  await page.locator('#ask button').first().click();
+  await expect(page.locator('#ask')).toBeHidden();
+  stage='guard';
+  await expect(page.locator('#banner')).toContainText('The vault wakes');
+  await expect(page.locator('#sackText')).toContainText('×1.25');
+  await expect(page.locator('#hunted')).toBeVisible();
+  await page.screenshot({path:info.outputPath('guardian.png')});
+  // Thumbs, map and messages must never overlap on a small phone.
+  const boxes=await page.evaluate(()=>['stick','moves','radar','hint','views'].map(id=>{const {x,y,right,bottom}=document.getElementById(id).getBoundingClientRect();return {id,x,y,right,bottom}}));
+  for(const [i,a] of boxes.entries()){
+    expect(a.x>=0&&a.y>=0&&a.right<=740&&a.bottom<=340,a.id).toBe(true);
+    for(const b of boxes.slice(i+1))expect(a.right<=b.x||b.right<=a.x||a.bottom<=b.y||b.bottom<=a.y,a.id+' over '+b.id).toBe(true);
+  }
+  stage='late';
+  await expect(page.locator('#goal')).toHaveText('Airship');
+  await page.screenshot({path:info.outputPath('airship.png')});
+  stage='results';
+  await expect(page.locator('#winner')).toHaveText('Sky wins!');
+  await expect(page.locator('#awards')).toContainText('Biggest haul');
+  await expect(page.locator('#panel .primary')).toBeInViewport();
+  await page.screenshot({path:info.outputPath('results.png')});
+  expect(errors).toEqual([]);
+});
