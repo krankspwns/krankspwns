@@ -18,7 +18,7 @@ const palettes = {
   bear: [0xb96737, 0x743620, 0x804329, red, 'honey'],
   panda: [white, black, black, leaf, 'bamboo'],
   rabbit: [white, 0xffb6bd, white, 0xea5184, 'carrot'],
-  frog: [0x7ed441, 0x38a650, 0xa7e95b, teal, 'flower'],
+  frog: [0x69d57a, 0x289c69, 0xb3ee80, teal, 'flower'],
   lion: [0xffbd43, 0xc85417, cream, red, 'crown'],
   pig: [0xffa0ae, 0xe95474, 0xb94964, blue, 'star'],
   koala: [0x9aaac7, 0x64749b, white, leaf, 'leaf'],
@@ -158,6 +158,7 @@ module.exports = function friends({
       h = bind(group(p, 0, 1.49, 0.015), 'head'),
       tail = bind(group(p), 'tail');
     const is = (...ids) => ids.includes(id);
+    const frog = id === 'frog';
     const bird = is('owl', 'penguin', 'chicken'),
       feline = is('cat', 'tiger', 'lion');
     const trim = is('panda', 'rabbit', 'mouse', 'unicorn', 'cow', 'penguin', 'chicken') ? white : cream;
@@ -293,7 +294,9 @@ module.exports = function friends({
     charm(p, badge);
 
     // Smooth pear-shaped head with a broad lower cheek line.
-    const dome = ball(h, coat, 0, 0, 0, 0.768, 0.603, 0.577);
+    const dome = frog
+      ? ball(h, coat, 0, -0.09, 0, 0.785, 0.478, 0.561)
+      : ball(h, coat, 0, 0, 0, 0.768, 0.603, 0.577);
     dome.geometry = dome.geometry.clone();
     const pos = dome.geometry.attributes.position;
     for (let i = 0; i < pos.count; i++) pos.setX(i, pos.getX(i) * (1 - 0.135 * pos.getY(i)));
@@ -326,15 +329,32 @@ module.exports = function friends({
         for (let k = 0; k < 3; k++)
           ball(q, 0xc2774a, 0.29 + 0.045 * k, -0.28 + 0.019 * (k % 2), 0.531 - 0.022 * k, 0.011);
       // Layered iris, cocoa pupil and two warm highlights, all on one blink pivot.
-      const eye = bind(group(q, 0.304, -0.02, 0.529), s > 0 ? 'eyeL' : 'eyeR');
-      eye.rotation.y = 0.32;
-      eye.scale.set(0.94, 0.9, 1);
+      // Frogs have high, rounded eye sockets instead of ears and eyebrows.
+      if (frog) {
+        ball(q, coat, 0.357, 0.249, 0.108, 0.307, 0.311, 0.302);
+        ball(q, 0xc7f595, 0.357, 0.273, 0.308, 0.234, 0.237, 0.133);
+      }
+      const eye = frog ? group(q, 0.35, 0.262, 0.417) : group(q, 0.304, -0.02, 0.529);
+      bind(eye, s > 0 ? 'eyeL' : 'eyeR');
+      eye.rotation.y = frog ? 0.12 : 0.32;
+      if (!frog) eye.scale.set(0.94, 0.9, 1);
       ball(eye, 0x461e2a, 0, 0, 0, 0.159, 0.181, 0.069);
       ball(eye, 0xb04417, 0, -0.012, 0.021, 0.144, 0.159, 0.063);
       ball(eye, 0xffa521, 0, -0.053, 0.039, 0.124, 0.11, 0.054);
       ball(eye, iris, 0, 0.024, 0.047, 0.127, 0.128, 0.061);
       ball(eye, spark, -s * 0.052, 0.085, 0.101, 0.049, 0.05, 0.016);
       ball(eye, spark, s * 0.066, -0.078, 0.094, 0.018, 0.018, 0.009);
+      if (frog) {
+        ball(q, rose, 0.456, -0.129, 0.455, 0.111, 0.061, 0.032).rotation.y = 0.48;
+        ball(q, mark, 0.079, -0.043, 0.555, 0.018, 0.025, 0.009);
+        for (const [x, y, z, r] of [
+          [0.587, 0.006, 0.343, 0.039],
+          [0.654, -0.072, 0.302, 0.028],
+        ]) {
+          ball(q, mark, x, y, z, r);
+        }
+        continue;
+      }
       const brow = is('dog', 'chicken', 'cow', 'rabbit', 'unicorn', 'panda', 'mouse') ? 0x965638 : cream;
       sweep(
         q,
@@ -351,7 +371,23 @@ module.exports = function friends({
       for (let j = 0; j < 2; j++)
         ball(q, cream, 0.436 + j * 0.039, -0.218, 0.463 - j * 0.024, 0.008, 0.023, 0.007, -0.39);
     }
-    if (id === 'chicken') {
+    if (frog) {
+      ball(h, 0xfff6c3, 0, -0.32, 0.157, 0.63, 0.252, 0.359);
+      shape(
+        h,
+        0x592038,
+        [
+          [-0.213, -0.135],
+          [0, -0.211, 0.213, -0.135],
+          [0.143, -0.416, -0.143, -0.416, -0.213, -0.135],
+        ],
+        0.143,
+        0.009,
+        0.491,
+        0.62,
+      );
+      ball(h, 0xff8297, 0, -0.287, 0.563, 0.108, 0.048, 0.015);
+    } else if (id === 'chicken') {
       // One continuous hinged bill with a bronze interior and a soft lower lip.
       ball(h, 0xffed9b, 0, -0.251, 0.266, 0.57, 0.322, 0.289);
       ball(h, 0xec7615, 0, -0.224, 0.555, 0.147, 0.1, 0.155);
@@ -365,7 +401,7 @@ module.exports = function friends({
       ball(h, 0xff8a16, 0, -0.28, 0.63, 0.086, 0.048, 0.047);
       ball(h, 0xffbf25, 0, -0.17, 0.609, 0.138, 0.068, 0.09);
     } else if (id === 'elephant') {
-      // Round the bridge into a tapered J curve. Cap the end in the direction of the curl.
+      // A centered, tapered trunk with the nostrils on the underside.
       ball(h, coat, 0, -0.154, 0.491, 0.16, 0.189, 0.141);
       sweep(
         h,
@@ -373,17 +409,15 @@ module.exports = function friends({
         [
           [0, -0.1, 0.501, 0.142],
           [0, -0.227, 0.552, 0.125],
-          [0.008, -0.374, 0.612, 0.105],
-          [0.08, -0.461, 0.689, 0.091],
-          [0.189, -0.447, 0.753, 0.087],
-          [0.237, -0.352, 0.8, 0.098],
+          [0, -0.37, 0.578, 0.108],
+          [0, -0.49, 0.591, 0.094],
+          [0, -0.565, 0.607, 0.099],
         ],
-        32,
+        24,
         18,
       );
-      const tip = group(h, 0.237, -0.352, 0.8);
-      tip.rotation.x = -0.87;
-      tip.rotation.y = 0.28;
+      const tip = group(h, 0, -0.565, 0.607);
+      tip.rotation.x = 1.13;
       ball(tip, coat, 0, 0, 0, 0.105, 0.102, 0.059);
       ball(tip, 0xc4d5ff, 0, 0, 0.031, 0.088, 0.082, 0.034);
       for (const side of sides) ball(tip, 0x536ba1, 0.036 * side, 0, 0.063, 0.019, 0.029, 0.008);
@@ -404,9 +438,9 @@ module.exports = function friends({
       ball(h, cream, -0.151, -0.331, 0.635, 0.035, 0.053, 0.028);
     } else {
       const snout = is('pig', 'cow');
-      if (!snout && id !== 'frog') ball(h, patch, 0, -0.222, 0.471, 0.259, 0.17, 0.125);
+      if (!snout) ball(h, patch, 0, -0.222, 0.471, 0.259, 0.17, 0.125);
       // A single scoop reads as a smile at small sizes without a double lip outline.
-      const mouth = group(h, 0, snout ? -0.041 : 0, id === 'frog' ? -0.059 : 0);
+      const mouth = group(h, 0, snout ? -0.041 : 0, 0);
       shape(
         mouth,
         0x591628,
@@ -421,10 +455,9 @@ module.exports = function friends({
         0.69,
       );
       ball(mouth, 0xff7892, 0, -0.328, 0.613, 0.068, 0.035, 0.012);
-      if (snout || id === 'frog') {
-        if (snout) ball(h, 0xff9ca6, 0, -0.133, 0.556, 0.206, 0.105, 0.103);
-        for (const side of sides)
-          ball(h, snout ? 0xb93d61 : 0x227758, side * 0.072, -0.129, snout ? 0.651 : 0.556, 0.023, 0.034, 0.019);
+      if (snout) {
+        ball(h, 0xff9ca6, 0, -0.133, 0.556, 0.206, 0.105, 0.103);
+        for (const side of sides) ball(h, 0xb93d61, side * 0.072, -0.129, 0.651, 0.023, 0.034, 0.019);
       } else {
         const nose = is('cat', 'rabbit', 'mouse', 'unicorn') ? 0xf96179 : cocoa;
         ball(h, nose, 0, -0.141, 0.592, id === 'koala' ? 0.097 : 0.078, id === 'koala' ? 0.117 : 0.053, 0.046);
@@ -478,12 +511,7 @@ module.exports = function friends({
       } else if (id === 'pig') {
         ball(ear, coat, 0.036, 0.058, 0, 0.216, 0.198, 0.159, -0.44);
         ball(ear, mark, 0.053, 0.063, 0.081, 0.141, 0.11, 0.099, -0.44);
-      } else if (id === 'frog') {
-        ball(ear, coat, -0.136, 0.146, 0, 0.232, 0.215, 0.195);
-        ball(ear, 0xb8ed5a, -0.136, 0.18, 0.099, 0.161, 0.131, 0.104);
-        ball(q, mark, 0.627, 0.052, 0.298, 0.048);
-        ball(q, mark, 0.56, 0.131, 0.366, 0.029);
-      } else if (!is('chicken', 'penguin', 'dino')) {
+      } else if (!is('chicken', 'penguin', 'dino', 'frog')) {
         const sideEar = is('monkey', 'koala', 'mouse'),
           x = sideEar ? 0.222 : 0.012,
           y = id === 'monkey' ? -0.337 : sideEar ? -0.042 : 0.08;
@@ -517,7 +545,17 @@ module.exports = function friends({
           ball(q, 0xa2ea64, 0.53 + 0.047 * j, 0.162 - 0.072 * j, 0.371 - 0.033 * j, 0.036);
       }
     }
-    if (is('panda', 'koala', 'frog')) {
+    if (frog) {
+      // A tiny water lily on one temple leaves the middle clear for a crown.
+      const lily = group(h, -0.544, 0.475, 0.182);
+      lily.rotation.z = 0.51;
+      ball(lily, mark, -0.055, -0.023, 0, 0.157, 0.051, 0.104);
+      for (let j = 0; j < 5; j++) {
+        const angle = (j * 2 * Math.PI) / 5;
+        ball(lily, 0xffb0cf, Math.cos(angle) * 0.071, Math.sin(angle) * 0.071, 0.065, 0.077, 0.046, 0.035, angle);
+      }
+      ball(lily, honey, 0, 0, 0.1, 0.052);
+    } else if (is('panda', 'koala')) {
       const sprout = group(h, 0, 0.581, 0.024);
       for (const s of sides)
         ball(sprout, s === 1 ? 0x70ca24 : 0xb1df37, 0.119 * s, 0.079, 0, 0.16, 0.067, 0.057, s * 0.558);

@@ -160,9 +160,9 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 16908,
+      "triangles": 17852,
       "nodes": 19,
-      "materials": 20,
+      "materials": 18,
       "textures": 0,
       "animations": [
         "Idle",
@@ -170,7 +170,7 @@
         "Jump",
         "Celebrate"
       ],
-      "bytes": 379712
+      "bytes": 392752
     },
     {
       "id": "lion",
@@ -352,7 +352,7 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 21384,
+      "triangles": 21096,
       "nodes": 19,
       "materials": 15,
       "textures": 0,
@@ -362,7 +362,7 @@
         "Jump",
         "Celebrate"
       ],
-      "bytes": 467764
+      "bytes": 462544
     },
     {
       "id": "mouse",
