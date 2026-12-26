@@ -550,11 +550,11 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 20636,
+      "triangles": 22820,
       "nodes": 23,
-      "materials": 13,
+      "materials": 18,
       "textures": 3,
-      "bytes": 583484
+      "bytes": 629264
     },
     {
       "id": "ghost",
@@ -598,11 +598,11 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 18302,
+      "triangles": 20070,
       "nodes": 24,
-      "materials": 12,
+      "materials": 14,
       "textures": 2,
-      "bytes": 520280
+      "bytes": 555088
     },
     {
       "id": "ninja",
@@ -622,11 +622,11 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 13484,
-      "nodes": 24,
-      "materials": 9,
-      "textures": 2,
-      "bytes": 395564
+      "triangles": 19816,
+      "nodes": 23,
+      "materials": 12,
+      "textures": 1,
+      "bytes": 484552
     },
     {
       "id": "phoenix",
@@ -712,9 +712,9 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 42456,
+      "triangles": 41296,
       "nodes": 15,
-      "materials": 15,
+      "materials": 13,
       "textures": 0,
       "animations": [
         "Idle",
@@ -722,7 +722,7 @@
         "Jump",
         "Celebrate"
       ],
-      "bytes": 1041692
+      "bytes": 1043936
     },
     {
       "id": "thundertiger",
@@ -790,11 +790,11 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 26500,
+      "triangles": 20300,
       "nodes": 20,
-      "materials": 13,
+      "materials": 12,
       "textures": 2,
-      "bytes": 740884
+      "bytes": 590392
     },
     {
       "id": "chronarch",
@@ -832,9 +832,9 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 21100,
+      "triangles": 21500,
       "nodes": 17,
-      "materials": 7,
+      "materials": 14,
       "textures": 0,
       "animations": [
         "Idle",
@@ -842,7 +842,7 @@
         "Jump",
         "Celebrate"
       ],
-      "bytes": 448672
+      "bytes": 451528
     },
     {
       "id": "lotus",
@@ -952,7 +952,7 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 25728,
+      "triangles": 30608,
       "nodes": 17,
       "materials": 10,
       "textures": 0,
@@ -962,7 +962,7 @@
         "Jump",
         "Celebrate"
       ],
-      "bytes": 860504
+      "bytes": 1001308
     }
   ],
   "accessories": [

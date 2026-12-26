@@ -3,7 +3,7 @@
 
 const { smoothstep, hexToRgb255 } = require('../math');
 const {
-  makeSculptSphere, makeSuperEllipsoid, makeLathe, makeTube, makeTorus, makeBlade, makeGem, makeCapsule,
+  makeSculptSphere, makeSuperEllipsoid, makeLathe, makeTube, makeTorus, makeGem, makeCapsule,
   transformMesh, mergeMeshes, mirrorX,
 } = require('../mesh');
 const { makeCoatTexture, makeEyeTexture, mixRgb, paintTexture } = require('../textures');
@@ -418,82 +418,34 @@ function buildNinja() {
     accessoryY: 0.265,
   });
 
-  const skinCol = hexToRgb255('#f2c9a2');
-  const headTex = b.addTexture(makeCoatTexture({
-    topHex: '#3c4566', botHex: '#151b30', furAmp: 5,
-    markings: (col, u, v) => {
-      // Crisp warm-skin eye window across front face (u ~ 0.36..0.64, v ~ 0.42..0.58)
-      const inU = smoothstep(0.35, 0.38, u) * (1 - smoothstep(0.62, 0.65, u));
-      const inV = smoothstep(0.41, 0.44, v) * (1 - smoothstep(0.57, 0.60, v));
-      return mixRgb(col, skinCol, inU * inV * 0.98);
-    },
-  }), 'ninja_head_tex');
-  const eyeTex = b.addTexture(makeEyeTexture({ irisHex: '#1b1f2e', irisLightHex: '#50608a', fullIris: true }), 'ninja_eye_tex');
-
-  const mHead = b.addMaterial({ name: 'NinjaMask', baseColorTexture: headTex, roughness: 0.72 });
-  const mSuit = b.addMaterial({ name: 'NinjaSuit', color: '#222840', roughness: 0.74 });
-  const mRed = b.addMaterial({ name: 'NinjaCrimson', color: '#e02c3c', roughness: 0.68 });
-  const mSteel = b.addMaterial({ name: 'NinjaSteel', color: '#dbe3f0', metallic: 0.85, roughness: 0.22 });
-  const mBrow = b.addMaterial({ name: 'NinjaBrow', color: '#161a26', roughness: 0.60 });
-  const mEye = b.addMaterial({ name: 'NinjaEye', baseColorTexture: eyeTex, roughness: 0.06, metallic: 0.05 });
-
-  const headBase = makeChibiHead({ rx: 0.280, ry: 0.256, rz: 0.262, cheekPuff: 0.024, snoutBulge: 0.012 });
-
-  // Iconic crimson ninja headband wrapping head + brushed steel forehead plate + twin trailing scarf ribbons!
-  const headband = transformMesh(makeTorus({ R: 0.266, r: 0.032, segU: 34, segV: 12 }), { pos: [0, 0.095, 0.0], rot: [0.06, 0, 0] });
-  const plate = transformMesh(makeSuperEllipsoid({ rx: 0.088, ry: 0.042, rz: 0.022, n1: 0.35, n2: 0.35, segU: 20, segV: 12 }), {
-    pos: [0, 0.105, 0.278],
+  const hood = b.addMaterial({ name: 'NinjaHood', baseColorTexture: b.addTexture(makeCoatTexture({
+    topHex: '#283565', botHex: '#090922', furAmp: 7,
+  }), 'ninja_hood'), roughness: 0.63 });
+  const suit = b.addMaterial({ name: 'NinjaSuit', color: '#171735', roughness: 0.57 });
+  const mask = b.addMaterial({ name: 'NinjaMask', color: '#080922', roughness: 0.55 });
+  const eye = b.addMaterial({ name: 'NinjaEye', color: '#bfffff', emissive: '#20eaff', emissiveIntensity: 0.92 });
+  const visor = transformMesh(makeSuperEllipsoid({
+    rx: 0.223, ry: 0.086, rz: 0.082, n1: 0.69, n2: 0.69, segU: 32, segV: 16,
+  }), { pos: [0, 0, 0.207] });
+  const slit = makeTube({
+    points: [[0.045, -0.012, 0.287], [0.094, -0.008, 0.285], [0.14, 0.01, 0.274], [0.172, 0.037, 0.259]],
+    radiusFn: t => 0.022 * Math.sin(Math.PI * t) + 0.001, segL: 16, segR: 10,
   });
-  const rib1 = transformMesh(makeBlade({ length: 0.34, width: 0.072, thickness: 0.018, bendZ: -0.06, curl: 0.04 }), {
-    pos: [0.05, 0.095, -0.265], rot: [-1.35, 0.28, -0.25],
-  });
-  const rib2 = transformMesh(makeBlade({ length: 0.28, width: 0.064, thickness: 0.016, bendZ: -0.04, curl: -0.03 }), {
-    pos: [-0.04, 0.085, -0.265], rot: [-1.58, -0.32, 0.22],
-  });
-
-  // Fierce focused ninja brows & eyes!
-  const browL = makeTube({ points: [[0.032, 0.032, 0.264], [0.118, 0.056, 0.242]], segL: 8, segR: 8, radiusFn: () => 0.013 });
-  const eyes = makeEyePair({ x: 0.103, y: 0.002, z: 0.242, rx: 0.044, ry: 0.046, rz: 0.028, tiltY: 0.20 });
-
   b.addNode({
-    name: 'NinjaHeadMesh', parent: rig.head, translation: [0, 0.230, 0],
+    name: 'NinjaHeadMesh', parent: rig.head, translation: [0, 0.23, 0],
     mesh: b.addMesh('NinjaHead', [
-      { mesh: headBase, material: mHead },
-      { mesh: mergeMeshes([headband, rib1, rib2]), material: mRed },
-      { mesh: plate, material: mSteel },
-      { mesh: mergeMeshes([browL, mirrorX(browL)]), material: mBrow },
-      { mesh: eyes, material: mEye },
+      { mesh: makeChibiHead({ rx: 0.288, ry: 0.265, rz: 0.262 }), material: hood },
+      { mesh: visor, material: mask },
+      { mesh: mergeMeshes([slit, mirrorX(slit)]), material: eye },
     ]),
-  });
-
-  // Sleek shinobi vest + crimson waist sash & cross-strap!
-  const torsoBase = makeChibiTorso({ height: 0.365, rBelly: 0.206, rChest: 0.172, rNeck: 0.114 });
-  const sash = transformMesh(makeTorus({ R: 0.202, r: 0.028, segU: 28, segV: 10 }), { pos: [0, 0.085, 0] });
-  const strap = makeTube({
-    points: [[-0.14, 0.33, 0.11], [-0.04, 0.21, 0.195], [0.12, 0.085, 0.175]],
-    segL: 14, segR: 8, radiusFn: () => 0.018,
   });
   b.addNode({
     name: 'NinjaTorsoMesh', parent: rig.torso,
-    mesh: b.addMesh('NinjaTorso', [{ mesh: torsoBase, material: mSuit }, { mesh: mergeMeshes([sash, strap]), material: mRed }]),
+    mesh: b.addMesh('NinjaTorso', [{
+      mesh: makeChibiTorso({ height: 0.365, rBelly: 0.206, rChest: 0.172, rNeck: 0.114 }), material: suit,
+    }]),
   });
-
-  addStandardLimbs(b, rig, { prefix: 'Ninja', mBody: mSuit, mPaw: mRed, mFoot: mBrow, hipHeight: 0.260 });
-
-  // Gleaming Shinobi Katana strapped diagonally across BackSocket!
-  const scabbard = transformMesh(makeCapsule({ rTop: 0.022, rBot: 0.018, length: 0.62, segU: 12, segV: 8 }), {
-    pos: [0.06, -0.18, -0.02], rot: [0, 0, -0.58],
-  });
-  const tsuba = transformMesh(makeSculptSphere({ rx: 0.046, ry: 0.012, rz: 0.046, segU: 16, segV: 8 }), {
-    pos: [-0.215, 0.295, -0.02], rot: [0, 0, -0.58],
-  });
-  const hilt = transformMesh(makeCapsule({ rTop: 0.018, rBot: 0.018, length: 0.18, segU: 12, segV: 8 }), {
-    pos: [-0.265, 0.345, -0.02], rot: [0, 0, -0.58],
-  });
-  b.addNode({
-    name: 'NinjaBackKatana', parent: rig.backSocket, translation: [0, 0.02, -0.03],
-    mesh: b.addMesh('NinjaKatana', [{ mesh: scabbard, material: mBrow }, { mesh: tsuba, material: mSteel }, { mesh: hilt, material: mRed }]),
-  });
+  addStandardLimbs(b, rig, { prefix: 'Ninja', mBody: suit, mPaw: mask, mFoot: mask, hipHeight: 0.260 });
 
   addStandardAnimations(b, rig, { hasTail: false, hasWings: false });
   return { builder: b, meta: { id: 'ninja', name: 'Ninja', tier: 'shop', height: 1.18, animations: ['Idle', 'Walk', 'Jump', 'Celebrate'] } };
