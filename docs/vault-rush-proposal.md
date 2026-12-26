@@ -1,124 +1,101 @@
-# Vault Rush: make it a heist you feel (proposal)
+# Vault Rush: make it a heist you feel (proposal, version 3)
 
-Status: **proposal only**. Written against the nine-island crown chase version (`4c91448`).
+Status: **proposal only**. Written against the first-person version (`90db8c3`).
 
-**The idea in one line:** you are robbing a floating vault that wakes up while you steal from it, and the greedier you get, the harder it is to get out.
+**The idea in one line:** you are inside a floating vault, your arms are full of gold, and you can hear someone running behind you.
 
-## What happens today
+## What changed since the last proposal
 
-The base is good and just got better: nine islands, four colourful outer gardens, speed pads, a mini map, and a crown worth 150 that moves every 30 seconds. What is still missing is pressure, surprise and impact.
-
-I ran the real rules with bots and a simple scripted player (one run of each, so treat the numbers as rough):
-
-| Finding | Evidence |
+| Already on master | What it means for this plan |
 | --- | --- |
-| The solo goal is over almost at once | The target is 400 gold. A basic bot reaches it in about 33 seconds and ends the 5 minutes with about 3,700. |
-| Chasing the crown looks like a losing plan | With 4 bots, the two that loop the nearest island scored about 3,600 each. The two that go for the crown scored about 700 and 1,900. Bots play it clumsily, but the long trip for 150 has to compete with easy gems next to the bank. |
-| Being greedy has no real cost | A full bag never slows you, and banking is instant when you touch the middle. Nothing makes a big bag scary except another player's punch. |
-| The match has one rhythm | The crown moves every 30 seconds, but the same gems return on a timer and nothing breaks until the last minute. |
-| The crown is just a big gem | It goes into your bag like any other loot, so nobody can see who took it. |
-| The gardens differ only in looks | All four play the same way. |
-| The view is far away | The camera moved about 28% further out to fit the bigger map, so your animal is small. |
-| Bots are not rivals | They never punch and never lift a chest. |
-| Escaping is not a decision | It is always +40, from the safe bank, so the best plan is to do it in the last few seconds. It also opens a plain browser pop-up. |
-| Hits feel light | A few short beeps, no music, no camera shake, no vibration. Falling just puts you back in the middle. |
-| Leaving early is dull | Once you escape you only watch. |
-| The ending is a list | Results are lines of text. |
+| First-person view, drag to look, chase camera button | My camera idea is done, and better than I proposed. Dropped. |
+| Nine islands, coloured gardens, speed pads, clouds, new sky | The world is big enough. No new map needed. |
+| Mini map with rivals, crown and heading | Finding your way is solved. |
+| A crown worth 150 that moves every 30 seconds | The main goal exists. It needs to matter more. |
+| A fist when you punch | A good start on "being there". Build on it. |
 
-**A bug to fix first:** every bot you add gets the same name and ID ("Mochi"). They all count as players, but only one is drawn. A lobby of 4 shows 2 characters.
+**The new situation:** the view is now immersive, but the rules underneath are still those of a top-down gem collector. At eye level you cannot see your own bag, who is behind you, or why you just got knocked over. That is the gap to close.
 
-## The new match: 4 minutes, three acts
+## What still holds it back
 
-| Act | Time | What happens | How it feels |
-| --- | --- | --- | --- |
-| **1. Sneak in** | 4:00–2:30 | Today's crown chase: small crowns move between the gardens. Learn the map, grab, bank. | Playful |
-| **2. The vault wakes** | 2:30–1:00 | The centre cracks open and the **Royal Crown** rises. A stone **Guardian** wakes and hunts the richest bag. | Tense |
-| **3. Get out** | 1:00–0:00 | The sky darkens, bridges and island edges break away, and an **airship** arrives for the escape. | Panic |
+From playing it and running the real rules with bots (single runs, rough numbers):
 
-The sky, music and lighting change with each act, so you know the stage without reading anything.
+| Problem | Evidence |
+| --- | --- |
+| The best plan is boring | With 4 bots, the two looping the nearest island scored about 3,600 each. The two chasing the crown got about 700 and 1,900. Bots play it clumsily, but near gems are clearly too good. |
+| The solo goal is over at once | 400 gold takes a basic bot about 33 seconds of a 5-minute match. |
+| Being rich feels like nothing | "Bag 70" is a number at the top. No weight, sound or danger. |
+| Hits come from nowhere | You turn slowly by dragging, so a punch from behind has no warning and no direction. |
+| Falling is wasted | In first person it could be the best moment in the game. Today you jump straight back to the middle. |
+| Bots are not rivals | They never punch. |
+| It is nearly silent | A few beeps. Sound is half of first person. |
+| The ending is a text list | And escaping opens a plain browser pop-up. |
 
-## What makes it fun
+**Bug, still there:** every bot you add has the same name and ID ("Mochi"), so a lobby of 4 shows only 2 characters.
 
-### 1. A bag that gets heavier
-- Gold makes a **visible sack** on your back that grows and jingles. Everyone can see who is rich.
-- Over 100 gold you slow down a little; over 200 you slow more and leave a glowing trail.
-- Banking takes **1.5 seconds of standing still**, with coins pouring out. You can be interrupted, so the bank becomes the best place for an ambush.
-- A big haul pays extra: +25% for 100 or more in one go, +50% for 200 or more. "One more gem" becomes a real question.
+## Part 1: Feel it in your hands
 
-### 2. A crown you actually wear
-Build on the crown that is already there. Whoever takes it **wears it on their head** with a beam of light above them and a marker on the mini map. It only pays when banked. The wearer cannot punch, but can **throw it** to a friend, or away in panic. Gems near the bank also become smaller or slower to return, so the crown is worth the trip. In act 2 a single Royal Crown worth 300 replaces the small ones, so everyone wants the same thing at once.
+This is the most immersion for the least risk. The rules do not change.
 
-### 3. The Guardian
-A big, funny stone golem, not a scary one. It walks towards the richest bag, winds up clearly, then slams. You can dodge it, hide behind it, or **lead it into your rivals**. It also gives solo players a real opponent.
+1. **Your paws and your sack.** Your animal's own paws show at the bottom of the screen, holding a sack that swells and glints as it fills. They pump when you run, stretch when you jump, and grab at gems.
+2. **Hear the danger.** Footsteps behind you get louder and come from the left or right. Your sack jingles, and so does everyone else's, so a rich rival can be heard. Add wind, creaking bridges, and coins that rise in pitch as you chain them.
+3. **Hits you can read.** A flash on the side it came from, a jolt of the view, stars, your gold spilling out in front of you, and a short phone vibration. Landing a punch gets a tiny freeze and a crunch.
+4. **The fall.** The view tips, the island shrinks above you, and your gold tumbles past through the clouds. Then a big bird catches you and drops you at the bank. About 1.5 seconds.
+5. **Look behind.** A quick-look button, plus a soft edge glow when a rival is close behind you.
+6. **Comfort.** A Settings switch turns off view tilt and jolts. Reduced motion does this automatically.
 
-### 4. Give each garden its own trick
-The four gardens already look different. Make them play differently too:
+## Part 2: Make greed exciting
 
-| Garden colour | Hazard | Reward |
+1. **Weight.** Past 100 gold you slow slightly, and past 200 more so. The sack starts to block a corner of your view, so being rich is literally harder.
+2. **Banking takes 1.5 seconds.** You pour the coins in and cannot look away from it. The bank becomes the most dangerous place on the map.
+3. **Big hauls pay more.** +25% for 100 or more at once, +50% for 200 or more.
+4. **Wear the crown.** Taking it puts it on your head. Everyone else sees a beam of light above you and your dot turns gold on the map; you see a golden rim around your view. It only pays when banked. You cannot punch while wearing it, but you can **throw it** to a friend.
+5. **Fix the easy route.** Gems beside the bank are worth less and return more slowly, so the gardens and the crown are worth the trip.
+6. **Bots that play.** They shove, steal, chase the crown and run away when rich.
+
+## Part 3: A match that builds
+
+Shorten to **4 minutes**, in three acts. Sky, music and light change with each.
+
+| Act | Time | What happens |
 | --- | --- | --- |
-| **Green** | Bounce mushrooms | Easy, small gems |
-| **Blue** | Slippery ice | Fast chains of gems |
-| **Pink** | Wind gusts push you | Gems that float past |
-| **Orange** | Floor tiles that burn, then drop | The richest gems |
+| **Sneak in** | 4:00–2:30 | Crown chase as today. |
+| **The vault wakes** | 2:30–1:00 | The ground shakes. A stone **Guardian** climbs out of the centre and hunts the richest bag. From eye level it towers over you. It is slow and funny, winds up clearly, and can be led into your rivals. |
+| **Get out** | 1:00–0:00 | Bridges and island edges drop into the clouds. An **airship** docks at one garden. Being aboard pays +100, more for the first three. Banked gold is always safe. |
 
-They swap places each match, so nobody learns one perfect route.
+Players who are aboard early can lean over the rail and drop a coin shower, a gust or a banana peel every 10 seconds, so nobody just watches.
 
-### 5. Better things to do with your hands
-- **Dash:** tap Jump in the air for a short burst, once per jump.
-- **Hold Punch** to wind up a big hit that sends people flying. A quick tap is a shove.
-- **Ledge save:** fall near an edge and you hang on for a second. Tap to climb up, or a rival can stomp your paws, or a friend can pull you up.
-- **One item at a time**, from small crates: banana peel, bubble shield, magnet, or grappling hook.
+**The ending:** a treasure room where everyone stands on their own pile of gold, plus three awards such as **Biggest haul**, **Best shove** and **Most falls**.
 
-No extra buttons: Jump and Punch do more, and Grab uses the item when nothing is in reach.
+## Part 4: Reasons to play again
 
-### 6. An escape that matters
-In the last 30 seconds the airship hovers at the edge of one island, shown to everyone. Being aboard pays +100, and the first three aboard get more. **Gold already banked is always safe**, so a missed escape hurts without ruining the match.
-
-### 7. Nobody just watches
-Players who are aboard early ride the airship and **drop things**: a coin shower, a gust or a banana, one every 10 seconds. This keeps them in the joke without deciding the winner.
-
-## What makes it immersive
-
-- **Camera:** lower and closer behind your animal instead of high above, leaning into turns. The mini map now covers the wider view, so the camera no longer has to. It pulls back for the Guardian and the escape. A Settings switch keeps today's high view for anyone who feels motion sick.
-- **Impact:** wind-up, a tiny freeze on the hit, shake, stars, a flying hat and coins bursting out. Phone vibration when it is you.
-- **Falling:** you tumble through the clouds with your gold scattering, then a bird drops you back at the centre. About 1.5 seconds.
-- **Sound:** music in three layers that builds by act, coins that rise in pitch as you chain them, wooden bridge creaks, wind, Guardian footsteps you hear before you see it.
-- **World:** clouds below, birds, swinging lanterns, bridges that sway, cracks that spread before a floor drops, coins piling up in the bank.
-- **Faces and voice:** animals look scared with a heavy bag and laugh after a good hit. The existing distance-based voice chat already suits this well.
-- **Cleaner screen:** a round timer, your sack, and a small crown over the leader. The hint bar only appears the first few times.
-- **Ending:** a treasure room with everyone standing on their own gold pile, plus three awards such as **Biggest haul**, **Best shove** and **Most falls**.
-
-## Ways to play
-
-- **Free-for-all:** as above.
-- **Teams:** the crown only scores at your own side of the bank, so passing and guarding matter.
-- **Solo and co-op:** beat the Guardian for 1, 2 or 3 stars, with a target tuned by testing in place of the 400 that falls in 33 seconds.
-- **Bots:** they shove, steal, chase the crown and get scared, at easy or normal.
+- **Garden tricks**, shuffled each match: green bounces you, blue is ice, pink has wind gusts, orange has tiles that burn and drop.
+- **One item at a time:** bubble shield, banana peel, magnet, or grappling hook. The hook would feel best of all in first person.
+- **Dash** with a second tap of Jump, and a **ledge save** when you only just miss.
+- **Solo stars:** 1, 2 or 3 stars against the Guardian, replacing the 400 target.
 
 ## Keeping it smooth and fair
 
-- New rules go into the shared simulation (`public/vault/simulation.js`), so every phone and the server agree on what happened.
-- Close fights need the live server. On the slower backup connection, wind-ups are long enough to react to, and this needs testing on real phones.
-- Trails, clouds and shadows switch down automatically when a phone struggles, as in Crown Clash.
-- Reduced motion turns off shake, freeze and camera lean. Colours for teams and dangers also get a shape.
-- Animals, items and the Guardian are built in the current 3D style, with no paid service.
+- First person shows far more of the world at once, so frame rate on real phones needs checking before adding effects. Extras switch off automatically on slower phones.
+- New rules go in the shared simulation, so every phone and the server agree.
+- Turning by touch is slower than a mouse. Wind-ups are long enough to react to on a phone, and punches keep today's automatic aim.
+- First person and chase view must be equally fair. Anything you can only see in chase view needs a sound or edge glow in first person.
 
 ## Build order
 
-| Step | What you get | Why here |
-| --- | --- | --- |
-| **0. Fix** | Unique bots, and an in-game box in place of the browser pop-up | Broken today |
-| **1. Feel** | New camera, hits, falling, sound, sack on your back | Biggest change for the least risk; rules stay the same |
-| **2. Greed** | A crown worth chasing, heavier bag, 1.5-second banking, big-haul bonus, bots that fight, new solo target | Makes every trip a decision |
-| **3. Three acts** | Worn crown, Guardian, collapse and airship | The moments people will retell |
-| **4. Variety** | Garden tricks, items, dash, ledge save, awards | Reasons to play again |
+| Step | What you get |
+| --- | --- |
+| **0. Fix** | Unique bots, in-game escape box |
+| **1. Feel** | Part 1 |
+| **2. Greed** | Part 2, then **play it with friends** |
+| **3. Drama** | Part 3 |
+| **4. Variety** | Part 4 |
 
-Each step can be played on its own. After step 2, play it with real people before building the rest: if carrying a full bag is not exciting by then, a Guardian will not save it.
+Stop after step 2 and play. If running home with a full sack is not already exciting, fix that before building the Guardian.
 
 ## Decisions for you
 
-1. **Camera:** low and close by default (recommended), or keep the high view?
-2. **Mood:** funny and chaotic (recommended), or tense and serious?
-3. **Match length:** 4 minutes (recommended), or stay at 5?
-4. **Punishment for falling:** lose the whole bag as now, or lose half (recommended, because bags will be bigger)?
-5. **How much to build first:** steps 0–2 and then a playtest (recommended), or everything at once?
+1. **Mood:** funny and chaotic (recommended), or tense?
+2. **Match length:** 4 minutes (recommended), or keep 5?
+3. **Falling:** lose half your bag (recommended, since bags will be bigger), or all of it as now?
+4. **Who builds what:** Benny is changing these same files today. One of us should take each step, so work does not collide.
