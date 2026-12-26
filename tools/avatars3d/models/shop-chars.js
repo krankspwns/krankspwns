@@ -427,16 +427,15 @@ function buildNinja() {
   const visor = transformMesh(makeSuperEllipsoid({
     rx: 0.223, ry: 0.086, rz: 0.082, n1: 0.69, n2: 0.69, segU: 32, segV: 16,
   }), { pos: [0, 0, 0.207] });
-  const slit = makeTube({
-    points: [[0.045, -0.012, 0.287], [0.094, -0.008, 0.285], [0.14, 0.01, 0.274], [0.172, 0.037, 0.259]],
-    radiusFn: t => 0.022 * Math.sin(Math.PI * t) + 0.001, segL: 16, segR: 10,
-  });
+  const lens = transformMesh(makeSuperEllipsoid({
+    rx: 0.046, ry: 0.039, rz: 0.019, n1: 0.78, n2: 0.75, segU: 20, segV: 12,
+  }), { pos: [0.102, 0.003, 0.281], rot: [0, 0.22, 0.04] });
   b.addNode({
     name: 'NinjaHeadMesh', parent: rig.head, translation: [0, 0.23, 0],
     mesh: b.addMesh('NinjaHead', [
       { mesh: makeChibiHead({ rx: 0.288, ry: 0.265, rz: 0.262 }), material: hood },
       { mesh: visor, material: mask },
-      { mesh: mergeMeshes([slit, mirrorX(slit)]), material: eye },
+      { mesh: mergeMeshes([lens, mirrorX(lens)]), material: eye },
     ]),
   });
   b.addNode({

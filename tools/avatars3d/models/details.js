@@ -347,7 +347,7 @@ module.exports = function details({ group, mirror, ball, star, line, tor, sweep,
       const midnight = 0x151933, steel = 0x46568a, silk = 0xe51941;
       // Swept hood seam, plated lower mask and a four-point throwing star.
       both((q, b, side) => {
-        sweep(q, steel, [[0,0.057,0.28,0.012],[0.114,0.081,0.255,0.024],[0.224,0.118,0.145,0.003]]);
+        sweep(q, steel, [[0,0.076,0.28,0.012],[0.114,0.089,0.255,0.017],[0.224,0.083,0.145,0.003]]);
         line(q, midnight, 0.009, [0,0.061,0.275], [0.107,0.164,0.192], [0.17,0.205,0.036]);
         sweep(q, midnight, [[0,-0.089,0.225,0.058],[0.121,-0.102,0.19,0.067],[0.254,-0.028,0.107,0.022]]);
         line(q, steel, 0.009, [0,-0.052,0.288], [0.14,-0.085,0.246], [0.242,-0.017,0.128]);

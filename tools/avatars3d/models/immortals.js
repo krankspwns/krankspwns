@@ -68,64 +68,79 @@ module.exports = ({ T, group, mesh, ball, shape, sweep, line, mirror, tor, star,
   }
 
   function oni() {
-    const p=new T.Group(), head=bind(group(p),'head');
-    const basalt=material(0x27142b,.32,.35), ruby=material(0xff5144,.09,.43);
-    const lava=ink(0xff530c), light=ink(0xffec79), bone=0xffeeb9;
-    ball(head,basalt,0,1.68,-.094,.794,.681,.652);
-    ball(head,ruby,0,1.61,.149,.706,.593,.548);
-    // A small smiling mouth tucked between two milk teeth.
-    ball(head,0x50132e,0,1.396,.655,.128,.069,.034);
-    ball(head,0xff8c99,0,1.366,.683,.072,.028,.013);
-    for(const s of sides) {
-      const h=mirror(head,s);
-      // Swept locks frame the forehead seal, with ember tips at the temples.
-      sweep(h,basalt,[[.025,2.192,.287,.054],[.214,2.115,.413,.116],[.45,2.03,.406,.119],[.622,1.798,.314,.004]]);
-      sweep(h,basalt,[[.182,2.144,.421,.049],[.278,2.058,.534,.083],[.459,1.983,.46,.002]]);
-      line(h,0x913149,.015,[.226,2.139,.524],[.389,2.086,.526],[.513,1.997,.471]);
-      sweep(h,basalt,[[.45,1.989,.02,.24],[.797,2.075,.04,.18],[.89,2.182,.052,.121]]);
-      sweep(h,lava,[[.826,2.107,.049,.165],[.949,2.37,.088,.109],[.9,2.67,.159,.003]]);
-      sweep(h,gold,[[.642,2.004,.044,.214],[.702,2.038,.044,.218]],4);
-      sweep(h,honey,[[.803,2.079,.05,.19],[.864,2.14,.055,.167]],4);
-      line(h,light,.016,[.923,2.216,.188],[.971,2.367,.196],[.963,2.517,.176]);
-      for(let i=0;i<3;i++) {
-        const y=1.73-i*.225;
-        sweep(h,basalt,[[.55,y,.01,.185],[.795,y-.083,.03,.127],[1.01-i*.041,y+.012,.07,.002]]);
-        line(h,lava,.017,[.677,y-.02,.16],[.795,y-.084,.158],[.952-i*.041,y-.017,.105]);
+    const p = new T.Group(), head = bind(group(p), 'head');
+    const skin = 0x227dce, marking = 0x1951aa, ice = 0x9deaff;
+    const armor = material(0x12254f, .36, .29), trim = material(0x354368, .5, .27);
+    const coal = 0x0d1127, ivory = 0xfff4da, fire = ink(0x42f6ff);
+    const mane = 0xeffaff;
+
+    // Broad jaw and a swept crest over the temples.
+    ball(head, ice, 0, 1.74, -.13, .76, .66, .64);
+    ball(head, skin, 0, 1.635, .065, .727, .608, .61);
+    ball(head, skin, 0, 1.466, .202, .652, .434, .48);
+    for (const s of sides) {
+      const h = mirror(head, s);
+      sweep(h, skin, [[.56,1.54,.032,.113],[.764,1.538,.04,.156,.081],[.987,1.699,-.052,.003]]);
+      sweep(h, marking, [[.715,1.526,.127,.036],[.801,1.551,.111,.061,.018],[.938,1.652,.004,.002]]);
+      for (let i=0;i<3;i++) {
+        const y = 1.86-i*.236;
+        sweep(h, i===1 ? mane : ice, [[.48,y,-.163,.168],[.705,y,-.21,.159],[.845,y+.064,-.412,.071],[.93,y+.186,-.493,.002]]);
       }
-      const e=eye(head,s,.293,1.663,.644);
-      e.rotation.y=.37;
-      ball(e,0x27122d,0,0,0,.144,.162,.067);
-      ball(e,0xff992b,0,-.025,.031,.118,.124,.051);
-      ball(e,0x27122d,0,.024,.067,.105,.109,.032);
-      ball(e,spark,-.041,.061,.097,.039);
-      ball(e,light,.057,-.065,.081,.018);
-      ball(h,0xff9c82,.431,1.464,.559,.102,.048,.021).rotation.y=.68;
-      ball(h,basalt,.281,1.876,.572,.088,.025,.029,-.09).rotation.y=.38;
-      sweep(h,bone,[[.088,1.434,.682,.027],[.086,1.402,.69,.019],[.08,1.38,.692,.003]]);
-      tor(h,gold,.685,1.318,.294,.102,.024);
-      const a=limb(p,s,'arm'), l=limb(p,s,'leg');
-      ball(a,ruby,.428,.805,0,.18,.226,.174);
-      ball(a,basalt,.524,.547,.072,.231,.248,.227);
-      tor(a,gold,.497,.68,.055,.206,.036,true);
-      tor(a,lava,.533,.49,.066,.227,.022,true);
-      for(let i=0;i<3;i++) jewel(a,gold,.423+i*.101,.565,.294,.053,.085);
-      ball(l,basalt,.201,.339,0,.167,.23,.17);
-      ball(l,ruby,.22,.148,.061,.193,.148,.245);
-      tor(l,gold,.212,.244,.01,.169,.03,true);
-      for(let i=0;i<3;i++) {
-        const y=.68+i*.084;
-        line(mirror(p,s),lava,.014,[.024,y,.308],[.086,y+.042,.298],[.147,y+.094,.265]);
+      sweep(h, mane, [[.167,2.097,.18,.194],[.427,2.096,.283,.144],[.628,1.858,.31,.104],[.643,1.654,.336,.002]]);
+      sweep(h, mane, [[.064,2.088,.264,.141],[.262,2.286,.115,.186],[.457,2.408,-.128,.096],[.493,2.531,-.306,.002]]);
+      // Frost-fire horns grow up from fluted gold sockets.
+      const horn = group(h,.503,2.012,.183);
+      horn.rotation.z = -.57;
+      sweep(horn, armor, [[0,-.116,0,.162],[0,.126,0,.141],[.015,.31,-.042,.097],[-.026,.508,-.083,.014]]);
+      sweep(horn, fire, [[.01,.203,-.017,.127],[.012,.356,-.039,.094],[-.039,.501,-.064,.051],[-.127,.608,-.09,.002]]);
+      for (const y of [.034,.156]) tor(horn, gold,0,y,-.01,.15-.17*y,.025,true);
+      line(horn, spark,.012, [.039,.221,.093],[.042,.334,.056],[-.02,.47,-.007]);
+
+      // The eyes and their catchlights blink together. Keep the brows separate.
+      const e = eye(head,s,.275,1.633,.611);
+      e.rotation.y = .352;
+      ball(e, coal,0,0,0,.137,.142,.076);
+      ball(e, 0xf59816,0,-.019,.03,.11,.117,.064);
+      ball(e, coal,0,.019,.052,.095,.096,.052);
+      ball(e, spark,-.042,.052,.102,.032);
+      ball(e, ivory,.052,-.071,.087,.013);
+      sweep(h, armor, [[.116,1.81,.619,.012],[.268,1.857,.577,.044],[.439,1.855,.481,.013]]);
+      for (let i=0;i<2;i++) {
+        sweep(h, marking, [[.34+i*.037,1.387+i*.075,.61-i*.016,.004],
+          [.46+i*.022,1.433+i*.069,.545-i*.005,.029],[.578,1.495+i*.079,.431,.002]]);
       }
-      line(mirror(p,s),gold,.037,[0,.63,.317],[.224,.803,.263],[.322,.998,.09]);
+
+      // Lamellar shoulders, oversized bracers and a gold-trimmed split coat.
+      const a = limb(p,s,'arm'), boot = limb(p,s,'leg'), coat = mirror(p,s);
+      ball(a, skin,.443,.762,0,.158,.247,.164,.24);
+      for (let j=0;j<2;j++) {
+        const plate = group(a,.457-j*.024,.839+j*.114,0);
+        plate.rotation.z = -.21;
+        ball(plate, j ? armor : trim,0,0,0,.253,.141,.258);
+        tor(plate, gold,0,-.039,0,.241,.018,true);
+      }
+      sweep(a, fire, [[.534,.971,.046,.078],[.681,1.065,.032,.058],[.793,1.216,-.002,.001]]);
+      ball(a, armor,.518,.524,.056,.206,.228,.218);
+      tor(a, gold,.51,.669,.034,.18,.033,true);
+      tor(a, ice,.514,.581,.053,.204,.015,true);
+      for(let j=-1;j<=1;j++) jewel(a, honey,.518+j*.088,.494,.272-.024*Math.abs(j),.038,.054);
+      ball(boot, coal,.177,.282,0,.166,.213,.178);
+      ball(boot, armor,.194,.145,.057,.193,.145,.23);
+      tor(boot,gold,.185,.209,.023,.178,.026,true);
+      shape(coat,armor,[[.06,.622],[.34,.689],[.535,.202],[.181,.295]],.09,.017,.038);
+      line(coat,honey,.014,[.352,.618,.126],[.501,.232,.124],[.214,.303,.126]);
+      line(coat,gold,.034,[0,.699,.316],[.19,.858,.261],[.312,.99,.083]);
     }
-    for(let i=0;i<3;i++) {
-      const y=1.87+i*.119;
-      jewel(head,i ? lava : honey,0,y,.663-i*.075,.078-i*.011,.088);
-    }
-    ball(p,basalt,0,.728,0,.39,.362,.303);
-    tor(p,ruby,0,.535,0,.344,.061,true).scale.y=.82;
-    tor(p,gold,0,.56,.319,.116,.033);
-    star(p,lava,0,.56,.352,.085);
+    sweep(head,mane,[[0,2.026,.484,.084],[0,2.219,.374,.201],[-.025,2.43,.197,.154],[.012,2.57,-.06,.064],[.113,2.65,-.163,.002]]);
+    // A crooked grin with a single fang.
+    line(head,coal,.019,[-.167,1.392,.665],[-.052,1.36,.678],[.071,1.372,.68],[.191,1.436,.664]);
+    sweep(head,ivory,[[.119,1.396,.681,.036],[.124,1.432,.689,.023],[.122,1.478,.68,.002]]);
+    ball(p,armor,0,.742,0,.37,.392,.299);
+    tor(p,marking,0,.989,0,.345,.099,true);
+    tor(p,ice,0,.945,0,.376,.023,true);
+    tor(p,coal,0,.563,0,.348,.073,true);
+    tor(p,gold,0,.569,.329,.104,.027);
+    jewel(p,fire,0,.572,.355,.068,.085);
     return p;
   }
 
