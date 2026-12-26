@@ -12,7 +12,7 @@ const {
 const { paintTexture, mixRgb, fbm } = require('../textures');
 const { GlbBuilder } = require('../glb');
 const { createChibiRig, addStandardAnimations } = require('../rig');
-const { makeChibiTorso, makeChibiArm, makeChibiLeg, makePauldron } = require('../parts');
+const { makeChibiTorso, makeChibiArm, makeChibiLeg, jewelEyes, makePauldron } = require('../parts');
 
 function buildPhoenix() {
   const b = new GlbBuilder('Avatar_Phoenix');
@@ -64,8 +64,6 @@ function buildPhoenix() {
   const mBeak = b.addMaterial({ name: 'PhoenixGoldBeak', color: '#e6ae3e', metallic: 0.58, roughness: 0.24 });
   const mObsidian = b.addMaterial({ name: 'PhoenixObsidianArmor', color: '#1b1922', metallic: 0.62, roughness: 0.34 });
   const mCrimsonCloth = b.addMaterial({ name: 'PhoenixCrimsonCloth', color: '#8f161b', roughness: 0.72 });
-  const mEyeRim = b.addMaterial({ name: 'PhoenixEyeRim', color: '#1a0704', roughness: 0.45 });
-  const mEyeGlow = b.addMaterial({ name: 'PhoenixEyeGlow', color: '#ffbf00', emissive: '#ff8800', emissiveIntensity: 1.05, roughness: 0.08 });
   const mRuby = b.addMaterial({ name: 'PhoenixRubyGem', color: '#e81e28', emissive: '#e81818', emissiveIntensity: 0.90, metallic: 0.2, roughness: 0.10 });
 
   // --- HEAD (sculpted avian warrior head wrapped in 3 overlapping tiers of swept feathers + blazing fire crest!) ---
@@ -82,29 +80,14 @@ function buildPhoenix() {
     },
   });
 
-  // Fierce layered crimson feathered brow crests
-  const browL = makeTube({
-    points: [[0.012, 0.028, 0.252], [0.095, 0.068, 0.244], [0.195, 0.115, 0.165]],
-    segL: 12, segR: 10, radiusFn: (t) => 0.030 * Math.sin(t * Math.PI * 0.82 + 0.22),
-  });
-  const browR = mirrorX(browL);
-
-  // Proud sharp hooked golden eagle beak!
+  // Short curved gold beak
   const beakTop = makeTube({
-    points: [[0, 0.026, 0.215], [0, 0.008, 0.305], [0, -0.044, 0.362], [0, -0.108, 0.344]],
+    points: [[0, -0.009, 0.215], [0, -0.02, 0.289], [0, -0.043, 0.333], [0, -0.076, 0.328]],
     segL: 18, segR: 12,
     radiusFn: (t) => [0.062 * Math.pow(1 - t * 0.90, 0.78), 0.056 * Math.pow(1 - t * 0.88, 0.78)],
   });
   const beakLow = transformMesh(makeSculptSphere({ rx: 0.038, ry: 0.025, rz: 0.052, segU: 16, segV: 12 }), {
     pos: [0, -0.058, 0.278],
-  });
-
-  // Fierce dark-rimmed glowing molten-gold eagle eyes!
-  const eyeRimL = transformMesh(makeSculptSphere({ rx: 0.063, ry: 0.046, rz: 0.024, segU: 18, segV: 12 }), {
-    pos: [0.094, 0.016, 0.227], rot: [0.05, 0.28, 0.24],
-  });
-  const eyeL = transformMesh(makeSculptSphere({ rx: 0.049, ry: 0.032, rz: 0.025, segU: 18, segV: 12 }), {
-    pos: [0.095, 0.017, 0.237], rot: [0.05, 0.28, 0.24],
   });
 
   // LAYER 1: Swept dark-crimson layered head plumage hood (covers crown, temples, cheeks & nape so head looks feathered, not bald!)
@@ -160,11 +143,10 @@ function buildPhoenix() {
   });
 
   const headMesh = b.addMesh('PhoenixHead', [
-    { mesh: mergeMeshes([headBase, browL, browR]), material: mPlumage },
+    { mesh: headBase, material: mPlumage },
     { mesh: mergeMeshes(crimsonPlumes), material: mCrimsonFeather },
     { mesh: mergeMeshes([beakTop, beakLow]), material: mBeak },
-    { mesh: mergeMeshes([eyeRimL, mirrorX(eyeRimL)]), material: mEyeRim },
-    { mesh: mergeMeshes([eyeL, mirrorX(eyeL)]), material: mEyeGlow },
+    jewelEyes(b, '#942304', '#ffb517'),
     { mesh: mergeMeshes([...flames, neckBlaze]), material: mFlame },
   ]);
   b.addNode({ name: 'PhoenixHeadMesh', parent: rig.head, translation: [0, 0.228, 0], mesh: headMesh });

@@ -7,11 +7,11 @@ const {
   makeSculptSphere, makeTube, makeBlade,
   transformMesh, mergeMeshes, mirrorX,
 } = require('../mesh');
-const { makeCoatTexture, makeEyeTexture, mixRgb, paintTexture } = require('../textures');
+const { makeCoatTexture, mixRgb, paintTexture } = require('../textures');
 const { GlbBuilder } = require('../glb');
 const { createChibiRig, addStandardAnimations } = require('../rig');
 const {
-  makeChibiHead, makeChibiTorso, makeChibiArm, makeChibiLeg, makeEyePair,
+  makeChibiHead, makeChibiTorso, makeChibiArm, makeChibiLeg, jewelEyes,
 } = require('../parts');
 
 // Smooth continuous scalloped bat-wing membrane spanning cleanly between wing spar and tips!
@@ -89,18 +89,11 @@ function buildDragon(ocean = false) {
     return [col[0], col[1], col[2], 255];
   }), 'dragon_horn_tex');
 
-  // Rich fiery-gold dragon slit eyes with crisp dark outer ring!
-  const eyeTex = b.addTexture(makeEyeTexture({
-    irisHex: '#d97706', irisLightHex: '#ffdf3b', pupilHex: '#120802',
-    slit: true, glow: true, fullIris: true,
-  }), 'dragon_eye_tex');
-
   const mScale = b.addMaterial({ name: 'DragonScale', baseColorTexture: scaleTex, roughness: 0.48, metallic: 0.06 });
   const mDarkCrest = b.addMaterial({ name: 'DragonCrest', color: ocean ? '#0c3872' : '#146b3b', roughness: 0.46 });
   const mBelly = b.addMaterial({ name: 'DragonBelly', color: ocean ? '#b2fff8' : '#d8f9c8', roughness: 0.62 });
   const mHorn = b.addMaterial({ name: 'DragonHorn', baseColorTexture: hornTex, roughness: 0.36, metallic: 0.12 });
   const mWingMem = b.addMaterial({ name: 'DragonWingMembrane', color: ocean ? '#29dec5' : '#f2b138', roughness: 0.48, doubleSided: true });
-  const mEye = b.addMaterial({ name: 'DragonEye', baseColorTexture: eyeTex, emissive: '#e08900', emissiveIntensity: 0.24, roughness: 0.08 });
   const mNostril = b.addMaterial({ name: 'DragonNostril', color: '#144c2d', roughness: 0.65 });
   const mFang = b.addMaterial({ name: 'DragonFang', color: '#ffffff', roughness: 0.22 });
 
@@ -113,12 +106,6 @@ function buildDragon(ocean = false) {
   const snoutUnder = transformMesh(makeSculptSphere({ rx: 0.120, ry: 0.056, rz: 0.095, segU: 20, segV: 14 }), {
     pos: [0, -0.085, 0.217],
   });
-
-  const browL = makeTube({
-    points: [[0.042, 0.075, 0.248], [0.105, 0.088, 0.242], [0.168, 0.066, 0.212]],
-    segL: 10, segR: 8, radiusFn: (t) => 0.022 * Math.sin(t * Math.PI * 0.85 + 0.25),
-  });
-  const browR = mirrorX(browL);
 
   const hornL = makeTube({
     points: [[0.115, 0.175, 0.02], [0.175, 0.285, -0.03], [0.225, 0.375, -0.105], [0.205, 0.425, -0.155]],
@@ -148,14 +135,14 @@ function buildDragon(ocean = false) {
   });
   const fangR = mirrorX(fangL);
 
-  const eyes = makeEyePair({ x: 0.106, y: 0.024, z: 0.232, rx: 0.056, ry: 0.060, rz: 0.036, tiltY: 0.25 });
-
   const headMesh = b.addMesh('DragonHead', [
-    { mesh: mergeMeshes([headBase, snout, browL, browR]), material: mScale },
+    { mesh: mergeMeshes([headBase, snout]), material: mScale },
     { mesh: snoutUnder, material: mBelly },
     { mesh: mergeMeshes([hornL, hornR]), material: mHorn },
     { mesh: mergeMeshes([earFinL, earFinR, ...headSpikes]), material: mDarkCrest },
-    { mesh: eyes, material: mEye },
+    jewelEyes(b, ocean ? '#113481' : '#712008', ocean ? '#28efff' : '#ffad16', {
+      x: 0.121, y: 0.041, z: 0.234, rx: 0.053, ry: 0.055,
+    }),
     { mesh: mergeMeshes([nosL, nosR, smile]), material: mNostril },
     { mesh: mergeMeshes([fangL, fangR]), material: mFang },
   ]);

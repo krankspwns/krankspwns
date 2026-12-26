@@ -84,6 +84,7 @@ module.exports = function details({ group, mirror, ball, star, line, tor, sweep,
     });
   }
   function smile(z) {
+    if (id !== 'bear') both(q => ball(q, 0xff8e89, 0.157, -0.06, id === 'goldlion' ? 0.197 : 0.212, 0.035, 0.017, 0.013).rotation.y = 0.63);
     line(h, 0x501e2b, 0.006, [-0.042, -0.088, z - 0.008], [0, -0.102, z], [0.042, -0.088, z - 0.008]);
   }
   // Folded bib with a narrow contrast seam behind the character's clasp.
@@ -284,11 +285,14 @@ module.exports = function details({ group, mirror, ball, star, line, tor, sweep,
             [0.272, 0.068 - j * 0.083, 0.083, 0.057],
             [0.404, 0.112 - j * 0.081, 0, 0],
           ]);
-        line(q, honey, 0.009, [0.118, -0.086, 0.243], [0.273, -0.16, 0.254], [0.362, -0.091, 0.218]);
+        ball(q, pink, 0.169, -0.043, 0.216, 0.042, 0.021, 0.016).rotation.y = 0.65;
       });
       star(h, honey, 0, 0.144, 0.227, 0.053);
       break;
     case 'robot':
+      line(h, aqua, 0.009, [-0.035, -0.021, 0.284], [0, -0.04, 0.287], [0.035, -0.021, 0.284]);
+      both(q => ball(q, ink(0xffffff), 0.097, 0.048, 0.288, 0.011));
+
       star(h, honey, 0, 0.19, 0.237, 0.034);
       both(q => line(q, aqua, 0.008, [0.112, 0.187, 0.227], [0.198, 0.174, 0.214], [0.246, 0.112, 0.201]));
       both((q, b) => {
@@ -300,13 +304,18 @@ module.exports = function details({ group, mirror, ball, star, line, tor, sweep,
     case 'alien':
       tor(h, honey, 0, 0.286, 0, 0.213, 0.008, true).rotation.z = 0.21;
       star(h, honey, 0.193, 0.315, 0.069, 0.049);
-      ball(h, 0x309269, 0, 0.127, 0.226, 0.035, 0.019, 0.013);
+      star(h, honey, 0, 0.132, 0.224, 0.038);
       break;
     case 'ghost':
-      bow(body, 0, 0.131, 0.258, 0x403271, 0xffac47);
+      bow(body, 0, 0.131, 0.258, 0x6736ae, 0xffac47);
+      star(body, honey, 0, 0.131, 0.316, 0.035);
+      for (const [x, y, r] of [[-0.124, 0.032, 0.028], [0.104, -0.038, 0.041], [-0.049, -0.127, 0.022]])
+        star(body, 0xa08df6, x, y, 0.247, r);
       both((_, q) => star(q, honey, 0.254, 0.429, 0.034, 0.037));
       break;
     case 'wizard':
+      both(q => tor(q, gold, 0.091, 0.021, 0.266, 0.069, 0.007).rotation.y = 0.28);
+      line(h, gold, 0.007, [-0.024, 0.026, 0.283], [0, 0.036, 0.29], [0.024, 0.026, 0.283]);
       both((_, b) => {
         for (let j = 0; j < 3; j++) star(b, honey, 0.135, 0.038 + j * 0.109, 0.191, 0.033);
       });
@@ -322,9 +331,10 @@ module.exports = function details({ group, mirror, ball, star, line, tor, sweep,
           [0.34, 0.112 - j * 0.098, -0.168, 0.047, 0.018],
           [0.489, 0.17 - j * 0.122, -0.205, 0],
         ]);
-      star(h, honey, 0, 0.093, 0.281, 0.045);
+      star(h, honey, 0, 0.104, 0.309, 0.036);
       break;
     case 'phoenix':
+      both(q => star(q, 0xffcc56, 0.15, -0.056, 0.216, 0.028));
       both((q, b, s) => {
         const tail = mirror(bind(group(root), 'Tail'), s);
         for (let j = 0; j < 3; j++)
@@ -344,6 +354,7 @@ module.exports = function details({ group, mirror, ball, star, line, tor, sweep,
       star(h, honey, 0, 0.154, 0.212, 0.055);
       break;
     case 'shadowphoenix':
+      both(q => star(q, 0xc780ff, 0.15, -0.056, 0.216, 0.028));
       both((q, b, s) => {
         const wing = mirror(bind(group(root), s > 0 ? 'Wing_L' : 'Wing_R'), s);
         for (let j = 0; j < 3; j++)
@@ -362,6 +373,7 @@ module.exports = function details({ group, mirror, ball, star, line, tor, sweep,
       });
       break;
     case 'seraph': {
+      smile(0.317);
       // Paired flight feathers with polished leading edges and floating aureoles.
       both((q, b) => {
         for (let j = 0; j < 4; j++) {
@@ -398,7 +410,7 @@ module.exports = function details({ group, mirror, ball, star, line, tor, sweep,
       break;
     case 'moonwolf':
       ruff(0xeafaff, 0x9ddcff);
-      smile(0.302);
+      smile(0.317);
       both((q, b) => {
         sweep(q, honey, [
           [0, 0.11, 0.251, 0.013],
@@ -416,6 +428,7 @@ module.exports = function details({ group, mirror, ball, star, line, tor, sweep,
       star(h, aqua, 0, 0.162, 0.232, 0.034);
       break;
     case 'thundertiger':
+      smile(0.283);
       both((q, b, s) => {
         const paw = mirror(bind(group(root), s === 1 ? 'Arm_L' : 'Arm_R'), s);
         for (let j = 0; j < 3; j++)
@@ -433,6 +446,7 @@ module.exports = function details({ group, mirror, ball, star, line, tor, sweep,
       });
       break;
     case 'goldlion':
+      smile(0.283);
       ruff(0xffdf84, 0xd58516);
       both((q, b) => {
         mane(q, 0xe49219, 8);
@@ -447,6 +461,7 @@ module.exports = function details({ group, mirror, ball, star, line, tor, sweep,
       star(h, honey, 0, 0.15, 0.212, 0.057);
       break;
     case 'reaper':
+      both(q => star(q, ink(0xffffff), 0.068, 0.036, 0.272, 0.014));
       star(h, gold, 0, 0.252, 0.28, 0.069);
       star(h, ink(0xc279ff), 0, 0.252, 0.299, 0.041);
       both((q, b) => {

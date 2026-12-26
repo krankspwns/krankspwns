@@ -34,9 +34,7 @@ function lowerLids(head, id) {
     node: head.getObjectByName(name), point: new T.Vector3(0, lid ?? -.061, .033),
   }));
   const material = {
-    robot: 'RobotCyanLED', samurai: 'Finish_ffec8f', thundertiger: 'TTigerEyeRim',
-    shadowphoenix: 'SPxCrimsonEye', reaper: 'ReaperEyeCore',
-    phoenix: 'PhoenixEyeGlow', goldlion: 'GLionEyeGlow', moonwolf: 'MoonWolfEyeGlow', seraph: 'MoonWolfEyeGlow',
+    robot: 'RobotCyanLED', samurai: 'Finish_ffec8f', reaper: 'ReaperEyeCore',
   }[id];
   let eyes;
   head.traverse(node => {

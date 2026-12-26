@@ -26,14 +26,14 @@ const poses = {
   cow: [0.102, 0.31, 0.54, 0.12],
   dino: [-0.091, 0.84, 0.91, 0.05],
   unicorn: [-0.073, 0.68, 0.27, 0.15],
-  dragon: [0.086, 0.63, 0.52, 0.13],
-  robot: [-0.092, 0.22, 0.91, 0.21],
-  alien: [0.14, 0.81, 0.21, 0.33],
+  dragon: [0.045, 0.15, 0.15, 0.12],
+  robot: [-0.092, 0.21, 0.21, 0.15],
+  alien: [0.14, 0.18, 0.18, 0.21],
   ghost: [-0.13, 0.15, 0.4, 0.34],
   wizard: [0.038, 0.06, 0.06, 0.08],
-  ninja: [-0.09, 0.6, 0.86, 0.12],
+  ninja: [-0.09, 0.23, 0.23, 0.12],
   moonwolf: [0.072, 0.17, 0.4, 0.19],
-  thundertiger: [-0.055, 0.64, 0.43, 0.28],
+  thundertiger: [-0.055, 0.21, 0.21, 0.25],
   goldlion: [0.01, 0.18, 0.18, 0.23],
   phoenix: [0.045, 0.25, 0.25, 0.31],
   shadowphoenix: [-0.077, 0.51, 0.15, 0.34],
@@ -56,13 +56,13 @@ function styleRig(b, r) {
     for (const node of [r.armL, r.armR]) b.nodes[node].scale = [1.12, 1, 1.1];
   }
   if (!r.customFit && !hero && id !== 'ghost') {
-    const width = regal ? 1.09 : id === 'rabbit' ? 1.14 : 1.19;
-    b.nodes[r.head].scale = [width, regal ? 1.085 : 1.14, width];
+    const width = regal ? 1.17 : id === 'rabbit' ? 1.14 : 1.19;
+    b.nodes[r.head].scale = [width, 1.14, width];
   }
   // Move each eye pair onto its own lash line so the lids can close
   // without scaling the nose, muzzle, or the eyewear socket.
   const blink = [r.eyeL, r.eyeR].filter((i) => i != null);
-  if (!hero && !regal) {
+  if (!hero) {
     for (const node of b.nodes.slice()) {
       if (node.mesh == null) continue;
       const mesh = b.meshes[node.mesh];
@@ -85,7 +85,7 @@ function styleRig(b, r) {
       return quatFromEuler(-lift * .38, 0, side * (.025 + lift * 1.42));
     }
     const reach = side > 0 ? left : right;
-    // The Sun Fox's paw is already raised. Keep the blade outside the helmet's arc.
+    // Keep the blade outside the helmet's arc.
     if (hero) {
       const wave = id === 'fox' && side < 0;
       const amount = action === 'Celebrate' ? 0.23 : action === 'Jump' ? 0.12 : 0.045;
