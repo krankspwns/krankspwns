@@ -2,14 +2,14 @@ import * as T from '/vendor/three-0.170.0.module.min.js';
 import {character} from '/avatars3d/studio.js';
 import {resolution,limited} from '/last-train-resolution.js';
 
-const {islands,shrines,point,floor,trap,gap}=vaultMap;
-const gold=0xffbf55,limestone=0x82739d,dark=0x24204a,blue=0x344276,ice=0x62ffef;
+const {gardens,gardenRadius,routes,jackpot,islands,shrines,point,floor,trap,gap}=vaultMap;
+const gold=0xffbf55,limestone=0x82739d,dark=0x24204a,blue=0x385690,ice=0x62ffef;
 const glow=c=>new T.MeshBasicMaterial({color:c});
 export function world(canvas,layer,read){
   const scene=new T.Scene(), camera=new T.PerspectiveCamera(42,1,.1,130);
   const renderer=new T.WebGLRenderer({canvas,antialias:!limited,alpha:true});
   const quality=resolution();
-  scene.fog=new T.FogExp2(0xaa7aca,.029);
+  scene.fog=new T.FogExp2(0x9996e4,.024);
   scene.add(new T.HemisphereLight(0xfffaff,0xffc1de,1.68));
   const sun=new T.DirectionalLight(0xffebbd,2.35);
   sun.position.set(-5,10,4);scene.add(sun);
@@ -37,14 +37,31 @@ export function world(canvas,layer,read){
     const m=mesh(new T.RingGeometry(r-w,r,64),c,x,y,z,1,1,1,parent);
     m.rotation.x=-Math.PI/2;return m;
   }
-  function island(x,z,r,y=0){
+  const palettes=[
+    [0x197e85,0x22ae91,0x81ed92,0x0c6068],
+    [0x773f86,0xe97395,0xffc3ae,0x973368],
+    [0x3a6daf,0x42bce5,0xacfaff,0x315599],
+    [0x9c573c,0xf78238,0xffde65,0xa34130]
+  ];
+  const pine=new T.ConeGeometry(1,1,7);
+  function grove(x,z,i,k){
+    const [,mid,tip,base]=palettes[i],size=.76+(k%4)*.13;
+    fixed(round,dark,x,.38,z,.17,.92,.17);
+    for(let j=0;j<3;j++){
+      const shape=i===2?diamond:i===3?pine:rock;
+      fixed(shape,[base,mid,tip][j],x+.18*Math.sin(j*4+k),(.86+j*.55)*size,z,
+        (.95-.19*j)*size,(i===3?1.55:i===2?1.05:.66)*size,(.95-.19*j)*size,k,.09);
+    }
+    for(let j=-1;j<2;j++)fixed(diamond,j===0?light:tip,x+j*.34,.24,z+.46,.18,.28+.16*Math.cos(j+k),.18,0,-j*.35);
+  }
+  function island(x,z,r,y=0,surface=blue){
     fixed(taper,dark,x,y-2,z,r,3.5,r);
     for(let j=0;j<12;j++){
       const a=j*Math.PI/6,xx=Math.cos(a),zz=Math.sin(a);
       fixed(rock,j%2?blue:dark,x+xx*r*.65,y-2.33,z+zz*r*.65,r*.32,1.13+(j%3)*.48,r*.32,a,.16);
       fixed(diamond,halo,x+xx*r*.95,y-.59,z+zz*r*.95,.11,.31,.11,a);
     }
-    for(const [dy,s,c] of [[-.41,1,gold],[-.27,1.01,blue],[-.11,1,gold],[-.055,.985,limestone],[-.035,.94,blue]]){
+    for(const [dy,s,c] of [[-.41,1,gold],[-.27,1.01,blue],[-.11,1,gold],[-.055,.985,limestone],[-.035,.94,surface]]){
       fixed(round,c,x,y+dy,z,r*s,dy===-.035?.07:.105,r*s);
     }
     band(x,y+.012,z,r*.89,light);
@@ -54,7 +71,19 @@ export function world(canvas,layer,read){
       fixed(box,j%4?limestone:gold,x+Math.sin(a)*r*.79,y+.01,z+Math.cos(a)*r*.79,.1,.014,j%4?.15:.42,a);
     }
   }
-  island(0,0,4.42);
+  island(0,0,4.42,0,0x214776);
+  // Tile the treasury like a compass rose.
+  for(let j=0;j<16;j++){
+    const a=j*Math.PI/8;
+    fixed(diamond,j%2?0x39769c:0x60a0af,Math.sin(a)*2.85,.018,Math.cos(a)*2.85,.32,.018,j%2?.43:.77,a);
+    if(j%4===2){
+      const x=Math.sin(a)*4.16,z=Math.cos(a)*4.16;
+      fixed(round,gold,x,.15,z,.34,.3,.34);
+      fixed(round,dark,x,.52,z,.23,.56,.23);
+      fixed(round,gold,x,.84,z,.32,.1,.32);
+      fixed(diamond,halo,x,1.21,z,.22,.45,.22);
+    }
+  }
   const core=new T.Group();scene.add(core);
   for(const r of [1.25,1.8,2])band(0,.03,0,r,halo,.055);
   for(let j=0;j<8;j++){
@@ -64,39 +93,87 @@ export function world(canvas,layer,read){
   const beacon=mesh(diamond,halo,0,2.25,0,.34,.59,.34,core);
   mesh(round,new T.MeshBasicMaterial({color:ice,transparent:true,opacity:.09,depthWrite:false}),0,2.4,0,1.29,4.8,1.29,core);
   for(let i=0;i<4;i++){
-    const {x,z}=islands[i];island(x,z,4.15);
+    const {x,z}=islands[i];island(x,z,4.15,0,palettes[i][0]);
+    for(const sign of [-1,1]){
+      const t=point(i,9.65,sign*3.21);
+      grove(t.x,t.z,i,sign+1);
+    }
     const s=shrines[i];
     for(let j=0;j<4;j++)fixed(round,j%2?blue:gold,s.x,.13+.25*j,s.z,1.62-.069*j,.25,1.62-.069*j);
     band(s.x,1.02,s.z,1.34,light,.08);
     for(const sign of [-1,1]){
-      const p=point(i,14,sign*2.6);
+      const p=point(i,14.95,sign*2.28);
       for(const [y,w,h,c] of [[.2,.88,.4,dark],[.48,.82,.15,gold],[1.6,.58,2.2,limestone],[2.6,.63,.2,gold],[2.9,.76,.45,blue],[3.18,.8,.1,gold]])
         fixed(box,c,p.x,y,p.z,w,h,w);
       fixed(diamond,light,p.x,3.65,p.z,.29,.52,.29);
-      const f=point(i,13.57,sign*2.6);
+      const f=point(i,14.55,sign*2.28);
       fixed(box,i%2?0xce445d:0x098c9a,f.x,1.86,f.z,.43,1.54,.06,Math.PI*(1-i)/2);
     }
     for(let j=0;j<13;j++){
       const pos=point(i,3.48+j*.42);
-      const m=mesh(box,j%2?0xab674a:0xd39154,pos.x,-.1,pos.z,.39,.2,3.1);
+      const m=mesh(box,j%2?0x87473e:0xb86245,pos.x,-.1,pos.z,.405,.2,3.1);
       m.rotation.y=i*Math.PI/2;
       if(j>=4&&j<=8)planks.push({m,i});
       for(const k of [-1,1]){
         const p=point(i,3.48+j*.42,k*1.45);
-        if(j%3===0)fixed(box,gold,p.x,.1,p.z,.12,.36,.12);
+        if(j<4||j>8){
+          fixed(box,gold,p.x,.03,p.z,.41,.073,.14,i*Math.PI/2);
+          if(j%3===0)fixed(box,dark,p.x,.14,p.z,.2,.4,.2);
+        }
       }
     }
     const hot=point(i,8.7);
     traps.push(band(hot.x,.045,hot.z,1.22,magenta,.135));
   }
+  for(const [i,g] of gardens.entries()){
+    const {x,z}=g,[surface,mid,tip]=palettes[i];
+    island(x,z,gardenRadius,0,surface);
+    band(x,.025,z,2.08,gold,.23);
+    band(x,.028,z,1.8,light,.055);
+    fixed(round,dark,x,.012,z,1.73,.022,1.73);
+    for(let k=0;k<16;k++){
+      const a=k*Math.PI/8,dx=Math.sin(a),dz=Math.cos(a);
+      fixed(diamond,k%2?tip:mid,x+dx*3,.02,z+dz*3,.37,.02,k%2?.44:.91,a);
+      const xx=x+dx*6.96,zz=z+dz*6.96;
+      if(routes.some(b=>b.end===g&&Math.abs(b.dx*dz-b.dz*dx)<.43&&b.dx*dx+b.dz*dz<0))continue;
+      if(k%3)grove(xx,zz,i,k);
+      else{
+        fixed(rock,dark,xx,.35,zz,.72,.59,.72,a);
+        fixed(diamond,tip,xx,1.25,zz,.51,1.34,.51,a,.21);
+      }
+    }
+  }
+  for(const b of routes){
+    const yaw=b.angle;
+    for(let j=0;j<18;j++){
+      const d=3.4+j*.43,p=b.at(d);
+      fixed(box,j%2?0x49578f:0x58699f,p.x,-.13,p.z,.414,.24,4,yaw);
+      for(const side of [-1,1]){
+        const edge=b.at(d,side*1.92);
+        fixed(box,j%4?gold:light,edge.x,.015,edge.z,.419,.065,.13,yaw);
+        if(j%4===0)fixed(diamond,halo,edge.x,.25,edge.z,.085,.26,.085);
+      }
+    }
+    fixed(box,dark,b.pad.x,.018,b.pad.z,2.62,.04,2.7,yaw);
+    for(const sign of [-1,1])for(const side of [-1,1])for(let k=0;k<2;k++){
+      const p=b.at(6.9+sign*(.34+.51*k),side*.52);
+      fixed(box,halo,p.x,.052,p.z,.16,.035,1.2,yaw-side*sign*.49);
+    }
+  }
   // Broken towers drifting beyond the playable platforms.
   for(let i=0;i<37;i++){
-    const a=i*2.4,d=22+i%6*3,x=d*Math.sin(a),z=d*Math.cos(a);
+    const a=i*2.4,d=36+i%6*3,x=d*Math.sin(a),z=d*Math.cos(a);
     const y=-7+(i*13%17)*.57;
     fixed(taper,dark,x,y-3,z,2,6,2);
     fixed(round,blue,x,y,z,2,.33,2);
     for(let j=-1;j<=1;j++)fixed(box,blue,x+j,y+1,z,.6,2+(i+j+4)%5,.7,a);
     fixed(diamond,light,x,y+4.3,z,.2,.47,.2);
+  }
+  const cloud=new T.MeshLambertMaterial({color:0x9690cb});
+  const puff=new T.SphereGeometry(1,10,7);
+  for(let i=0;i<48;i++){
+    const a=i*2.4,d=10+i%9*3.7;
+    for(let j=0;j<4;j++)fixed(puff,cloud,d*Math.sin(a)+j*1.8,-10-i%5,d*Math.cos(a),2.5,1+(i+j)%3,2.3,a);
   }
   for(const b of batches.values()){
     const inst=new T.InstancedMesh(b.g,b.material,b.poses.length);
@@ -110,8 +187,17 @@ export function world(canvas,layer,read){
     mesh(box,light,0,.48,.45,.21,.24,.08,g);
     mesh(box,dark,0,.48,.5,.075,.12,.02,g);return g;
   }
+  const crown=new T.Group();scene.add(crown);crown.rotation.x=-.78;crown.scale.setScalar(1.26);
+  mesh(round,gold,0,0,0,.58,.26,.58,crown);
+  mesh(round,light,0,-.12,0,.63,.09,.63,crown);
+  for(let i=0;i<6;i++){
+    const a=i*Math.PI/3,x=Math.sin(a)*.5,z=Math.cos(a)*.5;
+    mesh(pine,gold,x,.32,z,.31,.76,.31,crown);
+    mesh(diamond,light,x,.71,z,.095,.13,.095,crown);
+    mesh(diamond,magenta,x*1.2,0,z*1.2,.105,.14,.105,crown);
+  }
   const motes=new T.BufferGeometry(),coords=[];
-  for(let i=0;i<650;i++)coords.push(Math.random()*44-22,Math.random()*12-4,Math.random()*44-22);
+  for(let i=0;i<650;i++)coords.push(Math.random()*56-28,Math.random()*12-4,Math.random()*56-28);
   motes.setAttribute('position',new T.Float32BufferAttribute(coords,3));
   const stars=new T.Points(motes,new T.PointsMaterial({color:0xffe2aa,size:.063}));scene.add(stars);
   const shadow=new T.MeshBasicMaterial({color:0x11082d,transparent:true,opacity:.48,depthWrite:false});
@@ -167,7 +253,7 @@ export function world(canvas,layer,read){
       const a=actors.get(p.id)||actor(p);
       seen.add(p.id);
       const {root,rig,label,ring}=a;
-      const color=run&&r.team?colors[p.side]:own?ice:0xffcc69;
+      const color=run&&p.boost>now?0xfff4a9:run&&r.team?colors[p.side]:own?ice:0xffcc69;
       ring.material.color.setHex(color);
       label.style.setProperty('--tone','#'+color.toString(16).padStart(6,'0'));
       const text=p.name+(run?(p.out?' ✓':p.bag?' · '+p.bag:''):'');
@@ -178,6 +264,8 @@ export function world(canvas,layer,read){
       const tx=run?p.x:((i%4)-(Math.min(count,people.length-lane*4)-1)/2)*1.69;
       const tz=run?p.z:1.2-lane*1.72;
       const event=Math.max(p.pick||0,p.hit||0,p.banked||0);
+      if(run&&p.boost>now&&p.boost!==a.boost)burst(root.position,t,halo);
+      a.boost=p.boost;
       if(run&&event&&event!==a.event&&now-event<700)burst(root.position,t,p.hit===event?magenta:p.pick===event?light:halo);
       a.event=event;
       const dx=p.dx||0,dz=p.dz||0;
@@ -220,7 +308,7 @@ export function world(canvas,layer,read){
     const mine=actors.get(r?.meId);
     if(run){
       const x=mine.root.position.x,z=mine.root.position.z;
-      const zoom=people.find(p=>p.id===r.meId).out?2:1;
+      const zoom=people.find(p=>p.id===r.meId).out?2.4:1.28;
       aim.set(x,0,z);eye.set(x,11*zoom,z+7.3*zoom);
     }else{
       const dist=(people.length>4?11:people.length>2?10:6)*Math.max(1,1.92/camera.aspect);
@@ -245,9 +333,15 @@ export function world(canvas,layer,read){
     const loot=run?r.loot:people.length===1?[
       {x:-1.45,z:1.3,value:21},{x:1.42,z:1.5,value:65},{x:-1.04,z:1.65,value:11},{x:1.17,z:.8,value:25}
     ]:[];
+    crown.visible=false;
+    const active=run?jackpot(r.start,now):-1;
     for(let i=0;i<Math.max(loot.length,gems.length);i++){
       const g=loot[i],m=gems[i] ||= mesh(diamond,ice,0,0,0,1,1,1);
-      m.visible=!!g&&!g.wait;
+      m.visible=!!g&&!g.wait&&(!run||Math.abs(g.x-aim.x)<23&&Math.abs(g.z-aim.z)<14);
+      if(m.visible&&g.garden===active){
+        crown.visible=true;m.visible=false;
+        crown.position.set(g.x,1.1+.12*Math.sin(t*3),g.z);crown.rotation.y=t*1.7;
+      }
       if(!m.visible)continue;
       m.material=mat(g.value>=50?0xff418c:g.value>=20?gold:ice);
       m.position.set(g.x,.66+Math.max(0,floor(g,left))+.13*Math.sin(t*3+i),g.z);

@@ -1,7 +1,7 @@
 // The browser replays its unconfirmed controls through exactly the same
 // fixed steps as the server. Only the API can commit a room or its scores.
 const vaultSimulation=(()=>{
-const {velocity,direction,origin,islands,shrines,point,distance,floor,trap}=
+const {routes,gardens,jackpot,velocity,direction,origin,islands,shrines,point,distance,floor,trap}=
   typeof module==='undefined'?vaultMap:require('./map');
 const STEP=20;
 const live=p=>!p.departed&&!p.out;
@@ -14,19 +14,34 @@ function drop(r,p){
 }
 function fall(r,p,now) {
   drop(r,p);
-  Object.assign(p,{x:0,z:0,y:0,vy:0,dx:0,dz:0,bag:0,stun:now+600,fall:now});
+  Object.assign(p,{x:0,z:0,y:0,vy:0,dx:0,dz:0,bag:0,boost:0,outer:false,stun:now+600,fall:now});
 }
 function bot(r,p,now) {
-  const lane=(r.players.indexOf(p)+3)%4, along=point(lane,1);
-  const dist=p.x*along.x+p.z*along.z;
-  if(p.bag>=50||r.end-now<10000)p.home=true;
-  if(bank(p)&&!p.bag&&r.end-now>=10000)p.home=false;
-  const gems=r.loot.filter(g=>!g.wait&&distance(g,islands[lane])<4);
-  const target=p.home||!gems.length ? origin : dist<9 ? islands[lane] : gems[0];
+  const index=r.players.indexOf(p),left=r.end-now;
+  // Alternate crown hunters with nearby collectors. Choose a new route
+  // at the bank so a changing crown never sends a bot across open sky.
+  if(index%2&&bank(p)&&!p.bag&&left>16000){
+    p.route=jackpot(r.start,now);p.outer=false;p.home=false;
+  }
+  const lane=p.route??(index+3)%4;
+  const hub=islands[lane],garden=gardens[lane];
+  let target;
+  if(p.route!==undefined){
+    if(distance(p,hub)<.55)p.outer=!p.home;
+    if(distance(p,garden)<.55||left<11000||p.bag>=160)p.home=true;
+    target=p.outer?(p.home?hub:garden):(p.home?origin:hub);
+  }else{
+    if(p.bag>=50||left<10000)p.home=true;
+    if(bank(p)&&!p.bag&&left>=10000)p.home=false;
+    const gem=r.loot.find(g=>!g.wait&&distance(g,hub)<4);
+    target=p.home||!gem?origin:distance(p,hub)>3?hub:gem;
+  }
   return {x:target.x-p.x,z:target.z-p.z,op:r.end-now<9000&&bank(p)?'exit':'jump',seq:now};
 }
 function act(r,p,op,now){
-  if(op==='jump' && p.y<=floor(p,r.end-now)+.01 && !(p.vy>0)) p.vy=7.9;
+  if(op==='jump'&&!(p.vy>0)&&(p.y<=floor(p,r.end-now)+.01||p.grounded>now-110)){
+    p.vy=7.9;delete p.grounded;
+  }
   if(op==='exit'&&bank(p)){
     drop(r,p);p.score+=p.bag+40;p.bag=0;p.out=true;
   }
@@ -80,7 +95,12 @@ function step(r,inputs,now,dt){
     if(!(p.stun>now)){
       const steer=u.path?direction(u.path,now-dt*500):u;
       const v=velocity(steer,held(r,p));
-      p.dx=v.x;p.dz=v.z;
+      if(!v.x&&!v.z){p.dx=0;p.dz=0}
+      else{
+        if(p.y<.4&&!(p.boost>now)&&routes.some(b=>(b.pad.x-p.x)**2+(b.pad.z-p.z)**2<1.65))p.boost=now+1350;
+        const speed=p.boost>now&&!u.horizon?1.75:1;
+        p.dx=v.x*speed;p.dz=v.z*speed;
+      }
       if((p.dx||p.dz)&&!(p.swing>now-300))p.angle=Math.atan2(p.dx,p.dz);
     }
     const x=p.x+p.dx*dt,z=p.z+p.dz*dt;
@@ -91,7 +111,7 @@ function step(r,inputs,now,dt){
     p.y+=p.vy*dt;
     if(h<.5||p.y>=.85){p.x=x;p.z=z}
     const ground=floor(p,left);
-    if(p.y<ground&&p.y>-.55){p.y=ground;p.vy=0}
+    if(p.y<ground&&p.y>-.55){p.y=ground;p.vy=0;p.grounded=now}
     if(p.y< -2.2){fall(r,p,now);continue}
     if(bank(p)&&p.bag){p.score+=p.bag;p.bag=0;p.banked=now}
     if(p.stun>now)continue;
@@ -100,7 +120,10 @@ function step(r,inputs,now,dt){
       drop(r,p);Object.assign(p,{dx:a.x,dz:a.z,stun:now+430,hit:now,vy:3});
     }
     for(const g of r.loot)if(!(g.wait>now)&&distance(g,p)<.93&&p.y>=floor(g,left)-.15){
-      p.bag+=g.value;g.wait=now+12000;p.pick=now;
+      const prize=g.garden===jackpot(r.start,now);
+      p.bag+=prize?150:g.value;
+      if(prize)p.jackpot=now;
+      g.wait=now+(g.garden===undefined?12000:20000);p.pick=now;
     }
   }
   r.loot=r.loot.filter(g=>!g.loose||(!g.wait&&g.until>now));

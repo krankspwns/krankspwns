@@ -1,3 +1,4 @@
+import {radar} from './radar.js';
 import {lobbyStatus} from './readiness.js';
 import {transport} from './live.js';
 import {world} from './world.js';
@@ -125,6 +126,7 @@ function adopt(s){
   seq=Math.max(seq,p.seq||0);
   while(actions.length&&actions[0].seq<=p.seq)actions.shift();
   if(!fresh&&s.phase==='run'){
+    if(p.jackpot&&p.jackpot!==old.jackpot)tell('Crown +150 · Bank it!');
     if(p.fall!==old.fall)tell('Fell! Your banked gold is safe.');
     else if(p.hit!==old.hit){tone(85);tell('Knocked back!')}
     else if(p.score>old.score){tone(880);tell('Banked +'+(p.score-old.score))}
@@ -195,6 +197,7 @@ function hud(){
   if(room?.phase!=='run')return;
   const current=scene(now());
   const p=current.players.find(q=>q.id===room.meId),left=Math.max(0,Math.ceil((room.end-now())/1000)),wait=Math.ceil((room.start-now())/1000);
+  radar($('radar'),current,now());
   const score=i=>room.players.filter(q=>q.side===i).reduce((n,q)=>n+q.score,0);
   const text=wait>0?'5:00':Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
   const board=room.team?'<strong>Jade '+score(0)+'</strong> Coral '+score(1):'Bank '+p.score+(room.players.length===1?'/400':'');
@@ -204,13 +207,17 @@ function hud(){
   const shrine=vaultMap.shrines.findIndex(s=>vaultMap.distance(s,p)<1.44&&p.y>=.85);
   const alone=room.players.filter(q=>!q.departed&&!q.out).length===1;
   const c=current.chests.find(c=>c.ids.includes(p.id)),near=current.chests.find(c=>!c.wait&&vaultMap.distance(c,p)<1.85);
-  $('compass').lastChild.style.transform='rotate('+Math.atan2(-p.z,-p.x)+'rad)';
+  const target=vaultMap.bankTarget(p);
+  $('compass').lastChild.style.transform='rotate('+Math.atan2(target.z-p.z,target.x-p.x)+'rad)';
   $('exit').hidden=!home||wait>0;
   $('grab').hidden=!c&&!near&&shrine<0;
   $('grab').disabled=!c&&shrine>=0&&current.flare[shrine]>now()-7500;
   setText('grab',c?'Drop':shrine>=0?'Trap':alone?'Open':'Lift');
   $('punch').disabled=p.swing>now()-800;
-  setText('hint',wait>0?'Ready · '+wait:c?c.ids.length===1?'Waiting for a partner':'Walk together to the bank':shrine>=0?'Trigger the trap at the bridge':near?(alone?'Open the chest for 60 gold':'Two players can lift a chest'):home?'Escape now for +40 or keep raiding':left<=60?'Bridges breaking · Jump the gaps!':p.bag?'Follow the arrow to bank your bag':'Collect gems · Jump red traps');
+  const prize=vaultMap.jackpot(room.start,now());
+  const crown=current.loot.find(g=>g.garden===prize);
+  const objective=crown?.wait?'Crown taken · Collect gems':'Crown +150 · Moves in '+Math.ceil((30000-(now()-room.start)%30000)/1000)+'s';
+  setText('hint',wait>0?'Ready · '+wait:c?c.ids.length===1?'Waiting for a partner':'Walk together to the bank':shrine>=0?'Trigger the trap at the bridge':near?(alone?'Open the chest for 60 gold':'Two players can lift a chest'):home?'Escape now for +40 or keep raiding':p.boost>now()?'Speed boost!':left<=60?'Bridges breaking · Jump the gaps!':p.bag?'Follow the arrow to bank your bag':objective);
 }
 function wake(){if(!stream.active()&&!flight&&seat)schedule(0)}
 function move(x,z){
@@ -229,15 +236,21 @@ function move(x,z){
   }
   $('stick').firstChild.style.transform='translate('+input.x*62+'%,'+input.z*62+'%)';
 }
-function reset(){keys.clear();move(0,0)}
+let steering;
+function reset(){steering=undefined;keys.clear();move(0,0)}
 const stick=$('stick');
 function steer(e){
   const b=stick.getBoundingClientRect();
   move((e.clientX-b.left-b.width/2)/(b.width*.32),(e.clientY-b.top-b.height/2)/(b.height*.32));
 }
-stick.onpointerdown=e=>{stick.setPointerCapture(e.pointerId);steer(e);wake()};
-stick.onpointermove=e=>{if(stick.hasPointerCapture(e.pointerId))steer(e)};
-stick.onlostpointercapture=()=>{reset();wake()};
+stick.onpointerdown=e=>{
+  if(steering!==undefined)return;
+  steering=e.pointerId;stick.setPointerCapture(steering);steer(e);wake();
+};
+stick.onpointermove=e=>{if(e.pointerId===steering)steer(e)};
+stick.onpointerup=stick.onpointercancel=stick.onlostpointercapture=e=>{
+  if(e.pointerId===steering){reset();wake()}
+};
 function use(op){
   if(room?.phase!=='run'||innerHeight>=innerWidth||own().out||now()<room.start||$(op).disabled||$(op).hidden)return;
   if(op==='exit'&&!confirm('Escape for +40 gold and watch the rest of this run?'))return;
@@ -246,7 +259,12 @@ function use(op){
   actions.push({op,seq,at:now()});
   tone(op==='punch'?95:320);wake();
 }
-for(const op of ['jump','grab','punch','exit'])$(op).onclick=()=>use(op);
+for(const op of ['jump','grab','punch']){
+  // A secondary touch often never generates a click while the stick is held.
+  $(op).onpointerdown=e=>{if(e.button===0){e.preventDefault();use(op)}};
+  $(op).onclick=e=>{if(e.detail===0)use(op)}; // keyboard and assistive activation
+}
+$('exit').onclick=()=>use('exit');
 function keyboard(e){
   if(room?.phase!=='run'||innerHeight>=innerWidth||document.querySelector('dialog[open]'))return;
   const key=e.key.toLowerCase(),op={' ':'jump',e:'grab',f:'punch'}[key];

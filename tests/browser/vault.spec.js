@@ -68,3 +68,36 @@ test('Vault selection wakes the server before room creation and the lobby tracks
   await page.locator('#start').click();
   await expect(badge).toBeHidden();
 });
+
+test('a second finger jumps while the joystick remains held',async({page,browserName},info)=>{
+  test.skip(browserName!=='chromium','Uses Chromium multi-touch emulation');
+  await page.setViewportSize({width:740,height:320});
+  const client=await page.context().newCDPSession(page);
+  await client.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:3});
+  const touch=(type,...touchPoints)=>client.send('Input.dispatchTouchEvent',{type,touchPoints});
+  await page.goto('/vault.html');
+  await page.locator('#name').fill('Sky');
+  await page.locator('#create').click();
+  await page.locator('#start').click();
+  await expect(page.locator('#stats')).toContainText('Bag');
+  await page.waitForTimeout(3100);
+  const stick=await page.locator('#stick').boundingBox(),jump=await page.locator('#jump').boundingBox();
+  const left={id:1,x:stick.x+stick.width/2,y:stick.y+stick.height*.18};
+  const right={id:2,x:jump.x+jump.width/2,y:jump.y+jump.height/2};
+  const moves=[];
+  page.on('request',req=>{
+    if(req.url().endsWith('/api/vault')){
+      const input=req.postDataJSON()?.input;
+      if(input)moves.push(input);
+    }
+  });
+  await touch('touchStart',left);
+  await touch('touchStart',left,right);
+  await touch('touchEnd',right);
+  await expect.poll(()=>moves.some(m=>m.z<-.9&&m.actions?.some(a=>a.op==='jump'))).toBe(true);
+  await expect.poll(()=>moves.length).toBeGreaterThan(2);
+  expect(moves.at(-1).z).toBeLessThan(-.9);
+  await touch('touchEnd');
+  await expect.poll(()=>moves.at(-1)?.z).toBe(0);
+  await page.screenshot({path:info.outputPath('touch.png')});
+});
