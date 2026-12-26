@@ -80,3 +80,7 @@ An out-of-capacity response means the launch did not succeed. Keep the Cloud She
 Test with `python3 -B server/vault/test_cloud_shell.py` using mock OCI responses.
 
 The Vault Rush health workflow checks Render and the signed Vercel gateway every 10 minutes without creating a match. Disable it in GitHub Actions to let the service sleep. A continuously active service uses up to 744 instance hours in a 31-day month, shared against the Render workspace allowance. Check remaining hours before adding another free service. GitHub can delay or skip scheduled jobs and can disable schedules after 60 days of repository inactivity. This provides best-effort monitoring only. Start waits up to eight seconds for readiness before requesting a run, with an immediate second-tap override.
+
+## Automatic deployments
+
+Every push to `master` should trigger a Render deployment, including changes outside the game server. Keep Auto-Deploy set to **On Commit** and leave Build Filters empty. Check that the live commit in Render matches the head of `master` and that `/api/vault?health=1` on Vercel returns `authenticated: true`. If no deployment starts, check the repository connection and GitHub push delivery before triggering a manual deploy.
