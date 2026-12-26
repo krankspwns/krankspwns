@@ -61,7 +61,7 @@ dialog button{width:100%}
 #serverStatus[data-state=ready]{color:#83ffe1;border-color:#83ffe14a;background:#113137}
 #serverStatus[data-state=fallback]{color:#ffb29c}
 @media(prefers-reduced-motion:no-preference){
-  #serverStatus[data-state=waking]::before{animation:server-pulse .85s ease-in-out infinite alternate}
+  #serverStatus[data-state=retrying]::before{animation:server-pulse .85s ease-in-out infinite alternate}
   @keyframes server-pulse{to{opacity:.4;transform:scale(.75)}}
 }
 @media(max-height:380px){article:has(.party){gap:5px;padding-block:9px}}

@@ -201,7 +201,7 @@ function render(){
         waking?.skip();
         const wait=serverReady();
         if(wait.waiting){
-          waking=wait;wait.code=code;tell('Waking the game server for a smooth run…');
+          waking=wait;wait.code=code;tell('Connecting to the game server…');
           await wait.done;if(waking===wait)waking=null;
           if(room?.code!==code||room.phase!=='lobby')return;
         }
