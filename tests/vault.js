@@ -70,8 +70,8 @@ assert.ok(a.score>=120&&c.score>=120);
 assert.equal(r.chests[0].ids.length,0);
 Object.assign(a,{x:4,z:0});Object.assign(b,{x:4.5,z:0,bag:50});
 tick(input(a,2,'punch'));
-assert.equal(b.hp,80,'a punch costs health');assert.equal(b.bag,50,'and no gold');assert.ok(b.x>4.5);
-Object.assign(a,{swing:0,charge:r.tick-600});Object.assign(b,{x:a.x+1,z:a.z,y:0,stun:0,bag:90,crown:150,hp:45});
+assert.equal(b.hp,88,'a punch costs health');assert.equal(b.bag,50,'and no gold');assert.ok(b.x>4.5);
+Object.assign(a,{swing:0,charge:r.tick-600});Object.assign(b,{x:a.x+1,z:a.z,y:0,stun:0,bag:90,crown:150,hp:30});
 tick(input(a,20,'smash'));
 assert.ok(b.hp===0&&b.ko&&a.st.kos===1);
 assert.equal(b.bag,60,'a knockout drops a third of the sack');assert.equal(b.crown,0);
@@ -98,18 +98,18 @@ advance(r,{},r.end);assert.equal(r.phase,'results');
   Object.assign(me,{x:0,z:0,bag:100});Object.assign(foe,{x:1.2,z:0});
   go(1400);assert.equal(me.score,0);
   go(200,{1:{seq:1,op:'punch',x:0,z:0,at:game.tick}});
-  assert.ok(me.score===0&&me.bag===100&&me.hp===80&&!me.pour);
+  assert.ok(me.score===0&&me.bag===100&&me.hp===88&&!me.pour);
   Object.assign(me,{x:0,z:0,y:0,vy:0,bag:200,stun:0,pour:0});Object.assign(foe,{x:11,z:0});
   go(1700);assert.equal(me.score,300);
   // A bubble takes the hit. A knockout never touches the bank,
   // and nobody can be hit while down or just after getting up.
-  Object.assign(me,{x:4,z:3,bag:80,shield:game.tick+5000,hp:20});Object.assign(foe,{x:5,z:3,swing:0});
+  Object.assign(me,{x:4,z:3,bag:80,shield:game.tick+5000,hp:10});Object.assign(foe,{x:5,z:3,swing:0});
   const swing=seq=>{Object.assign(foe,{x:me.x+1,z:me.z,swing:0});go(100,{1:{seq,op:'punch',x:0,z:0,at:game.tick}})};
-  swing(10);assert.ok(me.hp===20&&me.popped);
+  swing(10);assert.ok(me.hp===10&&me.popped);
   go(700);swing(11);assert.ok(me.hp===0&&me.bag===55&&me.score===300&&me.st.downs===1&&foe.st.kos===1);
   swing(12);assert.ok(me.hp===0);
   go(2500);assert.equal(me.hp,100);swing(13);assert.equal(me.hp,100);
-  go(2000);swing(14);assert.equal(me.hp,80);
+  go(2000);swing(14);assert.equal(me.hp,88);
   go(7000);assert.equal(me.hp,100,'health returns after a rest');
   const {createPrediction}=require('../public/vault/simulation');
   const guess=createPrediction()({...game,meId:'0'},[{at:game.tick,x:0,z:0}],[],game.tick+400);
@@ -129,7 +129,7 @@ advance(r,{},r.end);assert.equal(r.phase,'results');
     if(game.world.guard.mode==='wind')warned+=100;
   }
   assert.ok(me.hit&&warned>=800,'a readable wind-up comes before the hit');
-  assert.ok(me.hp===50&&me.bag===200);
+  assert.ok(me.hp===65&&me.bag===200);
   const g=game.world.guard;
   for(let k=0;k<3;k++){
     Object.assign(me,{x:g.x+1.4,z:g.z,y:0,vy:0,stun:0,swing:0,charge:game.tick-600});g.mode='rest';g.until=game.tick+5000;

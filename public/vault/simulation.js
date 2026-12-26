@@ -6,7 +6,7 @@ const {LENGTH,WAKE,DOCK,axes,routes,gardens,jackpot,velocity,direction,origin,is
 const STEP=20,POUR=1500;
 // Health, how long a knockout lasts, and the safe moment after getting up.
 const HP=100,DOWN=2400,SAFE=2000,REST=5000;
-const DAMAGE={punch:20,smash:45,guard:50,vent:20,ember:15};
+const DAMAGE={punch:12,smash:30,guard:35,vent:12,ember:10};
 const ITEMS=['bubble','banana','magnet','hook'];
 const live=p=>!p.departed&&!p.out;
 const bank=p=>distance(p,origin)<2;

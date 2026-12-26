@@ -4,7 +4,7 @@ Status: **built** (26 December 2026), all four steps, plus a new look for the wo
 bots and browser tests, not yet by a room of real people.
 
 Update, later the same day: the map is now a **walled arena**. Nobody can fall, and the bridges and rims no longer collapse,
-so ledge grabs and falling losses are gone. Everyone has 100 health: punch 20, smash 45, Guardian slam 50, vent 20, hot tile 15.
+so ledge grabs and falling losses are gone. Everyone has 100 health: punch 12, smash 30, Guardian slam 35, vent 12, hot tile 10.
 A knockout drops a third of the sack plus any crown, then the player gets up after 2.4 seconds with 2 seconds of safety.
 Health refills after 5 quiet seconds. This replaces the "falling" and "punches spill gold" rules below.
 
