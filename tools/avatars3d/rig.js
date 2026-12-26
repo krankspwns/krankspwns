@@ -93,7 +93,7 @@ function addStandardAnimations(builder, rig, {
     idleTracks.push({ node, path: 'scale', times: [0, 1.59, 1.674, 1.76, idleDur],
       values: [1, 1, 1, 1, 1, 1, 1, 0.075, 1, 1, 1, 1, 1, 1, 1] });
   }
-  if (id === 'fox') {
+  if (rig.earL != null && rig.earR != null) {
     for (const [i, node] of [rig.earL, rig.earR].entries()) {
       idleTracks.push(sampleTrack(node, 'rotation', idleDur, 48, t => {
         const twitch = Math.max(0, 1 - Math.abs(t - 0.33 - i * 0.09) * 11);
@@ -206,7 +206,7 @@ function addStandardAnimations(builder, rig, {
     const a = salute(t);
     const home = arm(side, 0, 'Idle');
     if (side < 0 && ['samurai', 'wizard', 'reaper'].includes(id)) return arm(side, 0, 'Idle', a * .35);
-    const target = id === 'fox' ? quatFromEuler(-.12, 0, side === 1 ? .6 : .32)
+    const target = id === 'fox' && !rig.friend ? quatFromEuler(-.12, 0, side === 1 ? .6 : .32)
       : id === 'samurai' ? quatFromEuler(-1.35, 0, .55)
       : quatFromEuler(side === 1 ? -.72 : -.48, 0, side === 1 ? 2.18 : -.48);
     // Normalized quaternion blend from the individual character's home pose.

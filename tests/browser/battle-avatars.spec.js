@@ -201,3 +201,37 @@ test('every avatar keeps the same standing height and baseline with headgear', a
   });
   expect(ids.length).toBeGreaterThanOrEqual(40);
 });
+
+test('starter animals keep both paws down throughout idle and can still gesture and talk',async({page})=>{
+  await page.goto('/avatars3d/studio.js');
+  const ids=require('../../lib/catalog').AVATARS;
+  await page.evaluate(async animals=>{
+    const {character}=await import('/avatars3d/studio.js');
+    const {face}=await import('/last-train-face.js');
+    const {Vector3}=await import('/vendor/three-0.170.0.module.min.js');
+    for(const id of animals){
+      const {scene,mixer,animations}=await character(id);
+      const node=name=>scene.getObjectByName(name);
+      const height=n=>n.getWorldPosition(new Vector3()).y;
+      const drops=()=>['L','R'].map(side=>height(node('Arm_'+side))-height(node('HandSocket_'+side)));
+      const checkIdle=()=>{
+        const [l,r]=drops();
+        if(Math.min(l,r)<.115||Math.abs(l-r)>.015)throw Error('Uneven resting paws on '+id);
+      };
+      checkIdle();
+      mixer.clipAction(animations.find(a=>a.name==='Idle')).play();
+      for(let frame=0;frame<48;frame++){
+        mixer.setTime(frame*.05);
+        checkIdle();
+      }
+      mixer.stopAllAction();
+      mixer.clipAction(animations.find(a=>a.name==='Celebrate')).play();
+      mixer.setTime(.8);
+      if(Math.min(...drops())>=0)throw Error('Missing celebration on '+id);
+      const speak=face(node('Head'),id);
+      speak(1);
+      speak(0);
+      scene.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});
+    }
+  },ids);
+});

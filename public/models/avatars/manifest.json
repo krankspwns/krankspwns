@@ -8,13 +8,7 @@
       "id": "cat",
       "name": "Cat",
       "tier": "free",
-      "height": 1.15,
-      "animations": [
-        "Idle",
-        "Walk",
-        "Jump",
-        "Celebrate"
-      ],
+      "height": 1.16,
       "file": "/models/avatars/cat.glb",
       "sockets": [
         "AccessorySocket",
@@ -22,23 +16,23 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 21028,
-      "nodes": 24,
-      "materials": 20,
-      "textures": 3,
-      "bytes": 598008
-    },
-    {
-      "id": "dog",
-      "name": "Dog",
-      "tier": "free",
-      "height": 1.15,
+      "triangles": 20524,
+      "nodes": 19,
+      "materials": 17,
+      "textures": 0,
       "animations": [
         "Idle",
         "Walk",
         "Jump",
         "Celebrate"
       ],
+      "bytes": 498840
+    },
+    {
+      "id": "dog",
+      "name": "Dog",
+      "tier": "free",
+      "height": 1.16,
       "file": "/models/avatars/dog.glb",
       "sockets": [
         "AccessorySocket",
@@ -46,11 +40,17 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 17520,
-      "nodes": 24,
-      "materials": 19,
-      "textures": 2,
-      "bytes": 498952
+      "triangles": 20456,
+      "nodes": 19,
+      "materials": 16,
+      "textures": 0,
+      "animations": [
+        "Idle",
+        "Walk",
+        "Jump",
+        "Celebrate"
+      ],
+      "bytes": 446456
     },
     {
       "id": "fox",
@@ -64,7 +64,7 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 23408,
+      "triangles": 22544,
       "nodes": 19,
       "materials": 19,
       "textures": 0,
@@ -74,19 +74,13 @@
         "Jump",
         "Celebrate"
       ],
-      "bytes": 573496
+      "bytes": 557116
     },
     {
       "id": "bear",
       "name": "Bear",
       "tier": "free",
-      "height": 1.17,
-      "animations": [
-        "Idle",
-        "Walk",
-        "Jump",
-        "Celebrate"
-      ],
+      "height": 1.16,
       "file": "/models/avatars/bear.glb",
       "sockets": [
         "AccessorySocket",
@@ -94,23 +88,23 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 17468,
-      "nodes": 24,
-      "materials": 14,
-      "textures": 2,
-      "bytes": 490912
-    },
-    {
-      "id": "panda",
-      "name": "Panda",
-      "tier": "free",
-      "height": 1.17,
+      "triangles": 18176,
+      "nodes": 19,
+      "materials": 16,
+      "textures": 0,
       "animations": [
         "Idle",
         "Walk",
         "Jump",
         "Celebrate"
       ],
+      "bytes": 404444
+    },
+    {
+      "id": "panda",
+      "name": "Panda",
+      "tier": "free",
+      "height": 1.16,
       "file": "/models/avatars/panda.glb",
       "sockets": [
         "AccessorySocket",
@@ -118,23 +112,23 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 14964,
-      "nodes": 24,
-      "materials": 16,
-      "textures": 3,
-      "bytes": 430208
-    },
-    {
-      "id": "rabbit",
-      "name": "Rabbit",
-      "tier": "free",
-      "height": 1.32,
+      "triangles": 18088,
+      "nodes": 19,
+      "materials": 18,
+      "textures": 0,
       "animations": [
         "Idle",
         "Walk",
         "Jump",
         "Celebrate"
       ],
+      "bytes": 402520
+    },
+    {
+      "id": "rabbit",
+      "name": "Rabbit",
+      "tier": "free",
+      "height": 1.16,
       "file": "/models/avatars/rabbit.glb",
       "sockets": [
         "AccessorySocket",
@@ -142,23 +136,23 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 18816,
-      "nodes": 24,
+      "triangles": 19568,
+      "nodes": 19,
       "materials": 18,
-      "textures": 2,
-      "bytes": 513744
-    },
-    {
-      "id": "frog",
-      "name": "Frog",
-      "tier": "free",
-      "height": 1.16,
+      "textures": 0,
       "animations": [
         "Idle",
         "Walk",
         "Jump",
         "Celebrate"
       ],
+      "bytes": 431560
+    },
+    {
+      "id": "frog",
+      "name": "Frog",
+      "tier": "free",
+      "height": 1.16,
       "file": "/models/avatars/frog.glb",
       "sockets": [
         "AccessorySocket",
@@ -166,23 +160,23 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 14132,
-      "nodes": 23,
-      "materials": 11,
-      "textures": 2,
-      "bytes": 392292
-    },
-    {
-      "id": "lion",
-      "name": "Lion",
-      "tier": "free",
-      "height": 1.22,
+      "triangles": 17124,
+      "nodes": 19,
+      "materials": 21,
+      "textures": 0,
       "animations": [
         "Idle",
         "Walk",
         "Jump",
         "Celebrate"
       ],
+      "bytes": 388800
+    },
+    {
+      "id": "lion",
+      "name": "Lion",
+      "tier": "free",
+      "height": 1.16,
       "file": "/models/avatars/lion.glb",
       "sockets": [
         "AccessorySocket",
@@ -190,23 +184,23 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 29768,
-      "nodes": 24,
-      "materials": 20,
-      "textures": 3,
-      "bytes": 768564
-    },
-    {
-      "id": "pig",
-      "name": "Pig",
-      "tier": "free",
-      "height": 1.15,
+      "triangles": 24756,
+      "nodes": 19,
+      "materials": 18,
+      "textures": 0,
       "animations": [
         "Idle",
         "Walk",
         "Jump",
         "Celebrate"
       ],
+      "bytes": 531724
+    },
+    {
+      "id": "pig",
+      "name": "Pig",
+      "tier": "free",
+      "height": 1.16,
       "file": "/models/avatars/pig.glb",
       "sockets": [
         "AccessorySocket",
@@ -214,23 +208,23 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 17796,
-      "nodes": 24,
-      "materials": 12,
-      "textures": 2,
-      "bytes": 494588
-    },
-    {
-      "id": "koala",
-      "name": "Koala",
-      "tier": "free",
-      "height": 1.15,
+      "triangles": 17072,
+      "nodes": 19,
+      "materials": 18,
+      "textures": 0,
       "animations": [
         "Idle",
         "Walk",
         "Jump",
         "Celebrate"
       ],
+      "bytes": 397720
+    },
+    {
+      "id": "koala",
+      "name": "Koala",
+      "tier": "free",
+      "height": 1.16,
       "file": "/models/avatars/koala.glb",
       "sockets": [
         "AccessorySocket",
@@ -238,23 +232,23 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 18580,
-      "nodes": 24,
-      "materials": 18,
-      "textures": 2,
-      "bytes": 513340
-    },
-    {
-      "id": "owl",
-      "name": "Owl",
-      "tier": "free",
-      "height": 1.18,
+      "triangles": 18440,
+      "nodes": 19,
+      "materials": 17,
+      "textures": 0,
       "animations": [
         "Idle",
         "Walk",
         "Jump",
         "Celebrate"
       ],
+      "bytes": 410980
+    },
+    {
+      "id": "owl",
+      "name": "Owl",
+      "tier": "free",
+      "height": 1.16,
       "file": "/models/avatars/owl.glb",
       "sockets": [
         "AccessorySocket",
@@ -262,23 +256,23 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 14032,
-      "nodes": 24,
-      "materials": 11,
-      "textures": 3,
-      "bytes": 401132
-    },
-    {
-      "id": "tiger",
-      "name": "Tiger",
-      "tier": "free",
-      "height": 1.16,
+      "triangles": 17572,
+      "nodes": 19,
+      "materials": 16,
+      "textures": 0,
       "animations": [
         "Idle",
         "Walk",
         "Jump",
         "Celebrate"
       ],
+      "bytes": 421696
+    },
+    {
+      "id": "tiger",
+      "name": "Tiger",
+      "tier": "free",
+      "height": 1.16,
       "file": "/models/avatars/tiger.glb",
       "sockets": [
         "AccessorySocket",
@@ -286,23 +280,23 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 19536,
-      "nodes": 24,
-      "materials": 15,
-      "textures": 3,
-      "bytes": 563200
-    },
-    {
-      "id": "penguin",
-      "name": "Penguin",
-      "tier": "free",
-      "height": 1.15,
+      "triangles": 20668,
+      "nodes": 19,
+      "materials": 16,
+      "textures": 0,
       "animations": [
         "Idle",
         "Walk",
         "Jump",
         "Celebrate"
       ],
+      "bytes": 453168
+    },
+    {
+      "id": "penguin",
+      "name": "Penguin",
+      "tier": "free",
+      "height": 1.16,
       "file": "/models/avatars/penguin.glb",
       "sockets": [
         "AccessorySocket",
@@ -310,23 +304,23 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 12760,
-      "nodes": 24,
-      "materials": 11,
-      "textures": 2,
-      "bytes": 371496
-    },
-    {
-      "id": "monkey",
-      "name": "Monkey",
-      "tier": "free",
-      "height": 1.18,
+      "triangles": 15604,
+      "nodes": 19,
+      "materials": 17,
+      "textures": 0,
       "animations": [
         "Idle",
         "Walk",
         "Jump",
         "Celebrate"
       ],
+      "bytes": 344756
+    },
+    {
+      "id": "monkey",
+      "name": "Monkey",
+      "tier": "free",
+      "height": 1.16,
       "file": "/models/avatars/monkey.glb",
       "sockets": [
         "AccessorySocket",
@@ -334,23 +328,23 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 18308,
-      "nodes": 24,
-      "materials": 13,
-      "textures": 2,
-      "bytes": 522392
-    },
-    {
-      "id": "elephant",
-      "name": "Elephant",
-      "tier": "free",
-      "height": 1.16,
+      "triangles": 18820,
+      "nodes": 19,
+      "materials": 16,
+      "textures": 0,
       "animations": [
         "Idle",
         "Walk",
         "Jump",
         "Celebrate"
       ],
+      "bytes": 417008
+    },
+    {
+      "id": "elephant",
+      "name": "Elephant",
+      "tier": "free",
+      "height": 1.16,
       "file": "/models/avatars/elephant.glb",
       "sockets": [
         "AccessorySocket",
@@ -358,23 +352,23 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 18658,
-      "nodes": 24,
-      "materials": 15,
-      "textures": 2,
-      "bytes": 519472
-    },
-    {
-      "id": "mouse",
-      "name": "Mouse",
-      "tier": "free",
-      "height": 1.18,
+      "triangles": 19676,
+      "nodes": 19,
+      "materials": 13,
+      "textures": 0,
       "animations": [
         "Idle",
         "Walk",
         "Jump",
         "Celebrate"
       ],
+      "bytes": 434848
+    },
+    {
+      "id": "mouse",
+      "name": "Mouse",
+      "tier": "free",
+      "height": 1.16,
       "file": "/models/avatars/mouse.glb",
       "sockets": [
         "AccessorySocket",
@@ -382,23 +376,23 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 18296,
-      "nodes": 24,
-      "materials": 14,
-      "textures": 2,
-      "bytes": 504888
-    },
-    {
-      "id": "chicken",
-      "name": "Chicken",
-      "tier": "free",
-      "height": 1.22,
+      "triangles": 19092,
+      "nodes": 19,
+      "materials": 20,
+      "textures": 0,
       "animations": [
         "Idle",
         "Walk",
         "Jump",
         "Celebrate"
       ],
+      "bytes": 427424
+    },
+    {
+      "id": "chicken",
+      "name": "Chicken",
+      "tier": "free",
+      "height": 1.16,
       "file": "/models/avatars/chicken.glb",
       "sockets": [
         "AccessorySocket",
@@ -406,23 +400,23 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 16124,
-      "nodes": 24,
-      "materials": 12,
-      "textures": 2,
-      "bytes": 445224
-    },
-    {
-      "id": "cow",
-      "name": "Cow",
-      "tier": "free",
-      "height": 1.18,
+      "triangles": 14452,
+      "nodes": 19,
+      "materials": 17,
+      "textures": 0,
       "animations": [
         "Idle",
         "Walk",
         "Jump",
         "Celebrate"
       ],
+      "bytes": 320788
+    },
+    {
+      "id": "cow",
+      "name": "Cow",
+      "tier": "free",
+      "height": 1.16,
       "file": "/models/avatars/cow.glb",
       "sockets": [
         "AccessorySocket",
@@ -430,23 +424,23 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 16256,
-      "nodes": 24,
-      "materials": 13,
-      "textures": 3,
-      "bytes": 483704
-    },
-    {
-      "id": "dino",
-      "name": "Dino",
-      "tier": "free",
-      "height": 1.2,
+      "triangles": 17548,
+      "nodes": 19,
+      "materials": 20,
+      "textures": 0,
       "animations": [
         "Idle",
         "Walk",
         "Jump",
         "Celebrate"
       ],
+      "bytes": 396624
+    },
+    {
+      "id": "dino",
+      "name": "Dino",
+      "tier": "free",
+      "height": 1.16,
       "file": "/models/avatars/dino.glb",
       "sockets": [
         "AccessorySocket",
@@ -454,23 +448,23 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 19082,
-      "nodes": 24,
-      "materials": 11,
-      "textures": 3,
-      "bytes": 528300
-    },
-    {
-      "id": "unicorn",
-      "name": "Unicorn",
-      "tier": "free",
-      "height": 1.28,
+      "triangles": 16816,
+      "nodes": 19,
+      "materials": 19,
+      "textures": 0,
       "animations": [
         "Idle",
         "Walk",
         "Jump",
         "Celebrate"
       ],
+      "bytes": 385004
+    },
+    {
+      "id": "unicorn",
+      "name": "Unicorn",
+      "tier": "free",
+      "height": 1.16,
       "file": "/models/avatars/unicorn.glb",
       "sockets": [
         "AccessorySocket",
@@ -478,11 +472,17 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 23570,
-      "nodes": 24,
-      "materials": 18,
-      "textures": 3,
-      "bytes": 644156
+      "triangles": 19592,
+      "nodes": 19,
+      "materials": 23,
+      "textures": 0,
+      "animations": [
+        "Idle",
+        "Walk",
+        "Jump",
+        "Celebrate"
+      ],
+      "bytes": 474532
     },
     {
       "id": "dragon",

@@ -30,7 +30,7 @@ function dispose(actor) {
 function lowerLids(head, id) {
   if (!head) return [];
   const lid = {spadeking:-.025, chronarch:-.046, oni:-.029, lotus:-.058}[id];
-  if (lid || id === 'fox' || id === 'sunfox') return ['eyeR', 'eyeL'].map(name => ({
+  if (lid || head.getObjectByName('eyeL') && head.getObjectByName('eyeR')) return ['eyeR', 'eyeL'].map(name => ({
     node: head.getObjectByName(name), point: new T.Vector3(0, lid ?? -.061, .033),
   }));
   const material = {
