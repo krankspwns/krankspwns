@@ -141,6 +141,12 @@ async function main(signed){
     const frame=await read(peer);
     assert.equal(frame.start,cold.start);
     assert.ok(frame.players[0].z<before.players[0].z);
+    // Someone leaving mid-run closes only their seat. The rest can reconnect.
+    const closed=once(peer,'close');
+    await post({...seat(b),action:'leave'});
+    const after=await post(seat(a));
+    assert.ok(after.live&&after.players[1].departed);
+    assert.equal((await closed)[0],1008);
     console.log('Cold start, concurrent probes, continuing movement and two-seat upgrade passed.');
     console.log('Two live seats, ticket replay, scores, reset and HTTP failover passed.');
   }finally{

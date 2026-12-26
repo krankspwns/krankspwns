@@ -2,7 +2,7 @@
 const http=require('node:http');
 const crypto=require('node:crypto');
 const {WebSocketServer}=require('ws');
-const {advance,drop}=require('../../public/vault/simulation');
+const {advance}=require('../../public/vault/simulation');
 const {VERSION}=require('../../public/vault/map');
 const parseInput=require('../../lib/vault-input');
 
@@ -56,7 +56,7 @@ function createServer({secret,origins,maxRooms=12,publicKey}){
         for(const p of s.players)if(p.departed){
           const q=r.players.find(v=>v.id===p.id);
           if(q&&!q.departed){
-            drop(r,q);q.departed=true;q.bag=0;
+            q.departed=true;q.bag=0;
             game.peers.get(p.id)?.close(1008);
           }
         }
