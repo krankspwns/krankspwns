@@ -133,3 +133,27 @@ assert.equal(solo.phase,'results');assert.equal(p.score,400);
   assert.equal((await call(api,{action:'join',code,name:'Late'})).s,409);
   console.log('Vault Rush banking, team balance, two-player carry, punches, jumping, exits and seat isolation passed.');
 })().catch(e=>{console.error(e);process.exitCode=1});
+
+// All eight approaches are connected, including when the inner bridges split.
+{
+  const {routes,gardens,jackpot}=require('../public/vault/map');
+  assert.equal(routes.length,8);
+  for(const path of routes){
+    for(let d=0;d<path.length;d+=.1)assert.ok(floor(path.at(d),15000)>=0);
+    const game=room(1),hero=game.players[0];
+    Object.assign(hero,path.pad);
+    advance(game,{0:{x:path.dx,z:path.dz,at:game.start}},game.start+200);
+    assert.ok(hero.boost>game.tick&&Math.hypot(hero.dx,hero.dz)>7);
+  }
+  for(let i=0;i<4;i++){
+    const game=room(1),hero=game.players[0];
+    game.tick+=i*30000;
+    assert.equal(jackpot(game.start,game.tick),i);
+    Object.assign(hero,gardens[i]);
+    advance(game,{},game.tick+100);
+    assert.equal(hero.bag,150);
+    Object.assign(hero,{x:0,z:0});
+    advance(game,{},game.tick+100);
+    assert.equal(hero.score,150);
+  }
+}

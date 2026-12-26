@@ -38,7 +38,7 @@ function createServer({secret,origins,maxRooms=12,publicKey}){
         used.set(prefix,Number(time)+30000);
       }
       const {snapshot:s,command,protocol,probe}=JSON.parse(raw);
-      if(probe===true&&protocol===1)return reply(200,{authenticated:true,protocol});
+      if(probe===true&&protocol===1)return reply(200,{authenticated:true,protocol,map:2});
       if(protocol!==1||s.phase!=='run'||!s.players.some(p=>p.id===s.meId&&!p.bot&&!p.departed))return reply(409);
       const key=s.code+'/'+s.start,now=Date.now();
       let game=rooms.get(key);
@@ -64,7 +64,7 @@ function createServer({secret,origins,maxRooms=12,publicKey}){
       // One short-lived, single-use login. No tokens in URLs or logs.
       const ticket=crypto.randomBytes(32).toString('base64url');
       tickets.set(ticket,{key,id:s.meId,until:now+12000});
-      return reply(200,{state:r,ticket});
+      return reply(200,{state:r,ticket,map:2});
     }catch{return reply(400)}
   });
   server.on('upgrade',(req,socket,head)=>{
