@@ -401,7 +401,7 @@ module.exports = function friends({
       ball(h, 0xff8a16, 0, -0.28, 0.63, 0.086, 0.048, 0.047);
       ball(h, 0xffbf25, 0, -0.17, 0.609, 0.138, 0.068, 0.09);
     } else if (id === 'elephant') {
-      // A centered, tapered trunk with the nostrils on the underside.
+      // Keep the trunk on the centerline as it curls forward and lifts at the tip.
       ball(h, coat, 0, -0.154, 0.491, 0.16, 0.189, 0.141);
       sweep(
         h,
@@ -409,15 +409,17 @@ module.exports = function friends({
         [
           [0, -0.1, 0.501, 0.142],
           [0, -0.227, 0.552, 0.125],
-          [0, -0.37, 0.578, 0.108],
-          [0, -0.49, 0.591, 0.094],
-          [0, -0.565, 0.607, 0.099],
+          [0, -0.36, 0.58, 0.108],
+          [0, -0.465, 0.616, 0.096],
+          [0, -0.531, 0.682, 0.091],
+          [0, -0.55, 0.77, 0.092],
+          [0, -0.522, 0.851, 0.099],
         ],
         24,
         18,
       );
-      const tip = group(h, 0, -0.565, 0.607);
-      tip.rotation.x = 1.13;
+      const tip = group(h, 0, -0.522, 0.851);
+      tip.rotation.x = -0.33;
       ball(tip, coat, 0, 0, 0, 0.105, 0.102, 0.059);
       ball(tip, 0xc4d5ff, 0, 0, 0.031, 0.088, 0.082, 0.034);
       for (const side of sides) ball(tip, 0x536ba1, 0.036 * side, 0, 0.063, 0.019, 0.029, 0.008);
