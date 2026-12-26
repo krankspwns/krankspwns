@@ -116,3 +116,20 @@ article>.primary:last-child{position:sticky;bottom:0;z-index:2;flex:none}
 #labels span[data-hp]{padding-bottom:7px}
 #labels span[data-hp]::after{content:"";position:absolute;left:6px;right:6px;bottom:3px;height:4px;border-radius:9px;background:linear-gradient(90deg,var(--bar,#5fdc62) var(--hp),#ffffff38 0)}
 #labels span[data-hp=low]{--bar:#ff5a45}#labels span[data-hp=ko]{opacity:.65}
+#slide{grid-column:1;grid-row:1;background:linear-gradient(#3b4a6e,#26314d);width:clamp(54px,15vh,76px)!important}
+#moves button{position:relative}
+#moves em{position:absolute;top:2px;right:2px;min-width:20px;height:20px;border-radius:99px;display:grid;place-items:center;background:#131b2e;color:#ffe07a;font:800 12px Inter,system-ui,sans-serif;border:1px solid #ffffff59}
+#hint{background:#131b2ea6;border-color:#ffffff1f;box-shadow:none;padding:5px 13px;border-radius:99px}
+#aim{position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px;border-radius:50%;background:#fffffff0;box-shadow:0 0 0 1.5px #0b132380;pointer-events:none}
+#marker{position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none;opacity:0}
+#marker i{display:none}
+#marker::before,#marker::after{content:"";position:absolute;left:-17px;top:-1.5px;width:34px;height:3px;border-radius:9px;background:linear-gradient(90deg,var(--hit,#fff) 32%,transparent 32% 68%,var(--hit,#fff) 68%);filter:drop-shadow(0 0 1px #0b1323)}
+#marker::before{transform:rotate(45deg)}#marker::after{transform:rotate(-45deg)}
+#marker[data-ko="1"]{--hit:#ff5a45}
+#marker b{position:absolute;left:24px;top:-34px;font-size:22px;font-weight:900;color:#ffe07a;text-shadow:0 2px 0 #6b2f08,0 0 6px #0b1323}
+#marker.in{animation:marker .5s ease-out}
+@keyframes marker{0%{opacity:1;scale:1.5}18%{scale:1}60%{opacity:1}100%{opacity:0}}
+/* Bars hug the bottom edge, so the hands and the fight stay clear. */
+#health{bottom:calc(var(--b) + 17px);height:13px;width:min(25vw,240px)}
+#sack{bottom:calc(var(--b) - 3px);height:16px;width:min(25vw,240px)}
+#app.run #hint{bottom:calc(var(--b) + 37px)}

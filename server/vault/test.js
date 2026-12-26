@@ -79,7 +79,7 @@ async function main(signed){
     do{snap=await read(two);updates++}while(snap.tick<start+400&&updates<20);
     assert.ok(updates>=3&&snap.players[0].z<1.5&&snap.players[0].y>0);
     assert.ok(!snap.players[0].tkh&&!snap.acct);
-    assert.ok(snap.world&&snap.world.crates.length===4);
+    assert.ok(snap.world&&snap.world.crates.length===8);
     // Move the shared clock to the last bell without waiting four minutes.
     const clock=Date.now;
     let jump=0;

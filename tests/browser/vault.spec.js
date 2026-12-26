@@ -79,7 +79,7 @@ test('a second finger jumps while the joystick remains held',async({page,browser
   await page.locator('#name').fill('Sky');
   await page.locator('#create').click();
   await page.locator('#start').click();
-  await expect(page.locator('#stats')).toContainText('Bag');
+  await expect(page.locator('#stats')).toContainText('Bank');
   await page.waitForTimeout(3100);
   const stick=await page.locator('#stick').boundingBox(),jump=await page.locator('#jump').boundingBox();
   const left={id:1,x:stick.x+stick.width/2,y:stick.y+stick.height*.18};

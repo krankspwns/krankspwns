@@ -95,13 +95,97 @@ export function props(scene,kit,limited){
     add(o,box,dark,0,.52,.45,.3,.32,.08);add(o,ball,lit(0xffd873),0,.52,.5,.055,.055,.05);
     glow(o,0xffc865,2.1,0,.7,0,.28);return cast(o);
   }
-  function crate(){
-    const o=new T.Group();
-    add(o,drum(.42,.55,.16,6),dark,0,.08,0);add(o,drum(.36,.36,.03,24),lit(0x7ff4ff),0,.18,0);
+  function crate(weapon){
+    const o=new T.Group(),tone=weapon?0xff7a4d:0x6ff0ff;
+    add(o,drum(.42,.55,.16,6),dark,0,.08,0);add(o,drum(.36,.36,.03,24),lit(tone),0,.18,0);
     o.core=new T.Group();o.core.position.y=.85;o.add(o.core);
-    add(o.core,box,white,0,0,0,.5,.5,.5);for(const y of [-.17,.17])add(o.core,box,gold,0,y,0,.54,.07,.54);
-    add(o.core,box,lit(0x6ff0ff),0,0,0,.53,.12,.53);
-    glow(o,0x6ff0ff,1.8,0,.85,0,.4);beam(o,0x6ff0ff,.35,1.7,.35);return cast(o);
+    add(o.core,box,weapon?dark:white,0,0,0,.5,.5,.5);for(const y of [-.17,.17])add(o.core,box,weapon?std(0xb5402c,.5,.3):gold,0,y,0,.54,.07,.54);
+    add(o.core,box,lit(tone),0,0,0,.53,.12,.53);
+    glow(o,tone,1.8,0,.85,0,.4);beam(o,tone,.35,1.7,.35);return cast(o);
+  }
+  // Everything that can be carried. Handles run along −z so a grip fits all.
+  const steel=std(0xc9d3df,.24,.95),grip=std(0x4a2f22,.85),shaft=std(0x7a4f32,.7);
+  function gear(kind){
+    const o=new T.Group();
+    if(kind==='spear'){
+      add(o,drum(.021,.024,1.7,12),shaft,0,0,-.35,1,1,1,Math.PI/2);
+      for(const z of [.1,-.02,-.14])add(o,drum(.028,.028,.05,12),grip,0,0,z,1,1,1,Math.PI/2);
+      add(o,drum(.034,.03,.1,12),gold,0,0,-1.15,1,1,1,Math.PI/2);
+      const blade=new T.CylinderGeometry(0,.075,.42,4);blade.rotateY(Math.PI/4);add(o,blade,steel,0,0,-1.4,1,1,.34,-Math.PI/2);
+      add(o,new T.ConeGeometry(.03,.09,10),gold,0,0,.53,1,1,1,Math.PI/2);
+      for(const x of [-1,1])add(o,box,std(0xb5312f,.9),x*.03,-.05,-1.08,.018,.13,.05,0,0,x*.25);
+    }
+    if(kind==='hammer'){
+      add(o,drum(.026,.03,.86,12),shaft,0,0,-.24,1,1,1,Math.PI/2);
+      for(const z of [.08,-.02,-.12])add(o,drum(.034,.034,.06,12),grip,0,0,z,1,1,1,Math.PI/2);
+      add(o,box,stone,0,0,-.68,.42,.25,.25);
+      for(const x of [-.2,.2])add(o,box,steel,x,0,-.68,.07,.29,.29);
+      add(o,box,gold,0,0,-.68,.09,.28,.28);add(o,box,lit(0xffa347),0,.13,-.68,.05,.03,.14);
+    }
+    if(kind==='bomb'){
+      add(o,ball,std(0x262c38,.32,.7),0,.03,-.06,.115,.115,.115);add(o,new T.TorusGeometry(.116,.012,8,28),gold,0,.03,-.06,1,1,1,Math.PI/2);
+      add(o,drum(.035,.04,.05,12),steel,0,.145,-.06);add(o,drum(.008,.008,.07,6),shaft,.01,.19,-.06,1,1,1,0,0,-.4);
+      add(o,ball,lit(0xffb14a),.025,.23,-.06,.02,.02,.02);
+    }
+    if(kind==='hook'){
+      add(o,box,dark,0,0,-.1,.075,.1,.3);add(o,drum(.055,.055,.09,18),steel,0,.03,-.02,1,1,1,0,0,Math.PI/2);
+      add(o,drum(.03,.036,.2,14),steel,0,.01,-.31,1,1,1,Math.PI/2);add(o,box,lit(0x6ff0ff),0,.056,-.13,.02,.012,.16);
+      for(let i=0;i<3;i++){const a=i*2.094;add(o,box,gold,Math.sin(a)*.045,.01+Math.cos(a)*.045,-.45,.016,.016,.11,Math.cos(a)*.5,Math.sin(a)*-.5)}
+      add(o,box,grip,0,-.08,.0,.045,.13,.06,.25);
+    }
+    if(kind==='medkit'){
+      add(o,box,white,0,.03,-.08,.24,.17,.12);const cross=lit(0xe8443a);add(o,box,cross,0,.03,-.018,.09,.03,.01);add(o,box,cross,0,.03,-.018,.03,.09,.01);
+      add(o,box,cross,0,.03,-.142,.09,.03,.01);add(o,box,cross,0,.03,-.142,.03,.09,.01);add(o,box,dark,0,.13,-.08,.1,.03,.03);
+    }
+    if(kind==='rocket'){
+      const paint=std(0xd9472f,.4,.2);
+      add(o,drum(.06,.065,.28,18),white,0,.02,-.12,1,1,1,Math.PI/2);add(o,new T.ConeGeometry(.062,.13,18),paint,0,.02,-.32,1,1,1,-Math.PI/2);
+      for(let i=0;i<3;i++){const a=i*2.094;add(o,box,paint,Math.sin(a)*.08,.02+Math.cos(a)*.08,.0,.014,.07,.09,0,0,-a)}
+      add(o,drum(.05,.036,.05,16),steel,0,.02,.04,1,1,1,Math.PI/2);
+    }
+    if(kind==='magnet'){
+      const paint=std(0xd13b33,.38,.25),arc=new T.TorusGeometry(.085,.032,12,22,Math.PI);arc.rotateX(Math.PI/2);
+      add(o,arc,paint,0,.02,-.1,1,1,-1);
+      for(const x of [-.085,.085]){const leg=drum(.032,.032,.1,14);leg.rotateX(Math.PI/2);add(o,leg,paint,x,.02,-.15);const tip=drum(.033,.033,.045,14);tip.rotateX(Math.PI/2);add(o,tip,steel,x,.02,-.22)}
+    }
+    if(kind==='bubble'){add(o,ball,std(0x8af3ff,.05,.1,{emissive:0x1c93a8,emissiveIntensity:.5}),0,.05,-.07,.1,.1,.1);add(o,new T.TorusGeometry(.102,.012,8,28),gold,0,.05,-.07)}
+    if(kind==='banana'){const b=new T.TorusGeometry(.13,.03,10,18,2.1);add(o,b,std(0xffd52e,.55),-.02,-.05,-.08,1,1,1,0,.5,.5)}
+    return cast(o);
+  }
+  // A gloved hand with real joints: four fingers and a thumb, posed by curl.
+  // Each pose is fused, so both hands together cost only a few draws.
+  const capsule=new T.CapsuleGeometry(1,1,5,10);
+  function hand(side,skin,glove,armour){
+    const o=new T.Group();o.poses={};
+    const bone=(parent,mat,r,l)=>add(parent,capsule,mat,0,0,-l/2,r,l*.72,r*.92,Math.PI/2);
+    for(const [name,curl,thumb] of [['fist',1.42,1.05],['grip',1.2,.85],['open',.42,.35]]){
+      const g=new T.Group();o.add(g);o.poses[name]=g;
+      // Palm, heel and the raised back of the hand.
+      add(g,ball,glove,0,-.004,-.005,.047,.026,.055);add(g,ball,glove,side*-.016,-.012,.018,.03,.026,.036);
+      add(g,ball,armour,0,.012,.004,.037,.021,.04,-.08);add(g,ball,gold,0,.031,.006,.009,.005,.009);
+      for(let i=0;i<4;i++){
+        const root=new T.Group(),x=(i-1.5)*.0215*side,len=[.94,1.06,1,.8][i];
+        root.position.set(x,.006-.003*Math.abs(i-1.4),-.047+.004*Math.abs(i-1.2));root.rotation.set(-curl*(.92+.05*i),-x*(name==='open'?2.2:.7),0);g.add(root);
+        add(root,ball,armour,0,.005,.002,.0125,.011,.0125);
+        bone(root,glove,.0105,.040*len);
+        const mid=new T.Group();mid.position.z=-.038*len;mid.rotation.x=-curl*1.05;root.add(mid);bone(mid,glove,.0098,.030*len);
+        const tip=new T.Group();tip.position.z=-.028*len;tip.rotation.x=-curl*.62;mid.add(tip);bone(tip,skin,.0088,.025*len);
+      }
+      const t0=new T.Group();t0.position.set(-side*.038,-.008,.008);t0.rotation.set(-.35-thumb*.3,side*(.75-thumb*.75),0);g.add(t0);
+      bone(t0,glove,.0135,.044);
+      const t1=new T.Group();t1.position.z=-.042;t1.rotation.set(-thumb*.35,-side*thumb*.95,0);t0.add(t1);bone(t1,skin,.0112,.032);
+      fuse(g);
+    }
+    // Wrist, bracer and sleeve run back out of the frame.
+    const arm=new T.Group();o.add(arm);
+    const cyl=(a,b,l,m,z)=>add(arm,drum(a,b,l,18),m,0,-.004,z,1,1,.84,Math.PI/2);
+    cyl(.031,.029,.05,glove,.066);cyl(.043,.036,.03,armour,.09);cyl(.056,.044,.19,glove,.195);
+    add(arm,ball,armour,0,.02,.185,.047,.036,.09,-.07);add(arm,ball,gold,0,.054,.185,.008,.006,.05,-.07);
+    for(const z of [.13,.245]){const b=new T.TorusGeometry(z<.2?.048:.056,.006,8,24);add(arm,b,gold,0,-.004,z,1,.86,1)}
+    cyl(.060,.055,.42,o.sleeve=std(0x2c5f7c,.92),.48);
+    fuse(arm);
+    o.pose=name=>{for(const [key,g] of Object.entries(o.poses))g.visible=key===name};o.pose('open');
+    return o;
   }
   function peel(){
     const o=new T.Group(),skin=std(0xffd52e,.55),core=std(0xfff1b8,.7);
@@ -212,5 +296,5 @@ export function props(scene,kit,limited){
     };
     return o;
   }
-  return {add,box,ball,drum,cast,glow,beam,crown,gems,chest,crate,peel,sack,guardian,airship,gold,dark,white,std,lit};
+  return {add,box,ball,drum,cast,glow,beam,crown,gems,chest,crate,gear,hand,peel,sack,guardian,airship,gold,dark,white,std,lit};
 }

@@ -31,7 +31,8 @@ const vaultMap = (() => {
   const around=(i,angle,r)=>({x:gardens[i].x+r*Math.cos(outward(i)+angle),z:gardens[i].z+r*Math.sin(outward(i)+angle)});
   const ring=(i,k)=>around(i,Math.PI/6+k*Math.PI/3,4.6);
   const mushrooms=gardens.map((_,i)=>[0,1,2].map(k=>around(i,k*Math.PI*2/3,2.9)));
-  const crates=gardens.map((_,i)=>around(i,Math.PI,3.3));
+  // Gadgets sit in the gardens, weapons on the four plazas around the bank.
+  const crates=[...gardens.map((_,i)=>around(i,Math.PI,3.3)),...gardens.map((_,i)=>({x:Math.cos(outward(i))*10.2,z:Math.sin(outward(i))*10.2,weapon:true}))];
   const docks=gardens.map((_,i)=>around(i,0,5));
   const kind=(tricks,i)=>tricks?.[i]??i;
   // Ember tiles glow for 1.6 seconds, then burn for 1.8.
@@ -81,13 +82,13 @@ const vaultMap = (() => {
   }
   // A full sack is heavy. Everyone can catch a greedy player.
   const load=bag=>bag>=200?.78:bag>=100?.89:1;
-  function velocity(input,carrying,bag=0) {
+  function velocity(input,bag=0) {
     const length=Math.hypot(input.x,input.z);
     if(!length)return origin;
-    const scale=(carrying?3.05:4.65*load(bag))/length;
+    const scale=4.65*load(bag)/length;
     return {x:input.x*scale,z:input.z*scale};
   }
-  return {VERSION:4,LENGTH,WAKE,RUN,DOCK,HOLE,TRICKS,act,ring,mushrooms,crates,docks,kind,tile,tilePhase,wind,gardenAt,nodes,toward,inside,contain,arenaRadius,load,outward,
+  return {VERSION:5,LENGTH,WAKE,RUN,DOCK,HOLE,TRICKS,act,ring,mushrooms,crates,docks,kind,tile,tilePhase,wind,gardenAt,nodes,toward,inside,contain,arenaRadius,load,outward,
     bankTarget,gardens,gardenRadius,routes,jackpot,direction,velocity,axes,origin,islands,shrines,point,distance,floor,trap};
 })();
 if(typeof module!=='undefined') module.exports=vaultMap;

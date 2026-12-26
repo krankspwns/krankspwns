@@ -4,10 +4,14 @@ import {play,score,air,wake} from './sound.js';
 const {act,TRICKS,distance,shrines,docks,DOCK,wind,gardenAt,kind}=vaultMap;
 const {haul,down,DOWN,HP,POUR}=vaultSimulation;
 const $=id=>document.getElementById(id);
-export const ITEM={bubble:'Bubble shield',banana:'Banana',magnet:'Magnet',hook:'Grappling hook'};
+export const ITEM={bubble:'Bubble shield',banana:'Banana',magnet:'Magnet',hook:'Grappling hook',medkit:'Medkit',rocket:'Rocket boost',spear:'Spear',hammer:'War hammer',bomb:'Bombs'};
 const line='fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"';
 export const icon=name=>'<svg viewBox="0 0 24 24" aria-hidden="true" '+line+'>'+({
   jump:'<path d="M12 19V6M6 11l6-6 6 6"/>',dash:'<path d="M5 6l6 6-6 6M12 6l6 6-6 6"/>',
+  slide:'<circle cx="8" cy="6" r="2"/><path d="M9.500 10l4 3.500 6 .500M9.500 10l-3 5 7 3M3 20h17"/>',
+  spear:'<path d="M4 20 15 9M13 7l7-3-3 7-3-1zM6 21l-3-3"/>',hammer:'<path d="M5 21 14 9M10 5l9 6 2-3-9-6z"/>',
+  bomb:'<circle cx="11" cy="14" r="6.500"/><path d="M15 9l2-2M17 7c0-2 2-3 3-2"/>',medkit:'<path d="M4 8h16v11H4zM9 8V5h6v3M12 11v5M9.500 13.500h5"/>',
+  rocket:'<path d="M12 3c3 2 4 6 4 9l-2 4h-4l-2-4c0-3 1-7 4-9zM8 12l-3 4h4M16 12l3 4h-4M12 17v4"/>',
   punch:'<path d="M5 11V8.500a1.700 1.700 0 0 1 3.400 0V7a1.700 1.700 0 0 1 3.400 0 1.700 1.700 0 0 1 3.400.500 1.600 1.600 0 0 1 3.300.600V13c0 4-2.500 6.500-6.500 6.500S5 17 5 13.500zM8.400 8.500V11M11.800 7.500V11M15.200 8V11"/>',
   throw:'<path d="M4 17 3 8l5 4 4-7 4 7 5-4-1 9z"/>',
   bubble:'<circle cx="12" cy="12" r="8.500"/><path d="M8 9.500A5 5 0 0 1 11 7"/>',
@@ -28,6 +32,10 @@ export function hud(settings){
     el.innerHTML='<b></b><span></span>';el.firstChild.textContent=title;el.lastChild.textContent=sub||'';
     el.dataset.tone=tone;el.hidden=false;el.classList.remove('in');void el.offsetWidth;el.classList.add('in');
     banner=setTimeout(()=>el.hidden=true,3100);
+  }
+  // A hit marker and the damage dealt, right where the player is looking.
+  function pop(amount,ko){
+    const el=$('marker');el.classList.remove('in');void el.offsetWidth;el.dataset.ko=ko?1:0;el.lastChild.textContent=amount?Math.round(amount):'';el.classList.add('in');
   }
   // Where a sound sits, relative to the way the player is looking.
   function place(me,p,yaw,range=15){
@@ -60,7 +68,14 @@ export function hud(settings){
       if(fresh(p,'pick')&&own){play.coin(p.chain||0)}
       if(fresh(p,'jackpot',900)&&own){play.crown();tell('You have the crown! Bank it.')}
       if(fresh(p,'swing'))play[p.crown===0&&r.world?.toss.some(t=>t.by===p.id)?'throw':'swing'](at);
-      if(own&&fresh(p,'landed')){play.hit(undefined,p.heavy===p.swing);buzz(25)}
+      if(own&&fresh(p,'landed')){
+        play.hit(undefined,p.heavy===p.swing||p.item==='hammer');buzz(p.heavy===p.swing?[35,20,35]:22);
+        const q=r.players.find(q=>q.id===p.struck);pop(q&&q.hit>now-400?q.taken:0,q?.hp===0);
+      }
+      if(own&&fresh(p,'opened'))play.crown();
+      if(own&&fresh(p,'healed'))play.heal();
+      if(own&&fresh(p,'broke'))tell('It broke');
+      if(fresh(p,'launch')||fresh(p,'pound'))play.dash(at);
       if(fresh(p,'hit',700)){
         if(own){
           play.hurt();buzz([70,40,90]);
@@ -76,7 +91,7 @@ export function hud(settings){
         if(fresh(p,'koed',900)){play.crown();const foe=r.players.filter(q=>q.by===p.id&&q.ko>0).sort((a,b)=>b.ko-a.ko)[0];announce('Knockout!',foe?.lost?foe.name+' dropped '+foe.lost+' gold':'','gold')}
         if(fresh(p,'up',700))tell('Back up! Safe for a moment.');
         if(fresh(p,'banked',900)){play.bank();buzz([20,30,20]);$('gain').textContent='+'+p.gain;$('gain').classList.remove('in');void $('gain').offsetWidth;$('gain').classList.add('in')}
-        if(fresh(p,'got',800)){play.item();tell(ITEM[p.item]+' · '+(p.item==='hook'?'aim and tap Use':'tap Use'))}
+        if(fresh(p,'got',800)){play.item();tell(ITEM[p.item]+' · '+({spear:'Stab from range, or throw it',hammer:'Hits everyone in front of you',bomb:'Aim and throw',hook:'Aim and grapple',medkit:'Tap Heal when you are hurt',rocket:'Launch where you look'}[p.item]||'Tap Use'))}
         if(fresh(p,'popped',800))tell('Bubble blocked it!');
         if(fresh(p,'aboard',1500)){play.horn();announce('You made it out','+'+p.gain+' gold · Now help or heckle','gold')}
         const boost=p.boost||0;if(boost>(seen.get('boost')||0)+400){seen.set('boost',boost);if(boost>now)play.boost()}
@@ -89,6 +104,7 @@ export function hud(settings){
         if(foe&&at.d<5.2&&Math.cos(at.angle)<.1&&(!threat||at.d<threat.d))threat=at;
       }
     }
+    for(const b of r.world?.blasts||[]){const key='b'+b.at+Math.round(b.x);if(!seen.has(key)&&now-b.at<500){seen.set(key,1);play.boom(place(me,b,yaw,24))}}
     // Vault and Guardian
     const g=r.world?.guard;
     if(g){
@@ -117,7 +133,7 @@ export function hud(settings){
     $('sack').style.setProperty('--fill',Math.min(100,total/2.6)+'%');
     $('sack').dataset.tier=total>=200?2:total>=100?1:0;
     text('sackText',total+(bonus?' '+bonus:''));
-    const pour=me.pour?Math.min(1,(now-me.pour)/POUR):0;
+    const pour=me.pour?Math.min(1,(me.fill||0)/POUR):0;
     $('pour').hidden=!pour;$('pour').style.setProperty('--turn',pour*360+'deg');
     if(pour&&now-poured>95){poured=now;play.pour(Math.floor(pour*14))}
   }

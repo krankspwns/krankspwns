@@ -19,23 +19,26 @@ function room(n,team=false){
     advance(game,{0:{path,at:start}},start+tick);
     const predicted=predict({...game,meId:me.id},path,[],start+tick+delay).players[0];
     assert.ok(predicted.z>=last);
-    assert.ok(Math.abs(predicted.z-(2.6+4.65*Math.floor((tick+delay)/20)/50))<1e-6);
+    const exact=room(1),far=start+Math.floor((tick+delay)/20)*20;
+    for(let at=start+100;at<far;at+=100)advance(exact,{0:{path,at}},at);
+    advance(exact,{0:{path,at:far}},far);
+    assert.ok(Math.abs(predicted.z-exact.players[0].z)<1e-6);
     last=predicted.z;
   }
   advance(game,{0:{path,at:start}},start+1000);
-  assert.ok(me.dz>0,'held stick survived the delayed refresh');
-  advance(game,{0:{path,at:start}},start+1300);
+  assert.ok(me.dz>4.65,'held stick survived, and running builds into a sprint');
+  advance(game,{0:{path,at:start}},start+1500);
   assert.equal(me.dz,0,'disconnected stick stops');
 }
 {
   const game=room(1),me=game.players[0],start=game.start;
   const path=[{at:start,x:0,z:-1},{at:start+200,x:.4,z:0},{at:start+360,x:0,z:0}];
   const expected=createPrediction()({...game,meId:me.id},path,[],start+600).players[0];
-  assert.ok(Math.abs(expected.x-.16*4.65)<1e-6);
+  assert.ok(expected.x>.4&&expected.x<1);
   assert.equal(me.x,0,'prediction must not mutate confirmed state');
   advance(game,{0:{path,at:start+600}},start+600);
   assert.ok(Math.hypot(me.x-expected.x,me.z-expected.z)<1e-6);
-  assert.equal(me.dx,0);
+  assert.ok(Math.abs(me.dx)<.01);
 }
 // Run out from the bank with a delayed jump and punch. Different
 // frame cadences, repeated actions and network batches must agree.
@@ -50,7 +53,7 @@ function room(n,team=false){
   for(const time of [17,45,130,205,302,499,620,705,865])predict(snapshot,path,actions,t+time);
   const expected=predict(snapshot,path,actions,t+900).players[0];
   assert.equal(expected.swing,t+140);
-  assert.ok(expected.x>7.1);
+  assert.ok(expected.x>7);
   for(const time of [256,470,900])advance(game,{0:{actions,path,at:t+time}},t+time);
   assert.deepEqual(me,expected);
   assert.equal(me.y,0);
@@ -59,19 +62,19 @@ assert.throws(()=>room(3,true),/even/);
 assert.throws(()=>room(1,true),/even/);
 assert.deepEqual(room(12,true).players.map(p=>p.side),[0,1,0,1,0,1,0,1,0,1,0,1]);
 const r=room(4,true);r.end=r.start+300000;
-const [a,b,c]=r.players;
+const [a,b]=r.players;
 const input=(p,seq,op,x=0,z=0)=>({[p.id]:{seq,op,x,z,at:r.tick}});
 const tick=(inputs,dt=100)=>advance(r,inputs,r.tick+dt);
-Object.assign(a,{x:11,z:-.5});Object.assign(c,{x:11,z:.5});
-tick({...input(a,1,'grab'),...input(c,1,'grab')});
-assert.equal(r.chests[0].ids.length,2);
-for(let j=0;j<37;j++)tick({...input(a,1,'grab',-1),...input(c,1,'grab',-1)});
-assert.ok(a.score>=120&&c.score>=120);
-assert.equal(r.chests[0].ids.length,0);
+// One player opens a chest by touching it, and the gold spills out for anyone.
+Object.assign(a,{x:11,z:0});tick({});
+assert.ok(r.chests[0].wait&&a.opened);
+assert.equal(r.loot.filter(g=>g.loose).reduce((n,g)=>n+g.value,0),75);
+r.loot=r.loot.filter(g=>!g.loose);
+Object.assign(a,{angle:Math.PI/2});
 Object.assign(a,{x:4,z:0});Object.assign(b,{x:4.5,z:0,bag:50});
 tick(input(a,2,'punch'));
-assert.equal(b.hp,88,'a punch costs health');assert.equal(b.bag,50,'and no gold');assert.ok(b.x>4.5);
-Object.assign(a,{swing:0,charge:r.tick-600});Object.assign(b,{x:a.x+1,z:a.z,y:0,stun:0,bag:90,crown:150,hp:30});
+assert.equal(b.hp,91,'a punch costs health');assert.equal(b.bag,50,'and no gold');assert.ok(b.x>4.5);
+Object.assign(a,{swing:0,charge:r.tick-600,dx:0,dz:0});Object.assign(b,{x:a.x+1,z:a.z,y:0,stun:0,bag:90,crown:150,hp:26,dx:0,dz:0});
 tick(input(a,20,'smash'));
 assert.ok(b.hp===0&&b.ko&&a.st.kos===1);
 assert.equal(b.bag,60,'a knockout drops a third of the sack');assert.equal(b.crown,0);
@@ -96,20 +99,24 @@ advance(r,{},r.end);assert.equal(r.phase,'results');
   const game=room(2),[me,foe]=game.players;
   const go=(ms,inputs={})=>{for(const end=game.tick+ms;game.tick<end;)advance(game,inputs,game.tick+100)};
   Object.assign(me,{x:0,z:0,bag:100});Object.assign(foe,{x:1.2,z:0});
-  go(1400);assert.equal(me.score,0);
+  foe.angle=-Math.PI/2;
+  go(700);assert.equal(me.score,0);
+  // A blow, or being knocked off the vault, never undoes the count.
   go(200,{1:{seq:1,op:'punch',x:0,z:0,at:game.tick}});
-  assert.ok(me.score===0&&me.bag===100&&me.hp===88&&!me.pour);
-  Object.assign(me,{x:0,z:0,y:0,vy:0,bag:200,stun:0,pour:0});Object.assign(foe,{x:11,z:0});
+  assert.ok(me.score===0&&me.bag===100&&me.hp===91&&me.fill>=800);
+  Object.assign(me,{x:6,z:0});const kept=me.fill;go(300);assert.equal(me.fill,kept);
+  Object.assign(me,{x:0,z:0,dx:0,dz:0,stun:0});go(700);assert.equal(me.score,125);me.score=0;
+  Object.assign(me,{x:0,z:0,y:0,vy:0,bag:200,stun:0,pour:0,fill:0,dx:0,dz:0});Object.assign(foe,{x:6,z:6});
   go(1700);assert.equal(me.score,300);
   // A bubble takes the hit. A knockout never touches the bank,
   // and nobody can be hit while down or just after getting up.
-  Object.assign(me,{x:4,z:3,bag:80,shield:game.tick+5000,hp:10});Object.assign(foe,{x:5,z:3,swing:0});
-  const swing=seq=>{Object.assign(foe,{x:me.x+1,z:me.z,swing:0});go(100,{1:{seq,op:'punch',x:0,z:0,at:game.tick}})};
-  swing(10);assert.ok(me.hp===10&&me.popped);
-  go(700);swing(11);assert.ok(me.hp===0&&me.bag===55&&me.score===300&&me.st.downs===1&&foe.st.kos===1);
+  Object.assign(me,{x:4,z:3,bag:80,shield:game.tick+5000,hp:9,fill:400});Object.assign(foe,{x:5,z:3,swing:0});
+  const swing=seq=>{Object.assign(foe,{x:me.x+1,z:me.z,swing:0,chainAt:0,stun:0,angle:-Math.PI/2});go(100,{1:{seq,op:'punch',x:0,z:0,at:game.tick}})};
+  swing(10);assert.ok(me.hp===9&&me.popped);
+  go(700);swing(11);assert.ok(me.hp===0&&me.fill===0&&me.bag===55&&me.score===300&&me.st.downs===1&&foe.st.kos===1);
   swing(12);assert.ok(me.hp===0);
   go(2500);assert.equal(me.hp,100);swing(13);assert.equal(me.hp,100);
-  go(2000);swing(14);assert.equal(me.hp,88);
+  go(2000);swing(14);assert.equal(me.hp,91);
   go(7000);assert.equal(me.hp,100,'health returns after a rest');
   const {createPrediction}=require('../public/vault/simulation');
   const guess=createPrediction()({...game,meId:'0'},[{at:game.tick,x:0,z:0}],[],game.tick+400);
@@ -133,10 +140,30 @@ advance(r,{},r.end);assert.equal(r.phase,'results');
   const g=game.world.guard;
   for(let k=0;k<3;k++){
     Object.assign(me,{x:g.x+1.4,z:g.z,y:0,vy:0,stun:0,swing:0,charge:game.tick-600});g.mode='rest';g.until=game.tick+5000;
-    advance(game,{0:{seq:900+k,op:'smash',x:0,z:0,at:game.tick}},game.tick+40);
+    advance(game,{0:{seq:900+k,op:'smash',x:0,z:0,at:game.tick}},game.tick+300);
   }
   assert.equal(g.mode,'daze');
   assert.ok(g.crown===0&&game.loot.some(l=>l.royal&&l.value===300));
+}
+// Movement keeps its momentum, and each item does its own job.
+{
+  const {WEAPONS}=require('../public/vault/simulation');
+  const game=room(2),[me,foe]=game.players;let seq=0;
+  const go=(ms,op='',x=0,z=0)=>{for(const end=game.tick+ms;game.tick<end;op='')advance(game,{0:{seq:op?++seq:seq,op,x,z,face:Math.PI/2,at:game.tick}},game.tick+20)};
+  const set=(item,ammo,x)=>{game.world.guard=null;game.loot=[];Object.assign(me,{x:-6,z:0,y:0,vy:0,dx:0,dz:0,item,ammo,swing:0,used:0,stun:0,hook:undefined,chainAt:0});Object.assign(foe,{x:x-6,z:0,y:0,vy:0,dx:0,dz:0,hp:100,safe:0,stun:0,ko:0})};
+  Object.assign(foe,{x:9,z:9});Object.assign(me,{x:-8,z:0});
+  go(1200,'',1);const run=me.dx;assert.ok(run>5.5);
+  go(40,'slide',1);assert.ok(me.dx>9);
+  go(60,'jump',1);go(100,'',1);assert.ok(me.y>.3&&me.dx>run,'a slide jump keeps its speed');
+  set('spear',7,3.2);go(200,'punch');assert.equal(foe.hp,100-WEAPONS.spear.damage);assert.equal(me.ammo,6);
+  set('spear',7,8);go(600,'grab');assert.equal(foe.hp,68);assert.equal(me.item,'');
+  set('hammer',7,2);go(200,'punch');assert.equal(foe.hp,81);
+  set('bomb',2,6);go(1500,'grab');assert.equal(foe.hp,72);assert.equal(me.ammo,1);
+  set('medkit',1,12);me.hp=30;me.hit=game.tick;go(100,'grab');assert.equal(me.hp,90);
+  set('hook',3,12);go(500,'grab');assert.ok(me.x>0);assert.equal(me.ammo,2);
+  set('rocket',3,12);go(200,'grab');assert.ok(me.y>1);
+  set('',0,1.2);me.stun=game.tick+200;go(100,'punch');assert.equal(foe.hp,100);go(300);assert.equal(foe.hp,91,'a press during a flinch is kept');
+  set('',0,1.2);for(const hp of [91,82,68]){Object.assign(foe,{x:me.x+1.2,z:0,dx:0,dz:0,stun:0});go(600,'punch');assert.equal(foe.hp,hp,'every third punch hits harder')}
 }
 // The airship banks everything aboard and never seats anyone twice.
 {
@@ -190,7 +217,7 @@ for(const size of [3,12]){
     assert.equal(snap.tick,start+400);
     Date.now=()=>start+650;
     const next=(await call(api,state)).j;
-    assert.ok(Math.abs(next.players[0].z-(2.6+.64*4.65))<1e-6);
+    assert.ok(next.players[0].z>snap.players[0].z+1);
     assert.ok(!next.lastMove);
   }finally{Date.now=realNow}
   const create=await call(api,{action:'create',name:'Sky'});
@@ -220,14 +247,14 @@ for(const size of [3,12]){
     await call(api,{...state,input});
     Date.now=()=>t+640;
     const hero=(await call(api,peer)).j.players[0];
-    assert.ok(Math.abs(hero.x-.08*4.65)<1e-6);
-    assert.ok(Math.abs(hero.z-(2.6-.26*4.65))<1e-6);
+    assert.ok(hero.x>.1&&hero.x<1);
+    assert.ok(hero.z<2&&hero.z>.3);
     assert.ok(hero.y>0&&hero.swing===t+340);
     assert.equal(hero.seq,2);
     assert.equal((await call(api,{...state,input:{...input,actions:[null]}})).s,400);
   }finally{Date.now=realNow}
   assert.equal((await call(api,{action:'join',code,name:'Late'})).s,409);
-  console.log('Vault Rush banking, team balance, two-player carry, punches, Guardian, airship and seat isolation passed.');
+  console.log('Vault Rush banking, team balance, chests, momentum, weapons, gadgets, Guardian, airship and seat isolation passed.');
 })().catch(e=>{console.error(e);process.exitCode=1});
 
 // All eight paths to the gardens stay clear and boost runners.
@@ -239,7 +266,7 @@ for(const size of [3,12]){
     const game=room(1),hero=game.players[0];
     Object.assign(hero,path.pad);
     advance(game,{0:{x:path.dx,z:path.dz,at:game.start}},game.start+200);
-    assert.ok(hero.boost>game.tick&&Math.hypot(hero.dx,hero.dz)>7);
+    assert.ok(hero.boost>game.tick&&Math.hypot(hero.dx,hero.dz)>6);
   }
   for(let i=0;i<3;i++){
     const game=room(1),hero=game.players[0];

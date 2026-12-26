@@ -233,10 +233,11 @@ function render(){
     if(host){const b=document.createElement('button');b.className='primary';b.textContent='Back to lobby';b.onclick=()=>action('reset');$('panel').append(b)}
   }
 }
-const label=(id,name,words)=>{
-  const el=$(id),key=name+words;
+const label=(id,name,words,count='')=>{
+  const el=$(id),key=name+words+count;
   if(el.dataset.face===key)return;
   el.dataset.face=key;el.innerHTML=icon(name)+'<span></span>';el.lastChild.textContent=words;
+  if(count){const n=document.createElement('em');n.textContent=count;el.append(n)}
 };
 function hud(){
   if(room?.phase!=='run')return;
@@ -250,54 +251,49 @@ function hud(){
   const time=wait>0?'4:00':Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
   const rank=1+current.players.filter(q=>!q.departed&&q.score>p.score).length;
   const board=room.team?'<strong>Jade '+score(0)+'</strong> Coral '+score(1):'<span>Bank '+p.score+(room.players.length>1?' · '+(['1st','2nd','3rd'][rank-1]||rank+'th'):'')+'</span>';
-  const stats='<i class="'+(act===2?'late':'')+'">'+time+'</i><b>Bag '+vaultSimulation.haul(p)+'</b>'+board;
+  const stats='<i class="'+(act===2?'late':'')+'">'+time+'</i>'+board;
   if($('stats').innerHTML!==stats)$('stats').innerHTML=stats;
   const aboard=!!p.aboard,ready=!(p.tossed>at-10000);
-  for(const id of ['radar','compass','stick','views','jump'])$(id).hidden=aboard;
+  for(const id of ['radar','compass','stick','views','jump','slide','aim'])$(id).hidden=aboard;
   if(aboard){
-    $('grab').hidden=false;$('grab').disabled=$('punch').disabled=!ready;
+    $('hint').hidden=$('grab').hidden=false;$('grab').disabled=$('punch').disabled=!ready;
     label('grab','coins','Gift');label('punch','banana','Banana');
     setText('hint',ready?'Send coins to the runner in last place, or a banana to the leader':'Ready again in '+Math.ceil((10000-(at-p.tossed))/1000)+'s');
     return;
   }
   const home=Math.hypot(p.x,p.z)<2,air=p.y>.35;
   const shrine=vaultMap.shrines.findIndex(s=>vaultMap.distance(s,p)<1.44&&p.y>=.85);
-  const alone=room.players.filter(q=>!q.departed&&!q.out).length===1;
-  const c=current.chests.find(c=>c.ids.includes(p.id)),near=current.chests.find(c=>!c.wait&&vaultMap.distance(c,p)<1.85);
   const loaded=vaultSimulation.haul(p)>0,ship=w&&act===2,berth=ship?vaultMap.docks[w.dock]:null;
   const target=ship?vaultMap.toward(p,berth):vaultMap.bankTarget(p);
   setText('goal',ship?'Airship':'Bank');
   $('compass').lastChild.style.transform='rotate('+(Math.atan2(target.z-p.z,target.x-p.x)-view.yaw)+'rad)';
-  $('grab').hidden=!c&&!near&&shrine<0&&!p.item;
-  $('grab').disabled=!c&&shrine>=0&&current.flare[shrine]>at-7500;
-  if(shrine>=0&&!c)label('grab','hand','Trap');
-  else if(c||near)label('grab','hand',c?'Drop':alone?'Open':'Lift');
-  else if(p.item)label('grab',p.item,'Use');
+  const lever=shrine>=0&&!p.item;
+  $('grab').hidden=!lever&&!p.item;
+  $('grab').disabled=lever?current.flare[shrine]>at-7500:p.item==='medkit'&&p.hp>=100||p.used>at-450;
+  if(lever)label('grab','hand','Trap');
+  else if(p.item)label('grab',p.item,{spear:'Throw',hammer:'Leap',bomb:'Throw',medkit:'Heal',rocket:'Launch',hook:'Grapple'}[p.item]||'Use',p.ammo>1?p.ammo:'');
+  label('slide','slide','Slide');$('slide').disabled=p.slide>at-1150||air;
   label('jump',air&&!p.dashed?'dash':'jump',air&&!p.dashed?'Dash':'Jump');
-  label('punch',p.crown?'throw':'punch',p.crown?'Throw':'Punch');
-  $('punch').disabled=p.swing>at-800;
+  const armed=vaultSimulation.WEAPONS[p.item]&&!p.crown;
+  label('punch',p.crown?'throw':armed?p.item:'punch',p.crown?'Throw':armed?{spear:'Stab',hammer:'Swing'}[p.item]:'Punch');
+  $('punch').disabled=p.swing>at-vaultSimulation.cool(p);
   $('punch').classList.toggle('ready',p.charge>at-3000&&at-p.charge>=450&&!p.crown);
   const prize=vaultMap.jackpot(room.start,at),crown=current.loot.find(q=>q.garden===prize&&prize>=0),worn=current.players.find(q=>q.crown&&q!==p);
   const garden=vaultMap.gardenAt(p),trick=garden<0?-1:vaultMap.kind(current.tricks,garden);
+  // Only what changes the next few seconds. Everything else lives in the rules.
   setText('hint',wait>0?'Drag to look around · '+wait:
-    p.pour?'Banking… hold your ground':
+    p.pour?'Banking…':
     p.stun>at?'':
-    c?c.ids.length===1?'Waiting for a partner':'Walk together to the bank':
-    docked?'Board the airship: bank everything +100':
-    ship?'Follow the arrow to the airship berth':
+    docked?'Board the airship: +100 and everything banked':
     g?.mode==='wind'&&vaultMap.distance(g,p)<4?'Jump the slam!':
-    g?.mode==='rest'&&vaultMap.distance(g,p)<4?'Hold Punch, then release to smash it':
-    p.hp<=30?'Low health! Keep away for 5 seconds to heal':
-    p.crown?'Bank the crown, or throw it to a friend':
+    g?.mode==='rest'&&vaultMap.distance(g,p)<4?'Smash it now!':
+    p.hp<=30?p.item==='medkit'?'Low health! Tap Heal':'Low health! Get away to heal':
+    p.crown?'Bank the crown':
     vaultSimulation.haul(p)>=200?'Full sack! Bank now for ×1.5':
-    loaded&&home?'Stand still on the vault to bank':
-    shrine>=0?'Fire the vent on the path':
-    near?(alone?'Open the chest for 60 gold':'Two players can lift a chest'):
-    trick===3?'Glowing tiles are about to burn':
-    worn?worn.name+' has the crown · Take it!':
-    loaded?vaultSimulation.haul(p)<100?'100 in the sack banks ×1.25':'Bank for ×1.25, or push to 200 for ×1.5':
-    act===1?'Smash the Guardian three times for +300':
-    crown?.wait?'Crown taken · Collect gems':'Crown +150 on your map · Moves in '+Math.ceil((30000-(at-room.start)%30000)/1000)+'s');
+    vaultSimulation.haul(p)>=100?'Bank now for ×1.25, or push to 200':
+    at-room.start<9000?'Fill your sack, then bank it in the middle':
+    shrine>=0?'Fire the vent on the path':'');
+  $('hint').hidden=!$('hint').textContent;
 }
 function wake(){if(!stream.active()&&!flight&&seat)schedule(0)}
 function move(x,z){
@@ -358,7 +354,7 @@ function use(op){
   if(actions.length>=16)return tell('Waiting for the connection…');
   input.op=op;input.seq=++seq;
   actions.push({op,seq,at:now()});
-  if(op==='jump')effects.play.jump();
+  if(op==='jump')effects.play.jump();if(op==='slide')effects.play.slide();
   wake();
 }
 // Tap to punch. Hold for a moment, then let go to smash.
@@ -372,14 +368,14 @@ $('behind').innerHTML=icon('back');
 $('behind').onpointerdown=e=>{e.preventDefault();$('behind').setPointerCapture(e.pointerId);view.back=true};
 $('behind').onpointerup=$('behind').onpointercancel=$('behind').onlostpointercapture=()=>view.back=false;
 $('behind').oncontextmenu=e=>e.preventDefault();
-for(const op of ['jump','grab']){
+for(const op of ['jump','grab','slide']){
   // A secondary touch often never generates a click while the stick is held.
   $(op).onpointerdown=e=>{if(e.button===0){e.preventDefault();use(op)}};
   $(op).onclick=e=>{if(e.detail===0)use(op)}; // keyboard and assistive activation
 }
 function keyboard(e){
   if(room?.phase!=='run'||innerHeight>=innerWidth||document.querySelector('dialog[open]'))return;
-  const key=e.key.toLowerCase(),op={' ':'jump',e:'grab'}[key];
+  const key=e.key.toLowerCase(),op={' ':'jump',e:'grab',shift:'slide',c:'slide'}[key];
   if(key==='f'){e.preventDefault();if(!e.repeat)e.type==='keydown'?pull():release();return}
   if(key==='q'){view.back=e.type==='keydown';return}
   if(key==='v'&&e.type==='keydown'&&!e.repeat&&!own().out){$('cameraMode').click();return}

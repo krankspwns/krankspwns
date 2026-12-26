@@ -18,16 +18,16 @@
 <div id="hunted" hidden>The Guardian is after you</div>
 <div id="health" role="img" aria-label="Your health" hidden><i></i><b id="healthText"></b></div><div id="sack" hidden><i></i><b id="sackText"></b></div><div id="pour" hidden><b>Banking</b></div><div id="gain" aria-hidden="true"></div>
 <div id="stick" aria-label="Movement joystick"><i></i></div>
-<div id="moves"><button id="grab"></button><button id="punch"></button><button id="jump"></button></div>
+<div id="aim" aria-hidden="true"></div><div id="marker" aria-hidden="true"><i></i><b></b></div><div id="moves"><button id="slide"></button><button id="grab"></button><button id="punch"></button><button id="jump"></button></div>
 <div id="hint"></div>
 </section></main>
 <dialog id="rules"><h2>Escape with the most gold</h2>
-<p><b>Fill your sack.</b> Gems, chests and crowns go in your sack. Gold only counts once you stand on the vault in the middle for a moment to bank it. A sack of 100 pays 25% extra and 200 pays 50% extra, but it slows you down and everyone can see it.</p>
-<p><b>Fight for it.</b> Everyone has 100 health. Tap Punch (F) for 12 damage, or hold and release for a 30 damage smash. A knockout drops a third of the sack and any crown, but never banked gold. You get up after a moment and heal if nobody hits you for five seconds. Wearing a crown fills your hands, so Punch throws it instead.</p>
+<p><b>Fill your sack.</b> Gems, chests and crowns go in your sack. Gold only counts once you stand on the vault in the middle for a moment to bank it. Being hit never resets the count; only a knockout does. A sack of 100 pays 25% extra and 200 pays 50% extra, but it slows you down and everyone can see it.</p>
+<p><b>Fight for it.</b> Everyone has 100 health. Tap Punch (F): every third hit in a row is stronger. Hold and release for a smash. A knockout drops a third of the sack and any crown, but never banked gold. You get up after a moment and heal if nobody hits you for five seconds. Wearing a crown fills your hands, so Punch throws it instead.</p>
 <p><b>Four minutes, three acts.</b> Crowns move between the gardens at first. At 2:30 the Guardian wakes and hunts the richest sack. Jump its slam, then smash it three times to win its Royal Crown. In the last minute an airship docks. Board it to bank everything, plus at least 100.</p>
-<p><b>Each garden has a trick.</b> Red mushrooms bounce, pink gardens gust, blue ice slides and glowing orange tiles burn. White crates hold one item: a bubble, a banana, a magnet or a grappling hook. Tap Use (E).</p>
-<p><b>Moving.</b> Push the stick or use WASD, and drag the scenery to look. Jump (Space) again in the air to dash. Hold the back arrow (Q) to look behind, and tap the camera (V) for chase view. Walls surround the whole arena, so nobody falls off.</p>
-<p>Two players can carry a chest home for 120 each. In teams, bank crowns on your own half of the vault. Voice fades with distance.</p>
+<p><b>Each garden has a trick.</b> Red mushrooms bounce, pink gardens gust, blue ice slides and glowing orange tiles burn. Blue crates in the gardens hold gadgets: grappling hook, rocket boost, medkit, bubble, magnet or banana. Red crates around the bank hold weapons: a spear, a war hammer or bombs. Use the item button (E) to throw, leap, launch or heal. A knockout breaks what you are holding.</p>
+<p><b>Moving.</b> Push the stick or use WASD, and drag the scenery to look. Running builds into a sprint. Slide (Shift) for a burst of speed and to trip people, and jump out of a slide to keep it. Jump (Space) again in the air to dash. Hold the back arrow (Q) to look behind, and tap the camera (V) for chase view. Walls surround the whole arena, so nobody falls off.</p>
+<p>Touch a chest to burst it open for 75 gold. In teams, bank crowns on your own half of the vault. Voice fades with distance.</p>
 <button class="primary" onclick="this.closest('dialog').close()">Got it</button></dialog>
 <dialog id="ask"><h2></h2><p></p><div class="row"><button value="no">Stay</button><button value="yes" class="primary">Leave</button></div></dialog>
 <dialog id="options"><h2>Settings</h2>

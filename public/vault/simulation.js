@@ -6,21 +6,23 @@ const {LENGTH,WAKE,DOCK,axes,routes,gardens,jackpot,velocity,direction,origin,is
 const STEP=20,POUR=1500;
 // Health, how long a knockout lasts, and the safe moment after getting up.
 const HP=100,DOWN=2400,SAFE=2000,REST=5000;
-const DAMAGE={punch:12,smash:30,guard:35,vent:12,ember:10};
-const ITEMS=['bubble','banana','magnet','hook'];
+const DAMAGE={punch:9,finish:14,smash:26,tackle:8,guard:35,vent:12,ember:10};
+// Weapons change what Punch does. Gadgets are used with the item button.
+const WEAPONS={
+  spear:{damage:16,heavy:27,reach:3.6,arc:.82,push:7,cool:700},
+  hammer:{damage:19,heavy:32,reach:2.9,arc:0,push:12,cool:950,sweep:true}
+};
+const FIST={reach:2.3,arc:.3,push:6.5,cool:560};
+const GADGETS=['bubble','banana','magnet','hook','medkit','rocket'],ARMS=['spear','hammer','bomb'],ITEMS=[...GADGETS,...ARMS];
+const AMMO={hook:3,rocket:3,bomb:2,spear:7,hammer:7};
+const SLIDE=620,cool=p=>(WEAPONS[p.item]||FIST).cool;
 const live=p=>!p.departed&&!p.out;
 const bank=p=>distance(p,origin)<2;
-const near=(a,b)=>distance(a,b)<1.85;
 const haul=p=>(p.bag||0)+(p.crown||0);
-const held=(r,p)=>r.chests.find(c=>c.ids.includes(p.id));
 const chance=n=>{const v=Math.sin(n*12.9898)*43758.5453;return v-Math.floor(v)};
 const down=(p,now)=>p.ko>0&&now-p.ko<DOWN;
 const rival=(r,p,q)=>q!==p&&live(q)&&q.side!==p.side;
 const stat=(p,key,n=1)=>{p.st={hits:0,kos:0,downs:0,best:0,...p.st};p.st[key]+=n};
-function drop(r,p){
-  const c=held(r,p);
-  if(c)c.ids=c.ids.filter(id=>id!==p.id);
-}
 // Gold always lands where someone can reach it.
 const place=(p,x=p.x,z=p.z)=>{const at=contain({x,z},.8);return {x:at.x,z:at.z}};
 function dropCrown(r,p,now){
@@ -41,17 +43,16 @@ function knock(r,p,now,by){
   }
   dropCrown(r,p,now);
   stat(p,'downs');
-  Object.assign(p,{hp:0,ko:now,lost,stun:now+DOWN,safe:now+DOWN+SAFE,boost:0});
+  Object.assign(p,{hp:0,ko:now,lost,stun:now+DOWN,safe:now+DOWN+SAFE,boost:0,fill:0,pour:0,slide:0,item:'',ammo:0});
   const winner=r.players.find(q=>q.id===by);
   if(winner){stat(winner,'kos');winner.koed=now}
 }
 function hurt(r,p,now,from,{damage,push,stun,lift=2.4,by}){
   if(p.safe>now||down(p,now)||p.popped>now-600)return false;
   if(p.shield>now){p.shield=0;p.popped=now;return false}
-  drop(r,p);
   const a=Math.atan2(p.x-from.x,p.z-from.z);
   // The victim sees which side it came from.
-  Object.assign(p,{hp:Math.max(0,(p.hp??HP)-damage),hit:now,from:a+Math.PI,by:by||'',stun:now+stun,dx:Math.sin(a)*push,dz:Math.cos(a)*push,vy:lift,pour:0,charge:0});
+  Object.assign(p,{hp:Math.max(0,(p.hp??HP)-damage),hit:now,from:a+Math.PI,by:by||'',stun:now+stun,dx:Math.sin(a)*push,dz:Math.cos(a)*push,vy:lift,charge:0,blow:0,run:0,slide:0,taken:Math.min(damage,p.hp??HP)});
   delete p.hook;
   if(!p.hp)knock(r,p,now,by);
   return true;
@@ -99,33 +100,98 @@ function bot(r,p,now) {
   if(g?.mode==='wind'&&g.until-now<190&&distance(g,p)<3.4)op='jump';
   // Phones wait for the server before showing a bot's attack.
   if(!op&&!r.guess&&!(p.swing>now-900)&&!p.crown&&Math.floor(now/200)!==Math.floor((now-STEP)/200)){
-    const roll=chance(index*7+Math.floor(now/200));
-    const foe=r.players.some(q=>rival(r,p,q)&&!down(q,now)&&distance(p,q)<1.9&&q.y-p.y<1);
-    if(foe&&roll<(r.easy?.07:.19))op=!r.easy&&roll<.07?'smash':'punch';
+    const roll=chance(index*7+Math.floor(now/200)),arm=WEAPONS[p.item]||FIST;
+    const foe=r.players.filter(q=>rival(r,p,q)&&!down(q,now)&&!(q.safe>now)&&Math.abs(q.y-p.y)<1).sort((a,b)=>distance(p,a)-distance(p,b))[0];
+    const gap=foe?distance(p,foe):99,face=()=>{p.angle=Math.atan2(foe.x-p.x,foe.z-p.z)};
+    if(gap<arm.reach-.2&&roll<(r.easy?.07:.2)){face();op=!r.easy&&roll<.07?'smash':'punch'}
     else if(!r.easy&&g&&g.mode==='rest'&&distance(g,p)<2.7&&roll<.6)op='smash';
-    else if(p.item&&roll>.93)op='grab';
+    else if(['spear','bomb'].includes(p.item)&&gap>3.5&&gap<9){if(roll>.86){face();op='grab'}}
+    else if(p.item==='medkit'){if(p.hp<55)op='grab'}
+    else if(['hook','rocket'].includes(p.item)){if(roll>.8&&distance(p,p.goal)>9)op='grab'}
+    else if(p.item&&!WEAPONS[p.item]&&p.item!=='bomb'&&roll>.93)op='grab';
+    else if(!r.easy&&distance(p,p.goal)>8&&roll>.95)op='slide';
   }
   return {x,z,op,seq:now};
 }
+// Bend a throw slightly towards someone who is almost lined up.
+function aim(r,p,range,cone){
+  let best=p.angle,near=cone;
+  for(const q of r.players){
+    if(!rival(r,p,q)||down(q,r.tick)||distance(p,q)>range)continue;
+    const a=Math.atan2(q.x-p.x,q.z-p.z),off=Math.abs(Math.atan2(Math.sin(a-p.angle),Math.cos(a-p.angle)));
+    if(off<near){near=off;best=a}
+  }
+  return best;
+}
 function useItem(r,p,now){
-  const item=p.item;
-  p.item='';p.used=now;
+  const item=p.item,w=r.world;
+  if(p.used>now-450)return;
+  let spent=1;
   if(item==='bubble')p.shield=now+6000;
   if(item==='magnet')p.magnet=now+7000;
+  if(item==='medkit'){if(p.hp>=HP)return;p.hp=Math.min(HP,p.hp+60);p.healed=now}
   if(item==='banana'){
     const a=p.angle;
-    r.world.peels.push({...place(p,p.x-Math.sin(a)*1.2,p.z-Math.cos(a)*1.2),by:p.id,until:now+40000});
-    if(r.world.peels.length>14)r.world.peels.shift();
+    w.peels.push({...place(p,p.x-Math.sin(a)*1.2,p.z-Math.cos(a)*1.2),by:p.id,until:now+40000});
+    if(w.peels.length>14)w.peels.shift();
+  }
+  if(item==='rocket'){
+    Object.assign(p,{vy:10.5,dx:Math.sin(p.angle)*9.5,dz:Math.cos(p.angle)*9.5,slide:0,dashed:false,launch:now});delete p.grounded;
+  }
+  if(item==='spear'||item==='bomb'){
+    const bomb=item==='bomb',a=aim(r,p,16,.24),v=bomb?11:25;
+    (w.shots ||= []).push({kind:item,x:p.x+Math.sin(a)*.5,z:p.z+Math.cos(a)*.5,y:p.y+1.35,vx:Math.sin(a)*v,vz:Math.cos(a)*v,vy:bomb?5.2:1,by:p.id,at:now,until:now+(bomb?1150:1500)});
+    p.hurl=now;if(!bomb)spent=p.ammo;
+  }
+  if(item==='hammer'){
+    if(p.y>floor(p)+.05)return;
+    Object.assign(p,{vy:8.6,dx:Math.sin(p.angle)*7,dz:Math.cos(p.angle)*7,pound:now,slide:0});delete p.grounded;spent=2;
   }
   if(item==='hook'){
-    for(let d=11.5;d>=3.5;d-=.5){
-      const to={x:p.x+Math.sin(p.angle)*d,z:p.z+Math.cos(p.angle)*d};
-      if(!inside(to,.6))continue;
-      p.hook={...to,until:now+Math.ceil(d/17*1000)+60};p.stun=0;
-      return;
-    }
-    p.item='hook'; // Nothing in reach. Keep it.
+    let to;
+    for(let d=13;d>=3.5&&!to;d-=.5){const at={x:p.x+Math.sin(p.angle)*d,z:p.z+Math.cos(p.angle)*d};if(inside(at,.6))to={...at,until:now+Math.ceil(d/19*1000)+60}}
+    if(!to)return; // Nothing in reach. Keep it.
+    p.hook=to;p.slide=0;
   }
+  p.used=now;wear(p,now,spent);
+}
+function wear(p,now,n=1){
+  p.ammo=(p.ammo||1)-n;
+  if(p.ammo<=0){p.item='';p.ammo=0;p.broke=now}
+}
+function blast(r,at,radius,damage,by,now,kind){
+  const p=r.players.find(q=>q.id===by),w=r.world,g=w.guard;
+  (w.blasts ||= []).push({x:at.x,z:at.z,at:now,r:radius,kind});
+  for(const q of r.players)if(p&&rival(r,p,q)&&distance(q,at)<radius&&q.y<2&&hurt(r,q,now,at,{damage,push:11,stun:480,lift:4.6,by})){stat(p,'hits');p.landed=now;p.struck=q.id}
+  if(g&&p&&distance(g,at)<radius+.8)dent(r,p,now);
+}
+// The Guardian takes three solid blows.
+function dent(r,p,now){
+  const g=r.world.guard;
+  if(['rise','daze'].includes(g.mode)||g.hit>now-250)return;
+  g.hp--;g.hit=now;g.by=p.id;
+  if(g.hp>0)return;
+  g.mode='daze';g.at=now;g.until=now+9000;g.hp=3;
+  if(g.crown){r.loot.push({...place(g),value:g.crown,crown:true,royal:true,hold:now+500});g.crown=0;g.regrow=now+45000}
+  stat(p,'hits',3);
+}
+function shots(r,now,dt){
+  const w=r.world;
+  w.blasts=(w.blasts||[]).filter(b=>b.at>now-900);
+  w.shots=(w.shots||[]).filter(s=>{
+    const bomb=s.kind==='bomb',p=r.players.find(q=>q.id===s.by),x=s.x+s.vx*dt,z=s.z+s.vz*dt;
+    s.vy-=(bomb?17:3)*dt;s.y+=s.vy*dt;
+    if(inside({x,z},.2)){s.x=x;s.z=z}
+    else if(bomb){s.vx*=-.4;s.vz*=-.4}
+    else return false;
+    const ground=floor(s)+.18;
+    if(s.y<ground){if(!bomb)return false;s.y=ground;s.vy=Math.abs(s.vy)*.38;s.vx*=.6;s.vz*=.6}
+    const q=p&&r.players.find(q=>rival(r,p,q)&&!down(q,now)&&distance(q,s)<(bomb?.8:.85)&&Math.abs(q.y+1-s.y)<1.25);
+    if(bomb){if(q||now>=s.until){blast(r,s,3.1,28,s.by,now,'bomb');return false}return true}
+    if(q){if(hurt(r,q,now,{x:s.x-s.vx,z:s.z-s.vz},{damage:32,push:10,stun:420,by:s.by})){stat(p,'hits');p.landed=now;p.struck=q.id}return false}
+    if(p&&w.guard&&distance(w.guard,s)<1.5){dent(r,p,now);return false}
+    return now<s.until;
+  });
 }
 // Early finishers ride the airship and stir up the run below.
 function heckle(r,p,op,now){
@@ -150,32 +216,44 @@ function strike(r,p,now,heavy){
     r.world.toss.push({x:p.x,z:p.z,y:p.y+1.5,vx:Math.sin(p.angle)*9,vz:Math.cos(p.angle)*9,vy:4.4,value:p.crown,by:p.id,at:now});
     p.crown=0;p.swing=now;return;
   }
-  p.swing=now;p.heavy=heavy?now:0;
-  const reach=heavy?2.5:2.1,g=r.world?.guard;
-  if(heavy&&g&&!['rise','daze'].includes(g.mode)&&distance(g,p)<3){
-    p.angle=Math.atan2(g.x-p.x,g.z-p.z);
-    g.hp--;g.hit=now;g.by=p.id;
-    if(g.hp<=0){
-      g.mode='daze';g.at=now;g.until=now+9000;g.hp=3;
-      if(g.crown){r.loot.push({...place(g),value:g.crown,crown:true,royal:true,hold:now+500});g.crown=0;g.regrow=now+45000}
-      stat(p,'hits',3);
-    }
-    return;
+  // Swing now, connect three steps later. A short lunge closes the last gap.
+  Object.assign(p,{swing:now,heavy:heavy?now:0,blow:now+60,run:0,slide:0});
+  const arm=WEAPONS[p.item]||FIST,q=target(r,p,now,arm.reach+1.3,Math.max(.6,arm.arc))[0];
+  if(q){
+    const d=distance(p,q)||1,push=Math.min(7.5,Math.max(0,d-1.3)*7);
+    p.dx+=(q.x-p.x)/d*push;p.dz+=(q.z-p.z)/d*push;
   }
-  const q=r.players.filter(q=>rival(r,p,q)&&distance(q,p)<reach&&Math.abs(q.y-p.y)<1.3&&!down(q,now)&&
-    !(q.safe>now)).sort((a,b)=>distance(p,a)-distance(p,b))[0];
-  if(!q)return;
-  p.angle=Math.atan2(q.x-p.x,q.z-p.z);
-  if(hurt(r,q,now,p,heavy?{damage:DAMAGE.smash,push:10,stun:620,lift:4.2,by:p.id}:{damage:DAMAGE.punch,push:5.5,stun:300,by:p.id})){
-    stat(p,'hits');p.landed=now;
+}
+// Rivals in front of the player, nearest first. Point blank always counts.
+function target(r,p,now,reach,arc){
+  const sin=Math.sin(p.angle),cos=Math.cos(p.angle);
+  return r.players.filter(q=>{
+    if(!rival(r,p,q)||down(q,now)||q.safe>now||Math.abs(q.y-p.y)>=1.4)return false;
+    const x=q.x-p.x,z=q.z-p.z,d=Math.hypot(x,z);
+    return d<reach&&(d<.95||(x*sin+z*cos)/d>arc);
+  }).sort((a,b)=>distance(p,a)-distance(p,b));
+}
+function connect(r,p,now){
+  p.blow=0;
+  const weapon=WEAPONS[p.item],arm=weapon||FIST,heavy=p.heavy===p.swing,g=r.world?.guard;
+  if((heavy||weapon)&&g&&distance(g,p)<Math.max(3,arm.reach+.6)){dent(r,p,now);if(weapon)wear(p,now);p.landed=now;return}
+  const found=target(r,p,now,arm.reach+(heavy?.3:0),arm.arc),chain=p.chainAt>now-1700?(p.combo||0)+1:1,finish=!weapon&&!heavy&&chain%3===0;
+  const damage=weapon?(heavy?arm.heavy:arm.damage):heavy?DAMAGE.smash:finish?DAMAGE.finish:DAMAGE.punch;
+  let any=false;
+  for(const q of arm.sweep?found:found.slice(0,1))if(hurt(r,q,now,p,{damage,push:arm.push*(heavy?1.55:finish?1.5:1),stun:heavy?520:finish?420:260,lift:heavy?4.2:finish?3.4:1.6,by:p.id})){
+    any=true;stat(p,'hits');p.struck=q.id;
   }
+  if(any){p.landed=now;p.combo=chain;p.chainAt=now;p.dealt=damage;if(weapon)wear(p,now)}
 }
 function act(r,p,op,now){
   if(op==='jump'){
     const ground=floor(p);
     if(!(p.vy>0)&&(p.y<=ground+.01||p.grounded>now-110)){
       p.vy=7.9;delete p.grounded;
-    }else if(!p.dashed){
+    }else if(p.dashed||(p.vy<0&&p.y-ground<.55)){
+      // A press just before landing still counts.
+      p.buffer=now;
+    }else{
       p.dashed=true;p.dash=now;p.vy=Math.max(p.vy,2.7);
       const l=Math.hypot(p.dx||0,p.dz||0);
       p.dashX=l>.5?p.dx/l:Math.sin(p.angle);p.dashZ=l>.5?p.dz/l:Math.cos(p.angle);
@@ -184,22 +262,24 @@ function act(r,p,op,now){
   }
   if(op==='grab'){
     const island=shrines.findIndex(s=>distance(s,p)<1.44);
-    if(island>=0&&p.y>=.85&&!held(r,p)){
+    if(island>=0&&p.y>=.85){
       if(r.flare[island]+7500<=now)r.flare[island]=now;
       return;
     }
-    if(held(r,p))return drop(r,p);
-    const c=r.chests.find(c=>!c.wait&&near(c,p)&&c.ids.length<2);
-    if(c && r.players.filter(live).length===1){
-      p.bag+=60;p.pick=now;c.wait=now+22000;return;
-    }
-    if(c && (!r.team || !c.ids.length || r.players.find(q=>q.id===c.ids[0])?.side===p.side)){c.ids.push(p.id);return}
     if(p.item)useItem(r,p,now);
     return;
   }
-  if(op==='charge'&&!(p.swing>now-800)){p.charge=now;return}
-  if(op==='punch'&&!(p.swing>now-800))strike(r,p,now,false);
-  if(op==='smash'&&!(p.swing>now-800))strike(r,p,now,p.bot||(p.charge>0&&now-p.charge>=450));
+  if(op==='slide'){
+    const speed=Math.hypot(p.dx||0,p.dz||0);
+    if(p.y>floor(p)+.05||p.slide>now-1150||speed<1.5)return;
+    const v=Math.max(9.6,speed*1.15);
+    Object.assign(p,{slide:now,dx:p.dx/speed*v,dz:p.dz/speed*v,charge:0,tackled:0});
+    return;
+  }
+  const busy=p.swing>now-cool(p);
+  if(op==='charge'&&!busy){p.charge=now;return}
+  if(op==='punch'&&!busy)strike(r,p,now,false);
+  if(op==='smash'&&!busy)strike(r,p,now,p.bot||(p.charge>0&&now-p.charge>=450));
 }
 function guardian(r,now,dt){
   const w=r.world,left=r.end-now;
@@ -229,6 +309,7 @@ function guardian(r,now,dt){
 function objects(r,now,dt){
   const w=r.world;
   if(!w)return;
+  shots(r,now,dt);
   w.peels=w.peels.filter(b=>b.until>now);
   for(const c of w.crates)if(c.wait<=now)delete c.wait;
   for(let i=w.toss.length-1;i>=0;i--){
@@ -245,11 +326,13 @@ function objects(r,now,dt){
 function deposit(r,p,now){
   // In teams, the crown only counts on your own half of the bank.
   const crown=!r.team||!p.crown||(p.side?p.x>=0:p.x<=0)?p.crown||0:0,total=p.bag+crown;
-  if(!total||p.stun>now||!bank(p)||p.y>.3){p.pour=0;return}
-  if(!p.pour){p.pour=now;return}
-  if(now-p.pour<POUR)return;
+  // A blow never undoes progress, and stepping off only pauses it. Only a
+  // knockout starts the count again.
+  if(!total||!bank(p)||down(p,now)){p.pour=0;return}
+  p.pour ||= now;p.fill=(p.fill||0)+STEP;
+  if(p.fill<POUR)return;
   const gain=Math.round(total*(total>=200?1.5:total>=100?1.25:1));
-  p.score+=gain;p.gain=gain;p.banked=now;p.pour=0;p.bag=0;
+  p.score+=gain;p.gain=gain;p.banked=now;p.pour=0;p.fill=0;p.bag=0;
   if(crown){p.crown=0;p.crowned=(p.crowned||0)+1}
   if(gain>(p.st?.best||0)){stat(p,'best',0);p.st.best=gain}
 }
@@ -264,47 +347,62 @@ function step(r,inputs,now,dt){
     const active=input&&now-input.at<(input.horizon??1250);
     const u=p.bot||active?input:{};
     // Inputs are repeated until acknowledged. Consume once, on their tick.
-    // Ignore presses made while stunned rather than firing them on recovery.
-    const press=op=>{if(p.out)heckle(r,p,op,now);else if(!(p.stun>now))act(r,p,op,now)};
+    // A press during a flinch waits for it to end instead of being lost.
+    const press=op=>{
+      if(p.out)heckle(r,p,op,now);
+      else if(!(p.stun>now))act(r,p,op,now);
+      else if(!down(p,now)&&op!=='charge'){p.next=op;p.nextAt=now}
+    };
+    if(p.next&&!(p.stun>now)){const op=p.next;p.next='';if(!p.out&&p.nextAt>now-450)act(r,p,op,now)}
     if(u.actions){
       for(const cmd of u.actions){
         if(cmd.at>now||cmd.seq<=(p.seq||0))continue;
         p.seq=cmd.seq;press(cmd.op);
       }
-    }else if(u.seq&&p.seq!==u.seq&&!(p.stun>now)){
+    }else if(u.seq&&p.seq!==u.seq){
       p.seq=u.seq;press(u.op);
     }
     if(p.out)continue;
     if(p.hp===0&&!down(p,now)){p.hp=HP;p.up=now}
     // A few quiet seconds bring health back.
     else if(p.hp<HP&&p.hp>0&&now-(p.hit||0)>REST)p.hp=Math.min(HP,p.hp+14*dt);
-    // A shove slides for a moment, then stops.
-    if(p.stun>now&&p.hit&&now-p.hit>300&&!(p.slip>now-780)){p.dx=0;p.dz=0}
+    if(p.blow&&now>=p.blow&&!(p.stun>now))connect(r,p,now);
     if(p.hook){
       const d=distance(p,p.hook);
-      if(now>=p.hook.until||d<.4){delete p.hook;p.vy=2.4;p.dashed=false}
+      if(now>=p.hook.until||d<.4){delete p.hook;p.vy=4.2;p.dashed=false;p.dx*=.62;p.dz*=.62}
       else{
-        const move=Math.min(d,17*dt);
-        p.dx=(p.hook.x-p.x)/d*17;p.dz=(p.hook.z-p.z)/d*17;
-        p.x+=p.dx/17*move;p.z+=p.dz/17*move;p.y+=(1.25-p.y)*Math.min(1,dt*9);p.vy=0;
+        const move=Math.min(d,19*dt);
+        p.dx=(p.hook.x-p.x)/d*19;p.dz=(p.hook.z-p.z)/d*19;
+        p.x+=p.dx/19*move;p.z+=p.dz/19*move;p.y+=(1.25-p.y)*Math.min(1,dt*9);p.vy=0;
         continue;
       }
     }
-    const garden=gardenAt(p),trick=garden<0?-1:kind(r.tricks,garden),grounded=p.y<=.02;
-    if(!(p.stun>now)){
-      const steer=u.path?direction(u.path,now-dt*500):u;
-      const v=velocity(steer,held(r,p),haul(p));
-      const speed=(p.boost>now&&!u.horizon?1.75:1)*(p.charge>now-3000?.72:1)*(p.bot&&r.easy?.88:1);
-      if((v.x||v.z)&&p.y<.4&&!(p.boost>now)&&routes.some(b=>(b.pad.x-p.x)**2+(b.pad.z-p.z)**2<1.65))p.boost=now+1350;
-      if(p.dash>now-210){p.dx=p.dashX*12;p.dz=p.dashZ*12}
-      else if(trick===2&&grounded&&!u.horizon){
-        const grip=Math.min(1,dt*2.6);
-        p.dx=(p.dx||0)+(v.x*speed*1.12-(p.dx||0))*grip;p.dz=(p.dz||0)+(v.z*speed*1.12-(p.dz||0))*grip;
-        if(Math.hypot(p.dx,p.dz)<.05&&!v.x&&!v.z){p.dx=0;p.dz=0}
-      }else{p.dx=v.x*speed;p.dz=v.z*speed}
-      if(!(p.swing>now-300)){
+    const garden=gardenAt(p),trick=garden<0?-1:kind(r.tricks,garden);
+    // Everything below changes speed gradually, so running has weight, and
+    // slides, dashes and swings carry into the next move.
+    const ease=(x,z,rate)=>{
+      const ax=x-(p.dx||0),az=z-(p.dz||0),l=Math.hypot(ax,az),k=l?Math.min(1,rate*dt/l):0;
+      p.dx=(p.dx||0)+ax*k;p.dz=(p.dz||0)+az*k;
+    };
+    if(p.stun>now)ease(0,0,p.slip>now-780?6:20);
+    else{
+      const steer=u.path?direction(u.path,now-dt*500):u,v=velocity(steer,haul(p)),moving=!!(v.x||v.z),onGround=p.y<=floor(p)+.02;
+      // Running builds into a sprint over the first second.
+      p.run=moving&&!(p.charge>now-3000)?Math.min(1000,(p.run||0)+STEP):0;
+      const speed=(p.boost>now?1.75:1+.24*p.run/1000)*(p.charge>now-3000?.72:1)*(p.bot&&r.easy?.88:1);
+      if(moving&&p.y<.4&&!(p.boost>now)&&routes.some(b=>(b.pad.x-p.x)**2+(b.pad.z-p.z)**2<1.65))p.boost=now+1350;
+      if(p.dash>now-190){p.dx=p.dashX*12.5;p.dz=p.dashZ*12.5}
+      else if(p.slide>now-SLIDE){
+        ease(v.x*.7,v.z*.7,onGround?8.5:4);
+        // Sliding through someone takes their legs.
+        if(onGround&&!p.tackled)for(const q of target(r,p,now,1.15,-1)){
+          p.tackled=now;if(hurt(r,q,now,p,{damage:DAMAGE.tackle,push:5,stun:520,lift:3.2,by:p.id})){stat(p,'hits');p.landed=now;p.struck=q.id;p.dealt=DAMAGE.tackle}break;
+        }
+      }else if(!onGround)ease(v.x*speed,v.z*speed,moving?15:4);
+      else ease(v.x*speed,v.z*speed,trick===2?8:moving?46:38);
+      if(!p.blow){
         if(Number.isFinite(u.face))p.angle=u.face;
-        else if((v.x||v.z)&&!u.horizon)p.angle=Math.atan2(v.x,v.z);
+        else if(moving&&!u.horizon&&!(p.swing>now-300))p.angle=Math.atan2(v.x,v.z);
       }
     }
     const gust=trick===1&&!(p.stun>now)?wind(left):null;
@@ -312,19 +410,21 @@ function step(r,inputs,now,dt){
     const h=floor({x,z});
     // Climb the lip automatically when walking into a raised shrine.
     if(h===1&&p.y===0&&!p.vy&&!(p.stun>now))p.vy=7.2;
-    p.vy=(p.vy||0)-21*dt;
+    // Hang a little at the top of a jump, then come down quickly.
+    p.vy=(p.vy||0)-(Math.abs(p.vy||0)<1.5?16:p.vy<0?28:21)*dt;
     p.y+=p.vy*dt;
     if(h<.5||p.y>=.85){p.x=x;p.z=z}
     const ground=floor(p);
     if(p.y<ground){
       p.y=ground;p.vy=0;p.grounded=now;p.dashed=false;
+      if(p.pound){p.pound=0;blast(r,p,3.2,24,p.id,now,'pound')}
+      if(p.buffer>now-140&&!(p.stun>now)){p.buffer=0;p.vy=7.9;delete p.grounded}
       if(trick===0&&mushrooms[garden].some(m=>distance(m,p)<.8)){p.vy=12.4;p.bounce=now;delete p.grounded}
     }
     deposit(r,p,now);
     if(p.stun>now)continue;
     if(w&&left<DOCK&&distance(p,docks[w.dock])<1.45&&p.y<.9){
       const rank=w.boarded++,bonus=100+([100,60,30][rank]||0);
-      drop(r,p);
       p.score+=haul(p)+bonus;p.gain=haul(p)+bonus;p.bag=0;p.crown=0;p.out=true;p.aboard=now;p.rank=rank+1;p.tossed=now-6000;
       continue;
     }
@@ -339,14 +439,14 @@ function step(r,inputs,now,dt){
     if(w&&p.y<.3)for(const b of w.peels)if(b.by!==p.id&&b.until>now&&distance(b,p)<.62){
       b.until=0;
       if(!(p.shield>now)){
-        drop(r,p);
         const l=Math.hypot(p.dx,p.dz)||1;
-        Object.assign(p,{slip:now,stun:now+780,dx:p.dx/l*6,dz:p.dz/l*6,vy:2.6,pour:0,charge:0});
+        Object.assign(p,{slip:now,stun:now+780,dx:p.dx/l*6,dz:p.dz/l*6,vy:2.6,charge:0,blow:0,slide:0});
       }else{p.shield=0;p.popped=now}
       break;
     }
     if(w)for(const c of w.crates)if(!c.wait&&!p.item&&distance(crates[c.i],p)<1&&p.y<1){
-      p.item=ITEMS[Math.floor(chance(c.i*3.7+now)*4)];p.got=now;c.wait=now+16000;
+      const pool=crates[c.i].weapon?ARMS:GADGETS;
+      p.item=pool[Math.floor(chance(c.i*3.7+now)*pool.length)];p.ammo=AMMO[p.item]||1;p.got=now;c.wait=now+16000;
     }
     const reach=p.magnet>now?2.9:.93,prizeAt=jackpot(r.start,now);
     for(const g of r.loot){
@@ -361,16 +461,14 @@ function step(r,inputs,now,dt){
   }
   r.loot=r.loot.filter(g=>g.crown?!g.wait:!g.loose||(!g.wait&&g.until>now));
   for(const g of r.loot)if(g.wait<=now)delete g.wait;
+  // Chests burst open for the first runner to reach them.
   for(const c of r.chests){
     if(c.wait<=now)delete c.wait;
-    const pair=c.ids.map(id=>r.players.find(p=>p.id===id));
-    if(pair.length===2&&distance(...pair)<3.8){
-      c.x=(pair[0].x+pair[1].x)/2;c.z=(pair[0].z+pair[1].z)/2;
-      if(bank(c)){
-        for(const p of pair){p.score+=120;p.gain=120;p.banked=now}
-        Object.assign(c,point(c.home,11),{ids:[],wait:now+22000});
-      }
-    }else c.ids=pair.filter(p=>near(c,p)).map(p=>p.id);
+    if(c.wait)continue;
+    const p=r.players.find(p=>live(p)&&!(p.stun>now)&&p.y<1&&distance(p,c)<1.25);
+    if(!p)continue;
+    for(let i=0;i<5;i++)r.loot.push({...place(c,c.x+Math.cos(i*1.257)*1.5,c.z+Math.sin(i*1.257)*1.5),value:15,loose:true,hold:now+420,until:now+16000});
+    c.wait=now+26000;c.open=now;p.opened=now;
   }
 }
 function advance(r,inputs,now){
@@ -396,7 +494,7 @@ function createPrediction(){
     if(base!==room){
       base=room;
       copy={...room,guess:true,players:room.players.map(p=>({...p,...(p.st&&{st:{...p.st}}),...(p.hook&&{hook:{...p.hook}})})),loot:room.loot.map(g=>({...g})),
-        chests:room.chests.map(c=>({...c,ids:[...c.ids]})),flare:[...room.flare],world:room.world&&JSON.parse(JSON.stringify(room.world))};
+        chests:room.chests.map(c=>({...c})),flare:[...room.flare],world:room.world&&JSON.parse(JSON.stringify(room.world))};
       inputs={};
       for(const p of room.players){
         if(p.bot||p.id===room.meId||p.stun>room.tick)continue;
@@ -409,6 +507,6 @@ function createPrediction(){
     return copy.phase==='run'?copy:room;
   };
 }
-return {advance,drop,createPrediction,haul,down,STEP,POUR,HP,DOWN,ITEMS,LENGTH};
+return {advance,createPrediction,cool,WEAPONS,GADGETS,AMMO,SLIDE,haul,down,STEP,POUR,HP,DOWN,ITEMS,LENGTH};
 })();
 if(typeof module!=='undefined')module.exports=vaultSimulation;

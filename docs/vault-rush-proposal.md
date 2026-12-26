@@ -1,5 +1,10 @@
 # Vault Rush: make it a heist you feel (proposal, version 3)
 
+Update (map version 5): running now has acceleration, a sprint and a slide; the
+two-player chests open for one player; garden crates hold gadgets and plaza
+crates hold weapons (spear, war hammer, bombs); hits no longer interrupt
+banking, only a knockout does.
+
 Status: **built** (26 December 2026), all four steps, plus a new look for the world. It has been tested by
 bots and browser tests, not yet by a room of real people.
 
