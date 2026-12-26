@@ -590,7 +590,7 @@
       warmedNight=true;
       // Warm the scene modules without constructing another WebGL context.
       import('/mobile/last-train/boarding.js?v=2').catch(()=>{});
-      import('/last-train-night.js?cabin=7').catch(()=>{});
+      import('/last-train-night.js?cabin=8').catch(()=>{});
       import('/last-train-procession.js?lounge=3').catch(()=>{});
     }
     lobbyModels ??= import('/avatars3d/battle.js').catch(() => { lobbyModels = null; });
@@ -990,7 +990,7 @@
       me.role === 'framer' ? me.used.frame ? txt('p', 'console-hint', 'Frame used' + (me.nightChoice?.frameId ? ': ' + who(me.nightChoice.frameId) : '')) : btn('Use Framer Power', () => chooseTarget('Who will you frame?', 'Once per game. If the Inspector checks them tonight, they read as BAD.', 'night', { power: 'frame' }, { only: p => !isAlly(p.id) }), 'secondary', false, 'use-frame') : null,
       me.role === 'silencer' ? me.used.gag ? txt('p', 'console-hint', 'Gag used' + (me.nightChoice?.gagId ? ': ' + who(me.nightChoice.gagId) : '')) : btn('Gag Someone', () => chooseTarget('Who will you gag?', 'Once per game. They cannot speak in the next lounge, and everyone sees they were gagged.', 'night', { power: 'gag' }), 'secondary', false, 'use-gag') : null,
       me.role === 'smuggler' ? me.used.smuggle ? txt('p', 'console-hint', 'Tonight’s attack is silent.') : btn('Make The Attack Silent', () => send('night', { power: 'smuggle' }), 'secondary', false, 'use-smuggle') : null,
-      el('details', { class: 'team-chat', 'data-details': 'team-chat', open: false }, el('summary', {}, 'Whisper To Your Team' + (me.whispers.length ? ' (' + me.whispers.length + ')' : '')), el('div', { class: 'whispers', role: 'log', 'aria-label': 'Private Saboteur chat' }, ...me.whispers.map(m => el('p', {}, el('b', {}, who(m.id) + ': '), el('span', { 'data-no-tr': '' }, m.text)))), el('form', { class: 'whisper-form', onsubmit: async e => { e.preventDefault(); const text = whisperDraft; if (!text.trim()) return; whisperDraft = ''; await send('whisper', { text }); } }, el('input', { id: 'lt-whisper', maxLength: 160, value: whisperDraft, placeholder: 'Only your bad team can read this', 'aria-label': 'Whisper To Your Team', disabled: busy, oninput: e => whisperDraft = e.target.value }), el('button', { type: 'submit', disabled: busy, 'data-focus': 'send-whisper' }, 'Send'))));
+      el('details', { class: 'team-chat', 'data-details': 'team-chat', open: false, ontoggle: e => { if (e.target.open) readWhispers(); } }, el('summary', {}, 'Whisper To Your Team' + (me.whispers.length ? ' (' + me.whispers.length + ')' : '')), whisperLog(), whisperForm('lt-whisper', busy)));
   }
   function medicineButton(kind, label, click, disabled) {
     const n = btn(label, click, kind === 'heal' ? 'heal' : 'danger', disabled);
@@ -2226,11 +2226,49 @@
     dismissStrike?.();
     dismissStrike = null;
     if (!strike || strike.alreadySeen) return;
-    import('/last-train-night.js?cabin=7')
+    import('/last-train-night.js?cabin=8')
       .then(({ replay }) => {
         if (strikeKey === key && state?.corridor?.strike) dismissStrike = replay(state, !motionOK);
       })
       .catch(() => {});
+  }
+  // The night console and the 3D carriage share one private team chat and draft.
+  const whisperLog = () => el('div', { class: 'whispers', role: 'log', 'aria-label': 'Private Saboteur chat' }, ...state.me.whispers.map(m => el('p', {}, el('b', {}, who(m.id) + ': '), el('span', { 'data-no-tr': '' }, m.text))));
+  const whisperForm = (id, disabled) => el('form', { class: 'whisper-form', onsubmit: async e => {
+    e.preventDefault();
+    const text = whisperDraft;
+    if (!text.trim() || busy) return;
+    whisperDraft = '';
+    e.target.querySelector('input').value = '';
+    await send('whisper', { text });
+  } }, el('input', { id, maxLength: 160, value: whisperDraft, placeholder: 'Only your bad team can read this', 'aria-label': 'Whisper To Your Team', disabled, oninput: e => whisperDraft = e.target.value }), el('button', { type: 'submit', disabled, 'data-focus': 'send-whisper' }, 'Send'));
+  const canWhisper = () => !!seat && state?.phase === 'night' && state.nightRole === 'saboteur' && state.me?.alive && state.me.group === 'saboteur' && Array.isArray(state.me.whispers);
+  let teamChatDialog, whispersRead = '';
+  const whisperMark = () => [state.code, state.match, state.round, state.me.whispers.filter(m => m.id !== state.meId).length].join(':');
+  const readWhispers = () => { if (canWhisper()) whispersRead = whisperMark(); };
+  const whispersUnread = () => canWhisper() && state.me.whispers.some(m => m.id !== state.meId) && whispersRead !== whisperMark();
+  function openWhispers() {
+    if (!canWhisper() || teamChatDialog?.open) return;
+    teamChatDialog = dialog('Whisper To Your Team', whisperLog(), whisperForm('lt-walk-whisper', false), txt('p', 'whisper-limit', ''));
+    teamChatDialog.classList.add('team-whispers');
+    teamChatDialog.append(btn('Close', () => teamChatDialog.close(), 'secondary'));
+    syncWhispers();
+    render();
+  }
+  // Refresh messages in place so a teammate's whisper never clears a half-typed one.
+  function syncWhispers() {
+    if (!teamChatDialog?.open) return;
+    if (!canWhisper()) { teamChatDialog.close(); return; }
+    const log = teamChatDialog.querySelector('.whispers');
+    if (log.childElementCount !== state.me.whispers.length) {
+      const next = whisperLog();
+      log.replaceChildren(...next.childNodes);
+      log.scrollTop = log.scrollHeight;
+    }
+    const spent = state.me.whispers.filter(m => m.id === state.meId).length >= 6;
+    for (const n of teamChatDialog.querySelectorAll('.whisper-form :is(input,button)')) n.disabled = spent || !!state.paused;
+    teamChatDialog.querySelector('.whisper-limit').textContent = spent ? 'You have sent enough messages this turn. Choose your target together.' : '';
+    readWhispers();
   }
   // One opt-in call per night, even when the carriage opens or the team
   // advances from patrol to responses. Never carry a mic into discussion.
@@ -2267,6 +2305,8 @@
     const grace = state.nightPhase === 1 ? 2000 : 0;
     call.sync({...state,canTalk:true,remainingMs:state.remainingMs+grace});
   }
+  const whisperIcon = el('span');
+  whisperIcon.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-9l-5 4v-4H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" fill="#ff6d7f" stroke="#ffe0b0" stroke-width="1.4" stroke-linejoin="round"/><path d="M7 10.5h.01M12 10.5h.01M17 10.5h.01" stroke="#2b1326" stroke-width="2.6" stroke-linecap="round"/></svg>';
   const walkingRoles = new Set(['brave','inspector','conductor','porter','guard','steward']);
   function syncWalk() {
     const me=state?.me;
@@ -2277,7 +2317,7 @@
     }
     if (walkFailed) return;
     if (!walk) {
-      if (!walkModule) walkModule=import('/last-train-night.js?cabin=7').then(module=>{
+      if (!walkModule) walkModule=import('/last-train-night.js?cabin=8').then(module=>{
         walkModule=module;
         syncWalk();
       }).catch(()=>{walkFailed=true;});
@@ -2292,7 +2332,8 @@
               me.allies?.length ? txt('p','',me.allies.filter(p=>p.id!==state.meId).map(p=>p.name).join(' · ')) : null,
               btn('Roles this journey',rolesDialog,'secondary'),btn('Your private reports',reportsDialog,'secondary'));
             d.append(btn('Close',()=>d.close(),'gold'));
-          }]
+          }],
+          [whisperIcon,'Whisper To Your Team',openWhispers,()=>({available:canWhisper(),unread:whispersUnread()})]
         ],send,sfx,syncTeamVoice,finish:render,loopLayout,loopPosition,loopPoint,loopLength:LOOP_LEN,
         async move(op,extra){
           const owner=seat,bound=fence();
@@ -2384,6 +2425,7 @@
     rolesFab.hidden = !(seat && state && state.phase !== 'lobby' && state.mix?.length);
     social.sync(state, seat);
     syncStrike();
+    syncWhispers();
     syncWalk();
     // Full-screen 3D scenes already draw the cast. Don't run a second renderer behind them.
     if (!document.querySelector('.train-floor[open], .lt-walk[open], .floor-roster .arfigure'))

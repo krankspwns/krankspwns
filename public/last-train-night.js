@@ -17,14 +17,16 @@ export function nightWalk({ notebook, tools, send, sfx, syncTeamVoice, finish, m
       <footer><button class="leave signal"></button><button class="act signal"></button></footer>
     </section>`;
   const find = (q) => view.querySelector(q);
-  for (const [source,label,openTool] of tools) {
+  const optionalTools = [];
+  for (const [source,label,openTool,status] of tools) {
     const button = document.createElement('button');
     button.className = 'night-tool';
     button.setAttribute('aria-label',label);
     button.title = label;
     button.innerHTML = source.querySelector('svg').outerHTML.replaceAll('lt-', 'night-tool-').replaceAll('ltmap','nightmap').replaceAll('ltrf','nightrf');
     button.onclick = () => { release(); openTool(); };
-    find('.night-shortcuts').append(button);
+    if (status) optionalTools.push([button,status]);
+    else find('.night-shortcuts').append(button);
   }
   const leave = find('.leave'),
     act = find('.act'),
@@ -388,6 +390,12 @@ export function nightWalk({ notebook, tools, send, sfx, syncTeamVoice, finish, m
         : tr('Walk the train · 3D', '步行探索 · 3D', '步行探索 · 3D'),
     );
     notesButton.setAttribute('aria-label', tr('Open private notebook', '打开私人笔记本', '開啟私人筆記本'));
+    for (const [button,status] of optionalTools) {
+      const {available,unread} = status();
+      if (!available) button.remove();
+      else if (!button.parentNode) find('.night-shortcuts').append(button);
+      button.classList.toggle('unread', unread);
+    }
     find('.night-shortcuts button').classList.toggle('unread', !!s.me.letters?.some(m=>m.to===s.meId && !m.read));
     text(
       find('strong'),

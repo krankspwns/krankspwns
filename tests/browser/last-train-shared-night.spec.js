@@ -135,6 +135,34 @@ test('landscape walkers commit on entry to occupied cabins',async({browser},info
       await page.waitForTimeout(1200);
       await page.screenshot({path:info.outputPath(role+'-home.png')});
       await expect(scene.locator('.walk-notes')).toBeVisible();
+      const chat=scene.getByRole('button',{name:'Whisper To Your Team',exact:true});
+      if(role==='saboteur'){
+        const shared=await store.load(b.host.code), ally=shared.players.find(p=>p.role==='blocker');
+        rules.whisper(shared,ally,'Cabin three?');
+        await b.save(shared);
+        await expect(chat).toHaveClass(/unread/);
+        await page.screenshot({path:info.outputPath('whisper-unread.png')});
+        await chat.click();
+        const talk=page.getByRole('dialog',{name:'Whisper To Your Team'});
+        const log=talk.getByRole('log',{name:'Private Saboteur chat'}), box=talk.getByLabel('Whisper To Your Team',{exact:true}).last();
+        await expect(log).toContainText('Cabin three?');
+        await box.fill('Yes, da');
+        // An ally's message lands without clearing the draft or walking the carriage.
+        const later=await store.load(b.host.code);
+        rules.whisper(later,ally,'Go together.');
+        await b.save(later);
+        await expect(log).toContainText('Go together.');
+        await expect(box).toHaveValue('Yes, da');
+        await expect(box).toBeFocused();
+        await box.press('End');await box.pressSequentially('d');
+        await page.screenshot({path:info.outputPath('whisper-chat.png')});
+        await box.press('Enter');
+        await expect(log).toContainText('Yes, dad');
+        await expect(box).toHaveValue('');
+        await talk.getByRole('button',{name:'Close',exact:true}).click();
+        await expect(scene).toBeVisible();
+        await expect(chat).not.toHaveClass(/unread/);
+      }else await expect(chat).toHaveCount(0);
       const door=scene.locator('.door-touch');
       const frame=await door.boundingBox(), exit=await scene.locator('.leave').boundingBox();
       expect(exit.y+exit.height/2).toBeLessThan(frame.y+frame.height);
