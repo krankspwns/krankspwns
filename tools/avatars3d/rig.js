@@ -84,7 +84,7 @@ function addStandardAnimations(builder, rig, {
     sampleTrack(head, 'rotation', idleDur, 24, (t) => quatFromEuler(
       Math.sin(t * PI2 - 0.5) * 0.035,
       Math.sin(t * PI2 * 0.5) * 0.05,
-      tilt + Math.sin(t * PI2) * 0.039,
+      id === 'elephant' ? 0 : tilt + Math.sin(t * PI2) * 0.039,
     )),
     sampleTrack(armL, 'rotation', idleDur, 24, t => arm(1, Math.sin(t * PI2), 'Idle')),
     sampleTrack(armR, 'rotation', idleDur, 24, t => arm(-1, Math.sin(t * PI2 * (id === 'fox' ? 2 : 1)), 'Idle')),

@@ -14,7 +14,7 @@ const lips = {
   dragon: [152, 322],
   elephant: [155, 0],
   fox: [133, 0],
-  frog: [133, 0],
+  frog: [159, 0],
   ghost: [-13, 0],
   goldlion: [149, 287],
   koala: [133, 0],
