@@ -133,6 +133,17 @@ advance(r,{},r.end);assert.equal(r.phase,'results');
   advance(game,{},game.tick+100);
   assert.equal(game.phase,'results');assert.equal(me.score,280);assert.equal(me.rank,1);
 }
+// A phone never invents a bot's punch between server updates.
+{
+  const {createPrediction}=require('../public/vault/simulation');
+  const game=room(2),[me,foe]=game.players;
+  Object.assign(foe,{bot:true,x:.8,z:0});Object.assign(me,{x:0,z:0,bag:90});
+  for(let k=0;k<40;k++){
+    const guess=createPrediction()({...game,meId:'0'},[{at:game.tick,x:0,z:0}],[],game.tick+600);
+    assert.ok(!guess.players[0].hit);
+    game.tick+=200;
+  }
+}
 // Every item, every trick and every bot seat stays sound for a full match.
 for(const size of [3,12]){
   const r={players:[{id:'h',name:'Host',bot:true}],hostId:'h',phase:'lobby'};

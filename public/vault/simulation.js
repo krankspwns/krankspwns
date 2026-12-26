@@ -98,7 +98,8 @@ function bot(r,p,now) {
     else for(let i=0;i<4;i++)if((trap(i,left)||r.flare[i]>now-2200)&&distance(ahead,point(i,8.7))<1.4)op='jump';
   }
   if(g?.mode==='wind'&&g.until-now<190&&distance(g,p)<3.4)op='jump';
-  if(!op&&!(p.swing>now-900)&&!p.crown&&Math.floor(now/200)!==Math.floor((now-STEP)/200)){
+  // Phones wait for the server before showing a bot's attack.
+  if(!op&&!r.guess&&!(p.swing>now-900)&&!p.crown&&Math.floor(now/200)!==Math.floor((now-STEP)/200)){
     const roll=chance(index*7+Math.floor(now/200));
     const foe=r.players.some(q=>rival(r,p,q)&&!falling(q,now)&&distance(p,q)<1.9&&q.y-p.y<1);
     if(foe&&roll<(r.easy?.07:.24))op=!r.easy&&roll<.07?'smash':'punch';
@@ -412,7 +413,7 @@ function createPrediction(){
     if(room?.phase!=='run'||now<room.start)return room;
     if(base!==room){
       base=room;
-      copy={...room,players:room.players.map(p=>({...p,...(p.st&&{st:{...p.st}}),...(p.hook&&{hook:{...p.hook}})})),loot:room.loot.map(g=>({...g})),
+      copy={...room,guess:true,players:room.players.map(p=>({...p,...(p.st&&{st:{...p.st}}),...(p.hook&&{hook:{...p.hook}})})),loot:room.loot.map(g=>({...g})),
         chests:room.chests.map(c=>({...c,ids:[...c.ids]})),flare:[...room.flare],world:room.world&&JSON.parse(JSON.stringify(room.world))};
       inputs={};
       for(const p of room.players){
