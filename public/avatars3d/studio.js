@@ -78,8 +78,8 @@ export function fitAccessory(g, id, info, extra) {
   const anchor = g.scene.getObjectByName(info.socket);
   anchor.add(extra.scene);
   if (['suncrest','aureole','tidehorns','firewing','icecrown','laurel'].includes(info.id)) {
-    const height = { spadeking:.117, lotus:.085, chronarch:-.036, samurai:-.044, fox:-.045, sunfox:-.037, cat:-.064,
-      ghost:-.247, frog:.026, ninja:-.082, wizard:.057 };
+    const height = { spadeking:.117, lotus:.085, chronarch:-.036, samurai:-.044, fox:-.045, sunfox:-.037, cat:-.043,
+      ghost:-.247, frog:-.033, ninja:-.082, wizard:.057 };
     extra.scene.position.set(0, height[id] ?? -.033, id === 'lotus' ? .159 : .056);
     extra.scene.scale.setScalar(1.12);
     extra.scene.rotation.x = .11;
@@ -95,9 +95,17 @@ export function fitAccessory(g, id, info, extra) {
       extra.scene.position.set(-0.029, -0.069, 0.013);
     }
     if (id === 'ghost') extra.scene.position.y = -0.206;
-    if (id === 'frog' && info.id === 'shades') {
-      extra.scene.scale.setScalar(1.27);
-      extra.scene.position.set(0, 0.09, -0.12);
+    // The new animal rig has wider cheeks and both eyes on separate pivots.
+    if (id !== 'fox' && id !== 'sunfox' && anchor.getObjectByName('earL')) {
+      if (info.id === 'shades') {
+        extra.scene.scale.setScalar(1.34);
+        extra.scene.position.y = -.102;
+      } else if (info.id === 'headphones') {
+        extra.scene.scale.set(1.24,1.08,1.12);
+        extra.scene.position.y = -.035;
+      } else if (info.id === 'mustache') {
+        extra.scene.position.set(0,-.028,.044);
+      }
     }
   }
 }

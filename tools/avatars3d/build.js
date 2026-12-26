@@ -6,15 +6,11 @@
 const fs = require('fs');
 const path = require('path');
 const { validateGLB } = require('./glb');
-const { buildCat } = require('./models/cat');
 
 const { buildRobot } = require('./models/robot');
 const { buildDragon } = require('./models/dragon');
 const { buildPhoenix } = require('./models/phoenix');
 const { buildReaper } = require('./models/reaper');
-const { buildDog, buildBear, buildPanda, buildRabbit, buildPig, buildMouse } = require('./models/animals-pets');
-const { buildLion, buildTiger, buildKoala, buildMonkey, buildElephant, buildCow } = require('./models/animals-wild');
-const { buildFrog, buildOwl, buildPenguin, buildChicken, buildDino, buildUnicorn } = require('./models/animals-critters');
 const { buildAlien, buildGhost, buildWizard, buildNinja } = require('./models/shop-chars');
 const { buildShadowPhoenix, buildMoonWolf, buildThunderTiger, buildGoldLion } = require('./models/legendaries');
 const { ACCESSORY_BUILDERS } = require('./models/accessories');
@@ -26,7 +22,7 @@ async function main() {
   // Import the same pinned browser module on Node 18+, independent of the package's CommonJS mode.
   const vendor = fs.readFileSync(path.resolve(__dirname, '../../public/vendor/three-0.170.0.module.min.js'));
   const THREE = await import('data:text/javascript;base64,' + vendor.toString('base64'));
-  const { buildFox, buildSunFox, buildSamurai, buildImmortal, decorate } = require('./models/sculpts')(THREE);
+  const { buildFriend, buildFox, buildSunFox, buildSamurai, buildImmortal, decorate } = require('./models/sculpts')(THREE);
 
   // Reuse the skeleton and clips while sculpting each Immortal edition separately.
   const immortal = (id, name, build) => () => {
@@ -36,10 +32,7 @@ async function main() {
   };
   const AVATAR_BUILDERS = [
     // 20 Free Animals
-    buildCat, buildDog, buildFox, buildBear, buildPanda,
-    buildRabbit, buildFrog, buildLion, buildPig, buildKoala,
-    buildOwl, buildTiger, buildPenguin, buildMonkey, buildElephant,
-    buildMouse, buildChicken, buildCow, buildDino, buildUnicorn,
+    ...require('../../lib/catalog').AVATARS.map(id => id === 'fox' ? buildFox : () => buildFriend(id)),
     // 6 Shop / Premium Characters
     buildDragon, buildRobot, buildAlien, buildGhost, buildWizard, buildNinja,
     // 7 Legendary Characters
@@ -74,7 +67,7 @@ async function main() {
   for (const buildFn of AVATAR_BUILDERS) {
     const { builder, meta } = buildFn();
     if (filter.length && !filter.includes(meta.id)) continue;
-    decorate(builder, meta.id);
+    if (meta.tier !== 'free') decorate(builder, meta.id);
     const t0 = Date.now();
     const buf = builder.toGLB();
     const stats = validateGLB(buf);

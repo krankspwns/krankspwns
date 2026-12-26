@@ -38,8 +38,8 @@ async function main() {
         sunfox: [0.80, 1.13], seraph: [0.91, 1.1], leviathan: [0.87, 1.12],
         fox: [0.747, 0.954],
         samurai: [0.923, 0.967],
-        frog: [0.842, 1],
-        rabbit: [0.903, 1.11],
+        frog: [.753, .99],
+        rabbit: [.804, 1.16],
         ghost: [0.722, 0.82],
         reaper: [0.95, 1.03],
         robot: [0.854, 0.915],
@@ -48,16 +48,16 @@ async function main() {
         phoenix: [0.923, 1.065],
         shadowphoenix: [0.929, 1.1],
         goldlion: [0.895, 1.025],
-        lion: [0.858, 1.036],
+        lion: [.753, 1.05],
         ninja: [0.82, 0.826],
-        unicorn: [0.886, 0.99],
+        unicorn: [.78, 1.07],
         moonwolf: [0.92, 1.03],
         thundertiger: [0.885, 1.014],
       };
       window.portrait = async ({ id, tier, acc }) => {
         const { scene } = await character(id, acc);
         view.scene.add(scene);
-        const [y, w] = crops[id] || [0.827, 0.948];
+        const [y, w] = crops[id] || (tier === 'free' ? [.737, 1.014] : [0.827, 0.948]);
         // Include the full headpiece inside the circular portrait without shrinking the face more than needed.
         if (acc) {
           scene.rotation.y = .12;

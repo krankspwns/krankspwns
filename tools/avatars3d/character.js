@@ -78,8 +78,14 @@ function styleRig(b, r) {
     }
   }
   function arm(side, phase, action, lift = 0) {
+    if (r.friend) {
+      const swing = side * phase;
+      if (action === 'Idle') return quatFromEuler(-.04 + swing * .042, 0, side * (.025 + phase * .025));
+      if (action === 'Walk') return quatFromEuler(swing * .68, 0, side * .075);
+      return quatFromEuler(-lift * .38, 0, side * (.025 + lift * 1.42));
+    }
     const reach = side > 0 ? left : right;
-    // The fox's paw is already raised. Keep the blade outside the helmet's arc.
+    // The Sun Fox's paw is already raised. Keep the blade outside the helmet's arc.
     if (hero) {
       const wave = id === 'fox' && side < 0;
       const amount = action === 'Celebrate' ? 0.23 : action === 'Jump' ? 0.12 : 0.045;

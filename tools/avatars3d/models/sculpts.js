@@ -176,17 +176,22 @@ module.exports = function sculpts(T) {
     }
     ball(left, orange, 0.385, 0.642, 0, 0.156, 0.263, 0.15, 0.48);
     ball(left, coffee, 0.46, 0.505, 0.114, 0.151, 0.178, 0.155, 0.4);
-    ball(right, orange, -0.409, 0.735, 0.059, 0.165, 0.282, 0.176, 0.96);
-    const paw = group(right, -0.605, 0.89, 0.29);
-    paw.rotation.z = 0.32;
-    ball(paw, coffee, 0, 0, 0, 0.174, 0.166, 0.138);
-    for (let j of [-1, 0, 1]) {
-      let x = j * 0.106,
-        y = 0.132 - Math.abs(j) * 0.042;
-      ball(paw, coffee, x, y, 0, 0.079, 0.098, 0.099, -j * 0.37);
-      ball(paw, rose, x, y + 0.01, 0.089, 0.035, 0.046, 0.019, -j * 0.37);
+    if (!solar) {
+      ball(right, orange, -.385, .642, 0, .156, .263, .15, -.48);
+      ball(right, coffee, -.46, .505, .114, .151, .178, .155, -.4);
+    } else {
+      ball(right, orange, -0.409, 0.735, 0.059, 0.165, 0.282, 0.176, 0.96);
+      const paw = group(right, -0.605, 0.89, 0.29);
+      paw.rotation.z = 0.32;
+      ball(paw, coffee, 0, 0, 0, 0.174, 0.166, 0.138);
+      for (let j of [-1, 0, 1]) {
+        let x = j * 0.106,
+          y = 0.132 - Math.abs(j) * 0.042;
+        ball(paw, coffee, x, y, 0, 0.079, 0.098, 0.099, -j * 0.37);
+        ball(paw, rose, x, y + 0.01, 0.089, 0.035, 0.046, 0.019, -j * 0.37);
+      }
+      ball(paw, rose, 0, -0.025, 0.125, 0.086, 0.068, 0.022);
     }
-    ball(paw, rose, 0, -0.025, 0.125, 0.086, 0.068, 0.022);
     // scarf
     sweep(p, teal, [
       [0.18, 0.855, 0, 0.05],
@@ -734,10 +739,26 @@ module.exports = function sculpts(T) {
       accessoryY: warrior ? 0.391 : 0.29,
       handSocketOffset: warrior ? [0.125, -0.1095, 0.177] : [0.06, -0.128, 0.057],
     });
-    if (!warrior) builder.nodes[rig.handSocketR].translation = [-0.1325, 0.065, 0.145];
+    rig.friend = id === 'fox';
+    if (id === 'sunfox') builder.nodes[rig.handSocketR].translation = [-0.1325, 0.065, 0.145];
     bake(builder, rig, warrior ? samurai() : fox(id === 'sunfox'), 0.5);
     addStandardAnimations(builder, rig, { hasTail: true, tailWagAmp: warrior ? 0.1 : 0.2 });
     return { builder, meta: { id, name, tier: warrior ? 'legendary' : 'free', height: warrior ? 1.30 : 1.21 } };
+  }
+  const friend = require('./friends')({T, group, ball, shape, sweep, line, mirror, tor, star, bind, limb, gold, honey, spark, sides, material});
+  function buildFriend(id) {
+    const name = id[0].toUpperCase() + id.slice(1);
+    const builder = new GlbBuilder('Avatar_' + name);
+    const rig = createChibiRig(builder, {
+      hipsY:.20, torsoY:0, headY:.305, accessoryY:.327,
+      armPosL:[.17,.199,0], armPosR:[-.17,.199,0],
+      legPosL:[.108,0,0], legPosR:[-.108,0,0],
+      tailPos:[0,.02,-.11], handSocketOffset:[.066,-.174,.0365],
+    });
+    rig.customFit = rig.friend = true;
+    bake(builder, rig, friend(id), .5);
+    addStandardAnimations(builder, rig, {hasTail:true, tailWagAmp:.18});
+    return {builder, meta:{id, name, tier:'free', height:1.16}};
   }
   const originals = require('./immortals')({ T, group, mesh, ball, shape, sweep, line, mirror, tor, star,
     bind, limb, material, ink, gold, honey, spark, sides, pi });
@@ -762,5 +783,5 @@ module.exports = function sculpts(T) {
     const rig = Object.fromEntries(builder.nodes.map((n, i) => [n.name, i]));
     bake(builder, rig, root, 1, true);
   }
-  return { decorate, buildImmortal, buildSunFox: () => build('sunfox'), buildFox: () => build('fox'), buildSamurai: () => build('samurai') };
+  return { decorate, buildFriend, buildImmortal, buildSunFox: () => build('sunfox'), buildFox: () => build('fox'), buildSamurai: () => build('samurai') };
 };
