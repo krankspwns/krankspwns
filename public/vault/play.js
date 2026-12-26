@@ -37,7 +37,7 @@ function schedule(delay){
   clearTimeout(timer);
   timer=setTimeout(poll,delay);
 }
-let flight=false,lastInput='',sent=0,revision=0;
+let flight=false,lastInput='',sent=0,revision=0,retrying=false;
 const inputKey=()=>revision+'/'+input.seq;
 const stream=transport(
   ()=>({key:inputKey(),input:{...input,path,actions}}),
@@ -58,7 +58,12 @@ async function poll(){
     const snap=await api('state',update?{input:{...input,path,actions},start:room.start}:{});
     if(owner!==seat)return;
     if(update){lastInput=move;sent=started}
-    const {live,...state}=snap;
+    const {live,retryLive,...state}=snap;
+    if(retryLive&&!retrying){
+      retrying=true;
+      // Keep input polling independent of a sleeping server's response time.
+      api('retryLive',{start:state.start},owner).catch(()=>{}).finally(()=>{retrying=false});
+    }
     if(live&&state.phase==='run'&&state.start===room?.start){
       stream.connect(live,state.start);
       // A slower HTTP checkpoint must not replace a newer socket frame.

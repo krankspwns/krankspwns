@@ -10,8 +10,28 @@ const key=(room,p)=>'vault-input:'+room.start+':'+p.id;
 const view=(room,id)=>({
   code:room.code,version:room.version,phase:room.phase,team:room.team,meId:id,hostId:room.hostId,
   players:room.players.map(({tkh,...p})=>p),start:room.start,tick:room.tick,end:room.end,now:Date.now(),
+  retryLive:room.phase==='run'&&room.retryAt<=Date.now()||undefined,
   loot:room.loot,chests:room.chests,flare:room.flare
 });
+// Claim a room-wide check without holding up the movement requests.
+// After the probe, promote only the latest committed state of this same run.
+async function retryLive(r,start){
+  if(r.phase!=='run'||r.start!==start||!(r.retryAt<=Date.now()))return {};
+  const lease=Date.now()+8000;
+  r.retryAt=lease;
+  await store.save(r);
+  if(!(await checkLive()).authenticated)return {};
+  for(let i=0;i<6;i++){
+    const latest=await store.load(r.code);
+    if(latest?.phase!=='run'||latest.start!==start||latest.retryAt!==lease||latest.end<=Date.now())return {};
+    latest.realtime=true;
+    latest.handoff=Date.now();
+    delete latest.retryAt;
+    try{await store.save(latest);return {}}
+    catch(e){if(!(e instanceof Conflict))throw e}
+  }
+  return {};
+}
 async function run(body,uid){
   const {action}=body;
   const code=action==='create'?Array.from({length:4},()=> 'ABCDEFGHJKLMNPQRSTUVWXYZ'[crypto.randomInt(24)]).join(''):String(body.code||'').toUpperCase();
@@ -42,6 +62,7 @@ async function run(body,uid){
   }
   const me=r.players.find(p=>p.id===body.pid&&!p.departed&&!p.bot);
   need(me&&typeof body.tok==='string'&&me.tkh===hash(body.tok),403,'Seat closed.');
+  if(action==='retryLive')return retryLive(r,body.start);
   if(action==='voice'){
     return require('../lib/crown-voice')(r,me,body,'vault');
   }
@@ -56,17 +77,26 @@ async function run(body,uid){
         command=parseInput(input,now);
       }
       if(r.realtime){
-        const live=await syncRun(r,view(r,me.id),command);
+        // Carry the last HTTP input across the first socket handshake.
+        if(!command&&!me.out&&now-r.handoff<1250){
+          command=solo?r.lastMove?.command:await kv.get(key(r,me));
+        }
+        const snapshot=view(r,me.id);
+        // A timed-out request may have created an orphan simulation on Render.
+        // Give each promotion its own internal room key, keeping the invite code.
+        if(r.handoff)snapshot.code+='-'+r.handoff;
+        const live=await syncRun(r,snapshot,command);
         if(live){
-          if(r.phase==='results'||r.tick-(r.checkpoint||r.start)>=2000){
+          if(!r.checkpoint||r.phase==='results'||r.tick-r.checkpoint>=2000){
             r.checkpoint=r.tick;
             await store.save(r);
           }
           return {...view(r,me.id),live};
         }
-        // Make a failure sticky for the entire run. No client can opt into
-        // a second authority by picking a different transport.
+        // Only retry cold starts. An established stream may have advanced
+        // past its checkpoint and still have connected players.
         r.realtime=false;
+        if(!r.checkpoint&&configured())r.retryAt=Date.now()+5000;
         await store.save(r);
       }
       // Coalesce simultaneous requests into one authoritative simulation tick.
@@ -101,6 +131,8 @@ async function run(body,uid){
     change(r,me,body,now);
     if(action==='start'){
       r.realtime=configured();
+      delete r.handoff;
+      delete r.retryAt;
       delete r.checkpoint;
       delete r.lastMove;
     }

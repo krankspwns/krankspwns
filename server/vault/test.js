@@ -80,12 +80,52 @@ async function main(signed){
     assert.equal(final.phase,'results');
     assert.ok(final.players.every(p=>p.score===40));
     await post({...seat(a),action:'reset'});
-    await post({...seat(a),action:'start'});
+    const cold=await post({...seat(a),action:'start'});
     if(signed)delete process.env.VAULT_SIGNING_KEY;
     process.env.VAULT_SERVER_SECRET=secret+'wrong';
     assert.ok(!(await post(seat(a))).live);
     process.env.VAULT_SERVER_SECRET=secret;
     assert.ok(!(await post(seat(b))).live);
+    if(signed)process.env.VAULT_SIGNING_KEY=signingKey;
+    const retry=p=>post({...seat(p),action:'retryLive',start:cold.start});
+    await retry(a);
+    assert.ok(!(await post(seat(a))).live);
+    await new Promise(resolve=>setTimeout(resolve,5100));
+    assert.ok((await post(seat(a))).retryLive);
+    await post({...seat(a),action:'retryLive',start});
+    assert.ok((await post(seat(b))).retryLive);
+    // Hold the readiness response open while the game continues on HTTP.
+    const fetchBefore=global.fetch;
+    let probes=0,release;
+    const hold=new Promise(resolve=>{release=resolve});
+    global.fetch=async(url,opts)=>{
+      if(opts?.body&&JSON.parse(opts.body).probe){probes++;await hold}
+      return fetchBefore(url,opts);
+    };
+    let before;
+    try{
+      const attempts=Promise.all([retry(a),retry(b)]);
+      await new Promise(resolve=>setTimeout(resolve,150));
+      assert.equal(probes,1);
+      await post({...seat(a),start:cold.start,input:{x:0,z:-1,seq:4,op:''}});
+      await new Promise(resolve=>setTimeout(resolve,400));
+      before=await post(seat(b));
+      assert.ok(!before.live&&before.players[0].z<2.6);
+      release();
+      await attempts;
+    }finally{release();global.fetch=fetchBefore}
+    const [upA,upB]=await Promise.all([post(seat(a)),post(seat(b))]);
+    assert.ok(upA.live&&upB.live&&!upA.retryLive);
+    assert.equal(upA.start,cold.start);
+    assert.equal(upB.end,cold.end);
+    assert.equal(upA.code,a.code);
+    assert.ok(upA.tick>=before.tick&&upA.players[0].z<=before.players[0].z);
+    const recovered=await socket(upA.live),peer=await socket(upB.live);
+    await read(recovered);
+    const frame=await read(peer);
+    assert.equal(frame.start,cold.start);
+    assert.ok(frame.players[0].z<before.players[0].z);
+    console.log('Cold start, concurrent probes, continuing movement and two-seat upgrade passed.');
     console.log('Two live seats, ticket replay, scores, reset and HTTP failover passed.');
   }finally{
     for(const c of clients)c.terminate();
