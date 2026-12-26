@@ -61,7 +61,8 @@ for(const [crown,locked] of [[false,false],[true,false],[false,true],[true,true]
     await expect(b.page.getByRole('button',{name:'Reject',exact:true})).toBeVisible();
     await b.page.screenshot({path:info.outputPath('invite.png')});
     await b.click('Accept');
-    await expect(b.page).toHaveURL(new RegExp(path+'[?]room='+j.code));
+    // Crown Clash clears the invitation from its address as soon as it opens.
+    await expect(b.page).toHaveURL(new RegExp(path+(crown?'(?:[?]room='+j.code+')?$':'[?]room='+j.code)));
     await expect(b.page.locator(crown?'.bigcode':'.room-code').first()).toHaveText(j.code);
     await expect(b.page.locator('.rd-password')).toHaveCount(0);
     await b.page.screenshot({path:info.outputPath('joined.png')});

@@ -8,10 +8,6 @@ const read=p=>p.evaluate(async()=>{const s=JSON.parse(localStorage.getItem('lt-s
 const choose=async(p,title,name)=>{await p.getByRole('button',{name:title,exact:true}).click();const d=p.getByRole('dialog');await d.locator('.manifest-target').filter({has:p.getByText(new RegExp('^'+name+'(?: · You)?$'))}).click();await d.getByRole('button',{name:/^Confirm:/}).click();};
 const nightTurn=async(p,name)=>{
   await expect(p.locator('#lt-app')).toHaveAttribute('data-night-role',name,{timeout:50000});
-  // syncWalk runs before data-night-role is set. The console is already
-  // available on phones without WebGL and for roles that stay in the cabin.
-  const back=p.locator('.lt-walk[open] .back');
-  if(await back.isVisible())await back.click();
 };
 test('journey rules, room settings and the game selector work at 320px',async({page},info)=>{
   await narrowLayout(page);
@@ -41,7 +37,11 @@ test('twelve phones board, meet their cabins, take sequential night turns, speak
     await host.screenshot({path:info.outputPath('journey-team-introductions.png'),fullPage:true});
     await Promise.all(pages.map(async p=>{await expect(p.getByRole('button',{name:'I’m Ready · Board The Train',exact:true})).toBeVisible();await p.getByRole('button',{name:'I’m Ready · Board The Train',exact:true}).click();}));
     await expect(host.locator('.platform-scene')).toBeVisible();await expect(host.locator('.boarding-person')).toHaveCount(12);await host.screenshot({path:info.outputPath('journey-boarding.png'),fullPage:true});
-    await expect(host.locator('.scene-hud h1')).toHaveText('Night phase 1 of 2.',{timeout:50000});const states=await Promise.all(pages.map(read)),bad=states.map((s,i)=>({s,i})).filter(x=>x.s.me.group==='saboteur');
+    await expect(host.locator('.scene-hud h1')).toHaveText('Night phase 1 of 2.',{timeout:50000});
+    // Landscape night turns stay inside the 3D carriage, covered by last-train-shared-night.
+    // Any seat can draw any role, so play the night consoles in portrait.
+    await host.setViewportSize({width:960,height:1240});await expect(host.locator('.lt-walk[open]')).toHaveCount(0);
+    const states=await Promise.all(pages.map(read)),bad=states.map((s,i)=>({s,i})).filter(x=>x.s.me.group==='saboteur');
     const wi=states.findIndex(s=>s.me.role==='witness'),mi=states.findIndex(s=>s.me.role==='medic'),ii=states.findIndex(s=>s.me.role==='inspector'),bi=states.findIndex(s=>s.me.role==='brave'),ci=states.findIndex(s=>s.me.role==='careful');
     await nightTurn(pages[ci],'careful');await pages[ci].getByRole('button',{name:'Skip',exact:true}).click();await nightTurn(pages[bi],'brave');await pages[bi].getByRole('button',{name:'Skip',exact:true}).click();
     for(const b of bad){await nightTurn(pages[b.i],'saboteur');await expect(pages[b.i].locator('.cabin-person')).toHaveCount(2);if(b===bad[1]){
@@ -65,7 +65,7 @@ test('twelve phones board, meet their cabins, take sequential night turns, speak
     await expect(medic.locator('.patient-heading [data-portrait-set=passengers]')).toHaveCount(1);expect(await medic.locator('[data-role-art]').evaluateAll(nodes=>nodes.every(n=>n.dataset.roleArt==='medic'))).toBe(true);await medic.screenshot({path:info.outputPath('journey-medic-cabin-mobile.png'),fullPage:true});await choose(medic,'Poison Someone','Player '+bad[1].i);await expect(medic.locator('.choice-saved')).toContainText('Poison delivered');
     await nightTurn(pages[ii],'inspector');await choose(pages[ii],'Choose','Player '+bad[2].i);
     await nightTurn(witness,'witness');await witness.getByRole('button',{name:'Watch',exact:true}).click();
-    await expect(host.locator('.lounge-scene')).toBeVisible({timeout:50000});await expect(host.locator('#lt-app')).toHaveAttribute('data-phase','morning',{timeout:10000});await expect(host.locator('.morning-reveal .revealed-out')).toHaveCount(2);await expect(host.locator('.morning-reveal .think-card')).toContainText('Take a moment to think.');
+    await expect(host.locator('.lounge-scene')).toBeVisible({timeout:50000});await host.setViewportSize({width:1240,height:960});await expect(host.locator('#lt-app')).toHaveAttribute('data-phase','morning',{timeout:10000});await expect(host.locator('.morning-reveal .revealed-out')).toHaveCount(2);await expect(host.locator('.morning-reveal .think-card')).toContainText('Take a moment to think.');
     if(await witness.getByRole('button',{name:'Show Role',exact:true}).isVisible())await witness.getByRole('button',{name:'Show Role',exact:true}).click();await witness.getByRole('button',{name:'Reports (1)',exact:true}).click();await expect(witness.getByRole('dialog')).toContainText('The Saboteurs tried to attack Player '+bad[0].i);await witness.getByRole('dialog').getByRole('button',{name:'Close',exact:true}).click();
     await expect(host.locator('#lt-app')).toHaveAttribute('data-phase','discussion',{timeout:40000});
     const discussion=await read(host),order=discussion.speakingOrder;expect(order.length).toBe(10);expect(order).toEqual(discussion.players.filter(p=>p.alive).map(p=>p.id));
