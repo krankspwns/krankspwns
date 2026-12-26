@@ -1,10 +1,12 @@
 """Interactive Oracle Cloud Shell installer. No API keys or inbound admin wildcard."""
+import fcntl
 import hashlib
 import io
 import ipaddress
 import json
 import os
 from pathlib import Path
+import secrets
 import subprocess
 import sys
 import tarfile
@@ -35,16 +37,27 @@ def require(ok, reason):
         raise SystemExit(reason)
 
 
+class LaunchRejected(Exception):
+    """Oracle explicitly rejected this launch before accepting an instance."""
+
+
 def oci(action, *args):
     cmd = ['oci', *action.split(), *args, '--region', REGION, '--output', 'json']
     if action == 'compute instance launch':
-        proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        # Exactly one launch request. Let our loop control backoff and shape choice.
+        proc = subprocess.run(cmd + ['--no-retry'], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
         if proc.returncode:
-            if 'out of host capacity' in proc.stderr.lower():
-                sys.exit('Oracle has no capacity for the selected shape. Network saved. Retry later. '
-                         'No automatic retry or shape change.')
-            if 'TooManyRequests' in proc.stderr:
-                sys.exit('Oracle rate limit reached. Keep the saved network and wait before retrying.')
+            try:
+                error, _ = json.JSONDecoder().raw_decode(proc.stderr[proc.stderr.index('{'):])
+            except ValueError:
+                error = {}
+            if error.get('operation_name') == 'launch_instance':
+                if error.get('status') == 500 and 'out of host capacity' in error.get('message', '').lower():
+                    raise LaunchRejected('Out of host capacity')
+                if error.get('status') == 429 and error.get('code') == 'TooManyRequests':
+                    raise LaunchRejected('Rate limited')
+                if error.get('status') in (400, 401, 403, 404):
+                    raise LaunchRejected('Launch denied: ' + str(error.get('code')))
             sys.stderr.write(proc.stderr)
             proc.check_returncode()
         result = proc.stdout
@@ -123,12 +136,106 @@ def check_ssh(resources, tenant, source, ingress):
             '--ingress-security-rules', json.dumps(ingress), '--force', '--wait-for-state', 'AVAILABLE')
 
 
+def save(state, resources):
+    temp = state.with_suffix('.tmp')
+    temp.write_text(json.dumps(resources))
+    temp.replace(state)
+
+
+def check_usage(scope, tenant):
+    # Quotas do not establish pricing. Stop if another instance or disk appears.
+    children = oci('iam compartment list', *scope, '--compartment-id-in-subtree', 'true', '--all')
+    for cid in [tenant] + [x['id'] for x in children if x['lifecycle-state'] == 'ACTIVE']:
+        for kind, action in [('instance', 'compute instance list'), ('volume', 'bv volume list'),
+                             ('boot volume', 'bv boot-volume list')]:
+            entries = oci(action, '--compartment-id', cid, '--all')
+            require(all(x['lifecycle-state'] == 'TERMINATED' for x in entries),
+                    'Found existing ' + kind + '. Check available free usage before proceeding.')
+
+
+def image_id(scope, shape):
+    images = oci('compute image list', *scope, '--shape', shape, '--operating-system', 'Canonical Ubuntu',
+                 '--operating-system-version', '24.04', '--sort-by', 'TIMECREATED', '--sort-order', 'DESC', '--all')
+    for image in images:
+        name = image['display-name'].lower()
+        if ('aarch64' in name) == (shape == SHAPE) and 'minimal' not in name and image['lifecycle-state'] == 'AVAILABLE':
+            return image['id']
+    sys.exit('Compatible Ubuntu 24.04 image unavailable for ' + shape + '.')
+
+
+def record_vm(state, resources, vm_id):
+    resources['vm'] = vm_id
+    for k in ('pending', 'retry_at', 'failures', 'next_shape'):
+        resources.pop(k, None)
+    save(state, resources)
+    print('Oracle accepted the VM. Launch retries stopped.', flush=True)
+
+
+def recover(state, resources, scope):
+    # A lost reply or interrupted launch is not evidence of a failed launch.
+    instances = oci('compute instance list', *scope, '--all')
+    matches = [p for p in instances if p['display-name'] == NAME and
+               (p.get('freeform-tags') or {}).get('VaultRushLaunch') == resources['pending']]
+    require(len(matches) == 1, 'Previous launch outcome unknown. No further launch. Check Compute > Instances '
+            'and run this command again once the instance is visible.')
+    record_vm(state, resources, matches[0]['id'])
+
+
+def launch(state, resources, scope, tenant, ad, images, mode):
+    shape = resources.get('next_shape', SHAPE) if mode == 'auto' else next(iter(images))
+    while True:
+        delay = resources.get('retry_at', 0) - time.time()
+        if delay > 0:
+            print('Next attempt: ' + shape + ' in ' + str(int(delay)+1) + ' seconds. Ctrl+C to stop.', flush=True)
+            time.sleep(delay)
+        check_usage(scope, tenant)
+        config = ['--shape-config', '{"ocpus":1,"memoryInGBs":4}'] if shape == SHAPE else []
+        print('Trying ' + shape, flush=True)
+        resources['pending'] = secrets.token_hex(16)
+        save(state, resources)
+        try:
+            vm = oci('compute instance launch', *scope, '--display-name', NAME, '--availability-domain', ad,
+                     '--shape', shape, *config, '--image-id', images[shape],
+                     '--boot-volume-size-in-gbs', '50', '--subnet-id', resources['subnet'],
+                     '--assign-public-ip', 'true', '--assign-private-dns-record', 'false',
+                     '--freeform-tags', json.dumps({'VaultRushLaunch': resources['pending']}),
+                     '--ssh-authorized-keys-file', str(KEY)+'.pub')
+        except LaunchRejected as err:
+            del resources['pending']
+            if str(err) not in ('Out of host capacity', 'Rate limited'):
+                save(state, resources)
+                sys.exit(str(err))
+            failures = resources.get('failures', 0) + 1
+            minutes = min(30, 5 * 2**min(failures-1, 3))
+            if str(err) == 'Rate limited':
+                minutes = max(20, minutes)
+            shape = MICRO if shape == SHAPE else SHAPE
+            resources.update(failures=failures, next_shape=shape, retry_at=time.time()+minutes*60)
+            save(state, resources)
+            print(str(err) + '. Network saved.', flush=True)
+            if mode != 'auto':
+                sys.exit('Single attempt complete. Retry later.')
+        except (OSError, subprocess.CalledProcessError, ValueError, KeyError):
+            recover(state, resources, scope)
+            return
+        else:
+            record_vm(state, resources, vm['id'])
+            return
+
+
 def main(account, mode='a1'):
-    require(mode in ('micro', 'a1'), 'Choose micro or a1.')
-    micro = mode == 'micro'
-    shape = MICRO if micro else SHAPE
-    config = [] if micro else ['--shape-config', '{"ocpus":1,"memoryInGBs":4}']
+    require(mode in ('micro', 'a1', 'auto'), 'Choose micro, a1 or auto.')
     os.umask(0o077)
+    ROOT.mkdir(mode=0o700, exist_ok=True)
+    with (ROOT / 'setup.lock').open('a') as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            sys.exit('Vault Rush setup is already running in this Cloud Shell home.')
+        setup(account, mode)
+
+
+def setup(account, mode):
     default = os.getenv('OCI_TENANCY') or os.getenv('OCI_CLI_TENANCY')
     ads = oci('iam availability-domain list', *(['--compartment-id', default] if default else []))
     require(ads, 'No Singapore availability domain. Check your region and account status.')
@@ -145,12 +252,15 @@ def main(account, mode='a1'):
     state = ROOT / (tenant + '.json')
     resources = json.loads(state.read_text()) if state.exists() else {}
 
+    if 'pending' in resources and 'vm' not in resources:
+        recover(state, resources, scope)
+
     def create(label, action, *args, wait='AVAILABLE'):
         if label not in resources:
             print('Creating', label, flush=True)
             created = oci(action, *scope, '--display-name', NAME, *args, '--wait-for-state', wait)
             resources[label] = created['id']
-            state.write_text(json.dumps(resources))
+            save(state, resources)
         return resources[label]
 
     # No inbound SSH access from the rest of the internet.
@@ -159,28 +269,20 @@ def main(account, mode='a1'):
     ingress = [{'protocol':'6', 'source':str(source)+'/32' if p == 22 else '0.0.0.0/0',
                 'tcpOptions':{'destinationPortRange':{'min':p,'max':p}}} for p in (22,80,443)]
     if 'vm' not in resources:
-        # This is a bootstrap for an empty account. Quotas are not proof of free pricing.
-        children = oci('iam compartment list', *scope, '--compartment-id-in-subtree', 'true', '--all')
-        for cid in [tenant] + [x['id'] for x in children if x['lifecycle-state'] == 'ACTIVE']:
-            compartment = ['--compartment-id', cid, '--all']
-            for kind, action in [('instance', 'compute instance list'), ('volume', 'bv volume list'),
-                                 ('boot volume', 'bv boot-volume list')]:
-                entries = oci(action, *compartment)
-                require(all(x['lifecycle-state'] == 'TERMINATED' for x in entries),
-                        'Found existing ' + kind + '. Check available free usage before proceeding.')
+        check_usage(scope, tenant)
         vcns = oci('network vcn list', *scope, '--all')
         require(not any(v['display-name'] == NAME and v['lifecycle-state'] != 'TERMINATED'
                         and v['id'] != resources.get('network') for v in vcns),
                 'A Vault Rush network already exists. Stopped to prevent duplicates.')
-        images = oci('compute image list', *scope, '--shape', shape, '--operating-system', 'Canonical Ubuntu',
-                     '--operating-system-version', '24.04', '--sort-by', 'TIMECREATED', '--sort-order', 'DESC', '--all')
-        # OCI returns only images compatible with the requested shape.
-        image = next((i for i in images if ('aarch64' in i['display-name'].lower()) == (not micro)
-                      and 'minimal' not in i['display-name'].lower() and i['lifecycle-state'] == 'AVAILABLE'), None)
-        require(image, 'Compatible Ubuntu 24.04 image unavailable. No alternate shape will be launched.')
+        shapes = (SHAPE, MICRO) if mode == 'auto' else (MICRO if mode == 'micro' else SHAPE,)
+        images = {shape: image_id(scope, shape) for shape in shapes}
         package = bundle()
-        spec = 'AMD, 1 GB RAM' if micro else 'ARM, 1 OCPU, 4 GB RAM'
-        print('Plan: one ' + shape + ' (' + spec + '), 50 GB boot disk, public IPv4.')
+        print('Plan: one VM, 50 GB boot disk, public IPv4.')
+        for shape in shapes:
+            print(shape, '(AMD, 1 GB RAM)' if shape == MICRO else '(ARM, 1 OCPU, 4 GB RAM)')
+        if mode == 'auto':
+            print('Alternate until one succeeds. Delays: 5, 10, 20, then 30 minutes. Rate limits: at least 20 minutes.')
+            print('Verify BOTH shapes are Always Free. Keep Cloud Shell running. Ctrl+C stops retries.')
         if 'subnet' in resources:
             print('Reusing saved Vault Rush network and subnet.')
         print('Open HTTPS/HTTP; SSH restricted to this Cloud Shell IP. DNS via sslip.io.')
@@ -188,7 +290,6 @@ def main(account, mode='a1'):
         print('Trial credits do not count. If unsure or any cost is shown, stop here.')
         require(input('Type FREE only after verifying eligibility to create these resources: ') == 'FREE',
                 'Stopped before creating resources.')
-        ROOT.mkdir(mode=0o700, exist_ok=True)
         # OCI Cloud Shell in FIPS mode rejects Ed25519. Preserve existing key pairs.
         require(KEY.exists() == KEY.with_suffix('.pub').exists(),
                 'Incomplete SSH key pair. Check ~/.vault-rush-sg before proceeding.')
@@ -202,19 +303,22 @@ def main(account, mode='a1'):
         rules = create('firewall', 'network security-list create', '--vcn-id', vcn,
                        '--ingress-security-rules', json.dumps(ingress),
                        '--egress-security-rules', '[{"protocol":"all","destination":"0.0.0.0/0"}]')
-        net = create('subnet', 'network subnet create', '--vcn-id', vcn, '--cidr-block', subnet,
+        create('subnet', 'network subnet create', '--vcn-id', vcn, '--cidr-block', subnet,
                      '--route-table-id', route, '--security-list-ids', json.dumps([rules]))
-        create('vm', 'compute instance launch', '--availability-domain', ads[0]['name'], '--shape', shape,
-               *config, '--image-id', image['id'],
-               '--boot-volume-size-in-gbs', '50', '--subnet-id', net, '--assign-public-ip', 'true', '--assign-private-dns-record', 'false',
-               '--ssh-authorized-keys-file', str(KEY)+'.pub', wait='RUNNING')
+        launch(state, resources, scope, tenant, ads[0]['name'], images, mode)
     else:
         require(KEY.exists(), 'Original Cloud Shell private key missing. No changes made.')
         require(input('Type REINSTALL to restart the existing Vault Rush service: ') == 'REINSTALL', 'Stopped.')
         package = bundle()
         check_ssh(resources, tenant, source, ingress)
         print('Reusing saved instance. No new resources will be created.')
-    vm = oci('compute instance get', '--instance-id', resources['vm'])
+    # Persist the OCID before waiting so an SSH or provisioning failure never
+    # restarts the launch loop.
+    for _ in range(60):
+        vm = oci('compute instance get', '--instance-id', resources['vm'])
+        if vm['lifecycle-state'] not in ('PROVISIONING', 'STARTING'):
+            break
+        time.sleep(10)
     require(vm['display-name'] == NAME and vm['compartment-id'] == tenant and vm['lifecycle-state'] == 'RUNNING',
             'Saved VM is not running or does not match. Stopped.')
     vnics = oci('compute instance list-vnics', '--instance-id', vm['id'])
@@ -224,8 +328,10 @@ def main(account, mode='a1'):
 
 
 if __name__ == '__main__':
-    require(len(sys.argv) in (2, 3), 'Usage: python3 sg.py ACCOUNT [micro|a1]')
+    require(len(sys.argv) in (2, 3), 'Usage: python3 sg.py ACCOUNT [micro|a1|auto]')
     try:
         main(*sys.argv[1:])
+    except KeyboardInterrupt:
+        sys.exit('Stopped. Saved network and launch state retained.')
     except (OSError, subprocess.CalledProcessError, KeyError, ValueError) as err:
         sys.exit('Setup stopped (' + type(err).__name__ + '). Check the error above. Keep ~/.vault-rush-sg for retries.')

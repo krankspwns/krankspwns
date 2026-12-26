@@ -38,8 +38,16 @@ The installer targets a dedicated Ubuntu 24.04 VM. It installs Node 24, Caddy, f
 
 Local verification from repository root uses `npm ci && npm ci --prefix server/vault && node server/vault/test.js`. Start manually with VAULT_SERVER_SECRET (random, at least 32 characters), VAULT_ORIGINS and optionally VAULT_PORT (default 8080) using `node server/vault/index.js`. Loopback HTTP is accepted for local tests only.
 
-## When Singapore A1 hosts are full
+## Automatic capacity retries in Singapore
 
-An out-of-capacity response means the launch did not succeed. Keep the Cloud Shell home directory and its saved network IDs. Use the updated [sg.py download](https://krankspwns.vercel.app/sg.py) in the same Cloud Shell. Run `python3 sg.py YOUR_CLOUD_ACCOUNT_NAME micro` to request a single fixed AMD VM.Standard.E2.1.Micro (1 GB RAM), or omit `micro` to retry A1 later. The Micro option is for small playtests. Check Always Free eligibility and the remaining allowances for the selected shape, boot disk, IPv4 and transfer before typing FREE. If the Cloud Shell address changed, MOVE replaces only the SSH source /32 on the saved standard firewall. No alternative shape is tried automatically.
+Download [retry.py](https://krankspwns.vercel.app/retry.py) and upload it into the same Oracle Cloud Shell home. Run `python3 retry.py YOUR_CLOUD_ACCOUNT_NAME auto`. Confirm both shapes and the 50 GB boot disk, public IPv4 and transfer are covered by your Always Free allowance before typing FREE. Account tier and available quota alone do not prove pricing.
+
+Auto mode requests one VM at a time. It starts with A1 (1 OCPU, 4 GB) and alternates with AMD Micro (1 GB). Capacity failures wait 5, 10, 20 and then 30 minutes between attempts. A launch rate limit waits at least 20 minutes. Other failures stop the loop. Once Oracle accepts one launch the installer saves its ID, stops retries and proceeds to provisioning and installation. The program never upgrades the account.
+
+Run a single copy in Cloud Shell. Ctrl+C stops it. The process cannot run while the shell is shut down. Rerun the same command to resume after a session ends. State, the next shape and the retry deadline are saved under `~/.vault-rush-sg`. Do not delete this directory or run an older installer in parallel. If a launch reply is lost the script checks a unique VM tag and refuses another launch if the result is ambiguous. Check Compute → Instances before doing anything else. A VM that already exists can be reinstalled via the REINSTALL prompt without another launch.
+
+## Single attempts
+
+An out-of-capacity response means the launch did not succeed. Keep the Cloud Shell home directory and its saved network IDs. Use the updated [sg.py download](https://krankspwns.vercel.app/sg.py) in the same Cloud Shell. Run `python3 sg.py YOUR_CLOUD_ACCOUNT_NAME micro` to request a single fixed AMD VM.Standard.E2.1.Micro (1 GB RAM), or omit `micro` to retry A1 later. The Micro option is for small playtests. Check Always Free eligibility and the remaining allowances for the selected shape, boot disk, IPv4 and transfer before typing FREE. If the Cloud Shell address changed, MOVE replaces only the SSH source /32 on the saved standard firewall. Single-attempt modes never switch shapes.
 
 Test with `python3 -B server/vault/test_cloud_shell.py` using mock OCI responses.

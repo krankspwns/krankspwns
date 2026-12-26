@@ -80,6 +80,93 @@ class Retry(unittest.TestCase):
         self.assertEqual(rules[0]['source'], '1.1.1.1/32')
         self.assertIn(installer.MICRO, launch)
 
+    def auto(self, outcomes, wait=None):
+        original = self.cli
+
+        def simulate(command, *args):
+            answer = original(command, *args)
+            if command == 'compute instance launch':
+                outcome = next(outcomes)
+                if outcome:
+                    raise outcome
+            return answer
+
+        with patch.object(self, 'cli', simulate), patch.object(installer.time, 'sleep', side_effect=wait) as sleep:
+            self.attempt('auto', 'FREE')
+            return [round(c[0][0]) for c in sleep.call_args_list]
+
+    def test_auto_first_success(self):
+        self.assertEqual(self.auto(iter([None])), [])
+        self.assertEqual(len(self.writes), 1)
+        self.assertIn(installer.SHAPE, self.writes[0])
+        self.assertEqual(json.loads(self.state.read_text()), dict(self.saved, vm='vm'))
+
+    def test_auto_alternates_then_stops(self):
+        capacity = installer.LaunchRejected('Out of host capacity')
+        self.assertEqual(self.auto(iter([capacity]*5 + [None])), [300, 600, 1200, 1800, 1800])
+        self.assertEqual(len(self.writes), 6)
+        for idx, args in enumerate(self.writes):
+            self.assertIn(installer.MICRO if idx % 2 else installer.SHAPE, args)
+            self.assertIn('amd64' if idx % 2 else 'aarch64', args)
+        self.assertEqual(json.loads(self.state.read_text())['vm'], 'vm')
+
+    def test_auto_rate_limit_resume(self):
+        with self.assertRaises(KeyboardInterrupt):
+            self.auto(iter([installer.LaunchRejected('Rate limited')]), KeyboardInterrupt)
+        self.assertEqual(len(self.writes), 1)
+        self.assertEqual(self.auto(iter([None])), [1200])
+        self.assertIn(installer.MICRO, self.writes[1])
+
+    def test_auto_unknown_outcome(self):
+        with self.assertRaisesRegex(SystemExit, 'outcome unknown'):
+            self.auto(iter([TimeoutError()]))
+        state = json.loads(self.state.read_text())
+        self.assertIn('pending', state)
+        with self.assertRaisesRegex(SystemExit, 'outcome unknown'):
+            self.auto(iter([]))
+        self.assertEqual(len(self.writes), 1)
+        found = {'id':'accepted', 'display-name':installer.NAME, 'freeform-tags':{'VaultRushLaunch':state['pending']}}
+        with patch.object(installer, 'oci', return_value=[found]):
+            installer.recover(self.state, state, [])
+        self.assertEqual(json.loads(self.state.read_text()), dict(self.saved, vm='accepted'))
+
+    def test_auto_non_capacity_error(self):
+        with self.assertRaisesRegex(SystemExit, 'Launch denied'):
+            self.auto(iter([installer.LaunchRejected('Launch denied: LimitExceeded')]))
+        self.assertEqual(len(self.writes), 1)
+
+    def test_recheck_before_retry(self):
+        original = self.cli
+
+        def busy(command, *args):
+            if self.writes and command == 'compute instance list':
+                return [{'lifecycle-state': 'PROVISIONING'}]
+            return original(command, *args)
+
+        with patch.object(self, 'cli', busy), self.assertRaisesRegex(SystemExit, 'existing instance'):
+            self.auto(iter([installer.LaunchRejected('Out of host capacity')]))
+        self.assertEqual(len(self.writes), 1)
+
+    def test_lock(self):
+        with (self.root / 'setup.lock').open('a') as lock:
+            installer.fcntl.flock(lock, installer.fcntl.LOCK_EX)
+            with self.assertRaisesRegex(SystemExit, 'already running'):
+                self.attempt('auto', 'FREE')
+        self.assertFalse(self.writes)
+
+    def test_oci_errors(self):
+        for status, code, message, expected in [
+            (500, 'InternalError', 'Out of host capacity.', 'Out of host capacity'),
+            (429, 'TooManyRequests', 'Too many requests for the tenant', 'Rate limited'),
+        ]:
+            error = {'status':status, 'code':code, 'message':message, 'operation_name':'launch_instance'}
+            with patch.object(installer.subprocess, 'run') as run:
+                run.return_value.returncode = 1
+                run.return_value.stderr = 'ServiceError:\n' + json.dumps(error)
+                with self.assertRaisesRegex(installer.LaunchRejected, expected):
+                    installer.oci('compute instance launch')
+                self.assertIn('--no-retry', run.call_args[0][0])
+
     def test_no_implicit_launch(self):
         with self.assertRaises(SystemExit):
             self.attempt('micro', '')
