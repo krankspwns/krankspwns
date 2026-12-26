@@ -388,8 +388,12 @@ test('the stick follows the left thumb, a held punch still aims, and the mouse p
   await expect.poll(()=>page.evaluate(()=>document.pointerLockElement?.id)).toBe('look');
   await expect(page.locator('#stick')).toBeHidden();
   const count=()=>sent.flatMap(i=>i.actions||[]).filter(a=>a.op==='punch').map(a=>a.seq).at(-1)||0,last=count();
-  await page.waitForTimeout(700);await page.mouse.down();await page.mouse.up();
+  // Let the touch attack settle before sending one quick mouse click.
+  await expect(page.locator('#punch')).toBeEnabled();
+  await page.mouse.click(420,150);
   await expect.poll(count).toBeGreaterThan(last);
+  const punch=sent.flatMap(i=>i.actions||[]).find(a=>a.seq===count());
+  expect(Number.isFinite(punch.face)).toBe(true);
   await page.screenshot({path:info.outputPath('mouse.png')});
   await page.evaluate(()=>document.exitPointerLock());
   await expect(page.locator('#stick')).toBeVisible();

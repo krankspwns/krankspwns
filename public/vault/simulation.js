@@ -1,7 +1,7 @@
 // The browser replays its unconfirmed controls through exactly the same
 // fixed steps as the server. Only the API can commit a room or its scores.
 const vaultSimulation=(()=>{
-const {LENGTH,WAKE,DOCK,axes,routes,gardens,jackpot,velocity,direction,origin,islands,shrines,point,distance,floor,trap,
+const {onSpring,LENGTH,WAKE,DOCK,axes,routes,gardens,jackpot,velocity,direction,origin,islands,shrines,point,distance,floor,trap,
   mushrooms,crates,docks,kind,wind,gardenAt,nodes,toward,inside,contain,tile,ring,HOLE}=typeof module==='undefined'?vaultMap:require('./map');
 const STEP=20,POUR=1500;
 // Health, how long a knockout lasts, and the safe moment after getting up.
@@ -52,7 +52,7 @@ function hurt(r,p,now,from,{damage,push,stun,lift=2.4,by}){
   if(p.shield>now){p.shield=0;p.popped=now;return false}
   const a=Math.atan2(p.x-from.x,p.z-from.z);
   // The victim sees which side it came from.
-  Object.assign(p,{hp:Math.max(0,(p.hp??HP)-damage),hit:now,from:a+Math.PI,by:by||'',stun:now+stun,dx:Math.sin(a)*push,dz:Math.cos(a)*push,vy:lift,charge:0,blow:0,run:0,slide:0,taken:Math.min(damage,p.hp??HP)});
+  Object.assign(p,{hp:Math.max(0,(p.hp??HP)-damage),healing:0,hit:now,from:a+Math.PI,by:by||'',stun:now+stun,dx:Math.sin(a)*push,dz:Math.cos(a)*push,vy:lift,charge:0,blow:0,run:0,slide:0,taken:Math.min(damage,p.hp??HP)});
   delete p.hook;
   if(!p.hp)knock(r,p,now,by);
   return true;
@@ -153,7 +153,7 @@ function useItem(r,p,now){
     if(!to)return; // Nothing in reach. Keep it.
     p.hook=to;p.slide=0;
   }
-  p.used=now;wear(p,now,spent);
+  p.usedKind=item;p.used=now;wear(p,now,spent);
 }
 function wear(p,now,n=1){
   p.ammo=(p.ammo||1)-n;
@@ -214,10 +214,12 @@ function strike(r,p,now,heavy){
   if(p.crown){
     // Hands are full. Throw the crown instead.
     r.world.toss.push({x:p.x,z:p.z,y:p.y+1.5,vx:Math.sin(p.angle)*9,vz:Math.cos(p.angle)*9,vy:4.4,value:p.crown,by:p.id,at:now});
-    p.crown=0;p.swing=now;return;
+    p.crown=0;p.swing=now;p.swingAngle=p.angle;p.weapon='';p.hand=1;return;
   }
-  // Swing now, connect three steps later. A short lunge closes the last gap.
-  Object.assign(p,{swing:now,heavy:heavy?now:0,blow:now+60,run:0,slide:0});
+  // Match the contact pose at four fixed steps. A short lunge closes the last gap.
+  p.hand=WEAPONS[p.item]||heavy?1:p.item?-1:-(p.hand||-1);
+  p.weapon=WEAPONS[p.item]?p.item:'';
+  Object.assign(p,{swing:now,swingAngle:p.angle,heavy:heavy?now:0,blow:now+80,run:0,slide:0});
   const arm=WEAPONS[p.item]||FIST,q=target(r,p,now,arm.reach+1.3,Math.max(.6,arm.arc))[0];
   if(q){
     const d=distance(p,q)||1,push=Math.min(7.5,Math.max(0,d-1.3)*7);
@@ -225,17 +227,17 @@ function strike(r,p,now,heavy){
   }
 }
 // Rivals in front of the player, nearest first. Point blank always counts.
-function target(r,p,now,reach,arc){
-  const sin=Math.sin(p.angle),cos=Math.cos(p.angle);
+function target(r,p,now,reach,arc,angle=p.angle){
+  const sin=Math.sin(angle),cos=Math.cos(angle);
   return r.players.filter(q=>{
     if(!rival(r,p,q)||down(q,now)||q.safe>now||Math.abs(q.y-p.y)>=1.4)return false;
     const x=q.x-p.x,z=q.z-p.z,d=Math.hypot(x,z);
-    return d<reach&&(d<.95||(x*sin+z*cos)/d>arc);
+    return d<reach&&(d<.4||(x*sin+z*cos)/d>arc);
   }).sort((a,b)=>distance(p,a)-distance(p,b));
 }
 function connect(r,p,now){
   p.blow=0;
-  const weapon=WEAPONS[p.item],arm=weapon||FIST,heavy=p.heavy===p.swing,g=r.world?.guard;
+  const weapon=WEAPONS[p.weapon],arm=weapon||FIST,heavy=p.heavy===p.swing,g=r.world?.guard;
   if((heavy||weapon)&&g&&distance(g,p)<Math.max(3,arm.reach+.6)){dent(r,p,now);if(weapon)wear(p,now);p.landed=now;return}
   const found=target(r,p,now,arm.reach+(heavy?.3:0),arm.arc),chain=p.chainAt>now-1700?(p.combo||0)+1:1,finish=!weapon&&!heavy&&chain%3===0;
   const damage=weapon?(heavy?arm.heavy:arm.damage):heavy?DAMAGE.smash:finish?DAMAGE.finish:DAMAGE.punch;
@@ -243,6 +245,7 @@ function connect(r,p,now){
   for(const q of arm.sweep?found:found.slice(0,1))if(hurt(r,q,now,p,{damage,push:arm.push*(heavy?1.55:finish?1.5:1),stun:heavy?520:finish?420:260,lift:heavy?4.2:finish?3.4:1.6,by:p.id})){
     any=true;stat(p,'hits');p.struck=q.id;
   }
+  if(!any)p.combo=0;
   if(any){p.landed=now;p.combo=chain;p.chainAt=now;p.dealt=damage;if(weapon)wear(p,now)}
 }
 function act(r,p,op,now){
@@ -261,19 +264,22 @@ function act(r,p,op,now){
     return;
   }
   if(op==='grab'){
+    if(p.blow)return;
+    if(p.item){useItem(r,p,now);return}
     const island=shrines.findIndex(s=>distance(s,p)<1.44);
     if(island>=0&&p.y>=.85){
       if(r.flare[island]+7500<=now)r.flare[island]=now;
       return;
     }
-    if(p.item)useItem(r,p,now);
     return;
   }
   if(op==='slide'){
-    const speed=Math.hypot(p.dx||0,p.dz||0);
-    if(p.y>floor(p)+.05||p.slide>now-1150||speed<1.5)return;
+    if(p.y>floor(p)+.05||p.lastSlide>now-1150||p.blow)return;
+    let speed=Math.hypot(p.dx||0,p.dz||0);
+    // A stationary slide goes where the player is looking.
+    if(speed<1.5){speed=1;p.dx=Math.sin(p.angle);p.dz=Math.cos(p.angle)}
     const v=Math.max(9.6,speed*1.15);
-    Object.assign(p,{slide:now,dx:p.dx/speed*v,dz:p.dz/speed*v,charge:0,tackled:0});
+    Object.assign(p,{slide:now,lastSlide:now,dx:p.dx/speed*v,dz:p.dz/speed*v,charge:0,tackled:0});
     return;
   }
   const busy=p.swing>now-cool(p);
@@ -348,24 +354,32 @@ function step(r,inputs,now,dt){
     const u=p.bot||active?input:{};
     // Inputs are repeated until acknowledged. Consume once, on their tick.
     // A press during a flinch waits for it to end instead of being lost.
-    const press=op=>{
+    const press=(op,face=u.face)=>{
+      if(!p.blow&&Number.isFinite(face))p.angle=face;
       if(p.out)heckle(r,p,op,now);
       else if(!(p.stun>now))act(r,p,op,now);
-      else if(!down(p,now)&&op!=='charge'){p.next=op;p.nextAt=now}
+      else if(!down(p,now)&&op!=='charge'){p.next=op;p.nextAt=now;p.nextFace=p.angle}
     };
-    if(p.next&&!(p.stun>now)){const op=p.next;p.next='';if(!p.out&&p.nextAt>now-450)act(r,p,op,now)}
+    if(p.next&&!(p.stun>now)){const op=p.next;p.next='';if(!p.out&&p.nextAt>now-450)press(op,p.nextFace)}
     if(u.actions){
       for(const cmd of u.actions){
         if(cmd.at>now||cmd.seq<=(p.seq||0))continue;
-        p.seq=cmd.seq;press(cmd.op);
+        p.seq=cmd.seq;press(cmd.op,cmd.face);
       }
     }else if(u.seq&&p.seq!==u.seq){
       p.seq=u.seq;press(u.op);
     }
     if(p.out)continue;
     if(p.hp===0&&!down(p,now)){p.hp=HP;p.up=now}
-    // A few quiet seconds bring health back.
-    else if(p.hp<HP&&p.hp>0&&now-(p.hit||0)>REST)p.hp=Math.min(HP,p.hp+14*dt);
+    // Spring recovery replaces passive regen. Fighting interrupts it immediately.
+    const quiet=now-Math.max(p.hit||0,p.swing||0,p.used||0,p.tackled||0);
+    const restoring=p.hp>0&&p.hp<HP&&quiet>=1500&&!(p.stun>now)&&onSpring(p);
+    if(restoring&&!p.healing)p.healing=now;
+    if(!restoring&&p.healing)p.healing=0;
+    if(p.hp>0&&p.hp<HP){
+      const rate=restoring?30:now-(p.hit||0)>REST?14:0;
+      p.hp=Math.min(HP,p.hp+rate*dt);
+    }
     if(p.blow&&now>=p.blow&&!(p.stun>now))connect(r,p,now);
     if(p.hook){
       const d=distance(p,p.hook);
@@ -395,7 +409,7 @@ function step(r,inputs,now,dt){
       else if(p.slide>now-SLIDE){
         ease(v.x*.7,v.z*.7,onGround?8.5:4);
         // Sliding through someone takes their legs.
-        if(onGround&&!p.tackled)for(const q of target(r,p,now,1.15,-1)){
+        if(onGround&&!p.tackled)for(const q of target(r,p,now,1.15,.1,Math.atan2(p.dx,p.dz))){
           p.tackled=now;if(hurt(r,q,now,p,{damage:DAMAGE.tackle,push:5,stun:520,lift:3.2,by:p.id})){stat(p,'hits');p.landed=now;p.struck=q.id;p.dealt=DAMAGE.tackle}break;
         }
       }else if(!onGround)ease(v.x*speed,v.z*speed,moving?15:4);
@@ -444,7 +458,7 @@ function step(r,inputs,now,dt){
       }else{p.shield=0;p.popped=now}
       break;
     }
-    if(w)for(const c of w.crates)if(!c.wait&&!p.item&&distance(crates[c.i],p)<1&&p.y<1){
+    if(w)for(const c of w.crates)if(!c.wait&&!p.blow&&!p.item&&distance(crates[c.i],p)<1&&p.y<1){
       const pool=crates[c.i].weapon?ARMS:GADGETS;
       p.item=pool[Math.floor(chance(c.i*3.7+now)*pool.length)];p.ammo=AMMO[p.item]||1;p.got=now;c.wait=now+16000;
     }

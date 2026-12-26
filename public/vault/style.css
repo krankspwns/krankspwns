@@ -154,3 +154,5 @@ article>.primary:last-child{position:sticky;bottom:0;z-index:2;flex:none}
 #app.mouse #stick{visibility:hidden}
 #app.mouse #moves{scale:.72;transform-origin:bottom right;opacity:.9}
 #app.mouse #punch::after{content:"Click"!important}#app.mouse #grab::after{content:"Right click"!important;white-space:nowrap}
+#health.healing{box-shadow:0 0 14px #35ffbcaa;border-color:#acfce8}
+#health.healing i{background:linear-gradient(#8dffdb,#00a079)}

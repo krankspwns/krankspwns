@@ -28,6 +28,11 @@ export function radar(canvas,r,now,yaw){
     const d=docks[r.world.dock],k=1+.18*Math.sin(now/180);
     ctx.beginPath();ctx.ellipse(d.x,d.z,3.5*k,2*k,0,0,Math.PI*2);ctx.fillStyle='#fff6e0';ctx.fill();ctx.lineWidth=.9;ctx.strokeStyle='#d4483b';ctx.stroke();
   }
+  for(const s of vaultMap.springs){
+    dot(s,2.05,'#00755a','#e3fff0');
+    line({x:s.x-1.12,z:s.z},{x:s.x+1.12,z:s.z},.95,'#fff');
+    line({x:s.x,z:s.z-1.12},{x:s.x,z:s.z+1.12},.95,'#fff');
+  }
   const me=r.players.find(p=>p.id===r.meId);
   for(const p of r.players)if(!p.out&&!p.departed&&p!==me){
     dot(p,1.35,r.team&&me.side===p.side?'#35e8c0':'#ff4f4a','#1b1035');if(p.crown)crown({x:p.x,z:p.z-2.6},.62);

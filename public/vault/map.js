@@ -48,6 +48,9 @@ const vaultMap = (() => {
   }
   const gardenAt=p=>gardens.findIndex(g=>(p.x-g.x)**2+(p.z-g.z)**2<gardenRadius**2);
   const origin={x:0,z:0};
+  // One spring off each shrine path, clear of the vents and garden gates.
+  const springs=axes.map((_,i)=>point(i,10.1,10.1)),springRadius=1.85;
+  const onSpring=p=>p.y<=.05&&springs.some(s=>(p.x-s.x)**2+(p.z-s.z)**2<=springRadius**2);
   const shrines=axes.map((_,i)=>point(i,14));
   // Places worth running to when the Guardian is close.
   const nodes=[origin,...islands,...gardens];
@@ -88,7 +91,7 @@ const vaultMap = (() => {
     const scale=4.65*load(bag)/length;
     return {x:input.x*scale,z:input.z*scale};
   }
-  return {VERSION:5,LENGTH,WAKE,RUN,DOCK,HOLE,TRICKS,act,ring,mushrooms,crates,docks,kind,tile,tilePhase,wind,gardenAt,nodes,toward,inside,contain,arenaRadius,load,outward,
+  return {VERSION:6,springs,springRadius,onSpring,LENGTH,WAKE,RUN,DOCK,HOLE,TRICKS,act,ring,mushrooms,crates,docks,kind,tile,tilePhase,wind,gardenAt,nodes,toward,inside,contain,arenaRadius,load,outward,
     bankTarget,gardens,gardenRadius,routes,jackpot,direction,velocity,axes,origin,islands,shrines,point,distance,floor,trap};
 })();
 if(typeof module!=='undefined') module.exports=vaultMap;

@@ -262,7 +262,7 @@ function hud(){
     setText('hint',ready?'Send coins to the runner in last place, or a banana to the leader':'Ready again in '+Math.ceil((10000-(at-p.tossed))/1000)+'s');
     return;
   }
-  const home=Math.hypot(p.x,p.z)<2,air=p.y>.35;
+  const home=Math.hypot(p.x,p.z)<2,air=p.y>vaultMap.floor(p)+.05;
   const shrine=vaultMap.shrines.findIndex(s=>vaultMap.distance(s,p)<1.44&&p.y>=.85);
   const loaded=vaultSimulation.haul(p)>0,ship=w&&act===2,berth=ship?vaultMap.docks[w.dock]:null;
   const target=ship?vaultMap.toward(p,berth):vaultMap.bankTarget(p);
@@ -270,10 +270,10 @@ function hud(){
   $('compass').lastChild.style.transform='rotate('+(Math.atan2(target.z-p.z,target.x-p.x)-view.yaw)+'rad)';
   const lever=shrine>=0&&!p.item;
   $('grab').hidden=!lever&&!p.item;
-  $('grab').disabled=lever?current.flare[shrine]>at-7500:p.item==='medkit'&&p.hp>=100||p.used>at-450;
+  $('grab').disabled=lever?current.flare[shrine]>at-7500:p.item==='medkit'&&p.hp>=100||p.item==='hammer'&&air||p.used>at-450;
   if(lever)label('grab','hand','Trap');
-  else if(p.item)label('grab',p.item,{spear:'Throw',hammer:'Leap',bomb:'Throw',medkit:'Heal',rocket:'Launch',hook:'Grapple'}[p.item]||'Use',p.ammo>1?p.ammo:'');
-  label('slide','slide','Slide');$('slide').disabled=p.slide>at-1150||air;
+  else if(p.item)label('grab',p.item,{spear:'Throw',hammer:'Leap',bomb:'Throw',medkit:'Heal',rocket:'Launch',hook:'Grapple',bubble:'Shield',magnet:'Attract',banana:'Drop'}[p.item]||'Use',p.ammo>1?p.ammo:'');
+  label('slide','slide','Slide');$('slide').disabled=p.lastSlide>at-1150||air;
   label('jump',air&&!p.dashed?'dash':'jump',air&&!p.dashed?'Dash':'Jump');
   const armed=vaultSimulation.WEAPONS[p.item]&&!p.crown;
   label('punch',p.crown?'throw':armed?p.item:'punch',p.crown?'Throw':armed?{spear:'Stab',hammer:'Swing'}[p.item]:'Punch');
@@ -288,12 +288,13 @@ function hud(){
     docked?'Board the airship: +100 and everything banked':
     g?.mode==='wind'&&vaultMap.distance(g,p)<4?'Jump the slam!':
     g?.mode==='rest'&&vaultMap.distance(g,p)<4?'Smash it now!':
-    p.hp<=30?p.item==='medkit'?'Low health! Tap Heal':'Low health! Get away to heal':
+    vaultMap.onSpring(p)&&p.hp<100?(p.healing?'Healing · +30 HP/s':'Stay out of combat to heal'):
+    p.hp<=30?p.item==='medkit'?'Low health! Tap Heal':'Low health! Find a green + on the radar':
     p.crown?'Bank the crown':
     vaultSimulation.haul(p)>=200?'Full sack! Bank now for ×1.5':
     vaultSimulation.haul(p)>=100?'Bank now for ×1.25, or push to 200':
     at-room.start<9000?'Fill your sack, then bank it in the middle':
-    shrine>=0?'Fire the vent on the path':'');
+    lever?'Fire the vent on the path':'');
   $('hint').hidden=!$('hint').textContent;
 }
 function wake(){if(!stream.active()&&!flight&&seat)schedule(0)}
@@ -397,7 +398,7 @@ function use(op){
   if(room?.phase!=='run'||innerHeight>=innerWidth||own().out&&!own().aboard||now()<room.start||button.hidden||button.disabled&&op!=='smash')return;
   if(actions.length>=16)return tell('Waiting for the connection…');
   input.op=op;input.seq=++seq;
-  actions.push({op,seq,at:now()});
+  actions.push({op,seq,at:now(),face:heading()});
   if(op==='jump')effects.play.jump();if(op==='slide')effects.play.slide();
   wake();
 }

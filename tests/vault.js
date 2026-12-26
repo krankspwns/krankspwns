@@ -8,6 +8,38 @@ function room(n,team=false){
   change(r,r.players[0],{action:'start',team},10000);
   return r;
 }
+// Replay the aim at release even when the camera has already turned.
+{
+  const g=room(2),[p,q]=g.players,at=g.tick;
+  Object.assign(p,{x:5,z:0,angle:Math.PI});Object.assign(q,{x:6.5,z:0});
+  const parse=require('../lib/vault-input');
+  const u=parse({x:0,z:0,seq:1,op:'punch',face:-Math.PI/2,actions:[{op:'punch',seq:1,at,face:Math.PI/2}]},at);
+  advance(g,{0:u},at+80);assert.equal(q.hp,100);
+  advance(g,{0:u},at+100);assert.equal(q.hp,91);assert.equal(p.hand,1);
+  advance(g,{0:u},at+600);assert.equal(q.hp,91);
+  advance(g,{0:{at:g.tick,op:'punch',seq:2,face:Math.PI}},at+740);
+  assert.equal(p.hand,-1);assert.equal(p.combo,0);
+}
+{
+  const g=room(2),[p,q]=g.players;
+  Object.assign(p,{x:5,z:0});Object.assign(q,{x:4.25,z:0});
+  advance(g,{0:{at:g.tick,op:'slide',seq:1,face:Math.PI/2}},g.tick+100);
+  assert.ok(p.dx>8);assert.equal(q.hp,100,'no tackle behind a slide');
+}
+{
+  const {shrines,springs}=require('../public/vault/map');
+  const g=room(1),[p]=g.players;
+  Object.assign(p,shrines[0],{y:1,item:'bubble',ammo:1});
+  const flare=g.flare[0];
+  advance(g,{0:{at:g.tick,op:'grab',seq:1}},g.tick+40);
+  assert.equal(p.usedKind,'bubble');assert.ok(p.shield>g.tick);assert.equal(g.flare[0],flare);
+  Object.assign(p,springs[0],{hp:60,y:0,hit:g.tick});
+  advance(g,{},g.tick+1000);advance(g,{},g.tick+480);assert.equal(p.hp,60);
+  advance(g,{},g.tick+500);assert.ok(Math.abs(p.hp-75)<.001&&p.healing);
+  advance(g,{0:{at:g.tick,op:'punch',seq:2}},g.tick+100);assert.equal(p.healing,0);
+  Object.assign(p,{hp:95,hit:0,swing:0});advance(g,{},g.tick+200);assert.equal(p.hp,100);
+  Object.assign(p,{hp:30});advance(g,{},g.tick+500);assert.ok(Math.abs(p.hp-45)<.001,'no double regen');
+}
 // Uneven server ticks and late responses must not rewind a held stick.
 // Partial deflection travels at the same speed on the device and server.
 {

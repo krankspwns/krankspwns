@@ -52,6 +52,37 @@ export function world(canvas,layer,read,feel){
     const m=mesh(new T.RingGeometry(r-w,r,48),c,x,y,z,1,1,1,parent);
     m.rotation.x=-Math.PI/2;return m;
   }
+  // Brass and jade wells. The marker faces the camera from every approach.
+  const mint=glow(0x53ffd1),porcelain=glow(0xe7fff8),jade=make.std(0x086059,.35,.35);
+  // Bake the enamel, compass ticks and inlaid cross once for all four wells.
+  const enamel=document.createElement('canvas');enamel.width=enamel.height=512;
+  const ctx=enamel.getContext('2d');ctx.translate(256,256);
+  const grad=ctx.createRadialGradient(0,0,0,0,0,256);
+  grad.addColorStop(0,'#159d89');grad.addColorStop(.58,'#06545b');grad.addColorStop(1,'#042634');
+  ctx.fillStyle=grad;ctx.fillRect(-256,-256,512,512);
+  for(let i=0;i<48;i++){
+    ctx.rotate(Math.PI/24);ctx.fillStyle=i%6?'#26aaa0':'#ffe293';
+    ctx.fillRect(-3,-221,6,i%6?10:26);
+  }
+  ctx.strokeStyle='#ffdc91';ctx.lineWidth=4;
+  ctx.beginPath();ctx.arc(0,0,156,0,2*Math.PI);ctx.stroke();
+  ctx.shadowBlur=26;ctx.shadowColor='#49ffd9';ctx.fillStyle='#d2fff5';
+  ctx.fillRect(-32,-108,64,216);ctx.fillRect(-108,-32,216,64);
+  const map=new T.CanvasTexture(enamel);map.colorSpace=T.SRGBColorSpace;
+  const inlay=new T.MeshBasicMaterial({map,toneMapped:false});
+  const wells=vaultMap.springs.map(({x,z})=>{
+    const base=new T.Group(),sign=new T.Group(),r=vaultMap.springRadius;
+    base.position.set(x,0,z);scene.add(base);base.add(sign);
+    mesh(make.drum(r,r,.07,48),make.gold,0,.035,0,1,1,1,base);
+    mesh(new T.CircleGeometry(r-.1,48),inlay,0,.095,0,1,1,1,base).rotation.x=-Math.PI/2;
+    band(0,.11,0,r-.18,mint,.08,base);
+    const pulse=band(0,.12,0,r-.26,mint,.035,base);
+    make.glow(sign,0x00ffac,2.5,0,0,0,.54);
+    mesh(new T.CircleGeometry(.46,8),make.gold,0,0,.01,1,1,1,sign);
+    mesh(new T.CircleGeometry(.4,8),jade,0,0,.02,1,1,1,sign);
+    for(const w of [.16,.55])mesh(box,porcelain,0,0,.035,w,.02,.71-w,sign).rotation.x=Math.PI/2;
+    return {base,sign,pulse};
+  });
   const core=new T.Group();scene.add(core);
   const beacon=mesh(diamond,make.std(0x9ff8ff,.05,.1,{emissive:0x2bd8f0,emissiveIntensity:1.3,flatShading:true}),0,6.5,0,.62,1.05,.62,core);
   make.glow(core,0x6ff0ff,5,0,6.5,0,.65);
@@ -116,7 +147,11 @@ export function world(canvas,layer,read,feel){
       if(!root.parent)return;
       standAt(model,1.85);
       rig.add(model.scene);a.mixer=model.mixer;
-      a.arm=model.scene.getObjectByName('Arm_R');
+      a.palm=model.scene.getObjectByName('HandSocket_R');
+      a.joints=['Arm_R','Arm_L','Leg_R','Leg_L'].map(name=>{
+        const joint=model.scene.getObjectByName(name);
+        return joint&&{joint,rest:joint.quaternion.clone()};
+      });
       model.scene.traverse(m=>{if(m.isMesh)m.castShadow=!limited});
       for(const clip of model.animations)if(['Idle','Walk','Celebrate'].includes(clip.name))a[clip.name]=model.mixer.clipAction(clip).play();
       label.dataset.loaded='yes';
@@ -130,12 +165,24 @@ export function world(canvas,layer,read,feel){
   hands.add(right,left0);
   const ownHat=make.crown();ownHat.scale.setScalar(.34);hands.add(ownHat);
   const gauntlet=make.glow(right,0xffb14a,.5,0,0,-.05,0);
+  // A tapered pair of speed lines follows each glove through the extension.
+  const streak=new T.BufferGeometry();
+  streak.setAttribute('position',new T.Float32BufferAttribute([
+    -.042,.04,0,-.035,.052,0,.03,.11,.28,
+    -.027,.056,.005,-.022,.06,.005,.028,.095,.21
+  ],3));
+  const trails=[right,left0].map((hand,i)=>{
+    const m=mesh(streak,new T.MeshBasicMaterial({transparent:true,side:T.DoubleSide,depthWrite:false,toneMapped:false}),0,0,0,i?-1:1,1,1,hand);
+    m.visible=false;return m;
+  });
   // Carried items are built when first seen and shown in the holder's hand.
+  const templates=new Map();
   function hold(parent,kind,scale=1){
     if(parent.userData.kind===kind)return;
     parent.userData.kind=kind;
     if(parent.userData.gear)parent.remove(parent.userData.gear);
-    const o=kind?make.gear(kind):null;
+    if(kind&&!templates.has(kind))templates.set(kind,make.gear(kind));
+    const o=kind?templates.get(kind)?.clone():null;
     if(o){o.scale.setScalar(scale);parent.add(o);if(parent===right)o.traverse(m=>{m.castShadow=false;m.frustumCulled=false})}
     parent.userData.gear=o;
   }
@@ -143,10 +190,15 @@ export function world(canvas,layer,read,feel){
   // Springs give the hands weight: they lag, overshoot and settle.
   const spring=(k,c)=>{let x=0,v=0;return {to(goal,dt){const n=Math.min(4,Math.ceil(dt/.012));for(let i=0;i<n;i++){v+=((goal-x)*k-v*c)*dt/n;x+=v*dt/n}return x},kick(n){v+=n}}};
   const swayX=spring(150,17),swayY=spring(170,18),drop=spring(210,19),draw0=spring(120,17),tilt=spring(90,16);
-  let lastYaw=0,lastPitch=0,heldKind='',blows=0,lastBlow=0,kicked=0;
+  let lastYaw=0,lastPitch=0,heldKind='',kicked=0;
   const smooth=(a,b,x)=>{const k=Math.max(0,Math.min(1,(x-a)/(b-a)));return k*k*(3-2*k)};
-  // Wind up, snap through, then ease home.
-  const strikeCurve=k=>k<=0||k>=1?0:k<.16?-.32*smooth(0,.16,k):k<.36?-.32+1.32*smooth(.16,.36,k):1-smooth(.42,1,k);
+  // Contact is four simulation steps after release. Recoil stays local to the fist.
+  const strikeCurve=(age,heavy)=>smooth(0,80,age)*(1-smooth(heavy?140:105,heavy?440:310,age));
+  const slidePose=(p,now)=>p.slide&&p.y<=floor(p)+.05?smooth(0,95,now-p.slide)*(1-smooth(SLIDE-205,SLIDE,now-p.slide)):0;
+  const liftItem=p=>p.usedKind==='bubble'||p.usedKind==='magnet'||p.usedKind==='medkit';
+  const inHand=(p,now)=>p.item||(liftItem(p)&&now-p.used<275?p.usedKind:
+    p.weapon&&p.swing>=(p.used||0)&&now-p.swing<200?p.weapon:'');
+  const usePose=(p,now)=>p.used?smooth(0,90,now-p.used)*(1-smooth(180,360,now-p.used)):0;
   // Impact: a flash and an expanding ring where a blow lands.
   const hits=Array.from({length:6},()=>{const o=new T.Group();o.visible=false;scene.add(o);
     const flash=make.glow(o,0xffe2a8,1,0,0,0,1),ring=mesh(new T.RingGeometry(.82,1,40),new T.MeshBasicMaterial({color:0xfff0c8,transparent:true,depthWrite:false,side:T.DoubleSide,toneMapped:false}),0,0,0,1,1,1,o);return {o,flash,ring,at:-9,size:1}});
@@ -190,6 +242,14 @@ export function world(canvas,layer,read,feel){
     // Let the detail level settle before giving up sharpness.
     const scale=quality(run&&!level.tier),density=Math.min([1.15,1.4,1.75][level.tier],devicePixelRatio,[1000,1250,1560][level.tier]/w)*scale;
     if(canvas.width!==Math.floor(w*density)||canvas.height!==Math.floor(h*density))renderer.setSize(w*density,h*density,false);
+    for(const {base,sign,pulse} of wells){
+      base.visible=run;
+      if(!run)continue;
+      sign.quaternion.copy(camera.quaternion);
+      sign.position.y=2.28+.08*Math.sin(t*2.7);
+      sign.visible=camera.position.distanceToSquared(base.position)>14;
+      pulse.scale.setScalar(.77+.2*Math.sin(t*3));
+    }
     const player=run&&people.find(p=>p.id===r.meId);
     const playing=run&&!player.out,first=playing&&!view.chase,out=playing&&down(player,now);
     camera.aspect=w/h;
@@ -209,17 +269,11 @@ export function world(canvas,layer,read,feel){
       if(run&&!p.out)label.dataset.hp=flat?'ko':p.hp<=30?'low':'ok';else delete label.dataset.hp;
       label.style.setProperty('--hp',(p.hp??HP)/HP*100+'%');
       root.visible=!(run&&p.out)&&!(first&&own);
-      hold(a.gear,run&&!flat?p.item||'':'',1.25);
+      hold(a.gear,run&&!flat?inHand(p,now):'',1.25);
       label.hidden=!r||!root.visible||(playing&&own);
       const count=Math.min(4,people.length),lane=Math.floor(i/4);
       const tx=run?p.x:((i%4)-(Math.min(count,people.length-lane*4)-1)/2)*1.69;
       const tz=run?p.z:1.2-lane*1.72;
-      const event=Math.max(p.pick||0,p.hit||0,p.banked||0);
-      if(run&&p.boost>now&&p.boost!==a.boost)burst(root.position,t,halo);
-      a.boost=p.boost;
-      if(run&&event&&event!==a.event&&now-event<700)burst(root.position,t,p.hit===event?magenta:p.pick===event?light:halo,p.banked===event?24:p.hit===event?16:9,p.banked===event?1.7:1.2);
-      if(run&&p.hit>(a.struck||0)&&now-p.hit<300)impact(root.position.x-Math.sin(p.from||0)*-.35,p.y+1.05,root.position.z-Math.cos(p.from||0)*-.35,t,.9+(p.taken||0)/30);
-      a.struck=p.hit||0;a.event=event;
       const dx=p.dx||0,dz=p.dz||0;
       // Render between fixed physics ticks. Retain the visual offset only
       // across server corrections, never across a respawn.
@@ -239,35 +293,66 @@ export function world(canvas,layer,read,feel){
       a.frameAt=now;
       const ground=run?floor(p):0;
       root.position.y=ground;
-      const punch=run?p.swing||0:0;
-      const jab=Math.max(0,Math.sin(Math.min(1,(now-punch)/390)*Math.PI));
+      const event=Math.max(p.pick||0,p.hit||0,p.banked||0);
+      if(run&&p.boost>now&&p.boost!==a.boost)burst(root.position,t,halo);
+      a.boost=p.boost;
+      if(run&&event&&event!==a.event&&now-event<700)burst(root.position,t,p.hit===event?magenta:p.pick===event?light:halo,p.banked===event?24:p.hit===event?16:9,p.banked===event?1.7:1.2);
+      if(run&&p.hit>(a.struck||0)&&now-p.hit<300)impact(root.position.x-Math.sin(p.from||0)*-.35,p.y+1.05,root.position.z-Math.cos(p.from||0)*-.35,t,.9+(p.taken||0)/30);
+      a.struck=p.hit||0;a.event=event;
+      const jab=run&&p.swing&&!flat?strikeCurve(now-p.swing,p.heavy===p.swing):0;
+      const slide=run&&!flat?slidePose(p,now):0,use=run&&!flat?usePose(p,now):0;
+      if(run&&p.used&&p.used!==a.used){
+        a.used=p.used;
+        if(now-p.used<350&&liftItem(p))impact(x,p.y+.15,z,t,1.55,p.usedKind==='medkit'?0x4affb5:p.usedKind==='bubble'?ice:0xffbf46,true);
+      }
+      if(run&&(slide||p.healing)&&!(a.trail>t)){
+        burst(q.set(x,p.y-.62,z),t,slide?light:mint,2,slide?.48:1);
+        a.trail=t+.08;
+      }
       const hit=run&&p.hit?Math.max(0,1-(now-p.hit)/420):0;
       const moving=run&&Math.hypot(dx,dz)>.1;
-      const dir=run?(moving&&!jab?Math.atan2(dx,dz):p.angle):.28*Math.sin(t*.7+i);
-      a.face+=Math.atan2(Math.sin(dir-a.face),Math.cos(dir-a.face))*(1-Math.exp(-dt*19));
+      const dir=run?(jab&&Number.isFinite(p.swingAngle)?p.swingAngle:moving&&!use?Math.atan2(dx,dz):p.angle):.28*Math.sin(t*.7+i);
+      a.face+=Math.atan2(Math.sin(dir-a.face),Math.cos(dir-a.face))*(1-Math.exp(-dt*(jab?42:19)));
       rig.rotation.set(.22*jab-.67*hit,a.face,.38*hit,'YXZ');
       const slip=run&&p.slip?Math.max(0,1-(now-p.slip)/780):0;
       if(slip)rig.rotation.x=-1.35*Math.sin(slip*Math.PI);
       // Knocked out: flat on the back, then up again.
       if(flat){const age=now-p.ko;rig.rotation.set(-1.45*Math.min(1,age/260,(DOWN-age)/340),a.face,0,'YXZ')}
       // Lean back into a slide, forward into a sprint.
-      if(run&&!flat&&p.slide>now-SLIDE)rig.rotation.x=-.75;
+      if(slide)rig.rotation.x=-.82*slide;
       else if(run&&!flat&&!jab)rig.rotation.x+=.13*Math.min(1,(p.run||0)/1000);
-      a.gear.rotation.x=-.5+1.1*jab;a.gear.position.z=.22+.5*jab;
+      const grip=p.hand===1?jab:0,lift=liftItem(p)?use:0;
+      const hammer=p.item==='hammer';
+      a.gear.rotation.set(hammer?-1.12+1.1*grip:-.38+.38*grip,Math.PI,.42*lift);
+      a.gear.position.set(-.42+.27*lift,.72+.38*lift+.26*grip,.22+.5*grip+.35*lift);
       if(run&&p.charge>now-3000)rig.rotation.y+=.45;
       const load=carry(a.bag,run?p.bag:0);a.bag.position.set(0,.62+load*.5,-.3-load);
       a.hat.visible=run?!!p.crown:r?.phase==='results'&&p.score>0&&p.score===Math.max(...people.map(q=>q.score));a.hat.rotation.y=t;a.pillar.visible=run&&a.hat.visible&&!own;
       a.bubble.visible=!!(run&&(p.shield>now||p.safe>now&&!flat&&Math.sin(t*18)>-.2));
       a.rope.visible=!!(run&&p.hook&&root.visible);
       if(a.rope.visible){q.set(p.hook.x,.2,p.hook.z);v.copy(root.position);v.y+=1.2+p.y;a.rope.position.copy(v).lerp(q,.5);a.rope.scale.y=v.distanceTo(q);a.rope.quaternion.setFromUnitVectors(camera.up,q.sub(v).normalize())}
-      rig.position.set(Math.sin(a.face)*jab*.4,run?p.y-ground+(p.vy||0)*fraction:0,Math.cos(a.face)*jab*.4);
+      // Keep the hips above the shadow as the body reclines around its foot pivot.
+      const forward=jab*.4+slide*.32;
+      rig.position.set(Math.sin(a.face)*forward,run?p.y-ground+(p.vy||0)*fraction-.12*slide:0,Math.cos(a.face)*forward);
       if(a.mixer&&root.visible){
-        if(a.arm&&a.rest)a.arm.quaternion.copy(a.rest);
-        if(a.Walk)a.Walk.weight=moving?1:0;
-        if(a.Idle)a.Idle.weight=moving?0:1;
+        for(const j of a.joints)if(j)j.joint.quaternion.copy(j.rest);
+        if(a.Walk)a.Walk.weight=moving?1-slide:0;
+        if(a.Idle)a.Idle.weight=moving?slide:1;
         if(a.Celebrate)a.Celebrate.weight=r?.phase==='results'?1:0;
         a.mixer.update(dt*(moving?1.65:1));
-        if(a.arm){a.rest ||= new T.Quaternion();a.rest.copy(a.arm.quaternion);a.arm.rotateX(-jab*1.75)}
+        for(const j of a.joints)if(j)j.rest.copy(j.joint.quaternion);
+        const [rightArm,leftArm,rightLeg,leftLeg]=a.joints;
+        rightArm?.joint.rotateX(.55*slide-1.7*grip-1.28*use);
+        leftArm?.joint.rotateX(-.38*slide-1.7*(jab-grip)-.85*lift);
+        rightLeg?.joint.rotateX(-.76*slide);
+        leftLeg?.joint.rotateX(-.54*slide);
+        // Follow the actual palm, keeping weapon size independent of avatar scale.
+        if(a.palm&&a.gear.userData.gear){
+          const pos=a.gear.position.set(0,0,0);
+          for(let node=a.palm;node&&node!==rig;node=node.parent){
+            pos.multiply(node.scale).applyQuaternion(node.quaternion).add(node.position);
+          }
+        }
       }
     }
     for(const [id,a] of actors)if(!seen.has(id)){scene.remove(a.root,a.rope);a.label.remove();actors.delete(id)}
@@ -282,32 +367,32 @@ export function world(canvas,layer,read,feel){
       const yaw=view.yaw+(view.back?Math.PI:0),dx=Math.sin(yaw),dz=-Math.cos(yaw);
       const height=Math.max(0,mine.root.position.y+mine.rig.position.y);
       const speed=Math.hypot(player.dx||0,player.dz||0),grounded=height<.03||height===1;
-      if(grounded&&speed>.6&&!(player.stun>now))gait+=dt*speed*1.42;
+      const sliding=slidePose(player,now);
+      if(grounded&&!sliding&&speed>.6&&!(player.stun>now))gait+=dt*speed*1.42;
       if(Math.floor(gait/Math.PI)!==bob){bob=Math.floor(gait/Math.PI);feel?.step?.(speed)}
       if(wasUp&&grounded){land=t;feel?.land?.()}
-      wasUp=height>.35;
+      wasUp=!grounded&&height>.35;
       const dip=Math.max(0,1-(t-land)/.26)*.13;
       const hurt=player.hit?Math.max(0,1-(now-player.hit)/480):0;
       const quake=g?.slam?Math.max(0,1-(now-g.slam)/520)*Math.max(0,1-Math.hypot(g.x-x,g.z-z)/16):0;
       const thud=g?.mode==='hunt'?Math.pow(Math.abs(Math.cos(g.steps*2.1)),14)*Math.max(0,1-Math.hypot(g.x-x,g.z-z)/11)*.3:0;
       shake=strong?Math.max(hurt*.55,quake,thud,player.landed&&now-player.landed<140?.35:0):0;
       if(first){
-        const sway=grounded?Math.min(1,speed/4.65)*(strong?1:.25):0;
-        crouch+=((player.slide>now-SLIDE&&!wasUp?.72:0)-crouch)*Math.min(1,dt*15);
+        const sway=grounded?(1-sliding)*Math.min(1,speed/4.65)*(strong?1:.25):0;
+        crouch+=((sliding*.72)-crouch)*Math.min(1,dt*15);
         eye.set(x,1.48-crouch+height-dip*(strong?1:.4)+Math.abs(Math.sin(gait))*.04*sway,z);
         aim.set(x+dx,eye.y+Math.tan(view.pitch),z+dz);
         const strafe=((player.dx||0)*Math.cos(yaw)+(player.dz||0)*Math.sin(yaw))/4.65;
-        roll+=((strong?-strafe*.022+.10*hurt:0)-roll)*Math.min(1,dt*9);
+        roll+=((strong?-strafe*.022+.10*hurt+.13*crouch:0)-roll)*Math.min(1,dt*9);
         // Hands
         hands.visible=!view.back&&!out;
-        const kind=player.item||'',weapon=WEAPONS[kind],heavy=player.heavy===player.swing;
+        const kind=inHand(player,now),weapon=WEAPONS[kind],heavy=!!player.swing&&player.heavy===player.swing;
         if(kind!==heldKind){heldKind=kind;draw0.kick(-4.2)}
         hold(right,kind,{bomb:.62,medkit:.62,bubble:.7,hook:.72,rocket:.75,magnet:.8}[kind]||1);
-        if(player.swing!==lastBlow){lastBlow=player.swing;blows++}
-        const busy=weapon?.42:.36,sw=strikeCurve((now-player.swing)/(busy*1000*(heavy?1.2:1)));
-        const lefty=!weapon&&!kind&&!heavy&&blows%2===0;
+        const sw=player.swing?strikeCurve(now-player.swing,heavy):0;
+        const lefty=player.hand===-1;
         const wind=player.charge>now-3000?smooth(0,450,now-player.charge):0;
-        const run=Math.min(1,(player.run||0)/900)*sway,sliding=player.slide>now-SLIDE;
+        const run=Math.min(1,(player.run||0)/900)*sway;
         const s1=Math.sin(gait),s2=Math.abs(Math.cos(gait));
         const lx=swayX.to(Math.max(-.08,Math.min(.08,-turnX*1.5)),dt),ly=swayY.to(Math.max(-.06,Math.min(.06,turnY*1.3)),dt);
         const fall=drop.to(grounded?0:Math.max(-.05,Math.min(.05,-(player.vy||0)*.007)),dt),up=draw0.to(0,dt),lean=tilt.to(-strafe*.10,dt);
@@ -328,9 +413,29 @@ export function world(canvas,layer,read,feel){
         left0.position.set(-.235+.15*l0+lx-s1*.018*sway,y0+.10*Math.max(0,l0)-run*.02*s1-(kind&&!two?.05:0),-.42-.25*l0);
         left0.rotation.set(.16-.14*run*s1-.12*l0,-.20-.16*l0,.16+lean+.55*Math.max(0,l0));
         left0.pose(l0||run>.3?'fist':'open');
-        if(sliding){left0.position.y+=.03;left0.position.x-=.05;left0.rotation.z+=.5;left0.pose('open')}
+        if(sliding){
+          left0.position.y+=.05*sliding;left0.position.x-=.07*sliding;
+          left0.rotation.z+=.95*sliding;left0.pose('open');
+          right.position.z+=.06*sliding;right.rotation.z-=.52*sliding;
+        }
+        const use=usePose(player,now);
+        if(use&&liftItem(player)){
+          right.position.x-=.17*use;right.position.y+=.12*use;right.rotation.z+=.52*use;
+          left0.position.x+=.17*use;left0.position.y+=.11*use;left0.rotation.z-=.62*use;
+        }else if(use){
+          right.position.x-=.14*use;right.position.y+=.12*use;
+          right.rotation.x-=.65*use;right.position.z-=.12*use;
+        }
         if(player.hook){left0.position.y-=.05;right.position.z-=.08}
         gauntlet.material.opacity=wind*.9;
+        for(let i=0;i<trails.length;i++){
+          const m=trails[i];
+          m.visible=strong&&sw>.01&&i===Number(lefty)&&!player.weapon&&!player.crown;
+          if(m.visible){
+            m.material.color.setHex(heavy?0xffcd57:0xe3faff);
+            m.material.opacity=.66*sw;
+          }
+        }
         ownHat.visible=!!player.crown;ownHat.position.set(.0+lx,y0+.015,-.60);ownHat.rotation.set(.35,t*.6,0);
         if(player.crown){right.position.set(.15+lx,y0-.02,-.50);left0.position.set(-.15+lx,y0-.02,-.50);right.rotation.set(.25,.35,-.2);left0.rotation.set(.25,-.35,.2);right.pose('grip');left0.pose('grip')}
       }else{
@@ -461,8 +566,6 @@ export function world(canvas,layer,read,feel){
       if(level.tier===2?frame%2===0:shadowAt.distanceToSquared(focus)>12||frame%240===0){renderer.shadowMap.needsUpdate=true;shadowAt.copy(focus);kit.follow(focus)}
     }
     frame++;
-    // A few frames of stillness make a landed punch feel solid.
-    if(playing&&strong&&player.landed&&now-player.landed>30&&now-player.landed<100)return;
     renderer.render(scene,camera);
     canvas.dataset.calls=renderer.info.render.calls;canvas.dataset.triangles=renderer.info.render.triangles;
   }

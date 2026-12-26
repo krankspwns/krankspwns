@@ -73,8 +73,11 @@ export function hud(settings){
         const q=r.players.find(q=>q.id===p.struck);pop(q&&q.hit>now-400?q.taken:0,q?.hp===0);
       }
       if(own&&fresh(p,'opened'))play.crown();
-      if(own&&fresh(p,'healed'))play.heal();
-      if(own&&fresh(p,'broke'))tell('It broke');
+      if(own&&(fresh(p,'healed')||fresh(p,'healing')))play.heal();
+      if(own&&fresh(p,'used')){
+        const cue={bubble:'Shield · 6s',magnet:'Magnet · 7s',banana:'Trap behind you',medkit:'Health restored'};
+        if(cue[p.usedKind])tell(cue[p.usedKind]);
+      }else if(own&&fresh(p,'broke')&&p.broke!==p.used)tell('It broke');
       if(fresh(p,'launch')||fresh(p,'pound'))play.dash(at);
       if(fresh(p,'hit',700)){
         if(own){
@@ -91,7 +94,7 @@ export function hud(settings){
         if(fresh(p,'koed',900)){play.crown();const foe=r.players.filter(q=>q.by===p.id&&q.ko>0).sort((a,b)=>b.ko-a.ko)[0];announce('Knockout!',foe?.lost?foe.name+' dropped '+foe.lost+' gold':'','gold')}
         if(fresh(p,'up',700))tell('Back up! Safe for a moment.');
         if(fresh(p,'banked',900)){play.bank();buzz([20,30,20]);$('gain').textContent='+'+p.gain;$('gain').classList.remove('in');void $('gain').offsetWidth;$('gain').classList.add('in')}
-        if(fresh(p,'got',800)){play.item();tell(ITEM[p.item]+' · '+({spear:'Stab from range, or throw it',hammer:'Hits everyone in front of you',bomb:'Aim and throw',hook:'Aim and grapple',medkit:'Tap Heal when you are hurt',rocket:'Launch where you look'}[p.item]||'Tap Use'))}
+        if(fresh(p,'got',800)&&p.item){play.item();tell(ITEM[p.item]+' · '+({spear:'Stab from range, or throw it',hammer:'Hits everyone in front of you',bomb:'Aim and throw',hook:'Aim and grapple',medkit:'Tap Heal when you are hurt',rocket:'Launch where you look'}[p.item]||'Tap Use'))}
         if(fresh(p,'popped',800))tell('Bubble blocked it!');
         if(fresh(p,'aboard',1500)){play.horn();announce('You made it out','+'+p.gain+' gold · Now help or heckle','gold')}
         const boost=p.boost||0;if(boost>(seen.get('boost')||0)+400){seen.set('boost',boost);if(boost>now)play.boost()}
@@ -124,7 +127,7 @@ export function hud(settings){
     const flat=down(me,now)?(now-me.ko)/DOWN:-1;
     $('veil').style.opacity=flat<0?0:Math.min(1,flat*9,(1-flat)*5);
     const hp=flat>=0?0:me.hp??HP;
-    $('health').hidden=me.out;$('health').style.setProperty('--fill',hp/HP*100+'%');$('health').dataset.low=hp<=30?1:0;
+    $('health').classList.toggle('healing',!!me.healing);$('health').hidden=me.out;$('health').style.setProperty('--fill',hp/HP*100+'%');$('health').dataset.low=hp<=30?1:0;
     text('healthText',flat>=0?'Up in '+Math.ceil((1-flat)*DOWN/1000):String(Math.ceil(hp)));
     air(Math.min(1,Math.hypot(me.dx||0,me.dz||0)/14+(kind(r.tricks,gardenAt(me))===1&&gardenAt(me)>=0&&wind(left)?.5:0)));
     // Sack and banking
