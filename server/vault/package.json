@@ -1,0 +1,1 @@
+{"name":"vault-rush-server","private":true,"scripts":{"start":"node index.js"},"dependencies":{"ws":"8.23.4"}}

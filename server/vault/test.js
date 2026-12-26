@@ -1,0 +1,70 @@
+const {once}=require('node:events');
+const assert=require('node:assert/strict');
+const {randomBytes}=require('node:crypto');
+const WebSocket=require('ws');
+const {call}=require('../../tests/helpers');
+const api=require('../../api/vault');
+const {createServer}=require('./index');
+
+async function main(){
+  const secret=randomBytes(32).toString('hex'),origin='https://krankspwns.vercel.app';
+  const server=createServer({secret,origins:[origin]});
+  server.listen(0,'127.0.0.1');
+  await once(server,'listening');
+  const url='http://127.0.0.1:'+server.address().port;
+  process.env.VAULT_SERVER_URL=url;
+  process.env.VAULT_SERVER_SECRET=secret;
+  const clients=[];
+  const post=async body=>{
+    const result=await call(api,body);
+    assert.equal(result.s,200,result.j.error);
+    return result.j;
+  };
+  const socket=async grant=>{
+    const c=new WebSocket(grant.url,{origin});
+    clients.push(c);
+    await once(c,'open');
+    c.send(JSON.stringify({ticket:grant.ticket}));
+    return c;
+  };
+  const read=async c=>JSON.parse((await once(c,'message',{signal:AbortSignal.timeout(5000)}))[0]);
+  try{
+    assert.equal((await fetch(url+'/sync',{method:'POST'})).status,403);
+    const a=await post({action:'create',name:'Sky'});
+    const b=await post({action:'join',code:a.code,name:'Sam'});
+    const seat=p=>({code:a.code,pid:p.meId,tok:p.tok,action:'state'});
+    const {start}=await post({...seat(a),action:'start'});
+    const first=await post(seat(a)),second=await post(seat(b));
+    const one=await socket(first.live),two=await socket(second.live);
+    assert.ok(!JSON.stringify(await read(one)).includes(a.tok));
+    const replay=await socket(first.live);
+    assert.equal((await once(replay,'close'))[0],1008);
+    await new Promise(resolve=>setTimeout(resolve,Math.max(0,start-Date.now())));
+    one.send(JSON.stringify({start,input:{x:0,z:-1,seq:1,op:'jump'}}));
+    let updates=0,snap;
+    do{snap=await read(two);updates++}while(snap.tick<start+400&&updates<20);
+    assert.ok(updates>=3&&snap.players[0].z<1.5&&snap.players[0].y>0);
+    assert.ok(!snap.players[0].tkh&&!snap.acct);
+    one.send(JSON.stringify({start,input:{x:0,z:0,seq:2,op:'exit'}}));
+    two.send(JSON.stringify({start,input:{x:0,z:1,seq:3,op:''}}));
+    do{snap=await read(two)}while(snap.tick<start+900);
+    assert.ok(snap.players[0].out);
+    two.send(JSON.stringify({start,input:{x:0,z:0,seq:4,op:'exit'}}));
+    do{snap=await read(two)}while(!snap.done&&snap.tick<start+1600);
+    assert.ok(snap.done);
+    const final=await post(seat(a));
+    assert.equal(final.phase,'results');
+    assert.ok(final.players.every(p=>p.score===40));
+    await post({...seat(a),action:'reset'});
+    await post({...seat(a),action:'start'});
+    process.env.VAULT_SERVER_SECRET=secret+'wrong';
+    assert.ok(!(await post(seat(a))).live);
+    process.env.VAULT_SERVER_SECRET=secret;
+    assert.ok(!(await post(seat(b))).live);
+    console.log('Two live seats, ticket replay, scores, reset and HTTP failover passed.');
+  }finally{
+    for(const c of clients)c.terminate();
+    server.close();
+  }
+}
+main().catch(e=>{console.error(e);process.exitCode=1});

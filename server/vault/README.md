@@ -1,0 +1,33 @@
+# Vault Rush on OCI Singapore
+
+The static game, lobby, sign-in, invitations, voice signalling, durable checkpoints and final scores stay on Vercel. Only active runs use the Node WebSocket service. It simulates 20 ms steps and sends frames roughly every 60 ms. Each browser gets a one-use 12-second ticket through the existing authenticated API. The VM needs no database, payment or Google credentials.
+
+## Free Tier preflight
+
+1. Use a Free Tier tenancy with Singapore as its **home region**. Check the console's current Always Free allowances, usage and capacity. Trial credit does not establish Always Free eligibility. Do not upgrade, select a paid alternative or continue if there is a charge or uncertainty.
+2. In Compute, choose a fresh Ubuntu 24.04 ARM VM on an **Always Free eligible** VM.Standard.A1.Flex shape. Start with one OCPU and 4 GB RAM if they fit the remaining allowance. Check the boot disk (default size, balanced), IPv4 and transfer allowances too. Skip extra disks, backups and load balancers. Review the cost estimate before creating. Capacity may be unavailable and idle instances may be reclaimed.
+3. Use a public subnet with an internet gateway, a public IPv4 and your SSH public key. Keep the private key local. Allow TCP 22 only from your current IP /32, TCP 80 and 443 from the internet. Check default security lists too. Keep 8080 private. Point a DNS A record for your server hostname to its IP. For testing without a domain, a name like vault-203-0-113-42.sslip.io can resolve the embedded IP via a third party. Substitute the actual address. Confirm DNS and public certificate issuance before use.
+
+## Install
+
+Build the small bundle from the repository root, replacing VM_IP with your VM address. The bundle contains no credentials.
+
+```sh
+git archive -o vault-rush.tar.gz HEAD server/vault lib/vault.js lib/vault-input.js public/vault/map.js public/vault/simulation.js
+scp -i ~/.ssh/oci vault-rush.tar.gz ubuntu@VM_IP:
+ssh -i ~/.ssh/oci ubuntu@VM_IP
+mkdir -p ~/vault && tar -xzf vault-rush.tar.gz -C ~/vault
+cd ~/vault
+sudo bash server/vault/install.sh HOSTNAME
+```
+
+The installer targets a dedicated Ubuntu 24.04 VM. It installs Node 24, Caddy, firewall rules and a restricted systemd service. It generates a root-only shared key. Verify `https://HOSTNAME/health` externally for HTTP 200 and protocol 1. Inspect failures with `sudo journalctl -u vault-rush -u caddy -n 60`.
+
+## Connect and roll back
+
+1. Run `node server/vault/allow-host.js HOSTNAME` in the repository. Review the single exact WSS destination added to vercel.json. Commit and deploy it. Check the hostname again if the VM address changes.
+2. In Vercel project **row-of-reckoning** add production VAULT_SERVER_URL set to https://HOSTNAME and sensitive VAULT_SERVER_SECRET using the matching value from `sudo cat /etc/vault-rush.env` in a private SSH terminal. Do not paste it in chat or source control. Redeploy. For a different frontend origin, update VAULT_ORIGINS in that file (comma-separated exact HTTPS origins) and restart vault-rush.
+3. Start a new room with two browsers. Verify /play returns 101, game frames arrive continuously, movement works in both directions and the results return to the lobby. Check Oracle usage during tests. The 12-room limit is a safety cap, not a tested capacity.
+4. To roll back, remove VAULT_SERVER_URL and redeploy. A failed server sync switches the current match back to HTTP from the last saved checkpoint. Recent moves may be lost. A socket-only disconnect uses HTTP updates and retries the socket. Keep the server running until active matches finish when possible.
+
+Local verification from repository root uses `npm ci && npm ci --prefix server/vault && node server/vault/test.js`. Start manually with VAULT_SERVER_SECRET (random, at least 32 characters), VAULT_ORIGINS and optionally VAULT_PORT (default 8080) using `node server/vault/index.js`. Loopback HTTP is accepted for local tests only.

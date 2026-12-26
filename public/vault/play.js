@@ -1,3 +1,4 @@
+import {transport} from './live.js';
 import {world} from './world.js';
 const $=id=>document.getElementById(id);
 let room,seat,clock=0,preview={id:'preview',name:'',av:'fox'},timer,notice,layout='',busy=false;
@@ -27,6 +28,7 @@ async function api(action,data={},owner=seat){
   return result;
 }
 function stop(){
+  stream.close();
   voice?.leave();clearTimeout(voiceTimer);active=null;
   seat=room=null;save();clearTimeout(timer);layout='';team=false;reset();render();
 }
@@ -36,18 +38,36 @@ function schedule(delay){
 }
 let flight=false,lastInput='',sent=0,revision=0;
 const inputKey=()=>revision+'/'+input.seq;
+const stream=transport(
+  ()=>({key:inputKey(),input:{...input,path,actions}}),
+  update=>{
+    if(room?.phase!=='run'||room.start!==update.start||room.tick>update.tick)return;
+    adopt({...room,...update,offset:clock});
+  },
+  ()=>{lastInput='';wake()}
+);
 async function poll(){
   if(!seat||flight)return;
   if(document.hidden)return schedule(1300);
   const owner=seat,started=Date.now();
   flight=true;
   const move=inputKey();
-  const update=room?.phase==='run'&&!own()?.out&&(move!==lastInput||((input.x||input.z||actions.length)&&started-sent>=300));
+  const update=!stream.active()&&room?.phase==='run'&&!own()?.out&&(move!==lastInput||((input.x||input.z||actions.length)&&started-sent>=300));
   try{
     const snap=await api('state',update?{input:{...input,path,actions},start:room.start}:{});
     if(owner!==seat)return;
     if(update){lastInput=move;sent=started}
-    adopt(snap);
+    const {live,...state}=snap;
+    if(live&&state.phase==='run'&&state.start===room?.start){
+      stream.connect(live,state.start);
+      // A slower HTTP checkpoint must not replace a newer socket frame.
+      if(stream.active()&&state.tick<room.tick){
+        room.version=Math.max(room.version,state.version);
+        room.hostId=state.hostId;
+        return;
+      }
+    }else stream.close();
+    adopt(state);
   }catch(e){
     if(owner===seat){
       if([403,404].includes(e.status))stop();
@@ -55,7 +75,7 @@ async function poll(){
     }
   }finally{
     flight=false;
-    if(seat)schedule(room?.phase==='run'?(move!==inputKey()?0:Math.max(12,165-(Date.now()-started))):1100);
+    if(seat)schedule(stream.active()?2500:room?.phase==='run'?(move!==inputKey()?0:Math.max(12,165-(Date.now()-started))):1100);
   }
 }
 async function action(name,data={}){
@@ -87,8 +107,8 @@ function tone(freq){
 }
 function adopt(s){
   if(room&&s.version<room.version)return;
-  const old=own(),fresh=s.phase!==room?.phase;
-  if(fresh){actions.length=0;reset();input.seq=++seq;input.op='';lastInput=''}
+  const oldHost=room?.hostId,old=own(),fresh=s.phase!==room?.phase;
+  if(fresh){stream.close();actions.length=0;reset();input.seq=++seq;input.op='';lastInput=''}
   const offset=s.offset??s.now-Date.now();
   // Jitter in response time must not wind the render clock back.
   clock=fresh||Math.abs(offset-clock)>2000?offset:clock+Math.max(-2,Math.min(2,offset-clock));
@@ -104,7 +124,7 @@ function adopt(s){
     else if(p.score>old.score){tone(880);tell('Banked +'+(p.score-old.score))}
     else if(p.pick!==old.pick)tone(580);
   }
-  render();
+  if(fresh||s.phase!=='run'||p.out!==old.out||s.hostId!==oldHost)render();
 }
 function entry(name,joinCode){
   const nick=window.Platform?.account()?.nick||$('name')?.value.trim()||'';
@@ -184,7 +204,7 @@ function hud(){
   $('punch').disabled=p.swing>now()-800;
   setText('hint',wait>0?'Ready · '+wait:c?c.ids.length===1?'Waiting for a partner':'Walk together to the bank':shrine>=0?'Trigger the trap at the bridge':near?(alone?'Open the chest for 60 gold':'Two players can lift a chest'):home?'Escape now for +40 or keep raiding':left<=60?'Bridges breaking · Jump the gaps!':p.bag?'Follow the arrow to bank your bag':'Collect gems · Jump red traps');
 }
-function wake(){if(!flight&&seat)schedule(0)}
+function wake(){if(!stream.active()&&!flight&&seat)schedule(0)}
 function move(x,z){
   const len=Math.max(1,Math.hypot(x,z));input.x=x/len;input.z=z/len;
   if(room?.phase==='run'){

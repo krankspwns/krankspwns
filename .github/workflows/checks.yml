@@ -16,6 +16,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      - run: npm ci --prefix server/vault --omit=dev && node server/vault/test.js
       - run: sudo apt-get update && sudo apt-get install -y redis-server
       - run: npm run test:redis
 

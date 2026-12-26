@@ -1,4 +1,6 @@
 const crypto=require('node:crypto');
+const parseInput=require('../lib/vault-input');
+const {syncRun,configured}=require('../lib/vault-live');
 const kv=require('../lib/kv'),P=require('../lib/platform');
 const {need,change,advance}=require('../lib/vault');
 const {createStore,Conflict}=require('../lib/room-store');
@@ -51,28 +53,21 @@ async function run(body,uid){
       const input=body.input;
       let command;
       if(input&&body.start===r.start&&!me.out){
-        const {x,z,seq,op}=input;
-        need([x,z].every(n=>Number.isFinite(n)&&Math.abs(n)<=1)&&Number.isSafeInteger(seq)&&['','jump','grab','exit','punch'].includes(op),400,'Invalid move');
-        command={x,z,seq,op,at:now};
-        if(input.actions!==undefined){
-          need(Array.isArray(input.actions)&&input.actions.length<=16,400,'Invalid actions');
-          let prior=0;
-          command.actions=input.actions.map(a=>{
-            need(a&&Number.isSafeInteger(a.seq)&&a.seq>prior&&Number.isSafeInteger(a.at)&&
-              ['jump','grab','exit','punch'].includes(a.op),400,'Invalid action');
-            prior=a.seq;
-            return {seq:a.seq,op:a.op,at:Math.max(now-1250,Math.min(now,a.at))};
-          });
+        command=parseInput(input,now);
+      }
+      if(r.realtime){
+        const live=await syncRun(r,view(r,me.id),command);
+        if(live){
+          if(r.phase==='results'||r.tick-(r.checkpoint||r.start)>=2000){
+            r.checkpoint=r.tick;
+            await store.save(r);
+          }
+          return {...view(r,me.id),live};
         }
-        if(input.path!==undefined){
-          need(Array.isArray(input.path)&&input.path.length>0&&input.path.length<=48,400,'Invalid path');
-          let prev=0;
-          command.path=input.path.map(m=>{
-            need(m&&Number.isSafeInteger(m.at)&&m.at>=prev&&[m.x,m.z].every(n=>Number.isFinite(n)&&Math.abs(n)<=1),400,'Invalid path');
-            prev=m.at;
-            return {at:Math.max(now-1250,Math.min(now,m.at)),x:m.x,z:m.z};
-          });
-        }
+        // Make a failure sticky for the entire run. No client can opt into
+        // a second authority by picking a different transport.
+        r.realtime=false;
+        await store.save(r);
       }
       // Coalesce simultaneous requests into one authoritative simulation tick.
       // A lone human can send the complete path with each poll. No
@@ -104,6 +99,11 @@ async function run(body,uid){
     }
   }else{
     change(r,me,body,now);
+    if(action==='start'){
+      r.realtime=configured();
+      delete r.checkpoint;
+      delete r.lastMove;
+    }
     await store.save(r);
   }
   return view(r,me.id);
