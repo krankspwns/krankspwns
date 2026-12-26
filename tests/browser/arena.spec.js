@@ -271,11 +271,16 @@ test('animated table on a landscape phone fills the screen with its controls ins
   // "My 4 rows" opens as a bottom-left card tray clear of the top bar and opponent seats
   await arena.locator('.ardock .armybtn').click();
   await expect(arena.locator('.armyrows')).toBeVisible();
-  const { rowsBox, barBox } = await arena.evaluate((table) => ({
-    rowsBox: table.querySelector('.armyrows')?.getBoundingClientRect().toJSON(),
-    barBox: table.querySelector('.arbar')?.getBoundingClientRect().toJSON(),
-  }));
-  expect(rowsBox).toBeTruthy();
+  // A bot's move can redraw the table mid-measurement. Detached boxes read 0, so measure again.
+  let rowsBox, barBox;
+  await expect(async () => {
+    ({ rowsBox, barBox } = await arena.evaluate((table) => ({
+      rowsBox: table.querySelector('.armyrows')?.getBoundingClientRect().toJSON(),
+      barBox: table.querySelector('.arbar')?.getBoundingClientRect().toJSON(),
+    })));
+    expect(rowsBox?.height).toBeGreaterThan(0);
+    expect(barBox?.height).toBeGreaterThan(0);
+  }).toPass({ timeout: 5000 });
   expect(rowsBox.y).toBeGreaterThan(barBox.y + barBox.height + 20);
   expect(rowsBox.x >= box.x && rowsBox.y + rowsBox.height <= box.y + box.height).toBe(true);
   await arena.locator('.armyrows .armr-x').click();
