@@ -54,6 +54,16 @@ async function run(body,uid){
         const {x,z,seq,op}=input;
         need([x,z].every(n=>Number.isFinite(n)&&Math.abs(n)<=1)&&Number.isSafeInteger(seq)&&['','jump','grab','exit','punch'].includes(op),400,'Invalid move');
         command={x,z,seq,op,at:now};
+        if(input.actions!==undefined){
+          need(Array.isArray(input.actions)&&input.actions.length<=16,400,'Invalid actions');
+          let prior=0;
+          command.actions=input.actions.map(a=>{
+            need(a&&Number.isSafeInteger(a.seq)&&a.seq>prior&&Number.isSafeInteger(a.at)&&
+              ['jump','grab','exit','punch'].includes(a.op),400,'Invalid action');
+            prior=a.seq;
+            return {seq:a.seq,op:a.op,at:Math.max(now-1250,Math.min(now,a.at))};
+          });
+        }
         if(input.path!==undefined){
           need(Array.isArray(input.path)&&input.path.length>0&&input.path.length<=48,400,'Invalid path');
           let prev=0;
@@ -68,7 +78,10 @@ async function run(body,uid){
       // A lone human can send the complete path with each poll. No
       // cross-player mailbox or extra Redis round trips are needed.
       const write=command&&!solo?kv.set(key(r,me),command,3):null;
-      if(now-r.tick>=80){
+      // Leave a short input window so a faster peer's poll cannot commit
+      // a slower peer's previous direction right through a turn.
+      const target=solo?now:now-180;
+      if(target-r.tick>=80){
         const others=humans.filter(p=>p!==me||(!command&&!solo));
         const [values]=await Promise.all([kv.getMany(others.map(p=>key(r,p))),write]);
         const inputs=Object.fromEntries(others.map((p,i)=>[p.id,values[i]]));
@@ -77,7 +90,7 @@ async function run(body,uid){
           if(command)r.lastMove={id:me.id,start:r.start,command};
           else if(r.lastMove?.id===me.id&&r.lastMove.start===r.start)inputs[me.id]=r.lastMove.command;
         }
-        advance(r,inputs,now);
+        advance(r,inputs,target);
         try{await store.save(r)}catch(e){
           if(!(e instanceof Conflict))throw e;
           const latest=await store.load(code);
