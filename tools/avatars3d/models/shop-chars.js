@@ -105,8 +105,8 @@ function buildAlien() {
   });
 
   // Iconic big glossy angled almond cosmic eyes + cute tiny smile + rosy cheeks!
-  const eyeL = transformMesh(makeSculptSphere({ rx: 0.092, ry: 0.068, rz: 0.042, segU: 26, segV: 18 }), {
-    pos: [0.116, 0.012, 0.226], rot: [0.04, 0.30, 0.26],
+  const eyeL = transformMesh(makeSculptSphere({ rx: 0.074, ry: 0.083, rz: 0.042, segU: 26, segV: 18 }), {
+    pos: [0.116, 0.012, 0.226], rot: [0.04, 0.30, 0.10],
   });
   const smile = makeTube({
     points: [[-0.046, -0.100, 0.234], [0, -0.116, 0.244], [0.046, -0.100, 0.234]],
@@ -135,7 +135,7 @@ function buildAlien() {
   const beltBuckle = transformMesh(makeSuperEllipsoid({ rx: 0.044, ry: 0.034, rz: 0.024, p: 0.55, segU: 16, segV: 12 }), {
     pos: [0, 0.095, 0.206],
   });
-  const chestPlate = transformMesh(makeSuperEllipsoid({ rx: 0.092, ry: 0.068, rz: 0.034, p: 0.55, segU: 20, segV: 14 }), {
+  const chestPlate = transformMesh(makeSuperEllipsoid({ rx: 0.074, ry: 0.083, rz: 0.034, p: 0.55, segU: 20, segV: 14 }), {
     pos: [0, 0.215, 0.180], rot: [-0.14, 0, 0],
   });
   const chestCore = transformMesh(makeGem({ rx: 0.038, ry: 0.038, rz: 0.022, sides: 6 }), {
@@ -262,10 +262,10 @@ function buildGhost() {
   const eyeL = transformMesh(makeSculptSphere({ rx: 0.048, ry: 0.062, rz: 0.028, segU: 20, segV: 14 }), {
     pos: [0.095, 0.018, 0.242], rot: [0, 0.22, 0],
   });
-  const mouthOuter = transformMesh(makeSculptSphere({ rx: 0.036, ry: 0.046, rz: 0.020, segU: 16, segV: 12 }), {
+  const mouthOuter = transformMesh(makeSculptSphere({ rx: 0.055, ry: 0.036, rz: 0.020, segU: 16, segV: 12 }), {
     pos: [0, -0.078, 0.252],
   });
-  const tongue = transformMesh(makeSculptSphere({ rx: 0.022, ry: 0.016, rz: 0.014, segU: 12, segV: 8 }), {
+  const tongue = transformMesh(makeSculptSphere({ rx: 0.032, ry: 0.015, rz: 0.014, segU: 12, segV: 8 }), {
     pos: [0, -0.098, 0.264],
   });
   const blush = makeBlushPair({ x: 0.158, y: -0.048, z: 0.220, rx: 0.042, ry: 0.024, rz: 0.012, tiltY: 0.52 });
@@ -341,7 +341,7 @@ function buildWizard() {
     pos: [0.068, -0.058, 0.246], rot: [0, 0.28, -0.20],
   });
   const browL = transformMesh(makeSculptSphere({ rx: 0.058, ry: 0.020, rz: 0.024, segU: 14, segV: 10 }), {
-    pos: [0.088, 0.072, 0.228], rot: [0, 0.22, 0.14],
+    pos: [0.096, 0.097, 0.213], rot: [0, 0.22, 0.14],
   });
   const nose = transformMesh(makeSculptSphere({ rx: 0.034, ry: 0.028, rz: 0.032, segU: 16, segV: 12 }), { pos: [0, -0.020, 0.252] });
   const eyes = makeEyePair({ x: 0.088, y: 0.022, z: 0.214, rx: 0.044, ry: 0.048, rz: 0.030, tiltY: 0.20 });
@@ -453,7 +453,7 @@ function buildNinja() {
 
   // Fierce focused ninja brows & eyes!
   const browL = makeTube({ points: [[0.032, 0.032, 0.264], [0.118, 0.056, 0.242]], segL: 8, segR: 8, radiusFn: () => 0.013 });
-  const eyes = makeEyePair({ x: 0.088, y: 0.002, z: 0.242, rx: 0.044, ry: 0.046, rz: 0.028, tiltY: 0.20 });
+  const eyes = makeEyePair({ x: 0.103, y: 0.002, z: 0.242, rx: 0.044, ry: 0.046, rz: 0.028, tiltY: 0.20 });
 
   b.addNode({
     name: 'NinjaHeadMesh', parent: rig.head, translation: [0, 0.230, 0],

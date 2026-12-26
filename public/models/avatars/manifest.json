@@ -502,11 +502,11 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 21724,
+      "triangles": 21356,
       "nodes": 26,
-      "materials": 10,
+      "materials": 11,
       "textures": 3,
-      "bytes": 664976
+      "bytes": 655696
     },
     {
       "id": "robot",
@@ -526,11 +526,11 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 21508,
+      "triangles": 21708,
       "nodes": 21,
-      "materials": 12,
+      "materials": 13,
       "textures": 1,
-      "bytes": 559208
+      "bytes": 563800
     },
     {
       "id": "alien",
@@ -550,11 +550,11 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 20608,
+      "triangles": 20636,
       "nodes": 23,
-      "materials": 14,
+      "materials": 13,
       "textures": 3,
-      "bytes": 579140
+      "bytes": 583484
     },
     {
       "id": "ghost",
@@ -574,11 +574,11 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 6424,
+      "triangles": 6792,
       "nodes": 21,
-      "materials": 8,
+      "materials": 9,
       "textures": 2,
-      "bytes": 223904
+      "bytes": 249928
     },
     {
       "id": "wizard",
@@ -598,11 +598,11 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 17206,
+      "triangles": 18302,
       "nodes": 24,
-      "materials": 11,
+      "materials": 12,
       "textures": 2,
-      "bytes": 499644
+      "bytes": 520280
     },
     {
       "id": "ninja",
@@ -626,7 +626,7 @@
       "nodes": 24,
       "materials": 9,
       "textures": 2,
-      "bytes": 395556
+      "bytes": 395564
     },
     {
       "id": "phoenix",
@@ -646,11 +646,11 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 34160,
-      "nodes": 24,
+      "triangles": 33824,
+      "nodes": 26,
       "materials": 14,
-      "textures": 2,
-      "bytes": 948220
+      "textures": 3,
+      "bytes": 969056
     },
     {
       "id": "shadowphoenix",
@@ -670,11 +670,11 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 30704,
-      "nodes": 24,
-      "materials": 14,
-      "textures": 2,
-      "bytes": 858824
+      "triangles": 30368,
+      "nodes": 26,
+      "materials": 15,
+      "textures": 3,
+      "bytes": 879768
     },
     {
       "id": "moonwolf",
@@ -694,11 +694,11 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 24528,
-      "nodes": 22,
-      "materials": 16,
-      "textures": 1,
-      "bytes": 669252
+      "triangles": 24496,
+      "nodes": 24,
+      "materials": 17,
+      "textures": 2,
+      "bytes": 688700
     },
     {
       "id": "samurai",
@@ -712,9 +712,9 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 41296,
+      "triangles": 42456,
       "nodes": 15,
-      "materials": 13,
+      "materials": 15,
       "textures": 0,
       "animations": [
         "Idle",
@@ -722,7 +722,7 @@
         "Jump",
         "Celebrate"
       ],
-      "bytes": 1043936
+      "bytes": 1041692
     },
     {
       "id": "thundertiger",
@@ -742,11 +742,11 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 22796,
-      "nodes": 22,
-      "materials": 11,
-      "textures": 2,
-      "bytes": 623276
+      "triangles": 22836,
+      "nodes": 24,
+      "materials": 13,
+      "textures": 3,
+      "bytes": 643188
     },
     {
       "id": "goldlion",
@@ -766,11 +766,11 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 32664,
-      "nodes": 22,
-      "materials": 15,
-      "textures": 2,
-      "bytes": 827232
+      "triangles": 32704,
+      "nodes": 24,
+      "materials": 17,
+      "textures": 3,
+      "bytes": 849324
     },
     {
       "id": "reaper",
@@ -790,11 +790,11 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 20300,
+      "triangles": 26500,
       "nodes": 20,
-      "materials": 12,
+      "materials": 13,
       "textures": 2,
-      "bytes": 590392
+      "bytes": 740884
     },
     {
       "id": "chronarch",
@@ -808,9 +808,9 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 12100,
+      "triangles": 12884,
       "nodes": 17,
-      "materials": 6,
+      "materials": 7,
       "textures": 0,
       "animations": [
         "Idle",
@@ -818,7 +818,7 @@
         "Jump",
         "Celebrate"
       ],
-      "bytes": 332792
+      "bytes": 347628
     },
     {
       "id": "oni",
@@ -832,7 +832,7 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 21244,
+      "triangles": 21100,
       "nodes": 17,
       "materials": 7,
       "textures": 0,
@@ -842,7 +842,7 @@
         "Jump",
         "Celebrate"
       ],
-      "bytes": 441860
+      "bytes": 448672
     },
     {
       "id": "lotus",
@@ -856,7 +856,7 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 22184,
+      "triangles": 23992,
       "nodes": 17,
       "materials": 9,
       "textures": 0,
@@ -866,7 +866,7 @@
         "Jump",
         "Celebrate"
       ],
-      "bytes": 487512
+      "bytes": 520652
     },
     {
       "id": "sunfox",
@@ -880,7 +880,7 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 26724,
+      "triangles": 25860,
       "nodes": 19,
       "materials": 20,
       "textures": 0,
@@ -890,7 +890,7 @@
         "Jump",
         "Celebrate"
       ],
-      "bytes": 706696
+      "bytes": 690316
     },
     {
       "id": "seraph",
@@ -910,11 +910,11 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 24260,
-      "nodes": 22,
-      "materials": 14,
-      "textures": 1,
-      "bytes": 674100
+      "triangles": 24300,
+      "nodes": 24,
+      "materials": 16,
+      "textures": 2,
+      "bytes": 697332
     },
     {
       "id": "leviathan",
@@ -934,11 +934,11 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 22708,
+      "triangles": 22356,
       "nodes": 26,
       "materials": 12,
       "textures": 3,
-      "bytes": 718620
+      "bytes": 708716
     },
     {
       "id": "spadeking",

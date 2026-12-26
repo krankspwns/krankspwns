@@ -29,6 +29,12 @@ for (const id of expectedAvatars) {
   for (const socket of [...entry.sockets, 'Head']) {
     assert(json.nodes.some(n => n.name === socket), `Missing ${socket} on ${id}`);
   }
+  if (json.materials.some(m => m.name === 'JewelEye')) {
+    const blink = json.nodes.findIndex(n => n.name === 'Blink');
+    const idle = json.animations.find(a => a.name === 'Idle');
+    assert(blink >= 0 && idle.channels.some(c => c.target.node === blink && c.target.path === 'scale'),
+      `Missing idle blink on ${id}`);
+  }
   const portrait = fs.readFileSync(path.join(AV_DIR, '../../avatars/chibi', id + '.webp'));
   assert.strictEqual(portrait.toString('ascii', 8, 12), 'WEBP', `Invalid portrait for ${id}`);
   assert(portrait.length < 32 * 1024, `Oversized portrait for ${id}`);

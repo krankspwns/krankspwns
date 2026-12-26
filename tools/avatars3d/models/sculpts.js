@@ -176,22 +176,8 @@ module.exports = function sculpts(T) {
     }
     ball(left, orange, 0.385, 0.642, 0, 0.156, 0.263, 0.15, 0.48);
     ball(left, coffee, 0.46, 0.505, 0.114, 0.151, 0.178, 0.155, 0.4);
-    if (!solar) {
-      ball(right, orange, -.385, .642, 0, .156, .263, .15, -.48);
-      ball(right, coffee, -.46, .505, .114, .151, .178, .155, -.4);
-    } else {
-      ball(right, orange, -0.409, 0.735, 0.059, 0.165, 0.282, 0.176, 0.96);
-      const paw = group(right, -0.605, 0.89, 0.29);
-      paw.rotation.z = 0.32;
-      ball(paw, coffee, 0, 0, 0, 0.174, 0.166, 0.138);
-      for (let j of [-1, 0, 1]) {
-        let x = j * 0.106,
-          y = 0.132 - Math.abs(j) * 0.042;
-        ball(paw, coffee, x, y, 0, 0.079, 0.098, 0.099, -j * 0.37);
-        ball(paw, rose, x, y + 0.01, 0.089, 0.035, 0.046, 0.019, -j * 0.37);
-      }
-      ball(paw, rose, 0, -0.025, 0.125, 0.086, 0.068, 0.022);
-    }
+    ball(right, orange, -.385, .642, 0, .156, .263, .15, -.48);
+    ball(right, coffee, -.46, .505, .114, .151, .178, .155, -.4);
     // scarf
     sweep(p, teal, [
       [0.18, 0.855, 0, 0.05],
@@ -480,46 +466,15 @@ module.exports = function sculpts(T) {
     ball(h, 0x0d0b20, 0, -0.068, 0.239, 0.542, 0.435, 0.323);
     for (let s of sides) {
       const q = mirror(h, s);
-      shape(
-        q,
-        0xed4017,
-        [
-          [0.068, -0.138],
-          [0.421, -0.005],
-          [0.366, -0.136, 0.268, -0.193, 0.142, -0.18],
-        ],
-        0.02,
-        0.016,
-        0.571,
-        0.8,
-      );
-      shape(
-        q,
-        ink(0xffec8f),
-        [
-          [0.091, -0.138],
-          [0.409, -0.018],
-          [0.32, -0.178, 0.229, -0.194, 0.132, -0.166],
-        ],
-        0.022,
-        0.006,
-        0.594,
-        0.8,
-      );
-      shape(
-        q,
-        navy,
-        [
-          [0.044, -0.083],
-          [0.483, 0.098],
-          [0.435, 0.028],
-          [0.075, -0.119],
-        ],
-        0.02,
-        0.011,
-        0.587,
-        0.79,
-      );
+      // Lacquered eye sockets under the helmet, with amber irises and a pin of reflected light.
+      const lens = group(q, 0.228, -0.105, 0.535);
+      lens.rotation.y = 0.35;
+      ball(lens, gold, 0, 0, 0, 0.131, 0.117, 0.046, 0.17);
+      ball(lens, 0x180d27, 0, 0, 0.018, 0.123, 0.109, 0.051);
+      ball(lens, ink(0xffec8f), 0, -0.016, 0.057, 0.093, 0.086, 0.028);
+      ball(lens, 0x260e22, 0, 0.011, 0.076, 0.072, 0.069, 0.025);
+      ball(lens, spark, -0.032, 0.043, 0.097, 0.028);
+      line(q, gold, 0.012, [0.07, -0.047, 0.595], [0.208, 0.018, 0.557], [0.42, 0.048, 0.44]);
       shape(
         q,
         blue,
@@ -746,8 +701,7 @@ module.exports = function sculpts(T) {
       accessoryY: warrior ? 0.391 : 0.29,
       handSocketOffset: warrior ? [0.125, -0.1095, 0.177] : [0.06, -0.128, 0.057],
     });
-    rig.friend = id === 'fox';
-    if (id === 'sunfox') builder.nodes[rig.handSocketR].translation = [-0.1325, 0.065, 0.145];
+    rig.friend = !warrior;
     bake(builder, rig, warrior ? samurai() : fox(id === 'sunfox'), 0.5);
     addStandardAnimations(builder, rig, { hasTail: true, tailWagAmp: warrior ? 0.1 : 0.2 });
     return { builder, meta: { id, name, tier: warrior ? 'legendary' : 'free', height: warrior ? 1.30 : 1.21 } };

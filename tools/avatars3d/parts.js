@@ -2,6 +2,7 @@
 // blush, scarves, ornate armor pauldrons) shared across avatar builders.
 'use strict';
 
+const { makeEyeTexture } = require('./textures');
 const { clamp } = require('./math');
 const {
   makeSculptSphere, makeLathe, makeTube, makeTorus, makeCapsule,
@@ -134,6 +135,15 @@ function makeEyePair({ x = 0.108, y = 0.015, z = 0.232, rx = 0.048, ry = 0.054, 
   return mergeMeshes([left, right]);
 }
 
+// Jewel-colored irises keep a dark pupil at small sizes even beside emissive armor.
+function jewelEyes(b, irisHex, irisLightHex, pose) {
+  const texture = b.addTexture(makeEyeTexture({ irisHex, irisLightHex, pupilHex: '#100c21', glow: true }), 'iris');
+  return {
+    mesh: makeEyePair({ x: 0.111, y: 0.023, z: 0.237, rx: 0.049, ry: 0.051, rz: 0.031, ...pose }),
+    material: b.addMaterial({ name: 'JewelEye', baseColorTexture: texture, roughness: 0.21 }),
+  };
+}
+
 // Soft rosy 3D cheek blush discs hugging the cheeks.
 function makeBlushPair({ x = 0.165, y = -0.042, z = 0.205, rx = 0.040, ry = 0.024, rz = 0.012, tiltY = 0.52 } = {}) {
   const l = transformMesh(makeSculptSphere({ rx, ry, rz, segU: 16, segV: 10 }), {
@@ -201,6 +211,6 @@ function makePauldron({ scaleX = 1, width = 0.15, height = 0.12, depth = 0.15 } 
 
 module.exports = {
   makeChibiHead, makeChibiTorso, makeBellyPatch,
-  makeChibiArm, makeChibiLeg, makeEyePair, makePetEyes, makeBlushPair,
+  makeChibiArm, makeChibiLeg, makeEyePair, jewelEyes, makePetEyes, makeBlushPair,
   makeScarf, makeCuteMouth, makePauldron,
 };

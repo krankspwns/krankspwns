@@ -35,8 +35,10 @@ module.exports = ({ T, group, mesh, ball, shape, sweep, line, mirror, tor, star,
     for (const s of sides) {
       const h=mirror(head,s), e=eye(head,s,.258,1.57,.684);
       e.rotation.y=.31;
-      jewel(e,blue,0,0,0,.099,.157);
-      star(e,ice,0,0,.055,.092);
+      ball(e,blue,0,0,-.014,.128,.153,.046);
+      ball(e,0x161038,0,0,.013,.105,.129,.037);
+      star(e,ice,0,0,.055,.084);
+      ball(e,ice,-.052,.077,.048,.022);
       shape(h,gold,[[0,1.82],[.24,2.11,.72,2.18],[.57,1.96,.32,1.94],[0,1.76]],.07,.016,.7,.61);
       jewel(h,honey,.65,1.52,.36,.112,.37);
       jewel(h,blue,.65,1.54,.443,.049,.174);
@@ -87,9 +89,11 @@ module.exports = ({ T, group, mesh, ball, shape, sweep, line, mirror, tor, star,
       }
       const e=eye(head,s,.305,1.654,.644);
       e.rotation.y=.39;
-      ball(e,basalt,0,0,0,.266,.133,.055,.32);
-      ball(e,lava,0,0,.046,.212,.085,.024,.32);
-      ball(e,light,-.021,0,.066,.143,.053,.016,.33);
+      ball(e,basalt,0,0,0,.192,.17,.072,.18);
+      ball(e,lava,0,-.01,.049,.145,.134,.043);
+      ball(e,basalt,0,.024,.076,.115,.108,.035);
+      ball(e,light,-.048,.068,.109,.041);
+      star(e,light,.037,-.073,.096,.037);
       sweep(h,basalt,[[.038,1.739,.69,.033],[.324,1.875,.611,.087],[.643,1.946,.437,.01]]);
       sweep(h,bone,[[.249,1.267,.647,.076],[.328,1.35,.738,.056],[.364,1.493,.75,.002]]);
       jewel(h,bone,.104,1.384,.7,.054,.055);
@@ -138,16 +142,25 @@ module.exports = ({ T, group, mesh, ball, shape, sweep, line, mirror, tor, star,
       const h=mirror(head,s), e=eye(head,s,.262,1.593,.611);
       e.rotation.y=.371;
       ball(e,plum,0,0,0,.132,.164,.061);
-      ball(e,jade,0,-.022,.026,.105,.129,.052);
+      ball(e,jade,0,-.022,.026,.112,.135,.052);
       ball(e,plum,0,.017,.055,.075,.098,.031);
       ball(e,spark,-.041,.068,.088,.037);
-      star(e,mint,.038,-.072,.077,.034);
+      star(e,mint,.038,-.072,.08,.046);
       sweep(e,plum,[[-.109,.067,.028,.018],[.035,.146,.018,.036],[.18,.161,.008,.002]]);
       ball(h,blush,.417,1.433,.477,.076,.037,.026).rotation.y=.64;
       sweep(h,jade,[[.028,2.09,.4,.144],[.379,1.974,.438,.168],[.575,1.71,.284,.118],[.593,1.353,.326,.006]]);
       petal(h,rose,.362,1.828,.194,-1.1,.716,.192);
       petal(h,blush,.248,1.951,.354,-.73,.798,.203);
       petal(h,rose,.185,1.95,.451,-1.26,.622,.14);
+      // A pair of pearl blossoms pinned at the temples.
+      const flower=group(h,.524,1.837,.505);
+      flower.rotation.y=.56;
+      for(let i=0;i<5;i++) {
+        const petalRoot=group(flower);
+        petalRoot.rotation.z=i*2*pi/5;
+        ball(petalRoot,blush,0,.064,0,.044,.067,.027);
+      }
+      ball(flower,honey,0,0,.025,.046);
       tor(h,gold,.614,1.403,.36,.067,.02);
       jewel(h,mint,.614,1.251,.36,.057,.104);
       const wing=limb(p,s,'wing');

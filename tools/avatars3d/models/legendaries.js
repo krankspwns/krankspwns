@@ -10,7 +10,7 @@ const {
 const { paintTexture, makeCoatTexture, mixRgb, fbm } = require('../textures');
 const { GlbBuilder } = require('../glb');
 const { createChibiRig, addStandardAnimations } = require('../rig');
-const { makeChibiHead, makeChibiTorso, makeChibiArm, makeChibiLeg, makePauldron } = require('../parts');
+const { makeChibiHead, makeChibiTorso, makeChibiArm, makeChibiLeg, jewelEyes, makePauldron } = require('../parts');
 
 // Shared Legendary ornate armored torso & limbs builder (obsidian/navy + gleaming gold filigree + chest gem + winged pauldrons)
 function addLegendaryArmorBody(b, rig, {
@@ -129,8 +129,7 @@ function buildShadowPhoenix() {
   const mBeak = b.addMaterial({ name: 'SPxGoldBeak', color: '#e6ae3e', metallic: 0.60, roughness: 0.24 });
   const mObsidian = b.addMaterial({ name: 'SPxObsidian', color: '#181422', metallic: 0.64, roughness: 0.32 });
   const mCape = b.addMaterial({ name: 'SPxCrimsonCape', color: '#781028', roughness: 0.72 });
-  const mEyeRim = b.addMaterial({ name: 'SPxEyeRim', color: '#0c0514', roughness: 0.45 });
-  const mRedEye = b.addMaterial({ name: 'SPxCrimsonEye', color: '#ff2438', emissive: '#ff1228', emissiveIntensity: 1.10, roughness: 0.08 });
+  const mCrimsonGem = b.addMaterial({ name: 'SPxCrimsonGem', color: '#ff2438', emissive: '#ff1228', emissiveIntensity: 1.10, roughness: 0.08 });
 
   const headBase = makeSculptSphere({
     rx: 0.248, ry: 0.238, rz: 0.246, segU: 40, segV: 28,
@@ -140,18 +139,12 @@ function buildShadowPhoenix() {
       return [x, y, z];
     },
   });
-  const browL = makeTube({
-    points: [[0.012, 0.028, 0.252], [0.095, 0.068, 0.244], [0.195, 0.115, 0.165]],
-    segL: 12, segR: 10, radiusFn: (t) => 0.030 * Math.sin(t * Math.PI * 0.82 + 0.22),
-  });
   const beakTop = makeTube({
-    points: [[0, 0.026, 0.215], [0, 0.008, 0.305], [0, -0.044, 0.362], [0, -0.108, 0.344]],
+    points: [[0, -0.009, 0.215], [0, -0.02, 0.289], [0, -0.043, 0.333], [0, -0.076, 0.328]],
     segL: 18, segR: 12,
     radiusFn: (t) => [0.062 * Math.pow(1 - t * 0.90, 0.78), 0.056 * Math.pow(1 - t * 0.88, 0.78)],
   });
   const beakLow = transformMesh(makeSculptSphere({ rx: 0.038, ry: 0.025, rz: 0.052, segU: 16, segV: 12 }), { pos: [0, -0.058, 0.278] });
-  const eyeRimL = transformMesh(makeSculptSphere({ rx: 0.063, ry: 0.046, rz: 0.024, segU: 18, segV: 12 }), { pos: [0.094, 0.016, 0.227], rot: [0.05, 0.28, 0.24] });
-  const eyeL = transformMesh(makeSculptSphere({ rx: 0.049, ry: 0.032, rz: 0.025, segU: 18, segV: 12 }), { pos: [0.095, 0.017, 0.237], rot: [0.05, 0.28, 0.24] });
 
   const darkPlumes = [];
   const hoodSpecs = [
@@ -189,16 +182,15 @@ function buildShadowPhoenix() {
   b.addNode({
     name: 'SPxHeadMesh', parent: rig.head, translation: [0, 0.228, 0],
     mesh: b.addMesh('SPxHead', [
-      { mesh: mergeMeshes([headBase, browL, mirrorX(browL)]), material: mPlumage },
+      { mesh: headBase, material: mPlumage },
       { mesh: mergeMeshes(darkPlumes), material: mDarkFeather },
       { mesh: mergeMeshes([beakTop, beakLow]), material: mBeak },
-      { mesh: mergeMeshes([eyeRimL, mirrorX(eyeRimL)]), material: mEyeRim },
-      { mesh: mergeMeshes([eyeL, mirrorX(eyeL)]), material: mRedEye },
+      jewelEyes(b, '#4c0d68', '#ff4c97'),
       { mesh: mergeMeshes(flames), material: mFlame },
     ]),
   });
 
-  addLegendaryArmorBody(b, rig, { prefix: 'SPx', mBaseArmor: mObsidian, mGold, mGem: mRedEye, mCape });
+  addLegendaryArmorBody(b, rig, { prefix: 'SPx', mBaseArmor: mObsidian, mGold, mGem: mCrimsonGem, mCape });
 
   // Cosmic violet-blue two-tier flame wings!
   for (const side of [1, -1]) {
@@ -263,7 +255,6 @@ function buildMoonWolf(angel = false) {
   const mSapphire = b.addMaterial({ name: 'MoonWolfSapphire', color: angel ? '#fc66ff' : '#14a6ff', emissive: angel ? '#ff26ee' : '#0088ff', emissiveIntensity: 0.95, metallic: 0.18, roughness: 0.10 });
   const mCape = b.addMaterial({ name: 'MoonWolfCape', color: angel ? '#8430cb' : '#213a6b', roughness: 0.72 });
   const mNose = b.addMaterial({ name: 'MoonWolfNose', color: '#171b24', roughness: 0.22 });
-  const mEyeGlow = b.addMaterial({ name: 'MoonWolfEyeGlow', color: angel ? '#ffb5ff' : '#4de4ff', emissive: angel ? '#ef43ff' : '#00b8ff', emissiveIntensity: 1.05, roughness: 0.08 });
 
   const headBase = makeChibiHead({ rx: 0.268, ry: 0.244, rz: 0.265, cheekPuff: 0.044, snoutBulge: 0.055, brow: 0.022 });
   const snout = transformMesh(makeSculptSphere({
@@ -295,20 +286,17 @@ function buildMoonWolf(angel = false) {
     transformMesh(makeBlade({ length: 0.19, width: 0.072, thickness: 0.022, bendZ: -0.04 }), { pos: [0.225, -0.075, -0.05], rot: [-0.12, 0.28, -1.60] }),
   ];
 
-  const browL = makeTube({ points: [[0.025, 0.038, 0.256], [0.105, 0.072, 0.246], [0.185, 0.086, 0.190]], segL: 10, segR: 8, radiusFn: (t) => 0.028 * Math.sin(t * Math.PI * 0.85 + 0.2) });
-  const eyeRimL = transformMesh(makeSculptSphere({ rx: 0.071, ry: 0.051, rz: 0.026, segU: 16, segV: 12 }), { pos: [0.100, 0.018, 0.241], rot: [0.04, 0.26, 0.22] });
-  const eyeL = transformMesh(makeSculptSphere({ rx: 0.051, ry: 0.029, rz: 0.028, segU: 16, segV: 12 }), { pos: [0.101, 0.019, 0.253], rot: [0.04, 0.26, 0.22] });
   const nose = transformMesh(makeSculptSphere({ rx: 0.036, ry: 0.026, rz: 0.026, segU: 18, segV: 12 }), { pos: [0, -0.040, 0.336] });
 
   b.addNode({
     name: 'MoonWolfHeadMesh', parent: rig.head, translation: [0, 0.228, 0],
     mesh: b.addMesh('MoonWolfHead', [
-      { mesh: mergeMeshes([headBase, earOutL, mirrorX(earOutL), browL, mirrorX(browL)]), material: mFur },
+      { mesh: mergeMeshes([headBase, earOutL, mirrorX(earOutL)]), material: mFur },
       { mesh: mergeMeshes([snout, ...ruffParts]), material: mFrostWhite },
       { mesh: mergeMeshes([earInL, mirrorX(earInL)]), material: mGold },
       { mesh: mergeMeshes([...frostTips, ...frostTips.map(mirrorX)]), material: mFrostAura },
-      { mesh: mergeMeshes([eyeRimL, mirrorX(eyeRimL), nose]), material: mNose },
-      { mesh: mergeMeshes([eyeL, mirrorX(eyeL)]), material: mEyeGlow },
+      { mesh: nose, material: mNose },
+      jewelEyes(b, angel ? '#642696' : '#19367e', angel ? '#ff89f9' : '#40edff'),
     ]),
   });
 
@@ -371,16 +359,12 @@ function buildThunderTiger() {
   const mSapphire = b.addMaterial({ name: 'TTigerSapphire', color: '#1488ff', emissive: '#006eff', emissiveIntensity: 0.98, metallic: 0.2, roughness: 0.10 });
   const mCape = b.addMaterial({ name: 'TTigerCape', color: '#1a3670', roughness: 0.74 });
   const mNose = b.addMaterial({ name: 'TTigerNose', color: '#3a1a1c', roughness: 0.28 });
-  const mEyeRim = b.addMaterial({ name: 'TTigerEyeRim', color: '#12121a', roughness: 0.45 });
 
   const headBase = makeChibiHead({ rx: 0.274, ry: 0.246, rz: 0.262, cheekPuff: 0.048, snoutBulge: 0.042, brow: 0.024 });
   const earOutL = transformMesh(makeSculptSphere({ rx: 0.082, ry: 0.082, rz: 0.054, segU: 20, segV: 14 }), { pos: [0.198, 0.195, -0.005] });
   const earInL = transformMesh(makeSculptSphere({ rx: 0.046, ry: 0.046, rz: 0.026, segU: 16, segV: 12 }), { pos: [0.198, 0.194, 0.030] });
   const padL = transformMesh(makeSculptSphere({ rx: 0.068, ry: 0.046, rz: 0.048, segU: 18, segV: 12 }), { pos: [0.042, -0.064, 0.242] });
   const chin = transformMesh(makeSculptSphere({ rx: 0.056, ry: 0.040, rz: 0.042, segU: 16, segV: 10 }), { pos: [0, -0.102, 0.232] });
-  const browL = makeTube({ points: [[0.020, 0.036, 0.256], [0.102, 0.068, 0.246], [0.182, 0.082, 0.195]], segL: 10, segR: 8, radiusFn: (t) => 0.026 * Math.sin(t * Math.PI * 0.85 + 0.2) });
-  const eyeRimL = transformMesh(makeSculptSphere({ rx: 0.071, ry: 0.049, rz: 0.026, segU: 16, segV: 12 }), { pos: [0.098, 0.019, 0.241], rot: [0.04, 0.26, 0.22] });
-  const eyeL = transformMesh(makeSculptSphere({ rx: 0.051, ry: 0.029, rz: 0.028, segU: 16, segV: 12 }), { pos: [0.099, 0.020, 0.253], rot: [0.04, 0.26, 0.22] });
   const nose = transformMesh(makeSculptSphere({ rx: 0.038, ry: 0.026, rz: 0.024, segU: 18, segV: 12 }), { pos: [0, -0.038, 0.285] });
 
   // Crackling sculpted electric-blue lightning bolts framing cheeks & ears (iconic thundertiger.webp!)
@@ -390,11 +374,11 @@ function buildThunderTiger() {
   b.addNode({
     name: 'TTigerHeadMesh', parent: rig.head, translation: [0, 0.228, 0],
     mesh: b.addMesh('TTigerHead', [
-      { mesh: mergeMeshes([headBase, earOutL, mirrorX(earOutL), browL, mirrorX(browL)]), material: mFur },
+      { mesh: mergeMeshes([headBase, earOutL, mirrorX(earOutL)]), material: mFur },
       { mesh: mergeMeshes([earInL, mirrorX(earInL), padL, mirrorX(padL), chin]), material: mWhite },
-      { mesh: mergeMeshes([eyeRimL, mirrorX(eyeRimL)]), material: mEyeRim },
       { mesh: nose, material: mNose },
-      { mesh: mergeMeshes([eyeL, mirrorX(eyeL), bolt1L, bolt2L, mirrorX(bolt1L), mirrorX(bolt2L)]), material: mBolt },
+      jewelEyes(b, '#13296b', '#09f2ff'),
+      { mesh: mergeMeshes([bolt1L, bolt2L, mirrorX(bolt1L), mirrorX(bolt2L)]), material: mBolt },
     ]),
   });
 
@@ -445,7 +429,6 @@ function buildGoldLion() {
   const mCape = b.addMaterial({ name: 'GLionRoyalCape', color: '#9c1424', roughness: 0.74 });
   const mFurTrim = b.addMaterial({ name: 'GLionFurTrim', color: '#f2e8d4', roughness: 0.84 });
   const mNose = b.addMaterial({ name: 'GLionNose', color: '#2b160c', roughness: 0.26 });
-  const mEyeGlow = b.addMaterial({ name: 'GLionEyeGlow', color: '#ffc81c', emissive: '#ff9800', emissiveIntensity: 1.05, roughness: 0.08 });
 
   const headBase = makeChibiHead({ rx: 0.252, ry: 0.238, rz: 0.252, cheekPuff: 0.036, snoutBulge: 0.044, brow: 0.026 });
 
@@ -465,19 +448,16 @@ function buildGoldLion() {
   const earL = transformMesh(makeSculptSphere({ rx: 0.068, ry: 0.068, rz: 0.048, segU: 18, segV: 12 }), { pos: [0.165, 0.195, 0.042] });
   const padL = transformMesh(makeSculptSphere({ rx: 0.066, ry: 0.046, rz: 0.048, segU: 18, segV: 12 }), { pos: [0.040, -0.064, 0.238] });
   const chin = transformMesh(makeSculptSphere({ rx: 0.060, ry: 0.046, rz: 0.044, segU: 16, segV: 10 }), { pos: [0, -0.108, 0.228] });
-  const browL = makeTube({ points: [[0.018, 0.036, 0.252], [0.098, 0.068, 0.242], [0.175, 0.082, 0.190]], segL: 10, segR: 8, radiusFn: (t) => 0.028 * Math.sin(t * Math.PI * 0.85 + 0.2) });
-  const eyeRimL = transformMesh(makeSculptSphere({ rx: 0.061, ry: 0.041, rz: 0.024, segU: 16, segV: 12 }), { pos: [0.094, 0.020, 0.233], rot: [0.04, 0.26, 0.20] });
-  const eyeL = transformMesh(makeSculptSphere({ rx: 0.046, ry: 0.029, rz: 0.026, segU: 16, segV: 12 }), { pos: [0.095, 0.021, 0.243], rot: [0.04, 0.26, 0.20] });
   const nose = transformMesh(makeSculptSphere({ rx: 0.042, ry: 0.028, rz: 0.026, segU: 18, segV: 12 }), { pos: [0, -0.036, 0.282] });
 
   b.addNode({
     name: 'GLionHeadMesh', parent: rig.head, translation: [0, 0.235, 0],
     mesh: b.addMesh('GLionHead', [
-      { mesh: mergeMeshes([headBase, earL, mirrorX(earL), browL, mirrorX(browL)]), material: mFur },
+      { mesh: mergeMeshes([headBase, earL, mirrorX(earL)]), material: mFur },
       { mesh: mergeMeshes(maneLocks), material: mMane },
       { mesh: mergeMeshes([padL, mirrorX(padL), chin]), material: mCream },
-      { mesh: mergeMeshes([eyeRimL, mirrorX(eyeRimL), nose]), material: mNose },
-      { mesh: mergeMeshes([eyeL, mirrorX(eyeL)]), material: mEyeGlow },
+      { mesh: nose, material: mNose },
+      jewelEyes(b, '#8f2c06', '#ffb01c', { x: 0.104, z: 0.225 }),
     ]),
   });
 
