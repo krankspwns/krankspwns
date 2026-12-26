@@ -54,7 +54,7 @@ function buildReaper() {
   const mGold = b.addMaterial({ name: 'ReaperGoldArmor', color: '#e8b546', metallic: 0.88, roughness: 0.21 });
   // Vivid glowing neon-violet phantom eyes (does not clip to white!)
   const mEyeGlow = b.addMaterial({ name: 'ReaperEyeGlow', color: '#d07cff', emissive: '#a83bff', emissiveIntensity: 1.15, roughness: 0.08 });
-  const mEyeCore = b.addMaterial({ name: 'ReaperEyeCore', color: '#210f48', roughness: 0.08 });
+  const mEyeCore = b.addMaterial({ name: 'ReaperEyeCore', color: '#f4d9ff', emissive: '#d694ff', emissiveIntensity: 1.15, roughness: 0.08 });
   const mAmethyst = b.addMaterial({ name: 'ReaperAmethyst', color: '#b448ff', emissive: '#8f24ff', emissiveIntensity: 0.95, metallic: 0.18, roughness: 0.10 });
   const mSoulFlame = b.addMaterial({
     name: 'ReaperSoulFlame',
@@ -110,11 +110,11 @@ function buildReaper() {
   }), { pos: [0, -0.025, 0.065] });
 
   // Vivid purple spectral flame-eyes + bright inner pupil streak + sweeping purple aura wisps!
-  const eyeOuterL = transformMesh(makeSculptSphere({ rx: 0.05, ry: 0.064, rz: 0.022 }), {
-    pos: [0.075, 0.004, 0.236], rot: [0, 0.18, 0.14],
+  const eyeOuterL = transformMesh(makeBlade({ length: 0.105, width: 0.052, thickness: 0.022, bendZ: -0.015 }), {
+    pos: [0.032, 0.002, 0.236], rot: [0.05, 0.18, -1.24],
   });
-  const eyeCoreL = transformMesh(makeSculptSphere({ rx: 0.028, ry: 0.045, rz: 0.016 }), {
-    pos: [0.075, 0.013, 0.252], rot: [0, 0.18, 0.14],
+  const eyeCoreL = transformMesh(makeBlade({ length: 0.068, width: 0.028, thickness: 0.026, bendZ: -0.01 }), {
+    pos: [0.044, 0.008, 0.242], rot: [0.05, 0.18, -1.24],
   });
   const wispL = transformMesh(makeBlade({ length: 0.115, width: 0.034, thickness: 0.016, bendZ: -0.02, curl: 0.02 }), {
     pos: [0.102, 0.032, 0.231], rot: [-0.08, 0.35, -0.92],

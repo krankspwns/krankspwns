@@ -302,6 +302,16 @@ module.exports = function details({ group, mirror, ball, star, line, tor, sweep,
       });
       break;
     case 'alien':
+      // Flight headset, split ion fins and a cyan rim.
+      both((q,b) => {
+        ball(q, 0x33296b, 0.271, 0.005, 0, 0.061, 0.092, 0.092);
+        tor(q, aqua, 0.317, 0.005, 0, 0.058, 0.009).rotation.y = 1.57;
+        ball(q, 0x8050f1, 0.323, 0.005, 0, 0.019, 0.047, 0.047);
+        sweep(q, 0x6255b9, [[0.306,0.03,0,0.025],[0.338,0.103,-0.033,0.034],[0.352,0.186,-0.102,0.002]]);
+        line(q, aqua, 0.007, [0.318,0.052,0.025], [0.347,0.106,0], [0.352,0.174,-0.077]);
+        sweep(b, 0x45339c, [[0.113,0.172,-0.114,0.048],[0.276,0.243,-0.176,0.066],[0.378,0.396,-0.221,0.002]]);
+        line(b, aqua, 0.012, [0.187,0.18,-0.097],[0.305,0.247,-0.123],[0.371,0.382,-0.21]);
+      });
       tor(h, honey, 0, 0.286, 0, 0.213, 0.008, true).rotation.z = 0.21;
       star(h, honey, 0.193, 0.315, 0.069, 0.049);
       star(h, honey, 0, 0.132, 0.224, 0.038);
@@ -314,6 +324,18 @@ module.exports = function details({ group, mirror, ball, star, line, tor, sweep,
       both((_, q) => star(q, honey, 0.254, 0.429, 0.034, 0.037));
       break;
     case 'wizard':
+      both(q => {
+        sweep(q, 0xffc296, [
+          [0.197, -0.028, 0.024, 0.033], [0.253, -0.017, 0.037, 0.076, 0.046],
+          [0.322, 0.022, 0.029, 0.042, 0.031], [0.379, 0.069, 0.004, 0.002],
+        ]);
+        sweep(q, 0xe18471, [
+          [0.236, -0.023, 0.079, 0.017], [0.267, -0.009, 0.08, 0.042, 0.014],
+          [0.343, 0.043, 0.048, 0.001],
+        ]);
+        line(q, gold, 0.006, [0.157, 0.023, 0.247], [0.225, 0.023, 0.154], [0.246, 0.012, 0.079]);
+        tor(q, gold, 0.271, -0.077, 0.062, 0.026, 0.007);
+      });
       both(q => tor(q, gold, 0.091, 0.021, 0.266, 0.069, 0.007).rotation.y = 0.28);
       line(h, gold, 0.007, [-0.024, 0.026, 0.283], [0, 0.036, 0.29], [0.024, 0.026, 0.283]);
       both((_, b) => {
@@ -321,18 +343,43 @@ module.exports = function details({ group, mirror, ball, star, line, tor, sweep,
       });
       star(h, honey, 0, 0.199, 0.26, 0.067);
       break;
-    case 'ninja':
-      both((q) => {
-        line(q, red, 0.012, [0.162, -0.045, 0.226], [0.201, -0.075, 0.207]);
+    case 'ninja': {
+      const midnight = 0x151933, steel = 0x46568a, silk = 0xe51941;
+      // Swept hood seam, plated lower mask and a four-point throwing star.
+      both((q, b, side) => {
+        sweep(q, steel, [[0,0.057,0.28,0.012],[0.114,0.081,0.255,0.024],[0.224,0.118,0.145,0.003]]);
+        line(q, midnight, 0.009, [0,0.061,0.275], [0.107,0.164,0.192], [0.17,0.205,0.036]);
+        sweep(q, midnight, [[0,-0.089,0.225,0.058],[0.121,-0.102,0.19,0.067],[0.254,-0.028,0.107,0.022]]);
+        line(q, steel, 0.009, [0,-0.052,0.288], [0.14,-0.085,0.246], [0.242,-0.017,0.128]);
+        for (let i=0;i<3;i++)
+          line(q, i ? steel : aqua, 0.006, [0.047+i*0.033,-0.092,0.281-i*0.009],
+            [0.065+i*0.033,-0.135,0.253-i*0.01]);
+        // Wrapped sword grips rise above the shoulders.
+        const sword = group(b,0,0.184,-0.196);
+        sword.rotation.z = -0.99;
+        line(sword, midnight, 0.031, [0,-0.42,0], [0,0.56,0]);
+        tor(sword, gold, 0,0.365,0,0.065,0.013,true);
+        for (let j=0;j<5;j++) tor(sword, j===4 ? gold : silk, 0,0.4+j*0.04,0,0.032,0.008,true);
+        const arm=mirror(bind(group(root),side>0?'Arm_L':'Arm_R'),side);
+        for (let j=0;j<2;j++) {
+          ball(arm,steel,0.023,-0.028-j*0.056,0,0.099,0.056,0.113,0.24);
+          tor(arm,midnight,0.022,-0.048-j*0.056,0,0.094,0.012,true);
+        }
+        tor(arm,silk,0.04,-0.168,0,0.07,0.015,true);
+        line(b, steel, 0.014, [0,0.11,0.211], [0.124,0.211,0.153],[0.174,0.291,0.062]);
       });
-      for (let j = 0; j < 2; j++)
-        sweep(h, j ? 0x990e30 : red, [
-          [0.144, 0.108, -0.097, 0.023],
-          [0.34, 0.112 - j * 0.098, -0.168, 0.047, 0.018],
-          [0.489, 0.17 - j * 0.122, -0.205, 0],
-        ]);
-      star(h, honey, 0, 0.104, 0.309, 0.036);
+      star(h,honey,0,0.114,0.261,0.055).rotation.z=0.38;
+      ball(h,midnight,0,0.114,0.278,0.013);
+      tor(body,silk,0,0.311,0,0.205,0.068,true);
+      tor(body,0xb00b36,0,0.268,0,0.208,0.036,true);
+      tor(body,midnight,0,0.082,0,0.202,0.037,true);
+      star(body,gold,0,0.086,0.238,0.053);
+      for(let j=0;j<2;j++) sweep(body,j ? 0xac1238 : silk,[
+        [0.108,0.312,-0.089,0.042],[0.322,0.354,-0.125,0.075,0.031],
+        [0.493,0.307+j*0.103,-0.104,0.06,0.022],[0.69-j*0.082,0.392+j*0.159,-0.134,0.002],
+      ]);
       break;
+    }
     case 'phoenix':
       both(q => star(q, 0xffcc56, 0.15, -0.056, 0.216, 0.028));
       both((q, b, s) => {
@@ -461,7 +508,6 @@ module.exports = function details({ group, mirror, ball, star, line, tor, sweep,
       star(h, honey, 0, 0.15, 0.212, 0.057);
       break;
     case 'reaper':
-      both(q => star(q, ink(0xffffff), 0.068, 0.036, 0.272, 0.014));
       star(h, gold, 0, 0.252, 0.28, 0.069);
       star(h, ink(0xc279ff), 0, 0.252, 0.299, 0.041);
       both((q, b) => {
