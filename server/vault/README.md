@@ -38,13 +38,21 @@ The installer targets a dedicated Ubuntu 24.04 VM. It installs Node 24, Caddy, f
 
 Local verification from repository root uses `npm ci && npm ci --prefix server/vault && node server/vault/test.js`. Start manually with VAULT_SERVER_SECRET (random, at least 32 characters), VAULT_ORIGINS and optionally VAULT_PORT (default 8080) using `node server/vault/index.js`. Loopback HTTP is accepted for local tests only.
 
+## Background retries from a phone
+
+Upload [bg.py](https://krankspwns.vercel.app/bg.py) to the same Singapore Cloud Shell home. If a foreground retry is already waiting, stop it with Ctrl+C during its countdown. Avoid interrupting an in-flight launch. Run `python3 bg.py YOUR_CLOUD_ACCOUNT_NAME bg`. Confirm only after checking the Always Free coverage described below. Wait for **Background started** before closing Safari. All interactive prompts happen before detaching.
+
+- `python3 bg.py status` checks the worker lock and shows recent log lines. The final HTTPS URL appears here after successful installation.
+- `python3 bg.py stop` requests a stop before the next launch. A request already submitted or an installation in progress may finish. This does not terminate any VM.
+- The detached worker runs only while the Oracle Cloud Shell environment and credentials remain active. Closing Safari can disconnect the terminal. Oracle can reclaim or time out the environment independently. If status says the worker has stopped, check the log before rerunning the same start command to resume. Do not share the entire log or any credentials.
+
 ## Automatic capacity retries in Singapore
 
 Download [retry.py](https://krankspwns.vercel.app/retry.py) and upload it into the same Oracle Cloud Shell home. Run `python3 retry.py YOUR_CLOUD_ACCOUNT_NAME auto`. Confirm both shapes and the 50 GB boot disk, public IPv4 and transfer are covered by your Always Free allowance before typing FREE. Account tier and available quota alone do not prove pricing.
 
 Auto mode requests one VM at a time. It starts with A1 (1 OCPU, 4 GB) and alternates with AMD Micro (1 GB). Capacity failures wait 5, 10, 20 and then 30 minutes between attempts. A launch rate limit waits at least 20 minutes. Other failures stop the loop. Once Oracle accepts one launch the installer saves its ID, stops retries and proceeds to provisioning and installation. The program never upgrades the account.
 
-Run a single copy in Cloud Shell. Ctrl+C stops it. The process cannot run while the shell is shut down. Rerun the same command to resume after a session ends. State, the next shape and the retry deadline are saved under `~/.vault-rush-sg`. Do not delete this directory or run an older installer in parallel. If a launch reply is lost the script checks a unique VM tag and refuses another launch if the result is ambiguous. Check Compute → Instances before doing anything else. A VM that already exists can be reinstalled via the REINSTALL prompt without another launch.
+Run a single copy in Cloud Shell. Ctrl+C stops foreground mode. The process cannot run while the shell is shut down. Rerun the same command to resume after a session ends. State, the next shape and the retry deadline are saved under `~/.vault-rush-sg`. Do not delete this directory or run an older installer in parallel. If a launch reply is lost the script checks a unique VM tag and refuses another launch if the result is ambiguous. Check Compute → Instances before doing anything else. A VM that already exists can be reinstalled via the REINSTALL prompt without another launch.
 
 ## Single attempts
 

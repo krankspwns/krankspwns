@@ -14,6 +14,13 @@
   ],
   "headers": [
     {
+      "source": "/bg.py",
+      "headers": [
+        { "key": "Content-Type", "value": "application/octet-stream" },
+        { "key": "Content-Disposition", "value": "attachment; filename=bg.py" }
+      ]
+    },
+    {
       "source": "/retry.py",
       "headers": [
         { "key": "Content-Type", "value": "application/octet-stream" },

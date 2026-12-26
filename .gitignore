@@ -14,3 +14,4 @@ node_modules
 /public/cloud_shell.py
 /public/sg.py
 /public/retry.py
+/public/bg.py

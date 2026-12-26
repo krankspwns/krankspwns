@@ -167,6 +167,53 @@ class Retry(unittest.TestCase):
                     installer.oci('compute instance launch')
                 self.assertIn('--no-retry', run.call_args[0][0])
 
+    def test_background_survives_parent_and_stops(self):
+        # Exercise actual fork, file locks and redirected terminal descriptors.
+        # A future deadline keeps the worker away from any launch request.
+        import subprocess
+        import sys
+        import time
+        env = dict(os.environ, HOME=str(self.root))
+        script = str(Path(installer.__file__).resolve())
+        child = """
+import cloud_shell as c, sys
+import time
+def run(account, mode):
+    worker = c.detach()
+    if worker is None:
+        return
+    c.check_usage = lambda *args: sys.exit('unexpected launch')
+    c.launch(None, {'retry_at':time.time()+30}, [], None, None, {}, mode)
+c.setup = run
+c.main('test', 'bg')
+"""
+        ready = subprocess.check_output([sys.executable, '-B', '-c', child], env=env,
+                                        cwd=Path(script).parent, text=True, timeout=8)
+        self.assertIn('Background started', ready)
+
+        def control(command):
+            return subprocess.check_output([sys.executable, '-B', script, command], text=True, env=env)
+
+        self.assertIn('Background worker running', control('status'))
+        with (self.root / '.vault-rush-sg' / 'setup.lock').open('a') as lock:
+            with self.assertRaises(BlockingIOError):
+                installer.fcntl.flock(lock, installer.fcntl.LOCK_EX | installer.fcntl.LOCK_NB)
+        self.assertIn('Stop requested', control('stop'))
+        for _ in range(32):
+            time.sleep(.2)
+            if 'No background worker running' in control('status'):
+                break
+        result = control('status')
+        self.assertIn('No background worker running', result)
+        self.assertIn('Background retries stopped', result)
+
+    def test_no_detach_before_confirmation(self):
+        with patch.object(installer, 'detach') as detach:
+            with self.assertRaises(SystemExit):
+                self.attempt('bg', '')
+            detach.assert_not_called()
+        self.assertFalse(self.writes)
+
     def test_no_implicit_launch(self):
         with self.assertRaises(SystemExit):
             self.attempt('micro', '')

@@ -6,7 +6,7 @@ const { transformSync } = require('esbuild');
 const vm = require('node:vm');
 const root = path.resolve(__dirname, '..');
 function build() {
-  for (const name of ['cloud_shell.py', 'sg.py', 'retry.py']) {
+  for (const name of ['cloud_shell.py', 'sg.py', 'retry.py', 'bg.py']) {
     fs.copyFileSync(path.join(root, 'server/vault/cloud_shell.py'), path.join(root, 'public', name));
   }
   require('./build-shared-art')(root);

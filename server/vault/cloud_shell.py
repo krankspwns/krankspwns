@@ -181,14 +181,85 @@ def recover(state, resources, scope):
     record_vm(state, resources, matches[0]['id'])
 
 
+def background_control(command):
+    """Check the worker lock instead of trusting a PID left by an old shell."""
+    if not ROOT.exists():
+        print('No background run yet.')
+        return
+    with (ROOT / 'background.lock').open('a') as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            if command == 'stop':
+                (ROOT / 'stop').touch()
+                print('Stop requested. No further retries. Any pending launch or installation may finish.')
+                return
+            print('Background worker running.')
+        else:
+            print('No background worker running. Last log below if available.')
+    log = ROOT / 'background.log'
+    if log.exists():
+        from collections import deque
+        with log.open(errors='replace') as lines:
+            print(''.join(deque(lines, maxlen=10)).rstrip())
+
+
+def detach():
+    """Fork only after all interactive checks. The child inherits setup.lock."""
+    worker = (ROOT / 'background.lock').open('a')
+    fcntl.flock(worker, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    stop = ROOT / 'stop'
+    if stop.exists():
+        stop.unlink()
+    reader, writer = os.pipe()
+    sys.stdout.flush()
+    sys.stderr.flush()
+    if os.fork():
+        os.close(writer)
+        ready = os.read(reader, 1)
+        os.close(reader)
+        worker.close()
+        require(ready == b'1', 'Could not start worker. Check the background log.')
+        print('Background started. You can close Safari. Oracle must keep Cloud Shell running.')
+        print('Check: python3 ' + Path(sys.argv[0]).name + ' status')
+        return None
+    os.close(reader)
+    os.setsid()
+    with open(os.devnull, 'rb') as empty, (ROOT / 'background.log').open('w') as log:
+        os.dup2(empty.fileno(), 0)
+        os.dup2(log.fileno(), 1)
+        os.dup2(log.fileno(), 2)
+    sys.stdout.reconfigure(line_buffering=True)
+    print('Background started at ' + time.strftime('%Y-%m-%d %H:%M UTC', time.gmtime()))
+    os.write(writer, b'1')
+    os.close(writer)
+    return worker
+
+
+def check_stop():
+    require(not (ROOT / 'stop').exists(), 'Background retries stopped. Saved progress retained.')
+
+
 def launch(state, resources, scope, tenant, ad, images, mode):
-    shape = resources.get('next_shape', SHAPE) if mode == 'auto' else next(iter(images))
+    background = mode == 'bg'
+    shape = resources.get('next_shape', SHAPE) if mode in ('auto', 'bg') else next(iter(images))
     while True:
         delay = resources.get('retry_at', 0) - time.time()
         if delay > 0:
-            print('Next attempt: ' + shape + ' in ' + str(int(delay)+1) + ' seconds. Ctrl+C to stop.', flush=True)
-            time.sleep(delay)
+            due = time.strftime('%H:%M:%S UTC', time.gmtime(resources['retry_at']))
+            print('Next attempt: ' + shape + ' at ' + due, flush=True)
+            if background:
+                while delay > 0:
+                    check_stop()
+                    time.sleep(min(5, delay))
+                    delay = resources['retry_at'] - time.time()
+            else:
+                time.sleep(delay)
+        if background:
+            check_stop()
         check_usage(scope, tenant)
+        if background:
+            check_stop()
         config = ['--shape-config', '{"ocpus":1,"memoryInGBs":4}'] if shape == SHAPE else []
         print('Trying ' + shape, flush=True)
         resources['pending'] = secrets.token_hex(16)
@@ -213,7 +284,7 @@ def launch(state, resources, scope, tenant, ad, images, mode):
             resources.update(failures=failures, next_shape=shape, retry_at=time.time()+minutes*60)
             save(state, resources)
             print(str(err) + '. Network saved.', flush=True)
-            if mode != 'auto':
+            if mode not in ('auto', 'bg'):
                 sys.exit('Single attempt complete. Retry later.')
         except (OSError, subprocess.CalledProcessError, ValueError, KeyError):
             recover(state, resources, scope)
@@ -224,7 +295,7 @@ def launch(state, resources, scope, tenant, ad, images, mode):
 
 
 def main(account, mode='a1'):
-    require(mode in ('micro', 'a1', 'auto'), 'Choose micro, a1 or auto.')
+    require(mode in ('micro', 'a1', 'auto', 'bg'), 'Choose micro, a1, auto or bg.')
     os.umask(0o077)
     ROOT.mkdir(mode=0o700, exist_ok=True)
     with (ROOT / 'setup.lock').open('a') as lock:
@@ -274,15 +345,19 @@ def setup(account, mode):
         require(not any(v['display-name'] == NAME and v['lifecycle-state'] != 'TERMINATED'
                         and v['id'] != resources.get('network') for v in vcns),
                 'A Vault Rush network already exists. Stopped to prevent duplicates.')
-        shapes = (SHAPE, MICRO) if mode == 'auto' else (MICRO if mode == 'micro' else SHAPE,)
+        shapes = (SHAPE, MICRO) if mode in ('auto', 'bg') else (MICRO if mode == 'micro' else SHAPE,)
         images = {shape: image_id(scope, shape) for shape in shapes}
         package = bundle()
         print('Plan: one VM, 50 GB boot disk, public IPv4.')
         for shape in shapes:
             print(shape, '(AMD, 1 GB RAM)' if shape == MICRO else '(ARM, 1 OCPU, 4 GB RAM)')
-        if mode == 'auto':
+        if mode in ('auto', 'bg'):
             print('Alternate until one succeeds. Delays: 5, 10, 20, then 30 minutes. Rate limits: at least 20 minutes.')
-            print('Verify BOTH shapes are Always Free. Keep Cloud Shell running. Ctrl+C stops retries.')
+            print('Verify BOTH shapes are Always Free. Keep Cloud Shell running.')
+            if mode == 'bg':
+                print('Wait for Background started before closing Safari. Oracle session limits still apply.')
+            else:
+                print('Ctrl+C stops retries.')
         if 'subnet' in resources:
             print('Reusing saved Vault Rush network and subnet.')
         print('Open HTTPS/HTTP; SSH restricted to this Cloud Shell IP. DNS via sslip.io.')
@@ -305,6 +380,10 @@ def setup(account, mode):
                        '--egress-security-rules', '[{"protocol":"all","destination":"0.0.0.0/0"}]')
         create('subnet', 'network subnet create', '--vcn-id', vcn, '--cidr-block', subnet,
                      '--route-table-id', route, '--security-list-ids', json.dumps([rules]))
+        if mode == 'bg':
+            worker = detach()
+            if worker is None:
+                return
         launch(state, resources, scope, tenant, ads[0]['name'], images, mode)
     else:
         require(KEY.exists(), 'Original Cloud Shell private key missing. No changes made.')
@@ -328,7 +407,10 @@ def setup(account, mode):
 
 
 if __name__ == '__main__':
-    require(len(sys.argv) in (2, 3), 'Usage: python3 sg.py ACCOUNT [micro|a1|auto]')
+    if len(sys.argv) == 2 and sys.argv[1] in ('status', 'stop'):
+        background_control(sys.argv[1])
+        sys.exit(0)
+    require(len(sys.argv) in (2, 3), 'Usage: python3 bg.py ACCOUNT [micro|a1|auto|bg]')
     try:
         main(*sys.argv[1:])
     except KeyboardInterrupt:
