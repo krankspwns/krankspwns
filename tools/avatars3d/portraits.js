@@ -70,7 +70,7 @@ async function main() {
         const grad = ctx.createRadialGradient(113, 72, 4, 130, 128, 177);
         const colors =
           tier === 'exclusive' ? ['#ffb142','#671335'] :
-          tier === 'immortal' ? ({ chronarch:['#619bff','#17063f'], oni:['#ffb521','#781535'], lotus:['#85ffcf','#2b3762'], sunfox: ['#ef893e','#641d41'], seraph: ['#e192ff','#422382'], leviathan: ['#40edda','#092a57'] })[id] :
+          tier === 'immortal' ? ({ chronarch:['#619bff','#17063f'], oni:['#48dfff','#252068'], lotus:['#85ffcf','#2b3762'], sunfox: ['#ef893e','#641d41'], seraph: ['#e192ff','#422382'], leviathan: ['#40edda','#092a57'] })[id] :
           tier === 'legendary'
             ? ['#a867ba', '#32235d']
             : tier === 'shop'

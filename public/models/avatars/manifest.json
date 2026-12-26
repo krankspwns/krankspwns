@@ -622,11 +622,11 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 19816,
+      "triangles": 20096,
       "nodes": 23,
       "materials": 12,
       "textures": 1,
-      "bytes": 484552
+      "bytes": 491616
     },
     {
       "id": "phoenix",
@@ -712,7 +712,7 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 41296,
+      "triangles": 41656,
       "nodes": 15,
       "materials": 13,
       "textures": 0,
@@ -722,7 +722,7 @@
         "Jump",
         "Celebrate"
       ],
-      "bytes": 1043936
+      "bytes": 1025448
     },
     {
       "id": "thundertiger",
@@ -832,9 +832,9 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 21500,
+      "triangles": 30624,
       "nodes": 17,
-      "materials": 14,
+      "materials": 13,
       "textures": 0,
       "animations": [
         "Idle",
@@ -842,7 +842,7 @@
         "Jump",
         "Celebrate"
       ],
-      "bytes": 451528
+      "bytes": 620220
     },
     {
       "id": "lotus",

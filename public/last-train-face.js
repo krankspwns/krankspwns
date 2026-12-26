@@ -25,7 +25,7 @@ const lips = {
   moonwolf: [133, 308],
   mouse: [133, 0],
   ninja: [138, 0],
-  oni: [106, 0],
+  oni: [111, 337],
   owl: [155, 0],
   panda: [133, 0],
   penguin: [155, 0],
