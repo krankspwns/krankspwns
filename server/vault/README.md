@@ -8,7 +8,13 @@ The static game, lobby, sign-in, invitations, voice signalling, durable checkpoi
 2. In Compute, choose a fresh Ubuntu 24.04 ARM VM on an **Always Free eligible** VM.Standard.A1.Flex shape. Start with one OCPU and 4 GB RAM if they fit the remaining allowance. Check the boot disk (default size, balanced), IPv4 and transfer allowances too. Skip extra disks, backups and load balancers. Review the cost estimate before creating. Capacity may be unavailable and idle instances may be reclaimed.
 3. Use a public subnet with an internet gateway, a public IPv4 and your SSH public key. Keep the private key local. Allow TCP 22 only from your current IP /32, TCP 80 and 443 from the internet. Check default security lists too. Keep 8080 private. Point a DNS A record for your server hostname to its IP. For testing without a domain, a name like vault-203-0-113-42.sslip.io can resolve the embedded IP via a third party. Substitute the actual address. Confirm DNS and public certificate issuance before use.
 
-## Install
+## Cloud Shell option for a new, empty tenancy
+
+Open Oracle Cloud Shell with public network access in Singapore. Run `python3 server/vault/cloud_shell.py YOUR_CLOUD_ACCOUNT_NAME` from a checkout, or download the script from a reviewed commit. It checks the tenancy, region and existing compute/storage, fetches SHA-256 pinned server files and proposes the resources before writing to OCI. Only type FREE after independently verifying Always Free coverage. It cannot determine billing eligibility or guarantee capacity. The script uses checkip.amazonaws.com to restrict SSH to the shell's source IPv4, and sslip.io for the public hostname.
+
+The script creates a VCN, gateway, route table, firewall rules, subnet and a single A1 VM. Keys and tracked resource IDs remain under `~/.vault-rush-sg` in Cloud Shell. Re-run from the same shell to resume on failure. A changed Cloud Shell egress IP may require updating the SSH /32. If provisioning fails, check for partial resources before retrying. If abandoning the setup, review the vault-rush-sg resources in Oracle and remove unused ones, including any boot volume. After a successful HTTPS check, proceed directly to Connect and roll back below. Keep secrets out of chat.
+
+## Manual install
 
 Build the small bundle from the repository root, replacing VM_IP with your VM address. The bundle contains no credentials.
 
