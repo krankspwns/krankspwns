@@ -28,7 +28,7 @@ article>button{width:100%;font-size:15px;min-height:44px}
 .row button{padding:0 9px}
 #roomCode{letter-spacing:.19em;color:#ffe099;font-size:19px}
 #code{letter-spacing:.13em;text-transform:uppercase}
-#controls{position:absolute;inset:0;pointer-events:none}
+#controls{position:absolute;inset:calc(60px + var(--screen-top)) 0 0;pointer-events:none}
 #stick,#moves,#compass,#hint,output{position:absolute}
 #stick,#moves{pointer-events:auto;bottom:var(--b);touch-action:none}
 #stick{left:var(--l);width:clamp(92px,26vh,152px);aspect-ratio:1;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle,#150e396b 50%,#221342ab 52%);border:2px solid #fff7}
@@ -39,8 +39,8 @@ article>button{width:100%;font-size:15px;min-height:44px}
 #exit{grid-column:1;grid-row:1}
 #jump{grid-column:1;grid-row:2}
 #punch{grid-row:2;grid-column:2}
-#radar{position:absolute;top:calc(65px + var(--screen-top));left:var(--l);width:clamp(70px,26vh,134px);background:#100c2bce;border:1px solid #ffdd9170;border-radius:16%;box-shadow:0 4px 14px #140f304d}
-#compass{top:calc(65px + var(--screen-top));left:calc(var(--l) + clamp(70px,26vh,134px) + 6px);display:flex;align-items:center;padding:6px 10px;gap:7px;color:#83ffe1;font-size:12px}
+#radar{position:absolute;top:5px;left:var(--l);width:clamp(70px,26vh,134px);background:#100c2bce;border:1px solid #ffdd9170;border-radius:16%;box-shadow:0 4px 14px #140f304d}
+#compass{top:5px;left:calc(var(--l) + clamp(70px,26vh,134px) + 6px);display:flex;align-items:center;padding:6px 10px;gap:7px;color:#83ffe1;font-size:12px}
 #compass i{font-style:normal;font-size:20px}
 #hint,output{padding:8px 15px;left:50%;transform:translateX(-50%);text-align:center;bottom:var(--b);font-size:12px;max-width:42vw}
 output{bottom:auto;top:22%;color:#ffe6a3;pointer-events:none}
@@ -63,3 +63,6 @@ dialog button{width:100%}
   @keyframes server-pulse{to{opacity:.4;transform:scale(.75)}}
 }
 @media(max-height:380px){article:has(.party){gap:5px;padding-block:9px}}
+#look{position:absolute;inset:0;pointer-events:auto;touch-action:none;cursor:grab;-webkit-touch-callout:none}
+#look:active{cursor:grabbing}
+#cameraMode{position:absolute;pointer-events:auto;right:var(--r);top:5px;gap:5px;min-height:38px;padding:0 10px;color:#ffe09b;background:#17112edb;border-color:#ffdc9166;border-radius:14px;font-size:11px}

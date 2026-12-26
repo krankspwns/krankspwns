@@ -7,6 +7,24 @@ const gold=0xffbf55,limestone=0x82739d,dark=0x24204a,blue=0x385690,ice=0x62ffef;
 const glow=c=>new T.MeshBasicMaterial({color:c});
 export function world(canvas,layer,read){
   const scene=new T.Scene(), camera=new T.PerspectiveCamera(42,1,.1,130);
+  // A world-space horizon stays level as the player turns or looks up.
+  const sky=new T.Mesh(new T.SphereGeometry(100,32,16),new T.ShaderMaterial({
+    side:T.BackSide,depthWrite:false,
+    vertexShader:`varying vec3 ray;
+      void main(){ray=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader:`varying vec3 ray;
+      void main(){
+        vec3 d=normalize(ray);
+        vec3 sky=mix(vec3(1.,.61,.38),vec3(.47,.23,.65),smoothstep(-.08,.27,d.y));
+        sky=mix(sky,vec3(.075,.06,.30),smoothstep(.2,.72,d.y));
+        sky=mix(sky,vec3(.19,.13,.46),smoothstep(.06,.68,-d.y));
+        float sun=distance(d,normalize(vec3(.66,.19,-1.)));
+        sky+=vec3(.88,.44,.16)*exp(-sun*6.);
+        sky=mix(sky,vec3(1.,.96,.76),1.-smoothstep(.082,.086,sun));
+        gl_FragColor=vec4(sky,1.);
+      }`
+  }));
+  scene.add(sky,camera);
   const renderer=new T.WebGLRenderer({canvas,antialias:!limited,alpha:true});
   const quality=resolution();
   scene.fog=new T.FogExp2(0x9996e4,.024);
@@ -26,11 +44,15 @@ export function world(canvas,layer,read){
   function mesh(g,c,x,y,z,w,h,d,parent=scene){
     const m=new T.Mesh(g,mat(c));m.scale.set(w,h,d);m.position.set(x,y,z);parent.add(m);return m;
   }
+  // Props have no collision. Hide only pieces crossing the sight line.
+  const props=[],hiddenPose=new T.Matrix4().makeTranslation(0,-200,0);
   function fixed(g,c,x,y,z,w,h,d,yaw=0,roll=0){
     const material=mat(c),key=g.uuid+material.uuid;
     if(!batches.has(key))batches.set(key,{g,material,poses:[]});
     const pose=new T.Object3D();pose.rotation.set(0,yaw,roll);pose.scale.set(w,h,d);pose.position.set(x,y,z);pose.updateMatrix();
-    batches.get(key).poses.push(pose.matrix);
+    const batch=batches.get(key);
+    if(y>.32&&w<1.6&&x*x+z*z<700)props.push({batch,index:batch.poses.length,x,z,radius:Math.max(w,d)*.77+.26,hidden:false});
+    batch.poses.push(pose.matrix);
   }
   const halo=glow(ice),light=glow(0xffe596),magenta=glow(0xff7156);
   function band(x,y,z,r,c,w=.04,parent=scene){
@@ -177,6 +199,7 @@ export function world(canvas,layer,read){
   }
   for(const b of batches.values()){
     const inst=new T.InstancedMesh(b.g,b.material,b.poses.length);
+    b.mesh=inst;
     b.poses.forEach((m,i)=>inst.setMatrixAt(i,m));scene.add(inst);
   }
   function chest(){
@@ -199,7 +222,7 @@ export function world(canvas,layer,read){
   const motes=new T.BufferGeometry(),coords=[];
   for(let i=0;i<650;i++)coords.push(Math.random()*56-28,Math.random()*12-4,Math.random()*56-28);
   motes.setAttribute('position',new T.Float32BufferAttribute(coords,3));
-  const stars=new T.Points(motes,new T.PointsMaterial({color:0xffe2aa,size:.063}));scene.add(stars);
+  const stars=new T.Points(motes,new T.PointsMaterial({color:0xffe2aa,size:1.65,sizeAttenuation:false}));scene.add(stars);
   const shadow=new T.MeshBasicMaterial({color:0x11082d,transparent:true,opacity:.48,depthWrite:false});
   const shadowGeo=new T.CircleGeometry(.55,24);
   function actor(p){
@@ -220,6 +243,14 @@ export function world(canvas,layer,read){
     }).catch(()=>{label.textContent='Model unavailable'});
     return a;
   }
+  // The avatar is hidden at eye level. A short camera-space jab keeps
+  // punch feedback visible without blocking the landing area while running.
+  const fist=new T.Group();camera.add(fist);
+  mesh(rock,blue,0,0,0,.14,.125,.14,fist);
+  mesh(round,gold,0,-.018,.09,.126,.068,.126,fist).rotation.x=Math.PI/2;
+  mesh(rock,dark,0,-.04,.23,.105,.115,.20,fist);
+  for(let k=0;k<4;k++)mesh(rock,gold,(k-1.5)*.059,.042,-.075,.038,.062,.068,fist);
+  mesh(diamond,halo,0,.123,0,.042,.024,.055,fist);
   const aim=new T.Vector3(),eye=new T.Vector3(),v=new T.Vector3();
   const colors=[0x44ffd7,0xff826c,0xffd44c,0x63ccff];
   let last=0,phase;
@@ -240,12 +271,16 @@ export function world(canvas,layer,read){
   function draw(ms){
     requestAnimationFrame(draw);
     if(document.hidden||innerHeight>=innerWidth||ms-last<12)return;
-    const state=read(),{room:r,now,preview}=state;
+    const {room:r,now,preview,view}=read();
     const run=r?.phase==='run', people=r?.players||[preview],left=run?r.end-now:300000;
     const w=canvas.clientWidth,h=canvas.clientHeight,dt=Math.min(.06,(ms-last)/1000),t=ms/1000;last=ms;
     const q=Math.min(1.65,devicePixelRatio,1400/w)*quality(run);
     if(canvas.width!==Math.floor(w*q)||canvas.height!==Math.floor(h*q))renderer.setSize(w*q,h*q,false);
-    camera.aspect=w/h;camera.updateProjectionMatrix();
+    const player=run&&people.find(p=>p.id===r.meId);
+    const playing=run&&!player.out,first=playing&&!view.chase;
+    camera.aspect=w/h;
+    camera.fov=playing?(first?72:59):42;
+    camera.updateProjectionMatrix();
     const seen=new Set();
     for(const [i,p] of people.entries()){
       if(p.departed)continue;
@@ -258,8 +293,8 @@ export function world(canvas,layer,read){
       label.style.setProperty('--tone','#'+color.toString(16).padStart(6,'0'));
       const text=p.name+(run?(p.out?' ✓':p.bag?' · '+p.bag:''):'');
       if(label.textContent!==text)label.textContent=text;
-      root.visible=!(run&&p.out);
-      label.hidden=!r||!root.visible;
+      root.visible=!(run&&p.out)&&!(first&&own);
+      label.hidden=!r||!root.visible||(playing&&own);
       const count=Math.min(4,people.length),lane=Math.floor(i/4);
       const tx=run?p.x:((i%4)-(Math.min(count,people.length-lane*4)-1)/2)*1.69;
       const tz=run?p.z:1.2-lane*1.72;
@@ -295,7 +330,7 @@ export function world(canvas,layer,read){
       a.face+=Math.atan2(Math.sin(dir-a.face),Math.cos(dir-a.face))*(1-Math.exp(-dt*19));
       rig.rotation.set(.22*jab-.67*hit,a.face,.38*hit,'YXZ');
       rig.position.set(Math.sin(a.face)*jab*.4,run?p.y-ground+(p.vy||0)*fraction:0,Math.cos(a.face)*jab*.4);
-      if(a.mixer){
+      if(a.mixer&&root.visible){
         if(a.arm&&a.rest)a.arm.quaternion.copy(a.rest);
         if(a.Walk)a.Walk.weight=moving?1:0;
         if(a.Idle)a.Idle.weight=moving?0:1;
@@ -306,20 +341,52 @@ export function world(canvas,layer,read){
     }
     for(const [id,a] of actors)if(!seen.has(id)){scene.remove(a.root);a.label.remove();actors.delete(id)}
     const mine=actors.get(r?.meId);
-    if(run){
-      const x=mine.root.position.x,z=mine.root.position.z;
-      const zoom=people.find(p=>p.id===r.meId).out?2.4:1.28;
-      aim.set(x,0,z);eye.set(x,11*zoom,z+7.3*zoom);
+    sky.visible=playing;
+    fist.visible=false;
+    if(playing){
+      const {x,z}=mine.root.position;
+      const dx=Math.sin(view.yaw),dz=-Math.cos(view.yaw);
+      const height=Math.max(-.65,mine.root.position.y+mine.rig.position.y);
+      if(first){
+        eye.set(x,1.48+height,z);
+        aim.set(x+dx,eye.y+Math.tan(view.pitch),z+dz);
+        const punch=(now-player.swing)/350;
+        if(punch>=0&&punch<1){
+          const reach=Math.sin(Math.PI*Math.sqrt(punch));
+          fist.visible=true;
+          fist.position.set(.39-.26*reach,-.46+.36*reach,-.35-.32*reach);
+          fist.rotation.set(-.3,.36,-.5*reach);
+        }
+      }else{
+        const pitch=Math.min(-.07,view.pitch-.17);
+        const back=4.6*Math.cos(pitch);
+        eye.set(x-dx*back,1.36+height*.63-4.6*Math.sin(pitch),z-dz*back);
+        aim.set(x,1.36+height*.63,z);
+      }
+      sky.position.copy(eye);
+    }else if(run){
+      aim.set(0,0,0);eye.set(0,52,30);
     }else{
       const dist=(people.length>4?11:people.length>2?10:6)*Math.max(1,1.92/camera.aspect);
       aim.set(-dist*.168*camera.aspect,1,0);eye.set(-dist*.168*camera.aspect,people.length>4?6.7:2.75,dist+1.3);
+    }
+    const vx=aim.x-eye.x,vz=aim.z-eye.z;
+    for(const prop of props){
+      const dx=prop.x-eye.x,dz=prop.z-eye.z;
+      const ratio=first?0:Math.max(0,Math.min(1,(dx*vx+dz*vz)/(vx*vx+vz*vz)));
+      const hide=playing&&(dx-vx*ratio)**2+(dz-vz*ratio)**2<prop.radius**2;
+      if(hide===prop.hidden)continue;
+      prop.hidden=hide;
+      const {batch,index}=prop;
+      batch.mesh.setMatrixAt(index,hide?hiddenPose:batch.poses[index]);
+      batch.mesh.instanceMatrix.needsUpdate=true;
     }
     camera.position.copy(eye);camera.lookAt(aim);camera.updateMatrixWorld();
     for(const a of actors.values()){
       if(a.label.hidden)continue;
       const at=a.pos.copy(a.root.position);at.y+=2.24+a.rig.position.y;at.project(camera);
       a.label.style.transform='translate(-50%,-100%) translate('+Math.round((at.x+1)*w/2)+'px,'+Math.round((1-at.y)*h/2)+'px)';
-      a.label.style.visibility=at.z>1?'hidden':'';
+      a.label.style.visibility=at.z>1||at.z< -1||a.root.position.distanceToSquared(eye)>625?'hidden':'';
     }
     for(const {m,i} of planks){
       const age=gap(i,left)?(60000-i*12000-left)/1000:0;
@@ -328,16 +395,18 @@ export function world(canvas,layer,read){
     }
     traps.forEach((m,i)=>{m.visible=!!run;const red=trap(i,left)||r?.flare?.[i]>now-2200;
       m.material=red?magenta:light;m.position.y=red?.21:.03;});
+    beacon.visible=!first||Math.hypot(eye.x,eye.z)>1.65;
     core.visible=!!run;core.rotation.y=t;beacon.position.y=2.25+.16*Math.sin(t*3);
     stars.rotation.y=t*.028;
     const loot=run?r.loot:people.length===1?[
       {x:-1.45,z:1.3,value:21},{x:1.42,z:1.5,value:65},{x:-1.04,z:1.65,value:11},{x:1.17,z:.8,value:25}
     ]:[];
+    crown.rotation.x=playing?-.18:-.78;
     crown.visible=false;
     const active=run?jackpot(r.start,now):-1;
     for(let i=0;i<Math.max(loot.length,gems.length);i++){
       const g=loot[i],m=gems[i] ||= mesh(diamond,ice,0,0,0,1,1,1);
-      m.visible=!!g&&!g.wait&&(!run||Math.abs(g.x-aim.x)<23&&Math.abs(g.z-aim.z)<14);
+      m.visible=!!g&&!g.wait&&(!run||Math.abs(g.x-aim.x)<25&&Math.abs(g.z-aim.z)<25);
       if(m.visible&&g.garden===active){
         crown.visible=true;m.visible=false;
         crown.position.set(g.x,1.1+.12*Math.sin(t*3),g.z);crown.rotation.y=t*1.7;
