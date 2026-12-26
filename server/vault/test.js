@@ -6,9 +6,13 @@ const {call}=require('../../tests/helpers');
 const api=require('../../api/vault');
 const {createServer,listenAddress}=require('./index');
 
-async function main(){
+async function main(signed){
+  const {generateKeyPairSync}=require('node:crypto');
+  const pair=generateKeyPairSync('ed25519');
+  const publicKey=signed&&pair.publicKey.export({type:'spki',format:'der'}).toString('base64');
+  const signingKey=pair.privateKey.export({type:'pkcs8',format:'der'}).toString('base64');
   const secret=randomBytes(32).toString('hex'),origin='https://krankspwns.vercel.app';
-  const server=createServer({secret,origins:[origin]});
+  const server=createServer({publicKey,secret,origins:[origin]});
   assert.deepEqual(listenAddress({PORT:'8888'}),[8080,'127.0.0.1']);
   assert.deepEqual(listenAddress({RENDER:'true',PORT:'10001'}),[10001,'0.0.0.0']);
   server.listen(...listenAddress({RENDER:'true',PORT:'0'}));
@@ -38,6 +42,19 @@ async function main(){
     assert.equal(a.warmup,'https://test-vault.onrender.com/health');
     assert.ok(!JSON.stringify(a).includes(secret));
     process.env.VAULT_SERVER_URL=url;
+    const {checkLive}=require('../../lib/vault-live');
+    if(signed){
+      assert.equal(await checkLive(),false);
+      process.env.VAULT_SIGNING_KEY=signingKey;
+      const original=global.fetch;
+      let captured;
+      try{
+        global.fetch=(url,opts)=>{captured=opts;return original(url,opts)};
+        assert.ok(await checkLive());
+      }finally{global.fetch=original}
+      assert.equal((await fetch(url+'/sync',captured)).status,403);
+    }
+    assert.ok(await checkLive());
     const b=await post({action:'join',code:a.code,name:'Sam'});
     assert.equal(b.warmup,undefined);
     const seat=p=>({code:a.code,pid:p.meId,tok:p.tok,action:'state'});
@@ -65,6 +82,7 @@ async function main(){
     assert.ok(final.players.every(p=>p.score===40));
     await post({...seat(a),action:'reset'});
     await post({...seat(a),action:'start'});
+    if(signed)delete process.env.VAULT_SIGNING_KEY;
     process.env.VAULT_SERVER_SECRET=secret+'wrong';
     assert.ok(!(await post(seat(a))).live);
     process.env.VAULT_SERVER_SECRET=secret;
@@ -75,4 +93,4 @@ async function main(){
     server.close();
   }
 }
-main().catch(e=>{console.error(e);process.exitCode=1});
+main(false).then(()=>main(true)).catch(e=>{console.error(e);process.exitCode=1});

@@ -1,6 +1,6 @@
 const crypto=require('node:crypto');
 const parseInput=require('../lib/vault-input');
-const {syncRun,configured,lobbyHealth}=require('../lib/vault-live');
+const {checkLive,syncRun,configured,lobbyHealth}=require('../lib/vault-live');
 const kv=require('../lib/kv'),P=require('../lib/platform');
 const {need,change,advance}=require('../lib/vault');
 const {createStore,Conflict}=require('../lib/room-store');
@@ -112,6 +112,11 @@ module.exports=async(req,res)=>{
   const received=Date.now();
   res.setHeader('Cache-Control','no-store');
   try{
+    if(req.method==='GET'&&req.query?.health==='1'){
+      res.setHeader('Cache-Control','public, max-age=0, s-maxage=15');
+      const authenticated=await checkLive();
+      return res.status(200).json({authenticated,protocol:1});
+    }
     need(req.method==='POST',405,'Use POST');
     const b=typeof req.body==='string'?JSON.parse(req.body):req.body;
     need(b&&JSON.stringify(b).length<=16000,400,'Invalid request');
