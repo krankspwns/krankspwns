@@ -73,7 +73,7 @@ dialog button{width:100%}
 /* A light grade and lens falloff finish the picture without a full-screen shader pass. */
 #grade,#veil,#threat,#blow{position:absolute;inset:0;pointer-events:none}
 #grade{background:radial-gradient(ellipse at 50% 46%,transparent 58%,#0a14286b 118%),linear-gradient(#ffb96a12,transparent 40%,#1c4a7a1c)}
-#veil{background:radial-gradient(circle at 50% 40%,#fff,#dfeefb 70%);opacity:0}
+#veil{background:radial-gradient(ellipse at 50% 45%,#2a08102e 20%,#2a0810d9 105%);opacity:0}
 #threat{opacity:0;transition:opacity .12s;background:radial-gradient(ellipse 34% 30% at var(--x,50%) 100%,#ff3b2fcc,#ff3b2f55 45%,transparent 75%)}
 #blow{opacity:0;display:grid;place-items:center}
 #blow i{width:min(62vh,300px);aspect-ratio:1;border-radius:50%;border:11px solid transparent;border-top-color:#ff4431;filter:drop-shadow(0 0 9px #ff2a1a)}
@@ -109,3 +109,10 @@ dialog button{width:100%}
 article>.primary:last-child{position:sticky;bottom:0;z-index:2;flex:none}
 @media(max-height:380px){#panel:has(#winner){top:calc(50% + 28px);gap:6px}#winner{font-size:21px;margin:0}#scores p{padding:3px 10px}#awards p{padding:4px 8px}}
 #options select{font:700 14px Inter,system-ui,sans-serif;min-height:38px;padding:0 10px;border-radius:10px;border:1px solid #a9bfe04d;background:#222d45;color:#fff}
+#health{position:absolute;isolation:isolate;left:50%;bottom:calc(var(--b) + 67px);transform:translateX(-50%);width:min(27vw,270px);height:16px;border-radius:99px;background:#131b2ed9;border:1px solid #ffffff52;overflow:hidden}
+#health i{position:absolute;inset:0;width:var(--fill);background:linear-gradient(#8bf07a,#2f9e46);z-index:-1;transition:width .12s}
+#health[data-low="1"] i{background:linear-gradient(#ff8a72,#d92b22)}
+#health b{position:absolute;inset:0;display:grid;place-items:center;font-size:11px;font-weight:800;text-shadow:0 1px 3px #06101f,0 0 2px #06101f;font-variant-numeric:tabular-nums}
+#labels span[data-hp]{padding-bottom:7px}
+#labels span[data-hp]::after{content:"";position:absolute;left:6px;right:6px;bottom:3px;height:4px;border-radius:9px;background:linear-gradient(90deg,var(--bar,#5fdc62) var(--hp),#ffffff38 0)}
+#labels span[data-hp=low]{--bar:#ff5a45}#labels span[data-hp=ko]{opacity:.65}

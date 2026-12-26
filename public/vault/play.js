@@ -167,7 +167,7 @@ function render(){
   layout=sig;
   if(phase!=='lobby')lobbyStatus(null);
   if(!room){
-    $('panel').innerHTML='<small>Sky vaults · 1–12 players</small><h1 class="turn-name"><span>Vault</span> <span>Rush</span></h1><p>Rob the sky city. Get out before it falls.</p>'+
+    $('panel').innerHTML='<small>Sky vaults · 1–12 players</small><h1 class="turn-name"><span>Vault</span> <span>Rush</span></h1><p>Rob the sky city. Knock out your rivals. Get out rich.</p>'+
       (!account?'<input id="name" placeholder="Your name" maxlength="16" aria-label="Your name">':'')+
       '<button class="primary" id="create">Create room</button><div class="row"><input id="code" placeholder="Code" maxlength="4" aria-label="Room code"><button id="join">Join</button></div>';
     $('code').value=code;$('create').onclick=()=>entry('create');$('join').onclick=()=>entry('join',$('code').value.trim());
@@ -229,7 +229,7 @@ function render(){
       if(!pick(best))return;
       const el=document.createElement('p');el.innerHTML='<small></small><b></b>';el.firstChild.textContent=title;el.lastChild.textContent=best.name+' · '+pick(best)+unit;$('awards').append(el);
     };
-    award('Biggest haul',q=>q.st?.best||0,' gold');award('Best shover',q=>q.st?.shoves||0,'');award('Most falls',q=>q.st?.falls||0,'');
+    award('Biggest haul',q=>q.st?.best||0,' gold');award('Most knockouts',q=>q.st?.kos||0,'');award('Most punches landed',q=>q.st?.hits||0,'');
     if(host){const b=document.createElement('button');b.className='primary';b.textContent='Back to lobby';b.onclick=()=>action('reset');$('panel').append(b)}
   }
 }
@@ -260,29 +260,26 @@ function hud(){
     setText('hint',ready?'Send coins to the runner in last place, or a banana to the leader':'Ready again in '+Math.ceil((10000-(at-p.tossed))/1000)+'s');
     return;
   }
-  const home=Math.hypot(p.x,p.z)<2,air=p.y>.35&&!p.hang;
+  const home=Math.hypot(p.x,p.z)<2,air=p.y>.35;
   const shrine=vaultMap.shrines.findIndex(s=>vaultMap.distance(s,p)<1.44&&p.y>=.85);
   const alone=room.players.filter(q=>!q.departed&&!q.out).length===1;
   const c=current.chests.find(c=>c.ids.includes(p.id)),near=current.chests.find(c=>!c.wait&&vaultMap.distance(c,p)<1.85);
-  const friend=current.players.find(q=>q!==p&&q.hang&&vaultMap.distance(p,q)<2.4);
   const loaded=vaultSimulation.haul(p)>0,ship=w&&act===2,berth=ship?vaultMap.docks[w.dock]:null;
   const target=ship?vaultMap.toward(p,berth):vaultMap.bankTarget(p);
   setText('goal',ship?'Airship':'Bank');
   $('compass').lastChild.style.transform='rotate('+(Math.atan2(target.z-p.z,target.x-p.x)-view.yaw)+'rad)';
-  $('grab').hidden=!c&&!near&&shrine<0&&!p.item&&!friend;
-  $('grab').disabled=!friend&&!c&&shrine>=0&&current.flare[shrine]>at-7500;
-  if(friend)label('grab','hand','Pull up');
-  else if(shrine>=0&&!c)label('grab','hand','Trap');
+  $('grab').hidden=!c&&!near&&shrine<0&&!p.item;
+  $('grab').disabled=!c&&shrine>=0&&current.flare[shrine]>at-7500;
+  if(shrine>=0&&!c)label('grab','hand','Trap');
   else if(c||near)label('grab','hand',c?'Drop':alone?'Open':'Lift');
   else if(p.item)label('grab',p.item,'Use');
-  label('jump',air&&!p.dashed?'dash':'jump',p.hang?'Climb':air&&!p.dashed?'Dash':'Jump');
+  label('jump',air&&!p.dashed?'dash':'jump',air&&!p.dashed?'Dash':'Jump');
   label('punch',p.crown?'throw':'punch',p.crown?'Throw':'Punch');
   $('punch').disabled=p.swing>at-800;
   $('punch').classList.toggle('ready',p.charge>at-3000&&at-p.charge>=450&&!p.crown);
   const prize=vaultMap.jackpot(room.start,at),crown=current.loot.find(q=>q.garden===prize&&prize>=0),worn=current.players.find(q=>q.crown&&q!==p);
   const garden=vaultMap.gardenAt(p),trick=garden<0?-1:vaultMap.kind(current.tricks,garden);
   setText('hint',wait>0?'Drag to look around · '+wait:
-    p.hang?'Hanging on! Tap Jump to climb':
     p.pour?'Banking… hold your ground':
     p.stun>at?'':
     c?c.ids.length===1?'Waiting for a partner':'Walk together to the bank':
@@ -290,12 +287,13 @@ function hud(){
     ship?'Follow the arrow to the airship berth':
     g?.mode==='wind'&&vaultMap.distance(g,p)<4?'Jump the slam!':
     g?.mode==='rest'&&vaultMap.distance(g,p)<4?'Hold Punch, then release to smash it':
+    p.hp<=30?'Low health! Keep away for 5 seconds to heal':
     p.crown?'Bank the crown, or throw it to a friend':
     vaultSimulation.haul(p)>=200?'Full sack! Bank now for ×1.5':
     loaded&&home?'Stand still on the vault to bank':
-    shrine>=0?'Trigger the vent at the bridge':
+    shrine>=0?'Fire the vent on the path':
     near?(alone?'Open the chest for 60 gold':'Two players can lift a chest'):
-    trick===3?'Glowing tiles are about to drop':
+    trick===3?'Glowing tiles are about to burn':
     worn?worn.name+' has the crown · Take it!':
     loaded?vaultSimulation.haul(p)<100?'100 in the sack banks ×1.25':'Bank for ×1.25, or push to 200 for ×1.5':
     act===1?'Smash the Guardian three times for +300':

@@ -4,11 +4,10 @@ import {resolution,limited} from '/last-train-resolution.js';
 import {scenery} from './scenery.js';
 import {props} from './props.js';
 
-const {gardens,jackpot,shrines,point,floor,trap,gap,mushrooms,crates,docks,TRICKS}=vaultMap;
-const {haul}=vaultSimulation;
+const {gardens,jackpot,shrines,point,floor,trap,ring,mushrooms,crates,docks,TRICKS}=vaultMap;
+const {haul,down,DOWN,HP}=vaultSimulation;
 const ice=0x62ffef;
 const glow=c=>new T.MeshBasicMaterial({color:c,toneMapped:false});
-export const TUMBLE=vaultSimulation.TUMBLE;
 const phone=matchMedia('(pointer: coarse)').matches;
 // Watch real frame times and settle on the best level this device can hold.
 // The lobby draws the same city, so most devices settle before a run starts.
@@ -64,10 +63,10 @@ export function world(canvas,layer,read,feel){
   for(let i=0;i<4;i++){
     for(let j=0;j<13;j++){
       const pos=point(i,3.48+j*.42);
-      planks.push({set:0,x:pos.x,y:-.1,z:pos.z,size:[.39,.2,3.1],yaw:-i*Math.PI/2,i,loose:j>=4&&j<=8});
+      planks.push({set:0,x:pos.x,y:-.1,z:pos.z,size:[.39,.2,3.1],yaw:-i*Math.PI/2});
       if(j%3===0)for(const k of [-1,1]){
         const p=point(i,3.48+j*.42,k*1.46);
-        planks.push({set:j%6?1:2,x:p.x,y:.16,z:p.z,size:[.13,.5,.13],yaw:0,i,loose:j>=4&&j<=8});
+        planks.push({set:j%6?1:2,x:p.x,y:.16,z:p.z,size:[.13,.5,.13],yaw:0});
       }
     }
     // A hot vent: glows a warning before the flame.
@@ -77,12 +76,14 @@ export function world(canvas,layer,read,feel){
     for(const r of [.45,.8,1.14])band(0,0,0,r,mat,.09,o);
     const flame=make.beam(o,0xff6a2c,1.1,2.4,.8);traps.push({o,mat,flame});
   }
-  const decks=[deck,make.dark,make.gold].map((mat,set)=>{
+  const pose=new T.Object3D();
+  for(const [set,mat] of [deck,make.dark,make.gold].entries()){
     const list=planks.filter(p=>p.set===set),m=new T.InstancedMesh(box,mat,list.length);
     if(!set)kit.register(m,deck,new T.MeshLambertMaterial({map:deck.map}));
-    m.castShadow=!limited;m.receiveShadow=true;m.frustumCulled=false;scene.add(m);return {m,list};
-  }),pose=new T.Object3D();
-  let decked='';
+    m.castShadow=!limited;m.receiveShadow=true;m.frustumCulled=false;scene.add(m);
+    list.forEach((p,k)=>{pose.position.set(p.x,p.y,p.z);pose.rotation.set(0,p.yaw,0);pose.scale.set(...p.size);pose.updateMatrix();m.setMatrixAt(k,pose.matrix)});
+  }
+  const fires=Array.from({length:6},()=>make.beam(scene,0xff6a2c,.95,2.2,.8));
   const jewels=make.gems();
   const crown=make.crown(),royal=make.crown(true),shaft=make.beam(scene,0xffc95c,.55,16,.5);scene.add(crown,royal);
   const spare=[];
@@ -141,7 +142,7 @@ export function world(canvas,layer,read,feel){
   const furs={panda:0xf4f1ea,cat:0xf0a65b,koala:0xa7afbd,fox:0xe9803a,frog:0x6fbf4b,ninja:0x39404f,ghost:0xeef3ff,wizard:0xf0c39c,bear:0xa06a42,rabbit:0xf5e7e2,pig:0xf4a6b0,tiger:0xf09a3c,lion:0xe5a948,goldlion:0xffc34f,penguin:0x3b4658,chicken:0xfff3d8,cow:0xf3ece4,dog:0xc98d57,dragon:0x4fae7a,dino:0x71b95a,elephant:0x9aa6b8,monkey:0xa36d47,mouse:0xb9b2bd,owl:0x9a7250,robot:0xb7c4d0,unicorn:0xfaf0ff,alien:0x86dd73};
   const aim=new T.Vector3(),eye=new T.Vector3(),v=new T.Vector3(),focus=new T.Vector3(),q=new T.Vector3();
   const colors=[0x44ffd7,0xff826c,0xffd44c,0x63ccff];
-  let graphics,last=0,phase,frame=0,bob=0,land=0,wasUp=0,roll=0,shake=0,look=0,gait=0,over=null,fovNow=72;
+  let graphics,last=0,phase,frame=0,bob=0,land=0,wasUp=0,roll=0,shake=0,look=0,gait=0,fovNow=72;
   const sparks=[];
   for(let i=0;i<(limited?36:72);i++){
     const m=mesh(diamond,light,0,0,0,.1,.15,.1);
@@ -174,7 +175,7 @@ export function world(canvas,layer,read,feel){
     const scale=quality(run&&!level.tier),density=Math.min([1.15,1.4,1.75][level.tier],devicePixelRatio,[1000,1250,1560][level.tier]/w)*scale;
     if(canvas.width!==Math.floor(w*density)||canvas.height!==Math.floor(h*density))renderer.setSize(w*density,h*density,false);
     const player=run&&people.find(p=>p.id===r.meId);
-    const playing=run&&!player.out,first=playing&&!view.chase,falling=playing&&vaultSimulation.falling(player,now);
+    const playing=run&&!player.out,first=playing&&!view.chase,out=playing&&down(player,now);
     camera.aspect=w/h;
     const seen=new Set();
     for(const [i,p] of people.entries()){
@@ -188,7 +189,10 @@ export function world(canvas,layer,read,feel){
       label.style.setProperty('--tone','#'+color.toString(16).padStart(6,'0'));
       const text=p.name+(run?(p.out?' ✓':haul(p)?' · '+haul(p):''):'');
       if(label.textContent!==text)label.textContent=text;
-      root.visible=!(run&&(p.out||vaultSimulation.falling(p,now)))&&!((first||falling)&&own);
+      const flat=run&&down(p,now);
+      if(run&&!p.out)label.dataset.hp=flat?'ko':p.hp<=30?'low':'ok';else delete label.dataset.hp;
+      label.style.setProperty('--hp',(p.hp??HP)/HP*100+'%');
+      root.visible=!(run&&p.out)&&!(first&&own);
       label.hidden=!r||!root.visible||(playing&&own);
       const count=Math.min(4,people.length),lane=Math.floor(i/4);
       const tx=run?p.x:((i%4)-(Math.min(count,people.length-lane*4)-1)/2)*1.69;
@@ -203,7 +207,7 @@ export function world(canvas,layer,read,feel){
       // across server corrections, never across a respawn.
       const fraction=run?Math.min(vaultSimulation.STEP,Math.max(0,now-r.tick))/1000:0;
       const x=tx+dx*fraction,z=tz+dz*fraction;
-      if(!a.ready||phase!==r?.phase||p.fall!==a.fall||Math.hypot(root.position.x-x,root.position.z-z)>5){
+      if(!a.ready||phase!==r?.phase||Math.hypot(root.position.x-x,root.position.z-z)>5){
         root.position.set(x,0,z);a.ready=true;
       }else if(run&&own){
         const elapsed=Math.min(.22,Math.max(0,now-a.frameAt)/1000);
@@ -214,8 +218,8 @@ export function world(canvas,layer,read,feel){
       }else {
         root.position.lerp(v.set(x,0,z),1-Math.exp(-dt*14));
       }
-      a.fall=p.fall;a.frameAt=now;
-      const ground=run?Math.max(-.1,floor(p,left,r.tricks)):0;
+      a.frameAt=now;
+      const ground=run?floor(p):0;
       root.position.y=ground;
       const punch=run?p.swing||0:0;
       const jab=Math.max(0,Math.sin(Math.min(1,(now-punch)/390)*Math.PI));
@@ -226,10 +230,12 @@ export function world(canvas,layer,read,feel){
       rig.rotation.set(.22*jab-.67*hit,a.face,.38*hit,'YXZ');
       const slip=run&&p.slip?Math.max(0,1-(now-p.slip)/780):0;
       if(slip)rig.rotation.x=-1.35*Math.sin(slip*Math.PI);
+      // Knocked out: flat on the back, then up again.
+      if(flat){const age=now-p.ko;rig.rotation.set(-1.45*Math.min(1,age/260,(DOWN-age)/340),a.face,0,'YXZ')}
       if(run&&p.charge>now-3000)rig.rotation.y+=.45;
       const load=carry(a.bag,run?p.bag:0);a.bag.position.set(0,.62+load*.5,-.3-load);
       a.hat.visible=run?!!p.crown:r?.phase==='results'&&p.score>0&&p.score===Math.max(...people.map(q=>q.score));a.hat.rotation.y=t;a.pillar.visible=run&&a.hat.visible&&!own;
-      a.bubble.visible=!!(run&&p.shield>now);
+      a.bubble.visible=!!(run&&(p.shield>now||p.safe>now&&!flat&&Math.sin(t*18)>-.2));
       a.rope.visible=!!(run&&p.hook&&root.visible);
       if(a.rope.visible){q.set(p.hook.x,.2,p.hook.z);v.copy(root.position);v.y+=1.2+p.y;a.rope.position.copy(v).lerp(q,.5);a.rope.scale.y=v.distanceTo(q);a.rope.quaternion.setFromUnitVectors(camera.up,q.sub(v).normalize())}
       rig.position.set(Math.sin(a.face)*jab*.4,run?p.y-ground+(p.vy||0)*fraction:0,Math.cos(a.face)*jab*.4);
@@ -251,7 +257,7 @@ export function world(canvas,layer,read,feel){
     if(playing){
       const {x,z}=mine.root.position;
       const yaw=view.yaw+(view.back?Math.PI:0),dx=Math.sin(yaw),dz=-Math.cos(yaw);
-      const height=Math.max(-.95,mine.root.position.y+mine.rig.position.y);
+      const height=Math.max(0,mine.root.position.y+mine.rig.position.y);
       const speed=Math.hypot(player.dx||0,player.dz||0),grounded=height<.03||height===1;
       if(grounded&&speed>.6&&!(player.stun>now))gait+=dt*speed*1.42;
       if(Math.floor(gait/Math.PI)!==bob){bob=Math.floor(gait/Math.PI);feel?.step?.(speed)}
@@ -262,25 +268,14 @@ export function world(canvas,layer,read,feel){
       const quake=g?.slam?Math.max(0,1-(now-g.slam)/520)*Math.max(0,1-Math.hypot(g.x-x,g.z-z)/16):0;
       const thud=g?.mode==='hunt'?Math.pow(Math.abs(Math.cos(g.steps*2.1)),14)*Math.max(0,1-Math.hypot(g.x-x,g.z-z)/11)*.3:0;
       shake=strong?Math.max(hurt*.55,quake,thud,player.landed&&now-player.landed<140?.35:0):0;
-      if(!falling)over={x,z};
-      if(falling){
-        // Spin out through the clouds, then ride a bird back to the bank.
-        const age=(now-player.fall)/1000,from=view.edge||over||{x,z};
-        if(age<.95||!strong){
-          eye.set(from.x,1-age*age*17,from.z);
-          aim.set(from.x+dx,eye.y-.5-age*.7,from.z+dz);roll=strong?age*2.3:0;
-        }else{
-          const k=Math.min(1,(age-.95)/.55),e=1-(1-k)*(1-k);
-          eye.set(-dx*7*(1-e),1.48+9*(1-e),-dz*7*(1-e));aim.set(dx*2,eye.y-1.6*(1-e),dz*2);roll=.12*Math.sin(age*9)*(1-e);
-        }
-      }else if(first){
+      if(first){
         const sway=grounded?Math.min(1,speed/4.65)*(strong?1:.25):0;
         eye.set(x,1.48+height-dip*(strong?1:.4)+Math.abs(Math.sin(gait))*.055*sway,z);
         aim.set(x+dx,eye.y+Math.tan(view.pitch),z+dz);
         const strafe=((player.dx||0)*Math.cos(yaw)+(player.dz||0)*Math.sin(yaw))/4.65;
         roll+=((strong?-strafe*.022+.10*hurt:0)-roll)*Math.min(1,dt*9);
         // Hands
-        hands.visible=!view.back;
+        hands.visible=!view.back&&!out;
         const swing=(now-player.swing)/340,punch=swing>=0&&swing<1?Math.sin(Math.PI*Math.sqrt(swing)):0;
         const wind=player.charge>now-3000?Math.min(1,(now-player.charge)/450):0;
         const air=wasUp?.05:0,s1=Math.sin(gait)*.022*sway,s2=Math.abs(Math.cos(gait))*.02*sway;
@@ -301,6 +296,11 @@ export function world(canvas,layer,read,feel){
         const back=4.6*Math.cos(pitch);
         eye.set(x-dx*back,1.36+height*.63-4.6*Math.sin(pitch),z-dz*back);
         aim.set(x,1.36+height*.63,z);roll=0;
+      }
+      if(out&&first){
+        // Drop to the ground, look up at the sky, then get back up.
+        const age=now-player.ko,k=Math.min(1,age/330,(DOWN-age)/420),e=k*k*(3-2*k);
+        eye.y+=(.42-eye.y)*e;aim.set(x+dx,eye.y+Math.tan(view.pitch)*(1-e)+.42*e,z+dz);roll=(strong?.95:.25)*e;
       }
       if(shake){
         eye.x+=Math.sin(t*71)*.055*shake;eye.y+=Math.sin(t*83)*.06*shake;aim.y+=Math.sin(t*67)*.02*shake;
@@ -323,22 +323,13 @@ export function world(canvas,layer,read,feel){
       if(a.label.hidden)continue;
       const at=a.pos.copy(a.root.position);at.y+=2.24+a.rig.position.y+(a.hat.visible?.45:0);at.project(camera);
       a.label.style.transform='translate(-50%,-100%) translate('+Math.round((at.x+1)*w/2)+'px,'+Math.round((1-at.y)*h/2)+'px)';
-      a.label.style.visibility=falling||at.z>1||at.z< -1||a.root.position.distanceToSquared(eye)>625?'hidden':'';
+      a.label.style.visibility=at.z>1||at.z< -1||a.root.position.distanceToSquared(eye)>625?'hidden':'';
     }
-    const breaking=run&&left<62000&&left>21000?left:run&&left<=21000?'gone':'whole';
-    if(breaking!==decked){
-      decked=breaking;
-      for(const {m,list} of decks){
-        list.forEach((p,k)=>{
-          const age=p.loose&&gap(p.i,left)?(60000-p.i*12000-left)/1000:0;
-          // A second of shivering warns before each bridge breaks.
-          const warn=run&&p.loose&&age===0&&left<61500-p.i*12000;
-          pose.position.set(p.x,p.y-6*age*age+(warn?.03*Math.sin(t*50+k):0),p.z);
-          pose.rotation.set(0,p.yaw,age*2.1);pose.scale.set(...(age<1.3?p.size:[0,0,0]));pose.updateMatrix();m.setMatrixAt(k,pose.matrix);
-        });
-        m.instanceMatrix.needsUpdate=true;
-      }
-    }
+    const embers=run?r.tricks?.indexOf(3):-1;
+    fires.forEach((o,k)=>{
+      o.visible=embers>=0&&vaultMap.tile(k,left)===2;if(!o.visible)return;
+      const at=ring(embers,k);o.scale.y=1.7+.4*Math.sin(t*21+k*2);o.position.set(at.x,o.scale.y/2,at.z);
+    });
     traps.forEach(({mat,flame},i)=>{
       const set=r?.flare?.[i]>now-2200,on=run&&(trap(i,left)||set),soon=run&&trap(i,left-600);
       mat.color.setHex(on?0xff4a24:soon?0xffa53b:0x5a4334);
@@ -366,7 +357,7 @@ export function world(canvas,layer,read,feel){
       if(g.wait||run&&(Math.abs(g.x-focus.x)>27||Math.abs(g.z-focus.z)>27))continue;
       if(g.crown||g.garden!==undefined&&g.garden===active){prize(g.x,1.15+.1*Math.sin(t*2.4),g.z,g.royal);continue}
       const tier=g.value>=40?2:g.value>=20?1:0;
-      let gy=.62+Math.max(0,floor(g,left,r?.tricks))+.1*Math.sin(t*3+i);
+      let gy=.62+Math.max(0,floor(g))+.1*Math.sin(t*3+i);
       if(g.hold>now){const k=(g.hold-now)/450;gy+=Math.sin(Math.min(1,k)*Math.PI)*1.2}
       jewels.put(g.x,gy,g.z,tier,t*1.8+i);
     }

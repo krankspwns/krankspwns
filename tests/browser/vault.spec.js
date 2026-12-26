@@ -152,10 +152,10 @@ test('hold to smash, in-game questions, settings and the Guardian act',async({pa
       const left=stage==='guard'?100000:38000,me=room.players[0];
       Object.assign(room,{end:room.now+left,start:room.now+left-240000,tick:room.now-20});
       room.world.guard={x:me.x,z:me.z-3,angle:0,mode:'hunt',at:room.now,until:0,hp:3,crown:300,target:me.id,steps:0};
-      Object.assign(me,{bag:120,crown:0});
+      Object.assign(me,{bag:120,crown:0,...(stage==='guard'&&{hp:25,hit:room.now,safe:room.end})});
       if(stage==='results'){
         room.phase='results';
-        room.players.forEach((p,i)=>Object.assign(p,{bag:0,crown:0,score:900-i*200,st:{shoves:i*2,falls:1+i,best:300-i*50}}));
+        room.players.forEach((p,i)=>Object.assign(p,{bag:0,crown:0,score:900-i*200,st:{hits:4+i*2,kos:i,best:300-i*50}}));
       }
     }
     await route.fulfill({response,json:room});
@@ -183,6 +183,9 @@ test('hold to smash, in-game questions, settings and the Guardian act',async({pa
   await expect(page.locator('#ask')).toBeHidden();
   stage='guard';
   await expect(page.locator('#banner')).toContainText('The vault wakes');
+  await expect(page.locator('#healthText')).toHaveText('25');
+  await expect(page.locator('#health')).toHaveAttribute('data-low','1');
+  await expect(page.locator('#labels span[data-hp]')).toHaveCount(3);
   await expect(page.locator('#sackText')).toContainText('×1.25');
   await expect(page.locator('#hunted')).toBeVisible();
   await page.screenshot({path:info.outputPath('guardian.png')});

@@ -1,5 +1,5 @@
 // North is always screen-up. The white marker turns with the camera.
-const {gardens,routes,islands,jackpot,point,gap,kind,gardenSize,docks,act}=vaultMap;
+const {gardens,routes,islands,jackpot,point,kind,docks,act,arenaRadius,gardenRadius}=vaultMap;
 const hues=['#5da24a','#d76f9a','#5fb8dc','#e58a3a'];
 export function radar(canvas,r,now,yaw){
   const ctx=canvas.getContext('2d'),left=r.end-now;
@@ -11,14 +11,12 @@ export function radar(canvas,r,now,yaw){
     if(edge){ctx.strokeStyle=edge;ctx.lineWidth=.55;ctx.stroke()}
   }
   function line(a,b,width,color){ctx.beginPath();ctx.moveTo(a.x,a.z);ctx.lineTo(b.x,b.z);ctx.lineWidth=width;ctx.strokeStyle=color;ctx.stroke()}
-  for(const b of routes)line(b.a,b.end,3.4,'#e9edf3');
-  for(let i=0;i<4;i++){
-    if(gap(i,left)){line(point(i,3),point(i,4.4),2.8,'#ff7a5c');line(point(i,7.6),point(i,9),2.8,'#ff7a5c')}
-    else line(point(i,3),point(i,9),2.8,'#d8a878');
-  }
-  for(const a of islands)dot(a,4,'#8fae6a','#ffffffb0');
-  const size=gardenSize(left);
-  gardens.forEach((g,i)=>dot(g,size,hues[kind(r.tricks,i)],'#ffffffc8'));
+  for(const g of gardens)dot(g,gardenRadius,'#d9c9b4','#ffffffd8');
+  dot(vaultMap.origin,arenaRadius,'#d9c9b4','#ffffffd8');
+  for(const b of routes)line(b.a,b.end,3.4,'#f4efe6');
+  for(let i=0;i<4;i++)line(point(i,3),point(i,9),2.8,'#c08d5c');
+  for(const a of islands)dot(a,4,'#8fae6a');
+  gardens.forEach((g,i)=>dot(g,gardenRadius-.4,hues[kind(r.tricks,i)]));
   dot(vaultMap.origin,4.4,'#2c3a55','#ffd277');dot(vaultMap.origin,1.9,'#6ff0ff');
   const crown=(p,k=1)=>{
     ctx.save();ctx.translate(p.x,p.z);ctx.scale(k,k);ctx.beginPath();ctx.moveTo(-3.6,-2);ctx.lineTo(-1.8,0);ctx.lineTo(0,-3);ctx.lineTo(1.8,0);
@@ -31,7 +29,7 @@ export function radar(canvas,r,now,yaw){
     ctx.beginPath();ctx.ellipse(d.x,d.z,3.5*k,2*k,0,0,Math.PI*2);ctx.fillStyle='#fff6e0';ctx.fill();ctx.lineWidth=.9;ctx.strokeStyle='#d4483b';ctx.stroke();
   }
   const me=r.players.find(p=>p.id===r.meId);
-  for(const p of r.players)if(!p.out&&!p.departed&&p!==me&&!vaultSimulation.falling(p,now)){
+  for(const p of r.players)if(!p.out&&!p.departed&&p!==me){
     dot(p,1.35,r.team&&me.side===p.side?'#35e8c0':'#ff4f4a','#1b1035');if(p.crown)crown({x:p.x,z:p.z-2.6},.62);
   }
   const g=r.world?.guard;

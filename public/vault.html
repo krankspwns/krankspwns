@@ -16,17 +16,17 @@
 <div id="views"><button id="cameraMode" aria-label="Switch to chase view" title="Switch to chase view"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 6.8h4L9 4h6l2 2.8h4q1 0 1 1V19q0 1-1 1H3q-1 0-1-1V8q0-1.2 1-1.2Z"/><circle cx="12" cy="13" r="4"/></svg><span>1P</span></button><button id="behind" aria-label="Hold to look behind"></button></div>
 <canvas id="radar" width="216" height="216" aria-label="City map. You are white, rivals are red, the Guardian is a red diamond and gold marks a crown."></canvas><div id="compass"><b id="goal">Bank</b><i>➤</i></div>
 <div id="hunted" hidden>The Guardian is after you</div>
-<div id="sack" hidden><i></i><b id="sackText"></b></div><div id="pour" hidden><b>Banking</b></div><div id="gain" aria-hidden="true"></div>
+<div id="health" role="img" aria-label="Your health" hidden><i></i><b id="healthText"></b></div><div id="sack" hidden><i></i><b id="sackText"></b></div><div id="pour" hidden><b>Banking</b></div><div id="gain" aria-hidden="true"></div>
 <div id="stick" aria-label="Movement joystick"><i></i></div>
 <div id="moves"><button id="grab"></button><button id="punch"></button><button id="jump"></button></div>
 <div id="hint"></div>
 </section></main>
 <dialog id="rules"><h2>Escape with the most gold</h2>
 <p><b>Fill your sack.</b> Gems, chests and crowns go in your sack. Gold only counts once you stand on the vault in the middle for a moment to bank it. A sack of 100 pays 25% extra and 200 pays 50% extra, but it slows you down and everyone can see it.</p>
-<p><b>Steal it.</b> Tap Punch (F) to knock half a rival’s sack loose. Hold and release for a smash that spills everything. Wearing a crown fills your hands, so Punch throws it instead.</p>
-<p><b>Four minutes, three acts.</b> Crowns move between the gardens at first. At 2:30 the Guardian wakes and hunts the richest sack. Jump its slam, then smash it three times to win its Royal Crown. In the last minute the bridges fall and an airship docks. Board it to bank everything, plus at least 100.</p>
-<p><b>Each garden has a trick.</b> Red mushrooms bounce, pink gardens gust, blue ice slides and glowing orange tiles drop. White crates hold one item: a bubble, a banana, a magnet or a grappling hook. Tap Use (E).</p>
-<p><b>Moving.</b> Push the stick or use WASD, and drag the scenery to look. Jump (Space) again in the air to dash. If you just miss a ledge you hang on: tap Jump to climb. Hold the back arrow (Q) to look behind, and tap the camera (V) for chase view. Falling costs half your sack, never your banked gold.</p>
+<p><b>Fight for it.</b> Everyone has 100 health. Tap Punch (F) for 20 damage, or hold and release for a 45 damage smash. A knockout drops a third of the sack and any crown, but never banked gold. You get up after a moment and heal if nobody hits you for five seconds. Wearing a crown fills your hands, so Punch throws it instead.</p>
+<p><b>Four minutes, three acts.</b> Crowns move between the gardens at first. At 2:30 the Guardian wakes and hunts the richest sack. Jump its slam, then smash it three times to win its Royal Crown. In the last minute an airship docks. Board it to bank everything, plus at least 100.</p>
+<p><b>Each garden has a trick.</b> Red mushrooms bounce, pink gardens gust, blue ice slides and glowing orange tiles burn. White crates hold one item: a bubble, a banana, a magnet or a grappling hook. Tap Use (E).</p>
+<p><b>Moving.</b> Push the stick or use WASD, and drag the scenery to look. Jump (Space) again in the air to dash. Hold the back arrow (Q) to look behind, and tap the camera (V) for chase view. Walls surround the whole arena, so nobody falls off.</p>
 <p>Two players can carry a chest home for 120 each. In teams, bank crowns on your own half of the vault. Voice fades with distance.</p>
 <button class="primary" onclick="this.closest('dialog').close()">Got it</button></dialog>
 <dialog id="ask"><h2></h2><p></p><div class="row"><button value="no">Stay</button><button value="yes" class="primary">Leave</button></div></dialog>

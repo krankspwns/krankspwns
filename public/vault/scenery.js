@@ -2,7 +2,7 @@
 // material and platform, so a detailed world stays cheap to draw on a phone.
 import * as T from '/vendor/three-0.170.0.module.min.js';
 
-const {gardens,gardenRadius,routes,islands,shrines,point,ring,mushrooms,TRICKS}=vaultMap;
+const {gardens,gardenRadius,arenaRadius,routes,islands,shrines,point,ring,mushrooms,TRICKS}=vaultMap;
 const V=(x,y,z)=>new T.Vector3(x,y,z);
 export const palettes=[
   {ground:0x7fb14a,root:0x3b6d24,tip:0xb5dc62,leaf:[0x3f7d34,0x74b045,0xb7d765],glow:0x7dffae,paint:0x2f8f6b},
@@ -268,6 +268,39 @@ export function scenery(scene,renderer,limited,phone){
     const trim=new T.TorusGeometry(1.62,.06,6,48);trim.rotateX(Math.PI/2);b.add('gold',trim,0xffffff,0,6.78,0);
     b.done();
   }
+  // One solid arena floor joins every platform, ringed by a wall that opens
+  // into the corner gardens.
+  {
+    const b=baker(world),patchy=v=>1.02-.13*Math.abs(Math.sin(v.x*.55)*Math.cos(v.z*.48));
+    b.add('paver',annulus(4.2,arenaRadius+.3,96),0xe9d8c4,0,-.03,0,1,1,1,0,0,0,patchy);
+    b.add('panel',annulus(arenaRadius-.75,arenaRadius+.1,96),0x3a4660,0,-.022,0);
+    b.add('gold',annulus(arenaRadius-.86,arenaRadius-.76,96),0xffffff,0,-.018,0);
+    for(let i=0;i<4;i++){
+      const a=Math.PI/4+i*Math.PI/2,x=Math.sin(a)*10.2,z=Math.cos(a)*10.2;
+      b.add('panel',annulus(2.75,3,64),0x3a4660,x,-.012,z);b.add('gold',annulus(2.66,2.74,64),0xffffff,x,-.01,z);
+      b.add('grass',annulus(0,2.66,48),palettes[0].ground,x,-.012,z,1,1,1,0,0,0,patchy);
+      b.add('light',annulus(3.02,3.07,64),0x67e9ff,x,-.01,z);
+    }
+    const wall=(cx,cz,r,other)=>{
+      const n=Math.round(Math.PI*2*r/2),w=Math.PI*2*r/n;
+      for(let k=0;k<n;k++){
+        const a=k*Math.PI*2/n,sin=Math.sin(a),cos=Math.cos(a),x=cx+sin*(r+.28),z=cz+cos*(r+.28);
+        if(other({x:cx+sin*r,z:cz+cos*r}))continue;
+        b.add('panel',post,k%2?0xf6f0e4:0xe9e4da,x,.55,z,w+.12,2.5,.5,a);
+        b.add('panel',post,0x3a4660,x,.16,z,w+.14,.5,.62,a);
+        b.add('gold',post,0xffffff,x,1.86,z,w+.14,.1,.66,a);
+        b.add('light',post,0x67e9ff,x-sin*.27,1.36,z-cos*.27,w*.72,.07,.05,a);
+        if(k%4===0){
+          b.add('panel',post,0x3a4660,x,1.1,z,.5,3.2,.86,a);
+          b.add('panel',post,palettes[(k/4)%4].paint,x-sin*.44,1.5,z-cos*.44,.34,1,.04,a);
+          b.add('light',post,0xffcf7d,x,2.82,z,.26,.22,.26,a);b.add('gold',post,0xffffff,x,2.98,z,.42,.08,.42,a);
+        }
+      }
+    };
+    wall(0,0,arenaRadius,p=>gardens.some(g=>vaultMap.distance(p,g)<gardenRadius));
+    for(const g of gardens)wall(g.x,g.z,gardenRadius,p=>Math.hypot(p.x,p.z)<arenaRadius);
+    b.done();
+  }
   // Four gate islands with their shrine, arch and a mossy approach.
   for(let i=0;i<4;i++){
     const {x,z}=islands[i],b=baker(world),list=[],pal=palettes[0],yaw=-i*Math.PI/2;
@@ -326,7 +359,8 @@ export function scenery(scene,renderer,limited,phone){
   // Garden groups are built once in the first corner's frame, then dealt to
   // whichever corner this match's tricks call for.
   const base=gardens[0],groups=[],caps=[],tiles=[],falls=[];
-  const blocked=(dx,dz)=>routes.some(r=>r.end===base&&Math.abs(r.dx*dz-r.dz*dx)<.44&&r.dx*dx+r.dz*dz<0);
+  // Keep the gateway to the main ring clear of trees and rocks.
+  const blocked=(dx,dz)=>-(dx+dz)*Math.SQRT1_2>.72||routes.some(r=>r.end===base&&Math.abs(r.dx*dz-r.dz*dx)<.44&&r.dx*dx+r.dz*dz<0);
   const inner=6.27;
   for(const [kind,pal] of palettes.entries()){
     const g=new T.Group(),b=baker(g),list=[],{x,z}=base;world.add(g);groups.push(g);
@@ -381,7 +415,7 @@ export function scenery(scene,renderer,limited,phone){
     }
     b.done();
   }
-  // Rim slabs break away as the city comes down.
+  // The outer turf of each garden.
   const slabs=[],band=(gardenRadius-inner)/3;
   for(let j=0;j<3;j++){
     const ringIn=inner+band*j,out=ringIn+band+.012,n=20,p=[];
@@ -398,7 +432,7 @@ export function scenery(scene,renderer,limited,phone){
     const uv=[],col=[];for(let i=0;i<p.length;i+=3){uv.push((p[i])*.26,(p[i+2]+p[i+1])*.26);const face=Math.floor(i/18)%3;const v=face?.42:1;col.push(v,face?.36:1,face?.34:1)}
     top.setAttribute('uv',new T.Float32BufferAttribute(uv,2));top.setAttribute('color',new T.Float32BufferAttribute(col,3));
     const m=register(new T.InstancedMesh(top,M.grass,n*4),M.grass,simple.grass);m.receiveShadow=true;m.frustumCulled=false;scene.add(m);
-    slabs.push({m,n,edge:inner+band*(j+1)});
+    slabs.push({m,n});
   }
 
   // Short grass, brightest at the tips, moving with the wind.
@@ -621,14 +655,12 @@ export function scenery(scene,renderer,limited,phone){
         const kind=tricks?.[i]??kinds[i];
         if(dealt[kind]!==i){dealt[kind]=i;groups[kind].rotation.y=-i*Math.PI/2;slabState=''}
       }
-      const size=run?vaultMap.gardenSize(left):gardenRadius,state=left<47000&&run?String(Math.floor(left/40)):'whole'+(tricks||'');
+      const state='rim'+(tricks||'');
       if(state!==slabState){
         slabState=state;
-        for(const {m,n,edge:rim} of slabs){
+        for(const {m,n} of slabs){
           for(let i=0;i<4;i++)for(let k=0;k<n;k++){
-            const order=((k*7)%n)/n,fallen=run&&size<rim?Math.max(0,(rim-size)/band*2.4-order*.9):0;
-            pose.position.set(gardens[i].x,-6*fallen*fallen,gardens[i].z);
-            pose.rotation.set(0,k*Math.PI*2/n,0);pose.scale.setScalar(fallen>2.3?.0001:1);pose.updateMatrix();
+            pose.position.set(gardens[i].x,0,gardens[i].z);pose.rotation.set(0,k*Math.PI*2/n,0);pose.scale.setScalar(1);pose.updateMatrix();
             m.setMatrixAt(i*n+k,pose.matrix);
             m.setColorAt(i*n+k,tint.set(palettes[tricks?.[i]??i].ground));
           }
@@ -636,11 +668,9 @@ export function scenery(scene,renderer,limited,phone){
         }
       }
       tiles.forEach((m,k)=>{
-        const s=run?vaultMap.tile(k,left):0,p=vaultMap.tilePhase(k,left);
-        const drop=s===2?(1800-p)/1000:0;
-        m.position.y=-.045-Math.min(9,drop*drop*14);m.visible=drop<.9;
-        m.material.emissiveIntensity=s===1?.7+.55*Math.sin(t*16):0;
-        if(s===0&&p>8650)m.visible=true;
+        const s=run?vaultMap.tile(k,left):0;
+        m.position.y=-.045-(s===2?.05:0);
+        m.material.emissiveIntensity=s===2?2.4+.4*Math.sin(t*23+k):s===1?.7+.55*Math.sin(t*16):0;
       });
     },
     // The light moves only when its shadows are redrawn, so they stay put.

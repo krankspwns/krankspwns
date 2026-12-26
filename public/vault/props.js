@@ -205,7 +205,7 @@ export function props(scene,kit,limited){
       const at=vaultMap.docks[dock],away=Math.max(0,(left-vaultMap.DOCK)/33000),out=vaultMap.outward(dock);
       o.position.set(at.x,0,at.z);
       const e=away*away*(3-2*away),d=2.9+e*48,docked=left<vaultMap.DOCK;
-      hull.position.set(Math.cos(out)*d,1.3+e*15+.13*Math.sin(t*1.1),Math.sin(out)*d);hull.rotation.y=-out+Math.PI*.5+e*.5;
+      hull.position.set(Math.cos(out)*d,2.3+e*15+.13*Math.sin(t*1.1),Math.sin(out)*d);hull.rotation.y=-out+Math.PI*.5+e*.5;
       hull.rotation.z=.025*Math.sin(t*.8);
       light.visible=ring.visible=docked||left<60000;light.material.uniforms.uPower.value=(docked?.6:.25)+.12*Math.sin(t*5);
       for(const p of props)p.rotation.z=t*(9+e*10);
