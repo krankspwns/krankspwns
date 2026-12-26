@@ -10,3 +10,5 @@ node_modules
 /public/avatar-art.js
 
 /public/row-room.css
+
+/public/cloud_shell.py

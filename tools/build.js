@@ -6,6 +6,7 @@ const { transformSync } = require('esbuild');
 const vm = require('node:vm');
 const root = path.resolve(__dirname, '..');
 function build() {
+  fs.copyFileSync(path.join(root, 'server/vault/cloud_shell.py'), path.join(root, 'public/cloud_shell.py'));
   require('./build-shared-art')(root);
   require('./build-row-room')(root);
   const files = JSON.parse(fs.readFileSync(path.join(root, 'src/order.json'), 'utf8'));
