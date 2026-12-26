@@ -196,17 +196,17 @@ function render(){
       $('mode').onclick=()=>{team=!team;render()};
       $('start').onclick=async()=>{
         effects.play.click();
-        if(waking){waking.skip();return}
-        const wait=serverReady(),code=room.code;
+        const code=room.code;
+        if(waking?.code===code){waking.skip();return}
+        waking?.skip();
+        const wait=serverReady();
         if(wait.waiting){
-          waking=wait;tell('Waking the game server for a smooth run…');setText('start','Waking server… Tap to start now');
-          await wait.done;waking=null;
-          if($('start'))setText('start','Start run');
+          waking=wait;wait.code=code;tell('Waking the game server for a smooth run…');
+          await wait.done;if(waking===wait)waking=null;
           if(room?.code!==code||room.phase!=='lobby')return;
         }
         action('start',{team,easy});
       };
-      if(waking)setText('start','Waking server… Tap to start now');
       if($('bots'))$('bots').onclick=()=>{easy=!easy;render()};
     }
   }else if(phase==='results'){

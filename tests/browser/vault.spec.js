@@ -229,3 +229,37 @@ test('Start waits for a sleeping server, and a second tap skips the wait',async(
   await page.locator('#start').click();
   await expect.poll(()=>started).toBe(2);
 });
+
+test('lobby redraws cannot postpone wake retries or extend the backup deadline',async({page})=>{
+  await page.route('**/wake-test',route=>route.fulfill({contentType:'text/html',body:'<button id="start"></button><button id="badge"></button>'}));
+  let probes=0;
+  await page.route('**/api/vault?health=1',route=>{
+    probes++;
+    return route.fulfill({json:{authenticated:false,status:'timeout'}});
+  });
+  await page.goto('/wake-test');
+  await page.clock.install();
+  await page.clock.pauseAt(new Date(await page.evaluate(()=>Date.now()+1000)));
+  await page.evaluate(async()=>{
+    const {lobbyStatus}=await import('/vault/readiness.js');
+    window.redraw=()=>{
+      const old=document.querySelector('#badge');
+      old.replaceWith(old.cloneNode());
+      lobbyStatus(document.querySelector('#badge'));
+    };
+    window.redraw();
+  });
+  await expect.poll(()=>probes).toBe(1);
+  await page.waitForLoadState('networkidle');
+  for(let i=0;i<5;i++){
+    await page.clock.fastForward(1000);
+    await page.evaluate(()=>window.redraw());
+  }
+  await expect.poll(()=>probes,{timeout:2500}).toBe(2);
+  // Start waits for the server while it wakes, so it only offers the backup after that.
+  await expect(page.locator('#start')).toHaveText('Start run');
+  await page.clock.fastForward(85000);
+  await expect(page.locator('#start')).toHaveText('Start run · Backup');
+  await expect(page.locator('#badge')).toHaveText('Retry server');
+  await expect(page.locator('#badge')).toBeEnabled();
+});
