@@ -28,7 +28,7 @@ const palettes = {
   monkey: [0xa95c30, 0x6d341c, 0xffc98b, leaf, 'banana'],
   elephant: [0x92addb, 0x6480bf, 0xb9d4f7, blue, 'star'],
   mouse: [0xcdc3dc, 0x997ca7, 0xffb3ba, 0xd43b6d, 'cheese'],
-  chicken: [white, 0xec293e, 0xffb01d, red, 'sun'],
+  chicken: [0xffdb65, 0xf03a36, 0xffb01d, red, 'sun'],
   cow: [white, 0x593532, 0x553337, red, 'bell'],
   dino: [0x4ac888, 0x138360, 0xadf4a0, 0xf26c23, 'egg'],
   unicorn: [0xfff2ff, 0xa559cf, 0xd18ced, violet, 'heart'],
@@ -168,6 +168,28 @@ module.exports = function friends({
     for (const s of sides) {
       const leg = limb(p, s, 'leg'),
         arm = limb(p, s, 'arm');
+      if (id === 'chicken') {
+        // Feathered wing tips follow the wrist, even when waving.
+        ball(leg, coat, 0.205, 0.296, 0, 0.168, 0.212, 0.158);
+        ball(leg, paw, 0.212, 0.116, 0.04, 0.142, 0.114, 0.158);
+        for (let j = -1; j <= 1; j++) {
+          ball(leg, paw, 0.222 + j * 0.092, 0.067, 0.191 - 0.043 * Math.abs(j), 0.066, 0.066, 0.143).rotation.y =
+            j * 0.36;
+          ball(
+            arm,
+            j === 0 ? 0xffed9b : coat,
+            0.474 + j * 0.073,
+            0.478 + j * 0.026,
+            0.082 - j * 0.038,
+            0.087,
+            0.189,
+            0.109,
+            0.29 + j * 0.16,
+          );
+        }
+        ball(arm, coat, 0.44, 0.626, 0.008, 0.18, 0.223, 0.16, 0.45);
+        continue;
+      }
       ball(leg, legColor, 0.216, 0.282, 0, 0.174, 0.251, 0.176, 0.17);
       ball(leg, paw, 0.246, 0.137, 0.068, 0.182, 0.14, 0.228);
       for (let i = -1; i <= 1; i++)
@@ -179,7 +201,30 @@ module.exports = function friends({
         for (let j = -1; j <= 1; j++)
           ball(arm, paw, 0.47 + 0.059 * j, 0.374, 0.155 - 0.01 * Math.abs(j), 0.054, 0.064, 0.055);
     }
-    if (is('cat', 'tiger', 'monkey', 'lion', 'dog', 'dino', 'unicorn')) {
+    if (id === 'dino') {
+      sweep(
+        tail,
+        coat,
+        [
+          [0, 0.48, -0.2, 0.15],
+          [0.43, 0.4, -0.36, 0.209],
+          [0.796, 0.443, -0.41, 0.139],
+          [1.027, 0.612, -0.409, 0.069],
+          [1.103, 0.756, -0.402, 0],
+        ],
+        22,
+        14,
+      );
+      for (const [x, y, r] of [
+        [0.534, 0.552, 0.115],
+        [0.713, 0.575, 0.092],
+        [0.877, 0.605, 0.065],
+      ])
+        ball(tail, 0xff9c2f, x, y, -0.42, r * 0.76, r, r * 0.65, 0.18);
+    } else if (id === 'chicken') {
+      for (const a of [-0.5, 0, 0.5])
+        ball(tail, 0xffef94, 0, 0.529, -0.376, 0.11, 0.177, 0.094, a).rotation.x = -0.95;
+    } else if (is('cat', 'tiger', 'monkey', 'lion', 'dog', 'unicorn')) {
       sweep(
         tail,
         coat,
@@ -258,7 +303,7 @@ module.exports = function friends({
       ball(h, patch, 0, -0.288, 0.166, 0.658, 0.308, 0.399);
     for (const s of sides) {
       const q = mirror(h, s);
-      if (is('cat', 'tiger', 'panda', 'lion', 'rabbit', 'mouse', 'unicorn')) {
+      if (feline) {
         for (let i = 0; i < 2; i++)
           sweep(
             q,
@@ -267,7 +312,7 @@ module.exports = function friends({
               [0.226, -0.337, 0.31, 0.068],
               [0.49, -0.282 - i * 0.082, 0.248, 0.128, 0.149],
               [0.69 - i * 0.048, -0.195 - i * 0.131, 0.182, 0.079, 0.09],
-              [0.87 - i * 0.075, -0.066 - i * 0.193, 0.09, 0],
+              [0.794 - i * 0.058, -0.148 - i * 0.142, 0.09, 0],
             ],
             10,
             8,
@@ -277,17 +322,9 @@ module.exports = function friends({
         ball(q, patch, 0.263, -0.044, 0.374, 0.351, 0.36, 0.188, 0.16).rotation.y = 0.31;
       if (is('panda') || (s === -1 && is('cow', 'dog')))
         ball(q, mark, 0.34, -0.045, 0.424, 0.242, 0.266, 0.131, 0.63).rotation.y = 0.39;
-      if (feline) {
-        for (let k = 0; k < 2; k++)
-          line(
-            q,
-            id !== 'lion' ? cream : 0xffcf7c,
-            0.009,
-            [0.476, -0.226 - k * 0.048, 0.461],
-            [0.654, -0.18 - k * 0.085, 0.41],
-            [0.85, -0.145 - k * 0.137, 0.292],
-          );
-      }
+      if (feline)
+        for (let k = 0; k < 3; k++)
+          ball(q, 0xc2774a, 0.29 + 0.045 * k, -0.28 + 0.019 * (k % 2), 0.531 - 0.022 * k, 0.011);
       // Layered iris, cocoa pupil and two warm highlights, all on one blink pivot.
       const eye = bind(group(q, 0.304, -0.02, 0.529), s > 0 ? 'eyeL' : 'eyeR');
       eye.rotation.y = 0.32;
@@ -314,59 +351,80 @@ module.exports = function friends({
       for (let j = 0; j < 2; j++)
         ball(q, cream, 0.436 + j * 0.039, -0.218, 0.463 - j * 0.024, 0.008, 0.023, 0.007, -0.39);
     }
-    if (bird) {
+    if (id === 'chicken') {
+      // One continuous hinged bill with a bronze interior and a soft lower lip.
+      ball(h, 0xffed9b, 0, -0.251, 0.266, 0.57, 0.322, 0.289);
+      ball(h, 0xec7615, 0, -0.224, 0.555, 0.147, 0.1, 0.155);
+      ball(h, 0x93321a, 0, -0.199, 0.609, 0.146, 0.078, 0.125);
+      ball(h, 0xffab18, 0, -0.131, 0.581, 0.177, 0.086, 0.174);
+      ball(h, 0xffdc57, 0, -0.115, 0.719, 0.075, 0.025, 0.034);
+      ball(h, 0xff7c47, 0, -0.247, 0.702, 0.077, 0.028, 0.037);
+      for (const side of sides) ball(h, mark, side * 0.033, -0.34, 0.528, 0.053, 0.087, 0.049, 0.29 * side);
+    } else if (bird) {
       ball(h, 0xad3515, 0, -0.239, 0.59, 0.116, 0.101, 0.055);
       ball(h, 0xff8a16, 0, -0.28, 0.63, 0.086, 0.048, 0.047);
       ball(h, 0xffbf25, 0, -0.17, 0.609, 0.138, 0.068, 0.09);
     } else if (id === 'elephant') {
+      // Round the bridge into a tapered J curve. Cap the end in the direction of the curl.
+      ball(h, coat, 0, -0.154, 0.491, 0.16, 0.189, 0.141);
       sweep(
         h,
         coat,
         [
-          [0, -0.114, 0.501, 0.113],
-          [0, -0.278, 0.598, 0.1],
-          [0.015, -0.451, 0.659, 0.082],
-          [0.132, -0.47, 0.698, 0.089],
+          [0, -0.1, 0.501, 0.142],
+          [0, -0.227, 0.552, 0.125],
+          [0.008, -0.374, 0.612, 0.105],
+          [0.08, -0.461, 0.689, 0.091],
+          [0.189, -0.447, 0.753, 0.087],
+          [0.237, -0.352, 0.8, 0.098],
         ],
-        16,
-        12,
+        32,
+        18,
       );
-      ball(h, mark, 0.149, -0.466, 0.713, 0.04, 0.048, 0.048);
+      const tip = group(h, 0.237, -0.352, 0.8);
+      tip.rotation.x = -0.87;
+      tip.rotation.y = 0.28;
+      ball(tip, coat, 0, 0, 0, 0.105, 0.102, 0.059);
+      ball(tip, 0xc4d5ff, 0, 0, 0.031, 0.088, 0.082, 0.034);
+      for (const side of sides) ball(tip, 0x536ba1, 0.036 * side, 0, 0.063, 0.019, 0.029, 0.008);
+      for (const y of [-0.203, -0.27]) {
+        const z = 0.674 - (y + 0.203) * 0.27;
+        line(h, 0x7694c7, 0.008, [-0.06, y, z - 0.018], [0, y - 0.012, z], [0.06, y, z - 0.018]);
+      }
+    } else if (id === 'dino') {
+      // Wide mint muzzle enclosing the jaw, with recessed nostrils and one tiny tooth.
+      ball(h, 0xafe99e, 0, -0.343, 0.364, 0.406, 0.204, 0.249);
+      ball(h, 0x552337, 0, -0.319, 0.54, 0.24, 0.132, 0.108);
+      ball(h, 0xff8491, 0, -0.381, 0.617, 0.116, 0.05, 0.036);
+      ball(h, 0x8ee49a, 0, -0.193, 0.475, 0.391, 0.157, 0.221);
+      for (const side of sides) {
+        ball(h, mark, 0.126 * side, -0.169, 0.681, 0.032, 0.041, 0.014, -0.28 * side);
+        ball(h, 0x268768, 0.546 * side, 0.177, 0.335, 0.064, 0.045, 0.044, 0.23 * side);
+      }
+      ball(h, cream, -0.151, -0.331, 0.635, 0.035, 0.053, 0.028);
     } else {
-      const snout = is('pig', 'cow', 'dino');
+      const snout = is('pig', 'cow');
       if (!snout && id !== 'frog') ball(h, patch, 0, -0.222, 0.471, 0.259, 0.17, 0.125);
-      // The smile sits just proud of the cream muzzle so it reads in profile.
+      // A single scoop reads as a smile at small sizes without a double lip outline.
+      const mouth = group(h, 0, snout ? -0.041 : 0, id === 'frog' ? -0.059 : 0);
       shape(
-        h,
+        mouth,
         0x591628,
         [
-          [-0.122, -0.212],
-          [-0.069, -0.242, 0, -0.192],
-          [0.069, -0.242, 0.122, -0.212],
-          [0.095, -0.45, -0.095, -0.45, -0.122, -0.212],
+          [-0.116, -0.222],
+          [0, -0.265, 0.116, -0.222],
+          [0.085, -0.431, -0.085, -0.431, -0.116, -0.222],
         ],
-        0.032,
+        0.134,
         0.009,
-        0.594,
+        0.541,
         0.69,
       );
-      ball(h, 0xff6783, 0, -0.327, 0.612, 0.076, 0.042, 0.012);
-      for (const s of sides)
-        line(h, cocoa, 0.012, [0, -0.184, 0.617], [s * 0.072, -0.219, 0.613], [s * 0.132, -0.199, 0.599]);
+      ball(mouth, 0xff7892, 0, -0.328, 0.613, 0.068, 0.035, 0.012);
       if (snout || id === 'frog') {
-        const green = is('frog', 'dino');
-        if (id !== 'frog') ball(h, green ? 0x95eb9a : 0xff9ca6, 0, -0.133, 0.556, 0.206, 0.105, 0.103);
-        for (const s of sides)
-          ball(
-            h,
-            green ? 0x227758 : 0xb93d61,
-            s * 0.072,
-            -0.129,
-            id === 'frog' ? 0.556 : 0.651,
-            0.023,
-            0.034,
-            0.019,
-          );
+        if (snout) ball(h, 0xff9ca6, 0, -0.133, 0.556, 0.206, 0.105, 0.103);
+        for (const side of sides)
+          ball(h, snout ? 0xb93d61 : 0x227758, side * 0.072, -0.129, snout ? 0.651 : 0.556, 0.023, 0.034, 0.019);
       } else {
         const nose = is('cat', 'rabbit', 'mouse', 'unicorn') ? 0xf96179 : cocoa;
         ball(h, nose, 0, -0.141, 0.592, id === 'koala' ? 0.097 : 0.078, id === 'koala' ? 0.117 : 0.053, 0.046);
@@ -455,7 +513,6 @@ module.exports = function friends({
         ball(q, mark, 0.153, 0.456, 0.334, 0.043, 0.115, 0.046, -0.23).rotation.x = -0.8;
       }
       if (id === 'dino') {
-        ball(q, cream, 0.116, -0.263, 0.614, 0.032, 0.052, 0.018);
         for (let j = 0; j < 3; j++)
           ball(q, 0xa2ea64, 0.53 + 0.047 * j, 0.162 - 0.072 * j, 0.371 - 0.033 * j, 0.036);
       }
@@ -467,13 +524,69 @@ module.exports = function friends({
       line(sprout, leaf, 0.019, [0, -0.022, 0], [0, 0.025, 0], [0.02, 0.085, 0]);
     } else if (id === 'chicken') {
       for (let i = -1; i <= 1; i++)
-        ball(h, mark, i * 0.121, 0.578 - 0.056 * Math.abs(i), 0, 0.082, 0.166, 0.092, -i * 0.47);
+        ball(
+          h,
+          mark,
+          i * 0.151,
+          0.595 - 0.049 * Math.abs(i),
+          0.028,
+          0.108,
+          0.189 - 0.034 * Math.abs(i),
+          0.113,
+          -i * 0.38,
+        );
+      for (const s of sides)
+        sweep(
+          mirror(h, s),
+          0xffe879,
+          [
+            [0.59, -0.151, 0.12, 0.1],
+            [0.715, -0.136, 0.058, 0.097],
+            [0.83, -0.063, 0.026, 0],
+          ],
+          9,
+          8,
+        );
     } else if (id === 'pig') {
       ball(h, blue, 0, 0.554, 0.016, 0.379, 0.127, 0.314, -0.157);
       ball(h, honey, 0, 0.684, 0.036, 0.049);
       star(h, gold, 0.201, 0.518, 0.275, 0.064, 5);
     } else if (id === 'dino') {
-      for (let i = 0; i < 4; i++) ball(h, 0xff7d14, 0, 0.593 - i * 0.076, -0.173 * i, 0.093, 0.16, 0.117);
+      for (const [y, z, a] of [
+        [0.42, -0.39, -0.74],
+        [0.19, -0.522, -1.23],
+        [-0.06, -0.54, -1.66],
+      ]) {
+        const spine = group(h, 0, y, z);
+        spine.rotation.x = a;
+        spine.rotation.y = Math.PI / 2;
+        shape(
+          spine,
+          0xff9e29,
+          [
+            [-0.139, -0.085],
+            [0, 0.38, 0.139, -0.085],
+          ],
+          0.09,
+          0.037,
+        );
+      }
+      for (let i = -2; i <= 2; i++) {
+        const plate = group(h, 0.264 * i, 0.51 - 0.066 * i * i, -0.117);
+        plate.rotation.z = -i * 0.39;
+        plate.rotation.y = i * 0.31;
+        shape(
+          plate,
+          0xff9e29,
+          [
+            [-0.15, -0.066],
+            [-0.082, 0.197, 0, 0.243],
+            [0.078, 0.197, 0.15, -0.066],
+          ],
+          0.114,
+          0.04,
+        );
+      }
     } else if (id === 'unicorn') {
       for (let i = 0; i < 5; i++)
         ball(h, [0xf467ab, 0x9d65f5, 0x51dbe8][i % 3], 0.12 * i - 0.24, 0.513, 0.125, 0.125, 0.199, 0.113, -0.65);
