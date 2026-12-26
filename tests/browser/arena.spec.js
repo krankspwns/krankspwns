@@ -210,10 +210,15 @@ test('animated table on a landscape phone fills the screen with its controls ins
   await expect.poll(() => page.evaluate(() => Math.round(document.querySelector('.stage.arland').getBoundingClientRect().top))).toBeLessThanOrEqual(1);
   // Bot flips replace the table. Measure the whole layout in the same frame.
   const selectors = ['.arbar .arexit', '.ardock .stcontrol button.big', '.ardock .armybtn', '.ardock .arwhole', '.arbar .arrule', '.arbar .sdots', '.arbar .armode-btn'];
-  const { box, controls } = await arena.evaluate((table, selectors) => ({
-    box: table.getBoundingClientRect().toJSON(),
-    controls: Object.fromEntries(selectors.map(sel => [sel, table.querySelector(sel)?.getBoundingClientRect().toJSON()])),
-  }), selectors);
+  // A table replaced just before measuring is detached and reads 0, so measure again.
+  let box, controls;
+  await expect(async () => {
+    ({ box, controls } = await arena.evaluate((table, selectors) => ({
+      box: table.getBoundingClientRect().toJSON(),
+      controls: Object.fromEntries(selectors.map(sel => [sel, table.querySelector(sel)?.getBoundingClientRect().toJSON()])),
+    }), selectors));
+    expect(box.width).toBeGreaterThan(0);
+  }).toPass({ timeout: 5000 });
   expect(box.width).toBeGreaterThan(655);
   expect(box.y + box.height).toBeLessThanOrEqual(376);
   for (const sel of selectors) {
