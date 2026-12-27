@@ -780,3 +780,30 @@ test('automatic graphics reacts to repeated stalls and respects explicit quality
   });
   expect(result).toEqual({before:2,locked:1,changes:[1,0]});
 });
+
+test('boost pad lifts only on its own activation and honors reduced motion',async({page})=>{
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.goto('/vault/map.js');
+  await page.addScriptTag({url:'/vault/map.js'});
+  const result=await page.evaluate(async()=>{
+    const T=await import('/vendor/three-0.170.0.module.min.js');
+    const {accelerators}=await import('/vault/boost.js');
+    const world=new T.Group();
+    const update=accelerators(world,{add(){}},vaultMap.routes);
+    const [arrows,lenses,trails]=world.children;
+    const height=i=>arrows.instanceMatrix.array[16*i+13];
+    const gold=i=>lenses.instanceColor.array[3*i]>lenses.instanceColor.array[3*i+2];
+    const runner={...vaultMap.routes[0].pad,boost:11350};
+    const other={...vaultMap.routes[1].pad,cache:7850,boost:11350};
+    update(1,[runner,other],10300,false,0);
+    const hit=height(0)>height(3)&&gold(0)&&!gold(3)&&trails.count>0;
+    update(1,[],10400,true,0);
+    const gentle=height(0)===height(3)&&gold(0)&&trails.count===0;
+    update(1,[runner],11400,true,0);
+    const reset=!gold(0);
+    update(1,[],12000,false,13000);
+    const demo=gold(0)&&!gold(3);
+    return {hit,gentle,reset,demo};
+  });
+  expect(result).toEqual({hit:true,gentle:true,reset:true,demo:true});
+});

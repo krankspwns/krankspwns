@@ -658,7 +658,7 @@ export function world(canvas,layer,read,feel){
     camera.updateProjectionMatrix();camera.updateMatrixWorld();
     let bankAge=Infinity;
     if(run&&strong)for(const p of people)if(p.banked)bankAge=Math.min(bankAge,(now-p.banked)/1000);
-    kit.update({t,dt,bankAge,eye,aim:first||!playing?eye:aim,focus,left,tricks:r?.tricks,run});
+    kit.update({t,dt,bankAge,people,now,gentle:view.gentle,eye,aim:first||!playing?eye:aim,focus,left,tricks:r?.tricks,run});
     for(const a of actors.values()){
       if(a.label.hidden)continue;
       const at=a.pos.copy(a.root.position);at.y+=2.24+a.rig.position.y+(a.hat.visible?.45:0);at.project(camera);

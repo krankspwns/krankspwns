@@ -27,10 +27,19 @@ for ob in sc.objects:
   palette.append((p.inputs['Base Color'].default_value[:],p.inputs['Emission Strength'].default_value>0 and any(p.inputs['Emission Color'].default_value[:3])))
  ids=[]
  shadows=occlusion(ob) if kind in ('kingdom','landscape') else None
+ # Blend the island sandstone by height instead of assigning flat face colours.
+ strata=[]
+ if kind=='landscape' and ob.parent.name=='Crag':
+  strata=[m.node_tree.nodes.get('Principled BSDF').inputs['Base Color'].default_value[:] for m in rocks]
  for f in data.polygons:
   c,lit=palette[f.material_index]
   for i in f.loop_indices:
    k=shadows[data.loops[i].vertex_index] if shadows and not lit else 1
+   if strata and data.materials[f.material_index]==rocks[0]:
+    x,y,z=ob.matrix_world@data.vertices[data.loops[i].vertex_index].co
+    h=min(4.999,max(0,5.19+z*.42+.21*sin(x*1.7+y*.8)))
+    low=int(h)
+    c=[u+(v-u)*(h-low) for u,v in zip(strata[low],strata[low+1])]
    cols.data[i].color=(c[0]*k,c[1]*k,c[2]*k,1)
   ids.append(int(lit))
  data.materials.clear()

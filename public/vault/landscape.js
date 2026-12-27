@@ -1,6 +1,35 @@
 import * as T from '/vendor/three-0.170.0.module.min.js';
 import {loadGLB} from '/avatars3d/glb-loader.js';
 
+// Paint overlapping pairs of leaf strokes once. The same seamless,
+// mipmapped shading texture works across all the island palettes.
+function leafStrokes(){
+  const tile=document.createElement('canvas');
+  tile.width=tile.height=256;
+  const ctx=tile.getContext('2d');
+  ctx.fillStyle='#bcbcbc';ctx.fillRect(0,0,256,256);
+  let seed=73;
+  const rand=()=>((seed=seed*16807%2147483647)/2147483647);
+  for(let i=0;i<330;i++){
+    const x=rand()*256,y=rand()*256,a=rand()*2.2-1.1,size=.5+rand()*.8;
+    const tone=Math.floor(138+rand()*110);
+    for(const u of [0,x<128?256:-256])for(const v of [0,y<128?256:-256]){
+      if(x+u < -34||x+u>290||y+v < -34||y+v>290)continue;
+      ctx.setTransform(size*Math.cos(a),size*Math.sin(a),-size*Math.sin(a),size*Math.cos(a),x+u,y+v);
+      for(const side of [-1,1]){
+        ctx.beginPath();ctx.moveTo(0,0);
+        ctx.quadraticCurveTo(side*2,16,side*18,14);
+        ctx.quadraticCurveTo(side*12,1,0,0);
+        const c=tone+(side===1?0:-26);
+        ctx.fillStyle='rgba('+c+','+c+','+c+',.82)';ctx.fill();
+      }
+    }
+  }
+  const map=new T.CanvasTexture(tile);
+  map.wrapS=map.wrapT=T.RepeatWrapping;
+  return map;
+}
+
 // Record placements alongside their basic versions. Batch repeated pieces in
 // the parent's coordinate system so islands can still move independently.
 export function landscape({renderer,limited,compare,baker,swaps,sway,dissolve}){
@@ -47,7 +76,7 @@ export function landscape({renderer,limited,compare,baker,swaps,sway,dissolve}){
     const tile=new T.MeshStandardMaterial({vertexColors:true,metalness:.32,roughness:.32});
     const lamp=new T.MeshBasicMaterial({vertexColors:true,toneMapped:false});
     const timber=dissolve(new T.MeshLambertMaterial({vertexColors:true}));
-    const leaf=new T.MeshLambertMaterial({vertexColors:true});
+    const leaf=new T.MeshLambertMaterial({map:leafStrokes(),vertexColors:true});
     if(!matchMedia('(prefers-reduced-motion:reduce)').matches)sway(leaf,'.025*max(0.,position.y-2.)','bough');
     dissolve(leaf);
     const materials={Compass:tile,Paving:tile,'Prize steps':tile,Lookout:tile,Causeway:tile,'Grand stair':tile,Boughs:timber,'Crown foliage':leaf};
@@ -55,17 +84,22 @@ export function landscape({renderer,limited,compare,baker,swaps,sway,dissolve}){
     function tint(geo,palette){
       if(crowns.has(palette))return crowns.get(palette);
       const tinted=geo.clone(),attr=tinted.attributes.color;
+      const uv=[],pos=tinted.attributes.position;
       const normal=tinted.attributes.normal,v=new T.Vector3();
       const [shade,mid,sun]=palette.map(hex=>new T.Color(hex)),c=new T.Color();
       for(let i=0;i<attr.count;i++){
+        const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);
+        uv.push(.51*x+.29*z,.49*y-.31*z+.08*x);
         // Angle foliage normals upward to pick up skylight on the shaded side.
         v.fromBufferAttribute(normal,i);v.y+=.68;v.normalize();
         normal.setXYZ(i,v.x,v.y,v.z);
         const k=Math.sqrt(attr.getX(i));
         if(k<.48)c.copy(shade).lerp(mid,k/.48).multiplyScalar(.72+k);
         else c.copy(mid).lerp(sun,(k-.48)/.52);
-        attr.setXYZ(i,c.r,c.g,c.b);
+        c.multiplyScalar(1.28);
+        attr.setXYZ(i,Math.min(1,c.r),Math.min(1,c.g),Math.min(1,c.b));
       }
+      tinted.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
       crowns.set(palette,tinted);
       return tinted;
     }

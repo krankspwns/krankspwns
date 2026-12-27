@@ -1,3 +1,4 @@
+import {accelerators} from './boost.js';
 import {landscape} from './landscape.js';
 import {installLandmarks} from './kingdom-models.js';
 import {treasury,citadel,landmark,basicLandmark} from './kingdom.js';
@@ -11,7 +12,7 @@ export const palettes=[
   {ground:0x7fb14a,root:0x3b6d24,tip:0xb5dc62,leaf:[0x3f7d34,0x74b045,0xb7d765],glow:0x7dffae,paint:0x2f8f6b},
   {ground:0xb38ada,root:0x55762f,tip:0xd9d98a,leaf:[0x7331bd,0xc957ef,0xf1adff],glow:0xff9fd0,paint:0xc6507f},
   {ground:0xa9c9cf,root:0x5f96a6,tip:0xe8fbff,leaf:[0x4c93b5,0x8fd0e2,0xe4fbff],glow:0x74e5ff,paint:0x2d79b5},
-  {ground:0xa35044,root:0x8a5423,tip:0xf2bf5d,leaf:[0xb0401f,0xeb7a2b,0xffc04d],glow:0xff8a3d,paint:0xd8622b}
+  {ground:0xa35044,root:0x8a5423,tip:0xf2bf5d,leaf:[0x851d39,0xdc3231,0xff8855],glow:0xff8a3d,paint:0xd8622b}
 ];
 function random(seed){return ()=>{seed=seed*16807%2147483647;return seed/2147483647}}
 
@@ -345,19 +346,8 @@ export function scenery(scene,renderer,limited,phone,compare=false){
       strip(edge-.12,edge+.12,.028,0x116378,'enamel');
       strip(edge-.044,edge+.044,.031,0xffbe41,'enamel');
     }
-    // Clipped corners, nested brass rims and three swept arrowheads.
-    function inlay(points,y,color,key='enamel'){
-      const shape=new T.Shape(points.map(([x,w])=>new T.Vector2(x,w)));
-      lanes.add(key,new T.ShapeGeometry(shape).rotateX(-Math.PI/2),color,pad.x,y,pad.z,1,1,1,heading);
-    }
-    for(const [size,y,color] of [[1,.036,0x984619],[.96,.04,0xffcf5b],[.88,.044,0x073a57],[.8,.048,0x068b99]]){
-      inlay([[1.8,0],[1.18,1.27],[-1.2,1.27],[-1.68,.8],[-1.68,-.8],[-1.2,-1.27],[1.18,-1.27]].map(([x,z])=>[x*size,z*size]),y,color);
-    }
-    for(const x of [-.84,-.14,.56]){
-      inlay([[x-.35,-.84],[x,-.84],[x+.56,0],[x,.84],[x-.35,.84],[x+.11,0]],.054,0xffcd48);
-      inlay([[x-.19,-.72],[x-.02,-.72],[x+.46,0],[x-.02,.72],[x-.19,.72],[x+.23,0]],.058,0xfffcbe,'light');
-    }
   }
+  const updateBoost=accelerators(world,lanes,routes);
   lanes.done(false);
   // Garden groups are built once in the first corner's frame, then dealt to
   // whichever corner this match's tricks call for.
@@ -698,9 +688,10 @@ export function scenery(scene,renderer,limited,phone,compare=false){
   const comparison={ready,show(enabled){landmarks.show(enabled);terrain.show(enabled)}};
   return {comparison,setTier,register,sun,sunDir,uniforms,M,surface,metal,texture,dissolve,boulders,bevel,sky,
     // left is the time to go; tricks deals the garden looks.
-    update({t,dt,eye,aim,focus,left,tricks,run,bankAge=Infinity}){
+    update({t,dt,eye,aim,focus,left,tricks,run,bankAge=Infinity,people=[],now=0,gentle=false,previewUntil=0}){
       landmarks.update(t,bankAge);
       terrain.update(eye);
+      updateBoost(t,people,now,gentle,previewUntil);
       uniforms.time.value=t;uniforms.eye.value.copy(eye);uniforms.sight.value.copy(aim).sub(eye);
       for(const m of lawns){m.uniforms.uTime.value=t;m.uniforms.uEye.value.copy(focus)}
       const goal=!run?0:left>vaultMap.WAKE?0:left>vaultMap.RUN?1:2;

@@ -172,40 +172,39 @@ for r,m in [(2.51,glint),(1.82,glint),(1.66,pale)]:
  tor((0,27.7,2.83),r,.046,m,n=48)
 
 section('Crag')
-# A tapering mass of broken strata with buttresses around the rim.
-rocks=[mat('Stratum',h) for h in ['35264B','554166','85647B','BC8380','E4AC86','FFDBA6']]
+# Wind-worn lobes with broad shoulders and rounded toes. Keep the top
+# course tucked under the walkable edge, independent of the erosion.
+rocks=[mat('Stratum',h) for h in ['443756','654861','825D73','AD7C79','DCA889','F5C699']]
 def basalt(p,profile,n,seed):
- pts=[]
+ pts=[];faces=[]
  for j,(z,r) in enumerate(profile):
+  t=j/(len(profile)-1)
+  lean=.26*sin(seed*6)*(1-t)
   for k in range(n):
    a=tau*k/n
-   d=r*(1+.056*sin(k*7.47+seed+j*.66))
-   pts.append((*polar(a,d),z+.15*sin(seed+k*2.3+j)))
- faces=[]
- for j in range(len(profile)-1):
-  for k in range(n):
-   u=j*n+k;v=j*n+(k+1)%n
-   faces.append((u,v,v+n,u+n))
- faces.append(tuple(reversed(range(n))))
- faces.append(tuple(range(len(pts)-n,len(pts))))
- o=flat(mesh('Basalt',pts,faces,p,rocks[0]))
- for m in rocks[1:]:o.data.materials.append(m)
- for f in o.data.polygons:f.material_index=min(5,max(0,int(5.7+f.center.z*.45+sin(f.index*3.3)*.56)))
-basalt(Z,[(-14,.36),(-11,3.65),(-6.2,7.62),(-2,9.48),(-.33,9.96)],34,8)
-for i in range(26):
- a=i*tau/26
- h=4.6+2.36*sin(4.3*i)
- basalt((*polar(a,8.28),0),[(-h-2,.25),(-h,1.05),(-2,1.75),(-.62,1.63)],6,i)
+   d=r*(1+.084*sin(3*a+seed+t)+.045*cos(2*a-2*t+seed))
+   x,y=polar(a,d)
+   pts.append((x+lean,y+.14*cos(seed+3*t),z+.13*sin(seed+2*a+t)))
+  if j:
+   for k in range(n):
+    u=(j-1)*n+k;v=(j-1)*n+(k+1)%n
+    faces.append((u,v,v+n,u+n))
+ faces.extend([tuple(reversed(range(n))),tuple(range(len(pts)-n,len(pts)))])
+ mesh('Basalt',pts,faces,p,rocks[0])
+basalt(Z,[(-13.8,1.04),(-13.3,2.15),(-11,4.65),(-6.2,7.62),(-2,9.08),(-.33,9.3)],32,8)
+for i in range(22):
+ a=tau*i/22+.044*sin(i*4.2)
+ h=6.3+1.64*sin(4.3*i)+.72*cos(2*a)
+ basalt((*polar(a,8.02),0),[(-h,.39),(-h+.4,1.07),(-h*.64,1.51),(-2,1.98),(-.94,1.87),(-.62,1.47)],10,i)
  if i%2==0:
-  basalt((*polar(a+.14,5.4),0),[(-h-6,.14),(-h-2,1.04),(-3,1.8)],5,i)
-# Offset ridges and ledges break the smooth outline below the retaining wall.
-for i in range(36):
- a=tau*i/36
- z=-1.58-.68*sin(i*2.7)
- h=3.6+1.8*cos(i*1.7)
- basalt((*polar(a,9.03+.29*sin(i*1.6)),0),[(z-h,.13),(z-h*.42,.77),(z-.38,1.13),(z,.94)],5,i+43)
+  basalt((*polar(a+.14,5.4),0),[(-h-5.1,.29),(-h-4.6,.78),(-h-2,1.5),(-3,1.96)],9,i+20)
+for i in range(31):
+ a=tau*i/31
+ z=-1.83-.37*sin(i*2.7)-.23*cos(a*4)
+ h=3.35+1.35*cos(i*1.7)
+ basalt((*polar(a,9.11+.22*sin(i*1.6)),0),[(z-h,.33),(z-h+.44,.69),(z-h*.42,.98),(z-.43,1.27),(z-.14,1.17),(z,.83)],9,i+43)
  if i%3:
-  basalt((*polar(a+.06,7.15),0),[(z-h-4,.08),(z-h,1.14),(z-1,1.33)],5,i+91)
+  basalt((*polar(a+.06,7.15),0),[(z-h-3.87,.32),(z-h-3.49,.74),(z-h,1.38),(z-1,1.53)],8,i+91)
 lathe(Z,[(-1.42,9.71),(-.88,10.05),(-.23,10),(-.09,9.93)],sand,64)
 for z,r in [(-.93,10),(-.23,9.98)]:tor((0,0,z),r,.072,gold,n=64)
 
@@ -272,35 +271,53 @@ for s in [-1,1]:
 box((0,-.45,-3.67),(3.58,1.35,.31),cream,.055)
 
 section('Boughs')
-bark=mat('Cedar','873F25')
-for j in range(5):
- a=tau*j/5
- lathe((.27*cos(a),.27*sin(a),.2),[(-.46,.18),(.06,.17),(.52,.11)],bark,6,(0,-.71,a))
-lathe(Z,[(-.1,.39),(.5,.24),(1.27,.21),(2.66,.14),(3.43,.07)],bark,8)
-for i in range(5):
+bark=mat('Cedar','804025')
+# Sweep a tapered limb through its centreline with continuous wood grain.
+def limb(path,n=7):
+ pts=[];faces=[]
+ for j,(x,y,z,r) in enumerate(path):
+  tangent=Vector(path[min(j+1,len(path)-1)][:3])-Vector(path[max(0,j-1)][:3])
+  rot=Vector((0,0,1)).rotation_difference(tangent.normalized())
+  for k in range(n):
+   a=tau*k/n
+   pts.append(Vector((x,y,z))+rot@Vector((*polar(a,r*(1+.09*sin(3*a+j*.42))),0)))
+   if j:
+    u=(j-1)*n+k;v=(j-1)*n+(k+1)%n
+    faces.append((u,v,v+n,u+n))
+ faces.append(tuple(range(len(pts)-n,len(pts))))
+ mesh('Limb',pts,faces,Z,bark)
+for j in range(6):
+ a=tau*j/6
+ limb([(*polar(a,.81+.17*sin(3.8*j)),-.09,.115),(*polar(a,.43),.13,.16),(*polar(a,.21),.57,.12)],6)
+limb([(0,0,-.08,.51),(-.05,0,.37,.35),(-.14,.04,1,.264),(.13,0,1.85,.224),(.08,-.06,2.32,.19),(-.32,0,3.04,.13),(-.26,.17,3.9,.065)],10)
+tufts=[]
+for i in range(8):
  a=i*2.4
- lathe((.43*cos(a),.43*sin(a),2.18+i*.16),[(-.84,.14),(.75,.069)],bark,6,(0,.66,a))
+ z=2.47+i*.174+.14*cos(3*i)
+ r=1.52-.085*i+.22*cos(i*3.1)
+ limb([(.02,0,z-1.13,.162),(*polar(a,.53,.14),z-.72,.131),(*polar(a,r*.76,-.07),z-.56,.089),(*polar(a,r),z,.052)])
+ limb([(*polar(a,r*.74,-.07),z-.56,.086),(*polar(a,r*.87,.39),z-.32,.059),(*polar(a,r,.62),z+.12,.03)],5)
+ tufts.append((*polar(a,r),z,.96+.11*sin(i)))
+tufts.append((-.31,.17,4.05,1.16))
 section('Crown foliage')
-# Neutral values are remapped to each garden's leaf palette by the renderer.
-leaves=[mat('Leaves',h) for h in ['858585','BBBBBB','EEEEEE','FFFFFF']]
-for i in range(13):
- a=2.4*i;r=1.12 if i<8 else .63 if i<12 else 0
- z=3.18+(.32*sin(i*4) if i<8 else .76 if i<12 else 1.33)
- p=(r*cos(a),r*sin(a),z)
- b.ops.mesh.primitive_ico_sphere_add(subdivisions=2)
- o=b.context.object;o.scale=(1.04,.97,.88)
- flat(finish(o,'Blossoms',p,leaves[1 if i<8 else 2],(a*.14,a*.26,a)))
- for m in leaves:o.data.materials.append(m)
- for f in o.data.polygons:
-  f.material_index=1+min(3,max(0,int(1.16+f.center.z*1.6+(z-3.2)*.68+.38*sin(f.index*4))))
-# Smaller scallops and pale tips break up the silhouette of the main canopy.
-for i in range(26):
- a=i*2.4
- r=1.96 if i%2 else 1.62
- z=3.16+.47*sin(4*i) if i%2 else 4.01+.36*cos(i)
- b.ops.mesh.primitive_ico_sphere_add(subdivisions=1)
- o=b.context.object;o.scale=(.41,.33,.37)
- flat(finish(o,'Tips',(*polar(a,r),z),leaves[2+i%2],(0,.37,a)))
+# Overlapping fans of leaves surround irregular, flattened foliage masses.
+leaves=[mat('Leaves',h) for h in ['787878','A9A9A9','D8D8D8','FFFFFF']]
+garden()
+for i,(x,y,z,r) in enumerate(tufts):
+ for j in range(4):
+  a=i+j*tau/3
+  w=r*(.92 if j==0 else .55)
+  dx,dy=polar(a,0 if j==0 else .61*r)
+  b.ops.mesh.primitive_ico_sphere_add(subdivisions=2 if j==0 else 1)
+  o=b.context.object;o.scale=(w*1.1,w,w*.64)
+  for v in o.data.vertices:v.co*=1+.11*sin(v.index*4.2+i)
+  finish(o,'Cloud',(x+dx,y+dy,z+(.24 if not j else .097*sin(a*2))),leaves[2 if not j else 1],(.15*cos(a),.16*sin(a),a))
+ for j in range(12):
+  a=j*tau/12+i
+  dx,dy=polar(a,.76*r)
+  for side in [-1,1]:
+   leaf((x+dx,y+dy,z+.12+.13*sin(5*a)),a+side*.36,.49*r,.121,-.17+.18*cos(j),leaves[1+(i+j)%3])
+finish_garden()
 section('Spillway')
 # One curved, fluted curtain. The first row is tucked behind the lip.
 pts=[];faces=[]

@@ -20,7 +20,16 @@ async function start(){
   kit.jumpPads(pads,[],0);
   const target=new T.Vector3(),offset=new T.Vector3(),axis=new T.Vector3(0,1,0);
   let shot=0,drag=0,turn=0,dirty=true;
+  const trigger=document.querySelector('#trigger');
+  let previewUntil=0;
+  trigger.onclick=()=>{
+    previewUntil=performance.now()+1350;
+    dirty=true;
+    setTimeout(()=>{dirty=true},1360);
+  };
   function choose(index){
+    trigger.hidden=index!==10;
+    previewUntil=0;
     shot=index;turn=0;dirty=true;
     camera.near=shot ? .24 : 3;
     buttons.forEach((b,i)=>b.setAttribute('aria-pressed',i===shot));
@@ -31,6 +40,7 @@ async function start(){
     else if(shot===10){target.set(16.5,.45,6.3);offset.set(-6.3,3.1,-2.2)}
     else if(shot===11){target.set(21,.65,9);offset.set(2.1,1.15,-2.45)}
     else if(shot===12){target.set(0,-4,28);offset.set(5,6,24)}
+    else if(shot===13){target.set(34,2.5,42.8);offset.set(-2.8,1.2,-7.5)}
     else if(shot===9){target.set(0,4,-23);offset.set(14,3.7,12)}
     else if(shot===7){target.set(0,0,0);offset.set(0,15.5,24)}
     else if(shot===8){target.set(35,-5,34);offset.set(37,9,-19)}
@@ -77,7 +87,7 @@ async function start(){
     camera.position.copy(offset).applyAxisAngle(axis,turn).add(target);
     camera.fov=2*Math.atan(Math.tan((shot?27:15)*Math.PI/180)*Math.max(1,1.59/camera.aspect))*180/Math.PI;
     camera.updateProjectionMatrix();camera.lookAt(target);
-    kit.update({t,bankAge:still?Infinity:t%6,dt:.03,eye:camera.position,aim:camera.position,focus:target,tricks:[1,0,3,2],run:false});
+    kit.update({t,now,previewUntil,bankAge:still?Infinity:t%6,dt:.03,eye:camera.position,aim:camera.position,focus:target,tricks:[1,0,3,2],run:false});
     bosses.forEach((o,i)=>o.update({x:i?10:-10,z:-1.85,mode:'hunt',hp:200,lives:3,steps:0,angle:i?-.35:.35,at:0},now,t,.03,'',still));
     renderer.render(scene,camera);
   }
