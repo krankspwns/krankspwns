@@ -19,7 +19,28 @@ export function installLandmarks(world,groups,base,proxies,renderer,limited,comp
       };
       return material;
     }
-    const leaves={
+    // A single opaque draw avoids sorting transparent shards on phones.
+    const frost=new T.MeshStandardMaterial({vertexColors:true,roughness:.19,metalness:.13});
+    const shimmer={value:0};
+    frost.onBeforeCompile=shader=>{
+      shader.uniforms.uShimmer=shimmer;
+      shader.vertexShader='varying vec3 vIce;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+        '#include <begin_vertex>\n vIce=(modelMatrix*vec4(position,1.)).xyz;');
+      shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',
+        '#include <color_fragment>\n diffuseColor.rgb*=vec3(.19,.63,1.);');
+      shader.fragmentShader='varying vec3 vIce;uniform float uShimmer;\n'+shader.fragmentShader.replace(
+        '#include <emissivemap_fragment>',`
+          #include <emissivemap_fragment>
+          float edge=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);
+          float sweep=fract(dot(vIce,vec3(.034,.053,.026))-uShimmer*.148);
+          float glint=1.-smoothstep(.0,.044,abs(sweep-.5));
+          float top=smoothstep(4.,15.,vIce.y);
+          totalEmissiveRadiance+=diffuseColor.rgb*(.23+.27*top)
+            +vec3(.38,.94,1.)*(.31*edge+glint*(.12+.52*edge));
+        `);
+    };
+    const surfaces={
+      Glacier:frost,
       'Vault gardens':green('vaultIvy','.9'),
       'Palm fans':green('palm','mix(.84,3.1,smoothstep(8.,12.,wp.y))'),
       'Pond flowers':green('pond','.40'),
@@ -33,14 +54,14 @@ export function installLandmarks(world,groups,base,proxies,renderer,limited,comp
     const names=[
       ['Treasury','Sun dial','Bank diamond','Regalia','Escapement','Balconies','Vault gardens'],['Emerald arch','Palm fans','Pond flowers'],
       ['Orrery','Astral core','Orbit 0','Orbit 1','Orbit 2'],
-      ['Frozen gate','Fir boughs'],['Foundry','Sunbreaker']
+      ['Frozen gate','Fir boughs','Glacier'],['Foundry','Sunbreaker']
     ];
     const models=names.map((parts,i)=>{
       const group=new T.Group();
       for(const name of parts){
         const part=scene.getObjectByName(name);
         if(!part)throw new Error('Missing landmark '+name);
-        if(leaves[name])part.traverse(m=>{if(m.isMesh)m.material=leaves[name]});
+        if(surfaces[name])part.traverse(m=>{if(m.isMesh)m.material=surfaces[name]});
         group.add(part);
       }
       if(i){
@@ -78,7 +99,8 @@ export function installLandmarks(world,groups,base,proxies,renderer,limited,comp
     const rings=[0,1,2].map(i=>models[2].getObjectByName('Orbit '+i));
     const hammer=models[4].getObjectByName('Sunbreaker'),rest=hammer.rotation.z;
     const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
-    tick=(time,age)=>{
+    tick=(time,age,gentle)=>{
+      shimmer.value=still||gentle?0:time;
       const t=still?1:time;
       const u=still?1:Math.min(1,Math.max(0,age/1.6));
       const kick=Math.sin(Math.PI*u)*(1-u);
@@ -112,5 +134,5 @@ export function installLandmarks(world,groups,base,proxies,renderer,limited,comp
     }
     return true;
   }).catch(error=>{console.warn('Using basic Vault Rush scenery',error);return false});
-  return {ready,update:(t,age)=>tick(t,age),show:enabled=>show(enabled)};
+  return {ready,update:(t,age,gentle)=>tick(t,age,gentle),show:enabled=>show(enabled)};
 }

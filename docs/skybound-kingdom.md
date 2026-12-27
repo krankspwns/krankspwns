@@ -1,5 +1,7 @@
 # Skybound Kingdom
 
+[Compare the Frost gate](skybound-ice.webp) before and after the crystal and icicle pass. The camera is fixed. The upper view shows the original spires. The lower view shows the new facets and hanging ice.
+
 [Watch a fox brush past the flowers](skybound-breeze.webp) or choose **Flowers** and press **Run past flowers** in the viewer. [See the snowy firs, palm garden and vault steps](skybound-gardens.webp). Wind and player contact share a world-space field across the islands. The motion is cosmetic and switches off with reduced motion or gentle mode.
 
 [Watch the spring reopen](skybound-recharge.webp) or choose **Recharge** in the viewer and press **Replay recharge**. This shot starts in the last second of the cooldown. The spring is usable the moment the timer expires, even while the crest rises.

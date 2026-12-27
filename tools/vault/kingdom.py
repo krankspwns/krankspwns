@@ -42,22 +42,27 @@ def gem(p,r,h,colors):
  for m in colors[1:]:o.data.materials.append(m)
  for i,f in enumerate(o.data.polygons):
   f.use_smooth=False;f.material_index=(i*3+i//4)%len(colors)
+# Split the blue core into irregular triangular planes with a narrow bright arris.
+glacier=[mat('Ice vein',c) for c in ['234496','2366C9','14A4E5','38D5FF','87F7FF','DAFDFF','F7FFFF']]
 def spire(p,r,h,lean):
- pts=[]
- for z,w in [(-1,.78),(.26*h,1),(.78*h,.71),(h,.012)]:
-  for i in range(6):
-   a=i*pi/3+.22
-   pts.append((r*w*cos(a),r*w*sin(a),z))
- faces=[]
- for j in range(3):
-  for i in range(6):
-   a=j*6+i;c=j*6+(i+1)%6
-   faces.append((a,c,c+6,a+6))
- ob=mesh('Frost',pts,faces,p,ice,(0,lean,0))
- for m in [cyan,ivory,sea]:ob.data.materials.append(m)
- for i,f in enumerate(ob.data.polygons):
-  f.use_smooth=False
-  f.material_index=([3,0,1,0,1,0] if i<12 else [1,2,1,0,2,1])[i%6]
+ pts=[];faces=[];tones=[]
+ seed=p[0]*7+p[1]*5
+ for j,(z,w) in enumerate([(-.47,.86),(.27*h,1),(.73*h,.76),(.87*h,.49),(h,.006)]):
+  for i in range(7):
+   a=i*tau/7+.16*sin(seed)+j*.045
+   height=z+(.055*h*cos(seed+i*4+j) if j in (1,2,3) else 0)
+   for edge in [0,.044]:
+    pts.append((r*w*cos(a+edge),r*w*sin(a+edge),height))
+  if not j:continue
+  for i in range(7):
+   a=(j-1)*14+2*i;c=(j-1)*14+(2*i+2)%14
+   faces.extend([(a,a+1,a+15,a+14),(a+1,c,c+14),(a+1,c+14,a+15)])
+   tone=[1,2,1,0,2,3,1][i]+j//2
+   tones.extend([5 if j<4 else 6,tone,min(6,tone+1+int(sin(i+seed)>0))])
+ ob=mesh('Rime',pts,faces,p,glacier[0],(0,lean,0))
+ for m in glacier[1:]:ob.data.materials.append(m)
+ for f,t in zip(ob.data.polygons,tones):
+  f.use_smooth=False;f.material_index=t
 def palm(x,side):
  for i in range(9):
   lathe((x+side*.16*i,-1.22,i*1.05),[(-.35,.35),(.82,.49),(1,.52)],brass,8,(0,side*.15,0))
@@ -227,11 +232,7 @@ for frost in (False,True):
   gem((s*3.55,-1.32,2.4),.46,1.74,[trim,cyan,blue])
   for i in range(4):
    x=s*(4.74+i*1.2)
-   if frost:
-    h=8.3+4.7*sin(i*1.8)
-    spire((x,2.2+.9*cos(i*4),0),1.51,h,s*(i-1)*.22)
-    spire((x,-1.1,0),1.13,5.2+i%3,s*(i-1)*.31)
-   else:
+   if not frost:
     lathe((x,2,0),[(-.65,1.64),(2+i%2,1.41),(2.53+i%2,1.35)],stone,7)
 
  for j in range(-3,4):
@@ -240,6 +241,18 @@ for frost in (False,True):
  cyl((0,-1.27,8.24),1.51,.6,blue,F,16,.08)
  tor((0,-1.62,8.24),1.37,.14,gold,F,24)
  shield(0,8.22,1.88,1.07,pale)
+section('Glacier')
+for side in (-1,1):
+ for i,h in enumerate((9.4,13.1,9.7,6.5)):
+  x=side*(4.74+i*1.2)
+  spire((x,2.2+.9*cos(i*4),0),1.5,h,side*(-.12+.19*i))
+  spire((x,-.91,0),1.06,4.8+1.32*(i%3),side*(-.23+.27*i))
+  for j in range(2):
+   spire((x+side*.43*j,-1.9-.61*j,-.12),.54,2.05+1.42*sin(i*4+j)**2,side*(j-.45)*.86)
+ # A fringe of hanging ice under the arch, either side of the crest.
+ for i in range(8):
+  a=.2+.146*i
+  spire((side*2.76*cos(a),-.89,3.86+2.76*sin(a)),.136,.37+.67*cos(5*i)**2,pi)
 # Flexible planting gets separate batches so walls, pond rims and trunks stay rigid.
 greens=[mat('Leaf',c) for c in ['065B4D','0F9666','45BA50','93D839']]
 pink=[mat('Bloom',c) for c in ['E52F77','FF84AD','FFEDCB']]

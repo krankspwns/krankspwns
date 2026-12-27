@@ -651,7 +651,7 @@ export function scenery(scene,renderer,limited,phone,compare=false){
     // left is the time to go; tricks deals the garden looks.
     update({t,dt,eye,aim,focus,left,tricks,run,bankAge=Infinity,people=[],now=0,gentle=false,previewUntil=0}){
       plants.update(t,dt,people,gentle);
-      landmarks.update(t,bankAge);
+      landmarks.update(t,bankAge,gentle);
       terrain.update(eye);
       updateBoost(t,people,now,gentle,previewUntil);
       uniforms.time.value=t;uniforms.eye.value.copy(eye);uniforms.sight.value.copy(aim).sub(eye);
