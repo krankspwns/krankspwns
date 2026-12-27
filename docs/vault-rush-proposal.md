@@ -1,5 +1,24 @@
 # Vault Rush: make it a heist you feel (proposal, version 3)
 
+**Current rules (map version 12)**
+
+Everyone plays for four minutes. A warning sounds with 30 seconds left and the
+last ten seconds tick down on the match clock. Banked gold keeps its multiplier.
+Carried treasure counts once at face value when time expires. Each rival KO
+secures 200 gold immediately. Individual KO standings show the bonus already
+included in the final totals, even for team matches.
+
+Thrown spears deal 50 damage and stun for two seconds. Each of two Guardians alternates
+a jumpable slam, targeted meteors and a linear rift. Move clear of the marked
+areas before impact. Each locks onto a different nearby runner. An unassigned
+Guardian patrols until there is a free target.
+
+The arena is 50% wider in both directions. Each match deals twelve mushroom
+pads and sixteen mixed crates. The next draw excludes the previous item at
+that crate.
+
+## Earlier versions and original proposal
+
 Update (map version 5): running now has acceleration, a sprint and a slide; the
 two-player chests open for one player; garden crates hold gadgets and plaza
 crates hold weapons (spear, war hammer, bombs); hits no longer interrupt

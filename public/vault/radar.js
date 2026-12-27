@@ -1,10 +1,11 @@
 // North is always screen-up. The white marker turns with the camera.
-const {gardens,routes,islands,jackpot,point,kind,docks,act,arenaRadius,gardenRadius}=vaultMap;
+const {gardens,routes,islands,jackpot,point,kind,arenaRadius,gardenRadius}=vaultMap;
 const hues=['#5da24a','#d76f9a','#5fb8dc','#e58a3a'];
 export function radar(canvas,r,now,yaw){
-  const ctx=canvas.getContext('2d'),left=r.end-now;
-  ctx.setTransform(4,0,0,4,108,108);
-  ctx.clearRect(-27,-27,54,54);
+  const ctx=canvas.getContext('2d');
+  const scale=108/(gardens[0].x+gardenRadius+2);
+  ctx.setTransform(scale,0,0,scale,108,108);
+  ctx.clearRect(-40,-40,80,80);
   ctx.lineCap='round';ctx.lineJoin='round';
   function dot(p,size,color,edge){
     ctx.beginPath();ctx.arc(p.x,p.z,size,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();
@@ -24,10 +25,7 @@ export function radar(canvas,r,now,yaw){
   };
   const active=jackpot(r.start,now);
   for(const g of r.loot)if(!g.wait&&(g.crown||g.garden!==undefined&&g.garden===active))crown(g,g.royal?1.25:1);
-  if(r.world&&act(left)===2){
-    const d=docks[r.world.dock],k=1+.18*Math.sin(now/180);
-    ctx.beginPath();ctx.ellipse(d.x,d.z,3.5*k,2*k,0,0,Math.PI*2);ctx.fillStyle='#fff6e0';ctx.fill();ctx.lineWidth=.9;ctx.strokeStyle='#d4483b';ctx.stroke();
-  }
+  for(const pad of r.world?.pads||[])dot(pad,.85,'#fa5443','#fff');
   for(const s of vaultMap.springs){
     dot(s,2.05,'#00755a','#e3fff0');
     line({x:s.x-1.12,z:s.z},{x:s.x+1.12,z:s.z},.95,'#fff');
@@ -48,8 +46,7 @@ export function radar(canvas,r,now,yaw){
     if(r.team&&p.side===me.side&&p.hp===0)dot(p,2.4,'#bc3852','#fff');
     dot(p,1.35,r.team&&me.side===p.side?'#35e8c0':'#ff4f4a','#1b1035');if(p.crown)crown({x:p.x,z:p.z-2.6},.62);
   }
-  const g=r.world?.guard;
-  if(g){
+  for(const g of r.world?.guards||[]){
     ctx.save();ctx.translate(g.x,g.z);ctx.rotate(Math.PI/4);ctx.fillStyle=g.mode==='daze'?'#8b93a5':'#ff2f2f';ctx.strokeStyle='#fff';ctx.lineWidth=.8;
     ctx.beginPath();ctx.rect(-1.9,-1.9,3.8,3.8);ctx.fill();ctx.stroke();ctx.restore();
   }

@@ -2,7 +2,7 @@
 // material and platform, so a detailed world stays cheap to draw on a phone.
 import * as T from '/vendor/three-0.170.0.module.min.js';
 
-const {gardens,gardenRadius,arenaRadius,routes,islands,shrines,point,ring,mushrooms,TRICKS}=vaultMap;
+const {gardens,gardenRadius,arenaRadius,routes,islands,shrines,point,ring,PAD_COUNT}=vaultMap;
 const V=(x,y,z)=>new T.Vector3(x,y,z);
 export const palettes=[
   {ground:0x7fb14a,root:0x3b6d24,tip:0xb5dc62,leaf:[0x3f7d34,0x74b045,0xb7d765],glow:0x7dffae,paint:0x2f8f6b},
@@ -281,6 +281,38 @@ export function scenery(scene,renderer,limited,phone){
       b.add('grass',annulus(0,2.66,48),palettes[0].ground,x,-.012,z,1,1,1,0,0,0,patchy);
       b.add('light',annulus(3.02,3.07,64),0x67e9ff,x,-.01,z);
     }
+    // Gilded radial lanes and enamel compass points, baked into the floor.
+    for(let i=0;i<8;i++){
+      const a=i*Math.PI/4,s=Math.sin(a),c=Math.cos(a);
+      for(const sign of [-1,1]){
+        const x=s*15.8+sign*c*1.94,z=c*15.8-sign*s*1.94;
+        b.add('panel',post,0x294068,x,-.03,z,.28,.022,22.5,a);
+        b.add('gold',post,0xffffff,x,-.016,z,.08,.014,22.5,a);
+        for(let j=0;j<7;j++){
+          const d=2*j-6;
+          b.add('light',diamond,i%2?0xffcf78:0x42fff3,x+s*d,-.006,z+c*d,.126,.018,.29,a);
+        }
+      }
+      b.add('gold',diamond,0xffffff,s*3.62,.02,c*3.62,.24,.035,.57,a);
+      b.add('light',diamond,0x4ffff6,s*3.62,.046,c*3.62,.12,.024,.34,a);
+    }
+    // A skyline of lantern towers above the outer ramparts. Keep entrances clear.
+    for(let i=0;i<12;i++){
+      const a=(i+.5)*Math.PI/6,x=Math.sin(a)*43,z=Math.cos(a)*43,h=i%3===1?11:7;
+      const tint=[0x17bacc,0xef5375,0x8563fa,0xf99832][Math.floor(i/3)];
+      b.add('panel',drum(1.4,2,h+6,8),0x263456,x,h/2-3,z);
+      for(const y of [h-2.8,h]){
+        b.add('gold',drum(1.9,1.5,.42,8),0xffffff,x,y,z);
+        b.add('panel',drum(1.4,2,.7,8),tint,x,y+.5,z);
+      }
+      for(let k=0;k<8;k++){
+        const yaw=k*Math.PI/4;
+        b.add('light',post,0xffdb8a,x+Math.sin(yaw)*1.43,h-1,z+Math.cos(yaw)*1.43,.36,1.42,.08,yaw);
+      }
+      b.add('panel',drum(.08,1.56,3,8),tint,x,h+2.26,z);
+      b.add('gold',drum(.05,.45,1.8,6),0xffffff,x,h+3.81,z);
+      b.add('light',diamond,0xffeab1,x,h+5,z,.34,.67,.34);
+    }
     const wall=(cx,cz,r,other)=>{
       const n=Math.round(Math.PI*2*r/2),w=Math.PI*2*r/n;
       for(let k=0;k<n;k++){
@@ -332,10 +364,11 @@ export function scenery(scene,renderer,limited,phone){
     const key=point(i,14.95);b.add('light',diamond,palettes[i].glow,key.x,4.98,key.z,.2,.34,.2);
     canopies(world,list,pal.leaf);b.done();
   }
+  const inner=9.4;
   // Skyways between the gate islands and gardens.
   for(const [n,r] of routes.entries()){
     const b=baker(world),yaw=r.angle;
-    for(let j=0;j<8;j++){
+    for(let j=0;j<Math.ceil((r.length-inner-3.2)/.97);j++){
       const p=r.at(3.62+j*.97);
       b.add('panel',post,j%2?0xe9e4da:0xd6d5d2,p.x,-.1,p.z,.95,.2,3.92,yaw);
       if(j%2===0)b.add('steel',post,0xffffff,p.x,-.38,p.z,.3,.42,3.2,yaw);
@@ -358,10 +391,9 @@ export function scenery(scene,renderer,limited,phone){
   }
   // Garden groups are built once in the first corner's frame, then dealt to
   // whichever corner this match's tricks call for.
-  const base=gardens[0],groups=[],caps=[],tiles=[],falls=[];
+  const base=gardens[0],groups=[],tiles=[],falls=[];
   // Keep the gateway to the main ring clear of trees and rocks.
   const blocked=(dx,dz)=>-(dx+dz)*Math.SQRT1_2>.72||routes.some(r=>r.end===base&&Math.abs(r.dx*dz-r.dz*dx)<.44&&r.dx*dx+r.dz*dz<0);
-  const inner=6.27;
   for(const [kind,pal] of palettes.entries()){
     const g=new T.Group(),b=baker(g),list=[],{x,z}=base;world.add(g);groups.push(g);
     platform(b,x,z,inner,10.5,kind*5+3,pal.ground);
@@ -372,37 +404,26 @@ export function scenery(scene,renderer,limited,phone){
     for(let k=0;k<20;k++){
       const a=k*Math.PI/10,dx=Math.sin(a),dz=Math.cos(a);
       if(blocked(dx,dz)||Math.abs(a-Math.PI/4)<.5)continue;
-      const xx=x+dx*5.85,zz=z+dz*5.85;
+      const xx=x+dx*8.85,zz=z+dz*8.85;
       if(k%4===1)tree(b,list,xx,zz,2.7+.5*(k%3),kind*20+k);
       else if(k%4===3)kind===2||k%8===7?crystal(b,xx,zz,kind===2?1.5:.8,pal.glow,k):b.add('rock',boulders[k%3],0xf0dfd0,xx,.22,zz,.8,.72,.72,k);
       else if(k%4===2)b.add('rock',boulders[(k+1)%3],0xe5d4c7,xx+dx*.2,.02,zz+dz*.2,.45,.3,.42,k);
     }
     // A white pavilion fin marks each garden from across the map.
     for(const side of [-1,1]){
-      const a=Math.PI/4+side*.62,fx=x+Math.sin(a)*5.75,fz=z+Math.cos(a)*5.75;
+      const a=Math.PI/4+side*.62,fx=x+Math.sin(a)*8.65,fz=z+Math.cos(a)*8.65;
       b.add('panel',post,0xfaf5ea,fx,.3,fz,.95,.6,.7,a);
       for(let j=0;j<5;j++)b.add('panel',post,j===3?pal.paint:j%2?0xf2ede2:0xfbf7ee,fx+Math.sin(a)*.05*j*j*.6,.95+j*.78,fz+Math.cos(a)*.05*j*j*.6,.62-.07*j,.86,.32,a,.03*j);
       b.add('gold',post,0xffffff,fx+Math.sin(a)*.62,4.72,fz+Math.cos(a)*.62,.32,.1,.36,a);
       b.add('light',post,pal.glow,fx-Math.sin(a)*.12,2.2,fz-Math.cos(a)*.12,.07,2.1,.2,a);
     }
     canopies(g,list,pal.leaf);
-    if(kind===0){
-      const cap=new T.SphereGeometry(.86,28,12,0,Math.PI*2,0,Math.PI/2),paint=new T.MeshStandardMaterial({color:0xe5533b,roughness:.42});
-      const dot=new T.MeshStandardMaterial({color:0xfff4df,roughness:.6}),gill=new T.MeshStandardMaterial({color:0xf5d8b8,roughness:.9});
-      for(const p of mushrooms[0]){
-        const m=new T.Group();m.position.set(p.x,0,p.z);g.add(m);
-        const top=new T.Mesh(cap,paint);top.scale.y=.5;top.position.y=.16;top.castShadow=true;m.add(top);
-        const under=new T.Mesh(drum(.84,.4,.18,24),gill);under.position.y=.09;m.add(under);
-        for(let k=0;k<7;k++){const a=k*.898,s=new T.Mesh(new T.CircleGeometry(.12-.008*k,12),dot),t=k?.55:.0;s.position.set(Math.sin(a)*Math.sin(t)*.88,.165+Math.cos(t)*.44,Math.cos(a)*Math.sin(t)*.88);s.lookAt(s.position.x*3+p.x*0,s.position.y+1.6,s.position.z*3);m.add(s)}
-        caps.push(m);
-      }
-    }
     if(kind===1)for(const a of [Math.PI/4-1.5,Math.PI/4+1.5]){
       const fx=x+Math.sin(a)*5.6,fz=z+Math.cos(a)*5.6;
       lamp(b,fx,fz,pal.glow,2.9);
     }
     if(kind===2){
-      const frost=new T.Mesh(annulus(2.42,5.35,64),new T.MeshStandardMaterial({color:0xaee9ff,roughness:.06,metalness:.25,transparent:true,opacity:.78}));
+      const frost=new T.Mesh(annulus(2.42,8.15,64),new T.MeshStandardMaterial({color:0xaee9ff,roughness:.06,metalness:.25,transparent:true,opacity:.78}));
       frost.position.set(x,.02,z);frost.receiveShadow=true;g.add(frost);
     }
     if(kind===3)for(let k=0;k<6;k++){
@@ -415,6 +436,23 @@ export function scenery(scene,renderer,limited,phone){
     }
     b.done();
   }
+  // All moving mushroom caps, stems and spots share one instanced draw.
+  const parts=[],normals=[],colors=[];
+  function padPart(geo,tint){
+    const g=geo.index?geo.toNonIndexed():geo,col=new T.Color(tint);
+    parts.push(...g.attributes.position.array);normals.push(...g.attributes.normal.array);
+    for(let i=0;i<g.attributes.position.count;i++)colors.push(col.r,col.g,col.b);
+  }
+  padPart(new T.SphereGeometry(.86,20,8,0,Math.PI*2,0,Math.PI/2).scale(1,.5,1).translate(0,.17,0),0xff3824);
+  padPart(drum(.84,.4,.18,20).translate(0,.09,0),0xffdb93);
+  for(let k=0;k<7;k++){
+    const a=k*Math.PI/3,r=k?.49:0;
+    padPart(new T.SphereGeometry(.14,8,5).scale(1,.4,1).translate(r*Math.sin(a),k?.525:.59,r*Math.cos(a)),0xfff7e9);
+  }
+  const padGeo=new T.BufferGeometry();
+  for(const [name,data] of Object.entries({position:parts,normal:normals,color:colors}))padGeo.setAttribute(name,new T.Float32BufferAttribute(data,3));
+  const caps=new T.InstancedMesh(padGeo,new T.MeshStandardMaterial({vertexColors:true,roughness:.44}),PAD_COUNT);
+  const padPose=new T.Object3D();caps.frustumCulled=false;caps.count=0;world.add(caps);
   // The outer turf of each garden.
   const slabs=[],band=(gardenRadius-inner)/3;
   for(let j=0;j<3;j++){
@@ -481,7 +519,6 @@ export function scenery(scene,renderer,limited,phone){
     for(let i=0;i<density*(kind===2?.35:1);i++){
       const a=rand()*Math.PI*2,r=kind===2?5.4+rand()*.8:2.5+Math.sqrt(rand())*3.75,p={x:base.x+Math.sin(a)*r,z:base.z+Math.cos(a)*r};
       if(kind===3&&[0,1,2,3,4,5].some(k=>vaultMap.distance(p,ring(0,k))<1.25))continue;
-      if(kind===0&&mushrooms[0].some(m=>vaultMap.distance(m,p)<.75))continue;
       spots.push(p);
     }
     lawn(groups[kind],pal,spots);
@@ -502,7 +539,7 @@ export function scenery(scene,renderer,limited,phone){
   {
     const b=baker(far),list=[],rand=random(41);
     for(let i=0;i<14;i++){
-      const a=i*2.4+.3,d=47+rand()*30,x=Math.sin(a)*d,z=Math.cos(a)*d,y=-9+rand()*15,r=4+rand()*5;
+      const a=i*2.4+.3,d=58+rand()*30,x=Math.sin(a)*d,z=Math.cos(a)*d,y=-9+rand()*15,r=4+rand()*5;
       b.add('rock',cliff(r,r*(1.5+rand()*.6),i+20,26,7),0xd8c6bd,x,y,z,1,1,1,0,0,0,v=>Math.max(.45,1.05+(v.y-y)/r*.35));
       b.add('grass',annulus(0,r,26),palettes[i%4].ground,x,y,z);
       for(let k=0;k<3+i%3;k++){
@@ -605,7 +642,7 @@ export function scenery(scene,renderer,limited,phone){
     Object.assign(sun.shadow.camera,{left:-15,right:15,top:15,bottom:-15,near:1,far:70});
     sun.shadow.bias=-.0006;sun.shadow.normalBias=.035;
   }
-  // Clear afternoon, gold alarm light, then a burning dusk for the escape.
+  // Clear afternoon, gold alarm light, then a burning dusk for the final minute.
   const moods=[
     {top:0x2a6fbd,mid:0x86bfe6,low:0xf6dfc0,glow:0xffc47a,sun:0xffe2b8,power:3.3,up:0xbfdcff,down:0xb99a72,lit:0xfffaf0,shade:0xa9bdd9},
     {top:0x2b4c93,mid:0xc48fa6,low:0xffc68a,glow:0xffa04a,sun:0xffc583,power:3.2,up:0xc9c4ee,down:0xb5805c,lit:0xffe8cb,shade:0xa48fb6},
@@ -675,7 +712,18 @@ export function scenery(scene,renderer,limited,phone){
     },
     // The light moves only when its shadows are redrawn, so they stay put.
     follow(focus){sun.target.position.copy(focus);sun.position.copy(focus).addScaledVector(sunDir,36)},
-    bounce(i,k,amount){const m=caps[k];if(m)m.scale.set(1+amount*.22,1-amount*.5,1+amount*.22)},
+    jumpPads(pads,people,now){
+      caps.count=pads?.length||0;
+      for(let i=0;i<caps.count;i++){
+        const pad=pads[i];
+        const hero=people.find(p=>p.bounce>now-420&&vaultMap.distance(p,pad)<2.6);
+        const age=hero?(now-hero.bounce)/420:1;
+        const amount=Math.sin(age*Math.PI*3)*(1-age);
+        padPose.position.set(pad.x,0,pad.z);padPose.scale.set(1+amount*.22,1-amount*.5,1+amount*.22);
+        padPose.updateMatrix();caps.setMatrixAt(i,padPose.matrix);
+      }
+      if(caps.count)caps.instanceMatrix.needsUpdate=true;
+    },
     caps,groups,tiles
   };
 }

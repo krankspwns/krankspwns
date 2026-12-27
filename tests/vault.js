@@ -19,7 +19,7 @@ function room(n,team=false){
     const g=room(1),p=g.players[0],slots=()=>[p.item,p.ammo,p.spare,p.spareAmmo];
     Object.assign(p,{item:'bubble',ammo:1,...crates[4]});
     go(g,20);
-    assert.equal(p.item,'bubble');assert.ok(p.spare&&p.spareAmmo>1);
+    assert.equal(p.item,'bubble');assert.ok(p.spare&&p.spareAmmo>=1);
     const gear=p.spare,n=p.spareAmmo;
     Object.assign(p,crates[5]);go(g,20);
     assert.deepEqual(slots(),['bubble',1,gear,n]);
@@ -64,12 +64,12 @@ function room(n,team=false){
     }
     assert.equal(p.item,'bubble');assert.equal(p.ammo,1);
   }
-  for(const offset of [1.35,1.85]){
+  for(const offset of [1.7,2.1]){
     const g=room(2),[p,q]=g.players;
     Object.assign(p,{x:0,z:0,item:'spear',ammo:7});
     Object.assign(q,{x:4,z:offset}); // Outside the aim assist cone
     go(g,300,{0:cmd(g,p,'grab',Math.PI/2)});
-    assert.equal(q.hp,offset<1.55?68:100);
+    assert.equal(q.hp,offset<1.85?50:100);
   }
   for(const forward of [true,false]){
     const g=room(2),[p,q]=g.players;
@@ -93,7 +93,7 @@ function room(n,team=false){
   }
   {
     const g=room(1),[p]=g.players;
-    Object.assign(p,{x:18.75,y:1,z:0,vy:0});
+    Object.assign(p,{x:require('../public/vault/map').arenaRadius-.65,y:1,z:0,vy:0});
     go(g,100,{0:cmd(g,p,'',0,0,1)});assert.ok(p.wall&&p.dz>7);
     Object.assign(p,{...passages[0],y:0,dx:0,dz:0,vy:0});
     go(g,40,{0:cmd(g,p,'slide',Math.PI/2)});assert.ok(p.warp&&p.x< -15);
@@ -275,7 +275,7 @@ advance(r,{},r.end);assert.equal(r.phase,'results');
   Object.assign(me,{x:4,z:3,bag:80,shield:game.tick+5000,hp:9,fill:400});Object.assign(foe,{x:5,z:3,swing:0});
   const swing=seq=>{Object.assign(foe,{x:me.x+1,z:me.z,swing:0,chainAt:0,stun:0,angle:-Math.PI/2});go(100,{1:{seq,op:'punch',x:0,z:0,at:game.tick}})};
   swing(10);assert.ok(me.hp===9&&me.popped);
-  go(700);swing(11);assert.ok(me.hp===0&&me.fill===0&&me.bag===55&&me.score===300&&me.st.downs===1&&foe.st.kos===1);
+  go(700);swing(11);assert.ok(me.hp===0&&me.fill===0&&me.bag===55&&me.score===300&&me.st.downs===1&&foe.st.kos===1);assert.equal(foe.score,200);
   swing(12);assert.ok(me.hp===0);
   go(2500);assert.equal(me.hp,100);swing(13);assert.equal(me.hp,100);
   go(2000);swing(14);assert.equal(me.hp,91);
@@ -295,11 +295,11 @@ advance(r,{},r.end);assert.equal(r.phase,'results');
   for(let i=0;i<120&&!me.hit;i++){
     advance(game,{},game.tick+100);
     Object.assign(me,{pour:0,bag:me.hit?me.bag:200});
-    if(game.world.guard.mode==='wind')warned+=100;
+    if(game.world.guards[0].mode==='wind')warned+=100;
   }
   assert.ok(me.hit&&warned>=800,'a readable wind-up comes before the hit');
   assert.ok(me.hp===65&&me.bag===200);
-  const g=game.world.guard;
+  const g=game.world.guards[0];
   for(let k=0;k<3;k++){
     Object.assign(me,{x:g.x+1.4,z:g.z,y:0,vy:0,stun:0,swing:0,charge:game.tick-600});g.mode='rest';g.until=game.tick+5000;
     advance(game,{0:{seq:900+k,op:'smash',x:0,z:0,at:game.tick}},game.tick+300);
@@ -312,13 +312,13 @@ advance(r,{},r.end);assert.equal(r.phase,'results');
   const {WEAPONS}=require('../public/vault/simulation');
   const game=room(2),[me,foe]=game.players;let seq=0;
   const go=(ms,op='',x=0,z=0)=>{for(const end=game.tick+ms;game.tick<end;op='')advance(game,{0:{seq:op?++seq:seq,op,x,z,face:Math.PI/2,at:game.tick}},game.tick+20)};
-  const set=(item,ammo,x)=>{game.world.guard=null;game.loot=[];Object.assign(me,{x:-6,z:0,y:0,vy:0,dx:0,dz:0,item,ammo,swing:0,used:0,stun:0,hook:undefined,chainAt:0});Object.assign(foe,{x:x-6,z:0,y:0,vy:0,dx:0,dz:0,hp:100,safe:0,stun:0,ko:0})};
+  const set=(item,ammo,x)=>{game.world.guards=null;game.loot=[];Object.assign(me,{x:-6,z:0,y:0,vy:0,dx:0,dz:0,item,ammo,swing:0,used:0,stun:0,hook:undefined,chainAt:0});Object.assign(foe,{x:x-6,z:0,y:0,vy:0,dx:0,dz:0,hp:100,safe:0,stun:0,ko:0})};
   Object.assign(foe,{x:9,z:9});Object.assign(me,{x:-8,z:0});
   go(1200,'',1);const run=me.dx;assert.ok(run>5.5);
   go(40,'slide',1);assert.ok(me.dx>9);
   go(60,'jump',1);go(100,'',1);assert.ok(me.y>.3&&me.dx>run,'a slide jump keeps its speed');
   set('spear',7,3.2);go(200,'punch');assert.equal(foe.hp,100-WEAPONS.spear.damage);assert.equal(me.ammo,6);
-  set('spear',7,8);go(600,'grab');assert.equal(foe.hp,68);assert.equal(me.item,'');
+  set('spear',7,8);go(600,'grab');assert.equal(foe.hp,50);assert.equal(foe.stun-foe.hit,2000);assert.equal(me.item,'');
   set('hammer',7,2);go(200,'punch');assert.equal(foe.hp,81);
   set('bomb',2,6);go(1500,'grab');assert.equal(foe.hp,72);assert.equal(me.ammo,1);
   set('medkit',1,12);me.hp=30;me.hit=game.tick;go(100,'grab');assert.equal(me.hp,30);go(1800);assert.ok(Math.abs(me.hp-46)<.01);
@@ -327,16 +327,71 @@ advance(r,{},r.end);assert.equal(r.phase,'results');
   set('',0,1.2);me.stun=game.tick+200;go(100,'punch');assert.equal(foe.hp,100);go(300);assert.equal(foe.hp,91,'a press during a flinch is kept');
   set('',0,1.2);for(const hp of [91,82,68]){Object.assign(foe,{x:me.x+1.2,z:0,dx:0,dz:0,stun:0});go(600,'punch');assert.equal(foe.hp,hp,'every third punch hits harder')}
 }
-// The airship banks everything aboard and never seats anyone twice.
+// Each server deal keeps the jump pads separated and out of crate reach.
 {
-  const {docks,DOCK}=require('../public/vault/map');
+  const {crates,inside,distance,PAD_COUNT,passages}=require('../public/vault/map');
+  const {ITEMS}=require('../public/vault/simulation');
+  const g=room(1),p=g.players[0],pads=g.world.pads;
+  assert.equal(pads.length,PAD_COUNT);
+  for(const [i,pad] of pads.entries()){
+    assert.ok(inside(pad,1));
+    assert.ok([...pads.slice(i+1),...crates,...passages].every(v=>distance(pad,v)>2));
+    Object.assign(p,pad,{y:0,vy:0});
+    advance(g,{},g.tick+20);assert.equal(p.bounce,g.tick);assert.ok(p.vy>10);
+  }
+  const c=g.world.crates[0];
+  Object.assign(p,crates[0],{y:0,vy:0});
+  const first=ITEMS[c.roll],copy=structuredClone(g);
+  advance(g,{},g.tick+20);advance(copy,{},copy.tick+20);
+  assert.equal(p.item,first);assert.equal(c.roll,copy.world.crates[0].roll);
+  g.tick=c.wait-20;
+  advance(g,{},g.tick+20);assert.ok(p.spare);assert.notEqual(p.spare,first);
+}
+// Two hunters split targets even if the nearest player would be shared.
+// A wind-up stays locked and never damages bystanders inside its footprint.
+{
+  const g=room(3),[a,b,c]=g.players;
+  g.tick=g.end-120000;
+  Object.assign(a,{x:3,z:0});Object.assign(b,{x:15,z:3,bag:500});Object.assign(c,{x:3.5,z:0});
+  advance(g,{},g.tick+20);
+  const [east,west]=g.world.guards;
+  assert.ok(east&&west);
+  g.tick=east.until-20;advance(g,{},g.tick+20);
+  assert.equal(east.target,c.id);assert.equal(west.target,a.id);
+  assert.equal(east.mode,'wind');
+  b.departed=true;a.departed=true;
+  advance(g,{},g.tick+20);assert.equal(west.target,'');
+  a.departed=false;
+  Object.assign(a,{x:east.x,z:east.z});
+  advance(g,{},east.until+20);
+  assert.equal(a.hp,100);assert.equal(c.hp,65);
+}
+// Ranged casts lock to the warned ground. Overlapping circles only hit once.
+for(const cycle of [1,2]){
+  for(const dodge of [false,true]){
+    const game=room(1),p=game.players[0];
+    game.tick=game.end-110000;game.loot=[];
+    Object.assign(p,{x:5,z:0,bag:80});
+    const g={x:0,z:0,angle:0,mode:'hunt',at:game.tick,until:0,hp:3,steps:0,cycle};game.world.guards=[g];
+    advance(game,{},game.tick+20);
+    assert.equal(g.mode,'wind');assert.equal(g.skill,cycle===1?'meteor':'rift');
+    assert.ok(g.until-game.tick>=1200);
+    if(dodge)p.z=5;
+    advance(game,{},game.tick+800);
+    assert.equal(p.hp,100);
+    advance(game,{},g.until+50);
+    assert.equal(p.hp,dodge?100:75);
+    assert.equal(p.st?.kos||0,0);
+  }
+}
+// At the buzzer carry counts once, without a banking multiplier.
+{
   const game=room(1),me=game.players[0];
-  Object.assign(me,docks[game.world.dock],{bag:80});
-  advance(game,{},game.tick+100);assert.ok(!me.out);
-  game.tick=game.end-DOCK;me.bag=80;delete me.crown;
-  game.loot=[];
-  advance(game,{},game.tick+100);
-  assert.equal(game.phase,'results');assert.equal(me.score,280);assert.equal(me.rank,1);
+  Object.assign(me,{x:5,z:0,score:200,bag:80,crown:150});
+  game.loot=[];game.tick=game.end-500;
+  advance(game,{},game.tick+100);assert.equal(game.phase,'run');
+  advance(game,{},game.end);assert.equal(game.phase,'results');
+  advance(game,{},game.end+100);assert.equal(me.score,430);assert.equal(me.bag,0);
 }
 // A phone never invents a bot's punch between server updates.
 {
@@ -416,7 +471,7 @@ for(const size of [3,12]){
     assert.equal((await call(api,{...state,input:{...input,actions:[null]}})).s,400);
   }finally{Date.now=realNow}
   assert.equal((await call(api,{action:'join',code,name:'Late'})).s,409);
-  console.log('Vault Rush banking, team balance, chests, momentum, weapons, gadgets, Guardian, airship and seat isolation passed.');
+  console.log('Vault Rush banking, team balance, chests, momentum, weapons, gadgets, Guardian, timed scoring and seat isolation passed.');
 })().catch(e=>{console.error(e);process.exitCode=1});
 
 // All eight paths to the gardens stay clear and boost runners.

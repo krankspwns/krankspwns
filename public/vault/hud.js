@@ -1,7 +1,7 @@
 // Everything the player feels but does not steer: sounds, warnings, banners
 // and the sack. It only reads the match; rules stay in the simulation.
 import {play,score,air,wake} from './sound.js';
-const {act,TRICKS,distance,shrines,docks,DOCK,wind,gardenAt,kind}=vaultMap;
+const {act,TRICKS,distance,shrines,wind,gardenAt,kind}=vaultMap;
 const {haul,down,DOWN,HP,POUR}=vaultSimulation;
 const $=id=>document.getElementById(id);
 export const ITEM={bubble:'Bubble shield',banana:'Banana',magnet:'Magnet',hook:'Grappling hook',medkit:'Medkit',rocket:'Rocket boost',spear:'Spear',hammer:'War hammer',bomb:'Bombs'};
@@ -23,7 +23,7 @@ export const icon=name=>'<svg viewBox="0 0 24 24" aria-hidden="true" '+line+'>'+
   coins:'<ellipse cx="12" cy="7" rx="7" ry="3"/><path d="M5 7v5c0 1.700 3 3 7 3s7-1.300 7-3V7M5 12v5c0 1.700 3 3 7 3s7-1.300 7-3v-5"/>',
   back:'<path d="M4 9h11a5 5 0 0 1 0 10h-4M4 9l4-4M4 9l4 4"/>'
 }[name]||'')+'</svg>';
-const TITLES=[['Sneak in','Fill your sack. Bank it before someone takes it.'],['The vault wakes','The Guardian hunts the richest sack.'],['Get out!','The airship is coming. Get aboard in time.']];
+const TITLES=[['Sneak in','Fill your sack. Bank it before someone takes it.'],['The vault wakes','Two Guardians hunt nearby runners.'],['Final minute','Bank for a multiplier or hunt rivals for +200 gold.']];
 export function hud(settings){
   const seen=new Map();let current=-2,ticked=0,banner,lastStep=0,lastJingle=0,poured=0,mineHit=0,since=0;
   const text=(id,value)=>{const el=$(id);if(el.textContent!==value)el.textContent=value};
@@ -54,7 +54,12 @@ export function hud(settings){
     }
     score(phase);
     const secs=Math.ceil(left/1000);
-    if(secs!==ticked){ticked=secs;if(secs<=10&&secs>0&&!me.out)play.tick();if(secs===Math.ceil(DOCK/1000)&&phase===2){play.horn();announce('Airship docked','Get aboard to bank everything +100','gold')}}
+    if(secs!==ticked){
+      const near=secs<=30&&secs>=27,final=secs<=10&&secs>0;
+      if(final&&!me.out)play.tick();
+      if(near&&ticked>30)play.horn();
+      ticked=secs;
+    }
     const fresh=(p,key,limit=500)=>{
       const id=p.id+key,stamp=p[key]||0,old=seen.get(id);
       if(old===undefined){seen.set(id,stamp);return false}
@@ -106,12 +111,11 @@ export function hud(settings){
       if(fresh(p,'bounce'))play.bounce(at);
       if(fresh(p,'dash'))play.dash(at);
       if(own){
-        if(fresh(p,'koed',900)){play.crown();const foe=r.players.filter(q=>q.by===p.id&&q.ko>0).sort((a,b)=>b.ko-a.ko)[0];announce('Knockout!',foe?.lost?foe.name+' dropped '+foe.lost+' gold':'','gold')}
+        if(fresh(p,'koed',900)){play.crown();const foe=r.players.filter(q=>q.by===p.id&&q.ko>0).sort((a,b)=>b.ko-a.ko)[0];announce('KO · +'+vaultSimulation.KO_GOLD+' gold',foe?.lost?foe.name+' dropped '+foe.lost+' gold':'','gold')}
         if(fresh(p,'up',700)&&p.revived!==p.up)tell('Back up! Safe for a moment.');
         if(fresh(p,'banked',900)){play.bank();buzz([20,30,20]);$('gain').textContent='+'+p.gain;$('gain').classList.remove('in');void $('gain').offsetWidth;$('gain').classList.add('in')}
         if(fresh(p,'got',800)&&p.item&&p.got!==p.smashed){play.item();if(p.spare)tell(ITEM[p.item]+' equipped · '+ITEM[p.spare]+' in reserve');else tell(ITEM[p.item]+' · '+({spear:'Stab from range, or throw it',hammer:'7 hits · Hold Swing to smash',bomb:'Aim and throw',hook:'Aim and grapple',medkit:'Deploy a 10s healing field',rocket:'Launch where you look'}[p.item]||'Tap Use'))}
         if(fresh(p,'popped',800)){play.item();buzz(35)}
-        if(fresh(p,'aboard',1500)){play.horn();announce('You made it out','+'+p.gain+' gold · Now help or heckle','gold')}
         const boost=p.boost||0;if(boost>(seen.get('boost')||0)+400){seen.set('boost',boost);if(boost>now)play.boost()}
         if(fresh(p,'charge'))play.charge();
       }else if(!p.out&&!down(p,now)){
@@ -124,16 +128,22 @@ export function hud(settings){
     }
     for(const b of r.world?.blasts||[]){const key='b'+b.at+Math.round(b.x);if(!seen.has(key)&&now-b.at<500){seen.set(key,1);play.boom(place(me,b,yaw,24))}}
     // Vault and Guardian
-    const g=r.world?.guard;
-    if(g){
+    const guards=r.world?.guards||[];
+    for(const [i,g] of guards.entries()){
       const at=place(me,g,yaw,20),foot=Math.floor(g.steps*2.1/Math.PI);
-      if(foot!==seen.get('foot')){seen.set('foot',foot);if(at.gain)play.stomp(at)}
-      if((g.mode==='wind'?g.at:0)>(seen.get('wind')||0)){seen.set('wind',g.at);if(at.gain)play.windup(at)}
-      if((g.slam||0)>(seen.get('slam')||0)){seen.set('slam',g.slam);if(at.gain){play.slam(at);if(at.d<7)buzz(90)}}
-      if((g.hit||0)>(seen.get('ghit')||0)){seen.set('ghit',g.hit);play.hit(at,true)}
-      if(g.mode==='daze'&&seen.get('daze')!==g.at){seen.set('daze',g.at);announce('Guardian down!','Grab the Royal Crown +300','gold')}
+      if(foot!==seen.get('foot'+i)){seen.set('foot'+i,foot);if(at.gain)play.stomp(at)}
+      if((g.mode==='wind'?g.at:0)>(seen.get('wind'+i)||0)){seen.set('wind'+i,g.at);if(at.gain)play.windup(at)}
+      if((g.slam||0)>(seen.get('slam'+i)||0)){seen.set('slam'+i,g.slam);if(at.gain){play.slam(at);if(at.d<7)buzz(90)}}
+      if((g.hit||0)>(seen.get('ghit'+i)||0)){seen.set('ghit'+i,g.hit);play.hit(at,true)}
+      if(g.mode==='daze'&&seen.get('daze'+i)!==g.at){seen.set('daze'+i,g.at);announce('Guardian down!','Grab the Royal Crown +300','gold')}
     }
-    $('hunted').hidden=!(g?.target===me.id&&g.mode!=='daze'&&!me.out);
+    const hunter=guards.findIndex(g=>g.target===me.id);
+    $('hunted').hidden=me.out||hunter<0;
+    if(hunter>=0){
+      const g=guards[hunter],danger=g.mode==='wind';
+      $('hunted').classList.toggle('frost',hunter===1&&!danger);
+      text('hunted',danger?({slam:'Slam · Jump!',meteor:'Meteor · Move!',rift:'Rift · Sidestep!'})[g.skill]:hunter?'Frost is hunting you':'Ember is hunting you');
+    }
     // Edges of the screen: a rival close behind, and the last blow taken.
     $('threat').style.opacity=threat&&!me.out?Math.min(.95,1.25-threat.d/5.2):0;
     if(threat)$('threat').style.setProperty('--x',50+46*Math.sin(threat.angle)+'%');

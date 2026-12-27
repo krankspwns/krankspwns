@@ -1,4 +1,4 @@
-// Moving things: treasure, the Guardian, the airship and carried items.
+// Moving things: treasure, the Guardian and carried items.
 import * as T from '/vendor/three-0.170.0.module.min.js';
 
 export function props(scene,kit,limited){
@@ -65,12 +65,22 @@ export function props(scene,kit,limited){
     glow(o,0xffc75e,2,0,.1,0,.55);
     return cast(o);
   }
-  const cut=new T.OctahedronGeometry(1,0);cut.computeVertexNormals();
+  // Brilliant cut with a flat table, staggered crown and pointed pavilion.
+  const cut=new T.BufferGeometry(),vertices=[],facets=[];
+  const facet=(a,b,c,v)=>{vertices.push(...a,...b,...c);for(let i=0;i<3;i++)facets.push(v,v,v)};
+  const vertex=(i,h,r)=>[Math.sin(i*Math.PI/4)*r,h,Math.cos(i*Math.PI/4)*r];
+  for(let i=0;i<8;i++){
+    const a=vertex(i,.19,1),b=vertex(i+1,.19,1),u=vertex(i+.5,.72,.53),v=vertex(i+1.5,.72,.53);
+    facet([0,-1,0],b,a,i%2?.42:.85);
+    facet(a,b,u,i%2?1.4:.7);facet(u,b,v,i%2?.55:1.85);facet(u,v,[0,.72,0],1.35);
+  }
+  cut.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+  cut.setAttribute('color',new T.Float32BufferAttribute(facets,3));cut.computeVertexNormals();
   // All loose gems share two draws: faceted bodies and their soft light.
   function gems(max=160){
     const o=new T.Group(),hues=[0x35f0d8,0xffc23d,0xff4b92].map(k=>new T.Color(k));
-    const body=new T.InstancedMesh(cut,std(0xffffff,.08,.05,{flatShading:true}),max);
-    body.material.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=diffuseColor.rgb*.2;')};
+    const body=new T.InstancedMesh(cut,std(0xffffff,.14,.15,{vertexColors:true,flatShading:true}),max);
+    body.material.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=diffuseColor.rgb*.42+vec3(.8)*pow(1.-abs(normal.z),5.);')};
     body.castShadow=!limited;body.frustumCulled=false;o.add(body);
     const geo=new T.BufferGeometry(),at=new Float32Array(max*3),tone=new Float32Array(max*3);
     geo.setAttribute('position',new T.BufferAttribute(at,3));geo.setAttribute('color',new T.BufferAttribute(tone,3));
@@ -81,7 +91,7 @@ export function props(scene,kit,limited){
       begin(){n=0},
       put(x,y,z,tier,turn){
         if(n>=max)return;
-        pose.position.set(x,y,z);pose.rotation.y=turn;const k=[.92,1.12,1.35][tier];pose.scale.set(.24*k,.36*k,.24*k);pose.updateMatrix();
+        pose.position.set(x,y,z);pose.rotation.y=turn;const k=[.92,1.12,1.35][tier];pose.scale.set(.36*k,.44*k,.36*k);pose.updateMatrix();
         body.setMatrixAt(n,pose.matrix);body.setColorAt(n,hues[tier]);hues[tier].toArray(tone,n*3);at.set([x,y,z],n*3);n++;
       },
       end(){body.count=n;geo.setDrawRange(0,n);body.instanceMatrix.needsUpdate=true;if(body.instanceColor)body.instanceColor.needsUpdate=true;geo.attributes.position.needsUpdate=geo.attributes.color.needsUpdate=true}
@@ -95,11 +105,11 @@ export function props(scene,kit,limited){
     add(o,box,dark,0,.52,.45,.3,.32,.08);add(o,ball,lit(0xffd873),0,.52,.5,.055,.055,.05);
     glow(o,0xffc865,2.1,0,.7,0,.28);return cast(o);
   }
-  function crate(weapon){
-    const o=new T.Group(),tone=weapon?0xff7a4d:0x6ff0ff;
+  function crate(){
+    const o=new T.Group(),tone=0x8cfcff;
     add(o,drum(.42,.55,.16,6),dark,0,.08,0);add(o,drum(.36,.36,.03,24),lit(tone),0,.18,0);
     o.core=new T.Group();o.core.position.y=.85;o.add(o.core);
-    add(o.core,box,weapon?dark:white,0,0,0,.5,.5,.5);for(const y of [-.17,.17])add(o.core,box,weapon?std(0xb5402c,.5,.3):gold,0,y,0,.54,.07,.54);
+    add(o.core,box,white,0,0,0,.5,.5,.5);for(const y of [-.17,.17])add(o.core,box,gold,0,y,0,.54,.07,.54);
     add(o.core,box,lit(tone),0,0,0,.53,.12,.53);
     glow(o,tone,1.8,0,.85,0,.4);beam(o,tone,.35,1.7,.35);return cast(o);
   }
@@ -322,90 +332,105 @@ export function props(scene,kit,limited){
     return cast(o);
   }
   // A stone colossus: slow, loud, and always clear about its next swing.
-  function guardian(){
-    const o=new T.Group(),rune=lit(0x64ecff),body=new T.Group();o.add(body);body.position.y=1.42;
-    add(body,drum(1.08,.72,1.25,8),stone,0,.55,0,1,1,.66,0,Math.PI/8);
-    for(const s of [-1,1]){add(body,box,white,s*.52,.86,.56,.92,.62,.2,-.12,s*.18,s*.1);add(body,box,gold,s*.5,.52,.6,.84,.07,.2,-.12,s*.18,s*.1);add(body,box,dark,s*.46,.28,.5,.5,.3,.24,.1,s*.2)}
-    add(body,box,white,0,1.08,-.3,1.7,.5,.62,.12);add(body,drum(.72,.6,.42,8),dark,0,-.18,0,1,1,.72);add(body,box,gold,0,-.05,.5,.62,.26,.1);
-    for(let i=0;i<5;i++)add(body,boulders[i%3],moss,-.75+i*.37,1.32+.05*(i%2),-.25,.26,.13,.3,0,i);add(body,drum(.32,.32,.12,6),dark,0,.45,.56,1,1,1,Math.PI/2);
+  function guardian(frost=false){
+    const armor=std(frost?0x20798d:0x514987,.34,.42,{emissive:0x15132b}),obsidian=std(0x281c39,.48,.36,{emissive:0x0b0512});
+    const o=new T.Group(),rune=lit(0xff6932),body=new T.Group();o.add(body);body.position.y=1.42;
+    add(body,drum(1.08,.72,1.25,8),obsidian,0,.55,0,1,1,.66,0,Math.PI/8);
+    for(const s of [-1,1]){add(body,box,armor,s*.52,.86,.56,.92,.62,.2,-.12,s*.18,s*.1);add(body,box,gold,s*.5,.52,.6,.84,.07,.2,-.12,s*.18,s*.1);add(body,box,dark,s*.46,.28,.5,.5,.3,.24,.1,s*.2)}
+    add(body,box,armor,0,1.08,-.3,1.7,.5,.62,.12);add(body,drum(.72,.6,.42,8),dark,0,-.18,0,1,1,.72);add(body,box,gold,0,-.05,.5,.62,.26,.1);
+    for(let i=0;i<5;i++)add(body,boulders[i%3],gold,-.75+i*.37,1.32+.05*(i%2),-.25,.26,.13,.3,0,i);add(body,drum(.32,.32,.12,6),dark,0,.45,.56,1,1,1,Math.PI/2);
     const core=add(body,drum(.2,.2,.14,6),rune,0,.45,.6,1,1,1,Math.PI/2);
-    for(const s of [-1,1]){add(body,drum(.4,.62,.5,8),white,s*1.2,1.14,0,1,1,1,0,0,-s*.38);add(body,drum(.64,.66,.08,8),gold,s*1.27,.92,0,1,1,1,0,0,-s*.38);add(body,boulders[1],moss,s*1.14,1.4,-.05,.26,.12,.3)}
+    for(const s of [-1,1]){add(body,drum(.4,.62,.5,8),armor,s*1.2,1.14,0,1,1,1,0,0,-s*.38);add(body,drum(.64,.66,.08,8),gold,s*1.27,.92,0,1,1,1,0,0,-s*.38);add(body,boulders[1],gold,s*1.14,1.4,-.05,.26,.12,.3)}
     const head=new T.Group();head.position.set(0,1.5,.16);body.add(head);
-    add(head,drum(.42,.33,.66,8),stone,0,.12,0,1,1,.95,0,Math.PI/8);add(head,box,white,0,.33,.12,.86,.24,.7,.1);add(head,box,white,0,-.14,.26,.42,.26,.28,-.15);for(const s of [-1,1])add(head,box,white,s*.36,.06,.16,.16,.5,.46,0,s*.2);
+    add(head,drum(.42,.33,.66,8),obsidian,0,.12,0,1,1,.95,0,Math.PI/8);add(head,box,armor,0,.33,.12,.86,.24,.7,.1);add(head,box,armor,0,-.14,.26,.42,.26,.28,-.15);for(const s of [-1,1])add(head,box,armor,s*.36,.06,.16,.16,.5,.46,0,s*.2);
     const eyes=[-1,1].map(s=>add(head,box,rune,s*.16,.1,.39,.19,.07,.06,0,0,s*.2));
     add(head,box,dark,0,.1,.33,.62,.17,.08);
     const hat=crown(true);hat.position.y=.66;hat.scale.setScalar(.95);head.add(hat);
     const arms=[-1,1].map(s=>{
       const a=new T.Group();a.position.set(s*1.16,1.02,0);body.add(a);
-      add(a,drum(.2,.24,.8,8),dark,0,-.38,0);add(a,drum(.33,.4,.62,8),stone,0,-.82,0);add(a,drum(.42,.44,.1,8),gold,0,-1.12,0);add(a,box,white,0,-1.42,.03,.7,.6,.72);for(let i=0;i<3;i++)add(a,box,stone,(i-1)*.22,-1.68,.2,.2,.3,.4);
+      add(a,drum(.2,.24,.8,8),dark,0,-.38,0);add(a,drum(.33,.4,.62,8),obsidian,0,-.82,0);add(a,drum(.42,.44,.1,8),gold,0,-1.12,0);add(a,box,armor,0,-1.42,.03,.7,.6,.72);for(let i=0;i<3;i++)add(a,box,obsidian,(i-1)*.22,-1.68,.2,.2,.3,.4);
       add(a,box,rune,0,-1.4,.4,.3,.12,.05);return a;
     });
-    const legs=[-1,1].map(s=>{const l=new T.Group();l.position.set(s*.42,1.3,0);o.add(l);add(l,drum(.25,.29,.6,8),dark,0,-.3,0);add(l,drum(.32,.42,.5,8),stone,0,-.72,0);add(l,box,white,0,-.66,.28,.42,.42,.18,-.1);add(l,box,gold,0,-.95,.04,.72,.07,.76);add(l,box,stone,0,-1.13,.12,.72,.34,.96);return l});
-    const aura=glow(o,0x66e8ff,6,0,2,0,.3);
+    const legs=[-1,1].map(s=>{const l=new T.Group();l.position.set(s*.42,1.3,0);o.add(l);add(l,drum(.25,.29,.6,8),dark,0,-.3,0);add(l,drum(.32,.42,.5,8),obsidian,0,-.72,0);add(l,box,armor,0,-.66,.28,.42,.42,.18,-.1);add(l,box,gold,0,-.95,.04,.72,.07,.76);add(l,box,obsidian,0,-1.13,.12,.72,.34,.96);return l});
+    // Split crown, angular visor and a suspended solar crest.
+    o.scale.setScalar(1.38);
+    add(body,new T.TorusGeometry(.32,.055,5,12),gold,0,.45,.7);
+    add(body,new T.OctahedronGeometry(.24),rune,0,.45,.77,1,1.25,.68);
+    add(head,new T.OctahedronGeometry(.13),rune,0,.35,.5,.85,1.45,.6);
+    for(const s of [-1,1]){
+      add(head,box,gold,s*.23,.22,.48,.5,.08,.085,0,0,s*.32);
+      add(head,drum(.1,.2,.58,6),gold,s*.53,.47,0,1,1,1,0,0,-s*.84);
+      add(head,drum(0,.12,.53,6),rune,s*.76,.89,0,1,1,1,0,0,-s*.12);
+      for(let j=0;j<3;j++){
+        add(body,drum(0,.19,.65-j*.08,5),gold,s*(1.15+j*.2),1.66-j*.12,0,1,1,1,0,0,-s*(.4+j*.32));
+        add(body,box,gold,s*(.52+j*.1),.65+j*.11,.7,.66,.045,.06,0,0,s*.46);
+      }
+    }
+    add(body,new T.TorusGeometry(1.25,.055,6,36),gold,0,1.42,-.72);
+    for(let i=-4;i<=4;i++){
+      const a=i*Math.PI/10;
+      add(body,new T.OctahedronGeometry(.17),rune,1.26*Math.sin(a),1.42+1.26*Math.cos(a),-.72,.5,1.6,.6,0,0,-a);
+    }
+    for(const a of arms){
+      add(a,drum(.39,.44,.06,8),gold,0,-.68,0);
+      add(a,drum(.4,.45,.04,8),rune,0,-.8,0);
+    }
+    const aura=glow(o,0xff5428,6,0,2,0,.3);
     cast(o);
     const disc=new T.CircleGeometry(1,48);disc.rotateX(-Math.PI/2);
-    const danger=new T.Mesh(disc,lit(0xff3b30,{transparent:true,opacity:.35,depthWrite:false}));danger.position.y=.06;scene.add(danger);
-    const fill=new T.Mesh(disc,lit(0xff7a3a,{transparent:true,opacity:.5,depthWrite:false}));fill.position.y=.07;scene.add(fill);
     const rimGeo=new T.RingGeometry(.95,1,48);rimGeo.rotateX(-Math.PI/2);
-    const rim=new T.Mesh(rimGeo,lit(0xffe0b0,{transparent:true,depthWrite:false}));rim.position.y=.08;scene.add(rim);
-    const wave=new T.Mesh(rimGeo,lit(0xffc27a,{transparent:true,depthWrite:false}));wave.position.y=.12;scene.add(wave);
-    o.visible=danger.visible=fill.visible=rim.visible=wave.visible=false;scene.add(o);
-    const calm=new T.Color(0x64ecff),angry=new T.Color(0xff4a30),now3=new T.Color();
-    o.update=(g,now,t,dt)=>{
+    const warning=lit(0xfa3526,{transparent:true,opacity:.32,depthWrite:false});
+    const glowMat=lit(0xffbe42,{transparent:true,opacity:.45,depthWrite:false});
+    const edge=lit(0xffefb2,{transparent:true,depthWrite:false});
+    const shard=new T.OctahedronGeometry(1);
+    const strikes=Array.from({length:6},()=>{
+      const root=new T.Group();scene.add(root);root.visible=false;
+      return {root,base:add(root,disc,warning,0,.065),fill:add(root,disc,glowMat,0,.08),rim:add(root,rimGeo,edge,0,.1),bolt:add(root,shard,rune)};
+    });
+    o.visible=false;scene.add(o);
+    const calm=new T.Color(frost?0x30ddff:0xff7038),angry=new T.Color(frost?0xb6fff6:0xffdf83),now3=new T.Color();
+    o.update=(g,now,t,dt,viewer)=>{
       o.visible=!!g;
-      if(!g){danger.visible=fill.visible=rim.visible=wave.visible=false;return}
+      for(const z of strikes)z.root.visible=false;
+      if(!g){o.ready=false;return}
       if(!o.ready){o.position.set(g.x,-4,g.z);o.ready=true}
       const k=1-Math.exp(-dt*12),age=(now-g.at)/1000;
       o.position.x+=(g.x-o.position.x)*k;o.position.z+=(g.z-o.position.z)*k;
-      o.position.y=g.mode==='rise'?-4.2*Math.pow(Math.max(0,1-age/2.4),2):0;
+      o.position.y=g.mode==='rise'?-7.2*Math.pow(Math.max(0,1-age/2.4),2):0;
       o.rotation.y=g.angle;
       const walk=g.mode==='hunt'?Math.sin(g.steps*2.1):0,daze=g.mode==='daze';
       legs.forEach((l,i)=>l.rotation.x=(i?1:-1)*walk*.55);
       let raise=0,lean=0;
       if(g.mode==='wind'){raise=Math.min(1,age/.6);lean=-.12*raise}
       if(g.mode==='rest'){raise=Math.max(0,1-age*7);lean=age<.6?.42:.42*Math.max(0,1-(age-.6)*1.6)}
-      arms.forEach((a,i)=>{a.rotation.x=-2.75*raise-(g.mode==='rest'&&age<.6?.9:0)+(i?1:-1)*walk*-.42;a.rotation.z=(i?1:-1)*(daze?.25:.06)});
+      arms.forEach((a,i)=>{a.rotation.x=-(g.skill==='rift'?(i?1.6:.3):2.75)*raise-(g.mode==='rest'&&age<.6?.9:0)+(i?1:-1)*walk*-.42;a.rotation.z=(i?1:-1)*(daze?.25:g.skill==="meteor"?.06+raise*.96:.06)});
       body.rotation.x=daze?.5:lean;body.position.y=1.42-(daze?.35:0)+Math.abs(walk)*.05;
       head.rotation.x=daze?.45+.08*Math.sin(t*3):0;head.rotation.z=daze?.15*Math.sin(t*2):0;
       const flinch=g.hit?Math.max(0,1-(now-g.hit)/260):0;body.position.x=Math.sin(t*70)*.07*flinch;
       const heat=g.mode==='wind'?1:g.target?.35:0;
       now3.copy(calm).lerp(angry,heat);if(daze)now3.multiplyScalar(.25);rune.color.copy(now3);aura.material.color.copy(now3);
       aura.material.opacity=daze?.06:.24+.14*heat;hat.visible=!!g.crown;
-      const show=g.mode==='wind';
-      for(const m of [danger,fill,rim]){m.visible=show;m.position.x=g.x;m.position.z=g.z}
-      danger.scale.setScalar(3.05);rim.scale.setScalar(3.05);fill.scale.setScalar(Math.max(.01,3.05*Math.min(1,age/.95)));
-      const w=g.slam?(now-g.slam)/420:2;wave.visible=w<1;
-      if(w<1){wave.position.x=g.x;wave.position.z=g.z;wave.scale.setScalar(.6+4.2*w);wave.material.opacity=1-w}
+      const wind=g.mode==='wind',impact=g.mode==='rest'&&age<.46;
+      if(!wind&&!impact)return;
+      const progress=Math.min(1,Math.max(0,wind?(now-g.at)/(g.until-g.at):age/.46));
+      const focused=g.target===viewer;
+      warning.opacity=focused?.36:.08;glowMat.opacity=focused?.48:.1;
+      const violet=g.skill==='rift';
+      warning.color.setHex(violet?0xa627ff:0xfa3526);
+      for(const [i,v] of (g.zones||[]).entries()){
+        const {root,base,fill,rim,bolt}=strikes[i];
+        root.visible=true;root.position.set(v.x,vaultMap.floor(v),v.z);
+        base.visible=fill.visible=wind;base.scale.setScalar(v.r);
+        fill.scale.setScalar(v.r*progress);rim.scale.setScalar(v.r*(wind?1:1+progress*.4));
+        edge.opacity=wind?(focused?1:.3):1-progress;
+        bolt.visible=impact||g.skill==='meteor';
+        bolt.position.y=wind?1+12*(1-progress):0;
+        const width=wind?.58:v.r*.7*(1-progress);
+        bolt.scale.set(width,wind?1.35:(violet?4:2)*(1-progress),width);
+        bolt.rotation.y=t*4;
+      }
     };
     return o;
   }
-  // The way home: a striped envelope over a brass and timber gondola.
-  function airship(){
-    const o=new T.Group(),hull=new T.Group();o.add(hull);
-    const n=12,skin=[std(0xfaf3e4,.7),std(0xd4483b,.7)];
-    for(let i=0;i<n;i++)add(hull,new T.SphereGeometry(1,5,20,i*Math.PI*2/n,Math.PI*2/n),skin[i%2],0,6.1,0,2.05,3.7,2.05,Math.PI/2);
-    for(const z of [-1.7,0,1.7]){const r=2.05*Math.sqrt(1-(z/3.7)**2);add(hull,new T.TorusGeometry(r+.03,.06,8,40),gold,0,6.1,z)}
-    for(const [rx,x,y] of [[0,0,1.25],[0,0,-1.25],[1,1.25,0],[1,-1.25,0]])add(hull,box,skin[1],x,6.1+y,-3.2,rx?1.7:.1,rx?.1:1.7,1.1);
-    add(hull,box,wood,0,2.15,0,1.75,.65,3.2);add(hull,box,gold,0,2.5,0,1.9,.1,3.35);add(hull,box,wood,0,1.75,0,1.2,.3,2.4);
-    for(const x of [-.82,.82])for(const z of [-1.4,-.5,.5,1.4])add(hull,drum(.025,.025,2,6),dark,x*.95,3.5,z,1,1,1,0,0,x>0?-.12:.12);
-    const props=[-1,1].map(s=>{const p=new T.Group();p.position.set(s*1.3,2.3,-1.4);hull.add(p);add(p,drum(.16,.2,.5,12),gold,0,0,0,1,1,1,Math.PI/2);const f=new T.Group();f.position.z=-.3;p.add(f);for(let i=0;i<3;i++)add(f,box,dark,Math.sin(i*2.094)*.28,Math.cos(i*2.094)*.28,0,.13,.6,.04,0,0,-i*2.094);return f});
-    for(let i=0;i<6;i++)add(hull,ball,lit(0xffd98a),(i%2?1:-1)*.92,2.2,-1.1+Math.floor(i/2)*1.1,.07,.07,.07);
-    glow(hull,0xffca72,5,0,2.6,0,.35);cast(hull);
-    const light=beam(o,0xffd27a,1.35,9,.55),pad=new T.RingGeometry(1.2,1.42,48);pad.rotateX(-Math.PI/2);
-    const ring=add(o,pad,lit(0xffd27a),0,.05,0);
-    o.visible=false;scene.add(o);
-    o.update=(dock,left,t)=>{
-      // It is on the horizon during the last act and berths on the bell.
-      const show=dock>=0&&left<75000&&left>0;o.visible=show;if(!show)return;
-      const at=vaultMap.docks[dock],away=Math.max(0,(left-vaultMap.DOCK)/33000),out=vaultMap.outward(dock);
-      o.position.set(at.x,0,at.z);
-      const e=away*away*(3-2*away),d=2.9+e*48,docked=left<vaultMap.DOCK;
-      hull.position.set(Math.cos(out)*d,2.3+e*15+.13*Math.sin(t*1.1),Math.sin(out)*d);hull.rotation.y=-out+Math.PI*.5+e*.5;
-      hull.rotation.z=.025*Math.sin(t*.8);
-      light.visible=ring.visible=docked||left<60000;light.material.uniforms.uPower.value=(docked?.6:.25)+.12*Math.sin(t*5);
-      for(const p of props)p.rotation.z=t*(9+e*10);
-    };
-    return o;
-  }
-  return {add,box,ball,drum,cast,glow,beam,crown,gems,chest,crate,gear,station,hand,spearWake,peel,sack,guardian,airship,gold,dark,white,std,lit};
+  return {add,box,ball,drum,cast,glow,beam,crown,gems,chest,crate,gear,station,hand,spearWake,peel,sack,guardian,gold,dark,white,std,lit};
 }

@@ -40,7 +40,7 @@ article>button{width:100%;font-size:15px;min-height:44px}
 #moves{right:var(--r)}
 #moves button{touch-action:none;-webkit-touch-callout:none;border-radius:50%;padding:0;width:clamp(62px,18vh,92px);aspect-ratio:1;font-size:clamp(10px,2.72vh,14px);flex-direction:column;gap:1px;line-height:1.1}
 #radar{position:absolute;top:5px;left:var(--l);width:clamp(70px,26vh,134px);background:#1d3350b0;border:1px solid #ffffff59;border-radius:22%;box-shadow:0 4px 14px #06101f4d}
-#compass{top:5px;left:calc(var(--l) + clamp(70px,26vh,134px) + 6px);display:flex;align-items:center;padding:6px 10px;gap:7px;color:#83ffe1;font-size:12px}
+#compass{top:5px;left:50%;transform:translateX(-50%);display:flex;align-items:center;padding:6px 10px;gap:7px;color:#83ffe1;font-size:12px}
 #compass i{font-style:normal;font-size:20px}
 #hint,output{padding:8px 15px;left:50%;transform:translateX(-50%);text-align:center;bottom:var(--b);font-size:12px;max-width:42vw}
 output{bottom:auto;top:22%;color:#ffe6a3;pointer-events:none}
@@ -80,7 +80,7 @@ dialog button{width:100%}
 #banner b{font-size:clamp(28px,5.4vw,58px);font-weight:900;letter-spacing:.01em;text-transform:uppercase;color:#fff}
 #banner span{font-size:clamp(13px,1.8vw,19px);font-weight:700}
 #banner[data-tone=gold] b{color:#ffd45e}#banner[data-tone=red] b{color:#ff8261}
-#hunted{position:absolute;left:50%;top:4px;transform:translateX(-50%);padding:6px 14px;border-radius:99px;background:#c42a20ed;color:#fff;font-size:12px;font-weight:800;box-shadow:0 0 18px #ff3b2f99}
+#hunted{position:absolute;right:calc(50% + 52px);top:8px;padding:6px 9px;border-radius:99px;background:#c42a20ed;color:#fff;font-size:12px;font-weight:800;box-shadow:0 0 18px #ff3b2f99}
 #sack{position:absolute;left:50%;bottom:calc(var(--b) + 43px);transform:translateX(-50%);width:min(27vw,270px);height:20px;border-radius:99px;background:linear-gradient(90deg,transparent 38.200%,#fff9 38.200% 38.900%,transparent 38.900% 76.600%,#fff9 76.600% 77.300%,transparent 77.300%),#131b2ed9;border:1px solid #ffffff52;overflow:hidden}
 #sack i{position:absolute;inset:0;width:var(--fill);background:linear-gradient(#5fe9d3,#1ea59b);z-index:-1;transition:width .15s}
 #sack{isolation:isolate}#sack[data-tier="1"] i{background:linear-gradient(#ffe08a,#eda12c)}#sack[data-tier="2"] i{background:linear-gradient(#ffb27c,#ee4f35)}
@@ -214,10 +214,50 @@ article>.primary:last-child{position:sticky;bottom:0;z-index:2;flex:none}
 }
 
 /* The camera sits inside the player's bubble. Keep the reticle unobstructed. */
-#shieldFx{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 6px 2px #c4ffff,inset 0 0 40px 6px #0abaff99;background:radial-gradient(ellipse at center,transparent 56%,#0fbaff30 80%,#92ffff70)}
-#shieldFx::before{content:"";position:absolute;inset:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 72 42'%3E%3Cpath d='M0 0h12l12 21-12 21H0m72 0H60L48 21 60 0h12M24 21h24' fill='none' stroke='%23adffff' stroke-opacity='.66' stroke-width='1.5'/%3E%3C/svg%3E") 50% 50% / 72px 42px;mask-image:radial-gradient(ellipse,transparent 58%,black 92%);-webkit-mask-image:radial-gradient(ellipse,transparent 58%,black 92%)}
+#shieldFx{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 62%,#48deff24 85%,#b8ffff88);box-shadow:inset 0 0 20px #65eaff66}
+@media(prefers-reduced-motion:no-preference){
+  #shieldFx:not(.absorbed){animation:shieldForm .4s ease-out both}
+  @keyframes shieldForm{from{opacity:0;transform:scale(.91)}}
+}
 #shieldFx.absorbed{animation:shieldPop .72s ease-out both}
 @keyframes shieldPop{from{box-shadow:inset 0 0 75px 12px #adffff}to{opacity:0}}
-#shieldStatus{position:absolute;left:50%;top:0;transform:translateX(-50%);display:flex;gap:4px;align-items:center;padding:1px 10px 1px 3px;border-radius:24px;color:#d4ffff;background:linear-gradient(#126899,#092249);border:1px solid #80edff;box-shadow:0 2px 5px #03173478,inset 0 1px #fff5;font-size:12px;font-variant-numeric:tabular-nums}
+#shieldStatus{position:absolute;left:calc(50% + 52px);top:8px;display:flex;gap:4px;align-items:center;padding:1px 10px 1px 3px;border-radius:24px;color:#d4ffff;background:linear-gradient(#126899,#092249);border:1px solid #80edff;box-shadow:0 2px 5px #03173478,inset 0 1px #fff5;font-size:12px;font-variant-numeric:tabular-nums}
 #shieldStatus i{width:24px;height:24px;background:url(/vault/actions.webp) 33.333% 0 / 400% 400%}
-#app:has(#shieldStatus:not([hidden])) output{top:max(23%,calc(92px + var(--screen-top)))}
+#app.run output{top:calc(108px + var(--screen-top))}
+#app.run:has(#banner:not([hidden])) output{visibility:hidden}
+#app.run #stats{align-items:center}
+#app.run #stats #finalClock:is(.count,.alert){background:linear-gradient(105deg,#5c1328ed,#b83626ed);border:1px solid #ffd68d;font-weight:900;color:#fff5ce;box-shadow:0 4px 14px #38041970}
+#app.run #stats #finalClock.count{font-size:26px;line-height:1;padding:5px;min-width:53px;text-align:center}
+@media(max-width:790px){
+  #app.run #stats>*{padding:6px 7px}
+  #app.run #stats{gap:4px;font-size:11px}
+}
+@media(max-width:680px){
+  #app.run #stats{flex-wrap:wrap;row-gap:1px}
+  #app.run #stats>*{padding:4px}
+  #app.run #stats #finalClock.alert{white-space:normal;text-align:center;max-width:75px}
+}
+@media(prefers-reduced-motion:no-preference){#finalClock.count{animation:lastTick 1s ease-out infinite}@keyframes lastTick{0%{scale:1.14}35%,100%{scale:1}}}
+#knockouts:not(:empty){display:grid;gap:3px;background:#0a142890;border-radius:12px;padding:8px 12px}
+#knockouts div{display:grid;grid-template-columns:1fr 52px 78px;text-align:right;gap:6px;font-size:13px}
+#knockouts b{text-align:left;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#knockouts strong{color:#80ffe1}
+@media(max-width:720px){#hunted,#shieldStatus{font-size:10px;max-width:21vw}}
+
+#panel:has(#standings){display:flex;flex-direction:column;overflow:hidden}
+#standings{min-height:0;overflow-y:auto;touch-action:pan-y;scrollbar-width:thin;display:grid;gap:9px}
+#standings #scores b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#standings #scores span{flex:none;margin-left:6px}
+#knockouts small{font-size:10px;letter-spacing:.09em}
+#panel:has(#standings) #winner{margin:0;overflow-wrap:anywhere}
+@media(max-height:440px){
+  #panel:has(#standings)>small{display:none}
+  #panel:has(#standings) #winner{font-size:20px}
+  #standings{gap:6px}
+  #standings #scores{gap:3px}
+  #standings #scores p{padding:2px 8px}
+  #knockouts:not(:empty){padding:5px 8px}
+  #knockouts div{font-size:12px}
+}
+
+#hunted.frost{background:#085d8ce8;box-shadow:0 0 16px #66ddff77}

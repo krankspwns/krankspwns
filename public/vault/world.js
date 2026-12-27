@@ -4,7 +4,7 @@ import {resolution,limited} from '/last-train-resolution.js';
 import {scenery} from './scenery.js';
 import {props} from './props.js';
 
-const {gardens,jackpot,shrines,point,floor,trap,ring,mushrooms,crates,docks,TRICKS}=vaultMap;
+const {gardens,jackpot,shrines,point,floor,trap,ring,crates,TRICKS}=vaultMap;
 const {haul,down,DOWN,HP,WEAPONS,SLIDE,cool}=vaultSimulation;
 const ice=0x62ffef;
 const glow=c=>new T.MeshBasicMaterial({color:c,toneMapped:false});
@@ -158,8 +158,8 @@ export function world(canvas,layer,read,feel){
   const jewels=make.gems();
   const crown=make.crown(),royal=make.crown(true),shaft=make.beam(scene,0xffc95c,.55,16,.5);scene.add(crown,royal);
   const spare=[];
-  const pods=crates.map(c=>{const o=make.crate(c.weapon);o.position.set(c.x,0,c.z);scene.add(o);return o});
-  const guard=make.guardian(),ship=make.airship();
+  const pods=crates.map(c=>{const o=make.crate();o.position.set(c.x,0,c.z);scene.add(o);return o});
+  const guards=[make.guardian(),make.guardian(true)];
   const motes=new T.BufferGeometry(),coords=[];
   for(let i=0;i<(limited?120:320);i++)coords.push(Math.random()*56-28,Math.random()*9-1,Math.random()*56-28);
   motes.setAttribute('position',new T.Float32BufferAttribute(coords,3));
@@ -170,7 +170,21 @@ export function world(canvas,layer,read,feel){
   const shadow=new T.MeshBasicMaterial({color:0x141a24,transparent:true,opacity:.42,depthWrite:false});
   kit.setTier(level.tier);canvas.dataset.quality=level.tier;if(level.tier===2)shadow.opacity=.22;
   const shadowGeo=new T.CircleGeometry(.5,24);
-  const bubbleGeo=new T.SphereGeometry(1.15,28,20),bubbleMat=new T.MeshStandardMaterial({color:0x8af3ff,roughness:.03,metalness:.1,transparent:true,opacity:.28,depthWrite:false});
+  const bubbleGeo=new T.SphereGeometry(1.15,28,20),bubbleMat=new T.ShaderMaterial({
+    transparent:true,depthWrite:false,
+    vertexShader:`varying float rim;
+      void main(){
+        vec4 p=modelViewMatrix*vec4(position,1.);
+        rim=1.-clamp(dot(normalize(normalMatrix*normal),normalize(-p.xyz)),0.,1.);
+        gl_Position=projectionMatrix*p;
+      }`,
+    fragmentShader:`varying float rim;
+      void main(){
+        vec3 ice=mix(vec3(.08,.68,1.),vec3(.72,1.,.94),smoothstep(.42,.93,rim));
+        gl_FragColor=vec4(ice,.045+.86*rim*rim);
+        #include <colorspace_fragment>
+      }`
+  });
   function actor(p){
     const root=new T.Group(),rig=new T.Group();root.add(rig);scene.add(root);
     mesh(shadowGeo,shadow,0,.05,0,1,1,1,root).rotation.x=-Math.PI/2;
@@ -277,7 +291,7 @@ export function world(canvas,layer,read,feel){
   const slidePose=(p,now)=>p.slide&&p.y<=vaultSimulation.levelAt(p)+.05?smooth(0,95,now-p.slide)*(1-smooth(SLIDE-205,SLIDE,now-p.slide)):0;
   const liftItem=p=>p.usedKind==='bubble'||p.usedKind==='magnet';
   const inHand=(p,now)=>p.crown?'':now-p.used<340&&p.usedKind?
-    (liftItem(p)||['rocket','hook'].includes(p.usedKind)?p.usedKind:
+    (p.usedKind==='bubble'&&now-p.used>150?'':liftItem(p)||['rocket','hook'].includes(p.usedKind)?p.usedKind:
       now-p.used<85&&(p.usedKind==='medkit'||p.usedKind==='banana')?p.usedKind:''):p.item||(
     p.weapon&&p.swing>=(p.used||0)&&now-p.swing<200?p.weapon:'');
   const usePose=(p,now)=>p.used?smooth(0,90,now-p.used)*(1-smooth(180,360,now-p.used)):0;
@@ -430,8 +444,12 @@ export function world(canvas,layer,read,feel){
       if(run&&p.charge>now-3000)rig.rotation.y+=.45;
       const load=carry(a.bag,run?p.bag:0);a.bag.position.set(0,.62+load*.5,-.3-load);
       a.hat.visible=run?!!p.crown:r?.phase==='results'&&p.score>0&&p.score===Math.max(...people.map(q=>q.score));a.hat.rotation.y=t;a.pillar.visible=run&&a.hat.visible&&!own;
-      a.bubble.visible=!!(run&&(p.shield>now||p.safe>now&&!flat&&Math.sin(t*18)>-.2));
-      if(a.bubble.visible)a.bubble.scale.setScalar(p.shield>now?.12+.88*smooth(0,340,now-(p.shield-6000)):1);
+      const shielded=p.shield>now;
+      a.bubble.visible=!!(run&&!flat&&(shielded||p.safe>now));
+      if(a.bubble.visible){
+        const inflate=smooth(0,310,now-p.shield+6000);
+        a.bubble.scale.setScalar(shielded?.35+.65*inflate+.015*Math.sin(t*3):.95);
+      }
       a.rope.visible=!!(run&&p.hook&&root.visible);
       if(a.rope.visible){q.set(p.hook.x,.2,p.hook.z);v.copy(root.position);v.y+=1.2+p.y;a.rope.position.copy(v).lerp(q,.5);a.rope.scale.y=v.distanceTo(q);a.rope.quaternion.setFromUnitVectors(camera.up,q.sub(v).normalize())}
       // Keep the hips above the shadow as the body reclines around its foot pivot.
@@ -467,7 +485,7 @@ export function world(canvas,layer,read,feel){
     // Shake and tilt are strong only with full effects on.
     const strong=!view.gentle;
     const turnX=Math.atan2(Math.sin(view.yaw-lastYaw),Math.cos(view.yaw-lastYaw)),turnY=view.pitch-lastPitch;lastYaw=view.yaw;lastPitch=view.pitch;
-    const g=run?r.world?.guard:null;
+    const g=playing?vaultSimulation.closestGuard(r.world,player):null;
     if(playing){
       const {x,z}=mine.root.position;
       const yaw=view.yaw+(view.back?Math.PI:0),dx=Math.sin(yaw),dz=-Math.cos(yaw);
@@ -551,6 +569,10 @@ export function world(canvas,layer,read,feel){
         if(use&&player.usedKind==='medkit'){
           right.position.z-=.24*use;right.position.y+=.105*use;
           right.position.x-=.10*use;if(!kind)right.pose('open');
+        }else if(use&&player.usedKind==='bubble'){
+          right.position.z-=.3*use;right.position.y+=.08*use;
+          right.rotation.z+=.25*use;
+          if(!kind)right.pose('open');
         }else if(use&&liftItem(player)){
           right.position.x-=.17*use;right.position.y+=.12*use;right.rotation.z+=.52*use;
           left0.position.x+=.17*use;left0.position.y+=.11*use;left0.rotation.z-=.62*use;
@@ -589,10 +611,6 @@ export function world(canvas,layer,read,feel){
       }
       const wide=first?72+(strong?(player.dash>now-240||player.slide>now-300?9:5*Math.min(1,(player.run||0)/1000))+(player.boost>now?6:0)+(player.hook||player.launch>now-500?9:0):0):59;
       fovNow+=(wide-fovNow)*Math.min(1,dt*10);camera.fov=fovNow;focus.set(x,0,z);
-    }else if(run){
-      // Aboard the airship, watch the last runners below.
-      const d=docks[r.world?.dock||0],a=t*.09;
-      aim.set(0,0,0);eye.set(d.x*1.35+Math.sin(a)*3,15,d.z*1.35+Math.cos(a)*3);focus.set(0,0,0);camera.fov=52;roll=0;
     }else{
       const dist=(people.length>8?8.6:people.length>2?7:6)*Math.max(1,1.92/camera.aspect);
       aim.set(-dist*.168*camera.aspect,1.25,0);eye.set(-dist*.168*camera.aspect+Math.sin(t*.16)*.3,people.length>4?4:people.length>2?2.7:2.1,dist+1.1);
@@ -685,7 +703,7 @@ export function world(canvas,layer,read,feel){
     const list=(pool,data,build,place)=>{for(let i=0;i<Math.max(pool.length,data.length);i++){const d=data[i],m=pool[i] ||= (()=>{const o=build();scene.add(o);return o})();m.visible=!!d;if(d)place(m,d)}};
     list(medStations,run&&r.world?.stations||[],make.station,(m,d)=>m.pose(d,now,d.by===player.id||r.team&&player.side===d.side));
     list(peels,run&&r.world?.peels||[],make.peel,(m,d)=>{
-      // The airship prank lands directly at its target. A handheld banana
+      // A handheld banana
       // travels from the palm and unfolds only when the trap becomes live.
       const floorY=floor(d),age=now-(d.land??d.until-15000);
       const k=Math.max(0,Math.min(1,1+age/565));
@@ -713,9 +731,9 @@ export function world(canvas,layer,read,feel){
         o.rotation.set(Math.atan2(d.vy,Math.hypot(d.vx,d.vz)),Math.atan2(-d.vx,-d.vz),0,'YXZ');
         // The shot position tracks the blade, not the grip. Extend the shaft
         // behind it as it clears the camera, so it never fills the first frame.
-        const extend=smooth(0,200,now-d.at),length=1+1.15*extend;
+        const extend=smooth(0,200,now-d.at),length=1+2*extend;
         const spear=o.userData.gear;
-        spear.scale.set(4.8,4.8,length);
+        spear.scale.set(7.4,7.4,length);
         spear.position.z=1.42*length;
         spear.rotation.z=(now-d.at)*.012;
         const wake=o.userData.trail ||= make.spearWake(o);
@@ -736,15 +754,8 @@ export function world(canvas,layer,read,feel){
       const e=1-(1-k)*(1-k);h.flash.visible=!h.flat;h.flash.scale.setScalar(h.size*(.7+1.1*e));h.flash.material.opacity=(1-k)*(1-k);
       h.ring.scale.setScalar(h.size*(h.flat?1:.5)*(.25+.75*e));h.ring.material.opacity=.85*(1-k);if(h.flat)h.ring.rotation.set(-Math.PI/2,0,0);else h.ring.quaternion.copy(camera.quaternion);
     }
-    guard.update(g,now,t,dt);
-    ship.update(run?r.world?.dock??-1:-1,left,t);
-    // Garden tricks
-    const spot=run?r.tricks?.indexOf(0):-1;
-    for(let k=0;k<3;k++){
-      let amount=0;
-      if(spot>=0)for(const p of people)if(p.bounce>now-420&&vaultMap.distance(p,mushrooms[spot][k])<2.6)amount=Math.max(amount,Math.sin((now-p.bounce)/420*Math.PI*3)*(1-(now-p.bounce)/420));
-      kit.bounce(spot,k,Math.max(-.6,amount));
-    }
+    guards.forEach((guard,i)=>guard.update(run&&r.world?.guards?.[i],now,t,dt,r?.meId));
+    kit.jumpPads(run?r.world?.pads:null,people,now);
     const windy=run?r.tricks?.indexOf(1):-1,gust=windy>=0?vaultMap.wind(left):null;
     streaks.forEach((m,i)=>{
       m.visible=!!gust;if(!gust)return;

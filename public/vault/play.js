@@ -85,7 +85,7 @@ async function poll(){
   const owner=seat,started=Date.now();
   flight=true;
   const move=inputKey();
-  const update=!stream.active()&&room?.phase==='run'&&(!own()?.out||own().aboard)&&(move!==lastInput||((input.x||input.z||actions.length)&&started-sent>=300));
+  const update=!stream.active()&&room?.phase==='run'&&!own()?.out&&(move!==lastInput||((input.x||input.z||actions.length)&&started-sent>=300));
   try{
     const snap=await api('state',update?{input:{...input,face:heading(),path,actions},start:room.start}:{});
     if(owner!==seat)return;
@@ -159,11 +159,11 @@ function entry(name,joinCode){
 }
 function render(){
   const p=own(),phase=room?.phase,run=phase==='run',host=room?.hostId===p?.id;
-  const account=window.Platform?.account(),people=room?.players||[];
+  const account=window.Platform?.account(),people=room?.players.filter(q=>!q.departed)||[];
   preview={id:'preview'+(account?.eq?.av||'fox')+(account?.eq?.acc||''),av:account?.eq?.av||'fox',acc:account?.eq?.acc,name:''};
   $('back').hidden=!!room;$('leave').hidden=!room;$('voice').hidden=!room;
   if(!run&&locked())document.exitPointerLock();
-  $('app').classList.toggle('run',run);$('panel').hidden=run;$('controls').hidden=!run||p.out&&!p.aboard;
+  $('app').classList.toggle('run',run);$('panel').hidden=run;$('controls').hidden=!run||p.out;
   if(!run)setText('stats',room?'VAULT RUSH':'THE GAME ROOM');
   if(!people.length||people.length%2)team=false;
   const sig=[phase,people.length,host,team,easy,account?.id,people.map(q=>q.id).join()].join('/');
@@ -171,7 +171,7 @@ function render(){
   layout=sig;
   if(phase!=='lobby')lobbyStatus(null);
   if(!room){
-    $('panel').innerHTML='<small>Sky vaults · 1–12 players</small><h1 class="turn-name"><span>Vault</span> <span>Rush</span></h1><p>Rob the sky city. Knock out your rivals. Get out rich.</p>'+
+    $('panel').innerHTML='<small>Sky vaults · 1–12 players</small><h1 class="turn-name"><span>Vault</span> <span>Rush</span></h1><p>Four minutes. Bank treasure. Earn 200 gold per KO.</p>'+
       (!account?'<input id="name" placeholder="Your name" maxlength="16" aria-label="Your name">':'')+
       '<button class="primary" id="create">Create room</button><div class="row"><input id="code" placeholder="Code" maxlength="4" aria-label="Room code"><button id="join">Join</button></div>';
     $('code').value=code;$('create').onclick=()=>entry('create');$('join').onclick=()=>entry('join',$('code').value.trim());
@@ -208,7 +208,7 @@ function render(){
       if($('bots'))$('bots').onclick=()=>{easy=!easy;render()};
     }
   }else if(phase==='results'){
-    $('panel').innerHTML='<small>Run complete</small><h2 id="winner"></h2><div id="scores"></div><div id="awards"></div>';
+    $('panel').innerHTML='<small>Run complete</small><h2 id="winner"></h2><div id="standings"><div id="scores"></div><div id="knockouts"></div><div id="awards"></div></div>';
     const totals=new Map();
     for(const q of people){
       const name=room.team?['Jade','Coral'][q.side]:q.name;
@@ -222,12 +222,25 @@ function render(){
       const el=document.createElement('p');el.style.setProperty('--w',Math.min(100,v/top*100)+'%');
       el.innerHTML='<b></b><span></span>';el.firstChild.textContent=(people.length>1?i+1+'. ':'')+n;el.lastChild.textContent=v+' gold';$('scores').append(el);
     });
+    if(people.length>1){
+      const list=$('knockouts'),kos=q=>q.st?.kos||0;
+      list.innerHTML='<small>KO rank · bonus included</small>';
+      const fighters=[...people].sort((a,b)=>kos(b)-kos(a));
+      fighters.forEach(q=>{
+        const row=document.createElement('div');
+        row.innerHTML='<b></b><span></span><strong></strong>';
+        row.firstChild.textContent=(1+fighters.findIndex(f=>kos(f)===kos(q)))+'. '+q.name;
+        row.children[1].textContent=kos(q)+' KO';
+        row.lastChild.textContent='+'+kos(q)*vaultSimulation.KO_GOLD+' gold';
+        list.append(row);
+      });
+    }
     const award=(title,pick,unit)=>{
       const best=[...people].sort((a,b)=>pick(b)-pick(a))[0];
       if(!pick(best))return;
       const el=document.createElement('p');el.innerHTML='<small></small><b></b>';el.firstChild.textContent=title;el.lastChild.textContent=best.name+' · '+pick(best)+unit;$('awards').append(el);
     };
-    award('Biggest haul',q=>q.st?.best||0,' gold');award('Most knockouts',q=>q.st?.kos||0,'');award('Most punches landed',q=>q.st?.hits||0,'');
+    award('Biggest haul',q=>q.st?.best||0,' gold');award('Most punches landed',q=>q.st?.hits||0,'');
     if(host){const b=document.createElement('button');b.className='primary';b.textContent='Back to lobby';b.onclick=()=>action('reset');$('panel').append(b)}
   }
 }
@@ -257,29 +270,23 @@ function hud(){
   const at=now(),current=scene(at);
   if(current.phase!=='run')return;
   const p=current.players.find(q=>q.id===room.meId),left=Math.max(0,Math.ceil((room.end-at)/1000)),wait=Math.ceil((room.start-at)/1000);
-  const w=current.world,g=w?.guard,act=vaultMap.act(room.end-at),docked=room.end-at<vaultMap.DOCK;
+  const w=current.world,g=w?.guards?.find(q=>q.target===p.id)||vaultSimulation.closestGuard(w,p),act=vaultMap.act(room.end-at);
   radar($('radar'),current,at,view.yaw);
   effects.run(current,at,view,tell);
-  const score=i=>current.players.filter(q=>q.side===i).reduce((n,q)=>n+q.score,0);
+  const score=i=>current.players.filter(q=>!q.departed&&q.side===i).reduce((n,q)=>n+q.score,0);
   const time=wait>0?'4:00':Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
   const rank=1+current.players.filter(q=>!q.departed&&q.score>p.score).length;
-  const board=room.team?'<strong>Jade '+score(0)+'</strong> Coral '+score(1):'<span>Bank '+p.score+(room.players.length>1?' · '+(['1st','2nd','3rd'][rank-1]||rank+'th'):'')+'</span>';
-  const stats='<i class="'+(act===2?'late':'')+'">'+time+'</i>'+board;
+  const board=room.team?'<strong>Jade '+score(0)+'</strong> Coral '+score(1):'<span>Score '+p.score+(room.players.length>1?' · '+(['1st','2nd','3rd'][rank-1]||rank+'th'):'')+'</span>';
+  const alert=left<=30&&left>=27,count=left<=10&&left>0;
+  const clock=count?left:alert?'30 seconds left':time;
+  const stats='<i id="finalClock" role="timer" class="'+(count?'count':alert?'alert':act===2?'late':'')+'">'+clock+'</i>'+board+(room.players.length>1?'<span>'+(p.st?.kos||0)+' KO</span>':'');
   if($('stats').innerHTML!==stats)$('stats').innerHTML=stats;
-  const aboard=!!p.aboard,ready=!(p.tossed>at-10000);
-  for(const id of ['radar','compass','stick','views','jump','slide','block','aim'])$(id).hidden=aboard;
-  $('swap').hidden=aboard||!p.spare;
-  $('replace').hidden=aboard||!p.spare||!vaultSimulation.nearbyGear(w,p);
+  $('swap').hidden=!p.spare;
+  $('replace').hidden=!p.spare||!vaultSimulation.nearbyGear(w,p);
   if(p.spare){
     $('swap').disabled=$('replace').disabled=!!(p.blow||p.charge);
     label('swap',p.spare,'Swap',p.spareAmmo>1?p.spareAmmo:'');
     label('replace',p.item,'Replace');
-  }
-  if(aboard){
-    $('hint').hidden=$('grab').hidden=false;$('grab').disabled=$('punch').disabled=!ready;
-    $('grab').dataset.action='grab';label('grab','coins','Gift');label('punch','banana','Banana');
-    setText('hint',ready?'Send coins to the runner in last place, or a banana to the leader':'Ready again in '+Math.ceil((10000-(at-p.tossed))/1000)+'s');
-    return;
   }
   const home=Math.hypot(p.x,p.z)<2,air=p.y>vaultSimulation.levelAt(p)+.05;
   const rescue=!vaultSimulation.down(p,at)&&vaultSimulation.patient(current,p,at)&&!(p.aided>at-5000);
@@ -290,9 +297,8 @@ function hud(){
   const drop=w?.drop,nearDrop=drop&&vaultMap.distance(p,vaultMap.drops[drop.i])<2.1;
   const nearGate=vaultMap.passages.some(a=>vaultMap.distance(p,a)<3.4);
   const shrine=vaultMap.shrines.findIndex(s=>vaultMap.distance(s,p)<1.44&&p.y>=.85);
-  const loaded=vaultSimulation.haul(p)>0,ship=w&&act===2,berth=ship?vaultMap.docks[w.dock]:null;
-  const target=ship?vaultMap.toward(p,berth):vaultMap.bankTarget(p);
-  setText('goal',ship?'Airship':'Bank');
+  const target=vaultMap.bankTarget(p);
+  setText('goal','Bank');
   $('compass').lastChild.style.transform='rotate('+(Math.atan2(target.z-p.z,target.x-p.x)-view.yaw)+'rad)';
   const lever=shrine>=0&&!p.item;
   $('grab').hidden=!rescue&&!lever&&(!p.item||p.item==='hammer');
@@ -319,8 +325,7 @@ function hud(){
     nearDrop?(at<drop.at+2500?'Supply drop incoming':drop.contested?'Contested · clear the circle':'Hold for 100 gold · '+Math.floor(drop.progress/20)+'%'):
     p.wall?'Wall run · jump to break away':
     nearGate&&!(p.warp>at-3000)?'Slide into the violet ring':
-    docked?'Board the airship: +100 and everything banked':
-    g?.mode==='wind'&&vaultMap.distance(g,p)<4?'Jump the slam!':
+    g?.mode==='wind'&&g.target===p.id&&g.zones?.some(v=>vaultMap.distance(v,p)<v.r+.6)?(g.skill==='rift'?'Sidestep the rift!':g.skill==='meteor'?'Meteor! Move out!':'Jump the slam!'):
     g?.mode==='rest'&&vaultMap.distance(g,p)<4?'Smash it now!':
     field?'Healing field · '+Math.ceil((field.until-at)/1000)+'s':
     vaultMap.onSpring(p)&&p.hp<100?(p.healing?'Healing · +30 HP/s':'Stay out of combat to heal'):
@@ -431,7 +436,7 @@ function letGo(e){
 stick.onpointerup=stick.onpointercancel=stick.onlostpointercapture=letGo;
 function use(op){
   const button=$({charge:'punch',smash:'punch'}[op]||op);
-  if(room?.phase!=='run'||innerHeight>=innerWidth||own().out&&!own().aboard||now()<room.start||button.hidden||button.disabled&&op!=='smash')return;
+  if(room?.phase!=='run'||innerHeight>=innerWidth||own().out||now()<room.start||button.hidden||button.disabled&&op!=='smash')return;
   if(actions.length>=16)return tell('Waiting for the connection…');
   if(op==='grab'&&button.dataset.action==='revive')op='revive';
   input.op=op;input.seq=++seq;
@@ -441,8 +446,8 @@ function use(op){
 }
 // Tap to punch. Hold for a moment, then let go to smash.
 let held=0;
-function pull(){if(held||$('punch').disabled)return;held=Date.now();if(own()?.aboard)return;use('charge')}
-function release(){if(!held)return;const heavy=Date.now()-held>=470&&!own()?.aboard;held=0;use(heavy?'smash':'punch')}
+function pull(){if(held||$('punch').disabled)return;held=Date.now();use('charge')}
+function release(){if(!held)return;const heavy=Date.now()-held>=470;held=0;use(heavy?'smash':'punch')}
 $('punch').onpointerdown=e=>{if(e.button===0){e.preventDefault();$('punch').setPointerCapture(e.pointerId);pull()}};
 $('punch').onpointerup=$('punch').onpointercancel=release;
 $('punch').onclick=e=>{if(e.detail===0&&!held)use('punch')};

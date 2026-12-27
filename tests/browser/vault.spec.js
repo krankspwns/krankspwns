@@ -85,7 +85,7 @@ test('a second finger jumps while the joystick remains held',async({page,browser
   await page.locator('#name').fill('Sky');
   await page.locator('#create').click();
   await page.locator('#start').click();
-  await expect(page.locator('#stats')).toContainText('Bank');
+  await expect(page.locator('#stats')).toContainText('Score');
   await page.waitForTimeout(3100);
   const stick=await page.locator('#stick').boundingBox(),jump=await page.locator('#jump').boundingBox();
   const left={id:1,x:stick.x+stick.width/2,y:stick.y+stick.height*.18};
@@ -144,6 +144,7 @@ test('first person turns a held movement vector and chase view keeps the heading
 });
 
 test('hold to smash, in-game questions, settings and the Guardian act',async({page},info)=>{
+  test.setTimeout(180000);
   await page.setViewportSize({width:740,height:340});
   await page.emulateMedia({reducedMotion:'reduce'});
   const errors=[],ops=[];
@@ -155,10 +156,10 @@ test('hold to smash, in-game questions, settings and the Guardian act',async({pa
     for(const a of body?.input?.actions||[])ops.push(a.op);
     const response=await route.fetch(),room=await response.json();
     if(stage&&room.phase==='run'){
-      const left=stage==='guard'?100000:38000,me=room.players[0];
+      const left=stage==='guard'?100000:stage==='late'?30000:10000,me=room.players[0];
       Object.assign(room,{end:room.now+left,start:room.now+left-240000,tick:room.now-20});
-      room.world.guard={x:me.x,z:me.z-3,angle:0,mode:'hunt',at:room.now,until:0,hp:3,crown:300,target:me.id,steps:0};
-      Object.assign(me,{bag:120,crown:0,...(stage==='guard'&&{hp:25,hit:room.now,safe:room.end})});
+      room.world.guards=[{x:me.x,z:me.z-7,angle:0,mode:'wind',skill:'meteor',zones:[{x:me.x,z:me.z,r:2.35}],at:room.now,until:room.now+1500,hp:3,crown:300,target:me.id,steps:0}];
+      Object.assign(me,{bag:120,crown:0,...(stage==='guard'&&{hp:25,hit:room.now,safe:0,ko:0})});
       if(stage==='results'){
         room.phase='results';
         room.players.forEach((p,i)=>Object.assign(p,{bag:0,crown:0,score:900-i*200,st:{hits:4+i*2,kos:i,best:300-i*50}}));
@@ -202,13 +203,18 @@ test('hold to smash, in-game questions, settings and the Guardian act',async({pa
     for(const b of boxes.slice(i+1))expect(a.right<=b.x||b.right<=a.x||a.bottom<=b.y||b.bottom<=a.y,a.id+' over '+b.id).toBe(true);
   }
   stage='late';
-  await expect(page.locator('#goal')).toHaveText('Airship');
-  await page.screenshot({path:info.outputPath('airship.png')});
+  await expect(page.locator('#goal')).toHaveText('Bank');
+  await expect(page.locator('#finalClock')).toContainText('30 seconds');
+  stage='countdown';
+  await expect(page.locator('#finalClock')).toHaveText(/^(10|9|8)$/);
+  await page.screenshot({path:info.outputPath('countdown.png')});
   stage='results';
   await expect(page.locator('#winner')).toHaveText('Sky wins!');
+  await expect(page.locator('#knockouts')).toContainText('2 KO+400 gold');
   await expect(page.locator('#awards')).toContainText('Biggest haul');
   await expect(page.locator('#panel .primary')).toBeInViewport();
   await page.screenshot({path:info.outputPath('results.png')});
+  await page.unrouteAll({behavior:'wait'});
   expect(errors).toEqual([]);
 });
 

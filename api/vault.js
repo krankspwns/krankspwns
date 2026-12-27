@@ -69,11 +69,11 @@ async function run(body,uid){
   const now=Date.now();
   if(action==='state'){
     if(r.phase==='run'){
-      const humans=r.players.filter(p=>!p.bot&&!p.departed&&(!p.out||p.aboard));
+      const humans=r.players.filter(p=>!p.bot&&!p.departed&&!p.out);
       const solo=humans[0]===me&&r.players.every(p=>p===me||p.bot);
       const input=body.input;
       let command;
-      if(input&&body.start===r.start&&(!me.out||me.aboard)){
+      if(input&&body.start===r.start&&!me.out){
         command=parseInput(input,now);
       }
       if(r.realtime){
