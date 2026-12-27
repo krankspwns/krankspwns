@@ -27,7 +27,7 @@ const WEAPONS={
 // The thrown blade and its luminous cutting edge span 2.6 units.
 const SPEAR_RADIUS=1.3,KO_GOLD=200;
 const FIST={reach:2.3,arc:.3,push:6.5,cool:560};
-const GADGETS=['bubble','banana','magnet','hook','medkit','rocket'],ARMS=['spear','hammer','bomb'],ITEMS=[...GADGETS,...ARMS];
+const GADGETS=['bubble','banana','magnet','hook','medkit','rocket'],ARMS=['spear','hammer','bomb','net'],ITEMS=[...GADGETS,...ARMS];
 const AMMO={hook:3,rocket:3,bomb:2,spear:7,hammer:7};
 const SLIDE=620,cool=p=>(WEAPONS[p.item]||FIST).cool;
 function closestGuard(w,p){
@@ -162,7 +162,7 @@ function bot(r,p,now) {
       p.angle=Math.atan2(chest.x-p.x,chest.z-p.z);op='punch';
     }
     else if(!r.easy&&g&&g.mode==='rest'&&distance(g,p)<2.7&&roll<.6)op='smash';
-    else if(['spear','bomb'].includes(p.item)&&gap>3.5&&gap<9){if(roll>.86){face();op='grab'}}
+    else if(['spear','bomb','net'].includes(p.item)&&gap>3.5&&gap<9){if(roll>.86){face();op='grab'}}
     else if(p.item==='medkit'){if(p.hp<55)op='grab'}
     else if(['hook','rocket'].includes(p.item)){if(roll>.8&&distance(p,p.goal)>9)op='grab'}
     else if(p.item&&!WEAPONS[p.item]&&p.item!=='bomb'&&roll>.93)op='grab';
@@ -183,6 +183,7 @@ function aim(r,p,range,cone){
 function useItem(r,p,now){
   const item=p.item,w=r.world;
   if(item==='hammer'||p.used>now-450)return;
+  if(p.netUntil>now&&(item==='rocket'||item==='hook'))return;
   let spent=1;
   if(item==='bubble'){p.shield=now+SHIELD_MS;p.shieldHits=w.chargedGear?2:1;p.shieldHit=p.popped=0}
   if(item==='magnet')p.magnet=now+7000;
@@ -201,6 +202,11 @@ function useItem(r,p,now){
     w.peels.push({...at,fromX:p.x-dz*.3,fromZ:p.z+dx*.3,fromY:p.y+1.23,
       land,by:p.id,until:land+40000});
     if(w.peels.length>14)w.peels.shift();
+  }
+  if(item==='net'){
+    const dx=Math.sin(p.angle),dz=Math.cos(p.angle);
+    (w.nets ||= []).push({x:p.x,z:p.z,y:p.y+1.1,by:p.id,at:now,dx,dz});
+    p.usedNet=now;
   }
   if(item==='rocket'){
     if(w.rocketRide){
@@ -232,18 +238,19 @@ function wear(p,now,n=1){
 function breakCrate(r,p,c,now){
   c.wait=now+16000;c.broken=now;
   p.bag+=15;p.smashed=now;
-  if(!p.spare)takeGear(p,c,now);
+  if(!p.spare)takeGear(p,c,now,r.world);
   else c.exposed=true;
 }
 function nearbyGear(w,p){
   if(!w||p.blow||p.y-floor(p)>=1)return;
   return w.crates.find(c=>(!c.wait||c.exposed)&&distance(crates[c.i],p)<1);
 }
-function takeGear(p,c,now){
+function takeGear(p,c,now,w){
   // Advance the same draw on client and server. Skip the previous item.
-  const index=c.roll??c.i%ITEMS.length,item=ITEMS[index],ammo=AMMO[item]||1;
+  const count=w?.chargedGear?ITEMS.length:ITEMS.length-1;
+  const index=c.roll??c.i%count,item=ITEMS[index],ammo=AMMO[item]||1;
   c.seed=((c.seed||0)*1664525+1013904223)>>>0;
-  c.roll=(index+1+Math.floor(c.seed/4294967296*(ITEMS.length-1)))%ITEMS.length;
+  c.roll=(index+1+Math.floor(c.seed/4294967296*(count-1)))%count;
   if(p.item){p.spare=item;p.spareAmmo=ammo}
   else{p.item=item;p.ammo=ammo}
   p.got=now;c.wait=now+16000;delete c.exposed;
@@ -303,6 +310,55 @@ function dent(r,p,now,g,damage){
     r.loot.push({...at,value:25,loose:true,fromX:g.x,fromZ:g.z,hold:now+650,until:now+20000});
   }
   return true;
+}
+// A single pocket closes around everybody in the catch. Store its centre
+// on each captive so prediction never has to guess from the visual mesh.
+const NET={radius:2.35,duration:3000,fade:720,speed:17,flight:820};
+function castNets(r,now,dt){
+  const nets=r.world?.nets;
+  if(!nets?.length)return;
+  r.world.nets=nets.filter(n=>{
+    if(n.until)return now<n.until+NET.fade;
+    const distanceFlown=NET.speed*dt;
+    const next={x:n.x+n.dx*distanceFlown,z:n.z+n.dz*distanceFlown};
+    const wall=!inside(next,.1);
+    if(!wall){n.x=next.x;n.z=next.z}
+    const age=now-n.at;
+    n.y=Math.max(floor(n)+1.05,n.y-6*dt);
+    const width=NET.radius*Math.min(1,.25+age/180);
+    const eligible=q=>q.id!==n.by&&live(q)&&!down(q,now)&&!(q.safe>now)&&
+      !(q.netUntil>now)&&Math.abs(q.y+1-n.y)<1.7;
+    const contact=r.players.some(q=>eligible(q)&&
+      Math.abs((q.x-n.x)*n.dx+(q.z-n.z)*n.dz)<.54&&
+      Math.abs((q.x-n.x)*n.dz-(q.z-n.z)*n.dx)<width&&distance(q,n)<=NET.radius);
+    if(!contact&&!wall&&age<NET.flight)return true;
+    n.caught=now;n.until=now+NET.duration;n.ids=[];
+    if(contact)n.y=floor(n)+1.05;
+    if(contact)for(const q of r.players){
+      if(!eligible(q)||distance(q,n)>NET.radius||absorb(q,now))continue;
+      n.ids.push(q.id);
+      Object.assign(q,{netUntil:n.until,netX:n.x,netZ:n.z,netHit:now});
+      delete q.hook;delete q.rocketUntil;delete q.riding;
+    }
+    if(!n.ids.length)n.until=now;
+    return true;
+  });
+}
+function restrain(p,now){
+  if(!p.netUntil)return;
+  if(now>=p.netUntil||down(p,now)||!live(p)){
+    delete p.netUntil;delete p.netX;delete p.netZ;return;
+  }
+  delete p.riding;
+  const dx=p.x-p.netX,dz=p.z-p.netZ,d=Math.hypot(dx,dz);
+  if(d>NET.radius){
+    const nx=dx/d,nz=dz/d,out=Math.max(0,p.dx*nx+p.dz*nz);
+    p.x=p.netX+nx*NET.radius;p.z=p.netZ+nz*NET.radius;
+    p.dx-=out*nx;p.dz-=out*nz;
+  }
+  const base=floor(p);
+  if(p.y>base+.8){p.y=base+.8;p.vy=Math.min(0,p.vy)}
+  if(p.y<base){p.y=base;p.vy=0}
 }
 function shots(r,now,dt){
   const w=r.world;
@@ -412,7 +468,7 @@ function act(r,p,op,now){
       [p.ammo,p.spareAmmo]=[p.spareAmmo,p.ammo];
     }else{
       const crate=nearbyGear(r.world,p);
-      if(crate){p.item='';takeGear(p,crate,now)}
+      if(crate){p.item='';takeGear(p,crate,now,r.world)}
     }
     return;
   }
@@ -775,7 +831,7 @@ function moveRunner(r,p,u,now,dt,left,w,decks,trick){
     const pad=w?.pads?.findIndex(m=>distance(m,p)<.8);
     if(pad>=0){p.vy=12.4;p.bounce=now;p.bouncePad=pad;delete p.grounded}
   }
-  if(p.slide>now-SLIDE&&!(p.warp>now-3000)&&p.y-ground<.4){
+  if(!(p.netUntil>now)&&p.slide>now-SLIDE&&!(p.warp>now-3000)&&p.y-ground<.4){
     const gate=passages.findIndex(a=>distance(a,p)<1.45);
     if(gate>=0){
       const exit=(gate+2)%4;
@@ -784,6 +840,7 @@ function moveRunner(r,p,u,now,dt,left,w,decks,trick){
       Object.assign(p,destination,{warp:now,angle:Math.atan2(axes[gate][0],axes[gate][1]),dx:0,dz:0,slide:0});
     }
   }
+  restrain(p,now);
   deposit(r,p,now);
 }
 // Authoritative and predicted rides use the same fixed-step arc and turn rate.
@@ -825,6 +882,7 @@ function step(r,inputs,now,dt){
   }
   guardian(r,now,dt);
   objects(r,now,dt);
+  castNets(r,now,dt);
   const decks=axes.map((_,i)=>ferry(i,now-r.start));
   for(const p of r.players){
     if(p.departed)continue;
@@ -900,7 +958,7 @@ function step(r,inputs,now,dt){
     }
     if(!p.spare){
       const crate=nearbyGear(w,p);
-      if(crate)takeGear(p,crate,now);
+      if(crate)takeGear(p,crate,now,w);
     }
     const reach=p.magnet>now?(w?.chargedGear?MAGNET_RADIUS:2.9):.93,prizeAt=jackpot(r.start,now);
     for(const g of r.loot){
@@ -933,6 +991,7 @@ function step(r,inputs,now,dt){
   }
   r.loot=r.loot.filter(g=>g.crown?!g.wait:!g.loose||(!g.wait&&g.until>now));
   if(w?.springs)resolveSprings(r,now,dt);
+  for(const p of r.players)if(p.netUntil)restrain(p,now);
   if(w)objectives(r,now);
   for(const g of r.loot)if(g.wait<=now){delete g.wait;delete g.magnetic}
   // Rooms created by the deployed v20 gateway have no durability field.
@@ -978,6 +1037,6 @@ function createPrediction(){
     return copy.phase==='run'?copy:room;
   };
 }
-return {chargeTime,CHARGE_MS,MAGNET_RADIUS,RIDE_MS,CHESTS,rollChest,resolveSprings,SPRING_COOLDOWN,casts,rotations,SHIELD_MS,GUARD_LIVES,GUARD_HP,closestGuard,KO_GOLD,SPEAR_RADIUS,nearbyGear,levelAt,patient,FIELD,fieldFor,advance,createPrediction,cool,WEAPONS,GADGETS,AMMO,SLIDE,haul,down,STEP,POUR,HP,DOWN,ITEMS,LENGTH};
+return {NET,chargeTime,CHARGE_MS,MAGNET_RADIUS,RIDE_MS,CHESTS,rollChest,resolveSprings,SPRING_COOLDOWN,casts,rotations,SHIELD_MS,GUARD_LIVES,GUARD_HP,closestGuard,KO_GOLD,SPEAR_RADIUS,nearbyGear,levelAt,patient,FIELD,fieldFor,advance,createPrediction,cool,WEAPONS,GADGETS,AMMO,SLIDE,haul,down,STEP,POUR,HP,DOWN,ITEMS,LENGTH};
 })();
 if(typeof module!=='undefined')module.exports=vaultSimulation;

@@ -1,3 +1,4 @@
+import {netLauncher,netEffects} from './nets.js';
 import {explosions} from './explosion.js';
 import {stride,follow} from './motion.js';
 import {swingTrail} from './armoury.js';
@@ -327,13 +328,15 @@ export function world(canvas,layer,read,feel){
   });
   // Carried items are built when first seen and shown in the holder's hand.
   const bladeTrail=swingTrail(hands);
-  let gearPool=equipment(make.gear,limited?10:24),loaded=false;
+  const showNets=netEffects(scene,vaultSimulation.NET);
+  const buildGear=kind=>kind==='net'?netLauncher():make.gear(kind);
+  let gearPool=equipment(buildGear,limited?10:24),loaded=false;
   make.armouryReady().then(parts=>{
     if(!parts)return;
-    gearPool=equipment(make.gear,limited?10:24);
+    gearPool=equipment(buildGear,limited?10:24);
     loaded=true;
   });
-  const handSize={hammer:.67,spear:.8,bomb:.62,medkit:.66,bubble:.7,hook:.72,rocket:.75,magnet:.8};
+  const handSize={net:.67,hammer:.67,spear:.8,bomb:.62,medkit:.66,bubble:.7,hook:.72,rocket:.75,magnet:.8};
   function hold(parent,kind,scale=1){
     if(parent.userData.kind===kind&&parent.userData.loaded===loaded)return;
     parent.userData.kind=kind;
@@ -396,7 +399,7 @@ export function world(canvas,layer,read,feel){
   const slidePose=(p,now)=>p.slide&&p.y<=vaultSimulation.levelAt(p)+.05?smooth(0,95,now-p.slide)*(1-smooth(SLIDE-205,SLIDE,now-p.slide)):0;
   const liftItem=p=>p.usedKind==='bubble'||p.usedKind==='magnet';
   const inHand=(p,now)=>p.crown?'':now-p.used<340&&p.usedKind?
-    (p.usedKind==='bubble'&&now-p.used>150?'':liftItem(p)||['rocket','hook'].includes(p.usedKind)?p.usedKind:
+    (p.usedKind==='bubble'&&now-p.used>150?'':liftItem(p)||['rocket','hook','net'].includes(p.usedKind)?p.usedKind:
       now-p.used<85&&(p.usedKind==='medkit'||p.usedKind==='banana')?p.usedKind:''):p.item||(
     p.weapon&&p.swing>=(p.used||0)&&now-p.swing<200?p.weapon:'');
   const usePose=(p,now)=>p.used?smooth(0,90,now-p.used)*(1-smooth(180,360,now-p.used)):0;
@@ -633,6 +636,7 @@ export function world(canvas,layer,read,feel){
         a.gear.rotation.x+=.98*windup+.38*(sweep-grip);
         rig.rotation.z-=.14*windup;
       }
+      if(held==='net')a.gear.rotation.x=-.06+.26*use;
       if(held==='spear')a.gear.rotation.x+=.33*grip-.18*windup;
       const load=carry(a.bag,run?p.bag:0);a.bag.position.set(0,.62+load*.5,-.3-load);
       a.hat.visible=run?!!p.crown:r?.phase==='results'&&p.score>0&&p.score===Math.max(...people.map(q=>q.score));a.hat.rotation.y=t;a.pillar.visible=run&&a.hat.visible&&!own;
@@ -790,6 +794,10 @@ export function world(canvas,layer,read,feel){
         if(kind==='medkit'){
           right.position.y+=.166;right.position.z-=.115;right.position.x-=.025;
           right.rotation.set(.08,.08,-.08+lean);
+        }else if(kind==='net'){
+          const kick=player.usedKind==='net'?usePose(player,now):0;
+          right.position.x+=.032;right.position.y+=.042;right.position.z+=kick*.064;
+          right.rotation.set(.04+.23*kick,.14,.02+lean);
         }else if(kind&&!weapon&&kind!=='hook'){
           right.position.y+=.05;right.rotation.z=-2.96+lean;
         }
@@ -1057,6 +1065,7 @@ export function world(canvas,layer,read,feel){
       }
     });
     list(throws,run&&r.world?.toss||[],()=>make.crown(),(m,d)=>{m.position.set(d.x,d.y,d.z);m.rotation.set(t*9,t*5,0)});
+    showNets(run&&r.world?.nets||[],people,now,view.gentle);
     const shots=run&&r.world?.shots||[];
     for(let i=0;i<Math.max(flying.length,shots.length);i++){
       const d=shots[i],o=flying[i] ||= (()=>{const o=new T.Group();scene.add(o);return o})();o.visible=!!d;if(!d)continue;

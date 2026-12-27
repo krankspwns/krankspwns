@@ -1244,3 +1244,28 @@ test('rocket and bomb blasts share bounded batches and suppress fragments in red
   });
   expect(result).toEqual({bounded:true,reduced:true,gentle:true,clear:true});
 });
+
+test('net launcher mesh follows a captive and dissolves upward',async({page})=>{
+  await page.goto('/vault/map.js');
+  await page.addScriptTag({url:'/vault/map.js'});
+  await page.addScriptTag({url:'/vault/simulation.js'});
+  const result=await page.evaluate(async()=>{
+    const T=await import('/vendor/three-0.170.0.module.min.js');
+    const {netEffects,netLauncher}=await import('/vault/nets.js');
+    const scene=new T.Scene(),draw=netEffects(scene,vaultSimulation.NET);
+    const n={x:0,z:0,y:1.05,dx:1,dz:0,at:500,caught:1000,until:4000,ids:['a']};
+    const p={id:'a',hp:100,x:0,z:0,netHit:1000};
+    draw([n],[p],1500,true);
+    const [mesh,dots]=scene.children;
+    const edge=()=>mesh.geometry.attributes.position.getX(33*7);
+    const rest=edge();p.x=2.2;
+    draw([n],[p],1700,true);
+    const stretched=edge()>rest+.2;
+    const y=dots.instanceMatrix.array[13];
+    draw([n],[p],4400,false);
+    const lifted=dots.count>16&&dots.instanceMatrix.array[13]>y;
+    draw([],[],4800,false);
+    return {stretched,lifted,hidden:!mesh.visible&&!dots.visible,weapon:netLauncher().children[0].isMesh};
+  });
+  expect(result).toEqual({stretched:true,lifted:true,hidden:true,weapon:true});
+});

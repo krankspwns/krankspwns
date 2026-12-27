@@ -896,3 +896,35 @@ for(const duration of [600,1000]){
   advance(r,{},r.tick+500);
   assert.equal(p.bag,50);assert.equal(r.loot[0].x,0);assert.ok(!r.loot[1].wait);
 }
+
+// The wide net catches both sides on one tick without freezing movement.
+{
+  const {NET}=require('../public/vault/simulation');
+  const r=room(6,true),[shooter,a,b,far,shielded,behind]=r.players;
+  r.world.pads=[];r.world.crates=[];r.loot=[];r.chests=[];
+  Object.assign(shooter,{x:-4,z:9,item:'net',ammo:1});
+  Object.assign(a,{x:-4,z:3,item:'hook',ammo:3});
+  Object.assign(b,{x:-2,z:3,item:'rocket',ammo:3});
+  Object.assign(far,{x:0,z:3});
+  Object.assign(shielded,{x:-5,z:3,shield:r.tick+10000,shieldHits:2});
+  Object.assign(behind,{x:-4,z:10});
+  r.meId=shooter.id;
+  const predicted=createPrediction()(r,[],[{at:r.tick,op:'grab',seq:1,face:Math.PI}],r.tick+460,Math.PI);
+  advance(r,{0:{at:r.tick,op:'grab',seq:1,face:Math.PI}},r.tick+460);
+  const net=r.world.nets[0];
+  assert.deepEqual(predicted.world.nets,r.world.nets);
+  assert.deepEqual(net.ids,[a.id,b.id]);
+  assert.equal(a.netUntil-net.caught,3000);assert.equal(a.netUntil,b.netUntil);
+  assert.ok(!far.netUntil&&!behind.netUntil&&!shooter.netUntil&&!shooter.item);
+  assert.equal(shielded.shieldHits,1);
+  const move=()=>advance(r,{1:{at:r.tick,x:-1,z:0,op:'grab',seq:2},2:{at:r.tick,x:1,z:0,op:'grab',seq:2}},r.tick+20);
+  for(let i=0;i<10;i++)move();
+  assert.ok(a.x< -4.1&&b.x> -2);
+  assert.ok(!a.hook&&!b.rocketUntil&&a.ammo===3&&b.ammo===3);
+  while(r.tick<net.until-20)move();
+  for(const p of [a,b])assert.ok(Math.abs(Math.hypot(p.x-net.x,p.z-net.z)-NET.radius)<.001);
+  move();assert.ok(!a.netUntil&&!b.netUntil);
+  for(let i=0;i<40;i++)move();
+  assert.ok(a.x<net.x-NET.radius&&b.x>net.x+NET.radius);
+  assert.equal(r.world.nets.length,0);
+}

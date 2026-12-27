@@ -314,7 +314,7 @@ function hud(){
   $('grab').disabled=rescue?false:lever?current.flare[shrine]>at-7500:p.used>at-450;
   if(rescue)label('grab','medkit','Revive');
   else if(lever)label('grab','hand','Trap');
-  else if(!$('grab').hidden)label('grab',p.item,{spear:'Throw',bomb:'Throw',medkit:'Deploy',rocket:w?.rocketRide?'Ride':'Boost',hook:'Grapple',bubble:'Shield',magnet:'Attract',banana:'Throw'}[p.item]||'Use',p.ammo>1?p.ammo:'');
+  else if(!$('grab').hidden)label('grab',p.item,{net:'Fire net',spear:'Throw',bomb:'Throw',medkit:'Deploy',rocket:w?.rocketRide?'Ride':'Boost',hook:'Grapple',bubble:'Shield',magnet:'Attract',banana:'Throw'}[p.item]||'Use',p.ammo>1?p.ammo:'');
   label('slide','slide','Slide');$('slide').disabled=riding||p.lastSlide>at-1150||air;
   if(riding)label('jump','jump','Hop off');
   else label('jump',air&&p.double&&!p.dashed?'dash':'jump',air?!p.double?'Double':!p.dashed?'Dash':'Jump':'Jump');
@@ -326,6 +326,7 @@ function hud(){
   const winding=!!p.throwAt;
   $('punch').classList.toggle('charging',charging&&!winding);
   $('grab').classList.toggle('charging',charging&&winding);
+  if(!rescue&&p.netUntil>at&&(p.item==='hook'||p.item==='rocket'))$('grab').disabled=true;
   if(winding)$('punch').disabled=$('grab').disabled=$('slide').disabled=true;
   if(charging){
     const percent=Math.min(100,Math.floor((at-p.charge)/100)*10);
@@ -340,6 +341,7 @@ function hud(){
   const nearbySpring=vaultMap.springs.findIndex(s=>vaultMap.distance(s,p)<3.5);
   const pad=w?.springs?.[nearbySpring];
   setText('hint',wait>0?(matchMedia('(hover:hover) and (pointer:fine)').matches&&!locked()?'Click to aim with the mouse · ':locked()?'Left click punches · Right click uses items · ':'Drag to look around · ')+wait:
+    p.netUntil>at?'Caught · Move inside the net · '+Math.ceil((p.netUntil-at)/1000)+'s':
     winding?'Aim · Spear launches automatically':
     charging?(at-p.charge>=vaultSimulation.CHARGE_MS?'Release to smash':'Hold for a charged strike'):
     riding?'Rocket · '+Math.ceil((p.rocketUntil-at)/1000)+'s · Steer with '+(matchMedia('(pointer:fine)').matches?'WASD':'the stick'):

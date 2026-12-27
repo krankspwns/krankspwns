@@ -5,9 +5,10 @@ import {play,score,air,wake} from './sound.js';
 const {act,TRICKS,distance,shrines,wind,gardenAt,kind}=vaultMap;
 const {haul,down,DOWN,HP,POUR}=vaultSimulation;
 const $=id=>document.getElementById(id);
-export const ITEM={bubble:'Bubble shield',banana:'Banana',magnet:'Magnet',hook:'Grappling hook',medkit:'Medkit',rocket:'Rocket',spear:'Spear',hammer:'War hammer',bomb:'Bombs'};
+export const ITEM={net:'Net launcher',bubble:'Bubble shield',banana:'Banana',magnet:'Magnet',hook:'Grappling hook',medkit:'Medkit',rocket:'Rocket',spear:'Spear',hammer:'War hammer',bomb:'Bombs'};
 const line='fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"';
 export const icon=name=>'<svg viewBox="0 0 24 24" aria-hidden="true" '+line+'>'+({
+  net:'<path fill="#117787" stroke="#ffe194" stroke-width="1.4" d="M2 5Q12 1 22 5L19 18Q12 23 5 18Z"/><path stroke="#bcffff" stroke-width="1.3" d="M3 8l11 11M7 4l13 12M14 4l7 7M21 8 10 19M17 4 4 16M10 4l-7 7"/><path stroke="#ffcb55" d="M2 5h.2M22 5h-.2M5 18h.2M19 18h-.2"/>',
   block:'<path d="M12 2 3 6v5q0 7 9 11 9-4 9-11V6Z"/><path d="m7.5 11 3 3 6-6"/>',
   jump:'<path d="M12 19V6M6 11l6-6 6 6"/>',dash:'<path d="M5 6l6 6-6 6M12 6l6 6-6 6"/>',
   slide:'<circle cx="8" cy="6" r="2"/><path d="M9.500 10l4 3.500 6 .500M9.500 10l-3 5 7 3M3 20h17"/>',
@@ -104,6 +105,8 @@ export function hud(settings){
         const cue={magnet:'Magnet · 7s',banana:'Banana thrown · 40s trap',medkit:'Deploying healing field · 10s'};
         if(cue[p.usedKind])tell(cue[p.usedKind]);
       }else if(own&&fresh(p,'broke')&&p.broke!==p.used)tell('It broke');
+      if(fresh(p,'netHit')&&own){play.item();buzz(25)}
+      if(fresh(p,'usedNet'))play.dash(at);
       if(fresh(p,'launch'))play.dash(at);
       if(fresh(p,'hit',700)){
         if(own){
@@ -120,7 +123,7 @@ export function hud(settings){
         if(fresh(p,'koed',900)){play.crown();const foe=r.players.filter(q=>q.by===p.id&&q.ko>0).sort((a,b)=>b.ko-a.ko)[0];announce('KO · +'+vaultSimulation.KO_GOLD+' gold',foe?.lost?foe.name+' dropped '+foe.lost+' gold':'','gold')}
         if(fresh(p,'up',700)&&p.revived!==p.up)tell('Back up! Safe for a moment.');
         if(fresh(p,'banked',900)){play.bank();buzz([20,30,20]);$('gain').textContent='+'+p.gain;$('gain').classList.remove('in');void $('gain').offsetWidth;$('gain').classList.add('in')}
-        if(fresh(p,'got',800)&&p.item&&p.got!==p.smashed){play.item();if(p.spare)tell(ITEM[p.item]+' equipped · '+ITEM[p.spare]+' in reserve');else tell(ITEM[p.item]+' · '+({spear:'Throw · Aim for 1s before launch',hammer:'7 hits · Hold Swing for 1s then release',bomb:'Aim and throw',hook:'Aim and grapple',medkit:'Deploy a 10s healing field',rocket:r.world?.rocketRide?'Ride for 4s · Jump to hop off':'Leap up and forward'}[p.item]||'Tap Use'))}
+        if(fresh(p,'got',800)&&p.item&&p.got!==p.smashed){play.item();if(p.spare)tell(ITEM[p.item]+' equipped · '+ITEM[p.spare]+' in reserve');else tell(ITEM[p.item]+' · '+({net:'Catches friends and rivals for 3s',spear:'Throw · Aim for 1s before launch',hammer:'7 hits · Hold Swing for 1s then release',bomb:'Aim and throw',hook:'Aim and grapple',medkit:'Deploy a 10s healing field',rocket:r.world?.rocketRide?'Ride for 4s · Jump to hop off':'Leap up and forward'}[p.item]||'Tap Use'))}
         if(fresh(p,'popped',800)){play.item();buzz([28,35,55])}
         else if(fresh(p,'shieldHit',500)&&p.shield>now){play.item();buzz(18)}
         const boost=p.boost||0;if(boost>(seen.get('boost')||0)+400){seen.set('boost',boost);if(boost>now)play.boost()}
