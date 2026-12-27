@@ -614,8 +614,8 @@ export function scenery(scene,renderer,limited,phone,compare=false){
   const comparison={ready,show(enabled){landmarks.show(enabled);terrain.show(enabled)}};
   return {comparison,setTier,register,sun,sunDir,uniforms,M,surface,metal,texture,dissolve,boulders,bevel,sky,
     // left is the time to go; tricks deals the garden looks.
-    update({t,dt,eye,aim,focus,left,tricks,run}){
-      landmarks.update(t);
+    update({t,dt,eye,aim,focus,left,tricks,run,bankAge=Infinity}){
+      landmarks.update(t,bankAge);
       uniforms.time.value=t;uniforms.eye.value.copy(eye);uniforms.sight.value.copy(aim).sub(eye);
       for(const m of lawns){m.uniforms.uTime.value=t;m.uniforms.uEye.value.copy(focus)}
       const goal=!run?0:left>vaultMap.WAKE?0:left>vaultMap.RUN?1:2;
@@ -641,7 +641,7 @@ export function scenery(scene,renderer,limited,phone,compare=false){
         const hero=people.find(p=>p.bounce>now-420&&vaultMap.distance(p,pad)<2.6);
         const age=hero?(now-hero.bounce)/420:1;
         const amount=Math.sin(age*Math.PI*3)*(1-age);
-        padPose.position.set(pad.x,0,pad.z);padPose.scale.set(1+amount*.22,1-amount*.5,1+amount*.22);
+        padPose.position.set(pad.x,vaultMap.floor(pad),pad.z);padPose.scale.set(1+amount*.22,1-amount*.5,1+amount*.22);
         padPose.updateMatrix();caps.setMatrixAt(i,padPose.matrix);
       }
       if(caps.count)caps.instanceMatrix.needsUpdate=true;

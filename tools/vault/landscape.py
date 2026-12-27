@@ -60,21 +60,19 @@ for s in [-1,1]:
  box((x+s*.84,0,-1.13),(.24,.87,.87),gold,.06,(pi/4,0,0))
 
 section('Compass')
-# Split the facets of the compass rose into two colours so it reads at grazing angles.
-for r,w,z,m in [(0,7.48,-.013,night),(7.4,.19,.008,gold),(6.66,.11,.009,pale),(5.99,.05,.004,aqua),(2,.21,.019,gold),(0,2,.021,sea),(1.66,.06,.024,pale)]:
+# The court is a flat limestone compass with eight tapered gold points.
+for r,w,z,m in [(7.4,.19,.008,gold),(6.66,.72,.001,sea),(6.53,.13,.004,gold),(1.14,.16,.019,amber),(0,1.15,.021,gold)]:
  band(r,w,z,m)
-for i in range(64):
- a=i*tau/64
- pts=[polar(a,r,w) for r,w in [(6.81,-.05),(7.27,-.05),(7.27,.05),(6.81,.05)]]
- mosaic(pts,.013,pale if i%4==0 else sea)
-for i in range(16):
- a=i*pi/8
- d=6.58 if i%2==0 else 4.73
+for i in range(32):
+ a=i*tau/32
+ mosaic([polar(a,r,w) for r,w in [(6.71,-.05),(7.29,-.05),(7.29,.05),(6.71,.05)]],.013,pale)
+for i in range(8):
+ a=i*pi/4
+ d=7.65 if i%2==0 else 5.66
  for side in (-1,1):
-  pts=[polar(a,r,w) for r,w in [(1.94,0),(2.8,.99*side),(d,0)]]
-  mosaic(pts[::(-side)],.014,(gold if side==1 else pale) if i%2==0 else (sea if side==1 else aqua))
- if i%2:
-  mosaic([polar(a,r,w) for r,w in [(5,0),(5.69,-.38),(6.38,0),(5.69,.38)]],.016,gold)
+  for w,length,z,m in [(1.35,d,.012,amber),(1.21,d-.22,.015,night if side==1 else pale)]:
+   pts=[polar(a,r,t) for r,t in [(0,0),(1.48,w*side),(length,0)]]
+   mosaic(pts[::(-side)],z,m)
 for i in range(48):
  a=i*tau/48
  p=[polar(a,r,w) for r,w in [(8.08,-.51),(9.98,-.625),(9.98,.625),(8.08,.51)]]
@@ -83,9 +81,6 @@ for i in range(48):
   mosaic([polar(a,r,w) for r,w in [(8.26,0),(9,-.41),(9.75,0),(9,.41)]],.001,sea)
   mosaic([polar(a,r,w) for r,w in [(8.6,0),(9,-.24),(9.4,0),(9,.24)]],.004,gold)
 for r in [8,10.03,14.31,14.66]:band(r,.09,.006,gold)
-mosaic([(-1.15,.65),(-.54,.22),(0,1),(.54,.22),(1.15,.65),(.92,-.49),(-.92,-.49)][::-1],.027,pale)
-mosaic([(-.9,-.78),(.9,-.78),(.9,-.62),(-.9,-.62)],.027,gold)
-
 # Continue the vault's enamel motif out to each of the eight approaches.
 for i in range(8):
  a=i*pi/4
@@ -104,6 +99,44 @@ for i in range(8):
   lathe((x,y,0),[(-6,.04),(-3,.66),(-1,.76),(-.31,.57)],sea,8)
   cyl((x,y,-2.76),.76,.21,gold,n=8,bv=.02)
   cyl((x,y,-1.06),.84,.21,pale,n=8,bv=.02)
+
+# Rounded flights wrap from the centre approach to the flanking paths.
+l=json.loads(os.environ['VAULT_LEVELS'])
+section('Grand stair')
+def tread(r,z,base,m):
+ contour=[(l['half']+r,32)]
+ for s in (1,-1):
+  for j in range(17):
+   a=j*pi/32
+   contour.append((s*(l['half']+r*cos(a)),l['axis']-r*sin(a)))
+ contour.append((-l['half']-r,32))
+ n=len(contour)
+ faces=[tuple(reversed(range(n,2*n)))]
+ for i in range(n):
+  k=(i+1)%n
+  faces.append((k,i,i+n,k+n))
+ flat(mesh('Tread',[(x,y,h) for h in (base,z) for x,y in contour],faces,Z,m))
+for j in range(2*l['steps']):
+ inset=j*l['run']+(l['landing'] if j>=l['steps'] else 0)
+ r=l['radius']-inset
+ z=(j+.5)*l['rise']
+ tread(r,z-.048,z-.24,sand)
+ tread(r+.018,z-.016,z-.055,gold)
+ tread(r,z,z-.018,white if j%2 else cream)
+ if j in (l['steps']-1,2*l['steps']-1):
+  tread(r-.28,z+.012,z,cream)
+  for s in [-1,1]:
+   for i in range(8):
+    a=(i+.5)*pi/16
+    shard(s*(l['half']+(r-.95)*cos(a)),l['axis']-(r-.95)*sin(a),z+.023,.34,.35,gold)
+ for s in [-1,1]:
+  x=s*(l['half']-.14)
+  box((x,l['axis']-r+.18,z+.012),(.22,.34,.037),gold,.008)
+# A shining pool and jewel socket on the top landing, behind the passage.
+for i,(r,h,m) in enumerate([(2.8,2.76,amber),(2.63,2.79,gold),(2.46,2.81,pale),(2.17,2.82,gold)]):
+ cyl((0,27.7,h-.1),r,.2,m,n=48)
+for r,m in [(2.51,glint),(1.82,glint),(1.66,pale)]:
+ tor((0,27.7,2.83),r,.046,m,n=48)
 
 section('Crag')
 # A tapering mass of broken strata with buttresses around the rim.

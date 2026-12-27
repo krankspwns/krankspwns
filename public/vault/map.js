@@ -95,8 +95,18 @@ const vaultMap = (() => {
   }
   const bankTarget=()=>origin;
   const trap=(i,left)=> left>0 && (left+i*1600)%6600 < 1350;
-  // Shrines are a raised step. Everything else is level ground.
-  const floor=p=>shrines.some(s=>distance(p,s)<1.44)?1:0;
+  // Blender reads these same dimensions. Sample a continuous incline through
+  // the treads so moving downhill doesn't alternate between falling and landing.
+  const levels={axis:26,half:3,radius:8.6,steps:8,run:.35,rise:.175,landing:1.6};
+  function terrace({x,z}){
+    const l=levels;
+    if(z>=l.radius-l.axis)return 0;
+    const d=l.radius-Math.hypot(Math.max(0,Math.abs(x)-l.half),Math.max(0,z+l.axis));
+    const flight=l.steps*l.run;
+    return (Math.min(flight,Math.max(0,d))+Math.min(flight,Math.max(0,d-flight-l.landing)))*l.rise/l.run;
+  }
+  const onShrine=p=>shrines.some(s=>distance(p,s)<1.44);
+  const floor=p=>terrace(p)||(onShrine(p)?1:0);
   // Commands use the simulation clock. Keep the direction that was active
   // before a turn, even when both were delivered in a single request.
   function direction(samples,at) {
@@ -115,7 +125,7 @@ const vaultMap = (() => {
   const ferry=(i,ms)=>point(i,7+3.2*Math.sin(ms*.00115+i*Math.PI),-4.9);
   const passages=axes.map((_,i)=>point(i,arenaRadius-2));
   const drops=axes.map((_,i)=>point(i,5.65,0));
-  return {VERSION:16,bridge,ferry,passages,drops,springs,springRadius,onSpring,LENGTH,WAKE,RUN,HOLE,around,TRICKS,act,ring,PAD_COUNT,crates,kind,tile,tilePhase,wind,gardenAt,nodes,toward,inside,contain,arenaRadius,load,outward,
+  return {VERSION:17,levels,terrace,onShrine,bridge,ferry,passages,drops,springs,springRadius,onSpring,LENGTH,WAKE,RUN,HOLE,around,TRICKS,act,ring,PAD_COUNT,crates,kind,tile,tilePhase,wind,gardenAt,nodes,toward,inside,contain,arenaRadius,load,outward,
     bankTarget,gardens,gardenRadius,routes,jackpot,direction,velocity,axes,origin,islands,shrines,point,distance,floor,trap};
 })();
 if(typeof module!=='undefined') module.exports=vaultMap;

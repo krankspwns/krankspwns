@@ -100,6 +100,16 @@ export function citadel(b,k,site){
   const {annulus,cliff}=k,{arenaRadius:r,bridge}=vaultMap;
   site.cliff(0,0,0,r,23,17);
   site.place('Compass',0,0,0);
+  site.place('Grand stair',0,0,0);
+  // Keep collision heights visible even before the stonework downloads.
+  const l=vaultMap.levels;
+  for(let i=0;i<2*l.steps;i++){
+    const r=l.radius-i*l.run-(i>=l.steps?l.landing:0);
+    const y=(i+.5)*l.rise-.12;
+    old.add('enamel',k.post,cream,0,y,-l.axis+r/2,2*l.half,.24,r);
+    old.add('enamel',k.post,cream,0,y,-l.axis-3,2*(l.half+r),.24,6);
+    for(const s of [-1,1])old.add('enamel',k.drum(r,r,.24,48),cream,s*l.half,y,-l.axis);
+  }
   old.add('rock',cliff(r,23,17,96),0xb0a2ae,0,-.06,0,1,1,1,0,0,0,v=>Math.max(.26,1+v.y*.04));
   for(const [inner,outer,c,key] of [[0,r,0xffe3c3,'paver'],[10.6,11,teal],[11,11.16,gold],[17,27,0x95c75e,'grass'],[27,r,cream,'paver'],[28,28.28,gold],[7.3,7.55,gold],[6.7,7.28,teal],[1.96,2.12,gold],[0,1.96,teal]]){
     (outer<8?old:b).add(key||'enamel',annulus(inner,outer,112),c,0,key==='grass'?-.019:key?-.03:.003,0);

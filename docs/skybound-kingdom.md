@@ -1,15 +1,16 @@
 # Skybound Kingdom
 
-[Open the six game renders](skybound-kingdom.webp) for an overview, the forge bridge, the central court, the astral waterfalls, the garden ruins and the vault.
+[Open the seven game renders](skybound-kingdom.webp) for an overview, the forge bridge, the central court, the astral waterfalls, the garden ruins, the vault and the stairs.
 
 ## Rebuilding the scenery
 
-From the repository root, run `sh tools/vault/bake.sh landscape` with Blender 4.3 on PATH. Use `kingdom` for the vault and the four island landmarks. Both use the Guardians' mesh and palette exporter with extra baked ambient occlusion. The editable Blender scenes go to the ignored build folder. Commit the source and runtime GLBs together.
+From the repository root, run `sh tools/vault/bake.sh landscape` with Blender 4.3 and Node.js on PATH. Use `kingdom` for the vault and the four island landmarks. Both use the Guardians' mesh and palette exporter with extra baked ambient occlusion. The editable Blender scenes go to the ignored build folder. Commit the source and runtime GLBs together.
 
 - Use metres and Blender Z up. Each section has its own origin. Keep the names in sync with the loader in `public/vault/landscape.js`.
 - The causeway is 13 m long and 11.3 m across. Its placement scales with the bridge dimensions in `map.js`. Keep the deck at zero and the lanterns on the outside edges.
 - The crag has a 10 m radius and 14 m depth. Tree height is relative to 4.15 m. The foliage uses a grayscale ramp for the garden colours.
 - The waterfall is 4 m across and 20 m tall. Its local X and height give the flow shader its texture coordinates. Keep the foam at the lip.
+- Map 17 keeps the bank on the flat compass. The north vault has two flights of eight steps and a landing. `tools/vault/bake.sh` passes the map's `levels` to Blender. The fallback uses those dimensions too. Collision follows a smooth incline through the tread centres, including the curved sides.
 - Keep the floor inlays flush. The game owns the walkable bounds, moving pads, shrine positions and hazard tiles.
 
 ## Reviewing changes

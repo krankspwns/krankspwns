@@ -90,12 +90,13 @@ export function world(canvas,layer,read,feel){
   const enamelBlue=make.std(0x275887,.28,.58,{normalMap:kit.M.panel.normalMap});
   const stations=vaultMap.passages.map(({x,z},i)=>{
     const gate=new T.Group(),raft=new T.Group();scene.add(gate,raft);
-    gate.position.set(x,0,z);
-    const rim=band(0,.065,0,1.42,violet,.09,gate);
-    mesh(make.drum(1.34,1.4,.08,8),make.dark,0,.04,0,1,1,1,gate);
-    const sigil=mesh(new T.RingGeometry(.65,.74,4),violet,0,.1,0,1,1,1,gate);
+    gate.position.set(x,floor({x,z}),z);
+    const paint=i===3?glow(0xffec83):violet;
+    const rim=band(0,.065,0,1.42,paint,.09,gate);
+    mesh(make.drum(1.34,1.4,.08,8),i===3?make.gold:make.dark,0,.04,0,1,1,1,gate);
+    const sigil=mesh(new T.RingGeometry(.65,.74,4),paint,0,.1,0,1,1,1,gate);
     sigil.rotation.x=-Math.PI/2;
-    make.beam(gate,0xab54ff,1.4,1.8,.48);
+    make.beam(gate,i===3?0xffba30:0xab54ff,1.4,1.8,.48);
     mesh(make.drum(1.24,1.32,.22,12),make.gold,0,.11,0,1,1,1,raft);
     mesh(make.drum(1.17,1.18,.06,12),enamelBlue,0,.25,0,1,1,1,raft);
     band(0,.29,0,1.05,blue,.07,raft);
@@ -144,7 +145,7 @@ export function world(canvas,layer,read,feel){
   const jewels=make.gems();
   const crown=make.crown(),royal=make.crown(true),shaft=make.beam(scene,0xffc95c,.55,16,.5);scene.add(crown,royal);
   const spare=[];
-  const pods=crates.map(c=>{const o=make.crate();o.position.set(c.x,0,c.z);scene.add(o);return o});
+  const pods=crates.map(c=>{const o=make.crate();o.position.set(c.x,floor(c),c.z);scene.add(o);return o});
   const guards=['golden','obsidian'].map(kind=>guardian(scene,make,kind,limited));
   const motes=new T.BufferGeometry(),coords=[];
   for(let i=0;i<(limited?120:320);i++)coords.push(Math.random()*56-28,Math.random()*9-1,Math.random()*56-28);
@@ -481,7 +482,7 @@ export function world(canvas,layer,read,feel){
         a.bubble.scale.setScalar(shielded?.35+.65*inflate+.015*Math.sin(t*3):.95);
       }
       a.rope.visible=!!(run&&p.hook&&root.visible);
-      if(a.rope.visible){q.set(p.hook.x,.2,p.hook.z);v.copy(root.position);v.y+=1.2+p.y;a.rope.position.copy(v).lerp(q,.5);a.rope.scale.y=v.distanceTo(q);a.rope.quaternion.setFromUnitVectors(camera.up,q.sub(v).normalize())}
+      if(a.rope.visible){q.set(p.hook.x,floor(p.hook)+.2,p.hook.z);v.copy(root.position);v.y=1.2+p.y;a.rope.position.copy(v).lerp(q,.5);a.rope.scale.y=v.distanceTo(q);a.rope.quaternion.setFromUnitVectors(camera.up,q.sub(v).normalize())}
       // Keep the hips above the shadow as the body reclines around its foot pivot.
       const forward=jab*.4+slide*.32;
       rig.position.set(Math.sin(a.face)*forward,run?p.y-ground+(p.vy||0)*fraction-.12*slide:0,Math.cos(a.face)*forward);
@@ -627,13 +628,14 @@ export function world(canvas,layer,read,feel){
       }else{
         const pitch=Math.min(-.07,view.pitch-.17);
         const back=4.6*Math.cos(pitch);
-        eye.set(x-dx*back,1.36+height*.63-4.6*Math.sin(pitch),z-dz*back);
-        aim.set(x,1.36+height*.63,z);roll=0;
+        eye.set(x-dx*back,1.36+floor(player)+(height-floor(player))*.63-4.6*Math.sin(pitch),z-dz*back);
+        eye.y=Math.max(eye.y,floor(eye)+.48);
+        aim.set(x,1.36+floor(player)+(height-floor(player))*.63,z);roll=0;
       }
       if(out&&first){
         // Drop to the ground, look up at the sky, then get back up.
         const age=now-player.ko,k=Math.min(1,age/330,(DOWN-age)/420),e=k*k*(3-2*k);
-        eye.y+=(.42-eye.y)*e;aim.set(x+dx,eye.y+Math.tan(view.pitch)*(1-e)+.42*e,z+dz);roll=(strong?.95:.25)*e;
+        eye.y+=(floor(player)+.42-eye.y)*e;aim.set(x+dx,eye.y+Math.tan(view.pitch)*(1-e)+.42*e,z+dz);roll=(strong?.95:.25)*e;
       }
       if(shake){
         eye.x+=Math.sin(t*71)*.055*shake;eye.y+=Math.sin(t*83)*.06*shake;aim.y+=Math.sin(t*67)*.02*shake;
@@ -647,7 +649,9 @@ export function world(canvas,layer,read,feel){
     }
     camera.position.copy(eye);camera.lookAt(aim);if(roll)camera.rotateZ(roll);
     camera.updateProjectionMatrix();camera.updateMatrixWorld();
-    kit.update({t,dt,eye,aim:first||!playing?eye:aim,focus,left,tricks:r?.tricks,run});
+    let bankAge=Infinity;
+    if(run&&strong)for(const p of people)if(p.banked)bankAge=Math.min(bankAge,(now-p.banked)/1000);
+    kit.update({t,dt,bankAge,eye,aim:first||!playing?eye:aim,focus,left,tricks:r?.tricks,run});
     for(const a of actors.values()){
       if(a.label.hidden)continue;
       const at=a.pos.copy(a.root.position);at.y+=2.24+a.rig.position.y+(a.hat.visible?.45:0);at.project(camera);
@@ -730,7 +734,7 @@ export function world(canvas,layer,read,feel){
       o.core.rotation.y=t;o.core.position.y=.85+.06*Math.sin(t*2+i);
       o.core.scale.setScalar(c?.exposed?.56:1);
       if(run&&c?.broken&&c.broken!==o.userData.broken&&now-c.broken<450){
-        burst(o.position,t,light,16,1.6);impact(o.position.x,.8,o.position.z,t,1.35);
+        burst(o.position,t,light,16,1.6);impact(o.position.x,o.position.y+.8,o.position.z,t,1.35);
       }
       o.userData.broken=c?.broken;
     });
@@ -781,7 +785,8 @@ export function world(canvas,layer,read,feel){
     }
     for(const b of run&&r.world?.blasts||[]){
       const key=b.at+'/'+Math.round(b.x*9);if(seenBlast.has(key)||now-b.at>500)continue;seenBlast.add(key);if(seenBlast.size>60)seenBlast.clear();
-      impact(b.x,.12,b.z,t,b.r*1.15,b.kind==='bomb'?0xffa047:0xffe0a0,true);impact(b.x,.9,b.z,t,b.kind==='bomb'?3.4:1.8,0xffc070);burst(q.set(b.x,.2,b.z),t,b.kind==='bomb'?magenta:light,22,2);
+      const ground=floor(b);
+      impact(b.x,ground+.12,b.z,t,b.r*1.15,b.kind==='bomb'?0xffa047:0xffe0a0,true);impact(b.x,ground+.9,b.z,t,b.kind==='bomb'?3.4:1.8,0xffc070);burst(q.set(b.x,ground+.2,b.z),t,b.kind==='bomb'?magenta:light,22,2);
     }
     for(const h of hits)if(h.o.visible){
       const k=(t-h.at)/(h.flat?.45:.24);if(k>=1){h.o.visible=false;continue}

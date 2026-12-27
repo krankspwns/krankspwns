@@ -14,7 +14,7 @@ export function installLandmarks(world,groups,base,proxies,renderer,limited,comp
       m.castShadow=m.receiveShadow=!limited;
     });
     const names=[
-      ['Treasury','Sun dial','Bank diamond'],['Emerald arch'],
+      ['Treasury','Sun dial','Bank diamond','Regalia','Escapement','Balconies'],['Emerald arch'],
       ['Orrery','Astral core','Orbit 0','Orbit 1','Orbit 2'],
       ['Frozen gate'],['Foundry','Sunbreaker']
     ];
@@ -28,18 +28,51 @@ export function installLandmarks(world,groups,base,proxies,renderer,limited,comp
       if(i){
         group.position.set(base.x+7.9,0,base.z+7.9);
         group.rotation.y=-3*Math.PI/4;
-      }else group.position.z=-33;
+      }else group.position.set(0,2.15,-34.5);
       return group;
     });
     const gem=models[0].getObjectByName('Bank diamond'),height=gem.position.y;
+    const vault=models[0],dial=vault.getObjectByName('Sun dial');
+    const teeth=vault.getObjectByName('Escapement'),crest=vault.getObjectByName('Regalia');
+    const flare=new T.MeshBasicMaterial({color:0xffcc54,transparent:true,depthWrite:false,blending:T.AdditiveBlending});
+    const pulse=new T.Mesh(new T.RingGeometry(.95,1,80),flare);
+    pulse.position.set(0,8.7,4.44);vault.add(pulse);
+    // The event is keyed to the shared banking clock, including for spectators.
+    const halo=new T.Mesh(new T.RingGeometry(1.77,1.92,64),new T.MeshBasicMaterial({color:0xffed84,side:T.DoubleSide}));
+    halo.rotation.x=-Math.PI/2;halo.position.set(0,.74,6.8);vault.add(halo);
+    // Soft light at the foot of the lock without a full-screen bloom pass.
+    const pixels=new Uint8Array(64*64*4);
+    for(let i=0;i<4096;i++){
+      const d=Math.hypot((i%64)-31.5,Math.floor(i/64)-31.5)/32;
+      pixels.set([255,255,255,255*Math.pow(Math.max(0,1-d),2)],i*4);
+    }
+    const map=new T.DataTexture(pixels,64,64);map.needsUpdate=true;
+    const glow=(x,y,z,color,w,h)=>{
+      const sprite=new T.Sprite(new T.SpriteMaterial({map,color,transparent:true,depthWrite:false,
+        toneMapped:false,blending:T.AdditiveBlending}));
+      sprite.position.set(x,y,z);sprite.scale.set(w,h,1);vault.add(sprite);return sprite;
+    };
+    const pool=glow(0,1.04,7.04,0xffac25,16,5);
+    const shine=glow(0,3.15,7.5,0xedeeff,6,6);
+    for(const side of [-1,1])glow(side*4.6,1.2,5.1,0xff9726,9,5);
     const core=models[2].getObjectByName('Astral core');
     const rings=[0,1,2].map(i=>models[2].getObjectByName('Orbit '+i));
     const hammer=models[4].getObjectByName('Sunbreaker'),rest=hammer.rotation.z;
     const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
-    tick=time=>{
+    tick=(time,age)=>{
       const t=still?1:time;
-      gem.position.y=height+.16*Math.sin(t*1.76);
+      const u=still?1:Math.min(1,Math.max(0,age/1.6));
+      const kick=Math.sin(Math.PI*u)*(1-u);
+      dial.rotation.z=.075*Math.sin(t*.43)+kick*.74;
+      teeth.rotation.z=-t*.088-kick*1.58;
+      crest.position.z=kick*1.05;
+      pulse.visible=u<1;pulse.scale.setScalar(2.8+u*7.8);flare.opacity=.88*(1-u);
+      halo.scale.setScalar(1+.075*Math.sin(t*2.6)+kick*.32);
+      gem.position.y=height+.25*Math.sin(t*1.76)+kick*1.48;
       gem.rotation.y=t*.67;
+      shine.position.y=gem.position.y;
+      shine.material.opacity=.48+.08*Math.sin(t*3)+kick*.65;
+      pool.material.opacity=.83+.12*Math.cos(t*2)+kick;
       core.rotation.y=-t*.44;
       rings.forEach((ring,i)=>ring.rotation.set(.32+i*.86,t*.22+i*1.14,t*.35+i*.5,'YXZ'));
       hammer.rotation.z=rest+.042*Math.sin(t*1.45);
@@ -60,5 +93,5 @@ export function installLandmarks(world,groups,base,proxies,renderer,limited,comp
     }
     return true;
   }).catch(error=>{console.warn('Using basic Vault Rush scenery',error);return false});
-  return {ready,update:t=>tick(t),show:enabled=>show(enabled)};
+  return {ready,update:(t,age)=>tick(t,age),show:enabled=>show(enabled)};
 }

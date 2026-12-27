@@ -119,7 +119,7 @@ export function arenaCasts(scene,make,dark,limited){
         tmp.scale.set(.16*k,(rain?.84:.34)*k,.16*k);
       }else if(rush){
         const d=u*4*travel,side=(i%2?1:-1)*1.24;
-        tmp.position.set(g.x-d*Math.sin(g.angle)+side*Math.cos(g.angle),.35+i%7*.31,g.z-d*Math.cos(g.angle)-side*Math.sin(g.angle));
+        tmp.position.set(g.x-d*Math.sin(g.angle)+side*Math.cos(g.angle),vaultMap.floor(g)+.35+i%7*.31,g.z-d*Math.cos(g.angle)-side*Math.sin(g.angle));
         tmp.rotation.set(pi/2,g.angle,0,'YXZ');tmp.scale.set(size,size*7,size);
       }else if(gravity){
         const d=(1-u)*r,b=a+clock*3;

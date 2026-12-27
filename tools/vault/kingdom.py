@@ -87,9 +87,7 @@ box((0,-1,-2.1),(38,8,4),sand,.48)
 for j in range(4):box((0,-4+.45*j,j*.21),(15-j,1.76,.32),ivory,.066)
 arch(10.3,2.15,8.7,1.21,4.75,23,[sand,ivory,sand])
 arch(10.08,.42,8.7,1.48,.64,19,[gold])
-shield(0,20.71,1.82,3.31,brass)
-shield(0,20.86,2.08,2.95,pale)
-gem((0,-2.28,20.9),.71,2.13,[blue,cyan,jade,ice])
+
 for s in (-1,1):
  for i in range(3):
   x=s*(11.96+i*2.82);z=16-i*2.03;y=-i*.86
@@ -101,7 +99,7 @@ for s in (-1,1):
   lathe((x,y,z),[(.28,1.7),(.85,1.67),(1.42,1.39),(1.91,.88),(2.19,.28)],sea,16)
   cyl((x,y,z+.56),1.8,.28,gold,n=16)
   ball((x,y,z+2.29),(.47,.47,.47),pale,12)
- pennant(12.28*s,8.67,2.47,1.77)
+ pennant(12.28*s,9.82,4.92,1.92)
  for i in range(6):
   x=s*(6.45+i*1.12);y=-3.86+.34*sin(6*i);h=1.1+(i*11%7)*.55
   lathe((x,y,0),[(z,r) for j in range(6) for z,r in [(j*h/6,.79),((j+.22)*h/6,.88),((j+.86)*h/6,.88)]],gold,12)
@@ -129,16 +127,66 @@ for j in range(8):
  for k in range(3):
   t=a+k*tau/24
   cyl((8.54*cos(t),-2.14,8.54*sin(t)),.16,.23,pale,F,8)
+# Deep double race, an independent armature and a fixed crown boss.
+section('Escapement',(0,0,8.7))
+for r,y,w,m in [(9.52,1.88,.14,gold),(9.31,2,.062,pale),(4.23,3.22,.21,pale),(4.04,3.43,.079,fire)]:
+ tor((0,-y,0),r,w,m,F,72)
+for i in range(24):
+ a=i*pi/12
+ for r,y,w,h,m in [(9.54,2.22,.42,.7,blue),(9.54,2.48,.23,.45,pale),(4.57,3.33,.34,.87,gold)]:
+  box((r*cos(a),-y,r*sin(a)),(h,.36,w),m,.067,(0,-a,0))
+section('Regalia',(0,0,8.7))
 cog((0,-3.49,0),3.96,black,16)
 disk(3.35,3.49,.46,brass)
 tor((0,-3.73,0),3.12,.23,pale,F,48)
-disk(2.92,3.76,.26,blue)
+disk(2.92,3.76,.26,amber)
 tor((0,-3.91,0),2.69,.067,cyan,F,48)
-shield(0,0,4.21,2,gold)
-gem((0,-4.33,.15),.36,.89,[jade,cyan,ice,ivory])
-section('Bank diamond',(0,-5.46,2.12))
-gem(Z,1.43,2.34,[ice,cyan,ivory,violet])
+shield(0,0,4.21,2,pale)
 
+tor((0,-4.12,0),2.79,.082,fire,F,64)
+section('Bank diamond',(0,-6.78,3.15))
+gem(Z,1.89,3.15,[ice,cyan,ivory,violet,ivory])
+section('Balconies')
+ivy=mat('Ivy','448335')
+tips=mat('New leaves','A2CA42')
+flowers=mat('Petals','FD76AE')
+for s in (-1,1):
+ # Round, stepped bastions behind the side arches.
+ for j in range(3):
+  x=s*(16+j*1.41);y=4-j*1.29;h=13.7-j*3.36
+  lathe((x,y,0),[(-4,5.65),(h-1,5.43),(h-.83,5.72),(h-.27,5.72),(h,5.52)],sand,24)
+  for k in range(4):
+   cyl((x,y,h-.27-k*1.48),5.68 if k else 5.84,.24 if k else .45,ivory,n=24,bv=.045)
+  for k in range(8):
+   a=k*.27
+   p=(x+s*5.33*cos(a),y-5.33*sin(a),h)
+   ball(p,(1.07,1,.75),ivy,8)
+   ball((p[0],p[1]-.1,h+.32),(.88,.97,.71),tips,8)
+ # Tall pilasters frame the lock, with deep cornices and coloured insets.
+ for x in [10.47,14.04]:
+  box((s*x,-3.14,7.7),(.91,2.26,15.42),ivory,.1)
+  for z in [2.7,14.61,15.21]:
+   box((s*x,-3.21,z),(1.52,2.49,.53),sand,.08)
+  box((s*x,-3.31,14.93),(1.7,2.72,.19),pale,.04)
+ box((s*15.75,-3.77,1.66),(6.45,3.01,6.82),sand,.18)
+ # Recessed arcade and the curving retaining walls below it.
+ for j in range(13):
+  a=(j+.5)*pi/13
+  polygon([(s*15.8+x,3+z) for x,z in radial(a,[(2,-.24),(2.88,-.33),(2.88,.33),(2,.24)])],6.1,.95,ivory,.045)
+ for side in [-1,1]:
+  box((s*15.8+side*2.43,-5.68,1.38),(.94,1,3.4),sand,.06)
+ box((s*15.8,-5.33,1.2),(4.1,.5,4.1),brass,.09)
+ cyl((s*15.8,-5.33,3),2,.44,brass,F,24)
+ for k in range(15):
+  a=k*.107
+  x=s*(7.9+8.1*cos(a));y=-5.7-6.2*sin(a)
+  for z,d,w,m in [(-2.3,3.6,1.26,stone),(-.37,.32,1.35,ivory)]:
+   box((x,y,z),(w,1.1,d),m,.068,(0,0,-s*(pi/2+a)))
+  ball((x,y,-.18+.23*sin(k*9)),(.82,.75,.55+.14*cos(k*2)),ivy if k%3 else tips,8)
+  if k%2==0:ball((x,y-.56,.03),(.25,.25,.23),flowers,8)
+ for j in (3,6,8):
+  for k in range(4+j%3):
+   ball((s*(18.7+j*.24+.14*sin(k*4)),-3.63+.04*k,6.9-.54*k),(.45,.43,.63),ivy if k%2 else tips,8)
 section('Foundry')
 # Layers of basalt, glowing vents and a suspended royal hammer.
 for i in range(-4,5):

@@ -50,7 +50,7 @@ export function landscape({renderer,limited,compare,baker,swaps,sway,dissolve}){
     const leaf=new T.MeshLambertMaterial({vertexColors:true});
     if(!matchMedia('(prefers-reduced-motion:reduce)').matches)sway(leaf,'.025*max(0.,position.y-2.)','bough');
     dissolve(leaf);
-    const materials={Compass:tile,Causeway:tile,Boughs:timber,'Crown foliage':leaf};
+    const materials={Compass:tile,Causeway:tile,'Grand stair':tile,Boughs:timber,'Crown foliage':leaf};
     const crowns=new Map();
     function tint(geo,palette){
       if(crowns.has(palette))return crowns.get(palette);

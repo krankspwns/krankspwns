@@ -9,6 +9,45 @@ function room(n,team=false){
   change(r,r.players[0],{action:'start',team},10000);
   return r;
 }
+// The bank stays flat. Walk both flights and descend without jumping,
+// including when replaying unacknowledged movement from the side.
+{
+  const {floor,passages,crates}=require('../public/vault/map');
+  assert.equal(floor({x:0,z:0}),0);
+  assert.equal(floor({x:0,z:-21}),1.4);
+  assert.equal(floor(passages[3]),2.8);
+  for(const i of [1,3]){
+    const g=room(1),p=g.players[0];
+    Object.assign(p,passages[i],{y:floor(passages[i])});
+    advance(g,{0:{at:g.tick,seq:1,op:'slide'}},g.tick+40);
+    assert.ok(p.warp&&p.z*passages[i].z<0);
+    assert.equal(p.y,floor(p));
+  }
+  const game=room(1),runner=game.players[0],crate=crates.find(c=>floor(c)>1);
+  Object.assign(runner,crate,{y:floor(crate)});
+  advance(game,{},game.tick+20);
+  assert.ok(runner.item,'gear on the landing is reachable');
+  for(const side of [0,1,-1]){
+    const g=room(1),p=g.players[0];
+    g.world.pads=[];g.loot=[];
+    Object.assign(p,{x:side*12.65,z:side?-25:-16.5});
+    for(const dir of [1,-1]){
+      for(let i=0;i<10;i++){
+        const input={x:-dir*side,z:side?0:-dir,at:g.tick};
+        const next=g.tick+200;
+        const prediction=createPrediction()({...g,meId:p.id},[input],[],next).players[0];
+        advance(g,{0:input},next);
+        assert.equal(p.y,prediction.y);
+        assert.equal(p.y,floor(p));
+        assert.equal(p.vy,0);
+      }
+      assert.equal(p.y,dir>0?2.8:0);
+    }
+    Object.assign(p,{x:0,z:-21,y:1.4,dx:0,dz:0});
+    advance(g,{0:{at:g.tick,seq:1,op:'jump'}},g.tick+100);
+    assert.ok(p.y>2&&p.vy>0&&!p.double);
+  }
+}
 // Exercise the same commands used by the live socket and HTTP fallback.
 {
   const parse=require('../lib/vault-input');

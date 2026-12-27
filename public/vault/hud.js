@@ -121,7 +121,7 @@ export function hud(settings){
       }else if(!p.out&&!down(p,now)){
         // Footsteps and a jingling sack give away someone behind you.
         const speed=Math.hypot(p.dx||0,p.dz||0),key='step'+p.id;
-        if(speed>1&&p.y<.05&&now-(seen.get(key)||0)>330){seen.set(key,now);play.step(at,haul(p)>=100);if(haul(p)>=60&&now-lastJingle>260){lastJingle=now;play.jingle(at,.022)}}
+        if(speed>1&&p.y-vaultMap.floor(p)<.05&&now-(seen.get(key)||0)>330){seen.set(key,now);play.step(at,haul(p)>=100);if(haul(p)>=60&&now-lastJingle>260){lastJingle=now;play.jingle(at,.022)}}
         const foe=!(r.team&&p.side===me.side);
         if(foe&&at.d<5.2&&Math.cos(at.angle)<.1&&(!threat||at.d<threat.d))threat=at;
       }

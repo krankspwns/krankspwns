@@ -25,8 +25,9 @@ async function start(){
     camera.near=shot ? .24 : 3;
     buttons.forEach((b,i)=>b.setAttribute('aria-pressed',i===shot));
     if(!shot){target.set(0,-4,3);offset.set(0,68,131)}
-    else if(shot===1){target.set(0,6,-26);offset.set(0,-3,27)}
+    else if(shot===1){target.set(0,9.4,-26);offset.set(0,-3.4,32)}
     else if(shot===2){target.set(-40,4,-40);offset.set(21,-2.4,21)}
+    else if(shot===9){target.set(0,4,-23);offset.set(14,3.7,12)}
     else if(shot===7){target.set(0,0,0);offset.set(0,21,11)}
     else if(shot===8){target.set(35,-5,34);offset.set(37,9,-19)}
     else{
@@ -72,7 +73,7 @@ async function start(){
     camera.position.copy(offset).applyAxisAngle(axis,turn).add(target);
     camera.fov=2*Math.atan(Math.tan((shot?27:15)*Math.PI/180)*Math.max(1,1.59/camera.aspect))*180/Math.PI;
     camera.updateProjectionMatrix();camera.lookAt(target);
-    kit.update({t,dt:.03,eye:camera.position,aim:camera.position,focus:target,tricks:[1,0,3,2],run:false});
+    kit.update({t,bankAge:still?Infinity:t%6,dt:.03,eye:camera.position,aim:camera.position,focus:target,tricks:[1,0,3,2],run:false});
     bosses.forEach((o,i)=>o.update({x:i?7:-7,z:0,mode:'hunt',hp:200,lives:3,steps:0,angle:i?-.35:.35,at:0},now,t,.03,'',still));
     renderer.render(scene,camera);
   }
