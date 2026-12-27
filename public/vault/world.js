@@ -1,3 +1,4 @@
+import {chestKick} from './treasure.js';
 import {healingAreas,springLift,springRecoil} from './healing.js';
 import * as T from '/vendor/three-0.170.0.module.min.js';
 import {character,standAt} from '/avatars3d/studio.js';
@@ -524,7 +525,7 @@ export function world(canvas,layer,read,feel){
       const hurt=player.hit?Math.max(0,1-(now-player.hit)/480):0;
       const quake=g?.slam?Math.max(0,1-(now-g.slam)/520)*Math.max(0,1-Math.hypot(g.x-x,g.z-z)/16):0;
       const thud=g?.mode==='hunt'?Math.pow(Math.abs(Math.cos(g.steps*2.1)),14)*Math.max(0,1-Math.hypot(g.x-x,g.z-z)/11)*.3:0;
-      shake=strong?Math.max(hurt*.55,quake,thud,player.landed&&now-player.landed<140?.35:0):0;
+      shake=strong?Math.max(chestKick(now-(player.opened||0)),hurt*.55,quake,thud,player.landed&&now-player.landed<140?.35:0):0;
       if(first){
         const sway=grounded?(1-sliding)*Math.min(1,speed/4.65)*(strong?1:.25):0;
         crouch+=((sliding*.72)-crouch)*Math.min(1,dt*15);
@@ -716,11 +717,12 @@ export function world(canvas,layer,read,feel){
       if(!m.visible)continue;
       if(run)m.position.set(c.x,0,c.z);
       else m.position.set((i===0?-1:1)*(people.length>1?2.6:1.53),.02,people.length>1?1:1.92);
-      m.pose(age,t,view.gentle);
-      if(age>=0&&age<420&&c.open!==m.userData.open){
-        if(strong)burst(m.position,t,light,9,1);
-        impact(c.x,.72,c.z,t,1.2);m.userData.open=c.open;
+      let near=0;
+      if(run&&age<0&&!view.gentle)for(const p of people){
+        if(p.hp>0&&!p.out&&!p.departed&&p.y<1&&!(p.stun>now))
+          near=Math.max(near,1-smooth(1.25,4,Math.hypot(p.x-c.x,p.z-c.z)));
       }
+      m.pose(age,t,view.gentle,near);
       m.rotation.y=run?i*.8:i===0?.5:-.5;
     }
     stations.forEach(({gate,raft,rim,sigil},i)=>{

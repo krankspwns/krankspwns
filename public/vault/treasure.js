@@ -89,15 +89,84 @@ export function glints(parent,max){
   };
 }
 
+const slam=160;
+const smooth=T.MathUtils.smoothstep;
+export function chestKick(age){
+  return age<slam?0:.48*(1-smooth(age-slam,0,135));
+}
+
+// Fan of fading shafts, one ring and a single instanced batch of five-point stars.
+function celebration(model,limited){
+  const group=new T.Group(),points=[],colors=[];
+  model.add(group);
+  for(let i=0;i<12;i++){
+    const a=i*2.4,h=1.1+.74*Math.cos(i*3.7),r=.6+.4*Math.sin(i*8);
+    points.push(0,0,0);
+    for(const edge of [-.2,.2])points.push(r*Math.sin(a+edge),h,r*Math.cos(a+edge));
+    colors.push(1,.68,.14,0,0,0,0,0,0);
+  }
+  const geo=new T.BufferGeometry();
+  geo.setAttribute('position',new T.Float32BufferAttribute(points,3));
+  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+  const light={side:T.DoubleSide,transparent:true,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false};
+  const rays=new T.Mesh(geo,new T.MeshBasicMaterial({...light,vertexColors:true}));
+  rays.position.y=.71;
+  const ring=new T.Mesh(new T.RingGeometry(.94,1,64),new T.MeshBasicMaterial({...light,color:0xffdb6b}));
+  ring.rotation.x=-Math.PI/2;ring.position.y=.075;
+  const shape=new T.Shape();
+  for(let i=0;i<10;i++){
+    const a=i*Math.PI/5,r=i%2?.52:1;
+    if(i)shape.lineTo(r*Math.sin(a),r*Math.cos(a));else shape.moveTo(0,1);
+  }
+  shape.closePath();
+  const count=limited?6:10;
+  const stars=new T.InstancedMesh(new T.ExtrudeGeometry(shape,{depth:.12,bevelThickness:.1,bevelSize:.06,bevelSegments:1}),
+    new T.MeshStandardMaterial({color:0xffce30,emissive:0xff9700,emissiveIntensity:.78,roughness:.23}),count);
+  stars.frustumCulled=false;
+  group.add(rays,ring,stars);
+  const pose=new T.Object3D(),dust=glints(group,limited?42:90);
+  return (ms,quiet)=>{
+    group.visible=!quiet&&ms>=0;
+    if(!group.visible)return;
+    const wave=1-(1-Math.min(1,ms/354))**3;
+    ring.visible=wave<1;
+    ring.scale.setScalar(.28+2.12*wave);ring.material.opacity=1-smooth(ms,58,354);
+    rays.rotation.y=ms*.0016;
+    rays.material.opacity=.69*(1-smooth(ms,238,820));
+    stars.count=0;
+    for(let i=0;i<count;i++){
+      const f=(ms-i%3*22)/(382+59*(i%5));
+      if(f<0||f>=1)continue;
+      const a=i*2.4,r=(1.04+.25*(i%4))*(1-(1-f)**2);
+      const x=r*Math.sin(a),y=.77+f*(3.74+.32*(i%3))-3.28*f*f,z=r*Math.cos(a);
+      const size=(.105+.034*(i%3))*smooth(f,0,.23)*(1+.36*smooth(f,.63,.84))*(1-smooth(f,.84,1));
+      pose.position.set(x,y,z);pose.rotation.set(-.38,a+f*4,f*5+i);
+      pose.scale.setScalar(size);pose.updateMatrix();stars.setMatrixAt(stars.count++,pose.matrix);
+      if(f>.8)for(let j=0;j<4;j++){
+        const u=(f-.8)*5;
+        dust.add(x+.29*u*Math.cos(j*1.57),y+.29*u*Math.sin(j*1.57),z,.53*Math.sin(Math.PI*u));
+      }
+    }
+    stars.instanceMatrix.needsUpdate=true;
+    for(let i=0;i<(limited?18:48);i++){
+      const f=(ms-i%12*30)/580;
+      if(f<=0||f>=1)continue;
+      const a=i*2.4+f*.47,r=.16+(i%7)*.11+f*.32;
+      dust.add(r*Math.sin(a),.73+f*(.75+.21*(i%6)),r*Math.cos(a),(.16+.14*Math.cos(9*f+i))*Math.sin(Math.PI*f));
+    }
+    dust.flush();
+  };
+}
+
 export function animateChest(root,ready,glow,beam,limited){
   const model=new T.Group(),fallback=[...root.children];
   const shine=glow(model,0xffb328,2.6,0,.86,.23,0);
   const light=beam(model,0xffbc36,.51,1.75,.6);
   light.position.y+=.68;
-  const stars=glints(model,28);
   const lid=new T.Group(),lock=new T.Group();
   model.add(lid,lock);
   lid.position.set(0,.67,-.47);
+  let celebrate;
   ready.then(parts=>{
     if(!parts)return;
     const material=new T.MeshStandardMaterial({vertexColors:true,metalness:.36,roughness:.28});
@@ -107,23 +176,24 @@ export function animateChest(root,ready,glow,beam,limited){
     }
     root.remove(...fallback);root.add(model);
   });
-  root.pose=(age,t,quiet)=>{
-    const open=age>=0;
-    const u=open?(quiet?1:T.MathUtils.smoothstep(age,45,225)):0;
-    const fade=open?1-T.MathUtils.smoothstep(age,760,1100):1;
-    root.scale.setScalar(fade);
+  root.pose=(age,t,quiet,near=0)=>{
+    const open=age>=0,ms=age-slam;
+    const u=open?(quiet?1:smooth(age,85,slam)):0;
+    const fade=open?1-smooth(age,800,1100):1;
+    // Anchor the bottom to the floor. Distance drives the wind-up without predicting a pickup.
+    const wobble=open||quiet?0:near*Math.sin(near*near*24+t*10);
+    const spring=quiet||!open?0:-.24*smooth(age,0,58)+.47*smooth(age,58,104)-.29*smooth(age,104,slam)+.06*smooth(ms,56,164);
+    root.rotation.z=.093*wobble;
+    root.scale.set(fade*(1-.48*spring),fade*(1+spring-.058*Math.abs(wobble)),fade*(1-.48*spring));
     lock.position.set(0,.59-.26*u,.53+.11*Math.sin(Math.PI*u));
-    lock.rotation.z=open&&!quiet?T.MathUtils.smoothstep(age,0,93)*Math.PI/4:0;
-    lid.rotation.x=-1.83*u-(quiet||age<225?0:.15*Math.sin((age-225)*.024)*Math.exp(-(age-225)/185));
-    shine.material.opacity=open?.86*u:quiet?.09:.1+.07*Math.sin(t*3);
+    lock.rotation.z=open&&!quiet?smooth(age,0,93)*Math.PI/4:0;
+    // Hold just the lid through impact, then settle back on the hinge.
+    const settle=Math.max(0,ms-56);
+    lid.rotation.x=quiet?-1.83*u:-2.08*u+.25*smooth(settle,0,120)+.22*Math.sin(settle*.03)*Math.exp(-settle/137);
+    shine.material.opacity=open?u*(quiet?.5:.8+chestKick(age)):quiet?.09:.1+.07*Math.sin(t*3)+near*.25;
     light.visible=open&&u>0;
-    light.material.uniforms.uPower.value=u*(quiet?.26:.62);
-    if(open&&!quiet)for(let i=0;i<28;i++){
-      const f=(age-i%6*23-70)/710;
-      if(f<0||f>1)continue;
-      const radius=f*(.5+i%7*.15),a=i*2.4;
-      stars.add(radius*Math.cos(a),.75+f*(2.4+i%5*.4)-2*f*f,radius*Math.sin(a),.48*Math.sin(f*Math.PI));
-    }
-    stars.flush();
+    light.material.uniforms.uPower.value=u*(quiet?.26:.54);
+    if(!celebrate&&ms>=0&&!quiet)celebrate=celebration(model,limited);
+    celebrate?.(ms,quiet);
   };
 }

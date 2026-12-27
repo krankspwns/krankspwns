@@ -101,8 +101,8 @@ export function props(scene,kit,limited){
       begin(t=0,gentle=false){n=0;clock=t;quiet=gentle},
       release(cx,cz,x,z,y,age,tier,turn){
         if(quiet){this.put(x,y,z,tier,turn);return}
-        if(age<90)return;
-        const f=Math.min(1,(age-90)/330);
+        if(age<150)return;
+        const f=Math.min(1,(age-150)/270);
         const travel=1-(1-f)**2,arc=3.95+.8*(x-cx);
         this.put(cx+(x-cx)*travel,y+(.91-y)*(1-f)+arc*f*(1-f),cz+(z-cz)*travel,tier,turn+Math.PI*2*f,Math.min(1,f*2.5));
       },

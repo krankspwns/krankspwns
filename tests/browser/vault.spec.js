@@ -1055,7 +1055,18 @@ test('treasure opens on the shared clock, releases five gems and resets',async({
       body.getMatrixAt(0,m);
       return {count:body.count,x:m.elements[12],y:m.elements[13],angle:lid.rotation.x};
     }
-    const start=frame(0),launch=frame(235),land=frame(420),still=frame(85,true);
+    const {chestKick}=await import('/vault/treasure.js');
+    chest.pose(-1,1,false,.78);
+    const wobbling=Math.abs(chest.rotation.z)>.005;
+    const start=frame(0);
+    frame(58);
+    const compressed=chest.scale.y<.8;
+    frame(104);
+    const stretched=chest.scale.y>1.2;
+    const slam=frame(160),hold=frame(205);
+    const held=slam.angle===hold.angle&&chestKick(160)>0&&chestKick(320)===0;
+    const launch=frame(235),land=frame(420),still=frame(85,true);
+    const quiet=chest.rotation.z===0&&chest.scale.y===1&&!chest.children[0].children.at(-1).visible;
     chest.pose(1100,2,false);
     const hidden=chest.scale.x===0;
     chest.pose(-1,30,false);
@@ -1063,7 +1074,7 @@ test('treasure opens on the shared clock, releases five gems and resets',async({
     gems.begin();gems.collect(0,.62,0,0,1,110);gems.end();
     const picked=body.count;
     gems.begin();gems.collect(0,.62,0,0,1,490);gems.end();
-    return {start,launch,land,still,hidden,reset,picked,cleared:body.count,cut:body.geometry===parts.Brilliant};
+    return {wobbling,compressed,stretched,held,quiet,start,launch,land,still,hidden,reset,picked,cleared:body.count,cut:body.geometry===parts.Brilliant};
   });
   expect(result.start.count).toBe(0);
   expect(result.launch.count).toBe(5);
@@ -1072,7 +1083,7 @@ test('treasure opens on the shared clock, releases five gems and resets',async({
   expect(result.land.x).toBeCloseTo(1.5);
   expect(result.land.y).toBeCloseTo(.62);
   expect(result.still.y).toBeCloseTo(.62);
-  expect(result).toMatchObject({hidden:true,reset:true,picked:1,cleared:0,cut:true});
+  expect(result).toMatchObject({wobbling:true,compressed:true,stretched:true,held:true,quiet:true,hidden:true,reset:true,picked:1,cleared:0,cut:true});
 });
 
 test('treasure remains usable when the model is unavailable',async({page})=>{

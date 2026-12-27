@@ -1,6 +1,6 @@
 # Skybound Kingdom
 
-[Compare the gem cuts](skybound-gems.webp) · [Watch the pickups](skybound-gems-motion.webp) · [Compare the chests](skybound-chest.webp) · [Watch the chest open](skybound-chest-motion.webp)
+[Compare the gem cuts](skybound-gems.webp) · [Watch the pickups](skybound-gems-motion.webp) · [Compare the chests](skybound-chest.webp) · [Previous opening](skybound-chest-motion.webp) · [Watch the new chest burst](skybound-chest-pop.webp)
 
 These studio previews use the game renderer on a fixed display stand. The original is above the update. Rebuild the shared treasure model with `sh tools/vault/bake.sh treasure`. Keep the hinge and seal origins local to their moving parts. The chest releases five gems during the existing 420 ms hold. The 26 second respawn is skipped in the loop.
 
