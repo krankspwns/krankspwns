@@ -37,24 +37,20 @@ TAIL=bez((0,.19,-.13),(.17,.10,-.26),(.44,.14,-.20),(.40,.46,-.15),9) if CAT els
 def parts(P):
     S=sym(P); d={}
     h=ell(P,(0,.765,-.005),(.345,.285,.262))
-    h=smin(h,ell(S,(.185,.672,.045),(.165,.145,.17)),.12)               # full cheeks
+    h=smin(h,ell(S,(.190,.670,.050),(.178,.150,.180)),.14)               # full cheeks
     h=smin(h,ell(P,(0,.655,.225),(.118,.078,.075)),.075)                  # muzzle
     h=smin(h,ell(S,(.047,.652,.268),(.056,.05,.043)),.03)                 # whisker pads
     h=smin(h,ell(P,(0,.592,.205),(.075,.045,.06)),.045)                    # chin
     h=smin(h,ell(S,(.14,.845,.17),(.09,.05,.07)),.08)                      # brow
-    h=smax(h,-ell(S,(EYE[0],EYE[1],.315),(.077,.088,.075)),.028)           # sockets
+    h=smax(h,-ell(S,(EYE[0],EYE[1],.325),(.074,.085,.070)),.03)           # sockets
     m=smax(ell(P,(0,.632,.29),(.066,.062,.075)),P[...,1]-(.634+1.6*P[...,0]**2),.012)  # open smile
     h=smax(h,-m,.012)
     if CAT:
-        for y,z,l,w in[(.69,.10,.085,.028),(.645,.105,.075,.027),(.60,.10,.055,.024)]:  # cheek ruff
-            h=smin(h,cone(S,(.30,y,z),(.325+l,y-.045,z-.045),w,.004,(1,1,.8)),.03)
-        for a,b,w in[((-.02,1.03,.09),(.075,1.10,.14),.032),((.03,1.035,.07),(.115,1.075,.09),.028),((-.045,1.035,.10),(-.03,1.10,.15),.026)]:
-            h=smin(h,cone(P,a,b,w,.005),.03)
+        for a,b,w in[((-.03,1.025,.10),(.055,1.075,.15),.036),((.03,1.03,.08),(.115,1.055,.10),.030)]: h=smin(h,cone(P,a,b,w,.012),.035)
     d['Head']=h
     if CAT:
-        e=cone(S,(.215,.925,0),(.300,1.150,-.010),.122,.026,(1,1,.55))
-        e=smax(e,-cone(S,(.217,.945,.070),(.294,1.120,.050),.092,.014,(1,1,.55)),.014)
-        for a,b in[((.165,.955,.035),(.215,1.05,.062)),((.195,.95,.04),(.245,1.075,.06)),((.15,.965,.035),(.18,1.03,.06))]: e=smin(e,cone(S,a,b,.02,.003),.014)
+        e=cone(S,(.215,.915,0),(.292,1.095,-.010),.135,.058,(1,1,.55))
+        e=smax(e,-cone(S,(.219,.935,.074),(.288,1.075,.060),.098,.034,(1,1,.55)),.014)
     else:
         e=ell(S,(.262,.985,-.012),(.098,.098,.062)); e=smax(e,-ell(S,(.268,.985,.058),(.062,.064,.045)),.022)
     d['earL']=np.where(P[...,0]>0,e,9); d['earR']=np.where(P[...,0]<=0,e,9)
@@ -96,9 +92,10 @@ def gloss():
         def fish(P):
             q=P-V(0,.395,.217); d=ell(q,(-.006,0,0),(.036,.020,.011)); s=q.copy(); s[...,1]=np.abs(s[...,1]); return smin(d,cone(s,(.026,.002,0),(.050,.017,0),.006,.009,(1,1,.6)),.006)
         G.append((fish,gold,'Torso'))
-        G.append((lambda P:np.hypot(np.hypot(P[...,0]-.330,P[...,1]-1.02)-.024,P[...,2]-.012)-.0055,gold,'earL'))
-        W=[((.085,.672,.285),(.325,.705,.315)),((.088,.655,.285),(.335,.652,.315)),((.085,.640,.28),(.315,.600,.300))]
-        G.append((lambda P:np.min([cone(sym(P),a,tuple((np.array(a)+b)/2+V(0,.008,0)),.0042,.0034) for a,b in W]+[cone(sym(P),tuple((np.array(a)+b)/2+V(0,.008,0)),b,.0034,.0018) for a,b in W],axis=0),(1.,.97,.92),'Head'))
+        G.append((lambda P:np.hypot(np.hypot(P[...,0]-.332,P[...,1]-1.005)-.022,P[...,2]-.012)-.006,gold,'earL'))
+        def star(P):
+            q=P-V(.332,.965,.016); a=np.arctan2(q[...,0],q[...,1]); rr=np.hypot(q[...,0],q[...,1]); return np.maximum((rr-(.0165+.0065*np.cos(5*a)))*.75,np.abs(q[...,2])-.006)
+        G.append((star,gold,'earL'))
     else:
         def bam(P):
             q=P-V(0,.395,.217); d=9
@@ -156,7 +153,7 @@ def bake(kind,hi=None):
         mat(l,'pos' if kind=='EMIT' else 'x',img); s.render.bake.use_clear=i==0
         if kind=='EMIT': sel(l); bpy.ops.object.bake(type='EMIT',use_clear=i==0,margin=10)
         else:
-            mat(h,'x',None,None if kind=='AO' else ([((95,95,20),.42,.012),((230,230,48),.30,.006)] if h is hb else [((420,420,420),.35,.003)]))
+            mat(h,'x',None,None if kind=='AO' else ([((80,80,22),.20,.010),((200,200,50),.14,.005)] if h is hb else [((420,420,420),.35,.003)]))
             s.cycles.samples=24 if kind=='AO' else 4; sel(h,l); bpy.ops.object.bake(type=kind,use_selected_to_active=True,cage_extrusion=.02,max_ray_distance=.05,use_clear=i==0,margin=10); s.cycles.samples=1
     a=np.empty(TEX*TEX*4,f32); img.pixels.foreach_get(a); log('baked',kind); return a.reshape(TEX,TEX,4)[::-1]
 def raster(o,which):
@@ -171,15 +168,15 @@ PP=np.zeros((TEX,TEX,3),f32); who=np.zeros((TEX,TEX),np.uint8); raster(lb,1); ra
 filled=who>0; idx=ndimage.distance_transform_edt(~filled,return_distances=False,return_indices=True); P=PP[idx[0],idx[1]]; cloth=who[idx[0],idx[1]]==2; ao=ao[idx[0],idx[1]]
 def hexc(h): return np.array([(h>>16&255),(h>>8&255),h&255],f32)/255
 st=noise(P,(150,30,150)); fine=noise(P+.37,(330,60,330)); soft=noise(P,(14,14,14))
-J=P+np.stack([(noise(P+.9,(70,24,70))-.5)*.022,(st-.5)*.040,(noise(P+1.7,(70,24,70))-.5)*.022],-1)   # fur-edged borders
+J=P+np.stack([(noise(P+.9,(40,20,40))-.5)*.008,(st-.5)*.012,(noise(P+1.7,(40,20,40))-.5)*.008],-1)   # fur-edged borders
 S=sym(J); D=parts(J); up=lambda x,a,b:np.clip((x-a)/(b-a),0,1)[...,None]
 def lay(c,col,m): m=m if m.ndim==3 else m[...,None]; return c*(1-m)+hexc(col)*m if isinstance(col,int) else c*(1-m)+col*m
 edge=lambda d,w=.006:np.clip(.5-d/w,0,1)
 limb=lambda n:edge(np.minimum(D[n+'_L'],D[n+'_R'])-np.minimum(D['Torso'],D['Head']),.01)*(np.minimum(D[n+'_L'],D[n+'_R'])<.035)
 ear=edge(np.minimum(D['earL'],D['earR'])-D['Head'],.01); eyed=np.hypot((S[...,0]-EYE[0])/.080,(S[...,1]-EYE[1])/.091); front=(P[...,2]>.12)
 if CAT:
-    c=np.broadcast_to(hexc(0xF08A2C),P.shape).copy(); c=lay(c,0xD9691A,.75*np.clip((-P[...,2]+.02)/.25,0,1)); c=lay(c,0xF9A64A,.5*np.clip((P[...,1]-.75)/.3,0,1)*front)
-    cream=0xFFF1DC; D0=0xA8430F
+    c=np.broadcast_to(hexc(0xFF9C40),P.shape).copy(); c=lay(c,0xEE8428,.6*np.clip((-P[...,2]+.02)/.25,0,1)); c=lay(c,0xFFB05C,.5*np.clip((P[...,1]-.75)/.3,0,1)*front)
+    cream=0xFFF1DC; D0=0xD9601A
     c=lay(c,cream,edge(np.minimum(ell(S,(0,.635,.24),(.135,.082,.16)),ell(S,(.12,.60,.15),(.20,.082,.17))),.012)*front)
     c=lay(c,cream,edge(ell(J,(0,.575,.17),(.17,.075,.19)),.012)*(D['Torso']>.0)); c=lay(c,cream,edge(ell(J,(0,.27,.15),(.115,.21,.13)),.012)); 
     c=lay(c,cream,edge(S[...,1]-.255,.012)*limb('Arm')); c=lay(c,cream,edge(S[...,1]-.082,.012)*limb('Leg'))
@@ -188,35 +185,36 @@ if CAT:
     def stripe(a,b,w,Q=S): return edge(cone(Q,a,b,w,.002),.005)
     m=np.zeros(P.shape[:2],f32)
     Y=J[...,1]; X=S[...,0]; taper=lambda t:np.sqrt(np.clip(t*(1-t)*4,0,1))
-    for x0,lean,y0,y1,w in[(0,0,.885,1.07,.017),(.062,.10,.915,1.07,.015),(.122,.22,.93,1.06,.012)]:
+    for x0,lean,y0,y1,w in[(0,0,.900,1.07,.018),(.066,.10,.925,1.07,.015)]:
         t=(Y-y0)/(y1-y0); m=np.maximum(m,edge(np.abs(X-x0-lean*(Y-y0))-w*taper(t),.005)*(t>0)*(t<1)*(P[...,2]>.02)*(D['earL']>.01)*(D['earR']>.01))
-    for y0,sl,w in[(.745,.22,.015),(.690,.10,.014)]:
-        t=(X-.262)/.12; m=np.maximum(m,edge(np.abs(Y-y0-sl*(X-.262))-w*taper(t*.8+.02),.005)*(t>0)*(D['Head']<.02)*(P[...,2]>-.06))
-    for x0,w,y0,y1 in[(0,.026,.66,1.05),(.105,.020,.72,1.03),(.20,.017,.74,.97)]:
+    for y0,sl,w in[(.700,.12,.010),(.660,.02,.009)]:
+        t=(X-.300)/.09; m=np.maximum(m,edge(np.abs(Y-y0-sl*(X-.300))-w*taper(t*.8+.02),.005)*(t>0)*(D['Head']<.02)*(P[...,2]>-.06))
+    for x0,w,y0,y1 in[(0,.024,.74,1.03),(.10,.019,.80,1.01)]:
         t=(Y-y0)/(y1-y0); m=np.maximum(m,edge(np.abs(X-x0)-w*taper(t),.006)*(t>0)*(t<1)*(P[...,2]<-.05)*(D['Head']<.02))
     for y in(.40,.345): m=np.maximum(m,limb('Arm')*edge(np.abs(J[...,1]-y-.25*(S[...,0]-.2)*0)-.010+np.maximum(P[...,2]-.03,0)*.25,.006))
     for y in(.40,.32,.24): m=np.maximum(m,edge(np.abs(J[...,1]-y-.18*S[...,0])-.014+np.maximum(P[...,2]+.09,0)*.3,.006)*(1-limb('Arm'))*(D['Torso']<.02))
     c=lay(c,D0,m*.88)
-    q2=sym(P)*V(1,1,0); inner=edge(cone(q2,(.218,.95,0),(.293,1.105,0),.072,.012),.012)*(P[...,2]>.004)*np.clip((D['Head']-.010)/.012,0,1); c=lay(c,0xF58E8E,inner); 
-    c=lay(c,cream,edge(np.minimum(cone(S,(.165,.955,.035),(.215,1.05,.062),.021,.003),np.minimum(cone(S,(.195,.95,.04),(.245,1.075,.06),.021,.003),cone(S,(.15,.965,.035),(.18,1.03,.06),.021,.003))),.006))
-    c=lay(c,0x5A2412,np.clip((1.16-eyed)/.10,0,1)*front*.95); pad=0xF2868E
+    q2=sym(P)*V(1,1,0); inner=edge(cone(q2,(.219,.945,0),(.287,1.070,0),.084,.032),.012)*(P[...,2]>.004)*np.clip((D['Head']-.010)/.012,0,1); c=lay(c,0xFFA6A0,inner); 
+    pad=0xF2868E
 else:
-    c=np.broadcast_to(hexc(0xFFFAF1),P.shape).copy(); c=lay(c,0xF3EADF,.6*np.clip((-P[...,2]+.02)/.25,0,1)); ink=np.array([.060,.054,.085],f32); inkv=ink+(.10*(st*.6+fine*.4)**2)[...,None]*V(.8,.85,1.2)
+    c=np.broadcast_to(hexc(0xFFFAF1),P.shape).copy(); c=lay(c,0xF3EADF,.6*np.clip((-P[...,2]+.02)/.25,0,1)); ink=np.array([.145,.115,.165],f32); inkv=ink+(.10*(st*.6+fine*.4)**2)[...,None]*V(.8,.85,1.2)
     c=lay(c,inkv,limb('Arm')); c=lay(c,inkv,limb('Leg')); c=lay(c,inkv,ear); band=edge(np.abs(J[...,1]-.415)-.062,.012)*edge(J[...,2]-.045,.02)*(D['Torso']<.03); c=lay(c,inkv,band)
-    q=S-V(.160,.722,0); an=.5; x=q[...,0]*np.cos(an)+q[...,1]*np.sin(an); y=-q[...,0]*np.sin(an)+q[...,1]*np.cos(an)
-    c=lay(c,inkv,np.clip((1-np.hypot(x/.104,y/.128))/.05,0,1)*front); c=lay(c,0x6B4A55,ear*edge(ell(sym(P),(.268,.985,.058),(.060,.062,.045)),.02)*(P[...,2]>0)*.8); pad=0xE58A95
+    q=sym(P)-V(.156,.722,0); an=.5; x=q[...,0]*np.cos(an)+q[...,1]*np.sin(an); y=-q[...,0]*np.sin(an)+q[...,1]*np.cos(an)
+    c=lay(c,inkv,np.clip((1-np.hypot(x/.108,y/.126))/.035,0,1)*front); c=lay(c,0x6B4A55,ear*edge(ell(sym(P),(.268,.985,.058),(.060,.062,.045)),.02)*(P[...,2]>0)*.8); pad=0xE58A95
 SP=sym(P); bt=np.clip((SP[...,0]-.095)/.075,0,1); browd=np.hypot(np.maximum(np.abs(SP[...,0]-.1325)-.028,0),SP[...,1]-.872-.012*np.sin(bt*3.14))-.0125+.004*bt; c=lay(c,0xFFF1DC if CAT else 0x8A5236,edge(browd,.005)*front)
-c=lay(c,0xFF8F94,.78*np.clip(1.2-np.hypot((S[...,0]-.232)/.052,(S[...,1]-.640)/.030),0,1)*front)
+c=lay(c,0xFF9AA0,.85*np.clip(1.25-np.hypot((sym(P)[...,0]-.236)/.050,(P[...,1]-.628)/.029),0,1)*front)
+if CAT:
+    for x,y in[(.098,.652),(.118,.640),(.112,.664)]: c=lay(c,0xC97A3C,np.clip(1.5-np.hypot(sym(P)[...,0]-x,P[...,1]-y)/.0042,0,1)*front)
 mouth=np.maximum((np.hypot(P[...,0]/.071,(P[...,1]-.632)/.067)-1)*.067,P[...,1]-(.638+1.6*P[...,0]**2)); c=lay(c,0x6E1730,np.clip(.5-mouth/.004,0,1)*(P[...,2]>.17))
 line=np.minimum(cone(P,(0,.69,.30),(0,.640,.315),.0035,.003),np.min([cone(sym(P),a,b,.0035,.003) for a,b in[((0,.638,.315),(.035,.639,.31)),((.035,.639,.31),(.066,.652,.295))]],axis=0)); c=lay(c,0x4A1A1E,edge(line-.004,.004)*.9*front)
 Q=sym(P)
 for x,y in[(.074,.0),(.118,.0),(.162,.0)]: c=lay(c,pad,edge(ell(Q,(x,.004,.135),(.017,.014,.017)),.004))
 c=lay(c,pad,edge(ell(Q,(.118,-.004,.05),(.045,.014,.040)),.005))
-c*=(.80+.24*st+.16*fine)[...,None]*(.95+.10*soft)[...,None]                  # individual strands
+c*=(.93+.09*st+.05*fine)[...,None]*(.98+.04*soft)[...,None]                  # individual strands
 # cloth
 base=hexc(0x0E9A93 if CAT else 0x2E9E4F); w=.5+.5*np.sin(P[...,0]*900)*np.sin(P[...,1]*900); k=np.broadcast_to(base,P.shape)*(.86+.14*w+.12*soft)[...,None]
 td=tri(P); isbib=(np.abs(P[...,2]-bibz(P))<.014)&(P[...,2]>.1)&(P[...,1]<.462)&(np.abs(P[...,0])<.2); k=lay(k,np.minimum(base*1.35+.05,1),isbib*np.maximum(np.clip(1.5-np.abs(td+.028)/.002,0,1),np.clip((td+.010)/.002,0,1))*.7); dash=np.clip(np.sin((P[...,1]+np.abs(P[...,0])*.9)*210)*3+1,0,1); k=lay(k,0xFFD268,isbib*np.clip(1.6-np.abs(td+.017)/.0024,0,1)*dash)
-alb=np.where(cloth[...,None],k,c)*(1-.62*(1-np.clip(ao*1.08,0,1))**1.0)[...,None]
+alb=np.where(cloth[...,None],k,c)*(1-.38*(1-np.clip(ao*1.12,0,1)))[...,None]
 nm=ndimage.median_filter(nrm[...,:3],size=(5,5,1)); bad=(nrm[...,2]<.62)|(np.abs(nrm[...,:3]-nm).max(-1)>.28); nrm[bad,:3]=nm[bad]; low_=nrm[...,2]<.55; nrm[low_,:3]=(.5,.5,1); n=nrm[idx[0],idx[1],:3]; n=np.clip(n,0,1)
 def enc(a,q): b=io.BytesIO(); Image.fromarray((np.clip(a,0,1)*255+.5).astype(np.uint8)).save(b,'WEBP',quality=q,method=6); return b.getvalue()
 colJ=enc(alb,82); nrmJ=enc(n[...,:3],78); Image.open(io.BytesIO(colJ)).save(f'{ID}_col.png'); Image.open(io.BytesIO(nrmJ)).save(f'{ID}_nrm.png'); log('painted',len(colJ),len(nrmJ))
@@ -224,12 +222,12 @@ colJ=enc(alb,82); nrmJ=enc(n[...,:3],78); Image.open(io.BytesIO(colJ)).save(f'{I
 E=512; yy,xx=np.mgrid[0:E,0:E].astype(f32)/E*2-1; r=np.hypot(xx,yy*.92-.02); e=np.zeros((E,E,3),f32)+hexc(0xFFF9F0)
 def disc(e,c0,m): return e*(1-m[...,None])+np.asarray(c0,f32)*m[...,None]
 a0=np.arctan2(yy,xx); rays=.5+.5*np.sin(a0*46+3*np.sin(a0*7)); g=np.clip((yy+.55)/1.2,0,1); warm=(hexc(0x5A220A)*(1-g[...,None])+hexc(0xFFB52E)*g[...,None]) if 1 else 0
-e=np.zeros_like(e)+hexc(0x1D0D0C); ir=np.clip((.90-r)/.05,0,1)
-e=e*(1-ir[...,None])+(warm*(.80+.26*rays*np.clip(r*1.3,0,1))[...,None])*ir[...,None]
-e=disc(e,hexc(0x120A10),np.clip((.60-np.hypot(xx,yy*.92+.10))/.07,0,1)); e*=(1-.78*np.clip((-yy-.12)/.6,0,1))[...,None]
-glow=np.clip((.50-np.hypot(xx*.62,(yy-.60)*1.25))/.32,0,1); e=disc(e,(1,.74,.30),.55*glow*ir)
-e=disc(e,(1,1,1),np.clip((.255-np.hypot(xx+.27,yy+.33))/.03,0,1)); e=disc(e,(1,1,1),np.clip((.10-np.hypot(xx-.33,yy-.30))/.03,0,1)); e=disc(e,(1,1,1),.8*np.clip((.05-np.hypot(xx-.12,yy-.58))/.02,0,1)); eyeJ=enc(e,90)
-def dome(nu=28,nv=9,rx=.0735,ry=.0845,rz=.040):
+e=np.zeros_like(e)+hexc(0x2B1722)
+t=np.clip((yy+.02)/.85,0,1); warm=hexc(0x4A1F12)*(1-t[...,None])+hexc(0xFFA63A)*t[...,None]; ir=np.clip((.84-r)/.10,0,1); e=disc(e,(0,0,0),0*r); e=e*(1-ir[...,None])+warm*ir[...,None]
+e=disc(e,hexc(0x23121C),np.clip((.62-np.hypot(xx*.95,yy+.20))/.16,0,1))
+e=disc(e,hexc(0xFFD489),.55*np.clip((.36-np.hypot(xx*.60,(yy-.56)*1.5))/.30,0,1))
+e=disc(e,(1,1,1),np.clip((.27-np.hypot(xx+.24,yy+.36))/.035,0,1)); e=disc(e,(1,1,1),np.clip((.12-np.hypot(xx-.32,yy-.26))/.03,0,1)); eyeJ=enc(e,90)
+def dome(nu=28,nv=9,rx=.0760,ry=.0880,rz=.040):
     v=[(0,0,1)]; f=[]
     for j in range(1,nv+1):
         t=j/nv*1.75
@@ -276,7 +274,7 @@ def prim(v,n,uv,i,mat,skin=None,col=None):
     if skin:a['JOINTS_0']=acc(skin[0],'VEC4');a['WEIGHTS_0']=acc(skin[1],'VEC4')
     return {'attributes':a,'indices':acc(i.reshape(-1).astype(np.uint16 if len(v)<65535 else np.uint32),'SCALAR'),'material':mat}
 for d in(colJ,nrmJ,eyeJ): out['images'].append({'bufferView':view(d),'mimeType':'image/webp'}); out['textures'].append({'source':len(out['images'])-1})
-out['materials']=[{'name':'Fur','pbrMetallicRoughness':{'baseColorTexture':{'index':0},'metallicFactor':0,'roughnessFactor':.82},'normalTexture':{'index':1,'scale':.9}},{'name':'BakedEye','pbrMetallicRoughness':{'baseColorTexture':{'index':2},'metallicFactor':0,'roughnessFactor':.10}},{'name':'Gloss','pbrMetallicRoughness':{'metallicFactor':0,'roughnessFactor':.28}}]
+out['materials']=[{'name':'Fur','pbrMetallicRoughness':{'baseColorTexture':{'index':0},'metallicFactor':0,'roughnessFactor':.82},'normalTexture':{'index':1,'scale':.9}},{'name':'BakedEye','pbrMetallicRoughness':{'baseColorTexture':{'index':2},'metallicFactor':0,'roughnessFactor':.32}},{'name':'Gloss','pbrMetallicRoughness':{'metallicFactor':0,'roughnessFactor':.28}}]
 vb,nb,ub,ib=lowmesh(lb); vs,ns,us,is_=lowmesh(ls); o1,w1=weights(vb); o2=np.zeros((len(vs),4),np.uint8); w2=np.zeros((len(vs),4),f32); w2[:,0]=1
 prims=[prim(np.concatenate([vb,vs]),np.concatenate([nb,ns]),np.concatenate([ub,us]),np.concatenate([ib,is_+len(vb)]),0,(np.concatenate([o1,o2]),np.concatenate([w1,w2])))]
 gv=[];gn=[];gi=[];gc=[];go=[];k=0
