@@ -855,6 +855,7 @@ test('healing areas distinguish entry from recovery and stop at full health',asy
       update({players,world:{springs:[pad]}},now+=100,camera,gentle);
       return {
         bubbles:mesh('Spring barriers').count,
+        height:mesh('Spring barriers').instanceMatrix.array[13],
         scale:[0,5,10].map(i=>mesh('Spring barriers').instanceMatrix.array[i]),
         markers:mesh('Winged markers').count,
         lift:mesh('Emerald petals').instanceMatrix.array[13],
@@ -872,10 +873,15 @@ test('healing areas distinguish entry from recovery and stop at full health',asy
     const full=frame([field,{...q,out:true,healing:1200}]);
     pad.until=now+10000;
     const cooldown=frame([]);
+    now+=400;
+    const folding=frame([]);
+    const reduced=frame([],true);
+    now+=500;
+    const shut=frame([]);
     now=pad.until-100;
     const reopened=frame([]);
     update(null);
-    return {idle,entry,both,quiet,hit,full,cooldown,reopened,hidden:!scene.children[0].visible};
+    return {idle,entry,both,quiet,hit,full,cooldown,folding,reduced,shut,reopened,hidden:!scene.children[0].visible};
   });
   expect(result.entry.markers).toBe(result.idle.markers-1);
   expect(result.entry.lift).toBeGreaterThan(result.idle.lift);
@@ -887,6 +893,14 @@ test('healing areas distinguish entry from recovery and stop at full health',asy
   expect(result.quiet.scale[0]).toBeGreaterThan(1.85);
   expect(new Set(result.quiet.scale).size).toBe(1);
   expect(result.hit.bubbles).toBe(0);
+  expect(result.cooldown.bubbles).toBe(1);
+  expect(result.folding.bubbles).toBe(1);
+  expect(result.folding.height).toBeLessThan(result.cooldown.height);
+  expect(result.folding.scale[0]).toBeLessThan(result.cooldown.scale[0]);
+  expect(new Set(result.folding.scale).size).toBe(1);
+  expect(result.folding.lift).toBeLessThan(result.cooldown.lift);
+  expect(result.reduced).toMatchObject({bubbles:0,sparks:0});
+  expect(result.shut.bubbles).toBe(0);
   expect(result.cooldown.markers).toBe(result.idle.markers-1);
   expect(result.reopened.markers).toBe(result.idle.markers);
   expect(result.both.rays).toBe(1); // No curtain around the first-person camera.

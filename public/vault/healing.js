@@ -66,7 +66,7 @@ export function springLift(p){
 
 // The simulation reserves the spring immediately. Show the displacement
 // as the growing surface catches up to the runner, then a short recoil.
-const expansion=460;
+const expansion=460,retraction=1150;
 const sizeAt=age=>springBubble.radius*smooth(0,expansion,age);
 export function springRecoil(p,now){
   const hit=p.springPush;
@@ -124,7 +124,7 @@ export function healingAreas(scene,limited){
       void main(){
         vec4 eye=modelViewMatrix*instanceMatrix*vec4(position,1.);
         vNormal=normalMatrix*normal;
-        vEye=-eye.xyz;h=(position.y*instanceMatrix[1][1]/${springBubble.radius}+.6)/1.6;
+        vEye=-eye.xyz;h=((instanceMatrix*vec4(position,1.)).y-.13)/${springBubble.radius*1.6};
         gl_Position=projectionMatrix*eye;
       }`,
     fragmentShader:`
@@ -209,13 +209,30 @@ export function healingAreas(scene,limited){
         place(bubbles,p.x,springBubble.center,p.z,r,r,r);
       }else s.sealed=0;
       if(cooling){
-        s.open=0;
-        place(wells,p.x,0,p.z,1,1,1,tint.setRGB(.25,.18,.21));
+        // Release collision immediately. Keep the shell and petals folding
+        // into the centre on the shared cooldown clock, even after a reconnect.
+        const end=pad.until-vaultSimulation.SPRING_COOLDOWN,age=now-end;
+        const close=still?1:smooth(0,retraction,age);
+        const peak=sizeAt(end-(pad.sealed??end-expansion));
+        const k=(1-close)*peak/springBubble.radius;
+        s.open=k;
+        if(k>.005){
+          const r=springBubble.radius*k;
+          place(bubbles,p.x,.13+(springBubble.center-.13)*k,p.z,r,r,r);
+          place(waves,p.x,.225,p.z,radius*k,k,radius*k,honey);
+          for(let j=0;j<(limited?6:12);j++){
+            const a=j*tau/(limited?6:12)+close*1.7;
+            const h=Math.sin(Math.PI*close)*.06;
+            place(glints,p.x+Math.sin(a)*r,.23+k*(.42+.24*(j%3)),p.z+Math.cos(a)*r,h,2*h,h,j%2?jade:honey);
+          }
+        }
+        place(wells,p.x,0,p.z,1,1,1,tint.setRGB(.25+.75*k,.18+1.53*k,.21+1.21*k));
         const progress=1-remaining/vaultSimulation.SPRING_COOLDOWN;
         for(let j=0;j<12;j++){
-          const a=j*tau/12,lit=j<progress*12;
-          place(buds,p.x+1.61*Math.sin(a),.14,p.z+1.61*Math.cos(a),1,1,1,
-            lit?tint.setRGB(1.4,.88,.32):tint.setRGB(.21,.17,.2),a,-.2);
+          const a=j*tau/12,lit=j<Math.floor(progress*12);
+          const lift=k*(1+.13*Math.cos(t*5+j*Math.PI/3));
+          place(buds,p.x+1.61*Math.sin(a),.142+.19*lift,p.z+1.61*Math.cos(a),1,1,1,
+            lit?tint.setRGB(1.4,.88,.32):tint.setRGB(.21+1.41*k,.17+1.25*k,.2+1.8*k),a,-.22-lift*.96);
         }
         continue;
       }

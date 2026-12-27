@@ -1,5 +1,5 @@
 #!/bin/sh
-# Vercel Ignored Build Step on row-of-reckoning only. 0 skips, 1 builds.
+# Vercel Ignored Build Step for the web app. 0 skips, 1 builds.
 # Compare to the last successful deploy, including every push since then.
 case "${VERCEL_GIT_COMMIT_REF:-}" in
   master) ;;
@@ -16,7 +16,7 @@ git cat-file -e "$base^{commit}" 2>/dev/null || exit 1
 # This installer is copied to public/ by tools/build.js.
 git diff --quiet "$base" HEAD -- server/vault/cloud_shell.py || exit 1
 git diff --quiet "$base" HEAD -- . \
-  ':!docs/' ':!tests/' ':!test.js' ':!test_rules.js' ':!playwright.config.js' \
+  ':!mobile/' ':!docs/' ':!tests/' ':!test.js' ':!test_rules.js' ':!playwright.config.js' \
   ':!AGENTS.md' ':!DEVELOPMENT.md' ':!README.md' ':!.github/workflows/' \
   ':!server/vault/' ':!render.yaml' || exit 1
 exit 0
