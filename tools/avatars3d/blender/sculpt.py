@@ -39,10 +39,10 @@ def HAIR(P):  # three soft, rounded locks swept to one side
     a=curve(P,[(-.080,1.010,.105),(-.020,1.058,.120),(.050,1.085,.118),(.112,1.108,.100),(.152,1.140,.080),(.176,1.172,.066)],[.026,.044,.045,.034,.019,.006],.028)
     b=curve(P,[(-.050,1.000,.150),(.010,1.032,.165),(.065,1.044,.158),(.112,1.062,.138),(.146,1.086,.120)],[.018,.032,.031,.019,.006],.028)
     return smin(a,b,.010)
-def skull(P):
-    S=sym(P); h=ell(P,(0,.775,-.010),(.340,.282,.262)); return smin(h,ell(S,(.180,.672,.035),(.180,.145,.185)),.15)
-def lids(S): # only a slim rim above each eye
-    e=ell(S,(EYE[0],EYE[1],EYE[2]-.010),(.086,.093,.062)); return smax(e,-(S[...,1]-EYE[1]-.066-.05*(S[...,0]-EYE[0])),.012)
+def sup(P,c,r,n):  # signed distance to a slightly squared ball
+    q=np.abs(P-V(*c))/V(*r)+1e-6; k=(q**n).sum(-1)**(1/n); g=np.linalg.norm(q**(n-1)*(k**(1-n))[...,None]/V(*r),axis=-1); return (k-1)/np.maximum(g,1)
+def skull(P):  # one smooth curve: round crown, plump cheeks, soft chin
+    y=P[...,1]; b=1+.075*np.exp(-((y-.690)/.13)**2)-.05*np.clip((y-.80)/.26,0,1)**2; o=np.ones_like(b); return sup(P/np.stack([b,o,o],-1),(0,.772,-.010),(.346,.283,.268),2.25)
 def muzz(P): return smin(ell(P,(0,.634,.228),(.104,.066,.088)),ell(sym(P),(.034,.644,.258),(.058,.044,.055)),.035)
 def brow(S):
     x=S[...,0]-.128; y=S[...,1]-.895+5.5*x*x+.10*x; q=np.hypot(x/.040,y/.0165); return smax(skull(S)-.010,np.maximum((q-1)*.0165,.1-S[...,2]),.008)
@@ -54,9 +54,9 @@ def parts(P):
     h=smin(h,brow(S),.003); h=smin(h,muzz(P),.012)
     d['Head']=smin(h,HAIR(P),.012) if CAT else h
     if CAT:
-        e=cone(S,(.215,.930,0),(.312,1.115,-.008),.130,.056,(1,1,.54)); e=smax(e,-cone(S,(.219,.945,.076),(.303,1.085,.060),.094,.032,(1,1,.54)),.010)
+        e=cone(S,(.206,.945,0),(.300,1.092,-.008),.118,.048,(1,1,.54)); e=smax(e,-cone(S,(.210,.960,.080),(.294,1.070,.064),.083,.026,(1,1,.54)),.010)
     else:
-        e=ell(S,(.258,.995,-.012),(.104,.104,.066)); e=smax(e,-ell(S,(.263,1.000,.058),(.066,.068,.048)),.014)
+        e=ell(S,(.262,1.000,-.012),(.100,.100,.066)); e=smax(e,-ell(S,(.267,1.005,.058),(.064,.066,.048)),.014)
     d['earL']=np.where(P[...,0]>0,e,9); d['earR']=np.where(P[...,0]<=0,e,9)
     t=ell(P,(0,.232,.002),(.176,.172,.158)); t=smin(t,cone(P,(0,.27,0),(0,.43,-.002),.150,.108),.09)
     d['Torso']=t
@@ -69,7 +69,7 @@ def parts(P):
     d['Leg_L']=np.where(P[...,0]>0,l,9); d['Leg_R']=np.where(P[...,0]<=0,l,9)
     d['Tail']=curve(P,TAIL,[.044,.047,.052,.058,.063,.067,.068,.066,.050],.03) if CAT else ell(P,(0,.195,-.180),(.076,.074,.070))
     return d
-JOIN={'Head':.03,'earL':.035,'earR':.035,'Torso':.03,'Arm_L':.035,'Arm_R':.035,'Leg_L':.05,'Leg_R':.05,'Tail':.03}
+JOIN={'Head':.03,'earL':.014,'earR':.014,'Torso':.03,'Arm_L':.035,'Arm_R':.035,'Leg_L':.05,'Leg_R':.05,'Tail':.03}
 def body(P):
     d=parts(P); o=d['Torso']
     for k in('Head','earL','earR','Arm_L','Arm_R','Leg_L','Leg_R','Tail'): o=smin(o,d[k],JOIN[k] if k[:3]!='Arm' else .003+.034*np.clip((P[...,1]-.345)/.05,0,1))
@@ -95,9 +95,9 @@ def gloss():
         def fish(P):
             q=(P-V(TX,.372,.186))/.95; d=ell(q,(-.006,0,0),(.034,.021,.016)); s=q.copy(); s[...,1]=np.abs(s[...,1]); return smin(d,cone(s,(.026,.002,0),(.050,.017,0),.006,.009,(1,1,.6)),.006)
         G.append((fish,gold,'Torso'))
-        G.append((lambda P:np.hypot(np.hypot(P[...,0]-.372,P[...,1]-1.005)-.025,P[...,2]-.028)-.0065,gold,'earL'))
+        G.append((lambda P:np.hypot(np.hypot(P[...,0]-.362,P[...,1]-.998)-.025,P[...,2]-.028)-.0065,gold,'earL'))
         def star(P):
-            q=P-V(.374,.958,.032); a=np.arctan2(q[...,0],q[...,1]); rr=np.hypot(q[...,0],q[...,1]); return np.maximum((rr-(.019+.007*np.cos(5*a)))*.75,np.abs(q[...,2])-.006)
+            q=P-V(.364,.951,.032); a=np.arctan2(q[...,0],q[...,1]); rr=np.hypot(q[...,0],q[...,1]); return np.maximum((rr-(.019+.007*np.cos(5*a)))*.75,np.abs(q[...,2])-.006)
         G.append((star,gold,'earL'))
     else:
         def bam(P):
@@ -208,16 +208,16 @@ if CAT:
         t=(Y-y0)/(y1-y0); m=np.maximum(m,edge(np.abs(X-x0)-w*taper(t),.005)*(t>0)*(t<1)*(P[...,2]<-.05)*(D['Head']<.02))
     for y in(.36,.285): m=np.maximum(m,edge(np.abs(Y-y-.12*X)-.015*np.sqrt(np.clip(1-(X/.11)**2,0,1)),.005)*(X<.11)*(P[...,2]<-.05)*(D['Torso']<.02))
     hair=np.clip((.014-HAIR(P))/.006,0,1)*(P[...,1]>.99); c=lay(c,D0,m*(1-hair)); c=lay(c,0xF0701E,hair)
-    inner=edge(cone(Q*V(1,1,0),(.220,.955,0),(.303,1.090,0),.078,.026),.006)*(P[...,2]>.004)*np.clip((D['Head']-.008)/.006,0,1); c=lay(c,0xF58F86,inner)
-    c=lay(c,0xFF6F66,.62*sm(-np.hypot((X-.215)/.066,(Y-.650)/.046),-1.0,-.05)*front*(muzz(P)>.004))
+    inner=edge(cone(Q*V(1,1,0),(.211,.966,0),(.294,1.072,0),.071,.021),.006)*(P[...,2]>.004)*np.clip((D['Head']-.008)/.006,0,1); c=lay(c,0xF58F86,inner)
+    c=lay(c,0xFF6F66,.62*sm(-np.hypot((X-.228)/.062,(Y-.645)/.044),-1.0,-.05)*(P[...,2]>.02)*(muzz(P)>.004))
 else:
     ink=0x2B2633; c=np.broadcast_to(hexc(0xFFFAF2),P.shape).copy(); c=lay(c,0xEFE6DE,.6*sm(-P[...,2],.02,.25))
     legs=np.minimum(D['Leg_L'],D['Leg_R']); c=lay(c,ink,limb('Arm')); c=lay(c,ink,limb('Leg')*edge(Y-.150-.10*X,.006)); c=lay(c,ink,ear)
     c=lay(c,ink,edge(np.abs(Y-.400)-.052-.10*(X-.06),.005)*(D['Torso']<.03))
     q=Q-V(.150,.734,0); x=q[...,0]*np.cos(.5)+q[...,1]*np.sin(.5); y=-q[...,0]*np.sin(.5)+q[...,1]*np.cos(.5); c=lay(c,ink,edge((np.hypot(x/.106,y/.122)-1)*.11,.004)*front*(muzz(P)>.003))
-    c=lay(c,ink,edge(brow(Q)-.0025,.004)); c=lay(c,0x7A5560,ear*edge(ell(Q,(.263,1.000,.058),(.063,.065,.046)),.008)*(P[...,2]>0))
+    c=lay(c,ink,edge(brow(Q)-.0025,.004)); c=lay(c,0x7A5560,ear*edge(ell(Q,(.267,1.005,.058),(.061,.063,.046)),.008)*(P[...,2]>0))
     c=lay(c,0x4A4356,limb('Arm')*sm(-Y,-.27,-.18)*.5)
-    c=lay(c,0xFF8A8C,.60*sm(-np.hypot((X-.262)/.056,(Y-.622)/.040),-1.0,-.05)*front*(muzz(P)>.004))
+    c=lay(c,0xFF8A8C,.60*sm(-np.hypot((X-.246)/.054,(Y-.617)/.036),-1.0,-.05)*(P[...,2]>.02)*(muzz(P)>.004))
 smile=np.maximum(np.abs(np.hypot(X-.031,(Y-.650)*1.05)-.0315),(Y-.6535))-.0036; smile=np.minimum(smile,cone(Q*V(1,1,0),(0,.668,0),(0,.642,0),.0036,.0036)); smile=np.minimum(smile,np.hypot(X-.0625,Y-.654)-.0040)
 c=lay(c,0x4A1C1C,edge(smile,.0025)*(P[...,2]>.2)*(muzz(P)<.01))
 pad=0xF2868E
@@ -318,7 +318,7 @@ for an in out['animations']:
         an['samplers'].append({'input':acc(np.array([0,.15,1.4,1.6],f32),'SCALAR',True),'output':acc(np.array([.001,.001,.001,1,1,1,1,1,1,.001,.001,.001],f32),'VEC3'),'interpolation':'LINEAR'}); an['channels'].append({'sampler':len(an['samplers'])-1,'target':{'node':mo,'path':'scale'}})
 v,n,u,i=dome(); W=world[name['eyeL']][:3,3]
 for side,key in[(1,'eyeL'),(-1,'eyeR')]:
-    t=V(side*EYE[0],EYE[1]+LEG,EYE[2]-.010)-world[name[key]][:3,3]; a=side*.20; R=np.array([[math.cos(a),0,math.sin(a)],[0,1,0],[-math.sin(a),0,math.cos(a)]]); out['meshes'].append({'name':key,'primitives':[prim(v@R.T+t,n@R.T,u,i,1 if side>0 else 3)]}); out['nodes'][name[key]]['mesh']=len(out['meshes'])-1
+    t=V(side*EYE[0],EYE[1]+LEG,EYE[2]-.014)-world[name[key]][:3,3]; a=side*.30; R=np.array([[math.cos(a),0,math.sin(a)],[0,1,0],[-math.sin(a),0,math.cos(a)]]); out['meshes'].append({'name':key,'primitives':[prim(v@R.T+t,n@R.T,u,i,1 if side>0 else 3)]}); out['nodes'][name[key]]['mesh']=len(out['meshes'])-1
 while len(B)%4:B.append(0)
 out['buffers']=[{'byteLength':len(B)}]; js=json.dumps(out,separators=(',',':')).encode(); js+=b' '*(-len(js)%4)
 open(OUT+f'/{ID}.glb','wb').write(struct.pack('<III',0x46546c67,2,28+len(js)+len(B))+struct.pack('<II',len(js),0x4e4f534a)+js+struct.pack('<II',len(B),0x4e4942)+bytes(B))

@@ -16,7 +16,7 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 13432,
+      "triangles": 13430,
       "nodes": 21,
       "materials": 4,
       "textures": 4,
@@ -26,7 +26,7 @@
         "Jump",
         "Celebrate"
       ],
-      "bytes": 552692
+      "bytes": 545140
     },
     {
       "id": "dog",
@@ -122,7 +122,7 @@
         "Jump",
         "Celebrate"
       ],
-      "bytes": 537860
+      "bytes": 494272
     },
     {
       "id": "rabbit",
