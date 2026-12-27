@@ -1,5 +1,7 @@
 # Skybound Kingdom
 
+[Watch the accelerator cycle](skybound-boost.webp) in a 3.2 second recording of the map viewer.
+
 [Compare the raised accelerator, trees and softer rock silhouettes](skybound-landscape.webp). Each pair shows the previous view followed by the new one. In the viewer, choose **Boost** and press **Activate boost** to replay the pulse, or choose **Trees** for a close view of the Astral garden.
 
 [Compare the boost lanes, mushroom launch pads and waterfall cliffs](skybound-paths.webp) from matching camera positions. Each pair shows map 18 first and map 19 second. Open the interactive viewer with `#boost`, `#mushroom` or `#cliffs` for a closer look.
