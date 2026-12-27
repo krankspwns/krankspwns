@@ -1194,3 +1194,25 @@ test('Vault HUD counts consecutive gains and limits safe KO notifications',async
   await expect(page.locator('#eliminations div').last()).toHaveText('YouKO<img>');
   await expect(page.locator('#eliminations div')).toHaveCount(0);
 });
+
+test('banana trap spreads four peel sections and resets on reuse',async({page})=>{
+  await page.goto('/vault/map.js');
+  const result=await page.evaluate(async()=>{
+    const T=await import('/vendor/three-0.170.0.module.min.js');
+    const {props}=await import('/vault/props.js');
+    const kit=props(new T.Scene(),{bevel:()=>new T.BoxGeometry(),M:{wood:{map:null},panel:{map:null,normalMap:null}}},true);
+    const peel=kit.peel(),tips=peel.skin.children.filter(m=>m.isInstancedMesh).at(-1);
+    const radius=s=>{
+      peel.unfold(s);
+      return Array.from({length:tips.count},(_,i)=>{
+        const pos=new T.Vector3().setFromMatrixPosition(new T.Matrix4().fromArray(tips.instanceMatrix.array,i*16));
+        return Math.hypot(pos.x,pos.z);
+      });
+    };
+    return [radius(0),radius(1),radius(0)];
+  });
+  expect(result[1]).toHaveLength(4);
+  expect(result[1].every(r=>r>.45)).toBe(true);
+  expect(result[0].every(r=>r<.2)).toBe(true);
+  expect(result[2]).toEqual(result[0]);
+});

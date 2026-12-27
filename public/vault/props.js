@@ -185,6 +185,11 @@ export function props(scene,kit,limited){
     }
     add(wing,box,dark,0,.13,0,.027,.053,.03);
     add(wing,box,grip,-side*.042,.155,0,.093,.03,.032);
+    add(wing,box,grip,side*.083,0,0,.016,.2,.16);
+    for(const z of [-1,1]){
+      add(wing,box,gold,side*.052,.021,z*.091,.037,.024,.009);
+      add(wing,box,mint,side*.052,.021,z*.099,.028,.011,.007);
+    }
     wing.position.x=.085*side;
     return wing;
   }
@@ -197,7 +202,10 @@ export function props(scene,kit,limited){
     add(core,drum(.061,.083,.18,8),steel);
     add(core,drum(.064,.064,.085,8),mint,0,.038);
     add(core,drum(.09,.09,.028,8),gold,0,.102);
+    for(const y of [-.045,.005,.062])add(core,drum(.074,.074,.012,12),gold,0,y);
     const plus=new T.Group();core.add(plus);
+    add(plus,new T.TorusGeometry(.108,.008,6,24),gold,0,0,0);
+    add(plus,new T.TorusGeometry(.123,.004,6,24),mint,0,0,0);
     add(plus,box,mint,0,0,0,.155,.048,.045);
     add(plus,box,mint,0,0,0,.048,.155,.045);
     const halo=glow(plus,0x28ffc5,.48);
@@ -369,13 +377,42 @@ export function props(scene,kit,limited){
   }
   function peel(){
     const o=new T.Group(),skin=std(0xffd52e,.55),core=std(0xfff1b8,.7);
-    for(let i=0;i<4;i++){
-      const a=i*Math.PI/2,s=new T.TorusGeometry(.2,.055,6,10,Math.PI*.72);
-      add(o,s,skin,Math.sin(a)*.17,.03,Math.cos(a)*.17,1,1,1.5,0,a-Math.PI/2,.35);
+    // Broad curled strips taper to a dark tip. Pivot each at the stem.
+    const points=[],index=[];
+    for(let i=0;i<=10;i++){
+      const u=i/10,w=.085*Math.sin(Math.PI*(.08+.91*u))**.65;
+      const h=.255*(1-u)**3+.074*Math.pow(u,6);
+      for(const side of [-1,0,1])points.push(side*w,h+.024*Math.abs(side),.47*u);
+      if(i)for(let j=0;j<2;j++){
+        const k=(i-1)*3+j;index.push(k,k+3,k+1,k+1,k+3,k+4);
+      }
     }
-    add(o,drum(.035,.06,.17,8),core,0,.26,0);
+    const strip=new T.BufferGeometry();
+    strip.setAttribute('position',new T.Float32BufferAttribute(points,3));
+    strip.setIndex(index);strip.computeVertexNormals();
+    const outer=std(0xffb20c,.48,0,{side:T.BackSide});
+    // Share three draws across the four strips, including the dark tips.
+    const layers=[new T.InstancedMesh(strip,outer,4),new T.InstancedMesh(strip,skin,4),new T.InstancedMesh(ball,grip,4)];
+    o.add(...layers);
+    const leaf=new T.Object3D(),tip=new T.Object3D();
+    tip.position.set(0,.077,.465);tip.scale.set(.021,.016,.028);leaf.add(tip);
+    let last;
+    function unfold(spread){
+      if(last===spread)return;
+      last=spread;
+      for(let i=0;i<4;i++){
+        leaf.rotation.set((1-spread)*-1.26,i*Math.PI/2,0,'YXZ');
+        leaf.updateMatrixWorld(true);
+        for(const layer of layers)layer.setMatrixAt(i,layer===layers[2]?tip.matrixWorld:leaf.matrixWorld);
+      }
+      for(const layer of layers){layer.instanceMatrix.needsUpdate=true;layer.boundingSphere=null}
+    }
+    unfold(1);
+    add(o,drum(.042,.075,.215,8),core,0,.275,0);
+    add(o,drum(.045,.045,.038,8),grip,0,.386,0);
+    add(o,drum(.058,.06,.05,8),gold,0,.324,0);
     add(o,new T.RingGeometry(.51,.55,36),lit(0xffd645),0,.02,0,1,1,1,-Math.PI/2);
-    const root=new T.Group();root.skin=cast(o);root.fruit=gear('banana');
+    const root=new T.Group();root.unfold=unfold;root.skin=cast(o);root.fruit=gear('banana');
     root.fruit.scale.setScalar(1.65);root.add(root.skin,root.fruit);
     return root;
   }

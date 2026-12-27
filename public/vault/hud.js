@@ -120,7 +120,7 @@ export function hud(settings){
         if(fresh(p,'koed',900)){play.crown();const foe=r.players.filter(q=>q.by===p.id&&q.ko>0).sort((a,b)=>b.ko-a.ko)[0];announce('KO · +'+vaultSimulation.KO_GOLD+' gold',foe?.lost?foe.name+' dropped '+foe.lost+' gold':'','gold')}
         if(fresh(p,'up',700)&&p.revived!==p.up)tell('Back up! Safe for a moment.');
         if(fresh(p,'banked',900)){play.bank();buzz([20,30,20]);$('gain').textContent='+'+p.gain;$('gain').classList.remove('in');void $('gain').offsetWidth;$('gain').classList.add('in')}
-        if(fresh(p,'got',800)&&p.item&&p.got!==p.smashed){play.item();if(p.spare)tell(ITEM[p.item]+' equipped · '+ITEM[p.spare]+' in reserve');else tell(ITEM[p.item]+' · '+({spear:'Stab from range, or throw it',hammer:'7 hits · Hold Swing to smash',bomb:'Aim and throw',hook:'Aim and grapple',medkit:'Deploy a 10s healing field',rocket:'Launch where you look'}[p.item]||'Tap Use'))}
+        if(fresh(p,'got',800)&&p.item&&p.got!==p.smashed){play.item();if(p.spare)tell(ITEM[p.item]+' equipped · '+ITEM[p.spare]+' in reserve');else tell(ITEM[p.item]+' · '+({spear:'Stab from range, or throw it',hammer:'7 hits · Hold Swing to smash',bomb:'Aim and throw',hook:'Aim and grapple',medkit:'Deploy a 10s healing field',rocket:'Three boosts · Leap up and forward'}[p.item]||'Tap Use'))}
         if(fresh(p,'popped',800)){play.item();buzz(35)}
         const boost=p.boost||0;if(boost>(seen.get('boost')||0)+400){seen.set('boost',boost);if(boost>now)play.boost()}
         if(fresh(p,'charge'))play.charge();
@@ -167,7 +167,8 @@ export function hud(settings){
     $('app').classList.toggle('struck',now-mineHit<260);
     const flat=down(me,now)?(now-me.ko)/DOWN:-1;
     $('veil').style.opacity=flat<0?0:Math.min(1,flat*9,(1-flat)*5);
-    $('magnetStatus').hidden=!(me.magnet>now)||me.out;
+    $('magnetFx').hidden=$('magnetStatus').hidden=!(me.magnet>now)||me.out;
+    if(me.magnet>now)$('magnetFx').classList.toggle('still',settings.gentle);
     if(me.magnet>now)text('magnetTime',Math.ceil((me.magnet-now)/1000)+'s');
     const protectedNow=me.shield>now&&!me.out;
     const absorbed=!protectedNow&&me.popped>now-750&&!me.out;

@@ -313,7 +313,7 @@ function hud(){
   $('grab').disabled=rescue?false:lever?current.flare[shrine]>at-7500:p.used>at-450;
   if(rescue)label('grab','medkit','Revive');
   else if(lever)label('grab','hand','Trap');
-  else if(!$('grab').hidden)label('grab',p.item,{spear:'Throw',bomb:'Throw',medkit:'Deploy',rocket:'Launch',hook:'Grapple',bubble:'Shield',magnet:'Attract',banana:'Throw'}[p.item]||'Use',p.ammo>1?p.ammo:'');
+  else if(!$('grab').hidden)label('grab',p.item,{spear:'Throw',bomb:'Throw',medkit:'Deploy',rocket:'Boost',hook:'Grapple',bubble:'Shield',magnet:'Attract',banana:'Throw'}[p.item]||'Use',p.ammo>1?p.ammo:'');
   label('slide','slide','Slide');$('slide').disabled=p.lastSlide>at-1150||air;
   label('jump',air&&p.double&&!p.dashed?'dash':'jump',air?!p.double?'Double':!p.dashed?'Dash':'Jump':'Jump');
   const armed=vaultSimulation.WEAPONS[p.item]&&!p.crown;
