@@ -5,6 +5,7 @@ const {terrace,onShrine,onSpring,springRadius,springBubble,ferry,passages,drops,
   crates,kind,wind,gardenAt,nodes,toward,inside,contain,tile,ring,HOLE}=typeof module==='undefined'?vaultMap:require('./map');
 const STEP=20,POUR=1500;
 // Health, how long a knockout lasts, and the safe moment after getting up.
+const RIDE_MS=4000;
 const SHIELD_MS=10000,GUARD_LIVES=3,GUARD_HP=200;
 const HP=100,DOWN=2400,SAFE=2000,REST=5000;
 const DAMAGE={throw:50,punch:9,finish:14,smash:26,tackle:8,guard:35,vent:12,ember:10};
@@ -83,7 +84,7 @@ function hurt(r,p,now,from,{damage,push,stun,lift=2.4,by,melee}){
   const a=Math.atan2(p.x-from.x,p.z-from.z);
   // The victim sees which side it came from.
   Object.assign(p,{hp:Math.max(0,(p.hp??HP)-damage),healing:0,block:0,counter:0,wall:0,hit:now,from:a+Math.PI,by:by||'',stun:Math.max(p.stun||0,now+stun),dx:Math.sin(a)*push,dz:Math.cos(a)*push,vy:lift,charge:0,blow:0,run:0,slide:0,taken:Math.min(damage,p.hp??HP)});
-  delete p.hook;
+  delete p.hook;delete p.rocketUntil;
   if(!p.hp)knock(r,p,now,by);
   return true;
 }
@@ -192,7 +193,11 @@ function useItem(r,p,now){
     if(w.peels.length>14)w.peels.shift();
   }
   if(item==='rocket'){
-    Object.assign(p,{vy:10.5,dx:Math.sin(p.angle)*9.5,dz:Math.cos(p.angle)*9.5,slide:0,dashed:false,launch:now});delete p.grounded;
+    if(w.rocketRide){
+      Object.assign(p,{rocketUntil:now+RIDE_MS,launch:now,slide:0,wall:0,charge:0,run:0,dashed:false,buffer:0});
+      delete p.riding;delete p.hook;
+    }else Object.assign(p,{vy:10.5,dx:Math.sin(p.angle)*9.5,dz:Math.cos(p.angle)*9.5,slide:0,dashed:false,launch:now});
+    delete p.grounded;
   }
   if(item==='spear'||item==='bomb'){
     const bomb=item==='bomb',a=aim(r,p,16,.24),v=bomb?11:25;
@@ -382,6 +387,13 @@ function connect(r,p,now){
   if(any){p.landed=now;p.combo=chain;p.chainAt=now;p.dealt=damage;if(weapon)wear(p,now)}
 }
 function act(r,p,op,now){
+  if(p.rocketUntil>now){
+    if(op==='jump'){
+      delete p.rocketUntil;
+      p.vy=5.6;p.dx*=.52;p.dz*=.52;p.double=now;
+    }
+    return;
+  }
   if(op==='swap'||op==='replace'){
     if(!p.spare||p.blow||p.charge)return;
     if(op==='swap'){
@@ -692,6 +704,100 @@ function resolveSprings(r,now,dt){
     }
   }
 }
+function moveRunner(r,p,u,now,dt,left,w,decks,trick){
+  // Everything below changes speed gradually, so running has weight, and
+  // slides, dashes and swings carry into the next move.
+  const ease=(x,z,rate)=>{
+    const ax=x-(p.dx||0),az=z-(p.dz||0),l=Math.hypot(ax,az),k=l?Math.min(1,rate*dt/l):0;
+    p.dx=(p.dx||0)+ax*k;p.dz=(p.dz||0)+az*k;
+  };
+  if(p.stun>now)ease(0,0,p.slip>now-780?6:20);
+  else{
+    const steer=u.path?direction(u.path,now-dt*500):u,v=velocity(steer,haul(p)),moving=!!(v.x||v.z),onGround=p.y<=levelAt(p)+.02;
+    // Running builds into a sprint over the first second.
+    p.run=moving&&!(p.charge>now-3000)?Math.min(1000,(p.run||0)+STEP):0;
+    const speed=(p.boost>now?1.75:1+.24*p.run/1000)*(p.charge>now-3000?.72:1)*(p.bot&&r.easy?.88:1);
+    if(moving&&p.y-floor(p)<.4&&!(p.boost>now)&&routes.some(b=>(b.pad.x-p.x)**2+(b.pad.z-p.z)**2<1.65))p.boost=now+1350;
+    if(p.dash>now-190){p.dx=p.dashX*12.5;p.dz=p.dashZ*12.5}
+    else if(p.slide>now-SLIDE){
+      ease(v.x*.7,v.z*.7,onGround?8.5:4);
+      // Sliding through someone takes their legs.
+      if(onGround&&!p.tackled)for(const q of target(r,p,now,1.15,.1,Math.atan2(p.dx,p.dz))){
+        p.tackled=now;if(hurt(r,q,now,p,{damage:DAMAGE.tackle,push:5,stun:520,lift:3.2,by:p.id})){stat(p,'hits');p.landed=now;p.struck=q.id;p.dealt=DAMAGE.tackle}break;
+      }
+    }else if(!onGround)ease(v.x*speed,v.z*speed,moving?15:4);
+    else ease(v.x*speed,v.z*speed,trick===2?8:moving?46:38);
+    if(!onGround)wallRun(p,v,now);
+    if(!p.blow){
+      if(Number.isFinite(u.face))p.angle=u.face;
+      else if(moving&&!u.horizon&&!(p.swing>now-300))p.angle=Math.atan2(v.x,v.z);
+    }
+  }
+  if(p.wallTick!==now&&p.wall)p.wall=0;
+  const gust=trick===1&&!(p.stun>now)?wind(left):null;
+  const {x,z}=contain({x:p.x+(p.dx+(gust?.x||0))*dt,z:p.z+(p.dz+(gust?.z||0))*dt});
+  const shrine=onShrine({x,z});
+  const follow=!p.vy&&p.y<=terrace(p)+.01;
+  // Climb the lip automatically when walking into a raised shrine.
+  if(shrine&&p.y===0&&!p.vy&&!(p.stun>now))p.vy=7.2;
+  // Hang a little at the top of a jump, then come down quickly.
+  p.vy=(p.vy||0)-(Math.abs(p.vy||0)<1.5?16:p.vy<0?28:21)*dt;
+  p.y+=p.vy*dt;
+  if(!shrine||p.y>=.85){
+    p.x=x;p.z=z;
+    // Stay planted on descending treads without pulling jumps down.
+    if(follow&&!shrine)p.y=terrace(p);
+  }
+  const deck=decks.findIndex(d=>distance(d,p)<1.27);
+  if(deck>=0&&p.vy<=0&&p.y<=DECK_HEIGHT)p.riding=deck;
+  else if(p.riding>=0)delete p.riding;
+  const ground=levelAt(p);
+  if(p.y<=ground){
+    p.y=ground;p.vy=0;p.grounded=now;p.dashed=false;p.double=0;
+    if(p.buffer>now-140&&!(p.stun>now)){p.buffer=0;p.vy=7.9;delete p.grounded}
+    // Keep the source on the launch event even after a fast runner
+    // has already left the mushroom in the next network snapshot.
+    const pad=w?.pads?.findIndex(m=>distance(m,p)<.8);
+    if(pad>=0){p.vy=12.4;p.bounce=now;p.bouncePad=pad;delete p.grounded}
+  }
+  if(p.slide>now-SLIDE&&!(p.warp>now-3000)&&p.y-ground<.4){
+    const gate=passages.findIndex(a=>distance(a,p)<1.45);
+    if(gate>=0){
+      const exit=(gate+2)%4;
+      const destination=point(exit,arenaRadius-3);
+      p.y=floor(destination);
+      Object.assign(p,destination,{warp:now,angle:Math.atan2(axes[gate][0],axes[gate][1]),dx:0,dz:0,slide:0});
+    }
+  }
+  deposit(r,p,now);
+}
+// Authoritative and predicted rides use the same fixed-step arc and turn rate.
+// Releasing the stick coasts along the last heading. The first solid contact consumes the ride.
+function flyRocket(r,p,u,now,dt){
+  const stick=u.path?direction(u.path,now-dt*500):u;
+  const age=now-p.launch;
+  if(!u.horizon&&(stick.x||stick.z)){
+    const delta=Math.atan2(stick.x,stick.z)-p.angle;
+    p.angle+=Math.max(-5*dt,Math.min(5*dt,Math.atan2(Math.sin(delta),Math.cos(delta))));
+  }
+  const speed=15*Math.min(1,age/240,.4+(p.rocketUntil-now)/440);
+  p.dx=Math.sin(p.angle)*speed;p.dz=Math.cos(p.angle)*speed;
+  const next={x:p.x+p.dx*dt,z:p.z+p.dz*dt},pos=contain(next);
+  p.x=pos.x;p.z=pos.z;
+  const crash=pos!==next||
+    r.players.some(q=>rival(r,p,q)&&!down(q,now)&&Math.abs(q.y-floor(pos))<2&&distance(q,pos)<1.28)||
+    r.world.guards?.some(g=>!['rise','dead','daze'].includes(g.mode)&&distance(g,pos)<2);
+  if(crash){
+    delete p.rocketUntil;
+    p.rocketCrash=now;p.dx=p.dz=0;p.vy=3.6;
+    blast(r,pos,3.1,50,p.id,now,'rocket');
+    return;
+  }
+  const hop=Math.min(1,age/340);
+  const altitude=.98*Math.min(1,age/190)+.54*Math.sin(Math.PI*hop);
+  const target=floor(pos)+altitude;
+  p.y=Math.max(target,p.y-dt*7);p.vy=0;
+}
 function step(r,inputs,now,dt){
   const left=r.end-now,w=r.world;
   for(const c of r.chests)if(c.wait<=now){
@@ -712,13 +818,16 @@ function step(r,inputs,now,dt){
       p.x+=decks[i].x-prev.x;p.z+=decks[i].z-prev.z;
     }
     if(p.out)continue;
+    if(p.rocketUntil&&now>=p.rocketUntil){
+      delete p.rocketUntil;p.dx*=.48;p.dz*=.48;p.vy=0;
+    }
     const input=p.bot?bot(r,p,now):inputs[p.id];
     const active=input&&now-input.at<(input.horizon??1250);
     const u=p.bot||active?input:{};
     // Inputs are repeated until acknowledged. Consume once, on their tick.
     // A press during a flinch waits for it to end instead of being lost.
     const press=(op,face=u.face)=>{
-      if(!p.blow&&Number.isFinite(face))p.angle=face;
+      if(!p.rocketUntil&&!p.blow&&Number.isFinite(face))p.angle=face;
       if(!(p.stun>now))act(r,p,op,now);
       else if(!down(p,now)&&op!=='charge'){p.next=op;p.nextAt=now;p.nextFace=p.angle}
     };
@@ -746,75 +855,12 @@ function step(r,inputs,now,dt){
       }
     }
     const garden=gardenAt(p),trick=garden<0?-1:kind(r.tricks,garden);
-    // Everything below changes speed gradually, so running has weight, and
-    // slides, dashes and swings carry into the next move.
-    const ease=(x,z,rate)=>{
-      const ax=x-(p.dx||0),az=z-(p.dz||0),l=Math.hypot(ax,az),k=l?Math.min(1,rate*dt/l):0;
-      p.dx=(p.dx||0)+ax*k;p.dz=(p.dz||0)+az*k;
-    };
-    if(p.stun>now)ease(0,0,p.slip>now-780?6:20);
-    else{
-      const steer=u.path?direction(u.path,now-dt*500):u,v=velocity(steer,haul(p)),moving=!!(v.x||v.z),onGround=p.y<=levelAt(p)+.02;
-      // Running builds into a sprint over the first second.
-      p.run=moving&&!(p.charge>now-3000)?Math.min(1000,(p.run||0)+STEP):0;
-      const speed=(p.boost>now?1.75:1+.24*p.run/1000)*(p.charge>now-3000?.72:1)*(p.bot&&r.easy?.88:1);
-      if(moving&&p.y-floor(p)<.4&&!(p.boost>now)&&routes.some(b=>(b.pad.x-p.x)**2+(b.pad.z-p.z)**2<1.65))p.boost=now+1350;
-      if(p.dash>now-190){p.dx=p.dashX*12.5;p.dz=p.dashZ*12.5}
-      else if(p.slide>now-SLIDE){
-        ease(v.x*.7,v.z*.7,onGround?8.5:4);
-        // Sliding through someone takes their legs.
-        if(onGround&&!p.tackled)for(const q of target(r,p,now,1.15,.1,Math.atan2(p.dx,p.dz))){
-          p.tackled=now;if(hurt(r,q,now,p,{damage:DAMAGE.tackle,push:5,stun:520,lift:3.2,by:p.id})){stat(p,'hits');p.landed=now;p.struck=q.id;p.dealt=DAMAGE.tackle}break;
-        }
-      }else if(!onGround)ease(v.x*speed,v.z*speed,moving?15:4);
-      else ease(v.x*speed,v.z*speed,trick===2?8:moving?46:38);
-      if(!onGround)wallRun(p,v,now);
-      if(!p.blow){
-        if(Number.isFinite(u.face))p.angle=u.face;
-        else if(moving&&!u.horizon&&!(p.swing>now-300))p.angle=Math.atan2(v.x,v.z);
-      }
-    }
-    if(p.wallTick!==now&&p.wall)p.wall=0;
-    const gust=trick===1&&!(p.stun>now)?wind(left):null;
-    const {x,z}=contain({x:p.x+(p.dx+(gust?.x||0))*dt,z:p.z+(p.dz+(gust?.z||0))*dt});
-    const shrine=onShrine({x,z});
-    const follow=!p.vy&&p.y<=terrace(p)+.01;
-    // Climb the lip automatically when walking into a raised shrine.
-    if(shrine&&p.y===0&&!p.vy&&!(p.stun>now))p.vy=7.2;
-    // Hang a little at the top of a jump, then come down quickly.
-    p.vy=(p.vy||0)-(Math.abs(p.vy||0)<1.5?16:p.vy<0?28:21)*dt;
-    p.y+=p.vy*dt;
-    if(!shrine||p.y>=.85){
-      p.x=x;p.z=z;
-      // Stay planted on descending treads without pulling jumps down.
-      if(follow&&!shrine)p.y=terrace(p);
-    }
-    const deck=decks.findIndex(d=>distance(d,p)<1.27);
-    if(deck>=0&&p.vy<=0&&p.y<=DECK_HEIGHT)p.riding=deck;
-    else if(p.riding>=0)delete p.riding;
-    const ground=levelAt(p);
-    if(p.y<=ground){
-      p.y=ground;p.vy=0;p.grounded=now;p.dashed=false;p.double=0;
-      if(p.buffer>now-140&&!(p.stun>now)){p.buffer=0;p.vy=7.9;delete p.grounded}
-      // Keep the source on the launch event even after a fast runner
-      // has already left the mushroom in the next network snapshot.
-      const pad=w?.pads?.findIndex(m=>distance(m,p)<.8);
-      if(pad>=0){p.vy=12.4;p.bounce=now;p.bouncePad=pad;delete p.grounded}
-    }
-    if(p.slide>now-SLIDE&&!(p.warp>now-3000)&&p.y-ground<.4){
-      const gate=passages.findIndex(a=>distance(a,p)<1.45);
-      if(gate>=0){
-        const exit=(gate+2)%4;
-        const destination=point(exit,arenaRadius-3);
-        p.y=floor(destination);
-        Object.assign(p,destination,{warp:now,angle:Math.atan2(axes[gate][0],axes[gate][1]),dx:0,dz:0,slide:0});
-      }
-    }
-    deposit(r,p,now);
+    if(p.rocketUntil>now)flyRocket(r,p,u,now,dt);
+    else moveRunner(r,p,u,now,dt,left,w,decks,trick);
     if(p.stun>now)continue;
     if(!(p.burn>now-900)){
       const hot=p.y>=.48?null:axes.map((_,i)=>point(i,8.7)).find((v,i)=>(trap(i,left)||r.flare[i]>now-2200)&&distance(p,v)<1.23);
-      const coal=trick===3&&p.y-ground<.3?[0,1,2,3,4,5].map(k=>ring(garden,k)).find((v,k)=>tile(k,left)===2&&distance(p,v)<HOLE):null;
+      const coal=trick===3&&p.y-levelAt(p)<.3?[0,1,2,3,4,5].map(k=>ring(garden,k)).find((v,k)=>tile(k,left)===2&&distance(p,v)<HOLE):null;
       if(hot||coal){
         p.burn=now;
         if(hurt(r,p,now,hot||coal,{damage:hot?DAMAGE.vent:DAMAGE.ember,push:6,stun:330,lift:3,by:hot?'vent':'ember'}))continue;
@@ -890,6 +936,6 @@ function createPrediction(){
     return copy.phase==='run'?copy:room;
   };
 }
-return {CHESTS,rollChest,resolveSprings,SPRING_COOLDOWN,casts,rotations,SHIELD_MS,GUARD_LIVES,GUARD_HP,closestGuard,KO_GOLD,SPEAR_RADIUS,nearbyGear,levelAt,patient,FIELD,fieldFor,advance,createPrediction,cool,WEAPONS,GADGETS,AMMO,SLIDE,haul,down,STEP,POUR,HP,DOWN,ITEMS,LENGTH};
+return {RIDE_MS,CHESTS,rollChest,resolveSprings,SPRING_COOLDOWN,casts,rotations,SHIELD_MS,GUARD_LIVES,GUARD_HP,closestGuard,KO_GOLD,SPEAR_RADIUS,nearbyGear,levelAt,patient,FIELD,fieldFor,advance,createPrediction,cool,WEAPONS,GADGETS,AMMO,SLIDE,haul,down,STEP,POUR,HP,DOWN,ITEMS,LENGTH};
 })();
 if(typeof module!=='undefined')module.exports=vaultSimulation;

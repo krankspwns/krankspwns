@@ -1,3 +1,4 @@
+import {explosions} from './explosion.js';
 import {stride,follow} from './motion.js';
 import {swingTrail} from './armoury.js';
 import {chestKick} from './treasure.js';
@@ -60,6 +61,7 @@ export function world(canvas,layer,read,feel){
   function mesh(g,m,x,y,z,w,h,d,parent=scene){
     const o=new T.Mesh(g,m);o.scale.set(w,h,d);o.position.set(x,y,z);parent.add(o);return o;
   }
+  const blasts=explosions(scene);
   const halo=glow(ice),light=glow(0xffe596),magenta=glow(0xff5a3c);
   function band(x,y,z,r,c,w=.04,parent=scene){
     const m=mesh(new T.RingGeometry(r-w,r,48),c,x,y,z,1,1,1,parent);
@@ -410,7 +412,9 @@ export function world(canvas,layer,read,feel){
     const pads=run?r.world?.pads:null;
     const padHeights=kit.jumpPads(pads,people,now,view.gentle);
     const player=run&&people.find(p=>p.id===r.meId);
-    const playing=run&&!player.out,first=playing&&!view.chase,out=playing&&down(player,now);
+    // Let the blast clear before returning to first person inside the plume.
+    const rocketCam=run&&(player.rocketUntil>now||player.rocketCrash>now-680);
+    const playing=run&&!player.out,first=playing&&!view.chase&&!rocketCam,out=playing&&down(player,now);
     camera.aspect=w/h;
     seen.clear();
     for(const p of people)if(!p.departed)seen.add(p.id);
@@ -430,7 +434,8 @@ export function world(canvas,layer,read,feel){
       if(run&&!p.out)label.dataset.hp=flat?'ko':p.hp<=30?'low':'ok';else delete label.dataset.hp;
       label.style.setProperty('--hp',(p.hp??HP)/HP*100+'%');
       root.visible=!(run&&p.out)&&!(first&&own);
-      hold(a.gear,run&&!flat?inHand(p,now):'',1.25);
+      const surfing=run&&!flat&&p.rocketUntil>now;
+      hold(a.gear,run&&!flat&&!surfing?inHand(p,now):'',1.25);
       label.hidden=!r||!root.visible||(playing&&own);
       const count=Math.min(4,people.length),lane=Math.floor(i/4);
       const tx=run?p.x:((i%4)-(Math.min(count,people.length-lane*4)-1)/2)*1.69;
@@ -483,27 +488,36 @@ export function world(canvas,layer,read,feel){
         pull.visible=true;pull.position.set(x,ground+.09,z);
 
       }else if(a.pull)a.pull.visible=false;
-      // A pair of tapered exhaust plumes follows the runner through lift-off.
-      const burn=run&&!flat&&p.launch&&now-p.launch<530&&now>=p.launch;
-      if(burn&&!a.plumes){
-        a.plumes=new T.Group();root.add(a.plumes);
-        for(const side of [-1,1]){
-          mesh(exhaust,blue,side*.22,0,.55,.132,.132,1.15,a.plumes);
-          mesh(exhaust,light,side*.22,0,.26,.17,.17,.68,a.plumes);
-        }
+      // Pool mounted rockets with carried ones. The mount has its own
+      // pivot so the avatar can lean without moving the motor off course.
+      if(surfing&&!a.board){
+        const board=a.board=new T.Group();root.add(board);
+        a.mount=new T.Group();board.add(a.mount);
+        a.burner=new T.Group();board.add(a.burner);
+        mesh(exhaust,blue,0,0,.96,.32,.32,2,a.burner);
+        mesh(exhaust,light,0,0,.47,.36,.36,1.05,a.burner);
+        make.glow(a.burner,0x6fffff,1.9,0,0,.1);
       }
-      if(a.plumes){
-        a.plumes.visible=!!burn&&root.visible;
-        if(burn){
-          const thrust=(1-smooth(145,530,now-p.launch))*(view.gentle?1:1+.12*Math.cos(t*50));
-          a.plumes.position.y=p.y-ground+.42;
-          a.plumes.rotation.set(.68,(p.angle||0)+Math.PI,0,'YXZ');
-          a.plumes.scale.set(1,thrust,1.5*thrust);
-        }
+      if(a.board){
+        a.board.visible=surfing;
+        hold(a.mount,surfing?'rocket':'',6);
       }
-      if(run&&p.launch>now-520&&!(a.jet>t)){
-        burst(q.set(x,p.y-.7,z),t,frame%2?light:magenta,4,.55);
-        a.jet=t+.055;
+      if(surfing){
+        const age=now-p.launch;
+        const size=smooth(0,180,age)*smooth(0,160,p.rocketUntil-now);
+        // Centre the 0.26 m fuselage under both boots, nose facing forward.
+        const motor=a.mount.userData.gear;
+        motor.position.set(0,-.12,.72);motor.rotation.set(0,0,0);
+        unfold(a.mount,age,.35,view.gentle);
+        a.board.position.y=p.y-ground-.43*size-.42*Math.sin(Math.PI*smooth(0,340,age));
+        a.board.rotation.set(0,p.angle+Math.PI,0);
+        a.board.scale.setScalar(Math.max(.001,size));
+        a.burner.position.z=1.41;
+        a.burner.scale.z=view.gentle?1:1+.13*Math.sin(t*38);
+        if(!view.gentle&&!reduceEffects&&!(a.jet>t)){
+          burst(q.set(x-Math.sin(p.angle)*2,p.y-.45,z-Math.cos(p.angle)*2),t,frame%2?blue:light,3,.48);
+          a.jet=t+.055;
+        }
       }
       if(run&&(slide||p.wall)&&!(a.trail>t)){
         burst(q.set(x-dx*.055,p.wall?p.y:ground+.065,z-dz*.055),t,p.wall?blue:light,2,slide?.48:1);
@@ -525,6 +539,7 @@ export function world(canvas,layer,read,feel){
       const windup=run&&!flat&&p.charge?smooth(0,450,now-p.charge):0;
       const twist=p.weapon==='hammer'?sweep*1.05:p.weapon==='spear'?jab*.32:(p.hand===-1?-.28:.28)*jab;
       rig.rotation.set(.22*jab-.67*hit-.38*upper,a.face+twist,.38*hit+(p.wall?.42*p.wallSide:0),'YXZ');
+      if(surfing){rig.rotation.y=p.angle;rig.rotation.x=.19}
       const slip=run&&p.slip?Math.max(0,1-(now-p.slip)/780):0;
       if(slip)rig.rotation.x=-1.35*Math.sin(slip*Math.PI);
       // Knocked out: flat on the back, then up again.
@@ -583,7 +598,12 @@ export function world(canvas,layer,read,feel){
         const [rightArm,leftArm,rightLeg,leftLeg,head]=a.joints;
         if(run&&!flat){
           const cheer=1-smooth(0,740,now-Math.max(p.koed||0,p.banked||0,p.opened||0));
-          const recoil=hit*hit,falling=Math.max(0,-a.drive),tuck=a.flight*(1-slide);
+          const recoil=hit*hit,falling=Math.max(0,-a.drive),tuck=surfing?0:a.flight*(1-slide);
+          if(surfing){
+            rightArm?.joint.rotateZ(-1.08);leftArm?.joint.rotateZ(1.08);
+            rightLeg?.joint.rotateX(-.32);leftLeg?.joint.rotateX(.32);
+            head?.joint.rotateX(-.16);
+          }
           head?.joint.rotateX(.46*slide-.28*recoil+.22*a.squash-.15*cheer+.14*windup);
           head?.joint.rotateZ(-.25*recoil-.13*cheer+.08*a.turn);
           head?.joint.rotateY(-.54*twist);
@@ -754,8 +774,9 @@ export function world(canvas,layer,read,feel){
         if(player.crown){right.position.set(.15+lx,y0-.02,-.50);left0.position.set(-.15+lx,y0-.02,-.50);right.rotation.set(.25,.35,-.2);left0.rotation.set(.25,-.35,.2);right.pose('grip');left0.pose('grip')}
       }else{
         const pitch=Math.min(-.07,view.pitch-.17);
-        const back=4.6*Math.cos(pitch);
-        eye.set(x-dx*back,1.36+floor(player)+(height-floor(player))*.63-4.6*Math.sin(pitch),z-dz*back);
+        const distance=rocketCam?6:4.6;
+        const back=distance*Math.cos(pitch);
+        eye.set(x-dx*back,1.36+floor(player)+(height-floor(player))*.63-distance*Math.sin(pitch),z-dz*back);
         eye.y=Math.max(eye.y,floor(eye)+.48);
         aim.set(x,1.36+floor(player)+(height-floor(player))*.63,z);roll=0;
       }
@@ -962,8 +983,13 @@ export function world(canvas,layer,read,feel){
     for(const b of run&&r.world?.blasts||[]){
       const key=b.at+'/'+Math.round(b.x*9);if(seenBlast.has(key)||now-b.at>500)continue;seenBlast.add(key);if(seenBlast.size>60)seenBlast.clear();
       const ground=floor(b);
-      impact(b.x,ground+.12,b.z,t,b.r*1.15,b.kind==='bomb'?0xffa047:0xffe0a0,true);impact(b.x,ground+.9,b.z,t,b.kind==='bomb'?3.4:1.8,0xffc070);burst(q.set(b.x,ground+.2,b.z),t,b.kind==='bomb'?magenta:light,22,2);
+      const explosive=b.kind==='bomb'||b.kind==='rocket';
+      if(explosive)blasts.ignite(b,ground,t);
+      impact(b.x,ground+.12,b.z,t,b.r,explosive?0xffa047:0xffe0a0,true);
+      impact(b.x,ground+.9,b.z,t,explosive?3.4:1.8,0xffc070);
+      if(!explosive)burst(q.set(b.x,ground+.2,b.z),t,light,22,2);
     }
+    blasts.draw(t,reduceEffects,view.gentle);
     for(const h of hits)if(h.o.visible){
       const k=(t-h.at)/(h.flat?.45:.24);if(k>=1){h.o.visible=false;continue}
       const e=1-(1-k)*(1-k);h.flash.visible=!h.flat;h.flash.scale.setScalar(h.size*(.7+1.1*e));h.flash.material.opacity=(1-k)*(1-k);

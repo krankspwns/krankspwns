@@ -1216,3 +1216,24 @@ test('banana trap spreads four peel sections and resets on reuse',async({page})=
   expect(result[0].every(r=>r<.2)).toBe(true);
   expect(result[2]).toEqual(result[0]);
 });
+
+test('rocket and bomb blasts share bounded batches and suppress fragments in reduced motion',async({page})=>{
+  await page.goto('/vault/map.js');
+  const result=await page.evaluate(async()=>{
+    const T=await import('/vendor/three-0.170.0.module.min.js');
+    const {explosions}=await import('/vault/explosion.js');
+    const scene=new T.Scene(),fx=explosions(scene);
+    const [fire,sparks]=scene.children;
+    for(let x=0;x<12;x++)fx.ignite({x,z:0,r:3.1},0,1);
+    fx.draw(1.2,false,false);
+    const bounded=[fire,sparks].every(m=>m.visible&&m.count>0&&m.count<=m.instanceMatrix.count);
+    const full=fire.count;
+    fx.draw(1.2,true,false);
+    const reduced=fire.count<full&&sparks.count>0;
+    fx.draw(1.2,false,true);
+    const gentle=fire.visible&&!sparks.visible;
+    fx.draw(2.2,false,false);
+    return {bounded,reduced,gentle,clear:scene.children.length===2&&!fire.visible&&!sparks.visible};
+  });
+  expect(result).toEqual({bounded:true,reduced:true,gentle:true,clear:true});
+});

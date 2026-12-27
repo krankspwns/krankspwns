@@ -273,6 +273,7 @@ function hud(){
   const at=now(),current=scene(at);
   if(current.phase!=='run')return;
   const p=current.players.find(q=>q.id===room.meId),left=Math.max(0,Math.ceil((room.end-at)/1000)),wait=Math.ceil((room.start-at)/1000);
+  const riding=p.rocketUntil>at;
   const w=current.world,g=w?.guards?.find(q=>q.target===p.id)||vaultSimulation.closestGuard(w,p),act=vaultMap.act(room.end-at);
   radar($('radar'),current,at,view.yaw);
   effects.run(current,at,view,tell);
@@ -285,9 +286,9 @@ function hud(){
   $('equipped').setAttribute('aria-label',ITEM[p.item]||'Fists');
   $('vacant').hidden=!!p.spare;
   $('swap').hidden=!p.spare;
-  $('replace').hidden=!p.spare||!vaultSimulation.nearbyGear(w,p);
+  $('replace').hidden=riding||!p.spare||!vaultSimulation.nearbyGear(w,p);
   if(p.spare){
-    $('swap').disabled=$('replace').disabled=!!(p.blow||p.charge);
+    $('swap').disabled=$('replace').disabled=riding||!!(p.blow||p.charge);
     label('swap',p.spare,'Swap',p.spareAmmo>1?p.spareAmmo:'');
     label('replace',p.item,'Replace');
   }
@@ -308,17 +309,18 @@ function hud(){
   $('bearing').style.transform='rotate('+(-yaw)+'rad)';
   $('needle').style.transform='rotate('+bearing+'rad)';
   const lever=shrine>=0&&!p.item;
-  $('grab').hidden=!rescue&&!lever&&(!p.item||p.item==='hammer');
+  $('grab').hidden=riding||!rescue&&!lever&&(!p.item||p.item==='hammer');
   $('grab').dataset.action=rescue?'revive':'grab';
   $('grab').disabled=rescue?false:lever?current.flare[shrine]>at-7500:p.used>at-450;
   if(rescue)label('grab','medkit','Revive');
   else if(lever)label('grab','hand','Trap');
-  else if(!$('grab').hidden)label('grab',p.item,{spear:'Throw',bomb:'Throw',medkit:'Deploy',rocket:'Boost',hook:'Grapple',bubble:'Shield',magnet:'Attract',banana:'Throw'}[p.item]||'Use',p.ammo>1?p.ammo:'');
-  label('slide','slide','Slide');$('slide').disabled=p.lastSlide>at-1150||air;
-  label('jump',air&&p.double&&!p.dashed?'dash':'jump',air?!p.double?'Double':!p.dashed?'Dash':'Jump':'Jump');
+  else if(!$('grab').hidden)label('grab',p.item,{spear:'Throw',bomb:'Throw',medkit:'Deploy',rocket:w?.rocketRide?'Ride':'Boost',hook:'Grapple',bubble:'Shield',magnet:'Attract',banana:'Throw'}[p.item]||'Use',p.ammo>1?p.ammo:'');
+  label('slide','slide','Slide');$('slide').disabled=riding||p.lastSlide>at-1150||air;
+  if(riding)label('jump','jump','Hop off');
+  else label('jump',air&&p.double&&!p.dashed?'dash':'jump',air?!p.double?'Double':!p.dashed?'Dash':'Jump':'Jump');
   const armed=vaultSimulation.WEAPONS[p.item]&&!p.crown;
   label('punch',p.crown?'throw':armed?p.item:'punch',p.crown?'Throw':counter?'Counter':upper?'Uppercut':armed?{spear:'Stab',hammer:'Swing'}[p.item]:'Punch',armed&&p.item==='hammer'?p.ammo:'');
-  $('punch').disabled=!counter&&p.swing>at-vaultSimulation.cool(p);
+  $('punch').disabled=riding||!counter&&p.swing>at-vaultSimulation.cool(p);
   $('punch').classList.toggle('ready',counter||p.charge>at-3000&&at-p.charge>=450&&!p.crown);
   const prize=vaultMap.jackpot(room.start,at),crown=current.loot.find(q=>q.garden===prize&&prize>=0),worn=current.players.find(q=>q.crown&&q!==p);
   const garden=vaultMap.gardenAt(p),trick=garden<0?-1:vaultMap.kind(current.tricks,garden);
@@ -327,6 +329,7 @@ function hud(){
   const nearbySpring=vaultMap.springs.findIndex(s=>vaultMap.distance(s,p)<3.5);
   const pad=w?.springs?.[nearbySpring];
   setText('hint',wait>0?(matchMedia('(hover:hover) and (pointer:fine)').matches&&!locked()?'Click to aim with the mouse · ':locked()?'Left click punches · Right click uses items · ':'Drag to look around · ')+wait:
+    riding?'Rocket · '+Math.ceil((p.rocketUntil-at)/1000)+'s · Steer with '+(matchMedia('(pointer:fine)').matches?'WASD':'the stick'):
     p.pour?'Banking…':
     p.stun>at?'':
     rescue?'Tap Revive to help your teammate':

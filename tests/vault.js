@@ -532,7 +532,7 @@ advance(r,{},r.end);assert.equal(r.phase,'results');
   const {WEAPONS}=require('../public/vault/simulation');
   const game=room(2),[me,foe]=game.players;let seq=0;
   const go=(ms,op='',x=0,z=0)=>{for(const end=game.tick+ms;game.tick<end;op='')advance(game,{0:{seq:op?++seq:seq,op,x,z,face:Math.PI/2,at:game.tick}},game.tick+20)};
-  const set=(item,ammo,x)=>{game.world.guards=null;game.loot=[];Object.assign(me,{x:-6,z:0,y:0,vy:0,dx:0,dz:0,item,ammo,swing:0,used:0,stun:0,hook:undefined,chainAt:0});Object.assign(foe,{x:x-6,z:0,y:0,vy:0,dx:0,dz:0,hp:100,safe:0,stun:0,ko:0})};
+  const set=(item,ammo,x)=>{game.world.guards=null;game.loot=[];Object.assign(me,{x:-6,z:0,y:0,vy:0,dx:0,dz:0,item,ammo,swing:0,used:0,stun:0,rocketUntil:0,hook:undefined,chainAt:0});Object.assign(foe,{x:x-6,z:0,y:0,vy:0,dx:0,dz:0,hp:100,safe:0,stun:0,ko:0})};
   Object.assign(foe,{x:9,z:9});Object.assign(me,{x:-8,z:0});
   go(1200,'',1);const run=me.dx;assert.ok(run>5.5);
   go(40,'slide',1);assert.ok(me.dx>9);
@@ -790,5 +790,72 @@ for(const size of [3,12]){
       assert.ok(inside(p,.5),'Path crossed open sky '+JSON.stringify({start,end,p}));
     }
     assert.ok(distance(p,end)<=.21);
+  }
+}
+
+// One four-second ride per charge. Hold the previous gateway's jump rules.
+{
+  function setup(n=1,team=false){
+    const r=room(n,team),p=r.players[0];
+    Object.assign(p,{x:-4,z:8,item:'rocket',ammo:3});
+    r.loot=[];r.world.pads=[];r.world.crates=[];r.chests=[];
+    const go=(ms,op='',x=0,z=0)=>{
+      const end=r.tick+ms;
+      for(;r.tick<end;op='')advance(r,{0:{at:r.tick,op,x,z,face:Math.PI,seq:r.tick}},r.tick+20);
+    };
+    return {r,p,go};
+  }
+  {
+    const {p,r,go}=setup();
+    go(20,'grab');const end=p.rocketUntil;
+    assert.equal(end-r.tick,4000);
+    go(200,'grab');assert.equal(p.ammo,2);
+    go(380,'',1);assert.ok(p.dx>14);
+    for(let i=0;i<170;i++){
+      const a=(i*.065)+Math.PI/2;
+      go(20,'',Math.sin(a),Math.cos(a));
+    }
+    assert.equal(p.rocketUntil,end);
+    go(20);assert.ok(!p.rocketUntil);assert.equal(r.world.blasts.length,0);
+  }
+  {
+    const {p,r,go}=setup();
+    go(120,'grab');go(20,'jump');
+    assert.ok(!p.rocketUntil&&p.vy>0);assert.equal(r.world.blasts.length,0);
+    delete r.world.rocketRide;
+    go(600);go(20,'grab');assert.ok(!p.rocketUntil&&p.vy>9);
+  }
+  {
+    const {r,p,go}=setup(6,true);
+    for(const [i,x] of [-4,-4,-3,-2,-5,1].entries())if(i)Object.assign(r.players[i],{x,z:2});
+    go(600,'grab');
+    assert.deepEqual(r.players.map(q=>q.hp),[100,50,100,50,100,100]);
+    assert.ok(!p.rocketUntil);
+    assert.equal(r.world.blasts.length,1);assert.equal(r.world.blasts[0].kind,'rocket');
+  }
+  {
+    const {r,p,go}=setup();
+    p.z=-27;go(500,'grab');
+    assert.equal(p.rocketCrash,r.world.blasts[0].at);
+    assert.ok(!p.rocketUntil&&p.hp===100);assert.equal(r.world.blasts.length,1);
+  }
+  {
+    const {r,p,go}=setup(2);
+    const target=r.players[1];
+    Object.assign(target,{x:-4,z:2,shield:r.tick+1000});
+    go(600,'grab');
+    assert.ok(!p.rocketUntil&&target.popped&&target.hp===100);
+    assert.equal(r.world.blasts.length,1);
+  }
+  {
+    const {r,p,go}=setup();
+    r.meId=p.id;
+    r.world.guards=[{x:-4,z:2,hp:200,mode:'hunt'}];
+    const predicted=createPrediction()(r,[],[{at:r.tick,seq:1,op:'grab',face:Math.PI}],r.tick+600,Math.PI);
+    assert.equal(r.world.guards[0].hp,200);
+    go(600,'grab');
+    assert.equal(r.world.guards[0].hp,150);
+    assert.deepEqual(predicted.world.blasts,r.world.blasts);
+    assert.equal(predicted.players[0].rocketCrash,p.rocketCrash);
   }
 }

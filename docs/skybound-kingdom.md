@@ -12,9 +12,15 @@ Each chest rolls independently at match start and after its 26-second cooldown. 
 
 ## Phase 4 equipment and movement
 
-[Watch the bomb](skybound-bomb.webp) · [Rocket boost](skybound-rocket.webp) · [Medkit](skybound-medkit.webp) · [Banana trap](skybound-banana.webp)
+[Watch all seven demonstrations in one video](skybound-items.mp4)
 
-Each loop starts with the Blender model on a turntable, then follows a simulated item use with a close camera in the arena. Playback is slightly slowed for readability. A rocket has three boosts. Each one launches its holder up and forward and restores the air dash.
+[Hammer](skybound-hammer.webp) · [Spear](skybound-spear.webp) · [Grappling hook](skybound-hook.webp) · [Magnet](skybound-magnet.webp) · [Bubble shield](skybound-bubble.webp)
+
+[Bomb](skybound-bomb.webp) · [Rocket ride and crash](skybound-rocket.webp) · [Medkit](skybound-medkit.webp) · [Banana trap](skybound-banana.webp)
+
+Each loop starts with the Blender model on a turntable, then follows a simulated item use with a close camera in the arena. Playback is slightly slowed for readability. The rocket clip ends the ride early by crashing into a rival.
+
+Each rocket has three charges. Tap **Ride** to hop aboard for up to four seconds. Steer with the stick or WASD, release to coast, or press **Jump** to hop off. Crashing into a rival, an active Guardian or the arena rim ends the ride and deals 50 damage within 3.1 m. The rider and teammates are safe. A normal landing or hop-off causes no explosion. Bombs still deal 28 damage in the same radius.
 
 [See the nine items and supply crate](skybound-armoury.webp). Rebuild with `sh tools/vault/bake.sh arsenal`. The grip origin and local axes match the fallback equipment. The pool shares mesh data across players. The camera trail follows the equipped weapon and resets between swings. A broken supply crate shows its actual item when both inventory slots are occupied.
 
