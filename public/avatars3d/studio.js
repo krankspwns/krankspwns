@@ -77,10 +77,27 @@ export async function character(id, acc = '') {
 // Remade in Blender with tools/avatars3d/blender/sculpt.py; they share one head shape.
 const SCULPTED = new Set(['panda','cat','fox','dog','rabbit','bear','frog','lion','pig','koala','owl','tiger','penguin','monkey','elephant','mouse','chicken','cow','dino','unicorn']);
 
+const ROYAL = new Set(['suncrest','aureole','tidehorns','firewing','icecrown','laurel']);
+
+// Characters whose heads differ from the shared shape: [x, y, z, scale, scaleY].
+// `top` covers everything worn on the crown of the head except the royal pieces above.
+const FITS = {
+  ghost: { top: [0, -.278, .02], halo: [0, -.262, .02], headphones: [0, -.225, 0, .92] },
+  oni: { top: [0, .055, .06, 1.1], horns: [0, .03, .13, 1.1], flower: [.03, .0, .15, 1.15],
+    shades: [0, -.074, .035, 1.3], mustache: [0, -.070, .062, 1.12], headphones: [0, -.045, 0, 1.2, 1.32] },
+  lotus: { top: [0, .10, .16, 1.05], horns: [0, .03, .22, 1.1], flower: [-.02, -.06, .23, 1.1],
+    shades: [0, -.074, .040, 1.3], mustache: [0, -.070, .040, 1.12], headphones: [0, -.045, .06, 1.2, 1.32] },
+  chronarch: { shades: [0, -.074, .050, 1.3], mustache: [0, -.062, .072, 1.12], headphones: [0, -.045, .02, 1.24, 1.32] },
+  spadeking: { top: [0, .125, 0], horns: [0, .09, .06], flower: [0, .02, .16, 1.1],
+    shades: [0, -.074, .045, 1.3], mustache: [0, -.075, .070, 1.12], headphones: [0, -.045, .02, 1.24, 1.45] },
+  robot: { shades: [0, 0, .022, 1.02], mustache: [0, 0, .018] },
+  goldlion: { headphones: [0, -.01, .15, .98] },
+};
+
 export function fitAccessory(g, id, info, extra) {
   const anchor = g.scene.getObjectByName(info.socket);
   anchor.add(extra.scene);
-  if (['suncrest','aureole','tidehorns','firewing','icecrown','laurel'].includes(info.id)) {
+  if (ROYAL.has(info.id)) {
     const height = { spadeking:.117, lotus:.085, chronarch:-.036, samurai:-.044, sunfox:-.037, cat:-.043,
       ghost:-.247, frog:.012, ninja:-.082, wizard:.057 };
     extra.scene.position.set(0, height[id] ?? -.033, id === 'lotus' ? .159 : .056);
@@ -89,6 +106,13 @@ export function fitAccessory(g, id, info, extra) {
   }
   if (id === 'cat' && info.id === 'flower') extra.scene.position.set(.045, -.02, .085);
   if (['rabbit','mouse','unicorn'].includes(id) && info.id === 'flower') extra.scene.position.set(-.30, -.03, .06);
+  const fit = FITS[id]?.[info.id] ?? (info.socket === 'Head' || ROYAL.has(info.id) ? null : FITS[id]?.top);
+  if (fit) {
+    const [x, y, z, size = 1, tall = size] = fit;
+    extra.scene.position.set(x, y, z);
+    extra.scene.scale.set(size, tall, size);
+    return;
+  }
   if (info.socket === 'Head') {
     if (id === 'samurai') {
       extra.scene.scale.setScalar(1.24);
