@@ -1,0 +1,64 @@
+--- a/public/avatars3d/glb-loader.js
++++ b/public/avatars3d/glb-loader.js
+@@ -77,6 +77,11 @@
+       side: m.doubleSided ? THREE.DoubleSide : THREE.FrontSide,
+     });
+     if (pbr.baseColorTexture) mat.map = threeTextures[pbr.baseColorTexture.index];
++    if (m.normalTexture) {
++      mat.normalMap = threeTextures[m.normalTexture.index];
++      mat.normalMap.colorSpace = THREE.NoColorSpace;
++      mat.normalScale.setScalar(m.normalTexture.scale ?? 1);
++    }
+     if (m.emissiveFactor) {
+       mat.emissive = new THREE.Color().setRGB(
+         m.emissiveFactor[0], m.emissiveFactor[1], m.emissiveFactor[2], THREE.LinearSRGBColorSpace,
+@@ -95,7 +100,8 @@
+   });
+ 
+   // 3. Build Mesh geometries
+-  const meshFactories = (gltf.meshes || []).map((meshDef) => () => {
++  const skinned = [];
++  const meshFactories = (gltf.meshes || []).map((meshDef) => (skin) => {
+     const grp = new THREE.Group();
+     grp.name = meshDef.name || '';
+     for (const prim of meshDef.primitives) {
+@@ -126,7 +132,14 @@
+         mat = mat.clone();
+         mat.vertexColors = true;
+       }
+-      const mesh = new THREE.Mesh(geo, mat);
++      if (skin !== undefined) {
++        for (const [key, name] of [['JOINTS_0', 'skinIndex'], ['WEIGHTS_0', 'skinWeight']]) {
++          const a = readAccessor(gltf, bin, prim.attributes[key]);
++          geo.setAttribute(name, new THREE.BufferAttribute(a.array, a.itemSize));
++        }
++      }
++      const mesh = skin === undefined ? new THREE.Mesh(geo, mat) : new THREE.SkinnedMesh(geo, mat);
++      if (skin !== undefined) skinned.push([mesh, skin]);
+       mesh.castShadow = true;
+       mesh.receiveShadow = true;
+       grp.add(mesh);
+@@ -141,7 +154,7 @@
+     if (nd.translation) obj.position.fromArray(nd.translation);
+     if (nd.rotation) obj.quaternion.fromArray(nd.rotation);
+     if (nd.scale) obj.scale.fromArray(nd.scale);
+-    if (nd.mesh !== undefined) obj.add(meshFactories[nd.mesh]());
++    if (nd.mesh !== undefined) obj.add(meshFactories[nd.mesh](nd.skin));
+     return obj;
+   });
+ 
+@@ -156,6 +169,14 @@
+   scene.name = sceneDef.name || 'GLBScene';
+   for (const rIdx of sceneDef.nodes || []) scene.add(threeNodes[rIdx]);
+ 
++  // Smooth bodies bend across the same named joints the rigid models use.
++  const skeletons = (gltf.skins || []).map((skin) => {
++    const inverse = readAccessor(gltf, bin, skin.inverseBindMatrices).array;
++    return new THREE.Skeleton(skin.joints.map((j) => threeNodes[j]),
++      skin.joints.map((_, i) => new THREE.Matrix4().fromArray(inverse, i * 16)));
++  });
++  for (const [mesh, skin] of skinned) mesh.bind(skeletons[skin], new THREE.Matrix4());
++
+   // Collect standard attachment sockets for easy game integration
+   const sockets = {};
+   for (const n of threeNodes) {
