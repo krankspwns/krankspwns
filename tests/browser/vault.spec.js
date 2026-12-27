@@ -1067,14 +1067,18 @@ test('treasure opens on the shared clock, releases five gems and resets',async({
     const held=slam.angle===hold.angle&&chestKick(160)>0&&chestKick(320)===0;
     const launch=frame(235),land=frame(420),still=frame(85,true);
     const quiet=chest.rotation.z===0&&chest.scale.y===1&&!chest.children[0].children.at(-1).visible;
+    chest.pose(-1,1,false,0,75,42,true);
+    const label=chest.getObjectByName('Chest health');
+    const reacted=label.visible&&chest.children[0].position.y>0;
     chest.pose(1100,2,false);
+    const meter=reacted&&!label.visible;
     const hidden=chest.scale.x===0;
     chest.pose(-1,30,false);
     const reset=chest.scale.x===1&&lid.rotation.x===0;
     gems.begin();gems.collect(0,.62,0,0,1,110);gems.end();
     const picked=body.count;
     gems.begin();gems.collect(0,.62,0,0,1,490);gems.end();
-    return {wobbling,compressed,stretched,held,quiet,start,launch,land,still,hidden,reset,picked,cleared:body.count,cut:body.geometry===parts.Brilliant};
+    return {meter,wobbling,compressed,stretched,held,quiet,start,launch,land,still,hidden,reset,picked,cleared:body.count,cut:body.geometry===parts.Brilliant};
   });
   expect(result.start.count).toBe(0);
   expect(result.launch.count).toBe(5);
@@ -1083,7 +1087,7 @@ test('treasure opens on the shared clock, releases five gems and resets',async({
   expect(result.land.x).toBeCloseTo(1.5);
   expect(result.land.y).toBeCloseTo(.62);
   expect(result.still.y).toBeCloseTo(.62);
-  expect(result).toMatchObject({wobbling:true,compressed:true,stretched:true,held:true,quiet:true,hidden:true,reset:true,picked:1,cleared:0,cut:true});
+  expect(result).toMatchObject({meter:true,wobbling:true,compressed:true,stretched:true,held:true,quiet:true,hidden:true,reset:true,picked:1,cleared:0,cut:true});
 });
 
 test('treasure remains usable when the model is unavailable',async({page})=>{

@@ -27,48 +27,99 @@ palette=[mat('Prism',c*3) for c in ['39','61','91','B0','DE','FF']]
 gem=mesh('Crown cut',pts,faces,Z,palette[0])
 for m in palette[1:]:gem.data.materials.append(m)
 for f,t in zip(gem.data.polygons,tones):f.use_smooth=False;f.material_index=t
+# The crown and winged lock should read from the chase camera as well as head-on.
+blue=mat('Royal blue','173A99')
+navy=mat('Midnight','0A1239')
+bronze=mat('Shadow gold','A84708')
+sky=mat('Light','52FBFF')
+azure=[mat('Star sapphire',c) for c in ['1736B7','006DF1','11D4FF','A1FFFF','F1FFFF']]
+def jewel(p,r,rot=Z):
+ pts=[];fs=[]
+ for z,w in [(0,1),(.33,.76),(.71,.31)]:
+  for i in range(8):
+   a=i*pi/4
+   pts.append((w*r*cos(a),w*r*sin(a)*1.11,z*r))
+ for k in (0,8):
+  for i in range(8):
+   u=k+i;v=k+(i+1)%8
+   fs.extend([(u,v,u+8),(u+8,v,v+8)])
+ fs.append(tuple(range(16,24)))
+ o=mesh('Cabochon',pts,fs,p,azure[0],rot)
+ for m in azure[1:]:o.data.materials.append(m)
+ for i,f in enumerate(o.data.polygons):
+  f.use_smooth=False;f.material_index=([2,3,4,3,2,1,0,1][i//2%8]+i%2)%5 if i<32 else 3
+def star(x,y,h,r,m):
+ plate([(x+sin(i*pi/4)*r*(.33 if i%2 else 1),h+cos(i*pi/4)*r*(.33 if i%2 else 1)) for i in range(8)],y,.013,m,.002)
 part('Coffer')
-box((0,0,.34),(1.41,.91,.61),shade,.082)
-for i in range(3):box((0,0,.205+i*.143),(1.435,.94,.136),teal,.019)
-for h,w,d,t,m in [(.084,1.51,.99,.13,gold),(.149,1.47,.96,.025,pearl),(.573,1.47,.96,.086,copper),(.626,1.53,1,.057,pale),(.664,1.47,.96,.03,pearl)]:
- box((0,0,h),(w,d,t),m,.012)
+box((0,0,.35),(1.44,.93,.58),navy,.067)
+for h,w,d,t,m in [(.096,1.52,1,.12,bronze),(.14,1.55,1.014,.084,gold),(.189,1.46,.98,.027,pearl),(.37,1.46,.956,.30,blue),(.555,1.5,.99,.066,gold),(.602,1.51,1,.04,sky),(.646,1.55,1.025,.061,pale)]:
+ box((0,0,h),(w,d,t),m,min(t*.27,.032))
 box((0,0,.681),(1.31,.81,.023),velvet,.011)
 for i in range(32):
- x=(i%8-3.5)*.147;y=(i//8-1.5)*.185
- cyl((x,y,.705+.019*cos(i*2)),.103,.036,pale if i%3 else gold,(.21*sin(i),.17*cos(i),0),10,.006)
+ x=(i%8-3.5)*.148;y=(i//8-1.5)*.185
+ cyl((x,y,.704+.019*cos(i*2)),.103,.036,pale if i%3 else gold,(.21*sin(i),.17*cos(i),0),10,.005)
+for j in range(7):jewel((.48*cos(j*2.4),.24*sin(j*2.4),.738),.08,(.22,.14*j,0))
 for s in (-1,1):
- box((s*.583,0,.361),(.159,1,.56),gold,.025)
  for d in (-1,1):
-  box((s*.583,d*.496,.36),(.08,.023,.405),copper,.01)
-  for h in (.211,.501):ball((s*.583,d*.514,h),(.039,.022,.039),pearl,8)
-  box((s*.63,d*.394,.093),(.253,.234,.177),brass,.033)
-  box((s*.63,d*.394,.115),(.264,.247,.078),gold,.016)
-  plate([(s*x,h) for x,h in [(.13,.29),(.41,.43),(.49,.51),(.42,.31),(.24,.25)]],-.492 if d<0 else .476,.016,pale,.004)
- cyl((s*.721,0,.36),.137,.055,gold,X,8,.01)
- tor((s*.768,0,.28),.134,.027,amber,(0,pi/2,0),16)
+  box((s*.631,d*.4,.098),(.283,.262,.185),gold,.036)
+  box((s*.631,d*.4,.166),(.308,.293,.056),pale,.016)
+  box((s*.647,d*.403,.36),(.219,.201,.43),gold,.032)
+  box((s*.648,d*.5,.359),(.134,.041,.31),bronze,.017)
+  for h in (.25,.46):ball((s*.648,d*.53,h),(.033,.022,.033),pearl,8)
+  star(.648*s,-.546 if d<0 else .534,.355,.062,pearl)
+  # Three overlapping feathers communicate the wing motif from either approach.
+  for j in range(3):
+   x=.55-.059*j;z=.574-.115*j
+   plate([(s*u,v) for u,v in [(.11,z-.09),(x-.1,z-.054),(x,z),(x-.045,z-.108),(x-.12,z-.146),(.125,z-.165)]],-.534+j*.009 if d<0 else .491,.032,[pale,gold,amber][j],.007)
+  cyl((s*.732,d*.275,.35),.05,.04,pale,X,6,.004)
+ cyl((s*.74,0,.371),.158,.051,gold,X,8,.01)
+ cyl((s*.768,0,.371),.116,.018,navy,X,8,.005)
+ jewel((s*.78,0,.38),.088,(0,s*pi/2,0))
+ tor((s*.804,0,.273),.132,.022,amber,X,16)
  cyl((s*.419,.47,.67),.06,.306,brass,X,12,.01)
+cyl((0,.518,.366),.205,.052,gold,F,8,.006)
+jewel((0,.554,.366),.158,(-pi/2,0,0))
 part('Canopy')
-# Hinge at y=.47, z=.67. Curved ribs run over the lid.
+# Hinge at y=.47, z=.67. A jewel and diadem ride the lid as it opens.
 def vault(x,w,r,m):
  points=[(x+side*w/2,-.47+.477*cos(i*pi/16)*r,.036+.381*sin(i*pi/16)*r) for side in (-1,1) for i in range(17)]
  faces=[(i,i+17,i+18,i+1) for i in range(16)]
  faces.extend([tuple(range(16,-1,-1)),tuple(range(17,34)),(0,16,33,17)])
  mesh('Arch',points,[tuple(reversed(f)) for f in faces],Z,m,bev=.007)
-vault(0,1.43,1,teal)
-for x in (-.67,-.491,0,.491,.67):
- vault(x,.119,1.064,gold)
- vault(x,.056,1.08,pearl if x==0 else amber)
+vault(0,1.43,1,blue)
+for s in (-1,1):
+ vault(s*.63,.218,1.051,gold)
+ vault(s*.63,.121,1.071,bronze)
+ vault(s*.45,.034,1.037,pearl)
  for i in (2,5,8,11,14):
   a=i*pi/16
-  ball((x,-.47+.517*cos(a),.036+.411*sin(a)),(.026,)*3,pearl,8)
-box((0,-.47,.039),(1.51,1.044,.078),gold,.015)
-box((0,-.47,-.004),(1.27,.804,.037),velvet,.012)
+  ball((s*.63,-.47+.517*cos(a),.036+.411*sin(a)),(.032,)*3,pearl,8)
+ cyl((s*.729,-.47,.182),.145,.052,gold,X,8,.009)
+ jewel((s*.76,-.47,.182),.105,(0,s*pi/2,0))
+box((0,-.47,.039),(1.54,1.044,.078),gold,.015)
+box((0,-.47,-.004),(1.29,.804,.037),velvet,.012)
+# Velvet lining with a recessed compass rose.
+cyl((0,-.47,-.026),.254,.02,gold,n=16,bv=.004)
+cyl((0,-.47,-.04),.226,.016,navy,n=16,bv=.004)
+jewel((0,-.47,-.055),.166,(pi,0,0))
 for s in (-1,1):
- cyl((s*.729,-.47,.182),.132,.052,gold,X,8,.009)
- cyl((s*.758,-.47,.182),.088,.022,shade,X,8,.004)
+ for j in range(3):
+  box((s*(.334+j*.101),-.47,-.028),(.093,.093,.016),gold,.004,(0,0,pi/4))
+# Crown silhouette with five jewel finials.
+crest=[(-.37,.33),(-.443,.625),(-.256,.499),(-.2,.67),(-.11,.555),(0,.794),(.11,.555),(.2,.67),(.256,.499),(.443,.625),(.37,.33)]
+plate(crest,-.637,.249,gold,.017)
+plate([(x*.91,.38+(h-.38)*.83) for x,h in crest],-.659,.028,amber,.009)
+for s in (-1,1):
+ for x,h in [(.443,.625),(.2,.67)]:ball((s*x,-.52,h),(.05,.127,.05),pearl,10)
+ star(s*.24,-.682,.447,.065,pearl)
+ball((0,-.52,.794),(.058,.133,.058),pearl,10)
+box((0,-.536,.361),(.802,.319,.085),pale,.018)
+cyl((0,-.687,.508),.146,.054,pearl,F,8,.01)
+jewel((0,-.722,.508),.111,F)
 part('Seal')
-for d,r,m in [(0,.263,brass),(-.031,.239,pearl),(-.053,.202,shade)]:
+for d,r,m in [(0,.273,bronze),(-.032,.254,pearl),(-.055,.218,navy),(-.08,.175,gold)]:
  cyl((0,d,0),r,.046,m,F,8,.009)
-plate([(-.147,.086),(-.064,.014),(0,.126),(.064,.014),(.147,.086),(.102,-.066),(-.102,-.066)],-.099,.029,pale,.008)
-box((0,-.089,-.102),(.193,.026,.028),gold,.005)
-ball((0,-.115,-.008),(.036,.024,.052),ruby,8)
+for i in range(8):
+ a=i*pi/4
+ ball((.198*cos(a),-.089,.198*sin(a)),(.017,)*3,sky,6)
+jewel((0,-.113,0),.149,F)

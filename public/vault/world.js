@@ -722,7 +722,11 @@ export function world(canvas,layer,read,feel){
         if(p.hp>0&&!p.out&&!p.departed&&p.y<1&&!(p.stun>now))
           near=Math.max(near,1-smooth(1.25,4,Math.hypot(p.x-c.x,p.z-c.z)));
       }
-      m.pose(age,t,view.gentle,near);
+      const hitAge=c?.hit?now-c.hit:Infinity;
+      m.pose(age,t,view.gentle,near,c?.hp,hitAge,run&&age<0&&Math.hypot(c.x-focus.x,c.z-focus.z)<8);
+      if(strong&&run&&age<0&&hitAge>=0&&hitAge<180&&m.userData.hit!==c.hit){
+        impact(c.x,.74,c.z,t,.74);burst(m.position,t,light,6,.84);m.userData.hit=c.hit;
+      }
       m.rotation.y=run?i*.8:i===0?.5:-.5;
     }
     stations.forEach(({gate,raft,rim,sigil},i)=>{

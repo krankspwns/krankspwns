@@ -353,11 +353,41 @@ const r=room(4,true);r.end=r.start+300000;
 const [a,b]=r.players;
 const input=(p,seq,op,x=0,z=0)=>({[p.id]:{seq,op,x,z,at:r.tick}});
 const tick=(inputs,dt=100)=>advance(r,inputs,r.tick+dt);
-// One player opens a chest by touching it, and the gold spills out for anyone.
-Object.assign(a,{x:11,z:0});tick({});
-assert.ok(r.chests[0].wait&&a.opened);
-assert.equal(r.loot.filter(g=>g.loose).reduce((n,g)=>n+g.value,0),75);
-r.loot=r.loot.filter(g=>!g.loose);
+for(const kind of ['hammer','smash','spear','bomb']){
+  const game=room(1),[me]=game.players,c=game.chests[0];
+  if(kind==='hammer'||kind==='smash'){
+    Object.assign(me,{x:c.x-1.5,z:c.z,angle:Math.PI/2});
+    if(kind==='hammer')Object.assign(me,{item:kind,ammo:7});
+    else me.charge=game.tick-600;
+    advance(game,{0:{seq:1,at:game.tick,op:kind==='hammer'?'punch':'smash'}},game.tick+100);
+  }else{
+    game.world.shots.push({kind,by:me.id,x:c.x,z:c.z,y:1,vx:0,vz:0,vy:0,until:game.tick+20});
+    advance(game,{},game.tick+100);
+  }
+  assert.equal(c.hp,50,kind);
+}
+// Walking through is harmless. Simultaneous finishers share one payout.
+{
+  const game=room(2,true),[one,two]=game.players,c=game.chests[0];
+  const step=(ms,ops={})=>advance(game,ops,game.tick+ms);
+  Object.assign(one,{x:c.x,z:c.z});
+  step(100);assert.equal(c.hp,100);assert.ok(!c.wait);
+  Object.assign(one,{x:c.x-1.5,angle:-Math.PI/2});
+  const punch=(p,seq)=>({seq,at:game.tick,op:'punch',face:p.angle});
+  step(100,{0:punch(one,1)});assert.equal(c.hp,100,'miss facing away');
+  one.angle=Math.PI/2;
+  for(let i=0;i<3;i++){
+    step(600);step(100,{0:punch(one,i+2)});
+    assert.equal(c.hp,75-i*25);assert.ok(!c.wait);
+  }
+  two.side=one.side;
+  step(600);Object.assign(two,{x:c.x+1.5,z:c.z,angle:-Math.PI/2});
+  step(100,{0:punch(one,5),1:punch(two,1)});
+  assert.equal(c.hp,0);assert.equal(c.open,one.opened);assert.equal(c.wait,c.open+26000);
+  assert.equal(game.loot.filter(g=>g.loose).reduce((n,g)=>n+g.value,0),75);
+  Object.assign(one,{x:2,z:1});Object.assign(two,{x:-2,z:1});
+  step(c.wait-game.tick);assert.equal(c.hp,100);assert.ok(!c.wait&&!c.open);
+}
 Object.assign(a,{angle:Math.PI/2});
 Object.assign(a,{x:4,z:0});Object.assign(b,{x:4.5,z:0,bag:50});
 tick(input(a,2,'punch'));

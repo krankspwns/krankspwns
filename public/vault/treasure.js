@@ -158,6 +158,30 @@ function celebration(model,limited){
   };
 }
 
+// Paint only on damage or respawn. Each nearby chest has one camera-facing label.
+function durability(root){
+  const canvas=document.createElement('canvas');canvas.width=256;canvas.height=56;
+  const ctx=canvas.getContext('2d'),map=new T.CanvasTexture(canvas);
+  map.colorSpace=T.SRGBColorSpace;
+  const bar=new T.Sprite(new T.SpriteMaterial({map,depthWrite:false,toneMapped:false}));
+  bar.name='Chest health';bar.scale.set(1.55,.34,1);bar.position.y=1.82;
+  root.add(bar);
+  let last=-1;
+  return (visible,hp)=>{
+    bar.visible=visible;
+    if(!visible||hp===last)return;
+    last=hp;ctx.clearRect(0,0,256,56);
+    const pill=(x,y,w,h,color)=>{
+      ctx.beginPath();ctx.roundRect(x,y,w,h,Math.min(w,h)/2);ctx.fillStyle=color;ctx.fill();
+    };
+    pill(1,1,254,54,'#ffe09a');pill(4,4,248,48,'#10142f');
+    pill(14,19,128,18,'#393354');
+    pill(14,19,128*hp/100,18,hp>50?'#55edff':hp>25?'#ffbf42':'#ff546a');
+    ctx.fillStyle='#fff';ctx.textAlign='center';ctx.font='900 23px sans-serif';
+    ctx.fillText(hp+' HP',195,36);map.needsUpdate=true;
+  };
+}
+
 export function animateChest(root,ready,glow,beam,limited){
   const model=new T.Group(),fallback=[...root.children];
   const shine=glow(model,0xffb328,2.6,0,.86,.23,0);
@@ -166,7 +190,7 @@ export function animateChest(root,ready,glow,beam,limited){
   const lid=new T.Group(),lock=new T.Group();
   model.add(lid,lock);
   lid.position.set(0,.67,-.47);
-  let celebrate;
+  let celebrate,meter;
   ready.then(parts=>{
     if(!parts)return;
     const material=new T.MeshStandardMaterial({vertexColors:true,metalness:.36,roughness:.28});
@@ -176,7 +200,12 @@ export function animateChest(root,ready,glow,beam,limited){
     }
     root.remove(...fallback);root.add(model);
   });
-  root.pose=(age,t,quiet,near=0)=>{
+  root.pose=(age,t,quiet,near=0,hp=100,hitAge=Infinity,show=false)=>{
+    if(show&&!meter)meter=durability(root);
+    meter?.(show&&age<0,hp);
+    const hit=quiet||age>=0||hitAge<0?0:1-smooth(hitAge,0,240);
+    model.rotation.z=hit?hit*.16*Math.sin(hitAge*.052):0;
+    model.position.y=hit?.095*Math.sin(hitAge*.03)*hit:0;
     const open=age>=0,ms=age-slam;
     const u=open?(quiet?1:smooth(age,85,slam)):0;
     const fade=open?1-smooth(age,800,1100):1;
@@ -190,7 +219,7 @@ export function animateChest(root,ready,glow,beam,limited){
     // Hold just the lid through impact, then settle back on the hinge.
     const settle=Math.max(0,ms-56);
     lid.rotation.x=quiet?-1.83*u:-2.08*u+.25*smooth(settle,0,120)+.22*Math.sin(settle*.03)*Math.exp(-settle/137);
-    shine.material.opacity=open?u*(quiet?.5:.8+chestKick(age)):quiet?.09:.1+.07*Math.sin(t*3)+near*.25;
+    shine.material.opacity=open?u*(quiet?.5:.8+chestKick(age)):quiet?.09:.1+.07*Math.sin(t*3)+near*.25+hit*.85;
     light.visible=open&&u>0;
     light.material.uniforms.uPower.value=u*(quiet?.26:.54);
     if(!celebrate&&ms>=0&&!quiet)celebrate=celebration(model,limited);

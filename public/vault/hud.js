@@ -79,7 +79,7 @@ export function hud(settings){
       if(fresh(p,'swing'))play[p.crown===0&&r.world?.toss.some(t=>t.by===p.id)?'throw':'swing'](at);
       if(own&&fresh(p,'landed')){
         play.hit(undefined,p.heavy===p.swing||p.item==='hammer');buzz(p.heavy===p.swing?[35,20,35]:22);
-        const q=r.players.find(q=>q.id===p.struck);pop(p.guardHit===p.landed?p.dealt:q&&q.hit>now-400?q.taken:0,q?.hp===0);
+        const q=r.players.find(q=>q.id===p.struck);pop(p.guardHit===p.landed||p.chestHit===p.landed?p.dealt:q&&q.hit>now-400?q.taken:0,q?.hp===0);
       }
       if(own){
         if(fresh(p,'parry')){play.item();buzz(24)}
