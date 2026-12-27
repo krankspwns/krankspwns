@@ -33,8 +33,13 @@ export function radar(canvas,r,now,yaw){
     line({x:s.x-1.12,z:s.z},{x:s.x+1.12,z:s.z},.95,'#fff');
     line({x:s.x,z:s.z-1.12},{x:s.x,z:s.z+1.12},.95,'#fff');
   }
+  for(const gate of vaultMap.passages)dot(gate,1.15,'#5f2b97','#f3ccff');
+  const drop=r.world?.drop;
+  if(drop)dot(vaultMap.drops[drop.i],2.4+.25*Math.sin(now*.008),drop.contested?'#df4621':'#ffb915','#fffddd');
   const me=r.players.find(p=>p.id===r.meId);
   for(const p of r.players)if(!p.out&&!p.departed&&p!==me){
+    if(r.world?.wanted===p.id)dot(p,2.5,'#481522','#ffbd44');
+    if(r.team&&p.side===me.side&&p.hp===0)dot(p,2.4,'#bc3852','#fff');
     dot(p,1.35,r.team&&me.side===p.side?'#35e8c0':'#ff4f4a','#1b1035');if(p.crown)crown({x:p.x,z:p.z-2.6},.62);
   }
   const g=r.world?.guard;

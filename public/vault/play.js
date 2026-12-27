@@ -255,41 +255,56 @@ function hud(){
   const stats='<i class="'+(act===2?'late':'')+'">'+time+'</i>'+board;
   if($('stats').innerHTML!==stats)$('stats').innerHTML=stats;
   const aboard=!!p.aboard,ready=!(p.tossed>at-10000);
-  for(const id of ['radar','compass','stick','views','jump','slide','aim'])$(id).hidden=aboard;
+  for(const id of ['radar','compass','stick','views','jump','slide','block','aim'])$(id).hidden=aboard;
   if(aboard){
     $('hint').hidden=$('grab').hidden=false;$('grab').disabled=$('punch').disabled=!ready;
-    label('grab','coins','Gift');label('punch','banana','Banana');
+    $('grab').dataset.action='grab';label('grab','coins','Gift');label('punch','banana','Banana');
     setText('hint',ready?'Send coins to the runner in last place, or a banana to the leader':'Ready again in '+Math.ceil((10000-(at-p.tossed))/1000)+'s');
     return;
   }
-  const home=Math.hypot(p.x,p.z)<2,air=p.y>vaultMap.floor(p)+.05;
+  const home=Math.hypot(p.x,p.z)<2,air=p.y>vaultSimulation.levelAt(p)+.05;
+  const rescue=!vaultSimulation.down(p,at)&&vaultSimulation.patient(current,p,at)&&!(p.aided>at-5000);
+  const counter=p.counter>at,upper=!p.item&&air&&p.vy>1;
+  label('block','block',p.block>at-360?'Guard':'Block');
+  $('block').disabled=p.guarded>at-1350||!!p.crown;
+  $('block').classList.toggle('guarding',p.block>at-360);
+  const drop=w?.drop,nearDrop=drop&&vaultMap.distance(p,vaultMap.drops[drop.i])<2.1;
+  const nearGate=vaultMap.passages.some(a=>vaultMap.distance(p,a)<3.4);
   const shrine=vaultMap.shrines.findIndex(s=>vaultMap.distance(s,p)<1.44&&p.y>=.85);
   const loaded=vaultSimulation.haul(p)>0,ship=w&&act===2,berth=ship?vaultMap.docks[w.dock]:null;
   const target=ship?vaultMap.toward(p,berth):vaultMap.bankTarget(p);
   setText('goal',ship?'Airship':'Bank');
   $('compass').lastChild.style.transform='rotate('+(Math.atan2(target.z-p.z,target.x-p.x)-view.yaw)+'rad)';
   const lever=shrine>=0&&!p.item;
-  $('grab').hidden=!lever&&!p.item;
-  $('grab').disabled=lever?current.flare[shrine]>at-7500:p.item==='medkit'&&p.hp>=100||p.item==='hammer'&&air||p.used>at-450;
-  if(lever)label('grab','hand','Trap');
+  $('grab').hidden=!rescue&&!lever&&!p.item;
+  $('grab').dataset.action=rescue?'revive':'grab';
+  $('grab').disabled=rescue?false:lever?current.flare[shrine]>at-7500:p.item==='medkit'&&p.hp>=100&&!vaultSimulation.shareable(current,p)||p.item==='hammer'&&air||p.used>at-450;
+  if(rescue)label('grab','medkit','Revive');
+  else if(lever)label('grab','hand','Trap');
   else if(p.item)label('grab',p.item,{spear:'Throw',hammer:'Leap',bomb:'Throw',medkit:'Heal',rocket:'Launch',hook:'Grapple',bubble:'Shield',magnet:'Attract',banana:'Drop'}[p.item]||'Use',p.ammo>1?p.ammo:'');
   label('slide','slide','Slide');$('slide').disabled=p.lastSlide>at-1150||air;
-  label('jump',air&&!p.dashed?'dash':'jump',air&&!p.dashed?'Dash':'Jump');
+  label('jump',air&&p.double&&!p.dashed?'dash':'jump',air?!p.double?'Double':!p.dashed?'Dash':'Jump':'Jump');
   const armed=vaultSimulation.WEAPONS[p.item]&&!p.crown;
-  label('punch',p.crown?'throw':armed?p.item:'punch',p.crown?'Throw':armed?{spear:'Stab',hammer:'Swing'}[p.item]:'Punch');
-  $('punch').disabled=p.swing>at-vaultSimulation.cool(p);
-  $('punch').classList.toggle('ready',p.charge>at-3000&&at-p.charge>=450&&!p.crown);
+  label('punch',p.crown?'throw':armed?p.item:'punch',p.crown?'Throw':counter?'Counter':upper?'Uppercut':armed?{spear:'Stab',hammer:'Swing'}[p.item]:'Punch');
+  $('punch').disabled=!counter&&p.swing>at-vaultSimulation.cool(p);
+  $('punch').classList.toggle('ready',counter||p.charge>at-3000&&at-p.charge>=450&&!p.crown);
   const prize=vaultMap.jackpot(room.start,at),crown=current.loot.find(q=>q.garden===prize&&prize>=0),worn=current.players.find(q=>q.crown&&q!==p);
   const garden=vaultMap.gardenAt(p),trick=garden<0?-1:vaultMap.kind(current.tricks,garden);
   // Only what changes the next few seconds. Everything else lives in the rules.
   setText('hint',wait>0?(matchMedia('(hover:hover) and (pointer:fine)').matches&&!locked()?'Click to aim with the mouse · ':locked()?'Left click punches · Right click uses items · ':'Drag to look around · ')+wait:
     p.pour?'Banking…':
     p.stun>at?'':
+    rescue?'Tap Revive to help your teammate':
+    counter?'Parried! Tap Counter':
+    nearDrop?(at<drop.at+2500?'Supply drop incoming':drop.contested?'Contested · clear the circle':'Hold for 100 gold · '+Math.floor(drop.progress/20)+'%'):
+    p.wall?'Wall run · jump to break away':
+    nearGate&&!(p.warp>at-3000)?'Slide into the violet ring':
     docked?'Board the airship: +100 and everything banked':
     g?.mode==='wind'&&vaultMap.distance(g,p)<4?'Jump the slam!':
     g?.mode==='rest'&&vaultMap.distance(g,p)<4?'Smash it now!':
     vaultMap.onSpring(p)&&p.hp<100?(p.healing?'Healing · +30 HP/s':'Stay out of combat to heal'):
     p.hp<=30?p.item==='medkit'?'Low health! Tap Heal':'Low health! Find a green + on the radar':
+    w?.wanted===p.id?'60 gold bounty on you!':
     p.crown?'Bank the crown':
     vaultSimulation.haul(p)>=200?'Full sack! Bank now for ×1.5':
     vaultSimulation.haul(p)>=100?'Bank now for ×1.25, or push to 200':
@@ -397,6 +412,7 @@ function use(op){
   const button=$({charge:'punch',smash:'punch'}[op]||op);
   if(room?.phase!=='run'||innerHeight>=innerWidth||own().out&&!own().aboard||now()<room.start||button.hidden||button.disabled&&op!=='smash')return;
   if(actions.length>=16)return tell('Waiting for the connection…');
+  if(op==='grab'&&button.dataset.action==='revive')op='revive';
   input.op=op;input.seq=++seq;
   actions.push({op,seq,at:now(),face:heading()});
   if(op==='jump')effects.play.jump();if(op==='slide')effects.play.slide();
@@ -413,15 +429,15 @@ $('behind').innerHTML=icon('back');
 $('behind').onpointerdown=e=>{e.preventDefault();$('behind').setPointerCapture(e.pointerId);view.back=true};
 $('behind').onpointerup=$('behind').onpointercancel=$('behind').onlostpointercapture=()=>view.back=false;
 $('behind').oncontextmenu=e=>e.preventDefault();
-for(const id of ['punch','jump','grab','slide'])aimable($(id));
-for(const op of ['jump','grab','slide']){
+for(const id of ['punch','jump','grab','slide','block'])aimable($(id));
+for(const op of ['jump','grab','slide','block']){
   // A secondary touch often never generates a click while the stick is held.
   $(op).onpointerdown=e=>{if(e.button===0){e.preventDefault();use(op)}};
   $(op).onclick=e=>{if(e.detail===0)use(op)}; // keyboard and assistive activation
 }
 function keyboard(e){
   if(room?.phase!=='run'||innerHeight>=innerWidth||document.querySelector('dialog[open]'))return;
-  const key=e.key.toLowerCase(),op={' ':'jump',e:'grab',shift:'slide',c:'slide'}[key];
+  const key=e.key.toLowerCase(),op={' ':'jump',e:'grab',b:'block',shift:'slide',c:'slide'}[key];
   if(key==='f'){e.preventDefault();if(!e.repeat)e.type==='keydown'?pull():release();return}
   if(key==='q'){view.back=e.type==='keydown';return}
   if(key==='v'&&e.type==='keydown'&&!e.repeat&&!own().out){$('cameraMode').click();return}

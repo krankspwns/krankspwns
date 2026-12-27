@@ -40,6 +40,8 @@ test('Vault Rush landscape gate, shared team lobby and 3D run', async({page,requ
   await page.locator('#punch').click();
   await expect.poll(async()=>(await post({...seat,action:'state'})).players[0].swing).toBeTruthy();
   await shot('bridge');
+  await page.locator('#block').click();
+  await expect.poll(async()=>(await post({...seat,action:'state'})).players[0].guarded).toBeTruthy();
   expect(errors).toEqual([]);
 });
 

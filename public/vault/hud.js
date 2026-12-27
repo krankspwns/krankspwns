@@ -7,6 +7,7 @@ const $=id=>document.getElementById(id);
 export const ITEM={bubble:'Bubble shield',banana:'Banana',magnet:'Magnet',hook:'Grappling hook',medkit:'Medkit',rocket:'Rocket boost',spear:'Spear',hammer:'War hammer',bomb:'Bombs'};
 const line='fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"';
 export const icon=name=>'<svg viewBox="0 0 24 24" aria-hidden="true" '+line+'>'+({
+  block:'<path d="M12 2 3 6v5q0 7 9 11 9-4 9-11V6Z"/><path d="m7.5 11 3 3 6-6"/>',
   jump:'<path d="M12 19V6M6 11l6-6 6 6"/>',dash:'<path d="M5 6l6 6-6 6M12 6l6 6-6 6"/>',
   slide:'<circle cx="8" cy="6" r="2"/><path d="M9.500 10l4 3.500 6 .500M9.500 10l-3 5 7 3M3 20h17"/>',
   spear:'<path d="M4 20 15 9M13 7l7-3-3 7-3-1zM6 21l-3-3"/>',hammer:'<path d="M5 21 14 9M10 5l9 6 2-3-9-6z"/>',
@@ -60,6 +61,9 @@ export function hud(settings){
       if(stamp<=old)return false;
       seen.set(id,stamp);return now-stamp<limit;
     };
+    if(fresh({id:me.id,dropAt:r.world?.drop?.at},'dropAt',1800)&&!me.out){
+      play.horn();announce('Supply drop','Hold the gold circle for 100 gold','gold');
+    }
     let threat=null;
     for(const p of r.players){
       if(p.departed)continue;
@@ -71,6 +75,18 @@ export function hud(settings){
       if(own&&fresh(p,'landed')){
         play.hit(undefined,p.heavy===p.swing||p.item==='hammer');buzz(p.heavy===p.swing?[35,20,35]:22);
         const q=r.players.find(q=>q.id===p.struck);pop(q&&q.hit>now-400?q.taken:0,q?.hp===0);
+      }
+      if(own){
+        if(fresh(p,'parry')){play.item();buzz(24)}
+        if(fresh(p,'repelled'))tell('Blocked!');
+        if(fresh(p,'finish'))tell('3-hit finisher!');
+        if(fresh(p,'warp')){play.dash();tell('Secret passage')}
+        if(fresh(p,'cache')){play.crown();tell('+100 gold · speed boost')}
+        if(fresh(p,'bounty')){play.crown();tell('Bounty · +60 gold')}
+        if(fresh(p,'smashed'))tell('Crate smashed · +15 gold');
+        if(fresh(p,'revived')){play.heal();tell('A teammate revived you')}
+        if(fresh(p,'aided'))tell('Teammate revived');
+        if(fresh(p,'shared'))tell('Team heal');
       }
       if(own&&fresh(p,'opened'))play.crown();
       if(own&&(fresh(p,'healed')||fresh(p,'healing')))play.heal();
@@ -92,9 +108,9 @@ export function hud(settings){
       if(fresh(p,'dash'))play.dash(at);
       if(own){
         if(fresh(p,'koed',900)){play.crown();const foe=r.players.filter(q=>q.by===p.id&&q.ko>0).sort((a,b)=>b.ko-a.ko)[0];announce('Knockout!',foe?.lost?foe.name+' dropped '+foe.lost+' gold':'','gold')}
-        if(fresh(p,'up',700))tell('Back up! Safe for a moment.');
+        if(fresh(p,'up',700)&&p.revived!==p.up)tell('Back up! Safe for a moment.');
         if(fresh(p,'banked',900)){play.bank();buzz([20,30,20]);$('gain').textContent='+'+p.gain;$('gain').classList.remove('in');void $('gain').offsetWidth;$('gain').classList.add('in')}
-        if(fresh(p,'got',800)&&p.item){play.item();tell(ITEM[p.item]+' · '+({spear:'Stab from range, or throw it',hammer:'Hits everyone in front of you',bomb:'Aim and throw',hook:'Aim and grapple',medkit:'Tap Heal when you are hurt',rocket:'Launch where you look'}[p.item]||'Tap Use'))}
+        if(fresh(p,'got',800)&&p.item&&p.got!==p.smashed){play.item();tell(ITEM[p.item]+' · '+({spear:'Stab from range, or throw it',hammer:'Hits everyone in front of you',bomb:'Aim and throw',hook:'Aim and grapple',medkit:'Tap Heal when you are hurt',rocket:'Launch where you look'}[p.item]||'Tap Use'))}
         if(fresh(p,'popped',800))tell('Bubble blocked it!');
         if(fresh(p,'aboard',1500)){play.horn();announce('You made it out','+'+p.gain+' gold · Now help or heckle','gold')}
         const boost=p.boost||0;if(boost>(seen.get('boost')||0)+400){seen.set('boost',boost);if(boost>now)play.boost()}

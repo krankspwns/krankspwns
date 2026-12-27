@@ -156,3 +156,6 @@ article>.primary:last-child{position:sticky;bottom:0;z-index:2;flex:none}
 #app.mouse #punch::after{content:"Click"!important}#app.mouse #grab::after{content:"Right click"!important;white-space:nowrap}
 #health.healing{box-shadow:0 0 14px #35ffbcaa;border-color:#acfce8}
 #health.healing i{background:linear-gradient(#8dffdb,#00a079)}
+
+#moves #block{--x:1.58;--y:.48;color:#cdfaff;background:linear-gradient(155deg,#276a87,#132640 75%);border:1px solid #72d2ed;box-shadow:inset 0 2px 3px #b2eeff55,0 3px 7px #04172866}
+#moves #block.guarding,#moves #grab[data-action=revive]{opacity:1;color:white;background:linear-gradient(#31c0ae,#076567);box-shadow:0 0 12px #6bffdc}

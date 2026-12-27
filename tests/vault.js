@@ -8,6 +8,72 @@ function room(n,team=false){
   change(r,r.players[0],{action:'start',team},10000);
   return r;
 }
+// Exercise the same commands used by the live socket and HTTP fallback.
+{
+  const parse=require('../lib/vault-input');
+  const {drops,crates,ferry,passages}=require('../public/vault/map');
+  const cmd=(g,p,op,face=p.angle,x=0,z=0)=>parse({seq:(p.seq||0)+1,op,face,x,z},g.tick);
+  const go=(g,ms,input={})=>advance(g,input,g.tick+ms);
+  for(const forward of [true,false]){
+    const g=room(2),[p,q]=g.players;
+    Object.assign(p,{x:4,z:0});Object.assign(q,{x:5.4,z:0});
+    go(g,100,{0:cmd(g,p,'punch',Math.PI/2),1:cmd(g,q,'block',forward?-Math.PI/2:Math.PI/2)});
+    assert.equal(q.hp,forward?100:91);
+    if(forward){
+      assert.ok(q.counter>g.tick);
+      go(g,100,{1:cmd(g,q,'punch')});assert.equal(p.hp,70);
+      assert.equal(q.counter,0);
+    }
+  }
+  {
+    const g=room(2),[p,q]=g.players;
+    Object.assign(p,{x:4,z:0});Object.assign(q,{x:5.4,z:0});
+    go(g,40,{0:cmd(g,p,'jump')});
+    go(g,100,{0:cmd(g,p,'punch',Math.PI/2)});
+    assert.equal(q.hp,83);assert.ok(q.vy>6);
+    go(g,40,{0:cmd(g,p,'jump')});assert.ok(p.double&&p.vy>6);
+    go(g,40,{0:cmd(g,p,'jump')});assert.ok(p.dashed);
+  }
+  {
+    const g=room(1),[p]=g.players;
+    Object.assign(p,{x:18.75,y:1,z:0,vy:0});
+    go(g,100,{0:cmd(g,p,'',0,0,1)});assert.ok(p.wall&&p.dz>7);
+    Object.assign(p,{...passages[0],y:0,dx:0,dz:0,vy:0});
+    go(g,40,{0:cmd(g,p,'slide',Math.PI/2)});assert.ok(p.warp&&p.x< -15);
+    Object.assign(p,ferry(0,g.tick-g.start));go(g,20);assert.equal(p.riding,0);
+    const before=p.x;go(g,300);assert.ok(p.x>before+.6&&p.y===.28);
+  }
+  {
+    const g=room(1),[p]=g.players;
+    Object.assign(p,{...crates[4],x:crates[4].x-1.5});
+    go(g,120,{0:cmd(g,p,'punch',Math.PI/2)});
+    assert.ok(g.world.crates[4].broken&&p.item);assert.equal(p.bag,15);
+    go(g,600);go(g,100,{0:cmd(g,p,'punch',Math.PI/2)});assert.equal(p.bag,15);
+  }
+  {
+    const g=room(4,true),[p,foe,q,other]=g.players;
+    for(const a of [p,foe,q,other])Object.assign(a,{x:5,z:0});
+    Object.assign(q,{hp:0,ko:g.tick,stun:g.tick+2000});
+    Object.assign(p,{item:'medkit',ammo:1});
+    go(g,20,{1:cmd(g,foe,'revive')});assert.equal(q.hp,0);
+    go(g,20,{0:cmd(g,p,'revive')});assert.ok(q.revived&&q.hp===100);assert.equal(p.item,'medkit');
+    q.hp=foe.hp=50;q.hit=foe.hit=g.tick;
+    go(g,20,{0:cmd(g,p,'grab')});assert.equal(q.hp,85);assert.equal(foe.hp,50);
+  }
+  {
+    const g=room(2),[p,q]=g.players;
+    q.bag=60;go(g,50000);assert.equal(g.world.wanted,q.id);
+    const d=g.world.drop,at=drops[d.i];
+    Object.assign(p,at);Object.assign(q,at);
+    for(let i=0;i<4;i++)go(g,1000);
+    assert.ok(d.contested);assert.equal(d.progress,0);
+    q.x+=5;go(g,1000);assert.equal(d.progress,1000);
+    go(g,1000);assert.ok(p.cache&&!g.world.drop);assert.equal(p.bag,100);
+    Object.assign(q,{x:p.x+1.3,hp:5});
+    go(g,100,{0:cmd(g,p,'punch',Math.PI/2)});
+    assert.equal(p.bag,160);assert.ok(!g.world.wanted&&p.bounty);
+  }
+}
 // Replay the aim at release even when the camera has already turned.
 {
   const g=room(2),[p,q]=g.players,at=g.tick;
