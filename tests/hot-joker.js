@@ -110,6 +110,7 @@ function rulesTests() {
       assert.equal(view.sets.reduce((n, s) => n + s.cards.length, 0) + Object.values(view.counts).reduce((a, b) => a + b, 0), 53);
       assert.ok(view.sets.every((s) => s.cards.length === 2 && s.cards.every((c) => c.slice(1) === s.rank)), 'every set is a pair of one rank');
       const jokerHolders = [];
+      const dealt = view.sets.length;
       while (view.phase === 'playing') {
         assert.ok(++steps < 3000, 'game did not finish');
         const taker = by[view.taker], v = await ownerView(taker);
@@ -153,7 +154,8 @@ function rulesTests() {
       assert.equal(view.phase, 'finished');
       const final = await raw(host.code);
       assert.equal(final.sets.length, 26, 'all twenty-six pairs were laid down, so the game never ends early');
-      assert.ok(view.turn >= 8, 'the game ran for many turns');
+      // A take lays down at most one pair. A lucky deal can leave only a few pairs to find.
+      assert.ok(steps >= 26 - dealt, 'every later pair took a turn');
       assert.ok(final.sets.every((s) => !final.hands[view.loser].some((c) => s.cards.includes(c))), 'laid-down cards leave the hand');
       assert.ok(final.sets.every((s) => view.sets.some((v) => v.id === s.id && v.rank === s.rank)), 'everyone can see who laid down which sets');
       assert.equal(view.loser, final.loser);
