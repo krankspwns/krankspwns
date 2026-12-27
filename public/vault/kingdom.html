@@ -11,8 +11,10 @@ nav{position:fixed;bottom:max(9px,env(safe-area-inset-bottom));left:max(8px,env(
 button,a{font:normal clamp(13px,1.65vw,18px) Lilita,system-ui;color:white;background:#181533e8;border:1px solid #ffefb385;border-radius:11px;padding:8px 1.1vw;cursor:pointer;text-decoration:none;box-shadow:0 2px 5px #170f2840}
 button[aria-pressed=true]{background:linear-gradient(#ffe992,#f6b844);color:#401909}
 a{color:#ffe58e}
+#compare{position:fixed;top:max(10px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right))}
 </style>
 <script src="./map.js"></script><script src="./simulation.js"></script><script type="module" src="./kingdom-view.js"></script>
 </head><body><canvas aria-label="Skybound Kingdom 3D map. Drag horizontally to orbit."></canvas>
 <p>Loading Skybound Kingdom…</p>
+<button id="compare" hidden>Show before</button>
 <nav aria-label="Camera"><button>Overview</button><button>Vault</button><button>Bridge</button><button>Forge</button><button>Frost</button><button>Ruins</button><button>Astral</button><a href="/vault.html">Play →</a></nav></body></html>

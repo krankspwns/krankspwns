@@ -174,7 +174,7 @@ export function citadel(b,k){
 // Local origin at each garden's outer edge. No solid landmarks on the
 // approach or on the six rotating treasure positions.
 export function landmark(b,k,kind,base){
-  const {box,add,disc,hoop,arch}=tools(b,k,base.x+7.9,base.z+7.9,-3*pi/4);
+  const {box,add}=tools(b,k,base.x+7.9,base.z+7.9,-3*pi/4);
   const dark=0x422b4a;
   // Dress the back of each terrace as well as the side facing the bank.
   // These hang beyond the boundary, leaving all pickup lanes open.
@@ -222,6 +222,11 @@ export function landmark(b,k,kind,base){
     }
     if(kind===1||kind===2)add(jewel,kind===2?0x68dbff:0xa84bff,x,1.02,z,.52,1.45,.52,i*.38);
   }
+}
+
+export function basicLandmark(b,k,kind,base){
+  const {box,add,disc,hoop,arch}=tools(b,k,base.x+7.9,base.z+7.9,-3*pi/4);
+  const dark=0x422b4a;
   if(kind===3){
     // A gilded mallet hung above the smithy's anvil.
     for(let j=-5;j<=5;j++){

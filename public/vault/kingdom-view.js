@@ -3,7 +3,7 @@ import {scenery} from './scenery.js';
 import {props} from './props.js';
 import {guardian} from './guardian.js';
 
-const canvas=document.querySelector('canvas'),buttons=[...document.querySelectorAll('button')];
+const canvas=document.querySelector('canvas'),buttons=[...document.querySelectorAll('nav button')];
 async function start(){
   const renderer=new T.WebGLRenderer({canvas,antialias:true});
   renderer.toneMapping=T.ACESFilmicToneMapping;
@@ -12,7 +12,7 @@ async function start(){
   renderer.shadowMap.type=T.PCFShadowMap;
   renderer.shadowMap.autoUpdate=false;
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(42,1,.32,340);
-  const kit=scenery(scene,renderer,false,true),make=props(scene,kit,true);
+  const kit=scenery(scene,renderer,false,true,true),make=props(scene,kit,true);
   const bosses=['golden','obsidian'].map(kind=>guardian(scene,make,kind,true));
   kit.setTier(2);
   scene.fog.density=.0019;
@@ -47,7 +47,17 @@ async function start(){
   canvas.onpointermove=e=>{
     if(canvas.hasPointerCapture(e.pointerId)){turn+=(drag-e.clientX)*.007;drag=e.clientX;dirty=true}
   };
-  window.addEventListener('resize',resize);resize();choose(0);
+  window.addEventListener('resize',resize);resize();
+  choose(Math.max(0,buttons.findIndex(b=>b.textContent.toLowerCase()===location.hash.slice(1).toLowerCase())));
+  const compare=document.querySelector('#compare');
+  let upgraded=true;
+  compare.onclick=()=>{
+    upgraded=!upgraded;
+    kit.landmarks.show(upgraded);
+    compare.textContent=upgraded?'Show before':'Show after';
+    dirty=true;
+  };
+  kit.landmarks.ready.then(ok=>{compare.hidden=!ok;dirty=true});
   T.DefaultLoadingManager.onLoad=()=>{dirty=true};
   await Promise.all(bosses.map(o=>o.ready));
   const still=matchMedia('(prefers-reduced-motion:reduce)').matches;

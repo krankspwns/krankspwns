@@ -1,4 +1,5 @@
-import {treasury,citadel,landmark} from './kingdom.js';
+import {installLandmarks} from './kingdom-models.js';
+import {treasury,citadel,landmark,basicLandmark} from './kingdom.js';
 // The floating city. Everything that never changes during a match is merged by
 // material and platform, so a detailed world stays cheap to draw on a phone.
 import * as T from '/vendor/three-0.170.0.module.min.js';
@@ -13,7 +14,7 @@ export const palettes=[
 ];
 function random(seed){return ()=>{seed=seed*16807%2147483647;return seed/2147483647}}
 
-export function scenery(scene,renderer,limited,phone){
+export function scenery(scene,renderer,limited,phone,compare=false){
   const uniforms={eye:{value:V(0,0,0)},sight:{value:V(0,0,0)},time:{value:0},mood:{value:0}};
   const images=new T.TextureLoader(),aniso=Math.min(limited?2:8,renderer.capabilities.getMaxAnisotropy());
   function texture(name,color=true){
@@ -268,7 +269,13 @@ export function scenery(scene,renderer,limited,phone){
   const world=new T.Group();scene.add(world);
 
   const kit={annulus,drum,cliff,post};
-  const court=baker(world),vault=baker(world);
+  const proxies=[];
+  function proxy(parent){
+    const group=new T.Group();
+    parent.add(group);proxies.push(group);
+    return baker(group);
+  }
+  const court=baker(world),vault=proxy(world);
   citadel(court,kit);court.done();
   treasury(vault,kit);vault.done();
   // Four gate islands with their shrine, arch and a mossy approach.
@@ -333,6 +340,8 @@ export function scenery(scene,renderer,limited,phone){
     b.add('rock',cliff(8.6,14,kind+41,32,7),0xd5bfb5,x+8.6,-.12,z+8.6,1,1,1,0,0,0,depthShade(14));
     b.add('grass',annulus(0,8.6,40),pal.ground,x+8.6,-.08,z+8.6);
     landmark(b,kit,kind,base);
+    const basic=proxy(g);
+    basicLandmark(basic,kit,kind,base);basic.done();
     if(kind!==2)for(const side of [-1,1])tree(b,list,x+8+side*3,z+8-side*3,kind===3?4:5,kind*70+side+5);
     canopies(g,list,pal.leaf);
     if(kind===1)for(const a of [Math.PI/4-1.5,Math.PI/4+1.5]){
@@ -582,9 +591,11 @@ export function scenery(scene,renderer,limited,phone){
   const dealt=[-1,-1,-1,-1];
 
   const kinds=new Array(4).fill(0).map((_,i)=>i);
-  return {setTier,register,sun,sunDir,uniforms,M,surface,metal,texture,dissolve,boulders,bevel,sky,
+  const landmarks=installLandmarks(world,groups,base,proxies,renderer,limited,compare);
+  return {landmarks,setTier,register,sun,sunDir,uniforms,M,surface,metal,texture,dissolve,boulders,bevel,sky,
     // left is the time to go; tricks deals the garden looks.
     update({t,dt,eye,aim,focus,left,tricks,run}){
+      landmarks.update(t);
       uniforms.time.value=t;uniforms.eye.value.copy(eye);uniforms.sight.value.copy(aim).sub(eye);
       for(const m of lawns){m.uniforms.uTime.value=t;m.uniforms.uEye.value.copy(focus)}
       const goal=!run?0:left>vaultMap.WAKE?0:left>vaultMap.RUN?1:2;
