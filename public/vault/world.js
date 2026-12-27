@@ -2,6 +2,7 @@ import * as T from '/vendor/three-0.170.0.module.min.js';
 import {character,standAt} from '/avatars3d/studio.js';
 import {resolution,limited} from '/last-train-resolution.js';
 import {scenery} from './scenery.js';
+import {equipment,stash,frameStats} from './reuse.js';
 import {props} from './props.js';
 
 const {gardens,jackpot,shrines,point,floor,trap,ring,crates,TRICKS}=vaultMap;
@@ -185,6 +186,28 @@ export function world(canvas,layer,read,feel){
         #include <colorspace_fragment>
       }`
   });
+  // Only the parsed avatar travels between seats. Labels, movement history,
+  // player IDs and combat state always belong to the current seat.
+  function disposeModel(model){
+    model.scene.traverse(m=>{
+      m.geometry?.dispose();m.material?.map?.dispose();
+      m.material?.emissiveMap?.dispose();m.material?.dispose();
+    });
+  }
+  const avatars=stash(limited?2:4,disposeModel);
+  function retire(id,a){
+    hold(a.gear,'');
+    if(a.model){
+      for(const j of a.joints)if(j)j.joint.quaternion.copy(j.rest);
+      a.mixer.stopAllAction();
+      a.model.scene.removeFromParent();
+      avatars.put(a.key,a.model);
+    }
+    scene.remove(a.root,a.rope);
+    a.ring.geometry.dispose();a.ring.material.dispose();
+    if(a.pull){scene.remove(a.pull);a.pull.geometry.dispose()}
+    a.label.remove();actors.delete(id);
+  }
   function actor(p){
     const root=new T.Group(),rig=new T.Group();root.add(rig);scene.add(root);
     mesh(shadowGeo,shadow,0,.05,0,1,1,1,root).rotation.x=-Math.PI/2;
@@ -197,8 +220,14 @@ export function world(canvas,layer,read,feel){
     const gear=new T.Group();gear.position.set(.42,.72,.22);rig.add(gear);
     const a={gear,root,rig,ring,label,bag,hat,bubble,pillar,rope,pos:new T.Vector3(),face:0};
     actors.set(p.id,a);
-    character(p.av,p.acc).catch(()=>character('fox')).then(model=>{
-      if(!root.parent)return;
+    a.key=p.av+'/'+(p.acc||'');
+    const cached=avatars.take(a.key);
+    const ready=cached?Promise.resolve(cached):character(p.av,p.acc).catch(()=>{
+      a.key='fox/';return character('fox');
+    });
+    ready.then(model=>{
+      if(!root.parent){avatars.put(a.key,model);return}
+      a.model=model;
       standAt(model,1.85);
       rig.add(model.scene);a.mixer=model.mixer;
       a.palm=model.scene.getObjectByName('HandSocket_R');
@@ -207,7 +236,7 @@ export function world(canvas,layer,read,feel){
         return joint&&{joint,rest:joint.quaternion.clone()};
       });
       model.scene.traverse(m=>{if(m.isMesh)m.castShadow=!limited});
-      for(const clip of model.animations)if(['Idle','Walk','Celebrate'].includes(clip.name))a[clip.name]=model.mixer.clipAction(clip).play();
+      for(const clip of model.animations)if(['Idle','Walk','Celebrate'].includes(clip.name))a[clip.name]=model.mixer.clipAction(clip).reset().setEffectiveWeight(1).play();
       label.dataset.loaded='yes';
     }).catch(()=>{label.textContent='Model unavailable'});
     return a;
@@ -234,16 +263,15 @@ export function world(canvas,layer,read,feel){
     m.visible=false;return m;
   });
   // Carried items are built when first seen and shown in the holder's hand.
-  const templates=new Map();
+  const gearPool=equipment(make.gear,limited?10:24);
+  const handSize={hammer:.67,spear:.8,bomb:.62,medkit:.66,bubble:.7,hook:.72,rocket:.75,magnet:.8};
   function hold(parent,kind,scale=1){
     if(parent.userData.kind===kind)return;
     parent.userData.kind=kind;
-    if(parent.userData.gear)parent.remove(parent.userData.gear);
-    if(kind&&!templates.has(kind))templates.set(kind,make.gear(kind));
-    const o=kind?templates.get(kind)?.clone():null;
-    if(o){o.scale.setScalar(scale);parent.add(o);if(parent===right)o.traverse(m=>{m.castShadow=false;m.frustumCulled=false})}
+    if(parent.userData.gear)gearPool.release(parent.userData.gear);
+    const o=kind?gearPool.acquire(kind,parent===right):null;
+    if(o){o.scale.setScalar(scale);parent.add(o)}
     parent.userData.gear=o;
-    if(o)o.parts=o.children.filter(c=>c.name==='hinge');
     if(o&&parent.parent!==scene)gripGear(parent,kind,parent===right);
     parent.userData.drawn=performance.now();
   }
@@ -307,18 +335,29 @@ export function world(canvas,layer,read,feel){
   const aim=new T.Vector3(),eye=new T.Vector3(),v=new T.Vector3(),focus=new T.Vector3(),q=new T.Vector3();
   const colors=[0x44ffd7,0xff826c,0xffd44c,0x63ccff];
   let crouch=0,graphics,last=0,phase,frame=0,bob=0,land=0,wasUp=0,roll=0,shake=0,look=0,gait=0,fovNow=72;
-  const sparks=[];
-  for(let i=0;i<(limited?36:72);i++){
-    const m=mesh(diamond,light,0,0,0,.1,.15,.1);
-    m.visible=false;sparks.push(m);
+  const stats=frameStats(),seen=new Set(),sparks=[];
+  let reduceEffects=false;
+  const warm=['bomb','spear','medkit','hammer'];
+  // Compact active sparks into one draw, regardless of how many bursts overlap.
+  const particles=new T.InstancedMesh(diamond,glow(0xffffff),limited?36:72);
+  particles.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  particles.setColorAt(0,light.color);
+  particles.instanceColor.setUsage(T.DynamicDrawUsage);
+  particles.frustumCulled=false;
+  for(let i=0;i<particles.count;i++){
+    const m=new T.Object3D();
+    m.visible=false;m.scale.set(.07,.11,.07);sparks.push(m);
   }
+  particles.count=0;scene.add(particles);
   let nextSpark=0;
   function burst(pos,time,material,count=9,power=1){
+    if(reduceEffects)count=Math.ceil(count/2);
     for(let i=0;i<count;i++){
       const m=sparks[nextSpark++%sparks.length],a=i*Math.PI*2/count+Math.random();
-      m.visible=true;m.material=material;
-      m.position.copy(pos);m.position.y+=.8;m.scale.set(.07,.11,.07);
-      m.userData={time,x:Math.cos(a)*2*power,z:Math.sin(a)*2*power,vy:(1+Math.random()*3)*power};
+      m.visible=true;m.userData.color=material.color;
+      m.position.copy(pos);m.position.y+=.8;
+      const state=m.userData;state.time=time;state.x=Math.cos(a)*2*power;
+      state.z=Math.sin(a)*2*power;state.vy=(1+Math.random()*3)*power;
     }
   }
   function carry(o,amount){
@@ -333,6 +372,11 @@ export function world(canvas,layer,read,feel){
     const {room:r,now,preview,view}=read();
     const run=r?.phase==='run', people=r?.players||[preview],left=run?r.end-now:vaultMap.LENGTH;
     const w=canvas.clientWidth,h=canvas.clientHeight,dt=Math.min(.06,(ms-last)/1000),t=ms/1000;last=ms;
+    if(stats.sample(ms)){
+      canvas.dataset.frameP50=stats.p50.toFixed(1);
+      canvas.dataset.frameP95=stats.p95.toFixed(1);
+    }
+    reduceEffects=view.graphics==='low'||(view.graphics!=='high'&&stats.slow);
     level.frame(ms,view.graphics!=='high');
     if(view.graphics!==graphics){graphics=view.graphics;if(graphics==='high')level.set(limited?0:2);else if(graphics==='low')level.set(0)}
     // Let the detail level settle before giving up sharpness.
@@ -349,12 +393,13 @@ export function world(canvas,layer,read,feel){
     const player=run&&people.find(p=>p.id===r.meId);
     const playing=run&&!player.out,first=playing&&!view.chase,out=playing&&down(player,now);
     camera.aspect=w/h;
-    const seen=new Set();
+    seen.clear();
+    for(const p of people)if(!p.departed)seen.add(p.id);
+    for(const [id,a] of actors)if(!seen.has(id))retire(id,a);
     for(const [i,p] of people.entries()){
       if(p.departed)continue;
       const own=p.id===r?.meId;
       const a=actors.get(p.id)||actor(p);
-      seen.add(p.id);
       const {root,rig,label,ring}=a;
       const color=run&&p.boost>now?0xfff4a9:run&&r.team?colors[p.side]:own?ice:0xffcc69;
       ring.material.color.setHex(color);
@@ -479,7 +524,6 @@ export function world(canvas,layer,read,feel){
         if(hammer)a.gear.rotation.z=(a.gear.position.x<0?1:-1)*.94*(1-grip);
       }
     }
-    for(const [id,a] of actors)if(!seen.has(id)){scene.remove(a.root,a.rope);if(a.pull){scene.remove(a.pull);a.pull.geometry.dispose()}a.label.remove();actors.delete(id)}
     const mine=actors.get(r?.meId);
     hands.visible=false;
     // Shake and tilt are strong only with full effects on.
@@ -512,7 +556,7 @@ export function world(canvas,layer,read,feel){
         hands.visible=!view.back&&!out;
         const kind=inHand(player,now),weapon=WEAPONS[kind],heavy=!!player.swing&&player.heavy===player.swing;
         if(kind!==heldKind){heldKind=kind;draw0.kick(-4.2)}
-        hold(right,kind,{hammer:.67,spear:.8,bomb:.62,medkit:.66,bubble:.7,hook:.72,rocket:.75,magnet:.8}[kind]||1);
+        hold(right,kind,handSize[kind]||1);
         const sw=player.swing?strikeCurve(now-player.swing,heavy):0;
         const lefty=player.hand===-1;
         const wind=player.charge>now-3000?smooth(0,450,now-player.charge):0;
@@ -763,26 +807,37 @@ export function world(canvas,layer,read,feel){
     kit.jumpPads(run?r.world?.pads:null,people,now);
     const windy=run?r.tricks?.indexOf(1):-1,gust=windy>=0?vaultMap.wind(left):null;
     streaks.forEach((m,i)=>{
-      m.visible=!!gust;if(!gust)return;
+      m.visible=!!gust&&(!reduceEffects||i%2===0);if(!m.visible)return;
       const l=Math.hypot(gust.x,gust.z)||1,ux=gust.x/l,uz=gust.z/l,s=((t*9+i*3.1)%15)-7.5,w0=((i*37%22)/22-.5)*12;
       const gx=gardens[windy].x+ux*s-uz*w0,gz=gardens[windy].z+uz*s+ux*w0;
       m.position.set(gx,.4+(i%6)*.38,gz);m.rotation.y=-Math.atan2(uz,ux);m.scale.x=1.1+.5*l;m.material.opacity=.5*Math.min(1,l/1.4)*(1-Math.abs(s)/7.5);
     });
+    let sparkCount=0;
     for(const m of sparks)if(m.visible){
       const a=m.userData;
       m.position.x+=a.x*dt;m.position.z+=a.z*dt;m.position.y+=a.vy*dt;
       a.vy-=13*dt;m.rotation.z+=dt*9;
-      if(t-a.time>.6)m.visible=false;
+      if(t-a.time>.6){m.visible=false;continue}
+      m.updateMatrix();
+      particles.setMatrixAt(sparkCount,m.matrix);
+      particles.setColorAt(sparkCount++,a.color);
     }
+    particles.visible=sparkCount>0;
+    particles.count=sparkCount;
+    if(sparkCount)particles.instanceMatrix.needsUpdate=particles.instanceColor.needsUpdate=true;
     phase=r?.phase;
     // Half-rate shadows are indistinguishable at this scale. On phones the
     // scenery's shadows are kept and only redrawn after a few steps.
     if(kit.sun.castShadow){
       if(level.tier===2?frame%2===0:shadowAt.distanceToSquared(focus)>12||frame%240===0){renderer.shadowMap.needsUpdate=true;shadowAt.copy(focus);kit.follow(focus)}
     }
+    // Spread CPU preparation over lobby frames. Never build extra models in combat.
+    if(!run&&warm.length&&performance.now()-ms<12)gearPool.warm(warm.pop());
     frame++;
     renderer.render(scene,camera);
-    canvas.dataset.calls=renderer.info.render.calls;canvas.dataset.triangles=renderer.info.render.triangles;
+    if(frame===1||frame%15===0){
+      canvas.dataset.calls=renderer.info.render.calls;canvas.dataset.triangles=renderer.info.render.triangles;
+    }
   }
   // Prepare every material and texture now, not when it first comes into view.
   scene.traverse(o=>{for(const key of ['map','normalMap'])if(o.material?.[key]?.image)renderer.initTexture(o.material[key])});

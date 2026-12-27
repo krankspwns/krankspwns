@@ -514,3 +514,41 @@ test('a slow signed check wakes the sleeping server before the request times out
   release();
   await expect(page.locator('#start')).toBeEnabled();
 });
+
+test('gear reuse isolates simultaneous players, resets throws and bounds idle models',async({page})=>{
+  await page.route('**/pool-check',route=>route.fulfill({contentType:'text/html',body:'<!doctype html>'}));
+  await page.goto('/pool-check');
+  const result=await page.evaluate(async()=>{
+    const {equipment,stash,frameStats}=await import('/vault/reuse.js');
+    const {Group}=await import('/vendor/three-0.170.0.module.min.js');
+    let built=0;
+    const gear=equipment(()=>{
+      built++;
+      const item=new Group(),hinge=new Group();
+      hinge.name='hinge';item.add(hinge);return item;
+    },4);
+    gear.warm('spear');
+    const a=gear.acquire('spear'),b=gear.acquire('spear');
+    const holder=new Group();
+    holder.add(a,b);
+    a.scale.set(7.4,7.4,3);a.position.z=4;a.rotation.z=2;
+    gear.release(a);
+    const hand=gear.acquire('spear',true),again=gear.acquire('spear');
+    const evicted=[],models=stash(2,m=>evicted.push(m));
+    models.put('fox',1);models.put('fox',2);models.put('fox/hat',3);
+    const stats=frameStats();
+    let now=1000;
+    stats.sample(now);
+    for(let i=0;i<60;i++)stats.sample(now+=i<56?16:42);
+    const slow=[stats.p50,stats.p95,stats.slow];
+    for(let i=0;i<60;i++)stats.sample(now+=16);
+    return {
+      built,reused:again===a,isolated:a!==b&&b.parent===holder&&a.parts[0]!==b.parts[0],
+      reset:[a.position.z,a.rotation.z,a.scale.x,a.parent===null],
+      flags:[hand.frustumCulled,a.frustumCulled],evicted,
+      models:[models.take('fox'),models.take('fox/hat')],slow,recovered:!stats.slow
+    };
+  });
+  expect(result).toEqual({built:1,reused:true,isolated:true,reset:[0,0,1,true],
+    flags:[false,true],evicted:[1],models:[2,3],slow:[16,42,true],recovered:true});
+});
