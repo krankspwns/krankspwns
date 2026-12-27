@@ -40,7 +40,7 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 12592,
+      "triangles": 13012,
       "nodes": 21,
       "materials": 4,
       "textures": 4,
@@ -50,7 +50,7 @@
         "Jump",
         "Celebrate"
       ],
-      "bytes": 509264
+      "bytes": 463644
     },
     {
       "id": "fox",
@@ -98,7 +98,7 @@
         "Jump",
         "Celebrate"
       ],
-      "bytes": 452608
+      "bytes": 478888
     },
     {
       "id": "panda",
@@ -146,7 +146,7 @@
         "Jump",
         "Celebrate"
       ],
-      "bytes": 459072
+      "bytes": 457800
     },
     {
       "id": "frog",
@@ -170,7 +170,7 @@
         "Jump",
         "Celebrate"
       ],
-      "bytes": 453140
+      "bytes": 454824
     },
     {
       "id": "lion",
@@ -184,7 +184,7 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 12592,
+      "triangles": 12590,
       "nodes": 21,
       "materials": 4,
       "textures": 4,
@@ -194,7 +194,7 @@
         "Jump",
         "Celebrate"
       ],
-      "bytes": 546728
+      "bytes": 543244
     },
     {
       "id": "pig",
@@ -218,7 +218,7 @@
         "Jump",
         "Celebrate"
       ],
-      "bytes": 509540
+      "bytes": 485452
     },
     {
       "id": "koala",
@@ -242,7 +242,7 @@
         "Jump",
         "Celebrate"
       ],
-      "bytes": 484616
+      "bytes": 535352
     },
     {
       "id": "owl",
@@ -266,7 +266,7 @@
         "Jump",
         "Celebrate"
       ],
-      "bytes": 469612
+      "bytes": 511472
     },
     {
       "id": "tiger",
@@ -290,7 +290,7 @@
         "Jump",
         "Celebrate"
       ],
-      "bytes": 539196
+      "bytes": 472964
     },
     {
       "id": "penguin",
@@ -304,7 +304,7 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 12592,
+      "triangles": 13012,
       "nodes": 21,
       "materials": 4,
       "textures": 4,
@@ -314,7 +314,7 @@
         "Jump",
         "Celebrate"
       ],
-      "bytes": 484160
+      "bytes": 447728
     },
     {
       "id": "monkey",
@@ -328,7 +328,7 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 12590,
+      "triangles": 12170,
       "nodes": 21,
       "materials": 4,
       "textures": 4,
@@ -338,7 +338,7 @@
         "Jump",
         "Celebrate"
       ],
-      "bytes": 496592
+      "bytes": 488372
     },
     {
       "id": "elephant",
@@ -362,7 +362,7 @@
         "Jump",
         "Celebrate"
       ],
-      "bytes": 444604
+      "bytes": 432612
     },
     {
       "id": "mouse",
@@ -376,7 +376,7 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 13432,
+      "triangles": 13850,
       "nodes": 21,
       "materials": 4,
       "textures": 4,
@@ -386,7 +386,7 @@
         "Jump",
         "Celebrate"
       ],
-      "bytes": 528548
+      "bytes": 527420
     },
     {
       "id": "chicken",
@@ -400,7 +400,7 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 12592,
+      "triangles": 13012,
       "nodes": 21,
       "materials": 4,
       "textures": 4,
@@ -410,7 +410,7 @@
         "Jump",
         "Celebrate"
       ],
-      "bytes": 455424
+      "bytes": 465776
     },
     {
       "id": "cow",
@@ -434,7 +434,7 @@
         "Jump",
         "Celebrate"
       ],
-      "bytes": 524560
+      "bytes": 511244
     },
     {
       "id": "dino",
@@ -448,7 +448,7 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 12170,
+      "triangles": 12172,
       "nodes": 21,
       "materials": 4,
       "textures": 4,
@@ -458,7 +458,7 @@
         "Jump",
         "Celebrate"
       ],
-      "bytes": 479576
+      "bytes": 520156
     },
     {
       "id": "unicorn",
@@ -472,7 +472,7 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 12870,
+      "triangles": 12872,
       "nodes": 21,
       "materials": 4,
       "textures": 4,
@@ -482,7 +482,7 @@
         "Jump",
         "Celebrate"
       ],
-      "bytes": 544432
+      "bytes": 545084
     },
     {
       "id": "dragon",

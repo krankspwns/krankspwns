@@ -424,6 +424,7 @@ test('passengers can walk through all fifteen spots and supporting saboteurs vot
     const hall=voter.page.locator('.lt-walk[open]');
     await hall.locator('.scout').click();
     await expect(hall.locator('.act')).toHaveText('Go home');
+    await expect(hall.locator('.act')).toBeEnabled(); // a tap while still stepping out is ignored
     await hall.locator('.next').click();
     await expect(hall.locator('.act')).toHaveText('Vote here');
     await expect(hall.locator('.act')).toBeEnabled();
