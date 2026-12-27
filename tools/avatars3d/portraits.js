@@ -49,6 +49,8 @@ async function main() {
         shadowphoenix: [0.929, 1.1],
         goldlion: [0.895, 1.025],
         lion: [.753, 1.05],
+        panda: [.80, 1.06],
+        cat: [.80, 1.13],
         ninja: [0.82, 0.826],
         unicorn: [.78, 1.07],
         moonwolf: [0.92, 1.03],

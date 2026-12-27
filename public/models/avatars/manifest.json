@@ -16,17 +16,17 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 13148,
+      "triangles": 13432,
       "nodes": 21,
-      "materials": 3,
-      "textures": 3,
+      "materials": 4,
+      "textures": 4,
       "animations": [
         "Idle",
         "Walk",
         "Jump",
         "Celebrate"
       ],
-      "bytes": 544200
+      "bytes": 552692
     },
     {
       "id": "dog",
@@ -112,17 +112,17 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 13570,
-      "nodes": 20,
-      "materials": 3,
-      "textures": 3,
+      "triangles": 13852,
+      "nodes": 21,
+      "materials": 4,
+      "textures": 4,
       "animations": [
         "Idle",
         "Walk",
         "Jump",
         "Celebrate"
       ],
-      "bytes": 556140
+      "bytes": 537860
     },
     {
       "id": "rabbit",

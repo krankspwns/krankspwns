@@ -598,7 +598,8 @@ test('every lounge avatar moves its face and restores its resting mesh on silenc
           vertices.push({position,rest:position.slice()});
         }
       });
-      const changed=()=>vertices.some(({position,rest})=>position.some((value,i)=>value!==rest[i]));
+      const grin=scene.getObjectByName('MouthOpen'),closed=grin?.scale.clone();
+      const changed=()=>vertices.some(({position,rest})=>position.some((value,i)=>value!==rest[i]))||Boolean(grin&&!grin.scale.equals(closed));
       speak(1);
       if(!changed())failures.push(id+' did not move');
       speak(.3);

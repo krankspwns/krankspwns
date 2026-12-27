@@ -47,6 +47,18 @@ const lips = {
 
 export function face(head, id) {
   if (!head || !lips[id]) return;
+  // Newer sculpts carry their own grin, folded away until they speak.
+  const grin = head.getObjectByName('MouthOpen');
+  if (grin) {
+    const rest = grin.scale.clone();
+    let last = 0;
+    return (open) => {
+      if (open === last) return;
+      last = open;
+      if (open > 0.03) grin.scale.set(0.8 + open * 0.2, open, 1);
+      else grin.scale.copy(rest);
+    };
+  }
   const [height, depth] = lips[id],
     lip = height / 1000;
   const parts = [];
