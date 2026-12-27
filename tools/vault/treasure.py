@@ -123,3 +123,41 @@ for i in range(8):
  a=i*pi/4
  ball((.198*cos(a),-.089,.198*sin(a)),(.017,)*3,sky,6)
 jewel((0,-.113,0),.149,F)
+
+# Two extra hinge ornaments, sharing the original three shell meshes.
+part('Sunflight')
+ivory=mat('Porcelain','FFF7CF')
+for s in (-1,1):
+ for j in range(4):
+  x=.95+.093*j;h=.13+.207*j
+  wing=[(.59,.06+j*.058),(x-.12,h-.05),(x,h+.032),(x+.048,h+.163),(x-.17,h+.033),(.55,.15+j*.067)]
+  plate([(s*u,v) for u,v in wing],-.45+.048*j,.097,gold,.016)
+  plate([(s*u,v) for u,v in [(x-.04,h+.064),(x-.18,h-.007),(.65,.121+j*.065),(x-.16,h+.019)]],-.464+.048*j,.022,ivory,.005)
+ cyl((s*.742,-.48,.225),.138,.07,pale,F,10,.009)
+ cyl((s*.742,-.53,.225),.099,.054,ruby,F,8,.008)
+tor((0,-.24,.543),.437,.036,gold,F,28)
+for j in range(11):
+ a=j*pi/10
+ box((.50*cos(a),-.24,.543+.50*sin(a)),(.096 if j%2 else .18,.048,.054),pale,.012,(0,-a,0))
+
+part('Eclipse')
+lilac=mat('Moonstone','C59AFF')
+ink=mat('Nightglass','391575')
+silver=mat('Stardust','EAEBFF')
+magenta=mat('Spectral','FE50ED')
+for s in (-1,1):
+ # Scimitars of moonlight framing a fan of cut amethyst spires.
+ arc=[(.38,.31),(.72,.37),(1.02,.69),(1.07,.93),(1.14,.67),(1.04,.33),(.82,.12),(.52,.12)]
+ plate([(s*u,h) for u,h in arc],-.54,.125,silver,.016)
+ plate([(s*u,h) for u,h in [(.54,.28),(.81,.35),(1.074,.704),(.985,.363),(.79,.19)]],-.558,.033,ink,.008)
+ for j in range(3):
+  h=[.58,.87,.66][j];x=.39+j*.201
+  obj=lathe((s*x,-.26,.21),[(0,.041),(.13,.135),(h-.21,.112),(h,0)],ink,5,(0,s*(.09+j*.095),0))
+  for m in (lilac,magenta,silver):obj.data.materials.append(m)
+  for k,f in enumerate(obj.data.polygons):
+   f.use_smooth=False;f.material_index=[0,2,1,0,1,0,1,2,0,1,1,3,2,1,0][k%15]
+ star(s*.855,-.592,.342,.123,magenta)
+ star(s*.855,-.607,.342,.081,silver)
+tor((0,-.22,.53),.49,.027,lilac,F,32)
+star(0,-.26,1.035,.194,magenta)
+star(0,-.28,1.035,.13,silver)

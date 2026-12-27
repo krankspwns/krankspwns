@@ -26,22 +26,27 @@ export function plantMotion(){
   map.minFilter=map.magFilter=T.LinearFilter;map.needsUpdate=true;
   const uniforms={uBends:{value:map},uMotion:{value:0},uBreeze:{value:0}};
   const reduce=matchMedia('(prefers-reduced-motion:reduce)');
-  function update(t,dt,people,gentle){
+  function update(t,dt,people,gentle,now=0){
     const enabled=!gentle&&!reduce.matches;
     uniforms.uMotion.value=enabled?1:0;uniforms.uBreeze.value=t;
     if(enabled)for(const p of people){
       if(p.out||p.departed||!(p.hp>0))continue;
       const speed=Math.hypot(p.dx||0,p.dz||0);
-      if(speed<.45)continue;
-      const x=p.x/pitch+N/2-.5,z=p.z/pitch+N/2-.5;
+      // Sweep leaves around the contact point even if the wielder is still.
+      const age=now-p.swing;
+      const strike=age>=65&&age<270?(1-(age-65)/205)*(p.weapon==='hammer'?2.1:1.2):0;
+      if(speed<.45&&!strike)continue;
+      const reach=strike?(p.weapon==='spear'?1.78:1.04):0;
+      const angle=p.swingAngle||0;
+      const x=(p.x+reach*Math.sin(angle))/pitch+N/2-.5,z=(p.z+reach*Math.cos(angle))/pitch+N/2-.5;
       for(let i=Math.floor(x)-2;i<=x+2;i++)for(let j=Math.floor(z)-2;j<=z+2;j++){
         const a=(i-x)*pitch,b=(j-z)*pitch,r2=a*a+b*b;
         if(r2>=1.96||i<0||i>=N||j<0||j>=N)continue;
         const k=4*(i+N*j);
         let c=active.get(k);
         if(!c){c={x:0,z:0,vx:0,vz:0,ax:0,az:0};active.set(k,c)}
-        const f=(1-r2/1.96)*Math.min(1,speed/4);
-        c.ax+=f*(a+.84*(p.dx||0)/speed);c.az+=f*(b+.84*(p.dz||0)/speed);
+        const f=(1-r2/1.96)*Math.min(1,speed/4+strike);
+        c.ax+=f*(a*(1+strike)+.84*(p.dx||0)/Math.max(.45,speed));c.az+=f*(b*(1+strike)+.84*(p.dz||0)/Math.max(.45,speed));
         pixels[k+2]=Math.min(255,Math.round(((p.y||0)+1)*255/8));
       }
     }

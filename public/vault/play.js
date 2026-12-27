@@ -1,3 +1,4 @@
+import {scoreboard} from './arcade.js';
 import {radar} from './radar.js';
 import {lobbyStatus,serverReady,recheck} from './readiness.js';
 import {transport} from './live.js';
@@ -273,14 +274,14 @@ function hud(){
   const w=current.world,g=w?.guards?.find(q=>q.target===p.id)||vaultSimulation.closestGuard(w,p),act=vaultMap.act(room.end-at);
   radar($('radar'),current,at,view.yaw);
   effects.run(current,at,view,tell);
-  const score=i=>current.players.filter(q=>!q.departed&&q.side===i).reduce((n,q)=>n+q.score,0);
   const time=wait>0?'4:00':Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
   const rank=1+current.players.filter(q=>!q.departed&&q.score>p.score).length;
-  const board=room.team?'<strong>Jade '+score(0)+'</strong> Coral '+score(1):'<span>Score '+p.score+(room.players.length>1?' · '+(['1st','2nd','3rd'][rank-1]||rank+'th'):'')+'</span>';
   const alert=left<=30&&left>=27,count=left<=10&&left>0;
   const clock=count?left:alert?'30 seconds left':time;
-  const stats='<i id="finalClock" role="timer" class="'+(count?'count':alert?'alert':act===2?'late':'')+'">'+clock+'</i>'+board+(room.players.length>1?'<span>'+(p.st?.kos||0)+' KO</span>':'');
-  if($('stats').innerHTML!==stats)$('stats').innerHTML=stats;
+  scoreboard(room,room.players.find(q=>q.id===room.meId),clock,count?'count':alert?'alert':act===2?'late':'',rank,view.gentle);
+  label('equipped',p.item||'punch',p.item?'Active':'Fists',p.ammo>1?p.ammo:'');
+  $('equipped').setAttribute('aria-label',ITEM[p.item]||'Fists');
+  $('vacant').hidden=!!p.spare;
   $('swap').hidden=!p.spare;
   $('replace').hidden=!p.spare||!vaultSimulation.nearbyGear(w,p);
   if(p.spare){
@@ -303,6 +304,8 @@ function hud(){
   const range=Math.ceil(vaultMap.distance(target,p));
   setText('range',home?'Here':range+' m');
   $('compass').classList.toggle('arrived',home);
+  const degrees=(Math.round(yaw*180/Math.PI)%360+360)%360;
+  setText('heading',['N','NE','E','SE','S','SW','W','NW'][Math.round(degrees/45)%8]+' '+degrees+'°');
   $('bearing').style.transform='rotate('+(-yaw)+'rad)';
   $('needle').style.transform='rotate('+bearing+'rad)';
   const lever=shrine>=0&&!p.item;
@@ -495,7 +498,7 @@ addEventListener('keydown',keyboard);addEventListener('keyup',keyboard);addEvent
   document.addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey)block(e)},firm);
   document.addEventListener('touchmove',e=>{if(e.touches.length>1)block(e)},firm);
   for(const type of ['selectstart','dragstart','contextmenu'])document.addEventListener(type,e=>{if(!typing(e))block(e)},firm);
-  for(const id of ['look','stick','moves','views'])if($(id))$(id).addEventListener('touchstart',e=>{if(id!=='views'||e.target.closest('#behind'))block(e)},firm);
+  for(const id of ['look','stick','moves','inventory','views'])if($(id))$(id).addEventListener('touchstart',e=>{if(id!=='views'||e.target.closest('#behind'))block(e)},firm);
 }
 addEventListener('resize',()=>{if(innerHeight>=innerWidth)reset()});
 $('help').onclick=()=>{reset();$('rules').showModal()};

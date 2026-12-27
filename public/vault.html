@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" href="/icon.svg"><title>Vault Rush · The Game Room</title>
-<link rel="stylesheet" href="/platform.css"><link rel="stylesheet" href="/game-titles.css"><link rel="stylesheet" href="/landscape-only.css"><link rel="stylesheet" href="/vault/style.css">
+<link rel="stylesheet" href="/platform.css"><link rel="stylesheet" href="/game-titles.css"><link rel="stylesheet" href="/landscape-only.css"><link rel="stylesheet" href="/vault/style.css"><link rel="stylesheet" href="/vault/arcade.css">
 <script defer src="/game-audio.js"></script><script defer src="/avatar-art.js"></script><script defer src="/emote-art.js"></script><script defer src="/platform.js"></script>
 <script defer src="/last-train-call.js"></script><script defer src="/landscape-only.js"></script><script src="/vault/map.js"></script><script src="/vault/simulation.js"></script><script type="module" src="/vault/play.js"></script>
 </head><body>
@@ -25,12 +25,21 @@
       <circle cx="24" cy="24" r="4" fill="#633817" stroke="#ffde89" stroke-width="1.5"/><circle cx="23" cy="23" r="1.5" fill="#fffad9"/>
     </svg>
   </div>
-  <div><b id="goal">Bank</b><span id="range"></span></div>
+  <div><b id="goal">Bank</b><span id="range"></span></div><div id="heading" aria-label="Heading"></div>
 </div>
 <div id="hunted" hidden><b id="pursuit"></b><span id="bossHealth"></span><i id="bossMeter"></i></div>
-<div id="health" role="img" aria-label="Your health" hidden><i></i><b id="healthText"></b></div><div id="sack" hidden><i></i><b id="sackText"></b></div><div id="pour" hidden><b>Banking</b></div><div id="gain" aria-hidden="true"></div>
+<div id="eliminations" role="status"></div>
+<div id="loadout">
+<div id="vitals">
+<div id="health" role="img" aria-label="Your health" hidden><i></i><b id="healthText"></b></div><div id="sack" hidden><i></i><b id="sackText"></b></div></div>
+<div id="inventory" aria-label="Inventory">
+<div id="equipped"></div>
+<div id="vacant" aria-label="Empty reserve">+</div>
+<button hidden id="swap" data-key="X"></button>
+</div></div>
+<div id="pour" hidden><b>Banking</b></div><div id="gain" aria-hidden="true"></div>
 <div id="stick" aria-label="Movement joystick"><i></i></div>
-<div id="aim" aria-hidden="true"></div><div id="marker" aria-hidden="true"><i></i><b></b></div><div id="moves"><button hidden id="swap" data-key="X"></button><button hidden id="replace" data-key="R"></button><button id="block" data-key="B"></button><button id="slide" data-key="Shift"></button><button id="grab" data-key="E"></button><button id="punch" data-key="F"></button><button id="jump" data-key="Space"></button></div>
+<div id="aim" aria-hidden="true"></div><div id="marker" aria-hidden="true"><i></i><b></b></div><div id="moves"><button hidden id="replace" data-key="R"></button><button id="block" data-key="B"></button><button id="slide" data-key="Shift"></button><button id="grab" data-key="E"></button><button id="punch" data-key="F"></button><button id="jump" data-key="Space"></button></div>
 <div id="hint"></div>
 </section></main>
 <dialog id="rules"><h2>Score the most gold in four minutes</h2>
@@ -43,7 +52,7 @@
 <p><b>Four minutes, three acts.</b> Crowns move between the gardens at first. At 2:30 the Golden and Obsidian Guardians wake. Each hunts the nearest available runner. Each has three lives of 200 HP. Punches, smashes, weapons and explosions deal their usual damage. Grab the scattered gems before your rivals do! The first two defeats drop 300 gold each and the Guardian returns smaller. The final defeat drops 450 gold. Jump Titan Smash. Sidestep Bull Rush and Void Beam. For other attacks, get outside the glowing circles before they fill. Only the marked runner takes damage. Each rival KO secures 200 gold. At zero, all carried loot counts at face value. Bank early for multipliers.</p>
 <p><b>Explore the arena.</b> Four bridges lead to islands that swap places each match. Watch for gusts at the purple observatory, slippery ice at the blue sanctuary and burning tiles at the forge. Jump mushrooms move between matches. Any crate can give you a weapon or gadget, and its next item will be different. The hammer lasts seven successful swings. Tap Swing to sweep or hold and release to smash. Missing costs nothing. Use the item button (E) to throw, launch or heal. Bubble blocks the next hit or banana slip within ten seconds. Throw a banana ahead to leave a 40-second slip trap. Deploy a medkit to heal yourself and teammates inside the ring for 10 seconds at 16 HP per second. Carry two items. Tap Swap (X) to equip your reserve. At a third crate, Replace (R) trades your equipped item. Running out of charges equips the reserve automatically. A knockout breaks both items.</p>
 <p><b>Moving.</b> Push the stick or use WASD, and drag the scenery to look. Running builds into a sprint. Slide (Shift) for a burst of speed and to trip people, and jump out of a slide to keep it. Jump (Space) again in the air to double jump, then tap again to dash. Jump along a wall to run across it. Ride the blue platforms or slide into a violet ring behind a shrine to cross the arena. Hold the back arrow (Q) to look behind, and tap the camera (V) for chase view. Walls surround the whole arena, so nobody falls off.</p>
-<p>Break a 100 HP chest with four punches or two heavy or weapon hits. Anyone can grab the five gems worth 75 gold in total. In teams, bank crowns on your own half of the vault. Voice fades with distance.</p>
+<p>Gems are worth 10, 25, 50 or 75 gold. Break Royal (100 HP), Golden (150 HP) or Mythical (200 HP) chests for 150, 250 or 400 gold. The final hit puts 30% in your bag. Race for the rest! In teams, bank crowns on your own half of the vault. Voice fades with distance.</p>
 <button class="primary" onclick="this.closest('dialog').close()">Got it</button></dialog>
 <dialog id="ask"><h2></h2><p></p><div class="row"><button value="no">Stay</button><button value="yes" class="primary">Leave</button></div></dialog>
 <dialog id="options"><h2>Settings</h2>

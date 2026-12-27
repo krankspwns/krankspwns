@@ -4,7 +4,8 @@ on:
     branches: [master]
   workflow_dispatch:
 
-permissions: {}
+permissions:
+  contents: read
 concurrency:
   group: vault-render-production
   cancel-in-progress: true
@@ -15,6 +16,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 6
     steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: public/vault
+          persist-credentials: false
       - name: Check native delivery and deploy missing updates
         shell: bash
         env:
@@ -58,13 +63,11 @@ jobs:
           done
           echo "::error::Render did not serve $GITHUB_SHA before the deadline. Check the Render Events tab."
           exit 1
-      - name: Verify the signed production gateway
+      - name: Verify compatibility with both web releases
         run: |
-          for attempt in {1..5}; do
-            if curl -fsS --max-time 10 'https://krankspwns.vercel.app/api/vault?health=1' |
-              jq -e '.authenticated == true and .protocol == 1' >/dev/null; then
-              exit 0
-            fi
-            sleep 5
-          done
-          exit 1
+          next=$(node -p "require('./public/vault/map').VERSION")
+          current=$(curl -fsS --max-time 15 --retry 2 'https://krankspwns.vercel.app/api/vault?health=1' |
+            jq -er 'select(.authenticated == true and .protocol == 1) | .map')
+          curl -fsS --max-time 15 --retry 2 https://krankspwns-vault-rush.onrender.com/health |
+            jq -e --argjson current "$current" --argjson next "$next" --arg sha "$GITHUB_SHA" \
+              '.ok and .commit == $sha and (.maps | contains([$current, $next]))'
