@@ -64,6 +64,8 @@ const vaultMap = (() => {
   const origin={x:0,z:0};
   // One spring off each shrine path, clear of the vents and garden gates.
   const springs=axes.map((_,i)=>point(i,10.1,10.1)),springRadius=1.85;
+  // Cut the sphere at -0.6 of its radius so the opening fits the spring rim.
+  const springBubble={radius:springRadius/.8,center:.13+.6*springRadius/.8};
   const onSpring=p=>p.y<=.05&&springs.some(s=>(p.x-s.x)**2+(p.z-s.z)**2<=springRadius**2);
   const shrines=axes.map((_,i)=>point(i,14));
   // Places worth running to when the Guardian is close.
@@ -148,7 +150,7 @@ const vaultMap = (() => {
   const ferry=(i,ms)=>point(i,7+3.2*Math.sin(ms*.00115+i*Math.PI),-4.9);
   const passages=axes.map((_,i)=>point(i,arenaRadius-2));
   const drops=axes.map((_,i)=>point(i,5.65,0));
-  return {VERSION:19,levels,terrace,onShrine,bridge,ferry,passages,drops,springs,springRadius,onSpring,LENGTH,WAKE,RUN,HOLE,around,TRICKS,act,ring,PAD_COUNT,crates,kind,tile,tilePhase,wind,gardenAt,nodes,toward,inside,contain,arenaRadius,load,outward,
+  return {VERSION:20,levels,terrace,onShrine,bridge,ferry,passages,drops,springs,springRadius,springBubble,onSpring,LENGTH,WAKE,RUN,HOLE,around,TRICKS,act,ring,PAD_COUNT,crates,kind,tile,tilePhase,wind,gardenAt,nodes,toward,inside,contain,arenaRadius,load,outward,
     bankTarget,gardens,gardenRadius,routes,jackpot,direction,velocity,axes,origin,islands,shrines,point,distance,floor,trap};
 })();
 if(typeof module!=='undefined') module.exports=vaultMap;

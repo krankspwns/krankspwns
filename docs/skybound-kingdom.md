@@ -1,5 +1,9 @@
 # Skybound Kingdom
 
+[Watch the healing spring](skybound-healing.webp) or open `/vault/kingdom.html#healing` and press **Heal fox**. The preview shows the bubble and the start of a ten-second recharge. In matches, each spring holds one recovering player. Its spherical shell pushes other runners out. Leaving early or entering combat releases the spring immediately. Only a full heal starts the recharge. Deployed medkits remain shared.
+
+[Watch the mushroom launch](skybound-launch.webp) or open `/vault/kingdom.html#mushroom` and press **Launch fox**. The viewer uses a scripted runner. In matches the server sends the bounce timestamp and pad index, so the cap can settle after the runner has moved away.
+
 [Watch the accelerator cycle](skybound-boost.webp) in a 3.2 second recording of the map viewer.
 
 [Compare the raised accelerator, trees and softer rock silhouettes](skybound-landscape.webp). Each pair shows the previous view followed by the new one. In the viewer, choose **Boost** and press **Activate boost** to replay the pulse, or choose **Trees** for a close view of the Astral garden.

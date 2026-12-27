@@ -1,0 +1,145 @@
+import * as T from '/vendor/three-0.170.0.module.min.js';
+
+const {PAD_COUNT,floor,distance}=vaultMap;
+const ease=(a,b,t)=>T.MathUtils.smoothstep(t,a,b);
+const tau=2*Math.PI;
+
+// Positive travel extends the spring. Negative travel loads it. The first
+// few frames of the jump overlap compression so input never waits for VFX.
+function travel(ms){
+  if(ms<48)return -.6-.4*ease(0,48,ms);
+  if(ms<161)return -1+2*ease(48,161,ms);
+  const s=(ms-161)/1000;
+  return Math.cos(s*24)*Math.exp(-s*7.8)*(1-ease(510,800,ms));
+}
+
+export function mushrooms(world,limited){
+  const drum=(top,bottom,h,n)=>new T.CylinderGeometry(top,bottom,h,n);
+  function instances(name,geo,material,perPad){
+    const mesh=new T.InstancedMesh(geo,material,PAD_COUNT*perPad);
+    mesh.name=name;mesh.frustumCulled=false;mesh.count=0;
+    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+    world.add(mesh);
+    return mesh;
+  }
+  const parts=[],normals=[],colors=[];
+  function padPart(geo,tint){
+    const g=geo.index?geo.toNonIndexed():geo,col=new T.Color(tint);
+    parts.push(...g.attributes.position.array);normals.push(...g.attributes.normal.array);
+    for(let i=0;i<g.attributes.position.count;i++)colors.push(col.r,col.g,col.b);
+  }
+  // Turned pedestal, fluted stem and rolled cap. Bake the highlight
+  // gradient into the same instance as the spots so they squash together.
+  function shell(profile,n=28){
+    const geo=new T.LatheGeometry(profile.map(([r,h])=>new T.Vector2(r,h)),n);
+    const vertex=geo.attributes.position,attr=[];
+    for(let i=0;i<vertex.count;i++){
+      const col=new T.Color(profile[i%profile.length][2]);
+      attr.push(col.r,col.g,col.b);
+    }
+    geo.setAttribute('color',new T.Float32BufferAttribute(attr,3));
+    const g=geo.toNonIndexed();
+    parts.push(...g.attributes.position.array);normals.push(...g.attributes.normal.array);colors.push(...g.attributes.color.array);
+  }
+  const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.27,metalness:.12});
+  function body(name,pivot){
+    const geo=new T.BufferGeometry();
+    for(const [key,data] of Object.entries({position:parts,normal:normals,color:colors})){
+      geo.setAttribute(key,new T.Float32BufferAttribute(data,3));
+      data.length=0;
+    }
+    geo.translate(0,-pivot,0);
+    return instances(name,geo,material,1);
+  }
+  shell([[.79,0,0x944320],[.83,.048,0xffad26],[.81,.11,0xffed91],[.73,.145,0xffb443],
+    [.65,.13,0xa94e1a],[.63,.12,0x168b8a],[0,.12,0x043d57]]);
+  const bases=body('Pedestals',0);
+  shell([[.43,.11,0xffa331],[.47,.16,0xffdc75],[.38,.24,0xfff9ca],[.29,.5,0xffc86a],
+    [.32,.61,0xf89538],[.36,.73,0xffed96]]);
+  const stems=body('Stems',.11);
+  shell([[.16,.66,0xffc176],[.46,.68,0xffed96],[.82,.73,0xffe4ad],[.87,.78,0xfabba1]]);
+  shell([[.84,.73,0x037388],[.91,.79,0x00b4c3],[.92,.88,0x08f2eb],[.84,1.03,0x00cedb],
+    [.68,1.17,0x08adcd],[.46,1.26,0x02cde0],[.23,1.31,0x34f6eb],[0,1.325,0x9afffa]]);
+  for(let j=0;j<16;j++){
+    const a=j*Math.PI/8;
+    padPart(new T.SphereGeometry(1,6,4).scale(.034,.034,.237).rotateX(-.21).translate(0,.676,.58).rotateY(a),0xfff1b6);
+  }
+  for(const [count,r,y,tilt,size] of [[1,0,1.32,0,.163],[6,.518,1.24,.39,.136],[9,.817,1.047,.74,.089]]){
+    for(let i=0;i<count;i++){
+      const a=i*2*Math.PI/count+r*2;
+      padPart(new T.SphereGeometry(1,10,5).scale(size,.035,size).rotateX(tilt).translate(0,y,r).rotateY(a),0xfffee7);
+    }
+  }
+  const caps=body('Caps',.73);
+  const shine=new T.MeshBasicMaterial({toneMapped:false,transparent:true,opacity:.9,depthWrite:false});
+  const rings=instances('Launch rings',new T.TorusGeometry(1,.033,5,40).rotateX(-Math.PI/2),shine,3);
+  const count=limited?12:24;
+  const sparks=instances('Spore trails',new T.OctahedronGeometry(1),shine,count);
+  const meshes=[bases,stems,caps,rings,sparks];
+  const mint=new T.Color(0x00faff),gold=new T.Color(0xffab16),white=new T.Color(0xfffbd9);
+  const pose=new T.Object3D(),tint=new T.Color();
+  const heights=new Float32Array(PAD_COUNT);
+  const fired=new Float64Array(PAD_COUNT).fill(-Infinity);
+  const reduce=matchMedia('(prefers-reduced-motion:reduce)');
+  function place(mesh,x,y,z,w,h,color,angle=0,tilt=0){
+    pose.position.set(x,y,z);pose.scale.set(w,h,w);
+    pose.rotation.set(tilt,angle,0,'YXZ');pose.updateMatrix();
+    mesh.setMatrixAt(mesh.count,pose.matrix);
+    if(color)mesh.setColorAt(mesh.count,color);
+    mesh.count++;
+  }
+  function burst(pad,y,age){
+    const {x,z}=pad;
+    for(let i=0;i<3;i++){
+      const u=(age-58-i*53)/(i?405:535);
+      if(u<0||u>=1)continue;
+      const r=(.58+(i?.67:1.54)*(1-(1-u)**3))*(1-ease(.75,1,u));
+      place(rings,x,y+(i?.56+u*(i===1?2.35:1.72):.14),z,r,1-u,i===1?gold:mint);
+    }
+    for(let j=0;j<count;j++){
+      const u=(age-60-(j%5)*19)/(480+38*(j%6));
+      if(u<0||u>=1)continue;
+      const angle=j*2.4+.35*u;
+      const r=.57+u*(.62+.22*(j%4));
+      const height=.73+u*(4.1+.55*(j%7))-3.7*u*u;
+      const size=Math.sin(u*Math.PI);
+      place(sparks,x+Math.sin(angle)*r,y+height,z+Math.cos(angle)*r,
+        (.059+.015*(j%3))*size,(j%3?.31:.14)*size,j%3===0?white:j%2?gold:mint,angle,.17+u*.42);
+    }
+  }
+  return function jumpPads(pads,people,now,gentle=false){
+    for(const m of meshes)m.count=0;
+    if(!pads?.length){fired.fill(-Infinity);return}
+    const still=gentle||reduce.matches;
+    for(const [i,pad] of pads.entries()){
+      const y=floor(pad);
+      let load=0;
+      for(const p of people){
+        const d=distance(p,pad);
+        // Older servers only send the timestamp. Use proximity on those
+        // snapshots, then retain the timestamp independently of movement.
+        if(p.bounce>0&&now-p.bounce<840&&(p.bouncePad==null?d<1.65:p.bouncePad===i)){
+          fired[i]=Math.max(fired[i],p.bounce);
+        }
+        if(d<1.58&&p.y-y<.35&&p.vy<=0&&!p.out&&!p.departed){
+          load=Math.max(load,1-ease(.8,1.58,d));
+        }
+      }
+      const age=now-fired[i],active=age>=0&&age<840;
+      const spring=still?0:active?travel(age):-.6*load;
+      const stem=1+.74*spring,cap=1+.32*spring;
+      heights[i]=.11+.62*stem+.63*cap;
+      const pulse=active?1-ease(120,510,age):0;
+      place(bases,pad.x,y,pad.z,1,1);
+      place(stems,pad.x,y+.11,pad.z,1-.18*spring,stem);
+      tint.setRGB(1+1.7*pulse,1+.41*pulse,1+.1*pulse);
+      place(caps,pad.x,y+.11+.62*stem,pad.z,1-.18*spring,cap,tint);
+      if(active&&!still)burst(pad,y,age);
+    }
+    for(const m of meshes)if(m.count){
+      m.instanceMatrix.needsUpdate=true;
+      if(m.instanceColor)m.instanceColor.needsUpdate=true;
+    }
+    return heights;
+  };
+}

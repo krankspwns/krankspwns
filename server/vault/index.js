@@ -69,14 +69,18 @@ function createServer({secret,origins,maxRooms=12,publicKey,commit,audience=''})
           !crypto.verify(null,Buffer.from(audience+prefix+'\nPOST /sync\n'+raw),verifier,Buffer.from(signature,'base64')))return reply(403);
         used.set(prefix,Number(time)+30000);
       }
-      const {snapshot:s,command,protocol,probe}=JSON.parse(raw);
-      if(probe===true&&protocol===1)return reply(200,{authenticated:true,protocol,map:VERSION});
+      const {snapshot:s,command,protocol,probe,map}=JSON.parse(raw);
+      // The previous web build sends no map. Keep its shared springs until
+      // the web deployment catches up, without mixing simulations in a room.
+      const version=map===undefined?19:VERSION;
+      if(probe===true&&protocol===1)return reply(200,{authenticated:true,protocol,map:version});
       if(protocol!==1||s.phase!=='run'||!s.players.some(p=>p.id===s.meId&&!p.bot&&!p.departed))return reply(409);
       const key=s.code+'/'+s.start,now=Date.now();
       let game=rooms.get(key);
+      if((game?.version??version)!==version||version===19&&s.world?.springs)return reply(409);
       if(!game){
         if(rooms.size>=maxRooms)return reply(503);
-        game={state:s,inputs:Object.create(null),peers:new Map(),sent:0};
+        game={version,state:s,inputs:Object.create(null),peers:new Map(),sent:0};
         rooms.set(key,game);
       }
       game.last=now;
@@ -96,7 +100,7 @@ function createServer({secret,origins,maxRooms=12,publicKey,commit,audience=''})
       // One short-lived, single-use login. No tokens in URLs or logs.
       const ticket=crypto.randomBytes(32).toString('base64url');
       tickets.set(ticket,{key,id:s.meId,until:now+12000});
-      return reply(200,{state:r,ticket,map:VERSION});
+      return reply(200,{state:r,ticket,map:version});
     }catch{return reply(400)}
   });
   server.on('upgrade',(req,socket,head)=>{

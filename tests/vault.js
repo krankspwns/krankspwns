@@ -234,7 +234,49 @@ function room(n,team=false){
   advance(g,{},g.tick+500);assert.ok(Math.abs(p.hp-75)<.001&&p.healing);
   advance(g,{0:{at:g.tick,op:'punch',seq:2}},g.tick+100);assert.equal(p.healing,0);
   Object.assign(p,{hp:95,hit:0,swing:0});advance(g,{},g.tick+200);assert.equal(p.hp,100);
+  const pad=g.world.springs[0];
+  assert.equal(pad.owner,null);assert.equal(p.healing,0);
+  assert.equal(pad.until,g.tick+9980);
+  Object.assign(p,{hp:30,hit:g.tick});advance(g,{},g.tick+500);
+  assert.equal(p.hp,30);assert.equal(p.healing,0);
+  const expires=pad.until;
+  while(g.tick<expires-20)advance(g,{},Math.min(g.tick+1000,expires-20));
+  assert.equal(p.healing,0);
   Object.assign(p,{hp:30});advance(g,{},g.tick+500);assert.ok(Math.abs(p.hp-45)<.001,'no double regen');
+}
+// Existing runs created by the previous web build finish under the old rules.
+{
+  const g=room(2);
+  delete g.world.springs;
+  for(const p of g.players)Object.assign(p,require('../public/vault/map').springs[0],{hp:50,y:0});
+  advance(g,{},g.tick+100);
+  assert.ok(g.players.every(p=>p.healing&&p.hp>52));
+}
+// Claim order, ejection, client prediction and independent cooldowns.
+{
+  const {springs,distance,springRadius,springBubble}=require('../public/vault/map');
+  const g=room(4,true),[a,b,d,c]=g.players,[pad,other]=g.world.springs;
+  for(const p of g.players)Object.assign(p,springs[0],{hp:55,y:0});
+  a.x+=.6; c.hp=100;
+  Object.assign(d,springs[1],{hp:99});
+  g.meId=b.id;
+  const predicted=createPrediction()(g,[],[],g.tick+20,0);
+  assert.equal(predicted.world.springs[0].owner,b.id);
+  assert.equal(pad.owner,null);
+  advance(g,{},g.tick+20);
+  assert.equal(pad.owner,b.id);assert.equal(other.owner,d.id);
+  assert.ok(b.healing&&!a.healing&&!c.healing);
+  for(const p of [a,c])assert.ok(distance(p,springs[0])>springBubble.radius&&p.dx>0);
+  Object.assign(a,springs[0],{y:1,dx:0,vy:0});
+  advance(g,{},g.tick+20);
+  assert.ok(distance(a,springs[0])>springRadius);
+  assert.equal(other.until,g.tick+10000);
+  assert.equal(pad.owner,b.id);
+  b.x+=3;advance(g,{},g.tick+20);
+  assert.equal(pad.owner,null);assert.equal(pad.until,0);assert.equal(b.healing,0);
+  Object.assign(c,springs[0],{hp:45,dx:0});
+  advance(g,{},g.tick+20);assert.equal(pad.owner,c.id);
+  c.departed=true;advance(g,{},g.tick+20);assert.equal(pad.owner,null);
 }
 // Uneven server ticks and late responses must not rewind a held stick.
 // Partial deflection travels at the same speed on the device and server.
@@ -442,7 +484,7 @@ advance(r,{},r.end);assert.equal(r.phase,'results');
     assert.equal(floor(pad),0);
     assert.ok([...pads.slice(i+1),...crates,...passages].every(v=>distance(pad,v)>2));
     Object.assign(p,pad,{y:0,vy:0});
-    advance(g,{},g.tick+20);assert.equal(p.bounce,g.tick);assert.ok(p.vy>10);
+    advance(g,{},g.tick+20);assert.equal(p.bounce,g.tick);assert.equal(p.bouncePad,i);assert.equal(p.vy,12.4);
   }
   const c=g.world.crates[0];
   Object.assign(p,crates[0],{y:0,vy:0});

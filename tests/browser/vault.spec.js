@@ -807,3 +807,113 @@ test('boost pad lifts only on its own activation and honors reduced motion',asyn
   });
   expect(result).toEqual({hit:true,gentle:true,reset:true,demo:true});
 });
+
+test('mushrooms compress, launch, settle and keep each event on its own pad',async({page})=>{
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.goto('/vault/map.js');
+  await page.addScriptTag({url:'/vault/map.js'});
+  const result=await page.evaluate(async()=>{
+    const T=await import('/vendor/three-0.170.0.module.min.js');
+    const {mushrooms}=await import('/vault/mushrooms.js');
+    const group=new T.Group(),update=mushrooms(group,false);
+    const pads=[{x:0,z:0},{x:2.4,z:0}];
+    const runner={...pads[1],y:1,vy:11,bouncePad:0,bounce:1000};
+    const {count:idle}=group.getObjectByName('Launch rings');
+    const rest=update(pads,[],900)[0];
+    const down=update(pads,[runner],1048)[0];
+    const [up,other]=update(pads,[],1161);
+    const ring=group.getObjectByName('Launch rings'),sparks=group.getObjectByName('Spore trails');
+    const fired=ring.count>0&&sparks.count>0;
+    const fixed=group.getObjectByName('Pedestals').instanceMatrix.array[5]===1;
+    const gentle=update(pads,[runner],1200,true)[0]===rest&&!ring.count&&!sparks.count;
+    const reset=update(pads,[runner],1900)[0]===rest&&!ring.count&&!sparks.count;
+    const both=update(pads,[{...runner,bounce:2000},{...runner,bounce:2000,bouncePad:1}],2161);
+    const simultaneous=both[0]===up&&both[1]===up;
+    update(null,[],2170);
+    return {idle,fired,fixed,gentle,reset,simultaneous,motion:down<rest&&up>rest&&other===rest,
+      cleared:group.children.every(m=>!m.count)};
+  });
+  expect(result).toEqual({idle:0,fired:true,fixed:true,gentle:true,reset:true,simultaneous:true,motion:true,cleared:true});
+});
+
+test('healing areas distinguish entry from recovery and stop at full health',async({page})=>{
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.goto('/vault/map.js');
+  await page.addScriptTag({url:'/vault/map.js'});
+  await page.addScriptTag({url:'/vault/simulation.js'});
+  const result=await page.evaluate(async()=>{
+    const T=await import('/vendor/three-0.170.0.module.min.js');
+    const {healingAreas}=await import('/vault/healing.js');
+    const scene=new T.Scene(),camera=new T.PerspectiveCamera();
+    const update=healingAreas(scene,false);
+    const q={...vaultMap.springs[0],id:'one',y:0,hp:60,healing:0};
+    const pad={owner:null,until:0};
+    const field={...q,x:0,z:0,healing:1200};
+    const mesh=name=>scene.getObjectByName(name);
+    let now=900;
+    function frame(players,gentle=false){
+      update({players,world:{springs:[pad]}},now+=100,camera,gentle);
+      return {
+        bubbles:mesh('Spring barriers').count,
+        scale:[0,5,10].map(i=>mesh('Spring barriers').instanceMatrix.array[i]),
+        markers:mesh('Winged markers').count,
+        lift:mesh('Emerald petals').instanceMatrix.array[13],
+        crosses:mesh('Restoration').count,
+        rays:mesh('Jade light').count,
+        sparks:mesh('Spring motes').count
+      };
+    }
+    const idle=frame([]),entry=frame([q]);
+    pad.owner=q.id;q.healing=1200;
+    const both=frame([q,field]),quiet=frame([q,field],true);
+    pad.owner=null;q.healing=0;
+    const hit=frame([q,field]);
+    field.hp=vaultSimulation.HP;
+    const full=frame([field,{...q,out:true,healing:1200}]);
+    pad.until=now+10000;
+    const cooldown=frame([]);
+    now=pad.until-100;
+    const reopened=frame([]);
+    update(null);
+    return {idle,entry,both,quiet,hit,full,cooldown,reopened,hidden:!scene.children[0].visible};
+  });
+  expect(result.entry.markers).toBe(result.idle.markers-1);
+  expect(result.entry.lift).toBeGreaterThan(result.idle.lift);
+  expect(result.entry.crosses).toBe(0);
+  expect(result.both.lift).toBeGreaterThan(result.entry.lift);
+  expect(result.entry.bubbles).toBe(0);
+  expect(result.both.bubbles).toBe(1);
+  expect(result.quiet.bubbles).toBe(1);
+  expect(result.quiet.scale[0]).toBeGreaterThan(1.85);
+  expect(new Set(result.quiet.scale).size).toBe(1);
+  expect(result.hit.bubbles).toBe(0);
+  expect(result.cooldown.markers).toBe(result.idle.markers-1);
+  expect(result.reopened.markers).toBe(result.idle.markers);
+  expect(result.both.rays).toBe(1); // No curtain around the first-person camera.
+  expect(result.hit.crosses).toBeGreaterThan(0);
+  expect(result.both.crosses).toBe(2*result.hit.crosses);
+  expect(result.quiet).toMatchObject({crosses:0,sparks:0,rays:0});
+  expect(result.full).toMatchObject({crosses:0,markers:result.idle.markers});
+  expect(result.hidden).toBe(true);
+});
+
+test('medkit perimeter crystals survive mesh batching and react only during healing',async({page})=>{
+  await page.goto('/vault/map.js');
+  await page.addScriptTag({url:'/vault/map.js'});
+  await page.addScriptTag({url:'/vault/simulation.js'});
+  const result=await page.evaluate(async()=>{
+    const T=await import('/vendor/three-0.170.0.module.min.js');
+    const {props}=await import('/vault/props.js');
+    const station=props(new T.Scene(),{bevel:()=>new T.BoxGeometry(),M:{wood:{map:null},panel:{map:null,normalMap:null}}},true).station();
+    const nodes=station.getObjectByProperty('isInstancedMesh',true);
+    const s={x:1,y:0,z:1,angle:0,active:1000,fromX:0,fromY:1,fromZ:0};
+    function sample(now,friendly,healing){
+      station.pose(s,now,friendly,healing);
+      return {y:nodes.instanceMatrix.array[13],color:nodes.material.color.getHex()};
+    }
+    return [sample(1100,true,false),sample(1300,true,true),sample(1800,false,false)];
+  });
+  expect(result[1].y).toBeGreaterThan(result[0].y);
+  expect(result[2].y).toBe(result[0].y);
+  expect(result[2].color).not.toBe(result[0].color);
+});

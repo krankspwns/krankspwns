@@ -12,7 +12,7 @@ export function props(scene,kit,limited){
   function fuse(o){
     for(const child of [...o.children])if(child.isGroup)fuse(child);
     const sets=new Map();
-    for(const m of o.children)if(m.isMesh&&!m.children.length&&!m.material.transparent&&m.material.type!=='ShaderMaterial'){
+    for(const m of o.children)if(m.isMesh&&!m.isInstancedMesh&&!m.children.length&&!m.material.transparent&&m.material.type!=='ShaderMaterial'){
       if(!sets.has(m.material))sets.set(m.material,[]);sets.get(m.material).push(m);
     }
     for(const [material,list] of sets){
@@ -152,28 +152,23 @@ export function props(scene,kit,limited){
     ring(radius-.075,radius,mint,.055);
     // Register the emitter, inner collar and perimeter on the same origin.
     ring(.87,.94,mint,.058);
-    for(let i=0;i<8;i++){
-      const a=i*Math.PI/4;
-      add(field,box,mint,Math.sin(a)*1.16,.06,Math.cos(a)*1.16,.034,.012,.45,0,a);
-      add(field,box,mint,Math.sin(a)*3.16,.06,Math.cos(a)*3.16,.055,.012,.42,0,a);
-    }
-    const wave=ring(radius-.04,radius,lit(0x74ffca,{transparent:true,depthWrite:false}),.05);
-    const sparks=new T.Group();field.add(sparks);
-    for(let i=0;i<8;i++){
-      const a=i*Math.PI/4,x=Math.sin(a)*2.65,z=Math.cos(a)*2.65;
-      add(sparks,box,mint,x,0,z,.16,.05,.044,0,a);
-      add(sparks,box,mint,x,0,z,.05,.16,.044,0,a);
-    }
+    const nodes=new T.InstancedMesh(new T.OctahedronGeometry(1),mint,12);
+    nodes.frustumCulled=false;field.add(nodes);
+    const pose=new T.Object3D();
+    const wave=ring(radius-.085,radius,lit(0xffe599,{transparent:true,depthWrite:false}),.075);
+    let activated=null;
     cast(root);
     root.traverse(m=>{m.castShadow=false});
     const ease=x=>{const f=Math.max(0,Math.min(x,1));return f*f*(3-2*f)};
-    root.pose=(s,now,friendly)=>{
+    root.pose=(s,now,friendly,healing=false,gentle=false)=>{
+      if(!healing)activated=null;
+      else if(activated===null)activated=now;
       const color=friendly?0x76ffdb:0xff9857;
       mint.color.setHex(color);halo.material.color.setHex(color);
-      tint.color.setHex(friendly?0x16ebac:0xff7621);wave.material.color.setHex(color);
+      tint.color.setHex(friendly?0x16ebac:0xff7621);wave.material.color.setHex(friendly?0xffe599:color);
       const ms=now-s.active+vaultSimulation.FIELD.setup;
       const flight=ease((ms-85)/365),open=ease((ms-440)/310),rise=ease((ms-570)/255);
-      const pulse=((ms+300)%1500)/1500;
+      const pulse=healing&&!gentle?((now-activated)%960)/960:0;
       root.position.set(s.x,s.y,s.z);root.rotation.y=s.angle;
       body.visible=ms>=85;body.position.set(0,.265,0);
       // Convert the launch offset into the station's local frame.
@@ -192,11 +187,22 @@ export function props(scene,kit,limited){
         wing.rotation.z=-side*open*Math.PI/2;
       }
       core.visible=open>.18;core.scale.y=Math.max(.02,rise);core.position.y=.05*rise;
-      plus.rotation.y=.44*Math.sin(ms*.003);plus.position.y=.24+.023*Math.sin(ms*.006);halo.material.opacity=.6+.22*Math.cos(ms*.007);
+      plus.rotation.y=gentle?0:.44*Math.sin(ms*.003);
+      plus.position.y=.24+(gentle?0:.023*Math.sin(ms*.006));
+      halo.material.opacity=healing?.94:.58;
       field.visible=ms>670;field.scale.setScalar(ease((ms-670)/230));
-      wave.scale.setScalar(pulse);wave.material.opacity=1-pulse;
-      sparks.position.y=.12+.54*pulse;sparks.rotation.y=ms*.00045;
-      tint.opacity=.13+.035*Math.cos(ms*.005);
+      wave.visible=healing&&!gentle;
+      wave.scale.setScalar(.27+.73*pulse);wave.material.opacity=1-pulse;
+      tint.opacity=healing?.24:.11;
+      for(let i=0;i<12;i++){
+        const a=i*Math.PI/6;
+        const lift=healing?(gentle?.7:.65+.35*Math.cos(a*3-pulse*2*Math.PI)):0;
+        pose.position.set(Math.sin(a)*(radius-.24),.095+.26*lift,Math.cos(a)*(radius-.24));
+        pose.rotation.set(lift*1.48,a,0,'YXZ');
+        pose.scale.set(.104,.061,.21+.06*lift);
+        pose.updateMatrix();nodes.setMatrixAt(i,pose.matrix);
+      }
+      nodes.instanceMatrix.needsUpdate=true;
     };
     return root;
   }
