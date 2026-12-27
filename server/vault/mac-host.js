@@ -3,8 +3,13 @@
 const fs=require('node:fs');
 const path=require('node:path');
 const backup='krankspwns-vault-rush.onrender.com';
-const valid=host=>host.length<=253&&host!==backup&&!host.endsWith('.trycloudflare.com')&&
+const validName=host=>host.length<=253&&host!==backup&&!host.endsWith('.trycloudflare.com')&&
   /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(host);
+const valid=host=>{
+  const [name,port,...extra]=host.split(':');
+  return validName(name)&&!extra.length&&(port===undefined||
+    (name.endsWith('.ts.net')&&['8443','10000'].includes(port)));
+};
 function configure(host,root=path.resolve(__dirname,'../..')){
   if(host&&!valid(host))throw Error('Use a permanent DNS hostname without scheme or path');
   const config=path.join(root,'lib/vault-primary.json'),file=path.join(root,'vercel.json');

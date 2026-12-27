@@ -20,22 +20,14 @@ tailscale_cli() {
     return 1
   fi
 }
-check_routes() {
-  tailscale_cli serve status --json | node -e '
-    const config=JSON.parse(require("fs").readFileSync(0,"utf8"))||{};
-    const routes=Object.entries(config.Web||{}).filter(([key])=>key.endsWith(":443"));
-    if(!routes.length&&!config.TCP?.["443"])process.exit(0);
-    const handlers=routes[0]?.[1]?.Handlers||{};
-    if(routes.length!==1||routes[0][0]!==process.argv[1]+":443"||
-       Object.keys(handlers).length!==1||handlers["/"]?.Proxy?.replace(/\/$/,"")!=="http://127.0.0.1:18761"||
-       !config.AllowFunnel?.[routes[0][0]])throw Error("Existing Tailscale service on 443. Leaving it unchanged.");
-  ' "$1"
+select_port() {
+  tailscale_cli serve status --json | node server/vault/mac-funnel.js "$@"
 }
 if [[ -f "$base/funnel" && ${1:-} != --tailscale ]]; then
   [[ ${1:-} == --stop ]] || { echo "Stop the current Funnel with --stop before switching providers."; exit 1; }
   saved=$(cat "$base/funnel")
-  check_routes "$saved"
-  tailscale_cli funnel --https=443 off
+  port=$(select_port "${saved%%:*}" "$saved" stop)
+  if [[ $port != 0 ]]; then tailscale_cli funnel --https="$port" off; fi
   rm "$base/funnel"
 fi
 if [[ ${1:-} == --stop ]]; then
@@ -55,7 +47,15 @@ if [[ $host == --tailscale ]]; then
     if(s.BackendState!=="Running"||!name?.endsWith(".ts.net"))throw Error("Connect Tailscale and enable MagicDNS first.");
     console.log(name);
   ')
-  check_routes "$host"
+  dns=$host
+  saved=''
+  if [[ -f "$base/funnel" ]]; then saved=$(cat "$base/funnel"); fi
+  port=$(select_port "$dns" "$saved")
+  if [[ $port != 443 ]]; then host="$dns:$port"; fi
+  echo "Vault Rush will use Tailscale HTTPS port $port."
+elif [[ $host == *:* ]]; then
+  echo 'Cloudflare setup requires a hostname without a port.'
+  exit 1
 fi
 if [[ -z $host ]]; then read -rp 'Permanent Cloudflare hostname (e.g. vault.example.com): ' host; fi
 node -e 'if(!require("./server/vault/mac-host").valid(process.argv[1])||parseInt(process.versions.node)<22)throw Error("Use Node 22+ and a permanent hostname")' "$host"
@@ -126,7 +126,9 @@ const {setTimeout:wait}=require('node:timers/promises');
 JS
 if [[ $mode == tailscale ]]; then
   rm -f "$agents/com.krankspwns.vault.tunnel.plist"
-  tailscale_cli funnel --bg --https=443 http://127.0.0.1:18761
+  # Recheck after npm and launchd to avoid replacing a newly occupied route.
+  select_port "$dns" "$host" >/dev/null
+  tailscale_cli funnel --bg --https="$port" http://127.0.0.1:18761
   echo "$host" >"$base/funnel"
 else
   start_agent tunnel "$(command -v cloudflared)" tunnel --config "$base/tunnel.yml" --no-autoupdate run "$id"

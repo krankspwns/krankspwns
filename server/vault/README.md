@@ -6,9 +6,9 @@ The public website, accounts, lobby and checkpoints stay on Vercel. Only the aut
 
 Install [Tailscale for macOS](https://tailscale.com/download/mac), connect your account and enable MagicDNS. Use a plan appropriate for your use. Funnel is public, has bandwidth limits and requires HTTPS certificates and Funnel permission. The Mac name and tailnet DNS name become public. Choose a non-personal machine name before setup. Players need no Tailscale account.
 
-From the repository root on the Mac with Node 22+, npm and Git, run `bash server/vault/mac-setup.sh --tailscale`. Follow any Tailscale authorization link in Terminal. The installer discovers the ts.net hostname, checks port 443 for conflicting Tailscale services, starts the game LaunchAgent and publishes the loopback service through background Funnel. Keep Tailscale connected. No Cloudflare setup is used in this mode.
+From the repository root on the Mac with Node 22+, npm and Git, run `bash server/vault/mac-setup.sh --tailscale`. Follow any Tailscale authorization link in Terminal. The installer discovers the ts.net hostname, selects a free Funnel port from 443, 8443 and 10000, starts the game LaunchAgent and publishes the loopback service through background Funnel. Keep Tailscale connected. No Cloudflare setup is used in this mode.
 
-Wait for **Verified Mac HTTPS and WebSocket** and use the printed hostname for activation below. To update, rerun the same command after pulling master between matches. To stop, use `bash server/vault/mac-setup.sh --stop` while connected. This disables the game Funnel and unloads the game LaunchAgent.
+Wait for **Verified Mac HTTPS and WebSocket** and use the complete printed address including any port for activation below. To update, rerun the same command after pulling master between matches. To stop, use `bash server/vault/mac-setup.sh --stop` while connected. This disables the game Funnel and unloads the game LaunchAgent.
 
 ## Alternative Cloudflare setup from Mac Terminal
 
