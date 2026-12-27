@@ -132,7 +132,7 @@ function bot(r,p,now) {
     for(let i=0;i<4;i++)if((trap(i,left)||r.flare[i]>now-2200)&&distance(ahead,point(i,8.7))<1.4)op='jump';
     if(garden>=0&&kind(r.tricks,garden)===3)for(let k=0;k<6;k++)if(tile(k,left)===2&&distance(ahead,ring(garden,k))<HOLE+.2)op='jump';
   }
-  if(g?.mode==='wind'&&g.until-now<190&&distance(g,p)<3.4)op='jump';
+  if(g?.mode==='wind'&&g.target===p.id&&casts[g.skill]?.jump&&g.until-now<190&&distance(g,p)<3.4)op='jump';
   // Phones wait for the server before showing a bot's attack.
   if(!op&&!r.guess&&!(p.swing>now-900)&&!p.crown&&Math.floor(now/200)!==Math.floor((now-STEP)/200)){
     const roll=chance(index*7+Math.floor(now/200)),arm=WEAPONS[p.item]||FIST;
@@ -393,10 +393,59 @@ function act(r,p,op,now){
   if(op==='punch'&&!busy)strike(r,p,now,false);
   if(op==='smash'&&!busy)strike(r,p,now,p.bot||(p.charge>0&&now-p.charge>=450));
 }
+// Wind includes travel to first contact. Freeze the footprints at cast start.
+// Existing rooms without a kind finish on their original three-move rotation.
+const rotations={
+  golden:['titan','rocket','barrage','rush','judgment'],
+  obsidian:['beam','crystal','gravity','blink','dimension'],
+  legacy:['slam','meteor','rift']
+};
+const casts={
+  titan:{cue:'Titan Smash · Jump!',range:2.3,r:3.05,wind:1590,jump:true},
+  rocket:{cue:'Rocket Fist · Dodge!',range:16,r:1.95,wind:1370,flight:340},
+  barrage:{cue:'Solar Barrage · Move!',range:15,r:1.55,wind:1880,flight:680},
+  rush:{cue:'Bull Rush · Sidestep!',range:10,r:1.75,wind:1460,flight:400,line:true},
+  judgment:{cue:'Divine Judgment · Run!',range:16,r:3.8,wind:2140,flight:460},
+  beam:{cue:'Void Beam · Sidestep!',range:12,r:1.45,wind:1570,flight:120,line:true},
+  crystal:{cue:'Crystal Eruption · Move!',range:13,r:2.45,wind:1370,flight:210},
+  gravity:{cue:'Black Hole · Run!',range:15,r:3.1,wind:2110,flight:720},
+  blink:{cue:'Shadow Blink · Dodge!',range:13,r:2.2,wind:1310,flight:530},
+  dimension:{cue:'Dimensional Rift · Run!',range:16,r:3.65,wind:2270,flight:550},
+  slam:{cue:'Slam · Jump!',range:2.3,r:3.05,wind:950,jump:true},
+  meteor:{cue:'Meteor · Move!',range:16,r:2.35,wind:1500},
+  rift:{cue:'Rift · Sidestep!',range:11,r:1.65,wind:1250,line:true}
+};
+function startCast(g,mark,now){
+  const rotation=rotations[g.kind]||rotations.legacy,cycle=g.cycle||0;
+  const skill=rotation[cycle],cast=casts[skill],d=distance(g,mark);
+  if(d>cast.range)return;
+  const angle=Math.atan2(mark.x-g.x,mark.z-g.z),x=Math.sin(angle),z=Math.cos(angle);
+  const zones=[],zone=(x,z)=>zones.push({x,z,r:cast.r});
+  if(cast.jump)zone(g.x,g.z);
+  else if(cast.line){
+    const length=skill==='rush'?Math.min(10,d+1):12;
+    for(let i=1;i<=6;i++)zone(g.x+length*i*x/6,g.z+length*i*z/6);
+  }else if(skill==='barrage'){
+    for(const offset of [0,-2.3,2.3])zone(mark.x+offset*z,mark.z-offset*x);
+  }else zone(mark.x,mark.z);
+  if(skill==='rush'||skill==='blink'){
+    const end=skill==='rush'?zones[5]:contain({x:mark.x+2*x,z:mark.z+2*z});
+    g.travel={x:g.x,z:g.z,toX:end.x,toZ:end.z};
+  }else delete g.travel;
+  Object.assign(g,{angle,skill,zones,cycle:(cycle+1)%rotation.length,mode:'wind',at:now,until:now+cast.wind});
+}
+function travelCast(g,now){
+  const {x,z,toX,toZ}=g.travel;
+  const left=g.until-now,blink=g.skill==='blink';
+  const progress=blink?Number(left<=350):Math.max(0,1-Math.max(0,left)/400)**2;
+  const at=contain({x:x+(toX-x)*progress,z:z+(toZ-z)*progress});
+  g.x=at.x;g.z=at.z;
+  if(blink&&progress)g.angle=Math.atan2(g.zones[0].x-g.x,g.zones[0].z-g.z);
+}
 function guardian(r,now,dt){
   const w=r.world,left=r.end-now;
   if(!w||left>WAKE)return;
-  const guards=w.guards ||= [1,-1].map(s=>({x:s*5,z:0,angle:0,mode:'rise',at:now,until:now+2600,hp:GUARD_HP,lives:GUARD_LIVES,target:'',steps:0}));
+  const guards=w.guards ||= [1,-1].map(s=>({kind:s===1?"golden":"obsidian",x:s*5,z:0,angle:0,mode:'rise',at:now,until:now+2600,hp:GUARD_HP,lives:GUARD_LIVES,target:'',steps:0}));
   const available=r.players.filter(p=>live(p)&&!down(p,now)&&!(p.safe>now));
   // Lock telegraphed attacks first. The nearest free pair chooses first
   // when both hunters want the same runner.
@@ -423,13 +472,20 @@ function moveGuardian(g,r,now,dt,left){
   if(g.mode==='daze'&&now>=g.until){
     Object.assign(g,{mode:'rise',hp:GUARD_HP,at:now,until:now+2600});
   }
+  if(g.mode==='wind'&&g.travel)travelCast(g,now);
   if(now>=g.until){
     if(g.mode==='wind'){
+      const cast=casts[g.skill];
       Object.assign(g,{mode:'rest',at:now,until:now+1350,slam:now});
       for(const p of r.players){
-        if(p.id!==g.target||!live(p)||down(p,now)||g.skill==='slam'&&p.y-floor(p)>=.55)continue;
+        if(p.id!==g.target||!live(p)||down(p,now)||cast.jump&&p.y-floor(p)>=.55)continue;
         const zone=(g.zones||[]).find(v=>distance(p,v)<v.r);
-        if(zone)hurt(r,p,now,g.skill==='meteor'?zone:g,{damage:g.skill==='slam'?DAMAGE.guard:25,push:9,stun:640,lift:4.6,by:'guard'});
+        if(zone){
+          const from=g.travel|| (cast.line||cast.jump?g:zone);
+          hurt(r,p,now,from,{damage:cast.jump?DAMAGE.guard:25,
+            push:g.skill==='gravity'?-8:g.skill==='rush'?13:9,
+            stun:640,lift:g.skill==='crystal'?8:4.6,by:'guard'});
+        }
       }
       g.target='';
     }else if(g.mode!=='hunt')Object.assign(g,{mode:'hunt',at:now,until:0});
@@ -444,18 +500,7 @@ function moveGuardian(g,r,now,dt,left){
     const face=Math.atan2(to.x-g.x,to.z-g.z);
     g.angle+=Math.atan2(Math.sin(face-g.angle),Math.cos(face-g.angle))*Math.min(1,dt*5);
   }
-  const cycle=g.cycle||0;
-  if(!mark||distance(g,mark)>[2.3,16,11][cycle])return;
-  // Freeze aim at wind-up. The renderer and hit test share these footprints.
-  const skill=['slam','meteor','rift'][cycle],zones=[];
-  if(skill==='slam')zones.push({x:g.x,z:g.z,r:3.05});
-  if(skill==='meteor')zones.push({x:mark.x,z:mark.z,r:2.35});
-  if(skill==='rift'){
-    const a=Math.atan2(mark.x-g.x,mark.z-g.z);
-    g.angle=a;
-    for(let i=1;i<=6;i++)zones.push({x:g.x+2*i*Math.sin(a),z:g.z+2*i*Math.cos(a),r:1.65});
-  }
-  Object.assign(g,{skill,zones,cycle:(cycle+1)%3,mode:'wind',at:now,until:now+[950,1500,1250][cycle]});
+  if(mark)startCast(g,mark,now);
 }
 function objects(r,now,dt){
   const w=r.world;
@@ -721,6 +766,6 @@ function createPrediction(){
     return copy.phase==='run'?copy:room;
   };
 }
-return {SHIELD_MS,GUARD_LIVES,GUARD_HP,closestGuard,KO_GOLD,SPEAR_RADIUS,nearbyGear,levelAt,patient,FIELD,fieldFor,advance,createPrediction,cool,WEAPONS,GADGETS,AMMO,SLIDE,haul,down,STEP,POUR,HP,DOWN,ITEMS,LENGTH};
+return {casts,rotations,SHIELD_MS,GUARD_LIVES,GUARD_HP,closestGuard,KO_GOLD,SPEAR_RADIUS,nearbyGear,levelAt,patient,FIELD,fieldFor,advance,createPrediction,cool,WEAPONS,GADGETS,AMMO,SLIDE,haul,down,STEP,POUR,HP,DOWN,ITEMS,LENGTH};
 })();
 if(typeof module!=='undefined')module.exports=vaultSimulation;

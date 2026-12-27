@@ -159,7 +159,7 @@ test('hold to smash, in-game questions, settings and the Guardian act',async({pa
     if(stage&&room.phase==='run'){
       const left=stage==='guard'?100000:stage==='late'?30000:10000,me=room.players[0];
       Object.assign(room,{end:room.now+left,start:room.now+left-240000,tick:room.now-20});
-      room.world.guards=[{x:me.x,z:me.z-7,angle:0,mode:'wind',skill:'meteor',zones:[{x:me.x,z:me.z,r:2.35}],at:room.now,until:room.now+1500,hp:142,lives:2,target:me.id,steps:0}];
+      room.world.guards=[{x:me.x,z:me.z-7,angle:0,mode:'wind',kind:'golden',skill:'judgment',zones:[{x:me.x,z:me.z,r:3.8}],at:room.now-1400,until:room.now+740,hp:142,lives:2,target:me.id,steps:0}];
       Object.assign(me,{bag:120,crown:0,...(stage==='guard'&&{hp:25,hit:room.now,safe:0,ko:0})});
       if(stage==='results'){
         room.phase='results';
@@ -197,6 +197,7 @@ test('hold to smash, in-game questions, settings and the Guardian act',async({pa
   await expect(page.locator('#sackText')).toContainText('×1.25');
   await expect(page.locator('#hunted')).toBeVisible();
   await expect(page.locator('#bossHealth')).toHaveText('2 ♥ · 142/200');
+  await expect(page.locator('#pursuit')).toContainText('Divine Judgment');
   await expect(page.locator('#range')).toHaveText(/Here|[0-9]+ m/);
   await page.screenshot({path:info.outputPath('guardian.png')});
   // Thumbs, map and messages must never overlap on a small phone.
@@ -593,6 +594,18 @@ test('both Guardian rigs track server attacks, armor loss, death and respawn',as
         poses.push(joint('Upper arm 1').rotation.x);
         g.mode='rest';draw(1170);g.mode='wind';
       }
+      for(const skill of vaultSimulation.rotations[kind]){
+        const cast=vaultSimulation.casts[skill];
+        Object.assign(g,{kind,skill,mode:'wind',at:1000,until:1000+cast.wind,
+          zones:Array.from({length:cast.line?6:1},(_,i)=>({x:2+i,z:2,r:cast.r}))});
+        draw(g.until-380);draw(g.until-60);
+        if(skill==='beam'&&(joint('Helmet').rotation.x||!joint('Iris').rotation.z))throw Error('Beam rig');
+        g.mode='rest';g.at=g.until;draw(g.at+110);
+        if(!scene.getObjectByName('Guardian cast').visible)throw Error('No cast '+skill);
+        g.mode='hunt';draw(g.at+1400);
+        if(scene.getObjectByName('Guardian cast').visible||!joint('Fist -1').visible)throw Error('Uncleared '+skill);
+      }
+      delete g.kind;g.at=1000;g.until=2000;
       g.mode='hunt';draw(1000);
       const armor=joint('Helmet').getObjectByProperty('isMesh',true);
       const before=armor.material.emissive.r;

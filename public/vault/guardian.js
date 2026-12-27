@@ -1,3 +1,4 @@
+import {arenaCasts} from './arena-casts.js';
 import * as T from '/vendor/three-0.170.0.module.min.js';
 import {loadGLB} from '/avatars3d/glb-loader.js';
 
@@ -31,6 +32,7 @@ function rig(model,make,dark,limited){
     m.receiveShadow=false;
   });
   const chest=joint('Chest'),spine=pivot(chest,1.48),head=joint('Helmet'),crest=joint('Crest');
+  const iris=model.getObjectByName('Iris');
   const sides=[-1,1].map(s=>{
     const upper=joint('Upper arm '+s),elbow=joint('Gauntlet '+s),hand=joint('Fist '+s);
     const shoulder=joint('Shoulder '+s),leg=pivot(joint('Leg '+s),1.18);
@@ -65,7 +67,9 @@ function rig(model,make,dark,limited){
     const swing=wind?ease((wind-.83)/.17):0;
     const strike=wind?ease(wind/.72)*(1-swing):0;
     const follow=rest?1-ease((age-.15)/.85):swing;
-    const isRift=g.skill==='rift',sky=g.skill==='meteor';
+    const skill=g.kind&&(g.mode==='wind'||rest)?g.skill:'';
+    const isRift=g.skill==='rift'||skill==='blink'||skill==='rocket';
+    const sky=['meteor','judgment','barrage','dimension','crystal'].includes(g.skill);
     const load=sky?.15:.27,smash=sky?.18:.69;
     const charge=clamp(strike+follow*.6);
     const wounded=g.hp<=(vaultSimulation.GUARD_HP*.5);
@@ -84,6 +88,20 @@ function rig(model,make,dark,limited){
       .08*stride+(isRift?.58*strike-.65*follow:0),.08*wave*stride+.09*hit+.17*fall);
     head.rotation.x=.15*strike-.34*follow+.24*hit+.5*fall;
     head.rotation.z=.045*wave*Math.sin(t*1.6)+.13*hit;
+    if(iris){
+      const spin=skill==='beam'?ease(wind/.92):0;
+      iris.rotation.z=spin*spin*Math.PI*(gentle?2:6);
+      iris.scale.setScalar(1+.21*Math.sin(spin*Math.PI));
+    }
+    if(skill==='beam'){
+      head.rotation.set(0,0,0);
+      spine.rotation.set(0,0,0);
+    }
+    if(skill==='rush'){
+      spine.rotation.set(.62*charge,.54*charge,0);
+      head.rotation.x=-.47*charge;
+      spine.position.y-=.26*charge;
+    }
     for(const a of sides){
       const {s,upper,elbow,leg,hand,shoulder,socket,seam}=a;
       const swing=stride*s;
@@ -97,6 +115,16 @@ function rig(model,make,dark,limited){
       elbow.rotation.x=a.bend-.35*strike*power+.48*follow*power+.12*hit;
       hand.rotation.x=a.wrist-.34*follow+.46*fall;
       shoulder.rotation.z=a.cap+s*(.12*strike+.07*hit);
+      if(skill==='rush'){
+        const step=Math.sin(age*33)*charge*s;
+        leg.rotation.x+=step*.72;
+        upper.rotation.x=a.armX+charge*(s<0?-.58:.85)-step*.31;
+      }else if(skill==='beam'||skill==='gravity'){
+        upper.rotation.x=a.armX-charge*(skill==='beam'?.48:1.26);
+        upper.rotation.z=a.armZ+s*charge*.52;
+      }else if(skill==='rocket'&&s<0){
+        upper.rotation.x=a.armX-1.54*ease(wind/.75)-1.54*follow;
+      }
       const broken=lives===1||(lives===2&&s<0);
       shoulder.visible=!broken;
       socket.visible=broken;
@@ -163,11 +191,13 @@ export function guardian(scene,make,kind,limited){
     const root=new T.Group();scene.add(root);root.visible=false;
     return {root,base:add(root,disc,warning,0,.065),fill:add(root,disc,glowMat,0,.08),rim:add(root,rimGeo,edge,0,.1),bolt:add(root,shard,rune)};
   });
+  const cast=arenaCasts(scene,make,dark,limited);
   let placed=false;
   o.update=(g,now,t,dt,viewer,gentle=false)=>{
     o.visible=!!g;
     debris.visible=false;
     for(const z of strikes)z.root.visible=false;
+    if(!g||g.mode==="dead"||g.mode==="daze")cast(o,null);
     if(!g){placed=false;return}
     const age=Math.max(0,(now-g.at)/1000);
     const fallen=g.mode==='daze'||g.mode==='dead';
@@ -175,7 +205,8 @@ export function guardian(scene,make,kind,limited){
     const lives=(g.lives??3)+(fallen?1:0);
     const scale=.73+.18*lives;
     const fall=fallen?ease(age/.5):0;
-    const k=placed?1-Math.exp(-dt*12):1;
+    const moving=g.travel&&(g.mode==='wind'||g.mode==='rest');
+    const k=placed&&!moving?1-Math.exp(-dt*12):1;
     o.position.x+=(g.x-o.position.x)*k;
     o.position.z+=(g.z-o.position.z)*k;
     const rise=g.mode==='rise'?ease(age/2.25):1;
@@ -190,10 +221,15 @@ export function guardian(scene,make,kind,limited){
     const hit=g.hit?1-ease((now-g.hit)/290):0;
     if(pose)pose(g,t,age,lives,hit,fall,wind?progress:0,rest,gentle);
     else if(!placeholder)placeholder=proxy();
+    if(moving&&wind&&g.skill==='blink'){
+      const left=g.until-now;
+      o.scale.multiplyScalar(1-.999*ease((560-left)/150)*ease((left-140)/150));
+    }
+    cast(o,g,now,gentle);
     if(!wind&&!impact)return;
     const focused=g.target===viewer;
     warning.opacity=focused?.36:.08;glowMat.opacity=focused?.48:.1;
-    const violet=g.skill==='rift';
+    const violet=dark||g.skill==='rift';
     warning.color.setHex(violet?0xa627ff:0xfa3526);
     for(const [i,v] of (g.zones||[]).entries()){
       const {root,base,fill,rim,bolt}=strikes[i];
@@ -201,7 +237,7 @@ export function guardian(scene,make,kind,limited){
       base.visible=fill.visible=wind;base.scale.setScalar(v.r);
       fill.scale.setScalar(v.r*progress);rim.scale.setScalar(v.r*(wind?1:1+progress*.4));
       edge.opacity=wind?(focused?1:.3):1-progress;
-      bolt.visible=impact||g.skill==='meteor';
+      bolt.visible=!g.kind&&(impact||g.skill==='meteor');
       bolt.position.y=wind?1+12*(1-progress):0;
       const width=wind?.58:v.r*.7*(1-progress);
       bolt.scale.set(width,wind?1.35:(violet?4:2)*(1-progress),width);

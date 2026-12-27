@@ -422,6 +422,35 @@ for(const cycle of [1,2]){
     assert.equal(p.st?.kos||0,0);
   }
 }
+// Each new skill locks the same positions for prediction, warnings and damage.
+{
+  const {casts,rotations}=require('../public/vault/simulation');
+  for(const kind of ['golden','obsidian'])for(const [cycle,skill] of rotations[kind].entries()){
+    for(const option of skill==='titan'?['hit','dodge','shield','jump']:['hit','dodge','shield']){
+      const game=room(2),[p,other]=game.players;
+      game.tick=game.end-110000;game.loot=[];
+      const pos={x:skill==='titan'?2:5,z:0,bag:80};
+      Object.assign(p,pos);Object.assign(other,{...pos,x:pos.x+.1});
+      const g={kind,x:0,z:0,angle:0,mode:'hunt',at:game.tick,until:0,hp:200,steps:0,cycle};
+      game.world.guards=[g];
+      advance(game,{},game.tick+20);
+      assert.equal(g.skill,skill);assert.equal(g.target,p.id);
+      assert.equal(g.until-g.at,casts[skill].wind);
+      const locked=structuredClone(g.zones);
+      if(option==='dodge')Object.assign(p,{z:10,dx:0,dz:0,riding:-1});
+      if(option==='shield')p.shield=g.until+500;
+      const hit=g.until;
+      advance(game,{},hit-20);
+      assert.equal(p.hp,100);assert.deepEqual(g.zones,locked);
+      if(option==='jump')Object.assign(p,{y:1.2,vy:0});
+      advance(game,{},hit+100);
+      assert.equal(g.mode,'rest');assert.equal(other.hp,100);
+      assert.equal(p.hp,option==='hit'?(skill==='titan'?65:75):100,skill+' '+option);
+      if(option==='shield')assert.equal(p.shield,0);
+      if(g.travel)assert.ok(g.x>5);
+    }
+  }
+}
 // At the buzzer carry counts once, without a banking multiplier.
 {
   const game=room(1),me=game.players[0];

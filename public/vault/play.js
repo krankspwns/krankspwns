@@ -330,7 +330,7 @@ function hud(){
     nearDrop?(at<drop.at+2500?'Supply drop incoming':drop.contested?'Contested · clear the circle':'Hold for 100 gold · '+Math.floor(drop.progress/20)+'%'):
     p.wall?'Wall run · jump to break away':
     nearGate&&!(p.warp>at-3000)?'Slide into the violet ring':
-    g?.mode==='wind'&&g.target===p.id&&g.zones?.some(v=>vaultMap.distance(v,p)<v.r+.6)?(g.skill==='rift'?'Sidestep the rift!':g.skill==='meteor'?'Meteor! Move out!':'Jump the slam!'):
+    g?.mode==='wind'&&g.target===p.id&&g.zones?.some(v=>vaultMap.distance(v,p)<v.r+.6)?vaultSimulation.casts[g.skill]?.cue||'Dodge!':
     g?.mode==='rest'&&vaultMap.distance(g,p)<4?'Smash it now!':
     field?'Healing field · '+Math.ceil((field.until-at)/1000)+'s':
     vaultMap.onSpring(p)&&p.hp<100?(p.healing?'Healing · +30 HP/s':'Stay out of combat to heal'):

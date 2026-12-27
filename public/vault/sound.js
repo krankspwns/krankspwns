@@ -70,8 +70,18 @@ export const play={
   charge(){note(130,.45,{type:'sawtooth',level:.045,to:420})},
   throw(place){hiss(.22,{from:900,to:2600,level:.1,place});note(500,.2,{type:'triangle',level:.06,to:900,place})},
   stomp(place){note(62,.24,{level:.4,to:34,place});hiss(.16,{from:240,to:90,level:.22,place})},
-  windup(place){note(70,.9,{type:'sawtooth',level:.09,to:190,place});hiss(.9,{from:200,to:900,level:.09,place})},
-  slam(place){note(52,.75,{level:.55,to:24,place});hiss(.5,{from:900,to:60,level:.5,type:'lowpass',place});hiss(.9,{from:3000,to:700,level:.06,delay:.1,place})},
+  windup(place,skill,seconds){
+    const d=Math.max(.08,seconds||.9),dark=vaultSimulation.rotations.obsidian.includes(skill);
+    note(dark?160:70,d,{type:dark?'triangle':'sawtooth',level:.09,to:dark?710:190,place});
+    hiss(d,{from:200,to:dark?3100:900,level:.09,place});
+  },
+  slam(place,skill){
+    if(skill==='dimension'||skill==='barrage'){
+      for(let i=0;i<4;i++)hiss(.21,{from:4300,to:270,level:.14,delay:i*.14,place});
+    }
+    if(skill==='beam'||skill==='blink')note(1420,.39,{level:.11,to:92,place});
+    if(skill==='crystal'||skill==='gravity')note(540,.62,{type:'triangle',level:.19,to:37,place});
+    note(52,.75,{level:.55,to:24,place});hiss(.5,{from:900,to:60,level:.5,type:'lowpass',place});hiss(.9,{from:3000,to:700,level:.06,delay:.1,place})},
   roar(){note(74,1.5,{type:'sawtooth',level:.13,to:46});note(111,1.4,{type:'sawtooth',level:.08,to:60});hiss(1.5,{from:420,to:120,level:.24,type:'lowpass'})},
   horn(){for(const [f,d] of [[146,0],[146,.62],[196,1.24]]){note(f,.55,{type:'sawtooth',level:.09,delay:d,to:f*1.01});note(f*1.5,.55,{type:'sawtooth',level:.05,delay:d,to:f*1.51})}},
   crack(place){hiss(.35,{from:1800,to:180,level:.24,place});note(90,.3,{level:.14,to:40,place})},

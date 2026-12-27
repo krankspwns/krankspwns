@@ -132,8 +132,8 @@ export function hud(settings){
     for(const [i,g] of guards.entries()){
       const at=place(me,g,yaw,20),foot=Math.floor(g.steps*2.1/Math.PI);
       if(foot!==seen.get('foot'+i)){seen.set('foot'+i,foot);if(at.gain)play.stomp(at)}
-      if((g.mode==='wind'?g.at:0)>(seen.get('wind'+i)||0)){seen.set('wind'+i,g.at);if(at.gain)play.windup(at)}
-      if((g.slam||0)>(seen.get('slam'+i)||0)){seen.set('slam'+i,g.slam);if(at.gain){play.slam(at);if(at.d<7)buzz(90)}}
+      if((g.mode==='wind'?g.at:0)>(seen.get('wind'+i)||0)){seen.set('wind'+i,g.at);if(at.gain)play.windup(at,g.skill,(g.until-now)/1000)}
+      if((g.slam||0)>(seen.get('slam'+i)||0)){seen.set('slam'+i,g.slam);if(at.gain){play.slam(at,g.skill);if(at.d<7)buzz(90)}}
       if((g.hit||0)>(seen.get('ghit'+i)||0)){seen.set('ghit'+i,g.hit);play.hit(at,true)}
       if((g.mode==='daze'||g.mode==='dead')&&seen.get('fall'+i)!==g.at){
         seen.set('fall'+i,g.at);
@@ -152,7 +152,7 @@ export function hud(settings){
       const name=hunter?'Obsidian':'Golden';
       text('bossHealth',(g.lives??3)+' ♥ · '+g.hp+'/'+vaultSimulation.GUARD_HP);
       $('bossMeter').style.setProperty('--hp',100*g.hp/vaultSimulation.GUARD_HP+'%');
-      text('pursuit',danger&&g.target===me.id?({slam:'Slam · Jump!',meteor:'Meteor · Move!',rift:'Rift · Sidestep!'})[g.skill]:name+(g.target===me.id?' hunts you':''));
+      text('pursuit',danger&&g.target===me.id?vaultSimulation.casts[g.skill]?.cue||'Dodge!':name+(g.target===me.id?' hunts you':''));
     }
     // Edges of the screen: a rival close behind, and the last blow taken.
     $('threat').style.opacity=threat&&!me.out?Math.min(.95,1.25-threat.d/5.2):0;
