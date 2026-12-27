@@ -92,7 +92,10 @@ export function hud(settings){
         if(fresh(p,'revived')){play.heal();tell('A teammate revived you')}
         if(fresh(p,'aided'))tell('Teammate revived');
       }
-      if(own&&fresh(p,'opened'))play.crown();
+      if(own&&fresh(p,'opened')){
+        play.crown();
+        if(p.chestBonus)tell('+'+p.chestBonus+' in your bag · Grab the gems!');
+      }
       if(own&&fresh(p,'healing'))play.heal();
       if(own&&fresh(p,'used')){
         const cue={magnet:'Magnet · 7s',banana:'Banana thrown · 40s trap',medkit:'Deploying healing field · 10s'};

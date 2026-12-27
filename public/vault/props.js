@@ -1,3 +1,4 @@
+import {loadArmoury} from './armoury.js';
 import {loadTreasure,prism,glints,animateChest} from './treasure.js';
 // Moving things: treasure, the Guardian and carried items.
 import * as T from '/vendor/three-0.170.0.module.min.js';
@@ -81,7 +82,7 @@ export function props(scene,kit,limited){
   const ready=()=>treasure ||= loadTreasure();
   // Batched bodies, halos and glints for every tier.
   function gems(max=320){
-    const o=new T.Group(),hues=[0x35f0d8,0xffc23d,0xff4b92].map(k=>new T.Color(k));
+    const o=new T.Group(),hues=[0x35f0d8,0xffc23d,0xff4b92,0xbd6aff].map(k=>new T.Color(k));
     const body=new T.InstancedMesh(cut,std(0xffffff,.14,.15,{vertexColors:true,flatShading:true}),max);
     body.material.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=diffuseColor.rgb*.42+vec3(.8)*pow(1.-abs(normal.z),5.);')};
     const stars=glints(o,max+96);
@@ -104,7 +105,7 @@ export function props(scene,kit,limited){
         if(age<150)return;
         const f=Math.min(1,(age-150)/270);
         const travel=1-(1-f)**2,arc=3.95+.8*(x-cx);
-        this.put(cx+(x-cx)*travel,y+(.91-y)*(1-f)+arc*f*(1-f),cz+(z-cz)*travel,tier,turn+Math.PI*2*f,Math.min(1,f*2.5));
+        this.put(cx+(x-cx)*travel,y+(.91-y)*(1-f)+arc*f*(1-f),cz+(z-cz)*travel,tier,turn+Math.PI*2*f,Math.min(1,f*2.5)*(.46+.54*T.MathUtils.smoothstep(f,.58,1)));
       },
       collect(x,y,z,tier,turn,age){
         if(quiet||age<0||age>480)return;
@@ -117,7 +118,7 @@ export function props(scene,kit,limited){
       },
       put(x,y,z,tier,turn,scale=1){
         if(n>=max)return;
-        pose.position.set(x,y,z);pose.rotation.set(.12,turn,.08);const k=[.92,1.12,1.35][tier]*scale;
+        pose.position.set(x,y,z);pose.rotation.set(.12,turn,.08);const k=[.92,1.12,1.35,1.53][tier]*scale;
         if(!quiet){
           const a=turn+.41,h=Math.max(0,Math.cos(clock*3.8+x*2.3+z));
           stars.add(x+.411*k*Math.sin(a),y+.103*k,z+.411*k*Math.cos(a),.91*h**5);
@@ -136,13 +137,37 @@ export function props(scene,kit,limited){
     add(o,box,dark,0,.52,.45,.3,.32,.08);add(o,ball,lit(0xffd873),0,.52,.5,.055,.055,.05);
     glow(o,0xffc865,2.1,0,.7,0,.28);cast(o);animateChest(o,ready(),glow,beam,limited);return o;
   }
+  let arsenal,loading;
+  function armouryReady(){
+    return loading ||= loadArmoury(limited).then(result=>arsenal=result);
+  }
   function crate(){
     const o=new T.Group(),tone=0x8cfcff;
     add(o,drum(.42,.55,.16,6),dark,0,.08,0);add(o,drum(.36,.36,.03,24),lit(tone),0,.18,0);
     o.core=new T.Group();o.core.position.y=.85;o.add(o.core);
     add(o.core,box,white,0,0,0,.5,.5,.5);for(const y of [-.17,.17])add(o.core,box,gold,0,y,0,.54,.07,.54);
     add(o.core,box,lit(tone),0,0,0,.53,.12,.53);
-    glow(o,tone,1.8,0,.85,0,.4);beam(o,tone,.35,1.7,.35);return cast(o);
+    cast(o);
+    const oldBase=o.children.filter(c=>c!==o.core);
+    const aura=glow(o,tone,1.8,0,.85,0,.4),column=beam(o,tone,.35,1.7,.35);
+    armouryReady().then(parts=>{
+      if(!parts)return;
+      o.remove(...oldBase);o.add(parts.mesh('Pedestal'));
+      o.core.clear();o.core.add(parts.mesh('Cache'));
+    });
+    o.pose=(c,t,now,near,quiet)=>{
+      const age=c?.wait?now-(c.wait-16000):Infinity;
+      const out=quiet?1:T.MathUtils.smoothstep(age,0,260);
+      o.visible=!c?.wait||!!c.exposed||out<1;
+      if(!o.visible)return;
+      const lift=quiet?0:near*.115+.055*Math.sin(t*2.6);
+      o.core.position.y=.84+lift+(c?.wait&&!quiet?.18*Math.sin(out*Math.PI):0);
+      o.core.rotation.y=quiet?.48:t+near*.6+(c?.wait?out*1.57:0);
+      o.core.scale.setScalar(c?.wait?1-out:1+near*.09);
+      aura.material.opacity=(.33+.32*near)*(c?.wait&&!c.exposed?1-out:1);
+      column.material.uniforms.uPower.value=aura.material.opacity;
+    };
+    return o;
   }
   // Everything that can be carried. Handles run along −z so a grip fits all.
   const steel=std(0xc9d3df,.24,.95),grip=std(0x4a2f22,.85),shaft=std(0x7a4f32,.7);
@@ -238,6 +263,7 @@ export function props(scene,kit,limited){
     return root;
   }
   function gear(kind){
+    if(arsenal)return arsenal.gear(kind);
     const o=new T.Group();
     // Articulated groups stay separate when the static pieces are fused.
     function hinge(axis,sign=1){
@@ -369,5 +395,5 @@ export function props(scene,kit,limited){
     return cast(o);
   }
   // A stone colossus: slow, loud, and always clear about its next swing.
-  return {get treasureReady(){return ready()},add,box,ball,drum,cast,glow,beam,crown,gems,chest,crate,gear,station,hand,spearWake,peel,sack,gold,dark,white,std,lit};
+  return {armouryReady,get treasureReady(){return ready()},add,box,ball,drum,cast,glow,beam,crown,gems,chest,crate,gear,station,hand,spearWake,peel,sack,gold,dark,white,std,lit};
 }

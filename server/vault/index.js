@@ -4,6 +4,9 @@ const crypto=require('node:crypto');
 const {WebSocketServer}=require('ws');
 const {advance}=require('../../public/vault/simulation');
 const {VERSION}=require('../../public/vault/map');
+// Update and test compatibility explicitly before introducing another ruleset.
+const maps=[19,20,21,22];
+if(!maps.includes(VERSION))throw Error('Check compatibility with the live gateway before releasing this map');
 const parseInput=require('../../lib/vault-input');
 
 // Changes are computed once per room against a detached wire snapshot.
@@ -51,7 +54,7 @@ function createServer({secret,origins,maxRooms=12,publicKey,commit,audience=''})
       res.writeHead(status,{'content-type':'application/json','cache-control':'no-store'});
       res.end(JSON.stringify(body));
     };
-    if(req.url==='/health'&&req.method==='GET')return reply(200,{ok:true,protocol:1,commit,instance});
+    if(req.url==='/health'&&req.method==='GET')return reply(200,{ok:true,protocol:1,maps,commit,instance});
     if(req.url!=='/sync'||req.method!=='POST')return reply(404);
     const bearer=Buffer.from(req.headers.authorization||'');
     const signed=verifier&&/^(Vault1 (\d{13})\.[a-f0-9]{32})\.([A-Za-z0-9+/]{86}==)$/.exec(req.headers.authorization||'');
@@ -73,7 +76,7 @@ function createServer({secret,origins,maxRooms=12,publicKey,commit,audience=''})
       // Vercel may lag Render. Keep the negotiated rules pinned for each room.
       // 19/20 open by contact, 21 has plain HP chests, 22 has tiered loot.
       const version=map===undefined?19:map;
-      const supported=[19,20,21,VERSION].includes(version);
+      const supported=maps.includes(version);
       if(!supported)return reply(409);
       if(probe===true&&protocol===1)return reply(200,{authenticated:true,protocol,map:version});
       if(protocol!==1||s.phase!=='run'||!s.players.some(p=>p.id===s.meId&&!p.bot&&!p.departed))return reply(409);

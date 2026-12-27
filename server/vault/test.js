@@ -37,7 +37,7 @@ async function main(signed){
   };
   const read=async c=>JSON.parse((await once(c,'message',{signal:AbortSignal.timeout(5000)}))[0]);
   try{
-    assert.deepEqual(await (await fetch(url+'/health')).json(),{ok:true,protocol:1,...(signed&&{commit})});
+    assert.deepEqual(await (await fetch(url+'/health')).json(),{ok:true,protocol:1,maps:[19,20,21,22],...(signed&&{commit})});
     assert.equal((await fetch(url+'/sync',{method:'POST'})).status,403);
     if(!signed){
       // The previous Vercel release probes without a map version.

@@ -1,5 +1,21 @@
 # Skybound Kingdom
 
+[Compare the three chests](skybound-tiers.webp) · [Watch the opening animations](skybound-tiers-motion.webp)
+
+| Chest | Chance | HP | Finisher's bag | Shared gems | Total |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Royal | 70% | 100 | 45 | 105 | 150 |
+| Golden | 25% | 150 | 75 | 175 | 250 |
+| Mythical | 5% | 200 | 120 | 280 | 400 |
+
+Each chest rolls independently at match start and after its 26-second cooldown. The award goes into the finisher's bag and is subject to the normal knockout and banking rules. Five gems scatter from Royal and Golden chests, seven from Mythical. The preview synchronizes the animations for comparison. In the game, the time to break each chest depends on its HP.
+
+## Phase 5 equipment
+
+[See the nine items and supply crate](skybound-armoury.webp). Rebuild with `sh tools/vault/bake.sh arsenal`. The grip origin and local axes match the fallback equipment. The pool shares mesh data across players. The camera trail follows the equipped weapon and resets between swings. A broken supply crate shows its actual item when both inventory slots are occupied.
+
+## Earlier prototypes
+
 [Compare the royal chest](skybound-royal.webp) · [Watch four punches break the lock](skybound-royal-motion.webp)
 
 Chests have 100 shared HP. Punches deal 25 damage. Charged strikes, melee weapons, thrown spears and bombs deal 50. The meter appears within eight units.
