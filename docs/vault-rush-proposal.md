@@ -1,6 +1,6 @@
 # Vault Rush: make it a heist you feel (proposal, version 3)
 
-**Current rules (map version 13)**
+**Current rules (map version 14)**
 
 Everyone plays for four minutes. A warning sounds with 30 seconds left and the
 last ten seconds tick down on the match clock. Banked gold keeps its multiplier.
@@ -9,7 +9,7 @@ secures 200 gold immediately. Individual KO standings show the bonus already
 included in the final totals, even for team matches.
 
 A bubble shield lasts ten seconds or one hit. Ember and Frost each have three
-lives with three hits per life. On each defeat, gems scatter and remain
+lives with 200 HP per life. Each attack uses its regular damage. On each defeat, gems scatter and remain
 available to any player for twenty seconds. The first two drops contain
 twelve gems each, the final drop eighteen. Each gem is worth 25 gold.
 The boss returns smaller after each of the first two defeats, then stays

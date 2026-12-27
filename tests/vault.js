@@ -285,6 +285,24 @@ advance(r,{},r.end);assert.equal(r.phase,'results');
   advance(game,{},game.tick+400);
   assert.deepEqual(guess.players[0],me);
 }
+// Simultaneous hits stack, and weapon damage matches the player combat rules.
+{
+  const game=room(2,true),[a,b]=game.players;
+  game.loot=[];game.tick=game.end-100000;
+  const g={x:0,z:0,angle:0,hp:200,lives:3,mode:'rest',until:game.end,steps:0};
+  game.world.guards=[g];
+  Object.assign(a,{x:1.5,z:0,angle:-Math.PI/2});
+  Object.assign(b,{x:-1.5,z:0,angle:Math.PI/2,item:'hammer',ammo:7});
+  const hit=(p,op)=>({seq:(p.seq||0)+1,op,x:0,z:0,face:p.angle,at:game.tick});
+  advance(game,{0:hit(a,'punch'),1:hit(b,'punch')},game.tick+200);
+  assert.equal(g.hp,200-9-19);assert.equal(b.ammo,6);
+  Object.assign(a,{x:6,z:0,item:'spear',ammo:7});
+  advance(game,{0:hit(a,'grab')},game.tick+600);
+  assert.equal(g.hp,122);assert.equal(a.dealt,50);
+  game.world.shots.push({x:0,z:0,y:1,vx:0,vy:0,vz:0,kind:'bomb',by:a.id,until:game.tick});
+  advance(game,{},game.tick+20);
+  assert.equal(g.hp,94);
+}
 // The Guardian wakes, telegraphs its slam, and shrinks twice and drops gems on every defeat.
 {
   const {WAKE}=require('../public/vault/map');
@@ -303,12 +321,13 @@ advance(r,{},r.end);assert.equal(r.phase,'results');
   game.world.guards=[g];
   for(let life=3;life>0;life--){
     assert.equal(g.lives,life);
-    assert.equal(g.hp,3);
+    assert.equal(g.hp,200);
     game.loot=[];
-    for(let k=0;k<3;k++){
-      Object.assign(me,{x:g.x+1.4,z:g.z,y:0,vy:0,dx:0,dz:0,stun:0,swing:0,charge:game.tick-600});
+    for(let k=0;k<8;k++){
+      Object.assign(me,{angle:-Math.PI/2,x:g.x+1.4,z:g.z,y:0,vy:0,dx:0,dz:0,stun:0,swing:0,charge:game.tick-600});
       g.mode='rest';g.until=game.tick+5000;
-      advance(game,{0:{seq:900+life*3+k,op:'smash',x:0,z:0,at:game.tick}},game.tick+300);
+      advance(game,{0:{seq:900+(3-life)*8+k,op:'smash',x:0,z:0,face:-Math.PI/2,at:game.tick}},game.tick+300);
+      assert.equal(g.hp,Math.max(0,200-26*(k+1)));
     }
     assert.equal(g.mode,life===1?'dead':'daze');
     assert.equal(g.lives,life-1);
@@ -391,7 +410,7 @@ for(const cycle of [1,2]){
     const game=room(1),p=game.players[0];
     game.tick=game.end-110000;game.loot=[];
     Object.assign(p,{x:5,z:0,bag:80});
-    const g={x:0,z:0,angle:0,mode:'hunt',at:game.tick,until:0,hp:3,steps:0,cycle};game.world.guards=[g];
+    const g={x:0,z:0,angle:0,mode:'hunt',at:game.tick,until:0,hp:200,steps:0,cycle};game.world.guards=[g];
     advance(game,{},game.tick+20);
     assert.equal(g.mode,'wind');assert.equal(g.skill,cycle===1?'meteor':'rift');
     assert.ok(g.until-game.tick>=1200);

@@ -5,9 +5,9 @@ const {onSpring,ferry,passages,drops,springs,arenaRadius,gardenRadius,LENGTH,WAK
   crates,kind,wind,gardenAt,nodes,toward,inside,contain,tile,ring,HOLE}=typeof module==='undefined'?vaultMap:require('./map');
 const STEP=20,POUR=1500;
 // Health, how long a knockout lasts, and the safe moment after getting up.
-const SHIELD_MS=10000,GUARD_LIVES=3,GUARD_HP=3;
+const SHIELD_MS=10000,GUARD_LIVES=3,GUARD_HP=200;
 const HP=100,DOWN=2400,SAFE=2000,REST=5000;
-const DAMAGE={punch:9,finish:14,smash:26,tackle:8,guard:35,vent:12,ember:10};
+const DAMAGE={throw:50,punch:9,finish:14,smash:26,tackle:8,guard:35,vent:12,ember:10};
 // Weapons change what Punch does. Gadgets are used with the item button.
 const WEAPONS={
   spear:{damage:16,heavy:27,reach:3.6,arc:.82,push:7,cool:700},
@@ -227,12 +227,14 @@ function blast(r,at,radius,damage,by,now,kind){
   (w.blasts ||= []).push({x:at.x,z:at.z,at:now,r:radius,kind});
   if(p&&live(p))for(const c of w.crates)if(!c.wait&&distance(crates[c.i],at)<radius)breakCrate(r,p,c,now);
   for(const q of r.players)if(p&&rival(r,p,q)&&distance(q,at)<radius&&q.y<2&&hurt(r,q,now,at,{damage,push:10+6*(1-distance(q,at)/radius),stun:480,lift:4.6,by})){stat(p,'hits');p.landed=now;p.struck=q.id}
-  if(p)for(const g of w.guards||[])if(distance(g,at)<radius+.8)dent(r,p,now,g);
+  if(p)for(const g of w.guards||[])if(distance(g,at)<radius+.8)dent(r,p,now,g,damage);
 }
-// The Guardian takes three solid blows.
-function dent(r,p,now,g){
-  if(['rise','daze','dead'].includes(g.mode)||g.hit>now-250)return false;
-  g.hp--;g.hit=now;g.by=p.id;
+// Each attack resolves once. Simultaneous hits from teammates stack.
+function dent(r,p,now,g,damage){
+  if(['rise','daze','dead'].includes(g.mode))return false;
+  const dealt=Math.min(g.hp,damage);
+  g.hp-=dealt;g.hit=now;g.by=p.id;
+  stat(p,'hits');p.landed=now;p.struck='';p.guardHit=now;p.dealt=dealt;
   if(g.hp>0)return true;
   g.lives=(g.lives??GUARD_LIVES)-1;
   g.mode=g.lives?'daze':'dead';g.target='';g.at=now;g.until=now+6000;
@@ -243,7 +245,6 @@ function dent(r,p,now,g){
     const at=place(g,g.x+Math.cos(a)*radius,g.z+Math.sin(a)*radius);
     r.loot.push({...at,value:25,loose:true,fromX:g.x,fromZ:g.z,hold:now+650,until:now+20000});
   }
-  stat(p,'hits',3);
   return true;
 }
 function shots(r,now,dt){
@@ -259,9 +260,9 @@ function shots(r,now,dt){
     if(s.y<ground){if(!bomb)return false;s.y=ground;s.vy=Math.abs(s.vy)*.38;s.vx*=.6;s.vz*=.6}
     const q=p&&r.players.find(q=>rival(r,p,q)&&!down(q,now)&&distance(q,s)<(bomb?.8:SPEAR_RADIUS+.55)&&Math.abs(q.y+1-s.y)<(bomb?1.25:1.6));
     if(bomb){if(q||now>=s.until){blast(r,s,3.1,28,s.by,now,'bomb');return false}return true}
-    if(q){if(hurt(r,q,now,{x:s.x-s.vx,z:s.z-s.vz},{damage:50,push:10,stun:2000,by:s.by})){stat(p,'hits');p.landed=now;p.struck=q.id}return false}
+    if(q){if(hurt(r,q,now,{x:s.x-s.vx,z:s.z-s.vz},{damage:DAMAGE.throw,push:10,stun:2000,by:s.by})){stat(p,'hits');p.landed=now;p.struck=q.id}return false}
     const boss=closestGuard(w,s);
-    if(p&&boss&&distance(boss,s)<SPEAR_RADIUS+1.2){dent(r,p,now,boss);return false}
+    if(p&&boss&&distance(boss,s)<SPEAR_RADIUS+1.2){dent(r,p,now,boss,DAMAGE.throw);return false}
     return now<s.until;
   });
 }
@@ -297,13 +298,19 @@ function target(r,p,now,reach,arc,angle=p.angle){
 function connect(r,p,now){
   p.blow=0;
   const weapon=WEAPONS[p.weapon],arm=weapon||FIST,heavy=p.heavy===p.swing,g=closestGuard(r.world,p);
-  if((heavy||weapon)&&g&&distance(g,p)<Math.max(3,arm.reach+.6)&&dent(r,p,now,g)){
-    if(weapon)wear(p,now);
-    p.landed=now;return;
-  }
   const found=target(r,p,now,arm.reach+(heavy?.3:0),arm.arc),chain=p.chainAt>now-1700?(p.combo||0)+1:1,finish=!weapon&&!heavy&&chain%3===0;
   const counter=p.riposte===p.swing,upper=p.upper===p.swing;
   const damage=counter?30:upper?17:weapon?(heavy?arm.heavy:arm.damage):heavy?DAMAGE.smash:finish?DAMAGE.finish:DAMAGE.punch;
+  const bossInReach=g&&distance(g,p)<Math.max(3,arm.reach+.6);
+  if(bossInReach&&(!found.length||distance(g,p)<distance(found[0],p))){
+    const x=g.x-p.x,z=g.z-p.z;
+    const facing=x*Math.sin(p.swingAngle)+z*Math.cos(p.swingAngle);
+    if((distance(g,p)<.6||facing>arm.arc*distance(g,p))&&dent(r,p,now,g,damage)){
+      if(weapon)wear(p,now);
+      if(finish)p.finish=now;
+      p.combo=chain;p.chainAt=now;return;
+    }
+  }
   let any=false;
   for(const q of arm.sweep?found:found.slice(0,1))if(hurt(r,q,now,p,{damage,melee:true,push:arm.push*(counter?1.8:heavy?1.55:finish?1.5:1),stun:heavy?520:finish?420:260,lift:upper?8:heavy?4.2:finish?5.8:1.6,by:p.id})){
     any=true;stat(p,'hits');p.struck=q.id;

@@ -79,7 +79,7 @@ export function hud(settings){
       if(fresh(p,'swing'))play[p.crown===0&&r.world?.toss.some(t=>t.by===p.id)?'throw':'swing'](at);
       if(own&&fresh(p,'landed')){
         play.hit(undefined,p.heavy===p.swing||p.item==='hammer');buzz(p.heavy===p.swing?[35,20,35]:22);
-        const q=r.players.find(q=>q.id===p.struck);pop(q&&q.hit>now-400?q.taken:0,q?.hp===0);
+        const q=r.players.find(q=>q.id===p.struck);pop(p.guardHit===p.landed?p.dealt:q&&q.hit>now-400?q.taken:0,q?.hp===0);
       }
       if(own){
         if(fresh(p,'parry')){play.item();buzz(24)}
@@ -143,13 +143,16 @@ export function hud(settings){
         }
       }
     }
-    const hunter=guards.findIndex(g=>g.target===me.id);
+    let hunter=guards.findIndex(g=>g.target===me.id);
+    if(hunter<0)hunter=guards.findIndex(g=>g.hp>0&&g.by===me.id&&g.hit>now-3000);
     $('hunted').hidden=me.out||hunter<0;
     if(hunter>=0){
       const g=guards[hunter],danger=g.mode==='wind';
       $('hunted').classList.toggle('frost',hunter===1&&!danger);
-      text('bossHealth',(g.lives??3)+' × ♥   '+('◆'.repeat(g.hp)+'◇'.repeat(3-g.hp)));
-      text('pursuit',danger?({slam:'Slam · Jump!',meteor:'Meteor · Move!',rift:'Rift · Sidestep!'})[g.skill]:hunter?'Frost hunts you':'Ember hunts you');
+      const name=hunter?'Frost':'Ember';
+      text('bossHealth',(g.lives??3)+' ♥ · '+g.hp+'/'+vaultSimulation.GUARD_HP);
+      $('bossMeter').style.setProperty('--hp',100*g.hp/vaultSimulation.GUARD_HP+'%');
+      text('pursuit',danger&&g.target===me.id?({slam:'Slam · Jump!',meteor:'Meteor · Move!',rift:'Rift · Sidestep!'})[g.skill]:name+(g.target===me.id?' hunts you':''));
     }
     // Edges of the screen: a rival close behind, and the last blow taken.
     $('threat').style.opacity=threat&&!me.out?Math.min(.95,1.25-threat.d/5.2):0;

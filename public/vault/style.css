@@ -284,3 +284,7 @@ article>.primary:last-child{position:sticky;bottom:0;z-index:2;flex:none}
   #hunted{right:calc(50% + 4px)}
   #app.run:has(:is(#hunted,#shieldStatus):not([hidden])) output{top:calc(157px + var(--screen-top))}
 }
+
+#bossMeter{display:block;height:4px;border-radius:8px;background:linear-gradient(90deg,#ffda73 var(--hp),#310f25aa var(--hp));box-shadow:0 1px 1px #23081366}
+#hunted.frost #bossMeter{background:linear-gradient(90deg,#81fffc var(--hp),#10223d var(--hp))}
+#bossHealth{font-variant-numeric:tabular-nums;letter-spacing:.01em}
