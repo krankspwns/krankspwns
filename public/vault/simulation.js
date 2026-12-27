@@ -680,7 +680,10 @@ function step(r,inputs,now,dt){
     if(p.y<=ground){
       p.y=ground;p.vy=0;p.grounded=now;p.dashed=false;p.double=0;
       if(p.buffer>now-140&&!(p.stun>now)){p.buffer=0;p.vy=7.9;delete p.grounded}
-      if(w?.pads?.some(m=>distance(m,p)<.8)){p.vy=12.4;p.bounce=now;delete p.grounded}
+      // Keep the source on the launch event even after a fast runner
+      // has already left the mushroom in the next network snapshot.
+      const pad=w?.pads?.findIndex(m=>distance(m,p)<.8);
+      if(pad>=0){p.vy=12.4;p.bounce=now;p.bouncePad=pad;delete p.grounded}
     }
     if(p.slide>now-SLIDE&&!(p.warp>now-3000)&&p.y-ground<.4){
       const gate=passages.findIndex(a=>distance(a,p)<1.45);

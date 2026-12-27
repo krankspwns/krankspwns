@@ -442,7 +442,7 @@ advance(r,{},r.end);assert.equal(r.phase,'results');
     assert.equal(floor(pad),0);
     assert.ok([...pads.slice(i+1),...crates,...passages].every(v=>distance(pad,v)>2));
     Object.assign(p,pad,{y:0,vy:0});
-    advance(g,{},g.tick+20);assert.equal(p.bounce,g.tick);assert.ok(p.vy>10);
+    advance(g,{},g.tick+20);assert.equal(p.bounce,g.tick);assert.equal(p.bouncePad,i);assert.equal(p.vy,12.4);
   }
   const c=g.world.crates[0];
   Object.assign(p,crates[0],{y:0,vy:0});

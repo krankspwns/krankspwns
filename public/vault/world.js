@@ -383,6 +383,8 @@ export function world(canvas,layer,read,feel){
       sign.visible=camera.position.distanceToSquared(base.position)>14;
       pulse.scale.setScalar(.77+.2*Math.sin(t*3));
     }
+    const pads=run?r.world?.pads:null;
+    const padHeights=kit.jumpPads(pads,people,now,view.gentle);
     const player=run&&people.find(p=>p.id===r.meId);
     const playing=run&&!player.out,first=playing&&!view.chase,out=playing&&down(player,now);
     camera.aspect=w/h;
@@ -493,6 +495,14 @@ export function world(canvas,layer,read,feel){
       // Keep the hips above the shadow as the body reclines around its foot pivot.
       const forward=jab*.4+slide*.32;
       rig.position.set(Math.sin(a.face)*forward,run?p.y-ground+(p.vy||0)*fraction-.12*slide:0,Math.cos(a.face)*forward);
+      // Place visible feet on the loading cap until the ballistic arc
+      // clears it. Keep the first-person camera on its normal trajectory.
+      if(padHeights&&root.visible&&!flat&&rig.position.y<2.1){
+        for(const [j,pad] of pads.entries()){
+          const d=vaultMap.distance(root.position,pad);
+          if(d<1.46)rig.position.y=Math.max(rig.position.y,padHeights[j]*(1-smooth(.65,1.46,d)));
+        }
+      }
       if(a.mixer&&root.visible){
         for(const j of a.joints)if(j)j.joint.quaternion.copy(j.rest);
         if(a.Walk)a.Walk.weight=moving?1-slide:0;
@@ -504,6 +514,12 @@ export function world(canvas,layer,read,feel){
         rightArm?.joint.rotateX((held&&!flat?-.48:0)+.55*slide-1.7*grip-1.28*use-1.96*block-.74*upper);
         if(hammer)rightArm?.joint.rotateZ(-.34*(1-grip));
         leftArm?.joint.rotateX(-.38*slide-1.7*(jab-grip)-.85*lift-1.96*block-.74*upper);
+        const airtime=now-p.bounce;
+        if(!view.gentle&&!flat&&airtime>=0&&airtime<940&&!jab&&!use){
+          const lift=smooth(40,220,airtime)*(1-smooth(620,940,airtime));
+          rightArm?.joint.rotateZ(-.83*lift);leftArm?.joint.rotateZ(.83*lift);
+          rightLeg?.joint.rotateX(-.62*lift);leftLeg?.joint.rotateX(.34*lift);
+        }
         rightLeg?.joint.rotateX(-.76*slide);
         leftLeg?.joint.rotateX(-.54*slide);
         // Follow the actual palm, keeping weapon size independent of avatar scale.
@@ -801,7 +817,6 @@ export function world(canvas,layer,read,feel){
       h.ring.scale.setScalar(h.size*(h.flat?1:.5)*(.25+.75*e));h.ring.material.opacity=.85*(1-k);if(h.flat)h.ring.rotation.set(-Math.PI/2,0,0);else h.ring.quaternion.copy(camera.quaternion);
     }
     guards.forEach((guard,i)=>guard.update(run&&r.world?.guards?.[i],now,t,dt,r?.meId,view.gentle||reduceEffects));
-    kit.jumpPads(run?r.world?.pads:null,people,now);
     const windy=run?r.tricks?.indexOf(1):-1,gust=windy>=0?vaultMap.wind(left):null;
     streaks.forEach((m,i)=>{
       m.visible=!!gust&&(!reduceEffects||i%2===0);if(!m.visible)return;

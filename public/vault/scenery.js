@@ -1,3 +1,4 @@
+import {mushrooms} from './mushrooms.js';
 import {accelerators} from './boost.js';
 import {landscape} from './landscape.js';
 import {installLandmarks} from './kingdom-models.js';
@@ -6,7 +7,7 @@ import {treasury,citadel,landmark,basicLandmark} from './kingdom.js';
 // material and platform, so a detailed world stays cheap to draw on a phone.
 import * as T from '/vendor/three-0.170.0.module.min.js';
 
-const {gardens,gardenRadius,arenaRadius,routes,shrines,point,ring,PAD_COUNT}=vaultMap;
+const {gardens,gardenRadius,arenaRadius,routes,shrines,point,ring}=vaultMap;
 const V=(x,y,z)=>new T.Vector3(x,y,z);
 export const palettes=[
   {ground:0x7fb14a,root:0x3b6d24,tip:0xb5dc62,leaf:[0x3f7d34,0x74b045,0xb7d765],glow:0x7dffae,paint:0x2f8f6b},
@@ -406,46 +407,7 @@ export function scenery(scene,renderer,limited,phone,compare=false){
     }
     b.done();
   }
-  // All moving mushroom caps, stems and spots share one instanced draw.
-  const parts=[],normals=[],colors=[];
-  function padPart(geo,tint){
-    const g=geo.index?geo.toNonIndexed():geo,col=new T.Color(tint);
-    parts.push(...g.attributes.position.array);normals.push(...g.attributes.normal.array);
-    for(let i=0;i<g.attributes.position.count;i++)colors.push(col.r,col.g,col.b);
-  }
-  // Turned pedestal, fluted stem and rolled cap. Bake the highlight
-  // gradient into the same instance as the spots so they squash together.
-  function shell(profile,n=28){
-    const geo=new T.LatheGeometry(profile.map(([r,h])=>new T.Vector2(r,h)),n);
-    const vertex=geo.attributes.position,attr=[];
-    for(let i=0;i<vertex.count;i++){
-      const col=new T.Color(profile[i%profile.length][2]);
-      attr.push(col.r,col.g,col.b);
-    }
-    geo.setAttribute('color',new T.Float32BufferAttribute(attr,3));
-    const g=geo.toNonIndexed();
-    parts.push(...g.attributes.position.array);normals.push(...g.attributes.normal.array);colors.push(...g.attributes.color.array);
-  }
-  shell([[.79,0,0x944320],[.83,.048,0xffad26],[.81,.11,0xffed91],[.73,.145,0xffb443],
-    [.65,.13,0xa94e1a],[.63,.12,0x168b8a],[0,.12,0x043d57]]);
-  shell([[.43,.11,0xffa331],[.47,.16,0xffdc75],[.38,.24,0xfff9ca],[.29,.5,0xffc86a],
-    [.32,.61,0xf89538],[.47,.68,0xffed96],[.82,.73,0xffe4ad],[.87,.78,0xfabba1]]);
-  shell([[.84,.73,0x037388],[.91,.79,0x00b4c3],[.92,.88,0x08f2eb],[.84,1.03,0x00cedb],
-    [.68,1.17,0x08adcd],[.46,1.26,0x02cde0],[.23,1.31,0x34f6eb],[0,1.325,0x9afffa]]);
-  for(let j=0;j<16;j++){
-    const a=j*Math.PI/8;
-    padPart(new T.SphereGeometry(1,6,4).scale(.034,.034,.237).rotateX(-.21).translate(0,.676,.58).rotateY(a),0xfff1b6);
-  }
-  for(const [count,r,y,tilt,size] of [[1,0,1.32,0,.163],[6,.518,1.24,.39,.136],[9,.817,1.047,.74,.089]]){
-    for(let i=0;i<count;i++){
-      const a=i*2*Math.PI/count+r*2;
-      padPart(new T.SphereGeometry(1,10,5).scale(size,.035,size).rotateX(tilt).translate(0,y,r).rotateY(a),0xfffee7);
-    }
-  }
-  const padGeo=new T.BufferGeometry();
-  for(const [name,data] of Object.entries({position:parts,normal:normals,color:colors}))padGeo.setAttribute(name,new T.Float32BufferAttribute(data,3));
-  const caps=new T.InstancedMesh(padGeo,new T.MeshStandardMaterial({vertexColors:true,roughness:.27,metalness:.12}),PAD_COUNT);
-  const padPose=new T.Object3D();caps.frustumCulled=false;caps.count=0;world.add(caps);
+  const jumpPads=mushrooms(world,limited);
   // Short grass, brightest at the tips, moving with the wind.
   const blade=[],shade=[];
   for(let k=0;k<(limited?4:7);k++){
@@ -710,18 +672,6 @@ export function scenery(scene,renderer,limited,phone,compare=false){
     },
     // The light moves only when its shadows are redrawn, so they stay put.
     follow(focus){sun.target.position.copy(focus);sun.position.copy(focus).addScaledVector(sunDir,36)},
-    jumpPads(pads,people,now){
-      caps.count=pads?.length||0;
-      for(let i=0;i<caps.count;i++){
-        const pad=pads[i];
-        const hero=people.find(p=>p.bounce>now-420&&vaultMap.distance(p,pad)<2.6);
-        const age=hero?(now-hero.bounce)/420:1;
-        const amount=Math.sin(age*Math.PI*3)*(1-age);
-        padPose.position.set(pad.x,vaultMap.floor(pad),pad.z);padPose.scale.set(1+amount*.22,1-amount*.5,1+amount*.22);
-        padPose.updateMatrix();caps.setMatrixAt(i,padPose.matrix);
-      }
-      if(caps.count)caps.instanceMatrix.needsUpdate=true;
-    },
-    caps,groups,tiles
+    jumpPads,groups,tiles
   };
 }

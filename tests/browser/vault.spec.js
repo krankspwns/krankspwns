@@ -807,3 +807,31 @@ test('boost pad lifts only on its own activation and honors reduced motion',asyn
   });
   expect(result).toEqual({hit:true,gentle:true,reset:true,demo:true});
 });
+
+test('mushrooms compress, launch, settle and keep each event on its own pad',async({page})=>{
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.goto('/vault/map.js');
+  await page.addScriptTag({url:'/vault/map.js'});
+  const result=await page.evaluate(async()=>{
+    const T=await import('/vendor/three-0.170.0.module.min.js');
+    const {mushrooms}=await import('/vault/mushrooms.js');
+    const group=new T.Group(),update=mushrooms(group,false);
+    const pads=[{x:0,z:0},{x:2.4,z:0}];
+    const runner={...pads[1],y:1,vy:11,bouncePad:0,bounce:1000};
+    const {count:idle}=group.getObjectByName('Launch rings');
+    const rest=update(pads,[],900)[0];
+    const down=update(pads,[runner],1048)[0];
+    const [up,other]=update(pads,[],1161);
+    const ring=group.getObjectByName('Launch rings'),sparks=group.getObjectByName('Spore trails');
+    const fired=ring.count>0&&sparks.count>0;
+    const fixed=group.getObjectByName('Pedestals').instanceMatrix.array[5]===1;
+    const gentle=update(pads,[runner],1200,true)[0]===rest&&!ring.count&&!sparks.count;
+    const reset=update(pads,[runner],1900)[0]===rest&&!ring.count&&!sparks.count;
+    const both=update(pads,[{...runner,bounce:2000},{...runner,bounce:2000,bouncePad:1}],2161);
+    const simultaneous=both[0]===up&&both[1]===up;
+    update(null,[],2170);
+    return {idle,fired,fixed,gentle,reset,simultaneous,motion:down<rest&&up>rest&&other===rest,
+      cleared:group.children.every(m=>!m.count)};
+  });
+  expect(result).toEqual({idle:0,fired:true,fixed:true,gentle:true,reset:true,simultaneous:true,motion:true,cleared:true});
+});
