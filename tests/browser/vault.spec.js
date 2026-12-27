@@ -47,6 +47,7 @@ test('Vault Rush landscape gate, shared team lobby and 3D run', async({page,requ
 });
 
 test('Vault selection wakes the server before room creation and the lobby tracks readiness',async({page},info)=>{
+  await page.route('**/health',r=>r.fulfill({json:{ok:true}}));
   await page.setViewportSize({width:780,height:360});
   let probes=0,release;
   const permit=new Promise(resolve=>{release=resolve});
@@ -281,6 +282,7 @@ test('a warm lobby checks before reporting readiness and refreshes only while op
 });
 
 test('lobby redraws cannot postpone wake retries or unlock Start after timeout',async({page})=>{
+  await page.route('**/health',r=>r.fulfill({json:{ok:true}}));
   await page.route('**/wake-test',route=>route.fulfill({contentType:'text/html',body:'<button id="start"></button><button id="badge"></button>'}));
   let probes=0;
   await page.route('**/api/vault?health=1',route=>{
@@ -452,4 +454,61 @@ test('two full slots show Swap and an explicit Replace at a third crate',async({
   await expect.poll(()=>sent.has('swap')).toBe(true);
   await page.keyboard.press('r');
   await expect.poll(()=>sent.has('replace')).toBe(true);
+});
+
+test('a stale lobby refreshes once per newer map and retains the saved seat',async({page})=>{
+  const url='/stale-vault-test';
+  let visits=0;
+  await page.route('**'+url,r=>{
+    visits++;
+    return r.fulfill({contentType:'text/html',body:`<button id="badge"></button><button id="start" disabled></button>
+      <script src="/vault/map.js"></script><script type="module">
+      import {lobbyStatus} from '/vault/readiness.js';
+      if(!sessionStorage.getItem('seeded')){localStorage.setItem('vr-seat','saved');sessionStorage.setItem('seeded','1')}
+      lobbyStatus(document.querySelector('#badge'));
+      </script>`});
+  });
+  await page.route('**/api/vault?health=1',r=>r.fulfill({json:{authenticated:true,protocol:1,map:map+1}}));
+  await page.goto(url,{waitUntil:'commit'});
+  await expect.poll(()=>visits).toBe(2);
+  await expect(page.locator('#badge')).toHaveText('Refresh game');
+  await expect(page.locator('#start')).toBeDisabled();
+  await page.evaluate(()=>window.dispatchEvent(new Event('online')));
+  await page.waitForLoadState('networkidle');
+  expect(visits).toBe(2);
+  expect(await page.evaluate(()=>localStorage.getItem('vr-seat'))).toBe('saved');
+});
+
+test('timeout wakes Render but only signed recovery unlocks Start',async({page})=>{
+  let wakes=0,ready=false;
+  await page.route('**/wake-test',r=>r.fulfill({contentType:'text/html',body:'<button id="badge"></button><button id="start"></button>'}));
+  await page.route('**/health',r=>{wakes++;return r.fulfill({json:{ok:true}})});
+  await page.route('**/api/vault?health=1',r=>r.fulfill({json:ready?{authenticated:true,protocol:1,map}:{authenticated:false,status:'timeout'}}));
+  await page.goto('/wake-test');
+  await page.addScriptTag({url:'/vault/map.js'});
+  await page.evaluate(async()=>{(await import('/vault/readiness.js')).lobbyStatus(document.querySelector('#badge'))});
+  await expect.poll(()=>wakes).toBe(1);
+  await expect(page.locator('#start')).toBeDisabled();
+  ready=true;
+  await page.evaluate(()=>window.dispatchEvent(new Event('online')));
+  await expect(page.locator('#start')).toBeEnabled();
+  expect(wakes).toBe(1);
+});
+
+test('a slow signed check wakes the sleeping server before the request times out',async({page})=>{
+  let release,wakes=0;
+  const gate=new Promise(resolve=>{release=resolve});
+  await page.route('**/wake-test',r=>r.fulfill({contentType:'text/html',body:'<button id="badge"></button><button id="start"></button>'}));
+  await page.route('**/health',r=>{wakes++;return r.fulfill({json:{ok:true}})});
+  await page.route('**/api/vault?health=1',async r=>{
+    await gate;
+    await r.fulfill({json:{authenticated:true,protocol:1,map}});
+  });
+  await page.goto('/wake-test');
+  await page.addScriptTag({url:'/vault/map.js'});
+  await page.evaluate(async()=>{(await import('/vault/readiness.js')).lobbyStatus(document.querySelector('#badge'))});
+  await expect.poll(()=>wakes,{timeout:5000}).toBe(1);
+  await expect(page.locator('#start')).toBeDisabled();
+  release();
+  await expect(page.locator('#start')).toBeEnabled();
 });
