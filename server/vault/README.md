@@ -125,3 +125,25 @@ The Vault Rush health workflow checks Render and the signed Vercel gateway on a 
 Every push to master runs **Vault Rush deploy**. Render's native On Commit trigger gets 45 seconds to publish the push. The workflow compares the running server's /health commit with the GitHub SHA. If they differ, the backup hook requests the latest master build, then checks the running revision and the signed Vercel gateway. A newer push cancels the previous check. Rerun only the latest revision.
 
 For the backup, copy the **Deploy Hook** from the Singapore service's Build & Deploy settings into the repository Actions secret named RENDER_DEPLOY_HOOK. Use the complete URL and keep it private. After adding or rotating the secret, verify the next push to master. Confirm Render records a hook deployment for that commit and both workflow checks pass. Rerunning a commit that is already live skips the hook and cannot validate the secret. No Render account API key is required. If native delivery is reliable again, remove the secret to disable the backup. A slow native build can overlap the backup.
+
+## Optional direct latency test on the Mac
+
+In a checkout with Node 22+ and the installed Mac game running, use
+`bash server/vault/mac-direct.sh`. Open the printed Same Wi-Fi link on a
+phone connected to your home network. Keep the link private. Tap Start test.
+This measures the time from sending a move on one socket until the other
+socket decodes the update. It excludes display and touch latency.
+
+For a separate internet trial, first confirm your router has a public IPv4
+matching your home connection. Run `bash server/vault/mac-direct.sh --internet`
+to get the public address from api.ipify.org and print both test links.
+Only if you choose to allow temporary external access, forward TCP 18762 to
+the LAN address in the first link on the same port. Use the second link on
+mobile data with Wi-Fi off. No other ports, DMZ, login or firewall shutdown
+are needed. Never forward the production control port 18761.
+
+This disposable HTTP/WS test uses no account data, TLS, live game rooms or
+production keys. It is for synthetic measurements only. The listener allows up to four trials
+and stops after ten minutes or immediately
+on Ctrl+C. Remove any forwarding rule manually when done. A mobile run uses
+a different network from the Singapore data center comparison.
