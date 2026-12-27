@@ -270,7 +270,7 @@ article>.primary:last-child{position:sticky;bottom:0;z-index:2;flex:none}
   #knockouts div{font-size:12px}
 }
 
-#hunted.frost{background:#085d8ce8;box-shadow:0 0 16px #66ddff77}
+#hunted.obsidian{background:#452275ef;box-shadow:0 0 16px #b26aff88}
 
 #bossHealth{font-size:11px;white-space:pre;letter-spacing:.08em;color:#ffecab}
 @media(max-width:740px){
@@ -286,5 +286,5 @@ article>.primary:last-child{position:sticky;bottom:0;z-index:2;flex:none}
 }
 
 #bossMeter{display:block;height:4px;border-radius:8px;background:linear-gradient(90deg,#ffda73 var(--hp),#310f25aa var(--hp));box-shadow:0 1px 1px #23081366}
-#hunted.frost #bossMeter{background:linear-gradient(90deg,#81fffc var(--hp),#10223d var(--hp))}
+#hunted.obsidian #bossMeter{background:linear-gradient(90deg,#d99aff var(--hp),#10223d var(--hp))}
 #bossHealth{font-variant-numeric:tabular-nums;letter-spacing:.01em}

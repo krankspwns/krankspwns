@@ -2,7 +2,7 @@
 import * as T from '/vendor/three-0.170.0.module.min.js';
 
 export function props(scene,kit,limited){
-  const {bevel,boulders}=kit;
+  const {bevel}=kit;
   const std=(color,roughness=.6,metalness=0,extra={})=>new T.MeshStandardMaterial({color,roughness,metalness,...extra});
   const lit=(color,extra={})=>new T.MeshBasicMaterial({color,toneMapped:false,...extra});
   const gold=std(0xffb54a,.24,1),dark=std(0x343c50,.45,.7),white=std(0xf7f1e5,.45,.1),wood=std(0xffffff,.75,0,{map:kit.M.wood.map}),
@@ -332,110 +332,5 @@ export function props(scene,kit,limited){
     return cast(o);
   }
   // A stone colossus: slow, loud, and always clear about its next swing.
-  function guardian(frost=false){
-    const armor=std(frost?0x20798d:0x514987,.34,.42,{emissive:0x15132b}),obsidian=std(0x281c39,.48,.36,{emissive:0x0b0512});
-    const o=new T.Group(),rune=lit(0xff6932),body=new T.Group();o.add(body);body.position.y=1.42;
-    add(body,drum(1.08,.72,1.25,8),obsidian,0,.55,0,1,1,.66,0,Math.PI/8);
-    for(const s of [-1,1]){add(body,box,armor,s*.52,.86,.56,.92,.62,.2,-.12,s*.18,s*.1);add(body,box,gold,s*.5,.52,.6,.84,.07,.2,-.12,s*.18,s*.1);add(body,box,dark,s*.46,.28,.5,.5,.3,.24,.1,s*.2)}
-    add(body,box,armor,0,1.08,-.3,1.7,.5,.62,.12);add(body,drum(.72,.6,.42,8),dark,0,-.18,0,1,1,.72);add(body,box,gold,0,-.05,.5,.62,.26,.1);
-    for(let i=0;i<5;i++)add(body,boulders[i%3],gold,-.75+i*.37,1.32+.05*(i%2),-.25,.26,.13,.3,0,i);add(body,drum(.32,.32,.12,6),dark,0,.45,.56,1,1,1,Math.PI/2);
-    const core=add(body,drum(.2,.2,.14,6),rune,0,.45,.6,1,1,1,Math.PI/2);
-    for(const s of [-1,1]){add(body,drum(.4,.62,.5,8),armor,s*1.2,1.14,0,1,1,1,0,0,-s*.38);add(body,drum(.64,.66,.08,8),gold,s*1.27,.92,0,1,1,1,0,0,-s*.38);add(body,boulders[1],gold,s*1.14,1.4,-.05,.26,.12,.3)}
-    const head=new T.Group();head.position.set(0,1.5,.16);body.add(head);
-    add(head,drum(.42,.33,.66,8),obsidian,0,.12,0,1,1,.95,0,Math.PI/8);add(head,box,armor,0,.33,.12,.86,.24,.7,.1);add(head,box,armor,0,-.14,.26,.42,.26,.28,-.15);for(const s of [-1,1])add(head,box,armor,s*.36,.06,.16,.16,.5,.46,0,s*.2);
-    const eyes=[-1,1].map(s=>add(head,box,rune,s*.16,.1,.39,.19,.07,.06,0,0,s*.2));
-    add(head,box,dark,0,.1,.33,.62,.17,.08);
-    const hat=crown(true);hat.position.y=.66;hat.scale.setScalar(.95);head.add(hat);
-    const arms=[-1,1].map(s=>{
-      const a=new T.Group();a.position.set(s*1.16,1.02,0);body.add(a);
-      add(a,drum(.2,.24,.8,8),dark,0,-.38,0);add(a,drum(.33,.4,.62,8),obsidian,0,-.82,0);add(a,drum(.42,.44,.1,8),gold,0,-1.12,0);add(a,box,armor,0,-1.42,.03,.7,.6,.72);for(let i=0;i<3;i++)add(a,box,obsidian,(i-1)*.22,-1.68,.2,.2,.3,.4);
-      add(a,box,rune,0,-1.4,.4,.3,.12,.05);return a;
-    });
-    const legs=[-1,1].map(s=>{const l=new T.Group();l.position.set(s*.42,1.3,0);o.add(l);add(l,drum(.25,.29,.6,8),dark,0,-.3,0);add(l,drum(.32,.42,.5,8),obsidian,0,-.72,0);add(l,box,armor,0,-.66,.28,.42,.42,.18,-.1);add(l,box,gold,0,-.95,.04,.72,.07,.76);add(l,box,obsidian,0,-1.13,.12,.72,.34,.96);return l});
-    // Split crown, angular visor and a suspended solar crest.
-    o.scale.setScalar(1.38);
-    add(body,new T.TorusGeometry(.32,.055,5,12),gold,0,.45,.7);
-    add(body,new T.OctahedronGeometry(.24),rune,0,.45,.77,1,1.25,.68);
-    add(head,new T.OctahedronGeometry(.13),rune,0,.35,.5,.85,1.45,.6);
-    for(const s of [-1,1]){
-      add(head,box,gold,s*.23,.22,.48,.5,.08,.085,0,0,s*.32);
-      add(head,drum(.1,.2,.58,6),gold,s*.53,.47,0,1,1,1,0,0,-s*.84);
-      add(head,drum(0,.12,.53,6),rune,s*.76,.89,0,1,1,1,0,0,-s*.12);
-      for(let j=0;j<3;j++){
-        add(body,drum(0,.19,.65-j*.08,5),gold,s*(1.15+j*.2),1.66-j*.12,0,1,1,1,0,0,-s*(.4+j*.32));
-        add(body,box,gold,s*(.52+j*.1),.65+j*.11,.7,.66,.045,.06,0,0,s*.46);
-      }
-    }
-    add(body,new T.TorusGeometry(1.25,.055,6,36),gold,0,1.42,-.72);
-    for(let i=-4;i<=4;i++){
-      const a=i*Math.PI/10;
-      add(body,new T.OctahedronGeometry(.17),rune,1.26*Math.sin(a),1.42+1.26*Math.cos(a),-.72,.5,1.6,.6,0,0,-a);
-    }
-    for(const a of arms){
-      add(a,drum(.39,.44,.06,8),gold,0,-.68,0);
-      add(a,drum(.4,.45,.04,8),rune,0,-.8,0);
-    }
-    const aura=glow(o,0xff5428,6,0,2,0,.3);
-    cast(o);
-    const disc=new T.CircleGeometry(1,48);disc.rotateX(-Math.PI/2);
-    const rimGeo=new T.RingGeometry(.95,1,48);rimGeo.rotateX(-Math.PI/2);
-    const warning=lit(0xfa3526,{transparent:true,opacity:.32,depthWrite:false});
-    const glowMat=lit(0xffbe42,{transparent:true,opacity:.45,depthWrite:false});
-    const edge=lit(0xffefb2,{transparent:true,depthWrite:false});
-    const shard=new T.OctahedronGeometry(1);
-    const strikes=Array.from({length:6},()=>{
-      const root=new T.Group();scene.add(root);root.visible=false;
-      return {root,base:add(root,disc,warning,0,.065),fill:add(root,disc,glowMat,0,.08),rim:add(root,rimGeo,edge,0,.1),bolt:add(root,shard,rune)};
-    });
-    o.visible=false;scene.add(o);
-    const calm=new T.Color(frost?0x30ddff:0xff7038),angry=new T.Color(frost?0xb6fff6:0xffdf83),now3=new T.Color();
-    o.update=(g,now,t,dt,viewer)=>{
-      o.visible=!!g;
-      for(const z of strikes)z.root.visible=false;
-      if(!g){o.ready=false;return}
-      const fallen=g.mode==='daze'||g.mode==='dead';
-      const collapse=fallen?Math.max(0,Math.min(1,(now-g.at)/650)):0;
-      if(collapse===1){o.visible=false;return}
-      const lives=(g.lives??3)+(fallen?1:0);
-      o.scale.setScalar((.78+.2*lives)*(1-collapse*collapse));
-      if(!o.ready){o.position.set(g.x,-4,g.z);o.ready=true}
-      const k=1-Math.exp(-dt*12),age=(now-g.at)/1000;
-      o.position.x+=(g.x-o.position.x)*k;o.position.z+=(g.z-o.position.z)*k;
-      o.position.y=g.mode==='rise'?-7.2*Math.pow(Math.max(0,1-age/2.4),2):0;
-      o.rotation.y=g.angle;
-      const walk=g.mode==='hunt'?Math.sin(g.steps*2.1):0,daze=fallen;
-      legs.forEach((l,i)=>l.rotation.x=(i?1:-1)*walk*.55);
-      let raise=0,lean=0;
-      if(g.mode==='wind'){raise=Math.min(1,age/.6);lean=-.12*raise}
-      if(g.mode==='rest'){raise=Math.max(0,1-age*7);lean=age<.6?.42:.42*Math.max(0,1-(age-.6)*1.6)}
-      arms.forEach((a,i)=>{a.rotation.x=-(g.skill==='rift'?(i?1.6:.3):2.75)*raise-(g.mode==='rest'&&age<.6?.9:0)+(i?1:-1)*walk*-.42;a.rotation.z=(i?1:-1)*(daze?.25:g.skill==="meteor"?.06+raise*.96:.06)});
-      body.rotation.x=daze?.5:lean;body.position.y=1.42-(daze?.35:0)+Math.abs(walk)*.05;
-      head.rotation.x=daze?.45+.08*Math.sin(t*3):0;head.rotation.z=daze?.15*Math.sin(t*2):0;
-      const flinch=g.hit?Math.max(0,1-(now-g.hit)/260):0;body.position.x=Math.sin(t*70)*.07*flinch;
-      const heat=g.mode==='wind'?1:g.target?.35:0;
-      now3.copy(calm).lerp(angry,heat);if(daze)now3.multiplyScalar(.25);rune.color.copy(now3);aura.material.color.copy(now3);
-      aura.material.opacity=daze?.06:.24+.14*heat;
-      const wind=g.mode==='wind',impact=g.mode==='rest'&&age<.46;
-      if(!wind&&!impact)return;
-      const progress=Math.min(1,Math.max(0,wind?(now-g.at)/(g.until-g.at):age/.46));
-      const focused=g.target===viewer;
-      warning.opacity=focused?.36:.08;glowMat.opacity=focused?.48:.1;
-      const violet=g.skill==='rift';
-      warning.color.setHex(violet?0xa627ff:0xfa3526);
-      for(const [i,v] of (g.zones||[]).entries()){
-        const {root,base,fill,rim,bolt}=strikes[i];
-        root.visible=true;root.position.set(v.x,vaultMap.floor(v),v.z);
-        base.visible=fill.visible=wind;base.scale.setScalar(v.r);
-        fill.scale.setScalar(v.r*progress);rim.scale.setScalar(v.r*(wind?1:1+progress*.4));
-        edge.opacity=wind?(focused?1:.3):1-progress;
-        bolt.visible=impact||g.skill==='meteor';
-        bolt.position.y=wind?1+12*(1-progress):0;
-        const width=wind?.58:v.r*.7*(1-progress);
-        bolt.scale.set(width,wind?1.35:(violet?4:2)*(1-progress),width);
-        bolt.rotation.y=t*4;
-      }
-    };
-    return o;
-  }
-  return {add,box,ball,drum,cast,glow,beam,crown,gems,chest,crate,gear,station,hand,spearWake,peel,sack,guardian,gold,dark,white,std,lit};
+  return {add,box,ball,drum,cast,glow,beam,crown,gems,chest,crate,gear,station,hand,spearWake,peel,sack,gold,dark,white,std,lit};
 }

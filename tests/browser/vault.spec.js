@@ -552,3 +552,60 @@ test('gear reuse isolates simultaneous players, resets throws and bounds idle mo
   expect(result).toEqual({built:1,reused:true,isolated:true,reset:[0,0,1,true],
     flags:[false,true],evicted:[1],models:[2,3],slow:[16,42,true],recovered:true});
 });
+
+test('both Guardian rigs track server attacks, armor loss, death and respawn',async({page})=>{
+  await page.route('**/guardian-check',r=>r.fulfill({contentType:'text/html',body:
+    '<!doctype html><script src="/vault/map.js"></script><script src="/vault/simulation.js"></script>'}));
+  await page.goto('/guardian-check');
+  for(const kind of ['golden','obsidian']){
+    const result=await page.evaluate(async kind=>{
+      const T=await import('/vendor/three-0.170.0.module.min.js');
+      const {guardian}=await import('/vault/guardian.js');
+      const {props}=await import('/vault/props.js');
+      const scene=new T.Scene();
+      const make=props(scene,{bevel:()=>new T.BoxGeometry(),M:{wood:{},panel:{}}},true);
+      const o=guardian(scene,make,kind,true);
+      if(!await o.ready)throw Error('Failed to load '+kind);
+      const joint=name=>o.getObjectByName(name);
+      const caps=[joint('Shoulder -1'),joint('Shoulder 1')];
+      const g={x:1,z:1,angle:0,at:1000,until:2000,lives:3,hp:200,mode:'hunt',steps:0,
+        target:'me',zones:[{x:1,z:1,r:3.05}]};
+      function draw(now){
+        o.update(g,now,now/1000,.016,'me');
+        scene.updateMatrixWorld(true);
+        scene.traverseVisible(node=>{
+          if(!node.matrixWorld.elements.every(Number.isFinite))throw Error('Invalid pose '+node.name);
+        });
+      }
+      draw(1000);
+      const colors=[];
+      o.traverse(n=>{if(n.isMesh&&n.material.vertexColors)colors.push(n.geometry.getAttribute('color').normalized)});
+      const stages=[],sizes=[];
+      for(const lives of [3,2,1]){
+        g.lives=lives;draw(1000);
+        stages.push([joint('Crest').visible,...caps.map(c=>c.visible)]);
+        sizes.push(o.scale.x);
+      }
+      g.mode='wind';
+      const poses=[];
+      for(const skill of ['meteor','slam','rift']){
+        g.skill=skill;draw(1900);
+        poses.push(joint('Upper arm 1').rotation.x);
+        g.mode='rest';draw(1170);g.mode='wind';
+      }
+      g.mode='hunt';draw(1000);
+      const armor=joint('Helmet').getObjectByProperty('isMesh',true);
+      const before=armor.material.emissive.r;
+      g.hit=1000;draw(1001);
+      const reacted=armor.material.emissive.r>before;
+      g.lives=0;g.mode='dead';draw(1440);
+      const fragments=scene.children.some(n=>n.isInstancedMesh&&n.visible);
+      draw(2100);const hidden=scene.children.every(n=>!n.visible);
+      o.update(null);g.mode='rise';g.lives=3;draw(3400);
+      return {colors:colors.length>=12&&colors.every(Boolean),stages,smaller:sizes[0]>sizes[1]&&sizes[1]>sizes[2],
+        skills:new Set(poses).size,reacted,fragments,hidden,restored:o.visible&&caps.every(c=>c.visible)};
+    },kind);
+    expect(result).toEqual({colors:true,stages:[[true,true,true],[false,false,true],[false,false,false]],
+      smaller:true,skills:3,reacted:true,fragments:true,hidden:true,restored:true});
+  }
+});

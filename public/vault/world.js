@@ -3,6 +3,7 @@ import {character,standAt} from '/avatars3d/studio.js';
 import {resolution,limited} from '/last-train-resolution.js';
 import {scenery} from './scenery.js';
 import {equipment,stash,frameStats} from './reuse.js';
+import {guardian} from './guardian.js';
 import {props} from './props.js';
 
 const {gardens,jackpot,shrines,point,floor,trap,ring,crates,TRICKS}=vaultMap;
@@ -160,7 +161,7 @@ export function world(canvas,layer,read,feel){
   const crown=make.crown(),royal=make.crown(true),shaft=make.beam(scene,0xffc95c,.55,16,.5);scene.add(crown,royal);
   const spare=[];
   const pods=crates.map(c=>{const o=make.crate();o.position.set(c.x,0,c.z);scene.add(o);return o});
-  const guards=[make.guardian(),make.guardian(true)];
+  const guards=['golden','obsidian'].map(kind=>guardian(scene,make,kind,limited));
   const motes=new T.BufferGeometry(),coords=[];
   for(let i=0;i<(limited?120:320);i++)coords.push(Math.random()*56-28,Math.random()*9-1,Math.random()*56-28);
   motes.setAttribute('position',new T.Float32BufferAttribute(coords,3));
@@ -803,7 +804,7 @@ export function world(canvas,layer,read,feel){
       const e=1-(1-k)*(1-k);h.flash.visible=!h.flat;h.flash.scale.setScalar(h.size*(.7+1.1*e));h.flash.material.opacity=(1-k)*(1-k);
       h.ring.scale.setScalar(h.size*(h.flat?1:.5)*(.25+.75*e));h.ring.material.opacity=.85*(1-k);if(h.flat)h.ring.rotation.set(-Math.PI/2,0,0);else h.ring.quaternion.copy(camera.quaternion);
     }
-    guards.forEach((guard,i)=>guard.update(run&&r.world?.guards?.[i],now,t,dt,r?.meId));
+    guards.forEach((guard,i)=>guard.update(run&&r.world?.guards?.[i],now,t,dt,r?.meId,view.gentle||reduceEffects));
     kit.jumpPads(run?r.world?.pads:null,people,now);
     const windy=run?r.tricks?.indexOf(1):-1,gust=windy>=0?vaultMap.wind(left):null;
     streaks.forEach((m,i)=>{

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Guardian showcase · Vault Rush</title>
+<link rel="icon" href="/icon.svg">
+<style>
+@font-face{font-family:Lilita;src:url(/fonts/lilita-one-latin.woff2)}
+@font-face{font-family:Inter;src:url(/fonts/inter-variable.woff2)}
+*{box-sizing:border-box}
+body{margin:0;background:#16132d;color:white;font:600 14px Inter,system-ui,sans-serif;text-align:center}
+main{min-height:100vh;height:100dvh;min-height:310px;display:grid;grid-template-rows:auto 1fr auto;padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));background:radial-gradient(ellipse at center,#34254d,transparent 80%)}
+[hidden]{display:none!important}
+header,nav{display:flex;justify-content:center;align-items:center;gap:6px;flex-wrap:wrap}
+header{justify-content:space-between;padding:0 2vw}
+h1{margin:0;font:normal clamp(18px,3vw,31px) Lilita;text-transform:uppercase;letter-spacing:.04em;color:#ffe699}
+a{color:#ffebaf;text-decoration:none;padding:10px}
+section{position:relative;min-height:0}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y pinch-zoom;cursor:grab;outline-offset:-3px}
+canvas:active{cursor:grabbing}
+p{position:absolute;top:0;width:100%;display:flex;justify-content:space-around;margin:0;pointer-events:none;font:normal clamp(18px,3vw,33px) Lilita;text-shadow:0 2px 4px #100820}
+b{color:#ffc556;font-weight:normal}b+b{color:#c798ff}
+button{background:linear-gradient(#443e67,#292442);border:1px solid #786c9a;padding:10px clamp(10px,2vw,21px);font:inherit;border-radius:14px;color:white;box-shadow:0 3px 0 #100b26;cursor:pointer;touch-action:manipulation}
+button:last-child{background:linear-gradient(#ffe595,#edac45);color:#341b0b;border-color:#ffefb0}
+button:active{transform:translateY(2px)}
+output{display:block;font-size:12px;color:#cfc8eb;margin:6px auto 10px;letter-spacing:.03em}
+@media(orientation:portrait){main{height:auto;min-height:100svh;align-content:center;grid-template-rows:auto auto auto;gap:4vh}section{height:65vw}nav{max-width:350px;margin:auto}header{font-size:12px}}
+</style>
+<script src="/vault/map.js"></script><script src="/vault/simulation.js"></script>
+<script type="module" src="./showcase.js"></script>
+</head>
+<body><main>
+<header><h1>Vault Rush · Guardians</h1><a href="/vault.html">Play Vault Rush →</a></header>
+<section><canvas aria-label="Drag or use arrow keys to turn the Guardians" tabindex="0"></canvas>
+<p><b>Golden</b><b>Obsidian</b></p></section>
+<footer><output>Loading both Guardians…</output>
+<nav hidden><button value="turn">Rotate</button><button value="slam">Slam</button><button value="meteor">Meteor</button><button value="rift">Rift</button><button value="hit">Hit</button><button value="break">Break armor</button></nav></footer>
+</main></body></html>

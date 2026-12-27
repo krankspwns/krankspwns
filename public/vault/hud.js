@@ -139,7 +139,7 @@ export function hud(settings){
         seen.set('fall'+i,g.at);
         if(now-g.at<1200){
           play.crown();
-          announce((i?'Frost':'Ember')+(g.lives?' down!':' defeated!'),g.lives?'300 gold in gems · '+g.lives+(g.lives===1?' life left':' lives left'):'450 gold in gems · Final drop','gold');
+          announce((i?'Obsidian':'Golden')+(g.lives?' down!':' defeated!'),g.lives?'300 gold in gems · '+g.lives+(g.lives===1?' life left':' lives left'):'450 gold in gems · Final drop','gold');
         }
       }
     }
@@ -148,8 +148,8 @@ export function hud(settings){
     $('hunted').hidden=me.out||hunter<0;
     if(hunter>=0){
       const g=guards[hunter],danger=g.mode==='wind';
-      $('hunted').classList.toggle('frost',hunter===1&&!danger);
-      const name=hunter?'Frost':'Ember';
+      $('hunted').classList.toggle('obsidian',hunter===1&&!danger);
+      const name=hunter?'Obsidian':'Golden';
       text('bossHealth',(g.lives??3)+' ♥ · '+g.hp+'/'+vaultSimulation.GUARD_HP);
       $('bossMeter').style.setProperty('--hp',100*g.hp/vaultSimulation.GUARD_HP+'%');
       text('pursuit',danger&&g.target===me.id?({slam:'Slam · Jump!',meteor:'Meteor · Move!',rift:'Rift · Sidestep!'})[g.skill]:name+(g.target===me.id?' hunts you':''));

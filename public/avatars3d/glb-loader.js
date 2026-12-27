@@ -112,11 +112,20 @@ export async function parseGLB(THREE, arrayBuffer) {
         const uv = readAccessor(gltf, bin, prim.attributes.TEXCOORD_0);
         geo.setAttribute('uv', new THREE.BufferAttribute(uv.array, uv.itemSize));
       }
+      if (prim.attributes.COLOR_0 !== undefined) {
+        const index = prim.attributes.COLOR_0;
+        const color = readAccessor(gltf, bin, index);
+        geo.setAttribute('color', new THREE.BufferAttribute(color.array, color.itemSize, !!gltf.accessors[index].normalized));
+      }
       if (prim.indices !== undefined) {
         const idx = readAccessor(gltf, bin, prim.indices);
         geo.setIndex(new THREE.BufferAttribute(idx.array, 1));
       }
-      const mat = prim.material !== undefined ? threeMaterials[prim.material] : new THREE.MeshStandardMaterial();
+      let mat = prim.material !== undefined ? threeMaterials[prim.material] : new THREE.MeshStandardMaterial();
+      if (geo.hasAttribute('color')) {
+        mat = mat.clone();
+        mat.vertexColors = true;
+      }
       const mesh = new THREE.Mesh(geo, mat);
       mesh.castShadow = true;
       mesh.receiveShadow = true;
