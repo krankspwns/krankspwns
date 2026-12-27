@@ -16,5 +16,5 @@ module.exports = defineConfig({
     reducedMotion: 'reduce',
     trace: 'retain-on-failure',
   },
-  webServer: { command: 'node tools/serve.js', url: 'http://127.0.0.1:3000', reuseExistingServer: false },
+  webServer: { command: "node --require ./tests/vault-http-fixture.js tools/serve.js", url: 'http://127.0.0.1:3000', reuseExistingServer: false },
 });

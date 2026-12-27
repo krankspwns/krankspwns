@@ -1,8 +1,8 @@
 import {radar} from './radar.js';
-import {lobbyStatus,serverReady} from './readiness.js';
+import {lobbyStatus,serverReady,recheck} from './readiness.js';
 import {transport} from './live.js';
 import {world} from './world.js';
-import {hud as sense,icon} from './hud.js';
+import {hud as sense,icon,ITEM} from './hud.js';
 const $=id=>document.getElementById(id);
 let room,seat,clock=0,preview={id:'preview',name:'',av:'fox'},timer,notice,layout='',busy=false;
 const path=[],actions=[];
@@ -20,7 +20,7 @@ const options={look:100,buzz:true,gentle:view.gentle,graphics:'auto'};
 try{Object.assign(options,JSON.parse(localStorage.getItem('vr-options')))}catch{}
 view.gentle=options.gentle;view.graphics=options.graphics;
 const effects=sense(options);
-let easy=false,waking=null;
+let easy=false;
 // A quiet in-game question instead of a browser alert.
 function ask(title,body,yes,go){
   const d=$('ask');reset();
@@ -130,7 +130,10 @@ async function action(name,data={}){
       if(name==='join')window.Platform?.roomJoined?.(snap.code);
     }
     adopt(snap);schedule(110);
-  }catch(e){tell(e.message)}finally{busy=false}
+  }catch(e){
+    if(name==='start'&&seat===owner&&room?.phase==='lobby')recheck();
+    tell(e.message);
+  }finally{busy=false}
 }
 function adopt(s){
   if(room&&s.version<room.version)return;
@@ -195,17 +198,11 @@ function render(){
       setText('mode',team?'Teams · Jade vs Coral ⇄':people.length===1?'Solo run':'Free-for-all'+(even?' · Switch to teams':''));
       setText('desc',team?'Jade: '+people.filter((_,i)=>i%2===0).map(p=>p.name).join(', ')+' · Coral: '+people.filter((_,i)=>i%2).map(p=>p.name).join(', '):even?'Highest score wins. Tap above to switch to teams.':people.length===1?'Earn up to three stars against the Guardian.':'Teams unlock with an even player count.');
       $('mode').onclick=()=>{team=!team;render()};
-      $('start').onclick=async()=>{
+      $('start').onclick=()=>{
+        if(!serverReady()||busy)return;
         effects.play.click();
-        const code=room.code;
-        if(waking?.code===code){waking.skip();return}
-        waking?.skip();
-        const wait=serverReady();
-        if(wait.waiting){
-          waking=wait;wait.code=code;tell('Connecting to the game server…');
-          await wait.done;if(waking===wait)waking=null;
-          if(room?.code!==code||room.phase!=='lobby')return;
-        }
+        $('start').disabled=true;
+        $('start').textContent='Starting…';
         action('start',{team,easy});
       };
       if($('bots'))$('bots').onclick=()=>{easy=!easy;render()};
@@ -234,10 +231,25 @@ function render(){
     if(host){const b=document.createElement('button');b.className='primary';b.textContent='Back to lobby';b.onclick=()=>action('reset');$('panel').append(b)}
   }
 }
+// The same four-by-four atlas serves every loadout. Retain the inline
+// symbols on slow connections and if the artwork cannot be decoded.
+const tiles=['punch','block','jump','slide','hammer','spear','bomb','medkit',
+  'rocket','bubble','magnet','hook','banana','throw','coins','dash'];
+const art=new Image();
+art.onload=()=>$('app').classList.add('illustrated');
+art.src='/vault/actions.webp';
 const label=(id,name,words,count='')=>{
   const el=$(id),key=name+words+count;
   if(el.dataset.face===key)return;
-  el.dataset.face=key;el.innerHTML=icon(name)+'<span></span>';el.lastChild.textContent=words;
+  const slot=tiles.indexOf(name);
+  el.dataset.face=key;
+  if(id==='swap'||id==='replace')el.setAttribute('aria-label',(id==='swap'?'Swap to ':'Replace ')+ITEM[name]+(count?' · '+count+' charges':''));
+  el.innerHTML='<i aria-hidden="true">'+icon(name)+'</i><span></span>';
+  if(slot>=0){
+    el.firstChild.className='tile';
+    el.firstChild.style.backgroundPosition=(slot%4*100/3)+'% '+(Math.floor(slot/4)*100/3)+'%';
+  }
+  el.lastChild.textContent=words;
   if(count){const n=document.createElement('em');n.textContent=count;el.append(n)}
 };
 function hud(){
@@ -256,6 +268,13 @@ function hud(){
   if($('stats').innerHTML!==stats)$('stats').innerHTML=stats;
   const aboard=!!p.aboard,ready=!(p.tossed>at-10000);
   for(const id of ['radar','compass','stick','views','jump','slide','block','aim'])$(id).hidden=aboard;
+  $('swap').hidden=aboard||!p.spare;
+  $('replace').hidden=aboard||!p.spare||!vaultSimulation.nearbyGear(w,p);
+  if(p.spare){
+    $('swap').disabled=$('replace').disabled=!!(p.blow||p.charge);
+    label('swap',p.spare,'Swap',p.spareAmmo>1?p.spareAmmo:'');
+    label('replace',p.item,'Replace');
+  }
   if(aboard){
     $('hint').hidden=$('grab').hidden=false;$('grab').disabled=$('punch').disabled=!ready;
     $('grab').dataset.action='grab';label('grab','coins','Gift');label('punch','banana','Banana');
@@ -429,15 +448,15 @@ $('behind').innerHTML=icon('back');
 $('behind').onpointerdown=e=>{e.preventDefault();$('behind').setPointerCapture(e.pointerId);view.back=true};
 $('behind').onpointerup=$('behind').onpointercancel=$('behind').onlostpointercapture=()=>view.back=false;
 $('behind').oncontextmenu=e=>e.preventDefault();
-for(const id of ['punch','jump','grab','slide','block'])aimable($(id));
-for(const op of ['jump','grab','slide','block']){
+for(const id of ['punch','jump','grab','slide','block','swap','replace'])aimable($(id));
+for(const op of ['jump','grab','slide','block','swap','replace']){
   // A secondary touch often never generates a click while the stick is held.
   $(op).onpointerdown=e=>{if(e.button===0){e.preventDefault();use(op)}};
   $(op).onclick=e=>{if(e.detail===0)use(op)}; // keyboard and assistive activation
 }
 function keyboard(e){
   if(room?.phase!=='run'||innerHeight>=innerWidth||document.querySelector('dialog[open]'))return;
-  const key=e.key.toLowerCase(),op={' ':'jump',e:'grab',b:'block',shift:'slide',c:'slide'}[key];
+  const key=e.key.toLowerCase(),op={' ':'jump',e:'grab',x:'swap',r:'replace',b:'block',shift:'slide',c:'slide'}[key];
   if(key==='f'){e.preventDefault();if(!e.repeat)e.type==='keydown'?pull():release();return}
   if(key==='q'){view.back=e.type==='keydown';return}
   if(key==='v'&&e.type==='keydown'&&!e.repeat&&!own().out){$('cameraMode').click();return}

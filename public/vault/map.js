@@ -95,7 +95,7 @@ const vaultMap = (() => {
   const ferry=(i,ms)=>point(i,7+3.2*Math.sin(ms*.00115+i*Math.PI),-4.9);
   const passages=axes.map((_,i)=>point(i,17.45));
   const drops=axes.map((_,i)=>point(i,5.65,0));
-  return {VERSION:7,ferry,passages,drops,springs,springRadius,onSpring,LENGTH,WAKE,RUN,DOCK,HOLE,TRICKS,act,ring,mushrooms,crates,docks,kind,tile,tilePhase,wind,gardenAt,nodes,toward,inside,contain,arenaRadius,load,outward,
+  return {VERSION:8,ferry,passages,drops,springs,springRadius,onSpring,LENGTH,WAKE,RUN,DOCK,HOLE,TRICKS,act,ring,mushrooms,crates,docks,kind,tile,tilePhase,wind,gardenAt,nodes,toward,inside,contain,arenaRadius,load,outward,
     bankTarget,gardens,gardenRadius,routes,jackpot,direction,velocity,axes,origin,islands,shrines,point,distance,floor,trap};
 })();
 if(typeof module!=='undefined') module.exports=vaultMap;

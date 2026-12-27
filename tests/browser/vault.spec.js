@@ -1,4 +1,5 @@
 const {test,expect}=require('@playwright/test');
+const {VERSION:map}=require('../../public/vault/map');
 test.use({launchOptions:require('./last-train-webgl')});
 
 test('Vault Rush landscape gate, shared team lobby and 3D run', async({page,request},info)=>{
@@ -47,20 +48,23 @@ test('Vault Rush landscape gate, shared team lobby and 3D run', async({page,requ
 
 test('Vault selection wakes the server before room creation and the lobby tracks readiness',async({page},info)=>{
   await page.setViewportSize({width:780,height:360});
-  let probes=0;
-  await page.route('**/api/vault?health=1',route=>{
+  let probes=0,release;
+  const permit=new Promise(resolve=>{release=resolve});
+  await page.route('**/api/vault?health=1',async route=>{
     probes++;
-    return route.fulfill({json:probes===1?{authenticated:false,status:'timeout'}:{authenticated:true,protocol:1}});
+    if(probes>1)await permit;
+    return route.fulfill({json:probes===1?{authenticated:false,status:'timeout'}:{authenticated:true,protocol:1,map}});
   });
   await page.goto('/?games=1');
   expect(probes).toBe(0);
   await page.locator('.vault-card').click();
-  await expect.poll(()=>probes).toBe(1);
+  await expect.poll(()=>probes,{timeout:30000}).toBe(1);
   await page.locator('#name').fill('River');
   await page.locator('#create').click();
   const badge=page.locator('#serverStatus');
-  await expect(badge).toHaveText('Reconnecting');
-  await expect(page.locator('#start')).toBeEnabled();
+  await expect(badge).toContainText('Reconnecting');
+  await expect(page.locator('#start')).toBeDisabled();
+  release();
   await expect(badge).toHaveText('Server ready',{timeout:15000});
   await page.locator('#add').click();
   await expect(page.locator('#mode')).toBeEnabled();
@@ -208,31 +212,36 @@ test('hold to smash, in-game questions, settings and the Guardian act',async({pa
   expect(errors).toEqual([]);
 });
 
-test('Start waits for a sleeping server, and a second tap skips the wait',async({page})=>{
+test('Start stays locked across 502s, rejected allocation and recovery',async({page})=>{
   await page.setViewportSize({width:780,height:360});
   let awake=false,started=0;
-  await page.route('**/api/vault?health=1',route=>route.fulfill({json:awake?{authenticated:true,protocol:1}:{authenticated:false,status:'server-502'}}));
-  page.on('request',r=>{if(r.url().endsWith('/api/vault')&&r.postDataJSON()?.action==='start')started++});
+  await page.route('**/health',r=>r.fulfill({json:{ok:true}}));
+  await page.route('**/api/vault?health=1',r=>r.fulfill({json:awake?{authenticated:true,protocol:1,map}:{authenticated:false,status:'server-502'}}));
+  await page.route('**/api/vault',r=>{
+    if(r.request().postDataJSON().action==='start'&&++started===1){
+      awake=false;
+      return r.fulfill({status:503,json:{error:'Server unavailable'}});
+    }
+    return r.continue();
+  });
   await page.goto('/vault.html');
   await page.locator('#name').fill('River');
   await page.locator('#create').click();
-  await page.locator('#start').click();
-  await expect(page.locator('#start')).toContainText('Reconnecting');
-  await page.waitForTimeout(700);
+  const start=page.locator('#start');
+  await expect(start).toBeDisabled();
+  await start.evaluate(b=>{b.click();b.click()});
   expect(started).toBe(0);
   awake=true;
-  await expect.poll(()=>started).toBe(1);
+  await expect(start).toBeEnabled();
+  await start.click();
+  await expect(page.locator('#serverStatus')).toContainText('Reconnecting');
+  await expect(start).toBeDisabled();
+  await expect(page.locator('#controls')).toBeHidden();
+  awake=true;
+  await expect(start).toBeEnabled();
+  await start.click();
   await expect(page.locator('#controls')).toBeVisible();
-  awake=false;
-  await page.locator('#leave').click();
-  await page.locator('#ask .primary').click();
-  await page.reload();
-  await page.locator('#name').fill('River');
-  await page.locator('#create').click();
-  await page.locator('#start').click();
-  await expect(page.locator('#start')).toContainText('Tap to start now');
-  await page.locator('#start').click();
-  await expect.poll(()=>started).toBe(2);
+  expect(started).toBe(2);
 });
 
 test('a warm lobby checks before reporting readiness and refreshes only while open',async({page})=>{
@@ -242,9 +251,10 @@ test('a warm lobby checks before reporting readiness and refreshes only while op
   await page.route('**/api/vault?health=1',async route=>{
     probes++;
     await gate;
-    await route.fulfill({json:{authenticated:true,protocol:1}});
+    await route.fulfill({json:{authenticated:true,protocol:1,map}});
   });
   await page.goto('/wake-test');
+  await page.addScriptTag({url:'/vault/map.js'});
   await page.clock.install();
   await page.clock.pauseAt(new Date(await page.evaluate(()=>Date.now()+1000)));
   await page.evaluate(async()=>{
@@ -256,7 +266,7 @@ test('a warm lobby checks before reporting readiness and refreshes only while op
   await expect(badge).toHaveText('Checking server');
   release();
   await expect(badge).toHaveText('Server ready');
-  await page.clock.fastForward(8*60*1000);
+  await page.clock.fastForward(30000);
   await expect.poll(()=>probes).toBe(2);
   await expect(badge).toHaveText('Server ready');
   await page.evaluate(()=>window.exitLobby());
@@ -264,7 +274,7 @@ test('a warm lobby checks before reporting readiness and refreshes only while op
   expect(probes).toBe(2);
 });
 
-test('lobby redraws cannot postpone wake retries or extend the backup deadline',async({page})=>{
+test('lobby redraws cannot postpone wake retries or unlock Start after timeout',async({page})=>{
   await page.route('**/wake-test',route=>route.fulfill({contentType:'text/html',body:'<button id="start"></button><button id="badge"></button>'}));
   let probes=0;
   await page.route('**/api/vault?health=1',route=>{
@@ -272,6 +282,7 @@ test('lobby redraws cannot postpone wake retries or extend the backup deadline',
     return route.fulfill({json:{authenticated:false,status:'timeout'}});
   });
   await page.goto('/wake-test');
+  await page.addScriptTag({url:'/vault/map.js'});
   await page.clock.install();
   await page.clock.pauseAt(new Date(await page.evaluate(()=>Date.now()+1000)));
   await page.evaluate(async()=>{
@@ -290,29 +301,37 @@ test('lobby redraws cannot postpone wake retries or extend the backup deadline',
     await page.evaluate(()=>window.redraw());
   }
   await expect.poll(()=>probes,{timeout:2500}).toBe(2);
-  // Start waits for the server while it wakes, so it only offers the backup after that.
-  await expect(page.locator('#start')).toHaveText('Start run');
+  const start=page.locator('#start');
+  await expect(start).toBeDisabled();
   await page.clock.fastForward(85000);
-  await expect(page.locator('#start')).toHaveText('Start run · Backup');
+  await expect(start).toBeDisabled();
   await expect(page.locator('#badge')).toHaveText('Retry server');
   await expect(page.locator('#badge')).toBeEnabled();
+  const before=probes;
+  await page.clock.fastForward(15000);
+  await expect.poll(()=>probes).toBeGreaterThan(before);
+  await expect(start).toBeDisabled();
 });
 
-test('Start releases to backup after eight seconds without another tap',async({page})=>{
-  await page.route('**/wake-test',route=>route.fulfill({contentType:'text/html',body:'<button id="start"></button><button id="badge"></button>'}));
-  await page.route('**/api/vault?health=1',route=>route.fulfill({json:{authenticated:false,status:'server-502'}}));
+test('an incompatible map or failed authentication cannot enable Start',async({page})=>{
+  let probes=0;
+  await page.route('**/wake-test',r=>r.fulfill({contentType:'text/html',body:'<button id="start"></button><button id="badge"></button>'}));
+  await page.route('**/api/vault?health=1',r=>r.fulfill({json:{authenticated:++probes!==2,protocol:1,map:probes===1?map-1:map}}));
   await page.goto('/wake-test');
-  await page.clock.install();
-  await page.clock.pauseAt(new Date(await page.evaluate(()=>Date.now()+1000)));
+  await page.addScriptTag({url:'/vault/map.js'});
   await page.evaluate(async()=>{
-    const {lobbyStatus,serverReady}=await import('/vault/readiness.js');
+    const {lobbyStatus,recheck}=await import('/vault/readiness.js');
     lobbyStatus(document.querySelector('#badge'));
-    serverReady().done.then(()=>window.released=true);
+    window.recheck=recheck;
   });
-  await page.clock.runFor(7500);
-  expect(await page.evaluate(()=>!!window.released)).toBe(false);
-  await page.clock.runFor(750);
-  expect(await page.evaluate(()=>window.released)).toBe(true);
+  await expect(page.locator('#badge')).toContainText('Reconnecting');
+  await expect(page.locator('#start')).toBeDisabled();
+  await page.evaluate(()=>window.recheck());
+  await expect.poll(()=>probes).toBe(2);
+  await page.waitForLoadState('networkidle');
+  await expect(page.locator('#start')).toBeDisabled();
+  await page.evaluate(()=>window.recheck());
+  await expect(page.locator('#start')).toBeEnabled();
 });
 
 test('fast clicks, Shift clicks, pinches and right clicks never zoom or highlight the page',async({page})=>{
@@ -399,4 +418,31 @@ test('the stick follows the left thumb, a held punch still aims, and the mouse p
   await page.screenshot({path:info.outputPath('mouse.png')});
   await page.evaluate(()=>document.exitPointerLock());
   await expect(page.locator('#stick')).toBeVisible();
+});
+
+test('two full slots show Swap and an explicit Replace at a third crate',async({page},info)=>{
+  await page.setViewportSize({width:844,height:390});
+  const crate=require('../../public/vault/map').crates[4];
+  const sent=new Set();
+  await page.route('**/api/vault',async route=>{
+    for(const a of route.request().postDataJSON().input?.actions||[])sent.add(a.op);
+    const response=await route.fetch(),room=await response.json();
+    if(room.phase==='run')Object.assign(room.players[0],{
+      x:crate.x,z:crate.z,item:'medkit',ammo:1,spare:'hammer',spareAmmo:4,hp:67
+    });
+    await route.fulfill({response,json:room});
+  });
+  await page.goto('/vault.html');
+  await page.fill('#name','Sky');
+  await page.locator('#create').click();
+  await page.locator('#start').click();
+  await expect(page.locator('#swap')).toContainText('Swap4');
+  await expect(page.locator('#replace')).toBeVisible();
+  await expect(page.locator('#app')).toHaveClass(/illustrated/);
+  await page.waitForTimeout(3900);
+  await page.screenshot({path:info.outputPath('slots.png')});
+  await page.locator('#swap').click();
+  await expect.poll(()=>sent.has('swap')).toBe(true);
+  await page.keyboard.press('r');
+  await expect.poll(()=>sent.has('replace')).toBe(true);
 });

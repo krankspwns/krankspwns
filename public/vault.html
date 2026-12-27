@@ -18,7 +18,7 @@
 <div id="hunted" hidden>The Guardian is after you</div>
 <div id="health" role="img" aria-label="Your health" hidden><i></i><b id="healthText"></b></div><div id="sack" hidden><i></i><b id="sackText"></b></div><div id="pour" hidden><b>Banking</b></div><div id="gain" aria-hidden="true"></div>
 <div id="stick" aria-label="Movement joystick"><i></i></div>
-<div id="aim" aria-hidden="true"></div><div id="marker" aria-hidden="true"><i></i><b></b></div><div id="moves"><button id="block" data-key="B"></button><button id="slide" data-key="Shift"></button><button id="grab" data-key="E"></button><button id="punch" data-key="F"></button><button id="jump" data-key="Space"></button></div>
+<div id="aim" aria-hidden="true"></div><div id="marker" aria-hidden="true"><i></i><b></b></div><div id="moves"><button hidden id="swap" data-key="X"></button><button hidden id="replace" data-key="R"></button><button id="block" data-key="B"></button><button id="slide" data-key="Shift"></button><button id="grab" data-key="E"></button><button id="punch" data-key="F"></button><button id="jump" data-key="Space"></button></div>
 <div id="hint"></div>
 </section></main>
 <dialog id="rules"><h2>Escape with the most gold</h2>
@@ -29,7 +29,7 @@
 <p><b>Team rescues.</b> Get close and tap Revive (E) to get a teammate up early. Medkits also restore 35 health to nearby teammates.</p>
 <p><b>Healing springs.</b> Find a green + on the radar and stand in its circle. After 1.5 seconds out of combat, you recover 30 health per second. Other players can still hit you.</p>
 <p><b>Four minutes, three acts.</b> Crowns move between the gardens at first. At 2:30 the Guardian wakes and hunts the richest sack. Jump its slam, then smash it three times to win its Royal Crown. In the last minute an airship docks. Board it to bank everything, plus at least 100.</p>
-<p><b>Each garden has a trick.</b> Red mushrooms bounce, pink gardens gust, blue ice slides and glowing orange tiles burn. Blue crates in the gardens hold gadgets: grappling hook, rocket boost, medkit, bubble, magnet or banana. Red crates around the bank hold weapons: a spear, a war hammer or bombs. Use the item button (E) to throw, leap, launch or heal. A knockout breaks what you are holding.</p>
+<p><b>Each garden has a trick.</b> Red mushrooms bounce, pink gardens gust, blue ice slides and glowing orange tiles burn. Blue crates in the gardens hold gadgets: grappling hook, rocket boost, medkit, bubble, magnet or banana. Red crates around the bank hold weapons: a spear, a war hammer or bombs. Use the item button (E) to throw, leap, launch or heal. Carry two items. Tap Swap (X) to equip your reserve. At a third crate, Replace (R) trades your equipped item. Running out of charges equips the reserve automatically. A knockout breaks both items.</p>
 <p><b>Moving.</b> Push the stick or use WASD, and drag the scenery to look. Running builds into a sprint. Slide (Shift) for a burst of speed and to trip people, and jump out of a slide to keep it. Jump (Space) again in the air to double jump, then tap again to dash. Jump along a wall to run across it. Ride the blue platforms or slide into a violet ring behind a shrine to cross the arena. Hold the back arrow (Q) to look behind, and tap the camera (V) for chase view. Walls surround the whole arena, so nobody falls off.</p>
 <p>Touch a chest to burst it open for 75 gold. In teams, bank crowns on your own half of the vault. Voice fades with distance.</p>
 <button class="primary" onclick="this.closest('dialog').close()">Got it</button></dialog>

@@ -67,6 +67,12 @@ async function main(signed){
     const b=await post({action:'join',code:a.code,name:'Sam'});
     assert.equal(b.warmup,undefined);
     const seat=p=>({code:a.code,pid:p.meId,tok:p.tok,action:'state'});
+    const activeFetch=global.fetch;
+    try{
+      global.fetch=async()=>new Response(null,{status:502});
+      assert.equal((await call(api,{...seat(a),action:"start"})).s,503);
+      assert.equal((await post(seat(a))).phase,"lobby");
+    }finally{global.fetch=activeFetch}
     const {start}=await post({...seat(a),action:'start'});
     const first=await post(seat(a)),second=await post(seat(b));
     const one=await socket(first.live),two=await socket(second.live);

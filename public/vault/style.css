@@ -16,7 +16,6 @@ button:active{transform:translateY(2px)}
 button:disabled{opacity:.5}
 input{width:100%;font-size:16px;cursor:text;background:#100e24;color:white;min-width:0;user-select:text}
 input::placeholder{color:#bdb7d7}
-.primary,#punch{background:linear-gradient(#ffecac,#ffbe56 75%,#ed9841);color:#351625;border-color:#ffe6aa;box-shadow:inset 0 -3px #bb5c3247,0 3px 14px #ffcb4126}
 #stats i{font-style:normal;letter-spacing:.02em}#stats i.late{color:#ff8d6b}
 #stats{flex:1;display:flex;justify-content:center;gap:2vw;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:clamp(11px,1.65vw,19px)}
 #stats b,article small,dialog h2{color:#ffdc89}
@@ -38,13 +37,8 @@ article>button{width:100%;font-size:15px;min-height:44px}
 #stick,#moves{pointer-events:auto;bottom:var(--b);touch-action:none}
 #stick{left:var(--l);width:clamp(92px,26vh,152px);aspect-ratio:1;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle,#150e396b 50%,#221342ab 52%);border:2px solid #fff7}
 #stick i{border-radius:50%;width:42%;height:42%;background:radial-gradient(ellipse at 30% 20%,white,#ffd97b 42%,#bf6b30);box-shadow:0 4px 9px #0007}
-#moves{right:var(--r);display:grid;grid-template-columns:auto auto;gap:9px;align-items:end;justify-items:end}
-#moves button{touch-action:none;-webkit-touch-callout:none;border-radius:50%;padding:0;width:clamp(62px,18vh,92px);aspect-ratio:1;font-size:clamp(11px,1.3vw,14px);flex-direction:column;gap:1px;line-height:1.1}
-#moves svg{width:46%;height:46%}
-#grab{background:linear-gradient(#4eefd5,#26a9ad);color:#0d2230;grid-column:2;grid-row:1}
-#punch{grid-column:1;grid-row:2}
-#jump{grid-column:2;grid-row:2;width:clamp(72px,22vh,108px)!important}
-#punch.ready{box-shadow:0 0 0 4px #fff,0 0 26px 6px #ff8b2e;background:linear-gradient(#fff2c4,#ff8b2e)}
+#moves{right:var(--r)}
+#moves button{touch-action:none;-webkit-touch-callout:none;border-radius:50%;padding:0;width:clamp(62px,18vh,92px);aspect-ratio:1;font-size:clamp(10px,2.72vh,14px);flex-direction:column;gap:1px;line-height:1.1}
 #radar{position:absolute;top:5px;left:var(--l);width:clamp(70px,26vh,134px);background:#1d3350b0;border:1px solid #ffffff59;border-radius:22%;box-shadow:0 4px 14px #06101f4d}
 #compass{top:5px;left:calc(var(--l) + clamp(70px,26vh,134px) + 6px);display:flex;align-items:center;padding:6px 10px;gap:7px;color:#83ffe1;font-size:12px}
 #compass i{font-style:normal;font-size:20px}
@@ -63,7 +57,7 @@ dialog button{width:100%}
 #serverStatus:disabled{opacity:1;cursor:default}
 #serverStatus::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 9px currentColor}
 #serverStatus[data-state=ready]{color:#83ffe1;border-color:#83ffe14a;background:#113137}
-#serverStatus[data-state=fallback]{color:#ffb29c}
+#serverStatus[data-state=offline]{color:#ffb29c}
 @media(prefers-reduced-motion:no-preference){
   #serverStatus[data-state=retrying]::before{animation:server-pulse .85s ease-in-out infinite alternate}
   @keyframes server-pulse{to{opacity:.4;transform:scale(.75)}}
@@ -106,7 +100,6 @@ dialog button{width:100%}
 /* During a run the picture comes first. Controls float on it. */
 #app.run header{background:none;border-color:transparent;box-shadow:none;pointer-events:none}
 #app.run header>*{pointer-events:auto}
-#app.run header button{background:#131b2ecc;border-color:#ffffff40}
 #app.run #stats{pointer-events:none}
 #app.run #stats>*{padding:7px 13px;border-radius:99px;background:#131b2ecc;border:1px solid #ffffff33}
 #app.run #stats{gap:7px}
@@ -120,8 +113,6 @@ article>.primary:last-child{position:sticky;bottom:0;z-index:2;flex:none}
 #labels span[data-hp]{padding-bottom:7px}
 #labels span[data-hp]::after{content:"";position:absolute;left:6px;right:6px;bottom:3px;height:4px;border-radius:9px;background:linear-gradient(90deg,var(--bar,#5fdc62) var(--hp),#ffffff38 0)}
 #labels span[data-hp=low]{--bar:#ff5a45}#labels span[data-hp=ko]{opacity:.65}
-#slide{grid-column:1;grid-row:1;background:linear-gradient(#3b4a6e,#26314d);width:clamp(54px,15vh,76px)!important}
-#moves button{position:relative}
 #moves em{position:absolute;top:2px;right:2px;min-width:20px;height:20px;border-radius:99px;display:grid;place-items:center;background:#131b2e;color:#ffe07a;font:800 12px Inter,system-ui,sans-serif;border:1px solid #ffffff59}
 #hint{background:#131b2ea6;border-color:#ffffff1f;box-shadow:none;padding:5px 13px;border-radius:99px}
 #aim{position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px;border-radius:50%;background:#fffffff0;box-shadow:0 0 0 1.5px #0b132380;pointer-events:none}
@@ -157,5 +148,67 @@ article>.primary:last-child{position:sticky;bottom:0;z-index:2;flex:none}
 #health.healing{box-shadow:0 0 14px #35ffbcaa;border-color:#acfce8}
 #health.healing i{background:linear-gradient(#8dffdb,#00a079)}
 
-#moves #block{--x:1.58;--y:.48;color:#cdfaff;background:linear-gradient(155deg,#276a87,#132640 75%);border:1px solid #72d2ed;box-shadow:inset 0 2px 3px #b2eeff55,0 3px 7px #04172866}
-#moves #block.guarding,#moves #grab[data-action=revive]{opacity:1;color:white;background:linear-gradient(#31c0ae,#076567);box-shadow:0 0 12px #6bffdc}
+
+/* Enamel controls. The outer ring and icon share a single touch target. */
+#moves #swap{--x:1.43;--y:1.33;--rim:#96daff;--top:#37639e;--base:#18233f}
+#moves #replace{--x:2.28;--y:1.07;--rim:#ffd590;--top:#a55221;--base:#481c18}
+#moves #block{--x:1.58;--y:.48;--rim:#73ffdc;--top:#158796;--base:#0b3045}
+#moves #jump{--rim:#94e6ff;--top:#397de1;--base:#182e67}
+#moves #slide{--rim:#ffa694;--top:#b54d5b;--base:#452337}
+#moves #grab{--rim:#d5b4ff;--top:#8659db;--base:#382362}
+#moves #punch{--rim:#ffe997;--top:#fe9825;--base:#8c3010;--trim:#e18220;border-width:3px}
+#moves button{
+  --trim:#34456a;
+  border:2px solid transparent;
+  background:
+    radial-gradient(ellipse 75% 42% at 44% 3%,#ffffff4d,transparent 90%) padding-box,
+    radial-gradient(circle at 50% 28%,var(--top),var(--base) 72%) padding-box,
+    conic-gradient(from -35deg,#fff,var(--rim) 14%,var(--trim) 33%,var(--rim) 44%,var(--trim) 61%,var(--rim) 88%,#fff) border-box;
+  color:#fff;box-shadow:inset 0 0 0 2px #0a112890,inset 0 -5px 5px #080d2780,0 0 0 1.5px #121a30,0 4px 0 #0d162be6,0 6px 9px #080e2280;
+  font-weight:850;letter-spacing:-.02em;justify-content:center;
+}
+#moves button>*{pointer-events:none}
+#moves button i{width:59%;aspect-ratio:1;display:grid;place-items:center;flex:none;background-size:400% 400%;background-repeat:no-repeat}
+#moves button svg{width:85%;height:85%}
+#moves #punch i{width:62%}
+.illustrated #moves .tile{background-image:url(/vault/actions.webp)}
+.illustrated #moves .tile svg{display:none}
+#moves button span{position:relative;text-shadow:0 1px 1px #070d24,0 0 4px #070d24;margin-top:-3%;line-height:1.15}
+#moves button:disabled{opacity:.68;filter:saturate(.38)}
+#moves #punch.ready,#moves #block.guarding,#moves #grab[data-action=revive]{
+  --rim:#faffcb;--trim:#48ffcb;--top:#29d8b6;--base:#09525d;
+  opacity:1;filter:none;outline:2px solid #b8ffea;box-shadow:inset 0 -5px 7px #091b3955,0 0 14px #59ffcb;
+}
+#moves #punch.ready{--top:#ffb331;--base:#bb3311;--trim:#fff275;outline-color:#fff9b9;box-shadow:0 0 18px #ffac27}
+#moves em{top:-2px;right:-4px;color:#251535;border:1px solid #fff2b3;background:linear-gradient(#fff4ae,#ffb22b);box-shadow:0 2px 0 #291737}
+#moves button[data-key]::after{top:-7px;border-radius:8px;color:#ffefd1;line-height:1.15;box-shadow:0 1px 2px #0e1627}
+#stick{border-color:#bed9f683;box-shadow:inset 0 0 0 3px #0b193a70,0 3px 8px #080e224d;background:radial-gradient(circle,#0c213b77 46%,#a9d3ff66 47%,#1423408c 49%,#122243ae 67%,#afcffd77 69%,#18263d 71%)}
+#stick i{background:radial-gradient(circle at 40% 26%,#fffbd3,#ffcf58 38%,#e0861c 76%);border:2px solid #ffed9c;box-shadow:0 0 0 2px #36253a,0 4px 0 #703612,0 6px 7px #07142b99,inset 0 -3px 0 #b1551859}
+
+/* Lobby controls use the same navy, enamel and brass as the arena. */
+#app :where(header button,header a,#views button,article button):not(#serverStatus),dialog button{
+  background:linear-gradient(175deg,#405781,#253958 58%,#1a2b4c);
+  border:1px solid #829ac1;border-bottom-color:#49658c;
+  box-shadow:inset 0 1px #ffffff40,inset 0 -3px #0c173e50,0 2px 2px #060d2477;
+  text-shadow:0 1px 2px #0e1839;font-weight:800;
+}
+#app.run :is(header button,#views button){background:linear-gradient(#253a58eb,#0e1934ed);border-color:#a2bfd480}
+#app #panel .primary,dialog button.primary{
+  isolation:isolate;position:relative;overflow:hidden;gap:9px;color:#492209;
+  font-weight:900;text-shadow:0 1px #fff4b5;
+  background:linear-gradient(110deg,transparent 14%,#fff7bd6b 14% 17%,transparent 17% 20%,#fff6c13d 20% 29%,transparent 29%),linear-gradient(#fff8b8,#ffd65c 43%,#ffb930 46%,#ffc649 85%,#ee8c21);
+  box-shadow:inset 0 0 0 1px #fff6af, inset 0 -4px #b35418,0 2px 4px #110e2799;
+  border:1px solid #ffcf6c;
+}
+#app #panel>.primary:last-child{position:sticky}
+#panel :is(#start,#create)::before{content:"";width:23px;height:23px;flex:none;background:#652c0c;clip-path:polygon(0 12%,23% 12%,52% 50%,23% 88%,0 88%,29% 50%,0 12%,43% 12%,66% 12%,97% 50%,66% 88%,43% 88%,72% 50%,43% 12%)}
+#app.illustrated #panel :is(#start,#create)::before{clip-path:none;background:url(/vault/actions.webp) 33.333% 100%/400% 400% no-repeat;width:27px;height:27px}
+#app.illustrated #panel #start::before{background-position:0 66.666%}
+#app #panel :is(#invite,#join){color:#cbfffb;background:linear-gradient(#207b89,#0b475c);border-color:#61c8cd}
+#app #panel #roomCode{background:#101c35;border:1px dashed #eac06a;box-shadow:inset 0 2px 6px #090f21}
+#app #panel #mode:disabled{opacity:1;box-shadow:none;border:1px solid #a8c2ff25;background:#20325280;color:#c8d6ea}
+#app button:focus-visible,#app a:focus-visible,dialog button:focus-visible{outline:3px solid white;outline-offset:2px}
+@media(prefers-reduced-motion:no-preference){
+  #panel #start::after{content:"";position:absolute;pointer-events:none;inset:0 auto 0 0;width:35%;transform:translateX(-120%);background:linear-gradient(110deg,transparent,#fff9,transparent);animation:vault-glint 5s ease-in-out infinite}
+  @keyframes vault-glint{0%,77%{transform:translateX(-120%)}100%{transform:translateX(320%)}}
+}

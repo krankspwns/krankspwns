@@ -5,7 +5,7 @@
 1. Wait for Live and open `https://YOUR-SERVICE.onrender.com/health`. Expect `{"ok":true,"protocol":1}`. Render assigns the final hostname.
 2. Run `node server/vault/allow-host.js YOUR-SERVICE.onrender.com` from the repo root. Verify the exact HTTPS and WSS entries in vercel.json. Deploy that change before activation.
 3. In Vercel project **row-of-reckoning**, set production VAULT_SERVER_URL to the verified HTTPS origin. For krankspwns-vault-rush.onrender.com, production uses a sensitive VAULT_SIGNING_KEY (base64 Ed25519 PKCS8 DER) matching the public SPKI key in server/vault/index.js. That host rejects bearer authentication. Other deployments use matching sensitive VAULT_SERVER_SECRET values on both hosts. Never put the key in source, chat or client code. Redeploy, check /api/vault?health=1 on Vercel for a successful signed probe, then test a new room as described below.
-4. Check Render usage and free limits. An idle service can sleep. Opening Vault Rush wakes the service through /api/vault?health=1. A visible lobby refreshes readiness every eight minutes and retries during cold starts for up to 90 seconds. Server ready means the signed sync probe succeeded. A cold start uses HTTP while a background request checks readiness for the room. Once ready, the next state polls switch everyone to the same live simulation. If an established live server fails, the game stays on HTTP until the next run. Removing VAULT_SERVER_URL and redeploying disables live transport.
+4. Check Render usage and free limits. An idle service can sleep. Opening Vault Rush checks /api/vault?health=1. The lobby refreshes every 30 seconds while visible and retries failed checks every five seconds. After 90 seconds it offers manual retry and keeps checking every 15 seconds. Start requires a signed probe with matching protocol and map. The gateway then requires successful allocation for that roster before saving the match. Failed starts leave the room open.
 
 Render supplies PORT and RENDER=true. The process listens publicly on that port only in Render mode. Render handles TLS. No VM installer or Oracle credentials are required.
 
@@ -45,9 +45,9 @@ The installer targets a dedicated Ubuntu 24.04 VM. It installs Node 24, Caddy, f
 1. Run `node server/vault/allow-host.js HOSTNAME` in the repository. Review the single exact WSS destination added to vercel.json. Commit and deploy it. Check the hostname again if the VM address changes.
 2. In Vercel project **row-of-reckoning** add production VAULT_SERVER_URL set to https://HOSTNAME and sensitive VAULT_SERVER_SECRET using the matching value from `sudo cat /etc/vault-rush.env` in a private SSH terminal. Do not paste it in chat or source control. Redeploy. For a different frontend origin, update VAULT_ORIGINS in that file (comma-separated exact HTTPS origins) and restart vault-rush.
 3. Start a new room with two browsers. Verify /play returns 101, game frames arrive continuously, movement works in both directions and the results return to the lobby. Check Oracle usage during tests. The 12-room limit is a safety cap, not a tested capacity.
-4. To roll back, remove VAULT_SERVER_URL and redeploy. A failed server sync switches the current match back to HTTP from the last saved checkpoint. Recent moves may be lost. A socket-only disconnect uses HTTP updates and retries the socket. Keep the server running until active matches finish when possible.
+4. Removing VAULT_SERVER_URL blocks all new runs. A failed server sync switches the current match back to HTTP from the last saved checkpoint. Recent moves may be lost. A socket-only disconnect uses HTTP updates and retries the socket. Keep the server running until active matches finish when possible.
 
-Local verification from repository root uses `npm ci && npm ci --prefix server/vault && node server/vault/test.js`. Start manually with VAULT_SERVER_SECRET (random, at least 32 characters), VAULT_ORIGINS and optionally VAULT_PORT (default 8080) using `node server/vault/index.js`. Loopback HTTP is accepted for local tests only.
+Local verification from repository root uses `npm ci && npm ci --prefix server/vault && node server/vault/test.js`. Start manually with VAULT_SERVER_SECRET (random, at least 32 characters), VAULT_ORIGINS and optionally VAULT_PORT (default 8080) using `node server/vault/index.js`. Loopback HTTP is accepted for local tests only. For local play run tools/serve.js with VAULT_SERVER_URL=http://127.0.0.1:8080 and the same VAULT_SERVER_SECRET.
 
 ## Run the retries on a Mac Studio instead
 
@@ -79,7 +79,7 @@ An out-of-capacity response means the launch did not succeed. Keep the Cloud She
 
 Test with `python3 -B server/vault/test_cloud_shell.py` using mock OCI responses.
 
-The Vault Rush health workflow checks Render and the signed Vercel gateway on a five-minute schedule without creating a match. Disable it in GitHub Actions to let the service sleep. A continuously active service uses up to 744 instance hours in a 31-day month, shared against the Render workspace allowance. Check remaining hours before adding another free service. GitHub can delay or skip scheduled jobs and can disable schedules after 60 days of repository inactivity. This provides best-effort monitoring only. Start waits up to eight seconds for readiness before requesting a run, with an immediate second-tap override.
+The Vault Rush health workflow checks Render and the signed Vercel gateway on a five-minute schedule without creating a match. Disable it in GitHub Actions to let the service sleep. A continuously active service uses up to 744 instance hours in a 31-day month, shared against the Render workspace allowance. Check remaining hours before adding another free service. GitHub can delay or skip scheduled jobs and can disable schedules after 60 days of repository inactivity. This provides best-effort monitoring only.
 
 ## Automatic deployments
 

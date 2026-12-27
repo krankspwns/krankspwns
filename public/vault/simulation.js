@@ -48,7 +48,7 @@ function knock(r,p,now,by){
   }
   dropCrown(r,p,now);
   stat(p,'downs');
-  Object.assign(p,{hp:0,ko:now,lost,stun:now+DOWN,safe:now+DOWN+SAFE,boost:0,fill:0,pour:0,slide:0,item:'',ammo:0});
+  Object.assign(p,{hp:0,ko:now,lost,stun:now+DOWN,safe:now+DOWN+SAFE,boost:0,fill:0,pour:0,slide:0,item:'',ammo:0,spare:'',spareAmmo:0});
   const winner=r.players.find(q=>q.id===by);
   if(winner){
     stat(winner,'kos');winner.koed=now;
@@ -187,18 +187,27 @@ function useItem(r,p,now){
 }
 function wear(p,now,n=1){
   p.ammo=(p.ammo||1)-n;
-  if(p.ammo<=0){p.item='';p.ammo=0;p.broke=now}
+  if(p.ammo<=0){
+    p.item=p.spare||'';p.ammo=p.spareAmmo||0;
+    p.spare='';p.spareAmmo=0;p.broke=now;
+  }
 }
 function breakCrate(r,p,c,now){
   c.wait=now+16000;c.broken=now;
   p.bag+=15;p.smashed=now;
-  if(!p.item)takeGear(p,c,now);
+  if(!p.spare)takeGear(p,c,now);
   else c.exposed=true;
+}
+function nearbyGear(w,p){
+  if(!w||p.blow||p.y>=1)return;
+  return w.crates.find(c=>(!c.wait||c.exposed)&&distance(crates[c.i],p)<1);
 }
 function takeGear(p,c,now){
   const pool=crates[c.i].weapon?ARMS:GADGETS;
-  p.item=pool[Math.floor(chance(c.i*3.7+now)*pool.length)];
-  p.ammo=AMMO[p.item]||1;p.got=now;c.wait=now+16000;delete c.exposed;
+  const item=pool[Math.floor(chance(c.i*3.7+now)*pool.length)],ammo=AMMO[item]||1;
+  if(p.item){p.spare=item;p.spareAmmo=ammo}
+  else{p.item=item;p.ammo=ammo}
+  p.got=now;c.wait=now+16000;delete c.exposed;
 }
 function blast(r,at,radius,damage,by,now,kind){
   const p=r.players.find(q=>q.id===by),w=r.world,g=w.guard;
@@ -304,6 +313,17 @@ function connect(r,p,now){
   if(any){p.landed=now;p.combo=chain;p.chainAt=now;p.dealt=damage;if(weapon)wear(p,now)}
 }
 function act(r,p,op,now){
+  if(op==='swap'||op==='replace'){
+    if(!p.spare||p.blow||p.charge)return;
+    if(op==='swap'){
+      [p.item,p.spare]=[p.spare,p.item];
+      [p.ammo,p.spareAmmo]=[p.spareAmmo,p.ammo];
+    }else{
+      const crate=nearbyGear(r.world,p);
+      if(crate){p.item='';takeGear(p,crate,now)}
+    }
+    return;
+  }
   if(op==='block'){
     if(!p.blow&&!p.crown&&!(p.guarded>now-1350)){
       p.guarded=p.block=now;p.blockAngle=p.angle;p.charge=0;p.slide=0;
@@ -589,8 +609,9 @@ function step(r,inputs,now,dt){
       }else{p.shield=0;p.popped=now}
       break;
     }
-    if(w)for(const c of w.crates)if((!c.wait||c.exposed)&&!p.blow&&!p.item&&distance(crates[c.i],p)<1&&p.y<1){
-      takeGear(p,c,now);
+    if(!p.spare){
+      const crate=nearbyGear(w,p);
+      if(crate)takeGear(p,crate,now);
     }
     const reach=p.magnet>now?2.9:.93,prizeAt=jackpot(r.start,now);
     for(const g of r.loot){
@@ -652,6 +673,6 @@ function createPrediction(){
     return copy.phase==='run'?copy:room;
   };
 }
-return {levelAt,patient,shareable,advance,createPrediction,cool,WEAPONS,GADGETS,AMMO,SLIDE,haul,down,STEP,POUR,HP,DOWN,ITEMS,LENGTH};
+return {nearbyGear,levelAt,patient,shareable,advance,createPrediction,cool,WEAPONS,GADGETS,AMMO,SLIDE,haul,down,STEP,POUR,HP,DOWN,ITEMS,LENGTH};
 })();
 if(typeof module!=='undefined')module.exports=vaultSimulation;

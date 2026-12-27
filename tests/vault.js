@@ -1,3 +1,4 @@
+require('./vault-http-fixture');
 const assert=require('node:assert/strict');
 const {advance,change}=require('../lib/vault');
 const {createPrediction}=require('../public/vault/simulation');
@@ -14,6 +15,24 @@ function room(n,team=false){
   const {drops,crates,ferry,passages}=require('../public/vault/map');
   const cmd=(g,p,op,face=p.angle,x=0,z=0)=>parse({seq:(p.seq||0)+1,op,face,x,z},g.tick);
   const go=(g,ms,input={})=>advance(g,input,g.tick+ms);
+  {
+    const g=room(1),p=g.players[0],slots=()=>[p.item,p.ammo,p.spare,p.spareAmmo];
+    Object.assign(p,{item:'bubble',ammo:1,...crates[4]});
+    go(g,20);
+    assert.equal(p.item,'bubble');assert.ok(p.spare&&p.spareAmmo>1);
+    const gear=p.spare,n=p.spareAmmo;
+    Object.assign(p,crates[5]);go(g,20);
+    assert.deepEqual(slots(),['bubble',1,gear,n]);
+    assert.ok(!g.world.crates[5].wait);
+    go(g,20,{0:cmd(g,p,'swap')});
+    assert.deepEqual(slots(),[gear,n,'bubble',1]);
+    go(g,20,{0:cmd(g,p,'replace')});
+    assert.ok(g.world.crates[5].wait);assert.equal(p.spare,'bubble');
+    const next=[p.item,p.ammo];
+    go(g,20,{0:cmd(g,p,'swap')});
+    go(g,20,{0:cmd(g,p,'grab')});
+    assert.deepEqual(slots(),[...next,'',0]);assert.ok(p.shield>g.tick);
+  }
   for(const forward of [true,false]){
     const g=room(2),[p,q]=g.players;
     Object.assign(p,{x:4,z:0});Object.assign(q,{x:5.4,z:0});
@@ -69,7 +88,7 @@ function room(n,team=false){
     assert.ok(d.contested);assert.equal(d.progress,0);
     q.x+=5;go(g,1000);assert.equal(d.progress,1000);
     go(g,1000);assert.ok(p.cache&&!g.world.drop);assert.equal(p.bag,100);
-    Object.assign(q,{x:p.x+1.3,hp:5});
+    Object.assign(p,{x:4,z:0});Object.assign(q,{x:5.3,z:0,y:0,hp:5,dx:0,dz:0,vy:0});
     go(g,100,{0:cmd(g,p,'punch',Math.PI/2)});
     assert.equal(p.bag,160);assert.ok(!g.world.wanted&&p.bounty);
   }

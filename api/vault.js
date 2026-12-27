@@ -130,7 +130,11 @@ async function run(body,uid){
   }else{
     change(r,me,body,now);
     if(action==='start'){
-      r.realtime=configured();
+      delete r.realtime;
+      // The lobby badge can be stale. Require a signed allocation for this
+      // exact roster and map, including available capacity, before saving.
+      need(await syncRun(r,view(r,me.id)),503,'Server unavailable. Your room is still open.');
+      r.realtime=true;
       delete r.handoff;
       delete r.retryAt;
       delete r.checkpoint;
@@ -146,7 +150,6 @@ module.exports=async(req,res)=>{
   try{
     if(req.method==='GET'&&req.query?.health==='1'){
       const result=await checkLive();
-      if(result.authenticated)res.setHeader('Cache-Control','public, max-age=0, s-maxage=15');
       return res.status(200).json(result);
     }
     need(req.method==='POST',405,'Use POST');
