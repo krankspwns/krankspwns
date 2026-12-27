@@ -44,6 +44,12 @@ async function main(signed){
       const old=await fetch(url+'/sync',{method:'POST',headers:{authorization:'Bearer '+secret},
         body:JSON.stringify({protocol:1,probe:true})});
       assert.equal((await old.json()).map,19);
+      for(const map of [20,21,999]){
+        const probe=await fetch(url+'/sync',{method:'POST',headers:{authorization:'Bearer '+secret},
+          body:JSON.stringify({protocol:1,probe:true,map})});
+        if(map===999)assert.equal(probe.status,409);
+        else assert.equal((await probe.json()).map,map);
+      }
     }
     const a=await post({action:'create',name:'Sky'});
     assert.equal(a.warmup,undefined);
