@@ -1,5 +1,7 @@
 # Skybound Kingdom
 
+[Compare the raised accelerator, trees and softer rock silhouettes](skybound-landscape.webp). Each pair shows the previous view followed by the new one. In the viewer, choose **Boost** and press **Activate boost** to replay the pulse, or choose **Trees** for a close view of the Astral garden.
+
 [Compare the boost lanes, mushroom launch pads and waterfall cliffs](skybound-paths.webp) from matching camera positions. Each pair shows map 18 first and map 19 second. Open the interactive viewer with `#boost`, `#mushroom` or `#cliffs` for a closer look.
 
 [Compare the old and new court](skybound-court.webp) from the same camera. The top view is map 17. The bottom view is map 18. The viewer poses the Guardians on either side of the compass. During a match they still emerge near the bank and hunt players.
@@ -14,6 +16,7 @@ From the repository root, run `sh tools/vault/bake.sh landscape` with Blender 4.
 
 - Use metres and Blender Z up. Each section has its own origin. Keep the names in sync with the loader in `public/vault/landscape.js`.
 - The causeway is 13 m long and 11.3 m across. Its placement scales with the bridge dimensions in `map.js`. Keep the deck at zero and the lanterns on the outside edges.
+- Accelerators use the existing map 19 trigger and boost deadline. Keep the animation in sync with the 1.35 s speed increase. The raised fins are decorative, with no change to the collision surface. Reduced motion keeps the colour feedback and removes the moving trails.
 - The crag has a 10 m radius and 14 m depth. Tree height is relative to 4.15 m. The foliage uses a grayscale ramp for the garden colours.
 - The waterfall is 4 m across and 20 m tall. Its local X and height give the flow shader its texture coordinates. Keep the foam at the lip.
 - Map 19 uses the same curved lane samples for paving, the radar and launch pad exclusion. Keep planters outside the strips and the two northern beds clear of the stairs. The aqueduct lip sits 3.48 m below the court.
