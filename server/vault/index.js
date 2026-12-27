@@ -8,7 +8,7 @@ const parseInput=require('../../lib/vault-input');
 
 // Public verification key for this Render service only. Keep forks independent.
 const renderKey='MCowBQYDK2VwAyEA/7Fz/p7wM3P9XGlzXSDKvasxIhrcioe4YI6eqWr4QME=';
-function createServer({secret,origins,maxRooms=12,publicKey}){
+function createServer({secret,origins,maxRooms=12,publicKey,commit}){
   if(!secret||secret.length<32||!origins?.length)throw Error('Set a strong shared secret and allowed origins');
   const auth=Buffer.from('Bearer '+secret);
   const verifier=publicKey&&crypto.createPublicKey({key:Buffer.from(publicKey,'base64'),format:'der',type:'spki'});
@@ -20,7 +20,7 @@ function createServer({secret,origins,maxRooms=12,publicKey}){
       res.writeHead(status,{'content-type':'application/json','cache-control':'no-store'});
       res.end(JSON.stringify(body));
     };
-    if(req.url==='/health'&&req.method==='GET')return reply(200,{ok:true,protocol:1});
+    if(req.url==='/health'&&req.method==='GET')return reply(200,{ok:true,protocol:1,commit});
     if(req.url!=='/sync'||req.method!=='POST')return reply(404);
     const bearer=Buffer.from(req.headers.authorization||'');
     const signed=verifier&&/^(Vault1 (\d{13})\.[a-f0-9]{32})\.([A-Za-z0-9+/]{86}==)$/.exec(req.headers.authorization||'');
@@ -140,6 +140,6 @@ function listenAddress(env){
 module.exports={createServer,listenAddress};
 if(require.main===module){
   const publicKey=process.env.RENDER_EXTERNAL_HOSTNAME==='krankspwns-vault-rush.onrender.com'?renderKey:null;
-  createServer({publicKey,secret:process.env.VAULT_SERVER_SECRET,origins:process.env.VAULT_ORIGINS?.split(',').map(s=>s.trim()).filter(Boolean)})
+  createServer({publicKey,commit:process.env.RENDER_GIT_COMMIT,secret:process.env.VAULT_SERVER_SECRET,origins:process.env.VAULT_ORIGINS?.split(',').map(s=>s.trim()).filter(Boolean)})
     .listen(...listenAddress(process.env),()=>console.log('Vault Rush ready'));
 }

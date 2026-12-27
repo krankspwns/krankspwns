@@ -83,4 +83,6 @@ The Vault Rush health workflow checks Render and the signed Vercel gateway on a 
 
 ## Automatic deployments
 
-Every push to `master` should trigger a Render deployment, including changes outside the game server. Keep Auto-Deploy set to **On Commit** and leave Build Filters empty. Check that the live commit in Render matches the head of `master` and that `/api/vault?health=1` on Vercel returns `authenticated: true`. If no deployment starts, check the repository connection and GitHub push delivery before triggering a manual deploy.
+Every push to master runs **Vault Rush deploy**. Render's native On Commit trigger gets 45 seconds to publish the push. The workflow compares the running server's /health commit with the GitHub SHA. If they differ, the backup hook requests the latest master build, then checks the running revision and the signed Vercel gateway. A newer push cancels the previous check. Rerun only the latest revision.
+
+For the backup, copy the **Deploy Hook** from the Singapore service's Build & Deploy settings into the repository Actions secret named RENDER_DEPLOY_HOOK. Use the complete URL and keep it private. After adding or rotating the secret, run **Vault Rush deploy** on master. No Render account API key is required. If native delivery is reliable again, remove the secret to disable the backup. A slow native build can overlap the backup.

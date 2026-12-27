@@ -12,7 +12,8 @@ async function main(signed){
   const publicKey=signed&&pair.publicKey.export({type:'spki',format:'der'}).toString('base64');
   const signingKey=pair.privateKey.export({type:'pkcs8',format:'der'}).toString('base64');
   const secret=randomBytes(32).toString('hex'),origin='https://krankspwns.vercel.app';
-  const server=createServer({publicKey,secret,origins:[origin]});
+  const commit=signed?'a'.repeat(40):undefined;
+  const server=createServer({commit,publicKey,secret,origins:[origin]});
   assert.deepEqual(listenAddress({PORT:'8888'}),[8080,'127.0.0.1']);
   assert.deepEqual(listenAddress({RENDER:'true',PORT:'10001'}),[10001,'0.0.0.0']);
   server.listen(...listenAddress({RENDER:'true',PORT:'0'}));
@@ -35,7 +36,7 @@ async function main(signed){
   };
   const read=async c=>JSON.parse((await once(c,'message',{signal:AbortSignal.timeout(5000)}))[0]);
   try{
-    assert.deepEqual(await (await fetch(url+'/health')).json(),{ok:true,protocol:1});
+    assert.deepEqual(await (await fetch(url+'/health')).json(),{ok:true,protocol:1,...(signed&&{commit})});
     assert.equal((await fetch(url+'/sync',{method:'POST'})).status,403);
     const a=await post({action:'create',name:'Sky'});
     assert.equal(a.warmup,undefined);

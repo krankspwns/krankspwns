@@ -1,0 +1,70 @@
+name: Vault Rush deploy
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions: {}
+concurrency:
+  group: vault-render-production
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    if: github.repository == 'krankspwns/krankspwns' && github.ref == 'refs/heads/master' && !github.event.deleted
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - name: Check native delivery and deploy missing updates
+        shell: bash
+        env:
+          DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        run: |
+          live() {
+            curl -fsS --max-time 6 https://krankspwns-vault-rush.onrender.com/health |
+              jq -e --arg sha "$GITHUB_SHA" '.ok == true and .commit == $sha' >/dev/null
+          }
+          # Give the native On Commit integration time to complete before
+          # using the service-specific hook. No checkout or repository token.
+          for delay in 0 15 15 15; do
+            sleep "$delay"
+            if live; then
+              echo "Render already serves $GITHUB_SHA"
+              exit 0
+            fi
+          done
+          if [[ -z "$DEPLOY_HOOK" ]]; then
+            echo "::warning::Render has not confirmed this commit. Add RENDER_DEPLOY_HOOK in Actions secrets and run Vault Rush deploy on master."
+            echo "Deployment unverified. The backup hook is not configured." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          if [[ "$DEPLOY_HOOK" != https://api.render.com/deploy/srv-dcnqo54ipgvc73ddnu90\?key=* ]]; then
+            echo "::error::Use the Deploy Hook URL for krankspwns-vault-rush."
+            exit 1
+          fi
+          # Deploy the current branch head. Never roll back on a stale rerun.
+          # Discard the response and never print the URL or follow redirects.
+          status=$(curl -s --max-time 25 --request POST --output /dev/null --write-out '%{http_code}' "$DEPLOY_HOOK") || status=unknown
+          if [[ "$status" != 2?? ]]; then
+            echo "::error::Render hook returned HTTP $status"
+            exit 1
+          fi
+          for attempt in {1..15}; do
+            sleep 10
+            if live; then
+              echo "Verified Render is serving $GITHUB_SHA"
+              exit 0
+            fi
+          done
+          echo "::error::Render did not serve $GITHUB_SHA before the deadline. Check the Render Events tab."
+          exit 1
+      - name: Verify the signed production gateway
+        run: |
+          for attempt in {1..5}; do
+            if curl -fsS --max-time 10 'https://krankspwns.vercel.app/api/vault?health=1' |
+              jq -e '.authenticated == true and .protocol == 1' >/dev/null; then
+              exit 0
+            fi
+            sleep 5
+          done
+          exit 1
