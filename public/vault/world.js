@@ -14,13 +14,20 @@ const phone=matchMedia('(pointer: coarse)').matches;
 // Watch real frame times and settle on the best level this device can hold.
 // The lobby draws the same city, so most devices settle before a run starts.
 export function governor(start,change){
-  let tier=start,last=0,skip=30;const times=[];
+  let tier=start,last=0,skip=30,stalls=0;const times=[];
   return {
     get tier(){return tier},
-    set(n){if(n!==tier){tier=n;change(n)}times.length=0;skip=20},
+    set(n){stalls=0;if(n!==tier){tier=n;change(n)}times.length=0;skip=20},
     frame(ms,auto){
       const gap=ms-last;last=ms;
-      if(!auto||!tier||gap>400){times.length=0;return}
+      // Ignore a lone resume or compile stall, but respond to sustained
+      // single-digit FPS even during warmup, before the normal sample window.
+      if(!auto||!tier){stalls=times.length=0;return}
+      stalls=gap>125?stalls+1:0;
+      if(stalls>=5){
+        stalls=times.length=0;skip=24;change(--tier);return;
+      }
+      if(gap>400){times.length=0;return}
       if(skip>0){skip--;return}
       times.push(gap);
       if(times.length<24)return;
@@ -366,7 +373,7 @@ export function world(canvas,layer,read,feel){
     level.frame(ms,view.graphics!=='high');
     if(view.graphics!==graphics){graphics=view.graphics;if(graphics==='high')level.set(limited?0:2);else if(graphics==='low')level.set(0)}
     // Let the detail level settle before giving up sharpness.
-    const scale=quality(run&&!level.tier),density=Math.min([1.15,1.4,1.75][level.tier],devicePixelRatio,[1000,1250,1560][level.tier]/w)*scale;
+    const scale=quality(!level.tier),density=Math.min([1.15,1.4,1.75][level.tier],devicePixelRatio,[1000,1250,1560][level.tier]/w)*scale;
     if(canvas.width!==Math.floor(w*density)||canvas.height!==Math.floor(h*density))renderer.setSize(w*density,h*density,false);
     for(const {base,sign,pulse} of wells){
       base.visible=run;

@@ -610,8 +610,26 @@ for(const size of [3,12]){
 
 // All eight paths to the gardens stay clear and boost runners.
 {
-  const {routes,gardens,jackpot,inside}=require('../public/vault/map');
+  const {routes,gardens,jackpot,inside,distance,floor,crates,shrines}=require('../public/vault/map');
   assert.equal(routes.length,8);
+  const beds=routes.flatMap(path=>path.beds);
+  const obstacles=[...beds,...shrines,...crates];
+  for(const bed of beds)assert.equal(floor(bed),0);
+  for(const {lane,pad} of routes){
+    assert.deepEqual(lane[1],pad);
+    for(const p of lane){
+      assert.ok(inside(p,1.66));
+      assert.equal(floor(p),0);
+      assert.ok(obstacles.every(q=>distance(p,q)>2.5),'clear boost entrance and bend');
+    }
+  }
+  for(let i=0;i<32;i++){
+    const pads=room(1).world.pads;
+    for(const p of pads){
+      assert.ok(routes.every(r=>r.lane.every(q=>distance(p,q)>2.7)));
+      assert.ok(beds.every(q=>distance(p,q)>2.7));
+    }
+  }
   for(const path of routes){
     for(let d=0;d<path.length;d+=.1)assert.ok(inside(path.at(d),.5));
     const game=room(1),hero=game.players[0];

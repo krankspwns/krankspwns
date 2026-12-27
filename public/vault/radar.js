@@ -15,7 +15,10 @@ export function radar(canvas,r,now,yaw){
   function line(a,b,width,color){ctx.beginPath();ctx.moveTo(a.x,a.z);ctx.lineTo(b.x,b.z);ctx.lineWidth=width;ctx.strokeStyle=color;ctx.stroke()}
   for(const g of gardens)dot(g,gardenRadius,'#d9c9b4','#ffffffd8');
   dot(vaultMap.origin,arenaRadius,'#d9c9b4','#ffffffd8');
-  for(const b of routes)line(b.a,b.end,3.4,'#f4efe6');
+  for(const {lane,pad} of routes){
+    for(let j=1;j<lane.length;j++)line(lane[j-1],lane[j],3.2,'#f4efe6');
+    dot(pad,1.3,'#048e98','#ffc144');
+  }
   for(let i=0;i<4;i++)line(point(i,3),point(i,9),2.8,'#c08d5c');
   for(const a of islands)dot(a,4,'#8fae6a');
   gardens.forEach((g,i)=>dot(g,gardenRadius-.4,hues[kind(r.tricks,i)]));
@@ -26,7 +29,7 @@ export function radar(canvas,r,now,yaw){
   };
   const active=jackpot(r.start,now);
   for(const g of r.loot)if(!g.wait&&(g.crown||g.garden!==undefined&&g.garden===active))crown(g,g.royal?1.25:1);
-  for(const pad of r.world?.pads||[])dot(pad,.85,'#fa5443','#fff');
+  for(const pad of r.world?.pads||[])dot(pad,.85,'#04dada','#fff');
   for(const s of vaultMap.springs){
     dot(s,2.05,'#00755a','#e3fff0');
     line({x:s.x-1.12,z:s.z},{x:s.x+1.12,z:s.z},.95,'#fff');

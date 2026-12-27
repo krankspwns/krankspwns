@@ -758,3 +758,25 @@ test('Guardian preview plays all thirteen duels, slow motion and armor loss with
   }
   expect(errors).toEqual([]);
 });
+
+test('automatic graphics reacts to repeated stalls and respects explicit quality',async({page})=>{
+  await page.goto('/vault/map.js');
+  await page.addScriptTag({url:'/vault/map.js'});
+  await page.addScriptTag({url:'/vault/simulation.js'});
+  const result=await page.evaluate(async()=>{
+    const {governor}=await import('/vault/world.js');
+    const changes=[],level=governor(2,n=>changes.push(n));
+    let ms=0;
+    const step=(dt,auto=true)=>level.frame(ms+=dt,auto);
+    step(900);
+    step(16);
+    for(let i=0;i<4;i++)step(500);
+    const before=level.tier;
+    step(500);
+    for(let i=0;i<8;i++)step(500,false);
+    const locked=level.tier;
+    for(let i=0;i<5;i++)step(180);
+    return {before,locked,changes};
+  });
+  expect(result).toEqual({before:2,locked:1,changes:[1,0]});
+});

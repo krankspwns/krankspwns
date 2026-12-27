@@ -5,7 +5,7 @@ import {treasury,citadel,landmark,basicLandmark} from './kingdom.js';
 // material and platform, so a detailed world stays cheap to draw on a phone.
 import * as T from '/vendor/three-0.170.0.module.min.js';
 
-const {gardens,gardenRadius,arenaRadius,routes,islands,shrines,point,ring,PAD_COUNT}=vaultMap;
+const {gardens,gardenRadius,arenaRadius,routes,shrines,point,ring,PAD_COUNT}=vaultMap;
 const V=(x,y,z)=>new T.Vector3(x,y,z);
 export const palettes=[
   {ground:0x7fb14a,root:0x3b6d24,tip:0xb5dc62,leaf:[0x3f7d34,0x74b045,0xb7d765],glow:0x7dffae,paint:0x2f8f6b},
@@ -285,7 +285,7 @@ export function scenery(scene,renderer,limited,phone,compare=false){
   treasury(vault,kit);vault.done();
   // Shrines share the court paving. Keep the compass clear of turf and crossbars.
   for(let i=0;i<4;i++){
-    const {x,z}=islands[i],b=baker(world),list=[],pal=palettes[0],yaw=-i*Math.PI/2;
+    const b=baker(world),yaw=-i*Math.PI/2;
     b.add('paver',annulus(1.55,2.35,48),0xf0e2d0,shrines[i].x,.012,shrines[i].z);
     const s=shrines[i];
     b.add('stone',drum(1.62,1.72,.5,48),0xf6ecdf,s.x,.23,s.z);b.add('gold',drum(1.635,1.635,.07,48),0xffffff,s.x,.5,s.z);
@@ -299,24 +299,64 @@ export function scenery(scene,renderer,limited,phone,compare=false){
       b.add('panel',post,0x3b465f,p.x,2.95,p.z,.82,.3,.82,yaw);
       b.add('gold',post,0xffffff,p.x,3.14,p.z,.88,.09,.88,yaw);
       const lit=point(i,14.6,side*2.32);b.add('light',post,0xffcf7d,lit.x,1.95,lit.z,i%2?.12:.03,1.2,i%2?.03:.12);
-      const t=point(i,12.25,side*3.15);tree(main,list,t.x,t.z,1.12+.2*((i+side+4)%3),i*2+side+5);
-      const g=point(i,12.4,side*3.35);b.add('rock',boulders[(i+1)%3],0xe8d8cb,g.x,.12,g.z,.62,.42,.52,i+side);
       const l=point(i,12.7,side*1.85);lamp(b,l.x,l.z,0xffd28a);
     }
-    canopies(main.basic,list,pal.leaf);b.done();
+    b.done();
   }
 
   main.batch.done();
-  // Both lanes of each approach meet on the same bridge.
+  // Each ribbon ends on the broad diagonal avenue. Use its exact sampled
+  // centreline for the lawn cutout and the minimap as well.
   const lanes=baker(world);
-  for(const r of routes){
-    for(const sign of [-1,1])for(const side of [-1,1])for(let k=0;k<2;k++){
-      const p=r.at(6.9+sign*(.34+.51*k),side*.52);
-      lanes.add('light',post,0xffd36e,p.x,.049,p.z,.17,.03,1.2,r.angle-side*sign*.49);
+  for(const {lane,pad,beds} of routes){
+    const heading=Math.atan2(-pad.z,pad.x);
+    for(const p of beds)main.place('Parterre',p.x,0,p.z,heading);
+    function strip(l,r,y,tint,key){
+      const vertices=[],faces=[];
+      // End both edges on the diagonal border to avoid coplanar
+      // strips covering the avenue's central diamond inlays.
+      const left=Math.abs(pad.x)>Math.abs(pad.z)?1:-1;
+      const margin=(x,z)=>left*(Math.abs(x)-Math.abs(z))*Math.SQRT1_2-3.38;
+      for(const [i,p] of lane.entries()){
+        const a=lane[Math.max(0,i-1)],b=lane[Math.min(lane.length-1,i+1)];
+        const d=vaultMap.distance(a,b);
+        for(const w of [l,r]){
+          let x=p.x-(b.z-a.z)*w/d,z=p.z+(b.x-a.x)*w/d;
+          const gap=margin(x,z);
+          if(gap<0){
+            const u=vertices.length-6,px=vertices[u],pz=vertices[u+2];
+            const f=-gap/(margin(px,pz)-gap);
+            x+=(px-x)*f;z+=(pz-z)*f;
+          }
+          vertices.push(x,y,z);
+        }
+        const j=i*2;
+        if(i)faces.push(j-2,j-1,j,j,j-1,j+1);
+        if(margin(p.x,p.z)<-1.7)break;
+      }
+      const geo=new T.BufferGeometry();
+      geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+      geo.setIndex(faces);geo.computeVertexNormals();
+      lanes.add(key,geo,tint);
     }
-    const pos=r.at(11.5);
-    lanes.add('paver',post,0xffecd5,pos.x,-.074,pos.z,16,.146,3.4,r.angle);
-    lanes.add('enamel',post,0x076777,r.pad.x,.008,r.pad.z,2.5,.06,2.6,r.angle);
+    strip(-1.66,1.66,.024,0xecc6a2,'paver');
+    for(const side of [-1,1]){
+      const edge=1.53*side;
+      strip(edge-.12,edge+.12,.028,0x116378,'enamel');
+      strip(edge-.044,edge+.044,.031,0xffbe41,'enamel');
+    }
+    // Clipped corners, nested brass rims and three swept arrowheads.
+    function inlay(points,y,color,key='enamel'){
+      const shape=new T.Shape(points.map(([x,w])=>new T.Vector2(x,w)));
+      lanes.add(key,new T.ShapeGeometry(shape).rotateX(-Math.PI/2),color,pad.x,y,pad.z,1,1,1,heading);
+    }
+    for(const [size,y,color] of [[1,.036,0x984619],[.96,.04,0xffcf5b],[.88,.044,0x073a57],[.8,.048,0x068b99]]){
+      inlay([[1.8,0],[1.18,1.27],[-1.2,1.27],[-1.68,.8],[-1.68,-.8],[-1.2,-1.27],[1.18,-1.27]].map(([x,z])=>[x*size,z*size]),y,color);
+    }
+    for(const x of [-.84,-.14,.56]){
+      inlay([[x-.35,-.84],[x,-.84],[x+.56,0],[x,.84],[x-.35,.84],[x+.11,0]],.054,0xffcd48);
+      inlay([[x-.19,-.72],[x-.02,-.72],[x+.46,0],[x-.02,.72],[x-.19,.72],[x+.23,0]],.058,0xfffcbe,'light');
+    }
   }
   lanes.done(false);
   // Garden groups are built once in the first corner's frame, then dealt to
@@ -383,22 +423,49 @@ export function scenery(scene,renderer,limited,phone,compare=false){
     parts.push(...g.attributes.position.array);normals.push(...g.attributes.normal.array);
     for(let i=0;i<g.attributes.position.count;i++)colors.push(col.r,col.g,col.b);
   }
-  padPart(new T.SphereGeometry(.86,20,8,0,Math.PI*2,0,Math.PI/2).scale(1,.5,1).translate(0,.17,0),0x11dddf);
-  padPart(drum(.84,.4,.18,20).translate(0,.09,0),0xffbf69);
-  for(let k=0;k<7;k++){
-    const a=k*Math.PI/3,r=k?.49:0;
-    padPart(new T.SphereGeometry(.14,8,5).scale(1,.4,1).translate(r*Math.sin(a),k?.525:.59,r*Math.cos(a)),0xfff7e9);
+  // Turned pedestal, fluted stem and rolled cap. Bake the highlight
+  // gradient into the same instance as the spots so they squash together.
+  function shell(profile,n=28){
+    const geo=new T.LatheGeometry(profile.map(([r,h])=>new T.Vector2(r,h)),n);
+    const vertex=geo.attributes.position,attr=[];
+    for(let i=0;i<vertex.count;i++){
+      const col=new T.Color(profile[i%profile.length][2]);
+      attr.push(col.r,col.g,col.b);
+    }
+    geo.setAttribute('color',new T.Float32BufferAttribute(attr,3));
+    const g=geo.toNonIndexed();
+    parts.push(...g.attributes.position.array);normals.push(...g.attributes.normal.array);colors.push(...g.attributes.color.array);
+  }
+  shell([[.79,0,0x944320],[.83,.048,0xffad26],[.81,.11,0xffed91],[.73,.145,0xffb443],
+    [.65,.13,0xa94e1a],[.63,.12,0x168b8a],[0,.12,0x043d57]]);
+  shell([[.43,.11,0xffa331],[.47,.16,0xffdc75],[.38,.24,0xfff9ca],[.29,.5,0xffc86a],
+    [.32,.61,0xf89538],[.47,.68,0xffed96],[.82,.73,0xffe4ad],[.87,.78,0xfabba1]]);
+  shell([[.84,.73,0x037388],[.91,.79,0x00b4c3],[.92,.88,0x08f2eb],[.84,1.03,0x00cedb],
+    [.68,1.17,0x08adcd],[.46,1.26,0x02cde0],[.23,1.31,0x34f6eb],[0,1.325,0x9afffa]]);
+  for(let j=0;j<16;j++){
+    const a=j*Math.PI/8;
+    padPart(new T.SphereGeometry(1,6,4).scale(.034,.034,.237).rotateX(-.21).translate(0,.676,.58).rotateY(a),0xfff1b6);
+  }
+  for(const [count,r,y,tilt,size] of [[1,0,1.32,0,.163],[6,.518,1.24,.39,.136],[9,.817,1.047,.74,.089]]){
+    for(let i=0;i<count;i++){
+      const a=i*2*Math.PI/count+r*2;
+      padPart(new T.SphereGeometry(1,10,5).scale(size,.035,size).rotateX(tilt).translate(0,y,r).rotateY(a),0xfffee7);
+    }
   }
   const padGeo=new T.BufferGeometry();
   for(const [name,data] of Object.entries({position:parts,normal:normals,color:colors}))padGeo.setAttribute(name,new T.Float32BufferAttribute(data,3));
-  const caps=new T.InstancedMesh(padGeo,new T.MeshStandardMaterial({vertexColors:true,roughness:.44}),PAD_COUNT);
+  const caps=new T.InstancedMesh(padGeo,new T.MeshStandardMaterial({vertexColors:true,roughness:.27,metalness:.12}),PAD_COUNT);
   const padPose=new T.Object3D();caps.frustumCulled=false;caps.count=0;world.add(caps);
   // Short grass, brightest at the tips, moving with the wind.
   const blade=[],shade=[];
   for(let k=0;k<(limited?4:7);k++){
-    const a=k*2.4,x=Math.sin(a)*.1*(k%3),z=Math.cos(a)*.1*(k%3),w=.022,h=.62+.38*((k*7)%5)/4,l=.16*Math.sin(a*2);
+    const a=k*2.4,x=Math.sin(a)*.083*(k%3),z=Math.cos(a)*.083*(k%3),w=.048,h=.52+.48*((k*7)%5)/4;
     const s=Math.cos(a)*w,c=Math.sin(a)*w;
-    blade.push(x-s,0,z-c,x+s,0,z+c,x+l,h,z+l*.6);shade.push(0,0,1);
+    const u=x+.094*Math.sin(a),v=z-.094*Math.cos(a);
+    const left=[u-s,h*.68,v-c],right=[u+s,h*.68,v+c];
+    blade.push(x-s,0,z-c,x+s,0,z+c,...left,...left,x+s,0,z+c,...right,
+      ...left,...right,x+.26*Math.sin(a),h,z-.26*Math.cos(a));
+    shade.push(0,0,.64,.64,0,.64,.64,.64,1);
   }
   const tuft=new T.BufferGeometry();
   tuft.setAttribute('position',new T.Float32BufferAttribute(blade,3));tuft.setAttribute('tip',new T.Float32BufferAttribute(shade,1));
@@ -409,7 +476,7 @@ export function scenery(scene,renderer,limited,phone,compare=false){
       #include <fog_pars_vertex>
       void main(){
         vec4 root=modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.);
-        float gone=smoothstep(${limited?'11.,8.':'19.,13.'},distance(root.xyz,uEye));
+        float gone=1.-smoothstep(${limited?'8.,11.':'13.,19.'},distance(root.xyz,uEye));
         vec4 at=modelMatrix*instanceMatrix*vec4(position*gone,1.);
         float gust=sin(uTime*1.9+root.x*.6+root.z*.45)+.5*sin(uTime*4.3+root.x*2.);
         at.x+=tip*gust*.045;at.z+=tip*gust*.03;
@@ -430,14 +497,14 @@ export function scenery(scene,renderer,limited,phone,compare=false){
   const lawns=[],lawnMeshes=[];
   function lawn(parent,pal,spots){
     const m=new T.InstancedMesh(tuft,turfMat(pal.root,pal.tip),spots.length),o=new T.Object3D(),rand=random(spots.length+9);
-    spots.forEach((p,i)=>{o.position.set(p.x,-.015,p.z);o.rotation.y=rand()*6;const h=.2+.2*rand();o.scale.set(1.1,h,1.1);o.updateMatrix();m.setMatrixAt(i,o.matrix)});
+    spots.forEach((p,i)=>{o.position.set(p.x,-.015,p.z);o.rotation.y=rand()*6;const h=.11+.18*rand();o.scale.set(.87,h,.87);o.updateMatrix();m.setMatrixAt(i,o.matrix)});
     m.computeBoundingSphere();parent.add(m);lawns.push(m.material);lawnMeshes.push({m,full:spots.length});
   }
-  const density=limited?230:phone?520:1050;
+  const density=limited?150:phone?340:630;
   for(const [kind,pal] of palettes.entries()){
     const rand=random(kind*51+13),spots=[];
     for(let i=0;i<density*(kind===2?.35:1);i++){
-      const a=rand()*Math.PI*2,r=4.37+rand()*.95,p={x:base.x+Math.sin(a)*r,z:base.z+Math.cos(a)*r};
+      const a=rand()*Math.PI*2,r=4.41+rand()*.81,p={x:base.x+Math.sin(a)*r,z:base.z+Math.cos(a)*r};
       if(kind===3&&[0,1,2,3,4,5].some(k=>vaultMap.distance(p,ring(0,k))<1.25))continue;
       spots.push(p);
     }
@@ -446,9 +513,10 @@ export function scenery(scene,renderer,limited,phone,compare=false){
   {
     const rand=random(99),spots=[];
     for(let i=0;i<density*1.5;i++){
-      const k=i%4,a=rand()*Math.PI*2,r=Math.sqrt(rand())*4.05,x=Math.sin(a)*r,z=Math.cos(a)*r;
-      const p=point(k,20+x,8+z);
+      const k=i%4,a=rand()*Math.PI*2,r=Math.sqrt(rand())*4.75,x=Math.sin(a)*r,z=Math.cos(a)*r;
+      const p=point(k,20+x,(i%8<4?1:-1)*(8+z));
       if(8+z<3.2||12+x-z<5||vaultMap.floor(p))continue;
+      if(routes.some(r=>r.lane.some(q=>vaultMap.distance(q,p)<1.95)))continue;
       spots.push(p);
     }
     lawn(world,palettes[0],spots);
@@ -503,7 +571,11 @@ export function scenery(scene,renderer,limited,phone,compare=false){
     site.streams.push({x:m.position.x,y,z:m.position.z,a,w,h,material});
   };
   for(let i=0;i<4;i++){
-    for(const s of [-1,1])cascade(main,arenaRadius+.55,i*Math.PI/2+.14*s,3.3,23,water);
+    for(const s of [-1,1]){
+      const a=i*Math.PI/2+.14*s;
+      main.place('Aqueduct',Math.sin(a)*arenaRadius,0,Math.cos(a)*arenaRadius,a);
+      cascade(main,arenaRadius+.96,a,3.14,20,water,0,0,-3.48);
+    }
     const stream=water.clone();
     stream.uniforms.uTime=uniforms.time;
     stream.uniforms.low.value.setHex([0x00bebb,0x9c44fa,0x40c5ff,0xff3200][i]);
@@ -513,7 +585,13 @@ export function scenery(scene,renderer,limited,phone,compare=false){
       cascade(terraces[i],0,-Math.PI*.75,4.5,height,stream,base.x+7.8,base.z+7.8,height+summit);
     }
     cascade(terraces[i],8.74,Math.PI/4,5.1,18,stream,base.x+8.6,base.z+8.6);
-    for(const a of [-.9,2.47])cascade(terraces[i],gardenRadius+.15,a,3.7,19,stream,base.x,base.z);
+    for(const a of [-.9,2.47]){
+      for(const sign of [-1,1]){
+        const yaw=a+sign*.26;
+        terraces[i].place('Ivy cascade',base.x+gardenRadius*Math.sin(yaw),0,base.z+gardenRadius*Math.cos(yaw),yaw,.84,1.45,.94);
+      }
+      cascade(terraces[i],gardenRadius+.15,a,3.7,19,stream,base.x,base.z);
+    }
   }
   // Soft cumulus banks: a cloud sea underfoot and tall fronts on the horizon.
   const puffs=[],rand=random(5);
@@ -622,6 +700,7 @@ export function scenery(scene,renderer,limited,phone,compare=false){
     // left is the time to go; tricks deals the garden looks.
     update({t,dt,eye,aim,focus,left,tricks,run,bankAge=Infinity}){
       landmarks.update(t,bankAge);
+      terrain.update(eye);
       uniforms.time.value=t;uniforms.eye.value.copy(eye);uniforms.sight.value.copy(aim).sub(eye);
       for(const m of lawns){m.uniforms.uTime.value=t;m.uniforms.uEye.value.copy(focus)}
       const goal=!run?0:left>vaultMap.WAKE?0:left>vaultMap.RUN?1:2;

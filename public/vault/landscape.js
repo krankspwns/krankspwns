@@ -4,7 +4,7 @@ import {loadGLB} from '/avatars3d/glb-loader.js';
 // Record placements alongside their basic versions. Batch repeated pieces in
 // the parent's coordinate system so islands can still move independently.
 export function landscape({renderer,limited,compare,baker,swaps,sway,dissolve}){
-  const sites=[];
+  const sites=[],outerWall=[];
   let installed=false;
   function site(parent,colors){
     const basic=new T.Group(),model=new T.Group(),pieces=new Map();
@@ -82,6 +82,8 @@ export function landscape({renderer,limited,compare,baker,swaps,sway,dissolve}){
           poses.forEach((matrix,i)=>mesh.setMatrixAt(i,matrix));
           mesh.castShadow=!limited&&!lit&&name!=='Compass'&&name!=='Paving'&&name!=='Crag';
           mesh.receiveShadow=!limited&&!lit;
+          // A viewer inside the central deck cannot see its outer face.
+          if(s===sites[0]&&['Crag','Aqueduct','Ivy cascade'].includes(name))outerWall.push(mesh);
           s.model.add(mesh);
         }
       }
@@ -115,5 +117,9 @@ export function landscape({renderer,limited,compare,baker,swaps,sway,dissolve}){
     }
     return true;
   }
-  return {site,show,load:()=>load().catch(error=>{console.warn('Using basic terrain',error);return false})};
+  function update(eye){
+    const visible=eye.y<0||eye.x*eye.x+eye.z*eye.z>(vaultMap.arenaRadius-2)**2;
+    for(const mesh of outerWall)mesh.visible=visible;
+  }
+  return {site,show,update,load:()=>load().catch(error=>{console.warn('Using basic terrain',error);return false})};
 }

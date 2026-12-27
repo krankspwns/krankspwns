@@ -198,8 +198,78 @@ for i in range(26):
  basalt((*polar(a,8.28),0),[(-h-2,.25),(-h,1.05),(-2,1.75),(-.62,1.63)],6,i)
  if i%2==0:
   basalt((*polar(a+.14,5.4),0),[(-h-6,.14),(-h-2,1.04),(-3,1.8)],5,i)
+# Offset ridges and ledges break the smooth outline below the retaining wall.
+for i in range(36):
+ a=tau*i/36
+ z=-1.58-.68*sin(i*2.7)
+ h=3.6+1.8*cos(i*1.7)
+ basalt((*polar(a,9.03+.29*sin(i*1.6)),0),[(z-h,.13),(z-h*.42,.77),(z-.38,1.13),(z,.94)],5,i+43)
+ if i%3:
+  basalt((*polar(a+.06,7.15),0),[(z-h-4,.08),(z-h,1.14),(z-1,1.33)],5,i+91)
 lathe(Z,[(-1.42,9.71),(-.88,10.05),(-.23,10),(-.09,9.93)],sand,64)
 for z,r in [(-.93,10),(-.23,9.98)]:tor((0,0,z),r,.072,gold,n=64)
+
+# Reusable folded leaves. The raised midrib catches sunlight separately
+# from the two tapered lobes. Batch by colour before baking.
+greens=[mat('Ivy',c) for c in ['0B5744','168758','58B836','A5DA47']]
+petals=[mat('Azalea',c) for c in ['E21D66','FF7397','FFD3A3']]
+def garden():
+ global foliage
+ foliage={}
+def leaf(p,a,l,w,h,m):
+ pts,faces=foliage.setdefault(m,([],[]))
+ i=len(pts)
+ for u,v,z in [(0,0,0),(.4,-1,.58),(.49,0,.86),(.4,1,.58),(.76,-.63,.72),(.76,.63,.72),(1,0,1)]:
+  x,y=polar(a,u*l,v*w)
+  pts.append((p[0]+x,p[1]+y,p[2]+h*z+(.58*w if v==0 and 0<u<1 else 0)))
+ for f in [(0,1,2),(0,2,3),(1,4,2),(2,5,3),(2,4,6),(2,6,5)]:
+  faces.append(tuple(i+j for j in f))
+def bloom(p,s,i):
+ for j in range(5):leaf(p,i+j*tau/5,.17*s,.089*s,.08*s,petals[i%3])
+ ball((p[0],p[1],p[2]+.044*s),(.067*s,.067*s,.076*s),pale,6)
+def plant(p,s,i):
+ for j in range(10):
+  leaf(p,i+j*2.4,(.52-.028*j)*s,.14*s,(.14+.042*j+.07*cos(i+j))*s,greens[(j//3+i%2)%4])
+def finish_garden():
+ for m,(pts,faces) in foliage.items():flat(mesh('Leaves',pts,faces,Z,m))
+section('Parterre')
+for z,w,d,h,m in [(.085,3.6,1.02,.2,sand),(.36,3.48,.91,.46,cream),(.59,3.52,.99,.09,gold),(.66,3.61,1.04,.12,white),(.72,3.28,.82,.08,greens[0])]:
+ box((0,0,z),(w,d,h),m,.036)
+for s in [-1,1]:
+ for z,w,h,m in [(.42,.51,.84,cream),(.72,.55,.08,gold),(.87,.64,.19,white)]:
+  box((1.73*s,0,z),(w,1.15,h),m,.044)
+garden()
+for i in range(8):
+ x=-1.39+i*.392
+ plant((x,.09*sin(i*3.9),.73),.83+.22*sin(i*2),i)
+ for j in range(2):bloom((x+.19*j,-.22+j*.38,1.03+.08*cos(i*2.1+j)),.79+.33*sin(i+j),i%2 if j else (i//3)%3)
+finish_garden()
+section('Ivy cascade')
+garden()
+for j in range(6):
+ x=(j-2.5)*.41
+ plant((x,0,-.15),1.14,j)
+ for i in range(6+int(4*cos(j*2.5))):
+  p=(x+.19*sin(i*.87+j),-.24-.1*cos(i),-.26-i*.43)
+  for side in [-1,1]:leaf(p,-pi/2+side*.98,.32,.19,-.62,greens[(i+j)%3])
+  if i<2 and j%2:bloom(p,1,j)
+finish_garden()
+# Recessed, stepped voussoirs in front of the cliff. The water exits
+# under the keystone, between the two projecting piers.
+section('Aqueduct')
+box((0,-.13,-3.24),(3.56,.44,3.16),night,.08)
+for j in range(13):
+ a=(j+.5)*pi/13
+ for r,w,d,m in [(2.03,.61,.84,cream if j%3 else sand),(1.69,.12,.96,gold)]:
+  box((r*cos(a),-.44,-3.15+r*sin(a)),(w,d,2*r*sin(pi/26)),m,.023,(0,-a,0))
+box((0,-.68,-1.09),(.68,.76,1.06),white,.08)
+box((0,-1.09,-1.08),(.32,.08,.32),gold,.022,(0,pi/4,0))
+for s in [-1,1]:
+ x=2.06*s
+ for z,w,h,m in [(-4.94,.74,3.78,sand),(-3.3,.95,.25,cream),(-3.13,1,.11,gold),(-6.59,.93,.26,cream)]:
+  box((x,-.36,z),(w,1.18,h),m,.042)
+ lathe((x,-.36,0),[(-8.93,.045),(-7.36,.46),(-6.7,.56)],rocks[2],6)
+box((0,-.45,-3.67),(3.58,1.35,.31),cream,.055)
 
 section('Boughs')
 bark=mat('Cedar','873F25')

@@ -115,7 +115,6 @@ export function citadel(b,k,site){
   for(const [inner,outer,c,key] of [[0,r,0xffe3c3,'paver'],[10.6,11,teal],[11,11.16,gold],[17,27,0x95c75e,'grass'],[27,r,cream,'paver'],[28,28.28,gold],[7.3,7.55,gold],[6.7,7.28,teal],[1.96,2.12,gold],[0,1.96,teal]]){
     (outer<8?old:b).add(key||'enamel',annulus(inner,outer,112),c,0,key==='grass'?-.019:key?-.03:.003,0);
   }
-  const {add}=tools(b,k);
   // Ring of dressed stone around a recessed compass.
   for(let j=0;j<56;j++){
     const a=tau*j/56;
@@ -132,23 +131,14 @@ export function citadel(b,k,site){
       const r=j?6.6:7.96;
       local(ray,j?0xffeb8a:0xd08314,0,.016+j*.004,-1.53,j?.58:1.48,r,1,0,-pi/2);
     }
-    const frame=tools(b,k,0,0,a+pi/8);
-    for(const side of [-1,1]){
-      frame.box(cream,side*2.42,.3,15.78,3.8,.67,.87);
-      frame.box(gold,side*2.42,.65,15.78,3.84,.12,.94);
-      for(const end of [-1,1]){
-        const x=side*2.42+1.88*end;
-        frame.box(cream,x,.46,15.78,.54,.97,1.04);
-        frame.box(ivory,x,.97,15.78,.62,.16,1.12);
-        frame.box(gold,x,.8,15.78,.58,.09,1.08);
-      }
-      for(let m=0;m<6;m++){
-        const x=side*(.95+m*.56);
-        frame.add(rock,m%2?0x45942c:0x79b934,x,.78,15.76,.52,.43,.54,m);
-        frame.add(orb,m%2?0xff7e95:0xffdf89,x,1.09,15.72,.16,.15,.16);
-      }
+    // Hang the crest between the two fountains. The stone sill sits
+    // below the deck, leaving the portal and its approach unobstructed.
+    if(cardinal){
+      const front=tools(b,k,0,0,a);
+      front.box(cream,0,-1.19,r+.15,3.66,2.28,1.14);
+      front.box(gold,0,-.21,r+.76,3.82,.22,.4);
+      front.banner(0,-3.48,r+.86,1.51);
     }
-    frame.banner(0,-3.6,r+.41,1.38);
     for(let j=0;j<6;j++){
       const t=a+(j+.5)*pi/24;
       if(Math.abs(t-a-pi/8)>.19)continue;
@@ -163,9 +153,18 @@ export function citadel(b,k,site){
       t.box(gold,0,.86,r,1.45,.25,1.42);
       t.add(orb,gold,0,1.31,r,.5,.52,.5);
     }
-    for(let j=0;j<7;j++){
-      const t=a+.24+j*.052;
-      add(rock,j%2?0x62ac44:0x427d3b,sin(t)*r,-1.42-j%3,cos(t)*r,1.06,1+j%3,.83,t);
+    // Follow the curve with offset courses and mossy, fractured ledges.
+    for(let j=0;j<6;j++){
+      const t=a+.227+j*.066;
+      const ledge=tools(b,k,0,0,t);
+      const drop=2.24+.7*cos(11*t)+.42*sin(j*8);
+      ledge.box(j%2?cream:0xebbb94,0,-1.97,r+.12,1.91,1.09,.81);
+      ledge.add(rock,0x996879,0,-drop-1.91,r-.75,1.54,2.82,1.28,t);
+      ledge.add(rock,0x39764a,0,-drop,r+.12,1.21,.52,.78,t);
+    }
+    for(const delta of [.232,.32,.406,.49,.56]){
+      const t=a+delta;
+      site.place('Ivy cascade',sin(t)*(r+.47),-.3,cos(t)*(r+.47),t,.93,1.2+.6*sin(t*13),1);
     }
   }
   for(let i=0;i<4;i++){

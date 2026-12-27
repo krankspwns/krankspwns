@@ -16,7 +16,7 @@ async function start(){
   const bosses=['golden','obsidian'].map(kind=>guardian(scene,make,kind,true));
   kit.setTier(2);
   scene.fog.density=.0019;
-  const pads=[-1,1].flatMap(s=>[ {x:19*s,z:3},{x:8*s,z:20},{x:17*s,z:-6} ]);
+  const pads=[-1,1].flatMap(s=>[ {x:21*s,z:9},{x:10*s,z:24},{x:23*s,z:-8} ]);
   kit.jumpPads(pads,[],0);
   const target=new T.Vector3(),offset=new T.Vector3(),axis=new T.Vector3(0,1,0);
   let shot=0,drag=0,turn=0,dirty=true;
@@ -24,9 +24,13 @@ async function start(){
     shot=index;turn=0;dirty=true;
     camera.near=shot ? .24 : 3;
     buttons.forEach((b,i)=>b.setAttribute('aria-pressed',i===shot));
+    buttons[shot].scrollIntoView({block:"nearest",inline:"nearest"});
     if(!shot){target.set(0,-4,3);offset.set(0,68,131)}
     else if(shot===1){target.set(0,9.4,-26);offset.set(0,-3.4,32)}
     else if(shot===2){target.set(-40,4,-40);offset.set(21,-2.4,21)}
+    else if(shot===10){target.set(16.5,.45,6.3);offset.set(-6.3,3.1,-2.2)}
+    else if(shot===11){target.set(21,.65,9);offset.set(2.1,1.15,-2.45)}
+    else if(shot===12){target.set(0,-4,28);offset.set(5,6,24)}
     else if(shot===9){target.set(0,4,-23);offset.set(14,3.7,12)}
     else if(shot===7){target.set(0,0,0);offset.set(0,15.5,24)}
     else if(shot===8){target.set(35,-5,34);offset.set(37,9,-19)}

@@ -16,7 +16,23 @@ const vaultMap = (() => {
   const routes=gardens.flatMap((end,i)=>[i,(i+1)%4].map(index=>{
     const a=islands[index],dx=end.x-a.x,dz=end.z-a.z,length=Math.hypot(dx,dz);
     const at=(d,w=0)=>({x:a.x+(dx*d-dz*w)/length,z:a.z+(dz*d+dx*w)/length});
-    return {a,end,at,length,angle:Math.atan2(-dz,dx),pad:at(6.9),dx:dx/length,dz:dz/length};
+    // Branch from the court, cross the trigger and bend into the avenue.
+    const pad=at(6.9),scale=k=>({x:pad.x*k,z:pad.z*k});
+    // Omit the two outer beds that would sit on the north stairway.
+    const beds=[-1,1].map(side=>{
+      const d=Math.hypot(pad.x,pad.z);
+      const outside=side*(pad.x*end.z-pad.z*end.x)<0;
+      const p=scale(1+(outside?1.95:-.65)/d);
+      return {x:p.x-side*pad.z*2.57/d,z:p.z+side*pad.x*2.57/d};
+    }).filter(p=>p.z>-16);
+    const lane=[scale(.81),pad];
+    const control=scale(1.32);
+    for(let k=1;k<=16;k++){
+      const t=k/16,u=1-t;
+      const coord=key=>u*u*pad[key]+2*t*u*control[key]+t*t*end[key]*.51;
+      lane.push({x:coord('x'),z:coord('z')});
+    }
+    return {a,end,at,length,angle:Math.atan2(-dz,dx),pad,lane,beds,dx:dx/length,dz:dz/length};
   }));
   const LENGTH=240000,WAKE=150000,RUN=60000;
   const act=left=>left>WAKE?0:left>RUN?1:2;
@@ -132,7 +148,7 @@ const vaultMap = (() => {
   const ferry=(i,ms)=>point(i,7+3.2*Math.sin(ms*.00115+i*Math.PI),-4.9);
   const passages=axes.map((_,i)=>point(i,arenaRadius-2));
   const drops=axes.map((_,i)=>point(i,5.65,0));
-  return {VERSION:18,levels,terrace,onShrine,bridge,ferry,passages,drops,springs,springRadius,onSpring,LENGTH,WAKE,RUN,HOLE,around,TRICKS,act,ring,PAD_COUNT,crates,kind,tile,tilePhase,wind,gardenAt,nodes,toward,inside,contain,arenaRadius,load,outward,
+  return {VERSION:19,levels,terrace,onShrine,bridge,ferry,passages,drops,springs,springRadius,onSpring,LENGTH,WAKE,RUN,HOLE,around,TRICKS,act,ring,PAD_COUNT,crates,kind,tile,tilePhase,wind,gardenAt,nodes,toward,inside,contain,arenaRadius,load,outward,
     bankTarget,gardens,gardenRadius,routes,jackpot,direction,velocity,axes,origin,islands,shrines,point,distance,floor,trap};
 })();
 if(typeof module!=='undefined') module.exports=vaultMap;
