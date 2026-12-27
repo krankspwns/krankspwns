@@ -135,14 +135,21 @@ export function hud(settings){
       if((g.mode==='wind'?g.at:0)>(seen.get('wind'+i)||0)){seen.set('wind'+i,g.at);if(at.gain)play.windup(at)}
       if((g.slam||0)>(seen.get('slam'+i)||0)){seen.set('slam'+i,g.slam);if(at.gain){play.slam(at);if(at.d<7)buzz(90)}}
       if((g.hit||0)>(seen.get('ghit'+i)||0)){seen.set('ghit'+i,g.hit);play.hit(at,true)}
-      if(g.mode==='daze'&&seen.get('daze'+i)!==g.at){seen.set('daze'+i,g.at);announce('Guardian down!','Grab the Royal Crown +300','gold')}
+      if((g.mode==='daze'||g.mode==='dead')&&seen.get('fall'+i)!==g.at){
+        seen.set('fall'+i,g.at);
+        if(now-g.at<1200){
+          play.crown();
+          announce((i?'Frost':'Ember')+(g.lives?' down!':' defeated!'),g.lives?'300 gold in gems · '+g.lives+(g.lives===1?' life left':' lives left'):'450 gold in gems · Final drop','gold');
+        }
+      }
     }
     const hunter=guards.findIndex(g=>g.target===me.id);
     $('hunted').hidden=me.out||hunter<0;
     if(hunter>=0){
       const g=guards[hunter],danger=g.mode==='wind';
       $('hunted').classList.toggle('frost',hunter===1&&!danger);
-      text('hunted',danger?({slam:'Slam · Jump!',meteor:'Meteor · Move!',rift:'Rift · Sidestep!'})[g.skill]:hunter?'Frost is hunting you':'Ember is hunting you');
+      text('bossHealth',(g.lives??3)+' × ♥   '+('◆'.repeat(g.hp)+'◇'.repeat(3-g.hp)));
+      text('pursuit',danger?({slam:'Slam · Jump!',meteor:'Meteor · Move!',rift:'Rift · Sidestep!'})[g.skill]:hunter?'Frost hunts you':'Ember hunts you');
     }
     // Edges of the screen: a rival close behind, and the last blow taken.
     $('threat').style.opacity=threat&&!me.out?Math.min(.95,1.25-threat.d/5.2):0;

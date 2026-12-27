@@ -196,7 +196,7 @@ function render(){
       const even=people.length%2===0;
       $('mode').disabled=!even;
       setText('mode',team?'Teams · Jade vs Coral ⇄':people.length===1?'Solo run':'Free-for-all'+(even?' · Switch to teams':''));
-      setText('desc',team?'Jade: '+people.filter((_,i)=>i%2===0).map(p=>p.name).join(', ')+' · Coral: '+people.filter((_,i)=>i%2).map(p=>p.name).join(', '):even?'Highest score wins. Tap above to switch to teams.':people.length===1?'Earn up to three stars against the Guardian.':'Teams unlock with an even player count.');
+      setText('desc',team?'Jade: '+people.filter((_,i)=>i%2===0).map(p=>p.name).join(', ')+' · Coral: '+people.filter((_,i)=>i%2).map(p=>p.name).join(', '):even?'Highest score wins. Tap above to switch to teams.':people.length===1?'Earn up to three stars against the Guardians.':'Teams unlock with an even player count.');
       $('mode').onclick=()=>{team=!team;render()};
       $('start').onclick=()=>{
         if(!serverReady()||busy)return;
@@ -298,8 +298,13 @@ function hud(){
   const nearGate=vaultMap.passages.some(a=>vaultMap.distance(p,a)<3.4);
   const shrine=vaultMap.shrines.findIndex(s=>vaultMap.distance(s,p)<1.44&&p.y>=.85);
   const target=vaultMap.bankTarget(p);
-  setText('goal','Bank');
-  $('compass').lastChild.style.transform='rotate('+(Math.atan2(target.z-p.z,target.x-p.x)-view.yaw)+'rad)';
+  const yaw=view.yaw+(view.back?Math.PI:0);
+  const bearing=Math.atan2(target.x-p.x,p.z-target.z)-yaw;
+  const range=Math.ceil(vaultMap.distance(target,p));
+  setText('range',home?'Here':range+' m');
+  $('compass').classList.toggle('arrived',home);
+  $('bearing').style.transform='rotate('+(-yaw)+'rad)';
+  $('needle').style.transform='rotate('+bearing+'rad)';
   const lever=shrine>=0&&!p.item;
   $('grab').hidden=!rescue&&!lever&&(!p.item||p.item==='hammer');
   $('grab').dataset.action=rescue?'revive':'grab';

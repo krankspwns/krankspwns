@@ -447,7 +447,7 @@ export function world(canvas,layer,read,feel){
       const shielded=p.shield>now;
       a.bubble.visible=!!(run&&!flat&&(shielded||p.safe>now));
       if(a.bubble.visible){
-        const inflate=smooth(0,310,now-p.shield+6000);
+        const inflate=smooth(0,310,now-p.shield+vaultSimulation.SHIELD_MS);
         a.bubble.scale.setScalar(shielded?.35+.65*inflate+.015*Math.sin(t*3):.95);
       }
       a.rope.visible=!!(run&&p.hook&&root.visible);
@@ -658,6 +658,11 @@ export function world(canvas,layer,read,feel){
       if(g.crown||g.garden!==undefined&&g.garden===active){prize(g.x,1.15+.1*Math.sin(t*2.4),g.z,g.royal);continue}
       const tier=g.value>=40?2:g.value>=20?1:0;
       let gy=.62+Math.max(0,floor(g))+.1*Math.sin(t*3+i);
+      if(g.fromX!==undefined&&g.hold>now){
+        const f=smooth(0,650,now-g.hold+650);
+        jewels.put(g.fromX+(g.x-g.fromX)*f,gy+1.6*(1-f)+Math.sin(Math.PI*f)*2.1,g.fromZ+(g.z-g.fromZ)*f,tier,t*6+i);
+        continue;
+      }
       if(g.hold>now){const k=(g.hold-now)/450;gy+=Math.sin(Math.min(1,k)*Math.PI)*1.2}
       if(first&&(g.x-eye.x)**2+(g.z-eye.z)**2+(gy-eye.y)**2<.72)continue;
       jewels.put(g.x,gy,g.z,tier,t*1.8+i);

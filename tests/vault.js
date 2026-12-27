@@ -34,7 +34,7 @@ function room(n,team=false){
     assert.deepEqual(slots(),[...next,'',0]);assert.ok(p.shield>g.tick);
   }
   // The peel has to land before it can stop a runner. A shield absorbs
-  // exactly one slip and lasts at most six seconds.
+  // exactly one slip and lasts at most ten seconds.
   for(const protectedRunner of [false,true]){
     const g=room(2),[p,q]=g.players;
     Object.assign(p,{x:-2,z:0,item:'banana',ammo:1});
@@ -42,7 +42,7 @@ function room(n,team=false){
     go(g,20,{0:cmd(g,p,'grab',Math.PI/2),1:cmd(g,q,protectedRunner?'grab':'')});
     const peel=g.world.peels[0];
     assert.equal(peel.x,3);assert.equal(peel.until-peel.land,40000);
-    assert.ok(!p.item);if(protectedRunner)assert.equal(q.shield-g.tick,6000);
+    assert.ok(!p.item);if(protectedRunner)assert.equal(q.shield-g.tick,10000);
     go(g,640);assert.ok(!q.slip&&!q.popped);
     go(g,20);assert.equal(!!q.slip,!protectedRunner);
     assert.equal(!!q.popped,protectedRunner);assert.ok(!q.shield);
@@ -285,7 +285,7 @@ advance(r,{},r.end);assert.equal(r.phase,'results');
   advance(game,{},game.tick+400);
   assert.deepEqual(guess.players[0],me);
 }
-// The Guardian wakes, telegraphs its slam, and can be dazed for the crown.
+// The Guardian wakes, telegraphs its slam, and shrinks twice and drops gems on every defeat.
 {
   const {WAKE}=require('../public/vault/map');
   const game=room(1),me=game.players[0];
@@ -300,12 +300,31 @@ advance(r,{},r.end);assert.equal(r.phase,'results');
   assert.ok(me.hit&&warned>=800,'a readable wind-up comes before the hit');
   assert.ok(me.hp===65&&me.bag===200);
   const g=game.world.guards[0];
-  for(let k=0;k<3;k++){
-    Object.assign(me,{x:g.x+1.4,z:g.z,y:0,vy:0,stun:0,swing:0,charge:game.tick-600});g.mode='rest';g.until=game.tick+5000;
-    advance(game,{0:{seq:900+k,op:'smash',x:0,z:0,at:game.tick}},game.tick+300);
+  game.world.guards=[g];
+  for(let life=3;life>0;life--){
+    assert.equal(g.lives,life);
+    assert.equal(g.hp,3);
+    game.loot=[];
+    for(let k=0;k<3;k++){
+      Object.assign(me,{x:g.x+1.4,z:g.z,y:0,vy:0,dx:0,dz:0,stun:0,swing:0,charge:game.tick-600});
+      g.mode='rest';g.until=game.tick+5000;
+      advance(game,{0:{seq:900+life*3+k,op:'smash',x:0,z:0,at:game.tick}},game.tick+300);
+    }
+    assert.equal(g.mode,life===1?'dead':'daze');
+    assert.equal(g.lives,life-1);
+    assert.ok(game.loot.every(l=>l.loose&&!l.crown));
+    assert.equal(game.loot.reduce((n,l)=>n+l.value,0),life===1?450:300);
+    // Dropped gems can be collected without occupying either hand.
+    Object.assign(me,{x:game.loot[0].x,z:game.loot[0].z,bag:0,y:0,dx:0,dz:0});
+    advance(game,{},g.at+700);
+    assert.ok(me.bag>=25&&!me.crown);
+    Object.assign(me,{x:-8,z:4});
+    advance(game,{},g.until+20);
+    if(life>1){assert.equal(g.mode,'rise');advance(game,{},g.until+20)}
   }
-  assert.equal(g.mode,'daze');
-  assert.ok(g.crown===0&&game.loot.some(l=>l.royal&&l.value===300));
+  advance(game,{},game.tick+30000);
+  assert.equal(g.mode,'dead');assert.equal(g.target,'');
+  assert.ok(!require('../public/vault/simulation').closestGuard(game.world,me));
 }
 // Movement keeps its momentum, and each item does its own job.
 {

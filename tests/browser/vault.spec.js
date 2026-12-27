@@ -159,7 +159,7 @@ test('hold to smash, in-game questions, settings and the Guardian act',async({pa
     if(stage&&room.phase==='run'){
       const left=stage==='guard'?100000:stage==='late'?30000:10000,me=room.players[0];
       Object.assign(room,{end:room.now+left,start:room.now+left-240000,tick:room.now-20});
-      room.world.guards=[{x:me.x,z:me.z-7,angle:0,mode:'wind',skill:'meteor',zones:[{x:me.x,z:me.z,r:2.35}],at:room.now,until:room.now+1500,hp:3,crown:300,target:me.id,steps:0}];
+      room.world.guards=[{x:me.x,z:me.z-7,angle:0,mode:'wind',skill:'meteor',zones:[{x:me.x,z:me.z,r:2.35}],at:room.now,until:room.now+1500,hp:2,lives:2,target:me.id,steps:0}];
       Object.assign(me,{bag:120,crown:0,...(stage==='guard'&&{hp:25,hit:room.now,safe:0,ko:0})});
       if(stage==='results'){
         room.phase='results';
@@ -196,6 +196,8 @@ test('hold to smash, in-game questions, settings and the Guardian act',async({pa
   await expect(page.locator('#labels span[data-hp]')).toHaveCount(3);
   await expect(page.locator('#sackText')).toContainText('×1.25');
   await expect(page.locator('#hunted')).toBeVisible();
+  await expect(page.locator('#bossHealth')).toHaveText('2 × ♥   ◆◆◇');
+  await expect(page.locator('#range')).toHaveText(/Here|[0-9]+ m/);
   await page.screenshot({path:info.outputPath('guardian.png')});
   // Thumbs, map and messages must never overlap on a small phone.
   const boxes=await page.evaluate(()=>['stick','moves','radar','hint','views'].map(id=>{const {x,y,right,bottom}=document.getElementById(id).getBoundingClientRect();return {id,x,y,right,bottom}}));

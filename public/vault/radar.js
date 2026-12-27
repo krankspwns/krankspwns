@@ -47,6 +47,7 @@ export function radar(canvas,r,now,yaw){
     dot(p,1.35,r.team&&me.side===p.side?'#35e8c0':'#ff4f4a','#1b1035');if(p.crown)crown({x:p.x,z:p.z-2.6},.62);
   }
   for(const g of r.world?.guards||[]){
+    if(g.mode==='dead'||g.mode==='daze')continue;
     ctx.save();ctx.translate(g.x,g.z);ctx.rotate(Math.PI/4);ctx.fillStyle=g.mode==='daze'?'#8b93a5':'#ff2f2f';ctx.strokeStyle='#fff';ctx.lineWidth=.8;
     ctx.beginPath();ctx.rect(-1.9,-1.9,3.8,3.8);ctx.fill();ctx.stroke();ctx.restore();
   }

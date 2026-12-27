@@ -77,7 +77,7 @@ export function props(scene,kit,limited){
   cut.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
   cut.setAttribute('color',new T.Float32BufferAttribute(facets,3));cut.computeVertexNormals();
   // All loose gems share two draws: faceted bodies and their soft light.
-  function gems(max=160){
+  function gems(max=320){
     const o=new T.Group(),hues=[0x35f0d8,0xffc23d,0xff4b92].map(k=>new T.Color(k));
     const body=new T.InstancedMesh(cut,std(0xffffff,.14,.15,{vertexColors:true,flatShading:true}),max);
     body.material.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=diffuseColor.rgb*.42+vec3(.8)*pow(1.-abs(normal.z),5.);')};
@@ -393,12 +393,17 @@ export function props(scene,kit,limited){
       o.visible=!!g;
       for(const z of strikes)z.root.visible=false;
       if(!g){o.ready=false;return}
+      const fallen=g.mode==='daze'||g.mode==='dead';
+      const collapse=fallen?Math.max(0,Math.min(1,(now-g.at)/650)):0;
+      if(collapse===1){o.visible=false;return}
+      const lives=(g.lives??3)+(fallen?1:0);
+      o.scale.setScalar((.78+.2*lives)*(1-collapse*collapse));
       if(!o.ready){o.position.set(g.x,-4,g.z);o.ready=true}
       const k=1-Math.exp(-dt*12),age=(now-g.at)/1000;
       o.position.x+=(g.x-o.position.x)*k;o.position.z+=(g.z-o.position.z)*k;
       o.position.y=g.mode==='rise'?-7.2*Math.pow(Math.max(0,1-age/2.4),2):0;
       o.rotation.y=g.angle;
-      const walk=g.mode==='hunt'?Math.sin(g.steps*2.1):0,daze=g.mode==='daze';
+      const walk=g.mode==='hunt'?Math.sin(g.steps*2.1):0,daze=fallen;
       legs.forEach((l,i)=>l.rotation.x=(i?1:-1)*walk*.55);
       let raise=0,lean=0;
       if(g.mode==='wind'){raise=Math.min(1,age/.6);lean=-.12*raise}
@@ -409,7 +414,7 @@ export function props(scene,kit,limited){
       const flinch=g.hit?Math.max(0,1-(now-g.hit)/260):0;body.position.x=Math.sin(t*70)*.07*flinch;
       const heat=g.mode==='wind'?1:g.target?.35:0;
       now3.copy(calm).lerp(angry,heat);if(daze)now3.multiplyScalar(.25);rune.color.copy(now3);aura.material.color.copy(now3);
-      aura.material.opacity=daze?.06:.24+.14*heat;hat.visible=!!g.crown;
+      aura.material.opacity=daze?.06:.24+.14*heat;
       const wind=g.mode==='wind',impact=g.mode==='rest'&&age<.46;
       if(!wind&&!impact)return;
       const progress=Math.min(1,Math.max(0,wind?(now-g.at)/(g.until-g.at):age/.46));

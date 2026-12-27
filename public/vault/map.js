@@ -21,7 +21,7 @@ const vaultMap = (() => {
   }));
   const LENGTH=240000,WAKE=150000,RUN=60000;
   const act=left=>left>WAKE?0:left>RUN?1:2;
-  // Small crowns move between gardens until the Guardian takes the Royal Crown.
+  // Small crowns move between gardens until the Guardians wake.
   const jackpot=(start,now)=>LENGTH-(now-start)<=WAKE?-1:Math.floor(Math.max(0,now-start)/30000)%4;
   // Each match deals the four garden tricks to different corners.
   const TRICKS=['bounce','wind','ice','ember'];
@@ -94,7 +94,7 @@ const vaultMap = (() => {
   const ferry=(i,ms)=>point(i,7+3.2*Math.sin(ms*.00115+i*Math.PI),-4.9);
   const passages=axes.map((_,i)=>point(i,arenaRadius-2));
   const drops=axes.map((_,i)=>point(i,5.65,0));
-  return {VERSION:12,ferry,passages,drops,springs,springRadius,onSpring,LENGTH,WAKE,RUN,HOLE,around,TRICKS,act,ring,PAD_COUNT,crates,kind,tile,tilePhase,wind,gardenAt,nodes,toward,inside,contain,arenaRadius,load,outward,
+  return {VERSION:13,ferry,passages,drops,springs,springRadius,onSpring,LENGTH,WAKE,RUN,HOLE,around,TRICKS,act,ring,PAD_COUNT,crates,kind,tile,tilePhase,wind,gardenAt,nodes,toward,inside,contain,arenaRadius,load,outward,
     bankTarget,gardens,gardenRadius,routes,jackpot,direction,velocity,axes,origin,islands,shrines,point,distance,floor,trap};
 })();
 if(typeof module!=='undefined') module.exports=vaultMap;

@@ -5,6 +5,7 @@ const {onSpring,ferry,passages,drops,springs,arenaRadius,gardenRadius,LENGTH,WAK
   crates,kind,wind,gardenAt,nodes,toward,inside,contain,tile,ring,HOLE}=typeof module==='undefined'?vaultMap:require('./map');
 const STEP=20,POUR=1500;
 // Health, how long a knockout lasts, and the safe moment after getting up.
+const SHIELD_MS=10000,GUARD_LIVES=3,GUARD_HP=3;
 const HP=100,DOWN=2400,SAFE=2000,REST=5000;
 const DAMAGE={punch:9,finish:14,smash:26,tackle:8,guard:35,vent:12,ember:10};
 // Weapons change what Punch does. Gadgets are used with the item button.
@@ -20,7 +21,9 @@ const AMMO={hook:3,rocket:3,bomb:2,spear:7,hammer:7};
 const SLIDE=620,cool=p=>(WEAPONS[p.item]||FIST).cool;
 function closestGuard(w,p){
   const [a,b]=w?.guards||[];
-  return b&&distance(b,p)<distance(a,p)?b:a;
+  if(!a||a.mode==='dead'||a.mode==='daze')return b&&b.mode!=='dead'&&b.mode!=='daze'?b:null;
+  if(!b||b.mode==='dead'||b.mode==='daze')return a;
+  return distance(b,p)<distance(a,p)?b:a;
 }
 const live=p=>!p.departed&&!p.out;
 const bank=p=>distance(p,origin)<2;
@@ -159,7 +162,7 @@ function useItem(r,p,now){
   const item=p.item,w=r.world;
   if(item==='hammer'||p.used>now-450)return;
   let spent=1;
-  if(item==='bubble')p.shield=now+6000;
+  if(item==='bubble')p.shield=now+SHIELD_MS;
   if(item==='magnet')p.magnet=now+7000;
   if(item==='medkit'){
     const dx=Math.sin(p.angle),dz=Math.cos(p.angle);
@@ -228,11 +231,18 @@ function blast(r,at,radius,damage,by,now,kind){
 }
 // The Guardian takes three solid blows.
 function dent(r,p,now,g){
-  if(['rise','daze'].includes(g.mode)||g.hit>now-250)return false;
+  if(['rise','daze','dead'].includes(g.mode)||g.hit>now-250)return false;
   g.hp--;g.hit=now;g.by=p.id;
   if(g.hp>0)return true;
-  g.mode='daze';g.target='';g.at=now;g.until=now+9000;g.hp=3;
-  if(g.crown){r.loot.push({...place(g),value:g.crown,crown:true,royal:true,hold:now+500});g.crown=0;g.regrow=now+45000}
+  g.lives=(g.lives??GUARD_LIVES)-1;
+  g.mode=g.lives?'daze':'dead';g.target='';g.at=now;g.until=now+6000;
+  // Scatter two staggered rings. The last life pays a larger jackpot.
+  const count=g.lives?12:18;
+  for(let i=0;i<count;i++){
+    const a=i*2*Math.PI/count+g.angle,radius=i%2?3.3:1.85;
+    const at=place(g,g.x+Math.cos(a)*radius,g.z+Math.sin(a)*radius);
+    r.loot.push({...at,value:25,loose:true,fromX:g.x,fromZ:g.z,hold:now+650,until:now+20000});
+  }
   stat(p,'hits',3);
   return true;
 }
@@ -379,7 +389,7 @@ function act(r,p,op,now){
 function guardian(r,now,dt){
   const w=r.world,left=r.end-now;
   if(!w||left>WAKE)return;
-  const guards=w.guards ||= [1,-1].map(s=>({x:s*5,z:0,angle:0,mode:'rise',at:now,until:now+2600,hp:3,crown:300,target:'',steps:0}));
+  const guards=w.guards ||= [1,-1].map(s=>({x:s*5,z:0,angle:0,mode:'rise',at:now,until:now+2600,hp:GUARD_HP,lives:GUARD_LIVES,target:'',steps:0}));
   const available=r.players.filter(p=>live(p)&&!down(p,now)&&!(p.safe>now));
   // Lock telegraphed attacks first. The nearest free pair chooses first
   // when both hunters want the same runner.
@@ -388,7 +398,7 @@ function guardian(r,now,dt){
     if(g.mode==='wind'&&available.some(p=>p.id===g.target))taken.add(g.target);
     else g.target='';
   }
-  const hunters=guards.filter(g=>g.mode!=='wind'&&(g.mode==='hunt'||now>=g.until));
+  const hunters=guards.filter(g=>g.mode!=='dead'&&g.mode!=='daze'&&g.mode!=='wind'&&(g.mode==='hunt'||now>=g.until));
   while(hunters.length){
     let best=Infinity,hunter,mark;
     for(const g of hunters)for(const p of available){
@@ -402,7 +412,10 @@ function guardian(r,now,dt){
   for(const g of guards)moveGuardian(g,r,now,dt,left);
 }
 function moveGuardian(g,r,now,dt,left){
-  if(g.regrow&&g.regrow<=now&&left>25000){g.crown=200;delete g.regrow}
+  if(g.mode==='dead')return;
+  if(g.mode==='daze'&&now>=g.until){
+    Object.assign(g,{mode:'rise',hp:GUARD_HP,at:now,until:now+2600});
+  }
   if(now>=g.until){
     if(g.mode==='wind'){
       Object.assign(g,{mode:'rest',at:now,until:now+1350,slam:now});
@@ -701,6 +714,6 @@ function createPrediction(){
     return copy.phase==='run'?copy:room;
   };
 }
-return {closestGuard,KO_GOLD,SPEAR_RADIUS,nearbyGear,levelAt,patient,FIELD,fieldFor,advance,createPrediction,cool,WEAPONS,GADGETS,AMMO,SLIDE,haul,down,STEP,POUR,HP,DOWN,ITEMS,LENGTH};
+return {SHIELD_MS,GUARD_LIVES,GUARD_HP,closestGuard,KO_GOLD,SPEAR_RADIUS,nearbyGear,levelAt,patient,FIELD,fieldFor,advance,createPrediction,cool,WEAPONS,GADGETS,AMMO,SLIDE,haul,down,STEP,POUR,HP,DOWN,ITEMS,LENGTH};
 })();
 if(typeof module!=='undefined')module.exports=vaultSimulation;
