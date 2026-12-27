@@ -61,17 +61,26 @@ for s in (-1,1):
 for s in [-1,1]:
  cyl((0,1.24,s*.06),.021,.008,ivory,n=4,bv=.001)
 joint('bomb')
-ball((0,.06,.03),(.12,)*3,ink,16)
-for z,r,m in [(-.025,.108,amber),(.006,.121,gold),(.031,.124,red),(.054,.121,gold),(.089,.106,amber)]:
- tor((0,.06,z),r,.008,m,n=16)
-for s in (-1,1):
- cyl((0,.06+s*.115,.03),.064,.023,gold,F,10,.003)
- cyl((0,.06+s*.129,.03),.051,.012,cherry,F,10,.002)
- star(0,.06+s*.14,.03,.046,ivory)
+# Riveted midnight shell around a hot segmented equator.
+ball((0,.06,.03),(.124,)*3,ink,20)
+for z,r,m in [(-.048,.097,brass),(-.019,.115,gold),(.009,.124,amber),(.031,.126,yellow),(.053,.124,amber),(.082,.114,gold),(.11,.097,brass)]:
+ tor((0,.06,z),r,.007,m,n=24)
+for i in range(8):
+ a=i*pi/4
+ block((.124*sin(a),.06+.124*cos(a),.03),(.042,.024,.08),cherry,.006,(0,0,-a))
+ for z in [.004,.056]:ball((.137*sin(a),.06+.137*cos(a),z),(.008,)*3,pale,6)
+for sign in [-1,1]:
+ for d,r,m in [(.128,.075,gold),(.143,.062,cherry),(.152,.051,red)]:
+  cyl((0,.06+sign*d,.03),r,.016,m,F,10,.003)
+ star(0,.06+sign*.164,.03,.045,yellow)
+ star(0,.06+sign*.169,.03,.024,ivory)
+for z,r,m in [(.153,.061,amber),(.17,.045,ink),(.182,.05,pale)]:
+ cyl((0,.06,z),r,.023,m,n=10,bv=.003)
 joint('bombFuse')
-cyl((0,.06,.157),.049,.044,gold,n=10,bv=.004)
-block((.015,.06,.205),(.017,.08,.018),brass,.002,(1.57,0,-.33))
-star(.028,.043,.239,.053,yellow);star(.028,.036,.239,.028,ivory)
+for i in range(8):
+ a=i*.17
+ ball((.082*(1-cos(a)),.06,.18+.082*sin(a)),(.012,)*3,leather if i%2 else gold,8)
+star(.058,.06,.26,.054,amber);star(.058,.052,.26,.036,yellow);star(.058,.043,.26,.019,ivory)
 joint('bubble')
 # A cut opal with a polar colour ramp, held by gold petal mounts.
 violet=paint('8142EB');lilac=paint('CA96FF')
@@ -109,17 +118,24 @@ for s in [-1,1]:
  cyl((s*.135,0,0),.023,.028,gold,X,8,.003)
  ball((s*.15,0,0),(.015,)*3,aqua,8)
 joint('rocket')
-cyl((0,.12,.02),.072,.275,ivory,F,12,.008)
-for y,r,m in [(-.029,.06,ink),(0,.079,gold),(.05,.074,red),(.213,.075,gold)]:
- cyl((0,y,.02),r,.032,m,F,12,.004)
-lathe((0,.248,.02),[(0,.073),(.059,.061),(.137,.009)],red,12,(-pi/2,0,0))
-cyl((0,-.052,.02),.046,.023,aqua,F,12,.003)
-for s in (-1,1):
- block((s*.074,.04,.02),(.031,.136,.093),red,.006,(0,0,s*.4))
- cyl((0,.144,.02+s*.069),.037,.017,deep,n=10,bv=.003)
- cyl((0,.144,.02+s*.078),.024,.008,aqua,n=10,bv=.002)
+# A finned boost engine. The sliding nozzle remains nested in its collar.
+cyl((0,.115,.02),.075,.26,ivory,F,16,.009)
+for y,r,h,m in [(-.027,.08,.038,ink),(-.009,.088,.017,pale),(.025,.078,.038,red),(.054,.077,.013,gold),(.19,.078,.026,deep),(.216,.081,.018,gold)]:
+ cyl((0,y,.02),r,h,m,F,16,.003)
+lathe((0,.224,.02),[(0,.075),(.045,.067),(.106,.04),(.148,.006)],red,16,(-pi/2,0,0))
+ball((0,.37,.02),(.014,)*3,pale,8)
+for i in range(4):
+ a=i*pi/2
+ for d,w,m in [(.09,.065,red),(.119,.014,gold)]:
+  block((d*sin(a),.015,.02+d*cos(a)),(.024,.15,w),m,.006,(-.41,a,0))
+ for r,y,m in [(.041,.071,gold),(.033,.08,ink),(.024,.088,aqua)]:
+  cyl((y*sin(a),.126,.02+y*cos(a)),r,.014,m,(0,a,0),10,.003)
+ for k in range(3):
+  vent=a+pi/4
+  block((.074*sin(vent),.087+.024*k,.02+.074*cos(vent)),(.029,.011,.007),ocean,.002,(0,vent,0))
 joint('rocketJets')
-cyl((0,-.065,.02),.033,.047,aqua,F,10,.003)
+for y,r,h,m in [(-.043,.058,.085,brass),(-.074,.067,.02,ink),(-.086,.064,.013,gold),(-.096,.051,.012,aqua),(-.105,.03,.011,ivory)]:
+ cyl((0,y,.02),r,h,m,F,12,.003)
 joint('hook')
 block((0,.105,0),(.095,.27,.11),deep,.015)
 block((0,.012,-.079),(.057,.061,.16),leather,.009,(.19,0,0))
@@ -177,23 +193,32 @@ for x,glow in [(-.096,aqua),(.096,pink)]:
  for y,r,h,m in [(.287,.038,.058,steel),(.311,.044,.018,ink),(.325,.041,.012,pale),(.333,.035,.009,glow),(.34,.019,.006,ivory)]:
   cyl((x,y,.02),r,h,m,F,10,.002)
 joint('medkit')
-block((0,.09,.155),(.15,.038,.024),ink,.004)
-for x in [-.069,.069]:block((x,.09,.116),(.017,.029,.09),gold,.003)
+block((0,.09,.159),(.162,.044,.03),ink,.008)
+for x in [-.069,.069]:
+ block((x,.09,.13),(.023,.034,.065),gold,.004)
+ block((x,.09,.116),(.041,.053,.023),ink,.005)
 for side,s in [('Top',1),('Base',-1)]:
  joint('medkit'+side)
- block((0,.09,.02+s*.046),(.304,.174,.085),red,.019)
- block((0,.09,.02+s*.012),(.317,.182,.016),ink,.004)
- for x in [-.115,.115]:
-  block((x,.09,.02+s*.058),(.039,.188,.094),ivory,.007)
-  block((x,-.009,.02+s*.032),(.034,.011,.031),mint,.002)
+ block((0,.09,.02+s*.051),(.318,.18,.092),red,.021)
+ block((0,.09,.02+s*.009),(.329,.191,.018),ink,.004)
+ for x in [-.119,.119]:
+  block((x,.09,.02+s*.056),(.035,.19,.098),ivory,.007)
+  for y in [-.01,.19]:
+   block((x,y,.02+s*.043),(.046,.019,.056),ink,.003)
+   block((x,y+.011*(1 if y>0 else -1),.02+s*.044),(.033,.009,.019),mint,.002)
  for y in [-.005,.185]:
-  block((0,y,.02+s*.028),(.038,.014,.056),ivory,.003)
-  block((0,y,.02+s*.009),(.11,.014,.018),ivory,.003)
+  for r,d,m in [(.082,.006,gold),(.072,.016,cherry),(.064,.021,deep)]:
+   block((0,y+d*(1 if y>0 else -1),.02+s*r*.48),(r*2,.012,r),m,.004)
+  front=y+.035*(1 if y>0 else -1)
+  block((0,front,.02+s*.027),(.033,.012,.054),ivory,.003)
+  block((0,front,.02+s*.009),(.107,.012,.018),ivory,.002)
+ for x in [-.15,.15]:
+  block((x,.09,.02+s*.085),(.037,.175,.038),brass,.006)
 joint('banana')
 # Curved fruit, shaded ridges, tapered tips.
 pts=[];faces=[]
 for j in range(11):
- f=j/10;a=.39+f*2.19;r=.008+.032*sin(pi*f)**.55
+ f=j/10;a=.39+f*2.19;r=.009+.041*sin(pi*f)**.62
  for k in range(6):
   angle=k*tau/6
   pts.append((-.015+(.146+r*cos(angle))*cos(a),.069+r*sin(angle),-.078+(.146+r*cos(angle))*sin(a)))
@@ -202,9 +227,18 @@ for j in range(11):
    u=6*(j-1)+k;v=6*(j-1)+(k+1)%6
    faces.append((u,v,v+6,u+6))
 fruit=mesh('Banana',pts,faces,Z,yellow)
-for m in [pale,gold]:fruit.data.materials.append(m)
+for m in [paint('FFF182'),paint('F69216')]:fruit.data.materials.append(m)
 for i,f in enumerate(fruit.data.polygons):f.material_index=[0,1,0,2,2,0][i%6]
-for x,h in [(-.14,-.006),(.121,-.025)]:block((x,.07,h),(.021,.021,.038),brass,.004,(0,-x*3,0))
+# A leaf-green stem, tapered end caps and a little crown produce label.
+for i in range(4):
+ block((-.139-.005*i,.069,.002-.012*i),(.031-i*.003,.032,.016),[gold,yellow,mint,leather][i],.003,(0,.34,0))
+ball((.12,.069,-.023),(.014,.014,.019),leather,8)
+for side in [-1,1]:
+ for r,d,m in [(.033,.046,gold),(.027,.051,deep)]:
+  cyl((-.01,.069+side*d,.068),r,.008,m,F,10,.002)
+ star(-.01,.069+side*.057,.068,.021,ivory)
+ for x,z in [(-.085,.059),(-.075,.047),(.061,.058),(.079,.039)]:
+  ball((x,.069+side*.033,z),(.004,)*3,brass,6)
 joint('Pedestal')
 for z,r,h,m in [(.05,.5,.1,deep),(.095,.488,.036,gold),(.126,.417,.042,ink),(.148,.365,.017,aqua),(.157,.311,.023,ocean)]:
  cyl((0,0,z),r,h,m,n=8,bv=.008)

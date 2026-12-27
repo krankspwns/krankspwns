@@ -543,7 +543,7 @@ advance(r,{},r.end);assert.equal(r.phase,'results');
   set('bomb',2,6);go(1500,'grab');assert.equal(foe.hp,72);assert.equal(me.ammo,1);
   set('medkit',1,12);me.hp=30;me.hit=game.tick;go(100,'grab');assert.equal(me.hp,30);go(1800);assert.ok(Math.abs(me.hp-46)<.01);
   set('hook',3,12);go(500,'grab');assert.ok(me.x>0);assert.equal(me.ammo,2);
-  set('rocket',3,12);go(200,'grab');assert.ok(me.y>1);
+  set('rocket',3,12);me.dashed=true;go(200,'grab');assert.ok(me.y>1&&me.x>-6);assert.equal(me.dashed,false);assert.equal(me.ammo,2);
   set('',0,1.2);me.stun=game.tick+200;go(100,'punch');assert.equal(foe.hp,100);go(300);assert.equal(foe.hp,91,'a press during a flinch is kept');
   set('',0,1.2);for(const hp of [91,82,68]){Object.assign(foe,{x:me.x+1.2,z:0,dx:0,dz:0,stun:0});go(600,'punch');assert.equal(foe.hp,hp,'every third punch hits harder')}
 }

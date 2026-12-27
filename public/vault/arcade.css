@@ -133,3 +133,14 @@
 #magnetStatus{position:absolute;right:var(--r);top:6px;display:flex;align-items:center;gap:4px;background:var(--plate);border:1px solid transparent;border-radius:20px;padding:1px 8px 1px 3px;font-size:12px;color:#fff2bf}
 #magnetStatus i{width:26px;height:26px;background:url(/vault/actions.webp) 66.667% 66.667% / 400% 400%}
 #shieldStatus i{background-position:33.333% 66.667%}
+#magnetFx{
+  position:fixed;inset:0;pointer-events:none;
+  background:radial-gradient(ellipse 49% 78% at 0 0,#46efffc4,#04bdff40 34%,transparent 70%),
+             radial-gradient(ellipse 49% 78% at 0 100%,#53ffffaf,#008aff38 34%,transparent 70%),
+             radial-gradient(ellipse 49% 78% at 100% 0,#ff79c2b8,#ff208037 34%,transparent 70%),
+             radial-gradient(ellipse 49% 78% at 100% 100%,#ff628ec9,#ff12713b 34%,transparent 70%);
+}
+@media(prefers-reduced-motion:no-preference){
+  #magnetFx:not(.still){animation:polarGlow 1.15s ease-in-out alternate infinite}
+  @keyframes polarGlow{from{opacity:.63}to{opacity:1}}
+}
