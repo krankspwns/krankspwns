@@ -1,6 +1,7 @@
 // A local, deterministic preview. No rooms, live tickets or server calls.
 import * as T from '/vendor/three-0.170.0.module.min.js';
 import {duelFrame,duelRig,combatFX,skills} from './duel.js';
+import {obsidianMoves} from './obsidian-skills.js';
 import {goldenMoves} from './golden-skills.js';
 import {armorBreak,armorFrame} from './armor-break.js';
 import {duelSound} from './duel-audio.js';
@@ -51,6 +52,7 @@ nav.hidden=false;
 let angle=0,spin=false,drag,action='',at=0,lives=3,last=0;
 const gentle=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const rigs=models.map(duelRig),fx=combatFX(scene,models,gentle),sound=duelSound();
+const obsidian=obsidianMoves(scene,models,make,gentle);
 const golden=goldenMoves(scene,models,make,gentle);
 const breaks=models.map(o=>armorBreak(scene,o,make,gentle));
 const audio=document.querySelector('#audio'),slow=document.querySelector('#speed');
@@ -111,8 +113,8 @@ function draw(now){
    // instead of jumping from the windup directly into the recovery pose.
    const next=elapsed+Math.max(0,now-stamp)*speed/1000;
    const contact=skill.wind+.035,reaction=skill.wind+skill.hit+.09;
-   if(elapsed<contact&&next>contact+.08)elapsed=contact;
-   else if(elapsed<reaction&&next>reaction+.12)elapsed=reaction;
+   if(elapsed+.0001<contact&&next>contact+.08)elapsed=contact;
+   else if(elapsed+.0001<reaction&&next>reaction+.12)elapsed=reaction;
    else elapsed=next;
    stamp=now;
    if(elapsed>=skill.wind+skill.end){
@@ -141,13 +143,14 @@ function draw(now){
      if(phase!==armor.stage){phase=armor.stage;status.textContent=phase}
    }
  }
- const shake=gentle?0:(armor?.impact||frame?.flash||0)*.099;
+ const shake=gentle?0:(armor?.impact||frame?.flash||0)*(action==="dimension" ? .025 : .099);
  camera.position.x=shake*Math.sin(now*.145);
- const lift=action==='judgment'?1.98:action==='barrage'?1.01:0;
+ const lift=({judgment:1.98,barrage:1.01,dimension:1.54,crystal:.63})[action]||0;
  camera.position.y=6+shake*Math.cos(now*.113)+lift*(frame?.face||0);
  const wide=armor?armor.charge*(1-T.MathUtils.smoothstep(armor.t,.9,armor.final?2.32:1.43)):0;
  labels.style.opacity=frame?1-frame.face:1-wide;
- camera.zoom=frame?1-(frame.beam?.035:action==='judgment'?.36:action==='barrage'?.22:frame.skill.golden?.045:action==='meteor'?.26:.17)*frame.face:1-.12*wide;
+ const zoomOut=({beam:.035,judgment:.36,barrage:.22,meteor:.26,dimension:.29,gravity:.09,crystal:.14,blink:.08})[action]??(skill?.golden ? .045 : .17);
+ camera.zoom=frame?1-zoomOut*frame.face:1-.12*wide;
  camera.updateProjectionMatrix();
 
  if(action==='hit'&&age>500){action='';hint()}
@@ -161,7 +164,7 @@ function draw(now){
   g.hp=action==='hit'||armor?.t<0?78:200;
   g.hit=action==='hit'?at:0;g.skill=action;
   const caster=frame&&skill.caster===i;
-  if(frame&&!caster&&frame.hit>=0)g.hit=now-frame.hit*1000-(frame.skill.golden?116:0);
+  if(frame&&!caster&&frame.hit>=0)g.hit=now-frame.hit*1000-(action==="dimension" ? 178 : frame.skill.golden||frame.skill.obsidian ? 116 : 0);
   o.position.x=g.x;
   o.update(g,now,now/1000,dt,'viewer',gentle);
   if(frame){
@@ -174,7 +177,8 @@ function draw(now){
   breaks[i](armor);
  });
  golden.draw(frame);
- fx(frame?.skill.golden?null:frame);
+ obsidian(frame);
+ fx(frame?.skill.golden||frame?.skill.obsidian?null:frame);
  renderer.render(scene,camera);
 }
 requestAnimationFrame(draw);

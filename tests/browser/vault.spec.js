@@ -623,7 +623,7 @@ test('both Guardian rigs track server attacks, armor loss, death and respawn',as
   }
 });
 
-test('Guardian preview plays all nine duels, slow motion and armor loss without a room',async({page})=>{
+test('Guardian preview plays all thirteen duels, slow motion and armor loss without a room',async({page})=>{
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   page.on('console',m=>{if(m.type()==='error'&&/shader|webgl/i.test(m.text()))errors.push(m.text())});
@@ -643,7 +643,9 @@ test('Guardian preview plays all nine duels, slow motion and armor loss without 
   await step(16);
   for(const [name,wind,flight] of [
     ['Rocket Fist',1030,340],['Solar Barrage',1200,680],
-    ['Bull Rush',1060,400],['Divine Judgment',1680,460]
+    ['Bull Rush',1060,400],['Divine Judgment',1680,460],
+    ['Crystal Eruption',1160,210],['Black Hole',1390,720],
+    ['Shadow Blink',780,530],['Dimensional Rift',1720,550]
   ]){
     await press(name);
     await step(wind-320);
@@ -652,8 +654,8 @@ test('Guardian preview plays all nine duels, slow motion and armor loss without 
     await expect(label).toHaveText(name+' · Strike');
     await step(flight+75);
     await expect(label).toHaveText(name+' · Impact');
-    if(name==='Solar Barrage'){
-      await step(825);
+    if(name==='Solar Barrage'||name==='Dimensional Rift'){
+      await step(name==='Solar Barrage'?825:1155);
       await expect(label).toHaveText(name+' · Impact');
     }
     await step(3300);
@@ -735,10 +737,11 @@ test('Guardian preview plays all nine duels, slow motion and armor loss without 
   await expect(label).toHaveText('Rebuilding');
   await step(640);
   await expect(label).toContainText('3 lives');
-  for(const width of [320,390,1150]){
-    await page.setViewportSize({width,height:800});
+  for(const [width,height] of [[320,568],[390,844],[667,320],[844,390],[1150,800]]){
+    await page.setViewportSize({width,height});
     await step(16);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    expect(await page.evaluate(()=>document.documentElement.scrollHeight)).toBeLessThanOrEqual(height);
   }
   expect(errors).toEqual([]);
 });

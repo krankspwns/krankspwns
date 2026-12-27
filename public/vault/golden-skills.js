@@ -19,7 +19,7 @@ export function goldenMoves(scene,models,make,gentle){
       leg:joint('Leg '+s).parent,home:cap.position.clone()};
   });
   const fist=joint('Fist -1'),wrist=fist.position.clone();
-  const {add,lit,std,box,ball,glow}=make;
+  const {add,lit,std,box,glow}=make;
   const amber=lit(0xff9614),sun=lit(0xfff7ad),metal=std(0xffad28,.24,.65),iron=std(0x312439,.39,.58);
   const group=parent=>{const o=new T.Group();parent.add(o);return o};
   const root=group(scene),rocket=group(root),battery=group(root),rush=group(root),judgment=group(root);
@@ -66,13 +66,6 @@ export function goldenMoves(scene,models,make,gentle){
     return {body,trail};
   });
   const trail=batch(rush,new T.OctahedronGeometry(1),amber,32);
-  const horns=arms.map(()=>{
-    const horn=group(rush);
-    add(horn,new T.ConeGeometry(.3,1.82,8),metal,.68,.09,0,1,1,1,-1.05);
-    add(horn,new T.CylinderGeometry(.34,.36,.19,10),sun,-.09,-.26,0,1,1,1,-1.18);
-    add(horn,ball,iron,-.22,-.34,0,.4,.42,.4);
-    return horn;
-  });
   const seal=group(judgment);
   for(const r of [1.32,1.51,2.22])add(seal,ring,r===1.51?amber:sun,0,0,0,r,r,r);
   const rays=batch(seal,new T.OctahedronGeometry(1),sun,24);
@@ -178,17 +171,17 @@ export function goldenMoves(scene,models,make,gentle){
       target.y=foe.scale.x*(1.67+(lastShot%3)*.78);
     }
     if(rush.visible){
-      const run=travel*(1-returnTrip);
-      gold.position.x+=run*(7.76-size*3.03)-charge*(1-release)*.6;
-      spine.rotation.x+=hold*.56;
+      const run=travel*travel*(1-returnTrip);
+      gold.position.x+=run*(7.76-size*2.65)-charge*(1-release)*.6;
+      spine.rotation.x+=hold*.62;
+      spine.rotation.y+=hold*.54;
+      spine.position.y-=.26*hold;
       head.rotation.x-=hold*.47;
-      for(const [i,a] of arms.entries()){
+      for(const a of arms){
         const stride=a.s*Math.sin(t*33)*hold;
         a.leg.rotation.x+=stride*.72;
         a.leg.position.y+=Math.max(0,stride)*.37;
-        a.upper.rotation.x+=hold*(.58-.41*stride);
-        head.localToWorld(horns[i].position.set(a.s*.86,.48,.84));
-        horns[i].scale.setScalar(hold*size);
+        a.upper.rotation.x+=hold*((a.s<0?-.58:.85)-.31*stride);
       }
       halo.position.copy(gold.position);halo.position.y+=1.29*size;
       for(let i=0;i<trail.count;i++){

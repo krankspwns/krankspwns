@@ -3,7 +3,7 @@ import * as T from '/vendor/three-0.170.0.module.min.js';
 const ease=T.MathUtils.smoothstep;
 // A single shaded plane for the deep, spinning interior. Its outer bands
 // fade to transparent, so we don't need a screen capture or bloom pass.
-function vortex(){
+export function vortex(){
   return new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
     transparent:true,depthWrite:false,
     uniforms:{clock:{value:0},flux:{value:0}},
