@@ -16,7 +16,8 @@ const { buildShadowPhoenix, buildMoonWolf, buildThunderTiger, buildGoldLion } = 
 const { ACCESSORY_BUILDERS } = require('./models/accessories');
 
 // See blender/sculpt.py
-const SCULPTED = new Set(['panda', 'cat', 'fox', 'dog', 'rabbit', 'bear']);
+const SCULPTED = new Set(['panda', 'cat', 'fox', 'dog', 'rabbit', 'bear', 'frog',
+  'lion', 'pig', 'koala', 'owl', 'tiger', 'penguin', 'monkey', 'elephant', 'mouse', 'chicken', 'cow', 'dino', 'unicorn']);
 
 const AVATAR_DIR = path.resolve(__dirname, '../../public/models/avatars');
 const ACC_DIR = path.resolve(__dirname, '../../public/models/accessories');
