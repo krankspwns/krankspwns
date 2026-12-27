@@ -6,21 +6,52 @@ const {advance}=require('../../public/vault/simulation');
 const {VERSION}=require('../../public/vault/map');
 const parseInput=require('../../lib/vault-input');
 
-// Public verification key for this Render service only. Keep forks independent.
+// Changes are computed once per room against a detached wire snapshot.
+// [key] deletes, [key,value] replaces, [key,0,changes] patches a child.
+function changes(before,after){
+  const ops=[];
+  for(const k of Object.keys(before))if(!Object.hasOwn(after,k))ops.push([k]);
+  for(const k of Object.keys(after)){
+    const a=before[k],b=after[k];
+    if(a===b)continue;
+    if(a&&b&&typeof a==='object'&&typeof b==='object'&&Array.isArray(a)===Array.isArray(b)&&
+       (!Array.isArray(a)||a.length===b.length)){
+      const sub=changes(a,b);
+      if(sub.length)ops.push([k,0,sub]);
+    }else ops.push([k,b]);
+  }
+  return ops;
+}
+function encode(game,r){
+  const full=JSON.stringify({tick:r.tick,start:r.start,players:r.players,chests:r.chests,
+    loot:r.loot,flare:r.flare,world:r.world,done:r.phase==='results'});
+  const current=JSON.parse(full),base=game.frameId||0,id=base+1;
+  game.frameId=id;
+  const keyframe='{"frameId":'+id+','+full.slice(1);
+  let delta;
+  if(game.previous&&id%30!==1&&!current.done){
+    const patch=JSON.stringify({base,frameId:id,ops:changes(game.previous,current)});
+    if(patch.length<keyframe.length)delta=patch;
+  }
+  game.previous=current;
+  return {full,keyframe,delta,base,id};
+}
+// Production public key. Mac signatures also cover the exact configured origin.
 const renderKey='MCowBQYDK2VwAyEA/7Fz/p7wM3P9XGlzXSDKvasxIhrcioe4YI6eqWr4QME=';
-function createServer({secret,origins,maxRooms=12,publicKey,commit}){
-  if(!secret||secret.length<32||!origins?.length)throw Error('Set a strong shared secret and allowed origins');
+function createServer({secret,origins,maxRooms=12,publicKey,commit,audience=''}){
+  if((!publicKey&&(!secret||secret.length<32))||!origins?.length)throw Error('Set a strong shared secret and allowed origins');
   const auth=Buffer.from('Bearer '+secret);
   const verifier=publicKey&&crypto.createPublicKey({key:Buffer.from(publicKey,'base64'),format:'der',type:'spki'});
   const used=new Map();
   const rooms=new Map(),tickets=new Map();
+  const instance=audience?crypto.randomUUID():undefined;
   const ws=new WebSocketServer({noServer:true,maxPayload:16384});
   const server=http.createServer(async(req,res)=>{
     const reply=(status,body={})=>{
       res.writeHead(status,{'content-type':'application/json','cache-control':'no-store'});
       res.end(JSON.stringify(body));
     };
-    if(req.url==='/health'&&req.method==='GET')return reply(200,{ok:true,protocol:1,commit});
+    if(req.url==='/health'&&req.method==='GET')return reply(200,{ok:true,protocol:1,commit,instance});
     if(req.url!=='/sync'||req.method!=='POST')return reply(404);
     const bearer=Buffer.from(req.headers.authorization||'');
     const signed=verifier&&/^(Vault1 (\d{13})\.[a-f0-9]{32})\.([A-Za-z0-9+/]{86}==)$/.exec(req.headers.authorization||'');
@@ -35,7 +66,7 @@ function createServer({secret,origins,maxRooms=12,publicKey,commit}){
       if(signed){
         const [,prefix,time,signature]=signed;
         if(Math.abs(Date.now()-Number(time))>30000||used.has(prefix)||
-          !crypto.verify(null,Buffer.from(prefix+'\nPOST /sync\n'+raw),verifier,Buffer.from(signature,'base64')))return reply(403);
+          !crypto.verify(null,Buffer.from(audience+prefix+'\nPOST /sync\n'+raw),verifier,Buffer.from(signature,'base64')))return reply(403);
         used.set(prefix,Number(time)+30000);
       }
       const {snapshot:s,command,protocol,probe}=JSON.parse(raw);
@@ -96,6 +127,7 @@ function createServer({secret,origins,maxRooms=12,publicKey,commit}){
           if(!target?.state.players.some(p=>p.id===grant.id&&!p.departed))return client.close(1008);
           clearTimeout(timeout);
           game=target;id=grant.id;
+          client.delta=m.delta===1;
           game.peers.get(id)?.close(1008);
           game.peers.set(id,client);
           return;
@@ -117,9 +149,16 @@ function createServer({secret,origins,maxRooms=12,publicKey,commit}){
       advance(r,game.inputs,now-80);
       if(now-game.sent<49||!game.peers.size)continue;
       game.sent=now;
-      const payload=JSON.stringify({tick:r.tick,start:r.start,players:r.players,chests:r.chests,
-        loot:r.loot,flare:r.flare,world:r.world,done:r.phase==='results'});
-      for(const c of game.peers.values())if(c.readyState===1&&c.bufferedAmount<32768)c.send(payload);
+      const packet=encode(game,r);
+      for(const c of game.peers.values()){
+        if(c.readyState!==1||c.bufferedAmount>=32768)continue;
+        // New and backlogged clients always resume with a complete frame.
+        if(!c.delta)c.send(packet.full);
+        else{
+          c.send(c.frameId===packet.base&&packet.delta||packet.keyframe);
+          c.frameId=packet.id;
+        }
+      }
     }
   },20);
   const cleanup=setInterval(()=>{
@@ -137,9 +176,11 @@ function listenAddress(env){
     ? [Number(env.PORT||10000),'0.0.0.0']
     : [Number(env.VAULT_PORT||8080),'127.0.0.1'];
 }
-module.exports={createServer,listenAddress};
+module.exports={createServer,listenAddress,encode};
 if(require.main===module){
-  const publicKey=process.env.RENDER_EXTERNAL_HOSTNAME==='krankspwns-vault-rush.onrender.com'?renderKey:null;
-  createServer({publicKey,commit:process.env.RENDER_GIT_COMMIT,secret:process.env.VAULT_SERVER_SECRET,origins:process.env.VAULT_ORIGINS?.split(',').map(s=>s.trim()).filter(Boolean)})
+  const host=process.env.VAULT_MAC_HOST;
+  const audience=host?'https://'+host+'\n':'';
+  const publicKey=host||process.env.RENDER_EXTERNAL_HOSTNAME==='krankspwns-vault-rush.onrender.com'?renderKey:null;
+  createServer({publicKey,audience,commit:process.env.RENDER_GIT_COMMIT,secret:process.env.VAULT_SERVER_SECRET,origins:process.env.VAULT_ORIGINS?.split(',').map(s=>s.trim()).filter(Boolean)})
     .listen(...listenAddress(process.env),()=>console.log('Vault Rush ready'));
 }

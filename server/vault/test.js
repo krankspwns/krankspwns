@@ -3,6 +3,7 @@ const assert=require('node:assert/strict');
 const {randomBytes}=require('node:crypto');
 const WebSocket=require('ws');
 const {call}=require('../../tests/helpers');
+require('../../lib/vault-primary.json').host=''; // Never contact a deployed host in tests.
 const api=require('../../api/vault');
 const {createServer,listenAddress}=require('./index');
 
@@ -27,11 +28,11 @@ async function main(signed){
     assert.equal(result.s,200,result.j.error);
     return result.j;
   };
-  const socket=async grant=>{
+  const socket=async (grant,delta)=>{
     const c=new WebSocket(grant.url,{origin});
     clients.push(c);
     await once(c,'open');
-    c.send(JSON.stringify({ticket:grant.ticket}));
+    c.send(JSON.stringify({ticket:grant.ticket,delta}));
     return c;
   };
   const read=async c=>JSON.parse((await once(c,'message',{signal:AbortSignal.timeout(5000)}))[0]);
@@ -67,14 +68,50 @@ async function main(signed){
     assert.ok((await checkLive()).authenticated);
     const b=await post({action:'join',code:a.code,name:'Sam'});
     assert.equal(b.warmup,undefined);
-    const seat=p=>({code:a.code,pid:p.meId,tok:p.tok,action:'state'});
+    const seat=p=>({code:p.code,pid:p.meId,tok:p.tok,action:'state'});
     const activeFetch=global.fetch;
     try{
       global.fetch=async()=>new Response(null,{status:502});
       assert.equal((await call(api,{...seat(a),action:"start"})).s,503);
       assert.equal((await post(seat(a))).phase,"lobby");
     }finally{global.fetch=activeFetch}
-    const {start}=await post({...seat(a),action:'start'});
+    if(signed){
+      const mac=createServer({publicKey,origins:[origin],maxRooms:1});
+      mac.listen(0,'127.0.0.1');
+      await once(mac,'listening');
+      const host='http://127.0.0.1:'+mac.address().port;
+      process.env.VAULT_TEST_MAC=host;
+      // Wrong audience rejects the primary and keeps Render available.
+      try{
+        assert.equal((await checkLive()).server,undefined);
+      }finally{await new Promise(resolve=>mac.close(resolve));await new Promise(resolve=>setTimeout(resolve,50))}
+      const primary=createServer({publicKey,origins:[origin],audience:host+'\n',maxRooms:1});
+      primary.listen(Number(new URL(host).port),'127.0.0.1');
+      await once(primary,'listening');
+      try{
+        assert.equal((await checkLive()).server,'mac');
+        const game=await post({...seat(a),action:'start'});
+        const first=await post(seat(a));
+        assert.equal(first.live.url,host.replace('http','ws')+'/play');
+        const c=await socket(first.live,1);
+        const key=await read(c),patch=await read(c);
+        assert.equal(patch.base,key.frameId);
+        c.terminate();
+        const other=await post({action:'create',name:'Other'});
+        await post({...seat(other),action:'start'});
+        const backup=url.replace('http','ws')+'/play';
+        assert.equal((await post(seat(other))).live.url,backup);
+        const real=global.fetch;
+        try{
+          global.fetch=(target,opts)=>target.startsWith(host)?Promise.reject(Error('offline')):real(target,opts);
+          const recovered=await Promise.all([post(seat(a)),post(seat(b))]);
+          assert.ok(recovered.every(v=>v.live.url===backup&&v.start===game.start));
+        }finally{global.fetch=real}
+        assert.equal((await post(seat(a))).live.url,backup);
+        console.log('Signed Mac, delta socket, capacity fallback and simultaneous seat migration passed.');
+      }finally{primary.close();delete process.env.VAULT_TEST_MAC}
+    }
+    const {start}=signed?await post(seat(a)):await post({...seat(a),action:'start'});
     const first=await post(seat(a)),second=await post(seat(b));
     const one=await socket(first.live),two=await socket(second.live);
     assert.ok(!JSON.stringify(await read(one)).includes(a.tok));
@@ -162,4 +199,4 @@ async function main(signed){
     server.close();
   }
 }
-main(false).then(()=>main(true)).catch(e=>{console.error(e);process.exitCode=1});
+require('./benchmark')(80).then(()=>main(false)).then(()=>main(true)).catch(e=>{console.error(e);process.exitCode=1});

@@ -20,7 +20,7 @@ async function retryLive(r,start){
   const lease=Date.now()+8000;
   r.retryAt=lease;
   await store.save(r);
-  if(!(await checkLive()).authenticated)return {};
+  if(!(await checkLive(true)).authenticated)return {};
   for(let i=0;i<6;i++){
     const latest=await store.load(r.code);
     if(latest?.phase!=='run'||latest.start!==start||latest.retryAt!==lease||latest.end<=Date.now())return {};
@@ -85,7 +85,18 @@ async function run(body,uid){
         // A timed-out request may have created an orphan simulation on Render.
         // Give each promotion its own internal room key, keeping the invite code.
         if(r.handoff)snapshot.code+='-'+r.handoff;
-        const live=await syncRun(r,snapshot,command);
+        let live=await syncRun(r,snapshot,command);
+        if(!live&&r.macOrigin){
+          // Fence the failed node before allocating on Render. Concurrent
+          // requests must reload the winner's checkpoint and handoff key.
+          delete r.macOrigin;
+          delete r.checkpoint;
+          r.handoff=Date.now();
+          await store.save(r);
+          const recovery=view(r,me.id);
+          recovery.code+='-'+r.handoff;
+          live=await syncRun(r,recovery,command);
+        }
         if(live){
           if(!r.checkpoint||r.phase==='results'||r.tick-r.checkpoint>=2000){
             r.checkpoint=r.tick;
@@ -133,7 +144,7 @@ async function run(body,uid){
       delete r.realtime;
       // The lobby badge can be stale. Require a signed allocation for this
       // exact roster and map, including available capacity, before saving.
-      need(await syncRun(r,view(r,me.id)),503,'Server unavailable. Your room is still open.');
+      need(await syncRun(r,view(r,me.id),undefined,true),503,'Server unavailable. Your room is still open.');
       r.realtime=true;
       delete r.handoff;
       delete r.retryAt;

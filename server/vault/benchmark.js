@@ -1,0 +1,35 @@
+// Local wire parity and bandwidth check. No network or production seats.
+const assert=require('node:assert/strict');
+const {randomUUID}=require('node:crypto');
+const {change,advance}=require('../../lib/vault');
+const {encode}=require('./index');
+
+async function run(steps){
+  const {decode}=await import('../../public/vault/live.js');
+  for(const n of [4,8,12]){
+    const players=Array.from({length:n},(_,i)=>({id:randomUUID(),name:'Player'+i,av:'fox',acc:''}));
+    const r={phase:'lobby',players,hostId:players[0].id},game={};
+    change(r,players[0],{action:'start'},Date.now());
+    let baseline=0,bytes=0,state;
+    for(let j=0;j<steps;j++){
+      const inputs={};
+      for(const [i,p] of players.entries()){
+        const a=3*i+j/70;
+        inputs[p.id]={at:r.tick,x:Math.sin(a),z:Math.cos(a),face:a,seq:j+1,op:j%20===0?'punch':j%25===0?'grab':j%41===0?'jump':''};
+      }
+      advance(r,inputs,r.tick+60);
+      const {full,keyframe,delta}=encode(game,r);
+      const wire=delta||keyframe;
+      if(delta)assert.equal(decode(null,JSON.parse(delta)),null);
+      state=decode(state,JSON.parse(wire));
+      assert.deepEqual(state,JSON.parse(keyframe));
+      baseline+=Buffer.byteLength(full);
+      bytes+=Buffer.byteLength(wire);
+    }
+    const mbps=b=>(n*b*8/steps/.06/1e6).toFixed(2);
+    console.log(n+' seats, '+steps+' frames, '+mbps(baseline)+' -> '+mbps(bytes)+' Mbps, '+Math.round(100*(1-bytes/baseline))+'% saved');
+    assert.ok(bytes<baseline*.6);
+  }
+}
+module.exports=run;
+if(require.main===module)run(4000);

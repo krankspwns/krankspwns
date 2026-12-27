@@ -1,3 +1,34 @@
+# Vault Rush on a Mac Studio with Render backup
+
+The public website, accounts, lobby and checkpoints stay on Vercel. Only the authoritative simulation and live game sockets move to the Mac. Render stays eligible as the backup. Keep the Render deployment workflow and existing Vercel signing key and server URL. The Mac uses the public verification key and signatures scoped to its exact HTTPS origin.
+
+## Install from Mac Terminal
+
+Use a logged-in non-admin shell, Node 22 or newer, npm, Git and Homebrew or an existing cloudflared installation. Choose an unused hostname on a domain you control in Cloudflare DNS. A temporary Quick Tunnel URL is unsuitable. No router port forwarding is needed. The installer creates a named Cloudflare tunnel and DNS route and may open your browser for Cloudflare authorization. It installs cloudflared via Homebrew if missing. Keep the certificate and tunnel credentials on the Mac.
+
+```sh
+cd ~/Documents/krankspwns
+git switch master && git pull --ff-only origin master && bash server/vault/mac-setup.sh
+```
+
+Enter the hostname only when prompted. Wait for **Verified Mac HTTPS and WebSocket**. This compares a per-process identifier and Git revision with the local service and checks that the public socket rejects an invalid ticket. If DNS or TLS is still propagating, rerun the check with the same checkout.
+
+```sh
+node server/vault/mac-check.js vault.example.com "$(git rev-parse HEAD)"
+```
+
+The two user LaunchAgents restart after a crash and at login. They stop on logout. The Mac must stay powered, connected and logged in. Locking the screen is fine. The service prevents idle system sleep and listens only on 127.0.0.1 port 18761. Releases, tunnel configuration and logs live under `~/Library/Application Support/VaultRush`. Rerun the installation after pulling game server updates between matches. Render continues to deploy from master automatically.
+
+## Activate or roll back
+
+Only after verification, run `node server/vault/mac-host.js vault.example.com` with the real hostname from the repository root. Review and publish both lib/vault-primary.json and vercel.json on master. This pins the hostname and permits its specific WebSocket origin alongside Render. Check https://krankspwns.vercel.app/api/vault?health=1 for authenticated true and server mac. Confirm a new match uses the Mac in the browser Network tab. Test a second seat. Existing Render runs stay there until completion.
+
+An unavailable, incompatible or full Mac sends new runs to Render. A failed Mac sync moves the room from its last saved checkpoint to Render, with HTTP recovery if Render is waking. Some recent actions can be lost. If neither node can allocate a new match, the lobby remains open. Cloudflare and home internet availability affect connection quality.
+
+For rollback use `node server/vault/mac-host.js --disable` and publish the same two files. Then run `bash server/vault/mac-setup.sh --stop` on the Mac to unload and remove its LaunchAgents. The DNS route, tunnel and local files are retained. Remove the route and tunnel in Cloudflare if retiring this host.
+
+Run `node server/vault/benchmark.js` after installing server dependencies to compare full snapshots and negotiated updates locally. This measures JSON payload bytes and verifies reconstructed frames. It excludes TLS, tunnel overhead, voice and HTTP.
+
 # Vault Rush on Render Free
 
 [Deploy the Render blueprint](https://render.com/deploy?repo=https://github.com/krankspwns/krankspwns) once, or select **New → Blueprint** on Render and connect the repository on master. Check that the proposed service is a single **Free** Node web service in **Singapore** without additional resources before applying it. If Free is unavailable, stop. Avoid duplicating an existing service. The service needs repository-root access because it imports the same simulation and input validation used on Vercel.
