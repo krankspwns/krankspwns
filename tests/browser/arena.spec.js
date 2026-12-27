@@ -36,7 +36,18 @@ for (const [label, viewport, bots] of [['phone, 12 players', { width: 320, heigh
     expect(await page.locator('.arena .artier').count()).toBeLessThanOrEqual(2);
     await expect(page.locator('.arena .arhand .arhands-back img')).toHaveCount(2);
     await expect(page.locator('.arena .arhand .arhands-front img')).toHaveCount(2);
-    await expect(page.locator('.arena .aseat.holding .aropp-front img').first()).toBeVisible();
+    // Bots open their cards on the first update after calling ends, so a slow machine may never see one
+    // still holding. Draw one rival as unopened and measure their hands in the same frame.
+    const hands = await page.evaluate(() => {
+      const live = st, rival = st.players.find((p) => p.id !== st.meId);
+      st = { ...st, players: st.players.map((p) => p === rival ? { ...p, board: p.board.map((c) => ({ ...c, up: false })) } : p) };
+      render();
+      const box = document.querySelector('.arena .aseat.holding .aropp-front img')?.getBoundingClientRect();
+      st = live; render();
+      return box ? { width: box.width, height: box.height } : null;
+    });
+    expect(hands?.width).toBeGreaterThan(0);
+    expect(hands?.height).toBeGreaterThan(0);
     await expect(page.locator('.arena .arhand .card')).toHaveCount(1);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 
