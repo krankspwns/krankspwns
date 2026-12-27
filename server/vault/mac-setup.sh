@@ -7,9 +7,27 @@ cd "$(dirname "$0")/../.."
 base="$HOME/Library/Application Support/VaultRush"
 agents="$HOME/Library/LaunchAgents"
 domain="gui/$UID"
+label_root=com.krankspwns.vault
+game_port=18761
+tunnel_name=vault-rush-studio
+# A parallel instance keeps the signed Tailscale endpoint alive during cutover.
+case "${1:-}" in
+  --cloudflare|--stop-cloudflare)
+    base="$base/cloudflare"
+    label_root="$label_root.cloudflare"
+    game_port=18763
+    tunnel_name=vault-rush-cloudflare
+    if [[ $1 == --stop-cloudflare ]]; then
+      set -- --stop
+    else
+      [[ $# == 2 && $2 != -* && $2 != *:* && -n $2 ]] || { echo 'Usage: --cloudflare vault.example.com'; exit 1; }
+      shift
+    fi
+    ;;
+esac
 mkdir -p "$base" "$agents"
 stop_agent() {
-  launchctl bootout "$domain/com.krankspwns.vault.$1" 2>/dev/null || true
+  launchctl bootout "$domain/$label_root.$1" 2>/dev/null || true
 }
 tailscale_cli() {
   if command -v tailscale >/dev/null; then tailscale "$@"
@@ -33,7 +51,7 @@ fi
 if [[ ${1:-} == --stop ]]; then
   for name in tunnel game; do
     stop_agent "$name"
-    rm -f "$agents/com.krankspwns.vault.$name.plist"
+    rm -f "$agents/$label_root.$name.plist"
   done
   exit 0
 fi
@@ -77,7 +95,7 @@ if [[ $mode == cloudflare ]]; then
 cred="$base/tunnel.json"
 if [[ ! -e "$HOME/.cloudflared/cert.pem" ]]; then cloudflared tunnel login; fi
 if [[ ! -f "$cred" ]]; then
-  cloudflared tunnel --credentials-file "$cred" create vault-rush-studio
+  cloudflared tunnel --credentials-file "$cred" create "$tunnel_name"
 fi
 id=$(node -p 'require(process.argv[1]).TunnelID' "$cred")
 [[ "$id" =~ ^[0-9a-f-]{36}$ ]] || exit 1
@@ -85,20 +103,20 @@ if [[ ! -e "$base/route" || $(cat "$base/route") != "$host" ]]; then
   cloudflared tunnel route dns "$id" "$host"
   echo "$host" >"$base/route"
 fi
-node - "$cred" "$id" "$host" >"$base/tunnel.yml" <<'JS'
-const [file,id,host]=process.argv.slice(2);
-console.log('tunnel: '+id+'\ncredentials-file: '+JSON.stringify(file)+'\ningress:\n  - hostname: '+host+'\n    service: http://127.0.0.1:18761\n  - service: http_status:404');
+node - "$cred" "$id" "$host" "$game_port" >"$base/tunnel.yml" <<'JS'
+const [file,id,host,port]=process.argv.slice(2);
+console.log('tunnel: '+id+'\ncredentials-file: '+JSON.stringify(file)+'\ningress:\n  - hostname: '+host+'\n    service: http://127.0.0.1:'+port+'\n  - service: http_status:404');
 JS
 fi
 start_agent() {
   local name=$1
   shift
-  local label="com.krankspwns.vault.$name"
+  local label="$label_root.$name"
   local file="$agents/$label.plist"
-  node - "$label" "$base" "$host" "$rev" "$@" >"$base/job.json" <<'JS'
-const [Label,base,host,commit,...ProgramArguments]=process.argv.slice(2);
+  node - "$label" "$base" "$host" "$rev" "$game_port" "$@" >"$base/job.json" <<'JS'
+const [Label,base,host,commit,port,...ProgramArguments]=process.argv.slice(2);
 const EnvironmentVariables=Label.endsWith('.game')?{
-  VAULT_PORT:'18761',VAULT_MAC_HOST:host,VAULT_ORIGINS:'https://krankspwns.vercel.app',RENDER_GIT_COMMIT:commit
+  VAULT_PORT:port,VAULT_MAC_HOST:host,VAULT_ORIGINS:'https://krankspwns.vercel.app',RENDER_GIT_COMMIT:commit
 }:{};
 console.log(JSON.stringify({Label,ProgramArguments,EnvironmentVariables,RunAtLoad:true,KeepAlive:true,
   ThrottleInterval:10,StandardErrorPath:base+'/'+Label+'.log'}));
@@ -110,22 +128,22 @@ JS
 stop_agent tunnel
 start_agent game /usr/bin/caffeinate -i "$(command -v node)" "$release/server/vault/index.js"
 # Do not expose another local process if startup fails or the port is taken.
-node - "$rev" <<'JS'
+node - "$rev" "$game_port" <<'JS'
 const {setTimeout:wait}=require('node:timers/promises');
 (async()=>{
   for(let i=0;i<30;i++){
     try{
-      const r=await fetch('http://127.0.0.1:18761/health',{redirect:'error',signal:AbortSignal.timeout(1000)});
+      const r=await fetch('http://127.0.0.1:'+process.argv[3]+'/health',{redirect:'error',signal:AbortSignal.timeout(1000)});
       const local=await r.json();
       if(local.instance&&local.commit===process.argv[2]&&local.ok)return;
     }catch{}
     await wait(500);
   }
-  throw Error('Mac service did not start. Check the VaultRush logs and port 18761.');
+  throw Error('Mac service did not start. Check the VaultRush logs and port '+process.argv[3]+'.');
 })();
 JS
 if [[ $mode == tailscale ]]; then
-  rm -f "$agents/com.krankspwns.vault.tunnel.plist"
+  rm -f "$agents/$label_root.tunnel.plist"
   # Recheck after npm and launchd to avoid replacing a newly occupied route.
   select_port "$dns" "$host" >/dev/null
   tailscale_cli funnel --bg --https="$port" http://127.0.0.1:18761
@@ -133,4 +151,4 @@ if [[ $mode == tailscale ]]; then
 else
   start_agent tunnel "$(command -v cloudflared)" tunnel --config "$base/tunnel.yml" --no-autoupdate run "$id"
 fi
-node "$release/server/vault/mac-check.js" "$host" "$rev"
+node "$release/server/vault/mac-check.js" "$host" "$rev" "$game_port"

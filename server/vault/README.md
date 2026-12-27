@@ -10,6 +10,20 @@ From the repository root on the Mac with Node 22+, npm and Git, run `bash server
 
 Wait for **Verified Mac HTTPS and WebSocket** and use the complete printed address including any port for activation below. To update, rerun the same command after pulling master between matches. To stop, use `bash server/vault/mac-setup.sh --stop` while connected. This disables the game Funnel and unloads the game LaunchAgent.
 
+## Add Cloudflare alongside a working Tailscale Funnel
+
+First check eligibility and renewal costs at your domain provider. For a free DNSHE registration, select the requested name only if available for zero cost and the applicable terms permit your game. Add the registered domain itself as a zone in Cloudflare Free. Preserve any existing records, delegate the zone to the exact nameservers assigned by Cloudflare and wait for Active status.
+
+On the Mac, run this from the updated repository root, replacing the example with your game hostname.
+
+```sh
+bash server/vault/mac-setup.sh --cloudflare vault.example.com
+```
+
+This uses separate Cloudflare LaunchAgents and credentials, a named tunnel and a second Vault Rush process on loopback port 18763. Approve the correct zone in the Cloudflare login window. No router changes are needed. Only the game hostname is routed. Keep the public site on Vercel. Wait for the HTTPS and WebSocket check to succeed before following the activation instructions below. The original game on 18761 and Tailscale Funnel remain available until explicitly retired. Keep both through testing.
+
+To update this instance, rerun the same command. To roll back after activation, restore the previous Tailscale address with mac-host.js, publish both routing files and verify the restored endpoint. Then use `bash server/vault/mac-setup.sh --stop-cloudflare` to unload just the parallel Cloudflare services. This retains DNS and credentials. The ordinary `--stop` command affects the original installation only.
+
 ## Alternative Cloudflare setup from Mac Terminal
 
 Use a logged-in non-admin shell, Node 22 or newer, npm, Git and Homebrew or an existing cloudflared installation. Choose an unused hostname on a domain you control in Cloudflare DNS. A temporary Quick Tunnel URL is unsuitable. No router port forwarding is needed. The installer creates a named Cloudflare tunnel and DNS route and may open your browser for Cloudflare authorization. It installs cloudflared via Homebrew if missing. Keep the certificate and tunnel credentials on the Mac.
