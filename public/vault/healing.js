@@ -1,7 +1,7 @@
 import * as T from '/vendor/three-0.170.0.module.min.js';
 
 const tau=2*Math.PI;
-const {springs,springRadius:radius,distance}=vaultMap;
+const {springs,springRadius:radius,springBubble,distance}=vaultMap;
 const smooth=(a,b,x)=>T.MathUtils.smoothstep(x,a,b);
 const emerald=0x047366,deep=0x063944,gold=0xffb23a,rim=0xffe599,mint=0x55ffce;
 // Batch the different metals and stones before instancing each moving part.
@@ -91,6 +91,58 @@ export function healingAreas(scene,limited){
   }),12);
   const crosses=batch('Restoration',cut(cross,.06,.03),shine,72);
   const glints=batch('Spring motes',new T.OctahedronGeometry(1),shine,192);
+  // A rim-lit shell with a travelling band. From inside it stays transparent
+  // so the healing player can still aim at attackers.
+  const shell=new T.ShaderMaterial({
+    transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true,
+    uniforms:{time:{value:0}},
+    vertexShader:`
+      varying vec3 vNormal,vEye;
+      varying float h;
+      void main(){
+        vec4 eye=modelViewMatrix*instanceMatrix*vec4(position,1.);
+        vNormal=normalMatrix*normal;
+        vEye=-eye.xyz;h=(position.y+.6)/1.6;
+        gl_Position=projectionMatrix*eye;
+      }`,
+    fragmentShader:`
+      varying vec3 vNormal,vEye;
+      varying float h;
+      uniform float time;
+      void main(){
+        vec3 n=normalize(vNormal);
+        float rim=pow(1.-abs(dot(n,normalize(vEye))),2.4);
+        float wave=1.-smoothstep(.0,.026,abs(h-fract(time*.53)));
+        float light=pow(max(0.,dot(n,normalize(vec3(-.56,.63,.54)))),52.);
+        float lip=1.-smoothstep(.0,.085,h);
+        vec3 tint=mix(vec3(.035,.86,.69),vec3(.35,.72,1.),h);
+        tint=mix(tint,vec3(.94,1.,1.),min(1.,rim+light+wave*.4));
+        float alpha=.065+rim*.78+light*.66+wave*.14+lip*.6;
+        gl_FragColor=vec4(tint,alpha*(gl_FrontFacing?1.:.30));
+      }`
+  });
+  const bubbles=batch('Spring barriers',new T.SphereGeometry(1,48,28,0,tau,0,Math.acos(-.6)),shell,springs.length);
+  const timers=springs.map(({x,z})=>{
+    const canvas=document.createElement('canvas');canvas.width=192;canvas.height=96;
+    const ctx=canvas.getContext('2d'),map=new T.CanvasTexture(canvas);
+    map.colorSpace=T.SRGBColorSpace;
+    const badge=new T.Sprite(new T.SpriteMaterial({map,toneMapped:false,depthWrite:false}));
+    badge.position.set(x,2.38,z);badge.scale.set(1.44,.72,1);
+    group.add(badge);
+    let previous=0;
+    return seconds=>{
+      badge.visible=seconds>0;
+      if(!badge.visible||seconds===previous)return;
+      previous=seconds;
+      ctx.clearRect(0,0,192,96);
+      ctx.fillStyle='#1a1930';ctx.strokeStyle='#ffc45d';ctx.lineWidth=6;
+      ctx.beginPath();ctx.roundRect(5,5,182,86,42);ctx.fill();ctx.stroke();
+      ctx.beginPath();ctx.arc(48,48,23,0,tau);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(48,31);ctx.lineTo(48,48);ctx.lineTo(59,54);ctx.stroke();
+      ctx.font='bold 48px sans-serif';ctx.fillStyle='#fff4d4';ctx.textAlign='center';
+      ctx.fillText(seconds+'s',124,65);map.needsUpdate=true;
+    };
+  });
   const jade=new T.Color(mint),honey=new T.Color(rim),ivory=new T.Color(0xf4fff3);
   const pose=new T.Object3D(),tint=new T.Color();
   function place(m,x,y,z,w,h,d,color,angle=0,tilt=0){
@@ -101,28 +153,49 @@ export function healingAreas(scene,limited){
     if(color)m.setColorAt(m.count,color);
     m.count++;
   }
-  const states=springs.map(()=>({entered:-Infinity,inside:false,open:0,last:0,phase:0}));
+  const states=springs.map(()=>({entered:-Infinity,inside:false,open:0,last:0,phase:0,sealed:0}));
   const reduce=matchMedia('(prefers-reduced-motion:reduce)');
   const alive=p=>!p.out&&!p.departed&&p.hp>0;
   return function update(room,now,camera,gentle=false){
     group.visible=!!room;
     if(!room){
-      for(const s of states){s.inside=false;s.open=0;s.last=0;s.phase=0;s.entered=-Infinity}
+      for(const s of states){s.inside=false;s.open=0;s.last=0;s.phase=0;s.sealed=0;s.entered=-Infinity}
       return;
     }
     for(const m of batches)m.count=0;
     const still=gentle||reduce.matches,t=still?0:now*.001;
+    shell.uniforms.time.value=t;
     for(const [i,p] of springs.entries()){
       const s=states[i];
+      const pad=room.world?.springs?.[i],remaining=Math.max(0,(pad?.until||0)-now);
+      const cooling=remaining>0;
+      timers[i](distance(p,camera.position)>2.5?Math.ceil(remaining/1000):0);
       let occupied=false,healing=false;
       for(const q of room.players){
         if(!alive(q)||q.y>.05||distance(p,q)>radius)continue;
         occupied=true;
-        if(q.healing&&q.hp<vaultSimulation.HP)healing=true;
+        if(q.healing&&q.hp<vaultSimulation.HP&&(!pad||q.id===pad.owner))healing=true;
       }
       if(occupied&&!s.inside)s.entered=now;
       s.inside=occupied;
       const dt=Math.min(100,Math.max(0,now-s.last));s.last=now;
+      if(pad?.owner!=null&&!cooling){
+        if(!s.sealed)s.sealed=now;
+        const scale=still?1:.12+.88*smooth(0,230,now-s.sealed);
+        const r=springBubble.radius*scale;
+        place(bubbles,p.x,springBubble.center*scale,p.z,r,r,r);
+      }else s.sealed=0;
+      if(cooling){
+        s.open=0;
+        place(wells,p.x,0,p.z,1,1,1,tint.setRGB(.25,.18,.21));
+        const progress=1-remaining/vaultSimulation.SPRING_COOLDOWN;
+        for(let j=0;j<12;j++){
+          const a=j*tau/12,lit=j<progress*12;
+          place(buds,p.x+1.61*Math.sin(a),.14,p.z+1.61*Math.cos(a),1,1,1,
+            lit?tint.setRGB(1.4,.88,.32):tint.setRGB(.21,.17,.2),a,-.2);
+        }
+        continue;
+      }
       const goal=healing?1:occupied?.42:0;
       s.open=still?goal:s.open+(goal-s.open)*(1-Math.exp(-dt*.012));
       const {x,z}=p,k=s.open;

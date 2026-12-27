@@ -30,7 +30,18 @@ export function radar(canvas,r,now,yaw){
   const active=jackpot(r.start,now);
   for(const g of r.loot)if(!g.wait&&(g.crown||g.garden!==undefined&&g.garden===active))crown(g,g.royal?1.25:1);
   for(const pad of r.world?.pads||[])dot(pad,.85,'#04dada','#fff');
-  for(const s of vaultMap.springs){
+  for(const [i,s] of vaultMap.springs.entries()){
+    const pad=r.world?.springs?.[i];
+    if(pad?.until>now){
+      dot(s,2.05,'#373344','#ffba54');
+      line({x:s.x-1,z:s.z},{x:s.x+1,z:s.z},.85,'#ffcf64');
+      continue;
+    }
+    if(pad?.owner!=null){
+      dot(s,2.35,'#136681','#93ffff');
+      dot(s,.89,'#eaffff');
+      continue;
+    }
     dot(s,2.05,'#00755a','#e3fff0');
     line({x:s.x-1.12,z:s.z},{x:s.x+1.12,z:s.z},.95,'#fff');
     line({x:s.x,z:s.z-1.12},{x:s.x,z:s.z+1.12},.95,'#fff');

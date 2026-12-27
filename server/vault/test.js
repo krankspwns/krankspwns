@@ -39,6 +39,12 @@ async function main(signed){
   try{
     assert.deepEqual(await (await fetch(url+'/health')).json(),{ok:true,protocol:1,...(signed&&{commit})});
     assert.equal((await fetch(url+'/sync',{method:'POST'})).status,403);
+    if(!signed){
+      // The previous Vercel release probes without a map version.
+      const old=await fetch(url+'/sync',{method:'POST',headers:{authorization:'Bearer '+secret},
+        body:JSON.stringify({protocol:1,probe:true})});
+      assert.equal((await old.json()).map,19);
+    }
     const a=await post({action:'create',name:'Sky'});
     assert.equal(a.warmup,undefined);
     assert.ok(!JSON.stringify(a).includes(secret));
@@ -125,6 +131,7 @@ async function main(signed){
     assert.ok(!snap.players[0].tkh&&!snap.acct);
     assert.equal(snap.world.crates.length,16);
     assert.equal(snap.world.pads.length,12);
+    assert.equal(snap.world.springs.length,4);
     // Move the shared clock to the last bell without waiting four minutes.
     const clock=Date.now;
     let jump=0;

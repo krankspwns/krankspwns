@@ -846,13 +846,16 @@ test('healing areas distinguish entry from recovery and stop at full health',asy
     const {healingAreas}=await import('/vault/healing.js');
     const scene=new T.Scene(),camera=new T.PerspectiveCamera();
     const update=healingAreas(scene,false);
-    const q={...vaultMap.springs[0],y:0,hp:60,healing:0};
+    const q={...vaultMap.springs[0],id:'one',y:0,hp:60,healing:0};
+    const pad={owner:null,until:0};
     const field={...q,x:0,z:0,healing:1200};
     const mesh=name=>scene.getObjectByName(name);
     let now=900;
     function frame(players,gentle=false){
-      update({players},now+=100,camera,gentle);
+      update({players,world:{springs:[pad]}},now+=100,camera,gentle);
       return {
+        bubbles:mesh('Spring barriers').count,
+        scale:[0,5,10].map(i=>mesh('Spring barriers').instanceMatrix.array[i]),
         markers:mesh('Winged markers').count,
         lift:mesh('Emerald petals').instanceMatrix.array[13],
         crosses:mesh('Restoration').count,
@@ -861,19 +864,31 @@ test('healing areas distinguish entry from recovery and stop at full health',asy
       };
     }
     const idle=frame([]),entry=frame([q]);
-    q.healing=1200;
+    pad.owner=q.id;q.healing=1200;
     const both=frame([q,field]),quiet=frame([q,field],true);
-    q.healing=0;
+    pad.owner=null;q.healing=0;
     const hit=frame([q,field]);
     field.hp=vaultSimulation.HP;
     const full=frame([field,{...q,out:true,healing:1200}]);
+    pad.until=now+10000;
+    const cooldown=frame([]);
+    now=pad.until-100;
+    const reopened=frame([]);
     update(null);
-    return {idle,entry,both,quiet,hit,full,hidden:!scene.children[0].visible};
+    return {idle,entry,both,quiet,hit,full,cooldown,reopened,hidden:!scene.children[0].visible};
   });
   expect(result.entry.markers).toBe(result.idle.markers-1);
   expect(result.entry.lift).toBeGreaterThan(result.idle.lift);
   expect(result.entry.crosses).toBe(0);
   expect(result.both.lift).toBeGreaterThan(result.entry.lift);
+  expect(result.entry.bubbles).toBe(0);
+  expect(result.both.bubbles).toBe(1);
+  expect(result.quiet.bubbles).toBe(1);
+  expect(result.quiet.scale[0]).toBeGreaterThan(1.85);
+  expect(new Set(result.quiet.scale).size).toBe(1);
+  expect(result.hit.bubbles).toBe(0);
+  expect(result.cooldown.markers).toBe(result.idle.markers-1);
+  expect(result.reopened.markers).toBe(result.idle.markers);
   expect(result.both.rays).toBe(1); // No curtain around the first-person camera.
   expect(result.hit.crosses).toBeGreaterThan(0);
   expect(result.both.crosses).toBe(2*result.hit.crosses);

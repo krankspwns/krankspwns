@@ -322,6 +322,8 @@ function hud(){
   const garden=vaultMap.gardenAt(p),trick=garden<0?-1:vaultMap.kind(current.tricks,garden);
   // Only what changes the next few seconds. Everything else lives in the rules.
   const field=vaultSimulation.fieldFor(current,p,at);
+  const nearbySpring=vaultMap.springs.findIndex(s=>vaultMap.distance(s,p)<3.5);
+  const pad=w?.springs?.[nearbySpring];
   setText('hint',wait>0?(matchMedia('(hover:hover) and (pointer:fine)').matches&&!locked()?'Click to aim with the mouse · ':locked()?'Left click punches · Right click uses items · ':'Drag to look around · ')+wait:
     p.pour?'Banking…':
     p.stun>at?'':
@@ -332,7 +334,10 @@ function hud(){
     nearGate&&!(p.warp>at-3000)?'Slide into the violet ring':
     g?.mode==='wind'&&g.target===p.id&&g.zones?.some(v=>vaultMap.distance(v,p)<v.r+.6)?vaultSimulation.casts[g.skill]?.cue||'Dodge!':
     g?.mode==='rest'&&vaultMap.distance(g,p)<4?'Smash it now!':
+    pad?.owner===p.id?'Spring · +30 HP/s':
+    pad?.owner!=null?'Spring occupied':
     field?'Healing field · '+Math.ceil((field.until-at)/1000)+'s':
+    pad?.until>at?'Spring recharging · '+Math.ceil((pad.until-at)/1000)+'s':
     vaultMap.onSpring(p)&&p.hp<100?(p.healing?'Healing · +30 HP/s':'Stay out of combat to heal'):
     p.hp<=30?p.item==='medkit'?'Low health! Tap Deploy':'Low health! Find a green + on the radar':
     w?.wanted===p.id?'60 gold bounty on you!':

@@ -70,7 +70,9 @@ async function start(){
     if(still&&healAt){runner.position.set(spring.x,0,spring.z);runner.rotation.y=-3.82}
     const {x,z}=runner.position;
     runner.position.y=springLift(runner.position);
-    updateHealing({players:[{x,y:0,z,hp,healing:healAt&&elapsed>=0&&hp<100?now-elapsed:0}]},now,camera,still);
+    const healing=healAt&&elapsed>=0&&hp<100?now-elapsed:0;
+    const pad={owner:healing?'fox':null,until:hp===100?now-elapsed+64000/30+vaultSimulation.SPRING_COOLDOWN:0};
+    updateHealing({world:{springs:[pad]},players:[{id:'fox',x,y:0,z,hp,healing}]},now,camera,still);
     if(!fox)return;
     walk.weight=healAt&&d>0&&!still?1:0;
     idle.weight=1-walk.weight;jump.weight=0;
@@ -85,7 +87,7 @@ async function start(){
   trigger.onclick=()=>{
     if(shot===14){
       healAt=performance.now();
-      setTimeout(()=>{dirty=true},2500);
+      if(still)for(let i=0;i<=10;i++)setTimeout(()=>{dirty=true},2150+i*1000);
     }else if(shot===11){
       if(launchAt&&performance.now()-launchAt<1160&&!still)return;
       if(launchAt)direction*=-1;
@@ -114,7 +116,7 @@ async function start(){
     else if(shot===10){target.set(16.5,.45,6.3);offset.set(-6.3,3.1,-2.2)}
     else if(shot===11){target.set(21,2.71,9);offset.set(4.19,1.45,-5.55)}
     else if(shot===12){target.set(0,-4,28);offset.set(5,6,24)}
-    else if(shot===14){target.set(spring.x,1.03,spring.z);offset.set(3.1,2.37,-3.98)}
+    else if(shot===14){target.set(spring.x,1.48,spring.z);offset.set(3.75,2.66,-4.82)}
     else if(shot===13){target.set(34,2.5,42.8);offset.set(-2.8,1.2,-7.5)}
     else if(shot===9){target.set(0,4,-23);offset.set(14,3.7,12)}
     else if(shot===7){target.set(0,0,0);offset.set(0,15.5,24)}

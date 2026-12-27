@@ -1,7 +1,7 @@
 // The browser replays its unconfirmed controls through exactly the same
 // fixed steps as the server. Only the API can commit a room or its scores.
 const vaultSimulation=(()=>{
-const {terrace,onShrine,onSpring,ferry,passages,drops,springs,arenaRadius,gardenRadius,LENGTH,WAKE,axes,routes,gardens,jackpot,velocity,direction,origin,islands,shrines,point,distance,floor,trap,
+const {terrace,onShrine,onSpring,springRadius,springBubble,ferry,passages,drops,springs,arenaRadius,gardenRadius,LENGTH,WAKE,axes,routes,gardens,jackpot,velocity,direction,origin,islands,shrines,point,distance,floor,trap,
   crates,kind,wind,gardenAt,nodes,toward,inside,contain,tile,ring,HOLE}=typeof module==='undefined'?vaultMap:require('./map');
 const STEP=20,POUR=1500;
 // Health, how long a knockout lasts, and the safe moment after getting up.
@@ -101,7 +101,13 @@ function think(r,p,now){
     const wounded=r.players.find(q=>rival(r,p,q)&&!down(q,now)&&q.hp<=35&&distance(q,p)<7);
     if(wounded)return wounded;
   }
-  if(p.hp<22&&!(p.hit>now-1500))return springs.reduce((a,b)=>distance(a,p)<distance(b,p)?a:b);
+  if(p.hp<22&&!(p.hit>now-1500)){
+    const available=springs.filter((_,i)=>{
+      const pad=r.world?.springs?.[i];
+      return !pad||pad.until<=now&&(pad.owner==null||pad.owner===p.id);
+    });
+    if(available.length)return available.reduce((a,b)=>distance(a,p)<distance(b,p)?a:b);
+  }
   if(r.world?.drop&&index%2===0)return drops[r.world.drop.i];
   const mark=!r.easy&&r.players.filter(q=>rival(r,p,q)&&!down(q,now)&&haul(q)>=40&&distance(p,q)<7).sort((a,b)=>haul(b)-haul(a))[0];
   if(mark&&chance(index+Math.floor(now/3000))>.35)return {x:mark.x,z:mark.z};
@@ -117,6 +123,7 @@ function think(r,p,now){
   return best;
 }
 function bot(r,p,now) {
+  if(r.world?.springs?.some(s=>s.owner===p.id))return {x:0,z:0};
   const index=r.players.indexOf(p),left=r.end-now,g=closestGuard(r.world,p);
   if(!p.goal||now>=(p.think||0)){
     const {x,z}=think(r,p,now);
@@ -576,6 +583,59 @@ function wallRun(p,v,now){
   p.wallSide=Math.sign(tangent);p.wallTick=now;
   p.dx=-z*p.wallSide*8+x*.9;p.dz=x*p.wallSide*8+z*.9;p.vy=.18;
 }
+const SPRING_COOLDOWN=10000;
+const canRestore=(p,now)=>p.hp>0&&p.hp<HP&&p.y<=.05&&!(p.stun>now)&&
+  now-Math.max(p.hit||0,p.swing||0,p.used||0,p.tackled||0)>=1500;
+function recover(r,p,now,dt,restoring){
+  const field=p.hp>0&&p.hp<HP&&fieldFor(r,p,now);
+  if((restoring||field)&&!p.healing)p.healing=now;
+  if(!restoring&&!field&&p.healing)p.healing=0;
+  if(p.hp>0&&p.hp<HP){
+    const rate=restoring?30:field?FIELD.rate:now-(p.hit||0)>REST?14:0;
+    p.hp=Math.min(HP,p.hp+rate*dt);
+  }
+}
+// Resolve after all moves so a later seat cannot walk into a sealed spring.
+// Retain the occupant, then use distance and stable ID for same-tick arrivals.
+function resolveSprings(r,now,dt){
+  const pads=r.world.springs;
+  for(let i=0;i<springs.length;i++){
+    const s=springs[i],pad=pads[i];
+    if(pad.until>now)continue;
+    let owner=null,best=springRadius;
+    for(const p of r.players){
+      if(!live(p)||!canRestore(p,now))continue;
+      const d=distance(p,s);
+      if(d>springRadius)continue;
+      if(p.id===pad.owner){owner=p;break}
+      if(!owner||d<best||d===best&&p.id<owner.id){owner=p;best=d}
+    }
+    pad.owner=owner?.id??null;
+    if(!owner)continue;
+    for(const p of r.players){
+      if(!live(p)||p===owner)continue;
+      const height=Math.max(0,p.y-springBubble.center);
+      if(height>=springBubble.radius)continue;
+      const d=distance(p,s),edge=Math.sqrt(springBubble.radius**2-height**2)+.38;
+      if(d>=edge)continue;
+      const x=d?(p.x-s.x)/d:1,z=d?(p.z-s.z)/d:0;
+      p.x=s.x+edge*x;p.z=s.z+edge*z;
+      // Cancel inward motion but keep tangential movement along the shell.
+      const speed=(p.dx||0)*x+(p.dz||0)*z;
+      const push=Math.max(0,(d<springRadius?5:0)-speed);
+      p.dx=(p.dx||0)+push*x;p.dz=(p.dz||0)+push*z;
+    }
+  }
+  for(const p of r.players){
+    if(!live(p))continue;
+    const pad=pads.find(s=>s.owner===p.id);
+    recover(r,p,now,dt,!!pad);
+    if(pad&&p.hp>=HP){
+      pad.owner=null;pad.until=now+SPRING_COOLDOWN;
+      p.healing=0;
+    }
+  }
+}
 function step(r,inputs,now,dt){
   const left=r.end-now,w=r.world;
   guardian(r,now,dt);
@@ -608,16 +668,8 @@ function step(r,inputs,now,dt){
       p.seq=u.seq;press(u.op);
     }
     if(p.hp===0&&!down(p,now)){p.hp=HP;p.up=now}
-    // Spring recovery replaces passive regen. Fighting interrupts it immediately.
-    const quiet=now-Math.max(p.hit||0,p.swing||0,p.used||0,p.tackled||0);
-    const restoring=p.hp>0&&p.hp<HP&&quiet>=1500&&!(p.stun>now)&&onSpring(p);
-    const field=p.hp>0&&p.hp<HP&&fieldFor(r,p,now);
-    if((restoring||field)&&!p.healing)p.healing=now;
-    if(!restoring&&!field&&p.healing)p.healing=0;
-    if(p.hp>0&&p.hp<HP){
-      const rate=restoring?30:field?FIELD.rate:now-(p.hit||0)>REST?14:0;
-      p.hp=Math.min(HP,p.hp+rate*dt);
-    }
+    // Older rooms retain shared recovery and their original tick order.
+    if(!w?.springs)recover(r,p,now,dt,canRestore(p,now)&&onSpring(p));
     if(p.blow&&now>=p.blow&&!(p.stun>now))connect(r,p,now);
     if(p.hook){
       const d=distance(p,p.hook);
@@ -728,6 +780,7 @@ function step(r,inputs,now,dt){
     }
   }
   r.loot=r.loot.filter(g=>g.crown?!g.wait:!g.loose||(!g.wait&&g.until>now));
+  if(w?.springs)resolveSprings(r,now,dt);
   if(w)objectives(r,now);
   for(const g of r.loot)if(g.wait<=now)delete g.wait;
   // Chests burst open for the first runner to reach them.
@@ -776,6 +829,6 @@ function createPrediction(){
     return copy.phase==='run'?copy:room;
   };
 }
-return {casts,rotations,SHIELD_MS,GUARD_LIVES,GUARD_HP,closestGuard,KO_GOLD,SPEAR_RADIUS,nearbyGear,levelAt,patient,FIELD,fieldFor,advance,createPrediction,cool,WEAPONS,GADGETS,AMMO,SLIDE,haul,down,STEP,POUR,HP,DOWN,ITEMS,LENGTH};
+return {SPRING_COOLDOWN,casts,rotations,SHIELD_MS,GUARD_LIVES,GUARD_HP,closestGuard,KO_GOLD,SPEAR_RADIUS,nearbyGear,levelAt,patient,FIELD,fieldFor,advance,createPrediction,cool,WEAPONS,GADGETS,AMMO,SLIDE,haul,down,STEP,POUR,HP,DOWN,ITEMS,LENGTH};
 })();
 if(typeof module!=='undefined')module.exports=vaultSimulation;
