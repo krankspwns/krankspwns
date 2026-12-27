@@ -1,5 +1,4 @@
 {
-  "functions": {"api/vault-sample.js":{"regions":["sin1"],"maxDuration":30}},
   "buildCommand": "npm run build",
   "outputDirectory": "public",
   "redirects": [
