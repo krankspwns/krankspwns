@@ -18,7 +18,7 @@ Stride and landing compression respond to velocity and height. The contact histo
 
 ## Phase 5 landscape HUD
 
-[In-game preview](skybound-hud.jpg). The compass shows heading and target separately. The belt keeps the equipped item and reserve together. Score changes use confirmed individual or team totals and the feed shows up to two recent eliminations.
+[In-game preview](skybound-hud.jpg) · [Side menu](skybound-menu.jpg). Hold Peek (Q) to look behind without changing course. The menu contains the camera toggle, settings, instructions and the exit confirmation. Multiplayer continues while the menu is open. The compass shows heading and target separately. The belt keeps the equipped item and reserve together. Score changes use confirmed individual or team totals and the feed shows up to two recent eliminations.
 
 ## Earlier prototypes
 

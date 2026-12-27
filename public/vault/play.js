@@ -162,6 +162,8 @@ function render(){
   const p=own(),phase=room?.phase,run=phase==='run',host=room?.hostId===p?.id;
   const account=window.Platform?.account(),people=room?.players.filter(q=>!q.departed)||[];
   preview={id:'preview'+(account?.eq?.av||'fox')+(account?.eq?.acc||''),av:account?.eq?.av||'fox',acc:account?.eq?.acc,name:''};
+  if(run!==$('app').classList.contains('run')&&$('drawer').open)$('drawer').close();
+  $('cameraMode').hidden=$('liveNotice').hidden=!run||p.out;
   $('back').hidden=!!room;$('leave').hidden=!room;$('voice').hidden=!room;
   if(!run&&locked())document.exitPointerLock();
   $('app').classList.toggle('run',run);$('panel').hidden=run;$('controls').hidden=!run||p.out;
@@ -292,9 +294,6 @@ function hud(){
   const home=Math.hypot(p.x,p.z)<2,air=p.y>vaultSimulation.levelAt(p)+.05;
   const rescue=!vaultSimulation.down(p,at)&&vaultSimulation.patient(current,p,at)&&!(p.aided>at-5000);
   const counter=p.counter>at,upper=!p.item&&air&&p.vy>1;
-  label('block','block',p.block>at-360?'Guard':'Block');
-  $('block').disabled=p.guarded>at-1350||!!p.crown;
-  $('block').classList.toggle('guarding',p.block>at-360);
   const drop=w?.drop,nearDrop=drop&&vaultMap.distance(p,vaultMap.drops[drop.i])<2.1;
   const nearGate=vaultMap.passages.some(a=>vaultMap.distance(p,a)<3.4);
   const shrine=vaultMap.shrines.findIndex(s=>vaultMap.distance(s,p)<1.44&&p.y>=.85);
@@ -372,7 +371,7 @@ function move(x,z){
   $('stick').firstChild.style.transform='translate('+axisX*62+'%,'+axisZ*62+'%)';
 }
 let steering;
-function reset(){drag=null;held=0;aims.clear();view.back=false;steering=undefined;stick.style.translate='';keys.clear();move(0,0)}
+function reset(){drag=null;held=0;aims.clear();peek(false);steering=undefined;stick.style.translate='';keys.clear();move(0,0)}
 // Keep camera, stick and action touches independent, even across control boundaries.
 const look=$('look'),stick=$('stick'),aims=new Map();
 const locked=()=>document.pointerLockElement===look;
@@ -464,21 +463,25 @@ function release(){if(!held)return;const heavy=Date.now()-held>=470;held=0;use(h
 $('punch').onpointerdown=e=>{if(e.button===0){e.preventDefault();$('punch').setPointerCapture(e.pointerId);pull()}};
 $('punch').onpointerup=$('punch').onpointercancel=release;
 $('punch').onclick=e=>{if(e.detail===0&&!held)use('punch')};
-$('behind').innerHTML=icon('back');
-$('behind').onpointerdown=e=>{e.preventDefault();$('behind').setPointerCapture(e.pointerId);view.back=true};
-$('behind').onpointerup=$('behind').onpointercancel=$('behind').onlostpointercapture=()=>view.back=false;
+function peek(on){
+  view.back=on;
+  $('behind').classList.toggle('ready',on);
+  $('behind').lastChild.textContent=on?'Rear':'Peek';
+}
+$('behind').onpointerdown=e=>{e.preventDefault();$('behind').setPointerCapture(e.pointerId);peek(true)};
+$('behind').onpointerup=$('behind').onpointercancel=$('behind').onlostpointercapture=()=>peek(false);
 $('behind').oncontextmenu=e=>e.preventDefault();
-for(const id of ['punch','jump','grab','slide','block','swap','replace'])aimable($(id));
-for(const op of ['jump','grab','slide','block','swap','replace']){
+for(const id of ['punch','jump','grab','slide','swap','replace'])aimable($(id));
+for(const op of ['jump','grab','slide','swap','replace']){
   // A secondary touch often never generates a click while the stick is held.
   $(op).onpointerdown=e=>{if(e.button===0){e.preventDefault();use(op)}};
   $(op).onclick=e=>{if(e.detail===0)use(op)}; // keyboard and assistive activation
 }
 function keyboard(e){
   if(room?.phase!=='run'||innerHeight>=innerWidth||document.querySelector('dialog[open]'))return;
-  const key=e.key.toLowerCase(),op={' ':'jump',e:'grab',x:'swap',r:'replace',b:'block',shift:'slide',c:'slide'}[key];
+  const key=e.key.toLowerCase(),op={' ':'jump',e:'grab',x:'swap',r:'replace',shift:'slide',c:'slide'}[key];
   if(key==='f'){e.preventDefault();if(!e.repeat)e.type==='keydown'?pull():release();return}
-  if(key==='q'){view.back=e.type==='keydown';return}
+  if(key==='q'){peek(e.type==='keydown');return}
   if(key==='v'&&e.type==='keydown'&&!e.repeat&&!own().out){$('cameraMode').click();return}
   if(op){e.preventDefault();if(e.type==='keydown'&&!e.repeat)use(op);return}
   if(!['a','s','d','w','arrowleft','arrowright','arrowup','arrowdown'].includes(key))return;
@@ -498,9 +501,19 @@ addEventListener('keydown',keyboard);addEventListener('keyup',keyboard);addEvent
   document.addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey)block(e)},firm);
   document.addEventListener('touchmove',e=>{if(e.touches.length>1)block(e)},firm);
   for(const type of ['selectstart','dragstart','contextmenu'])document.addEventListener(type,e=>{if(!typing(e))block(e)},firm);
-  for(const id of ['look','stick','moves','inventory','views'])if($(id))$(id).addEventListener('touchstart',e=>{if(id!=='views'||e.target.closest('#behind'))block(e)},firm);
+  for(const id of ['look','stick','moves','inventory'])if($(id))$(id).addEventListener('touchstart',e=>{block(e)},firm);
 }
 addEventListener('resize',()=>{if(innerHeight>=innerWidth)reset()});
+const drawer=$('drawer');
+$('menu').onclick=()=>{
+  reset();
+  if(locked())document.exitPointerLock();
+  drawer.showModal();
+};
+// Close before opening a second dialog so focus returns to the game menu.
+drawer.addEventListener('click',e=>{
+  if(e.target.closest('button')||e.target===drawer&&e.clientX<drawer.getBoundingClientRect().left)drawer.close();
+},true);
 $('help').onclick=()=>{reset();$('rules').showModal()};
 $('leave').onclick=()=>ask('Leave Vault Rush?',room?.phase==='run'?'Your seat and any gold in your sack will be lost.':'You can come back with the room code.','Leave',()=>action('leave'));
 const store=()=>{try{localStorage.setItem('vr-options',JSON.stringify(options))}catch{}};
