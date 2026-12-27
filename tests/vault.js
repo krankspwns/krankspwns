@@ -366,6 +366,15 @@ for(const kind of ['hammer','smash','spear','bomb']){
   }
   assert.equal(c.hp,50,kind);
 }
+// During a staggered release, the previous web build still opens on contact.
+{
+  const game=room(1),c=game.chests[0];
+  for(const box of game.chests){delete box.hp;delete box.tier}
+  Object.assign(game.players[0],{x:c.x,z:c.z});
+  advance(game,{},game.tick+100);
+  assert.ok(c.wait);assert.equal(c.hp,undefined);
+  assert.equal(game.loot.filter(g=>g.loose).length,5);
+}
 // Walking through is harmless. Simultaneous finishers share one payout.
 {
   const game=room(2,true),[one,two]=game.players,c=game.chests[0];
