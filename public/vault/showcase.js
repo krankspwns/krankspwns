@@ -1,6 +1,7 @@
 // A local, deterministic preview. No rooms, live tickets or server calls.
 import * as T from '/vendor/three-0.170.0.module.min.js';
 import {duelFrame,duelRig,combatFX,skills} from './duel.js';
+import {goldenMoves} from './golden-skills.js';
 import {armorBreak,armorFrame} from './armor-break.js';
 import {duelSound} from './duel-audio.js';
 import {props} from './props.js';
@@ -50,6 +51,7 @@ nav.hidden=false;
 let angle=0,spin=false,drag,action='',at=0,lives=3,last=0;
 const gentle=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const rigs=models.map(duelRig),fx=combatFX(scene,models,gentle),sound=duelSound();
+const golden=goldenMoves(scene,models,make,gentle);
 const breaks=models.map(o=>armorBreak(scene,o,make,gentle));
 const audio=document.querySelector('#audio'),slow=document.querySelector('#speed');
 let speed=1,enabled=true,elapsed=0,stamp=0,phase='';
@@ -141,13 +143,15 @@ function draw(now){
  }
  const shake=gentle?0:(armor?.impact||frame?.flash||0)*.099;
  camera.position.x=shake*Math.sin(now*.145);
- camera.position.y=6+shake*Math.cos(now*.113);
+ const lift=action==='judgment'?1.98:action==='barrage'?1.01:0;
+ camera.position.y=6+shake*Math.cos(now*.113)+lift*(frame?.face||0);
  const wide=armor?armor.charge*(1-T.MathUtils.smoothstep(armor.t,.9,armor.final?2.32:1.43)):0;
  labels.style.opacity=frame?1-frame.face:1-wide;
- camera.zoom=frame?1-(frame.beam?.035:action==='meteor'?.26:.17)*frame.face:1-.12*wide;
+ camera.zoom=frame?1-(frame.beam?.035:action==='judgment'?.36:action==='barrage'?.22:frame.skill.golden?.045:action==='meteor'?.26:.17)*frame.face:1-.12*wide;
  camera.updateProjectionMatrix();
 
  if(action==='hit'&&age>500){action='';hint()}
+ golden.reset();
  models.forEach((o,i)=>{
   const g=guards[i];
   g.angle=angle+(i?-.23:.23);g.at=at;g.until=at;
@@ -157,7 +161,7 @@ function draw(now){
   g.hp=action==='hit'||armor?.t<0?78:200;
   g.hit=action==='hit'?at:0;g.skill=action;
   const caster=frame&&skill.caster===i;
-  if(frame&&!caster&&frame.hit>=0)g.hit=now-frame.hit*1000;
+  if(frame&&!caster&&frame.hit>=0)g.hit=now-frame.hit*1000-(frame.skill.golden?116:0);
   o.position.x=g.x;
   o.update(g,now,now/1000,dt,'viewer',gentle);
   if(frame){
@@ -169,7 +173,8 @@ function draw(now){
   rigs[i](frame,caster,gentle);
   breaks[i](armor);
  });
- fx(frame);
+ golden.draw(frame);
+ fx(frame?.skill.golden?null:frame);
  renderer.render(scene,camera);
 }
 requestAnimationFrame(draw);

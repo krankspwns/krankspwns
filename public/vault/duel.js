@@ -1,7 +1,9 @@
 // Time in seconds from release. The same clock drives the rig, light, FX and hit reaction.
 import * as T from '/vendor/three-0.170.0.module.min.js';
 import {riftEffect} from './rift.js';
+import {goldenSkills,salvoGap} from './golden-skills.js';
 export const skills = {
+  ...Object.fromEntries(Object.entries(goldenSkills).map(([key,value])=>[key,{...value,caster:0,golden:true}])),
   slam: {title:'Slam',caster:0,wind:.95,hit:.09,end:1.82,color:0xff6820,core:0xffffb1},
   meteor: {title:'Meteor',caster:0,wind:1.5,hit:.04,end:1.93,color:0xff381c,core:0xffdf61},
   rift: {title:'Rift',caster:1,wind:1.25,hit:.37,end:2.35,color:0xad34ff,core:0x54ffff},
@@ -14,14 +16,17 @@ const smooth=(x,a,b)=>T.MathUtils.smoothstep(x,a,b);
 export function duelFrame(name,age) {
   const skill=skills[name];
   const t=age-skill.wind, beam=name==='beam';
-  const hit=t-skill.hit;
+  const elapsed=t-skill.hit;
+  const shot=name==='barrage'?Math.max(0,Math.min(5,Math.floor(elapsed/salvoGap))):0;
+  const hit=elapsed-shot*salvoGap;
   const charge=smooth(age,.12,skill.wind-.18);
   const release=beam?smooth(t,-.08,.06):smooth(t,-.24,0);
   const hold=1-smooth(t,beam?1.06:.38,skill.end-.22);
   const recoil=smooth(hit,0,.11)*(1-smooth(hit,beam?.98:.21,skill.end-skill.hit-.18));
   const sweep=smooth(t,-.04,1.08);
-  const phase=t<-.24?'Charging':t<0?'Release':hit<0?'Strike':t<(beam||name==='rift'?1.05:.55)?'Impact':'Recovery';
-  return {name,skill,beam,t,hit,charge,release,hold,recoil,sweep,phase,
+  const phase=t<-.24?'Charging':t<0?'Release':hit<0?'Strike':skill.golden?
+    hit<.51?'Impact':'Recovery':t<(beam||name==='rift'?1.05:.55)?'Impact':'Recovery';
+  return {name,skill,beam,t,hit,shot,charge,release,hold,recoil,sweep,phase,
     face:smooth(age,0,.38)*(1-smooth(t,skill.end-.58,skill.end)),
     flash:hit<0?0:1-smooth(hit,0,.24),
     power:charge*(1-smooth(t,beam?.94:0,beam?1.15:.29))};
@@ -47,7 +52,19 @@ export function duelRig(model) {
     }
     if(!f){groundShadow();return;}
     const {name,beam,t,charge,hold,release,recoil}=f;
+    if(f.skill.golden&&attacking)return;
     if(!attacking){
+      if(f.skill.golden){
+        const barrage=name==='barrage',heavy=name==='judgment'||name==='rush';
+        const bump=Math.sin(Math.PI*T.MathUtils.clamp(f.hit/salvoGap,0,1));
+        const reaction=barrage?(.13*f.shot+.32*bump)*(1-smooth(f.hit,.14,.79)):recoil;
+        model.position.x+=reaction*(gentle?.24:heavy?1.56:.89);
+        if(!gentle&&!barrage)model.position.y+=Math.sin(Math.PI*T.MathUtils.clamp(f.hit/.59,0,1))*(heavy?1.62:.66);
+        spine.rotation.x-=reaction*.46;
+        head.rotation.x-=reaction*.19;
+        for(const {s,upper} of arms)upper.rotation.z+=s*reaction*.68;
+        groundShadow();return;
+      }
       if(name==='rift'){
         const lift=smooth(f.hit,0,.17)*(1-smooth(f.hit,.36,.64));
         model.position.y+=lift*(gentle?.36:1.57);

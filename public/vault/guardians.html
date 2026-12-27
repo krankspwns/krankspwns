@@ -21,17 +21,24 @@ canvas:active{cursor:grabbing}
 p{position:absolute;top:0;width:100%;display:flex;justify-content:space-around;margin:0;pointer-events:none;font:normal clamp(18px,3vw,33px) Lilita;text-shadow:0 2px 4px #100820}
 b{color:#ffc556;font-weight:normal}b+b{color:#c798ff}
 button{background:linear-gradient(#443e67,#292442);border:1px solid #786c9a;padding:10px clamp(10px,2vw,21px);font:inherit;border-radius:14px;color:white;box-shadow:0 3px 0 #100b26;cursor:pointer;touch-action:manipulation}
-button[value="titan"]{background:linear-gradient(#ffe595,#edac45);color:#341b0b;border-color:#ffefb0}
+nav .gold button{background:linear-gradient(#ffe595,#edac45);color:#341b0b;border-color:#ffefb0}
 button[value="beam"]{background:linear-gradient(#a474ff,#5828ad);border-color:#d4aaff}
 button[aria-pressed=true]{border-color:#ffe595;color:#ffe595}
 .actions{display:flex;gap:6px;justify-content:center;align-items:center;flex-wrap:wrap}
 .actions button{font-size:12px;padding:7px 10px}
-button:is([value="titan"],[value="beam"]){font:normal 17px Lilita;letter-spacing:.02em;padding:9px 16px}
+nav .gold button,button[value="beam"]{font:normal 17px Lilita;letter-spacing:.02em;padding:9px 16px}
 @media(orientation:landscape) and (max-width:960px){nav button{padding:9px 8px;font-size:12px}header a{font-size:12px}}
 @media(max-height:360px){header{padding:0}h1{font-size:16px}output{margin:2px auto 4px}header a{padding:4px}}
 button:active{transform:translateY(2px)}
 output{display:block;font-size:12px;color:#cfc8eb;margin:6px auto 10px;letter-spacing:.03em}
 @media(orientation:portrait){main{height:auto;min-height:100svh;align-content:center;grid-template-rows:auto auto auto;gap:4vh}section{height:65vw}nav{max-width:350px;margin:auto}header{font-size:12px;justify-content:center}.actions{order:3;width:100%}}
+nav>div{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap}
+nav{flex-direction:column}
+nav button,nav .gold button,nav button[value=beam]{padding:8px 12px}
+nav .gold button:last-child{background:linear-gradient(#ffbc57,#e96520);color:#310f09}
+@media(max-width:760px){nav button,nav .gold button,nav button[value=beam]{font-size:13px;padding:7px 8px}}
+@media(orientation:portrait){main{gap:2vh}nav .gold button{font-size:15px}nav{max-width:100%}}
+@media(orientation:landscape) and (max-height:360px){nav button,nav .gold button,nav button[value=beam]{padding:5px 6px;font-size:12px}}
 </style>
 <script src="/vault/map.js"></script><script src="/vault/simulation.js"></script>
 <script type="module" src="./showcase.js"></script>
@@ -41,5 +48,6 @@ output{display:block;font-size:12px;color:#cfc8eb;margin:6px auto 10px;letter-sp
 <section><canvas aria-label="Drag or use arrow keys to turn the Guardians" tabindex="0"></canvas>
 <p><b>Golden</b><b>Obsidian</b></p></section>
 <footer><output>Loading both Guardians…</output>
-<nav hidden><button value="titan">Titan Smash</button><button value="beam">Void Beam</button><button value="turn">Rotate</button><button value="slam">Slam</button><button value="meteor">Meteor</button><button value="rift">Rift</button><button value="hit">Hit</button><button value="break">Break armor</button></nav></footer>
+<nav hidden><div class="gold"><button value="titan">Titan Smash</button><button value="rocket">Rocket Fist</button><button value="barrage">Solar Barrage</button><button value="rush">Bull Rush</button><button value="judgment">Divine Judgment</button></div>
+<div><button value="beam">Void Beam</button><button value="turn">Rotate</button><button value="slam">Slam</button><button value="meteor">Meteor</button><button value="rift">Rift</button><button value="hit">Hit</button><button value="break">Break armor</button></div></nav></footer>
 </main></body></html>

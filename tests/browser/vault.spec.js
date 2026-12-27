@@ -623,7 +623,7 @@ test('both Guardian rigs track server attacks, armor loss, death and respawn',as
   }
 });
 
-test('Guardian preview plays all five duels, slow motion and armor loss without a room',async({page})=>{
+test('Guardian preview plays all nine duels, slow motion and armor loss without a room',async({page})=>{
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   page.on('console',m=>{if(m.type()==='error'&&/shader|webgl/i.test(m.text()))errors.push(m.text())});
@@ -641,6 +641,24 @@ test('Guardian preview plays all five duels, slow motion and armor loss without 
   const step=ms=>page.evaluate(n=>window.step(n),ms);
   const press=name=>page.getByRole('button',{name,exact:true}).evaluate(button=>button.click());
   await step(16);
+  for(const [name,wind,flight] of [
+    ['Rocket Fist',1030,340],['Solar Barrage',1200,680],
+    ['Bull Rush',1060,400],['Divine Judgment',1680,460]
+  ]){
+    await press(name);
+    await step(wind-320);
+    await expect(label).toHaveText(name+' · Charging');
+    await step(355);
+    await expect(label).toHaveText(name+' · Strike');
+    await step(flight+75);
+    await expect(label).toHaveText(name+' · Impact');
+    if(name==='Solar Barrage'){
+      await step(825);
+      await expect(label).toHaveText(name+' · Impact');
+    }
+    await step(3300);
+    await expect(label).toContainText('3 lives');
+  }
   await press('Titan Smash');
   await step(980);
   await expect(label).toHaveText('Titan Smash · Charging');
@@ -695,6 +713,17 @@ test('Guardian preview plays all five duels, slow motion and armor loss without 
   await step(3800);
   await expect(label).toContainText('1 life');
   await press('Slow motion');
+  // The launchers still work without either shoulder plate. Interrupt the
+  // retracting fist to check the next animation gets a clean rig.
+  await press('Sound off');
+  await press('Solar Barrage');
+  await step(1235);
+  await step(730);
+  await expect(label).toHaveText('Solar Barrage · Impact');
+  await press('Rocket Fist');
+  await step(1065);
+  await step(365);
+  await expect(label).toHaveText('Rocket Fist · Impact');
   await press('Break armor');
   await step(620);
   await expect(label).toHaveText('Core overload');

@@ -1,10 +1,11 @@
 // Short, synthesized one-shots. Trigger each cue from the displayed frame so
 // slow motion and delayed frames cannot leave a scheduled impact behind.
+import {salvoGap} from './golden-skills.js';
 export function duelSound(){
-  let ctx,bus,noise,stage=0;
+  let ctx,bus,noise,stage=0,launched=-1,landed=-1;
   function stop(){
     if(bus){bus.disconnect();bus=null}
-    stage=0;
+    stage=0;launched=landed=-1;
   }
   function arm(){
     stop();
@@ -35,8 +36,22 @@ export function duelSound(){
     output.connect(level);level.connect(bus);
     source.start();source.stop(now+duration);
   }
-  function play({name,beam,t,hit,skill},speed){
+  function play({name,beam,t,hit,skill,shot},speed){
     if(!bus)return;
+    if(name==='barrage'&&t>=0){
+      const index=Math.min(5,Math.floor(t/salvoGap));
+      if(launched!==index){
+        sweep('noise',3300,270,.27,.25);
+        sweep('triangle',640,143,.18,.095);
+        launched=index;
+      }
+      if(hit>=0&&landed!==shot){
+        sweep('sine',160,39,.31,.41);
+        sweep('noise',2800,190,.22,.32);
+        landed=shot;
+      }
+      return;
+    }
     if(!stage&&t<0){
       const d=skill.wind/speed;
       sweep('noise',180,3500,d,.25,d*.88);
@@ -50,7 +65,16 @@ export function duelSound(){
       stage=1;
     }
     if(stage<2&&t>=0){
-      if(beam){
+      if(name==='rocket'){
+        sweep('noise',860,5600,.38/speed,.44);
+        sweep('sawtooth',185,48,.43/speed,.14);
+      }else if(name==='rush'){
+        sweep('triangle',61,186,.54/speed,.44,.34/speed);
+        sweep('noise',200,2410,.62/speed,.36,.31/speed);
+      }else if(name==='judgment'){
+        sweep('noise',6300,110,.58/speed,.45,.39/speed);
+        sweep('sine',610,42,.58/speed,.31,.32/speed);
+      }else if(beam){
         sweep('sawtooth',420,76,1.16/speed,.12);
         sweep('noise',4700,610,1.17/speed,.34,.24/speed);
         sweep('triangle',188,59,1.14/speed,.28,.62/speed);
@@ -79,7 +103,16 @@ export function duelSound(){
         sweep('sine',148,32,.74,.74);
         sweep('noise',5300,267,.81,.53);
       }
+      if(skill.golden){
+        sweep('sine',176,28,name==='judgment'?1.32:.63,.64);
+        if(name==='judgment')sweep('noise',3900,64,1.74,.67);
+      }
       stage=3;
+    }
+    if(name==='rocket'&&stage===3&&hit>.24){
+      sweep('noise',430,3200,.51/speed,.22);
+      sweep('triangle',90,453,.47/speed,.1);
+      stage=4;
     }
     if(name==='rift'&&stage===3&&hit>=.41){
       sweep('noise',7900,2200,.57,.27);
