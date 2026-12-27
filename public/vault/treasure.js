@@ -1,16 +1,37 @@
 import * as T from '/vendor/three-0.170.0.module.min.js';
 import {loadGLB} from '/avatars3d/glb-loader.js';
 
+// Keep the same position, index and normal buffers for every finish.
+function enamel(source,mythic){
+  const g=new T.BufferGeometry(),tone=new T.Color();
+  g.setIndex(source.index);
+  for(const [name,attr] of Object.entries(source.attributes))g.setAttribute(name,attr);
+  const colors=g.attributes.color.clone();
+  const palette=mythic?
+    [0x5414a8,0x1d093f,0x8245ff,0xdb69ff,0xffd0ff,0xb8b2ff,0x67409c,0xfdf4ff]:
+    [0xff9a08,0x7c1b08,0xd40a23,0xff4226,0xffd7a8,0xffce3a,0xb94803,0xfff6ba];
+  for(let i=0;i<colors.count;i++){
+    tone.fromBufferAttribute(colors,i);
+    const {r,g,b}=tone;
+    const k=b>r&&b>g?(r>.28?4:g>.34?3:b>.62?2:b>.12?0:1)
+      :g>.68?7:g>.32?5:6;
+    tone.setHex(palette[k]);
+    colors.setXYZ(i,tone.r,tone.g,tone.b);
+  }
+  return g.setAttribute('color',colors);
+}
+
 export function loadTreasure(){
   return loadGLB(T,'/models/vault/treasure.glb').then(({scene})=>{
     scene.updateMatrixWorld(true);
     const parts={};
-    for(const name of ['Brilliant','Coffer','Canopy','Seal']){
+    for(const name of ['Brilliant','Coffer','Canopy','Seal','Sunflight','Eclipse']){
       scene.getObjectByName(name).traverse(m=>{
         if(m.isMesh)parts[name]=m.geometry.applyMatrix4(m.matrixWorld);
       });
       if(!parts[name])throw Error('Missing treasure part '+name);
     }
+    parts.finishes=['Coffer','Canopy','Seal'].map(k=>[parts[k],enamel(parts[k],false),enamel(parts[k],true)]);
     // Barycentric coordinates let the shader catch light along the cut edges.
     const cut=parts.Brilliant.toNonIndexed(),edges=new Float32Array(cut.attributes.position.count*3);
     for(let i=0;i<edges.length/3;i++)edges[i*3+i%3]=1;
@@ -125,19 +146,24 @@ function celebration(model,limited){
   stars.frustumCulled=false;
   group.add(rays,ring,stars);
   const pose=new T.Object3D(),dust=glints(group,limited?42:90);
-  return (ms,quiet)=>{
+  return (ms,quiet,tier)=>{
     group.visible=!quiet&&ms>=0;
     if(!group.visible)return;
+    const lunar=tier===2;
+    ring.material.color.setHex(lunar?0x96fcff:0xffdb6b);
+    stars.material.color.setHex(lunar?0xe4baff:0xffce30);
+    stars.material.emissive.setHex(lunar?0xa832ff:0xff9700);
+    rays.material.color.setHex(lunar?0xc977ff:0xffffff);
     const wave=1-(1-Math.min(1,ms/354))**3;
     ring.visible=wave<1;
     ring.scale.setScalar(.28+2.12*wave);ring.material.opacity=1-smooth(ms,58,354);
-    rays.rotation.y=ms*.0016;
+    rays.rotation.y=ms*(lunar?-.008:.0016);
     rays.material.opacity=.69*(1-smooth(ms,238,820));
     stars.count=0;
     for(let i=0;i<count;i++){
       const f=(ms-i%3*22)/(382+59*(i%5));
       if(f<0||f>=1)continue;
-      const a=i*2.4,r=(1.04+.25*(i%4))*(1-(1-f)**2);
+      const a=i*2.4+(lunar?f*3:0),r=(1.04+.25*(i%4))*(1-(1-f)**2);
       const x=r*Math.sin(a),y=.77+f*(3.74+.32*(i%3))-3.28*f*f,z=r*Math.cos(a);
       const size=(.105+.034*(i%3))*smooth(f,0,.23)*(1+.36*smooth(f,.63,.84))*(1-smooth(f,.84,1));
       pose.position.set(x,y,z);pose.rotation.set(-.38,a+f*4,f*5+i);
@@ -164,19 +190,21 @@ function durability(root){
   const ctx=canvas.getContext('2d'),map=new T.CanvasTexture(canvas);
   map.colorSpace=T.SRGBColorSpace;
   const bar=new T.Sprite(new T.SpriteMaterial({map,depthWrite:false,toneMapped:false}));
-  bar.name='Chest health';bar.scale.set(1.55,.34,1);bar.position.y=1.82;
+  bar.name='Chest health';bar.scale.set(1.55,.34,1);bar.position.y=1.99;
   root.add(bar);
-  let last=-1;
-  return (visible,hp)=>{
+  let last=-1,lastTier=-1;
+  return (visible,hp,tier)=>{
     bar.visible=visible;
-    if(!visible||hp===last)return;
+    if(!visible||hp===last&&tier===lastTier)return;
+    lastTier=tier;
+    const fraction=hp/(100+tier*50);
     last=hp;ctx.clearRect(0,0,256,56);
     const pill=(x,y,w,h,color)=>{
       ctx.beginPath();ctx.roundRect(x,y,w,h,Math.min(w,h)/2);ctx.fillStyle=color;ctx.fill();
     };
     pill(1,1,254,54,'#ffe09a');pill(4,4,248,48,'#10142f');
     pill(14,19,128,18,'#393354');
-    pill(14,19,128*hp/100,18,hp>50?'#55edff':hp>25?'#ffbf42':'#ff546a');
+    pill(14,19,128*fraction,18,fraction>.5?'#55edff':fraction>.25?'#ffbf42':'#ff546a');
     ctx.fillStyle='#fff';ctx.textAlign='center';ctx.font='900 23px sans-serif';
     ctx.fillText(hp+' HP',195,36);map.needsUpdate=true;
   };
@@ -190,19 +218,31 @@ export function animateChest(root,ready,glow,beam,limited){
   const lid=new T.Group(),lock=new T.Group();
   model.add(lid,lock);
   lid.position.set(0,.67,-.47);
-  let celebrate,meter;
+  let celebrate,meter,ornament,finish=-1;
+  const skins=[];
   ready.then(parts=>{
     if(!parts)return;
     const material=new T.MeshStandardMaterial({vertexColors:true,metalness:.36,roughness:.28});
-    for(const [part,parent] of [[parts.Coffer,model],[parts.Canopy,lid],[parts.Seal,lock]]){
-      const mesh=new T.Mesh(part,material);
+    for(const [i,parent] of [model,lid,lock].entries()){
+      const geometry=parts.finishes[i];
+      const mesh=new T.Mesh(geometry[0],material);
+      skins.push({mesh,geometry});
       mesh.castShadow=!limited;mesh.receiveShadow=true;parent.add(mesh);
     }
+    ornament=new T.Mesh(parts.Sunflight,material);
+    ornament.visible=false;
+    lid.add(ornament);
+    skins.push({mesh:ornament,geometry:[parts.Sunflight,parts.Sunflight,parts.Eclipse]});
     root.remove(...fallback);root.add(model);
   });
-  root.pose=(age,t,quiet,near=0,hp=100,hitAge=Infinity,show=false)=>{
+  root.pose=(age,t,quiet,near=0,hp=100,hitAge=Infinity,show=false,tier=0)=>{
+    if(ornament&&tier!==finish){
+      for(const {mesh,geometry} of skins)mesh.geometry=geometry[tier];
+      finish=tier;ornament.visible=tier!==0;
+      shine.material.color.setHex(tier===2?0xb96aff:0xffb328);
+    }
     if(show&&!meter)meter=durability(root);
-    meter?.(show&&age<0,hp);
+    meter?.(show&&age<0,hp,tier);
     const hit=quiet||age>=0||hitAge<0?0:1-smooth(hitAge,0,240);
     model.rotation.z=hit?hit*.16*Math.sin(hitAge*.052):0;
     model.position.y=hit?.095*Math.sin(hitAge*.03)*hit:0;
@@ -219,10 +259,17 @@ export function animateChest(root,ready,glow,beam,limited){
     // Hold just the lid through impact, then settle back on the hinge.
     const settle=Math.max(0,ms-56);
     lid.rotation.x=quiet?-1.83*u:-2.08*u+.25*smooth(settle,0,120)+.22*Math.sin(settle*.03)*Math.exp(-settle/137);
+    if(ornament&&tier){
+      // Sun wings unfurl on contact. The eclipse crest levitates and spins the seal.
+      const pulse=quiet?0:open?Math.sin(Math.PI*smooth(age,0,420)):hit*.32;
+      ornament.scale.x=1+(tier===1?.23:.09)*pulse;
+      ornament.position.y=tier===2&&!quiet?.047+.034*Math.sin(t*3)+pulse*.18:0;
+      if(tier===2)lock.rotation.z+=pulse*Math.PI*2;
+    }
     shine.material.opacity=open?u*(quiet?.5:.8+chestKick(age)):quiet?.09:.1+.07*Math.sin(t*3)+near*.25+hit*.85;
     light.visible=open&&u>0;
     light.material.uniforms.uPower.value=u*(quiet?.26:.54);
     if(!celebrate&&ms>=0&&!quiet)celebrate=celebration(model,limited);
-    celebrate?.(ms,quiet);
+    celebrate?.(ms,quiet,tier);
   };
 }

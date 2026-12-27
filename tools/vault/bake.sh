@@ -5,7 +5,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 out="$here/../../public/models/vault"
 mkdir -p "$out" "$here/build"
 cd "$here/build"
-if [ "$#" -eq 0 ]; then set -- golden obsidian kingdom landscape treasure; fi
+if [ "$#" -eq 0 ]; then set -- golden obsidian kingdom landscape treasure arsenal; fi
 for kind do
   if [ "$kind" = landscape ]; then
     VAULT_LEVELS=$(node -p "JSON.stringify(require('../../../public/vault/map').levels)")

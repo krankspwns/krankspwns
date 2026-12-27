@@ -1,3 +1,4 @@
+import {swingTrail} from './armoury.js';
 import {chestKick} from './treasure.js';
 import {healingAreas,springLift,springRecoil} from './healing.js';
 import * as T from '/vendor/three-0.170.0.module.min.js';
@@ -229,12 +230,22 @@ export function world(canvas,layer,read,feel){
     m.visible=false;return m;
   });
   // Carried items are built when first seen and shown in the holder's hand.
-  const gearPool=equipment(make.gear,limited?10:24);
+  const bladeTrail=swingTrail(hands);
+  let gearPool=equipment(make.gear,limited?10:24),loaded=false;
+  make.armouryReady().then(parts=>{
+    if(!parts)return;
+    gearPool=equipment(make.gear,limited?10:24);
+    loaded=true;
+  });
   const handSize={hammer:.67,spear:.8,bomb:.62,medkit:.66,bubble:.7,hook:.72,rocket:.75,magnet:.8};
   function hold(parent,kind,scale=1){
-    if(parent.userData.kind===kind)return;
+    if(parent.userData.kind===kind&&parent.userData.loaded===loaded)return;
     parent.userData.kind=kind;
-    if(parent.userData.gear)gearPool.release(parent.userData.gear);
+    if(parent.userData.gear){
+      if(parent.userData.loaded===loaded)gearPool.release(parent.userData.gear);
+      else parent.userData.gear.removeFromParent();
+    }
+    parent.userData.loaded=loaded;
     const o=kind?gearPool.acquire(kind,parent===right):null;
     if(o){o.scale.setScalar(scale);parent.add(o)}
     parent.userData.gear=o;
@@ -290,11 +301,23 @@ export function world(canvas,layer,read,feel){
     p.weapon&&p.swing>=(p.used||0)&&now-p.swing<200?p.weapon:'');
   const usePose=(p,now)=>p.used?smooth(0,90,now-p.used)*(1-smooth(180,360,now-p.used)):0;
   // Impact: a flash and an expanding ring where a blow lands.
+  // One shared set of tapered spokes per hit, oriented towards the camera.
+  const cuts=[],spokes=new T.BufferGeometry();
+  for(let i=0;i<12;i++){
+    const a=i*Math.PI/6+.09*Math.sin(i*3),x=Math.cos(a),y=Math.sin(a);
+    const r=i%3===0?1.13:i%2?.87:.66;
+    cuts.push(.32*x-.048*y,.32*y+.048*x,0,.32*x+.048*y,.32*y-.048*x,0,x*r,y*r,0);
+  }
+  spokes.setAttribute('position',new T.Float32BufferAttribute(cuts,3));
   const hits=Array.from({length:6},()=>{const o=new T.Group();o.visible=false;scene.add(o);
-    const flash=make.glow(o,0xffe2a8,1,0,0,0,1),ring=mesh(new T.RingGeometry(.82,1,40),new T.MeshBasicMaterial({color:0xfff0c8,transparent:true,depthWrite:false,side:T.DoubleSide,toneMapped:false}),0,0,0,1,1,1,o);return {o,flash,ring,at:-9,size:1}});
+    const fan=mesh(spokes,new T.MeshBasicMaterial({transparent:true,depthWrite:false,toneMapped:false,
+      side:T.DoubleSide,blending:T.AdditiveBlending}),0,0,0,1,1,1,o);
+    const flash=make.glow(o,0xffe2a8,1,0,0,0,1),ring=mesh(new T.RingGeometry(.82,1,40),new T.MeshBasicMaterial({color:0xfff0c8,transparent:true,depthWrite:false,side:T.DoubleSide,toneMapped:false}),0,0,0,1,1,1,o);return {o,flash,fan,ring,at:-9,size:1}});
   let nextHit=0;
   function impact(x,y,z,time,size=1,tone=0xffe2a8,flat){
-    const h=hits[nextHit++%hits.length];h.o.position.set(x,y,z);h.at=time;h.size=size;h.flat=flat;h.flash.material.color.setHex(tone);h.ring.material.color.setHex(tone);h.o.visible=true;
+    const h=hits[nextHit++%hits.length];
+    h.fan.material.color.setHex(tone);
+    h.o.position.set(x,y,z);h.at=time;h.size=size;h.flat=flat;h.flash.material.color.setHex(tone);h.ring.material.color.setHex(tone);h.o.visible=true;
   }
   const flying=[],seenBlast=new Set();
   const furs={panda:0xf4f1ea,cat:0xf0a65b,koala:0xa7afbd,fox:0xe9803a,frog:0x6fbf4b,ninja:0x39404f,ghost:0xeef3ff,wizard:0xf0c39c,bear:0xa06a42,rabbit:0xf5e7e2,pig:0xf4a6b0,tiger:0xf09a3c,lion:0xe5a948,goldlion:0xffc34f,penguin:0x3b4658,chicken:0xfff3d8,cow:0xf3ece4,dog:0xc98d57,dragon:0x4fae7a,dino:0x71b95a,elephant:0x9aa6b8,monkey:0xa36d47,mouse:0xb9b2bd,owl:0x9a7250,robot:0xb7c4d0,unicorn:0xfaf0ff,alien:0x86dd73};
@@ -401,7 +424,12 @@ export function world(canvas,layer,read,feel){
       if(run&&p.boost>now&&p.boost!==a.boost)burst(root.position,t,halo);
       a.boost=p.boost;
       if(run&&event&&event!==a.event&&now-event<700)burst(root.position,t,p.hit===event?magenta:p.pick===event?light:halo,p.banked===event?24:p.hit===event?16:9,p.banked===event?1.7:1.2);
-      if(run&&p.hit>(a.struck||0)&&now-p.hit<300)impact(root.position.x-Math.sin(p.from||0)*-.35,p.y+1.05,root.position.z-Math.cos(p.from||0)*-.35,t,.9+(p.taken||0)/30);
+      if(run&&p.hit>(a.struck||0)&&now-p.hit<300){
+        const source=people.find(v=>v.id===p.by);
+        const weapon=source&&Math.abs(p.hit-source.swing)<180?source.weapon:null;
+        const tone=weapon==='hammer'?0xffa429:weapon==='spear'||p.taken===50?0x66edff:0xffe2a8;
+        impact(root.position.x+.35*Math.sin(p.from||0),p.y+1.05,root.position.z+.35*Math.cos(p.from||0),t,.9+(p.taken||0)/30,tone);
+      }
       a.struck=p.hit||0;a.event=event;
       const jab=run&&p.swing&&!flat?strikeCurve(now-p.swing,p.heavy===p.swing):0;
       const slide=run&&!flat?slidePose(p,now):0,use=run&&!flat?usePose(p,now):0;
@@ -616,6 +644,7 @@ export function world(canvas,layer,read,feel){
             m.material.opacity=.66*sw;
           }
         }
+        bladeTrail(right,kind,player.swing,now-player.swing,strong&&!reduceEffects&&!!player.weapon);
         if(kind)right.arm.quaternion.copy(right.quaternion).invert().multiply(forearm);
         else right.arm.quaternion.identity();
         ownHat.visible=!!player.crown;ownHat.position.set(.0+lx,y0+.015,-.60);ownHat.rotation.set(.35,t*.6,0);
@@ -687,13 +716,13 @@ export function world(canvas,layer,read,feel){
       if(g.wait){
         const age=now-g.wait+(g.garden!==undefined?20000:g.slow||16000);
         if(age>=0&&age<480&&strong&&(!first||(g.x-eye.x)**2+(g.z-eye.z)**2>1))
-          jewels.collect(g.x,.62+Math.max(0,floor(g)),g.z,g.value>=40?2:g.value>=20?1:0,t*1.8+i,age);
+          jewels.collect(g.x,.62+Math.max(0,floor(g)),g.z,g.value>=75?3:g.value>=50?2:g.value>=25?1:0,t*1.8+i,age);
         continue;
       }
       if(g.crown||g.garden!==undefined&&g.garden===active){prize(g.x,floor(g)+1.15+.1*Math.sin(t*2.4),g.z,g.royal);continue}
-      const tier=g.value>=40?2:g.value>=20?1:0;
+      const tier=g.value>=75?3:g.value>=50?2:g.value>=25?1:0;
       let gy=.62+Math.max(0,floor(g))+(strong?.1*Math.sin(t*3+i):0);
-      if(g.loose&&g.hold>now&&g.value===15){
+      if(g.loose&&g.hold>now&&g.fromX===undefined){
         const origin=r.chests.find(c=>c.open===g.hold-420&&Math.abs(Math.hypot(g.x-c.x,g.z-c.z)-1.5)<.01);
         if(origin){
           jewels.release(origin.x,origin.z,g.x,g.z,gy,now-origin.open,tier,t*1.8+i);
@@ -723,7 +752,7 @@ export function world(canvas,layer,read,feel){
           near=Math.max(near,1-smooth(1.25,4,Math.hypot(p.x-c.x,p.z-c.z)));
       }
       const hitAge=c?.hit?now-c.hit:Infinity;
-      m.pose(age,t,view.gentle,near,c?.hp,hitAge,run&&age<0&&Math.hypot(c.x-focus.x,c.z-focus.z)<8);
+      m.pose(age,t,view.gentle,near,c?.hp,hitAge,run&&age<0&&Math.hypot(c.x-focus.x,c.z-focus.z)<8,c?.tier);
       if(strong&&run&&age<0&&hitAge>=0&&hitAge<180&&m.userData.hit!==c.hit){
         impact(c.x,.74,c.z,t,.74);burst(m.position,t,light,6,.84);m.userData.hit=c.hit;
       }
@@ -750,9 +779,22 @@ export function world(canvas,layer,read,feel){
     }
     pods.forEach((o,i)=>{
       const c=r?.world?.crates?.[i];
-      o.visible=run&&(!c?.wait||!!c.exposed);
-      o.core.rotation.y=t;o.core.position.y=.85+.06*Math.sin(t*2+i);
-      o.core.scale.setScalar(c?.exposed?.56:1);
+      if(!run){o.visible=false;return}
+      const near=1-smooth(1,4,Math.hypot(focus.x-o.position.x,focus.z-o.position.z));
+      o.pose(c,t+i,now,near,!strong);
+      // A broken crate with no free slot shows exactly what Replace will take.
+      if(c?.exposed||o.drop){
+        const drop=o.drop ||= new T.Group();
+        if(!drop.parent)o.add(drop);
+        const kind=c?.exposed?vaultSimulation.ITEMS[c.roll]:'';
+        hold(drop,kind,kind==='spear'?.47:kind==='hammer'?.83:1.65);
+        drop.visible=!!kind;
+        if(kind){
+          drop.rotation.y=strong?t*1.7:.5;
+          drop.position.y=o.core.position.y;
+          unfold(drop,ms-drop.userData.drawn,0);
+        }
+      }
       if(run&&c?.broken&&c.broken!==o.userData.broken&&now-c.broken<450){
         burst(o.position,t,light,16,1.6);impact(o.position.x,o.position.y+.8,o.position.z,t,1.35);
       }
@@ -812,6 +854,13 @@ export function world(canvas,layer,read,feel){
     for(const h of hits)if(h.o.visible){
       const k=(t-h.at)/(h.flat?.45:.24);if(k>=1){h.o.visible=false;continue}
       const e=1-(1-k)*(1-k);h.flash.visible=!h.flat;h.flash.scale.setScalar(h.size*(.7+1.1*e));h.flash.material.opacity=(1-k)*(1-k);
+      h.fan.visible=strong&&!reduceEffects&&!h.flat&&k<.8;
+      if(h.fan.visible){
+        h.fan.quaternion.copy(camera.quaternion);
+        h.fan.rotateZ(.48*e);
+        h.fan.scale.setScalar(h.size*(.23+.53*e));
+        h.fan.material.opacity=(1-k/.8)**2;
+      }
       h.ring.scale.setScalar(h.size*(h.flat?1:.5)*(.25+.75*e));h.ring.material.opacity=.85*(1-k);if(h.flat)h.ring.rotation.set(-Math.PI/2,0,0);else h.ring.quaternion.copy(camera.quaternion);
     }
     guards.forEach((guard,i)=>guard.update(run&&r.world?.guards?.[i],now,t,dt,r?.meId,view.gentle||reduceEffects));

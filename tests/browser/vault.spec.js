@@ -457,6 +457,8 @@ test('two full slots show Swap and an explicit Replace at a third crate',async({
   await expect.poll(()=>sent.has('swap')).toBe(true);
   await page.keyboard.press('r');
   await expect.poll(()=>sent.has('replace')).toBe(true);
+  // Drain the in-flight state poll before Playwright closes the page.
+  await page.unrouteAll({behavior:'wait'});
 });
 
 test('a stale lobby refreshes once per newer map and retains the saved seat',async({page})=>{
@@ -1073,12 +1075,18 @@ test('treasure opens on the shared clock, releases five gems and resets',async({
     chest.pose(1100,2,false);
     const meter=reacted&&!label.visible;
     const hidden=chest.scale.x===0;
+    const crests=[];
+    for(const tier of [1,2,0]){
+      chest.pose(-1,1,false,0,100+tier*50,Infinity,true,tier);
+      const crest=lid.children.find(m=>m.geometry===parts.Sunflight||m.geometry===parts.Eclipse);
+      crests.push(crest.visible?(crest.geometry===parts.Sunflight?'sun':'moon'):'royal');
+    }
     chest.pose(-1,30,false);
     const reset=chest.scale.x===1&&lid.rotation.x===0;
     gems.begin();gems.collect(0,.62,0,0,1,110);gems.end();
     const picked=body.count;
     gems.begin();gems.collect(0,.62,0,0,1,490);gems.end();
-    return {meter,wobbling,compressed,stretched,held,quiet,start,launch,land,still,hidden,reset,picked,cleared:body.count,cut:body.geometry===parts.Brilliant};
+    return {crests,meter,wobbling,compressed,stretched,held,quiet,start,launch,land,still,hidden,reset,picked,cleared:body.count,cut:body.geometry===parts.Brilliant};
   });
   expect(result.start.count).toBe(0);
   expect(result.launch.count).toBe(5);
@@ -1087,7 +1095,7 @@ test('treasure opens on the shared clock, releases five gems and resets',async({
   expect(result.land.x).toBeCloseTo(1.5);
   expect(result.land.y).toBeCloseTo(.62);
   expect(result.still.y).toBeCloseTo(.62);
-  expect(result).toMatchObject({meter:true,wobbling:true,compressed:true,stretched:true,held:true,quiet:true,hidden:true,reset:true,picked:1,cleared:0,cut:true});
+  expect(result).toMatchObject({crests:['sun','moon','royal'],meter:true,wobbling:true,compressed:true,stretched:true,held:true,quiet:true,hidden:true,reset:true,picked:1,cleared:0,cut:true});
 });
 
 test('treasure remains usable when the model is unavailable',async({page})=>{
@@ -1104,4 +1112,30 @@ test('treasure remains usable when the model is unavailable',async({page})=>{
     return !parts&&chest.children.length>0&&scene.getObjectByProperty('isInstancedMesh',true).count===1;
   });
   expect(fallback).toBe(true);
+});
+
+test('armoury mounts all items, shares mesh buffers and clears weapon trails',async({page})=>{
+  await page.goto('/vault/map.js');
+  const result=await page.evaluate(async()=>{
+    const T=await import('/vendor/three-0.170.0.module.min.js');
+    const {loadArmoury,swingTrail}=await import('/vault/armoury.js');
+    const {equipment}=await import('/vault/reuse.js');
+    const kit=await loadArmoury(false);
+    const pool=equipment(kit.gear,10);
+    const kinds=['hammer','spear','bomb','medkit','hook','bubble','rocket','banana','magnet'];
+    const models=kinds.map(k=>pool.acquire(k));
+    const bounds=models.map(m=>new T.Box3().setFromObject(m).getSize(new T.Vector3()).length());
+    const hands=new T.Group(),hand=new T.Group(),trail=swingTrail(hands);
+    hand.userData.gear=models[0];
+    trail(hand,'hammer',100,50,true);
+    hand.rotation.x=.7;trail(hand,'hammer',100,100,true);
+    const strip=hands.children[0];
+    const lit=strip.visible&&strip.geometry.drawRange.count===6;
+    trail(hand,'hammer',100,101,false);
+    return {lit,hidden:!strip.visible,dimensions:bounds.every(n=>n>.1&&n<2.5),
+      shared:pool.acquire('hammer',true).children[0].geometry===models[0].children[0].geometry,
+      pod:kit.mesh('Cache').geometry.attributes.position.count>0,
+      joints:models.map(m=>m.parts.length)};
+  });
+  expect(result).toEqual({lit:true,hidden:true,dimensions:true,shared:true,pod:true,joints:[2,1,1,2,1,1,1,0,1]});
 });

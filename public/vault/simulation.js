@@ -235,15 +235,33 @@ function takeGear(p,c,now){
 }
 // Chest damage is shared by the whole room. The finishing blow releases
 // public loot once, even when two attacks connect on the same tick.
-const CHEST_HP=100;
+// Award 30% to the finisher's bag. The remainder uses normal gem cuts.
+const CHESTS=[
+  {name:'Royal',hp:100,bonus:45,drops:[50,10,25,10,10]},
+  {name:'Golden',hp:150,bonus:75,drops:[50,25,50,25,25]},
+  {name:'Mythical',hp:200,bonus:120,drops:[75,10,50,10,75,10,50]}
+];
+function rollChest(c,roll){
+  c.tier=roll<70?0:roll<95?1:2;
+  c.hp=CHESTS[c.tier].hp;
+  return c;
+}
+function openChest(r,c,p,now){
+  const prize=CHESTS[c.tier],drops=prize?.drops||[15,15,15,15,15];
+  c.wait=now+26000;c.open=now;p.opened=now;
+  if(prize){p.bag+=prize.bonus;p.chestBonus=prize.bonus}
+  drops.forEach((value,i)=>{
+    const a=prize?i*2*Math.PI/drops.length:i*1.257;
+    r.loot.push({...place(c,c.x+Math.cos(a)*1.5,c.z+Math.sin(a)*1.5),value,loose:true,hold:now+420,until:now+16000});
+  });
+}
 function hitChest(r,c,p,damage,now){
   if(c.wait)return;
-  const hp=c.hp??CHEST_HP;
+  const hp=c.hp;
   c.hp=Math.max(0,hp-damage);c.hit=now;
   p.chestHit=p.landed=now;p.dealt=hp-c.hp;p.struck='';
   if(c.hp)return;
-  c.wait=now+26000;c.open=now;p.opened=now;
-  for(let i=0;i<5;i++)r.loot.push({...place(c,c.x+Math.cos(i*1.257)*1.5,c.z+Math.sin(i*1.257)*1.5),value:15,loose:true,hold:now+420,until:now+16000});
+  openChest(r,c,p,now);
 }
 function blast(r,at,radius,damage,by,now,kind){
   const p=r.players.find(q=>q.id===by),w=r.world;
@@ -677,7 +695,12 @@ function resolveSprings(r,now,dt){
 function step(r,inputs,now,dt){
   const left=r.end-now,w=r.world;
   for(const c of r.chests)if(c.wait<=now){
-    delete c.wait;delete c.open;delete c.hit;if(c.hp!=null)c.hp=CHEST_HP;
+    // Seed from the shared respawn tick so prediction and server agree.
+    if(c.tier!=null){
+      const seed=Math.imul(c.wait+c.home*7919,0x9e3779b1);
+      rollChest(c,((seed^(seed>>>16))>>>0)%100);
+    }else if(c.hp!=null)c.hp=100;
+    delete c.wait;delete c.open;delete c.hit;
   }
   guardian(r,now,dt);
   objects(r,now,dt);
@@ -827,10 +850,7 @@ function step(r,inputs,now,dt){
   // Rooms created by the deployed v20 gateway have no durability field.
   for(const c of r.chests)if(c.hp==null&&!c.wait){
     const p=r.players.find(q=>live(q)&&!(q.stun>now)&&q.y<1&&distance(q,c)<1.25);
-    if(p){
-      c.wait=now+26000;c.open=now;p.opened=now;
-      for(let i=0;i<5;i++)r.loot.push({...place(c,c.x+Math.cos(i*1.257)*1.5,c.z+Math.sin(i*1.257)*1.5),value:15,loose:true,hold:now+420,until:now+16000});
-    }
+    if(p)openChest(r,c,p,now);
   }
 
 }
@@ -870,6 +890,6 @@ function createPrediction(){
     return copy.phase==='run'?copy:room;
   };
 }
-return {CHEST_HP,resolveSprings,SPRING_COOLDOWN,casts,rotations,SHIELD_MS,GUARD_LIVES,GUARD_HP,closestGuard,KO_GOLD,SPEAR_RADIUS,nearbyGear,levelAt,patient,FIELD,fieldFor,advance,createPrediction,cool,WEAPONS,GADGETS,AMMO,SLIDE,haul,down,STEP,POUR,HP,DOWN,ITEMS,LENGTH};
+return {CHESTS,rollChest,resolveSprings,SPRING_COOLDOWN,casts,rotations,SHIELD_MS,GUARD_LIVES,GUARD_HP,closestGuard,KO_GOLD,SPEAR_RADIUS,nearbyGear,levelAt,patient,FIELD,fieldFor,advance,createPrediction,cool,WEAPONS,GADGETS,AMMO,SLIDE,haul,down,STEP,POUR,HP,DOWN,ITEMS,LENGTH};
 })();
 if(typeof module!=='undefined')module.exports=vaultSimulation;
