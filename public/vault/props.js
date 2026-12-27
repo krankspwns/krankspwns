@@ -280,6 +280,20 @@ export function props(scene,kit,limited){
     o.pose=name=>{for(const [key,g] of Object.entries(o.poses))g.visible=key===name};o.pose('open');
     return o;
   }
+  function spearWake(parent){
+    const wake=new T.Group();parent.add(wake);
+    const edge=lit(0x65f0ff),core=lit(0xfff5c7);
+    const blade=new T.ConeGeometry(.095,1.8,6);
+    // Four swept fins leave a visible silhouette even when seen end-on.
+    for(let i=0;i<4;i++){
+      const fin=new T.Group();fin.rotation.z=i*Math.PI/2;wake.add(fin);
+      add(fin,blade,edge,0,.55,.52,1,1,.68,.99);
+      add(fin,blade,core,0,.5,.52,.45,.84,.6,.99);
+    }
+    add(wake,new T.TorusGeometry(.84,.024,6,32),edge,0,0,.85);
+    glow(wake,0x48daff,2.8,0,0,.95,.6);
+    return wake;
+  }
   function peel(){
     const o=new T.Group(),skin=std(0xffd52e,.55),core=std(0xfff1b8,.7);
     for(let i=0;i<4;i++){
@@ -393,5 +407,5 @@ export function props(scene,kit,limited){
     };
     return o;
   }
-  return {add,box,ball,drum,cast,glow,beam,crown,gems,chest,crate,gear,station,hand,peel,sack,guardian,airship,gold,dark,white,std,lit};
+  return {add,box,ball,drum,cast,glow,beam,crown,gems,chest,crate,gear,station,hand,spearWake,peel,sack,guardian,airship,gold,dark,white,std,lit};
 }

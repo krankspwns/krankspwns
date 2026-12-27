@@ -48,6 +48,29 @@ function room(n,team=false){
     assert.equal(!!q.popped,protectedRunner);assert.ok(!q.shield);
     go(g,20);assert.equal(g.world.peels.length,0);
   }
+  {
+    const g=room(3),[p,q,rival]=g.players;
+    Object.assign(p,{x:0,z:0,item:'hammer',ammo:7,spare:'bubble',spareAmmo:1});
+    go(g,40,{0:cmd(g,p,'grab')});assert.equal(p.vy,0);assert.equal(p.ammo,7);
+    for(const foe of [q,rival])Object.assign(foe,{x:-4,z:0});
+    go(g,100,{0:cmd(g,p,'punch',Math.PI/2)});assert.equal(p.ammo,7);
+    for(let i=1;i<=7;i++){
+      go(g,980);
+      Object.assign(p,{x:0,z:0,dx:0,dz:0});
+      for(const foe of [q,rival])Object.assign(foe,{x:1.5,z:foe===q?.4:-.4,hp:100,dx:0,dz:0});
+      go(g,100,{0:cmd(g,p,'punch',Math.PI/2)});
+      assert.equal(q.hp,81);assert.equal(rival.hp,81);
+      if(i<7)assert.equal(p.ammo,7-i);
+    }
+    assert.equal(p.item,'bubble');assert.equal(p.ammo,1);
+  }
+  for(const offset of [1.35,1.85]){
+    const g=room(2),[p,q]=g.players;
+    Object.assign(p,{x:0,z:0,item:'spear',ammo:7});
+    Object.assign(q,{x:4,z:offset}); // Outside the aim assist cone
+    go(g,300,{0:cmd(g,p,'grab',Math.PI/2)});
+    assert.equal(q.hp,offset<1.55?68:100);
+  }
   for(const forward of [true,false]){
     const g=room(2),[p,q]=g.players;
     Object.assign(p,{x:4,z:0});Object.assign(q,{x:5.4,z:0});

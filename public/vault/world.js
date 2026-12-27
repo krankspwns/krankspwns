@@ -240,7 +240,7 @@ export function world(canvas,layer,read,feel){
     if(!gear)return;
     if(first){
       gear.position.set(0,-.033,-.027);
-      if(kind==='hammer'||kind==='spear')gear.rotation.set(0,Math.PI/2,-Math.PI/2);
+      if(kind==='hammer'||kind==='spear')gear.rotation.set(0,Math.PI/2,kind==='hammer'?0:-Math.PI/2);
       else if(kind==='medkit')gear.position.y-=.155*gear.scale.x;
       else if(kind==='hook')gear.position.y+=.06;
       else if(kind==='magnet'){
@@ -250,7 +250,8 @@ export function world(canvas,layer,read,feel){
       }else{
         gear.position.set(0,kind==='rocket'?-.061:-.052,-.038);gear.rotation.z=Math.PI;
       }
-    }else if(kind==='medkit')gear.position.y=-.155*gear.scale.x;
+    }else if(kind==='hammer')gear.rotation.z=Math.PI/2;
+    else if(kind==='medkit')gear.position.y=-.155*gear.scale.x;
     else if(kind==='hook')gear.position.y=.105;
     else if(!WEAPONS[kind])gear.position.z=-.105;
   }
@@ -276,7 +277,7 @@ export function world(canvas,layer,read,feel){
   const slidePose=(p,now)=>p.slide&&p.y<=vaultSimulation.levelAt(p)+.05?smooth(0,95,now-p.slide)*(1-smooth(SLIDE-205,SLIDE,now-p.slide)):0;
   const liftItem=p=>p.usedKind==='bubble'||p.usedKind==='magnet';
   const inHand=(p,now)=>p.crown?'':now-p.used<340&&p.usedKind?
-    (liftItem(p)||['hammer','rocket','hook'].includes(p.usedKind)?p.usedKind:
+    (liftItem(p)||['rocket','hook'].includes(p.usedKind)?p.usedKind:
       now-p.used<85&&(p.usedKind==='medkit'||p.usedKind==='banana')?p.usedKind:''):p.item||(
     p.weapon&&p.swing>=(p.used||0)&&now-p.swing<200?p.weapon:'');
   const usePose=(p,now)=>p.used?smooth(0,90,now-p.used)*(1-smooth(180,360,now-p.used)):0;
@@ -424,7 +425,7 @@ export function world(canvas,layer,read,feel){
       const grip=p.hand===1?jab:0,lift=liftItem(p)?use:0;
       const held=a.gear.userData.kind,hammer=held==='hammer';
       unfold(a.gear,ms-a.gear.userData.drawn,Math.max(grip,use));
-      a.gear.rotation.set(hammer?-1.15+1.22*grip:held==='medkit'?0:-.38+.38*grip,Math.PI-twist*1.5,.42*lift);
+      a.gear.rotation.set(hammer?-1.15+1.22*grip:held==='medkit'?0:-.38+.38*grip,Math.PI-twist*1.5,.42*lift,hammer?'ZXY':'XYZ');
       a.gear.position.set(-.42+.27*lift,.72+.38*lift+.26*grip,.22+.5*grip+.35*lift);
       if(run&&p.charge>now-3000)rig.rotation.y+=.45;
       const load=carry(a.bag,run?p.bag:0);a.bag.position.set(0,.62+load*.5,-.3-load);
@@ -445,6 +446,7 @@ export function world(canvas,layer,read,feel){
         for(const j of a.joints)if(j)j.rest.copy(j.joint.quaternion);
         const [rightArm,leftArm,rightLeg,leftLeg]=a.joints;
         rightArm?.joint.rotateX((held&&!flat?-.48:0)+.55*slide-1.7*grip-1.28*use-1.96*block-.74*upper);
+        if(hammer)rightArm?.joint.rotateZ(-.34*(1-grip));
         leftArm?.joint.rotateX(-.38*slide-1.7*(jab-grip)-.85*lift-1.96*block-.74*upper);
         rightLeg?.joint.rotateX(-.76*slide);
         leftLeg?.joint.rotateX(-.54*slide);
@@ -455,6 +457,8 @@ export function world(canvas,layer,read,feel){
             pos.multiply(node.scale).applyQuaternion(node.quaternion).add(node.position);
           }
         }
+        // Carry the head outside the avatar silhouette, then sweep inward.
+        if(hammer)a.gear.rotation.z=(a.gear.position.x<0?1:-1)*.94*(1-grip);
       }
     }
     for(const [id,a] of actors)if(!seen.has(id)){scene.remove(a.root,a.rope);if(a.pull){scene.remove(a.pull);a.pull.geometry.dispose()}a.label.remove();actors.delete(id)}
@@ -707,8 +711,16 @@ export function world(canvas,layer,read,feel){
       const f=Math.max(0,Math.min(.02,(now-r.tick)/1000));o.position.set(d.x+d.vx*f,d.y+d.vy*f,d.z+d.vz*f);
       if(d.kind==='spear'){
         o.rotation.set(Math.atan2(d.vy,Math.hypot(d.vx,d.vz)),Math.atan2(-d.vx,-d.vz),0,'YXZ');
-        if(!o.userData.trail)o.userData.trail=mesh(new T.ConeGeometry(.065,2.7,6),blue,0,0,1.55,1,1,1,o);
-        o.userData.trail.rotation.x=Math.PI/2;o.userData.trail.visible=true;
+        // The shot position tracks the blade, not the grip. Extend the shaft
+        // behind it as it clears the camera, so it never fills the first frame.
+        const extend=smooth(0,200,now-d.at),length=1+1.15*extend;
+        const spear=o.userData.gear;
+        spear.scale.set(4.8,4.8,length);
+        spear.position.z=1.42*length;
+        spear.rotation.z=(now-d.at)*.012;
+        const wake=o.userData.trail ||= make.spearWake(o);
+        wake.visible=true;wake.rotation.z=spear.rotation.z;
+        wake.scale.setScalar(vaultSimulation.SPEAR_RADIUS*(.62+.38*smooth(0,80,now-d.at)));
       }else{
         if(o.userData.trail)o.userData.trail.visible=false;
         o.rotation.set(t*9,t*6,0);

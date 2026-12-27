@@ -12,6 +12,8 @@ const WEAPONS={
   spear:{damage:16,heavy:27,reach:3.6,arc:.82,push:7,cool:700},
   hammer:{damage:19,heavy:32,reach:2.9,arc:0,push:12,cool:950,sweep:true}
 };
+// The thrown blade and its luminous cutting edge span two units.
+const SPEAR_RADIUS=1;
 const FIST={reach:2.3,arc:.3,push:6.5,cool:560};
 const GADGETS=['bubble','banana','magnet','hook','medkit','rocket'],ARMS=['spear','hammer','bomb'],ITEMS=[...GADGETS,...ARMS];
 const AMMO={hook:3,rocket:3,bomb:2,spear:7,hammer:7};
@@ -151,7 +153,7 @@ function aim(r,p,range,cone){
 }
 function useItem(r,p,now){
   const item=p.item,w=r.world;
-  if(p.used>now-450)return;
+  if(item==='hammer'||p.used>now-450)return;
   let spent=1;
   if(item==='bubble')p.shield=now+6000;
   if(item==='magnet')p.magnet=now+7000;
@@ -178,10 +180,6 @@ function useItem(r,p,now){
     const bomb=item==='bomb',a=aim(r,p,16,.24),v=bomb?11:25;
     (w.shots ||= []).push({kind:item,x:p.x+Math.sin(a)*.5,z:p.z+Math.cos(a)*.5,y:p.y+1.35,vx:Math.sin(a)*v,vz:Math.cos(a)*v,vy:bomb?5.2:1,by:p.id,at:now,until:now+(bomb?1150:1500)});
     p.hurl=now;if(!bomb)spent=p.ammo;
-  }
-  if(item==='hammer'){
-    if(p.y>levelAt(p)+.05)return;
-    Object.assign(p,{vy:8.6,dx:Math.sin(p.angle)*7,dz:Math.cos(p.angle)*7,pound:now,slide:0});delete p.grounded;spent=2;
   }
   if(item==='hook'){
     let to;
@@ -225,12 +223,13 @@ function blast(r,at,radius,damage,by,now,kind){
 // The Guardian takes three solid blows.
 function dent(r,p,now){
   const g=r.world.guard;
-  if(['rise','daze'].includes(g.mode)||g.hit>now-250)return;
+  if(['rise','daze'].includes(g.mode)||g.hit>now-250)return false;
   g.hp--;g.hit=now;g.by=p.id;
-  if(g.hp>0)return;
+  if(g.hp>0)return true;
   g.mode='daze';g.at=now;g.until=now+9000;g.hp=3;
   if(g.crown){r.loot.push({...place(g),value:g.crown,crown:true,royal:true,hold:now+500});g.crown=0;g.regrow=now+45000}
   stat(p,'hits',3);
+  return true;
 }
 function shots(r,now,dt){
   const w=r.world;
@@ -243,10 +242,10 @@ function shots(r,now,dt){
     else return false;
     const ground=floor(s)+.18;
     if(s.y<ground){if(!bomb)return false;s.y=ground;s.vy=Math.abs(s.vy)*.38;s.vx*=.6;s.vz*=.6}
-    const q=p&&r.players.find(q=>rival(r,p,q)&&!down(q,now)&&distance(q,s)<(bomb?.8:.85)&&Math.abs(q.y+1-s.y)<1.25);
+    const q=p&&r.players.find(q=>rival(r,p,q)&&!down(q,now)&&distance(q,s)<(bomb?.8:SPEAR_RADIUS+.55)&&Math.abs(q.y+1-s.y)<(bomb?1.25:1.6));
     if(bomb){if(q||now>=s.until){blast(r,s,3.1,28,s.by,now,'bomb');return false}return true}
     if(q){if(hurt(r,q,now,{x:s.x-s.vx,z:s.z-s.vz},{damage:32,push:10,stun:420,by:s.by})){stat(p,'hits');p.landed=now;p.struck=q.id}return false}
-    if(p&&w.guard&&distance(w.guard,s)<1.5){dent(r,p,now);return false}
+    if(p&&w.guard&&distance(w.guard,s)<SPEAR_RADIUS+1.2){dent(r,p,now);return false}
     return now<s.until;
   });
 }
@@ -298,7 +297,10 @@ function target(r,p,now,reach,arc,angle=p.angle){
 function connect(r,p,now){
   p.blow=0;
   const weapon=WEAPONS[p.weapon],arm=weapon||FIST,heavy=p.heavy===p.swing,g=r.world?.guard;
-  if((heavy||weapon)&&g&&distance(g,p)<Math.max(3,arm.reach+.6)){dent(r,p,now);if(weapon)wear(p,now);p.landed=now;return}
+  if((heavy||weapon)&&g&&distance(g,p)<Math.max(3,arm.reach+.6)&&dent(r,p,now)){
+    if(weapon)wear(p,now);
+    p.landed=now;return;
+  }
   const found=target(r,p,now,arm.reach+(heavy?.3:0),arm.arc),chain=p.chainAt>now-1700?(p.combo||0)+1:1,finish=!weapon&&!heavy&&chain%3===0;
   const counter=p.riposte===p.swing,upper=p.upper===p.swing;
   const damage=counter?30:upper?17:weapon?(heavy?arm.heavy:arm.damage):heavy?DAMAGE.smash:finish?DAMAGE.finish:DAMAGE.punch;
@@ -583,7 +585,6 @@ function step(r,inputs,now,dt){
     const ground=levelAt(p);
     if(p.y<=ground){
       p.y=ground;p.vy=0;p.grounded=now;p.dashed=false;p.double=0;
-      if(p.pound){p.pound=0;blast(r,p,3.2,24,p.id,now,'pound')}
       if(p.buffer>now-140&&!(p.stun>now)){p.buffer=0;p.vy=7.9;delete p.grounded}
       if(trick===0&&mushrooms[garden].some(m=>distance(m,p)<.8)){p.vy=12.4;p.bounce=now;delete p.grounded}
     }
@@ -681,6 +682,6 @@ function createPrediction(){
     return copy.phase==='run'?copy:room;
   };
 }
-return {nearbyGear,levelAt,patient,FIELD,fieldFor,advance,createPrediction,cool,WEAPONS,GADGETS,AMMO,SLIDE,haul,down,STEP,POUR,HP,DOWN,ITEMS,LENGTH};
+return {SPEAR_RADIUS,nearbyGear,levelAt,patient,FIELD,fieldFor,advance,createPrediction,cool,WEAPONS,GADGETS,AMMO,SLIDE,haul,down,STEP,POUR,HP,DOWN,ITEMS,LENGTH};
 })();
 if(typeof module!=='undefined')module.exports=vaultSimulation;
