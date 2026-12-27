@@ -1,3 +1,4 @@
+import {knockout,clearArcade} from './arcade.js';
 // Everything the player feels but does not steer: sounds, warnings, banners
 // and the sack. It only reads the match; rules stay in the simulation.
 import {play,score,air,wake} from './sound.js';
@@ -73,6 +74,8 @@ export function hud(settings){
     for(const p of r.players){
       if(p.departed)continue;
       const own=p===me,at=own?undefined:place(me,p,yaw);
+      const eliminated=fresh(p,'ko',900);
+      if(eliminated)knockout(r,p,me,settings.gentle);
       if(at&&!at.gain&&!p.crown){for(const k of ['pick','hit','swing','dash','bounce','slip'])seen.set(p.id+k,Math.max(seen.get(p.id+k)||0,p[k]||0));continue}
       if(fresh(p,'pick')&&own){play.coin(p.chain||0)}
       if(fresh(p,'jackpot',900)&&own){play.crown();tell('You have the crown! Bank it.')}
@@ -109,7 +112,7 @@ export function hud(settings){
           tell(p.by==='guard'?'The Guardian got you!':p.by==='vent'?'Burned! Jump over the vents.':p.by==='ember'?'Hot tile! Move when they glow.':'Hit by '+(r.players.find(q=>q.id===p.by)?.name||'a rival')+'!');
         }else play.hit(at);
       }
-      if(fresh(p,'ko',900)){play.ko(at);if(p.lost)play.spill();if(own){buzz([140,60,140]);announce('Knocked out',p.lost?'You dropped '+p.lost+' gold':'Your banked gold is safe','red')}}
+      if(eliminated){play.ko(at);if(p.lost)play.spill();if(own){buzz([140,60,140]);announce('Knocked out',p.lost?'You dropped '+p.lost+' gold':'Your banked gold is safe','red')}}
       if(fresh(p,'slip',700)){play.slip(at);if(own){tell('Slipped on a banana!');buzz(60)}}
       if(fresh(p,'bounce'))play.bounce(at);
       if(fresh(p,'dash'))play.dash(at);
@@ -185,7 +188,7 @@ export function hud(settings){
     $('pour').hidden=!pour;$('pour').style.setProperty('--turn',pour*360+'deg');
     if(pour&&now-poured>95){poured=now;play.pour(Math.floor(pour*14))}
   }
-  function reset(){seen.clear();current=-2;mineHit=0;score(-1);air(0);for(const id of ['hunted','sack','health','pour','banner'])$(id).hidden=true;for(const id of ['threat','blow','veil'])$(id).style.opacity=0;$('app').classList.remove('struck')}
+  function reset(){clearArcade();seen.clear();current=-2;mineHit=0;score(-1);air(0);for(const id of ['hunted','sack','health','pour','banner'])$(id).hidden=true;for(const id of ['threat','blow','veil'])$(id).style.opacity=0;$('app').classList.remove('struck')}
   return {run,reset,announce,wake,play,
     feel:{step:()=>play.step(undefined,false),land:()=>play.land()}};
 }

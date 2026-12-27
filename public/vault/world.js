@@ -1,3 +1,4 @@
+import {stride,follow} from './motion.js';
 import {swingTrail} from './armoury.js';
 import {chestKick} from './treasure.js';
 import {healingAreas,springLift,springRecoil} from './healing.js';
@@ -198,7 +199,7 @@ export function world(canvas,layer,read,feel){
       standAt(model,1.85);
       rig.add(model.scene);a.mixer=model.mixer;
       a.palm=model.scene.getObjectByName('HandSocket_R');
-      a.joints=['Arm_R','Arm_L','Leg_R','Leg_L'].map(name=>{
+      a.joints=['Arm_R','Arm_L','Leg_R','Leg_L','Head'].map(name=>{
         const joint=model.scene.getObjectByName(name);
         return joint&&{joint,rest:joint.quaternion.clone()};
       });
@@ -323,7 +324,7 @@ export function world(canvas,layer,read,feel){
   const furs={panda:0xf4f1ea,cat:0xf0a65b,koala:0xa7afbd,fox:0xe9803a,frog:0x6fbf4b,ninja:0x39404f,ghost:0xeef3ff,wizard:0xf0c39c,bear:0xa06a42,rabbit:0xf5e7e2,pig:0xf4a6b0,tiger:0xf09a3c,lion:0xe5a948,goldlion:0xffc34f,penguin:0x3b4658,chicken:0xfff3d8,cow:0xf3ece4,dog:0xc98d57,dragon:0x4fae7a,dino:0x71b95a,elephant:0x9aa6b8,monkey:0xa36d47,mouse:0xb9b2bd,owl:0x9a7250,robot:0xb7c4d0,unicorn:0xfaf0ff,alien:0x86dd73};
   const aim=new T.Vector3(),eye=new T.Vector3(),v=new T.Vector3(),focus=new T.Vector3(),q=new T.Vector3();
   const colors=[0x44ffd7,0xff826c,0xffd44c,0x63ccff];
-  let crouch=0,graphics,last=0,phase,frame=0,bob=0,land=0,wasUp=0,roll=0,shake=0,look=0,gait=0,fovNow=72;
+  let crouch=0,graphics,last=0,phase,frame=0,bob=0,land=0,roll=0,shake=0,look=0,gait=0,fovNow=72;
   const stats=frameStats(),seen=new Set(),sparks=[];
   let reduceEffects=false;
   const warm=['bomb','spear','medkit','hammer'];
@@ -420,6 +421,11 @@ export function world(canvas,layer,read,feel){
       a.frameAt=now;
       const ground=run?vaultSimulation.levelAt(p):0;
       root.position.y=ground+(run?Math.max(0,springLift(root.position)-p.y):0);
+      stride(a,p,p.y-ground,dt,now,run&&!flat,view.gentle);
+      if(a.touchdown&&!view.gentle&&!reduceEffects){
+        burst(root.position,t,halo,6,.55);
+        impact(x,ground+.075,z,t,.7+a.weight*.5,0xffe4a8,true);
+      }
       const event=Math.max(p.pick||0,p.hit||0,p.banked||0);
       if(run&&p.boost>now&&p.boost!==a.boost)burst(root.position,t,halo);
       a.boost=p.boost;
@@ -447,7 +453,7 @@ export function world(canvas,layer,read,feel){
         a.jet=t+.055;
       }
       if(run&&(slide||p.wall)&&!(a.trail>t)){
-        burst(q.set(x,p.y-.62,z),t,p.wall?blue:light,2,slide?.48:1);
+        burst(q.set(x-dx*.055,p.wall?p.y:ground+.065,z-dz*.055),t,p.wall?blue:light,2,slide?.48:1);
         a.trail=t+.08;
       }
       const block=run?guardPose(p,now):0,upper=p.upper&&p.upper===p.swing?jab:0;
@@ -462,21 +468,31 @@ export function world(canvas,layer,read,feel){
       const moving=run&&Math.hypot(dx,dz)>.1;
       const dir=run?(jab&&Number.isFinite(p.swingAngle)?p.swingAngle:moving&&!use?Math.atan2(dx,dz):p.angle):.28*Math.sin(t*.7+i);
       a.face+=Math.atan2(Math.sin(dir-a.face),Math.cos(dir-a.face))*(1-Math.exp(-dt*(jab?42:19)));
-      const twist=p.weapon==='hammer'&&jab?.85*jab:0;
+      const sweep=run&&!flat&&p.swing?follow(now-p.swing,p.heavy===p.swing):0;
+      const windup=run&&!flat&&p.charge?smooth(0,450,now-p.charge):0;
+      const twist=p.weapon==='hammer'?sweep*1.05:p.weapon==='spear'?jab*.32:(p.hand===-1?-.28:.28)*jab;
       rig.rotation.set(.22*jab-.67*hit-.38*upper,a.face+twist,.38*hit+(p.wall?.42*p.wallSide:0),'YXZ');
       const slip=run&&p.slip?Math.max(0,1-(now-p.slip)/780):0;
       if(slip)rig.rotation.x=-1.35*Math.sin(slip*Math.PI);
       // Knocked out: flat on the back, then up again.
       if(flat){const age=now-p.ko;rig.rotation.set(-1.45*Math.min(1,age/260,(DOWN-age)/340),a.face,0,'YXZ')}
       // Lean back into a slide, forward into a sprint.
-      if(slide)rig.rotation.x=-.82*slide;
+      if(slide){rig.rotation.x=-.94*slide;rig.rotation.z+=slide*.23}
       else if(run&&!flat&&!jab)rig.rotation.x+=.13*Math.min(1,(p.run||0)/1000);
+      if(run&&!flat){
+        rig.rotation.x+=.22*a.squash-.12*a.drive-.11*windup;
+        rig.rotation.z-=.14*a.turn*(1-slide);
+      }
+      const compress=.13*a.squash+.11*slide;
+      rig.scale.set(1+compress*.43,1-compress,1+compress*.43);
       const grip=p.hand===1?jab:0,lift=liftItem(p)?use:0;
       const held=a.gear.userData.kind,hammer=held==='hammer';
       unfold(a.gear,ms-a.gear.userData.drawn,Math.max(grip,use));
       a.gear.rotation.set(hammer?-1.15+1.22*grip:held==='medkit'?0:-.38+.38*grip,Math.PI-twist*1.5,.42*lift,hammer?'ZXY':'XYZ');
       a.gear.position.set(-.42+.27*lift,.72+.38*lift+.26*grip,.22+.5*grip+.35*lift);
-      if(run&&p.charge>now-3000)rig.rotation.y+=.45;
+      rig.rotation.y-=windup*.52;
+      if(hammer)a.gear.rotation.x+=.41*windup+.38*(sweep-grip);
+      if(held==='spear')a.gear.rotation.x+=.33*grip-.18*windup;
       const load=carry(a.bag,run?p.bag:0);a.bag.position.set(0,.62+load*.5,-.3-load);
       a.hat.visible=run?!!p.crown:r?.phase==='results'&&p.score>0&&p.score===Math.max(...people.map(q=>q.score));a.hat.rotation.y=t;a.pillar.visible=run&&a.hat.visible&&!own;
       const shielded=p.shield>now;
@@ -489,7 +505,7 @@ export function world(canvas,layer,read,feel){
       if(a.rope.visible){q.set(p.hook.x,floor(p.hook)+.2,p.hook.z);v.copy(root.position);v.y=1.2+p.y;a.rope.position.copy(v).lerp(q,.5);a.rope.scale.y=v.distanceTo(q);a.rope.quaternion.setFromUnitVectors(camera.up,q.sub(v).normalize())}
       // Keep the hips above the shadow as the body reclines around its foot pivot.
       const forward=jab*.4+slide*.32;
-      rig.position.set(Math.sin(a.face)*forward,run?p.y-ground+(p.vy||0)*fraction-.12*slide:0,Math.cos(a.face)*forward);
+      rig.position.set(Math.sin(a.face)*forward,run?p.y-ground+(p.vy||0)*fraction+.09*slide:0,Math.cos(a.face)*forward);
       if(recoil){
         rig.position.y+=recoil.lift;
         rig.rotation.x+=recoil.lean*(p.springPush.x*Math.sin(a.face)+p.springPush.z*Math.cos(a.face));
@@ -505,12 +521,28 @@ export function world(canvas,layer,read,feel){
       }
       if(a.mixer&&root.visible){
         for(const j of a.joints)if(j)j.joint.quaternion.copy(j.rest);
-        if(a.Walk)a.Walk.weight=moving?1-slide:0;
-        if(a.Idle)a.Idle.weight=moving?slide:1;
-        if(a.Celebrate)a.Celebrate.weight=r?.phase==='results'?1:0;
-        a.mixer.update(dt*(moving?1.65:1));
+        const walk=flat?0:a.pace*(1-slide)*(1-.65*jab),win=r?.phase==='results';
+        if(a.Walk){a.Walk.weight=walk;a.Walk.timeScale=.83+Math.min(1.25,a.speed*.16)}
+        if(a.Idle)a.Idle.weight=win?0:1-walk;
+        if(a.Celebrate)a.Celebrate.weight=win?1:0;
+        a.mixer.update(dt);
         for(const j of a.joints)if(j)j.rest.copy(j.joint.quaternion);
-        const [rightArm,leftArm,rightLeg,leftLeg]=a.joints;
+        const [rightArm,leftArm,rightLeg,leftLeg,head]=a.joints;
+        if(run&&!flat){
+          const cheer=1-smooth(0,740,now-Math.max(p.koed||0,p.banked||0,p.opened||0));
+          const recoil=hit*hit,falling=Math.max(0,-a.drive),tuck=a.flight*(1-slide);
+          head?.joint.rotateX(.46*slide-.28*recoil+.22*a.squash-.15*cheer+.14*windup);
+          head?.joint.rotateZ(-.25*recoil-.13*cheer+.08*a.turn);
+          head?.joint.rotateY(-.54*twist);
+          rightLeg?.joint.rotateX(-.78*tuck+.38*a.squash);
+          leftLeg?.joint.rotateX(.44*tuck-.36*a.squash);
+          if(!jab&&!use&&!block){
+            rightArm?.joint.rotateZ(-.47*recoil-.24*falling-.28*windup);
+            leftArm?.joint.rotateZ(.57*recoil+.46*falling+1.38*cheer);
+            rightArm?.joint.rotateX(.89*windup+.46*a.drive);
+            leftArm?.joint.rotateX(-.73*windup-.38*a.drive-.62*cheer);
+          }
+        }
         rightArm?.joint.rotateX((held&&!flat?-.48:0)+.55*slide-1.7*grip-1.28*use-1.96*block-.74*upper);
         if(hammer)rightArm?.joint.rotateZ(-.34*(1-grip));
         leftArm?.joint.rotateX(-.38*slide-1.7*(jab-grip)-.85*lift-1.96*block-.74*upper);
@@ -520,8 +552,8 @@ export function world(canvas,layer,read,feel){
           rightArm?.joint.rotateZ(-.83*lift);leftArm?.joint.rotateZ(.83*lift);
           rightLeg?.joint.rotateX(-.62*lift);leftLeg?.joint.rotateX(.34*lift);
         }
-        rightLeg?.joint.rotateX(-.76*slide);
-        leftLeg?.joint.rotateX(-.54*slide);
+        rightLeg?.joint.rotateX(-1.04*slide);
+        leftLeg?.joint.rotateX(-.26*slide);
         // Follow the actual palm, keeping weapon size independent of avatar scale.
         if(a.palm&&a.gear.userData.gear){
           const pos=a.gear.position.set(0,0,0);
@@ -547,9 +579,9 @@ export function world(canvas,layer,read,feel){
       const sliding=slidePose(player,now);
       if(grounded&&!sliding&&speed>.6&&!(player.stun>now))gait+=dt*speed*1.42;
       if(Math.floor(gait/Math.PI)!==bob){bob=Math.floor(gait/Math.PI);feel?.step?.(speed)}
-      if(wasUp&&grounded){land=t;feel?.land?.()}
-      wasUp=!grounded&&height>.35;
-      const dip=Math.max(0,1-(t-land)/.26)*.13;
+      if(mine.touchdown){land=t;feel?.land?.()}
+
+      const dip=mine.squash*.13;
       const hurt=player.hit?Math.max(0,1-(now-player.hit)/480):0;
       const quake=g?.slam?Math.max(0,1-(now-g.slam)/520)*Math.max(0,1-Math.hypot(g.x-x,g.z-z)/16):0;
       const thud=g?.mode==='hunt'?Math.pow(Math.abs(Math.cos(g.steps*2.1)),14)*Math.max(0,1-Math.hypot(g.x-x,g.z-z)/11)*.3:0;
@@ -618,6 +650,20 @@ export function world(canvas,layer,read,feel){
           left0.rotation.z+=.95*sliding;left0.pose('open');
           right.position.z+=.06*sliding;right.rotation.z-=.52*sliding;
         }
+        const followThrough=player.swing?follow(now-player.swing,heavy):0;
+        if(kind==='hammer'){
+          right.rotation.y+=.38*(followThrough-r0);
+          right.rotation.z+=.32*followThrough;
+          right.position.y-=.04*followThrough;
+        }else if(kind==='spear'){
+          right.rotation.x-=.16*wind;
+          right.position.z+=.065*wind+.05*(followThrough-r0);
+        }
+        if(!sliding&&!guard){
+          left0.position.y+=.055*mine.drive-.035*mine.squash;
+          left0.rotation.z+=.32*mine.drive;
+          right.position.y-=.036*mine.drive+.025*mine.squash;
+        }
         const use=usePose(player,now);
         if(use&&player.usedKind==='medkit'){
           right.position.z-=.24*use;right.position.y+=.105*use;
@@ -680,7 +726,9 @@ export function world(canvas,layer,read,feel){
     for(const a of actors.values()){
       if(a.label.hidden)continue;
       const at=a.pos.copy(a.root.position);at.y+=2.24+a.rig.position.y+(a.hat.visible?.45:0);at.project(camera);
-      a.label.style.transform='translate(-50%,-100%) translate('+Math.round((at.x+1)*w/2)+'px,'+Math.round(Math.max(run?94:0,(1-at.y)*h/2))+'px)';
+      const labelX=Math.round((at.x+1)*w/2);
+      const floor=run?(Math.abs(labelX-w/2)<130?138:94):0;
+      a.label.style.transform='translate(-50%,-100%) translate('+labelX+'px,'+Math.round(Math.max(floor,(1-at.y)*h/2))+'px)';
       a.label.style.visibility=at.z>1||at.z< -1||a.root.position.distanceToSquared(eye)>(a.hat.visible?625:225)?'hidden':'';
     }
     const embers=run?r.tricks?.indexOf(3):-1;
