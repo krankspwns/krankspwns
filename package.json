@@ -23,6 +23,7 @@
   "dependencies": {
     "livekit-client": "2.26.3",
     "livekit-server-sdk": "2.21.0",
-    "stripe": "^18.5.0"
+    "stripe": "^18.5.0",
+    "ws": "8.23.4"
   }
 }
