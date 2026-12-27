@@ -64,6 +64,28 @@ export function springLift(p){
   return 0;
 }
 
+// The simulation reserves the spring immediately. Show the displacement
+// as the growing surface catches up to the runner, then a short recoil.
+const expansion=460;
+const sizeAt=age=>springBubble.radius*smooth(0,expansion,age);
+export function springRecoil(p,now){
+  const hit=p.springPush;
+  if(!hit||now<hit.at||now-hit.at>expansion+490||p.out||p.hp<=0)return null;
+  const {i,start,at,d,x,z}=hit;
+  const origin=springs[i],r=sizeAt(now-start);
+  const entry=Math.max(0,Math.min(1,(d-.38)/springBubble.radius));
+  // Inverse smoothstep gives the time the shell touches this runner.
+  const contact=Math.max(at,start+expansion*(.5-Math.sin(Math.asin(1-2*entry)/3)));
+  const age=now-contact;
+  if(age>490)return null;
+  const u=Math.max(0,age/490),kick=Math.sin(Math.PI*Math.sqrt(u))*(1-u);
+  const radial=Math.max(d,r+.38);
+  const blend=smooth(0,210,now-start-expansion);
+  return {x:T.MathUtils.lerp(origin.x+x*radial,p.x,blend)+x*kick*.62,
+    z:T.MathUtils.lerp(origin.z+z*radial,p.z,blend)+z*kick*.62,
+    lift:kick*.36,lean:kick*.52,age,r};
+}
+
 export function healingAreas(scene,limited){
   const group=new T.Group();scene.add(group);
   const metal=new T.MeshStandardMaterial({vertexColors:true,roughness:.28,metalness:.35});
@@ -90,7 +112,7 @@ export function healingAreas(scene,limited){
     vertexColors:true,transparent:true,depthWrite:false,toneMapped:false,side:T.DoubleSide,forceSinglePass:true
   }),12);
   const crosses=batch('Restoration',cut(cross,.06,.03),shine,72);
-  const glints=batch('Spring motes',new T.OctahedronGeometry(1),shine,192);
+  const glints=batch('Spring motes',new T.OctahedronGeometry(1),shine,288);
   // A rim-lit shell with a travelling band. From inside it stays transparent
   // so the healing player can still aim at attackers.
   const shell=new T.ShaderMaterial({
@@ -102,7 +124,7 @@ export function healingAreas(scene,limited){
       void main(){
         vec4 eye=modelViewMatrix*instanceMatrix*vec4(position,1.);
         vNormal=normalMatrix*normal;
-        vEye=-eye.xyz;h=(position.y+.6)/1.6;
+        vEye=-eye.xyz;h=(position.y*instanceMatrix[1][1]/${springBubble.radius}+.6)/1.6;
         gl_Position=projectionMatrix*eye;
       }`,
     fragmentShader:`
@@ -110,6 +132,7 @@ export function healingAreas(scene,limited){
       varying float h;
       uniform float time;
       void main(){
+        if(h<0.)discard;
         vec3 n=normalize(vNormal);
         float rim=pow(1.-abs(dot(n,normalize(vEye))),2.4);
         float wave=1.-smoothstep(.0,.026,abs(h-fract(time*.53)));
@@ -121,7 +144,8 @@ export function healingAreas(scene,limited){
         gl_FragColor=vec4(tint,alpha*(gl_FrontFacing?1.:.30));
       }`
   });
-  const bubbles=batch('Spring barriers',new T.SphereGeometry(1,48,28,0,tau,0,Math.acos(-.6)),shell,springs.length);
+  const bubbles=batch('Spring barriers',new T.SphereGeometry(1,48,32),shell,springs.length);
+  const impacts=batch('Barrier impacts',new T.TorusGeometry(1,.048,6,32),shine,24);
   const timers=springs.map(({x,z})=>{
     const canvas=document.createElement('canvas');canvas.width=192;canvas.height=96;
     const ctx=canvas.getContext('2d'),map=new T.CanvasTexture(canvas);
@@ -181,9 +205,8 @@ export function healingAreas(scene,limited){
       const dt=Math.min(100,Math.max(0,now-s.last));s.last=now;
       if(pad?.owner!=null&&!cooling){
         if(!s.sealed)s.sealed=now;
-        const scale=still?1:.12+.88*smooth(0,230,now-s.sealed);
-        const r=springBubble.radius*scale;
-        place(bubbles,p.x,springBubble.center*scale,p.z,r,r,r);
+        const r=still?springBubble.radius:Math.max(.01,sizeAt(now-(pad.sealed??s.sealed)));
+        place(bubbles,p.x,springBubble.center,p.z,r,r,r);
       }else s.sealed=0;
       if(cooling){
         s.open=0;
@@ -221,6 +244,21 @@ export function healingAreas(scene,limited){
         const u=(s.phase+j*.381+i*.21)%1,a=t*.65+j*2.4;
         const w=(.038+.04*k)*Math.sin(Math.PI*u);
         place(glints,x+1.5*Math.sin(a),.29+u*(.49+1.06*k),z+1.5*Math.cos(a),w,2*w,w,j%2?honey:jade);
+      }
+    }
+    if(!still)for(const q of room.players){
+      const recoil=springRecoil(q,now);
+      if(!recoil||recoil.age<0||recoil.age>=380)continue;
+      const {i,x,z}=q.springPush,p=springs[i],angle=Math.atan2(x,z);
+      const u=recoil.age/380,r=recoil.r;
+      for(let j=0;j<2;j++){
+        const size=.12+u*(j?.66:.96);
+        place(impacts,p.x+x*r,1.28,p.z+z*r,size,size,1-u,j?honey:ivory,angle);
+      }
+      for(let j=0;j<8;j++){
+        const a=j*tau/8,s=.085*(1-u),spread=.24+u*.89;
+        place(glints,p.x+x*(r+.3*u)+z*Math.sin(a)*spread,1.28+Math.cos(a)*spread,
+          p.z+z*(r+.3*u)-x*Math.sin(a)*spread,s,s*1.8,s,j%2?honey:jade);
       }
     }
     // Follow the actual recipient, including teammates in deployable fields.

@@ -917,3 +917,39 @@ test('medkit perimeter crystals survive mesh batching and react only during heal
   expect(result[2].y).toBe(result[0].y);
   expect(result[2].color).not.toBe(result[0].color);
 });
+
+test('spring shell grows from its centre and sweeps an intruder out before blocking re-entry',async({page})=>{
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.goto('/vault/map.js');
+  await page.addScriptTag({url:'/vault/map.js'});
+  await page.addScriptTag({url:'/vault/simulation.js'});
+  const frames=await page.evaluate(async()=>{
+    const T=await import('/vendor/three-0.170.0.module.min.js');
+    const {healingAreas,springRecoil}=await import('/vault/healing.js');
+    const scene=new T.Scene(),camera=new T.PerspectiveCamera();
+    const update=healingAreas(scene,false),s=vaultMap.springs[0];
+    const fox={...s,id:'fox',y:0,hp:40},panda={...s,id:'panda',x:s.x+1,y:0,hp:100};
+    const room={world:{springs:vaultMap.springs.map(()=>({owner:null,until:0}))},players:[fox,panda]};
+    function frame(time){
+      vaultSimulation.resolveSprings(room,time,.02);
+      update(room,time,camera);
+      const matrix=scene.getObjectByName('Spring barriers').instanceMatrix.array;
+      return {radius:matrix[0],centre:matrix[13],x:(springRecoil(panda,time)||panda).x,
+        impacts:scene.getObjectByName('Barrier impacts').count};
+    }
+    const first=frame(5000),contact=frame(5260),settled=frame(5800);
+    panda.x=s.x+3.5;frame(5900);
+    panda.x=s.x+2.55;
+    const retry=frame(6000),bounce=frame(6100);
+    return {first,contact,settled,retry,bounce};
+  });
+  expect(frames.first.centre).toBe(frames.settled.centre);
+  expect(frames.first.radius).toBeLessThan(frames.contact.radius);
+  expect(frames.contact.radius).toBeLessThan(frames.settled.radius);
+  expect(frames.first.x).toBeLessThan(frames.contact.x);
+  expect(frames.contact.x).toBeLessThan(frames.settled.x);
+  expect(frames.contact.impacts).toBeGreaterThan(0);
+  expect(frames.settled.impacts).toBe(0);
+  expect(frames.retry.impacts).toBeGreaterThan(0);
+  expect(frames.bounce.x).toBeGreaterThan(frames.retry.x);
+});

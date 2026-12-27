@@ -1,4 +1,4 @@
-import {healingAreas,springLift} from './healing.js';
+import {healingAreas,springLift,springRecoil} from './healing.js';
 import * as T from '/vendor/three-0.170.0.module.min.js';
 import {character,standAt} from '/avatars3d/studio.js';
 import {resolution,limited} from '/last-train-resolution.js';
@@ -391,6 +391,8 @@ export function world(canvas,layer,read,feel){
       }else {
         root.position.lerp(v.set(x,0,z),1-Math.exp(-dt*14));
       }
+      const recoil=run&&!view.gentle&&springRecoil(p,now);
+      if(recoil)root.position.set(recoil.x,0,recoil.z);
       a.frameAt=now;
       const ground=run?vaultSimulation.levelAt(p):0;
       root.position.y=ground+(run?Math.max(0,springLift(root.position)-p.y):0);
@@ -459,6 +461,11 @@ export function world(canvas,layer,read,feel){
       // Keep the hips above the shadow as the body reclines around its foot pivot.
       const forward=jab*.4+slide*.32;
       rig.position.set(Math.sin(a.face)*forward,run?p.y-ground+(p.vy||0)*fraction-.12*slide:0,Math.cos(a.face)*forward);
+      if(recoil){
+        rig.position.y+=recoil.lift;
+        rig.rotation.x+=recoil.lean*(p.springPush.x*Math.sin(a.face)+p.springPush.z*Math.cos(a.face));
+        rig.rotation.z-=recoil.lean*(p.springPush.x*Math.cos(a.face)-p.springPush.z*Math.sin(a.face));
+      }
       // Place visible feet on the loading cap until the ballistic arc
       // clears it. Keep the first-person camera on its normal trajectory.
       if(padHeights&&root.visible&&!flat&&rig.position.y<2.1){
