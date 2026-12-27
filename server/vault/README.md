@@ -2,7 +2,15 @@
 
 The public website, accounts, lobby and checkpoints stay on Vercel. Only the authoritative simulation and live game sockets move to the Mac. Render stays eligible as the backup. Keep the Render deployment workflow and existing Vercel signing key and server URL. The Mac uses the public verification key and signatures scoped to its exact HTTPS origin.
 
-## Install from Mac Terminal
+## Mac setup without a purchased domain
+
+Install [Tailscale for macOS](https://tailscale.com/download/mac), connect your account and enable MagicDNS. Use a plan appropriate for your use. Funnel is public, has bandwidth limits and requires HTTPS certificates and Funnel permission. The Mac name and tailnet DNS name become public. Choose a non-personal machine name before setup. Players need no Tailscale account.
+
+From the repository root on the Mac with Node 22+, npm and Git, run `bash server/vault/mac-setup.sh --tailscale`. Follow any Tailscale authorization link in Terminal. The installer discovers the ts.net hostname, checks port 443 for conflicting Tailscale services, starts the game LaunchAgent and publishes the loopback service through background Funnel. Keep Tailscale connected. No Cloudflare setup is used in this mode.
+
+Wait for **Verified Mac HTTPS and WebSocket** and use the printed hostname for activation below. To update, rerun the same command after pulling master between matches. To stop, use `bash server/vault/mac-setup.sh --stop` while connected. This disables the game Funnel and unloads the game LaunchAgent.
+
+## Alternative Cloudflare setup from Mac Terminal
 
 Use a logged-in non-admin shell, Node 22 or newer, npm, Git and Homebrew or an existing cloudflared installation. Choose an unused hostname on a domain you control in Cloudflare DNS. A temporary Quick Tunnel URL is unsuitable. No router port forwarding is needed. The installer creates a named Cloudflare tunnel and DNS route and may open your browser for Cloudflare authorization. It installs cloudflared via Homebrew if missing. Keep the certificate and tunnel credentials on the Mac.
 
