@@ -277,7 +277,7 @@ export function world(canvas,layer,read,feel){
   const liftItem=p=>p.usedKind==='bubble'||p.usedKind==='magnet';
   const inHand=(p,now)=>p.crown?'':now-p.used<340&&p.usedKind?
     (liftItem(p)||['hammer','rocket','hook'].includes(p.usedKind)?p.usedKind:
-      now-p.used<85&&p.usedKind==='medkit'?'medkit':''):p.item||(
+      now-p.used<85&&(p.usedKind==='medkit'||p.usedKind==='banana')?p.usedKind:''):p.item||(
     p.weapon&&p.swing>=(p.used||0)&&now-p.swing<200?p.weapon:'');
   const usePose=(p,now)=>p.used?smooth(0,90,now-p.used)*(1-smooth(180,360,now-p.used)):0;
   // Impact: a flash and an expanding ring where a blow lands.
@@ -681,9 +681,22 @@ export function world(canvas,layer,read,feel){
     const list=(pool,data,build,place)=>{for(let i=0;i<Math.max(pool.length,data.length);i++){const d=data[i],m=pool[i] ||= (()=>{const o=build();scene.add(o);return o})();m.visible=!!d;if(d)place(m,d)}};
     list(medStations,run&&r.world?.stations||[],make.station,(m,d)=>m.pose(d,now,d.by===player.id||r.team&&player.side===d.side));
     list(peels,run&&r.world?.peels||[],make.peel,(m,d)=>{
-      const k=smooth(0,430,now-d.until+15000);
-      m.position.set(d.x,Math.sin(k*Math.PI)*.65,d.z);
-      m.rotation.y=k*Math.PI*2;m.scale.set(.2+.8*k,1.6-.6*k,.2+.8*k);
+      // The airship prank lands directly at its target. A handheld banana
+      // travels from the palm and unfolds only when the trap becomes live.
+      const floorY=floor(d),age=now-(d.land??d.until-15000);
+      const k=Math.max(0,Math.min(1,1+age/565));
+      const flying=age<0&&!!d.land;
+      m.visible=age>=-565&&d.until>now;
+      m.fruit.visible=flying;m.skin.visible=!flying;
+      if(flying){
+        m.position.set(d.fromX+(d.x-d.fromX)*k,d.fromY+(floorY-d.fromY)*k+3.8*k*(1-k),d.fromZ+(d.z-d.fromZ)*k);
+        m.fruit.rotation.z=k*Math.PI*2;
+      }else{
+        const spread=smooth(0,175,age);
+        m.position.set(d.x,floorY+.045,d.z);
+        m.skin.scale.set(.45+.55*spread,1.6-.6*spread,.45+.55*spread);
+        m.skin.rotation.y=spread*.7;
+      }
     });
     list(throws,run&&r.world?.toss||[],()=>make.crown(),(m,d)=>{m.position.set(d.x,d.y,d.z);m.rotation.set(t*9,t*5,0)});
     const shots=run&&r.world?.shots||[];

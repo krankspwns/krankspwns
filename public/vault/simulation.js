@@ -165,8 +165,10 @@ function useItem(r,p,now){
       fromX:p.x-dz*.32,fromZ:p.z+dx*.32,fromY:p.y+1.15,active,until:active+FIELD.duration});
   }
   if(item==='banana'){
-    const a=p.angle;
-    w.peels.push({...place(p,p.x-Math.sin(a)*1.2,p.z-Math.cos(a)*1.2),by:p.id,until:now+40000});
+    const dx=Math.sin(p.angle),dz=Math.cos(p.angle),land=now+650;
+    const at=place(p,p.x+dx*5,p.z+dz*5);
+    w.peels.push({...at,fromX:p.x-dz*.3,fromZ:p.z+dx*.3,fromY:p.y+1.23,
+      land,by:p.id,until:land+40000});
     if(w.peels.length>14)w.peels.shift();
   }
   if(item==='rocket'){
@@ -607,7 +609,7 @@ function step(r,inputs,now,dt){
         if(hurt(r,p,now,hot||coal,{damage:hot?DAMAGE.vent:DAMAGE.ember,push:6,stun:330,lift:3,by:hot?'vent':'ember'}))continue;
       }
     }
-    if(w&&p.y<.3)for(const b of w.peels)if(b.by!==p.id&&b.until>now&&distance(b,p)<.62){
+    if(w)for(const b of w.peels)if(b.by!==p.id&&!(b.land>now)&&b.until>now&&distance(b,p)<.62&&Math.abs(p.y-floor(b))<.3){
       b.until=0;
       if(!(p.shield>now)){
         const l=Math.hypot(p.dx,p.dz)||1;

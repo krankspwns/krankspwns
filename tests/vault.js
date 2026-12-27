@@ -33,6 +33,21 @@ function room(n,team=false){
     go(g,20,{0:cmd(g,p,'grab')});
     assert.deepEqual(slots(),[...next,'',0]);assert.ok(p.shield>g.tick);
   }
+  // The peel has to land before it can stop a runner. A shield absorbs
+  // exactly one slip and lasts at most six seconds.
+  for(const protectedRunner of [false,true]){
+    const g=room(2),[p,q]=g.players;
+    Object.assign(p,{x:-2,z:0,item:'banana',ammo:1});
+    Object.assign(q,{x:3,z:0,item:'bubble',ammo:1});
+    go(g,20,{0:cmd(g,p,'grab',Math.PI/2),1:cmd(g,q,protectedRunner?'grab':'')});
+    const peel=g.world.peels[0];
+    assert.equal(peel.x,3);assert.equal(peel.until-peel.land,40000);
+    assert.ok(!p.item);if(protectedRunner)assert.equal(q.shield-g.tick,6000);
+    go(g,640);assert.ok(!q.slip&&!q.popped);
+    go(g,20);assert.equal(!!q.slip,!protectedRunner);
+    assert.equal(!!q.popped,protectedRunner);assert.ok(!q.shield);
+    go(g,20);assert.equal(g.world.peels.length,0);
+  }
   for(const forward of [true,false]){
     const g=room(2),[p,q]=g.players;
     Object.assign(p,{x:4,z:0});Object.assign(q,{x:5.4,z:0});

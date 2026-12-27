@@ -90,7 +90,7 @@ export function hud(settings){
       if(own&&fresh(p,'opened'))play.crown();
       if(own&&fresh(p,'healing'))play.heal();
       if(own&&fresh(p,'used')){
-        const cue={bubble:'Shield · 6s',magnet:'Magnet · 7s',banana:'Trap behind you',medkit:'Deploying healing field · 10s'};
+        const cue={magnet:'Magnet · 7s',banana:'Banana thrown · 40s trap',medkit:'Deploying healing field · 10s'};
         if(cue[p.usedKind])tell(cue[p.usedKind]);
       }else if(own&&fresh(p,'broke')&&p.broke!==p.used)tell('It broke');
       if(fresh(p,'launch')||fresh(p,'pound'))play.dash(at);
@@ -110,7 +110,7 @@ export function hud(settings){
         if(fresh(p,'up',700)&&p.revived!==p.up)tell('Back up! Safe for a moment.');
         if(fresh(p,'banked',900)){play.bank();buzz([20,30,20]);$('gain').textContent='+'+p.gain;$('gain').classList.remove('in');void $('gain').offsetWidth;$('gain').classList.add('in')}
         if(fresh(p,'got',800)&&p.item&&p.got!==p.smashed){play.item();if(p.spare)tell(ITEM[p.item]+' equipped · '+ITEM[p.spare]+' in reserve');else tell(ITEM[p.item]+' · '+({spear:'Stab from range, or throw it',hammer:'Hits everyone in front of you',bomb:'Aim and throw',hook:'Aim and grapple',medkit:'Deploy a 10s healing field',rocket:'Launch where you look'}[p.item]||'Tap Use'))}
-        if(fresh(p,'popped',800))tell('Bubble blocked it!');
+        if(fresh(p,'popped',800)){play.item();buzz(35)}
         if(fresh(p,'aboard',1500)){play.horn();announce('You made it out','+'+p.gain+' gold · Now help or heckle','gold')}
         const boost=p.boost||0;if(boost>(seen.get('boost')||0)+400){seen.set('boost',boost);if(boost>now)play.boost()}
         if(fresh(p,'charge'))play.charge();
@@ -141,6 +141,13 @@ export function hud(settings){
     $('app').classList.toggle('struck',now-mineHit<260);
     const flat=down(me,now)?(now-me.ko)/DOWN:-1;
     $('veil').style.opacity=flat<0?0:Math.min(1,flat*9,(1-flat)*5);
+    const protectedNow=me.shield>now&&!me.out;
+    const absorbed=!protectedNow&&me.popped>now-750&&!me.out;
+    $('shieldFx').hidden=$('shieldStatus').hidden=!protectedNow&&!absorbed;
+    if(protectedNow||absorbed){
+      $('shieldFx').classList.toggle('absorbed',absorbed);
+      text('shieldTime',absorbed?'Blocked!':'Shield · 1 hit · '+Math.ceil((me.shield-now)/1000)+'s');
+    }
     const hp=flat>=0?0:me.hp??HP;
     $('health').classList.toggle('healing',!!me.healing);$('health').hidden=me.out;$('health').style.setProperty('--fill',hp/HP*100+'%');$('health').dataset.low=hp<=30?1:0;
     text('healthText',flat>=0?'Up in '+Math.ceil((1-flat)*DOWN/1000):String(Math.ceil(hp)));

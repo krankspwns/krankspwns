@@ -212,3 +212,12 @@ article>.primary:last-child{position:sticky;bottom:0;z-index:2;flex:none}
   #panel #start::after{content:"";position:absolute;pointer-events:none;inset:0 auto 0 0;width:35%;transform:translateX(-120%);background:linear-gradient(110deg,transparent,#fff9,transparent);animation:vault-glint 5s ease-in-out infinite}
   @keyframes vault-glint{0%,77%{transform:translateX(-120%)}100%{transform:translateX(320%)}}
 }
+
+/* The camera sits inside the player's bubble. Keep the reticle unobstructed. */
+#shieldFx{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 6px 2px #c4ffff,inset 0 0 40px 6px #0abaff99;background:radial-gradient(ellipse at center,transparent 56%,#0fbaff30 80%,#92ffff70)}
+#shieldFx::before{content:"";position:absolute;inset:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 72 42'%3E%3Cpath d='M0 0h12l12 21-12 21H0m72 0H60L48 21 60 0h12M24 21h24' fill='none' stroke='%23adffff' stroke-opacity='.66' stroke-width='1.5'/%3E%3C/svg%3E") 50% 50% / 72px 42px;mask-image:radial-gradient(ellipse,transparent 58%,black 92%);-webkit-mask-image:radial-gradient(ellipse,transparent 58%,black 92%)}
+#shieldFx.absorbed{animation:shieldPop .72s ease-out both}
+@keyframes shieldPop{from{box-shadow:inset 0 0 75px 12px #adffff}to{opacity:0}}
+#shieldStatus{position:absolute;left:50%;top:0;transform:translateX(-50%);display:flex;gap:4px;align-items:center;padding:1px 10px 1px 3px;border-radius:24px;color:#d4ffff;background:linear-gradient(#126899,#092249);border:1px solid #80edff;box-shadow:0 2px 5px #03173478,inset 0 1px #fff5;font-size:12px;font-variant-numeric:tabular-nums}
+#shieldStatus i{width:24px;height:24px;background:url(/vault/actions.webp) 33.333% 0 / 400% 400%}
+#app:has(#shieldStatus:not([hidden])) output{top:max(23%,calc(92px + var(--screen-top)))}

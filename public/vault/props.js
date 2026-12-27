@@ -139,7 +139,14 @@ export function props(scene,kit,limited){
     const ring=(a,b,mat,h)=>add(field,new T.RingGeometry(a,b,64),mat,0,h,0,1,1,1,-Math.PI/2);
     const tint=lit(0x16ebac,{transparent:true,opacity:.14,depthWrite:false});
     ring(0,radius,tint,.025);
-    ring(radius-.075,radius,mint,.04);
+    ring(radius-.075,radius,mint,.055);
+    // Register the emitter, inner collar and perimeter on the same origin.
+    ring(.87,.94,mint,.058);
+    for(let i=0;i<8;i++){
+      const a=i*Math.PI/4;
+      add(field,box,mint,Math.sin(a)*1.16,.06,Math.cos(a)*1.16,.034,.012,.45,0,a);
+      add(field,box,mint,Math.sin(a)*3.16,.06,Math.cos(a)*3.16,.055,.012,.42,0,a);
+    }
     const wave=ring(radius-.04,radius,lit(0x74ffca,{transparent:true,depthWrite:false}),.05);
     const sparks=new T.Group();field.add(sparks);
     for(let i=0;i<8;i++){
@@ -156,16 +163,18 @@ export function props(scene,kit,limited){
       tint.color.setHex(friendly?0x16ebac:0xff7621);wave.material.color.setHex(color);
       const ms=now-s.active+vaultSimulation.FIELD.setup;
       const flight=ease((ms-85)/365),open=ease((ms-440)/310),rise=ease((ms-570)/255);
-      const fade=ease((s.until-now)/320),pulse=((ms+300)%1500)/1500;
+      const pulse=((ms+300)%1500)/1500;
       root.position.set(s.x,s.y,s.z);root.rotation.y=s.angle;
       body.visible=ms>=85;body.position.set(0,.265,0);
       // Convert the launch offset into the station's local frame.
-      const x=(s.fromX-s.x)*(1-flight),z=(s.fromZ-s.z)*(1-flight);
-      body.position.x=x*Math.cos(s.angle)-z*Math.sin(s.angle);
-      body.position.z=z*Math.cos(s.angle)+x*Math.sin(s.angle);
+      if(flight<1){
+        const x=(s.fromX-s.x)*(1-flight),z=(s.fromZ-s.z)*(1-flight);
+        body.position.x=x*Math.cos(s.angle)-z*Math.sin(s.angle);
+        body.position.z=z*Math.cos(s.angle)+x*Math.sin(s.angle);
+      }
       body.position.y+=(s.fromY-s.y-.265)*(1-flight)+.56*Math.sin(Math.PI*flight);
       body.rotation.x=.52*Math.sin(Math.PI*flight);
-      body.scale.setScalar((1.1+1.12*flight)*fade);
+      body.scale.setScalar(1.1+1.12*flight);
       for(let i=0;i<2;i++){
         const side=i*2-1,wing=wings[i];
         wing.position.x=side*(.085+.177*open);
@@ -174,7 +183,7 @@ export function props(scene,kit,limited){
       }
       core.visible=open>.18;core.scale.y=Math.max(.02,rise);core.position.y=.05*rise;
       plus.rotation.y=.44*Math.sin(ms*.003);plus.position.y=.24+.023*Math.sin(ms*.006);halo.material.opacity=.6+.22*Math.cos(ms*.007);
-      field.visible=ms>670;field.scale.setScalar(ease((ms-670)/230)*fade);
+      field.visible=ms>670;field.scale.setScalar(ease((ms-670)/230));
       wave.scale.setScalar(pulse);wave.material.opacity=1-pulse;
       sparks.position.y=.12+.54*pulse;sparks.rotation.y=ms*.00045;
       tint.opacity=.13+.035*Math.cos(ms*.005);
@@ -277,7 +286,11 @@ export function props(scene,kit,limited){
       const a=i*Math.PI/2,s=new T.TorusGeometry(.2,.055,6,10,Math.PI*.72);
       add(o,s,skin,Math.sin(a)*.17,.03,Math.cos(a)*.17,1,1,1.5,0,a-Math.PI/2,.35);
     }
-    add(o,drum(.035,.06,.17,8),core,0,.26,0);return cast(o);
+    add(o,drum(.035,.06,.17,8),core,0,.26,0);
+    add(o,new T.RingGeometry(.51,.55,36),lit(0xffd645),0,.02,0,1,1,1,-Math.PI/2);
+    const root=new T.Group();root.skin=cast(o);root.fruit=gear('banana');
+    root.fruit.scale.setScalar(1.65);root.add(root.skin,root.fruit);
+    return root;
   }
   // Swelling canvas sack, tied with rope and stuffed with coins.
   function sack(){

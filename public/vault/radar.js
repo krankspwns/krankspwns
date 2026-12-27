@@ -37,6 +37,12 @@ export function radar(canvas,r,now,yaw){
   const drop=r.world?.drop;
   if(drop)dot(vaultMap.drops[drop.i],2.4+.25*Math.sin(now*.008),drop.contested?'#df4621':'#ffb915','#fffddd');
   const me=r.players.find(p=>p.id===r.meId);
+  for(const s of r.world?.stations||[])if(now>=s.active&&now<s.until){
+    const friendly=s.by===me.id||r.team&&me.side===s.side;
+    dot(s,vaultSimulation.FIELD.radius,friendly?'#07d9a675':'#ff782065',friendly?'#74ffdb':'#ffa358');
+    dot(s,.65,'#fff');
+  }
+  for(const b of r.world?.peels||[])if(b.by===me.id&&b.land<=now&&b.until>now)dot(b,1,'#ffe034','#673f06');
   for(const p of r.players)if(!p.out&&!p.departed&&p!==me){
     if(r.world?.wanted===p.id)dot(p,2.5,'#481522','#ffbd44');
     if(r.team&&p.side===me.side&&p.hp===0)dot(p,2.4,'#bc3852','#fff');
