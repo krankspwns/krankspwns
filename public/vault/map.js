@@ -1,5 +1,4 @@
-// All distances are in world units. The arena is one solid floor: a round
-// main ring that opens into four corner gardens, with a wall all the way round.
+// All distances are in world units. Four diagonal bridges link the citadel to the gardens.
 // Bump VERSION with any rule or map change: a live server on an older version
 // is skipped until it redeploys, and the run stays on HTTP.
 const vaultMap = (() => {
@@ -12,7 +11,7 @@ const vaultMap = (() => {
   }
   const islands=axes.map((_,i)=>point(i,radius));
   // Each outer garden joins two neighbouring shrines, creating a circuit.
-  const gardens=axes.map((_,i)=>point(i,25.5,25.5));
+  const gardens=axes.map((_,i)=>point(i,34,34));
   const gardenRadius=11.4,arenaRadius=29.1;
   const routes=gardens.flatMap((end,i)=>[i,(i+1)%4].map(index=>{
     const a=islands[index],dx=end.x-a.x,dz=end.z-a.z,length=Math.hypot(dx,dz);
@@ -53,24 +52,46 @@ const vaultMap = (() => {
   const shrines=axes.map((_,i)=>point(i,14));
   // Places worth running to when the Guardian is close.
   const nodes=[origin,...islands,...gardens];
-  const inside=(p,margin=0)=>Math.hypot(p.x,p.z)<=arenaRadius-margin||gardens.some(g=>distance(p,g)<=gardenRadius-margin);
-  // Slide along the wall: the nearest point that is still in the arena.
+  // Project into the nearest bridge frame. The ends overlap both circular
+  // floors, so sliding past the join never snaps the runner across a gap.
+  const floors=[origin,...gardens];
+  const bridge={start:27,end:40,width:5.65};
+  const along=p=>(Math.abs(p.x)+Math.abs(p.z))*Math.SQRT1_2;
+  const across=p=>(Math.abs(p.x)-Math.abs(p.z))*Math.SQRT1_2;
+  const inside=(p,margin=0)=>Math.hypot(p.x,p.z)<=arenaRadius-margin||
+    (along(p)>=bridge.start&&along(p)<=bridge.end&&Math.abs(across(p))<=bridge.width-margin)||
+    gardens.some(g=>distance(p,g)<=gardenRadius-margin);
   function contain(p,margin=.5){
     if(inside(p,margin))return p;
-    let best,near=Infinity;
-    for(const [c,r] of [[origin,arenaRadius],...gardens.map(g=>[g,gardenRadius])]){
-      const d=distance(c,p),out=d-(r-margin);
-      if(out<near){near=out;const k=(r-margin-1e-6)/d;best={x:c.x+(p.x-c.x)*k,z:c.z+(p.z-c.z)*k}}
+    const d=Math.max(bridge.start,Math.min(bridge.end,along(p)));
+    const w=Math.max(margin-bridge.width+.000001,Math.min(bridge.width-margin-.000001,across(p)));
+    let best={x:(p.x<0?-1:1)*(d+w)*Math.SQRT1_2,z:(p.z<0?-1:1)*(d-w)*Math.SQRT1_2};
+    let near=distance(p,best);
+    for(const c of floors){
+      const r=(c===origin?arenaRadius:gardenRadius)-margin;
+      const dist=distance(c,p),out=dist-r;
+      if(out<near){near=out;const k=(r-1e-6)/dist;best={x:c.x+(p.x-c.x)*k,z:c.z+(p.z-c.z)*k}}
     }
     return best;
   }
-  // Straight there, except through a garden's gateway when a wall is between.
+  const gate=(p,d)=>({x:Math.sign(p.x)*d*Math.SQRT1_2,z:Math.sign(p.z)*d*Math.SQRT1_2});
+  // Each deck and bridge is convex. Take a straight line on a shared
+  // surface, otherwise steer through the overlap before changing surfaces.
+  const central=p=>Math.hypot(p.x,p.z)<=arenaRadius-.49;
+  const onBridge=p=>along(p)>=bridge.start&&along(p)<=bridge.end&&Math.abs(across(p))<=bridge.width-.49;
   function toward(p,goal){
-    const from=gardenAt(p),to=gardenAt(goal);
-    if(from===to)return goal;
-    const gate=i=>({x:gardens[i].x*.72,z:gardens[i].z*.72});
-    if(from>=0&&distance(p,gate(from))>1.2)return gate(from);
-    return to>=0&&distance(p,gate(to))>1.2&&distance(p,gardens[to])>distance(gate(to),gardens[to])?gate(to):goal;
+    const home=central(p),dest=central(goal);
+    if(home&&dest)return goal;
+    const same=p.x*goal.x>0&&p.z*goal.z>0;
+    if(same){
+      if(onBridge(p)&&onBridge(goal))return goal;
+      const outer=gardenAt(p);
+      if(outer>=0&&outer===gardenAt(goal))return goal;
+    }
+    if(!home&&!onBridge(p))return gate(p,39);
+    if(!home&&(!same||dest))return gate(p,27.5);
+    if(!same||!onBridge(p))return gate(goal,27.5);
+    return gate(goal,39);
   }
   const bankTarget=()=>origin;
   const trap=(i,left)=> left>0 && (left+i*1600)%6600 < 1350;
@@ -94,7 +115,7 @@ const vaultMap = (() => {
   const ferry=(i,ms)=>point(i,7+3.2*Math.sin(ms*.00115+i*Math.PI),-4.9);
   const passages=axes.map((_,i)=>point(i,arenaRadius-2));
   const drops=axes.map((_,i)=>point(i,5.65,0));
-  return {VERSION:15,ferry,passages,drops,springs,springRadius,onSpring,LENGTH,WAKE,RUN,HOLE,around,TRICKS,act,ring,PAD_COUNT,crates,kind,tile,tilePhase,wind,gardenAt,nodes,toward,inside,contain,arenaRadius,load,outward,
+  return {VERSION:16,bridge,ferry,passages,drops,springs,springRadius,onSpring,LENGTH,WAKE,RUN,HOLE,around,TRICKS,act,ring,PAD_COUNT,crates,kind,tile,tilePhase,wind,gardenAt,nodes,toward,inside,contain,arenaRadius,load,outward,
     bankTarget,gardens,gardenRadius,routes,jackpot,direction,velocity,axes,origin,islands,shrines,point,distance,floor,trap};
 })();
 if(typeof module!=='undefined') module.exports=vaultMap;

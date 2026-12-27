@@ -39,7 +39,7 @@ export function world(canvas,layer,read,feel){
   renderer.shadowMap.enabled=!limited;renderer.shadowMap.type=phone?T.PCFShadowMap:T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;
   const quality=resolution();
   const kit=scenery(scene,renderer,limited,phone),make=props(scene,kit,limited);
-  const planks=[],traps=[],chests=[],actors=new Map(),peels=[],medStations=[],throws=[];
+  const traps=[],chests=[],actors=new Map(),peels=[],medStations=[],throws=[];
   const best=limited?0:phone?1:2,shadowAt=new T.Vector3(1e3,0,0);
   const level=governor(Math.min(best,Number.isFinite(remembered)?remembered:best),n=>{
     kit.setTier(n);shadowAt.x=1e3;shadow.opacity=n===2?.22:.42;canvas.dataset.quality=n;
@@ -131,30 +131,14 @@ export function world(canvas,layer,read,feel){
   const column=make.beam(core,0x7df3ff,1.35,6.2,.22);column.rotation.x=Math.PI;
   // A ring closes in while your gold is being counted.
   const counter=band(0,.05,0,1.95,glow(0x8dfff0),.12);counter.visible=false;
-  const deck=make.std(0xffffff,.8,0,{map:kit.M.wood.map,normalMap:kit.M.wood.normalMap});
   const hotMats=[];
   for(let i=0;i<4;i++){
-    for(let j=0;j<13;j++){
-      const pos=point(i,3.48+j*.42);
-      planks.push({set:0,x:pos.x,y:-.1,z:pos.z,size:[.39,.2,3.1],yaw:-i*Math.PI/2});
-      if(j%3===0)for(const k of [-1,1]){
-        const p=point(i,3.48+j*.42,k*1.46);
-        planks.push({set:j%6?1:2,x:p.x,y:.16,z:p.z,size:[.13,.5,.13],yaw:0});
-      }
-    }
     // A hot vent: glows a warning before the flame.
     const hot=point(i,8.7),vent=mesh(make.drum(1.2,1.26,.08,32),make.dark,hot.x,.0,hot.z,1,1,1);vent.receiveShadow=true;
     const mat=glow(0xffc46b);hotMats.push(mat);
     const o=new T.Group();o.position.set(hot.x,.05,hot.z);scene.add(o);
     for(const r of [.45,.8,1.14])band(0,0,0,r,mat,.09,o);
     const flame=make.beam(o,0xff6a2c,1.1,2.4,.8);traps.push({o,mat,flame});
-  }
-  const pose=new T.Object3D();
-  for(const [set,mat] of [deck,make.dark,make.gold].entries()){
-    const list=planks.filter(p=>p.set===set),m=new T.InstancedMesh(box,mat,list.length);
-    if(!set)kit.register(m,deck,new T.MeshLambertMaterial({map:deck.map}));
-    m.castShadow=!limited;m.receiveShadow=true;m.frustumCulled=false;scene.add(m);
-    list.forEach((p,k)=>{pose.position.set(p.x,p.y,p.z);pose.rotation.set(0,p.yaw,0);pose.scale.set(...p.size);pose.updateMatrix();m.setMatrixAt(k,pose.matrix)});
   }
   const fires=Array.from({length:6},()=>make.beam(scene,0xff6a2c,.95,2.2,.8));
   const jewels=make.gems();

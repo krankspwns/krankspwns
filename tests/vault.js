@@ -564,3 +564,30 @@ for(const size of [3,12]){
     assert.equal(hero.score,188);
   }
 }
+
+// The gap is solid only inside the bridge rails. Check the corner joins
+// and route both bots and Guardians between all four outer islands.
+{
+  const {bridge,inside,contain,toward,gardens,distance,origin,point,around}=require('../public/vault/map');
+  for(let i=0;i<4;i++){
+    const sample=w=>point(i,(33+w)*Math.SQRT1_2,(33-w)*Math.SQRT1_2);
+    assert.ok(inside(sample(0),.5));
+    for(const sign of [-1,1]){
+      const air=sample(sign*7);
+      assert.ok(!inside(air));
+      const rail=contain(air);
+      assert.ok(inside(rail,.5));
+      assert.ok(Math.abs(distance(rail,sample(0))-(bridge.width-.5))<.001);
+    }
+  }
+  const stops=[origin,...gardens,...gardens.flatMap((_,i)=>[point(i,27),around(i,2,10),around(i,-2,10)])];
+  for(const start of stops)for(const end of stops){
+    let p=start;
+    for(let tick=0;tick<1300&&distance(p,end)>.21;tick++){
+      const aim=toward(p,end),k=Math.min(1,.1/distance(p,aim));
+      p={x:p.x+(aim.x-p.x)*k,z:p.z+(aim.z-p.z)*k};
+      assert.ok(inside(p,.5),'Path crossed open sky '+JSON.stringify({start,end,p}));
+    }
+    assert.ok(distance(p,end)<=.21);
+  }
+}

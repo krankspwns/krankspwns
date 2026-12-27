@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Skybound Kingdom · Vault Rush</title><link rel="icon" href="/icon.svg">
+<style>
+@font-face{font-family:Lilita;src:url(/fonts/lilita-one-latin.woff2)}
+body{margin:0;background:#202049;color:white;font:16px system-ui}
+canvas{display:block;width:100%;height:100dvh;touch-action:pan-y pinch-zoom}
+p{position:absolute;top:45%;text-align:center;width:100%}
+nav{position:fixed;bottom:max(9px,env(safe-area-inset-bottom));left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));display:flex;flex-wrap:wrap;justify-content:center;gap:4px}
+button,a{font:normal clamp(13px,1.65vw,18px) Lilita,system-ui;color:white;background:#181533e8;border:1px solid #ffefb385;border-radius:11px;padding:8px 1.1vw;cursor:pointer;text-decoration:none;box-shadow:0 2px 5px #170f2840}
+button[aria-pressed=true]{background:linear-gradient(#ffe992,#f6b844);color:#401909}
+a{color:#ffe58e}
+</style>
+<script src="./map.js"></script><script src="./simulation.js"></script><script type="module" src="./kingdom-view.js"></script>
+</head><body><canvas aria-label="Skybound Kingdom 3D map. Drag horizontally to orbit."></canvas>
+<p>Loading Skybound Kingdom…</p>
+<nav aria-label="Camera"><button>Overview</button><button>Vault</button><button>Bridge</button><button>Forge</button><button>Frost</button><button>Ruins</button><button>Astral</button><a href="/vault.html">Play →</a></nav></body></html>

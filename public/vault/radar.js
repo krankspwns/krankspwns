@@ -1,11 +1,12 @@
 // North is always screen-up. The white marker turns with the camera.
 const {gardens,routes,islands,jackpot,point,kind,arenaRadius,gardenRadius}=vaultMap;
-const hues=['#5da24a','#d76f9a','#5fb8dc','#e58a3a'];
+const hues=['#5da24a','#a066df','#5fb8dc','#e58a3a'];
 export function radar(canvas,r,now,yaw){
   const ctx=canvas.getContext('2d');
   const scale=108/(gardens[0].x+gardenRadius+2);
   ctx.setTransform(scale,0,0,scale,108,108);
-  ctx.clearRect(-40,-40,80,80);
+  ctx.clearRect(-50,-50,100,100);
+  for(const g of gardens)line(vaultMap.origin,g,2*vaultMap.bridge.width,'#d6ad6d');
   ctx.lineCap='round';ctx.lineJoin='round';
   function dot(p,size,color,edge){
     ctx.beginPath();ctx.arc(p.x,p.z,size,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();
