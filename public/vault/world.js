@@ -85,6 +85,25 @@ export function world(canvas,layer,read,feel){
         #include <colorspace_fragment>
       }`
   });
+  // A low dome with two counter-coloured currents. Both faces are visible
+  // so first-person players can see the perimeter from inside.
+  const fieldGeo=new T.SphereGeometry(1,32,10,0,Math.PI*2,0,Math.PI/2);
+  const fieldMat=new T.ShaderMaterial({
+    side:T.DoubleSide,transparent:true,depthWrite:false,forceSinglePass:true,
+    uniforms:fluxMaterial.uniforms,
+    vertexShader:`varying vec3 local;
+      void main(){local=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader:`varying vec3 local;uniform float clock;
+      void main(){
+        float h=local.y;
+        float a=atan(local.z,local.x)+h*3.-clock*.68;
+        float wave=.5+.5*cos(19.*h-clock*2.);
+        float streak=pow(abs(cos(a*3.)),16.)*pow(wave,3.);
+        vec3 c=mix(vec3(1.,.046,.37),vec3(.03,.82,1.),.5+.5*cos(a));
+        gl_FragColor=vec4(c+.42*streak,(.032+.52*streak+.38*pow(1.-h,18.))*(1.-smoothstep(.68,1.,h)));
+        #include <colorspace_fragment>
+      }`
+  });
   const exhaust=new T.ConeGeometry(1,1,8).rotateX(-Math.PI/2);
   const mint=glow(0x53ffd1);
   const updateHealing=healingAreas(scene,limited);
@@ -159,6 +178,42 @@ export function world(canvas,layer,read,feel){
   for(let i=0;i<22;i++){const m=mesh(new T.PlaneGeometry(1,.025),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.6,depthWrite:false,side:T.DoubleSide}),0,0,0,1,1,1);m.visible=false;streaks.push(m)}
   const shadow=new T.MeshBasicMaterial({color:0x141a24,transparent:true,opacity:.42,depthWrite:false});
   kit.setTier(level.tier);canvas.dataset.quality=level.tier;if(level.tier===2)shadow.opacity=.22;
+  // One instanced corona per charging socket. Keep these off the pooled
+  // weapon itself, so returning a weapon never transfers its charge.
+  const moteGeo=new T.OctahedronGeometry(1);
+  const haloGeo=new T.TorusGeometry(1,.039,5,36);
+  const energy=[0xffae24,0x42eaff,0xfff4bf].map(color=>new T.MeshBasicMaterial({color,toneMapped:false}));
+  function energize(socket,k,t,gentle){
+    const weapon=socket.userData.gear,hammer=socket.userData.kind==='hammer';
+    let fx=socket.userData.corona;
+    if(fx)fx.visible=false;
+    if(!weapon||!k||(!hammer&&socket.userData.kind!=='spear'))return;
+    if(!fx){
+      fx=socket.userData.corona=new T.Group();socket.add(fx);
+      const dust=new T.InstancedMesh(moteGeo,energy[0],18);
+      dust.frustumCulled=false;
+      fx.add(new T.Mesh(haloGeo,energy[0]),new T.Mesh(haloGeo,energy[2]),dust);
+      fx.userData.pose=new T.Object3D();
+    }
+    fx.visible=true;
+    fx.position.set(0,0,hammer?-.67:-1.34).multiply(weapon.scale).applyQuaternion(weapon.quaternion).add(weapon.position);
+    fx.quaternion.copy(weapon.quaternion);
+    const [outer,inner,dust]=fx.children;
+    outer.material=dust.material=energy[hammer?0:1];
+    const r=(hammer?.35:.19)*weapon.scale.x*(.55+.45*k);
+    outer.scale.setScalar(r);inner.scale.setScalar(r*(.45+.39*k));
+    outer.rotation.set(.44,.42,gentle?0:t*4);
+    inner.rotation.set(-.54,.24,gentle?0:-t*5);
+    dust.count=gentle?0:Math.ceil(18*k);
+    const pose=fx.userData.pose;
+    for(let i=0;i<dust.count;i++){
+      const a=i*2.4+t*3,u=1-((t*1.9+i*.618)%1);
+      pose.position.set(r*Math.cos(a)*u*1.8,r*Math.sin(a)*u*1.8,r*u*(hammer?Math.cos(i)*1.8:4));
+      pose.rotation.set(0,0,a);pose.scale.set(r*(.12+.24*k),r*.065,r*.08);
+      pose.updateMatrix();dust.setMatrixAt(i,pose.matrix);
+    }
+    dust.instanceMatrix.needsUpdate=true;
+  }
   const shadowGeo=new T.CircleGeometry(.5,24);
   const bubbleGeo=new T.SphereGeometry(1.15,28,20),bubbleMat=new T.ShaderMaterial({
     transparent:true,depthWrite:false,
@@ -181,10 +236,18 @@ export function world(canvas,layer,read,feel){
         float sheen=smoothstep(.91,1.,wave)*smoothstep(.06,.55,rim);
         vec3 opal=mix(vec3(.32,.1,.93),ice,smoothstep(-.7,.65,n.y+.3*wave));
         float glint=pow(max(0.,dot(n,normalize(vec3(-.6,.7,.4)))),32.);
+        #ifdef FRACTURED
+          vec3 cell=abs(fract(n*2.6+.06*sin(n.yzx*29.))-.5);
+          float seam=1.-smoothstep(.006,.025,min(cell.x,min(cell.y,cell.z)));
+          opal=mix(opal,vec3(1.,.46,.13),.32+seam*.55);
+          sheen+=seam*1.8;
+        #endif
         gl_FragColor=vec4(opal+vec3(.48,.62,.5)*sheen+glint,.04+.84*rim*rim+.18*sheen+.24*glint);
         #include <colorspace_fragment>
       }`
   });
+  const cracked=bubbleMat.clone();
+  cracked.defines={FRACTURED:1};cracked.uniforms=bubbleMat.uniforms;
   // Only the parsed avatar travels between seats. Labels, movement history,
   // player IDs and combat state always belong to the current seat.
   function disposeModel(model){
@@ -205,6 +268,7 @@ export function world(canvas,layer,read,feel){
     scene.remove(a.root,a.rope);
     a.ring.geometry.dispose();a.ring.material.dispose();
     if(a.pull){scene.remove(a.pull);a.pull.geometry.dispose()}
+    a.field?.removeFromParent();a.gear.userData.corona?.children[2].dispose();
     a.label.remove();actors.delete(id);
   }
   function actor(p){
@@ -486,8 +550,13 @@ export function world(canvas,layer,read,feel){
       if(run&&p.magnet>now){
         const pull=a.pull ||= band(0,.09,0,2.9,fluxMaterial,2.38);
         pull.visible=true;pull.position.set(x,ground+.09,z);
+        const radius=r.world.chargedGear?vaultSimulation.MAGNET_RADIUS:2.9;
+        const size=radius*(view.gentle?1:smooth(0,260,now-p.magnet+7000)*smooth(0,240,p.magnet-now));
+        pull.scale.setScalar(size/2.9);
+        const field=a.field ||= mesh(fieldGeo,fieldMat,x,ground,z,1,1,1);
+        field.visible=true;field.position.set(x,ground+.07,z);field.scale.set(size,size*.41,size);
 
-      }else if(a.pull)a.pull.visible=false;
+      }else if(a.pull){a.pull.visible=false;a.field.visible=false}
       // Pool mounted rockets with carried ones. The mount has its own
       // pivot so the avatar can lean without moving the motor off course.
       if(surfing&&!a.board){
@@ -536,7 +605,7 @@ export function world(canvas,layer,read,feel){
       const dir=run?(jab&&Number.isFinite(p.swingAngle)?p.swingAngle:moving&&!use?Math.atan2(dx,dz):p.angle):.28*Math.sin(t*.7+i);
       a.face+=Math.atan2(Math.sin(dir-a.face),Math.cos(dir-a.face))*(1-Math.exp(-dt*(jab?42:19)));
       const sweep=run&&!flat&&p.swing?follow(now-p.swing,p.heavy===p.swing):0;
-      const windup=run&&!flat&&p.charge?smooth(0,450,now-p.charge):0;
+      const windup=run&&!flat&&p.charge?smooth(0,vaultSimulation.chargeTime(p,r.world),now-p.charge):0;
       const twist=p.weapon==='hammer'?sweep*1.05:p.weapon==='spear'?jab*.32:(p.hand===-1?-.28:.28)*jab;
       rig.rotation.set(.22*jab-.67*hit-.38*upper,a.face+twist,.38*hit+(p.wall?.42*p.wallSide:0),'YXZ');
       if(surfing){rig.rotation.y=p.angle;rig.rotation.x=.19}
@@ -558,16 +627,39 @@ export function world(canvas,layer,read,feel){
       unfold(a.gear,ms-a.gear.userData.drawn,Math.max(grip,use),view.gentle);
       a.gear.rotation.set(hammer?-1.15+1.22*grip:held==='medkit'?0:-.38+.38*grip,Math.PI-twist*1.5,.42*lift,hammer?'ZXY':'XYZ');
       a.gear.position.set(-.42+.27*lift,.72+.38*lift+.26*grip,.22+.5*grip+.35*lift);
+      energize(a.gear,first&&own?0:windup,t,view.gentle);
       rig.rotation.y-=windup*.52;
-      if(hammer)a.gear.rotation.x+=.41*windup+.38*(sweep-grip);
+      if(hammer){
+        a.gear.rotation.x+=.98*windup+.38*(sweep-grip);
+        rig.rotation.z-=.14*windup;
+      }
       if(held==='spear')a.gear.rotation.x+=.33*grip-.18*windup;
       const load=carry(a.bag,run?p.bag:0);a.bag.position.set(0,.62+load*.5,-.3-load);
       a.hat.visible=run?!!p.crown:r?.phase==='results'&&p.score>0&&p.score===Math.max(...people.map(q=>q.score));a.hat.rotation.y=t;a.pillar.visible=run&&a.hat.visible&&!own;
       const shielded=p.shield>now;
-      a.bubble.visible=!!(run&&!flat&&(shielded||p.safe>now));
+      const broken=p.popped&&now-p.popped>=0&&now-p.popped<145;
+      a.bubble.material=broken||shielded&&p.shieldHits===1?cracked:bubbleMat;
+      a.bubble.visible=!!(run&&!flat&&(shielded||p.safe>now||broken));
+      if(run&&p.shieldHit&&p.shieldHit!==a.shieldHit&&now-p.shieldHit<420){
+        const popped=p.shieldHit===p.popped;
+        impact(x,p.y+.95,z,t,popped?2.75:1.35,popped?0x83faff:0xffd879);
+        if(!view.gentle){
+          burst(q.set(x,p.y+.14,z),t,halo,popped?30:8,popped?2:.74);
+          if(popped)impact(x,p.y+.1,z,t,2.3,0x89ddff,true);
+        }
+      }
+      a.shieldHit=p.shieldHit;
+      if(run&&p.weapon==='hammer'&&p.heavy===p.swing&&p.swing&&now-p.swing>=80&&now-p.swing<330&&a.slamAt!==p.swing){
+        a.slamAt=p.swing;
+        const mx=x+1.45*Math.sin(p.swingAngle),mz=z+1.45*Math.cos(p.swingAngle);
+        impact(mx,ground+.09,mz,t,2.3,0xffac32,true);
+        impact(mx,ground+.45,mz,t,1.55,0xffe385);
+        if(!view.gentle)burst(q.set(mx,ground-.48,mz),t,light,18,1.4);
+      }
       if(a.bubble.visible){
         const inflate=smooth(0,310,now-p.shield+vaultSimulation.SHIELD_MS);
-        a.bubble.scale.setScalar(shielded?.35+.65*inflate+.015*Math.sin(t*3):.95);
+        const hit=view.gentle?0:1-smooth(0,240,now-(p.shieldHit||0));
+        a.bubble.scale.setScalar(broken?1+(view.gentle?0:.48*smooth(0,145,now-p.popped)):shielded?.35+.65*inflate+.015*Math.sin(t*3)-.17*hit:.95);
       }
       a.rope.visible=!!(run&&p.hook&&root.visible);
       if(a.rope.visible){q.set(p.hook.x,floor(p.hook)+.2,p.hook.z);v.copy(root.position);v.y=1.2+p.y;a.rope.position.copy(v).lerp(q,.5);a.rope.scale.y=v.distanceTo(q);a.rope.quaternion.setFromUnitVectors(camera.up,q.sub(v).normalize())}
@@ -612,7 +704,7 @@ export function world(canvas,layer,read,feel){
           if(!jab&&!use&&!block){
             rightArm?.joint.rotateZ(-.47*recoil-.24*falling-.28*windup);
             leftArm?.joint.rotateZ(.57*recoil+.46*falling+1.38*cheer);
-            rightArm?.joint.rotateX(.89*windup+.46*a.drive);
+            rightArm?.joint.rotateX((hammer?-2.05:held==='spear'?-1.32:.89)*windup+.46*a.drive);
             leftArm?.joint.rotateX(-.73*windup-.38*a.drive-.62*cheer);
           }
         }
@@ -674,7 +766,7 @@ export function world(canvas,layer,read,feel){
         hold(right,kind,handSize[kind]||1);
         const sw=player.swing?strikeCurve(now-player.swing,heavy):0;
         const lefty=player.hand===-1;
-        const wind=player.charge>now-3000?smooth(0,450,now-player.charge):0;
+        const wind=player.charge?smooth(0,vaultSimulation.chargeTime(player,r.world),now-player.charge):0;
         const run=Math.min(1,(player.run||0)/900)*sway;
         const s1=Math.sin(gait),s2=Math.abs(Math.cos(gait));
         const lx=swayX.to(Math.max(-.08,Math.min(.08,-turnX*1.5)),dt),ly=swayY.to(Math.max(-.06,Math.min(.06,turnY*1.3)),dt);
@@ -767,6 +859,7 @@ export function world(canvas,layer,read,feel){
             m.material.opacity=.66*sw;
           }
         }
+        energize(right,wind,t,view.gentle);
         bladeTrail(right,kind,player.swing,now-player.swing,strong&&!reduceEffects&&!!player.weapon);
         if(kind)right.arm.quaternion.copy(right.quaternion).invert().multiply(forearm);
         else right.arm.quaternion.identity();
@@ -839,9 +932,23 @@ export function world(canvas,layer,read,feel){
     jewels.begin(t,view.gentle);
     for(const [i,g] of loot.entries()){
       if(run&&(Math.abs(g.x-focus.x)>27||Math.abs(g.z-focus.z)>27))continue;
+      if(run&&g.pullTo!=null){
+        const owner=people.find(o=>o.id===g.pullTo);
+        if(owner){
+          const f=smooth(g.pullAt,g.arrive,now);
+          const dx=g.x-owner.x,dz=g.z-owner.z,bend=strong?.29*Math.sin(f*Math.PI):0;
+          const gx=owner.x+dx*(1-f)-dz*bend,gz=owner.z+dz*(1-f)+dx*bend;
+          const gy=(floor(g)+.62)*(1-f)+(owner.y+.87)*f+2*bend;
+          if(!first||owner!==player||f<.8){
+            if(g.crown||g.garden!==undefined&&g.garden===active)prize(gx,gy,gz,g.royal);
+            else jewels.put(gx,gy,gz,g.value>=75?3:g.value>=50?2:g.value>=25?1:0,strong?t*7+i:i);
+          }
+          continue;
+        }
+      }
       if(g.wait){
         const age=now-g.wait+(g.garden!==undefined?20000:g.slow||16000);
-        if(age>=0&&age<480&&strong&&(!first||(g.x-eye.x)**2+(g.z-eye.z)**2>1))
+        if(!g.magnetic&&age>=0&&age<480&&strong&&(!first||(g.x-eye.x)**2+(g.z-eye.z)**2>1))
           jewels.collect(g.x,.62+Math.max(0,floor(g)),g.z,g.value>=75?3:g.value>=50?2:g.value>=25?1:0,t*1.8+i,age);
         continue;
       }

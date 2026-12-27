@@ -144,3 +144,36 @@
   #magnetFx:not(.still){animation:polarGlow 1.15s ease-in-out alternate infinite}
   @keyframes polarGlow{from{opacity:.63}to{opacity:1}}
 }
+
+/* Pin the top HUD directly to the safe area. Keep the look surface and
+   bottom controls in their original coordinate space. */
+#app.run{--hud-top:max(8px,var(--screen-top));--hud-gap:6px}
+#app.run header{z-index:4;top:var(--hud-top);border:0;padding:0;align-items:flex-start;justify-content:flex-end;gap:var(--hud-gap)}
+#app.run #radar,#app.run #compass{position:fixed;top:var(--hud-top)}
+#app.run #radar{left:max(8px,var(--screen-left))}
+#app.run #eliminations{position:fixed;left:max(8px,var(--screen-left));top:calc(var(--hud-top) + var(--joy) + 7px)}
+#app.run #voice{position:absolute;left:calc(var(--joy) + 4px);top:0;max-width:calc(50% - var(--joy) - 80px);flex-wrap:wrap}
+#app.run #voice button{padding-inline:7px;min-width:0}
+#app.run #stats{display:flex;flex:none;flex-direction:column;align-items:stretch;gap:4px;font-size:clamp(11px,min(1.62vw,3.3vh),16px)}
+#app.run #stats>*{text-align:center;line-height:1.14;padding:4px 8px}
+#app.run #stats #points{order:1}
+#app.run #stats #koCount{order:2}
+#app.run #scoreDelta{right:calc(100% + 6px);bottom:0}
+#app.run #stats #finalClock{position:fixed;top:calc(var(--hud-top) + 47px);left:50%;transform:translateX(-50%);padding:4px 10px;white-space:nowrap;max-width:none}
+#app.run #stats #finalClock.count{font-size:21px}
+#app.run #magnetStatus{right:calc(50% + 76px);top:0}
+#app.run #shieldStatus{top:0;left:calc(50% + 76px);max-width:none}
+#app.run #hunted{top:0;right:calc(50% + 76px)}
+#app.run:has(#hunted:not([hidden])) #magnetStatus{top:44px}
+#app.run #punch.charging,#app.run #grab.charging{
+  box-shadow:0 0 14px var(--charge-color),inset 0 0 14px var(--charge-color);
+  outline:2px solid var(--charge-color);outline-offset:1px;opacity:1
+}
+@media(max-width:740px){
+  #app.run #stats>*{padding:3px 5px}
+  #app.run #voice button{font-size:10px;padding-inline:4px}
+  #app.run #shieldStatus{top:29px;left:calc(50% + 38px)}
+  #app.run #magnetStatus{right:calc(50% + 38px);top:29px}
+  #app.run #hunted{right:calc(50% + 38px);top:29px}
+  #app.run:has(#hunted:not([hidden])) #magnetStatus{top:70px}
+}

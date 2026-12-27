@@ -100,7 +100,7 @@ function room(n,team=false){
     assert.deepEqual(slots(),[...next,'',0]);assert.ok(p.shield>g.tick);
   }
   // The peel has to land before it can stop a runner. A shield absorbs
-  // exactly one slip and lasts at most ten seconds.
+  // one of the two hits and lasts at most ten seconds.
   for(const protectedRunner of [false,true]){
     const g=room(2),[p,q]=g.players;
     Object.assign(p,{x:-2,z:0,item:'banana',ammo:1});
@@ -111,7 +111,9 @@ function room(n,team=false){
     assert.ok(!p.item);if(protectedRunner)assert.equal(q.shield-g.tick,10000);
     go(g,640);assert.ok(!q.slip&&!q.popped);
     go(g,20);assert.equal(!!q.slip,!protectedRunner);
-    assert.equal(!!q.popped,protectedRunner);assert.ok(!q.shield);
+    assert.ok(!q.popped);
+    if(protectedRunner){assert.equal(q.shieldHits,1);assert.ok(q.shield>g.tick)}
+    else assert.ok(!q.shield);
     go(g,20);assert.equal(g.world.peels.length,0);
   }
   {
@@ -134,7 +136,9 @@ function room(n,team=false){
     const g=room(2),[p,q]=g.players;
     Object.assign(p,{x:0,z:0,item:'spear',ammo:7});
     Object.assign(q,{x:4,z:offset}); // Outside the aim assist cone
-    go(g,300,{0:cmd(g,p,'grab',Math.PI/2)});
+    go(g,1000,{0:cmd(g,p,'grab',Math.PI/2)});
+    assert.ok(p.throwAt);assert.equal(g.world.shots.length,0);
+    go(g,300);
     assert.equal(q.hp,offset<1.85?50:100);
   }
   for(const forward of [true,false]){
@@ -479,7 +483,8 @@ advance(r,{},r.end);assert.equal(r.phase,'results');
   advance(game,{0:hit(a,'punch'),1:hit(b,'punch')},game.tick+200);
   assert.equal(g.hp,200-9-19);assert.equal(b.ammo,6);
   Object.assign(a,{x:6,z:0,item:'spear',ammo:7});
-  advance(game,{0:hit(a,'grab')},game.tick+600);
+  advance(game,{0:hit(a,'grab')},game.tick+1000);
+  advance(game,{},game.tick+600);
   assert.equal(g.hp,122);assert.equal(a.dealt,50);
   game.world.shots.push({x:0,z:0,y:1,vx:0,vy:0,vz:0,kind:'bomb',by:a.id,until:game.tick});
   advance(game,{},game.tick+20);
@@ -538,7 +543,7 @@ advance(r,{},r.end);assert.equal(r.phase,'results');
   go(40,'slide',1);assert.ok(me.dx>9);
   go(60,'jump',1);go(100,'',1);assert.ok(me.y>.3&&me.dx>run,'a slide jump keeps its speed');
   set('spear',7,3.2);go(200,'punch');assert.equal(foe.hp,100-WEAPONS.spear.damage);assert.equal(me.ammo,6);
-  set('spear',7,8);go(600,'grab');assert.equal(foe.hp,50);assert.equal(foe.stun-foe.hit,2000);assert.equal(me.item,'');
+  set('spear',7,8);go(1000,'grab');assert.ok(me.throwAt);go(600);assert.equal(foe.hp,50);assert.equal(foe.stun-foe.hit,2000);assert.equal(me.item,'');
   set('hammer',7,2);go(200,'punch');assert.equal(foe.hp,81);
   set('bomb',2,6);go(1500,'grab');assert.equal(foe.hp,72);assert.equal(me.ammo,1);
   set('medkit',1,12);me.hp=30;me.hit=game.tick;go(100,'grab');assert.equal(me.hp,30);go(1800);assert.ok(Math.abs(me.hp-46)<.01);
@@ -858,4 +863,36 @@ for(const size of [3,12]){
     assert.deepEqual(predicted.world.blasts,r.world.blasts);
     assert.equal(predicted.players[0].rocketCrash,p.rocketCrash);
   }
+}
+
+// Charging is validated by the server. Quick taps still swing immediately.
+for(const duration of [600,1000]){
+  const r=room(1),p=r.players[0];
+  Object.assign(p,{item:'hammer',ammo:7});
+  advance(r,{0:{op:'charge',seq:1,at:r.tick}},r.tick+duration);
+  advance(r,{0:{op:'smash',seq:2,at:r.tick}},r.tick+20);
+  assert.equal(!!p.heavy,duration===1000);
+}
+// The shield spends two distinct impacts. A magnet only scores on arrival.
+{
+  const r=room(2),[p,q]=r.players;
+  r.world.crates=[];r.world.pads=[];r.loot=[];r.chests=[];
+  Object.assign(p,{x:-4,z:7,item:'bubble',ammo:1});
+  Object.assign(q,{x:-4,z:8.3});
+  advance(r,{0:{op:'grab',seq:1,at:r.tick}},r.tick+20);
+  assert.equal(p.shieldHits,2);
+  const punch=seq=>advance(r,{1:{op:'punch',face:Math.PI,seq,at:r.tick}},r.tick+700);
+  punch(1);assert.equal(p.shieldHits,1);assert.ok(!p.popped);
+  punch(2);assert.ok(p.popped&&!p.shield);assert.equal(p.hp,100);
+  punch(3);assert.ok(p.hp<100);
+}
+{
+  const r=room(1),p=r.players[0];
+  r.world.crates=[];r.world.pads=[];
+  Object.assign(p,{x:-4,z:7,item:'magnet',ammo:1});
+  r.loot=[{x:0,z:7,value:50},{x:1,z:7,value:25}];
+  advance(r,{0:{op:'grab',seq:1,at:r.tick}},r.tick+200);
+  assert.equal(r.loot[0].pullTo,p.id);assert.equal(p.bag,0);
+  advance(r,{},r.tick+500);
+  assert.equal(p.bag,50);assert.equal(r.loot[0].x,0);assert.ok(!r.loot[1].wait);
 }

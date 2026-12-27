@@ -5,7 +5,7 @@ const {WebSocketServer}=require('ws');
 const {advance}=require('../../public/vault/simulation');
 const {VERSION}=require('../../public/vault/map');
 // Update and test compatibility explicitly before introducing another ruleset.
-const maps=[19,20,21,22,23];
+const maps=[19,20,21,22,23,24];
 if(!maps.includes(VERSION))throw Error('Check compatibility with the live gateway before releasing this map');
 const parseInput=require('../../lib/vault-input');
 
@@ -74,7 +74,7 @@ function createServer({secret,origins,maxRooms=12,publicKey,commit,audience=''})
       }
       const {snapshot:s,command,protocol,probe,map}=JSON.parse(raw);
       // Vercel may lag Render. Keep the negotiated rules pinned for each room.
-      // 19/20 open by contact, 21 has plain HP chests, 22 has tiered loot, 23 adds rocket rides.
+      // 19/20 open by contact, 21 has plain HP chests, 22 has tiered loot, 23 adds rocket rides, 24 adds charged gear.
       const version=map===undefined?19:map;
       const supported=maps.includes(version);
       if(!supported)return reply(409);
@@ -87,6 +87,7 @@ function createServer({secret,origins,maxRooms=12,publicKey,commit,audience=''})
       if((game?.version??version)!==version||version===19&&s.world?.springs)return reply(409);
       if(!game){
         if(rooms.size>=maxRooms)return reply(503);
+        if(version<24&&s.world)delete s.world.chargedGear;
         if(version<23&&s.world)delete s.world.rocketRide;
         game={version,state:s,inputs:Object.create(null),peers:new Map(),sent:0};
         rooms.set(key,game);

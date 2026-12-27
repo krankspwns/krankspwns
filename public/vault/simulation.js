@@ -5,7 +5,17 @@ const {terrace,onShrine,onSpring,springRadius,springBubble,ferry,passages,drops,
   crates,kind,wind,gardenAt,nodes,toward,inside,contain,tile,ring,HOLE}=typeof module==='undefined'?vaultMap:require('./map');
 const STEP=20,POUR=1500;
 // Health, how long a knockout lasts, and the safe moment after getting up.
-const RIDE_MS=4000;
+const RIDE_MS=4000,CHARGE_MS=1000,MAGNET_RADIUS=4.5;
+function chargeTime(p,w){
+  return w?.chargedGear&&(p.item==='hammer'||p.item==='spear')?CHARGE_MS:450;
+}
+function absorb(p,now){
+  if(!(p.shield>now))return false;
+  p.shieldHits=Math.max(0,(p.shieldHits||1)-1);
+  p.shieldHit=now;
+  if(!p.shieldHits){p.shield=0;p.popped=now}
+  return true;
+}
 const SHIELD_MS=10000,GUARD_LIVES=3,GUARD_HP=200;
 const HP=100,DOWN=2400,SAFE=2000,REST=5000;
 const DAMAGE={throw:50,punch:9,finish:14,smash:26,tackle:8,guard:35,vent:12,ember:10};
@@ -80,11 +90,11 @@ function hurt(r,p,now,from,{damage,push,stun,lift=2.4,by,melee}){
       return false;
     }
   }
-  if(p.shield>now){p.shield=0;p.popped=now;return false}
+  if(absorb(p,now))return false;
   const a=Math.atan2(p.x-from.x,p.z-from.z);
   // The victim sees which side it came from.
   Object.assign(p,{hp:Math.max(0,(p.hp??HP)-damage),healing:0,block:0,counter:0,wall:0,hit:now,from:a+Math.PI,by:by||'',stun:Math.max(p.stun||0,now+stun),dx:Math.sin(a)*push,dz:Math.cos(a)*push,vy:lift,charge:0,blow:0,run:0,slide:0,taken:Math.min(damage,p.hp??HP)});
-  delete p.hook;delete p.rocketUntil;
+  delete p.hook;delete p.rocketUntil;delete p.throwAt;
   if(!p.hp)knock(r,p,now,by);
   return true;
 }
@@ -174,7 +184,7 @@ function useItem(r,p,now){
   const item=p.item,w=r.world;
   if(item==='hammer'||p.used>now-450)return;
   let spent=1;
-  if(item==='bubble')p.shield=now+SHIELD_MS;
+  if(item==='bubble'){p.shield=now+SHIELD_MS;p.shieldHits=w.chargedGear?2:1;p.shieldHit=p.popped=0}
   if(item==='magnet')p.magnet=now+7000;
   if(item==='medkit'){
     const dx=Math.sin(p.angle),dz=Math.cos(p.angle);
@@ -394,6 +404,7 @@ function act(r,p,op,now){
     }
     return;
   }
+  if(p.throwAt)return;
   if(op==='swap'||op==='replace'){
     if(!p.spare||p.blow||p.charge)return;
     if(op==='swap'){
@@ -437,6 +448,10 @@ function act(r,p,op,now){
   }
   if(op==='grab'){
     if(p.blow)return;
+    if(p.item==='spear'&&r.world?.chargedGear){
+      if(!(p.used>now-450)){p.throwAt=now+CHARGE_MS;p.charge=now}
+      return;
+    }
     if(p.item){useItem(r,p,now);return}
     const island=shrines.findIndex(s=>distance(s,p)<1.44);
     if(island>=0&&p.y>=.85){
@@ -457,7 +472,7 @@ function act(r,p,op,now){
   const busy=p.swing>now-cool(p)&&!(p.counter>now);
   if(op==='charge'&&!busy){p.charge=now;return}
   if(op==='punch'&&!busy)strike(r,p,now,false);
-  if(op==='smash'&&!busy)strike(r,p,now,p.bot||(p.charge>0&&now-p.charge>=450));
+  if(op==='smash'&&!busy)strike(r,p,now,p.bot||(p.charge>0&&now-p.charge>=chargeTime(p,r.world)));
 }
 // Wind includes travel to first contact. Freeze the footprints at cast start.
 // Existing rooms without a kind finish on their original three-move rotation.
@@ -844,6 +859,15 @@ function step(r,inputs,now,dt){
     // Older rooms retain shared recovery and their original tick order.
     if(!w?.springs)recover(r,p,now,dt,canRestore(p,now)&&onSpring(p));
     if(p.blow&&now>=p.blow&&!(p.stun>now))connect(r,p,now);
+    if(p.throwAt){
+      if(p.stun>now||!p.charge||p.item!=='spear'||down(p,now)){
+        delete p.throwAt;p.charge=0;
+      }else if(now>=p.throwAt){
+        if(Number.isFinite(u.face))p.angle=u.face;
+        delete p.throwAt;p.charge=0;
+        useItem(r,p,now);
+      }
+    }
     if(p.hook){
       const d=distance(p,p.hook);
       if(now>=p.hook.until||d<.4){delete p.hook;p.vy=4.2;p.dashed=false;p.dx*=.62;p.dz*=.62}
@@ -868,20 +892,32 @@ function step(r,inputs,now,dt){
     }
     if(w)for(const b of w.peels)if(b.by!==p.id&&!(b.land>now)&&b.until>now&&distance(b,p)<.62&&Math.abs(p.y-floor(b))<.3){
       b.until=0;
-      if(!(p.shield>now)){
+      if(!absorb(p,now)){
         const l=Math.hypot(p.dx,p.dz)||1;
         Object.assign(p,{slip:now,stun:now+780,dx:p.dx/l*6,dz:p.dz/l*6,vy:2.6,charge:0,blow:0,slide:0});
-      }else{p.shield=0;p.popped=now}
+      }
       break;
     }
     if(!p.spare){
       const crate=nearbyGear(w,p);
       if(crate)takeGear(p,crate,now);
     }
-    const reach=p.magnet>now?2.9:.93,prizeAt=jackpot(r.start,now);
+    const reach=p.magnet>now?(w?.chargedGear?MAGNET_RADIUS:2.9):.93,prizeAt=jackpot(r.start,now);
     for(const g of r.loot){
-      if(g.wait>now||g.hold>now||Math.abs(g.x-p.x)>reach||distance(g,p)>=reach)continue;
-      if(p.y<floor(g)-.15&&!terrace(g))continue;
+      if(g.wait>now||g.hold>now)continue;
+      if(g.pullTo!=null){
+        if(g.pullTo!==p.id||now<g.arrive)continue;
+        delete g.pullTo;delete g.arrive;delete g.pullAt;g.magnetic=true;
+      }else{
+        if(Math.abs(g.x-p.x)>reach||distance(g,p)>=reach)continue;
+        if(p.y<floor(g)-.15&&!terrace(g))continue;
+        // Keep the original spawn. Only the winner of a contested pickup
+        // can bank it, and only once the gem finishes its inward flight.
+        if(w?.chargedGear&&p.magnet>now&&distance(g,p)>.72){
+          g.pullTo=p.id;g.pullAt=now;g.arrive=now+200+Math.round(76*distance(g,p));
+          continue;
+        }
+      }
       const prize=g.crown||g.garden===prizeAt;
       if(prize){p.crown=(p.crown||0)+(g.crown?g.value:150);p.jackpot=now}
       else p.bag+=g.value;
@@ -889,10 +925,16 @@ function step(r,inputs,now,dt){
       g.wait=now+(g.garden!==undefined?20000:g.slow||16000);p.pick=now;
     }
   }
+  for(const g of r.loot)if(g.pullTo!=null){
+    const owner=r.players.find(q=>q.id===g.pullTo);
+    if(!owner||!live(owner)||down(owner,now)||now>g.arrive+200){
+      delete g.pullTo;delete g.pullAt;delete g.arrive;
+    }
+  }
   r.loot=r.loot.filter(g=>g.crown?!g.wait:!g.loose||(!g.wait&&g.until>now));
   if(w?.springs)resolveSprings(r,now,dt);
   if(w)objectives(r,now);
-  for(const g of r.loot)if(g.wait<=now)delete g.wait;
+  for(const g of r.loot)if(g.wait<=now){delete g.wait;delete g.magnetic}
   // Rooms created by the deployed v20 gateway have no durability field.
   for(const c of r.chests)if(c.hp==null&&!c.wait){
     const p=r.players.find(q=>live(q)&&!(q.stun>now)&&q.y<1&&distance(q,c)<1.25);
@@ -936,6 +978,6 @@ function createPrediction(){
     return copy.phase==='run'?copy:room;
   };
 }
-return {RIDE_MS,CHESTS,rollChest,resolveSprings,SPRING_COOLDOWN,casts,rotations,SHIELD_MS,GUARD_LIVES,GUARD_HP,closestGuard,KO_GOLD,SPEAR_RADIUS,nearbyGear,levelAt,patient,FIELD,fieldFor,advance,createPrediction,cool,WEAPONS,GADGETS,AMMO,SLIDE,haul,down,STEP,POUR,HP,DOWN,ITEMS,LENGTH};
+return {chargeTime,CHARGE_MS,MAGNET_RADIUS,RIDE_MS,CHESTS,rollChest,resolveSprings,SPRING_COOLDOWN,casts,rotations,SHIELD_MS,GUARD_LIVES,GUARD_HP,closestGuard,KO_GOLD,SPEAR_RADIUS,nearbyGear,levelAt,patient,FIELD,fieldFor,advance,createPrediction,cool,WEAPONS,GADGETS,AMMO,SLIDE,haul,down,STEP,POUR,HP,DOWN,ITEMS,LENGTH};
 })();
 if(typeof module!=='undefined')module.exports=vaultSimulation;

@@ -120,8 +120,9 @@ export function hud(settings){
         if(fresh(p,'koed',900)){play.crown();const foe=r.players.filter(q=>q.by===p.id&&q.ko>0).sort((a,b)=>b.ko-a.ko)[0];announce('KO · +'+vaultSimulation.KO_GOLD+' gold',foe?.lost?foe.name+' dropped '+foe.lost+' gold':'','gold')}
         if(fresh(p,'up',700)&&p.revived!==p.up)tell('Back up! Safe for a moment.');
         if(fresh(p,'banked',900)){play.bank();buzz([20,30,20]);$('gain').textContent='+'+p.gain;$('gain').classList.remove('in');void $('gain').offsetWidth;$('gain').classList.add('in')}
-        if(fresh(p,'got',800)&&p.item&&p.got!==p.smashed){play.item();if(p.spare)tell(ITEM[p.item]+' equipped · '+ITEM[p.spare]+' in reserve');else tell(ITEM[p.item]+' · '+({spear:'Stab from range, or throw it',hammer:'7 hits · Hold Swing to smash',bomb:'Aim and throw',hook:'Aim and grapple',medkit:'Deploy a 10s healing field',rocket:r.world?.rocketRide?'Ride for 4s · Jump to hop off':'Leap up and forward'}[p.item]||'Tap Use'))}
-        if(fresh(p,'popped',800)){play.item();buzz(35)}
+        if(fresh(p,'got',800)&&p.item&&p.got!==p.smashed){play.item();if(p.spare)tell(ITEM[p.item]+' equipped · '+ITEM[p.spare]+' in reserve');else tell(ITEM[p.item]+' · '+({spear:'Throw · Aim for 1s before launch',hammer:'7 hits · Hold Swing for 1s then release',bomb:'Aim and throw',hook:'Aim and grapple',medkit:'Deploy a 10s healing field',rocket:r.world?.rocketRide?'Ride for 4s · Jump to hop off':'Leap up and forward'}[p.item]||'Tap Use'))}
+        if(fresh(p,'popped',800)){play.item();buzz([28,35,55])}
+        else if(fresh(p,'shieldHit',500)&&p.shield>now){play.item();buzz(18)}
         const boost=p.boost||0;if(boost>(seen.get('boost')||0)+400){seen.set('boost',boost);if(boost>now)play.boost()}
         if(fresh(p,'charge'))play.charge();
       }else if(!p.out&&!down(p,now)){
@@ -175,7 +176,7 @@ export function hud(settings){
     $('shieldFx').hidden=$('shieldStatus').hidden=!protectedNow&&!absorbed;
     if(protectedNow||absorbed){
       $('shieldFx').classList.toggle('absorbed',absorbed);
-      text('shieldTime',absorbed?'Blocked!':'Shield · 1 hit · '+Math.ceil((me.shield-now)/1000)+'s');
+      text('shieldTime',absorbed?'Burst!':(me.shieldHits===2?'2 hits':'1 hit')+' · '+Math.ceil((me.shield-now)/1000)+'s');
     }
     const hp=flat>=0?0:me.hp??HP;
     $('health').classList.toggle('healing',!!me.healing);$('health').hidden=me.out;$('health').style.setProperty('--fill',hp/HP*100+'%');$('health').dataset.low=hp<=30?1:0;

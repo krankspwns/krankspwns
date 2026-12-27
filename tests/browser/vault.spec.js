@@ -210,6 +210,13 @@ test('hold to smash, in-game questions, settings and the Guardian act',async({pa
   await expect(page.locator('#pursuit')).toContainText('Divine Judgment');
   await expect(page.locator('#range')).toHaveText(/Here|[0-9]+ m/);
   await page.screenshot({path:info.outputPath('guardian.png')});
+  const [mapBox,navBox,place,score,kos,menuBox]=await page.evaluate(()=>
+    ['radar','compass','placement','points','koCount','menu'].map(id=>document.getElementById(id).getBoundingClientRect().toJSON()));
+  expect(Math.abs(mapBox.top-menuBox.top)).toBeLessThan(2);
+  expect(Math.abs(navBox.top-menuBox.top)).toBeLessThan(2);
+  expect(place.bottom).toBeLessThanOrEqual(score.top);
+  expect(score.bottom).toBeLessThanOrEqual(kos.top);
+  expect(score.right).toBeLessThanOrEqual(menuBox.left);
   // Thumbs, map and messages must never overlap on a small phone.
   const boxes=await page.evaluate(()=>['stick','moves','radar','hint','menu'].map(id=>{const {x,y,right,bottom}=document.getElementById(id).getBoundingClientRect();return {id,x,y,right,bottom}}));
   for(const [i,a] of boxes.entries()){
