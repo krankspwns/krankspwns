@@ -37,7 +37,7 @@ export function world(canvas,layer,read,feel){
   renderer.shadowMap.enabled=!limited;renderer.shadowMap.type=phone?T.PCFShadowMap:T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;
   const quality=resolution();
   const kit=scenery(scene,renderer,limited,phone),make=props(scene,kit,limited);
-  const planks=[],traps=[],chests=[],actors=new Map(),peels=[],throws=[];
+  const planks=[],traps=[],chests=[],actors=new Map(),peels=[],medStations=[],throws=[];
   const best=limited?0:phone?1:2,shadowAt=new T.Vector3(1e3,0,0);
   const level=governor(Math.min(best,Number.isFinite(remembered)?remembered:best),n=>{
     kit.setTier(n);shadowAt.x=1e3;shadow.opacity=n===2?.22:.42;canvas.dataset.quality=n;
@@ -203,6 +203,9 @@ export function world(canvas,layer,read,feel){
   const skin=make.std(0xe39a55,.8),leather=make.std(0x6b4630,.78),plate=make.std(0xd8dde2,.42,.35);
   const right=make.hand(1,skin,leather,plate),left0=make.hand(-1,skin,leather,plate);
   hands.add(right,left0);
+  // The wrist can roll around a handle without swinging the whole sleeve
+  // through the camera. Keep the forearm directed toward the elbow.
+  const forearm=new T.Quaternion().setFromEuler(new T.Euler(.52,.64,-.12));
   const ownHat=make.crown();ownHat.scale.setScalar(.34);hands.add(ownHat);
   const guardPose=(p,now)=>p.block?smooth(0,55,now-p.block)*(1-smooth(290,395,now-p.block)):0;
   const gauntlet=make.glow(right,0xffb14a,.5,0,0,-.05,0);
@@ -226,6 +229,41 @@ export function world(canvas,layer,read,feel){
     const o=kind?templates.get(kind)?.clone():null;
     if(o){o.scale.setScalar(scale);parent.add(o);if(parent===right)o.traverse(m=>{m.castShadow=false;m.frustumCulled=false})}
     parent.userData.gear=o;
+    if(o)o.parts=o.children.filter(c=>c.name==='hinge');
+    if(o&&parent.parent!==scene)gripGear(parent,kind,parent===right);
+    parent.userData.drawn=performance.now();
+  }
+  // The curled first-person fingers close around a transverse axis just below
+  // the knuckles. Avatar hand sockets already give us the centre of the fist.
+  function gripGear(parent,kind,first){
+    const gear=parent.userData.gear;
+    if(!gear)return;
+    if(first){
+      gear.position.set(0,-.033,-.027);
+      if(kind==='hammer'||kind==='spear')gear.rotation.set(0,Math.PI/2,-Math.PI/2);
+      else if(kind==='medkit')gear.position.y-=.155*gear.scale.x;
+      else if(kind==='hook')gear.position.y+=.06;
+      else if(kind==='magnet'){
+        gear.position.set(0,-.035,-.026);gear.rotation.set(1.22,0,Math.PI,'ZXY');
+      }else if(kind==='banana'){
+        gear.position.set(.079,-.011,.002);gear.rotation.z=Math.PI;
+      }else{
+        gear.position.set(0,kind==='rocket'?-.061:-.052,-.038);gear.rotation.z=Math.PI;
+      }
+    }else if(kind==='medkit')gear.position.y=-.155*gear.scale.x;
+    else if(kind==='hook')gear.position.y=.105;
+    else if(!WEAPONS[kind])gear.position.z=-.105;
+  }
+  function unfold(parent,age,force){
+    const gear=parent.userData.gear;
+    if(!gear?.parts?.length)return;
+    const open=smooth(0,260,age),action=force+Math.sin(Math.PI*open)*.32;
+    for(const part of gear.parts){
+      const {axis,sign}=part.userData;
+      if(axis==='roll')part.rotation.z=sign*(open*.65+action*1.2);
+      else if(axis==='fin')part.rotation.x=-.9*(1-open)+.62*action;
+      else part.position[axis]=sign*((open-1)*.038+action*.055);
+    }
   }
   hands.traverse(m=>{m.castShadow=false;m.receiveShadow=false;m.frustumCulled=false});
   // Springs give the hands weight: they lag, overshoot and settle.
@@ -236,8 +274,10 @@ export function world(canvas,layer,read,feel){
   // Contact is four simulation steps after release. Recoil stays local to the fist.
   const strikeCurve=(age,heavy)=>smooth(0,80,age)*(1-smooth(heavy?140:105,heavy?440:310,age));
   const slidePose=(p,now)=>p.slide&&p.y<=vaultSimulation.levelAt(p)+.05?smooth(0,95,now-p.slide)*(1-smooth(SLIDE-205,SLIDE,now-p.slide)):0;
-  const liftItem=p=>p.usedKind==='bubble'||p.usedKind==='magnet'||p.usedKind==='medkit';
-  const inHand=(p,now)=>p.item||(liftItem(p)&&now-p.used<275?p.usedKind:
+  const liftItem=p=>p.usedKind==='bubble'||p.usedKind==='magnet';
+  const inHand=(p,now)=>p.crown?'':now-p.used<340&&p.usedKind?
+    (liftItem(p)||['hammer','rocket','hook'].includes(p.usedKind)?p.usedKind:
+      now-p.used<85&&p.usedKind==='medkit'?'medkit':''):p.item||(
     p.weapon&&p.swing>=(p.used||0)&&now-p.swing<200?p.weapon:'');
   const usePose=(p,now)=>p.used?smooth(0,90,now-p.used)*(1-smooth(180,360,now-p.used)):0;
   // Impact: a flash and an expanding ring where a blow lands.
@@ -345,7 +385,16 @@ export function world(canvas,layer,read,feel){
       const slide=run&&!flat?slidePose(p,now):0,use=run&&!flat?usePose(p,now):0;
       if(run&&p.used&&p.used!==a.used){
         a.used=p.used;
-        if(now-p.used<350&&liftItem(p))impact(x,p.y+.15,z,t,1.55,p.usedKind==='medkit'?0x4affb5:p.usedKind==='bubble'?ice:0xffbf46,true);
+        if(now-p.used<350&&liftItem(p))impact(x,p.y+.15,z,t,1.55,p.usedKind==='bubble'?ice:0xffbf46,true);
+      }
+      if(run&&p.magnet>now){
+        const pull=a.pull ||= band(0,.09,0,2.9,light,.045);
+        pull.visible=true;pull.position.set(x,ground+.09,z);
+        pull.scale.setScalar(.24+.76*((p.magnet-now)%850)/850);
+      }else if(a.pull)a.pull.visible=false;
+      if(run&&p.launch>now-520&&!(a.jet>t)){
+        burst(q.set(x,p.y-.7,z),t,frame%2?light:magenta,4,.55);
+        a.jet=t+.055;
       }
       if(run&&(slide||p.wall||p.healing)&&!(a.trail>t)){
         burst(q.set(x,p.y-.62,z),t,p.wall?blue:slide?light:mint,2,slide?.48:1);
@@ -373,13 +422,15 @@ export function world(canvas,layer,read,feel){
       if(slide)rig.rotation.x=-.82*slide;
       else if(run&&!flat&&!jab)rig.rotation.x+=.13*Math.min(1,(p.run||0)/1000);
       const grip=p.hand===1?jab:0,lift=liftItem(p)?use:0;
-      const hammer=p.item==='hammer';
-      a.gear.rotation.set(hammer?-1.12+1.1*grip:-.38+.38*grip,Math.PI-twist*1.5,.42*lift);
+      const held=a.gear.userData.kind,hammer=held==='hammer';
+      unfold(a.gear,ms-a.gear.userData.drawn,Math.max(grip,use));
+      a.gear.rotation.set(hammer?-1.15+1.22*grip:held==='medkit'?0:-.38+.38*grip,Math.PI-twist*1.5,.42*lift);
       a.gear.position.set(-.42+.27*lift,.72+.38*lift+.26*grip,.22+.5*grip+.35*lift);
       if(run&&p.charge>now-3000)rig.rotation.y+=.45;
       const load=carry(a.bag,run?p.bag:0);a.bag.position.set(0,.62+load*.5,-.3-load);
       a.hat.visible=run?!!p.crown:r?.phase==='results'&&p.score>0&&p.score===Math.max(...people.map(q=>q.score));a.hat.rotation.y=t;a.pillar.visible=run&&a.hat.visible&&!own;
       a.bubble.visible=!!(run&&(p.shield>now||p.safe>now&&!flat&&Math.sin(t*18)>-.2));
+      if(a.bubble.visible)a.bubble.scale.setScalar(p.shield>now?.12+.88*smooth(0,340,now-(p.shield-6000)):1);
       a.rope.visible=!!(run&&p.hook&&root.visible);
       if(a.rope.visible){q.set(p.hook.x,.2,p.hook.z);v.copy(root.position);v.y+=1.2+p.y;a.rope.position.copy(v).lerp(q,.5);a.rope.scale.y=v.distanceTo(q);a.rope.quaternion.setFromUnitVectors(camera.up,q.sub(v).normalize())}
       // Keep the hips above the shadow as the body reclines around its foot pivot.
@@ -393,7 +444,7 @@ export function world(canvas,layer,read,feel){
         a.mixer.update(dt*(moving?1.65:1));
         for(const j of a.joints)if(j)j.rest.copy(j.joint.quaternion);
         const [rightArm,leftArm,rightLeg,leftLeg]=a.joints;
-        rightArm?.joint.rotateX(.55*slide-1.7*grip-1.28*use-1.96*block-.74*upper);
+        rightArm?.joint.rotateX((held&&!flat?-.48:0)+.55*slide-1.7*grip-1.28*use-1.96*block-.74*upper);
         leftArm?.joint.rotateX(-.38*slide-1.7*(jab-grip)-.85*lift-1.96*block-.74*upper);
         rightLeg?.joint.rotateX(-.76*slide);
         leftLeg?.joint.rotateX(-.54*slide);
@@ -406,7 +457,7 @@ export function world(canvas,layer,read,feel){
         }
       }
     }
-    for(const [id,a] of actors)if(!seen.has(id)){scene.remove(a.root,a.rope);a.label.remove();actors.delete(id)}
+    for(const [id,a] of actors)if(!seen.has(id)){scene.remove(a.root,a.rope);if(a.pull){scene.remove(a.pull);a.pull.geometry.dispose()}a.label.remove();actors.delete(id)}
     const mine=actors.get(r?.meId);
     hands.visible=false;
     // Shake and tilt are strong only with full effects on.
@@ -439,7 +490,7 @@ export function world(canvas,layer,read,feel){
         hands.visible=!view.back&&!out;
         const kind=inHand(player,now),weapon=WEAPONS[kind],heavy=!!player.swing&&player.heavy===player.swing;
         if(kind!==heldKind){heldKind=kind;draw0.kick(-4.2)}
-        hold(right,kind,{bomb:.62,medkit:.62,bubble:.7,hook:.72,rocket:.75,magnet:.8}[kind]||1);
+        hold(right,kind,{hammer:.67,spear:.8,bomb:.62,medkit:.66,bubble:.7,hook:.72,rocket:.75,magnet:.8}[kind]||1);
         const sw=player.swing?strikeCurve(now-player.swing,heavy):0;
         const lefty=player.hand===-1;
         const wind=player.charge>now-3000?smooth(0,450,now-player.charge):0;
@@ -458,10 +509,18 @@ export function world(canvas,layer,read,feel){
         right.rotation.set(.16+.14*run*s1-.12*r0+wind*.35,.20+.16*r0,-.16+lean-.55*Math.max(0,r0)*(kind?0:1));
         if(kind==='hammer'){
           const arc=Math.sin(r0*Math.PI);
-          right.position.x+=.09*arc-.14*r0;right.position.y+=.11*arc-.07*r0;
-          right.rotation.x=.55+wind*.75+.38*arc-.46*r0;right.rotation.y=-.34-.24*arc+1.02*r0;
+          right.position.x+=.056+.09*arc-.14*r0;right.position.y+=.11*arc-.07*r0;
+          right.position.y+=.036;right.position.z-=.09;
+          right.rotation.set(-.69+wind*.6+.34*arc-.88*r0,-.05+.82*r0,-1.58+lean,'YXZ');
         }
-        if(kind==='spear'){right.position.z-=.12*r0;right.position.y-=.07*Math.max(0,r0);right.position.x+=.04*r0;right.rotation.set(.05-.03*r0,.09-.05*r0,-.1);if(wind)right.position.z+=.08*wind}
+        if(kind==='spear'){right.position.z-=.12*r0;right.position.y-=.07*Math.max(0,r0);right.position.x+=.04*r0;right.position.y+=.055;right.rotation.set(-1.41-.08*r0,.12,-1.56,'YXZ');if(wind)right.position.z+=.08*wind}
+        if(kind==='medkit'){
+          right.position.y+=.166;right.position.z-=.115;right.position.x-=.025;
+          right.rotation.set(.08,.08,-.08+lean);
+        }else if(kind&&!weapon&&kind!=='hook'){
+          right.position.y+=.05;right.rotation.z=-2.96+lean;
+        }
+        unfold(right,ms-right.userData.drawn,Math.max(r0,wind,usePose(player,now)));
         right.pose(kind?'grip':r0||wind||run>.3?'fist':'open');
         // Left arm supports weapons, answers with every second punch.
         const l0=lefty?sw:0,two=weapon&&kind==='hammer';
@@ -485,7 +544,10 @@ export function world(canvas,layer,read,feel){
           right.position.z+=.06*sliding;right.rotation.z-=.52*sliding;
         }
         const use=usePose(player,now);
-        if(use&&liftItem(player)){
+        if(use&&player.usedKind==='medkit'){
+          right.position.z-=.24*use;right.position.y+=.105*use;
+          right.position.x-=.10*use;if(!kind)right.pose('open');
+        }else if(use&&liftItem(player)){
           right.position.x-=.17*use;right.position.y+=.12*use;right.rotation.z+=.52*use;
           left0.position.x+=.17*use;left0.position.y+=.11*use;left0.rotation.z-=.62*use;
         }else if(use){
@@ -503,6 +565,8 @@ export function world(canvas,layer,read,feel){
             m.material.opacity=.66*sw;
           }
         }
+        if(kind)right.arm.quaternion.copy(right.quaternion).invert().multiply(forearm);
+        else right.arm.quaternion.identity();
         ownHat.visible=!!player.crown;ownHat.position.set(.0+lx,y0+.015,-.60);ownHat.rotation.set(.35,t*.6,0);
         if(player.crown){right.position.set(.15+lx,y0-.02,-.50);left0.position.set(-.15+lx,y0-.02,-.50);right.rotation.set(.25,.35,-.2);left0.rotation.set(.25,-.35,.2);right.pose('grip');left0.pose('grip')}
       }else{
@@ -615,12 +679,19 @@ export function world(canvas,layer,read,feel){
       o.userData.broken=c?.broken;
     });
     const list=(pool,data,build,place)=>{for(let i=0;i<Math.max(pool.length,data.length);i++){const d=data[i],m=pool[i] ||= (()=>{const o=build();scene.add(o);return o})();m.visible=!!d;if(d)place(m,d)}};
-    list(peels,run&&r.world?.peels||[],make.peel,(m,d)=>m.position.set(d.x,0,d.z));
+    list(medStations,run&&r.world?.stations||[],make.station,(m,d)=>m.pose(d,now,d.by===player.id||r.team&&player.side===d.side));
+    list(peels,run&&r.world?.peels||[],make.peel,(m,d)=>{
+      const k=smooth(0,430,now-d.until+15000);
+      m.position.set(d.x,Math.sin(k*Math.PI)*.65,d.z);
+      m.rotation.y=k*Math.PI*2;m.scale.set(.2+.8*k,1.6-.6*k,.2+.8*k);
+    });
     list(throws,run&&r.world?.toss||[],()=>make.crown(),(m,d)=>{m.position.set(d.x,d.y,d.z);m.rotation.set(t*9,t*5,0)});
     const shots=run&&r.world?.shots||[];
     for(let i=0;i<Math.max(flying.length,shots.length);i++){
       const d=shots[i],o=flying[i] ||= (()=>{const o=new T.Group();scene.add(o);return o})();o.visible=!!d;if(!d)continue;
-      hold(o,d.kind,1.3);const f=Math.max(0,Math.min(.02,(now-r.tick)/1000));o.position.set(d.x+d.vx*f,d.y+d.vy*f,d.z+d.vz*f);
+      hold(o,d.kind,1.3);
+      unfold(o,now-d.at,d.kind==='bomb'?.45+.45*Math.sin((now-d.at)*.026):1);
+      const f=Math.max(0,Math.min(.02,(now-r.tick)/1000));o.position.set(d.x+d.vx*f,d.y+d.vy*f,d.z+d.vz*f);
       if(d.kind==='spear'){
         o.rotation.set(Math.atan2(d.vy,Math.hypot(d.vx,d.vz)),Math.atan2(-d.vx,-d.vz),0,'YXZ');
         if(!o.userData.trail)o.userData.trail=mesh(new T.ConeGeometry(.065,2.7,6),blue,0,0,1.55,1,1,1,o);

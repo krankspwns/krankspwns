@@ -297,10 +297,10 @@ function hud(){
   const lever=shrine>=0&&!p.item;
   $('grab').hidden=!rescue&&!lever&&!p.item;
   $('grab').dataset.action=rescue?'revive':'grab';
-  $('grab').disabled=rescue?false:lever?current.flare[shrine]>at-7500:p.item==='medkit'&&p.hp>=100&&!vaultSimulation.shareable(current,p)||p.item==='hammer'&&air||p.used>at-450;
+  $('grab').disabled=rescue?false:lever?current.flare[shrine]>at-7500:p.item==='hammer'&&air||p.used>at-450;
   if(rescue)label('grab','medkit','Revive');
   else if(lever)label('grab','hand','Trap');
-  else if(p.item)label('grab',p.item,{spear:'Throw',hammer:'Leap',bomb:'Throw',medkit:'Heal',rocket:'Launch',hook:'Grapple',bubble:'Shield',magnet:'Attract',banana:'Drop'}[p.item]||'Use',p.ammo>1?p.ammo:'');
+  else if(p.item)label('grab',p.item,{spear:'Throw',hammer:'Leap',bomb:'Throw',medkit:'Deploy',rocket:'Launch',hook:'Grapple',bubble:'Shield',magnet:'Attract',banana:'Drop'}[p.item]||'Use',p.ammo>1?p.ammo:'');
   label('slide','slide','Slide');$('slide').disabled=p.lastSlide>at-1150||air;
   label('jump',air&&p.double&&!p.dashed?'dash':'jump',air?!p.double?'Double':!p.dashed?'Dash':'Jump':'Jump');
   const armed=vaultSimulation.WEAPONS[p.item]&&!p.crown;
@@ -310,6 +310,7 @@ function hud(){
   const prize=vaultMap.jackpot(room.start,at),crown=current.loot.find(q=>q.garden===prize&&prize>=0),worn=current.players.find(q=>q.crown&&q!==p);
   const garden=vaultMap.gardenAt(p),trick=garden<0?-1:vaultMap.kind(current.tricks,garden);
   // Only what changes the next few seconds. Everything else lives in the rules.
+  const field=vaultSimulation.fieldFor(current,p,at);
   setText('hint',wait>0?(matchMedia('(hover:hover) and (pointer:fine)').matches&&!locked()?'Click to aim with the mouse · ':locked()?'Left click punches · Right click uses items · ':'Drag to look around · ')+wait:
     p.pour?'Banking…':
     p.stun>at?'':
@@ -321,8 +322,9 @@ function hud(){
     docked?'Board the airship: +100 and everything banked':
     g?.mode==='wind'&&vaultMap.distance(g,p)<4?'Jump the slam!':
     g?.mode==='rest'&&vaultMap.distance(g,p)<4?'Smash it now!':
+    field?'Healing field · '+Math.ceil((field.until-at)/1000)+'s':
     vaultMap.onSpring(p)&&p.hp<100?(p.healing?'Healing · +30 HP/s':'Stay out of combat to heal'):
-    p.hp<=30?p.item==='medkit'?'Low health! Tap Heal':'Low health! Find a green + on the radar':
+    p.hp<=30?p.item==='medkit'?'Low health! Tap Deploy':'Low health! Find a green + on the radar':
     w?.wanted===p.id?'60 gold bounty on you!':
     p.crown?'Bank the crown':
     vaultSimulation.haul(p)>=200?'Full sack! Bank now for ×1.5':

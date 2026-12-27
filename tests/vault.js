@@ -77,7 +77,14 @@ function room(n,team=false){
     go(g,20,{1:cmd(g,foe,'revive')});assert.equal(q.hp,0);
     go(g,20,{0:cmd(g,p,'revive')});assert.ok(q.revived&&q.hp===100);assert.equal(p.item,'medkit');
     q.hp=foe.hp=50;q.hit=foe.hit=g.tick;
-    go(g,20,{0:cmd(g,p,'grab')});assert.equal(q.hp,85);assert.equal(foe.hp,50);
+    go(g,20,{0:cmd(g,p,'grab')});assert.equal(q.hp,50);
+    const s=g.world.stations[0];
+    assert.equal(s.until-s.active,10000);assert.equal(p.item,'');
+    go(g,880);assert.equal(q.hp,50);
+    g.world.stations.push({...s});
+    go(g,1000);assert.ok(Math.abs(q.hp-66)<.01);assert.equal(foe.hp,50);
+    q.x=-6;go(g,500);assert.ok(Math.abs(q.hp-66)<.01);
+    go(g,s.until-g.tick);assert.equal(g.world.stations.length,0);
   }
   {
     const g=room(2),[p,q]=g.players;
@@ -276,7 +283,7 @@ advance(r,{},r.end);assert.equal(r.phase,'results');
   set('spear',7,8);go(600,'grab');assert.equal(foe.hp,68);assert.equal(me.item,'');
   set('hammer',7,2);go(200,'punch');assert.equal(foe.hp,81);
   set('bomb',2,6);go(1500,'grab');assert.equal(foe.hp,72);assert.equal(me.ammo,1);
-  set('medkit',1,12);me.hp=30;me.hit=game.tick;go(100,'grab');assert.equal(me.hp,90);
+  set('medkit',1,12);me.hp=30;me.hit=game.tick;go(100,'grab');assert.equal(me.hp,30);go(1800);assert.ok(Math.abs(me.hp-46)<.01);
   set('hook',3,12);go(500,'grab');assert.ok(me.x>0);assert.equal(me.ammo,2);
   set('rocket',3,12);go(200,'grab');assert.ok(me.y>1);
   set('',0,1.2);me.stun=game.tick+200;go(100,'punch');assert.equal(foe.hp,100);go(300);assert.equal(foe.hp,91,'a press during a flinch is kept');

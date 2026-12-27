@@ -24,7 +24,9 @@ const down=(p,now)=>p.ko>0&&now-p.ko<DOWN;
 const rival=(r,p,q)=>q!==p&&live(q)&&q.side!==p.side;
 const ally=(r,p,q)=>r.team&&p!==q&&live(q)&&p.side===q.side;
 const patient=(r,p,now)=>r.team&&r.players.find(q=>ally(r,p,q)&&down(q,now)&&distance(p,q)<2.35&&Math.abs(p.y-q.y)<1.6);
-const shareable=(r,p)=>r.team&&r.players.some(q=>ally(r,p,q)&&q.hp>0&&q.hp<HP&&distance(p,q)<4);
+const FIELD={setup:900,duration:10000,radius:3.4,rate:16};
+const fieldFor=(r,p,now)=>r.world?.stations?.find(s=>now>=s.active&&now<s.until&&
+  (s.by===p.id||r.team&&s.side===p.side)&&Math.abs(s.y-p.y)<.85&&distance(p,s)<=FIELD.radius);
 const DECK_HEIGHT=.28;
 const levelAt=p=>p.riding>=0?DECK_HEIGHT:floor(p);
 const stat=(p,key,n=1)=>{p.st={hits:0,kos:0,downs:0,best:0,...p.st};p.st[key]+=n};
@@ -154,11 +156,13 @@ function useItem(r,p,now){
   if(item==='bubble')p.shield=now+6000;
   if(item==='magnet')p.magnet=now+7000;
   if(item==='medkit'){
-    if(p.hp>=HP&&!shareable(r,p))return;
-    for(const q of r.players)if(q===p||ally(r,p,q)&&q.hp>0&&distance(p,q)<4){
-      q.hp=Math.min(HP,q.hp+(q===p?60:35));q.healed=now;
-      if(q!==p)q.shared=now;
-    }
+    const dx=Math.sin(p.angle),dz=Math.cos(p.angle);
+    const at=place(p,p.x+dx*2.25,p.z+dz*2.25);
+    // Keep the station on solid ground, including at the edge of an island.
+    if(distance(at,p)>FIELD.radius||!inside(at))return;
+    const active=now+FIELD.setup;
+    (w.stations ||= []).push({...at,y:floor(at),by:p.id,side:p.side,angle:p.angle,
+      fromX:p.x-dz*.32,fromZ:p.z+dx*.32,fromY:p.y+1.15,active,until:active+FIELD.duration});
   }
   if(item==='banana'){
     const a=p.angle;
@@ -407,6 +411,7 @@ function objects(r,now,dt){
   const w=r.world;
   if(!w)return;
   shots(r,now,dt);
+  if(w.stations?.length)w.stations=w.stations.filter(s=>now<s.until);
   w.peels=w.peels.filter(b=>b.until>now);
   for(const c of w.crates)if(c.wait<=now){delete c.wait;delete c.exposed}
   for(let i=w.toss.length-1;i>=0;i--){
@@ -513,10 +518,11 @@ function step(r,inputs,now,dt){
     // Spring recovery replaces passive regen. Fighting interrupts it immediately.
     const quiet=now-Math.max(p.hit||0,p.swing||0,p.used||0,p.tackled||0);
     const restoring=p.hp>0&&p.hp<HP&&quiet>=1500&&!(p.stun>now)&&onSpring(p);
-    if(restoring&&!p.healing)p.healing=now;
-    if(!restoring&&p.healing)p.healing=0;
+    const field=p.hp>0&&p.hp<HP&&fieldFor(r,p,now);
+    if((restoring||field)&&!p.healing)p.healing=now;
+    if(!restoring&&!field&&p.healing)p.healing=0;
     if(p.hp>0&&p.hp<HP){
-      const rate=restoring?30:now-(p.hit||0)>REST?14:0;
+      const rate=restoring?30:field?FIELD.rate:now-(p.hit||0)>REST?14:0;
       p.hp=Math.min(HP,p.hp+rate*dt);
     }
     if(p.blow&&now>=p.blow&&!(p.stun>now))connect(r,p,now);
@@ -673,6 +679,6 @@ function createPrediction(){
     return copy.phase==='run'?copy:room;
   };
 }
-return {nearbyGear,levelAt,patient,shareable,advance,createPrediction,cool,WEAPONS,GADGETS,AMMO,SLIDE,haul,down,STEP,POUR,HP,DOWN,ITEMS,LENGTH};
+return {nearbyGear,levelAt,patient,FIELD,fieldFor,advance,createPrediction,cool,WEAPONS,GADGETS,AMMO,SLIDE,haul,down,STEP,POUR,HP,DOWN,ITEMS,LENGTH};
 })();
 if(typeof module!=='undefined')module.exports=vaultSimulation;

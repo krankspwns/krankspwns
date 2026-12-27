@@ -436,6 +436,7 @@ test('two full slots show Swap and an explicit Replace at a third crate',async({
   await page.fill('#name','Sky');
   await page.locator('#create').click();
   await page.locator('#start').click();
+  await expect(page.locator('#grab')).toHaveText('Deploy');
   await expect(page.locator('#swap')).toContainText('Swap4');
   await expect(page.locator('#replace')).toBeVisible();
   await expect(page.locator('#app')).toHaveClass(/illustrated/);

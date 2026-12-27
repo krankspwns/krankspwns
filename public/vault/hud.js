@@ -86,12 +86,11 @@ export function hud(settings){
         if(fresh(p,'smashed'))tell('Crate smashed · +15 gold');
         if(fresh(p,'revived')){play.heal();tell('A teammate revived you')}
         if(fresh(p,'aided'))tell('Teammate revived');
-        if(fresh(p,'shared'))tell('Team heal');
       }
       if(own&&fresh(p,'opened'))play.crown();
-      if(own&&(fresh(p,'healed')||fresh(p,'healing')))play.heal();
+      if(own&&fresh(p,'healing'))play.heal();
       if(own&&fresh(p,'used')){
-        const cue={bubble:'Shield · 6s',magnet:'Magnet · 7s',banana:'Trap behind you',medkit:'Health restored'};
+        const cue={bubble:'Shield · 6s',magnet:'Magnet · 7s',banana:'Trap behind you',medkit:'Deploying healing field · 10s'};
         if(cue[p.usedKind])tell(cue[p.usedKind]);
       }else if(own&&fresh(p,'broke')&&p.broke!==p.used)tell('It broke');
       if(fresh(p,'launch')||fresh(p,'pound'))play.dash(at);
@@ -110,7 +109,7 @@ export function hud(settings){
         if(fresh(p,'koed',900)){play.crown();const foe=r.players.filter(q=>q.by===p.id&&q.ko>0).sort((a,b)=>b.ko-a.ko)[0];announce('Knockout!',foe?.lost?foe.name+' dropped '+foe.lost+' gold':'','gold')}
         if(fresh(p,'up',700)&&p.revived!==p.up)tell('Back up! Safe for a moment.');
         if(fresh(p,'banked',900)){play.bank();buzz([20,30,20]);$('gain').textContent='+'+p.gain;$('gain').classList.remove('in');void $('gain').offsetWidth;$('gain').classList.add('in')}
-        if(fresh(p,'got',800)&&p.item&&p.got!==p.smashed){play.item();if(p.spare)tell(ITEM[p.item]+' equipped · '+ITEM[p.spare]+' in reserve');else tell(ITEM[p.item]+' · '+({spear:'Stab from range, or throw it',hammer:'Hits everyone in front of you',bomb:'Aim and throw',hook:'Aim and grapple',medkit:'Tap Heal when you are hurt',rocket:'Launch where you look'}[p.item]||'Tap Use'))}
+        if(fresh(p,'got',800)&&p.item&&p.got!==p.smashed){play.item();if(p.spare)tell(ITEM[p.item]+' equipped · '+ITEM[p.spare]+' in reserve');else tell(ITEM[p.item]+' · '+({spear:'Stab from range, or throw it',hammer:'Hits everyone in front of you',bomb:'Aim and throw',hook:'Aim and grapple',medkit:'Deploy a 10s healing field',rocket:'Launch where you look'}[p.item]||'Tap Use'))}
         if(fresh(p,'popped',800))tell('Bubble blocked it!');
         if(fresh(p,'aboard',1500)){play.horn();announce('You made it out','+'+p.gain+' gold · Now help or heckle','gold')}
         const boost=p.boost||0;if(boost>(seen.get('boost')||0)+400){seen.set('boost',boost);if(boost>now)play.boost()}

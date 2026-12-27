@@ -105,13 +105,93 @@ export function props(scene,kit,limited){
   }
   // Everything that can be carried. Handles run along −z so a grip fits all.
   const steel=std(0xc9d3df,.24,.95),grip=std(0x4a2f22,.85),shaft=std(0x7a4f32,.7);
+  // The two halves share their shell and latches with the handheld case.
+  const mint=lit(0x76ffdb), enamel=std(0xd63839,.32,.25);
+  function shell(parent,side){
+    const wing=new T.Group();parent.add(wing);
+    add(wing,box,enamel,0,0,0,.168,.22,.164);
+    add(wing,box,white,side*.052,0,0,.026,.23,.17);
+    for(const z of [-1,1]){
+      add(wing,box,dark,side*.052,.062,.087*z,.038,.046,.013);
+      add(wing,box,gold,side*.052,.067,.095*z,.023,.022,.008);
+      add(wing,box,white,-side*.055,0,.085*z,.058,.033,.01);
+      add(wing,box,white,-side*.074,0,.085*z,.02,.112,.01);
+    }
+    add(wing,box,dark,0,.13,0,.027,.053,.03);
+    add(wing,box,grip,-side*.042,.155,0,.093,.03,.032);
+    wing.position.x=.085*side;
+    return wing;
+  }
+  function station(){
+    const mint=lit(0x76ffdb);
+    const root=new T.Group(),body=new T.Group(),core=new T.Group(),field=new T.Group();
+    root.add(body,field);body.add(core);
+    const wings=[shell(body,-1),shell(body,1)];
+    add(body,drum(.096,.115,.04,8),dark,0,-.095);
+    add(core,drum(.061,.083,.18,8),steel);
+    add(core,drum(.064,.064,.085,8),mint,0,.038);
+    add(core,drum(.09,.09,.028,8),gold,0,.102);
+    const plus=new T.Group();core.add(plus);
+    add(plus,box,mint,0,0,0,.155,.048,.045);
+    add(plus,box,mint,0,0,0,.048,.155,.045);
+    const halo=glow(plus,0x28ffc5,.48);
+    const radius=vaultSimulation.FIELD.radius;
+    const ring=(a,b,mat,h)=>add(field,new T.RingGeometry(a,b,64),mat,0,h,0,1,1,1,-Math.PI/2);
+    const tint=lit(0x16ebac,{transparent:true,opacity:.14,depthWrite:false});
+    ring(0,radius,tint,.025);
+    ring(radius-.075,radius,mint,.04);
+    const wave=ring(radius-.04,radius,lit(0x74ffca,{transparent:true,depthWrite:false}),.05);
+    const sparks=new T.Group();field.add(sparks);
+    for(let i=0;i<8;i++){
+      const a=i*Math.PI/4,x=Math.sin(a)*2.65,z=Math.cos(a)*2.65;
+      add(sparks,box,mint,x,0,z,.16,.05,.044,0,a);
+      add(sparks,box,mint,x,0,z,.05,.16,.044,0,a);
+    }
+    cast(root);
+    root.traverse(m=>{m.castShadow=false});
+    const ease=x=>{const f=Math.max(0,Math.min(x,1));return f*f*(3-2*f)};
+    root.pose=(s,now,friendly)=>{
+      const color=friendly?0x76ffdb:0xff9857;
+      mint.color.setHex(color);halo.material.color.setHex(color);
+      tint.color.setHex(friendly?0x16ebac:0xff7621);wave.material.color.setHex(color);
+      const ms=now-s.active+vaultSimulation.FIELD.setup;
+      const flight=ease((ms-85)/365),open=ease((ms-440)/310),rise=ease((ms-570)/255);
+      const fade=ease((s.until-now)/320),pulse=((ms+300)%1500)/1500;
+      root.position.set(s.x,s.y,s.z);root.rotation.y=s.angle;
+      body.visible=ms>=85;body.position.set(0,.265,0);
+      // Convert the launch offset into the station's local frame.
+      const x=(s.fromX-s.x)*(1-flight),z=(s.fromZ-s.z)*(1-flight);
+      body.position.x=x*Math.cos(s.angle)-z*Math.sin(s.angle);
+      body.position.z=z*Math.cos(s.angle)+x*Math.sin(s.angle);
+      body.position.y+=(s.fromY-s.y-.265)*(1-flight)+.56*Math.sin(Math.PI*flight);
+      body.rotation.x=.52*Math.sin(Math.PI*flight);
+      body.scale.setScalar((1.1+1.12*flight)*fade);
+      for(let i=0;i<2;i++){
+        const side=i*2-1,wing=wings[i];
+        wing.position.x=side*(.085+.177*open);
+        wing.position.y=-.03*open;
+        wing.rotation.z=-side*open*Math.PI/2;
+      }
+      core.visible=open>.18;core.scale.y=Math.max(.02,rise);core.position.y=.05*rise;
+      plus.rotation.y=.44*Math.sin(ms*.003);plus.position.y=.24+.023*Math.sin(ms*.006);halo.material.opacity=.6+.22*Math.cos(ms*.007);
+      field.visible=ms>670;field.scale.setScalar(ease((ms-670)/230)*fade);
+      wave.scale.setScalar(pulse);wave.material.opacity=1-pulse;
+      sparks.position.y=.12+.54*pulse;sparks.rotation.y=ms*.00045;
+      tint.opacity=.13+.035*Math.cos(ms*.005);
+    };
+    return root;
+  }
   function gear(kind){
     const o=new T.Group();
+    // Articulated groups stay separate when the static pieces are fused.
+    function hinge(axis,sign=1){
+      const part=new T.Group();part.name='hinge';part.userData={axis,sign};o.add(part);return part;
+    }
     if(kind==='spear'){
       add(o,drum(.021,.024,1.7,12),shaft,0,0,-.35,1,1,1,Math.PI/2);
       for(const z of [.1,-.02,-.14])add(o,drum(.028,.028,.05,12),grip,0,0,z,1,1,1,Math.PI/2);
-      add(o,drum(.034,.03,.1,12),gold,0,0,-1.15,1,1,1,Math.PI/2);
-      const blade=new T.CylinderGeometry(0,.075,.42,4);blade.rotateY(Math.PI/4);add(o,blade,steel,0,0,-1.4,1,1,.34,-Math.PI/2);
+      add(o,drum(.034,.03,.16,12),gold,0,0,-1.18,1,1,1,Math.PI/2);
+      const blade=new T.CylinderGeometry(0,.075,.42,4);blade.rotateY(Math.PI/4);add(hinge('z',-1),blade,steel,0,0,-1.4,1,1,.34,-Math.PI/2);
       add(o,new T.ConeGeometry(.03,.09,10),gold,0,0,.53,1,1,1,Math.PI/2);
       for(const x of [-1,1])add(o,box,std(0xb5312f,.9),x*.03,-.05,-1.08,.018,.13,.05,0,0,x*.25);
     }
@@ -119,36 +199,40 @@ export function props(scene,kit,limited){
       add(o,drum(.026,.03,.86,12),shaft,0,0,-.24,1,1,1,Math.PI/2);
       for(const z of [.08,-.02,-.12])add(o,drum(.034,.034,.06,12),grip,0,0,z,1,1,1,Math.PI/2);
       add(o,box,stone,0,0,-.68,.42,.25,.25);
-      for(const x of [-.2,.2])add(o,box,steel,x,0,-.68,.07,.29,.29);
+      for(const side of [-1,1]){
+        const cap=hinge('x',side);
+        add(o,box,lit(0xffb441),side*.21,0,-.68,.09,.215,.215);
+        add(cap,box,steel,side*.21,0,-.68,.07,.29,.29);
+        add(cap,box,gold,side*.21,0,-.68,.045,.30,.3);
+        add(cap,box,dark,side*.25,0,-.68,.022,.23,.23);
+        add(cap,box,lit(0xffbf4b),side*.264,0,-.68,.01,.105,.105,Math.PI/4);
+      }
       add(o,box,gold,0,0,-.68,.09,.28,.28);add(o,box,lit(0xffa347),0,.13,-.68,.05,.03,.14);
     }
     if(kind==='bomb'){
       add(o,ball,std(0x262c38,.32,.7),0,.03,-.06,.115,.115,.115);add(o,new T.TorusGeometry(.116,.012,8,28),gold,0,.03,-.06,1,1,1,Math.PI/2);
-      add(o,drum(.035,.04,.05,12),steel,0,.145,-.06);add(o,drum(.008,.008,.07,6),shaft,.01,.19,-.06,1,1,1,0,0,-.4);
+      add(o,drum(.024,.024,.07,12),gold,0,.147,-.06);add(hinge('y'),drum(.035,.04,.05,12),steel,0,.145,-.06);add(o,drum(.008,.008,.07,6),shaft,.01,.19,-.06,1,1,1,0,0,-.4);
       add(o,ball,lit(0xffb14a),.025,.23,-.06,.02,.02,.02);
     }
     if(kind==='hook'){
       add(o,box,dark,0,0,-.1,.075,.1,.3);add(o,drum(.055,.055,.09,18),steel,0,.03,-.02,1,1,1,0,0,Math.PI/2);
-      add(o,drum(.03,.036,.2,14),steel,0,.01,-.31,1,1,1,Math.PI/2);add(o,box,lit(0x6ff0ff),0,.056,-.13,.02,.012,.16);
-      for(let i=0;i<3;i++){const a=i*2.094;add(o,box,gold,Math.sin(a)*.045,.01+Math.cos(a)*.045,-.45,.016,.016,.11,Math.cos(a)*.5,Math.sin(a)*-.5)}
+      add(o,drum(.03,.036,.26,14),steel,0,.01,-.34,1,1,1,Math.PI/2);add(o,box,lit(0x6ff0ff),0,.056,-.13,.02,.012,.16);
+      for(let i=0;i<3;i++){const a=i*2.094;add(hinge('z',-1),box,gold,Math.sin(a)*.045,.01+Math.cos(a)*.045,-.45,.016,.016,.11,Math.cos(a)*.5,Math.sin(a)*-.5)}
       add(o,box,grip,0,-.08,.0,.045,.13,.06,.25);
     }
-    if(kind==='medkit'){
-      add(o,box,white,0,.03,-.08,.24,.17,.12);const cross=lit(0xe8443a);add(o,box,cross,0,.03,-.018,.09,.03,.01);add(o,box,cross,0,.03,-.018,.03,.09,.01);
-      add(o,box,cross,0,.03,-.142,.09,.03,.01);add(o,box,cross,0,.03,-.142,.03,.09,.01);add(o,box,dark,0,.13,-.08,.1,.03,.03);
-    }
+    if(kind==='medkit'){shell(o,-1);shell(o,1)}
     if(kind==='rocket'){
       const paint=std(0xd9472f,.4,.2);
       add(o,drum(.06,.065,.28,18),white,0,.02,-.12,1,1,1,Math.PI/2);add(o,new T.ConeGeometry(.062,.13,18),paint,0,.02,-.32,1,1,1,-Math.PI/2);
-      for(let i=0;i<3;i++){const a=i*2.094;add(o,box,paint,Math.sin(a)*.08,.02+Math.cos(a)*.08,.0,.014,.07,.09,0,0,-a)}
+      for(let i=0;i<3;i++){const a=i*2.094;const fin=hinge('fin');fin.rotation.z=-a;fin.position.set(Math.sin(a)*.055,.02+Math.cos(a)*.055,0);add(fin,box,paint,0,.028,0,.014,.07,.09)}
       add(o,drum(.05,.036,.05,16),steel,0,.02,.04,1,1,1,Math.PI/2);
     }
     if(kind==='magnet'){
       const paint=std(0xd13b33,.38,.25),arc=new T.TorusGeometry(.085,.032,12,22,Math.PI);arc.rotateX(Math.PI/2);
-      add(o,arc,paint,0,.02,-.1,1,1,-1);
-      for(const x of [-.085,.085]){const leg=drum(.032,.032,.1,14);leg.rotateX(Math.PI/2);add(o,leg,paint,x,.02,-.15);const tip=drum(.033,.033,.045,14);tip.rotateX(Math.PI/2);add(o,tip,steel,x,.02,-.22)}
+      add(o,arc,paint,0,.02,-.1);
+      for(const x of [-.085,.085]){const leg=drum(.032,.032,.1,14);leg.rotateX(Math.PI/2);add(o,leg,paint,x,.02,-.15);add(o,drum(.024,.024,.09,12),dark,x,.02,-.225,1,1,1,Math.PI/2);const tip=drum(.033,.033,.045,14);tip.rotateX(Math.PI/2);add(hinge('z',-1),tip,steel,x,.02,-.22)}
     }
-    if(kind==='bubble'){add(o,ball,std(0x8af3ff,.05,.1,{emissive:0x1c93a8,emissiveIntensity:.5}),0,.05,-.07,.1,.1,.1);add(o,new T.TorusGeometry(.102,.012,8,28),gold,0,.05,-.07)}
+    if(kind==='bubble'){add(o,ball,std(0x8af3ff,.05,.1,{emissive:0x1c93a8,emissiveIntensity:.5}),0,.05,-.07,.1,.1,.1);const orbit=hinge('roll');orbit.position.set(0,.05,-.07);add(orbit,new T.TorusGeometry(.11,.009,8,28),gold,0,0,0,.98,1,.98,.7);add(orbit,ball,mint,.11,0,0,.018,.018,.018)}
     if(kind==='banana'){const b=new T.TorusGeometry(.13,.03,10,18,2.1);add(o,b,std(0xffd52e,.55),-.02,-.05,-.08,1,1,1,0,.5,.5)}
     return cast(o);
   }
@@ -183,7 +267,7 @@ export function props(scene,kit,limited){
     add(arm,ball,armour,0,.02,.185,.047,.036,.09,-.07);add(arm,ball,gold,0,.054,.185,.008,.006,.05,-.07);
     for(const z of [.13,.245]){const b=new T.TorusGeometry(z<.2?.048:.056,.006,8,24);add(arm,b,gold,0,-.004,z,1,.86,1)}
     cyl(.060,.055,.42,o.sleeve=std(0x2c5f7c,.92),.48);
-    fuse(arm);
+    fuse(arm);o.arm=arm;
     o.pose=name=>{for(const [key,g] of Object.entries(o.poses))g.visible=key===name};o.pose('open');
     return o;
   }
@@ -296,5 +380,5 @@ export function props(scene,kit,limited){
     };
     return o;
   }
-  return {add,box,ball,drum,cast,glow,beam,crown,gems,chest,crate,gear,hand,peel,sack,guardian,airship,gold,dark,white,std,lit};
+  return {add,box,ball,drum,cast,glow,beam,crown,gems,chest,crate,gear,station,hand,peel,sack,guardian,airship,gold,dark,white,std,lit};
 }
