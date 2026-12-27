@@ -32,7 +32,7 @@ async function start(){
       walk=fox.mixer.clipAction(fox.animations.find(a=>a.name==='Walk')).play();
       jump=fox.mixer.clipAction(fox.animations.find(a=>a.name==='Jump')).play();
       dirty=true;
-    }).catch(()=>{loading=null;trigger.textContent=shot===14?'Activate spring':'Activate pad'}).finally(()=>{if(shot!==14)trigger.disabled=false});
+    }).catch(()=>{loading=null;trigger.textContent=shot===15?'Fox unavailable':shot===14?'Activate spring':'Activate pad'}).finally(()=>{if(shot!==14)trigger.disabled=shot===15&&!fox});
     trigger.disabled=true;
   }
   function showLaunch(now){
@@ -123,9 +123,21 @@ async function start(){
   const target=new T.Vector3(),offset=new T.Vector3(),axis=new T.Vector3(0,1,0);
   let shot=0,drag=0,turn=0,dirty=true;
   const trigger=document.querySelector('#trigger');
-  let previewUntil=0;
+  let previewUntil=0,brushAt=0;
+  function showBrush(now){
+    if(shot!==15||!fox||!brushAt||now-brushAt>1560)return [];
+    const {beds:[bed],pad}=vaultMap.routes[0],d=(now-brushAt)*.004-3.12;
+    const length=Math.hypot(pad.x,pad.z),dx=pad.x/length,dz=pad.z/length;
+    const x=bed.x+dx*d-dz*.63,z=bed.z+dz*d+dx*.63;
+    runner.visible=true;runner.position.set(x,0,z);runner.rotation.y=Math.atan2(dx,dz);
+    idle.weight=jump.weight=0;walk.weight=1;
+    walk.time=now*.0015%walk.getClip().duration;
+    fox.mixer.update(0);
+    return [{id:'fox',x,z,y:0,dx:4*dx,dz:4*dz,hp:100}];
+  }
   trigger.onclick=()=>{
-    if(shot===16){
+    if(shot===15)brushAt=performance.now();
+    else if(shot===16){
       healAt=performance.now();
     }else if(shot===14){
       resetDemo();healAt=performance.now()-(still?700:0);
@@ -141,10 +153,11 @@ async function start(){
   };
   function choose(index){
     healAt=0;updateHealing(null);
-    trigger.hidden=index!==16&&index!==14&&index!==10&&index!==11;
-    trigger.textContent=index===16?'Replay recharge':index===14?'Test bubble':index===11?(still?'Activate pad':'Launch fox'):'Activate boost';
+    brushAt=0;
+    trigger.hidden=(index!==15||still)&&index!==16&&index!==14&&index!==10&&index!==11;
+    trigger.textContent=index===15?'Run past flowers':index===16?'Replay recharge':index===14?'Test bubble':index===11?(still?'Activate pad':'Launch fox'):'Activate boost';
     trigger.disabled=false;
-    if(index===14||index===11&&!still)loadRunner();
+    if(index===14||(index===11||index===15)&&!still)loadRunner();
     if(index===14){resetDemo();loadVisitor()}
     launchAt=0;direction=1;
     kit.jumpPads(null,[],0);kit.jumpPads(pads,[],0);
@@ -209,7 +222,7 @@ async function start(){
     camera.fov=2*Math.atan(Math.tan((shot?27:15)*Math.PI/180)*Math.max(1,1.59/camera.aspect))*180/Math.PI;
     camera.updateProjectionMatrix();camera.lookAt(target);
     showLaunch(now);showHealing(now);
-    kit.update({t,now,previewUntil,bankAge:still?Infinity:t%6,dt:.03,eye:camera.position,aim:camera.position,focus:target,tricks:[1,0,3,2],run:false});
+    kit.update({t,now,people:showBrush(now),gentle:still,previewUntil,bankAge:still?Infinity:t%6,dt:.03,eye:camera.position,aim:camera.position,focus:target,tricks:[1,0,3,2],run:false});
     bosses.forEach((o,i)=>o.update({x:i?10:-10,z:-1.85,mode:'hunt',hp:200,lives:3,steps:0,angle:i?-.35:.35,at:0},now,t,.03,'',still));
     renderer.render(scene,camera);
   }

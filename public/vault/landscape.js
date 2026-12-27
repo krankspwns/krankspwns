@@ -77,11 +77,14 @@ export function landscape({renderer,limited,compare,baker,swaps,sway,dissolve}){
     const lamp=new T.MeshBasicMaterial({vertexColors:true,toneMapped:false});
     const timber=dissolve(new T.MeshLambertMaterial({vertexColors:true}));
     const leaf=new T.MeshLambertMaterial({map:leafStrokes(),vertexColors:true});
-    if(!matchMedia('(prefers-reduced-motion:reduce)').matches)sway(leaf,'.025*max(0.,position.y-2.)','bough');
+    sway(leaf,'.94*smoothstep(1.,3.,position.y)','bough');
     dissolve(leaf);
-    // Leaf and petal ribbons are thin enough to see both sides at player height.
-    const garden=new T.MeshStandardMaterial({vertexColors:true,roughness:.72,side:T.DoubleSide});
-    const materials={Parterre:garden,Compass:tile,Paving:tile,'Prize steps':tile,Lookout:tile,Causeway:tile,'Grand stair':tile,Boughs:timber,'Crown foliage':leaf};
+    // Keep the soil and raised end caps rigid while the trailing leaves move.
+    const garden=sway(new T.MeshStandardMaterial({vertexColors:true,roughness:.72,side:T.DoubleSide}),
+      `max(smoothstep(.78,1.13,position.y)*(abs(position.x)>1.40 && position.y<.98 ? 0. : 1.),
+        (abs(position.z)>.53 && abs(position.x)<1.4 && position.y>.4 && position.y<.78 ? .58 : 0.))`,'parterre');
+    const ivy=sway(new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}),'.64','hanging');
+    const materials={'Ivy cascade':ivy,Parterre:garden,Compass:tile,Paving:tile,'Prize steps':tile,Lookout:tile,Causeway:tile,'Grand stair':tile,Boughs:timber,'Crown foliage':leaf};
     const crowns=new Map();
     function tint(geo,palette){
       if(crowns.has(palette))return crowns.get(palette);

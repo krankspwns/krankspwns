@@ -3,26 +3,44 @@ import {loadGLB} from '/avatars3d/glb-loader.js';
 
 // Keep the playable scene independent of the download. Each island's model
 // travels with its terrace when the server deals a new garden layout.
-export function installLandmarks(world,groups,base,proxies,renderer,limited,compare){
+export function installLandmarks(world,groups,base,proxies,renderer,limited,compare,sway){
   let tick=()=>{},show=()=>{};
   const ready=loadGLB(T,'/models/vault/kingdom.glb').then(({scene})=>{
     const shell=new T.MeshStandardMaterial({vertexColors:true,metalness:.37,roughness:.33});
     const light=new T.MeshBasicMaterial({vertexColors:true,toneMapped:false});
+    function green(key,weight){
+      const material=sway(new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}),weight,key);
+      // Light through thin leaves keeps the shade under the arch from going black.
+      const wind=material.onBeforeCompile;
+      material.onBeforeCompile=shader=>{
+        wind(shader);
+        shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',
+          '#include <emissivemap_fragment>\n totalEmissiveRadiance+=.32*diffuseColor.rgb;');
+      };
+      return material;
+    }
+    const leaves={
+      'Vault gardens':green('vaultIvy','.9'),
+      'Palm fans':green('palm','mix(.84,3.1,smoothstep(8.,12.,wp.y))'),
+      'Pond flowers':green('pond','.40'),
+      'Fir boughs':green('fir','1.05')
+    };
     scene.traverse(m=>{
       if(!m.isMesh)return;
       m.material=m.material.name==='Energy'?light:shell;
       m.castShadow=m.receiveShadow=!limited;
     });
     const names=[
-      ['Treasury','Sun dial','Bank diamond','Regalia','Escapement','Balconies'],['Emerald arch'],
+      ['Treasury','Sun dial','Bank diamond','Regalia','Escapement','Balconies','Vault gardens'],['Emerald arch','Palm fans','Pond flowers'],
       ['Orrery','Astral core','Orbit 0','Orbit 1','Orbit 2'],
-      ['Frozen gate'],['Foundry','Sunbreaker']
+      ['Frozen gate','Fir boughs'],['Foundry','Sunbreaker']
     ];
     const models=names.map((parts,i)=>{
       const group=new T.Group();
       for(const name of parts){
         const part=scene.getObjectByName(name);
         if(!part)throw new Error('Missing landmark '+name);
+        if(leaves[name])part.traverse(m=>{if(m.isMesh)m.material=leaves[name]});
         group.add(part);
       }
       if(i){

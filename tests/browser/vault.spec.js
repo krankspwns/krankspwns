@@ -984,3 +984,26 @@ test('spring shell grows from its centre and sweeps an intruder out before block
   expect(frames.retry.impacts).toBeGreaterThan(0);
   expect(frames.bounce.x).toBeGreaterThan(frames.retry.x);
 });
+
+test('plant motion follows nearby runners, rebounds and respects gentle mode',async({page})=>{
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.goto('/vault/map.js');
+  const result=await page.evaluate(async()=>{
+    const {plantMotion}=await import('/vault/foliage.js');
+    const {update,uniforms}=plantMotion();
+    const {data,width}=uniforms.uBends.value.image;
+    const center=4*(width+1)*width/2;
+    const runner={x:0,z:0,dx:5,dz:0,hp:100};
+    const step=(people,gentle=false)=>update(1,1/60,people,gentle);
+    step([{...runner,hp:0},{...runner,dx:0},{...runner,out:true},{...runner,departed:true}]);
+    const rest=data[center];
+    for(let i=0;i<8;i++)step([runner,{...runner,x:6.5,dx:-5}]);
+    const bent=data[center]>rest&&data[center+40]<rest&&data[center+20]===rest;
+    let rebound=false;
+    for(let i=0;i<90;i++){step([]);if(data[center]<rest)rebound=true}
+    const settled=data[center];
+    step([runner]);step([runner],true);
+    return {rest,bent,rebound,settled,reset:data[center],motion:uniforms.uMotion.value};
+  });
+  expect(result).toEqual({rest:128,bent:true,rebound:true,settled:128,reset:128,motion:0});
+});

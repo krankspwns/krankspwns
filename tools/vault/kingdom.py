@@ -61,14 +61,7 @@ def spire(p,r,h,lean):
 def palm(x,side):
  for i in range(9):
   lathe((x+side*.16*i,-1.22,i*1.05),[(-.35,.35),(.82,.49),(1,.52)],brass,8,(0,side*.15,0))
- for i in range(12):
-  a=i*2.4
-  h=1.45+.68*sin(i*4)
-  pts=[(0,0,0),(1.7,-.79,h-.54),(2.4,0,h),(1.7,.79,h-.54),(4.4,0,h-2.16),(2.2,0,h-.88)]
-  mesh('Frond',pts,[(0,1,2),(0,2,3),(1,4,2),(2,4,3),(0,5,1),(0,3,5),(1,5,4),(4,5,3)],(x+side*1.41,-1.22,9.15),[leaf,jade,lime][i%3],(0,0,a))
  for i in range(3):ball((x+side*1.4+.54*(i-1),-1.68,8.64+i*.27),(.49,)*3,gold,8)
-leaf=mat('Palm','18974C')
-lime=mat('Young leaf','8FD632')
 def arch(r,w,h,front,depth,n,colors):
  for j in range(n):
   a=(j+.5)*pi/n
@@ -147,9 +140,6 @@ tor((0,-4.12,0),2.79,.082,fire,F,64)
 section('Bank diamond',(0,-6.78,3.15))
 gem(Z,1.89,3.15,[ice,cyan,ivory,violet,ivory])
 section('Balconies')
-ivy=mat('Ivy','448335')
-tips=mat('New leaves','A2CA42')
-flowers=mat('Petals','FD76AE')
 for s in (-1,1):
  # Round, stepped bastions behind the side arches.
  for j in range(3):
@@ -157,11 +147,6 @@ for s in (-1,1):
   lathe((x,y,0),[(-4,5.65),(h-1,5.43),(h-.83,5.72),(h-.27,5.72),(h,5.52)],sand,24)
   for k in range(4):
    cyl((x,y,h-.27-k*1.48),5.68 if k else 5.84,.24 if k else .45,ivory,n=24,bv=.045)
-  for k in range(8):
-   a=k*.27
-   p=(x+s*5.33*cos(a),y-5.33*sin(a),h)
-   ball(p,(1.07,1,.75),ivy,8)
-   ball((p[0],p[1]-.1,h+.32),(.88,.97,.71),tips,8)
  # Tall pilasters frame the lock, with deep cornices and coloured insets.
  for x in [10.47,14.04]:
   box((s*x,-3.14,7.7),(.91,2.26,15.42),ivory,.1)
@@ -182,11 +167,6 @@ for s in (-1,1):
   x=s*(7.9+8.1*cos(a));y=-5.7-6.2*sin(a)
   for z,d,w,m in [(-2.3,3.6,1.26,stone),(-.37,.32,1.35,ivory)]:
    box((x,y,z),(w,1.1,d),m,.068,(0,0,-s*(pi/2+a)))
-  ball((x,y,-.18+.23*sin(k*9)),(.82,.75,.55+.14*cos(k*2)),ivy if k%3 else tips,8)
-  if k%2==0:ball((x,y-.56,.03),(.25,.25,.23),flowers,8)
- for j in (3,6,8):
-  for k in range(4+j%3):
-   ball((s*(18.7+j*.24+.14*sin(k*4)),-3.63+.04*k,6.9-.54*k),(.45,.43,.63),ivy if k%2 else tips,8)
 section('Foundry')
 # Layers of basalt, glowing vents and a suspended royal hammer.
 for i in range(-4,5):
@@ -253,21 +233,119 @@ for frost in (False,True):
     spire((x,-1.1,0),1.13,5.2+i%3,s*(i-1)*.31)
    else:
     lathe((x,2,0),[(-.65,1.64),(2+i%2,1.41),(2.53+i%2,1.35)],stone,7)
-    ball((x,2,2.56+i%2),(1.46,1.45,.65),jade,8)
+
  for j in range(-3,4):
   a=pi/2+j*pi/9
   gem((3.43*cos(a),-1.31,3.86+3.43*sin(a)),.44,1.03,[trim,cyan,blue])
  cyl((0,-1.27,8.24),1.51,.6,blue,F,16,.08)
  tor((0,-1.62,8.24),1.37,.14,gold,F,24)
  shield(0,8.22,1.88,1.07,pale)
- if not frost:
-  for s in (-1,1):
-   for i in range(12):
-    a=.32+.084*i
-    ball((s*(4.36*cos(a)+.43),-.84,3.96+4.42*sin(a)),(.76,.87,.52),jade,8)
-   for j in range(3):
-    for i in range(6-j):
-     ball((s*(3.6-j*.57+.22*sin(i*2)),-1.39,7.12-i*.53),(.37,.26,.53),jade,8)
+# Flexible planting gets separate batches so walls, pond rims and trunks stay rigid.
+greens=[mat('Leaf',c) for c in ['065B4D','0F9666','45BA50','93D839']]
+pink=[mat('Bloom',c) for c in ['E52F77','FF84AD','FFEDCB']]
+snow=mat('Powder','EFFAFF')
+fir=mat('Spruce','07565A')
+spruce=mat('Spruce tip','119583')
+def start_grove(name):
+ global grove
+ section(name)
+ grove={}
+def finish_grove():
+ for m,(pts,faces) in grove.items():mesh('Foliage',pts,faces,Z,m)
+def spread(p,a,r,w,h):
+ return (p[0]+r*cos(a)-w*sin(a),p[1]+r*sin(a)+w*cos(a),p[2]+h)
+def blade(p,a,l,w,rise,bow,m,petal=False):
+ pts,faces=grove.setdefault(m,([],[]))
+ for i,(u,k) in enumerate([(0,.07),(.36,.72),(.73,1),(.95,.61),(1,.08)] if petal else [(0,.08),(.45,1),(.8,.66),(1,.035)]):
+  n=len(pts)
+  for v in (-1,0,1):
+   ridge=w*k*(.34 if not petal else -.32) if not v else 0
+   pts.append(spread(p,a,l*u,v*w*k,u*rise+bow*sin(pi*u)+ridge))
+  if i:
+   for j in (n-3,n-2):faces.append((j,j+3,j+4,j+1))
+def cluster(p,k,size):
+ for j in range(11):
+  blade(p,j*2.4+k,(1.03-.053*j)*size,.29*size,(.05+.085*j+.15*cos(k+j))*size,.23*size,greens[(j+k%3)//4])
+def blossom(p,k,size):
+ for j in range(5):
+  a=j*tau/5+k
+  blade(p,a,size,size*.44,size*(.33+.62*sin(a)),.03*size,pink[k%3],True)
+ ball((p[0],p[1]-.04,p[2]+.046),(.31*size,)*3,pale,6)
+def trailing(p,k,n):
+ for j in range(n):
+  q=(p[0]+.13*sin(j+k),p[1]-.08*j,p[2]-.41*j)
+  for side in (-1,1):blade(q,-pi/2+side*1.08,.42,.18,-.59,.045,greens[(j+k)%3])
+start_grove('Vault gardens')
+for s in (-1,1):
+ for j in range(3):
+  x=s*(16+j*1.41);y=4-j*1.29;h=13.7-j*3.36
+  for k in range(11):
+   a=k*.19
+   p=(x+s*5.31*cos(a),y-5.31*sin(a),h-.04)
+   cluster(p,k,1.04+.24*sin(k*4))
+   if k%3==1:trailing((x+s*5.84*cos(a),y-5.85*sin(a),h+.02),k,4+k%4)
+ for k in range(15):
+  a=k*.107
+  x=s*(7.9+8.1*cos(a));y=-5.7-6.2*sin(a)
+  cluster((x,y,-.23),k,.68+.125*sin(k*8))
+  blossom((x,y-.27,.29+.14*cos(k*3)),k,.35+.052*sin(k*5))
+  if k%4==1:trailing((x+s*.49*cos(a),y-.48*sin(a),-.08),k,3)
+ for j in (3,6,8):trailing((s*(18.7+j*.24),-3.66,6.9),j,7+j%3)
+finish_grove()
+
+start_grove('Palm fans')
+for side in (-1,1):
+ p=(side*7.16,-1.22,9.15)
+ for i in range(14):
+  a=i*2.4
+  length=4.28-i*.165
+  def curve(t):return (1.57+.08*i)*sin(t*pi*.94)+(.31*i-2.58)*t*t
+  # A continuous arched spine with individually separated, drooping leaflets.
+  pts,faces=grove.setdefault(greens[i%2],([],[]))
+  for j in range(12):
+   t=j/11;n=len(pts)
+   for v in [-1,1]:pts.append(spread(p,a,length*t,v*.092*(1-.75*t),curve(t)))
+   if j:faces.append((n-2,n,n+1,n-1))
+  for j in range(9):
+   t=(j+1)/11
+   for v in [-1,1]:
+    pts,faces=grove.setdefault(greens[1+i%2+(j%4==1)],([],[]))
+    n=len(pts);width=(.37+.56*sin(t*pi))*(1-.026*i)
+    for u in [0,.52,1]:
+     for edge in [-1,1]:
+      f=t+.14*u+edge*.051*(1-.94*u*u)
+      pts.append(spread(p,a,length*f,v*width*u,curve(f)-.54*u*u))
+    for k in (n,n+2):faces.append((k,k+1,k+3,k+2))
+ for i in range(4):cluster((side*(4.74+i*1.2),2,2.53+i%2),i,1.6)
+ for i in range(10):
+  a=.32+.105*i
+  cluster((side*(4.36*cos(a)+.43),-.84,3.96+4.42*sin(a)),i,.82)
+ for j in range(3):trailing((side*(3.6-j*.57),-1.39,7.12),j,6-j)
+finish_grove()
+start_grove('Pond flowers')
+for s in (-1,1):
+ for j in range(7):
+  p=(s*6.8+1.78*sin(2.4*j),-3-1.9*cos(2.4*j),-1.)
+  pts,faces=grove.setdefault(greens[2+j%2],([],[]))
+  n=len(pts);pts.append(p)
+  for b0 in range(15):
+   pts.append(spread(p,j+b0*.42,.57,0,.045+.026*sin(b0*1.42)))
+   if b0:faces.append((n,n+b0,n+b0+1))
+  if j%2:
+   for k in range(12):blade(p,k*2.4,.49-.026*k,.124,.22+.029*k,-.09,pink[k//5],True)
+finish_grove()
+start_grove('Fir boughs')
+for s in (-1,1):
+ for j,h in enumerate((5.5,3.6,2.9)):
+  x=s*(6.8+(2 if j==1 else -.4))
+  for k in range(5):
+   p=(x,-1.4-j*2.4,-1.6+h*(.52+k*.136))
+   for n in range(10):
+    a=n*tau/10+1.7*k
+    r=h*(.29-k*.043)*(1+.09*cos(n*8+j))
+    blade(p,a,r,r*.35,-r*.68,-r*.09,fir if n%2 else spruce)
+    blade((p[0],p[1],p[2]+.07*h),a,r*.91,r*.31,-r*.71,-r*.09,snow)
+finish_grove()
 
 # Keep full bevels on the larger shapes. Distant trims need just one facet.
 for ob in sc.objects:

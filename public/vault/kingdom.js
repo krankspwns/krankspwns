@@ -193,7 +193,8 @@ export function citadel(b,k,site){
 
 // Local origin at each garden's outer edge. No solid landmarks on the
 // approach or on the six rotating treasure positions.
-export function landmark(b,k,kind,base){
+export function landmark(b,k,kind,base,fallback){
+  const basic=tools(fallback,k,base.x+vaultMap.levels.offset,base.z+vaultMap.levels.offset,-3*pi/4);
   const {box,add}=tools(b,k,base.x+vaultMap.levels.offset,base.z+vaultMap.levels.offset,-3*pi/4);
   const dark=0x422b4a;
   // Dress the back of each terrace as well as the side facing the bank.
@@ -236,8 +237,8 @@ export function landmark(b,k,kind,base){
         box(0x593345,px,.9,pz,.44,1.9,.44);
         for(let n=0;n<3;n++){
           const y=h*(.36+n*.23),w=h*(.32-.05*n);
-          add(k.drum(.05,w,h*.48,9),0x086175,px,y,pz);
-          add(k.drum(.02,w*.94,h*.39,9),0xf2ffff,px,y+.09*h,pz);
+          basic.add(k.drum(.05,w,h*.48,9),0x086175,px,y,pz);
+          basic.add(k.drum(.02,w*.94,h*.39,9),0xf2ffff,px,y+.09*h,pz);
         }
       }
     }else if(kind===1){
@@ -262,10 +263,10 @@ export function landmark(b,k,kind,base){
       add(orb,0x0ddac8,x,.31,3,3,.31,3.36);
       for(let j=0;j<7;j++){
         const px=x+1.78*sin(2.4*j),pz=3+1.9*cos(2.4*j);
-        add(orb,0x8bdc27,px,.58,pz,.58,.07,.55);
+        basic.add(orb,0x8bdc27,px,.58,pz,.58,.07,.55);
         if(j%2)for(let n=0;n<6;n++){
           const a=n*pi/3;
-          add(rock,0xff6699,px+.14*sin(a),.74,pz+.14*cos(a),.13,.21,.13);
+          basic.add(rock,0xff6699,px+.14*sin(a),.74,pz+.14*cos(a),.13,.21,.13);
         }
       }
     }

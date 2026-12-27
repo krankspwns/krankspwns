@@ -1,3 +1,4 @@
+import {plantMotion,breezeGLSL} from './foliage.js';
 import {mushrooms} from './mushrooms.js';
 import {accelerators} from './boost.js';
 import {landscape} from './landscape.js';
@@ -198,27 +199,12 @@ export function scenery(scene,renderer,limited,phone,compare=false){
   // Leaves are small cards around a crown. They share outward normals, so the
   // whole canopy shades as one soft volume.
   const leaf=texture('leaf');leaf.wrapS=leaf.wrapT=T.ClampToEdgeWrapping;
-  function sway(material,strength,key){
-    material.userData.key=key;
-    material.onBeforeCompile=s=>{
-      s.uniforms.uTime=uniforms.time;
-      s.vertexShader='uniform float uTime;\n'+s.vertexShader.replace('#include <begin_vertex>',
-        `#include <begin_vertex>
-        #ifdef USE_INSTANCING
-          vec4 root=modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.);
-        #else
-          vec4 root=modelMatrix*vec4(position,1.);
-        #endif
-        float gust=sin(uTime*1.3+root.x*.35+root.z*.28)+.4*sin(uTime*3.1+root.x*1.7);
-        transformed.x+=gust*${strength};transformed.z+=gust*${strength}*.6;`);
-    };
-    return material;
-  }
-  const foliage=dissolve(sway(new T.MeshStandardMaterial({map:leaf,alphaTest:.46,side:T.DoubleSide,roughness:1,vertexColors:true}),'.03*max(0.,position.y-1.)','leaf'));
+  const plants=plantMotion(),sway=plants.apply;
+  const foliage=dissolve(sway(new T.MeshStandardMaterial({map:leaf,alphaTest:.46,side:T.DoubleSide,roughness:1,vertexColors:true}),'.72*smoothstep(1.,3.1,position.y)','leaf'));
   // Both faces of a leaf use the shared normal.
   const compile=foliage.onBeforeCompile;
   foliage.onBeforeCompile=(s,r)=>{compile(s,r);s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_begin>','vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;')};
-  const plainLeaf=dissolve(sway(new T.MeshLambertMaterial({map:leaf,alphaTest:.46,side:T.DoubleSide,vertexColors:true}),'.03*max(0.,position.y-1.)','leaf'));
+  const plainLeaf=dissolve(sway(new T.MeshLambertMaterial({map:leaf,alphaTest:.46,side:T.DoubleSide,vertexColors:true}),'.72*smoothstep(1.,3.1,position.y)','leaf'));
   const compilePlain=plainLeaf.onBeforeCompile;
   plainLeaf.onBeforeCompile=(s,r)=>{compilePlain(s,r);s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_begin>','vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;')};
   function canopies(parent,list,colors){
@@ -383,7 +369,8 @@ export function scenery(scene,renderer,limited,phone,compare=false){
     site.cliff(x+8.6,-.12,z+8.6,8.6,14,kind+41);
     site.batch.add('rock',cliff(8.6,14,kind+41,32,7),0xd5bfb5,x+8.6,-.12,z+8.6,1,1,1,0,0,0,depthShade(14));
     b.add('grass',annulus(0,8.6,40),pal.ground,x+8.6,-.08,z+8.6);
-    landmark(b,kit,kind,base);
+    const fallback=proxy(g);
+    landmark(b,kit,kind,base,fallback);fallback.done();
     const basic=proxy(g,summit);
     basicLandmark(basic,kit,kind,base);basic.done();
     if(kind===0||kind===1)for(const side of [-1,1])tree(site,list,x+8+side*3,z+8-side*3,5,kind*70+side+5);
@@ -432,15 +419,14 @@ export function scenery(scene,renderer,limited,phone,compare=false){
   tuft.setAttribute('position',new T.Float32BufferAttribute(blade,3));tuft.setAttribute('tip',new T.Float32BufferAttribute(shade,1));
   const turfMat=(root,tip)=>new T.ShaderMaterial({
     side:T.DoubleSide,fog:true,
-    uniforms:T.UniformsUtils.merge([T.UniformsLib.fog,{uRoot:{value:new T.Color(root)},uTip:{value:new T.Color(tip)},uTime:{value:0},uEye:{value:V()},uSun:{value:new T.Color()}}]),
-    vertexShader:`attribute float tip;uniform float uTime;uniform vec3 uEye;varying float vTip;varying float vTone;
+    uniforms:T.UniformsUtils.merge([T.UniformsLib.fog,{uRoot:{value:new T.Color(root)},uTip:{value:new T.Color(tip)},uEye:{value:V()},uSun:{value:new T.Color()}}]),
+    vertexShader:breezeGLSL+`attribute float tip;uniform vec3 uEye;varying float vTip;varying float vTone;
       #include <fog_pars_vertex>
       void main(){
         vec4 root=modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.);
         float gone=1.-smoothstep(${limited?'8.,11.':'13.,19.'},distance(root.xyz,uEye));
         vec4 at=modelMatrix*instanceMatrix*vec4(position*gone,1.);
-        float gust=sin(uTime*1.9+root.x*.6+root.z*.45)+.5*sin(uTime*4.3+root.x*2.);
-        at.x+=tip*gust*.045;at.z+=tip*gust*.03;
+        at.xyz+=foliageOffset(root.xyz,tip*.46*gone);
         vTip=tip;vTone=fract(sin(dot(root.xz,vec2(12.9,78.2)))*43758.5);
         vec4 mvPosition=viewMatrix*at;gl_Position=projectionMatrix*mvPosition;
         #include <fog_vertex>
@@ -458,6 +444,7 @@ export function scenery(scene,renderer,limited,phone,compare=false){
   const lawns=[],lawnMeshes=[];
   function lawn(parent,pal,spots){
     const m=new T.InstancedMesh(tuft,turfMat(pal.root,pal.tip),spots.length),o=new T.Object3D(),rand=random(spots.length+9);
+    Object.assign(m.material.uniforms,plants.uniforms);
     spots.forEach((p,i)=>{o.position.set(p.x,-.015,p.z);o.rotation.y=rand()*6;const h=.11+.18*rand();o.scale.set(.87,h,.87);o.updateMatrix();m.setMatrixAt(i,o.matrix)});
     m.computeBoundingSphere();parent.add(m);lawns.push(m.material);lawnMeshes.push({m,full:spots.length});
   }
@@ -657,17 +644,18 @@ export function scenery(scene,renderer,limited,phone,compare=false){
   const dealt=[-1,-1,-1,-1];
 
   const kinds=new Array(4).fill(0).map((_,i)=>i);
-  const landmarks=installLandmarks(world,groups,base,proxies,renderer,limited,compare);
+  const landmarks=installLandmarks(world,groups,base,proxies,renderer,limited,compare,sway);
   const ready=Promise.all([landmarks.ready,terrain.load()]).then(([a,b])=>a||b);
   const comparison={ready,show(enabled){landmarks.show(enabled);terrain.show(enabled)}};
   return {comparison,setTier,register,sun,sunDir,uniforms,M,surface,metal,texture,dissolve,boulders,bevel,sky,
     // left is the time to go; tricks deals the garden looks.
     update({t,dt,eye,aim,focus,left,tricks,run,bankAge=Infinity,people=[],now=0,gentle=false,previewUntil=0}){
+      plants.update(t,dt,people,gentle);
       landmarks.update(t,bankAge);
       terrain.update(eye);
       updateBoost(t,people,now,gentle,previewUntil);
       uniforms.time.value=t;uniforms.eye.value.copy(eye);uniforms.sight.value.copy(aim).sub(eye);
-      for(const m of lawns){m.uniforms.uTime.value=t;m.uniforms.uEye.value.copy(focus)}
+      for(const m of lawns){m.uniforms.uEye.value.copy(focus)}
       const goal=!run?0:left>vaultMap.WAKE?0:left>vaultMap.RUN?1:2;
       mood+=(goal-mood)*(1-Math.exp(-dt*.7));if(!run)mood=0;
       if(Math.abs(mood-shown)>.004){light(mood);shown=mood}
