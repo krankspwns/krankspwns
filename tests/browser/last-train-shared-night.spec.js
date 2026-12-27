@@ -591,7 +591,8 @@ test('every lounge avatar moves its face and restores its resting mesh on silenc
       const head=scene.getObjectByName('Head');
       const speak=face(head,id);
       const vertices=[];
-      head.traverse(node=>{
+      // Sculpted avatars keep the head inside one skinned body.
+      scene.traverse(node=>{
         if(node.isMesh){
           const position=node.geometry.attributes.position.array;
           vertices.push({position,rest:position.slice()});

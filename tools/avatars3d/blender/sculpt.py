@@ -1,15 +1,16 @@
-# TRIAL, not used by the game yet: sculpted, furry versions of the panda and cat.
-# Run: python -m venv v && v/bin/pip install bpy scikit-image scipy pillow && v/bin/python sculpt.py panda
-# Writes <id>_new.glb in the working folder, on the current avatar's joints, sockets and clips.
-# public/avatars3d/glb-loader.js needs skin and normal map support first: see loader.patch.
-# Sculpts signed distance fields, then simplifies, unwraps and bakes them in Blender.
+# Sculpts the panda and cat as smooth, plush characters with bending limbs.
+# They keep the code-built rig's joints, sockets and clips, so every game can use them.
+#   node tools/avatars3d/build.js panda cat --rigs rig
+#   python -m venv v && v/bin/pip install bpy scikit-image scipy pillow
+#   v/bin/python tools/avatars3d/blender/sculpt.py panda   (then cat)
+#   node tools/avatars3d/build.js && node tools/avatars3d/portraits.js panda cat
 import bpy,sys,json,struct,io,time,math,os
 import numpy as np
 from skimage import measure
 from scipy import ndimage
 from PIL import Image,ImageDraw,ImageFilter
-ID=sys.argv[-1]; CAT=ID=='cat'; OLD=os.path.join(os.path.dirname(os.path.abspath(__file__)),f'../../../public/models/avatars/{ID}.glb'); T0=time.time()
-TEX=1024; f32=np.float32
+ID=sys.argv[-1]; CAT=ID=='cat'; OLD=f'rig/{ID}.glb'; T0=time.time()
+OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../../public/models/avatars'); TEX=1024; f32=np.float32
 def log(*a): print(f'[{time.time()-T0:5.1f}]',*a,flush=True)
 # ---------- distance helpers (glTF axes: x left, y up, z forward) ----------
 def V(*a): return np.array(a,f32)
@@ -34,6 +35,10 @@ def noise(P,s):
 EYE=(.148,.735,.262)
 TAIL=bez((0,.19,-.13),(.17,.10,-.26),(.44,.14,-.20),(.40,.46,-.15),9) if CAT else None
 # ---------- the animal ----------
+def HAIR(P):  # one swept quiff, with a small lock tucked under it
+    a=curve(P,[(-.085,1.005,.100),(-.030,1.050,.115),(.040,1.074,.115),(.100,1.092,.100),(.150,1.135,.075)],[.020,.038,.040,.026,.004],.03)
+    b=curve(P,[(-.040,1.005,.150),(.020,1.032,.160),(.075,1.040,.150),(.125,1.062,.130)],[.014,.027,.024,.004],.03)
+    return smin(a,b,.012)
 def parts(P):
     S=sym(P); d={}
     h=ell(P,(0,.765,-.005),(.345,.285,.262))
@@ -46,30 +51,31 @@ def parts(P):
     m=smax(ell(P,(0,.632,.29),(.066,.062,.075)),P[...,1]-(.634+1.6*P[...,0]**2),.012)  # open smile
     h=smax(h,-m,.012)
     if CAT:
-        for a,b,w in[((-.03,1.025,.10),(.055,1.075,.15),.036),((.03,1.03,.08),(.115,1.055,.10),.030)]: h=smin(h,cone(P,a,b,w,.012),.035)
+        h=smin(h,HAIR(P),.012)
     d['Head']=h
     if CAT:
-        e=cone(S,(.215,.915,0),(.292,1.095,-.010),.135,.058,(1,1,.55))
-        e=smax(e,-cone(S,(.219,.935,.074),(.288,1.075,.060),.098,.034,(1,1,.55)),.014)
+        e=cone(S,(.222,.915,0),(.325,1.135,-.010),.142,.050,(1,1,.50))
+        e=smax(e,-cone(S,(.226,.935,.072),(.318,1.110,.055),.104,.030,(1,1,.50)),.014)
     else:
         e=ell(S,(.262,.985,-.012),(.098,.098,.062)); e=smax(e,-ell(S,(.268,.985,.058),(.062,.064,.045)),.022)
     d['earL']=np.where(P[...,0]>0,e,9); d['earR']=np.where(P[...,0]<=0,e,9)
-    t=ell(P,(0,.262,-.002),(.182,.195,.158)); t=smin(t,ell(P,(0,.40,-.005),(.150,.12,.125)),.1); t=smin(t,ell(P,(0,.225,.04),(.15,.14,.135)),.07)
+    t=ell(P,(0,.255,-.002),(.172,.190,.156)); t=smin(t,ell(P,(0,.40,-.005),(.150,.12,.125)),.1); t=smin(t,ell(P,(0,.222,.04),(.150,.135,.135)),.07)
     d['Torso']=t
-    a=cone(S,(.155,.405,0),(.232,.285,.022),.066,.060); a=smin(a,ell(S,(.247,.215,.045),(.071,.068,.069)),.05)
-    for x,y,z in[(.222,.170,.092),(.256,.163,.096),(.288,.176,.080)]: a=smin(a,ell(S,(x,y,z),(.024,.029,.026)),.012)
-    a=smin(a,ell(S,(.196,.212,.078),(.024,.031,.024)),.014)
+    a=cone(S,(.150,.412,0),(.222,.352,.008),.058,.054); a=smin(a,cone(S,(.222,.352,.008),(.283,.268,.026),.054,.050),.02)
+    a=smin(a,ell(S,(.302,.222,.044),(.066,.066,.064)),.035)
+    for x,y,z in[(.283,.172,.082),(.314,.170,.080),(.341,.187,.062)]: a=smin(a,ell(S,(x,y,z),(.023,.027,.025)),.010)
+    a=smin(a,ell(S,(.246,.216,.076),(.022,.030,.023)),.012)
     d['Arm_L']=np.where(P[...,0]>0,a,9); d['Arm_R']=np.where(P[...,0]<=0,a,9)
     l=cone(S,(.105,.205,-.005),(.115,.085,.0),.092,.074); l=smin(l,ell(S,(.118,.054,.038),(.082,.056,.112)),.045)
     for x in(.074,.118,.162): l=smin(l,ell(S,(x,.038,.133),(.026,.031,.030)),.013)
     l=smax(l,-(P[...,1]-.002),.012)
     d['Leg_L']=np.where(P[...,0]>0,l,9); d['Leg_R']=np.where(P[...,0]<=0,l,9)
-    d['Tail']=curve(P,TAIL,[.046,.047,.049,.051,.053,.055,.057,.054,.030],.03) if CAT else ell(P,(0,.205,-.180),(.078,.076,.072))
+    d['Tail']=curve(P,TAIL,[.046,.047,.049,.051,.053,.057,.062,.066,.056],.03) if CAT else ell(P,(0,.205,-.180),(.078,.076,.072))
     return d
 JOIN={'Head':.03,'earL':.035,'earR':.035,'Torso':.03,'Arm_L':.035,'Arm_R':.035,'Leg_L':.045,'Leg_R':.045,'Tail':.03}
 def body(P):
     d=parts(P); o=d['Torso']
-    for k in('Head','earL','earR','Arm_L','Arm_R','Leg_L','Leg_R','Tail'): o=smin(o,d[k],JOIN[k])
+    for k in('Head','earL','earR','Arm_L','Arm_R','Leg_L','Leg_R','Tail'): o=smin(o,d[k],JOIN[k] if k[:3]!='Arm' else .004+.034*np.clip((P[...,1]-.355)/.05,0,1))
     return o
 def tri(P):  # signed distance to the bib in x,y
     x=np.abs(P[...,0]); y=P[...,1]; n=V(.200,-.185); n/=np.linalg.norm(n); return np.maximum((x*n[0]+(y-.268)*n[1]),y-.475)
@@ -87,18 +93,18 @@ def gloss():
     G=[]
     G.append((lambda P:smin(ell(P,(0,.697,.302),(.037,.022,.022)),ell(P,(0,.683,.303),(.018,.019,.017)),.016),(.93,.36,.42) if CAT else (.055,.04,.06),'Head'))
     G.append((lambda P:smin(ell(P,(0,.590,.255),(.040,.020,.042)),ell(sym(P),(.015,.594,.268),(.022,.017,.028)),.012),(.95,.36,.42),'Head'))
-    gold=(1.,.62,.14)
+    gold=(1.,.74,.24)
     if CAT:
         def fish(P):
-            q=P-V(0,.395,.217); d=ell(q,(-.006,0,0),(.036,.020,.011)); s=q.copy(); s[...,1]=np.abs(s[...,1]); return smin(d,cone(s,(.026,.002,0),(.050,.017,0),.006,.009,(1,1,.6)),.006)
+            q=(P-V(0,.392,.221))/1.35; d=ell(q,(-.006,0,0),(.034,.021,.013)); s=q.copy(); s[...,1]=np.abs(s[...,1]); return smin(d,cone(s,(.026,.002,0),(.050,.017,0),.006,.009,(1,1,.6)),.006)
         G.append((fish,gold,'Torso'))
-        G.append((lambda P:np.hypot(np.hypot(P[...,0]-.332,P[...,1]-1.005)-.022,P[...,2]-.012)-.006,gold,'earL'))
+        G.append((lambda P:np.hypot(np.hypot(P[...,0]-.384,P[...,1]-1.015)-.027,P[...,2]-.030)-.007,gold,'earL'))
         def star(P):
-            q=P-V(.332,.965,.016); a=np.arctan2(q[...,0],q[...,1]); rr=np.hypot(q[...,0],q[...,1]); return np.maximum((rr-(.0165+.0065*np.cos(5*a)))*.75,np.abs(q[...,2])-.006)
+            q=P-V(.386,.966,.034); a=np.arctan2(q[...,0],q[...,1]); rr=np.hypot(q[...,0],q[...,1]); return np.maximum((rr-(.021+.008*np.cos(5*a)))*.75,np.abs(q[...,2])-.006)
         G.append((star,gold,'earL'))
     else:
         def bam(P):
-            q=P-V(0,.395,.217); d=9
+            q=(P-V(0,.392,.221))/1.45; d=9
             for a,b in[((0,-.028,0),(0,.034,0)),((0,.0,0),(.030,.022,0)),((0,-.008,0),(-.030,.014,0))]: d=np.minimum(d,cone(q,a,b,.009,.006,(1,1,.7)))
             return np.minimum(d,np.min([ell(q,(0,y,0),(.0125,.0035,.009)) for y in(-.018,.004,.024)],axis=0))
         G.append((bam,gold,'Torso'))
@@ -156,15 +162,17 @@ def bake(kind,hi=None):
             mat(h,'x',None,None if kind=='AO' else ([((80,80,22),.20,.010),((200,200,50),.14,.005)] if h is hb else [((420,420,420),.35,.003)]))
             s.cycles.samples=24 if kind=='AO' else 4; sel(h,l); bpy.ops.object.bake(type=kind,use_selected_to_active=True,cage_extrusion=.02,max_ray_distance=.05,use_clear=i==0,margin=10); s.cycles.samples=1
     a=np.empty(TEX*TEX*4,f32); img.pixels.foreach_get(a); log('baked',kind); return a.reshape(TEX,TEX,4)[::-1]
-def raster(o,which):
+def raster(o,which,edge_=False):
     m=o.data; m.calc_loop_triangles(); uv=np.array([q.uv for q in m.uv_layers.active.data],f32)*TEX; uv[:,1]=TEX-uv[:,1]; co=toG(np.array([q.co for q in m.vertices],f32))
     for t in m.loop_triangles:
         a,b,c_=uv[list(t.loops)]; A,B_,C_=co[list(t.vertices)]; x0,y0=np.maximum(np.floor(np.minimum(np.minimum(a,b),c_)),0).astype(int); x1,y1=np.minimum(np.ceil(np.maximum(np.maximum(a,b),c_)),TEX).astype(int)
         d=(b[0]-a[0])*(c_[1]-a[1])-(c_[0]-a[0])*(b[1]-a[1])
+        if edge_: x0=max(x0-1,0);y0=max(y0-1,0);x1=min(x1+1,TEX);y1=min(y1+1,TEX);hs1=max(abs(d)/(np.hypot(*(c_-a))+1e-6),.05);hs2=max(abs(d)/(np.hypot(*(b-a))+1e-6),.05);hs3=max(abs(d)/(np.hypot(*(c_-b))+1e-6),.05)
         if abs(d)<1e-9 or x1<=x0 or y1<=y0: continue
         gy,gx=np.mgrid[y0:y1,x0:x1]+.5; v=((gx-a[0])*(c_[1]-a[1])-(c_[0]-a[0])*(gy-a[1]))/d; w=((b[0]-a[0])*(gy-a[1])-(gx-a[0])*(b[1]-a[1]))/d; k=(v>=-1e-4)&(w>=-1e-4)&(v+w<=1.0001)
+        if edge_: k=(v>=-1.0/hs1)&(w>=-1.0/hs2)&(1-v-w>=-1.0/hs3)&(who[y0:y1,x0:x1]==0); v=np.clip(v,0,1); w=np.clip(w,0,1)
         PP[y0:y1,x0:x1][k]=(A+v[...,None]*(B_-A)+w[...,None]*(C_-A))[k]; who[y0:y1,x0:x1][k]=which
-PP=np.zeros((TEX,TEX,3),f32); who=np.zeros((TEX,TEX),np.uint8); raster(lb,1); raster(ls,2); log('raster',(who>0).mean()); nrm=bake('NORMAL'); ao=bake('AO')[...,0]; ao=np.maximum(ao,ndimage.median_filter(ao,9)*.92)
+PP=np.zeros((TEX,TEX,3),f32); who=np.zeros((TEX,TEX),np.uint8); raster(lb,1); raster(ls,2); raster(lb,1,True); raster(ls,2,True); log('raster',(who>0).mean()); nrm=bake('NORMAL'); ao=bake('AO')[...,0]; ao=np.maximum(ao,ndimage.median_filter(ao,15)*.97)
 filled=who>0; idx=ndimage.distance_transform_edt(~filled,return_distances=False,return_indices=True); P=PP[idx[0],idx[1]]; cloth=who[idx[0],idx[1]]==2; ao=ao[idx[0],idx[1]]
 def hexc(h): return np.array([(h>>16&255),(h>>8&255),h&255],f32)/255
 st=noise(P,(150,30,150)); fine=noise(P+.37,(330,60,330)); soft=noise(P,(14,14,14))
@@ -179,9 +187,9 @@ if CAT:
     cream=0xFFF1DC; D0=0xD9601A
     c=lay(c,cream,edge(np.minimum(ell(S,(0,.635,.24),(.135,.082,.16)),ell(S,(.12,.60,.15),(.20,.082,.17))),.012)*front)
     c=lay(c,cream,edge(ell(J,(0,.575,.17),(.17,.075,.19)),.012)*(D['Torso']>.0)); c=lay(c,cream,edge(ell(J,(0,.27,.15),(.115,.21,.13)),.012)); 
-    c=lay(c,cream,edge(S[...,1]-.255,.012)*limb('Arm')); c=lay(c,cream,edge(S[...,1]-.082,.012)*limb('Leg'))
+    c=lay(c,cream,edge(S[...,1]-.268+.25*(sym(P)[...,0]-.29),.012)*limb('Arm')); c=lay(c,cream,edge(S[...,1]-.082,.012)*limb('Leg'))
     tp=np.array(TAIL,f32); near=np.stack([np.linalg.norm(J-V(*q),axis=-1) for q in bez(*[TAIL[0],(.17,.10,-.26),(.44,.14,-.20),TAIL[-1]],41)],-1).argmin(-1)/40; tl=edge(D['Tail']-np.minimum(D['Torso'],np.minimum(D['Head'],np.minimum(D['Arm_L'],D['Leg_L']))),.01)*(D['Tail']<.03)
-    c=lay(c,D0,tl*np.clip((np.sin(near*31)-.35)/.25,0,1)*(near<.76)*(near>.12)); c=lay(c,cream,tl*np.clip((near-.79)/.03,0,1))
+    c=lay(c,D0,tl*np.clip((np.sin(near*31)-.35)/.25,0,1)*(near<.76)*(near>.24)); c=lay(c,cream,tl*np.clip((near-.79)/.03,0,1))
     def stripe(a,b,w,Q=S): return edge(cone(Q,a,b,w,.002),.005)
     m=np.zeros(P.shape[:2],f32)
     Y=J[...,1]; X=S[...,0]; taper=lambda t:np.sqrt(np.clip(t*(1-t)*4,0,1))
@@ -193,8 +201,8 @@ if CAT:
         t=(Y-y0)/(y1-y0); m=np.maximum(m,edge(np.abs(X-x0)-w*taper(t),.006)*(t>0)*(t<1)*(P[...,2]<-.05)*(D['Head']<.02))
     for y in(.40,.345): m=np.maximum(m,limb('Arm')*edge(np.abs(J[...,1]-y-.25*(S[...,0]-.2)*0)-.010+np.maximum(P[...,2]-.03,0)*.25,.006))
     for y in(.40,.32,.24): m=np.maximum(m,edge(np.abs(J[...,1]-y-.18*S[...,0])-.014+np.maximum(P[...,2]+.09,0)*.3,.006)*(1-limb('Arm'))*(D['Torso']<.02))
-    c=lay(c,D0,m*.88)
-    q2=sym(P)*V(1,1,0); inner=edge(cone(q2,(.219,.945,0),(.287,1.070,0),.084,.032),.012)*(P[...,2]>.004)*np.clip((D['Head']-.010)/.012,0,1); c=lay(c,0xFFA6A0,inner); 
+    hair=np.clip((.010-HAIR(P))/.010,0,1)*(P[...,1]>.99) if CAT else 0; c=lay(c,D0,m*.88*(1-hair)); c=lay(c,0xF07A28,hair*.95)
+    q2=sym(P)*V(1,1,0); inner=edge(cone(q2,(.227,.950,0),(.315,1.100,0),.092,.030),.012)*(P[...,2]>.004)*np.clip((D['Head']-.010)/.012,0,1); c=lay(c,0xFFA6A0,inner); 
     pad=0xF2868E
 else:
     c=np.broadcast_to(hexc(0xFFFAF1),P.shape).copy(); c=lay(c,0xF3EADF,.6*np.clip((-P[...,2]+.02)/.25,0,1)); ink=np.array([.145,.115,.165],f32); inkv=ink+(.10*(st*.6+fine*.4)**2)[...,None]*V(.8,.85,1.2)
@@ -215,9 +223,9 @@ c*=(.93+.09*st+.05*fine)[...,None]*(.98+.04*soft)[...,None]                  # i
 base=hexc(0x0E9A93 if CAT else 0x2E9E4F); w=.5+.5*np.sin(P[...,0]*900)*np.sin(P[...,1]*900); k=np.broadcast_to(base,P.shape)*(.86+.14*w+.12*soft)[...,None]
 td=tri(P); isbib=(np.abs(P[...,2]-bibz(P))<.014)&(P[...,2]>.1)&(P[...,1]<.462)&(np.abs(P[...,0])<.2); k=lay(k,np.minimum(base*1.35+.05,1),isbib*np.maximum(np.clip(1.5-np.abs(td+.028)/.002,0,1),np.clip((td+.010)/.002,0,1))*.7); dash=np.clip(np.sin((P[...,1]+np.abs(P[...,0])*.9)*210)*3+1,0,1); k=lay(k,0xFFD268,isbib*np.clip(1.6-np.abs(td+.017)/.0024,0,1)*dash)
 alb=np.where(cloth[...,None],k,c)*(1-.38*(1-np.clip(ao*1.12,0,1)))[...,None]
-nm=ndimage.median_filter(nrm[...,:3],size=(5,5,1)); bad=(nrm[...,2]<.62)|(np.abs(nrm[...,:3]-nm).max(-1)>.28); nrm[bad,:3]=nm[bad]; low_=nrm[...,2]<.55; nrm[low_,:3]=(.5,.5,1); n=nrm[idx[0],idx[1],:3]; n=np.clip(n,0,1)
+nm=ndimage.median_filter(nrm[...,:3],size=(11,11,1)); bad=(nrm[...,2]<.62)|(np.abs(nrm[...,:3]-nm).max(-1)>.17); nrm[bad,:3]=nm[bad]; low_=nrm[...,2]<.55; nrm[low_,:3]=(.5,.5,1); n=nrm[idx[0],idx[1],:3]; n=np.clip(n,0,1)
 def enc(a,q): b=io.BytesIO(); Image.fromarray((np.clip(a,0,1)*255+.5).astype(np.uint8)).save(b,'WEBP',quality=q,method=6); return b.getvalue()
-colJ=enc(alb,82); nrmJ=enc(n[...,:3],78); Image.open(io.BytesIO(colJ)).save(f'{ID}_col.png'); Image.open(io.BytesIO(nrmJ)).save(f'{ID}_nrm.png'); log('painted',len(colJ),len(nrmJ))
+colJ=enc(alb,82); nrmJ=enc(n[...,:3],78); log('painted',len(colJ),len(nrmJ))
 # ---------- eye ----------
 E=512; yy,xx=np.mgrid[0:E,0:E].astype(f32)/E*2-1; r=np.hypot(xx,yy*.92-.02); e=np.zeros((E,E,3),f32)+hexc(0xFFF9F0)
 def disc(e,c0,m): return e*(1-m[...,None])+np.asarray(c0,f32)*m[...,None]
@@ -239,14 +247,15 @@ def dome(nu=28,nv=9,rx=.0760,ry=.0880,rz=.040):
 # ---------- write glTF on the existing skeleton so every clip, socket and accessory still works ----------
 b=open(OLD,'rb').read(); jl=struct.unpack_from('<I',b,12)[0]; J0=json.loads(b[20:20+jl]); bin0=b[28+jl:]
 CT={5126:f32,5123:np.uint16,5125:np.uint32,5121:np.uint8}; NC={'SCALAR':1,'VEC2':2,'VEC3':3,'VEC4':4,'MAT4':16}
-out={'asset':{'version':'2.0','generator':'avatar sculpt'},'scene':0,'scenes':[{'nodes':list(J0['scenes'][0]['nodes'])}],'nodes':[{k:v for k,v in n.items() if k!='mesh'} for n in J0['nodes']],'accessors':[],'bufferViews':[],'meshes':[],'materials':[],'textures':[],'images':[],'animations':[]}; B=bytearray()
+out={'extensionsUsed':['KHR_mesh_quantization','EXT_texture_webp'],'asset':{'version':'2.0','generator':'avatar sculpt'},'scene':0,'scenes':[{'nodes':list(J0['scenes'][0]['nodes'])}],'nodes':[{k:v for k,v in n.items() if k!='mesh'} for n in J0['nodes']],'accessors':[],'bufferViews':[],'meshes':[],'materials':[],'textures':[],'images':[],'animations':[]}; B=bytearray()
 def view(d):
     while len(B)%4: B.append(0)
     out['bufferViews'].append({'buffer':0,'byteOffset':len(B),'byteLength':len(d)}); B.extend(d); return len(out['bufferViews'])-1
-def acc(a,t,mm=False,norm=False):
-    ct={'float32':5126,'uint16':5123,'uint32':5125,'uint8':5121}[a.dtype.name]; o={'bufferView':view(a.tobytes()),'componentType':ct,'count':a.size//NC[t],'type':t}
+def acc(a,t,mm=False,norm=False,stride=0):
+    ct={'float32':5126,'uint16':5123,'uint32':5125,'uint8':5121,'int8':5120}[a.dtype.name]; o={'bufferView':view(a.tobytes()),'componentType':ct,'count':len(a) if stride else a.size//NC[t],'type':t}
     if mm: q=a.reshape(-1,NC[t]); o['min']=q.min(0).tolist(); o['max']=q.max(0).tolist()
     if norm:o['normalized']=True
+    if stride:out['bufferViews'][-1]['byteStride']=stride
     out['accessors'].append(o); return len(out['accessors'])-1
 def old(i):
     a=J0['accessors'][i]; bv=J0['bufferViews'][a['bufferView']]; return np.frombuffer(bin0,CT[a['componentType']],a['count']*NC[a['type']],bv.get('byteOffset',0)+a.get('byteOffset',0)).copy(),a['type']
@@ -254,6 +263,8 @@ for an in J0['animations']:
     ss=[]
     for q in an['samplers']: a,t=old(q['input']); v,tv=old(q['output']); ss.append({**q,'input':acc(a,t,True),'output':acc(v,tv)})
     out['animations'].append({**an,'samplers':ss})
+for n in out['nodes']:
+    if n['name'].startswith('HandSocket'): n['translation'][0]+=.050 if n['name'][-1]=='L' else -.050; n['translation'][1]+=.006
 name={n['name']:i for i,n in enumerate(J0['nodes'])}; world={}
 def walk(i,M):
     n=J0['nodes'][i]; L=np.eye(4)
@@ -268,10 +279,10 @@ def lowmesh(o):
     m=o.data; m.calc_loop_triangles(); L=len(m.loops); vi=np.empty(L,np.int32); m.loops.foreach_get('vertex_index',vi); co=np.empty(len(m.vertices)*3,f32); m.vertices.foreach_get('co',co); co=toG(co.reshape(-1,3)); no=np.empty(L*3,f32); m.corner_normals.foreach_get('vector',no); no=toG(no.reshape(-1,3)); uv=np.empty(L*2,f32); m.uv_layers.active.data.foreach_get('uv',uv); uv=uv.reshape(-1,2); uv[:,1]=1-uv[:,1]
     t=np.empty(len(m.loop_triangles)*3,np.int32); m.loop_triangles.foreach_get('loops',t); key=np.concatenate([co[vi],no,uv],1); u,ix=np.unique(np.round(key,5),axis=0,return_inverse=True); return u[:,:3],u[:,3:6],u[:,6:],ix.reshape(-1)[t]
 def prim(v,n,uv,i,mat,skin=None,col=None):
-    a={'POSITION':acc(v.astype(f32),'VEC3',True),'NORMAL':acc(n.astype(f32),'VEC3')}
-    if uv is not None:a['TEXCOORD_0']=acc(uv.astype(f32),'VEC2')
+    a={'POSITION':acc(v.astype(f32),'VEC3',True),'NORMAL':acc(np.pad(np.round(n/np.maximum(np.linalg.norm(n,axis=1,keepdims=True),1e-6)*127).astype(np.int8),((0,0),(0,1))),'VEC3',norm=True,stride=4)}
+    if uv is not None:a['TEXCOORD_0']=acc(np.round(np.clip(uv,0,1)*65535).astype(np.uint16),'VEC2',norm=True)
     if col is not None:a['COLOR_0']=acc(col.astype(f32),'VEC3')
-    if skin:a['JOINTS_0']=acc(skin[0],'VEC4');a['WEIGHTS_0']=acc(skin[1],'VEC4')
+    if skin:a['JOINTS_0']=acc(skin[0],'VEC4');a['WEIGHTS_0']=acc(np.round(skin[1]*255).astype(np.uint8),'VEC4',norm=True)
     return {'attributes':a,'indices':acc(i.reshape(-1).astype(np.uint16 if len(v)<65535 else np.uint32),'SCALAR'),'material':mat}
 for d in(colJ,nrmJ,eyeJ): out['images'].append({'bufferView':view(d),'mimeType':'image/webp'}); out['textures'].append({'source':len(out['images'])-1})
 out['materials']=[{'name':'Fur','pbrMetallicRoughness':{'baseColorTexture':{'index':0},'metallicFactor':0,'roughnessFactor':.82},'normalTexture':{'index':1,'scale':.9}},{'name':'BakedEye','pbrMetallicRoughness':{'baseColorTexture':{'index':2},'metallicFactor':0,'roughnessFactor':.32}},{'name':'Gloss','pbrMetallicRoughness':{'metallicFactor':0,'roughnessFactor':.28}}]
@@ -279,10 +290,10 @@ vb,nb,ub,ib=lowmesh(lb); vs,ns,us,is_=lowmesh(ls); o1,w1=weights(vb); o2=np.zero
 prims=[prim(np.concatenate([vb,vs]),np.concatenate([nb,ns]),np.concatenate([ub,us]),np.concatenate([ib,is_+len(vb)]),0,(np.concatenate([o1,o2]),np.concatenate([w1,w2])))]
 gv=[];gn=[];gi=[];gc=[];go=[];k=0
 for fn,col,bone in gloss():
-    lo,hi=((-.35,.25,-.05),(.40,1.17,.36)); 
+    lo,hi=((-.35,.25,-.05),(.46,1.17,.36)); 
     # find the piece coarsely, then mesh it finely
     ax=[np.arange(a,q,.008,dtype=f32) for a,q in zip(lo,hi)]; Pc=np.stack(np.meshgrid(*ax,indexing='ij'),-1); near=Pc[fn(Pc)<.012]
-    lo=near.min(0)-.012; hi=near.max(0)+.012; st_=max(.0014,float((hi-lo).max())/270); v,f=mesh(fn,lo,hi,st_); h=obj('g',v,f); l=low(h,min(700,len(f)),'gl'); m=l.data; m.calc_loop_triangles(); v=toG(np.array([q.co for q in m.vertices],f32)); n=toG(np.array([q.normal for q in m.vertices],f32)); f=np.array([t.vertices for t in m.loop_triangles])
+    lo=near.min(0)-.012; hi=near.max(0)+.012; st_=max(.0014,float((hi-lo).max())/270); v,f=mesh(fn,lo,hi,st_); h=obj('g',v,f); l=low(h,min(420,len(f)),'gl'); m=l.data; m.calc_loop_triangles(); v=toG(np.array([q.co for q in m.vertices],f32)); n=toG(np.array([q.normal for q in m.vertices],f32)); f=np.array([t.vertices for t in m.loop_triangles])
     gv.append(v);gn.append(n);gi.append(f+k);k+=len(v);gc.append(np.tile(np.array(col,f32)**2.2,(len(v),1))*(.8+.3*np.clip(n[:,1:2],0,1)));j=np.zeros((len(v),4),np.uint8);j[:,0]=BONES.index(bone);go.append(j)
 w=np.zeros((k,4),f32);w[:,0]=1; prims.append(prim(np.concatenate(gv),np.concatenate(gn),None,np.concatenate(gi),2,(np.concatenate(go),w),np.concatenate(gc)))
 out['meshes'].append({'name':'Body','primitives':prims}); out['nodes'].append({'name':'Body','mesh':0,'skin':0}); out['scenes'][0]['nodes'].append(len(out['nodes'])-1)
@@ -291,5 +302,5 @@ for side,key in[(1,'eyeL'),(-1,'eyeR')]:
     t=V(side*EYE[0],EYE[1],EYE[2]-.006)-world[name[key]][:3,3]; a=side*.24; R=np.array([[math.cos(a),0,math.sin(a)],[0,1,0],[-math.sin(a),0,math.cos(a)]]); out['meshes'].append({'name':key,'primitives':[prim(v@R.T+t,n@R.T,u,i,1)]}); out['nodes'][name[key]]['mesh']=len(out['meshes'])-1
 while len(B)%4:B.append(0)
 out['buffers']=[{'byteLength':len(B)}]; js=json.dumps(out,separators=(',',':')).encode(); js+=b' '*(-len(js)%4)
-open(f'{ID}_new.glb','wb').write(struct.pack('<III',0x46546c67,2,28+len(js)+len(B))+struct.pack('<II',len(js),0x4e4f534a)+js+struct.pack('<II',len(B),0x4e4942)+bytes(B))
+open(OUT+f'/{ID}.glb','wb').write(struct.pack('<III',0x46546c67,2,28+len(js)+len(B))+struct.pack('<II',len(js),0x4e4f534a)+js+struct.pack('<II',len(B),0x4e4942)+bytes(B))
 log('done bytes',28+len(js)+len(B),'tris',(len(ib)+len(is_))//3+sum(map(len,gi))+2*len(i),'fur',len(ib)//3)

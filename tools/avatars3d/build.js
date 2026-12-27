@@ -15,6 +15,9 @@ const { buildAlien, buildGhost, buildWizard, buildNinja } = require('./models/sh
 const { buildShadowPhoenix, buildMoonWolf, buildThunderTiger, buildGoldLion } = require('./models/legendaries');
 const { ACCESSORY_BUILDERS } = require('./models/accessories');
 
+// See blender/sculpt.py
+const SCULPTED = new Set(['panda', 'cat']);
+
 const AVATAR_DIR = path.resolve(__dirname, '../../public/models/avatars');
 const ACC_DIR = path.resolve(__dirname, '../../public/models/accessories');
 
@@ -53,7 +56,8 @@ async function main() {
 
   fs.mkdirSync(AVATAR_DIR, { recursive: true });
   fs.mkdirSync(ACC_DIR, { recursive: true });
-  const filter = process.argv.slice(2);
+  const args = process.argv.slice(2), rigs = args.includes('--rigs') && args.splice(args.indexOf('--rigs'), 2)[1];
+  const filter = args;
   const manifest = {
     version: 1,
     format: 'glb',
@@ -69,9 +73,16 @@ async function main() {
     if (filter.length && !filter.includes(meta.id)) continue;
     if (meta.tier !== 'free') decorate(builder, meta.id);
     const t0 = Date.now();
-    const buf = builder.toGLB();
+    const file = path.join(AVATAR_DIR, `${meta.id}.glb`);
+    if (rigs) {
+      fs.mkdirSync(rigs, { recursive: true });
+      fs.writeFileSync(path.join(rigs, `${meta.id}.glb`), builder.toGLB());
+      continue;
+    }
+    // Sculpted in Blender: keep the finished model and only refresh its manifest entry.
+    const buf = SCULPTED.has(meta.id) ? fs.readFileSync(file) : builder.toGLB();
     const stats = validateGLB(buf);
-    fs.writeFileSync(path.join(AVATAR_DIR, `${meta.id}.glb`), buf);
+    fs.writeFileSync(file, buf);
     totalBytes += stats.bytes;
     console.log(
       `[av ] ${meta.id.padEnd(14)} (${meta.tier.padEnd(9)}) ` +

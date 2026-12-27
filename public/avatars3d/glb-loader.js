@@ -1,5 +1,5 @@
 // Self-hosted glTF 2.0 binary (.glb) loader for Three.js (zero external CDN dependencies).
-// Parses meshes, smooth normals, UVs, PBR Metallic-Roughness materials, embedded PNG textures,
+// Parses meshes, smooth normals, UVs, skins, PBR Metallic-Roughness materials, embedded textures and normal maps,
 // KHR_materials_emissive_strength, hierarchical nodes, attachment sockets, and keyframe AnimationClips.
 
 const COMP_ARRAYS = {
@@ -19,10 +19,18 @@ function readAccessor(gltf, bin, accIndex) {
   const comps = TYPE_COUNTS[acc.type];
   const byteOffset = (bv.byteOffset || 0) + (acc.byteOffset || 0);
   const length = acc.count * comps;
+  // Padded attributes, such as byte normals, are unpacked to a tight array.
+  const step = (bv.byteStride || 0) / Ctor.BYTES_PER_ELEMENT;
+  if (step > comps) {
+    const from = new Ctor(bin.slice(byteOffset, byteOffset + acc.count * bv.byteStride));
+    const array = new Ctor(length);
+    for (let i = 0; i < length; i++) array[i] = from[Math.floor(i / comps) * step + i % comps];
+    return { array, itemSize: comps, count: acc.count, normalized: !!acc.normalized };
+  }
   // Copy into aligned view for safety
   const byteLen = length * Ctor.BYTES_PER_ELEMENT;
   const copy = bin.slice(byteOffset, byteOffset + byteLen);
-  return { array: new Ctor(copy), itemSize: comps, count: acc.count };
+  return { array: new Ctor(copy), itemSize: comps, count: acc.count, normalized: !!acc.normalized };
 }
 
 function decodeImage(bytes, mimeType) {
@@ -77,6 +85,11 @@ export async function parseGLB(THREE, arrayBuffer) {
       side: m.doubleSided ? THREE.DoubleSide : THREE.FrontSide,
     });
     if (pbr.baseColorTexture) mat.map = threeTextures[pbr.baseColorTexture.index];
+    if (m.normalTexture) {
+      mat.normalMap = threeTextures[m.normalTexture.index];
+      mat.normalMap.colorSpace = THREE.NoColorSpace;
+      mat.normalScale.setScalar(m.normalTexture.scale ?? 1);
+    }
     if (m.emissiveFactor) {
       mat.emissive = new THREE.Color().setRGB(
         m.emissiveFactor[0], m.emissiveFactor[1], m.emissiveFactor[2], THREE.LinearSRGBColorSpace,
@@ -95,7 +108,8 @@ export async function parseGLB(THREE, arrayBuffer) {
   });
 
   // 3. Build Mesh geometries
-  const meshFactories = (gltf.meshes || []).map((meshDef) => () => {
+  const skinned = [];
+  const meshFactories = (gltf.meshes || []).map((meshDef) => (skin) => {
     const grp = new THREE.Group();
     grp.name = meshDef.name || '';
     for (const prim of meshDef.primitives) {
@@ -104,13 +118,13 @@ export async function parseGLB(THREE, arrayBuffer) {
       geo.setAttribute('position', new THREE.BufferAttribute(pos.array, pos.itemSize));
       if (prim.attributes.NORMAL !== undefined) {
         const n = readAccessor(gltf, bin, prim.attributes.NORMAL);
-        geo.setAttribute('normal', new THREE.BufferAttribute(n.array, n.itemSize));
+        geo.setAttribute('normal', new THREE.BufferAttribute(n.array, n.itemSize, n.normalized));
       } else {
         geo.computeVertexNormals();
       }
       if (prim.attributes.TEXCOORD_0 !== undefined) {
         const uv = readAccessor(gltf, bin, prim.attributes.TEXCOORD_0);
-        geo.setAttribute('uv', new THREE.BufferAttribute(uv.array, uv.itemSize));
+        geo.setAttribute('uv', new THREE.BufferAttribute(uv.array, uv.itemSize, uv.normalized));
       }
       if (prim.attributes.COLOR_0 !== undefined) {
         const index = prim.attributes.COLOR_0;
@@ -126,7 +140,14 @@ export async function parseGLB(THREE, arrayBuffer) {
         mat = mat.clone();
         mat.vertexColors = true;
       }
-      const mesh = new THREE.Mesh(geo, mat);
+      if (skin !== undefined) {
+        for (const [key, name] of [['JOINTS_0', 'skinIndex'], ['WEIGHTS_0', 'skinWeight']]) {
+          const a = readAccessor(gltf, bin, prim.attributes[key]);
+          geo.setAttribute(name, new THREE.BufferAttribute(a.array, a.itemSize, a.normalized));
+        }
+      }
+      const mesh = skin === undefined ? new THREE.Mesh(geo, mat) : new THREE.SkinnedMesh(geo, mat);
+      if (skin !== undefined) skinned.push([mesh, skin]);
       mesh.castShadow = true;
       mesh.receiveShadow = true;
       grp.add(mesh);
@@ -141,7 +162,7 @@ export async function parseGLB(THREE, arrayBuffer) {
     if (nd.translation) obj.position.fromArray(nd.translation);
     if (nd.rotation) obj.quaternion.fromArray(nd.rotation);
     if (nd.scale) obj.scale.fromArray(nd.scale);
-    if (nd.mesh !== undefined) obj.add(meshFactories[nd.mesh]());
+    if (nd.mesh !== undefined) obj.add(meshFactories[nd.mesh](nd.skin));
     return obj;
   });
 
@@ -155,6 +176,21 @@ export async function parseGLB(THREE, arrayBuffer) {
   const sceneDef = (gltf.scenes || [])[gltf.scene || 0] || { nodes: [] };
   scene.name = sceneDef.name || 'GLBScene';
   for (const rIdx of sceneDef.nodes || []) scene.add(threeNodes[rIdx]);
+
+  // Smooth bodies bend across the same named joints the rigid models use.
+  const skeletons = (gltf.skins || []).map((skin) => {
+    const inverse = readAccessor(gltf, bin, skin.inverseBindMatrices).array;
+    return new THREE.Skeleton(skin.joints.map((j) => threeNodes[j]),
+      skin.joints.map((_, i) => new THREE.Matrix4().fromArray(inverse, i * 16)));
+  });
+  for (const [mesh, skin] of skinned) {
+    mesh.bind(skeletons[skin], new THREE.Matrix4());
+    // Owners dispose geometry and colour maps; release the rest along with them.
+    mesh.geometry.addEventListener('dispose', () => {
+      skeletons[skin].dispose();
+      mesh.material.normalMap?.dispose();
+    });
+  }
 
   // Collect standard attachment sockets for easy game integration
   const sockets = {};

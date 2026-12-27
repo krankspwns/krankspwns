@@ -76,6 +76,34 @@ export function face(head, id) {
       if (indices.length) parts.push({ pos, indices, base, delta });
     }
   }
+  // Sculpted bodies are one skinned mesh beside the rig, so follow the head's share of it.
+  let root = head;
+  while (root.parent) root = root.parent;
+  root.traverse((mesh) => {
+    const bone = mesh.isSkinnedMesh ? mesh.skeleton.bones.indexOf(head) : -1;
+    if (bone < 0) return;
+    const { position: pos, skinIndex, skinWeight } = mesh.geometry.attributes,
+      toHead = mesh.skeleton.boneInverses[bone],
+      v = new T.Vector3(),
+      indices = [],
+      base = [],
+      delta = [];
+    for (let i = 0; i < pos.count; i++) {
+      let share = 0;
+      for (let k = 0; k < 4; k++) if (skinIndex.getComponent(i, k) === bone) share += skinWeight.getComponent(i, k);
+      if (!share) continue;
+      v.fromBufferAttribute(pos, i).applyMatrix4(toHead);
+      const x = Math.abs(v.x);
+      if (v.z < 0.095 || x > 0.205 || v.y > lip + 0.035) continue;
+      const weight = share * (1 - T.MathUtils.smoothstep(x, 0.045, 0.205)) * T.MathUtils.smoothstep(v.z, 0.095, 0.215);
+      const shift = -0.046 * weight * T.MathUtils.smoothstep(lip - v.y, -0.006, 0.058);
+      if (!shift) continue;
+      indices.push(i);
+      base.push(pos.getY(i));
+      delta.push(shift);
+    }
+    if (indices.length) parts.push({ pos, indices, base, delta });
+  });
   let inside;
   if (depth) {
     inside = new T.Group();

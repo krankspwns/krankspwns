@@ -35,6 +35,11 @@ for (const id of expectedAvatars) {
     assert(blink >= 0 && idle.channels.some(c => c.target.node === blink && c.target.path === 'scale'),
       `Missing idle blink on ${id}`);
   }
+  if (json.skins) {
+    // Sculpted bodies must follow the same joints the games pose directly.
+    const joints = json.skins[0].joints.map(i => json.nodes[i].name);
+    for (const joint of ['Head', 'Arm_L', 'Arm_R', 'Leg_L', 'Leg_R']) assert(joints.includes(joint), `Unskinned ${joint} on ${id}`);
+  }
   const portrait = fs.readFileSync(path.join(AV_DIR, '../../avatars/chibi', id + '.webp'));
   assert.strictEqual(portrait.toString('ascii', 8, 12), 'WEBP', `Invalid portrait for ${id}`);
   assert(portrait.length < 32 * 1024, `Oversized portrait for ${id}`);

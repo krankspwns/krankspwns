@@ -84,6 +84,7 @@ export function fitAccessory(g, id, info, extra) {
     extra.scene.scale.setScalar(1.12);
     extra.scene.rotation.x = .11;
   }
+  if (id === 'cat' && info.id === 'flower') extra.scene.position.set(.045, -.02, .085);
   if (info.socket === 'Head') {
     if (id === 'samurai') {
       extra.scene.scale.setScalar(1.24);
@@ -104,9 +105,9 @@ export function fitAccessory(g, id, info, extra) {
           return;
         }
         extra.scene.scale.setScalar(1.34);
-        extra.scene.position.y = -.102;
+        extra.scene.position.y = id === 'panda' || id === 'cat' ? -.072 : -.102;
       } else if (info.id === 'headphones') {
-        extra.scene.scale.set(1.24,1.08,1.12);
+        extra.scene.scale.set(1.24,id === 'cat' ? 1.16 : 1.08,1.12);
         extra.scene.position.y = -.035;
       } else if (info.id === 'mustache') {
         extra.scene.position.set(0,id === 'frog' ? -.002 : -.028,.044);
