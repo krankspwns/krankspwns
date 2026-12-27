@@ -391,6 +391,24 @@ const rejects = (fn, status) => assert.throws(fn, (e) => e.status === status);
     assert.equal(r.phase, "finished", n + " practice bots reach a result");
     assert.ok(["staff", "thief"].includes(r.winner));
   }
+  // A bot whose puzzle expired drops it and finishes that job later instead of freezing for good.
+  {
+    const r = room(5),
+      p = r.players.find((q) => q.team === "staff"),
+      job = p.jobs.find((j) => j.kind !== "carry");
+    p.bot = true;
+    p.jobs = [job];
+    r.joints.forEach((j) => (j.done = true));
+    at(p, job);
+    R.beginTask(r, p, { ...body(r), jobId: job.id });
+    clock += 90001;
+    for (let i = 0; i < 80 && !job.done; i++) {
+      clock += 750;
+      R.tick(r);
+      B.tick(r);
+    }
+    assert.equal(job.done, true, "a bot recovers from an expired puzzle");
+  }
   Date.now = realNow;
   console.log(
     "Museum heist: roles, private views, timed movement, all puzzles, sabotage/repair, carry/theft, joint work, rescue, meetings, votes, wins and authenticated API passed.",
