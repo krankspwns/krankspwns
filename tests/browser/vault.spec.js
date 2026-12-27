@@ -609,3 +609,48 @@ test('both Guardian rigs track server attacks, armor loss, death and respawn',as
       smaller:true,skills:3,reacted:true,fragments:true,hidden:true,restored:true});
   }
 });
+
+test('Guardian preview plays both duels, slow motion and armor loss without a room',async({page})=>{
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.setViewportSize({width:844,height:390});
+  // Advance only the preview clock, independently of the runner's GPU speed.
+  await page.addInitScript(()=>{
+    let now=1000;
+    performance.now=()=>now;
+    window.requestAnimationFrame=cb=>{window.drawFrame=cb};
+    window.step=ms=>window.drawFrame(now+=ms);
+  });
+  await page.goto('/vault/guardians.html');
+  const label=page.locator('output');
+  await expect(page.locator('nav')).toBeVisible();
+  const step=ms=>page.evaluate(n=>window.step(n),ms);
+  const press=name=>page.getByRole('button',{name,exact:true}).evaluate(button=>button.click());
+  await step(16);
+  await press('Titan Smash');
+  await step(980);
+  await expect(label).toHaveText('Titan Smash · Charging');
+  await step(3500); // Simulate a stalled frame during the windup.
+  await expect(label).toHaveText('Titan Smash · Strike');
+  await step(350);
+  await expect(label).toHaveText('Titan Smash · Impact');
+  await press('Sound on');
+  await press('Slow motion');
+  await press('Void Beam');
+  await step(1800);
+  await expect(label).toHaveText('Void Beam · Charging');
+  await step(3050);
+  await step(500);
+  await expect(label).toHaveText('Void Beam · Impact');
+  await step(4800);
+  await expect(label).toContainText('3 lives');
+  await press('Break armor');
+  await step(1200);
+  await expect(label).toContainText('2 lives');
+  for(const width of [320,390,1150]){
+    await page.setViewportSize({width,height:800});
+    await step(16);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  }
+  expect(errors).toEqual([]);
+});

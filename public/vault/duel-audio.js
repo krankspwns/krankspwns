@@ -1,0 +1,65 @@
+// Short, synthesized one-shots. Trigger each cue from the displayed frame so
+// slow motion and delayed frames cannot leave a scheduled impact behind.
+export function duelSound(){
+  let ctx,bus,noise,stage=0;
+  function stop(){
+    if(bus){bus.disconnect();bus=null}
+    stage=0;
+  }
+  function arm(){
+    stop();
+    try {
+      if(!ctx){
+        ctx=new (window.AudioContext||window.webkitAudioContext)();
+        noise=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate);
+        const data=noise.getChannelData(0);
+        for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
+      }
+      ctx.resume().catch(()=>{});
+      bus=ctx.createGain();bus.gain.value=.52;bus.connect(ctx.destination);
+    } catch {stop()}
+  }
+  function sweep(type,a,b,duration,volume,rise=.012){
+    const now=ctx.currentTime,level=ctx.createGain();
+    const source=type==='noise'?ctx.createBufferSource():ctx.createOscillator();
+    let output=source;
+    if(type==='noise'){
+      source.buffer=noise;source.loop=true;
+      output=ctx.createBiquadFilter();output.type='bandpass';source.connect(output);
+    }else source.type=type;
+    output.frequency.setValueAtTime(a,now);
+    output.frequency.exponentialRampToValueAtTime(b,now+duration);
+    level.gain.setValueAtTime(0,now);
+    level.gain.linearRampToValueAtTime(volume,now+rise);
+    level.gain.exponentialRampToValueAtTime(.0001,now+duration);
+    output.connect(level);level.connect(bus);
+    source.start();source.stop(now+duration);
+  }
+  function play({beam,t,hit,skill},speed){
+    if(!bus)return;
+    if(!stage&&t<0){
+      const d=skill.wind/speed;
+      sweep('noise',180,3500,d,.25,d*.88);
+      sweep('sine',beam?145:52,beam?810:184,d,.16,d*.82);
+      stage=1;
+    }
+    if(stage<2&&t>=0){
+      if(beam){
+        sweep('sawtooth',420,76,1.16/speed,.12);
+        sweep('noise',4700,610,1.17/speed,.34,.24/speed);
+        sweep('triangle',188,59,1.14/speed,.28,.62/speed);
+      }else{
+        sweep('sine',174,31,1,.87);
+        sweep('noise',3200,68,1.31,.75);
+        sweep('triangle',89,34,.8,.32);
+      }
+      stage=2;
+    }
+    if(stage<3&&hit>=0){
+      sweep('noise',1800,230,.48,.32);
+      sweep('sine',230,52,.32,.45);
+      stage=3;
+    }
+  }
+  return {arm,stop,play};
+}

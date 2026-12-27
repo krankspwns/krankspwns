@@ -1,5 +1,7 @@
 // A local, deterministic preview. No rooms, live tickets or server calls.
 import * as T from '/vendor/three-0.170.0.module.min.js';
+import {duelFrame,duelRig,combatFX,skills} from './duel.js';
+import {duelSound} from './duel-audio.js';
 import {props} from './props.js';
 import {guardian} from './guardian.js';
 
@@ -26,6 +28,8 @@ for(const s of [-1,1]){
  const glow=new T.PointLight(s===1?0x992bff:0xf36f00,26,7);
  glow.position.set(s*3.88,1,-1.8);scene.add(glow);
 }
+const bridge=new T.Mesh(new T.BoxGeometry(4,.21,5.2),new T.MeshStandardMaterial({color:0x302742,metalness:.42,roughness:.36}));
+bridge.position.y=-.14;scene.add(bridge);
 const camera=new T.OrthographicCamera(-8,8,5,-5,.1,80);
 camera.position.set(0,6,18);camera.lookAt(0,2.95,0);
 const labels=document.querySelector('section p');
@@ -40,10 +44,23 @@ function resize(){
 }
 new ResizeObserver(resize).observe(canvas);
 resize();
-const nav=document.querySelector('nav'),rotate=nav.querySelector('button');
+const nav=document.querySelector('nav'),rotate=nav.querySelector('[value=turn]');
 nav.hidden=false;
 let angle=0,spin=false,drag,action='',at=0,lives=3,last=0;
 const gentle=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const rigs=models.map(duelRig),fx=combatFX(scene,models,gentle),sound=duelSound();
+const audio=document.querySelector('#audio'),slow=document.querySelector('#speed');
+let speed=1,enabled=true,elapsed=0,stamp=0,phase='';
+audio.onclick=()=>{
+ enabled=!enabled;audio.textContent=enabled?'Sound on':'Sound off';
+ audio.setAttribute('aria-pressed',enabled);
+ if(!enabled)sound.stop();
+};
+slow.onclick=()=>{
+ speed=speed===1?.4:1;
+ slow.setAttribute('aria-pressed',speed<1);
+};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)sound.stop()});
 function toggle(on){
  spin=on;rotate.textContent=spin?'Pause':'Rotate';
 }
@@ -66,7 +83,12 @@ nav.onclick=e=>{
  if(!next)return;
  if(next==='turn')return toggle(!spin);
  if(action==='break')return;
- action=next;at=performance.now();
+ action=next;at=stamp=performance.now();elapsed=0;phase='';
+ sound.stop();
+ if(skills[next]){
+   toggle(false);
+   if(enabled)sound.arm();
+ }
  status.textContent=action==='break'?(lives===1?'Final defeat':'Armor shattered'):e.target.textContent;
 };
 const guards=models.map((_,i)=>{
@@ -78,6 +100,34 @@ function draw(now){
  const dt=Math.min(.1,(now-last)/1000);last=now;
  if(spin)angle+=dt*.85;
  const age=now-at;
+ let frame=null;
+ const skill=skills[action];
+ if(skill){
+   // The preview owns its clock. If a device stalls, show contact and recoil
+   // instead of jumping from the windup directly into the recovery pose.
+   const next=elapsed+Math.max(0,now-stamp)*speed/1000;
+   const contact=skill.wind+.035,reaction=skill.wind+skill.hit+.09;
+   if(elapsed<contact&&next>contact+.08)elapsed=contact;
+   else if(elapsed<reaction&&next>reaction+.12)elapsed=reaction;
+   else elapsed=next;
+   stamp=now;
+   if(elapsed>=skill.wind+skill.end){
+     action='';sound.stop();hint();
+   }else{
+     frame=duelFrame(action,elapsed);
+     sound.play(frame,speed);
+     if(phase!==frame.phase){
+       phase=frame.phase;
+       status.textContent=(frame.beam?'Void Beam':'Titan Smash')+' · '+phase;
+     }
+   }
+ }
+ const shake=frame&&!gentle?frame.flash*.099:0;
+ camera.position.x=shake*Math.sin(now*.145);
+ camera.position.y=6+shake*Math.cos(now*.113);
+ labels.style.opacity=frame?1-frame.face:1;
+ camera.zoom=frame?1-(frame.beam?.035:.17)*frame.face:1;
+ camera.updateProjectionMatrix();
  const duration=({meteor:1500,slam:950,rift:1250})[action];
  if(action==='break'&&age>1050){lives=lives===1?3:lives-1;action='';hint()}
  if(action==='hit'&&age>500||duration&&age>duration+1350){action='';hint()}
@@ -89,8 +139,19 @@ function draw(now){
   if(g.mode==='rest')g.at=g.until;
   g.hp=action==='break'?0:action==='hit'?78:200;
   g.hit=action==='hit'||action==='break'?at:0;g.skill=action;
+  const caster=frame&&skill.caster===i;
+  if(frame&&!caster&&frame.hit>=0)g.hit=now-frame.hit*1000;
+  o.position.x=g.x;
   o.update(g,now,now/1000,dt,'viewer',gentle);
+  if(frame){
+    // Blend to a three-quarter duel view by the shortest arc.
+    const facing=i?-1.23:1.23;
+    const delta=facing-g.angle;
+    o.rotation.y=g.angle+Math.atan2(Math.sin(delta),Math.cos(delta))*frame.face;
+    rigs[i](frame,caster,gentle);
+  }
  });
+ fx(frame);
  renderer.render(scene,camera);
 }
 requestAnimationFrame(draw);
