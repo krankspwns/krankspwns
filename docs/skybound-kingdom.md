@@ -1,5 +1,7 @@
 # Skybound Kingdom
 
+[Watch the healing spring](skybound-healing.webp) or open `/vault/kingdom.html#healing` and press **Heal fox**. The scripted preview shows entry, recovery and full health. In a match, the spring opens partway on entry. Rising crosses follow each player who is actually recovering at a spring or a deployed medkit.
+
 [Watch the mushroom launch](skybound-launch.webp) or open `/vault/kingdom.html#mushroom` and press **Launch fox**. The viewer uses a scripted runner. In matches the server sends the bounce timestamp and pad index, so the cap can settle after the runner has moved away.
 
 [Watch the accelerator cycle](skybound-boost.webp) in a 3.2 second recording of the map viewer.

@@ -1,3 +1,4 @@
+import {healingAreas,springLift} from './healing.js';
 import * as T from '/vendor/three-0.170.0.module.min.js';
 import {character,standAt} from '/avatars3d/studio.js';
 import {resolution,limited} from '/last-train-resolution.js';
@@ -61,37 +62,8 @@ export function world(canvas,layer,read,feel){
     const m=mesh(new T.RingGeometry(r-w,r,48),c,x,y,z,1,1,1,parent);
     m.rotation.x=-Math.PI/2;return m;
   }
-  // Brass and jade wells. The marker faces the camera from every approach.
-  const mint=glow(0x53ffd1),porcelain=glow(0xe7fff8),jade=make.std(0x086059,.35,.35);
-  // Bake the enamel, compass ticks and inlaid cross once for all four wells.
-  const enamel=document.createElement('canvas');enamel.width=enamel.height=512;
-  const ctx=enamel.getContext('2d');ctx.translate(256,256);
-  const grad=ctx.createRadialGradient(0,0,0,0,0,256);
-  grad.addColorStop(0,'#159d89');grad.addColorStop(.58,'#06545b');grad.addColorStop(1,'#042634');
-  ctx.fillStyle=grad;ctx.fillRect(-256,-256,512,512);
-  for(let i=0;i<48;i++){
-    ctx.rotate(Math.PI/24);ctx.fillStyle=i%6?'#26aaa0':'#ffe293';
-    ctx.fillRect(-3,-221,6,i%6?10:26);
-  }
-  ctx.strokeStyle='#ffdc91';ctx.lineWidth=4;
-  ctx.beginPath();ctx.arc(0,0,156,0,2*Math.PI);ctx.stroke();
-  ctx.shadowBlur=26;ctx.shadowColor='#49ffd9';ctx.fillStyle='#d2fff5';
-  ctx.fillRect(-32,-108,64,216);ctx.fillRect(-108,-32,216,64);
-  const map=new T.CanvasTexture(enamel);map.colorSpace=T.SRGBColorSpace;
-  const inlay=new T.MeshBasicMaterial({map,toneMapped:false});
-  const wells=vaultMap.springs.map(({x,z})=>{
-    const base=new T.Group(),sign=new T.Group(),r=vaultMap.springRadius;
-    base.position.set(x,0,z);scene.add(base);base.add(sign);
-    mesh(make.drum(r,r,.07,48),make.gold,0,.035,0,1,1,1,base);
-    mesh(new T.CircleGeometry(r-.1,48),inlay,0,.095,0,1,1,1,base).rotation.x=-Math.PI/2;
-    band(0,.11,0,r-.18,mint,.08,base);
-    const pulse=band(0,.12,0,r-.26,mint,.035,base);
-    make.glow(sign,0x00ffac,2.5,0,0,0,.54);
-    mesh(new T.CircleGeometry(.46,8),make.gold,0,0,.01,1,1,1,sign);
-    mesh(new T.CircleGeometry(.4,8),jade,0,0,.02,1,1,1,sign);
-    for(const w of [.16,.55])mesh(box,porcelain,0,0,.035,w,.02,.71-w,sign).rotation.x=Math.PI/2;
-    return {base,sign,pulse};
-  });
+  const mint=glow(0x53ffd1);
+  const updateHealing=healingAreas(scene,limited);
   // Moving brass lifts and pairs of violet transit seals behind the shrines.
   const violet=glow(0xcb8aff),blue=glow(0x5deaff);
   const enamelBlue=make.std(0x275887,.28,.58,{normalMap:kit.M.panel.normalMap});
@@ -375,14 +347,6 @@ export function world(canvas,layer,read,feel){
     // Let the detail level settle before giving up sharpness.
     const scale=quality(!level.tier),density=Math.min([1.15,1.4,1.75][level.tier],devicePixelRatio,[1000,1250,1560][level.tier]/w)*scale;
     if(canvas.width!==Math.floor(w*density)||canvas.height!==Math.floor(h*density))renderer.setSize(w*density,h*density,false);
-    for(const {base,sign,pulse} of wells){
-      base.visible=run;
-      if(!run)continue;
-      sign.quaternion.copy(camera.quaternion);
-      sign.position.y=2.28+.08*Math.sin(t*2.7);
-      sign.visible=camera.position.distanceToSquared(base.position)>14;
-      pulse.scale.setScalar(.77+.2*Math.sin(t*3));
-    }
     const pads=run?r.world?.pads:null;
     const padHeights=kit.jumpPads(pads,people,now,view.gentle);
     const player=run&&people.find(p=>p.id===r.meId);
@@ -429,7 +393,7 @@ export function world(canvas,layer,read,feel){
       }
       a.frameAt=now;
       const ground=run?vaultSimulation.levelAt(p):0;
-      root.position.y=ground;
+      root.position.y=ground+(run?Math.max(0,springLift(root.position)-p.y):0);
       const event=Math.max(p.pick||0,p.hit||0,p.banked||0);
       if(run&&p.boost>now&&p.boost!==a.boost)burst(root.position,t,halo);
       a.boost=p.boost;
@@ -451,8 +415,8 @@ export function world(canvas,layer,read,feel){
         burst(q.set(x,p.y-.7,z),t,frame%2?light:magenta,4,.55);
         a.jet=t+.055;
       }
-      if(run&&(slide||p.wall||p.healing)&&!(a.trail>t)){
-        burst(q.set(x,p.y-.62,z),t,p.wall?blue:slide?light:mint,2,slide?.48:1);
+      if(run&&(slide||p.wall)&&!(a.trail>t)){
+        burst(q.set(x,p.y-.62,z),t,p.wall?blue:light,2,slide?.48:1);
         a.trail=t+.08;
       }
       const block=run?guardPose(p,now):0,upper=p.upper&&p.upper===p.swing?jab:0;
@@ -672,6 +636,7 @@ export function world(canvas,layer,read,feel){
     }
     camera.position.copy(eye);camera.lookAt(aim);if(roll)camera.rotateZ(roll);
     camera.updateProjectionMatrix();camera.updateMatrixWorld();
+    updateHealing(run?r:null,now,camera,view.gentle);
     let bankAge=Infinity;
     if(run&&strong)for(const p of people)if(p.banked)bankAge=Math.min(bankAge,(now-p.banked)/1000);
     kit.update({t,dt,bankAge,people,now,gentle:view.gentle,eye,aim:first||!playing?eye:aim,focus,left,tricks:r?.tricks,run});
@@ -762,7 +727,8 @@ export function world(canvas,layer,read,feel){
       o.userData.broken=c?.broken;
     });
     const list=(pool,data,build,place)=>{for(let i=0;i<Math.max(pool.length,data.length);i++){const d=data[i],m=pool[i] ||= (()=>{const o=build();scene.add(o);return o})();m.visible=!!d;if(d)place(m,d)}};
-    list(medStations,run&&r.world?.stations||[],make.station,(m,d)=>m.pose(d,now,d.by===player.id||r.team&&player.side===d.side));
+    list(medStations,run&&r.world?.stations||[],make.station,(m,d)=>m.pose(d,now,d.by===player.id||r.team&&player.side===d.side,
+      people.some(p=>!p.out&&!p.departed&&p.healing&&p.hp>0&&p.hp<HP&&vaultSimulation.fieldFor(r,p,now)===d),view.gentle));
     list(peels,run&&r.world?.peels||[],make.peel,(m,d)=>{
       // A handheld banana
       // travels from the palm and unfolds only when the trap becomes live.
