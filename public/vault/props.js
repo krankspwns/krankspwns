@@ -1,3 +1,4 @@
+import {loadTreasure,prism,glints,animateChest} from './treasure.js';
 // Moving things: treasure, the Guardian and carried items.
 import * as T from '/vendor/three-0.170.0.module.min.js';
 
@@ -76,25 +77,55 @@ export function props(scene,kit,limited){
   }
   cut.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
   cut.setAttribute('color',new T.Float32BufferAttribute(facets,3));cut.computeVertexNormals();
-  // All loose gems share two draws: faceted bodies and their soft light.
+  let treasure;
+  const ready=()=>treasure ||= loadTreasure();
+  // Batched bodies, halos and glints for every tier.
   function gems(max=320){
     const o=new T.Group(),hues=[0x35f0d8,0xffc23d,0xff4b92].map(k=>new T.Color(k));
     const body=new T.InstancedMesh(cut,std(0xffffff,.14,.15,{vertexColors:true,flatShading:true}),max);
     body.material.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=diffuseColor.rgb*.42+vec3(.8)*pow(1.-abs(normal.z),5.);')};
+    const stars=glints(o,max+96);
+    body.setColorAt(0,hues[0]); // Compile the instanced shader even in an empty lobby.
+    ready().then(parts=>{
+      if(!parts)return;
+      body.geometry=parts.Brilliant;body.material.dispose();body.material=prism();
+    });
     body.castShadow=!limited;body.frustumCulled=false;o.add(body);
     const geo=new T.BufferGeometry(),at=new Float32Array(max*3),tone=new Float32Array(max*3);
     geo.setAttribute('position',new T.BufferAttribute(at,3));geo.setAttribute('color',new T.BufferAttribute(tone,3));
     const shine=new T.Points(geo,new T.PointsMaterial({map:halo,size:1.35,vertexColors:true,transparent:true,opacity:.5,depthWrite:false,blending:T.AdditiveBlending,fog:false}));
     shine.frustumCulled=false;o.add(shine);scene.add(o);
     const pose=new T.Object3D();let n=0;
+    let clock=0,quiet=false;
     return {
-      begin(){n=0},
-      put(x,y,z,tier,turn){
+      begin(t=0,gentle=false){n=0;clock=t;quiet=gentle},
+      release(cx,cz,x,z,y,age,tier,turn){
+        if(quiet){this.put(x,y,z,tier,turn);return}
+        if(age<150)return;
+        const f=Math.min(1,(age-150)/270);
+        const travel=1-(1-f)**2,arc=3.95+.8*(x-cx);
+        this.put(cx+(x-cx)*travel,y+(.91-y)*(1-f)+arc*f*(1-f),cz+(z-cz)*travel,tier,turn+Math.PI*2*f,Math.min(1,f*2.5));
+      },
+      collect(x,y,z,tier,turn,age){
+        if(quiet||age<0||age>480)return;
+        const f=age/480;
+        if(f<.48)this.put(x,y+.82*f,z,tier,turn+f*5,1-T.MathUtils.smoothstep(f,.08,.48));
+        for(let i=0;i<9;i++){
+          const a=i*2.4,r=(.33+.11*(i%4))*Math.sqrt(f);
+          stars.add(x+Math.sin(a)*r,y+f*(1.8-.18*(i%5))-f*f,z+Math.cos(a)*r,.56*Math.sin(f*Math.PI));
+        }
+      },
+      put(x,y,z,tier,turn,scale=1){
         if(n>=max)return;
-        pose.position.set(x,y,z);pose.rotation.y=turn;const k=[.92,1.12,1.35][tier];pose.scale.set(.36*k,.44*k,.36*k);pose.updateMatrix();
+        pose.position.set(x,y,z);pose.rotation.set(.12,turn,.08);const k=[.92,1.12,1.35][tier]*scale;
+        if(!quiet){
+          const a=turn+.41,h=Math.max(0,Math.cos(clock*3.8+x*2.3+z));
+          stars.add(x+.411*k*Math.sin(a),y+.103*k,z+.411*k*Math.cos(a),.91*h**5);
+        }
+        pose.scale.set(.4*k,.424*k,.4*k);pose.updateMatrix();
         body.setMatrixAt(n,pose.matrix);body.setColorAt(n,hues[tier]);hues[tier].toArray(tone,n*3);at.set([x,y,z],n*3);n++;
       },
-      end(){body.count=n;geo.setDrawRange(0,n);body.instanceMatrix.needsUpdate=true;if(body.instanceColor)body.instanceColor.needsUpdate=true;geo.attributes.position.needsUpdate=geo.attributes.color.needsUpdate=true}
+      end(){stars.flush();body.count=n;geo.setDrawRange(0,n);body.instanceMatrix.needsUpdate=true;if(body.instanceColor)body.instanceColor.needsUpdate=true;geo.attributes.position.needsUpdate=geo.attributes.color.needsUpdate=true}
     };
   }
   function chest(){
@@ -103,7 +134,7 @@ export function props(scene,kit,limited){
     const lid=drum(.41,.41,1.25,20);lid.rotateZ(Math.PI/2);add(o,lid,wood,0,.62,0,1,.72,1);
     for(const x of [-.5,0,.5]){add(o,box,gold,x,.32,0,.13,.66,.88);const strap=drum(.44,.44,.13,20);strap.rotateZ(Math.PI/2);add(o,strap,gold,x,.62,0,1,.74,1)}
     add(o,box,dark,0,.52,.45,.3,.32,.08);add(o,ball,lit(0xffd873),0,.52,.5,.055,.055,.05);
-    glow(o,0xffc865,2.1,0,.7,0,.28);return cast(o);
+    glow(o,0xffc865,2.1,0,.7,0,.28);cast(o);animateChest(o,ready(),glow,beam,limited);return o;
   }
   function crate(){
     const o=new T.Group(),tone=0x8cfcff;
@@ -338,5 +369,5 @@ export function props(scene,kit,limited){
     return cast(o);
   }
   // A stone colossus: slow, loud, and always clear about its next swing.
-  return {add,box,ball,drum,cast,glow,beam,crown,gems,chest,crate,gear,station,hand,spearWake,peel,sack,gold,dark,white,std,lit};
+  return {get treasureReady(){return ready()},add,box,ball,drum,cast,glow,beam,crown,gems,chest,crate,gear,station,hand,spearWake,peel,sack,gold,dark,white,std,lit};
 }

@@ -1,3 +1,4 @@
+import {chestKick} from './treasure.js';
 import {healingAreas,springLift,springRecoil} from './healing.js';
 import * as T from '/vendor/three-0.170.0.module.min.js';
 import {character,standAt} from '/avatars3d/studio.js';
@@ -524,7 +525,7 @@ export function world(canvas,layer,read,feel){
       const hurt=player.hit?Math.max(0,1-(now-player.hit)/480):0;
       const quake=g?.slam?Math.max(0,1-(now-g.slam)/520)*Math.max(0,1-Math.hypot(g.x-x,g.z-z)/16):0;
       const thud=g?.mode==='hunt'?Math.pow(Math.abs(Math.cos(g.steps*2.1)),14)*Math.max(0,1-Math.hypot(g.x-x,g.z-z)/11)*.3:0;
-      shake=strong?Math.max(hurt*.55,quake,thud,player.landed&&now-player.landed<140?.35:0):0;
+      shake=strong?Math.max(chestKick(now-(player.opened||0)),hurt*.55,quake,thud,player.landed&&now-player.landed<140?.35:0):0;
       if(first){
         const sway=grounded?(1-sliding)*Math.min(1,speed/4.65)*(strong?1:.25):0;
         crouch+=((sliding*.72)-crouch)*Math.min(1,dt*15);
@@ -680,12 +681,25 @@ export function world(canvas,layer,read,feel){
       m.visible=true;m.scale.setScalar(big?1.7:1.35);m.position.set(x,y,z);m.rotation.set(.12,t*1.4,0);
       shaft.visible=true;shaft.position.set(x,8,z);
     };
-    jewels.begin();
+    jewels.begin(t,view.gentle);
     for(const [i,g] of loot.entries()){
-      if(g.wait||run&&(Math.abs(g.x-focus.x)>27||Math.abs(g.z-focus.z)>27))continue;
+      if(run&&(Math.abs(g.x-focus.x)>27||Math.abs(g.z-focus.z)>27))continue;
+      if(g.wait){
+        const age=now-g.wait+(g.garden!==undefined?20000:g.slow||16000);
+        if(age>=0&&age<480&&strong&&(!first||(g.x-eye.x)**2+(g.z-eye.z)**2>1))
+          jewels.collect(g.x,.62+Math.max(0,floor(g)),g.z,g.value>=40?2:g.value>=20?1:0,t*1.8+i,age);
+        continue;
+      }
       if(g.crown||g.garden!==undefined&&g.garden===active){prize(g.x,floor(g)+1.15+.1*Math.sin(t*2.4),g.z,g.royal);continue}
       const tier=g.value>=40?2:g.value>=20?1:0;
-      let gy=.62+Math.max(0,floor(g))+.1*Math.sin(t*3+i);
+      let gy=.62+Math.max(0,floor(g))+(strong?.1*Math.sin(t*3+i):0);
+      if(g.loose&&g.hold>now&&g.value===15){
+        const origin=r.chests.find(c=>c.open===g.hold-420&&Math.abs(Math.hypot(g.x-c.x,g.z-c.z)-1.5)<.01);
+        if(origin){
+          jewels.release(origin.x,origin.z,g.x,g.z,gy,now-origin.open,tier,t*1.8+i);
+          continue;
+        }
+      }
       if(g.fromX!==undefined&&g.hold>now){
         const f=smooth(0,650,now-g.hold+650);
         jewels.put(g.fromX+(g.x-g.fromX)*f,gy+1.6*(1-f)+Math.sin(Math.PI*f)*2.1,g.fromZ+(g.z-g.fromZ)*f,tier,t*6+i);
@@ -693,15 +707,22 @@ export function world(canvas,layer,read,feel){
       }
       if(g.hold>now){const k=(g.hold-now)/450;gy+=Math.sin(Math.min(1,k)*Math.PI)*1.2}
       if(first&&(g.x-eye.x)**2+(g.z-eye.z)**2+(gy-eye.y)**2<.72)continue;
-      jewels.put(g.x,gy,g.z,tier,t*1.8+i);
+      jewels.put(g.x,gy,g.z,tier,strong?t*1.8+i:i);
     }
     jewels.end();
     for(let i=0;i<4;i++){
       const c=r?.chests?.[i],m=chests[i] ||= (()=>{const o=make.chest();scene.add(o);return o})();
-      m.visible=run?!c.wait:i<2;
-      if(run&&c.open&&c.open!==m.userData.open){if(now-c.open<600){burst(m.position,t,light,20,1.5);impact(c.x,.8,c.z,t,1.6)}m.userData.open=c.open}
+      const age=run&&c?.wait&&c.open?now-c.open:-1;
+      m.visible=run?!!c&&(!c.wait||age>=0&&age<1100):i<2;
+      if(!m.visible)continue;
       if(run)m.position.set(c.x,0,c.z);
       else m.position.set((i===0?-1:1)*(people.length>1?2.6:1.53),.02,people.length>1?1:1.92);
+      let near=0;
+      if(run&&age<0&&!view.gentle)for(const p of people){
+        if(p.hp>0&&!p.out&&!p.departed&&p.y<1&&!(p.stun>now))
+          near=Math.max(near,1-smooth(1.25,4,Math.hypot(p.x-c.x,p.z-c.z)));
+      }
+      m.pose(age,t,view.gentle,near);
       m.rotation.y=run?i*.8:i===0?.5:-.5;
     }
     stations.forEach(({gate,raft,rim,sigil},i)=>{

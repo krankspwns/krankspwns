@@ -1,5 +1,9 @@
 # Skybound Kingdom
 
+[Compare the gem cuts](skybound-gems.webp) · [Watch the pickups](skybound-gems-motion.webp) · [Compare the chests](skybound-chest.webp) · [Previous opening](skybound-chest-motion.webp) · [Watch the new chest burst](skybound-chest-pop.webp)
+
+These studio previews use the game renderer on a fixed display stand. The original is above the update. Rebuild the shared treasure model with `sh tools/vault/bake.sh treasure`. Keep the hinge and seal origins local to their moving parts. The chest releases five gems during the existing 420 ms hold. The 26 second respawn is skipped in the loop.
+
 [Compare Astral](skybound-astral.webp) and [compare Forge](skybound-forge.webp). The original is above the update. Open `/vault/kingdom.html#astral` or `#forge` to see moving highlights, lava and embers. During a match the effects respond to living players entering each island. Particle batches switch off at the lowest detail tier and with reduced motion.
 
 [Compare the Frost gate](skybound-ice.webp) before and after the crystal and icicle pass. The camera is fixed. The upper view shows the original spires. The lower view shows the new facets and hanging ice.

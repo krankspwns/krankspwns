@@ -1029,3 +1029,75 @@ test('island effects follow shuffled gardens and respect motion and detail setti
   });
   expect(result).toEqual({first:[false,true,false,false],second:[false,false,false,true],low:true,quiet:true});
 });
+
+test('treasure opens on the shared clock, releases five gems and resets',async({page})=>{
+  await page.goto('/vault/map.js');
+  const result=await page.evaluate(async()=>{
+    const T=await import('/vendor/three-0.170.0.module.min.js');
+    const {props}=await import('/vault/props.js');
+    const scene=new T.Scene(),make=props(scene,{bevel:()=>new T.BoxGeometry(),M:{wood:{map:null},panel:{map:null,normalMap:null}}},true);
+    const gems=make.gems(),chest=make.chest();
+    const parts=await make.treasureReady;
+    const body=scene.getObjectByProperty("isInstancedMesh",true);
+    const lid=chest.children[0].children.find(g=>g.children.some(m=>m.geometry===parts.Canopy));
+    function frame(ms,quiet=false){
+      chest.pose(ms,ms/1000,quiet);
+      gems.begin(ms/1000,quiet);
+      for(let i=0;i<5;i++)gems.release(0,0,1.5*Math.cos(i*1.257),1.5*Math.sin(i*1.257),.62,ms,0,i);
+      gems.end();
+      const m=new T.Matrix4();
+      if(ms===420)for(let i=0;i<5;i++){
+        body.getMatrixAt(i,m);
+        const [x,y,z]=m.elements.slice(12,15);
+        if(Math.hypot(x-1.5*Math.cos(i*1.257),y-.62,z-1.5*Math.sin(i*1.257))>.001)
+          throw Error('Gem missed its pickup position');
+      }
+      body.getMatrixAt(0,m);
+      return {count:body.count,x:m.elements[12],y:m.elements[13],angle:lid.rotation.x};
+    }
+    const {chestKick}=await import('/vault/treasure.js');
+    chest.pose(-1,1,false,.78);
+    const wobbling=Math.abs(chest.rotation.z)>.005;
+    const start=frame(0);
+    frame(58);
+    const compressed=chest.scale.y<.8;
+    frame(104);
+    const stretched=chest.scale.y>1.2;
+    const slam=frame(160),hold=frame(205);
+    const held=slam.angle===hold.angle&&chestKick(160)>0&&chestKick(320)===0;
+    const launch=frame(235),land=frame(420),still=frame(85,true);
+    const quiet=chest.rotation.z===0&&chest.scale.y===1&&!chest.children[0].children.at(-1).visible;
+    chest.pose(1100,2,false);
+    const hidden=chest.scale.x===0;
+    chest.pose(-1,30,false);
+    const reset=chest.scale.x===1&&lid.rotation.x===0;
+    gems.begin();gems.collect(0,.62,0,0,1,110);gems.end();
+    const picked=body.count;
+    gems.begin();gems.collect(0,.62,0,0,1,490);gems.end();
+    return {wobbling,compressed,stretched,held,quiet,start,launch,land,still,hidden,reset,picked,cleared:body.count,cut:body.geometry===parts.Brilliant};
+  });
+  expect(result.start.count).toBe(0);
+  expect(result.launch.count).toBe(5);
+  expect(result.launch.y).toBeGreaterThan(1.5);
+  expect(result.launch.angle).toBeLessThan(-1.5);
+  expect(result.land.x).toBeCloseTo(1.5);
+  expect(result.land.y).toBeCloseTo(.62);
+  expect(result.still.y).toBeCloseTo(.62);
+  expect(result).toMatchObject({wobbling:true,compressed:true,stretched:true,held:true,quiet:true,hidden:true,reset:true,picked:1,cleared:0,cut:true});
+});
+
+test('treasure remains usable when the model is unavailable',async({page})=>{
+  await page.route('**/models/vault/treasure.glb',route=>route.abort());
+  await page.goto('/vault/map.js');
+  const fallback=await page.evaluate(async()=>{
+    const T=await import('/vendor/three-0.170.0.module.min.js');
+    const {props}=await import('/vault/props.js');
+    const scene=new T.Scene(),make=props(scene,{bevel:()=>new T.BoxGeometry(),M:{wood:{map:null},panel:{map:null,normalMap:null}}},true);
+    const chest=make.chest(),gems=make.gems();
+    const parts=await make.treasureReady;
+    chest.pose(-1,0,false);
+    gems.begin();gems.put(1,.62,0,1,0);gems.end();
+    return !parts&&chest.children.length>0&&scene.getObjectByProperty('isInstancedMesh',true).count===1;
+  });
+  expect(fallback).toBe(true);
+});
