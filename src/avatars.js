@@ -54,7 +54,7 @@ const STAR_BADGE = '<circle cx="36" cy="36" r="5.600" fill="#ffcf40" stroke="#ff
 const PORTRAIT_FIT = {
   chronarch: [25, 3], oni: [25, 6], lotus: [26, 4],
   sunfox: [26, 6], seraph: [26, -4, .9], leviathan: [25, 5],
-  cat: [24, 6], dog: [23, -8], fox: [27, 6, 1.16], bear: [23, -3], panda: [24, 5], rabbit: [28, -7],
+  cat: [24, 6], dog: [24, -8], fox: [24, -6], bear: [24, -3], panda: [24, 5], rabbit: [27, -8, .92],
   frog: [17, 2, 1.34], lion: [25, -3], pig: [22, 5], koala: [25, -9], owl: [25, 9, 1.17], tiger: [25, 5],
   penguin: [25, -4], monkey: [25, -7], elephant: [24, 5, 1.1], mouse: [25, 7], chicken: [25, -5], cow: [22, -6],
   dino: [23, 5], unicorn: [27, 4], dragon: [24, -5], robot: [24, 5, 1.24], alien: [27, -8, 1.12], ghost: [25, 0],

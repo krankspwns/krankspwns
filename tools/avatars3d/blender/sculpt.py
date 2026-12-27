@@ -1,15 +1,16 @@
-# Sculpts the panda and cat as smooth, toy-like characters with bending limbs.
+# Sculpts the panda, cat, fox, dog, rabbit and bear as smooth, toy-like characters with bending limbs.
 # They keep the code-built rig's joints, sockets and clips, so every game can use them.
-#   node tools/avatars3d/build.js panda cat --rigs rig
+#   node tools/avatars3d/build.js panda cat dog rabbit bear --rigs rig
 #   python -m venv v && v/bin/pip install bpy scikit-image scipy pillow
-#   v/bin/python tools/avatars3d/blender/sculpt.py panda   (then cat)
-#   node tools/avatars3d/build.js && node tools/avatars3d/portraits.js panda cat
+#   v/bin/python tools/avatars3d/blender/sculpt.py panda   (then each of the others)
+#   node tools/avatars3d/build.js && node tools/avatars3d/portraits.js panda cat fox dog rabbit bear
 import bpy,sys,json,struct,io,time,math,os
 import numpy as np
 from skimage import measure
 from scipy import ndimage
 from PIL import Image,ImageDraw,ImageFilter
-ID=sys.argv[-1]; CAT=ID=='cat'; OLD=f'rig/{ID}.glb'; LEG=.075; T0=time.time()
+ID=sys.argv[-1]; CAT=ID=='cat'; PANDA=ID=='panda'; OLD=f"rig/{'dog' if ID=='fox' else ID}.glb"  # the fox shares the common rig
+LEG=.075; T0=time.time()
 OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../../public/models/avatars'); TEX=1024; f32=np.float32
 def log(*a): print(f'[{time.time()-T0:5.1f}]',*a,flush=True)
 # ---------- distance helpers (glTF axes: x left, y up, z forward) ----------
@@ -33,12 +34,14 @@ lat=np.random.default_rng(7).random((48,48,48)).astype(f32)
 def noise(P,s):
     q=(P*V(*s)).reshape(-1,3).T; return ndimage.map_coordinates(lat,q,order=1,mode='grid-wrap').reshape(P.shape[:-1])
 EYE=(.132,.742,.238)
-TAIL=bez((0,.19,-.13),(.17,.10,-.26),(.44,.14,-.20),(.40,.46,-.15),9) if CAT else None
+TAIL=bez((0,.19,-.13),(.17,.10,-.26),(.44,.14,-.20),(.40,.46,-.15),9) if CAT else bez((0,.19,-.13),(.17,.08,-.30),(.50,.10,-.24),(.43,.52,-.17),11) if ID=='fox' else bez((0,.19,-.13),(.13,.12,-.25),(.34,.14,-.22),(.36,.40,-.17),9) if ID=='dog' else None
 # ---------- the animal ----------
 def HAIR(P):  # three soft, rounded locks swept to one side
     a=curve(P,[(-.080,1.010,.105),(-.020,1.058,.120),(.050,1.085,.118),(.112,1.108,.100),(.152,1.140,.080),(.176,1.172,.066)],[.026,.044,.045,.034,.019,.006],.028)
     b=curve(P,[(-.050,1.000,.150),(.010,1.032,.165),(.065,1.044,.158),(.112,1.062,.138),(.146,1.086,.120)],[.018,.032,.031,.019,.006],.028)
     return smin(a,b,.010)
+def TUFT(P):  # a small swept tuft
+    return smin(curve(P,[(-.060,1.028,.070),(-.020,1.052,.080),(.025,1.074,.076),(.062,1.096,.064),(.084,1.122,.052)],[.020,.034,.034,.024,.012],.05),curve(P,[(-.035,1.018,.118),(.010,1.036,.124),(.050,1.050,.112),(.080,1.064,.096)],[.016,.026,.022,.011],.05),.012)
 def sup(P,c,r,n):  # signed distance to a slightly squared ball
     q=np.abs(P-V(*c))/V(*r)+1e-6; k=(q**n).sum(-1)**(1/n); g=np.linalg.norm(q**(n-1)*(k**(1-n))[...,None]/V(*r),axis=-1); return (k-1)/np.maximum(g,1)
 def skull(P):  # one smooth curve: round crown, plump cheeks, soft chin
@@ -52,9 +55,18 @@ def parts(P):
     h=skull(P)
     h=smax(h,-ell(S,(EYE[0],EYE[1],.315),(.081,.088,.080)),.022)
     h=smin(h,brow(S),.003); h=smin(h,muzz(P),.012)
-    d['Head']=smin(h,HAIR(P),.012) if CAT else h
+    
+    if ID=='fox':
+        for a,b,w in[((.285,.700,.030),(.402,.692,.010),.062),((.275,.640,.035),(.372,.612,.015),.050)]: h=smin(h,cone(S,a,b,w,.012,(1,1,.75)),.035)
+    d['Head']=smin(h,HAIR(P),.012) if CAT else h if ID in('panda','rabbit') else smin(h,TUFT(P),.010)
     if CAT:
         e=cone(S,(.206,.945,0),(.300,1.092,-.008),.118,.048,(1,1,.54)); e=smax(e,-cone(S,(.210,.960,.080),(.294,1.070,.064),.083,.026,(1,1,.54)),.010)
+    elif ID=='fox':
+        e=cone(S,(.205,.950,-.005),(.314,1.142,-.015),.122,.038,(1,1,.50)); e=smax(e,-cone(S,(.209,.965,.076),(.306,1.108,.054),.087,.018,(1,1,.50)),.012)
+    elif ID=='dog':
+        e=curve(S*V(1.55,1,1),bez((.250*1.55,.990,-.012),(.335*1.55,.985,-.004),(.385*1.55,.850,.006),(.372*1.55,.690,.022),9),[.046,.058,.070,.082,.092,.098,.099,.094,.082],.07)*.72
+    elif ID=='rabbit':
+        e=curve(S*V(1,1,1.7),bez((.118,.985,-.020),(.140,1.120,-.030),(.178,1.230,-.034),(.190,1.330,-.030),9),[.054,.060,.066,.070,.071,.069,.064,.054,.040],.07)*.75; e=smax(e,-curve(S*V(1,1,1.7),bez((.126,1.050,.084),(.142,1.130,.088),(.176,1.220,.084),(.185,1.300,.078),9),[.028,.036,.042,.045,.046,.045,.040,.033,.022],.07)*.75,.012)
     else:
         e=ell(S,(.262,1.000,-.012),(.100,.100,.066)); e=smax(e,-ell(S,(.267,1.005,.058),(.064,.066,.048)),.014)
     d['earL']=np.where(P[...,0]>0,e,9); d['earR']=np.where(P[...,0]<=0,e,9)
@@ -67,7 +79,7 @@ def parts(P):
     for x in(.088,.132): l=smax(l,-cone(S,(x,.075-LEG,.150),(x,.025-LEG,.158),.0075,.0065),.010)
     l=smax(l,-(P[...,1]+LEG-.002),.014)
     d['Leg_L']=np.where(P[...,0]>0,l,9); d['Leg_R']=np.where(P[...,0]<=0,l,9)
-    d['Tail']=curve(P,TAIL,[.044,.047,.052,.058,.063,.067,.068,.066,.050],.03) if CAT else ell(P,(0,.195,-.180),(.076,.074,.070))
+    d['Tail']=curve(P,TAIL,[.044,.047,.052,.058,.063,.067,.068,.066,.050],.03) if CAT else curve(P,TAIL,[.045,.062,.082,.100,.115,.124,.125,.115,.092,.058,.014],.05) if ID=='fox' else curve(P,TAIL,[.044,.045,.046,.048,.050,.053,.055,.055,.046],.03) if ID=='dog' else ell(P,(0,.195,-.180),(.076,.074,.070))
     return d
 JOIN={'Head':.03,'earL':.014,'earR':.014,'Torso':.03,'Arm_L':.035,'Arm_R':.035,'Leg_L':.05,'Leg_R':.05,'Tail':.03}
 def body(P):
@@ -90,7 +102,7 @@ def scarf(P): return smin(wrap(P),smin(flap(P),ell(P,(TX,.448,.168),(.050,.040,.
 # shiny pieces: (distance, colour, bone)
 def gloss():
     G=[]; gold=(1.,.74,.24)
-    G.append((lambda P:smin(ell(P,(0,.690,.318),(.034,.021,.022)),ell(P,(0,.678,.319),(.017,.018,.017)),.014),(.90,.36,.40) if CAT else (.050,.038,.055),'Head'))
+    G.append((lambda P:smin(ell(P,(0,.690,.318),(.034,.021,.022)),ell(P,(0,.678,.319),(.017,.018,.017)),.014),(.90,.36,.40) if CAT or ID=='rabbit' else (.050,.038,.055),'Head'))
     if CAT:
         def fish(P):
             q=(P-V(TX,.372,.186))/.95; d=ell(q,(-.006,0,0),(.034,.021,.016)); s=q.copy(); s[...,1]=np.abs(s[...,1]); return smin(d,cone(s,(.026,.002,0),(.050,.017,0),.006,.009,(1,1,.6)),.006)
@@ -99,6 +111,19 @@ def gloss():
         def star(P):
             q=P-V(.364,.951,.032); a=np.arctan2(q[...,0],q[...,1]); rr=np.hypot(q[...,0],q[...,1]); return np.maximum((rr-(.019+.007*np.cos(5*a)))*.75,np.abs(q[...,2])-.006)
         G.append((star,gold,'earL'))
+    elif not PANDA:
+        o=lambda P:P-V(TX,.368,.187)
+        def badge(P):
+            q=o(P); x=np.abs(q[...,0]); y=np.abs(q[...,1]); f=np.stack([x,y,q[...,2]],-1)
+            if ID=='dog': return smin(cone(f,(0,0,0),(.022,0,0),.0085,.0085),ell(f,(.026,.0095,0),(.0115,.0115,.0105)),.004)
+            if ID=='rabbit': d=cone(q,(0,.010,0),(0,-.034,0),.0165,.004,(1,1,.75)); return np.minimum(d,np.minimum(cone(f*V(1,0,1)+q*V(0,1,0),(0,.022,0),(.012,.042,0),.006,.003),cone(q,(0,.02,0),(0,.046,0),.006,.003)))
+            if ID=='bear': return np.minimum(smin(ell(q,(0,-.008,0),(.026,.024,.015)),ell(q,(0,.010,0),(.018,.012,.012)),.006),ell(q,(0,.022,0),(.021,.0065,.014)))
+            a=np.arctan2(q[...,0],q[...,1]); rr=np.hypot(q[...,0],q[...,1]); return np.minimum(np.hypot(rr-.027,q[...,2])-.0055,np.maximum((rr-(.013+.0095*np.cos(4*a)))*.7,np.abs(q[...,2])-.006))
+        G.append((badge,gold,'Torso'))
+        if ID=='rabbit':
+            def bow(P):
+                q=P-V(.212,1.004,.122); c_,s_=np.cos(.50),np.sin(.50); q=np.stack([q[...,0]*c_-q[...,1]*s_,q[...,0]*s_+q[...,1]*c_,q[...,2]],-1); f=np.stack([np.abs(q[...,0]),q[...,1],q[...,2]],-1); return smin(ell(f,(.050,.004,0),(.036,.033,.020)),cone(f,(.010,0,0),(.050,0,0),.012,.026,(1,1,.7)),.012)
+            G.append((bow,(.93,.20,.46),'Head')); G.append((lambda P:ell(P,(.212,1.004,.134),(.017,.017,.017)),gold,'Head'))
     else:
         def bam(P):
             q=(P-V(TX,.366,.186))/1.0; d=9
@@ -126,7 +151,10 @@ def sel(*o):
 def low(hi,n,name):
     o=hi.copy(); o.data=hi.data.copy(); o.name=name; C.collection.objects.link(o); sel(o)
     m=o.modifiers.new('d','DECIMATE'); m.ratio=n/len(o.data.polygons); m.use_symmetry=False; bpy.ops.object.modifier_apply(modifier='d'); bpy.ops.object.shade_smooth(); return o
-hb=obj('hb',*mesh(body,(-.5,-.08,-.32),(.56,1.24,.38),.0045)); hs=obj('hs',*mesh(scarf,(-.27,.24,-.24),(.40,.56,.27),.0035)); log('sculpted',len(hb.data.polygons),len(hs.data.polygons))
+def main(v,f):  # keep only the largest piece
+    from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components as cc
+    e=np.concatenate([f[:,:2],f[:,1:]]); n,l=cc(coo_matrix((np.ones(len(e)),(e[:,0],e[:,1])),shape=(len(v),len(v))),directed=False); b=np.bincount(l).argmax(); log('pieces',n,np.sort(np.bincount(l))[-4:]); keep=l==b; m=np.cumsum(keep)-1; return v[keep],m[f[keep[f[:,0]]]]
+hb=obj('hb',*main(*mesh(body,(-.5,-.08,-.46 if ID=='fox' else -.36),(.68 if ID=='fox' else .56,1.44 if ID=='rabbit' else 1.24,.38),.0045))); hs=obj('hs',*mesh(scarf,(-.27,.24,-.24),(.40,.56,.27),.0035)); log('sculpted',len(hb.data.polygons),len(hs.data.polygons))
 lb=low(hb,8200,'lb'); ls=low(hs,1900,'ls')
 def unwrap(angle):
     sel(ls,lb); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=angle,island_margin=.006,area_weight=.3); bpy.ops.uv.average_islands_scale(); bpy.ops.uv.pack_islands(margin=.006); bpy.ops.object.mode_set(mode='OBJECT'); log('unwrapped')
@@ -210,6 +238,32 @@ if CAT:
     hair=np.clip((.014-HAIR(P))/.006,0,1)*(P[...,1]>.99); c=lay(c,D0,m*(1-hair)); c=lay(c,0xF0701E,hair)
     inner=edge(cone(Q*V(1,1,0),(.211,.966,0),(.294,1.072,0),.071,.021),.006)*(P[...,2]>.004)*np.clip((D['Head']-.008)/.006,0,1); c=lay(c,0xF58F86,inner)
     c=lay(c,0xFF6F66,.62*sm(-np.hypot((X-.228)/.062,(Y-.645)/.044),-1.0,-.05)*(P[...,2]>.02)*(muzz(P)>.004))
+elif not PANDA:
+    #      base     crown    shade    light    dark     hair     brow     blush
+    K=dict(fox=(0xF4662A,0xFF7E3A,0xDB4C18,0xFFF1DF,0x3E222C,0xE2561C,0xFFF1DF,0xFF7F78),dog=(0xF8B868,0xFFCB82,0xE89F4C,0xFFF4E2,0x86452A,0xE9A352,0x86452A,0xFF7F70),
+        rabbit=(0xFFFAF6,0xFFFFFF,0xF0E2E6,0xFFFFFF,0xFF9FB2,0xFFFFFF,0xB98A86,0xFF8A9A),bear=(0xB76C3C,0xC67C48,0x9A5228,0xFBE3C4,0x6E3820,0x9C552B,0xF3D3AC,0xF0705C))[ID]
+    base_,crown,shade,light,dark,hairc,browc,blush=K; ears=np.minimum(D['earL'],D['earR']); hd=(D['Head']<.02)
+    c=np.broadcast_to(hexc(base_),P.shape).copy(); c=lay(c,crown,.6*sm(Y,.78,1.02)); c=lay(c,shade,.55*sm(-Y,-.42,-.12)*(D['Head']>.01)); c=lay(c,shade,.35*sm(-P[...,2],.02,.25))
+    if ID=='fox': # cream runs from the muzzle along the cheeks and out into the fluff
+        yb=.632+.62*np.maximum(X-.095,0)**1.25-1.1*np.maximum(.06-P[...,2],0); c=lay(c,light,edge(Y-yb,.005)*hd*(P[...,2]>-.08)*(D['Torso']>.004))
+    if ID=='dog':
+        q=P*V(-1,1,1)-V(.142,.738,0); x=q[...,0]*np.cos(.35)+q[...,1]*np.sin(.35); y=-q[...,0]*np.sin(.35)+q[...,1]*np.cos(.35); c=lay(c,dark,edge((np.hypot(x/.110,y/.120)-1)*.11,.004)*front*hd)
+        t=np.clip((Y-.70)/.27,0,1); c=lay(c,light,edge(X-.036*np.sqrt(np.clip(1-t*t,0,1)),.004)*(Y>.66)*(Y<.97)*front*hd)
+    c=lay(c,browc,edge(brow(Q)-.0025,.004)); c=lay(c,light,edge(muzz(P)-.004,.004)*hd)
+    if ID!='rabbit': c=lay(c,light,edge(ell(Q,(0,.235,.150),(.118,.150,.110)),.012)*(D['Torso']<.02)*(1-limb('Leg'))*(1-limb('Arm')))
+    paw=light if ID in('dog','rabbit') else dark; c=lay(c,paw,sm(-Y,-.285,-.205)*limb('Arm')); c=lay(c,paw,sm(-Y,-.085,.0)*limb('Leg'))
+    if TAIL is not None:
+        near=np.stack([np.linalg.norm(P-V(*q),axis=-1) for q in bez(*( [(0,.19,-.13),(.17,.08,-.30),(.50,.10,-.24),(.43,.52,-.17)] if ID=='fox' else [(0,.19,-.13),(.13,.12,-.25),(.34,.14,-.22),(.36,.40,-.17)]),61)],-1).argmin(-1)/60; nf=ndimage.uniform_filter(near.astype(f32),5)
+        tl=edge(D['Tail']-np.minimum(D['Torso'],np.minimum(D['Head'],np.minimum(D['Arm_L'],D['Leg_L']))),.01)*(D['Tail']<.03); c=lay(c,light,tl*np.clip((nf-(.70 if ID=='fox' else .80))/.02,0,1))
+    if ID!='rabbit': c=lay(c,hairc,np.clip((.012-TUFT(P))/.006,0,1)*(Y>1.0)*(ears>.004))
+    hm=np.clip((D['Head']-.006)/.006,0,1)
+    if ID=='fox':
+        c=lay(c,dark,ear*sm(Y,1.075,1.108)); c=lay(c,0xF7958A,edge(cone(Q*V(1,1,0),(.210,.968,0),(.299,1.090,0),.073,.013),.006)*(P[...,2]>.0)*hm)
+    if ID=='dog': er=ear*(Y>.57)*(X>.2)*(ears<.03); c=lay(c,dark,er); c=lay(c,0x6A3420,er*.5*sm(-Y,-.80,-.66))
+    if ID=='rabbit': c=lay(c,0xFF9FB2,edge(curve(Q*V(1,1,0),bez((.126,1.050,0),(.142,1.130,0),(.176,1.220,0),(.185,1.296,0),9),[.022,.030,.036,.039,.040,.038,.034,.027,.017],.05),.007)*(P[...,2]>-.012)*hm)
+    if ID=='rabbit': c=lay(c,0x9C7682,.85*edge((np.hypot((X-EYE[0]-.003)/.0815,(Y-EYE[1])/.0895)-1)*.085,.004)*front*(muzz(P)>.002))
+    if ID=='bear': c=lay(c,0xE9A37C,ear*edge(ell(Q,(.267,1.005,.058),(.061,.063,.046)),.008)*(P[...,2]>0))
+    bx,by=(.232,.628) if ID=='fox' else (.254,.622) if ID=='dog' else (.232,.640); c=lay(c,blush,.60*sm(-np.hypot((X-bx)/.058,(Y-by)/.040),-1.0,-.05)*(P[...,2]>.02)*(muzz(P)>.004)*(ear<.5))
 else:
     ink=0x2B2633; c=np.broadcast_to(hexc(0xFFFAF2),P.shape).copy(); c=lay(c,0xEFE6DE,.6*sm(-P[...,2],.02,.25))
     legs=np.minimum(D['Leg_L'],D['Leg_R']); c=lay(c,ink,limb('Arm')); c=lay(c,ink,limb('Leg')*edge(Y-.150-.10*X,.006)); c=lay(c,ink,ear)
@@ -225,7 +279,7 @@ for x in(.066,.110,.154): c=lay(c,pad,edge(ell(Q,(x,-LEG+.002,.112),(.016,.012,.
 c=lay(c,pad,edge(ell(Q,(.110,-LEG-.002,.035),(.044,.012,.036)),.004))
 c*=(.985+.03*soft)[...,None]
 # cloth
-base=hexc(0x14A29A if CAT else 0x2E9E4F); w=.5+.5*np.sin(P[...,0]*900)*np.sin(P[...,1]*900); k=np.broadcast_to(base,P.shape)*(.95+.06*w+.05*soft)[...,None]
+base=hexc(dict(cat=0x14A29A,panda=0x2E9E4F,fox=0x14A29A,dog=0xD93A46,rabbit=0xEC4F86,bear=0xD93A46)[ID]); w=.5+.5*np.sin(P[...,0]*900)*np.sin(P[...,1]*900); k=np.broadcast_to(base,P.shape)*(.95+.06*w+.05*soft)[...,None]
 k=k*(1-.10*(np.abs(((P[...,1]*140)%1)-.5)<.12)*(P[...,1]<.44))[...,None]
 alb=np.where(cloth[...,None],k,c)*(1-.24*(1-np.clip(ao*1.2,0,1)))[...,None]
 nm=ndimage.median_filter(nrm[...,:3],size=(11,11,1)); bad=(nrm[...,2]<.62)|(np.abs(nrm[...,:3]-nm).max(-1)>.17); nrm[bad,:3]=nm[bad]; low_=nrm[...,2]<.55; nrm[low_,:3]=(.5,.5,1); n=nrm[idx[0],idx[1],:3]; n=np.clip(n,0,1)
@@ -297,7 +351,9 @@ def prim(v,n,uv,i,mat,skin=None,col=None):
     return {'attributes':a,'indices':acc(i.reshape(-1).astype(np.uint16 if len(v)<65535 else np.uint32),'SCALAR'),'material':mat}
 for d in(colJ,nrmJ,eyeJ,eyeJ2): out['images'].append({'bufferView':view(d),'mimeType':'image/webp'}); out['textures'].append({'source':len(out['images'])-1})
 out['materials']=[{'name':'Fur','pbrMetallicRoughness':{'baseColorTexture':{'index':0},'metallicFactor':0,'roughnessFactor':.90},'normalTexture':{'index':1,'scale':.8}},{'name':'BakedEye','pbrMetallicRoughness':{'baseColorTexture':{'index':2},'metallicFactor':0,'roughnessFactor':.32}},{'name':'Gloss','pbrMetallicRoughness':{'metallicFactor':0,'roughnessFactor':.28}},{'name':'BakedEye','pbrMetallicRoughness':{'baseColorTexture':{'index':3},'metallicFactor':0,'roughnessFactor':.32}}]
-vb,nb,ub,ib=lowmesh(lb); vs,ns,us,is_=lowmesh(ls); o1,w1=weights(vb); o2=np.zeros((len(vs),4),np.uint8); w2=np.zeros((len(vs),4),f32); w2[:,0]=1
+vb,nb,ub,ib=lowmesh(lb)
+g_=np.stack([body(vb+V(*d))-body(vb-V(*d)) for d in((.003,0,0),(0,.003,0),(0,0,.003))],-1); g_/=np.linalg.norm(g_,axis=-1,keepdims=True)+1e-9; bad_=(g_*nb).sum(-1)<.6; nb=np.where(bad_[:,None],g_,nb).astype(f32); log('normals fixed',int(bad_.sum()))
+vs,ns,us,is_=lowmesh(ls); o1,w1=weights(vb); o2=np.zeros((len(vs),4),np.uint8); w2=np.zeros((len(vs),4),f32); w2[:,0]=1
 prims=[prim(np.concatenate([vb,vs]),np.concatenate([nb,ns]),np.concatenate([ub,us]),np.concatenate([ib,is_+len(vb)]),0,(np.concatenate([o1,o2]),np.concatenate([w1,w2])))]
 gv=[];gn=[];gi=[];gc=[];go=[];k=0
 for fn,col,bone in gloss():

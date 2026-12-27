@@ -78,26 +78,27 @@ export function fitAccessory(g, id, info, extra) {
   const anchor = g.scene.getObjectByName(info.socket);
   anchor.add(extra.scene);
   if (['suncrest','aureole','tidehorns','firewing','icecrown','laurel'].includes(info.id)) {
-    const height = { spadeking:.117, lotus:.085, chronarch:-.036, samurai:-.044, fox:-.045, sunfox:-.037, cat:-.043,
+    const height = { spadeking:.117, lotus:.085, chronarch:-.036, samurai:-.044, sunfox:-.037, cat:-.043,
       ghost:-.247, frog:-.082, ninja:-.082, wizard:.057 };
     extra.scene.position.set(0, height[id] ?? -.033, id === 'lotus' ? .159 : .056);
     extra.scene.scale.setScalar(1.12);
     extra.scene.rotation.x = .11;
   }
   if (id === 'cat' && info.id === 'flower') extra.scene.position.set(.045, -.02, .085);
+  if (id === 'rabbit' && info.id === 'flower') extra.scene.position.set(-.30, -.03, .06);
   if (info.socket === 'Head') {
     if (id === 'samurai') {
       extra.scene.scale.setScalar(1.24);
       extra.scene.position.set(0, -0.1, 0.04);
     }
-    if (id === 'fox' || id === 'sunfox') {
+    if (id === 'sunfox') {
       extra.scene.rotation.z = -0.099;
       extra.scene.scale.setScalar(1.18);
       extra.scene.position.set(-0.029, -0.069, 0.013);
     }
     if (id === 'ghost') extra.scene.position.y = -0.206;
     // The new animal rig has wider cheeks and both eyes on separate pivots.
-    if (id !== 'fox' && id !== 'sunfox' && anchor.getObjectByName('earL')) {
+    if (id !== 'sunfox' && anchor.getObjectByName('earL')) {
       if (info.id === 'shades') {
         if (id === 'frog') {
           extra.scene.scale.set(1.45, 1.44, 1.14);
@@ -105,9 +106,9 @@ export function fitAccessory(g, id, info, extra) {
           return;
         }
         extra.scene.scale.setScalar(1.34);
-        extra.scene.position.y = id === 'panda' || id === 'cat' ? -.072 : -.102;
+        extra.scene.position.y = ['panda','cat','fox','dog','rabbit','bear'].includes(id) ? -.072 : -.102;
       } else if (info.id === 'headphones') {
-        extra.scene.scale.set(1.24,id === 'cat' ? 1.16 : 1.08,1.12);
+        extra.scene.scale.set(id === 'dog' ? 1.5 : 1.24,id === 'cat' ? 1.16 : 1.08,1.12);
         extra.scene.position.y = -.035;
       } else if (info.id === 'mustache') {
         extra.scene.position.set(0,id === 'frog' ? -.002 : -.028,.044);
