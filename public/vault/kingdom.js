@@ -99,6 +99,7 @@ export function citadel(b,k,site){
   const old=site.batch;
   const {annulus,cliff}=k,{arenaRadius:r,bridge}=vaultMap;
   site.cliff(0,0,0,r,23,17);
+  site.place('Paving',0,0,0);
   site.place('Compass',0,0,0);
   site.place('Grand stair',0,0,0);
   // Keep collision heights visible even before the stonework downloads.
@@ -135,6 +136,12 @@ export function citadel(b,k,site){
     for(const side of [-1,1]){
       frame.box(cream,side*2.42,.3,15.78,3.8,.67,.87);
       frame.box(gold,side*2.42,.65,15.78,3.84,.12,.94);
+      for(const end of [-1,1]){
+        const x=side*2.42+1.88*end;
+        frame.box(cream,x,.46,15.78,.54,.97,1.04);
+        frame.box(ivory,x,.97,15.78,.62,.16,1.12);
+        frame.box(gold,x,.8,15.78,.58,.09,1.08);
+      }
       for(let m=0;m<6;m++){
         const x=side*(.95+m*.56);
         frame.add(rock,m%2?0x45942c:0x79b934,x,.78,15.76,.52,.43,.54,m);
@@ -188,7 +195,7 @@ export function citadel(b,k,site){
 // Local origin at each garden's outer edge. No solid landmarks on the
 // approach or on the six rotating treasure positions.
 export function landmark(b,k,kind,base){
-  const {box,add}=tools(b,k,base.x+7.9,base.z+7.9,-3*pi/4);
+  const {box,add}=tools(b,k,base.x+vaultMap.levels.offset,base.z+vaultMap.levels.offset,-3*pi/4);
   const dark=0x422b4a;
   // Dress the back of each terrace as well as the side facing the bank.
   // These hang beyond the boundary, leaving all pickup lanes open.
@@ -219,11 +226,56 @@ export function landmark(b,k,kind,base){
       add(rock,kind===0?0x8bcc32:0xe96afb,x,.77,z+.73,.81,.92,.86,i);
     }
   }
+  // Frame the stairs from off the main path. The two wings point inwards.
+  for(const s of [-1,1]){
+    const x=s*6.8;
+    if(kind===2){
+      // Snow shelves overhanging three layers of pine needles.
+      for(let j=0;j<3;j++){
+        const px=x+s*(j===1?2:-.4),pz=1.4+j*2.4,h=[5.5,3.6,2.9][j];
+        add(rock,0xe1faff,px,.18,pz,1.95,.68,1.64);
+        box(0x593345,px,.9,pz,.44,1.9,.44);
+        for(let n=0;n<3;n++){
+          const y=h*(.36+n*.23),w=h*(.32-.05*n);
+          add(k.drum(.05,w,h*.48,9),0x086175,px,y,pz);
+          add(k.drum(.02,w*.94,h*.39,9),0xf2ffff,px,y+.09*h,pz);
+        }
+      }
+    }else if(kind===1){
+      const wing=tools(b,k,base.x+vaultMap.levels.offset-(x+3)*Math.SQRT1_2,
+        base.z+vaultMap.levels.offset+(x-3)*Math.SQRT1_2,-3*pi/4-s*.38);
+      wing.arch(1.53,3.48,.48,0,cream);
+      wing.box(gold,0,3.59,.38,2.13,3.84,.12);
+      wing.box(0x59218d,0,3.59,.46,1.94,3.65,.1);
+      wing.add(crest,gold,0,3.6,.57,.76,.76,.5);
+      for(let j=-1;j<=1;j++){
+        wing.add(jewel,j?0xc563ff:0x8632ea,j*.83,1.13,1,.68,j?1.39:2.21,.67,-j*.4);
+      }
+    }else if(kind===3){
+      for(let j=0;j<6;j++){
+        const h=1.8+2.9*(.5+.5*cos(j*4)),px=x+s*sin(j*2),pz=.6+j*1.31;
+        add(k.drum(.98,1.14,h,6),0x402438,px,h/2,pz);
+        add(k.drum(1,1,.13,6),0xff6508,px,h-.48,pz,1,1,1,0,0,0,'light');
+        add(k.drum(.78,.93,.2,6),0x713438,px,h,pz);
+      }
+    }else{
+      add(orb,0x006d72,x,.05,3,3.14,.52,3.48);
+      add(orb,0x0ddac8,x,.31,3,3,.31,3.36);
+      for(let j=0;j<7;j++){
+        const px=x+1.78*sin(2.4*j),pz=3+1.9*cos(2.4*j);
+        add(orb,0x8bdc27,px,.58,pz,.58,.07,.55);
+        if(j%2)for(let n=0;n<6;n++){
+          const a=n*pi/3;
+          add(rock,0xff6699,px+.14*sin(a),.74,pz+.14*cos(a),.13,.21,.13);
+        }
+      }
+    }
+  }
   // The ring stays clear of the six hazard tiles and the gateway.
   const surface=[0x14cdc5,0x9627cb,0x77dcff,0xff5612][kind];
   const {add:floor}=tools(b,k,base.x,base.z);
   floor(k.annulus(7.99,8.42,64),surface,0,.028,0,1,1,1,0,0,0,'light');
-  for(const r of [2.48,7.95,8.49])floor(k.annulus(r,r+.09,64),gold,0,.033,0);
+  for(const r of [7.95,8.49])floor(k.annulus(r,r+.09,64),gold,0,.033,0);
   for(let i=0;i<24;i++){
     const a=i*pi/12;
     if(cos(a)<-.76)continue;
@@ -239,7 +291,7 @@ export function landmark(b,k,kind,base){
 }
 
 export function basicLandmark(b,k,kind,base){
-  const {box,add,disc,hoop,arch}=tools(b,k,base.x+7.9,base.z+7.9,-3*pi/4);
+  const {box,add,disc,hoop,arch}=tools(b,k,base.x+vaultMap.levels.offset,base.z+vaultMap.levels.offset,-3*pi/4);
   const dark=0x422b4a;
   if(kind===3){
     // A gilded mallet hung above the smithy's anvil.

@@ -28,11 +28,11 @@ async function start(){
     else if(shot===1){target.set(0,9.4,-26);offset.set(0,-3.4,32)}
     else if(shot===2){target.set(-40,4,-40);offset.set(21,-2.4,21)}
     else if(shot===9){target.set(0,4,-23);offset.set(14,3.7,12)}
-    else if(shot===7){target.set(0,0,0);offset.set(0,21,11)}
+    else if(shot===7){target.set(0,0,0);offset.set(0,15.5,24)}
     else if(shot===8){target.set(35,-5,34);offset.set(37,9,-19)}
     else{
       const g=vaultMap.gardens[[2,3,1,0][shot-3]];
-      target.set(g.x,3,g.z);offset.set(-g.x*.46,1,-g.z*.46);
+      target.set(g.x,3.3,g.z);offset.set(-g.x*.18,13,-g.z*.67);
     }
     const size=shot?24:57;
     Object.assign(kit.sun.shadow.camera,{left:-size,right:size,top:size,bottom:-size,far:140});
@@ -74,7 +74,7 @@ async function start(){
     camera.fov=2*Math.atan(Math.tan((shot?27:15)*Math.PI/180)*Math.max(1,1.59/camera.aspect))*180/Math.PI;
     camera.updateProjectionMatrix();camera.lookAt(target);
     kit.update({t,bankAge:still?Infinity:t%6,dt:.03,eye:camera.position,aim:camera.position,focus:target,tricks:[1,0,3,2],run:false});
-    bosses.forEach((o,i)=>o.update({x:i?7:-7,z:0,mode:'hunt',hp:200,lives:3,steps:0,angle:i?-.35:.35,at:0},now,t,.03,'',still));
+    bosses.forEach((o,i)=>o.update({x:i?10:-10,z:-1.85,mode:'hunt',hp:200,lives:3,steps:0,angle:i?-.35:.35,at:0},now,t,.03,'',still));
     renderer.render(scene,camera);
   }
   draw(performance.now());document.querySelector('p').hidden=true;

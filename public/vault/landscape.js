@@ -50,7 +50,7 @@ export function landscape({renderer,limited,compare,baker,swaps,sway,dissolve}){
     const leaf=new T.MeshLambertMaterial({vertexColors:true});
     if(!matchMedia('(prefers-reduced-motion:reduce)').matches)sway(leaf,'.025*max(0.,position.y-2.)','bough');
     dissolve(leaf);
-    const materials={Compass:tile,Causeway:tile,'Grand stair':tile,Boughs:timber,'Crown foliage':leaf};
+    const materials={Compass:tile,Paving:tile,'Prize steps':tile,Lookout:tile,Causeway:tile,'Grand stair':tile,Boughs:timber,'Crown foliage':leaf};
     const crowns=new Map();
     function tint(geo,palette){
       if(crowns.has(palette))return crowns.get(palette);
@@ -80,7 +80,7 @@ export function landscape({renderer,limited,compare,baker,swaps,sway,dissolve}){
           const material=lit?lamp:materials[name]||stone;
           const mesh=new T.InstancedMesh(geometry,material,poses.length);
           poses.forEach((matrix,i)=>mesh.setMatrixAt(i,matrix));
-          mesh.castShadow=!limited&&!lit&&name!=='Compass'&&name!=='Crag';
+          mesh.castShadow=!limited&&!lit&&name!=='Compass'&&name!=='Paving'&&name!=='Crag';
           mesh.receiveShadow=!limited&&!lit;
           s.model.add(mesh);
         }

@@ -59,28 +59,44 @@ for s in [-1,1]:
  tor((x+s*.8,0,-1.13),.89,.11,pale,X,16)
  box((x+s*.84,0,-1.13),(.24,.87,.87),gold,.06,(pi/4,0,0))
 
+section('Paving')
+# Stagger the joints between rings. One mesh per stone colour.
+travertine=[mat('Shell','DFAB8F'),mat('Apricot','EDC19D'),mat('Blush','E3B29B'),mat('Sunstone','F4D0AD')]
+def pavement(start,width,rows,z):
+ for k,m in enumerate(travertine):
+  pts=[];faces=[]
+  for j in range(rows):
+   r=start+j*width
+   n=max(12,round((r+.5)*4))
+   for i in range(n):
+    if (i*3+j+i//3+j//2)%4!=k:continue
+    a=tau*(i+.5*(j%2))/n
+    u=len(pts)
+    for d,s in [(r+.014,.01),(r+width-.014,.01),(r+width-.014,.99),(r+.014,.99)]:
+     pts.append((*polar(a+tau*s/n,d),z))
+    faces.append((u,u+1,u+2,u+3))
+  flat(mesh('Ashlar',pts,faces,Z,m))
+pavement(.6,1,14,-.009)
 section('Compass')
-# The court is a flat limestone compass with eight tapered gold points.
-for r,w,z,m in [(7.4,.19,.008,gold),(6.66,.72,.001,sea),(6.53,.13,.004,gold),(1.14,.16,.019,amber),(0,1.15,.021,gold)]:
+for r,w,z,m in [(7.39,.25,.006,amber),(7.43,.14,.008,gold),(6.42,.97,.002,sea),(6.21,.21,.006,gold),(6.27,.04,.008,pale),(1.23,.26,.017,amber)]:
  band(r,w,z,m)
 for i in range(32):
  a=i*tau/32
- mosaic([polar(a,r,w) for r,w in [(6.71,-.05),(7.29,-.05),(7.29,.05),(6.71,.05)]],.013,pale)
+ mosaic([polar(a,r,w) for r,w in [(6.49,0),(6.9,-.16),(7.32,0),(6.9,.16)]],.01,gold)
 for i in range(8):
  a=i*pi/4
- d=7.65 if i%2==0 else 5.66
- for side in (-1,1):
-  for w,length,z,m in [(1.35,d,.012,amber),(1.21,d-.22,.015,night if side==1 else pale)]:
-   pts=[polar(a,r,t) for r,t in [(0,0),(1.48,w*side),(length,0)]]
-   mosaic(pts[::(-side)],z,m)
-for i in range(48):
- a=i*tau/48
- p=[polar(a,r,w) for r,w in [(8.08,-.51),(9.98,-.625),(9.98,.625),(8.08,.51)]]
- mosaic(p,-.008,cream if i%2 else white)
- if i%3==0:
-  mosaic([polar(a,r,w) for r,w in [(8.26,0),(9,-.41),(9.75,0),(9,.41)]],.001,sea)
-  mosaic([polar(a,r,w) for r,w in [(8.6,0),(9,-.24),(9.4,0),(9,.24)]],.004,gold)
-for r in [8,10.03,14.31,14.66]:band(r,.09,.006,gold)
+ d=7.96 if i%2==0 else 5.86
+ w=1.15 if i%2==0 else .84
+ for z,m,t in [(.012,amber,0),(.014,gold,.1)]:
+  mosaic([polar(a,r,s) for r,s in [(.54,0),(1.99,t-w),(d-t,0),(1.99,w-t)]],z,m)
+ for side,m in [(-1,night),(1,pale)]:
+  mosaic([polar(a,r,s) for r,s in [(.84,0),(2,side*(w-.22)),(d-.6,0)]][::-side],.016,m)
+flat(lathe(Z,[(.018,1.33),(.048,1.26),(.055,1.05),(.086,.81),(.095,.32)],gold,32))
+band(1.05,.09,.056,pale)
+for r in [8,10.03,14.31,14.52]:band(r,.07,.002,gold)
+for s in [-1,1]:
+ for h,r,m in [(.022,2.09,amber),(.045,1.98,gold),(.057,1.8,cream),(.061,1.52,sand)]:
+  cyl((s*10,1.85,h-.05),r,.1,m,n=40)
 # Continue the vault's enamel motif out to each of the eight approaches.
 for i in range(8):
  a=i*pi/4
@@ -102,6 +118,23 @@ for i in range(8):
 
 # Rounded flights wrap from the centre approach to the flanking paths.
 l=json.loads(os.environ['VAULT_LEVELS'])
+for name,key in [('Prize steps','dais'),('Lookout','lookout')]:
+ section(name)
+ cfg=l[key]
+ profile=[]
+ for j in range(cfg['n']):
+  r=cfg['r']-j*cfg['run']
+  h=(j+.5)*cfg['rise']
+  profile.extend([(h-cfg['rise'],r),(h-.035,r),(h,r-.035)])
+  band(r-.096,.055,h+.003,gold if j%3 else amber,64)
+  if j%3==0:
+   for i in range(16):
+    mosaic([polar(i*pi/8,r-u,t) for u,t in [(.27,0),(.19,-.08),(.11,0),(.19,.08)]],h+.004,sea)
+ profile.append((cfg['rise']*cfg['n'],r-cfg['run']))
+ flat(lathe(Z,profile,cream,64))
+ if key=='dais':
+  pavement(5.5,.8,3,.01)
+  for r in [4.24,5.4,7.9]:band(r,.075,.013,gold)
 section('Grand stair')
 def tread(r,z,base,m):
  contour=[(l['half']+r,32)]

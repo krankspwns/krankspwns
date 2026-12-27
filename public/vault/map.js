@@ -97,9 +97,16 @@ const vaultMap = (() => {
   const trap=(i,left)=> left>0 && (left+i*1600)%6600 < 1350;
   // Blender reads these same dimensions. Sample a continuous incline through
   // the treads so moving downhill doesn't alternate between falling and landing.
-  const levels={axis:26,half:3,radius:8.6,steps:8,run:.35,rise:.175,landing:1.6};
+  const levels={axis:26,half:3,radius:8.6,steps:8,run:.35,rise:.175,landing:1.6,
+    offset:7.9,dais:{r:4.12,n:6,run:.3,rise:.16},lookout:{r:4.9,n:10,run:.3,rise:.16}};
+  const climb=(p,d)=>Math.max(0,Math.min(p.n,(p.r-d)/p.run))*p.rise;
   function terrace({x,z}){
     const l=levels;
+    // Each corner is a mirror of the first, regardless of the biome deal.
+    if(Math.abs(x)>22&&Math.abs(z)>22){
+      const dx=Math.abs(x)-gardens[0].x,dz=Math.abs(z)-gardens[0].z;
+      return Math.max(climb(l.dais,Math.hypot(dx,dz)),climb(l.lookout,Math.hypot(dx-l.offset,dz-l.offset)));
+    }
     if(z>=l.radius-l.axis)return 0;
     const d=l.radius-Math.hypot(Math.max(0,Math.abs(x)-l.half),Math.max(0,z+l.axis));
     const flight=l.steps*l.run;
@@ -125,7 +132,7 @@ const vaultMap = (() => {
   const ferry=(i,ms)=>point(i,7+3.2*Math.sin(ms*.00115+i*Math.PI),-4.9);
   const passages=axes.map((_,i)=>point(i,arenaRadius-2));
   const drops=axes.map((_,i)=>point(i,5.65,0));
-  return {VERSION:17,levels,terrace,onShrine,bridge,ferry,passages,drops,springs,springRadius,onSpring,LENGTH,WAKE,RUN,HOLE,around,TRICKS,act,ring,PAD_COUNT,crates,kind,tile,tilePhase,wind,gardenAt,nodes,toward,inside,contain,arenaRadius,load,outward,
+  return {VERSION:18,levels,terrace,onShrine,bridge,ferry,passages,drops,springs,springRadius,onSpring,LENGTH,WAKE,RUN,HOLE,around,TRICKS,act,ring,PAD_COUNT,crates,kind,tile,tilePhase,wind,gardenAt,nodes,toward,inside,contain,arenaRadius,load,outward,
     bankTarget,gardens,gardenRadius,routes,jackpot,direction,velocity,axes,origin,islands,shrines,point,distance,floor,trap};
 })();
 if(typeof module!=='undefined') module.exports=vaultMap;

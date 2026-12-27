@@ -688,7 +688,7 @@ export function world(canvas,layer,read,feel){
     jewels.begin();
     for(const [i,g] of loot.entries()){
       if(g.wait||run&&(Math.abs(g.x-focus.x)>27||Math.abs(g.z-focus.z)>27))continue;
-      if(g.crown||g.garden!==undefined&&g.garden===active){prize(g.x,1.15+.1*Math.sin(t*2.4),g.z,g.royal);continue}
+      if(g.crown||g.garden!==undefined&&g.garden===active){prize(g.x,floor(g)+1.15+.1*Math.sin(t*2.4),g.z,g.royal);continue}
       const tier=g.value>=40?2:g.value>=20?1:0;
       let gy=.62+Math.max(0,floor(g))+.1*Math.sin(t*3+i);
       if(g.fromX!==undefined&&g.hold>now){
@@ -800,7 +800,7 @@ export function world(canvas,layer,read,feel){
       m.visible=!!gust&&(!reduceEffects||i%2===0);if(!m.visible)return;
       const l=Math.hypot(gust.x,gust.z)||1,ux=gust.x/l,uz=gust.z/l,s=((t*9+i*3.1)%15)-7.5,w0=((i*37%22)/22-.5)*12;
       const gx=gardens[windy].x+ux*s-uz*w0,gz=gardens[windy].z+uz*s+ux*w0;
-      m.position.set(gx,.4+(i%6)*.38,gz);m.rotation.y=-Math.atan2(uz,ux);m.scale.x=1.1+.5*l;m.material.opacity=.5*Math.min(1,l/1.4)*(1-Math.abs(s)/7.5);
+      m.position.set(gx,floor({x:gx,z:gz})+.4+(i%6)*.38,gz);m.rotation.y=-Math.atan2(uz,ux);m.scale.x=1.1+.5*l;m.material.opacity=.5*Math.min(1,l/1.4)*(1-Math.abs(s)/7.5);
     });
     let sparkCount=0;
     for(const m of sparks)if(m.visible){
