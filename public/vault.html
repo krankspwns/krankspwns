@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" href="/icon.svg"><title>Vault Rush · The Game Room</title>
-<link rel="stylesheet" href="/platform.css"><link rel="stylesheet" href="/game-titles.css"><link rel="stylesheet" href="/landscape-only.css"><link rel="stylesheet" href="/vault/style.css">
+<link rel="stylesheet" href="/platform.css"><link rel="stylesheet" href="/game-titles.css"><link rel="stylesheet" href="/landscape-only.css"><link rel="stylesheet" href="/vault/style.css"><link rel="stylesheet" href="/vault/arcade.css">
 <script defer src="/game-audio.js"></script><script defer src="/avatar-art.js"></script><script defer src="/emote-art.js"></script><script defer src="/platform.js"></script>
 <script defer src="/last-train-call.js"></script><script defer src="/landscape-only.js"></script><script src="/vault/map.js"></script><script src="/vault/simulation.js"></script><script type="module" src="/vault/play.js"></script>
 </head><body>
@@ -25,12 +25,21 @@
       <circle cx="24" cy="24" r="4" fill="#633817" stroke="#ffde89" stroke-width="1.5"/><circle cx="23" cy="23" r="1.5" fill="#fffad9"/>
     </svg>
   </div>
-  <div><b id="goal">Bank</b><span id="range"></span></div>
+  <div><b id="goal">Bank</b><span id="range"></span></div><div id="heading" aria-label="Heading"></div>
 </div>
 <div id="hunted" hidden><b id="pursuit"></b><span id="bossHealth"></span><i id="bossMeter"></i></div>
-<div id="health" role="img" aria-label="Your health" hidden><i></i><b id="healthText"></b></div><div id="sack" hidden><i></i><b id="sackText"></b></div><div id="pour" hidden><b>Banking</b></div><div id="gain" aria-hidden="true"></div>
+<div id="eliminations" role="status"></div>
+<div id="loadout">
+<div id="vitals">
+<div id="health" role="img" aria-label="Your health" hidden><i></i><b id="healthText"></b></div><div id="sack" hidden><i></i><b id="sackText"></b></div></div>
+<div id="inventory" aria-label="Inventory">
+<div id="equipped"></div>
+<div id="vacant" aria-label="Empty reserve">+</div>
+<button hidden id="swap" data-key="X"></button>
+</div></div>
+<div id="pour" hidden><b>Banking</b></div><div id="gain" aria-hidden="true"></div>
 <div id="stick" aria-label="Movement joystick"><i></i></div>
-<div id="aim" aria-hidden="true"></div><div id="marker" aria-hidden="true"><i></i><b></b></div><div id="moves"><button hidden id="swap" data-key="X"></button><button hidden id="replace" data-key="R"></button><button id="block" data-key="B"></button><button id="slide" data-key="Shift"></button><button id="grab" data-key="E"></button><button id="punch" data-key="F"></button><button id="jump" data-key="Space"></button></div>
+<div id="aim" aria-hidden="true"></div><div id="marker" aria-hidden="true"><i></i><b></b></div><div id="moves"><button hidden id="replace" data-key="R"></button><button id="block" data-key="B"></button><button id="slide" data-key="Shift"></button><button id="grab" data-key="E"></button><button id="punch" data-key="F"></button><button id="jump" data-key="Space"></button></div>
 <div id="hint"></div>
 </section></main>
 <dialog id="rules"><h2>Score the most gold in four minutes</h2>

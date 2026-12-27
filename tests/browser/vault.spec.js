@@ -158,7 +158,8 @@ test('hold to smash, in-game questions, settings and the Guardian act',async({pa
     const response=await route.fetch(),room=await response.json();
     if(stage&&room.phase==='run'){
       const left=stage==='guard'?100000:stage==='late'?30000:10000,me=room.players[0];
-      Object.assign(room,{end:room.now+left,start:room.now+left-240000,tick:room.now-20});
+      // Hold the staged telegraph between polls so client prediction cannot KO the fixture.
+      Object.assign(room,{end:room.now+left,start:room.now+left-240000,tick:room.now+1500});
       room.world.guards=[{x:me.x,z:me.z-7,angle:0,mode:'wind',kind:'golden',skill:'judgment',zones:[{x:me.x,z:me.z,r:3.8}],at:room.now-1400,until:room.now+740,hp:142,lives:2,target:me.id,steps:0}];
       Object.assign(me,{bag:120,crown:0,...(stage==='guard'&&{hp:25,hit:room.now,safe:0,ko:0})});
       if(stage==='results'){
@@ -1138,4 +1139,49 @@ test('armoury mounts all items, shares mesh buffers and clears weapon trails',as
       joints:models.map(m=>m.parts.length)};
   });
   expect(result).toEqual({lit:true,hidden:true,dimensions:true,shared:true,pod:true,joints:[2,1,1,2,1,1,1,0,1]});
+});
+
+test('Vault foot contact absorbs one landing and respects gentle motion',async({page})=>{
+  await page.goto('/vault/map.js');
+  const state=await page.evaluate(async()=>{
+    const {stride,follow}=await import('/vault/motion.js');
+    const a={face:0},p={dx:5,vy:6};
+    const step=(height,time,gentle=false)=>stride(a,p,height,.1,time,true,gentle);
+    step(0,0);
+    const run=a.pace;
+    step(1.5,100);
+    const launch=a.drive;
+    step(0,400);
+    const landed=a.touchdown;
+    step(0,485);
+    const compression=a.squash;
+    step(0,490,true);
+    return {run,launch,landed,compression,repeat:a.touchdown,gentle:a.squash,heavy:follow(350,true),light:follow(350,false)};
+  });
+  expect(state.run).toBeGreaterThan(.8);
+  expect(state.launch).toBeGreaterThan(.8);
+  expect(state.compression).toBeGreaterThan(.5);
+  expect(state.heavy).toBeGreaterThan(state.light);
+  expect(state).toMatchObject({landed:true,repeat:false,gentle:0});
+});
+
+test('Vault HUD counts consecutive gains and limits safe KO notifications',async({page})=>{
+  await page.goto('/vault/map.js');
+  await page.evaluate(async()=>{
+    document.body.innerHTML='<div id="stats"></div><div id="eliminations"></div>';
+    const {scoreboard,knockout}=await import('/vault/arcade.js');
+    const me={id:'a',score:10,side:0},other={id:'b',name:'<img>',by:'a',side:1,score:50};
+    const room={players:[me,other]};
+    for(const score of [10,210,235]){
+      me.score=score;
+      scoreboard(room,me,'1:30','',1,false);
+      knockout(room,other,me,false);
+    }
+  });
+  await expect(page.locator('#scoreDigits')).toHaveText('235');
+  await expect(page.locator('#scoreDelta')).toHaveText('+25');
+  await expect(page.locator('#eliminations div')).toHaveCount(2);
+  await expect(page.locator('#eliminations img')).toHaveCount(0);
+  await expect(page.locator('#eliminations div').last()).toHaveText('YouKO<img>');
+  await expect(page.locator('#eliminations div')).toHaveCount(0);
 });

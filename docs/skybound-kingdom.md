@@ -10,9 +10,15 @@
 
 Each chest rolls independently at match start and after its 26-second cooldown. The award goes into the finisher's bag and is subject to the normal knockout and banking rules. Five gems scatter from Royal and Golden chests, seven from Mythical. The preview synchronizes the animations for comparison. In the game, the time to break each chest depends on its HP.
 
-## Phase 5 equipment
+## Phase 4 equipment and movement
 
 [See the nine items and supply crate](skybound-armoury.webp). Rebuild with `sh tools/vault/bake.sh arsenal`. The grip origin and local axes match the fallback equipment. The pool shares mesh data across players. The camera trail follows the equipped weapon and resets between swings. A broken supply crate shows its actual item when both inventory slots are occupied.
+
+Stride and landing compression respond to velocity and height. The contact history is local to each avatar and does not change collision, jump height or hit timing.
+
+## Phase 5 landscape HUD
+
+[In-game preview](skybound-hud.jpg). The compass shows heading and target separately. The belt keeps the equipped item and reserve together. Score changes use confirmed individual or team totals and the feed shows up to two recent eliminations.
 
 ## Earlier prototypes
 
