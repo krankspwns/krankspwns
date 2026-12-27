@@ -48,6 +48,33 @@ function room(n,team=false){
     assert.ok(p.y>2&&p.vy>0&&!p.double);
   }
 }
+// Every island has the same walkable profile even when the biome deal changes.
+{
+  const {gardens,floor,around,ring,levels}=require('../public/vault/map');
+  for(const [i,center] of gardens.entries()){
+    const g=room(1),p=g.players[0];
+    g.tricks[i]=0;g.world.pads=[];g.loot=[];
+    assert.equal(floor(center),.96);
+    for(let j=0;j<6;j++)assert.equal(floor(ring(i,j)),0);
+    Object.assign(p,around(i,Math.PI,5),{y:0});
+    let summit=0,descended=false;
+    for(let j=0;j<24;j++){
+      const input={x:Math.sign(center.x)*Math.SQRT1_2,z:Math.sign(center.z)*Math.SQRT1_2,at:g.tick};
+      const next=g.tick+150;
+      const prediction=createPrediction()({...g,meId:p.id},[input],[],next).players[0];
+      advance(g,{0:input},next);
+      assert.equal(p.y,prediction.y);
+      assert.equal(p.y,floor(p));
+      if(summit===.96&&p.y===0)descended=true;
+      summit=Math.max(summit,p.y);
+      if(summit===levels.lookout.n*levels.lookout.rise)break;
+    }
+    assert.ok(descended);
+    assert.equal(summit,1.6);
+    advance(g,{0:{at:g.tick,seq:1,op:'jump'}},g.tick+100);
+    assert.ok(p.y>summit&&p.vy>0);
+  }
+}
 // Exercise the same commands used by the live socket and HTTP fallback.
 {
   const parse=require('../lib/vault-input');
@@ -406,12 +433,13 @@ advance(r,{},r.end);assert.equal(r.phase,'results');
 }
 // Each server deal keeps the jump pads separated and out of crate reach.
 {
-  const {crates,inside,distance,PAD_COUNT,passages}=require('../public/vault/map');
+  const {crates,inside,distance,PAD_COUNT,passages,floor}=require('../public/vault/map');
   const {ITEMS}=require('../public/vault/simulation');
   const g=room(1),p=g.players[0],pads=g.world.pads;
   assert.equal(pads.length,PAD_COUNT);
   for(const [i,pad] of pads.entries()){
     assert.ok(inside(pad,1));
+    assert.equal(floor(pad),0);
     assert.ok([...pads.slice(i+1),...crates,...passages].every(v=>distance(pad,v)>2));
     Object.assign(p,pad,{y:0,vy:0});
     advance(g,{},g.tick+20);assert.equal(p.bounce,g.tick);assert.ok(p.vy>10);
@@ -582,8 +610,26 @@ for(const size of [3,12]){
 
 // All eight paths to the gardens stay clear and boost runners.
 {
-  const {routes,gardens,jackpot,inside}=require('../public/vault/map');
+  const {routes,gardens,jackpot,inside,distance,floor,crates,shrines}=require('../public/vault/map');
   assert.equal(routes.length,8);
+  const beds=routes.flatMap(path=>path.beds);
+  const obstacles=[...beds,...shrines,...crates];
+  for(const bed of beds)assert.equal(floor(bed),0);
+  for(const {lane,pad} of routes){
+    assert.deepEqual(lane[1],pad);
+    for(const p of lane){
+      assert.ok(inside(p,1.66));
+      assert.equal(floor(p),0);
+      assert.ok(obstacles.every(q=>distance(p,q)>2.5),'clear boost entrance and bend');
+    }
+  }
+  for(let i=0;i<32;i++){
+    const pads=room(1).world.pads;
+    for(const p of pads){
+      assert.ok(routes.every(r=>r.lane.every(q=>distance(p,q)>2.7)));
+      assert.ok(beds.every(q=>distance(p,q)>2.7));
+    }
+  }
   for(const path of routes){
     for(let d=0;d<path.length;d+=.1)assert.ok(inside(path.at(d),.5));
     const game=room(1),hero=game.players[0];

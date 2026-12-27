@@ -4,7 +4,7 @@ import {loadGLB} from '/avatars3d/glb-loader.js';
 // Record placements alongside their basic versions. Batch repeated pieces in
 // the parent's coordinate system so islands can still move independently.
 export function landscape({renderer,limited,compare,baker,swaps,sway,dissolve}){
-  const sites=[];
+  const sites=[],outerWall=[];
   let installed=false;
   function site(parent,colors){
     const basic=new T.Group(),model=new T.Group(),pieces=new Map();
@@ -50,7 +50,7 @@ export function landscape({renderer,limited,compare,baker,swaps,sway,dissolve}){
     const leaf=new T.MeshLambertMaterial({vertexColors:true});
     if(!matchMedia('(prefers-reduced-motion:reduce)').matches)sway(leaf,'.025*max(0.,position.y-2.)','bough');
     dissolve(leaf);
-    const materials={Compass:tile,Causeway:tile,'Grand stair':tile,Boughs:timber,'Crown foliage':leaf};
+    const materials={Compass:tile,Paving:tile,'Prize steps':tile,Lookout:tile,Causeway:tile,'Grand stair':tile,Boughs:timber,'Crown foliage':leaf};
     const crowns=new Map();
     function tint(geo,palette){
       if(crowns.has(palette))return crowns.get(palette);
@@ -80,8 +80,10 @@ export function landscape({renderer,limited,compare,baker,swaps,sway,dissolve}){
           const material=lit?lamp:materials[name]||stone;
           const mesh=new T.InstancedMesh(geometry,material,poses.length);
           poses.forEach((matrix,i)=>mesh.setMatrixAt(i,matrix));
-          mesh.castShadow=!limited&&!lit&&name!=='Compass'&&name!=='Crag';
+          mesh.castShadow=!limited&&!lit&&name!=='Compass'&&name!=='Paving'&&name!=='Crag';
           mesh.receiveShadow=!limited&&!lit;
+          // A viewer inside the central deck cannot see its outer face.
+          if(s===sites[0]&&['Crag','Aqueduct','Ivy cascade'].includes(name))outerWall.push(mesh);
           s.model.add(mesh);
         }
       }
@@ -115,5 +117,9 @@ export function landscape({renderer,limited,compare,baker,swaps,sway,dissolve}){
     }
     return true;
   }
-  return {site,show,load:()=>load().catch(error=>{console.warn('Using basic terrain',error);return false})};
+  function update(eye){
+    const visible=eye.y<0||eye.x*eye.x+eye.z*eye.z>(vaultMap.arenaRadius-2)**2;
+    for(const mesh of outerWall)mesh.visible=visible;
+  }
+  return {site,show,update,load:()=>load().catch(error=>{console.warn('Using basic terrain',error);return false})};
 }

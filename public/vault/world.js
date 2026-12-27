@@ -14,13 +14,20 @@ const phone=matchMedia('(pointer: coarse)').matches;
 // Watch real frame times and settle on the best level this device can hold.
 // The lobby draws the same city, so most devices settle before a run starts.
 export function governor(start,change){
-  let tier=start,last=0,skip=30;const times=[];
+  let tier=start,last=0,skip=30,stalls=0;const times=[];
   return {
     get tier(){return tier},
-    set(n){if(n!==tier){tier=n;change(n)}times.length=0;skip=20},
+    set(n){stalls=0;if(n!==tier){tier=n;change(n)}times.length=0;skip=20},
     frame(ms,auto){
       const gap=ms-last;last=ms;
-      if(!auto||!tier||gap>400){times.length=0;return}
+      // Ignore a lone resume or compile stall, but respond to sustained
+      // single-digit FPS even during warmup, before the normal sample window.
+      if(!auto||!tier){stalls=times.length=0;return}
+      stalls=gap>125?stalls+1:0;
+      if(stalls>=5){
+        stalls=times.length=0;skip=24;change(--tier);return;
+      }
+      if(gap>400){times.length=0;return}
       if(skip>0){skip--;return}
       times.push(gap);
       if(times.length<24)return;
@@ -366,7 +373,7 @@ export function world(canvas,layer,read,feel){
     level.frame(ms,view.graphics!=='high');
     if(view.graphics!==graphics){graphics=view.graphics;if(graphics==='high')level.set(limited?0:2);else if(graphics==='low')level.set(0)}
     // Let the detail level settle before giving up sharpness.
-    const scale=quality(run&&!level.tier),density=Math.min([1.15,1.4,1.75][level.tier],devicePixelRatio,[1000,1250,1560][level.tier]/w)*scale;
+    const scale=quality(!level.tier),density=Math.min([1.15,1.4,1.75][level.tier],devicePixelRatio,[1000,1250,1560][level.tier]/w)*scale;
     if(canvas.width!==Math.floor(w*density)||canvas.height!==Math.floor(h*density))renderer.setSize(w*density,h*density,false);
     for(const {base,sign,pulse} of wells){
       base.visible=run;
@@ -688,7 +695,7 @@ export function world(canvas,layer,read,feel){
     jewels.begin();
     for(const [i,g] of loot.entries()){
       if(g.wait||run&&(Math.abs(g.x-focus.x)>27||Math.abs(g.z-focus.z)>27))continue;
-      if(g.crown||g.garden!==undefined&&g.garden===active){prize(g.x,1.15+.1*Math.sin(t*2.4),g.z,g.royal);continue}
+      if(g.crown||g.garden!==undefined&&g.garden===active){prize(g.x,floor(g)+1.15+.1*Math.sin(t*2.4),g.z,g.royal);continue}
       const tier=g.value>=40?2:g.value>=20?1:0;
       let gy=.62+Math.max(0,floor(g))+.1*Math.sin(t*3+i);
       if(g.fromX!==undefined&&g.hold>now){
@@ -800,7 +807,7 @@ export function world(canvas,layer,read,feel){
       m.visible=!!gust&&(!reduceEffects||i%2===0);if(!m.visible)return;
       const l=Math.hypot(gust.x,gust.z)||1,ux=gust.x/l,uz=gust.z/l,s=((t*9+i*3.1)%15)-7.5,w0=((i*37%22)/22-.5)*12;
       const gx=gardens[windy].x+ux*s-uz*w0,gz=gardens[windy].z+uz*s+ux*w0;
-      m.position.set(gx,.4+(i%6)*.38,gz);m.rotation.y=-Math.atan2(uz,ux);m.scale.x=1.1+.5*l;m.material.opacity=.5*Math.min(1,l/1.4)*(1-Math.abs(s)/7.5);
+      m.position.set(gx,floor({x:gx,z:gz})+.4+(i%6)*.38,gz);m.rotation.y=-Math.atan2(uz,ux);m.scale.x=1.1+.5*l;m.material.opacity=.5*Math.min(1,l/1.4)*(1-Math.abs(s)/7.5);
     });
     let sparkCount=0;
     for(const m of sparks)if(m.visible){

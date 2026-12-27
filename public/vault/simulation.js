@@ -695,7 +695,7 @@ function step(r,inputs,now,dt){
     if(p.stun>now)continue;
     if(!(p.burn>now-900)){
       const hot=p.y>=.48?null:axes.map((_,i)=>point(i,8.7)).find((v,i)=>(trap(i,left)||r.flare[i]>now-2200)&&distance(p,v)<1.23);
-      const coal=trick===3&&p.y<.3?[0,1,2,3,4,5].map(k=>ring(garden,k)).find((v,k)=>tile(k,left)===2&&distance(p,v)<HOLE):null;
+      const coal=trick===3&&p.y-ground<.3?[0,1,2,3,4,5].map(k=>ring(garden,k)).find((v,k)=>tile(k,left)===2&&distance(p,v)<HOLE):null;
       if(hot||coal){
         p.burn=now;
         if(hurt(r,p,now,hot||coal,{damage:hot?DAMAGE.vent:DAMAGE.ember,push:6,stun:330,lift:3,by:hot?'vent':'ember'}))continue;

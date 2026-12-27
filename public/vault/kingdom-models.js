@@ -26,7 +26,8 @@ export function installLandmarks(world,groups,base,proxies,renderer,limited,comp
         group.add(part);
       }
       if(i){
-        group.position.set(base.x+7.9,0,base.z+7.9);
+        const {offset,lookout}=vaultMap.levels;
+        group.position.set(base.x+offset,lookout.n*lookout.rise,base.z+offset);
         group.rotation.y=-3*Math.PI/4;
       }else group.position.set(0,2.15,-34.5);
       return group;

@@ -59,28 +59,44 @@ for s in [-1,1]:
  tor((x+s*.8,0,-1.13),.89,.11,pale,X,16)
  box((x+s*.84,0,-1.13),(.24,.87,.87),gold,.06,(pi/4,0,0))
 
+section('Paving')
+# Stagger the joints between rings. One mesh per stone colour.
+travertine=[mat('Shell','DFAB8F'),mat('Apricot','EDC19D'),mat('Blush','E3B29B'),mat('Sunstone','F4D0AD')]
+def pavement(start,width,rows,z):
+ for k,m in enumerate(travertine):
+  pts=[];faces=[]
+  for j in range(rows):
+   r=start+j*width
+   n=max(12,round((r+.5)*4))
+   for i in range(n):
+    if (i*3+j+i//3+j//2)%4!=k:continue
+    a=tau*(i+.5*(j%2))/n
+    u=len(pts)
+    for d,s in [(r+.014,.01),(r+width-.014,.01),(r+width-.014,.99),(r+.014,.99)]:
+     pts.append((*polar(a+tau*s/n,d),z))
+    faces.append((u,u+1,u+2,u+3))
+  flat(mesh('Ashlar',pts,faces,Z,m))
+pavement(.6,1,14,-.009)
 section('Compass')
-# The court is a flat limestone compass with eight tapered gold points.
-for r,w,z,m in [(7.4,.19,.008,gold),(6.66,.72,.001,sea),(6.53,.13,.004,gold),(1.14,.16,.019,amber),(0,1.15,.021,gold)]:
+for r,w,z,m in [(7.39,.25,.006,amber),(7.43,.14,.008,gold),(6.42,.97,.002,sea),(6.21,.21,.006,gold),(6.27,.04,.008,pale),(1.23,.26,.017,amber)]:
  band(r,w,z,m)
 for i in range(32):
  a=i*tau/32
- mosaic([polar(a,r,w) for r,w in [(6.71,-.05),(7.29,-.05),(7.29,.05),(6.71,.05)]],.013,pale)
+ mosaic([polar(a,r,w) for r,w in [(6.49,0),(6.9,-.16),(7.32,0),(6.9,.16)]],.01,gold)
 for i in range(8):
  a=i*pi/4
- d=7.65 if i%2==0 else 5.66
- for side in (-1,1):
-  for w,length,z,m in [(1.35,d,.012,amber),(1.21,d-.22,.015,night if side==1 else pale)]:
-   pts=[polar(a,r,t) for r,t in [(0,0),(1.48,w*side),(length,0)]]
-   mosaic(pts[::(-side)],z,m)
-for i in range(48):
- a=i*tau/48
- p=[polar(a,r,w) for r,w in [(8.08,-.51),(9.98,-.625),(9.98,.625),(8.08,.51)]]
- mosaic(p,-.008,cream if i%2 else white)
- if i%3==0:
-  mosaic([polar(a,r,w) for r,w in [(8.26,0),(9,-.41),(9.75,0),(9,.41)]],.001,sea)
-  mosaic([polar(a,r,w) for r,w in [(8.6,0),(9,-.24),(9.4,0),(9,.24)]],.004,gold)
-for r in [8,10.03,14.31,14.66]:band(r,.09,.006,gold)
+ d=7.96 if i%2==0 else 5.86
+ w=1.15 if i%2==0 else .84
+ for z,m,t in [(.012,amber,0),(.014,gold,.1)]:
+  mosaic([polar(a,r,s) for r,s in [(.54,0),(1.99,t-w),(d-t,0),(1.99,w-t)]],z,m)
+ for side,m in [(-1,night),(1,pale)]:
+  mosaic([polar(a,r,s) for r,s in [(.84,0),(2,side*(w-.22)),(d-.6,0)]][::-side],.016,m)
+flat(lathe(Z,[(.018,1.33),(.048,1.26),(.055,1.05),(.086,.81),(.095,.32)],gold,32))
+band(1.05,.09,.056,pale)
+for r in [8,10.03,14.31,14.52]:band(r,.07,.002,gold)
+for s in [-1,1]:
+ for h,r,m in [(.022,2.09,amber),(.045,1.98,gold),(.057,1.8,cream),(.061,1.52,sand)]:
+  cyl((s*10,1.85,h-.05),r,.1,m,n=40)
 # Continue the vault's enamel motif out to each of the eight approaches.
 for i in range(8):
  a=i*pi/4
@@ -102,6 +118,23 @@ for i in range(8):
 
 # Rounded flights wrap from the centre approach to the flanking paths.
 l=json.loads(os.environ['VAULT_LEVELS'])
+for name,key in [('Prize steps','dais'),('Lookout','lookout')]:
+ section(name)
+ cfg=l[key]
+ profile=[]
+ for j in range(cfg['n']):
+  r=cfg['r']-j*cfg['run']
+  h=(j+.5)*cfg['rise']
+  profile.extend([(h-cfg['rise'],r),(h-.035,r),(h,r-.035)])
+  band(r-.096,.055,h+.003,gold if j%3 else amber,64)
+  if j%3==0:
+   for i in range(16):
+    mosaic([polar(i*pi/8,r-u,t) for u,t in [(.27,0),(.19,-.08),(.11,0),(.19,.08)]],h+.004,sea)
+ profile.append((cfg['rise']*cfg['n'],r-cfg['run']))
+ flat(lathe(Z,profile,cream,64))
+ if key=='dais':
+  pavement(5.5,.8,3,.01)
+  for r in [4.24,5.4,7.9]:band(r,.075,.013,gold)
 section('Grand stair')
 def tread(r,z,base,m):
  contour=[(l['half']+r,32)]
@@ -165,8 +198,78 @@ for i in range(26):
  basalt((*polar(a,8.28),0),[(-h-2,.25),(-h,1.05),(-2,1.75),(-.62,1.63)],6,i)
  if i%2==0:
   basalt((*polar(a+.14,5.4),0),[(-h-6,.14),(-h-2,1.04),(-3,1.8)],5,i)
+# Offset ridges and ledges break the smooth outline below the retaining wall.
+for i in range(36):
+ a=tau*i/36
+ z=-1.58-.68*sin(i*2.7)
+ h=3.6+1.8*cos(i*1.7)
+ basalt((*polar(a,9.03+.29*sin(i*1.6)),0),[(z-h,.13),(z-h*.42,.77),(z-.38,1.13),(z,.94)],5,i+43)
+ if i%3:
+  basalt((*polar(a+.06,7.15),0),[(z-h-4,.08),(z-h,1.14),(z-1,1.33)],5,i+91)
 lathe(Z,[(-1.42,9.71),(-.88,10.05),(-.23,10),(-.09,9.93)],sand,64)
 for z,r in [(-.93,10),(-.23,9.98)]:tor((0,0,z),r,.072,gold,n=64)
+
+# Reusable folded leaves. The raised midrib catches sunlight separately
+# from the two tapered lobes. Batch by colour before baking.
+greens=[mat('Ivy',c) for c in ['0B5744','168758','58B836','A5DA47']]
+petals=[mat('Azalea',c) for c in ['E21D66','FF7397','FFD3A3']]
+def garden():
+ global foliage
+ foliage={}
+def leaf(p,a,l,w,h,m):
+ pts,faces=foliage.setdefault(m,([],[]))
+ i=len(pts)
+ for u,v,z in [(0,0,0),(.4,-1,.58),(.49,0,.86),(.4,1,.58),(.76,-.63,.72),(.76,.63,.72),(1,0,1)]:
+  x,y=polar(a,u*l,v*w)
+  pts.append((p[0]+x,p[1]+y,p[2]+h*z+(.58*w if v==0 and 0<u<1 else 0)))
+ for f in [(0,1,2),(0,2,3),(1,4,2),(2,5,3),(2,4,6),(2,6,5)]:
+  faces.append(tuple(i+j for j in f))
+def bloom(p,s,i):
+ for j in range(5):leaf(p,i+j*tau/5,.17*s,.089*s,.08*s,petals[i%3])
+ ball((p[0],p[1],p[2]+.044*s),(.067*s,.067*s,.076*s),pale,6)
+def plant(p,s,i):
+ for j in range(10):
+  leaf(p,i+j*2.4,(.52-.028*j)*s,.14*s,(.14+.042*j+.07*cos(i+j))*s,greens[(j//3+i%2)%4])
+def finish_garden():
+ for m,(pts,faces) in foliage.items():flat(mesh('Leaves',pts,faces,Z,m))
+section('Parterre')
+for z,w,d,h,m in [(.085,3.6,1.02,.2,sand),(.36,3.48,.91,.46,cream),(.59,3.52,.99,.09,gold),(.66,3.61,1.04,.12,white),(.72,3.28,.82,.08,greens[0])]:
+ box((0,0,z),(w,d,h),m,.036)
+for s in [-1,1]:
+ for z,w,h,m in [(.42,.51,.84,cream),(.72,.55,.08,gold),(.87,.64,.19,white)]:
+  box((1.73*s,0,z),(w,1.15,h),m,.044)
+garden()
+for i in range(8):
+ x=-1.39+i*.392
+ plant((x,.09*sin(i*3.9),.73),.83+.22*sin(i*2),i)
+ for j in range(2):bloom((x+.19*j,-.22+j*.38,1.03+.08*cos(i*2.1+j)),.79+.33*sin(i+j),i%2 if j else (i//3)%3)
+finish_garden()
+section('Ivy cascade')
+garden()
+for j in range(6):
+ x=(j-2.5)*.41
+ plant((x,0,-.15),1.14,j)
+ for i in range(6+int(4*cos(j*2.5))):
+  p=(x+.19*sin(i*.87+j),-.24-.1*cos(i),-.26-i*.43)
+  for side in [-1,1]:leaf(p,-pi/2+side*.98,.32,.19,-.62,greens[(i+j)%3])
+  if i<2 and j%2:bloom(p,1,j)
+finish_garden()
+# Recessed, stepped voussoirs in front of the cliff. The water exits
+# under the keystone, between the two projecting piers.
+section('Aqueduct')
+box((0,-.13,-3.24),(3.56,.44,3.16),night,.08)
+for j in range(13):
+ a=(j+.5)*pi/13
+ for r,w,d,m in [(2.03,.61,.84,cream if j%3 else sand),(1.69,.12,.96,gold)]:
+  box((r*cos(a),-.44,-3.15+r*sin(a)),(w,d,2*r*sin(pi/26)),m,.023,(0,-a,0))
+box((0,-.68,-1.09),(.68,.76,1.06),white,.08)
+box((0,-1.09,-1.08),(.32,.08,.32),gold,.022,(0,pi/4,0))
+for s in [-1,1]:
+ x=2.06*s
+ for z,w,h,m in [(-4.94,.74,3.78,sand),(-3.3,.95,.25,cream),(-3.13,1,.11,gold),(-6.59,.93,.26,cream)]:
+  box((x,-.36,z),(w,1.18,h),m,.042)
+ lathe((x,-.36,0),[(-8.93,.045),(-7.36,.46),(-6.7,.56)],rocks[2],6)
+box((0,-.45,-3.67),(3.58,1.35,.31),cream,.055)
 
 section('Boughs')
 bark=mat('Cedar','873F25')

@@ -1,6 +1,12 @@
 # Skybound Kingdom
 
-[Open the seven game renders](skybound-kingdom.webp) for an overview, the forge bridge, the central court, the astral waterfalls, the garden ruins, the vault and the stairs.
+[Compare the boost lanes, mushroom launch pads and waterfall cliffs](skybound-paths.webp) from matching camera positions. Each pair shows map 18 first and map 19 second. Open the interactive viewer with `#boost`, `#mushroom` or `#cliffs` for a closer look.
+
+[Compare the old and new court](skybound-court.webp) from the same camera. The top view is map 17. The bottom view is map 18. The viewer poses the Guardians on either side of the compass. During a match they still emerge near the bank and hunt players.
+
+[See the first-person view](skybound-player.webp) during a browser match.
+
+[Open the game renders](skybound-kingdom.webp) for the overview, court, ruins, astral garden, frost gate, forge, bridge, falls, vault and stairs.
 
 ## Rebuilding the scenery
 
@@ -10,7 +16,9 @@ From the repository root, run `sh tools/vault/bake.sh landscape` with Blender 4.
 - The causeway is 13 m long and 11.3 m across. Its placement scales with the bridge dimensions in `map.js`. Keep the deck at zero and the lanterns on the outside edges.
 - The crag has a 10 m radius and 14 m depth. Tree height is relative to 4.15 m. The foliage uses a grayscale ramp for the garden colours.
 - The waterfall is 4 m across and 20 m tall. Its local X and height give the flow shader its texture coordinates. Keep the foam at the lip.
-- Map 17 keeps the bank on the flat compass. The north vault has two flights of eight steps and a landing. `tools/vault/bake.sh` passes the map's `levels` to Blender. The fallback uses those dimensions too. Collision follows a smooth incline through the tread centres, including the curved sides.
+- Map 19 uses the same curved lane samples for paving, the radar and launch pad exclusion. Keep planters outside the strips and the two northern beds clear of the stairs. The aqueduct lip sits 3.48 m below the court.
+- Map 18 keeps the bank on the flat compass. The north vault has two flights of eight steps and a landing. `tools/vault/bake.sh` passes the map's `levels` to Blender. The fallback uses those dimensions too. Collision follows a smooth incline through the tread centres, including the curved sides.
+- Each garden has six steps to its prize and ten to its landmark. The path between them stays flat. Check all four orientations when changing the mirrored floor profile, and keep the six ember tiles and jump pads clear of both flights.
 - Keep the floor inlays flush. The game owns the walkable bounds, moving pads, shrine positions and hazard tiles.
 
 ## Reviewing changes
