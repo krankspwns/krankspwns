@@ -36,7 +36,7 @@ def noise(P,s):
 EYE=(.165,.955,.165) if ID=='frog' else (.140,.768,.235) if ID in('pig','chicken') else (.138,.752,.236) if ID in('elephant','koala') else (.132,.742,.238)
 # ---------- what makes each of the newer animals itself ----------
 ZOO=ID in('frog','lion','pig','koala','owl','tiger','penguin','monkey','elephant','mouse','chicken','cow','dino','unicorn')
-BIRD=ID in('owl','penguin','chicken'); NOBROW=ID in('frog','owl','penguin','chicken','pig','mouse','cow'); TUFTED=ID in('fox','dog','bear','lion','tiger','penguin','monkey','elephant','cow'); SNOUT=ID=='pig'
+BIRD=ID in('owl','penguin','chicken'); NOBROW=ID in('monkey','frog','owl','penguin','chicken','pig','mouse','cow'); TUFTED=ID in('fox','dog','bear','lion','tiger','penguin','monkey','elephant','cow'); SNOUT=ID=='pig'
 TC=dict(tiger=((0,.19,-.13),(.17,.10,-.26),(.44,.14,-.20),(.40,.46,-.15)),lion=((0,.19,-.13),(.17,.08,-.26),(.46,.12,-.20),(.42,.46,-.15)),monkey=((0,.19,-.13),(.20,.06,-.28),(.58,.16,-.22),(.40,.50,-.15)),
     mouse=((0,.17,-.13),(.20,.02,-.30),(.50,.06,-.24),(.42,.36,-.18)),unicorn=((0,.20,-.13),(.16,.18,-.30),(.42,.16,-.26),(.40,.42,-.18)),dino=((0,.16,-.08),(.12,.05,-.26),(.36,.03,-.28),(.50,.24,-.22)),
     cow=((0,.25,-.13),(.05,.27,-.25),(.14,.18,-.28),(.18,.07,-.25)),elephant=((0,.25,-.13),(.05,.27,-.25),(.14,.18,-.28),(.18,.07,-.25))).get(ID)
@@ -46,10 +46,10 @@ def flower2(q,R,r_): return np.min([ell(q,(R*math.sin(a),R*math.cos(a),0),(r_,r_
 def rot2(q,a): c_,s_=math.cos(a),math.sin(a); return np.stack([q[...,0]*c_-q[...,1]*s_,q[...,0]*s_+q[...,1]*c_,q[...,2]],-1)
 FLAT=ID in('frog','pig','koala','owl','penguin','chicken','elephant')   # no muzzle: the mouth sits straight on the face
 # open mouth: centre height, half width, half height, upper-lip curve
-GR=dict(frog=(.662,.112,.074,2.3),pig=(.596,.040,.040,2.5),koala=(.604,.036,.038,2.5),elephant=(.598,.040,.040,2.5),cow=(.628,.062,.046,2.),monkey=(.632,.084,.058,1.8),dino=(.648,.088,.062,1.8),lion=(.638,.064,.058,2.2),
+GR=dict(frog=(.662,.112,.074,2.3),pig=(.596,.040,.040,2.5),koala=(.604,.036,.038,2.5),elephant=(.598,.040,.040,2.5),cow=(.628,.062,.046,2.),monkey=(.634,.046,.046,2.3),dino=(.648,.088,.062,1.8),lion=(.638,.064,.058,2.2),
     bear=(.634,.050,.052,2.2),mouse=(.640,.040,.042,3.),unicorn=(.640,.050,.048,2.2),owl=(.632,.034,.040,2.),penguin=(.640,.050,.046,2.),chicken=(.640,.040,.044,2.)).get(ID,(.646,.060,.062,2.2))
 # iris (outer, inner glow), iris size, pupil size
-IR=dict(frog=(0x3B4A12,0xC9D64A,.80,.56),pig=(0x2A1512,0x8A4A34,.84,.64),koala=(0x241410,0x7A4630,.80,.60),owl=(0x6A2E06,0xFFB02A,.80,.46),penguin=(0x141C38,0x4F7AC8,.82,.62),monkey=(0x3A1A0C,0xA8622E,.74,.54),elephant=(0x1C2E62,0x6FA0F0,.76,.54),
+IR=dict(frog=(0x3B4A12,0xC9D64A,.80,.56),pig=(0x2A1512,0x8A4A34,.84,.64),koala=(0x241410,0x7A4630,.80,.60),owl=(0x6A2E06,0xFFB02A,.80,.46),penguin=(0x141C38,0x4F7AC8,.82,.62),monkey=(0x2A130A,0x8E4E26,.86,.68),elephant=(0x1C2E62,0x6FA0F0,.76,.54),
     mouse=(0x2A1430,0x8A5AA0,.86,.68),chicken=(0x24120A,0x8A4A1E,.88,.70),cow=(0x2A140C,0x93562E,.80,.60),dino=(0x6A3206,0xFFC23A,.76,.46),unicorn=(0x3E1C78,0xB48CFF,.76,.52),lion=(0x5E2C08,0xF0A030,.70,.48),tiger=(0x24481E,0x9CCB4A,.70,.46),
     rabbit=(0x4A1622,0xD0607C,.78,.56),dog=(0x3A1C0C,0xB06A34,.76,.56),bear=(0x24120A,0x7E4A26,.78,.60)).get(ID)
 def PIGN(P): q=P*V(1,1,1); return smax(ell(q,(0,.690,.232),(.088,.066,.110)),(q[...,2]+.10*(q[...,1]-.690))-.318,.016)
@@ -70,7 +70,8 @@ def LOCKS(P):  # unicorn forelock and mane, one lock per colour
     f=[curve(P,[(-.115,1.000,.120),(-.125,.965,.165),(-.150,.910,.205)],[.034,.036,.014],.02),curve(P,[(-.050,1.040,.120),(-.066,1.005,.172),(-.092,.950,.215)],[.036,.038,.014],.02),curve(P,[(.046,1.042,.120),(.070,1.005,.170),(.110,.955,.200)],[.036,.038,.014],.02)]
     b=[ell(P,(.02*(-1)**i,.772+.292*math.cos(a),-.01-.275*math.sin(a)),(.105,.072,.072)) for i,a in enumerate((.25,.72,1.19,1.66,2.10))]
     return f+b
-def TRUNK(P): return curve(P,bez((0,.705,.220),(0,.640,.385),(.010,.560,.440),(.060,.672,.436),11),[.068,.062,.056,.051,.047,.044,.041,.039,.037,.036,.038],.03)
+TE=V(.040,.606,.462); TD=V(.22,.34,.91)/np.linalg.norm(V(.22,.34,.91))
+def TRUNK(P): return smax(curve(P,bez((0,.705,.220),(0,.655,.385),(.012,.545,.385),TE,11),[.068,.062,.056,.052,.049,.047,.045,.044,.044,.046,.050],.03),((P-TE)*TD).sum(-1)-.014,.012)
 def FACE(X,Y):
     if ID=='owl': return smin((np.hypot((X-.142)/.140,(Y-.752)/.146)-1)*.14,(np.hypot(X/.170,(Y-.640)/.080)-1)*.11,.05)
     return smin((np.hypot((X-.128)/.112,(Y-.750)/.128)-1)*.115,(np.hypot(X/.245,(Y-.640)/.088)-1)*.12,.05)
@@ -93,7 +94,7 @@ def skull(P):  #  one smooth curve: round crown, plump cheeks, soft chin
 def muzz(P):
     if ID=='dino': return smin(ell(P,(0,.655,.222),(.146,.074,.108)),ell(sym(P),(.044,.708,.262),(.034,.028,.052)),.035)
     if ID=='cow': return smin(ell(P,(0,.648,.222),(.136,.078,.100)),ell(sym(P),(.050,.680,.262),(.050,.042,.054)),.04)
-    if ID=='monkey': return ell(P,(0,.642,.216),(.152,.078,.096))
+    if ID=='monkey': return ell(P,(0,.640,.222),(.108,.066,.086))
     if ID=='mouse': return smin(ell(P,(0,.655,.225),(.070,.056,.098)),ell(P,(0,.668,.290),(.030,.028,.040)),.03)
     if ID=='lion': return smin(ell(P,(0,.640,.226),(.118,.074,.092)),ell(sym(P),(.044,.652,.262),(.066,.050,.056)),.035)
     if ID=='tiger': return smin(ell(P,(0,.630,.226),(.090,.060,.088)),ell(sym(P),(.050,.648,.258),(.064,.050,.056)),.022)
@@ -184,10 +185,10 @@ def gloss():
     G=[]; gold=(1.,.74,.24)
     beak=(1.,.60,.10); low_=(.93,.46,.06); tooth=(1.,.985,.95)
     if ID=='owl': G.append((lambda P:smin(ell(P,(0,.706,.262),(.036,.032,.034)),cone(P,(0,.700,.276),(0,.648,.284),.024,.005),.020),beak,'Head'))
-    elif ID=='penguin': G.append((lambda P:cone(P,(0,.690,.215),(0,.672,.318),.056,.012,(1.25,.62,1)),beak,'Head')); G.append((lambda P:cone(P,(0,.664,.215),(0,.658,.292),.044,.008,(1.25,.45,1)),low_,'Head'))
-    elif ID=='chicken': G.append((lambda P:cone(P,(0,.704,.215),(0,.676,.338),.052,.007,(1,.80,1)),beak,'Head')); G.append((lambda P:cone(P,(0,.668,.215),(0,.656,.302),.040,.006,(1,.60,1)),low_,'Head'))
+    elif ID=='penguin': G.append((lambda P:cone(P,(0,.690,.215),(0,.672,.318),.056,.012,(1.25,.62,1)),beak,'Head'))
+    elif ID=='chicken': G.append((lambda P:cone(P,(0,.704,.215),(0,.676,.338),.052,.007,(1,.80,1)),beak,'Head'))
     elif ID=='koala': G.append((lambda P:ell(P,(0,.690,.256),(.046,.066,.042)),(.10,.075,.12),'Head'))
-    elif ID=='monkey': pass
+    elif ID=='monkey': G.append((lambda P:ell(P,(0,.690,.300),(.026,.017,.017)),(.30,.13,.08),'Head'))
     elif ID=='lion': G.append((lambda P:smin(ell(P,(0,.697,.302),(.046,.022,.026)),ell(P,(0,.676,.311),(.020,.022,.018)),.018),(.36,.17,.12),'Head'))
     elif ID=='tiger': G.append((lambda P:smin(ell(P,(0,.688,.306),(.036,.019,.022)),ell(P,(0,.674,.310),(.016,.018,.016)),.014),(.86,.36,.38),'Head')); 
     elif ID=='bear': G.append((lambda P:ell(P,(0,.700,.306),(.043,.030,.030)),(.050,.038,.055),'Head'))
@@ -419,11 +420,11 @@ elif not PANDA:
         for q,h_ in zip(LOCKS(P),(0x7CC4F8,0xFF8CC0,0xB98CF5,0xFF8CC0,0xB98CF5,0x7CC4F8,0xFF8CC0,0xB98CF5)): c=lay(c,h_,edge(q-.002,.004)*np.clip((skull(P)-.002)/.004,0,1)*(ears>.003))
     if ID=='elephant':
         for z in(.300,.330,.360): c=lay(c,dark,.45*edge(np.abs(P[...,2]-z)-.0024,.003)*(TRUNK(P)<.006)*(Y>.64)*(X<.05))
-        c=lay(c,0x4A5C90,edge(np.linalg.norm(P-V(.076,.708,.440),axis=-1)-.010,.003)*(TRUNK(P)<.008)); c=lay(c,0x4A5C90,edge(np.linalg.norm(P-V(.050,.708,.442),axis=-1)-.010,.003)*(TRUNK(P)<.008))
+        tx=np.cross(V(0,1,0),TD); tx/=np.linalg.norm(tx); ty=np.cross(TD,tx); q=P-TE; a_=(q*tx).sum(-1); b_=(q*ty).sum(-1); tip=edge(-((q*TD).sum(-1)-.004),.004)*(np.hypot(a_,b_)<.07)
+        c=lay(c,0xF7A3B8,tip*edge(np.hypot(a_,b_)-.036,.005)); c=lay(c,0x6B2C48,tip*edge((np.hypot((np.abs(a_)-.0155)/.0085,b_/.0135)-1)*.010,.003))
     if SNOUT: c=lay(c,0xFF8BA2,edge(PIGN(P)-.003,.004)*(P[...,2]>.2)); c=lay(c,0x8E2F48,edge((np.hypot((X-.031)/.0125,(Y-.692)/.0200)-1)*.014,.003)*(P[...,2]>.27))
     if ID in('dino','frog','unicorn'): c=lay(c,0xC98BB0 if ID=='unicorn' else 0x1F6B48,edge((np.hypot((X-dict(dino=.044,frog=.026,unicorn=.036)[ID])/.0085,(Y-dict(dino=.712,frog=.775,unicorn=.688)[ID])/.0105)-1)*.009,.003)*(P[...,2]>.15))
     if ID=='cow': c=lay(c,0x8E3F52,edge((np.hypot((X-.050)/.0135,(Y-.690)/.0165)-1)*.014,.003)*(P[...,2]>.2)*(MZ(P)<.006))
-    if ID=='monkey': c=lay(c,0x6D341C,edge((np.hypot((X-.017)/.0085,(Y-.690)/.0060)-1)*.006,.003)*(P[...,2]>.2)*(MZ(P)<.006))
     if ID=='mouse':
         for k_,a_ in((.668,.16),(.645,.0),(.622,-.16)): c=lay(c,0x8E7399,.8*edge(np.abs(Y-k_-a_*(X-.17))-.0022,.003)*(X>.165)*(X<.262)*(P[...,2]>0)*hd)
     if ID=='tiger':
@@ -457,7 +458,7 @@ smile=np.maximum(np.abs(np.hypot(X-.031,(Y-.650)*1.05)-.0315),(Y-.6535))-.0036; 
 def arc(R,W,y0,line=None,t=.0036):
     d=np.maximum(np.abs(np.hypot(X,Y-y0-R)-R)-t,X-W); d=np.where(Y<y0+R,d,9); ex=W; d=np.minimum(d,np.hypot(X-ex,Y-(y0+R-math.sqrt(R*R-ex*ex)))-t*1.25)
     return d if line is None else np.minimum(d,cone(Q*V(1,1,0),(0,line,0),(0,y0,0),t,t))
-SM=dict(pig=(.050,.036,.582),koala=(.040,.030,.590),elephant=(.050,.036,.584),cow=(.090,.062,.606),monkey=(.110,.088,.606),dino=(.125,.098,.622),unicorn=(.066,.048,.628),lion=(.066,.052,.620,.660),bear=(.052,.040,.618,.665),mouse=(.032,.026,.634,.670)).get(ID)
+SM=dict(pig=(.050,.036,.582),koala=(.040,.030,.590),elephant=(.050,.036,.584),cow=(.090,.062,.606),monkey=(.044,.034,.614),dino=(.125,.098,.622),unicorn=(.066,.048,.628),lion=(.066,.052,.620,.660),bear=(.052,.040,.618,.665),mouse=(.032,.026,.634,.670)).get(ID)
 if SM: smile=arc(*SM)
 if ID=='frog': smile=np.minimum(np.where(X<.178,np.abs(Y-FROGY(X))/np.sqrt(1+(4.4*X)**2)-.0042,9),np.hypot(X-.178,Y-FROGY(.178))-.0062)
 if BIRD: smile=np.full_like(X,9)
@@ -546,7 +547,7 @@ vs,ns,us,is_=lowmesh(ls); o1,w1=weights(vb); o2=np.zeros((len(vs),4),np.uint8); 
 prims=[prim(np.concatenate([vb,vs]),np.concatenate([nb,ns]),np.concatenate([ub,us]),np.concatenate([ib,is_+len(vb)]),0,(np.concatenate([o1,o2]),np.concatenate([w1,w2])))]
 gv=[];gn=[];gi=[];gc=[];go=[];k=0
 for fn,col,bone in gloss():
-    lo,hi=((-.35,.25,-.05),(.46,1.28,.44)); 
+    lo,hi=((-.35,.25,-.05),(.46,1.28,.54)); 
     # find the piece coarsely, then mesh it finely
     ax=[np.arange(a,q,.008,dtype=f32) for a,q in zip(lo,hi)]; Pc=np.stack(np.meshgrid(*ax,indexing='ij'),-1); near=Pc[fn(Pc)<.012]
     lo=near.min(0)-.012; hi=near.max(0)+.012; st_=max(.0014,float((hi-lo).max())/270); v,f=mesh(fn,lo,hi,st_); h=obj('g',v,f); l=low(h,min(1100 if fn.__name__=='specs' else 700 if fn.__name__=='horn' else 420,len(f)),'gl'); m=l.data; m.calc_loop_triangles(); v=toG(np.array([q.co for q in m.vertices],f32)); n=toG(np.array([q.normal for q in m.vertices],f32)); f=np.array([t.vertices for t in m.loop_triangles])
@@ -554,9 +555,15 @@ for fn,col,bone in gloss():
 w=np.zeros((k,4),f32);w[:,0]=1; prims.append(prim(np.concatenate(gv),np.concatenate(gn),None,np.concatenate(gi),2,(np.concatenate(go),w),np.concatenate(gc)))
 out['meshes'].append({'name':'Body','primitives':prims}); out['nodes'].append({'name':'Body','mesh':0,'skin':0}); out['scenes'][0]['nodes'].append(len(out['nodes'])-1)
 PIV=V(0,.648,.200 if FLAT else .300); gy,ga,gb,gk=GR
-def grin(P): return np.maximum(SURF(P)-.0045,np.maximum((np.hypot(P[...,0]/ga,(P[...,1]-gy)/gb)-1)*min(ga,gb),np.maximum(P[...,1]-gy-gk*P[...,0]**2,(.12 if FLAT else .20)-P[...,2])))
+JAW=dict(owl=((0,.672,.225),(0,.622,.284),.030,.006,(1,.60,1),(0,.686,.225),(0,.650,.276),.026,.008),penguin=((0,.650,.205),(0,.612,.296),.048,.010,(1.2,.50,1),(0,.672,.205),(0,.646,.284),.042,.012),chicken=((0,.660,.205),(0,.614,.308),.043,.007,(1,.60,1),(0,.682,.205),(0,.648,.296),.038,.009)).get(ID)
+def jaw(P): return cone(P,*JAW[:5])
+def gape(P): return cone(P,*JAW[5:9])
+if BIRD: PIV=V(0,.680,.200)
+def grin(P): return np.minimum(jaw(P),gape(P)) if BIRD else smile_open(P)
+def smile_open(P): return np.maximum(SURF(P)-.0045,np.maximum((np.hypot(P[...,0]/ga,(P[...,1]-gy)/gb)-1)*min(ga,gb),np.maximum(P[...,1]-gy-gk*P[...,0]**2,(.12 if FLAT else .20)-P[...,2])))
 v,f=mesh(grin,(-.13,.53,.10),(.13,.75,.36),.0018); h=obj('grin',v,f); l=low(h,700,'gl'); m=l.data; m.calc_loop_triangles(); v=toG(np.array([q.co for q in m.vertices],f32)); n=toG(np.array([q.normal for q in m.vertices],f32)); f=np.array([t.vertices for t in m.loop_triangles])
 pink=np.clip((1-np.hypot(v[:,0]/(ga*.67),(v[:,1]-gy+.87*gb)/(.42*gb)))/.12+.5,0,1)[:,None]; col=hexc(0x5A1624)**2.2*(1-pink)+hexc(0xF4697C)**2.2*pink
+if BIRD: k_=(jaw(v)<gape(v))[:,None]; col=np.where(k_,V(.95,.50,.07)**2.2,np.where(v[:,1:2]<.652,hexc(0xF4697C)**2.2,hexc(0x7A1E2C)**2.2))
 out['meshes'].append({'name':'MouthOpen','primitives':[prim(v-PIV,n,None,f,2,None,col)]}); out['nodes'].append({'name':'MouthOpen','mesh':len(out['meshes'])-1,'translation':(PIV+V(0,LEG,0)-world[name['Head']][:3,3]).tolist(),'scale':[.001,.001,.001]}); mo=len(out['nodes'])-1; out['nodes'][name['Head']].setdefault('children',[]).append(mo)
 for an in out['animations']:
     if an['name']=='Celebrate':
