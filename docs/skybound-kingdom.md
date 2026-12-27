@@ -1,5 +1,7 @@
 # Skybound Kingdom
 
+[Compare Astral](skybound-astral.webp) and [compare Forge](skybound-forge.webp). The original is above the update. Open `/vault/kingdom.html#astral` or `#forge` to see moving highlights, lava and embers. During a match the effects respond to living players entering each island. Particle batches switch off at the lowest detail tier and with reduced motion.
+
 [Compare the Frost gate](skybound-ice.webp) before and after the crystal and icicle pass. The camera is fixed. The upper view shows the original spires. The lower view shows the new facets and hanging ice.
 
 [Watch a fox brush past the flowers](skybound-breeze.webp) or choose **Flowers** and press **Run past flowers** in the viewer. [See the snowy firs, palm garden and vault steps](skybound-gardens.webp). Wind and player contact share a world-space field across the islands. The motion is cosmetic and switches off with reduced motion or gentle mode.

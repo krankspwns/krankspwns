@@ -1,3 +1,4 @@
+import {islandEffects} from './island-effects.js';
 import * as T from '/vendor/three-0.170.0.module.min.js';
 import {loadGLB} from '/avatars3d/glb-loader.js';
 
@@ -39,7 +40,9 @@ export function installLandmarks(world,groups,base,proxies,renderer,limited,comp
             +vec3(.38,.94,1.)*(.31*edge+glint*(.12+.52*edge));
         `);
     };
+    const effects=islandEffects(limited);
     const surfaces={
+      Amethyst:effects.Amethyst,Magma:effects.Magma,
       Glacier:frost,
       'Vault gardens':green('vaultIvy','.9'),
       'Palm fans':green('palm','mix(.84,3.1,smoothstep(8.,12.,wp.y))'),
@@ -53,8 +56,8 @@ export function installLandmarks(world,groups,base,proxies,renderer,limited,comp
     });
     const names=[
       ['Treasury','Sun dial','Bank diamond','Regalia','Escapement','Balconies','Vault gardens'],['Emerald arch','Palm fans','Pond flowers'],
-      ['Orrery','Astral core','Orbit 0','Orbit 1','Orbit 2'],
-      ['Frozen gate','Fir boughs','Glacier'],['Foundry','Sunbreaker']
+      ['Orrery','Amethyst','Astral core','Orbit 0','Orbit 1','Orbit 2'],
+      ['Frozen gate','Fir boughs','Glacier'],['Foundry','Magma','Sunbreaker']
     ];
     const models=names.map((parts,i)=>{
       const group=new T.Group();
@@ -62,6 +65,9 @@ export function installLandmarks(world,groups,base,proxies,renderer,limited,comp
         const part=scene.getObjectByName(name);
         if(!part)throw new Error('Missing landmark '+name);
         if(surfaces[name])part.traverse(m=>{if(m.isMesh)m.material=surfaces[name]});
+        if(name==='Foundry'||name==='Astral core')part.traverse(m=>{
+          if(m.isMesh&&m.material===shell)m.material=name==='Foundry'?effects.basalt:effects.globe;
+        });
         group.add(part);
       }
       if(i){
@@ -71,6 +77,7 @@ export function installLandmarks(world,groups,base,proxies,renderer,limited,comp
       }else group.position.set(0,2.15,-34.5);
       return group;
     });
+    effects.install(models);
     const gem=models[0].getObjectByName('Bank diamond'),height=gem.position.y;
     const vault=models[0],dial=vault.getObjectByName('Sun dial');
     const teeth=vault.getObjectByName('Escapement'),crest=vault.getObjectByName('Regalia');
@@ -99,7 +106,8 @@ export function installLandmarks(world,groups,base,proxies,renderer,limited,comp
     const rings=[0,1,2].map(i=>models[2].getObjectByName('Orbit '+i));
     const hammer=models[4].getObjectByName('Sunbreaker'),rest=hammer.rotation.z;
     const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
-    tick=(time,age,gentle)=>{
+    tick=(time,age,gentle,dt,people,dealt,tier)=>{
+      effects.update(time,dt,still||gentle,people,dealt,tier);
       shimmer.value=still||gentle?0:time;
       const t=still?1:time;
       const u=still?1:Math.min(1,Math.max(0,age/1.6));
@@ -134,5 +142,5 @@ export function installLandmarks(world,groups,base,proxies,renderer,limited,comp
     }
     return true;
   }).catch(error=>{console.warn('Using basic Vault Rush scenery',error);return false});
-  return {ready,update:(t,age,gentle)=>tick(t,age,gentle),show:enabled=>show(enabled)};
+  return {ready,update:(...args)=>tick(...args),show:enabled=>show(enabled)};
 }

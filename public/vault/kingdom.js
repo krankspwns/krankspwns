@@ -242,8 +242,9 @@ export function landmark(b,k,kind,base,fallback){
         }
       }
     }else if(kind===1){
-      const wing=tools(b,k,base.x+vaultMap.levels.offset-(x+3)*Math.SQRT1_2,
-        base.z+vaultMap.levels.offset+(x-3)*Math.SQRT1_2,-3*pi/4-s*.38);
+      const frame=[k,base.x+vaultMap.levels.offset-(x+3)*Math.SQRT1_2,
+        base.z+vaultMap.levels.offset+(x-3)*Math.SQRT1_2,-3*pi/4-s*.38];
+      const wing=tools(fallback,...frame);
       wing.arch(1.53,3.48,.48,0,cream);
       wing.box(gold,0,3.59,.38,2.13,3.84,.12);
       wing.box(0x59218d,0,3.59,.46,1.94,3.65,.1);
@@ -254,9 +255,9 @@ export function landmark(b,k,kind,base,fallback){
     }else if(kind===3){
       for(let j=0;j<6;j++){
         const h=1.8+2.9*(.5+.5*cos(j*4)),px=x+s*sin(j*2),pz=.6+j*1.31;
-        add(k.drum(.98,1.14,h,6),0x402438,px,h/2,pz);
-        add(k.drum(1,1,.13,6),0xff6508,px,h-.48,pz,1,1,1,0,0,0,'light');
-        add(k.drum(.78,.93,.2,6),0x713438,px,h,pz);
+        basic.add(k.drum(.98,1.14,h,6),0x402438,px,h/2,pz);
+        basic.add(k.drum(1,1,.13,6),0xff6508,px,h-.48,pz,1,1,1,0,0,0,'light');
+        basic.add(k.drum(.78,.93,.2,6),0x713438,px,h,pz);
       }
     }else{
       add(orb,0x006d72,x,.05,3,3.14,.52,3.48);
@@ -286,7 +287,7 @@ export function landmark(b,k,kind,base,fallback){
       box(cream,x,1,z,.82,2,.82);
       add(orb,gold,x,2.12,z,.47,.49,.47);
     }
-    if(kind===1||kind===2)add(jewel,kind===2?0x68dbff:0xa84bff,x,1.02,z,.52,1.45,.52,i*.38);
+    if(kind===1||kind===2)(kind===1?basic.add:add)(jewel,kind===2?0x68dbff:0xa84bff,x,1.02,z,.52,1.45,.52,i*.38);
   }
 }
 

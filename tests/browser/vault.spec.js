@@ -1007,3 +1007,25 @@ test('plant motion follows nearby runners, rebounds and respects gentle mode',as
   });
   expect(result).toEqual({rest:128,bent:true,rebound:true,settled:128,reset:128,motion:0});
 });
+
+test('island effects follow shuffled gardens and respect motion and detail settings',async({page})=>{
+  await page.goto('/vault/map.js');
+  await page.addScriptTag({url:'/vault/map.js'});
+  const result=await page.evaluate(async()=>{
+    const T=await import('/vendor/three-0.170.0.module.min.js');
+    const {islandEffects}=await import('/vault/island-effects.js');
+    const kit=islandEffects(false),models=Array.from({length:5},()=>new T.Group());
+    kit.install(models);
+    const motes=models.slice(1).map(m=>m.children[0]);
+    const people=[{...vaultMap.gardens[0],hp:100},{...vaultMap.gardens[1],hp:0}];
+    const intensity=()=>motes.map(m=>m.material.uniforms.arrival.value>.5);
+    kit.update(1,1,false,people,[2,0,1,3],2);
+    const first=intensity();
+    kit.update(2,1,false,people,[2,3,1,0],0);
+    const second=intensity(),low=motes.every(m=>!m.visible);
+    kit.update(3,1,true,people,[2,3,1,0],2);
+    const quiet=motes.every(m=>!m.visible)&&kit.Magma.uniforms.time.value===0&&kit.Amethyst.uniforms.time.value===0;
+    return {first,second,low,quiet};
+  });
+  expect(result).toEqual({first:[false,true,false,false],second:[false,false,false,true],low:true,quiet:true});
+});

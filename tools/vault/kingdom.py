@@ -174,15 +174,34 @@ for s in (-1,1):
    box((x,y,z),(w,1.1,d),m,.068,(0,0,-s*(pi/2+a)))
 section('Foundry')
 # Layers of basalt, glowing vents and a suspended royal hammer.
-for i in range(-4,5):
- h=2.9+1.9*cos(i*2)
- lathe((i*1.65,1.65,0),[(-1,1.67),(h*.75,1.33),(h,1.12)],slate if i%2 else dark,6)
- cyl((i*1.65,1.65,h*.66),1.39,.23,lava,n=6,bv=0)
+basalt=[mat('Cinder',c) for c in ['291B37','4B2541','803641','421E36']]
+def vent(x,y,z,r,h,k):
+ lathe((x,y,z),[(-.8,r*1.15),(.5*h,r),(.69*h,.94*r),(.9*h,r*.97),(h,r*.79)],basalt[k%4],7)
+ cyl((x,y,z+.68*h),r*.98,.13,lava,n=7,bv=0)
+ cyl((x,y,z+h),r*.63,.07,fire,n=7,bv=0)
+for s in (-1,1):
+ for i in range(8):
+  vent(s*(2+i*.91),2+cos(i*4),0,1.31,2.9+3*sin(i*.74)**2,i)
+ for i in range(11):
+  vent(s*(5.85+i%3*.99),-1-i*.57,-1.6,1.05,1.75+2.3*cos(i*1.43)**2,i+1)
 box((0,-.6,.84),(6.7,4,2.13),dark,.19)
 box((0,-2.64,1),(4.9,.22,1.47),lava,.14)
 for i in range(-3,4):box((i*.65,-2.79,1),(.21,.24,1.83),black,.038)
 box((0,-.55,1.96),(7.45,4.3,.38),brass,.13)
 box((0,-.55,2.16),(7.02,4,.18),fire,.052)
+section('Magma')
+# Curved ribbons pour through the gaps, then spill down the basalt wall.
+def pour(path):
+ pts=[];faces=[]
+ for x,y,z,w in path:
+  n=len(pts)
+  for v in (-1,-.8,0,.8,1):pts.append((x+v*w,y+.09*v*v,z-.12*v*v))
+  if n:
+   for q in range(n-5,n-1):faces.append((q,q+1,q+6,q+5))
+ mesh('Lava river',pts,faces,Z,lava)
+for s in (-1,1):
+ pour([(s*x,y,z,w) for x,y,z,w in [(4,2,6,.62),(4.21,.52,5.79,.81),(4.34,.12,5.43,.78),(4.46,-.46,2,.71),(4.7,-.68,.62,.8),(4.61,-1.7,.38,1.23),(4.79,-3,.23,1.01),(5.18,-4.4,.12,.87),(5.44,-5.43,-.04,1.1),(5.77,-6,-1.27,1.2),(6.11,-7,-1.44,.65),(6.08,-8,-1.46,.04)]])
+ pour([(s*x,y,z,w) for x,y,z,w in [(1.8,-2.73,2.26,.61),(2.14,-3.1,2.07,.53),(2.26,-3.35,.34,.49),(2.81,-3.66,.16,.82),(4.7,-4.21,.15,1.04)]])
 section('Sunbreaker',(0,-1,2.24))
 origin.rotation_euler.y=.3
 lathe(Z,[(0,.84),(.46,.87),(.78,.57),(6.04,.57),(6.34,.92),(6.93,.86)],brass,12)
@@ -202,6 +221,30 @@ for z,r in [(.37,4.5),(.85,3.93),(1.57,3.79),(2,2.96),(3.24,1.25)]:
 for j in range(12):
  a=j*pi/6
  box((3.72*cos(a),3.72*sin(a),1.14),(.57,.48,1.29),gold,.09,(0,0,a))
+section('Amethyst')
+amethyst=[mat('Amethyst',c) for c in ['240C62','5525B0','8132E7','9C4AFF','EA84FF','FEBFFF','FFF4FF']]
+def prism(x,y,z,r,h,lean):
+ pts=[];faces=[];tones=[]
+ for j,(w,t) in enumerate([(.54,-.06),(1,.28),(.79,.74),(.08,1)]):
+  for i in range(6):
+   a=i*pi/3+.18*j
+   pts.append((r*w*cos(a),r*w*sin(a),h*(t+.048*sin(i*4+j))))
+   if j:
+    u=(j-1)*6+i;v=(j-1)*6+(i+1)%6
+    faces.extend([(u,v,v+6),(u,v+6,u+6)])
+    tones.extend([j-1+i%3,j+1+(i+1)%3])
+ ob=mesh('Geode',pts,faces,(x,y,z),amethyst[0],(0,lean,0))
+ for m in amethyst[1:]:ob.data.materials.append(m)
+ for f,t in zip(ob.data.polygons,tones):f.use_smooth=False;f.material_index=t
+for s in (-1,1):
+ for x,y,z,h in [(5.8,1,0,7.6),(6.8,-3.7,-1.48,5.22),(4.4,-1.8,-.18,3.6)]:
+  for i in range(-2,3):
+   prism(s*(x+i*.52),y-.54*abs(i),z,h*.15,h*(1-abs(i)*.26),s*(.1+i*.31))
+for i in range(24):
+ a=i*pi/12
+ if cos(a)<-.76 or i%3==0:continue
+ for j in (-1,0,1):
+  prism(10.68*sin(a)+.29*j,10.68*cos(a)-11.16,-1,.42 if not j else .26,2.34-abs(j)+.43*sin(i*3),j*.42)
 section('Astral core',(0,0,7.35))
 ball(Z,(2.87,)*3,violet,28)
 for j in range(3):

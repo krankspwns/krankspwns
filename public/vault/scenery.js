@@ -361,7 +361,7 @@ export function scenery(scene,renderer,limited,phone,compare=false){
       const a=k*Math.PI/10,dx=Math.sin(a),dz=Math.cos(a);
       if(blocked(dx,dz)||Math.abs(a-Math.PI/4)<.5)continue;
       const xx=x+dx*8.85,zz=z+dz*8.85;
-      if(kind!==2&&(k%4===1||k%4===0))tree(site,list,xx,zz,3.8+.84*(k%3),kind*20+k);
+      if(kind!==2&&(k%4===0||kind===0&&k%4===1))tree(site,list,xx,zz,3.8+.84*(k%3),kind*20+k);
       else if(k%4===3)kind===2||k%8===7?crystal(b,xx,zz,kind===2?1.5:.8,pal.glow,k):b.add('rock',boulders[k%3],0xf0dfd0,xx,.22,zz,.8,.72,.72,k);
       else if(k%4===2)b.add('rock',boulders[(k+1)%3],0xe5d4c7,xx+dx*.2,.02,zz+dz*.2,.45,.3,.42,k);
     }
@@ -373,7 +373,7 @@ export function scenery(scene,renderer,limited,phone,compare=false){
     landmark(b,kit,kind,base,fallback);fallback.done();
     const basic=proxy(g,summit);
     basicLandmark(basic,kit,kind,base);basic.done();
-    if(kind===0||kind===1)for(const side of [-1,1])tree(site,list,x+8+side*3,z+8-side*3,5,kind*70+side+5);
+    if(kind===0)for(const side of [-1,1])tree(site,list,x+8+side*3,z+8-side*3,5,kind*70+side+5);
     if(list.length)canopies(site.basic,list,pal.leaf);
     site.batch.done();
     if(kind===1)for(const a of [Math.PI/4-1.5,Math.PI/4+1.5]){
@@ -530,7 +530,12 @@ export function scenery(scene,renderer,limited,phone,compare=false){
     const stream=water.clone();
     stream.uniforms.uTime=uniforms.time;
     stream.uniforms.low.value.setHex([0x00bebb,0x9c44fa,0x40c5ff,0xff3200][i]);
-    if(i===3)stream.uniforms.high.value.setHex(0xffdc39);
+    if(i===3){
+      stream.uniforms.high.value.setHex(0xffdc39);
+      stream.fragmentShader=water.fragmentShader.replace('mix(low,high,s*s)',
+        'mix(vec3(.38,.004,.0),mix(low,high,smoothstep(.44,.84,s)),smoothstep(.12,.43,s))')
+        .replace('(.71+.45*s)','1.');
+    }
     if(i===0||i===2){
       const height=i===0?1.96:3.86;
       cascade(terraces[i],0,-Math.PI*.75,4.5,height,stream,base.x+7.8,base.z+7.8,height+summit);
@@ -634,7 +639,9 @@ export function scenery(scene,renderer,limited,phone,compare=false){
   light(0);reflect();
   // 2: full shading and moving shadows. 1: simple shading with shadows that
   // refresh as you travel. 0: simple shading, no shadow map.
+  let detail=limited?0:2;
   function setTier(tier){
+    detail=tier;
     for(const {mesh,rich,plain} of swaps)mesh.material=tier===2?rich:plain;
     sun.castShadow=!limited&&tier>0;
     ambient.intensity=tier===2?.55:1.5;scene.environmentIntensity=tier===2?.62:.4;
@@ -651,7 +658,6 @@ export function scenery(scene,renderer,limited,phone,compare=false){
     // left is the time to go; tricks deals the garden looks.
     update({t,dt,eye,aim,focus,left,tricks,run,bankAge=Infinity,people=[],now=0,gentle=false,previewUntil=0}){
       plants.update(t,dt,people,gentle);
-      landmarks.update(t,bankAge,gentle);
       terrain.update(eye);
       updateBoost(t,people,now,gentle,previewUntil);
       uniforms.time.value=t;uniforms.eye.value.copy(eye);uniforms.sight.value.copy(aim).sub(eye);
@@ -664,6 +670,7 @@ export function scenery(scene,renderer,limited,phone,compare=false){
         const kind=tricks?.[i]??kinds[i];
         if(dealt[kind]!==i){dealt[kind]=i;groups[kind].rotation.y=-i*Math.PI/2}
       }
+      landmarks.update(t,bankAge,gentle,dt,people,dealt,detail);
       tiles.forEach((m,k)=>{
         const s=run?vaultMap.tile(k,left):0;
         m.position.y=-.045-(s===2?.05:0);
