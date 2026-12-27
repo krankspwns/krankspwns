@@ -66,7 +66,10 @@ test('twelve phones board, meet their cabins, take sequential night turns, speak
     await nightTurn(pages[ii],'inspector');await choose(pages[ii],'Choose','Player '+bad[2].i);
     await nightTurn(witness,'witness');await witness.getByRole('button',{name:'Watch',exact:true}).click();
     await expect(host.locator('.lounge-scene')).toBeVisible({timeout:50000});await host.setViewportSize({width:1240,height:960});await expect(host.locator('#lt-app')).toHaveAttribute('data-phase','morning',{timeout:10000});await expect(host.locator('.morning-reveal .revealed-out')).toHaveCount(2);await expect(host.locator('.morning-reveal .think-card')).toContainText('Take a moment to think.');
-    if(await witness.getByRole('button',{name:'Show Role',exact:true}).isVisible())await witness.getByRole('button',{name:'Show Role',exact:true}).click();await witness.getByRole('button',{name:'Reports (1)',exact:true}).click();await expect(witness.getByRole('dialog')).toContainText('The Saboteurs tried to attack Player '+bad[0].i);await witness.getByRole('dialog').getByRole('button',{name:'Close',exact:true}).click();
+    // Each phone hides its role again when it reaches a new phase, which can be just after the host does.
+    await expect(witness.locator('#lt-app')).toHaveAttribute('data-phase','morning',{timeout:10000});
+    await expect(async()=>{const show=witness.getByRole('button',{name:'Show Role',exact:true});if(await show.isVisible())await show.click({timeout:1000});await witness.getByRole('button',{name:'Reports (1)',exact:true}).click({timeout:2000});}).toPass({timeout:20000});
+    await expect(witness.getByRole('dialog')).toContainText('The Saboteurs tried to attack Player '+bad[0].i);await witness.getByRole('dialog').getByRole('button',{name:'Close',exact:true}).click();
     await expect(host.locator('#lt-app')).toHaveAttribute('data-phase','discussion',{timeout:40000});
     const discussion=await read(host),order=discussion.speakingOrder;expect(order.length).toBe(10);expect(order).toEqual(discussion.players.filter(p=>p.alive).map(p=>p.id));
     await host.screenshot({path:info.outputPath('journey-lounge-desktop.png'),fullPage:true});
