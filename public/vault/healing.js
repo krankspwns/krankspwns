@@ -110,9 +110,9 @@ export function healingAreas(scene,limited){
   curtain.setAttribute('color',new T.Float32BufferAttribute(fade,4));
   const rays=batch('Jade light',curtain,new T.MeshBasicMaterial({
     vertexColors:true,transparent:true,depthWrite:false,toneMapped:false,side:T.DoubleSide,forceSinglePass:true
-  }),12);
+  }),16);
   const crosses=batch('Restoration',cut(cross,.06,.03),shine,72);
-  const glints=batch('Spring motes',new T.OctahedronGeometry(1),shine,288);
+  const glints=batch('Spring motes',new T.OctahedronGeometry(1),shine,384);
   // A rim-lit shell with a travelling band. From inside it stays transparent
   // so the healing player can still aim at attackers.
   const shell=new T.ShaderMaterial({
@@ -236,19 +236,47 @@ export function healingAreas(scene,limited){
         }
         continue;
       }
+      // Keep the reveal phase on the shared clock. A held input may claim
+      // the spring the very tick it reopens, without waiting for the effect.
+      const age=pad?.until&&!still?now-pad.until:Infinity;
+      const ready=age<1400;
+      const flare=ready?Math.sin(Math.PI*smooth(0,1050,age)):0;
       const goal=healing?1:occupied?.42:0;
       s.open=still?goal:s.open+(goal-s.open)*(1-Math.exp(-dt*.012));
       const {x,z}=p,k=s.open;
       s.phase=(s.phase+dt*(.46+.62*k)*.001)%1;
-      place(wells,x,0,z,1,1,1,tint.setRGB(1,1+k*.71,1+k*.42));
+      place(wells,x,0,z,1,1,1,tint.setRGB(1+flare,1+k*.71+flare,1+k*.42+flare));
       for(let j=0;j<12;j++){
         const a=j*tau/12;
-        const lift=k*(1+.13*Math.cos(t*5+j*Math.PI/3));
+        const ripple=ready?Math.sin(Math.PI*smooth(0,620,age-j*32)):0;
+        const lift=Math.max(k*(1+.13*Math.cos(t*5+j*Math.PI/3)),ripple);
         place(buds,x+1.61*Math.sin(a),.142+.19*lift,z+1.61*Math.cos(a),1,1,1,
           tint.setRGB(1+lift*.62,1+lift*.42,1+lift),a,-.22-lift*.96);
       }
-      if(!occupied&&distance(p,camera.position)>3.6){
-        place(signs,x,1.91+.11*Math.sin(t*2.6+i),z,.84,.84,.84,null,camera.quaternion);
+      const far=distance(p,camera.position)>3.6;
+      if(ready){
+        for(let j=0;j<2;j++){
+          const u=smooth(0,850,age-145*j);
+          if(u<=0||u>=1)continue;
+          const r=.22+u*(j?1.78:2.42);
+          place(waves,x,.21+.09*Math.sin(Math.PI*u),z,r,2*(1-u),r,j?jade:honey);
+        }
+        if(far&&!occupied&&flare>.01)place(rays,x,.17,z,1.28,2.36*flare,1.28);
+        const count=limited?12:24;
+        for(let j=0;j<count;j++){
+          const u=(age-(j%6)*60)/1060;
+          if(u<=0||u>=1)continue;
+          const a=tau*j/count+u*1.8,r=.55+u*1.4+.26*Math.sin(j*3.7);
+          const h=4*u*(1-u)*(!far?.49:1.24+.79*Math.sin(j*2.4));
+          const w=.084*Math.sin(Math.PI*u);
+          place(glints,x+r*Math.cos(a),.24+h,z+r*Math.sin(a),w,w*2.3,w,j%2?honey:jade);
+        }
+      }
+      if(!occupied&&far){
+        const rise=ready?smooth(0,525,age):1;
+        const bounce=ready?.27*Math.sin(Math.PI*smooth(260,880,age)):0;
+        const size=.84*rise+bounce*.5;
+        place(signs,x,.27+(1.64+.11*Math.sin(t*2.6+i))*rise+bounce,z,size,size,size,null,camera.quaternion);
       }
       const flash=smooth(0,445,now-s.entered);
       if(!still&&flash<1){

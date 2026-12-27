@@ -857,6 +857,8 @@ test('healing areas distinguish entry from recovery and stop at full health',asy
         bubbles:mesh('Spring barriers').count,
         height:mesh('Spring barriers').instanceMatrix.array[13],
         scale:[0,5,10].map(i=>mesh('Spring barriers').instanceMatrix.array[i]),
+        waves:mesh('Healing waves').count,
+        markerHeight:mesh('Winged markers').instanceMatrix.array[13],
         markers:mesh('Winged markers').count,
         lift:mesh('Emerald petals').instanceMatrix.array[13],
         crosses:mesh('Restoration').count,
@@ -880,8 +882,16 @@ test('healing areas distinguish entry from recovery and stop at full health',asy
     const shut=frame([]);
     now=pad.until-100;
     const reopened=frame([]);
+    const rise=frame([]);
+    const crest=frame([]);
+    const quietReady=frame([],true);
+    pad.owner=q.id;q.healing=now;
+    const claimed=frame([q]);
+    pad.owner=null;q.healing=0;
+    now=pad.until+1600;
+    const settled=frame([]);
     update(null);
-    return {idle,entry,both,quiet,hit,full,cooldown,folding,reduced,shut,reopened,hidden:!scene.children[0].visible};
+    return {idle,entry,both,quiet,hit,full,cooldown,folding,reduced,shut,reopened,rise,crest,quietReady,claimed,settled,hidden:!scene.children[0].visible};
   });
   expect(result.entry.markers).toBe(result.idle.markers-1);
   expect(result.entry.lift).toBeGreaterThan(result.idle.lift);
@@ -903,6 +913,13 @@ test('healing areas distinguish entry from recovery and stop at full health',asy
   expect(result.shut.bubbles).toBe(0);
   expect(result.cooldown.markers).toBe(result.idle.markers-1);
   expect(result.reopened.markers).toBe(result.idle.markers);
+  expect(result.crest.markerHeight).toBeGreaterThan(result.rise.markerHeight);
+  expect(result.crest.waves).toBeGreaterThan(result.idle.waves);
+  expect(result.crest.sparks).toBeGreaterThan(result.idle.sparks);
+  expect(result.crest.lift).toBeGreaterThan(result.idle.lift);
+  expect(result.quietReady).toMatchObject({waves:result.idle.waves,rays:0,sparks:0});
+  expect(result.claimed).toMatchObject({bubbles:1,markers:result.idle.markers-1});
+  expect(result.settled).toMatchObject({waves:result.idle.waves,rays:0,sparks:result.idle.sparks});
   expect(result.both.rays).toBe(1); // No curtain around the first-person camera.
   expect(result.hit.crosses).toBeGreaterThan(0);
   expect(result.both.crosses).toBe(2*result.hit.crosses);

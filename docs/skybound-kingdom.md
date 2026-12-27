@@ -1,5 +1,9 @@
 # Skybound Kingdom
 
+[Watch the spring reopen](skybound-recharge.webp) or choose **Recharge** in the viewer and press **Replay recharge**. This shot starts in the last second of the cooldown. The spring is usable the moment the timer expires, even while the crest rises.
+
+[Compare the roadside flowers](skybound-flowers.webp) from the same camera, with the original above the new bed. Choose **Flowers** to orbit the Blender model.
+
 [Watch the healing spring](skybound-healing.webp) or open `/vault/kingdom.html#healing` and press **Test bubble**. The panda starts beside the fox, gets pushed away as the bubble grows and then tries to run back inside. The viewer scripts their movement and uses the match simulation for contact and healing. In matches, each spring holds one recovering player. Its spherical shell pushes other runners out. Leaving early or entering combat releases the spring immediately. Only a full heal starts the recharge. The barrier releases immediately as its shell folds back into the spring over 1.15 seconds. Deployed medkits remain shared.
 
 [Watch the mushroom launch](skybound-launch.webp) or open `/vault/kingdom.html#mushroom` and press **Launch fox**. The viewer uses a scripted runner. In matches the server sends the bounce timestamp and pad index, so the cap can settle after the runner has moved away.

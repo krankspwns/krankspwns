@@ -79,7 +79,9 @@ export function landscape({renderer,limited,compare,baker,swaps,sway,dissolve}){
     const leaf=new T.MeshLambertMaterial({map:leafStrokes(),vertexColors:true});
     if(!matchMedia('(prefers-reduced-motion:reduce)').matches)sway(leaf,'.025*max(0.,position.y-2.)','bough');
     dissolve(leaf);
-    const materials={Compass:tile,Paving:tile,'Prize steps':tile,Lookout:tile,Causeway:tile,'Grand stair':tile,Boughs:timber,'Crown foliage':leaf};
+    // Leaf and petal ribbons are thin enough to see both sides at player height.
+    const garden=new T.MeshStandardMaterial({vertexColors:true,roughness:.72,side:T.DoubleSide});
+    const materials={Parterre:garden,Compass:tile,Paving:tile,'Prize steps':tile,Lookout:tile,Causeway:tile,'Grand stair':tile,Boughs:timber,'Crown foliage':leaf};
     const crowns=new Map();
     function tint(geo,palette){
       if(crowns.has(palette))return crowns.get(palette);

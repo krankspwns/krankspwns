@@ -410,14 +410,23 @@ export function scenery(scene,renderer,limited,phone,compare=false){
   const jumpPads=mushrooms(world,limited);
   // Short grass, brightest at the tips, moving with the wind.
   const blade=[],shade=[];
-  for(let k=0;k<(limited?4:7);k++){
-    const a=k*2.4,x=Math.sin(a)*.083*(k%3),z=Math.cos(a)*.083*(k%3),w=.048,h=.52+.48*((k*7)%5)/4;
-    const s=Math.cos(a)*w,c=Math.sin(a)*w;
-    const u=x+.094*Math.sin(a),v=z-.094*Math.cos(a);
-    const left=[u-s,h*.68,v-c],right=[u+s,h*.68,v+c];
-    blade.push(x-s,0,z-c,x+s,0,z+c,...left,...left,x+s,0,z+c,...right,
-      ...left,...right,x+.26*Math.sin(a),h,z-.26*Math.cos(a));
-    shade.push(0,0,.64,.64,0,.64,.64,.64,1);
+  // Fine curved blades fan out from a single root. Keep the shaded
+  // side narrow so the tufts read as grass rather than solid spikes.
+  for(let k=0;k<(limited?4:6);k++){
+    const a=k*2.4,s=Math.sin(a),c=Math.cos(a),w=.019+.006*(k%3);
+    const length=.12+.039*k,h=.68+.32*Math.cos(k*1.31);
+    const edge=(u,side)=>{
+      const r=.028*(k%3)+length*u*u,b=side*w*(1-u*u);
+      return [s*r+c*b,h*u*(1.46-.61*u),c*r-s*b];
+    };
+    for(const [lo,hi] of [[0,.42],[.42,.75],[.75,1]]){
+      blade.push(...edge(lo,-1),...edge(lo,1),...edge(hi,-1));
+      shade.push(lo,lo,hi);
+      if(hi<1){
+        blade.push(...edge(hi,-1),...edge(lo,1),...edge(hi,1));
+        shade.push(hi,lo,hi);
+      }
+    }
   }
   const tuft=new T.BufferGeometry();
   tuft.setAttribute('position',new T.Float32BufferAttribute(blade,3));tuft.setAttribute('tip',new T.Float32BufferAttribute(shade,1));
@@ -464,12 +473,15 @@ export function scenery(scene,renderer,limited,phone,compare=false){
   }
   {
     const rand=random(99),spots=[];
-    for(let i=0;i<density*1.5;i++){
+    for(let i=0;i<density*.31;i++){
       const k=i%4,a=rand()*Math.PI*2,r=Math.sqrt(rand())*4.75,x=Math.sin(a)*r,z=Math.cos(a)*r;
-      const p=point(k,20+x,(i%8<4?1:-1)*(8+z));
-      if(8+z<3.2||12+x-z<5||vaultMap.floor(p))continue;
-      if(routes.some(r=>r.lane.some(q=>vaultMap.distance(q,p)<1.95)))continue;
-      spots.push(p);
+      for(let j=0;j<4;j++){
+        const along=20+x+.14*j*Math.cos(j*2.4+a),across=8+z+.14*j*Math.sin(j*2.4+a);
+        const p=point(k,along,(i%8<4?1:-1)*across);
+        if(across<3.25||along-across<5.25||Math.hypot(along,across)<17.2||vaultMap.floor(p))continue;
+        if(routes.some(r=>r.lane.some(q=>vaultMap.distance(q,p)<2.1)))continue;
+        spots.push(p);
+      }
     }
     lawn(world,palettes[0],spots);
   }

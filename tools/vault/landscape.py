@@ -237,12 +237,69 @@ for z,w,d,h,m in [(.085,3.6,1.02,.2,sand),(.36,3.48,.91,.46,cream),(.59,3.52,.99
 for s in [-1,1]:
  for z,w,h,m in [(.42,.51,.84,cream),(.72,.55,.08,gold),(.87,.64,.19,white)]:
   box((1.73*s,0,z),(w,1.15,h),m,.044)
+# Inset enamel and a small sunburst on both sides of each roadside bed.
+for side in [-1,1]:
+ for d,w,h,m in [(.456,2.94,.365,gold),(.475,2.87,.30,night),(.49,2.74,.252,sea)]:
+  box((0,d*side,.365),(w,.036,h),m,.014)
+ for i in [-1,0,1]:
+  box((i*.31,.52*side,.36),(.18 if i else .276,.045,.18 if i else .276),pale,.012,(0,pi/4,0))
+  if not i:box((0,.548*side,.36),(.164,.03,.164),sea,.008,(0,pi/4,0))
+ for i in [-1,1]:
+  box((i*.91,.519*side,.36),(.83,.03,.035),gold,.009)
+# Curved leaf ribbons with a central fold. Broad cupped corollas have a
+# rounder tip and a raised outer lip. Batch every strip into the bed mesh.
 garden()
-for i in range(8):
- x=-1.39+i*.392
- plant((x,.09*sin(i*3.9),.73),.83+.22*sin(i*2),i)
- for j in range(2):bloom((x+.19*j,-.22+j*.38,1.03+.08*cos(i*2.1+j)),.79+.33*sin(i+j),i%2 if j else (i//3)%3)
-finish_garden()
+canopy=[mat('Laurel',c) for c in ['075347','0A855A','39AE50','8CCC36','B3E559']]
+corolla=[mat('Primrose',c) for c in ['FC3373','FF81A6','BA58FA','FFEFCE','FF5B68']]
+def blade(p,a,length,width,rise,arch,m,tilt=0,petal=False):
+ pts,faces=foliage.setdefault(m,([],[]))
+ shape=[(0,.13),(.35,.55),(.66,1),(.84,.90),(.96,.49),(1,.06)] if petal else [(0,.08),(.32,.78),(.62,1),(.86,.58),(1,.025)]
+ for n,(u,w) in enumerate(shape):
+  row=len(pts)
+  for v in [-1,0,1]:
+   x,y=polar(a,u*length,w*v*width)
+   ridge=width*w*((.18 if v else -.1) if petal else (0 if v else .38))
+   pts.append((p[0]+x,p[1]+y,p[2]+arch*sin(pi*u)+rise*u+tilt*y+ridge))
+  if n:
+   for k in [row-3,row-2]:faces.append((k,k+3,k+4,k+1))
+def stalk(p,q,w):
+ pts,faces=foliage.setdefault(canopy[1],([],[]))
+ start=len(pts)
+ for v in (p,q):
+  for j in range(4):
+   pts.append((v[0]+w*cos(j*pi/2),v[1]+w*sin(j*pi/2),v[2]))
+ for j in range(4):
+  i=start+j;k=start+(j+1)%4
+  faces.append((i,k,k+4,i+4))
+def primrose(x,y,z,s,a,m,tilt):
+ p=(x,y,z)
+ stalk((x+.05*sin(a),y*.72,.745),p,.016)
+ for j in range(5):
+  blade(p,a+j*tau/5,s,.417*s,.28*s,-.046*s,corolla[m],tilt,True)
+ ball((x,y,z+.024),(.32*s,.32*s,.215*s),gold,10)
+ for j in range(5):
+  dx,dy=polar(a+j*tau/5,.19*s)
+  ball((x+dx,y+dy,z+.024+.165*s+dy*tilt),(.066*s,)*3,pale,6)
+for i in range(9):
+ x=-1.31+i*.327
+ for side in [-1,1]:
+  p=(x,.19*side,.762)
+  for j in range(7):
+   a=side*(j*2.4+i*1.1)
+   h=.045+j*.038+.05*sin(i*3+j)
+   blade(p,a,.4-.026*j,.103+.02*cos(i+j),h,.12+.055*sin(j+i),canopy[(i%2+j//2)])
+  # Draping vines soften the straight edge without spilling into the lane.
+  if i in (1,4,7):
+   for j in range(3):
+    blade((x,side*.26,.79),side*(pi/2+(j-1)*.62),.38,.101,-.26+.11*abs(j-1)+.075*sin(i*1.55+j+side),.235,canopy[j+1])
+for i in range(5):
+ x=-1.15+i*.574
+ h=1.205+.062*cos(i*3.1)
+ primrose(x,.02*sin(i*4),h,.258+.021*cos(i*4),i*1.37,[0,2,4,2,0][i],.48*cos(i*2))
+ for side in [-1,1]:
+  primrose(x+.18*side,side*.30,1.157+.019*cos(i*2+side),.156,i*.94,1 if i%2 else 3,-side*.58)
+  if i%2:primrose(x-.135*side,side*.34,1.128,.12,-i,3,-side*.52)
+for m,(pts,faces) in foliage.items():mesh('Garden',pts,faces,Z,m)
 section('Ivy cascade')
 garden()
 for j in range(6):

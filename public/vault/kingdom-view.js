@@ -78,6 +78,11 @@ async function start(){
   }
   function showHealing(now){
     visitor.visible=shot===14&&!!panda;
+    if(shot===16){
+      const until=healAt?healAt+(still?0:760):now+760;
+      updateHealing({world:{springs:[{until,owner:null}]},players:[]},now,camera,still);
+      return;
+    }
     if(shot!==14)return;
     const [patient,rival]=demo.players;
     const duration=healAt?Math.max(0,now-healAt):0;
@@ -120,7 +125,9 @@ async function start(){
   const trigger=document.querySelector('#trigger');
   let previewUntil=0;
   trigger.onclick=()=>{
-    if(shot===14){
+    if(shot===16){
+      healAt=performance.now();
+    }else if(shot===14){
       resetDemo();healAt=performance.now()-(still?700:0);
       if(still)for(let i=0;i<=10;i++)setTimeout(()=>{dirty=true},2140+i*1000);
     }else if(shot===11){
@@ -134,8 +141,8 @@ async function start(){
   };
   function choose(index){
     healAt=0;updateHealing(null);
-    trigger.hidden=index!==14&&index!==10&&index!==11;
-    trigger.textContent=index===14?'Test bubble':index===11?(still?'Activate pad':'Launch fox'):'Activate boost';
+    trigger.hidden=index!==16&&index!==14&&index!==10&&index!==11;
+    trigger.textContent=index===16?'Replay recharge':index===14?'Test bubble':index===11?(still?'Activate pad':'Launch fox'):'Activate boost';
     trigger.disabled=false;
     if(index===14||index===11&&!still)loadRunner();
     if(index===14){resetDemo();loadVisitor()}
@@ -152,6 +159,8 @@ async function start(){
     else if(shot===10){target.set(16.5,.45,6.3);offset.set(-6.3,3.1,-2.2)}
     else if(shot===11){target.set(21,2.71,9);offset.set(4.19,1.45,-5.55)}
     else if(shot===12){target.set(0,-4,28);offset.set(5,6,24)}
+    else if(shot===16){target.set(spring.x,1.25,spring.z);offset.set(3.1,2.37,-3.98)}
+    else if(shot===15){const bed=vaultMap.routes[0].beds[0];target.set(bed.x,.82,bed.z);offset.set(-1.58,1.07,2.44)}
     else if(shot===14){target.set(spring.x-.66,1.48,spring.z-.50);offset.set(4,2.62,-5.22)}
     else if(shot===13){target.set(34,2.5,42.8);offset.set(-2.8,1.2,-7.5)}
     else if(shot===9){target.set(0,4,-23);offset.set(14,3.7,12)}
