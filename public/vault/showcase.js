@@ -1,6 +1,7 @@
 // A local, deterministic preview. No rooms, live tickets or server calls.
 import * as T from '/vendor/three-0.170.0.module.min.js';
 import {duelFrame,duelRig,combatFX,skills} from './duel.js';
+import {armorBreak,armorFrame} from './armor-break.js';
 import {duelSound} from './duel-audio.js';
 import {props} from './props.js';
 import {guardian} from './guardian.js';
@@ -49,6 +50,7 @@ nav.hidden=false;
 let angle=0,spin=false,drag,action='',at=0,lives=3,last=0;
 const gentle=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const rigs=models.map(duelRig),fx=combatFX(scene,models,gentle),sound=duelSound();
+const breaks=models.map(o=>armorBreak(scene,o,make,gentle));
 const audio=document.querySelector('#audio'),slow=document.querySelector('#speed');
 let speed=1,enabled=true,elapsed=0,stamp=0,phase='';
 audio.onclick=()=>{
@@ -85,11 +87,11 @@ nav.onclick=e=>{
  if(action==='break')return;
  action=next;at=stamp=performance.now();elapsed=0;phase='';
  sound.stop();
- if(skills[next]){
+ if(skills[next]||next==='break'){
    toggle(false);
    if(enabled)sound.arm();
  }
- status.textContent=action==='break'?(lives===1?'Final defeat':'Armor shattered'):e.target.textContent;
+ status.textContent=e.target.textContent;
 };
 const guards=models.map((_,i)=>{
  const x=i?3.88:-3.88;
@@ -122,23 +124,38 @@ function draw(now){
      }
    }
  }
- const shake=frame&&!gentle?frame.flash*.099:0;
+ let armor=null;
+ if(action==='break'){
+   const next=elapsed+Math.max(0,now-stamp)*speed/1000;
+   const release=lives===1?.82:.46;
+   // Preserve the instant the plates release even after a long frame.
+   elapsed=elapsed<release&&next>release+.1?release+.035:next;
+   stamp=now;
+   armor=armorFrame(lives,elapsed);
+   if(armor.over){
+     armor=null;action='';lives=lives===1?3:lives-1;sound.stop();hint();
+   }else{
+     sound.breakArmor(armor,speed);
+     if(phase!==armor.stage){phase=armor.stage;status.textContent=phase}
+   }
+ }
+ const shake=gentle?0:(armor?.impact||frame?.flash||0)*.099;
  camera.position.x=shake*Math.sin(now*.145);
  camera.position.y=6+shake*Math.cos(now*.113);
- labels.style.opacity=frame?1-frame.face:1;
- camera.zoom=frame?1-(frame.beam?.035:action==='meteor'?.26:.17)*frame.face:1;
+ const wide=armor?armor.charge*(1-T.MathUtils.smoothstep(armor.t,.9,armor.final?2.32:1.43)):0;
+ labels.style.opacity=frame?1-frame.face:1-wide;
+ camera.zoom=frame?1-(frame.beam?.035:action==='meteor'?.26:.17)*frame.face:1-.12*wide;
  camera.updateProjectionMatrix();
 
- if(action==='break'&&age>1050){lives=lives===1?3:lives-1;action='';hint()}
  if(action==='hit'&&age>500){action='';hint()}
  models.forEach((o,i)=>{
   const g=guards[i];
   g.angle=angle+(i?-.23:.23);g.at=at;g.until=at;
-  g.lives=action==='break'?lives-1:lives;
-  g.mode=action==='break'?(lives===1?'dead':'daze'):'hunt';
+  g.lives=armor?.showLives??lives;
+  g.mode='hunt';
 
-  g.hp=action==='break'?0:action==='hit'?78:200;
-  g.hit=action==='hit'||action==='break'?at:0;g.skill=action;
+  g.hp=action==='hit'||armor?.t<0?78:200;
+  g.hit=action==='hit'?at:0;g.skill=action;
   const caster=frame&&skill.caster===i;
   if(frame&&!caster&&frame.hit>=0)g.hit=now-frame.hit*1000;
   o.position.x=g.x;
@@ -150,6 +167,7 @@ function draw(now){
     o.rotation.y=g.angle+Math.atan2(Math.sin(delta),Math.cos(delta))*frame.face;
   }
   rigs[i](frame,caster,gentle);
+  breaks[i](armor);
  });
  fx(frame);
  renderer.render(scene,camera);

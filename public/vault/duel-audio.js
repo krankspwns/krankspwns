@@ -92,5 +92,35 @@ export function duelSound(){
       stage=5;
     }
   }
-  return {arm,stop,play};
+  function breakArmor({final,t},speed){
+    if(!bus)return;
+    if(!stage&&t<0){
+      const d=(final?.82:.46)/speed;
+      sweep('noise',480,5100,d,.37,d*.75);
+      sweep('triangle',final?65:175,final?720:460,d,.19,d*.82);
+      stage=1;
+    }
+    if(stage<2&&t>=0){
+      sweep('noise',5800,460,.53,.77);
+      sweep('sine',195,final?27:54,.58,.74);
+      sweep('triangle',1320,752,.39,.15);
+      stage=2;
+    }
+    if(stage===2&&t>.23){
+      sweep('noise',4200,860,.47,.26);
+      sweep('sine',804,510,.25,.12);
+      if(final)sweep('sine',155,640,.91/speed,.25,.68/speed);
+      stage=3;
+    }
+    if(stage===3&&t>1.14){
+      sweep('noise',final?2400:930,130,final?.8:.23,final?.68:.32);
+      sweep('sine',final?135:230,final?28:60,final?.89:.21,final?.8:.27);
+      stage=4;
+    }
+    if(final&&stage===4&&t>1.76){
+      sweep('sine',150,630,.6,.19,.29);
+      stage=5;
+    }
+  }
+  return {arm,stop,play,breakArmor};
 }
