@@ -35,12 +35,18 @@ export function duelSound(){
     output.connect(level);level.connect(bus);
     source.start();source.stop(now+duration);
   }
-  function play({beam,t,hit,skill},speed){
+  function play({name,beam,t,hit,skill},speed){
     if(!bus)return;
     if(!stage&&t<0){
       const d=skill.wind/speed;
       sweep('noise',180,3500,d,.25,d*.88);
-      sweep('sine',beam?145:52,beam?810:184,d,.16,d*.82);
+      if(name==='rift'){
+        sweep('triangle',257,1620,d,.12,d*.72);
+        sweep('sine',340,97,d,.19,d*.85);
+      }else if(name==='meteor'){
+        sweep('noise',4300,120,d,.46,d*.79);
+        sweep('triangle',630,57,d,.21,d*.82);
+      }else sweep('sine',beam?145:52,beam?810:184,d,.16,d*.82);
       stage=1;
     }
     if(stage<2&&t>=0){
@@ -48,6 +54,17 @@ export function duelSound(){
         sweep('sawtooth',420,76,1.16/speed,.12);
         sweep('noise',4700,610,1.17/speed,.34,.24/speed);
         sweep('triangle',188,59,1.14/speed,.28,.62/speed);
+      }else if(name==='rift'){
+        sweep('noise',6900,1240,.71,.43);
+        sweep('triangle',1860,840,.54,.16);
+        sweep('sine',84,210,.58,.3);
+      }else if(name==='meteor'){
+        sweep('noise',1500,64,1.8,.86);
+        sweep('sine',125,29,1.4,.78);
+      }else if(name==='slam'){
+        sweep('triangle',92,36,.63,.74);
+        sweep('noise',470,78,1.12,.79);
+        sweep('noise',3100,870,.59,.46,.16);
       }else{
         sweep('sine',174,31,1,.87);
         sweep('noise',3200,68,1.31,.75);

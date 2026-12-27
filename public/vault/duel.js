@@ -1,8 +1,11 @@
 // Time in seconds from release. The same clock drives the rig, light, FX and hit reaction.
 import * as T from '/vendor/three-0.170.0.module.min.js';
 export const skills = {
-  titan: {caster:0, wind:1.35, hit:.24, end:1.92, color:0xff9618, core:0xffef93},
-  beam: {caster:1, wind:1.45, hit:.12, end:2.1, color:0xb145ff, core:0x61faff}
+  slam: {title:'Slam',caster:0,wind:.95,hit:.09,end:1.82,color:0xff6820,core:0xffffb1},
+  meteor: {title:'Meteor',caster:0,wind:1.5,hit:.04,end:1.93,color:0xff381c,core:0xffdf61},
+  rift: {title:'Rift',caster:1,wind:1.25,hit:.27,end:2.05,color:0xad34ff,core:0x54ffff},
+  titan: {title:'Titan Smash',caster:0, wind:1.35, hit:.24, end:1.92, color:0xff9618, core:0xffef93},
+  beam: {title:'Void Beam',caster:1, wind:1.45, hit:.12, end:2.1, color:0xb145ff, core:0x61faff}
 };
 const smooth=(x,a,b)=>T.MathUtils.smoothstep(x,a,b);
 
@@ -17,7 +20,7 @@ export function duelFrame(name,age) {
   const recoil=smooth(hit,0,.11)*(1-smooth(hit,beam?.98:.21,skill.end-skill.hit-.18));
   const sweep=smooth(t,-.04,1.08);
   const phase=t<-.24?'Charging':t<0?'Release':hit<0?'Strike':t<(beam?1.05:.55)?'Impact':'Recovery';
-  return {skill,beam,t,hit,charge,release,hold,recoil,sweep,phase,
+  return {name,skill,beam,t,hit,charge,release,hold,recoil,sweep,phase,
     face:smooth(age,0,.38)*(1-smooth(t,skill.end-.58,skill.end)),
     flash:hit<0?0:1-smooth(hit,0,.24),
     power:charge*(1-smooth(t,beam?.94:0,beam?1.15:.29))};
@@ -28,28 +31,71 @@ export function duelFrame(name,age) {
 export function duelRig(model) {
   const joint=name=>model.getObjectByName(name);
   const head=joint('Helmet'),spine=joint('Chest').parent;
+  const iris=joint('Iris');
+  const shadow=model.children.find(o=>o.geometry?.type==='CircleGeometry');
+  function groundShadow(){
+    if(shadow&&model.scale.y>0)shadow.position.y=.035-model.position.y/model.scale.y;
+  }
   const arms=[-1,1].map(s=>({s,upper:joint('Upper arm '+s),elbow:joint('Gauntlet '+s),hand:joint('Fist '+s)}));
   const lerp=T.MathUtils.lerp;
   return (f,attacking,gentle)=>{
-    const {beam,t,charge,hold,release,recoil,sweep}=f;
+    if(iris){
+      const turn=f?.beam?smooth(f.t,-1.35,.06):0;
+      iris.rotation.z=turn*turn*Math.PI*(gentle?2:6);
+      iris.scale.setScalar(1+Math.sin(Math.PI*turn)*.21);
+    }
+    if(!f){groundShadow();return;}
+    const {name,beam,t,charge,hold,release,recoil}=f;
     if(!attacking){
       const bounce=beam||gentle||f.hit>.54?0:Math.max(0,Math.sin(f.hit*5.8))*recoil;
-      model.position.x+=(beam?-1:1)*recoil*(gentle?.24:.88);
-      model.position.y+=bounce*.78;
+      model.position.x+=(f.skill.caster?-1:1)*recoil*(gentle?.24:.88);
+      model.position.y+=bounce*(name==='slam'?1.55:.78);
+      groundShadow();
       spine.rotation.x-=recoil*.36;
       head.rotation.x-=recoil*.18;
       for(const {s,upper} of arms)upper.rotation.z+=s*recoil*.58;
       return;
     }
+    groundShadow();
     const weight=charge*hold,up=weight*(1-release),down=release*hold;
     if(beam){
-      spine.rotation.x+=-.27*up+.21*down;
-      head.rotation.x+=.19*up+(.18-.78*sweep)*down;
-      head.rotation.y+=.28*weight;
+      // The iris carries the charge. Lock the helmet against its idle sway.
+      head.rotation.set(0,0,0);
       for(const {s,upper,elbow} of arms){
         upper.rotation.z+=s*(.48*up+.86*down);
         upper.rotation.x-=.54*up;
         elbow.rotation.x-=.39*weight;
+      }
+    }else if(name==='slam'){
+      const leap=smooth(t,-.68,-.32)*(1-smooth(t,-.31,0));
+      const crouch=smooth(t,-.94,-.69)*(1-smooth(t,-.69,-.48));
+      const retreat=smooth(t,.64,1.4);
+      model.position.x+=2.85*smooth(t,-.65,-.03)*(1-retreat);
+      model.position.y+=(gentle?.68:1.94)*leap+(gentle?0:.75)*Math.sin(retreat*Math.PI);
+      groundShadow();
+      spine.position.y-=.49*(down+crouch);
+      spine.rotation.x+=.39*down+.31*crouch;
+      for(const {s,upper,elbow} of arms){
+        upper.rotation.z+=s*(1.25*leap+.21*down);
+        upper.rotation.x-=.45*leap+.31*down;
+        elbow.rotation.x-=.55*leap;
+      }
+    }else if(name==='meteor'){
+      const cast=smooth(t,-.61,-.3),reach=charge*hold;
+      spine.rotation.x+=(-.23+.64*cast)*reach;
+      head.rotation.x-=.19*reach;
+      for(const {s,upper,elbow} of arms){
+        upper.rotation.x=lerp(upper.rotation.x,-2.43+.86*cast,reach);
+        upper.rotation.z+=s*.51*reach;
+        elbow.rotation.x=lerp(elbow.rotation.x,-.39,reach);
+      }
+    }else if(name==='rift'){
+      spine.rotation.y+=.51*up+.29*down;
+      spine.rotation.x+=.37*down;
+      for(const {s,upper,elbow} of arms){
+        upper.rotation.x-=(s===1?1.78:.52)*up+1.27*down;
+        upper.rotation.z+=s*(.16*up+1.09*down);
+        elbow.rotation.x-=.42*up;
       }
     }else{
       spine.rotation.x+=-.29*up+.73*down;
@@ -125,10 +171,12 @@ export function combatFX(scene,models,gentle){
   const geometry=new T.BufferGeometry();
   geometry.setAttribute('position',new T.Float32BufferAttribute(verts,3));
   const seams=mesh(geometry);
+  const specials=specialEffects(root,mesh,flare,gentle);
   function update(f){
     root.visible=!!f;light.intensity=0;
     if(!f)return;
-    const {skill,beam,t,power,charge,sweep,release}=f;
+    const {name,skill,beam,t,power,charge,sweep,release}=f;
+    const titan=name==='titan',rift=name==='rift';
     const {color,core}=skill;
     const caster=models[skill.caster],victim=models[1-skill.caster],scale=caster.scale.x;
     const firing=beam?smooth(t,-.04,.06)*(1-smooth(t,.94,1.14)):0;
@@ -143,17 +191,22 @@ export function combatFX(scene,models,gentle){
       start.copy(points[0]).lerp(points[1],.5);
       end.copy(caster.position);end.x+=2.48*scale;end.y=.13;end.z=.58;
     }
-    light.position.copy(start);light.position.z+=.5;
+    if(name==='slam')end.set(-1.03,.12,0);
+    if(name==='meteor')end.set(3.28,.15,1.04);
+    if(rift)end.set(-3.15,.13,1.18);
+    specials(f,end);
+    light.position.copy(!beam&&t>=0?end:start);light.position.z+=.5;
     light.color.setHex(color);light.intensity=(power*21+burst*34)*(gentle?.4:1);
     emitters.forEach(({core:ball,aura,circle},i)=>{
-      const k=i&&beam?0:power;
+      const k=i&&beam?0:beam?power*(.28+.72*firing):power;
       const p=points[i];
       ball.position.copy(p);aura.position.copy(p);circle.position.copy(p);
       ball.scale.setScalar((beam?.42:.87)*k);
       aura.scale.setScalar((beam?4.6:5.3)*k);
       circle.scale.setScalar((beam?1:1.34)*(1.36-.59*charge+.12*Math.sin(t*8)));
-      circle.rotation.set(t*3,i+t*4,t);
-      tint(ball,core,k*(beam?.96:.48));tint(aura,color,k);tint(circle,core,k*.82);
+      if(beam)eye.getWorldQuaternion(circle.quaternion);
+      else circle.rotation.set(t*3,i+t*4,t);
+      tint(ball,core,beam?firing:k*.48);tint(aura,color,k);tint(circle,core,(beam&&!i?power:k)*.82);
     });
     const distance=axis.subVectors(end,start).length();
     rays.forEach((ray,i)=>{
@@ -166,7 +219,7 @@ export function combatFX(scene,models,gentle){
       ray.scale.set(radius,radius,distance);
     });
     trails.forEach((trail,i)=>{
-      const swing=smooth(t,-.24,-.14)*(1-smooth(t,0,.13));
+      const swing=titan?smooth(t,-.24,-.14)*(1-smooth(t,0,.13)):0;
       tint(trail,i?color:core,(beam?firing:swing)*(gentle?.27:.9));
       if(!trail.visible)return;
       const pos=trail.geometry.attributes.position;
@@ -190,8 +243,9 @@ export function combatFX(scene,models,gentle){
     spark.position.copy(end);spark.scale.setScalar(beam?2.4:4.6);
     impact.position.copy(end);impact.scale.set(beam?4:9,beam?4:3.4,1);
     tint(spark,core,beam?firing:burst);tint(impact,color,beam?firing:burst);
-    disk.position.copy(end);disk.rotation.x=-Math.PI/2;disk.scale.setScalar(4.65*charge);
-    tint(disk,color,!beam&&t<0?.18*charge:0);
+    const radius=titan?4.65:name==='slam'?3.05:2.35;
+    disk.position.copy(end);disk.rotation.x=-Math.PI/2;disk.scale.setScalar(radius*charge);
+    tint(disk,color,!beam&&!rift&&t<0?.18*charge:0);
     rings.forEach((o,i)=>{
       const age=t-i*.105;
       if(beam){
@@ -200,13 +254,13 @@ export function combatFX(scene,models,gentle){
         o.scale.setScalar(.26+.23*(1-u));tint(o,i?color:core,firing*.91);
       }else{
         o.position.copy(end);o.rotation.set(-Math.PI/2,0,0);
-        o.scale.setScalar(t<0?4.65:.44+Math.max(0,age)*15);
-        tint(o,i===1?color:core,t<0?(i?0:charge):age<0?0:1-smooth(age,.14,.54));
+        o.scale.setScalar(t<0?radius:.44+Math.max(0,age)*15);
+        tint(o,i===1?color:core,rift?0:t<0?(i?0:charge):age<0?0:1-smooth(age,.14,.54));
       }
     });
     seams.position.copy(end);seams.scale.setScalar(smooth(t,0,.14));
-    tint(seams,0xff8422,!beam&&t>=0?1-smooth(t,.42,1.64):0);
-    rocks.visible=!beam&&t>=0&&t<1.25;
+    tint(seams,color,!beam&&t>=0?1-smooth(t,.42,1.64):0);
+    rocks.visible=!beam&&!rift&&t>=0&&t<1.25;
     if(rocks.visible){
       for(let i=0;i<rocks.count;i++){
         const a=i*2.4,r=.55+t*(1.4+i%4);
@@ -233,4 +287,106 @@ export function combatFX(scene,models,gentle){
     dust.instanceMatrix.needsUpdate=true;
   }
   return update;
+}
+
+// Keep the larger set pieces pooled. Each effect is evaluated at the displayed
+// time so interrupting a move or replaying it slowly leaves no orphan particles.
+function specialEffects(root,mesh,flare,gentle){
+  const temp=new T.Object3D();
+  function batch(geo,material,count){
+    const m=new T.InstancedMesh(geo,material,count);
+    root.add(m);m.frustumCulled=false;
+    return m;
+  }
+  function place(m,i,x,y,z,w,h,d,rx,ry,rz){
+    temp.position.set(x,y,z);temp.rotation.set(rx,ry,rz);temp.scale.set(w,h,d);
+    temp.updateMatrix();m.setMatrixAt(i,temp.matrix);
+  }
+  const stone=new T.MeshStandardMaterial({color:0x57445a,emissive:0xb93108,metalness:.34,roughness:.6,flatShading:true});
+  const slabs=batch(new T.DodecahedronGeometry(1),stone,21);
+  const streaks=batch(new T.OctahedronGeometry(1),new T.MeshBasicMaterial({toneMapped:false,color:0xffbd43}),gentle?14:38);
+  const lava=mesh(new T.IcosahedronGeometry(1,1)),heat=flare();
+  const plume=Array.from({length:9},()=>flare());
+  lava.material.blending=T.NormalBlending;lava.material.color.setHex(0xff9b18);
+  heat.material.color.setHex(0xff4117);
+  const core=new T.Vector3();
+  const crystals=batch(new T.OctahedronGeometry(1),new T.MeshStandardMaterial({
+    flatShading:true,metalness:.49,roughness:.24,emissive:0x290962
+  }),18);
+  const veins=batch(new T.OctahedronGeometry(1),new T.MeshBasicMaterial({color:0x88ffff,toneMapped:false}),18);
+  const tear=mesh(new T.CircleGeometry(1,48)),edge=mesh(new T.RingGeometry(.87,1,48));
+  tear.material.color.setHex(0x100524);tear.material.blending=T.NormalBlending;
+  edge.material.color.setHex(0xbc54ff);
+  const color=new T.Color();
+  for(let i=0;i<crystals.count;i++)crystals.setColorAt(i,color.setHex([0x8432ff,0x4e22bf,0xd09bff][i%3]));
+  return ({name,t,charge},end)=>{
+    const meteor=name==='meteor',slam=name==='slam',rift=name==='rift';
+    lava.visible=heat.visible=meteor&&t<.15;
+    slabs.visible=slam&&t>0&&t<1.24||lava.visible;
+    streaks.visible=slabs.visible;
+    tear.visible=edge.visible=crystals.visible=veins.visible=rift&&t<1.47;
+    for(const flame of plume)flame.visible=lava.visible;
+    if(lava.visible){
+      // Forge a cracked, incandescent boulder overhead, then accelerate it
+      // diagonally into the marked spot. The tail follows the approach vector.
+      const u=smooth(t,-.65,0),fall=u*u;
+      const size=smooth(t,-1.38,-.67)*(1-smooth(t,0,.15));
+      core.set(-1.14,6.45,.98).lerp(end,fall);
+      core.y+=.86*fall*size;
+      plume.forEach((flame,i)=>{
+        const v=(i/9+t*2.4+6)%1,span=v*(.88+u*4)*size;
+        flame.position.copy(core);
+        flame.position.x-=span*.59+.17*Math.sin(i*17+t*11);
+        flame.position.y+=span*.81;flame.position.z+=.64;
+        flame.scale.setScalar((1-v)*size*3.05);
+        flame.material.color.setHex(v>.36?0xff3c05:0xff9b15);
+        flame.material.opacity=.72*(1-v);
+      });
+      lava.position.copy(core);lava.scale.setScalar(.94*size);
+      heat.position.copy(core);heat.position.z+=1.2;heat.scale.setScalar(size*5.8);
+      heat.material.opacity=.58;
+      stone.emissiveIntensity=.16;
+      for(let i=0;i<slabs.count;i++){
+        const a=i*2.4+t*3,y=(2*i+1)/slabs.count-1,r=Math.sqrt(1-y*y);
+        place(slabs,i,core.x+size*r*Math.cos(a),core.y+size*y,core.z+size*r*Math.sin(a),
+          .44*size,.36*size,.36*size,0,-a,i);
+      }
+      for(let i=0;i<streaks.count;i++){
+        const v=(i*.618+10+t*2.2)%1,a=i*2.4+t*3;
+        const r=size*(1-v*.72),length=v*(.52+4.5*u)*size;
+        place(streaks,i,core.x-length*.59+r*Math.cos(a),core.y+length*.81+.8*r*Math.sin(a),core.z+r*Math.sin(a),
+          r*.09,r*(.28+u*.61),r*.09,0,0,.61+.19*Math.sin(a));
+      }
+    }else if(slabs.visible){
+      // A circular ridge punches up in the wake of the landing.
+      const rise=smooth(t,0,.19)*(1-smooth(t,.36,1.24));
+      stone.emissiveIntensity=rise*.67;
+      for(let i=0;i<slabs.count;i++){
+        const a=i*Math.PI*2/slabs.count,r=1.2+1.74*smooth(t,0,.3);
+        const h=(.52+i%4*.23)*rise;
+        place(slabs,i,end.x+r*Math.cos(a),h*.56,end.z+r*Math.sin(a),.58*rise,h,.56*rise,0,-a,-.56);
+      }
+      for(let i=0;i<streaks.count;i++){
+        const a=i*2.4,r=1.4+t*5,h=rise*(.69+.37*(i%6))*(1-smooth(t,.11,.48));
+        place(streaks,i,end.x+r*Math.cos(a),h*.67,end.z+r*Math.sin(a),.055,h,.055,0,-a,-.54);
+      }
+    }
+    if(slabs.visible)slabs.instanceMatrix.needsUpdate=streaks.instanceMatrix.needsUpdate=true;
+    if(!rift)return;
+    const open=charge*(1-smooth(t,.74,1.47));
+    for(const o of [tear,edge]){
+      o.position.set(-.35,o===tear?.12:.14,1.04);
+      o.rotation.set(-Math.PI/2,0,0);o.scale.set(4.45*open,.94*open,1);
+    }
+    // Six successive ruptures, each with a tall central crystal and two splinters.
+    for(let i=0;i<18;i++){
+      const row=Math.floor(i/3),s=i%3-1,a=t-row*.054;
+      const lift=smooth(a,-.05,.12)*(1-smooth(a,.46,1.12));
+      const h=(s?.9:1.67+.24*(row%3))*lift;
+      const x=2.71-row*1.26+s*.36,z=1.22+.51*s,tilt=.24+s*.38;
+      place(crystals,i,x,h*.76,z,.52*lift,h,.47*lift,0,row,tilt);
+      place(veins,i,x,h*.76,z+.36*lift,.041*lift,h*.72,.062*lift,0,0,tilt);
+    }
+    crystals.instanceMatrix.needsUpdate=veins.instanceMatrix.needsUpdate=true;
+  };
 }

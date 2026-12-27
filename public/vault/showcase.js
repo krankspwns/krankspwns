@@ -118,7 +118,7 @@ function draw(now){
      sound.play(frame,speed);
      if(phase!==frame.phase){
        phase=frame.phase;
-       status.textContent=(frame.beam?'Void Beam':'Titan Smash')+' · '+phase;
+       status.textContent=skill.title+' · '+phase;
      }
    }
  }
@@ -126,17 +126,17 @@ function draw(now){
  camera.position.x=shake*Math.sin(now*.145);
  camera.position.y=6+shake*Math.cos(now*.113);
  labels.style.opacity=frame?1-frame.face:1;
- camera.zoom=frame?1-(frame.beam?.035:.17)*frame.face:1;
+ camera.zoom=frame?1-(frame.beam?.035:action==='meteor'?.26:.17)*frame.face:1;
  camera.updateProjectionMatrix();
- const duration=({meteor:1500,slam:950,rift:1250})[action];
+
  if(action==='break'&&age>1050){lives=lives===1?3:lives-1;action='';hint()}
- if(action==='hit'&&age>500||duration&&age>duration+1350){action='';hint()}
+ if(action==='hit'&&age>500){action='';hint()}
  models.forEach((o,i)=>{
   const g=guards[i];
-  g.angle=angle+(i?-.23:.23);g.at=at;g.until=at+(duration||0);
+  g.angle=angle+(i?-.23:.23);g.at=at;g.until=at;
   g.lives=action==='break'?lives-1:lives;
-  g.mode=action==='break'?(lives===1?'dead':'daze'):duration?(age<duration?'wind':'rest'):'hunt';
-  if(g.mode==='rest')g.at=g.until;
+  g.mode=action==='break'?(lives===1?'dead':'daze'):'hunt';
+
   g.hp=action==='break'?0:action==='hit'?78:200;
   g.hit=action==='hit'||action==='break'?at:0;g.skill=action;
   const caster=frame&&skill.caster===i;
@@ -145,11 +145,11 @@ function draw(now){
   o.update(g,now,now/1000,dt,'viewer',gentle);
   if(frame){
     // Blend to a three-quarter duel view by the shortest arc.
-    const facing=i?-1.23:1.23;
+    const facing=i?(frame.beam?-.69:-1.23):1.23;
     const delta=facing-g.angle;
     o.rotation.y=g.angle+Math.atan2(Math.sin(delta),Math.cos(delta))*frame.face;
-    rigs[i](frame,caster,gentle);
   }
+  rigs[i](frame,caster,gentle);
  });
  fx(frame);
  renderer.render(scene,camera);

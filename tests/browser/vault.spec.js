@@ -598,6 +598,19 @@ test('both Guardian rigs track server attacks, armor loss, death and respawn',as
       const before=armor.material.emissive.r;
       g.hit=1000;draw(1001);
       const reacted=armor.material.emissive.r>before;
+      if(kind==='obsidian'){
+        const {duelRig,duelFrame}=await import('/vault/duel.js');
+        const pose=duelRig(o),iris=joint('Iris'),helmet=joint('Helmet');
+        const angles=new Set();
+        for(const elapsed of [.3,.75,1.18,1.5,2.2]){
+          draw(1600);
+          pose(duelFrame('beam',elapsed),true,false);
+          if(helmet.rotation.x||helmet.rotation.y||helmet.rotation.z)throw Error('Helmet turned during beam');
+          angles.add(iris.rotation.z);
+        }
+        pose(null,false,false);
+        if(angles.size<3||iris.rotation.z!==0||iris.scale.x!==1)throw Error('Iris did not spin and reset');
+      }
       g.lives=0;g.mode='dead';draw(1440);
       const fragments=scene.children.some(n=>n.isInstancedMesh&&n.visible);
       draw(2100);const hidden=scene.children.every(n=>!n.visible);
@@ -610,7 +623,7 @@ test('both Guardian rigs track server attacks, armor loss, death and respawn',as
   }
 });
 
-test('Guardian preview plays both duels, slow motion and armor loss without a room',async({page})=>{
+test('Guardian preview plays all five duels, slow motion and armor loss without a room',async({page})=>{
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   await page.setViewportSize({width:844,height:390});
@@ -644,6 +657,17 @@ test('Guardian preview plays both duels, slow motion and armor loss without a ro
   await expect(label).toHaveText('Void Beam · Impact');
   await step(4800);
   await expect(label).toContainText('3 lives');
+  await press('Slow motion');
+  for(const [name,wind] of [['Slam',950],['Meteor',1500],['Rift',1250]]){
+    await press(name);
+    await step(wind-350);
+    await expect(label).toHaveText(name+' · Charging');
+    await step(385);
+    await step(365);
+    await expect(label).toHaveText(name+' · Impact');
+    await step(2200);
+    await expect(label).toContainText('3 lives');
+  }
   await press('Break armor');
   await step(1200);
   await expect(label).toContainText('2 lives');
