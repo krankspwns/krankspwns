@@ -1,7 +1,7 @@
 // Original sculpts in half-metre art units. All artwork is baked by joint and finish.
 'use strict';
 module.exports = ({ T, group, mesh, ball, shape, sweep, line, mirror, tor, star,
-  bind, limb, material, ink, gold, honey, spark, sides, pi }) => {
+  bind, limb, material, ink, gold, honey, spark, sides, pi, locks, cape }) => {
   function jewel(p, m, x, y, z, w, h = w) {
     const gem = mesh(p, new T.OctahedronGeometry(1), m, x, y, z);
     gem.scale.set(w, h, w * .72);
@@ -11,7 +11,7 @@ module.exports = ({ T, group, mesh, ball, shape, sweep, line, mirror, tor, star,
 
   function chronarch() {
     const p = new T.Group(), head = bind(group(p),'head');
-    const midnight = material(0x14103c,.35,.24), lapis = material(0x2939c8,.46,.24);
+    const midnight = material(0x14103c,.35,.24), lapis = material(0x2f42d2,.2,.42), night = material(0x1b2794,.2,.46);
     const blue = ink(0x3ecbff), ice = ink(0xceffff);
     // A moving astronomical dial with twelve hour markers and four compass points.
     const dial = bind(group(p,0,1.65,-.45),'tail');
@@ -31,6 +31,13 @@ module.exports = ({ T, group, mesh, ball, shape, sweep, line, mirror, tor, star,
     }
     ball(head,lapis,0,1.65,0,.72,.65,.6);
     ball(head,midnight,0,1.62,.21,.651,.55,.51);
+    // Star-map meridians, a pole star and folded cloth finish the back of the hood.
+    for (const a of [-.95,-.48,0,.48,.95]) {
+      const q=group(head,0,1.65,0); q.rotation.y=a;
+      line(q,honey,.0125,...[.12,.5,.9,1.3,1.7,2.1,2.5].map(t=>[0,.655*Math.cos(t),-.61*Math.sin(t)-.108*Math.abs(Math.sin(a))]));
+    }
+    const pole=group(head,0,1.72,-.625); pole.rotation.y=pi; star(pole,honey,0,0,0,.2); star(pole,ice,0,0,.045,.1);
+    locks(head,[lapis,night],[0,1.65,0],[.72,.65,.6],{rows:[[2.0,7,1.35]],len:.72,w:.27,flick:.10});
     tor(head,gold,0,1.62,.405,.532,.037).scale.x=1.16;
     for (const s of sides) {
       const h=mirror(head,s), e=eye(head,s,.258,1.57,.684);
@@ -52,9 +59,9 @@ module.exports = ({ T, group, mesh, ball, shape, sweep, line, mirror, tor, star,
       jewel(a,blue,.49,.49,.17,.047,.083);
       sweep(l,midnight,[[.18,.51,0,.145],[.2,.21,0,.136],[.22,.08,.11,.079],[.24,.05,.24,.006]]);
       tor(l,gold,.2,.244,0,.136,.019,true);
-      shape(mirror(p,s),lapis,[[0,1],[.34,1],[.6,.18],[.21,.33],[0,.59]],.135,.025,-.14);
-      line(mirror(p,s),gold,.021,[.34,.91,-.05],[.56,.22,-.05],[.25,.37,-.05]);
+      
     }
+    cape(p,lapis,honey,{y1:.98,y0:.17,r1:.30,r0:.66,spread:.98,k:2,z:.02});
     star(head,gold,0,1.981,.72,.246);
     jewel(head,blue,0,1.98,.752,.081,.147);
     ball(p,midnight,0,.706,0,.335,.407,.262);
@@ -77,6 +84,7 @@ module.exports = ({ T, group, mesh, ball, shape, sweep, line, mirror, tor, star,
     // Broad jaw and a swept crest over the temples.
     ball(head, ice, 0, 1.74, -.13, .76, .66, .64);
     ball(head, skin, 0, 1.635, .065, .727, .608, .61);
+    locks(head, [mane, ice], [0,1.74,-.13], [.76,.66,.64], {rows:[[.35,3,.8],[.75,5,1.1],[1.2,6,1.15],[1.65,6,1.1],[2.05,5,.95]],len:.68,w:.29,flick:.24});
     ball(head, skin, 0, 1.466, .202, .652, .434, .48);
     for (const s of sides) {
       const h = mirror(head, s);
@@ -91,7 +99,7 @@ module.exports = ({ T, group, mesh, ball, shape, sweep, line, mirror, tor, star,
       // Frost-fire horns grow up from fluted gold sockets.
       const horn = group(h,.503,2.012,.183);
       horn.rotation.z = -.57;
-      sweep(horn, armor, [[0,-.116,0,.162],[0,.126,0,.141],[.015,.31,-.042,.097],[-.026,.508,-.083,.014]]);
+      sweep(horn, armor, [[0,-.116,0,.162],[0,.10,0,.146],[.004,.205,-.012,.128],[.010,.262,-.022,.09]]);
       sweep(horn, fire, [[.01,.203,-.017,.127],[.012,.356,-.039,.094],[-.039,.501,-.064,.051],[-.127,.608,-.09,.002]]);
       for (const y of [.034,.156]) tor(horn, gold,0,y,-.01,.15-.17*y,.025,true);
       line(horn, spark,.012, [.039,.221,.093],[.042,.334,.056],[-.02,.47,-.007]);
@@ -146,7 +154,7 @@ module.exports = ({ T, group, mesh, ball, shape, sweep, line, mirror, tor, star,
 
   function lotus() {
     const p=new T.Group(), head=bind(group(p),'head');
-    const jade=material(0x007d73,.31,.22), pearl=0xfff1de, plum=0x361137;
+    const jade=material(0x008a7c,.12,.36), hair=material(0x0b8274,.05,.5), hair2=material(0x149a86,.05,.5), pearl=0xfff1de, plum=0x361137;
     const rose=material(0xe02f83,.18,.29), blush=0xff96b9, mint=ink(0x77ffdb);
     // Fold each petal around a raised midrib, tapering to a recurved tip.
     function petal(parent,m,x,y,z,angle,len,w) {
@@ -155,7 +163,8 @@ module.exports = ({ T, group, mesh, ball, shape, sweep, line, mirror, tor, star,
       sweep(g,m,[[0,0,0,.018],[0,len*.36,.027,w,.09],[0,len*.71,.011,w*.83,.074],[0,len,-.076,.002]],12,10);
       line(g,honey,.01,[0,0,.03],[0,len*.4,.119],[0,len*.7,.093],[0,len*.975,-.045]);
     }
-    ball(head,jade,0,1.69,-.081,.706,.631,.659);
+    ball(head,hair,0,1.69,-.081,.706,.631,.659);
+    locks(head,[hair,hair2],[0,1.69,-.081],[.706,.631,.659],{rows:[[.5,4,.9],[.95,6,1.2],[1.4,7,1.3],[1.85,6,1.2],[2.2,5,.95]],len:.72,w:.27,flick:.10});
     ball(head,pearl,0,1.62,.131,.617,.516,.526);
     line(head,plum,.017,[-.077,1.385,.607],[0,1.362,.608],[.077,1.385,.607]);
     for(const s of sides) {
@@ -168,7 +177,7 @@ module.exports = ({ T, group, mesh, ball, shape, sweep, line, mirror, tor, star,
       star(e,mint,.038,-.072,.08,.046);
       sweep(e,plum,[[-.109,.067,.028,.018],[.035,.146,.018,.036],[.18,.161,.008,.002]]);
       ball(h,blush,.417,1.433,.477,.076,.037,.026).rotation.y=.64;
-      sweep(h,jade,[[.028,2.09,.4,.144],[.379,1.974,.438,.168],[.575,1.71,.284,.118],[.593,1.353,.326,.006]]);
+      sweep(h,hair,[[.028,2.09,.4,.144],[.379,1.974,.438,.168],[.575,1.71,.284,.118],[.593,1.353,.326,.006]]);
       petal(h,rose,.362,1.828,.194,-1.1,.716,.192);
       petal(h,blush,.248,1.951,.354,-.73,.798,.203);
       petal(h,rose,.185,1.95,.451,-1.26,.622,.14);
@@ -220,8 +229,8 @@ module.exports = ({ T, group, mesh, ball, shape, sweep, line, mirror, tor, star,
   }
   function spadeking() {
     const p = new T.Group(), head = bind(group(p),'head');
-    const onyx = material(0x15132a,.46,.26), steel = material(0x383456,.48,.29);
-    const velvet = material(0x981134,.16,.44), ruby = material(0xf52046,.28,.18);
+    const onyx = material(0x15132a,.46,.26), steel = material(0x3d3860,.3,.4);
+    const velvet = material(0xb01a3c,.05,.6), ruby = material(0xf52046,.28,.18);
     const fire = ink(0xff7829), light = ink(0xffed97), ivory = 0xfff0cf;
     function spade(parent,m,x,y,z,size) {
       const g=group(parent,x,y,z);
@@ -242,6 +251,12 @@ module.exports = ({ T, group, mesh, ball, shape, sweep, line, mirror, tor, star,
       jewel(arch,ruby,0,2.129,.703,.055,i%2 ? .078 : .118);
       ball(arch,onyx,0,1.985,.709,.024,.034,.023);
     }
+    // Quilted coif with gilded seams and the house spade on its back.
+    for (const a of [-.9,-.45,.45,.9]) {
+      const q=group(head,0,1.63,-.05); q.rotation.y=a;
+      line(q,gold,.0135,...[1.05,1.4,1.75,2.1,2.45].map(t=>[0,.638*Math.cos(t),-.655*Math.sin(t)-.088*Math.abs(Math.sin(a))]));
+    }
+    const crest=group(head,0,1.60,-.69); crest.rotation.y=pi; spade(crest,honey,0,0,0,.19); spade(crest,ruby,0,.004,.028,.13);
     tor(head,gold,0,2.076,0,.65,.044,true);
     tor(head,honey,0,2.169,0,.612,.026,true);
     spade(head,gold,0,2.635,.105,.17);
@@ -278,8 +293,7 @@ module.exports = ({ T, group, mesh, ball, shape, sweep, line, mirror, tor, star,
         if(j%2) ball(cloak,onyx,x,y,z+.084,.018,.032,.009);
       }
       line(cloak,honey,.016,[.05,.767,.305],[.252,.697,.28],[.466,.885,.21]);
-      shape(cloak,velvet,[[0,1.15],[.393,1.023],[.511,.525,.844,.211],[.525,.01,0,.12]],.133,.03,-.261,.38);
-      line(cloak,gold,.025,[.434,.924,-.23],[.548,.573,-.284],[.814,.209,-.426],[.303,.113,-.204]);
+      
       const arm=limb(p,s,'arm'), boot=limb(p,s,'leg');
       ball(arm,onyx,.421,.689,0,.137,.23,.154,.25);
       ball(arm,gold,.399,.919,0,.212,.164,.232);
@@ -300,10 +314,12 @@ module.exports = ({ T, group, mesh, ball, shape, sweep, line, mirror, tor, star,
         const corners=[[-.152,.242],[.152,.242],[.152,-.242],[-.152,-.242]];
         shape(card,gold,corners,.045,.015);
         shape(card,ivory,corners,.015,.003,.034);
+        const back=group(card); back.rotation.y=pi; shape(back,velvet,corners.map(a=>a.map(v=>v*.86)),.014,.003,.036); spade(back,honey,0,0,.055,.1);
         spade(card,i ? ruby : onyx,0,0,.053,.115);
         spade(card,i ? ruby : onyx,-.099,.177,.052,.036);
       }
     }
+    cape(p,velvet,honey,{y1:1.02,y0:.06,r1:.34,r0:.86,spread:1.08,k:2,z:.03});
     spade(head,gold,0,1.814,.717,.127);
     spade(head,onyx,0,1.818,.735,.084);
     ball(p,onyx,0,.737,0,.362,.407,.287);

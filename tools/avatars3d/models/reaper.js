@@ -105,7 +105,7 @@ function buildReaper() {
   });
 
   const shadowFace = transformMesh(makeSculptSphere({
-    rx: 0.175, ry: 0.195, rz: 0.165, segU: 26, segV: 18,
+    rx: 0.198, ry: 0.205, rz: 0.170, segU: 32, segV: 18,
     deform: ([x, y, z], _sx, sy) => [x * (sy < 0 ? 1 + sy * 0.22 : 1), y, z],
   }), { pos: [0, -0.025, 0.065] });
 
@@ -122,9 +122,8 @@ function buildReaper() {
 
   const headMesh = b.addMesh('ReaperHead', [
     { mesh: hood, material: mCloth },
-    { mesh: hoodTrim, material: mGold },
     { mesh: shadowFace, material: mVoidFace },
-    { mesh: mergeMeshes([eyeOuterL, mirrorX(eyeOuterL), wispL, mirrorX(wispL)]), material: mEyeGlow },
+    { mesh: mergeMeshes([eyeOuterL, mirrorX(eyeOuterL)]), material: mEyeGlow },
     { mesh: mergeMeshes([eyeCoreL, mirrorX(eyeCoreL)]), material: mEyeCore },
   ]);
   b.addNode({ name: 'ReaperHeadMesh', parent: rig.head, translation: [0, 0.23, 0], mesh: headMesh });

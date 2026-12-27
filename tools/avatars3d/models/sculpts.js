@@ -28,7 +28,7 @@ module.exports = function sculpts(T) {
     let o = new T.Mesh(geo, m.isMaterial ? m : (cache[m] ??= material(m)));
     return add(p, o, ...a);
   }
-  const spheres = [8, 12, 18, 32].map((u) => new T.SphereGeometry(1, u, Math.round(u * 0.67)));
+  const spheres = [8, 13, 22, 40].map((u) => new T.SphereGeometry(1, u, Math.round(u * 0.67)));
   function ball(p, m, x, y, z, w, h = w, d = w, r = 0) {
     const size = Math.max(w, h, d);
     let o = mesh(p, spheres[size < 0.056 ? 0 : size < 0.16 ? 1 : size < 0.37 ? 2 : 3], m, x, y, z);
@@ -49,7 +49,7 @@ module.exports = function sculpts(T) {
       bevelSize: b,
       bevelThickness: b,
       bevelSegments: 2,
-      curveSegments: 6,
+      curveSegments: 8,
     });
     if (warp) {
       const v = geo.attributes.position;
@@ -101,7 +101,7 @@ module.exports = function sculpts(T) {
     return mesh(p, geo, m);
   }
   function line(p, m, r, ...a) {
-    return mesh(p, new T.TubeGeometry(new T.CatmullRomCurve3(a.map((t) => new V(...t))), a.length * 2, r, 6, false), m);
+    return mesh(p, new T.TubeGeometry(new T.CatmullRomCurve3(a.map((t) => new V(...t))), a.length * 3, r, 6, false), m);
   }
   function mirror(p, s) {
     let q = group(p);
@@ -109,21 +109,73 @@ module.exports = function sculpts(T) {
     return q;
   }
   function tor(p, m, x, y, z, r, w, flat = false) {
-    let o = mesh(p, new T.TorusGeometry(r, w, r < 0.06 ? 5 : 8, r < 0.06 ? 14 : 32), m, x, y, z);
+    let o = mesh(p, new T.TorusGeometry(r, w, r < 0.06 ? 5 : 8, r < 0.06 ? 14 : 40), m, x, y, z);
     if (flat) o.rotation.x = pi / 2;
     return o;
   }
-  const gold = material(0xffb437, 0.52, 0.28),
-    honey = material(0xffda6b, 0.39, 0.26),
+  const trim = (color, glow, metal) => {
+      const m = material(color, metal, 0.29);
+      m.emissive.set(glow);
+      return m;
+    },
+    gold = trim(0xffb437, 0x3a2200, 0.4),
+    honey = trim(0xffda6b, 0x3d2b06, 0.28),
     spark = ink(0xfffdf0);
   function star(p, m, x, y, z, r, n = 4) {
-    let a = [];
+    const pos = [], rim = [], k = r * 0.3, back = -r * 0.1;
     for (let i = 0; i < n * 2; i++) {
-      let t = (i * pi) / n,
-        l = i % 2 ? r * 0.41 : r;
-      a.push([Math.sin(t) * l, Math.cos(t) * l]);
+      const t = (i * pi) / n, l = i % 2 ? r * 0.41 : r;
+      rim.push([Math.sin(t) * l, Math.cos(t) * l, 0]);
     }
-    return shape(group(p, x, y, z), m, a, 0.012, 0.004);
+    rim.forEach((a, i) => {
+      const b = rim[(i + 1) % rim.length], a1 = [a[0], a[1], back], b1 = [b[0], b[1], back];
+      pos.push(...[0, 0, k], ...b, ...a, ...a, ...b, ...b1, ...a, ...b1, ...a1, ...[0, 0, back], ...a1, ...b1);
+    });
+    const geo = new T.BufferGeometry();
+    geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+    geo.computeVertexNormals();
+    return mesh(group(p, x, y, z), geo, m);
+  }
+  // Overlapping locks that follow the back of a head. Built on a unit sphere, then fitted to the skull.
+  function locks(p, cols, [x, y, z], R, { rows = [[.62, 3, .75], [1.05, 5, 1.12], [1.5, 6, 1.22], [1.95, 5, 1.08]], w = .30, len = .62, flick = .16, thick = .085 } = {}) {
+    const g = group(p, x, y, z);
+    g.scale.set(...R);
+    rows.forEach(([el, n, spread], i) => {
+      for (let j = 0; j < n; j++) {
+        const q = group(g), at = (e, k, wide, deep) => [0, Math.cos(e) * k, -Math.sin(e) * k, wide, deep];
+        q.rotation.y = n > 1 ? -spread + (2 * spread * j) / (n - 1) : 0;
+        const l = len * (1 + .10 * Math.cos(j * 2.4 + i));
+        sweep(q, cols[(i + j) % cols.length], [at(el - .12, .93, .02, .02), at(el + l * .30, 1.0, w, thick), at(el + l * .68, 1.03, w * .74, thick), at(el + l, 1.03 + flick, .002, .002)], 11, 10);
+      }
+    });
+    return g;
+  }
+  // A draped cloak: folds run down the cloth and a trim follows the free edges.
+  function cape(p, cloth, edge, { y1, y0, r1, r0, spread = 1.0, folds = 5, k = 1, z = 0 }) {
+    const nu = 44, nv = 16, rows = [], pos = [], idx = [], t0 = .014 * k;
+    const at = (u, v) => {
+      const a = (u - .5) * 2 * (spread + .16 * v), r = r1 + (r0 - r1) * v ** .8 + Math.cos(u * folds * tau) * .022 * k * v;
+      return new V(Math.sin(a) * r, y1 + (y0 - y1) * v + Math.cos(u * folds * tau) * .01 * k * v, z - Math.cos(a) * r);
+    };
+    for (const side of [1, -1]) for (let i = 0; i <= nv; i++) for (let j = 0; j <= nu; j++) {
+      const q = at(j / nu, i / nv), n = new V(q.x, 0, q.z - z).normalize();
+      pos.push(...q.addScaledVector(n, side * t0 * .5));
+    }
+    const w = nu + 1, m = w * (nv + 1);
+    for (let i = 0; i < nv; i++) for (let j = 0; j < nu; j++) {
+      const a = i * w + j, b = a + 1, c = a + w, d = c + 1;
+      idx.push(a, b, c, b, d, c, a + m, c + m, b + m, b + m, c + m, d + m);
+    }
+    const geo = new T.BufferGeometry();
+    geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+    geo.setIndex(idx);
+    geo.computeVertexNormals();
+    mesh(p, geo, cloth);
+    const path = [];
+    for (let i = 0; i <= 5; i++) path.push(at(0, i / 5));
+    for (let j = 1; j <= 24; j++) path.push(at(j / 24, 1));
+    for (let i = 4; i >= 0; i--) path.push(at(1, i / 5));
+    mesh(p, new T.TubeGeometry(new T.CatmullRomCurve3(path), 90, .0125 * k, 6, false), edge);
   }
   function fox(solar) {
     const p = new T.Group(),
@@ -645,7 +697,7 @@ module.exports = function sculpts(T) {
           builder.addMaterial({
             name: 'Finish_' + m.color.getHexString(),
             color: m.isMeshBasicMaterial ? '#000000' : color,
-            emissive: m.isMeshBasicMaterial ? color : null,
+            emissive: m.isMeshBasicMaterial ? color : m.emissive.getHex() ? '#' + m.emissive.getHexString() : null,
             metallic: m.metalness,
             roughness: m.roughness,
           }),
@@ -719,7 +771,7 @@ module.exports = function sculpts(T) {
     return {builder, meta:{id, name, tier:'free', height:1.16}};
   }
   const originals = require('./immortals')({ T, group, mesh, ball, shape, sweep, line, mirror, tor, star,
-    bind, limb, material, ink, gold, honey, spark, sides, pi });
+    bind, limb, material, ink, gold, honey, spark, sides, pi, locks, cape });
   function buildImmortal(id, name) {
     const builder = new GlbBuilder('Avatar_' + id);
     const rig = createChibiRig(builder, {
@@ -737,8 +789,72 @@ module.exports = function sculpts(T) {
     if (Object.hasOwn(originals, id)) return;
     if (id === 'fox' || id === 'sunfox' || id === 'samurai') return;
     const root = new T.Group();
-    require('./details')({ group, mirror, ball, star, line, tor, sweep, ink, bind, gold, honey }, id, root);
     const rig = Object.fromEntries(builder.nodes.map((n, i) => [n.name, i]));
+    // Find the sculpted surface in front of, or behind, a point in a joint's own space.
+    const solids = {};
+    function skin(joint) {
+      if (solids[joint]) return solids[joint];
+      const holder = new T.Group();
+      for (const i of builder.nodes[rig[joint]].children || []) {
+        const n = builder.nodes[i];
+        if (n.mesh == null || !/Mesh$/.test(n.name)) continue;
+        for (const q of builder.raw.get(n.mesh)) {
+          if (/Eye|Gold|Beard|Star/.test(builder.materials[q.material].name)) continue;
+          const geo = new T.BufferGeometry();
+          geo.setAttribute('position', new T.Float32BufferAttribute(q.mesh.positions, 3));
+          geo.setIndex(Array.from(q.mesh.indices));
+          const o = new T.Mesh(geo, new T.MeshBasicMaterial({ side: T.DoubleSide }));
+          o.position.set(...(n.translation || [0, 0, 0]));
+          holder.add(o);
+        }
+      }
+      holder.updateMatrixWorld(true);
+      return solids[joint] = holder;
+    }
+    const caster = new T.Raycaster();
+    function hit(joint, x, y, dir = 1) {
+      const from = new V(x, y, dir * 2);
+      caster.set(from, new V(0, 0, -dir));
+      const h = caster.intersectObject(skin(joint), true)[0];
+      if (!h) return null;
+      const n = h.face.normal.clone();
+      if (n.z * dir < 0) n.negate();
+      return { p: h.point, n };
+    }
+    const joint = q => { while (!q.userData.joint) q = q.parent; return q; };
+    // x and y are measured in the space of q; the ornament is seated on the sculpt below it.
+    function seat(q, x, y, lift = .004, dir = 1) {
+      const j = joint(q), o = new V();
+      for (let a = q; a !== j; a = a.parent) { o.multiply(a.scale).add(a.position); x *= a.scale.x; }
+      const h = hit(j.userData.joint, x + o.x * 0, y + o.y, dir);
+      if (!h) return null;
+      const g = new T.Group();
+      j.add(g);
+      g.position.copy(h.p).addScaledVector(h.n, lift);
+      g.quaternion.setFromUnitVectors(new V(0, 0, 1), h.n);
+      return g;
+    }
+    const pin = (q, m, x, y, r, n) => { const g = seat(q, x, y); if (g) star(g, m, 0, 0, 0, r, n); return g; };
+    function trace(q, m, r, pts, dir = 1, lift = r * .5) {
+      const j = joint(q), path = [], curve = new T.CatmullRomCurve3(pts.map(a => new V(a[0], a[1], 0)));
+      for (let i = 0; i <= pts.length * 5; i++) {
+        const a = curve.getPoint(i / (pts.length * 5)), g = seat(q, a.x, a.y, lift, dir);
+        if (g) path.push(g.position.clone());
+      }
+      if (path.length > 2) return mesh(j, new T.TubeGeometry(new T.CatmullRomCurve3(path), path.length * 2, r, 7, false), m);
+    }
+    // Straight, crisp segments for lightning.
+    function zig(q, m, r, ...pts) {
+      for (let i = 1; i < pts.length; i++) {
+        const a = new V(...pts[i - 1]), b = new V(...pts[i]), k = i / (pts.length - 1);
+        const o = mesh(q, new T.CylinderGeometry(r * (1.12 - k), r * (1.12 - k + 1 / (pts.length - 1)), a.distanceTo(b), 6), m);
+        o.position.copy(a).add(b).multiplyScalar(.5);
+        o.quaternion.setFromUnitVectors(new V(0, 1, 0), b.clone().sub(a).normalize());
+        ball(q, m, ...pts[i - 1], r * (1.12 - k + 1 / (pts.length - 1)));
+      }
+    }
+    const glow = (color, e) => { const m = material(color, .05, .34); m.emissive.set(e); return m; };
+    require('./details')({ group, mirror, ball, star, line, tor, sweep, ink, bind, gold, honey, pin, trace, zig, locks, cape, material, glow, seat }, id, root);
     bake(builder, rig, root, 1, true);
   }
   return { decorate, buildFriend, buildImmortal, buildSunFox: () => build('sunfox'), buildFox: () => build('fox'), buildSamurai: () => build('samurai') };

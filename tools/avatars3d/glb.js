@@ -69,7 +69,16 @@ class GlbBuilder {
     return texIdx;
   }
 
-  addMaterial({
+  // Polished trim keeps its colour instead of mirroring the dark side of the studio.
+  addMaterial(def = {}) {
+    if (!this.name.startsWith('Avatar_')) return this.addFinish(def);
+    if (/Gold|Silver|Copper|Amethyst(Armor)|Beak/.test(def.name || '') && !def.emissive) {
+      def = { ...def, metallic: Math.min(def.metallic ?? 0, .42), roughness: Math.max(def.roughness ?? 0, .27), emissive: def.color, emissiveIntensity: .16 };
+    }
+    if (/Obsidian|StormArmor|DarkIron|WolfArmor/.test(def.name || '')) def = { ...def, metallic: .38, roughness: .36 };
+    return this.addFinish(def);
+  }
+  addFinish({
     name = 'mat',
     color = '#ffffff',
     alpha = 1,
@@ -114,6 +123,8 @@ class GlbBuilder {
 
   // Add a mesh with one or more { mesh, material } primitives.
   addMesh(name, primitives) {
+    this.raw = this.raw || new Map();
+    this.raw.set(this.meshes.length, primitives);
     const gltfPrims = [];
     for (const { mesh, material } of primitives) {
       if (!mesh || !mesh.positions.length || !mesh.indices.length) continue;

@@ -50,7 +50,7 @@ function addLegendaryArmorBody(b, rig, {
         ...(prefix === 'TTiger' ? [pFinL, mirrorX(pFinL)] : []),
         ...(prefix === 'SPx' ? [trimV1,pFinL,mirrorX(pFinL)] : [])]), material: mGold },
     { mesh: chestGem, material: mGem },
-    { mesh: mergeMeshes([tunicFront, capeBack]), material: mCape },
+    { mesh: mergeMeshes(capeStyle === 'royal' ? [tunicFront] : [tunicFront, capeBack]), material: mCape },
   ];
   if (shoulderAuraMesh && mAura) prims.push({ mesh: shoulderAuraMesh, material: mAura });
   if (mSecondary) {
@@ -378,15 +378,13 @@ function buildThunderTiger() {
       { mesh: mergeMeshes([earInL, mirrorX(earInL), padL, mirrorX(padL), chin]), material: mWhite },
       { mesh: nose, material: mNose },
       jewelEyes(b, '#13296b', '#09f2ff'),
-      { mesh: mergeMeshes([bolt1L, bolt2L, mirrorX(bolt1L), mirrorX(bolt2L)]), material: mBolt },
-    ]),
+          ]),
   });
 
   // Shoulder lightning arcs!
   const shBoltL = makeTube({ points: [[0.22, 0.34, -0.02], [0.32, 0.42, -0.05], [0.28, 0.49, -0.06], [0.37, 0.56, -0.08]], segL: 14, segR: 8, radiusFn: (t) => 0.018 * (1 - 0.55 * t) });
   addLegendaryArmorBody(b, rig, {
     prefix: 'TTiger', mBaseArmor: mArmor, mGold, mGem: mSapphire, mCape,
-    shoulderAuraMesh: mergeMeshes([shBoltL, mirrorX(shBoltL)]), mAura: mBolt,
   });
 
   const tailGeo = makeTube({

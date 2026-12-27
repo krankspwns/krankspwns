@@ -249,7 +249,7 @@ function buildGhost() {
   }
   const ghostBody = makeLathe({
     profile: sheetProf,
-    segU: 40,
+    segU: 84,
     ringFn: (theta, t, r, y) => {
       const hem = Math.max(0, 1 - t * 2.8);
       const wave = 1 + hem * 0.16 * Math.sin(theta * 7);
@@ -369,7 +369,7 @@ function buildWizard() {
       { mesh: blush, material: mBlush },
       { mesh: brim, material: mHatBrim },
       { mesh: hatCone, material: mCloth },
-      { mesh: mergeMeshes([hatBand, hatStar]), material: mGold },
+      { mesh: hatBand, material: mGold },
     ]),
   });
 
@@ -392,11 +392,15 @@ function buildWizard() {
   addStandardLimbs(b, rig, { prefix: 'Wizard', mBody: mCloth, mPaw: mSkin, mFoot: mHatBrim, hipHeight: 0.258 });
 
   // Ornate Magic Wizard Staff with golden crescent cradle & glowing cyan orb in HandSocket_R!
-  const staff = transformMesh(makeCapsule({ rTop: 0.019, rBot: 0.017, length: 0.80, segU: 14, segV: 10 }), { pos: [0, -0.32, 0] });
-  const cradle = transformMesh(makeTorus({ R: 0.072, r: 0.016, segU: 20, segV: 10, arc: Math.PI * 1.45 }), {
-    pos: [0, 0.51, 0], rot: [Math.PI * 0.5, 0, Math.PI * 0.25],
+  // A crooked branch carries the orb clear of the ear and hat brim.
+  const staff = makeTube({
+    points: [[0, -0.32, 0], [0, -0.05, 0], [-0.004, 0.18, 0], [-0.055, 0.34, 0.01], [-0.155, 0.43, 0.02], [-0.215, 0.505, 0.03]],
+    segL: 34, segR: 12, radiusFn: (t) => 0.019 + 0.004 * Math.sin(t * 19),
   });
-  const orb = transformMesh(makeSculptSphere({ rx: 0.056, ry: 0.056, rz: 0.056, segU: 20, segV: 14 }), { pos: [0, 0.52, 0] });
+  const cradle = transformMesh(makeTorus({ R: 0.072, r: 0.016, segU: 20, segV: 10, arc: Math.PI * 1.45 }), {
+    pos: [-0.232, 0.565, 0.03], rot: [Math.PI * 0.5, 0, Math.PI * 0.25],
+  });
+  const orb = transformMesh(makeSculptSphere({ rx: 0.056, ry: 0.056, rz: 0.056, segU: 20, segV: 14 }), { pos: [-0.232, 0.565, 0.03] });
   const staffMesh = b.addMesh('WizardMagicStaff', [
     { mesh: staff, material: mWood },
     { mesh: cradle, material: mGold },

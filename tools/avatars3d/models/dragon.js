@@ -17,7 +17,7 @@ const {
 // Smooth continuous scalloped bat-wing membrane spanning cleanly between wing spar and tips!
 function makeBatWingMembrane(side) {
   const m = createMesh();
-  const segU = 18, segV = 10;
+  const segU = 36, segV = 10;
   for (let iv = 0; iv <= segV; iv++) {
     const v = iv / segV; // 0 = top spar, 1 = scalloped trailing edge
     for (let iu = 0; iu <= segU; iu++) {
@@ -121,7 +121,9 @@ function buildDragon(ocean = false) {
   const headSpikes = [
     transformMesh(makeBlade({ length: 0.115, width: 0.045, thickness: 0.026, bendZ: -0.03 }), { pos: [0, 0.215, 0.04], rot: [-0.25, 0, 0] }),
     transformMesh(makeBlade({ length: 0.125, width: 0.048, thickness: 0.028, bendZ: -0.035 }), { pos: [0, 0.195, -0.055], rot: [-0.62, 0, 0] }),
-    transformMesh(makeBlade({ length: 0.105, width: 0.042, thickness: 0.025, bendZ: -0.03 }), { pos: [0, 0.135, -0.145], rot: [-1.05, 0, 0] }),
+    transformMesh(makeBlade({ length: 0.105, width: 0.042, thickness: 0.025, bendZ: -0.03 }), { pos: [0, 0.140, -0.205], rot: [-1.15, 0, 0] }),
+    transformMesh(makeBlade({ length: 0.100, width: 0.042, thickness: 0.025, bendZ: -0.03 }), { pos: [0, 0.050, -0.245], rot: [-1.55, 0, 0] }),
+    transformMesh(makeBlade({ length: 0.085, width: 0.038, thickness: 0.023, bendZ: -0.02 }), { pos: [0, -0.050, -0.245], rot: [-1.85, 0, 0] }),
   ];
 
   const nosL = transformMesh(makeSculptSphere({ rx: 0.017, ry: 0.012, rz: 0.014, segU: 12, segV: 8 }), { pos: [0.048, -0.025, 0.314], rot: [0, 0.25, 0.2] });
@@ -178,8 +180,8 @@ function buildDragon(ocean = false) {
   b.addNode({ name: 'DragonArmRMesh', parent: rig.armR, mesh: b.addMesh('DragonArmR', [{ mesh: armR.arm, material: mScale }]) });
 
   const { leg: legGeo, foot: footGeo } = makeChibiLeg({ hipHeight: 0.258, rThigh: 0.088, rAnkle: 0.070, footLen: 0.128, footW: 0.084, footH: 0.056 });
-  const claws = [-0.036, 0, 0.036].map((cx) => transformMesh(makeBlade({ length: 0.042, width: 0.022, thickness: 0.018 }), {
-    pos: [cx, -0.238, 0.145], rot: [1.45, 0, 0],
+  const claws = [-0.036, 0, 0.036].map((cx) => transformMesh(makeBlade({ length: 0.052, width: 0.026, thickness: 0.024, bendZ: -0.004 }), {
+    pos: [cx, -0.222, 0.128], rot: [1.62, 0, 0],
   }));
   const legMesh = b.addMesh('DragonLeg', [
     { mesh: mergeMeshes([legGeo, footGeo]), material: mScale },
@@ -195,18 +197,18 @@ function buildDragon(ocean = false) {
       points: [[s * 0.02, 0.01, -0.01], [s * 0.15, 0.15, -0.05], [s * 0.29, 0.21, -0.09], [s * 0.39, 0.12, -0.12]],
       segL: 16, segR: 10, radiusFn: (t) => 0.023 * (1 - 0.52 * t),
     });
-    const rib1 = makeTube({
-      points: [[s * 0.14, 0.14, -0.045], [s * 0.13, -0.12, -0.06]],
-      segL: 10, segR: 8, radiusFn: (t) => 0.015 * (1 - 0.5 * t),
+    // Each finger bone lies in the membrane, from the spar to a scallop point.
+    const rib = (u, r) => makeTube({
+      points: [0, .25, .5, .75, 1.04].map(v => {
+        const top = [s * (0.02 + u * 0.37), 0.01 + Math.sin(u * Math.PI * 0.82) * 0.21 - Math.max(0, u - 0.7) * 0.16, -0.01 - u * 0.11];
+        const bot = [s * (0.01 + u * 0.35), -0.14 + u * 0.05, -0.02 - u * 0.13 + Math.sin(u * Math.PI) * 0.03];
+        const p = top.map((a, k) => a + (bot[k] - a) * v);
+        p[2] -= Math.sin(v * Math.PI) * Math.sin(u * Math.PI) * 0.028;
+        return p;
+      }),
+      segL: 12, segR: 8, radiusFn: (t) => r * (1 - 0.55 * t),
     });
-    const rib2 = makeTube({
-      points: [[s * 0.27, 0.20, -0.085], [s * 0.25, -0.10, -0.10]],
-      segL: 10, segR: 8, radiusFn: (t) => 0.015 * (1 - 0.5 * t),
-    });
-    const rib3 = makeTube({
-      points: [[s * 0.38, 0.12, -0.118], [s * 0.36, -0.09, -0.14]],
-      segL: 10, segR: 8, radiusFn: (t) => 0.013 * (1 - 0.5 * t),
-    });
+    const rib1 = rib(1 / 3, 0.016), rib2 = rib(2 / 3, 0.016), rib3 = rib(1, 0.014);
     const mem = makeBatWingMembrane(s);
     return b.addMesh(side > 0 ? 'DragonWingL' : 'DragonWingR', [
       { mesh: mergeMeshes([sparTop, rib1, rib2, rib3]), material: mDarkCrest },
