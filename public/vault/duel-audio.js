@@ -75,7 +75,21 @@ export function duelSound(){
     if(stage<3&&hit>=0){
       sweep('noise',1800,230,.48,.32);
       sweep('sine',230,52,.32,.45);
+      if(name==='rift'){
+        sweep('sine',148,32,.74,.74);
+        sweep('noise',5300,267,.81,.53);
+      }
       stage=3;
+    }
+    if(name==='rift'&&stage===3&&hit>=.41){
+      sweep('noise',7900,2200,.57,.27);
+      sweep('triangle',1540,376,.36,.12);
+      stage=4;
+    }
+    if(name==='rift'&&stage===4&&hit>=.64){
+      sweep('sine',119,34,.46,.62);
+      sweep('noise',540,80,.45,.3);
+      stage=5;
     }
   }
   return {arm,stop,play};

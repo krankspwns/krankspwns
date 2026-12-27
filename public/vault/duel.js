@@ -1,9 +1,10 @@
 // Time in seconds from release. The same clock drives the rig, light, FX and hit reaction.
 import * as T from '/vendor/three-0.170.0.module.min.js';
+import {riftEffect} from './rift.js';
 export const skills = {
   slam: {title:'Slam',caster:0,wind:.95,hit:.09,end:1.82,color:0xff6820,core:0xffffb1},
   meteor: {title:'Meteor',caster:0,wind:1.5,hit:.04,end:1.93,color:0xff381c,core:0xffdf61},
-  rift: {title:'Rift',caster:1,wind:1.25,hit:.27,end:2.05,color:0xad34ff,core:0x54ffff},
+  rift: {title:'Rift',caster:1,wind:1.25,hit:.37,end:2.35,color:0xad34ff,core:0x54ffff},
   titan: {title:'Titan Smash',caster:0, wind:1.35, hit:.24, end:1.92, color:0xff9618, core:0xffef93},
   beam: {title:'Void Beam',caster:1, wind:1.45, hit:.12, end:2.1, color:0xb145ff, core:0x61faff}
 };
@@ -19,7 +20,7 @@ export function duelFrame(name,age) {
   const hold=1-smooth(t,beam?1.06:.38,skill.end-.22);
   const recoil=smooth(hit,0,.11)*(1-smooth(hit,beam?.98:.21,skill.end-skill.hit-.18));
   const sweep=smooth(t,-.04,1.08);
-  const phase=t<-.24?'Charging':t<0?'Release':hit<0?'Strike':t<(beam?1.05:.55)?'Impact':'Recovery';
+  const phase=t<-.24?'Charging':t<0?'Release':hit<0?'Strike':t<(beam||name==='rift'?1.05:.55)?'Impact':'Recovery';
   return {name,skill,beam,t,hit,charge,release,hold,recoil,sweep,phase,
     face:smooth(age,0,.38)*(1-smooth(t,skill.end-.58,skill.end)),
     flash:hit<0?0:1-smooth(hit,0,.24),
@@ -47,6 +48,16 @@ export function duelRig(model) {
     if(!f){groundShadow();return;}
     const {name,beam,t,charge,hold,release,recoil}=f;
     if(!attacking){
+      if(name==='rift'){
+        const lift=smooth(f.hit,0,.17)*(1-smooth(f.hit,.36,.64));
+        model.position.y+=lift*(gentle?.36:1.57);
+        model.position.x+=.41*f.charge*(1-f.release)-recoil*.91;
+        spine.rotation.x-=recoil*.42;
+        head.rotation.x-=lift*.25;
+        for(const {s,upper} of arms)upper.rotation.z+=s*(lift*.86+recoil*.25);
+        groundShadow();
+        return;
+      }
       const bounce=beam||gentle||f.hit>.54?0:Math.max(0,Math.sin(f.hit*5.8))*recoil;
       model.position.x+=(f.skill.caster?-1:1)*recoil*(gentle?.24:.88);
       model.position.y+=bounce*(name==='slam'?1.55:.78);
@@ -90,7 +101,9 @@ export function duelRig(model) {
         elbow.rotation.x=lerp(elbow.rotation.x,-.39,reach);
       }
     }else if(name==='rift'){
-      spine.rotation.y+=.51*up+.29*down;
+      model.position.y+=(gentle?.12:.57)*up;
+      groundShadow();
+      spine.rotation.y+=.38*up+.29*down;
       spine.rotation.x+=.37*down;
       for(const {s,upper,elbow} of arms){
         upper.rotation.x-=(s===1?1.78:.52)*up+1.27*down;
@@ -115,7 +128,7 @@ export function duelRig(model) {
 export function combatFX(scene,models,gentle){
   const root=new T.Group();scene.add(root);
   const eye=models[1].getObjectByName('Helmet');
-  const hands=[-1,1].map(s=>models[0].getObjectByName('Fist '+s));
+  const hands=models.map(o=>[-1,1].map(s=>o.getObjectByName('Fist '+s)));
   const points=[new T.Vector3(),new T.Vector3()];
   const start=new T.Vector3(),end=new T.Vector3(),axis=new T.Vector3();
   const temp=new T.Object3D();
@@ -171,6 +184,7 @@ export function combatFX(scene,models,gentle){
   const geometry=new T.BufferGeometry();
   geometry.setAttribute('position',new T.Float32BufferAttribute(verts,3));
   const seams=mesh(geometry);
+  const riftFX=riftEffect(root,gentle);
   const specials=specialEffects(root,mesh,flare,gentle);
   function update(f){
     root.visible=!!f;light.intensity=0;
@@ -180,22 +194,27 @@ export function combatFX(scene,models,gentle){
     const {color,core}=skill;
     const caster=models[skill.caster],victim=models[1-skill.caster],scale=caster.scale.x;
     const firing=beam?smooth(t,-.04,.06)*(1-smooth(t,.94,1.14)):0;
-    const burst=t<0?0:1-smooth(t,.03,.58);
+    const impactTime=rift?f.hit:t;
+    const burst=impactTime<0?0:1-smooth(impactTime,.03,.58);
     if(beam){
       eye.localToWorld(points[0].set(0,-.078,1.11));
       start.copy(points[0]);
       end.copy(victim.position);end.y=(.48+3.45*sweep)*victim.scale.x;
       end.z=.9;end.x+=1.08*victim.scale.x;
     }else{
-      hands.forEach((hand,i)=>hand.localToWorld(points[i].set(0,-.33,.24)));
+      hands[skill.caster].forEach((hand,i)=>hand.localToWorld(points[i].set(0,-.33,.24)));
       start.copy(points[0]).lerp(points[1],.5);
       end.copy(caster.position);end.x+=2.48*scale;end.y=.13;end.z=.58;
     }
     if(name==='slam')end.set(-1.03,.12,0);
     if(name==='meteor')end.set(3.28,.15,1.04);
-    if(rift)end.set(-3.15,.13,1.18);
+    if(rift){
+      start.set(.04,3.08,.92);
+      end.set(-4.43,.13,1.18);
+    }
+    riftFX(f,points);
     specials(f,end);
-    light.position.copy(!beam&&t>=0?end:start);light.position.z+=.5;
+    light.position.copy(!beam&&impactTime>=0?end:start);light.position.z+=.5;
     light.color.setHex(color);light.intensity=(power*21+burst*34)*(gentle?.4:1);
     emitters.forEach(({core:ball,aura,circle},i)=>{
       const k=i&&beam?0:beam?power*(.28+.72*firing):power;
@@ -247,19 +266,19 @@ export function combatFX(scene,models,gentle){
     disk.position.copy(end);disk.rotation.x=-Math.PI/2;disk.scale.setScalar(radius*charge);
     tint(disk,color,!beam&&!rift&&t<0?.18*charge:0);
     rings.forEach((o,i)=>{
-      const age=t-i*.105;
+      const age=impactTime-i*.105;
       if(beam){
         const u=(Math.max(0,t)*1.7+i/3)%1;
         o.position.copy(start).lerp(end,u);o.lookAt(end);
         o.scale.setScalar(.26+.23*(1-u));tint(o,i?color:core,firing*.91);
       }else{
         o.position.copy(end);o.rotation.set(-Math.PI/2,0,0);
-        o.scale.setScalar(t<0?radius:.44+Math.max(0,age)*15);
-        tint(o,i===1?color:core,rift?0:t<0?(i?0:charge):age<0?0:1-smooth(age,.14,.54));
+        o.scale.setScalar(impactTime<0?radius:.44+Math.max(0,age)*15);
+        tint(o,i===1?color:core,rift&&impactTime<0?0:t<0?(i?0:charge):age<0?0:1-smooth(age,.14,.54));
       }
     });
-    seams.position.copy(end);seams.scale.setScalar(smooth(t,0,.14));
-    tint(seams,color,!beam&&t>=0?1-smooth(t,.42,1.64):0);
+    seams.position.copy(end);seams.scale.setScalar(smooth(impactTime,0,.14));
+    tint(seams,color,!beam&&impactTime>=0?1-smooth(impactTime,.42,1.64):0);
     rocks.visible=!beam&&!rift&&t>=0&&t<1.25;
     if(rocks.visible){
       for(let i=0;i<rocks.count;i++){
@@ -271,6 +290,7 @@ export function combatFX(scene,models,gentle){
       }
       rocks.instanceMatrix.needsUpdate=true;
     }
+    if(rift){dust.visible=false;return}
     tint(dust,t<0?color:core,t<0?charge:1-smooth(t,beam?1:.32,beam?1.38:.83));
     if(!dust.visible)return;
     for(let i=0;i<dust.count;i++){
@@ -310,21 +330,12 @@ function specialEffects(root,mesh,flare,gentle){
   lava.material.blending=T.NormalBlending;lava.material.color.setHex(0xff9b18);
   heat.material.color.setHex(0xff4117);
   const core=new T.Vector3();
-  const crystals=batch(new T.OctahedronGeometry(1),new T.MeshStandardMaterial({
-    flatShading:true,metalness:.49,roughness:.24,emissive:0x290962
-  }),18);
-  const veins=batch(new T.OctahedronGeometry(1),new T.MeshBasicMaterial({color:0x88ffff,toneMapped:false}),18);
-  const tear=mesh(new T.CircleGeometry(1,48)),edge=mesh(new T.RingGeometry(.87,1,48));
-  tear.material.color.setHex(0x100524);tear.material.blending=T.NormalBlending;
-  edge.material.color.setHex(0xbc54ff);
-  const color=new T.Color();
-  for(let i=0;i<crystals.count;i++)crystals.setColorAt(i,color.setHex([0x8432ff,0x4e22bf,0xd09bff][i%3]));
-  return ({name,t,charge},end)=>{
-    const meteor=name==='meteor',slam=name==='slam',rift=name==='rift';
+  return ({name,t},end)=>{
+    const meteor=name==='meteor',slam=name==='slam';
     lava.visible=heat.visible=meteor&&t<.15;
     slabs.visible=slam&&t>0&&t<1.24||lava.visible;
     streaks.visible=slabs.visible;
-    tear.visible=edge.visible=crystals.visible=veins.visible=rift&&t<1.47;
+
     for(const flame of plume)flame.visible=lava.visible;
     if(lava.visible){
       // Forge a cracked, incandescent boulder overhead, then accelerate it
@@ -372,21 +383,5 @@ function specialEffects(root,mesh,flare,gentle){
       }
     }
     if(slabs.visible)slabs.instanceMatrix.needsUpdate=streaks.instanceMatrix.needsUpdate=true;
-    if(!rift)return;
-    const open=charge*(1-smooth(t,.74,1.47));
-    for(const o of [tear,edge]){
-      o.position.set(-.35,o===tear?.12:.14,1.04);
-      o.rotation.set(-Math.PI/2,0,0);o.scale.set(4.45*open,.94*open,1);
-    }
-    // Six successive ruptures, each with a tall central crystal and two splinters.
-    for(let i=0;i<18;i++){
-      const row=Math.floor(i/3),s=i%3-1,a=t-row*.054;
-      const lift=smooth(a,-.05,.12)*(1-smooth(a,.46,1.12));
-      const h=(s?.9:1.67+.24*(row%3))*lift;
-      const x=2.71-row*1.26+s*.36,z=1.22+.51*s,tilt=.24+s*.38;
-      place(crystals,i,x,h*.76,z,.52*lift,h,.47*lift,0,row,tilt);
-      place(veins,i,x,h*.76,z+.36*lift,.041*lift,h*.72,.062*lift,0,0,tilt);
-    }
-    crystals.instanceMatrix.needsUpdate=veins.instanceMatrix.needsUpdate=true;
   };
 }

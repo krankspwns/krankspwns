@@ -626,6 +626,7 @@ test('both Guardian rigs track server attacks, armor loss, death and respawn',as
 test('Guardian preview plays all five duels, slow motion and armor loss without a room',async({page})=>{
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
+  page.on('console',m=>{if(m.type()==='error'&&/shader|webgl/i.test(m.text()))errors.push(m.text())});
   await page.setViewportSize({width:844,height:390});
   // Advance only the preview clock, independently of the runner's GPU speed.
   await page.addInitScript(()=>{
@@ -665,10 +666,22 @@ test('Guardian preview plays all five duels, slow motion and armor loss without 
     await step(385);
     await step(365);
     await expect(label).toHaveText(name+' · Impact');
+    if(name==='Rift'){
+      await step(60); // Contact pause.
+      await step(240); // Golden is suspended above the crystals.
+      await expect(label).toHaveText('Rift · Impact');
+      await step(540);
+      await expect(label).toHaveText('Rift · Recovery');
+    }
     await step(2200);
     await expect(label).toContainText('3 lives');
   }
+  // Interrupt the open portal before switching armor stages.
+  await press('Rift');
+  await step(1030);
   await press('Break armor');
+  await step(170);
+  await expect(label).toHaveText('Armor shattered');
   await step(1200);
   await expect(label).toContainText('2 lives');
   for(const width of [320,390,1150]){
