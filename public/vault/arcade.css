@@ -11,7 +11,7 @@
   --cell:clamp(42px,min(13.8vh,6.8vw),70px);
   --plate:linear-gradient(165deg,#273859f7,#101930f5 72%) padding-box,linear-gradient(130deg,#fff2b9,#c88732 48%,#ffdf86 92%) border-box;
 }
-#app.run :is(header button,#views button){
+#app.run header button{
   background:linear-gradient(#2a4263f5,#121937f7) padding-box,linear-gradient(150deg,#d2f5ff,#60749e) border-box;
   border:1px solid transparent;box-shadow:0 2px 0 #101835,0 3px 8px #14204255;border-radius:12px;
 }
@@ -56,10 +56,10 @@
 #app.run #moves #jump{--x:0;--y:1;--top:#4bc8ff;--base:#183cc5}
 #app.run #moves #slide{--x:1;--y:0;--top:#ff6776;--base:#7d1847}
 #app.run #moves #grab{--x:.88;--y:.91;--top:#c185ff;--base:#5319a1}
-#app.run #moves #block{--x:1.69;--y:.46;--top:#31ddae;--base:#05506c}
+#app.run #moves #behind{--x:1.69;--y:.46;--top:#31ddae;--base:#05506c}
 #app.run #moves #replace{--x:1.69;--y:1.31;border-radius:30%;--top:#ed913c;--base:#903430}
 #app.run #moves #replace::before{border-radius:26%}
-#app.run #moves button:is(.guarding,.ready){box-shadow:0 0 0 3px white,0 0 19px var(--rim)}
+#app.run #moves button.ready{box-shadow:0 0 0 3px white,0 0 19px var(--rim)}
 #app.run #moves button:active:not(:disabled){transform:translateY(3px);box-shadow:inset 0 4px 8px #0a103a99,0 0 0 2px var(--rim)}
 #loadout{position:absolute;left:var(--west);right:var(--east);bottom:var(--b);display:flex;justify-content:center;align-items:end;gap:9px}
 #vitals{display:grid;gap:3px;flex:1;max-width:250px;min-width:0}
@@ -105,3 +105,31 @@
   #app.run #stats{gap:2px}
   #app.run #moves button[data-key]::after{display:none}
 }
+#app #menu{padding:0;width:46px;height:42px;color:#ffe39d}
+#app.run #voice{order:-1}
+#drawer{
+  position:fixed;inset:0 0 0 auto;margin:0;height:100dvh;max-height:none;
+  width:min(90vw,310px + var(--screen-right));padding:max(12px,var(--screen-top)) max(18px,var(--screen-right)) max(12px,var(--screen-bottom)) 18px;
+  border:0;border-left:2px solid #eccc83;border-radius:22px 0 0 22px;
+  background:radial-gradient(ellipse at top right,#315687,transparent 65%),linear-gradient(140deg,#152342,#080f24);
+  box-shadow:-12px 0 38px #02052188;
+}
+#drawer[open]{display:flex;flex-direction:column;gap:clamp(6px,2.2vh,14px)}
+#drawer::backdrop{background:#08122888}
+#drawer>div{display:flex;align-items:center;justify-content:space-between}
+#drawer h2{font-style:italic;text-transform:uppercase;font-weight:950;font-size:21px}
+#drawer small{color:#9decdc;font-size:12px}
+#drawer button{display:flex;gap:13px;justify-content:flex-start;min-height:clamp(41px,12vh,54px);flex:none;padding:0 14px;border-radius:12px;font-weight:750}
+#drawer svg{color:#ffda87}
+#drawer #resume{width:40px;min-height:40px;justify-content:center;padding:0;border-radius:50%}
+#drawer #cameraMode span{margin-left:auto;color:#8dfff1;font-weight:900}
+#drawer #leave{margin-top:auto;background:linear-gradient(#682c48,#411e39);color:#ffdbcb;border-color:#ff8f89}
+#drawer #leave svg{color:#ffa197}
+@media(prefers-reduced-motion:no-preference){
+  #drawer[open]{animation:enterDrawer .2s ease-out}
+  @keyframes enterDrawer{from{transform:translateX(100%)}}
+}
+#drawer #cameraMode::before{content:"Camera";order:1}#drawer #cameraMode span{order:2}
+#magnetStatus{position:absolute;right:var(--r);top:6px;display:flex;align-items:center;gap:4px;background:var(--plate);border:1px solid transparent;border-radius:20px;padding:1px 8px 1px 3px;font-size:12px;color:#fff2bf}
+#magnetStatus i{width:26px;height:26px;background:url(/vault/actions.webp) 66.667% 66.667% / 400% 400%}
+#shieldStatus i{background-position:33.333% 66.667%}

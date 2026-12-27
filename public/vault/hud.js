@@ -167,6 +167,8 @@ export function hud(settings){
     $('app').classList.toggle('struck',now-mineHit<260);
     const flat=down(me,now)?(now-me.ko)/DOWN:-1;
     $('veil').style.opacity=flat<0?0:Math.min(1,flat*9,(1-flat)*5);
+    $('magnetStatus').hidden=!(me.magnet>now)||me.out;
+    if(me.magnet>now)text('magnetTime',Math.ceil((me.magnet-now)/1000)+'s');
     const protectedNow=me.shield>now&&!me.out;
     const absorbed=!protectedNow&&me.popped>now-750&&!me.out;
     $('shieldFx').hidden=$('shieldStatus').hidden=!protectedNow&&!absorbed;

@@ -41,8 +41,13 @@ test('Vault Rush landscape gate, shared team lobby and 3D run', async({page,requ
   await page.locator('#punch').click();
   await expect.poll(async()=>(await post({...seat,action:'state'})).players[0].swing).toBeTruthy();
   await shot('bridge');
-  await page.locator('#block').click();
-  await expect.poll(async()=>(await post({...seat,action:'state'})).players[0].guarded).toBeTruthy();
+  await expect(page.locator('#block')).toHaveCount(0);
+  const peek=page.locator('#behind');
+  await peek.hover();
+  await page.mouse.down();
+  await expect(peek).toHaveText('Rear');
+  await page.mouse.up();
+  await expect(peek).toHaveText('Peek');
   expect(errors).toEqual([]);
 });
 
@@ -133,6 +138,7 @@ test('first person turns a held movement vector and chase view keeps the heading
   await page.keyboard.up('w');
   await expect.poll(()=>moves.at(-1)?.x).toBe(0);
   await page.screenshot({path:info.outputPath('turned.png')});
+  await page.locator('#menu').click();
   await button.click();
   await expect(button).toHaveText('3P');
   await page.keyboard.down('w');
@@ -159,8 +165,9 @@ test('hold to smash, in-game questions, settings and the Guardian act',async({pa
     if(stage&&room.phase==='run'){
       const left=stage==='guard'?100000:stage==='late'?30000:10000,me=room.players[0];
       // Hold the staged telegraph between polls so client prediction cannot KO the fixture.
-      Object.assign(room,{end:room.now+left,start:room.now+left-240000,tick:room.now+1500});
-      room.world.guards=[{x:me.x,z:me.z-7,angle:0,mode:'wind',kind:'golden',skill:'judgment',zones:[{x:me.x,z:me.z,r:3.8}],at:room.now-1400,until:room.now+740,hp:142,lives:2,target:me.id,steps:0}];
+      for(const [i,bot] of room.players.slice(1).entries())Object.assign(bot,{x:12,z:i*3,dx:0,dz:0,stun:room.now+2000});
+      Object.assign(room,{end:room.now+left,start:room.now+left-240000,tick:room.now-20});
+      room.world.guards=[{x:me.x,z:me.z-7,angle:0,mode:'wind',kind:'golden',skill:'judgment',zones:[{x:me.x,z:me.z,r:3.8}],at:room.now-580,until:room.now+1560,hp:142,lives:2,target:me.id,steps:0}];
       Object.assign(me,{bag:120,crown:0,...(stage==='guard'&&{hp:25,hit:room.now,safe:0,ko:0})});
       if(stage==='results'){
         room.phase='results';
@@ -183,9 +190,11 @@ test('hold to smash, in-game questions, settings and the Guardian act',async({pa
   await page.waitForTimeout(650);
   await page.mouse.up();
   await expect.poll(()=>ops.includes('charge')&&ops.includes('smash')).toBe(true);
+  await page.locator('#menu').click();
   await page.locator('#settings').click();
   await expect(page.locator('#optMotion')).not.toBeChecked(); // Reduced motion starts gentle.
   await page.locator('#options .primary').click();
+  await page.locator('#menu').click();
   await page.locator('#leave').click();
   await expect(page.locator('#ask')).toBeVisible();
   await page.locator('#ask button').first().click();
@@ -202,7 +211,7 @@ test('hold to smash, in-game questions, settings and the Guardian act',async({pa
   await expect(page.locator('#range')).toHaveText(/Here|[0-9]+ m/);
   await page.screenshot({path:info.outputPath('guardian.png')});
   // Thumbs, map and messages must never overlap on a small phone.
-  const boxes=await page.evaluate(()=>['stick','moves','radar','hint','views'].map(id=>{const {x,y,right,bottom}=document.getElementById(id).getBoundingClientRect();return {id,x,y,right,bottom}}));
+  const boxes=await page.evaluate(()=>['stick','moves','radar','hint','menu'].map(id=>{const {x,y,right,bottom}=document.getElementById(id).getBoundingClientRect();return {id,x,y,right,bottom}}));
   for(const [i,a] of boxes.entries()){
     expect(a.x>=0&&a.y>=0&&a.right<=740&&a.bottom<=340,a.id).toBe(true);
     for(const b of boxes.slice(i+1))expect(a.right<=b.x||b.right<=a.x||a.bottom<=b.y||b.bottom<=a.y,a.id+' over '+b.id).toBe(true);

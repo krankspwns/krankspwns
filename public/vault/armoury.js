@@ -13,6 +13,17 @@ export async function loadArmoury(limited){
     const {scene}=await loadGLB(T,'/models/vault/arsenal.glb');
     scene.updateMatrixWorld(true);
     const material=new T.MeshStandardMaterial({vertexColors:true,metalness:.35,roughness:.29});
+    // The baked aqua and pink inlays stay luminous in shadow. Use the
+    // existing vertex palette so a moving joint still costs one draw.
+    material.onBeforeCompile=shader=>{
+      shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',`
+        #include <emissivemap_fragment>
+        vec3 enamel = vColor.rgb;
+        float aqua = smoothstep(.6,.85,min(enamel.g,enamel.b)-enamel.r);
+        float rose = smoothstep(.25,.38,min(enamel.r,enamel.b)-enamel.g);
+        totalEmissiveRadiance += enamel * (.84*aqua + .74*rose);
+      `);
+    };
     const parts=new Map();
     for(const name of ['Pedestal','Cache',...Object.keys(joints).flatMap(k=>[k,...joints[k].map(([suffix])=>k+suffix)])]){
       scene.getObjectByName(name).traverse(m=>{

@@ -65,6 +65,24 @@ export function world(canvas,layer,read,feel){
     const m=mesh(new T.RingGeometry(r-w,r,48),c,x,y,z,1,1,1,parent);
     m.rotation.x=-Math.PI/2;return m;
   }
+  // Opposite poles sweep inward in a single draw. The outer rim stays at pickup range.
+  const fluxMaterial=new T.ShaderMaterial({
+    transparent:true,depthWrite:false,uniforms:{clock:{value:0}},
+    vertexShader:`varying vec2 local;
+      void main(){local=position.xy/2.9;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader:`varying vec2 local;
+      uniform float clock;
+      void main(){
+        float r=length(local);
+        float phase=clock+5.*r;
+        float pole=dot(normalize(local),vec2(cos(phase),sin(phase)));
+        float arc=pow(abs(pole),12.)*smoothstep(.19,.62,r);
+        float edge=smoothstep(.976,.988,r);
+        vec3 c=mix(vec3(.96,.045,.28),vec3(.025,.88,1.),smoothstep(-.4,.4,pole));
+        gl_FragColor=vec4(c+.28*edge,max(edge*.78,arc*.72));
+        #include <colorspace_fragment>
+      }`
+  });
   const mint=glow(0x53ffd1);
   const updateHealing=healingAreas(scene,limited);
   // Moving brass lifts and pairs of violet transit seals behind the shrines.
@@ -141,16 +159,26 @@ export function world(canvas,layer,read,feel){
   const shadowGeo=new T.CircleGeometry(.5,24);
   const bubbleGeo=new T.SphereGeometry(1.15,28,20),bubbleMat=new T.ShaderMaterial({
     transparent:true,depthWrite:false,
+    uniforms:{phase:{value:0}},
     vertexShader:`varying float rim;
+      varying vec3 shell;
       void main(){
         vec4 p=modelViewMatrix*vec4(position,1.);
+        shell=normal;
         rim=1.-clamp(dot(normalize(normalMatrix*normal),normalize(-p.xyz)),0.,1.);
         gl_Position=projectionMatrix*p;
       }`,
     fragmentShader:`varying float rim;
+      varying vec3 shell;
+      uniform float phase;
       void main(){
         vec3 ice=mix(vec3(.08,.68,1.),vec3(.72,1.,.94),smoothstep(.42,.93,rim));
-        gl_FragColor=vec4(ice,.045+.86*rim*rim);
+        vec3 n=normalize(shell);
+        float wave=sin(phase+n.y*10.+n.x*2.);
+        float sheen=smoothstep(.91,1.,wave)*smoothstep(.06,.55,rim);
+        vec3 opal=mix(vec3(.32,.1,.93),ice,smoothstep(-.7,.65,n.y+.3*wave));
+        float glint=pow(max(0.,dot(n,normalize(vec3(-.6,.7,.4)))),32.);
+        gl_FragColor=vec4(opal+vec3(.48,.62,.5)*sheen+glint,.04+.84*rim*rim+.18*sheen+.24*glint);
         #include <colorspace_fragment>
       }`
   });
@@ -275,13 +303,14 @@ export function world(canvas,layer,read,feel){
     else if(kind==='hook')gear.position.y=.105;
     else if(!WEAPONS[kind])gear.position.z=-.105;
   }
-  function unfold(parent,age,force){
+  function unfold(parent,age,force,gentle){
     const gear=parent.userData.gear;
     if(!gear?.parts?.length)return;
     const open=smooth(0,260,age),action=force+Math.sin(Math.PI*open)*.32;
     for(const part of gear.parts){
       const {axis,sign}=part.userData;
-      if(axis==='roll')part.rotation.z=sign*(open*.65+action*1.2);
+      if(axis==='roll')part.rotation.z=sign*(open*.65+action*1.2+
+        (reduceEffects||gentle?0:.42*Math.sin(age*.002)));
       else if(axis==='fin')part.rotation.x=-.9*(1-open)+.62*action;
       else part.position[axis]=sign*((open-1)*.038+action*.055);
     }
@@ -367,6 +396,8 @@ export function world(canvas,layer,read,feel){
       canvas.dataset.frameP95=stats.p95.toFixed(1);
     }
     reduceEffects=view.graphics==='low'||(view.graphics!=='high'&&stats.slow);
+    fluxMaterial.uniforms.clock.value=view.gentle||reduceEffects?0:t*4;
+    bubbleMat.uniforms.phase.value=view.gentle||reduceEffects?0:t*2.6;
     level.frame(ms,view.graphics!=='high');
     if(view.graphics!==graphics){graphics=view.graphics;if(graphics==='high')level.set(limited?0:2);else if(graphics==='low')level.set(0)}
     // Let the detail level settle before giving up sharpness.
@@ -444,9 +475,9 @@ export function world(canvas,layer,read,feel){
         if(now-p.used<350&&liftItem(p))impact(x,p.y+.15,z,t,1.55,p.usedKind==='bubble'?ice:0xffbf46,true);
       }
       if(run&&p.magnet>now){
-        const pull=a.pull ||= band(0,.09,0,2.9,light,.045);
+        const pull=a.pull ||= band(0,.09,0,2.9,fluxMaterial,2.38);
         pull.visible=true;pull.position.set(x,ground+.09,z);
-        pull.scale.setScalar(.24+.76*((p.magnet-now)%850)/850);
+
       }else if(a.pull)a.pull.visible=false;
       if(run&&p.launch>now-520&&!(a.jet>t)){
         burst(q.set(x,p.y-.7,z),t,frame%2?light:magenta,4,.55);
@@ -487,7 +518,7 @@ export function world(canvas,layer,read,feel){
       rig.scale.set(1+compress*.43,1-compress,1+compress*.43);
       const grip=p.hand===1?jab:0,lift=liftItem(p)?use:0;
       const held=a.gear.userData.kind,hammer=held==='hammer';
-      unfold(a.gear,ms-a.gear.userData.drawn,Math.max(grip,use));
+      unfold(a.gear,ms-a.gear.userData.drawn,Math.max(grip,use),view.gentle);
       a.gear.rotation.set(hammer?-1.15+1.22*grip:held==='medkit'?0:-.38+.38*grip,Math.PI-twist*1.5,.42*lift,hammer?'ZXY':'XYZ');
       a.gear.position.set(-.42+.27*lift,.72+.38*lift+.26*grip,.22+.5*grip+.35*lift);
       rig.rotation.y-=windup*.52;
@@ -627,7 +658,7 @@ export function world(canvas,layer,read,feel){
         }else if(kind&&!weapon&&kind!=='hook'){
           right.position.y+=.05;right.rotation.z=-2.96+lean;
         }
-        unfold(right,ms-right.userData.drawn,Math.max(r0,wind,usePose(player,now)));
+        unfold(right,ms-right.userData.drawn,Math.max(r0,wind,usePose(player,now)),view.gentle);
         right.pose(kind?'grip':r0||wind||run>.3?'fist':'open');
         // Left arm supports weapons, answers with every second punch.
         const l0=lefty?sw:0,two=weapon&&kind==='hammer';
@@ -840,7 +871,7 @@ export function world(canvas,layer,read,feel){
         if(kind){
           drop.rotation.y=strong?t*1.7:.5;
           drop.position.y=o.core.position.y;
-          unfold(drop,ms-drop.userData.drawn,0);
+          unfold(drop,ms-drop.userData.drawn,0,view.gentle);
         }
       }
       if(run&&c?.broken&&c.broken!==o.userData.broken&&now-c.broken<450){
@@ -874,7 +905,7 @@ export function world(canvas,layer,read,feel){
     for(let i=0;i<Math.max(flying.length,shots.length);i++){
       const d=shots[i],o=flying[i] ||= (()=>{const o=new T.Group();scene.add(o);return o})();o.visible=!!d;if(!d)continue;
       hold(o,d.kind,1.3);
-      unfold(o,now-d.at,d.kind==='bomb'?.45+.45*Math.sin((now-d.at)*.026):1);
+      unfold(o,now-d.at,d.kind==='bomb'?.45+.45*Math.sin((now-d.at)*.026):1,view.gentle);
       const f=Math.max(0,Math.min(.02,(now-r.tick)/1000));o.position.set(d.x+d.vx*f,d.y+d.vy*f,d.z+d.vz*f);
       if(d.kind==='spear'){
         o.rotation.set(Math.atan2(d.vy,Math.hypot(d.vx,d.vz)),Math.atan2(-d.vx,-d.vz),0,'YXZ');

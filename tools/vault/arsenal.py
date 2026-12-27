@@ -35,6 +35,13 @@ for s,n in [(-1,'West'),(1,'East')]:
   cyl((s*d,.68,0),r,h,m,X,8,.004)
  for a in range(8):
   ball((s*.237,.68+.152*cos(a*pi/4),.152*sin(a*pi/4)),(.01,)*3,pale,6)
+ # Crown-shaped contact engraving on each piston.
+ for i in range(8):
+  a=i*pi/4
+  block((s*.265,.68+.106*cos(a),.106*sin(a)),(.01,.026,.016),pale,.002,(a,0,0))
+ cyl((s*.275,.68,0),.064,.012,deep,X,8,.002)
+ cyl((s*.285,.68,0),.049,.014,pale,X,4,.003)
+ cyl((s*.294,.68,0),.03,.009,aqua,X,4,.002)
 joint('spear')
 handle(-.49,1.13)
 for y in (-.42,.26,.91,1.04):band(y,.036,.048,ocean);band(y,.038,.014,aqua)
@@ -49,6 +56,10 @@ for s in (-1,1):
  for i,f in enumerate(blade.data.polygons):f.material_index=[2,0,1,3,1,2][i];f.use_smooth=False
  block((s*.071,1.203,0),(.035,.214,.047),gold,.009,(0,0,-s*.63))
  for z in (-.039,.039):cyl((0,1.24,z),.053,.022,gold,n=4,bv=.003);cyl((0,1.24,z*1.36),.034,.011,aqua,n=4,bv=.002)
+ for i in range(3):
+  block((s*(.092+.016*i),1.189-.041*i,0),(.019,.126-.018*i,.031),[pale,ocean,gold][i],.004,(0,0,-s*.92))
+for s in [-1,1]:
+ cyl((0,1.24,s*.06),.021,.008,ivory,n=4,bv=.001)
 joint('bomb')
 ball((0,.06,.03),(.12,)*3,ink,16)
 for z,r,m in [(-.025,.108,amber),(.006,.121,gold),(.031,.124,red),(.054,.121,gold),(.089,.106,amber)]:
@@ -62,14 +73,41 @@ cyl((0,.06,.157),.049,.044,gold,n=10,bv=.004)
 block((.015,.06,.205),(.017,.08,.018),brass,.002,(1.57,0,-.33))
 star(.028,.043,.239,.053,yellow);star(.028,.036,.239,.028,ivory)
 joint('bubble')
-ball((0,.07,.05),(.096,)*3,ocean,14)
-for i in range(3):tor((0,.07,.05),.096,.006,aqua,(i*pi/3,.3,0),18)
-for y in (-.018,.158):
- cyl((0,y,.05),.052,.021,pale,F,8,.003)
- star(0,y-.014,.05,.04,ivory)
+# A cut opal with a polar colour ramp, held by gold petal mounts.
+violet=paint('8142EB');lilac=paint('CA96FF')
+pts=[];faces=[]
+for i in range(9):
+ a=.015+(pi-.03)*i/8
+ for j in range(14):
+  t=(j+.5*(i%2))*tau/14
+  pts.append((.104*sin(a)*cos(t),.07+.104*sin(a)*sin(t),.05-.104*cos(a)))
+  if i:
+   k=(i-1)*14+j;l=(i-1)*14+(j+1)%14
+   faces.extend([(k,l,k+14),(k+14,l,l+14)])
+opal=mesh('Opal',pts,faces,Z,deep)
+for m in [violet,lilac,ocean,mint,aqua,steel,ivory]:opal.data.materials.append(m)
+for i,f in enumerate(opal.data.polygons):
+ f.material_index=[1,2,3,3,4,5,5,6][i//28] if i%5 else [0,1,1,3,5,4,6,7][i//28]
+ f.use_smooth=False
+for z,r,h,m in [(-.051,.074,.037,ink),(-.064,.063,.017,gold),(-.043,.083,.015,pale),(-.032,.079,.009,aqua),(.146,.049,.014,gold),(.158,.034,.014,deep)]:
+ cyl((0,.07,z),r,h,m,n=12,bv=.003)
+ball((0,.07,.17),(.022,.022,.026),aqua,10)
+for s in [-1,1]:
+ for i in range(3):
+  block((s*(.088-.017*i),.07,.006-.014*i),(.023,.038,.096-.012*i),[gold,brass,pale][i],.006,(0,s*.51,0))
+ y=.07+s*.098
+ for d,r,m in [(0,.058,gold),(.009,.048,deep),(.016,.039,ocean)]:
+  cyl((0,y+s*d,.05),r,.012,m,F,6,.002)
+ star(0,y+s*.025,.05,.035,ivory)
 joint('bubbleOrbit')
-for a in [-.63,.63]:tor(Z,.125,.008,gold,(a,0,0),20)
-for s in [-1,1]:ball((s*.125,0,0),(.018,)*3,aqua,8)
+for a in [-.48,.48]:
+ tor(Z,.135,.005,pale if a<0 else gold,(a,0,0),28)
+ for s in [-1,1]:
+  pos=(0,s*.135*cos(a),s*.135*sin(a))
+  ball(pos,(.014,)*3,lilac if a<0 else aqua,8)
+for s in [-1,1]:
+ cyl((s*.135,0,0),.023,.028,gold,X,8,.003)
+ ball((s*.15,0,0),(.015,)*3,aqua,8)
 joint('rocket')
 cyl((0,.12,.02),.072,.275,ivory,F,12,.008)
 for y,r,m in [(-.029,.06,ink),(0,.079,gold),(.05,.074,red),(.213,.075,gold)]:
@@ -90,22 +128,54 @@ for s in (-1,1):
  for x,r,m in [(.05,.07,gold),(.063,.054,ink),(.074,.037,aqua)]:
   cyl((s*x,.065,.005),r,.016,m,X,12,.003)
 for y,r,h,m in [(.261,.047,.13,ink),(.299,.051,.022,gold),(.352,.037,.085,aqua)]:band(y,r,h,m)
+for s in [-1,1]:
+ for i in range(5):
+  block((s*.048,.154+.017*i,.001),(.011,.009,.046),pale,.002,(.3,0,0))
+ cyl((s*.085,.065,.005),.025,.011,deep,X,6,.002)
+ cyl((s*.093,.065,.005),.016,.009,ivory,X,4,.002)
+for y in [.28,.325,.349]:band(y,.043,.009,pale)
 joint('hookClaws')
 for i in range(3):
  a=i*tau/3
  for y,r,h,m,bend in [(.424,.048,.119,gold,-.61),(.44,.089,.065,steel,.36)]:
   block((r*sin(a),y,r*cos(a)),(.02,h,.026),m,.003,(-bend,a,0))
 joint('magnet')
-tor((0,.096,.02),.086,.035,red,n=20)
-for x in [-.086,.086]:
- for y,r,h,m in [(.155,.036,.142,red),(.193,.041,.038,gold),(.219,.034,.046,ink)]:
+# A swept horseshoe (open between the poles), wound copper coils and
+# contrasting north/south capacitors. Local +Y is the line of pull.
+def horseshoe(radius,tube,z,m):
+ pts=[];faces=[]
+ for i in range(17):
+  a=pi+i*pi/16
+  for j in range(8):
+   t=j*pi/4;d=radius+tube*cos(t)
+   pts.append((d*cos(a),.113+d*sin(a),z+tube*sin(t)))
+   if i:
+    k=(i-1)*8+j;l=(i-1)*8+(j+1)%8
+    faces.append((k,k+8,l+8,l))
+ mesh('Yoke',pts,faces,Z,m)
+horseshoe(.096,.046,.02,red)
+for z in [-.019,.059]:horseshoe(.096,.007,z,pale)
+horseshoe(.136,.008,.02,cherry)
+for sign,glow,body in [(-1,aqua,ocean),(1,pink,red)]:
+ x=sign*.096
+ for y,r,h,m in [(.124,.048,.042,red),(.152,.051,.019,gold),(.205,.039,.096,ink),(.245,.051,.026,gold),(.263,.047,.028,body)]:
   cyl((x,y,.02),r,h,m,F,10,.003)
-block((0,.024,.02),(.1,.066,.073),gold,.012)
-star(0,-.013,.02,.036,ivory)
+ for i in range(4):
+  tor((x,.17+.019*i,.02),.04,.006,glow if i%2 else amber,F,12)
+ for z in [-.026,.066]:
+  block((x,.121,z),(.032,.024,.006),ivory,.001)
+  if sign>0:block((x,.121,z),(.011,.046,.007),ivory,.001)
+for sign in [-1,1]:
+ z=.02+sign*.05
+ cyl((0,.027,z),.057,.024,gold,n=8,bv=.003)
+ cyl((0,.027,z+sign*.013),.045,.009,ink,n=8,bv=.002)
+ for k in [-1,1]:
+  block((k*.006,.027+k*.014,z+sign*.019),(.016,.044,.006),yellow,.002,(0,0,-.55))
+ block((0,.027,z+sign*.02),(.031,.01,.005),ivory,.001)
 joint('magnetPoles')
-for x in [-.086,.086]:
- cyl((x,.255,.02),.037,.051,steel,F,10,.004)
- cyl((x,.283,.02),.03,.009,aqua if x<0 else pink,F,10,.002)
+for x,glow in [(-.096,aqua),(.096,pink)]:
+ for y,r,h,m in [(.287,.038,.058,steel),(.311,.044,.018,ink),(.325,.041,.012,pale),(.333,.035,.009,glow),(.34,.019,.006,ivory)]:
+  cyl((x,y,.02),r,h,m,F,10,.002)
 joint('medkit')
 block((0,.09,.155),(.15,.038,.024),ink,.004)
 for x in [-.069,.069]:block((x,.09,.116),(.017,.029,.09),gold,.003)
