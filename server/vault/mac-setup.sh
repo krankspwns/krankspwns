@@ -30,7 +30,7 @@ rev=$(git rev-parse HEAD)
 release="$base/$rev"
 if [[ ! -f "$release/ready" ]]; then
   mkdir -p "$release"
-  git archive "$rev" server/vault lib/vault-input.js public/vault/map.js public/vault/simulation.js | tar -xf - -C "$release"
+  git archive "$rev" server/vault lib/vault.js lib/vault-input.js public/vault/map.js public/vault/simulation.js | tar -xf - -C "$release"
   npm ci --prefix "$release/server/vault" --omit=dev --ignore-scripts --no-audit --no-fund
   node -e 'require(process.argv[1])' "$release/server/vault/index.js"
   touch "$release/ready"
