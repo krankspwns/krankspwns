@@ -1,0 +1,42 @@
+name: Render Vault gear clips
+on:
+  push:
+    branches: [vault-gear-replays-302d54f]
+    paths: ['film.cjs','.github/workflows/vault-film.yml']
+permissions:
+  contents: read
+jobs:
+  record:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci && npm run build
+      - run: sudo apt-get update -qq && sudo apt-get install -y ffmpeg
+      - run: |
+          python3 -m http.server 3377 --bind 127.0.0.1 --directory public >/tmp/film-server.log 2>&1 &
+          node film.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VaultRush
+          path: clips/
+  publish:
+    needs: record
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: VaultRush
+          path: clips/
+      - run: |
+          git add -f clips/*.mp4 clips/*.jpg clips/*.webp
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Add six recorded Vault Rush clips [skip ci]"
+          git push origin HEAD:refs/heads/vault-gear-replays-302d54f
