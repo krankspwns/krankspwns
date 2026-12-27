@@ -210,6 +210,13 @@ test('hold to smash, in-game questions, settings and the Guardian act',async({pa
   await expect(page.locator('#pursuit')).toContainText('Divine Judgment');
   await expect(page.locator('#range')).toHaveText(/Here|[0-9]+ m/);
   await page.screenshot({path:info.outputPath('guardian.png')});
+  const [mapBox,navBox,place,score,kos,menuBox]=await page.evaluate(()=>
+    ['radar','compass','placement','points','koCount','menu'].map(id=>document.getElementById(id).getBoundingClientRect().toJSON()));
+  expect(Math.abs(mapBox.top-menuBox.top)).toBeLessThan(2);
+  expect(Math.abs(navBox.top-menuBox.top)).toBeLessThan(2);
+  expect(place.bottom).toBeLessThanOrEqual(score.top);
+  expect(score.bottom).toBeLessThanOrEqual(kos.top);
+  expect(score.right).toBeLessThanOrEqual(menuBox.left);
   // Thumbs, map and messages must never overlap on a small phone.
   const boxes=await page.evaluate(()=>['stick','moves','radar','hint','menu'].map(id=>{const {x,y,right,bottom}=document.getElementById(id).getBoundingClientRect();return {id,x,y,right,bottom}}));
   for(const [i,a] of boxes.entries()){
@@ -1236,4 +1243,29 @@ test('rocket and bomb blasts share bounded batches and suppress fragments in red
     return {bounded,reduced,gentle,clear:scene.children.length===2&&!fire.visible&&!sparks.visible};
   });
   expect(result).toEqual({bounded:true,reduced:true,gentle:true,clear:true});
+});
+
+test('net launcher mesh follows a captive and dissolves upward',async({page})=>{
+  await page.goto('/vault/map.js');
+  await page.addScriptTag({url:'/vault/map.js'});
+  await page.addScriptTag({url:'/vault/simulation.js'});
+  const result=await page.evaluate(async()=>{
+    const T=await import('/vendor/three-0.170.0.module.min.js');
+    const {netEffects,netLauncher}=await import('/vault/nets.js');
+    const scene=new T.Scene(),draw=netEffects(scene,vaultSimulation.NET);
+    const n={x:0,z:0,y:1.05,dx:1,dz:0,at:500,caught:1000,until:4000,ids:['a']};
+    const p={id:'a',hp:100,x:0,z:0,netHit:1000};
+    draw([n],[p],1500,true);
+    const [mesh,dots]=scene.children;
+    const edge=()=>mesh.geometry.attributes.position.getX(33*7);
+    const rest=edge();p.x=2.2;
+    draw([n],[p],1700,true);
+    const stretched=edge()>rest+.2;
+    const y=dots.instanceMatrix.array[13];
+    draw([n],[p],4400,false);
+    const lifted=dots.count>16&&dots.instanceMatrix.array[13]>y;
+    draw([],[],4800,false);
+    return {stretched,lifted,hidden:!mesh.visible&&!dots.visible,weapon:netLauncher().children[0].isMesh};
+  });
+  expect(result).toEqual({stretched:true,lifted:true,hidden:true,weapon:true});
 });

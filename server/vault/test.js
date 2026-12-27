@@ -37,14 +37,14 @@ async function main(signed){
   };
   const read=async c=>JSON.parse((await once(c,'message',{signal:AbortSignal.timeout(5000)}))[0]);
   try{
-    assert.deepEqual(await (await fetch(url+'/health')).json(),{ok:true,protocol:1,maps:[19,20,21,22,23],...(signed&&{commit})});
+    assert.deepEqual(await (await fetch(url+'/health')).json(),{ok:true,protocol:1,maps:[19,20,21,22,23,24],...(signed&&{commit})});
     assert.equal((await fetch(url+'/sync',{method:'POST'})).status,403);
     if(!signed){
       // The previous Vercel release probes without a map version.
       const old=await fetch(url+'/sync',{method:'POST',headers:{authorization:'Bearer '+secret},
         body:JSON.stringify({protocol:1,probe:true})});
       assert.equal((await old.json()).map,19);
-      for(const map of [20,21,22,23,999]){
+      for(const map of [20,21,22,23,24,999]){
         const probe=await fetch(url+'/sync',{method:'POST',headers:{authorization:'Bearer '+secret},
           body:JSON.stringify({protocol:1,probe:true,map})});
         if(map===999)assert.equal(probe.status,409);
@@ -136,6 +136,7 @@ async function main(signed){
     assert.ok(updates>=3&&snap.players[0].z<1.5&&snap.players[0].y>0);
     assert.ok(!snap.players[0].tkh&&!snap.acct);
     assert.equal(snap.world.rocketRide,true);
+    assert.equal(snap.world.chargedGear,true);
     assert.equal(snap.world.crates.length,16);
     assert.equal(snap.world.pads.length,12);
     assert.equal(snap.world.springs.length,4);
