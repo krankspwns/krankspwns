@@ -95,23 +95,26 @@ export function treasury(b,kit){
   add(jewel,0x9eeaff,0,2.6,4.2,1.52,1.91,1.52,.07,0,.45);
 }
 
-export function citadel(b,k){
+export function citadel(b,k,site){
+  const old=site.batch;
   const {annulus,cliff}=k,{arenaRadius:r,bridge}=vaultMap;
-  b.add('rock',cliff(r,23,17,96),0xb0a2ae,0,-.06,0,1,1,1,0,0,0,v=>Math.max(.26,1+v.y*.04));
+  site.cliff(0,0,0,r,23,17);
+  site.place('Compass',0,0,0);
+  old.add('rock',cliff(r,23,17,96),0xb0a2ae,0,-.06,0,1,1,1,0,0,0,v=>Math.max(.26,1+v.y*.04));
   for(const [inner,outer,c,key] of [[0,r,0xffe3c3,'paver'],[10.6,11,teal],[11,11.16,gold],[17,27,0x95c75e,'grass'],[27,r,cream,'paver'],[28,28.28,gold],[7.3,7.55,gold],[6.7,7.28,teal],[1.96,2.12,gold],[0,1.96,teal]]){
-    b.add(key||'enamel',annulus(inner,outer,112),c,0,key==='grass'?-.019:key?-.03:.003,0);
+    (outer<8?old:b).add(key||'enamel',annulus(inner,outer,112),c,0,key==='grass'?-.019:key?-.03:.003,0);
   }
   const {add}=tools(b,k);
   // Ring of dressed stone around a recessed compass.
   for(let j=0;j<56;j++){
     const a=tau*j/56;
-    const t=tools(b,k,0,0,a);
+    const t=tools(old,k,0,0,a);
     t.box(j%2?cream:ivory,0,-.07,9.94,1.07,.11,.95);
     t.box(gold,0,.012,7.18,.07,.03,j%7===0?.9:.42);
   }
   for(let i=0;i<8;i++){
     const a=i*pi/4,cardinal=i%2===0;
-    const {box,add:local}=tools(b,k,0,0,a);
+    const {box}=tools(b,k,0,0,a),{add:local}=tools(old,k,0,0,a);
     box(ivory,0,-.074,21.6,cardinal?5.8:6.8,.12,13.4,0,0,0,'paver');
     for(const s of [-1,1])box(gold,s*(cardinal?2.88:3.38),-.008,21.6,.14,.043,13.4);
     for(let j=0;j<2;j++){
@@ -149,8 +152,9 @@ export function citadel(b,k){
     }
   }
   for(let i=0;i<4;i++){
-    const a=pi/4+i*pi/2,{box,add}=tools(b,k,0,0,a);
+    const a=pi/4+i*pi/2,{box,add}=tools(old,k,0,0,a);
     const length=bridge.end-bridge.start,mid=bridge.start+length/2,w=bridge.width;
+    site.place("Causeway",mid*sin(a),0,mid*cos(a),a,w/5.65,1,length/13);
     box(cream,0,-.65,mid,2*w,1.26,length,0,0,0,'paver');
     box(teal,0,-.035,mid,3.2,.09,length);
     for(const s of [-1,1]){

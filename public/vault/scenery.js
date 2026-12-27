@@ -1,3 +1,4 @@
+import {landscape} from './landscape.js';
 import {installLandmarks} from './kingdom-models.js';
 import {treasury,citadel,landmark,basicLandmark} from './kingdom.js';
 // The floating city. Everything that never changes during a match is merged by
@@ -186,8 +187,9 @@ export function scenery(scene,renderer,limited,phone,compare=false){
   }
   const boulders=[boulder(1),boulder(5),boulder(9)];
   const depthShade=depth=>v=>Math.max(.38,1.08+v.y/depth*.62);
-  function platform(b,x,z,r,depth,seed,color){
-    b.add('rock',cliff(r,depth,seed),0xffeedd,x,0,z,1,1,1,0,0,0,depthShade(depth));
+  function platform(b,x,z,r,depth,seed,color,site){
+    site.cliff(x,0,z,r,depth,seed);
+    site.batch.add('rock',cliff(r,depth,seed),0xffeedd,x,0,z,1,1,1,0,0,0,depthShade(depth));
     b.add('grass',turf(r,seed),color,x,.004,z);
   }
 
@@ -241,7 +243,8 @@ export function scenery(scene,renderer,limited,phone,compare=false){
     const m=register(new T.Mesh(g,foliage),foliage,plainLeaf);m.castShadow=!limited;m.renderOrder=1;m.receiveShadow=true;parent.add(m);
     m.customDepthMaterial=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map:leaf,alphaTest:.46,side:T.DoubleSide});
   }
-  function tree(b,list,x,z,h,seed){
+  function tree(site,list,x,z,h,seed){
+    const b=site.batch;site.tree(x,z,h,seed);
     const rand=random(seed*991+7),lean=(rand()-.5)*.5;
     let at=V(x,0,z);
     for(let i=0;i<4;i++){
@@ -268,6 +271,8 @@ export function scenery(scene,renderer,limited,phone,compare=false){
   };
   const world=new T.Group();scene.add(world);
 
+  const terrain=landscape({renderer,limited,compare,baker,swaps,sway,dissolve});
+  const main=terrain.site(world,palettes[0].leaf),terraces=[];
   const kit={annulus,drum,cliff,post};
   const proxies=[];
   function proxy(parent){
@@ -276,12 +281,12 @@ export function scenery(scene,renderer,limited,phone,compare=false){
     return baker(group);
   }
   const court=baker(world),vault=proxy(world);
-  citadel(court,kit);court.done();
+  citadel(court,kit,main);court.done();
   treasury(vault,kit);vault.done();
   // Four gate islands with their shrine, arch and a mossy approach.
   for(let i=0;i<4;i++){
     const {x,z}=islands[i],b=baker(world),list=[],pal=palettes[0],yaw=-i*Math.PI/2;
-    platform(b,x,z,4.12,5.8,i*3+4,pal.ground);
+    platform(b,x,z,4.12,5.8,i*3+4,pal.ground,main);
     b.add('grass',annulus(0,4.12,64),pal.ground,x,0,z,1,1,1,0,0,0,v=>1.04-.2*Math.abs(Math.sin(v.x*1.3)*Math.cos(v.z*1.7)));
     const walk=point(i,10.1);b.add('paver',post,0xf0e2d0,walk.x,-.035,walk.z,4.8,.1,2.5,yaw);
     b.add('paver',annulus(1.55,2.35,48),0xf0e2d0,shrines[i].x,.012,shrines[i].z);
@@ -297,13 +302,14 @@ export function scenery(scene,renderer,limited,phone,compare=false){
       b.add('panel',post,0x3b465f,p.x,2.95,p.z,.82,.3,.82,yaw);
       b.add('gold',post,0xffffff,p.x,3.14,p.z,.88,.09,.88,yaw);
       const lit=point(i,14.6,side*2.32);b.add('light',post,0xffcf7d,lit.x,1.95,lit.z,i%2?.12:.03,1.2,i%2?.03:.12);
-      const t=point(i,9.15,side*3.15);tree(b,list,t.x,t.z,2.2+.35*((i+side+4)%3),i*2+side+5);
+      const t=point(i,9.15,side*3.15);tree(main,list,t.x,t.z,2.2+.35*((i+side+4)%3),i*2+side+5);
       const g=point(i,12.4,side*3.35);b.add('rock',boulders[(i+1)%3],0xe8d8cb,g.x,.12,g.z,.62,.42,.52,i+side);
       const l=point(i,7.55,side*1.85);lamp(b,l.x,l.z,0xffd28a);
     }
-    canopies(world,list,pal.leaf);b.done();
+    canopies(main.basic,list,pal.leaf);b.done();
   }
 
+  main.batch.done();
   // Both lanes of each approach meet on the same bridge.
   const lanes=baker(world);
   for(const r of routes){
@@ -323,7 +329,8 @@ export function scenery(scene,renderer,limited,phone,compare=false){
   const blocked=(dx,dz)=>-(dx+dz)*Math.SQRT1_2>.72||routes.some(r=>r.end===base&&Math.abs(r.dx*dz-r.dz*dx)<.44&&r.dx*dx+r.dz*dz<0);
   for(const [kind,pal] of palettes.entries()){
     const g=new T.Group(),b=baker(g),list=[],{x,z}=base;world.add(g);groups.push(g);
-    platform(b,x,z,gardenRadius,17,kind*5+3,pal.ground);
+    const site=terrain.site(g,pal.leaf);terraces.push(site);
+    platform(b,x,z,gardenRadius,17,kind*5+3,pal.ground,site);
     b.add('grass',annulus(1.9,gardenRadius,72),pal.ground,x,0,z,1,1,1,0,0,0,v=>1.05-.22*Math.abs(Math.sin(v.x*.9+kind)*Math.cos(v.z*1.2)));
     b.add('paver',annulus(1.62,2.42,56),0xf2e5d6,x,.012,z);b.add('panel',annulus(0,1.62,48),0x34405a,x,.016,z);
     b.add('gold',annulus(1.55,1.7,56),0xffffff,x,.022,z);b.add('light',annulus(1.2,1.26,48),pal.glow,x,.024,z);
@@ -332,18 +339,19 @@ export function scenery(scene,renderer,limited,phone,compare=false){
       const a=k*Math.PI/10,dx=Math.sin(a),dz=Math.cos(a);
       if(blocked(dx,dz)||Math.abs(a-Math.PI/4)<.5)continue;
       const xx=x+dx*8.85,zz=z+dz*8.85;
-      if(k%4===1||k%4===0)tree(b,list,xx,zz,3.8+.84*(k%3),kind*20+k);
+      if(k%4===1||k%4===0)tree(site,list,xx,zz,3.8+.84*(k%3),kind*20+k);
       else if(k%4===3)kind===2||k%8===7?crystal(b,xx,zz,kind===2?1.5:.8,pal.glow,k):b.add('rock',boulders[k%3],0xf0dfd0,xx,.22,zz,.8,.72,.72,k);
       else if(k%4===2)b.add('rock',boulders[(k+1)%3],0xe5d4c7,xx+dx*.2,.02,zz+dz*.2,.45,.3,.42,k);
     }
     // Raised terraces behind the playable rim support the landmarks.
-    b.add('rock',cliff(8.6,14,kind+41,32,7),0xd5bfb5,x+8.6,-.12,z+8.6,1,1,1,0,0,0,depthShade(14));
+    site.cliff(x+8.6,-.12,z+8.6,8.6,14,kind+41);
+    site.batch.add('rock',cliff(8.6,14,kind+41,32,7),0xd5bfb5,x+8.6,-.12,z+8.6,1,1,1,0,0,0,depthShade(14));
     b.add('grass',annulus(0,8.6,40),pal.ground,x+8.6,-.08,z+8.6);
     landmark(b,kit,kind,base);
     const basic=proxy(g);
     basicLandmark(basic,kit,kind,base);basic.done();
-    if(kind!==2)for(const side of [-1,1])tree(b,list,x+8+side*3,z+8-side*3,kind===3?4:5,kind*70+side+5);
-    canopies(g,list,pal.leaf);
+    if(kind!==2)for(const side of [-1,1])tree(site,list,x+8+side*3,z+8-side*3,kind===3?4:5,kind*70+side+5);
+    canopies(site.basic,list,pal.leaf);site.batch.done();
     if(kind===1)for(const a of [Math.PI/4-1.5,Math.PI/4+1.5]){
       const fx=x+Math.sin(a)*5.6,fz=z+Math.cos(a)*5.6;
       lamp(b,fx,fz,pal.glow,2.9);
@@ -462,7 +470,17 @@ export function scenery(scene,renderer,limited,phone,compare=false){
 
   // Each stream shares one shader and clock, including the lava falls.
   const water=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{uTime:uniforms.time,low:{value:new T.Color(0x26cafa)},high:{value:new T.Color(0xffffff)}},
-    vertexShader:'varying vec2 vUv;void main(){vUv=uv;vec3 p=position;p.z+=.48*sin((1.-uv.y)*3.14);p.x*=1.+.7*(1.-uv.y);gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}',
+    vertexShader:`varying vec2 vUv;
+      void main(){
+        vUv=uv;
+        vec3 p=position;
+        p.z+=.48*sin((1.-uv.y)*3.14);
+        p.x*=1.+.7*(1.-uv.y);
+        #ifdef USE_INSTANCING
+          p=(instanceMatrix*vec4(p,1.)).xyz;
+        #endif
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+      }`,
     fragmentShader:`varying vec2 vUv;uniform float uTime;uniform vec3 low,high;
       float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
         #define H(a) fract(sin(dot(a,vec2(27.1,61.7)))*43758.5)
@@ -473,23 +491,23 @@ export function scenery(scene,renderer,limited,phone,compare=false){
         gl_FragColor=vec4(mix(low,high,s*s),side*smoothstep(.0,.45,vUv.y)*(.71+.45*s));
         #include <colorspace_fragment>
       }`});
-  const cascade=(parent,r,a,w,h,material,x=0,z=0)=>{
+  const cascade=(site,r,a,w,h,material,x=0,z=0,y=0)=>{
     const m=new T.Mesh(new T.PlaneGeometry(w,h,1,12),material);
-    m.position.set(x+Math.sin(a)*r,-h/2,z+Math.cos(a)*r);m.rotation.y=a;parent.add(m);
+    m.position.set(x+Math.sin(a)*r,y-h/2,z+Math.cos(a)*r);m.rotation.y=a;site.basic.add(m);
+    site.streams.push({x:m.position.x,y,z:m.position.z,a,w,h,material});
   };
   for(let i=0;i<4;i++){
-    for(const s of [-1,1])cascade(world,arenaRadius+.55,i*Math.PI/2+.14*s,3.3,23,water);
+    for(const s of [-1,1])cascade(main,arenaRadius+.55,i*Math.PI/2+.14*s,3.3,23,water);
     const stream=water.clone();
     stream.uniforms.uTime=uniforms.time;
     stream.uniforms.low.value.setHex([0x00bebb,0x9c44fa,0x40c5ff,0xff3200][i]);
     if(i===3)stream.uniforms.high.value.setHex(0xffdc39);
     if(i===0||i===2){
-      const fall=new T.Mesh(new T.PlaneGeometry(4.5,i===0?1.96:3.86,1,10),stream);
-      fall.position.set(base.x+7.8,i===0?.98:1.93,base.z+7.8);
-      fall.rotation.y=-Math.PI*.75;groups[i].add(fall);
+      const height=i===0?1.96:3.86;
+      cascade(terraces[i],0,-Math.PI*.75,4.5,height,stream,base.x+7.8,base.z+7.8,height);
     }
-    cascade(groups[i],8.74,Math.PI/4,5.1,18,stream,base.x+8.6,base.z+8.6);
-    for(const a of [-.9,2.47])cascade(groups[i],gardenRadius+.15,a,3.7,19,stream,base.x,base.z);
+    cascade(terraces[i],8.74,Math.PI/4,5.1,18,stream,base.x+8.6,base.z+8.6);
+    for(const a of [-.9,2.47])cascade(terraces[i],gardenRadius+.15,a,3.7,19,stream,base.x,base.z);
   }
   // Soft cumulus banks: a cloud sea underfoot and tall fronts on the horizon.
   const puffs=[],rand=random(5);
@@ -592,7 +610,9 @@ export function scenery(scene,renderer,limited,phone,compare=false){
 
   const kinds=new Array(4).fill(0).map((_,i)=>i);
   const landmarks=installLandmarks(world,groups,base,proxies,renderer,limited,compare);
-  return {landmarks,setTier,register,sun,sunDir,uniforms,M,surface,metal,texture,dissolve,boulders,bevel,sky,
+  const ready=Promise.all([landmarks.ready,terrain.load()]).then(([a,b])=>a||b);
+  const comparison={ready,show(enabled){landmarks.show(enabled);terrain.show(enabled)}};
+  return {comparison,setTier,register,sun,sunDir,uniforms,M,surface,metal,texture,dissolve,boulders,bevel,sky,
     // left is the time to go; tricks deals the garden looks.
     update({t,dt,eye,aim,focus,left,tricks,run}){
       landmarks.update(t);

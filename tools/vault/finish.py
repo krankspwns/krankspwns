@@ -14,7 +14,7 @@ print('Triangles',sum(len(f.vertices)-2 for o in sc.objects if o.type=='MESH' fo
 b.ops.wm.save_as_mainfile(filepath=os.path.abspath(kind+'.blend'))
 # Collapse the studio palette to two draws per joint, keeping the colors on
 # the vertices. The game lights the energy inlays independently of the shell.
-if kind=='kingdom':exec(open(os.path.join(os.path.dirname(__file__),'daylight.py')).read())
+if kind in ('kingdom','landscape'):exec(open(os.path.join(os.path.dirname(__file__),'daylight.py')).read())
 metal=mat('Armor','FFFFFF',.54,.3)
 light=mat('Energy','FFFFFF')
 for ob in sc.objects:
@@ -26,7 +26,7 @@ for ob in sc.objects:
   p=m.node_tree.nodes.get('Principled BSDF')
   palette.append((p.inputs['Base Color'].default_value[:],p.inputs['Emission Strength'].default_value>0 and any(p.inputs['Emission Color'].default_value[:3])))
  ids=[]
- shadows=occlusion(ob) if kind=='kingdom' else None
+ shadows=occlusion(ob) if kind in ('kingdom','landscape') else None
  for f in data.polygons:
   c,lit=palette[f.material_index]
   for i in f.loop_indices:

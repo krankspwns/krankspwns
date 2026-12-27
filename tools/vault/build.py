@@ -77,6 +77,6 @@ def cog(p,r,m,N=10):
 def stacks(arr,rot=Z):
  for z,r,h,m in arr:cyl((0,0,z),r,h,m,rot,bv=min(.035,h*.22))
 kind=sys.argv[-1]
-assert kind in ('golden','obsidian','kingdom')
+assert kind in ('golden','obsidian','kingdom','landscape')
 for script in (kind,'finish'):
  exec(open(os.path.join(os.path.dirname(__file__),script+'.py')).read())

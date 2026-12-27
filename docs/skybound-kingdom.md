@@ -1,0 +1,17 @@
+# Skybound Kingdom
+
+[Open the six game renders](skybound-kingdom.webp) for an overview, the forge bridge, the central court, the astral waterfalls, the garden ruins and the vault.
+
+## Rebuilding the scenery
+
+From the repository root, run `sh tools/vault/bake.sh landscape` with Blender 4.3 on PATH. Use `kingdom` for the vault and the four island landmarks. Both use the Guardians' mesh and palette exporter with extra baked ambient occlusion. The editable Blender scenes go to the ignored build folder. Commit the source and runtime GLBs together.
+
+- Use metres and Blender Z up. Each section has its own origin. Keep the names in sync with the loader in `public/vault/landscape.js`.
+- The causeway is 13 m long and 11.3 m across. Its placement scales with the bridge dimensions in `map.js`. Keep the deck at zero and the lanterns on the outside edges.
+- The crag has a 10 m radius and 14 m depth. Tree height is relative to 4.15 m. The foliage uses a grayscale ramp for the garden colours.
+- The waterfall is 4 m across and 20 m tall. Its local X and height give the flow shader its texture coordinates. Keep the foam at the lip.
+- Keep the floor inlays flush. The game owns the walkable bounds, moving pads, shrine positions and hazard tiles.
+
+## Reviewing changes
+
+Serve `public/` locally and open `/vault/kingdom.html#court`. Drag to orbit. Use **Show before** to compare the original geometry from the same camera. Check **Bridge** from player height and **Falls** from outside the island. Block the landscape GLB once to check fallback visibility and make sure the independent landmark download still works.

@@ -27,6 +27,8 @@ async function start(){
     if(!shot){target.set(0,-4,3);offset.set(0,68,131)}
     else if(shot===1){target.set(0,6,-26);offset.set(0,-3,27)}
     else if(shot===2){target.set(-40,4,-40);offset.set(21,-2.4,21)}
+    else if(shot===7){target.set(0,0,0);offset.set(0,21,11)}
+    else if(shot===8){target.set(35,-5,34);offset.set(37,9,-19)}
     else{
       const g=vaultMap.gardens[[2,3,1,0][shot-3]];
       target.set(g.x,3,g.z);offset.set(-g.x*.46,1,-g.z*.46);
@@ -53,11 +55,11 @@ async function start(){
   let upgraded=true;
   compare.onclick=()=>{
     upgraded=!upgraded;
-    kit.landmarks.show(upgraded);
+    kit.comparison.show(upgraded);
     compare.textContent=upgraded?'Show before':'Show after';
     dirty=true;
   };
-  kit.landmarks.ready.then(ok=>{compare.hidden=!ok;dirty=true});
+  kit.comparison.ready.then(ok=>{compare.hidden=!ok;dirty=true});
   T.DefaultLoadingManager.onLoad=()=>{dirty=true};
   await Promise.all(bosses.map(o=>o.ready));
   const still=matchMedia('(prefers-reduced-motion:reduce)').matches;

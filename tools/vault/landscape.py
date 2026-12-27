@@ -1,0 +1,185 @@
+# Skybound Kingdom. Use metres, Z up, the same vertex palette and bevels as the Guardians.
+root.name='Landscape'
+cream=mat('Travertine','FFE5B9')
+sand=mat('Honey stone','E6A668')
+white=mat('Pearl','FFF5DB')
+sea=mat('Lagoon','057E89')
+night=mat('Peacock','073354')
+aqua=mat('Pool','25CBD2')
+glint=mat('Sun glass','FFF59D',em='FFDC68')
+def section(name):
+ global origin
+ origin=empty(name,Z,root)
+def flat(o):
+ for f in o.data.polygons:f.use_smooth=False
+ return o
+def polar(a,r,w=0):
+ return (cos(a)*r-sin(a)*w,sin(a)*r+cos(a)*w)
+def mosaic(points,z,m):
+ return flat(mesh('Marquetry',[(x,y,z) for x,y in points],[tuple(range(len(points)))],Z,m))
+def band(r,w,z,m,n=96):
+ pts=[(*polar(tau*j/n,d),z) for d in [r,r+w] for j in range(n)]
+ flat(mesh('Border',pts,[(i,i+n,(i+1)%n+n,(i+1)%n) for i in range(n)],Z,m))
+def shard(x,y,z,w,l,m):
+ mosaic([(x-w,y),(x,y-l),(x+w,y),(x,y+l)],z,m)
+section('Causeway')
+# 13m by 11.3m including edge rails. Keep the centre open and the tips flush.
+box((0,0,-.71),(11.3,13,1.32),sand,.13)
+for j in range(10):
+ y=(j-4.5)*1.3
+ for s in [-1,1]:
+  box((s*3.55,y,-.19),(3.62,1.295,.35),[cream,white,cream][(j+int(s))%3],.038)
+ box((0,y,-.14),(3.55,1.295,.293),sea if j%2 else night,.021)
+ shard(0,y,.016,.78,.59,gold)
+ shard(0,y,.018,.51,.44,pale if j%3==0 else sea)
+for s in [-1,1]:
+ for x,w,m in [(1.76,.17,gold),(2.06,.12,night),(4.99,.19,amber)]:
+  box((s*x,0,-.06),(w,13,.16),m,.029)
+ x=s*5.56
+ for z,w,h,m in [(-.97,.65,.4,night),(-.68,.72,.14,gold),(.05,.64,.36,cream),(.55,.43,.19,sea),(.71,.57,.15,pale)]:
+  box((x,0,z),(w,13,h),m,.05)
+ for j in range(-6,7):
+  box((x,j,.39),(.26,.36,.43),sand,.04)
+ # Segmented arch and a suspended keystone below each handrail.
+ for j in range(13):
+  a=(j+.5)*pi/13
+  box((x,-5.09*cos(a),-6.46+5.09*sin(a)),(.84,1.24,1.52),cream if j%2 else sand,.065,(pi/2-a,0,0))
+  box((x+s*.41,-4.56*cos(a),-6.46+4.56*sin(a)),(.22,1.12,.24),gold,.025,(pi/2-a,0,0))
+ for side in [-1,1]:
+  y=side*4.77
+  lathe((x,y,0),[(-7,.22),(-5.8,1.08),(-1.2,.82),(-.45,1.07),(.2,.78),(1.47,.64)],cream,8)
+  for z,r,d,m in [(-5.29,1.12,.29,gold),(.34,.83,.21,gold),(.89,.72,.84,night),(1.34,.87,.22,pale),(1.54,.66,.19,gold)]:
+   cyl((x,y,z),r,d,m,n=8)
+  ball((x,y,1.94),(.49,.49,.63),glint,10)
+  for k in range(4):
+   a=k*pi/2
+   box((x+.49*cos(a),y+.49*sin(a),1.88),(.14,.14,.85),gold,.04,(0,-.23,a))
+  lathe((x,y,2.27),[(0,.56),(.21,.43),(.65,.05)],gold,8)
+ cyl((x+s*.58,0,-1.13),1.06,.38,night,X,12)
+ tor((x+s*.8,0,-1.13),.89,.11,pale,X,16)
+ box((x+s*.84,0,-1.13),(.24,.87,.87),gold,.06,(pi/4,0,0))
+
+section('Compass')
+# Split the facets of the compass rose into two colours so it reads at grazing angles.
+for r,w,z,m in [(0,7.48,-.013,night),(7.4,.19,.008,gold),(6.66,.11,.009,pale),(5.99,.05,.004,aqua),(2,.21,.019,gold),(0,2,.021,sea),(1.66,.06,.024,pale)]:
+ band(r,w,z,m)
+for i in range(64):
+ a=i*tau/64
+ pts=[polar(a,r,w) for r,w in [(6.81,-.05),(7.27,-.05),(7.27,.05),(6.81,.05)]]
+ mosaic(pts,.013,pale if i%4==0 else sea)
+for i in range(16):
+ a=i*pi/8
+ d=6.58 if i%2==0 else 4.73
+ for side in (-1,1):
+  pts=[polar(a,r,w) for r,w in [(1.94,0),(2.8,.99*side),(d,0)]]
+  mosaic(pts[::(-side)],.014,(gold if side==1 else pale) if i%2==0 else (sea if side==1 else aqua))
+ if i%2:
+  mosaic([polar(a,r,w) for r,w in [(5,0),(5.69,-.38),(6.38,0),(5.69,.38)]],.016,gold)
+for i in range(48):
+ a=i*tau/48
+ p=[polar(a,r,w) for r,w in [(8.08,-.51),(9.98,-.625),(9.98,.625),(8.08,.51)]]
+ mosaic(p,-.008,cream if i%2 else white)
+ if i%3==0:
+  mosaic([polar(a,r,w) for r,w in [(8.26,0),(9,-.41),(9.75,0),(9,.41)]],.001,sea)
+  mosaic([polar(a,r,w) for r,w in [(8.6,0),(9,-.24),(9.4,0),(9,.24)]],.004,gold)
+for r in [8,10.03,14.31,14.66]:band(r,.09,.006,gold)
+mosaic([(-1.15,.65),(-.54,.22),(0,1),(.54,.22),(1.15,.65),(.92,-.49),(-.92,-.49)][::-1],.027,pale)
+mosaic([(-.9,-.78),(.9,-.78),(.9,-.62),(-.9,-.62)],.027,gold)
+
+# Continue the vault's enamel motif out to each of the eight approaches.
+for i in range(8):
+ a=i*pi/4
+ w=2.88 if i%2==0 else 3.38
+ for side in [-1,1]:
+  for inset,thick,m in [(.27,.13,sea),(.49,.06,gold)]:
+   v=(w-inset)*side
+   mosaic([polar(a,r,v+t) for r,t in [(16,-thick),(26.9,-thick),(26.9,thick),(16,thick)]],.008,m)
+ for j in range(3):
+  u=19.8+2.13*j
+  for size,z,m in [(1,.01,gold),(.76,.014,sea),(.37,.018,pale)]:
+   mosaic([polar(a,u+size*d,size*t) for d,t in [(-1,0),(0,-.62),(1,0),(0,.62)]],z,m)
+ for side in [-1,1]:
+  a2=a+pi/8+side*.17
+  x,y=polar(a2,28.95)
+  lathe((x,y,0),[(-6,.04),(-3,.66),(-1,.76),(-.31,.57)],sea,8)
+  cyl((x,y,-2.76),.76,.21,gold,n=8,bv=.02)
+  cyl((x,y,-1.06),.84,.21,pale,n=8,bv=.02)
+
+section('Crag')
+# A tapering mass of broken strata with buttresses around the rim.
+rocks=[mat('Stratum',h) for h in ['35264B','554166','85647B','BC8380','E4AC86','FFDBA6']]
+def basalt(p,profile,n,seed):
+ pts=[]
+ for j,(z,r) in enumerate(profile):
+  for k in range(n):
+   a=tau*k/n
+   d=r*(1+.056*sin(k*7.47+seed+j*.66))
+   pts.append((*polar(a,d),z+.15*sin(seed+k*2.3+j)))
+ faces=[]
+ for j in range(len(profile)-1):
+  for k in range(n):
+   u=j*n+k;v=j*n+(k+1)%n
+   faces.append((u,v,v+n,u+n))
+ faces.append(tuple(reversed(range(n))))
+ faces.append(tuple(range(len(pts)-n,len(pts))))
+ o=flat(mesh('Basalt',pts,faces,p,rocks[0]))
+ for m in rocks[1:]:o.data.materials.append(m)
+ for f in o.data.polygons:f.material_index=min(5,max(0,int(5.7+f.center.z*.45+sin(f.index*3.3)*.56)))
+basalt(Z,[(-14,.36),(-11,3.65),(-6.2,7.62),(-2,9.48),(-.33,9.96)],34,8)
+for i in range(26):
+ a=i*tau/26
+ h=4.6+2.36*sin(4.3*i)
+ basalt((*polar(a,8.28),0),[(-h-2,.25),(-h,1.05),(-2,1.75),(-.62,1.63)],6,i)
+ if i%2==0:
+  basalt((*polar(a+.14,5.4),0),[(-h-6,.14),(-h-2,1.04),(-3,1.8)],5,i)
+lathe(Z,[(-1.42,9.71),(-.88,10.05),(-.23,10),(-.09,9.93)],sand,64)
+for z,r in [(-.93,10),(-.23,9.98)]:tor((0,0,z),r,.072,gold,n=64)
+
+section('Boughs')
+bark=mat('Cedar','873F25')
+for j in range(5):
+ a=tau*j/5
+ lathe((.27*cos(a),.27*sin(a),.2),[(-.46,.18),(.06,.17),(.52,.11)],bark,6,(0,-.71,a))
+lathe(Z,[(-.1,.39),(.5,.24),(1.27,.21),(2.66,.14),(3.43,.07)],bark,8)
+for i in range(5):
+ a=i*2.4
+ lathe((.43*cos(a),.43*sin(a),2.18+i*.16),[(-.84,.14),(.75,.069)],bark,6,(0,.66,a))
+section('Crown foliage')
+# Neutral values are remapped to each garden's leaf palette by the renderer.
+leaves=[mat('Leaves',h) for h in ['858585','BBBBBB','EEEEEE','FFFFFF']]
+for i in range(13):
+ a=2.4*i;r=1.12 if i<8 else .63 if i<12 else 0
+ z=3.18+(.32*sin(i*4) if i<8 else .76 if i<12 else 1.33)
+ p=(r*cos(a),r*sin(a),z)
+ b.ops.mesh.primitive_ico_sphere_add(subdivisions=2)
+ o=b.context.object;o.scale=(1.04,.97,.88)
+ flat(finish(o,'Blossoms',p,leaves[1 if i<8 else 2],(a*.14,a*.26,a)))
+ for m in leaves:o.data.materials.append(m)
+ for f in o.data.polygons:
+  f.material_index=1+min(3,max(0,int(1.16+f.center.z*1.6+(z-3.2)*.68+.38*sin(f.index*4))))
+# Smaller scallops and pale tips break up the silhouette of the main canopy.
+for i in range(26):
+ a=i*2.4
+ r=1.96 if i%2 else 1.62
+ z=3.16+.47*sin(4*i) if i%2 else 4.01+.36*cos(i)
+ b.ops.mesh.primitive_ico_sphere_add(subdivisions=1)
+ o=b.context.object;o.scale=(.41,.33,.37)
+ flat(finish(o,'Tips',(*polar(a,r),z),leaves[2+i%2],(0,.37,a)))
+section('Spillway')
+# One curved, fluted curtain. The first row is tucked behind the lip.
+pts=[];faces=[]
+for j,(z,d) in enumerate([(0,-.42),(.025,.06),(-.18,.44),(-.66,.73),(-1.54,.92),(-3,1.16),(-7,1.63),(-12,1.93),(-17,2.64),(-20,3.2)]):
+ for i in range(25):
+  x=i/24-.5
+  pts.append((x*4,-d+.12*sin(i*1.84)+.22*x*x,z))
+  if i*j:
+   u=j*25+i
+   faces.append((u-26,u-1,u,u-25))
+mesh('Flow',pts,faces,Z,aqua)
+section('Foam')
+for j in range(16):
+ x=3.95*(j/15-.5)
+ ball((x,-.41+.15*sin(j*4),-.21+.11*cos(j*1.7)),(.28,.28,.29+.12*sin(j*2)),white,6)
+for ob in sc.objects:
+ for mod in ob.modifiers:
+  if mod.type=='BEVEL':mod.segments=1

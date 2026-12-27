@@ -1,0 +1,119 @@
+import * as T from '/vendor/three-0.170.0.module.min.js';
+import {loadGLB} from '/avatars3d/glb-loader.js';
+
+// Record placements alongside their basic versions. Batch repeated pieces in
+// the parent's coordinate system so islands can still move independently.
+export function landscape({renderer,limited,compare,baker,swaps,sway,dissolve}){
+  const sites=[];
+  let installed=false;
+  function site(parent,colors){
+    const basic=new T.Group(),model=new T.Group(),pieces=new Map();
+    parent.add(basic);
+    const batch=baker(basic);
+    function place(name,x,y,z,yaw=0,w=1,h=w,d=w){
+      if(!pieces.has(name))pieces.set(name,[]);
+      pieces.get(name).push(new T.Matrix4().makeRotationY(yaw).scale(new T.Vector3(w,h,d)).setPosition(x,y,z));
+    }
+    function cliff(x,y,z,r,depth,seed){
+      place('Crag',x,y,z,seed*.73,r/10,depth/14);
+    }
+    function tree(x,z,h,seed){
+      for(const name of ['Boughs','Crown foliage'])place(name,x,0,z,seed*1.7,h/4.15);
+    }
+    const s={parent,basic,model,pieces,colors,place,batch,cliff,tree,streams:[]};
+    sites.push(s);return s;
+  }
+
+  function show(on){
+    if(!installed)return;
+    for(const s of sites){s.model.visible=on;s.basic.visible=!on}
+    renderer.shadowMap.needsUpdate=true;
+  }
+  async function load(){
+    const {scene}=await loadGLB(T,'/models/vault/landscape.glb');
+    scene.updateMatrixWorld(true);
+    const cache=new Map();
+    function parts(name){
+      if(cache.has(name))return cache.get(name);
+      const meshes=[];
+      scene.getObjectByName(name)?.traverse(m=>{
+        if(m.isMesh)meshes.push({geo:m.geometry.applyMatrix4(m.matrixWorld),lit:m.material.name==='Energy'});
+      });
+      if(!meshes.length)throw new Error('Missing landscape model '+name);
+      cache.set(name,meshes);
+      return meshes;
+    }
+    const stone=new T.MeshStandardMaterial({vertexColors:true,roughness:.83});
+    const tile=new T.MeshStandardMaterial({vertexColors:true,metalness:.32,roughness:.32});
+    const lamp=new T.MeshBasicMaterial({vertexColors:true,toneMapped:false});
+    const timber=dissolve(new T.MeshLambertMaterial({vertexColors:true}));
+    const leaf=new T.MeshLambertMaterial({vertexColors:true});
+    if(!matchMedia('(prefers-reduced-motion:reduce)').matches)sway(leaf,'.025*max(0.,position.y-2.)','bough');
+    dissolve(leaf);
+    const materials={Compass:tile,Causeway:tile,Boughs:timber,'Crown foliage':leaf};
+    const crowns=new Map();
+    function tint(geo,palette){
+      if(crowns.has(palette))return crowns.get(palette);
+      const tinted=geo.clone(),attr=tinted.attributes.color;
+      const normal=tinted.attributes.normal,v=new T.Vector3();
+      const [shade,mid,sun]=palette.map(hex=>new T.Color(hex)),c=new T.Color();
+      for(let i=0;i<attr.count;i++){
+        // Angle foliage normals upward to pick up skylight on the shaded side.
+        v.fromBufferAttribute(normal,i);v.y+=.68;v.normalize();
+        normal.setXYZ(i,v.x,v.y,v.z);
+        const k=Math.sqrt(attr.getX(i));
+        if(k<.48)c.copy(shade).lerp(mid,k/.48).multiplyScalar(.72+k);
+        else c.copy(mid).lerp(sun,(k-.48)/.52);
+        attr.setXYZ(i,c.r,c.g,c.b);
+      }
+      crowns.set(palette,tinted);
+      return tinted;
+    }
+    const flow=parts('Spillway')[0].geo,foam=parts('Foam')[0].geo;
+    const pos=flow.attributes.position,uv=[];
+    for(let i=0;i<pos.count;i++)uv.push(.5+pos.getX(i)/4,1+pos.getY(i)/20);
+    flow.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+    for(const s of sites){
+      for(const [name,poses] of s.pieces){
+        for(const {geo,lit} of parts(name)){
+          const geometry=name==='Crown foliage'?tint(geo,s.colors):geo;
+          const material=lit?lamp:materials[name]||stone;
+          const mesh=new T.InstancedMesh(geometry,material,poses.length);
+          poses.forEach((matrix,i)=>mesh.setMatrixAt(i,matrix));
+          mesh.castShadow=!limited&&!lit&&name!=='Compass'&&name!=='Crag';
+          mesh.receiveShadow=!limited&&!lit;
+          s.model.add(mesh);
+        }
+      }
+      if(s.streams.length){
+        // One water and one foam draw per island, including its lower falls.
+        const material=s.streams[0].material;
+        const curtains=new T.InstancedMesh(flow,material,s.streams.length);
+        const froth=new T.MeshBasicMaterial({color:material.uniforms.high.value,vertexColors:true});
+        const lips=new T.InstancedMesh(foam,froth,s.streams.length);
+        s.streams.forEach(({x,y,z,a,w,h},i)=>{
+          const depth=Math.min(1,h/9);
+          const pose=new T.Matrix4().makeRotationY(a).setPosition(x,y,z);
+          curtains.setMatrixAt(i,pose.clone().scale(new T.Vector3(w/4,h/20,depth)));
+          lips.setMatrixAt(i,pose.scale(new T.Vector3(w/4,Math.min(1,h/5),depth)));
+        });
+        s.model.add(curtains,lips);
+      }
+    }
+    // Commit all replacements together only after validating every part.
+    for(const s of sites)s.parent.add(s.model);
+    installed=true;
+    show(true);
+    if(!compare){
+      for(const s of sites){
+        s.basic.removeFromParent();
+        for(let i=swaps.length-1;i>=0;i--)if(swaps[i].mesh.parent===s.basic)swaps.splice(i,1);
+        s.basic.traverse(o=>{o.geometry?.dispose();o.customDepthMaterial?.dispose()});
+        s.basic.clear();
+      }
+      sites.length=0;
+    }
+    return true;
+  }
+  return {site,show,load:()=>load().catch(error=>{console.warn('Using basic terrain',error);return false})};
+}
