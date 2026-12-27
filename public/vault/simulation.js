@@ -610,6 +610,7 @@ function resolveSprings(r,now,dt){
       if(p.id===pad.owner){owner=p;break}
       if(!owner||d<best||d===best&&p.id<owner.id){owner=p;best=d}
     }
+    if(owner&&owner.id!==pad.owner)pad.sealed=now;
     pad.owner=owner?.id??null;
     if(!owner)continue;
     for(const p of r.players){
@@ -619,6 +620,11 @@ function resolveSprings(r,now,dt){
       const d=distance(p,s),edge=Math.sqrt(springBubble.radius**2-height**2)+.38;
       if(d>=edge)continue;
       const x=d?(p.x-s.x)/d:1,z=d?(p.z-s.z)/d:0;
+      // Retain the first touch across snapshots. Holding against the wall
+      // must not replay a hit on every tick.
+      if(!p.springPush||p.springPush.start!==pad.sealed||p.springPush.i!==i){
+        p.springPush={i,start:pad.sealed,at:now,d,x,z};
+      }
       p.x=s.x+edge*x;p.z=s.z+edge*z;
       // Cancel inward motion but keep tangential movement along the shell.
       const speed=(p.dx||0)*x+(p.dz||0)*z;
@@ -628,6 +634,9 @@ function resolveSprings(r,now,dt){
   }
   for(const p of r.players){
     if(!live(p))continue;
+    const touch=p.springPush;
+    if(touch&&(pads[touch.i].owner==null||pads[touch.i].owner===p.id||
+        now-touch.at>500&&distance(p,springs[touch.i])>springBubble.radius+.68))delete p.springPush;
     const pad=pads.find(s=>s.owner===p.id);
     recover(r,p,now,dt,!!pad);
     if(pad&&p.hp>=HP){
@@ -829,6 +838,6 @@ function createPrediction(){
     return copy.phase==='run'?copy:room;
   };
 }
-return {SPRING_COOLDOWN,casts,rotations,SHIELD_MS,GUARD_LIVES,GUARD_HP,closestGuard,KO_GOLD,SPEAR_RADIUS,nearbyGear,levelAt,patient,FIELD,fieldFor,advance,createPrediction,cool,WEAPONS,GADGETS,AMMO,SLIDE,haul,down,STEP,POUR,HP,DOWN,ITEMS,LENGTH};
+return {resolveSprings,SPRING_COOLDOWN,casts,rotations,SHIELD_MS,GUARD_LIVES,GUARD_HP,closestGuard,KO_GOLD,SPEAR_RADIUS,nearbyGear,levelAt,patient,FIELD,fieldFor,advance,createPrediction,cool,WEAPONS,GADGETS,AMMO,SLIDE,haul,down,STEP,POUR,HP,DOWN,ITEMS,LENGTH};
 })();
 if(typeof module!=='undefined')module.exports=vaultSimulation;

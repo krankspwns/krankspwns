@@ -855,6 +855,7 @@ test('healing areas distinguish entry from recovery and stop at full health',asy
       update({players,world:{springs:[pad]}},now+=100,camera,gentle);
       return {
         bubbles:mesh('Spring barriers').count,
+        height:mesh('Spring barriers').instanceMatrix.array[13],
         scale:[0,5,10].map(i=>mesh('Spring barriers').instanceMatrix.array[i]),
         markers:mesh('Winged markers').count,
         lift:mesh('Emerald petals').instanceMatrix.array[13],
@@ -872,10 +873,15 @@ test('healing areas distinguish entry from recovery and stop at full health',asy
     const full=frame([field,{...q,out:true,healing:1200}]);
     pad.until=now+10000;
     const cooldown=frame([]);
+    now+=400;
+    const folding=frame([]);
+    const reduced=frame([],true);
+    now+=500;
+    const shut=frame([]);
     now=pad.until-100;
     const reopened=frame([]);
     update(null);
-    return {idle,entry,both,quiet,hit,full,cooldown,reopened,hidden:!scene.children[0].visible};
+    return {idle,entry,both,quiet,hit,full,cooldown,folding,reduced,shut,reopened,hidden:!scene.children[0].visible};
   });
   expect(result.entry.markers).toBe(result.idle.markers-1);
   expect(result.entry.lift).toBeGreaterThan(result.idle.lift);
@@ -887,6 +893,14 @@ test('healing areas distinguish entry from recovery and stop at full health',asy
   expect(result.quiet.scale[0]).toBeGreaterThan(1.85);
   expect(new Set(result.quiet.scale).size).toBe(1);
   expect(result.hit.bubbles).toBe(0);
+  expect(result.cooldown.bubbles).toBe(1);
+  expect(result.folding.bubbles).toBe(1);
+  expect(result.folding.height).toBeLessThan(result.cooldown.height);
+  expect(result.folding.scale[0]).toBeLessThan(result.cooldown.scale[0]);
+  expect(new Set(result.folding.scale).size).toBe(1);
+  expect(result.folding.lift).toBeLessThan(result.cooldown.lift);
+  expect(result.reduced).toMatchObject({bubbles:0,sparks:0});
+  expect(result.shut.bubbles).toBe(0);
   expect(result.cooldown.markers).toBe(result.idle.markers-1);
   expect(result.reopened.markers).toBe(result.idle.markers);
   expect(result.both.rays).toBe(1); // No curtain around the first-person camera.
@@ -916,4 +930,40 @@ test('medkit perimeter crystals survive mesh batching and react only during heal
   expect(result[1].y).toBeGreaterThan(result[0].y);
   expect(result[2].y).toBe(result[0].y);
   expect(result[2].color).not.toBe(result[0].color);
+});
+
+test('spring shell grows from its centre and sweeps an intruder out before blocking re-entry',async({page})=>{
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.goto('/vault/map.js');
+  await page.addScriptTag({url:'/vault/map.js'});
+  await page.addScriptTag({url:'/vault/simulation.js'});
+  const frames=await page.evaluate(async()=>{
+    const T=await import('/vendor/three-0.170.0.module.min.js');
+    const {healingAreas,springRecoil}=await import('/vault/healing.js');
+    const scene=new T.Scene(),camera=new T.PerspectiveCamera();
+    const update=healingAreas(scene,false),s=vaultMap.springs[0];
+    const fox={...s,id:'fox',y:0,hp:40},panda={...s,id:'panda',x:s.x+1,y:0,hp:100};
+    const room={world:{springs:vaultMap.springs.map(()=>({owner:null,until:0}))},players:[fox,panda]};
+    function frame(time){
+      vaultSimulation.resolveSprings(room,time,.02);
+      update(room,time,camera);
+      const matrix=scene.getObjectByName('Spring barriers').instanceMatrix.array;
+      return {radius:matrix[0],centre:matrix[13],x:(springRecoil(panda,time)||panda).x,
+        impacts:scene.getObjectByName('Barrier impacts').count};
+    }
+    const first=frame(5000),contact=frame(5260),settled=frame(5800);
+    panda.x=s.x+3.5;frame(5900);
+    panda.x=s.x+2.55;
+    const retry=frame(6000),bounce=frame(6100);
+    return {first,contact,settled,retry,bounce};
+  });
+  expect(frames.first.centre).toBe(frames.settled.centre);
+  expect(frames.first.radius).toBeLessThan(frames.contact.radius);
+  expect(frames.contact.radius).toBeLessThan(frames.settled.radius);
+  expect(frames.first.x).toBeLessThan(frames.contact.x);
+  expect(frames.contact.x).toBeLessThan(frames.settled.x);
+  expect(frames.contact.impacts).toBeGreaterThan(0);
+  expect(frames.settled.impacts).toBe(0);
+  expect(frames.retry.impacts).toBeGreaterThan(0);
+  expect(frames.bounce.x).toBeGreaterThan(frames.retry.x);
 });

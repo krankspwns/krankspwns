@@ -1,5 +1,6 @@
 #!/bin/sh
 set -eu
+node -e "require('node:assert/strict').equal(require('./vercel.json').ignoreCommand,'sh tools/vercel-ignore.sh')"
 script="$(pwd)/tools/vercel-ignore.sh"
 repo=$(mktemp -d)
 trap 'rm -rf "$repo"' EXIT
@@ -21,13 +22,13 @@ check(){
 commit public/index.html
 base=$(git rev-parse HEAD)
 check master "$base" 1
-for file in docs/setup.md tests/browser/game.js test_rules.js server/vault/index.js render.yaml; do
+for file in mobile/App.js docs/setup.md tests/browser/game.js test_rules.js server/vault/index.js render.yaml; do
   commit "$file"
   check master "$base" 0
 done
 check master '' 1
 check master deadbeef 1
-for file in server/vault/cloud_shell.py public/vault/map.js src/app.js api/vault.js lib/vault.js vercel.json package-lock.json; do
+for file in server/vault/cloud_shell.py public/vault/map.js public/mobile/last-train/layout.js src/app.js api/vault.js lib/vault.js vercel.json package-lock.json; do
   base=$(git rev-parse HEAD)
   commit "$file"
   commit docs/setup.md

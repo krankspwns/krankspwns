@@ -278,6 +278,24 @@ function room(n,team=false){
   advance(g,{},g.tick+20);assert.equal(pad.owner,c.id);
   c.departed=true;advance(g,{},g.tick+20);assert.equal(pad.owner,null);
 }
+// Contact positions survive a wire snapshot. Holding into a barrier is
+// one impact, but stepping away and approaching it again is a new impact.
+{
+  const g=room(2),[p,q]=g.players;
+  const s=require('../public/vault/map').springs[0];
+  Object.assign(p,s,{hp:10});Object.assign(q,s,{x:s.x+1});
+  advance(g,{},g.tick+20);
+  const first=JSON.parse(JSON.stringify(q.springPush));
+  assert.equal(first.start,g.world.springs[0].sealed);
+  assert.equal(first.at,g.tick);assert.equal(first.d,1);
+  const inward={1:{x:-1,z:0,at:g.tick}};
+  advance(g,inward,g.tick+760);
+  assert.deepEqual(q.springPush,first);
+  q.x=s.x+4;advance(g,{},g.tick+20);assert.equal(q.springPush,undefined);
+  advance(g,inward,g.tick+400);
+  assert.ok(q.springPush.at>first.at);assert.equal(q.springPush.start,first.start);
+  assert.equal(p.id,g.world.springs[0].owner);
+}
 // Uneven server ticks and late responses must not rewind a held stick.
 // Partial deflection travels at the same speed on the device and server.
 {

@@ -1,4 +1,4 @@
-import {healingAreas,springLift} from './healing.js';
+import {healingAreas,springLift,springRecoil} from './healing.js';
 import * as T from '/vendor/three-0.170.0.module.min.js';
 import {scenery} from './scenery.js';
 import {props} from './props.js';
@@ -32,7 +32,7 @@ async function start(){
       walk=fox.mixer.clipAction(fox.animations.find(a=>a.name==='Walk')).play();
       jump=fox.mixer.clipAction(fox.animations.find(a=>a.name==='Jump')).play();
       dirty=true;
-    }).catch(()=>{loading=null;trigger.textContent=shot===14?'Activate spring':'Activate pad'}).finally(()=>{trigger.disabled=false});
+    }).catch(()=>{loading=null;trigger.textContent=shot===14?'Activate spring':'Activate pad'}).finally(()=>{if(shot!==14)trigger.disabled=false});
     trigger.disabled=true;
   }
   function showLaunch(now){
@@ -58,23 +58,58 @@ async function start(){
     fox.mixer.update(0);
   }
 
+  const visitor=new T.Group();
+  scene.add(visitor);visitor.visible=false;
+  let panda,pandaIdle,pandaWalk,visitorLoad,demo;
+  function loadVisitor(){
+    visitorLoad??=character('panda').then(model=>{
+      panda=model;standAt(model,1.68);visitor.add(model.scene);
+      pandaIdle=model.mixer.clipAction(model.animations.find(a=>a.name==='Idle')).play();
+      pandaWalk=model.mixer.clipAction(model.animations.find(a=>a.name==='Walk')).play();
+      dirty=true;
+    }).catch(()=>{visitorLoad=null});
+    trigger.disabled=true;
+    Promise.all([loading,visitorLoad]).then(()=>{if(shot===14)trigger.disabled=false});
+  }
+  function resetDemo(){
+    const patient={id:'fox',x:spring.x+1.12,z:spring.z+.84,y:0,hp:16};
+    const rival={id:'panda',x:spring.x-.8,z:spring.z-.6,y:0,hp:100,dx:0,dz:0};
+    demo={players:[patient,rival],world:{springs:vaultMap.springs.map(()=>({owner:null,until:0}))},tick:0};
+  }
   function showHealing(now){
+    visitor.visible=shot===14&&!!panda;
     if(shot!==14)return;
-    const ms=now-healAt,travel=still?0:815;
-    const d=healAt?2.85*(1-Math.min(1,ms/(travel||1))):2.85;
-    const elapsed=ms-travel*(1-vaultMap.springRadius/2.85);
-    const hp=healAt?Math.min(100,36+Math.max(0,elapsed)*.03):36;
+    const [patient,rival]=demo.players;
+    const duration=healAt?Math.max(0,now-healAt):0;
+    // Script movement only. Use the same fixed-step contact and recovery as a match.
+    const step=vaultSimulation.STEP,epoch=healAt+10000; // Begin out of combat.
+    while(demo.tick+step<=Math.min(3200,duration)){
+      demo.tick+=step;
+      const t=demo.tick;
+      const d=Math.max(0,1.4-t*.004);
+      patient.x=spring.x+.8*d;patient.z=spring.z+.6*d;
+      const stride=t>860&&t<=1220?.06:t>1460&&t<=2100?-.096:0;
+      rival.x-=.8*stride;rival.z-=.6*stride;
+      vaultSimulation.resolveSprings(demo,epoch+t,step/1000);
+    }
+    const clock=now+10000;
+    updateHealing(demo,clock,camera,still);
     runner.visible=!!fox;
-    runner.position.set(spring.x+.8*d,0,spring.z+.6*d);
-    runner.rotation.y=-2.21-1.61*T.MathUtils.smoothstep(healAt?ms:0,travel,travel+360);
-    if(still&&healAt){runner.position.set(spring.x,0,spring.z);runner.rotation.y=-3.82}
-    const {x,z}=runner.position;
-    runner.position.y=springLift(runner.position);
-    const healing=healAt&&elapsed>=0&&hp<100?now-elapsed:0;
-    const pad={owner:healing?'fox':null,until:hp===100?now-elapsed+64000/30+vaultSimulation.SPRING_COOLDOWN:0};
-    updateHealing({world:{springs:[pad]},players:[{id:'fox',x,y:0,z,hp,healing}]},now,camera,still);
+    runner.position.set(patient.x,springLift(patient),patient.z);
+    runner.rotation.y=-2.21-1.61*T.MathUtils.smoothstep(duration,350,680);
+    if(panda){
+      const recoil=!still&&springRecoil(rival,clock);
+      const pos=recoil||rival;
+      visitor.position.set(pos.x,springLift(pos)+(recoil?.lift||0),pos.z);
+      visitor.rotation.set(-(recoil?.lean||0),.927,0,'YXZ');
+      pandaWalk.weight=!still&&((duration>860&&duration<1220)||(duration>1460&&duration<1920))?1:0;
+      pandaIdle.weight=1-pandaWalk.weight;
+      pandaWalk.time=now*.0018%pandaWalk.getClip().duration;
+      pandaIdle.time=still?0:now*.001%pandaIdle.getClip().duration;
+      panda.mixer.update(0);
+    }
     if(!fox)return;
-    walk.weight=healAt&&d>0&&!still?1:0;
+    walk.weight=healAt&&duration<350&&!still?1:0;
     idle.weight=1-walk.weight;jump.weight=0;
     idle.time=still?0:now*.001%idle.getClip().duration;
     walk.time=now*.0015%walk.getClip().duration;
@@ -86,8 +121,8 @@ async function start(){
   let previewUntil=0;
   trigger.onclick=()=>{
     if(shot===14){
-      healAt=performance.now();
-      if(still)for(let i=0;i<=10;i++)setTimeout(()=>{dirty=true},2150+i*1000);
+      resetDemo();healAt=performance.now()-(still?700:0);
+      if(still)for(let i=0;i<=10;i++)setTimeout(()=>{dirty=true},2140+i*1000);
     }else if(shot===11){
       if(launchAt&&performance.now()-launchAt<1160&&!still)return;
       if(launchAt)direction*=-1;
@@ -100,9 +135,10 @@ async function start(){
   function choose(index){
     healAt=0;updateHealing(null);
     trigger.hidden=index!==14&&index!==10&&index!==11;
-    trigger.textContent=index===14?'Heal fox':index===11?(still?'Activate pad':'Launch fox'):'Activate boost';
+    trigger.textContent=index===14?'Test bubble':index===11?(still?'Activate pad':'Launch fox'):'Activate boost';
     trigger.disabled=false;
     if(index===14||index===11&&!still)loadRunner();
+    if(index===14){resetDemo();loadVisitor()}
     launchAt=0;direction=1;
     kit.jumpPads(null,[],0);kit.jumpPads(pads,[],0);
     previewUntil=0;
@@ -116,7 +152,7 @@ async function start(){
     else if(shot===10){target.set(16.5,.45,6.3);offset.set(-6.3,3.1,-2.2)}
     else if(shot===11){target.set(21,2.71,9);offset.set(4.19,1.45,-5.55)}
     else if(shot===12){target.set(0,-4,28);offset.set(5,6,24)}
-    else if(shot===14){target.set(spring.x,1.48,spring.z);offset.set(3.75,2.66,-4.82)}
+    else if(shot===14){target.set(spring.x-.66,1.48,spring.z-.50);offset.set(4,2.62,-5.22)}
     else if(shot===13){target.set(34,2.5,42.8);offset.set(-2.8,1.2,-7.5)}
     else if(shot===9){target.set(0,4,-23);offset.set(14,3.7,12)}
     else if(shot===7){target.set(0,0,0);offset.set(0,15.5,24)}

@@ -21,7 +21,17 @@ http://127.0.0.1:3000 in separate browser profiles. The existing `npm run dev`
 command uses Vercel's CLI for platform development. Without Redis configuration,
 rooms live only in that local process.
 
+## Vercel releases
+
+Only push to `master` when a release is ready. Combine code, tests and replay files in one push.
+For multiple rounds of review, push to a feature branch, then merge once. The Git integration
+is restricted to `master`. The ignored build step compares against the last successful deploy
+so a documentation change cannot hide an earlier pending web update. Skipping a build
+saves build time but can still count toward Vercel's deployment limit.
+
 ## Checks
+
+- `sh tests/vercel-ignore.sh` checks the release filter in a temporary repository.
 
 - `npm test`: build, existing API/rule tests, action replay and recovery tests.
 - `npm run test:redis`: starts an isolated local Redis process and tests the real

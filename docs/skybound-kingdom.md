@@ -1,6 +1,6 @@
 # Skybound Kingdom
 
-[Watch the healing spring](skybound-healing.webp) or open `/vault/kingdom.html#healing` and press **Heal fox**. The preview shows the bubble and the start of a ten-second recharge. In matches, each spring holds one recovering player. Its spherical shell pushes other runners out. Leaving early or entering combat releases the spring immediately. Only a full heal starts the recharge. Deployed medkits remain shared.
+[Watch the healing spring](skybound-healing.webp) or open `/vault/kingdom.html#healing` and press **Test bubble**. The panda starts beside the fox, gets pushed away as the bubble grows and then tries to run back inside. The viewer scripts their movement and uses the match simulation for contact and healing. In matches, each spring holds one recovering player. Its spherical shell pushes other runners out. Leaving early or entering combat releases the spring immediately. Only a full heal starts the recharge. The barrier releases immediately as its shell folds back into the spring over 1.15 seconds. Deployed medkits remain shared.
 
 [Watch the mushroom launch](skybound-launch.webp) or open `/vault/kingdom.html#mushroom` and press **Launch fox**. The viewer uses a scripted runner. In matches the server sends the bounce timestamp and pad index, so the cap can settle after the runner has moved away.
 
