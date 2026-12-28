@@ -823,7 +823,8 @@ for(const cycle of [1,2]){
       if(option==='dodge')Object.assign(p,{z:10,dx:0,dz:0,riding:-1});
       if(option==='shield')p.shield=g.until+500;
       const hit=g.until;
-      advance(game,{},hit-20);
+      const moving=skill==='rush'||skill==='beam';
+      advance(game,{},hit-(moving?casts[skill].flight:0)-20);
       assert.equal(p.hp,100);assert.deepEqual(g.zones,locked);
       if(option==='jump')Object.assign(p,{y:1.2,vy:0});
       advance(game,{},hit+100);
@@ -833,6 +834,31 @@ for(const cycle of [1,2]){
       if(g.travel)assert.ok(g.x>5);
     }
   }
+}
+// The charge hits before separation pushes its target outside the lane.
+// Void Beam reaches near targets first and never hits behind the sweep.
+{
+  const {startCast,rotations}=require('../public/vault/simulation');
+  function run(skill,x,late=false){
+    const game=room(1),p=game.players[0],kind=skill==='rush'?'golden':'obsidian';
+    game.tick=game.end-110000;game.loot=[];
+    Object.assign(p,{x,z:0,dx:0,dz:0});
+    const g={kind,x:0,z:0,cycle:rotations[kind].indexOf(skill),target:p.id,hp:150};
+    game.world.guards=[g];game.world.solidGear=true;
+    startCast(g,p,game.tick);
+    const end=g.until;
+    if(late)p.z=4;
+    advance(game,{},end-550);
+    advance(game,{},end-120);
+    if(late)p.z=0;
+    advance(game,{},end+400);
+    assert.equal(p.hp,late?100:75);
+    if(!late)assert.ok(p.x>x+1,skill+' knockback');
+    return p.hit-end;
+  }
+  assert.ok(run('rush',5)<0);
+  assert.ok(run('beam',3)<run('beam',9));
+  run('beam',3,true);
 }
 // At the buzzer carry counts once, without a banking multiplier.
 {

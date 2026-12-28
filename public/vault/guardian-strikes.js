@@ -162,16 +162,26 @@ export function guardianStrikes(root,make,dark,limited){
     flares[1].scale.setScalar((gentle?2:6)*burst);
     if(beam||punch){
       end.y=y+.93;
+      if(beam){
+        const lane=vaultSimulation.castLane(g);
+        if(lane){
+          const reach=vaultSimulation.beamFront(lane,t*1000);
+          end.set(lane.x+reach*lane.dx,0,lane.z+reach*lane.dz);
+          end.y=vaultMap.floor(end)+.12+smooth(t,0,.42)*4.5;
+        }
+      }
       dir.subVectors(end,start).normalize();
       head.copy(start).addScaledVector(dir,.58);
       show(seal,head,power*(beam?1.33:1.52),power);
       seal.quaternion.setFromUnitVectors(normal,dir);
       flares[0].visible=true;flares[0].position.copy(head);flares[0].scale.setScalar(power*4.3);
       if(beam){
-        // Carry a second compression ring down the ray as the iris discharges.
-        head.lerpVectors(start,end,travel);
-        show(shock,head,(.61+.91*hit)*power,travel*power);
-        shock.quaternion.copy(seal.quaternion);
+        const fire=smooth(t,-vaultSimulation.casts.beam.flight/1000-.065,-vaultSimulation.casts.beam.flight/1000);
+        head.lerpVectors(start,end,fire);
+        const contact=fire*(1-smooth(t,0,.12));
+        show(shock,head,.94*power,contact);
+        shock.rotation.set(-pi/2,0,-clock*4);
+        flares[1].position.copy(head);flares[1].scale.setScalar((gentle?2:4)*contact);
         stream(0,start,head,(.56+.24*burst)*power,.93);
       }else if(source){
         if(!rocket){fist=source;rocket=fist.clone();root.add(rocket)}
