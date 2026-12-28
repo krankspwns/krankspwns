@@ -230,3 +230,13 @@
   #voice [data-state=joining] svg{animation:micJoin 1s linear infinite}
   @keyframes micJoin{to{transform:rotate(360deg)}}
 }
+
+/* Keep both action silhouettes legible at the smallest landscape size. */
+#app.run #moves i.spear-move svg{width:100%;height:100%;overflow:visible}
+#app.run #moves #grab i.spear-move{width:75%;transform:translate(-2%,-2%)}
+#app.run #moves #punch i.spear-move{width:69%}
+#app.run #moves #grab.charging{filter:none}
+@media(prefers-reduced-motion:no-preference){
+  #grab.gust .slipstream{animation:vr-gust .3s ease-out infinite}
+  @keyframes vr-gust{from{transform:translateX(7px)}to{transform:translateX(-9px);opacity:.48}}
+}

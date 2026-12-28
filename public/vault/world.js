@@ -342,7 +342,7 @@ export function world(canvas,layer,read,feel){
       standAt(model,1.85);
       rig.add(model.scene);a.mixer=model.mixer;
       a.palm=model.scene.getObjectByName('HandSocket_R');
-      a.joints=['Arm_R','Arm_L','Leg_R','Leg_L','Head'].map(name=>{
+      a.joints=['Arm_R','Arm_L','Leg_R','Leg_L','Head','Torso'].map(name=>{
         const joint=model.scene.getObjectByName(name);
         return joint&&{joint,rest:joint.quaternion.clone(),position:joint.position.clone()};
       });
@@ -692,7 +692,7 @@ export function world(canvas,layer,read,feel){
       if(held==='net')a.gear.rotation.x=-.06+.26*use;
       if(cast){
         rig.rotation.y+=.14*windup-.39*cast.turn+.27*cast.reach;
-        rig.rotation.x+=.34*cast.reach;
+        rig.rotation.x+=.09*cast.reach;
         rig.rotation.z+=.14*cast.draw-.13*cast.finish;
       }
       if(held==='spear'&&cast){

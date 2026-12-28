@@ -16,6 +16,8 @@ export function spearMotion(p,now,duration){
   return {bend,up:up*reset,draw:back*(1-snap),
     lift:up*(1-ease(-58,215,age)),reach:snap*reset,
     plant:ease(-930,-565,age)*reset,
+    // Weight transfers to the front foot before the elbow straightens.
+    lean:ease(-285,32,age)*(1-ease(80,460,age)),
     turn:ease(-840,-310,age)*(1-ease(-245,-42,age)),
     finish:ease(0,160,age)*reset};
 }
@@ -94,11 +96,13 @@ export function addElbow(scene,arm,palm){
 
 const axis=new T.Vector3(),target=new T.Vector3(),rotation=new T.Quaternion();
 export function throwPose(a,cast,grounded){
-  const [right,left,back,front,head]=a.joints;
+  const [right,left,back,front,head,torso]=a.joints;
   if(!right||!a.palm)return;
   const arm=right.joint;
   const elbow=a.model.elbow ||= addElbow(a.model.scene,arm,a.palm);
-  const {bend,up,draw,lift,turn,reach,finish,plant}=cast;
+  const {bend,up,draw,lift,turn,reach,finish,plant,lean}=cast;
+  torso?.joint.rotateX(.51*lean-.1*draw);
+  head?.joint.rotateX(-.28*lean);
   // Keep the elbow outside the head. It leads the hand for the first part
   // of the forward stroke, then the forearm straightens through release.
   axis.copy(elbow.position).normalize();
@@ -114,7 +118,7 @@ export function throwPose(a,cast,grounded){
   elbow.quaternion.copy(arm.quaternion).invert().multiply(rotation);
   elbow.quaternion.slerp(identity,1-bend);
   head?.joint.rotateY(.37*turn-.22*reach);
-  head?.joint.rotateX(-.21*reach);
+  head?.joint.rotateX(-.1*reach);
   left?.joint.rotateX(-.94*turn+.81*reach);
   if(grounded&&back&&front){
     front.joint.position.z+=.063*plant;

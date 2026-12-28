@@ -1,3 +1,4 @@
+import {spearIcons} from './spear-icons.js';
 import {scoreboard} from './arcade.js';
 import {radar} from './radar.js';
 import {lobbyStatus,serverReady,recheck} from './readiness.js';
@@ -265,10 +266,18 @@ art.src='/vault/actions.webp';
 const label=(id,name,words,count='')=>{
   const el=$(id),key=name+words+count;
   if(el.dataset.face===key)return;
-  const slot=tiles.indexOf(name);
+  const move=name==='spear'&&spearIcons[id];
+  // Preserve the gust animation when the charge percentage changes.
+  if(move&&el.firstElementChild?.classList.contains('spear-move')&&!count&&!el.querySelector('em')){
+    el.dataset.face=key;
+    el.lastChild.textContent=words;
+    return;
+  }
+  const slot=move?-1:tiles.indexOf(name);
   el.dataset.face=key;
   if(id==='swap'||id==='replace')el.setAttribute('aria-label',(id==='swap'?'Swap to ':'Replace ')+ITEM[name]+(count?' · '+count+' charges':''));
-  el.innerHTML='<i aria-hidden="true">'+icon(name)+'</i><span></span>';
+  el.innerHTML='<i aria-hidden="true">'+(move||icon(name))+'</i><span></span>';
+  if(move)el.firstChild.className='spear-move';
   if(slot>=0){
     el.firstChild.className='tile';
     el.firstChild.style.backgroundPosition=(slot%4*100/3)+'% '+(Math.floor(slot/4)*100/3)+'%';
@@ -322,7 +331,7 @@ function hud(){
   $('grab').disabled=rescue?false:lever?current.flare[shrine]>at-7500:p.used>at-450;
   if(rescue)label('grab','medkit','Revive');
   else if(lever)label('grab','hand','Trap');
-  else if(!$('grab').hidden)label('grab',p.item,{net:'Fire net',spear:'Throw',bomb:'Throw',medkit:'Deploy',rocket:w?.rocketRide?'Ride':'Boost',hook:'Grapple',bubble:'Shield',magnet:'Attract',banana:'Throw'}[p.item]||'Use',p.ammo>1?p.ammo:'');
+  else if(!$('grab').hidden&&!p.throwAt)label('grab',p.item,{net:'Fire net',spear:'Throw',bomb:'Throw',medkit:'Deploy',rocket:w?.rocketRide?'Ride':'Boost',hook:'Grapple',bubble:'Shield',magnet:'Attract',banana:'Throw'}[p.item]||'Use',p.ammo>1?p.ammo:'');
   label('slide','slide','Slide');$('slide').disabled=riding||p.lastSlide>at-1150||air;
   if(riding)label('jump','jump','Hop off');
   else label('jump',air&&p.double&&!p.dashed?'dash':'jump',air?!p.double?'Double':!p.dashed?'Dash':'Jump':'Jump');
@@ -334,13 +343,14 @@ function hud(){
   const winding=!!p.throwAt;
   $('punch').classList.toggle('charging',charging&&!winding);
   $('grab').classList.toggle('charging',charging&&winding);
+  $('grab').classList.toggle('gust',charging&&winding&&!view.gentle);
   if(!rescue&&p.netUntil>at&&(p.item==='hook'||p.item==='rocket'))$('grab').disabled=true;
   if(winding)$('punch').disabled=$('grab').disabled=$('slide').disabled=true;
   if(charging){
     const percent=Math.min(100,Math.floor((at-p.charge)/100)*10);
     const action=winding?'grab':'punch';
     $(action).style.setProperty('--charge-color',p.item==='hammer'?'#ffbd47':'#57ecff');
-    label(action,p.item,percent>=100?'Smash':percent+'%');
+    label(action,p.item,percent>=100?(winding?'Throw':'Smash'):percent+'%');
   }
   const prize=vaultMap.jackpot(room.start,at),crown=current.loot.find(q=>q.garden===prize&&prize>=0),worn=current.players.find(q=>q.crown&&q!==p);
   const garden=vaultMap.gardenAt(p),trick=garden<0?-1:vaultMap.kind(current.tricks,garden);

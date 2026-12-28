@@ -1344,7 +1344,7 @@ test('spear throw bends the elbow, braces both feet and recovers on animal and a
     for(const name of ['fox','samurai']){
       const model=await character(name);
       const get=id=>model.scene.getObjectByName(id);
-      const joints=['Arm_R','Arm_L','Leg_R','Leg_L','Head'].map(id=>{
+      const joints=['Arm_R','Arm_L','Leg_R','Leg_L','Head','Torso'].map(id=>{
         const joint=get(id);
         return {joint,position:joint.position.clone(),rest:joint.quaternion.clone()};
       });
@@ -1357,18 +1357,21 @@ test('spear throw bends the elbow, braces both feet and recovers on animal and a
         for(let node=palm;node!==get('Torso');node=node.parent){
           pos.applyQuaternion(node.quaternion).add(node.position);
         }
-        return {height:pos.y,forward:pos.z,elbow:model.elbow.quaternion.w,
+        return {pitch:get('Torso').rotation.x,height:pos.y,forward:pos.z,elbow:model.elbow.quaternion.w,
           rear:joints[2].joint.position.z,front:joints[3].joint.position.z};
       };
-      const start=sample(1000),bend=sample(1250),draw=sample(1750),snap=sample(2000),air=sample(1750,false);
+      const start=sample(1000),bend=sample(1250),draw=sample(1750),drive=sample(1900),snap=sample(2000),air=sample(1750,false);
       const recovery=sample(2479);
-      poses.push({name,start,bend,draw,snap,air,recovery,count:get('Arm_R').children.filter(j=>j.name==='Elbow_R').length});
+      poses.push({name,start,bend,draw,drive,snap,air,recovery,count:get('Arm_R').children.filter(j=>j.name==='Elbow_R').length});
     }
     return poses;
   });
-  for(const {name,start,bend,draw,snap,air,recovery,count} of poses){
+  for(const {name,start,bend,draw,drive,snap,air,recovery,count} of poses){
     expect(count,name).toBe(1);
     expect(bend.elbow,name).toBeLessThan(.98);
+    expect(drive.pitch,name).toBeGreaterThan(draw.pitch+.2);
+    expect(snap.pitch,name).toBeGreaterThan(drive.pitch);
+    expect(recovery.pitch,name).toBeCloseTo(start.pitch,3);
     expect(draw.height,name).toBeGreaterThan(start.height+.12);
     expect(draw.forward,name).toBeLessThan(0);
     expect(snap.forward,name).toBeGreaterThan(.12);
