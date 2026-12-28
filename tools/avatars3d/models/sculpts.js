@@ -263,6 +263,21 @@ module.exports = function sculpts(T) {
     h.rotation.z = -0.099;
     bind(h, 'head');
     if (solar) {
+      // Sunburst collar with lacquered rays following the shoulders.
+      for (const side of sides) {
+        const sleeve=side>0?left:right;
+        const q=mirror(sleeve,side);
+        for(let j=0;j<3;j++){
+          forge(q,gold,j===1?light:orange,'plume',.433,.66+j*.084,.16-j*.009,.222,.102,.117,-.42+j*.26);
+        }
+        tor(q,gold,.453,.501,.111,.157,.023,true).rotation.z=.32;
+        const bib=mirror(p,side);
+        for(let j=0;j<3;j++) forge(bib,gold,teal,'kite',.077+j*.088,.542+j*.067,.41-j*.025,.065,.172-j*.013,.083,.14+j*.28);
+      }
+      ball(p,teal,0,.701,.522,.171,.171,.041);
+      star(p,honey,0,.7,.562,.182,8);
+      ball(p,orange,0,.7,.605,.079,.079,.03);
+      ball(p,light,0,.7,.634,.055,.055,.013);
       // A solar disc and layered rays behind the ears, with a ruby diadem.
       tor(h, gold, 0, 0.18, -0.39, 0.69, 0.028);
       tor(h, honey, 0, 0.18, -0.39, 0.63, 0.012);
@@ -401,7 +416,7 @@ module.exports = function sculpts(T) {
     ]);
     return p;
   }
-  const forge = require('./forge').smith(T);
+  const forge = require('./forge').smith(T,mesh);
   function samurai() {
     let p = new T.Group();
     const navy = material(0x1f2854, 0.31, 0.32),
@@ -788,7 +803,7 @@ module.exports = function sculpts(T) {
     addStandardAnimations(builder, rig, {hasTail:true, tailWagAmp:.18});
     return {builder, meta:{id, name, tier:'free', height:1.16}};
   }
-  const enchanted = require('./enchanted')({ T, group, mesh, ball, sweep, line, mirror, tor, star,
+  const enchanted = require('./enchanted')({ T, forge, group, mesh, ball, sweep, line, mirror, tor, star,
     bind, limb, material, ink, gold, honey, spark, sides, pi });
   const plain = { ball, sweep };
   const polish = require('../polish')(T, { mesh, group, ball, sweep, material }, enchanted.kit), { shade } = enchanted.kit;
@@ -899,7 +914,7 @@ module.exports = function sculpts(T) {
       }
     }
     const glow = (color, e) => { const m = material(color, .05, .34); m.emissive.set(e); return m; };
-    require('./details')({ group, mirror, ball, star, line, tor, sweep, ink, bind, gold, honey, pin, trace, zig, locks, cape, material, glow, seat }, id, root);
+    require('./details')({ forge, group, mirror, ball, star, line, tor, sweep, ink, bind, gold, honey, pin, trace, zig, locks, cape, material, glow, seat }, id, root);
     bake(builder, rig, root, 1, true);
   }
   const dress = (b, id) => { ball = polish.ball; sweep = polish.sweep; polish.tag('hair', 0xf4f8ff, 0xcfe0f6, 0xe49219, 0xe48a16, 0xf6a62a, 0xa8180e, 0xd93a10, 0xf4f6fc, 0xe3e8f6, 0xff6b0e, 0xc61e23); decorate(b, id); ({ ball, sweep } = plain); };

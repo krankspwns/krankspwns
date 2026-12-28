@@ -52,7 +52,16 @@ module.exports = ({ T, forge, group, mesh, ball, shape, sweep, line, mirror, tor
       for(let i=0;i<3;i++) ball(h,ice,.12+i*.076,1.365+i*.022,.65-i*.009,.014);
       const a=limb(p,s,'arm'), l=limb(p,s,'leg');
       line(mirror(p,s),honey,.014,[.018,.502,.244],[.181,.45,.18],[.282,.382,.012]);
-      jewel(a,gold,.4,.88,0,.182,.23);
+      // Clock escapements with offset hands and twelve teeth.
+      const dial=group(a,.445,.869,.135);
+      forge(dial,gold,night,'disc',0,0,.075,.205,.205,.149);
+      for(let k=0;k<12;k++){
+        const t=k*pi/6;
+        ball(dial,honey,.194*Math.sin(t),.194*Math.cos(t),.002,.021,.044,.025,-t);
+      }
+      tor(dial,honey,0,0,.067,.128,.011);
+      line(dial,ice,.013,[-.087,.028,.083],[0,0,.085],[.044,.107,.083]);
+      ball(dial,gold,0,0,.095,.028);
       ball(a,lapis,.45,.689,0,.115,.208,.135,.32);
       tor(a,honey,.48,.582,0,.132,.028,true);
       ball(a,midnight,.49,.49,.04,.115,.135,.131);
@@ -65,6 +74,12 @@ module.exports = ({ T, forge, group, mesh, ball, shape, sweep, line, mirror, tor
     star(head,gold,0,1.981,.72,.246);
     jewel(head,blue,0,1.98,.752,.081,.147);
     ball(p,midnight,0,.706,0,.335,.407,.262);
+    for(const s of sides){
+      const frame=mirror(p,s);
+      line(frame,gold,.021,[.16,.917,.292],[.226,.733,.307],[.16,.533,.292]);
+      jewel(frame,ice,.221,.733,.328,.031,.049);
+      forge(frame,gold,lapis,'kite',.161,.386,.217,.118,.179,.1,.24);
+    }
     // Double ended hourglass cuirass.
     for (const s of sides) {
       const cone = mesh(p,new T.CylinderGeometry(.15,.015,.176,12),blue,0,.727+s*.09,.269);
@@ -148,6 +163,18 @@ module.exports = ({ T, forge, group, mesh, ball, shape, sweep, line, mirror, tor
     tor(p,coal,0,.563,0,.348,.073,true);
     tor(p,gold,0,.569,.329,.104,.027);
     jewel(p,fire,0,.572,.355,.068,.085);
+    // A second, horned spirit mask protects the chest.
+    forge(p,gold,trim,'shield',0,.791,.393,.247,.189,.137);
+    for(const s of sides){
+      const face=mirror(p,s);
+      sweep(face,ivory,[[.142,.861,.34,.061],[.25,.925,.341,.039],[.267,1.036,.318,.002]]);
+      ball(face,coal,.099,.801,.386,.089,.048,.016,.31);
+      ball(face,fire,.099,.799,.401,.066,.023,.009,.31);
+      sweep(face,ivory,[[.068,.726,.384,.027],[.082,.68,.386,.021],[.067,.63,.395,.001]]);
+      const arm=limb(p,s,'arm');
+      forge(arm,gold,armor,'talon',.481,.883,.29,.192,.162,.139,.08);
+      for(let j=0;j<2;j++) sweep(arm,ice,[[.554+j*.076,.854+j*.086,.22,.049],[.681+j*.061,.899+j*.086,.212,.029],[.759+j*.065,1+j*.081,.172,.002]]);
+    }
     return p;
   }
 
@@ -222,7 +249,17 @@ module.exports = ({ T, forge, group, mesh, ball, shape, sweep, line, mirror, tor
       petal(layer,i%2 ? rose : blush,0,0,0,0,.517,.149);
     }
     tor(p,honey,0,.729,0,.306,.025,true);
-    star(p,gold,0,.834,.291,.112);
+    // A second lotus opens across the bodice, above a pearl girdle.
+    for(const s of sides){
+      const arm=limb(p,s,'arm');
+      for(let j=0;j<2;j++) petal(arm,j?rose:blush,.335,.806,.102,-1.23+j*.54,.34,.089);
+      const front=mirror(p,s);
+      for(let j=0;j<2;j++) petal(front,j?rose:blush,0,.713,.277,-1.34+j*.58,.306,.075);
+      for(let j=1;j<6;j++) ball(front,pearl,j*.056,.689-.108*Math.sin(j*pi/6),.328-.003*j*j,.021);
+    }
+    petal(p,blush,0,.718,.284,0,.31,.079);
+    jewel(p,gold,0,.785,.401,.089,.102);
+    jewel(p,mint,0,.785,.442,.053,.066);
     return p;
   }
   function spadeking() {

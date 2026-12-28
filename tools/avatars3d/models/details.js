@@ -1,6 +1,6 @@
 // Add pieces in joint-local coordinates, leaving the underlying coat textures and rig intact.
 'use strict';
-module.exports = function details({ group, mirror, ball, star, line, tor, sweep, ink, bind, gold, honey, pin, trace, zig, locks, cape, material, glow, seat }, id, root) {
+module.exports = function details({ forge, group, mirror, ball, star, line, tor, sweep, ink, bind, gold, honey, pin, trace, zig, locks, cape, material, glow, seat }, id, root) {
   const head = bind(group(root), 'Head'),
     h = group(head, 0, 0.228, 0);
   const body = bind(group(root), 'Torso');
@@ -376,6 +376,15 @@ module.exports = function details({ group, mirror, ball, star, line, tor, sweep,
       break;
     }
     case 'phoenix':
+      // Firebird: a bright, tapered flame and a fan of golden pinions.
+      both((q,b)=>{
+        for(let j=0;j<3;j++){
+          forge(b,honey,j===2?0xffbd21:0xc31c15,'plume',.249+j*.019,.188+j*.059,.186-j*.015,.17,.106,.099,-.24+j*.29);
+        }
+        sweep(b,gold,[[.024,.096,.242,.022],[.103,.163,.238,.033],[.133,.256,.228,.018],[.105,.304,.222,.001]]);
+      });
+      sweep(body,red,[[0,.083,.252,.014],[.005,.16,.277,.088,.044],[-.028,.232,.282,.065,.039],[.014,.318,.269,.009]]);
+      sweep(body,honey,[[0,.11,.297,.006],[.008,.166,.314,.047,.023],[-.007,.243,.316,.001]]);
       both(q => pin(q, honey, 0.165, -0.062, 0.026));
       both((q, b, s) => {
         const tail = mirror(bind(group(root), 'Tail'), s);
@@ -434,6 +443,17 @@ module.exports = function details({ group, mirror, ball, star, line, tor, sweep,
       break;
     }
     case 'leviathan':
+      // Abyssal scale mail. Each rank overlaps the roots of the fins below.
+      both((q,b)=>{
+        for(let j=0;j<3;j++){
+          forge(b,gold,j===2?0x12cbb6:0x095588,'talon',.206+j*.032,.111+j*.076,.174-j*.01,.103,.13,.13,.12);
+          forge(b,0x69ffeb,0x123d64,'petal',.076,.096+j*.072,.244,.082,.092,.081,.63);
+        }
+        sweep(b,0x60f4e0,[[.254,.256,.06,.063],[.369,.287,.033,.04],[.453,.39,-.008,.002]]);
+      });
+      tor(body,honey,0,.205,.26,.074,.012);
+      ball(body,glow(0x9bfff3,0x045c6a),0,.205,.259,.062,.062,.046);
+      star(body,cream,0,.213,.305,.029);
       both((q, b) => {
         const lit = glow(0x59e8fb, 0x0b5f78);
         for (let i = 0; i < 3; i++) {
@@ -497,6 +517,18 @@ module.exports = function details({ group, mirror, ball, star, line, tor, sweep,
       locks(h, [0xe48a16, 0xf6a62a], [0, .02, -.075], [.325, .315, .245], { rows: [[.55, 4, .9], [.95, 6, 1.2], [1.4, 7, 1.3], [1.85, 6, 1.2], [2.2, 4, .8]], len: .62, w: .27, flick: .14 });
       break;
     case 'reaper': {
+      // Bone clasps and a torn mantle following the fall of the robe.
+      both((q,b)=>{
+        for(let j=0;j<3;j++){
+          forge(b,0x8875aa,0x221a47,'talon',.214+j*.04,.224+j*.039,.157-j*.019,.08,.135,.09,-.17+j*.22);
+          sweep(b,0x7549b1,[[.061,.114,.243,.009],[.105+j*.035,.004,.218,.024],[.109+j*.067,-.169+j*.052,.212,.002]]);
+        }
+        ball(b,cream,.238,.237,.188,.056,.053,.032);
+        ball(b,cream,.238,.204,.185,.038,.033,.027);
+        for(const k of [-1,1]) ball(b,0x231439,.238+.023*k,.237,.218,.015,.019,.009);
+      });
+      forge(body,gold,0x33165f,'kite',0,.133,.276,.076,.137,.079);
+      star(body,glow(0xd496ff,0x813acf),0,.134,.277,.069);
       // Gold hem seated along the lip of the hood.
       both(q => trace(q, honey, 0.0155, [[0, .268], [.075, .205], [.135, .115], [.160, 0], [.150, -.105], [.105, -.185], [0, -.215]]));
       const g = pin(h, honey, 0, 0.262, 0.062);
