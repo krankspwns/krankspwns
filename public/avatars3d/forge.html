@@ -32,20 +32,28 @@ dialog button{padding:10px}
 figcaption{position:relative;z-index:1;background:#1b2740}
 #lineup{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:12px auto}
 #lineup button{padding:0 0 9px;overflow:hidden;border-radius:14px;width:calc(25% - 7px)}
-#lineup img{margin-bottom:7px;aspect-ratio:1.6;object-fit:cover;object-position:50% 89%}
+#lineup img{margin-bottom:7px;aspect-ratio:1}
 #mono{margin:12px auto 0}
 .mono img{filter:grayscale(1)}
 @media(max-width:650px){#lineup button{width:calc(50% - 5px)}}
+nav{max-width:480px;margin:auto}
+nav button{font-size:26px;line-height:1;padding:8px 15px}
+select{flex:1;min-width:0;width:0;border:1px solid #ffd38a69;background:#1b2740;color:#ffdb88;border-radius:16px;text-align:center;font:bold 16px system-ui;padding:0 8px}
+#lineup h3{flex-basis:100%;margin:12px 0 4px;color:#ffdb88;font-size:15px}
 </style>
 <main>
 <small>CROWN CLASH</small>
 <h1>Armour gallery</h1>
-<nav aria-label="Choose an avatar"></nav>
+<nav aria-label="Choose an avatar">
+<button id="prev" aria-label="Previous avatar">‹</button>
+<select id="choice" aria-label="Avatar"></select>
+<button id="next" aria-label="Next avatar">›</button>
+</nav>
 <section>
 <figure><figcaption>Previous</figcaption><img id="old" alt=""></figure>
-<figure><figcaption>New armour</figcaption><img id="new" alt=""></figure>
+<figure><figcaption>New design</figcaption><img id="new" alt=""></figure>
 </section>
-<button id="detail" aria-pressed="false">Armour close-up</button>
+<button id="detail" aria-pressed="false">Outfit close-up</button>
 <button id="inspect">View in 3D</button>
 <dialog aria-label="Armour studio">
 <strong>Drag to turn</strong>
@@ -55,43 +63,58 @@ figcaption{position:relative;z-index:1;background:#1b2740}
 <button data-motion="Celebrate">Celebrate</button>
 <button data-close>Close</button>
 </dialog>
-<h2>All seven suits</h2>
+<h2>All 20 designs</h2>
 <button id="mono" aria-pressed="false">Compare in greyscale</button>
 <div id="lineup"></div>
 <h2>War Hammer</h2>
 <video preload="metadata" muted loop playsinline controls src="/models/crown/hammer-comparison.mp4?v=2"></video>
 </main>
 <script>
-const names={samurai:'Samurai',spadeking:'King of Spades',moonwolf:'Moon Wolf',goldlion:'Gold Lion',thundertiger:'Thunder Tiger',seraph:'Seraph',shadowphoenix:'Shadow Phoenix'};
-let selected;
-const nav=document.querySelector('nav');
-for(const [id,name] of Object.entries(names)){
-  const button=document.createElement('button');
-  button.dataset.id=id;
-  button.textContent=name;
-  button.onclick=()=>{
-    selected=id;
-    for(const other of nav.children)other.setAttribute('aria-pressed',other===button);
-    for(const key of ['old','new']){
-      const img=document.getElementById(key);
-      img.src='forge/'+id+'-'+key+'.webp?v=4';
-      img.alt=name+(key==='old'?' in original armour':' in new armour');
-    }
-  };
-  nav.append(button);
-  const tile=document.createElement('button');
-  const portrait=new Image();
-  portrait.src='forge/'+id+'-new.webp?v=4';
-  portrait.alt='';
-  tile.append(portrait,name);
-  tile.onclick=()=>{
-    button.click();
-    button.focus({preventScroll:true});
-    nav.scrollIntoView({block:'start'});
-  };
-  document.querySelector('#lineup').append(tile);
+const groups={
+  'New · Legendary':{phoenix:'Phoenix',reaper:'Reaper',princess:'Rose Princess',fairy:'Butterfly Fairy',witch:'Star Witch',popstar:'Pop Star'},
+  'New · Immortal':{chronarch:'Chronarch',oni:'Cinder Oni',lotus:'Lotus Queen',sunfox:'Sun Fox',leviathan:'Leviathan',mermaid:'Pearl Mermaid',moongoddess:'Moon Goddess'},
+  'Original seven':{samurai:'Samurai',spadeking:'King of Spades',moonwolf:'Moon Wolf',goldlion:'Gold Lion',thundertiger:'Thunder Tiger',seraph:'Seraph',shadowphoenix:'Shadow Phoenix'}
+};
+const names=Object.assign({},...Object.values(groups));
+const nav=document.querySelector('nav'),choice=document.querySelector('#choice'),lineup=document.querySelector('#lineup');
+function show(id){
+  choice.value=id;
+  for(const key of ['old','new']){
+    const img=document.getElementById(key);
+    img.src='forge/'+id+'-'+key+'.webp?v=5';
+    img.alt=names[id]+(key==='old'?' · previous':' · updated');
+  }
 }
-nav.querySelector('[data-id="goldlion"]').click();
+for(const [title,avatars] of Object.entries(groups)){
+  const group=document.createElement('optgroup');
+  group.label=title;
+  choice.append(group);
+  const heading=document.createElement('h3');
+  heading.textContent=title;
+  lineup.append(heading);
+  for(const [id,name] of Object.entries(avatars)){
+    group.append(new Option(name,id));
+    const tile=document.createElement('button');
+    const portrait=new Image();
+    portrait.src='forge/'+id+'-new.webp?v=5';
+    portrait.alt='';
+    tile.append(portrait,name);
+    tile.onclick=()=>{
+      show(id);
+      choice.focus({preventScroll:true});
+      nav.scrollIntoView({block:'start'});
+    };
+    lineup.append(tile);
+  }
+}
+choice.onchange=()=>show(choice.value);
+function step(delta){
+  const i=(choice.selectedIndex+delta+choice.length)%choice.length;
+  show(choice.options[i].value);
+}
+document.querySelector('#prev').onclick=()=>step(-1);
+document.querySelector('#next').onclick=()=>step(1);
+show(choice.value);
 const mono=document.querySelector('#mono');
 mono.onclick=()=>mono.setAttribute('aria-pressed',document.body.classList.toggle('mono'));
 const detail=document.getElementById('detail');
@@ -103,6 +126,7 @@ const template=document.querySelector('dialog');
 
 document.querySelector('#inspect').onclick=async()=>{
   // Each opening owns its canvas, even if an earlier download is still pending.
+  const selected=choice.value;
   const dialog=template.cloneNode(true);
   document.body.append(dialog);
   dialog.querySelector('[data-close]').onclick=()=>dialog.close();

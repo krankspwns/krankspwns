@@ -16,14 +16,14 @@ function plate(key,x,y,z,w,h,d,roll=0,section='whole'){
   }
   return transformMesh(m,{pos:[x,y,z],scl:[w,h,d],rot:[0,0,roll]});
 }
-function smith(T){
+function smith(T,mesh){
   return (parent,metal,enamel,key,x,y,z,w,h,d,roll=0)=>{
     for(const [material,section] of [[metal,'rim'],[enamel,'face']]){
       const m=plate(key,x,y,z,w,h,d,roll,section),g=new T.BufferGeometry();
       g.setAttribute('position',new T.Float32BufferAttribute(m.positions,3));
       g.setAttribute('normal',new T.Float32BufferAttribute(m.normals,3));
       g.setIndex(m.indices);
-      parent.add(new T.Mesh(g,material));
+      mesh(parent,g,material);
     }
   };
 }

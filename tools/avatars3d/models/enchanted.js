@@ -1,6 +1,6 @@
 // The Enchanted set. Same half-metre art units and joints as immortals.js, with colour blended per vertex.
 'use strict';
-module.exports = ({ T, group, mesh, ball, sweep, line, mirror, tor, star,
+module.exports = ({ T, forge, group, mesh, ball, sweep, line, mirror, tor, star,
   bind, limb, material, ink, gold, honey, spark, sides, pi }) => {
   const V = T.Vector3, tau = 2 * pi;
   const hex = (c) => new T.Color(c), mix = (a, b, t) => hex(a).lerp(hex(b), Math.max(0, Math.min(1, t)));
@@ -536,6 +536,22 @@ if (open || grin) {
       const q = group(drift); q.rotation.y = k * tau / 3 + a; const leaf = group(q, 0, y, r); leaf.rotation.set(roll, .4, roll * .7);
       sheet(leaf, satin, 6, 4, (u, v) => { const x = u * 2 - 1, w = Math.sin(pi * (.06 + .90 * v)) ** .7; return new V(x * w * size * .8, (v - .5) * size * 1.9, (x * x * .5 + (v - .5) ** 2) * size * .9); }, (u, v) => mix(deep, pale, v), { thick: .004 });
     }
+    // Sculpted rose corsage and a matching sceptre on the glove joint.
+    for(const s of sides){
+      const corset=mirror(p,s);
+      forge(corset,gold,wine,'petal',.072,1.082,.163,.077,.152,.069,-.48);
+      line(corset,honey,.01,[.016,.937,.148],[.109,1.034,.155],[.153,1.172,.116]);
+      const shoulder=limb(p,s,'arm');
+      bloom(shoulder,.275,1.17,.125,.087,deep,pale);
+      forge(shoulder,gold,deep,'petal',.333,.906,.091,.059,.117,.057,.26);
+    }
+    bloom(p,0,1.111,.196,.091,wine,coral);
+    const sceptre=group(limb(p,1,'arm'),.386,.646,.102);
+    sceptre.rotation.set(.38,0,-.69);
+    line(sceptre,gold,.018,[0,-.235,0],[0,.18,0],[0,.398,0]);
+    tor(sceptre,honey,0,.44,0,.139,.014);
+    bloom(sceptre,0,.44,.02,.117,wine,coral);
+    for(const s of sides) forge(mirror(sceptre,s),gold,0x20966b,'petal',.055,.296,.012,.048,.106,.046,-.72);
     shade(p);
     return p;
   }
@@ -633,6 +649,19 @@ if (open || grin) {
       wing(foreWing, 1.20, -.10, 1.36, (u) => .66 + .34 * Math.exp(-(((u - .30) / .25) ** 2)) - .05 * Math.exp(-(((u - .74) / .14) ** 2)), .06);
       wing(hindWing, .06, -1.22, .86, (u) => .78 + .16 * Math.sin(pi * u) + .22 * Math.exp(-(((u - .74) / .085) ** 2)), .13);
     }
+    // The bodice repeats the two lobes of the butterfly wings.
+    for(const s of sides){
+      const leafArm=limb(p,s,'arm'), front=mirror(p,s);
+      for(let j=0;j<2;j++){
+        forge(leafArm,lime,moss,'plume',.266+j*.036,1.194-j*.066,.095,.14,.075,.078,.14-j*.42);
+        forge(front,honey,j?petal:0xa962de,'petal',.086,1.061+j*.102,.176,.059,.109+j*.023,.055,j?-.78:.95);
+        ball(front,blush,.111,1.047+j*.135,.198,.022);
+      }
+      sweep(front,honey,[[.012,1.142,.176,.009],[.037,1.218,.154,.008],[.076,1.254,.125,.002]]);
+      ball(front,blush,.076,1.254,.125,.016);
+      forge(leafArm,gold,leaf,'petal',.344,.861,.088,.049,.104,.06,.34);
+    }
+    ball(p,jade,0,1.113,.199,.033,.089,.034);
     shade(p);
     return p;
   }
@@ -704,6 +733,23 @@ if (open || grin) {
     }
     const w = limb(p, -1, 'arm'), wand = group(w, .372, .640, .085); wand.rotation.set(.75, 0, -.30);
     sweep(wand, 0x6a3c2a, [[0, -.13, 0, .012], [0, -.02, 0, .013], [0, .12, 0, .011], [0, .30, 0, .008]], 16, 7); for (const y of [-.12, .07, .10]) tor(wand, honey, 0, y, 0, .014, .004, true); star(wand, honey, 0, .37, 0, .092, 5); ball(wand, lilacGlow, 0, .37, .028, .025);
+    // A clasped grimoire, with raised bindings and a star chart.
+    const book=group(limb(p,1,'arm'),.428,.694,.177);
+    book.rotation.set(.06,-.27,-.27);
+    forge(book,gold,night,'lame',0,0,.056,.169,.212,.114);
+    line(book,brass,.016,[-.119,-.165,.006],[-.126,0,.03],[-.119,.165,.006]);
+    tor(book,honey,.016,.01,.058,.09,.008);
+    star(book,honey,.016,.01,.063,.084,5);
+    ball(book,violet,.013,.011,.087,.026);
+    for(const s of sides){
+      const mantle=limb(p,s,'arm');
+      forge(mantle,brass,night,'wing',.267,1.168,.102,.138,.1,.107,-.26);
+      star(mantle,honey,.267,1.168,.105,.058);
+      const skirtSide=mirror(p,s);
+      for(let i=0;i<3;i++) star(skirtSide,honey,.09+i*.085,.245+i*.073,.414-i*.054,.032+i*.008);
+    }
+    tor(p,honey,0,1.181,.159,.068,.01);
+    star(p,honey,0,1.18,.17,.055);
     shade(p);
     return p;
   }
@@ -764,6 +810,25 @@ if (open || grin) {
       const q = group(notes); q.rotation.y = k * tau / 3 + a; const n = group(q, 0, y, r), m = cols[(a * 10 | 0) % 3]; n.scale.setScalar(z);
       ball(n, m, -.05, -.10, 0, .058, .042, .035, .35); line(n, m, .014, [0, -.09, 0], [0, .12, 0]); line(n, m, .018, [0, .12, 0], [.07, .075, 0], [.08, .01, 0]);
     }
+    // Concert jacket, lit equaliser and a handheld microphone.
+    for(const s of sides){
+      const jacket=limb(p,s,'arm');
+      forge(jacket,chromeB,night,'lame',.253,1.16,.119,.111,.105,.109,-.22);
+      for(let j=-1;j<=1;j++){
+        const x=.253+j*.048;
+        line(jacket,j===0?skyGlow:pinkGlow,.011,[x,1.117,.118],[x,1.204-.023*Math.abs(j),.118]);
+      }
+      forge(jacket,hot,night,'lame',.35,.838,.095,.06,.078,.064,.27);
+      const lapel=mirror(p,s);
+      forge(lapel,chromeB,hot,'kite',.115,1.09,.155,.047,.164,.051,-.43);
+    }
+    const mic=group(limb(p,1,'arm'),.392,.655,.101);
+    mic.rotation.z=-.54;
+    sweep(mic,night,[[0,-.155,0,.025],[0,.061,0,.038],[0,.223,0,.044]]);
+    for(const y of [-.121,.102,.172]) tor(mic,pinkGlow,0,y,0,y<0?.029:.044,.009,true);
+    ball(mic,chromeB,0,.263,0,.087,.1,.087);
+    tor(mic,skyGlow,0,.267,0,.087,.009,true);
+    star(mic,hot,0,.26,.09,.055,5);
     shade(p);
     return p;
   }
@@ -865,6 +930,18 @@ if (open || grin) {
       }
       for (const [a, rr, y, s] of [[.55, .74, .34, .042], [1.25, .80, .62, .03], [1.75, .72, .47, .024]]) { ball(q, bubble, Math.sin(a) * rr, y, Math.cos(a) * rr, s); ball(q, spark, Math.sin(a) * rr - s * .3, y + s * .45, Math.cos(a) * rr + s * .75, s * .24); }
     }
+    // Pearl set inside two scallop valves with trailing chains.
+    for(const s of sides){
+      const valve=group(mirror(p,s),.037,1.011,.173);
+      valve.rotation.z=-.42;
+      scallop(valve,.195,0x9954d4,0xffcede);
+      const arm=limb(p,s,'arm');
+      for(let i=0;i<3;i++) forge(arm,pearlM2,i===1?teal:violet,'petal',.267+i*.026,1.166-i*.06,.106,.066,.116,.08,-1.22+i*.32);
+      for(let j=0;j<=7;j++) ball(mirror(p,s),pearlM2,.031*j,.979-.084*Math.sin(j*pi/7),.175-.0018*j*j,.014);
+    }
+    tor(p,honey,0,1.058,.21,.074,.01);
+    ball(p,pearlM2,0,1.057,.215,.067);
+    ball(p,spark,-.019,1.077,.277,.014);
     shade(p);
     return p;
   }
@@ -941,6 +1018,25 @@ if (open || grin) {
     ball(b, jade, 0, .055, -.01, .082, .080, .092); ball(b, jade, 0, .165, .035, .066, .060, .060); ball(b, pearlM2, 0, .06, -.105, .032);
     for (const s of sides) { lock(b, [[s * .022, .205, .02, .014, .010], [s * .035, .275, .005, .022, .012], [s * .045, .345, -.012, .003]], (v) => mix(0x74e0b4, 0xd2ffe8, ease(.2, .34, v.y)), 8, 7, wet); ball(b, 0x173f36, s * .030, .172, .088, .010, .013, .007); ball(b, jade, s * .038, .02, .065, .026, .022, .036); }
     ball(b, 0xff9fb4, 0, .153, .098, .008, .006, .005);
+    // Moon staff opposite the jade rabbit. A pendant hangs between its tips.
+    const staff=group(limb(p,1,'arm'),.391,.658,.123);
+    staff.rotation.set(.48,0,-.69);
+    line(staff,gold,.018,[0,-.503,0],[0,.046,0],[0,.351,0]);
+    for(const y of [-.458,.19,.245]) tor(staff,jade,0,y,0,.025,.009,true);
+    sweep(staff,honey,Array.from({length:17},(_,i)=>{
+      const a=(i-8)*pi/11;
+      return [.188*Math.sin(a),.505-.186*Math.cos(a),0,.003+.043*Math.sin(i*pi/16)];
+    }),28,10);
+    star(staff,jade,0,.509,0,.105);
+    ball(staff,pearlM2,0,.511,.027,.027);
+    for(const s of sides){
+      const arm=limb(p,s,'arm');
+      forge(arm,brass,dusk,'plume',.245,1.185,.105,.162,.106,.095,-.36);
+      tor(arm,honey,.257,1.181,.113,.042,.009);
+      ball(arm,jade,.257,1.181,.121,.029);
+      const robe=mirror(p,s);
+      for(let j=0;j<4;j++) star(robe,brass,.11+.056*j,.62-j*.116,.257-j*.008,.027+(j%2)*.017);
+    }
     shade(p);
     return p;
   }
