@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Combat performance · Vault Rush</title><link rel="icon" href="/icon.svg">
+<style>
+@font-face{font-family:Lilita;src:url(/fonts/lilita-one-latin.woff2)}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at top,#193862,#0a1225 80%);color:white;font:14px system-ui;min-height:100vh;display:grid;place-items:center;padding:12px max(12px,env(safe-area-inset-right)) 12px max(12px,env(safe-area-inset-left))}
+main{max-width:1280px;width:100%;display:grid;gap:14px;align-items:center}
+h1{margin:0;font:normal 25px Lilita,system-ui;color:#ffda8e}
+canvas{width:100%;display:block;border-radius:15px;background:#142139;box-shadow:0 0 0 1px #80cfff66}
+section{text-align:center}
+table{width:100%;border-collapse:collapse;margin:10px auto;font-size:13px;font-variant-numeric:tabular-nums}
+td,th{text-align:right;padding:5px 2px;border-bottom:1px solid #cadbff21}
+th:first-child{text-align:left;color:#cadbf0}
+tr>:last-child{color:#74f3df}
+p,a{color:#c5d8ee;font-size:12px;margin:7px 0}
+button{padding:9px 22px;font:normal 19px Lilita,system-ui;background:linear-gradient(#fff2a9,#ffb431);color:#422007;border:0;box-shadow:0 3px #af570d;border-radius:12px}button:disabled{opacity:.6}
+@media(orientation:landscape){main{grid-template-columns:minmax(0,1fr) clamp(246px,29vw,325px)}}
+@media(max-height:420px){td,th{padding:3px 1px}h1{font-size:21px}table{margin:5px auto}p{margin:5px 0}}
+</style>
+</head>
+<body><main>
+<div><canvas width="960" height="480" aria-label="Scripted Vault Rush combat"></canvas>
+<p>12 players · 2 bosses · 4 auras · 960 × 480</p>
+<p>Same battle with and without reduced distant meshes and pickup batching. <a href="island-check.html">Test scenery only</a></p></div>
+<section>
+<h1>Vault Rush · Combat</h1>
+<table><thead><tr><th>Metric</th><th>Before</th><th>After</th></tr></thead><tbody>
+<tr><th>Average FPS</th><td>—</td><td>—</td></tr>
+<tr><th>1% low FPS</th><td>—</td><td>—</td></tr>
+<tr><th>p95 frame</th><td>—</td><td>—</td></tr>
+<tr><th>Worst frame</th><td>—</td><td>—</td></tr>
+<tr><th>Triangles</th><td>—</td><td>—</td></tr>
+<tr><th>Draw calls</th><td>—</td><td>—</td></tr>
+</tbody></table>
+<button disabled>Test my FPS</button>
+<p role="status">Loading models…</p>
+</section></main>
+<script src="./map.js"></script><script src="./simulation.js"></script><script type="module" src="./match-check.js"></script>
+</body></html>

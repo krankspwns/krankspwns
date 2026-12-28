@@ -40,7 +40,7 @@ function build() {
   bundle('styles.css', fs.readFileSync(path.join(root, 'src/styles.css'), 'utf8'), 'css');
   console.log(`Built ${files.length} frontend files`);
 }
-require('./build-models')(root);
+require('./build-models')(root).catch(error => { console.error(error); process.exitCode = 1; });
 build();
 if (process.argv.includes('--watch')) {
   let debounce;

@@ -4,7 +4,10 @@ const path = require('node:path');
 const { createHash } = require('node:crypto');
 const { gzipSync } = require('node:zlib');
 
-module.exports = function buildModels(root) {
+module.exports = async function buildModels(root) {
+  const { MeshoptSimplifier } = await import('meshoptimizer/simplifier');
+  await MeshoptSimplifier.ready;
+  const detail = {};
   const base = path.join(root, 'public');
   const index = {};
   for (const group of ['vault', 'avatars', 'accessories', 'last-train']) {
@@ -22,7 +25,16 @@ module.exports = function buildModels(root) {
         fs.writeFileSync(target, data);
       }
       index[url] = hash;
+      if (group === 'avatars' || group === 'vault' && ['golden.glb', 'obsidian.glb'].includes(file)) {
+        const data = require('./model-detail')(source, MeshoptSimplifier);
+        if (!data.length) continue;
+        const id = createHash('sha256').update(hash).update(data).digest('hex').slice(0, 20);
+        detail[url] = '/packed/' + id + '/detail.bin';
+        const filePath = path.join(base, detail[url]);
+        fs.mkdirSync(path.dirname(filePath), { recursive: true });
+        fs.writeFileSync(filePath, data);
+      }
     }
   }
-  fs.writeFileSync(path.join(base, 'avatars3d/model-index.js'), 'export default ' + JSON.stringify(index) + ';\n');
+  fs.writeFileSync(path.join(base, 'avatars3d/model-index.js'), 'export default ' + JSON.stringify(index) + ';\nexport const detail = ' + JSON.stringify(detail) + ';\n');
 };

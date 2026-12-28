@@ -233,6 +233,7 @@ export function animateChest(root,ready,glow,beam,limited){
     ornament.visible=false;
     lid.add(ornament);
     skins.push({mesh:ornament,geometry:[parts.Sunflight,parts.Sunflight,parts.Eclipse]});
+    root.parts=skins.map(s=>s.mesh);
     root.remove(...fallback);root.add(model);
   });
   root.pose=(age,t,quiet,near=0,hp=100,hitAge=Infinity,show=false,tier=0)=>{

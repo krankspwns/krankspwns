@@ -141,7 +141,9 @@ export function guardian(scene,make,kind,limited){
   const shadow=add(o,new T.CircleGeometry(1,32),lit(0x160f26,{transparent:true,opacity:.33,depthWrite:false}),0,.035,0,1.69,1.07,1,-Math.PI/2);
   o.name=kind;o.visible=false;scene.add(o);
   let pose,placeholder;
-  o.ready=loadGLB(T,'/models/vault/'+kind+'.glb').then(({scene:model})=>{
+  o.ready=loadGLB(T,'/models/vault/'+kind+'.glb').then(asset=>{
+    const model=asset.scene;
+    o.asset=asset;
     pose=rig(model,make,dark,limited);
     o.add(model);
     if(placeholder)o.remove(placeholder);

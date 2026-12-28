@@ -152,8 +152,9 @@ export function props(scene,kit,limited){
     const aura=glow(o,tone,1.8,0,.85,0,.4),column=beam(o,tone,.35,1.7,.35);
     armouryReady().then(parts=>{
       if(!parts)return;
-      o.remove(...oldBase);o.add(parts.mesh('Pedestal'));
-      o.core.clear();o.core.add(parts.mesh('Cache'));
+      o.parts=[parts.mesh('Pedestal'),parts.mesh('Cache')];
+      o.remove(...oldBase);o.add(o.parts[0]);
+      o.core.clear();o.core.add(o.parts[1]);
     });
     o.pose=(c,t,now,near,quiet)=>{
       const age=c?.wait?now-(c.wait-16000):Infinity;

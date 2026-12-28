@@ -1,5 +1,12 @@
 # Skybound Kingdom
 
+[Compare a frozen combat frame](skybound-combat.jpg) · [Run the 12-player combat test](https://krankspwns.vercel.app/vault/match-check.html)
+
+The combat test runs four 4-second passes in before, after, after, before order. Both modes use the same 960 × 480 balanced renderer, camera path, 12 scripted players, four island auras, two attacking Guardians and explosions. Only character detail and supply crate and chest batching change. HUD, network traffic and live simulation are excluded. Frame times include the browser refresh limit. The 1% low is 1,000 divided by the mean duration in milliseconds of the slowest 1% of frames, rounded up to a whole frame count. It requires 100 frames per mode.
+
+In the frozen shot, switching 11 remote avatars and both Guardians to lower detail and batching supply and chest parts changed 1,197,604 triangles and 696 draws to 864,249 triangles and 670 draws. These are renderer counters for one pose, including aura passes. They do not predict FPS.
+
+
 [Central court before and after](skybound-distance.jpg) · [Four distant gardens](skybound-gardens.jpg) · [Approaching Verdant](skybound-approach.jpg) · [Run a device comparison](https://krankspwns.vercel.app/vault/island-check.html)
 
 The comparison uses the same camera and quality tier with and without the distance optimizations. Distant island views include trees and ivy. Moving the camera, shuffling the gardens and changing the light refresh those views. The full meshes return on approach. Moving players and gameplay markers remain separate. Fourteen background temples share one atlas.

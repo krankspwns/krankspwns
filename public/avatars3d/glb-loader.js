@@ -106,7 +106,7 @@ export async function parseGLB(THREE, arrayBuffer) {
   });
 
   // 3. Build Mesh geometries
-  const skinned = [];
+  const skinned = [], primitives = [];
   const meshFactories = (gltf.meshes || []).map((meshDef) => (skin) => {
     const grp = new THREE.Group();
     grp.name = meshDef.name || '';
@@ -148,6 +148,7 @@ export async function parseGLB(THREE, arrayBuffer) {
       if (skin !== undefined) skinned.push([mesh, skin]);
       mesh.castShadow = true;
       mesh.receiveShadow = true;
+      primitives.push({ mesh, key: prim.indices });
       grp.add(mesh);
     }
     return grp;
@@ -212,13 +213,12 @@ export async function parseGLB(THREE, arrayBuffer) {
     return new THREE.AnimationClip(anim.name || 'Anim', -1, tracks);
   });
 
-  return { scene, animations, nodes: threeNodes, sockets };
+  return { scene, animations, nodes: threeNodes, sockets, primitives };
 }
 
 // The build emits content-addressed gzip files. Start the small index request
 // with this module, without blocking unbuilt sites or older Safari versions.
-const packed = typeof DecompressionStream === 'function'
-  ? import('./model-index.js').then(m => m.default, () => ({})) : {};
+const manifest = import('./model-index.js').catch(() => ({}));
 const pending = new Map();
 const recent = new Map();
 const limit = 12 * 1024 * 1024;
@@ -226,7 +226,7 @@ let retained = 0;
 
 async function bytes(url) {
   const path = url.split('?')[0];
-  const hash = (await packed)[path];
+  const hash = typeof DecompressionStream === 'function' && (await manifest).default?.[path];
   if (hash) {
     try {
       const res = await fetch('/packed/' + hash + path);
@@ -275,7 +275,9 @@ function forget(url) {
 export async function loadGLB(THREE, url) {
   const data = await source(url);
   try {
-    return await parseGLB(THREE, data);
+    const model = await parseGLB(THREE, data);
+    model.detailURL = (await manifest).detail?.[url];
+    return model;
   } catch (error) {
     if (recent.get(url) === data) forget(url);
     throw error;

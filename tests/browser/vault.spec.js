@@ -1838,3 +1838,65 @@ test('island impostors reuse depth, refresh after a shuffle and yield to nearby 
   expect(result).toEqual({first:[1,false,1],reuse:[1,false,1],shuffle:[1,false,2],
     near:[0,true,3],off:[0,true,4],intact:true,green:true});
 });
+
+test('distance detail keeps original skin, restores close geometry and tolerates missing indices',async({page})=>{
+  await page.goto('/vault/map.js');
+  const result=await page.evaluate(async()=>{
+    const T=await import('/vendor/three-0.170.0.module.min.js');
+    const {loadGLB}=await import('/avatars3d/glb-loader.js');
+    const {detail,prepareDetail}=await import('/vault/detail.js');
+    const counts=[];
+    for(const id of ['avatars/fox','avatars/samurai','vault/golden','vault/obsidian']){
+      const model=await loadGLB(T,'/models/'+id+'.glb');
+      const faces=()=>model.primitives.reduce((n,{mesh})=>n+mesh.geometry.index.count/3,0);
+      const full=faces();
+      await prepareDetail(model);
+      const same=()=>model.levels.every(({mesh,high})=>mesh.geometry===high);
+      if(!same()||!detail(model,225,196))throw Error('LOD missing '+id);
+      counts.push(faces()/full);
+      for(const {mesh,high} of model.levels){
+        for(const key of Object.keys(high.attributes))if(mesh.geometry.attributes[key]!==high.attributes[key])
+          throw Error('Changed vertex data '+key);
+      }
+      if(!detail(model,169,196)||detail(model,100,196)||!same())throw Error('Invalid transition');
+    }
+    const missing={detailURL:'/missing-triangles',primitives:[]};
+    await prepareDetail(missing);
+    return {counts,failed:detail(missing,500,196)};
+  });
+  expect(result.failed).toBe(false);
+  for(const ratio of result.counts)expect(ratio).toBeLessThan(.55);
+});
+
+test('batched supplies and treasure preserve open lids, tiers, visibility and respawn',async({page})=>{
+  await page.goto('/vault/map.js');
+  const result=await page.evaluate(async()=>{
+    const T=await import('/vendor/three-0.170.0.module.min.js');
+    const {props}=await import('/vault/props.js');
+    const {propBatches}=await import('/vault/detail.js');
+    const scene=new T.Scene(),camera=new T.PerspectiveCamera(65,2,.08,260);
+    camera.position.z=10;camera.updateMatrixWorld();
+    const make=props(scene,{bevel:()=>new T.BoxGeometry(),M:{wood:{},panel:{}}},true);
+    const pods=[make.crate(),make.crate()],chests=[make.chest(),make.chest()];
+    scene.add(...pods,...chests);
+    await Promise.all([make.treasureReady,make.armouryReady()]);
+    const batch=propBatches(scene,4);
+    function render(open,tier){
+      pods[0].pose(null,1,1000,0,false);
+      pods[1].pose(open?{wait:5000}:null,1,1000,0,false);
+      chests[0].pose(-1,1,false,0,100,0,false,0);
+      chests[1].pose(open?290:-1,1,false,0,100,0,false,tier);
+      batch.begin(camera,pods,chests);
+      const active=scene.children.filter(m=>m.isInstancedMesh&&m.visible);
+      const lid=chests[1].parts[1],matrix=new T.Matrix4();
+      const lids=active.find(m=>m.geometry===lid.geometry);
+      lids.getMatrixAt(lids.count-1,matrix);
+      if(lid.visible||matrix.elements.some((v,i)=>Math.abs(v-lid.matrixWorld.elements[i])>.0001))throw Error('Lid pose lost');
+      batch.end();
+      if(!lid.visible||active.some(m=>m.visible))throw Error('Batch leaked');
+      return [active.length,pods[1].visible];
+    }
+    return [render(false,0),render(true,2),render(false,0)];
+  });
+  expect(result).toEqual([[5,true],[9,false],[5,true]]);
+});

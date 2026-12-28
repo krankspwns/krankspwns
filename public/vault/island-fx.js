@@ -367,7 +367,7 @@ export function showAura(actor,p,t,now,quiet,tricks){
   group.position.copy(actor.rig.position);group.position.y+=.09;
   const f=charging?Math.max(.05,Math.min(1,(now-charging.at)/2000)):1;
   const kind=charging?vaultMap.kind(tricks,charging.i):p.aura.kind;
-  const flash=charging||quiet?0:Math.max(0,1-(now-p.aura.until+30000)/430);
+  const flash=charging||quiet?0:Math.min(1,Math.max(0,1-(now-p.aura.until+30000)/430));
   if(actor.element!==kind){
     actor.element=kind;
     motes.geometry=elements[kind];motes.count=population[kind];

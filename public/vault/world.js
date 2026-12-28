@@ -1,3 +1,4 @@
+import {detail,prepareDetail,propBatches} from './detail.js';
 import {islandEffects,showAura,drawAuras} from './island-fx.js';
 import {spearMotion,throwPose} from './spear-pose.js';
 import {netLauncher,netEffects} from './nets.js';
@@ -71,7 +72,7 @@ export function renderDensity(w,h,dpr,tier,lobby,pressure){
   const pixels=lobby?1600000:1300000;
   return Math.min(dpr,goal[tier],width[tier]/w,Math.sqrt(pixels/(w*h)))*(pressure?.75:1);
 }
-export function world(canvas,layer,read,feel){
+export function world(canvas,layer,read,feel,benchmark=false){
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(42,1,.08,260);
   scene.add(camera);
   // High-DPI phones supersample instead of paying for a multisampled
@@ -196,6 +197,7 @@ export function world(canvas,layer,read,feel){
   const crown=make.crown(),royal=make.crown(true),shaft=make.beam(scene,0xffc95c,.55,16,.5);scene.add(crown,royal);
   const spare=[];
   const pods=crates.map(c=>{const o=make.crate();o.position.set(c.x,floor(c),c.z);scene.add(o);return o});
+  const batches=propBatches(scene,crates.length);
   const guards=['golden','obsidian'].map(kind=>guardian(scene,make,kind,limited));
   const motes=new T.BufferGeometry(),coords=[];
   for(let i=0;i<(limited?120:320);i++)coords.push(Math.random()*56-28,Math.random()*9-1,Math.random()*56-28);
@@ -316,6 +318,7 @@ export function world(canvas,layer,read,feel){
   // Only the parsed avatar travels between seats. Labels, movement history,
   // player IDs and combat state always belong to the current seat.
   function disposeModel(model){
+    model.retired=true;detail(model,0,1);
     model.scene.traverse(m=>{
       m.geometry?.dispose();m.material?.map?.dispose();
       m.material?.emissiveMap?.dispose();m.material?.dispose();
@@ -369,7 +372,7 @@ export function world(canvas,layer,read,feel){
     const ready=cached?Promise.resolve(cached):character(p.av,p.acc).catch(()=>{
       a.key='fox/';return character('fox');
     });
-    ready.then(model=>{
+    a.readyAsset=ready.then(model=>{
       if(!root.parent){avatars.put(a.key,model);return}
       a.model=model;
       standAt(model,1.85);
@@ -564,11 +567,13 @@ export function world(canvas,layer,read,feel){
   let prior=0;
   function pulse(hz){return Math.floor(last*hz/1000)!==Math.floor(prior*hz/1000)}
   function draw(ms){
-    requestAnimationFrame(draw);
-    if(lost||canvas.hidden||document.hidden||innerHeight>=innerWidth||!pacer.due(ms))return;
+    if(!benchmark){
+      requestAnimationFrame(draw);
+      if(lost||canvas.hidden||document.hidden||innerHeight>=innerWidth||!pacer.due(ms))return;
+    }else renderer.info.reset();
     const {room:r,now,preview,view,peer,confirmed}=read();
     const run=r?.phase==='run', people=r?.players||[preview],left=run?r.end-now:vaultMap.LENGTH;
-    const w=canvas.clientWidth,h=canvas.clientHeight,dt=Math.min(.06,(ms-last)/1000),t=ms/1000;prior=last;last=ms;
+    const w=benchmark?960:canvas.clientWidth,h=benchmark?480:canvas.clientHeight,dt=Math.min(.06,(ms-last)/1000),t=ms/1000;prior=last;last=ms;
     const sampled=stats.sample(ms);
     const auto=view.graphics==='auto'&&run;
     const speedScale=pacer.tune(auto,sampled,stats);
@@ -578,7 +583,7 @@ export function world(canvas,layer,read,feel){
       canvas.dataset.frameP50=stats.p50.toFixed(1);
       canvas.dataset.frameP95=stats.p95.toFixed(1);
     }
-    reduceEffects=view.graphics==='performance'||pacer.reduced||(view.graphics!=='ultra'&&stats.slow);
+    reduceEffects=!benchmark&&(view.graphics==='performance'||pacer.reduced||(view.graphics!=='ultra'&&stats.slow));
     fluxMaterial.uniforms.clock.value=view.gentle||reduceEffects?0:t*4;
     bubbleMat.uniforms.phase.value=view.gentle||reduceEffects?0:t*2.6;
     if(view.graphics!==graphics||run!==(phase==='run')){
@@ -587,7 +592,7 @@ export function world(canvas,layer,read,feel){
     }
     level.frame(ms,graphics==='auto',!run);
     const budget=Math.min(speedScale,scale(phone&&auto&&!level.pressure,sampled,stats));
-    const density=renderDensity(w,h,devicePixelRatio,level.tier,!run,level.pressure)*budget;
+    const density=benchmark?1:renderDensity(w,h,devicePixelRatio,level.tier,!run,level.pressure)*budget;
     if(canvas.width!==Math.floor(w*density)||canvas.height!==Math.floor(h*density))renderer.setSize(w*density,h*density,false);
     const pads=run?r.world?.pads:null;
     const padHeights=kit.jumpPads(pads,people,now,view.gentle);
@@ -1121,13 +1126,17 @@ export function world(canvas,layer,read,feel){
       aim.set(-dist*.168*camera.aspect,1.25,0);eye.set(-dist*.168*camera.aspect+Math.sin(t*.16)*.3,people.length>4?4:people.length>2?2.7:2.1,dist+1.1);
       focus.set(0,0,0);camera.fov=people.length>2?55:42;roll=0;
     }
+    if(benchmark){eye.set(player.x,8.5,22.5);aim.set(0,1,2);camera.fov=56}
     camera.position.copy(eye);camera.lookAt(aim);if(roll)camera.rotateZ(roll);
     camera.updateProjectionMatrix();camera.updateMatrixWorld();
     updateHealing(run?r:null,now,camera,view.gentle);
     let bankAge=Infinity;
     if(run&&strong)for(const p of people)if(p.banked)bankAge=Math.min(bankAge,(now-p.banked)/1000);
     kit.update({t,dt,bankAge,people,now,gentle:view.gentle,eye,aim:first||!playing?eye:aim,focus,left,tricks:r?.tricks,run});
+    const optimize=run&&(!benchmark||view.optimize);
+    let simplified=0;
     for(const a of actors.values()){
+      if(detail(a.model,optimize&&a.root.visible?a.root.position.distanceToSquared(eye):0,14*14))simplified++;
       if(a.label.hidden)continue;
       const at=a.pos.copy(a.root.position);at.y+=2.24+a.rig.position.y+(a.hat.visible?.45:0);at.project(camera);
       const far=a.root.position.distanceToSquared(eye)>(a.hat.visible?625:225);
@@ -1385,6 +1394,9 @@ export function world(canvas,layer,read,feel){
       h.ring.scale.setScalar(h.size*(h.flat?1:.5)*(.25+.75*e));h.ring.material.opacity=.85*(1-k);if(h.flat)h.ring.rotation.set(-Math.PI/2,0,0);else h.ring.quaternion.copy(camera.quaternion);
     }
     guards.forEach((guard,i)=>guard.update(run&&r.world?.guards?.[i],now,t,dt,r?.meId,view.gentle||reduceEffects));
+    for(const guard of guards){
+      if(detail(guard.asset,optimize&&guard.visible?guard.position.distanceToSquared(eye):0,23*23))simplified++;
+    }
     const windy=run?r.tricks?.indexOf(1):-1,gust=windy>=0?vaultMap.wind(left):null;
     streaks.forEach((m,i)=>{
       m.visible=!!gust&&(!reduceEffects||i%2===0);if(!m.visible)return;
@@ -1416,13 +1428,27 @@ export function world(canvas,layer,read,feel){
     frame++;
     if(run)drawAuras(renderer,camera,actors);
     kit.impostors(camera);
-    renderer.render(scene,camera);
+    if(optimize)batches.begin(camera,pods,chests);
+    try{renderer.render(scene,camera)}
+    finally{if(optimize)batches.end()}
     if(!canvas.dataset.ready&&renderer.info.render.calls>0&&!renderer.getContext().isContextLost()){
       canvas.dataset.ready='yes';
     }
     if(frame===1||frame%15===0){
       canvas.dataset.calls=renderer.info.render.calls;canvas.dataset.triangles=renderer.info.render.triangles;
     }
+    if(benchmark)return {simplified,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles};
+  }
+  if(benchmark){
+    renderer.info.autoReset=false;
+    return {draw,async ready(){
+      await Promise.all([kit.comparison.ready,make.armouryReady(),make.treasureReady,...guards.map(g=>g.ready),
+        ...Array.from(actors.values(),a=>a.readyAsset)]);
+      const models=[...Array.from(actors.values(),a=>a.model),...guards.map(g=>g.asset)];
+      await Promise.all(models.map(prepareDetail));
+      if(models.some(m=>!m?.levels?.length)||!loaded||pods.some(p=>!p.parts)||chests.some(c=>!c.parts))
+        throw Error('Some match models failed to load. Reload to retry.');
+    }};
   }
   // Draw visible geometry first. Compiling every hidden effect before the
   // first frame can leave the entry screen waiting indefinitely on mobile.
