@@ -206,6 +206,51 @@ function entry(name,joinCode){
   const nick=window.Platform?.account()?.nick||$('name')?.value.trim()||'';
   action(name,{name:nick,code:joinCode});
 }
+function teamHall(people,me){
+  const panel=$('panel');
+  panel.innerHTML='<div class="hallTitle"><div><small>Hall of Fame</small><h2 id="winner"></h2></div><button id="hallView" aria-controls="standings">Match awards</button></div>'+
+    '<div id="standings"><div id="teams"></div><div id="highlights" hidden><div id="awards"></div><div id="knockouts"></div></div></div>'+
+    '<div class="hallFoot">Gold includes KO bonuses</div>';
+  const teams=['Jade','Coral'].map((name,side)=>{
+    const members=people.filter(q=>q.side===side).sort((a,b)=>b.score-a.score);
+    return {name,side,members,total:members.reduce((n,q)=>n+q.score,0)};
+  }).sort((a,b)=>b.total-a.total);
+  const fmt=n=>n.toLocaleString('en-US');
+  const margin=teams[0].total-teams[1].total;
+  setText('winner',margin?teams[0].name+' wins by '+fmt(margin)+' gold':'Draw');
+  for(const {name,side,members,total} of teams){
+    const card=document.createElement('section');
+    card.className='squad '+name.toLowerCase();
+    card.innerHTML='<h3><span></span><strong></strong></h3><div class="runner columns"><span>Player</span><span>Share</span><span>KOs</span><span>Gold</span></div>';
+    card.querySelector('h3 span').textContent=name+(me.side===side?' · Your team':'');
+    card.querySelector('strong').textContent=fmt(total);
+    for(const q of members){
+      const row=document.createElement('div');
+      row.className='runner'+(q.id===me.id?' mine':'');
+      row.innerHTML='<div><b></b></div><span></span><span></span><strong></strong>';
+      const [who,share,kos,gold]=row.children;
+      const face=window.AvatarArt?.el(q.av||'fox',q.acc);
+      if(face){face.setAttribute('aria-hidden','true');who.prepend(face)}
+      who.lastChild.textContent=q.name;
+      who.title=q.name;
+      if(q.id===me.id)who.append('You');
+      const percent=total?100*q.score/total:0;
+      row.style.setProperty('--share',percent+'%');
+      share.textContent=Math.round(percent)+'%';
+      kos.textContent=q.st?.kos||0;
+      gold.textContent=fmt(q.score);
+      card.append(row);
+    }
+    $('teams').append(card);
+  }
+  $('hallView').onclick=()=>{
+    const awards=$('highlights').hidden;
+    $('teams').hidden=awards;
+    $('highlights').hidden=!awards;
+    $('hallView').textContent=awards?'Team scores':'Match awards';
+    $('standings').scrollTop=0;
+  };
+}
 function render(){
   const p=own(),phase=room?.phase,run=phase==='run',host=room?.hostId===p?.id;
   const account=window.Platform?.account(),people=room?.players.filter(q=>!q.departed)||[];
@@ -259,20 +304,18 @@ function render(){
       if($('bots'))$('bots').onclick=()=>{easy=!easy;render()};
     }
   }else if(phase==='results'){
-    $('panel').innerHTML='<small>Run complete</small><h2 id="winner"></h2><div id="standings"><div id="scores"></div><div id="knockouts"></div><div id="awards"></div></div>';
-    const totals=new Map();
-    for(const q of people){
-      const name=room.team?['Jade','Coral'][q.side]:q.name;
-      totals.set(name,(totals.get(name)||0)+q.score);
+    if(room.team)teamHall(people,p);
+    else{
+      $('panel').innerHTML='<small>Run complete</small><h2 id="winner"></h2><div id="standings"><div id="scores"></div><div id="knockouts"></div><div id="awards"></div></div>';
+      const scores=people.map(q=>[q.name,q.score]).sort((a,b)=>b[1]-a[1]),top=Math.max(1,scores[0][1]);
+      const stars=STARS.filter(n=>p.score>=n).length;
+      setText('winner',people.length===1?'★'.repeat(stars)+'☆'.repeat(3-stars)+(stars===3?' Master thief':stars?' Clean getaway':' Try again'):scores[0][1]===scores[1]?.[1]?'Draw':scores[0][0]+' wins!');
+      if(people.length===1&&stars<3)scores.push(['Next star',STARS[stars]]);
+      scores.forEach(([n,v],i)=>{
+        const el=document.createElement('p');el.style.setProperty('--w',Math.min(100,v/top*100)+'%');
+        el.innerHTML='<b></b><span></span>';el.firstChild.textContent=(people.length>1?i+1+'. ':'')+n;el.lastChild.textContent=v+' gold';$('scores').append(el);
+      });
     }
-    const scores=[...totals].sort((a,b)=>b[1]-a[1]),top=Math.max(1,scores[0][1]);
-    const stars=STARS.filter(n=>p.score>=n).length;
-    setText('winner',people.length===1?'★'.repeat(stars)+'☆'.repeat(3-stars)+(stars===3?' Master thief':stars?' Clean getaway':' Try again'):scores[0][1]===scores[1]?.[1]?'Draw':scores[0][0]+' wins!');
-    if(people.length===1&&stars<3)scores.push(['Next star',STARS[stars]]);
-    scores.forEach(([n,v],i)=>{
-      const el=document.createElement('p');el.style.setProperty('--w',Math.min(100,v/top*100)+'%');
-      el.innerHTML='<b></b><span></span>';el.firstChild.textContent=(people.length>1?i+1+'. ':'')+n;el.lastChild.textContent=v+' gold';$('scores').append(el);
-    });
     if(people.length>1){
       const list=$('knockouts'),kos=q=>q.st?.kos||0;
       list.innerHTML='<small>KO rank · bonus included</small>';
@@ -292,7 +335,7 @@ function render(){
       const el=document.createElement('p');el.innerHTML='<small></small><b></b>';el.firstChild.textContent=title;el.lastChild.textContent=best.name+' · '+pick(best)+unit;$('awards').append(el);
     };
     award('Biggest haul',q=>q.st?.best||0,' gold');award('Most punches landed',q=>q.st?.hits||0,'');
-    if(host){const b=document.createElement('button');b.className='primary';b.textContent='Back to lobby';b.onclick=()=>action('reset');$('panel').append(b)}
+    if(host){const b=document.createElement('button');b.className='primary';b.textContent='Back to lobby';b.onclick=()=>action('reset');($('panel').querySelector('.hallFoot')||$('panel')).append(b)}
   }
 }
 // The lobby buttons still use the illustrated atlas.
