@@ -6,6 +6,8 @@ input,textarea,[contenteditable]{-webkit-user-select:text!important;user-select:
 article,dialog{touch-action:pan-y}
 body{margin:0;color:#fff9e7;font:600 14px Inter,system-ui,sans-serif;overflow:hidden;background:#9cc4e2}
 #app{position:fixed;inset:0;background:linear-gradient(#2a6fbd,#86bfe6 45%,#f6dfc0 75%);touch-action:none;user-select:none;--l:max(14px,var(--screen-left));--r:max(14px,var(--screen-right));--b:max(14px,var(--screen-bottom))}
+#app:not(.run){background:url(lobby.webp) center/cover no-repeat,#86bfe6}
+#sky:not([data-ready]){opacity:0}
 #sky,#labels{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:hidden}
 #labels span{position:absolute;top:0;left:0;white-space:nowrap;line-height:1.4;font-size:clamp(10px,1.6vw,14px);border-bottom:2px solid var(--tone);background:#100e2ade;border-radius:8px;padding:1px 7px;color:#fff}
 [hidden],#pf-dock{display:none!important}
