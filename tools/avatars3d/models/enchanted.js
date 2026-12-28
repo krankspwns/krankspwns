@@ -93,14 +93,17 @@ module.exports = ({ T, group, mesh, ball, sweep, line, mirror, tor, star,
     const q = Math.min(.985, Math.max(0, -sy)), full = (1 - q ** 2.5) ** .4 / Math.sqrt(1 - q * q);
     return (F.w * (1 - F.jaw * ease(-.25, -.95, sy) - .03 * ease(.35, 1, sy)) + F.cheek * Math.exp(-(((sy + .30) / .30) ** 2))) * full;
   };
-  const faceDepth = (sx, sy, sz) => FZ + sz * (FD - .055 * ease(-.45, -1, sy)) + sz * F.chin * Math.exp(-(((sy + .80) / .20) ** 2 + (sx / .30) ** 2))
+  const faceDepth = (sx, sy, z0) => {
+    const rim = Math.sqrt(Math.max(1e-6, 1 - sy * sy)), sz = z0 <= 0 ? 0 : rim * (1 - Math.min(1, Math.abs(sx) / rim) ** 2.7) ** (1 / 2.7);
+    return FZ + sz * (FD - .055 * ease(-.45, -1, sy)) + sz * F.chin * Math.exp(-(((sy + .80) / .20) ** 2 + (sx / .30) ** 2))
     + sz * F.cheek * .55 * Math.exp(-(((sy + .36) / .24) ** 2 + ((Math.abs(sx) - .58) / .24) ** 2)) - sz * .012 * Math.exp(-(((sy - .02) / .22) ** 2 + ((Math.abs(sx) - .40) / .20) ** 2));
+  };
   // Height of the head's surface toward the viewer at x, y.
   const front = (x, y) => {
     const skull = CX + SK[2] * Math.sqrt(Math.max(.02, 1 - (x / SK[0]) ** 2 - ((y - 1.69) / SK[1]) ** 2));
-    const sy = Math.max(-.99, Math.min(.99, (y - FY) / F.h)), sx = x / jawWidth(sy);
-    return Math.max(skull, faceDepth(sx, sy, Math.sqrt(Math.max(.02, 1 - sx * sx - sy * sy))));
+    return Math.max(skull, cheekZ(x, y));
   };
+  const cheekZ = (x, y) => { const sy = Math.max(-.99, Math.min(.99, (y - FY) / F.h)); return faceDepth(x / jawWidth(sy), sy, 1); };
   // A springy ringlet hanging from a to b.
   function ringlet(p, a, b, r, turns, tone, phase = 0) {
     const pts = [], N = Math.round(turns * 7);
@@ -133,6 +136,8 @@ module.exports = ({ T, group, mesh, ball, sweep, line, mirror, tor, star,
   function scalp(head, tone) {
     const o = tint(mesh(head, new T.SphereGeometry(1, 28, 16), tress, 0, 1.69, CX), (v) => hex(0));
     o.scale.set(...SK);
+    const P = o.geometry.attributes.position;
+    for (let i = 0; i < P.count; i++) { const y = 1.69 + P.getY(i) * SK[1], z = CX + P.getZ(i) * SK[2], lim = .10 + .60 * ease(1.86, 2.10, y); if (z > lim) P.setZ(i, (lim - CX) / SK[2]); }
     tint(o, (v) => tone(v.y, 2).multiplyScalar(.86));
     const uv = o.geometry.attributes.uv;
     for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 6, uv.getY(i) * 2);
@@ -147,7 +152,7 @@ module.exports = ({ T, group, mesh, ball, sweep, line, mirror, tor, star,
     tips.forEach(([x, y, w, lift = 0], i) => {
       const s = Math.sign(x - part), dx = x - part, pts = [[part - s * .03, 2.265, .10, .01, .01]];
       for (const [t, u, q] of [[.10, .10, .55], [.34, .34, .9], [.62, .60, 1], [.86, .84, .66], [1, 1, .02]]) {
-        const px = part + dx * t ** (y < 1.5 ? .50 : y < 1.75 ? .66 : .82), py = 2.27 - (2.27 - y) * u ** 1.25;
+        const px = part + dx * t ** (y < 1.5 ? .36 : y < 1.75 ? .50 : .80), py = 2.27 - (2.27 - y) * u ** 1.25;
         pts.push([px, py, front(px, py) + .030 + lift + .012 * (i % 2) - .014 * (t === 1), Math.max(.003, w * q), .036 * (t === 1 ? .1 : 1)]);
       }
       strand(head, pts, (yy, o) => tone(yy, i * 2.3 + 1, o), { seg: 13, n: 7, repeat: 1.4 });
@@ -161,18 +166,19 @@ module.exports = ({ T, group, mesh, ball, sweep, line, mirror, tor, star,
   // Gentle eyes: no outline, a wide bright iris tucked under one soft lash line, and a warm blush.
   function face(head, { fair, blush, lash, iris, lips, brow, grin, smirk, open, calm, shape }) {
     F = shape;
+    const front = cheekZ;
     const plain = (c) => () => hex(c);
     const geo = new T.SphereGeometry(1, 44, 30), P = geo.attributes.position;
     for (let k = 0; k < P.count; k++) { const x = P.getX(k), y = P.getY(k), z = P.getZ(k); P.setXYZ(k, x * jawWidth(y), FY + y * F.h, z > 0 ? faceDepth(x, y, z) : FZ + z * FD); }
     // Smooth normals, shared across the sphere's seam and poles.
     geo.computeVertexNormals();
     const G = geo.attributes.normal; for (let v = 0; v <= 30; v++) { const a = v * 45, b = a + 44, m = new V(G.getX(a) + G.getX(b), G.getY(a) + G.getY(b), G.getZ(a) + G.getZ(b)).normalize(); G.setXYZ(a, m.x, m.y, m.z); G.setXYZ(b, m.x, m.y, m.z); }
-    tint(mesh(head, geo, skin), (v) => mix(fair, blush, .60 * Math.exp(-(((Math.abs(v.x) - .365) / .110) ** 2 + ((v.y - 1.425) / .068) ** 2)) * ease(.2, .4, v.z)));
+    tint(mesh(head, geo, skin), (v) => mix(fair, blush, .78 * Math.exp(-(((Math.abs(v.x) - .330) / .100) ** 2 + ((v.y - 1.375) / .060) ** 2)) * ease(.2, .4, v.z)));
     for (const s of sides) {
-      const h = mirror(head, s), e = bind(group(h, .232, 1.568, front(.232, 1.568) - .006), s > 0 ? 'eyeL' : 'eyeR');
-      e.rotation.y = .36;
-      if (calm) e.scale.set(1.04, .84, 1);
-      if (grin) e.scale.set(1.06, 1.02, 1);
+      const h = mirror(head, s), e = bind(group(h, .226, 1.540, front(.226, 1.540) - .004), s > 0 ? 'eyeL' : 'eyeR');
+      e.rotation.y = .24; e.scale.setScalar(1.07);
+      if (calm) e.scale.set(1.10, .92, 1);
+      if (grin) e.scale.set(1.11, 1.08, 1);
       bead(e, 0xfff8f3, 0, 0, 0, .111, .134, .050);
       tint(bead(e, wet, -.002, .002, .015, .103, .130, .047), () => mix(iris[0], iris[2], .35));
       tint(bead(e, wet, -.002, -.004, .022, .094, .120, .046), (v) => mix(iris[0], iris[1], ease(.055, -.085, v.y)));
@@ -183,17 +189,17 @@ module.exports = ({ T, group, mesh, ball, sweep, line, mirror, tor, star,
       // One upper lash that thickens outwards and ends in a small flick.
       sweep(e, lash, [[-.112, .070, .018, .003], [-.070, .121, .024, .012], [.0, .143, .028, .0165], [.070, .123, .020, .018], [.118, .078, .004, .0135], [.160, .072, -.014, .002]], 22, 8);
       sweep(e, lash, [[.092, .108, .012, .010], [.142, .122, -.006, .002]], 5, 6);
-      sweep(h, brow, [[.150, 1.806, front(.150, 1.806) + .004, .004], [.235, 1.822, front(.235, 1.822) + .004, .0115], [.325, 1.797, front(.325, 1.797) + .004, .003]], 12, 6);
+      sweep(h, brow, [[.145, 1.800, front(.145, 1.800) + .004, .004], [.228, 1.818, front(.228, 1.818) + .004, .0115], [.315, 1.792, front(.315, 1.792) + .004, .003]], 12, 6);
     }
-    tint(ball(head, skin, 0, 1.478, front(0, 1.478) + .002, .018, .013, .013), plain(mix(fair, blush, .55)));
+    tint(ball(head, skin, 0, 1.440, front(0, 1.440) + .002, .018, .013, .013), plain(mix(fair, blush, .55)));
 if (open || grin) {
       const w = open ? .068 : .058, d = open ? .078 : .050;
-      const m = sheet(head, satin, 12, 5, (u, v) => { const x = (u * 2 - 1) * w, y = 1.408 - v * d * Math.sqrt(Math.max(0, 1 - (x / w) ** 2)); return new V(x, y, front(x, y) + .005); }, (u, v) => mix(0x8c2440, 0xff8a94, ease(.45, .75, v)), { thick: .006 });
+      const m = sheet(head, satin, 12, 5, (u, v) => { const x = (u * 2 - 1) * w, y = 1.368 - v * d * Math.sqrt(Math.max(0, 1 - (x / w) ** 2)); return new V(x, y, front(x, y) + .005); }, (u, v) => mix(0x8c2440, 0xff8a94, ease(.45, .75, v)), { thick: .006 });
       m.renderOrder = 0;
-      line(head, lips, .0095, ...[-1, -.5, 0, .5, 1].map((t) => [t * w * 1.08, 1.408 + .006 * t * t, front(t * w, 1.408) + .008]));
+      line(head, lips, .0095, ...[-1, -.5, 0, .5, 1].map((t) => [t * w * 1.08, 1.368 + .006 * t * t, front(t * w, 1.368) + .008]));
     } else {
       const m = smirk ? [[-.050, 1.392], [-.020, 1.384], [.018, 1.385], [.050, 1.400], [.072, 1.422]] : calm ? [[-.048, 1.405], [-.024, 1.391], [0, 1.387], [.024, 1.391], [.048, 1.405]] : [[-.056, 1.404], [-.029, 1.386], [0, 1.381], [.029, 1.386], [.056, 1.404]];
-      line(head, lips, .0125, ...m.map(([x, y]) => [x, y, front(x, y) + .003]));
+      line(head, lips, .0125, ...m.map(([x, y]) => [x * .92, y - .044, front(x * .92, y - .044) + .003]));
     }
   }
   // A five-petal rose seen from the front.
@@ -212,10 +218,10 @@ if (open || grin) {
   }
 
   function princess() {
-    const p = new T.Group(), head = bind(group(p), 'head');
+    const p = new T.Group(), head = bind(group(p), 'head'); head.scale.x = .95;
     const deep = 0xd81e5b, coral = 0xff5f8f, pale = 0xffc4d6, cream = 0xfff3ec, fair = 0xffe3d3;
     const tone = dye(0xd68a3c, 0xeda94f, 0xffc56a, 0xffe3a0, 1.35, .60, 0xfff0c4);
-    face(head, { fair, blush: 0xff8d9c, lash: 0x6b3a2a, iris: [0x3f8a4c, 0xb9ec86, 0x24402b], lips: 0xd4566f, brow: 0xb07838, shape: { w: .566, h: .556, jaw: .19, cheek: .022, chin: .020 } });
+    face(head, { fair, blush: 0xff8d9c, lash: 0x6b3a2a, iris: [0x3f8a4c, 0xb9ec86, 0x24402b], lips: 0xd4566f, brow: 0xb07838, shape: { w: .492, h: .562, jaw: .16, cheek: .012, chin: .022 } });
     // Hair: a smooth crown, a middle parting and ringlets on both sides and down the back.
     scalp(head, tone);
     mane(head, { tone, wave: .02, layers: [{ n: 13, spread: 2.05, w: .175, y1: 1.10, k: .985 }, { n: 12, spread: 1.92, w: .150, y1: 1.22, k: 1.03 }] });
@@ -301,10 +307,10 @@ if (open || grin) {
   }
 
   function mermaid() {
-    const p = new T.Group(), head = bind(group(p), 'head');
+    const p = new T.Group(), head = bind(group(p), 'head'); head.scale.x = .95;
     const fair = 0xffe6d8, teal = 0x0fa7a4, aqua = 0x54e3d2, violet = 0x8f6be8, pink = 0xffa6d2, pearl = 0xfff4ee, shell = 0xffb3a7;
     const tone = dye(0x12a3ae, 0x1fc0ba, 0x45e2d4, 0xc3a4ff, 1.20, .62, 0xb8fff0);
-    face(head, { fair, blush: 0xff93a8, lash: 0x35416e, iris: [0x4a62d6, 0x93ecff, 0x26306e], lips: 0xdc6680, brow: 0x1f939a, shape: { w: .572, h: .556, jaw: .26, cheek: .022, chin: .024 } });
+    face(head, { fair, blush: 0xff93a8, lash: 0x35416e, iris: [0x4a62d6, 0x93ecff, 0x26306e], lips: 0xdc6680, brow: 0x1f939a, shape: { w: .492, h: .562, jaw: .20, cheek: .014, chin: .026 } });
     scalp(head, tone);
     mane(head, { tone, wave: .11, flare: .16, layers: [{ n: 14, spread: 2.05, w: .165, y1: .46, k: .985, side: .26, vary: .08 }, { n: 12, spread: 1.95, w: .145, y1: .74, k: 1.03, side: .16, vary: .13 }, { n: 7, spread: 1.6, w: .075, y1: 1.0, k: 1.075, vary: .16 }] });
     // A side parting with one long sweep across the forehead.
@@ -447,10 +453,10 @@ const cap = group(a, .335, .945, 0); cap.rotation.z = .34;
   const lockDown = (p, pts, tone, j) => strand(p, pts, (y, o) => tone(y, j, o), { seg: 18, n: 6, repeat: 1.3 });
 
   function fairy() {
-    const p = new T.Group(), head = bind(group(p), 'head');
+    const p = new T.Group(), head = bind(group(p), 'head'); head.scale.x = .95;
     const fair = 0xffe4d4, leaf = 0x4fb553, lime = 0xc5ef7d, moss = 0x2f8d55, blossom = 0xffa9d6, lilac = 0xc9a2ff;
     const tone = dye(0xd98ad6, 0xeaa0dd, 0xf9b8e2, 0xcdb4ff, 1.65, 1.10, 0xffe9f8);
-    face(head, { fair, blush: 0xff8fa8, lash: 0x7a3f66, iris: [0x2a8fa6, 0xa6f7dc, 0x1c4a5c], lips: 0xe06a8c, brow: 0xc979ba, grin: true, shape: { w: .576, h: .536, jaw: .21, cheek: .034, chin: .024 } });
+    face(head, { fair, blush: 0xff8fa8, lash: 0x7a3f66, iris: [0x2a8fa6, 0xa6f7dc, 0x1c4a5c], lips: 0xe06a8c, brow: 0xc979ba, grin: true, shape: { w: .504, h: .545, jaw: .17, cheek: .022, chin: .026 } });
     for (const [x, y] of [[-.235, 1.475], [-.29, 1.455], [-.262, 1.425], [.235, 1.475], [.29, 1.455], [.262, 1.425]]) tint(bead(head, skin, x, y, front(x, y) - .001, .0085, .0085, .006, 0), paint(0xd98a72));
     scalp(head, tone);
     mane(head, { tone, wave: .03, flare: .05, layers: [{ n: 14, spread: 2.05, w: .165, y1: 1.12, k: .985, vary: .05 }, { n: 11, spread: 1.9, w: .14, y1: 1.24, k: 1.03 }] });
@@ -507,10 +513,10 @@ const cap = group(a, .335, .945, 0); cap.rotation.z = .34;
   }
 
   function witch() {
-    const p = new T.Group(), head = bind(group(p), 'head');
+    const p = new T.Group(), head = bind(group(p), 'head'); head.scale.x = .95;
     const fair = 0xc98a62, night = 0x2b1a63, plum = 0x5a31b8, violet = 0x8b5cf0, mist = 0xd9c9ff;
     const tone = dye(0xaeb3da, 0xc3c6ea, 0xdfe0fb, 0xc9b2ff, 1.45, 1.0, 0xffffff);
-    face(head, { fair, blush: 0xe0605f, lash: 0x3a2030, iris: [0x7a3fd0, 0xe5a6ff, 0x35175f], lips: 0xb8455a, brow: 0xaeb0d6, smirk: true, shape: { w: .576, h: .544, jaw: .14, cheek: .028, chin: .016 } });
+    face(head, { fair, blush: 0xe0605f, lash: 0x3a2030, iris: [0x7a3fd0, 0xe5a6ff, 0x35175f], lips: 0xb8455a, brow: 0xaeb0d6, smirk: true, shape: { w: .502, h: .552, jaw: .14, cheek: .014, chin: .018 } });
     scalp(head, tone);
     mane(head, { tone, wave: .015, flare: -.06, layers: [{ n: 14, spread: 2.08, w: .165, y1: 1.02, k: .985, vary: .025, side: -.05 }, { n: 12, spread: 1.95, w: .145, y1: 1.10, k: 1.03, vary: .03 }] });
     bangs(head, -.15, [[-.62, 1.16, .12, .012], [.62, 1.16, .125, .012], [.55, 1.62, .115], [-.52, 1.68, .10], [-.38, 1.82, .085, .008], [.40, 1.76, .10, .01], [.24, 1.81, .09], [.08, 1.85, .08, .008], [-.24, 1.86, .06]], tone);
@@ -553,10 +559,10 @@ const cap = group(a, .335, .945, 0); cap.rotation.z = .34;
   }
 
   function popstar() {
-    const p = new T.Group(), head = bind(group(p), 'head');
+    const p = new T.Group(), head = bind(group(p), 'head'); head.scale.x = .95;
     const fair = 0xffd9bd, hot = 0xff3f9f, sky = 0x59d8ff, ink1 = 0x2a2140, white = 0xfff6fb;
     const tone = dye(0x2e2547, 0x3a2d5c, 0x4b3a78, 0xff5cb4, 1.35, .75, 0x9d8be0);
-    face(head, { fair, blush: 0xff8297, lash: 0x2a1c33, iris: [0x2f7fd6, 0x8ff2ff, 0x1b2c5e], lips: 0xe8447c, brow: 0x3d2f58, open: true, shape: { w: .564, h: .558, jaw: .27, cheek: .022, chin: .024 } });
+    face(head, { fair, blush: 0xff8297, lash: 0x2a1c33, iris: [0x2f7fd6, 0x8ff2ff, 0x1b2c5e], lips: 0xe8447c, brow: 0x3d2f58, open: true, shape: { w: .490, h: .562, jaw: .20, cheek: .014, chin: .026 } });
     // A tiny star sticker under one eye.
     { const x = .385, y = 1.455, q = group(head, x, y, front(x, y) - .004); q.rotation.y = .72; star(q, honey, 0, 0, 0, .034, 5); }
     scalp(head, tone);
@@ -602,10 +608,10 @@ const cap = group(a, .335, .945, 0); cap.rotation.z = .34;
   }
 
   function moon() {
-    const p = new T.Group(), head = bind(group(p), 'head');
+    const p = new T.Group(), head = bind(group(p), 'head'); head.scale.x = .95;
     const fair = 0xfff0e4, snow = 0xfffdf8, ice = 0xb9d4ff, sash = 0xc8354f, dusk = 0x6f8fe0;
     const tone = dye(0x1c2145, 0x252c5a, 0x323c78, 0x7f93e6, 1.0, .45, 0x7f95e8);
-    face(head, { fair, blush: 0xff9aa0, lash: 0x2b2340, iris: [0x6b4a22, 0xf3c86a, 0x33220f], lips: 0xc93549, brow: 0x353a66, calm: true, shape: { w: .548, h: .574, jaw: .20, cheek: .012, chin: .018 } });
+    face(head, { fair, blush: 0xff9aa0, lash: 0x2b2340, iris: [0x6b4a22, 0xf3c86a, 0x33220f], lips: 0xc93549, brow: 0x353a66, calm: true, shape: { w: .474, h: .575, jaw: .19, cheek: .006, chin: .020 } });
     // A red petal mark on the forehead.
     for (const r of [-.55, 0, .55]) { const q = group(head, 0, 1.775, front(0, 1.775) + .001); q.rotation.z = r; ball(q, 0xd8344a, 0, .026, 0, .0125, .030, .006); }
     scalp(head, tone);
