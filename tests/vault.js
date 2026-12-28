@@ -139,7 +139,7 @@ function room(n,team=false){
   {
     const g=room(3),[p,q,rival]=g.players;
     Object.assign(p,{x:0,z:0,item:'hammer',ammo:7,spare:'bubble',spareAmmo:1});
-    go(g,40,{0:cmd(g,p,'grab')});assert.equal(p.vy,0);assert.equal(p.ammo,7);
+    go(g,40);assert.equal(p.vy,0);assert.equal(p.ammo,7);
     for(const foe of [q,rival])Object.assign(foe,{x:-4,z:0});
     go(g,100,{0:cmd(g,p,'punch',Math.PI/2)});assert.equal(p.ammo,7);
     for(let i=1;i<=7;i++){
@@ -904,7 +904,7 @@ for(const duration of [600,1000]){
   Object.assign(p,{item:'hammer',ammo:7});
   advance(r,{0:{op:'charge',seq:1,at:r.tick}},r.tick+duration);
   advance(r,{0:{op:'smash',seq:2,at:r.tick}},r.tick+20);
-  assert.equal(!!p.heavy,duration===1000);
+  assert.ok(p.swing&&!p.heavy&&!p.rushAt&&!p.rushDue);
 }
 // The shield spends two distinct impacts. A magnet only scores on arrival.
 {
@@ -973,7 +973,7 @@ for(const duration of [600,1000]){
   assert.equal(r.world.nets.length,0);
 }
 
-// v26. Exercise both production ticks and the HTTP fallback.
+// v26–27. Exercise both production ticks and the HTTP fallback.
 for(const hz of [50,60]){
   const {springs,distance,springBubble,point}=require('../public/vault/map');
   const setup=n=>{
@@ -1003,19 +1003,66 @@ for(const hz of [50,60]){
     const trial=createPrediction()({...g,meId:p.id},[],[],g.tick+800,0);
     advance(g,{},g.tick+800);
     for(const q of [a,b]){
-      assert.equal(q.hp,50);assert.ok(q.x>26&&q.pinned);
+      assert.equal(q.hp,50);assert.ok(q.x>25&&q.pinned);
       assert.equal(q.stun-q.pinned,2000);
       assert.equal(q.x,trial.players.find(v=>v.id===q.id).x);
     }
     assert.equal(c.shieldHits,1);assert.equal(c.hp,100);assert.equal(c.x,18);
+    assert.ok(b.x-a.x>1.75);
+    const shot=g.world.shots[0];
+    assert.equal(shot.until,a.stun);
+    const before=[shot.x,shot.y,shot.z,a.x,b.x];
+    for(let i=0;i<3;i++)advance(g,{},g.tick+550);
+    assert.equal(g.world.shots.length,1);
+    assert.deepEqual([shot.x,shot.y,shot.z,a.x,b.x],before);
+    assert.equal(a.hp,50);assert.equal(b.hp,50);
+    advance(g,{},shot.until+40);
     assert.equal(g.world.shots.length,0);
   }
   {
     const g=setup(3),[p,a,b]=g.players;
-    Object.assign(p,{x:0,z:0,item:'hammer',ammo:7,angle:0,charge:g.tick-1100});
-    Object.assign(a,{x:3,z:1});Object.assign(b,{x:-3,z:1});
-    advance(g,{0:{op:'smash',seq:1,at:g.tick}},g.tick+200);
+    g.chests=[];
+    Object.assign(p,{x:0,z:0,item:'hammer',ammo:7,angle:0});
+    Object.assign(a,{x:0,z:8});Object.assign(b,{x:-3,z:8});
+    const cmd={0:{op:'grab',seq:1,at:g.tick,face:0}};
+    advance(g,cmd,g.tick+900);
+    assert.ok(p.rushDue&&!p.rushAt&&p.z===0);
+    const trial=createPrediction()({...g,meId:p.id},[],[],g.tick+650,0);
+    advance(g,cmd,g.tick+300);
+    assert.ok(p.rushAt&&p.z>3&&p.z<5);
+    assert.equal(a.hp,100);
+    advance(g,{},g.tick+350);
+    assert.ok(!p.rushAt&&p.z>=6&&p.z<8);
+    assert.equal(p.z,trial.players[0].z);
     assert.equal(p.ammo,6);assert.equal(a.hp,60);assert.equal(b.hp,60);
+  }
+  {
+    // Three targets keep their order, even if the room roster is shuffled.
+    const g=setup(4),[p,a,c,b]=g.players;
+    g.chests=[];
+    Object.assign(p,{x:19,z:-4});
+    [a,b,c].forEach((q,i)=>Object.assign(q,{x:22+i*2,z:-4}));
+    g.world.shots=[{by:p.id,kind:'spear',x:p.x,y:1.35,z:p.z,vx:25,vy:1,vz:0,at:g.tick,until:g.tick+1500}];
+    advance(g,{},g.tick+500);
+    assert.ok(b.x-a.x>1.75&&c.x-b.x>1.75);
+    assert.ok(a.pinned&&a.pinned===b.pinned&&b.pinned===c.pinned);
+    assert.deepEqual([a.hp,b.hp,c.hp],[50,50,50]);
+  }
+  {
+    const g=setup(1),[p]=g.players;
+    g.chests=[];
+    Object.assign(p,{x:27,z:0,item:'hammer',ammo:7,angle:Math.PI/2});
+    advance(g,{0:{op:'grab',seq:1,at:g.tick}},g.tick+900);
+    advance(g,{},g.tick+650);
+    assert.ok(p.swing&&!p.rushAt&&p.x>27&&p.x<=28.5);
+    assert.equal(p.ammo,7);
+  }
+  {
+    const g=setup(1),[p]=g.players;
+    delete g.world.impactGear;
+    Object.assign(p,{x:0,z:0,item:'hammer',ammo:7,angle:0,charge:g.tick-1100});
+    advance(g,{0:{op:'smash',seq:1,at:g.tick}},g.tick+200);
+    assert.ok(p.swing&&!p.rushAt&&p.z===0);
   }
   {
     const g=setup(2),[a,b]=g.players;

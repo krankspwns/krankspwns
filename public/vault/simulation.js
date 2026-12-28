@@ -97,7 +97,7 @@ function hurt(r,p,now,from,{damage,push,stun,lift=2.4,by,melee}){
   const a=Math.atan2(p.x-from.x,p.z-from.z);
   // The victim sees which side it came from.
   Object.assign(p,{hp:Math.max(0,(p.hp??HP)-damage),healing:0,block:0,counter:0,wall:0,hit:now,from:a+Math.PI,by:by||'',stun:Math.max(p.stun||0,now+stun),dx:Math.sin(a)*push,dz:Math.cos(a)*push,vy:lift,charge:0,blow:0,run:0,slide:0,taken:Math.min(damage,p.hp??HP)});
-  delete p.hook;delete p.rocketUntil;delete p.throwAt;
+  delete p.hook;delete p.rocketUntil;delete p.throwAt;delete p.rushAt;delete p.rushDue;
   if(!p.hp)knock(r,p,now,by);
   return true;
 }
@@ -165,7 +165,7 @@ function bot(r,p,now,ms) {
       p.angle=Math.atan2(chest.x-p.x,chest.z-p.z);op='punch';
     }
     else if(!r.easy&&g&&g.mode==='rest'&&distance(g,p)<2.7&&roll<.6)op='smash';
-    else if(['spear','bomb','net'].includes(p.item)&&gap>3.5&&gap<9){if(roll>.86){face();op='grab'}}
+    else if((['spear','bomb','net'].includes(p.item)||p.item==='hammer'&&r.world?.impactGear)&&gap>3.5&&gap<9){if(roll>.86){face();op='grab'}}
     else if(p.item==='medkit'){if(p.hp<55)op='grab'}
     else if(['hook','rocket'].includes(p.item)){if(roll>.8&&distance(p,p.goal)>9)op='grab'}
     else if(p.item&&!WEAPONS[p.item]&&p.item!=='bomb'&&roll>.93)op='grab';
@@ -378,6 +378,8 @@ function shots(r,now,dt){
   const w=r.world;
   w.blasts=(w.blasts||[]).filter(b=>b.at>now-900);
   w.shots=(w.shots||[]).filter(s=>{
+    // A lodged spear is scenery. Never re-run contact damage or gravity.
+    if(s.pinAt)return now<s.until;
     const bomb=s.kind==='bomb',p=r.players.find(q=>q.id===s.by),x=s.x+s.vx*dt,z=s.z+s.vz*dt;
     s.vy-=(bomb?17:3)*dt;s.y+=s.vy*dt;
     if(!bomb&&w.expedition){
@@ -529,7 +531,7 @@ function act(r,p,op,now){
     }
     return;
   }
-  if(p.throwAt)return;
+  if(p.throwAt||p.rushAt||p.rushDue)return;
   if(op==='swap'||op==='replace'){
     if(!p.spare||p.blow||p.charge)return;
     if(op==='swap'){
@@ -573,6 +575,12 @@ function act(r,p,op,now){
   }
   if(op==='grab'){
     if(p.blow)return;
+    if(p.item==='hammer'&&r.world?.impactGear){
+      if(!p.crown&&!(p.netUntil>now)&&!(p.swing>now-cool(p))){
+        p.rushDue=now+CHARGE_MS;p.charge=now;
+      }
+      return;
+    }
     if(p.item==='spear'&&r.world?.chargedGear){
       if(!(p.used>now-450)){p.throwAt=now+CHARGE_MS;p.charge=now}
       return;
@@ -595,6 +603,10 @@ function act(r,p,op,now){
     return;
   }
   const busy=p.swing>now-cool(p)&&!(p.counter>now);
+  if(p.item==='hammer'&&r.world?.impactGear){
+    if(!busy&&(op==='punch'||op==='smash'))strike(r,p,now,false);
+    return;
+  }
   if(op==='charge'&&!busy){p.charge=now;return}
   if(op==='punch'&&!busy)strike(r,p,now,false);
   if(op==='smash'&&!busy)strike(r,p,now,p.bot||(p.charge>0&&now-p.charge>=chargeTime(p,r.world)));
@@ -708,6 +720,20 @@ function moveGuardian(g,r,now,dt,left){
   }
   if(mark)startCast(g,mark,now);
 }
+// A glancing hit along a curved rim can project two slots onto the same
+// point. Search outward only on impact, keeping the closest free position.
+function pinSlot(at,slots){
+  const free=v=>slots.every(other=>distance(other,v)>=1.75);
+  if(free(at))return at;
+  for(let ring=1;ring<=4;ring++){
+    for(let i=0;i<12*ring;i++){
+      const angle=i*Math.PI/(6*ring);
+      const v={x:at.x+1.84*ring*Math.sin(angle),z:at.z+1.84*ring*Math.cos(angle)};
+      if(inside(v,.5)&&free(v))return v;
+    }
+  }
+  return at;
+}
 // Keep hit history on the projectile so prediction and reconnects cannot
 // apply a second hit. A shield blocks capture as well as damage.
 function pierce(r,s,p,now,wall){
@@ -717,8 +743,12 @@ function pierce(r,s,p,now,wall){
     hit.push(q.id);
     if(!hurt(r,q,now,{x:s.x-s.vx,z:s.z-s.vz},{damage:DAMAGE.throw,push:0,stun:2000,lift:0,by:s.by}))continue;
     stat(p,'hits');p.landed=now;p.struck=q.id;p.dealt=DAMAGE.throw;
-    if(q.hp>0&&!q.netUntil){
-      drag.push(q.id);q.skewered=now;delete q.riding;
+    if(q.hp>0&&!q.netUntil&&!(q.pinUntil>now)){
+      // The last runner struck is nearest the tip. Preserve their order
+      // instead of pulling each new catch behind everyone already hit.
+      if(r.world.impactGear)drag.unshift(q.id);
+      else drag.push(q.id);
+      q.skewered=now;delete q.riding;
     }
   }
   const boss=closestGuard(r.world,s);
@@ -726,13 +756,33 @@ function pierce(r,s,p,now,wall){
   const chest=!stopped&&s.y<floor(s)+1.75&&r.chests.find(c=>c.hp>0&&!c.wait&&distance(c,s)<SPEAR_RADIUS+.45);
   if(chest)hitChest(r,chest,p,50,now);
   const speed=Math.hypot(s.vx,s.vz)||1;
+  const slots=wall&&r.world.impactGear?r.players.filter(q=>q.pinUntil>now&&live(q)&&q.hp>0):null;
+  let count=0;
   for(let i=0;i<drag.length;i++){
     const q=r.players.find(v=>v.id===drag[i]);
     if(!q||!live(q)||!q.hp||q.netUntil||!q.skewered||q.skewered!==q.hit||q.by!==s.by)continue;
-    const back=.32+i*.68;
-    const at=contain({x:s.x-s.vx/speed*back,z:s.z-s.vz/speed*back});
+    // Keep a full head width between riders. Compact holes left by KOs.
+    let back=r.world.impactGear ? .48+count*1.84:.32+i*.68;
+    if(r.world.impactGear&&!wall){
+      // Let the shaft catch up before pulling the next runner forward.
+      const lag=((s.x-q.x)*s.vx+(s.z-q.z)*s.vz)/speed;
+      back=Math.min(back,lag);
+    }
+    count++;
+    let at=contain({x:s.x-s.vx/speed*back,z:s.z-s.vz/speed*back});
+    if(slots){
+      at=pinSlot(at,slots);
+      slots.push(at);
+    }
     Object.assign(q,{x:at.x,z:at.z,y:Math.max(floor(at),s.y-1.15),dx:0,dz:0,vy:0});
-    if(wall){q.pinned=now;q.stun=now+2000}
+    if(wall){
+      q.pinned=now;q.stun=now+2000;
+      if(r.world.impactGear)q.pinUntil=q.stun;
+    }
+  }
+  if(wall&&count&&r.world.impactGear){
+    Object.assign(s,{pinAt:now,until:now+2000,vy:0,y:Math.max(floor(s)+.78,s.y-.47)});
+    return true;
   }
   return !wall&&!stopped&&!chest&&now<s.until;
 }
@@ -889,6 +939,26 @@ function islandLane(p,v,fast){
   const forward=Math.sign(p.x)*v.x+Math.sign(p.z)*v.z;
   return forward*forward>1.28*(v.x*v.x+v.z*v.z);
 }
+// Lock the lane on release. Check each fixed step so even a narrow target
+// can stop the rush. The regular hammer swing owns contact, ammo and damage.
+function rushHammer(r,p,now,dt){
+  const a=p.angle=p.rushAngle,x=Math.sin(a),z=Math.cos(a);
+  const next={x:p.x+22*dt*x,z:p.z+22*dt*z};
+  const ahead=q=>{
+    const along=(q.x-p.x)*x+(q.z-p.z)*z;
+    return along>=0&&along<=1.7&&Math.abs((q.x-p.x)*z-(q.z-p.z)*x)<1.65;
+  };
+  const stop=now-p.rushAt>=400||!inside(next,.5)||p.netUntil>now||
+    r.players.some(q=>rival(r,p,q)&&!down(q,now)&&!(q.safe>now)&&Math.abs(q.y-p.y)<1.4&&ahead(q))||
+    r.world.guards?.some(g=>g.hp>0&&ahead(g))||r.chests.some(c=>c.hp>0&&!c.wait&&ahead(c));
+  if(stop){
+    strike(r,p,now,true);
+    delete p.rushAt;
+    p.dx=p.dz=0;
+  }else{
+    p.dx=22*x;p.dz=22*z;
+  }
+}
 function moveRunner(r,p,u,now,dt,left,w,decks,trick){
   // Everything below changes speed gradually, so running has weight, and
   // slides, dashes and swings carry into the next move.
@@ -896,7 +966,9 @@ function moveRunner(r,p,u,now,dt,left,w,decks,trick){
     const ax=x-(p.dx||0),az=z-(p.dz||0),l=Math.hypot(ax,az),k=l?Math.min(1,rate*dt/l):0;
     p.dx=(p.dx||0)+ax*k;p.dz=(p.dz||0)+az*k;
   };
-  if(p.stun>now)ease(0,0,p.slip>now-780?6:20);
+  if(p.rushAt&&(p.stun>now||p.item!=='hammer'))delete p.rushAt;
+  if(p.rushAt)rushHammer(r,p,now,dt);
+  else if(p.stun>now)ease(0,0,p.slip>now-780?6:20);
   else{
     const steer=u.path?direction(u.path,now-dt*500):u,v=velocity(steer,haul(p)),moving=!!(v.x||v.z),onGround=p.y<=levelAt(p)+.02;
     // Running builds into a sprint over the first second.
@@ -922,7 +994,7 @@ function moveRunner(r,p,u,now,dt,left,w,decks,trick){
     }
   }
   if(p.wallTick!==now&&p.wall)p.wall=0;
-  const gust=trick===1&&!(p.stun>now)?wind(left):null;
+  const gust=!p.rushAt&&trick===1&&!(p.stun>now)?wind(left):null;
   const {x,z}=contain({x:p.x+(p.dx+(gust?.x||0))*dt,z:p.z+(p.dz+(gust?.z||0))*dt});
   const shrine=onShrine({x,z});
   const follow=!p.vy&&p.y<=terrace(p)+.01;
@@ -1035,6 +1107,15 @@ function step(r,inputs,now,dt){
     // Older rooms retain shared recovery and their original tick order.
     if(!w?.springs)recover(r,p,now,dt,canRestore(p,now)&&onSpring(p));
     if(p.blow&&now>=p.blow&&!(p.stun>now))connect(r,p,now,u.rewind);
+    if(p.rushDue){
+      if(p.stun>now||p.netUntil>now||!p.charge||p.item!=='hammer'||p.crown||down(p,now)){
+        delete p.rushDue;p.charge=0;
+      }else if(now>=p.rushDue){
+        delete p.rushDue;
+        const angle=Number.isFinite(u.face)?u.face:p.angle;
+        Object.assign(p,{rushAt:now,rushAngle:angle,slide:0,block:0,charge:0,dx:0,dz:0});
+      }
+    }
     if(p.throwAt){
       if(p.stun>now||!p.charge||p.item!=='spear'||down(p,now)){
         delete p.throwAt;p.charge=0;
@@ -1043,6 +1124,10 @@ function step(r,inputs,now,dt){
         delete p.throwAt;p.charge=0;
         useItem(r,p,now);
       }
+    }
+    if(p.pinUntil>now&&p.hp>0){
+      p.dx=p.dz=p.vy=0;
+      continue;
     }
     if(p.hook){
       const d=distance(p,p.hook);

@@ -342,7 +342,7 @@ function hud(){
   $('swap').hidden=!p.spare;
   $('replace').hidden=riding||!p.spare||!vaultSimulation.nearbyGear(w,p);
   if(p.spare){
-    $('swap').disabled=$('replace').disabled=riding||!!(p.blow||p.charge||p.throwAt);
+    $('swap').disabled=$('replace').disabled=riding||!!(p.blow||p.charge||p.throwAt||p.rushAt);
     label('swap',p.spare,'Swap',p.spareAmmo>1?p.spareAmmo:'');
     label('replace',p.item,'Replace');
   }
@@ -361,10 +361,15 @@ function hud(){
   $('bearing').style.transform='rotate('+(-yaw)+'rad)';
   $('needle').style.transform='rotate('+bearing+'rad)';
   const lever=shrine>=0&&!p.item;
-  $('grab').hidden=riding||!rescue&&!lever&&(!p.item||p.item==='hammer');
+  const hammerRush=p.item==='hammer'&&w?.impactGear&&!p.crown;
+  $('grab').hidden=riding||!rescue&&!lever&&(!p.item||p.item==='hammer'&&!hammerRush);
   $('grab').dataset.action=rescue?'revive':'grab';
   $('grab').disabled=rescue?false:lever?current.flare[shrine]>at-7500:p.used>at-450;
   if(rescue)label('grab','revive','Revive');
+  else if(hammerRush){
+    $('grab').disabled=p.netUntil>at||p.swing>at-vaultSimulation.cool(p);
+    if(!p.rushDue)label('grab','smash','Rush');
+  }
   else if(lever)label('grab','trap','Trap');
   else if(!$('grab').hidden&&!p.throwAt){
     const use=p.item==='rocket'&&!w?.rocketRide?'boost':p.item;
@@ -377,7 +382,7 @@ function hud(){
   $('punch').disabled=riding||!counter&&p.swing>at-vaultSimulation.cool(p);
   $('punch').classList.toggle('ready',counter||p.charge>at-3000&&at-p.charge>=vaultSimulation.chargeTime(p,w)&&!p.crown);
   const charging=!!(w?.chargedGear&&p.charge&&!p.crown&&(p.item==='spear'||p.item==='hammer'));
-  const winding=!!p.throwAt;
+  const winding=!!(p.throwAt||p.rushDue);
   if(!charging||winding){
     const strike=p.crown?'throw':counter?'counter':upper?'upper':armed?(p.item==='spear'?'stab':'hammer'):'punch';
     label('punch',strike,captions[strike],armed&&p.item==='hammer'?p.ammo+'/7':'');
@@ -386,12 +391,13 @@ function hud(){
   $('grab').classList.toggle('charging',charging&&winding);
   $('grab').classList.toggle('gust',charging&&winding&&!view.gentle);
   if(!rescue&&p.netUntil>at&&(p.item==='hook'||p.item==='rocket'))$('grab').disabled=true;
-  if(winding)$('punch').disabled=$('grab').disabled=$('slide').disabled=true;
+  if(winding||p.rushAt)$('punch').disabled=$('grab').disabled=$('slide').disabled=true;
   if(charging){
     const percent=Math.min(100,Math.floor((at-p.charge)/100)*10);
     const action=winding?'grab':'punch';
     $(action).style.setProperty('--charge-color',p.item==='hammer'?'#ffbd47':'#57ecff');
-    label(action,winding?'spear':p.item==='hammer'?'smash':'stab',percent>=100?(winding?'Throw':'Smash'):percent+'%');
+    const verb=p.rushDue?'Rush':p.throwAt?'Throw':'Smash';
+    label(action,p.throwAt?'spear':p.item==='hammer'?'smash':'stab',percent>=100?verb:percent+'%');
   }
   const prize=vaultMap.jackpot(room.start,at),crown=current.loot.find(q=>q.garden===prize&&prize>=0),worn=current.players.find(q=>q.crown&&q!==p);
   const garden=vaultMap.gardenAt(p),trick=garden<0?-1:vaultMap.kind(current.tricks,garden);
@@ -401,7 +407,8 @@ function hud(){
   const pad=w?.springs?.[nearbySpring];
   setText('hint',wait>0?(desktopControls()&&!locked()?'Click to aim with the mouse · ':desktopControls()&&locked()?'Left click punches · Right click uses items · ':'Drag to look around · ')+wait:
     p.netUntil>at?'Caught · Move inside the net · '+Math.ceil((p.netUntil-at)/1000)+'s':
-    winding?'Aim · Spear launches automatically':
+    p.throwAt?'Aim · Spear launches automatically':
+    p.rushDue?'Aim · Bull rush launches automatically':
     charging?(at-p.charge>=vaultSimulation.CHARGE_MS?'Release to smash':'Hold for a charged strike'):
     riding?'Rocket · '+Math.ceil((p.rocketUntil-at)/1000)+'s · Steer with '+(desktopControls()?'WASD':'the stick'):
     p.pour?'Banking…':
@@ -537,7 +544,11 @@ function use(op){
 }
 // Tap to punch. Hold for a moment, then let go to smash.
 let held=0;
-function pull(){if(held||$('punch').disabled)return;held=Date.now();use('charge')}
+function pull(){
+  if(held||$('punch').disabled)return;
+  if(room?.world?.impactGear&&own()?.item==='hammer')return use('punch');
+  held=Date.now();use('charge');
+}
 function release(){if(!held)return;const heavy=Date.now()-held>=470;held=0;use(heavy?'smash':'punch')}
 $('punch').onpointerdown=e=>{if(e.button===0){e.preventDefault();$('punch').setPointerCapture(e.pointerId);pull()}};
 $('punch').onpointerup=$('punch').onpointercancel=release;

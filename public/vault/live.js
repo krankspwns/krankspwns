@@ -23,11 +23,11 @@ export function decode(previous,message){
 // HTTP remains the control plane for credentials, recovery and final scores.
 // A WebSocket carries inputs and room frames only while a run is active.
 export function transport(read,frame,refresh){
-  let socket,timer,lastFrame=0,lastSent,lastKey,retry=0,failures=0,flush,rtt,server;
+  let socket,timer,lastGap=0,gapAt=0,lastFrame=0,lastSent,lastKey,retry=0,failures=0,flush,rtt,server;
   function close(){
     clearInterval(timer);flush=null;
     const old=socket;
-    socket=null;lastFrame=0;rtt=undefined;
+    socket=null;lastFrame=lastGap=gapAt=0;rtt=undefined;
     old?.close();
   }
   function reset(){
@@ -67,7 +67,11 @@ export function transport(read,frame,refresh){
       previous=update;
       if(update.start!==start)return;
       if(update.done){reset();refresh();return}
-      lastFrame=Date.now();
+      const received=Date.now(),gap=received-lastFrame;
+      if(lastFrame&&gap>=100&&(gap>lastGap||received-gapAt>=3000)){
+        lastGap=gap;gapAt=received;
+      }
+      lastFrame=received;
       if(++stable===15)failures=0;
       frame(update);
       if(stable===1)flush();
@@ -87,7 +91,7 @@ export function transport(read,frame,refresh){
   function status(){
     const age=Date.now()-lastFrame;
     const quality=navigator.onLine===false?'Offline':!active()?(socket?'Connecting':server?'Reconnecting':'HTTP'):
-      age>400?'Unstable':rtt==null?'Measuring':rtt<60?'Good':rtt<140?'Fair':'High ping';
+      age>400?'Unstable':Date.now()-gapAt<3000?'Gap '+lastGap+' ms':rtt==null?'Measuring':rtt<60?'Good':rtt<140?'Fair':'High ping';
     return {quality,rtt,server};
   }
   function resume(){
@@ -101,8 +105,8 @@ export function transport(read,frame,refresh){
 // Play back about one packet behind, growing the cushion on uneven links.
 export function peerMotion(){
   const frames=[];
-  let last,offset,jitter=0,interval=33,cursor=-Infinity;
-  function reset(){frames.length=0;last=offset=undefined;jitter=0;interval=33;cursor=-Infinity}
+  let last,offset,sampled,jitter=0,interval=33,cursor=-Infinity;
+  function reset(){frames.length=0;last=offset=sampled=undefined;jitter=0;interval=33;cursor=-Infinity}
   function push({players,tick,start},at){
     const prev=frames.at(-1);
     if(prev&&(prev.start!==start||at-last>250||tick-prev.tick>250))reset();
@@ -117,12 +121,17 @@ export function peerMotion(){
     }
     last=at;
     frames.push({tick,start,players});
-    if(frames.length>8)frames.shift();
+    if(frames.length>16)frames.shift();
   }
   function sample(at){
     if(last===undefined||at-last>180)return;
     const latest=frames.at(-1);
-    cursor=Math.max(cursor,Math.min(latest.tick+24,at+offset-interval-Math.min(45,jitter*1.5)));
+    // Wi-Fi can deliver a burst of old frames in one callback batch.
+    // Drain it gradually instead of displaying the entire jump in one draw.
+    const target=at+offset-interval-Math.min(65,jitter*1.8);
+    const cap=sampled===undefined?Infinity:cursor+Math.max(0,at-sampled)*1.25;
+    cursor=Math.max(cursor,frames[0].tick,Math.min(latest.tick+24,target,cap));
+    sampled=at;
     while(frames.length>1&&frames[1].tick<=cursor)frames.shift();
     return position;
   }

@@ -1545,3 +1545,45 @@ test('Vault mic shows local speech and clears immediately on mute and leave',asy
   await expect(mic).toHaveAccessibleName('Join voice');
   await expect(page.locator('#voice [data-state=leave]')).toBeHidden();
 });
+
+test('desktop HUD scales with the window and hammer Rush uses the item button',async({page})=>{
+  await page.route('**/vault/world.js',route=>route.fulfill({contentType:'text/javascript',body:'export function world(){}'}));
+  const ops=[];
+  await page.route('**/api/vault',async route=>{
+    const body=route.request().postDataJSON();
+    if(body.input?.op)ops.push(body.input.op);
+    const response=await route.fetch(),room=await response.json();
+    if(room.phase==='run'){
+      Object.assign(room,{tick:room.now-20,start:room.now-5000,end:room.now+235000});
+      Object.assign(room.players[0],{item:'hammer',ammo:7});
+    }
+    await route.fulfill({response,json:room});
+  });
+  await page.setViewportSize({width:1366,height:768});
+  await page.goto('/vault.html');
+  await page.locator('#name').fill('Jade');
+  await page.locator('#create').click();
+  await page.locator('#start').click();
+  await expect(page.locator('#grab')).toContainText('Rush');
+  await expect(page.locator('#punch')).toContainText('Swing');
+  let previous=0;
+  for(const [width,height] of [[1366,768],[1920,1080],[2560,1440],[3840,2160]]){
+    await page.setViewportSize({width,height});
+    const boxes=await page.evaluate(()=>Object.fromEntries(['radar','grab','punch','jump','slide','behind','voice','loadout'].map(id=>{
+      const {left,right,top,bottom,width}=document.getElementById(id).getBoundingClientRect();
+      return [id,{left,right,top,bottom,width}];
+    })));
+    expect(boxes.radar.width).toBeGreaterThan(previous);
+    expect(boxes.radar.width).toBeGreaterThan(height*.21);
+    expect(boxes.radar.right).toBeLessThanOrEqual(boxes.voice.left);
+    expect(boxes.grab.width).toBeGreaterThan(height*.1);
+    expect(boxes.grab.bottom).toBeLessThan(boxes.punch.top);
+    expect(boxes.behind.left).toBeGreaterThan(boxes.loadout.right);
+    expect(boxes.slide.bottom).toBeLessThanOrEqual(height);
+    previous=boxes.radar.width;
+    const ammo=await page.locator('#punch em').boundingBox();
+    expect(ammo.x+ammo.width).toBeLessThan(boxes.jump.left);
+  }
+  await page.locator('#grab').click();
+  await expect.poll(()=>ops.includes('grab')).toBe(true);
+});

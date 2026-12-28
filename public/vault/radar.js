@@ -131,8 +131,17 @@ export function radar(canvas,r,now,yaw){
   for(const b of r.world?.peels||[])if(b.by===me.id&&b.land<=now&&b.until>now)dot(b,1,'#ffe034','#673f06');
   for(const p of r.players)if(!p.out&&!p.departed&&p!==me){
     if(r.world?.wanted===p.id)dot(p,2.5,'#481522','#ffbd44');
-    if(r.team&&p.side===me.side&&p.hp===0)dot(p,2.4,'#bc3852','#fff');
-    dot(p,2.22,'#fffbeb','#080e26');dot(p,1.77,r.team&&me.side===p.side?'#19daa2':'#ff3d54');if(p.crown)crown({x:p.x,z:p.z-2.6},.62);
+    if(r.team&&p.side===me.side){
+      ctx.beginPath();ctx.moveTo(p.x,p.z+3.7);ctx.lineTo(p.x-3.6,p.z-2.6);ctx.lineTo(p.x+3.6,p.z-2.6);
+      ctx.closePath();ctx.fillStyle='#45ffcf';ctx.strokeStyle='#06233b';ctx.lineWidth=.95;ctx.fill();ctx.stroke();
+      if(!p.hp){
+        line({x:p.x-2,z:p.z},{x:p.x+2,z:p.z},1.3,'#b31832');
+        line({x:p.x,z:p.z-2},{x:p.x,z:p.z+2},1.3,'#b31832');
+      }
+    }else{
+      dot(p,2.22,'#fffbeb','#080e26');dot(p,1.77,'#ff3d54');
+    }
+    if(p.crown)crown({x:p.x,z:p.z-2.6},.62);
   }
   for(const [i,g] of (r.world?.guards||[]).entries()){
     if(g.mode==='dead'||g.mode==='daze')continue;

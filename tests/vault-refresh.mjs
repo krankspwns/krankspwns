@@ -46,3 +46,22 @@ const {x}=pos,{height}=pose;
 assert.ok(peers.sample(985+1000/120)('p',pos,pose));
 assert.ok(Math.abs(pos.x-x-5/120)<.001);
 assert.ok(Math.abs(pose.height-height-2/120)<.001);
+
+// Deliver six queued packets together after a 100 ms quiet period.
+// At 5 m/s the recovery must not jump half a metre in one 120 Hz frame.
+{
+  const stream=peerMotion(),point={};
+  const send=(tick,at)=>stream.push({start:0,tick,players:[{id:'p',x:tick/200,z:0,dx:5}]},at);
+  let prev=0,peak=0;
+  for(let i=0;i<180;i++){
+    const at=i*1000/120;
+    if(i===60)for(let j=50;j<60;j+=2)send(j*1000/120,at);
+    if(i%2===0&&(i<50||i>=60))send(at,at);
+    stream.sample(at)('p',point);
+    assert.ok(point.x>=prev);
+    peak=Math.max(peak,point.x-prev);
+    prev=point.x;
+  }
+  assert.ok(peak<=1.251*5/120);
+  assert.ok(prev>7.3);
+}

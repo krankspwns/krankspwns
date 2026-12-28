@@ -341,7 +341,7 @@ export function world(canvas,layer,read,feel){
     const corona=a.gear.userData.corona;
     corona?.userData.dust.dispose();
     corona?.userData.star?.material.dispose();
-    if(a.quake){a.quake.root.removeFromParent();a.quake.mat.dispose();a.quake.marks.dispose()}
+    if(a.quake){a.quake.root.removeFromParent();a.quake.mat.dispose();a.quake.marks.dispose();a.quake.lane.dispose()}
     a.label.remove();actors.delete(id);
   }
   function actor(p){
@@ -499,17 +499,20 @@ export function world(canvas,layer,read,feel){
   }
   // Share geometry between windups. Only allocate a marker for an actual charge.
   const quakeEdge=new T.RingGeometry(3.92,4,64),quakeMarks=new T.RingGeometry(3.45,3.82,4,1,0,.24);
+  const pose=new T.Object3D(),rushFin=new T.BoxGeometry(.76,.035,.14);
   function marker(){
     const root=new T.Group(),mat=new T.MeshBasicMaterial({color:0xffbe41,transparent:true,depthWrite:false,toneMapped:false});
     const edge=new T.Mesh(quakeEdge,mat),marks=new T.InstancedMesh(quakeMarks,mat,16);
     for(let i=0;i<16;i++)marks.setMatrixAt(i,new T.Matrix4().makeRotationZ(i*Math.PI/8));
     root.rotation.x=-Math.PI/2;root.add(edge,marks);scene.add(root);
-    return {root,mat,marks};
+    const lane=new T.InstancedMesh(rushFin,mat,12);
+    root.add(lane);
+    return {root,mat,marks,edge,lane};
   }
   const flying=[],seenBlast=new Set();
   const furs={panda:0xf4f1ea,cat:0xf0a65b,koala:0xa7afbd,fox:0xe9803a,frog:0x6fbf4b,ninja:0x39404f,ghost:0xeef3ff,wizard:0xf0c39c,bear:0xa06a42,rabbit:0xf5e7e2,pig:0xf4a6b0,tiger:0xf09a3c,lion:0xe5a948,goldlion:0xffc34f,penguin:0x3b4658,chicken:0xfff3d8,cow:0xf3ece4,dog:0xc98d57,dragon:0x4fae7a,dino:0x71b95a,elephant:0x9aa6b8,monkey:0xa36d47,mouse:0xb9b2bd,owl:0x9a7250,robot:0xb7c4d0,unicorn:0xfaf0ff,alien:0x86dd73,princess:0xf6efe9,fairy:0xf6cdb4,witch:0x9c603c,popstar:0xf3c6a8,mermaid:0xf6d3c2,moongoddess:0xf7dccb};
   const aim=new T.Vector3(),eye=new T.Vector3(),v=new T.Vector3(),focus=new T.Vector3(),q=new T.Vector3();
-  const colors=[0x44ffd7,0xff826c,0xffd44c,0x63ccff];
+  const allyTone=0x45ffcf,rivalTone=0xff5367;
   let crouch=0,graphics,last=0,phase,frame=0,bob=0,land=0,roll=0,shake=0,look=0,gait=0,fovNow=72;
   const pacer=framePacer(),stats=frameStats(),scale=mobileScale(),seen=new Set(),sparks=[];
   let reduceEffects=false;
@@ -596,7 +599,16 @@ export function world(canvas,layer,read,feel){
       const own=p.id===r?.meId;
       const a=actors.get(p.id)||actor(p);
       const {root,rig,label,ring}=a;
-      const color=run&&p.boost>now?0xfff4a9:run&&r.team?colors[p.side]:own?ice:0xffcc69;
+      // Always local-relative, including when Coral is the home team.
+      const team=run&&r.team&&player,ally=team&&p.side===player.side;
+      const relation=team&&!own?(ally?'ally':'rival'):'';
+      if(a.relation!==relation){
+        a.relation=relation;
+        if(relation)label.dataset.team=relation;
+        else delete label.dataset.team;
+        ring.scale.setScalar(relation==='ally'?1.22:1);
+      }
+      const color=team?(ally?allyTone:rivalTone):run&&p.boost>now?0xfff4a9:own?ice:0xffcc69;
       if(a.tone!==color){
         a.tone=color;
         ring.material.color.setHex(color);
@@ -726,7 +738,7 @@ export function world(canvas,layer,read,feel){
       const sweep=run&&!flat&&p.swing?follow(now-p.swing,p.heavy===p.swing):0;
       const charging=run&&!flat&&p.charge;
       const releasing=run&&!flat&&p.weapon==='hammer'&&p.swing&&p.swing===p.heavy;
-      const windup=charging?smooth(0,vaultSimulation.chargeTime(p,r.world),now-p.charge):
+      const windup=p.rushAt?1:charging?smooth(0,vaultSimulation.chargeTime(p,r.world),now-p.charge):
         releasing?1-smooth(0,80,now-p.swing):0;
       const twist=p.weapon==='hammer'?sweep*1.05:p.weapon==='spear'?jab*.32:(p.hand===-1?-.28:.28)*jab;
       rig.rotation.set(.22*jab-.67*hit-.38*upper,a.face+twist,.38*hit+(p.wall?.42*p.wallSide:0),'YXZ');
@@ -741,6 +753,14 @@ export function world(canvas,layer,read,feel){
       if(run&&!flat){
         rig.rotation.x+=.22*a.squash-.12*a.drive-.11*windup;
         rig.rotation.z-=.14*a.turn*(1-slide);
+      }
+      if(p.rushAt){
+        rig.rotation.x=.57;
+        rig.rotation.y=p.rushAngle;
+        if(!view.gentle&&!reduceEffects&&(!a.rushDust||now-a.rushDust>48)){
+          a.rushDust=now;
+          burst(q.set(x,ground+.18,z),t,light,6,.7);
+        }
       }
       const compress=.13*a.squash+.11*slide;
       rig.scale.set(1+compress*.43,1-compress,1+compress*.43);
@@ -785,10 +805,28 @@ export function world(canvas,layer,read,feel){
       }
       a.shieldHit=p.shieldHit;
       if(a.quake)a.quake.root.visible=false;
-      if(run&&r.world.expedition&&hammer&&charging&&!flat&&!p.crown){
-        const {root:zone,mat,marks}=a.quake ||= marker();
-        const angle=own?Math.PI-view.yaw:p.angle;
-        zone.visible=true;zone.position.set(x+1.45*Math.sin(angle),ground+.13,z+1.45*Math.cos(angle));
+      if(run&&r.world.expedition&&hammer&&(charging||p.rushAt)&&!flat&&!p.crown){
+        const {root:zone,mat,marks,lane,edge}=a.quake ||= marker();
+        const angle=p.rushAt?p.rushAngle:own?Math.PI-view.yaw:p.angle;
+        zone.visible=true;
+        lane.visible=!!r.world.impactGear;
+        edge.visible=marks.visible=!lane.visible;
+        if(lane.visible){
+          zone.position.set(x,ground+.1,z);
+          zone.rotation.set(-Math.PI/2,angle,0,'YXZ');
+          lane.count=0;
+          for(let i=0;i<6;i++){
+            const dist=p.rushAt?-i*.8:1+i*1.35+(view.gentle?0:t*3%1);
+            if(!vaultMap.inside({x:x+dist*Math.sin(angle),z:z+dist*Math.cos(angle)},.6))break;
+            for(const side of [-1,1]){
+              pose.position.set(side*(p.rushAt?.73:.32),-dist,0);
+              pose.rotation.set(0,0,side*(p.rushAt?1.5:.58));
+              pose.scale.set(p.rushAt?1:.85+.15*windup,1,1);
+              pose.updateMatrix();lane.setMatrixAt(lane.count++,pose.matrix);
+            }
+          }
+          lane.instanceMatrix.needsUpdate=true;lane.frustumCulled=false;
+        }else zone.position.set(x+1.45*Math.sin(angle),ground+.13,z+1.45*Math.cos(angle));
         mat.color.setHex(windup>=1?0xffef99:0xffa633);
         mat.opacity=.32+.52*windup;
         marks.scale.setScalar(.25+.75*windup);marks.rotation.z=view.gentle?0:t*1.8;
@@ -922,7 +960,7 @@ export function world(canvas,layer,read,feel){
         hold(right,kind,handSize[kind]||1);
         const sw=player.swing?strikeCurve(now-player.swing,heavy):0;
         const lefty=player.hand===-1;
-        const wind=player.charge?smooth(0,vaultSimulation.chargeTime(player,r.world),now-player.charge):0;
+        const wind=player.rushAt?1:player.charge?smooth(0,vaultSimulation.chargeTime(player,r.world),now-player.charge):0;
         const run=Math.min(1,(player.run||0)/900)*sway;
         const s1=Math.sin(gait),s2=Math.abs(Math.cos(gait));
         const lx=swayX.to(Math.max(-.08,Math.min(.08,-turnX*1.5)),dt),ly=swayY.to(Math.max(-.06,Math.min(.06,turnY*1.3)),dt);
@@ -1070,12 +1108,16 @@ export function world(canvas,layer,read,feel){
     for(const a of actors.values()){
       if(a.label.hidden)continue;
       const at=a.pos.copy(a.root.position);at.y+=2.24+a.rig.position.y+(a.hat.visible?.45:0);at.project(camera);
-      const hidden=Math.abs(at.z)>1||Math.abs(at.x)>1.3||a.root.position.distanceToSquared(eye)>(a.hat.visible?625:225);
+      const far=a.root.position.distanceToSquared(eye)>(a.hat.visible?625:225);
+      const beacon=a.relation==='ally'&&far;
+      if(a.beacon!==beacon){a.beacon=beacon;a.label.classList.toggle('beacon',beacon)}
+      const hidden=Math.abs(at.z)>1||Math.abs(at.x)>1.3||far&&!beacon;
       if(a.offscreen!==hidden){a.label.style.visibility=hidden?'hidden':'';a.offscreen=hidden}
       if(hidden)continue;
-      const labelX=Math.round((at.x+1)*w/2);
+      const screenX=(at.x+1)*w/2;
+      const labelX=Math.round(a.relation==='ally'?Math.max(52,Math.min(w-52,screenX)):screenX);
       const floor=run?(Math.abs(labelX-w/2)<130?138:94):0;
-      const labelY=Math.round(Math.max(floor,(1-at.y)*h/2));
+      const labelY=Math.round(Math.max(beacon?floor-20:floor,(1-at.y)*h/2));
       if(a.labelX!==labelX||a.labelY!==labelY){
         a.labelX=labelX;a.labelY=labelY;
         a.label.style.transform='translate(-50%,-100%) translate('+labelX+'px,'+labelY+'px)';
@@ -1248,9 +1290,15 @@ export function world(canvas,layer,read,feel){
         o.rotation.set(Math.atan2(d.vy,Math.hypot(d.vx,d.vz)),Math.atan2(-d.vx,-d.vz),0,'YXZ');
         // The shot position tracks the blade, not the grip. Extend the shaft
         // behind it as it clears the camera, so it never fills the first frame.
-        const age=now-d.at,extend=smooth(50,300,age),length=1.25+1.75*extend;
-        const bloom=smooth(0,155,age),width=1.25+6.15*bloom;
-        const leave=1-smooth(0,110,age);
+        const age=now-d.at,extend=smooth(50,300,age),lodged=!!d.pinAt;
+        const length=Math.max(1.25+1.75*extend,(d.caught?.length||0)*.78);
+        const bloom=smooth(0,155,age),width=lodged?2.2:1.25+6.15*bloom;
+        if(lodged){
+          o.visible=now<d.until;
+          o.position.set(d.x,d.y,d.z);
+          o.translateZ(-.35);
+        }
+        const leave=lodged?0:1-smooth(0,110,age);
         const owner=actors.get(d.by);
         if(leave&&owner?.palm&&owner.root.visible){
           // The simulation launches at chest height. Blend the visual shaft
@@ -1266,9 +1314,9 @@ export function world(canvas,layer,read,feel){
         const spear=o.userData.gear;
         spear.scale.set(width,width,length);
         spear.position.z=1.42*length*(1-leave);
-        spear.rotation.z=(now-d.at)*.012;
+        spear.rotation.z=((d.pinAt||now)-d.at)*.012;
         const wake=o.userData.trail ||= make.spearWake(o);
-        wake.visible=true;wake.rotation.z=spear.rotation.z;
+        wake.visible=!lodged;wake.rotation.z=spear.rotation.z;
         wake.scale.setScalar(vaultSimulation.SPEAR_RADIUS*(.18+.82*bloom));
       }else{
         if(o.userData.trail)o.userData.trail.visible=false;
