@@ -2,6 +2,9 @@ const {test,expect}=require('@playwright/test');
 const {VERSION:map}=require('../../public/vault/map');
 test.use({launchOptions:require('./last-train-webgl')});
 
+// A poll may still be in flight when a test ends.
+test.afterEach(({page})=>page.unrouteAll({behavior:'ignoreErrors'}));
+
 test('signed-in entry shows the court while loading and hands off to live 3D',async({page})=>{
   await page.setViewportSize({width:852,height:294});
   await page.route('**/api/platform',route=>route.fulfill({json:{
@@ -1705,4 +1708,29 @@ test('island holograms span the entrances and timers follow the correct seal',as
   expect(panels.count).toBe(4);
   expect(panels.labels).toContain('ASTRAL   /   READY IN 30s');
   expect(panels.labels).toContain('GLACIER   /   STAND 2s');
+});
+
+test('every avatar has its own first-person hands',async({page})=>{
+  const ids=require('../../public/models/avatars/manifest.json').avatars.map(a=>a.id);
+  expect(ids.length).toBeGreaterThanOrEqual(46);
+  await page.goto('/vault.html');
+  const report=await page.evaluate(async ids=>{
+    const {handmaker,WARDROBE,POSES}=await import('/vault/hands.js');
+    const maker=handmaker(),right=maker.hand(1),left=maker.hand(-1);await maker.ready;
+    const triangles=o=>{let n=0;o.traverse(m=>{if(m.isMesh)n+=m.geometry.index.count/3});return n};
+    const visible=o=>{let n=0;o.traverseVisible(m=>{if(m.isMesh)n++});return n};
+    return ids.map(id=>{
+      maker.dress(id);
+      const counts=POSES.map(pose=>{right.pose(pose);left.pose(pose);return visible(right)});
+      return {id,dressed:!!WARDROBE[id],same:triangles(right)===triangles(left),size:triangles(right),most:Math.max(...counts),least:Math.min(...counts)};
+    });
+  },ids);
+  for(const r of report){
+    expect(r.dressed,r.id+' needs hands in public/vault/hands.js').toBe(true);
+    expect(r.same,r.id).toBe(true);
+    expect(r.size,r.id).toBeGreaterThan(5000);
+    // A hand and its sleeve stay within a few draws.
+    expect(r.least,r.id).toBeGreaterThanOrEqual(2);
+    expect(r.most,r.id).toBeLessThanOrEqual(7);
+  }
 });

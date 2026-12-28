@@ -13,6 +13,7 @@ import {scenery} from './scenery.js';
 import {equipment,stash,frameStats,mobileScale,framePacer} from './reuse.js';
 import {guardian} from './guardian.js';
 import {props} from './props.js';
+import {handmaker} from './hands.js';
 
 const {gardens,jackpot,shrines,point,floor,trap,ring,crates,TRICKS}=vaultMap;
 const {haul,down,DOWN,HP,maxHP,WEAPONS,SLIDE,cool}=vaultSimulation;
@@ -386,8 +387,7 @@ export function world(canvas,layer,read,feel){
   }
   // First person hands. A pivot per arm keeps every move on a clean arc.
   const hands=new T.Group();camera.add(hands);
-  const skin=make.std(0xe39a55,.8),leather=make.std(0x6b4630,.78),plate=make.std(0xd8dde2,.42,.35);
-  const right=make.hand(1,skin,leather,plate),left0=make.hand(-1,skin,leather,plate);
+  const maker=handmaker(),right=maker.hand(1),left0=maker.hand(-1);
   hands.add(right,left0);
   // The wrist can roll around a handle without swinging the whole sleeve
   // through the camera. Keep the forearm directed toward the elbow.
@@ -517,7 +517,6 @@ export function world(canvas,layer,read,feel){
     return {root,mat,marks,edge,lane};
   }
   const flying=[],seenBlast=new Set();
-  const furs={panda:0xf4f1ea,cat:0xf0a65b,koala:0xa7afbd,fox:0xe9803a,frog:0x6fbf4b,ninja:0x39404f,ghost:0xeef3ff,wizard:0xf0c39c,bear:0xa06a42,rabbit:0xf5e7e2,pig:0xf4a6b0,tiger:0xf09a3c,lion:0xe5a948,goldlion:0xffc34f,penguin:0x3b4658,chicken:0xfff3d8,cow:0xf3ece4,dog:0xc98d57,dragon:0x4fae7a,dino:0x71b95a,elephant:0x9aa6b8,monkey:0xa36d47,mouse:0xb9b2bd,owl:0x9a7250,robot:0xb7c4d0,unicorn:0xfaf0ff,alien:0x86dd73,princess:0xf6efe9,fairy:0xf6cdb4,witch:0x9c603c,popstar:0xf3c6a8,mermaid:0xf6d3c2,moongoddess:0xf7dccb};
   const aim=new T.Vector3(),eye=new T.Vector3(),v=new T.Vector3(),focus=new T.Vector3(),q=new T.Vector3();
   const allyTone=0x45ffcf,rivalTone=0xff5367;
   let crouch=0,graphics,last=0,phase,frame=0,bob=0,land=0,roll=0,shake=0,look=0,gait=0,fovNow=72;
@@ -988,7 +987,7 @@ export function world(canvas,layer,read,feel){
         const fall=landing.to(grounded?0:Math.max(-.05,Math.min(.05,-(player.vy||0)*.007)),dt),up=draw0.to(0,dt),lean=tilt.to(-strafe*.10,dt);
         if(land===t)landing.kick(-.9);
         if(player.landed>kicked){kicked=player.landed;swayY.kick(heavy?-1.1:-.6)}
-        skin.color.setHex(furs[player.av]||0xe0a878);
+        maker.dress(player.av);
         const y0=-.215-dip*.25+fall+up*.35+ly-s2*.012*sway;
         const toss=Math.max(0,1-(now-(player.hurl||0))/300);
         // Right arm
@@ -1025,6 +1024,8 @@ export function world(canvas,layer,read,feel){
           const hand=lefty?left0:right;
           hand.position.y+=.17*sw;hand.rotation.x+=.9*sw;
         }
+        // Empty hands rest a little higher, clear of the health bar.
+        if(!weapon)left0.position.y+=.03;if(!kind)right.position.y+=.03;
         const guard=guardPose(player,now);
         if(guard){
           left0.position.x+=.095*guard;right.position.x-=.095*guard;

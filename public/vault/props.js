@@ -364,41 +364,6 @@ export function props(scene,kit,limited){
     if(kind==='banana'){const b=new T.TorusGeometry(.13,.03,10,18,2.1);add(o,b,std(0xffd52e,.55),-.02,-.05,-.08,1,1,1,0,.5,.5)}
     return cast(o);
   }
-  // A gloved hand with real joints: four fingers and a thumb, posed by curl.
-  // Each pose is fused, so both hands together cost only a few draws.
-  const capsule=new T.CapsuleGeometry(1,1,5,10);
-  function hand(side,skin,glove,armour){
-    const o=new T.Group();o.poses={};
-    const bone=(parent,mat,r,l)=>add(parent,capsule,mat,0,0,-l/2,r,l*.72,r*.92,Math.PI/2);
-    for(const [name,curl,thumb] of [['fist',1.42,1.05],['grip',1.2,.85],['open',.42,.35]]){
-      const g=new T.Group();o.add(g);o.poses[name]=g;
-      // Palm, heel and the raised back of the hand.
-      add(g,ball,glove,0,-.004,-.005,.047,.026,.055);add(g,ball,glove,side*-.016,-.012,.018,.03,.026,.036);
-      add(g,ball,armour,0,.012,.004,.037,.021,.04,-.08);add(g,ball,gold,0,.031,.006,.009,.005,.009);
-      for(let i=0;i<4;i++){
-        const root=new T.Group(),x=(i-1.5)*.0215*side,len=[.94,1.06,1,.8][i];
-        root.position.set(x,.006-.003*Math.abs(i-1.4),-.047+.004*Math.abs(i-1.2));root.rotation.set(-curl*(.92+.05*i),-x*(name==='open'?2.2:.7),0);g.add(root);
-        add(root,ball,armour,0,.005,.002,.0125,.011,.0125);
-        bone(root,glove,.0105,.040*len);
-        const mid=new T.Group();mid.position.z=-.038*len;mid.rotation.x=-curl*1.05;root.add(mid);bone(mid,glove,.0098,.030*len);
-        const tip=new T.Group();tip.position.z=-.028*len;tip.rotation.x=-curl*.62;mid.add(tip);bone(tip,skin,.0088,.025*len);
-      }
-      const t0=new T.Group();t0.position.set(-side*.038,-.008,.008);t0.rotation.set(-.35-thumb*.3,side*(.75-thumb*.75),0);g.add(t0);
-      bone(t0,glove,.0135,.044);
-      const t1=new T.Group();t1.position.z=-.042;t1.rotation.set(-thumb*.35,-side*thumb*.95,0);t0.add(t1);bone(t1,skin,.0112,.032);
-      fuse(g);
-    }
-    // Wrist, bracer and sleeve run back out of the frame.
-    const arm=new T.Group();o.add(arm);
-    const cyl=(a,b,l,m,z)=>add(arm,drum(a,b,l,18),m,0,-.004,z,1,1,.84,Math.PI/2);
-    cyl(.031,.029,.05,glove,.066);cyl(.043,.036,.03,armour,.09);cyl(.056,.044,.19,glove,.195);
-    add(arm,ball,armour,0,.02,.185,.047,.036,.09,-.07);add(arm,ball,gold,0,.054,.185,.008,.006,.05,-.07);
-    for(const z of [.13,.245]){const b=new T.TorusGeometry(z<.2?.048:.056,.006,8,24);add(arm,b,gold,0,-.004,z,1,.86,1)}
-    cyl(.060,.055,.42,o.sleeve=std(0x2c5f7c,.92),.48);
-    fuse(arm);o.arm=arm;
-    o.pose=name=>{for(const [key,g] of Object.entries(o.poses))g.visible=key===name};o.pose('open');
-    return o;
-  }
   function spearWake(parent){
     const wake=new T.Group();parent.add(wake);
     const edge=lit(0x65f0ff),core=lit(0xfff5c7);
@@ -470,5 +435,5 @@ export function props(scene,kit,limited){
     return cast(o);
   }
   // A stone colossus: slow, loud, and always clear about its next swing.
-  return {armouryReady,get treasureReady(){return ready()},add,box,ball,drum,cast,glow,beam,crown,gems,chest,crate,gear,station,hand,spearWake,peel,mine,sack,gold,dark,white,std,lit};
+  return {armouryReady,get treasureReady(){return ready()},add,box,ball,drum,cast,glow,beam,crown,gems,chest,crate,gear,station,spearWake,peel,mine,sack,gold,dark,white,std,lit};
 }
