@@ -435,8 +435,7 @@ module.exports = function sculpts(T) {
       ball(q, black, 0.304, 0.098, 0.125, 0.185, 0.097, 0.24);
       ball(q, blue, 0.318, 0.135, 0.235, 0.163, 0.095, 0.14);
       forge(q,gold,'shield',.269,.22,.298,.135,.119,.108);
-      forge(q,blue,'shield',.269,.22,.309,.111,.093,.025);
-      forge(q,gold,'chevron',.269,.208,.326,.083,.044,.02);
+      forge(q,blue,'shield',.269,.22,.309,.118,.1,.095);
     }
     ball(p, black, 0, 0.68, 0, 0.421, 0.434, 0.328);
     const back = group(p, 0, 0, 0);
@@ -454,7 +453,7 @@ module.exports = function sculpts(T) {
     ball(p, gold, 0, 0.551, 0.403, 0.099, 0.099, 0.032);
     ball(p, red, 0, 0.551, 0.435, 0.067, 0.067, 0.021);
     forge(p,gold,'shield',0,.77,.407,.152,.15,.084);
-    forge(p,navy,'shield',0,.77,.421,.127,.124,.025);
+    forge(p,navy,'shield',0,.77,.421,.136,.133,.075);
     star(p,gold,0,.772,.44,.098);
     for (let s of sides) {
       let q = mirror(p, s);
@@ -480,9 +479,8 @@ module.exports = function sculpts(T) {
         for (let k of [-1, 1]) ball(a, honey, k * 0.119, 0.061, 0.027, 0.019);
       }
       forge(q,gold,'wing',.515,.796,.222,.231,.139,.19,.12);
-      forge(q,red,'wing',.515,.802,.237,.196,.111,.041,.12);
-      forge(q,gold,'chevron',.52,.8,.254,.114,.057,.022,.12);
-      forge(q,gold,'chevron',.551,.57,.411,.125,.053,.061);
+      forge(q,red,'wing',.515,.8,.238,.2,.113,.158,.12);
+      ball(q,honey,.515,.8,.245,.048,.046,.02);
       ball(q, navy, 0.548, 0.543, 0.173, 0.148, 0.16, 0.147);
       ball(q, black, 0.558, 0.524, 0.298, 0.132, 0.122, 0.125);
       for (let i = 0; i < 3; i++) ball(q, blue, 0.497 + i * 0.057, 0.517, 0.395, 0.034, 0.059, 0.029);
