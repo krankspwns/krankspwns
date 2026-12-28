@@ -112,10 +112,24 @@ export function landscape({renderer,limited,compare,baker,swaps,sway,dissolve}){
     const pos=flow.attributes.position,uv=[];
     for(let i=0;i<pos.count;i++)uv.push(.5+pos.getX(i)/4,1+pos.getY(i)/20);
     flow.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+    function cascade(geo,palette){
+      const tinted=geo.clone(),attr=tinted.attributes.color;
+      const accent=new T.Color(palette[1]),leafColor=new T.Color();
+      for(let i=0;i<attr.count;i++){
+        leafColor.fromBufferAttribute(attr,i);
+        if(leafColor.g<=leafColor.r)continue;
+        const intensity=leafColor.g;
+        leafColor.multiplyScalar(.44);
+        leafColor.r+=accent.r*intensity*.75;leafColor.g+=accent.g*intensity*.75;leafColor.b+=accent.b*intensity*.75;
+        attr.setXYZ(i,leafColor.r,leafColor.g,leafColor.b);
+      }
+      return tinted;
+    }
     for(const s of sites){
       for(const [name,poses] of s.pieces){
         for(const {geo,lit} of parts(name)){
-          const geometry=name==='Crown foliage'?tint(geo,s.colors):geo;
+          const geometry=name==='Crown foliage'?tint(geo,s.colors):
+            name==='Ivy cascade'&&s!==sites[0]?cascade(geo,s.colors):geo;
           const material=lit?lamp:materials[name]||stone;
           const mesh=new T.InstancedMesh(geometry,material,poses.length);
           poses.forEach((matrix,i)=>mesh.setMatrixAt(i,matrix));

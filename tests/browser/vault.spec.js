@@ -1677,3 +1677,32 @@ test('landmine deploys from the hand and signals which side can cross',async({pa
   });
   expect(states).toEqual([null,0xffbc30,0xff293e,0x45ffdd,null]);
 });
+
+test('island holograms span the entrances and timers follow the correct seal',async({page})=>{
+  await page.goto('/vault/map.js');
+  await page.addScriptTag({url:'/vault/map.js'});
+  const panels=await page.evaluate(async()=>{
+    const T=await import('/vendor/three-0.170.0.module.min.js');
+    const {props}=await import('/vault/props.js');
+    const {islandEffects}=await import('/vault/island-fx.js');
+    const scene=new T.Scene();
+    const make=props(scene,{bevel:()=>new T.BoxGeometry(),M:{wood:{map:null},panel:{map:null,normalMap:null}}},true);
+    const update=islandEffects(scene,make);
+    const room={start:0,players:[],tricks:[2,1,3,0],world:{sealReady:[0,31000,0,0]}};
+    const labels=[],draw=CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText=function(str,...rest){
+      labels.push(str);return draw.call(this,str,...rest);
+    };
+    update(room,1,1000,false,{x:0,z:0});
+    const gates=[];
+    scene.traverseVisible(node=>{
+      if(!node.isSprite||node.scale.x<2*vaultMap.bridge.width)return;
+      const {x,y,z}=node.getWorldPosition(new T.Vector3());
+      if(y>4&&Math.hypot(x,z)>vaultMap.bridge.start&&Math.hypot(x,z)<vaultMap.bridge.end)gates.push(node.id);
+    });
+    return {count:gates.length,labels};
+  });
+  expect(panels.count).toBe(4);
+  expect(panels.labels).toContain('ASTRAL   /   READY IN 30s');
+  expect(panels.labels).toContain('GLACIER   /   STAND 2s');
+});

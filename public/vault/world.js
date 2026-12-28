@@ -1,3 +1,4 @@
+import {islandEffects,showAura} from './island-fx.js';
 import {spearMotion,throwPose} from './spear-pose.js';
 import {netLauncher,netEffects} from './nets.js';
 import {explosions} from './explosion.js';
@@ -87,7 +88,7 @@ export function world(canvas,layer,read,feel){
   function mesh(g,m,x,y,z,w,h,d,parent=scene){
     const o=new T.Mesh(g,m);o.scale.set(w,h,d);o.position.set(x,y,z);parent.add(o);return o;
   }
-  const blasts=explosions(scene);
+  const blasts=explosions(scene),islandFX=islandEffects(scene,make);
   const halo=glow(ice),light=glow(0xffe596),magenta=glow(0xff5a3c);
   function band(x,y,z,r,c,w=.04,parent=scene){
     const m=mesh(new T.RingGeometry(r-w,r,48),c,x,y,z,1,1,1,parent);
@@ -336,6 +337,10 @@ export function world(canvas,layer,read,feel){
     }
     scene.remove(a.root,a.rope);
     a.ring.geometry.dispose();a.ring.material.dispose();
+    if(a.aura){
+      const [band,motes,mist]=a.aura.children;
+      band.material.dispose();motes.dispose();mist.geometry.dispose();mist.material.dispose();
+    }
     if(a.pull){scene.remove(a.pull);a.pull.geometry.dispose()}
     a.field?.removeFromParent();
     const corona=a.gear.userData.corona;
@@ -657,6 +662,7 @@ export function world(canvas,layer,read,feel){
       a.frameAt=run?Math.min(now,r.tick+stepMs):now;
       const ground=run?vaultSimulation.levelAt(p):0;
       root.position.y=ground+(run?Math.max(0,springLift(root.position)-p.y):0);
+      showAura(a,run&&!flat?p:null,t,now,view.gentle,r?.tricks);
       stride(a,p,p.y-ground,dt,now,run&&!flat,view.gentle);
       if(a.touchdown&&!view.gentle&&!reduceEffects){
         burst(root.position,t,halo,6,.55);
@@ -744,6 +750,18 @@ export function world(canvas,layer,read,feel){
         releasing?1-smooth(0,80,now-p.swing):0;
       const twist=p.weapon==='hammer'?sweep*1.05:p.weapon==='spear'?jab*.32:(p.hand===-1?-.28:.28)*jab;
       rig.rotation.set(.22*jab-.67*hit-.38*upper,a.face+twist,.38*hit+(p.wall?.42*p.wallSide:0),'YXZ');
+      if(p.returnTrip){
+        rig.rotation.set(.59,p.angle,0,'YXZ');
+        if(!view.gentle&&pulse(30))burst(q.set(x,p.y+.33,z),t,halo,3,.5);
+      }
+      if(p.returned&&a.landedGate!==p.returned&&now-p.returned<350){
+        a.landedGate=p.returned;impact(x,.12,z,t,2.4,ice,true);
+      }
+      if(p.goldRush&&a.goldRush!==p.goldRush&&now-p.goldRush<450){
+        a.goldRush=p.goldRush;
+        impact(x,p.y+.1,z,t,4,0xffbb32,true);
+        if(!view.gentle)burst(q.set(x,p.y+.55,z),t,light,24,1.6);
+      }
       if(surfing){rig.rotation.y=p.angle;rig.rotation.x=.19}
       const slip=run&&p.slip?Math.max(0,1-(now-p.slip)/780):0;
       if(slip)rig.rotation.x=-1.35*Math.sin(slip*Math.PI);
@@ -839,7 +857,8 @@ export function world(canvas,layer,read,feel){
       }
       if(run&&p.weapon==='hammer'&&p.heavy===p.swing&&p.swing&&now-p.swing>=80&&now-p.swing<330&&a.slamAt!==p.swing){
         a.slamAt=p.swing;
-        const mx=x+1.45*Math.sin(p.swingAngle),mz=z+1.45*Math.cos(p.swingAngle);
+        const slam=p.slam?.at===p.swing?p.slam:null;
+        const mx=slam?.x??x+1.45*Math.sin(p.swingAngle),mz=slam?.z??z+1.45*Math.cos(p.swingAngle);
         impact(mx,ground+.09,mz,t,r.world.expedition?4:2.3,0xffac32,true);
         if(r.world.expedition&&!view.gentle){
           impact(mx,ground+.16,mz,t,3.25,0xffed94,true);
@@ -1143,7 +1162,8 @@ export function world(canvas,layer,read,feel){
     const loot=run?r.loot:people.length===1?[
       {x:-1.45,z:1.3,value:21},{x:1.42,z:1.5,value:65},{x:-1.04,z:1.65,value:11},{x:1.17,z:.8,value:25}
     ]:[];
-    const active=run?jackpot(r.start,now):-1;
+    islandFX(run?r:null,t,now,view.gentle,focus);
+    const active=run&&r.world?.claimed==null?jackpot(r.start,now):-1;
     let hats=0;
     crown.visible=royal.visible=shaft.visible=false;for(const m of spare)m.visible=false;
     const prize=(x,y,z,big)=>{
@@ -1154,6 +1174,7 @@ export function world(canvas,layer,read,feel){
     };
     jewels.begin(t,view.gentle);
     for(const [i,g] of loot.entries()){
+      if(g.garden===active)continue;
       if(run&&(Math.abs(g.x-focus.x)>27||Math.abs(g.z-focus.z)>27))continue;
       if(run&&g.pullTo!=null){
         const owner=people.find(o=>o.id===g.pullTo);
@@ -1170,7 +1191,7 @@ export function world(canvas,layer,read,feel){
         }
       }
       if(g.wait){
-        const age=now-g.wait+(g.garden!==undefined?20000:g.slow||16000);
+        const age=g.claimAt?now-g.claimAt:now-g.wait+(g.garden!==undefined?20000:g.slow||16000);
         if(!g.magnetic&&age>=0&&age<480&&strong&&(!first||(g.x-eye.x)**2+(g.z-eye.z)**2>1))
           jewels.collect(g.x,.62+Math.max(0,floor(g)),g.z,g.value>=75?3:g.value>=50?2:g.value>=25?1:0,t*1.8+i,age);
         continue;
