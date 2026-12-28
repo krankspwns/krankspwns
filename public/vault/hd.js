@@ -3,32 +3,16 @@
 // day and lets moving players add their own shadows on top.
 import * as T from '/vendor/three-0.170.0.module.min.js';
 import {loaded} from './hd-choice.js';
+import {AREAS,CARDS,SKY as PANO,finished,lightsOf,pack as geometry,picture,small} from './hd-files.js';
 
-const AT='/models/vault/hd/',AREAS=['verdant','astral','glacier','inferno'],UNIT=1/512,V='?v=2'; // raise V whenever the files change: they are cached for good
-async function unpack(name){
-  const res=await fetch(AT+name+'.bin'+V);if(!res.ok)throw new Error(name+' '+res.status);
-  // Some hosts undo the gzip on the way.
-  let buf=await res.arrayBuffer();const b=new Uint8Array(buf);
-  if(b[0]===31&&b[1]===139)buf=await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
-  const size=new DataView(buf).getUint32(0,true),head=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,size))),data=new Uint8Array(buf,4+size);
-  function column(from,n,parts,Type,stride=parts){
-    const out=new Type(n*stride),w=Type.BYTES_PER_ELEMENT,all=n*parts;
-    for(let c=0;c<parts;c++){
-      let v=0;
-      for(let i=0;i<n;i++){const j=from+c*n+i;let d=data[j];for(let k=1;k<w;k++)d|=data[j+all*k]<<(8*k);v=v+d|0;out[i*stride+c]=v}
-    }
-    return out;
-  }
-  return {head,column};
-}
+const UNIT=1/512;
 const smooth=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
 
-export function hdWorld({world,groups,uniforms,sunDir,limited,phone,sky,reflect}){
-  const small=limited||phone,images=new T.TextureLoader();
+export function hdWorld({scene,world,groups,renderer,uniforms,sunDir,limited,phone,sky,reflect}){
   const map=async(name,{color=false,tile=true,flip=false,aniso=1}={})=>{
-    const t=await images.loadAsync(AT+name+'.webp'+V);
+    const t=new T.Texture(await picture(name));
     if(color)t.colorSpace=T.SRGBColorSpace;if(tile)t.wrapS=t.wrapT=T.RepeatWrapping;
-    t.flipY=flip;t.anisotropy=aniso;return t;
+    t.flipY=flip;t.anisotropy=aniso;t.needsUpdate=true;return t;
   };
   const shared={uTime:uniforms.time,uSun:{value:sunDir},uSunColor:{value:new T.Color()},uUp:{value:new T.Color()},uDown:{value:new T.Color()},uAir:{value:new T.Color()},uTone:{value:new T.Color(1,1,1)},
     uSky:{value:null},moss:{value:null},uEye:uniforms.eye,uSight:uniforms.sight,uPush:{value:Array.from({length:4},()=>new T.Vector3(0,-9,0))}};
@@ -211,7 +195,7 @@ export function hdWorld({world,groups,uniforms,sunDir,limited,phone,sky,reflect}
   const ROOTS={astral:{grass:[0x9a9a4c,0x86a04a,0xb49a62]},glacier:{grass:[0xc9e3ee,0xa9cbdc,0xe6f4fa],fern:[0xbfe0e6,0xe2f3f5],petal:[0xffffff]},inferno:{grass:[0xc07a30,0xa85a28,0xd89a40],fern:[0xd89a50,0xb86a38],flower:[0xff7a3c,0xffc04a],petal:[0xd8481c,0xf0742c]},verdant:{petal:[0xbfd86a,0x9fc050]},court:{}};
   const PICK=[0,1,2,3].map(i=>new T.Vector4(+(i===0),+(i===1),+(i===2),+(i===3)));
   function field(kind,area,pack,cards,parent,pick){
-    const spec=KIND[kind],[all,q0,b0]=pack.head.plants[kind],q=pack.column(q0,all,6,Int16Array),b=pack.column(b0,all,8,Uint8Array),share=small?({grass:.62,leaf:.7,blossom:.7,maple:.7,petal:.5,flower:.8}[kind]||1):1,n=Math.floor(all*share),source=geometries[spec.g],g=new T.InstancedBufferGeometry();
+    const spec=KIND[kind],{n:all,q,b}=pack.plants[kind],share=small?({grass:.62,leaf:.7,blossom:.7,maple:.7,petal:.5,flower:.8}[kind]||1):1,n=Math.floor(all*share),source=geometries[spec.g],g=new T.InstancedBufferGeometry();
     g.index=source.index;for(const k in source.attributes)g.setAttribute(k,source.attributes[k]);
     // A thinned crown needs slightly larger leaves.
     const at=new Float32Array(n*4),nose=new Float32Array(n*4),hue=new Uint8Array(n*4),light=new Uint8Array(n*4),color=new T.Color(),tints=(ROOTS[area]?.[kind]||spec.tint),grow=spec.g==='cup'?share**-.4:1,middle=new T.Vector3(),low=new T.Vector3(1e3,1e3,1e3),high=low.clone().negate();
@@ -257,37 +241,50 @@ export function hdWorld({world,groups,uniforms,sunDir,limited,phone,sky,reflect}
     const mesh=new T.Mesh(g,m);mesh.renderOrder=2;parent.add(mesh);
   }
 
-  let done=false,ready,grainMap=null;const parts=[],picks=AREAS.map(()=>({value:PICK[0]}));
+  // Nearest first across all materials: what is hidden never gets shaded. The picture is the same.
+  renderer.setOpaqueSort((a,b)=>a.groupOrder-b.groupOrder||a.renderOrder-b.renderOrder||a.z-b.z||a.id-b.id);
+  let ready;const picks=AREAS.map(()=>({value:PICK[0]}));
+  const grain={value:new T.DataTexture(new Uint8Array([170,165,155,255]),1,1)};grain.value.colorSpace=T.SRGBColorSpace;grain.value.needsUpdate=true;
+  const lens=new T.PerspectiveCamera(),turn=()=>new Promise(r=>setTimeout(r));
+  // Hand pictures to the graphics chip in small bites, so the game keeps moving.
+  // On a slow phone a pause costs a whole slow frame, so work at least as long as the last pause took.
+  let since=performance.now(),pause=30;const rest=async()=>{const from=performance.now();if(from-since<pause)return;await turn();since=performance.now();pause=Math.max(30,since-from)};
+  const upload=async t=>{if(!t)return;await rest();renderer.initTexture(t)};
   async function install(){
-    const light=name=>map(name+(small?'-s':''),{tile:false,flip:true,aniso:2});
-    const [packs,lights,pano,...tex]=await Promise.all([Promise.all(['court',...AREAS].map(unpack)),Promise.all(['court-a',...AREAS.flatMap(k=>[k+'-a',k+'-b'])].map(light)),map(small?'sky-s':'sky',{color:true,flip:true}),
-      map('stone',{color:true,aniso:small?2:4}),map('stone-n'),map('moss',{color:true,aniso:2}),map('moss-n'),map('bark',{color:true}),map('bark-n'),...['leaf','blossom','maple','ivy','fern'].map(n=>map(n,{color:true,tile:false,flip:true}))]);
-    const [stone,stoneN,moss,mossN,bark,barkN]=tex,cards=Object.fromEntries(['leaf','blossom','maple','ivy','fern'].map((n,i)=>[n,tex[6+i]]));
-    pano.wrapT=T.ClampToEdgeWrapping;shared.uSky.value=pano;shared.moss.value=moss;grainMap=stone;
-    for(const [i,pack] of packs.entries()){
-      const area=i?AREAS[i-1]:'court',parent=i?groups[i-1]:world,pick=i?picks[i-1]:{value:PICK[0]},a=lights[i?i*2-1:0],b=i?lights[i*2]:null,look={a,b,pick,ice:area==='glacier',ash:area==='inferno'};
-      const made={stone:surface('stone',{...look,map:stone,bumpMap:stoneN}),turf:surface('turf',{...look,map:moss,bumpMap:mossN,bump:1.2,cut:false}),bark:surface('bark',{...look,map:bark,bumpMap:barkN,bump:1.2}),gold:surface('gold',look),crystal,cliff:surface('stone',{...look,a:null,b:null,map:stone,bumpMap:stoneN,bump:1.6,cut:false,cliff:true})};
-      for(const [name,n,m,wide,narrow,index] of pack.head.meshes){
-        const g=new T.BufferGeometry(),w=pack.column(wide,n,7,Int16Array,8),s=pack.column(narrow,n,6,Uint8Array,8),near=new T.InterleavedBuffer(w,8);
-        // Each piece sits at its own middle, so the nearest is drawn first and hides the rest.
-        const mid=[0,1,2].map(c=>{let a=1e6,b=-1e6;for(let k=c;k<w.length;k+=8){if(w[k]<a)a=w[k];if(w[k]>b)b=w[k]}return Math.round((a+b)/2)});for(let k=0;k<w.length;k+=8)for(let c=0;c<3;c++)w[k+c]-=mid[c];
-        // Normals travel as unsigned bytes so every column can use the same coder.
-        const turned=new Int8Array(n*4),tint=new Uint8Array(n*4);for(let k=0;k<n;k++){for(let c=0;c<3;c++){turned[k*4+c]=s[k*8+c]-128;tint[k*4+c]=s[k*8+3+c]}tint[k*4+3]=255}
-        g.setAttribute('position',new T.InterleavedBufferAttribute(near,3,0));g.setAttribute('uv',new T.InterleavedBufferAttribute(near,2,3,true));g.setAttribute('uv1',new T.InterleavedBufferAttribute(near,2,5,true));g.setAttribute('normal',new T.BufferAttribute(turned,4,true));g.setAttribute('color',new T.BufferAttribute(tint,4,true));
-        const ids=pack.column(index,m,1,Uint32Array);g.setIndex(new T.BufferAttribute(n<65536?new Uint16Array(ids):ids,1));
-        const mesh=new T.Mesh(g,made[name]||made.stone);mesh.scale.setScalar(UNIT);mesh.position.set(...mid).multiplyScalar(UNIT);mesh.receiveShadow=name!=='crystal';mesh.name='hd-'+area+'-'+name;parent.add(mesh);parts.push(mesh);
+    const bumps=name=>limited?null:map(name); // lean shading does not use them
+    const light=name=>map(name,{tile:false,flip:true,aniso:2});
+    const tiles=Promise.all([map('stone',{color:true,aniso:small?2:4}),bumps('stone-n'),map('moss',{color:true,aniso:2}),bumps('moss-n'),map('bark',{color:true}),bumps('bark-n')]),leaves=Promise.all(CARDS.map(n=>map(n,{color:true,tile:false,flip:true}))),sky2=map(PANO,{color:true,flip:true});
+    for(const p of [tiles,leaves,sky2])p.catch(()=>{});
+    const [stone,stoneN,moss,mossN,bark,barkN]=await tiles,cards=Object.fromEntries(CARDS.map((n,i)=>[n,null])),drawn=await leaves;CARDS.forEach((n,i)=>cards[n]=drawn[i]);
+    const pano=await sky2;pano.wrapT=T.ClampToEdgeWrapping;shared.uSky.value=pano;shared.moss.value=moss;
+    for(const t of [stone,stoneN,moss,mossN,bark,barkN,pano,...drawn])await upload(t);
+    grain.value=stone;
+    // Each area appears as soon as it is complete, the court first.
+    async function area(name,i){
+      const [pack,a,b=null]=await Promise.all([geometry(name),...lightsOf(name).map(light)]),parent=i<0?world:groups[i],pick=i<0?{value:PICK[0]}:picks[i],look={a,b,pick,ice:name==='glacier',ash:name==='inferno'},made=new T.Group();
+      await upload(a);if(b)await upload(b);
+      const finish={stone:()=>surface('stone',{...look,map:stone,bumpMap:stoneN}),turf:()=>surface('turf',{...look,map:moss,bumpMap:mossN,bump:1.2,cut:false}),bark:()=>surface('bark',{...look,map:bark,bumpMap:barkN,bump:1.2}),gold:()=>surface('gold',look),crystal:()=>crystal,cliff:()=>surface('stone',{...look,a:null,b:null,map:stone,bumpMap:stoneN,bump:1.6,cut:false,cliff:true})},used={};
+      for(const {name:kind,mid,wide,turned,tint,ids} of pack.meshes){
+        const g=new T.BufferGeometry(),near=new T.InterleavedBuffer(wide,8);
+        g.setAttribute('position',new T.InterleavedBufferAttribute(near,3,0));g.setAttribute('uv',new T.InterleavedBufferAttribute(near,2,3,true));g.setAttribute('uv1',new T.InterleavedBufferAttribute(near,2,5,true));g.setAttribute('normal',new T.BufferAttribute(turned,4,true));g.setAttribute('color',new T.BufferAttribute(tint,4,true));g.setIndex(new T.BufferAttribute(ids,1));
+        const mesh=new T.Mesh(g,used[kind]||=(finish[kind]||finish.stone)());mesh.scale.setScalar(UNIT);mesh.position.set(...mid).multiplyScalar(UNIT);mesh.receiveShadow=kind!=='crystal';mesh.name='hd-'+name+'-'+kind;made.add(mesh);
       }
-      for(const kind of Object.keys(pack.head.plants))field(kind,area,pack,cards,parent,pick);
-      await new Promise(r=>setTimeout(r));
+      for(const kind of Object.keys(pack.plants))field(kind,name,pack,cards,made,pick);
+      // Shaders are built in the background where the browser can; otherwise this is as quick as before.
+      await renderer.compileAsync(made,lens,scene);
+      for(const child of [...made.children])parent.add(child);
+      await rest();
     }
+    await area('court',-1);
+    await Promise.all(AREAS.map(area));
     // The painted horizon, warmed by the hour.
     sky.material=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,fog:false,uniforms:shared,vertexShader:'varying vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=p.xyww;}',
       fragmentShader:`varying vec3 vD;uniform sampler2D uSky;uniform vec3 uTone,uSun,uSunColor;void main(){vec3 d=normalize(vD);float s=max(dot(d,uSun),0.);vec3 c=textureLod(uSky,vec2(atan(d.x,-d.z)*.1591549+.5,asin(d.y)*.3183099+.5),0.).rgb;c=max(vec3(0.),mix(vec3(dot(c,vec3(.3,.6,.1))),c,1.4))*vec3(.98,1.08,1.16);gl_FragColor=vec4(c*uTone+uSunColor*(.05*pow(s,24.)+.10*pow(s,220.)),1.);
         #include <colorspace_fragment>
       }`});
-    done=true;reflect();loaded(true);return true;
+    finished();reflect();loaded(true);return true;
   }
-  ready=install().catch(error=>{console.warn('HD map unavailable',error);loaded(false,error);return false});
+  ready=install().catch(error=>{console.warn('HD map unavailable',error);finished();loaded(false,error);return false});
   // Give the big vault and the four landmarks the same worn stone as the ground around them.
   function finish(scene){
     const seen=new Set();
@@ -295,7 +292,7 @@ export function hdWorld({world,groups,uniforms,sunDir,limited,phone,sky,reflect}
       const material=m.isMesh&&m.material;if(!material?.isMeshStandardMaterial||!material.vertexColors||seen.has(material))return;
       seen.add(material);const before=material.onBeforeCompile,key=material.customProgramCacheKey();
       material.onBeforeCompile=(s,r)=>{
-        before?.call(material,s,r);s.uniforms.uGrain={value:grainMap};
+        before?.call(material,s,r);s.uniforms.uGrain=grain;
         s.vertexShader='varying vec3 vSpot,vFace;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n vSpot=(modelMatrix*vec4(transformed,1.)).xyz;vFace=mat3(modelMatrix)*objectNormal;');
         s.fragmentShader='varying vec3 vSpot,vFace;uniform sampler2D uGrain;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
           {vec3 w=pow(abs(normalize(vFace)),vec3(4.));w/=w.x+w.y+w.z;vec3 grain=texture2D(uGrain,vSpot.zy*.42).rgb*w.x+texture2D(uGrain,vSpot.xz*.42).rgb*w.y+texture2D(uGrain,vSpot.xy*.42).rgb*w.z;

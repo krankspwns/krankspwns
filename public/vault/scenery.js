@@ -27,10 +27,12 @@ function random(seed){return ()=>{seed=seed*16807%2147483647;return seed/2147483
 export function scenery(scene,renderer,limited,phone,compare=false,benchmark=false,hd=false){
   const uniforms={eye:{value:V(0,0,0)},sight:{value:V(0,0,0)},time:{value:0},mood:{value:0}};
   const images=new T.TextureLoader(),aniso=Math.min(limited?2:8,renderer.capabilities.getMaxAnisotropy());
-  const maps=surfaceMaps(renderer,aniso,benchmark),cache=new Map();
+  const waits=name=>hd&&name!=='panel',maps=surfaceMaps(renderer,aniso,benchmark,waits),cache=new Map();
   function texture(name,color=true){
     if(cache.has(name))return cache.get(name);
-    const t=images.load('/vault/tex/'+name+'.webp');
+    const url='/vault/tex/'+name+'.webp',lazy=!color&&waits(name.replace('-n','')),t=lazy?new T.Texture():images.load(url);
+    // HD replaces most Classic ground, so only fetch what a visible piece asks for. Props share the panel.
+    if(lazy)t.userData.fetch=()=>{t.userData.fetch=null;images.load(url,({image})=>{t.image=image;t.needsUpdate=true})};
     t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=aniso;
     if(color)t.colorSpace=T.SRGBColorSpace;
     cache.set(name,t);return t;
@@ -645,7 +647,7 @@ export function scenery(scene,renderer,limited,phone,compare=false,benchmark=fal
   const blend=(target,key,f)=>{const i=Math.min(1,Math.floor(f));target.copy(moods[i][key]).lerp(moods[i+1][key],f-i);return target};
   let mood=0,shown=-1;
   const tone=new T.Color();
-  const fine=hd?hdWorld({world,groups,renderer,uniforms,sunDir,limited,phone,sky,reflect:()=>reflect()}):null;
+  const fine=hd?hdWorld({scene,world,groups,renderer,uniforms,sunDir,limited,phone,sky,reflect:()=>reflect()}):null;
   function light(f){
     const u=skyMat.uniforms;
     blend(u.uTop.value,'top',f);blend(u.uMid.value,'mid',f);blend(u.uLow.value,'low',f);blend(u.uGlow.value,'glow',f);
@@ -712,7 +714,8 @@ export function scenery(scene,renderer,limited,phone,compare=false,benchmark=fal
   }
   let hasVault=false;
   landmarks.ready.then(ok=>hasVault=ok);
-  if(fine)ready.then(()=>fine.finish(world));
+  // Before the landmarks are first drawn, so their shaders are only built once.
+  if(fine)landmarks.ready.then(()=>fine.finish(world));
   function optimize(camera,frustum){
     const enabled=!!frustum;
     combineShrines(enabled);

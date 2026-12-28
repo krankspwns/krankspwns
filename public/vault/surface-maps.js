@@ -18,7 +18,8 @@ export function unpack(data,format){
   return map;
 }
 
-export function surfaceMaps(renderer,aniso,benchmark){
+// waits(name): fetch this surface only once a piece using it comes into view.
+export function surfaceMaps(renderer,aniso,benchmark,waits=()=>false){
   const connection=navigator.connection;
   const saved=connection?.saveData||['slow-2g','2g','3g'].includes(connection?.effectiveType);
   const astc=!saved&&renderer.extensions.has('WEBGL_compressed_texture_astc');
@@ -34,7 +35,7 @@ export function surfaceMaps(renderer,aniso,benchmark){
     for(const m of slot.users)m.map=map;
   }
   function surface(name,material){
-    let slot=maps.get(name);
+    let slot=maps.get(name);const lazy=waits(name);
     if(!slot){
       slot={users:[],original:null,packed:null};
       maps.set(name,slot);
@@ -47,6 +48,8 @@ export function surfaceMaps(renderer,aniso,benchmark){
         bind(slot);
         return loaded;
       }
+      const start=()=>{
+      slot.start=null;
       if(!codec||benchmark)tasks.push(fallback());
       if(codec){
         // Keep the material's map define stable during async loading.
@@ -61,8 +64,12 @@ export function surfaceMaps(renderer,aniso,benchmark){
           if(!benchmark)slot.original.dispose();
         }).catch(()=>{if(!benchmark){slot.original.dispose();return fallback()}}));
       }
+      };
+      if(lazy){slot.original=new T.DataTexture(new Uint8Array([236,236,236,255]),1,1);slot.original.needsUpdate=true;slot.start=start}
+      else start();
     }
     slot.users.push(material);bind(slot);
+    if(lazy)material.onBeforeRender=()=>{slot.start?.();material.normalMap?.userData.fetch?.()};
     return material;
   }
   return {surface,ready:()=>Promise.all(tasks),set(on){
