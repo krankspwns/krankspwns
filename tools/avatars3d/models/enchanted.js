@@ -770,16 +770,27 @@ const cap = group(a, .335, .945, 0); cap.rotation.z = .34;
   }
   const mixHex = (a, b, t) => mix(a, b, t).getHex();
   // Head surface, nose and a soft two-tone mouth.
-  function visage(head, { fair, blush, lips, shape }) {
+  function visage(head, { fair, blush, lips, shape, nose = {} }) {
     F = shape;
-    const geo = new T.SphereGeometry(1, 48, 32), P = geo.attributes.position, w = 49;
-    const nose = (x, y) => .030 * Math.exp(-((x / .030) ** 2 + ((y - 1.445) / .026) ** 2)) + .010 * Math.exp(-((x / .034) ** 2 + ((y - 1.50) / .055) ** 2));
+    // Grid lines gather round the nose, so its small curves stay smooth without a denser head.
+    const nu = 64, nv = 44, geo = new T.SphereGeometry(1, nu, nv), P = geo.attributes.position, w = nu + 1, v0 = .605;
+    const N = { tip: .036, w: .025, up: .030, down: .019, bridge: .007, wing: .005, pink: .30, under: .30, shine: .55, y: 1.448, ...nose };
+    const bell = (d, r) => Math.exp(-((d / r) ** 2));
+    const rise = (x, y) => { const d = y - N.y; return N.tip * bell(x, N.w) * bell(d, d > 0 ? N.up : N.down) + N.bridge * bell(x, .024) * ease(-.01, .03, d) * ease(.14, .02, d) + N.wing * bell(Math.abs(x) - N.w * 1.1, .015) * bell(d + .010, .016); };
     const lip = (x, y) => .009 * Math.exp(-((x / .060) ** 2 + ((y - 1.325) / .020) ** 2)) - .010 * Math.exp(-((x / .055) ** 2 + ((y - 1.290) / .016) ** 2));
-    for (let k = 0; k < P.count; k++) { const x = P.getX(k), y = P.getY(k), z = P.getZ(k), X = x * jawWidth(y), Y = FY + y * F.h; P.setXYZ(k, X, Y, z > 0 ? faceDepth(x, y, z) + ease(.2, .5, z) * (nose(X, Y) + lip(X, Y)) : FZ + z * FD); }
+    for (let i = 0; i <= nv; i++) for (let j = 0; j <= nu; j++) {
+      let a = j / nu - .25; if (a > .5) a -= 1; const phi = tau * (.25 + a * .28 + .72 * 4 * a ** 3), d = i / nv - v0, side = d < 0 ? v0 : 1 - v0, th = pi * (v0 + d * .36 + .64 * d ** 3 / side ** 2);
+      const x = -Math.cos(phi) * Math.sin(th), y = Math.cos(th), z = Math.sin(phi) * Math.sin(th), X = x * jawWidth(y), Y = FY + y * F.h;
+      P.setXYZ(i * w + j, X, Y, z > 0 ? faceDepth(x, y, z) + ease(.2, .5, z) * (rise(X, Y) + lip(X, Y)) : FZ + z * FD);
+    }
     geo.computeVertexNormals();
-    const G = geo.attributes.normal; for (let v = 0; v <= 32; v++) { const a = v * w, b = a + 48, m = new V(G.getX(a) + G.getX(b), G.getY(a) + G.getY(b), G.getZ(a) + G.getZ(b)).normalize(); G.setXYZ(a, m.x, m.y, m.z); G.setXYZ(b, m.x, m.y, m.z); }
+    const G = geo.attributes.normal; for (let v = 0; v <= nv; v++) { const a = v * w, b = a + nu, m = new V(G.getX(a) + G.getX(b), G.getY(a) + G.getY(b), G.getZ(a) + G.getZ(b)).normalize(); G.setXYZ(a, m.x, m.y, m.z); G.setXYZ(b, m.x, m.y, m.z); }
     const spot = (v, x, y, a, b) => Math.exp(-(((Math.abs(v.x) - x) / a) ** 2 + ((v.y - y) / b) ** 2)) * ease(.2, .45, v.z);
-    tint(mesh(head, geo, skin), (v) => mix(fair, blush, .74 * spot(v, .315, 1.385, .105, .062) + .34 * spot(v, 0, 1.447, .035, .022) + .16 * spot(v, 0, 1.10, .12, .05)));
+    tint(mesh(head, geo, skin), (v) => {
+      const c = mix(fair, blush, .74 * spot(v, .315, 1.385, .105, .062) + .16 * spot(v, 0, 1.10, .12, .05)), d = v.y - N.y;
+      if (v.z < .3) return c;
+      c.lerp(hex(blush), N.pink * bell(v.x, N.w * 1.4) * bell(d, .030)); c.lerp(hex(0xc4606a), N.under * bell(v.x, N.w) * bell(d + N.down * 1.15, .013)); return c.lerp(hex(0xffffff), N.shine * bell(v.x, .012) * bell(d - .012, .013));
+    });
     const at = (x, y, d) => [x, y, cheekZ(x, y) + d];
     const smile = [-1, -.72, -.36, 0, .36, .72, 1].map((t) => { const y = 1.322 + .026 * t * t; return [...at(t * .064, y, .006),   .0016 + .0060 * (1 - t * t) ** .7, .004]; });
     sweep(head, lips, smile, 26, 8);
