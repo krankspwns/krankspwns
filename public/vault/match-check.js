@@ -11,6 +11,15 @@ const guards=['golden','obsidian'].map((kind,i)=>({
   kind,x:i?6:-6,z:-9,angle:0,lives:3,hp:150,steps:0,target:String(i+2),
   skill:i?'beam':'judgment',zones:[{x:i?4:-4,z:1,r:i?1.45:3.8}]
 }));
+// Match the server's six impact samples along the Guardian's aim.
+for(const g of guards){
+  const target=g.zones[0];
+  g.angle=Math.atan2(target.x-g.x,target.z-g.z);
+  const cast=vaultSimulation.casts[g.skill];
+  if(cast.line)g.zones=Array.from({length:6},(_,i)=>({
+    x:g.x+2*(i+1)*Math.sin(g.angle),z:g.z+2*(i+1)*Math.cos(g.angle),r:cast.r
+  }));
+}
 const room={phase:'run',players,meId:'0',tricks:[0,1,2,3],flare:[],
   world:{hz:60,solidGear:true,chargedGear:true,expedition:true,islandRush:true,guards,
     springs:vaultMap.springs.map(()=>({owner:null,until:0})),pads:[],crates:vaultMap.crates.map((_,i)=>({i})),blasts:[]},
@@ -33,12 +42,18 @@ function draw(on,elapsed,clock,warm=false){
     p.x=i?((i-1)%4-1.5)*4.6+Math.sin(a)*1.5:Math.sin(t*1.57);
     p.z=i?9-6.5*Math.floor((i-1)/4)+Math.cos(a):14;
     p.dx=3*Math.cos(a);p.dz=-2*Math.sin(a);
-    p.swing=now-(elapsed+i*181)%1100;p.weapon=p.item;p.swingAngle=0;
+    p.swing=Math.round(now-(elapsed+i*181)%1100);
+    p.weapon=vaultSimulation.WEAPONS[p.item]?p.item:'';
+    p.hand=p.weapon?1:-1;
+    p.swingAngle=p.angle=i?Math.atan2(-p.x,-9-p.z):Math.PI;
   }
   for(const [i,g] of guards.entries()){
-    const age=(elapsed+900+i*360)%2000;
-    g.mode=age<1500?'wind':'rest';
-    g.at=now-age+(age<1500?0:1500);g.until=g.at+(age<1500?1500:500);
+    const {wind}=vaultSimulation.casts[g.skill];
+    const age=(elapsed+900+i*360)%(wind+1350);
+    g.mode=age<wind?'wind':'rest';
+    g.at=Math.round(now-age+(age<wind?0:wind));
+    g.until=g.at+(age<wind?wind:1350);
+    g.slam=age<wind?0:g.at;
   }
   const age=elapsed%800;
   room.world.blasts=!warm&&age<500?[{x:Math.floor(elapsed/800)%2?4:-4,z:6,r:2.6,kind:'bomb',at:Math.round(now-age)}]:[];
@@ -62,7 +77,28 @@ function metrics(frames){
     (frames[0].surfaceBytes/1048576).toFixed(2)+' MiB'
   ];
 }
+const replay=document.querySelector('#replay'),variant=document.querySelector('#variant');
+let frame=0;
+function stop(){
+  cancelAnimationFrame(frame);frame=0;
+  replay.textContent='Watch at ½ speed';
+  variant.hidden=true;
+}
+function watch(){
+  if(frame){stop();return}
+  replay.textContent='Stop replay';
+  variant.hidden=false;
+  view.width=+size.value;
+  const start=performance.now();
+  function play(time){
+    const elapsed=Math.max(0,time-start)/2;
+    draw(variant.value==='after',elapsed,start+elapsed);
+    frame=requestAnimationFrame(play);
+  }
+  frame=requestAnimationFrame(play);
+}
 async function run(){
+  stop();replay.disabled=true;
   size.disabled=button.disabled=true;interrupted=false;
   view.width=Number(size.value);
   const gl=canvas.getContext('webgl2');
@@ -85,7 +121,7 @@ async function run(){
         };
         const stats=timer?timer.measure(sample,render):render();
         const next=await tick();
-        if(interrupted||gl.isContextLost()||!stats?.simplified)throw Error('Interrupted');
+        if(interrupted||gl.isContextLost()||!stats)throw Error('Interrupted');
         if(gl.drawingBufferWidth!==view.width||gl.drawingBufferHeight!==view.width/2)
           throw Error('Size unavailable');
         if(next>time)samples[+on].push(Object.assign(sample,stats,{ms:next-time}));
@@ -101,7 +137,7 @@ async function run(){
   }catch(error){
     status.textContent=error.message==='Size unavailable'?'This render size is unavailable. Choose a smaller size.':
       'Test interrupted. Keep this tab visible and retry.';
-  }finally{timer?.dispose();size.disabled=button.disabled=false}
+  }finally{timer?.dispose();replay.disabled=size.disabled=button.disabled=false}
 }
 async function setup(){
   game=world(canvas,document.createElement('div'),()=>({room,view,now}),null,true);
@@ -110,11 +146,14 @@ async function setup(){
   draw(true,950,performance.now());
   document.querySelector('#format').textContent=game.format();
   size.disabled=button.disabled=false;button.onclick=run;
+  replay.disabled=false;replay.onclick=watch;
   size.onchange=()=>{
+    stop();
     for(const cell of document.querySelectorAll('td'))cell.textContent='—';
     status.textContent='New size selected · Run the test again';
   };
   document.addEventListener('visibilitychange',()=>{if(document.hidden)interrupted=true});
   status.textContent='Four 4-second passes · Keep this tab visible';
+  if(new URLSearchParams(location.search).has('replay'))watch();
 }
 setup().catch(error=>{console.error(error);status.textContent='Could not load the match. Reload to retry.'});

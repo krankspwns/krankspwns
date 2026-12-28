@@ -25,7 +25,10 @@ export function arenaCasts(scene,make,dark,limited){
     for(let v=0;v<3;v++)tones.push(shade,shade,shade);
   }
   cut.setAttribute('color',new T.Float32BufferAttribute(tones,3));
-  const bits=new T.InstancedMesh(cut,lit(0xffffff,{vertexColors:true}),limited?24:48);
+  // Reserve the last facets for the rotating sun seal and the iris discharge.
+  // They share the existing shard draw and never replace the ground sparks.
+  const shards=limited?24:48,rays=24;
+  const bits=new T.InstancedMesh(cut,lit(0xffffff,{vertexColors:true}),shards+rays);
   bits.frustumCulled=false;group.add(bits);
   const color=new T.Color();
   for(let i=0;i<bits.count;i++)bits.setColorAt(i,color.setHex(i%3?tint:hot));
@@ -82,22 +85,51 @@ export function arenaCasts(scene,make,dark,limited){
       end.set(x,y+12*(1-travel),z);
       ring.position.y=y+6;ring.scale.setScalar(3.4*power);
     }
-    if(beam)end.lerpVectors(start,end,travel);
+    if(beam){
+      // Aim the charging rings before the beam has any length.
+      delta.subVectors(end,start);
+      if(delta.lengthSq()>.000001)core.quaternion.setFromUnitVectors(axis,delta.normalize());
+      end.lerpVectors(start,end,travel);
+    }
     if(name==='titan'||rush){
       // A ring of short radial sparks at the leading edge of the shockwave.
       ring.scale.setScalar((.32+travel*r+Math.max(0,t)*3)*power);
     }
     core.visible=shell.visible=beam||name==='judgment'||name==='rocket';
+    const length=delta.subVectors(end,start).length();
     if(core.visible){
-      delta.subVectors(end,start);
-      const length=delta.length(),width=(beam?.23:sky?.84:.11)*power;
+      const width=(beam?.23:sky?.84:.11)*power;
       core.position.lerpVectors(start,end,.5);
-      if(length>.001)core.quaternion.setFromUnitVectors(axis,delta.normalize());
+      if(!beam&&length>.001)core.quaternion.setFromUnitVectors(axis,delta.normalize());
       core.scale.set(width,length,width);
       shell.position.copy(core.position);shell.quaternion.copy(core.quaternion);
       shell.scale.set(width*2.1,length,width*2.1);
     }
-    for(let i=0;i<bits.count;i++){
+    bits.count=shards;
+    if(!gentle&&(beam||name==='judgment')){
+      bits.count+=rays;
+      for(let i=0;i<rays;i++){
+        if(beam){
+          // Two staggered spirals gather at the eye, then run down the beam.
+          const along=((i%12)/12+clock*1.65+4)%1;
+          const angle=along*pi*2+clock*5+(i<12?0:pi);
+          const radius=power*(.64+.28*(1-travel));
+          tmp.position.set(Math.cos(angle)*radius,(along-.5)*length,Math.sin(angle)*radius);
+          tmp.position.applyQuaternion(core.quaternion).add(core.position);
+          tmp.quaternion.copy(core.quaternion);
+          tmp.scale.set(.075,.12+length*.055,.075).multiplyScalar(power*Math.sin(pi*along));
+        }else{
+          // Rays fold into the falling column, then bloom along its impact rim.
+          const a=i/rays*pi*2+clock*1.3;
+          const spread=smooth(t,-.02,.32),radius=(3.38-2.2*travel+r*spread*.68)*power;
+          tmp.position.set(x+Math.cos(a)*radius,y+6-5.76*travel,z+Math.sin(a)*radius);
+          tmp.rotation.set(0,-a,0);
+          tmp.scale.set(i%3?.34:.86,.09,.15).multiplyScalar(power);
+        }
+        tmp.updateMatrix();bits.setMatrixAt(shards+i,tmp.matrix);
+      }
+    }
+    for(let i=0;i<shards;i++){
       const a=i*2.4,cs=Math.cos(a),sn=Math.sin(a);
       const u=(i*.618+clock*1.25+10)%1;
       const size=.12*power*Math.sin(pi*u);

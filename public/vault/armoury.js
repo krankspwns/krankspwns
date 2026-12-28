@@ -66,23 +66,46 @@ export function swingTrail(parent){
     depthWrite:false,blending:T.AdditiveBlending,toneMapped:false}));
   parent.add(m);m.visible=false;m.frustumCulled=false;
   const tip=new T.Vector3(),matrix=new T.Matrix4();
-  let count=0,last=0;
-  return (hand,kind,swing,age,strong)=>{
+  // Resample the swept edge in time. Eight render frames only span 29 ms
+  // at 240 Hz, while the intended ribbon spans seven 60 Hz intervals.
+  const times=new Float64Array(128),edges=new Float32Array(times.length*6);
+  let n=0,last=0,previous='';
+  function trace(hand,kind,swing,age,strong){
     const weapon=hand.userData.gear;
-    if(!strong||!weapon||!swing||age<0||age>230||!['hammer','spear'].includes(kind)){
-      count=0;m.visible=false;return;
+    if(!strong||!weapon||!swing||age<0||age>230||(kind!=='hammer'&&kind!=='spear')){
+      n=0;m.visible=false;return;
     }
-    if(swing!==last){count=0;last=swing}
+    if(swing!==last||previous!==kind||(n&&age-times[n-1]>120))n=0;
+    last=swing;previous=kind;
+    while(n&&times[n-1]>=age)n--;
+    if(n===times.length){times.copyWithin(0,1);edges.copyWithin(0,6);n--}
     hand.updateMatrix();weapon.updateMatrix();matrix.multiplyMatrices(hand.matrix,weapon.matrix);
-    points.array.copyWithin(6,0,(width-1)*6);
+    // Third-person grips also inherit the animated torso transform.
+    for(let node=hand.parent;node&&node!==parent;node=node.parent){
+      node.updateMatrix();matrix.premultiply(node.matrix);
+    }
     const hammer=kind==='hammer';
+    times[n]=age;
     for(let i=0;i<2;i++){
       tip.set(hammer?0:i?.065:-.065,0,hammer?(i?-.48:-.87):(i?-1.13:-1.59)).applyMatrix4(matrix);
-      points.setXYZ(i,tip.x,tip.y,tip.z);
+      tip.toArray(edges,n*6+i*3);
     }
-    count=Math.min(count+1,width);
+    n++;
+    const count=Math.min(n,width);
+    let j=n-1;
+    for(let i=0;i<count;i++){
+      const at=Math.max(times[0],age-i*1000/60);
+      while(j>0&&times[j-1]>=at)j--;
+      const f=j?(times[j]-at)/(times[j]-times[j-1]):0;
+      for(let k=0;k<6;k++){
+        const b=j*6+k;
+        points.array[i*6+k]=j?edges[b]+(edges[b-6]-edges[b])*f:edges[b];
+      }
+    }
     geo.setDrawRange(0,(count-1)*6);points.needsUpdate=true;
     m.material.color.setHex(hammer?0xffa331:0x4deaff);
     m.material.opacity=.74*(1-T.MathUtils.smoothstep(age,80,230));m.visible=count>=2;
-  };
+  }
+  trace.dispose=()=>{m.removeFromParent();geo.dispose();m.material.dispose()};
+  return trace;
 }

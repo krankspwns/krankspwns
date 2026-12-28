@@ -356,6 +356,7 @@ export function world(canvas,layer,read,feel,benchmark=false){
     a.model.elbow?.quaternion.identity();
   }
   function retire(id,a){
+    a.blade?.dispose();
     hold(a.gear,'');
     if(a.model){
       restoreJoints(a);
@@ -510,7 +511,7 @@ export function world(canvas,layer,read,feel,benchmark=false){
   const inHand=(p,now)=>p.crown?'':now-p.used<340&&p.usedKind?
     (p.usedKind==='bubble'&&now-p.used>150?'':liftItem(p)||['rocket','hook','net'].includes(p.usedKind)?p.usedKind:
       now-p.used<85&&(p.usedKind==='medkit'||p.usedKind==='banana'||p.usedKind==='mine')?p.usedKind:''):p.item||(
-    p.weapon&&p.swing>=(p.used||0)&&now-p.swing<200?p.weapon:'');
+    p.weapon&&p.swing>=(p.used||0)&&now-p.swing<(p.heavy===p.swing?440:310)?p.weapon:'');
   const throwRotation=new T.Quaternion();
   const usePose=(p,now)=>p.used?smooth(0,90,now-p.used)*(1-smooth(180,360,now-p.used)):0;
   // Impact: a flash and an expanding ring where a blow lands.
@@ -611,6 +612,9 @@ export function world(canvas,layer,read,feel,benchmark=false){
       canvas.dataset.frameP95=stats.p95.toFixed(1);
     }
     reduceEffects=!benchmark&&(view.graphics==='performance'||pacer.reduced||(view.graphics!=='ultra'&&stats.slow));
+    // Adaptive load shedding can thin ambient particles, but never suppress
+    // an attack telegraph or the weapon's arc on a slow frame.
+    const lowCombat=view.gentle||view.graphics==='performance';
     fluxMaterial.uniforms.clock.value=view.gentle||reduceEffects?0:t*4;
     bubbleMat.uniforms.phase.value=view.gentle||reduceEffects?0:t*2.6;
     if(view.graphics!==graphics||run!==(phase==='run')){
@@ -924,6 +928,9 @@ export function world(canvas,layer,read,feel,benchmark=false){
         }
       }
       showAura(a,run&&!flat&&root.visible?p:null,t,now,view.gentle,r?.tricks);
+      const action=run&&!flat&&(jab||sweep||cast||windup||use||hit||p.rushAt);
+      if(action)a.fullUntil=now+350;
+      a.fullPose=run&&now<a.fullUntil;
       if(a.mixer&&root.visible){
         restoreJoints(a);
         const walk=flat?0:a.pace*(1-slide)*(1-.65*jab),win=r?.phase==='results';
@@ -932,7 +939,7 @@ export function world(canvas,layer,read,feel,benchmark=false){
         if(a.Celebrate)a.Celebrate.weight=win?1:0;
         // Only thin distant base clips. Aim, reactions and weapon poses still
         // run each frame, and skipped time is carried into the next sample.
-        const hz=fast&&!own?(a.rigOffscreen?10:root.position.distanceToSquared(eye)>400?30:0):0;
+        const hz=fast&&!own&&!a.fullPose?(a.rigOffscreen?10:root.position.distanceToSquared(eye)>400?30:0):0;
         a.clipTime=(a.clipTime||0)+dt;
         if(!hz||!a.sampledPose||Math.floor(ms*hz/1000+i*.37)!==Math.floor(prior*hz/1000+i*.37)){
           a.mixer.update(a.clipTime);a.clipTime=0;a.sampledPose=true;
@@ -982,6 +989,9 @@ export function world(canvas,layer,read,feel,benchmark=false){
         // Carry the head outside the avatar silhouette, then sweep inward.
         if(hammer)a.gear.rotation.z=(a.gear.position.x<0?1:-1)*(.36-.21*windup)*(1-grip);
       }
+      const trace=root.visible&&!lowCombat&&grip>0&&held===p.weapon&&now-p.swing<=230;
+      if(trace&&!a.blade)a.blade=swingTrail(root);
+      a.blade?.(a.gear,held,p.swing,now-p.swing,trace);
     }
     const mine=actors.get(r?.meId);
     hands.visible=false;
@@ -1131,7 +1141,7 @@ export function world(canvas,layer,read,feel,benchmark=false){
           }
         }
         energize(right,wind,t,view.gentle);
-        bladeTrail(right,kind,player.swing,now-player.swing,strong&&!reduceEffects&&!!player.weapon);
+        bladeTrail(right,kind,player.swing,now-player.swing,!lowCombat&&kind===player.weapon);
         if(kind)right.arm.quaternion.copy(right.quaternion).invert().multiply(forearm);
         else right.arm.quaternion.identity();
         ownHat.visible=!!player.crown;ownHat.position.set(.0+lx,y0+.015,-.60);ownHat.rotation.set(.35,t*.6,0);
@@ -1169,7 +1179,7 @@ export function world(canvas,layer,read,feel,benchmark=false){
     if(fast)frustum.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
     let simplified=0;
     for(const a of actors.values()){
-      if(detail(a.model,run&&a.root.visible?a.root.position.distanceToSquared(eye):0,14*14))simplified++;
+      if(detail(a.model,run&&a.root.visible&&!a.fullPose?a.root.position.distanceToSquared(eye):0,14*14))simplified++;
       if(fast){
         bounds.center.copy(a.root.position);bounds.center.y+=a.rig.position.y+1;bounds.radius=3.6;
         a.rigOffscreen=!frustum.intersectsSphere(bounds);
@@ -1421,7 +1431,7 @@ export function world(canvas,layer,read,feel,benchmark=false){
     for(const h of hits)if(h.o.visible){
       const k=(t-h.at)/(h.flat?.45:.24);if(k>=1){h.o.visible=false;continue}
       const e=1-(1-k)*(1-k);h.flash.visible=!h.flat;h.flash.scale.setScalar(h.size*(.7+1.1*e));h.flash.material.opacity=(1-k)*(1-k);
-      h.fan.visible=strong&&!reduceEffects&&!h.flat&&k<.8;
+      h.fan.visible=!lowCombat&&!h.flat&&k<.8;
       if(h.fan.visible){
         h.fan.quaternion.copy(camera.quaternion);
         h.fan.rotateZ(.48*e);
@@ -1430,10 +1440,12 @@ export function world(canvas,layer,read,feel,benchmark=false){
       }
       h.ring.scale.setScalar(h.size*(h.flat?1:.5)*(.25+.75*e));h.ring.material.opacity=.85*(1-k);if(h.flat)h.ring.rotation.set(-Math.PI/2,0,0);else h.ring.quaternion.copy(camera.quaternion);
     }
-    guards.forEach((guard,i)=>guard.update(run&&r.world?.guards?.[i],now,t,dt,r?.meId,view.gentle||reduceEffects));
-    for(const guard of guards){
-      if(detail(guard.asset,run&&guard.visible?guard.position.distanceToSquared(eye):0,23*23))simplified++;
-    }
+    guards.forEach((guard,i)=>{
+      const state=run&&r.world?.guards?.[i];
+      guard.update(state,now,t,dt,r?.meId,lowCombat);
+      const casting=state&&(state.mode==='wind'||state.mode==='rest');
+      if(detail(guard.asset,run&&guard.visible&&!casting?guard.position.distanceToSquared(eye):0,23*23))simplified++;
+    });
     const windy=run?r.tricks?.indexOf(1):-1,gust=windy>=0?vaultMap.wind(left):null;
     streaks.forEach((m,i)=>{
       m.visible=!!gust&&(!reduceEffects||i%2===0);if(!m.visible)return;

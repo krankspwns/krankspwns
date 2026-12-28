@@ -17,7 +17,7 @@ th:first-child{text-align:left;color:#cadbf0}
 tr>:last-child{color:#74f3df}
 p,a{color:#c5d8ee;font-size:12px;margin:7px 0}
 select{background:#162946;border:1px solid #5d7899;border-radius:8px;padding:6px 8px;color:white;font:inherit}#format{margin-left:6px;color:#74f3df}
-button{padding:9px 22px;font:normal 19px Lilita,system-ui;background:linear-gradient(#fff2a9,#ffb431);color:#422007;border:0;box-shadow:0 3px #af570d;border-radius:12px}button:disabled{opacity:.6}
+button{padding:9px 22px;font:normal 19px Lilita,system-ui;background:linear-gradient(#fff2a9,#ffb431);color:#422007;border:0;box-shadow:0 3px #af570d;border-radius:12px}#replay{background:#1b3657;color:#dcfaff;box-shadow:inset 0 0 0 1px #6094bd;font:600 13px system-ui;padding:7px 12px}button:disabled{opacity:.6}
 @media(orientation:landscape){main{grid-template-columns:minmax(0,1fr) clamp(260px,31vw,340px)}}
 @media(max-height:420px){td,th{padding:2px 1px}h1{font-size:21px}table{margin:5px auto}p{margin:5px 0}}
 </style>
@@ -45,6 +45,8 @@ button{padding:9px 22px;font:normal 19px Lilita,system-ui;background:linear-grad
 </tbody></table>
 <button disabled>Test my FPS</button>
 <p role="status">Loading models…</p>
+<button id="replay" disabled>Watch at ½ speed</button>
+<select hidden id="variant" aria-label="Replay renderer"><option value="after">After</option><option value="before">Before</option></select>
 </section></main>
 <script src="./map.js"></script><script src="./simulation.js"></script><script type="module" src="./match-check.js"></script>
 </body></html>

@@ -662,6 +662,15 @@ test('both Guardian rigs track server attacks, armor loss, death and respawn',as
         Object.assign(g,{kind,skill,mode:'wind',at:1000,until:1000+cast.wind,
           zones:Array.from({length:cast.line?6:1},(_,i)=>({x:2+i,z:2,r:cast.r}))});
         draw(g.until-380);draw(g.until-60);
+        if(skill==='beam'||skill==='judgment'){
+          const castGroup=scene.getObjectByName('Guardian cast');
+          const shards=castGroup.children.find(m=>m.isInstancedMesh);
+          const full=shards.count;
+          o.update(g,g.until-60,0,.016,'me',true);
+          if(shards.count>=full)throw Error('Reduced motion should skip cast accents');
+          draw(g.until-60);
+          if(shards.count!==full)throw Error('Missing cast accents');
+        }
         if(skill==='beam'&&(joint('Helmet').rotation.x||!joint('Iris').rotation.z))throw Error('Beam rig');
         g.mode='rest';g.at=g.until;draw(g.at+110);
         if(!scene.getObjectByName('Guardian cast').visible)throw Error('No cast '+skill);
@@ -2049,4 +2058,34 @@ test('combat matrix sharing follows poses, restores ownership and isolates weapo
     if(scene.children.some(m=>m.visible)||actors.some(a=>a.root.children[0].children.some(m=>!m.visible)))
       throw Error('Batch leaked');
   });
+});
+
+test('weapon trails follow the torso and preserve the same arc at 60, 120 and 240 Hz',async({page})=>{
+  await page.goto('/vault/map.js');
+  const samples=await page.evaluate(async()=>{
+    const T=await import('/vendor/three-0.170.0.module.min.js');
+    const {swingTrail}=await import('/vault/armoury.js');
+    return ['hammer','spear'].map(kind=>[60,120,240].map(hz=>{
+      const root=new T.Group(),rig=new T.Group(),hand=new T.Group();
+      root.add(rig);rig.add(hand);hand.userData.gear=new T.Group();
+      const draw=swingTrail(root),strip=root.children[1];
+      for(let i=0;i<=hz*.15;i++){
+        rig.position.x=10*i/hz;
+        hand.rotation.y=5*i/hz;
+        draw(hand,kind,500,1000*i/hz,true);
+      }
+      const path=Array.from(strip.geometry.attributes.position.array,n=>n.toFixed(4));
+      const visible=strip.visible;
+      draw(hand,kind,800,10,true);
+      const reset=!strip.visible;
+      draw.dispose();
+      return {path,visible,reset,disposed:root.children.length===1};
+    }));
+  });
+  for(const [base,fast,ultra] of samples){
+    expect(base).toMatchObject({visible:true,reset:true,disposed:true});
+    expect(Number(base.path[0])).toBeGreaterThan(.3);
+    expect(fast).toEqual(base);
+    expect(ultra).toEqual(base);
+  }
 });
