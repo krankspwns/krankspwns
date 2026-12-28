@@ -442,6 +442,20 @@ export function world(canvas,layer,read,feel){
     (p.usedKind==='bubble'&&now-p.used>150?'':liftItem(p)||['rocket','hook','net'].includes(p.usedKind)?p.usedKind:
       now-p.used<85&&(p.usedKind==='medkit'||p.usedKind==='banana')?p.usedKind:''):p.item||(
     p.weapon&&p.swing>=(p.used||0)&&now-p.swing<200?p.weapon:'');
+  // The hips start forward before the throwing arm. Both cameras use the
+  // authoritative release time, including when a snapshot skips the release.
+  const socketAxis=new T.Vector3(),armAim=new T.Vector3(),throwRotation=new T.Quaternion();
+  function spearMotion(p,now){
+    const release=p.throwAt||(p.usedKind==='spear'&&p.used);
+    if(!release||now-release>=460)return null;
+    const age=now-release;
+    const wind=smooth(-vaultSimulation.CHARGE_MS,-230,age);
+    const snap=smooth(-185,0,age);
+    const recover=1-smooth(55,460,age);
+    return {draw:wind*(1-snap),reach:snap*recover,
+      turn:wind*(1-smooth(-255,-45,age)),
+      lift:wind*(1-smooth(-85,185,age)),finish:smooth(0,130,age)*recover};
+  }
   const usePose=(p,now)=>p.used?smooth(0,90,now-p.used)*(1-smooth(180,360,now-p.used)):0;
   // Impact: a flash and an expanding ring where a blow lands.
   // One shared set of tapered spokes per hit, oriented towards the camera.
@@ -645,7 +659,8 @@ export function world(canvas,layer,read,feel){
       a.flash=flash;
       const hit=run&&p.hit?Math.max(0,1-(now-p.hit)/420):0;
       const moving=run&&Math.hypot(dx,dz)>.1;
-      const dir=run?(jab&&Number.isFinite(p.swingAngle)?p.swingAngle:moving&&!use?Math.atan2(dx,dz):p.angle):.28*Math.sin(t*.7+i);
+      const cast=run&&!flat?spearMotion(p,now):null;
+      const dir=run?(jab&&Number.isFinite(p.swingAngle)?p.swingAngle:moving&&!use&&!cast?Math.atan2(dx,dz):p.angle):.28*Math.sin(t*.7+i);
       a.face+=Math.atan2(Math.sin(dir-a.face),Math.cos(dir-a.face))*(1-Math.exp(-dt*(jab?42:19)));
       const sweep=run&&!flat&&p.swing?follow(now-p.swing,p.heavy===p.swing):0;
       const charging=run&&!flat&&p.charge;
@@ -681,7 +696,15 @@ export function world(canvas,layer,read,feel){
         rig.rotation.z-=.14*windup;
       }
       if(held==='net')a.gear.rotation.x=-.06+.26*use;
-      if(held==='spear'){
+      if(cast){
+        rig.rotation.y+=.14*windup-.66*cast.turn+.42*cast.reach;
+        rig.rotation.x+=.34*cast.reach;
+        rig.rotation.z+=.14*cast.draw-.13*cast.finish;
+      }
+      if(held==='spear'&&cast){
+        a.gear.rotation.set(.38-.22*cast.lift-.16*cast.reach,a.face+Math.PI,0,'YXZ');
+        a.gear.quaternion.premultiply(throwRotation.copy(rig.quaternion).invert());
+      }else if(held==='spear'){
         a.gear.rotation.x+=.33*grip+.29*windup;
         a.gear.rotation.y+=.18*windup;
       }
@@ -771,6 +794,25 @@ export function world(canvas,layer,read,feel){
         }
         rightLeg?.joint.rotateX(-1.04*slide);
         leftLeg?.joint.rotateX(-.26*slide);
+        if(cast){
+          // Open the chest, point the free arm, then drive the hand over
+          // the shoulder and let it drop across the body on recovery.
+          const {draw,turn,lift,reach,finish}=cast;
+          head?.joint.rotateY(.56*turn-.32*reach);
+          head?.joint.rotateX(-.26*reach);
+          if(rightArm&&a.palm){
+            // Aim the shoulder-to-grip vector, independent of the idle clip.
+            const arm=rightArm.joint;
+            socketAxis.copy(a.palm.position).normalize();
+            armAim.set(-.72+.47*reach+.52*finish,.62*lift-.65*finish,
+              -.73*draw+.94*reach).normalize();
+            throwRotation.setFromUnitVectors(socketAxis,armAim);
+            arm.quaternion.slerp(throwRotation,Math.min(1,draw+reach));
+          }
+          leftArm?.joint.rotateX(-.92*turn+.7*reach);
+          rightLeg?.joint.rotateX(.32*turn-.28*reach);
+          leftLeg?.joint.rotateX(-.36*turn+.3*reach);
+        }
         // Follow the actual palm, keeping weapon size independent of avatar scale.
         if(a.palm&&a.gear.userData.gear){
           const pos=a.gear.position.set(0,0,0);
@@ -884,6 +926,17 @@ export function world(canvas,layer,read,feel){
           left0.position.y+=.055*mine.drive-.035*mine.squash;
           left0.rotation.z+=.32*mine.drive;
           right.position.y-=.036*mine.drive+.025*mine.squash;
+        }
+        const cast=spearMotion(player,now);
+        if(cast){
+          right.position.x+=.095*cast.draw-.12*cast.reach;
+          right.position.y+=.23*cast.lift-.095*cast.finish;
+          right.position.z+=.055*cast.draw-.34*cast.reach;
+          right.rotation.x+=.32*cast.draw-.65*cast.finish;
+          left0.position.z-=.22*cast.turn;
+          left0.position.y+=.11*cast.turn;
+          left0.position.x+=.06*cast.turn;
+          if(!kind)right.pose('open');
         }
         const use=usePose(player,now);
         if(use&&player.usedKind==='rocket'){
@@ -1124,14 +1177,18 @@ export function world(canvas,layer,read,feel){
         o.rotation.set(Math.atan2(d.vy,Math.hypot(d.vx,d.vz)),Math.atan2(-d.vx,-d.vz),0,'YXZ');
         // The shot position tracks the blade, not the grip. Extend the shaft
         // behind it as it clears the camera, so it never fills the first frame.
-        const extend=smooth(0,200,now-d.at),length=1+2*extend;
+        const age=now-d.at,extend=smooth(50,300,age),length=1.25+1.75*extend;
+        const bloom=smooth(0,155,age),width=1.25+6.15*bloom;
+        const leave=1-smooth(0,110,age);
+        o.translateX(.38*leave);
+        o.position.y-=.16*leave;
         const spear=o.userData.gear;
-        spear.scale.set(7.4,7.4,length);
-        spear.position.z=1.42*length;
+        spear.scale.set(width,width,length);
+        spear.position.z=1.42*length*(1-leave);
         spear.rotation.z=(now-d.at)*.012;
         const wake=o.userData.trail ||= make.spearWake(o);
         wake.visible=true;wake.rotation.z=spear.rotation.z;
-        wake.scale.setScalar(vaultSimulation.SPEAR_RADIUS*(.62+.38*smooth(0,80,now-d.at)));
+        wake.scale.setScalar(vaultSimulation.SPEAR_RADIUS*(.18+.82*bloom));
       }else{
         if(o.userData.trail)o.userData.trail.visible=false;
         const age=now-d.at;

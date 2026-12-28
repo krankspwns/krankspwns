@@ -38,39 +38,58 @@
 #heading{color:#deecff;font-size:10px;line-height:1.4;text-align:center;font-variant-numeric:tabular-nums;width:26px}
 #app.run #compass.arrived{box-shadow:0 0 12px #5fffd7}
 #app.run #radar{width:var(--joy);border:2px solid #efcf91;border-radius:16%;box-shadow:0 0 0 2px #162443,0 4px 10px #0a112866}
-#app.run #stick{width:var(--joy);background:radial-gradient(circle,#192d4880 44%,#bfeeff8c 45%,transparent 49%),repeating-conic-gradient(#b8edff80 0 2deg,#091738a1 2deg 45deg);border-color:#efffff9e}
-#app.run #stick i{background:radial-gradient(circle at 42% 26%,#e1ffff,#48e6f2 32%,#195aa9 75%);border:2px solid #defbff;box-shadow:0 0 0 2px #17254b,0 4px 0 #13295c,0 6px 10px #050c2a97,inset 0 -4px 0 #28409480}
+#app.run #stick{
+  border:2px solid #ffdf90;
+  box-shadow:0 0 0 2px #0d1a31,0 3px 5px #07152a80,inset 0 0 0 3px #101d39;
+  background:radial-gradient(circle,#0c203370 43%,#c6f6fe 44%,#0b2042bb 46% 58%,#efcd849c 59% 60%,transparent 62%),
+    repeating-conic-gradient(from -1deg,#ffdd89 0 2deg,#0a1d3fc7 2deg 15deg);
+}
+#app.run #stick::before{
+  content:"";position:absolute;inset:7%;pointer-events:none;
+  background:linear-gradient(135deg,#fff3bd,#ffc657);
+  clip-path:polygon(50% 0,57% 11%,50% 8%,43% 11%,50% 0,100% 50%,89% 57%,92% 50%,89% 43%,100% 50%,50% 100%,43% 89%,50% 92%,57% 89%,50% 100%,0 50%,11% 43%,8% 50%,11% 57%,0 50%,50% 0,0 50%,50% 100%,100% 50%);
+}
+#app.run #stick i{
+  position:relative;background:radial-gradient(circle at 38% 20%,#baffff,#11c8d4 30%,#084b88 76%);
+  border:2px solid #ffdf8e;box-shadow:0 0 0 2px #152242,0 3px 0 1px #8e5520,0 6px 7px #06102688,inset 0 0 0 2px #15395b;
+}
+#app.run #stick i::after{
+  content:"";position:absolute;inset:16%;background:linear-gradient(120deg,#fffecc 48%,#ffbb53 50%);
+  clip-path:polygon(50% 0,61% 38%,100% 50%,61% 62%,50% 100%,39% 62%,0 50%,39% 38%);
+}
 #app.run #moves{--s:var(--action);--p:var(--strike);--arc:var(--reach)}
-/* Leave the centre translucent. The brass bezel is masked separately so
-   its opaque gradient never fills the glass or dims the icon and text. */
+/* The shared dial has a clear centre. Tint only the glass beneath it. */
 #app.run #moves button{
-  --rim:#f5cd7a;
+  --rim:#f5cd7a;--glass:#007ca2a6;
   isolation:isolate;border:0;
-  background:linear-gradient(155deg,#78c2dc47,transparent 36%),
-    linear-gradient(#0d284268,#101f385e 40%,#07172abf 91%);
-  box-shadow:0 0 0 1px #08142fa8,0 3px 5px #040b234d,inset 0 0 0 4px #07173573,inset 0 -6px 10px #0a19324d;
-  font-weight:850;font-size:clamp(9px,2.55vh,14px);text-transform:uppercase;
+  background:radial-gradient(ellipse at 50% 75%,#061431c9 14%,transparent 60%),
+    linear-gradient(155deg,var(--glass),#09305d78 47%,#0c1937bc);
+  box-shadow:0 2px 0 #091027,0 4px 6px #040b2373;
+  font-weight:900;font-size:clamp(9px,2.55vh,14px);text-transform:uppercase;
 }
 #app.run #moves button::before{
-  inset:0;padding:2px;border-radius:inherit;pointer-events:none;
-  background:conic-gradient(from -35deg,#fff3c9,var(--rim) 14%,#a26b3c 30%,#ffe3a2 51%,#996038 69%,var(--rim) 83%,#fff3c9);
-  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
-  -webkit-mask-composite:xor;mask-composite:exclude;
+  inset:0;pointer-events:none;background:url(action-dial.svg) center/contain no-repeat;
 }
-#app.run #moves button i{width:59%;transform:translateY(-5%);filter:drop-shadow(0 2px 2px #07142ccd)}
-#app.run #moves button span{font-size:.95em;line-height:1.25;letter-spacing:.015em;margin-top:-7%;text-shadow:0 1px 2px #06112b,0 0 4px #040c20}
-#app.run #moves #punch{--rim:#ffdb89;font-size:clamp(11px,3vh,17px)}
-#app.run #moves #punch::before{padding:3px}
+#app.run #moves button i{
+  width:65%;transform:translateY(-3%);filter:drop-shadow(0 2px 1px #07142c);
+}
+#app.run #moves button span{
+  font-size:.95em;line-height:1.35;letter-spacing:.02em;margin-top:-11%;
+  padding:0 .48em;background:linear-gradient(#20385a,#09162d);
+  border:1px solid #ffd784;border-radius:4px;box-shadow:0 1px 0 1px #081129;
+  text-shadow:0 1px 1px #06112b;
+}
+#app.run #moves #punch{--glass:#dc7811bc;font-size:clamp(11px,3vh,17px)}
+#app.run #moves #punch span{color:#ffe597}
 #app.run #moves #jump{--x:0;--y:1}
 #app.run #moves #slide{--x:1;--y:0}
-#app.run #moves #grab{--x:.88;--y:.91}
+#app.run #moves #grab{--glass:#6143d0ad;--x:.88;--y:.91}
 #app.run #moves #behind{--x:1.69;--y:.46}
-#app.run #moves #replace{--x:1.69;--y:1.31;border-radius:30%}
+#app.run #moves #replace{--x:1.69;--y:1.31}
 #app.run #moves button.ready{box-shadow:0 0 0 2px white,0 0 16px var(--rim)}
 #app.run #moves button:active:not(:disabled){transform:translateY(2px);box-shadow:inset 0 0 16px #52e5ff82,0 0 0 2px var(--rim)}
 #loadout{position:absolute;left:var(--west);right:var(--east);bottom:var(--b);display:flex;justify-content:center;align-items:end;gap:9px}
-#vitals{display:grid;gap:3px;flex:1;max-width:250px;min-width:0}
-#vitals :is(#health,#sack){position:relative;inset:auto;width:100%;height:calc(var(--cell)*.47);border:2px solid #0f1733;outline:1px solid #e7f5ffab;border-radius:7px;transform:skewX(-7deg);box-shadow:0 2px 2px #0c143866;background:#111931ed}
+#vitals{display:grid;gap:5px;flex:1;max-width:250px;min-width:0}
 #vitals #health i{background:linear-gradient(#aaffbf 0%,#18e393 25%,#00a989 59%,#007677);transition:width .18s ease}
 #vitals #health[data-low="1"] i{background:linear-gradient(#ffbd85,#ff4641 40%,#aa1148)}
 #vitals #health.healing i{background:linear-gradient(#eaffef,#46ffe3,#14a699)}
@@ -80,6 +99,18 @@
 #vitals :is(#sack,#health) b{font-size:clamp(10px,2.9vh,15px);font-weight:950;color:white;line-height:1}
 #vitals :is(#sack,#health)::before{position:absolute;left:5px;top:50%;transform:translateY(-50%);text-shadow:0 1px 2px #140d2b;font-weight:950;font-size:clamp(11px,3vh,15px);content:"✚"}
 #vitals #sack::before{content:"◆";color:#ffec92}
+#app.run #vitals :is(#health,#sack){
+  position:relative;inset:auto;width:100%;height:calc(var(--cell)*.47);
+  transform:none;border:2px solid #ffe098;border-radius:99px;outline:2px solid #111d32;
+  background:#0d1b35;box-shadow:0 3px 3px #071429ab,inset 0 2px 4px #030a19;
+}
+#app.run #vitals :is(#health,#sack)::before{
+  display:grid;place-items:center;left:0;height:100%;width:14%;box-sizing:border-box;background:#0f2440;
+  color:#88ffde;border-right:2px solid #ffce6c;border-radius:0 40% 40% 0;
+}
+#app.run #vitals #sack::before{color:#ffd675}
+#app.run #vitals #health::after{left:13%}
+#app.run #vitals :is(#health,#sack) i{left:13%;width:calc(var(--fill)*.87);border-radius:0 99px 99px 0;box-shadow:inset 0 1px 2px #fff9,inset -2px 0 1px #fffb}
 #inventory{display:flex;gap:5px;align-items:center}
 #inventory>*{
  position:relative;border:2px solid transparent;width:var(--cell);height:var(--cell);padding:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:0;

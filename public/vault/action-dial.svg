@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none">
+  <defs>
+    <linearGradient id="brass" x2=".32" y2="1">
+      <stop stop-color="#fffdd9"/><stop offset=".2" stop-color="#ffcf66"/>
+      <stop offset=".42" stop-color="#bf702d"/><stop offset=".54" stop-color="#fff0a3"/>
+      <stop offset=".78" stop-color="#e69c3e"/><stop offset="1" stop-color="#fff0ac"/>
+    </linearGradient>
+    <g id="rail">
+      <path d="M11 25Q-4 50 11 75L18 69Q7 50 18 31Z" fill="#0c1c37" stroke="#ffd984" stroke-width="1.6"/>
+      <path d="M12 32Q4 50 12 68" stroke="#54edff" stroke-width="3.5"/>
+      <path d="M3 50L10 42 17 50 10 58Z" fill="#ffcf67" stroke="#391e21" stroke-width="1.6"/>
+      <path d="M4 50L10 43 16 50H10V56Z" fill="#fff9c3"/>
+    </g>
+  </defs>
+  <circle cx="50" cy="50" r="44" stroke="#091731" stroke-width="12"/>
+  <circle cx="50" cy="50" r="45.5" stroke="url(#brass)" stroke-width="5"/>
+  <circle cx="50" cy="50" r="39" stroke="#91f5ff" stroke-opacity=".76" stroke-width="1.5"/>
+  <path d="M26 19L29 23M35 14L37 19M65 14L63 19M74 19L71 23" stroke="#ffd37a" stroke-width="2.4"/>
+  <path d="M41 9L50 18 59 9Z" fill="#ffe392" stroke="#17203a" stroke-width="1.4"/>
+  <use href="#rail"/><use href="#rail" transform="translate(100) scale(-1 1)"/>
+</svg>

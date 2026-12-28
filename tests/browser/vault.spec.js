@@ -1257,9 +1257,20 @@ test('net launcher mesh follows a captive and dissolves upward',async({page})=>{
     const scene=new T.Scene(),draw=netEffects(scene,vaultSimulation.NET);
     const n={x:0,z:0,y:1.05,dx:1,dz:0,at:500,caught:1000,until:4000,ids:['a']};
     const p={id:'a',hp:100,x:0,z:0,netHit:1000};
-    draw([n],[p],1500,true);
+    const shot={...n,caught:0,until:0,ids:[]};
+    draw([shot],[],500,true);
     const [mesh,dots]=scene.children;
-    const edge=()=>mesh.geometry.attributes.position.getX(33*7);
+    const extent=axis=>{
+      const points=mesh.geometry.attributes.position;
+      let max=-Infinity;
+      for(let i=0;i<points.count;i++)max=Math.max(max,points.getComponent(i,axis));
+      return max;
+    };
+    const packed=extent(2);
+    draw([shot],[],670,true);
+    const spread=dots.count===4&&extent(2)>packed+1.8;
+    draw([n],[p],1500,true);
+    const edge=()=>extent(0);
     const rest=edge();p.x=2.2;
     draw([n],[p],1700,true);
     const stretched=edge()>rest+.2;
@@ -1267,9 +1278,9 @@ test('net launcher mesh follows a captive and dissolves upward',async({page})=>{
     draw([n],[p],4400,false);
     const lifted=dots.count>16&&dots.instanceMatrix.array[13]>y;
     draw([],[],4800,false);
-    return {stretched,lifted,hidden:!mesh.visible&&!dots.visible,weapon:netLauncher().children[0].isMesh};
+    return {spread,stretched,lifted,hidden:!mesh.visible&&!dots.visible,weapon:netLauncher().children[0].isMesh};
   });
-  expect(result).toEqual({stretched:true,lifted:true,hidden:true,weapon:true});
+  expect(result).toEqual({spread:true,stretched:true,lifted:true,hidden:true,weapon:true});
 });
 
 test('minimap caches terrain, turns the player arrow and redraws shuffled islands',async({page})=>{
