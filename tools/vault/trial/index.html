@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Vault Rush trial island</title>
+<meta name="claude:search" content="A walkable 3D trial of a richer Vault Rush island: a ruined sky temple with baked sunlight, worn stone, moss, a blossom tree, water and crystals.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<style>
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;touch-action:none;overscroll-behavior:none;background:#2b2748;color:#fff3d8;font:600 15px/1.35 Inter,system-ui,sans-serif}
+#app{position:fixed;inset:0}canvas{position:absolute;inset:0;width:100%;height:100%;display:block;outline:0}
+#app::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 46%,transparent 58%,rgba(38,16,40,.34))}
+.hud{position:absolute;z-index:2;pointer-events:none}
+.pill{background:rgba(22,14,28,.72);border:1px solid rgba(226,178,104,.5);border-radius:14px;padding:8px 14px}
+#goal{left:14px;top:12px;display:flex;gap:10px;align-items:center}#goal svg{width:30px;height:27px;color:#f0bf6e;flex:none}
+#right{right:14px;top:12px;display:flex;gap:8px;pointer-events:auto}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:none}
+#again{background:rgba(22,14,28,.72);border:1px solid rgba(226,178,104,.5);border-radius:14px;min-height:44px;padding:0 14px}
+#act{position:absolute;z-index:3;right:max(26px,5vw);bottom:max(26px,8vh);width:92px;height:92px;border-radius:50%;border:2px solid #f3cd85;background:radial-gradient(circle at 40% 30%,#a43a50,#641a34 70%);box-shadow:0 6px 22px rgba(0,0,0,.5);display:grid;place-items:center;transition:opacity .15s,transform .15s}
+#act[hidden]{display:grid;opacity:0;transform:scale(.7);pointer-events:none}#act svg{width:40px;height:40px}#act:active{transform:scale(.94)}
+#ring{position:absolute;inset:-7px;border-radius:50%;pointer-events:none;background:conic-gradient(#8ff0c8 calc(var(--p,0)*1%),transparent 0);-webkit-mask:radial-gradient(circle,transparent 49px,#000 50px);mask:radial-gradient(circle,transparent 49px,#000 50px)}
+#stick{position:absolute;z-index:2;width:112px;height:112px;margin:-56px;border-radius:50%;border:2px solid rgba(243,205,133,.55);background:rgba(20,12,26,.35);pointer-events:none;left:92px;bottom:-22px;top:auto;opacity:.75}
+#knob{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px;border-radius:50%;background:#e9c27d;box-shadow:0 3px 8px rgba(0,0,0,.4)}
+#say{left:50%;top:66px;transform:translateX(-50%);opacity:0;transition:opacity .25s;text-align:center;white-space:nowrap}#say.on{opacity:1}
+#load{position:absolute;inset:0;z-index:5;background:#2b2748;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;padding:20px;transition:opacity .5s}
+#load i{display:block;width:210px;height:6px;border-radius:3px;background:#3a2638;overflow:hidden}#load b{display:block;height:100%;width:0;background:#f0bf6e;transition:width .2s}
+@media(min-aspect-ratio:1/1){#stick{bottom:60px;margin-bottom:-20px}}
+@media(hover:hover)and(pointer:fine){#stick{display:none}}
+button:focus-visible{outline:3px solid #8ff0c8;outline-offset:3px}
+
+#jump{position:absolute;z-index:3;right:max(28px,5vw);bottom:max(28px,8vh);width:84px;height:84px;border-radius:50%;border:2px solid #ffd99a;background:radial-gradient(circle at 40% 30%,#8a63e0,#46308f 72%);box-shadow:0 6px 22px rgba(20,8,40,.45);display:grid;place-items:center}
+#jump svg{width:38px;height:38px}#jump:active{transform:scale(.93)}
+#views{position:absolute;z-index:3;left:14px;top:12px;display:flex;gap:8px}#views button{min-height:44px;padding:0 16px;border-radius:22px;border:1px solid rgba(255,225,170,.55);background:rgba(43,32,72,.62)}#views button:active{background:#6a4bb8}
+#tip{left:50%;bottom:22px;transform:translateX(-50%);transition:opacity .6s;text-align:center}
+</style>
+<script type="importmap">{"imports":{"three":"./three.module.min.js","three/addons/":"./addons/"}}</script></head><body><div id="app"><canvas id="c" tabindex="0" aria-label="Trial island"></canvas>
+<div id="views" role="group" aria-label="Places"><button data-at="0.35,10.6,0,.03">Entrance</button><button data-at="-2.3,4.6,-.9,.12">Tree</button><button data-at="-3.4,-8.6,-2.75,-.02">Terrace</button><button data-at="0.2,15.4,3.14,.06">Citadel</button></div>
+<div class="hud pill" id="tip"></div><div id="stick"><div id="knob"></div></div>
+<button id="jump" aria-label="Jump"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l7-7 7 7M5 19l7-7 7 7"/></svg></button>
+<div id="load"><span id="msg">Raising the island…</span><i><b id="bar"></b></i></div></div>
+<script type="module">
+import { island } from './island.js';
+import { handmaker } from './hands.js';
+const $ = (i) => document.getElementById(i); let game;
+$('tip').textContent = matchMedia('(pointer: coarse)').matches ? 'Left thumb walks, right thumb looks' : 'WASD to walk, drag to look, Space to jump';
+// The same hands you wear in the game.
+function hands(T, camera) {
+  const maker = handmaker(), g = new T.Group(), right = maker.hand(1), left = maker.hand(-1); g.add(right, left); camera.add(g); maker.dress('fox'); g.traverse((o) => { o.renderOrder = 5; });
+  return (t, step, go, sway, vy) => { const s = Math.sin(step), c = Math.abs(Math.cos(step)), y = -.185 + sway * .5 - c * .012 * go + Math.sin(t * 1.6) * .003 - Math.max(-.05, Math.min(.05, vy * .007)); right.position.set(.235 + s * .018 * go, y + s * .02 * go, -.42); left.position.set(-.235 + s * .018 * go, y - s * .02 * go, -.42); };
+}
+// Left side walks, anywhere else looks around.
+const canvas = $('c'); let stick = null, looker = null; const keys = new Set();
+const rest = () => { $('stick').style.cssText = ''; $('knob').style.transform = ''; if (game) game.input.x = game.input.y = 0; };
+canvas.addEventListener('pointerdown', (e) => { canvas.focus(); try { canvas.setPointerCapture(e.pointerId); } catch {} if (e.pointerType !== 'mouse' && !stick && e.clientX < innerWidth * .42) { stick = { id: e.pointerId, x: e.clientX, y: e.clientY }; $('stick').style.cssText = `left:${e.clientX}px;top:${e.clientY}px;bottom:auto;margin:-56px;opacity:1`; } else if (!looker) { looker = { id: e.pointerId, x: e.clientX, y: e.clientY };  } });
+canvas.addEventListener('pointermove', (e) => { if (!game) return; if (stick?.id === e.pointerId) { let x = (e.clientX - stick.x) / 46, y = (e.clientY - stick.y) / 46; const l = Math.max(1, Math.hypot(x, y)); x /= l; y /= l; game.input.x = x; game.input.y = y; $('knob').style.transform = `translate(${x * 40}px,${y * 40}px)`; } else if (looker?.id === e.pointerId) { const s = 3.4 / Math.min(innerWidth, 900); game.turn((e.clientX - looker.x) * s, (e.clientY - looker.y) * s * .8); looker.x = e.clientX; looker.y = e.clientY; } });
+const up = (e) => { if (stick?.id === e.pointerId) { stick = null; rest(); } if (looker?.id === e.pointerId) { looker = null;  } }; for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(n, up);
+const move = () => { if (!game) return; const h = (...k) => k.some((x) => keys.has(x)); game.input.x = h('KeyD', 'ArrowRight') - h('KeyA', 'ArrowLeft'); game.input.y = h('KeyS', 'ArrowDown') - h('KeyW', 'ArrowUp'); };
+addEventListener('keydown', (e) => { if (e.metaKey || e.ctrlKey) return; if (/^(Key[WASD]|Arrow)/.test(e.code)) { e.preventDefault(); keys.add(e.code); move(); } if (e.code === 'Space' && !e.repeat) { e.preventDefault(); game?.jump(); } }); addEventListener('keyup', (e) => { keys.delete(e.code); move(); }); addEventListener('blur', () => { keys.clear(); rest(); });
+for (const n of ['contextmenu', 'gesturestart', 'dragstart']) document.addEventListener(n, (e) => e.preventDefault()); document.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
+
+$('jump').addEventListener('pointerdown', (e) => { e.preventDefault(); game?.jump(); }); $('jump').addEventListener('click', (e) => { if (!e.detail) game?.jump(); });
+for (const b of document.querySelectorAll('#views button')) b.onclick = () => { game?.place(...b.dataset.at.split(',').map(Number)); canvas.focus(); };
+try { game = await island(canvas, { hands, quality: Number(new URLSearchParams(location.search).get('q')) || undefined, onProgress: (p) => { $('bar').style.width = p * 100 + '%'; } }); window.trial = game; game.start(); $('load').style.opacity = 0; setTimeout(() => $('load').remove(), 500); setTimeout(() => { $('tip').style.opacity = 0; }, 7000); }
+catch (e) { console.error(e); $('msg').textContent = 'This device could not open the 3D island.'; $('bar').parentElement.remove(); }
+</script></body></html>
