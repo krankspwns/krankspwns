@@ -178,7 +178,27 @@ function makeScaleTexture(size = 192) {
   });
 }
 
+// Fine hair: strands run along v and tile both ways. Returns light and shade, or the matching normal map.
+function makeHairTexture(bump = false, width = 256, height = 128) {
+  const wrap = (x, n) => ((x % n) + n) % n;
+  const ridge = (u, n, seed) => {
+    const x = u * n, i = Math.floor(x), f = x - i, a = hash2(wrap(i, n), seed), b = hash2(wrap(i + 1, n), seed);
+    return a + (b - a) * f * f * (3 - 2 * f);
+  };
+  const strand = (u, v) => {
+    const t = v * Math.PI * 2, w = u + 0.010 * Math.sin(t) + 0.005 * Math.sin(t * 2 + u * 12.566);
+    return 0.42 * ridge(w, 13, 3) + 0.34 * ridge(w + 0.006 * Math.sin(t + 2), 34, 7) + 0.24 * ridge(w, 78, 11);
+  };
+  return paintTexture(width, height, (u, v) => {
+    const h = strand(u, v);
+    if (!bump) { const c = 255 * clamp(0.80 + 0.26 * smoothstep(0.20, 0.78, h), 0, 1); return [c, c, c, 255]; }
+    const d = (strand(u + 1 / width, v) - strand(u - 1 / width, v)) * 1.9, k = 1 / Math.hypot(d, 1);
+    return [127.5 - 127.5 * d * k, 127.5, 127.5 + 127.5 * k, 255];
+  });
+}
+
 module.exports = {
+  makeHairTexture,
   makeScaleTexture,
   encodePNG, paintTexture, noise2, fbm, mixRgb, makePetIris, makeEyeTexture, makeCoatTexture,
 };

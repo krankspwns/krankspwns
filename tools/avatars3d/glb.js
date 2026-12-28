@@ -85,6 +85,7 @@ class GlbBuilder {
     metallic = 0,
     roughness = 0.65,
     baseColorTexture = null,
+    normalTexture = null,
     emissive = null,
     emissiveIntensity = 1,
     emissiveTexture = null,
@@ -109,6 +110,7 @@ class GlbBuilder {
         mat.extensions = { KHR_materials_emissive_strength: { emissiveStrength: emissiveIntensity } };
       }
     }
+    if (normalTexture !== null) mat.normalTexture = { index: normalTexture, scale: 1 };
     if (emissiveTexture !== null) {
       mat.emissiveTexture = { index: emissiveTexture };
       if (!mat.emissiveFactor) mat.emissiveFactor = [1, 1, 1];

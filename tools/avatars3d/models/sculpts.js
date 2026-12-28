@@ -702,6 +702,7 @@ module.exports = function sculpts(T) {
             metallic: m.metalness,
             roughness: m.roughness,
             ...(m.userData.texture && { baseColorTexture: builder.addTexture(m.userData.texture(), 'pattern') }),
+            ...(m.userData.bump && { normalTexture: builder.addTexture(m.userData.bump(), 'grain') }),
           }),
         );
       if (!objects.has(node)) objects.set(node, new Map());
