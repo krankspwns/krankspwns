@@ -1801,3 +1801,40 @@ test('running fox casts its posed silhouette into an isolated aura mask',async({
   for(const pixels of result.count)expect(pixels).toBeGreaterThan(700);
   expect(result.changed).toBeGreaterThan(20);
 });
+
+test('island impostors reuse depth, refresh after a shuffle and yield to nearby geometry',async({page})=>{
+  await page.goto('/vault/map.js');
+  await page.addScriptTag({url:'/vault/map.js'});
+  const result=await page.evaluate(async()=>{
+    const T=await import('/vendor/three-0.170.0.module.min.js');
+    const {islandViews}=await import('/vault/impostors.js');
+    const renderer=new T.WebGLRenderer();
+    renderer.setSize(96,96);
+    renderer.toneMapping=T.ACESFilmicToneMapping;
+    renderer.setClearColor(0x123456,.7);
+    const scene=new T.Scene(),group=new T.Group(),parent=new T.Group();
+    scene.fog=new T.FogExp2(0xffeeff,.01);
+    const camera=new T.PerspectiveCamera(60,1,.08,260);
+    const tree=new T.Mesh(new T.BoxGeometry(10,12,8),new T.MeshBasicMaterial({color:0x00ff00}));
+    tree.position.set(31,0,31);group.add(tree);parent.add(group);scene.add(parent);
+    let captures=0;
+    tree.onBeforeRender=()=>captures++;
+    const update=islandViews(scene,renderer,[group],new T.DirectionalLight(),new T.HemisphereLight(),true);
+    function frame(x,z,enabled=true){
+      camera.position.set(x,1,z);camera.lookAt(tree.getWorldPosition(new T.Vector3()));camera.updateMatrixWorld();
+      const count=update(camera,enabled,0,1,1);
+      renderer.render(scene,camera);
+      return [count,group.visible,captures];
+    }
+    const first=frame(0,0),reuse=frame(.2,.2);
+    const pixel=new Uint8Array(4),gl=renderer.getContext();
+    gl.readPixels(48,48,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel);
+    group.rotation.y=-Math.PI/2;
+    const shuffle=frame(0,0),near=frame(-18,18),off=frame(0,0,false);
+    const intact=group.parent===parent&&renderer.getRenderTarget()===null&&renderer.getClearAlpha()===.7;
+    renderer.dispose();
+    return {first,reuse,shuffle,near,off,intact,green:pixel[1]>pixel[0]&&pixel[1]>pixel[2]};
+  });
+  expect(result).toEqual({first:[1,false,1],reuse:[1,false,1],shuffle:[1,false,2],
+    near:[0,true,3],off:[0,true,4],intact:true,green:true});
+});

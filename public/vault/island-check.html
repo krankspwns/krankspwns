@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Island performance · Vault Rush</title><link rel="icon" href="/icon.svg">
+<style>
+@font-face{font-family:Lilita;src:url(/fonts/lilita-one-latin.woff2)}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at top,#193862,#0a1225 80%);color:white;font:15px system-ui;text-align:center;min-height:100vh;padding:12px max(12px,env(safe-area-inset-right)) 16px max(12px,env(safe-area-inset-left))}
+main{max-width:940px;margin:auto}h1{margin:4px auto 14px;font:normal 26px Lilita,system-ui;color:#ffdb81}
+canvas{width:100%;display:block;border-radius:14px;background:#142139;box-shadow:0 0 0 1px #80cfff66}
+footer{margin-top:15px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px}
+output{font-size:13px;font-weight:650;color:#a9c6e8}b{display:block;color:white;font:normal 24px Lilita,system-ui}
+#after{color:#74f3df}p{color:#c5d8ee;margin:10px 0;font-size:14px}
+button{padding:11px 18px;font:normal 19px Lilita,system-ui;background:linear-gradient(#fff2a9,#ffb431);color:#422007;border:0;box-shadow:0 3px #af570d;border-radius:12px}button:disabled{opacity:.6}
+@media(orientation:landscape) and (max-height:540px){
+ main{display:grid;grid-template-columns:1fr 190px;align-items:center;gap:15px}
+ footer{margin:0}h1{font-size:20px;margin:0}p{font-size:12px;margin:4px}
+ canvas{max-height:90vh;object-fit:contain}
+}
+</style></head><body>
+<main>
+<canvas width="960" height="480" aria-label="Vault Rush court facing Verdant and Astral"></canvas>
+<footer>
+<h1>Vault Rush · Islands</h1>
+<output>Before<b id="before">— FPS</b></output>
+<output>After<b id="after">— FPS</b></output>
+<button disabled>Test my FPS</button>
+<div><p role="status">Loading the court…</p>
+<p>Scenery only · 960 × 480<br>Results stay on this device.</p></div>
+</footer>
+</main>
+<script src="./map.js"></script><script type="module" src="./island-check.js"></script>
+</body></html>

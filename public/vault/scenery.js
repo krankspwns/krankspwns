@@ -1,3 +1,4 @@
+import {islandViews,skyline} from './impostors.js';
 import {plantMotion,breezeGLSL} from './foliage.js';
 import {mushrooms} from './mushrooms.js';
 import {accelerators} from './boost.js';
@@ -470,11 +471,12 @@ export function scenery(scene,renderer,limited,phone,compare=false){
   }
 
   // Small, distant sky temples leave a clear silhouette around each landmark.
-  const far=new T.Group();scene.add(far);
+  const temples=[],far=new T.Group();scene.add(far);
   {
     const b=baker(far),list=[],rand=random(41);
     for(let i=0;i<14;i++){
       const a=i*2.4+.3,d=78+rand()*30,x=Math.sin(a)*d,z=Math.cos(a)*d,y=-6+rand()*12,r=4+rand()*2;
+      temples.push(V(x,y-2,z));
       b.add('rock',cliff(r,r*(1.5+rand()*.6),i+20,26,7),0xd8c6bd,x,y,z,1,1,1,0,0,0,v=>Math.max(.45,1.05+(v.y-y)/r*.35));
       b.add('grass',annulus(0,r,26),palettes[i%4].ground,x,y,z);
       for(const side of [-1,1]){
@@ -649,8 +651,15 @@ export function scenery(scene,renderer,limited,phone,compare=false){
   const kinds=new Array(4).fill(0).map((_,i)=>i);
   const landmarks=installLandmarks(world,groups,base,proxies,renderer,limited,compare,sway);
   const ready=Promise.all([landmarks.ready,terrain.load()]).then(([a,b])=>a||b);
-  const comparison={ready,show(enabled){landmarks.show(enabled);terrain.show(enabled)}};
-  return {comparison,setTier,register,sun,sunDir,uniforms,M,surface,metal,texture,dissolve,boulders,bevel,sky,
+  let views=()=>0;
+  ready.then(ok=>{if(ok&&!compare)views=islandViews(scene,renderer,groups,sun,ambient,phone)});
+  const horizon=compare?null:skyline(scene,far,temples);
+  function impostors(camera,on=true){
+    horizon?.(camera,on,mood);
+    return views(camera,on,shown,detail,uniforms.time.value);
+  }
+  const comparison={ready,temples,far,show(enabled){landmarks.show(enabled);terrain.show(enabled)}};
+  return {comparison,impostors,setTier,register,sun,sunDir,uniforms,M,surface,metal,texture,dissolve,boulders,bevel,sky,
     // left is the time to go; tricks deals the garden looks.
     update({t,dt,eye,aim,focus,left,tricks,run,bankAge=Infinity,people=[],now=0,gentle=false,previewUntil=0}){
       plants.update(t,dt,people,gentle,now);

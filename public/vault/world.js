@@ -1415,6 +1415,7 @@ export function world(canvas,layer,read,feel){
     if(!run&&warm.length&&performance.now()-ms<12)gearPool.warm(warm.pop());
     frame++;
     if(run)drawAuras(renderer,camera,actors);
+    kit.impostors(camera);
     renderer.render(scene,camera);
     if(!canvas.dataset.ready&&renderer.info.render.calls>0&&!renderer.getContext().isContextLost()){
       canvas.dataset.ready='yes';

@@ -1,5 +1,13 @@
 # Skybound Kingdom
 
+[Central court before and after](skybound-distance.jpg) · [Four distant gardens](skybound-gardens.jpg) · [Approaching Verdant](skybound-approach.jpg) · [Run a device comparison](https://krankspwns.vercel.app/vault/island-check.html)
+
+The comparison uses the same camera and quality tier with and without the distance optimizations. Distant island views include trees and ivy. Moving the camera, shuffling the gardens and changing the light refresh those views. The full meshes return on approach. Moving players and gameplay markers remain separate. Fourteen background temples share one atlas.
+
+For a repeatable local comparison, run `npm run build`, serve `public/`, then run `node tools/vault/impostor-bench.cjs http://localhost:3000 /tmp/islands` with the local server URL. Set `SHOTS=1` for matched frames. Regenerate the background atlas with `node tools/vault/temples.cjs http://localhost:3000` if the temple models change.
+
+In a 640 × 320 Chromium SwiftShader run, 36 frames per mode took 24.743 seconds before and 12.325 seconds after. Mean triangles fell from 392,638 to 231,100 and mean draw calls from 80 to 32, counting offscreen work. This measures scene rendering throughput at fixed simulation steps on a CPU. The device page uses browser frame timing at 960 × 480. Both exclude gameplay, HUD and network activity.
+
 [Elemental auras side by side](skybound-elements.webp) · [Watch all four runs (MP4)](skybound-elements.mp4) · [Leaves](skybound-elements-verdant.webp) · [Stars](skybound-elements-astral.webp) · [Ice shards](skybound-elements-glacier.webp) · [Flames](skybound-elements-inferno.webp)
 
 These scripted runs use the game renderer with a tracking camera and captions. Each effect follows the animated silhouette. Verdant leaves spiral upward, Astral stars twinkle, Glacier crystals tumble and Inferno flames flicker as the player runs. Gentle motion keeps the particles still.
