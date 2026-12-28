@@ -22,7 +22,31 @@ bash server/vault/mac-setup.sh --cloudflare vault.example.com
 
 This uses separate Cloudflare LaunchAgents and credentials, a named tunnel and a second Vault Rush process on loopback port 18763. Approve the correct zone in the Cloudflare login window. No router changes are needed. Only the game hostname is routed. Keep the public site on Vercel. Wait for the HTTPS and WebSocket check to succeed before following the activation instructions below. The original game on 18761 and Tailscale Funnel remain available until explicitly retired. Keep both through testing.
 
-To update this instance, rerun the same command. To roll back after activation, restore the previous Tailscale address with mac-host.js, publish both routing files and verify the restored endpoint. Then use `bash server/vault/mac-setup.sh --stop-cloudflare` to unload just the parallel Cloudflare services. This retains DNS and credentials. The ordinary `--stop` command affects the original installation only.
+For manual updates, rerun the same command with automatic checks disabled. To roll back after activation, restore the previous Tailscale address with mac-host.js, publish both routing files and verify the restored endpoint. Then use `bash server/vault/mac-setup.sh --stop-cloudflare` to unload just the parallel Cloudflare services. This retains DNS and credentials. The ordinary `--stop` command affects the original installation only.
+
+## Keep the Cloudflare Mac server current
+
+After the parallel Cloudflare setup above, run once between matches in a logged-in Mac Terminal with Node 22+, Git and npm. The first upgrade replaces a legacy server that cannot report active rooms. Use a trusted checkout of krankspwns/krankspwns.
+
+```sh
+cd ~/Documents/krankspwns &&
+git fetch origin master &&
+git show FETCH_HEAD:server/vault/mac-update.js | node - install
+```
+
+This installs the server from the public master branch and verifies that the local game and Cloudflare report the same instance and commit. It leaves working files, the current branch, DNS, credentials, tunnel and Tailscale alone. Anyone able to change the server code on master can run code as this Mac user. Protect master and review server changes.
+
+While logged in, launchd checks master at login and every two minutes. The updater downloads only the game runtime files at a single commit, skips identical releases, installs locked dependencies with npm scripts disabled and validates the staged module. New rooms can use Render while current matches finish. If startup fails, the previous game agent is restored. Checks resume after sleep. Unrelated pushes leave the game commit unchanged. Rerun installation to refresh the updater itself or after changing Node installation paths.
+
+```sh
+# Inspect recent checks and the public server
+cd "$HOME/Library/Application Support/VaultRush/cloudflare"
+tail -20 updates.log
+curl -fsS https://vault.krankspwns.cc.cd/health
+
+# Disable checks only, leaving the game and tunnel running
+node mac-update.js stop
+```
 
 ## Alternative Cloudflare setup from Mac Terminal
 

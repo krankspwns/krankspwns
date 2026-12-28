@@ -49,11 +49,15 @@ if [[ -f "$base/funnel" && ${1:-} != --tailscale ]]; then
   rm "$base/funnel"
 fi
 if [[ ${1:-} == --stop ]]; then
-  for name in tunnel game; do
+  for name in update tunnel game; do
     stop_agent "$name"
     rm -f "$agents/$label_root.$name.plist"
   done
   exit 0
+fi
+if [[ -f "$agents/$label_root.update.plist" ]]; then
+  echo "Automatic updates are enabled. Stop the updater before manual setup." >&2
+  exit 1
 fi
 host=${1:-}
 mode=cloudflare
