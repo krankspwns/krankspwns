@@ -188,8 +188,15 @@ test('landscape walkers commit on entry to occupied cabins',async({browser},info
         // Walking freely down the corridor reports every door on the way.
         const from=await page.evaluate(()=>document.querySelector('.lt-walk').where());
         await page.keyboard.down('w');
-        await expect(scene.locator('section small')).toHaveText('Cabin closed');
+        // Let go on the frame that reaches the next door. A slow runner would walk past it.
+        await page.evaluate(cell=>new Promise(done=>{
+          const look=()=>{
+            if(document.querySelector('.lt-walk').where().cell!==cell)return requestAnimationFrame(look);
+            document.activeElement.dispatchEvent(new KeyboardEvent('keyup',{key:'w',code:'KeyW',bubbles:true}));done();
+          };look();
+        }),from.cell+1);
         await page.keyboard.up('w');
+        await expect(scene.locator('section small')).toHaveText('Cabin closed');
         expect((await page.evaluate(()=>document.querySelector('.lt-walk').where())).cell).toBe(from.cell+1);
         await expect.poll(()=>requests.filter(r=>r.op==='step').length).toBe(1);
       }
