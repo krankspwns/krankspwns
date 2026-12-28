@@ -197,7 +197,20 @@ function makeHairTexture(bump = false, width = 256, height = 128) {
   });
 }
 
+// Rows of little round sequins, each tipped a different way.
+function makeSequinTexture(colour = false, size = 128) {
+  const N = 8;
+  return paintTexture(size, size, (u, v) => {
+    const y = v * N, row = Math.floor(y), x = u * N + (row & 1) / 2, i = Math.floor(x) % N, fx = x - Math.floor(x) - 0.5, fy = y - row - 0.5, d = Math.hypot(fx, fy);
+    const a = hash2(i, row), b = hash2(i + 31, row + 17), on = d < 0.46;
+    if (colour) { const c = 255 * (on ? 0.82 + 0.18 * a : 0.55); return [c, c, c, 255]; }
+    const nx = on ? (a - 0.5) * 0.9 + fx * 0.5 : 0, ny = on ? (b - 0.5) * 0.9 + fy * 0.5 : 0, k = 1 / Math.hypot(nx, ny, 1);
+    return [127.5 + 127.5 * nx * k, 127.5 + 127.5 * ny * k, 127.5 + 127.5 * k, 255];
+  });
+}
+
 module.exports = {
+  makeSequinTexture,
   makeHairTexture,
   makeScaleTexture,
   encodePNG, paintTexture, noise2, fbm, mixRgb, makePetIris, makeEyeTexture, makeCoatTexture,

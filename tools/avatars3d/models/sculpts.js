@@ -691,7 +691,7 @@ module.exports = function sculpts(T) {
       const m = o.material,
         color = '#' + m.color.getHexString();
       const paint = o.geometry.attributes.color;
-      const key = [color, m.metalness, m.roughness, ...(paint ? ['paint'] : []), ...(m.userData.texture ? [m.uuid] : [])].join(':');
+      const key = [color, m.metalness, m.roughness, ...(m.opacity < 1 ? [m.opacity] : []), ...(paint ? ['paint'] : []), ...(m.userData.texture ? [m.uuid] : [])].join(':');
       if (!materials.has(key))
         materials.set(
           key,
@@ -701,6 +701,7 @@ module.exports = function sculpts(T) {
             emissive: m.isMeshBasicMaterial ? color : m.emissive.getHex() ? '#' + m.emissive.getHexString() : null,
             metallic: m.metalness,
             roughness: m.roughness,
+            ...(m.opacity < 1 && { alpha: m.opacity }),
             ...(m.userData.texture && { baseColorTexture: builder.addTexture(m.userData.texture(), 'pattern') }),
             ...(m.userData.bump && { normalTexture: builder.addTexture(m.userData.bump(), 'grain') }),
           }),
@@ -795,16 +796,20 @@ module.exports = function sculpts(T) {
   const enchanted = require('./enchanted')({ T, group, mesh, ball, sweep, line, mirror, tor, star,
     bind, limb, material, ink, gold, honey, spark, sides, pi });
   function buildEnchanted(id, name, tier) {
-    const sea = id === 'mermaid', builder = new GlbBuilder('Avatar_' + name);
+    const sea = id === 'mermaid', hover = sea || id === 'fairy', builder = new GlbBuilder('Avatar_' + id);
+    builder.compact = true;
     const rig = createChibiRig(builder, {
       hipsY: .235, torsoY: 0, headY: .335, accessoryY: .363,
       armPosL: [.16,.215,0], armPosR: [-.16,.215,0], legPosL: [.075,0,0], legPosR: [-.075,0,0],
-      tailPos: [0,.04,0], handSocketOffset: [.07,-.205,.039], hover: sea,
+      tailPos: [0,.04,0], wingPosL: [.03,.23,-.13], wingPosR: [-.03,.23,-.13], handSocketOffset: [.07,-.205,.039], hover,
     });
-    rig.customFit = true;
-    rig.swirl = builder.addNode({ name: 'Swirl', parent: rig.root });
+    rig.customFit = rig.longHair = true;
+    // Petals, waves and notes turn about the feet; the witch's stars follow her hat.
+    if (id !== 'fairy') rig.swirl = builder.addNode({ name: 'Swirl', parent: id === 'witch' ? rig.head : rig.root });
+    rig.burst = id === 'popstar';
     bake(builder, rig, enchanted[id](), .5);
-    addStandardAnimations(builder, rig, { hasTail: sea, tailWagAmp: .16, hover: sea });
+    addStandardAnimations(builder, rig, { hasTail: sea, tailWagAmp: .16, hover, hasWings: id === 'fairy' || id === 'moon', wingFlapAmp: id === 'moon' ? .09 : .26 });
+    if (rig.burst) builder.nodes[rig.swirl].scale = [.001, .001, .001];
     return { builder, meta: { id, name, tier, height: 1.32 } };
   }
   function decorate(builder, id) {

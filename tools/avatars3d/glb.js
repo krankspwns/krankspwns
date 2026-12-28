@@ -3,6 +3,8 @@
 
 const { hexToLinear } = require('./math');
 
+const clampUnit = (x) => Math.max(-1, Math.min(1, x));
+
 class GlbBuilder {
   constructor(name = 'Avatar') {
     this.name = name;
@@ -137,7 +139,15 @@ class GlbBuilder {
       const use32 = vCount > 65534;
       const idxArr = use32 ? new Uint32Array(mesh.indices) : new Uint16Array(mesh.indices);
       const posAcc = this._addAccessor(posArr, 5126, 'VEC3', 34962, true);
-      const normAcc = this._addAccessor(normArr, 5126, 'VEC3', 34962, false);
+      let normAcc;
+      if (this.compact) {
+        // Byte normals, padded to four bytes each.
+        const packed = new Int8Array(vCount * 4);
+        for (let i = 0; i < vCount; i++) for (let k = 0; k < 3; k++) packed[i * 4 + k] = Math.round(clampUnit(normArr[i * 3 + k]) * 127);
+        normAcc = this._addAccessor(packed, 5120, 'VEC4', 34962, false);
+        Object.assign(this.accessors[normAcc], { type: 'VEC3', normalized: true });
+        this.bufferViews[this.accessors[normAcc].bufferView].byteStride = 4;
+      } else normAcc = this._addAccessor(normArr, 5126, 'VEC3', 34962, false);
       const attributes = { POSITION: posAcc, NORMAL: normAcc };
       if (mesh.uvs) attributes.TEXCOORD_0 = this._addAccessor(new Float32Array(mesh.uvs), 5126, 'VEC2', 34962, false);
       if (mesh.colors) {
