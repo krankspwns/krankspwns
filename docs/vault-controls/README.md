@@ -30,3 +30,5 @@ Settings → Action buttons changes the glass behind the symbols. Clear is the d
 [Compare all three](hud-choices.jpg) · [A · Orbit](hud-orbit.jpg) · [B · Velocity](hud-velocity.jpg) · [C · Halo](hud-halo.jpg)
 
 These are static previews on the same 852 × 394 arena frame with 80 HP and 75 carried gold. The game does not import hud-preview.mjs. Its frame function takes 0, 1 or 2 and returns an SVG overlay with centre-aligned system-ui text at weight 900.
+
+[Implemented combination in the arena](orbit-velocity.jpg) uses the Orbit joystick with Halo gold and the segmented Velocity meters.

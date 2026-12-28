@@ -9,7 +9,7 @@ body{margin:0;color:#fff9e7;font:600 14px Inter,system-ui,sans-serif;overflow:hi
 #sky,#labels{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:hidden}
 #labels span{position:absolute;top:0;left:0;white-space:nowrap;line-height:1.4;font-size:clamp(10px,1.6vw,14px);border-bottom:2px solid var(--tone);background:#100e2ade;border-radius:8px;padding:1px 7px;color:#fff}
 [hidden],#pf-dock{display:none!important}
-header,article,dialog,#stick,#hint,output,#compass{background:linear-gradient(130deg,#131b2ef2,#1c2740e6);box-shadow:0 8px 24px #06101f55,inset 0 1px #fff2;border:1px solid #ffffff2e;border-radius:20px}
+header,article,dialog,#hint,output,#compass{background:linear-gradient(130deg,#131b2ef2,#1c2740e6);box-shadow:0 8px 24px #06101f55,inset 0 1px #fff2;border:1px solid #ffffff2e;border-radius:20px}
 header{position:absolute;left:var(--l);right:var(--r);top:max(8px,var(--screen-top));display:flex;align-items:center;padding:4px;gap:6px;border-radius:16px}
 button,a,input{font:750 13px Inter,system-ui,sans-serif;display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 14px;border-radius:12px;background:linear-gradient(#34435f,#222d45);border:1px solid #a9bfe04d;box-shadow:inset 0 1px #fff2,0 3px 6px #06101f55;color:inherit;text-decoration:none;cursor:pointer;touch-action:manipulation}
 button:active{transform:translateY(2px)}
@@ -35,8 +35,6 @@ article>button{width:100%;font-size:15px;min-height:44px}
 #controls{position:absolute;inset:calc(60px + var(--screen-top)) 0 0;pointer-events:none}
 #stick,#moves,#compass,#hint,output{position:absolute}
 #stick,#moves{pointer-events:auto;bottom:var(--b);touch-action:none}
-#stick{left:var(--l);width:clamp(92px,26vh,152px);aspect-ratio:1;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle,#150e396b 50%,#221342ab 52%);border:2px solid #fff7}
-#stick i{border-radius:50%;width:42%;height:42%;background:radial-gradient(ellipse at 30% 20%,white,#ffd97b 42%,#bf6b30);box-shadow:0 4px 9px #0007}
 #moves{right:var(--r)}
 #moves button{touch-action:none;-webkit-touch-callout:none;border-radius:50%;padding:0;width:clamp(62px,18vh,92px);aspect-ratio:1;font-size:clamp(10px,2.72vh,14px);flex-direction:column;gap:1px;line-height:1.1}
 #radar{position:absolute;top:5px;left:var(--l);width:clamp(70px,26vh,134px);background:#1d3350b0;border:1px solid #ffffff59;border-radius:22%;box-shadow:0 4px 14px #06101f4d}
@@ -88,10 +86,6 @@ dialog button{width:100%}
 #banner span{font-size:clamp(13px,1.8vw,19px);font-weight:700}
 #banner[data-tone=gold] b{color:#ffd45e}#banner[data-tone=red] b{color:#ff8261}
 #hunted{display:grid;text-align:center;gap:1px;position:absolute;right:calc(50% + 69px);top:3px;padding:4px 10px;border-radius:12px;background:#ab241ded;color:#fff;font-size:12px;font-weight:800;box-shadow:0 0 18px #ff3b2f99}
-#sack{position:absolute;left:50%;bottom:calc(var(--b) + 43px);transform:translateX(-50%);width:min(27vw,270px);height:20px;border-radius:99px;background:linear-gradient(90deg,transparent 38.200%,#fff9 38.200% 38.900%,transparent 38.900% 76.600%,#fff9 76.600% 77.300%,transparent 77.300%),#131b2ed9;border:1px solid #ffffff52;overflow:hidden}
-#sack i{position:absolute;inset:0;width:var(--fill);background:linear-gradient(#5fe9d3,#1ea59b);z-index:-1;transition:width .15s}
-#sack{isolation:isolate}#sack[data-tier="1"] i{background:linear-gradient(#ffe08a,#eda12c)}#sack[data-tier="2"] i{background:linear-gradient(#ffb27c,#ee4f35)}
-#sack b{position:absolute;inset:0;display:grid;place-items:center;font-size:12px;font-weight:800;text-shadow:0 1px 3px #06101f,0 0 2px #06101f;font-variant-numeric:tabular-nums}
 #pour{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);width:92px;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font-size:12px;background:conic-gradient(#7dffe0 var(--turn),#131b2e99 0);-webkit-mask:none}
 #pour b{width:74px;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:#131b2ee6;color:#a5ffe9}
 #gain{position:absolute;left:50%;top:32%;transform:translateX(-50%);opacity:0;font-size:clamp(30px,6vw,64px);font-weight:900;color:#ffe07a;text-shadow:0 3px 0 #8a4a08,0 4px 18px #06101f88}
@@ -113,10 +107,6 @@ dialog button{width:100%}
 article>.primary:last-child{position:sticky;bottom:0;z-index:2;flex:none}
 @media(max-height:380px){#panel:has(#winner){top:calc(50% + 28px);gap:6px}#winner{font-size:21px;margin:0}#scores p{padding:3px 10px}#awards p{padding:4px 8px}}
 #options select{font:700 14px Inter,system-ui,sans-serif;min-height:38px;padding:0 10px;border-radius:10px;border:1px solid #a9bfe04d;background:#222d45;color:#fff}
-#health{position:absolute;isolation:isolate;left:50%;bottom:calc(var(--b) + 67px);transform:translateX(-50%);width:min(27vw,270px);height:16px;border-radius:99px;background:#131b2ed9;border:1px solid #ffffff52;overflow:hidden}
-#health i{position:absolute;inset:0;width:var(--fill);background:linear-gradient(#8bf07a,#2f9e46);z-index:-1;transition:width .12s}
-#health[data-low="1"] i{background:linear-gradient(#ff8a72,#d92b22)}
-#health b{position:absolute;inset:0;display:grid;place-items:center;font-size:11px;font-weight:800;text-shadow:0 1px 3px #06101f,0 0 2px #06101f;font-variant-numeric:tabular-nums}
 #labels span[data-hp]{padding-bottom:7px}
 #labels span[data-hp]::after{content:"";position:absolute;left:6px;right:6px;bottom:3px;height:4px;border-radius:9px;background:linear-gradient(90deg,var(--bar,#5fdc62) var(--hp),#ffffff38 0)}
 #labels span[data-hp=low]{--bar:#ff5a45}#labels span[data-hp=ko]{opacity:.65}
@@ -132,8 +122,6 @@ article>.primary:last-child{position:sticky;bottom:0;z-index:2;flex:none}
 #marker.in{animation:marker .5s ease-out}
 @keyframes marker{0%{opacity:1;scale:1.5}18%{scale:1}60%{opacity:1}100%{opacity:0}}
 /* Bars hug the bottom edge, so the hands and the fight stay clear. */
-#health{bottom:calc(var(--b) + 17px);height:13px;width:min(25vw,240px)}
-#sack{bottom:calc(var(--b) - 3px);height:16px;width:min(25vw,240px)}
 #app.run #hint{bottom:calc(var(--b) + 37px)}
 /* Punch fills the thumb's corner. The rest fan out on an arc around it, all one
    thumb-width away. */
@@ -152,8 +140,6 @@ article>.primary:last-child{position:sticky;bottom:0;z-index:2;flex:none}
 #app.mouse #stick{visibility:hidden}
 #app.mouse #moves{scale:.72;transform-origin:bottom right;opacity:.9}
 #app.mouse #punch::after{content:"Click"!important}#app.mouse #grab::after{content:"Right click"!important;white-space:nowrap}
-#health.healing{box-shadow:0 0 14px #35ffbcaa;border-color:#acfce8}
-#health.healing i{background:linear-gradient(#8dffdb,#00a079)}
 
 
 /* The icon and ring share a single touch target. */
@@ -168,8 +154,6 @@ article>.primary:last-child{position:sticky;bottom:0;z-index:2;flex:none}
 #moves #punch.ready{outline-color:#fff9b9;box-shadow:0 0 18px #ffac27}
 #moves em{top:-2px;right:-4px;color:#251535;border:1px solid #fff2b3;background:linear-gradient(#fff4ae,#ffb22b);box-shadow:0 2px 0 #291737}
 #moves button[data-key]::after{top:-7px;border-radius:8px;color:#ffefd1;line-height:1.15;box-shadow:0 1px 2px #0e1627}
-#stick{border-color:#bed9f683;box-shadow:inset 0 0 0 3px #0b193a70,0 3px 8px #080e224d;background:radial-gradient(circle,#0c213b77 46%,#a9d3ff66 47%,#1423408c 49%,#122243ae 67%,#afcffd77 69%,#18263d 71%)}
-#stick i{background:radial-gradient(circle at 40% 26%,#fffbd3,#ffcf58 38%,#e0861c 76%);border:2px solid #ffed9c;box-shadow:0 0 0 2px #36253a,0 4px 0 #703612,0 6px 7px #07142b99,inset 0 -3px 0 #b1551859}
 
 /* Lobby controls use the same navy, enamel and brass as the arena. */
 #app :where(header button,header a,article button):not(#serverStatus),dialog button{

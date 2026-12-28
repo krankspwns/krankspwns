@@ -183,6 +183,7 @@ export function hud(settings){
     }
     const hp=flat>=0?0:me.hp??HP;
     $('health').classList.toggle('healing',!!me.healing);$('health').hidden=me.out;$('health').style.setProperty('--fill',hp/HP*100+'%');$('health').dataset.low=hp<=30?1:0;
+    $('health').dataset.down=flat>=0?1:0;
     text('healthText',flat>=0?'Up in '+Math.ceil((1-flat)*DOWN/1000):String(Math.ceil(hp)));
     air(Math.min(1,Math.hypot(me.dx||0,me.dz||0)/14+(kind(r.tricks,gardenAt(me))===1&&gardenAt(me)>=0&&wind(left)?.5:0)));
     // Sack and banking

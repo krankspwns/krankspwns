@@ -6,7 +6,8 @@
   --action:clamp(48px,min(15.7vh,8.2vw),82px);
   --strike:clamp(68px,min(23vh,11.7vw),120px);
   --reach:calc((var(--strike) + var(--action)) / 2 + 10px);
-  --west:calc(var(--l) + var(--joy) + 13px);
+  --stick-size:clamp(92px,26vh,152px);
+  --west:calc(var(--l) + max(var(--stick-size) + 8px,var(--joy) + 13px));
   --east:calc(var(--r) + var(--reach) * 2.41 + 10px);
   --cell:clamp(42px,min(13.8vh,6.8vw),70px);
   --plate:linear-gradient(165deg,#273859f7,#101930f5 72%) padding-box,linear-gradient(130deg,#fff2b9,#c88732 48%,#ffdf86 92%) border-box;
@@ -38,24 +39,15 @@
 #heading{color:#deecff;font-size:10px;line-height:1.4;text-align:center;font-variant-numeric:tabular-nums;width:26px}
 #app.run #compass.arrived{box-shadow:0 0 12px #5fffd7}
 #app.run #radar{width:var(--joy);border:2px solid #efcf91;border-radius:16%;box-shadow:0 0 0 2px #162443,0 4px 10px #0a112866}
-#app.run #stick{
-  border:2px solid #ffdf90;
-  box-shadow:0 0 0 2px #0d1a31,0 3px 5px #07152a80,inset 0 0 0 3px #101d39;
-  background:radial-gradient(circle,#0c203370 43%,#c6f6fe 44%,#0b2042bb 46% 58%,#efcd849c 59% 60%,transparent 62%),
-    repeating-conic-gradient(from -1deg,#ffdd89 0 2deg,#0a1d3fc7 2deg 15deg);
+/* The movable thumb and its base keep separate transforms for touch steering. */
+#stick{
+  left:var(--l);width:var(--stick-size);aspect-ratio:1;display:grid;place-items:center;
+  border-radius:50%;background:url(orbit.svg) center/contain no-repeat;
+  box-shadow:0 2px 5px #00173666;
 }
-#app.run #stick::before{
-  content:"";position:absolute;inset:7%;pointer-events:none;
-  background:linear-gradient(135deg,#fff3bd,#ffc657);
-  clip-path:polygon(50% 0,57% 11%,50% 8%,43% 11%,50% 0,100% 50%,89% 57%,92% 50%,89% 43%,100% 50%,50% 100%,43% 89%,50% 92%,57% 89%,50% 100%,0 50%,11% 43%,8% 50%,11% 57%,0 50%,50% 0,0 50%,50% 100%,100% 50%);
-}
-#app.run #stick i{
-  position:relative;background:radial-gradient(circle at 38% 20%,#baffff,#11c8d4 30%,#084b88 76%);
-  border:2px solid #ffdf8e;box-shadow:0 0 0 2px #152242,0 3px 0 1px #8e5520,0 6px 7px #06102688,inset 0 0 0 2px #15395b;
-}
-#app.run #stick i::after{
-  content:"";position:absolute;inset:16%;background:linear-gradient(120deg,#fffecc 48%,#ffbb53 50%);
-  clip-path:polygon(50% 0,61% 38%,100% 50%,61% 62%,50% 100%,39% 62%,0 50%,39% 38%);
+#stick i{
+  width:42%;height:42%;border-radius:50%;pointer-events:none;
+  background:url(orbit-thumb.svg) center/contain no-repeat;box-shadow:0 2px 4px #00173677;
 }
 #app.run #moves{--s:var(--action);--p:var(--strike);--arc:var(--reach)}
 /* Pulse. Only the glass changes opacity, keeping artwork and ammo legible. */
@@ -128,28 +120,43 @@
 #app.run #moves button.ready{box-shadow:0 0 0 2px white,0 0 16px var(--rim)}
 #app.run #moves button:active:not(:disabled){transform:translateY(2px);box-shadow:inset 0 0 16px #52e5ff82,0 0 0 2px var(--rim)}
 #loadout{position:absolute;left:var(--west);right:var(--east);bottom:var(--b);display:flex;justify-content:center;align-items:end;gap:9px}
-#vitals{display:grid;gap:5px;flex:1;max-width:250px;min-width:0}
-#vitals #health i{background:linear-gradient(#aaffbf 0%,#18e393 25%,#00a989 59%,#007677);transition:width .18s ease}
-#vitals #health[data-low="1"] i{background:linear-gradient(#ffbd85,#ff4641 40%,#aa1148)}
-#vitals #health.healing i{background:linear-gradient(#eaffef,#46ffe3,#14a699)}
-#vitals #health::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 2px),#07183466 calc(10% - 2px) 10%);z-index:-1}
-#vitals #sack i{background:linear-gradient(#ffea89,#f2a025 45%,#b95412)}
-#vitals #sack[data-tier="2"] i{background:linear-gradient(#ffd387,#fa6e37,#b42e32)}
-#vitals :is(#sack,#health) b{font-size:clamp(10px,2.9vh,15px);font-weight:950;color:white;line-height:1}
-#vitals :is(#sack,#health)::before{position:absolute;left:5px;top:50%;transform:translateY(-50%);text-shadow:0 1px 2px #140d2b;font-weight:950;font-size:clamp(11px,3vh,15px);content:"✚"}
-#vitals #sack::before{content:"◆";color:#ffec92}
-#app.run #vitals :is(#health,#sack){
-  position:relative;inset:auto;width:100%;height:calc(var(--cell)*.47);
-  transform:none;border:2px solid #ffe098;border-radius:99px;outline:2px solid #111d32;
-  background:#0d1b35;box-shadow:0 3px 3px #071429ab,inset 0 2px 4px #030a19;
+/* Velocity meters. Reserve space for the actual value, including bonuses
+   and the respawn timer, before dividing the remaining track into tens. */
+#vitals{
+  display:grid;grid-template-columns:minmax(0,1fr);gap:5px;flex:1;max-width:250px;min-width:0;
+  --meter:calc(var(--cell) * .46);
 }
-#app.run #vitals :is(#health,#sack)::before{
-  display:grid;place-items:center;left:0;height:100%;width:14%;box-sizing:border-box;background:#0f2440;
-  color:#88ffde;border-right:2px solid #ffce6c;border-radius:0 40% 40% 0;
+#health{--symbol:url(velocity-heart.svg);--accent:#60ffcf;--paint:linear-gradient(#bbffe9,#34f9bc,#0ccd9e,#00a893)}
+#health[data-low="1"]{--accent:#ffac9a;--paint:linear-gradient(#ffbd85,#ff4641 40%,#aa1148)}
+#health.healing{--accent:#aaffec;--paint:linear-gradient(#eaffef,#46ffe3,#14a699);filter:drop-shadow(0 0 5px #35ffbc99)}
+#sack{--symbol:url(velocity-coin.svg);--accent:#ffdd7a;--paint:linear-gradient(#fff8aa,#ffce42,#ff9e18,#ed6a12)}
+#sack[data-tier="2"]{--accent:#ffbc89;--paint:linear-gradient(#ffd387,#fa6e37,#b42e32)}
+#vitals>div{
+  position:relative;isolation:isolate;display:flex;align-items:center;height:var(--meter);
+  padding:0 calc(var(--meter)*.42) 0 4px;gap:clamp(3px,.65vw,7px);
 }
-#app.run #vitals #sack::before{color:#ffd675}
-#app.run #vitals #health::after{left:13%}
-#app.run #vitals :is(#health,#sack) i{left:13%;width:calc(var(--fill)*.87);border-radius:0 99px 99px 0;box-shadow:inset 0 1px 2px #fff9,inset -2px 0 1px #fffb}
+#vitals>div::before{
+  content:"";position:absolute;inset:0 4px;z-index:-1;transform:skewX(-17deg);
+  background:#0b2145b8;box-shadow:0 2px 3px #00173666;
+  border-right:3px solid var(--accent);
+}
+#vitals>div::after{
+  content:"";order:-1;flex:0 0 var(--meter);height:100%;background:var(--symbol) center/contain no-repeat;
+}
+#vitals i{
+  flex:1;height:58%;transform:skewX(-17deg);background:#cceeff3b;
+  -webkit-mask:linear-gradient(to right,black 87%,transparent 87%) 0 0/10% 100% repeat-x;
+  mask:linear-gradient(to right,black 87%,transparent 87%) 0 0/10% 100% repeat-x;
+}
+#vitals i::before{
+  content:"";display:block;width:var(--fill);height:100%;background:var(--paint);transition:width .16s ease;
+}
+#vitals b{
+  color:var(--accent);font:900 calc(var(--meter)*.66)/1 system-ui,sans-serif;
+  font-variant-numeric:tabular-nums;white-space:nowrap;transform:skewX(-9deg);
+  min-width:1.6em;text-align:center;text-shadow:0 1px 2px #001736;
+}
+#sack:not([data-tier="0"]) b,#health[data-down="1"] b{font-size:calc(var(--meter)*.51)}
 #inventory{display:flex;gap:5px;align-items:center}
 #inventory>*{
  position:relative;border:2px solid transparent;width:var(--cell);height:var(--cell);padding:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:0;
@@ -175,7 +182,7 @@
 #eliminations .win{border-color:#ffce56;color:#ffe797}
 #eliminations .loss{border-color:#ff5b75;color:#ffc3c4}
 @media(max-width:700px){
-  #app.run{--cell:42px;--joy:79px;--west:calc(var(--l) + 87px);--east:calc(var(--r) + var(--reach) * 2.55 + 6px)}
+  #app.run{--cell:42px;--joy:79px;--east:calc(var(--r) + var(--reach) * 2.55 + 6px)}
   #app.run #hint{padding:4px 6px}
   #app.run #moves button span{font-size:8px}
   #app.run #moves #punch span{font-size:10px}
