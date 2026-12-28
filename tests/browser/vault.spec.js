@@ -660,11 +660,40 @@ test('both Guardian rigs track server attacks, armor loss, death and respawn',as
       for(const skill of vaultSimulation.rotations[kind]){
         const cast=vaultSimulation.casts[skill];
         Object.assign(g,{kind,skill,mode:'wind',at:1000,until:1000+cast.wind,
-          zones:Array.from({length:cast.line?6:1},(_,i)=>({x:2+i,z:2,r:cast.r}))});
+          zones:Array.from({length:cast.line?6:skill==='barrage'?3:1},(_,i)=>({x:2+i,z:2,r:cast.r}))});
         draw(g.until-380);draw(g.until-60);
+        {
+          const castGroup=scene.getObjectByName('Guardian cast');
+          const shards=castGroup.children.find(m=>m.isInstancedMesh);
+          const full=shards.count;
+          o.update(g,g.until-60,0,.016,'me',true);
+          if(shards.count>=full)throw Error('Reduced motion should skip cast accents');
+          draw(g.until-60);
+          if(shards.count!==full)throw Error('Missing cast accents');
+        }
+        const lane=scene.getObjectByName('Guardian lane');
+        const bounds=vaultSimulation.castLane(g);
+        if(lane.visible!==!!bounds)throw Error('Incorrect lane '+skill);
+        if(bounds){
+          const pos=lane.geometry.attributes.position;
+          if(Math.abs(pos.getX(0)-bounds.x-bounds.half)>.001||
+            Math.abs(pos.getZ(0)-bounds.z-bounds.r)>.001)throw Error('Mismatched lane '+skill);
+        }
         if(skill==='beam'&&(joint('Helmet').rotation.x||!joint('Iris').rotation.z))throw Error('Beam rig');
         g.mode='rest';g.at=g.until;draw(g.at+110);
-        if(!scene.getObjectByName('Guardian cast').visible)throw Error('No cast '+skill);
+        const fx=scene.getObjectByName('Guardian cast');
+        if(!fx.visible)throw Error('No cast '+skill);
+        {
+          let layers=0;
+          fx.traverseVisible(m=>{
+            if(m.material?.isShaderMaterial)layers++;
+            if(m.isInstancedMesh&&!m.instanceMatrix.array.slice(0,m.count*16).every(Number.isFinite))
+              throw Error('Invalid particle '+skill);
+          });
+          if(layers<(skill==='barrage'?6:2))throw Error('Missing impact layers '+skill);
+          draw(g.at+910);
+          if(fx.visible)throw Error('Lingering impact '+skill);
+        }
         g.mode='hunt';draw(g.at+1400);
         if(scene.getObjectByName('Guardian cast').visible||!joint('Fist -1').visible)throw Error('Uncleared '+skill);
       }
@@ -1988,4 +2017,252 @@ test('GPU timer skips pending and disjoint samples and tolerates unsupported dev
     timer.measure(second,()=>{});disjoint=true;timer.collect();timer.dispose();
     if(first.gpu!==1.234||second.gpu!=null||deletes!==1)throw Error('Misattributed timer');
   });
+});
+
+test('combat indexing preserves face order and seams, and court culling retains shadow casters',async({page})=>{
+  await page.goto('/vault/map.js');
+  await page.evaluate(async()=>{
+    const T=await import('/vendor/three-0.170.0.module.min.js');
+    const {indexedSurface,courtInstances}=await import('/vault/combat-work.js');
+    const original=new T.BoxGeometry(3,3,3,6,6,6).toNonIndexed();
+    const color=new T.BufferAttribute(new Float32Array(original.attributes.position.count*3),3);
+    color.setXYZ(0,.25,.6,.7);original.setAttribute('color',color);
+    const result=indexedSurface(original);
+    if(!result.index||result.index.count!==color.count)throw Error('Lost faces');
+    for(const [key,a] of Object.entries(original.attributes)){
+      const b=result.attributes[key];
+      for(let i=0;i<a.count;i++)for(let j=0;j<a.itemSize;j++)
+        if(a.array[i*a.itemSize+j]!==b.array[result.index.getX(i)*b.itemSize+j])throw Error('Changed '+key);
+    }
+    const poses=[-20,0,20].map(x=>new T.Matrix4().makeTranslation(x,0,0));
+    const mesh=new T.InstancedMesh(result,new T.MeshBasicMaterial(),3);
+    poses.forEach((p,i)=>mesh.setMatrixAt(i,p));
+    mesh.castShadow=true;
+    const select=courtInstances(mesh,poses,.1);
+    const visible={intersectsBox:b=>b.min.x>10};
+    select(visible,false);
+    if(mesh.count!==1||mesh.instanceMatrix.array[12]!==20)throw Error('Wrong instance');
+    select(visible,true);
+    if(mesh.count!==3||mesh.instanceMatrix.array[12]!==-20)throw Error('Missing shadow caster');
+    select(visible,false);select(null,false);
+    if(mesh.count!==3||mesh.instanceMatrix.array[12]!==-20)throw Error('Baseline not restored');
+  });
+});
+
+test('combat matrix sharing follows poses, restores ownership and isolates weapon hinges',async({page})=>{
+  await page.goto('/vault/map.js');
+  await page.evaluate(async()=>{
+    const T=await import('/vendor/three-0.170.0.module.min.js');
+    const {jointMatrices,weaponBatches}=await import('/vault/combat-work.js');
+    const {loadGLB}=await import('/avatars3d/glb-loader.js');
+    const {loadArmoury}=await import('/vault/armoury.js');
+    const avatar=await loadGLB(T,'/models/avatars/samurai.glb');
+    const part=avatar.primitives[0].mesh,node=part.parent.parent;
+    const original=part.matrixWorld;
+    jointMatrices(avatar,true);
+    node.position.x=2;avatar.scene.updateMatrixWorld(true);
+    if(part.matrixWorld!==node.matrixWorld)throw Error('Missing joint link');
+    const posed=part.matrixWorld.clone();
+    jointMatrices(avatar,false);avatar.scene.updateMatrixWorld(true);
+    if(part.matrixWorld!==original||!posed.equals(original))throw Error('Pose changed');
+    const scene=new T.Scene(),batch=weaponBatches(scene),items=await loadArmoury(false);
+    const actors=[1,2].map(x=>{
+      const root=new T.Group(),gear=items.gear('hammer');
+      gear.children[1].position.x=x;root.add(gear);root.userData.gear=gear;
+      return {root,rig:root,gear:root};
+    });
+    batch.begin(actors);
+    if(!scene.children.some(m=>m.count===2&&m.instanceMatrix.array[12]===1&&m.instanceMatrix.array[28]===2))
+      throw Error('Hinges shared a pose');
+    batch.end();
+    if(scene.children.some(m=>m.visible)||actors.some(a=>a.root.children[0].children.some(m=>!m.visible)))
+      throw Error('Batch leaked');
+  });
+});
+
+test('weapon trails follow the torso and preserve the same arc at 60, 120 and 240 Hz',async({page})=>{
+  await page.goto('/vault/map.js');
+  const samples=await page.evaluate(async()=>{
+    const T=await import('/vendor/three-0.170.0.module.min.js');
+    const {swingTrail}=await import('/vault/armoury.js');
+    return ['hammer','spear'].map(kind=>[60,120,240].map(hz=>{
+      const root=new T.Group(),rig=new T.Group(),hand=new T.Group();
+      root.add(rig);rig.add(hand);hand.userData.gear=new T.Group();
+      const draw=swingTrail(root),strip=root.children[1];
+      for(let i=0;i<=hz*.15;i++){
+        rig.position.x=10*i/hz;
+        hand.rotation.y=5*i/hz;
+        draw(hand,kind,500,1000*i/hz,true);
+      }
+      const path=Array.from(strip.geometry.attributes.position.array,n=>n.toFixed(4));
+      const visible=strip.visible;
+      draw(hand,kind,800,10,true);
+      const reset=!strip.visible;
+      draw.dispose();
+      return {path,visible,reset,disposed:root.children.length===1};
+    }));
+  });
+  for(const [base,fast,ultra] of samples){
+    expect(base).toMatchObject({visible:true,reset:true,disposed:true});
+    expect(Number(base.path[0])).toBeGreaterThan(.3);
+    expect(fast).toEqual(base);
+    expect(ultra).toEqual(base);
+  }
+});
+
+test('Guardian playlist targets all ten live casts in range and loops a selection',async({page})=>{
+  await page.setViewportSize({width:844,height:390});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  // Inspect the snapshots delivered to the renderer. Rig/effects are tested separately.
+  await page.route('**/vault/world.js',r=>r.fulfill({contentType:'text/javascript',body:`
+    export function world(canvas,layer,read){
+      window.current=()=>read().room.world.guards.find(Boolean);
+      return {draw(){},async ready(){}};
+    }`}));
+  await page.goto('/vault/guardian-replay.html');
+  await expect(page.locator('#play')).toHaveText('Play');
+  const buttons=page.locator('nav button');
+  await expect(buttons).toHaveCount(10);
+  for(let i=0;i<10;i++){
+    await buttons.nth(i).click();
+    const shot=await page.evaluate(i=>{
+      const g=current(),kind=i<5?'golden':'obsidian',skill=vaultSimulation.rotations[kind][i%5];
+      const c=vaultSimulation.casts[skill];
+      return g.kind===kind&&g.skill===skill&&g.until-g.at===c.wind&&
+        g.zones.length===(c.line?6:skill==='barrage'?3:1);
+    },i);
+    expect(shot).toBe(true);
+  }
+  await expect(page.locator('#list')).toHaveText('Play all');
+  await page.click('#list');
+  await expect(page.locator('#list')).toHaveText('Loop this');
+  await page.click('#speed');
+  await expect(page.locator('#speed')).toHaveText('½×');
+  await page.click('#play');
+  await expect(page.locator('#play')).toHaveText('Play');
+});
+
+test('Vault entry and waiting room open sign-in and keep the guest host seat',async({page})=>{
+  await page.setViewportSize({width:740,height:360});
+  await page.route('**/vault/world.js',r=>r.fulfill({contentType:'text/javascript',body:'export function world(){}'}));
+  await page.route('**/api/platform',r=>r.fulfill({json:{account:null,config:{enabled:true},nonce:"test-nonce"}}));
+  let linked=false;
+  await page.route('**/api/vault',r=>{
+    const data=r.request().postDataJSON();
+    if(data.action==='linkAccount'){
+      expect(data).toMatchObject({pid:'me',tok:'seat',code:'ABCD'});
+      linked=true;
+    }
+    return r.fulfill({json:{phase:'lobby',version:linked?2:1,code:'ABCD',hostId:'me',meId:'me',guestSeat:!linked,
+      tok:data.action==='create'?'seat':undefined,now:Date.now(),players:[{id:'me',name:linked?'Sky':'Guest',av:linked?'cat':'fox'}]}});
+  });
+  await page.goto('/vault.html');
+  await page.waitForFunction(()=>window.Platform?.accountReady());
+  const login=page.getByRole('button',{name:'Sign in',exact:true});
+  await login.click();
+  await expect(page.locator('#pf-c1')).toBeVisible();
+  await page.locator('.pf-x').first().click();
+  await page.fill('#name','Guest');
+  await page.click('#create');
+  await expect(page.locator('#roomCode')).toHaveText('ABCD');
+  await login.click();
+  await expect(page.locator('#pf-c1')).toBeVisible();
+  await page.locator('.pf-x').first().click();
+  await page.evaluate(()=>{
+    Platform.account=()=>({id:'account',nick:'Sky',eq:{av:'cat'}});
+    dispatchEvent(new Event('platform-account-change'));
+  });
+  await expect(page.locator('#vaultAccount')).toHaveText('Sky');
+  await expect(page.locator('#start')).toBeVisible();
+  expect(linked).toBe(true);
+});
+
+test('Vault lobby voice keeps LiveKit playback after distant spawns',async({browser,baseURL})=>{
+  test.setTimeout(75000);
+  const pages=await Promise.all([0,1].map(()=>browser.newPage({baseURL,viewport:{width:844,height:390}})));
+  try{
+    await Promise.all(pages.map(async(page,i)=>{
+      await page.route('**/vault/world.js',r=>r.fulfill({contentType:'text/javascript',body:'export function world(){}'}));
+      // Use the real room and signaling endpoints, with synthetic LiveKit tracks.
+      await page.route('**/api/vault',async r=>{
+        const response=await r.fetch(),s=await response.json();
+        if(r.request().postDataJSON().op==='join')s.livekit={url:'wss://fixture.livekit.cloud',token:'fixture'};
+        if(s.phase==='run')s.players.forEach((p,i)=>{p.x=i?15:-15;p.z=0});
+        await r.fulfill({response,json:s});
+      });
+      await page.route('**/vendor/livekit.js',r=>r.fulfill({contentType:'text/javascript',body:`
+        import {Room as SDKRoom} from '/vendor/livekit.js?real';
+        export {RoomEvent,Track} from '/vendor/livekit.js?real';
+        export class Room extends SDKRoom {
+          constructor(){super();this.connect=async()=>{};this.disconnect=async()=>{};
+            this.localParticipant.publishTrack=async()=>({mute:async()=>{},unmute:async()=>{}});
+            this.localParticipant.setTrackSubscriptionPermissions=(_,seats)=>{
+              for(const {participantIdentity:id} of seats){
+                const ctx=window.testTone.context,source=ctx.createOscillator(),dest=ctx.createMediaStreamDestination();
+                source.connect(dest);source.start();
+                const track={mediaStreamTrack:dest.stream.getAudioTracks()[0],
+                  attach:audio=>{audio.srcObject=dest.stream},detach:audio=>{audio.srcObject=null}};
+                this.remoteParticipants.set(id,{getTrackPublication:()=>({track})});
+              }
+            };
+          }
+        }
+      `}));
+      await page.addInitScript(()=>{
+        navigator.mediaDevices.getUserMedia=async()=>{
+          const ctx=new AudioContext(),tone=ctx.createOscillator(),dest=ctx.createMediaStreamDestination();
+          tone.connect(dest);tone.start();await ctx.resume();
+          window.testTone=tone;
+          return dest.stream;
+        };
+      });
+      await page.goto('/vault.html');
+      await page.fill('#name','Player '+i);
+    }));
+    const [host,guest]=pages;
+    await host.click('#create');
+    await guest.fill('#code',await host.locator('#roomCode').innerText());
+    await guest.click('#join');
+    await Promise.all(pages.map(p=>p.getByRole('button',{name:'Join voice'}).click()));
+    const playing=p=>p.evaluate(()=>{
+      const audio=document.querySelector('#voice audio');
+      return !!audio&&!audio.paused&&!audio.muted&&audio.volume===1&&audio.currentTime>0&&
+        audio.srcObject?.getAudioTracks()[0]?.readyState==='live';
+    });
+    await Promise.all(pages.map(p=>expect.poll(()=>playing(p),{timeout:35000}).toBe(true)));
+    await host.click('#start');
+    await Promise.all(pages.map(async p=>{
+      await expect(p.locator('#radar')).toBeVisible();
+      const time=await p.locator('#voice audio').evaluate(a=>a.currentTime);
+      await p.waitForFunction(at=>document.querySelector('#voice audio')?.currentTime>at+1,time);
+      expect(await playing(p)).toBe(true);
+      await expect(p.locator('#voice button').first()).toHaveAccessibleName('Mute microphone');
+    }));
+  }finally{await Promise.all(pages.map(p=>p.close()))}
+});
+
+test('desktop WASD survives holding through start and a non-Latin input layout',async({page})=>{
+  await page.setViewportSize({width:1600,height:900});
+  await page.route('**/vault/world.js',r=>r.fulfill({contentType:'text/javascript',body:'export function world(){}'}));
+  const moves=[];
+  page.on('request',req=>{
+    if(req.url().endsWith('/api/vault')&&req.postDataJSON()?.input)moves.push(req.postDataJSON().input);
+  });
+  await page.goto('/vault.html');
+  await page.fill('#name','Echo');
+  await page.click('#create');
+  await page.keyboard.down('w');
+  await page.click('#start');
+  await expect(page.locator('#radar')).toBeVisible();
+  await page.keyboard.down('w'); // OS auto-repeat after the lobby switches to gameplay
+  const direction=(x,z)=>expect.poll(()=>[moves.at(-1)?.x,moves.at(-1)?.z],{timeout:4500}).toEqual([x,z]);
+  await direction(0,-1);
+  await page.keyboard.up('w');
+  await direction(0,0);
+  for(const [code,key,x,z] of [['KeyA','ф',-1,0],['KeyS','ы',0,1],['KeyD','в',1,0],['KeyW','Process',0,-1]]){
+    await page.dispatchEvent('body','keydown',{code,key});
+    await direction(x,z);
+    await page.dispatchEvent('body','keyup',{code,key});
+    await direction(0,0);
+  }
 });

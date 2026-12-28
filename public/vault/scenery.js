@@ -1,3 +1,4 @@
+import {indexedSurface} from './combat-work.js';
 import {surfaceMaps} from './surface-maps.js';
 import {shrineBatches} from './field-batches.js';
 import {cloudVisibility} from './occlusion.js';
@@ -142,7 +143,7 @@ export function scenery(scene,renderer,limited,phone,compare=false,benchmark=fal
           for(const [name,data,size] of [['position',s.p,3],['normal',s.n,3],['uv',s.u,2],['color',s.c,3]])
             g.setAttribute(name,new T.Float32BufferAttribute(data,size));
           g.computeBoundingSphere();
-          const m=new T.Mesh(g,M[key]);if(simple[key])register(m,M[key],simple[key]);
+          const m=new T.Mesh(g,M[key]);m.userData.baked=true;if(simple[key])register(m,M[key],simple[key]);
           m.castShadow=cast&&!['grass','paver','light'].includes(key);m.receiveShadow=key!=='light';
           parent.add(m);
         }
@@ -659,7 +660,30 @@ export function scenery(scene,renderer,limited,phone,compare=false,benchmark=fal
 
   const kinds=new Array(4).fill(0).map((_,i)=>i);
   const landmarks=installLandmarks(world,groups,base,proxies,renderer,limited,compare,sway);
-  const ready=Promise.all([landmarks.ready,terrain.load()]).then(([a,b])=>a||b);
+  // Once temporary models are gone, index the permanent baked surfaces.
+  // Only the comparison page retains both versions.
+  const surfaces=[];
+  const sizes=[0,0];
+  const ready=Promise.all([landmarks.ready,terrain.load()]).then(([a,b])=>{
+    world.traverse(m=>{
+      if(!m.userData.baked)return;
+      const source=m.geometry,compact=indexedSurface(source);
+      sizes[0]+=source.attributes.position.count*44;
+      sizes[1]+=compact.attributes.position.count*44+(compact.index?.array.byteLength||0);
+      if(compact===source)return;
+      if(benchmark){surfaces.push({m,source,compact});if(selected)m.geometry=compact}
+      else{m.geometry=compact;source.dispose()}
+    });
+    return a||b;
+  });
+  let selected=false;
+  function filterCourt(frustum,shadowPass){
+    terrain.filter(frustum,shadowPass);
+    if(benchmark&&selected!==!!frustum){
+      selected=!!frustum;
+      for(const {m,source,compact} of surfaces)m.geometry=selected?compact:source;
+    }
+  }
   let views=()=>0;
   ready.then(ok=>{if(ok&&!compare)views=islandViews(scene,renderer,groups,sun,ambient,phone)});
   const horizon=compare?null:skyline(scene,far,temples);
@@ -679,7 +703,7 @@ export function scenery(scene,renderer,limited,phone,compare=false,benchmark=fal
     filterClouds(camera,frustum,uniforms.time.value,detail?puffs.length:Math.ceil(puffs.length*.7),hasVault);
   }
   const comparison={ready,temples,far,show(enabled){landmarks.show(enabled);terrain.show(enabled)}};
-  return {comparison,optimize,maps,impostors,setTier,register,sun,sunDir,uniforms,M,surface,metal,texture,dissolve,boulders,bevel,sky,
+  return {comparison,optimize,filterCourt,sizes,maps,impostors,setTier,register,sun,sunDir,uniforms,M,surface,metal,texture,dissolve,boulders,bevel,sky,
     // left is the time to go; tricks deals the garden looks.
     update({t,dt,eye,aim,focus,left,tricks,run,bankAge=Infinity,people=[],now=0,gentle=false,previewUntil=0}){
       plants.update(t,dt,people,gentle,now);

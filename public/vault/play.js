@@ -286,6 +286,32 @@ function hall(people,me){
     $('standings').scrollTop=0;
   };
 }
+// Only link the guest seat that initiated login, including after an OAuth redirect.
+let pendingLogin;
+try{pendingLogin=sessionStorage.getItem('vr-login')}catch{}
+function pending(id){
+  pendingLogin=id;
+  try{if(id)sessionStorage.setItem('vr-login',id);else sessionStorage.removeItem('vr-login')}catch{}
+}
+function accountButton(account){
+  const button=$('vaultAccount');
+  const guest=room?.phase==='lobby'&&room.guestSeat;
+  const eq=account?.eq;
+  button.hidden=!!room&&room.phase!=='lobby';
+  if(button.hidden)return;
+  const label=!account?'Sign in':guest?'Use account':account.nick;
+  button.setAttribute('aria-label',account&&!guest?'Your account':label);
+  const art=eq?.av?Platform.avatar(eq.av,eq.bd,eq.acc,28):AvatarArt.tool('profile');
+  const text=document.createElement('span');text.textContent=label;
+  button.replaceChildren(art,text);
+  button.onclick=()=>{
+    if(!account){
+      pending(guest?room.meId:null);
+      Platform.openLogin();
+    }else if(guest)action('linkAccount');
+    else Platform.openProfile();
+  };
+}
 function render(){
   const p=own(),phase=room?.phase,run=phase==='run',host=room?.hostId===p?.id;
   const account=window.Platform?.account(),people=room?.players.filter(q=>!q.departed)||[];
@@ -297,9 +323,14 @@ function render(){
   $('app').classList.toggle('run',run);$('panel').hidden=run;$('controls').hidden=!run||p.out;
   if(!run)setText('stats',room?'VAULT RUSH':'THE GAME ROOM');
   if(!people.length||people.length%2)team=false;
-  const sig=[phase,people.length,host,team,easy,account?.id,people.map(q=>q.id).join()].join('/');
+  if(account&&room?.guestSeat&&room.meId===pendingLogin&&!busy){
+    pending(null);
+    action('linkAccount');
+  }
+  const sig=[phase,people.length,host,team,easy,room?.guestSeat,account?.id,account?.nick,account?.eq?.av,account?.eq?.bd,account?.eq?.acc,people.map(q=>q.id+q.name).join()].join('/');
   if(layout===sig)return;
   layout=sig;
+  accountButton(account);
   if(stopCelebration){
     stopCelebration();stopCelebration=null;
     $('app').classList.remove('victory');
@@ -307,10 +338,11 @@ function render(){
   }
   if(phase!=='lobby')lobbyStatus(null);
   if(!room){
+    const enteredCode=$('code')?.value??code;
     $('panel').innerHTML='<small>Sky vaults · 1–12 players</small><h1 class="turn-name"><span>Vault</span> <span>Rush</span></h1><p>Four minutes. Bank treasure. Earn '+vaultSimulation.KO_GOLD+' gold per KO.</p>'+
       (!account?'<input id="name" placeholder="Your name" maxlength="16" aria-label="Your name">':'')+
       '<button class="primary" id="create">Create room</button><div class="row"><input id="code" placeholder="Code" maxlength="4" aria-label="Room code"><button id="join">Join</button></div>';
-    $('code').value=code;$('create').onclick=()=>entry('create');$('join').onclick=()=>entry('join',$('code').value.trim());
+    $('code').value=enteredCode;$('create').onclick=()=>entry('create');$('join').onclick=()=>entry('join',$('code').value.trim());
     $('code').onkeydown=e=>{if(e.key==='Enter')$('join').click()};
     return;
   }
@@ -513,7 +545,7 @@ function hud(){
     nearDrop?(at<drop.at+2500?'Supply drop incoming':drop.contested?'Contested · clear the circle':'Hold for '+(w.expedition?150:100)+' gold · '+Math.floor(drop.progress/20)+'%'):
     p.wall?'Wall run · jump to break away':
     nearGate&&!(p.warp>at-3000)?'Slide into the violet ring':
-    g?.mode==='wind'&&g.target===p.id&&g.zones?.some(v=>vaultMap.distance(v,p)<v.r+.6)?vaultSimulation.casts[g.skill]?.cue||'Dodge!':
+    g?.mode==='wind'&&g.target===p.id&&vaultSimulation.castZone(g,p,.6)?vaultSimulation.casts[g.skill]?.cue||'Dodge!':
     g?.mode==='rest'&&vaultMap.distance(g,p)<4?'Smash it now!':
     pad?.owner===p.id?(p.healing?'Spring · +30 HP/s':'Spring reserved · Stay out of combat'):
     pad?.owner!=null?'Spring occupied':
@@ -664,15 +696,21 @@ for(const op of ['jump','grab','slide','swap','replace']){
 }
 function keyboard(e){
   if(room?.phase!=='run'||innerHeight>=innerWidth||document.querySelector('dialog[open]'))return;
-  const key=e.key.toLowerCase(),op={' ':'jump',e:'grab',x:'swap',r:'replace',shift:'slide',c:'slide'}[key];
+  if(e.type==='keydown'&&(e.ctrlKey||e.metaKey||e.altKey||e.target?.closest?.('input,textarea,select,[contenteditable],[aria-modal=true]')))return;
+  // Keyboard layouts and input methods can report a translated letter or "Process".
+  const key=/^Key[A-Z]$/.test(e.code)?e.code[3].toLowerCase():e.key.toLowerCase();
+  const op={' ':'jump',e:'grab',x:'swap',r:'replace',shift:'slide',c:'slide'}[key];
   if(key==='f'){e.preventDefault();if(!e.repeat)e.type==='keydown'?pull():release();return}
   if(key==='q'){peek(e.type==='keydown');return}
   if(key==='v'&&e.type==='keydown'&&!e.repeat&&!own().out){$('cameraMode').click();return}
   if(op){e.preventDefault();if(e.type==='keydown'&&!e.repeat)use(op);return}
   if(!['a','s','d','w','arrowleft','arrowright','arrowup','arrowdown'].includes(key))return;
   e.preventDefault();
-  if(e.repeat)return;
-  if(e.type==='keydown')keys.add(key);else keys.delete(key);
+  // A key held across match start or a focus reset first arrives as a repeat.
+  if(e.type==='keydown'){
+    if(keys.has(key))return;
+    keys.add(key);
+  }else if(!keys.delete(key))return;
   const down=(a,b)=>Number(keys.has(a)||keys.has(b));
   move(down('d','arrowright')-down('a','arrowleft'),down('s','arrowdown')-down('w','arrowup'));wake();
 }
@@ -734,13 +772,21 @@ addEventListener('pointerdown',effects.wake,{passive:true});addEventListener('ke
 $('app').rotationLook=()=>own()||preview;
 function setupVoice(){
   const send=data=>api('voice',data);
-  async function refresh(id){
+  async function refresh(id,retries=0){
     try{
       const data=await send({op:'sync',session:id});
       if(active!==id)return;
       voice.sync({...data,canTalk:true,remainingMs:Infinity,receivedAt:Date.now()});
       if(active===id)voiceTimer=setTimeout(()=>refresh(id),2300);
-    }catch{if(active===id)voice.leave()}
+    }catch(error){
+      if(active!==id)return;
+      if(retries<2&&(!error.status||error.status>=500||error.status===429)){
+        voiceTimer=setTimeout(()=>refresh(id,retries+1),700*(retries+1));
+        return;
+      }
+      voice.leave();
+      tell('Voice disconnected. Tap the microphone to rejoin.');
+    }
   }
   voice=window.trainCall($('voice'),async data=>{
     const res=await send(data);
@@ -761,18 +807,12 @@ function setupVoice(){
   }});
 }
 const micBars=new Float32Array(7);
-function proximity(){
+function updateMicMeter(){
   if(!room||!voice)return;
   const mic=$('voice').firstElementChild;
   if(mic?.dataset.state==='live'){
     const level=voice.level?.(null,true,performance.now(),micBars)||0;
     mic.classList.toggle('speaking',level>0);
-  }
-  for(const [id,audio] of voice.tracks()){
-    const q=room.players.find(q=>q.id===id);
-    const d=q?vaultMap.distance(q,own()):Infinity;
-    audio.volume=room.phase==='run'?Math.max(0,Math.min(1,(10-d)/6)):1;
-    audio.muted=room.phase==='run'&&(d>=10||q?.out!==own().out);
   }
 }
 addEventListener('platform-account-change',render);
@@ -783,7 +823,7 @@ function init(){
   if(seat)poll();
   else if(code)Platform.joinAccepted((room,locked,nick)=>action('join',{code:room,name:nick}));
   else if(!seat)render();
-  setInterval(monitor,500);setInterval(hud,50);setInterval(proximity,180);
+  setInterval(monitor,500);setInterval(hud,50);setInterval(updateMicMeter,180);
   // Paint the entry controls and court before allocating the WebGL scene.
   requestAnimationFrame(()=>setTimeout(()=>{
     try{world($('sky'),$('labels'),()=>{const at=now();return {room:scene(at),preview,now:at,view,confirmed:room?.tick,peer:stream.active()&&peers.sample(performance.now())}},effects.feel)}

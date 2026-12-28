@@ -17,20 +17,20 @@ th:first-child{text-align:left;color:#cadbf0}
 tr>:last-child{color:#74f3df}
 p,a{color:#c5d8ee;font-size:12px;margin:7px 0}
 select{background:#162946;border:1px solid #5d7899;border-radius:8px;padding:6px 8px;color:white;font:inherit}#format{margin-left:6px;color:#74f3df}
-button{padding:9px 22px;font:normal 19px Lilita,system-ui;background:linear-gradient(#fff2a9,#ffb431);color:#422007;border:0;box-shadow:0 3px #af570d;border-radius:12px}button:disabled{opacity:.6}
+button{padding:9px 22px;font:normal 19px Lilita,system-ui;background:linear-gradient(#fff2a9,#ffb431);color:#422007;border:0;box-shadow:0 3px #af570d;border-radius:12px}#replay{background:#1b3657;color:#dcfaff;box-shadow:inset 0 0 0 1px #6094bd;font:600 13px system-ui;padding:7px 12px}button:disabled{opacity:.6}
 @media(orientation:landscape){main{grid-template-columns:minmax(0,1fr) clamp(260px,31vw,340px)}}
 @media(max-height:420px){td,th{padding:2px 1px}h1{font-size:21px}table{margin:5px auto}p{margin:5px 0}}
 </style>
 </head>
 <body><main>
 <div><canvas width="960" height="480" aria-label="Scripted Vault Rush combat"></canvas>
-<p>12 players · 2 bosses · 4 auras · Phase 3 vs Phase 4</p>
+<p>12 players · 2 bosses · 4 auras · Phase 4 vs Phase 5</p>
 <p><label>Render size <select disabled>
 <option value="960">960 × 480</option><option value="1920">1920 × 960</option><option value="2560">2560 × 1280</option><option value="3840">3840 × 1920</option>
 </select></label> <span id="format"></span></p>
-<p>Same camera and quality settings. After adds surface compression where supported, batching, occlusion and sky shading changes. <a href="island-check.html">Test scenery only</a></p></div>
+<p>Same models, textures and animation timing. After shares joint transforms, skips offscreen instances and batches held equipment. <a href="island-check.html">Test scenery only</a></p></div>
 <section>
-<h1>Vault Rush · Combat 4</h1>
+<h1>Vault Rush · Combat 5</h1>
 <table><thead><tr><th>Metric</th><th>Before</th><th>After</th></tr></thead><tbody>
 <tr><th>Average FPS</th><td>—</td><td>—</td></tr>
 <tr><th>1% low FPS</th><td>—</td><td>—</td></tr>
@@ -41,9 +41,12 @@ button{padding:9px 22px;font:normal 19px Lilita,system-ui;background:linear-grad
 <tr><th>JS draw median</th><td>—</td><td>—</td></tr>
 <tr><th>Triangles</th><td>—</td><td>—</td></tr>
 <tr><th>Draw calls</th><td>—</td><td>—</td></tr>
+<tr><th title="Position, UV, colour, normal and index buffers in baked scenery">Baked surfaces</th><td>—</td><td>—</td></tr>
 </tbody></table>
 <button disabled>Test my FPS</button>
 <p role="status">Loading models…</p>
+<button id="replay" disabled>Watch at ½ speed</button>
+<select hidden id="variant" aria-label="Replay renderer"><option value="after">After</option><option value="before">Before</option></select>
 </section></main>
 <script src="./map.js"></script><script src="./simulation.js"></script><script type="module" src="./match-check.js"></script>
 </body></html>

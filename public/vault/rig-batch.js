@@ -28,7 +28,7 @@ function palette(source){
   return material;
 }
 
-function combine(asset,parts,boss){
+function combine(asset,parts,boss,mask=false){
   const first=parts[0],count=parts.reduce((n,p)=>n+p.geometry.attributes.position.count,0);
   const geo=new T.BufferGeometry();
   function buffer(name,size,Type=Float32Array,normalized=false){
@@ -36,17 +36,19 @@ function combine(asset,parts,boss){
     geo.setAttribute(name,attr);
     return attr;
   }
-  const pos=buffer('position',3),normal=buffer('normal',3),color=buffer('color',3);
+  const pos=buffer('position',3),normal=!mask&&buffer('normal',3),color=!mask&&buffer('color',3);
   const index=buffer('skinIndex',4,Uint16Array),weight=buffer('skinWeight',4,Uint8Array,true);
-  const finish=!boss&&buffer('finish',2),light=!boss&&buffer('emission',3);
+  const finish=!mask&&!boss&&buffer('finish',2),light=!mask&&!boss&&buffer('emission',3);
   let v=0;
   parts.forEach((part,i)=>{
     const a=part.geometry.attributes,m=part.material,c=boss?new T.Color():m.color;
     for(let j=0;j<a.position.count;j++,v++){
-      pos.copyAt(v,a.position,j);normal.copyAt(v,a.normal,j);
+      pos.copyAt(v,a.position,j);
+      index.setX(v,i);weight.array[4*v]=255;
+      if(mask)continue;
+      normal.copyAt(v,a.normal,j);
       const tint=a.color;
       color.setXYZ(v,c.r*(tint?.getX(j)??1),c.g*(tint?.getY(j)??1),c.b*(tint?.getZ(j)??1));
-      index.setX(v,i);weight.array[4*v]=255;
       if(!boss){
         finish.setXY(v,m.roughness,m.metalness);
         light.setXYZ(v,m.emissive.r*m.emissiveIntensity,m.emissive.g*m.emissiveIntensity,m.emissive.b*m.emissiveIntensity);
@@ -71,7 +73,7 @@ function combine(asset,parts,boss){
   }
   const bones=parts.map(()=>new T.Bone());
   const skeleton=new T.Skeleton(bones,bones.map(()=>new T.Matrix4()));
-  const mesh=new T.SkinnedMesh(geometry(),boss?first.material:palette(first.material));
+  const mesh=new T.SkinnedMesh(geometry(),mask?new T.MeshBasicMaterial():boss?first.material:palette(first.material));
   if(boss)mesh.material.onBeforeCompile=rigidShader;
   mesh.bind(skeleton,new T.Matrix4());
   mesh.receiveShadow=first.receiveShadow;
@@ -103,6 +105,16 @@ function combine(asset,parts,boss){
       if(!boss)mesh.material.dispose();
     }
   };
+}
+
+// The mask ignores surface finishes. Batch the remaining rigid pieces
+// (textures, translucent fabric, etc.) only while drawing the silhouette.
+// The regular rig groups are already active, so exclude their hidden parts.
+export function silhouette(asset){
+  if(!asset.rigGroups)return null;
+  if(asset.silhouette!==undefined)return asset.silhouette;
+  const parts=asset.primitives.map(p=>p.mesh).filter(p=>p.visible&&!p.isSkinnedMesh&&p.geometry.index);
+  return asset.silhouette=parts.length>1?combine(asset,parts,false,true):null;
 }
 
 function prepare(asset,boss){

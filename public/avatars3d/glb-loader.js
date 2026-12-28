@@ -17,18 +17,18 @@ function readAccessor(gltf, bin, accIndex) {
   const bv = gltf.bufferViews[acc.bufferView];
   const Ctor = COMP_ARRAYS[acc.componentType];
   const comps = TYPE_COUNTS[acc.type];
-  const byteOffset = (bv.byteOffset || 0) + (acc.byteOffset || 0);
+  const byteOffset = bin.byteOffset + (bv.byteOffset || 0) + (acc.byteOffset || 0);
   const length = acc.count * comps;
   // Padded attributes, such as byte normals, are unpacked to a tight array.
   const step = (bv.byteStride || 0) / Ctor.BYTES_PER_ELEMENT;
   if (step > comps) {
-    const from = new Ctor(bin, byteOffset, (acc.count - 1) * step + comps);
+    const from = new Ctor(bin.buffer, byteOffset, (acc.count - 1) * step + comps);
     const array = new Ctor(length);
     for (let i = 0; i < length; i++) array[i] = from[Math.floor(i / comps) * step + i % comps];
     return { array, itemSize: comps, count: acc.count, normalized: !!acc.normalized };
   }
   // GLB accessors are aligned. Each rig already owns its private BIN chunk.
-  return { array: new Ctor(bin, byteOffset, length), itemSize: comps, count: acc.count, normalized: !!acc.normalized };
+  return { array: new Ctor(bin.buffer, byteOffset, length), itemSize: comps, count: acc.count, normalized: !!acc.normalized };
 }
 
 function decodeImage(bytes, mimeType) {
@@ -42,7 +42,22 @@ function decodeImage(bytes, mimeType) {
   });
 }
 
-export async function parseGLB(THREE, arrayBuffer) {
+// Coalesce simultaneous decodes for repeated avatars. Release the entry
+// immediately afterward so the download LRU does not retain decoded images.
+const decoding = new WeakMap();
+function images(source, gltf, bin) {
+  if (!decoding.has(source)) {
+    const job = Promise.all(gltf.images.map(im => {
+      const bv = gltf.bufferViews[im.bufferView];
+      const bytes = new Uint8Array(bin.buffer, bin.byteOffset + (bv.byteOffset || 0), bv.byteLength);
+      return decodeImage(bytes, im.mimeType);
+    })).finally(() => decoding.delete(source));
+    decoding.set(source, job);
+  }
+  return decoding.get(source);
+}
+
+export async function parseGLB(THREE, arrayBuffer, exclusive = false) {
   const dv = new DataView(arrayBuffer);
   if (dv.getUint32(0, true) !== 0x46546c67) throw new Error('Not a valid .glb file');
   const jsonLen = dv.getUint32(12, true);
@@ -50,16 +65,16 @@ export async function parseGLB(THREE, arrayBuffer) {
   const gltf = JSON.parse(jsonStr);
   const binOff = 20 + jsonLen;
   const binLen = dv.getUint32(binOff, true);
-  const bin = arrayBuffer.slice(binOff + 8, binOff + 8 + binLen);
+  // Only a private download may back writable attributes directly. Cached
+  // avatars still need isolated bytes for independent posing and repainting.
+  const start = binOff + 8;
+  const bin = exclusive ? new Uint8Array(arrayBuffer, start, binLen)
+    : new Uint8Array(arrayBuffer.slice(start, start + binLen));
 
   // 1. Decode embedded PNG textures
   const threeTextures = [];
   if (gltf.textures && gltf.images) {
-    const decodedImages = await Promise.all(gltf.images.map((im) => {
-      const bv = gltf.bufferViews[im.bufferView];
-      const bytes = new Uint8Array(bin, bv.byteOffset || 0, bv.byteLength);
-      return decodeImage(bytes, im.mimeType);
-    }));
+    const decodedImages = await images(arrayBuffer, gltf, bin);
     for (const texDef of gltf.textures) {
       const tex = new THREE.Texture(decodedImages[texDef.source]);
       tex.flipY = false; // glTF 2.0 UV origin is top-left
@@ -270,6 +285,14 @@ function source(url) {
 function forget(url) {
   retained -= recent.get(url).byteLength;
   recent.delete(url);
+}
+
+// Large stage models are loaded once by the world. Keep them out of the
+// reusable avatar LRU and leave repeat navigation to the HTTP cache.
+export async function loadStageGLB(THREE, url) {
+  const model = await parseGLB(THREE, await bytes(url), true);
+  model.detailURL = (await manifest).detail?.[url];
+  return model;
 }
 
 export async function loadGLB(THREE, url) {

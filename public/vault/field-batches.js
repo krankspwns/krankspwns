@@ -22,6 +22,7 @@ export function shrineBatches(parent,parts){
       geometry.setAttribute(key,new T.BufferAttribute(data,attr.itemSize));
     }
     const mesh=new T.Mesh(geometry,source.material);
+    mesh.userData.baked=true;
     mesh.castShadow=source.castShadow;mesh.receiveShadow=source.receiveShadow;
     mesh.visible=false;parent.add(mesh);groups.push({list,mesh,source});
   }

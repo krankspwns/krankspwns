@@ -1,7 +1,7 @@
 // First-person hands that belong to the avatar you are playing.
 // tools/vault/hands.py sculpts the shapes; the wardrobe below picks, paints and dresses them.
 import * as T from '/vendor/three-0.170.0.module.min.js';
-import {loadGLB} from '/avatars3d/glb-loader.js';
+import {loadStageGLB} from '/avatars3d/glb-loader.js';
 
 const GOLD=0xf2b440,STEEL=0xc3ccd8,INK=0x23262f;
 // ---- painted sleeves: x runs round the arm (the seam is underneath), y runs from wrist to elbow ----
@@ -109,7 +109,7 @@ export function handmaker(){
   const pair=[];let parts=null,av='',current=null;
   async function load(tries=4){
     try{
-      const {scene}=await loadGLB(T,'/models/vault/hands.glb');
+      const {scene}=await loadStageGLB(T,'/models/vault/hands.glb');
       const found=new Map();
       scene.traverse(m=>{if(m.isMesh){m.geometry.attributes.position.normalized=true;found.set(m.parent.name,m.geometry)}});
       parts=found;if(av){const name=av;av='';dress(name)}

@@ -670,6 +670,23 @@ const casts={
   meteor:{cue:'Meteor · Move!',range:16,r:2.35,wind:1500},
   rift:{cue:'Rift · Sidestep!',range:11,r:1.65,wind:1250,line:true}
 };
+// Keep the existing snapshot format. The locked endpoints stay fixed even
+// while Bull Rush moves the attacker. Extend to the old outermost edges.
+function castLane(g){
+  if((g?.skill!=='beam'&&g?.skill!=='rush')||!g.zones||g.zones.length<2)return null;
+  const first=g.zones[0],last=g.zones[g.zones.length-1];
+  const d=distance(first,last);
+  if(!d)return null;
+  return {x:(first.x+last.x)/2,z:(first.z+last.z)/2,
+    dx:(last.x-first.x)/d,dz:(last.z-first.z)/d,half:d/2+first.r,r:first.r};
+}
+function castZone(g,p,pad=0){
+  const lane=castLane(g);
+  if(!lane)return g?.zones?.find(v=>distance(p,v)<v.r+pad);
+  const x=p.x-lane.x,z=p.z-lane.z;
+  return Math.abs(x*lane.dx+z*lane.dz)<lane.half+pad&&
+    Math.abs(x*lane.dz-z*lane.dx)<lane.r+pad?lane:null;
+}
 function startCast(g,mark,now){
   const rotation=rotations[g.kind]||rotations.legacy,cycle=g.cycle||0;
   const skill=rotation[cycle],cast=casts[skill],d=distance(g,mark);
@@ -734,7 +751,7 @@ function moveGuardian(g,r,now,dt,left){
       Object.assign(g,{mode:'rest',at:now,until:now+1350,slam:now});
       for(const p of r.players){
         if(p.id!==g.target||!live(p)||down(p,now)||cast.jump&&p.y-floor(p)>=.55)continue;
-        const zone=(g.zones||[]).find(v=>distance(p,v)<v.r);
+        const zone=castZone(g,p);
         if(zone){
           const from=g.travel|| (cast.line||cast.jump?g:zone);
           hurt(r,p,now,from,{damage:cast.jump?DAMAGE.guard:25,
@@ -1428,7 +1445,7 @@ function createPrediction(){
     return copy.phase==='run'?copy:room;
   };
 }
-return {maxHP,NET,chargeTime,CHARGE_MS,MAGNET_RADIUS,RIDE_MS,CHESTS,rollChest,resolveSprings,SPRING_COOLDOWN,casts,rotations,SHIELD_MS,GUARD_LIVES,GUARD_HP,closestGuard,KO_GOLD,SPEAR_RADIUS,nearbyGear,levelAt,patient,FIELD,fieldFor,advance,createPrediction,cool,WEAPONS,GADGETS,AMMO,SLIDE,haul,down,STEP,POUR,HP,DOWN,ITEMS,LENGTH};
+return {castLane,castZone,startCast,travelCast,maxHP,NET,chargeTime,CHARGE_MS,MAGNET_RADIUS,RIDE_MS,CHESTS,rollChest,resolveSprings,SPRING_COOLDOWN,casts,rotations,SHIELD_MS,GUARD_LIVES,GUARD_HP,closestGuard,KO_GOLD,SPEAR_RADIUS,nearbyGear,levelAt,patient,FIELD,fieldFor,advance,createPrediction,cool,WEAPONS,GADGETS,AMMO,SLIDE,haul,down,STEP,POUR,HP,DOWN,ITEMS,LENGTH};
 }
 const vaultSimulation=createSimulation(typeof module==='undefined'?vaultMap:require('./map'));
 if(typeof module!=='undefined')module.exports={...vaultSimulation,createSimulation};
