@@ -661,7 +661,7 @@ const casts={
   barrage:{cue:'Solar Barrage · Move!',range:15,r:1.55,wind:1880,flight:680},
   rush:{cue:'Bull Rush · Sidestep!',range:10,r:1.75,wind:1460,flight:400,line:true},
   judgment:{cue:'Divine Judgment · Run!',range:16,r:3.8,wind:2140,flight:460},
-  beam:{cue:'Void Beam · Sidestep!',range:12,r:1.45,wind:1570,flight:120,line:true},
+  beam:{cue:'Void Beam · Sidestep!',range:12,r:1.45,wind:1970,flight:520,line:true},
   crystal:{cue:'Crystal Eruption · Move!',range:13,r:2.45,wind:1370,flight:210},
   gravity:{cue:'Black Hole · Run!',range:15,r:3.1,wind:2110,flight:720},
   blink:{cue:'Shadow Blink · Dodge!',range:13,r:2.2,wind:1310,flight:530},
@@ -687,10 +687,37 @@ function castZone(g,p,pad=0){
   return Math.abs(x*lane.dx+z*lane.dz)<lane.half+pad&&
     Math.abs(x*lane.dz-z*lane.dx)<lane.r+pad?lane:null;
 }
+// Signed distance along the warning rectangle. The eye and the hit test
+// use the same sweep, including both ends of the lane.
+function beamFront(lane,ms){
+  const u=Math.max(0,Math.min(1,1+ms/casts.beam.flight));
+  return lane.half*(2*u*u*(3-2*u)-1);
+}
+function laneContact(g,r,now,dt){
+  if(g.laneSpent||now<g.until-casts[g.skill].flight)return;
+  const p=r.players.find(q=>q.id===g.target);
+  if(!p||!live(p)||down(p,now))return;
+  const lane=castZone(g,p);
+  if(!lane)return;
+  const along=(p.x-lane.x)*lane.dx+(p.z-lane.z)*lane.dz;
+  const rush=g.skill==='rush';
+  if(rush){
+    // Resolve before body separation can carry the runner past the far edge.
+    const ahead=(p.x-g.x)*lane.dx+(p.z-g.z)*lane.dz;
+    if(ahead>GUARD_GAP||ahead< -GUARD_GAP)return;
+  }else{
+    const ms=now-g.until;
+    if(along<beamFront(lane,ms-dt*1000)-.35||along>beamFront(lane,ms)+.35)return;
+  }
+  g.laneSpent=true;
+  hurt(r,p,now,{x:p.x-lane.dx,z:p.z-lane.dz},
+    {damage:25,push:rush?13:9,stun:640,lift:rush?7:4.6,by:'guard'});
+}
 function startCast(g,mark,now){
   const rotation=rotations[g.kind]||rotations.legacy,cycle=g.cycle||0;
   const skill=rotation[cycle],cast=casts[skill],d=distance(g,mark);
   if(d>cast.range)return;
+  delete g.laneSpent;
   const angle=Math.atan2(mark.x-g.x,mark.z-g.z),x=Math.sin(angle),z=Math.cos(angle);
   const zones=[],zone=(x,z)=>zones.push({x,z,r:cast.r});
   if(cast.jump)zone(g.x,g.z);
@@ -745,17 +772,25 @@ function moveGuardian(g,r,now,dt,left){
     Object.assign(g,{mode:'rise',hp:guardHealth(r.world),at:now,until:now+2600});
   }
   if(g.mode==='wind'&&g.travel)travelCast(g,now);
+  const sweeping=modern&&g.mode==='wind'&&(g.skill==='rush'||g.skill==='beam');
+  if(sweeping)laneContact(g,r,now,dt);
   if(now>=g.until){
     if(g.mode==='wind'){
       const cast=casts[g.skill];
       Object.assign(g,{mode:'rest',at:now,until:now+1350,slam:now});
-      for(const p of r.players){
+      if(!sweeping)for(const p of r.players){
         if(p.id!==g.target||!live(p)||down(p,now)||cast.jump&&p.y-floor(p)>=.55)continue;
         const zone=castZone(g,p);
         if(zone){
-          const from=g.travel|| (cast.line||cast.jump?g:zone);
+          // Use the arrival side of a blink. A centred blast has no radial
+          // normal, so carry the caster's momentum instead of defaulting to +Z.
+          const radial=distance(p,zone);
+          const directed=map.VERSION>=30&&(g.skill==='rocket'||g.skill==='blink'||radial<.001);
+          const from=directed?g:g.travel||(cast.line||cast.jump?g:zone);
+          // Stunned runners brake at 20 units/s². Stop at the singularity.
+          const pull=map.VERSION>=30?Math.min(8,Math.sqrt(40*radial)):8;
           hurt(r,p,now,from,{damage:cast.jump?DAMAGE.guard:25,
-            push:g.skill==='gravity'?-8:g.skill==='rush'?13:9,
+            push:g.skill==='gravity'?-pull:g.skill==='rush'?13:9,
             stun:640,lift:g.skill==='crystal'?8:4.6,by:'guard'});
         }
       }
@@ -1183,6 +1218,7 @@ function claimRush(r,p,g,now){
 // Resolve in the shared fixed tick so a local prediction feels the same contact.
 // Keep tangential velocity for sliding around bodies. Pins and healing occupants
 // hold their ground, and a moving Guardian can shove a runner out of its way.
+const GUARD_GAP=1.82;
 function bodies(r,now){
   const {players,world:w}=r,guards=w.guards||[];
   const active=p=>live(p)&&!down(p,now);
@@ -1211,7 +1247,7 @@ function bodies(r,now){
       for(let j=i+1;j<players.length+guards.length;j++){
         const boss=j>=players.length,q=boss?guards[j-players.length]:players[j];
         if(boss?!(q.hp>0)||p.y>floor(q)+3:!active(q)||Math.abs(p.y-q.y)>1.52)continue;
-        const gap=boss?1.82:.98,x=p.x-q.x,z=p.z-q.z;
+        const gap=boss?GUARD_GAP:.98,x=p.x-q.x,z=p.z-q.z;
         if(x*x+z*z>=gap*gap)continue;
         const d=Math.hypot(x,z),nx=d?x/d:1,nz=d?z/d:0;
         const a=fixed(p)||!boss&&p.shield>now&&q.skewered>now-2000,b=boss||fixed(q)||q.shield>now&&p.skewered>now-2000;
@@ -1445,7 +1481,13 @@ function createPrediction(){
     return copy.phase==='run'?copy:room;
   };
 }
-return {castLane,castZone,startCast,travelCast,maxHP,NET,chargeTime,CHARGE_MS,MAGNET_RADIUS,RIDE_MS,CHESTS,rollChest,resolveSprings,SPRING_COOLDOWN,casts,rotations,SHIELD_MS,GUARD_LIVES,GUARD_HP,closestGuard,KO_GOLD,SPEAR_RADIUS,nearbyGear,levelAt,patient,FIELD,fieldFor,advance,createPrediction,cool,WEAPONS,GADGETS,AMMO,SLIDE,haul,down,STEP,POUR,HP,DOWN,ITEMS,LENGTH};
+// Replay just the locked attack and runner, without spawning arena events.
+function replayCastStep(r,g,p,now,dt){
+  if(g.mode==='wind')moveGuardian(g,r,now,dt,210000);
+  if(p.hit)moveRunner(r,p,{},now,dt,210000,r.world,[],-1);
+  bodies(r,now);
+}
+return {beamFront,replayCastStep,castLane,castZone,startCast,travelCast,maxHP,NET,chargeTime,CHARGE_MS,MAGNET_RADIUS,RIDE_MS,CHESTS,rollChest,resolveSprings,SPRING_COOLDOWN,casts,rotations,SHIELD_MS,GUARD_LIVES,GUARD_HP,closestGuard,KO_GOLD,SPEAR_RADIUS,nearbyGear,levelAt,patient,FIELD,fieldFor,advance,createPrediction,cool,WEAPONS,GADGETS,AMMO,SLIDE,haul,down,STEP,POUR,HP,DOWN,ITEMS,LENGTH};
 }
 const vaultSimulation=createSimulation(typeof module==='undefined'?vaultMap:require('./map'));
 if(typeof module!=='undefined')module.exports={...vaultSimulation,createSimulation};

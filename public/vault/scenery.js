@@ -43,7 +43,8 @@ export function scenery(scene,renderer,limited,phone,compare=false,benchmark=fal
       Object.assign(s.uniforms,{uEye:uniforms.eye,uSight:uniforms.sight});
       s.vertexShader='varying vec3 vPlace;\n'+s.vertexShader.replace('#include <project_vertex>',
         `#include <project_vertex>
-        vec4 place=vec4(transformed,1.);
+        // Anchor the fade pattern to the undeformed model.
+        vec4 place=vec4(position,1.);
         #ifdef USE_INSTANCING
           place=instanceMatrix*place;
         #endif
@@ -52,8 +53,10 @@ export function scenery(scene,renderer,limited,phone,compare=false,benchmark=fal
         `vec3 toPiece=vPlace-uEye;
         float along=clamp(dot(toPiece,uSight)/max(.001,dot(uSight,uSight)),0.,1.);
         float clearance=length(toPiece-uSight*along);
-        if(clearance<1.05){
-          float grain=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));
+        if(dot(uSight,uSight)>.01 && clearance<1.05){
+          vec3 cell=fract(floor(vPlace*85.)*vec3(.1031,.1030,.0973));
+          cell+=dot(cell,cell.yzx+33.33);
+          float grain=fract((cell.x+cell.y)*cell.z);
           if(grain>smoothstep(.5,1.05,clearance))discard;
         }`);
     };
@@ -241,7 +244,7 @@ export function scenery(scene,renderer,limited,phone,compare=false,benchmark=fal
     }
     const g=new T.BufferGeometry();
     for(const [name,data,size] of [['position',p,3],['normal',n,3],['uv',u,2],['color',c,3]])g.setAttribute(name,new T.Float32BufferAttribute(data,size));
-    const m=register(new T.Mesh(g,foliage),foliage,plainLeaf);m.castShadow=!limited;m.renderOrder=1;m.receiveShadow=true;parent.add(m);
+    const m=register(new T.Mesh(g,foliage),foliage,plainLeaf);m.customDepthMaterial=foliage.windDepth;m.castShadow=!limited;m.renderOrder=1;m.receiveShadow=true;parent.add(m);
     m.customDepthMaterial=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map:leaf,alphaTest:.46,side:T.DoubleSide});
   }
   function tree(site,list,x,z,h,seed){
@@ -594,6 +597,7 @@ export function scenery(scene,renderer,limited,phone,compare=false,benchmark=fal
 
   const sunDir=(hd?V(-.55,.50,.67):V(-.52,.78,.54)).normalize();
   if(hd)clouds.visible=false;
+  const across=V(0,1,0).cross(sunDir).normalize(),up=sunDir.clone().cross(across);
   const skyMat=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,depthTest:false,fog:false,
     uniforms:{uTop:{value:new T.Color()},uMid:{value:new T.Color()},uLow:{value:new T.Color()},uSun:{value:sunDir},uGlow:{value:new T.Color()},uLit:cloud.uniforms.uLit,uShade:cloud.uniforms.uShade,uTime:uniforms.time,uEye:uniforms.eye},
     vertexShader:'varying vec3 ray;void main(){ray=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -744,7 +748,16 @@ export function scenery(scene,renderer,limited,phone,compare=false,benchmark=fal
       });
     },
     // The light moves only when its shadows are redrawn, so they stay put.
-    follow(focus){sun.target.position.copy(focus);sun.position.copy(focus).addScaledVector(sunDir,36)},
+    follow(focus){
+      // Keep static edges on the same shadow texels as the camera travels.
+      const step=2*sun.shadow.camera.right/sun.shadow.mapSize.x;
+      const center=sun.target.position.copy(focus);
+      for(const axis of [across,up]){
+        const n=focus.dot(axis);
+        center.addScaledVector(axis,Math.round(n/step)*step-n);
+      }
+      sun.position.copy(center).addScaledVector(sunDir,36);
+    },
     jumpPads,groups,tiles
   };
 }

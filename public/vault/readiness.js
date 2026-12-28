@@ -20,8 +20,9 @@ function paint(){
   badge.title=state==='ready'?'Real-time server ready':'Waiting for the real-time server. Your room stays open.';
   const start=document.getElementById('start');
   if(start){
-    start.disabled=!serverReady();
-    start.textContent=start.disabled?'Waiting for server':'Start run';
+    const reason=start.dataset.blocked;
+    start.disabled=!!reason||!serverReady();
+    start.textContent=reason||(start.disabled?'Waiting for server':'Start run');
   }
 }
 function schedule(){

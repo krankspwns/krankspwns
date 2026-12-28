@@ -4,6 +4,16 @@ import * as T from '/vendor/three-0.170.0.module.min.js';
 import {vortex} from './rift.js';
 
 const pi=Math.PI,smooth=T.MathUtils.smoothstep;
+// The rig and the ray share a world-space focus. The opening flash
+// clears the Guardian's body before the sweep reaches playable ground.
+export function beamFocus(g,t,end){
+  const lane=vaultSimulation.castLane(g);
+  if(!lane)return false;
+  const reach=Math.max(vaultSimulation.beamFront(lane,t*1000),(g.x-lane.x)*lane.dx+(g.z-lane.z)*lane.dz+1.82);
+  end.set(lane.x+reach*lane.dx,0,lane.z+reach*lane.dz);
+  end.y=vaultMap.floor(end)+.12+smooth(t,0,.42)*4.5;
+  return true;
+}
 const vertex=`
  varying vec2 v;
  void main(){
@@ -162,24 +172,39 @@ export function guardianStrikes(root,make,dark,limited){
     flares[1].scale.setScalar((gentle?2:6)*burst);
     if(beam||punch){
       end.y=y+.93;
+      if(beam)beamFocus(g,t,end);
       dir.subVectors(end,start).normalize();
       head.copy(start).addScaledVector(dir,.58);
       show(seal,head,power*(beam?1.33:1.52),power);
       seal.quaternion.setFromUnitVectors(normal,dir);
       flares[0].visible=true;flares[0].position.copy(head);flares[0].scale.setScalar(power*4.3);
       if(beam){
-        // Carry a second compression ring down the ray as the iris discharges.
-        head.lerpVectors(start,end,travel);
-        show(shock,head,(.61+.91*hit)*power,travel*power);
-        shock.quaternion.copy(seal.quaternion);
+        const fire=smooth(t,-vaultSimulation.casts.beam.flight/1000-.065,-vaultSimulation.casts.beam.flight/1000);
+        head.lerpVectors(start,end,fire);
+        const contact=fire*(1-smooth(t,0,.12));
+        show(shock,head,.94*power,contact);
+        shock.rotation.set(-pi/2,0,-clock*4);
+        flares[1].position.copy(head);flares[1].scale.setScalar((gentle?2:4)*contact);
         stream(0,start,head,(.56+.24*burst)*power,.93);
       }else if(source){
-        if(!rocket){fist=source;rocket=fist.clone();root.add(rocket)}
+        if(!rocket){
+          fist=source;rocket=fist.clone();
+          // The live rig shares world matrices. Its detached copy must
+          // recompute every child from its own moving parent instead.
+          rocket.traverse(node=>{node.matrixWorldAutoUpdate=true});
+          root.add(rocket);
+        }
         const out=travel*(1-smooth(t,.065,.59));
         rocket.visible=out>.001;fist.visible=!rocket.visible;
         head.lerpVectors(start,end,out);
         head.y+=Math.sin(pi*out)*.86;
         rocket.position.copy(head);source.getWorldQuaternion(rocket.quaternion);
+        // The glove is authored along local -Y. Turn the knuckles into
+        // the flight path, then blend back to the socket on reattachment.
+        cross.set(0,-1,0).applyQuaternion(rocket.quaternion);
+        orient.setFromUnitVectors(cross,dir).multiply(rocket.quaternion);
+        rocket.quaternion.slerp(orient,smooth(out,0,.45));
+        rocket.position.addScaledVector(dir,-.54*out);
         source.getWorldScale(rocket.scale).multiplyScalar(1+.55*out);
         tail.lerpVectors(start,head,Math.max(0,1-4/Math.max(.1,head.distanceTo(start))));
         stream(0,tail,head,.89*out,power);
@@ -231,13 +256,17 @@ export function guardianStrikes(root,make,dark,limited){
         const radius=rain?(i===0?0:r*.74):r*(.55+.32*seed);
         const u=rain?smooth(t,-.55+.22*seed,0):smooth(t,-.095+.09*seed,.11);
         const retract=1-smooth(t,.22+seed*.12,.72);
-        const h=(rain?(i?2.6:4.4):1.6+2.3*seed)*retract;
+        // Leave shorter teeth on the launch side so the victim clears the crown.
+        const opening=rain?0:smooth(Math.sin(a+g.angle),.32,.86);
+        const h=(rain?(i?2.6:4.4):(1.6+2.3*seed)*(1-.77*opening))*retract;
         const w=(rain?.67:.28+.22*seed)*retract;
         tmp.position.set(x+radius*Math.cos(a),y,z+radius*Math.sin(a));
         if(rain){
-          tmp.position.y+=6.32*(1-u)+h*power;
+          // Feed blades out of the rift tip first, never through its roof.
+          const exposed=Math.min(h*power,6.32*u);
+          tmp.position.y+=6.32*(1-u)+exposed;
           tmp.rotation.set(0,a+clock*.75,pi+(i?.19:0),'YXZ');
-          tmp.scale.set(w*power,h*power,w*power);
+          tmp.scale.set(w*power,exposed,w*power);
         }else{
           tmp.rotation.set(0,-a,-.24,'YXZ');
           tmp.scale.set(w*u,h*u,w*u);

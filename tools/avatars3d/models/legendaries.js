@@ -2,6 +2,7 @@
 // Each directly modeled after its painted portrait in public/avatars/*.webp with metallic gold armor & emissive effects!
 'use strict';
 
+const { plate } = require('./forge');
 const { smoothstep, hexToRgb255 } = require('../math');
 const {
   makeSculptSphere, makeSuperEllipsoid, makeTube, makeSculptEar, makeBlade, makeGem, makeTorus, makeCapsule,
@@ -42,14 +43,31 @@ function addLegendaryArmorBody(b, rig, {
     thickness: 0.030, bendZ: -0.04,
   }), { pos: [0, capeStyle === 'royal' ? 0.26 : 0.075, -0.180], rot: [Math.PI + 0.18, 0, 0] });
 
+  // Three overlapping lames under a flared cap. The coloured center stone
+  // sits proud of the metal frame so its facets stay visible from the side.
+  const scale = prefix==='GLion'?1.08:prefix==='SPx'?.92:1;
+  const shell=[],rim=[],stones=[chestGem];
+  for(const side of [-1,1]){
+    const pair=m=>side===1?m:mirrorX(m);
+    for(let j=0;j<3;j++){
+      const x=.298-j*.017,y=.188+j*.052,z=.113+j*.028;
+      const w=(.091+j*.014)*scale;
+      rim.push(pair(plate('wing',x,y,z,w,.072,.105,.23)));
+      shell.push(pair(plate('wing',x,y+.008,z+.009,w*.85,.054,.027,.23)));
+    }
+    stones.push(pair(transformMesh(makeGem({rx:.03,ry:.043,rz:.019,sides:5}),{pos:[.27,.304,.188]})));
+    rim.push(pair(plate('chevron',.12,.05,.188,.079,.065,.04,.23)));
+  }
+  shell.push(plate('shield',0,.199,.216,.116,.12,.042));
+  rim.push(plate('chevron',0,.156,.237,.104,.058,.028));
   const prims = [
-    { mesh: mergeMeshes([torsoBase, pBaseL, mirrorX(pBaseL)]), material: mBaseArmor },
-    { mesh: mergeMeshes([collarGold, waistBelt, gemFrame,
+    { mesh: mergeMeshes([torsoBase, ...shell, pBaseL, mirrorX(pBaseL)]), material: mBaseArmor },
+    { mesh: mergeMeshes([collarGold, waistBelt, gemFrame, ...rim,
         ...(prefix === 'GLion' ? [trimV1,trimV2,pGoldL,mirrorX(pGoldL)] : []),
         ...(prefix === 'MoonWolf' ? [trimV2] : []),
         ...(prefix === 'TTiger' ? [pFinL, mirrorX(pFinL)] : []),
         ...(prefix === 'SPx' ? [trimV1,pFinL,mirrorX(pFinL)] : [])]), material: mGold },
-    { mesh: chestGem, material: mGem },
+    { mesh: mergeMeshes(stones), material: mGem },
     { mesh: mergeMeshes(capeStyle === 'royal' ? [tunicFront] : [tunicFront, capeBack]), material: mCape },
   ];
   if (shoulderAuraMesh && mAura) prims.push({ mesh: shoulderAuraMesh, material: mAura });
@@ -70,8 +88,8 @@ function addLegendaryArmorBody(b, rig, {
       name: `${prefix}Arm${side > 0 ? 'L' : 'R'}Mesh`,
       parent: side > 0 ? rig.armL : rig.armR,
       mesh: b.addMesh(`${prefix}Arm${side > 0 ? 'L' : 'R'}`, [
-        { mesh: a.arm, material: mBaseArmor },
-        { mesh: mergeMeshes([a.paw, cuff]), material: mGold },
+        { mesh: mergeMeshes([a.arm,plate('shield',side*.043,-.166,.098,.058,.052,.046)]), material: mBaseArmor },
+        { mesh: mergeMeshes([a.paw, cuff,plate('chevron',side*.043,-.168,.109,.052,.032,.018)]), material: mGold },
       ]),
     });
   }
@@ -81,8 +99,8 @@ function addLegendaryArmorBody(b, rig, {
   const kneeGold = transformMesh(makeSculptSphere({ rx: 0.044, ry: 0.048, rz: 0.032, segU: 16, segV: 10 }), { pos: [0, -0.115, 0.074] });
   const bootTrim = transformMesh(makeTorus({ R: 0.074, r: 0.013, segU: 18, segV: 8 }), { pos: [0, -0.200, 0.012] });
   const legMesh = b.addMesh(`${prefix}Leg`, [
-    { mesh: mergeMeshes([leg, foot]), material: mBaseArmor },
-    { mesh: mergeMeshes([kneeGold, bootTrim]), material: mGold },
+    { mesh: mergeMeshes([leg, foot,plate('shield',0,-.118,.098,.075,.095,.047)]), material: mBaseArmor },
+    { mesh: mergeMeshes([kneeGold, bootTrim,plate('chevron',0,-.136,.118,.066,.049,.022)]), material: mGold },
   ]);
   b.addNode({ name: `${prefix}LegLMesh`, parent: rig.legL, mesh: legMesh });
   b.addNode({ name: `${prefix}LegRMesh`, parent: rig.legR, mesh: legMesh });

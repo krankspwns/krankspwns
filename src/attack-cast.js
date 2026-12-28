@@ -105,7 +105,40 @@ const AttackCast = (() => {
     g.restore();
   }
 
-  function hammer(g, x, y, s, rot, glow, tier) {
+  // Decode once during the opening seal. A cold cache or a missing sheet
+  // never delays the strike. Use the original painter for that whole swing.
+  let forge, ready = false;
+  function warmHammer() {
+    if (!forge) {
+      forge = new Image();
+      forge.src = '/models/crown/hammer.webp';
+      forge.decode().then(() => { ready = true; }).catch(() => { forge = null; });
+    }
+    return ready;
+  }
+  function hammer(g, x, y, s, rot, glow, tier, yaw = null) {
+    if (yaw !== null && ready) {
+      const frame = Math.min(14, Math.round(Math.abs(yaw) / 4));
+      const a = frame * Math.PI / 45, hot = aura[tier];
+      pose(g,x,y,rot*Math.PI/180,yaw < 0 ? -s : s,s);
+      halo(g,0,0,170,hot+'65');
+      g.drawImage(forge,320*(frame%5),480*Math.floor(frame/5),320,480,-400/3,-300,800/3,400);
+      // Project the light onto the face of the rotating crown seal.
+      const seal = 77*Math.sin(a);
+      g.globalCompositeOperation='lighter';
+      g.globalAlpha *= .25+.75*glow;
+      halo(g,seal,0,57,hot+'69');
+      gleam(g,seal-27*Math.cos(a),-28,12+10*glow,hot,rot*.019);
+      if (frame>2) {
+        const face=-111*Math.cos(a);
+        pose(g,face,0,0,Math.sin(a),1);
+        halo(g,0,0,70,hot+'a8');
+        gleam(g,0,0,36*glow,hot);
+        g.restore();
+      }
+      g.restore();
+      return;
+    }
     pose(g,x,y,rot*Math.PI/180,s,s);
     const hot=aura[tier], alloy=gradient(g,-84,-47,72,49,...gold);
     const iron=gradient(g,0,-69,0,55,...steel);
@@ -378,5 +411,5 @@ const AttackCast = (() => {
     }
     g.restore();
   }
-  return { shark, hammer, hammerArc, bird, wolf, kraken, sword, beacon };
+  return { shark, warmHammer, hammer, hammerArc, bird, wolf, kraken, sword, beacon };
 })();

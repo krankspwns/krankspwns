@@ -15,6 +15,7 @@
   <b id="perfFps"></b><span id="perfPing"></span><span id="perfServer"></span><b id="perfQuality"></b>
 </div>
 <article id="panel"></article><output id="note"></output><div id="banner" role="status" hidden></div>
+<div id="idleWarning" role="status" hidden></div>
 <section id="controls" hidden>
 <div hidden id="shieldFx" aria-hidden="true"></div>
 <div hidden id="shieldStatus"><i></i><b id="shieldTime"></b></div>
@@ -56,6 +57,10 @@
 <div id="aim" aria-hidden="true"></div><div id="marker" aria-hidden="true"><i></i><b></b></div><div id="moves"><button hidden id="replace" data-key="R"></button><button id="behind" data-key="Q" aria-label="Hold to look behind"></button><button id="slide" data-key="Shift"></button><button id="grab" data-key="E"></button><button id="punch" data-key="F"></button><button id="jump" data-key="Space"></button></div>
 <div id="hint"></div>
 </section></main>
+<dialog id="roster" aria-labelledby="rosterTitle">
+<div class="party"><h2 id="rosterTitle">Players</h2><button aria-label="Close players" onclick="this.closest('dialog').close()">×</button></div>
+<p id="teamHint" aria-live="polite" hidden></p><div id="members"></div>
+</dialog>
 <dialog id="drawer" aria-labelledby="menuTitle">
 <div><h2 id="menuTitle">Vault Rush</h2><button id="resume" aria-label="Close menu" autofocus><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
 <small id="liveNotice">Match in progress · Play continues</small>

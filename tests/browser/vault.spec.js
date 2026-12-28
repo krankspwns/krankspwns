@@ -631,6 +631,8 @@ test('both Guardian rigs track server attacks, armor loss, death and respawn',as
       const o=guardian(scene,make,kind,true);
       if(!await o.ready)throw Error('Failed to load '+kind);
       const joint=name=>o.getObjectByName(name);
+      const {jointMatrices}=await import('/vault/combat-work.js');
+      jointMatrices(o.asset,true);
       const caps=[joint('Shoulder -1'),joint('Shoulder 1')];
       const g={x:1,z:1,angle:0,at:1000,until:2000,lives:3,hp:200,mode:'hunt',steps:0,
         target:'me',zones:[{x:1,z:1,r:3.05}]};
@@ -679,7 +681,39 @@ test('both Guardian rigs track server attacks, armor loss, death and respawn',as
           if(Math.abs(pos.getX(0)-bounds.x-bounds.half)>.001||
             Math.abs(pos.getZ(0)-bounds.z-bounds.r)>.001)throw Error('Mismatched lane '+skill);
         }
-        if(skill==='beam'&&(joint('Helmet').rotation.x||!joint('Iris').rotation.z))throw Error('Beam rig');
+        if(skill==='rocket'){
+          const projectile=scene.getObjectByName('Guardian cast').getObjectByName('Fist -1');
+          const shell=projectile.getObjectByProperty('isMesh',true);
+          const position=node=>node.getWorldPosition(new T.Vector3());
+          const expected=new T.Vector3();
+          for(let node=shell;node!==projectile;node=node.parent)expected.applyMatrix4(node.matrix);
+          expected.applyMatrix4(projectile.matrixWorld);
+          if(!projectile.visible||joint('Fist -1').visible||
+             position(shell).distanceTo(expected)>.01)throw Error('Detached glove lost its transform');
+          draw(g.until+610);
+          if(projectile.visible||!joint('Fist -1').visible)throw Error('Glove did not return');
+        }
+        if(skill==='beam'){
+          const iris=joint('Iris'),head=joint('Helmet');
+          if(!iris.rotation.z)throw Error('Iris did not charge');
+          // Use the real forward lane, not the sideways geometry fixture above.
+          g.cycle=0;
+          vaultSimulation.startCast(g,{x:g.x,z:g.z+6},1000);
+          const aim=ms=>{
+            draw(g.until+ms);
+            const direction=iris.getWorldDirection(new T.Vector3());
+            const lane=vaultSimulation.castLane(g);
+            const target=new T.Vector3(lane.x,.12,lane.z+vaultSimulation.beamFront(lane,ms));
+            target.y+=vaultMap.floor(target);
+            if(ms>=-270&&direction.dot(target.sub(iris.getWorldPosition(new T.Vector3())).normalize())<.999)
+              throw Error('Iris misaligned with beam '+JSON.stringify({direction,target,ms}));
+            return direction.y;
+          };
+          const down=aim(-520);
+          if(down>-.9||head.rotation.x<.65)throw Error('Helmet must bow before firing');
+          const middle=aim(-270);
+          if(!(down<middle&&middle<aim(-60)))throw Error('Eye did not track the sweep');
+        }
         g.mode='rest';g.at=g.until;draw(g.at+110);
         const fx=scene.getObjectByName('Guardian cast');
         if(!fx.visible)throw Error('No cast '+skill);
@@ -710,7 +744,8 @@ test('both Guardian rigs track server attacks, armor loss, death and respawn',as
         for(const elapsed of [.3,.75,1.18,1.5,2.2]){
           draw(1600);
           pose(duelFrame('beam',elapsed),true,false);
-          if(helmet.rotation.x||helmet.rotation.y||helmet.rotation.z)throw Error('Helmet turned during beam');
+          if(elapsed===1.5&&helmet.rotation.x<.25)throw Error('Missing beam bow');
+          if(helmet.rotation.y||helmet.rotation.z)throw Error('Helmet twisted during beam');
           angles.add(iris.rotation.z);
         }
         pose(null,false,false);
@@ -1112,7 +1147,17 @@ test('plant motion follows nearby runners, rebounds and respects gentle mode',as
   await page.goto('/vault/map.js');
   const result=await page.evaluate(async()=>{
     const {plantMotion}=await import('/vault/foliage.js');
-    const {update,uniforms}=plantMotion();
+    const T=await import('/vendor/three-0.170.0.module.min.js');
+    const {update,uniforms,apply}=plantMotion();
+    const leaf=apply(new T.MeshLambertMaterial(),'.72','test-leaf');
+    const compile=material=>{
+      const shader={uniforms:{},vertexShader:'#include <begin_vertex>'};
+      material.onBeforeCompile(shader);
+      if(shader.uniforms.uBreeze!==uniforms.uBreeze||shader.uniforms.uBends!==uniforms.uBends)
+        throw Error('Detached plant motion');
+      return shader.vertexShader;
+    };
+    if(compile(leaf)!==compile(leaf.windDepth))throw Error('Shadow lost the wind deformation');
     const {data,width}=uniforms.uBends.value.image;
     const center=4*(width+1)*width/2;
     const runner={x:0,z:0,dx:5,dz:0,hp:100};
@@ -2266,6 +2311,70 @@ test('desktop WASD survives holding through start and a non-Latin input layout',
     await direction(0,0);
   }
 });
+
+test('Vault host can review and remove players in the landscape lobby',async({page,request},info)=>{
+  await page.route('**/vault/world.js',r=>r.fulfill({contentType:'text/javascript',body:'export function world(){}'}));
+  await page.setViewportSize({width:844,height:390});
+  await page.goto('/vault.html');
+  await page.fill('#name','Captain');
+  await page.click('#create');
+  const code=await page.locator('#roomCode').innerText();
+  const guest=await (await request.post('/api/vault',{data:{code,action:'join',name:'Fox'}})).json();
+  await expect(page.locator('.party small').first()).toContainText('2/12');
+  await page.click('#add');
+  await expect(page.locator('.party small').first()).toContainText('3/12');
+  for(const [width,height] of [[667,320],[844,390],[1440,900]]){
+    await page.setViewportSize({width,height});
+    await expect(page.locator('#start')).toBeInViewport();
+    await page.screenshot({path:info.outputPath('party'+width+'.png')});
+  }
+  await page.click('#players');
+  await expect(page.locator('#members .member')).toHaveCount(3);
+  await expect(page.getByRole('button',{name:'Remove Captain'})).toHaveCount(0);
+  await page.screenshot({path:info.outputPath('roster.png')});
+  await page.getByRole('button',{name:'Remove Fox'}).click();
+  await page.click('#ask [value=no]');
+  await page.click('#players');
+  await page.getByRole('button',{name:'Remove Fox'}).click();
+  await page.click('#ask [value=yes]');
+  await expect(page.locator('.party small').first()).toContainText('2/12');
+  expect((await request.post('/api/vault',{data:{action:'state',code,pid:guest.meId,tok:guest.tok}})).status()).toBe(403);
+});
+
+test('hosts assign Jade and Coral in Players and the run uses the shared lineup',async({page,request},info)=>{
+  await page.route('**/vault/world.js',r=>r.fulfill({contentType:'text/javascript',body:'export function world(){}'}));
+  await page.setViewportSize({width:852,height:393});
+  await page.goto('/vault.html');
+  await page.fill('#name','Benny');
+  await page.click('#create');
+  const code=await page.innerText('#roomCode');
+  const post=async data=>(await request.post('/api/vault',{data:{...data,code}})).json();
+  const guest=await post({action:'join',name:'Riley'});
+  const peer={pid:guest.meId,tok:guest.tok,action:'state'};
+  for(const name of ['Kai','Luna','Zoe'])await post({action:'join',name});
+  await page.click('#add');
+  await expect(page.locator('.party small').first()).toContainText('6/12');
+  await page.click('#mode');
+  await expect(page.locator('#players')).toContainText('Assign teams');
+  await page.click('#players');
+  const move=name=>page.getByRole('button',{name:'Move '+name});
+  await move('Benny to Coral').click();
+  await expect(page.locator('#start')).toBeDisabled();
+  await expect(move('Benny to Jade')).toBeVisible();
+  await move('Riley to Jade').click();
+  await expect(move('Riley to Coral')).toBeVisible();
+  await expect(page.locator('#start')).toBeEnabled();
+  const sides=s=>s.players.map(p=>p.side);
+  expect(sides(await post(peer))).toEqual([1,0,0,1,0,1]);
+  for(const [width,height] of [[667,320],[852,393]]){
+    await page.setViewportSize({width,height});
+    expect(await page.locator('#roster').evaluate(d=>d.scrollWidth<=d.clientWidth)).toBe(true);
+    await page.screenshot({path:info.outputPath('teams'+width+'.png')});
+  }
+  await page.getByRole('button',{name:'Close players'}).click();
+  await page.click('#start');
+  await expect(page.locator('#stats')).toContainText('Coral');
+  expect(sides(await post(peer))).toEqual([1,0,0,1,0,1]);
 
 test('HD map is a personal choice: it loads on request, keeps the seat and never touches Classic',async({page},info)=>{
   test.setTimeout(120000);

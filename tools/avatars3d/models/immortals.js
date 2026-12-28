@@ -1,6 +1,6 @@
 // Original sculpts in half-metre art units. All artwork is baked by joint and finish.
 'use strict';
-module.exports = ({ T, group, mesh, ball, shape, sweep, line, mirror, tor, star,
+module.exports = ({ T, forge, group, mesh, ball, shape, sweep, line, mirror, tor, star,
   bind, limb, material, ink, gold, honey, spark, sides, pi, locks, cape, polish }) => {
   function jewel(p, m, x, y, z, w, h = w) {
     const gem = mesh(p, new T.OctahedronGeometry(1), m, x, y, z);
@@ -296,14 +296,22 @@ module.exports = ({ T, group, mesh, ball, shape, sweep, line, mirror, tor, star,
       ball(arm,onyx,.421,.689,0,.137,.23,.154,.25);
       ball(arm,gold,.399,.919,0,.212,.164,.232);
       tor(arm,honey,.399,.898,0,.211,.022,true);
-      jewel(arm,ruby,.406,.936,.236,.067,.086);
+      for(let j=0;j<2;j++){
+        const x=.5-.029*j,y=.736+.104*j,z=.23+.048*j;
+        forge(arm,gold,'wing',x,y,z,.213,.129,.186,.18);
+        forge(arm,onyx,'wing',x,y+.009,z+.012,.186,.102,.035,.18);
+      }
+      spade(arm,honey,.469,.854,.3,.102);
+      spade(arm,ruby,.469,.854,.321,.073);
       tor(arm,gold,.477,.591,.008,.149,.036,true);
       ball(arm,steel,.491,.48,.061,.137,.154,.154);
       spade(arm,honey,.495,.479,.215,.072);
       ball(boot,onyx,.194,.314,0,.148,.25,.163);
       ball(boot,steel,.202,.137,.084,.169,.137,.224);
       tor(boot,gold,.194,.267,.02,.157,.028,true);
-      jewel(boot,honey,.202,.154,.305,.053,.077);
+      forge(boot,gold,'shield',.202,.174,.311,.14,.127,.146);
+      forge(boot,onyx,'shield',.202,.174,.324,.115,.102,.033);
+      jewel(boot,ruby,.202,.174,.339,.058,.078);
       // Two aces at each shoulder ride the wing joints.
       const fan=limb(p,s,'wing');
       for(let i=0;i<2;i++) {
@@ -322,6 +330,8 @@ module.exports = ({ T, group, mesh, ball, shape, sweep, line, mirror, tor, star,
     spade(head,onyx,0,1.818,.735,.084);
     ball(p,onyx,0,.737,0,.362,.407,.287);
     tor(p,velvet,0,.564,0,.344,.051,true).scale.y=.83;
+    forge(p,gold,'shield',0,.777,.312,.257,.228,.124);
+    forge(p,steel,'shield',0,.777,.325,.224,.201,.041);
     spade(p,honey,0,.783,.352,.175);
     spade(p,ruby,0,.787,.381,.114);
     jewel(p,gold,0,.558,.324,.094,.076);

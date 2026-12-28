@@ -823,7 +823,8 @@ for(const cycle of [1,2]){
       if(option==='dodge')Object.assign(p,{z:10,dx:0,dz:0,riding:-1});
       if(option==='shield')p.shield=g.until+500;
       const hit=g.until;
-      advance(game,{},hit-20);
+      const moving=skill==='rush'||skill==='beam';
+      advance(game,{},hit-(moving?casts[skill].flight:0)-20);
       assert.equal(p.hp,100);assert.deepEqual(g.zones,locked);
       if(option==='jump')Object.assign(p,{y:1.2,vy:0});
       advance(game,{},hit+100);
@@ -832,6 +833,56 @@ for(const cycle of [1,2]){
       if(option==='shield')assert.equal(p.shield,0);
       if(g.travel)assert.ok(g.x>5);
     }
+  }
+}
+// The charge hits before separation pushes its target outside the lane.
+// Void Beam reaches near targets first and never hits behind the sweep.
+{
+  const {startCast,rotations}=require('../public/vault/simulation');
+  function run(skill,x,late=false){
+    const game=room(1),p=game.players[0],kind=skill==='rush'?'golden':'obsidian';
+    game.tick=game.end-110000;game.loot=[];
+    Object.assign(p,{x,z:0,dx:0,dz:0});
+    const g={kind,x:0,z:0,cycle:rotations[kind].indexOf(skill),target:p.id,hp:150};
+    game.world.guards=[g];game.world.solidGear=true;
+    startCast(g,p,game.tick);
+    const end=g.until;
+    if(late)p.z=4;
+    advance(game,{},end-550);
+    advance(game,{},end-120);
+    if(late)p.z=0;
+    advance(game,{},end+400);
+    assert.equal(p.hp,late?100:75);
+    if(!late)assert.ok(p.x>x+1,skill+' knockback');
+    return p.hit-end;
+  }
+  assert.ok(run('rush',5)<0);
+  assert.ok(run('beam',3)<run('beam',9));
+  run('beam',3,true);
+}
+// Compare each isolated replay with a live, idle runner at 60 Hz, including
+// the teleport, contact frame, shield-free damage and landing position.
+{
+  const {rotations,startCast,replayCastStep}=require('../public/vault/simulation');
+  for(const kind of ['golden','obsidian'])for(const [cycle,skill] of rotations[kind].entries()){
+    const r=room(1),p=r.players[0],begin=r.tick=r.start+150000;
+    r.world.hz=60;r.loot=[];r.world.pads=[];
+    Object.assign(p,{x:skill==='titan'?2:4,z:0,y:0,dx:0,dz:0,vy:0});
+    const g={kind,cycle,x:0,z:0,hp:150,target:p.id,steps:0};
+    r.world.guards=[g];
+    startCast(g,p,begin);
+    if(skill==='gravity')p.x+=1.5;
+    const end=g.until+810,startX=p.x;
+    const stage=structuredClone(r),actor=stage.players[0],boss=stage.world.guards[0];
+    for(let frame=1;r.tick<end;frame++){
+      const previous=r.tick,now=begin+Math.round(frame*1000/60);
+      advance(r,{},now);
+      replayCastStep(stage,boss,actor,now,(now-previous)/1000);
+      for(const k of ['x','y','z','hp','hit'])assert.equal(actor[k],p[k],skill+' '+k);
+    }
+    assert.equal(p.hp,skill==='titan'?65:75,skill);
+    assert.equal(p.y,0,skill+' landing');
+    assert.ok(['gravity','blink'].includes(skill)?p.x<startX:p.x>startX,skill+' impulse');
   }
 }
 // At the buzzer carry counts once, without a banking multiplier.
@@ -905,6 +956,30 @@ for(const size of [3,12]){
     assert.ok(next.players[0].z>snap.players[0].z+1);
     assert.ok(!next.lastMove);
   }finally{Date.now=realNow}
+  {
+    const host=(await call(api,{action:'create',name:'Captain'})).j;
+    const code=host.code,auth=p=>({code,pid:p.meId,tok:p.tok});
+    const member=(await call(api,{action:'join',code,name:'Visitor'})).j;
+    const kick={action:'kick',target:member.meId};
+    assert.equal((await call(api,{...auth(member),...kick,target:host.meId})).s,403);
+    assert.equal((await call(api,{...auth(host),...kick,target:host.meId})).s,400);
+    assert.equal((await call(api,{...auth(host),...kick})).j.players.length,1);
+    assert.equal((await call(api,{...auth(member),action:'state'})).s,403);
+    const runner=(await call(api,{action:'join',code,name:'Runner'})).j;
+    const run=(await call(api,{...auth(host),action:'start'})).j;
+    assert.equal((await call(api,{...auth(host),...kick,target:runner.meId})).s,409);
+    try{
+      Date.now=()=>run.start+59000;
+      const peer={...auth(runner),start:run.start,action:'state'};
+      const input={op:'',seq:1,x:1,z:0};
+      assert.equal((await call(api,{...peer,input})).j.hostId,host.meId);
+      Date.now=()=>run.start+60300;
+      const state=(await call(api,peer)).j;
+      assert.equal(state.hostId,runner.meId);
+      assert.ok(state.players[0].departed&&state.players[0].inactive);
+      assert.equal((await call(api,{...auth(host),action:'state'})).s,403);
+    }finally{Date.now=realNow}
+  }
   const create=await call(api,{action:'create',name:'Sky'});
   const {code,meId:pid,tok}=create.j;
   const guest=(await call(api,{action:'join',code,name:'Riley'})).j;
@@ -1267,4 +1342,52 @@ for(const hz of [50,60]){
     change(g,g.players[0],{action:'start'},g.tick);
     assert.equal(g.players[1].hp,100);assert.equal(g.players[1].maxHP,undefined);
   }
+}
+
+// Replayed actions and idle socket packets cannot reset the inactivity clock.
+{
+  const {activity,expireIdle}=require('../lib/vault');
+  const r=room(3),[host,player,bot]=r.players;
+  bot.bot=true;r.world.idleLimit=60000;
+  const input={seq:2,op:'jump',face:1,at:r.start+100};
+  activity(r,host,input);
+  activity(r,host,{...input,at:r.start+59000});
+  activity(r,player,{...input,at:r.start+59000});
+  assert.equal(expireIdle(r,r.start+60099,true),false);
+  assert.equal(expireIdle(r,r.start+60100,true),true);
+  assert.ok(host.departed&&!bot.departed&&!player.departed);
+  host.departed=false; // Membership comes from the saved room during sync.
+  r.phase='results';
+  assert.ok(expireIdle(r,r.start+130000));
+  assert.equal(r.hostId,player.id);
+  assert.ok(host.departed&&!player.departed);
+}
+
+// Assignment is a shared lobby decision, independent of join order.
+{
+  const [a,b,c,d]=['A','B','C','D'].map(id=>({id}));
+  const r={hostId:a.id,players:[a,b,c,d],phase:'lobby'};
+  const send=(action,data={})=>change(r,a,{action,...data},1000);
+  const sides=()=>r.players.map(p=>p.side);
+  send('teams',{team:true});
+  const move={action:'assign',target:b.id,side:0};
+  assert.throws(()=>change(r,b,move,1000),{status:403});
+  assert.throws(()=>send('assign',{target:'missing',side:0}),{status:400});
+  assert.throws(()=>send('assign',{target:b.id,side:2}),{status:400});
+  change(r,a,move,1000);
+  assert.throws(()=>send('start',{team:true}),{status:409});
+  assert.throws(()=>send('start',{team:false}),{status:409});
+  send('assign',{target:c.id,side:1});
+  send('bot');send('bot');
+  assert.deepEqual(sides(),[0,0,1,1,0,1]);
+  send('assign',{target:r.players[4].id,side:1});
+  send('assign',{target:r.players[5].id,side:0});
+  send('teams',{team:false});send('teams',{team:true});
+  send('start',{team:true});
+  assert.deepEqual(sides(),[0,0,1,1,1,0]);
+  assert.throws(()=>change(r,a,move,1000),{status:409});
+  r.phase='results';send('reset');
+  assert.deepEqual(sides(),[0,0,1,1,1,0]);
+  send('teams',{team:false});send('start',{team:false});
+  assert.deepEqual(sides(),[0,1,2,3,4,5]);
 }
