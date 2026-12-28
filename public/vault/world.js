@@ -1,3 +1,4 @@
+import {jointMatrices,weaponBatches} from './combat-work.js';
 import {fieldBatches} from './field-batches.js';
 import {rigBatches} from './rig-batch.js';
 import {detail,prepareDetail,propBatches} from './detail.js';
@@ -216,6 +217,7 @@ export function world(canvas,layer,read,feel,benchmark=false){
     if(outside&&!shadows){rigs.cull(asset);return}
     rigs.begin(asset,boss,shadows);
   }
+  const weapons=weaponBatches(scene);
   const batches=propBatches(scene,crates.length);
   const guards=['golden','obsidian'].map(kind=>guardian(scene,make,kind,limited));
   const motes=new T.BufferGeometry(),coords=[];
@@ -338,6 +340,7 @@ export function world(canvas,layer,read,feel,benchmark=false){
   // Only the parsed avatar travels between seats. Labels, movement history,
   // player IDs and combat state always belong to the current seat.
   function disposeModel(model){
+    model.silhouette?.dispose();
     for(const group of model.rigGroups||[])group.dispose();
     model.retired=true;detail(model,0,1);
     model.scene.traverse(m=>{
@@ -595,8 +598,8 @@ export function world(canvas,layer,read,feel,benchmark=false){
     }else renderer.info.reset();
     const {room:r,now,preview,view,peer,confirmed}=read();
     const run=r?.phase==='run', people=r?.players||[preview],left=run?r.end-now:vaultMap.LENGTH;
-    const fast=run,phase4=!benchmark||view.optimize;
-    kit.maps.set(phase4);
+    const fast=run,phase5=!benchmark||view.optimize;
+    kit.maps.set(true);
     const w=benchmark?view.width||960:canvas.clientWidth,h=benchmark?w/2:canvas.clientHeight,dt=Math.min(.06,(ms-last)/1000),t=ms/1000;prior=last;last=ms;
     const sampled=stats.sample(ms);
     const auto=view.graphics==='auto'&&run;
@@ -933,8 +936,8 @@ export function world(canvas,layer,read,feel,benchmark=false){
         a.clipTime=(a.clipTime||0)+dt;
         if(!hz||!a.sampledPose||Math.floor(ms*hz/1000+i*.37)!==Math.floor(prior*hz/1000+i*.37)){
           a.mixer.update(a.clipTime);a.clipTime=0;a.sampledPose=true;
+          for(const j of a.joints)if(j){j.rest.copy(j.joint.quaternion);j.position.copy(j.joint.position)}
         }
-        for(const j of a.joints)if(j){j.rest.copy(j.joint.quaternion);j.position.copy(j.joint.position)}
         const [rightArm,leftArm,rightLeg,leftLeg,head]=a.joints;
         if(run&&!flat){
           const cheer=1-smooth(0,740,now-Math.max(p.koed||0,p.banked||0,p.opened||0));
@@ -1465,20 +1468,29 @@ export function world(canvas,layer,read,feel,benchmark=false){
       }
     }
     frame++;
-    kit.optimize(camera,phase4&&run?frustum:null);
+    kit.optimize(camera,run?frustum:null);
+    kit.filterCourt(phase5&&run?frustum:null,kit.sun.castShadow&&renderer.shadowMap.needsUpdate);
     kit.impostors(camera);
     try{
       if(fast){
-        for(const a of actors.values())renderRig(a.model,a.root,false,a.rig.position.y);
-        for(const g of guards)renderRig(g.asset,g,true);
+        for(const a of actors.values()){
+          jointMatrices(a.model,phase5);
+          renderRig(a.model,a.root,false,a.rig.position.y);
+        }
+        for(const g of guards){
+          jointMatrices(g.asset,phase5);
+          renderRig(g.asset,g,true);
+        }
       }
-      if(run)drawAuras(renderer,camera,actors,fast?ms:null);
-      if(run&&phase4)field.begin(actors,frustum);
+      if(run)drawAuras(renderer,camera,actors,ms,phase5);
+      if(run)field.begin(actors,frustum);
       if(run)batches.begin(camera,pods,chests);
+      if(run&&phase5)weapons.begin(actors);
       renderer.render(scene,camera);
     }finally{
+      if(run&&phase5)weapons.end();
       if(run)batches.end();
-      if(run&&phase4)field.end();
+      if(run)field.end();
       if(fast)rigs.end();
     }
     if(!canvas.dataset.ready&&renderer.info.render.calls>0&&!renderer.getContext().isContextLost()){
@@ -1487,7 +1499,7 @@ export function world(canvas,layer,read,feel,benchmark=false){
     if(frame===1||frame%15===0){
       canvas.dataset.calls=renderer.info.render.calls;canvas.dataset.triangles=renderer.info.render.triangles;
     }
-    if(benchmark)return {simplified,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles};
+    if(benchmark)return {simplified,surfaceBytes:kit.sizes[+!!phase5],calls:renderer.info.render.calls,triangles:renderer.info.render.triangles};
   }
   if(benchmark){
     renderer.info.autoReset=false;

@@ -1,3 +1,4 @@
+import {silhouette} from './rig-batch.js';
 import * as T from '/vendor/three-0.170.0.module.min.js';
 
 // Shared geometry for the four return gates. The V points back to the bank.
@@ -255,14 +256,17 @@ const maskScene=new T.Scene(),maskCamera=new T.PerspectiveCamera(),centre=new T.
 maskScene.matrixWorldAutoUpdate=false;
 maskScene.overrideMaterial=new T.MeshBasicMaterial({depthTest:false,depthWrite:false,toneMapped:false,side:T.DoubleSide});
 maskCamera.matrixAutoUpdate=false;
-export function drawAuras(renderer,camera,actors,ms=null){
+export function drawAuras(renderer,camera,actors,ms=null,compact=false){
   const previous=renderer.getRenderTarget();
   for(const actor of actors.values()){
     if(!actor.aura?.visible||!actor.model||!actor.root.visible)continue;
     if(ms!=null&&!actor.model.scene.visible){actor.auraMotes.visible=actor.glow.visible=false;actor.maskTime=null;continue}
     const {glow}=actor;
     // SkinnedMesh updates its inverse bind matrix in updateMatrixWorld.
-    actor.root.updateMatrixWorld(true);
+    // Check projection before walking the full skeleton. On reused masks
+    // only the glow transform is needed until the main scene pass.
+    if(compact)glow.updateWorldMatrix(true,false);
+    else actor.root.updateMatrixWorld(true);
     centre.setFromMatrixPosition(glow.matrixWorld).applyMatrix4(camera.matrixWorldInverse);
     const depth=-centre.z,proj=camera.projectionMatrix.elements;
     glow.visible=depth>.1&&Math.abs(centre.x)<depth/proj[0]+size/2&&Math.abs(centre.y)<depth/proj[5]+size/2;
@@ -284,11 +288,15 @@ export function drawAuras(renderer,camera,actors,ms=null){
        Math.abs(actor.maskYaw-actor.face)<.1&&Math.abs(actor.maskView-camera.quaternion.y)<.025)continue;
     actor.maskTime=ms;actor.maskYaw=actor.face;actor.maskView=camera.quaternion.y;
     // Borrow the hierarchy without reparenting it or updating the pose twice.
+    const mask=compact?silhouette(actor.model):null;
     maskScene.children[0]=actor.model.scene;
     try{
+      mask?.begin(false);
+      if(compact)actor.rig.updateMatrixWorld(true);
       renderer.setRenderTarget(actor.mask);
       renderer.render(maskScene,maskCamera);
     }finally{
+      mask?.end();
       maskScene.children.length=0;
       renderer.setRenderTarget(previous);
     }

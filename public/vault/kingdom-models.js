@@ -1,12 +1,12 @@
 import {islandEffects} from './island-effects.js';
 import * as T from '/vendor/three-0.170.0.module.min.js';
-import {loadGLB} from '/avatars3d/glb-loader.js';
+import {loadStageGLB} from '/avatars3d/glb-loader.js';
 
 // Keep the playable scene independent of the download. Each island's model
 // travels with its terrace when the server deals a new garden layout.
 export function installLandmarks(world,groups,base,proxies,renderer,limited,compare,sway){
   let tick=()=>{},show=()=>{};
-  const ready=loadGLB(T,'/models/vault/kingdom.glb').then(({scene})=>{
+  const ready=loadStageGLB(T,'/models/vault/kingdom.glb').then(({scene})=>{
     const shell=new T.MeshStandardMaterial({vertexColors:true,metalness:.37,roughness:.33});
     const light=new T.MeshBasicMaterial({vertexColors:true,toneMapped:false});
     function green(key,weight){

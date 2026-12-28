@@ -58,7 +58,8 @@ function metrics(frames){
     times[0].toFixed(1)+' ms',
     percentile(gpu,.5),percentile(gpu,.95),percentile(js,.5),
     Math.round(mean(frames.map(f=>f.triangles))).toLocaleString(),
-    Math.round(mean(frames.map(f=>f.calls)))
+    Math.round(mean(frames.map(f=>f.calls))),
+    (frames[0].surfaceBytes/1048576).toFixed(2)+' MiB'
   ];
 }
 async function run(){

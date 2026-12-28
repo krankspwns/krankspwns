@@ -1989,3 +1989,64 @@ test('GPU timer skips pending and disjoint samples and tolerates unsupported dev
     if(first.gpu!==1.234||second.gpu!=null||deletes!==1)throw Error('Misattributed timer');
   });
 });
+
+test('combat indexing preserves face order and seams, and court culling retains shadow casters',async({page})=>{
+  await page.goto('/vault/map.js');
+  await page.evaluate(async()=>{
+    const T=await import('/vendor/three-0.170.0.module.min.js');
+    const {indexedSurface,courtInstances}=await import('/vault/combat-work.js');
+    const original=new T.BoxGeometry(3,3,3,6,6,6).toNonIndexed();
+    const color=new T.BufferAttribute(new Float32Array(original.attributes.position.count*3),3);
+    color.setXYZ(0,.25,.6,.7);original.setAttribute('color',color);
+    const result=indexedSurface(original);
+    if(!result.index||result.index.count!==color.count)throw Error('Lost faces');
+    for(const [key,a] of Object.entries(original.attributes)){
+      const b=result.attributes[key];
+      for(let i=0;i<a.count;i++)for(let j=0;j<a.itemSize;j++)
+        if(a.array[i*a.itemSize+j]!==b.array[result.index.getX(i)*b.itemSize+j])throw Error('Changed '+key);
+    }
+    const poses=[-20,0,20].map(x=>new T.Matrix4().makeTranslation(x,0,0));
+    const mesh=new T.InstancedMesh(result,new T.MeshBasicMaterial(),3);
+    poses.forEach((p,i)=>mesh.setMatrixAt(i,p));
+    mesh.castShadow=true;
+    const select=courtInstances(mesh,poses,.1);
+    const visible={intersectsBox:b=>b.min.x>10};
+    select(visible,false);
+    if(mesh.count!==1||mesh.instanceMatrix.array[12]!==20)throw Error('Wrong instance');
+    select(visible,true);
+    if(mesh.count!==3||mesh.instanceMatrix.array[12]!==-20)throw Error('Missing shadow caster');
+    select(visible,false);select(null,false);
+    if(mesh.count!==3||mesh.instanceMatrix.array[12]!==-20)throw Error('Baseline not restored');
+  });
+});
+
+test('combat matrix sharing follows poses, restores ownership and isolates weapon hinges',async({page})=>{
+  await page.goto('/vault/map.js');
+  await page.evaluate(async()=>{
+    const T=await import('/vendor/three-0.170.0.module.min.js');
+    const {jointMatrices,weaponBatches}=await import('/vault/combat-work.js');
+    const {loadGLB}=await import('/avatars3d/glb-loader.js');
+    const {loadArmoury}=await import('/vault/armoury.js');
+    const avatar=await loadGLB(T,'/models/avatars/samurai.glb');
+    const part=avatar.primitives[0].mesh,node=part.parent.parent;
+    const original=part.matrixWorld;
+    jointMatrices(avatar,true);
+    node.position.x=2;avatar.scene.updateMatrixWorld(true);
+    if(part.matrixWorld!==node.matrixWorld)throw Error('Missing joint link');
+    const posed=part.matrixWorld.clone();
+    jointMatrices(avatar,false);avatar.scene.updateMatrixWorld(true);
+    if(part.matrixWorld!==original||!posed.equals(original))throw Error('Pose changed');
+    const scene=new T.Scene(),batch=weaponBatches(scene),items=await loadArmoury(false);
+    const actors=[1,2].map(x=>{
+      const root=new T.Group(),gear=items.gear('hammer');
+      gear.children[1].position.x=x;root.add(gear);root.userData.gear=gear;
+      return {root,rig:root,gear:root};
+    });
+    batch.begin(actors);
+    if(!scene.children.some(m=>m.count===2&&m.instanceMatrix.array[12]===1&&m.instanceMatrix.array[28]===2))
+      throw Error('Hinges shared a pose');
+    batch.end();
+    if(scene.children.some(m=>m.visible)||actors.some(a=>a.root.children[0].children.some(m=>!m.visible)))
+      throw Error('Batch leaked');
+  });
+});

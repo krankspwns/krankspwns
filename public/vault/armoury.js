@@ -1,5 +1,5 @@
 import * as T from '/vendor/three-0.170.0.module.min.js';
-import {loadGLB} from '/avatars3d/glb-loader.js';
+import {loadStageGLB} from '/avatars3d/glb-loader.js';
 
 // All sockets and sliding sections share the original weapon's grip origin.
 const joints={
@@ -10,7 +10,7 @@ const joints={
 };
 export async function loadArmoury(limited){
   try{
-    const {scene}=await loadGLB(T,'/models/vault/arsenal.glb');
+    const {scene}=await loadStageGLB(T,'/models/vault/arsenal.glb');
     scene.updateMatrixWorld(true);
     const material=new T.MeshStandardMaterial({vertexColors:true,metalness:.35,roughness:.29});
     // The baked aqua and pink inlays stay luminous in shadow. Use the
@@ -37,7 +37,7 @@ export async function loadArmoury(limited){
       return m;
     }
     return {mesh,gear(kind){
-      const o=new T.Group();o.add(mesh(kind));
+      const o=new T.Group();o.userData.arsenal=true;o.add(mesh(kind));
       for(const [suffix,axis,sign] of joints[kind]){
         const part=mesh(kind+suffix);
         part.name='hinge';part.userData={axis,sign};

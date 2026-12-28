@@ -1,5 +1,6 @@
+import {courtInstances} from './combat-work.js';
 import * as T from '/vendor/three-0.170.0.module.min.js';
-import {loadGLB} from '/avatars3d/glb-loader.js';
+import {loadStageGLB} from '/avatars3d/glb-loader.js';
 
 // Paint overlapping pairs of leaf strokes once. The same seamless,
 // mipmapped shading texture works across all the island palettes.
@@ -33,7 +34,7 @@ function leafStrokes(){
 // Record placements alongside their basic versions. Batch repeated pieces in
 // the parent's coordinate system so islands can still move independently.
 export function landscape({renderer,limited,compare,baker,swaps,sway,dissolve}){
-  const sites=[],outerWall=[];
+  const sites=[],outerWall=[],court=[];
   let installed=false;
   function site(parent,colors){
     const basic=new T.Group(),model=new T.Group(),pieces=new Map();
@@ -59,7 +60,7 @@ export function landscape({renderer,limited,compare,baker,swaps,sway,dissolve}){
     renderer.shadowMap.needsUpdate=true;
   }
   async function load(){
-    const {scene}=await loadGLB(T,'/models/vault/landscape.glb');
+    const {scene}=await loadStageGLB(T,'/models/vault/landscape.glb');
     scene.updateMatrixWorld(true);
     const cache=new Map();
     function parts(name){
@@ -137,6 +138,7 @@ export function landscape({renderer,limited,compare,baker,swaps,sway,dissolve}){
           mesh.receiveShadow=!limited&&!lit;
           // A viewer inside the central deck cannot see its outer face.
           if(s===sites[0]&&['Crag','Aqueduct','Ivy cascade'].includes(name))outerWall.push(mesh);
+          if(s===sites[0]&&poses.length>1)court.push(courtInstances(mesh,poses,name==='Parterre'||name==='Crown foliage'||name==='Ivy cascade'?1.3:.02));
           s.model.add(mesh);
         }
       }
@@ -174,5 +176,5 @@ export function landscape({renderer,limited,compare,baker,swaps,sway,dissolve}){
     const visible=eye.y<0||eye.x*eye.x+eye.z*eye.z>(vaultMap.arenaRadius-2)**2;
     for(const mesh of outerWall)mesh.visible=visible;
   }
-  return {site,show,update,load:()=>load().catch(error=>{console.warn('Using basic terrain',error);return false})};
+  return {site,show,update,filter(f,shadow){for(const compact of court)compact(f,shadow)},load:()=>load().catch(error=>{console.warn('Using basic terrain',error);return false})};
 }

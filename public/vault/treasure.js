@@ -1,5 +1,5 @@
 import * as T from '/vendor/three-0.170.0.module.min.js';
-import {loadGLB} from '/avatars3d/glb-loader.js';
+import {loadStageGLB} from '/avatars3d/glb-loader.js';
 
 // Keep the same position, index and normal buffers for every finish.
 function enamel(source,mythic){
@@ -22,7 +22,7 @@ function enamel(source,mythic){
 }
 
 export function loadTreasure(){
-  return loadGLB(T,'/models/vault/treasure.glb').then(({scene})=>{
+  return loadStageGLB(T,'/models/vault/treasure.glb').then(({scene})=>{
     scene.updateMatrixWorld(true);
     const parts={};
     for(const name of ['Brilliant','Coffer','Canopy','Seal','Sunflight','Eclipse']){

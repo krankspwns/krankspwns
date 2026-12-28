@@ -1,6 +1,6 @@
 import {arenaCasts} from './arena-casts.js';
 import * as T from '/vendor/three-0.170.0.module.min.js';
-import {loadGLB} from '/avatars3d/glb-loader.js';
+import {loadStageGLB} from '/avatars3d/glb-loader.js';
 
 const clamp=x=>Math.min(1,Math.max(0,x));
 function ease(x){
@@ -141,7 +141,7 @@ export function guardian(scene,make,kind,limited){
   const shadow=add(o,new T.CircleGeometry(1,32),lit(0x160f26,{transparent:true,opacity:.33,depthWrite:false}),0,.035,0,1.69,1.07,1,-Math.PI/2);
   o.name=kind;o.visible=false;scene.add(o);
   let pose,placeholder;
-  o.ready=loadGLB(T,'/models/vault/'+kind+'.glb').then(asset=>{
+  o.ready=loadStageGLB(T,'/models/vault/'+kind+'.glb').then(asset=>{
     const model=asset.scene;
     o.asset=asset;
     pose=rig(model,make,dark,limited);
