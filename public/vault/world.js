@@ -7,7 +7,7 @@ import {chestKick} from './treasure.js';
 import {healingAreas,springLift,springRecoil} from './healing.js';
 import * as T from '/vendor/three-0.170.0.module.min.js';
 import {character,standAt} from '/avatars3d/studio.js';
-import {resolution,limited} from '/last-train-resolution.js';
+import {limited} from '/last-train-resolution.js';
 import {scenery} from './scenery.js';
 import {equipment,stash,frameStats} from './reuse.js';
 import {guardian} from './guardian.js';
@@ -18,47 +18,71 @@ const {haul,down,DOWN,HP,WEAPONS,SLIDE,cool}=vaultSimulation;
 const ice=0x62ffef;
 const glow=c=>new T.MeshBasicMaterial({color:c,toneMapped:false});
 const phone=matchMedia('(pointer: coarse)').matches;
-// Watch real frame times and settle on the best level this device can hold.
-// The lobby draws the same city, so most devices settle before a run starts.
-export function governor(start,change){
-  let tier=start,last=0,skip=30,stalls=0;const times=[];
+// Dropping detail is fast. Upgrades need several steady windows so a short
+// lull between fights cannot keep reallocating the drawing buffer.
+export function governor(start,change,ceiling=2){
+  let tier=start,last=0,skip=30,stalls=0,steady=0,pressure=false;
+  const times=[];
+  function reset(){
+    steady=stalls=times.length=0;
+    skip=24;
+  }
+  function set(n){
+    reset();
+    pressure=false;
+    if(n!==tier){tier=n;change(n)}
+  }
+  function lower(){
+    if(tier)set(tier-1);
+    else{reset();pressure=true}
+  }
   return {
     get tier(){return tier},
-    set(n){stalls=0;if(n!==tier){tier=n;change(n)}times.length=0;skip=20},
-    frame(ms,auto){
+    get pressure(){return pressure},
+    set,
+    frame(ms,auto,lobby=false){
       const gap=ms-last;last=ms;
-      // Ignore a lone resume or compile stall, but respond to sustained
-      // single-digit FPS even during warmup, before the normal sample window.
-      if(!auto||!tier){stalls=times.length=0;return}
+      if(!auto)return;
       stalls=gap>125?stalls+1:0;
-      if(stalls>=5){
-        stalls=times.length=0;skip=24;change(--tier);return;
-      }
-      if(gap>400){times.length=0;return}
+      if(stalls>=5){lower();return}
+      if(gap>400){steady=times.length=0;return}
       if(skip>0){skip--;return}
       times.push(gap);
       if(times.length<24)return;
       times.sort((a,b)=>a-b);
-      const slow=times[12]>21||times[19]>34;times.length=0;
-      if(slow){tier--;skip=24;change(tier)}
+      const median=times[12],tail=times[19];times.length=0;
+      // A steady 30 Hz lobby (including iOS Low Power Mode) is fine.
+      // Reserve sub-native resolution for sustained severe stalls.
+      if(!tier&&median>42){lower();return}
+      if(tier&&(median>(lobby?36:22)||tail>(lobby?48:35))){lower();return}
+      const fast=pressure?median<36&&tail<42:median<18.5&&tail<21;
+      steady=fast?steady+1:0;
+      if(steady>=5&&(pressure||tier<ceiling))set(pressure?tier:tier+1);
     }
   };
+}
+
+// Cap both dimensions and total pixels on wide phones and tablets.
+export function renderDensity(w,h,dpr,tier,lobby,pressure){
+  const goal=lobby?[1.35,1.75,2.25]:[1.15,1.45,1.85];
+  const width=lobby?[1280,1560,2048]:[1050,1320,1680];
+  const pixels=lobby?1600000:1300000;
+  return Math.min(dpr,goal[tier],width[tier]/w,Math.sqrt(pixels/(w*h)))*(pressure?.75:1);
 }
 export function world(canvas,layer,read,feel){
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(42,1,.08,260);
   scene.add(camera);
-  let remembered;try{remembered=Number(localStorage.getItem('vr-quality')??NaN)}catch{}
-  const renderer=new T.WebGLRenderer({canvas,antialias:!limited&&!phone&&!(remembered<2),powerPreference:'high-performance'});
+  // High-DPI phones supersample instead of paying for a multisampled
+  // framebuffer as well. Desktop and low-DPI screens use hardware AA.
+  const renderer=new T.WebGLRenderer({canvas,antialias:!limited&&(!phone||devicePixelRatio<1.5),powerPreference:'high-performance'});
   renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.02;
-  renderer.shadowMap.enabled=!limited;renderer.shadowMap.type=phone?T.PCFShadowMap:T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;
-  const quality=resolution();
+  renderer.shadowMap.enabled=!limited;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;
   const kit=scenery(scene,renderer,limited,phone),make=props(scene,kit,limited);
   const traps=[],chests=[],actors=new Map(),peels=[],medStations=[],throws=[];
-  const best=limited?0:phone?1:2,shadowAt=new T.Vector3(1e3,0,0);
-  const level=governor(Math.min(best,Number.isFinite(remembered)?remembered:best),n=>{
+  const best=limited?1:2,shadowAt=new T.Vector3(1e3,0,0);
+  const level=governor(best,n=>{
     kit.setTier(n);shadowAt.x=1e3;shadow.opacity=n===2?.22:.42;canvas.dataset.quality=n;
-    try{localStorage.setItem('vr-quality',n)}catch{}
-  });
+  },best);
   const box=make.box,diamond=new T.OctahedronGeometry();
   function mesh(g,m,x,y,z,w,h,d,parent=scene){
     const o=new T.Mesh(g,m);o.scale.set(w,h,d);o.position.set(x,y,z);parent.add(o);return o;
@@ -529,10 +553,12 @@ export function world(canvas,layer,read,feel){
     reduceEffects=view.graphics==='low'||(view.graphics!=='high'&&stats.slow);
     fluxMaterial.uniforms.clock.value=view.gentle||reduceEffects?0:t*4;
     bubbleMat.uniforms.phase.value=view.gentle||reduceEffects?0:t*2.6;
-    level.frame(ms,view.graphics!=='high');
-    if(view.graphics!==graphics){graphics=view.graphics;if(graphics==='high')level.set(limited?0:2);else if(graphics==='low')level.set(0)}
-    // Let the detail level settle before giving up sharpness.
-    const scale=quality(!level.tier),density=Math.min([1.15,1.4,1.75][level.tier],devicePixelRatio,[1000,1250,1560][level.tier]/w)*scale;
+    if(view.graphics!==graphics||run!==(phase==='run')){
+      graphics=view.graphics;
+      level.set(graphics==='low'?0:graphics==='high'?2:run&&phone?1:best);
+    }
+    level.frame(ms,graphics==='auto',!run);
+    const density=renderDensity(w,h,devicePixelRatio,level.tier,!run,level.pressure);
     if(canvas.width!==Math.floor(w*density)||canvas.height!==Math.floor(h*density))renderer.setSize(w*density,h*density,false);
     const pads=run?r.world?.pads:null;
     const padHeights=kit.jumpPads(pads,people,now,view.gentle);
@@ -1243,7 +1269,7 @@ export function world(canvas,layer,read,feel){
     // Half-rate shadows are indistinguishable at this scale. On phones the
     // scenery's shadows are kept and only redrawn after a few steps.
     if(kit.sun.castShadow){
-      if(level.tier===2?frame%2===0:shadowAt.distanceToSquared(focus)>12||frame%240===0){renderer.shadowMap.needsUpdate=true;shadowAt.copy(focus);kit.follow(focus)}
+      if(level.tier===2?frame%(phone?4:2)===0:shadowAt.distanceToSquared(focus)>12||frame%240===0){renderer.shadowMap.needsUpdate=true;shadowAt.copy(focus);kit.follow(focus)}
     }
     // Spread CPU preparation over lobby frames. Never build extra models in combat.
     if(!run&&warm.length&&performance.now()-ms<12)gearPool.warm(warm.pop());

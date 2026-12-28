@@ -627,7 +627,10 @@ function init(){
   else if(code)Platform.joinAccepted((room,locked,nick)=>action('join',{code:room,name:nick}));
   else if(!seat)render();
   setInterval(hud,50);setInterval(proximity,180);
-  try{world($('sky'),$('labels'),()=>{const at=now();return {room:scene(at),preview,now:at,view}},effects.feel)}
-  catch(e){console.error(e);tell('Enable WebGL to play Vault Rush.')}
+  // Paint the entry controls and court before allocating the WebGL scene.
+  requestAnimationFrame(()=>setTimeout(()=>{
+    try{world($('sky'),$('labels'),()=>{const at=now();return {room:scene(at),preview,now:at,view}},effects.feel)}
+    catch(e){console.error(e);tell('Enable WebGL to play Vault Rush.')}
+  },0));
 }
 init();
