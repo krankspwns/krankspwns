@@ -1,6 +1,11 @@
 #!/bin/sh
 set -eu
-node -e "require('node:assert/strict').equal(require('./vercel.json').ignoreCommand,'sh tools/vercel-ignore.sh')"
+node <<'NODE'
+const assert = require("node:assert/strict");
+const config = require("./vercel.json");
+assert.deepEqual(config.git.deploymentEnabled, { "!master": false }, "Keep automatic web releases enabled on master only");
+assert.equal(config.ignoreCommand, "sh tools/vercel-ignore.sh");
+NODE
 script="$(pwd)/tools/vercel-ignore.sh"
 repo=$(mktemp -d)
 trap 'rm -rf "$repo"' EXIT

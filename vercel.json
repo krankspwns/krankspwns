@@ -1,6 +1,8 @@
 {
   "git": {
-    "deploymentEnabled": false
+    "deploymentEnabled": {
+      "!master": false
+    }
   },
   "ignoreCommand": "sh tools/vercel-ignore.sh",
   "buildCommand": "npm run build",
