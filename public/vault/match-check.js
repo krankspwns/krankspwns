@@ -1,3 +1,4 @@
+import {gpuTimer} from './gpu-timer.js';
 import {world} from './world.js';
 
 // Scripted snapshots, without a live room, network jitter or bot decisions.
@@ -18,6 +19,9 @@ const room={phase:'run',players,meId:'0',tricks:[0,1,2,3],flare:[],
 const view={yaw:0,pitch:-.26,chase:true,graphics:'balanced',gentle:false};
 const canvas=document.querySelector('canvas'),button=document.querySelector('button'),status=document.querySelector('[role=status]');
 const tick=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+const size=document.querySelector('select');
+const requested=new URLSearchParams(location.search).get('width');
+if(Array.from(size.options).some(o=>o.value===requested))size.value=requested;
 let now=100000,interrupted=false,game;
 function draw(on,elapsed,clock,warm=false){
   now=100000+clock;room.tick=now;room.start=now-14000;room.end=now+226000;
@@ -44,47 +48,71 @@ function draw(on,elapsed,clock,warm=false){
 function metrics(frames){
   const times=frames.map(f=>f.ms).sort((a,b)=>b-a);
   const mean=list=>list.reduce((sum,n)=>sum+n,0)/list.length;
+  const gpu=frames.map(f=>f.gpu).filter(Number.isFinite).sort((a,b)=>a-b);
+  const js=frames.map(f=>f.js).sort((a,b)=>a-b);
+  const percentile=(list,p)=>list.length?list[Math.ceil(list.length*p)-1].toFixed(2)+' ms':'—';
   return [
     (1000/mean(times)).toFixed(1),
     times.length<100?'—':(1000/mean(times.slice(0,Math.ceil(times.length*.01)))).toFixed(1),
     times[Math.floor(times.length*.05)].toFixed(1)+' ms',
     times[0].toFixed(1)+' ms',
+    percentile(gpu,.5),percentile(gpu,.95),percentile(js,.5),
     Math.round(mean(frames.map(f=>f.triangles))).toLocaleString(),
     Math.round(mean(frames.map(f=>f.calls)))
   ];
 }
 async function run(){
-  button.disabled=true;interrupted=false;
+  size.disabled=button.disabled=true;interrupted=false;
+  view.width=Number(size.value);
+  const gl=canvas.getContext('webgl2');
+  let timer;
   const samples=[[],[]];
   for(const cell of document.querySelectorAll('td'))cell.textContent='—';
   try{
+    timer=gpuTimer(gl);
     for(const [pass,on] of [false,true,true,false].entries()){
       status.textContent='Pass '+(pass+1)+' / 4 · '+(on?'After':'Before');
       for(let i=0;i<3;i++)draw(on,0,await tick(),true);
       const start=await tick();
       let time=start;
       do{
-        const stats=draw(on,time-start,time);
+        const sample={};
+        const render=()=>{
+          const begin=performance.now(),result=draw(on,time-start,time);
+          sample.js=performance.now()-begin;
+          return result;
+        };
+        const stats=timer?timer.measure(sample,render):render();
         const next=await tick();
-        if(interrupted||!stats||on&&!stats.simplified)throw Error('Interrupted');
-        if(next>time)samples[+on].push({...stats,ms:next-time});
+        if(interrupted||gl.isContextLost()||!stats?.simplified)throw Error('Interrupted');
+        if(gl.drawingBufferWidth!==view.width||gl.drawingBufferHeight!==view.width/2)
+          throw Error('Size unavailable');
+        if(next>time)samples[+on].push(Object.assign(sample,stats,{ms:next-time}));
         time=next;
       }while(time-start<4000);
+      for(let i=0;timer&&timer.collect()&&i<8;i++)await tick();
       const scores=metrics(samples[+on]);
       document.querySelectorAll('tbody tr').forEach((row,i)=>row.cells[on?2:1].textContent=scores[i]);
     }
     button.textContent='Run again';
-    status.textContent=samples.map(s=>s.length).join(' / ')+' frames · '+(samples.some(s=>s.length<100)?'Fewer than 100 frames. 1% low unavailable.':'Browser refresh limits apply.');
-  }catch{
-    status.textContent='Test interrupted. Keep this tab visible and retry.';
-  }finally{button.disabled=false}
+    const timing=timer?'GPU samples '+samples.map(s=>s.filter(f=>f.gpu).length).join(' / '):'GPU timer unavailable';
+    status.textContent=timing+' · '+samples.map(s=>s.length).join(' / ')+' frames · '+(samples.some(s=>s.length<100)?'Fewer than 100 frames. 1% low unavailable.':'Browser refresh limits apply.');
+  }catch(error){
+    status.textContent=error.message==='Size unavailable'?'This render size is unavailable. Choose a smaller size.':
+      'Test interrupted. Keep this tab visible and retry.';
+  }finally{timer?.dispose();size.disabled=button.disabled=false}
 }
 async function setup(){
   game=world(canvas,document.createElement('div'),()=>({room,view,now}),null,true);
   draw(false,0,performance.now(),true);
   await game.ready();
   draw(true,950,performance.now());
-  button.disabled=false;button.onclick=run;
+  document.querySelector('#format').textContent=game.format();
+  size.disabled=button.disabled=false;button.onclick=run;
+  size.onchange=()=>{
+    for(const cell of document.querySelectorAll('td'))cell.textContent='—';
+    status.textContent='New size selected · Run the test again';
+  };
   document.addEventListener('visibilitychange',()=>{if(document.hidden)interrupted=true});
   status.textContent='Four 4-second passes · Keep this tab visible';
 }

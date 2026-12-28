@@ -1,3 +1,6 @@
+import {surfaceMaps} from './surface-maps.js';
+import {shrineBatches} from './field-batches.js';
+import {cloudVisibility} from './occlusion.js';
 import {islandViews,skyline} from './impostors.js';
 import {plantMotion,breezeGLSL} from './foliage.js';
 import {mushrooms} from './mushrooms.js';
@@ -19,14 +22,16 @@ export const palettes=[
 ];
 function random(seed){return ()=>{seed=seed*16807%2147483647;return seed/2147483647}}
 
-export function scenery(scene,renderer,limited,phone,compare=false){
+export function scenery(scene,renderer,limited,phone,compare=false,benchmark=false){
   const uniforms={eye:{value:V(0,0,0)},sight:{value:V(0,0,0)},time:{value:0},mood:{value:0}};
   const images=new T.TextureLoader(),aniso=Math.min(limited?2:8,renderer.capabilities.getMaxAnisotropy());
+  const maps=surfaceMaps(renderer,aniso,benchmark),cache=new Map();
   function texture(name,color=true){
+    if(cache.has(name))return cache.get(name);
     const t=images.load('/vault/tex/'+name+'.webp');
     t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=aniso;
     if(color)t.colorSpace=T.SRGBColorSpace;
-    return t;
+    cache.set(name,t);return t;
   }
   // Pieces between the camera and the player dissolve instead of blocking it.
   function dissolve(material){
@@ -53,8 +58,8 @@ export function scenery(scene,renderer,limited,phone,compare=false){
     material.customProgramCacheKey=()=>'dissolve'+(material.userData.key||'');
     return material;
   }
-  const surface=(name,options={})=>new T.MeshStandardMaterial({map:texture(name),vertexColors:true,roughness:.92,
-    ...(!limited&&{normalMap:texture(name+'-n',false),normalScale:new T.Vector2(.8,.8)}),...options});
+  const surface=(name,options={})=>maps.surface(name,new T.MeshStandardMaterial({vertexColors:true,roughness:.92,
+    ...(!limited&&{normalMap:texture(name+'-n',false),normalScale:new T.Vector2(.8,.8)}),...options}));
   const metal=(color,roughness,metalness=1)=>new T.MeshStandardMaterial({color,roughness,metalness,vertexColors:true});
   const M={
     rock:surface('rock',{emissive:0x5b5560,emissiveIntensity:.16}),grass:surface('grass',{roughness:1}),paver:surface('paver',{roughness:.78}),
@@ -97,7 +102,8 @@ export function scenery(scene,renderer,limited,phone,compare=false){
   // a phone this looks nearly identical at a fraction of the cost.
   const simple={};
   for(const key of ['rock','grass','paver','wood','panel','stone','bark']){
-    const m=new T.MeshLambertMaterial({map:M[key].map,vertexColors:true});
+    const name=key==='stone'?'paver':key==='bark'?'rock':key;
+    const m=maps.surface(name,new T.MeshLambertMaterial({vertexColors:true}));
     simple[key]=['panel','stone','bark'].includes(key)?dissolve(m):m;
   }
   marble(simple.paver);
@@ -272,6 +278,7 @@ export function scenery(scene,renderer,limited,phone,compare=false){
   const court=baker(world),vault=proxy(world);
   citadel(court,kit,main);court.done();
   treasury(vault,kit);vault.done();
+  const shrineStart=world.children.length;
   // Shrines share the court paving. Keep the compass clear of turf and crossbars.
   for(let i=0;i<4;i++){
     const b=baker(world),yaw=-i*Math.PI/2;
@@ -293,6 +300,7 @@ export function scenery(scene,renderer,limited,phone,compare=false){
     b.done();
   }
 
+  const combineShrines=shrineBatches(world,world.children.slice(shrineStart));
   main.batch.done();
   // Each ribbon ends on the broad diagonal avenue. Use its exact sampled
   // centreline for the lawn cutout and the minimap as well.
@@ -386,7 +394,7 @@ export function scenery(scene,renderer,limited,phone,compare=false){
       b.add('light',annulus(1.1,1.2,40),0xff7a2e,p.x,.016,p.z);
       const pit=new T.Mesh(annulus(0,1.12,40),new T.MeshBasicMaterial({color:0x190b10}));pit.position.set(p.x,.012,p.z);g.add(pit);
       const coal=new T.Mesh(annulus(0,.8,32),new T.MeshBasicMaterial({color:0x6b1f0f}));coal.position.set(p.x,.014,p.z);g.add(coal);
-      const lid=new T.Mesh(drum(1.08,1.0,.16,32),new T.MeshStandardMaterial({color:0xc98d62,roughness:.55,metalness:.35,emissive:0xff4a12,emissiveIntensity:0,map:M.panel.map}));
+      const lid=new T.Mesh(drum(1.08,1.0,.16,32),maps.surface('panel',new T.MeshStandardMaterial({color:0xc98d62,roughness:.55,metalness:.35,emissive:0xff4a12,emissiveIntensity:0})));
       lid.position.set(p.x,-.045,p.z);lid.receiveShadow=true;g.add(lid);tiles.push(lid);
     }
     b.done();
@@ -555,6 +563,7 @@ export function scenery(scene,renderer,limited,phone,compare=false){
   cloudGeo.index=quad.index;cloudGeo.setAttribute('position',quad.attributes.position);cloudGeo.setAttribute('uv',quad.attributes.uv);
   cloudGeo.setAttribute('at',new T.InstancedBufferAttribute(new Float32Array(puffs.flatMap(p=>p.slice(0,3))),3));
   cloudGeo.setAttribute('form',new T.InstancedBufferAttribute(new Float32Array(puffs.flatMap(p=>p.slice(3))),3));
+  const filterClouds=cloudVisibility(cloudGeo,puffs);
   const cloud=new T.ShaderMaterial({transparent:true,depthWrite:false,
     uniforms:{map:{value:texture('cloud')},uTime:uniforms.time,uLit:{value:new T.Color()},uShade:{value:new T.Color()},uHaze:{value:new T.Color()}},
     vertexShader:`attribute vec3 at,form;uniform float uTime;varying vec2 vUv;varying float vFar,vA;
@@ -658,8 +667,19 @@ export function scenery(scene,renderer,limited,phone,compare=false){
     horizon?.(camera,on,mood);
     return views(camera,on,shown,detail,uniforms.time.value);
   }
+  let hasVault=false;
+  landmarks.ready.then(ok=>hasVault=ok);
+  function optimize(camera,frustum){
+    const enabled=!!frustum;
+    combineShrines(enabled);
+    // Render the sky last among opaque surfaces. Early depth rejection
+    // skips the procedural cloud shader behind the arena and buildings.
+    sky.renderOrder=enabled?1000:-10;
+    skyMat.depthTest=enabled;
+    filterClouds(camera,frustum,uniforms.time.value,detail?puffs.length:Math.ceil(puffs.length*.7),hasVault);
+  }
   const comparison={ready,temples,far,show(enabled){landmarks.show(enabled);terrain.show(enabled)}};
-  return {comparison,impostors,setTier,register,sun,sunDir,uniforms,M,surface,metal,texture,dissolve,boulders,bevel,sky,
+  return {comparison,optimize,maps,impostors,setTier,register,sun,sunDir,uniforms,M,surface,metal,texture,dissolve,boulders,bevel,sky,
     // left is the time to go; tricks deals the garden looks.
     update({t,dt,eye,aim,focus,left,tricks,run,bankAge=Infinity,people=[],now=0,gentle=false,previewUntil=0}){
       plants.update(t,dt,people,gentle,now);

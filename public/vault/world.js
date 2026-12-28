@@ -1,3 +1,4 @@
+import {fieldBatches} from './field-batches.js';
 import {rigBatches} from './rig-batch.js';
 import {detail,prepareDetail,propBatches} from './detail.js';
 import {islandEffects,showAura,drawAuras} from './island-fx.js';
@@ -81,7 +82,7 @@ export function world(canvas,layer,read,feel,benchmark=false){
   const renderer=new T.WebGLRenderer({canvas,antialias:!limited&&(!phone||devicePixelRatio<1.5),powerPreference:'high-performance'});
   renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.02;
   renderer.shadowMap.enabled=!limited;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;
-  const kit=scenery(scene,renderer,limited,phone),make=props(scene,kit,limited);
+  const kit=scenery(scene,renderer,limited,phone,false,benchmark),make=props(scene,kit,limited);
   const traps=[],chests=[],actors=new Map(),mines=[],peels=[],medStations=[],throws=[];
   const best=limited?1:2,shadowAt=new T.Vector3(1e3,0,0);
   const level=governor(best,n=>{
@@ -149,12 +150,12 @@ export function world(canvas,layer,read,feel,benchmark=false){
     const sigil=mesh(new T.RingGeometry(.65,.74,4),paint,0,.1,0,1,1,1,gate);
     sigil.rotation.x=-Math.PI/2;
     make.beam(gate,i===3?0xffba30:0xab54ff,1.4,1.8,.48);
-    mesh(make.drum(1.24,1.32,.22,12),make.gold,0,.11,0,1,1,1,raft);
-    mesh(make.drum(1.17,1.18,.06,12),enamelBlue,0,.25,0,1,1,1,raft);
+    const base=mesh(make.drum(1.24,1.32,.22,12),make.gold,0,.11,0,1,1,1,raft);
+    const top=mesh(make.drum(1.17,1.18,.06,12),enamelBlue,0,.25,0,1,1,1,raft);
     band(0,.29,0,1.05,blue,.07,raft);
-    for(const side of [-1,1])mesh(box,blue,0,.3,.24*side,1.16,.026,.12,raft);
+    const rails=[-1,1].map(side=>mesh(box,blue,0,.3,.24*side,1.16,.026,.12,raft));
     raft.rotation.y=-i*Math.PI/2;
-    return {gate,raft,rim,sigil};
+    return {gate,raft,rim,sigil,rails,decks:[base,top]};
   });
   const supply=new T.Group(),parcel=new T.Group();scene.add(supply);supply.add(parcel);
   const edge=band(0,.065,0,2.1,light,.13,supply);
@@ -300,6 +301,7 @@ export function world(canvas,layer,read,feel,benchmark=false){
     dust.instanceMatrix.needsUpdate=true;
   }
   const shadowGeo=new T.CircleGeometry(.5,24);
+  const field=fieldBatches(scene,shadowGeo,shadow,traps,pods,stations);
   const bubbleGeo=new T.SphereGeometry(1.15,28,20),bubbleMat=new T.ShaderMaterial({
     transparent:true,depthWrite:false,
     uniforms:{phase:{value:0}},
@@ -374,7 +376,8 @@ export function world(canvas,layer,read,feel,benchmark=false){
   }
   function actor(p){
     const root=new T.Group(),rig=new T.Group();root.add(rig);scene.add(root);
-    mesh(shadowGeo,shadow,0,.05,0,1,1,1,root).rotation.x=-Math.PI/2;
+    const contact=mesh(shadowGeo,shadow,0,.05,0,1,1,1,root);
+    contact.rotation.x=-Math.PI/2;
     const ring=band(0,.07,0,.71,glow(ice),.075,root);
     const label=document.createElement('span');layer.append(label);
     const tag=document.createElement('b'),hp=document.createElement('i'),gold=document.createElement('em');
@@ -384,7 +387,7 @@ export function world(canvas,layer,read,feel,benchmark=false){
     hat.position.y=2.02;hat.scale.setScalar(.72);rig.add(hat);
     const rope=mesh(make.drum(.025,.025,1,6),make.gold,0,0,0,1,1,1);
     const gear=new T.Group();gear.position.set(.42,.72,.22);rig.add(gear);
-    const a={gear,root,rig,ring,label,tag,hp,gold,bag,hat,bubble,pillar,rope,pos:new T.Vector3(),face:0};
+    const a={gear,root,rig,ring,contact,label,tag,hp,gold,bag,hat,bubble,pillar,rope,pos:new T.Vector3(),face:0};
     actors.set(p.id,a);
     a.key=p.av+'/'+(p.acc||'');
     const cached=avatars.take(a.key);
@@ -592,8 +595,9 @@ export function world(canvas,layer,read,feel,benchmark=false){
     }else renderer.info.reset();
     const {room:r,now,preview,view,peer,confirmed}=read();
     const run=r?.phase==='run', people=r?.players||[preview],left=run?r.end-now:vaultMap.LENGTH;
-    const fast=run&&(!benchmark||view.optimize);
-    const w=benchmark?960:canvas.clientWidth,h=benchmark?480:canvas.clientHeight,dt=Math.min(.06,(ms-last)/1000),t=ms/1000;prior=last;last=ms;
+    const fast=run,phase4=!benchmark||view.optimize;
+    kit.maps.set(phase4);
+    const w=benchmark?view.width||960:canvas.clientWidth,h=benchmark?w/2:canvas.clientHeight,dt=Math.min(.06,(ms-last)/1000),t=ms/1000;prior=last;last=ms;
     const sampled=stats.sample(ms);
     const auto=view.graphics==='auto'&&run;
     const speedScale=pacer.tune(auto,sampled,stats);
@@ -925,7 +929,7 @@ export function world(canvas,layer,read,feel,benchmark=false){
         if(a.Celebrate)a.Celebrate.weight=win?1:0;
         // Only thin distant base clips. Aim, reactions and weapon poses still
         // run each frame, and skipped time is carried into the next sample.
-        const hz=fast&&!own?(a.offscreen?10:root.position.distanceToSquared(eye)>400?30:0):0;
+        const hz=fast&&!own?(a.rigOffscreen?10:root.position.distanceToSquared(eye)>400?30:0):0;
         a.clipTime=(a.clipTime||0)+dt;
         if(!hz||!a.sampledPose||Math.floor(ms*hz/1000+i*.37)!==Math.floor(prior*hz/1000+i*.37)){
           a.mixer.update(a.clipTime);a.clipTime=0;a.sampledPose=true;
@@ -1165,7 +1169,7 @@ export function world(canvas,layer,read,feel,benchmark=false){
       if(detail(a.model,run&&a.root.visible?a.root.position.distanceToSquared(eye):0,14*14))simplified++;
       if(fast){
         bounds.center.copy(a.root.position);bounds.center.y+=a.rig.position.y+1;bounds.radius=3.6;
-        a.offscreen=!frustum.intersectsSphere(bounds);
+        a.rigOffscreen=!frustum.intersectsSphere(bounds);
       }
       if(a.label.hidden)continue;
       const at=a.pos.copy(a.root.position);at.y+=2.24+a.rig.position.y+(a.hat.visible?.45:0);at.project(camera);
@@ -1461,6 +1465,7 @@ export function world(canvas,layer,read,feel,benchmark=false){
       }
     }
     frame++;
+    kit.optimize(camera,phase4&&run?frustum:null);
     kit.impostors(camera);
     try{
       if(fast){
@@ -1468,10 +1473,12 @@ export function world(canvas,layer,read,feel,benchmark=false){
         for(const g of guards)renderRig(g.asset,g,true);
       }
       if(run)drawAuras(renderer,camera,actors,fast?ms:null);
+      if(run&&phase4)field.begin(actors,frustum);
       if(run)batches.begin(camera,pods,chests);
       renderer.render(scene,camera);
     }finally{
       if(run)batches.end();
+      if(run&&phase4)field.end();
       if(fast)rigs.end();
     }
     if(!canvas.dataset.ready&&renderer.info.render.calls>0&&!renderer.getContext().isContextLost()){
@@ -1484,8 +1491,8 @@ export function world(canvas,layer,read,feel,benchmark=false){
   }
   if(benchmark){
     renderer.info.autoReset=false;
-    return {draw,async ready(){
-      await Promise.all([kit.comparison.ready,make.armouryReady(),make.treasureReady,...guards.map(g=>g.ready),
+    return {draw,format:()=>kit.maps.format,async ready(){
+      await Promise.all([kit.maps.ready(),kit.comparison.ready,make.armouryReady(),make.treasureReady,...guards.map(g=>g.ready),
         ...Array.from(actors.values(),a=>a.readyAsset)]);
       const models=[...Array.from(actors.values(),a=>a.model),...guards.map(g=>g.asset)];
       await Promise.all(models.map(prepareDetail));

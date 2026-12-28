@@ -9,6 +9,7 @@ export function props(scene,kit,limited){
   const lit=(color,extra={})=>new T.MeshBasicMaterial({color,toneMapped:false,...extra});
   const gold=std(0xffb54a,.24,1),dark=std(0x343c50,.45,.7),white=std(0xf7f1e5,.45,.1),wood=std(0xffffff,.75,0,{map:kit.M.wood.map}),
     stone=std(0xb9ab9c,.8,0,{map:kit.M.panel.map,normalMap:kit.M.panel.normalMap}),moss=std(0x7a9a45,1),red=std(0xb5312f,.6),cloth=std(0xb98a55,.95);
+  kit.maps?.surface("wood",wood);kit.maps?.surface("panel",stone);
   const box=bevel(1,1,1,.07),ball=new T.SphereGeometry(1,20,14),drum=(a,b,h,n=24)=>new T.CylinderGeometry(a,b,h,n);
   // Rigid pieces that share a material become one draw.
   function fuse(o){
@@ -150,6 +151,7 @@ export function props(scene,kit,limited){
     cast(o);
     const oldBase=o.children.filter(c=>c!==o.core);
     const aura=glow(o,tone,1.8,0,.85,0,.4),column=beam(o,tone,.35,1.7,.35);
+    o.column=column;o.aura=aura;
     armouryReady().then(parts=>{
       if(!parts)return;
       o.parts=[parts.mesh('Pedestal'),parts.mesh('Cache')];

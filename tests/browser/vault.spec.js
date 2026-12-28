@@ -1937,3 +1937,55 @@ test('rig batches follow moving joints, hidden parts and both detail levels with
     rigs.end();
   });
 });
+
+test('combat surface compression keeps complete mips and falls back on missing blocks',async({page})=>{
+  await page.goto('/vault/map.js');
+  await page.evaluate(async()=>{
+    const T=await import('/vendor/three-0.170.0.module.min.js');
+    const {unpack,surfaceMaps}=await import('/vault/surface-maps.js');
+    for(const format of ['astc','bc7']){
+      for(const name of ['paver','panel','grass','rock','wood']){
+        const data=await (await fetch('/vault/tex/'+name+'.'+format+'.bin')).arrayBuffer();
+        const map=unpack(data,format==='astc'?T.RGBA_ASTC_4x4_Format:T.RGBA_BPTC_Format);
+        if(map.mipmaps.length!==10||map.mipmaps[9].width!==1||map.mipmaps[9].data.length!==16||
+           map.mipmaps[0].width!==512||map.colorSpace!==T.SRGBColorSpace)throw Error('Bad texture '+name);
+      }
+    }
+    const maps=surfaceMaps({extensions:{has:()=>true}},1,false),material={};
+    // Leaf is intentionally WebP only.
+    maps.surface('leaf',material);
+    await maps.ready();
+    if(!material.map.image?.width||material.map.isCompressedTexture)throw Error('Failed texture fallback');
+  });
+});
+
+test('combat occlusion keeps partial silhouettes above terrain and beside the vault',async({page})=>{
+  await page.goto('/vault/map.js');
+  const results=await page.evaluate(async()=>{
+    const {covered}=await import('/vault/occlusion.js');
+    const eye={x:0,y:6,z:0},below={x:3,y:-14,z:-20},behind={x:1,y:4,z:-80};
+    return [covered(eye,[below],false),covered(eye,[below,{...below,y:1}],false),
+      covered(eye,[behind],true),covered(eye,[behind],false),
+      covered(eye,[behind,{...behind,x:50}],true),covered(eye,[behind,{...behind,z:-20}],true)];
+  });
+  expect(results).toEqual([true,false,true,false,false,false]);
+});
+
+test('GPU timer skips pending and disjoint samples and tolerates unsupported devices',async({page})=>{
+  await page.goto('/vault/map.js');
+  await page.evaluate(async()=>{
+    const {gpuTimer}=await import('/vault/gpu-timer.js');
+    if(gpuTimer({getExtension:()=>null})!==null)throw Error('Missing fallback');
+    let ready=false,disjoint=false,reads=0,deletes=0;
+    const timer=gpuTimer({getExtension:()=>({}),getQuery:()=>32,createQuery:()=>({}),
+      beginQuery(){},endQuery(){},deleteQuery(){deletes++},getParameter:()=>disjoint,
+      QUERY_RESULT_AVAILABLE:1,QUERY_RESULT:2,
+      getQueryParameter(q,p){if(p===1)return ready;reads++;return 1234000}});
+    const first={},second={};
+    timer.measure(first,()=>{});timer.collect();
+    if(reads)throw Error('Synchronous GPU read');
+    ready=true;timer.collect();
+    timer.measure(second,()=>{});disjoint=true;timer.collect();timer.dispose();
+    if(first.gpu!==1.234||second.gpu!=null||deletes!==1)throw Error('Misattributed timer');
+  });
+});
