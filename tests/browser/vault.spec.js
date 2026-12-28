@@ -2340,3 +2340,39 @@ test('Vault host can review and remove players in the landscape lobby',async({pa
   await expect(page.locator('.party small').first()).toContainText('2/12');
   expect((await request.post('/api/vault',{data:{action:'state',code,pid:guest.meId,tok:guest.tok}})).status()).toBe(403);
 });
+
+test('hosts assign Jade and Coral in Players and the run uses the shared lineup',async({page,request},info)=>{
+  await page.route('**/vault/world.js',r=>r.fulfill({contentType:'text/javascript',body:'export function world(){}'}));
+  await page.setViewportSize({width:852,height:393});
+  await page.goto('/vault.html');
+  await page.fill('#name','Benny');
+  await page.click('#create');
+  const code=await page.innerText('#roomCode');
+  const post=async data=>(await request.post('/api/vault',{data:{...data,code}})).json();
+  const guest=await post({action:'join',name:'Riley'});
+  const peer={pid:guest.meId,tok:guest.tok,action:'state'};
+  for(const name of ['Kai','Luna','Zoe'])await post({action:'join',name});
+  await page.click('#add');
+  await expect(page.locator('.party small').first()).toContainText('6/12');
+  await page.click('#mode');
+  await expect(page.locator('#players')).toContainText('Assign teams');
+  await page.click('#players');
+  const move=name=>page.getByRole('button',{name:'Move '+name});
+  await move('Benny to Coral').click();
+  await expect(page.locator('#start')).toBeDisabled();
+  await expect(move('Benny to Jade')).toBeVisible();
+  await move('Riley to Jade').click();
+  await expect(move('Riley to Coral')).toBeVisible();
+  await expect(page.locator('#start')).toBeEnabled();
+  const sides=s=>s.players.map(p=>p.side);
+  expect(sides(await post(peer))).toEqual([1,0,0,1,0,1]);
+  for(const [width,height] of [[667,320],[852,393]]){
+    await page.setViewportSize({width,height});
+    expect(await page.locator('#roster').evaluate(d=>d.scrollWidth<=d.clientWidth)).toBe(true);
+    await page.screenshot({path:info.outputPath('teams'+width+'.png')});
+  }
+  await page.getByRole('button',{name:'Close players'}).click();
+  await page.click('#start');
+  await expect(page.locator('#stats')).toContainText('Coral');
+  expect(sides(await post(peer))).toEqual([1,0,0,1,0,1]);
+});

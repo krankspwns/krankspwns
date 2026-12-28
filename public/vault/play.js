@@ -13,7 +13,7 @@ const predict=vaultSimulation.createPrediction();
 // The way you look is the way you punch, throw and hook.
 const heading=()=>Math.atan2(Math.sin(view.yaw),-Math.cos(view.yaw));
 const scene=at=>predict(room,path,actions,at,heading());
-let team=false,seq=Date.now(),input={x:0,z:0,seq,op:''},voice,voiceTimer,active;
+let seq=Date.now(),input={x:0,z:0,seq,op:''},voice,voiceTimer,active;
 const now=()=>Date.now()+clock;
 const own=()=>room?.players.find(p=>p.id===room.meId);
 const code=new URLSearchParams(location.search).get('room')?.toUpperCase()||'';
@@ -83,7 +83,7 @@ async function api(action,data={},owner=seat,signal){
 function stop(){
   stream.close();effects.reset();
   voice?.leave();clearTimeout(voiceTimer);active=null;
-  seat=room=null;save();clearTimeout(timer);layout='';team=false;reset();render();
+  seat=room=null;save();clearTimeout(timer);layout='';reset();render();
 }
 function schedule(delay){
   clearTimeout(timer);
@@ -317,17 +317,45 @@ function roster(people,host){
   const list=$('members');
   list.replaceChildren();
   setText('rosterTitle','Players · '+people.length+'/12');
-  for(const [i,q] of people.entries()){
+  const team=room.team,names=['Jade','Coral'];
+  list.classList.toggle('teams',!!team);
+  const hint=$('teamHint');
+  hint.hidden=!team;
+  const columns=team?names.map((name,i)=>{
+    const column=document.createElement('section'),heading=document.createElement('h3');
+    column.dataset.side=i;
+    heading.textContent=name+' · '+people.filter(p=>p.side===i).length;
+    column.append(heading);list.append(column);
+    return column;
+  }):null;
+  if(team)hint.textContent=people.length%2?'Add or remove a player to make even teams.':
+    host?'Use the arrows to move players. Both teams need the same number to start.':'The host can move players between teams.';
+  for(const q of people){
     const row=document.createElement('div'),who=document.createElement('strong'),role=document.createElement('small');
     row.className='member';
     who.textContent=q.name+(q.id===room.meId?' (You)':'');
     role.textContent=q.id===room.hostId?'Host':q.bot?'Bot':'Player';
-    if(team){role.textContent+=' · '+(i%2?'Coral':'Jade');row.dataset.side=i%2}
+    if(team)row.dataset.side=q.side;
     who.append(role);
     row.append(AvatarArt.el(q.av||'fox',q.acc),who);
+    if(host&&team){
+      const move=document.createElement('button'),side=1-q.side;
+      move.className='moveSide';
+      move.textContent=side?'Coral →':'← Jade';
+      move.setAttribute('aria-label','Move '+q.name+' to '+names[side]);
+      move.onclick=async()=>{
+        if(busy)return;
+        move.disabled=true;
+        hint.textContent='Moving '+q.name+' to '+names[side]+'…';
+        await action('assign',{target:q.id,side});
+        if(move.isConnected){move.disabled=false;hint.textContent='Could not move player. Try again.'}
+      };
+      row.append(move);
+    }
     if(host&&q.id!==room.meId){
       const remove=document.createElement('button');
-      remove.textContent='Remove';
+      remove.textContent=team?'×':'Remove';
+      remove.title='Remove '+q.name;
       remove.setAttribute('aria-label','Remove '+q.name);
       remove.onclick=()=>{
         $('roster').close();
@@ -336,7 +364,7 @@ function roster(people,host){
       };
       row.append(remove);
     }
-    list.append(row);
+    (team?columns[q.side]:list).append(row);
   }
 }
 function render(){
@@ -354,12 +382,12 @@ function render(){
     if($('roster').open)$('roster').close();
     if($('ask').open&&$('ask').querySelector('[value=yes]').textContent==='Remove')$('ask').close();
   }
-  if(!people.length||people.length%2)team=false;
+  const team=!!room?.team;
   if(account&&room?.guestSeat&&room.meId===pendingLogin&&!busy){
     pending(null);
     action('linkAccount');
   }
-  const sig=[phase,people.length,host,team,easy,room?.guestSeat,account?.id,account?.nick,account?.eq?.av,account?.eq?.bd,account?.eq?.acc,people.map(q=>q.id+q.name).join()].join('/');
+  const sig=[phase,people.length,host,team,easy,room?.guestSeat,account?.id,account?.nick,account?.eq?.av,account?.eq?.bd,account?.eq?.acc,people.map(q=>q.id+q.name+(team?q.side:'')).join()].join('/');
   if(layout===sig)return;
   layout=sig;
   accountButton(account);
@@ -384,9 +412,12 @@ function render(){
       '<div class="row joinParty"><button id="roomCode" title="Copy room code"></button><button id="invite">Invite</button></div>'+
       '<button id="players"><svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><circle cx="9" cy="7" r="4"/><circle cx="18" cy="9" r="3" opacity=".7"/><path d="M1 21v-2a8 7 0 0 1 16 0v2zM19 21v-2q0-4-2-5 6-1 6 6v1z"/></svg>Players<span></span><b>›</b></button>'+
       (host?'<div class="row botRow"><button id="remove" aria-label="Remove a bot">−</button><button id="add">+ Bot</button><button id="bots">'+(easy?'Easy':'Sharp')+' bots</button></div><button id="mode"></button><p id="desc"></p><button class="primary" id="start">Start run</button>':'<p id="desc">Waiting for the host to start the run.</p>');
-    $('players').querySelector('span').textContent=host?'Manage':'View party';
+    $('players').querySelector('span').textContent=team?(host?'Assign teams':'View teams'):host?'Manage':'View party';
     $('players').onclick=()=>{roster(people,host);$('roster').showModal()};
     if($('roster').open)roster(people,host);
+    if(host&&team&&people.filter(q=>q.side===0).length*2!==people.length){
+      $('start').dataset.blocked=people.length%2?'Need an even party':'Balance teams in Players';
+    }
     lobbyStatus($('serverStatus'));
     setText('roomCode',room.code);
     $('roomCode').onclick=async()=>{try{await navigator.clipboard.writeText(room.code);tell('Room code copied')}catch{tell(room.code)}};
@@ -395,14 +426,15 @@ function render(){
       const url=location.origin+'/vault.html?room='+room.code;
       try{await navigator.clipboard.writeText(url);tell('Invite link copied')}catch{tell('Share code '+room.code)}
     };
+    if(!host&&team)setText('desc','Your team · '+(p.side?'Coral':'Jade'));
     if(host){
       $('add').disabled=people.length>=12;$('remove').disabled=!bots;
       $('add').onclick=()=>action('bot');$('remove').onclick=()=>action('bot',{remove:true});
       const even=people.length%2===0;
-      $('mode').disabled=!even;
+      $('mode').disabled=!even&&!team;
       setText('mode',team?'Teams · Jade vs Coral ⇄':people.length===1?'Solo run':'Free-for-all'+(even?' · Switch to teams':''));
-      setText('desc',team?'View teams in Players.':even?'Tap to switch to teams.':'Teams require an even party.');
-      $('mode').onclick=()=>{team=!team;render()};
+      setText('desc',team?'Assign teams in Players.':even?'Tap to switch to teams.':'Teams require an even party.');
+      $('mode').onclick=()=>action('teams',{team:!team});
       $('start').onclick=()=>{
         if(!serverReady()||busy)return;
         effects.play.click();

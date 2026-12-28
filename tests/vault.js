@@ -1362,3 +1362,32 @@ for(const hz of [50,60]){
   assert.equal(r.hostId,player.id);
   assert.ok(host.departed&&!player.departed);
 }
+
+// Assignment is a shared lobby decision, independent of join order.
+{
+  const [a,b,c,d]=['A','B','C','D'].map(id=>({id}));
+  const r={hostId:a.id,players:[a,b,c,d],phase:'lobby'};
+  const send=(action,data={})=>change(r,a,{action,...data},1000);
+  const sides=()=>r.players.map(p=>p.side);
+  send('teams',{team:true});
+  const move={action:'assign',target:b.id,side:0};
+  assert.throws(()=>change(r,b,move,1000),{status:403});
+  assert.throws(()=>send('assign',{target:'missing',side:0}),{status:400});
+  assert.throws(()=>send('assign',{target:b.id,side:2}),{status:400});
+  change(r,a,move,1000);
+  assert.throws(()=>send('start',{team:true}),{status:409});
+  assert.throws(()=>send('start',{team:false}),{status:409});
+  send('assign',{target:c.id,side:1});
+  send('bot');send('bot');
+  assert.deepEqual(sides(),[0,0,1,1,0,1]);
+  send('assign',{target:r.players[4].id,side:1});
+  send('assign',{target:r.players[5].id,side:0});
+  send('teams',{team:false});send('teams',{team:true});
+  send('start',{team:true});
+  assert.deepEqual(sides(),[0,0,1,1,1,0]);
+  assert.throws(()=>change(r,a,move,1000),{status:409});
+  r.phase='results';send('reset');
+  assert.deepEqual(sides(),[0,0,1,1,1,0]);
+  send('teams',{team:false});send('start',{team:false});
+  assert.deepEqual(sides(),[0,1,2,3,4,5]);
+}

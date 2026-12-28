@@ -2,7 +2,7 @@ const crypto=require('node:crypto');
 const parseInput=require('../lib/vault-input');
 const {checkLive,syncRun,configured}=require('../lib/vault-live');
 const kv=require('../lib/kv'),P=require('../lib/platform');
-const {need,change,advance,activity,expireIdle}=require('../lib/vault');
+const {seatTeams,need,change,advance,activity,expireIdle}=require('../lib/vault');
 const {createStore,Conflict}=require('../lib/room-store');
 const store=createStore('vault');
 const hash=t=>crypto.createHash('sha256').update(t).digest('hex');
@@ -39,6 +39,7 @@ async function run(body,uid){
   need(/^[A-Z]{4}$/.test(code),400,'Enter a four-letter room code.');
   const r=action==='create'?{code,version:0,phase:'lobby',players:[],acct:{}}:await store.load(code);
   need(r&&r.phase!=='closed',404,'Room closed or not found.');
+  if(r.phase==='lobby'&&r.team)seatTeams(r);
   if(action==='create'||action==='join'){
     const account=uid&&await P.getUser(uid);
     const owned=account&&r.players.find(p=>r.acct[p.id]===uid&&!p.departed);
@@ -55,6 +56,7 @@ async function run(body,uid){
       r.players.push(p);
     }
     if(account)r.acct[p.id]=uid;
+    if(r.team)seatTeams(r);
     r.hostId ||= p.id;
     const tok=crypto.randomBytes(30).toString('hex');
     p.tkh=hash(tok);
