@@ -43,23 +43,17 @@ function addLegendaryArmorBody(b, rig, {
     thickness: 0.030, bendZ: -0.04,
   }), { pos: [0, capeStyle === 'royal' ? 0.26 : 0.075, -0.180], rot: [Math.PI + 0.18, 0, 0] });
 
-  // Three overlapping lames under a flared cap. The coloured center stone
-  // sits proud of the metal frame so its facets stay visible from the side.
-  const scale = prefix==='GLion'?1.08:prefix==='SPx'?.92:1;
+  // Rolled shoulders wrap around the arm. A slim lip follows the enamel
+  // surface with the same curvature, leaving room for the moving gauntlet.
+  const scale = prefix==='GLion'?1.05:prefix==='SPx'?.94:1;
   const shell=[],rim=[],stones=[chestGem];
   for(const side of [-1,1]){
     const pair=m=>side===1?m:mirrorX(m);
-    for(let j=0;j<3;j++){
-      const x=.298-j*.017,y=.188+j*.052,z=.113+j*.028;
-      const w=(.091+j*.014)*scale;
-      rim.push(pair(plate('wing',x,y,z,w,.072,.105,.23)));
-      shell.push(pair(plate('wing',x,y+.008,z+.009,w*.85,.054,.027,.23)));
-    }
-    stones.push(pair(transformMesh(makeGem({rx:.03,ry:.043,rz:.019,sides:5}),{pos:[.27,.304,.188]})));
-    rim.push(pair(plate('chevron',.12,.05,.188,.079,.065,.04,.23)));
+    rim.push(pair(plate('wing',.267,.285,.177,.138*scale,.102,.223,.12)));
+    shell.push(pair(plate('wing',.267,.291,.188,.122*scale,.084,.189,.12)));
+    stones.push(pair(transformMesh(makeSculptSphere({rx:.025,ry:.032,rz:.014,segU:12,segV:8}),{pos:[.267,.296,.188]})));
   }
-  shell.push(plate('shield',0,.199,.216,.116,.12,.042));
-  rim.push(plate('chevron',0,.156,.237,.104,.058,.028));
+  shell.push(plate('shield',0,.194,.216,.162,.136,.101));
   const prims = [
     { mesh: mergeMeshes([torsoBase, ...shell, pBaseL, mirrorX(pBaseL)]), material: mBaseArmor },
     { mesh: mergeMeshes([collarGold, waistBelt, gemFrame, ...rim,
@@ -89,18 +83,17 @@ function addLegendaryArmorBody(b, rig, {
       parent: side > 0 ? rig.armL : rig.armR,
       mesh: b.addMesh(`${prefix}Arm${side > 0 ? 'L' : 'R'}`, [
         { mesh: mergeMeshes([a.arm,plate('shield',side*.043,-.166,.098,.058,.052,.046)]), material: mBaseArmor },
-        { mesh: mergeMeshes([a.paw, cuff,plate('chevron',side*.043,-.168,.109,.052,.032,.018)]), material: mGold },
+        { mesh: mergeMeshes([a.paw, cuff]), material: mGold },
       ]),
     });
   }
 
   // Armored greave legs
   const { leg, foot } = makeChibiLeg({ hipHeight: hipsY, rThigh: 0.086, rAnkle: 0.068, footLen: 0.130, footW: 0.084, footH: 0.058 });
-  const kneeGold = transformMesh(makeSculptSphere({ rx: 0.044, ry: 0.048, rz: 0.032, segU: 16, segV: 10 }), { pos: [0, -0.115, 0.074] });
   const bootTrim = transformMesh(makeTorus({ R: 0.074, r: 0.013, segU: 18, segV: 8 }), { pos: [0, -0.200, 0.012] });
   const legMesh = b.addMesh(`${prefix}Leg`, [
-    { mesh: mergeMeshes([leg, foot,plate('shield',0,-.118,.098,.075,.095,.047)]), material: mBaseArmor },
-    { mesh: mergeMeshes([kneeGold, bootTrim,plate('chevron',0,-.136,.118,.066,.049,.022)]), material: mGold },
+    { mesh: mergeMeshes([leg, foot,plate('shield',0,-.118,.106,.066,.081,.085)]), material: mBaseArmor },
+    { mesh: mergeMeshes([bootTrim,plate('shield',0,-.118,.096,.076,.094,.097)]), material: mGold },
   ]);
   b.addNode({ name: `${prefix}LegLMesh`, parent: rig.legL, mesh: legMesh });
   b.addNode({ name: `${prefix}LegRMesh`, parent: rig.legR, mesh: legMesh });
@@ -143,7 +136,7 @@ function buildShadowPhoenix() {
     name: 'SPxCosmicFlame', baseColorTexture: flameTex, emissiveTexture: flameTex,
     emissive: '#7848ff', emissiveIntensity: 0.85, roughness: 0.30,
   });
-  const mGold = b.addMaterial({ name: 'SPxAmethystArmor', color: '#995bfa', metallic: 0.48, roughness: 0.20 });
+  const mGold = b.addMaterial({ name: 'SPxAmethystArmor', color: '#995bfa', metallic: 0.48, roughness: 0.34 });
   const mBeak = b.addMaterial({ name: 'SPxGoldBeak', color: '#e6ae3e', metallic: 0.60, roughness: 0.24 });
   const mObsidian = b.addMaterial({ name: 'SPxObsidian', color: '#181422', metallic: 0.64, roughness: 0.32 });
   const mCape = b.addMaterial({ name: 'SPxCrimsonCape', color: '#781028', roughness: 0.72 });
@@ -268,8 +261,8 @@ function buildMoonWolf(angel = false) {
   const mFur = b.addMaterial({ name: 'MoonWolfFur', baseColorTexture: furTex, roughness: 0.72 });
   const mFrostWhite = b.addMaterial({ name: 'MoonWolfWhite', color: '#f2f7ff', roughness: 0.76 });
   const mFrostAura = b.addMaterial({ name: 'MoonWolfFrost', color: angel ? '#f591ff' : '#4ad4ff', emissive: angel ? '#bc42ff' : '#009cff', emissiveIntensity: 0.80, roughness: 0.28 });
-  const mArmor = b.addMaterial({ name: 'MoonWolfArmor', color: angel ? '#523096' : '#1b2744', metallic: 0.66, roughness: 0.30 });
-  const mGold = b.addMaterial({ name: 'MoonWolfSilver', color: angel ? '#ffd688' : '#9ee6ff', metallic: 0.55, roughness: 0.20 });
+  const mArmor = b.addMaterial({ name: 'MoonWolfArmor', color: angel ? '#523096' : '#1b2744', metallic: 0.49, roughness: 0.38 });
+  const mGold = b.addMaterial({ name: 'MoonWolfSilver', color: angel ? '#ffd688' : '#9ee6ff', metallic: 0.55, roughness: 0.34 });
   const mSapphire = b.addMaterial({ name: 'MoonWolfSapphire', color: angel ? '#fc66ff' : '#14a6ff', emissive: angel ? '#ff26ee' : '#0088ff', emissiveIntensity: 0.95, metallic: 0.18, roughness: 0.10 });
   const mCape = b.addMaterial({ name: 'MoonWolfCape', color: angel ? '#8430cb' : '#213a6b', roughness: 0.72 });
   const mNose = b.addMaterial({ name: 'MoonWolfNose', color: '#171b24', roughness: 0.22 });
@@ -371,8 +364,8 @@ function buildThunderTiger() {
   const mFur = b.addMaterial({ name: 'TTigerFur', baseColorTexture: furTex, roughness: 0.72 });
   const mWhite = b.addMaterial({ name: 'TTigerWhite', color: '#f7f9ff', roughness: 0.76 });
   const mTail = b.addMaterial({ name: 'TTigerTail', baseColorTexture: tailTex, roughness: 0.72 });
-  const mArmor = b.addMaterial({ name: 'TTigerStormArmor', color: '#182442', metallic: 0.66, roughness: 0.30 });
-  const mGold = b.addMaterial({ name: 'TTigerCopper', color: '#e5722a', metallic: 0.58, roughness: 0.20 });
+  const mArmor = b.addMaterial({ name: 'TTigerStormArmor', color: '#182442', metallic: 0.49, roughness: 0.38 });
+  const mGold = b.addMaterial({ name: 'TTigerCopper', color: '#e5722a', metallic: 0.58, roughness: 0.34 });
   const mBolt = b.addMaterial({ name: 'TTigerLightning', color: '#4de4ff', emissive: '#009cff', emissiveIntensity: 1.05, roughness: 0.12 });
   const mSapphire = b.addMaterial({ name: 'TTigerSapphire', color: '#1488ff', emissive: '#006eff', emissiveIntensity: 0.98, metallic: 0.2, roughness: 0.10 });
   const mCape = b.addMaterial({ name: 'TTigerCape', color: '#1a3670', roughness: 0.74 });
@@ -439,8 +432,8 @@ function buildGoldLion() {
     emissive: '#ff9614', emissiveIntensity: 0.35, roughness: 0.54,
   });
   const mCream = b.addMaterial({ name: 'GLionCream', color: '#fff2d0', roughness: 0.74 });
-  const mArmor = b.addMaterial({ name: 'GLionObsidian', color: '#1b1824', metallic: 0.66, roughness: 0.30 });
-  const mGold = b.addMaterial({ name: 'GLionGoldArmor', color: '#f5c246', metallic: 0.90, roughness: 0.19 });
+  const mArmor = b.addMaterial({ name: 'GLionObsidian', color: '#1b1824', metallic: 0.49, roughness: 0.38 });
+  const mGold = b.addMaterial({ name: 'GLionGoldArmor', color: '#f5c246', metallic: 0.68, roughness: 0.31 });
   const mRuby = b.addMaterial({ name: 'GLionRubyGem', color: '#e81e28', emissive: '#e81818', emissiveIntensity: 0.92, metallic: 0.2, roughness: 0.10 });
   const mCape = b.addMaterial({ name: 'GLionRoyalCape', color: '#9c1424', roughness: 0.74 });
   const mFurTrim = b.addMaterial({ name: 'GLionFurTrim', color: '#f2e8d4', roughness: 0.84 });
