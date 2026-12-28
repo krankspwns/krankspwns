@@ -76,3 +76,45 @@ export function mobileScale(){
     return 1-steps*.09;
   };
 }
+
+// Follow browser callbacks, including 90 Hz panels and iOS power limits.
+// The deadline carries fractional time across frames on faster displays.
+// Sample raw callbacks even when skipping a draw so Auto can recover.
+export function framePacer(){
+  let deadline=0,last,fast=0,medium=0,count=0,native=60,stress=0,steady=0;
+  return {
+    get reduced(){return stress>0},
+    get target(){return stress===3?60:native},
+    due(ms){
+      const gap=ms-last;last=ms;
+      if(gap>250){
+        deadline=fast=medium=count=stress=steady=0;native=60;
+      }else if(gap>0){
+        if(gap<9.7)fast++;
+        if(gap<13.5)medium++;
+        if(++count===60){
+          native=fast>=12?120:medium>=12?90:60;
+          count=fast=medium=0;
+        }
+      }
+      if(ms<deadline-1)return false;
+      const period=1000/(stress===3?60:120);
+      deadline=ms-deadline>=period?ms+period:deadline+period;
+      return true;
+    },
+    tune(auto,sampled,stats){
+      if(!auto){stress=steady=0;return 1}
+      if(sampled){
+        const budget=1000/this.target;
+        // Shed effects first, then pixels, finally pace to 60. Probe
+        // native speed again only after several stable windows.
+        if(this.target>60&&(stats.p95>budget*1.75||stats.fps<this.target*.92)){
+          stress++;steady=0;
+        }else if(stats.p95<budget*1.24&&stats.fps>=this.target*.93){
+          if(++steady>=5){stress=Math.max(0,stress-1);steady=0}
+        }else steady=0;
+      }
+      return stress>=2?.86:1;
+    }
+  };
+}

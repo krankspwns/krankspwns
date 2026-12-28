@@ -228,6 +228,8 @@ test('hold to smash, in-game questions, settings and the Guardian act',async({pa
   await expect(page.locator('#healthText')).toHaveText('25');
   await expect(page.locator('#health')).toHaveAttribute('data-low','1');
   await expect(page.locator('#labels span[data-hp]')).toHaveCount(3);
+  await expect(page.locator('#labels span[data-hp] i').first()).toHaveText('25 HP');
+  await expect(page.locator('#labels span[data-hp] em').first()).toHaveText('120 G');
   await expect(page.locator('#sackText')).toContainText('×1.25');
   await expect(page.locator('#hunted')).toBeVisible();
   await expect(page.locator('#bossHealth')).toHaveText('2 ♥ · 142/150');
@@ -1478,6 +1480,12 @@ test('network monitor and seat survive an offline to online transition',async({p
   await page.locator('#create').click();
   await page.locator('#menu').click();
   await page.locator('#settings').click();
+  const graphics=page.locator('#optGraphics');
+  await expect(graphics).toHaveValue('auto');
+  for(const mode of ['performance','balanced','ultra','auto']){
+    await graphics.selectOption(mode);
+    expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('vr-options')).graphics)).toBe(mode);
+  }
   await expect(page.locator('#optMonitor')).not.toBeChecked();
   await page.locator('#optMonitor').check();
   await page.locator('#options .primary').click();
@@ -1494,4 +1502,88 @@ test('network monitor and seat survive an offline to online transition',async({p
   await expect(page.locator('#perfQuality')).toHaveText('Good');
   expect(await page.evaluate(()=>localStorage.getItem('vr-seat'))).toEqual(seat);
   expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('vr-options')).monitor)).toBe(true);
+});
+
+test('Vault mic shows local speech and clears immediately on mute and leave',async({page})=>{
+  await page.route('**/vault/world.js',route=>route.fulfill({contentType:'text/javascript',body:'export function world(){}'}));
+  await page.addInitScript(()=>{
+    // Use a synthetic local track, without asking for microphone permission.
+    navigator.mediaDevices.getUserMedia=async()=>{
+      const context=new AudioContext(),tone=context.createOscillator();
+      const destination=context.createMediaStreamDestination();
+      tone.connect(destination);tone.start();await context.resume();
+      window.testTone=tone;
+      return destination.stream;
+    };
+  });
+  await page.setViewportSize({width:740,height:340});
+  await page.goto('/vault.html');
+  await page.locator('#name').fill('Melody');
+  await page.locator('#create').click();
+  await page.locator('#start').click();
+  await expect(page.locator('#radar')).toBeVisible();
+  const mic=page.locator('#voice button').first();
+  await expect(mic).toHaveAccessibleName('Join voice');
+  await mic.click();
+  await expect(mic).toHaveAccessibleName('Mute microphone');
+  const map=await page.locator('#radar').boundingBox();
+  const compass=await page.locator('#compass').boundingBox();
+  for(const button of await page.locator('#voice button').all()){
+    const bounds=await button.boundingBox();
+    expect(bounds.x).toBeGreaterThanOrEqual(map.x+map.width);
+    expect(bounds.x+bounds.width).toBeLessThanOrEqual(compass.x);
+  }
+  await expect(mic).toHaveClass(/speaking/);
+  await mic.click();
+  await expect(mic).toHaveAccessibleName('Unmute microphone');
+  await expect(mic).not.toHaveClass(/speaking/);
+  await mic.click();
+  await expect(mic).toHaveClass(/speaking/);
+  await page.evaluate(()=>testTone.stop());
+  await expect(mic).not.toHaveClass(/speaking/);
+  await page.getByRole('button',{name:'Leave voice'}).click();
+  await expect(mic).toHaveAccessibleName('Join voice');
+  await expect(page.locator('#voice [data-state=leave]')).toBeHidden();
+});
+
+test('desktop HUD scales with the window and hammer Rush uses the item button',async({page})=>{
+  await page.route('**/vault/world.js',route=>route.fulfill({contentType:'text/javascript',body:'export function world(){}'}));
+  const ops=[];
+  await page.route('**/api/vault',async route=>{
+    const body=route.request().postDataJSON();
+    if(body.input?.op)ops.push(body.input.op);
+    const response=await route.fetch(),room=await response.json();
+    if(room.phase==='run'){
+      Object.assign(room,{tick:room.now-20,start:room.now-5000,end:room.now+235000});
+      Object.assign(room.players[0],{item:'hammer',ammo:7});
+    }
+    await route.fulfill({response,json:room});
+  });
+  await page.setViewportSize({width:1366,height:768});
+  await page.goto('/vault.html');
+  await page.locator('#name').fill('Jade');
+  await page.locator('#create').click();
+  await page.locator('#start').click();
+  await expect(page.locator('#grab')).toContainText('Rush');
+  await expect(page.locator('#punch')).toContainText('Swing');
+  let previous=0;
+  for(const [width,height] of [[1366,768],[1920,1080],[2560,1440],[3840,2160]]){
+    await page.setViewportSize({width,height});
+    const boxes=await page.evaluate(()=>Object.fromEntries(['radar','grab','punch','jump','slide','behind','voice','loadout'].map(id=>{
+      const {left,right,top,bottom,width}=document.getElementById(id).getBoundingClientRect();
+      return [id,{left,right,top,bottom,width}];
+    })));
+    expect(boxes.radar.width).toBeGreaterThan(previous);
+    expect(boxes.radar.width).toBeGreaterThan(height*.21);
+    expect(boxes.radar.right).toBeLessThanOrEqual(boxes.voice.left);
+    expect(boxes.grab.width).toBeGreaterThan(height*.1);
+    expect(boxes.grab.bottom).toBeLessThan(boxes.punch.top);
+    expect(boxes.behind.left).toBeGreaterThan(boxes.loadout.right);
+    expect(boxes.slide.bottom).toBeLessThanOrEqual(height);
+    previous=boxes.radar.width;
+    const ammo=await page.locator('#punch em').boundingBox();
+    expect(ammo.x+ammo.width).toBeLessThan(boxes.jump.left);
+  }
+  await page.locator('#grab').click();
+  await expect.poll(()=>ops.includes('grab')).toBe(true);
 });

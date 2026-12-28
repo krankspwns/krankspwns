@@ -229,3 +229,31 @@ article>.primary:last-child{position:sticky;bottom:0;z-index:2;flex:none}
 #bossMeter{display:block;height:4px;border-radius:8px;background:linear-gradient(90deg,#ffda73 var(--hp),#310f25aa var(--hp));box-shadow:0 1px 1px #23081366}
 #hunted.obsidian #bossMeter{background:linear-gradient(90deg,#d99aff var(--hp),#10223d var(--hp))}
 #bossHealth{font-variant-numeric:tabular-nums;letter-spacing:.01em}
+
+/* Keep both combat stats readable against bright sky and dark terrain. */
+#labels span{text-align:center;font-variant-numeric:tabular-nums}
+#labels span b{display:block;max-width:12em;overflow:hidden;text-overflow:ellipsis}
+#labels span i,#labels span em{display:none}
+#labels span[data-hp] i,#labels span[data-hp] em{display:inline;font:800 .9em/1.15 system-ui}
+#labels span[data-hp] i{color:#83ffc2}
+#labels span[data-hp=low] i{color:#ff877d}
+#labels span[data-hp] em{color:#ffdb76;margin-left:.6em}
+
+/* Match the ally beacon and rival dot on the tactical map. */
+#labels [data-team]{
+  background:linear-gradient(#36182fed,#180e21ed);
+  box-shadow:0 0 0 1px #200c24,0 2px 6px #060b2370;
+  border:1px solid var(--tone);
+}
+#labels [data-team] b{color:var(--tone)}
+#labels [data-team=ally]{
+  z-index:1;background:linear-gradient(#075355f5,#082038f5);
+  box-shadow:0 0 0 2px #062238,0 0 9px #20ffc77a;
+}
+#labels [data-team=ally]::before{
+  content:'';position:absolute;left:50%;bottom:-11px;transform:translateX(-50%);
+  border:8px solid transparent;border-top:10px solid var(--tone);border-bottom:0;
+  filter:drop-shadow(0 2px 1px #031737);
+}
+#labels span[data-team].beacon{padding:1px 4px;font-size:10px}
+#labels span[data-team].beacon :is(i,em),#labels span[data-team].beacon::after{display:none}

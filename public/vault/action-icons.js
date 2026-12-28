@@ -60,3 +60,27 @@ export const portraits={
   hammer:svg(g('translate(7 15) scale(.81) rotate(37 50 50)',mallet)),
   bomb:svg(bomb)
 };
+
+// Broadcast capsule with a gold yoke. The plus and slash remain legible
+// without relying on the state colour, including on the small lobby control.
+function capsule(base,shade,tint){
+  return edge('M50 72V86M34 89H66',orange,10)+edge('M50 72V85M34 87H66',lemon,7)
+    +edge('M20 42V46a30 30 0 0 0 60 0V42',orange,10)
+    +edge('M20 39V43a30 30 0 0 0 60 0V39',gold,9)
+    +edge('M18 39Q17 61 37 68M78 39V48',lemon,4)
+    +p(shade,'M31 25a19 19 0 0 1 38 0V44a19 19 0 0 1-38 0Z')
+    +p(base,'M31 25a18 18 0 0 1 36 0V40a18 18 0 0 1-36 0Z')
+    +p(tint,'M31 25Q31 6 50 6V57Q31 55 31 40Z')
+    +edge('M37 24Q38 13 49 13',white,5)
+    +edge('M34 32H43M34 42H43M57 32H66M57 42H66',shade,5);
+}
+const openMic=capsule(blue,navy,ice);
+export const voiceIcons={
+  off:svg(openMic+c(78,72,18,orange)+c(78,70,17,gold)+edge('M68 70H88M78 60V80',white,7)),
+  joining:svg(openMic),
+  live:svg(capsule(mint,pine,'#b3fff1')+g('translate(0 -4)',flip(edge('M16 15L22 23M5 28L13 31',ice,5)))),
+  muted:svg(capsule('#abbddd','#5766a8','#f6fcff')+edge('M16 17L84 85',ruby,15)+edge('M16 14L84 82','#ff525b',13)+edge('M18 11L85 78','#ffbbb2',4)),
+  leave:svg(p(ruby,'M5 59C5 17 95 17 95 59L90 74Q87 80 81 78L65 72Q61 70 62 63L64 54Q50 48 36 54L38 63Q39 70 35 72L19 78Q13 80 10 74Z')
+    +p('#ff4756','M5 56C5 13 95 13 95 56L90 68Q87 74 81 72L65 66Q61 64 62 57L64 48Q50 42 36 48L38 57Q39 64 35 66L19 72Q13 74 10 68Z')
+    +edge('M14 46Q23 30 50 30Q72 30 81 40','#ffcec1',6)+flip(edge('M15 63L29 58','#ff9083',5)))
+};

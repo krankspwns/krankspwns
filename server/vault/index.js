@@ -6,7 +6,7 @@ const {WebSocketServer}=require('ws');
 const {advance,change}=require('../../lib/vault');
 const {VERSION}=require('../../public/vault/map');
 // Update and test compatibility explicitly before introducing another ruleset.
-const maps=[19,20,21,22,23,24,25];
+const maps=[19,20,21,22,23,24,25,26,27];
 if(!maps.includes(VERSION))throw Error('Check compatibility with the live gateway before releasing this map');
 const parseInput=require('../../lib/vault-input');
 
@@ -156,6 +156,8 @@ function createServer({secret,origins,maxRooms=12,publicKey,commit,drainFile,aud
       if((game?.version??version)!==version||version===19&&s.world?.springs)return reply(409);
       if(!game){
         if(draining()||rooms.size>=maxRooms)return reply(503);
+        if(version<27&&s.world)delete s.world.impactGear;
+        if(version<26&&s.world)delete s.world.expedition;
         if(version<25&&s.world)delete s.world.islandRush;
         if(version<24&&s.world)delete s.world.chargedGear;
         if(version<23&&s.world)delete s.world.rocketRide;

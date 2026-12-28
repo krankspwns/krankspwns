@@ -1,4 +1,4 @@
-import {moves,portraits} from './action-icons.js';
+import {moves,portraits,voiceIcons} from './action-icons.js';
 import {scoreboard} from './arcade.js';
 import {radar} from './radar.js';
 import {lobbyStatus,serverReady,recheck,preferRender,networkChanged} from './readiness.js';
@@ -28,6 +28,9 @@ syncKeyHints();
 const view={yaw:0,pitch:-.24,chase:false,back:false,gentle:matchMedia('(prefers-reduced-motion: reduce)').matches};
 const options={monitor:false,look:100,buzz:true,gentle:view.gentle,graphics:'auto'};
 try{Object.assign(options,JSON.parse(localStorage.getItem('vr-options')))}catch{}
+if(options.graphics==='high')options.graphics='ultra';
+if(options.graphics==='low')options.graphics='performance';
+if(!['auto','performance','balanced','ultra'].includes(options.graphics))options.graphics='auto';
 view.gentle=options.gentle;view.graphics=options.graphics;
 function setGlass(value){
   options.glass=['balanced','dark'].includes(value)?value:'clear';
@@ -339,7 +342,7 @@ function hud(){
   $('swap').hidden=!p.spare;
   $('replace').hidden=riding||!p.spare||!vaultSimulation.nearbyGear(w,p);
   if(p.spare){
-    $('swap').disabled=$('replace').disabled=riding||!!(p.blow||p.charge||p.throwAt);
+    $('swap').disabled=$('replace').disabled=riding||!!(p.blow||p.charge||p.throwAt||p.rushAt);
     label('swap',p.spare,'Swap',p.spareAmmo>1?p.spareAmmo:'');
     label('replace',p.item,'Replace');
   }
@@ -358,10 +361,15 @@ function hud(){
   $('bearing').style.transform='rotate('+(-yaw)+'rad)';
   $('needle').style.transform='rotate('+bearing+'rad)';
   const lever=shrine>=0&&!p.item;
-  $('grab').hidden=riding||!rescue&&!lever&&(!p.item||p.item==='hammer');
+  const hammerRush=p.item==='hammer'&&w?.impactGear&&!p.crown;
+  $('grab').hidden=riding||!rescue&&!lever&&(!p.item||p.item==='hammer'&&!hammerRush);
   $('grab').dataset.action=rescue?'revive':'grab';
   $('grab').disabled=rescue?false:lever?current.flare[shrine]>at-7500:p.used>at-450;
   if(rescue)label('grab','revive','Revive');
+  else if(hammerRush){
+    $('grab').disabled=p.netUntil>at||p.swing>at-vaultSimulation.cool(p);
+    if(!p.rushDue)label('grab','smash','Rush');
+  }
   else if(lever)label('grab','trap','Trap');
   else if(!$('grab').hidden&&!p.throwAt){
     const use=p.item==='rocket'&&!w?.rocketRide?'boost':p.item;
@@ -374,21 +382,22 @@ function hud(){
   $('punch').disabled=riding||!counter&&p.swing>at-vaultSimulation.cool(p);
   $('punch').classList.toggle('ready',counter||p.charge>at-3000&&at-p.charge>=vaultSimulation.chargeTime(p,w)&&!p.crown);
   const charging=!!(w?.chargedGear&&p.charge&&!p.crown&&(p.item==='spear'||p.item==='hammer'));
-  const winding=!!p.throwAt;
+  const winding=!!(p.throwAt||p.rushDue);
   if(!charging||winding){
     const strike=p.crown?'throw':counter?'counter':upper?'upper':armed?(p.item==='spear'?'stab':'hammer'):'punch';
-    label('punch',strike,captions[strike],armed&&p.item==='hammer'?p.ammo:'');
+    label('punch',strike,captions[strike],armed&&p.item==='hammer'?p.ammo+'/7':'');
   }
   $('punch').classList.toggle('charging',charging&&!winding);
   $('grab').classList.toggle('charging',charging&&winding);
   $('grab').classList.toggle('gust',charging&&winding&&!view.gentle);
   if(!rescue&&p.netUntil>at&&(p.item==='hook'||p.item==='rocket'))$('grab').disabled=true;
-  if(winding)$('punch').disabled=$('grab').disabled=$('slide').disabled=true;
+  if(winding||p.rushAt)$('punch').disabled=$('grab').disabled=$('slide').disabled=true;
   if(charging){
     const percent=Math.min(100,Math.floor((at-p.charge)/100)*10);
     const action=winding?'grab':'punch';
     $(action).style.setProperty('--charge-color',p.item==='hammer'?'#ffbd47':'#57ecff');
-    label(action,winding?'spear':p.item==='hammer'?'smash':'stab',percent>=100?(winding?'Throw':'Smash'):percent+'%');
+    const verb=p.rushDue?'Rush':p.throwAt?'Throw':'Smash';
+    label(action,p.throwAt?'spear':p.item==='hammer'?'smash':'stab',percent>=100?verb:percent+'%');
   }
   const prize=vaultMap.jackpot(room.start,at),crown=current.loot.find(q=>q.garden===prize&&prize>=0),worn=current.players.find(q=>q.crown&&q!==p);
   const garden=vaultMap.gardenAt(p),trick=garden<0?-1:vaultMap.kind(current.tricks,garden);
@@ -398,29 +407,30 @@ function hud(){
   const pad=w?.springs?.[nearbySpring];
   setText('hint',wait>0?(desktopControls()&&!locked()?'Click to aim with the mouse · ':desktopControls()&&locked()?'Left click punches · Right click uses items · ':'Drag to look around · ')+wait:
     p.netUntil>at?'Caught · Move inside the net · '+Math.ceil((p.netUntil-at)/1000)+'s':
-    winding?'Aim · Spear launches automatically':
+    p.throwAt?'Aim · Spear launches automatically':
+    p.rushDue?'Aim · Bull rush launches automatically':
     charging?(at-p.charge>=vaultSimulation.CHARGE_MS?'Release to smash':'Hold for a charged strike'):
     riding?'Rocket · '+Math.ceil((p.rocketUntil-at)/1000)+'s · Steer with '+(desktopControls()?'WASD':'the stick'):
     p.pour?'Banking…':
-    p.stun>at?'':
+    p.stun>at?(p.pinned>at-2000?'Pinned · '+Math.ceil((p.stun-at)/1000)+'s':''):
     rescue?'Tap Revive to help your teammate':
     counter?'Parried! Tap Counter':
-    nearDrop?(at<drop.at+2500?'Supply drop incoming':drop.contested?'Contested · clear the circle':'Hold for 100 gold · '+Math.floor(drop.progress/20)+'%'):
+    nearDrop?(at<drop.at+2500?'Supply drop incoming':drop.contested?'Contested · clear the circle':'Hold for '+(w.expedition?150:100)+' gold · '+Math.floor(drop.progress/20)+'%'):
     p.wall?'Wall run · jump to break away':
     nearGate&&!(p.warp>at-3000)?'Slide into the violet ring':
     g?.mode==='wind'&&g.target===p.id&&g.zones?.some(v=>vaultMap.distance(v,p)<v.r+.6)?vaultSimulation.casts[g.skill]?.cue||'Dodge!':
     g?.mode==='rest'&&vaultMap.distance(g,p)<4?'Smash it now!':
-    pad?.owner===p.id?'Spring · +30 HP/s':
+    pad?.owner===p.id?(p.healing?'Spring · +30 HP/s':'Spring reserved · Stay out of combat'):
     pad?.owner!=null?'Spring occupied':
     field?'Healing field · '+Math.ceil((field.until-at)/1000)+'s':
     pad?.until>at?'Spring recharging · '+Math.ceil((pad.until-at)/1000)+'s':
-    vaultMap.onSpring(p)&&p.hp<100?(p.healing?'Healing · +30 HP/s':'Stay out of combat to heal'):
-    p.hp<=30?p.item==='medkit'?'Low health! Tap Deploy':'Low health! Find a green + on the radar':
+    vaultMap.onSpring(p)&&p.hp<vaultSimulation.maxHP(p)?(p.healing?'Healing · +30 HP/s':'Stay out of combat to heal'):
+    p.hp<=.3*vaultSimulation.maxHP(p)?p.item==='medkit'?'Low health! Tap Deploy':'Low health! Find a green + on the radar':
     w?.wanted===p.id?'60 gold bounty on you!':
     p.crown?'Bank the crown':
     vaultSimulation.haul(p)>=200?'Full sack! Bank now for ×1.5':
     vaultSimulation.haul(p)>=100?'Bank now for ×1.25, or push to 200':
-    at-room.start<9000?'Fill your sack, then bank it in the middle':
+    at-room.start<9000?'Island centre · +75 banked and extra loot':
     lever?'Fire the vent on the path':'');
   $('hint').hidden=!$('hint').textContent;
 }
@@ -534,7 +544,11 @@ function use(op){
 }
 // Tap to punch. Hold for a moment, then let go to smash.
 let held=0;
-function pull(){if(held||$('punch').disabled)return;held=Date.now();use('charge')}
+function pull(){
+  if(held||$('punch').disabled)return;
+  if(room?.world?.impactGear&&own()?.item==='hammer')return use('punch');
+  held=Date.now();use('charge');
+}
 function release(){if(!held)return;const heavy=Date.now()-held>=470;held=0;use(heavy?'smash':'punch')}
 $('punch').onpointerdown=e=>{if(e.button===0){e.preventDefault();$('punch').setPointerCapture(e.pointerId);pull()}};
 $('punch').onpointerup=$('punch').onpointercancel=release;
@@ -642,23 +656,23 @@ function setupVoice(){
     const state=joining?'joining':mic===undefined?'off':mic?'live':'muted';
     if(button.dataset.state===state)return;
     const label={joining:'Joining voice',off:'Join voice',live:'Mute microphone',muted:'Unmute microphone'};
-    const glyph={
-      off:'<path d="M4 14v-2a8 8 0 1 1 16 0v2"/><rect x="3" y="12" width="4" height="7" rx="2"/><rect x="17" y="12" width="4" height="7" rx="2"/><path d="M19 19q0 2-6 2"/>',
-      joining:'<path d="M20 12a8 8 0 1 1-8-8"/>',
-      live:'<rect x="9" y="2" width="6" height="13" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/>',
-      muted:'<path d="M9 5a3 3 0 0 1 6 0v6M9 10v2a3 3 0 0 0 4 3M5 11a7 7 0 0 0 11 6M19 11l-.4 2M12 18v4M3 3l18 18"/>',
-      leave:'<path d="M4 18l-2-4c3-7 17-7 20 0l-2 4-5-2v-3H9v3Z"/>'
-    };
+    button.classList.remove('speaking');
     function paintIcon(el,key,title){
       el.dataset.state=key;el.title=title;el.setAttribute('aria-label',title);
-      el.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+glyph[key]+'</svg>';
+      el.innerHTML=voiceIcons[key];
     }
     paintIcon(button,state,label[state]);
     paintIcon(button.nextElementSibling,'leave','Leave voice');
   }});
 }
+const micBars=new Float32Array(7);
 function proximity(){
   if(!room||!voice)return;
+  const mic=$('voice').firstElementChild;
+  if(mic?.dataset.state==='live'){
+    const level=voice.level?.(null,true,performance.now(),micBars)||0;
+    mic.classList.toggle('speaking',level>0);
+  }
   for(const [id,audio] of voice.tracks()){
     const q=room.players.find(q=>q.id===id);
     const d=q?vaultMap.distance(q,own()):Infinity;
