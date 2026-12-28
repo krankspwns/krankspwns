@@ -5,7 +5,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { validateGLB } = require('./glb');
+const { GlbBuilder, validateGLB } = require('./glb');
 
 const { buildRobot } = require('./models/robot');
 const { buildDragon } = require('./models/dragon');
@@ -26,7 +26,7 @@ async function main() {
   // Import the same pinned browser module on Node 18+, independent of the package's CommonJS mode.
   const vendor = fs.readFileSync(path.resolve(__dirname, '../../public/vendor/three-0.170.0.module.min.js'));
   const THREE = await import('data:text/javascript;base64,' + vendor.toString('base64'));
-  const { buildFriend, buildFox, buildSunFox, buildSamurai, buildImmortal, buildEnchanted, decorate } = require('./models/sculpts')(THREE);
+  const { buildFriend, buildFox, buildSunFox, buildSamurai, buildImmortal, buildEnchanted, decorate, dress, finish } = require('./models/sculpts')(THREE);
 
   // Reuse the skeleton and clips while sculpting each Immortal edition separately.
   const immortal = (id, name, build) => () => {
@@ -34,20 +34,30 @@ async function main() {
     builder.name = 'Avatar_' + name;
     return { builder, meta: { ...meta, id, name, tier: 'immortal' } };
   };
+  // Painted eyes, soft blush, strands and baked shadows. Masked and glowing-eyed characters keep their plain finish.
+  const polished = (build) => () => {
+    GlbBuilder.defer = GlbBuilder.small = true;
+    const made = build();
+    dress(made.builder, made.meta.id);
+    finish(made.builder, made.meta.id);
+    GlbBuilder.defer = GlbBuilder.small = false;
+    return { ...made, dressed: true };
+  };
+  const compact = (build) => () => { GlbBuilder.small = true; const made = build(); decorate(made.builder, made.meta.id); GlbBuilder.small = false; return { ...made, dressed: true }; };
   const AVATAR_BUILDERS = [
     // 20 Free Animals
     ...require('../../lib/catalog').AVATARS.map(id => id === 'fox' ? buildFox : () => buildFriend(id)),
     // 6 Shop / Premium Characters
-    buildDragon, buildRobot, buildAlien, buildGhost, buildWizard, buildNinja,
+    polished(buildDragon), buildRobot, polished(buildAlien), polished(buildGhost), polished(buildWizard), buildNinja,
     // 7 Legendary Characters
-    buildPhoenix, buildShadowPhoenix, buildMoonWolf, buildSamurai,
-    buildThunderTiger, buildGoldLion, buildReaper,
+    polished(buildPhoenix), polished(buildShadowPhoenix), polished(buildMoonWolf), buildSamurai,
+    polished(buildThunderTiger), polished(buildGoldLion), buildReaper,
     () => buildImmortal('chronarch', 'Chronarch'),
-    () => buildImmortal('oni', 'Cinder Oni'),
-    () => buildImmortal('lotus', 'Lotus Queen'),
-    immortal('sunfox', 'Sun Fox', buildSunFox),
-    immortal('seraph', 'Seraph', () => buildMoonWolf(true)),
-    immortal('leviathan', 'Leviathan', () => buildDragon(true)),
+    compact(() => buildImmortal('oni', 'Cinder Oni')),
+    compact(() => buildImmortal('lotus', 'Lotus Queen')),
+    compact(immortal('sunfox', 'Sun Fox', buildSunFox)),
+    polished(immortal('seraph', 'Seraph', () => buildMoonWolf(true))),
+    polished(immortal('leviathan', 'Leviathan', () => buildDragon(true))),
     // Enchanted set
     () => buildEnchanted('princess', 'Rose Princess', 'legendary'),
     () => buildEnchanted('fairy', 'Butterfly Fairy', 'legendary'),
@@ -77,9 +87,9 @@ async function main() {
 
   let totalBytes = 0;
   for (const buildFn of AVATAR_BUILDERS) {
-    const { builder, meta } = buildFn();
+    const { builder, meta, dressed } = buildFn();
     if (filter.length && !filter.includes(meta.id)) continue;
-    if (meta.tier !== 'free') decorate(builder, meta.id);
+    if (meta.tier !== 'free' && !dressed) decorate(builder, meta.id);
     const t0 = Date.now();
     const file = path.join(AVATAR_DIR, `${meta.id}.glb`);
     if (rigs) {

@@ -29,7 +29,8 @@ module.exports = function sculpts(T) {
     return add(p, o, ...a);
   }
   const spheres = [8, 13, 22, 40].map((u) => new T.SphereGeometry(1, u, Math.round(u * 0.67)));
-  function ball(p, m, x, y, z, w, h = w, d = w, r = 0) {
+  let ball = ballPlain, sweep = sweepPlain;
+  function ballPlain(p, m, x, y, z, w, h = w, d = w, r = 0) {
     const size = Math.max(w, h, d);
     let o = mesh(p, spheres[size < 0.056 ? 0 : size < 0.16 ? 1 : size < 0.37 ? 2 : 3], m, x, y, z);
     o.scale.set(w, h, d);
@@ -58,7 +59,7 @@ module.exports = function sculpts(T) {
     }
     return mesh(p, geo, m, 0, 0, z - d / 2);
   }
-  function sweep(p, m, pts, segments = pts.length * 4, n = 12) {
+  function sweepPlain(p, m, pts, segments = pts.length * 4, n = 12) {
     const curve = new T.CatmullRomCurve3(
       pts.map((a) => new V(...a.slice(0, 3))),
       false,
@@ -187,6 +188,7 @@ module.exports = function sculpts(T) {
       teal = solar ? 0x392046 : 0x00988e,
       aqua = solar ? 0xffbd35 : 0x1fd9b2,
       rose = 0xff8a72;
+    polish.tag('fur', orange, light, cream, coffee);
     // brush
     const tail = bind(group(p), 'tail'),
       left = bind(group(p), 'armL'),
@@ -340,7 +342,7 @@ module.exports = function sculpts(T) {
       }
     }
     ball(h, orange, 0, 0, 0, 0.703, 0.579, 0.532);
-    ball(h, cream, 0, -0.206, 0.078, 0.635, 0.357, 0.481);
+    enchanted.kit.tint(ball(h, cream, 0, -0.206, 0.078, 0.635, 0.357, 0.481), (v) => enchanted.kit.mix(cream, 0xff9a86, .75 * Math.exp(-(((Math.abs(v.x) - .43) / .11) ** 2 + ((v.y + .19) / .062) ** 2)) * (v.z > 0 ? 1 : 0)));
     for (let s of sides) {
       let q = mirror(h, s);
       sweep(q, cream, [
@@ -359,18 +361,13 @@ module.exports = function sculpts(T) {
         [0.67, -0.025, 0.021, 0.115],
         [0.812, 0.032, -0.016, 0],
       ]);
-      ball(q, 0xffa183, 0.448, -0.199, 0.462, 0.085, 0.048, 0.027, 0.19).rotation.y = 0.36;
-      for (let i = 0; i < 2; i++)
-        ball(q, cream, 0.422 + i * 0.043, -0.198, 0.499 - i * 0.017, 0.009, 0.026, 0.01, -0.45);
+      { const b = ball(q, 0xffa183, 0.448, -0.199, 0.462, 0.085, 0.048, 0.027, 0.19); b.rotation.y = 0.36; if (solar) b.removeFromParent(); }
       const e = group(q, 0.281, -0.022, 0.486);
       e.rotation.y = 0.32;
       bind(e, s > 0 ? 'eyeL' : 'eyeR');
-      ball(e, brown, 0, 0, 0, 0.141, 0.179, 0.062);
-      ball(e, 0x983816, 0, -0.013, 0.022, 0.123, 0.151, 0.055);
-      ball(e, 0xffa529, 0, -0.044, 0.032, 0.105, 0.116, 0.051);
-      ball(e, material(0x190f22, 0, 0.27), 0, 0.018, 0.037, 0.114, 0.13, 0.063);
-      ball(e, spark, -s * 0.046, 0.086, 0.093, 0.044, 0.044, 0.015);
-      ball(e, spark, s * 0.061, -0.066, 0.087, 0.019, 0.019, 0.01);
+      ball(e, brown, 0, .006, -.004, 0.138, 0.172, 0.056);
+      polish.eye(e, s, [0x8a2c0c, 0xf28a1e, 0xffe27a, 0x2a0d10], .127, .158, { z: .0, depth: .078, fill: .985 });
+      sweep(e, brown, [[-.126, .065, .028, .006], [-.03, .158, .038, .017], [.085, .148, .036, .019], [.165, .134, .006, .002]], 18, 8);
       sweep(q, cream, [
         [0.159, 0.194, 0.493, 0],
         [0.236, 0.24 + (s > 0 ? 0.025 : 0), 0.46, 0.039, 0.021],
@@ -378,8 +375,9 @@ module.exports = function sculpts(T) {
       ]);
     }
     ball(h, cream, 0, -0.198, 0.48, 0.211, 0.145, 0.111);
-    ball(h, brown, 0, -0.144, 0.586, 0.076, 0.048, 0.036);
-    ball(h, spark, -0.021, -0.129, 0.619, 0.018, 0.008, 0.005);
+    { const n = mesh(h, new T.SphereGeometry(1, 26, 18), material(0x2a141c, 0, .28), 0, -0.140, 0.588), q = n.geometry.attributes.position;
+      for (let i = 0; i < q.count; i++) { const x = q.getX(i), y = q.getY(i), z = q.getZ(i), k = Math.exp(-(((Math.abs(x) - .42) / .16) ** 2 + ((y + .28) / .20) ** 2)) * (z > 0 ? 1 : 0); q.setXYZ(i, x * (.088 + .012 * y), y * .058 - .008 * Math.exp(-((x / .25) ** 2)) * (y < 0 ? 1 : 0), z * .044 * (1 - .55 * k)); } n.geometry.computeVertexNormals();
+      ball(h, 0xffd9d0, -.020, -.106, .619, .026, .009, .006); }
     if (solar) {
       ball(h, 0x682130, 0, -0.254, 0.574, 0.08, 0.078, 0.016);
       ball(h, 0xff8282, 0, -0.279, 0.584, 0.054, 0.044, 0.01);
@@ -759,7 +757,7 @@ module.exports = function sculpts(T) {
       handSocketOffset: warrior ? [0.125, -0.1095, 0.177] : [0.06, -0.128, 0.057],
     });
     rig.friend = !warrior;
-    bake(builder, rig, warrior ? samurai() : fox(id === 'sunfox'), 0.5);
+    bake(builder, rig, warrior ? samurai() : using(() => fox(id === 'sunfox')), 0.5);
     addStandardAnimations(builder, rig, { hasTail: true, tailWagAmp: warrior ? 0.1 : 0.2 });
     return { builder, meta: { id, name, tier: warrior ? 'legendary' : 'free', height: warrior ? 1.30 : 1.21 } };
   }
@@ -778,8 +776,15 @@ module.exports = function sculpts(T) {
     addStandardAnimations(builder, rig, {hasTail:true, tailWagAmp:.18});
     return {builder, meta:{id, name, tier:'free', height:1.16}};
   }
-  const originals = require('./immortals')({ T, group, mesh, ball, shape, sweep, line, mirror, tor, star,
-    bind, limb, material, ink, gold, honey, spark, sides, pi, locks, cape });
+  const enchanted = require('./enchanted')({ T, group, mesh, ball, sweep, line, mirror, tor, star,
+    bind, limb, material, ink, gold, honey, spark, sides, pi });
+  const plain = { ball, sweep };
+  const polish = require('../polish')(T, { mesh, group, ball, sweep, material }, enchanted.kit), { shade } = enchanted.kit;
+  const T2 = require('../textures');
+  T2.paintedIris = (iris, light) => { const c = enchanted.kit.hex, m = (a, b, t) => enchanted.kit.mix(a, b, t).getHex(), L = c(light).getHex(), D = c(iris).getHex(); return enchanted.kit.eyePaint([m(D, L, .06), m(D, L, .78), m(L, 0xffffff, .42), m(D, 0x08040f, .72)], .985, true, [.68, .50]); };
+  const using = (fn) => { ball = polish.ball; sweep = polish.sweep; const p = fn(); ({ ball, sweep } = plain); polish.drape(p); shade(p, 1, true); return p; };
+  const originals = require('./immortals')({ T, group, mesh, ball: (...a) => ball(...a), shape, sweep: (...a) => sweep(...a), line, mirror, tor, star,
+    bind, limb, material, ink, gold, honey, spark, sides, pi, locks, cape, polish });
   function buildImmortal(id, name) {
     const builder = new GlbBuilder('Avatar_' + id);
     const rig = createChibiRig(builder, {
@@ -788,13 +793,11 @@ module.exports = function sculpts(T) {
       tailPos: [0,.59,-.225], handSocketOffset: [.057,-.193,.039],
     });
     rig.customFit = true;
-    bake(builder, rig, originals[id](), .5);
+    bake(builder, rig, id === 'lotus' || id === 'oni' ? using(originals[id]) : originals[id](), .5);
     addStandardAnimations(builder, rig, { hasTail:id === 'chronarch', hasWings:id === 'lotus' || id === 'spadeking',
       wingFlapAmp:.22, hover:id === 'chronarch' });
     return { builder, meta: { id, name, tier:'immortal', height:1.32 } };
   }
-  const enchanted = require('./enchanted')({ T, group, mesh, ball, sweep, line, mirror, tor, star,
-    bind, limb, material, ink, gold, honey, spark, sides, pi });
   function buildEnchanted(id, name, tier) {
     const sea = id === 'mermaid', hover = sea || id === 'fairy', builder = new GlbBuilder('Avatar_' + id);
     builder.compact = true;
@@ -887,5 +890,6 @@ module.exports = function sculpts(T) {
     require('./details')({ group, mirror, ball, star, line, tor, sweep, ink, bind, gold, honey, pin, trace, zig, locks, cape, material, glow, seat }, id, root);
     bake(builder, rig, root, 1, true);
   }
-  return { decorate, buildEnchanted, buildFriend, buildImmortal, buildSunFox: () => build('sunfox'), buildFox: () => build('fox'), buildSamurai: () => build('samurai') };
+  const dress = (b, id) => { ball = polish.ball; sweep = polish.sweep; polish.tag('hair', 0xf4f8ff, 0xcfe0f6, 0xe49219, 0xe48a16, 0xf6a62a, 0xa8180e, 0xd93a10, 0xf4f6fc, 0xe3e8f6, 0xff6b0e, 0xc61e23); decorate(b, id); ({ ball, sweep } = plain); };
+  return { dress, finish: polish.finish, decorate, buildEnchanted, buildFriend, buildImmortal, buildSunFox: () => build('sunfox'), buildFox: () => build('fox'), buildSamurai: () => build('samurai') };
 };

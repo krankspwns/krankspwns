@@ -72,13 +72,17 @@ function styleRig(b, r) {
     for (const node of b.nodes.slice()) {
       if (node.mesh == null) continue;
       const mesh = b.meshes[node.mesh];
-      const index = mesh.primitives.findIndex((p) => b.materials[p.material].name.endsWith('Eye'));
-      if (index < 0 || mesh.primitives.length === 1) continue;
-      const [eyes] = mesh.primitives.splice(index, 1);
-      const pos = b.accessors[eyes.attributes.POSITION];
-      const y = (pos.max[1] + pos.min[1]) / 2;
+      // Meshes still waiting for the finishing pass keep their pieces in raw form.
+      const waiting = b.waiting?.includes(node.mesh), prims = waiting ? b.raw.get(node.mesh) : mesh.primitives;
+      const index = prims.findIndex((p) => b.materials[p.material].name.endsWith('Eye'));
+      if (index < 0 || prims.length === 1) continue;
+      const [eyes] = prims.splice(index, 1);
+      let top = -Infinity, low = Infinity;
+      if (waiting) for (let i = 1; i < eyes.mesh.positions.length; i += 3) { top = Math.max(top, eyes.mesh.positions[i]); low = Math.min(low, eyes.mesh.positions[i]); }
+      else { const pos = b.accessors[eyes.attributes.POSITION]; top = pos.max[1]; low = pos.min[1]; }
+      const y = (top + low) / 2;
       const joint = b.addNode({ name: 'Blink', parent: b.nodes.indexOf(node), translation: [0, y, 0] });
-      const mi = b.meshes.push({ name: 'Eyes', primitives: [eyes] }) - 1;
+      const mi = waiting ? b.addMesh('Eyes', [eyes]) : b.meshes.push({ name: 'Eyes', primitives: [eyes] }) - 1;
       b.addNode({ name: 'Iris', parent: joint, translation: [0, -y, 0], mesh: mi });
       blink.push(joint);
     }

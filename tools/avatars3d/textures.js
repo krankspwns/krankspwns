@@ -117,6 +117,10 @@ function makeEyeTexture({
   scleraHex = '#ffffff',
   fullIris = true,
 } = {}) {
+  if (module.exports.paintedIris && !slit) {
+    const at = module.exports.paintedIris(irisHex, irisLightHex);
+    return paintTexture(256, 256, (u, v) => { const a = (u - .5) * 2 * Math.PI, back = Math.abs(a) > Math.PI / 2, x = back ? Math.sign(a) : Math.sin(a) * Math.sin(v * Math.PI), y = -Math.cos(v * Math.PI); return [...at(.5 + x * .49, .5 + y * .49).map((q) => Math.max(0, Math.min(255, q))), 255]; });
+  }
   const iris = hexToRgb255(irisHex);
   const irisL = hexToRgb255(irisLightHex);
   const pupil = hexToRgb255(pupilHex);

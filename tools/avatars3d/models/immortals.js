@@ -1,7 +1,7 @@
 // Original sculpts in half-metre art units. All artwork is baked by joint and finish.
 'use strict';
 module.exports = ({ T, group, mesh, ball, shape, sweep, line, mirror, tor, star,
-  bind, limb, material, ink, gold, honey, spark, sides, pi, locks, cape }) => {
+  bind, limb, material, ink, gold, honey, spark, sides, pi, locks, cape, polish }) => {
   function jewel(p, m, x, y, z, w, h = w) {
     const gem = mesh(p, new T.OctahedronGeometry(1), m, x, y, z);
     gem.scale.set(w, h, w * .72);
@@ -82,10 +82,11 @@ module.exports = ({ T, group, mesh, ball, shape, sweep, line, mirror, tor, star,
     const mane = 0xeffaff;
 
     // Broad jaw and a swept crest over the temples.
+    polish.tag('hair', mane, ice);
     ball(head, ice, 0, 1.74, -.13, .76, .66, .64);
-    ball(head, skin, 0, 1.635, .065, .727, .608, .61);
+    polish.face(head, skin, [0,1.635,.065], [.727,.608,.61], {nose:1.505, tip:.055, w:.046, up:.044, down:.030, blush:0x7d6cf0, cheek:[.45,-.20,.11,.07], rosy:.55, warm:0x4a63d8});
     locks(head, [mane, ice], [0,1.74,-.13], [.76,.66,.64], {rows:[[.35,3,.8],[.75,5,1.1],[1.2,6,1.15],[1.65,6,1.1],[2.05,5,.95]],len:.68,w:.29,flick:.24});
-    ball(head, skin, 0, 1.466, .202, .652, .434, .48);
+    polish.face(head, skin, [0,1.466,.202], [.652,.434,.48], {nose:1.505, tip:.052, w:.046, up:.044, down:.028, blush:0x7d6cf0, cheek:[.42,-.02,.11,.07], rosy:.55, warm:0x4a63d8});
     for (const s of sides) {
       const h = mirror(head, s);
       sweep(h, skin, [[.56,1.54,.032,.113],[.764,1.538,.04,.156,.081],[.987,1.699,-.052,.003]]);
@@ -107,11 +108,9 @@ module.exports = ({ T, group, mesh, ball, shape, sweep, line, mirror, tor, star,
       // The eyes and their catchlights blink together. Keep the brows separate.
       const e = eye(head,s,.275,1.633,.611);
       e.rotation.y = .352;
-      ball(e, coal,0,0,0,.137,.142,.076);
-      ball(e, 0xf59816,0,-.019,.03,.11,.117,.064);
-      ball(e, coal,0,.019,.052,.095,.096,.052);
-      ball(e, spark,-.042,.052,.102,.032);
-      ball(e, ivory,.052,-.071,.087,.013);
+      ball(e, coal,0,.004,-.004,.134,.140,.062);
+      polish.eye(e, s, [0xb04a08, 0xffa51f, 0xfff08c, 0x240a12], .122, .130, {z:.0, depth:.084, fill:.985});
+      sweep(e, coal, [[-.132,.050,.034,.010],[-.03,.124,.050,.020],[.080,.122,.044,.020],[.156,.100,.006,.002]], 18, 8);
       sweep(h, armor, [[.116,1.81,.619,.012],[.268,1.857,.577,.044],[.439,1.855,.481,.013]]);
       for (let i=0;i<2;i++) {
         sweep(h, marking, [[.34+i*.037,1.387+i*.075,.61-i*.016,.004],
@@ -161,22 +160,21 @@ module.exports = ({ T, group, mesh, ball, shape, sweep, line, mirror, tor, star,
       const g=group(parent,x,y,z);
       g.rotation.z=angle;
       sweep(g,m,[[0,0,0,.018],[0,len*.36,.027,w,.09],[0,len*.71,.011,w*.83,.074],[0,len,-.076,.002]],12,10);
-      line(g,honey,.01,[0,0,.03],[0,len*.4,.119],[0,len*.7,.093],[0,len*.975,-.045]);
+      line(g,honey,.0075,[0,0,.03],[0,len*.4,.119],[0,len*.7,.093],[0,len*.975,-.045]);
     }
+    polish.tag('hair',hair,hair2);
     ball(head,hair,0,1.69,-.081,.706,.631,.659);
     locks(head,[hair,hair2],[0,1.69,-.081],[.706,.631,.659],{rows:[[.5,4,.9],[.95,6,1.2],[1.4,7,1.3],[1.85,6,1.2],[2.2,5,.95]],len:.72,w:.27,flick:.10});
-    ball(head,pearl,0,1.62,.131,.617,.516,.526);
-    line(head,plum,.017,[-.077,1.385,.607],[0,1.362,.608],[.077,1.385,.607]);
+    polish.face(head,pearl,[0,1.62,.131],[.617,.516,.526],{nose:1.478,cheek:[.40,-.205,.105,.062],blush:0xff7f9e,rosy:.72,warm:0xf08f8c});
+    sweep(head,0xc23a63,[[-.070,1.392,.604,.002],[-.036,1.374,.612,.0075,.005],[0,1.368,.614,.0095,.006],[.036,1.374,.612,.0075,.005],[.070,1.392,.604,.002]],20,8);
     for(const s of sides) {
       const h=mirror(head,s), e=eye(head,s,.262,1.593,.611);
       e.rotation.y=.371;
-      ball(e,plum,0,0,0,.132,.164,.061);
-      ball(e,jade,0,-.022,.026,.112,.135,.052);
-      ball(e,plum,0,.017,.055,.075,.098,.031);
-      ball(e,spark,-.041,.068,.088,.037);
-      star(e,mint,.038,-.072,.08,.046);
-      sweep(e,plum,[[-.109,.067,.028,.018],[.035,.146,.018,.036],[.18,.161,.008,.002]]);
-      ball(h,blush,.417,1.433,.477,.076,.037,.026).rotation.y=.64;
+      ball(e,plum,0,.006,-.006,.128,.158,.050);
+      polish.eye(e,s,[0x00695f,0x18c7a4,0xc8ffe0,0x2a0f30],.118,.148,{z:-.004,depth:.072,fill:.985});
+      sweep(e,plum,[[-.122,.052,.026,.006],[-.045,.146,.034,.017],[.055,.150,.030,.024],[.130,.122,.012,.018],[.205,.150,-.022,.001]],22,8);
+      sweep(e,plum,[[.112,.085,.022,.010],[.165,.090,.004,.007],[.198,.108,-.012,.001]],10,7);
+      sweep(h,hair,[[.150,1.812,.585,.004],[.235,1.842,.562,.014,.010],[.335,1.822,.514,.011,.008],[.395,1.785,.470,.001]],16,8);
       sweep(h,hair,[[.028,2.09,.4,.144],[.379,1.974,.438,.168],[.575,1.71,.284,.118],[.593,1.353,.326,.006]]);
       petal(h,rose,.362,1.828,.194,-1.1,.716,.192);
       petal(h,blush,.248,1.951,.354,-.73,.798,.203);

@@ -262,32 +262,14 @@ if (open || grin) {
   const moonGlow = glowing(0xffe7a0, 0x8a6520, .1, .3), moonFace = material(0xffffff, 0, .8); moonFace.emissive.set(0x6a5a38);
   // ---- second generation: painted eyes, flowing hair, longer figure, baked soft shadow ----
   // Darkens and enriches every vertex by how much of the sky it can see. Runs once at build time.
-  function shade(root, strength = 1) {
-    root.updateMatrixWorld(true);
-    const items = [], whites = new Map(), a = new V(), n = new V(), nm = new T.Matrix3();
-    root.traverse((o) => {
-      if (!o.isMesh || o.material.isMeshBasicMaterial || o.material.userData.flat || o.material.opacity < 1) return;
-      for (let q = o; q; q = q.parent) if (q.userData.joint === 'swirl' || q.userData.joint === 'MouthOpen') return;
-      const g = o.geometry = o.geometry.clone(), m = o.material, N = g.attributes.position.count;
-      if (!g.attributes.color) {
-        const c = new Float32Array(N * 3); for (let i = 0; i < N; i++) c.set([m.color.r, m.color.g, m.color.b], i * 3);
-        g.setAttribute('color', new T.BufferAttribute(c, 3));
-        const key = [m.metalness, m.roughness, m.emissive.getHex()].join();
-        if (!whites.has(key)) { const w = m.clone(); w.color.set(0xffffff); whites.set(key, w); }
-        o.material = whites.get(key);
-      }
-      nm.getNormalMatrix(o.matrixWorld);
-      const P = new Float32Array(N * 3), Q = new Float32Array(N * 3);
-      for (let i = 0; i < N; i++) { a.fromBufferAttribute(g.attributes.position, i).applyMatrix4(o.matrixWorld); n.fromBufferAttribute(g.attributes.normal, i).applyMatrix3(nm).normalize(); P.set([a.x, a.y, a.z], i * 3); Q.set([n.x, n.y, n.z], i * 3); }
-      items.push({ g, N, P, Q, idx: g.index ? g.index.array : Uint32Array.from({ length: N }, (_, i) => i), sum: new Float32Array(N), all: new Float32Array(N) });
-    });
+  function occlude(items) {
     const R = 360, S = 1.75, buf = new Float32Array(R * R), D = 56;
     for (let k = 0; k < D; k++) {
       const y = 1 - (k + .5) / D * 1.75, r = Math.sqrt(1 - y * y), t = k * 2.39996, d = new V(Math.cos(t) * r, y, Math.sin(t) * r);
       const u = new V(d.z, 0, -d.x).normalize(), v = d.clone().cross(u);
       buf.fill(-9);
       const px = (P, i, e, off = 0) => ((P[i] * e.x + (P[i + 1] - 1.3) * e.y + P[i + 2] * e.z) / S + 1) * R / 2;
-      for (const { P, idx } of items) for (let i = 0; i < idx.length; i += 3) {
+      for (const { P, idx, blinks } of items) if (!blinks) for (let i = 0; i < idx.length; i += 3) {
         const A = idx[i] * 3, B = idx[i + 1] * 3, C = idx[i + 2] * 3;
         const x0 = px(P, A, u), y0 = px(P, A, v), x1 = px(P, B, u), y1 = px(P, B, v), x2 = px(P, C, u), y2 = px(P, C, v);
         const z = (j) => P[j] * d.x + (P[j + 1] - 1.3) * d.y + P[j + 2] * d.z, z0 = z(A), z1 = z(B), z2 = z(C), area = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0);
@@ -308,6 +290,29 @@ if (open || grin) {
         all[i] += w; sum[i] += w * vis;
       }
     }
+  }
+  // With lidded set, eyes cast no shadow, so closing them leaves no dark patch.
+  function shade(root, strength = 1, lidded = false) {
+    root.updateMatrixWorld(true);
+    const items = [], whites = new Map(), a = new V(), n = new V(), nm = new T.Matrix3();
+    root.traverse((o) => {
+      if (!o.isMesh || o.material.isMeshBasicMaterial || o.material.userData.flat || o.material.opacity < 1) return;
+      for (let q = o; q; q = q.parent) if (q.userData.joint === 'swirl' || q.userData.joint === 'MouthOpen') return;
+      let blinks = false; if (lidded) for (let q = o; q; q = q.parent) if (/^eye[LR]$/.test(q.userData.joint)) blinks = true;
+      const g = o.geometry = o.geometry.clone(), m = o.material, N = g.attributes.position.count;
+      if (!g.attributes.color) {
+        const c = new Float32Array(N * 3); for (let i = 0; i < N; i++) c.set([m.color.r, m.color.g, m.color.b], i * 3);
+        g.setAttribute('color', new T.BufferAttribute(c, 3));
+        const key = [m.metalness, m.roughness, m.emissive.getHex()].join();
+        if (!whites.has(key)) { const w = m.clone(); w.color.set(0xffffff); whites.set(key, w); }
+        o.material = whites.get(key);
+      }
+      nm.getNormalMatrix(o.matrixWorld);
+      const P = new Float32Array(N * 3), Q = new Float32Array(N * 3);
+      for (let i = 0; i < N; i++) { a.fromBufferAttribute(g.attributes.position, i).applyMatrix4(o.matrixWorld); n.fromBufferAttribute(g.attributes.normal, i).applyMatrix3(nm).normalize(); P.set([a.x, a.y, a.z], i * 3); Q.set([n.x, n.y, n.z], i * 3); }
+      items.push({ g, N, P, Q, blinks, idx: g.index ? g.index.array : Uint32Array.from({ length: N }, (_, i) => i), sum: new Float32Array(N), all: new Float32Array(N) });
+    });
+    occlude(items);
     for (const { g, N, sum, all } of items) {
       const c = g.attributes.color;
       for (let i = 0; i < N; i++) {
@@ -317,7 +322,7 @@ if (open || grin) {
     }
   }
   // An iris painted at twice its final size: dark lid shadow, lit lower half, fine rays, soft pupil and catchlights.
-  function eyePaint([dark, mid, light, deep], fill = .84) {
+  function eyePaint([dark, mid, light, deep], fill = .84, raw = false, pup = [.52, .30]) {
     const { paintTexture } = require('../textures'), px = (h) => [h >> 16, h >> 8 & 255, h & 255];
     const [D, M, L, K] = [dark, mid, light, deep].map(px), blend = (a, b, t) => a.map((v, i) => v + (b[i] - v) * Math.max(0, Math.min(1, t)));
     const at = (u, v) => {
@@ -325,7 +330,7 @@ if (open || grin) {
       let c = blend([255, 250, 247], [206, 190, 205], ease(.35, .95, y) * .85);
       let i = blend(D, M, ease(.55, -.25, Y)); i = blend(i, L, ease(-.05, -.80, Y) * ease(1.05, .30, Math.abs(X)));
       const ray = .5 + .5 * Math.sin(a * 46 + Math.sin(a * 17) * 2.2); i = blend(i, L, .20 * ray * ease(.35, .60, r) * ease(.95, .7, r) * ease(.5, -.4, Y));
-      i = blend(i, K, ease(.52, .30, Math.hypot(X * 1.12, Y * .92 - .04)) * .96);
+      i = blend(i, K, ease(...pup, Math.hypot(X * 1.12, Y * .92 - .04)) * .96);
       i = blend(i, L, .55 * ease(.07, .0, Math.abs(Math.hypot(X, Y - .02) - .60)) * ease(.0, -.5, Y));
       i = blend(i, K, ease(.80, .98, r) * .92);
       i = blend(i, K, ease(.35, 1, Y) * .50);
@@ -334,6 +339,7 @@ if (open || grin) {
       c = blend(c, [255, 255, 255], dot(-.30, .34, .235, .235)); c = blend(c, [255, 255, 255], dot(.27, -.40, .115, .12, .10) * .95); c = blend(c, [255, 255, 255], dot(.36, -.12, .052, .055, .2) * .85);
       return blend(c, [255, 255, 255], .30 * dot(-.05, -.62, .36, .16, .8));
     };
+    if (raw) return at;
     return () => paintTexture(224, 224, (u, v) => { const s = [0, 0, 0], e = .25 / 224; for (const [i, j] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) at(u + i * e, v + j * e).forEach((q, k) => { s[k] += q / 4; }); return [...s, 255]; });
   }
   function eyes(head, { iris, lash, brow, fair, w: W = .128, h: H = .150, tilt = .014, half = 0, wing = 1, browUp = 0, browTilt = 0, fill = .91 }) {
@@ -938,5 +944,5 @@ if (open || grin) {
     shade(p);
     return p;
   }
-  return { princess: rosePrincess, mermaid: pearlMermaid, fairy: butterflyFairy, witch: starWitch, popstar: popIdol, moongoddess: moonGoddess };
+  return { princess: rosePrincess, mermaid: pearlMermaid, fairy: butterflyFairy, witch: starWitch, popstar: popIdol, moongoddess: moonGoddess, kit: { shade, occlude, eyePaint, tint, ease, mix, hex, tress } };
 };

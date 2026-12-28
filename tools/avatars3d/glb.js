@@ -129,6 +129,17 @@ class GlbBuilder {
   addMesh(name, primitives) {
     this.raw = this.raw || new Map();
     this.raw.set(this.meshes.length, primitives);
+    if (GlbBuilder.defer) { (this.waiting ||= []).push(this.meshes.length); this.meshes.push({ name, primitives: [] }); return this.meshes.length - 1; }
+    return this._encode(name, primitives);
+  }
+
+  // Encode meshes that a finishing pass was allowed to change first.
+  flush() {
+    for (const i of this.waiting || []) { const n = this.meshes.length; this._encode(this.meshes[i].name, this.raw.get(i)); this.meshes[i] = this.meshes[n]; this.meshes.length = n; }
+    this.waiting = null;
+  }
+
+  _encode(name, primitives) {
     const gltfPrims = [];
     for (const { mesh, material } of primitives) {
       if (!mesh || !mesh.positions.length || !mesh.indices.length) continue;
@@ -140,7 +151,7 @@ class GlbBuilder {
       const idxArr = use32 ? new Uint32Array(mesh.indices) : new Uint16Array(mesh.indices);
       const posAcc = this._addAccessor(posArr, 5126, 'VEC3', 34962, true);
       let normAcc;
-      if (this.compact) {
+      if (this.compact || GlbBuilder.small) {
         // Byte normals, padded to four bytes each.
         const packed = new Int8Array(vCount * 4);
         for (let i = 0; i < vCount; i++) for (let k = 0; k < 3; k++) packed[i * 4 + k] = Math.round(clampUnit(normArr[i * 3 + k]) * 127);
@@ -149,10 +160,13 @@ class GlbBuilder {
         this.bufferViews[this.accessors[normAcc].bufferView].byteStride = 4;
       } else normAcc = this._addAccessor(normArr, 5126, 'VEC3', 34962, false);
       const attributes = { POSITION: posAcc, NORMAL: normAcc };
-      if (mesh.uvs) attributes.TEXCOORD_0 = this._addAccessor(new Float32Array(mesh.uvs), 5126, 'VEC2', 34962, false);
+      // Untextured pieces don't need texture coordinates.
+      const m = this.materials[material], plain = GlbBuilder.small && !m?.normalTexture && !m?.emissiveTexture && !m?.pbrMetallicRoughness.baseColorTexture;
+      if (mesh.uvs && !plain) attributes.TEXCOORD_0 = this._addAccessor(new Float32Array(mesh.uvs), 5126, 'VEC2', 34962, false);
       if (mesh.colors) {
         const rgba = new Uint8Array(vCount * 4).fill(255);
         for (let i = 0; i < vCount; i++) for (let k = 0; k < 3; k++) rgba[i * 4 + k] = Math.round(mesh.colors[i * 3 + k] * 255);
+        if (mesh.alphas) for (let i = 0; i < vCount; i++) rgba[i * 4 + 3] = Math.round(mesh.alphas[i] * 255);
         attributes.COLOR_0 = this._addAccessor(rgba, 5121, 'VEC4', 34962, false);
         this.accessors[attributes.COLOR_0].normalized = true;
       }
