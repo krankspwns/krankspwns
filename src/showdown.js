@@ -1623,6 +1623,7 @@ async function runShowdown(res) {
     const tileOf = (id) => document.querySelector(`.stage .tile[data-pid="${id}"]`) || document.querySelector(`.tile[data-pid="${id}"]`);
     const champTile = champ && tileOf(champ.id);
     if (!champ || !targets.length || reduceFx()) { releaseAll(); if (st) render(); return; }
+    if (style === 'fist') AttackCast.warmHammer();
     // The seal has its own charge sound. Save the air rush for motion.
     const intro = { thunder: 'thunder', dragon: 'roar', cannon: 'tick', ice: 'chime',
       kitsune: 'chime', wolf: 'roar', kraken: 'splat', swords: 'chime' }[style];
@@ -3616,12 +3617,13 @@ async function runShowdown(res) {
           const cx = W / 2, cy = H * .55;
           // Fit both the pommel and the outside corners of the head while turning.
           const spinScale = Math.min(W / 438, (H - 54) / 462, .82 + tier * .05);
-          const Hm = { x: cx, y: cy, s: 0, rot: 0, glow: 0, sweep: 0 };
+          const modeled = AttackCast.warmHammer();
+          const Hm = { yaw: 0, x: cx, y: cy, s: 0, rot: 0, glow: 0, sweep: 0 };
           const dropHm = E.trailLayer(g => {
             if (!Hm.s) return;
             if (Hm.sweep > 0) AttackCast.hammerArc(g, cx, cy, Hm.s, Hm.rot, dir, Hm.sweep, tier);
             if (Hm.flying) sqs(g, Hm, Hm.x, Hm.y, .5);
-            AttackCast.hammer(g, Hm.x, Hm.y, Hm.s, Hm.rot, Hm.glow, tier);
+            AttackCast.hammer(g, Hm.x, Hm.y, Hm.s, Hm.rot, Hm.glow, tier, modeled ? Hm.yaw : null);
           });
           const sh = mk('width:240px;height:70px;margin:-35px 0 0 -120px;border-radius:50%;background:radial-gradient(ellipse, rgba(0,0,0,.72), transparent 70%);opacity:0');
           // The head orbits the grip, 112 artwork units below the head's centre.
@@ -3638,6 +3640,7 @@ async function runShowdown(res) {
             const turn = Math.max(0, (k - .17) / .83);
             const spin = turn * turn * (3 - 2 * turn);
             Hm.glow = k;
+            Hm.yaw = dir * (28 + 27 * Math.sin(turn * Math.PI * 2));
             Hm.sweep = turn < 1 ? Math.sin(Math.PI * turn) : 0;
             pivot(cx, cy, ready + 360 * spin, spinScale * (1 - (1 - appear) ** 3));
           });
@@ -3655,12 +3658,14 @@ async function runShowdown(res) {
           await tween(390, k => {
             const p = k * k;
             Hm.flying = k < 1;
+            Hm.yaw = dir * 28 * (1 - p);
             pivot(cx + (endX - cx) * p, cy + (endY - cy) * p,
               360 + ready + (impact - ready) * p, spinScale + (scale - spinScale) * p);
             sh.style.transform = `translate(${T.x}px,${T.y}px) scale(${.4+p})`;
             sh.style.opacity = String(p);
           });
           const recoil = k => {
+            Hm.yaw = dir * 36 * k;
             Hm.x = xHit - nx * 132 * scale * k;
             Hm.y = yHit - Math.min(ny * 132 * scale, Math.max(0, yHit - 86 * scale)) * k;
             Hm.rot = dir * (360 + impact - 32 * k);

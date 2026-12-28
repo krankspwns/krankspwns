@@ -121,7 +121,7 @@ for (const style of ['shark', 'fist']) {
       const draw = AttackCast.hammer;
       AttackCast.hammer = (g, x, y, scale, rot, ...args) => {
         draw(g, x, y, scale, rot, ...args);
-        swings.push({ x, y, scale, rot });
+        swings.push({ x, y, scale, rot, yaw:args[2] });
       };
       await runShowdown(res);
       // Inspect the reconstructed game state after the temporary attack layer is gone.
@@ -138,6 +138,8 @@ for (const style of ['shark', 'fist']) {
       expect(hands[0].clip).toContain('51% 46%'); // Right edge cut into the left seat.
       expect(hands[1].clip).toContain('49% 46%');
     } else {
+      expect(swings.some(f => Math.abs(f.yaw)>15)).toBe(true);
+      expect(swings.some(f => f.yaw===0)).toBe(true);
       hands.forEach(({ x, y }, i) => {
         const dir = i ? 1 : -1;
         const turns = swings.filter(f => Math.sign(f.rot) === dir);

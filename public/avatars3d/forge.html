@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Crown Clash · Armour and War Hammer</title>
+<style>
+*{box-sizing:border-box}
+body{background:radial-gradient(ellipse at top,#262752,transparent 650px),#090f21;color:#f9fbff;margin:0;font:16px system-ui,sans-serif;text-align:center}
+main{max-width:920px;margin:auto;padding:24px max(12px,env(safe-area-inset-left),env(safe-area-inset-right)) 48px}
+h1{font-size:clamp(24px,5vw,38px);letter-spacing:-.035em;margin:6px auto 20px}
+small,button{font:800 13px system-ui;letter-spacing:.12em;color:#ffd38a}
+video{width:100%;max-height:70svh;border-radius:16px;background:#060916;display:block}
+nav{display:flex;overflow:auto;gap:7px;padding:8px 0 14px}
+button{border:1px solid #8896bf4a;background:#1b2740;color:#deebff;white-space:nowrap;border-radius:24px;padding:12px 15px;letter-spacing:0;cursor:pointer}
+button[aria-pressed=true]{background:linear-gradient(#fff2ba,#f8b842);color:#462714}
+section{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+figure{margin:0;overflow:hidden;border-radius:14px;background:#1b2740}
+figcaption{font-size:13px;font-weight:800;padding:8px}
+figure+figure{color:#ffdb88}
+img{display:block;width:100%;aspect-ratio:1}
+h2{font-size:21px;margin:24px 0 4px}
+a{color:#ffdb88}
+</style>
+<main>
+<small>CROWN CLASH</small>
+<h1>War Hammer</h1>
+<video autoplay muted loop playsinline controls src="/models/crown/hammer-comparison.mp4"></video>
+<h2>Armour gallery</h2>
+<nav aria-label="Choose an avatar"></nav>
+<section>
+<figure><figcaption>Before</figcaption><img id="old" alt=""></figure>
+<figure><figcaption>After</figcaption><img id="new" alt=""></figure>
+</section>
+</main>
+<script>
+const names={samurai:'Samurai',spadeking:'King of Spades',moonwolf:'Moon Wolf',goldlion:'Gold Lion',thundertiger:'Thunder Tiger',seraph:'Seraph',shadowphoenix:'Shadow Phoenix'};
+const nav=document.querySelector('nav');
+for(const [id,name] of Object.entries(names)){
+  const button=document.createElement('button');
+  button.textContent=name;
+  button.onclick=()=>{
+    for(const other of nav.children)other.setAttribute('aria-pressed',other===button);
+    for(const key of ['old','new']){
+      const img=document.getElementById(key);
+      img.src='forge/'+id+'-'+key+'.webp';
+      img.alt=name+(key==='old'?' in original armour':' in new armour');
+    }
+  };
+  nav.append(button);
+}
+nav.firstChild.click();
+</script>
+</html>

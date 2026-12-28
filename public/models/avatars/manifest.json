@@ -670,11 +670,11 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 35076,
+      "triangles": 36832,
       "nodes": 26,
       "materials": 12,
       "textures": 4,
-      "bytes": 853948
+      "bytes": 938412
     },
     {
       "id": "moonwolf",
@@ -694,11 +694,11 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 32160,
+      "triangles": 33916,
       "nodes": 24,
       "materials": 16,
       "textures": 5,
-      "bytes": 900460
+      "bytes": 984924
     },
     {
       "id": "samurai",
@@ -712,7 +712,7 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 58872,
+      "triangles": 59768,
       "nodes": 15,
       "materials": 13,
       "textures": 0,
@@ -722,7 +722,7 @@
         "Jump",
         "Celebrate"
       ],
-      "bytes": 1374584
+      "bytes": 1440952
     },
     {
       "id": "thundertiger",
@@ -742,11 +742,11 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 30152,
+      "triangles": 31908,
       "nodes": 24,
       "materials": 16,
       "textures": 4,
-      "bytes": 784520
+      "bytes": 868988
     },
     {
       "id": "goldlion",
@@ -766,11 +766,11 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 46448,
+      "triangles": 48204,
       "nodes": 24,
       "materials": 16,
       "textures": 7,
-      "bytes": 1227776
+      "bytes": 1312244
     },
     {
       "id": "reaper",
@@ -910,11 +910,11 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 30372,
+      "triangles": 32128,
       "nodes": 24,
       "materials": 16,
       "textures": 3,
-      "bytes": 795512
+      "bytes": 879980
     },
     {
       "id": "leviathan",
@@ -1096,7 +1096,7 @@
         "HandSocket_R",
         "BackSocket"
       ],
-      "triangles": 48280,
+      "triangles": 51792,
       "nodes": 17,
       "materials": 10,
       "textures": 0,
@@ -1106,7 +1106,7 @@
         "Jump",
         "Celebrate"
       ],
-      "bytes": 1555152
+      "bytes": 1766388
     }
   ],
   "accessories": [

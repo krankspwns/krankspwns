@@ -401,6 +401,7 @@ module.exports = function sculpts(T) {
     ]);
     return p;
   }
+  const forge = require('./forge').smith(T);
   function samurai() {
     let p = new T.Group();
     const navy = material(0x1f2854, 0.31, 0.32),
@@ -433,7 +434,9 @@ module.exports = function sculpts(T) {
       ball(q, navy, 0.281, 0.174, 0.062, 0.164, 0.158, 0.208);
       ball(q, black, 0.304, 0.098, 0.125, 0.185, 0.097, 0.24);
       ball(q, blue, 0.318, 0.135, 0.235, 0.163, 0.095, 0.14);
-      ball(q, gold, 0.276, 0.228, 0.267, 0.088, 0.065, 0.02);
+      forge(q,gold,'shield',.269,.22,.298,.135,.119,.108);
+      forge(q,blue,'shield',.269,.22,.309,.111,.093,.025);
+      forge(q,gold,'chevron',.269,.208,.326,.083,.044,.02);
     }
     ball(p, black, 0, 0.68, 0, 0.421, 0.434, 0.328);
     const back = group(p, 0, 0, 0);
@@ -450,6 +453,9 @@ module.exports = function sculpts(T) {
     plates(p, black, 0, 0.508, 0.363, 0.16, 0.097, 0, 1);
     ball(p, gold, 0, 0.551, 0.403, 0.099, 0.099, 0.032);
     ball(p, red, 0, 0.551, 0.435, 0.067, 0.067, 0.021);
+    forge(p,gold,'shield',0,.77,.407,.152,.15,.084);
+    forge(p,navy,'shield',0,.77,.421,.127,.124,.025);
+    star(p,gold,0,.772,.44,.098);
     for (let s of sides) {
       let q = mirror(p, s);
       for (let i = 0; i < 3; i++) {
@@ -473,6 +479,10 @@ module.exports = function sculpts(T) {
         line(a, gold, 0.011, [-0.18, 0.01, 0.018], [0, -0.008, 0.038], [0.18, 0.01, 0.018]);
         for (let k of [-1, 1]) ball(a, honey, k * 0.119, 0.061, 0.027, 0.019);
       }
+      forge(q,gold,'wing',.515,.796,.222,.231,.139,.19,.12);
+      forge(q,red,'wing',.515,.802,.237,.196,.111,.041,.12);
+      forge(q,gold,'chevron',.52,.8,.254,.114,.057,.022,.12);
+      forge(q,gold,'chevron',.551,.57,.411,.125,.053,.061);
       ball(q, navy, 0.548, 0.543, 0.173, 0.148, 0.16, 0.147);
       ball(q, black, 0.558, 0.524, 0.298, 0.132, 0.122, 0.125);
       for (let i = 0; i < 3; i++) ball(q, blue, 0.497 + i * 0.057, 0.517, 0.395, 0.034, 0.059, 0.029);
@@ -783,7 +793,7 @@ module.exports = function sculpts(T) {
   const T2 = require('../textures');
   T2.paintedIris = (iris, light) => { const c = enchanted.kit.hex, m = (a, b, t) => enchanted.kit.mix(a, b, t).getHex(), L = c(light).getHex(), D = c(iris).getHex(); return enchanted.kit.eyePaint([m(D, L, .06), m(D, L, .78), m(L, 0xffffff, .42), m(D, 0x08040f, .72)], .985, true, [.68, .50]); };
   const using = (fn) => { ball = polish.ball; sweep = polish.sweep; const p = fn(); ({ ball, sweep } = plain); polish.drape(p); shade(p, 1, true); return p; };
-  const originals = require('./immortals')({ T, group, mesh, ball: (...a) => ball(...a), shape, sweep: (...a) => sweep(...a), line, mirror, tor, star,
+  const originals = require('./immortals')({ T, forge, group, mesh, ball: (...a) => ball(...a), shape, sweep: (...a) => sweep(...a), line, mirror, tor, star,
     bind, limb, material, ink, gold, honey, spark, sides, pi, locks, cape, polish });
   function buildImmortal(id, name) {
     const builder = new GlbBuilder('Avatar_' + id);
