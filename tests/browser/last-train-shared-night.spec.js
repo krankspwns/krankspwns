@@ -518,9 +518,12 @@ test('open lounge votes on time, chats, pins and waits for the sealed ballot',as
     await expect.poll(async()=>(await store.load(room.code)).punches?.length).toBe(1);
     await expect(panel.locator('.salon-punch')).toBeEnabled();
     const carpet=await panel.locator('.salon').boundingBox();
+    // A tap made in the middle of a swing is remembered, not lost.
+    await panel.locator('.salon-punch').click();
     await page.mouse.click(carpet.x+carpet.width*.52,carpet.y+carpet.height*.68);
     await expect.poll(async()=>(await store.load(room.code)).loungeSpots[rider.person.id].y).toBeCloseTo(.5,1);
-    await expect.poll(()=>other.locator('[data-rider="'+rider.person.id+'"]').evaluate(n=>parseFloat(n.style.top)/n.parentNode.clientHeight)).toBeCloseTo(.68,1);
+    // Both screens must show the walk finished before the stick takes over.
+    for(const view of [panel,other]) await expect.poll(()=>view.locator('[data-rider="'+rider.person.id+'"]').evaluate(n=>parseFloat(n.style.top)/n.parentNode.clientHeight),{timeout:30000}).toBeCloseTo(.68,1);
     const stick=await panel.locator('.salon-stick').boundingBox();
     await page.mouse.move(stick.x+stick.width/2,stick.y+stick.height/2);
     await page.mouse.down();

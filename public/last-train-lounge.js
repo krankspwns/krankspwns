@@ -461,7 +461,7 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
         if (!hit.origin || !hit.landing || s.spots[hit.to]?.bump !== hit.at) continue;
         if (to.own) {
           release();
-          pending = null;
+          pending = queued = null;
           to.goal = s.spots[hit.to];
         }
         const dx = hit.origin.x - from.x,
@@ -578,6 +578,13 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
       }
     }
     function drive(now, dt) {
+      // A tap during your own punch waits for the swing to finish.
+      if (queued && !mine.hit) {
+        const spot = queued;
+        queued = null;
+        if (occupied(spot.x, spot.y)) note('That spot is taken.', 1200);
+        else mine.goal = pending = spot;
+      }
       if (pointer != null && Math.hypot(vx, vy) > 0.12) {
         const x = clamp(mine.x + vx * dt * 0.36),
           y = clamp(mine.y + (vy * dt * 0.36) / 0.42);
@@ -588,13 +595,16 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
       }
       if (pending && !sending && now >= nextMove) publish();
     }
+    let queued = null;
     stage.onclick = (e) => {
-      if (!mine || mine.hit || e.target.closest('button')) return;
+      if (!mine || (mine.hit && !mine.hit.attack) || e.target.closest('button')) return;
       const rect = stage.getBoundingClientRect(),
         c = carpet(rect.width, rect.height);
       const x = clamp((e.clientX - rect.left - c.left) / c.width),
         y = clamp((e.clientY - rect.top - c.top) / c.height);
       if (e.clientY - rect.top < c.top - 24) return;
+      queued = mine.hit ? { x, y } : null;
+      if (queued) return;
       if (occupied(x, y)) return note('That spot is taken.', 1200);
       mine.goal = pending = { x, y };
     };
