@@ -506,9 +506,19 @@ export function world(canvas,layer,read,feel){
     o.visible=amount>0;if(!s)return s;
     o.scale.setScalar(s);o.coins.visible=amount>=60;return s;
   }
+  // Three restores its own context. Keep the lobby cover until a fresh frame lands.
+  let lost=false;
+  canvas.addEventListener('webglcontextlost',()=>{
+    lost=true;
+    delete canvas.dataset.ready;
+  });
+  canvas.addEventListener('webglcontextrestored',()=>{
+    lost=false;
+    shadowAt.set(1e3,0,0);
+  });
   function draw(ms){
     requestAnimationFrame(draw);
-    if(document.hidden||innerHeight>=innerWidth||ms-last<12)return;
+    if(lost||document.hidden||innerHeight>=innerWidth||ms-last<12)return;
     const {room:r,now,preview,view}=read();
     const run=r?.phase==='run', people=r?.players||[preview],left=run?r.end-now:vaultMap.LENGTH;
     const w=canvas.clientWidth,h=canvas.clientHeight,dt=Math.min(.06,(ms-last)/1000),t=ms/1000;last=ms;
@@ -1239,11 +1249,14 @@ export function world(canvas,layer,read,feel){
     if(!run&&warm.length&&performance.now()-ms<12)gearPool.warm(warm.pop());
     frame++;
     renderer.render(scene,camera);
+    if(!canvas.dataset.ready&&renderer.info.render.calls>0&&!renderer.getContext().isContextLost()){
+      canvas.dataset.ready='yes';
+    }
     if(frame===1||frame%15===0){
       canvas.dataset.calls=renderer.info.render.calls;canvas.dataset.triangles=renderer.info.render.triangles;
     }
   }
-  // Prepare every material and texture now, not when it first comes into view.
-  scene.traverse(o=>{for(const key of ['map','normalMap'])if(o.material?.[key]?.image)renderer.initTexture(o.material[key])});
-  renderer.compileAsync(scene,camera).catch(()=>{}).finally(()=>requestAnimationFrame(draw));
+  // Draw visible geometry first. Compiling every hidden effect before the
+  // first frame can leave the entry screen waiting indefinitely on mobile.
+  requestAnimationFrame(draw);
 }

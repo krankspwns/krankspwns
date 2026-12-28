@@ -2,6 +2,27 @@ const {test,expect}=require('@playwright/test');
 const {VERSION:map}=require('../../public/vault/map');
 test.use({launchOptions:require('./last-train-webgl')});
 
+test('signed-in entry shows the court while loading and hands off to live 3D',async({page})=>{
+  await page.setViewportSize({width:852,height:294});
+  await page.route('**/api/platform',route=>route.fulfill({json:{
+    account:{id:'player',nick:'Sky',eq:{av:'fox'},pts:0},config:{enabled:true}
+  }}));
+  let release;
+  const gate=new Promise(resolve=>{release=resolve});
+  await page.route('**/vault/world.js',async route=>{await gate;await route.continue()});
+  await page.goto('/vault.html',{waitUntil:'commit'});
+  try{
+    await expect(page.locator('#app')).toHaveCSS('background-image',/lobby\.webp/);
+    await expect(page.locator('#sky')).toHaveCSS('opacity','0');
+    await page.evaluate(()=>{const cover=new Image();cover.src='/vault/lobby.webp';return cover.decode()});
+  }finally{release()}
+  await expect(page.locator('#create')).toBeVisible();
+  await expect(page.locator('#name')).toHaveCount(0);
+  await expect(page.locator('#sky')).toHaveAttribute('data-ready','yes',{timeout:60000});
+  await expect(page.locator('#sky')).toHaveCSS('opacity','1');
+  await expect(page.locator('#labels [data-loaded=yes]')).toHaveCount(1);
+});
+
 test('Vault Rush landscape gate, shared team lobby and 3D run', async({page,request},info)=>{
   test.setTimeout(110000);
   const errors=[];
