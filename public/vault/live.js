@@ -126,7 +126,7 @@ export function peerMotion(){
     while(frames.length>1&&frames[1].tick<=cursor)frames.shift();
     return position;
   }
-  function position(id,out){
+  function position(id,out,pose){
     const [a,b]=frames,p=a.players.find(v=>v.id===id);
     if(!p||p.departed||p.out)return false;
     const q=b?.players.find(v=>v.id===id);
@@ -134,9 +134,11 @@ export function peerMotion(){
       if(q.up!==p.up||Math.hypot(p.x-q.x,p.z-q.z)>4)return false;
       const f=Math.max(0,(cursor-a.tick)/(b.tick-a.tick));
       out.x=p.x+(q.x-p.x)*f;out.z=p.z+(q.z-p.z)*f;
+      if(pose)pose.height=p.y+(q.y-p.y)*f;
     }else{
       const dt=Math.max(0,cursor-a.tick)/1000;
       out.x=p.x+(p.dx||0)*dt;out.z=p.z+(p.dz||0)*dt;
+      if(pose)pose.height=p.y+(p.vy||0)*dt;
     }
     return true;
   }

@@ -9,7 +9,7 @@ import * as T from '/vendor/three-0.170.0.module.min.js';
 import {character,standAt} from '/avatars3d/studio.js';
 import {limited} from '/last-train-resolution.js';
 import {scenery} from './scenery.js';
-import {equipment,stash,frameStats,mobileScale} from './reuse.js';
+import {equipment,stash,frameStats,mobileScale,framePacer} from './reuse.js';
 import {guardian} from './guardian.js';
 import {props} from './props.js';
 
@@ -499,7 +499,7 @@ export function world(canvas,layer,read,feel){
   const aim=new T.Vector3(),eye=new T.Vector3(),v=new T.Vector3(),focus=new T.Vector3(),q=new T.Vector3();
   const colors=[0x44ffd7,0xff826c,0xffd44c,0x63ccff];
   let crouch=0,graphics,last=0,phase,frame=0,bob=0,land=0,roll=0,shake=0,look=0,gait=0,fovNow=72;
-  const stats=frameStats(),scale=mobileScale(),seen=new Set(),sparks=[];
+  const pacer=framePacer(),stats=frameStats(),scale=mobileScale(),seen=new Set(),sparks=[];
   let reduceEffects=false;
   const warm=['bomb','spear','medkit','hammer'];
   // Compact active sparks into one draw, regardless of how many bursts overlap.
@@ -540,27 +540,32 @@ export function world(canvas,layer,read,feel){
     lost=false;
     shadowAt.set(1e3,0,0);
   });
+  let prior=0;
+  function pulse(hz){return Math.floor(last*hz/1000)!==Math.floor(prior*hz/1000)}
   function draw(ms){
     requestAnimationFrame(draw);
-    if(lost||document.hidden||innerHeight>=innerWidth||ms-last<(phone&&graphics==='auto'?10:8))return;
+    if(lost||document.hidden||innerHeight>=innerWidth||!pacer.due(ms))return;
     const {room:r,now,preview,view,peer,confirmed}=read();
     const run=r?.phase==='run', people=r?.players||[preview],left=run?r.end-now:vaultMap.LENGTH;
-    const w=canvas.clientWidth,h=canvas.clientHeight,dt=Math.min(.06,(ms-last)/1000),t=ms/1000;last=ms;
+    const w=canvas.clientWidth,h=canvas.clientHeight,dt=Math.min(.06,(ms-last)/1000),t=ms/1000;prior=last;last=ms;
     const sampled=stats.sample(ms);
+    const auto=view.graphics==='auto'&&run;
+    const speedScale=pacer.tune(auto,sampled,stats);
+
     if(sampled){
       canvas.dataset.fps=stats.fps;
       canvas.dataset.frameP50=stats.p50.toFixed(1);
       canvas.dataset.frameP95=stats.p95.toFixed(1);
     }
-    reduceEffects=view.graphics==='low'||(view.graphics!=='high'&&stats.slow);
+    reduceEffects=view.graphics==='performance'||pacer.reduced||(view.graphics!=='ultra'&&stats.slow);
     fluxMaterial.uniforms.clock.value=view.gentle||reduceEffects?0:t*4;
     bubbleMat.uniforms.phase.value=view.gentle||reduceEffects?0:t*2.6;
     if(view.graphics!==graphics||run!==(phase==='run')){
       graphics=view.graphics;
-      level.set(graphics==='low'?0:graphics==='high'?2:run&&phone?1:best);
+      level.set(graphics==='performance'?0:graphics==='ultra'?2:graphics==='balanced'||(run&&phone)?1:best);
     }
     level.frame(ms,graphics==='auto',!run);
-    const budget=scale(phone&&run&&graphics==='auto'&&!level.pressure,sampled,stats);
+    const budget=Math.min(speedScale,scale(phone&&auto&&!level.pressure,sampled,stats));
     const density=renderDensity(w,h,devicePixelRatio,level.tier,!run,level.pressure)*budget;
     if(canvas.width!==Math.floor(w*density)||canvas.height!==Math.floor(h*density))renderer.setSize(w*density,h*density,false);
     const pads=run?r.world?.pads:null;
@@ -608,11 +613,12 @@ export function world(canvas,layer,read,feel){
       // across server corrections, never across a respawn.
       const fraction=run?Math.min(stepMs,Math.max(0,now-r.tick))/1000:0;
       const x=tx+dx*fraction,z=tz+dz*fraction;
+      a.height=p.y+(p.vy||0)*fraction;
       if(!a.ready||phase!==r?.phase||a.up!==p.up||Math.hypot(root.position.x-x,root.position.z-z)>5){
         root.position.set(x,0,z);a.ready=true;a.base=null;
       }else if(run&&own){
         reconcile(a,root.position,x,z,dx,dz,Math.min(now,r.tick+stepMs),confirmed);
-      }else if(!(run&&peer&&peer(p.id,root.position))){
+      }else if(!(run&&peer&&peer(p.id,root.position,a))){
         root.position.lerp(v.set(x,0,z),1-Math.exp(-dt*14));
       }
       a.up=p.up;
@@ -778,7 +784,7 @@ export function world(canvas,layer,read,feel){
       if(a.rope.visible){q.set(p.hook.x,floor(p.hook)+.2,p.hook.z);v.copy(root.position);v.y=1.2+p.y;a.rope.position.copy(v).lerp(q,.5);a.rope.scale.y=v.distanceTo(q);a.rope.quaternion.setFromUnitVectors(camera.up,q.sub(v).normalize())}
       // Keep the hips above the shadow as the body reclines around its foot pivot.
       const forward=jab*.4+slide*.32;
-      rig.position.set(Math.sin(a.face)*forward,run?p.y-ground+(p.vy||0)*fraction+.09*slide:0,Math.cos(a.face)*forward);
+      rig.position.set(Math.sin(a.face)*forward,run?Math.max(0,a.height-ground)+.09*slide:0,Math.cos(a.face)*forward);
       if(recoil){
         rig.position.y+=recoil.lift;
         rig.rotation.x+=recoil.lean*(p.springPush.x*Math.sin(a.face)+p.springPush.z*Math.cos(a.face));
@@ -1050,7 +1056,7 @@ export function world(canvas,layer,read,feel){
     core.visible=true;beacon.rotation.y=t*.6;beacon.position.y=6.5+.12*Math.sin(t*1.7);
     const pour=playing&&player.pour?Math.min(1,(player.fill||0)/vaultSimulation.POUR):0;
     counter.visible=pour>0;if(pour)counter.scale.setScalar(1.05-.85*pour);
-    if(pour&&frame%4===0)burst(q.set(mine.root.position.x,.2,mine.root.position.z),t,light,2,.7);
+    if(pour&&pulse(15))burst(q.set(mine.root.position.x,.2,mine.root.position.z),t,light,2,.7);
     stars.rotation.y=t*.02;
     const loot=run?r.loot:people.length===1?[
       {x:-1.45,z:1.3,value:21},{x:1.42,z:1.5,value:65},{x:-1.04,z:1.65,value:11},{x:1.17,z:.8,value:25}
@@ -1235,7 +1241,7 @@ export function world(canvas,layer,read,feel){
         fuse.material.opacity=view.gentle?.64:.55+.25*Math.sin(t*35)+.2*smooth(650,1100,age);
         o.userData.gear.scale.setScalar(1.55+.39*smooth(800,1150,age));
       }
-      if(d.kind==='bomb'&&frame%3===0)burst(q.set(d.x,d.y-.7,d.z),t,light,1,.3);
+      if(d.kind==='bomb'&&pulse(20))burst(q.set(d.x,d.y-.7,d.z),t,light,1,.3);
     }
     for(const b of run&&r.world?.blasts||[]){
       const key=b.at+'/'+Math.round(b.x*9);if(seenBlast.has(key)||now-b.at>500)continue;seenBlast.add(key);if(seenBlast.size>60)seenBlast.clear();
@@ -1281,10 +1287,10 @@ export function world(canvas,layer,read,feel){
     particles.count=sparkCount;
     if(sparkCount)particles.instanceMatrix.needsUpdate=particles.instanceColor.needsUpdate=true;
     phase=r?.phase;
-    // Half-rate shadows are indistinguishable at this scale. On phones the
+    // Keep shadows on a fixed budget at any display cadence. On phones the
     // scenery's shadows are kept and only redrawn after a few steps.
     if(kit.sun.castShadow){
-      if(level.tier===2?frame%(phone?4:2)===0:shadowAt.distanceToSquared(focus)>12||frame%240===0){renderer.shadowMap.needsUpdate=true;shadowAt.copy(focus);kit.follow(focus)}
+      if(level.tier===2?pulse(phone||reduceEffects?15:30):shadowAt.distanceToSquared(focus)>12||pulse(.25)){renderer.shadowMap.needsUpdate=true;shadowAt.copy(focus);kit.follow(focus)}
     }
     // Spread CPU preparation over lobby frames. Never build extra models in combat.
     if(!run&&warm.length&&performance.now()-ms<12)gearPool.warm(warm.pop());

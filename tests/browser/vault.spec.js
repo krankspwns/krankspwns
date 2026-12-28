@@ -1478,6 +1478,12 @@ test('network monitor and seat survive an offline to online transition',async({p
   await page.locator('#create').click();
   await page.locator('#menu').click();
   await page.locator('#settings').click();
+  const graphics=page.locator('#optGraphics');
+  await expect(graphics).toHaveValue('auto');
+  for(const mode of ['performance','balanced','ultra','auto']){
+    await graphics.selectOption(mode);
+    expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('vr-options')).graphics)).toBe(mode);
+  }
   await expect(page.locator('#optMonitor')).not.toBeChecked();
   await page.locator('#optMonitor').check();
   await page.locator('#options .primary').click();

@@ -28,6 +28,9 @@ syncKeyHints();
 const view={yaw:0,pitch:-.24,chase:false,back:false,gentle:matchMedia('(prefers-reduced-motion: reduce)').matches};
 const options={monitor:false,look:100,buzz:true,gentle:view.gentle,graphics:'auto'};
 try{Object.assign(options,JSON.parse(localStorage.getItem('vr-options')))}catch{}
+if(options.graphics==='high')options.graphics='ultra';
+if(options.graphics==='low')options.graphics='performance';
+if(!['auto','performance','balanced','ultra'].includes(options.graphics))options.graphics='auto';
 view.gentle=options.gentle;view.graphics=options.graphics;
 function setGlass(value){
   options.glass=['balanced','dark'].includes(value)?value:'clear';
