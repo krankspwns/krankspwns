@@ -22,15 +22,13 @@ function readAccessor(gltf, bin, accIndex) {
   // Padded attributes, such as byte normals, are unpacked to a tight array.
   const step = (bv.byteStride || 0) / Ctor.BYTES_PER_ELEMENT;
   if (step > comps) {
-    const from = new Ctor(bin.slice(byteOffset, byteOffset + acc.count * bv.byteStride));
+    const from = new Ctor(bin, byteOffset, (acc.count - 1) * step + comps);
     const array = new Ctor(length);
     for (let i = 0; i < length; i++) array[i] = from[Math.floor(i / comps) * step + i % comps];
     return { array, itemSize: comps, count: acc.count, normalized: !!acc.normalized };
   }
-  // Copy into aligned view for safety
-  const byteLen = length * Ctor.BYTES_PER_ELEMENT;
-  const copy = bin.slice(byteOffset, byteOffset + byteLen);
-  return { array: new Ctor(copy), itemSize: comps, count: acc.count, normalized: !!acc.normalized };
+  // GLB accessors are aligned. Each rig already owns its private BIN chunk.
+  return { array: new Ctor(bin, byteOffset, length), itemSize: comps, count: acc.count, normalized: !!acc.normalized };
 }
 
 function decodeImage(bytes, mimeType) {
@@ -217,24 +215,69 @@ export async function parseGLB(THREE, arrayBuffer) {
   return { scene, animations, nodes: threeNodes, sockets };
 }
 
-// Retain only a bounded set of source buffers in Last Train. Parsed rigs own
-// their materials, tracks and GPU resources, so scenes can dispose independently.
-const models = new Map();
+// The build emits content-addressed gzip files. Start the small index request
+// with this module, without blocking unbuilt sites or older Safari versions.
+const packed = typeof DecompressionStream === 'function'
+  ? import('./model-index.js').then(m => m.default, () => ({})) : {};
+const pending = new Map();
+const recent = new Map();
+const limit = 12 * 1024 * 1024;
+let retained = 0;
+
 async function bytes(url) {
+  const path = url.split('?')[0];
+  const hash = (await packed)[path];
+  if (hash) {
+    try {
+      const res = await fetch('/packed/' + hash + path);
+      if (res.ok && res.body) {
+        const stream = res.body.pipeThrough(new DecompressionStream('gzip'));
+        return await new Response(stream).arrayBuffer();
+      }
+    } catch {
+      // A stale build index, incomplete download or unsupported codec can
+      // still use the original model, including its version query.
+    }
+  }
   const res = await fetch(url);
   if (!res.ok) throw new Error(`Failed to fetch ${url} (${res.status})`);
   return res.arrayBuffer();
 }
+
+// Share only immutable downloads. Each caller gets independent animations,
+// geometry, textures and disposal. Never evict a download still in flight.
+function source(url) {
+  const cached = recent.get(url);
+  if (cached) {
+    recent.delete(url);
+    recent.set(url, cached);
+    return cached;
+  }
+  if (!pending.has(url)) {
+    const request = bytes(url).then(data => {
+      if (data.byteLength <= limit) {
+        recent.set(url, data);
+        retained += data.byteLength;
+        while (retained > limit || recent.size > 12) forget(recent.keys().next().value);
+      }
+      return data;
+    }).finally(() => pending.delete(url));
+    pending.set(url, request);
+  }
+  return pending.get(url);
+}
+
+function forget(url) {
+  retained -= recent.get(url).byteLength;
+  recent.delete(url);
+}
+
 export async function loadGLB(THREE, url) {
-  if (!globalThis.document?.body?.classList.contains('lt-mobile')) return parseGLB(THREE, await bytes(url));
-  const pending = models.get(url) || bytes(url);
-  models.delete(url);
-  models.set(url, pending);
-  if (models.size > 12) models.delete(models.keys().next().value);
+  const data = await source(url);
   try {
-    return await parseGLB(THREE, await pending);
+    return await parseGLB(THREE, data);
   } catch (error) {
-    if (models.get(url) === pending) models.delete(url);
+    if (recent.get(url) === data) forget(url);
     throw error;
   }
 }

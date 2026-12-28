@@ -56,8 +56,19 @@ export function studio(canvas, size, fill = 1.03) {
   return { scene, camera, frame, dispose, resize: (w,h) => renderer.setSize(w,h,false), draw: () => renderer.render(scene, camera) };
 }
 
+let catalog;
+async function equipment(acc) {
+  catalog ??= fetch('/models/avatars/manifest.json').then(r => r.json()).then(m => m.accessories)
+    .catch(error => { catalog = null; throw error; });
+  const info = (await catalog).find(a => a.id === acc);
+  if (info) return { info, extra: await loadGLB(T, info.file) };
+}
+
 export async function character(id, acc = '') {
-  const g = await loadGLB(T, '/models/avatars/' + id + '.glb');
+  const [g, gear] = await Promise.all([
+    loadGLB(T, '/models/avatars/' + id + '.glb'),
+    acc ? equipment(acc) : null,
+  ]);
   // A character's own tall hat counts as gear, so it never shrinks them beside other players.
   const own = g.scene.getObjectByName('Headpiece');
   let gearBounds = own && new T.Box3().setFromObject(g.scene, true);
@@ -65,16 +76,12 @@ export async function character(id, acc = '') {
   own?.removeFromParent();
   const standingBounds = new T.Box3().setFromObject(g.scene, true);
   if (own) hatPeg.add(own);
-  if (acc) {
-    const { accessories } = await (await fetch('/models/avatars/manifest.json')).json();
-    const info = accessories.find((a) => a.id === acc);
-    if (info) {
-      const extra = await loadGLB(T, info.file);
-      fitAccessory(g, id, info, extra);
-      extra.scene.updateWorldMatrix(true, false);
-      const worn = new T.Box3().setFromObject(extra.scene, true);
-      gearBounds = own?.visible ? gearBounds.union(worn) : worn;
-    }
+  if (gear) {
+    const { info, extra } = gear;
+    fitAccessory(g, id, info, extra);
+    extra.scene.updateWorldMatrix(true, false);
+    const worn = new T.Box3().setFromObject(extra.scene, true);
+    gearBounds = own?.visible ? gearBounds.union(worn) : worn;
   }
   const mixer = new T.AnimationMixer(g.scene);
   return { ...g, mixer, standingBounds, gearBounds };

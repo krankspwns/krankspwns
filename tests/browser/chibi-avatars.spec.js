@@ -28,7 +28,7 @@ test('shop loads only the selected model and returns to the same shop', async ({
   await fox.tap();
   const dialog = page.locator('dialog.pf-model');
   await expect(dialog.locator('canvas')).toBeVisible();
-  expect(assets.filter((path) => path.endsWith('.glb'))).toEqual(['/models/avatars/fox.glb']);
+  expect(assets.filter((path) => path.endsWith('.glb'))).toEqual([expect.stringMatching(/^\/packed\/[a-f0-9]{20}\/models\/avatars\/fox\.glb$/)]);
   await page.setViewportSize({ width: 844, height: 390 });
   const jump = dialog.getByRole('button', { name: 'Jump' });
   await expect(jump).toBeInViewport();
@@ -243,4 +243,39 @@ test('opponents keep their own backs, faces and damaged cards in both battle vie
   }
   expect(await page.evaluate(() => tornCard('8H', false, null, 0, 'shark', 'left', 'p1')
     .querySelector('.card').dataset.ccDeck)).toBe('viper');
+});
+
+test('concurrent avatars share a download but keep independent geometry and animation', async ({page}) => {
+  const requests = [];
+  page.on('request', req => {
+    if (req.url().endsWith('/fox.glb')) requests.push(req.url());
+  });
+  await page.goto('/avatars3d/studio.js');
+  const result = await page.evaluate(async () => {
+    const {character} = await import('/avatars3d/studio.js');
+    const [a,b] = await Promise.all([character('fox'), character('fox')]);
+    const mesh = rig => rig.scene.getObjectByProperty('isMesh', true).geometry.attributes.position;
+    const before = mesh(b).getX(0);
+    mesh(a).setX(0, 77);
+    const c = await character('fox');
+    return [mesh(b).getX(0) === before, mesh(c).getX(0) === before,
+      a.animations[0].tracks[0].values.buffer !== b.animations[0].tracks[0].values.buffer];
+  });
+  expect(result).toEqual([true, true, true]);
+  expect(requests).toHaveLength(1);
+});
+
+test('a truncated compressed model falls back to the original GLB', async ({page}) => {
+  const requests = [];
+  await page.route('**/packed/**/models/vault/treasure.glb', r => r.fulfill({body:'broken'}));
+  page.on('request', req => {
+    if (req.url().endsWith('/treasure.glb')) requests.push(new URL(req.url()).pathname);
+  });
+  await page.goto('/avatars3d/studio.js');
+  expect(await page.evaluate(async () => {
+    const T = await import('/vendor/three-0.170.0.module.min.js');
+    const {loadGLB} = await import('/avatars3d/glb-loader.js');
+    return (await loadGLB(T, '/models/vault/treasure.glb')).scene.children.length;
+  })).toBeGreaterThan(0);
+  expect(requests).toEqual([expect.stringMatching(/^\/packed\//), '/models/vault/treasure.glb']);
 });

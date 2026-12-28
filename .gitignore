@@ -17,3 +17,6 @@ node_modules
 /public/bg.py
 /public/mac.py
 /public/vendor/livekit.js
+
+/public/packed/
+/public/avatars3d/model-index.js
