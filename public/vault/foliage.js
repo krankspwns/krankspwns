@@ -85,6 +85,10 @@ export function plantMotion(){
           dot(plantFrame[1].xyz,plantFrame[1].xyz),dot(plantFrame[2].xyz,plantFrame[2].xyz)));
       `);
     };
+    // The shadow pass must bend the very same vertices as the colour pass.
+    const depth=material.windDepth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking});
+    depth.customProgramCacheKey=()=>'wind-depth-'+key;
+    depth.onBeforeCompile=material.onBeforeCompile;
     return material;
   }
   return {apply,uniforms,update};

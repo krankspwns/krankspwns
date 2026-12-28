@@ -275,8 +275,10 @@ async function main(signed){
     Date.now=()=>clock()+jump;
     try{
       let final;
-      for(let i=0;i<20&&final?.phase!=='results';i++){
-        jump+=15000;
+      for(let i=0;i<28&&final?.phase!=='results';i++){
+        jump+=10000;
+        // Keep both runners playing across the simulated four-minute match.
+        for(const c of [one,two])c.send(JSON.stringify({start,input:{x:i%2?1:-1,z:0,seq:i+2,op:""}}));
         await new Promise(resolve=>setTimeout(resolve,45));
         final=await post(seat(a));
       }

@@ -133,6 +133,7 @@ export function landscape({renderer,limited,compare,baker,swaps,sway,dissolve}){
             name==='Ivy cascade'&&s!==sites[0]?cascade(geo,s.colors):geo;
           const material=lit?lamp:materials[name]||stone;
           const mesh=new T.InstancedMesh(geometry,material,poses.length);
+          if(material.windDepth)mesh.customDepthMaterial=material.windDepth;
           poses.forEach((matrix,i)=>mesh.setMatrixAt(i,matrix));
           mesh.castShadow=!limited&&!lit&&name!=='Compass'&&name!=='Paving'&&name!=='Crag';
           mesh.receiveShadow=!limited&&!lit;

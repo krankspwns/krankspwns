@@ -956,6 +956,30 @@ for(const size of [3,12]){
     assert.ok(next.players[0].z>snap.players[0].z+1);
     assert.ok(!next.lastMove);
   }finally{Date.now=realNow}
+  {
+    const host=(await call(api,{action:'create',name:'Captain'})).j;
+    const code=host.code,auth=p=>({code,pid:p.meId,tok:p.tok});
+    const member=(await call(api,{action:'join',code,name:'Visitor'})).j;
+    const kick={action:'kick',target:member.meId};
+    assert.equal((await call(api,{...auth(member),...kick,target:host.meId})).s,403);
+    assert.equal((await call(api,{...auth(host),...kick,target:host.meId})).s,400);
+    assert.equal((await call(api,{...auth(host),...kick})).j.players.length,1);
+    assert.equal((await call(api,{...auth(member),action:'state'})).s,403);
+    const runner=(await call(api,{action:'join',code,name:'Runner'})).j;
+    const run=(await call(api,{...auth(host),action:'start'})).j;
+    assert.equal((await call(api,{...auth(host),...kick,target:runner.meId})).s,409);
+    try{
+      Date.now=()=>run.start+59000;
+      const peer={...auth(runner),start:run.start,action:'state'};
+      const input={op:'',seq:1,x:1,z:0};
+      assert.equal((await call(api,{...peer,input})).j.hostId,host.meId);
+      Date.now=()=>run.start+60300;
+      const state=(await call(api,peer)).j;
+      assert.equal(state.hostId,runner.meId);
+      assert.ok(state.players[0].departed&&state.players[0].inactive);
+      assert.equal((await call(api,{...auth(host),action:'state'})).s,403);
+    }finally{Date.now=realNow}
+  }
   const create=await call(api,{action:'create',name:'Sky'});
   const {code,meId:pid,tok}=create.j;
   const guest=(await call(api,{action:'join',code,name:'Riley'})).j;
@@ -1318,4 +1342,23 @@ for(const hz of [50,60]){
     change(g,g.players[0],{action:'start'},g.tick);
     assert.equal(g.players[1].hp,100);assert.equal(g.players[1].maxHP,undefined);
   }
+}
+
+// Replayed actions and idle socket packets cannot reset the inactivity clock.
+{
+  const {activity,expireIdle}=require('../lib/vault');
+  const r=room(3),[host,player,bot]=r.players;
+  bot.bot=true;r.world.idleLimit=60000;
+  const input={seq:2,op:'jump',face:1,at:r.start+100};
+  activity(r,host,input);
+  activity(r,host,{...input,at:r.start+59000});
+  activity(r,player,{...input,at:r.start+59000});
+  assert.equal(expireIdle(r,r.start+60099,true),false);
+  assert.equal(expireIdle(r,r.start+60100,true),true);
+  assert.ok(host.departed&&!bot.departed&&!player.departed);
+  host.departed=false; // Membership comes from the saved room during sync.
+  r.phase='results';
+  assert.ok(expireIdle(r,r.start+130000));
+  assert.equal(r.hostId,player.id);
+  assert.ok(host.departed&&!player.departed);
 }

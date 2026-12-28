@@ -187,7 +187,13 @@ export function guardianStrikes(root,make,dark,limited){
         flares[1].position.copy(head);flares[1].scale.setScalar((gentle?2:4)*contact);
         stream(0,start,head,(.56+.24*burst)*power,.93);
       }else if(source){
-        if(!rocket){fist=source;rocket=fist.clone();root.add(rocket)}
+        if(!rocket){
+          fist=source;rocket=fist.clone();
+          // The live rig shares world matrices. Its detached copy must
+          // recompute every child from its own moving parent instead.
+          rocket.traverse(node=>{node.matrixWorldAutoUpdate=true});
+          root.add(rocket);
+        }
         const out=travel*(1-smooth(t,.065,.59));
         rocket.visible=out>.001;fist.visible=!rocket.visible;
         head.lerpVectors(start,end,out);

@@ -3,7 +3,7 @@ const http=require('node:http');
 const fs=require('node:fs');
 const crypto=require('node:crypto');
 const {WebSocketServer}=require('ws');
-const {advance,change}=require('../../lib/vault');
+const {advance,change,activity,expireIdle}=require('../../lib/vault');
 const {VERSION,createVaultMap}=require('../../public/vault/map');
 const {createSimulation}=require('../../public/vault/simulation');
 const previous=createSimulation(createVaultMap(true));
@@ -94,6 +94,9 @@ function pace(c,now){
 }
 function serve(game,now){
   const r=game.state;
+  if(expireIdle(r,now,true)){
+    for(const p of r.players)if(p.inactive)game.peers.get(p.id)?.close(1008,'Inactive for 60 seconds');
+  }
   // The scheduler uses a shared absolute clock. Do not repeatedly round
   // individual 16.67 ms waits or allow one delayed frame to cause a burst.
   (game.version<29?previous.advance:game.version===29?v29.advance:advance)(r,game.inputs,now);
@@ -182,7 +185,10 @@ function createServer({secret,origins,maxRooms=12,publicKey,commit,drainFile,aud
           }
         }
       }
-      if(command&&!game.peers.has(s.meId))game.inputs[s.meId]=command;
+      if(command&&!game.peers.has(s.meId)){
+        activity(r,r.players.find(p=>p.id===s.meId),command);
+        game.inputs[s.meId]=command;
+      }
       // One short-lived, single-use login. No tokens in URLs or logs.
       const ticket=crypto.randomBytes(32).toString('base64url');
       tickets.set(ticket,{key,id:s.meId,until:now+12000});
@@ -283,6 +289,7 @@ function createServer({secret,origins,maxRooms=12,publicKey,commit,drainFile,aud
         const input=parseInput(m.input,now);
         // Bound compensation using measured latency, never client time.
         if(client.rtt!=null)input.rewind=Math.min(90,client.rtt+17);
+        if(!testing)activity(game.state,game.state.players.find(p=>p.id===id),input);
         game.inputs[id]=input;
       }catch{client.close(1008)}
     });

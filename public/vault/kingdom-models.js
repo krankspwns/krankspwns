@@ -64,7 +64,7 @@ export function installLandmarks(world,groups,base,proxies,renderer,limited,comp
       for(const name of parts){
         const part=scene.getObjectByName(name);
         if(!part)throw new Error('Missing landmark '+name);
-        if(surfaces[name])part.traverse(m=>{if(m.isMesh)m.material=surfaces[name]});
+        if(surfaces[name])part.traverse(m=>{if(m.isMesh){m.material=surfaces[name];m.customDepthMaterial=m.material.windDepth}});
         if(name==='Foundry'||name==='Astral core')part.traverse(m=>{
           if(m.isMesh&&m.material===shell)m.material=name==='Foundry'?effects.basalt:effects.globe;
         });

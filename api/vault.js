@@ -2,7 +2,7 @@ const crypto=require('node:crypto');
 const parseInput=require('../lib/vault-input');
 const {checkLive,syncRun,configured}=require('../lib/vault-live');
 const kv=require('../lib/kv'),P=require('../lib/platform');
-const {need,change,advance}=require('../lib/vault');
+const {need,change,advance,activity,expireIdle}=require('../lib/vault');
 const {createStore,Conflict}=require('../lib/room-store');
 const store=createStore('vault');
 const hash=t=>crypto.createHash('sha256').update(t).digest('hex');
@@ -62,7 +62,8 @@ async function run(body,uid){
     return {...view(r,p.id),tok};
   }
   const me=r.players.find(p=>p.id===body.pid&&!p.departed&&!p.bot);
-  need(me&&typeof body.tok==='string'&&me.tkh===hash(body.tok),403,'Seat closed.');
+  need(me&&typeof body.tok==='string'&&me.tkh===hash(body.tok),403,
+    r.players.some(p=>p.id===body.pid&&p.inactive)?'Removed after 60 seconds of inactivity.':'Seat closed.');
   if(action==='linkAccount'){
     need(r.phase==='lobby',409,'Sign in before the run starts.');
     need(uid,401,'Sign in to use your account.');
@@ -116,10 +117,12 @@ async function run(body,uid){
           live=await syncRun(r,recovery,command);
         }
         if(live){
-          if(!r.checkpoint||r.phase==='results'||r.tick-r.checkpoint>=2000){
+          const removed=expireIdle(r,r.tick);
+          if(removed||!r.checkpoint||r.phase==='results'||r.tick-r.checkpoint>=2000){
             r.checkpoint=r.tick;
             await store.save(r);
           }
+          need(!r.players.find(p=>p.id===me.id)?.inactive,403,'Removed after 60 seconds of inactivity.');
           return {...view(r,me.id),live};
         }
         // Only retry cold starts. An established stream may have advanced
@@ -144,6 +147,8 @@ async function run(body,uid){
           if(command)r.lastMove={id:me.id,start:r.start,command};
           else if(r.lastMove?.id===me.id&&r.lastMove.start===r.start)inputs[me.id]=r.lastMove.command;
         }
+        for(const p of humans)activity(r,p,inputs[p.id]);
+        expireIdle(r,target);
         advance(r,inputs,target);
         try{await store.save(r)}catch(e){
           if(!(e instanceof Conflict))throw e;
@@ -159,6 +164,7 @@ async function run(body,uid){
   }else{
     change(r,me,body,now);
     if(action==='start'){
+      r.world.idleLimit=60000;
       delete r.realtime;
       // The lobby badge can be stale. Require a signed allocation for this
       // exact roster and map, including available capacity, before saving.
@@ -171,6 +177,7 @@ async function run(body,uid){
     }
     await store.save(r);
   }
+  need(!me.inactive,403,'Removed after 60 seconds of inactivity.');
   return view(r,me.id);
 }
 module.exports=async(req,res)=>{

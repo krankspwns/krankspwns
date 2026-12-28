@@ -45,6 +45,7 @@ function ask(title,body,yes,go){
   const d=$('ask');reset();
   d.querySelector('h2').textContent=title;d.querySelector('p').textContent=body;
   const [no,ok]=d.querySelectorAll('button');ok.textContent=yes;
+  no.textContent=yes==='Remove'?'Cancel':'Stay';
   no.onclick=()=>d.close();ok.onclick=()=>{d.close();go()};
   if(!d.open)d.showModal();
 }
@@ -312,6 +313,32 @@ function accountButton(account){
     else Platform.openProfile();
   };
 }
+function roster(people,host){
+  const list=$('members');
+  list.replaceChildren();
+  setText('rosterTitle','Players · '+people.length+'/12');
+  for(const [i,q] of people.entries()){
+    const row=document.createElement('div'),who=document.createElement('strong'),role=document.createElement('small');
+    row.className='member';
+    who.textContent=q.name+(q.id===room.meId?' (You)':'');
+    role.textContent=q.id===room.hostId?'Host':q.bot?'Bot':'Player';
+    if(team){role.textContent+=' · '+(i%2?'Coral':'Jade');row.dataset.side=i%2}
+    who.append(role);
+    row.append(AvatarArt.el(q.av||'fox',q.acc),who);
+    if(host&&q.id!==room.meId){
+      const remove=document.createElement('button');
+      remove.textContent='Remove';
+      remove.setAttribute('aria-label','Remove '+q.name);
+      remove.onclick=()=>{
+        $('roster').close();
+        ask('Remove '+q.name+'?',q.bot?'This bot will leave the party.':'They will lose their current seat. They can join again with the room code.',
+          'Remove',()=>action('kick',{target:q.id}));
+      };
+      row.append(remove);
+    }
+    list.append(row);
+  }
+}
 function render(){
   const p=own(),phase=room?.phase,run=phase==='run',host=room?.hostId===p?.id;
   const account=window.Platform?.account(),people=room?.players.filter(q=>!q.departed)||[];
@@ -322,6 +349,11 @@ function render(){
   if(!run&&locked())document.exitPointerLock();
   $('app').classList.toggle('run',run);$('panel').hidden=run;$('controls').hidden=!run||p.out;
   if(!run)setText('stats',room?'VAULT RUSH':'THE GAME ROOM');
+  if(!run)$('idleWarning').hidden=true;
+  if(phase!=='lobby'){
+    if($('roster').open)$('roster').close();
+    if($('ask').open&&$('ask').querySelector('[value=yes]').textContent==='Remove')$('ask').close();
+  }
   if(!people.length||people.length%2)team=false;
   if(account&&room?.guestSeat&&room.meId===pendingLogin&&!busy){
     pending(null);
@@ -348,8 +380,13 @@ function render(){
   }
   if(phase==='lobby'){
     const bots=people.some(q=>q.bot);
-    $('panel').innerHTML='<div class="party"><small>Raid party · '+people.length+'/12</small><button id="serverStatus" aria-live="polite"></button></div><div class="row"><button id="roomCode" title="Copy room code"></button><button id="invite">Invite</button></div>'+
-      (host?'<div class="row"><button id="add">+ Bot</button><button id="remove">− Bot</button>'+(bots?'<button id="bots">'+(easy?'Easy':'Sharp')+' bots</button>':'')+'</div><button id="mode"></button><p id="desc"></p><button class="primary" id="start">Start run</button>':'<p>Waiting for the host to start the run.</p>');
+    $('panel').innerHTML='<div class="party"><small>Raid party · '+people.length+'/12</small><button id="serverStatus" aria-live="polite"></button></div>'+
+      '<div class="row joinParty"><button id="roomCode" title="Copy room code"></button><button id="invite">Invite</button></div>'+
+      '<button id="players"><svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><circle cx="9" cy="7" r="4"/><circle cx="18" cy="9" r="3" opacity=".7"/><path d="M1 21v-2a8 7 0 0 1 16 0v2zM19 21v-2q0-4-2-5 6-1 6 6v1z"/></svg>Players<span></span><b>›</b></button>'+
+      (host?'<div class="row botRow"><button id="remove" aria-label="Remove a bot">−</button><button id="add">+ Bot</button><button id="bots">'+(easy?'Easy':'Sharp')+' bots</button></div><button id="mode"></button><p id="desc"></p><button class="primary" id="start">Start run</button>':'<p id="desc">Waiting for the host to start the run.</p>');
+    $('players').querySelector('span').textContent=host?'Manage':'View party';
+    $('players').onclick=()=>{roster(people,host);$('roster').showModal()};
+    if($('roster').open)roster(people,host);
     lobbyStatus($('serverStatus'));
     setText('roomCode',room.code);
     $('roomCode').onclick=async()=>{try{await navigator.clipboard.writeText(room.code);tell('Room code copied')}catch{tell(room.code)}};
@@ -364,7 +401,7 @@ function render(){
       const even=people.length%2===0;
       $('mode').disabled=!even;
       setText('mode',team?'Teams · Jade vs Coral ⇄':people.length===1?'Solo run':'Free-for-all'+(even?' · Switch to teams':''));
-      setText('desc',team?'Jade: '+people.filter((_,i)=>i%2===0).map(p=>p.name).join(', ')+' · Coral: '+people.filter((_,i)=>i%2).map(p=>p.name).join(', '):even?'Highest score wins. Tap above to switch to teams.':people.length===1?'Earn up to three stars against the Guardians.':'Teams unlock with an even player count.');
+      setText('desc',team?'View teams in Players.':even?'Tap to switch to teams.':'Teams require an even party.');
       $('mode').onclick=()=>{team=!team;render()};
       $('start').onclick=()=>{
         if(!serverReady()||busy)return;
@@ -373,7 +410,7 @@ function render(){
         $('start').textContent='Starting…';
         action('start',{team,easy});
       };
-      if($('bots'))$('bots').onclick=()=>{easy=!easy;render()};
+      $('bots').onclick=()=>{easy=!easy;render()};
     }
   }else if(phase==='results'){
     hall(people,p);
@@ -432,6 +469,10 @@ function hud(){
   const at=now(),current=scene(at);
   if(current.phase!=='run')return;
   const p=current.players.find(q=>q.id===room.meId),left=Math.max(0,Math.ceil((room.end-at)/1000)),wait=Math.ceil((room.start-at)/1000);
+  const idleLeft=Math.ceil(((p.activeAt||room.start)+(room.world?.idleLimit||60000)-at)/1000);
+  const warn=$('idleWarning');
+  warn.hidden=!room.world?.idleLimit||idleLeft>10||p.out||p.departed;
+  if(!warn.hidden)setText('idleWarning','Move or act to stay · '+Math.max(0,idleLeft)+'s');
   const riding=p.rocketUntil>at;
   const w=current.world,g=w?.guards?.find(q=>q.target===p.id)||vaultSimulation.closestGuard(w,p),act=vaultMap.act(room.end-at);
   radar($('radar'),current,at,view.yaw);

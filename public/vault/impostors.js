@@ -108,7 +108,7 @@ export function islandViews(scene,renderer,groups,sun,ambient,phone){
       if(budget&&(stale||moved>(d*.024)**2||Math.abs(v.light-light)>.09||time-v.time>.45)){
         capture(v,eye,d,light,tier);
         v.time=time;budget--;
-      }else if(stale||moved>(d*.045)**2)continue;
+      }else if(stale||moved>(d*(was?.085:.045))**2)continue;
       v.mesh.material.uniforms.unproject.value.multiplyMatrices(clip,v.inverse);
       v.mesh.visible=true;group.visible=false;count++;
     }
