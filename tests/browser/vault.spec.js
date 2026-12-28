@@ -1591,14 +1591,14 @@ test('desktop HUD scales with the window and hammer Rush uses the item button',a
 test('team Hall of Fame shows individual contributions, shared totals and KO bonuses',async({page},info)=>{
   await page.setViewportSize({width:852,height:393});
   await page.route('**/vault/world.js',route=>route.fulfill({contentType:'text/javascript',body:'export function world(){}'}));
-  let count=6,draw=false;
+  let count=6,draw=false,solo=false;
   await page.route('**/api/vault',async route=>{
     const response=await route.fetch(),room=await response.json();
     if(room.players){
       const names=['Benny','Melody','Kai','Juno','Nova','Ash'];
       const scores=[1420,1150,1040,890,740,610];
       const faces=['fox','rabbit','panda','koala','cat','tiger'];
-      room.team=true;room.phase='results';
+      room.team=!solo;room.phase='results';
       room.players=Array.from({length:count},(_,i)=>({
         id:i?'guest'+i:room.meId,side:i%2,name:names[i]||'Long Player Name',av:faces[i]||'fox',
         score:count===6?scores[i]:draw?0:i%2?100+i:0,st:{hits:12-i,kos:count===6?[4,3,2,1,1,0][i]:0,best:400-i*30}
@@ -1645,4 +1645,35 @@ test('team Hall of Fame shows individual contributions, shared totals and KO bon
   await page.locator('.coral .runner').last().scrollIntoViewIfNeeded();
   await expect(page.locator('.coral .runner').last()).toBeInViewport();
   await expect(page.locator('.hallFoot .primary')).toBeInViewport();
+  solo=true;count=6;
+  await page.evaluate(()=>localStorage.removeItem('vr-seat'));
+  await enter();
+  await expect(page.locator('.vrPlate b')).toHaveText(['Melody','Benny','Kai']);
+  await expect(page.locator('#victoryStage')).toHaveAttribute('data-ready','yes',{timeout:30000});
+  await expect(page.locator('.runner:not(.columns)')).toHaveCount(6);
+  await page.setViewportSize({width:852,height:393});
+  await page.screenshot({path:info.outputPath('solo.png')});
+  await page.locator('#hallView').click();
+  await expect(page.locator('#awards')).toBeVisible();
+  count=1;
+  await page.evaluate(()=>localStorage.removeItem('vr-seat'));
+  await enter();
+  await expect(page.locator('.vrPlate')).toHaveCount(1);
+  await expect(page.locator('.hallFoot')).toContainText('Next star');
+});
+
+test('landmine deploys from the hand and signals which side can cross',async({page})=>{
+  await page.goto('/vault/map.js');
+  const states=await page.evaluate(async()=>{
+    const T=await import('/vendor/three-0.170.0.module.min.js');
+    const {props}=await import('/vault/props.js');
+    const kit=props(new T.Scene(),{bevel:()=>new T.BoxGeometry(),M:{wood:{map:null},panel:{map:null,normalMap:null}}},true);
+    const device=kit.mine();
+    const ring=device.children.find(o=>o.geometry?.type==='RingGeometry');
+    return [[-100,false],[0,false],[610,false],[610,true],[-120,false]].map(([age,friendly])=>{
+      device.pose(age,600,friendly,false);
+      return ring.visible?ring.material.color.getHex():null;
+    });
+  });
+  expect(states).toEqual([null,0xffbc30,0xff293e,0x45ffdd,null]);
 });

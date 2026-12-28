@@ -150,7 +150,66 @@ const vaultMap = (() => {
   const ferry=(i,ms)=>point(i,7+3.2*Math.sin(ms*.00115+i*Math.PI),-4.9);
   const passages=axes.map((_,i)=>point(i,arenaRadius-2));
   const drops=axes.map((_,i)=>point(i,5.65,0));
-  return {VERSION:27,levels,terrace,onShrine,bridge,ferry,passages,drops,springs,springRadius,springBubble,onSpring,LENGTH,WAKE,RUN,HOLE,around,TRICKS,act,ring,PAD_COUNT,crates,kind,tile,tilePhase,wind,gardenAt,nodes,toward,inside,contain,arenaRadius,load,outward,
+  // Local coordinates of the island models before the match rotates them.
+  const grove=axes.map((_,type)=>{
+    const objects=[];
+    for(let k=0;k<20;k++){
+      const a=k*Math.PI/10,dx=Math.sin(a),dz=Math.cos(a);
+      if(-(dx+dz)*Math.SQRT1_2>.72||routes.some(r=>r.end===gardens[0]&&Math.abs(r.dx*dz-r.dz*dx)<.44&&r.dx*dx+r.dz*dz<0)||Math.abs(a-Math.PI/4)<.5)continue;
+      const tree=type!==2&&(k%4===0||type===0&&k%4===1);
+      if(!tree&&k%4<2)continue;
+      const small=k%4===2,crystal=k%4===3&&(type===2||k%8===7);
+      const d=small?9.05:8.85;
+      objects.push({k,tree,crystal,x:34+dx*d,z:34+dz*d,r:tree?.38:small?.39:.63,h:tree?4:small?.35:crystal&&type===2?1.7:.9});
+    }
+    return objects;
+  });
+  const edgeSolids=gardens.map((_,i)=>grove.map(group=>group.map(o=>({...o,...point(i,o.x,o.z)}))));
+  const courtSolids=routes.flatMap(({beds,pad})=>{
+    const d=Math.hypot(pad.x,pad.z);
+    return beds.map(p=>({...p,ux:pad.x/d,uz:pad.z/d,h:.96}));
+  });
+  for(let i=0;i<4;i++)for(const sign of [-1,1]){
+    courtSolids.push({...point(i,14.95,sign*2.32),r:.43,h:3.2});
+  }
+  // Curved beds at the foot of the vault, following the balcony arc in kingdom.py.
+  const balcony=[];
+  for(const sign of [-1,1])for(let k=0;k<15;k++){
+    const a=k*.107;
+    balcony.push({x:sign*(7.9+8.1*Math.cos(a)),z:-34.5+5.7+6.2*Math.sin(a),r:.57,h:1.94});
+  }
+  const northSolids=courtSolids.concat(balcony);
+  // Rounded player against a post or a planter's oriented footprint.
+  // Preserve tangential movement so a diagonal approach slides along the edge.
+  function collide(next,y,tricks){
+    if(next.x*next.x+next.z*next.z<12*12)return next;
+    const i=gardenAt(next);
+    const solids=i>=0?edgeSolids[i][kind(tricks,i)]:next.z<-21?northSolids:courtSolids;
+    let out=next;
+    for(const o of solids){
+      const dx=out.x-o.x,dz=out.z-o.z;
+      if(Math.abs(dx)>2.7||Math.abs(dz)>2.7||y>=o.h)continue;
+      let x=dx,z=dz;
+      if(o.ux!==undefined){
+        const u=dx*o.ux+dz*o.uz,v=dz*o.ux-dx*o.uz;
+        const a=u-Math.max(-2.05,Math.min(2.05,u)),b=v-Math.max(-.575,Math.min(.575,v));
+        if(!a&&!b){
+          // Landing on a bed pushes the runner to the closer edge.
+          const shift=(v<0?-.91:.91)-v;
+          out={x:out.x-o.uz*shift,z:out.z+o.ux*shift};
+          continue;
+        }
+        x=a*o.ux-b*o.uz;z=a*o.uz+b*o.ux;
+      }
+      const radius=(o.r||0)+.33,d=x*x+z*z;
+      if(d<radius*radius-1e-8){
+        const push=radius/Math.sqrt(d||1)-1;
+        out={x:out.x+(d?x*push:radius),z:out.z+z*push};
+      }
+    }
+    return out;
+  }
+  return {VERSION:28,grove,collide,levels,terrace,onShrine,bridge,ferry,passages,drops,springs,springRadius,springBubble,onSpring,LENGTH,WAKE,RUN,HOLE,around,TRICKS,act,ring,PAD_COUNT,crates,kind,tile,tilePhase,wind,gardenAt,nodes,toward,inside,contain,arenaRadius,load,outward,
     bankTarget,gardens,gardenRadius,routes,jackpot,direction,velocity,axes,origin,islands,shrines,point,distance,floor,trap};
 })();
 if(typeof module!=='undefined') module.exports=vaultMap;

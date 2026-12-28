@@ -78,7 +78,7 @@ export function world(canvas,layer,read,feel){
   renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.02;
   renderer.shadowMap.enabled=!limited;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;
   const kit=scenery(scene,renderer,limited,phone),make=props(scene,kit,limited);
-  const traps=[],chests=[],actors=new Map(),peels=[],medStations=[],throws=[];
+  const traps=[],chests=[],actors=new Map(),mines=[],peels=[],medStations=[],throws=[];
   const best=limited?1:2,shadowAt=new T.Vector3(1e3,0,0);
   const level=governor(best,n=>{
     kit.setTier(n);shadowAt.x=1e3;shadow.opacity=n===2?.22:.42;canvas.dataset.quality=n;
@@ -437,6 +437,8 @@ export function world(canvas,layer,read,feel){
       else if(kind==='hook')gear.position.y+=.06;
       else if(kind==='magnet'){
         gear.position.set(0,-.035,-.026);gear.rotation.set(1.22,0,Math.PI,'ZXY');
+      }else if(kind==='mine'){
+        gear.position.set(0,.035,-.065);gear.rotation.x=.38;
       }else if(kind==='banana'){
         gear.position.set(.079,-.011,.002);gear.rotation.z=Math.PI;
       }else{
@@ -474,7 +476,7 @@ export function world(canvas,layer,read,feel){
   const liftItem=p=>p.usedKind==='bubble'||p.usedKind==='magnet';
   const inHand=(p,now)=>p.crown?'':now-p.used<340&&p.usedKind?
     (p.usedKind==='bubble'&&now-p.used>150?'':liftItem(p)||['rocket','hook','net'].includes(p.usedKind)?p.usedKind:
-      now-p.used<85&&(p.usedKind==='medkit'||p.usedKind==='banana')?p.usedKind:''):p.item||(
+      now-p.used<85&&(p.usedKind==='medkit'||p.usedKind==='banana'||p.usedKind==='mine')?p.usedKind:''):p.item||(
     p.weapon&&p.swing>=(p.used||0)&&now-p.swing<200?p.weapon:'');
   const throwRotation=new T.Quaternion();
   const usePose=(p,now)=>p.used?smooth(0,90,now-p.used)*(1-smooth(180,360,now-p.used)):0;
@@ -1257,7 +1259,16 @@ export function world(canvas,layer,read,feel){
     const list=(pool,data,build,place)=>{for(let i=0;i<Math.max(pool.length,data.length);i++){const d=data[i],m=pool[i] ||= (()=>{const o=build();scene.add(o);return o})();m.visible=!!d;if(d)place(m,d)}};
     list(medStations,run&&r.world?.stations||[],make.station,(m,d)=>m.pose(d,now,d.by===player.id||r.team&&player.side===d.side,
       people.some(p=>!p.out&&!p.departed&&p.healing&&p.hp>0&&p.hp<maxHP(p)&&vaultSimulation.fieldFor(r,p,now)===d),view.gentle));
-    list(peels,run&&r.world?.peels||[],make.peel,(m,d)=>{
+    list(mines,run&&r.world?.solidGear&&r.world.peels||[],make.mine,(m,d)=>{
+      const age=now-d.land,k=Math.min(1,Math.max(0,1+age/565));
+      m.visible=age>=-565&&d.until>now;
+      if(!m.visible)return;
+      const ground=floor(d)+.035;
+      m.position.set(d.fromX+(d.x-d.fromX)*k,d.fromY+(ground-d.fromY)*k+3.8*k*(1-k),d.fromZ+(d.z-d.fromZ)*k);
+      const friendly=people.find(p=>p.id===d.by)?.side===player.side;
+      m.pose(age,d.arm-d.land,friendly,view.gentle);
+    });
+    list(peels,run&&!r.world?.solidGear&&r.world?.peels||[],make.peel,(m,d)=>{
       // A handheld banana
       // travels from the palm and unfolds only when the trap becomes live.
       const floorY=floor(d),age=now-(d.land??d.until-15000);
@@ -1332,7 +1343,7 @@ export function world(canvas,layer,read,feel){
     for(const b of run&&r.world?.blasts||[]){
       const key=b.at+'/'+Math.round(b.x*9);if(seenBlast.has(key)||now-b.at>500)continue;seenBlast.add(key);if(seenBlast.size>60)seenBlast.clear();
       const ground=floor(b);
-      const explosive=b.kind==='bomb'||b.kind==='rocket';
+      const explosive=b.kind==='bomb'||b.kind==='rocket'||b.kind==='mine';
       if(explosive)blasts.ignite(b,ground,t);
       impact(b.x,ground+.12,b.z,t,b.r,explosive?0xffa047:0xffe0a0,true);
       impact(b.x,ground+.9,b.z,t,explosive?3.4:1.8,0xffc070);

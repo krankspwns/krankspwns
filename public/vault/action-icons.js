@@ -35,6 +35,11 @@ const med=p(mint,'M4 80Q50 57 96 80Q58 104 4 80Z',3)+edge('M15 81Q44 95 85 81',i
 const revive=p(red,'M50 91L10 51C-8 18 31 4 50 28C70 3 105 22 91 50Z',5)+p(ruby,'M14 49Q50 71 88 49L50 86Z')+edge('M7 52H30L42 35L54 68L65 47L72 52H93',white,6)+glint(77,18,.95);
 const shield=p(blue,'M50 23L73 34Q72 63 50 76Q28 64 27 34Z',4)+p(white,'M50 28L68 37Q65 59 50 70L42 62L59 45L31 51L31 37Z')+p(ice,'M50 28V68Q35 54 31 37Z');
 const bubble=c(50,50,42,'#1a5cc6',5)+c(50,47,36,'#36bbfb')+c(50,50,30,navy)+shield+edge('M18 36Q24 21 38 17M65 79Q79 72 81 61',white,5)+glint(82,18);
+const mine=p(navy,'M8 58L17 38L48 29L82 37L94 59L91 75L68 87H31L8 75Z')+
+  p(gold,'M7 57L22 68L32 83L17 80L6 70ZM93 57L78 68L68 83L83 80L94 70ZM42 71H58V87H42Z')+
+  g('translate(50 48) scale(1 .56)',c(0,0,41,blue)+c(0,0,34,navy)+c(0,0,26,lemon))+
+  p(red,'M29 48Q30 23 50 23Q70 23 71 48Q52 63 29 48Z')+edge('M38 40Q40 32 49 32',white,5)+
+  edge('M18 25L11 16M50 13V5M82 25L89 16',lemon,6);
 const banana=p(gold,'M51 26L57 7L67 12L61 31C59 59 86 66 94 57Q93 82 60 76Q56 90 29 93L45 65Q22 84 5 62Q38 63 51 26Z',5)+p(lemon,'M53 32Q45 66 15 65Q32 78 52 55L36 87Q56 80 55 67L54 42Q72 77 88 65Q61 65 58 33Z')+p('#754526','M55 16L58 6L69 10L64 20Z',3)+edge('M20 45L9 29M29 31L26 15M82 37L92 24',lemon,5);
 const magnet=p(red,'M9 17H35V55C35 75 65 75 65 55V17H91V55C91 107 9 107 9 55Z',5)+p(ruby,'M25 41H33V56C33 76 66 76 68 56V41H72V57Q67 91 34 74Q26 68 25 53Z')+edge('M16 41V55Q17 71 29 77','#ffa191',5)+flip(p(ice,'M8 13H36V35H8Z',4)+p(white,'M12 16H29L14 31H12Z'))+p(lemon,'M49 3H66L54 23H64L40 55L46 32H36Z',3);
 const hook=edge('M32 57Q9 45 10 26Q14 7 29 7Q51 5 58 19',gold,5)+g('rotate(27 50 50)',p('#72aeed','M41 28H58V65Q57 78 69 71L60 55L91 40Q98 95 59 94Q36 91 41 65Z',5)+p(white,'M46 36H53L51 71Q62 91 81 65L68 55L88 45Q84 96 53 84L45 75Z')+c(50,23,16,gold,5)+c(50,23,6,ink)+p(orange,'M34 38H66V51H34Z',4)+edge('M41 43H55',lemon,3));
@@ -50,7 +55,7 @@ export const moves={
   jump:svg(jump),double:svg(jump2),dash:svg(dash),slide:svg(slide),peek:svg(peek),hop:svg(hop),
   punch:svg(punch),upper:svg(uppercut),counter:svg(counter),spear:spearIcons.grab,stab:spearIcons.punch,
   hammer:svg(swing),smash:svg(smash),bomb:svg(wind+g('translate(8 0) scale(.94)',bomb)),net:svg(mesh),
-  rocket:svg(rocket),hook:svg(hook),medkit:svg(med),bubble:svg(bubble),magnet:svg(magnet),banana:svg(banana),
+  rocket:svg(rocket),hook:svg(hook),medkit:svg(med),bubble:svg(bubble),magnet:svg(magnet),mine:svg(mine),banana:svg(banana),
   revive:svg(revive),trap:svg(trap),throw:svg(wind+crown),swap:svg(swap),replace:svg(replace),boost:svg(boost)
 };
 // Show the held item without the speed streaks of the Throw action.
