@@ -41,7 +41,7 @@
 </div></div>
 <div id="pour" hidden><b>Banking</b></div><div id="gain" aria-hidden="true"></div>
 <div id="stick" aria-label="Movement joystick"><i></i></div>
-<div id="aim" aria-hidden="true"></div><div id="marker" aria-hidden="true"><i></i><b></b></div><div id="moves"><button hidden id="replace" data-key="R"></button><button id="behind" data-key="Q" aria-label="Hold to look behind"><i><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M18 6 3 19l15 12v-7h6q7 0 9 10 9-20-9-20h-6Z" stroke="#062e51" stroke-width="3" stroke-linejoin="round" fill="#ffc24d"/><path d="M18 6 3 18l15 9v-7h7q7 0 9 6 2-12-10-12h-6Z" fill="#fff7d7"/><path d="m8 17 8-7v4Z" fill="white"/></svg></i><span>Peek</span></button><button id="slide" data-key="Shift"></button><button id="grab" data-key="E"></button><button id="punch" data-key="F"></button><button id="jump" data-key="Space"></button></div>
+<div id="aim" aria-hidden="true"></div><div id="marker" aria-hidden="true"><i></i><b></b></div><div id="moves"><button hidden id="replace" data-key="R"></button><button id="behind" data-key="Q" aria-label="Hold to look behind"></button><button id="slide" data-key="Shift"></button><button id="grab" data-key="E"></button><button id="punch" data-key="F"></button><button id="jump" data-key="Space"></button></div>
 <div id="hint"></div>
 </section></main>
 <dialog id="drawer" aria-labelledby="menuTitle">
@@ -70,6 +70,7 @@
 <label>Sound effects<input type="checkbox" id="optSound"></label>
 <label>Music<input type="checkbox" id="optMusic"></label>
 <label>Graphics<select id="optGraphics"><option value="auto">Auto (smoothest)</option><option value="high">High</option><option value="low">Low</option></select></label>
+<label>Action buttons<select id="optGlass"><option value="clear">Clear</option><option value="balanced">Balanced</option><option value="dark">Dark</option></select></label>
 <label>Look speed<input type="range" id="optLook" min="50" max="180" step="10"></label>
 <button class="primary" onclick="this.closest('dialog').close()">Done</button></dialog>
 </body></html>

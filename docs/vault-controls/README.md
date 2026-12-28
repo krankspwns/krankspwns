@@ -18,3 +18,9 @@ The outline-free study uses light.mjs for the 27 action symbols. Inventory portr
 [Full colour comparison](colour-compare.jpg) · [All icons](colour.jpg) · [Full arena](colour-hud.jpg)
 
 The colour.mjs preview keeps the original geometry and fills while removing the dark outlines.
+
+## In-game Pulse controls
+
+[Compare transparency](transparency.jpg) · [Clear](clear.jpg) · [Balanced](balanced.jpg) · [Dark](dark.jpg)
+
+Settings → Action buttons changes the glass behind the symbols. Balanced is the default. The preference is saved locally with the other Vault Rush settings. The screenshots use the same local game scene. The runtime icons are in public/vault/action-icons.js and public/vault/spear-icons.js.

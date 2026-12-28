@@ -159,11 +159,6 @@ article>.primary:last-child{position:sticky;bottom:0;z-index:2;flex:none}
 /* The icon and ring share a single touch target. */
 #moves button{color:#fff;justify-content:center}
 #moves button>*{pointer-events:none}
-#moves button i{width:59%;aspect-ratio:1;display:grid;place-items:center;flex:none;background-size:400% 400%;background-repeat:no-repeat}
-#moves button svg{width:85%;height:85%}
-#moves #punch i{width:62%}
-.illustrated #moves .tile{background-image:url(/vault/actions.webp)}
-.illustrated #moves .tile svg{display:none}
 #moves button span{position:relative;text-shadow:0 1px 1px #070d24,0 0 4px #070d24;margin-top:-3%;line-height:1.15}
 #moves button:disabled{opacity:.68;filter:saturate(.38)}
 #moves #punch.ready,#moves #grab[data-action=revive]{

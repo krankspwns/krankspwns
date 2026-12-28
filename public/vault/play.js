@@ -1,4 +1,4 @@
-import {spearIcons} from './spear-icons.js';
+import {moves} from './action-icons.js';
 import {scoreboard} from './arcade.js';
 import {radar} from './radar.js';
 import {lobbyStatus,serverReady,recheck} from './readiness.js';
@@ -29,6 +29,11 @@ const view={yaw:0,pitch:-.24,chase:false,back:false,gentle:matchMedia('(prefers-
 const options={look:100,buzz:true,gentle:view.gentle,graphics:'auto'};
 try{Object.assign(options,JSON.parse(localStorage.getItem('vr-options')))}catch{}
 view.gentle=options.gentle;view.graphics=options.graphics;
+function setGlass(value){
+  options.glass=['clear','dark'].includes(value)?value:'balanced';
+  $('moves').dataset.glass=$('optGlass').value=options.glass;
+}
+setGlass(options.glass);
 const effects=sense(options);
 let easy=false;
 // A quiet in-game question instead of a browser alert.
@@ -256,7 +261,7 @@ function render(){
     if(host){const b=document.createElement('button');b.className='primary';b.textContent='Back to lobby';b.onclick=()=>action('reset');$('panel').append(b)}
   }
 }
-// The same four-by-four atlas serves every loadout. Retain the inline
+// The four-by-four atlas supplies inventory portraits. Retain the inline
 // symbols on slow connections and if the artwork cannot be decoded.
 const tiles=['punch','block','jump','slide','hammer','spear','bomb','medkit',
   'rocket','bubble','magnet','hook','banana','throw','coins','dash'];
@@ -266,25 +271,31 @@ art.src='/vault/actions.webp';
 const label=(id,name,words,count='')=>{
   const el=$(id),key=name+words+count;
   if(el.dataset.face===key)return;
-  const move=name==='spear'&&spearIcons[id];
-  // Preserve the gust animation when the charge percentage changes.
-  if(move&&el.firstElementChild?.classList.contains('spear-move')&&!count&&!el.querySelector('em')){
-    el.dataset.face=key;
-    el.lastChild.textContent=words;
-    return;
-  }
-  const slot=move?-1:tiles.indexOf(name);
   el.dataset.face=key;
+  const inventory=id==='equipped'||id==='swap';
   if(id==='swap'||id==='replace')el.setAttribute('aria-label',(id==='swap'?'Swap to ':'Replace ')+ITEM[name]+(count?' · '+count+' charges':''));
-  el.innerHTML='<i aria-hidden="true">'+(move||icon(name))+'</i><span></span>';
-  if(move)el.firstChild.className='spear-move';
-  if(slot>=0){
-    el.firstChild.className='tile';
-    el.firstChild.style.backgroundPosition=(slot%4*100/3)+'% '+(Math.floor(slot/4)*100/3)+'%';
+  const symbol=id==='replace'?'replace':name;
+  // Keep the SVG mounted while the charge percentage or ammo count changes.
+  if(el.dataset.symbol!==symbol){
+    el.dataset.symbol=symbol;
+    const slot=inventory?tiles.indexOf(name):-1;
+    el.innerHTML='<i aria-hidden="true">'+(inventory?icon(name):moves[symbol])+'</i><span></span>';
+    if(id==='swap')el.firstChild.insertAdjacentHTML('afterend','<b aria-hidden="true">'+moves.swap+'</b>');
+    if(slot>=0){
+      el.firstChild.className='tile';
+      el.firstChild.style.backgroundPosition=(slot%4*100/3)+'% '+(Math.floor(slot/4)*100/3)+'%';
+    }
   }
-  el.lastChild.textContent=words;
-  if(count){const n=document.createElement('em');n.textContent=count;el.append(n)}
+  el.querySelector('span').textContent=words;
+  const badge=el.querySelector('em');
+  if(!count)badge?.remove();
+  else (badge||el.appendChild(document.createElement('em'))).textContent=count;
 };
+const captions={hop:'Hop off',jump:'Jump',double:'Double',dash:'Dash',throw:'Throw',
+  counter:'Counter',upper:'Uppercut',stab:'Stab',hammer:'Swing',punch:'Punch',
+  net:'Fire net',spear:'Throw',bomb:'Throw',medkit:'Deploy',rocket:'Ride',boost:'Boost',
+  hook:'Grapple',bubble:'Shield',magnet:'Attract',banana:'Throw'};
+label('behind','peek','Peek');
 function hud(){
   if(room?.phase!=='run')return;
   const at=now(),current=scene(at);
@@ -329,18 +340,24 @@ function hud(){
   $('grab').hidden=riding||!rescue&&!lever&&(!p.item||p.item==='hammer');
   $('grab').dataset.action=rescue?'revive':'grab';
   $('grab').disabled=rescue?false:lever?current.flare[shrine]>at-7500:p.used>at-450;
-  if(rescue)label('grab','medkit','Revive');
-  else if(lever)label('grab','hand','Trap');
-  else if(!$('grab').hidden&&!p.throwAt)label('grab',p.item,{net:'Fire net',spear:'Throw',bomb:'Throw',medkit:'Deploy',rocket:w?.rocketRide?'Ride':'Boost',hook:'Grapple',bubble:'Shield',magnet:'Attract',banana:'Throw'}[p.item]||'Use',p.ammo>1?p.ammo:'');
+  if(rescue)label('grab','revive','Revive');
+  else if(lever)label('grab','trap','Trap');
+  else if(!$('grab').hidden&&!p.throwAt){
+    const use=p.item==='rocket'&&!w?.rocketRide?'boost':p.item;
+    label('grab',use,captions[use]||'Use',p.ammo>1?p.ammo:'');
+  }
   label('slide','slide','Slide');$('slide').disabled=riding||p.lastSlide>at-1150||air;
-  if(riding)label('jump','jump','Hop off');
-  else label('jump',air&&p.double&&!p.dashed?'dash':'jump',air?!p.double?'Double':!p.dashed?'Dash':'Jump':'Jump');
+  const jump=riding?'hop':air&&!p.double?'double':air&&!p.dashed?'dash':'jump';
+  label('jump',jump,captions[jump]);
   const armed=vaultSimulation.WEAPONS[p.item]&&!p.crown;
-  label('punch',p.crown?'throw':armed?p.item:'punch',p.crown?'Throw':counter?'Counter':upper?'Uppercut':armed?{spear:'Stab',hammer:'Swing'}[p.item]:'Punch',armed&&p.item==='hammer'?p.ammo:'');
   $('punch').disabled=riding||!counter&&p.swing>at-vaultSimulation.cool(p);
   $('punch').classList.toggle('ready',counter||p.charge>at-3000&&at-p.charge>=vaultSimulation.chargeTime(p,w)&&!p.crown);
   const charging=!!(w?.chargedGear&&p.charge&&!p.crown&&(p.item==='spear'||p.item==='hammer'));
   const winding=!!p.throwAt;
+  if(!charging||winding){
+    const strike=p.crown?'throw':counter?'counter':upper?'upper':armed?(p.item==='spear'?'stab':'hammer'):'punch';
+    label('punch',strike,captions[strike],armed&&p.item==='hammer'?p.ammo:'');
+  }
   $('punch').classList.toggle('charging',charging&&!winding);
   $('grab').classList.toggle('charging',charging&&winding);
   $('grab').classList.toggle('gust',charging&&winding&&!view.gentle);
@@ -350,7 +367,7 @@ function hud(){
     const percent=Math.min(100,Math.floor((at-p.charge)/100)*10);
     const action=winding?'grab':'punch';
     $(action).style.setProperty('--charge-color',p.item==='hammer'?'#ffbd47':'#57ecff');
-    label(action,p.item,percent>=100?(winding?'Throw':'Smash'):percent+'%');
+    label(action,winding?'spear':p.item==='hammer'?'smash':'stab',percent>=100?(winding?'Throw':'Smash'):percent+'%');
   }
   const prize=vaultMap.jackpot(room.start,at),crown=current.loot.find(q=>q.garden===prize&&prize>=0),worn=current.players.find(q=>q.crown&&q!==p);
   const garden=vaultMap.gardenAt(p),trick=garden<0?-1:vaultMap.kind(current.tricks,garden);
@@ -559,6 +576,7 @@ $('settings').onclick=()=>{
   $('optMotion').checked=!options.gentle;$('optBuzz').checked=options.buzz;$('optLook').value=options.look;$('optGraphics').value=options.graphics;
   $('optSound').checked=prefs.sfx;$('optMusic').checked=prefs.music;$('options').showModal();
 };
+$('optGlass').onchange=e=>{setGlass(e.target.value);store()};
 $('optMotion').onchange=e=>{options.gentle=view.gentle=!e.target.checked;store()};
 $('optBuzz').onchange=e=>{options.buzz=e.target.checked;store()};
 $('optLook').oninput=e=>{options.look=Number(e.target.value);store()};
