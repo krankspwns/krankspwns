@@ -471,7 +471,7 @@ export function world(canvas,layer,read,feel){
     h.o.position.set(x,y,z);h.at=time;h.size=size;h.flat=flat;h.flash.material.color.setHex(tone);h.ring.material.color.setHex(tone);h.o.visible=true;
   }
   const flying=[],seenBlast=new Set();
-  const furs={panda:0xf4f1ea,cat:0xf0a65b,koala:0xa7afbd,fox:0xe9803a,frog:0x6fbf4b,ninja:0x39404f,ghost:0xeef3ff,wizard:0xf0c39c,bear:0xa06a42,rabbit:0xf5e7e2,pig:0xf4a6b0,tiger:0xf09a3c,lion:0xe5a948,goldlion:0xffc34f,penguin:0x3b4658,chicken:0xfff3d8,cow:0xf3ece4,dog:0xc98d57,dragon:0x4fae7a,dino:0x71b95a,elephant:0x9aa6b8,monkey:0xa36d47,mouse:0xb9b2bd,owl:0x9a7250,robot:0xb7c4d0,unicorn:0xfaf0ff,alien:0x86dd73};
+  const furs={panda:0xf4f1ea,cat:0xf0a65b,koala:0xa7afbd,fox:0xe9803a,frog:0x6fbf4b,ninja:0x39404f,ghost:0xeef3ff,wizard:0xf0c39c,bear:0xa06a42,rabbit:0xf5e7e2,pig:0xf4a6b0,tiger:0xf09a3c,lion:0xe5a948,goldlion:0xffc34f,penguin:0x3b4658,chicken:0xfff3d8,cow:0xf3ece4,dog:0xc98d57,dragon:0x4fae7a,dino:0x71b95a,elephant:0x9aa6b8,monkey:0xa36d47,mouse:0xb9b2bd,owl:0x9a7250,robot:0xb7c4d0,unicorn:0xfaf0ff,alien:0x86dd73,princess:0xf6efe9,fairy:0xf6cdb4,witch:0x9c603c,popstar:0xf3c6a8,mermaid:0xf6d3c2,moongoddess:0xf7dccb};
   const aim=new T.Vector3(),eye=new T.Vector3(),v=new T.Vector3(),focus=new T.Vector3(),q=new T.Vector3();
   const colors=[0x44ffd7,0xff826c,0xffd44c,0x63ccff];
   let crouch=0,graphics,last=0,phase,frame=0,bob=0,land=0,roll=0,shake=0,look=0,gait=0,fovNow=72;

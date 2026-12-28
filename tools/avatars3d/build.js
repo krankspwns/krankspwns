@@ -26,7 +26,7 @@ async function main() {
   // Import the same pinned browser module on Node 18+, independent of the package's CommonJS mode.
   const vendor = fs.readFileSync(path.resolve(__dirname, '../../public/vendor/three-0.170.0.module.min.js'));
   const THREE = await import('data:text/javascript;base64,' + vendor.toString('base64'));
-  const { buildFriend, buildFox, buildSunFox, buildSamurai, buildImmortal, decorate } = require('./models/sculpts')(THREE);
+  const { buildFriend, buildFox, buildSunFox, buildSamurai, buildImmortal, buildEnchanted, decorate } = require('./models/sculpts')(THREE);
 
   // Reuse the skeleton and clips while sculpting each Immortal edition separately.
   const immortal = (id, name, build) => () => {
@@ -48,6 +48,13 @@ async function main() {
     immortal('sunfox', 'Sun Fox', buildSunFox),
     immortal('seraph', 'Seraph', () => buildMoonWolf(true)),
     immortal('leviathan', 'Leviathan', () => buildDragon(true)),
+    // Enchanted set
+    () => buildEnchanted('princess', 'Rose Princess', 'legendary'),
+    () => buildEnchanted('fairy', 'Butterfly Fairy', 'legendary'),
+    () => buildEnchanted('witch', 'Star Witch', 'legendary'),
+    () => buildEnchanted('popstar', 'Pop Star', 'legendary'),
+    () => buildEnchanted('mermaid', 'Pearl Mermaid', 'immortal'),
+    () => buildEnchanted('moongoddess', 'Moon Goddess', 'immortal'),
     () => {
       const model = buildImmortal('spadeking', 'King of Spades');
       model.meta.tier = 'exclusive';

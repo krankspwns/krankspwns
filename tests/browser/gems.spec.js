@@ -59,8 +59,8 @@ test('Immortal uses Royals with confirmation and keeps the selection in the acco
   await page.locator('.pf-gems .pf-box').screenshot({path:info.outputPath('tables.png')});
   for (const category of ['Avatars','Borders','Gear']) {
     await panel.getByRole('button',{name:category,exact:true}).click();
-    await expect(panel.locator('.pf-immortal')).toHaveCount(category === 'Avatars' ? 6 : 3);
-    if (category === 'Avatars') for (const id of ['chronarch','oni','lotus']) {
+    await expect(panel.locator('.pf-immortal')).toHaveCount(category === 'Avatars' ? 8 : 3);
+    if (category === 'Avatars') for (const id of ['chronarch','oni','lotus','mermaid','moongoddess']) {
       const card = panel.locator(`[data-regalia=${id}]`);
       await expect(card.getByRole('button',{name:/400/})).toBeEnabled();
       await expect(card.locator('image').first()).toHaveAttribute('href','/avatars/chibi/'+id+'.webp');
@@ -84,7 +84,7 @@ test('Immortal uses Royals with confirmation and keeps the selection in the acco
     await page.locator('.pf-gems .pf-box').screenshot({path:info.outputPath('Legendary'+category+'.png')});
   }
   await panel.getByRole('button',{name:'Avatars'}).click();
-  await expect(panel.locator('.pf-immortal')).toHaveCount(7);
+  await expect(panel.locator('.pf-immortal')).toHaveCount(11);
   const warrior = panel.locator('[data-regalia=samurai]');
   await warrior.getByRole('button',{name:/200/}).click();
   await panel.getByRole('button',{name:/Confirm/}).click();

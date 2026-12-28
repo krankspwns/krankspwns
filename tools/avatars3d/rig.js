@@ -237,6 +237,7 @@ function addStandardAnimations(builder, rig, {
   }
   swirl(celTracks, celDur);
   if (rig.burst) celTracks.push(sampleTrack(rig.swirl, 'scale', celDur, 24, t => Array(3).fill(Math.max(.001, salute(t)))));
+  if (rig.grin != null) celTracks.push(sampleTrack(rig.grin, 'scale', celDur, 24, t => Array(3).fill(Math.max(.001, salute(t)))));
   builder.addAnimation('Celebrate', celTracks);
 }
 

@@ -32,6 +32,7 @@ async function main() {
       tile.width = tile.height = 256;
       const ctx = tile.getContext('2d');
       const crops = {
+        princess: [.87, .87], fairy: [.87, .90], witch: [.93, 1.0], popstar: [.86, .90], mermaid: [.87, .87], moongoddess: [.90, .97],
         // center Y, square extent (model units)
         spadeking: [.874,1.185],
         chronarch: [.84,1.17], oni: [.84,1.18], lotus: [.85,1.16],
@@ -85,7 +86,7 @@ async function main() {
         const grad = ctx.createRadialGradient(113, 72, 4, 130, 128, 177);
         const colors =
           tier === 'exclusive' ? ['#ffb142','#671335'] :
-          tier === 'immortal' ? ({ chronarch:['#619bff','#17063f'], oni:['#48dfff','#252068'], lotus:['#85ffcf','#2b3762'], sunfox: ['#ef893e','#641d41'], seraph: ['#e192ff','#422382'], leviathan: ['#40edda','#092a57'] })[id] :
+          tier === 'immortal' ? ({ chronarch:['#619bff','#17063f'], oni:['#48dfff','#252068'], lotus:['#85ffcf','#2b3762'], sunfox: ['#ef893e','#641d41'], seraph: ['#e192ff','#422382'], leviathan: ['#40edda','#092a57'], mermaid: ['#8fd8ff','#5b3a9e'], moongoddess: ['#8fa4ff','#1b1f56'] })[id] :
           tier === 'legendary'
             ? ['#a867ba', '#32235d']
             : tier === 'shop'

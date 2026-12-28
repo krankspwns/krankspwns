@@ -25,8 +25,8 @@ function updateLangDd() {
 
 // Shared portrait renderer. Baked heads also serve as the fallback while battle models load.
 const AVATAR_KEYS = ['cat', 'dog', 'fox', 'bear', 'panda', 'rabbit', 'frog', 'lion', 'pig', 'koala', 'owl', 'tiger', 'penguin', 'monkey', 'elephant', 'mouse', 'chicken', 'cow', 'dino', 'unicorn'];
-const IMMORTAL_KEYS = ['chronarch', 'oni', 'lotus', 'sunfox', 'seraph', 'leviathan'];
-const LEGEND_KEYS = ['phoenix', 'shadowphoenix', 'moonwolf', 'samurai', 'thundertiger', 'goldlion', 'reaper'];
+const IMMORTAL_KEYS = ['chronarch', 'oni', 'lotus', 'sunfox', 'seraph', 'leviathan', 'mermaid', 'moongoddess'];
+const LEGEND_KEYS = ['phoenix', 'shadowphoenix', 'moonwolf', 'samurai', 'thundertiger', 'goldlion', 'reaper', 'princess', 'fairy', 'witch', 'popstar'];
 const PREMIUM_KEYS = ['dragon', 'robot', 'alien', 'ghost', 'wizard', 'ninja'];
 const CATALOG_AVATARS = [...AVATAR_KEYS, ...PREMIUM_KEYS, ...LEGEND_KEYS, ...IMMORTAL_KEYS];
 const AVATARS = new Set([...CATALOG_AVATARS, 'spadeking']);
@@ -59,6 +59,7 @@ const PORTRAIT_FIT = {
   penguin: [25, -4], monkey: [25, -7], elephant: [24, 5, 1.1], mouse: [25, 7], chicken: [25, -5], cow: [25, -6],
   dino: [23, 5], unicorn: [27, 4], dragon: [24, -5], robot: [24, 5, 1.24], alien: [27, -8, 1.12], ghost: [25, 0],
   wizard: [24, -2, .84], ninja: [25, 5, .9], samurai: [30, 0, 1.12], phoenix: [26, -3, .85],
+  princess: [26, -3, 1.1], fairy: [26, -5, 1.05], witch: [28, 3, .95], popstar: [25, -4, 1.1], mermaid: [26, 3, 1.1], moongoddess: [27, 2],
   shadowphoenix: [26, 4, .85], moonwolf: [26, -4, .9], thundertiger: [25, 3, .88], goldlion: [25, 0, .88], reaper: [25, 5, .84],
 };
 function accFit(key, acc) {

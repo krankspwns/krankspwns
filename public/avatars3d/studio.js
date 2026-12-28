@@ -58,8 +58,13 @@ export function studio(canvas, size, fill = 1.03) {
 
 export async function character(id, acc = '') {
   const g = await loadGLB(T, '/models/avatars/' + id + '.glb');
+  // A character's own tall hat counts as gear, so it never shrinks them beside other players.
+  const own = g.scene.getObjectByName('Headpiece');
+  let gearBounds = own && new T.Box3().setFromObject(g.scene, true);
+  const hatPeg = own?.parent;
+  own?.removeFromParent();
   const standingBounds = new T.Box3().setFromObject(g.scene, true);
-  let gearBounds;
+  if (own) hatPeg.add(own);
   if (acc) {
     const { accessories } = await (await fetch('/models/avatars/manifest.json')).json();
     const info = accessories.find((a) => a.id === acc);
@@ -67,7 +72,8 @@ export async function character(id, acc = '') {
       const extra = await loadGLB(T, info.file);
       fitAccessory(g, id, info, extra);
       extra.scene.updateWorldMatrix(true, false);
-      gearBounds = new T.Box3().setFromObject(extra.scene, true);
+      const worn = new T.Box3().setFromObject(extra.scene, true);
+      gearBounds = own?.visible ? gearBounds.union(worn) : worn;
     }
   }
   const mixer = new T.AnimationMixer(g.scene);
@@ -78,6 +84,11 @@ export async function character(id, acc = '') {
 const SCULPTED = new Set(['panda','cat','fox','dog','rabbit','bear','frog','lion','pig','koala','owl','tiger','penguin','monkey','elephant','mouse','chicken','cow','dino','unicorn']);
 
 const ROYAL = new Set(['suncrest','aureole','tidehorns','firewing','icecrown','laurel']);
+
+// The Enchanted set shares a smaller head under a full head of hair.
+const ENCHANTED = new Set(['princess','fairy','witch','popstar','mermaid','moongoddess']);
+const HAIR = { top: [0, -.115, .0, .95], halo: [0, -.105, 0], horns: [0, -.085, .02], flower: [.035, -.125, .06, .95],
+  shades: [0, -.100, -.022, 1.06], mustache: [0, -.046, .040, .85], headphones: [0, -.115, .01, .98, 1.12] };
 
 // Characters whose heads differ from the shared shape: [x, y, z, scale, scaleY].
 // `top` covers everything worn on the crown of the head except the royal pieces above.
@@ -92,15 +103,20 @@ const FITS = {
     shades: [0, -.074, .045, 1.3], mustache: [0, -.075, .070, 1.12], headphones: [0, -.045, .02, 1.24, 1.45] },
   robot: { shades: [0, 0, .022, 1.02], mustache: [0, 0, .018] },
   goldlion: { headphones: [0, -.01, .15, .98] },
+  ...Object.fromEntries([...ENCHANTED].map(id => [id, HAIR])),
+  witch: { ...HAIR, flower: [.09, -.235, .13, .95] },
 };
 
 export function fitAccessory(g, id, info, extra) {
   const anchor = g.scene.getObjectByName(info.socket);
   anchor.add(extra.scene);
+  // A tiara or witch's hat comes off when another headpiece goes on.
+  const own = info.socket === 'AccessorySocket' && info.id !== 'flower' && (info.id !== 'halo' || id === 'witch') && g.scene.getObjectByName('Headpiece');
+  if (own) own.visible = false;
   if (ROYAL.has(info.id)) {
     const height = { spadeking:.117, lotus:.085, chronarch:-.036, samurai:-.044, sunfox:-.037, cat:-.043,
       ghost:-.247, frog:.012, ninja:-.082, wizard:.057 };
-    extra.scene.position.set(0, height[id] ?? -.033, id === 'lotus' ? .159 : .056);
+    extra.scene.position.set(0, height[id] ?? (ENCHANTED.has(id) ? -.120 : -.033), id === 'lotus' ? .159 : ENCHANTED.has(id) ? .03 : .056);
     extra.scene.scale.setScalar(1.12);
     extra.scene.rotation.x = .11;
   }

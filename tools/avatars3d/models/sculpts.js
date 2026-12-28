@@ -808,8 +808,11 @@ module.exports = function sculpts(T) {
     if (id !== 'fairy') rig.swirl = builder.addNode({ name: 'Swirl', parent: id === 'witch' ? rig.head : rig.root });
     rig.burst = id === 'popstar';
     bake(builder, rig, enchanted[id](), .5);
-    addStandardAnimations(builder, rig, { hasTail: sea, tailWagAmp: .16, hover, hasWings: id === 'fairy' || id === 'moon', wingFlapAmp: id === 'moon' ? .09 : .26 });
+    if (id !== 'fairy' && id !== 'popstar') rig.grin = rig.MouthOpen;
+    addStandardAnimations(builder, rig, { hasTail: sea, tailWagAmp: .16, hover, hasWings: id === 'fairy' || id === 'moongoddess', wingFlapAmp: id === 'moongoddess' ? .09 : .26 });
     if (rig.burst) builder.nodes[rig.swirl].scale = [.001, .001, .001];
+    // Closed smiles fold the open mouth away; open smiles rest partly open so speech still shows.
+    builder.nodes[rig.MouthOpen].scale = rig.grin != null ? [.001, .001, .001] : [.94, .76, 1];
     return { builder, meta: { id, name, tier, height: 1.32 } };
   }
   function decorate(builder, id) {

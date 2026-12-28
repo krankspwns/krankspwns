@@ -941,6 +941,150 @@
       "bytes": 726988
     },
     {
+      "id": "princess",
+      "name": "Rose Princess",
+      "tier": "legendary",
+      "height": 1.32,
+      "file": "/models/avatars/princess.glb",
+      "sockets": [
+        "AccessorySocket",
+        "HandSocket_L",
+        "HandSocket_R",
+        "BackSocket"
+      ],
+      "triangles": 63484,
+      "nodes": 20,
+      "materials": 12,
+      "textures": 3,
+      "animations": [
+        "Idle",
+        "Walk",
+        "Jump",
+        "Celebrate"
+      ],
+      "bytes": 1276544
+    },
+    {
+      "id": "fairy",
+      "name": "Butterfly Fairy",
+      "tier": "legendary",
+      "height": 1.32,
+      "file": "/models/avatars/fairy.glb",
+      "sockets": [
+        "AccessorySocket",
+        "HandSocket_L",
+        "HandSocket_R",
+        "BackSocket"
+      ],
+      "triangles": 61828,
+      "nodes": 18,
+      "materials": 11,
+      "textures": 5,
+      "animations": [
+        "Idle",
+        "Walk",
+        "Jump",
+        "Celebrate"
+      ],
+      "bytes": 1357080
+    },
+    {
+      "id": "witch",
+      "name": "Star Witch",
+      "tier": "legendary",
+      "height": 1.32,
+      "file": "/models/avatars/witch.glb",
+      "sockets": [
+        "AccessorySocket",
+        "HandSocket_L",
+        "HandSocket_R",
+        "BackSocket"
+      ],
+      "triangles": 53112,
+      "nodes": 20,
+      "materials": 14,
+      "textures": 3,
+      "animations": [
+        "Idle",
+        "Walk",
+        "Jump",
+        "Celebrate"
+      ],
+      "bytes": 1143036
+    },
+    {
+      "id": "popstar",
+      "name": "Pop Star",
+      "tier": "legendary",
+      "height": 1.32,
+      "file": "/models/avatars/popstar.glb",
+      "sockets": [
+        "AccessorySocket",
+        "HandSocket_L",
+        "HandSocket_R",
+        "BackSocket"
+      ],
+      "triangles": 54970,
+      "nodes": 19,
+      "materials": 15,
+      "textures": 5,
+      "animations": [
+        "Idle",
+        "Walk",
+        "Jump",
+        "Celebrate"
+      ],
+      "bytes": 1234640
+    },
+    {
+      "id": "mermaid",
+      "name": "Pearl Mermaid",
+      "tier": "immortal",
+      "height": 1.32,
+      "file": "/models/avatars/mermaid.glb",
+      "sockets": [
+        "AccessorySocket",
+        "HandSocket_L",
+        "HandSocket_R",
+        "BackSocket"
+      ],
+      "triangles": 65204,
+      "nodes": 20,
+      "materials": 14,
+      "textures": 4,
+      "animations": [
+        "Idle",
+        "Walk",
+        "Jump",
+        "Celebrate"
+      ],
+      "bytes": 1339716
+    },
+    {
+      "id": "moongoddess",
+      "name": "Moon Goddess",
+      "tier": "immortal",
+      "height": 1.32,
+      "file": "/models/avatars/moongoddess.glb",
+      "sockets": [
+        "AccessorySocket",
+        "HandSocket_L",
+        "HandSocket_R",
+        "BackSocket"
+      ],
+      "triangles": 60982,
+      "nodes": 20,
+      "materials": 14,
+      "textures": 4,
+      "animations": [
+        "Idle",
+        "Walk",
+        "Jump",
+        "Celebrate"
+      ],
+      "bytes": 1285268
+    },
+    {
       "id": "spadeking",
       "name": "King of Spades",
       "tier": "exclusive",

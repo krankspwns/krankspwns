@@ -141,7 +141,7 @@
   // ---------- small art ----------
   function avatar(key, bd = '', acc = '', size = 40) {
     const inner = window.AvatarArt.el(key, acc);
-    return el('span', { class: 'pf-av' + (['chronarch', 'oni', 'lotus', 'sunfox','seraph','leviathan'].includes(key) ? ' immortal' : '') + (bd ? ' pf-bd pf-bd-' + bd : ''), style: `--s:${size}px;--ring-pad:${Math.min(10,Math.max(1.5,size*.075))}px`, 'aria-hidden': 'true' }, inner);
+    return el('span', { class: 'pf-av' + (['chronarch', 'oni', 'lotus', 'sunfox','seraph','leviathan','mermaid','moongoddess'].includes(key) ? ' immortal' : '') + (bd ? ' pf-bd pf-bd-' + bd : ''), style: `--s:${size}px;--ring-pad:${Math.min(10,Math.max(1.5,size*.075))}px`, 'aria-hidden': 'true' }, inner);
   }
   function previewButton(face, key, acc) {
     return el('button', { type:'button', class:'pf-view3d', 'aria-label':'Preview ' + cap(key) + (acc ? ' with ' + cap(acc) : '') + ' in 3D',
@@ -149,7 +149,7 @@
   }
   async function previewAvatar(key, acc = '') {
     if (!AvatarArt.has(key) || document.querySelector('.pf-model')) return;
-    const displayName = key === 'spadeking' ? gemText('King of Spades','黑桃国王','黑桃國王') : cap(key);
+    const displayName = key === 'spadeking' ? gemText('King of Spades','黑桃国王','黑桃國王') : itemNames()[key] || cap(key);
     const note = el('small', { role:'status', text:'Loading 3D…' });
     const closeButton = el('button', { type:'button', class:'pf-model-close', 'aria-label':'Close preview', text:'×' });
     const dialog = el('dialog', { class:'pf-model', 'aria-label':displayName + ' preview' },
@@ -874,6 +874,9 @@
     phoenix:gemText('Phoenix','凤凰','鳳凰'), shadowphoenix:gemText('Shadow Phoenix','暗影凤凰','暗影鳳凰'),
     moonwolf:gemText('Moon Wolf','月狼'), samurai:gemText('Samurai','武士'),
     thundertiger:gemText('Thunder Tiger','雷虎'), goldlion:gemText('Gold Lion','金狮','金獅'), reaper:gemText('Reaper','死神'),
+    princess:gemText('Rose Princess','玫瑰公主'), fairy:gemText('Butterfly Fairy','蝴蝶仙子'),
+    witch:gemText('Star Witch','星辰魔女'), popstar:gemText('Pop Star','流行歌星'),
+    mermaid:gemText('Pearl Mermaid','珍珠人鱼','珍珠人魚'), moongoddess:gemText('Moon Goddess','月亮女神'),
   });
   const gemsLabel = () => gemText('Royals', '皇家币', '皇家幣');
   const immortalLabel = () => gemText('Immortal', '不朽');
