@@ -18,6 +18,8 @@ test('Vault Rush landscape gate, shared team lobby and 3D run', async({page,requ
   await page.locator('#create').click();
   await expect(page.locator('#mode')).toBeDisabled();
   await expect(page.locator('#mode')).toHaveText('Solo run');
+  await expect(page.getByRole('button',{name:'Join voice'}).locator('svg')).toBeVisible();
+  await expect(page.locator('#voice [data-state=leave]')).toBeHidden();
   await shot('solo');
   const code=await page.locator('#roomCode').innerText();
   const post=async data=>(await request.post('/api/vault',{data:{code,...data}})).json();
@@ -1268,4 +1270,26 @@ test('net launcher mesh follows a captive and dissolves upward',async({page})=>{
     return {stretched,lifted,hidden:!mesh.visible&&!dots.visible,weapon:netLauncher().children[0].isMesh};
   });
   expect(result).toEqual({stretched:true,lifted:true,hidden:true,weapon:true});
+});
+
+test('minimap caches terrain, turns the player arrow and redraws shuffled islands',async({page})=>{
+  await page.goto('/vault/map.js');
+  await page.addScriptTag({url:'/vault/map.js'});
+  const result=await page.evaluate(async()=>{
+    const {radar}=await import('/vault/radar.js');
+    const canvas=document.createElement('canvas');
+    canvas.width=canvas.height=320;
+    const room={start:1000,meId:'a',tricks:[0,1,2,3],players:[{id:'a',x:0,z:0}],loot:[]};
+    const ctx=canvas.getContext('2d'),plates=new Set(),draw=ctx.drawImage.bind(ctx);
+    ctx.drawImage=(layer,...args)=>{plates.add(layer);draw(layer,...args)};
+    function frame(yaw){
+      radar(canvas,room,2000,yaw);
+      return canvas.toDataURL();
+    }
+    const north=frame(0),east=frame(Math.PI/2);
+    const cached=plates.size===1;
+    room.tricks.reverse();
+    return {cached,turn:north!==east,shuffled:east!==frame(Math.PI/2)};
+  });
+  expect(result).toEqual({cached:true,turn:true,shuffled:true});
 });

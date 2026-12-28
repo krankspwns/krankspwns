@@ -60,15 +60,24 @@ export function netEffects(scene,rules){
         void main(){st=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
       fragmentShader:`varying vec2 st;uniform float fade,strain;
         void main(){
-          vec2 weave=vec2(st.x*16.+st.y*7.,st.x*16.-st.y*7.);
+          // Broader diamonds, with dark cord edges against pale stone. The
+          // two strands alternate over/under at each brass binding.
+          vec2 weave=vec2(st.x*11.+st.y*4.,st.x*11.-st.y*4.);
           vec2 edge=abs(fract(weave+.5)-.5);
           float d=min(edge.x,edge.y);
-          float rope=1.-smoothstep(.021,.038+min(.06,fwidth(d)),d);
-          float rim=1.-smoothstep(.013,.027,st.y);
+          float aa=clamp(.5*fwidth(d),.008,.042);
+          float knot=length(edge);
+          float rim=min(st.y,1.-st.y)*3.;
+          float line=min(min(d,rim),knot*.59);
+          float rope=1.-smoothstep(.073-aa,.073+aa,line);
+          float face=1.-smoothstep(.041-aa,.041+aa,line);
           float dissolve=1.-smoothstep(.0,.34,fade*1.35-st.y);
-          vec3 c=mix(vec3(.025,.69,.91),vec3(.72,1.,1.),rope);
-          c=mix(c,vec3(1.,.53,.07),max(rim,strain*.75));
-          gl_FragColor=vec4(c,(.026+max(.64*rope,rim)*.86)*dissolve);
+          float twist=.5+.5*sin(weave.x*24.+weave.y*24.);
+          vec3 cord=mix(vec3(.006,.21,.27),vec3(.08,.92,.83),.33+.5*twist+.16*step(edge.y,edge.x));
+          vec3 brass=mix(vec3(.83,.22,.014),vec3(1.,.85,.28),twist);
+          cord=mix(cord,brass,max(step(rim,.06),max(1.-smoothstep(.077,.096,knot),strain*.5)));
+          vec3 c=mix(vec3(.008,.012,.04),cord,face);
+          gl_FragColor=vec4(c,rope*dissolve*(gl_FrontFacing?.66:1.));
           #include <colorspace_fragment>
         }`
     });

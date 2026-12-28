@@ -12,13 +12,13 @@ Each chest rolls independently at match start and after its 26-second cooldown. 
 
 ## Phase 4 equipment and movement
 
-[Watch all seven demonstrations in one video](skybound-items.mp4)
+[Watch the updated HUD, net and charged weapons](skybound-charges.mp4) · [Net launcher](skybound-net.webp) · [Earlier seven-item reel](skybound-items.mp4)
 
 [Hammer](skybound-hammer.webp) · [Spear](skybound-spear.webp) · [Grappling hook](skybound-hook.webp) · [Magnet](skybound-magnet.webp) · [Bubble shield](skybound-bubble.webp)
 
 [Bomb](skybound-bomb.webp) · [Rocket ride and crash](skybound-rocket.webp) · [Medkit](skybound-medkit.webp) · [Banana trap](skybound-banana.webp)
 
-Each loop starts with the Blender model on a turntable, then follows a simulated item use with a close camera in the arena. Playback is slightly slowed for readability. The rocket clip ends the ride early by crashing into a rival.
+The updated clips show simulated item use with a close camera in the arena. Earlier clips also include a model turntable. Playback is slightly slowed for readability. The rocket clip ends the ride early by crashing into a rival.
 
 Each rocket has three charges. Tap **Ride** to hop aboard for up to four seconds. Steer with the stick or WASD, release to coast, or press **Jump** to hop off. Crashing into a rival, an active Guardian or the arena rim ends the ride and deals 50 damage within 3.1 m. The rider and teammates are safe. A normal landing or hop-off causes no explosion. Bombs still deal 28 damage in the same radius.
 
@@ -28,7 +28,7 @@ Stride and landing compression respond to velocity and height. The contact histo
 
 ## Phase 5 landscape HUD
 
-[In-game preview](skybound-hud.jpg) · [Side menu](skybound-menu.jpg). Hold Peek (Q) to look behind without changing course. The menu contains the camera toggle, settings, instructions and the exit confirmation. Multiplayer continues while the menu is open. The compass shows heading and target separately. The belt keeps the equipped item and reserve together. Score changes use confirmed individual or team totals and the feed shows up to two recent eliminations.
+[In-game preview](skybound-hud.jpg) · [HUD in motion](skybound-hud.webp) · [Side menu](skybound-menu.jpg). Hold Peek (Q) to look behind without changing course. The menu contains the camera toggle, settings, instructions and the exit confirmation. Multiplayer continues while the menu is open. The compass shows heading and target separately. The belt keeps the equipped item and reserve together. Score changes use confirmed individual or team totals and the feed shows up to two recent eliminations.
 
 ## Earlier prototypes
 
