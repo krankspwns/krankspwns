@@ -10,3 +10,7 @@ Full 852 × 394 gameplay mockups with identical button placement and ammo count
 - [D · Alloy](d.jpg)
 
 Preview only. The game does not load these assets. The ring studies in rings.css use a parent class matching the lowercase option letter and a square .box containing a decorative i, an SVG from art.mjs, a b label and an optional em ammo badge.
+
+[Light icons](light.jpg) · [Same Pulse rings, different artwork](compare.jpg) · [Full arena](light-hud.jpg)
+
+The outline-free study uses light.mjs for the 27 action symbols. Inventory portraits stay unchanged.
