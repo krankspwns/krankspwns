@@ -75,7 +75,7 @@ export function renderDensity(w,h,dpr,tier,lobby,pressure){
   const pixels=lobby?1600000:1300000;
   return Math.min(dpr,goal[tier],width[tier]/w,Math.sqrt(pixels/(w*h)))*(pressure?.75:1);
 }
-export function world(canvas,layer,read,feel,benchmark=false){
+export function world(canvas,layer,read,feel,benchmark=false,hd=false){
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(42,1,.08,260);
   scene.add(camera);
   // High-DPI phones supersample instead of paying for a multisampled
@@ -83,7 +83,7 @@ export function world(canvas,layer,read,feel,benchmark=false){
   const renderer=new T.WebGLRenderer({canvas,antialias:!limited&&(!phone||devicePixelRatio<1.5),powerPreference:'high-performance'});
   renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.02;
   renderer.shadowMap.enabled=!limited;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;
-  const kit=scenery(scene,renderer,limited,phone,false,benchmark),make=props(scene,kit,limited);
+  const kit=scenery(scene,renderer,limited,phone,false,benchmark,hd),make=props(scene,kit,limited);
   const traps=[],chests=[],actors=new Map(),mines=[],peels=[],medStations=[],throws=[];
   const best=limited?1:2,shadowAt=new T.Vector3(1e3,0,0);
   const level=governor(best,n=>{

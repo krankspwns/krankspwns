@@ -73,7 +73,7 @@
       ]
     },
     {
-      "source": "/models/last-train/(.*)",
+      "source": "/models/(last-train|vault/hd)/(.*)",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
       ]

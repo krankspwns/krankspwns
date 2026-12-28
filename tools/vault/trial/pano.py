@@ -8,6 +8,7 @@ bpy.ops.import_scene.gltf(filepath=os.path.join(HERE, '../../../public/models/va
 keep = ('Treasury', 'Balconies', 'Sun dial', 'Vault gardens', 'Palm fans', 'Escapement', 'Regalia', 'Astral core')
 city = bpy.data.objects.new('city', None); COL.objects.link(city); cm = bpy.data.materials.new('city'); cm.use_nodes = True; n, l = cm.node_tree.nodes, cm.node_tree.links; a = n.new('ShaderNodeVertexColor'); l.new(a.outputs[0], n['Principled BSDF'].inputs['Base Color']); n['Principled BSDF'].inputs['Roughness'].default_value = .7
 for o in new_:
+    if o.type == 'MESH' and os.environ.get('CITY') == '0': o.hide_render = True; continue      # the HD map has the real one
     if o.type == 'MESH':
         nm = o.name; q = o
         while q and not nm.startswith(keep): q = q.parent; nm = q.name if q else ''

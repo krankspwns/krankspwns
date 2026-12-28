@@ -169,6 +169,7 @@ article>.primary:last-child{position:sticky;bottom:0;z-index:2;flex:none}
 #app.illustrated #panel #start::before{background-position:0 66.666%}
 #app #panel :is(#invite,#join){color:#cbfffb;background:linear-gradient(#207b89,#0b475c);border-color:#61c8cd}
 #app #panel #roomCode{background:#101c35;border:1px dashed #eac06a;box-shadow:inset 0 2px 6px #090f21}
+#app #panel #mapLook{min-height:34px;padding:6px 10px;font-size:13px;flex:none}
 #app #panel #mode:disabled{opacity:1;box-shadow:none;border:1px solid #a8c2ff25;background:#20325280;color:#c8d6ea}
 #app button:focus-visible,#app a:focus-visible,dialog button:focus-visible{outline:3px solid white;outline-offset:2px}
 @media(prefers-reduced-motion:no-preference){

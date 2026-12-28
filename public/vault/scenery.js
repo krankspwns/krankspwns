@@ -8,6 +8,7 @@ import {mushrooms} from './mushrooms.js';
 import {accelerators} from './boost.js';
 import {landscape} from './landscape.js';
 import {installLandmarks} from './kingdom-models.js';
+import {hdWorld} from './hd.js';
 import {treasury,citadel,landmark,basicLandmark} from './kingdom.js';
 // The floating city. Everything that never changes during a match is merged by
 // material and platform, so a detailed world stays cheap to draw on a phone.
@@ -23,7 +24,7 @@ export const palettes=[
 ];
 function random(seed){return ()=>{seed=seed*16807%2147483647;return seed/2147483647}}
 
-export function scenery(scene,renderer,limited,phone,compare=false,benchmark=false){
+export function scenery(scene,renderer,limited,phone,compare=false,benchmark=false,hd=false){
   const uniforms={eye:{value:V(0,0,0)},sight:{value:V(0,0,0)},time:{value:0},mood:{value:0}};
   const images=new T.TextureLoader(),aniso=Math.min(limited?2:8,renderer.capabilities.getMaxAnisotropy());
   const maps=surfaceMaps(renderer,aniso,benchmark),cache=new Map();
@@ -114,7 +115,10 @@ export function scenery(scene,renderer,limited,phone,compare=false,benchmark=fal
   const tint=new T.Color(),va=V(),vb=V(),vc=V(),normal=V(),edge=V();
   // Merge pieces into one mesh per material. Textures follow world position,
   // so neighbouring pieces keep the same grain and scale.
-  function baker(parent){
+  // The HD map brings its own ground and buildings, so the drawn ones stay empty.
+  const blank={add(){},done(){}};
+  function baker(parent,keep=!hd){
+    if(!keep)return blank;
     const sets={};
     return {
       add(key,geometry,color,x=0,y=0,z=0,sx=1,sy=1,sz=1,yaw=0,pitch=0,roll=0,shade){
@@ -216,6 +220,7 @@ export function scenery(scene,renderer,limited,phone,compare=false,benchmark=fal
   const compilePlain=plainLeaf.onBeforeCompile;
   plainLeaf.onBeforeCompile=(s,r)=>{compilePlain(s,r);s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_begin>','vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;')};
   function canopies(parent,list,colors){
+    if(hd)return;
     const p=[],n=[],u=[],c=[],rand=random(list.length*77+list[0].x*31|1);
     const pal=colors.map(k=>new T.Color(k)),q=new T.Quaternion(),e=new T.Euler();
     for(const {x,y,z,r,flat=.72} of list){
@@ -267,7 +272,7 @@ export function scenery(scene,renderer,limited,phone,compare=false,benchmark=fal
   };
   const world=new T.Group();scene.add(world);
 
-  const terrain=landscape({renderer,limited,compare,baker,swaps,sway,dissolve});
+  const terrain=hd?{site:parent=>({batch:blank,basic:parent,streams:[],cliff(){},place(){},tree(){}}),load:async()=>true,filter(){},update(){},show(){}}:landscape({renderer,limited,compare,baker,swaps,sway,dissolve});
   const main=terrain.site(world,palettes[0].leaf),terraces=[];
   const kit={annulus,drum,cliff,post};
   const proxies=[];
@@ -305,11 +310,12 @@ export function scenery(scene,renderer,limited,phone,compare=false,benchmark=fal
   main.batch.done();
   // Each ribbon ends on the broad diagonal avenue. Use its exact sampled
   // centreline for the lawn cutout and the minimap as well.
-  const lanes=baker(world);
+  const lanes=baker(world,true);
   for(const {lane,pad,beds} of routes){
     const heading=Math.atan2(-pad.z,pad.x);
     for(const p of beds)main.place('Parterre',p.x,0,p.z,heading);
     function strip(l,r,y,tint,key){
+      if(hd)return;
       const vertices=[],faces=[];
       // End both edges on the diagonal border to avoid coplanar
       // strips covering the avenue's central diamond inlays.
@@ -449,6 +455,7 @@ export function scenery(scene,renderer,limited,phone,compare=false,benchmark=fal
   });
   const lawns=[],lawnMeshes=[];
   function lawn(parent,pal,spots){
+    if(hd)return;
     const m=new T.InstancedMesh(tuft,turfMat(pal.root,pal.tip),spots.length),o=new T.Object3D(),rand=random(spots.length+9);
     Object.assign(m.material.uniforms,plants.uniforms);
     spots.forEach((p,i)=>{o.position.set(p.x,-.015,p.z);o.rotation.y=rand()*6;const h=.11+.18*rand();o.scale.set(.87,h,.87);o.updateMatrix();m.setMatrixAt(i,o.matrix)});
@@ -532,7 +539,7 @@ export function scenery(scene,renderer,limited,phone,compare=false,benchmark=fal
     for(const s of [-1,1]){
       const a=i*Math.PI/2+.14*s;
       main.place('Aqueduct',Math.sin(a)*arenaRadius,0,Math.cos(a)*arenaRadius,a);
-      cascade(main,arenaRadius+.96,a,3.14,20,water,0,0,-3.48);
+      cascade(main,arenaRadius+(hd?3.9:.96),a,3.14,20,water,0,0,hd?-.9:-3.48);
     }
     const stream=water.clone();
     stream.uniforms.uTime=uniforms.time;
@@ -553,7 +560,7 @@ export function scenery(scene,renderer,limited,phone,compare=false,benchmark=fal
         const yaw=a+sign*.26;
         terraces[i].place('Ivy cascade',base.x+gardenRadius*Math.sin(yaw),0,base.z+gardenRadius*Math.cos(yaw),yaw,.84,1.45,.94);
       }
-      cascade(terraces[i],gardenRadius+.15,a,3.7,19,stream,base.x,base.z);
+      cascade(terraces[i],gardenRadius+(hd?.95:.15),a,3.7,19,stream,base.x,base.z,hd?-.5:0);
     }
   }
   // Soft cumulus banks: a cloud sea underfoot and tall fronts on the horizon.
@@ -585,7 +592,8 @@ export function scenery(scene,renderer,limited,phone,compare=false,benchmark=fal
       }`});
   const clouds=new T.Mesh(cloudGeo,cloud);clouds.frustumCulled=false;clouds.renderOrder=-1;scene.add(clouds);
 
-  const sunDir=V(-.52,.78,.54).normalize();
+  const sunDir=(hd?V(-.55,.50,.67):V(-.52,.78,.54)).normalize();
+  if(hd)clouds.visible=false;
   const skyMat=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,depthTest:false,fog:false,
     uniforms:{uTop:{value:new T.Color()},uMid:{value:new T.Color()},uLow:{value:new T.Color()},uSun:{value:sunDir},uGlow:{value:new T.Color()},uLit:cloud.uniforms.uLit,uShade:cloud.uniforms.uShade,uTime:uniforms.time,uEye:uniforms.eye},
     vertexShader:'varying vec3 ray;void main(){ray=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -621,13 +629,19 @@ export function scenery(scene,renderer,limited,phone,compare=false,benchmark=fal
     sun.shadow.bias=-.0006;sun.shadow.normalBias=.035;
   }
   // Clear afternoon, gold alarm light, then a burning dusk for the final minute.
-  const moods=[
+  const moods=(hd?[
+    {top:0x5f8fe0,mid:0xb4b4e6,low:0xffd2b4,glow:0xffb070,sun:0xffd9a8,power:3.5,up:0xb9c4ff,down:0xc79a74,lit:0xffffff,shade:0xffffff},
+    {top:0x44589a,mid:0xc492ac,low:0xffbd8a,glow:0xff9a4a,sun:0xffb673,power:3.4,up:0xb9aee8,down:0xb5805c,lit:0xffdcb8,shade:0xffdcb8},
+    {top:0x271f4f,mid:0xa04a63,low:0xf08058,glow:0xff6a2c,sun:0xff8648,power:3.2,up:0x9a86d2,down:0x9a5240,lit:0xf29a86,shade:0xf29a86}
+  ]:[
     {top:0x226ee8,mid:0x80caff,low:0xfff2f6,glow:0xffc47a,sun:0xfff1d1,power:3.3,up:0xbfdcff,down:0xb99a72,lit:0xfffaf0,shade:0xa8a2ea},
     {top:0x2b4c93,mid:0xc48fa6,low:0xffc68a,glow:0xffa04a,sun:0xffc583,power:3.2,up:0xc9c4ee,down:0xb5805c,lit:0xffe8cb,shade:0xa48fb6},
     {top:0x271f4f,mid:0xa04a63,low:0xff8a52,glow:0xff6a2c,sun:0xff9c62,power:3.0,up:0xaa9ada,down:0x9a5240,lit:0xffc199,shade:0x7b5a86}
-  ].map(m=>Object.fromEntries(Object.entries(m).map(([k,v])=>[k,k==='power'?v:new T.Color(v)])));
+  ]).map(m=>Object.fromEntries(Object.entries(m).map(([k,v])=>[k,k==='power'?v:new T.Color(v)])));
   const blend=(target,key,f)=>{const i=Math.min(1,Math.floor(f));target.copy(moods[i][key]).lerp(moods[i+1][key],f-i);return target};
   let mood=0,shown=-1;
+  const tone=new T.Color();
+  const fine=hd?hdWorld({world,groups,renderer,uniforms,sunDir,limited,phone,sky,reflect:()=>reflect()}):null;
   function light(f){
     const u=skyMat.uniforms;
     blend(u.uTop.value,'top',f);blend(u.uMid.value,'mid',f);blend(u.uLow.value,'low',f);blend(u.uGlow.value,'glow',f);
@@ -636,10 +650,11 @@ export function scenery(scene,renderer,limited,phone,compare=false,benchmark=fal
     scene.fog.color.copy(u.uLow.value).lerp(u.uMid.value,.45);
     blend(cloud.uniforms.uLit.value,'lit',f);blend(cloud.uniforms.uShade.value,'shade',f);cloud.uniforms.uHaze.value.copy(scene.fog.color);
     for(const m of lawns)m.uniforms.uSun.value.copy(sun.color).multiplyScalar(1.12);
+    fine?.light(sun,ambient,scene.fog.color,blend(tone,'lit',f));
   }
   // Reflections come from the same sky, so gold and glass sit in the scene.
   function reflect(){
-    const room=new T.Scene(),dome=new T.Mesh(sky.geometry,skyMat);room.add(dome);
+    const room=new T.Scene(),dome=new T.Mesh(sky.geometry,sky.material);room.add(dome);
     const ground=new T.Mesh(new T.CircleGeometry(60,24),new T.MeshBasicMaterial({color:0x8b8f78}));ground.rotation.x=-Math.PI/2;ground.position.y=-14;room.add(ground);
     const maker=new T.PMREMGenerator(renderer),target=maker.fromScene(room,.02,.1,400);
     scene.environment=target.texture;scene.environmentIntensity=.62;maker.dispose();
@@ -649,7 +664,7 @@ export function scenery(scene,renderer,limited,phone,compare=false,benchmark=fal
   // refresh as you travel. 0: simple shading, no shadow map.
   let detail=limited?0:2;
   function setTier(tier){
-    detail=tier;
+    detail=tier;fine?.setTier(tier);
     for(const {mesh,rich,plain} of swaps)mesh.material=tier===2?rich:plain;
     sun.castShadow=!limited&&tier>0;
     ambient.intensity=tier===2?.65:tier===1?1.05:1.35;scene.environmentIntensity=tier===2?.68:.5;
@@ -664,7 +679,7 @@ export function scenery(scene,renderer,limited,phone,compare=false,benchmark=fal
   // Only the comparison page retains both versions.
   const surfaces=[];
   const sizes=[0,0];
-  const ready=Promise.all([landmarks.ready,terrain.load()]).then(([a,b])=>{
+  const ready=Promise.all([landmarks.ready,fine?fine.ready:terrain.load()]).then(([a,b])=>{
     world.traverse(m=>{
       if(!m.userData.baked)return;
       const source=m.geometry,compact=indexedSurface(source);
@@ -685,14 +700,15 @@ export function scenery(scene,renderer,limited,phone,compare=false,benchmark=fal
     }
   }
   let views=()=>0;
-  ready.then(ok=>{if(ok&&!compare)views=islandViews(scene,renderer,groups,sun,ambient,phone)});
-  const horizon=compare?null:skyline(scene,far,temples);
+  ready.then(ok=>{if(ok&&!compare&&!hd)views=islandViews(scene,renderer,groups,sun,ambient,phone)});
+  const horizon=compare||hd?null:skyline(scene,far,temples);
   function impostors(camera,on=true){
     horizon?.(camera,on,mood);
     return views(camera,on,shown,detail,uniforms.time.value);
   }
   let hasVault=false;
   landmarks.ready.then(ok=>hasVault=ok);
+  if(fine)ready.then(()=>fine.finish(world));
   function optimize(camera,frustum){
     const enabled=!!frustum;
     combineShrines(enabled);
@@ -708,6 +724,7 @@ export function scenery(scene,renderer,limited,phone,compare=false,benchmark=fal
     update({t,dt,eye,aim,focus,left,tricks,run,bankAge=Infinity,people=[],now=0,gentle=false,previewUntil=0}){
       plants.update(t,dt,people,gentle,now);
       terrain.update(eye);
+      fine?.update(focus,people,gentle);
       updateBoost(t,people,now,gentle,previewUntil);
       uniforms.time.value=t;uniforms.eye.value.copy(eye);uniforms.sight.value.copy(aim).sub(eye);
       for(const m of lawns){m.uniforms.uEye.value.copy(focus)}
@@ -717,7 +734,7 @@ export function scenery(scene,renderer,limited,phone,compare=false,benchmark=fal
       sky.position.copy(eye);
       for(let i=0;i<4;i++){
         const kind=tricks?.[i]??kinds[i];
-        if(dealt[kind]!==i){dealt[kind]=i;groups[kind].rotation.y=-i*Math.PI/2}
+        if(dealt[kind]!==i){dealt[kind]=i;groups[kind].rotation.y=-i*Math.PI/2;fine?.deal(kind,i)}
       }
       landmarks.update(t,bankAge,gentle,dt,people,dealt,detail);
       tiles.forEach((m,k)=>{

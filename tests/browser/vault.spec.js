@@ -2266,3 +2266,34 @@ test('desktop WASD survives holding through start and a non-Latin input layout',
     await direction(0,0);
   }
 });
+
+test('HD map is a personal choice: it loads on request, keeps the seat and never touches Classic',async({page},info)=>{
+  test.setTimeout(120000);
+  const errors=[],files=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  page.on('console',m=>{if(m.type()==='error'&&/shader|webgl/i.test(m.text()))errors.push(m.text())});
+  page.on('request',r=>{if(r.url().includes('/models/vault/hd/'))files.push(r.url())});
+  await page.setViewportSize({width:852,height:393});
+  await page.goto('/vault.html');
+  await page.locator('#name').fill('Sky');
+  await page.locator('#create').click();
+  await expect(page.locator('#mapLook')).toHaveText('Map · Classic ⇄');
+  const room=await page.locator('#roomCode').innerText();
+  expect(files).toEqual([]);
+  await page.locator('#mapLook').click();
+  await expect(page.locator('#mapLook')).toHaveText('Map · HD ⇄',{timeout:60000});
+  await expect(page.locator('#roomCode')).toHaveText(room);
+  expect(files.some(f=>f.includes('court.bin'))).toBe(true);
+  await page.locator('#start').click();
+  await expect(page.locator('#controls')).toBeVisible();
+  await page.waitForTimeout(3500);
+  await page.screenshot({path:info.outputPath('hd.png')});
+  expect(errors).toEqual([]);
+});
+
+test('HD map falls back to Classic when its files cannot load',async({page})=>{
+  await page.route('**/models/vault/hd/**',r=>r.abort());
+  await page.addInitScript(()=>{if(!localStorage.getItem('vr-options'))localStorage.setItem('vr-options','{"map":"hd"}')});
+  await page.goto('/vault.html');
+  await expect(page.locator('#mapLook')).toHaveText('Map · Classic ⇄',{timeout:60000});
+});

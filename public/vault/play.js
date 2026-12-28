@@ -5,6 +5,7 @@ import {lobbyStatus,serverReady,recheck,preferRender,networkChanged} from './rea
 import {transport,peerMotion} from './live.js';
 import {celebrate} from './podium.js';
 import {world} from './world.js';
+import {able,choice,whenLoaded} from './hd-choice.js';
 import {hud as sense,ITEM} from './hud.js';
 const $=id=>document.getElementById(id);
 let room,seat,clock=0,preview={id:'preview',name:'',av:'fox'},timer,notice,layout='',busy=false;
@@ -33,6 +34,8 @@ if(options.graphics==='high')options.graphics='ultra';
 if(options.graphics==='low')options.graphics='performance';
 if(!['auto','performance','balanced','ultra'].includes(options.graphics))options.graphics='auto';
 view.gentle=options.gentle;view.graphics=options.graphics;
+if(options.map!=='hd')options.map='classic';
+const hd=choice(options);let mapReady=!hd;
 function setGlass(value){
   options.glass=['balanced','dark'].includes(value)?value:'clear';
   $('moves').dataset.glass=$('optGlass').value=options.glass;
@@ -341,7 +344,7 @@ function render(){
     const enteredCode=$('code')?.value??code;
     $('panel').innerHTML='<small>Sky vaults · 1–12 players</small><h1 class="turn-name"><span>Vault</span> <span>Rush</span></h1><p>Four minutes. Bank treasure. Earn '+vaultSimulation.KO_GOLD+' gold per KO.</p>'+
       (!account?'<input id="name" placeholder="Your name" maxlength="16" aria-label="Your name">':'')+
-      '<button class="primary" id="create">Create room</button><div class="row"><input id="code" placeholder="Code" maxlength="4" aria-label="Room code"><button id="join">Join</button></div>';
+      '<button class="primary" id="create">Create room</button><div class="row"><input id="code" placeholder="Code" maxlength="4" aria-label="Room code"><button id="join">Join</button></div><button id="mapLook"></button>';mapButton();
     $('code').value=enteredCode;$('create').onclick=()=>entry('create');$('join').onclick=()=>entry('join',$('code').value.trim());
     $('code').onkeydown=e=>{if(e.key==='Enter')$('join').click()};
     return;
@@ -349,7 +352,7 @@ function render(){
   if(phase==='lobby'){
     const bots=people.some(q=>q.bot);
     $('panel').innerHTML='<div class="party"><small>Raid party · '+people.length+'/12</small><button id="serverStatus" aria-live="polite"></button></div><div class="row"><button id="roomCode" title="Copy room code"></button><button id="invite">Invite</button></div>'+
-      (host?'<div class="row"><button id="add">+ Bot</button><button id="remove">− Bot</button>'+(bots?'<button id="bots">'+(easy?'Easy':'Sharp')+' bots</button>':'')+'</div><button id="mode"></button><p id="desc"></p><button class="primary" id="start">Start run</button>':'<p>Waiting for the host to start the run.</p>');
+      (host?'<div class="row"><button id="add">+ Bot</button><button id="remove">− Bot</button>'+(bots?'<button id="bots">'+(easy?'Easy':'Sharp')+' bots</button>':'')+'</div><button id="mode"></button><p id="desc"></p><button id="mapLook"></button><button class="primary" id="start">Start run</button>':'<button id="mapLook"></button><p>Waiting for the host to start the run.</p>');mapButton();
     lobbyStatus($('serverStatus'));
     setText('roomCode',room.code);
     $('roomCode').onclick=async()=>{try{await navigator.clipboard.writeText(room.code);tell('Room code copied')}catch{tell(room.code)}};
@@ -744,7 +747,7 @@ $('settings').onclick=()=>{
   reset();
   const prefs=window.GameAudio?.prefs?.()||{sfx:true,music:true};
   $('optMonitor').checked=options.monitor;
-  $('optMotion').checked=!options.gentle;$('optBuzz').checked=options.buzz;$('optLook').value=options.look;$('optGraphics').value=options.graphics;
+  $('optMotion').checked=!options.gentle;$('optBuzz').checked=options.buzz;$('optLook').value=options.look;$('optGraphics').value=options.graphics;$('optMap').value=hd?'hd':'classic';
   $('optSound').checked=prefs.sfx;$('optMusic').checked=prefs.music;$('options').showModal();
 };
 $('optGlass').onchange=e=>{setGlass(e.target.value);store()};
@@ -766,6 +769,14 @@ $('optMotion').onchange=e=>{options.gentle=view.gentle=!e.target.checked;store()
 $('optBuzz').onchange=e=>{options.buzz=e.target.checked;store()};
 $('optLook').oninput=e=>{options.look=Number(e.target.value);store()};
 $('optGraphics').onchange=e=>{options.graphics=view.graphics=e.target.value;store()};
+// Each look is built once, so switching reloads the page. A seat in a room is kept.
+function switchMap(to){options.map=to;store();const url=new URL(location.href);url.searchParams.delete('map');location.href===url.href?location.reload():location.replace(url)}
+$('optMap').onchange=e=>switchMap(e.target.value);$('optMap').disabled=!able;
+function mapButton(){
+  const b=$('mapLook');if(!b)return;
+  b.hidden=!able;setText('mapLook',hd?'Map · HD'+(mapReady?' ⇄':' loading…'):'Map · Classic ⇄');b.onclick=()=>switchMap(hd?'classic':'hd');
+}
+if(hd)whenLoaded(({ok})=>{mapReady=ok;if(ok)mapButton();else{tell('HD map could not load. Using Classic.');setTimeout(()=>switchMap('classic'),1200)}});
 $('optSound').onchange=e=>window.GameAudio?.setSfx(e.target.checked);
 $('optMusic').onchange=e=>window.GameAudio?.setMusic(e.target.checked);
 addEventListener('pointerdown',effects.wake,{passive:true});addEventListener('keydown',effects.wake);
@@ -826,7 +837,7 @@ function init(){
   setInterval(monitor,500);setInterval(hud,50);setInterval(updateMicMeter,180);
   // Paint the entry controls and court before allocating the WebGL scene.
   requestAnimationFrame(()=>setTimeout(()=>{
-    try{world($('sky'),$('labels'),()=>{const at=now();return {room:scene(at),preview,now:at,view,confirmed:room?.tick,peer:stream.active()&&peers.sample(performance.now())}},effects.feel)}
+    try{world($('sky'),$('labels'),()=>{const at=now();return {room:scene(at),preview,now:at,view,confirmed:room?.tick,peer:stream.active()&&peers.sample(performance.now())}},effects.feel,false,hd)}
     catch(e){console.error(e);tell('Enable WebGL to play Vault Rush.')}
   },0));
 }
