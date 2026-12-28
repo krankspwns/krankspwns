@@ -4,7 +4,7 @@
 import * as T from '/vendor/three-0.170.0.module.min.js';
 import {loaded} from './hd-choice.js';
 
-const AT='/models/vault/hd/',AREAS=['verdant','astral','glacier','inferno'],UNIT=1/512,V='?v=1'; // raise V whenever the files change: they are cached for good
+const AT='/models/vault/hd/',AREAS=['verdant','astral','glacier','inferno'],UNIT=1/512,V='?v=2'; // raise V whenever the files change: they are cached for good
 async function unpack(name){
   const res=await fetch(AT+name+'.bin'+V);if(!res.ok)throw new Error(name+' '+res.status);
   // Some hosts undo the gzip on the way.
@@ -46,9 +46,9 @@ export function hdWorld({world,groups,uniforms,sunDir,limited,phone,sky,reflect}
     #include <shadowmask_pars_fragment>
   `;
   const uniformsFor=extra=>Object.assign(T.UniformsUtils.clone(T.UniformsLib.lights),shared,extra);
-  function surface(kind,{map=null,bumpMap=null,bump=1,a=null,b=null,pick=null,ice=false,ash=false,cut=true,range=6}={}){
+  function surface(kind,{map=null,bumpMap=null,bump=1,a=null,b=null,pick=null,ice=false,ash=false,cliff=false,cut=true,range=6}={}){
     const m=new T.ShaderMaterial({lights:true,vertexColors:true,
-      defines:{[kind.toUpperCase()]:1,...(map&&{MAP:1}),...(map&&!limited&&{BUMP:1}),...(a&&{BAKED:1}),...(b&&{FOUR:1}),...(ice&&{ICE:1}),...(ash&&{ASH:1}),...(cut&&{CUT:1}),...(limited&&{LEAN:1})},
+      defines:{[kind.toUpperCase()]:1,...(map&&{MAP:1}),...(map&&!limited&&{BUMP:1}),...(a&&{BAKED:1}),...(b&&{FOUR:1}),...(ice&&{ICE:1}),...(ash&&{ASH:1}),...(cliff&&{CLIFF:1}),ROCKY:cliff?'true':'false',...(cut&&{CUT:1}),...(limited&&{LEAN:1})},
       uniforms:uniformsFor({map:{value:map},bumpMap:{value:bumpMap},lightA:{value:a},lightB:{value:b},uPick:pick||{value:new T.Vector4(1,0,0,0)},uBump:{value:bump}}),
       vertexShader:`attribute vec2 uv1;varying vec2 vUv,vL;varying vec3 vW,vN,vC;
         #include <common>
@@ -94,6 +94,15 @@ export function hdWorld({world,groups,uniforms,sunDir,limited,phone,sky,reflect}
             #endif
             c*=t;
           #endif
+          #ifdef CLIFF
+            // Layered rock: wavy bands, dark cracks, moss on the ledges and up near the lawns.
+            float split=vL.x*2.-1.,band=vW.y*1.15+1.1*big+.5*sin(vW.x*.33+vW.z*.41),layer=.5+.5*sin(band*2.1),thin=.5+.5*sin(band*7.3+grain*2.);
+            float cover=smoothstep(-13.,-1.,vW.y);
+            c*=1.55*mix(vec3(.74,.70,.78),vec3(1.16,1.05,.94),layer*.75+thin*.25)*(.78+.44*grain);ao=(.62+.40*smoothstep(-20.,-1.,vW.y)+.16*up)*(1.-.60*split);
+            #if !defined(ICE) && !defined(ASH)
+              float mossy=smoothstep(.62,.88,max(up,0.)*.62+cover*.34+big*.26+grain*.16-split*.25);
+            #endif
+          #endif
           #ifdef STONE
             float edge=worn*smoothstep(.25,.7,ao);
             float plaza=length(vW.xz);green=smoothstep(.70,.90,(1.-ao)*.58+max(up,0.)*.04+big*.44+grain*.18-clamp(vW.y,0.,5.)*.03-.20*smoothstep(17.5,15.,plaza)-.24*smoothstep(-17.,-18.5,vW.z)*step(abs(vW.x),13.)*step(plaza,31.)-.30*smoothstep(.1,.25,vC.b-vC.r));
@@ -103,6 +112,12 @@ export function hdWorld({world,groups,uniforms,sunDir,limited,phone,sky,reflect}
             #endif
             #if !defined(ICE) && !defined(LEAN)
               wet=smoothstep(.36,.20,big+grain*.14)*smoothstep(.97,.99,up)*(1.-smoothstep(.1,.4,vW.y));c*=1.-.36*wet;slope*=1.-.95*wet;
+            #endif
+          #endif
+          #ifdef CLIFF
+            green=0.;wet=0.;gloss=.10;
+            #if !defined(ICE) && !defined(ASH)
+              green=mossy;
             #endif
           #endif
           #ifdef TURF
@@ -120,7 +135,7 @@ export function hdWorld({world,groups,uniforms,sunDir,limited,phone,sky,reflect}
               green=0.;
             #endif
           #endif
-          if(green>.01)c=mix(c,texture2D(moss,vW.y>.3?vUv*1.7:vW.xz*.8).rgb*vec3(1.,1.05,.7),green);
+          if(green>.01)c=mix(c,texture2D(moss,ROCKY||vW.y>.3?vUv*1.7:vW.xz*.8).rgb*vec3(1.,1.05,.7),green);
           #ifdef ICE
             float frost=smoothstep(.35,.9,up)*(.45+.55*smoothstep(.3,.7,big));
             #ifndef GOLD
@@ -138,6 +153,9 @@ export function hdWorld({world,groups,uniforms,sunDir,limited,phone,sky,reflect}
           vec3 fill=mix(uDown,uUp,n.y*.5+.5)*ao*(.82+.18*n.y+.5*(n.y-N.y)),L=uSunColor*sun*bent+fill,o=c*L;
           // Sunlight coming off warm stone fills the shade beside it.
           o+=c*uSunColor*uDown*ao*(1.-lit)*.10;
+          #if defined(CLIFF) && defined(ASH)
+            o+=vec3(2.4,.52,.07)*smoothstep(.35,.95,split)*(.55+.45*sin(uTime*.7+vW.y*.8+vW.x*.5));
+          #endif
           vec3 H=normalize(uSun+V);float seen=clamp(sun*.5+ao*.75,.08,1.);
           #ifdef GOLD
             float dull=smoothstep(.35,.95,(1.-ao)*.8+big*.35);c*=mix(1.,.5,dull);vec3 R=reflect(-V,n);float f=pow(1.-max(dot(n,V),0.),4.);
@@ -248,7 +266,7 @@ export function hdWorld({world,groups,uniforms,sunDir,limited,phone,sky,reflect}
     pano.wrapT=T.ClampToEdgeWrapping;shared.uSky.value=pano;shared.moss.value=moss;grainMap=stone;
     for(const [i,pack] of packs.entries()){
       const area=i?AREAS[i-1]:'court',parent=i?groups[i-1]:world,pick=i?picks[i-1]:{value:PICK[0]},a=lights[i?i*2-1:0],b=i?lights[i*2]:null,look={a,b,pick,ice:area==='glacier',ash:area==='inferno'};
-      const made={stone:surface('stone',{...look,map:stone,bumpMap:stoneN}),turf:surface('turf',{...look,map:moss,bumpMap:mossN,bump:1.2,cut:false}),bark:surface('bark',{...look,map:bark,bumpMap:barkN,bump:1.2}),gold:surface('gold',look),crystal,cliff:surface('stone',{...look,a:null,b:null,map:stone,bumpMap:stoneN,bump:1.4,cut:false})};
+      const made={stone:surface('stone',{...look,map:stone,bumpMap:stoneN}),turf:surface('turf',{...look,map:moss,bumpMap:mossN,bump:1.2,cut:false}),bark:surface('bark',{...look,map:bark,bumpMap:barkN,bump:1.2}),gold:surface('gold',look),crystal,cliff:surface('stone',{...look,a:null,b:null,map:stone,bumpMap:stoneN,bump:1.6,cut:false,cliff:true})};
       for(const [name,n,m,wide,narrow,index] of pack.head.meshes){
         const g=new T.BufferGeometry(),w=pack.column(wide,n,7,Int16Array,8),s=pack.column(narrow,n,6,Uint8Array,8),near=new T.InterleavedBuffer(w,8);
         // Each piece sits at its own middle, so the nearest is drawn first and hides the rest.
