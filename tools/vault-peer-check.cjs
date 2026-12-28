@@ -1,73 +1,49 @@
-// Run on the Cloudflare Mac between games. No signing keys or account needed.
+// No production seats, account, routing change or private key required.
 'use strict';
-const fs=require('node:fs');
 const {setTimeout:wait}=require('node:timers/promises');
-const base=require('node:os').homedir()+'/Library/Application Support/VaultRush/cloudflare';
-const drain=base+'/drain',marker='peer-check-'+require('node:crypto').randomUUID();
-const origin='https://krankspwns.vercel.app',mac='https://vault.krankspwns.cc.cd';
-const render='https://krankspwns-vault-rush.onrender.com',local='http://127.0.0.1:18763';
-async function request(url,body,timeout=9000){
-  const response=await fetch(url,{redirect:'error',signal:AbortSignal.timeout(timeout),
-    ...(body?{method:'POST',headers:{'content-type':'application/json',origin},body:JSON.stringify(body)}:{})});
-  if(!response.ok)throw Error((body?.action||url)+' HTTP '+response.status);
-  return response.json();
-}
-const api=(action,data)=>request(origin+'/api/vault',{action,...data});
-function release(){
-  try{if(fs.readFileSync(drain,'utf8')===marker)fs.unlinkSync(drain)}
-  catch(e){if(e.code!=='ENOENT')throw e}
-}
-async function allocate(host,seat,instance){
-  if(host===mac)return api('start',seat);
-  fs.writeFileSync(drain,marker,{flag:'wx',mode:0o600});
-  process.once('exit',release);
-  try{
-    const h=await request(local+'/health',null,1200);
-    if(!h.drained||h.instance!==instance)throw Error('Mac busy or changed. Retry between games.');
-    return await api('start',seat);
-  }finally{
-    release();
-    process.off('exit',release);
-  }
-}
+const origin='https://krankspwns.vercel.app';
+const hosts=['https://krankspwns-vault-rush.onrender.com','https://vault.krankspwns.cc.cd'];
 function stats(values){
   if(!values.length)return 'no samples';
   const sorted=values.slice().sort((a,b)=>a-b);
   const median=(sorted[Math.floor((sorted.length-1)/2)]+sorted[Math.floor(sorted.length/2)])/2;
   return 'median '+median.toFixed(1)+' ms, p95 '+sorted[Math.ceil(sorted.length*.95)-1].toFixed(1)+' ms';
 }
-async function trial(host,instance,WS,decode){
+async function trial(host,WS,decode){
   const seats=[],sockets=[],sent=[new Map(),new Map()],samples=[[],[]],pings=[];
   let broken=false,firstFrame,lastFrame,frames=0;
   try{
-    for(const name of ['TestFox','TestPanda']){
-      const s=await api(seats.length?'join':'create',{code:seats[0]?.code,name});
-      seats.push({code:s.code,pid:s.meId,tok:s.tok});
-    }
-    const {start,players}=await allocate(host,seats[0],instance);
-    if(players.length!==2)throw Error('Unexpected roster');
-    for(const [i,seat] of seats.entries()){
-      const {live}=await api('state',seat);
-      if(live?.url!==host.replace('https:','wss:')+'/play')throw Error('Unexpected server or fallback. Discarding trial.');
-      const ws=new WS(live.url,{origin,handshakeTimeout:5000});
+    let join,start;
+    for(let i=0;i<2;i++){
+      const ws=new WS(host.replace(/^http/,'ws')+'/benchmark',{origin,handshakeTimeout:75000});
       sockets.push(ws);
       await new Promise((resolve,reject)=>{
         let frame;
-        const timer=setTimeout(()=>reject(Error('No game frames')),6000);
-        function fail(){broken=true;clearTimeout(timer);reject(Error('Game stream interrupted'))}
+        const timer=setTimeout(()=>reject(Error('No game frames')),80000);
+        function fail(code){
+          broken=true;clearTimeout(timer);
+          reject(Error(code===1013?'Benchmark busy. Retry in 30 seconds.':'Game stream interrupted'));
+        }
         ws.on('error',fail);
         ws.on('close',fail);
-        ws.on('open',()=>ws.send(JSON.stringify({ticket:live.ticket,delta:1})));
+        ws.on('open',()=>ws.send(JSON.stringify({benchmark:1,join,compact:1})));
         ws.on('message',data=>{
           try{
-            frame=decode(frame,JSON.parse(data));
+            const msg=JSON.parse(data);
+            if(!seats[i]){
+              if(!msg.join||!msg.id||!msg.start||i&&(msg.join!==join||msg.start!==start))return fail();
+              join=msg.join;start=msg.start;seats[i]={pid:msg.id};
+              if(!i)console.log(host,'commit',msg.commit?.slice(0,8));
+              return;
+            }
+            frame=decode(frame,msg);
             if(frame?.start!==start||frame.done)return fail();
             if(i===0&&frame.tick>start){
               lastFrame=performance.now();
               firstFrame??=lastFrame;
               frames++;
             }
-            const j=1-i,seq=frame.players.find(p=>p.id===seats[j].pid).seq;
+            const j=1-i,seq=frame.players.find(p=>p.id===seats[j]?.pid)?.seq;
             if(sent[j].has(seq)){
               samples[j].push(performance.now()-sent[j].get(seq));
               sent[j].delete(seq);
@@ -103,18 +79,26 @@ async function trial(host,instance,WS,decode){
     if(broken||!samples[0].length||!samples[1].length)throw Error('Incomplete trial');
   }finally{
     for(const ws of sockets)ws.terminate();
-    for(const seat of seats.reverse())await api('leave',seat).catch(e=>console.error(e.message));
   }
 }
 async function main(){
-  if(!process.argv.includes('--brief-drain'))throw Error('Requires --brief-drain to route new starts to Render briefly.');
-  const source=require('node:child_process').execFileSync('git',['show','FETCH_HEAD:public/vault/live.js']);
+  // The Mac updater installs ws next to its running server. Developers
+  // can also use the checkout's locked server dependencies.
+  const {execFileSync}=require('node:child_process');
+  const source=execFileSync('git',['show','FETCH_HEAD:public/vault/live.js']);
   const {decode}=await import('data:text/javascript;base64,'+source.toString('base64'));
-  const [h,remote,backup]=await Promise.all([local,mac,render].map(url=>request(url+'/health',null,75000)));
-  if(!h.instance||h.instance!==remote.instance||!backup.ok||!h.ok||!remote.ok||fs.existsSync(drain))throw Error('Check server health or updater.');
-  const WS=require(base+'/auto-'+h.commit+'/server/vault/node_modules/ws');
-  console.log('Mac',h.commit.slice(0,8),'Render',backup.commit?.slice(0,8));
-  for(const host of [render,mac])await trial(host,h.instance,WS,decode);
+  let WS;
+  try{WS=require(process.cwd()+'/server/vault/node_modules/ws')}
+  catch{
+    const res=await fetch('http://127.0.0.1:18763/health',{redirect:'error',signal:AbortSignal.timeout(3000)});
+    const {commit}=await res.json();
+    if(!/^[0-9a-f]{40}$/.test(commit))throw Error('Cannot find the Mac release');
+    WS=require(require('node:os').homedir()+'/Library/Application Support/VaultRush/cloudflare/auto-'+commit+'/server/vault/node_modules/ws');
+  }
+  for(const host of hosts){
+    try{await trial(host,WS,decode)}
+    catch(e){console.error(host,e.message);process.exitCode=1}
+  }
 }
-for(const sig of ['SIGINT','SIGTERM','SIGHUP'])process.once(sig,()=>process.exit(1));
-main().catch(e=>{console.error(e.message);process.exitCode=1});
+module.exports={trial};
+if(require.main===module||process.argv[1]==='-')main().catch(e=>{console.error(e.message);process.exitCode=1});

@@ -135,7 +135,7 @@ function think(r,p,now){
   }
   return best;
 }
-function bot(r,p,now) {
+function bot(r,p,now,ms) {
   if(r.world?.springs?.some(s=>s.owner===p.id))return {x:0,z:0};
   const index=r.players.indexOf(p),left=r.end-now,g=closestGuard(r.world,p);
   if(!p.goal||now>=(p.think||0)){
@@ -154,7 +154,7 @@ function bot(r,p,now) {
   }
   if(g?.mode==='wind'&&g.target===p.id&&casts[g.skill]?.jump&&g.until-now<190&&distance(g,p)<3.4)op='jump';
   // Phones wait for the server before showing a bot's attack.
-  if(!op&&!r.guess&&!(p.swing>now-900)&&!p.crown&&Math.floor(now/200)!==Math.floor((now-STEP)/200)){
+  if(!op&&!r.guess&&!(p.swing>now-900)&&!p.crown&&Math.floor(now/200)!==Math.floor((now-ms)/200)){
     const roll=chance(index*7+Math.floor(now/200)),arm=WEAPONS[p.item]||FIST;
     const foe=r.players.filter(q=>rival(r,p,q)&&!down(q,now)&&!(q.safe>now)&&Math.abs(q.y-p.y)<1).sort((a,b)=>distance(p,a)-distance(p,b))[0];
     const chest=r.chests.find(c=>c.hp>0&&!c.wait&&distance(c,p)<arm.reach-.1);
@@ -412,7 +412,37 @@ function target(r,p,now,reach,arc,angle=p.angle){
     return d<reach&&(d<.4||(x*sin+z*cos)/d>arc);
   }).sort((a,b)=>distance(p,a)-distance(p,b));
 }
-function connect(r,p,now){
+// Recent authoritative poses never enter the shared snapshot. Only the
+// dedicated host supplies latency, measured by nonce-matched socket pongs.
+const poses=new WeakMap();
+function recordPoses(r,now){
+  let history=poses.get(r);
+  if(!history){history=[];poses.set(r,history)}
+  const row=history.length<8?[]:history.shift();
+  row.at=now;
+  for(let i=0;i<r.players.length;i++){
+    const p=r.players[i],q=row[i]||={};
+    q.id=p.id;q.x=p.x;q.y=p.y;q.z=p.z;q.up=p.up;
+    q.valid=!p.out&&!p.departed&&!down(p,now)&&!(p.safe>now);
+  }
+  history.push(row);
+}
+function lateTargets(r,p,now,reach,arc,rewind){
+  const history=poses.get(r);
+  if(!history||!rewind)return [];
+  const at=now-Math.min(90,rewind);
+  const row=history.find(h=>h.at>=at);
+  if(!row||row.at>=now)return [];
+  const sin=Math.sin(p.swingAngle),cos=Math.cos(p.swingAngle);
+  return r.players.filter((q,i)=>{
+    const old=row[i];
+    if(!old?.valid||old.id!==q.id||old.up!==q.up||!rival(r,p,q)||down(q,now)||q.safe>now)return false;
+    if(distance(old,q)>.95||Math.abs(old.y-p.y)>=1.4||Math.abs(q.y-p.y)>=1.4)return false;
+    const x=old.x-p.x,z=old.z-p.z,d=Math.hypot(x,z);
+    return d<reach&&(d<.4||x*sin+z*cos>arc*d);
+  }).sort((a,b)=>distance(p,a)-distance(p,b));
+}
+function connect(r,p,now,rewind){
   p.blow=0;
   const weapon=WEAPONS[p.weapon],arm=weapon||FIST,heavy=p.heavy===p.swing,g=closestGuard(r.world,p);
   const found=target(r,p,now,arm.reach+(heavy?.3:0),arm.arc),chain=p.chainAt>now-1700?(p.combo||0)+1:1,finish=!weapon&&!heavy&&chain%3===0;
@@ -428,6 +458,8 @@ function connect(r,p,now){
       p.combo=chain;p.chainAt=now;return;
     }
   }
+  // Current contacts win. Never undo a block, shield, KO or respawn.
+  if(!found.length&&rewind)found.push(...lateTargets(r,p,now,arm.reach+(heavy?.3:0),arm.arc,rewind));
   let any=false;
   for(const q of arm.sweep?found:found.slice(0,1))if(hurt(r,q,now,p,{damage,melee:true,push:arm.push*(counter?1.8:heavy?1.55:finish?1.5:1),stun:heavy?520:finish?420:260,lift:upper?8:heavy?4.2:finish?5.8:1.6,by:p.id})){
     any=true;stat(p,'hits');p.struck=q.id;
@@ -659,13 +691,13 @@ function objects(r,now,dt){
     if(t.y<=floor(t)+.3&&t.vy<0){r.loot.push({...place(t),value:t.value,crown:true,hold:now});w.toss.splice(i,1)}
   }
 }
-function deposit(r,p,now){
+function deposit(r,p,now,ms){
   // In teams, the crown only counts on your own half of the bank.
   const crown=!r.team||!p.crown||(p.side?p.x>=0:p.x<=0)?p.crown||0:0,total=p.bag+crown;
   // A blow never undoes progress, and stepping off only pauses it. Only a
   // knockout starts the count again.
   if(!total||!bank(p)||down(p,now)){p.pour=0;return}
-  p.pour ||= now;p.fill=(p.fill||0)+STEP;
+  p.pour ||= now;p.fill=(p.fill||0)+ms;
   if(p.fill<POUR)return;
   const gain=Math.round(total*(total>=200?1.5:total>=100?1.25:1));
   p.score+=gain;p.gain=gain;p.banked=now;p.pour=0;p.fill=0;p.bag=0;
@@ -673,7 +705,7 @@ function deposit(r,p,now){
   if(gain>(p.st?.best||0)){stat(p,'best',0);p.st.best=gain}
 }
 // Single-use gold Cache. A rival in the circle freezes the countdown.
-function objectives(r,now){
+function objectives(r,now,ms){
   const w=r.world,elapsed=now-r.start;
   const round=Math.floor(elapsed/50000);
   if(round>0&&round<=4&&round!==w.round){
@@ -694,7 +726,7 @@ function objectives(r,now){
   if(!first){d.progress=0;d.side=-1;return}
   if(d.contested)return;
   if(d.side!==first.side){d.side=first.side;d.progress=0}
-  d.progress+=STEP;
+  d.progress+=ms;
   if(d.progress>=2000){
     const taker=near.reduce((a,b)=>distance(a,drops[d.i])<distance(b,drops[d.i])?a:b);
     taker.bag+=100;taker.boost=now+3500;taker.cache=now;delete w.drop;
@@ -796,7 +828,7 @@ function moveRunner(r,p,u,now,dt,left,w,decks,trick){
   else{
     const steer=u.path?direction(u.path,now-dt*500):u,v=velocity(steer,haul(p)),moving=!!(v.x||v.z),onGround=p.y<=levelAt(p)+.02;
     // Running builds into a sprint over the first second.
-    p.run=moving&&!(p.charge>now-3000)?Math.min(1000,(p.run||0)+STEP):0;
+    p.run=moving&&!(p.charge>now-3000)?Math.min(1000,(p.run||0)+dt*1000):0;
     const lane=w?.islandRush&&moving&&islandLane(p,v);
     const sprint=lane?2.05:1.24;
     const speed=(p.boost>now?(lane?2.35:1.75):1+(sprint-1)*p.run/1000)*(p.charge>now-3000?.72:1)*(p.bot&&r.easy?.88:1);
@@ -853,7 +885,7 @@ function moveRunner(r,p,u,now,dt,left,w,decks,trick){
     }
   }
   restrain(p,now);
-  deposit(r,p,now);
+  deposit(r,p,now,dt*1000);
 }
 // Authoritative and predicted rides use the same fixed-step arc and turn rate.
 // Releasing the stick coasts along the last heading. The first solid contact consumes the ride.
@@ -883,6 +915,7 @@ function flyRocket(r,p,u,now,dt){
   p.y=Math.max(target,p.y-dt*7);p.vy=0;
 }
 function step(r,inputs,now,dt){
+  if(!r.guess&&r.world?.hz===60)recordPoses(r,now);
   const left=r.end-now,w=r.world;
   for(const c of r.chests)if(c.wait<=now){
     // Seed from the shared respawn tick so prediction and server agree.
@@ -899,14 +932,14 @@ function step(r,inputs,now,dt){
   for(const p of r.players){
     if(p.departed)continue;
     if(p.riding>=0){
-      const i=p.riding,prev=ferry(i,now-r.start-STEP);
+      const i=p.riding,prev=ferry(i,now-r.start-dt*1000);
       p.x+=decks[i].x-prev.x;p.z+=decks[i].z-prev.z;
     }
     if(p.out)continue;
     if(p.rocketUntil&&now>=p.rocketUntil){
       delete p.rocketUntil;p.dx*=.48;p.dz*=.48;p.vy=0;
     }
-    const input=p.bot?bot(r,p,now):inputs[p.id];
+    const input=p.bot?bot(r,p,now,dt*1000):inputs[p.id];
     const active=input&&now-input.at<(input.horizon??1250);
     const u=p.bot||active?input:{};
     // Inputs are repeated until acknowledged. Consume once, on their tick.
@@ -928,7 +961,7 @@ function step(r,inputs,now,dt){
     if(p.hp===0&&!down(p,now)){p.hp=HP;p.up=now}
     // Older rooms retain shared recovery and their original tick order.
     if(!w?.springs)recover(r,p,now,dt,canRestore(p,now)&&onSpring(p));
-    if(p.blow&&now>=p.blow&&!(p.stun>now))connect(r,p,now);
+    if(p.blow&&now>=p.blow&&!(p.stun>now))connect(r,p,now,u.rewind);
     if(p.throwAt){
       if(p.stun>now||!p.charge||p.item!=='spear'||down(p,now)){
         delete p.throwAt;p.charge=0;
@@ -1004,7 +1037,7 @@ function step(r,inputs,now,dt){
   r.loot=r.loot.filter(g=>g.crown?!g.wait:!g.loose||(!g.wait&&g.until>now));
   if(w?.springs)resolveSprings(r,now,dt);
   for(const p of r.players)if(p.netUntil)restrain(p,now);
-  if(w)objectives(r,now);
+  if(w)objectives(r,now,dt*1000);
   for(const g of r.loot)if(g.wait<=now){delete g.wait;delete g.magnetic}
   // Rooms created by the deployed v20 gateway have no durability field.
   for(const c of r.chests)if(c.hp==null&&!c.wait){
@@ -1015,11 +1048,17 @@ function step(r,inputs,now,dt){
 }
 function advance(r,inputs,now){
   if(r.phase!=='run'||now<=r.tick)return;
-  const end=r.start+Math.floor((Math.min(r.end,now)-r.start)/STEP)*STEP;
-  r.tick=Math.max(r.tick,end-1000);
-  while(r.tick+STEP<=end){
-    r.tick+=STEP;
-    step(r,inputs,r.tick,STEP/1000);
+  // Anchor integer timestamps to the match start. Alternating 16/17 ms
+  // intervals add up to exactly one second. Older and HTTP rooms keep 50 Hz.
+  const hz=r.world?.hz===60?60:1000/STEP;
+  // Integer tick timestamps round to the closest millisecond.
+  const end=Math.floor((Math.min(r.end,now)-r.start+.5)*hz/1000);
+  let index=Math.round((r.tick-r.start)*hz/1000);
+  if(index<end-hz){index=end-hz;r.tick=r.start+Math.round(index*1000/hz)}
+  while(index<end){
+    const previous=r.tick;
+    r.tick=r.start+Math.round(++index*1000/hz);
+    step(r,inputs,r.tick,(r.tick-previous)/1000);
   }
   if(now>=r.end||!r.players.some(live)){
     r.phase='results';

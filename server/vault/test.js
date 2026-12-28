@@ -7,7 +7,35 @@ require('../../lib/vault-primary.json').host=''; // Never contact a deployed hos
 const api=require('../../api/vault');
 const {createServer,listenAddress}=require('./index');
 
+function combatTiming(){
+  const {advance,change}=require('../../lib/vault');
+  const hit=(rewind,protectedNow=false)=>{
+    const r={phase:'lobby',players:[{id:'a'},{id:'b'}],hostId:'a'};
+    change(r,r.players[0],{action:'start'},10000);
+    r.world.hz=60;
+    const [p,q]=r.players;
+    Object.assign(p,{x:0,z:0,angle:0,blow:r.start+100,swing:r.start+17,swingAngle:0});
+    Object.assign(q,{x:0,z:2.14,dz:5});
+    const inputs={a:{at:r.start,x:0,z:0,rewind},b:{at:r.start,x:0,z:1}};
+    advance(r,inputs,r.start+83);
+    if(protectedNow)q.safe=r.start+500;
+    advance(r,inputs,r.start+100);
+    const hp=q.hp;
+    assert.ok(q.z>2.3);
+    for(let i=7;i<=60;i++){
+      const at=r.start+Math.round(i*1000/60);
+      advance(r,inputs,at);
+      assert.equal(r.tick,at);
+    }
+    return hp;
+  };
+  assert.equal(hit(0),100);
+  assert.ok(hit(75)<100);
+  assert.equal(hit(75,true),100,'current invulnerability wins');
+  assert.equal(require('../../lib/vault-input')({x:0,z:0,seq:1,op:'',rewind:90},0).rewind,undefined);
+}
 async function motion(){
+  combatTiming();
   const {peerMotion}=await import('../../public/vault/live.js');
   const {reconcile}=await import('../../public/vault/motion.js');
   const history=peerMotion(),pos={};
@@ -74,6 +102,33 @@ async function main(signed){
     assert.deepEqual(await (await fetch(url+'/health')).json(),{ok:true,protocol:1,maps:[19,20,21,22,23,24,25],...(signed&&{commit})});
     assert.equal((await fetch(url+'/sync',{method:'POST'})).status,403);
     if(!signed){
+      // Benchmark sockets cannot enter matchmaking, and gameplay cannot
+      // accept a benchmark join code in place of a signed ticket.
+      const connectTest=async(path,hello)=>{
+        const c=new WebSocket(url.replace('http','ws')+path,{origin});
+        clients.push(c);
+        await once(c,'open');
+        c.send(JSON.stringify(hello));
+        return c;
+      };
+      const firstProbe=await connectTest('/benchmark',{benchmark:1,compact:1});
+      const hello=await read(firstProbe);
+      assert.ok(hello.join&&hello.id);
+      const bad=await connectTest('/benchmark',{join:'wrong'});
+      assert.equal((await once(bad,'close'))[0],1013);
+      const invalid=await connectTest('/play',{ticket:hello.join});
+      assert.equal((await once(invalid,'close'))[0],1008);
+      const secondProbe=await connectTest('/benchmark',{benchmark:1,join:hello.join});
+      const partner=await read(secondProbe);
+      assert.equal(hello.start,partner.start);
+      assert.notEqual(hello.id,partner.id);
+      const probeFrame=await read(secondProbe);
+      assert.equal(probeFrame.world.hz,60);
+      assert.equal(probeFrame.players.length,2);
+      const ended=once(secondProbe,'close');
+      firstProbe.terminate();await ended;
+      const limited=await connectTest('/benchmark',{benchmark:1});
+      assert.equal((await once(limited,'close'))[0],1013);
       // The previous Vercel release probes without a map version.
       const old=await fetch(url+'/sync',{method:'POST',headers:{authorization:'Bearer '+secret},
         body:JSON.stringify({protocol:1,probe:true})});

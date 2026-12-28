@@ -1,11 +1,17 @@
 // Copy changed branches only. Prediction may still be reading older frames.
+// Negotiated compact v1. Order must match the server's packed fields.
+const motionFields=['x','z','y','dx','dz','vy','angle','run','grounded','seq'];
 function apply(source,ops){
   const out=Array.isArray(source)?source.slice():{...source};
   for(const op of ops){
     const [key,value,children]=op;
     if(key==='__proto__')throw Error('Invalid frame');
     if(op.length===1)delete out[key];
-    else out[key]=children?apply(source[key],children):value;
+    else if(children&&value){
+      const player=out[key]=apply(source[key],children);
+      let n=3;
+      for(let i=0;i<motionFields.length;i++)if(value&(1<<i))player[motionFields[i]]=op[n++];
+    }else out[key]=children?apply(source[key],children):value;
   }
   return out;
 }
@@ -34,7 +40,7 @@ export function transport(read,frame,refresh){
     let previous;
     lastFrame=lastSent=0;
     const opened=Date.now();
-    ws.onopen=()=>{if(socket===ws)ws.send(JSON.stringify({ticket:grant.ticket,delta:1}))};
+    ws.onopen=()=>{if(socket===ws)ws.send(JSON.stringify({ticket:grant.ticket,delta:1,compact:1}))};
     ws.onmessage=e=>{
       if(ws!==socket)return;
       let update;
@@ -69,25 +75,28 @@ export function transport(read,frame,refresh){
 // Play back about one packet behind, growing the cushion on uneven links.
 export function peerMotion(){
   const frames=[];
-  let last,offset,jitter=0,cursor=-Infinity;
-  function reset(){frames.length=0;last=offset=undefined;jitter=0;cursor=-Infinity}
+  let last,offset,jitter=0,interval=33,cursor=-Infinity;
+  function reset(){frames.length=0;last=offset=undefined;jitter=0;interval=33;cursor=-Infinity}
   function push({players,tick,start},at){
     const prev=frames.at(-1);
     if(prev&&(prev.start!==start||at-last>250||tick-prev.tick>250))reset();
     else if(prev&&tick<=prev.tick)return;
     if(last===undefined)offset=tick-at;
     else{
-      jitter+=.15*(Math.abs(at-last-33)-jitter);
+      // Follow the rate actually delivered to this socket, including
+      // recovery after temporary congestion or a switch to a legacy host.
+      interval+=.2*(Math.min(60,Math.max(16,tick-prev.tick))-interval);
+      jitter+=.15*(Math.abs(at-last-interval)-jitter);
       offset+=Math.max(-3,Math.min(3,(tick-at-offset)*.15));
     }
     last=at;
     frames.push({tick,start,players});
-    if(frames.length>6)frames.shift();
+    if(frames.length>8)frames.shift();
   }
   function sample(at){
     if(last===undefined||at-last>180)return;
     const latest=frames.at(-1);
-    cursor=Math.max(cursor,Math.min(latest.tick+24,at+offset-32-Math.min(45,jitter*1.5)));
+    cursor=Math.max(cursor,Math.min(latest.tick+24,at+offset-interval-Math.min(45,jitter*1.5)));
     while(frames.length>1&&frames[1].tick<=cursor)frames.shift();
     return position;
   }
