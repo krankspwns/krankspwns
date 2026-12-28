@@ -36,6 +36,28 @@ function combatTiming(){
 }
 async function motion(){
   combatTiming();
+  const {routeChoice,preferBackup}=await import('../../public/vault/network.js');
+  assert.ok(preferBackup(314,7));
+  assert.ok(preferBackup(Infinity,15));
+  assert.ok(!preferBackup(8,5)&&!preferBackup(120,110)&&!preferBackup(220,Infinity));
+  const probes=[];
+  const routes=routeChoice(async url=>{probes.push(url);return url==='slow'?300:8});
+  routes.check(['normal','backup']);
+  assert.equal(await routes.useBackup(),false);
+  assert.deepEqual(probes,['normal']);
+  routes.check(['slow','backup']);
+  assert.equal(await routes.useBackup(),true);
+  routes.check(null);
+  assert.equal(await routes.useBackup(),false);
+  const {mobileScale,frameStats}=await import('../../public/vault/reuse.js');
+  const budget=mobileScale(),stats=frameStats();
+  stats.sample(1000);
+  for(let i=1;i<=60;i++)stats.sample(1000+i*1000/60);
+  assert.equal(stats.fps,60);
+  assert.ok(budget(true,true,{p95:33,p50:17})<1);
+  for(let i=0;i<4;i++)budget(true,true,stats);
+  assert.equal(budget(true,false,stats),1);
+  assert.equal(budget(false,true,{p95:33,p50:17}),1);
   const {peerMotion}=await import('../../public/vault/live.js');
   const {reconcile}=await import('../../public/vault/motion.js');
   const history=peerMotion(),pos={};
@@ -190,7 +212,20 @@ async function main(signed){
       primary.listen(Number(new URL(host).port),'127.0.0.1');
       await once(primary,'listening');
       try{
-        assert.equal((await checkLive()).server,'mac');
+        const readiness=await checkLive();
+        assert.equal(readiness.server,'mac');
+        assert.deepEqual(readiness.routes,[host,url].map(u=>u.replace('http','ws')+'/latency'));
+        const ping=new WebSocket(readiness.routes[0],{origin});
+        await once(ping,'open');
+        const closed=once(ping,'close');
+        for(let i=0;i<3;i++){
+          ping.send('ping');
+          assert.equal(String((await once(ping,'message'))[0]),'pong');
+        }
+        await closed;
+        const slower=await post({action:'create',name:'Grace'});
+        await post({...seat(slower),action:'start',preferRender:true});
+        assert.equal((await post(seat(slower))).live.url,url.replace('http','ws')+'/play');
         const game=await post({...seat(a),action:'start'});
         const first=await post(seat(a));
         assert.equal(first.live.url,host.replace('http','ws')+'/play');

@@ -44,18 +44,35 @@ export function equipment(build,limit){
 // buffer once per window so recording a frame never allocates a sample object.
 export function frameStats(){
   const times=new Float32Array(60);
-  let last=0,n=0;
-  return {p50:0,p95:0,slow:false,
+  let last=0,n=0,elapsed=0;
+  return {p50:0,p95:0,slow:false,fps:0,
     sample(ms){
       const dt=ms-last;last=ms;
-      if(dt<=0||dt>500){n=0;return false}
+      if(dt<=0||dt>500){elapsed=n=0;return false}
+      elapsed+=dt;
       times[n++]=dt;
       if(n<times.length)return false;
-      n=0;times.sort();
+      this.fps=Math.round(1000*n/elapsed);
+      elapsed=n=0;times.sort();
       this.p50=times[29];this.p95=times[56];
       if(this.p95>34)this.slow=true;
       else if(this.p95<24)this.slow=false;
       return true;
     }
+  };
+}
+
+// Reduce fill cost in uneven fights without permanently blurring the lobby.
+// Let the main governor handle sustained stalls and steady low-power modes.
+export function mobileScale(){
+  let steps=0,steady=0;
+  return (enabled,sampled,stats)=>{
+    if(!enabled){steps=steady=0;return 1}
+    if(sampled){
+      if(stats.p95>24&&stats.p50<29){steps=Math.min(2,steps+1);steady=0}
+      else if(stats.p95<19&&++steady>=4){steps=Math.max(0,steps-1);steady=0}
+      else if(stats.p95>=19)steady=0;
+    }
+    return 1-steps*.09;
   };
 }

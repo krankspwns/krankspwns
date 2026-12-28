@@ -344,3 +344,26 @@
   #grab.gust .slipstream{animation:vr-gust .3s ease-out infinite}
   @keyframes vr-gust{from{transform:translateX(7px)}to{transform:translateX(-9px);opacity:.48}}
 }
+
+/* Keep diagnostics in the gap between the compass and status badges. */
+#performance{display:none}
+#app.run #performance{
+  position:fixed;z-index:3;top:calc(var(--hud-top) + 52px);left:50%;transform:translateX(-50%);
+  pointer-events:none;display:flex;align-items:center;gap:.52em;white-space:nowrap;
+  padding:.34em .7em;border:1px solid #8fddff69;border-radius:1.2em;
+  background:linear-gradient(#10263ee8,#091426e0);box-shadow:0 2px 6px #08132b44;
+  font:700 clamp(9px,1.36vw,11px)/1.15 Inter,system-ui,sans-serif;
+  font-variant-numeric:tabular-nums;color:#e4f7ff
+}
+#perfFps{color:#ffdf96}
+#perfServer:not(:empty){border-left:1px solid #ffffff42;padding-left:.52em}
+#perfQuality{color:#ff9d96}
+[data-signal=good] #perfQuality{color:#70ffd1}
+[data-signal=fair] #perfQuality{color:#ffdb82}
+@media(min-width:721px){
+  #app.run:has(:is(#shieldStatus,#magnetStatus,#hunted):not([hidden])) #performance{
+    display:grid;grid-template-columns:auto auto;gap:2px 9px;border-radius:10px;text-align:center
+  }
+  #perfServer:not(:empty){border:0;padding:0}
+}
+#app.run:has(#banner:not([hidden])) #performance{visibility:hidden}

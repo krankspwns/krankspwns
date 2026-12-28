@@ -1,7 +1,7 @@
 import {moves,portraits} from './action-icons.js';
 import {scoreboard} from './arcade.js';
 import {radar} from './radar.js';
-import {lobbyStatus,serverReady,recheck} from './readiness.js';
+import {lobbyStatus,serverReady,recheck,preferRender,networkChanged} from './readiness.js';
 import {transport,peerMotion} from './live.js';
 import {world} from './world.js';
 import {hud as sense,ITEM} from './hud.js';
@@ -26,7 +26,7 @@ function syncKeyHints(){$('app').classList.toggle('key-hints',desktopControls())
 finePointer.addEventListener('change',syncKeyHints);
 syncKeyHints();
 const view={yaw:0,pitch:-.24,chase:false,back:false,gentle:matchMedia('(prefers-reduced-motion: reduce)').matches};
-const options={look:100,buzz:true,gentle:view.gentle,graphics:'auto'};
+const options={monitor:false,look:100,buzz:true,gentle:view.gentle,graphics:'auto'};
 try{Object.assign(options,JSON.parse(localStorage.getItem('vr-options')))}catch{}
 view.gentle=options.gentle;view.graphics=options.graphics;
 function setGlass(value){
@@ -67,9 +67,9 @@ const save=()=>{
   }catch{}
 };
 try{seat=JSON.parse(localStorage.getItem('vr-seat'))}catch{}
-async function api(action,data={},owner=seat){
+async function api(action,data={},owner=seat,signal){
   const started=Date.now();
-  const res=await fetch('/api/vault',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...owner,...data,action}),signal:AbortSignal.timeout(6500)});
+  const res=await fetch('/api/vault',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...owner,...data,action}),signal:signal||AbortSignal.timeout(6500)});
   const result=await res.json();
   if(!res.ok)throw Object.assign(Error(result.error),{status:res.status});
   if(result.received)result.offset=Math.round(((result.received-started)+(result.now-Date.now()))/2);
@@ -94,18 +94,40 @@ const stream=transport(
     if(update.tick>=room.start)peers.push(update,performance.now());
     adopt({...room,...update,offset:clock});
   },
-  ()=>{lastInput='';wake()}
+  ()=>{peers.reset();lastInput='';wake()}
 );
+let pollController,networkTimer;
+function recover(){
+  if(room?.phase==='lobby')networkChanged();
+  if(!seat||document.hidden||navigator.onLine===false)return;
+  if(room?.phase==='run')stream.resume();
+  if(!stream.active()){
+    pollController?.abort();
+    if(!flight)schedule(0);
+  }
+}
+addEventListener('offline',()=>{
+  clearTimeout(timer);pollController?.abort();
+  if(room?.phase==='run'){reset();stream.close();peers.reset();lastInput=''}
+});
+addEventListener('online',recover);
+addEventListener('pageshow',e=>{if(e.persisted)recover()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)recover()});
+navigator.connection?.addEventListener('change',()=>{
+  clearTimeout(networkTimer);networkTimer=setTimeout(recover,400);
+});
 async function poll(){
-  if(!seat||flight)return;
+  if(!seat||flight||navigator.onLine===false)return;
   if(document.hidden)return schedule(1300);
   const owner=seat,started=Date.now();
   flight=true;
+  const controller=pollController=new AbortController();
+  const deadline=setTimeout(()=>controller.abort(),6500);
   const move=inputKey();
   const update=!stream.active()&&room?.phase==='run'&&!own()?.out&&(move!==lastInput||((input.x||input.z||actions.length)&&started-sent>=300));
   try{
-    const snap=await api('state',update?{input:{...input,face:heading(),path,actions},start:room.start}:{});
-    if(owner!==seat)return;
+    const snap=await api('state',update?{input:{...input,face:heading(),path,actions},start:room.start}:{},owner,controller.signal);
+    if(owner!==seat||controller.signal.aborted)return;
     if(update){lastInput=move;sent=started}
     const {live,retryLive,...state}=snap;
     if(retryLive&&!retrying){
@@ -124,11 +146,12 @@ async function poll(){
     }else stream.close();
     adopt(state);
   }catch(e){
-    if(owner===seat){
+    if(owner===seat&&!controller.signal.aborted){
       if([403,404].includes(e.status))stop();
-      tell(e.message);
+      if(room?.phase!=='run'||e.status)tell(e.message);
     }
   }finally{
+    clearTimeout(deadline);pollController=null;
     flight=false;
     if(seat)schedule(stream.active()?2500:room?.phase==='run'?(move!==inputKey()?0:Math.max(12,165-(Date.now()-started))):1100);
   }
@@ -138,6 +161,10 @@ async function action(name,data={}){
   busy=true;
   const owner=seat;
   try{
+    if(name==='start'){
+      data.preferRender=await preferRender();
+      if(owner!==seat||room?.phase!=='lobby')return;
+    }
     const snap=await api(name,data);
     if(owner!==seat)return;
     if(name==='leave'){stop();return}
@@ -569,10 +596,25 @@ const store=()=>{try{localStorage.setItem('vr-options',JSON.stringify(options))}
 $('settings').onclick=()=>{
   reset();
   const prefs=window.GameAudio?.prefs?.()||{sfx:true,music:true};
+  $('optMonitor').checked=options.monitor;
   $('optMotion').checked=!options.gentle;$('optBuzz').checked=options.buzz;$('optLook').value=options.look;$('optGraphics').value=options.graphics;
   $('optSound').checked=prefs.sfx;$('optMusic').checked=prefs.music;$('options').showModal();
 };
 $('optGlass').onchange=e=>{setGlass(e.target.value);store()};
+$('optMonitor').onchange=e=>{options.monitor=e.target.checked;store();monitor()};
+function monitor(){
+  const el=$('performance');
+  const show=room?.phase==='run'&&options.monitor;
+  if(!show){if(!el.hidden)el.hidden=true;return}
+  const {quality,rtt,server}=stream.status();
+  el.hidden=false;
+  const fps=$('sky').dataset.fps;
+  setText('perfFps',(fps||'–')+' FPS');
+  setText('perfPing',rtt==null?'– ms':rtt+' ms');
+  setText('perfServer',server||'');
+  setText('perfQuality',quality);
+  el.dataset.signal=quality==='Good'?'good':quality==='Fair'||quality==='Measuring'?'fair':'poor';
+}
 $('optMotion').onchange=e=>{options.gentle=view.gentle=!e.target.checked;store()};
 $('optBuzz').onchange=e=>{options.buzz=e.target.checked;store()};
 $('optLook').oninput=e=>{options.look=Number(e.target.value);store()};
@@ -632,7 +674,7 @@ function init(){
   if(seat)poll();
   else if(code)Platform.joinAccepted((room,locked,nick)=>action('join',{code:room,name:nick}));
   else if(!seat)render();
-  setInterval(hud,50);setInterval(proximity,180);
+  setInterval(monitor,500);setInterval(hud,50);setInterval(proximity,180);
   // Paint the entry controls and court before allocating the WebGL scene.
   requestAnimationFrame(()=>setTimeout(()=>{
     try{world($('sky'),$('labels'),()=>{const at=now();return {room:scene(at),preview,now:at,view,confirmed:room?.tick,peer:stream.active()&&peers.sample(performance.now())}},effects.feel)}

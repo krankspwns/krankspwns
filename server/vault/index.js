@@ -191,7 +191,23 @@ function createServer({secret,origins,maxRooms=12,publicKey,commit,drainFile,aud
     const old=trial;trial=null;
     if(old)for(const c of old.peers.values())c.terminate();
   }
+  // Small, fixed replies on a separate pool. No simulation or ticket.
+  const probes=new WebSocketServer({noServer:true,maxPayload:8});
   server.on('upgrade',(req,socket,head)=>{
+    if(req.url==='/latency'&&origins.includes(req.headers.origin)&&probes.clients.size<32&&!draining()){
+      probes.handleUpgrade(req,socket,head,c=>{
+        const timeout=setTimeout(()=>c.terminate(),3500);
+        c.on('close',()=>clearTimeout(timeout));
+        c.on('error',()=>c.terminate());
+        let n=0;
+        c.on('message',data=>{
+          if(++n>3||data.toString()!=='ping')return c.terminate();
+          c.send('pong');
+          if(n===3)c.close();
+        });
+      });
+      return;
+    }
     if(req.url==='/benchmark'&&origins.includes(req.headers.origin)&&tests.clients.size<4&&!draining()){
       tests.handleUpgrade(req,socket,head,c=>attach(c,true));return;
     }
@@ -206,6 +222,7 @@ function createServer({secret,origins,maxRooms=12,publicKey,commit,drainFile,aud
       if(!client.nonce?.equals(data))return;
       client.nonce=null;
       const elapsed=Math.max(0,Date.now()-client.probeAt);
+      if(client.metrics&&client.readyState===1&&client.bufferedAmount<8192)client.send(JSON.stringify({rtt:elapsed}));
       client.best=Math.min(client.best??Infinity,elapsed);
       client.rtt=client.rtt==null?elapsed:.75*client.rtt+.25*elapsed;
     });
@@ -249,6 +266,7 @@ function createServer({secret,origins,maxRooms=12,publicKey,commit,drainFile,aud
           if(!target?.state.players.some(p=>p.id===grant.id&&!p.departed))return client.close(1008);
           clearTimeout(timeout);
           game=target;id=grant.id;
+          client.metrics=m.metrics===1;
           client.delta=m.delta===1;
           game.peers.get(id)?.close(1008);
           game.peers.set(id,client);
@@ -291,7 +309,7 @@ function createServer({secret,origins,maxRooms=12,publicKey,commit,drainFile,aud
     for(const [prefix,expires] of used)if(expires<now)used.delete(prefix);
   },15000);
   server.on('close',()=>clearInterval(cleanup));
-  server.on('close',()=>{clearTimeout(interval);endTrial();tests.close();ws.close()});
+  server.on('close',()=>{clearTimeout(interval);endTrial();probes.close();tests.close();ws.close()});
   return server;
 }
 // Render terminates TLS and forwards HTTP and WebSocket upgrades on PORT.

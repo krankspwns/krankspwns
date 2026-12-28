@@ -23,43 +23,58 @@ export function decode(previous,message){
 // HTTP remains the control plane for credentials, recovery and final scores.
 // A WebSocket carries inputs and room frames only while a run is active.
 export function transport(read,frame,refresh){
-  let socket,timer,lastFrame,lastSent,lastKey,retry=0,flush;
+  let socket,timer,lastFrame=0,lastSent,lastKey,retry=0,failures=0,flush,rtt,server;
   function close(){
     clearInterval(timer);flush=null;
     const old=socket;
-    socket=null;
+    socket=null;lastFrame=0;rtt=undefined;
     old?.close();
   }
+  function reset(){
+    close();retry=failures=0;server=undefined;
+  }
   function connect(grant,start){
-    if(socket&&(socket.url!==grant.url||socket.run!==start))close();
-    if(socket||Date.now()<retry||!window.WebSocket)return;
+    if(socket&&(socket.url!==grant.url||socket.run!==start))reset();
+    if(socket||Date.now()<retry||!window.WebSocket||navigator.onLine===false)return;
     let ws;
-    try{ws=new WebSocket(grant.url)}catch{retry=Date.now()+6000;return}
+    function backoff(){
+      // First loss recovers on the next state request. Back off repeated
+      // failures, leaving authenticated HTTP movement available meanwhile.
+      retry=Date.now()+(failures?Math.min(4000,250*2**Math.min(4,failures-1)):0);
+      failures++;
+    }
+    try{ws=new WebSocket(grant.url)}catch{backoff();return}
     socket=ws;
+    server=grant.url.includes('.onrender.com/')?'Render':'Mac';
     ws.run=start;
-    let previous;
-    lastFrame=lastSent=0;
+    let previous,stable=0;
+    lastFrame=lastSent=0;lastKey=undefined;
     const opened=Date.now();
-    ws.onopen=()=>{if(socket===ws)ws.send(JSON.stringify({ticket:grant.ticket,delta:1,compact:1}))};
+    const lost=()=>{
+      if(socket!==ws)return;
+      backoff();close();refresh();
+    };
+    ws.onopen=()=>{if(socket===ws)ws.send(JSON.stringify({ticket:grant.ticket,delta:1,compact:1,metrics:1}))};
     ws.onmessage=e=>{
       if(ws!==socket)return;
       let update;
-      try{update=decode(previous,JSON.parse(e.data))}catch{return lost()}
+      try{
+        const message=JSON.parse(e.data);
+        if(Number.isFinite(message.rtt)){rtt=message.rtt;return}
+        update=decode(previous,message);
+      }catch{return lost()}
       if(!update)return lost();
       previous=update;
       if(update.start!==start)return;
-      if(update.done){close();refresh();return}
+      if(update.done){reset();refresh();return}
       lastFrame=Date.now();
+      if(++stable===15)failures=0;
       frame(update);
+      if(stable===1)flush();
     };
-    const lost=()=>{
-      if(socket!==ws)return;
-      retry=Date.now()+3000;
-      close();refresh();
-    };
-    ws.onclose=lost;
+    ws.onerror=ws.onclose=lost;
     flush=()=>{
-      if(Date.now()-(lastFrame||opened)>2000)return lost();
+      if(Date.now()-(lastFrame||opened)>(lastFrame?Math.max(950,(rtt||0)*3):3000))return lost();
       if(!lastFrame||Date.now()-lastSent<20||ws.readyState!==1||ws.bufferedAmount>16384)return;
       const {key,input}=read();
       if(key===lastKey&&Date.now()-lastSent<250)return;
@@ -68,7 +83,18 @@ export function transport(read,frame,refresh){
     };
     timer=setInterval(flush,20);
   }
-  return {connect,close,send:()=>flush?.(),active:()=>!!socket&&!!lastFrame};
+  const active=()=>!!socket&&!!lastFrame;
+  function status(){
+    const age=Date.now()-lastFrame;
+    const quality=navigator.onLine===false?'Offline':!active()?(socket?'Connecting':server?'Reconnecting':'HTTP'):
+      age>400?'Unstable':rtt==null?'Measuring':rtt<60?'Good':rtt<140?'Fair':'High ping';
+    return {quality,rtt,server};
+  }
+  function resume(){
+    if(active()&&Date.now()-lastFrame<350)return;
+    close();retry=0;refresh();
+  }
+  return {connect,close:reset,resume,status,send:()=>flush?.(),active};
 }
 
 // Keep confirmed motion separate from the speculative combat simulation.

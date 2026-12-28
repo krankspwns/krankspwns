@@ -1,3 +1,10 @@
+import {routeChoice} from './network.js';
+const route=routeChoice();
+export const preferRender=route.useBackup;
+let routes;
+function sample(){
+  if(!document.hidden&&badge&&document.getElementById('start'))route.check(routes);
+}
 // A visible lobby keeps checking until the signed gateway confirms this build.
 // The start endpoint also has to allocate the match before it can leave the lobby.
 const refreshMs=30000;
@@ -66,7 +73,7 @@ async function probe(){
   if(pending!==controller)return;
   pending=null;checked=Date.now();
   if(result?.authenticated===true&&result.protocol===1&&result.map===vaultMap.VERSION){
-    state='ready';
+    state='ready';routes=result.routes;sample();
   }else if(result?.authenticated===true&&result.protocol===1&&Number.isInteger(result.map)&&result.map>vaultMap.VERSION){
     newMap=result.map;
     state='update';
@@ -85,6 +92,7 @@ export function recheck(){
 }
 export function lobbyStatus(button){
   badge=button;
+  if(button)sample();else route.check(null);
   if(button)button.onclick=()=>state==='update'?location.reload():recheck();
   schedule();
 }
@@ -102,3 +110,8 @@ document.addEventListener('visibilitychange',()=>{
 window.addEventListener('online',resume);
 window.addEventListener('pageshow',e=>{if(e.persisted)resume()});
 probe();
+
+export function networkChanged(){
+  route.check(null);
+  sample();
+}

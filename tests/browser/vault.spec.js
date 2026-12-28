@@ -1449,3 +1449,49 @@ test('spear throw bends the elbow, braces both feet and recovers on animal and a
     expect(recovery.elbow,name).toBeCloseTo(1,3);
   }
 });
+
+test('network monitor and seat survive an offline to online transition',async({page,context})=>{
+  await page.setViewportSize({width:852,height:393});
+  await page.route('**/vault/world.js',r=>r.fulfill({contentType:'text/javascript',
+    body:'export function world(canvas){canvas.dataset.fps="60"}'}));
+  let state,connections=0;
+  await page.route('**/api/vault',async route=>{
+    const response=await route.fetch();
+    const json=await response.json();
+    if(route.request().postDataJSON().action==='state'&&json.phase==='run'){
+      state=json;
+      return route.fulfill({response,json:{...json,live:{url:'wss://vault.krankspwns.cc.cd/play',ticket:'fixture'}}});
+    }
+    return route.fulfill({response});
+  });
+  await page.routeWebSocket('wss://vault.krankspwns.cc.cd/play',ws=>{
+    connections++;
+    ws.onMessage(data=>{
+      if(JSON.parse(data).ticket){
+        ws.send(JSON.stringify(state));
+        ws.send(JSON.stringify({rtt:12}));
+      }
+    });
+  });
+  await page.goto('/vault.html');
+  await page.locator('#name').fill('Sunny');
+  await page.locator('#create').click();
+  await page.locator('#menu').click();
+  await page.locator('#settings').click();
+  await expect(page.locator('#optMonitor')).not.toBeChecked();
+  await page.locator('#optMonitor').check();
+  await page.locator('#options .primary').click();
+  await page.locator('#start').click();
+  const seat=await page.evaluate(()=>localStorage.getItem('vr-seat'));
+  await expect(page.locator('#perfServer')).toHaveText('Mac');
+  await expect(page.locator('#perfPing')).toHaveText('12 ms');
+  await expect(page.locator('#perfFps')).toHaveText('60 FPS');
+  await context.setOffline(true);
+  await expect(page.locator('#perfQuality')).toHaveText('Offline');
+  const before=connections;
+  await context.setOffline(false);
+  await expect.poll(()=>connections).toBeGreaterThan(before);
+  await expect(page.locator('#perfQuality')).toHaveText('Good');
+  expect(await page.evaluate(()=>localStorage.getItem('vr-seat'))).toEqual(seat);
+  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('vr-options')).monitor)).toBe(true);
+});

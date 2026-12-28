@@ -9,7 +9,7 @@ import * as T from '/vendor/three-0.170.0.module.min.js';
 import {character,standAt} from '/avatars3d/studio.js';
 import {limited} from '/last-train-resolution.js';
 import {scenery} from './scenery.js';
-import {equipment,stash,frameStats} from './reuse.js';
+import {equipment,stash,frameStats,mobileScale} from './reuse.js';
 import {guardian} from './guardian.js';
 import {props} from './props.js';
 
@@ -499,7 +499,7 @@ export function world(canvas,layer,read,feel){
   const aim=new T.Vector3(),eye=new T.Vector3(),v=new T.Vector3(),focus=new T.Vector3(),q=new T.Vector3();
   const colors=[0x44ffd7,0xff826c,0xffd44c,0x63ccff];
   let crouch=0,graphics,last=0,phase,frame=0,bob=0,land=0,roll=0,shake=0,look=0,gait=0,fovNow=72;
-  const stats=frameStats(),seen=new Set(),sparks=[];
+  const stats=frameStats(),scale=mobileScale(),seen=new Set(),sparks=[];
   let reduceEffects=false;
   const warm=['bomb','spear','medkit','hammer'];
   // Compact active sparks into one draw, regardless of how many bursts overlap.
@@ -542,11 +542,13 @@ export function world(canvas,layer,read,feel){
   });
   function draw(ms){
     requestAnimationFrame(draw);
-    if(lost||document.hidden||innerHeight>=innerWidth||ms-last<8)return;
+    if(lost||document.hidden||innerHeight>=innerWidth||ms-last<(phone&&graphics==='auto'?10:8))return;
     const {room:r,now,preview,view,peer,confirmed}=read();
     const run=r?.phase==='run', people=r?.players||[preview],left=run?r.end-now:vaultMap.LENGTH;
     const w=canvas.clientWidth,h=canvas.clientHeight,dt=Math.min(.06,(ms-last)/1000),t=ms/1000;last=ms;
-    if(stats.sample(ms)){
+    const sampled=stats.sample(ms);
+    if(sampled){
+      canvas.dataset.fps=stats.fps;
       canvas.dataset.frameP50=stats.p50.toFixed(1);
       canvas.dataset.frameP95=stats.p95.toFixed(1);
     }
@@ -558,7 +560,8 @@ export function world(canvas,layer,read,feel){
       level.set(graphics==='low'?0:graphics==='high'?2:run&&phone?1:best);
     }
     level.frame(ms,graphics==='auto',!run);
-    const density=renderDensity(w,h,devicePixelRatio,level.tier,!run,level.pressure);
+    const budget=scale(phone&&run&&graphics==='auto'&&!level.pressure,sampled,stats);
+    const density=renderDensity(w,h,devicePixelRatio,level.tier,!run,level.pressure)*budget;
     if(canvas.width!==Math.floor(w*density)||canvas.height!==Math.floor(h*density))renderer.setSize(w*density,h*density,false);
     const pads=run?r.world?.pads:null;
     const padHeights=kit.jumpPads(pads,people,now,view.gentle);
@@ -1023,10 +1026,16 @@ export function world(canvas,layer,read,feel){
     for(const a of actors.values()){
       if(a.label.hidden)continue;
       const at=a.pos.copy(a.root.position);at.y+=2.24+a.rig.position.y+(a.hat.visible?.45:0);at.project(camera);
+      const hidden=Math.abs(at.z)>1||Math.abs(at.x)>1.3||a.root.position.distanceToSquared(eye)>(a.hat.visible?625:225);
+      if(a.offscreen!==hidden){a.label.style.visibility=hidden?'hidden':'';a.offscreen=hidden}
+      if(hidden)continue;
       const labelX=Math.round((at.x+1)*w/2);
       const floor=run?(Math.abs(labelX-w/2)<130?138:94):0;
-      a.label.style.transform='translate(-50%,-100%) translate('+labelX+'px,'+Math.round(Math.max(floor,(1-at.y)*h/2))+'px)';
-      a.label.style.visibility=at.z>1||at.z< -1||a.root.position.distanceToSquared(eye)>(a.hat.visible?625:225)?'hidden':'';
+      const labelY=Math.round(Math.max(floor,(1-at.y)*h/2));
+      if(a.labelX!==labelX||a.labelY!==labelY){
+        a.labelX=labelX;a.labelY=labelY;
+        a.label.style.transform='translate(-50%,-100%) translate('+labelX+'px,'+labelY+'px)';
+      }
     }
     const embers=run?r.tricks?.indexOf(3):-1;
     fires.forEach((o,k)=>{

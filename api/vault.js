@@ -144,7 +144,7 @@ async function run(body,uid){
       delete r.realtime;
       // The lobby badge can be stale. Require a signed allocation for this
       // exact roster and map, including available capacity, before saving.
-      need(await syncRun(r,view(r,me.id),undefined,true),503,'Server unavailable. Your room is still open.');
+      need(await syncRun(r,view(r,me.id),undefined,true,body.preferRender===true),503,'Server unavailable. Your room is still open.');
       r.realtime=true;
       delete r.handoff;
       delete r.retryAt;
