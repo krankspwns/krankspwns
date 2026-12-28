@@ -319,8 +319,8 @@
 @media(max-width:740px){
   #app.run #voice button{font-size:10px;padding-inline:4px}
   #app.run #shieldStatus{top:29px;left:calc(50% + 38px)}
-  #app.run #magnetStatus{right:calc(50% + 38px);top:29px}
-  #app.run #hunted{right:calc(50% + 38px);top:29px}
+  #app.run #magnetStatus{right:calc(50% + 86px);top:29px}
+  #app.run #hunted{right:calc(50% + 86px);top:29px}
   #app.run:has(#hunted:not([hidden])) #magnetStatus{top:70px}
 }
 
@@ -405,3 +405,15 @@
   #app.run.key-hints #vitals{max-width:calc(3.1 * var(--unit))}
   #app.run.key-hints #hint{font-size:calc(var(--unit)*.145);bottom:calc(var(--b) + var(--cell) + 12px)}
 }
+#rushBar,#islandPower{
+  position:absolute;top:100%;left:50%;transform:translateX(-50%);
+  border:1px solid #e9b75a99;background:linear-gradient(#332749e6,#13192ddd);
+  border-radius:18px;white-space:nowrap;padding:3px 9px;color:#ffdf91;
+  display:flex;align-items:center;gap:6px;font-size:clamp(10px,2.6vh,13px);line-height:1.1;
+  pointer-events:none;box-shadow:0 2px 6px #0004;
+}
+#rushBar i{font-style:normal;font-size:1.25em;color:#ffce41}
+#rushBar span{font-weight:850;color:white}
+#rushBar.contested{background:#771e30dc;color:#ffd3d0}
+#islandPower{top:calc(100% + 25px);color:#ffeaff;border-color:#c59bff;background:#182746ed}
+#rushBar[hidden],#islandPower[hidden]{display:none}

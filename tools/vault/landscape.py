@@ -300,15 +300,14 @@ for i in range(5):
   primrose(x+.18*side,side*.30,1.157+.019*cos(i*2+side),.156,i*.94,1 if i%2 else 3,-side*.58)
   if i%2:primrose(x-.135*side,side*.34,1.128,.12,-i,3,-side*.52)
 for m,(pts,faces) in foliage.items():mesh('Garden',pts,faces,Z,m)
+exec(open(os.path.join(os.path.dirname(__file__),'garlands.py')).read())
 section('Ivy cascade')
 garden()
-for j in range(6):
- x=(j-2.5)*.41
- plant((x,0,-.15),1.14,j)
- for i in range(6+int(4*cos(j*2.5))):
-  p=(x+.19*sin(i*.87+j),-.24-.1*cos(i),-.26-i*.43)
-  for side in [-1,1]:leaf(p,-pi/2+side*.98,.32,.19,-.62,greens[(i+j)%3])
-  if i<2 and j%2:bloom(p,1,j)
+for j in range(5):
+ x=(j-2)*.49
+ for k in range(6):
+  blade((x,0,-.06),k*2.4+j,.51,.185,.13+.24*cos(k+j),.23,canopy[(k+j)%5])
+ garland(foliage,(x,-.24,-.09),j,[5,10,6,8,4][j],.91+.16*cos(j),canopy,corolla)
 finish_garden()
 # Recessed, stepped voussoirs in front of the cliff. The water exits
 # under the keystone, between the two projecting piers.

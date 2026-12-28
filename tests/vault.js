@@ -9,6 +9,92 @@ function room(n,team=false){
   change(r,r.players[0],{action:'start',team},10000);
   return r;
 }
+// Opposing sides block the prize. One claim banks gold and leaves six shared drops.
+{
+  const {gardens,floor}=require('../public/vault/map');
+  const g=room(2),[p,q]=g.players;
+  g.tricks=[1,0,2,3];
+  for(const a of [p,q])Object.assign(a,gardens[0],{y:floor(gardens[0])});
+  advance(g,{},g.tick+40);
+  assert.ok(g.world.contested);assert.equal(p.score+q.score,0);
+  Object.assign(q,{x:0,z:0});
+  advance(g,{},g.tick+40);
+  assert.equal(g.world.claimed,p.id);assert.equal(p.score,250);
+  assert.equal(g.loot.filter(l=>l.loose).length,6);
+  assert.equal(p.aura,undefined);
+  Object.assign(p,require('../public/vault/map').seals[0],{y:0});
+  for(const ms of [1000,1000,40])advance(g,{},g.tick+ms);
+  assert.equal(p.aura.kind,1);
+  assert.equal(g.world.sealReady[0],p.aura.until);
+  g.loot.push({x:p.x,z:p.z,value:10,loose:true});
+  advance(g,{},g.tick+40);
+  assert.equal(p.bag,15);assert.equal(p.score,250);
+  g.tick=p.aura.until;
+  g.loot.push({x:p.x,z:p.z,value:10,loose:true});
+  advance(g,{},g.tick+40);assert.equal(p.bag,25);
+  advance(g,{},g.tick+40);
+  assert.equal(g.world.goldSlot,1);assert.equal(g.world.claimed,null);
+}
+{
+  const {launchers}=require('../public/vault/map');
+  for(const pad of launchers){
+    const g=room(1),p=g.players[0];
+    Object.assign(p,pad,{bag:200});
+    advance(g,{0:{op:'jump',at:g.tick,seq:1}},g.tick+760);
+    assert.ok(p.returnTrip&&p.y>7.8);
+    advance(g,{},g.tick+800);
+    assert.ok(!p.returnTrip&&Math.abs(Math.hypot(p.x,p.z)-9)<.1);
+    assert.equal(p.bag,200);assert.equal(p.score,0);
+  }
+}
+// Seals follow the shuffle. Leaving resets a partial charge. Only one runner wins.
+for(let i=0;i<4;i++){
+  const {seals}=require('../public/vault/map');
+  const g=room(2),[a,b]=g.players;g.tricks=[2,0,3,1];g.world.pads=[];
+  const tick=ms=>advance(g,{},g.tick+ms);
+  Object.assign(a,seals[i]);tick(1000);
+  Object.assign(a,{x:0,z:0});tick(40);assert.ok(!a.attune);
+  Object.assign(a,seals[i]);Object.assign(b,seals[i]);
+  tick(1000);tick(1000);assert.ok(!a.aura&&!b.aura);
+  tick(20);assert.equal(a.aura.kind,g.tricks[i]);assert.ok(!b.aura&&!b.attune);
+  assert.equal(g.world.sealReady[i],g.tick+30000);
+  tick(500);assert.ok(!b.attune);
+}
+{
+  const g=room(2,true),[p,q]=g.players;
+  Object.assign(p,{x:-2,z:0});Object.assign(q,{x:2,z:0});
+  advance(g,{0:{x:1,at:g.tick},1:{x:-1,at:g.tick}},g.tick+800);
+  assert.ok(q.x-p.x>.97);
+  g.world.guards=[{x:0,z:0,hp:150},{x:0,z:0,hp:150}];
+  advance(g,{},g.tick+40);
+  const [a,b]=g.world.guards;
+  assert.ok(Math.abs(a.x-b.x)>2.64);
+  for(const boss of [a,b])for(const runner of [p,q])assert.ok(Math.hypot(boss.x-runner.x,boss.z-runner.z)>1.8);
+}
+// Previous web clients keep the previous cooldown and island positions.
+{
+  const {createVaultMap}=require('../public/vault/map');
+  const sim=require('../public/vault/simulation'),old=createVaultMap(true);
+  assert.equal(sim.cool({}),500);assert.equal(sim.createSimulation(old).cool({}),560);
+  assert.equal(old.gardens[0].x,34);
+}
+// Test the actual combat modifiers, including damage rounding.
+for(const power of [2,3]){
+  const g=room(2),[p,q]=g.players;
+  Object.assign(p,{x:0,z:0,angle:0,item:'hammer',ammo:7});
+  Object.assign(q,{x:0,z:1.6});
+  (power===2?q:p).aura={kind:power,until:g.tick+1000};
+  advance(g,{0:{at:g.tick,op:'punch',seq:1}},g.tick+220);
+  assert.equal(q.hp,power===2?85:77);
+}
+{
+  const g=room(1),p=g.players[0];g.world.hz=60;
+  Object.assign(p,{x:0,z:0,item:'hammer',ammo:7,angle:0,slide:g.tick,dash:g.tick,buffer:g.tick});
+  advance(g,{0:{op:'grab',at:g.tick,seq:1}},g.tick+100);
+  assert.ok(p.rushDue&&!p.buffer&&!p.dash&&!p.slide);
+  advance(g,{0:{op:'jump',at:g.tick,seq:2}},g.tick+150);
+  assert.equal(p.y,0);
+}
 // Compare the same unobstructed route from the bank to each island and back.
 // Suppress random jump pads and pickups, keep the full-sack penalty on return.
 {
@@ -273,7 +359,7 @@ function room(n,team=false){
   }
   {
     const g=room(2),[p,q]=g.players;
-    q.bag=60;go(g,50000);assert.equal(g.world.wanted,q.id);
+    g.loot=[];q.bag=60;go(g,50000);assert.equal(g.world.wanted,q.id);
     const d=g.world.drop,at=drops[d.i];
     Object.assign(p,at);Object.assign(q,at);
     for(let i=0;i<4;i++)go(g,1000);
@@ -854,10 +940,10 @@ for(const size of [3,12]){
     assert.equal(jackpot(game.start,game.tick),i);
     Object.assign(hero,gardens[i]);
     advance(game,{},game.tick+100);
-    assert.equal(hero.crown,150);
+    assert.equal(hero.crown,0);assert.equal(hero.score,250);
     Object.assign(hero,{x:0,z:0});
     for(let k=0;k<17;k++)advance(game,{},game.tick+100);
-    assert.equal(hero.score,188+75);
+    assert.equal(hero.score,250);
   }
 }
 
@@ -1092,6 +1178,7 @@ for(const hz of [50,60]){
     assert.ok(!p.rushAt&&p.z>=6&&p.z<8);
     assert.equal(p.z,trial.players[0].z);
     assert.equal(p.ammo,6);assert.equal(a.hp,60);assert.equal(b.hp,60);
+    assert.ok(a.z>8&&p.slam.at===p.swing);
   }
   {
     // Three targets keep their order, even if the room roster is shuffled.

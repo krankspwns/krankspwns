@@ -1,5 +1,11 @@
 # Skybound Kingdom
 
+[Island expedition (MP4)](skybound-expedition.mp4) · [Express lane and Gold Rush](skybound-rush.webp) · [Charge a seal](skybound-aura.webp) · [Return launcher](skybound-return.webp) · [Vault and cliff gardens](skybound-garlands.webp) · [Hammer Rush](skybound-rush-slam.webp)
+
+These scripted replays use the v29 simulation and game renderer with a replay camera and captions. The bridge signs face the viewer. Follow the gold arrow to bank 250 gold and release six shared gems. Rivals inside the ring block the claim. Gold Rush moves every 30 seconds.
+
+Stand on a coloured seal for two uninterrupted seconds. The aura and island cooldown both last 30 seconds. A new aura replaces your previous one. The four powers are Verdant (+20% running speed), Astral (1.5× gem value rounded to whole gold), Glacier (20% damage reduction) and Inferno (+20% damage against players and Guardians). Use Jump on the cyan arrows to fly back in 1.5 seconds. The landing is nine metres from the bank.
+
 [Team Hall of Fame example](skybound-hall.png) · [Solo Hall of Fame example](skybound-solo.png)
 
 [Landmine deployment and hit (MP4)](skybound-landmine.mp4) · [Looping replay](skybound-landmine.webp)

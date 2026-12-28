@@ -100,7 +100,8 @@ export function radar(canvas,r,now,yaw){
     ctx.save();ctx.translate(p.x,p.z);ctx.scale(k,k);ctx.beginPath();ctx.moveTo(-3.6,-2);ctx.lineTo(-1.8,0);ctx.lineTo(0,-3);ctx.lineTo(1.8,0);
     ctx.lineTo(3.6,-2);ctx.lineTo(2.8,2.2);ctx.lineTo(-2.8,2.2);ctx.closePath();ctx.fillStyle='#ffd84a';ctx.strokeStyle='#5b3205';ctx.lineWidth=.8;ctx.stroke();ctx.fill();ctx.restore();
   };
-  const active=jackpot(r.start,now);
+  const active=r.world?.claimed==null?jackpot(r.start,now):-1;
+  for(const pad of vaultMap.launchers)dot(pad,1.35,'#123a52','#70ffff');
   for(const g of r.loot)if(!g.wait&&(g.crown||g.garden!==undefined&&g.garden===active))crown(g,g.royal?1.25:1);
   for(const pad of r.world?.pads||[])dot(pad,.85,'#04dada','#fff');
   for(const [i,s] of vaultMap.springs.entries()){
