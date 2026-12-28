@@ -2,6 +2,10 @@
 
 [Team Hall of Fame example](skybound-hall.png) · [Solo Hall of Fame example](skybound-solo.png)
 
+[Landmine deployment and hit (MP4)](skybound-landmine.mp4) · [Looping replay](skybound-landmine.webp)
+
+The fox tosses a mine in a scripted match using the v28 simulation and renderer. From the panda’s side the ring changes from amber to red 0.6 seconds after landing. Entering the 1.15 m trigger radius causes a 50-damage blast within 3 m. The camera and status strip are for the replay.
+
 [Combat replay (MP4)](skybound-impact.mp4) · [Hammer bull rush and slam](skybound-slam.webp) · [Spear pierce and wall pin](skybound-pierce.webp) · [Team markers](skybound-team.png) · [Minimap](skybound-radar.png) · [Voice controls](skybound-voice.png)
 
 [Compare the three chests](skybound-tiers.webp) · [Watch the opening animations](skybound-tiers-motion.webp)
