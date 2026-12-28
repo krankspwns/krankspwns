@@ -7,6 +7,26 @@ const path = require('path');
 const catalog = require('../lib/catalog');
 const { validateGLB } = require('../tools/avatars3d/glb');
 
+// Both materials must meet along a shared edge with continuous shading.
+const dies = require('../tools/avatars3d/blender/dies.json');
+for (const [name, [vertices, rim, face]] of Object.entries(dies)) {
+  const edges = new Set();
+  for (const indices of [rim, face]) {
+    assert(indices.length && indices.length % 3 === 0, name);
+    for (let t = 0; t < indices.length; t += 3) {
+      for (let i = 0; i < 3; i++) {
+        const a = indices[t + i], b = indices[t + (i + 1) % 3];
+        assert(a !== b && vertices[a] && !edges.has(a + ',' + b), name);
+        edges.add(a + ',' + b);
+      }
+    }
+  }
+  for (const edge of edges) {
+    assert(edges.has(edge.split(',').reverse().join(',')), name + ' has an open edge');
+  }
+  for (const v of vertices) assert(Math.abs(Math.hypot(...v.slice(3)) - 1) < .0001, name);
+}
+
 const AV_DIR = path.resolve(__dirname, '../public/models/avatars');
 const ACC_DIR = path.resolve(__dirname, '../public/models/accessories');
 const manifest = JSON.parse(fs.readFileSync(path.join(AV_DIR, 'manifest.json'), 'utf8'));

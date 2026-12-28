@@ -20,22 +20,8 @@ function addLegendaryArmorBody(b, rig, {
 }) {
   const torsoBase = makeChibiTorso({ height: 0.375, rBelly: 0.216, rChest: 0.194, rNeck: 0.126, baseDrop: 0.055 });
   const collarGold = transformMesh(makeTorus({ R: 0.162, r: 0.026, segU: 28, segV: 12 }), { pos: [0, 0.338, 0.005] });
-  const trimV1 = makeTube({
-    points: [[-0.148, 0.315, 0.155], [-0.066, 0.225, 0.208], [0, 0.165, 0.220], [0.066, 0.225, 0.208], [0.148, 0.315, 0.155]],
-    segL: 18, segR: 10, radiusFn: () => 0.017,
-  });
-  const trimV2 = makeTube({
-    points: [[-0.172, 0.185, 0.152], [-0.076, 0.115, 0.212], [0, 0.085, 0.224], [0.076, 0.115, 0.212], [0.172, 0.185, 0.152]],
-    segL: 18, segR: 10, radiusFn: () => 0.015,
-  });
   const waistBelt = transformMesh(makeTorus({ R: 0.212, r: 0.026, segU: 30, segV: 12 }), { pos: [0, 0.050, 0] });
-  const chestGem = transformMesh(makeGem({ rx: 0.044, ry: 0.068, rz: 0.028, sides: 6 }), { pos: [0, 0.232, 0.218] });
-  const gemFrame = transformMesh(makeTorus({ R: 0.048, r: 0.011, segU: 18, segV: 8 }), { pos: [0, 0.232, 0.210], rot: [Math.PI * 0.5, 0, 0] });
-
   const pBaseL = transformMesh(makePauldron({ scaleX: 1, width: 0.144, height: 0.114, depth: 0.144 }), { pos: [0.222, 0.295, 0], rot: [0, 0, 0.18] });
-  const pGoldL = transformMesh(makePauldron({ scaleX: 1, width: 0.156, height: 0.094, depth: 0.156 }), { pos: [0.230, 0.314, 0], rot: [0, 0, 0.20] });
-  const pFinL = transformMesh(makeBlade({ length: 0.175, width: 0.072, thickness: 0.024, bendZ: -0.02 }), { pos: [0.268, 0.34, 0], rot: [0, 0.12, -0.54] });
-
   const tunicFront = transformMesh(makeBlade({ length: 0.18, width: 0.17, thickness: 0.026, bendZ: 0.025 }), { pos: [0, 0.055, 0.172], rot: [Math.PI - 0.14, 0, 0] });
   const capeBack = transformMesh(makeBlade({
     length: capeStyle === 'royal' ? 0.42 : 0.25,
@@ -43,24 +29,39 @@ function addLegendaryArmorBody(b, rig, {
     thickness: 0.030, bendZ: -0.04,
   }), { pos: [0, capeStyle === 'royal' ? 0.26 : 0.075, -0.180], rot: [Math.PI + 0.18, 0, 0] });
 
-  // Rolled shoulders wrap around the arm. A slim lip follows the enamel
-  // surface with the same curvature, leaving room for the moving gauntlet.
-  const scale = prefix==='GLion'?1.05:prefix==='SPx'?.94:1;
-  const shell=[],rim=[],stones=[chestGem];
-  for(const side of [-1,1]){
-    const pair=m=>side===1?m:mirrorX(m);
-    rim.push(pair(plate('wing',.267,.285,.177,.138*scale,.102,.223,.12)));
-    shell.push(pair(plate('wing',.267,.291,.188,.122*scale,.084,.189,.12)));
-    stones.push(pair(transformMesh(makeSculptSphere({rx:.025,ry:.032,rz:.014,segU:12,segV:8}),{pos:[.267,.296,.188]})));
+  const shell=[],rim=[],stones=[];
+  const inset=(key,x,y,z,w,h,d,roll=0,paired=false)=>{
+    for(const [target,section] of [[rim,'rim'],[shell,'face']]){
+      const part=plate(key,x,y,z,w,h,d,roll,section);
+      target.push(part);
+      if(paired) target.push(mirrorX(part));
+    }
+  };
+  // A raised central setting anchors the swept ribs of the cuirass.
+  inset('shield',0,.197,.236,.219,.158,.115);
+  inset('shield',0,.212,.257,.082,.105,.062);
+  stones.push(transformMesh(makeGem({rx:.047,ry:.071,rz:.023,sides:8}),{pos:[0,.212,.258]}));
+  inset('shield',0,.052,.241,.061,.046,.052);
+  for(const [y,angle] of [[.194,.09],[.144,.19]]){
+    const rib=makeTube({points:[[.035,y-.027,.24],[.111,y,.218],[.181,y+angle*.39,.16]],
+      segL:10,segR:8,radiusFn:t=>.011*(1-.69*t)});
+    rim.push(rib,mirrorX(rib));
   }
-  shell.push(plate('shield',0,.194,.216,.162,.136,.101));
+  // Lower lame sits behind the swept cap. The plume direction and length
+  // distinguish the bird, celestial, and heavier royal silhouettes.
+  const royal=prefix==='GLion', bird=prefix==='SPx', tiger=prefix==='TTiger';
+  inset('wing',.282,.217,.146,.114,.077,.148,.04,true);
+  inset('wing',.27,.284,.192,royal ? .15 : .135,.108,.204,tiger ? .27 : .125,true);
+  const plume=bird ? .137 : royal ? .092 : .112;
+  inset('plume',.336,.326,.101,plume,plume,.099,bird ? .34 : tiger ? .5 : .09,true);
+  if(bird || prefix==='MoonWolf') inset('plume',.346,.288,.087,.108,.072,.076,-.1,true);
+  const socket=plate('shield',.265,.285,.2,.047,.058,.057);
+  const stone=transformMesh(makeGem({rx:.028,ry:.039,rz:.012,sides:6}),{pos:[.265,.285,.202]});
+  rim.push(socket,mirrorX(socket));
+  stones.push(stone,mirrorX(stone));
   const prims = [
     { mesh: mergeMeshes([torsoBase, ...shell, pBaseL, mirrorX(pBaseL)]), material: mBaseArmor },
-    { mesh: mergeMeshes([collarGold, waistBelt, gemFrame, ...rim,
-        ...(prefix === 'GLion' ? [trimV1,trimV2,pGoldL,mirrorX(pGoldL)] : []),
-        ...(prefix === 'MoonWolf' ? [trimV2] : []),
-        ...(prefix === 'TTiger' ? [pFinL, mirrorX(pFinL)] : []),
-        ...(prefix === 'SPx' ? [trimV1,pFinL,mirrorX(pFinL)] : [])]), material: mGold },
+    { mesh: mergeMeshes([collarGold, waistBelt, ...rim]), material: mGold },
     { mesh: mergeMeshes(stones), material: mGem },
     { mesh: mergeMeshes(capeStyle === 'royal' ? [tunicFront] : [tunicFront, capeBack]), material: mCape },
   ];
@@ -82,8 +83,8 @@ function addLegendaryArmorBody(b, rig, {
       name: `${prefix}Arm${side > 0 ? 'L' : 'R'}Mesh`,
       parent: side > 0 ? rig.armL : rig.armR,
       mesh: b.addMesh(`${prefix}Arm${side > 0 ? 'L' : 'R'}`, [
-        { mesh: mergeMeshes([a.arm,plate('shield',side*.043,-.166,.098,.058,.052,.046)]), material: mBaseArmor },
-        { mesh: mergeMeshes([a.paw, cuff]), material: mGold },
+        { mesh: mergeMeshes([a.arm,plate('shield',side*.043,-.157,.096,.065,.068,.059,side*.19,'face')]), material: mBaseArmor },
+        { mesh: mergeMeshes([a.paw, cuff,plate('shield',side*.043,-.157,.096,.065,.068,.059,side*.19,'rim')]), material: mGold },
       ]),
     });
   }
@@ -92,8 +93,8 @@ function addLegendaryArmorBody(b, rig, {
   const { leg, foot } = makeChibiLeg({ hipHeight: hipsY, rThigh: 0.086, rAnkle: 0.068, footLen: 0.130, footW: 0.084, footH: 0.058 });
   const bootTrim = transformMesh(makeTorus({ R: 0.074, r: 0.013, segU: 18, segV: 8 }), { pos: [0, -0.200, 0.012] });
   const legMesh = b.addMesh(`${prefix}Leg`, [
-    { mesh: mergeMeshes([leg, foot,plate('shield',0,-.118,.106,.066,.081,.085)]), material: mBaseArmor },
-    { mesh: mergeMeshes([bootTrim,plate('shield',0,-.118,.096,.076,.094,.097)]), material: mGold },
+    { mesh: mergeMeshes([leg, foot,plate('shield',0,-.118,.117,.078,.092,.086,0,'face')]), material: mBaseArmor },
+    { mesh: mergeMeshes([bootTrim,plate('shield',0,-.118,.117,.078,.092,.086,0,'rim')]), material: mGold },
   ]);
   b.addNode({ name: `${prefix}LegLMesh`, parent: rig.legL, mesh: legMesh });
   b.addNode({ name: `${prefix}LegRMesh`, parent: rig.legR, mesh: legMesh });
