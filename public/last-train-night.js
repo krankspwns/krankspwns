@@ -1,20 +1,20 @@
 // Smooth local movement between server-confirmed, role-filtered corridor snapshots.
-import { carriage } from './last-train-carriage.js?cabin=7';
+import { carriage } from './last-train-carriage.js?cabin=8';
 
 export function nightWalk({ notebook, tools, send, sfx, syncTeamVoice, finish, move, observe, loopLayout, loopPosition, loopPoint, loopLength }) {
-  const canvas = document.createElement('canvas');
+  let canvas = document.createElement('canvas');
   const view = document.createElement('dialog');
   view.className = 'lt-walk';
   view.dataset.noTr = '';
   view.innerHTML = `
     <div class="cabin-signs" aria-hidden="true" hidden></div>
     <header><div class="night-shortcuts"></div><strong></strong><svg class="route" viewBox="27 50 286 130" hidden></svg><div class="walk-tools"><time></time></div></header>
-    <button class="door-touch" hidden></button><aside></aside><div class="notice"></div>
+    <div class="roam" hidden><i><span></span></i></div><aside></aside><div class="notice"></div>
     <div class="extra"><button class="secret signal"></button></div>
     <div class="receiver"></div><section>
       <button class="scout signal" hidden></button><nav><button class="prev">‹</button><button class="next">›</button></nav>
       <div role="status"><b></b><small></small></div>
-      <footer><button class="leave signal"></button><button class="act signal"></button></footer>
+      <footer><button class="choose signal" hidden></button><button class="search signal" hidden></button><button class="leave signal"></button><button class="act signal"></button></footer>
     </section>`;
   const find = (q) => view.querySelector(q);
   const optionalTools = [];
@@ -35,8 +35,9 @@ export function nightWalk({ notebook, tools, send, sfx, syncTeamVoice, finish, m
   notesButton.addEventListener('click', release);
   timer.before(notesButton);
   const scout = find('.scout');
-  const door = find('.door-touch');
-  door.onclick = () => (passenger() ? scout : leave).click();
+  const search = find('.search'),
+    choose = find('.choose'),
+    floor = find('.roam');
   const arrows = [find('.prev'), find('.next')];
   const open = document.createElement('button');
   open.className = 'lt-enter-walk';
@@ -77,6 +78,63 @@ export function nightWalk({ notebook, tools, send, sfx, syncTeamVoice, finish, m
     nextWatch = 0,
     pulseAt = 0,
     generation = 0;
+  // Everyone may look around their own cabin, so a search never gives away a role.
+  let rummage = null,
+    explored = new Set(),
+    foundParts = 0,
+    looks = 0,
+    heardPasses = 0,
+    ask,
+    tries = 0;
+  const free = () =>
+    view.open && !!world?.ready && inside && mine() && !action && !transition && (!live?.at || transition === 'out');
+  const exit = () => (passenger() ? scout : leave);
+  const names3 = () => [
+    [tr('Hat box', '帽盒'), tr('Empty. It smells of cedar.', '空的，有雪松味。', '空的，有雪松味。')],
+    [tr('Coat', '外套'), tr('Only a button and old lint.', '只有一颗纽扣和线头。', '只有一顆鈕扣和線頭。')],
+    [tr('Boots', '靴子'), tr('Still warm. Nothing inside.', '还有余温，里面没东西。', '還有餘溫，裡面沒東西。')],
+    [tr('Books', '书本', '書本'), tr('A pressed flower, nothing more.', '只有一朵压花。', '只有一朵壓花。')],
+    [tr('Clock', '时钟', '時鐘'), tr('Three minutes slow.', '慢了三分钟。', '慢了三分鐘。')],
+    [tr('Letters', '信件'), tr('Blank paper and dry ink.', '空白信纸和干墨水。', '空白信紙和乾墨水。')],
+    [tr('Lamp', '台灯', '檯燈'), tr('Warm brass. Nothing hidden.', '黄铜温热，没有藏东西。', '黃銅溫熱，沒有藏東西。')],
+    [tr('Curtain', '窗帘', '窗簾'), tr('Only the moon outside.', '窗外只有月亮。')],
+    [tr('Seat', '座椅'), tr('A lost coin. Not yours.', '一枚别人掉的硬币。', '一枚別人掉的硬幣。')],
+    [tr('Tin', '茶罐'), tr('Biscuit crumbs.', '饼干碎屑。', '餅乾碎屑。')],
+    [tr('Teapot', '茶壶', '茶壺'), tr('Cold tea.', '凉掉的茶。', '涼掉的茶。')],
+    [tr('Tray', '托盘', '托盤'), tr('Just a sugar cube.', '只有一块方糖。', '只有一塊方糖。')],
+    [tr('Shelf', '置物架'), tr('Dust and a spare blanket.', '灰尘和备用毯子。', '灰塵和備用毯子。')],
+    [tr('Bag', '背包'), tr('Socks. Many socks.', '袜子，好多袜子。', '襪子，好多襪子。')],
+    [tr('Blanket', '毯子'), tr('Cosy, but empty.', '很暖和，但什么也没有。', '很暖和，但什麼也沒有。')],
+  ];
+  const device = () => (mode === 'passenger' && s.receiver && !s.receiver.legacy ? s.receiver : null);
+  function searchControl() {
+    const own = world?.cabin,
+      on = free() && !!own;
+    if (floor.hidden === on) floor.hidden = !on;
+    view.classList.toggle('free', on);
+    view.classList.toggle('loading', view.open && !world?.ready);
+    const out = exit();
+    own?.exits(on && !out.hidden && !out.disabled);
+    const near = on ? own.near : '';
+    const spot = near && near !== 'door' ? own.spot : -1;
+    const done = spot >= 0 && (explored.has(spot) || device()?.tried.includes(spot));
+    // The way out keeps its own button. Standing by the door only lights the handle.
+    search.hidden = spot < 0 || done || !!rummage || !!device()?.pending || pending;
+    if (search.hidden) return;
+    search.dataset.spot = spot;
+    signal(search, 'search', names3()[spot][0]);
+  }
+  search.onclick = () => {
+    if (search.hidden || !free()) return;
+    const spot = +search.dataset.spot,
+      d = device();
+    rest();
+    sfx.play('rummage');
+    if (d && !d.found) return post('search', { dir: spot });
+    rummage = { spot, from: now() };
+    searchControl();
+  };
+  choose.onclick = () => ask?.();
   let msg = '',
     messageEnd = 0,
     radioKey;
@@ -187,6 +245,8 @@ export function nightWalk({ notebook, tools, send, sfx, syncTeamVoice, finish, m
   function liveControls() {
     route.toggleAttribute('hidden', inside);
     find('strong').hidden = !inside;
+    choose.hidden = !ask || !inside || !mine() || !!transition || !!action;
+    if (!choose.hidden) signal(choose, 'power', tr('Use power', '使用技能'));
     const device = inside && !transition && mode === 'passenger' && s.receiver;
     const k = device
       ? [
@@ -207,6 +267,7 @@ export function nightWalk({ notebook, tools, send, sfx, syncTeamVoice, finish, m
         slot.append(
           window.trainReceiver(s, (op, dir) =>
             post(op, { dir }, () => sfx.play(op === 'roam' ? 'nightStep' : 'tick')),
+            !device.legacy,
           ),
         );
     }
@@ -220,10 +281,11 @@ export function nightWalk({ notebook, tools, send, sfx, syncTeamVoice, finish, m
           : live?.planted ? tr('Bomb planted · vote locked', '炸弹已放置 · 投票已锁定', '炸彈已放置 · 投票已鎖定')
           : tr('Attack vote locked', '袭击投票已锁定', '襲擊投票已鎖定')
         : choice?.dust ? tr('Traces collected', '取证完成', '取證完成')
-        : tr('Action saved', '行动已确认', '行動已確認');
+        : choice ? tr('Action saved', '行动已确认', '行動已確認')
+        : tr('Cabin ', '房间 ', '房間 ') + num(me);
       text(find('b'), status);
       const selected = people.find(p => p.id === (choice?.attackId || choice?.targetId));
-      text(find('small'), selected ? num(selected) + ' · ' + selected.name : '');
+      text(find('small'), selected ? num(selected) + ' · ' + selected.name : choice || s.me.group === 'saboteur' ? '' : tr('Look around while you wait', '可以四处看看', '可以四處看看'));
       return;
     }
     if (!live) return;
@@ -447,10 +509,7 @@ export function nightWalk({ notebook, tools, send, sfx, syncTeamVoice, finish, m
       notes.push(people.find((p) => p.id === a.id)?.name + ' ⇢ ' + String(a.seat).padStart(2, '0'));
     text(find('aside'), notes.join('   /   '));
     liveControls();
-    const exit = passenger() ? scout : leave;
-    door.setAttribute('aria-label', tr('Open cabin door', '打开房门', '打開房門'));
-    door.hidden = !inside || !mine() || exit.hidden || exit.disabled || !!transition ||
-      (mode === 'passenger' && s.receiver && (s.receiver.found || s.receiver.zone !== 2));
+    searchControl();
   }
   function walk(dir) {
     if (!view.open || inside || transition || action || busy) return;
@@ -461,7 +520,78 @@ export function nightWalk({ notebook, tools, send, sfx, syncTeamVoice, finish, m
   // One horizontal stick with two independent tap and keyboard targets.
   const stick = find('nav');
   let pointer = null, center = 0, radius = 0;
+  function rest() {
+    walkKeys.clear();
+    thumb = eye = null;
+    floor.firstElementChild.removeAttribute('style');
+    floor.firstElementChild.firstElementChild.removeAttribute('style');
+    const own = world?.cabin;
+    if (own) {
+      own.input.x = own.input.y = 0;
+      own.looking = false;
+    }
+  }
+  // Inside your own cabin the left thumb walks and the right thumb looks around.
+  const walkKeys = new Set();
+  let thumb = null,
+    eye = null;
+  floor.onpointerdown = (e) => {
+    const own = world?.cabin;
+    if (!own || !free()) return;
+    floor.setPointerCapture(e.pointerId);
+    if (e.pointerType !== 'mouse' && !thumb && e.clientX < innerWidth * 0.45) {
+      thumb = { id: e.pointerId, x: e.clientX, y: e.clientY };
+      floor.firstElementChild.style.cssText = 'left:' + e.clientX + 'px;top:' + e.clientY + 'px;bottom:auto;opacity:1';
+    } else if (!eye) {
+      eye = { id: e.pointerId, x: e.clientX, y: e.clientY };
+      own.looking = true;
+    }
+  };
+  floor.onpointermove = (e) => {
+    const own = world?.cabin;
+    if (!own) return;
+    if (thumb?.id === e.pointerId) {
+      let x = (e.clientX - thumb.x) / 46,
+        y = (e.clientY - thumb.y) / 46;
+      const reach = Math.max(1, Math.hypot(x, y));
+      own.input.x = x /= reach;
+      own.input.y = y /= reach;
+      floor.firstElementChild.firstElementChild.style.transform = 'translate(' + x * 36 + 'px,' + y * 36 + 'px)';
+    } else if (eye?.id === e.pointerId) {
+      const speed = 3.4 / Math.min(innerWidth, 900);
+      own.turn((e.clientX - eye.x) * speed, (e.clientY - eye.y) * speed * 0.7);
+      eye.x = e.clientX;
+      eye.y = e.clientY;
+    }
+  };
+  floor.onpointerup = floor.onpointercancel = floor.onlostpointercapture = (e) => {
+    const own = world?.cabin;
+    if (thumb?.id === e.pointerId) {
+      thumb = null;
+      floor.firstElementChild.removeAttribute('style');
+      floor.firstElementChild.firstElementChild.removeAttribute('style');
+      if (own) own.input.x = own.input.y = 0;
+    }
+    if (eye?.id === e.pointerId) {
+      eye = null;
+      if (own) own.looking = false;
+    }
+  };
+  const compass = { w: [0, -1], arrowup: [0, -1], s: [0, 1], arrowdown: [0, 1], a: [-1, 0], arrowleft: [-1, 0], d: [1, 0], arrowright: [1, 0] };
+  function stroll() {
+    const own = world?.cabin;
+    if (!own) return;
+    let x = 0,
+      y = 0;
+    for (const k of walkKeys) {
+      x += compass[k][0];
+      y += compass[k][1];
+    }
+    own.input.x = Math.sign(x);
+    own.input.y = Math.sign(y);
+  }
   function release() {
+    rest();
     held = 0;
     pointer = null;
     stick.style.removeProperty('--deflection');
@@ -497,19 +627,24 @@ export function nightWalk({ notebook, tools, send, sfx, syncTeamVoice, finish, m
   });
   function down(e) {
     if (!view.open || document.querySelector('dialog[open]:not(.lt-walk)') || document.body.classList.contains('notebook-open')) return;
-    if (inside && !transition && mode === 'passenger' && s.receiver && !s.receiver.found && keys.has(e.key)) {
-      e.preventDefault();
-      const button = find('[data-walk="' + keys.get(e.key) + '"]');
-      if (!e.repeat && button && !button.closest('[inert]')) button.click();
+    const k = e.key.toLowerCase();
+    if (free()) {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (compass[k]) {
+        e.preventDefault();
+        walkKeys.add(k);
+        stroll();
+      } else if (k === 'e' && !e.repeat) (search.hidden ? exit() : search).click();
       return;
     }
     if (keys.has(e.key)) {
       e.preventDefault();
       if (!e.repeat) walk(keys.get(e.key));
     }
-    if (e.key === 'e' && !e.repeat) (inside && mine() ? leave : act).click();
+    if (k === 'e' && !e.repeat && !(inside && mine())) act.click();
   }
   function up(e) {
+    if (walkKeys.delete(e.key.toLowerCase())) stroll();
     if (keys.has(e.key)) release();
   }
   function through() {
@@ -517,6 +652,7 @@ export function nightWalk({ notebook, tools, send, sfx, syncTeamVoice, finish, m
     release();
     transition = inside ? 'out' : 'in';
     started = performance.now();
+    if (transition === 'in' && mine()) world?.cabin?.place(0, 1.2, 0, 0.25);
     sfx.play('door',inside ? -.38 : .38);
     update();
   }
@@ -530,6 +666,7 @@ export function nightWalk({ notebook, tools, send, sfx, syncTeamVoice, finish, m
     release();
     action = transition = null;
     pos = goal = people.indexOf(me);
+    if (!inside || !mine()) world?.cabin?.place(0, 1.2, 0, 0.25);
     inside = true;
     turn = 0;
     update();
@@ -609,7 +746,7 @@ export function nightWalk({ notebook, tools, send, sfx, syncTeamVoice, finish, m
     const dt = Math.min(0.09, (now - last) / 1000);
     if (active && calm && stationary() && now - last < 100) return;
     last = now;
-    let opening = 0, crossing = 0,
+    let opening = 0, crossing = 0, fade = 0,
       progress = -1;
     if (active) {
       liveFrame(now);
@@ -623,11 +760,11 @@ export function nightWalk({ notebook, tools, send, sfx, syncTeamVoice, finish, m
         inside = travel < (home ? .68 : .38);
         if (home && !calm && inside) {
           crossing = Math.max(0, travel / .68);
-          opening = Math.min(1,Math.max(0,(crossing - .54) * 3.8));
-          turn = transition === 'out' ? 1.54 + crossing ** 4 : -1.54 + crossing ** 4;
+          fade = Math.max(0, (crossing - .5) * 2);
         } else {
           opening = inside ? 0 : Math.max(0,Math.min(1,(1-travel) / (home ? .32 : .62)));
           turn = transition === 'out' ? 0 : Math.PI;
+          if (home) fade = Math.max(0, 1 - (travel - .68) * 6);
         }
         if (t >= 1) {
           if (transition === 'in' && forced() && live.done) commitEffect(mode);
@@ -665,6 +802,36 @@ export function nightWalk({ notebook, tools, send, sfx, syncTeamVoice, finish, m
       }
     }
     if (active && !inside) mapPosition();
+    // Resolve a look around your own cabin, and announce what a receiver search turned up.
+    if (rummage && now - rummage.from > (calm ? 500 : 1500)) {
+      explored.add(rummage.spot);
+      say(names3()[rummage.spot][1]);
+      rummage = null;
+    }
+    const kit = device();
+    if (kit && kit.tried.length > looks) {
+      const half = kit.parts.length > foundParts;
+      if (half) {
+        say(kit.found ? tr('Both halves found!', '两半都找到了！', '兩半都找到了！') : tr('Half found!', '找到一半！'));
+        sfx.play('chime');
+      } else say(tr('Nothing here', '这里没有', '這裡沒有'));
+    }
+    if (kit) {
+      looks = kit.tried.length;
+      foundParts = kit.parts.length;
+    }
+    const passes = kit?.listening && !live?.at ? kit.log.length : 0;
+    if (active && passes > heardPasses) {
+      const dir = kit.log.at(-1).dir;
+      [-0.7, 0, 0.7].forEach((pan, i) => setTimeout(() => view.open && sfx.play('nightStep', pan * dir), i * 380));
+    }
+    heardPasses = passes;
+    const roaming = active && inside && mine() && !action && !!world.ready;
+    if (active) {
+      searchControl();
+      const shade = calm ? 1 : 1 - Math.min(1, fade);
+      if (canvas.style.opacity !== String(shade)) canvas.style.opacity = shade;
+    }
     const receiver = mode === 'passenger' && s.receiver && (!active || inside) && !live?.at ? s.receiver : null;
     const approach = receiver?.found
       ? 1 - Math.max(0, (receiver.doorMs || 0) - (Date.now() - s.receivedAt)) / receiver.doorDuration
@@ -672,11 +839,16 @@ export function nightWalk({ notebook, tools, send, sfx, syncTeamVoice, finish, m
     world.draw({
       active,
       approach,
+      free: roaming,
+      leaving: transition === 'out' ? crossing : 0,
+      searching: receiver?.pending?.spot ?? rummage?.spot ?? -1,
       searchProgress: receiver?.pending
         ? 1 - Math.max(0, receiver.pending.ms - (s.paused ? 0 : Date.now() - s.receivedAt)) / 2000
-        : 0,
+        : rummage ? (now - rummage.from) / 1500 : 0,
+      tried: [...explored, ...(receiver?.tried || [])],
+      heard: receiver?.listening ? receiver.log.length : null,
+      heading: receiver?.log.at(-1)?.dir,
       live: active ? live : null,
-      cabin: active && inside && !transition && mode === 'passenger' && s.receiver && !s.receiver.found ? s.receiver : null,
       people,
       me,
       pos: active ? pos : people.indexOf(me),
@@ -685,7 +857,6 @@ export function nightWalk({ notebook, tools, send, sfx, syncTeamVoice, finish, m
       turn,
       walking: active && (pos !== goal || transition) ? 1 : 0,
       opening,
-      crossing,
       progress,
       power: action,
       dt,
@@ -708,16 +879,67 @@ export function nightWalk({ notebook, tools, send, sfx, syncTeamVoice, finish, m
     world?.dispose();
     world = null;
   }
+  // A lost graphics context gets one quiet retry on a fresh canvas. After that, say so plainly.
+  let notice;
+  function listen() {
+    canvas.addEventListener('webglcontextlost', fail);
+    canvas.addEventListener('modelerror', fail);
+  }
+  function restart() {
+    canvas = document.createElement('canvas');
+    listen();
+    failed = false;
+    key = undefined;
+    finish();
+  }
   function fail() {
     if (failed) return;
     failed = true;
     dispose();
-    finish();
+    if (tries++ < 1) {
+      setTimeout(() => !gone && restart(), 500);
+      return;
+    }
+    explain();
   }
-  canvas.addEventListener('webglcontextlost', fail);
-  canvas.addEventListener('modelerror', fail);
+  function explain() {
+    if (!mode || notice?.open || gone) return;
+    notice = document.createElement('dialog');
+    notice.className = 'lt-dialog lt-no3d';
+    notice.dataset.noTr = '';
+    notice.innerHTML = '<h2></h2><p></p><button type="button" class="gold"></button>';
+    text(notice.querySelector('h2'), tr('The 3D cabin could not open', '无法打开 3D 房间', '無法開啟 3D 房間'));
+    text(notice.querySelector('p'), tr(
+      'Close other apps or tabs, then try again. If it still fails, update your browser or use another phone.',
+      '请关闭其他应用或网页后重试。若仍无法打开，请更新浏览器或换一部手机。',
+      '請關閉其他應用程式或網頁後重試。若仍無法開啟，請更新瀏覽器或換一部手機。',
+    ));
+    const again = notice.querySelector('button');
+    text(again, tr('Try again', '重试', '重試'));
+    again.onclick = () => {
+      notice.close();
+      restart();
+    };
+    notice.oncancel = (e) => e.preventDefault();
+    const box = notice;
+    box.onclose = () => {
+      box.remove();
+      if (notice === box) notice = null;
+    };
+    document.body.append(notice);
+    notice.showModal();
+  }
+  let gone = false;
+  listen();
   function sync(data) {
-    if (failed) return;
+    if (failed) {
+      s = data.state;
+      mode = data.mode;
+      lang = data.lang;
+      if (!mode) notice?.close();
+      else if (tries > 1) explain();
+      return;
+    }
     const stayInCabin =
       view.open &&
       inside &&
@@ -736,7 +958,16 @@ export function nightWalk({ notebook, tools, send, sfx, syncTeamVoice, finish, m
       .map((p) => ({ ...p, cos: p.look || { av: 'fox' } }));
     me = people.find((p) => p.id === s.meId);
     const fresh = key !== data.key;
+    ask = data.ask;
     if (fresh) {
+      const night = s.code + '/' + s.match + '/' + s.round;
+      if (night !== explored.night) {
+        explored = new Set();
+        explored.night = night;
+        looks = s.receiver?.tried?.length || 0;
+        foundParts = s.receiver?.parts?.length || 0;
+      }
+      rummage = null;
       radioKey = undefined;
       generation++;
       pending = false;
@@ -754,8 +985,9 @@ export function nightWalk({ notebook, tools, send, sfx, syncTeamVoice, finish, m
     key = data.key;
     if (!world) {
       try {
-        world = carriage(canvas, calm, find('.cabin-signs'));
+        world = carriage(canvas, calm, find('.cabin-signs'), { onSpot: searchControl, onStep: () => sfx.play('nightStep') });
       } catch {
+        mode = data.mode;
         return fail();
       }
       window.addEventListener('blur', release);
@@ -785,7 +1017,18 @@ export function nightWalk({ notebook, tools, send, sfx, syncTeamVoice, finish, m
     } else close();
     if (!view.open) embed();
   }
-  return { sync, dispose, acting: () => !!action };
+  // Lets the browser tests stand the traveller beside a hiding place.
+  view.stand = (...at) => world?.cabin?.place(...at);
+  view.where = () => world?.cabin?.info();
+  return {
+    sync,
+    dispose() {
+      gone = true;
+      notice?.close();
+      dispose();
+    },
+    acting: () => !!action,
+  };
 }
 
 // Reconstruct only the resolved attempt. Protection and the outcome remain private.

@@ -3056,12 +3056,6 @@ dialog.lt-dialog.climb-dialog {
  .lt-walk .signal[data-action=poison]::after {background:url('/last-train/medicine-poison.svg') center/contain no-repeat}
  .lt-walk .signal:disabled {opacity:.55;filter:saturate(.3)}
  .lt-walk .extra {top:auto;bottom:calc(clamp(48px,14svh,68px) + max(12px,var(--screen-bottom)) + 10px);left:var(--edge-left);right:auto}
- /* Keep the centre of the door tappable above its exit label. */
- .lt-walk:has(.door-touch:not([hidden])) footer:has(.leave:not([hidden])),
- .lt-walk:has(.door-touch:not([hidden])) .scout:not([hidden]) {
-   position:absolute;left:clamp(50%,calc(50% + 64dvh),calc(100% - var(--edge-right) - 13vw));
-   right:auto;top:68%;transform:translate(-50%,-50%)
- }
  .lt-walk button.signal:active {scale:.94}
  .lt-walk section:not(:has(.scout:not([hidden]))) {grid-template-columns:1fr auto 1fr}
  .lt-walk section div {max-width:37vw}
@@ -3106,24 +3100,31 @@ dialog.lt-dialog.climb-dialog {
 
 }
 .lt-walk .walk-tools {position:relative;z-index:1}
-.lt-walk button.door-touch {
-  position:absolute;top:0;left:calc(50% + 42dvh);width:50dvh;height:77%;
-  clip-path:polygon(9% 0,100% 0,83% 100%,0 89%);
-  padding:0;min-height:0;box-shadow:none;background:transparent;border:none;cursor:pointer
+.lt-walk .roam {position:absolute;inset:0;z-index:0;touch-action:none;cursor:grab}
+.lt-walk .roam:active {cursor:grabbing}
+.lt-walk .roam i {position:absolute;left:calc(var(--edge-left) + 62px);bottom:22px;width:112px;height:112px;margin-left:-56px;border-radius:50%;border:2px solid #f3cd8588;background:#140c1a4d;opacity:.7;pointer-events:none}
+.lt-walk .roam i[style] {margin:-56px}
+.lt-walk .roam i span {position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:radial-gradient(circle at 38% 30%,#ffe9b8,#d59a4b);box-shadow:0 3px 8px #0007}
+@media(hover:hover) and (pointer:fine){.lt-walk .roam i {display:none}}
+.lt-walk :is(header,section,aside,.extra,.receiver) {z-index:1}
+.lt-walk.free header {position:relative}
+.lt-walk.free :is(header,section) {pointer-events:none}
+.lt-walk.free footer {z-index:2}
+.lt-walk.free :is(header,section) button {pointer-events:auto}
+.lt-walk.free::after {background:radial-gradient(ellipse at 50% 46%,transparent 55%,#0905107a),linear-gradient(#080e1b99,transparent 22%)}
+.lt-walk .search {--light:255 218 139}
+.lt-walk .choose {--light:255 143 173}
+.lt-walk.loading::before {content:"";position:absolute;left:50%;top:48%;width:46px;height:46px;margin:-23px;border-radius:50%;border:3px solid #ffdc8b33;border-top-color:#ffdc8b;animation:cabin-load 1s linear infinite}
+@keyframes cabin-load {to{transform:rotate(1turn)}}
+.lt-walk .lt-radio.walkabout {align-self:start;justify-self:start;height:auto;display:grid;justify-items:start;gap:4px}
+.lt-walk .lt-radio.walkabout :is(strong,em) {position:static;margin:0;width:auto;padding:6px 13px;font-size:14px}
+.lt-walk .lt-radio.walkabout em {position:relative}
+.lt-no3d {text-align:center;max-width:min(430px,86vw)}
+@media (orientation:landscape) {
+ .lt-walk .signal[data-action=search] {--icon:33.333% 50%}
+ .lt-walk .signal[data-action=power] {--icon:100% 100%}
+ .lt-walk.free .scout:not([hidden]) {position:absolute;right:max(var(--edge-right),5vw);bottom:10px;--size:clamp(48px,min(7vw,16dvh),74px)}
 }
-.lt-walk button.door-touch::before {
-  content:"";position:absolute;inset:0;
-  background:linear-gradient(90deg,#ffdc752b,#ffedab12,#ffdc7540);
-}
-.lt-walk button.door-touch::after {
-  content:"";position:absolute;inset:0;background:#ffe590;
-  clip-path:polygon(9% 0,11% 0,2% 88%,81% 98%,98% 0,100% 0,83% 100%,0 89%);
-}
-@media (prefers-reduced-motion:no-preference) {
-  html:not(.lt-calm) .lt-walk button.door-touch {animation:cabin-beacon 1.8s ease-in-out infinite alternate}
-}
-@keyframes cabin-beacon {to{opacity:.45}}
-.lt-walk button.door-touch:active {background:#ffd88724}
 .ballot-actions {width:100%;display:flex;justify-content:center;align-items:center;gap:8px}
 .ballot-actions .floor-person {font-size:14px}
 .lt-walk .night-shortcuts{display:flex;gap:5px;z-index:3}
@@ -3136,3 +3137,11 @@ dialog.lt-dialog.climb-dialog {
 .lt-dialog.team-whispers .whisper-limit:empty{display:none}
 .lt-dialog.team-whispers .whispers p{font-size:15px;line-height:1.4;margin:6px 0}
 .lt-dialog.team-whispers .whisper-form button{font-size:14px;min-width:68px;min-height:44px}
+/* A night choice opened from inside the 3D cabin. */
+.power-dialog[open] {width:min(620px,92vw);padding:16px 22px;overflow:auto}
+.power-dialog > h2 {margin:0 0 6px}
+.power-dialog .action-console {position:static!important;width:auto!important;max-width:none!important;max-height:none!important;height:auto!important;margin:0!important;padding:0!important;gap:8px;background:none!important;border:0!important;box-shadow:none!important;transform:none!important}
+.power-dialog .console-role-icon {display:none}
+.power-dialog .action-console h2 {font-size:20px;margin:0}
+.power-dialog .action-console p {margin:2px 0}
+.power-dialog .power-buttons {margin:6px 0 0}

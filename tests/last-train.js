@@ -253,7 +253,7 @@ function sharedNightTests() {
     assert.throws(()=>r.listen(room,p),/device/);
     const read=()=>r.view(room,p).receiver;
     assert.deepEqual(read(),{legacy:false,parts:[],listening:false,doorMs:null,doorDuration:3200,found:false,tried:[],log:[],count:0,zone:2,pending:null,moving:0});
-    rejected(()=>go(room,p,'search',{dir:0}),400);
+    for(const dir of [-1,15,1.5])rejected(()=>go(room,p,'search',{dir}),400);
     rejected(()=>r.submitNight(room,ally,{attackId:p.id}),403);
     rejected(()=>r.submitNight(room,ally,{power:'block',targetId:i.id,attackId:p.id}),403);
     rejected(()=>go(room,ally,'mark',{targetId:p.id}),409);
@@ -268,6 +268,10 @@ function sharedNightTests() {
     assert(!read().found);assert.deepEqual(read().tried,[]);
     room.deadline-=600;r.timed(room);
     assert.deepEqual(read().tried,[9]);
+    // A free walk may cross the cabin between searches.
+    go(room,p,'search',{dir:0});assert.equal(read().zone,0);
+    room.deadline-=2100;r.timed(room);
+    assert.deepEqual(read().tried,[9,0]);
     rejected(()=>go(room,p,'search',{dir:9}),409);
     go(room,i,'out');
     const step=(who,dir)=>{room.deadline-=300;go(room,who,'step',{dir});};

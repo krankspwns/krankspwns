@@ -2,14 +2,15 @@ import * as T from '/vendor/three-0.170.0.module.min.js';
 import { resolution, limited } from './last-train-resolution.js';
 import { face } from './last-train-face.js';
 import { character, standAt } from './avatars3d/studio.js';
+import { loadSet, polish, reflect } from './last-train-sets.js';
 
 // Timeline is relative to the room clock, including for a late join or reload.
 export function procession(canvas, state, out, elapsed, riders) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: !limited });
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(40, 1, 0.05, 65);
-  scene.background = new T.Color(0x35577b);
-  scene.fog = new T.FogExp2(0x354760, out ? 0.022 : 0.018);
+  scene.background = new T.Color(out ? 0x35577b : 0x120a14);
+  if (out) scene.fog = new T.FogExp2(0x354760, 0.022);
   scene.add(new T.HemisphereLight(0xfff7ed, 0xffdacb, 1.65));
   const sun = new T.DirectionalLight(0xffe1ad, 2.1);
   sun.position.set(-4, 6, 5);
@@ -59,10 +60,10 @@ export function procession(canvas, state, out, elapsed, riders) {
   let dead = false,
     frame,
     last = 0;
-  box(0, -0.14, out ? 7 : 0, 40, 0.22, out ? 16 : 30, wood);
-  box(0, 0, out ? 7 : 0, out ? 16 : 3, 0.03, out ? 16 : 29, 0x77243a);
-  let backlight;
+  let backlight, reflected, dirty = true;
   if (out) {
+    box(0, -0.14, 7, 40, 0.22, 16, wood);
+    box(0, 0, 7, 16, 0.03, 16, 0x77243a);
     backlight = new T.PointLight(0xffc882, 2, 7);
     backlight.position.set(0, 1.52, 1);
     scene.add(backlight);
@@ -105,103 +106,33 @@ export function procession(canvas, state, out, elapsed, riders) {
       trees.push(m);
     }
   } else {
-    box(0, 3.85, -9, 5, 0.2, 9, ink);
-    box(0, 2, -13, 8, 5, 0.2, teal);
-    for (const side of [-1, 1]) {
-      box(side * 1.45, 0.03, -5.8, 0.06, 0.02, 16.4, gold);
-      box(side * 2.55, 1.9, -7, 0.2, 4, 17, teal);
-      for (let j = 0; j < 6; j++) {
-        const z = 0.2 - j * 2.1;
-        box(side * 2.4, 1.5, z, 0.14, 3, 1.62, gold);
-        box(side * 2.3, 1.45, z, 0.13, 2.9, 1.5, ink);
-        const door = group(side * 2.18, 0, z);
-        box(0, 1.45, 0, 0.11, 2.9, 1.48, wood, door);
-        box(-side * 0.08, 1.9, 0, 0.06, 1.18, 1.1, gold, door);
-        box(-side * 0.13, 1.9, 0, 0.05, 1.08, 1, teal, door);
-        box(-side * 0.17, 1, -0.5, 0.12, 0.1, 0.28, cream, door);
-        box(side * 2.16, 2.3, z + 0.9, 0.16, 0.68, 0.16, cream);
-        cabins.push({ door, z });
-      }
-      for (let j = 0; j < 5; j++) {
-        const x = side * (3.65 + j * 2.7);
-        box(x, 1.9, 1.35, 2.75, 4, 0.2, teal);
-        box(x, 2.25, 1.54, 2.4, 2, 0.12, gold);
-        box(x, 2.25, 1.63, 2.24, 1.85, 0.1, 0x385675);
-        box(x, 2.25, 1.73, 0.07, 1.85, 0.1, gold);
-        box(x, 0.55, 1.8, 2.7, 1.1, 0.5, wood);
-        box(x, 0.4, 2.2, 2.7, 0.3, 0.9, 0x93334a);
-      }
-    }
-    // Leave the centre of the car clear for walking.
-    const weave = document.createElement('canvas');
-    weave.width = 1024;
-    weave.height = 448;
-    const ctx = weave.getContext('2d');
-    const velvet = ctx.createRadialGradient(512, 224, 20, 512, 224, 530);
-    velvet.addColorStop(0, '#80233c');
-    velvet.addColorStop(1, '#370d26');
-    ctx.fillStyle = velvet;
-    ctx.fillRect(0, 0, 1024, 448);
-    for (let row = 0; row <= 14; row++) {
-      for (let x = (row % 2) * 32; x <= 1024; x += 64) {
-        ctx.save();
-        ctx.translate(x, row * 32);
-        ctx.rotate(Math.PI / 4);
-        ctx.strokeStyle = '#ec93502e';
-        ctx.strokeRect(-22, -22, 44, 44);
-        ctx.fillStyle = '#f9ae6759';
-        ctx.fillRect(-1.7, -1.7, 3.4, 3.4);
-        ctx.restore();
-      }
-    }
-    ctx.translate(512, 190);
-    ctx.strokeStyle = '#efb26097';
-    for (const r of [80, 85, 98]) {
-      ctx.beginPath();
-      ctx.arc(0, 0, r, 0, 2 * Math.PI);
-      ctx.stroke();
-    }
-    for (let n = 0; n < 16; n++) {
-      ctx.rotate(Math.PI / 8);
-      ctx.beginPath();
-      ctx.moveTo(0, -(n % 2 ? 54 : 92));
-      ctx.lineTo(10, -21);
-      ctx.lineTo(0, -9);
-      ctx.lineTo(-10, -21);
-      ctx.closePath();
-      ctx.stroke();
-    }
-    const tex = new T.CanvasTexture(weave);
-    tex.colorSpace = T.SRGBColorSpace;
-    tex.anisotropy = 4;
-    const rug = new T.Mesh(new T.PlaneGeometry(19, 8), new T.MeshStandardMaterial({ map: tex }));
-    rug.position.set(0, 0.026, 6.4);
-    rug.rotation.x = -Math.PI / 2;
-    scene.add(rug);
-    for (const side of [-1, 1]) {
-      for (const offset of [0, 0.13]) {
-        box(0, 0.029, 6.4 + side * (3.9 - offset), 18.7, 0.008, 0.035, gold);
-        box(side * (9.35 - offset), 0.029, 6.4, 0.035, 0.008, 7.8, gold);
-      }
-      for (let i = 0; i < 3; i++) {
-        const x = side * (2.32 + i * 2.7);
-        box(x, 1.9, 1.85, 0.09, 2.7, 0.12, gold);
-        box(x, 2.35, 1.96, 0.16, 0.75, 0.14, cream);
-      }
-      if (state.phase === "morning") continue; // Keep both outer voting lanes clear.
-      const table = group(side * 9.5, 0.42, 5.3);
-      table.scale.set(0.48, 1, 0.8);
-      for (const [h, r, c] of [
-        [0, 1.65, wood],
-        [0.11, 1.68, gold],
-        [0.14, 1.58, teal],
-      ]) {
-        const top = new T.Mesh(new T.CylinderGeometry(r, r, 0.18, 48), mat(c));
-        top.position.y = h;
-        top.scale.x = 1.65;
-        table.add(top);
-      }
-    }
+    // The lounge and its corridor use the same sculpted rooms as the night walk.
+    Promise.all([loadSet('lounge'), loadSet('hall')])
+      .then(([lounge, hall]) => {
+        if (dead) return;
+        scene.add(lounge.scene);
+        const leaf = hall.scene.getObjectByName('part Door') || hall.scene.getObjectByName('part_Door');
+        hall.scene.traverse((o) => {
+          if (o.isMesh && o.material.map === hall.maps.deck) o.visible = false;
+        });
+        leaf.removeFromParent();
+        for (const side of [-1, 1])
+          for (let j = 0; j < 6; j++) {
+            const bay = group(side * 2.3, 0, 0.2 - j * 2.1);
+            bay.rotation.y = -side * 1.5708;
+            bay.scale.x = 0.477;
+            const door = leaf.clone();
+            bay.add(hall.scene.clone(), door);
+            cabins.push({ door, from: door.position.x });
+          }
+        const end = group(0, 0, -11.4);
+        end.add(hall.scene.clone(), leaf.clone());
+        const reflection = reflect(renderer, scene, 0, 1.6, 6);
+        polish([...lounge.materials, ...hall.materials], reflection.texture);
+        reflected = reflection;
+        dirty = true;
+      })
+      .catch(() => {});
   }
   function dispose(root) {
     root.traverse((o) => {
@@ -303,7 +234,6 @@ export function procession(canvas, state, out, elapsed, riders) {
       .catch(() => {});
   }
   const quality=resolution();
-  let dirty = true;
   const ray = new T.Raycaster(),
     floor = new T.Plane(new T.Vector3(0, 1, 0), 0);
   const point = new T.Vector3();
@@ -352,7 +282,7 @@ export function procession(canvas, state, out, elapsed, riders) {
       camera.position.set(0, 1.95, Math.max(5.8 - push * 0.8, 4 / aspect));
       camera.lookAt(0, 1.65, -0.6);
     } else {
-      for (const { door, z } of cabins) door.position.z = z + 1.46 * (ease(t, 0.25, 1.25) - ease(t, 2.9, 4));
+      for (const { door, from } of cabins) door.position.x = from - 1.82 * (ease(t, 0.25, 1.25) - ease(t, 2.9, 4));
       const pan = reduced ? 1 : ease(t, 0.6, 6);
       // Pull back with a longer lens so the travellers near the edges stay upright.
       camera.position.set(0, 2.15 + pan * 9.234, 5.6 + pan * 12.42);
@@ -474,6 +404,7 @@ export function procession(canvas, state, out, elapsed, riders) {
     dead = true;
     cancelAnimationFrame(frame);
     dispose(scene);
+    reflected?.dispose();
     renderer.dispose();
     renderer.forceContextLoss();
   };

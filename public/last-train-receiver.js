@@ -1,5 +1,6 @@
 // A passenger's private receiver. The server never sends unsearched locations or walker identities.
-window.trainReceiver = function (state, search) {
+// `roam` leaves out the area buttons: the traveller walks the 3D cabin and searches there.
+window.trainReceiver = function (state, search, roam) {
   const d = state.receiver,
     lang = window.ltI18n.lang;
   const tr = (en, zh, zht = zh) => (lang === 'en' ? en : lang === 'zh' ? zh : zht);
@@ -65,12 +66,13 @@ window.trainReceiver = function (state, search) {
       ],
     ];
     const [zone, ...labels] = zones[d.zone];
+    if (roam) box.classList.add('walkabout');
     if (!d.legacy) labels.pop();
     const remaining = Math.max(0, d.moving - (Date.now() - state.receivedAt));
     const busy = !!d.pending || state.paused;
-    const status = add('strong', zone + '   ·   ' + (d.zone + 1) + ' / 5');
+    const status = add('strong', roam ? tr('Find the receiver', '寻找窃听器', '尋找竊聽器') : zone + '   ·   ' + (d.zone + 1) + ' / 5');
     status.setAttribute('aria-live', 'polite');
-    labels.forEach((label, i) => {
+    if (!roam) labels.forEach((label, i) => {
       const spot = d.zone * labels.length + i,
         tried = d.tried.includes(spot),
         checking = d.pending?.spot === spot;
@@ -86,7 +88,8 @@ window.trainReceiver = function (state, search) {
     });
     const controls = add('div', '');
     controls.className = 'radio-nav';
-    for (const dir of [-1, 1]) {
+    if (roam) controls.remove();
+    else for (const dir of [-1, 1]) {
       const b = document.createElement('button');
       b.type = 'button';
       b.dataset.walk = dir;
@@ -105,7 +108,7 @@ window.trainReceiver = function (state, search) {
           ? tr('Half found!', '找到一半！')
           : d.tried.length
             ? tr('Empty · ', '没有找到 · ', '沒有找到 · ') + d.tried.length + (d.legacy ? '/20' : '/15')
-            : tr('Find the receiver', '寻找窃听器', '尋找竊聽器'));
+            : roam ? tr('Search what glints', '搜索闪光处', '搜尋閃光處') : tr('Find the receiver', '寻找窃听器', '尋找竊聽器'));
     const hint = add('em', message);
     hint.setAttribute('role', 'status');
     if (d.pending) {

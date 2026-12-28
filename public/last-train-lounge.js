@@ -238,7 +238,7 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
       locked = silent;
       arrange();
     };
-    import('/last-train-procession.js?lounge=3').then(({ procession }) => {
+    import('/last-train-procession.js?lounge=4').then(({ procession }) => {
       if (!dead) world = procession(canvas, s, null, elapsed, riders);
     }).catch(() => {});
     canvas.onwebglcontextlost = () => {
@@ -379,7 +379,7 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
       idle = false,
       unread = s.messages.at(-1)?.at;
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    import('/last-train-procession.js?lounge=3')
+    import('/last-train-procession.js?lounge=4')
       .then(({ procession }) => {
         if (!dead) world = procession(canvas, s, null, elapsed, riders);
       })
@@ -921,7 +921,7 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
         const vestibule = node('div', 'vestibule', canvas);
         if (out) for (const team of ['good', 'bad']) new Image().src = '/last-train/verdict-' + team + '.webp';
         body.append(out ? vestibule : canvas);
-        import('/last-train-procession.js?lounge=3')
+        import('/last-train-procession.js?lounge=4')
           .then(({ procession }) => {
             if (canvas.isConnected) stopScene = procession(canvas, s, out?.id, elapsed);
           })

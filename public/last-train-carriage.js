@@ -1,7 +1,10 @@
-// A cutaway sleeper car. Recycle five bays around the camera, regardless of party size.
+// The sleeper car at night. Recycle five corridor bays around the camera, regardless of
+// party size, and share one cabin model between the player's room and the ones they visit.
 import * as T from '/vendor/three-0.170.0.module.min.js';
 import { resolution, limited } from './last-train-resolution.js';
 import { character, standAt } from './avatars3d/studio.js';
+import { loadSet, polish } from './last-train-sets.js';
+import { cabin as buildCabin } from './last-train-cabin.js';
 
 const bay = 4.4,
   clamp = T.MathUtils.clamp;
@@ -15,70 +18,6 @@ function texture(w, h, paint) {
   t.colorSpace = T.SRGBColorSpace;
   return t;
 }
-function gradient(c, h, ...colors) {
-  const g = c.createLinearGradient(0, 0, 0, h);
-  colors.forEach((v, i) => g.addColorStop(i / (colors.length - 1), v));
-  return g;
-}
-function frame(c, x, y, w, h, r = 8) {
-  c.beginPath();
-  c.roundRect(x, y, w, h, r);
-  c.stroke();
-}
-function wallpaper(c, w, h) {
-  c.fillStyle = gradient(c, h, '#081522', '#236165', '#173743', '#29161d', '#170e18');
-  c.fillRect(0, 0, w, h);
-  c.strokeStyle = '#efbf692e';
-  c.lineWidth = 2;
-  for (let y = 0; y < 460; y += 48)
-    for (let x = -32; x < w + 40; x += 64) {
-      c.beginPath();
-      c.moveTo(x, y);
-      c.lineTo(x + 32, y - 24);
-      c.lineTo(x + 64, y);
-      c.stroke();
-      c.fillStyle = '#ffdb8f55';
-      c.fillRect(x - 2, y - 2, 4, 4);
-    }
-  c.fillStyle = gradient(c, h, '#27131d', '#a05836', '#271320');
-  c.fillRect(0, 450, w, h);
-  for (let x = 0; x < w; x += 128) {
-    c.strokeStyle = '#160e18';
-    c.lineWidth = 10;
-    frame(c, x + 10, 469, 108, 250);
-    c.strokeStyle = '#c0814a';
-    c.lineWidth = 2;
-    frame(c, x + 15, 474, 98, 240);
-  }
-  c.fillStyle = '#e1a95d';
-  for (const y of [36, 45, 442, 451, 735]) c.fillRect(0, y, w, 4);
-}
-function night(c, w, h) {
-  c.fillStyle = gradient(c, h, '#06102d', '#334981', '#81b7db', '#272845');
-  c.fillRect(0, 0, w, h);
-  c.fillStyle = '#fffae3';
-  for (let i = 0; i < 160; i++) c.fillRect((i * 127) % w, (i * i * 17) % 300, 2, 2);
-  c.shadowColor = '#b8faff';
-  c.shadowBlur = 50;
-  c.beginPath();
-  c.arc(840, 138, 58, 0, 7);
-  c.fill();
-  c.shadowBlur = 0;
-  for (let j = 0; j < 3; j++) {
-    c.fillStyle = ['#425889', '#203252', '#0a1b37'][j];
-    c.beginPath();
-    c.moveTo(0, h);
-    for (let x = 0; x <= w; x += 4)
-      c.lineTo(
-        x,
-        285 + j * 68 + 46 * Math.sin(0.013 * x + j * 2) + 16 * Math.sin(0.035 * x) + 6 * Math.sin(0.4 * x),
-      );
-    c.lineTo(w, h);
-    c.fill();
-  }
-  c.fillStyle = '#ffcf72';
-  for (let i = 0; i < 52; i++) c.fillRect(15 * i + ((i * i) % 33), 365 + ((i * i) % 32), 5, 3);
-}
 function dispose(root) {
   root.traverse((o) => {
     o.geometry?.dispose();
@@ -86,22 +25,27 @@ function dispose(root) {
     o.material?.dispose();
   });
 }
-export function carriage(canvas, reduced, signs) {
+export function carriage(canvas, reduced, signs, { onSpot, onStep } = {}) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: !limited, alpha: false });
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(39, 2, 0.08, 28);
   scene.background = new T.Color(0x0c101e);
-  scene.add(new T.HemisphereLight(0xfff5ee, 0xffcad0, 1.28));
-  let rimLight;
-  for (const [color, power, x, y, z] of [
-    [0xffdebb, 2.1, -4, 5, 4],
-    [0x86d9ff, 3, 2, 3, -3],
-  ]) {
-    const sun = new T.DirectionalLight(color, power);
-    sun.position.set(x, y, z);
-    scene.add(sun);
-    if (z<0) rimLight=sun;
-  }
+  // The rooms carry baked light. These three only shape the travellers, and follow the leader.
+  renderer.shadowMap.enabled = !limited;
+  renderer.shadowMap.type = T.PCFSoftShadowMap;
+  scene.add(new T.HemisphereLight(0xffd9a8, 0x4a2338, 1.35));
+  const key = new T.DirectionalLight(0xffd2a0, 1.9),
+    moon = new T.DirectionalLight(0x8fb4ff, 1.1);
+  key.castShadow = !limited;
+  key.shadow.mapSize.set(512, 512);
+  Object.assign(key.shadow.camera, { left: -1.5, right: 1.5, top: 1.5, bottom: -1.5, near: 0.5, far: 8 });
+  key.shadow.radius = 6;
+  key.shadow.bias = -0.002;
+  scene.add(key, key.target, moon, moon.target);
+  const ground = new T.Mesh(new T.PlaneGeometry(2.6, 2.6).rotateX(-Math.PI / 2), new T.ShadowMaterial({ opacity: 0.42 }));
+  ground.receiveShadow = true;
+  ground.visible = !limited;
+  scene.add(ground);
   const cube = new T.BoxGeometry(),
     quad = new T.PlaneGeometry(),
     mats = new Map();
@@ -129,51 +73,6 @@ export function carriage(canvas, reduced, signs) {
     parent.add(mesh);
     return mesh;
   }
-  const wall = texture(1024, 768, wallpaper),
-    sky = texture(1024, 512, night);
-  const runner = texture(512, 512, (c, w, h) => {
-    c.fillStyle = gradient(c, h, '#21121f', '#821939', '#a62b42', '#6a1933', '#170f1b');
-    c.fillRect(0, 0, w, h);
-    for (let x = 0; x < w; x += 64)
-      for (let y = 64; y < 450; y += 64) {
-        c.save();
-        c.translate(x, y);
-        c.rotate(0.785);
-        c.strokeStyle = '#f7b56a35';
-        frame(c, -17, -17, 34, 34);
-        c.restore();
-      }
-    c.fillStyle = '#e3ab60';
-    for (const y of [61, 68, 442, 449]) c.fillRect(0, y, w, 3);
-  });
-  const doorArt = texture(384, 640, (c, w, h) => {
-    c.fillStyle = gradient(c, h, '#28131a', '#9c5031', '#70321f', '#301525');
-    c.fillRect(0, 0, w, h);
-    for (let i = 0; i < w; i++) {
-      c.fillStyle = 'rgba(42,12,5,' + (0.08 + 0.06 * Math.sin(i * 0.61)) + ')';
-      c.fillRect(i, 0, 1, h);
-    }
-    c.strokeStyle = '#df9f50';
-    c.lineWidth = 5;
-    frame(c, 14, 13, 356, 615, 20);
-    for (const [y, height] of [
-      [38, 326],
-      [396, 200],
-    ]) {
-      c.fillStyle = '#361c22';
-      c.fillRect(38, y, 308, height);
-      frame(c, 39, y, 306, height);
-      c.strokeStyle = '#956235';
-      frame(c, 50, y + 12, 284, height - 24);
-    }
-    c.save();
-    c.translate(192, 196);
-    c.rotate(0.785);
-    c.strokeStyle = '#efb55d';
-    frame(c, -83, -83, 166, 166);
-    frame(c, -70, -70, 140, 140);
-    c.restore();
-  });
   function halo(color, opacity) {
     return new T.MeshBasicMaterial({
       map: texture(128, 128, (c) => {
@@ -196,34 +95,12 @@ export function carriage(canvas, reduced, signs) {
   const brass = 0xd39a49,
     wood = 0x462128,
     ebony = 0x191421;
-  function lamp(g, x, y, z) {
-    box(g, brass, x, y, z, 0.23, 0.59, 0.14);
-    box(g, new T.MeshBasicMaterial({ color: 0xffedab }), x, y, z + 0.08, 0.16, 0.41, 0.1);
-    box(g, glow, x, y, z + 0.16, 1.8, 2.1);
-  }
-  function shell(g, w) {
-    box(g, wall, 0, 1.65, 0, w, 3.3);
-    box(g, runner, 0, 0, 2, w, 4).rotation.x = -Math.PI / 2;
-    for (const y of [0.07, 3.2]) box(g, wood, 0, y, 0.055, w, 0.14, 0.14);
-    box(g, brass, 0, 1.33, 0.05, w, 0.043, 0.09);
-    box(g, ebony, 0, 3.5, 1.8, w, 0.38, 4);
-  }
   const hall = group(scene),
     room = group(scene);
   const bays = Array.from({ length: 5 }, () => {
-    const g = group(hall);
-    shell(g, bay);
-    box(g, ebony, 0, 1.36, 0.15, 1.93, 2.72, 0.1);
-    for (const s of [-1, 1]) {
-      box(g, brass, s * 0.93, 1.37, 0.24, 0.074, 2.74, 0.12);
-      box(g, wood, s * 2.13, 1.65, 0.1, 0.14, 3.3, 0.23);
-    }
-    box(g, brass, 0, 2.73, 0.21, 2.03, 0.085, 0.19);
-    lamp(g, -1.58, 2.05, 0.24);
-    const door = group(g, 0, 0, 0.27);
-    box(door, doorArt, 0, 1.34, 0, 1.79, 2.68);
-    box(door, brass, 0.67, 1.24, 0.06, 0.085, 0.39, 0.1);
-    const sign = group(door, 0, 1.77, 0.03);
+    const g = group(hall),
+      door = group(g, 0, 0, -0.1);
+    const sign = group(door, 0, 1.77, 0.06);
     const plate = document.createElement('span');
     plate.className = 'cabin-plate';
     const number = document.createElement('span'), name = document.createElement('span');
@@ -265,236 +142,33 @@ export function carriage(canvas, reduced, signs) {
       }
     }
   }
-  shell(room, 10);
-  box(room, brass, 0, 1.93, 0.15, 3.68, 1.98, 0.19);
-  box(room, sky, 0, 1.93, 0.26, 3.56, 1.86);
-  for (const s of [-1, 1]) {
-    box(room, wood, s * 0.72, 1.94, 0.29, 0.055, 1.89, 0.06);
-    for (let i = 0; i < 6; i++)
-      box(
-        room,
-        i % 2 ? 0x78223b : 0x48152e,
-        s * (1.63 + 0.11 * i),
-        1.9,
-        0.36 + (i % 2) * 0.06,
-        0.15,
-        2.26,
-        0.18,
-      ).rotation.z = s * 0.095;
-    box(room, brass, s * 2, 1.48, 0.54, 0.77, 0.09, 0.07);
-    lamp(room, 2.63 * s, 2.09, 0.3);
-    box(room, wood, s * 3.29, 1.7, 0.14, 0.19, 3.4, 0.31);
-    box(room, ebony, s * 3.58, 0.7, 0.85, 0.94, 1.4, 1.6);
-    box(room, brass, s * 3.58, 1.4, 0.85, 1, 0.05, 1.66);
-  }
-  box(room, wood, 0, 0.22, 0.68, 4.4, 0.44, 1);
-  box(room, 0x1a4754, 0, 0.69, 0.41, 4.3, 0.69, 0.26);
-  for (let i = -3; i <= 3; i++) box(room, 0x27606a, i * 0.595, 0.49, 0.85, 0.583, 0.17, 0.68);
-  box(room, brass, 0, 0.31, 1.19, 4.3, 0.035, 0.05);
-  const cushion = group(room, 1.46, 0.85, 0.8);
-  cushion.rotation.z = -0.2;
-  box(cushion, brass, 0, 0, 0, 0.86, 0.67, 0.28);
-  box(cushion, 0x933251, 0, 0, 0, 0.81, 0.62, 0.31);
-  box(cushion, brass, 0, 0, 0.16, 0.14, 0.14, 0.018).rotation.z = Math.PI / 4;
-  for (const y of [0.4, 1.04]) {
-    box(room, wood, 3.58, y, 1.66, 0.86, 0.55, 0.04);
-    box(room, brass, 3.58, y, 1.71, 0.31, 0.05, 0.06);
-  }
-  // A sliding compartment door on the right of the window seat.
-  const jamb = group(room, 2.5, 0, 1.03);
-  jamb.rotation.y = -0.46;
-  box(jamb, ebony, 0, 1.5, 0, 1.94, 3, .12);
-  box(jamb, 0x214653, 0, 1.57, .07, 1.7, 2.62);
-  box(jamb, brass, 0, 1.09, .08, 1.7, .05);
-  for (const side of [-1,1]) box(jamb, brass, .92*side, 1.49, .16, .08, 2.98, .1);
-  box(jamb, brass, 0, 2.96, .16, 1.92, .08, .1);
-  const leaf = group(jamb,0,0,.14);
-  box(leaf,doorArt,0,1.46,0,1.8,2.92);
-  box(leaf,brass,-.65,1.18,.09,.09,.43,.09);
-  box(leaf,brass,-.52,1.24,.16,.32,.06,.08);
-  // Four connected sections flank the original window seat. Build them only
-  // for passengers who actually open their cabin search.
-  let wings,
-    walkX = 0;
-  function furnish() {
-    wings = group(room);
-    const teal = 0x245760,
-      wine = 0x842941,
-      ivory = 0xffe1af;
-    for (const i of [-2, -1, 1, 2]) {
-      const g = group(wings, 10 * i);
-      shell(g, 10);
-      const panel = (x, y, w, h, color, z = 0.68, d = 0.4) => box(g, color, x, y, z, w, h, d);
-      const round = (x, y, r, h, color, z = 0.95) => {
-        const mesh = new T.Mesh(new T.CylinderGeometry(r, r, h, 20), material(color));
-        mesh.position.set(x, y, z);
-        g.add(mesh);
-        return mesh;
-      };
-      function luggage(x, y, w, color) {
-        panel(x, y, w, 0.68, color, 0.93, 0.64);
-        for (const side of [-1, 1]) panel(x + side * w * 0.32, y, 0.085, 0.7, brass, 1.26, 0.05);
-        panel(x, y + 0.38, 0.32, 0.08, ebony, 1.06, 0.12);
-        panel(x, y, 0.13, 0.15, brass, 1.27, 0.04);
+  let own,
+    loaded = false;
+  Promise.all([loadSet('cabin'), loadSet('hall')])
+    .then(([cabinSet, hallSet]) => {
+      if (dead) return;
+      hall.visible = false;
+      for (const g of actors) g.visible = false;
+      own = buildCabin({ scene, camera, renderer, set: cabinSet, limited, reduced, onSpot });
+      polish(hallSet.materials, own.reflection);
+      const leaf = hallSet.scene.getObjectByName('part Door') || hallSet.scene.getObjectByName('part_Door');
+      leaf.removeFromParent();
+      leaf.position.set(0, 0, 0);
+      for (const { g, door } of bays) {
+        g.add(hallSet.scene.clone());
+        door.add(leaf.clone());
       }
-      for (const side of [-1, 1]) {
-        panel(side * 3.57, 1.65, 0.19, 3.3, wood, 0.16, 0.25);
-        lamp(g, side * 3.12, 2.16, 0.23);
-      }
-      panel(0, 2.72, 1.16, 0.43, brass, 0.14, 0.1);
-      panel(0, 2.72, 1.08, 0.36, ebony, 0.21, 0.05);
-      for (let n = -1; n <= 1; n++) panel(n * 0.27, 2.72, 0.11, 0.11, brass, 0.25, 0.03).rotation.z = 0.785;
-      if (i === -2) {
-        for (const x of [-2.65, -0.76, 0.76, 2.65]) panel(x, 1.35, 0.12, 2.7, wood);
-        for (const x of [-1.7, 1.7]) {
-          panel(x, 2.68, 2, 0.13, wood);
-          panel(x, 1.13, 1.85, 0.09, brass);
-        }
-        round(-1.7, 1.56, 0.54, 0.7, wine);
-        round(-1.7, 1.93, 0.57, 0.085, brass);
-        panel(1.7, 2.4, 0.14, 0.37, brass);
-        panel(1.7, 1.78, 0.84, 1.14, teal);
-        for (const side of [-1, 1]) {
-          panel(1.7 + side * 0.49, 1.88, 0.23, 0.88, teal).rotation.z = side * 0.21;
-          panel(-1.7 + side * 0.24, 0.44, 0.36, 0.84, ebony);
-          panel(-1.7 + side * 0.24, 0.16, 0.4, 0.32, wood, 1.02, 0.58);
-        }
-        luggage(1.7, 0.36, 1.57, wine);
-      } else if (i === -1) {
-        panel(0, 0.49, 5.25, 0.98, wood);
-        panel(0, 1.02, 5.55, 0.09, brass, 0.86, 1.15);
-        panel(-1.77, 1.61, 1.75, 0.12, wood);
-        for (let k = 0; k < 7; k++) {
-          const h = 0.52 + 0.12 * (k % 3),
-            x = -2.4 + k * 0.2;
-          panel(x, 1.68 + h / 2, 0.17, h, [wine, teal, ivory][k % 3]);
-          panel(x, 1.82, 0.17, 0.03, brass, 0.9, 0.03);
-        }
-        round(1.78, 2.02, 0.52, 0.15, brass).rotation.x = Math.PI / 2;
-        round(1.78, 2.02, 0.45, 0.16, ivory, 1).rotation.x = Math.PI / 2;
-        panel(1.78, 2.16, 0.04, 0.32, ebony, 1.1, 0.03);
-        panel(1.91, 2.03, 0.28, 0.04, ebony, 1.1, 0.03);
-        for (let j = 0; j < 4; j++)
-          panel(-1.66, 1.1 + 0.047 * j, 0.94, 0.04, ivory, 1, 0.54).rotation.y = j * 0.16;
-        panel(-1.7, 1.21, 0.14, 0.21, wine, 1.3, 0.05);
-        panel(1.7, 0.55, 1.5, 0.56, ebony, 0.92, 0.11);
-        panel(1.7, 0.55, 0.42, 0.08, brass, 1, 0.1);
-      } else if (i === 1) {
-        for (const side of [-1, 1]) {
-          const x = side * 1.68;
-          for (const dx of [-0.95, 0.95]) panel(x + dx, 0.86, 0.07, 1.62, brass);
-          for (const y of [0.22, 1.45]) panel(x, y, 2.07, 0.11, wood, 0.82, 0.83);
-        }
-        round(-1.68, 1.85, 0.34, 0.66, teal);
-        round(-1.68, 2.2, 0.37, 0.08, brass);
-        round(1.68, 1.8, 0.44, 0.56, ivory);
-        round(1.68, 2.1, 0.32, 0.09, brass);
-        round(1.68, 2.19, 0.08, 0.1, ebony);
-        panel(1.15, 1.94, 0.15, 0.52, ivory).rotation.z = 0.8;
-        round(-1.68, 0.39, 0.72, 0.13, brass);
-        for (const x of [-2, -1.4]) round(x, 0.63, 0.18, 0.35, ivory);
-        for (let j = 0; j < 6; j++)
-          panel(1.68, 0.35 + 0.1 * j, 1.24 + j * 0.05, 0.085, j % 2 ? brass : wood, 0.87, 0.72);
-      } else {
-        panel(-1.8, 1.77, 1.74, 0.12, wood);
-        for (let j = 0; j < 3; j++) panel(-1.87, 1.92 + j * 0.16, 1.2, 0.14, j % 2 ? teal : ivory);
-        panel(1.75, 1.54, 1.84, 0.09, brass);
-        luggage(1.75, 1.95, 1.12, teal);
-        panel(0, 0.38, 5.4, 0.69, wood);
-        panel(0, 0.8, 5.4, 0.23, ivory);
-        panel(-1.42, 0.95, 2.29, 0.21, wine, 0.94, 0.86);
-        panel(-1.42, 0.72, 2.29, 0.57, wine, 1.35, 0.08);
-        panel(-1.42, 0.52, 2.29, 0.05, brass, 1.41, 0.05);
-        luggage(1.75, 0.38, 1.53, wood);
-      }
-    }
-  }
-  // Private cutaway facing the inside of the door. The contact microphone
-  // follows the hand, then seats flush against the angled wood panel.
-  let listeningSet, pickup, socket, indicator, earpiece, wire;
-  function buildListeningSet() {
-    listeningSet = group(scene);
-    shell(listeningSet, 10);
-    box(listeningSet, brass, -1.65, 1.86, 0.16, 3.04, 1.96, 0.14);
-    box(listeningSet, sky, -1.65, 1.86, 0.25, 2.91, 1.83);
-    for (const x of [-3.02, -0.28]) {
-      for (let i = 0; i < 4; i++)
-        box(listeningSet, i % 2 ? 0x7d2039 : 0x48152e, x + i * 0.07, 1.93, 0.34 + i * 0.03, 0.16, 2.26, 0.16);
-    }
-    box(listeningSet, wood, -1.65, 0.4, 0.65, 3.23, 0.8, 0.95);
-    box(listeningSet, 0x245760, -1.65, 0.83, 0.65, 3.25, 0.15, 0.99);
-    lamp(listeningSet, 0.54, 2.1, 0.32);
-    const door = group(listeningSet, 1.85, 0, 1.54);
-    door.rotation.y = -0.95;
-    box(door, ebony, 0, 1.52, -0.12, 2.6, 3.04, 0.22);
-    box(door, doorArt, 0, 1.44, 0.015, 2.21, 2.88);
-    for (const side of [-1, 1]) box(door, brass, side * 1.15, 1.47, 0.02, 0.085, 2.94, 0.12);
-    box(door, brass, 0, 2.92, 0.02, 2.38, 0.085, 0.12);
-    box(door, brass, 0.77, 1.18, 0.085, 0.1, 0.47, 0.13);
-    box(door, brass, 0.64, 1.24, 0.18, 0.34, 0.065, 0.09);
-    socket = group(door, 0, 0.93, 0.19);
-    pickup = group(listeningSet);
-    function disc(parent, color, radius, depth, z) {
-      const part = new T.Mesh(new T.CylinderGeometry(radius, radius, depth, 32), material(color));
-      part.rotation.x = Math.PI / 2;
-      part.position.z = z;
-      parent.add(part);
-      return part;
-    }
-    disc(pickup, ebony, 0.25, 0.08, -0.12);
-    disc(pickup, brass, 0.244, 0.145, -0.025);
-    disc(pickup, 0x153e46, 0.208, 0.05, 0.061);
-    disc(pickup, brass, 0.151, 0.028, 0.092);
-    disc(pickup, ebony, 0.127, 0.04, 0.116);
-    indicator = disc(pickup, new T.MeshBasicMaterial({ color: 0x89fbd1 }), 0.081, 0.025, 0.146);
-    earpiece = group(listeningSet);
-    disc(earpiece, brass, 0.126, 0.075, 0);
-    disc(earpiece, ebony, 0.092, 0.05, 0.05);
-    const cable = new T.BufferGeometry();
-    cable.setAttribute('position', new T.BufferAttribute(new Float32Array(25 * 3), 3));
-    wire = new T.Line(cable, new T.LineBasicMaterial({ color: 0xffc976 }));
-    wire.frustumCulled = false;
-    listeningSet.add(wire);
-  }
-  const contact = new T.Vector3();
-  function holdReceiver(actor, model, t) {
-    const press = smooth((t - 0.69) / 0.31);
-    if (model.arm) {
-      model.rest = model.arm.quaternion.clone();
-      model.arm.rotateX(-1.22 * press);
-      model.arm.rotateZ(0.36 * press);
-    }
-    if (model.hand) model.hand.getWorldPosition(pickup.position);
-    else pickup.position.copy(actor.position).add(contact.set(0.35, 0.56, 0.25));
-    socket.getWorldPosition(contact);
-    pickup.position.lerp(contact, press);
-    pickup.rotation.y = -0.95 * press;
-    pickup.scale.setScalar(0.72 + 0.28 * press);
-    indicator.material.color.setHex(t >= 1 ? 0x63ffbf : 0xffb846);
-    earpiece.position.copy(actor.position);
-    earpiece.position.y = 1.02;
-    earpiece.position.z += 0.48;
-    earpiece.position.x += 0.04;
-    const points = wire.geometry.attributes.position;
-    for (let i = 0; i < points.count; i++) {
-      const u = i / (points.count - 1);
-      contact.lerpVectors(earpiece.position, pickup.position, u);
-      points.setXYZ(
-        i,
-        contact.x,
-        contact.y - 0.54 * Math.sin(Math.PI * u),
-        contact.z + 0.19 * Math.sin(Math.PI * u),
-      );
-    }
-    points.needsUpdate = true;
-  }
-  // Keep the lens in world space so every avatar carries the same size tool.
-  let searchGlass;
+      loaded = true;
+    })
+    .catch(() => {
+      if (dead) return;
+      canvas.dispatchEvent(new Event('modelerror'));
+    });
   const aim = new T.Vector3(), wrist = new T.Quaternion();
   const actors = [group(scene), group(scene)];
   let dead = false;
   const shadows = actors.map(g=>{
-    const patch=box(g, shade, 0, 0.012, 0, 1.7, 0.87);
+    const patch=box(g, shade, 0, 0.036, 0, 1.25, 1.05);
     patch.rotation.x=-Math.PI/2;
     return patch;
   });
@@ -526,6 +200,7 @@ export function carriage(canvas, reduced, signs) {
     standAt(m, 1.45);
     g.model = m;
     g.add(m.scene);
+    if (!limited) m.scene.traverse((o) => { if (o.isMesh) o.castShadow = true; });
     for (const name of ['Idle', 'Walk'])
       g[name] = m.mixer.clipAction(m.animations.find((a) => a.name === name)).play();
   }
@@ -669,7 +344,7 @@ export function carriage(canvas, reduced, signs) {
       }
   }
   const quality=resolution();
-  let clock=0, lead=0, scale=1;
+  let clock=0, lead=0, scale=1, zoomed=0, steps=null, paces=0, pace=0;
   let width,
     height,
     stride = 0,
@@ -678,8 +353,13 @@ export function carriage(canvas, reduced, signs) {
     active=false,
     live,
     approach,
-    cabin,
+    free = false,
+    leaving = 0,
+    searching = -1,
     searchProgress = 0,
+    tried = [],
+    heard,
+    heading,
     pos,
     people,
     me,
@@ -695,7 +375,7 @@ export function carriage(canvas, reduced, signs) {
   }) {
     const w = canvas.clientWidth,
       h = canvas.clientHeight;
-    if (!w || !h) return;
+    if (!w || !h || !loaded) return false;
     const nextScale=quality(active && !reduced);
     if (width !== w || height !== h || scale!==nextScale) {
       scale=nextScale;
@@ -704,15 +384,12 @@ export function carriage(canvas, reduced, signs) {
       const factor = Math.min(devicePixelRatio, 1.65, Math.sqrt(1250000 / (w * h)));
       renderer.setSize(w * factor * scale, h * factor * scale, false);
       camera.aspect = w / h;
-      camera.updateProjectionMatrix();
+      zoomed = 0;
     }
     const index = Math.round(pos),
       at = (i) => people[((i % people.length) + people.length) % people.length],
       target = at(index);
     if (!reduced) clock+=dt;
-    const sweep = Math.sin(clock*1.65);
-    rimLight.position.x=2+3*sweep;
-    rimLight.intensity=2.55+.45*Math.cos(clock*3.3);
     hall.visible = !inside;
     crowd(live, pos, people, dt);
     powder.visible = power === 'dust';
@@ -726,34 +403,37 @@ export function carriage(canvas, reduced, signs) {
       );
       spark.scale.setScalar(0.45 + 0.24 * Math.sin(progress * 44));
     }
-    const atDoor = approach != null;
-    const tDoor = reduced ? (approach >= 1 ? 1 : 0.98) : approach;
-    if (atDoor && !listeningSet) buildListeningSet();
-    if (listeningSet) listeningSet.visible = atDoor;
-    room.visible = inside && !atDoor;
-    leaf.position.x = 1.74 * opening;
-    if (cabin && !wings) furnish();
-    if (wings) wings.visible = !!cabin;
-    const destination = cabin ? (cabin.zone - 2) * 10 : 0;
-    const direction = Math.sign(destination - walkX);
-    if (!cabin || reduced) walkX = destination;
-    else walkX += direction * Math.min(Math.abs(destination - walkX), dt * 18.5);
-    room.position.x = -walkX;
-    const pin = cabin?.pending?.spot;
-    // Follow the server's two-second search even if polling replaces the cabin.
-    const slot = pin == null ? -1 : pin % (cabin.legacy ? 4 : 3);
-    const side = slot % 2 ? 1 : -1;
-    const low = slot >= 2;
+    room.visible = own.root.visible = inside;
+    own.ambient(dt);
+    const wide = free ? (w > h ? 58 : 72) : 39;
+    if (zoomed !== wide) {
+      camera.fov = zoomed = wide;
+      camera.updateProjectionMatrix();
+    }
+    // The receiver is walked to the door as soon as both halves are together.
+    const attaching = approach != null && approach < 1;
+    if (free) {
+      own.show(tried, searching);
+      own.toDoor(leaving ? 4.6 : attaching ? 2.6 : 0);
+      own.receiver(approach >= 1);
+      if (heard != null && heard !== steps) {
+        if (steps != null && heard > steps) own.pass(heading);
+        steps = heard;
+      }
+      walking = own.step(dt, actors[0]);
+      if (walking > 0.4) {
+        const beat = Math.floor((paces += dt * 2.05 * walking) / 0.5);
+        if (beat !== pace) onStep?.();
+        pace = beat;
+      }
+    } else if (inside) {
+      own.show([], -1);
+      own.quiet();
+    }
     const t = searchProgress;
     const scan = Math.sin(t * Math.PI * 6);
-    const study = slot < 0 || reduced ? 0 : smooth((t-.16)/.16) * smooth((.94-t)/.13);
-    const travel = slot < 0 || reduced ? 0 : smooth(t/.24) * smooth((1-t)/.21);
-    const reach = side * travel * 1.38;
-    if (searchGlass) searchGlass.visible = false;
-    if (cabin && !reduced && (direction || travel)) {
-      walking = direction ? 1 : 1 - smooth(travel);
-      turn = direction ? direction * 1.44 : side * (t > .9 ? -1.3 : 1.63 + .15*scan);
-    }
+    const study = !free || searching < 0 || reduced ? 0 : smooth((t-.08)/.16) * smooth((.98-t)/.13);
+    const low = searching >= 0 && own.height(searching) < 0.8;
     if (!inside)
       bays.forEach(({ g, door, plate, number, name }, i) => {
         const n = index + i - 2,
@@ -787,23 +467,19 @@ export function carriage(canvas, reduced, signs) {
       attack = power === 'attack' || power === 'poison';
     const impact = progress < 0 ? 0 : Math.sin(Math.PI * clamp((progress - 0.32) / 0.68, 0, 1));
     const lunge = progress < 0 ? 0 : Math.sin(Math.PI * smooth(progress * 1.32));
-    const walkToDoor = atDoor ? smooth(tDoor / 0.71) : 0;
-    if (atDoor) {
-      walking = tDoor < 0.7 ? 1 : 0;
-      turn = 1.49 + 0.46 * walkToDoor;
+    if (!free) {
+      actors[0].visible = true;
+      actors[0].position.set(
+        (visit ? -0.93 : 0) + lunge * (attack ? 0.89 : 0.31),
+        0,
+        inside ? 2.1 : 1.55 - opening * 1.15,
+      );
     }
-    const x = crossing ? 2.38 * crossing : atDoor ? -1.86 + 2.68 * walkToDoor : visit ? -0.93 : reach;
-    actors[0].position.set(
-      x + lunge * (attack ? 0.89 : 0.31),
-      0,
-      crossing ? 2.1 - .62 * crossing ** 4 : atDoor ? 2.45 - 0.54 * walkToDoor : inside ? 2.1 - .42*travel : 1.55 - opening * 1.15,
-    );
     stride = T.MathUtils.damp(stride, walking, 19, dt);
-    yaw = T.MathUtils.damp(yaw, inside && !cabin && !atDoor && !crossing ? (visit ? 0.82 : 0) : turn, 17, dt);
-    actors[0].rotation.y = yaw;
-    actors[0].rotation.z =
-      -lunge * 0.23 - side * study * (low ? .17 : .05);
-    actors[0].rotation.x = study * (low ? .43 : -.1) + study * scan * .055;
+    yaw = T.MathUtils.damp(yaw, inside ? (visit ? 0.82 : 0) : turn, 17, dt);
+    if (!free) actors[0].rotation.y = yaw;
+    if (!free) actors[0].rotation.z = -lunge * 0.23;
+    actors[0].rotation.x = study * (low ? .3 : -.08) + study * scan * .04;
     actors[0].scale.setScalar(live?.hidden && !inside ? 0.71 : 1);
     actors[1].visible = visit && !live?.empty && !fuse.visible && !powder.visible;
     actors[1].position.set(0.93 + impact * (attack ? 0.24 : 0), 0, 2);
@@ -817,10 +493,6 @@ export function carriage(canvas, reduced, signs) {
         dress(g, look).catch(() => canvas.dispatchEvent(new Event('modelerror')));
       if (!g.model) return;
       const weight = i ? 0 : stride;
-      const shadeX = -.19*sweep;
-      shadows[i].position.set(shadeX*Math.cos(g.rotation.y),.012,shadeX*Math.sin(g.rotation.y));
-      shadows[i].scale.x=1.7+Math.abs(shadeX);
-
       g.Walk.weight = weight;
       g.Idle.weight = 1 - weight;
       const m = g.model;
@@ -850,25 +522,14 @@ export function carriage(canvas, reduced, signs) {
       if (!i && study) {
         m.head?.rotateX(study * ((low ? .33 : -.29) + .14 * scan));
         m.head?.rotateY(study * .23 * Math.cos(t * Math.PI * 6));
-        const paw = m.paws[side > 0 ? 1 : 0];
+        const paw = m.paws[0];
         if (paw) {
           m.searching = paw;
           paw.pose.copy(paw.arm.quaternion);
-          aim.set(-side * .23, (low ? -.33 : .65) + .31 * scan, 1).normalize();
+          aim.set(.23, (low ? -.33 : .65) + .31 * scan, 1).normalize();
           paw.arm.quaternion.slerp(wrist.setFromUnitVectors(paw.axis, aim), study);
-          if (!searchGlass) {
-            searchGlass = glass.clone();
-            box(searchGlass, 0x892739, 0, .07, 0, .08, .19, .072);
-            box(searchGlass, 0xfffbd7, -.09, .61, .01, .12, .036).rotation.z = .68;
-            scene.add(searchGlass);
-          }
-          searchGlass.visible = true;
-          paw.hand.getWorldPosition(searchGlass.position);
-          searchGlass.rotation.z = -side * ((low ? 1.17 : .62) + .24 * scan);
-          searchGlass.scale.setScalar(study);
         }
       }
-      if (!i && atDoor) holdReceiver(g, m, tDoor);
       if (!i && progress >= 0 && !fuse.visible && m.arm && m.hand) {
         m.rest = m.arm.quaternion.clone();
         m.arm.rotateX(-1.35 * lunge);
@@ -908,27 +569,34 @@ export function carriage(canvas, reduced, signs) {
           streaks[i].rotation.z = i ? 0.8 : -0.8;
         }
     }
-    const zoom = reduced ? 0 : impact * 0.49 + opening * 0.58;
-    lead=T.MathUtils.damp(lead,inside||reduced ? 0 : Math.sin(turn)*stride*.48,7,dt);
-    camera.position.set(
-      inside ? 0 : -0.94+lead*.5,
-      inside ? 2.05 : 2.21,
-      (inside ? 6.54 : 6.85) + Math.max(0, 1.55 - w / h) * 1.55 - zoom,
-    );
-    if (atDoor) {
-      const close = reduced ? 0 : smooth((tDoor - 0.47) / 0.53);
-      camera.position.set(-0.35, 1.65, 6.65 - 0.71 * close + Math.max(0, 1.58 - w / h) * 2);
-      camera.lookAt(0.35 + 0.18 * close, 1.1, 1.72);
-    } else camera.lookAt(inside ? 0 : lead, 1.14, inside ? 1.65 : 1.23);
+    if (!free) {
+      const zoom = reduced ? 0 : impact * 0.49 + opening * 0.58;
+      lead = T.MathUtils.damp(lead, inside || reduced ? 0 : Math.sin(turn) * stride * .48, 7, dt);
+      camera.position.set(
+        inside ? 0 : -0.94 + lead * .5,
+        inside ? 2.05 : 2.21,
+        (inside ? 6.54 : 6.85 + Math.max(0, 1.55 - w / h) * 1.55) - zoom,
+      );
+      camera.lookAt(inside ? 0 : lead, 1.14, inside ? 1.65 : 1.23);
+    }
+    const lit = actors[0].position;
+    key.position.set(lit.x - 0.7, 4.7, lit.z + (inside ? -0.4 : 1.7));
+    key.target.position.copy(lit);
+    moon.position.set(lit.x + 1.6, 3.2, lit.z - 4);
+    moon.target.position.copy(lit);
+    ground.position.set(lit.x, 0.03, lit.z);
     renderer.render(scene, camera);
     if (signs) placeSigns(w, h);
     return actors.every((g) => !g.visible || g.model);
   }
   return {
     draw,
+    get cabin() { return own; },
+    get ready() { return loaded; },
     dispose() {
       dead = true;
       signs?.replaceChildren();
+      own?.dispose();
       dispose(scene);
       renderer.dispose();
       renderer.forceContextLoss();

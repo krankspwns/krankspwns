@@ -590,8 +590,8 @@
       warmedNight=true;
       // Warm the scene modules without constructing another WebGL context.
       import('/mobile/last-train/boarding.js?v=2').catch(()=>{});
-      import('/last-train-night.js?cabin=8').catch(()=>{});
-      import('/last-train-procession.js?lounge=3').catch(()=>{});
+      import('/last-train-night.js?cabin=9').catch(()=>{});
+      import('/last-train-procession.js?lounge=4').catch(()=>{});
     }
     lobbyModels ??= import('/avatars3d/battle.js').catch(() => { lobbyModels = null; });
     lobbyModels.then(renderer => {
@@ -2216,7 +2216,7 @@
   // Keep the renderer outside the polling DOM. Portrait, spectators and unavailable WebGL
   // retain the ordinary cabin controls. The server filters all movement per viewer.
   const landscapeNight = matchMedia('(orientation: landscape)');
-  let walk, walkModule, walkFailed;
+  let walk, walkModule;
   let strikeKey, dismissStrike;
   function syncStrike() {
     const strike = state?.corridor?.strike;
@@ -2226,7 +2226,7 @@
     dismissStrike?.();
     dismissStrike = null;
     if (!strike || strike.alreadySeen) return;
-    import('/last-train-night.js?cabin=8')
+    import('/last-train-night.js?cabin=9')
       .then(({ replay }) => {
         if (strikeKey === key && state?.corridor?.strike) dismissStrike = replay(state, !motionOK);
       })
@@ -2309,21 +2309,31 @@
   }
   const whisperIcon = el('span');
   whisperIcon.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-9l-5 4v-4H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" fill="#ff6d7f" stroke="#ffe0b0" stroke-width="1.4" stroke-linejoin="round"/><path d="M7 10.5h.01M12 10.5h.01M17 10.5h.01" stroke="#2b1326" stroke-width="2.6" stroke-linecap="round"/></svg>';
+  let powerDialog;
+  function openPower() {
+    if (powerDialog?.open) return;
+    powerDialog = dialog(role(state.me.role).name, actionConsole());
+    powerDialog.classList.add('power-dialog');
+    powerDialog.append(btn('Close', () => powerDialog.close(), 'secondary'));
+  }
   const walkingRoles = new Set(['brave','inspector','conductor','porter','guard','steward']);
+  let trainRooms;
   function syncWalk() {
     const me=state?.me;
+    // Fetch the 3D rooms while the train boards, so the first night opens at once.
+    if (state && state.phase!=='lobby' && !trainRooms)
+      trainRooms=import('/last-train-sets.js').then(m=>m.preload('cabin','hall','lounge')).catch(()=>{});
     if ((!landscapeNight.matches && !state?.receiver?.found) || !seat || !me?.alive || me.observer || state.paused ||
         !['settling','night'].includes(state.phase) || !player(state.meId)?.seat) {
       walk?.dispose(); walk=null;
       return;
     }
-    if (walkFailed) return;
     if (!walk) {
-      if (!walkModule) walkModule=import('/last-train-night.js?cabin=8').then(module=>{
+      if (!walkModule) walkModule=import('/last-train-night.js?cabin=9').then(module=>{
         walkModule=module;
         syncWalk();
-      }).catch(()=>{walkFailed=true;});
-      if (!walkModule.nightWalk) return;
+      }).catch(()=>{walkModule=null;});
+      if (!walkModule?.nightWalk) return;
       walk=walkModule.nightWalk({notebook,
         tools:[
           [fabDock.querySelector('.letters-launcher'),'Open private letters',()=>letters.open()],
@@ -2373,7 +2383,12 @@
         me.nightChoice?.power === POWER_OF[me.role])
     )) mode = 'rest';
     if(!mode&&state.corridor&&['passenger','speaker','careful','trainee'].includes(me.role))mode='passenger';
-    walk.sync({state,mode,key:fence()+':'+state.nightRole,lang:i18n.lang,calm:!motionOK,busy,error});
+    // Everyone still travelling waits in their own 3D cabin. A choice without a walk opens on top.
+    if (!mode && state.phase === 'night' && state.nightPhase) mode = 'rest';
+    const choice = (mode === 'rest' || (mode === 'passenger' && me.role === 'careful')) && state.nightRole === me.role && !me.nightChoice && !me.medicineChoice && !me.blocked &&
+      !!actionConsole().querySelector('button:not([disabled])');
+    if (!choice) powerDialog?.close();
+    walk.sync({state,ask:choice ? openPower : null,mode,key:fence()+':'+state.nightRole,lang:i18n.lang,calm:!motionOK,busy,error});
   }
   landscapeNight.addEventListener('change', () => {
     dockStamp = '';

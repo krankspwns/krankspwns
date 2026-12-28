@@ -27,6 +27,12 @@ async function setup(browser, count=9) {
   const save=async room=>{room.deadline=Date.now()+120000;await store.save(room);};
   return {room,host,open,save,close:()=>Promise.all(contexts.map(c=>c.close()))};
 }
+// Where to stand and look for each hiding place, in the server's order. The last places the traveller on foot.
+const STAND=[[-1.38,1.19,2.36,.05],[-1.54,.92,2.75,.3],[-1.63,1.23,2.36,.6],[-1.8,.91,1.18,.05],[-2.15,-1.29,2.32,.05],[-1.25,.35,1.57,.3],[-1.61,-1.23,.79,.3],[-1,-1.22,.39,.05],[.67,-1.03,.79,.6],[.45,1.8,-1.57,.3],[1.08,1.25,-2.21,.05],[.76,1.54,-1.96,.6],[2.19,-1.37,-2.38,.05],[1.42,.62,-1.96,.3],[1.35,.35,-1.57,.3]];
+const stand=async(page,...at)=>{
+  await expect(page.locator('.lt-walk[open].free')).toBeVisible({timeout:30000});
+  await page.evaluate(at=>document.querySelector('.lt-walk').stand(...at),at);
+};
 test('shared nights give everyone private activities, preserve notes and keep power results private',async({browser},info)=>{
   const b=await setup(browser);
   try {
@@ -163,11 +169,13 @@ test('landscape walkers commit on entry to occupied cabins',async({browser},info
         await expect(scene).toBeVisible();
         await expect(chat).not.toHaveClass(/unread/);
       }else await expect(chat).toHaveCount(0);
-      const door=scene.locator('.door-touch');
-      const frame=await door.boundingBox(), exit=await scene.locator('.leave').boundingBox();
-      expect(exit.y+exit.height/2).toBeLessThan(frame.y+frame.height);
-      expect(await door.evaluate(n=>getComputedStyle(n,'::after').content)).not.toBe('none');
-      await door.click();
+      // Walk up to the door. The way out stays one button, on screen or on E.
+      await expect(scene).toHaveClass(/free/);
+      await stand(page,0,1.5,Math.PI);
+      await expect(scene.locator('.search')).toBeHidden();
+      await page.screenshot({path:info.outputPath(role+'-door.png')});
+      if(role==='saboteur')await page.keyboard.press('e');
+      else await scene.locator('.leave').click();
       await expect(scene.locator('nav')).toBeVisible();
       if(role==='inspector')await scene.locator('.next').click();
       else await page.keyboard.press('ArrowRight');
@@ -223,7 +231,16 @@ test('landscape night respects inactive roles, rotation and WebGL fallback',asyn
     await expect(scene.locator('.lt-radio.searching')).toBeVisible();
     await passenger.page.waitForTimeout(900);
     await passenger.page.screenshot({path:info.outputPath('search.png')});
-    await expect(scene.locator('[data-spot]')).toHaveCount(3);
+    await expect(scene.locator('.roam')).toBeVisible();
+    await expect(scene.locator('.search')).toBeHidden();
+    // Keys walk the traveller, and a drag turns the view.
+    const at=()=>passenger.page.evaluate(()=>document.querySelector('.lt-walk').where());
+    const from=await at();
+    await passenger.page.keyboard.down('d');await passenger.page.waitForTimeout(700);await passenger.page.keyboard.up('d');
+    expect((await at()).x).toBeGreaterThan(from.x+.15);
+    const turned=(await at()).yaw;
+    await passenger.page.mouse.move(420,150);await passenger.page.mouse.down();await passenger.page.mouse.move(300,150,{steps:4});await passenger.page.mouse.up();
+    expect(Math.abs((await at()).yaw-turned)).toBeGreaterThan(.2);
     await scene.locator('.walk-notes').click();
     const book = passenger.page.locator('dialog.notebook[open]');
     await expect(book.locator('.notebook-people')).toBeVisible();
@@ -234,19 +251,19 @@ test('landscape night respects inactive roles, rotation and WebGL fallback',asyn
     await book.locator('.notebook-close').click();
     await expect(scene.locator('.walk-notes')).toBeFocused();
     expect(passenger.requests.some(r=>r.op==='roam')).toBe(false);
-    await scene.locator('[data-spot="6"]').click();
+    await stand(passenger.page,...STAND[6]);
+    await scene.locator('.search[data-spot="6"]').click();
     await expect(scene.locator('.lt-radio')).toContainText('1/2 parts');
     await expect(scene.locator('.lt-radio.tuned')).toHaveCount(0);
     await expect(scene.locator('.receiver-icon')).toHaveAttribute('data-halves','1');
     await passenger.page.screenshot({path:info.outputPath('half.png')});
-    await scene.locator('[data-walk="-1"]').click();
-    await expect(scene.locator('.lt-radio strong')).toContainText('Writing desk');
-    await passenger.page.waitForTimeout(900);
-    await passenger.page.screenshot({path:info.outputPath('desk.png')});
     const spot=4;
-    await scene.locator('[data-spot="'+spot+'"]').click();
+    await stand(passenger.page,...STAND[spot]);
+    await expect(scene.locator('.search[data-spot="4"]')).toHaveAccessibleName('Clock');
+    await passenger.page.screenshot({path:info.outputPath('desk.png')});
+    await scene.locator('.search[data-spot="4"]').click();
     await expect(scene.locator('.lt-radio.checking')).toBeVisible();
-    await expect(scene.locator('[data-walk="1"]')).toBeDisabled();
+    await expect(scene.locator('.search')).toBeHidden();
     await expect(scene.locator('.lt-radio.attaching')).toBeVisible();
     await expect(scene.locator('.receiver-icon')).toHaveAttribute('data-halves','2');
     const early=await store.load(b.host.code);
@@ -285,10 +302,14 @@ test('landscape night respects inactive roles, rotation and WebGL fallback',asyn
     await expect(page.locator('.lt-walk[open]')).toBeVisible();
     await page.setViewportSize({width:390,height:844});
     await expect(page.locator('.lt-walk,.lt-enter-walk')).toHaveCount(0);
+    // There is no flat version. A phone that cannot draw the cabin is told so.
     await page.evaluate(()=>{HTMLCanvasElement.prototype.getContext=()=>null;});
     await page.setViewportSize({width:640,height:320});
-    await expect(page.getByRole('button',{name:'Choose',exact:true})).toBeVisible();
+    const stuck=page.getByRole('heading',{name:'The 3D cabin could not open'});
+    await expect(stuck).toBeVisible();
     await expect(page.locator('.lt-walk[open]')).toHaveCount(0);
+    await page.getByRole('button',{name:'Try again'}).click();
+    await expect(stuck).toBeVisible();
     expect(requests.some(r=>r.action==='night')).toBe(false);
     expect(errors).toEqual([]);
   } finally {await b.close();}
@@ -402,20 +423,13 @@ test('passengers can walk through all fifteen spots and supporting saboteurs vot
     await rider.page.setViewportSize({width:844,height:390});
     await expect(rider.page.locator('.lt-walk[open]')).toBeVisible();
     const cabin=rider.page.locator('.lt-walk[open]');
-    const spots=new Set();
-    let zone=2;
-    for (const next of [2,1,0,1,2,3,4]) {
-      if(next!==zone)await cabin.locator('[data-walk="'+Math.sign(next-zone)+'"]').click();
-      await expect(cabin.locator('.lt-radio strong')).toContainText((next+1)+' / 5');
-      await expect(cabin.locator('.lt-radio')).not.toHaveClass(/moving/);
-      for(const spot of await cabin.locator('[data-spot]').evaluateAll(nodes=>nodes.map(n=>n.dataset.spot)))spots.add(spot);
-      if([0,3,4].includes(next)){
-        await rider.page.waitForTimeout(550);
-        await rider.page.screenshot({path:info.outputPath('area-'+next+'.png')});
-      }
-      zone=next;
+    await expect(cabin).toHaveClass(/free/,{timeout:20000});
+    for (const [spot,place] of STAND.entries()) {
+      await stand(rider.page,...place);
+      await expect(cabin.locator('.search'),'hiding place '+spot).toHaveAttribute('data-spot',String(spot));
+      await expect(cabin.locator('.search')).toBeVisible();
+      if([1,9,13].includes(spot))await rider.page.screenshot({path:info.outputPath('spot-'+spot+'.png')});
     }
-    expect(spots.size).toBe(15);
     expect(rider.errors).toEqual([]);
     await rider.page.close();
     const voter=await b.open('blocker');
@@ -749,4 +763,31 @@ test('all twelve travellers fit one time zone and can move without changing vote
     }
     expect(errors).toEqual([]);
   } finally {await b.close();}
+});
+
+test('a role without a walk still explores its cabin and uses its power from there',async({browser},info)=>{
+  const b=await setup(browser);
+  try{
+    const {page,requests,errors}=await b.open('careful');
+    await page.setViewportSize({width:844,height:390});
+    const cabin=page.locator('.lt-walk[open]');
+    await expect(cabin).toHaveClass(/free/,{timeout:30000});
+    // Looking around is private and tells the server nothing.
+    await stand(page,...STAND[3]);
+    await cabin.locator('.search[data-spot="3"]').click();
+    await expect(cabin.locator('.notice')).toContainText('A pressed flower');
+    await expect(cabin.locator('.search[data-spot="3"]')).toHaveCount(0);
+    expect(requests.some(r=>r.action==='corridor')).toBe(false);
+    await expect(cabin.locator('.choose')).toHaveText('Use power');
+    await page.screenshot({path:info.outputPath('power.png')});
+    await cabin.locator('.choose').click();
+    const panel=page.locator('.power-dialog[open]');
+    await expect(panel).toBeVisible();
+    await page.screenshot({path:info.outputPath('power-open.png')});
+    await panel.getByRole('button',{name:/lock/i}).first().click();
+    await expect.poll(()=>requests.some(r=>r.action==='night')).toBe(true);
+    await expect(panel).toHaveCount(0);
+    await expect(cabin.locator('.choose')).toBeHidden();
+    expect(errors).toEqual([]);
+  }finally{await b.close();}
 });
