@@ -165,6 +165,59 @@ function sealDisplay(scene,make,position,i){
 
 const arc=new T.TorusGeometry(.68,.027,5,36);
 const sparks=new T.OctahedronGeometry(.07);
+const veil=new T.PlaneGeometry(3.5,3.7);
+const auraPoint=new T.Object3D();
+
+// The plane turns with the camera and sits behind opaque parts of the hero.
+// Two rippling contours keep the edge bright on both sky and dark terrain.
+function corona(tint){
+  const material=new T.ShaderMaterial({
+    transparent:true,depthWrite:false,
+    uniforms:{tint:{value:tint},phase:{value:0},kind:{value:0},charge:{value:0},flash:{value:0}},
+    vertexShader:`
+      varying vec2 v;
+      void main(){
+        v=uv*2.-1.;
+        vec4 eye=modelViewMatrix*vec4(0.,0.,0.,1.);
+        eye.xy+=position.xy;
+        gl_Position=projectionMatrix*eye;
+      }`,
+    fragmentShader:`
+      varying vec2 v;
+      uniform float phase,kind,charge,flash;
+      uniform vec3 tint;
+      void main(){
+        float h=v.y+.67;
+        if(h<0.||h>1.67*charge)discard;
+        vec2 p=vec2(v.x*(1.81-.18*smoothstep(.2,.85,h)),v.y*1.52);
+        float a=atan(p.y,p.x);
+        float wave=sin(8.*a+phase*2.)+0.5*sin(17.*a-phase*3.);
+        float edge=sin(27.*v.x+phase*2.+2.*sin(h*6.-phase*3.));
+        float pulse=0.025*sin(phase*4.)+flash*.09;
+        float lift=smoothstep(.35,1.32,h);
+        float shape=.92+.045*wave+pulse;
+        if(kind<.5)shape+=.055*sin(15.*h-phase*6.+v.x*3.);
+        else if(kind<1.5)shape+=.09*pow(abs(cos(4.*a+phase*.52)),8.);
+        else if(kind<2.5)shape+=.12*abs(fract(a*2.54648+.5)-.5)*2.;
+        else shape+=lift*(.065+.13*edge);
+        float d=length(p)-shape;
+        float fire=abs(d+.04*sin(13.*h-phase*5.+a*3.));
+        float body=1.-smoothstep(-.24,.24,d);
+        float rim=1.-smoothstep(.0,.067,fire);
+        float flare=1.-smoothstep(.0,.028,abs(d+.105+.019*wave));
+        float haze=1.-smoothstep(.0,.38,abs(d));
+        float opacity=(body*.66+haze*.42+rim*.48+flare*.3)*smoothstep(.0,.16,h);
+        opacity*=smoothstep(0.,.24,1.67*charge-h)*(.38+.62*charge);
+        vec3 c=mix(tint*tint,tint,haze*.7);
+        c=mix(c,vec3(1.),.8*rim+.34*flare+.18*flash);
+        gl_FragColor=vec4(c,min(1.,opacity));
+        #include <colorspace_fragment>
+      }`
+  });
+  const mesh=new T.Mesh(veil,material);
+  mesh.position.y=1.08;
+  return mesh;
+}
 export function showAura(actor,p,t,now,quiet,tricks){
   const charging=p?.attune;
   if(!charging&&!(p?.aura?.until>now)){
@@ -174,30 +227,36 @@ export function showAura(actor,p,t,now,quiet,tricks){
   if(!actor.aura){
     const group=actor.aura=new T.Group();
     actor.root.add(group);
-    const mat=new T.MeshBasicMaterial({transparent:true,opacity:.87,depthWrite:false});
-    const band=new T.Mesh(arc,mat);band.rotation.x=Math.PI/2;group.add(band);
-    const motes=new T.InstancedMesh(sparks,mat,14);
-    motes.frustumCulled=false;group.add(motes);
-    const mist=new T.Mesh(new T.CylinderGeometry(.78,.61,1.2,24,1,true),
-      new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:{tint:{value:mat.color}},
-        vertexShader:'varying float fade;void main(){fade=1.-uv.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-        fragmentShader:'varying float fade;uniform vec3 tint;void main(){gl_FragColor=vec4(tint,fade*fade*.58);}'}));
-    mist.position.y=.68;group.add(mist);
+    const mat=new T.MeshBasicMaterial({transparent:true,opacity:.94,depthWrite:false});
+    const band=new T.Mesh(arc,mat);band.rotation.x=Math.PI/2;
+    const motes=new T.InstancedMesh(sparks,mat,24);
+    motes.frustumCulled=false;
+    group.add(band,motes,corona(mat.color));
+    actor.auraMotes=motes;
   }
-  const group=actor.aura,[band,motes]=group.children;
-  group.visible=true;group.position.y=Math.max(0,p.y-actor.root.position.y)+.09;
+  const group=actor.aura,[band,motes,glow]=group.children;
+  group.visible=true;
+  group.position.copy(actor.rig.position);group.position.y+=.09;
   const f=charging?Math.max(.05,Math.min(1,(now-charging.at)/2000)):1;
-  band.material.color.setHex(vaultMap.powers[charging?vaultMap.kind(tricks,charging.i):p.aura.kind].color);
+  const kind=charging?vaultMap.kind(tricks,charging.i):p.aura.kind;
+  const flash=charging||quiet?0:Math.max(0,1-(now-p.aura.until+30000)/430);
+  band.material.color.setHex(vaultMap.powers[kind].color);
   if(quiet)t=0;
-  group.scale.set(1,f,1);
-  band.scale.setScalar(charging?1.9-f:.99+.06*Math.sin(5*t));
+  const u=glow.material.uniforms;
+  u.kind.value=kind;u.phase.value=t;u.charge.value=f;u.flash.value=flash;
+  band.scale.setScalar(charging?1.9-f:.99+.06*Math.sin(5*t)+flash*.52);
   const o=auraPoint;
-  for(let k=0;k<14;k++){
-    const u=(k*.618+t*.68)%1,a=k*2.4+t*2.6;
-    o.position.set(Math.sin(a)*.73,u*1.8,Math.cos(a)*.73);
-    o.rotation.y=a;o.scale.setScalar(.2+.8*Math.sin(u*Math.PI));o.scale.y*=2;
+  for(let k=0;k<motes.count;k++){
+    const h=(k*.618+t*(kind===3?.73:.46))%1,a=k*2.4+t*(kind===1?2.8:1.3);
+    const size=.27+.73*Math.sin(h*Math.PI),side=k%2?1:-1;
+    o.position.set(side*(1.01+.18*Math.sin(a)+.13*flash),f*h*2.86,.13*Math.cos(a));
+    o.rotation.set(0,a,kind===0?side*.67:kind===1?a:0);
+    o.scale.setScalar(size);
+    if(kind===0)o.scale.y*=2;
+    if(kind===1&&k%3===0)o.scale.y*=2.6;
+    if(kind===2)o.scale.y*=1.75;
+    if(kind===3){o.scale.x*=.65;o.scale.y*=3.1}
     o.updateMatrix();motes.setMatrixAt(k,o.matrix);
   }
   motes.instanceMatrix.needsUpdate=true;
 }
-const auraPoint=new T.Object3D();
