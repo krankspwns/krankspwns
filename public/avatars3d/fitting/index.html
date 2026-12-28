@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Outfit preview · The Game Room</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 50% 0,#232944,transparent 58rem),#090e1d;color:#fff6e5;text-align:center;font:16px system-ui,sans-serif}
+main{max-width:970px;margin:auto;padding:24px max(13px,env(safe-area-inset-left),env(safe-area-inset-right)) 40px}
+small{font:bold 11px system-ui;letter-spacing:.19em;color:#ffd285}
+h1,h2{letter-spacing:-.035em;margin:6px 0 12px}
+h1{font-size:clamp(24px,4vw,34px)}
+button,select{cursor:pointer;color:#eef2ff;background:#212c47;border:1px solid #ffffff26;border-radius:14px;padding:10px 14px;font:700 14px system-ui;min-height:43px}
+button:hover,button:focus-visible,select:focus-visible{border-color:#ffde9c}
+button[aria-pressed=true],#view{background:linear-gradient(#ffe7aa,#ffbb4b);color:#352310}
+nav,.actions{display:flex;justify-content:center;gap:7px}
+nav{max-width:390px;margin:0 auto 12px}
+select{flex:1;width:0;text-align:center;font-size:16px}
+nav button{font-size:24px;line-height:1}
+section{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:min(100%,82vh);margin:0 auto 12px}
+figure{margin:0;overflow:hidden;border-radius:18px;background:#1a253d;position:relative}
+img{display:block;width:100%;aspect-ratio:1}
+figcaption{position:absolute;bottom:6px;left:6px;font-weight:750;font-size:11px;padding:4px 8px;background:#070b1ece;border-radius:18px}
+figure+figure figcaption{color:#ffde96}
+.close img{transform:scale(1.86);transform-origin:50% 83%}
+p{color:#aeb9d7;font-size:13px;margin:10px auto}
+#roster{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(156px,46%),1fr));gap:11px}
+#roster h2{grid-column:1/-1;text-align:left;font-size:20px;border-bottom:1px solid #ffffff25;padding-bottom:10px;margin:21px 0 0}
+#roster button{padding:0 0 12px;overflow:hidden;background:#172039;color:white}
+#roster button[aria-pressed=true]{border-color:#ffcf7b;box-shadow:0 0 0 1px #ffcf7b}
+#roster img{margin-bottom:8px}
+#roster span{display:block;font-weight:500;font-size:12px;color:#c4cce1;margin:2px 3px 0}
+dialog{background:radial-gradient(ellipse at center,#444777,#101930);color:white;border:1px solid #7685a2;border-radius:21px;padding:12px;width:min(96vw,68dvh,650px)}
+dialog::backdrop{background:#05071aec}
+canvas{display:block;width:100%;aspect-ratio:1;height:auto;touch-action:none;cursor:grab}
+dialog button{padding:8px;font-size:13px}
+dialog:not(.ready) [data-motion]{display:none}
+@media(orientation:landscape) and (max-height:530px){
+main{padding-top:10px}header{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:center}
+section{grid-row:1;grid-column:2;margin:0;width:100%}
+dialog{width:min(90vw,620px);grid-template-columns:1fr 132px;gap:12px;align-items:center}
+dialog[open]{display:grid}dialog canvas{width:min(100%,80dvh);margin:auto}dialog .actions{flex-direction:column}
+}
+dialog:not(.ready) [data-compare]{display:none}
+dialog [data-compare]{margin-bottom:6px}
+</style>
+<main>
+<header>
+<div>
+<small>THE GAME ROOM · PREVIEW ONLY</small>
+<h1 id="title">Outfit preview</h1>
+<nav>
+<button id="prev" aria-label="Previous avatar">‹</button>
+<select aria-label="Avatar"></select>
+<button id="next" aria-label="Next avatar">›</button>
+</nav>
+<div class="actions"><button id="detail" aria-pressed="false">Close-up</button><button id="view">View in 3D</button></div>
+<p>These outfits are proposals. Your in-game look is unchanged.</p>
+</div>
+<section>
+<figure><img id="before" alt=""><figcaption>Current</figcaption></figure>
+<figure><img id="after" alt=""><figcaption>Proposed</figcaption></figure>
+</section>
+</header>
+<div id="roster"></div>
+<dialog aria-label="3D outfit preview">
+<canvas width="512" height="512"></canvas>
+<div><p>Loading…</p><button data-compare>Show current</button><div class="actions">
+<button data-motion="Idle">Idle</button><button data-motion="Walk">Walk</button>
+<button data-motion="Celebrate">Celebrate</button>
+<button data-close>Close</button>
+</div></div>
+</dialog>
+</main>
+<script type="module">
+import {looks,shop,fit} from './suits.js';
+const find=s=>document.querySelector(s);
+const select=find('select'), roster=find('#roster'),ids=Object.keys(looks);
+const title=id=>id[0].toUpperCase()+id.slice(1);
+function show(id){
+  select.value=id;
+  find('#title').textContent=looks[id];
+  for(const side of ['before','after']){
+    const photo=find('#'+side);
+    photo.src=side+'/'+id+'.webp';
+    photo.alt=title(id)+(side==='after'?' · '+looks[id]:' · current');
+  }
+  for(const b of roster.querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.id===id);
+  history.replaceState(null,'','#'+id);
+}
+for(const tier of ['Normal','Shop']){
+  const group=document.createElement('optgroup'),h=document.createElement('h2');
+  group.label=tier;select.append(group);
+  const list=ids.filter(id=>shop.includes(id)===(tier==='Shop'));
+  h.textContent=tier+' · '+list.length;roster.append(h);
+  for(const id of list){
+    group.append(new Option(title(id),id));
+    const card=document.createElement('button'),pic=new Image(),caption=document.createElement('span');
+    pic.src='after/'+id+'.webp';pic.alt='';
+    caption.textContent=looks[id];card.dataset.id=id;
+    card.append(pic,title(id),caption);roster.append(card);
+    card.onclick=()=>{show(id);window.scrollTo(0,0)};
+  }
+}
+select.onchange=()=>show(select.value);
+find('#prev').onclick=()=>show(ids[(select.selectedIndex+ids.length-1)%ids.length]);
+find('#next').onclick=()=>show(ids[(select.selectedIndex+1)%ids.length]);
+show(ids.includes(location.hash.slice(1))?location.hash.slice(1):'koala');
+find('#detail').onclick=e=>e.target.setAttribute('aria-pressed',find('section').classList.toggle('close'));
+const template=find('dialog');
+find('#view').onclick=async()=>{
+  const id=select.value, dialog=template.cloneNode(true);
+  document.body.append(dialog);dialog.showModal();
+  const canvas=dialog.querySelector('canvas'),status=dialog.querySelector('p');
+  let view,frame;
+  dialog.querySelector('[data-close]').onclick=()=>dialog.close();
+  dialog.onclose=()=>{cancelAnimationFrame(frame);view?.dispose();dialog.remove()};
+  try{
+    const [{studio,character},{Box3,Vector3}]=await Promise.all([import('../studio.js'),import('/vendor/three-0.170.0.module.min.js')]);
+    const model=await character(id);
+    if(!dialog.open)return;
+    const {scene,mixer,animations}=model;
+    const dress=fit(scene,id),compare=dialog.querySelector('[data-compare]');
+    let dressed=true;
+    compare.onclick=()=>{
+      dressed=!dressed;
+      dress(dressed);
+      compare.textContent=dressed?'Show current':'Show proposed';
+      status.textContent=title(id)+(dressed?' · Proposed':' · Current');
+    };
+    view=studio(canvas,Math.min(900,Math.max(450,canvas.clientWidth*devicePixelRatio)));
+    view.scene.add(scene);
+    const box=new Box3().setFromObject(scene,true),center=box.getCenter(new Vector3()),size=box.getSize(new Vector3());
+    view.frame(0,center.y+.025,Math.max(size.y,2*Math.max(-box.min.x,box.max.x))*1.23,.04);
+    let angle=0,drag,time,active;
+    function pose(name){
+      mixer.stopAllAction();
+      active=mixer.clipAction(animations.find(c=>c.name===name)).reset().play();
+      active.paused=name==='Idle'&&matchMedia('(prefers-reduced-motion:reduce)').matches;
+      for(const b of dialog.querySelectorAll('[data-motion]'))b.setAttribute('aria-pressed',b.dataset.motion===name);
+    }
+    for(const b of dialog.querySelectorAll('[data-motion]'))b.onclick=()=>pose(b.dataset.motion);
+    pose('Idle');
+    canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag={angle,x:e.clientX}};
+    canvas.onpointermove=e=>{if(drag&&canvas.hasPointerCapture(e.pointerId))angle=drag.angle+5*(e.clientX-drag.x)/canvas.clientWidth};
+    canvas.onlostpointercapture=()=>{drag=null};
+    function draw(t){
+      if(!dialog.open)return;
+      if(!time||t-time>=30||drag){
+        mixer.update(time?Math.min(.06,(t-time)/1000):0);
+        scene.rotation.y=angle;view.draw();time=t;
+      }
+      frame=requestAnimationFrame(draw);
+    }
+    draw(performance.now());
+    dialog.classList.add('ready');status.textContent=title(id)+' · Drag to turn';
+  }catch{
+    status.textContent='3D unavailable. Close to see the comparison.';
+  }
+};
+</script>
+</html>
