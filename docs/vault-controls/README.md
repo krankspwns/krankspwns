@@ -48,3 +48,13 @@ Static proposals only. The overlay function in loadout-preview.mjs returns the c
 These static previews put Slide below Jump in the bottom-right corner and keep the larger attack to its left. The overlays use the same 852 × 394 local arena capture and solo standings. The game does not import score-preview.mjs.
 
 [Implemented Crest scoreboard and Pulse menu](crest-live.jpg) in a staged local match. Jump sits above Slide along the right edge. The larger attack button sits between them, slightly inset, and shows Stab with the spear equipped.
+
+## Right thumb layout previews
+
+[Comparison](reach-choices.jpg) · [Current](reach-current.jpg) · [A · Arc](reach-a.jpg) · [B · Vertical](reach-b.jpg) · [C · Diagonal](reach-c.jpg)
+
+These 852 × 394 staged screenshots keep Slide fixed and show Attack as Stab. Centre offsets from Slide in units of --reach, measured left and up, for Attack, Jump, Throw and Peek respectively.
+
+- A (0.48, 0.91), (0, 1.83), (1.39, 1.43), (1.44, 0.44)
+- B (0.18, 1.02), (0, 2.07), (1.23, 1.02), (1.1, 0.08)
+- C (0.33, 1), (0.94, 1.91), (0, 2.13), (1.31, 0.64)
