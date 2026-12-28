@@ -4,6 +4,16 @@ import * as T from '/vendor/three-0.170.0.module.min.js';
 import {vortex} from './rift.js';
 
 const pi=Math.PI,smooth=T.MathUtils.smoothstep;
+// The rig and the ray share a world-space focus. The opening flash
+// clears the Guardian's body before the sweep reaches playable ground.
+export function beamFocus(g,t,end){
+  const lane=vaultSimulation.castLane(g);
+  if(!lane)return false;
+  const reach=Math.max(vaultSimulation.beamFront(lane,t*1000),(g.x-lane.x)*lane.dx+(g.z-lane.z)*lane.dz+1.82);
+  end.set(lane.x+reach*lane.dx,0,lane.z+reach*lane.dz);
+  end.y=vaultMap.floor(end)+.12+smooth(t,0,.42)*4.5;
+  return true;
+}
 const vertex=`
  varying vec2 v;
  void main(){
@@ -162,14 +172,7 @@ export function guardianStrikes(root,make,dark,limited){
     flares[1].scale.setScalar((gentle?2:6)*burst);
     if(beam||punch){
       end.y=y+.93;
-      if(beam){
-        const lane=vaultSimulation.castLane(g);
-        if(lane){
-          const reach=vaultSimulation.beamFront(lane,t*1000);
-          end.set(lane.x+reach*lane.dx,0,lane.z+reach*lane.dz);
-          end.y=vaultMap.floor(end)+.12+smooth(t,0,.42)*4.5;
-        }
-      }
+      if(beam)beamFocus(g,t,end);
       dir.subVectors(end,start).normalize();
       head.copy(start).addScaledVector(dir,.58);
       show(seal,head,power*(beam?1.33:1.52),power);

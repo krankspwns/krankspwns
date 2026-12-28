@@ -1,3 +1,4 @@
+import {beamFocus} from './guardian-strikes.js';
 import {arenaCasts} from './arena-casts.js';
 import * as T from '/vendor/three-0.170.0.module.min.js';
 import {loadStageGLB} from '/avatars3d/glb-loader.js';
@@ -32,6 +33,7 @@ function rig(model,make,dark,limited){
     m.receiveShadow=false;
   });
   const chest=joint('Chest'),spine=pivot(chest,1.48),head=joint('Helmet'),crest=joint('Crest');
+  const focus=new T.Vector3();
   const iris=model.getObjectByName('Iris');
   const sides=[-1,1].map(s=>{
     const upper=joint('Upper arm '+s),elbow=joint('Gauntlet '+s),hand=joint('Fist '+s);
@@ -94,8 +96,18 @@ function rig(model,make,dark,limited){
       iris.scale.setScalar(1+.21*Math.sin(spin*Math.PI));
     }
     if(skill==='beam'){
+      const time=rest?age:age-(g.until-g.at)/1000;
+      const brace=ease((time+1.26)/.64)*(1-ease((time+.46)/.57));
+      spine.rotation.set(.43*brace,0,0);
+      spine.position.y-=.21*brace;
       head.rotation.set(0,0,0);
-      spine.rotation.set(0,0,0);
+      if(iris&&beamFocus(g,time,focus)){
+        // Aim in chest space so the helmet inherits the bow only once.
+        // The pupil sits slightly below the helmet pivot.
+        chest.worldToLocal(focus).sub(head.position);
+        const pitch=Math.atan2(-focus.y,focus.z)+Math.asin(iris.position.y/Math.max(.1,focus.length()));
+        head.rotation.x=pitch*ease((time+1.17)/.56)*(1-ease((time-.67)/.23));
+      }
     }
     if(skill==='blink'){
       // Stay upright as the torso unwinds so both cuts clear the helmet.

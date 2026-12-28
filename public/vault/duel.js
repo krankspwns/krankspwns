@@ -91,8 +91,10 @@ export function duelRig(model) {
     groundShadow();
     const weight=charge*hold,up=weight*(1-release),down=release*hold;
     if(beam){
-      // The iris carries the charge. Lock the helmet against its idle sway.
-      head.rotation.set(0,0,0);
+      // Dip toward the opponent's feet, then track the rising ray.
+      const bow=weight*(1-f.sweep);
+      spine.rotation.x=.18*bow;
+      head.rotation.set(.38*bow-.1*f.sweep*hold,0,0);
       for(const {s,upper,elbow} of arms){
         upper.rotation.z+=s*(.48*up+.86*down);
         upper.rotation.x-=.54*up;

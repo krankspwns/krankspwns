@@ -679,7 +679,27 @@ test('both Guardian rigs track server attacks, armor loss, death and respawn',as
           if(Math.abs(pos.getX(0)-bounds.x-bounds.half)>.001||
             Math.abs(pos.getZ(0)-bounds.z-bounds.r)>.001)throw Error('Mismatched lane '+skill);
         }
-        if(skill==='beam'&&(joint('Helmet').rotation.x||!joint('Iris').rotation.z))throw Error('Beam rig');
+        if(skill==='beam'){
+          const iris=joint('Iris'),head=joint('Helmet');
+          if(!iris.rotation.z)throw Error('Iris did not charge');
+          // Use the real forward lane, not the sideways geometry fixture above.
+          g.cycle=0;
+          vaultSimulation.startCast(g,{x:g.x,z:g.z+6},1000);
+          const aim=ms=>{
+            draw(g.until+ms);
+            const direction=iris.getWorldDirection(new T.Vector3());
+            const lane=vaultSimulation.castLane(g);
+            const target=new T.Vector3(lane.x,.12,lane.z+vaultSimulation.beamFront(lane,ms));
+            target.y+=vaultMap.floor(target);
+            if(ms>=-270&&direction.dot(target.sub(iris.getWorldPosition(new T.Vector3())).normalize())<.999)
+              throw Error('Iris misaligned with beam '+JSON.stringify({direction,target,ms}));
+            return direction.y;
+          };
+          const down=aim(-520);
+          if(down>-.9||head.rotation.x<.65)throw Error('Helmet must bow before firing');
+          const middle=aim(-270);
+          if(!(down<middle&&middle<aim(-60)))throw Error('Eye did not track the sweep');
+        }
         g.mode='rest';g.at=g.until;draw(g.at+110);
         const fx=scene.getObjectByName('Guardian cast');
         if(!fx.visible)throw Error('No cast '+skill);
@@ -710,7 +730,8 @@ test('both Guardian rigs track server attacks, armor loss, death and respawn',as
         for(const elapsed of [.3,.75,1.18,1.5,2.2]){
           draw(1600);
           pose(duelFrame('beam',elapsed),true,false);
-          if(helmet.rotation.x||helmet.rotation.y||helmet.rotation.z)throw Error('Helmet turned during beam');
+          if(elapsed===1.5&&helmet.rotation.x<.25)throw Error('Missing beam bow');
+          if(helmet.rotation.y||helmet.rotation.z)throw Error('Helmet twisted during beam');
           angles.add(iris.rotation.z);
         }
         pose(null,false,false);
