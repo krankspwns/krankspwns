@@ -1,3 +1,4 @@
+import {spearMotion,throwPose} from './spear-pose.js';
 import {netLauncher,netEffects} from './nets.js';
 import {explosions} from './explosion.js';
 import {stride,follow} from './motion.js';
@@ -295,10 +296,16 @@ export function world(canvas,layer,read,feel){
     });
   }
   const avatars=stash(limited?2:4,disposeModel);
+  function restoreJoints(a){
+    for(const j of a.joints)if(j){
+      j.joint.quaternion.copy(j.rest);j.joint.position.copy(j.position);
+    }
+    a.model.elbow?.quaternion.identity();
+  }
   function retire(id,a){
     hold(a.gear,'');
     if(a.model){
-      for(const j of a.joints)if(j)j.joint.quaternion.copy(j.rest);
+      restoreJoints(a);
       a.mixer.stopAllAction();
       a.model.scene.removeFromParent();
       avatars.put(a.key,a.model);
@@ -337,7 +344,7 @@ export function world(canvas,layer,read,feel){
       a.palm=model.scene.getObjectByName('HandSocket_R');
       a.joints=['Arm_R','Arm_L','Leg_R','Leg_L','Head'].map(name=>{
         const joint=model.scene.getObjectByName(name);
-        return joint&&{joint,rest:joint.quaternion.clone()};
+        return joint&&{joint,rest:joint.quaternion.clone(),position:joint.position.clone()};
       });
       model.scene.traverse(m=>{if(m.isMesh)m.castShadow=!limited});
       for(const clip of model.animations)if(['Idle','Walk','Celebrate'].includes(clip.name))a[clip.name]=model.mixer.clipAction(clip).reset().setEffectiveWeight(1).play();
@@ -442,20 +449,7 @@ export function world(canvas,layer,read,feel){
     (p.usedKind==='bubble'&&now-p.used>150?'':liftItem(p)||['rocket','hook','net'].includes(p.usedKind)?p.usedKind:
       now-p.used<85&&(p.usedKind==='medkit'||p.usedKind==='banana')?p.usedKind:''):p.item||(
     p.weapon&&p.swing>=(p.used||0)&&now-p.swing<200?p.weapon:'');
-  // The hips start forward before the throwing arm. Both cameras use the
-  // authoritative release time, including when a snapshot skips the release.
-  const socketAxis=new T.Vector3(),armAim=new T.Vector3(),throwRotation=new T.Quaternion();
-  function spearMotion(p,now){
-    const release=p.throwAt||(p.usedKind==='spear'&&p.used);
-    if(!release||now-release>=460)return null;
-    const age=now-release;
-    const wind=smooth(-vaultSimulation.CHARGE_MS,-230,age);
-    const snap=smooth(-185,0,age);
-    const recover=1-smooth(55,460,age);
-    return {draw:wind*(1-snap),reach:snap*recover,
-      turn:wind*(1-smooth(-255,-45,age)),
-      lift:wind*(1-smooth(-85,185,age)),finish:smooth(0,130,age)*recover};
-  }
+  const throwRotation=new T.Quaternion();
   const usePose=(p,now)=>p.used?smooth(0,90,now-p.used)*(1-smooth(180,360,now-p.used)):0;
   // Impact: a flash and an expanding ring where a blow lands.
   // One shared set of tapered spokes per hit, oriented towards the camera.
@@ -659,7 +653,7 @@ export function world(canvas,layer,read,feel){
       a.flash=flash;
       const hit=run&&p.hit?Math.max(0,1-(now-p.hit)/420):0;
       const moving=run&&Math.hypot(dx,dz)>.1;
-      const cast=run&&!flat?spearMotion(p,now):null;
+      const cast=run&&!flat?spearMotion(p,now,vaultSimulation.CHARGE_MS):null;
       const dir=run?(jab&&Number.isFinite(p.swingAngle)?p.swingAngle:moving&&!use&&!cast?Math.atan2(dx,dz):p.angle):.28*Math.sin(t*.7+i);
       a.face+=Math.atan2(Math.sin(dir-a.face),Math.cos(dir-a.face))*(1-Math.exp(-dt*(jab?42:19)));
       const sweep=run&&!flat&&p.swing?follow(now-p.swing,p.heavy===p.swing):0;
@@ -697,12 +691,12 @@ export function world(canvas,layer,read,feel){
       }
       if(held==='net')a.gear.rotation.x=-.06+.26*use;
       if(cast){
-        rig.rotation.y+=.14*windup-.66*cast.turn+.42*cast.reach;
+        rig.rotation.y+=.14*windup-.39*cast.turn+.27*cast.reach;
         rig.rotation.x+=.34*cast.reach;
         rig.rotation.z+=.14*cast.draw-.13*cast.finish;
       }
       if(held==='spear'&&cast){
-        a.gear.rotation.set(.38-.22*cast.lift-.16*cast.reach,a.face+Math.PI,0,'YXZ');
+        a.gear.rotation.set(.38-.35*cast.lift-.21*cast.reach+.37*cast.draw,a.face+Math.PI,0,'YXZ');
         a.gear.quaternion.premultiply(throwRotation.copy(rig.quaternion).invert());
       }else if(held==='spear'){
         a.gear.rotation.x+=.33*grip+.29*windup;
@@ -754,13 +748,13 @@ export function world(canvas,layer,read,feel){
         }
       }
       if(a.mixer&&root.visible){
-        for(const j of a.joints)if(j)j.joint.quaternion.copy(j.rest);
+        restoreJoints(a);
         const walk=flat?0:a.pace*(1-slide)*(1-.65*jab),win=r?.phase==='results';
         if(a.Walk){a.Walk.weight=walk;a.Walk.timeScale=.83+Math.min(1.25,a.speed*.16)}
         if(a.Idle)a.Idle.weight=win?0:1-walk;
         if(a.Celebrate)a.Celebrate.weight=win?1:0;
         a.mixer.update(dt);
-        for(const j of a.joints)if(j)j.rest.copy(j.joint.quaternion);
+        for(const j of a.joints)if(j){j.rest.copy(j.joint.quaternion);j.position.copy(j.joint.position)}
         const [rightArm,leftArm,rightLeg,leftLeg,head]=a.joints;
         if(run&&!flat){
           const cheer=1-smooth(0,740,now-Math.max(p.koed||0,p.banked||0,p.opened||0));
@@ -794,25 +788,7 @@ export function world(canvas,layer,read,feel){
         }
         rightLeg?.joint.rotateX(-1.04*slide);
         leftLeg?.joint.rotateX(-.26*slide);
-        if(cast){
-          // Open the chest, point the free arm, then drive the hand over
-          // the shoulder and let it drop across the body on recovery.
-          const {draw,turn,lift,reach,finish}=cast;
-          head?.joint.rotateY(.56*turn-.32*reach);
-          head?.joint.rotateX(-.26*reach);
-          if(rightArm&&a.palm){
-            // Aim the shoulder-to-grip vector, independent of the idle clip.
-            const arm=rightArm.joint;
-            socketAxis.copy(a.palm.position).normalize();
-            armAim.set(-.72+.47*reach+.52*finish,.62*lift-.65*finish,
-              -.73*draw+.94*reach).normalize();
-            throwRotation.setFromUnitVectors(socketAxis,armAim);
-            arm.quaternion.slerp(throwRotation,Math.min(1,draw+reach));
-          }
-          leftArm?.joint.rotateX(-.92*turn+.7*reach);
-          rightLeg?.joint.rotateX(.32*turn-.28*reach);
-          leftLeg?.joint.rotateX(-.36*turn+.3*reach);
-        }
+        if(cast)throwPose(a,cast,!slide&&!a.airborne&&!moving);
         // Follow the actual palm, keeping weapon size independent of avatar scale.
         if(a.palm&&a.gear.userData.gear){
           const pos=a.gear.position.set(0,0,0);
@@ -927,11 +903,11 @@ export function world(canvas,layer,read,feel){
           left0.rotation.z+=.32*mine.drive;
           right.position.y-=.036*mine.drive+.025*mine.squash;
         }
-        const cast=spearMotion(player,now);
+        const cast=spearMotion(player,now,vaultSimulation.CHARGE_MS);
         if(cast){
           right.position.x+=.095*cast.draw-.12*cast.reach;
-          right.position.y+=.23*cast.lift-.095*cast.finish;
-          right.position.z+=.055*cast.draw-.34*cast.reach;
+          right.position.y+=.065*cast.bend+.25*cast.lift-.14*cast.finish;
+          right.position.z+=.06*cast.draw-.1*cast.bend-.27*cast.reach;
           right.rotation.x+=.32*cast.draw-.65*cast.finish;
           left0.position.z-=.22*cast.turn;
           left0.position.y+=.11*cast.turn;
@@ -1165,7 +1141,7 @@ export function world(canvas,layer,read,feel){
       }
     });
     list(throws,run&&r.world?.toss||[],()=>make.crown(),(m,d)=>{m.position.set(d.x,d.y,d.z);m.rotation.set(t*9,t*5,0)});
-    showNets(run&&r.world?.nets||[],people,now,view.gentle);
+    showNets(run&&r.world?.nets||[],people,now,view.gentle,actors);
     const shots=run&&r.world?.shots||[];
     for(let i=0;i<Math.max(flying.length,shots.length);i++){
       const d=shots[i],o=flying[i] ||= (()=>{const o=new T.Group();scene.add(o);return o})();o.visible=!!d;if(!d)continue;
@@ -1180,8 +1156,18 @@ export function world(canvas,layer,read,feel){
         const age=now-d.at,extend=smooth(50,300,age),length=1.25+1.75*extend;
         const bloom=smooth(0,155,age),width=1.25+6.15*bloom;
         const leave=1-smooth(0,110,age);
-        o.translateX(.38*leave);
-        o.position.y-=.16*leave;
+        const owner=actors.get(d.by);
+        if(leave&&owner?.palm&&owner.root.visible){
+          // The simulation launches at chest height. Blend the visual shaft
+          // out of the actual grip before it follows that trajectory.
+          const hand=owner.palm.getWorldPosition(q);
+          hand.x+=d.vx*age*.001;hand.z+=d.vz*age*.001;
+          o.position.lerp(hand,leave);
+          o.rotation.x-=.15*leave;
+        }else{
+          o.translateX(.38*leave);
+          o.position.y-=.16*leave;
+        }
         const spear=o.userData.gear;
         spear.scale.set(width,width,length);
         spear.position.z=1.42*length*(1-leave);

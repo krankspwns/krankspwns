@@ -1271,7 +1271,9 @@ test('net launcher mesh follows a captive and dissolves upward',async({page})=>{
     const spread=dots.count===4&&extent(2)>packed+1.8;
     draw([n],[p],1500,true);
     const edge=()=>extent(0);
-    const rest=edge();p.x=2.2;
+    const rest=edge();
+    if(extent(1)>1.3)throw Error("Net rose above waist height");
+    p.x=2.2;
     draw([n],[p],1700,true);
     const stretched=edge()>rest+.2;
     const y=dots.instanceMatrix.array[13];
@@ -1330,5 +1332,50 @@ test('keyboard badges require a desktop pointer even on a tablet with a trackpad
     });
     expect(badges.length).toBeGreaterThan(4);
     expect(badges.every(d=>d===(device==='desktop'?'block':'none')),device).toBe(true);
+  }
+});
+
+test('spear throw bends the elbow, braces both feet and recovers on animal and armoured rigs',async({page})=>{
+  await page.goto('/vault/map.js');
+  const poses=await page.evaluate(async()=>{
+    const {character}=await import('/avatars3d/studio.js');
+    const {spearMotion,throwPose}=await import('/vault/spear-pose.js');
+    const poses=[];
+    for(const name of ['fox','samurai']){
+      const model=await character(name);
+      const get=id=>model.scene.getObjectByName(id);
+      const joints=['Arm_R','Arm_L','Leg_R','Leg_L','Head'].map(id=>{
+        const joint=get(id);
+        return {joint,position:joint.position.clone(),rest:joint.quaternion.clone()};
+      });
+      const palm=get('HandSocket_R'),actor={model,joints,palm};
+      const sample=(t,plant=true)=>{
+        for(const j of joints){j.joint.position.copy(j.position);j.joint.quaternion.copy(j.rest)}
+        const cast=spearMotion(t<2000?{throwAt:2000}:{usedKind:'spear',used:2000},t,1000);
+        throwPose(actor,cast,plant);
+        const pos=palm.position.clone();
+        for(let node=palm;node!==get('Torso');node=node.parent){
+          pos.applyQuaternion(node.quaternion).add(node.position);
+        }
+        return {height:pos.y,forward:pos.z,elbow:model.elbow.quaternion.w,
+          rear:joints[2].joint.position.z,front:joints[3].joint.position.z};
+      };
+      const start=sample(1000),bend=sample(1250),draw=sample(1750),snap=sample(2000),air=sample(1750,false);
+      const recovery=sample(2479);
+      poses.push({name,start,bend,draw,snap,air,recovery,count:get('Arm_R').children.filter(j=>j.name==='Elbow_R').length});
+    }
+    return poses;
+  });
+  for(const {name,start,bend,draw,snap,air,recovery,count} of poses){
+    expect(count,name).toBe(1);
+    expect(bend.elbow,name).toBeLessThan(.98);
+    expect(draw.height,name).toBeGreaterThan(start.height+.12);
+    expect(draw.forward,name).toBeLessThan(0);
+    expect(snap.forward,name).toBeGreaterThan(.12);
+    expect(draw.front,name).toBeGreaterThan(start.front);
+    expect(draw.rear,name).toBeLessThan(start.rear);
+    expect(air.front,name).toBe(start.front);
+    expect(recovery.height,name).toBeCloseTo(start.height,3);
+    expect(recovery.elbow,name).toBeCloseTo(1,3);
   }
 });
