@@ -860,6 +860,31 @@ for(const cycle of [1,2]){
   assert.ok(run('beam',3)<run('beam',9));
   run('beam',3,true);
 }
+// Compare each isolated replay with a live, idle runner at 60 Hz, including
+// the teleport, contact frame, shield-free damage and landing position.
+{
+  const {rotations,startCast,replayCastStep}=require('../public/vault/simulation');
+  for(const kind of ['golden','obsidian'])for(const [cycle,skill] of rotations[kind].entries()){
+    const r=room(1),p=r.players[0],begin=r.tick=r.start+150000;
+    r.world.hz=60;r.loot=[];r.world.pads=[];
+    Object.assign(p,{x:skill==='titan'?2:4,z:0,y:0,dx:0,dz:0,vy:0});
+    const g={kind,cycle,x:0,z:0,hp:150,target:p.id,steps:0};
+    r.world.guards=[g];
+    startCast(g,p,begin);
+    if(skill==='gravity')p.x+=1.5;
+    const end=g.until+810,startX=p.x;
+    const stage=structuredClone(r),actor=stage.players[0],boss=stage.world.guards[0];
+    for(let frame=1;r.tick<end;frame++){
+      const previous=r.tick,now=begin+Math.round(frame*1000/60);
+      advance(r,{},now);
+      replayCastStep(stage,boss,actor,now,(now-previous)/1000);
+      for(const k of ['x','y','z','hp','hit'])assert.equal(actor[k],p[k],skill+' '+k);
+    }
+    assert.equal(p.hp,skill==='titan'?65:75,skill);
+    assert.equal(p.y,0,skill+' landing');
+    assert.ok(['gravity','blink'].includes(skill)?p.x<startX:p.x>startX,skill+' impulse');
+  }
+}
 // At the buzzer carry counts once, without a banking multiplier.
 {
   const game=room(1),me=game.players[0];

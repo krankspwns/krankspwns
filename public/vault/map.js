@@ -220,7 +220,7 @@ function createVaultMap(legacy=false){
     }
     return out;
   }
-  return {VERSION:legacy?28:29,powers,seals,sealAt,launchers,launcherAt,grove,collide,levels,terrace,onShrine,bridge,ferry,passages,drops,springs,springRadius,springBubble,onSpring,LENGTH,WAKE,RUN,HOLE,around,TRICKS,act,ring,PAD_COUNT,crates,kind,tile,tilePhase,wind,gardenAt,nodes,toward,inside,contain,arenaRadius,load,outward,
+  return {VERSION:legacy?28:30,powers,seals,sealAt,launchers,launcherAt,grove,collide,levels,terrace,onShrine,bridge,ferry,passages,drops,springs,springRadius,springBubble,onSpring,LENGTH,WAKE,RUN,HOLE,around,TRICKS,act,ring,PAD_COUNT,crates,kind,tile,tilePhase,wind,gardenAt,nodes,toward,inside,contain,arenaRadius,load,outward,
     bankTarget,gardens,gardenRadius,routes,jackpot,direction,velocity,axes,origin,islands,shrines,point,distance,floor,trap};
 }
 const vaultMap=createVaultMap();

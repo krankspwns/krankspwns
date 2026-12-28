@@ -95,8 +95,17 @@ function rig(model,make,dark,limited){
       iris.rotation.z=spin*spin*Math.PI*(gentle?2:6);
       iris.scale.setScalar(1+.21*Math.sin(spin*Math.PI));
     }
+    // Time relative to impact. Projectiles leave the hand before impact,
+    // while the ground attacks follow through on the contact frame.
+    const time=rest?age:age-(g.until-g.at)/1000;
+    const cast=vaultSimulation.casts[skill];
+    const release=-(cast?.flight||0)/1000;
+    const ready=cast?ease(age/(cast.wind*.00049)):0;
+    const hold=(rest?1:ready)*(1-ease((time-.29)/.63));
+    const send=ease((time-release+.25)/.25)*hold;
+    const land=ease((time+.23)/.23)*hold;
+    const gather=hold-land;
     if(skill==='beam'){
-      const time=rest?age:age-(g.until-g.at)/1000;
       const brace=ease((time+1.26)/.64)*(1-ease((time+.46)/.57));
       spine.rotation.set(.43*brace,0,0);
       spine.position.y-=.21*brace;
@@ -109,12 +118,33 @@ function rig(model,make,dark,limited){
         head.rotation.x=pitch*ease((time+1.17)/.56)*(1-ease((time-.67)/.23));
       }
     }
-    if(skill==='blink'){
-      // Stay upright as the torso unwinds so both cuts clear the helmet.
-      spine.rotation.x=-.17*strike+.12*follow;
-      spine.rotation.y=.79*strike-.88*follow;
+    head.rotation.y=0;
+    if(skill==='titan'){
+      spine.rotation.x=-.32*gather+.77*land;
+      spine.position.y=1.48+.14*gather-.51*land;
+      head.rotation.x=.33*gather-.43*land;
+    }else if(skill==='rocket'){
+      const load=hold-send;
+      spine.rotation.set(-.14*load+.24*send,-.54*load+.38*send,0);
+      head.rotation.set(.23*load,-spine.rotation.y*.84,0);
+    }else if(skill==='barrage'||skill==='judgment'||skill==='dimension'){
+      // Open the arms to summon, then drive the volley or gate downward.
+      spine.rotation.x=-.23*hold+.51*send;
+      head.rotation.x=-.22*hold+.13*send;
+    }else if(skill==='crystal'){
+      const lift=ease((time+.16)/.26)*hold;
+      spine.position.y=1.48-.53*hold+.65*lift;
+      spine.rotation.x=.48*hold-.68*lift;
+      head.rotation.x=-.19*hold+.48*lift;
+    }else if(skill==='gravity'){
+      spine.rotation.x=.34*hold-.53*land;
+      head.rotation.x=-.17*hold+.31*land;
+    }else if(skill==='blink'){
+      // Plant after the teleport, then unwind through both cuts.
+      spine.rotation.x=-.17*gather+.12*land;
+      spine.rotation.y=.79*gather-.88*land;
       head.rotation.y=-.52*spine.rotation.y;
-    }else head.rotation.y=0;
+    }
     if(skill==='rush'){
       spine.rotation.set(.62*charge,.54*charge,0);
       head.rotation.x=-.47*charge;
@@ -137,14 +167,37 @@ function rig(model,make,dark,limited){
         const step=Math.sin(age*33)*charge*s;
         leg.rotation.x+=step*.72;
         upper.rotation.x=a.armX+charge*(s<0?-.58:.85)-step*.31;
-      }else if(skill==='beam'||skill==='gravity'){
-        upper.rotation.x=a.armX-charge*(skill==='beam'?.48:1.26);
+      }else if(skill==='beam'){
+        upper.rotation.x=a.armX-charge*.48;
         upper.rotation.z=a.armZ+s*charge*.52;
+      }else if(skill==='titan'){
+        upper.rotation.x=a.armX-2.37*gather-.32*land;
+        upper.rotation.z=a.armZ+s*(.33*gather-.4*land);
+        elbow.rotation.x=a.bend-.24*gather+.76*land;
+        leg.rotation.x+=.22*land*s;
+      }else if(skill==='rocket'){
+        upper.rotation.x=a.armX+(s<0?.5*hold-1.55*send:-.85*hold+1.16*send);
+        upper.rotation.z=a.armZ-s*.48*send;
+        elbow.rotation.x=a.bend+(s<0?-.58*hold+1.43*send:-.39*hold);
+      }else if(skill==='barrage'||skill==='judgment'||skill==='dimension'){
+        const call=skill==='judgment'&&s>0?.32:1;
+        const drop=skill==='dimension'?land:send;
+        upper.rotation.x=a.armX+call*(-2.48*hold+1.53*drop);
+        upper.rotation.z=a.armZ+s*call*((skill==='barrage'?1.1:.49)*hold-.57*drop);
+        elbow.rotation.x=a.bend+.51*call*hold;
+      }else if(skill==='crystal'){
+        const lift=ease((time+.16)/.26)*hold;
+        upper.rotation.x=a.armX+.26*hold-2.36*lift;
+        upper.rotation.z=a.armZ+s*(.37*lift-.27*hold);
+        elbow.rotation.x=a.bend+.43*hold-.68*lift;
+      }else if(skill==='gravity'){
+        upper.rotation.x=a.armX-1.01*hold+.67*land;
+        upper.rotation.z=a.armZ+s*(.65*hold-1.08*land);
+        elbow.rotation.x=a.bend+.45*hold-1.14*land;
       }else if(skill==='blink'){
-        upper.rotation.z=a.armZ+s*(.64*strike+.39*follow);
-        upper.rotation.x=a.armX-(s<0?.62:1.4)*strike-(s<0?1.54:.53)*follow;
-      }else if(skill==='rocket'&&s<0){
-        upper.rotation.x=a.armX-1.54*ease(wind/.75)-1.54*follow;
+        const cut=ease((time+(s<0?.19:.11))/.2)*hold;
+        upper.rotation.z=a.armZ+s*(.81*hold-1.33*cut);
+        upper.rotation.x=a.armX-1.88*hold+1.08*cut;
       }
       const broken=lives===1||(lives===2&&s<0);
       shoulder.visible=!broken;

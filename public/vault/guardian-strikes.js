@@ -193,6 +193,12 @@ export function guardianStrikes(root,make,dark,limited){
         head.lerpVectors(start,end,out);
         head.y+=Math.sin(pi*out)*.86;
         rocket.position.copy(head);source.getWorldQuaternion(rocket.quaternion);
+        // The glove is authored along local -Y. Turn the knuckles into
+        // the flight path, then blend back to the socket on reattachment.
+        cross.set(0,-1,0).applyQuaternion(rocket.quaternion);
+        orient.setFromUnitVectors(cross,dir).multiply(rocket.quaternion);
+        rocket.quaternion.slerp(orient,smooth(out,0,.45));
+        rocket.position.addScaledVector(dir,-.54*out);
         source.getWorldScale(rocket.scale).multiplyScalar(1+.55*out);
         tail.lerpVectors(start,head,Math.max(0,1-4/Math.max(.1,head.distanceTo(start))));
         stream(0,tail,head,.89*out,power);
@@ -244,13 +250,17 @@ export function guardianStrikes(root,make,dark,limited){
         const radius=rain?(i===0?0:r*.74):r*(.55+.32*seed);
         const u=rain?smooth(t,-.55+.22*seed,0):smooth(t,-.095+.09*seed,.11);
         const retract=1-smooth(t,.22+seed*.12,.72);
-        const h=(rain?(i?2.6:4.4):1.6+2.3*seed)*retract;
+        // Leave shorter teeth on the launch side so the victim clears the crown.
+        const opening=rain?0:smooth(Math.sin(a+g.angle),.32,.86);
+        const h=(rain?(i?2.6:4.4):(1.6+2.3*seed)*(1-.77*opening))*retract;
         const w=(rain?.67:.28+.22*seed)*retract;
         tmp.position.set(x+radius*Math.cos(a),y,z+radius*Math.sin(a));
         if(rain){
-          tmp.position.y+=6.32*(1-u)+h*power;
+          // Feed blades out of the rift tip first, never through its roof.
+          const exposed=Math.min(h*power,6.32*u);
+          tmp.position.y+=6.32*(1-u)+exposed;
           tmp.rotation.set(0,a+clock*.75,pi+(i?.19:0),'YXZ');
-          tmp.scale.set(w*power,h*power,w*power);
+          tmp.scale.set(w*power,exposed,w*power);
         }else{
           tmp.rotation.set(0,-a,-.24,'YXZ');
           tmp.scale.set(w*u,h*u,w*u);

@@ -782,9 +782,15 @@ function moveGuardian(g,r,now,dt,left){
         if(p.id!==g.target||!live(p)||down(p,now)||cast.jump&&p.y-floor(p)>=.55)continue;
         const zone=castZone(g,p);
         if(zone){
-          const from=g.travel|| (cast.line||cast.jump?g:zone);
+          // Use the arrival side of a blink. A centred blast has no radial
+          // normal, so carry the caster's momentum instead of defaulting to +Z.
+          const radial=distance(p,zone);
+          const directed=map.VERSION>=30&&(g.skill==='rocket'||g.skill==='blink'||radial<.001);
+          const from=directed?g:g.travel||(cast.line||cast.jump?g:zone);
+          // Stunned runners brake at 20 units/s². Stop at the singularity.
+          const pull=map.VERSION>=30?Math.min(8,Math.sqrt(40*radial)):8;
           hurt(r,p,now,from,{damage:cast.jump?DAMAGE.guard:25,
-            push:g.skill==='gravity'?-8:g.skill==='rush'?13:9,
+            push:g.skill==='gravity'?-pull:g.skill==='rush'?13:9,
             stun:640,lift:g.skill==='crystal'?8:4.6,by:'guard'});
         }
       }
@@ -1476,12 +1482,12 @@ function createPrediction(){
   };
 }
 // Replay just the locked attack and runner, without spawning arena events.
-function replayLaneStep(r,g,p,now,dt){
+function replayCastStep(r,g,p,now,dt){
   if(g.mode==='wind')moveGuardian(g,r,now,dt,210000);
   if(p.hit)moveRunner(r,p,{},now,dt,210000,r.world,[],-1);
-  if(g.skill==='rush')bodies(r,now);
+  bodies(r,now);
 }
-return {beamFront,replayLaneStep,castLane,castZone,startCast,travelCast,maxHP,NET,chargeTime,CHARGE_MS,MAGNET_RADIUS,RIDE_MS,CHESTS,rollChest,resolveSprings,SPRING_COOLDOWN,casts,rotations,SHIELD_MS,GUARD_LIVES,GUARD_HP,closestGuard,KO_GOLD,SPEAR_RADIUS,nearbyGear,levelAt,patient,FIELD,fieldFor,advance,createPrediction,cool,WEAPONS,GADGETS,AMMO,SLIDE,haul,down,STEP,POUR,HP,DOWN,ITEMS,LENGTH};
+return {beamFront,replayCastStep,castLane,castZone,startCast,travelCast,maxHP,NET,chargeTime,CHARGE_MS,MAGNET_RADIUS,RIDE_MS,CHESTS,rollChest,resolveSprings,SPRING_COOLDOWN,casts,rotations,SHIELD_MS,GUARD_LIVES,GUARD_HP,closestGuard,KO_GOLD,SPEAR_RADIUS,nearbyGear,levelAt,patient,FIELD,fieldFor,advance,createPrediction,cool,WEAPONS,GADGETS,AMMO,SLIDE,haul,down,STEP,POUR,HP,DOWN,ITEMS,LENGTH};
 }
 const vaultSimulation=createSimulation(typeof module==='undefined'?vaultMap:require('./map'));
 if(typeof module!=='undefined')module.exports={...vaultSimulation,createSimulation};
