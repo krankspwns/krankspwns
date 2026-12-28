@@ -2089,3 +2089,35 @@ test('weapon trails follow the torso and preserve the same arc at 60, 120 and 24
     expect(ultra).toEqual(base);
   }
 });
+
+test('Guardian playlist targets all ten live casts in range and loops a selection',async({page})=>{
+  await page.setViewportSize({width:844,height:390});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  // Inspect the snapshots delivered to the renderer. Rig/effects are tested separately.
+  await page.route('**/vault/world.js',r=>r.fulfill({contentType:'text/javascript',body:`
+    export function world(canvas,layer,read){
+      window.current=()=>read().room.world.guards.find(Boolean);
+      return {draw(){},async ready(){}};
+    }`}));
+  await page.goto('/vault/guardian-replay.html');
+  await expect(page.locator('#play')).toHaveText('Play');
+  const buttons=page.locator('nav button');
+  await expect(buttons).toHaveCount(10);
+  for(let i=0;i<10;i++){
+    await buttons.nth(i).click();
+    const shot=await page.evaluate(i=>{
+      const g=current(),kind=i<5?'golden':'obsidian',skill=vaultSimulation.rotations[kind][i%5];
+      const c=vaultSimulation.casts[skill];
+      return g.kind===kind&&g.skill===skill&&g.until-g.at===c.wind&&
+        g.zones.length===(c.line?6:skill==='barrage'?3:1);
+    },i);
+    expect(shot).toBe(true);
+  }
+  await expect(page.locator('#list')).toHaveText('Play all');
+  await page.click('#list');
+  await expect(page.locator('#list')).toHaveText('Loop this');
+  await page.click('#speed');
+  await expect(page.locator('#speed')).toHaveText('½×');
+  await page.click('#play');
+  await expect(page.locator('#play')).toHaveText('Play');
+});

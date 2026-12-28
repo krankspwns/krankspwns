@@ -1169,7 +1169,8 @@ export function world(canvas,layer,read,feel,benchmark=false){
       aim.set(-dist*.168*camera.aspect,1.25,0);eye.set(-dist*.168*camera.aspect+Math.sin(t*.16)*.3,people.length>4?4:people.length>2?2.7:2.1,dist+1.1);
       focus.set(0,0,0);camera.fov=people.length>2?55:42;roll=0;
     }
-    if(benchmark){eye.set(player.x,8.5,22.5);aim.set(0,1,2);camera.fov=56}
+    if(benchmark&&view.castCamera){eye.set(0,6,13.5);aim.set(0,3.25,0);camera.fov=53}
+    else if(benchmark){eye.set(player.x,8.5,22.5);aim.set(0,1,2);camera.fov=56}
     camera.position.copy(eye);camera.lookAt(aim);if(roll)camera.rotateZ(roll);
     camera.updateProjectionMatrix();camera.updateMatrixWorld();
     updateHealing(run?r:null,now,camera,view.gentle);
