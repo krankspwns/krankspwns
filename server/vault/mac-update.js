@@ -23,12 +23,35 @@ function write(path,data){
 function xml(job){
   return run('/usr/bin/plutil',['-convert','xml1','-o','-','--','-'],{input:JSON.stringify(job)});
 }
-function unload(name){
-  try{run('/bin/launchctl',['bootout',domain+'/'+label+'.'+name])}
-  catch(e){if(![3,113].includes(e.status))throw e}
+// bootout can return before launchd releases the service label. Capture
+// stderr so an absent service or a recovered retry isn't printed as a failure.
+const ctl=(...args)=>run('/bin/launchctl',args,{stdio:'pipe'});
+const missing=e=>e.status===3||e.status===113;
+function registered(target){
+  try{ctl('print',target);return true}
+  catch(e){if(missing(e))return false;throw e}
 }
-function load(name){
-  run('/bin/launchctl',['bootstrap',domain,plist(name)]);
+async function unload(name){
+  const target=domain+'/'+label+'.'+name;
+  if(!registered(target))return;
+  try{ctl('bootout',target)}catch(e){if(!missing(e))throw e}
+  for(let attempt=0;attempt<40;attempt++){
+    await wait(250);
+    if(!registered(target))return;
+  }
+  throw Error('Timed out unloading '+target);
+}
+async function load(name){
+  const file=plist(name);
+  for(const delay of [0,300,600,1200,2400,4000]){
+    if(delay)await wait(delay);
+    try{ctl('bootstrap',domain,file);return}
+    catch(e){
+      if(e.status!==5)throw e;
+      if(registered(domain+'/'+label+'.'+name))return;
+      if(delay===4000)throw Error('launchd still rejected '+file+' after retries: '+e.message);
+    }
+  }
 }
 function master(){
   const sha=run('/usr/bin/git',['ls-remote','--exit-code',repo,'refs/heads/master'],
@@ -65,12 +88,12 @@ async function health(origin='http://127.0.0.1:'+port){
   if(!res.ok||!body.ok||!body.instance||body.protocol!==1)throw Error('Unexpected local service');
   return body;
 }
-async function verify(sha){
+async function verify(sha,rollback=false){
   for(let i=0;i<25;i++){
     await wait(500);
     try{
       const h=await health();
-      if(h.commit===sha&&h.maps?.length&&h.drained)return;
+      if(h.commit===sha&&(rollback||(h.maps?.length&&h.drained)))return;
     }catch{}
   }
   throw Error('New server did not become ready');
@@ -85,20 +108,29 @@ async function idle(instance){
   }
   throw Error('Still playing, retrying later');
 }
-function restart(data){
-  unload('game');
+async function restart(data){
+  run('/usr/bin/plutil',['-lint','--','-'],{input:data});
+  await unload('game');
   write(plist('game'),data);
-  load('game');
+  await load('game');
+}
+async function restore(){
+  await restart(fs.readFileSync(backup));
+  const sha=game().EnvironmentVariables.RENDER_GIT_COMMIT;
+  // The original Mac release predates the map list and drain flag.
+  await verify(sha,true);
+  fs.unlinkSync(backup);
+  log('Verified previous server '+sha);
 }
 async function activate(job,sha){
   const next=xml(job);
   write(backup,fs.readFileSync(plist('game')));
   try{
-    restart(next);
+    await restart(next);
     await verify(sha);
   }catch(e){
-    restart(fs.readFileSync(backup));
-    fs.unlinkSync(backup);
+    try{await restore()}
+    catch(error){throw Error(e.message+' — recovery also failed: '+error.message)}
     throw e;
   }
   fs.unlinkSync(backup);
@@ -113,12 +145,10 @@ function game(){
 }
 async function check(first=false){
   if(fs.existsSync(backup)){
-    restart(fs.readFileSync(backup));
-    fs.unlinkSync(backup);
+    await restore();
     fs.rmSync(drain,{force:true});
     log('Restored prior game after interrupted update');
-    if(first)throw Error('Run installation again after the game restarts');
-    return;
+    if(!first)return;
   }
   const job=game(),env=job.EnvironmentVariables,previous=env.RENDER_GIT_COMMIT;
   const sha=master(),checked=join(base,'checked');
@@ -155,11 +185,11 @@ async function install(){
     EnvironmentVariables:{PATH:dirname(process.execPath)+':/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin'},
     StandardOutPath:join(base,'updates.log'),StandardErrorPath:join(base,'updates.log')};
   const data=xml(job);
-  if(fs.existsSync(plist('update')))unload('update');
+  await unload('update');
   write(installed,source);
   write(plist('update'),data);
   await check(true);
-  load('update');
+  await load('update');
   log('Installed. Checking master every two minutes. See '+job.StandardOutPath);
   const host=game().EnvironmentVariables.VAULT_MAC_HOST;
   const local=await health();
@@ -179,7 +209,7 @@ async function main(){
   switch(process.argv[2]){
     case 'install':return install();
     case 'check':return check();
-    case 'stop':unload('update');fs.rmSync(plist('update'),{force:true});return;
+    case 'stop':await unload('update');fs.rmSync(plist('update'),{force:true});return;
     default:throw Error('Specify install or stop');
   }
 }

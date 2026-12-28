@@ -47,20 +47,37 @@ async function testUpdate(home){
   fs.writeFileSync(join(base,'route'),host);
   fs.writeFileSync(game,JSON.stringify({Label:label+'.game',ProgramArguments:[join(base,old,'server/vault/index.js')],
     EnvironmentVariables:{VAULT_PORT:'18763',VAULT_MAC_HOST:host,RENDER_GIT_COMMIT:old}}));
+  let loaded=true,retiring=0,transient=2,blocked=false,retries=0;
+  const fail=status=>{throw Object.assign(Error('launchctl '+status),{status})};
   function execFileSync(bin,args,opts){
     if(bin==='/usr/bin/plutil')return opts.input||fs.readFileSync(args.at(-1),'utf8');
     if(bin==='/usr/bin/git'){assert.equal(args.at(-1),'refs/heads/master');return sha+' refs/heads/master'}
     if(bin==='npm'){assert.ok(args.includes('--ignore-scripts'));return}
     if(bin===process.execPath)return;
     assert.equal(bin,'/bin/launchctl');
+    if(args[0]==='print'){
+      if(args[1].endsWith('.update'))fail(113);
+      if(retiring&&!--retiring)loaded=false;
+      if(!loaded)fail(3);
+      return 'loaded';
+    }
+    if(args[0]==='bootout'){
+      assert.ok(loaded,'must not unload an absent job');
+      retiring=3;
+      return;
+    }
     if(args[0]==='bootstrap'&&args.at(-1)===game){
+      assert.equal(retiring,0,'must finish unloading before bootstrap');
+      if(transient>0){transient--;retries++;fail(5)}
+      if(blocked&&fs.readFileSync(game,'utf8').includes(failed))fail(5);
+      loaded=true;
       starts++;
       running=JSON.parse(fs.readFileSync(game)).EnvironmentVariables.RENDER_GIT_COMMIT;
     }
   }
   const fetch=async url=>{
     if(url.startsWith('http://127.0.0.1:18763/')||url==='https://'+host+'/health'){
-      if(running===failed)throw Error('startup failed');
+      if(!loaded||running===failed)throw Error('startup failed');
       return {ok:true,json:()=>({ok:true,protocol:1,instance:'id',commit:running,maps:[VERSION],
         drained:fs.existsSync(join(base,'drain'))})};
     }
@@ -75,6 +92,7 @@ async function testUpdate(home){
     module:mod,process,AbortSignal,Buffer,fetch,console});
   const {install,check,files}=mod.exports;
   await install();
+  assert.equal(retries,2);
   assert.equal(running,next);
   assert.equal(JSON.parse(fs.readFileSync(join(agents,label+'.update.plist'))).StartInterval,120);
   await check();
@@ -87,6 +105,12 @@ async function testUpdate(home){
   assert.equal(starts,3);
   assert.equal(running,next);
   assert.ok(!fs.existsSync(join(base,'drain')));
+  blocked=true;
+  await assert.rejects(check(),/after retries/);
+  assert.ok(loaded);
+  assert.equal(running,next);
+  assert.equal(starts,4,'rollback bootstraps the prior server exactly once');
+  assert.ok(!fs.existsSync(join(base,'previous.plist')));
 }
 (async()=>{
   const home=fs.mkdtempSync(join(require('node:os').tmpdir(),'vault-agent-'));
