@@ -1,5 +1,9 @@
 # Skybound Kingdom
 
+[Compare all four island auras (MP4)](skybound-powers.mp4) · [Verdant](skybound-verdant-glow.webp) · [Astral](skybound-astral-glow.webp) · [Glacier](skybound-glacier-glow.webp) · [Inferno](skybound-inferno-glow.webp)
+
+These close-ups show the last half-second of a seal charge and the start of the 30-second aura. The comparison plays at two-thirds speed and the individual clips run at game speed. The scripted camera turns around the same fox on each island. Gentle motion keeps the glow steady. The earlier expedition replay below shows the original foot-level effect.
+
 [Island expedition (MP4)](skybound-expedition.mp4) · [Express lane and Gold Rush](skybound-rush.webp) · [Charge a seal](skybound-aura.webp) · [Return launcher](skybound-return.webp) · [Vault and cliff gardens](skybound-garlands.webp) · [Hammer Rush](skybound-rush-slam.webp)
 
 These scripted replays use the v29 simulation and game renderer with a replay camera and captions. The bridge signs face the viewer. Follow the gold arrow to bank 250 gold and release six shared gems. Rivals inside the ring block the claim. Gold Rush moves every 30 seconds.

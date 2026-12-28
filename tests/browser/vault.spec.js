@@ -1706,3 +1706,30 @@ test('island holograms span the entrances and timers follow the correct seal',as
   expect(panels.labels).toContain('ASTRAL   /   READY IN 30s');
   expect(panels.labels).toContain('GLACIER   /   STAND 2s');
 });
+
+test('full-body island glow follows the rig, respects gentle motion and expires',async({page})=>{
+  await page.goto('/vault/map.js');
+  await page.addScriptTag({url:'/vault/map.js'});
+  const result=await page.evaluate(async()=>{
+    const T=await import('/vendor/three-0.170.0.module.min.js');
+    const {showAura}=await import('/vault/island-fx.js');
+    const actor={root:new T.Group(),rig:new T.Group()},tricks=[2,0,3,1];
+    actor.rig.position.set(.25,2,.3);
+    showAura(actor,{attune:{i:0,at:0}},1,1000,false,tricks);
+    const group=actor.aura,uniforms=group.children[2].material.uniforms;
+    const progress=[uniforms.kind.value,uniforms.charge.value];
+    const tones=vaultMap.powers.map(({color},kind)=>{
+      const p={aura:{kind,until:31000}};
+      showAura(actor,p,4,1000,true,tricks);
+      const pose=actor.auraMotes.instanceMatrix.array.slice();
+      showAura(actor,p,5,1200,true,tricks);
+      return uniforms.tint.value.getHex()===color&&uniforms.kind.value===kind&&
+        uniforms.phase.value===0&&uniforms.flash.value===0&&
+        pose.every((x,i)=>actor.auraMotes.instanceMatrix.array[i]===x);
+    });
+    const height=group.position.y;
+    showAura(actor,{aura:{kind:0,until:31000}},31,31000,false,tricks);
+    return {progress,tones,height,expired:!group.visible,reused:actor.root.children.length===1};
+  });
+  expect(result).toEqual({progress:[2,.5],tones:[true,true,true,true],height:2.09,expired:true,reused:true});
+});
