@@ -340,7 +340,7 @@ export function world(canvas,layer,read,feel){
     a.ring.geometry.dispose();a.ring.material.dispose();
     if(a.aura){
       const [motes,glow]=a.aura.children;
-      a.mask.dispose();motes.material.dispose();motes.dispose();glow.material.dispose();
+      a.mask.dispose();a.facets.dispose();a.fire?.dispose();motes.dispose();glow.material.dispose();
     }
     if(a.pull){scene.remove(a.pull);a.pull.geometry.dispose()}
     a.field?.removeFromParent();

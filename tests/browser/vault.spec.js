@@ -1746,20 +1746,25 @@ test('full-body island glow follows the rig, respects gentle motion and expires'
     showAura(actor,{attune:{i:0,at:0}},1,1000,false,tricks);
     const group=actor.aura,uniforms=actor.glow.material.uniforms;
     const progress=[uniforms.kind.value,uniforms.charge.value];
+    const meshes=new Set(),batches=new Set();
     const tones=vaultMap.powers.map(({color},kind)=>{
       const p={aura:{kind,until:31000}};
       showAura(actor,p,4,1000,true,tricks);
+      meshes.add(actor.auraMotes.geometry);
+      batches.add(actor.auraMotes);
       const pose=actor.auraMotes.instanceMatrix.array.slice();
       showAura(actor,p,5,1200,true,tricks);
-      return uniforms.tint.value.getHex()===color&&uniforms.kind.value===kind&&
-        uniforms.phase.value===0&&uniforms.flash.value===0&&
+      const steady=uniforms.phase.value===0&&uniforms.flash.value===0&&
         pose.every((x,i)=>actor.auraMotes.instanceMatrix.array[i]===x);
+      showAura(actor,p,5,1200,false,tricks);
+      const moving=pose.some((x,i)=>actor.auraMotes.instanceMatrix.array[i]!==x);
+      return steady&&moving&&uniforms.tint.value.getHex()===color&&uniforms.kind.value===kind;
     });
     const height=group.position.y;
     showAura(actor,{aura:{kind:0,until:31000}},31,31000,false,tricks);
-    return {progress,tones,height,expired:!group.visible,reused:actor.root.children.length===1};
+    return {progress,tones,meshes:meshes.size,batches:batches.size,height,expired:!group.visible,reused:actor.root.children.length===1};
   });
-  expect(result).toEqual({progress:[2,.5],tones:[true,true,true,true],height:2.09,expired:true,reused:true});
+  expect(result).toEqual({progress:[2,.5],tones:[true,true,true,true],meshes:4,batches:1,height:2.09,expired:true,reused:true});
 });
 
 test('running fox casts its posed silhouette into an isolated aura mask',async({page})=>{

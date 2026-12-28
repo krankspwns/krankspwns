@@ -163,7 +163,89 @@ function sealDisplay(scene,make,position,i){
   };
 }
 
-const sparks=new T.OctahedronGeometry(.07);
+// One instanced draw per runner. Each power has a shared mesh with baked
+// facet colours, so dozens of leaves or crystals need no individual lights.
+function facets(build){
+  const points=[],colors=[],color=new T.Color();
+  build((a,b,c,hex)=>{
+    points.push(...a,...b,...c);
+    color.setHex(hex);
+    for(let i=0;i<3;i++)colors.push(color.r,color.g,color.b);
+  });
+  const geo=new T.BufferGeometry();
+  geo.setAttribute('position',new T.Float32BufferAttribute(points,3));
+  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+  return geo;
+}
+const leaf=facets(tri=>{
+  const tip=[.22,1,.04],base=[-.14,-.83,0],mid=[0,0,.24];
+  for(const s of [-1,1]){
+    const a=[s*.44,-.3,0],b=[s*.48,.22,0];
+    tri(base,a,mid,s<0?0x0a895c:0x67d527);
+    tri(a,b,mid,s<0?0x00bc75:0xb4ff47);
+    tri(b,tip,mid,s<0?0x75ec39:0xe5ff87);
+  }
+  tri([-.25,-1.17,.06],[-.04,0,.26],[.035,0,.26],0xfff8a0);
+  tri([-.04,0,.26],[.035,0,.26],tip,0xfff8a0);
+});
+const star=facets(tri=>{
+  const point=i=>{
+    const a=i*Math.PI/5,r=i%2?.45:1;
+    return [Math.sin(a)*r,Math.cos(a)*r,0];
+  };
+  for(let i=0;i<10;i++){
+    const a=point(i),b=point(i+1);
+    tri(a,b,[0,0,.19],i%2?0xffb741:0xfff497);
+    tri(a.map(x=>x*.58),b.map(x=>x*.58),[0,0,.26],0xfffeef);
+  }
+});
+const shard=facets(tri=>{
+  const tip=[.09,1,0],base=[-.1,-1,0];
+  const edge=i=>[.32*Math.sin(i*Math.PI/3),-.17+.1*Math.cos(i*Math.PI/3),.32*Math.cos(i*Math.PI/3)];
+  for(let i=0;i<6;i++){
+    const a=edge(i),b=edge(i+1);
+    tri(a,b,tip,[0xffffff,0x7bffff,0x25b6ff,0x3689fe,0xa6edff,0x62eaff][i]);
+    tri(a,b,base,[0x50ccff,0x2777fd,0x164cca,0x5baaff,0xf1ffff,0x208eea][i]);
+  }
+});
+const elements=[leaf,star,shard,new T.PlaneGeometry(1,1)];
+const speeds=[.48,.32,.62,.98];
+const population=[15,17,17,24];
+
+// Taper each tongue independently. The inner yellow flame moves inside
+// the slower red outer flame, with tiny sparks breaking off at the tips.
+function fireMaterial(){
+  return new T.ShaderMaterial({
+    transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true,
+    uniforms:{time:{value:0}},
+    vertexShader:`
+      varying vec2 v;
+      varying float seed;
+      void main(){
+        seed=float(gl_InstanceID)*2.39996;
+        v=uv;
+        gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);
+      }`,
+    fragmentShader:`
+      varying vec2 v;
+      varying float seed;
+      uniform float time;
+      void main(){
+        float y=v.y, t=time*8.+seed;
+        float bend=.16*sin(8.*y-t)+.08*sin(15.*y-1.4*t);
+        float x=abs(v.x-.5-bend*y);
+        float width=(1.-y)*(.26+.17*sin(4.*y)+.055*sin(y*13.-t));
+        float shape=1.-smoothstep(width*.64,width+.045,x);
+        float heat=(1.-smoothstep(.0,width+.01,x))*(1.-y);
+        vec3 c=mix(vec3(1.,.035,.003),vec3(1.,.57,.008),smoothstep(.0,.39,heat));
+        c=mix(c,vec3(1.,1.,.54),smoothstep(.35,.75,heat));
+        float alpha=(.27*exp(-x*7.)+.9*shape)*smoothstep(0.,.15,y)*(1.-smoothstep(.79,1.,y));
+        gl_FragColor=vec4(c,alpha);
+        #include <colorspace_fragment>
+      }`
+  });
+}
+
 const size=4.2,veil=new T.PlaneGeometry(size,size);
 const auraPoint=new T.Object3D();
 
@@ -192,6 +274,8 @@ export function drawAuras(renderer,camera,actors){
     const uni=glow.material.uniforms,right=camera.matrixWorld.elements;
     uni.wind.value=actor.wind.x*right[0]+actor.wind.z*right[2];
     actor.auraMotes.rotation.y=Math.atan2(right[8],right[10]);
+    const fire=actor.element===3;
+    actor.auraMotes.position.x=-uni.wind.value*(fire?.08:.28);
     // Borrow the hierarchy without reparenting it or updating the pose twice.
     maskScene.children[0]=actor.model.scene;
     try{
@@ -235,7 +319,7 @@ function corona(tint,texture){
         if(kind<.5)spikes=.5+.5*sin(uv.y*45.-phase*10.+s*.22);
         else if(kind<1.5)spikes=pow(.5+.5*sin(s*.64+phase*3.+uv.y*11.),3.);
         else if(kind<2.5)spikes=abs(fract(s*.075+phase*.24)-.5)*2.;
-        float reach=(.05+.105*spikes+.05*flash)*(.45+.65*rise);
+        float reach=(.024+(kind>2.5?.14:kind>1.5?.075:.025)*spikes+.05*flash)*(.45+.65*rise);
         vec2 dir=vec2(-wind*(1.15-.4*rise)+.145*wave,kind>2.5?1.26:1.);
         float core=sampleBody(uv,0.);
         float close=sampleBody(uv,1.8);
@@ -269,11 +353,11 @@ export function showAura(actor,p,t,now,quiet,tricks){
   if(!actor.aura){
     const group=actor.aura=new T.Group();
     actor.root.add(group);
-    const mat=new T.MeshBasicMaterial({transparent:true,opacity:.94,depthWrite:false});
+    actor.facets=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,toneMapped:false});
     actor.mask=new T.WebGLRenderTarget(128,128,{depthBuffer:false,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter});
     actor.wind=new T.Vector3();
-    actor.glow=corona(mat.color,actor.mask.texture);
-    const motes=new T.InstancedMesh(sparks,mat,24);
+    actor.glow=corona(new T.Color(),actor.mask.texture);
+    const motes=new T.InstancedMesh(leaf,actor.facets,24);
     motes.frustumCulled=false;
     group.add(motes,actor.glow);
     actor.auraMotes=motes;
@@ -284,22 +368,52 @@ export function showAura(actor,p,t,now,quiet,tricks){
   const f=charging?Math.max(.05,Math.min(1,(now-charging.at)/2000)):1;
   const kind=charging?vaultMap.kind(tricks,charging.i):p.aura.kind;
   const flash=charging||quiet?0:Math.max(0,1-(now-p.aura.until+30000)/430);
-  motes.material.color.setHex(vaultMap.powers[kind].color);
+  if(actor.element!==kind){
+    actor.element=kind;
+    motes.geometry=elements[kind];motes.count=population[kind];
+    motes.material=kind===3?(actor.fire??=fireMaterial()):actor.facets;
+  }
+  glow.material.uniforms.tint.value.setHex(vaultMap.powers[kind].color);
   if(quiet)t=0;
   const u=glow.material.uniforms;
   u.kind.value=kind;u.phase.value=t;u.charge.value=f;u.flash.value=flash;
   actor.wind.set(quiet?0:(p.dx||0)/8,0,quiet?0:(p.dz||0)/8).clampLength(0,1);
+  if(kind===3)actor.fire.uniforms.time.value=t;
   const o=auraPoint;
   for(let k=0;k<motes.count;k++){
-    const h=(k*.618+t*(kind===3?.73:.46))%1,a=k*2.4+t*(kind===1?2.8:1.3);
-    const size=.27+.73*Math.sin(h*Math.PI),side=k%2?1:-1;
-    o.position.set(side*(.71+.2*Math.sin(a)+.13*flash),f*h*2.45,-.19+.13*Math.cos(a));
-    o.rotation.set(0,a,kind===0?side*.67:kind===1?a:0);
-    o.scale.setScalar(size*.64);
-    if(kind===0)o.scale.y*=2;
-    if(kind===1&&k%3===0)o.scale.y*=2.6;
-    if(kind===2)o.scale.y*=1.75;
-    if(kind===3){o.scale.x*=.65;o.scale.y*=3.1}
+    const seed=k*2.39996,side=k%2?1:-1;
+    const h=(k*.618+t*speeds[kind])%1;
+    const life=Math.sin(Math.PI*h),a=seed+t*3.7;
+    if(kind===0){
+      // A widening helix. High leaves pass behind the face.
+      const r=.69+.47*h,depth=Math.cos(a)*r;
+      o.position.set(Math.sin(a)*r,h*2.55,h>.44?-Math.abs(depth):depth);
+      o.rotation.set(.45*Math.sin(a),.74*Math.sin(a*1.6),a+1.1);
+      o.scale.setScalar(.19*life);
+    }else if(kind===1){
+      const twinkle=.5+.5*Math.cos(t*7+seed),r=.87+.29*Math.cos(a*.64);
+      o.position.set(side*r,h*2.68,-.23+.22*Math.cos(a));
+      o.rotation.set(0,.25*Math.sin(a),.45*Math.sin(a)+seed);
+      o.scale.setScalar(life*(k%3===0?.2:.125)*(.6+.65*twinkle));
+    }else if(kind===2){
+      // A spray of splinters, rising fast and tumbling as they fall away.
+      const reach=.52+.78*h;
+      o.position.set(side*reach,.15+1.87*Math.sin(h*2.55)+.32*Math.sin(seed),-.31+.24*Math.cos(seed));
+      o.rotation.set(.25*Math.sin(a),a*1.35,-side*(.12+.72*h+.24*Math.sin(seed)));
+      o.scale.setScalar((k%3===0?.36:.235)*life);
+    }else{
+      const ember=k%3===0;
+      // Root the flame bases inside the silhouette. Tips fan out over the
+      // shoulders and above the ears, while sparks break away in the wake.
+      const height=ember?2.68*h:.27+1.85*h;
+      const radius=ember?.54+.68*h:.38+.16*Math.sin(h*Math.PI)+.13*Math.cos(seed);
+      o.position.set(side*radius,height,-.18);
+      o.rotation.set(0,0,-side*(.24+.18*Math.sin(a)));
+      const scale=life*(.84+.16*Math.sin(t*9+seed));
+      o.scale.set((ember?.12:.66)*scale,(ember?.28:1.32)*scale,1);
+    }
+    o.position.y*=f;
+    o.scale.multiplyScalar(f*(1+flash*.42));
     o.updateMatrix();motes.setMatrixAt(k,o.matrix);
   }
   motes.instanceMatrix.needsUpdate=true;

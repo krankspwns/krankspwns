@@ -1,5 +1,11 @@
 # Skybound Kingdom
 
+[Elemental auras side by side](skybound-elements.webp) · [Watch all four runs (MP4)](skybound-elements.mp4) · [Leaves](skybound-elements-verdant.webp) · [Stars](skybound-elements-astral.webp) · [Ice shards](skybound-elements-glacier.webp) · [Flames](skybound-elements-inferno.webp)
+
+These scripted runs use the game renderer with a tracking camera and captions. Each effect follows the animated silhouette. Verdant leaves spiral upward, Astral stars twinkle, Glacier crystals tumble and Inferno flames flicker as the player runs. Gentle motion keeps the particles still.
+
+## Earlier previews
+
 [Running comparison](skybound-run.webp) · [All four runs (MP4)](skybound-run.mp4) · [Verdant](skybound-run-verdant.webp) · [Astral](skybound-run-astral.webp) · [Glacier](skybound-run-glacier.webp) · [Inferno](skybound-run-inferno.webp)
 
 These scripted runs start with the power active. The game renderer captures a silhouette of the posed character and uses it to draw the glow. Speed and direction control the energy trail. The recordings below show earlier versions.
