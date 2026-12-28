@@ -786,6 +786,25 @@ for(const cycle of [1,2]){
     assert.equal(p.st?.kos||0,0);
   }
 }
+// Rectangular attacks cover the gaps between the old circles. The near
+// and far edges stay fixed after the boss moves, even on a diagonal.
+{
+  const {startCast,travelCast,rotations,castLane,castZone}=require('../public/vault/simulation');
+  for(const [kind,skill] of [['golden','rush'],['obsidian','beam']]){
+    const g={kind,cycle:rotations[kind].indexOf(skill),x:0,z:0};
+    startCast(g,{x:4,z:3},1000);
+    const lane=castLane(g),{r,half}=lane;
+    const inside=(along,side)=>!!castZone(g,{x:lane.x+.8*along+.6*side,z:lane.z+.6*along-.8*side});
+    for(const sign of [-1,1]){
+      assert.ok(inside(sign*(half-.01),r-.01));
+      assert.ok(!inside(sign*(half+.01),0));
+      assert.ok(inside(0,sign*(r-.01)));
+      assert.ok(!inside(0,sign*(r+.01)));
+    }
+    if(g.travel)travelCast(g,g.until);
+    assert.deepEqual(castLane(g),lane);
+  }
+}
 // Each new skill locks the same positions for prediction, warnings and damage.
 {
   const {casts,rotations}=require('../public/vault/simulation');

@@ -193,11 +193,13 @@ export function guardian(scene,make,kind,limited){
     const root=new T.Group();scene.add(root);root.visible=false;
     return {root,base:add(root,disc,warning,0,.065),fill:add(root,disc,glowMat,0,.08),rim:add(root,rimGeo,edge,0,.1),bolt:add(root,shard,rune)};
   });
+  const lane=warningLane(scene,dark);
   const cast=arenaCasts(scene,make,dark,limited);
   let placed=false;
   o.update=(g,now,t,dt,viewer,gentle=false)=>{
     o.visible=!!g;
     debris.visible=false;
+    lane.visible=false;
     for(const z of strikes)z.root.visible=false;
     if(!g||g.mode==="dead"||g.mode==="daze")cast(o,null);
     if(!g){placed=false;return}
@@ -230,6 +232,11 @@ export function guardian(scene,make,kind,limited){
     cast(o,g,now,gentle);
     if(!wind&&!impact)return;
     const focused=g.target===viewer;
+    const bounds=vaultSimulation.castLane(g);
+    if(bounds){
+      lane.show(bounds,progress,wind,focused,gentle);
+      return;
+    }
     warning.opacity=focused?.36:.08;glowMat.opacity=focused?.48:.1;
     const violet=dark||g.skill==='rift';
     warning.color.setHex(violet?0xa627ff:0xfa3526);
@@ -247,4 +254,51 @@ export function guardian(scene,make,kind,limited){
     }
   };
   return o;
+}
+
+// One continuous warning, draped over the steps rather than buried in them.
+function warningLane(scene,dark){
+  const geo=new T.PlaneGeometry(1,1,8,36);
+  const uniforms={charge:{value:0},opacity:{value:0},lengthZ:{value:1},scroll:{value:0},
+    tint:{value:new T.Color(dark?0xa332ff:0xff4119)},edge:{value:new T.Color(dark?0x72faff:0xffde60)}};
+  const mat=new T.ShaderMaterial({uniforms,side:T.DoubleSide,forceSinglePass:true,depthWrite:false,transparent:true,
+    vertexShader:`varying vec2 v;
+      void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader:`varying vec2 v;
+      uniform float charge,opacity,lengthZ,scroll;
+      uniform vec3 tint,edge;
+      void main(){
+        float x=abs(v.x*2.-1.),z=v.y*lengthZ;
+        float rim=min((1.-x)*1.5,min(z,lengthZ-z));
+        float border=1.-smoothstep(.048,.048+max(.018,fwidth(rim)),rim);
+        float head=abs(fract((z+x*1.2-scroll)/1.85)-.5);
+        float arrows=(1.-smoothstep(.048,.08,head))*(1.-smoothstep(.66,.72,x));
+        float reached=1.-smoothstep(charge-.015,charge+.015,v.y);
+        float light=max(border,arrows*.69);
+        vec3 color=mix(tint,edge,light)+vec3(.52)*border;
+        gl_FragColor=vec4(color,opacity*(.32+.24*reached+.44*light));
+      }`});
+  const lane=new T.Mesh(geo,mat),point={x:0,z:0};
+  lane.name='Guardian lane';lane.visible=false;lane.frustumCulled=false;scene.add(lane);
+  let last;
+  lane.show=(b,progress,wind,focused,gentle)=>{
+    lane.visible=true;
+    if(!last||b.x!==last.x||b.z!==last.z||b.dx!==last.dx||b.dz!==last.dz||b.half!==last.half||b.r!==last.r){
+      const {position,uv}=geo.attributes;
+      for(let i=0;i<position.count;i++){
+        const side=(uv.getX(i)*2-1)*b.r,along=(uv.getY(i)*2-1)*b.half;
+        point.x=b.x+side*b.dz+along*b.dx;
+        point.z=b.z-side*b.dx+along*b.dz;
+        position.setXYZ(i,point.x,vaultMap.floor(point)+.105,point.z);
+      }
+      position.needsUpdate=true;
+      geo.computeBoundingSphere();
+      last=b;
+    }
+    uniforms.lengthZ.value=2*b.half;
+    uniforms.charge.value=wind?progress:1;
+    uniforms.scroll.value=gentle?0:(wind?progress:1)*5.55;
+    uniforms.opacity.value=(focused?1:.47)*(wind?1:1-progress);
+  };
+  return lane;
 }

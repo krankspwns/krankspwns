@@ -660,9 +660,9 @@ test('both Guardian rigs track server attacks, armor loss, death and respawn',as
       for(const skill of vaultSimulation.rotations[kind]){
         const cast=vaultSimulation.casts[skill];
         Object.assign(g,{kind,skill,mode:'wind',at:1000,until:1000+cast.wind,
-          zones:Array.from({length:cast.line?6:1},(_,i)=>({x:2+i,z:2,r:cast.r}))});
+          zones:Array.from({length:cast.line?6:skill==='barrage'?3:1},(_,i)=>({x:2+i,z:2,r:cast.r}))});
         draw(g.until-380);draw(g.until-60);
-        if(skill==='beam'||skill==='judgment'){
+        if(['beam','judgment','gravity','barrage','titan'].includes(skill)){
           const castGroup=scene.getObjectByName('Guardian cast');
           const shards=castGroup.children.find(m=>m.isInstancedMesh);
           const full=shards.count;
@@ -671,9 +671,29 @@ test('both Guardian rigs track server attacks, armor loss, death and respawn',as
           draw(g.until-60);
           if(shards.count!==full)throw Error('Missing cast accents');
         }
+        const lane=scene.getObjectByName('Guardian lane');
+        const bounds=vaultSimulation.castLane(g);
+        if(lane.visible!==!!bounds)throw Error('Incorrect lane '+skill);
+        if(bounds){
+          const pos=lane.geometry.attributes.position;
+          if(Math.abs(pos.getX(0)-bounds.x-bounds.half)>.001||
+            Math.abs(pos.getZ(0)-bounds.z-bounds.r)>.001)throw Error('Mismatched lane '+skill);
+        }
         if(skill==='beam'&&(joint('Helmet').rotation.x||!joint('Iris').rotation.z))throw Error('Beam rig');
         g.mode='rest';g.at=g.until;draw(g.at+110);
-        if(!scene.getObjectByName('Guardian cast').visible)throw Error('No cast '+skill);
+        const fx=scene.getObjectByName('Guardian cast');
+        if(!fx.visible)throw Error('No cast '+skill);
+        if(['gravity','barrage','judgment','titan'].includes(skill)){
+          let layers=0;
+          fx.traverseVisible(m=>{
+            if(m.material?.isShaderMaterial)layers++;
+            if(m.isInstancedMesh&&!m.instanceMatrix.array.slice(0,m.count*16).every(Number.isFinite))
+              throw Error('Invalid particle '+skill);
+          });
+          if(layers<(skill==='barrage'?6:2))throw Error('Missing impact layers '+skill);
+          draw(g.at+910);
+          if(fx.visible)throw Error('Lingering impact '+skill);
+        }
         g.mode='hunt';draw(g.at+1400);
         if(scene.getObjectByName('Guardian cast').visible||!joint('Fist -1').visible)throw Error('Uncleared '+skill);
       }

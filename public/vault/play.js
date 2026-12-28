@@ -513,7 +513,7 @@ function hud(){
     nearDrop?(at<drop.at+2500?'Supply drop incoming':drop.contested?'Contested · clear the circle':'Hold for '+(w.expedition?150:100)+' gold · '+Math.floor(drop.progress/20)+'%'):
     p.wall?'Wall run · jump to break away':
     nearGate&&!(p.warp>at-3000)?'Slide into the violet ring':
-    g?.mode==='wind'&&g.target===p.id&&g.zones?.some(v=>vaultMap.distance(v,p)<v.r+.6)?vaultSimulation.casts[g.skill]?.cue||'Dodge!':
+    g?.mode==='wind'&&g.target===p.id&&vaultSimulation.castZone(g,p,.6)?vaultSimulation.casts[g.skill]?.cue||'Dodge!':
     g?.mode==='rest'&&vaultMap.distance(g,p)<4?'Smash it now!':
     pad?.owner===p.id?(p.healing?'Spring · +30 HP/s':'Spring reserved · Stay out of combat'):
     pad?.owner!=null?'Spring occupied':
