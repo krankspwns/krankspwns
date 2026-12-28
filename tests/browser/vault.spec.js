@@ -24,7 +24,8 @@ test('signed-in entry shows the court while loading and hands off to live 3D',as
 });
 
 test('Vault Rush landscape gate, shared team lobby and 3D run', async({page,request},info)=>{
-  test.setTimeout(110000);
+  // Five WebGL screenshots can take over two minutes under software rendering.
+  test.setTimeout(180000);
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   await page.setViewportSize({width:390,height:844});
@@ -814,6 +815,36 @@ test('Guardian preview plays all thirteen duels, slow motion and armor loss with
     expect(await page.evaluate(()=>document.documentElement.scrollHeight)).toBeLessThanOrEqual(height);
   }
   expect(errors).toEqual([]);
+});
+
+test('Retina lobby stays sharp at 30 Hz and Auto recovers after a slow fight',async({page})=>{
+  await page.goto('/vault/map.js');
+  await page.addScriptTag({url:'/vault/map.js'});
+  await page.addScriptTag({url:'/vault/simulation.js'});
+  const result=await page.evaluate(async()=>{
+    const {governor,renderDensity}=await import('/vault/world.js');
+    const level=governor(2,()=>{});
+    let ms=0;
+    function sample(gap,count,lobby=false,auto=true){
+      for(let i=0;i<count;i++)level.frame(ms+=gap,auto,lobby);
+      return [level.tier,level.pressure,renderDensity(852,294,3,level.tier,lobby,level.pressure)];
+    }
+    const lobby=sample(1000/30,200,true);
+    const fight=sample(1000/30,180);
+    const stalled=sample(150,6);
+    const recovery=sample(16,500);
+    level.set(0);
+    const low=sample(16,500,false,false);
+    level.set(2);
+    const high=sample(160,50,false,false);
+    return {lobby,fight,stalled,recovery,low,high};
+  });
+  expect(result.lobby).toEqual([2,false,2.25]);
+  expect(result.fight).toEqual([0,false,1.15]);
+  expect(result.stalled[1]).toBe(true);
+  expect(result.recovery).toEqual([2,false,1.85]);
+  expect(result.low).toEqual([0,false,1.15]);
+  expect(result.high).toEqual([2,false,1.85]);
 });
 
 test('automatic graphics reacts to repeated stalls and respects explicit quality',async({page})=>{

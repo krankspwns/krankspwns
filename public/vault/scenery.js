@@ -644,7 +644,7 @@ export function scenery(scene,renderer,limited,phone,compare=false){
     detail=tier;
     for(const {mesh,rich,plain} of swaps)mesh.material=tier===2?rich:plain;
     sun.castShadow=!limited&&tier>0;
-    ambient.intensity=tier===2?.55:1.5;scene.environmentIntensity=tier===2?.62:.4;
+    ambient.intensity=tier===2?.65:tier===1?1.05:1.35;scene.environmentIntensity=tier===2?.68:.5;
     for(const {m,full} of lawnMeshes)m.count=tier?full:Math.min(full,Math.ceil(full*.45));
     clouds.geometry.instanceCount=tier?puffs.length:Math.ceil(puffs.length*.7);
   }

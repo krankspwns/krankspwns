@@ -58,3 +58,5 @@ These 852 × 394 staged screenshots keep Slide fixed and show Attack as Stab. Ce
 - A (0.48, 0.91), (0, 1.83), (1.39, 1.43), (1.44, 0.44)
 - B (0.18, 1.02), (0, 2.07), (1.23, 1.02), (1.1, 0.08)
 - C (0.33, 1), (0.94, 1.91), (0, 2.13), (1.31, 0.64)
+
+[Vault Rush lobby](lobby-entry.png) shows the live 3D scene at 852 × 393 in the landscape browser test. The temporary cover is stored separately in public/vault/lobby.webp.
