@@ -801,6 +801,7 @@ module.exports = function sculpts(T) {
     const rig = createChibiRig(builder, {
       hipsY: .235, torsoY: 0, headY: .335, accessoryY: .363,
       armPosL: [.16,.215,0], armPosR: [-.16,.215,0], legPosL: [.075,0,0], legPosR: [-.075,0,0],
+      ...(id === 'rose' && { hipsY: .31, headY: .37, armPosL: [.1075,.285,0], armPosR: [-.1075,.285,0], legPosL: [.0425,0,0], legPosR: [-.0425,0,0] }),
       tailPos: [0,.04,0], wingPosL: [.03,.23,-.13], wingPosR: [-.03,.23,-.13], handSocketOffset: [.07,-.205,.039], hover,
     });
     rig.customFit = rig.longHair = true;

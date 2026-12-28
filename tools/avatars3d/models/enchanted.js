@@ -24,7 +24,7 @@ module.exports = ({ T, group, mesh, ball, sweep, line, mirror, tor, star,
     return o;
   }
   // A surface from at(u, v) with its own colours. Closed in u when wrap is set, and always two-sided.
-  function sheet(p, m, nu, nv, at, colour, { wrap = false, thick = .012 } = {}) {
+  function sheet(p, m, nu, nv, at, colour, { wrap = false, thick = .012, one = 0 } = {}) {
     const pos = [], col = [], uv = [], idx = [], w = nu + 1, pts = [], nor = [];
     for (let i = 0; i <= nv; i++) for (let j = 0; j <= nu; j++) {
       const u = j / nu, v = i / nv, e = 1e-3, c = at(u, v);
@@ -32,20 +32,21 @@ module.exports = ({ T, group, mesh, ball, sweep, line, mirror, tor, star,
       const n = du.cross(dv);
       pts.push(c); nor.push(n.lengthSq() > 1e-14 ? n.normalize() : new V(0, 1, 0));
     }
-    const count = pts.length;
-    for (const side of [1, -1]) pts.forEach((c, k) => {
+    const count = one ? 0 : pts.length;
+    for (const side of one ? [one] : [1, -1]) pts.forEach((c, k) => {
       const q = c.clone().addScaledVector(nor[k], side * thick / 2), h = colour((k % w) / nu, Math.floor(k / w) / nv, side);
       pos.push(q.x, q.y, q.z); col.push(h.r, h.g, h.b); uv.push((k % w) / nu * 5, Math.floor(k / w) / nv * 2);
     });
     for (let i = 0; i < nv; i++) for (let j = 0; j < nu; j++) {
       const a = i * w + j, b = a + 1, c = a + w, d = c + 1;
-      idx.push(a, b, c, b, d, c, a + count, c + count, b + count, b + count, c + count, d + count);
+      if (one >= 0) idx.push(a, b, c, b, d, c);
+      if (one <= 0) idx.push(a + count, c + count, b + count, b + count, c + count, d + count);
     }
     // Close the rim so the edge has a visible thickness.
     const rim = [];
     for (let j = 0; j <= nu; j++) rim.push(nv * w + j);
     if (!wrap) { for (let i = nv - 1; i >= 0; i--) rim.push(i * w + nu); for (let i = 1; i < nv; i++) rim.unshift((nv - i) * w); }
-    for (let i = 1; i < rim.length; i++) { const a = rim[i - 1], b = rim[i]; idx.push(a, b, a + count, b, b + count, a + count); }
+    if (!one) for (let i = 1; i < rim.length; i++) { const a = rim[i - 1], b = rim[i]; idx.push(a, b, a + count, b, b + count, a + count); }
     const geo = new T.BufferGeometry();
     geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
     geo.setAttribute('color', new T.Float32BufferAttribute(col, 3));
@@ -54,7 +55,7 @@ module.exports = ({ T, group, mesh, ball, sweep, line, mirror, tor, star,
     geo.computeVertexNormals();
     if (wrap) { // one smooth normal along the closing seam
       const g = geo.attributes.normal;
-      for (let k = 0; k < pts.length * 2; k += w) { const a = k, b = k + nu, m = new V(g.getX(a) + g.getX(b), g.getY(a) + g.getY(b), g.getZ(a) + g.getZ(b)).normalize(); g.setXYZ(a, m.x, m.y, m.z); g.setXYZ(b, m.x, m.y, m.z); }
+      for (let k = 0; k < pos.length / 3; k += w) { const a = k, b = k + nu, m = new V(g.getX(a) + g.getX(b), g.getY(a) + g.getY(b), g.getZ(a) + g.getZ(b)).normalize(); g.setXYZ(a, m.x, m.y, m.z); g.setXYZ(b, m.x, m.y, m.z); }
     }
     return mesh(p, geo, m);
   }
@@ -670,5 +671,256 @@ const cap = group(a, .335, .945, 0); cap.rotation.z = .34;
   const glass = material(0xffffff, .05, .18); glass.opacity = .74; glass.emissive.set(0x2a1830); const frame = material(0x8a4fd0, .1, .35);
   const jade = glowing(0x62d9a8, 0x0d3a2a, .05, .22), pearlM2 = material(0xfff4ea, .12, .2);
   const moonGlow = glowing(0xffe7a0, 0x8a6520, .1, .3), moonFace = material(0xffffff, 0, .8); moonFace.emissive.set(0x6a5a38);
-  return { princess, mermaid, fairy, witch, popstar, moon };
+  // ---- second generation: painted eyes, flowing hair, longer figure, baked soft shadow ----
+  // Darkens and enriches every vertex by how much of the sky it can see. Runs once at build time.
+  function shade(root, strength = 1) {
+    root.updateMatrixWorld(true);
+    const items = [], whites = new Map(), a = new V(), n = new V(), nm = new T.Matrix3();
+    root.traverse((o) => {
+      if (!o.isMesh || o.material.isMeshBasicMaterial || o.material.userData.flat || o.material.opacity < 1) return;
+      for (let q = o; q; q = q.parent) if (q.userData.joint === 'swirl') return;
+      const g = o.geometry = o.geometry.clone(), m = o.material, N = g.attributes.position.count;
+      if (!g.attributes.color) {
+        const c = new Float32Array(N * 3); for (let i = 0; i < N; i++) c.set([m.color.r, m.color.g, m.color.b], i * 3);
+        g.setAttribute('color', new T.BufferAttribute(c, 3));
+        const key = [m.metalness, m.roughness, m.emissive.getHex()].join();
+        if (!whites.has(key)) { const w = m.clone(); w.color.set(0xffffff); whites.set(key, w); }
+        o.material = whites.get(key);
+      }
+      nm.getNormalMatrix(o.matrixWorld);
+      const P = new Float32Array(N * 3), Q = new Float32Array(N * 3);
+      for (let i = 0; i < N; i++) { a.fromBufferAttribute(g.attributes.position, i).applyMatrix4(o.matrixWorld); n.fromBufferAttribute(g.attributes.normal, i).applyMatrix3(nm).normalize(); P.set([a.x, a.y, a.z], i * 3); Q.set([n.x, n.y, n.z], i * 3); }
+      items.push({ g, N, P, Q, idx: g.index ? g.index.array : Uint32Array.from({ length: N }, (_, i) => i), sum: new Float32Array(N), all: new Float32Array(N) });
+    });
+    const R = 360, S = 1.75, buf = new Float32Array(R * R), D = 56;
+    for (let k = 0; k < D; k++) {
+      const y = 1 - (k + .5) / D * 1.75, r = Math.sqrt(1 - y * y), t = k * 2.39996, d = new V(Math.cos(t) * r, y, Math.sin(t) * r);
+      const u = new V(d.z, 0, -d.x).normalize(), v = d.clone().cross(u);
+      buf.fill(-9);
+      const px = (P, i, e, off = 0) => ((P[i] * e.x + (P[i + 1] - 1.3) * e.y + P[i + 2] * e.z) / S + 1) * R / 2;
+      for (const { P, idx } of items) for (let i = 0; i < idx.length; i += 3) {
+        const A = idx[i] * 3, B = idx[i + 1] * 3, C = idx[i + 2] * 3;
+        const x0 = px(P, A, u), y0 = px(P, A, v), x1 = px(P, B, u), y1 = px(P, B, v), x2 = px(P, C, u), y2 = px(P, C, v);
+        const z = (j) => P[j] * d.x + (P[j + 1] - 1.3) * d.y + P[j + 2] * d.z, z0 = z(A), z1 = z(B), z2 = z(C), area = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0);
+        if (Math.abs(area) < 1e-9) continue;
+        for (let yy = Math.max(0, Math.ceil(Math.min(y0, y1, y2) - .5)); yy < R && yy + .5 <= Math.max(y0, y1, y2); yy++)
+          for (let xx = Math.max(0, Math.ceil(Math.min(x0, x1, x2) - .5)); xx < R && xx + .5 <= Math.max(x0, x1, x2); xx++) {
+            const w1 = ((xx + .5 - x0) * (y2 - y0) - (x2 - x0) * (yy + .5 - y0)) / area, w2 = ((x1 - x0) * (yy + .5 - y0) - (xx + .5 - x0) * (y1 - y0)) / area;
+            if (w1 < 0 || w2 < 0 || w1 + w2 > 1) continue;
+            const h = z0 + (z1 - z0) * w1 + (z2 - z0) * w2; if (h > buf[yy * R + xx]) buf[yy * R + xx] = h;
+          }
+      }
+      for (const { N, P, Q, sum, all } of items) for (let i = 0; i < N; i++) {
+        const j = i * 3, c = Q[j] * d.x + Q[j + 1] * d.y + Q[j + 2] * d.z; if (c <= .05) continue;
+        const w = c * (.75 + .25 * d.y), e = .022, X = [P[j] + Q[j] * e, P[j + 1] + Q[j + 1] * e, P[j + 2] + Q[j + 2] * e];
+        const fx = px(X, 0, u) - .5, fy = px(X, 0, v) - .5, h = X[0] * d.x + (X[1] - 1.3) * d.y + X[2] * d.z + .014, ix = Math.floor(fx), iy = Math.floor(fy);
+        let vis = 0;
+        for (const [ox, oy, q] of [[0, 0, (1 - fx + ix) * (1 - fy + iy)], [1, 0, (fx - ix) * (1 - fy + iy)], [0, 1, (1 - fx + ix) * (fy - iy)], [1, 1, (fx - ix) * (fy - iy)]]) { const b = buf[(iy + oy) * R + ix + ox]; vis += q * (b === undefined || b <= h ? 1 : 0); }
+        all[i] += w; sum[i] += w * vis;
+      }
+    }
+    for (const { g, N, sum, all } of items) {
+      const c = g.attributes.color;
+      for (let i = 0; i < N; i++) {
+        const o = all[i] ? sum[i] / all[i] : .4, s = (1 - ease(.02, .80, o)) * strength, dim = 1 - .50 * s, p = 1 + .42 * s;
+        c.setXYZ(i, ...[c.getX(i), c.getY(i), c.getZ(i)].map((q) => Math.min(1, Math.max(0, q)) ** p * dim));
+      }
+    }
+  }
+  // An iris painted at twice its final size: dark lid shadow, lit lower half, fine rays, soft pupil and catchlights.
+  function eyePaint([dark, mid, light, deep]) {
+    const { paintTexture } = require('../textures'), px = (h) => [h >> 16, h >> 8 & 255, h & 255];
+    const [D, M, L, K] = [dark, mid, light, deep].map(px), blend = (a, b, t) => a.map((v, i) => v + (b[i] - v) * Math.max(0, Math.min(1, t)));
+    const at = (u, v) => {
+      const x = u * 2 - 1, y = 1 - v * 2, X = x / .84, Y = (y + .02) / .97, r = Math.hypot(X, Y), a = Math.atan2(Y, X);
+      let c = blend([255, 250, 247], [206, 190, 205], ease(.35, .95, y) * .85);
+      let i = blend(D, M, ease(.55, -.25, Y)); i = blend(i, L, ease(-.05, -.80, Y) * ease(1.05, .30, Math.abs(X)));
+      const ray = .5 + .5 * Math.sin(a * 46 + Math.sin(a * 17) * 2.2); i = blend(i, L, .20 * ray * ease(.35, .60, r) * ease(.95, .7, r) * ease(.5, -.4, Y));
+      i = blend(i, K, ease(.52, .30, Math.hypot(X * 1.12, Y * .92 - .04)) * .96);
+      i = blend(i, L, .55 * ease(.07, .0, Math.abs(Math.hypot(X, Y - .02) - .60)) * ease(.0, -.5, Y));
+      i = blend(i, K, ease(.80, .98, r) * .92);
+      i = blend(i, K, ease(.35, 1, Y) * .50);
+      c = blend(c, i, ease(1.015, .985, r));
+      const dot = (cx, cy, rx, ry, e = .06) => ease(1 + e, 1 - e, Math.hypot((x - cx) / rx, (y - cy) / ry));
+      c = blend(c, [255, 255, 255], dot(-.30, .34, .235, .235)); c = blend(c, [255, 255, 255], dot(.27, -.40, .115, .12, .10) * .95); c = blend(c, [255, 255, 255], dot(.36, -.12, .052, .055, .2) * .85);
+      return blend(c, [255, 255, 255], .30 * dot(-.05, -.62, .36, .16, .8));
+    };
+    return () => paintTexture(224, 224, (u, v) => { const s = [0, 0, 0], e = .25 / 224; for (const [i, j] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) at(u + i * e, v + j * e).forEach((q, k) => { s[k] += q / 4; }); return [...s, 255]; });
+  }
+  function eyes(head, { iris, lash, brow, fair }) {
+    const m = material(0xffffff, 0, .22); m.userData.flat = true; m.userData.texture = eyePaint(iris); m.emissive.set(0x2a2628);
+    const EX = .220, EY = 1.530, W = .128, H = .150, lid = (t) => { // outline: broad above, narrower and rounder below, outer corner raised
+      const c = Math.cos(t), s = Math.sin(t), x = Math.sign(c) * Math.abs(c) ** (s > 0 ? .78 : .92) * (s > 0 ? 1 : 1 - .10 * s * s), y = s > 0 ? s ** .86 : -(Math.abs(s) ** .95); return [x * W, y * H + x * .014]; };
+    for (const s of sides) {
+      const h = mirror(head, s), z0 = cheekZ(EX, EY), e = bind(group(h, EX, EY, z0), s > 0 ? 'eyeL' : 'eyeR');
+      const on = (x, y, d = 0) => new V(x, y, cheekZ(EX + x, EY + y) - z0 + d);
+      const pos = [], uv = [], idx = [], n = 40, rings = 7;
+      for (let i = 0; i <= rings; i++) for (let j = 0; j <= n; j++) { const [x, y] = lid(j / n * tau), k = i / rings, q = on(x * k, y * k, .006 + .012 * (1 - k * k)); pos.push(q.x, q.y, q.z); uv.push(.5 + s * x * k / W / 2 * .97, .5 - y * k / H / 2 * .97); if (i && j) { const b = i * (n + 1) + j, a = b - n - 1; idx.push(a - 1, b - 1, a, a, b - 1, b); } }
+      const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); mesh(e, g, m);
+      // Upper lash: one tapered ribbon that ends in a wing, with two short lashes.
+      const up = []; for (let k = 0; k <= 9; k++) { const t = pi * (1.03 - k / 9 * .98), [x, y] = lid(t), q = on(x * 1.01, y * 1.02 + .004, .020), f = k / 9; up.push([q.x, q.y, q.z, .0045 + .0135 * Math.sin(Math.min(1, f * 1.1) * pi * .62) ** 1.2, .007]); }
+      const w1 = on(W * 1.17, .062, .016), w2 = on(W * 1.30, .094, .008); up.push([w1.x, w1.y, w1.z, .010, .006], [w2.x, w2.y, w2.z, .0012, .001]);
+      sweep(e, lash, up, 34, 8);
+      for (const [x, y, dx, dy] of [[.108, .112, .046, .040], [.128, .076, .052, .030]]) { const a = on(x, y, .02), b = on(x + dx * .6, y + dy * .45, .02), c = on(x + dx, y + dy, .014); sweep(e, lash, [[a.x, a.y, a.z, .010, .006], [b.x, b.y, b.z, .007, .005], [c.x, c.y, c.z, .001, .001]], 7, 6); }
+      // Lower lash on the outer third, and a crease above the lid.
+      const low = []; for (let k = 0; k <= 4; k++) { const [x, y] = lid(-.10 - k * .24), q = on(x, y - .002, .012); low.push([q.x, q.y, q.z, k === 4 ? .001 : .0042, .004]); } sweep(e, mixHex(lash, fair, .25), low, 12, 6);
+      const fold = []; for (let k = 0; k <= 5; k++) { const [x, y] = lid(pi * (.80 - k * .125)), q = on(x * 1.04, y * 1.0 + .040, .004); fold.push([q.x, q.y, q.z, k % 5 ? .0042 : .001, .003]); } sweep(h, mixHex(lash, fair, .55), fold.map(([x, y, z, ...r]) => [x + EX, y + EY, z + z0, ...r]), 16, 6);
+      const b = [[.125, 1.782, .004], [.205, 1.806, .0125], [.290, 1.800, .0105], [.350, 1.772, .002]].map(([x, y, r]) => [x, y, cheekZ(x, y) + .004, r, .006]); sweep(h, brow, b, 16, 6);
+    }
+  }
+  const mixHex = (a, b, t) => mix(a, b, t).getHex();
+  // Head surface, nose and a soft two-tone mouth.
+  function visage(head, { fair, blush, lips, shape }) {
+    F = shape;
+    const geo = new T.SphereGeometry(1, 48, 32), P = geo.attributes.position, w = 49;
+    const nose = (x, y) => .030 * Math.exp(-((x / .030) ** 2 + ((y - 1.445) / .026) ** 2)) + .010 * Math.exp(-((x / .034) ** 2 + ((y - 1.50) / .055) ** 2));
+    const lip = (x, y) => .009 * Math.exp(-((x / .060) ** 2 + ((y - 1.325) / .020) ** 2)) - .010 * Math.exp(-((x / .055) ** 2 + ((y - 1.290) / .016) ** 2));
+    for (let k = 0; k < P.count; k++) { const x = P.getX(k), y = P.getY(k), z = P.getZ(k), X = x * jawWidth(y), Y = FY + y * F.h; P.setXYZ(k, X, Y, z > 0 ? faceDepth(x, y, z) + ease(.2, .5, z) * (nose(X, Y) + lip(X, Y)) : FZ + z * FD); }
+    geo.computeVertexNormals();
+    const G = geo.attributes.normal; for (let v = 0; v <= 32; v++) { const a = v * w, b = a + 48, m = new V(G.getX(a) + G.getX(b), G.getY(a) + G.getY(b), G.getZ(a) + G.getZ(b)).normalize(); G.setXYZ(a, m.x, m.y, m.z); G.setXYZ(b, m.x, m.y, m.z); }
+    const spot = (v, x, y, a, b) => Math.exp(-(((Math.abs(v.x) - x) / a) ** 2 + ((v.y - y) / b) ** 2)) * ease(.2, .45, v.z);
+    tint(mesh(head, geo, skin), (v) => mix(fair, blush, .74 * spot(v, .315, 1.385, .105, .062) + .34 * spot(v, 0, 1.447, .035, .022) + .16 * spot(v, 0, 1.10, .12, .05)));
+    const at = (x, y, d) => [x, y, cheekZ(x, y) + d];
+    const smile = [-1, -.72, -.36, 0, .36, .72, 1].map((t) => { const y = 1.322 + .026 * t * t; return [...at(t * .064, y, .006),   .0016 + .0060 * (1 - t * t) ** .7, .004]; });
+    sweep(head, lips, smile, 26, 8);
+    tint(sweep(head, satin, [-1, -.5, 0, .5, 1].map((t) => [...at(t * .024, 1.303 + .005 * t * t, .000), .001 + .0055 * (1 - t * t), .003]), 12, 8), () => mix(fair, lips, .28));
+  }
+  // One flowing mass of hair from crown to tips, folded into clumps that twist as they fall.
+  function fall(head, { spread, tone, end = .42, wave = 1, clumps = 9, body = 1, curl = .10 }) {
+    const base = (f) => end + .30 * f ** 4;
+    const at = (u, t) => {
+      const f = u * 2 - 1, id = u * clumps, twist = wave * .42 * Math.sin(t * 7.2 + Math.sin(id * 1.7) * .5) * ease(.38, .95, t);
+      const c = Math.abs(Math.sin((id + twist) * pi)), small = Math.abs(Math.sin((id * 2.6 + twist * 1.6 + .3) * pi)), tip = base(f) - .24 * c ** 1.4 + .06 * Math.sin(id * 2.3);
+      const e = Math.min(1, t / .34), over = 1 + (.030 * c + .014 * small) * ease(.02, .4, t) + .045 * c * ease(.4, .9, t);
+      const az = f * spread * (1 - .07 * ease(.4, 1, t)) + wave * .055 * Math.sin(t * 7.2 + f * 2) * ease(.4, 1, t);
+      const y = t < .34 ? 1.69 + SK[1] * 1.035 * Math.cos(.05 + e * 1.52) : 1.69 + (tip - 1.69) * ((t - .34) / .66) ** 1.05;
+      const drop = Math.max(0, (t - .34) / .66), ring = (t < .34 ? Math.sin(.05 + e * 1.52) : 1 - .13 * ease(0, .38, drop) * (1 - ease(.42, .95, drop)) + .13 * body * ease(.35, .95, drop) - .22 * ease(.80, 1, drop)) + wave * .022 * Math.sin(t * 14.4 + id) * drop;
+      return new V(Math.sin(az) * SK[0] * 1.03 * ring * over, y, CX - Math.cos(az) * SK[2] * 1.05 * ring * over * 1);
+    }, paint = (u, t) => { const id = u * clumps, tw = wave * .42 * Math.sin(t * 7.2 + Math.sin(id * 1.7) * .5) * ease(.38, .95, t), c = Math.abs(Math.sin((id + tw) * pi)), fine = Math.sin(u * 190 + Math.sin(u * 63) * 3); return tone(2.32 - 1.9 * t, Math.floor(id) * 1.7).multiplyScalar(.74 + .28 * c ** .7 + .045 * fine); };
+    sheet(head, tress, 96, 28, at, paint, { thick: .035, one: 1 }); sheet(head, tress, 54, 9, at, (u, t) => paint(u, t).multiplyScalar(.8), { thick: .035, one: -1 });
+  }
+  // A single sculpted lock: broad, softly ridged on top, tapering to a point.
+  function curl(p, pts, tone, { seg = 20, n = 11, seed = 0 } = {}) {
+    const c = new T.CatmullRomCurve3(pts.map((a) => new V(a[0], a[1], a[2]))), r = new T.CatmullRomCurve3(pts.map((a) => new V(a[3], a[4], 0)));
+    const pos = [], col = [], uv = [], idx = [];
+    for (let i = 0; i <= seg; i++) {
+      const t = i / seg, o = c.getPoint(t), axis = c.getTangent(t), q = r.getPoint(t), out = new V(o.x, Math.max(0, o.y - 1.69), o.z - CX).normalize(), wide = axis.clone().cross(out).normalize(), up = wide.clone().cross(axis).normalize(), h = tone(o.y, seed, o);
+      for (let k = 0; k <= n; k++) {
+        const a = k / n * tau, x = Math.cos(a), y = Math.sin(a), groove = y > 0 ? .5 + .5 * Math.cos(x * 8.5 + seed + Math.sin(t * 5) * .8) : 0;
+        const d = o.clone().addScaledVector(wide, x * Math.max(.0006, q.x)).addScaledVector(up, y * Math.max(.0006, q.y) * (1 - .30 * groove));
+        pos.push(d.x, d.y, d.z); uv.push(k / n, t * 2.2);
+        const e = (.74 + .26 * Math.max(0, y)) * (1 - .15 * groove) * (1 + .05 * Math.sin(x * 23 + seed)); col.push(h.r * e, h.g * e, h.b * e);
+        if (i && k) { const b = i * (n + 1) + k, l = b - n - 1; idx.push(b - 1, l - 1, b, l - 1, l, b); }
+      }
+    }
+    const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new T.Float32BufferAttribute(col, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
+    const G = geo.attributes.normal, mid = Math.floor(seg / 2) * (n + 1) + Math.round(n / 4), P = geo.attributes.position, m = new V(P.getX(mid), 0, P.getZ(mid) - CX);
+    if (new V(G.getX(mid), 0, G.getZ(mid)).dot(m) < 0) { for (let k = 0; k < idx.length; k += 3) [idx[k + 1], idx[k + 2]] = [idx[k + 2], idx[k + 1]]; geo.setIndex(idx); geo.computeVertexNormals(); }
+    for (let i = 0; i <= seg; i++) { const a = i * (n + 1), b = a + n, v = new V(G.getX(a) + G.getX(b), G.getY(a) + G.getY(b), G.getZ(a) + G.getZ(b)).normalize(); G.setXYZ(a, v.x, v.y, v.z); G.setXYZ(b, v.x, v.y, v.z); }
+    return mesh(p, geo, tress);
+  }
+  // Slender arm with four fingers and a thumb, in the arm joint's mirrored space.
+  function armHD(a, { flesh, glove, shoulder = [.215, 1.19] }) {
+    const [x, y] = shoulder, c = () => hex(glove ?? flesh);
+    tint(sweep(a, skin, [[x, y, 0, .060], [x + .065, y - .14, -.005, .052], [x + .110, y - .265, .005, .047], [x + .140, y - .39, .03, .040], [x + .158, y - .465, .045, .033]], 9, 10), (v) => mix(flesh, 0xff9c8c, .10 * ease(y - .2, y - .3, v.y)));
+    if (glove != null) { tint(sweep(a, satin, [[x + .076, y - .165, -.004, .061], [x + .082, y - .185, -.003, .058], [x + .110, y - .265, .006, .053], [x + .140, y - .39, .03, .045], [x + .160, y - .47, .046, .038]], 12, 12), c); }
+    const h = group(a, x + .170, y - .515, .055); h.rotation.set(-.25, -.30, .22); const m = glove != null ? satin : skin;
+    tint(ball(h, m, 0, 0, 0, .030, .056, .047), c);
+    for (let i = 0; i < 4; i++) { const z = .036 - i * .024, L = [.078, .088, .082, .064][i]; tint(sweep(h, m, [[.002, -.030, z, .0135], [.004, -.045 - L * .45, z * 1.10, .0135], [-.012, -.045 - L * .85, z * 1.12, .0115], [-.020, -.047 - L, z * 1.1, .004]], 7, 6), c); }
+    tint(sweep(h, m, [[-.002, .012, .036, .014], [-.010, -.012, .066, .0145], [-.018, -.046, .078, .012], [-.021, -.060, .080, .004]], 7, 6), c);
+  }
+  const cup = new T.SphereGeometry(1, 7, 5);
+  function bloom(p, x, y, z, r, a, b, ry = 0, rx = 0) {
+    const g = group(p, x, y, z); g.rotation.set(rx, ry, 0);
+    for (const [k, n, size, tilt] of [[0, 5, 1, .30], [1, 3, .66, .75]]) for (let i = 0; i < n; i++) {
+      const q = group(g, 0, 0, k * r * .20); q.rotation.z = i / n * tau + k * .6; const f = group(q, 0, r * .46 * size, 0); f.rotation.set(tilt, .22, 0);
+      const o = mesh(f, cup, satin); o.scale.set(r * .60 * size, r * .52 * size, r * .16); tint(o, (v) => mix(a, b, .55 + v.y / r * .9));
+    }
+    const o = mesh(g, cup, satin, 0, 0, r * .30); o.scale.set(r * .24, r * .24, r * .26); tint(o, () => mix(a, 0x5a0a2a, .25));
+    return g;
+  }
+  function rosePrincess() {
+    const p = new T.Group(), head = bind(group(p, 0, .405, 0), 'head'); head.scale.set(.80, .84, .84);
+    const wine = 0xc2185b, deep = 0xe0386f, coral = 0xff7fa3, pale = 0xffcfdd, cream = 0xfff4ee, fair = 0xffe2d4;
+    const tone = dye(0xc98238, 0xe09c49, 0xffc873, 0xffdf9c, 1.30, .45, 0xfff3cf);
+    visage(head, { fair, blush: 0xff8296, lips: 0xd4486a, shape: { w: .488, h: .565, jaw: .12, cheek: .020, chin: .020 } });
+    eyes(head, { fair, iris: [0x23805a, 0x5fd07c, 0xdcffb0, 0x143d33], lash: 0x4a2a22, brow: 0xb67b3c });
+    scalp(head, tone);
+    fall(head, { spread: 1.98, tone, end: .30, clumps: 9 });
+    // Curtain fringe from a centre parting, then long locks in front of the shoulders.
+    const F2 = (x, y, d) => { const q = front(x, y); return [x, y, q + d]; };
+    for (const s of sides) {
+      const h = mirror(head, s), T1 = (y, j, o) => tone(y, j, o);
+      curl(h, [[.01, 2.30, .06, .02, .012], [...F2(.10, 2.20, .035), .085, .040], [...F2(.27, 2.03, .045), .125, .050], [...F2(.43, 1.84, .055), .120, .050], [...F2(.525, 1.62, .06), .092, .044], [.575, 1.42, .385, .066, .036], [.560, 1.24, .375, .040, .024], [.520, 1.08, .385, .002, .002]], T1, { seed: 1 });
+      curl(h, [[.0, 2.30, .08, .018, .012], [...F2(.055, 2.17, .050), .070, .034], [...F2(.16, 2.01, .062), .092, .040], [...F2(.285, 1.90, .066), .075, .034], [...F2(.385, 1.79, .062), .045, .024], [...F2(.44, 1.70, .055), .002, .002]], T1, { seed: 2.4 });
+      curl(h, [[.0, 2.29, .10, .012, .010], [...F2(.030, 2.14, .056), .046, .026], [...F2(.080, 2.00, .066), .056, .030], [...F2(.155, 1.905, .066), .034, .020], [...F2(.205, 1.855, .056), .002, .002]], T1, { seed: 4 });
+      curl(h, [[.30, 2.18, .10, .03, .02], [.52, 1.98, .16, .11, .045], [.640, 1.68, .17, .125, .055], [.640, 1.38, .19, .110, .058], [.555, 1.12, .27, .100, .058], [.545, .88, .33, .092, .054], [.615, .66, .33, .078, .046], [.585, .46, .30, .050, .034], [.53, .30, .29, .003, .003]], T1, { seed: 5.5, seg: 30 });
+      curl(h, [[.10, 2.28, .04, .02, .012], [.34, 2.12, .22, .09, .04], [.505, 1.90, .275, .105, .05], [.590, 1.66, .235, .085, .05], [.600, 1.44, .22, .06, .04], [.585, 1.26, .22, .003, .003]], T1, { seed: 3.1 });
+      curl(h, [[.34, 2.08, .24, .004, .01], [.48, 1.86, .30, .035, .02], [.560, 1.62, .27, .060, .034], [.560, 1.36, .30, .062, .036], [.480, 1.12, .355, .056, .034], [.455, .93, .40, .050, .032], [.500, .76, .41, .036, .026], [.480, .62, .39, .002, .002]], T1, { seed: 7, seg: 24 });
+      // Braided band behind the tiara.
+      for (let k = 0; k < 11; k++) { const a = .08 + k * .128, r = .705, side = k % 2 ? 1 : -1, q = group(h, Math.sin(a) * r * 1.0, 1.69 + Math.cos(a) * r * .945, .13 + side * .020 - .03 * Math.sin(a)); q.rotation.set(0, side * .62, -a); tint(ball(q, silk, 0, 0, 0, .074, .034, .040), (v) => tone(2.0 - .02 * k, k).multiplyScalar(.9 + 2.4 * Math.max(-.05, v.y))); }
+      for (const [x, y, z, r, c1, c2] of [[.615, 1.80, .30, .088, wine, coral], [.665, 1.67, .245, .062, coral, pale]]) bloom(h, x, y, z, r, c1, c2, .95, -.15);
+      for (const [x, y, t] of [[.70, 1.90, .7], [.715, 1.60, -.5]]) ball(h, 0x5aa564, x, y, .22, .058, .028, .018, t);
+    }
+    // Tiara: a fine band, five open arches and cut stones.
+    const at = (a, y, r = .655) => [Math.sin(a) * r, y, Math.cos(a) * r * .66 + .08], rise = (a) => 2.075 + .055 * Math.cos(a * 1.5);
+    for (const d of [0, .034]) line(head, gold, d ? .0075 : .0125, ...[-1, -.75, -.5, -.25, 0, .25, .5, .75, 1].map((a) => at(a, rise(a) + d)));
+    for (let k = -5; k <= 5; k++) ball(head, 0xfff8f0, ...at(k * .185, rise(k * .185) + .017, .662), .0115);
+    for (const [a, h] of [[0, .27], [-.37, .185], [.37, .185], [-.70, .12], [.70, .12]]) {
+      const [x, y, z] = at(a, rise(a) + .035), q = group(head, x, y, z); q.rotation.set(-.20, a * .9, 0);
+      for (const s of sides) { sweep(q, gold, [[s * .100, 0, 0, .0085], [s * .098, h * .40, 0, .0095], [s * .035, h * .72, 0, .009], [0, h, 0, .007]], 10, 5); sweep(q, honey, [[s * .010, 0, 0, .006], [s * .052, h * .20, .004, .006], [s * .028, h * .44, .004, .005], [0, h * .34, .004, .003]], 8, 4); }
+      ball(q, honey, 0, h + .008, 0, .017); ball(q, 0xfff8f0, 0, h + .030, 0, .013);
+      const gem = mesh(q, new T.OctahedronGeometry(1, 0), wetGem, 0, h * .58, .010); gem.scale.set(h * .115, h * .17, .022);
+    }
+    // Figure: neck, shoulders and a fitted bodice.
+    tint(sweep(p, skin, [[0, 1.10, -.015, .095, .075], [0, 1.20, -.015, .125, .080], [0, 1.25, -.012, .088, .076], [0, 1.31, -.005, .070, .066], [0, 1.41, 0, .070, .066]], 16, 16), () => hex(fair));
+    const lathe = (m, rows, colour, nu = 48) => { const c = new T.CatmullRomCurve3(rows.map(([y, w, d]) => new V(w, y, d))); return sheet(p, m, nu, rows.length * 2, (u, v) => { const q = c.getPoint(v), t = u * tau; return new V(Math.sin(t) * q.x, q.y, Math.cos(t) * q.z); }, colour, { wrap: true, thick: .010, one: -1 }); };
+    lathe(satin, [[1.235, .148, .096], [1.19, .205, .122], [1.12, .208, .138], [1.03, .178, .128], [.95, .150, .118], [.90, .162, .128]], (u, v) => { const t = Math.abs(u < .5 ? u : 1 - u); return mix(mix(deep, wine, v), cream, ease(.105 - .035 * v, .095 - .035 * v, t)); }, 64);
+    for (const s of sides) { const h = mirror(p, s); line(h, honey, .0065, [.128, 1.195, .108], [.118, 1.11, .124], [.085, 1.00, .122], [.055, .905, .128]); for (let k = 0; k < 3; k++) line(h, coral, .0045, [.0, 1.10 - k * .055, .144 - k * .004], [.045, 1.115 - k * .055, .140 - k * .004], [.092 - k * .012, 1.13 - k * .055, .126 - k * .002]); }
+    lathe(satin, [[1.262, .078, .070], [1.250, .125, .092], [1.222, .170, .112]].map(([y, w, d]) => [y, w, d]), () => hex(cream), 40);
+    for (let k = 0; k < 22; k++) { const t = k / 22 * tau; ball(p, 0xfff8f0, Math.sin(t) * .166, 1.222, Math.cos(t) * .110, .0115); }
+    ball(p, honey, 0, 1.205, .128, .026, .030, .012); const heart = mesh(p, new T.OctahedronGeometry(1, 1), wetGem, 0, 1.205, .140); heart.scale.set(.017, .022, .010);
+    // Skirt: ruffled cream underskirt, a draped overskirt that parts in front, and a scalloped top layer.
+    const bell = (y) => .150 + .49 * ease(.945, -.30, y) ** .56 * 1.06, TOP = .925;
+    sheet(p, satin, 112, 8, (u, v) => { const t = u * tau, y = TOP + (.030 - TOP) * v, w = Math.cos(t * 16) * .026 * v * v, r = bell(y) * .97 + w + .02 * ease(.85, 1, v); return new V(Math.sin(t) * r, y + Math.cos(t * 16) * .008 * v ** 4, Math.cos(t) * r * .94); }, (u, v) => mix(mix(0xffe3e6, cream, .5 + .5 * Math.cos(u * tau * 16)), pale, ease(.90, .93, v) * ease(.985, .955, v) * .9), { wrap: true, thick: .010, one: -1 });
+    const gap = (v) => .16 + .50 * v ** .9, over = (u, v) => { const g = gap(v), t = g + (tau - 2 * g) * u, y = TOP + (.105 - TOP) * v + .05 * Math.exp(-((Math.min(u, 1 - u) / .06) ** 2)) * v, f = Math.cos(u * tau * 11) , f2 = Math.cos(u * tau * 23 + 1), r = bell(y) + .002 + .016 * ease(0, .2, v) + .032 * v + (f * .036 + f2 * .010) * ease(.05, .9, v) + .03 * ease(.80, 1, v); return new V(Math.sin(t) * r, y, Math.cos(t) * r * .94); };
+    sheet(p, satin, 88, 8, over, (u, v, side) => side > 0 ? mix(coral, pale, .5) : mix(mix(wine, deep, ease(0, .35, v)), coral, ease(.25, 1, v) * .80 + .22 * Math.cos(u * tau * 11) * v), { thick: .014 });
+    const edge = []; for (let k = 16; k >= 1; k--) edge.push(over(0, k / 16)); const right = []; for (let k = 1; k <= 16; k++) right.push(over(1, k / 16)); const hem = []; for (let k = 0; k <= 132; k++) hem.push(over(k / 132, 1));
+    for (const [pts, r, seg] of [[edge.reverse().concat(hem.slice(1), right.reverse().slice(1)), .0105, 170]]) mesh(p, new T.TubeGeometry(new T.CatmullRomCurve3(pts), seg, r, 4, false), honey);
+    const N = 7, swag = (u, v) => { const t = u * tau, c = Math.abs(Math.sin(u * N * pi)), y = TOP + .004 - (.15 + .20 * c ** .8) * v, pleat = Math.sin(v * pi * 5 + c * 2) * .010 * ease(.1, .5, v) * (1 - .4 * c), r = bell(y) + .004 + .050 * ease(0, .35, v) + .035 * v + pleat + .028 * c * v; return new V(Math.sin(t) * r, y, Math.cos(t) * r * .94); };
+    sheet(p, satin, 84, 8, swag, (u, v, side) => side > 0 ? hex(coral) : mix(mix(coral, 0xffa9c2, v), pale, ease(.72, 1, v) * .8), { wrap: true, thick: .012, one: -1 });
+    const lace = []; for (let k = 0; k <= 84; k++) lace.push(swag(k / 84, 1)); mesh(p, new T.TubeGeometry(new T.CatmullRomCurve3(lace), 112, .0085, 4, false), material(cream, 0, .6));
+    for (let k = 0; k < N; k++) { const q = swag(k / N, .92), t = k / N * tau; if (k === 0) continue; const g = group(p, q.x, q.y, q.z); g.rotation.y = t; bloom(g, 0, 0, .02, .058, wine, coral); for (const s of sides) ball(g, 0x5aa564, s * .055, -.012, .012, .036, .017, .010, s * -.4); }
+    bloom(p, 0, .905, .165, .075, wine, coral); for (const s of sides) { bloom(p, s * .085, .905, .148, .045, coral, pale, s * .5); ball(p, 0x5aa564, s * .135, .915, .125, .040, .018, .012, s * .3); }
+    lathe(satin, [[.955, .162, .130], [.925, .166, .136], [.895, .178, .144]], () => hex(wine), 40);
+    // Bow with long tails.
+    const bow = group(p, 0, .93, -.155);
+    for (const s of sides) {
+      const b = mirror(bow, s);
+      sheet(b, satin, 14, 9, (u, v) => { const a = u * tau, L = Math.sin(v * pi) ** .6, x = .02 + .25 * v, w = .012 + .080 * L * (1 + .35 * v); return new V(x, .03 * v + Math.sin(a) * w + .025 * Math.sin(v * pi), -.03 - Math.cos(a) * .040 * L - .05 * v); }, (u, v) => mix(wine, coral, .25 + .75 * v), { wrap: true, thick: .008 });
+      sheet(b, satin, 6, 11, (u, v) => { const k = u * 2 - 1, y = -.01 - .66 * v - .035 * (1 - Math.abs(k)) * -ease(.9, 1, v); return new V(.03 + .17 * v + k * (.028 + .050 * v), y, -.05 - .42 * ease(0, 1, v) - .02 * Math.sin(v * 9 + k)); }, (u, v) => mix(wine, coral, v), { thick: .010 });
+    }
+    ball(bow, deep, 0, 0, -.045, .042, .050, .036);
+    for (const s of sides) {
+      const a = limb(p, s, 'arm'), l = limb(p, s, 'leg');
+      armHD(a, { flesh: fair, glove: cream });
+      // Gathered puff sleeve with a gold band and lace cuff.
+      const puff = group(a, .246, 1.165, 0); puff.rotation.z = .50;
+      sheet(puff, satin, 48, 10, (u, v) => { const t = u * tau, k = Math.sin(v * pi), r = .048 + .078 * k ** .75 + Math.cos(t * 12) * .0075 * k ** .5; return new V(Math.sin(t) * r, .095 - .190 * v, Math.cos(t) * r); }, (u, v) => mix(mix(deep, coral, ease(.1, .8, v)), pale, .25 * (.5 + .5 * Math.cos(u * tau * 12))), { wrap: true, thick: .008, one: -1 });
+      tor(puff, gold, 0, -.094, 0, .058, .0085, true);
+      sheet(puff, satin, 48, 2, (u, v) => { const t = u * tau, r = .058 + .036 * v + Math.cos(t * 12) * .008 * v; return new V(Math.sin(t) * r, -.095 - .038 * v, Math.cos(t) * r); }, (u, v) => mix(cream, pale, .4 * (1 - v)), { wrap: true, thick: .006 });
+      const top = group(a, .293, 1.020, -.004); top.rotation.z = .42; tor(top, gold, 0, 0, 0, .0600, .0065, true);
+      const wrist = group(a, .362, .765, .038); wrist.rotation.set(-.2, 0, .25); tor(wrist, gold, 0, 0, 0, .046, .0065, true); for (let k = 0; k < 8; k++) ball(wrist, 0xfff8f0, Math.sin(k * tau / 8) * .047, 0, Math.cos(k * tau / 8) * .047, .0095);
+      sweep(l, cream, [[.085, .60, 0, .070], [.085, .30, 0, .055], [.085, .10, 0, .045]], 10, 10);
+      ball(l, deep, .085, .050, .050, .058, .050, .110); ball(l, honey, .085, .080, .140, .016);
+    }
+    const drift = bind(group(p), 'swirl');
+    for (let k = 0; k < 3; k++) for (const [a, r, y, size, roll] of [[0, .86, .42, .062, .5], [.72, .95, .72, .048, -.8], [1.38, .84, .22, .054, 1.5]]) {
+      const q = group(drift); q.rotation.y = k * tau / 3 + a; const leaf = group(q, 0, y, r); leaf.rotation.set(roll, .4, roll * .7);
+      sheet(leaf, satin, 6, 4, (u, v) => { const x = u * 2 - 1, w = Math.sin(pi * (.06 + .90 * v)) ** .7; return new V(x * w * size * .8, (v - .5) * size * 1.9, (x * x * .5 + (v - .5) ** 2) * size * .9); }, (u, v) => mix(deep, pale, v), { thick: .004 });
+    }
+    shade(p);
+    return p;
+  }
+  return { princess, mermaid, fairy, witch, popstar, moon, rose: rosePrincess };
 };
