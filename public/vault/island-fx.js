@@ -163,8 +163,103 @@ function sealDisplay(scene,make,position,i){
   };
 }
 
-const arc=new T.TorusGeometry(.68,.027,5,36);
 const sparks=new T.OctahedronGeometry(.07);
+const size=4.2,veil=new T.PlaneGeometry(size,size);
+const auraPoint=new T.Object3D();
+
+// Project only the current posed avatar into a small silhouette. The projection
+// matches the camera-facing quad at the actor's depth, even off centre.
+const maskScene=new T.Scene(),maskCamera=new T.PerspectiveCamera(),centre=new T.Vector3();
+maskScene.matrixWorldAutoUpdate=false;
+maskScene.overrideMaterial=new T.MeshBasicMaterial({depthTest:false,depthWrite:false,toneMapped:false,side:T.DoubleSide});
+maskCamera.matrixAutoUpdate=false;
+export function drawAuras(renderer,camera,actors){
+  const previous=renderer.getRenderTarget();
+  for(const actor of actors.values()){
+    if(!actor.aura?.visible||!actor.model||!actor.root.visible)continue;
+    const {glow}=actor;
+    // SkinnedMesh updates its inverse bind matrix in updateMatrixWorld.
+    actor.root.updateMatrixWorld(true);
+    centre.setFromMatrixPosition(glow.matrixWorld).applyMatrix4(camera.matrixWorldInverse);
+    const depth=-centre.z,proj=camera.projectionMatrix.elements;
+    glow.visible=depth>.1&&Math.abs(centre.x)<depth/proj[0]+size/2&&Math.abs(centre.y)<depth/proj[5]+size/2;
+    if(!glow.visible)continue;
+    maskCamera.matrix.copy(camera.matrixWorld);maskCamera.matrixWorldNeedsUpdate=true;
+    const m=maskCamera.projectionMatrix.copy(camera.projectionMatrix).elements;
+    m[0]=m[5]=2*depth/size;
+    m[8]=2*centre.x/size;m[9]=2*centre.y/size;
+    maskCamera.projectionMatrixInverse.copy(maskCamera.projectionMatrix).invert();
+    const uni=glow.material.uniforms,right=camera.matrixWorld.elements;
+    uni.wind.value=actor.wind.x*right[0]+actor.wind.z*right[2];
+    actor.auraMotes.rotation.y=Math.atan2(right[8],right[10]);
+    // Borrow the hierarchy without reparenting it or updating the pose twice.
+    maskScene.children[0]=actor.model.scene;
+    try{
+      renderer.setRenderTarget(actor.mask);
+      renderer.render(maskScene,maskCamera);
+    }finally{
+      maskScene.children.length=0;
+      renderer.setRenderTarget(previous);
+    }
+  }
+}
+
+function corona(tint,texture){
+  const material=new T.ShaderMaterial({
+    transparent:true,depthWrite:false,
+    uniforms:{mask:{value:texture},wind:{value:0},tint:{value:tint},phase:{value:0},kind:{value:0},charge:{value:0},flash:{value:0}},
+    vertexShader:`
+      varying vec2 v;
+      void main(){
+        v=uv;
+        vec4 eye=modelViewMatrix*vec4(0.,0.,0.,1.);
+        eye.xy+=position.xy;
+        gl_Position=projectionMatrix*eye;
+      }`,
+    fragmentShader:`
+      varying vec2 v;
+      uniform float phase,kind,charge,flash,wind;
+      uniform vec3 tint;
+      uniform sampler2D mask;
+      float sampleBody(vec2 uv,float level){
+        return textureLod(mask,uv,level).r;
+      }
+      void main(){
+        float rise=smoothstep(.19,.87,v.y);
+        float appear=1.-smoothstep(.0,.14,v.y-.12-charge*.8);
+        if(appear<.01)discard;
+        vec2 uv=v;
+        float s=uv.x*115.+wind*uv.y*61.;
+        float wave=sin(s+2.3*sin(uv.y*15.-phase*7.+s*.21)+phase*2.);
+        float spikes=.5+.5*wave;
+        if(kind<.5)spikes=.5+.5*sin(uv.y*45.-phase*10.+s*.22);
+        else if(kind<1.5)spikes=pow(.5+.5*sin(s*.64+phase*3.+uv.y*11.),3.);
+        else if(kind<2.5)spikes=abs(fract(s*.075+phase*.24)-.5)*2.;
+        float reach=(.05+.105*spikes+.05*flash)*(.45+.65*rise);
+        vec2 dir=vec2(-wind*(1.15-.4*rise)+.145*wave,kind>2.5?1.26:1.);
+        float core=sampleBody(uv,0.);
+        float close=sampleBody(uv,1.8);
+        float soft=sampleBody(uv,3.45);
+        float rim=max(close*1.95,soft*1.04);
+        float flame=0.;
+        for(int i=1;i<=6;i++){
+          float f=float(i)/6.;
+          float a=sampleBody(uv-dir*reach*f,1.5+f);
+          flame=max(flame,a*(1.-f*.82));
+        }
+        float energy=max(rim,flame);
+        float alpha=(smoothstep(.04,.55,energy)+soft*.7)*appear*(1.-core);
+        vec3 c=mix(tint*tint*.65,tint,smoothstep(.12,.63,energy));
+        c=mix(c,vec3(1.),smoothstep(.57,.98,energy)*.96);
+        gl_FragColor=vec4(c,min(.98,alpha));
+        #include <colorspace_fragment>
+      }`
+  });
+  const mesh=new T.Mesh(veil,material);
+  mesh.visible=false;
+  mesh.position.y=1.12;
+  return mesh;
+}
 export function showAura(actor,p,t,now,quiet,tricks){
   const charging=p?.attune;
   if(!charging&&!(p?.aura?.until>now)){
@@ -174,30 +269,38 @@ export function showAura(actor,p,t,now,quiet,tricks){
   if(!actor.aura){
     const group=actor.aura=new T.Group();
     actor.root.add(group);
-    const mat=new T.MeshBasicMaterial({transparent:true,opacity:.87,depthWrite:false});
-    const band=new T.Mesh(arc,mat);band.rotation.x=Math.PI/2;group.add(band);
-    const motes=new T.InstancedMesh(sparks,mat,14);
-    motes.frustumCulled=false;group.add(motes);
-    const mist=new T.Mesh(new T.CylinderGeometry(.78,.61,1.2,24,1,true),
-      new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:{tint:{value:mat.color}},
-        vertexShader:'varying float fade;void main(){fade=1.-uv.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-        fragmentShader:'varying float fade;uniform vec3 tint;void main(){gl_FragColor=vec4(tint,fade*fade*.58);}'}));
-    mist.position.y=.68;group.add(mist);
+    const mat=new T.MeshBasicMaterial({transparent:true,opacity:.94,depthWrite:false});
+    actor.mask=new T.WebGLRenderTarget(128,128,{depthBuffer:false,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter});
+    actor.wind=new T.Vector3();
+    actor.glow=corona(mat.color,actor.mask.texture);
+    const motes=new T.InstancedMesh(sparks,mat,24);
+    motes.frustumCulled=false;
+    group.add(motes,actor.glow);
+    actor.auraMotes=motes;
   }
-  const group=actor.aura,[band,motes]=group.children;
-  group.visible=true;group.position.y=Math.max(0,p.y-actor.root.position.y)+.09;
+  const group=actor.aura,[motes,glow]=group.children;
+  group.visible=true;
+  group.position.copy(actor.rig.position);group.position.y+=.09;
   const f=charging?Math.max(.05,Math.min(1,(now-charging.at)/2000)):1;
-  band.material.color.setHex(vaultMap.powers[charging?vaultMap.kind(tricks,charging.i):p.aura.kind].color);
+  const kind=charging?vaultMap.kind(tricks,charging.i):p.aura.kind;
+  const flash=charging||quiet?0:Math.max(0,1-(now-p.aura.until+30000)/430);
+  motes.material.color.setHex(vaultMap.powers[kind].color);
   if(quiet)t=0;
-  group.scale.set(1,f,1);
-  band.scale.setScalar(charging?1.9-f:.99+.06*Math.sin(5*t));
+  const u=glow.material.uniforms;
+  u.kind.value=kind;u.phase.value=t;u.charge.value=f;u.flash.value=flash;
+  actor.wind.set(quiet?0:(p.dx||0)/8,0,quiet?0:(p.dz||0)/8).clampLength(0,1);
   const o=auraPoint;
-  for(let k=0;k<14;k++){
-    const u=(k*.618+t*.68)%1,a=k*2.4+t*2.6;
-    o.position.set(Math.sin(a)*.73,u*1.8,Math.cos(a)*.73);
-    o.rotation.y=a;o.scale.setScalar(.2+.8*Math.sin(u*Math.PI));o.scale.y*=2;
+  for(let k=0;k<motes.count;k++){
+    const h=(k*.618+t*(kind===3?.73:.46))%1,a=k*2.4+t*(kind===1?2.8:1.3);
+    const size=.27+.73*Math.sin(h*Math.PI),side=k%2?1:-1;
+    o.position.set(side*(.71+.2*Math.sin(a)+.13*flash),f*h*2.45,-.19+.13*Math.cos(a));
+    o.rotation.set(0,a,kind===0?side*.67:kind===1?a:0);
+    o.scale.setScalar(size*.64);
+    if(kind===0)o.scale.y*=2;
+    if(kind===1&&k%3===0)o.scale.y*=2.6;
+    if(kind===2)o.scale.y*=1.75;
+    if(kind===3){o.scale.x*=.65;o.scale.y*=3.1}
     o.updateMatrix();motes.setMatrixAt(k,o.matrix);
   }
   motes.instanceMatrix.needsUpdate=true;
 }
-const auraPoint=new T.Object3D();

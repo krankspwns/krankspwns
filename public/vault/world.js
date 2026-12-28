@@ -1,4 +1,4 @@
-import {islandEffects,showAura} from './island-fx.js';
+import {islandEffects,showAura,drawAuras} from './island-fx.js';
 import {spearMotion,throwPose} from './spear-pose.js';
 import {netLauncher,netEffects} from './nets.js';
 import {explosions} from './explosion.js';
@@ -339,8 +339,8 @@ export function world(canvas,layer,read,feel){
     scene.remove(a.root,a.rope);
     a.ring.geometry.dispose();a.ring.material.dispose();
     if(a.aura){
-      const [band,motes,mist]=a.aura.children;
-      band.material.dispose();motes.dispose();mist.geometry.dispose();mist.material.dispose();
+      const [motes,glow]=a.aura.children;
+      a.mask.dispose();motes.material.dispose();motes.dispose();glow.material.dispose();
     }
     if(a.pull){scene.remove(a.pull);a.pull.geometry.dispose()}
     a.field?.removeFromParent();
@@ -661,7 +661,6 @@ export function world(canvas,layer,read,feel){
       a.frameAt=run?Math.min(now,r.tick+stepMs):now;
       const ground=run?vaultSimulation.levelAt(p):0;
       root.position.y=ground+(run?Math.max(0,springLift(root.position)-p.y):0);
-      showAura(a,run&&!flat?p:null,t,now,view.gentle,r?.tricks);
       stride(a,p,p.y-ground,dt,now,run&&!flat,view.gentle);
       if(a.touchdown&&!view.gentle&&!reduceEffects){
         burst(root.position,t,halo,6,.55);
@@ -892,6 +891,7 @@ export function world(canvas,layer,read,feel){
           if(d<1.46)rig.position.y=Math.max(rig.position.y,padHeights[j]*(1-smooth(.65,1.46,d)));
         }
       }
+      showAura(a,run&&!flat&&root.visible?p:null,t,now,view.gentle,r?.tricks);
       if(a.mixer&&root.visible){
         restoreJoints(a);
         const walk=flat?0:a.pace*(1-slide)*(1-.65*jab),win=r?.phase==='results';
@@ -1414,6 +1414,7 @@ export function world(canvas,layer,read,feel){
     // Spread CPU preparation over lobby frames. Never build extra models in combat.
     if(!run&&warm.length&&performance.now()-ms<12)gearPool.warm(warm.pop());
     frame++;
+    if(run)drawAuras(renderer,camera,actors);
     renderer.render(scene,camera);
     if(!canvas.dataset.ready&&renderer.info.render.calls>0&&!renderer.getContext().isContextLost()){
       canvas.dataset.ready='yes';

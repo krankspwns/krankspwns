@@ -1734,3 +1734,65 @@ test('every avatar has its own first-person hands',async({page})=>{
     expect(r.most,r.id).toBeLessThanOrEqual(7);
   }
 });
+
+test('full-body island glow follows the rig, respects gentle motion and expires',async({page})=>{
+  await page.goto('/vault/map.js');
+  await page.addScriptTag({url:'/vault/map.js'});
+  const result=await page.evaluate(async()=>{
+    const T=await import('/vendor/three-0.170.0.module.min.js');
+    const {showAura}=await import('/vault/island-fx.js');
+    const actor={root:new T.Group(),rig:new T.Group()},tricks=[2,0,3,1];
+    actor.rig.position.set(.25,2,.3);
+    showAura(actor,{attune:{i:0,at:0}},1,1000,false,tricks);
+    const group=actor.aura,uniforms=actor.glow.material.uniforms;
+    const progress=[uniforms.kind.value,uniforms.charge.value];
+    const tones=vaultMap.powers.map(({color},kind)=>{
+      const p={aura:{kind,until:31000}};
+      showAura(actor,p,4,1000,true,tricks);
+      const pose=actor.auraMotes.instanceMatrix.array.slice();
+      showAura(actor,p,5,1200,true,tricks);
+      return uniforms.tint.value.getHex()===color&&uniforms.kind.value===kind&&
+        uniforms.phase.value===0&&uniforms.flash.value===0&&
+        pose.every((x,i)=>actor.auraMotes.instanceMatrix.array[i]===x);
+    });
+    const height=group.position.y;
+    showAura(actor,{aura:{kind:0,until:31000}},31,31000,false,tricks);
+    return {progress,tones,height,expired:!group.visible,reused:actor.root.children.length===1};
+  });
+  expect(result).toEqual({progress:[2,.5],tones:[true,true,true,true],height:2.09,expired:true,reused:true});
+});
+
+test('running fox casts its posed silhouette into an isolated aura mask',async({page})=>{
+  await page.goto('/vault/map.js');
+  await page.addScriptTag({url:'/vault/map.js'});
+  const result=await page.evaluate(async()=>{
+    const T=await import('/vendor/three-0.170.0.module.min.js');
+    const {character,standAt}=await import('/avatars3d/studio.js');
+    const {showAura,drawAuras}=await import('/vault/island-fx.js');
+    const renderer=new T.WebGLRenderer(),camera=new T.PerspectiveCamera(43,1,.08,260);
+    const model=await character('fox'),root=new T.Group(),rig=new T.Group();
+    const scene=new T.Scene(),actor={model,root,rig};
+    standAt(model,1.85);rig.add(model.scene);root.add(rig);scene.add(root);
+    scene.add(new T.AmbientLight(0xffffff,2));
+    rig.rotation.y=Math.PI/2;
+    model.mixer.clipAction(model.animations.find(c=>c.name==='Walk')).play();
+    const masks=[];
+    for(const x of [-6,5]){
+      root.position.set(x,0,4);
+      camera.position.set(x+.6,1.6,8);camera.lookAt(x,1,4);camera.updateMatrixWorld();
+      model.mixer.update(.18);
+      showAura(actor,{aura:{kind:3,until:24000},dx:6},2,2000,false,[]);
+      drawAuras(renderer,camera,new Map([[1,actor]]));
+      renderer.render(scene,camera);
+      const pixels=new Uint8Array(128*128*4);
+      renderer.readRenderTargetPixels(actor.mask,0,0,128,128,pixels);
+      masks.push(pixels.filter((_,i)=>i%4===0));
+    }
+    const count=masks.map(m=>m.filter(x=>x>128).length);
+    const changed=masks[0].filter((v,i)=>v!==masks[1][i]).length;
+    return {count,changed,parent:model.scene.parent===rig,restored:renderer.getRenderTarget()===null};
+  });
+  expect(result.parent&&result.restored).toBe(true);
+  for(const pixels of result.count)expect(pixels).toBeGreaterThan(700);
+  expect(result.changed).toBeGreaterThan(20);
+});
