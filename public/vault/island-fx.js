@@ -163,59 +163,101 @@ function sealDisplay(scene,make,position,i){
   };
 }
 
-const arc=new T.TorusGeometry(.68,.027,5,36);
 const sparks=new T.OctahedronGeometry(.07);
-const veil=new T.PlaneGeometry(3.5,3.7);
+const size=4.2,veil=new T.PlaneGeometry(size,size);
 const auraPoint=new T.Object3D();
 
-// The plane turns with the camera and sits behind opaque parts of the hero.
-// Two rippling contours keep the edge bright on both sky and dark terrain.
-function corona(tint){
+// Project only the current posed avatar into a small silhouette. The projection
+// matches the camera-facing quad at the actor's depth, even off centre.
+const maskScene=new T.Scene(),maskCamera=new T.PerspectiveCamera(),centre=new T.Vector3();
+maskScene.matrixWorldAutoUpdate=false;
+maskScene.overrideMaterial=new T.MeshBasicMaterial({depthTest:false,depthWrite:false,toneMapped:false,side:T.DoubleSide});
+maskCamera.matrixAutoUpdate=false;
+export function drawAuras(renderer,camera,actors){
+  const previous=renderer.getRenderTarget();
+  for(const actor of actors.values()){
+    if(!actor.aura?.visible||!actor.model||!actor.root.visible)continue;
+    const {glow}=actor;
+    // SkinnedMesh updates its inverse bind matrix in updateMatrixWorld.
+    actor.root.updateMatrixWorld(true);
+    centre.setFromMatrixPosition(glow.matrixWorld).applyMatrix4(camera.matrixWorldInverse);
+    const depth=-centre.z,proj=camera.projectionMatrix.elements;
+    glow.visible=depth>.1&&Math.abs(centre.x)<depth/proj[0]+size/2&&Math.abs(centre.y)<depth/proj[5]+size/2;
+    if(!glow.visible)continue;
+    maskCamera.matrix.copy(camera.matrixWorld);maskCamera.matrixWorldNeedsUpdate=true;
+    const m=maskCamera.projectionMatrix.copy(camera.projectionMatrix).elements;
+    m[0]=m[5]=2*depth/size;
+    m[8]=2*centre.x/size;m[9]=2*centre.y/size;
+    maskCamera.projectionMatrixInverse.copy(maskCamera.projectionMatrix).invert();
+    const uni=glow.material.uniforms,right=camera.matrixWorld.elements;
+    uni.wind.value=actor.wind.x*right[0]+actor.wind.z*right[2];
+    actor.auraMotes.rotation.y=Math.atan2(right[8],right[10]);
+    // Borrow the hierarchy without reparenting it or updating the pose twice.
+    maskScene.children[0]=actor.model.scene;
+    try{
+      renderer.setRenderTarget(actor.mask);
+      renderer.render(maskScene,maskCamera);
+    }finally{
+      maskScene.children.length=0;
+      renderer.setRenderTarget(previous);
+    }
+  }
+}
+
+function corona(tint,texture){
   const material=new T.ShaderMaterial({
     transparent:true,depthWrite:false,
-    uniforms:{tint:{value:tint},phase:{value:0},kind:{value:0},charge:{value:0},flash:{value:0}},
+    uniforms:{mask:{value:texture},wind:{value:0},tint:{value:tint},phase:{value:0},kind:{value:0},charge:{value:0},flash:{value:0}},
     vertexShader:`
       varying vec2 v;
       void main(){
-        v=uv*2.-1.;
+        v=uv;
         vec4 eye=modelViewMatrix*vec4(0.,0.,0.,1.);
         eye.xy+=position.xy;
         gl_Position=projectionMatrix*eye;
       }`,
     fragmentShader:`
       varying vec2 v;
-      uniform float phase,kind,charge,flash;
+      uniform float phase,kind,charge,flash,wind;
       uniform vec3 tint;
+      uniform sampler2D mask;
+      float sampleBody(vec2 uv,float level){
+        return textureLod(mask,uv,level).r;
+      }
       void main(){
-        float h=v.y+.67;
-        if(h<0.||h>1.67*charge)discard;
-        vec2 p=vec2(v.x*(1.81-.18*smoothstep(.2,.85,h)),v.y*1.52);
-        float a=atan(p.y,p.x);
-        float wave=sin(8.*a+phase*2.)+0.5*sin(17.*a-phase*3.);
-        float edge=sin(27.*v.x+phase*2.+2.*sin(h*6.-phase*3.));
-        float pulse=0.025*sin(phase*4.)+flash*.09;
-        float lift=smoothstep(.35,1.32,h);
-        float shape=.92+.045*wave+pulse;
-        if(kind<.5)shape+=.055*sin(15.*h-phase*6.+v.x*3.);
-        else if(kind<1.5)shape+=.09*pow(abs(cos(4.*a+phase*.52)),8.);
-        else if(kind<2.5)shape+=.12*abs(fract(a*2.54648+.5)-.5)*2.;
-        else shape+=lift*(.065+.13*edge);
-        float d=length(p)-shape;
-        float fire=abs(d+.04*sin(13.*h-phase*5.+a*3.));
-        float body=1.-smoothstep(-.24,.24,d);
-        float rim=1.-smoothstep(.0,.067,fire);
-        float flare=1.-smoothstep(.0,.028,abs(d+.105+.019*wave));
-        float haze=1.-smoothstep(.0,.38,abs(d));
-        float opacity=(body*.66+haze*.42+rim*.48+flare*.3)*smoothstep(.0,.16,h);
-        opacity*=smoothstep(0.,.24,1.67*charge-h)*(.38+.62*charge);
-        vec3 c=mix(tint*tint,tint,haze*.7);
-        c=mix(c,vec3(1.),.8*rim+.34*flare+.18*flash);
-        gl_FragColor=vec4(c,min(1.,opacity));
+        float rise=smoothstep(.19,.87,v.y);
+        float appear=1.-smoothstep(.0,.14,v.y-.12-charge*.8);
+        if(appear<.01)discard;
+        vec2 uv=v;
+        float s=uv.x*115.+wind*uv.y*61.;
+        float wave=sin(s+2.3*sin(uv.y*15.-phase*7.+s*.21)+phase*2.);
+        float spikes=.5+.5*wave;
+        if(kind<.5)spikes=.5+.5*sin(uv.y*45.-phase*10.+s*.22);
+        else if(kind<1.5)spikes=pow(.5+.5*sin(s*.64+phase*3.+uv.y*11.),3.);
+        else if(kind<2.5)spikes=abs(fract(s*.075+phase*.24)-.5)*2.;
+        float reach=(.05+.105*spikes+.05*flash)*(.45+.65*rise);
+        vec2 dir=vec2(-wind*(1.15-.4*rise)+.145*wave,kind>2.5?1.26:1.);
+        float core=sampleBody(uv,0.);
+        float close=sampleBody(uv,1.8);
+        float soft=sampleBody(uv,3.45);
+        float rim=max(close*1.95,soft*1.04);
+        float flame=0.;
+        for(int i=1;i<=6;i++){
+          float f=float(i)/6.;
+          float a=sampleBody(uv-dir*reach*f,1.5+f);
+          flame=max(flame,a*(1.-f*.82));
+        }
+        float energy=max(rim,flame);
+        float alpha=(smoothstep(.04,.55,energy)+soft*.7)*appear*(1.-core);
+        vec3 c=mix(tint*tint*.65,tint,smoothstep(.12,.63,energy));
+        c=mix(c,vec3(1.),smoothstep(.57,.98,energy)*.96);
+        gl_FragColor=vec4(c,min(.98,alpha));
         #include <colorspace_fragment>
       }`
   });
   const mesh=new T.Mesh(veil,material);
-  mesh.position.y=1.08;
+  mesh.visible=false;
+  mesh.position.y=1.12;
   return mesh;
 }
 export function showAura(actor,p,t,now,quiet,tricks){
@@ -228,30 +270,32 @@ export function showAura(actor,p,t,now,quiet,tricks){
     const group=actor.aura=new T.Group();
     actor.root.add(group);
     const mat=new T.MeshBasicMaterial({transparent:true,opacity:.94,depthWrite:false});
-    const band=new T.Mesh(arc,mat);band.rotation.x=Math.PI/2;
+    actor.mask=new T.WebGLRenderTarget(128,128,{depthBuffer:false,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter});
+    actor.wind=new T.Vector3();
+    actor.glow=corona(mat.color,actor.mask.texture);
     const motes=new T.InstancedMesh(sparks,mat,24);
     motes.frustumCulled=false;
-    group.add(band,motes,corona(mat.color));
+    group.add(motes,actor.glow);
     actor.auraMotes=motes;
   }
-  const group=actor.aura,[band,motes,glow]=group.children;
+  const group=actor.aura,[motes,glow]=group.children;
   group.visible=true;
   group.position.copy(actor.rig.position);group.position.y+=.09;
   const f=charging?Math.max(.05,Math.min(1,(now-charging.at)/2000)):1;
   const kind=charging?vaultMap.kind(tricks,charging.i):p.aura.kind;
   const flash=charging||quiet?0:Math.max(0,1-(now-p.aura.until+30000)/430);
-  band.material.color.setHex(vaultMap.powers[kind].color);
+  motes.material.color.setHex(vaultMap.powers[kind].color);
   if(quiet)t=0;
   const u=glow.material.uniforms;
   u.kind.value=kind;u.phase.value=t;u.charge.value=f;u.flash.value=flash;
-  band.scale.setScalar(charging?1.9-f:.99+.06*Math.sin(5*t)+flash*.52);
+  actor.wind.set(quiet?0:(p.dx||0)/8,0,quiet?0:(p.dz||0)/8).clampLength(0,1);
   const o=auraPoint;
   for(let k=0;k<motes.count;k++){
     const h=(k*.618+t*(kind===3?.73:.46))%1,a=k*2.4+t*(kind===1?2.8:1.3);
     const size=.27+.73*Math.sin(h*Math.PI),side=k%2?1:-1;
-    o.position.set(side*(1.01+.18*Math.sin(a)+.13*flash),f*h*2.86,.13*Math.cos(a));
+    o.position.set(side*(.71+.2*Math.sin(a)+.13*flash),f*h*2.45,-.19+.13*Math.cos(a));
     o.rotation.set(0,a,kind===0?side*.67:kind===1?a:0);
-    o.scale.setScalar(size);
+    o.scale.setScalar(size*.64);
     if(kind===0)o.scale.y*=2;
     if(kind===1&&k%3===0)o.scale.y*=2.6;
     if(kind===2)o.scale.y*=1.75;

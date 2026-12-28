@@ -1,4 +1,4 @@
-import {islandEffects,showAura} from './island-fx.js';
+import {islandEffects,showAura,drawAuras} from './island-fx.js';
 import {spearMotion,throwPose} from './spear-pose.js';
 import {netLauncher,netEffects} from './nets.js';
 import {explosions} from './explosion.js';
@@ -338,8 +338,8 @@ export function world(canvas,layer,read,feel){
     scene.remove(a.root,a.rope);
     a.ring.geometry.dispose();a.ring.material.dispose();
     if(a.aura){
-      const [band,motes,glow]=a.aura.children;
-      band.material.dispose();motes.dispose();glow.material.dispose();
+      const [motes,glow]=a.aura.children;
+      a.mask.dispose();motes.material.dispose();motes.dispose();glow.material.dispose();
     }
     if(a.pull){scene.remove(a.pull);a.pull.geometry.dispose()}
     a.field?.removeFromParent();
@@ -1127,8 +1127,6 @@ export function world(canvas,layer,read,feel){
     if(run&&strong)for(const p of people)if(p.banked)bankAge=Math.min(bankAge,(now-p.banked)/1000);
     kit.update({t,dt,bankAge,people,now,gentle:view.gentle,eye,aim:first||!playing?eye:aim,focus,left,tricks:r?.tricks,run});
     for(const a of actors.values()){
-      // Keep the sparks beside the face from every viewing angle.
-      if(a.aura?.visible)a.auraMotes.rotation.y=Math.atan2(eye.x-a.root.position.x,eye.z-a.root.position.z);
       if(a.label.hidden)continue;
       const at=a.pos.copy(a.root.position);at.y+=2.24+a.rig.position.y+(a.hat.visible?.45:0);at.project(camera);
       const far=a.root.position.distanceToSquared(eye)>(a.hat.visible?625:225);
@@ -1415,6 +1413,7 @@ export function world(canvas,layer,read,feel){
     // Spread CPU preparation over lobby frames. Never build extra models in combat.
     if(!run&&warm.length&&performance.now()-ms<12)gearPool.warm(warm.pop());
     frame++;
+    if(run)drawAuras(renderer,camera,actors);
     renderer.render(scene,camera);
     if(!canvas.dataset.ready&&renderer.info.render.calls>0&&!renderer.getContext().isContextLost()){
       canvas.dataset.ready='yes';
