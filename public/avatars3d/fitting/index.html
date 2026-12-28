@@ -48,7 +48,7 @@ dialog [data-compare]{margin-bottom:6px}
 <main>
 <header>
 <div>
-<small>THE GAME ROOM · PREVIEW ONLY</small>
+<small>THE GAME ROOM · FITTING ROOM</small>
 <h1 id="title">Outfit preview</h1>
 <nav>
 <button id="prev" aria-label="Previous avatar">‹</button>
@@ -56,17 +56,17 @@ dialog [data-compare]{margin-bottom:6px}
 <button id="next" aria-label="Next avatar">›</button>
 </nav>
 <div class="actions"><button id="detail" aria-pressed="false">Close-up</button><button id="view">View in 3D</button></div>
-<p>These outfits are proposals. Your in-game look is unchanged.</p>
+<p>Compare the original outfits with the ones in game.</p>
 </div>
 <section>
-<figure><img id="before" alt=""><figcaption>Current</figcaption></figure>
-<figure><img id="after" alt=""><figcaption>Proposed</figcaption></figure>
+<figure><img id="before" alt=""><figcaption>Original</figcaption></figure>
+<figure><img id="after" alt=""><figcaption>In game</figcaption></figure>
 </section>
 </header>
 <div id="roster"></div>
 <dialog aria-label="3D outfit preview">
 <canvas width="512" height="512"></canvas>
-<div><p>Loading…</p><button data-compare>Show current</button><div class="actions">
+<div><p>Loading…</p><button data-compare>Show original</button><div class="actions">
 <button data-motion="Idle">Idle</button><button data-motion="Walk">Walk</button>
 <button data-motion="Celebrate">Celebrate</button>
 <button data-close>Close</button>
@@ -74,7 +74,7 @@ dialog [data-compare]{margin-bottom:6px}
 </dialog>
 </main>
 <script type="module">
-import {looks,shop,fit} from './suits.js';
+import {looks,shop} from '../outfits.js';
 const find=s=>document.querySelector(s);
 const select=find('select'), roster=find('#roster'),ids=Object.keys(looks);
 const title=id=>id[0].toUpperCase()+id.slice(1);
@@ -84,7 +84,7 @@ function show(id){
   for(const side of ['before','after']){
     const photo=find('#'+side);
     photo.src=side+'/'+id+'.webp';
-    photo.alt=title(id)+(side==='after'?' · '+looks[id]:' · current');
+    photo.alt=title(id)+(side==='after'?' · '+looks[id]:' · original');
   }
   for(const b of roster.querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.id===id);
   history.replaceState(null,'','#'+id);
@@ -121,13 +121,13 @@ find('#view').onclick=async()=>{
     const model=await character(id);
     if(!dialog.open)return;
     const {scene,mixer,animations}=model;
-    const dress=fit(scene,id),compare=dialog.querySelector('[data-compare]');
+    const dress=model.toggleOutfit,compare=dialog.querySelector('[data-compare]');
     let dressed=true;
     compare.onclick=()=>{
       dressed=!dressed;
       dress(dressed);
-      compare.textContent=dressed?'Show current':'Show proposed';
-      status.textContent=title(id)+(dressed?' · Proposed':' · Current');
+      compare.textContent=dressed?'Show original':'Show in-game outfit';
+      status.textContent=title(id)+(dressed?' · In game':' · Original');
     };
     view=studio(canvas,Math.min(900,Math.max(450,canvas.clientWidth*devicePixelRatio)));
     view.scene.add(scene);

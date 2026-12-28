@@ -1,3 +1,4 @@
+import { fit } from './outfits.js';
 // Shared by the lazy preview and the offline portrait baker.
 import * as T from '/vendor/three-0.170.0.module.min.js';
 import { loadGLB } from './glb-loader.js';
@@ -69,22 +70,36 @@ export async function character(id, acc = '') {
     loadGLB(T, '/models/avatars/' + id + '.glb'),
     acc ? equipment(acc) : null,
   ]);
+  const toggleOutfit = fit(g.scene,id,g.primitives);
+  // Measure Ghost from hem to dome, excluding the orbiting stars. Scale the
+  // rig under the scene so standAt and the animation clips retain their pivots.
+  const dome = id==='ghost' && g.scene.getObjectByName('GhostBody');
+  if(dome){
+    g.scene.updateMatrixWorld(true);
+    const bounds=new T.Box3().setFromObject(dome,true);
+    const rig=new T.Group();
+    rig.add(...g.scene.children);
+    rig.scale.setScalar(1.215/(bounds.max.y-bounds.min.y));
+    rig.position.y=-bounds.min.y*rig.scale.y;
+    g.scene.add(rig);
+    g.scene.updateMatrixWorld(true);
+  }
   // A character's own tall hat counts as gear, so it never shrinks them beside other players.
   const own = g.scene.getObjectByName('Headpiece');
-  let gearBounds = own && new T.Box3().setFromObject(g.scene, true);
+  let gearBounds = (own || dome) && new T.Box3().setFromObject(g.scene, true);
   const hatPeg = own?.parent;
   own?.removeFromParent();
-  const standingBounds = new T.Box3().setFromObject(g.scene, true);
+  const standingBounds = new T.Box3().setFromObject(dome || g.scene, true);
   if (own) hatPeg.add(own);
   if (gear) {
     const { info, extra } = gear;
     fitAccessory(g, id, info, extra);
     extra.scene.updateWorldMatrix(true, false);
     const worn = new T.Box3().setFromObject(extra.scene, true);
-    gearBounds = own?.visible ? gearBounds.union(worn) : worn;
+    gearBounds = (own?.visible || dome) ? gearBounds.union(worn) : worn;
   }
   const mixer = new T.AnimationMixer(g.scene);
-  return { ...g, mixer, standingBounds, gearBounds };
+  return { ...g, mixer, standingBounds, gearBounds, toggleOutfit };
 }
 
 // Remade in Blender with tools/avatars3d/blender/sculpt.py; they share one head shape.

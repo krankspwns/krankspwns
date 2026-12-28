@@ -17,7 +17,7 @@
 <div class="hud" id="hud">Loading…</div>
 <script type="module">
 import * as THREE from '/vendor/three-0.170.0.module.min.js';
-import { fitAccessory, orbitRadius } from '/avatars3d/studio.js';
+import { character, fitAccessory, orbitRadius } from '/avatars3d/studio.js';
 import { loadGLB } from '/avatars3d/glb-loader.js';
 
 const params = new URLSearchParams(location.search);
@@ -157,7 +157,7 @@ async function attachAccessory(g, id, accId) {
 async function loadSingle(id, accId = '') {
   while (stageRoot.children.length) stageRoot.remove(stageRoot.children[0]);
   mixers.length = 0;
-  const g = await loadGLB(THREE, `/models/avatars/${id}.glb`);
+  const g = await character(id);
   if (accId) await attachAccessory(g, id, accId);
   stageRoot.add(g.scene);
   const mixer = new THREE.AnimationMixer(g.scene);
@@ -182,7 +182,7 @@ async function init() {
     const spacing = 1.24;
     const startX = -((ids.length - 1) * spacing) * 0.5;
     for (let i = 0; i < ids.length; i++) {
-      const g = await loadGLB(THREE, `/models/avatars/${ids[i]}.glb`);
+      const g = await character(ids[i]);
       g.scene.position.set(startX + i * spacing, 0, Math.abs(i - (ids.length - 1) / 2) * -0.10);
       g.scene.rotation.y = ((ids.length - 1) / 2 - i) * 0.06;
       stageRoot.add(g.scene);

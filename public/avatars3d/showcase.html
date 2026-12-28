@@ -107,7 +107,7 @@
 
 <script type="module">
 import * as THREE from '/vendor/three-0.170.0.module.min.js';
-import { fitAccessory, orbitRadius } from '/avatars3d/studio.js';
+import { character, fitAccessory, orbitRadius } from '/avatars3d/studio.js';
 import { loadGLB } from '/avatars3d/glb-loader.js';
 
 const manifest = await fetch('/models/avatars/manifest.json').then((r) => r.json());
@@ -212,7 +212,7 @@ async function loadSelection() {
   const av = manifest.avatars.find((a) => a.id === curId);
   while (stage.children.length) stage.remove(stage.children[0]);
   socketHelpers = []; activeAccNode = null; activeG = null;
-  const g = await loadGLB(THREE, av.file);
+  const g = await character(av.id);
   if (curId !== av.id) return;
   activeG = g;
   for (const sNode of Object.values(g.sockets)) {

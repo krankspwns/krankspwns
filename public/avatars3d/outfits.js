@@ -1,4 +1,4 @@
-// Standalone fitting room. All additions live on the preview's private model.
+// Shared game, portrait and fitting-room wardrobe.
 import * as T from '/vendor/three-0.170.0.module.min.js';
 
 export const looks={
@@ -12,7 +12,29 @@ export const looks={
 };
 export const shop=Object.keys(looks).slice(20);
 
-export function fit(scene,id){
+// Keep a small CPU-side cache. Each rig owns its disposable geometry and materials.
+const patterns=new Map();
+export function fit(scene,id,primitives){
+  if(!Object.hasOwn(looks,id))return;
+  if(!patterns.has(id)){
+    if(patterns.size>=8)patterns.delete(patterns.keys().next().value);
+    patterns.set(id,tailor(id));
+  }
+  scene.updateMatrixWorld(true);
+  const pieces=[];
+  for(const [name,batches] of patterns.get(id)){
+    const bone=scene.getObjectByName(name), group=new T.Group();
+    group.name=name==='Head'?'Headpiece':'Outfit_'+name;
+    group.position.copy(bone.getWorldPosition(new T.Vector3())).negate();
+    for(const {geometry,material} of batches){
+      const mesh=new T.Mesh(geometry.clone(),material.clone());
+      mesh.castShadow=mesh.receiveShadow=true;
+      group.add(mesh);
+      // Include outfits in Vault Rush’s joint batches and aura silhouettes.
+      primitives.push({mesh,key:-1});
+    }
+    bone.add(group);pieces.push(group);
+  }
   // Tuck the original sculpt's scarf tail under the jacket in this viewer.
   // Keep the original buffer for the before/after toggle, including skin weights.
   const lining=[];
@@ -31,15 +53,56 @@ export function fit(scene,id){
       o.geometry.setAttribute('position',tucked);
     });
   }
+  return visible=>{
+    for(const piece of pieces)piece.visible=visible;
+    for(const [geo,original,tucked] of lining)geo.setAttribute('position',visible?tucked:original);
+  };
+}
+
+// Merge by joint and surface finish so multicolour details cost no extra draws.
+function batch(group){
+  group.updateMatrixWorld(true);
+  const bins=new Map();
+  group.traverse(o=>{
+    if(!o.isMesh)return;
+    const key=o.material.metalness+':'+o.material.emissive.getHex();
+    if(!bins.has(key))bins.set(key,[]);
+    bins.get(key).push(o);
+  });
+  return Array.from(bins.values(),objects=>{
+    const count=objects.reduce((n,o)=>n+o.geometry.attributes.position.count,0);
+    const pos=new Float32Array(count*3),norm=new Float32Array(count*3),colors=new Float32Array(count*3);
+    const indices=[],v=new T.Vector3(),normal=new T.Matrix3();
+    let offset=0;
+    for(const o of objects){
+      const {attributes:{position,normal:n},index}=o.geometry;
+      normal.getNormalMatrix(o.matrixWorld);
+      for(let i=0;i<position.count;i++){
+        const j=3*(offset+i);
+        v.fromBufferAttribute(position,i).applyMatrix4(o.matrixWorld).toArray(pos,j);
+        v.fromBufferAttribute(n,i).applyNormalMatrix(normal).toArray(norm,j);
+        o.material.color.toArray(colors,j);
+      }
+      for(let i=0;i<(index?.count??position.count);i++)indices.push(offset+(index?index.getX(i):i));
+      offset+=position.count;
+    }
+    const geometry=new T.BufferGeometry();
+    for(const [name,data] of [['position',pos],['normal',norm],['color',colors]])
+      geometry.setAttribute(name,new T.BufferAttribute(data,3));
+    geometry.setIndex(indices);
+    const material=objects[0].material.clone();
+    material.color.setHex(0xffffff);material.vertexColors=true;
+    return {geometry,material};
+  });
+}
+
+function tailor(id){
   const pieces=[], mats=new Map(), sides=[-1,1], pi=Math.PI;
   const gold=0xffbd49, cream=0xfff2d1, dark=0x19233f, red=0xcd2546, brass=0xc97928,
     sky=0x5ee9ff, pink=0xff669e, green=0x239c79, brown=0x763820, white=0xfffcfa;
-  scene.updateMatrixWorld(true);
-  // Design in rest-pose coordinates, then parent the garment to the moving joint.
   function joint(name){
-    const bone=scene.getObjectByName(name), g=new T.Group();
-    g.position.copy(bone.getWorldPosition(new T.Vector3())).negate();
-    bone.add(g);pieces.push(g);return g;
+    const g=new T.Group();
+    g.name=name;pieces.push(g);return g;
   }
   const body=joint('Torso'),head=joint('Head'),arms=[joint('Arm_R'),joint('Arm_L')];
   const arm=s=>arms[s===1?1:0];
@@ -52,12 +115,12 @@ export function fit(scene,id){
     const m=new T.Mesh(geo,mats.get(c));
     m.position.set(x,y,z);m.rotation.z=roll;p.add(m);return m;
   }
-  const sphere=new T.SphereGeometry(1,24,16);
+  const sphere=new T.SphereGeometry(1,16,10);
   function oval(p,c,x,y,z,w,h=w,d=w,a=0){
     const o=put(p,sphere,c,x,y,z,a);o.scale.set(w,h,d);return o;
   }
   function hoop(p,c,x,y,z,r,t,flat=false){
-    const o=put(p,new T.TorusGeometry(r,t,10,40),c,x,y,z);
+    const o=put(p,new T.TorusGeometry(r,t,7,28),c,x,y,z);
     if(flat)o.rotation.x=pi/2;
     return o;
   }
@@ -413,8 +476,5 @@ export function fit(scene,id){
       break;
     }
   }
-  return visible=>{
-    for(const piece of pieces)piece.visible=visible;
-    for(const [geo,original,tucked] of lining)geo.setAttribute('position',visible?tucked:original);
-  };
+  return pieces.filter(g=>g.children.length).map(g=>[g.name,batch(g)]);
 }

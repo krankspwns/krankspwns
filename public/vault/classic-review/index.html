@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Vault Rush · Classic comparison</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(#142341,#070e1d);color:white;font:16px/1.4 system-ui,sans-serif;min-height:100vh}
+main{margin:auto;max-width:1160px;padding:20px 12px 48px}
+h1{font-size:clamp(23px,4vw,34px);margin:0 0 5px}
+small{color:#f6ca77;letter-spacing:.14em;font-weight:800}
+p{margin:0 auto 14px;color:#bbcae3;font-size:14px}
+nav{display:flex;gap:5px;margin:12px 0}
+button{padding:11px 6px;flex:1;color:white;background:#1e3050;border:1px solid #7a98b34d;border-radius:13px;font:inherit;font-size:14px;font-weight:650}
+button[aria-pressed=true]{color:#142341;background:#ffcf74}
+section{display:grid;gap:14px}
+@media(min-width:750px){section{grid-template-columns:repeat(3,1fr)}}
+figure{margin:0;overflow:hidden;border:1px solid #7a98b34d;background:#14213a;border-radius:15px}
+figure:last-child{border-color:#68d6ce}
+img{width:100%;display:block;aspect-ratio:2;object-fit:cover}
+section.zoom img{aspect-ratio:1.67;object-position:center}
+section.zoom a{display:block;overflow:hidden}
+section.zoom img{object-fit:cover;transform:scale(1.92);transform-origin:50% 47%}
+figcaption{padding:10px 12px;font-weight:700}
+span{display:block;color:#b4c9e7;font-weight:450;font-size:14px}
+</style>
+<main>
+<small>VAULT RUSH</small>
+<h1>Classic island details</h1>
+<p>Compare the trees, steps and crown. Tap an image for the full 1080 × 540 frame.</p>
+<nav><button>Garden</button><button>Court</button><button>Overlook</button><button id="zoom" aria-pressed="true">Close-up</button></nav>
+<section class="zoom">
+<figure><a><img alt="Original Classic"></a><figcaption>Original 3D<span></span></figcaption></figure>
+<figure><a><img alt="Previous optimized Classic"></a><figcaption>Previous<span></span></figcaption></figure>
+<figure><a><img alt="Updated Classic"></a><figcaption>Updated<span></span></figcaption></figure>
+</section>
+<p style="margin-top:18px">Scenery only, with the same camera and lighting. The counts cover a frame after the island images have loaded. They exclude the work of refreshing those images, players and combat.</p>
+</main>
+<script>
+const views=[[1,56,348656,26,106916],[0,92,507638,31,222090],[2,106,605520,38,362380]];
+const buttons=document.querySelectorAll('nav button:not(#zoom)');
+function show(n){
+  const [id,calls,tris,newCalls,newTris]=views[n];
+  buttons.forEach((b,i)=>b.setAttribute('aria-pressed',n===i));
+  document.querySelectorAll('figure').forEach((f,i)=>{
+    const url=['orig','now','fit'][i]+id+'.webp';
+    f.querySelector('a').href=url;
+    f.querySelector('img').src=url;
+    f.querySelector('span').textContent=(i?newCalls:calls)+' draws · '+(i?newTris:tris).toLocaleString('en')+' triangles';
+  });
+}
+buttons.forEach((b,i)=>b.onclick=()=>show(i));
+document.querySelector('#zoom').onclick=e=>e.target.setAttribute('aria-pressed',document.querySelector('section').classList.toggle('zoom'));
+show(0);
+</script>
+</html>
