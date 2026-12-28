@@ -9,6 +9,26 @@ function room(n,team=false){
   change(r,r.players[0],{action:'start',team},10000);
   return r;
 }
+// Compare the same unobstructed route from the bank to each island and back.
+// Suppress random jump pads and pickups, keep the full-sack penalty on return.
+{
+  const {gardens}=require('../public/vault/map');
+  function travel(garden,back,express){
+    const r=room(1),p=r.players[0],sign=back?-1:1;
+    if(!express)delete r.world.islandRush;
+    r.loot=[];r.world.pads=[];r.tricks.fill(0);
+    Object.assign(p,{x:back?garden.x:0,z:back?garden.z:0,bag:back?200:0});
+    for(let elapsed=20;elapsed<=16000;elapsed+=20){
+      advance(r,{0:{x:sign*Math.sign(garden.x)*Math.SQRT1_2,z:sign*Math.sign(garden.z)*Math.SQRT1_2,at:r.tick}},r.tick+20);
+      if(Math.hypot(p.x-(back?0:garden.x),p.z-(back?0:garden.z))<1)return elapsed;
+    }
+    assert.fail('island route did not reach its destination');
+  }
+  for(const garden of gardens)for(const back of [false,true]){
+    const before=travel(garden,back,false),after=travel(garden,back,true);
+    assert.ok(after<before*.85);
+  }
+}
 // The bank stays flat. Walk both flights and descend without jumping,
 // including when replaying unacknowledged movement from the side.
 {
@@ -461,7 +481,7 @@ advance(r,{},r.end);assert.equal(r.phase,'results');
   Object.assign(me,{x:4,z:3,bag:80,shield:game.tick+5000,hp:9,fill:400});Object.assign(foe,{x:5,z:3,swing:0});
   const swing=seq=>{Object.assign(foe,{x:me.x+1,z:me.z,swing:0,chainAt:0,stun:0,angle:-Math.PI/2});go(100,{1:{seq,op:'punch',x:0,z:0,at:game.tick}})};
   swing(10);assert.ok(me.hp===9&&me.popped);
-  go(700);swing(11);assert.ok(me.hp===0&&me.fill===0&&me.bag===55&&me.score===300&&me.st.downs===1&&foe.st.kos===1);assert.equal(foe.score,200);
+  go(700);swing(11);assert.ok(me.hp===0&&me.fill===0&&me.bag===55&&me.score===300&&me.st.downs===1&&foe.st.kos===1);assert.equal(foe.score,150);
   swing(12);assert.ok(me.hp===0);
   go(2500);assert.equal(me.hp,100);swing(13);assert.equal(me.hp,100);
   go(2000);swing(14);assert.equal(me.hp,91);
@@ -475,20 +495,29 @@ advance(r,{},r.end);assert.equal(r.phase,'results');
 {
   const game=room(2,true),[a,b]=game.players;
   game.loot=[];game.tick=game.end-100000;
-  const g={x:0,z:0,angle:0,hp:200,lives:3,mode:'rest',until:game.end,steps:0};
+  const g={x:0,z:0,angle:0,hp:150,lives:3,mode:'rest',until:game.end,steps:0};
   game.world.guards=[g];
   Object.assign(a,{x:1.5,z:0,angle:-Math.PI/2});
   Object.assign(b,{x:-1.5,z:0,angle:Math.PI/2,item:'hammer',ammo:7});
   const hit=(p,op)=>({seq:(p.seq||0)+1,op,x:0,z:0,face:p.angle,at:game.tick});
   advance(game,{0:hit(a,'punch'),1:hit(b,'punch')},game.tick+200);
-  assert.equal(g.hp,200-9-19);assert.equal(b.ammo,6);
+  assert.equal(g.hp,150-9-19);assert.equal(b.ammo,6);
   Object.assign(a,{x:6,z:0,item:'spear',ammo:7});
   advance(game,{0:hit(a,'grab')},game.tick+1000);
   advance(game,{},game.tick+600);
-  assert.equal(g.hp,122);assert.equal(a.dealt,50);
+  assert.equal(g.hp,72);assert.equal(a.dealt,50);
   game.world.shots.push({x:0,z:0,y:1,vx:0,vy:0,vz:0,kind:'bomb',by:a.id,until:game.tick});
   advance(game,{},game.tick+20);
-  assert.equal(g.hp,94);
+  assert.equal(g.hp,44);
+}
+// Both Guardians use the room rules in force at launch.
+for(const current of [true,false]){
+  const game=room(1);
+  if(!current)delete game.world.islandRush;
+  game.tick=game.end-require("../public/vault/map").WAKE;
+  advance(game,{},game.tick+20);
+  const hp=current?150:200;
+  assert.deepEqual(game.world.guards.map(g=>g.hp),[hp,hp]);
 }
 // The Guardian wakes, telegraphs its slam, and shrinks twice and drops gems on every defeat.
 {
@@ -508,13 +537,13 @@ advance(r,{},r.end);assert.equal(r.phase,'results');
   game.world.guards=[g];
   for(let life=3;life>0;life--){
     assert.equal(g.lives,life);
-    assert.equal(g.hp,200);
+    assert.equal(g.hp,150);
     game.loot=[];
-    for(let k=0;k<8;k++){
+    for(let k=0;k<6;k++){
       Object.assign(me,{angle:-Math.PI/2,x:g.x+1.4,z:g.z,y:0,vy:0,dx:0,dz:0,stun:0,swing:0,charge:game.tick-600});
       g.mode='rest';g.until=game.tick+5000;
       advance(game,{0:{seq:900+(3-life)*8+k,op:'smash',x:0,z:0,face:-Math.PI/2,at:game.tick}},game.tick+300);
-      assert.equal(g.hp,Math.max(0,200-26*(k+1)));
+      assert.equal(g.hp,Math.max(0,150-26*(k+1)));
     }
     assert.equal(g.mode,life===1?'dead':'daze');
     assert.equal(g.lives,life-1);

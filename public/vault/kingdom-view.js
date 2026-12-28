@@ -223,7 +223,7 @@ async function start(){
     camera.updateProjectionMatrix();camera.lookAt(target);
     showLaunch(now);showHealing(now);
     kit.update({t,now,people:showBrush(now),gentle:still,previewUntil,bankAge:still?Infinity:t%6,dt:.03,eye:camera.position,aim:camera.position,focus:target,tricks:[1,0,3,2],run:false});
-    bosses.forEach((o,i)=>o.update({x:i?10:-10,z:-1.85,mode:'hunt',hp:200,lives:3,steps:0,angle:i?-.35:.35,at:0},now,t,.03,'',still));
+    bosses.forEach((o,i)=>o.update({x:i?10:-10,z:-1.85,mode:'hunt',hp:vaultSimulation.GUARD_HP,lives:3,steps:0,angle:i?-.35:.35,at:0},now,t,.03,'',still));
     renderer.render(scene,camera);
   }
   draw(performance.now());document.querySelector('p').hidden=true;

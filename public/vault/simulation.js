@@ -16,7 +16,7 @@ function absorb(p,now){
   if(!p.shieldHits){p.shield=0;p.popped=now}
   return true;
 }
-const SHIELD_MS=10000,GUARD_LIVES=3,GUARD_HP=200;
+const SHIELD_MS=10000,GUARD_LIVES=3,GUARD_HP=150;
 const HP=100,DOWN=2400,SAFE=2000,REST=5000;
 const DAMAGE={throw:50,punch:9,finish:14,smash:26,tackle:8,guard:35,vent:12,ember:10};
 // Weapons change what Punch does. Gadgets are used with the item button.
@@ -25,7 +25,9 @@ const WEAPONS={
   hammer:{damage:19,heavy:32,reach:2.9,arc:0,push:12,cool:950,sweep:true}
 };
 // The thrown blade and its luminous cutting edge span 2.6 units.
-const SPEAR_RADIUS=1.3,KO_GOLD=200;
+const SPEAR_RADIUS=1.3,KO_GOLD=150;
+// Rooms started on earlier releases retain their original rewards and health.
+const guardHealth=w=>w?.islandRush?GUARD_HP:200;
 const FIST={reach:2.3,arc:.3,push:6.5,cool:560};
 const GADGETS=['bubble','banana','magnet','hook','medkit','rocket'],ARMS=['spear','hammer','bomb','net'],ITEMS=[...GADGETS,...ARMS];
 const AMMO={hook:3,rocket:3,bomb:2,spear:7,hammer:7};
@@ -73,7 +75,7 @@ function knock(r,p,now,by){
   Object.assign(p,{hp:0,ko:now,lost,stun:now+DOWN,safe:now+DOWN+SAFE,boost:0,fill:0,pour:0,slide:0,item:'',ammo:0,spare:'',spareAmmo:0});
   const winner=r.players.find(q=>q.id===by);
   if(winner&&rival(r,p,winner)){
-    winner.score+=KO_GOLD;
+    winner.score+=r.world?.islandRush?KO_GOLD:200;
     stat(winner,'kos');winner.koed=now;
     if(r.world?.wanted===p.id){
       winner.bag+=60;winner.bounty=now;r.world.wanted='';
@@ -582,7 +584,7 @@ function travelCast(g,now){
 function guardian(r,now,dt){
   const w=r.world,left=r.end-now;
   if(!w||left>WAKE)return;
-  const guards=w.guards ||= [1,-1].map(s=>({kind:s===1?"golden":"obsidian",x:s*5,z:0,angle:0,mode:'rise',at:now,until:now+2600,hp:GUARD_HP,lives:GUARD_LIVES,target:'',steps:0}));
+  const guards=w.guards ||= [1,-1].map(s=>({kind:s===1?"golden":"obsidian",x:s*5,z:0,angle:0,mode:'rise',at:now,until:now+2600,hp:guardHealth(r.world),lives:GUARD_LIVES,target:'',steps:0}));
   const available=r.players.filter(p=>live(p)&&!down(p,now)&&!(p.safe>now));
   // Lock telegraphed attacks first. The nearest free pair chooses first
   // when both hunters want the same runner.
@@ -607,7 +609,7 @@ function guardian(r,now,dt){
 function moveGuardian(g,r,now,dt,left){
   if(g.mode==='dead')return;
   if(g.mode==='daze'&&now>=g.until){
-    Object.assign(g,{mode:'rise',hp:GUARD_HP,at:now,until:now+2600});
+    Object.assign(g,{mode:'rise',hp:guardHealth(r.world),at:now,until:now+2600});
   }
   if(g.mode==='wind'&&g.travel)travelCast(g,now);
   if(now>=g.until){
@@ -775,6 +777,14 @@ function resolveSprings(r,now,dt){
     }
   }
 }
+// Fast lanes follow the four diagonal approaches and decks in either direction.
+// Only accelerate along the route, keeping lateral dodges and bank fights unchanged.
+function islandLane(p,v){
+  const x=Math.abs(p.x),z=Math.abs(p.z),along=(x+z)*Math.SQRT1_2;
+  if(along<12||along>39||Math.abs(x-z)*Math.SQRT1_2>8)return false;
+  const forward=Math.sign(p.x)*v.x+Math.sign(p.z)*v.z;
+  return forward*forward>1.28*(v.x*v.x+v.z*v.z);
+}
 function moveRunner(r,p,u,now,dt,left,w,decks,trick){
   // Everything below changes speed gradually, so running has weight, and
   // slides, dashes and swings carry into the next move.
@@ -787,7 +797,9 @@ function moveRunner(r,p,u,now,dt,left,w,decks,trick){
     const steer=u.path?direction(u.path,now-dt*500):u,v=velocity(steer,haul(p)),moving=!!(v.x||v.z),onGround=p.y<=levelAt(p)+.02;
     // Running builds into a sprint over the first second.
     p.run=moving&&!(p.charge>now-3000)?Math.min(1000,(p.run||0)+STEP):0;
-    const speed=(p.boost>now?1.75:1+.24*p.run/1000)*(p.charge>now-3000?.72:1)*(p.bot&&r.easy?.88:1);
+    const lane=w?.islandRush&&moving&&islandLane(p,v);
+    const sprint=lane?2.05:1.24;
+    const speed=(p.boost>now?(lane?2.35:1.75):1+(sprint-1)*p.run/1000)*(p.charge>now-3000?.72:1)*(p.bot&&r.easy?.88:1);
     if(moving&&p.y-floor(p)<.4&&!(p.boost>now)&&routes.some(b=>(b.pad.x-p.x)**2+(b.pad.z-p.z)**2<1.65))p.boost=now+1350;
     if(p.dash>now-190){p.dx=p.dashX*12.5;p.dz=p.dashZ*12.5}
     else if(p.slide>now-SLIDE){

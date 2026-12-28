@@ -230,7 +230,7 @@ test('hold to smash, in-game questions, settings and the Guardian act',async({pa
   await expect(page.locator('#labels span[data-hp]')).toHaveCount(3);
   await expect(page.locator('#sackText')).toContainText('×1.25');
   await expect(page.locator('#hunted')).toBeVisible();
-  await expect(page.locator('#bossHealth')).toHaveText('2 ♥ · 142/200');
+  await expect(page.locator('#bossHealth')).toHaveText('2 ♥ · 142/150');
   await expect(page.locator('#pursuit')).toContainText('Divine Judgment');
   await expect(page.locator('#range')).toHaveText(/Here|[0-9]+ m/);
   await page.screenshot({path:info.outputPath('guardian.png')});
@@ -263,7 +263,7 @@ test('hold to smash, in-game questions, settings and the Guardian act',async({pa
   await page.screenshot({path:info.outputPath('countdown.png')});
   stage='results';
   await expect(page.locator('#winner')).toHaveText('Sky wins!');
-  await expect(page.locator('#knockouts')).toContainText('2 KO+400 gold');
+  await expect(page.locator('#knockouts')).toContainText('2 KO+300 gold');
   await expect(page.locator('#awards')).toContainText('Biggest haul');
   await expect(page.locator('#panel .primary')).toBeInViewport();
   await page.screenshot({path:info.outputPath('results.png')});

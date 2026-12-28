@@ -6,7 +6,7 @@ const {act,TRICKS,distance,shrines,wind,gardenAt,kind}=vaultMap;
 const {haul,down,DOWN,HP,POUR}=vaultSimulation;
 const $=id=>document.getElementById(id);
 export const ITEM={net:'Net launcher',bubble:'Bubble shield',banana:'Banana',magnet:'Magnet',hook:'Grappling hook',medkit:'Medkit',rocket:'Rocket',spear:'Spear',hammer:'War hammer',bomb:'Bombs'};
-const TITLES=[['Sneak in','Fill your sack. Bank it before someone takes it.'],['The vault wakes','Two Guardians hunt nearby runners.'],['Final minute','Bank for a multiplier or hunt rivals for +200 gold.']];
+const TITLES=[['Sneak in','Fill your sack. Bank it before someone takes it.'],['The vault wakes','Two Guardians hunt nearby runners.'],['Final minute','Bank for a multiplier or hunt rivals for +'+vaultSimulation.KO_GOLD+' gold.']];
 export function hud(settings){
   const seen=new Map();let current=-2,ticked=0,banner,lastStep=0,lastJingle=0,poured=0,mineHit=0,since=0;
   const text=(id,value)=>{const el=$(id);if(el.textContent!==value)el.textContent=value};

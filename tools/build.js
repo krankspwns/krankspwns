@@ -65,3 +65,33 @@ async function checkVoice(){
   }
 }
 if(process.env.VERCEL_ENV==='production')checkVoice();
+
+// Don't publish a new browser protocol while the multiplayer backup is still
+// running the previous one. Ordinary web releases need no extra network calls.
+async function waitForVaultMap(){
+  const base=process.env.VERCEL_GIT_PREVIOUS_SHA;
+  if(base&&/^[a-f0-9]{40}$/i.test(base)){
+    const previous=require('node:child_process').spawnSync('git',['show',base+':public/vault/map.js'],{encoding:'utf8'});
+    if(previous.status===0&&previous.stdout===fs.readFileSync(path.join(root,'public/vault/map.js'),'utf8'))return;
+  }
+  const version=require('../public/vault/map').VERSION;
+  const health=async url=>{
+    try{
+      const response=await fetch(url,{signal:AbortSignal.timeout(5000)});
+      if(response.ok)return await response.json();
+    }catch{}
+  };
+  const active=await health('https://krankspwns.vercel.app/api/vault?health=1');
+  if(!active?.authenticated||active.map===version)return;
+  for(let attempt=0;attempt<20;attempt++){
+    const server=await health('https://krankspwns-vault-rush.onrender.com/health');
+    if(server?.ok&&server.maps?.includes(version))return;
+    console.log('Waiting for Vault Rush server map',version);
+    await new Promise(resolve=>setTimeout(resolve,10000));
+  }
+  throw Error('Vault Rush server does not yet support map '+version);
+}
+if(process.env.VERCEL_ENV==='production')waitForVaultMap().catch(error=>{
+  console.error(error.message);
+  process.exitCode=1;
+});
