@@ -1222,7 +1222,7 @@ test('Vault foot contact absorbs one landing and respects gentle motion',async({
 test('Vault HUD counts consecutive gains and limits safe KO notifications',async({page})=>{
   await page.goto('/vault/map.js');
   await page.evaluate(async()=>{
-    document.body.innerHTML='<div id="stats"></div><div id="eliminations"></div>';
+    document.body.innerHTML='<b id="finalClock"></b><div id="stats"></div><div id="eliminations"></div>';
     const {scoreboard,knockout}=await import('/vault/arcade.js');
     const me={id:'a',score:10,side:0},other={id:'b',name:'<img>',by:'a',side:1,score:50};
     const room={players:[me,other]};
