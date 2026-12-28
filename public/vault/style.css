@@ -367,3 +367,9 @@ article>.primary:last-child{position:sticky;bottom:0;z-index:2;flex:none}
   .victory .hallFoot button,.victory #hallView{padding:0 5px;font-size:11px;min-height:30px}
   #app.victory #voice button[data-state],#app.victory #menu{width:34px;height:34px;min-height:34px;padding:0}
 }
+.solo .victoryTitle{display:flex;justify-content:center;gap:2cqw}
+.solo .victoryTitle b:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.solo .victoryTitle b:last-child{flex:none}
+.victory #standings #scores{display:block}
+.victory #standings #scores span{margin:0}
+.victory .hallFoot .primary:nth-child(2){grid-column:1/-1}

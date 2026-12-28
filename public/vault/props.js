@@ -270,7 +270,45 @@ export function props(scene,kit,limited){
     };
     return root;
   }
+  // The handheld and deployed devices share a bevelled pressure plate.
+  let mineTemplate;
+  function landmine(){
+    if(mineTemplate)return mineTemplate.clone();
+    const o=new T.Group(),amber=lit(0xffae23),sensor=lit(0xff3548);
+    add(o,drum(.28,.32,.11,12),dark,0,.055);
+    add(o,drum(.29,.3,.026,12),gold,0,.105);
+    add(o,drum(.21,.275,.067,12),dark,0,.15);
+    add(o,drum(.165,.18,.03),amber,0,.19);
+    add(o,ball,sensor,0,.205,0,.135,.048,.135);
+    for(let i=0;i<8;i++){
+      const a=i*Math.PI/4,x=Math.sin(a),z=Math.cos(a);
+      add(o,box,gold,x*.31,.052,z*.31,.085,.092,.098,0,a);
+      add(o,box,amber,x*.235,.161,z*.235,.043,.022,.062,.42,a);
+    }
+    mineTemplate=cast(o);
+    return mineTemplate.clone();
+  }
+  function mine(){
+    const root=new T.Group(),body=landmine();
+    const light=lit(0xffb51f,{transparent:true,depthWrite:false,side:T.DoubleSide});
+    const ring=add(root,new T.RingGeometry(.95,1,40),light,0,.025,0,1,1,1,-Math.PI/2);
+    const beacon=add(root,ball,light,0,.37,0,.13,.07,.13);
+    root.add(body);
+    root.pose=(age,delay,friendly,gentle)=>{
+      const flying=age<0,armed=age>=delay,progress=Math.min(1,Math.max(0,age/delay));
+      const pulse=armed&&!gentle?.5+.5*Math.cos(age*.013):1;
+      body.scale.setScalar(flying?1:1.5);
+      body.rotation.x=flying&&!gentle?age/565*Math.PI*2:0;
+      ring.visible=beacon.visible=!flying;
+      ring.scale.setScalar(.5+.65*progress);
+      light.color.setHex(!armed?0xffbc30:friendly?0x45ffdd:0xff293e);
+      light.opacity=.42+.52*pulse;
+      beacon.scale.y=.045+.04*pulse;
+    };
+    return root;
+  }
   function gear(kind){
+    if(kind==='mine')return landmine();
     if(arsenal)return arsenal.gear(kind);
     const o=new T.Group();
     // Articulated groups stay separate when the static pieces are fused.
@@ -432,5 +470,5 @@ export function props(scene,kit,limited){
     return cast(o);
   }
   // A stone colossus: slow, loud, and always clear about its next swing.
-  return {armouryReady,get treasureReady(){return ready()},add,box,ball,drum,cast,glow,beam,crown,gems,chest,crate,gear,station,hand,spearWake,peel,sack,gold,dark,white,std,lit};
+  return {armouryReady,get treasureReady(){return ready()},add,box,ball,drum,cast,glow,beam,crown,gems,chest,crate,gear,station,hand,spearWake,peel,mine,sack,gold,dark,white,std,lit};
 }

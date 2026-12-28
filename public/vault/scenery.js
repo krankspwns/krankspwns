@@ -341,8 +341,6 @@ export function scenery(scene,renderer,limited,phone,compare=false){
   const {dais,lookout,offset}=vaultMap.levels;
   const top=dais.n*dais.rise,summit=lookout.n*lookout.rise;
   const base=gardens[0],groups=[],tiles=[];
-  // Keep the gateway to the main ring clear of trees and rocks.
-  const blocked=(dx,dz)=>-(dx+dz)*Math.SQRT1_2>.72||routes.some(r=>r.end===base&&Math.abs(r.dx*dz-r.dz*dx)<.44&&r.dx*dx+r.dz*dz<0);
   for(const [kind,pal] of palettes.entries()){
     const g=new T.Group(),b=baker(g),list=[],{x,z}=base;world.add(g);groups.push(g);
     const site=terrain.site(g,pal.leaf);terraces.push(site);
@@ -357,13 +355,11 @@ export function scenery(scene,renderer,limited,phone,compare=false){
     }
     b.add('paver',annulus(1.62,2.32,56),0xf2e5d6,x,top+.012,z);b.add('panel',annulus(0,1.62,48),0x34405a,x,top+.016,z);
     b.add('gold',annulus(1.55,1.7,56),0xffffff,x,top+.022,z);b.add('light',annulus(1.2,1.26,48),pal.glow,x,top+.024,z);
-    for(let k=0;k<20;k++){
-      const a=k*Math.PI/10,dx=Math.sin(a),dz=Math.cos(a);
-      if(blocked(dx,dz)||Math.abs(a-Math.PI/4)<.5)continue;
-      const xx=x+dx*8.85,zz=z+dz*8.85;
-      if(kind!==2&&(k%4===0||kind===0&&k%4===1))tree(site,list,xx,zz,3.8+.84*(k%3),kind*20+k);
-      else if(k%4===3)kind===2||k%8===7?crystal(b,xx,zz,kind===2?1.5:.8,pal.glow,k):b.add('rock',boulders[k%3],0xf0dfd0,xx,.22,zz,.8,.72,.72,k);
-      else if(k%4===2)b.add('rock',boulders[(k+1)%3],0xe5d4c7,xx+dx*.2,.02,zz+dz*.2,.45,.3,.42,k);
+    for(const {k,x:xx,z:zz,tree:trunk,crystal:spire} of vaultMap.grove[kind]){
+      if(trunk)tree(site,list,xx,zz,3.8+.84*(k%3),kind*20+k);
+      else if(spire)crystal(b,xx,zz,kind===2?1.5:.8,pal.glow,k);
+      else if(k%4===3)b.add('rock',boulders[k%3],0xf0dfd0,xx,.22,zz,.8,.72,.72,k);
+      else b.add('rock',boulders[(k+1)%3],0xe5d4c7,xx,.02,zz,.45,.3,.42,k);
     }
     // Raised terraces behind the playable rim support the landmarks.
     site.cliff(x+8.6,-.12,z+8.6,8.6,14,kind+41);

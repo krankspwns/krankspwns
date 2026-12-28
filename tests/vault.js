@@ -119,10 +119,67 @@ function room(n,team=false){
     go(g,20,{0:cmd(g,p,'grab')});
     assert.deepEqual(slots(),[...next,'',0]);assert.ok(p.shield>g.tick);
   }
+  {
+    const g=room(2),[p,q]=g.players;
+    Object.assign(p,crates[4]);
+    g.world.crates[4].roll=1;
+    go(g,20);
+    assert.equal(p.item,'mine');
+    Object.assign(p,{x:-2,z:0});
+    Object.assign(q,{x:3,z:0,hp:50,hit:g.tick});
+    go(g,20,{0:cmd(g,p,'grab',Math.PI/2)});
+    go(g,1240);
+    assert.equal(q.hp,50);
+    q.y=1.2;
+    go(g,20);
+    assert.equal(q.hp,50);
+    q.y=0;
+    go(g,20);
+    assert.equal(q.hp,0);
+    assert.equal(p.st.kos,1);
+  }
+  // Land first, then arm. Allies can cross safely. One blast hits nearby
+  // rivals once and uses one charge of a shield.
+  for(const protectedRunner of [false,true]){
+    const g=room(4,true),[p,q,ally,other]=g.players;
+    Object.assign(p,{x:-2,z:0,item:'mine',ammo:1});
+    Object.assign(q,{x:5,z:0,item:'bubble',ammo:1});
+    Object.assign(ally,{x:3,z:0});
+    Object.assign(other,{x:5,z:1});
+    go(g,20,{0:cmd(g,p,'grab',Math.PI/2),1:cmd(g,q,protectedRunner?'grab':'')});
+    const mine=g.world.peels[0];
+    assert.equal(mine.x,3);assert.equal(mine.until-mine.land,40000);
+    assert.equal(mine.arm-mine.land,600);
+    assert.ok(!p.item);
+    go(g,1300);assert.equal(g.world.blasts.length,0);
+    q.x=3;
+    go(g,20);assert.equal(q.hp,protectedRunner?100:50);
+    assert.equal(ally.hp,100);assert.equal(other.hp,50);
+    assert.equal(g.world.blasts[0].kind,'mine');
+    if(protectedRunner)assert.equal(q.shieldHits,1);
+    go(g,20);assert.equal(g.world.peels.length,0);
+    assert.equal(g.world.blasts.length,1);
+  }
+  {
+    const {routes,collide,grove,point}=require('../public/vault/map');
+    const {beds,pad}=routes[0],d=Math.hypot(pad.x,pad.z),x=-pad.z/d,z=pad.x/d;
+    const g=room(1),p=g.players[0],bed=beds[0];
+    Object.assign(p,{x:bed.x-x*1.6,z:bed.z-z*1.6});
+    const input={x,z,at:g.tick};
+    const predicted=createPrediction()({...g,meId:p.id},[input],[],g.tick+200).players[0];
+    go(g,200,{0:input});
+    assert.ok((p.x-bed.x)*x+(p.z-bed.z)*z<-.9);
+    assert.equal(p.x,predicted.x);assert.equal(p.z,predicted.z);
+    assert.equal(collide(bed,1.1),bed);
+    for(const pos of [...crates,...routes.flatMap(r=>r.lane)])assert.equal(collide(pos,0),pos);
+    const trunk=grove[0].find(o=>o.tree),at=point(2,trunk.x,trunk.z);
+    assert.notEqual(collide(at,1,[1,2,0,3]),at);
+  }
   // The peel has to land before it can stop a runner. A shield absorbs
   // one of the two hits and lasts at most ten seconds.
   for(const protectedRunner of [false,true]){
     const g=room(2),[p,q]=g.players;
+    delete g.world.solidGear;
     Object.assign(p,{x:-2,z:0,item:'banana',ammo:1});
     Object.assign(q,{x:3,z:0,item:'bubble',ammo:1});
     go(g,20,{0:cmd(g,p,'grab',Math.PI/2),1:cmd(g,q,protectedRunner?'grab':'')});
@@ -995,10 +1052,10 @@ for(const hz of [50,60]){
   {
     const g=setup(4),[p,a,b,c]=g.players;
     g.chests=[];
-    Object.assign(p,{x:13,z:-4});
-    Object.assign(a,{x:16,z:-4});
-    Object.assign(b,{x:20,z:-4});
-    Object.assign(c,{x:18,z:-4,shield:g.tick+5000,shieldHits:2});
+    Object.assign(p,{x:13,z:-6});
+    Object.assign(a,{x:16,z:-6});
+    Object.assign(b,{x:20,z:-6});
+    Object.assign(c,{x:18,z:-6,shield:g.tick+5000,shieldHits:2});
     g.world.shots=[{by:p.id,kind:'spear',x:p.x,y:1.35,z:p.z,vx:25,vy:1,vz:0,at:g.tick,until:g.tick+1500}];
     const trial=createPrediction()({...g,meId:p.id},[],[],g.tick+800,0);
     advance(g,{},g.tick+800);

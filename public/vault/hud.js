@@ -5,7 +5,7 @@ import {play,score,air,wake} from './sound.js';
 const {act,TRICKS,distance,shrines,wind,gardenAt,kind}=vaultMap;
 const {haul,down,DOWN,HP,POUR}=vaultSimulation;
 const $=id=>document.getElementById(id);
-export const ITEM={net:'Net launcher',bubble:'Bubble shield',banana:'Banana',magnet:'Magnet',hook:'Grappling hook',medkit:'Medkit',rocket:'Rocket',spear:'Spear',hammer:'War hammer',bomb:'Bombs'};
+export const ITEM={net:'Net launcher',bubble:'Bubble shield',mine:'Landmine',banana:'Banana',magnet:'Magnet',hook:'Grappling hook',medkit:'Medkit',rocket:'Rocket',spear:'Spear',hammer:'War hammer',bomb:'Bombs'};
 const TITLES=[['Sneak in','Fill your sack. Bank it before someone takes it.'],['The vault wakes','Two Guardians hunt nearby runners.'],['Final minute','Bank for a multiplier or hunt rivals for +'+vaultSimulation.KO_GOLD+' gold.']];
 export function hud(settings){
   const seen=new Map();let current=-2,ticked=0,banner,lastStep=0,lastJingle=0,poured=0,mineHit=0,since=0;
@@ -86,7 +86,7 @@ export function hud(settings){
       }
       if(own&&fresh(p,'healing'))play.heal();
       if(own&&fresh(p,'used')){
-        const cue={magnet:'Magnet · 7s',banana:'Banana thrown · 40s trap',medkit:'Deploying healing field · 10s'};
+        const cue={magnet:'Magnet · 7s',mine:'Landmine · arms after landing · 40s',banana:'Banana thrown · 40s trap',medkit:'Deploying healing field · 10s'};
         if(cue[p.usedKind])tell(cue[p.usedKind]);
       }else if(own&&fresh(p,'broke')&&p.broke!==p.used)tell('It broke');
       if(fresh(p,'netHit')&&own){play.item();buzz(25)}

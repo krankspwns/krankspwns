@@ -1,6 +1,6 @@
 # Skybound Kingdom
 
-[Team Hall of Fame example](skybound-hall.png)
+[Team Hall of Fame example](skybound-hall.png) · [Solo Hall of Fame example](skybound-solo.png)
 
 [Combat replay (MP4)](skybound-impact.mp4) · [Hammer bull rush and slam](skybound-slam.webp) · [Spear pierce and wall pin](skybound-pierce.webp) · [Team markers](skybound-team.png) · [Minimap](skybound-radar.png) · [Voice controls](skybound-voice.png)
 
@@ -20,7 +20,7 @@ Each chest rolls independently at match start and after its 26-second cooldown. 
 
 [Hammer](skybound-hammer.webp) · [Spear](skybound-spear.webp) · [Grappling hook](skybound-hook.webp) · [Magnet](skybound-magnet.webp) · [Bubble shield](skybound-bubble.webp)
 
-[Bomb](skybound-bomb.webp) · [Rocket ride and crash](skybound-rocket.webp) · [Medkit](skybound-medkit.webp) · [Banana trap](skybound-banana.webp)
+[Bomb](skybound-bomb.webp) · [Rocket ride and crash](skybound-rocket.webp) · [Medkit](skybound-medkit.webp)
 
 The updated clips show simulated item use with a close camera in the arena. Earlier clips also include a model turntable. Playback is slightly slowed for readability. The rocket clip ends the ride early by crashing into a rival.
 
