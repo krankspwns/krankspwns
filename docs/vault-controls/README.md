@@ -32,3 +32,9 @@ Settings → Action buttons changes the glass behind the symbols. Clear is the d
 These are static previews on the same 852 × 394 arena frame with 80 HP and 75 carried gold. The game does not import hud-preview.mjs. Its frame function takes 0, 1 or 2 and returns an SVG overlay with centre-aligned system-ui text at weight 900.
 
 [Implemented combination in the arena](orbit-velocity.jpg) uses the Orbit joystick with Halo gold and the segmented Velocity meters.
+
+## Inventory, meters and compass concepts
+
+[Compare](loadout-choices.jpg) · [A · Pulse](loadout-a.jpg) · [B · Rally](loadout-b.jpg) · [C · Halo](loadout-c.jpg)
+
+Static proposals only. The overlay function in loadout-preview.mjs returns the corresponding SVG for indices 0 through 2 over an 852 × 394 arena frame with the existing compass, clock and loadout hidden.
