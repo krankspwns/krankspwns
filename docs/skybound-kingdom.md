@@ -1,5 +1,7 @@
 # Skybound Kingdom
 
+[Combat replay (MP4)](skybound-impact.mp4) · [Hammer charge and slam](skybound-slam.webp) · [Spear pierce and wall pin](skybound-pierce.webp) · [Voice controls](skybound-voice.png)
+
 [Compare the three chests](skybound-tiers.webp) · [Watch the opening animations](skybound-tiers-motion.webp)
 
 | Chest | Chance | HP | Finisher's bag | Shared gems | Total |

@@ -76,7 +76,7 @@
 #app.run #moves button::before{
   inset:0;pointer-events:none;
 }
-#app.run #menu::before,#placement::before,
+#app.run #menu::before,#placement::before,#app #voice button[data-state]::before,
 #app.run #moves button::before,#inventory :is(#swap,#equipped)::before,#vitals>div::after{
   background:conic-gradient(from 26deg,var(--rim) 0 27%,transparent 27% 30%,var(--rim) 30% 32%,transparent 32% 50%,var(--rim) 50% 77%,transparent 77% 80%,var(--rim) 80% 82%,transparent 82%);
   -webkit-mask:radial-gradient(closest-side,transparent 86%,black 90%);
@@ -325,18 +325,28 @@
 }
 
 #app #voice button[data-state]{
-  width:42px;height:42px;padding:0;border-radius:50%;display:grid;place-items:center;
-  color:#a0f8ff;background:radial-gradient(circle at 40% 0%,#34587c,#0c1935 85%) padding-box,linear-gradient(#ffeab7,#b47b36) border-box;
-  border:1.5px solid transparent;box-shadow:inset 0 0 0 3px #0e203755,0 2px 4px #0006
+  --rim:#6ceaff;position:relative;flex:none;width:42px;height:42px;padding:0;
+  border-radius:50%;display:grid;place-items:center;border:0;
+  background:radial-gradient(circle at 48% 27%,#31548795,#0b1935c7 77%);
+  box-shadow:0 0 0 2px #071632ca,inset 0 0 0 1px #d0fbff85,inset 0 0 9px #7cdcf750,0 3px 5px #1118;
+}
+#app #voice button[data-state]::before{
+  content:'';position:absolute;inset:0;border-radius:50%;pointer-events:none;
 }
 #app #voice button[hidden]{display:none}
-#app #voice svg{width:24px;height:24px;pointer-events:none}
-#app #voice [data-state=live]{color:#6cffc7;border-color:#5fffd2;box-shadow:0 0 10px #40ffac80}
-#app #voice [data-state=muted]{color:#ffcb76}
-#app #voice [data-state=leave]{color:#ff9192;border-color:#ff9192}
+#app #voice svg{width:74%;height:74%;pointer-events:none;filter:drop-shadow(0 2px 1px #06153194)}
+#app #voice button[data-state=live]{--rim:#56ffd0}
+#app #voice button[data-state=muted]{--rim:#ffbb63}
+#app #voice button[data-state=leave]{--rim:#ff7886}
+#app #voice button.speaking{
+  background:radial-gradient(#146e6a,#063241);
+  box-shadow:0 0 0 2px #0a253a,0 0 0 4px #61ffcd,0 0 16px 5px #22efaaac;
+}
 @media(prefers-reduced-motion:no-preference){
-  #voice [data-state=joining] svg{animation:micJoin 1s linear infinite}
+  #app #voice [data-state=joining]::before{animation:micJoin .9s linear infinite}
+  #app #voice .speaking svg{animation:micBeat .42s ease-in-out alternate infinite}
   @keyframes micJoin{to{transform:rotate(360deg)}}
+  @keyframes micBeat{to{transform:scale(1.1)}}
 }
 
 #app.run #moves #grab.charging{filter:none}

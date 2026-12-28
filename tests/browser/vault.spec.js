@@ -1503,3 +1503,45 @@ test('network monitor and seat survive an offline to online transition',async({p
   expect(await page.evaluate(()=>localStorage.getItem('vr-seat'))).toEqual(seat);
   expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('vr-options')).monitor)).toBe(true);
 });
+
+test('Vault mic shows local speech and clears immediately on mute and leave',async({page})=>{
+  await page.route('**/vault/world.js',route=>route.fulfill({contentType:'text/javascript',body:'export function world(){}'}));
+  await page.addInitScript(()=>{
+    // Use a synthetic local track, without asking for microphone permission.
+    navigator.mediaDevices.getUserMedia=async()=>{
+      const context=new AudioContext(),tone=context.createOscillator();
+      const destination=context.createMediaStreamDestination();
+      tone.connect(destination);tone.start();await context.resume();
+      window.testTone=tone;
+      return destination.stream;
+    };
+  });
+  await page.setViewportSize({width:740,height:340});
+  await page.goto('/vault.html');
+  await page.locator('#name').fill('Melody');
+  await page.locator('#create').click();
+  await page.locator('#start').click();
+  await expect(page.locator('#radar')).toBeVisible();
+  const mic=page.locator('#voice button').first();
+  await expect(mic).toHaveAccessibleName('Join voice');
+  await mic.click();
+  await expect(mic).toHaveAccessibleName('Mute microphone');
+  const map=await page.locator('#radar').boundingBox();
+  const compass=await page.locator('#compass').boundingBox();
+  for(const button of await page.locator('#voice button').all()){
+    const bounds=await button.boundingBox();
+    expect(bounds.x).toBeGreaterThanOrEqual(map.x+map.width);
+    expect(bounds.x+bounds.width).toBeLessThanOrEqual(compass.x);
+  }
+  await expect(mic).toHaveClass(/speaking/);
+  await mic.click();
+  await expect(mic).toHaveAccessibleName('Unmute microphone');
+  await expect(mic).not.toHaveClass(/speaking/);
+  await mic.click();
+  await expect(mic).toHaveClass(/speaking/);
+  await page.evaluate(()=>testTone.stop());
+  await expect(mic).not.toHaveClass(/speaking/);
+  await page.getByRole('button',{name:'Leave voice'}).click();
+  await expect(mic).toHaveAccessibleName('Join voice');
+  await expect(page.locator('#voice [data-state=leave]')).toBeHidden();
+});

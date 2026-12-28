@@ -1,4 +1,4 @@
-import {moves,portraits} from './action-icons.js';
+import {moves,portraits,voiceIcons} from './action-icons.js';
 import {scoreboard} from './arcade.js';
 import {radar} from './radar.js';
 import {lobbyStatus,serverReady,recheck,preferRender,networkChanged} from './readiness.js';
@@ -645,23 +645,23 @@ function setupVoice(){
     const state=joining?'joining':mic===undefined?'off':mic?'live':'muted';
     if(button.dataset.state===state)return;
     const label={joining:'Joining voice',off:'Join voice',live:'Mute microphone',muted:'Unmute microphone'};
-    const glyph={
-      off:'<path d="M4 14v-2a8 8 0 1 1 16 0v2"/><rect x="3" y="12" width="4" height="7" rx="2"/><rect x="17" y="12" width="4" height="7" rx="2"/><path d="M19 19q0 2-6 2"/>',
-      joining:'<path d="M20 12a8 8 0 1 1-8-8"/>',
-      live:'<rect x="9" y="2" width="6" height="13" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/>',
-      muted:'<path d="M9 5a3 3 0 0 1 6 0v6M9 10v2a3 3 0 0 0 4 3M5 11a7 7 0 0 0 11 6M19 11l-.4 2M12 18v4M3 3l18 18"/>',
-      leave:'<path d="M4 18l-2-4c3-7 17-7 20 0l-2 4-5-2v-3H9v3Z"/>'
-    };
+    button.classList.remove('speaking');
     function paintIcon(el,key,title){
       el.dataset.state=key;el.title=title;el.setAttribute('aria-label',title);
-      el.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+glyph[key]+'</svg>';
+      el.innerHTML=voiceIcons[key];
     }
     paintIcon(button,state,label[state]);
     paintIcon(button.nextElementSibling,'leave','Leave voice');
   }});
 }
+const micBars=new Float32Array(7);
 function proximity(){
   if(!room||!voice)return;
+  const mic=$('voice').firstElementChild;
+  if(mic?.dataset.state==='live'){
+    const level=voice.level?.(null,true,performance.now(),micBars)||0;
+    mic.classList.toggle('speaking',level>0);
+  }
   for(const [id,audio] of voice.tracks()){
     const q=room.players.find(q=>q.id===id);
     const d=q?vaultMap.distance(q,own()):Infinity;
