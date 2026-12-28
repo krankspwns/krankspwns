@@ -4,9 +4,10 @@ const fs=require('node:fs');
 const crypto=require('node:crypto');
 const {WebSocketServer}=require('ws');
 const {advance,change}=require('../../lib/vault');
-const {VERSION}=require('../../public/vault/map');
+const {VERSION,createVaultMap}=require('../../public/vault/map');
+const previous=require('../../public/vault/simulation').createSimulation(createVaultMap(true));
 // Update and test compatibility explicitly before introducing another ruleset.
-const maps=[19,20,21,22,23,24,25,26,27,28];
+const maps=[19,20,21,22,23,24,25,26,27,28,29];
 if(!maps.includes(VERSION))throw Error('Check compatibility with the live gateway before releasing this map');
 const parseInput=require('../../lib/vault-input');
 
@@ -93,7 +94,7 @@ function serve(game,now){
   const r=game.state;
   // The scheduler uses a shared absolute clock. Do not repeatedly round
   // individual 16.67 ms waits or allow one delayed frame to cause a burst.
-  advance(r,game.inputs,now);
+  (game.version<29?previous.advance:advance)(r,game.inputs,now);
   let packet;
   for(const c of game.peers.values()){
     if(c.readyState!==1)continue;

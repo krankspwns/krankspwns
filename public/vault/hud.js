@@ -72,6 +72,8 @@ export function hud(settings){
         if(fresh(p,'finish'))tell('3-hit finisher!');
         if(fresh(p,'warp')){play.dash();tell('Secret passage')}
         if(fresh(p,'cache')){play.crown();tell('+'+(r.world.expedition?150:100)+' gold · speed boost')}
+        if(fresh(p,'goldRush')){play.crown();tell('Gold Rush · +250 banked!')}
+        if(fresh(p,'returned')){play.dash();buzz(22)}
         if(fresh(p,'islandBonus'))tell('Island treasure · +75 banked');
         if(fresh(p,'guardPaidAt'))tell('Guardian · +'+p.guardGold+' banked');
         if(fresh(p,'pinned'))tell('Pinned to the wall!');
@@ -107,7 +109,7 @@ export function hud(settings){
         if(fresh(p,'koed',900)){play.crown();const foe=r.players.filter(q=>q.by===p.id&&q.ko>0).sort((a,b)=>b.ko-a.ko)[0];announce('KO · +'+vaultSimulation.KO_GOLD+' gold',foe?.lost?foe.name+' dropped '+foe.lost+' gold':'','gold')}
         if(fresh(p,'up',700)&&p.revived!==p.up)tell('Back up! Safe for a moment.');
         if(fresh(p,'banked',900)){play.bank();buzz([20,30,20]);$('gain').textContent='+'+p.gain;$('gain').classList.remove('in');void $('gain').offsetWidth;$('gain').classList.add('in')}
-        if(fresh(p,'got',800)&&p.item&&p.got!==p.smashed){play.item();if(p.spare)tell(ITEM[p.item]+' equipped · '+ITEM[p.spare]+' in reserve');else tell(ITEM[p.item]+' · '+({net:'Catches friends and rivals for 3s',spear:'Throw · Aim for 1s before launch',hammer:'7 hits · Hold Swing for 1s then release',bomb:'50 damage · 4.2 m blast',hook:'Aim and grapple',medkit:'Deploy a 10s healing field',rocket:r.world?.rocketRide?'Ride for 4s · Jump to hop off':'Leap up and forward'}[p.item]||'Tap Use'))}
+        if(fresh(p,'got',800)&&p.item&&p.got!==p.smashed){play.item();if(p.spare)tell(ITEM[p.item]+' equipped · '+ITEM[p.spare]+' in reserve');else tell(ITEM[p.item]+' · '+({mine:'Deploy ahead · armed after landing',net:'Catches friends and rivals for 3s',spear:'Throw · Aim for 1s before launch',hammer:'7 hits · Tap Rush and aim for 1s',bomb:'50 damage · 4.2 m blast',hook:'Aim and grapple',medkit:'Deploy a 10s healing field',rocket:r.world?.rocketRide?'Ride for 4s · Jump to hop off':'Leap up and forward'}[p.item]||'Tap Use'))}
         if(fresh(p,'popped',800)){play.item();buzz([28,35,55])}
         else if(fresh(p,'shieldHit',500)&&p.shield>now){play.item();buzz(18)}
         const boost=p.boost||0;if(boost>(seen.get('boost')||0)+400){seen.set('boost',boost);if(boost>now)play.boost()}

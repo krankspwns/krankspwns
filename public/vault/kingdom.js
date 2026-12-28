@@ -177,7 +177,7 @@ export function citadel(b,k,site){
       box(gold,1.58*s,-.016,mid,.14,.08,length);
       box(ivory,w*s,.19,mid,.48,.73,length);
       box(gold,w*s,.59,mid,.51,.12,length);
-      for(const z of [28.6,37.95]){
+      for(const z of [28.6,bridge.end-1.55]){
         box(cream,w*s,-.95,z,1.24,4.6,1.37);
         box(gold,w*s,1.36,z,1.37,.18,1.52);
         add(orb,gold,w*s,1.85,z,.48,.48,.48);

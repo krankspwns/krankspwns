@@ -1,7 +1,8 @@
 // All distances are in world units. Four diagonal bridges link the citadel to the gardens.
 // Bump VERSION with any rule or map change: a live server on an older version
 // must support the active and incoming web builds before a release.
-const vaultMap = (() => {
+function createVaultMap(legacy=false){
+  const offset=legacy?34:31;
   const axes = [[1,0],[0,1],[-1,0],[0,-1]];
   const radius = 12;
   const distance = (a,b) => Math.hypot(b.x-a.x,b.z-a.z);
@@ -11,7 +12,7 @@ const vaultMap = (() => {
   }
   const islands=axes.map((_,i)=>point(i,radius));
   // Each outer garden joins two neighbouring shrines, creating a circuit.
-  const gardens=axes.map((_,i)=>point(i,34,34));
+  const gardens=axes.map((_,i)=>point(i,offset,offset));
   const gardenRadius=11.4,arenaRadius=29.1;
   const routes=gardens.flatMap((end,i)=>[i,(i+1)%4].map(index=>{
     const a=islands[index],dx=end.x-a.x,dz=end.z-a.z,length=Math.hypot(dx,dz);
@@ -36,12 +37,22 @@ const vaultMap = (() => {
   }));
   const LENGTH=240000,WAKE=150000,RUN=60000;
   const act=left=>left>WAKE?0:left>RUN?1:2;
-  // Small crowns move between gardens until the Guardians wake.
-  const jackpot=(start,now)=>LENGTH-(now-start)<=WAKE?-1:Math.floor(Math.max(0,now-start)/30000)%4;
+  // Pre-v29 rooms stop their crown rotation when the Guardians wake.
+  const jackpot=(start,now)=>legacy&&LENGTH-(now-start)<=WAKE?-1:Math.floor(Math.max(0,now-start)/30000)%4;
   // Each match deals the four garden tricks to different corners.
   const TRICKS=['bounce','wind','ice','ember'];
   const outward=i=>Math.atan2(gardens[i].z,gardens[i].x);
   const around=(i,angle,r)=>({x:gardens[i].x+r*Math.cos(outward(i)+angle),z:gardens[i].z+r*Math.sin(outward(i)+angle)});
+  const launchers=gardens.map((_,i)=>around(i,Math.PI-.41,5.5));
+  const seals=gardens.map((_,i)=>around(i,Math.PI+.52,4.42));
+  const powers=[
+    {name:'Verdant',effect:'+20% run speed',color:0x56ff95},
+    {name:'Astral',effect:'1.5\u00d7 gem value',color:0xd784ff},
+    {name:'Glacier',effect:'20% less damage',color:0x54eaff},
+    {name:'Inferno',effect:'+20% damage',color:0xff873b}
+  ];
+  const sealAt=p=>seals.findIndex(s=>distance(s,p)<=1.3);
+  const launcherAt=p=>launchers.findIndex(o=>distance(o,p)<1.48);
   const ring=(i,k)=>around(i,Math.PI/6+k*Math.PI/3,6.9);
   // One mixed loot pool for all sixteen crates.
   const crates=[...gardens.map((_,i)=>around(i,Math.PI,4.5)),
@@ -73,7 +84,7 @@ const vaultMap = (() => {
   // Project into the nearest bridge frame. The ends overlap both circular
   // floors, so sliding past the join never snaps the runner across a gap.
   const floors=[origin,...gardens];
-  const bridge={start:27,end:40,width:5.65};
+  const bridge={start:27,end:legacy?40:36,width:5.65};
   const along=p=>(Math.abs(p.x)+Math.abs(p.z))*Math.SQRT1_2;
   const across=p=>(Math.abs(p.x)-Math.abs(p.z))*Math.SQRT1_2;
   const inside=(p,margin=0)=>Math.hypot(p.x,p.z)<=arenaRadius-margin||
@@ -106,10 +117,10 @@ const vaultMap = (() => {
       const outer=gardenAt(p);
       if(outer>=0&&outer===gardenAt(goal))return goal;
     }
-    if(!home&&!onBridge(p))return gate(p,39);
+    if(!home&&!onBridge(p))return gate(p,bridge.end-1);
     if(!home&&(!same||dest))return gate(p,27.5);
     if(!same||!onBridge(p))return gate(goal,27.5);
-    return gate(goal,39);
+    return gate(goal,bridge.end-1);
   }
   const bankTarget=()=>origin;
   const trap=(i,left)=> left>0 && (left+i*1600)%6600 < 1350;
@@ -160,7 +171,7 @@ const vaultMap = (() => {
       if(!tree&&k%4<2)continue;
       const small=k%4===2,crystal=k%4===3&&(type===2||k%8===7);
       const d=small?9.05:8.85;
-      objects.push({k,tree,crystal,x:34+dx*d,z:34+dz*d,r:tree?.38:small?.39:.63,h:tree?4:small?.35:crystal&&type===2?1.7:.9});
+      objects.push({k,tree,crystal,x:offset+dx*d,z:offset+dz*d,r:tree?.38:small?.39:.63,h:tree?4:small?.35:crystal&&type===2?1.7:.9});
     }
     return objects;
   });
@@ -209,7 +220,8 @@ const vaultMap = (() => {
     }
     return out;
   }
-  return {VERSION:28,grove,collide,levels,terrace,onShrine,bridge,ferry,passages,drops,springs,springRadius,springBubble,onSpring,LENGTH,WAKE,RUN,HOLE,around,TRICKS,act,ring,PAD_COUNT,crates,kind,tile,tilePhase,wind,gardenAt,nodes,toward,inside,contain,arenaRadius,load,outward,
+  return {VERSION:legacy?28:29,powers,seals,sealAt,launchers,launcherAt,grove,collide,levels,terrace,onShrine,bridge,ferry,passages,drops,springs,springRadius,springBubble,onSpring,LENGTH,WAKE,RUN,HOLE,around,TRICKS,act,ring,PAD_COUNT,crates,kind,tile,tilePhase,wind,gardenAt,nodes,toward,inside,contain,arenaRadius,load,outward,
     bankTarget,gardens,gardenRadius,routes,jackpot,direction,velocity,axes,origin,islands,shrines,point,distance,floor,trap};
-})();
-if(typeof module!=='undefined') module.exports=vaultMap;
+}
+const vaultMap=createVaultMap();
+if(typeof module!=='undefined')module.exports={...vaultMap,createVaultMap};

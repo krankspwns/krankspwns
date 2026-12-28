@@ -327,10 +327,9 @@ def blossom(p,k,size):
   a=j*tau/5+k
   blade(p,a,size,size*.44,size*(.33+.62*sin(a)),.03*size,pink[k%3],True)
  ball((p[0],p[1]-.04,p[2]+.046),(.31*size,)*3,pale,6)
+exec(open(os.path.join(os.path.dirname(__file__),'garlands.py')).read())
 def trailing(p,k,n):
- for j in range(n):
-  q=(p[0]+.13*sin(j+k),p[1]-.08*j,p[2]-.41*j)
-  for side in (-1,1):blade(q,-pi/2+side*1.08,.42,.18,-.59,.045,greens[(j+k)%3])
+ garland(grove,p,k,n,1.03+.18*cos(k),greens,pink)
 start_grove('Vault gardens')
 for s in (-1,1):
  for j in range(3):
@@ -339,13 +338,14 @@ for s in (-1,1):
    a=k*.19
    p=(x+s*5.31*cos(a),y-5.31*sin(a),h-.04)
    cluster(p,k,1.04+.24*sin(k*4))
-   if k%3==1:trailing((x+s*5.84*cos(a),y-5.85*sin(a),h+.02),k,4+k%4)
+   if k%2==1:trailing((x+s*5.84*cos(a),y-5.85*sin(a),h+.02),k,5+k%5)
+   if k%3!=0:blossom((p[0],p[1]-.52,h+.61),k,.29)
  for k in range(15):
   a=k*.107
   x=s*(7.9+8.1*cos(a));y=-5.7-6.2*sin(a)
   cluster((x,y,-.23),k,.68+.125*sin(k*8))
   blossom((x,y-.27,.29+.14*cos(k*3)),k,.35+.052*sin(k*5))
-  if k%4==1:trailing((x+s*.49*cos(a),y-.48*sin(a),-.08),k,3)
+  if k%2==1:trailing((x+s*.49*cos(a),y-.48*sin(a),-.08),k,3+k%3)
  for j in (3,6,8):trailing((s*(18.7+j*.24),-3.66,6.9),j,7+j%3)
 finish_grove()
 

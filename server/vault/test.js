@@ -1,4 +1,4 @@
-const {once}=require('node:events');
+const {once,on}=require('node:events');
 const assert=require('node:assert/strict');
 const {randomBytes}=require('node:crypto');
 const WebSocket=require('ws');
@@ -121,7 +121,7 @@ async function main(signed){
   };
   const read=async c=>JSON.parse((await once(c,'message',{signal:AbortSignal.timeout(5000)}))[0]);
   try{
-    assert.deepEqual(await (await fetch(url+'/health')).json(),{ok:true,protocol:1,maps:[19,20,21,22,23,24,25,26,27,28],...(signed&&{commit})});
+    assert.deepEqual(await (await fetch(url+'/health')).json(),{ok:true,protocol:1,maps:[19,20,21,22,23,24,25,26,27,28,29],...(signed&&{commit})});
     assert.equal((await fetch(url+'/sync',{method:'POST'})).status,403);
     if(!signed){
       // Benchmark sockets cannot enter matchmaking, and gameplay cannot
@@ -141,10 +141,14 @@ async function main(signed){
       const invalid=await connectTest('/play',{ticket:hello.join});
       assert.equal((await once(invalid,'close'))[0],1008);
       const secondProbe=await connectTest('/benchmark',{benchmark:1,join:hello.join});
-      const partner=await read(secondProbe);
+      // A busy event loop can deliver the handshake and keyframe together.
+      // Keep the listener installed so the first delta cannot replace the keyframe.
+      const frames=on(secondProbe,'message',{signal:AbortSignal.timeout(5000)});
+      const partner=JSON.parse((await frames.next()).value[0]);
       assert.equal(hello.start,partner.start);
       assert.notEqual(hello.id,partner.id);
-      const probeFrame=await read(secondProbe);
+      const probeFrame=JSON.parse((await frames.next()).value[0]);
+      await frames.return();
       assert.equal(probeFrame.world.hz,60);
       assert.equal(probeFrame.players.length,2);
       const ended=once(secondProbe,'close');
@@ -155,7 +159,7 @@ async function main(signed){
       const old=await fetch(url+'/sync',{method:'POST',headers:{authorization:'Bearer '+secret},
         body:JSON.stringify({protocol:1,probe:true})});
       assert.equal((await old.json()).map,19);
-      for(const map of [20,21,22,23,24,25,26,27,28,999]){
+      for(const map of [20,21,22,23,24,25,26,27,28,29,999]){
         const probe=await fetch(url+'/sync',{method:'POST',headers:{authorization:'Bearer '+secret},
           body:JSON.stringify({protocol:1,probe:true,map})});
         if(map===999)assert.equal(probe.status,409);

@@ -433,6 +433,26 @@ function hud(){
   $('compass').classList.toggle('arrived',home);
   $('bearing').style.transform='rotate('+(-yaw)+'rad)';
   $('needle').style.transform='rotate('+bearing+'rad)';
+  const prize=vaultMap.jackpot(room.start,at),bar=$('rushBar');
+  const seconds=30-Math.floor(Math.max(0,at-room.start)/1000)%30;
+  const onPad=vaultMap.launcherAt(p)>=0&&!air&&!p.returnTrip&&!(p.netUntil>at);
+  bar.hidden=wait>0||!!p.returnTrip;
+  if(!bar.hidden){
+    const goal=vaultMap.gardens[prize],taken=w?.claimed!=null;
+    bar.firstChild.hidden=taken;
+    bar.firstChild.style.transform='rotate('+(Math.atan2(goal.x-p.x,p.z-goal.z)-yaw-Math.PI/2)+'rad)';
+    bar.classList.toggle('contested',!taken&&!!w?.contested);
+    const label=taken?'Next rush':w?.contested?'Contested':'Gold Rush · 250';
+    if(bar.children[1].textContent!==label)bar.children[1].textContent=label;
+    if(bar.lastChild.textContent!==seconds+'s')bar.lastChild.textContent=seconds+'s';
+  }
+  const power=p.attune?vaultMap.kind(room.tricks,p.attune.i):p.aura?.kind;
+  $('islandPower').hidden=power==null;
+  if(power!=null){
+    const spec=vaultMap.powers[power];
+    $('islandPower').style.borderColor='#'+spec.color.toString(16);
+    setText('islandPower',spec.effect+' · '+(p.attune?Math.min(100,Math.floor((at-p.attune.at)/20))+'%':Math.ceil((p.aura.until-at)/1000)+'s'));
+  }
   const lever=shrine>=0&&!p.item;
   const hammerRush=p.item==='hammer'&&w?.impactGear&&!p.crown;
   $('grab').hidden=riding||!rescue&&!lever&&(!p.item||p.item==='hammer'&&!hammerRush);
@@ -440,7 +460,7 @@ function hud(){
   $('grab').disabled=rescue?false:lever?current.flare[shrine]>at-7500:p.used>at-450;
   if(rescue)label('grab','revive','Revive');
   else if(hammerRush){
-    $('grab').disabled=p.netUntil>at||p.swing>at-vaultSimulation.cool(p);
+    $('grab').disabled=air||p.netUntil>at||p.swing>at-vaultSimulation.cool(p);
     if(!p.rushDue)label('grab','smash','Rush');
   }
   else if(lever)label('grab','trap','Trap');
@@ -450,7 +470,8 @@ function hud(){
   }
   label('slide','slide','Slide');$('slide').disabled=riding||p.lastSlide>at-1150||air;
   const jump=riding?'hop':air&&!p.double?'double':air&&!p.dashed?'dash':'jump';
-  label('jump',jump,captions[jump]);
+  label('jump',jump,onPad?'Launch':captions[jump]);
+  $('jump').disabled=!!(p.rushDue||p.rushAt||p.returnTrip);
   const armed=vaultSimulation.WEAPONS[p.item]&&!p.crown;
   $('punch').disabled=riding||!counter&&p.swing>at-vaultSimulation.cool(p);
   $('punch').classList.toggle('ready',counter||p.charge>at-3000&&at-p.charge>=vaultSimulation.chargeTime(p,w)&&!p.crown);
@@ -464,7 +485,8 @@ function hud(){
   $('grab').classList.toggle('charging',charging&&winding);
   $('grab').classList.toggle('gust',charging&&winding&&!view.gentle);
   if(!rescue&&p.netUntil>at&&(p.item==='hook'||p.item==='rocket'))$('grab').disabled=true;
-  if(winding||p.rushAt)$('punch').disabled=$('grab').disabled=$('slide').disabled=true;
+  if(p.returnTrip){$('swap').disabled=$('replace').disabled=true}
+  if(winding||p.rushAt||p.returnTrip)$('punch').disabled=$('grab').disabled=$('slide').disabled=true;
   if(charging){
     const percent=Math.min(100,Math.floor((at-p.charge)/100)*10);
     const action=winding?'grab':'punch';
@@ -472,13 +494,12 @@ function hud(){
     const verb=p.rushDue?'Rush':p.throwAt?'Throw':'Smash';
     label(action,p.throwAt?'spear':p.item==='hammer'?'smash':'stab',percent>=100?verb:percent+'%');
   }
-  const prize=vaultMap.jackpot(room.start,at),crown=current.loot.find(q=>q.garden===prize&&prize>=0),worn=current.players.find(q=>q.crown&&q!==p);
-  const garden=vaultMap.gardenAt(p),trick=garden<0?-1:vaultMap.kind(current.tricks,garden);
   // Only what changes the next few seconds. Everything else lives in the rules.
   const field=vaultSimulation.fieldFor(current,p,at);
   const nearbySpring=vaultMap.springs.findIndex(s=>vaultMap.distance(s,p)<3.5);
   const pad=w?.springs?.[nearbySpring];
   setText('hint',wait>0?(desktopControls()&&!locked()?'Click to aim with the mouse · ':desktopControls()&&locked()?'Left click punches · Right click uses items · ':'Drag to look around · ')+wait:
+    p.returnTrip?'Returning to the court':
     p.netUntil>at?'Caught · Move inside the net · '+Math.ceil((p.netUntil-at)/1000)+'s':
     p.throwAt?'Aim · Spear launches automatically':
     p.rushDue?'Aim · Bull rush launches automatically':
@@ -486,6 +507,7 @@ function hud(){
     riding?'Rocket · '+Math.ceil((p.rocketUntil-at)/1000)+'s · Steer with '+(desktopControls()?'WASD':'the stick'):
     p.pour?'Banking…':
     p.stun>at?(p.pinned>at-2000?'Pinned · '+Math.ceil((p.stun-at)/1000)+'s':''):
+    onPad?'Tap Launch to return to the court':
     rescue?'Tap Revive to help your teammate':
     counter?'Parried! Tap Counter':
     nearDrop?(at<drop.at+2500?'Supply drop incoming':drop.contested?'Contested · clear the circle':'Hold for '+(w.expedition?150:100)+' gold · '+Math.floor(drop.progress/20)+'%'):
@@ -503,7 +525,7 @@ function hud(){
     p.crown?'Bank the crown':
     vaultSimulation.haul(p)>=200?'Full sack! Bank now for ×1.5':
     vaultSimulation.haul(p)>=100?'Bank now for ×1.25, or push to 200':
-    at-room.start<9000?'Island centre · +75 banked and extra loot':
+    at-room.start<9000?'Follow the gold arrow · claim 250 gold':
     lever?'Fire the vent on the path':'');
   $('hint').hidden=!$('hint').textContent;
 }
