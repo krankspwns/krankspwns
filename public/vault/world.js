@@ -393,7 +393,7 @@ export function world(canvas,layer,read,feel,benchmark=false){
     const gear=new T.Group();gear.position.set(.42,.72,.22);rig.add(gear);
     const a={gear,root,rig,ring,contact,label,tag,hp,gold,bag,hat,bubble,pillar,rope,pos:new T.Vector3(),face:0};
     actors.set(p.id,a);
-    a.key=p.av+'/'+(p.acc||'');
+    a.look=a.key=p.av+'/'+(p.acc||'');
     const cached=avatars.take(a.key);
     const ready=cached?Promise.resolve(cached):character(p.av,p.acc).catch(()=>{
       a.key='fox/';return character('fox');
@@ -639,6 +639,8 @@ export function world(canvas,layer,read,feel,benchmark=false){
     for(const [i,p] of people.entries()){
       if(p.departed)continue;
       const own=p.id===r?.meId;
+      const previous=actors.get(p.id);
+      if(previous&&!run&&previous.look!==p.av+'/'+(p.acc||''))retire(p.id,previous);
       const a=actors.get(p.id)||actor(p);
       const {root,rig,label,ring}=a;
       // Always local-relative, including when Coral is the home team.

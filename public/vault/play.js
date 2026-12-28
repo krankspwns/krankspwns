@@ -286,6 +286,32 @@ function hall(people,me){
     $('standings').scrollTop=0;
   };
 }
+// Only link the guest seat that initiated login, including after an OAuth redirect.
+let pendingLogin;
+try{pendingLogin=sessionStorage.getItem('vr-login')}catch{}
+function pending(id){
+  pendingLogin=id;
+  try{if(id)sessionStorage.setItem('vr-login',id);else sessionStorage.removeItem('vr-login')}catch{}
+}
+function accountButton(account){
+  const button=$('vaultAccount');
+  const guest=room?.phase==='lobby'&&room.guestSeat;
+  const eq=account?.eq;
+  button.hidden=!!room&&room.phase!=='lobby';
+  if(button.hidden)return;
+  const label=!account?'Sign in':guest?'Use account':account.nick;
+  button.setAttribute('aria-label',account&&!guest?'Your account':label);
+  const art=eq?.av?Platform.avatar(eq.av,eq.bd,eq.acc,28):AvatarArt.tool('profile');
+  const text=document.createElement('span');text.textContent=label;
+  button.replaceChildren(art,text);
+  button.onclick=()=>{
+    if(!account){
+      pending(guest?room.meId:null);
+      Platform.openLogin();
+    }else if(guest)action('linkAccount');
+    else Platform.openProfile();
+  };
+}
 function render(){
   const p=own(),phase=room?.phase,run=phase==='run',host=room?.hostId===p?.id;
   const account=window.Platform?.account(),people=room?.players.filter(q=>!q.departed)||[];
@@ -297,9 +323,14 @@ function render(){
   $('app').classList.toggle('run',run);$('panel').hidden=run;$('controls').hidden=!run||p.out;
   if(!run)setText('stats',room?'VAULT RUSH':'THE GAME ROOM');
   if(!people.length||people.length%2)team=false;
-  const sig=[phase,people.length,host,team,easy,account?.id,people.map(q=>q.id).join()].join('/');
+  if(account&&room?.guestSeat&&room.meId===pendingLogin&&!busy){
+    pending(null);
+    action('linkAccount');
+  }
+  const sig=[phase,people.length,host,team,easy,room?.guestSeat,account?.id,account?.nick,account?.eq?.av,account?.eq?.bd,account?.eq?.acc,people.map(q=>q.id+q.name).join()].join('/');
   if(layout===sig)return;
   layout=sig;
+  accountButton(account);
   if(stopCelebration){
     stopCelebration();stopCelebration=null;
     $('app').classList.remove('victory');
@@ -307,10 +338,11 @@ function render(){
   }
   if(phase!=='lobby')lobbyStatus(null);
   if(!room){
+    const enteredCode=$('code')?.value??code;
     $('panel').innerHTML='<small>Sky vaults · 1–12 players</small><h1 class="turn-name"><span>Vault</span> <span>Rush</span></h1><p>Four minutes. Bank treasure. Earn '+vaultSimulation.KO_GOLD+' gold per KO.</p>'+
       (!account?'<input id="name" placeholder="Your name" maxlength="16" aria-label="Your name">':'')+
       '<button class="primary" id="create">Create room</button><div class="row"><input id="code" placeholder="Code" maxlength="4" aria-label="Room code"><button id="join">Join</button></div>';
-    $('code').value=code;$('create').onclick=()=>entry('create');$('join').onclick=()=>entry('join',$('code').value.trim());
+    $('code').value=enteredCode;$('create').onclick=()=>entry('create');$('join').onclick=()=>entry('join',$('code').value.trim());
     $('code').onkeydown=e=>{if(e.key==='Enter')$('join').click()};
     return;
   }

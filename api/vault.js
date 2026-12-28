@@ -9,6 +9,7 @@ const hash=t=>crypto.createHash('sha256').update(t).digest('hex');
 const key=(room,p)=>'vault-input:'+room.start+':'+p.id;
 const view=(room,id)=>({
   code:room.code,version:room.version,phase:room.phase,team:room.team,meId:id,hostId:room.hostId,
+  guestSeat:room.phase==='lobby'?!room.acct?.[id]:undefined,
   players:room.players.map(({tkh,...p})=>p),start:room.start,tick:room.tick,end:room.end,now:Date.now(),
   retryLive:room.phase==='run'&&room.retryAt<=Date.now()||undefined,
   loot:room.loot,chests:room.chests,flare:room.flare,world:room.world,tricks:room.tricks,easy:room.easy
@@ -62,6 +63,23 @@ async function run(body,uid){
   }
   const me=r.players.find(p=>p.id===body.pid&&!p.departed&&!p.bot);
   need(me&&typeof body.tok==='string'&&me.tkh===hash(body.tok),403,'Seat closed.');
+  if(action==='linkAccount'){
+    need(r.phase==='lobby',409,'Sign in before the run starts.');
+    need(uid,401,'Sign in to use your account.');
+    need(!r.acct[me.id]||r.acct[me.id]===uid,403,'This seat already belongs to another account.');
+    need(!r.players.some(p=>p!==me&&!p.departed&&r.acct[p.id]===uid),409,'Your account already has a seat in this room.');
+    const account=await P.getUser(uid);
+    need(account,401,'Please sign in again.');
+    const look=P.eqOf(account);
+    const name=account.nick.trim().slice(0,16);
+    me.name=name;
+    let n=2;
+    while(r.players.some(p=>p!==me&&p.name.toLowerCase()===me.name.toLowerCase()))me.name=name.slice(0,13)+' '+n++;
+    me.av=look.av||'fox';me.acc=look.acc||'';
+    r.acct[me.id]=uid;
+    await store.save(r);
+    return view(r,me.id);
+  }
   if(action==='retryLive')return retryLive(r,body.start);
   if(action==='voice'){
     return require('../lib/crown-voice')(r,me,body,'vault');
@@ -166,7 +184,7 @@ module.exports=async(req,res)=>{
     need(req.method==='POST',405,'Use POST');
     const b=typeof req.body==='string'?JSON.parse(req.body):req.body;
     need(b&&JSON.stringify(b).length<=16000,400,'Invalid request');
-    const entry=['create','join'].includes(b.action);
+    const entry=['create','join','linkAccount'].includes(b.action);
     if(entry)await store.rateLimit(req.headers?.['x-forwarded-for']||'local');
     const uid=entry&&await P.identify(req);
     for(let i=0;i<8;i++)try{

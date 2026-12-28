@@ -373,3 +373,19 @@ article>.primary:last-child{position:sticky;bottom:0;z-index:2;flex:none}
 .victory #standings #scores{display:block}
 .victory #standings #scores span{margin:0}
 .victory .hallFoot .primary:nth-child(2){grid-column:1/-1}
+
+#app #vaultAccount{gap:7px;padding:2px 11px 2px 6px;color:#ffe3a1;border-color:#dfb77691}
+#vaultAccount>:first-child{width:29px;height:29px;flex:none}
+#vaultAccount>:last-child{max-width:16vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:650px){#app #vaultAccount{gap:4px;padding:2px 6px}#app #vaultAccount[aria-label="Your account"]>:last-child{display:none}}
+
+/* Keep account consent and providers above the fold on landscape phones. */
+.pf-consent .pf-check a{display:inline;min-height:0;padding:0;background:none;border:0;box-shadow:none;text-decoration:underline}
+.pf-consent .pf-check input{min-height:22px;padding:0;box-shadow:none;accent-color:#8a78ff}
+@media(orientation:landscape) and (max-height:540px){
+  .pf-box:has(.pf-login-hero){width:min(610px,100%);gap:9px}
+  .pf-login-hero{padding:12px 48px 6px}
+  .pf-login-hero h2{margin:0;font-size:20px}
+  .pf-login-hero .pf-logo,.pf-login-hero+.pf-perks,.pf-login-hero p{display:none}
+  .pf-consent{font-size:13px;gap:7px;padding:9px}
+}

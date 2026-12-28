@@ -2141,3 +2141,38 @@ test('Guardian playlist targets all ten live casts in range and loops a selectio
   await page.click('#play');
   await expect(page.locator('#play')).toHaveText('Play');
 });
+
+test('Vault entry and waiting room open sign-in and keep the guest host seat',async({page})=>{
+  await page.setViewportSize({width:740,height:360});
+  await page.route('**/vault/world.js',r=>r.fulfill({contentType:'text/javascript',body:'export function world(){}'}));
+  await page.route('**/api/platform',r=>r.fulfill({json:{account:null,config:{enabled:true},nonce:"test-nonce"}}));
+  let linked=false;
+  await page.route('**/api/vault',r=>{
+    const data=r.request().postDataJSON();
+    if(data.action==='linkAccount'){
+      expect(data).toMatchObject({pid:'me',tok:'seat',code:'ABCD'});
+      linked=true;
+    }
+    return r.fulfill({json:{phase:'lobby',version:linked?2:1,code:'ABCD',hostId:'me',meId:'me',guestSeat:!linked,
+      tok:data.action==='create'?'seat':undefined,now:Date.now(),players:[{id:'me',name:linked?'Sky':'Guest',av:linked?'cat':'fox'}]}});
+  });
+  await page.goto('/vault.html');
+  await page.waitForFunction(()=>window.Platform?.accountReady());
+  const login=page.getByRole('button',{name:'Sign in',exact:true});
+  await login.click();
+  await expect(page.locator('#pf-c1')).toBeVisible();
+  await page.locator('.pf-x').first().click();
+  await page.fill('#name','Guest');
+  await page.click('#create');
+  await expect(page.locator('#roomCode')).toHaveText('ABCD');
+  await login.click();
+  await expect(page.locator('#pf-c1')).toBeVisible();
+  await page.locator('.pf-x').first().click();
+  await page.evaluate(()=>{
+    Platform.account=()=>({id:'account',nick:'Sky',eq:{av:'cat'}});
+    dispatchEvent(new Event('platform-account-change'));
+  });
+  await expect(page.locator('#vaultAccount')).toHaveText('Sky');
+  await expect(page.locator('#start')).toBeVisible();
+  expect(linked).toBe(true);
+});
