@@ -136,7 +136,7 @@ module.exports = ({ T, group, mesh, ball, sweep, line, mirror, tor, star,
   // The skull itself carries strands too, so no bare patch shows between locks.
   function scalp(head, tone) {
     const o = tint(mesh(head, new T.SphereGeometry(1, 28, 16), tress, 0, 1.69, CX), (v) => hex(0));
-    o.scale.set(...SK);
+    o.scale.set(SK[0], SK[1] * 1.034, SK[2]);
     const P = o.geometry.attributes.position;
     for (let i = 0; i < P.count; i++) { const y = 1.69 + P.getY(i) * SK[1], z = CX + P.getZ(i) * SK[2], lim = .10 + .60 * ease(1.86, 2.10, y); if (z > lim) P.setZ(i, (lim - CX) / SK[2]); }
     tint(o, (v) => tone(v.y, 2).multiplyScalar(.86));
@@ -218,210 +218,7 @@ if (open || grin) {
     return g;
   }
 
-  function princess() {
-    const p = new T.Group(), head = bind(group(p), 'head'); head.scale.x = .95;
-    const deep = 0xd81e5b, coral = 0xff5f8f, pale = 0xffc4d6, cream = 0xfff3ec, fair = 0xffe3d3;
-    const tone = dye(0xd68a3c, 0xeda94f, 0xffc56a, 0xffe3a0, 1.35, .60, 0xfff0c4);
-    face(head, { fair, blush: 0xff8d9c, lash: 0x6b3a2a, iris: [0x3f8a4c, 0xb9ec86, 0x24402b], lips: 0xd4566f, brow: 0xb07838, shape: { w: .492, h: .562, jaw: .16, cheek: .012, chin: .022 } });
-    // Hair: a smooth crown, a middle parting and ringlets on both sides and down the back.
-    scalp(head, tone);
-    mane(head, { tone, wave: .02, layers: [{ n: 13, spread: 2.05, w: .175, y1: 1.10, k: .985 }, { n: 12, spread: 1.92, w: .150, y1: 1.22, k: 1.03 }] });
-    for (let j = 0; j < 9; j++) {
-      const a = (j / 8 * 2 - 1) * 1.28, s = Math.sin(a), c = Math.cos(a), odd = j % 2;
-      ringlet(head, [s * .62, 1.40, CX - c * .58], [s * .69, (odd ? .60 : .50) + .10 * Math.abs(s), CX - .03 - c * (odd ? .60 : .68)], .088, 3.4, (y, o) => tone(y, j, o), j * 1.3);
-    }
-    bangs(head, 0, [[-.615, 1.30, .125, .012], [.615, 1.30, .125, .012], [-.50, 1.70, .110], [.50, 1.70, .110], [-.33, 1.845, .090, .008], [.35, 1.835, .090, .008], [-.15, 1.905, .062], [.13, 1.885, .066]], tone);
-    for (const s of sides) {
-      const h = mirror(head, s);
-      ringlet(h, [.625, 1.50, .22], [.61, .86, .28], .082, 3, (y, o) => tone(y, 3, o), 0);
-      ringlet(h, [.675, 1.50, .04], [.72, .72, .07], .088, 3.4, (y, o) => tone(y, 4, o), 2);
-      rose(h, .585, 1.93, .335, .125, deep, coral, .95, -.35);
-      ball(h, 0x3f9a54, .69, 1.83, .30, .075, .035, .03, -.7);
-      ball(h, honey, .605, 1.345, .42, .026); ball(h, coral, .608, 1.285, .425, .034, .044, .03);
-    }
-    // Tiara.
-    const at = (a, y, r = .645) => [Math.sin(a) * r * .99, y, Math.cos(a) * r * .70 + .06];
-    line(head, gold, .022, ...[-.95, -.6, -.3, 0, .3, .6, .95].map((a) => at(a, 2.085 + .045 * Math.cos(a * 1.6))));
-    for (const [a, h] of [[0, .27], [-.36, .185], [.36, .185], [-.7, .12], [.7, .12]]) {
-      const [x, y, z] = at(a, 2.10 + .045 * Math.cos(a * 1.6)), q = group(head, x, y, z);
-      q.rotation.set(-.22, a * .9, 0);
-      sweep(q, gold, [[-.10, 0, 0, .012], [-.075, h * .45, 0, .016], [0, h, 0, .011]], 10, 7);
-      sweep(q, gold, [[.10, 0, 0, .012], [.075, h * .45, 0, .016], [0, h, 0, .011]], 10, 7);
-      ball(q, honey, 0, h + .012, 0, a ? .021 : .029);
-      const gem = mesh(q, new T.OctahedronGeometry(1), wetGem, 0, h * .40, .012);
-      gem.scale.set(h * .19, h * .29, .035);
-    }
-    // Gown: a ruffled underskirt, then two rings of rose petals, like an upturned bloom.
-    const bell = (y) => .235 + .43 * ease(.86, .02, y) ** .8;
-    for (const [y1, y0, amp, folds, a, b] of [[.62, .055, .03, 15, pale, cream], [.60, .20, .024, 13, 0xffa9c4, 0xffdfe8]])
-      sheet(p, satin, folds * 5, 5, (u, v) => {
-        const y = y1 + (y0 - y1) * v, t = u * tau, r = bell(y) + (y0 > .1 ? .035 : 0) * v + Math.cos(t * folds) * amp * v * v;
-        return new V(Math.sin(t) * r, y + Math.cos(t * folds) * .012 * v, Math.cos(t) * r * .95);
-      }, (u, v) => mix(a, b, v ** 1.5 + .12 * Math.cos(u * tau * folds)), { wrap: true, thick: .014 });
-    for (const [n, y1, len, w, lift, turn] of [[7, .70, .44, .56, .045, pi / 7], [6, .80, .31, .58, .075, 0]]) for (let i = 0; i < n; i++) {
-      const a0 = i / n * tau + turn;
-      sheet(p, satin, 12, 9, (u, v) => {
-        const k = u * 2 - 1, y = y1 - len * v * (1 - .30 * Math.abs(k) ** 2.6);
-        const a = a0 + k * w * (.72 + .55 * Math.sin(Math.min(1, v * 1.15) * pi * .62)) * (1 - .10 * ease(.8, 1, v));
-        const r = bell(y) + lift * (.35 + .65 * v) + .05 * ease(.72, 1, v) + .030 * k * (.3 + .7 * v);
-        return new V(Math.sin(a) * r, y + .018 * ease(.8, 1, v), Math.cos(a) * r * .95);
-      }, (u, v, side) => side < 0 && 0 ? hex(deep) : mix(n === 7 ? 0xc81552 : deep, n === 7 ? coral : 0xff86a9, v ** 2.2 * .95 + .1 * Math.abs(u * 2 - 1)), { thick: .02 });
-    }
-    // Bodice.
-    tint(ball(p, satin, 0, .90, 0, .255, .275, .215), (v) => mix(deep, coral, ease(.75, 1.1, v.y)));
-    tor(p, gold, 0, .775, 0, .247, .024, true).scale.y = .88;
-    for (const s of sides) {
-      const h = mirror(p, s), a = limb(p, s, 'arm'), l = limb(p, s, 'leg');
-      line(h, honey, .011, [.012, .80, .228], [.09, .93, .225], [.15, 1.06, .16]);
-      // Puff sleeve, frill, forearm and glove.
-      tint(ball(a, satin, .345, .925, 0, .142, .128, .135), (v) => mix(coral, pale, ease(.98, .83, v.y)));
-      const cuff = group(a, .385, .815, .005); cuff.rotation.z = .24;
-      sheet(cuff, satin, 40, 3, (u, v) => { const t = u * tau, r = .088 + .045 * v + Math.cos(t * 8) * .012 * v; return new V(Math.sin(t) * r, .015 - .055 * v, Math.cos(t) * r); }, (u, v) => mix(pale, cream, v), { wrap: true });
-      tint(sweep(a, skin, [[.36, .85, 0, .068], [.405, .70, .01, .066], [.432, .62, .015, .064]]), () => hex(fair));
-      sweep(a, cream, [[.418, .665, .012, .071], [.443, .575, .02, .074], [.452, .54, .022, .06]]);
-      tor(a, gold, .419, .665, .012, .070, .011, true).rotation.y = .2;
-      ball(a, cream, .462, .492, .03, .092, .10, .092);
-      ball(a, cream, .395, .515, .082, .036, .052, .036, -.5);
-      // Slippers peep out from under the hem.
-      sweep(l, fair, [[.15, .34, 0, .07], [.15, .14, 0, .062]]);
-      ball(l, deep, .155, .085, .085, .092, .085, .165);
-      ball(l, honey, .155, .135, .225, .026);
-    }
-    rose(p, 0, .955, .205, .082, deep, pale);
-    line(p, honey, .0105, [-.16, 1.09, .13], [-.08, 1.045, .205], [0, 1.035, .225], [.08, 1.045, .205], [.16, 1.09, .13]);
-    // A bow at the back of the waist.
-    const bow = group(p, 0, .80, -.235);
-    for (const s of sides) {
-      const b = mirror(bow, s);
-      tint(sweep(b, satin, [[.01, 0, -.02, .03], [.12, .07, -.055, .085, .045], [.215, .045, -.05, .075, .04], [.245, .0, -.04, .004]], 14, 12), (v) => mix(deep, coral, v.x * 4));
-      tint(sweep(b, satin, [[.01, -.01, -.03, .03, .02], [.07, -.16, -.11, .055, .02], [.12, -.33, -.235, .066, .018], [.135, -.40, -.27, .004]], 14, 10), (v) => mix(deep, coral, -v.y * 2.2));
-    }
-    ball(bow, honey, 0, 0, -.05, .045);
-    // Petals circle the skirt. Three identical thirds keep the turn seamless.
-    const drift = bind(group(p), 'swirl');
-    for (let k = 0; k < 3; k++) for (const [a, r, y, size, roll] of [[0, .83, .34, .078, .5], [.72, .92, .60, .06, -.8], [1.38, .80, .24, .066, 1.5]]) {
-      const q = group(drift); q.rotation.y = k * tau / 3 + a;
-      const leaf = group(q, 0, y, r); leaf.rotation.set(roll, .4, roll * .7);
-      sheet(leaf, satin, 8, 6, (u, v) => { const x = (u * 2 - 1) * size * Math.sin(pi * (.12 + .80 * v)) ** .8; return new V(x, (v - .5) * size * 2.2, x * x * 7 + .02 * Math.sin(v * pi)); }, (u, v) => mix(deep, 0xff9ab8, v), { thick: .012 });
-    }
-    return p;
-  }
 
-  function mermaid() {
-    const p = new T.Group(), head = bind(group(p), 'head'); head.scale.x = .95;
-    const fair = 0xffe6d8, teal = 0x0fa7a4, aqua = 0x54e3d2, violet = 0x8f6be8, pink = 0xffa6d2, pearl = 0xfff4ee, shell = 0xffb3a7;
-    const tone = dye(0x12a3ae, 0x1fc0ba, 0x45e2d4, 0xc3a4ff, 1.20, .62, 0xb8fff0);
-    face(head, { fair, blush: 0xff93a8, lash: 0x35416e, iris: [0x4a62d6, 0x93ecff, 0x26306e], lips: 0xdc6680, brow: 0x1f939a, shape: { w: .492, h: .562, jaw: .20, cheek: .014, chin: .026 } });
-    scalp(head, tone);
-    mane(head, { tone, wave: .11, flare: .16, layers: [{ n: 14, spread: 2.05, w: .165, y1: .46, k: .985, side: .26, vary: .08 }, { n: 12, spread: 1.95, w: .145, y1: .74, k: 1.03, side: .16, vary: .13 }, { n: 7, spread: 1.6, w: .075, y1: 1.0, k: 1.075, vary: .16 }] });
-    // A side parting with one long sweep across the forehead.
-    bangs(head, .17, [[-.62, 1.28, .130, .012], [.62, 1.30, .120, .012], [-.53, 1.66, .118], [.52, 1.72, .100], [-.40, 1.81, .100, .010], [.38, 1.86, .075, .008], [-.22, 1.885, .080], [-.05, 1.925, .062, .008]], tone);
-    for (const s of sides) {
-      const h = mirror(head, s);
-      // Loose waves fall in front of the shoulders.
-      for (const [x, z, y1, w, ph] of [[.62, .24, .74, .082, 0], [.69, .10, .60, .092, 1.6]]) {
-        const pts = [[x * .93, 1.72, z * .9, .03, .02]];
-        for (let i = 1; i <= 9; i++) { const t = i / 9; pts.push([x + Math.sin(t * 7.2 + ph) * .045, 1.62 - (1.62 - y1) * t, z + .03 * Math.sin(t * 7.2 + ph + 1.4) + .06 * t, Math.max(.003, w * (1 - .97 * ease(.62, 1, t))), .05 * (1 - .85 * ease(.6, 1, t))]); }
-        strand(h, pts, (y, o) => tone(y, ph * 3 + s, o), { seg: 26, n: 8, repeat: 1.3 });
-      }
-      // Fin ears.
-      const fin = group(h, .735, 1.60, .22); fin.rotation.set(0, .30, -.1); fin.scale.setScalar(1.25);
-      for (const [a, l] of [[.62, .27], [.1, .30], [-.42, .22]]) {
-        const q = group(fin); q.rotation.z = a - pi / 2;
-        lock(q, [[0, 0, 0, .035, .02], [0, l * .5, .01, .062, .018], [0, l, -.02, .004]], (v) => mix(teal, pink, v.y / .27), 10, 8, wet);
-      }
-    }
-    // Shell crown strung with pearls.
-    const pearlM = material(0xfff1ea, .12, .2);
-    for (let i = -4; i <= 4; i++) if (i) { const a = i * .23; ball(head, pearlM, Math.sin(a) * .64, 2.045 + .06 * Math.cos(a * 1.5), Math.cos(a) * .455 + .075, .036 - Math.abs(i) * .002); }
-    function scallop(g, r, a, b) {
-      for (let i = 0; i < 7; i++) {
-        const q = group(g); q.rotation.z = (i - 3) * .36; const l = r * (1 - .055 * Math.abs(i - 3) ** 1.4);
-        lock(q, [[0, 0, 0, r * .05], [0, l * .5, r * .13, r * .135, r * .09], [0, l * .88, r * .08, r * .19, r * .09], [0, l * 1.04, .0, r * .05]], (v) => mix(a, b, v.y / r), 9, 7, wet);
-      }
-      ball(g, honey, 0, r * .04, r * .14, r * .16, r * .12, r * .1);
-    }
-    const crest = group(head, 0, 2.09, .52); crest.rotation.x = -.28; scallop(crest, .265, 0xff7f9d, 0xffe0d4);
-    ball(head, pearlM, 0, 2.125, .585, .042);
-    for (const s of sides) { const g = group(mirror(head, s), .255, 2.10, .45); g.rotation.set(-.25, .45, -.42); scallop(g, .165, 0xb088f2, 0xf3dcff); }
-
-    // The body and tail are one sculpted form with raised, overlapping scales.
-    const hue = (t) => mix(mix(0x2fd6c8, 0x6bf5dd, ease(0, .35, t)), mix(0xa583ff, 0xeaa2ff, .35), ease(.40, .95, t));
-    function scaled(parent, pts, seg, n, rows, cols, t0 = 0, t1 = 1) {
-      const c = new T.CatmullRomCurve3(pts.map((a) => new V(a[0], a[1], a[2]))), r = new T.CatmullRomCurve3(pts.map((a) => new V(a[3], a[4] ?? a[3], 0)));
-      let side = new V(0, 0, 1);
-      const pos = [], col = [], uv = [], idx = [];
-      for (let i = 0; i <= seg; i++) {
-        const t = i / seg, o = c.getPoint(t), axis = c.getTangent(t), a = side.clone().cross(axis).normalize(), q = r.getPoint(t), h = hue(t0 + (t1 - t0) * t);
-        side = axis.clone().cross(a).normalize();
-        for (let j = 0; j <= n; j++) {
-          const w = j / n * tau, d = o.clone().addScaledVector(a, Math.cos(w) * q.x).addScaledVector(side, Math.sin(w) * q.y);
-          pos.push(d.x, d.y, d.z); col.push(h.r, h.g, h.b); uv.push(j / n * cols, t * rows);
-          if (i && j) { const k = i * (n + 1) + j, l = k - n - 1; idx.push(k - 1, l - 1, k, l - 1, l, k); }
-        }
-      }
-      const geo = new T.BufferGeometry();
-      geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
-      geo.setAttribute('color', new T.Float32BufferAttribute(col, 3));
-      geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
-      geo.setIndex(idx); geo.computeVertexNormals();
-      // Weld the seam so no line runs down the tail.
-      const nor = geo.attributes.normal;
-      for (let i = 0; i <= seg; i++) { const a = i * (n + 1), b = a + n, m = new V(nor.getX(a) + nor.getX(b), nor.getY(a) + nor.getY(b), nor.getZ(a) + nor.getZ(b)).normalize(); nor.setXYZ(a, m.x, m.y, m.z); nor.setXYZ(b, m.x, m.y, m.z); }
-      return mesh(parent, geo, scales);
-    }
-    scaled(p, [[0, 1.13, 0, .10, .10], [0, 1.03, 0, .205, .18], [0, .90, 0, .235, .205], [0, .78, 0, .224, .198], [0, .69, 0, .215, .19], [0, .60, 0, .15, .13]], 22, 32, 4, 7, 0, .12);
-    const tail = bind(group(p), 'tail');
-    scaled(tail, [[0, .745, 0, .226, .20], [0, .66, 0, .258, .228], [0, .54, .0, .275, .25], [.02, .40, .035, .245, .235], [.12, .275, .03, .20, .20], [.30, .225, -.03, .155, .16], [.49, .29, -.09, .115, .125], [.61, .44, -.12, .08, .09], [.665, .58, -.13, .06, .07]], 56, 30, 7, 7, .1, 1);
-    // Fluke: two broad lobes with ribs that fade to pink.
-    const fluke = group(tail, .672, .575, -.13); fluke.rotation.set(-.12, .12, -.28);
-    for (const s of sides) {
-      const f = mirror(fluke, s);
-      sheet(f, wet, 26, 16, (u, v) => {
-        const a = .02 + u * 1.32, l = (.40 + .17 * Math.sin(u * pi * .92)) * (1 + .035 * Math.cos(u * 34)), r = v * l;
-        return new V(Math.sin(a) * r, Math.cos(a) * r * 1.02 - .02, .085 * v * v + .018 * Math.cos(u * 34) * v - .06 * u * v);
-      }, (u, v) => mix(mix(violet, 0xc47df0, .3), 0xffbfe2, v * .95 + .12 * Math.cos(u * 34)), { thick: .022 });
-    }
-    ball(tail, honey, .668, .575, -.13, .068, .038, .072, -.28);
-    // Side fins at the hips, a pearl belt and a shell clasp.
-    for (const s of sides) {
-      const h = mirror(p, s), a = limb(p, s, 'arm');
-      const hip = group(tail, s * .245, .545, -.05); hip.scale.x = s; hip.rotation.set(0, .5, 0);
-      for (const [z, l] of [[-1.25, .25], [-1.68, .29], [-2.1, .22]]) { const q = group(hip); q.rotation.z = z; lock(q, [[0, 0, 0, .035, .02], [0, l * .55, 0, .062, .018], [0, l, -.03, .004]], (v) => mix(violet, pink, v.y / .26), 10, 8, wet); }
-      // Sleeves of layered fins over bare arms, with pearl bracelets.
-      tint(sweep(a, skin, [[.27, .955, 0, .07], [.355, .875, 0, .078], [.415, .70, .01, .068], [.448, .56, .02, .062]]), () => hex(fair));
-      tint(ball(a, skin, .465, .49, .03, .088, .098, .088), () => hex(fair));
-      tint(ball(a, skin, .398, .51, .08, .034, .05, .034, -.5), () => hex(fair));
-const cap = group(a, .335, .945, 0); cap.rotation.z = .34;
-      for (const [d, y] of [[.045, -.17], [0, -.10]]) sheet(cap, wet, 48, 5, (u, v) => { const t = u * tau, r = .062 + (.085 + d) * Math.sin(v * pi * .58) ** .8 + Math.cos(t * 8) * .010 * v; return new V(Math.sin(t) * r, .082 + (y - .06) * v ** 1.3 + Math.cos(t * 8) * .010 * v, Math.cos(t) * r); }, (u, v) => mix(d ? violet : teal, d ? 0xf3d2ff : 0xb9f6e6, v ** 1.5), { wrap: true });
-      for (let i = 0; i < 10; i++) { const t = i / 10 * tau; ball(a, pearlM, .443 + Math.sin(t) * .072, .575 + Math.sin(t) * .017, .02 + Math.cos(t) * .072, .021); }
-    }
-    for (let i = 0; i < 26; i++) { const t = i / 26 * tau; ball(p, pearlM, Math.sin(t) * .245, .735 - .035 * Math.cos(t), Math.cos(t) * .22, .024); }
-    const clasp = group(p, 0, .665, .225); clasp.rotation.x = -.1; scallop(clasp, .105, 0xff7f9d, 0xffe0d4);
-    for (let i = -4; i <= 4; i++) ball(p, pearlM, i * .036, 1.055 - .062 * Math.cos(i * .36) , .135 + .085 * Math.cos(i * .33), .0195);
-    ball(p, wetTear, 0, .945, .228, .03, .042, .022);
-
-    // She rides three curling waves. The three-fold turn repeats seamlessly.
-    const sea = bind(group(p), 'swirl');
-    tint(ball(sea, wet, 0, .018, 0, .60, .030, .60), (v) => mix(0x63e6f4, 0x1a86dc, Math.hypot(v.x, v.z) / .6));
-    for (let k = 0; k < 3; k++) {
-      const q = group(sea); q.rotation.y = k * tau / 3;
-      // Three nested tongues of water, each climbing round her and curling over into foam.
-      for (const [a0, turn, r0, h, w] of [[0, 2.3, .58, .25, .105], [.75, 1.8, .46, .15, .09], [1.5, 1.4, .69, .12, .062]]) {
-        const pts = [];
-        for (let i = 0; i <= 9; i++) {
-          const t = i / 9, a = a0 + turn * t, rise = h * ease(.15, 1, t) ** 1.3;
-          pts.push([Math.sin(a) * (r0 + .06 * t), .045 + rise, Math.cos(a) * (r0 + .06 * t), w * (.25 + .85 * Math.sin(Math.min(1, t * 1.25 + .12) * pi * .62)) * (1 - .45 * t), w * .62 * (.4 + .6 * t)]);
-        }
-        const a = a0 + turn, R = r0 + .06, y = .045 + h, k = w * 1.1;
-        pts.push([Math.sin(a + .13) * (R - .02), y + k * .12, Math.cos(a + .13) * (R - .02), w * .50, w * .5], [Math.sin(a + .20) * (R - .06), y - k * .55, Math.cos(a + .20) * (R - .06), w * .30, w * .3], [Math.sin(a + .10) * (R - .09), y - k * .95, Math.cos(a + .10) * (R - .09), .006]);
-        lock(q, pts, (v) => { let d = Math.atan2(v.x, v.z) - a0; while (d < -.4) d += tau; const t = d / turn; return mix(mix(0x1a86dc, 0x4fdcf0, ease(0, .8, t)), 0xf6ffff, ease(.80, 1.02, t)); }, 26, 8, wet);
-        for (const [da, dr, dy, s] of [[.02, .05, .10, .045], [.12, .07, .02, .034], [-.09, .05, .085, .03]]) ball(q, 0xf6ffff, Math.sin(a + da) * (R + dr), y + dy * w * 9, Math.cos(a + da) * (R + dr), s * w * 9);
-      }
-      for (const [a, rr, y, s] of [[.55, .74, .34, .042], [1.25, .80, .62, .03], [1.75, .72, .47, .024]]) { ball(q, bubble, Math.sin(a) * rr, y, Math.cos(a) * rr, s); ball(q, spark, Math.sin(a) * rr - s * .3, y + s * .45, Math.cos(a) * rr + s * .75, s * .24); }
-    }
-    return p;
-  }
   const scales = material(0xffffff, .16, .3); scales.userData.texture = require('../textures').makeScaleTexture;
   const tress = material(0xffffff, 0, .50);
   tress.userData.texture = () => require('../textures').makeHairTexture();
@@ -453,217 +250,9 @@ const cap = group(a, .335, .945, 0); cap.rotation.z = .34;
   }
   const lockDown = (p, pts, tone, j) => strand(p, pts, (y, o) => tone(y, j, o), { seg: 18, n: 6, repeat: 1.3 });
 
-  function fairy() {
-    const p = new T.Group(), head = bind(group(p), 'head'); head.scale.x = .95;
-    const fair = 0xffe4d4, leaf = 0x4fb553, lime = 0xc5ef7d, moss = 0x2f8d55, blossom = 0xffa9d6, lilac = 0xc9a2ff;
-    const tone = dye(0xd98ad6, 0xeaa0dd, 0xf9b8e2, 0xcdb4ff, 1.65, 1.10, 0xffe9f8);
-    face(head, { fair, blush: 0xff8fa8, lash: 0x7a3f66, iris: [0x2a8fa6, 0xa6f7dc, 0x1c4a5c], lips: 0xe06a8c, brow: 0xc979ba, grin: true, shape: { w: .504, h: .545, jaw: .17, cheek: .022, chin: .026 } });
-    for (const [x, y] of [[-.235, 1.475], [-.29, 1.455], [-.262, 1.425], [.235, 1.475], [.29, 1.455], [.262, 1.425]]) tint(bead(head, skin, x, y, front(x, y) - .001, .0085, .0085, .006, 0), paint(0xd98a72));
-    scalp(head, tone);
-    mane(head, { tone, wave: .03, flare: .05, layers: [{ n: 14, spread: 2.05, w: .165, y1: 1.12, k: .985, vary: .05 }, { n: 11, spread: 1.9, w: .14, y1: 1.24, k: 1.03 }] });
-    bangs(head, 0, [[-.615, 1.24, .115, .012], [.615, 1.24, .115, .012], [-.52, 1.66, .10], [.52, 1.66, .10], [-.37, 1.83, .085, .008], [.37, 1.83, .085, .008], [-.22, 1.86, .075], [.22, 1.86, .075], [-.07, 1.845, .07, .01], [.09, 1.86, .066, .004]], tone);
-    for (const s of sides) {
-      const h = mirror(head, s);
-      // Plump buns with strands wound round them.
-      const bun = group(h, .47, 2.215, -.10); bun.rotation.z = -.55;
-      const core = tint(mesh(bun, new T.SphereGeometry(1, 20, 14), tress, 0, .06, 0), paint(0)); core.scale.set(.205, .19, .205); tint(core, (v) => mix(0xe79fdd, 0xffc6ea, .5 + v.y * 2.4));
-      for (let i = 0; i < 6; i++) { const a = i / 6 * tau, pts = []; for (let k = 0; k <= 6; k++) { const t = k / 6, e = .25 + t * 2.1, w = a + t * 1.5; pts.push([Math.sin(w) * Math.sin(e) * .205, .06 + Math.cos(e) * .19, Math.cos(w) * Math.sin(e) * .205, .052 * Math.sin(pi * (.08 + .84 * t)), .026]); } const o = lock(bun, pts, (v) => mix(0xf0aee2, 0xcdb4ff, .5 + .5 * Math.sin(i * 2)), 12, 6, silk); o.renderOrder = 0; }
-      // Pointed ears.
-      lock(h, [[.58, 1.52, .16, .05, .03], [.70, 1.56, .15, .078, .035], [.84, 1.65, .11, .045, .022], [.95, 1.74, .07, .003]], (v) => mix(fair, 0xff9fa8, ease(.66, .9, v.x) * .55), 12, 9, skin);
-      ball(h, honey, .665, 1.455, .185, .022); ball(h, 0x8be0c0, .665, 1.40, .19, .026, .036, .026);
-    }
-    // A crown of blossoms and leaves.
-    for (let i = -4; i <= 4; i++) {
-      const a = i * .30, x = Math.sin(a) * .665, y = 2.03 + .055 * Math.cos(a * 1.3), z = Math.cos(a) * .50 + .065, q = group(head, x, y, z); q.rotation.set(-.3, a * .95, 0);
-      const big = i % 2 === 0, r = big ? .092 : .06, c = [0xffd9ec, 0xfff0a6, 0xff9ccc, 0xd9c2ff, 0xffffff][(i + 4) % 5];
-      for (const s of sides) lock(q, [[s * .02, 0, -.03, .012, .006], [s * r * 1.05, .03, -.03, .036, .010], [s * r * 1.9, .02, -.05, .003]], () => hex(i % 3 ? leaf : 0x7ccf5e), 6, 6, satin);
-      for (let k = 0; k < 5; k++) { const f = group(q); f.rotation.z = k * tau / 5; tint(bead(f, satin, 0, r * .62, .01, r * .46, r * .56, r * .20, 0), (v) => mix(0xffffff, c, .35 + v.y / r * .7)); }
-      ball(q, honey, 0, 0, r * .28, r * .30);
-    }
-    // Leaf dress over blossom petals.
-    torso(p, moss, leaf); ball(p, moss, 0, .66, 0, .235, .15, .20);
-    const petals = (n, y1, len, w, r1, r0, turn, a, b, lift) => { for (let i = 0; i < n; i++) { const a0 = i / n * tau + turn;
-      sheet(p, satin, 8, 8, (u, v) => { const k = u * 2 - 1, half = w * (.012 + .988 * Math.sin(pi * (.28 + .70 * v)) ** .9) * (1 - .55 * ease(.86, 1, v)), t = a0 + k * half, r = r1 + (r0 - r1) * v ** .8 + lift * v * v + .030 * (1 - k * k) * v; return new V(Math.sin(t) * r, y1 - len * v , Math.cos(t) * r * .95); }, (u, v) => mix(mix(a, b, v), 0xffffff, .22 * Math.exp(-(((u - .5) / .07) ** 2))), { thick: .014 }); } };
-    petals(8, .74, .40, .46, .22, .47, 0, 0xff8cc4, 0xffdcef, .02);
-    petals(8, .76, .33, .40, .235, .45, pi / 8, moss, lime, .05);
-    petals(7, .78, .20, .40, .245, .39, 0, leaf, 0xe2f8a0, .04);
-    tor(p, honey, 0, .785, 0, .243, .019, true).scale.y = .88;
-    rose(p, 0, .80, .235, .062, 0xff7fbd, 0xffdcef);
-    for (const s of sides) {
-      const a = limb(p, s, 'arm'), l = limb(p, s, 'leg'), h = mirror(p, s), w = limb(p, s, 'wing');
-      lock(h, [[.0, .99, .20, .02, .01], [.09, 1.06, .185, .06, .014], [.19, 1.13, .11, .004]], () => hex(lime), 8, 6, satin);
-      barearm(a, fair, { wrist: honey });
-      for (const [r, y, z] of [[.5, .955, .03], [.1, .975, .06], [-.4, .96, .03]]) lock(a, [[.27, y, z, .02, .01], [.345 + r * .02, y - .035, z * 1.6 + .035, .058, .013], [.41, y - .12, z * 1.9 + .03, .003]], (v) => mix(leaf, lime, ease(.95, .83, v.y)), 8, 6, satin);
-      tint(sweep(l, skin, [[.12, .60, 0, .092], [.143, .40, 0, .080], [.150, .20, 0, .066], [.150, .11, 0, .062]], 12, 10), paint(fair));
-      ball(l, 0xff8cc4, .152, .080, .055, .076, .064, .135); for (const y of [.17, .25]) tor(l, 0xff9fd0, .150, y, 0, .070 + (y - .17) * .06, .011, true);
-      ball(l, honey, .152, .125, .165, .022);
-      // Butterfly wings: clear panes held in a darker frame with pale spots.
-      const wing = (a0, a1, len, bump, c0, c1, c2, zz) => {
-        const rim = (u) => { const t = a0 + (a1 - a0) * u; return [t, len * (.60 + .40 * Math.sin(pi * (.10 + .72 * u)) + bump * Math.cos(u * 15) * .5)]; };
-        const at = (u, v) => { const [t, l] = rim(u); return new V(.09 + Math.cos(t) * l * v, .93 + Math.sin(t) * l * v, -.27 - zz * v - .10 * v * v * Math.cos((u - .5) * 2)); };
-        sheet(w, glass, 18, 8, at, (u, v) => mix(mix(c0, c1, v * 1.3), c2, ease(.72, 1, v)), { thick: .012 });
-        const edge = [], N = 22; for (let i = 0; i <= N; i++) { const q = at(i / N, 1); edge.push([q.x, q.y, q.z]); }
-        line(w, frame, .015, [.09, .93, -.27], ...edge, [.09, .93, -.27]);
-        for (const u of [.25, .5, .75]) { const m = [0, .35, .7, 1].map((v) => at(u, v).toArray()); line(w, frame, .0075, ...m); }
-        for (const u of [.13, .38, .63, .87]) { const q = at(u, .86); ball(w, spark, q.x, q.y, q.z + .012, .026, .030, .008); }
-      };
-      wing(1.28, .10, 1.12, .035, 0xffe6fb, 0xff9fdc, 0xa57bff, .05);
-      wing(-.08, -1.12, .80, .03, 0xfff3c9, 0xffb3e2, 0x86c8ff, .09);
-    }
-    return p;
-  }
 
-  function witch() {
-    const p = new T.Group(), head = bind(group(p), 'head'); head.scale.x = .95;
-    const fair = 0xc98a62, night = 0x2b1a63, plum = 0x5a31b8, violet = 0x8b5cf0, mist = 0xd9c9ff;
-    const tone = dye(0xaeb3da, 0xc3c6ea, 0xdfe0fb, 0xc9b2ff, 1.45, 1.0, 0xffffff);
-    face(head, { fair, blush: 0xe0605f, lash: 0x3a2030, iris: [0x7a3fd0, 0xe5a6ff, 0x35175f], lips: 0xb8455a, brow: 0xaeb0d6, smirk: true, shape: { w: .502, h: .552, jaw: .14, cheek: .014, chin: .018 } });
-    scalp(head, tone);
-    mane(head, { tone, wave: .015, flare: -.06, layers: [{ n: 14, spread: 2.08, w: .165, y1: 1.02, k: .985, vary: .025, side: -.05 }, { n: 12, spread: 1.95, w: .145, y1: 1.10, k: 1.03, vary: .03 }] });
-    bangs(head, -.15, [[-.62, 1.16, .12, .012], [.62, 1.16, .125, .012], [.55, 1.62, .115], [-.52, 1.68, .10], [-.38, 1.82, .085, .008], [.40, 1.76, .10, .01], [.24, 1.81, .09], [.08, 1.85, .08, .008], [-.24, 1.86, .06]], tone);
-    // The great bent hat.
-    const hat = group(head, 0, 2.06, -.02); hat.rotation.x = -.15;
-    sheet(hat, satin, 60, 6, (u, v) => { const t = u * tau, r = .60 + .43 * v; return new V(Math.sin(t) * r, .03 - .055 * v * v + .050 * Math.sin(t * 2 + .6) * v * v + .025 * Math.sin(t * 5) * v ** 3, Math.cos(t) * r - .04); }, (u, v) => mix(night, plum, v * 1.1), { wrap: true, thick: .035 });
-    tint(sweep(hat, satin, [[0, -.03, -.05, .66, .68], [0, .13, -.05, .61, .62], [.01, .34, -.05, .44, .44], [.06, .56, -.09, .275, .26], [.17, .74, -.14, .175, .165], [.34, .82, -.15, .105, .10], [.50, .76, -.12, .055, .052], [.57, .66, -.10, .012]], 34, 22), (v) => mix(plum, night, ease(.0, .8, v.y) * .8 + .12 * Math.sin(v.y * 26)));
-    tint(sweep(hat, satin, [[0, .045, -.05, .668, .688], [0, .115, -.05, .640, .652], [0, .185, -.05, .604, .612]], 6, 34), paint(0xf0b44a));
-    const buckle = group(hat, 0, .125, .605); buckle.rotation.x = -.2; star(buckle, honey, 0, 0, .01, .135, 5); ball(buckle, violet, 0, 0, .05, .035);
-    star(hat, honey, .585, .575, -.10, .095, 5);
-    for (const [x, y, r] of [[-.28, .30, .05], [.24, .38, .04], [-.10, .50, .045], [.36, .24, .032], [-.42, .22, .034]]) { const w = .625 - (y - .1) * .74, q = group(hat, x + .02, y, Math.sqrt(Math.max(.01, w * w - x * x)) - .04); q.rotation.y = x * 1.7; star(q, honey, 0, 0, .012, r, 5); }
-    for (let i = 0; i < 6; i++) { const a = pi + (i - 2.5) * .5, y = .26 + (i % 3) * .10, w = .625 - (y - .1) * .74, q = group(hat, Math.sin(a) * w, y, Math.cos(a) * w - .05); q.rotation.y = a; star(q, honey, 0, 0, .012, .042, 5); }
-    for (const s of sides) { const h = mirror(head, s); line(h, honey, .008, [.615, 1.33, .37], [.617, 1.27, .375]); star(h, honey, .617, 1.215, .385, .06, 5); }
-    // Stars wheel around the hat.
-    const orbit = bind(group(p), 'swirl');
-    for (let k = 0; k < 3; k++) for (const [a, r, y, s, c] of [[0, 1.02, 2.33, .085, honey], [.65, 1.10, 2.52, .05, spark], [1.35, .98, 2.20, .055, lilacGlow]]) { const q = group(orbit); q.rotation.y = k * tau / 3 + a; star(group(q, 0, y, r), c, 0, 0, 0, s, 5).rotation.z = a; }
-    // Dress, belt and starry cape.
-    torso(p, night, plum); ball(p, night, 0, .64, 0, .235, .14, .20);
-    skirt(p, { y1: .74, y0: .29, r1: .22, r0: .50, folds: 11, amp: .030, colour: (v, k) => mix(0x3b2286, 0xb79bff, ease(.55, 1, v) + .08 * k) });
-    skirt(p, { y1: .77, y0: .40, r1: .235, r0: .47, folds: 9, amp: .026, colour: (v, k) => v > .86 ? hex(0xf0b44a) : mix(night, plum, v + .12 * k), detail: 8, rows: 7 });
-    tor(p, gold, 0, .775, 0, .246, .026, true).scale.y = .88;
-    const clasp = group(p, 0, .775, .232); tor(clasp, honey, 0, 0, 0, .058, .016); star(clasp, honey, 0, 0, .012, .045, 5);
-    const cape = (u, v) => { const a = pi + (u - .5) * (2.7 + .55 * v), r = .27 + .33 * v ** .8 + Math.cos(u * 5 * tau) * .028 * v; return new V(Math.sin(a) * r, 1.10 - .95 * v + .02 * Math.cos(u * 5 * tau) * v, Math.cos(a) * r - .015); };
-    sheet(p, satin, 50, 9, cape, (u, v, side) => mix(night, 0x7e4fe6, v ** 1.4 + .10 * Math.cos(u * 5 * tau) * v), { thick: .02 });
-    { const e = []; for (let j = 0; j <= 30; j++) e.push(cape(j / 30, 1).toArray()); line(p, gold, .013, ...e); }
-    for (const [u, v, r] of [[.5, .45, .075], [.32, .62, .055], [.68, .66, .06], [.42, .82, .045], [.6, .88, .05], [.24, .85, .045], [.78, .84, .05], [.38, .32, .035], [.63, .35, .04]]) { const o = cape(u, v), q = group(p, o.x, o.y, o.z); q.rotation.y = Math.atan2(o.x, o.z); star(q, honey, 0, 0, .016, r, 5); }
-    ball(p, honey, 0, 1.075, .205, .042); star(p, violetGem, 0, 1.075, .245, .04);
-    for (const s of sides) {
-      const a = limb(p, s, 'arm'), l = limb(p, s, 'leg'), h = mirror(p, s);
-      line(h, gold, .014, [.02, 1.075, .205], [.12, 1.10, .17], [.235, 1.085, .02]);
-      barearm(a, fair);
-      const sleeve = group(a, .33, .93, 0); sleeve.rotation.z = .36;
-      sheet(sleeve, satin, 30, 7, (u, v) => { const t = u * tau, r = .075 + .035 * Math.sin(v * pi) + .10 * v ** 2.4; return new V(Math.sin(t) * r, .08 - .41 * v - .05 * v * Math.max(0, -Math.cos(t)), Math.cos(t) * r); }, (u, v) => v > .9 ? hex(0xf0b44a) : mix(plum, night, v), { wrap: true, thick: .016 });
-      boot(l, bootM, 0x2a1648, .235, (v) => hex(Math.floor((v.y + .02) / .062) % 2 ? mist : 0x6a3fd6)); star(l, honey, .155, .125, .19, .038, 5);
-    }
-    // Star wand.
-    const w = limb(p, -1, 'arm'), wand = group(w, .47, .50, .06); wand.rotation.set(1.0, 0, -.35);
-    sweep(wand, 0x6a3c2a, [[0, -.13, 0, .018], [0, .1, 0, .017], [0, .34, 0, .012]]); star(wand, honey, 0, .42, 0, .115, 5); ball(wand, lilacGlow, 0, .42, .035, .03);
-    return p;
-  }
 
-  function popstar() {
-    const p = new T.Group(), head = bind(group(p), 'head'); head.scale.x = .95;
-    const fair = 0xffd9bd, hot = 0xff3f9f, sky = 0x59d8ff, ink1 = 0x2a2140, white = 0xfff6fb;
-    const tone = dye(0x2e2547, 0x3a2d5c, 0x4b3a78, 0xff5cb4, 1.35, .75, 0x9d8be0);
-    face(head, { fair, blush: 0xff8297, lash: 0x2a1c33, iris: [0x2f7fd6, 0x8ff2ff, 0x1b2c5e], lips: 0xe8447c, brow: 0x3d2f58, open: true, shape: { w: .490, h: .562, jaw: .20, cheek: .014, chin: .026 } });
-    // A tiny star sticker under one eye.
-    { const x = .385, y = 1.455, q = group(head, x, y, front(x, y) - .004); q.rotation.y = .72; star(q, honey, 0, 0, 0, .034, 5); }
-    scalp(head, tone);
-    mane(head, { tone, wave: 0, layers: [{ n: 13, spread: 1.75, w: .165, y1: 1.24, k: .975, vary: .02, side: .22 }] });
-    bangs(head, 0, [[-.60, 1.30, .070, .014], [.60, 1.30, .070, .014], [-.55, 1.60, .085], [.55, 1.60, .085], [-.44, 1.78, .085, .008], [.44, 1.78, .085, .008], [-.29, 1.80, .085], [.29, 1.80, .085], [-.145, 1.795, .08, .008], [.145, 1.795, .08, .008], [0, 1.80, .075]], tone);
-    for (const s of sides) {
-      const h = mirror(head, s), tie = group(h, .565, 2.115, -.12); tie.rotation.z = -.85;
-      for (let i = 0; i < 9; i++) { const a = i / 9 * tau; tint(bead(tie, satin, Math.sin(a) * .092, .03, Math.cos(a) * .092, .056, .062, .056, 0), (v) => mix(hot, 0xffa6d6, .5 + v.y * 4)); }
-      const st = group(h, .60, 2.13, .02); st.rotation.set(-.2, .35, 0); star(st, honey, 0, 0, .06, .085, 5);
-      // High twin tails that arc out, then swing down.
-      for (let i = 0; i < 8; i++) {
-        const a = i / 8 * tau, dx = Math.sin(a), dz = Math.cos(a), pts = [];
-        const spine = [[.585, 2.125, -.12, .030], [.74, 2.22, -.13, .065], [.95, 2.12, -.14, .105], [1.03, 1.80, -.14, .125], [1.02, 1.42, -.13, .125], [1.05, 1.05, -.11, .115], [.99, .76, -.09, .09]];
-        spine.forEach(([x, y, z, r], k) => pts.push([x + dx * r + .02 * Math.sin(k * 1.4 + i), y + (k ? dx * -.03 : 0), z + dz * r, [.055, .080, .092, .095, .09, .07, .04][k], [.03, .045, .05, .05, .045, .035, .02][k]]));
-        const q = Math.sin(i * 2.4); pts.push([1.03 + dx * .05 + .05 * q, .53 + .09 * q, -.05 + dz * .06, .003, .003]);
-        lockDown(h, pts, tone, i * 1.9);
-      }
-    }
-    for (const s of sides) { const h = mirror(head, s); line(h, honey, .008, [.612, 1.36, .33], [.614, 1.29, .335]); star(h, hot, .614, 1.235, .345, .058, 5); }
-    // Sequin jacket over a bright top.
-    torso(p, white, 0xffc2e2); star(p, honey, 0, .93, .218, .085, 5); ball(p, ink1, 0, .64, 0, .235, .14, .20);
-    sheet(p, sequin, 34, 8, (u, v) => { const a = .50 + u * (tau - 1.0), y = 1.115 - .36 * v, r = .13 + .145 * Math.sin(Math.min(1, v * 1.7 + .25) * pi / 2) + .015 * v; return new V(Math.sin(a) * r * 1.03, y, Math.cos(a) * r * .92); }, (u, v) => mix(mix(0xff9bdc, 0xbfa8ff, .5 + .5 * Math.sin(u * 9)), 0x8fe9ff, .5 + .5 * Math.sin(u * 7 + v * 5)), { thick: .03 });
-    skirt(p, { y1: .73, y0: .36, r1: .225, r0: .47, folds: 14, amp: .030, detail: 4, colour: (v, k) => v > .84 ? hex(hot) : mix(ink1, 0x5a4590, .5 + .5 * k), rows: 7 });
-    skirt(p, { y1: .70, y0: .31, r1: .20, r0: .43, folds: 13, amp: .028, detail: 4, colour: (v) => mix(hot, 0xffc2e6, v), rows: 4 });
-    tor(p, chrome, 0, .735, 0, .246, .024, true).scale.y = .88; star(p, honey, 0, .735, .245, .072, 5);
-    for (const s of sides) {
-      const a = limb(p, s, 'arm'), l = limb(p, s, 'leg');
-      barearm(a, fair);
-      const sl = group(a, .33, .935, 0); sl.rotation.z = .33;
-      sheet(sl, sequin, 24, 7, (u, v) => { const t = u * tau, r = .085 + .050 * Math.sin(v * pi) ** .7 * (1 + .05 * Math.cos(t * 6)) - .012 * v; return new V(Math.sin(t) * r, .075 - .33 * v, Math.cos(t) * r); }, (u, v) => mix(mix(0xff9bdc, 0xbfa8ff, .5 + .5 * Math.sin(u * 12)), 0x8fe9ff, v), { wrap: true, thick: .016 });
-      tor(a, hot, .432, .635, .012, .076, .018, true).rotation.y = .28;
-      boot(l, chromeB, hot, .315, (v) => hex(v.y > .40 ? fair : white)); star(l, hot, .155, .125, .19, .042, 5);
-      tor(l, hot, .152, .325, 0, .088, .014, true);
-    }
-    // Notes that burst out only while she cheers.
-    const notes = bind(group(p), 'swirl');
-    const cols = [honey, pinkGlow, skyGlow];
-    for (let k = 0; k < 3; k++) for (const [a, r, y, z] of [[0, 1.12, 1.55, 1], [.7, 1.02, .75, .8], [1.4, 1.22, 2.05, .85]]) {
-      const q = group(notes); q.rotation.y = k * tau / 3 + a; const n = group(q, 0, y, r), m = cols[(a * 10 | 0) % 3]; n.scale.setScalar(z);
-      ball(n, m, -.05, -.10, 0, .058, .042, .035, .35); line(n, m, .014, [0, -.09, 0], [0, .12, 0]); line(n, m, .018, [0, .12, 0], [.07, .075, 0], [.08, .01, 0]);
-    }
-    return p;
-  }
 
-  function moon() {
-    const p = new T.Group(), head = bind(group(p), 'head'); head.scale.x = .95;
-    const fair = 0xfff0e4, snow = 0xfffdf8, ice = 0xb9d4ff, sash = 0xc8354f, dusk = 0x6f8fe0;
-    const tone = dye(0x1c2145, 0x252c5a, 0x323c78, 0x7f93e6, 1.0, .45, 0x7f95e8);
-    face(head, { fair, blush: 0xff9aa0, lash: 0x2b2340, iris: [0x6b4a22, 0xf3c86a, 0x33220f], lips: 0xc93549, brow: 0x353a66, calm: true, shape: { w: .474, h: .575, jaw: .19, cheek: .006, chin: .020 } });
-    // A red petal mark on the forehead.
-    for (const r of [-.55, 0, .55]) { const q = group(head, 0, 1.775, front(0, 1.775) + .001); q.rotation.z = r; ball(q, 0xd8344a, 0, .026, 0, .0125, .030, .006); }
-    scalp(head, tone);
-    mane(head, { tone, wave: .035, flare: .10, layers: [{ n: 14, spread: 2.02, w: .165, y1: .42, k: .985, vary: .06, side: .34 }, { n: 12, spread: 1.9, w: .145, y1: .62, k: 1.03, vary: .09, side: .28 }] });
-    bangs(head, 0, [[-.62, 1.10, .115, .012], [.62, 1.10, .115, .012], [-.54, 1.62, .10], [.54, 1.62, .10], [-.40, 1.84, .09, .008], [.40, 1.84, .09, .008], [-.22, 1.93, .08], [.22, 1.93, .08], [-.08, 1.965, .06, .008], [.08, 1.965, .06, .008]], tone);
-    // Two looped knots of hair above a gold moon crown.
-    for (const s of sides) {
-      const h = mirror(head, s), loop = [];
-      for (let i = 0; i <= 12; i++) { const a = -pi * .5 + i / 12 * tau; loop.push([.225 + Math.cos(a) * .165, 2.47 + Math.sin(a) * .225, -.12, .066 + .012 * Math.sin(i), .055]); }
-      strand(h, loop, (y, o) => tone(2.0, 2, o), { seg: 30, n: 9, repeat: 1.3 });
-      tor(h, gold, .20, 2.285, -.11, .072, .018, true); ball(h, pearlM2, .225, 2.47, -.12, .055);
-      // Hairpins with swinging beads.
-      const pin = group(h, .56, 2.06, .24); pin.rotation.y = .8; for (let k = 0; k < 5; k++) { const f = group(pin); f.rotation.z = k * tau / 5; ball(f, pearlM2, 0, .045, 0, .028, .042, .016); } ball(pin, honey, 0, 0, .02, .028);
-      for (const [dx, n] of [[-.035, 3], [.035, 4]]) { line(pin, honey, .0055, [dx, -.03, .02], [dx, -.03 - n * .06, .03]); for (let k = 1; k <= n; k++) ball(pin, k === n ? jade : pearlM2, dx, -.03 - k * .06, .03, k === n ? .024 : .015); }
-      line(h, honey, .007, [.61, 1.30, .37], [.612, 1.235, .375]); ball(h, jade, .612, 1.195, .378, .028, .044, .024);
-    }
-    const crown = group(head, 0, 2.105, .545); crown.rotation.x = -.35;
-    line(crown, gold, .019, ...[-1, -.6, -.2, .2, .6, 1].map((t) => [t * .43, .035 - .05 * t * t, -.20 * t * t]));
-    { const pts = []; for (let i = 0; i <= 12; i++) { const a = -pi * .5 + (i / 12 - .5) * 4.3; pts.push([Math.cos(a) * .125, .165 + Math.sin(a) * .125, .02, Math.max(.004, .036 * Math.sin(pi * i / 12)), Math.max(.004, .028 * Math.sin(pi * i / 12))]); } sweep(crown, moonGlow, pts, 26, 9); }
-    ball(crown, jade, 0, .035, .02, .034); for (const s of sides) { ball(crown, honey, s * .20, .055, -.0, .024); ball(crown, honey, s * .33, .03, -.07, .019); }
-    // The full moon at her back.
-    const disc = group(p, 0, 1.64, -1.02);
-    tint((() => { const o = mesh(disc, new T.CircleGeometry(.80, 48), moonFace, 0, 0, 0); return o; })(), paint(0xfff4cf));
-    const lunar = (x, y) => { let k = 0; for (const [a, b, r] of [[-.35, .30, .24], [.10, .48, .15], [.38, .12, .20], [-.10, -.08, .17], [-.48, -.22, .16], [.22, -.42, .22], [-.18, -.56, .12], [.58, -.18, .10]]) k = Math.max(k, 1 - ease(r * .45, r * 1.1, Math.hypot(x - a, y - b))); return mix(mix(0xfffbe6, 0xffe9ad, Math.hypot(x, y) ** 2), 0xf0cf8e, k * .75); };
-    for (const s of sides) sheet(disc, moonFace, 56, 14, (u, v) => { const t = u * tau * s, r = Math.max(.002, v * .80); return new V(Math.sin(t) * r, Math.cos(t) * r, s * (.012 + .055 * Math.sqrt(1 - v * v))); }, (u, v) => { const t = u * tau * s; return lunar(Math.sin(t) * v * .9, Math.cos(t) * v * .9); }, { wrap: true, thick: .004 });
-    tor(disc, gold, 0, 0, 0, .825, .024);
-    // Robes: a trailing white skirt, crossed collar and a crimson sash.
-    torso(p, snow, 0xe6efff);
-    skirt(p, { y1: .74, y0: .035, r1: .225, r0: .60, folds: 13, amp: .030, colour: (v, k) => v > .93 ? hex(0xf0b44a) : mix(snow, 0x9db8ff, ease(.45, 1, v) + .07 * k), rows: 14, bow: .95 });
-    skirt(p, { y1: .75, y0: .33, r1: .235, r0: .50, folds: 9, amp: .022, colour: (v, k) => v > .91 ? hex(0xf0b44a) : mix(0xf4f7ff, ice, v + .08 * k), rows: 11, detail: 7, cut: .07 });
-    tint(sweep(p, satin, [[0, .745, 0, .252, .222], [0, .80, 0, .262, .232], [0, .865, 0, .256, .226]], 5, 26), paint(sash));
-    for (const y of [.745, .865]) tor(p, gold, 0, y, 0, .252, .013, true).scale.y = .885;
-    const knot = group(p, 0, .805, .235); ball(knot, gold, 0, 0, 0, .046); ball(knot, jade, 0, 0, .035, .026);
-    for (const s of sides) tint(sweep(knot, satin, [[s * .01, -.02, .02, .024, .012], [s * .045, -.17, .135, .036, .012], [s * .055, -.36, .235, .042, .012], [s * .06, -.45, .275, .040, .010]], 10, 7), (v) => mix(sash, 0xff7f8f, -v.y * 1.6));
-    lock(p, [[.17, 1.12, .13, .034, .012], [.06, .99, .212, .036, .012], [-.05, .88, .235, .034, .012]], () => hex(0xf0b44a), 10, 7, satin); lock(p, [[-.17, 1.12, .13, .034, .012], [-.06, .99, .222, .036, .012], [.05, .88, .245, .034, .012]], () => hex(0xf0b44a), 10, 7, satin);
-    for (const s of sides) {
-      const a = limb(p, s, 'arm'), l = limb(p, s, 'leg'), r = limb(p, s, 'wing');
-      barearm(a, fair, { wrist: jade });
-      const sl = group(a, .33, .94, 0); sl.rotation.z = .36;
-      sheet(sl, satin, 32, 9, (u, v) => { const t = u * tau, d = Math.max(0, -Math.cos(t)), w = .078 + .03 * Math.sin(v * pi * .6) + .085 * v ** 2; return new V(Math.sin(t) * w, .08 - .37 * v - .16 * d * v * v, Math.cos(t) * w - .12 * d * v * v); }, (u, v) => v > .90 ? hex(0xf0b44a) : mix(snow, dusk, v ** 1.8 * .8), { wrap: true, thick: .014 });
-      ball(l, sash, .13, .075, .06, .075, .058, .120);
-      // A silk ribbon arcs behind the shoulders and floats out at each side.
-      lock(r, [[.02, .86, -.42, .075, .010], [.36, .96, -.44, .085, .010], [.70, .94, -.28, .080, .010], [.86, .74, -.10, .078, .010], [.76, .46, .0, .075, .010], [.86, .24, .05, .068, .010], [1.02, .15, -.02, .05, .009], [1.10, .22, -.10, .004]], (v) => mix(0xffe6b8, 0xff9fb4, ease(1.1, .2, v.y)), 34, 8, silk);
-    }
-    // A small jade rabbit rides on one hand.
-    const pet = limb(p, -1, 'arm'), b = group(pet, .475, .565, .10); b.rotation.set(.10, -.25, -.08);
-    ball(b, jade, 0, .055, -.01, .082, .080, .092); ball(b, jade, 0, .165, .035, .066, .060, .060); ball(b, pearlM2, 0, .06, -.105, .032);
-    for (const s of sides) { lock(b, [[s * .022, .205, .02, .014, .010], [s * .035, .275, .005, .022, .012], [s * .045, .345, -.012, .003]], (v) => mix(0x74e0b4, 0xd2ffe8, ease(.2, .34, v.y)), 8, 7, wet); ball(b, 0x173f36, s * .030, .172, .088, .010, .013, .007); ball(b, jade, s * .038, .02, .065, .026, .022, .036); }
-    ball(b, 0xff9fb4, 0, .153, .098, .008, .006, .005);
-    return p;
-  }
   const glowing = (c, e, metal = .1, rough = .2) => { const m = material(c, metal, rough); m.emissive.set(e); return m; };
   const lilacGlow = ink(0xe2c4ff), pinkGlow = ink(0xff7cc4), skyGlow = ink(0x8fecff);
   const violetGem = glowing(0xb27bff, 0x3b1470), bootM = material(0x3a2270, .1, .38), chrome = glowing(0xdfe6ff, 0x1c2030, .45, .22), chromeB = glowing(0xf0eaff, 0x241f33, .35, .25);
@@ -728,11 +317,11 @@ const cap = group(a, .335, .945, 0); cap.rotation.z = .34;
     }
   }
   // An iris painted at twice its final size: dark lid shadow, lit lower half, fine rays, soft pupil and catchlights.
-  function eyePaint([dark, mid, light, deep]) {
+  function eyePaint([dark, mid, light, deep], fill = .84) {
     const { paintTexture } = require('../textures'), px = (h) => [h >> 16, h >> 8 & 255, h & 255];
     const [D, M, L, K] = [dark, mid, light, deep].map(px), blend = (a, b, t) => a.map((v, i) => v + (b[i] - v) * Math.max(0, Math.min(1, t)));
     const at = (u, v) => {
-      const x = u * 2 - 1, y = 1 - v * 2, X = x / .84, Y = (y + .02) / .97, r = Math.hypot(X, Y), a = Math.atan2(Y, X);
+      const x = u * 2 - 1, y = 1 - v * 2, X = x / fill, Y = (y + .02) / .97, r = Math.hypot(X, Y), a = Math.atan2(Y, X);
       let c = blend([255, 250, 247], [206, 190, 205], ease(.35, .95, y) * .85);
       let i = blend(D, M, ease(.55, -.25, Y)); i = blend(i, L, ease(-.05, -.80, Y) * ease(1.05, .30, Math.abs(X)));
       const ray = .5 + .5 * Math.sin(a * 46 + Math.sin(a * 17) * 2.2); i = blend(i, L, .20 * ray * ease(.35, .60, r) * ease(.95, .7, r) * ease(.5, -.4, Y));
@@ -747,10 +336,10 @@ const cap = group(a, .335, .945, 0); cap.rotation.z = .34;
     };
     return () => paintTexture(224, 224, (u, v) => { const s = [0, 0, 0], e = .25 / 224; for (const [i, j] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) at(u + i * e, v + j * e).forEach((q, k) => { s[k] += q / 4; }); return [...s, 255]; });
   }
-  function eyes(head, { iris, lash, brow, fair }) {
-    const m = material(0xffffff, 0, .22); m.userData.flat = true; m.userData.texture = eyePaint(iris); m.emissive.set(0x2a2628);
-    const EX = .220, EY = 1.530, W = .128, H = .150, lid = (t) => { // outline: broad above, narrower and rounder below, outer corner raised
-      const c = Math.cos(t), s = Math.sin(t), x = Math.sign(c) * Math.abs(c) ** (s > 0 ? .78 : .92) * (s > 0 ? 1 : 1 - .10 * s * s), y = s > 0 ? s ** .86 : -(Math.abs(s) ** .95); return [x * W, y * H + x * .014]; };
+  function eyes(head, { iris, lash, brow, fair, w: W = .128, h: H = .150, tilt = .014, half = 0, wing = 1, browUp = 0, browTilt = 0, fill = .91 }) {
+    const m = material(0xffffff, 0, .22); m.userData.flat = true; m.userData.texture = eyePaint(iris, fill); m.emissive.set(0x2a2628);
+    const EX = .220, EY = 1.530, lid = (t) => { // outline: broad above, narrower and rounder below, outer corner raised
+      const c = Math.cos(t), s = Math.sin(t), x = Math.sign(c) * Math.abs(c) ** (s > 0 ? .78 : .92) * (s > 0 ? 1 : 1 - .10 * s * s), y = s > 0 ? s ** .86 * (1 - half) : -(Math.abs(s) ** .95); return [x * W, y * H + x * tilt]; };
     for (const s of sides) {
       const h = mirror(head, s), z0 = cheekZ(EX, EY), e = bind(group(h, EX, EY, z0), s > 0 ? 'eyeL' : 'eyeR');
       const on = (x, y, d = 0) => new V(x, y, cheekZ(EX + x, EY + y) - z0 + d);
@@ -759,18 +348,18 @@ const cap = group(a, .335, .945, 0); cap.rotation.z = .34;
       const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); mesh(e, g, m);
       // Upper lash: one tapered ribbon that ends in a wing, with two short lashes.
       const up = []; for (let k = 0; k <= 9; k++) { const t = pi * (1.03 - k / 9 * .98), [x, y] = lid(t), q = on(x * 1.01, y * 1.02 + .004, .020), f = k / 9; up.push([q.x, q.y, q.z, .0045 + .0135 * Math.sin(Math.min(1, f * 1.1) * pi * .62) ** 1.2, .007]); }
-      const w1 = on(W * 1.17, .062, .016), w2 = on(W * 1.30, .094, .008); up.push([w1.x, w1.y, w1.z, .010, .006], [w2.x, w2.y, w2.z, .0012, .001]);
+      const w1 = on(W * (1 + .17 * wing), .062 * (1 - half) + tilt - .014, .016), w2 = on(W * (1 + .30 * wing), .094 * (1 - half) + (tilt - .014) * 1.4, .008); up.push([w1.x, w1.y, w1.z, .010, .006], [w2.x, w2.y, w2.z, .0012, .001]);
       sweep(e, lash, up, 34, 8);
-      for (const [x, y, dx, dy] of [[.108, .112, .046, .040], [.128, .076, .052, .030]]) { const a = on(x, y, .02), b = on(x + dx * .6, y + dy * .45, .02), c = on(x + dx, y + dy, .014); sweep(e, lash, [[a.x, a.y, a.z, .010, .006], [b.x, b.y, b.z, .007, .005], [c.x, c.y, c.z, .001, .001]], 7, 6); }
+      for (const [x, y, dx, dy] of [[.108, .112, .046, .040], [.128, .076, .052, .030]].map(([x, y, a, b]) => [x * W / .128, y * H / .150 * (1 - half) + (tilt - .014) * x / W, a, b])) { const a = on(x, y, .02), b = on(x + dx * .6, y + dy * .45, .02), c = on(x + dx, y + dy, .014); sweep(e, lash, [[a.x, a.y, a.z, .010, .006], [b.x, b.y, b.z, .007, .005], [c.x, c.y, c.z, .001, .001]], 7, 6); }
       // Lower lash on the outer third, and a crease above the lid.
       const low = []; for (let k = 0; k <= 4; k++) { const [x, y] = lid(-.10 - k * .24), q = on(x, y - .002, .012); low.push([q.x, q.y, q.z, k === 4 ? .001 : .0042, .004]); } sweep(e, mixHex(lash, fair, .25), low, 12, 6);
       const fold = []; for (let k = 0; k <= 5; k++) { const [x, y] = lid(pi * (.80 - k * .125)), q = on(x * 1.04, y * 1.0 + .040, .004); fold.push([q.x, q.y, q.z, k % 5 ? .0042 : .001, .003]); } sweep(h, mixHex(lash, fair, .55), fold.map(([x, y, z, ...r]) => [x + EX, y + EY, z + z0, ...r]), 16, 6);
-      const b = [[.125, 1.782, .004], [.205, 1.806, .0125], [.290, 1.800, .0105], [.350, 1.772, .002]].map(([x, y, r]) => [x, y, cheekZ(x, y) + .004, r, .006]); sweep(h, brow, b, 16, 6);
+      const b = [[.125, 1.782, .004], [.205, 1.806, .0125], [.290, 1.800, .0105], [.350, 1.772, .002]]; b.forEach((q) => { const [x, y, r] = q, Y = y + browUp + browTilt * (x - .23) / .11; q.splice(0, 3, x, Y, cheekZ(x, Y) + .004, r, .006); }); sweep(h, brow, b, 16, 6);
     }
   }
   const mixHex = (a, b, t) => mix(a, b, t).getHex();
   // Head surface, nose and a soft two-tone mouth.
-  function visage(head, { fair, blush, lips, shape, nose = {} }) {
+  function visage(head, { fair, blush, lips, shape, nose = {}, mouth = 'smile' }) {
     F = shape;
     // Grid lines gather round the nose, so its small curves stay smooth without a denser head.
     const nu = 64, nv = 44, geo = new T.SphereGeometry(1, nu, nv), P = geo.attributes.position, w = nu + 1, v0 = .605;
@@ -789,24 +378,32 @@ const cap = group(a, .335, .945, 0); cap.rotation.z = .34;
     tint(mesh(head, geo, skin), (v) => {
       const c = mix(fair, blush, .74 * spot(v, .315, 1.385, .105, .062) + .16 * spot(v, 0, 1.10, .12, .05)), d = v.y - N.y;
       if (v.z < .3) return c;
-      c.lerp(hex(blush), N.pink * bell(v.x, N.w * 1.4) * bell(d, .030)); c.lerp(hex(0xc4606a), N.under * bell(v.x, N.w) * bell(d + N.down * 1.15, .013)); return c.lerp(hex(0xffffff), N.shine * bell(v.x, .012) * bell(d - .012, .013));
+      c.lerp(hex(blush), N.pink * bell(v.x, N.w * 1.4) * bell(d, .030)); c.lerp(hex(N.dark ?? 0xc4606a), N.under * bell(v.x, N.w) * bell(d + N.down * 1.15, .013)); return c.lerp(hex(0xffffff), N.shine * bell(v.x, .012) * bell(d - .012, .013));
     });
     const at = (x, y, d) => [x, y, cheekZ(x, y) + d];
-    const smile = [-1, -.72, -.36, 0, .36, .72, 1].map((t) => { const y = 1.322 + .026 * t * t; return [...at(t * .064, y, .006),   .0016 + .0060 * (1 - t * t) ** .7, .004]; });
+    if (mouth === 'open') {
+      const W = .066, D = .070, top = (x) => 1.342 + .016 * (x / W) ** 2, m = material(0xffffff, 0, .45); m.userData.flat = true;
+      sheet(head, m, 18, 10, (u, v) => { const x = (u * 2 - 1) * W, y = top(x) - v * D * (1 - Math.abs(x / W) ** 2.2) ** .7; return new V(x, y, cheekZ(x, y) + .007); }, (u, v) => { const x = Math.abs(u * 2 - 1); return v < .17 && x < .9 ? hex(0xfffaf6) : mix(0x7c1c38, 0xff8492, ease(.45, .72, v) * (1 - ease(.4, .95, x))); }, { thick: .0004, one: -1 });
+      sweep(head, lips, [-1.08, -.7, -.35, 0, .35, .7, 1.08].map((t) => [...at(t * W, top(t * W), .009), Math.max(.0016, .0062 * (1 - (t / 1.1) ** 2) ** .5), .004]), 24, 7);
+      tint(sweep(head, satin, [-.8, -.4, 0, .4, .8].map((t) => { const x = t * W, y = top(x) - D * (1 - Math.abs(t) ** 2.2) ** .7; return [...at(x, y, .006), .0055 * (1 - .8 * t * t), .004]; }), 14, 7), () => mix(fair, lips, .55));
+      return;
+    }
+    const [MW, MB, MT] = { smile: [.064, .026, 0], smirk: [.062, .022, .012], calm: [.050, .020, 0] }[mouth];
+    const smile = [-1, -.72, -.36, 0, .36, .72, 1].map((t) => { const y = 1.322 + MB * t * t + MT * t; return [...at(t * MW, y, .006),   .0016 + .0060 * (1 - t * t) ** .7, .004]; });
     sweep(head, lips, smile, 26, 8);
     tint(sweep(head, satin, [-1, -.5, 0, .5, 1].map((t) => [...at(t * .024, 1.303 + .005 * t * t, .000), .001 + .0055 * (1 - t * t), .003]), 12, 8), () => mix(fair, lips, .28));
   }
   // One flowing mass of hair from crown to tips, folded into clumps that twist as they fall.
-  function fall(head, { spread, tone, end = .42, wave = 1, clumps = 9, body = 1, curl = .10 }) {
-    const base = (f) => end + .30 * f ** 4;
+  function fall(head, { spread, tone, end = .42, wave = 1, clumps = 9, body = 1, side = .30, tuck = .22 }) {
+    const base = (f) => end + side * f ** 4;
     const at = (u, t) => {
-      const f = u * 2 - 1, id = u * clumps, twist = wave * .42 * Math.sin(t * 7.2 + Math.sin(id * 1.7) * .5) * ease(.38, .95, t);
+      const f = u * 2 - 1, hug = 1 - .085 * ease(.80, 1, Math.abs(f)), id = u * clumps, twist = wave * .42 * Math.sin(t * 7.2 + Math.sin(id * 1.7) * .5) * ease(.38, .95, t);
       const c = Math.abs(Math.sin((id + twist) * pi)), small = Math.abs(Math.sin((id * 2.6 + twist * 1.6 + .3) * pi)), tip = base(f) - .24 * c ** 1.4 + .06 * Math.sin(id * 2.3);
       const e = Math.min(1, t / .34), over = 1 + (.030 * c + .014 * small) * ease(.02, .4, t) + .045 * c * ease(.4, .9, t);
       const az = f * spread * (1 - .07 * ease(.4, 1, t)) + wave * .055 * Math.sin(t * 7.2 + f * 2) * ease(.4, 1, t);
-      const y = t < .34 ? 1.69 + SK[1] * 1.035 * Math.cos(.05 + e * 1.52) : 1.69 + (tip - 1.69) * ((t - .34) / .66) ** 1.05;
-      const drop = Math.max(0, (t - .34) / .66), ring = (t < .34 ? Math.sin(.05 + e * 1.52) : 1 - .13 * ease(0, .38, drop) * (1 - ease(.42, .95, drop)) + .13 * body * ease(.35, .95, drop) - .22 * ease(.80, 1, drop)) + wave * .022 * Math.sin(t * 14.4 + id) * drop;
-      return new V(Math.sin(az) * SK[0] * 1.03 * ring * over, y, CX - Math.cos(az) * SK[2] * 1.05 * ring * over * 1);
+      const y = t < .34 ? 1.69 + SK[1] * (1.004 + .031 * ease(.02, .30, e)) * Math.cos(.05 + e * 1.52) * (1 - (1 - hug) * ease(.08, .40, e)) : 1.69 + (tip - 1.69) * ((t - .34) / .66) ** 1.05;
+      const drop = Math.max(0, (t - .34) / .66), ring = (t < .34 ? Math.sin(.05 + e * 1.52) : 1 - .13 * ease(0, .38, drop) * (1 - ease(.42, .95, drop)) + .13 * body * ease(.35, .95, drop) - tuck * ease(.80, 1, drop)) + wave * .022 * Math.sin(t * 14.4 + id) * drop;
+      return new V(Math.sin(az) * SK[0] * 1.03 * ring * over * hug, y, CX - Math.cos(az) * SK[2] * 1.05 * ring * over * hug);
     }, paint = (u, t) => { const id = u * clumps, tw = wave * .42 * Math.sin(t * 7.2 + Math.sin(id * 1.7) * .5) * ease(.38, .95, t), c = Math.abs(Math.sin((id + tw) * pi)), fine = Math.sin(u * 190 + Math.sin(u * 63) * 3); return tone(2.32 - 1.9 * t, Math.floor(id) * 1.7).multiplyScalar(.74 + .28 * c ** .7 + .045 * fine); };
     sheet(head, tress, 96, 28, at, paint, { thick: .035, one: 1 }); sheet(head, tress, 54, 9, at, (u, t) => paint(u, t).multiplyScalar(.8), { thick: .035, one: -1 });
   }
@@ -855,7 +452,7 @@ const cap = group(a, .335, .945, 0); cap.rotation.z = .34;
     const wine = 0xc2185b, deep = 0xe0386f, coral = 0xff7fa3, pale = 0xffcfdd, cream = 0xfff4ee, fair = 0xffe2d4;
     const tone = dye(0xc98238, 0xe09c49, 0xffc873, 0xffdf9c, 1.30, .45, 0xfff3cf);
     visage(head, { fair, blush: 0xff8296, lips: 0xd4486a, shape: { w: .488, h: .565, jaw: .12, cheek: .020, chin: .020 } });
-    eyes(head, { fair, iris: [0x23805a, 0x5fd07c, 0xdcffb0, 0x143d33], lash: 0x4a2a22, brow: 0xb67b3c });
+    eyes(head, { fair, iris: [0x23805a, 0x5fd07c, 0xdcffb0, 0x143d33], lash: 0x4a2a22, brow: 0xb67b3c, fill: .84 });
     scalp(head, tone);
     fall(head, { spread: 1.98, tone, end: .30, clumps: 9 });
     // Curtain fringe from a centre parting, then long locks in front of the shoulders.
@@ -933,5 +530,409 @@ const cap = group(a, .335, .945, 0); cap.rotation.z = .34;
     shade(p);
     return p;
   }
-  return { princess, mermaid, fairy, witch, popstar, moon, rose: rosePrincess };
+  // ---- shared pieces for the longer figures ----
+  const on = (x, y, d) => [x, y, front(x, y) + d];
+  const headOf = (p) => { const h = bind(group(p, 0, .405, 0), 'head'); h.scale.set(.80, .84, .84); return h; };
+  const neck = (p, fair) => tint(sweep(p, skin, [[0, 1.10, -.015, .095, .075], [0, 1.20, -.015, .125, .080], [0, 1.25, -.012, .088, .076], [0, 1.31, -.005, .070, .066], [0, 1.41, 0, .070, .066]], 16, 16), () => hex(fair));
+  const lathe = (p, m, rows, colour, nu = 48) => { const c = new T.CatmullRomCurve3(rows.map(([y, w, d]) => new V(w, y, d))); return sheet(p, m, nu, rows.length * 2, (u, v) => { const q = c.getPoint(v), t = u * tau; return new V(Math.sin(t) * q.x, q.y, Math.cos(t) * q.z); }, colour, { wrap: true, thick: .010, one: -1 }); };
+  const BODICE = [[1.235, .148, .096], [1.19, .205, .122], [1.12, .208, .138], [1.03, .178, .128], [.95, .150, .118], [.90, .162, .128]];
+  // Give a sheet picture coordinates, for painted wings and the moon.
+  const picture = (o, nu, nv, fn) => { const a = o.geometry.attributes.uv, w = nu + 1; for (let k = 0; k < a.count; k++) a.setXY(k, ...fn((k % w) / nu, (Math.floor(k / w) % (nv + 1)) / nv)); return o; };
+  const painted = (size, at, { rough = .4, glow = 0, opacity = 1 } = {}) => {
+    const m = material(0xffffff, .02, rough); m.opacity = opacity; m.emissive.set(glow); m.userData.flat = true;
+    m.userData.texture = () => require('../textures').paintTexture(size, size, (u, v) => { const c = at(u, v), s = c.clone().convertLinearToSRGB(); return [s.r * 255, s.g * 255, s.b * 255, 255]; });
+    return m;
+  };
+  // A fringe of ridged locks fanning out from a parting; each tip is [x, y, half width, lift].
+  const fringe = (head, part, tips, tone) => tips.forEach(([x, y, w, lift = 0], i) => {
+    const dx = x - part, pts = [[part + dx * .02, 2.30, .07, .012, .010]];
+    for (const [t, u, q] of [[.12, .10, .6], [.36, .34, .95], [.64, .62, 1], [.86, .85, .72], [1, 1, .02]]) pts.push([...on(part + dx * t ** (y < 1.75 ? .55 : .8), 2.29 - (2.29 - y) * u ** 1.2, .040 + lift + .010 * (i % 2)), Math.max(.002, w * q), t === 1 ? .003 : .040]);
+    curl(head, pts, tone, { seed: i * 1.7 + .5, seg: 14, n: 9 });
+  });
+  // Hair that frames the face, the lock that joins it to the back, and a long lock before the shoulder.
+  const curtain = (h, tone, y1 = 1.08, seed = 1) => { const k = (y) => 1.62 - (1.62 - y) * (1.62 - y1) / .54; curl(h, [[.01, 2.30, .06, .02, .012], [...on(.10, 2.20, .035), .085, .040], [...on(.27, 2.03, .045), .125, .050], [...on(.43, 1.84, .055), .120, .050], [...on(.525, 1.62, .06), .092, .044], [.575, k(1.42), .385, .066, .036], [.560, k(1.24), .375, .040, .024], [.520, y1, .385, .002, .002]], tone, { seed }); };
+  const flank = (h, tone, y1 = 1.26) => curl(h, [[.10, 2.28, .04, .02, .012], [.34, 2.12, .22, .09, .04], [.505, 1.90, .275, .105, .05], [.590, 1.66, .235, .085, .05], [.600, 1.44, .22, .06, .04], [.585, y1, .22, .003, .003]], tone, { seed: 3.1 });
+  const sidelock = (h, tone, { y1, w = .12, amp = .04, x = .62, z = .17, out = 0, seed = 5.5, ph = 0, turns = 6 }) => {
+    const pts = [[.30, 2.18, .10, .03, .02], [.52, 1.98, z, .11, .045], [x + .02, 1.68, z + .01, w, .055]], n = Math.max(3, Math.round((1.68 - y1) / .20));
+    for (let i = 1; i <= n; i++) { const t = i / n; pts.push([x + .02 + (Math.sin(t * turns + ph) - Math.sin(ph)) * amp + out * t * t, 1.68 - (1.68 - y1) * t, z + .01 + .15 * ease(0, .6, t) + Math.cos(t * turns + ph) * amp * .5, i === n ? .003 : w * (1 - .55 * t), i === n ? .003 : .056 * (1 - .4 * t)]); }
+    curl(h, pts, tone, { seed, seg: 8 + n * 4 });
+  };
+  // Slim leg; paint(y) gives the colour, so stockings and skin share one smooth form.
+  const legHD = (l, paint) => tint(sweep(l, skin, [[.085, .64, 0, .080], [.088, .48, .004, .070], [.090, .35, .010, .054], [.092, .25, -.004, .057], [.092, .12, 0, .040], [.092, .05, 0, .040]], 26, 12), (v) => paint(v.y));
+  // A sleeve hung along the arm. r(v, t) is its radius; drop adds cloth hanging beneath.
+  const sleeve = (a, m, { len, r, colour, drop = 0, nu = 30, nv = 8, thick = .012, z = .36, at = [.215, 1.19] }) => {
+    const g = group(a, at[0], at[1], 0); g.rotation.z = z;
+    return sheet(g, m, nu, nv, (u, v) => { const t = u * tau, k = r(v, t), d = Math.max(0, -Math.cos(t)) ** 1.5 * drop * v ** 1.6; return new V(Math.sin(t) * k, .05 - len * v - d * .75, Math.cos(t) * k - d * .45); }, colour, { wrap: true, thick });
+  };
+  const strip = (p, m, pts, colour) => tint(sweep(p, m, pts, pts.length * 5, 6), typeof colour === 'function' ? colour : () => hex(colour));
+  const daisy = (q, r, c, heart = honey) => { for (let k = 0; k < 5; k++) { const f = group(q); f.rotation.z = k * tau / 5; const o = mesh(f, cup, satin, 0, r * .60, r * .08); o.scale.set(r * .46, r * .56, r * .18); o.rotation.x = .25; tint(o, (v) => mix(0xffffff, c, .15 + v.y / r * .75)); } ball(q, heart, 0, 0, r * .22, r * .26, r * .26, r * .18); };
+
+  function butterflyFairy() {
+    const p = new T.Group(), head = headOf(p);
+    const fair = 0xffe4d4, leaf = 0x46b257, lime = 0xd3f58a, moss = 0x1f7a4a, petal = 0xff8cc4, blush = 0xffdcef;
+    const tone = dye(0xd07fcb, 0xe596d8, 0xfab4e0, 0xc9aeff, 1.65, 1.0, 0xffeefa);
+    visage(head, { fair, blush: 0xff8096, lips: 0xdd5f86, mouth: 'open', shape: { w: .502, h: .552, jaw: .10, cheek: .028, chin: .018 }, nose: { tip: .029, w: .021, up: .024, down: .016, bridge: .003, wing: .001, pink: .46, y: 1.456 } });
+    eyes(head, { fair, iris: [0x1b7c98, 0x52d8cc, 0xe2ffe4, 0x123c50], lash: 0x6a3558, brow: 0xc677b6, h: .156, w: .130, tilt: .006, browUp: .012 });
+    for (const [x, y] of [[-.185, 1.420], [-.235, 1.400], [-.207, 1.372], [.185, 1.420], [.235, 1.400], [.207, 1.372]]) tint(bead(head, skin, x, y, cheekZ(x, y) - .001, .0085, .0085, .005, 0), paint(0xe08a78));
+    scalp(head, tone);
+    fall(head, { spread: 1.98, tone, end: 1.02, side: .06, clumps: 8, body: 1.5, wave: .8 });
+    fringe(head, .02, [[-.45, 1.66, .105, .012], [.46, 1.66, .105, .012], [-.33, 1.815, .092, .004], [.35, 1.80, .092, .004], [-.19, 1.835, .080, .012], [.20, 1.85, .080, .012], [-.05, 1.815, .068, .004], [.085, 1.86, .056, .018]], tone);
+    for (const s of sides) {
+      const h = mirror(head, s);
+      curtain(h, tone, 1.20); flank(h, tone);
+      sidelock(h, tone, { y1: .92, w: .092, amp: .050, out: .16, z: .16, turns: 5 });
+      sidelock(h, tone, { y1: 1.10, w: .050, amp: .060, out: .06, z: .24, turns: 7, seed: 2, ph: 1 });
+      // Buns wound from ridged locks, with a stray curl.
+      const bun = group(h, .455, 2.235, -.10); bun.rotation.z = -.55;
+      const core = tint(mesh(bun, new T.SphereGeometry(1, 18, 12), tress, 0, .06, 0), paint(0)); core.scale.set(.185, .172, .185); tint(core, (v) => mix(0xc774bf, 0xe89cd6, .5 + v.y * 2.4));
+      for (let i = 0; i < 7; i++) { const a = i / 7 * tau, pts = []; for (let k = 0; k <= 7; k++) { const t = k / 7, e = .12 + t * 2.35, w = a + t * 2.1; pts.push([Math.sin(w) * Math.sin(e) * .205, .06 + Math.cos(e) * .195, Math.cos(w) * Math.sin(e) * .205, .066 * Math.sin(pi * (.10 + .80 * t)), .036]); } lock(bun, pts, (v) => mix(mix(0xe796d6, 0xffd0ee, .5 + 2.2 * v.y), 0xcdb4ff, .35 + .35 * Math.sin(i * 2)), 14, 7, silk); }
+      const ring = group(bun, 0, -.10, 0); for (let i = 0; i < 9; i++) { const a = i / 9 * tau, q = group(ring, Math.sin(a) * .165, 0, Math.cos(a) * .165); q.rotation.y = a; if (i % 3) ball(q, i % 3 === 1 ? 0x57b860 : 0x7ccf5e, 0, 0, 0, .045, .022, .014, .4); else daisy(q, .050, blush); }
+      lock(h, [[.56, 1.52, .16, .05, .03], [.68, 1.56, .15, .082, .035], [.82, 1.66, .11, .046, .022], [.93, 1.77, .07, .003]], (v) => mix(fair, 0xff8f98, ease(.60, .88, v.x) * .6), 14, 9, skin);
+      line(h, 0xff9fa0, .010, [.67, 1.555, .185], [.76, 1.625, .158], [.84, 1.695, .120]);
+      daisy((() => { const q = group(h, .655, 1.455, .20); q.rotation.y = .5; return q; })(), .034, 0xffb3dc); ball(h, 0x8be0c0, .660, 1.395, .20, .017, .028, .017);
+    }
+    // Crown of blossoms and leaves on a twisted vine.
+    const vine = []; for (let i = -10; i <= 10; i++) { const a = i * .125; vine.push([Math.sin(a) * .655, 2.035 + .06 * Math.cos(a * 1.3) + .010 * Math.sin(i * 2.2), Math.cos(a) * .50 + .070, .012]); } sweep(head, moss, vine, 50, 6);
+    for (let i = -6; i <= 6; i++) {
+      const a = i * .205, q = group(head, Math.sin(a) * .665, 2.035 + .06 * Math.cos(a * 1.3), Math.cos(a) * .50 + .085); q.rotation.set(-.3, a * .95, 0);
+      const r = [.098, .058, .080, .050, .070, .048, .058][Math.abs(i)];
+      for (const s of sides) lock(q, [[s * .02, 0, -.03, .012, .006], [s * r * 1.0, .035 * (i % 2 ? 1 : -1), -.02, .034, .009], [s * r * 1.75, .055 * (i % 2 ? 1 : -1), -.04, .003]], (v) => mix(moss, lime, .35 + Math.abs(v.x) * 4), 6, 6, satin);
+      if (i % 3 || !i) daisy(q, r, [0xffb9dd, 0xffe37a, 0xc7a8ff, 0xff8fc6][Math.abs(i * 5 + (i < 0)) % 4]); else bloom(q, 0, 0, .012, r * .95, petal, blush);
+    }
+    // Leaf bodice and a skirt of veined leaves over blossom petals.
+    neck(p, fair);
+    lathe(p, satin, BODICE, (u, v) => mix(mix(lime, leaf, ease(0, .35, v)), moss, ease(.4, 1, v) * .7 + .14 * Math.cos(u * tau * 14)), 56);
+    const leaves = (n, y1, len, w, r1, r0, turn, a, b, lift, curlUp = .03) => { for (let i = 0; i < n; i++) { const a0 = i / n * tau + turn;
+      sheet(p, satin, 10, 7, (u, v) => { const k = u * 2 - 1, half = w * (.10 + .90 * Math.sin(pi * (.22 + .74 * v)) ** .9) * (1 - .90 * ease(.80, 1, v)), t = a0 + k * half, r = r1 + (r0 - r1) * v ** .7 + lift * v * v + .045 * (1 - Math.abs(k) ** 1.4) * v + curlUp * ease(.7, 1, v); return new V(Math.sin(t) * r, y1 - len * v + .02 * Math.sin(i * 2.4) * v, Math.cos(t) * r * .95); }, (u, v) => { const k = Math.abs(u * 2 - 1); return mix(mix(a, b, ease(.1, 1, v)), 0xffffff, .34 * Math.exp(-((k / .10) ** 2)) + .10 * Math.max(0, Math.cos((v * 9 + k * 3) * pi)) * (1 - k)); }, { thick: .010 }); } };
+    leaves(9, .905, .47, .42, .150, .42, .35, 0xff6fb4, 0xffe3f2, .03, .05);
+    leaves(9, .915, .37, .38, .155, .40, 0, moss, lime, .05);
+    leaves(8, .925, .24, .38, .160, .33, .2, leaf, 0xecffb0, .04);
+    for (const [k, r, c] of [[-2, .036, 0xffe37a], [-1, .046, 0xffb9dd], [1, .046, 0xffb9dd], [2, .036, 0xffe37a]]) { const a = k * .42, q = group(p, Math.sin(a) * .178, .915, Math.cos(a) * .150); q.rotation.y = a; daisy(q, r, c); } bloom(p, 0, .915, .155, .066, petal, blush);
+    for (const s of sides) {
+      const a = limb(p, s, 'arm'), l = limb(p, s, 'leg'), h = mirror(p, s), w = limb(p, s, 'wing');
+      lock(h, [[.0, 1.135, .135, .02, .01], [.075, 1.20, .125, .050, .012], [.165, 1.262, .055, .004]], (v) => mix(leaf, lime, ease(.0, .12, v.x)), 10, 6, satin);
+      armHD(a, { flesh: fair });
+      for (const [t, z, L] of [[.75, .035, .17], [.2, .062, .20], [-.4, .045, .17], [.45, -.05, .17]]) lock(a, [[.195, 1.215, z * .5, .020, .010], [.255 + t * .02, 1.175, z * 1.2, .056, .014], [.275 + t * .05, 1.21 - L, z * 1.6, .003]], (v) => mix(moss, lime, ease(1.21, 1.04, v.y)), 9, 6, satin);
+      const twine = []; for (let i = 0; i <= 14; i++) { const t = i / 14, w = t * tau * 2.2, r = .049 - .006 * t; twine.push([.330 + .040 * t + Math.sin(w) * r, .895 - .15 * t, .008 + .035 * t + Math.cos(w) * r, .0065]); } sweep(a, leaf, twine, 40, 5);
+      const cuff = group(a, .368, .765, .085); daisy(cuff, .030, 0xffb9dd);
+      legHD(l, paint(fair));
+      tint(ball(l, satin, .092, .040, .040, .050, .040, .098), (v) => mix(petal, blush, ease(.02, .075, v.y) * .5));
+      for (const [y0, d] of [[.075, 1], [.075, -1]]) { const r = []; for (let i = 0; i <= 12; i++) { const t = i / 12, w = d * (t * tau * 1.25) + (d < 0 ? pi : 0) + pi / 2; r.push([.092 + Math.sin(w) * (.046 + .014 * t), y0 + .20 * t, Math.cos(w) * (.046 + .014 * t), .006]); } sweep(l, 0xff9fd0, r, 30, 5); }
+      const pom = group(l, .092, .085, .115); pom.rotation.x = -.7; daisy(pom, .040, 0xfff0a6);
+      // Painted wings with scalloped edges.
+      const wing = (m, a0, a1, len, reach, z) => { const nu = 36, nv = 8, o = sheet(w, m, nu, nv, (u, v) => { const t = a0 + (a1 - a0) * u, l = len * reach(u) * (1 - .034 * Math.abs(Math.cos(u * 6 * pi)) ** 3) * (1 - .30 * ease(.88, 1, u) ** 1.5 - .16 * ease(.10, 0, u) ** 1.5) * v; return new V(.05 + Math.cos(t) * l, 1.08 + Math.sin(t) * l, -.20 - z * v - .16 * Math.sin(v * pi * .6) * Math.sin(u * pi) - .05 * v * v); }, () => hex(0xffffff), { thick: .010 }); picture(o, nu, nv, (u, v) => [.01 + u * .98, .01 + v * .98]); };
+      wing(foreWing, 1.20, -.10, 1.36, (u) => .66 + .34 * Math.exp(-(((u - .30) / .25) ** 2)) - .05 * Math.exp(-(((u - .74) / .14) ** 2)), .06);
+      wing(hindWing, .06, -1.22, .86, (u) => .78 + .16 * Math.sin(pi * u) + .22 * Math.exp(-(((u - .74) / .085) ** 2)), .13);
+    }
+    shade(p);
+    return p;
+  }
+  const wingPaint = (root, mid, far, rim, eye) => (u, v) => {
+    const cells = 6, c = u * cells, f = c - Math.floor(c), mid2 = Math.abs(f - .5) * 2, band = .80 - .055 * (1 - mid2 ** 2) * -1;
+    let k = mix(mix(root, mid, ease(.05, .55, v)), far, ease(.45, .92, v));
+    k.lerp(hex(0xffffff), .35 * Math.exp(-(((v - .60) / .13) ** 2)) * (1 - mid2 ** 2));
+    const vein = Math.exp(-(((1 - mid2) / (.05 + .03 / Math.max(.15, v))) ** 2)); k.lerp(hex(rim), .75 * vein * ease(.08, .3, v));
+    k.lerp(hex(rim), ease(band - .02, band + .03, v)); if (eye) { const d = Math.hypot((u - .5) * 3.0, (v - .58) * 2.2); k.lerp(hex(rim), ease(.30, .26, d)); k.lerp(hex(0x8ff0ff), ease(.23, .19, d)); k.lerp(hex(0xffffff), ease(.09, .06, d)); }
+    k.lerp(hex(rim), ease(.035, .0, Math.min(u, 1 - u)));
+    return k.lerp(hex(0xfff4fc), ease(1.12, .88, Math.hypot((f - .5) / .20, (v - .925) / .030)));
+  };
+  const foreWing = painted(256, wingPaint(0xfff0c9, 0xff9ad6, 0xa77bff, 0x43217f, 0), { rough: .3, glow: 0x3a2440, opacity: .93 }), hindWing = painted(256, wingPaint(0xfff4d8, 0xffaadb, 0x7fb4ff, 0x43217f, 1), { rough: .3, glow: 0x3a2440, opacity: .93 });
+
+  function starWitch() {
+    const p = new T.Group(), head = headOf(p);
+    const fair = 0xc68458, night = 0x24145a, plum = 0x5a31b8, violet = 0x9166f2, mist = 0xe2d6ff, brass = 0xf0b44a;
+    const tone = dye(0x9ea4d2, 0xb9bde6, 0xe2e3fc, 0xc0a4ff, 1.45, .80, 0xffffff);
+    visage(head, { fair, blush: 0xe0584f, lips: 0xa83a50, mouth: 'smirk', shape: { w: .494, h: .560, jaw: .13, cheek: .016, chin: .018 }, nose: { tip: .037, w: .028, up: .032, down: .019, bridge: .008, wing: .010, pink: .25, under: .40, shine: .28, dark: 0x7a3626 } });
+    eyes(head, { fair, iris: [0x6b32c4, 0xb27bff, 0xf6d2ff, 0x2c1255], lash: 0x2c1626, brow: 0x9b9cc8, h: .142, w: .132, tilt: .034, wing: 1.25, browTilt: .016 });
+    scalp(head, tone);
+    fall(head, { spread: 1.98, tone, end: .98, side: -.10, clumps: 9, body: .5, wave: .35, tuck: .16 });
+    fringe(head, -.20, [[.50, 1.60, .115, .012], [-.50, 1.66, .095, .010], [.42, 1.74, .110, .020], [-.40, 1.79, .085, .004], [.27, 1.80, .105, .012], [.10, 1.835, .095, .022], [-.28, 1.86, .062, .014], [-.06, 1.875, .070, .006]], tone);
+    for (const s of sides) {
+      const h = mirror(head, s);
+      curtain(h, tone, 1.02); flank(h, tone, 1.14);
+      sidelock(h, tone, { y1: s > 0 ? .80 : .92, w: .110, amp: .016, out: -.05, z: .17, turns: 4 });
+      line(h, honey, .007, [.60, 1.40, .345], [.602, 1.33, .35]); star(h, honey, .602, 1.27, .36, .055, 5);
+    }
+    // A slim plait on one side, tied with a star.
+    for (let i = 0; i < 9; i++) { const t = i / 8, q = group(head, .575 - .05 * t + (i % 2 ? .020 : -.020), 1.36 - .60 * t, .40 + .03 * t); q.rotation.z = i % 2 ? .6 : -.6; tint(ball(q, silk, 0, 0, 0, .030 * (1 - .3 * t), .054, .032), () => tone(1.4 - .6 * t, i)); } star(head, honey, .525, .72, .455, .055, 5);
+    // Hat: a wide soft brim and a crumpled velvet cone that folds over at the tip.
+    const hat = group(head, 0, 2.06, -.02); hat.rotation.x = -.15;
+    sheet(hat, satin, 60, 6, (u, v) => { const t = u * tau, r = .60 + .44 * v; return new V(Math.sin(t) * r, .03 - .055 * v * v + .060 * Math.sin(t * 2 + .6) * v * v + .022 * Math.sin(t * 5) * v ** 3, Math.cos(t) * r - .04); }, (u, v, side) => side > 0 ? mix(night, plum, v * 1.1 + .06 * Math.sin(u * tau * 9)) : mix(violet, plum, v), { wrap: true, thick: .035 });
+    { const e = []; for (let i = 0; i <= 60; i++) { const t = i / 60 * tau, r = 1.045; e.push(new V(Math.sin(t) * r, .03 - .055 + .060 * Math.sin(t * 2 + .6) + .022 * Math.sin(t * 5), Math.cos(t) * r - .04)); } mesh(hat, new T.TubeGeometry(new T.CatmullRomCurve3(e), 84, .013, 5, false), honey); }
+    const spine = new T.CatmullRomCurve3([[0, -.03, -.05], [0, .13, -.05], [.01, .34, -.05], [.06, .56, -.09], [.17, .74, -.14], [.34, .82, -.15], [.50, .76, -.12], [.58, .64, -.10]].map((a) => new V(...a))), girth = new T.CatmullRomCurve3([.67, .612, .44, .275, .175, .105, .055, .006].map((r) => new V(r, 0, 0)));
+    const cone = (u, v) => { const o = spine.getPoint(v), t = spine.getTangent(v), b = new V(0, 0, 1), a = b.clone().cross(t).normalize(), b2 = t.clone().cross(a), w = u * tau, r = girth.getPoint(v).x * (1 + .060 * Math.sin(v * 44 + 1.6 * Math.sin(w + 1) + Math.sin(w * 2)) * ease(.18, .42, v) * (1 - ease(.86, 1, v))); return o.addScaledVector(a, -Math.cos(w) * r).addScaledVector(b2, Math.sin(w) * r); };
+    { const o = sheet(hat, satin, 44, 34, cone, (u, v) => mix(plum, night, ease(0, .9, v) * .7 - .20 * Math.sin(v * 44 + 1.6 * Math.sin(u * tau + 1) + Math.sin(u * tau * 2)) * ease(.18, .42, v)), { wrap: true, thick: .004, one: 1 }), P = o.geometry.attributes.position, G = o.geometry.attributes.normal, k = 45 * 6; if (P.getX(k) * G.getX(k) + (P.getZ(k) + .05) * G.getZ(k) < 0) { const I = o.geometry.index; for (let i = 0; i < I.count; i += 3) { const b = I.getX(i + 1); I.setX(i + 1, I.getX(i + 2)); I.setX(i + 2, b); } for (let i = 0; i < G.count; i++) G.setXYZ(i, -G.getX(i), -G.getY(i), -G.getZ(i)); } }
+    tint(sweep(hat, satin, [[0, .040, -.05, .676, .690], [0, .115, -.05, .648, .656], [0, .180, -.05, .612, .620]], 6, 34), (v) => mix(0xf7c763, 0xc97f2c, .5 + .5 * Math.sin(v.y * 70)));
+    const buckle = group(hat, 0, .112, .612); buckle.rotation.x = -.2; star(buckle, honey, 0, 0, .01, .140, 5); ball(buckle, violetGem, 0, 0, .05, .040);
+    for (const [u, v, r] of [[.79, .30, .055], [.70, .42, .040], [.64, .27, .036], [.84, .47, .032], [.90, .30, .042], [.75, .56, .034], [.25, .30, .050], [.15, .40, .036], [.36, .38, .040], [.25, .52, .032]]) { const c = cone(u, v), o = spine.getPoint(v), n = c.clone().sub(o), q = group(hat, c.x, c.y, c.z); q.rotation.set(-.55 * Math.sign(n.z), Math.atan2(n.x, n.z), 0); star(q, honey, 0, 0, .012, r, 5); }
+    line(hat, honey, .006, [.58, .64, -.10], [.585, .55, -.095]); star(hat, honey, .585, .475, -.095, .085, 5);
+    const orbit = bind(group(p), 'swirl');
+    for (let k = 0; k < 3; k++) for (const [a, r, y, s, c] of [[0, .98, 2.36, .075, honey], [.65, 1.05, 2.54, .045, spark], [1.35, .94, 2.24, .050, lilacGlow]]) { const q = group(orbit); q.rotation.y = k * tau / 3 + a; star(group(q, 0, y, r), c, 0, 0, 0, s, 5).rotation.z = a; }
+    // Laced bodice, tiered skirt, and a starry cape with a stand-up collar.
+    neck(p, fair);
+    lathe(p, satin, BODICE, (u, v) => { const t = Math.abs(u < .5 ? u : 1 - u); return mix(mix(plum, night, v), violet, ease(.095 - .03 * v, .085 - .03 * v, t) * .8); }, 64);
+    for (const s of sides) { const h = mirror(p, s); line(h, honey, .0065, [.118, 1.205, .106], [.108, 1.11, .127], [.080, 1.00, .124], [.055, .905, .130]); for (let k = 0; k < 4; k++) line(h, mist, .0048, [-.070 + k * .008, 1.13 - k * .055, .134 - k * .004], [0, 1.105 - k * .055, .146 - k * .004], [.070 - k * .008, 1.08 - k * .055, .134 - k * .004]); }
+    const tier = (y1, y0, r0, folds, amp, colour) => skirt(p, { y1, y0, r1: .152, r0, folds, amp, colour, bow: .62, detail: 6, rows: 6, thick: .010 });
+    tier(.90, .40, .37, 12, .028, (v, k) => mix(mix(mist, violet, .35 - .25 * k), 0xffffff, ease(.86, .9, v) * .7));
+    tier(.91, .50, .365, 12, .028, (v, k) => mix(violet, 0xc4a6ff, ease(.3, 1, v) + .14 * k));
+    tier(.92, .60, .372, 12, .030, (v, k) => v > .88 ? hex(brass) : mix(night, plum, v + .20 * k));
+    lathe(p, satin, [[.955, .160, .128], [.925, .166, .136], [.895, .176, .142]], () => hex(0x3b1f7a), 40);
+    const clasp = group(p, 0, .925, .145); tor(clasp, honey, 0, 0, 0, .042, .011); star(clasp, honey, 0, 0, .010, .034, 5);
+    const cape = (u, v) => { const a = pi + (u - .5) * (3.3 - .1 * v), k = Math.cos(u * 7 * tau), r = .155 + .10 * ease(0, .16, v) + .24 * v ** .9 + k * .036 * v; return new V(Math.sin(a) * r * 1.12, 1.235 - 1.06 * v + .02 * k * v, Math.cos(a) * r * .92 - .035); };
+    sheet(p, satin, 70, 12, cape, (u, v, side) => side > 0 ? mix(violet, 0xcdb4ff, v * .8) : mix(night, 0x7446e0, v ** 1.3 + .20 * Math.cos(u * 7 * tau) * v), { thick: .014 });
+    { const e = []; for (let j = 0; j <= 56; j++) e.push(cape(j / 56, 1)); mesh(p, new T.TubeGeometry(new T.CatmullRomCurve3(e), 84, .010, 4, false), honey); }
+    sheet(p, satin, 26, 5, (u, v) => { const a = pi + (u - .5) * 4.1, r = .125 + .105 * v ** 1.3, up = .16 * Math.sin(pi * (.16 + .68 * u)); return new V(Math.sin(a) * r * 1.15, 1.225 + up * v, Math.cos(a) * r - .02); }, (u, v, side) => v > .85 ? hex(brass) : mix(night, plum, v), { thick: .012 });
+    for (const [u, v, r] of [[.5, .36, .060], [.36, .52, .045], [.64, .56, .050], [.46, .70, .040], [.58, .82, .046], [.28, .78, .042], [.74, .80, .044], [.40, .90, .034], [.68, .36, .032], [.33, .34, .030]]) { const o = cape(u, v), q = group(p, o.x * 1.03, o.y, o.z - .012); q.rotation.y = Math.atan2(o.x, o.z); star(q, honey, 0, 0, .010, r, 5); }
+    ball(p, honey, 0, 1.215, .118, .032); star(p, violetGem, 0, 1.215, .148, .030, 5);
+    for (const s of sides) {
+      const a = limb(p, s, 'arm'), l = limb(p, s, 'leg'), h = mirror(p, s);
+      line(h, honey, .0085, [.02, 1.215, .118], [.09, 1.235, .098], [.165, 1.235, .035]);
+      armHD(a, { flesh: fair });
+      sleeve(a, satin, { len: .44, drop: .16, nu: 32, nv: 8, r: (v, t) => .070 + .012 * Math.sin(v * pi) + .085 * v ** 2.2 + .006 * Math.cos(t * 7) * v, colour: (u, v, side) => v > .92 ? hex(brass) : side > 0 ? mix(violet, mist, v) : mix(plum, night, .75 * v + .12 * Math.cos(u * tau * 7)) });
+      const top = group(a, .215, 1.19, 0); top.rotation.z = .36; tint(ball(top, satin, .0, .0, 0, .082, .075, .080), (v) => mix(plum, violet, v.y * 5));
+      legHD(l, (y) => hex(Math.floor((y + .02) / .046) % 2 ? mist : 0x6a3fd6));
+      bootHD(l, bootM, 0x1c0f3a, .22); star(l, honey, .092, .110, .118, .030, 5);
+    }
+    const w = limb(p, -1, 'arm'), wand = group(w, .372, .640, .085); wand.rotation.set(.75, 0, -.30);
+    sweep(wand, 0x6a3c2a, [[0, -.13, 0, .012], [0, -.02, 0, .013], [0, .12, 0, .011], [0, .30, 0, .008]], 16, 7); for (const y of [-.12, .07, .10]) tor(wand, honey, 0, y, 0, .014, .004, true); star(wand, honey, 0, .37, 0, .092, 5); ball(wand, lilacGlow, 0, .37, .028, .025);
+    shade(p);
+    return p;
+  }
+  const bootHD = (l, m, sole, top) => {
+    sweep(l, m, [[.092, top, 0, .072], [.092, top - .03, 0, .066], [.092, .14, -.002, .052], [.092, .08, .0, .056]], 14, 14); tor(l, honey, .092, top, 0, .070, .008, true);
+    ball(l, m, .092, .070, .040, .058, .054, .098); ball(l, sole, .092, .022, .040, .062, .022, .106); sweep(l, sole, [[.092, .05, -.040, .040], [.092, .0, -.045, .032]], 4, 10);
+    for (let k = 0; k < 4; k++) line(l, spark, .0038, [.064, .115 + k * .026, .046 - k * .003], [.092, .122 + k * .026, .058 - k * .003], [.120, .115 + k * .026, .046 - k * .003]);
+  };
+
+  function popIdol() {
+    const p = new T.Group(), head = headOf(p);
+    const fair = 0xffd8bc, hot = 0xff2f95, sky = 0x59d8ff, night = 0x2a2140, white = 0xfff6fb;
+    const tone = dye(0x2a2142, 0x362a56, 0x4a3978, 0xff4fae, 1.30, .72, 0xa896ee);
+    visage(head, { fair, blush: 0xff7a90, lips: 0xe23a78, mouth: 'open', shape: { w: .484, h: .566, jaw: .15, cheek: .016, chin: .024 }, nose: { tip: .033, w: .023, up: .034, down: .017, bridge: .010, wing: .003 } });
+    eyes(head, { fair, iris: [0x1f68cc, 0x4fc4ff, 0xd6fbff, 0x14224e], lash: 0x22152c, brow: 0x3d2f58, h: .154, w: .130, tilt: .024, wing: 1.2 });
+    { const x = .335, y = 1.395, q = group(head, x, y, front(x, y) - .002); q.rotation.y = .55; star(q, honey, 0, 0, 0, .036, 5); star(q, pinkGlow, .055, .035, -.012, .020, 5); }
+    scalp(head, tone);
+    fall(head, { spread: 1.80, tone: dye(0x2a2142, 0x362a56, 0x43346e, 0x6a4fa0, 1.30, .9, 0xa896ee), end: 1.18, side: .0, clumps: 11, body: -.5, wave: .1, tuck: .40 });
+    fringe(head, 0, [[-.50, 1.62, .090, .012], [.50, 1.62, .090, .012], [-.42, 1.765, .098, .004], [.42, 1.765, .098, .004], [-.29, 1.785, .092, .014], [.29, 1.785, .092, .014], [-.155, 1.775, .088, .004], [.155, 1.775, .088, .004], [-.02, 1.785, .084, .016]], tone);
+    for (const s of sides) {
+      const h = mirror(head, s);
+      curtain(h, tone, 1.14); flank(h, tone);
+      sidelock(h, tone, { y1: 1.02, w: .072, amp: .022, z: .20, out: -.03, seed: 2 });
+      const tie = group(h, .545, 2.115, -.12); tie.rotation.z = -.85;
+      sheet(tie, sequin, 40, 5, (u, v) => { const t = u * tau, a = v * tau, r = .105 + .046 * Math.cos(a) + .012 * Math.cos(t * 10); return new V(Math.sin(t) * r, .03 + .052 * Math.sin(a), Math.cos(t) * r); }, (u) => mix(hot, 0xffa6d6, .5 + .5 * Math.cos(u * tau * 10)), { wrap: true, thick: .004 });
+      const st = group(h, .575, 2.13, .03); st.rotation.set(-.2, .35, 0); star(st, honey, 0, 0, .06, .092, 5); star(st, pinkGlow, 0, 0, .085, .045, 5);
+      // Twin tails: thick waves that spring up and out, then tumble down.
+      for (const [dx, dz, w, ph, y1, seed] of [[-.055, .060, .115, 0, .50, 1], [.075, .040, .120, .5, .58, 2.6], [.010, -.075, .125, .9, .44, 4.2], [.0, .090, .070, 1.7, .74, 6], [.090, -.045, .070, 2.3, .70, 7.4]]) {
+        const pts = [[.555 + dx * .5, 2.13, -.12 + dz * .5, .045, .04], [.72 + dx, 2.225, -.13 + dz, .080, .055], [.90 + dx, 2.09, -.13 + dz, w, .070]];
+        for (let i = 1; i <= 8; i++) { const t = i / 8, a = t * 7 + ph; pts.push([.955 + dx * (1 + .3 * t) + Math.sin(a) * .062 * ease(0, .3, t) - .05 * t, 2.0 - (2.0 - y1) * t, -.12 + dz * (1 + .4 * t) + Math.cos(a) * .040 * ease(0, .3, t), i === 8 ? .003 : w * (1 - .45 * t), i === 8 ? .003 : .072 * (1 - .4 * t)]); }
+        curl(h, pts, tone, { seed, seg: 34, n: 10 });
+      }
+      line(h, honey, .007, [.600, 1.40, .32], [.602, 1.335, .325]); star(h, hot, .602, 1.28, .335, .052, 5);
+    }
+    // Star top, cropped sequin jacket, pleated skirt and a layered petticoat.
+    neck(p, fair);
+    lathe(p, satin, BODICE, (u, v) => mix(white, 0xffb6dc, ease(.5, 1, v)), 48); star(p, honey, 0, 1.075, .142, .058, 5); star(p, pinkGlow, 0, 1.075, .158, .028, 5);
+    lathe(p, satin, [[1.275, .082, .076], [1.250, .094, .082], [1.228, .100, .086]], () => hex(hot), 30); star(p, honey, 0, 1.225, .098, .028, 5);
+    const jacket = (u, v) => { const a = .52 + .10 * v + u * (tau - 1.04 - .20 * v), y = 1.250 - .270 * v, c = Math.sin(Math.min(1, v * 1.6 + .30) * pi / 2); return new V(Math.sin(a) * (.110 + .125 * c - .025 * v), y, Math.cos(a) * (.072 + .092 * c - .012 * v)); };
+    sheet(p, sequin, 36, 9, jacket, (u, v) => mix(mix(0xff8fd8, 0xb49bff, .5 + .5 * Math.sin(u * 9)), 0x86e6ff, .5 + .5 * Math.sin(u * 7 + v * 5)), { thick: .020 });
+    { const e = []; for (let k = 9; k >= 1; k--) e.push(jacket(0, k / 9)); const r = []; for (let k = 1; k <= 9; k++) r.push(jacket(1, k / 9)); const b = []; for (let k = 0; k <= 30; k++) b.push(jacket(k / 30, 1)); for (const [pts, n] of [[e, 14], [r, 14], [b, 50]]) mesh(p, new T.TubeGeometry(new T.CatmullRomCurve3(pts), n, .010, 5, false), chrome); }
+    for (const s of sides) sheet(mirror(p, s), satin, 8, 5, (u, v) => new V(.050 + .105 * u + .020 * v, 1.262 - .13 * v * (1 - .4 * u) + .012 * u, .100 + .030 * Math.sin(v * pi * .6) + .020 * v - .070 * u * u), (u, v) => mix(hot, 0xff8fc8, u), { thick: .012 });
+    skirt(p, { y1: .90, y0: .48, r1: .150, r0: .350, folds: 18, amp: .022, detail: 4, bow: .62, rows: 4, thick: .010, colour: (v, k) => mix(mix(0xff8fcb, 0xffd3ec, .5 + .5 * k), white, ease(.7, 1, v)) });
+    skirt(p, { y1: .91, y0: .53, r1: .152, r0: .352, folds: 18, amp: .023, detail: 4, bow: .60, rows: 4, thick: .010, colour: (v, k) => mix(hot, 0xffa6d8, .4 + .4 * k) });
+    skirt(p, { y1: .92, y0: .58, r1: .154, r0: .372, folds: 18, amp: .025, detail: 4, bow: .58, rows: 8, thick: .010, colour: (v, k) => v > .80 && v < .92 ? hex(0xffd45e) : mix(night, 0x6c54b0, .45 + .5 * k) });
+    lathe(p, satin, [[.950, .160, .128], [.925, .166, .136], [.900, .174, .142]], () => hex(hot), 40); for (let k = 0; k < 14; k++) { const t = (k + .5) / 14 * tau; ball(p, honey, Math.sin(t) * .170, .925, Math.cos(t) * .140, .012); } star(p, honey, 0, .925, .150, .050, 5);
+    for (const s of sides) {
+      const a = limb(p, s, 'arm'), l = limb(p, s, 'leg');
+      armHD(a, { flesh: fair });
+      sleeve(a, sequin, { len: .33, nu: 28, nv: 9, r: (v, t) => .062 + .050 * Math.sin(Math.min(1, v * 1.05) * pi) ** .7 * (1 + .07 * Math.cos(t * 7)), colour: (u, v) => mix(mix(0xff8fd8, 0xb49bff, .5 + .5 * Math.sin(u * 12)), 0x86e6ff, v) });
+      const cuff = group(a, .322, .910, .004); cuff.rotation.z = .28; tor(cuff, hot, 0, 0, 0, .060, .014, true);
+      for (const [y, m] of [[.795, honey], [.770, hot], [.745, skyGlow]]) { const w = group(a, .358 + (.795 - y) * .25, y, .030 + (.795 - y) * .3); w.rotation.set(-.2, 0, .25); tor(w, m, 0, 0, 0, .047, .007, true); }
+      legHD(l, (y) => hex(y > .40 ? fair : y > .375 ? hot : white));
+      bootHD(l, chromeB, hot, .20); star(l, hot, .092, .105, .124, .032, 5); ball(l, hot, .092, .018, .040, .066, .030, .110);
+    }
+    const notes = bind(group(p), 'swirl'), cols = [honey, pinkGlow, skyGlow];
+    for (let k = 0; k < 3; k++) for (const [a, r, y, z] of [[0, 1.12, 1.55, 1], [.7, 1.02, .75, .8], [1.4, 1.22, 2.05, .85]]) {
+      const q = group(notes); q.rotation.y = k * tau / 3 + a; const n = group(q, 0, y, r), m = cols[(a * 10 | 0) % 3]; n.scale.setScalar(z);
+      ball(n, m, -.05, -.10, 0, .058, .042, .035, .35); line(n, m, .014, [0, -.09, 0], [0, .12, 0]); line(n, m, .018, [0, .12, 0], [.07, .075, 0], [.08, .01, 0]);
+    }
+    shade(p);
+    return p;
+  }
+
+  function pearlMermaid() {
+    const p = new T.Group(), head = headOf(p);
+    const fair = 0xffe6d8, teal = 0x0fa7a4, violet = 0x8f6be8, pink = 0xffa6d2;
+    const tone = dye(0x0e8f9e, 0x17b0b0, 0x44e0d2, 0xb796ff, 1.05, .40, 0xc8fff4);
+    visage(head, { fair, blush: 0xff8aa2, lips: 0xdc5f7e, shape: { w: .486, h: .566, jaw: .14, cheek: .018, chin: .022 }, nose: { tip: .032, w: .022, up: .028, down: .017, bridge: .009, wing: .002, pink: .36 } });
+    eyes(head, { fair, iris: [0x3b52c8, 0x5fc0ff, 0xdafff8, 0x1c2566], lash: 0x2f3560, brow: 0x1a8790, h: .152, w: .128, tilt: .002, wing: .9, browUp: .006, browTilt: -.010 });
+    for (const s of sides) for (const [x, y, r] of [[.365, 1.415, .015], [.400, 1.450, .012], [.398, 1.385, .011]]) ball(mirror(head, s), pearlM2, x, y, cheekZ(x, y) + .002, r, r, r * .6);
+    scalp(head, tone);
+    fall(head, { spread: 2.0, tone, end: .06, clumps: 8, wave: 1.7, body: 1.6 });
+    fringe(head, .20, [[-.48, 1.60, .115, .010], [.49, 1.62, .100, .010], [-.38, 1.77, .118, .020], [.40, 1.78, .080, .004], [-.21, 1.84, .108, .010], [.31, 1.87, .056, .014], [-.02, 1.885, .088, .022], [.13, 1.93, .054, .006]], tone);
+    for (const s of sides) {
+      const h = mirror(head, s);
+      curtain(h, tone, 1.06); flank(h, tone);
+      sidelock(h, tone, { y1: s > 0 ? .02 : .20, w: .125, amp: .075, z: .16, out: .05, turns: 9 });
+      sidelock(h, tone, { y1: .42, w: .062, amp: .085, z: .22, turns: 10, ph: 1.6, seed: 2, x: .60 });
+      const fin = group(h, .700, 1.60, .20); fin.rotation.set(0, .30, -.1); fin.scale.setScalar(1.2);
+      sheet(fin, wet, 20, 6, (u, v) => { const a = -.95 + 1.95 * u, l = (.24 + .06 * Math.sin(u * pi)) * (1 + .10 * Math.cos(u * 3 * tau)) * v; return new V(Math.cos(a) * l, Math.sin(a) * l, .015 * Math.cos(u * 3 * tau) * v - .05 * v * v); }, (u, v) => mix(mix(teal, violet, ease(.1, .6, v)), pink, ease(.45, 1, v) + .15 * Math.cos(u * 3 * tau)), { thick: .012 });
+      for (const [x, y, z, r] of [[.60, 1.34, .345, .026], [.602, 1.285, .352, .020], [.603, 1.24, .358, .015]]) ball(h, pearlM2, x, y, z, r);
+    }
+    for (let i = -6; i <= 6; i++) if (Math.abs(i) > 1) { const a = i * .165; ball(head, pearlM2, Math.sin(a) * .645, 2.045 + .06 * Math.cos(a * 1.5), Math.cos(a) * .455 + .090, .030 - Math.abs(i) * .0018); }
+    const scallop = (g, r, a, b) => {
+      sheet(g, wet, 40, 6, (u, v) => { const t = (u - .5) * 2.75, rib = Math.abs(Math.cos(u * 8 * pi)), l = r * (.96 + .10 * (1 - rib)) * (1 - .10 * Math.abs(u * 2 - 1) ** 3) * v; return new V(Math.sin(t) * l, Math.cos(t) * l, r * (.30 * Math.sin(v * pi * .78) - .035 * rib * v)); }, (u, v) => mix(mix(a, b, ease(.1, .95, v)), 0xffffff, .25 * Math.max(0, Math.sin(v * 15)) + .10 * Math.abs(Math.sin(u * 8 * pi))), { thick: r * .06 });
+      ball(g, honey, 0, r * .02, r * .10, r * .15, r * .11, r * .1);
+    };
+    const crest = group(head, 0, 2.085, .54); crest.rotation.x = -.28; scallop(crest, .270, 0xff6f92, 0xffe6dc); ball(head, pearlM2, 0, 2.115, .625, .044);
+    for (const s of sides) { const h = mirror(head, s); for (const [x, y, z, ry, rz, r, a, b] of [[.225, 2.095, .47, .45, -.42, .175, 0xa577f0, 0xf6e4ff], [.40, 2.06, .37, .8, -.75, .115, 0x3fc7c0, 0xd9fff4]]) { const g = group(h, x, y, z); g.rotation.set(-.25, ry, rz); scallop(g, r, a, b); } star(h, 0xffb27a, .53, 1.98, .30, .060, 5).rotation.y = .8; }
+    neck(p, fair);
+    // The body and tail are one sculpted form with raised, overlapping scales.
+    const hue = (t) => mix(mix(0x2fd6c8, 0x6bf5dd, ease(0, .35, t)), mix(0xa583ff, 0xeaa2ff, .35), ease(.40, .95, t));
+    function scaled(parent, pts, seg, n, rows, cols, t0 = 0, t1 = 1) {
+      const c = new T.CatmullRomCurve3(pts.map((a) => new V(a[0], a[1], a[2]))), r = new T.CatmullRomCurve3(pts.map((a) => new V(a[3], a[4] ?? a[3], 0)));
+      let side = new V(0, 0, 1);
+      const pos = [], col = [], uv = [], idx = [];
+      for (let i = 0; i <= seg; i++) {
+        const t = i / seg, o = c.getPoint(t), axis = c.getTangent(t), a = side.clone().cross(axis).normalize(), q = r.getPoint(t), h = hue(t0 + (t1 - t0) * t);
+        side = axis.clone().cross(a).normalize();
+        for (let j = 0; j <= n; j++) {
+          const w = j / n * tau, d = o.clone().addScaledVector(a, Math.cos(w) * q.x).addScaledVector(side, Math.sin(w) * q.y);
+          pos.push(d.x, d.y, d.z); col.push(h.r, h.g, h.b); uv.push(j / n * cols, t * rows);
+          if (i && j) { const k = i * (n + 1) + j, l = k - n - 1; idx.push(k - 1, l - 1, k, l - 1, l, k); }
+        }
+      }
+      const geo = new T.BufferGeometry();
+      geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+      geo.setAttribute('color', new T.Float32BufferAttribute(col, 3));
+      geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+      geo.setIndex(idx); geo.computeVertexNormals();
+      // Weld the seam so no line runs down the tail.
+      const nor = geo.attributes.normal;
+      for (let i = 0; i <= seg; i++) { const a = i * (n + 1), b = a + n, m = new V(nor.getX(a) + nor.getX(b), nor.getY(a) + nor.getY(b), nor.getZ(a) + nor.getZ(b)).normalize(); nor.setXYZ(a, m.x, m.y, m.z); nor.setXYZ(b, m.x, m.y, m.z); }
+      return mesh(parent, geo, scales);
+    }
+    scaled(p, [[0, 1.238, 0, .135, .090], [0, 1.19, 0, .206, .123], [0, 1.12, 0, .209, .139], [0, 1.03, 0, .178, .129], [0, .95, 0, .152, .119], [0, .85, 0, .166, .134], [0, .78, 0, .15, .12]], 26, 36, 6, 8, 0, .12);
+    const tail = bind(group(p), 'tail');
+    scaled(tail, [[0, .875, 0, .158, .126], [0, .78, 0, .196, .160], [0, .66, .0, .216, .186], [0, .53, .02, .212, .190], [.03, .39, .05, .186, .176], [.13, .27, .04, .152, .150], [.30, .215, -.03, .116, .120], [.48, .275, -.09, .086, .092], [.60, .42, -.12, .060, .066], [.655, .56, -.13, .046, .052]], 60, 30, 10, 8, .1, 1);
+    const fluke = group(tail, .660, .555, -.13); fluke.rotation.set(-.12, .12, -.28);
+    for (const s of sides) {
+      const f = mirror(fluke, s);
+      for (const [L, wide, z, c0] of [[1, 1.42, 0, violet], [.66, 1.05, .035, 0x5fc8e0]]) sheet(f, wet, L === 1 ? 44 : 26, 9, (u, v) => {
+        const a = -.02 + u * wide, l = L * (.40 + .26 * Math.exp(-(((u - .62) / .26) ** 2))) * (1 + .045 * Math.cos(u * 40)), r = v * l;
+        return new V(Math.sin(a + .16 * v * v) * r, Math.cos(a + .16 * v * v) * r - .02, z + .10 * v * v + .016 * Math.cos(u * 40) * v - .09 * u * v);
+      }, (u, v) => mix(mix(c0, 0xc47df0, .3 + .4 * v), 0xffd3ec, ease(.45, 1, v) * .9 + .16 * Math.cos(u * 40) * v), { thick: .014 });
+    }
+    for (let k = 0; k < 9; k++) { const t = k / 9 * tau; ball(tail, pearlM2, .655 + Math.sin(t) * .058, .555 - Math.sin(t) * .018, -.13 + Math.cos(t) * .064, .017); }
+    // Pearl necklace and a draped pearl belt with a shell clasp.
+    for (let i = -6; i <= 6; i++) ball(p, pearlM2, i * .021, 1.225 - .055 * Math.cos(i * .24), .085 + .050 * Math.cos(i * .22), .0125 + (i ? 0 : .004)); ball(p, wetTear, 0, 1.135, .150, .017, .026, .014);
+    for (let i = 0; i < 30; i++) { const t = i / 30 * tau; ball(p, pearlM2, Math.sin(t) * .178, .845 - .020 * Math.cos(t), Math.cos(t) * .150, .0155); }
+    for (const s of sides) for (let i = 1; i < 8; i++) { const t = i / 8, a = s * t * 1.25; ball(tail, pearlM2, Math.sin(a) * .205, .82 - .115 * Math.sin(t * pi), Math.cos(a) * .178, .012); }
+    const clasp = group(p, 0, .800, .160); clasp.rotation.x = -.1; scallop(clasp, .080, 0xff6f92, 0xffe6dc);
+    for (const s of sides) {
+      const a = limb(p, s, 'arm'), hip = group(tail, s * .185, .685, -.03); hip.scale.x = s; hip.rotation.set(0, .5, 0);
+      sheet(hip, wet, 22, 6, (u, v) => { const t = -.15 - 1.35 * u, l = (.27 + .05 * Math.sin(u * pi)) * (1 + .09 * Math.cos(u * 3.5 * tau)) * v; return new V(Math.cos(t) * l, Math.sin(t) * l, .012 * Math.cos(u * 3.5 * tau) * v - .06 * v); }, (u, v) => mix(mix(teal, violet, ease(.05, .6, v)), pink, ease(.5, 1, v) + .14 * Math.cos(u * 3.5 * tau)), { thick: .010 });
+      armHD(a, { flesh: fair });
+      for (const [len, k, c0, c1, z] of [[.24, .078, violet, 0xf6dcff, .55], [.15, .060, teal, 0xc6fbec, .62]]) sleeve(a, wet, { len, z, nu: 45, nv: 5, thick: .007, r: (v, t) => .062 + k * v ** .8 + Math.cos(t * 9) * .012 * v, colour: (u, v) => mix(mix(c0, c1, v ** 1.2), 0xffffff, .16 * Math.cos(u * tau * 9) * v) });
+      const cord = group(a, .240, 1.215, 0); for (let i = 0; i < 9; i++) { const t = i / 9 * tau; ball(cord, pearlM2, Math.sin(t) * .062, .0 + Math.sin(t) * -.03, Math.cos(t) * .062, .0125); }
+      for (let i = 0; i < 9; i++) { const t = i / 9 * tau; ball(a, pearlM2, .364 + Math.sin(t) * .044, .757 + Math.sin(t) * .012, .038 + Math.cos(t) * .044, .012); }
+    }
+    // She rides three curling waves. The three-fold turn repeats seamlessly.
+    const sea = bind(group(p), 'swirl');
+    tint(ball(sea, wet, 0, .018, 0, .60, .030, .60), (v) => mix(0x63e6f4, 0x1a86dc, Math.hypot(v.x, v.z) / .6));
+    for (let k = 0; k < 3; k++) {
+      const q = group(sea); q.rotation.y = k * tau / 3;
+      // Three nested tongues of water, each climbing round her and curling over into foam.
+      for (const [a0, turn, r0, h, w] of [[0, 2.3, .58, .25, .105], [.75, 1.8, .46, .15, .09], [1.5, 1.4, .69, .12, .062]]) {
+        const pts = [];
+        for (let i = 0; i <= 9; i++) {
+          const t = i / 9, a = a0 + turn * t, rise = h * ease(.15, 1, t) ** 1.3;
+          pts.push([Math.sin(a) * (r0 + .06 * t), .045 + rise, Math.cos(a) * (r0 + .06 * t), w * (.25 + .85 * Math.sin(Math.min(1, t * 1.25 + .12) * pi * .62)) * (1 - .45 * t), w * .62 * (.4 + .6 * t)]);
+        }
+        const a = a0 + turn, R = r0 + .06, y = .045 + h, k = w * 1.1;
+        pts.push([Math.sin(a + .13) * (R - .02), y + k * .12, Math.cos(a + .13) * (R - .02), w * .50, w * .5], [Math.sin(a + .20) * (R - .06), y - k * .55, Math.cos(a + .20) * (R - .06), w * .30, w * .3], [Math.sin(a + .10) * (R - .09), y - k * .95, Math.cos(a + .10) * (R - .09), .006]);
+        lock(q, pts, (v) => { let d = Math.atan2(v.x, v.z) - a0; while (d < -.4) d += tau; const t = d / turn; return mix(mix(0x1a86dc, 0x4fdcf0, ease(0, .8, t)), 0xf6ffff, ease(.80, 1.02, t)); }, 26, 8, wet);
+        for (const [da, dr, dy, s] of [[.02, .05, .10, .045], [.12, .07, .02, .034], [-.09, .05, .085, .03]]) ball(q, 0xf6ffff, Math.sin(a + da) * (R + dr), y + dy * w * 9, Math.cos(a + da) * (R + dr), s * w * 9);
+      }
+      for (const [a, rr, y, s] of [[.55, .74, .34, .042], [1.25, .80, .62, .03], [1.75, .72, .47, .024]]) { ball(q, bubble, Math.sin(a) * rr, y, Math.cos(a) * rr, s); ball(q, spark, Math.sin(a) * rr - s * .3, y + s * .45, Math.cos(a) * rr + s * .75, s * .24); }
+    }
+    shade(p);
+    return p;
+  }
+
+  const lunarAt = (() => {
+    const pits = [[-.35, .30, .26], [.10, .50, .16], [.40, .12, .22], [-.10, -.08, .18], [-.50, -.22, .17], [.22, -.42, .24], [-.18, -.56, .13], [.60, -.20, .11], [-.62, .12, .08], [.32, .44, .07], [-.02, .22, .06], [.05, -.70, .08], [-.40, -.52, .07], [.48, -.50, .06], [-.20, .66, .07]];
+    return (u, v) => { const x = (u * 2 - 1) * 1.02, y = (1 - v * 2) * 1.02, r = Math.hypot(x, y); let c = mix(0xfffdf0, 0xffe6a2, r * r);
+      const n = .5 + .25 * Math.sin(x * 9 + Math.sin(y * 7) * 2) + .25 * Math.sin(y * 11 + Math.sin(x * 6) * 2); c.lerp(hex(0xf0cf8e), .22 * n);
+      for (const [a, b, s] of pits) { const d = Math.hypot(x - a, y - b) / s, e = Math.hypot(x - a - s * .12, y - b + s * .12) / s; c.lerp(hex(0xe2b873), .55 * ease(1, .72, d)); c.lerp(hex(0xfffaf0), .55 * ease(1.12, 1, e) * ease(.86, 1, d)); }
+      return c.lerp(hex(0xffd98a), ease(.86, 1, r) * .6); };
+  })();
+  const moonArt = painted(256, lunarAt, { rough: .9, glow: 0x6a5836 });
+
+  function moonGoddess() {
+    const p = new T.Group(), head = headOf(p);
+    const fair = 0xfff0e4, snow = 0xfffdf8, ice = 0xb4ceff, sash = 0xc22a48, dusk = 0x5f80dc, brass = 0xf0b44a;
+    const tone = dye(0x161a3a, 0x1f264f, 0x2c366e, 0x6f86e2, .75, .10, 0x8ea4f2);
+    visage(head, { fair, blush: 0xff92a0, lips: 0xc4263f, mouth: 'calm', shape: { w: .470, h: .580, jaw: .15, cheek: .008, chin: .020 }, nose: { tip: .033, w: .021, up: .042, down: .016, bridge: .014, wing: .003, pink: .22, y: 1.442 } });
+    eyes(head, { fair, iris: [0x7a4c18, 0xe0a63c, 0xfff0a8, 0x33200c], lash: 0x231a34, brow: 0x2c3158, h: .146, w: .132, tilt: .028, half: .12, wing: 1.15, browUp: -.006, browTilt: .008 });
+    for (const r of [-.62, 0, .62]) { const q = group(head, 0, 1.830, front(0, 1.830) + .002); q.rotation.z = r; ball(q, 0xd8344a, 0, .026, 0, .0115, .030, .005); } ball(head, honey, 0, 1.826, front(0, 1.826) + .006, .009);
+    scalp(head, tone);
+    fall(head, { spread: 1.98, tone, end: -.14, side: .22, clumps: 9, wave: .35, body: .8 });
+    for (const s of sides) {
+      const h = mirror(head, s);
+      curtain(h, tone, 1.02); flank(h, tone);
+      curl(h, [[.0, 2.30, .08, .018, .012], [...on(.055, 2.17, .050), .070, .034], [...on(.17, 2.04, .062), .088, .038], [...on(.30, 1.94, .066), .066, .030], [...on(.40, 1.84, .060), .036, .020], [...on(.45, 1.74, .055), .002, .002]], tone, { seed: 2.4 });
+      sidelock(h, tone, { y1: .06, w: .115, amp: .020, z: .16, turns: 5, x: .61 });
+      sidelock(h, tone, { y1: .70, w: .050, amp: .014, z: .25, turns: 4, x: .585, seed: 2 });
+      // Looped knots bound with gold, and blossoms with swinging beads.
+      for (const [r, w, d, sd] of [[1, .072, 0, 2], [.78, .040, .045, 4]]) { const loop = []; for (let i = 0; i <= 14; i++) { const a = -pi * .5 + i / 14 * tau; loop.push([.215 + Math.cos(a) * .165 * r, 2.45 + (1 - r) * -.06 + Math.sin(a) * .225 * r, -.12 + d, w, .058 * r]); } lock(h, loop, (v) => tone(2.02 + .10 * Math.sin(v.y * 18 + sd), sd), 34, 10, silk); }
+      tor(h, gold, .19, 2.275, -.11, .080, .018, true); tor(h, gold, .19, 2.305, -.11, .074, .010, true); star(h, honey, .215, 2.70, -.10, .042, 5);
+      const pin = group(h, .545, 2.055, .270); pin.rotation.y = .8; daisy(pin, .078, 0xffd9e6); { const q = group(pin, -.085, .035, .0); daisy(q, .048, 0xdfe8ff); }
+      for (const [dx, n] of [[-.035, 3], [0, 5], [.035, 4]]) { line(pin, honey, .0048, [dx, -.03, .02], [dx, -.03 - n * .052, .03]); for (let k = 1; k <= n; k++) ball(pin, k === n ? jade : pearlM2, dx, -.03 - k * .052, .03, k === n ? .020 : .012); }
+      line(h, honey, .006, [.60, 1.36, .345], [.602, 1.30, .35]); ball(h, jade, .602, 1.255, .352, .022, .038, .020); line(h, 0xc22a48, .006, [.602, 1.215, .352], [.602, 1.13, .355]);
+    }
+    const crown = group(head, 0, 2.085, .575); crown.rotation.x = -.35;
+    for (const d of [0, .034]) line(crown, gold, d ? .008 : .014, ...[-1, -.6, -.2, .2, .6, 1].map((t) => [t * .43, .030 - .05 * t * t + d, -.22 * t * t]));
+    { const pts = []; for (let i = 0; i <= 14; i++) { const a = -pi * .5 + (i / 14 - .5) * 4.3, w = Math.max(.003, .038 * Math.sin(pi * i / 14)); pts.push([Math.cos(a) * .130, .185 + Math.sin(a) * .130, .02, w, w * .75]); } sweep(crown, moonGlow, pts, 28, 9); }
+    star(crown, honey, 0, .205, .025, .040, 5); ball(crown, jade, 0, .045, .02, .032);
+    for (const s of sides) for (const [x, y, z, k] of [[.17, .05, -.015, 1], [.30, .035, -.06, .75]]) { const q = group(crown, s * x, y, z); q.rotation.set(0, s * .4, s * -.15); q.scale.setScalar(k); for (const r of [-.7, 0, .7]) lock(q, [[0, 0, 0, .008, .006], [Math.sin(r) * .05, Math.cos(r) * .055, .01, .018, .010], [Math.sin(r) * .10, Math.cos(r) * .115, 0, .002]], () => hex(0xffd36a), 6, 6, wet); ball(q, pearlM2, 0, .005, .015, .018); }
+    // A smaller moon, so her hair and robes still show from behind.
+    const disc = group(p, 0, 1.93, -.80);
+    { const s = 1, o = sheet(disc, moonArt, 48, 5, (u, v) => { const t = u * tau * s, r = Math.max(.002, v * .74); return new V(Math.sin(t) * r, Math.cos(t) * r, s * (.004 + .05 * Math.sqrt(1 - v * v))); }, () => hex(0xffffff), { wrap: true, thick: .001, one: 1 }), G = o.geometry.attributes.normal;
+      if (G.getZ(49 * 2) * s < 0) { const I = o.geometry.index; for (let i = 0; i < I.count; i += 3) { const b = I.getX(i + 1); I.setX(i + 1, I.getX(i + 2)); I.setX(i + 2, b); } for (let i = 0; i < G.count; i++) G.setXYZ(i, -G.getX(i), -G.getY(i), -G.getZ(i)); }
+      picture(o, 48, 5, (u, v) => { const t = u * tau * s; return [.5 + Math.sin(t) * v * .49, .5 - Math.cos(t) * v * .49]; }); }
+    tor(disc, gold, 0, 0, 0, .755, .018); tor(disc, honey, 0, 0, 0, .800, .007);
+    // Robes: a long pleated skirt, a sheer blue overskirt parting in front, crossed collar and a crimson sash.
+    neck(p, fair);
+    lathe(p, satin, BODICE, (u, v) => mix(snow, 0xdfe9ff, v + .10 * Math.cos(u * tau * 9)), 48);
+    skirt(p, { y1: .92, y0: .028, r1: .150, r0: .50, folds: 16, amp: .028, detail: 6, rows: 9, bow: .82, thick: .010, colour: (v, k) => v > .95 ? hex(brass) : mix(mix(snow, 0xffffff, k), 0x8facff, ease(.40, 1, v) * .85 - .12 * k) });
+    const over = (u, v) => { const g = .20 + .55 * v, t = g + (tau - 2 * g) * u, k = Math.cos(u * tau * 11), r = .162 + .330 * v ** .80 + .024 * k * v + .02 * v; return new V(Math.sin(t) * r, .925 - (.74 + .06 * Math.sin(u * pi)) * v, Math.cos(t) * r * .95); };
+    sheet(p, satin, 78, 8, over, (u, v, side) => side > 0 ? mix(ice, snow, .5) : mix(mix(0xeaf1ff, ice, ease(0, .6, v)), dusk, ease(.35, 1, v) * .85 + .12 * Math.cos(u * tau * 11) * v), { thick: .010 });
+    { const e = []; for (let k = 14; k >= 1; k--) e.push(over(0, k / 14)); e.reverse(); for (let k = 1; k <= 90; k++) e.push(over(k / 90, 1)); for (let k = 13; k >= 1; k--) e.push(over(1, k / 14)); mesh(p, new T.TubeGeometry(new T.CatmullRomCurve3(e), 140, .0085, 4, false), honey); }
+    // Little gold clouds embroidered along the hem.
+    for (let i = 0; i < 10; i++) { const u = (i + .5) / 10, o = over(u, .84), q = group(p, o.x, o.y, o.z); q.rotation.y = Math.atan2(o.x, o.z); for (const [x, y, r] of [[-.030, 0, .014], [0, .012, .019], [.030, 0, .014]]) tor(q, honey, x, y, .020, r, .0042); }
+    for (const [s, z] of [[1, .008], [-1, 0]]) { const c = [[s * .155, 1.232, .050], [s * .105, 1.17, .124 + z], [s * .030, 1.07, .142 + z], [s * -.060, .97, .124 + z]]; for (const [d, w, col] of [[0, .034, 0x6f8fe0], [.012, .010, brass]]) strip(p, satin, c.map(([x, y, q]) => [x + s * d * 1.6, y, q + d * .5, w, .010]), col); }
+    lathe(p, satin, [[.995, .166, .130], [.955, .164, .133], [.915, .168, .138], [.880, .182, .148]], (u, v) => mix(sash, 0xe8556d, .5 + .5 * Math.sin(v * 16)), 44);
+    for (const [y, w, d] of [[.995, .168, .132], [.880, .184, .150]]) { const e = []; for (let k = 0; k <= 30; k++) { const t = k / 30 * tau; e.push(new V(Math.sin(t) * w, y, Math.cos(t) * d)); } mesh(p, new T.TubeGeometry(new T.CatmullRomCurve3(e), 44, .0075, 4, false), honey); }
+    const knot = group(p, 0, .935, .148); tor(knot, honey, 0, 0, 0, .034, .010); ball(knot, jade, 0, 0, .008, .026, .026, .016);
+    for (const s of sides) { strip(knot, satin, [[s * .008, -.02, .010, .018, .009], [s * .030, -.16, .080, .028, .009], [s * .040, -.36, .160, .034, .009], [s * .052, -.54, .225, .034, .008]], (v) => mix(sash, 0xff8696, -v.y * 1.3)); ball(knot, honey, s * .052, -.555, .232, .016); line(knot, sash, .010, [s * .052, -.565, .232], [s * .054, -.62, .240]);
+      const b = mirror(knot, s); sheet(b, satin, 12, 7, (u, v) => { const a = u * tau, L = Math.sin(v * pi) ** .6; return new V(.02 + .115 * v, .012 * Math.sin(v * pi) + Math.sin(a) * (.006 + .034 * L), .004 - Math.cos(a) * .016 * L - .03 * v); }, (u, v) => mix(sash, 0xff8696, .2 + .6 * v), { wrap: true, thick: .005 }); }
+    for (const s of sides) {
+      const a = limb(p, s, 'arm'), l = limb(p, s, 'leg'), r = limb(p, s, 'wing');
+      armHD(a, { flesh: fair });
+      const w = group(a, .362, .765, .038); w.rotation.set(-.2, 0, .25); tor(w, jade, 0, 0, 0, .048, .010, true);
+      sleeve(a, satin, { len: .46, drop: .34, nu: 36, nv: 10, r: (v, t) => .070 + .020 * Math.sin(v * pi * .6) + .085 * v ** 2 + .006 * Math.cos(t * 8) * v, colour: (u, v, side) => v > .93 ? hex(brass) : side > 0 ? mix(0xffd9df, 0xf28a9c, v) : mix(snow, dusk, v ** 1.7 * .85) });
+      { const q = group(a, .215, 1.19, 0); tint(ball(q, satin, 0, 0, 0, .080, .072, .078), () => hex(snow)); }
+      legHD(l, paint(snow)); ball(l, snow, .092, .045, .020, .046, .040, .070);
+      // Silk ribbon floating from behind the shoulders.
+      lock(r, [[.02, 1.02, -.34, .060, .008], [.30, 1.16, -.38, .070, .008], [.62, 1.14, -.26, .068, .008], [.80, .92, -.10, .068, .008], [.72, .64, .0, .066, .008], [.82, .40, .05, .060, .008], [1.00, .30, -.02, .045, .008], [1.10, .38, -.10, .004]], (v) => mix(0xfff0c8, 0xff8fb0, ease(1.2, .3, v.y)), 38, 8, silk);
+    }
+    // A small jade rabbit rides on one hand.
+    const pet = limb(p, -1, 'arm'), b = group(pet, .385, .665, .125); b.rotation.set(.10, .25, -.08); b.scale.setScalar(.95);
+    ball(b, jade, 0, .055, -.01, .082, .080, .092); ball(b, jade, 0, .165, .035, .066, .060, .060); ball(b, pearlM2, 0, .06, -.105, .032);
+    for (const s of sides) { lock(b, [[s * .022, .205, .02, .014, .010], [s * .035, .275, .005, .022, .012], [s * .045, .345, -.012, .003]], (v) => mix(0x74e0b4, 0xd2ffe8, ease(.2, .34, v.y)), 8, 7, wet); ball(b, 0x173f36, s * .030, .172, .088, .010, .013, .007); ball(b, jade, s * .038, .02, .065, .026, .022, .036); }
+    ball(b, 0xff9fb4, 0, .153, .098, .008, .006, .005);
+    shade(p);
+    return p;
+  }
+  return { princess: rosePrincess, mermaid: pearlMermaid, fairy: butterflyFairy, witch: starWitch, popstar: popIdol, moon: moonGoddess };
 };
