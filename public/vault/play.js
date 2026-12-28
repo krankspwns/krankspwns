@@ -696,15 +696,21 @@ for(const op of ['jump','grab','slide','swap','replace']){
 }
 function keyboard(e){
   if(room?.phase!=='run'||innerHeight>=innerWidth||document.querySelector('dialog[open]'))return;
-  const key=e.key.toLowerCase(),op={' ':'jump',e:'grab',x:'swap',r:'replace',shift:'slide',c:'slide'}[key];
+  if(e.type==='keydown'&&(e.ctrlKey||e.metaKey||e.altKey||e.target?.closest?.('input,textarea,select,[contenteditable],[aria-modal=true]')))return;
+  // Keyboard layouts and input methods can report a translated letter or "Process".
+  const key=/^Key[A-Z]$/.test(e.code)?e.code[3].toLowerCase():e.key.toLowerCase();
+  const op={' ':'jump',e:'grab',x:'swap',r:'replace',shift:'slide',c:'slide'}[key];
   if(key==='f'){e.preventDefault();if(!e.repeat)e.type==='keydown'?pull():release();return}
   if(key==='q'){peek(e.type==='keydown');return}
   if(key==='v'&&e.type==='keydown'&&!e.repeat&&!own().out){$('cameraMode').click();return}
   if(op){e.preventDefault();if(e.type==='keydown'&&!e.repeat)use(op);return}
   if(!['a','s','d','w','arrowleft','arrowright','arrowup','arrowdown'].includes(key))return;
   e.preventDefault();
-  if(e.repeat)return;
-  if(e.type==='keydown')keys.add(key);else keys.delete(key);
+  // A key held across match start or a focus reset first arrives as a repeat.
+  if(e.type==='keydown'){
+    if(keys.has(key))return;
+    keys.add(key);
+  }else if(!keys.delete(key))return;
   const down=(a,b)=>Number(keys.has(a)||keys.has(b));
   move(down('d','arrowright')-down('a','arrowleft'),down('s','arrowdown')-down('w','arrowup'));wake();
 }

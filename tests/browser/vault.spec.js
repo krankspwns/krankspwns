@@ -2240,3 +2240,29 @@ test('Vault lobby voice keeps LiveKit playback after distant spawns',async({brow
     }));
   }finally{await Promise.all(pages.map(p=>p.close()))}
 });
+
+test('desktop WASD survives holding through start and a non-Latin input layout',async({page})=>{
+  await page.setViewportSize({width:1600,height:900});
+  await page.route('**/vault/world.js',r=>r.fulfill({contentType:'text/javascript',body:'export function world(){}'}));
+  const moves=[];
+  page.on('request',req=>{
+    if(req.url().endsWith('/api/vault')&&req.postDataJSON()?.input)moves.push(req.postDataJSON().input);
+  });
+  await page.goto('/vault.html');
+  await page.fill('#name','Echo');
+  await page.click('#create');
+  await page.keyboard.down('w');
+  await page.click('#start');
+  await expect(page.locator('#radar')).toBeVisible();
+  await page.keyboard.down('w'); // OS auto-repeat after the lobby switches to gameplay
+  const direction=(x,z)=>expect.poll(()=>[moves.at(-1)?.x,moves.at(-1)?.z],{timeout:4500}).toEqual([x,z]);
+  await direction(0,-1);
+  await page.keyboard.up('w');
+  await direction(0,0);
+  for(const [code,key,x,z] of [['KeyA','ф',-1,0],['KeyS','ы',0,1],['KeyD','в',1,0],['KeyW','Process',0,-1]]){
+    await page.dispatchEvent('body','keydown',{code,key});
+    await direction(x,z);
+    await page.dispatchEvent('body','keyup',{code,key});
+    await direction(0,0);
+  }
+});
