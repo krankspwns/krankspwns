@@ -1,10 +1,10 @@
-import {moves} from './action-icons.js';
+import {moves,portraits} from './action-icons.js';
 import {scoreboard} from './arcade.js';
 import {radar} from './radar.js';
 import {lobbyStatus,serverReady,recheck} from './readiness.js';
 import {transport} from './live.js';
 import {world} from './world.js';
-import {hud as sense,icon,ITEM} from './hud.js';
+import {hud as sense,ITEM} from './hud.js';
 const $=id=>document.getElementById(id);
 let room,seat,clock=0,preview={id:'preview',name:'',av:'fox'},timer,notice,layout='',busy=false;
 const path=[],actions=[];
@@ -261,10 +261,7 @@ function render(){
     if(host){const b=document.createElement('button');b.className='primary';b.textContent='Back to lobby';b.onclick=()=>action('reset');$('panel').append(b)}
   }
 }
-// The four-by-four atlas supplies inventory portraits. Retain the inline
-// symbols on slow connections and if the artwork cannot be decoded.
-const tiles=['punch','block','jump','slide','hammer','spear','bomb','medkit',
-  'rocket','bubble','magnet','hook','banana','throw','coins','dash'];
+// The lobby buttons still use the illustrated atlas.
 const art=new Image();
 art.onload=()=>$('app').classList.add('illustrated');
 art.src='/vault/actions.webp';
@@ -278,13 +275,8 @@ const label=(id,name,words,count='')=>{
   // Keep the SVG mounted while the charge percentage or ammo count changes.
   if(el.dataset.symbol!==symbol){
     el.dataset.symbol=symbol;
-    const slot=inventory?tiles.indexOf(name):-1;
-    el.innerHTML='<i aria-hidden="true">'+(inventory?icon(name):moves[symbol])+'</i><span></span>';
+    el.innerHTML='<i aria-hidden="true">'+(inventory?portraits[name]:moves[symbol])+'</i><span></span>';
     if(id==='swap')el.firstChild.insertAdjacentHTML('afterend','<b aria-hidden="true">'+moves.swap+'</b>');
-    if(slot>=0){
-      el.firstChild.className='tile';
-      el.firstChild.style.backgroundPosition=(slot%4*100/3)+'% '+(Math.floor(slot/4)*100/3)+'%';
-    }
   }
   el.querySelector('span').textContent=words;
   const badge=el.querySelector('em');
@@ -308,7 +300,7 @@ function hud(){
   const time=wait>0?'4:00':Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
   const rank=1+current.players.filter(q=>!q.departed&&q.score>p.score).length;
   const alert=left<=30&&left>=27,count=left<=10&&left>0;
-  const clock=count?left:alert?'30 seconds left':time;
+  const clock=count?left:alert?'30 seconds':time;
   scoreboard(room,room.players.find(q=>q.id===room.meId),clock,count?'count':alert?'alert':act===2?'late':'',rank,view.gentle);
   label('equipped',p.item||'punch',p.item?'Active':'Fists',p.ammo>1?p.ammo:'');
   $('equipped').setAttribute('aria-label',ITEM[p.item]||'Fists');
@@ -332,8 +324,6 @@ function hud(){
   const range=Math.ceil(vaultMap.distance(target,p));
   setText('range',home?'Here':range+' m');
   $('compass').classList.toggle('arrived',home);
-  const degrees=(Math.round(yaw*180/Math.PI)%360+360)%360;
-  setText('heading',['N','NE','E','SE','S','SW','W','NW'][Math.round(degrees/45)%8]+' '+degrees+'°');
   $('bearing').style.transform='rotate('+(-yaw)+'rad)';
   $('needle').style.transform='rotate('+bearing+'rad)';
   const lever=shrine>=0&&!p.item;

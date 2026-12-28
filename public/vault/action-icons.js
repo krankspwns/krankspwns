@@ -53,3 +53,10 @@ export const moves={
   rocket:svg(rocket),hook:svg(hook),medkit:svg(med),bubble:svg(bubble),magnet:svg(magnet),banana:svg(banana),
   revive:svg(revive),trap:svg(trap),throw:svg(wind+crown),swap:svg(swap),replace:svg(replace),boost:svg(boost)
 };
+// Show the held item without the speed streaks of the Throw action.
+export const portraits={
+  ...moves,
+  spear:svg(g('translate(50 50) scale(2)','<g transform="rotate(38)"><path fill="#cc542d" d="M-3-5H3V21H-3Z"/><path fill="#ffca54" d="M-3-5H0V21H-3ZM-5 15H5V18H-5Z"/><path fill="#f53c4c" d="M0-4Q12 1 15 12L7 8L8 13Z"/><path fill="#65edff" d="M0-25L10-4L0 2L-10-4Z"/><path fill="white" d="M0-25V2L-10-4Z"/><path fill="#127dff" d="M0-20L5-4L0 1Z"/><path fill="#ffbf35" d="M-11-6L0-1L11-6L5 4H-5Z"/></g>')),
+  hammer:svg(g('translate(7 15) scale(.81) rotate(37 50 50)',mallet)),
+  bomb:svg(bomb)
+};

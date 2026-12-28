@@ -38,3 +38,5 @@ These are static previews on the same 852 × 394 arena frame with 80 HP and 75 c
 [Compare](loadout-choices.jpg) · [A · Pulse](loadout-a.jpg) · [B · Rally](loadout-b.jpg) · [C · Halo](loadout-c.jpg)
 
 Static proposals only. The overlay function in loadout-preview.mjs returns the corresponding SVG for indices 0 through 2 over an 852 × 394 arena frame with the existing compass, clock and loadout hidden.
+
+[Implemented Pulse HUD](pulse-live.jpg) combines bank distance and the timer around the central dial. The numeric heading is omitted. The Active and Swap slots share the action rings, and both meters use ten rounded segments.

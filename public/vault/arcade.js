@@ -6,8 +6,8 @@ export function clearArcade(){
   el('eliminations').replaceChildren();
 }
 export function scoreboard(r,player,clock,mode,rank,gentle){
-  if(!el('finalClock')){
-    el('stats').innerHTML='<i id="finalClock" role="timer"></i><span id="points"><b id="scoreLabel"></b> <strong id="scoreDigits"></strong><small id="scoreDelta"></small></span><span id="placement"></span><span id="koCount"></span>';
+  if(!el('points')){
+    el('stats').innerHTML='<span id="points"><b id="scoreLabel"></b> <strong id="scoreDigits"></strong><small id="scoreDelta"></small></span><span id="placement"></span><span id="koCount"></span>';
   }
   const set=(id,v)=>{const node=el(id);if(node.textContent!==String(v))node.textContent=v};
   set('finalClock',clock);el('finalClock').className=mode;

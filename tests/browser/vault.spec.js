@@ -227,7 +227,12 @@ test('hold to smash, in-game questions, settings and the Guardian act',async({pa
   }
   stage='late';
   await expect(page.locator('#goal')).toHaveText('Bank');
-  await expect(page.locator('#finalClock')).toContainText('30 seconds');
+  await expect(page.locator('#compass #finalClock')).toContainText('30 seconds');
+  await expect(page.locator('#heading')).toHaveCount(0);
+  const timer=await page.locator('#finalClock').boundingBox();
+  expect(timer.x).toBeGreaterThanOrEqual(navBox.x+navBox.width/2);
+  expect(timer.x+timer.width).toBeLessThanOrEqual(navBox.right);
+  expect(timer.y+timer.height).toBeLessThanOrEqual(navBox.bottom);
   stage='countdown';
   await expect(page.locator('#finalClock')).toHaveText(/^(10|9|8)$/);
   await page.screenshot({path:info.outputPath('countdown.png')});
@@ -468,6 +473,9 @@ test('two full slots show Swap and an explicit Replace at a third crate',async({
   await page.locator('#start').click();
   await expect(page.locator('#grab')).toHaveText('Deploy');
   await expect(page.locator('#swap')).toContainText('Swap4');
+  await expect(page.locator('#equipped i svg')).toBeVisible();
+  await expect(page.locator('#swap i svg')).toBeVisible();
+  await expect(page.locator('#swap b svg')).toBeVisible();
   await expect(page.locator('#replace')).toBeVisible();
   await expect(page.locator('#app')).toHaveClass(/illustrated/);
   await page.waitForTimeout(3900);

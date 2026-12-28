@@ -27,7 +27,13 @@
       <circle cx="24" cy="24" r="4" fill="#633817" stroke="#ffde89" stroke-width="1.5"/><circle cx="23" cy="23" r="1.5" fill="#fffad9"/>
     </svg>
   </div>
-  <div><b id="goal">Bank</b><span id="range"></span></div><div id="heading" aria-label="Heading"></div>
+  <div><b id="goal">Bank</b><span id="range"></span></div>
+  <div class="match-time">
+    <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <circle cx="10" cy="11" r="7"/><path d="M8 1h4M10 7v4l3 1"/>
+    </svg>
+    <span id="finalClock" role="timer"></span>
+  </div>
 </div>
 <div id="hunted" hidden><b id="pursuit"></b><span id="bossHealth"></span><i id="bossMeter"></i></div>
 <div id="eliminations" role="status"></div>

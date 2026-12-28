@@ -26,18 +26,29 @@
 #points #scoreDigits{color:#ffe17c;font-size:1.05em}
 #scoreDelta{position:absolute;opacity:0;right:4px;bottom:-17px;color:#fff484;font-size:15px;text-shadow:0 2px #5d2104,0 0 4px #4e2b00}
 #app.run #stats #koCount{color:#ffccbd;border-color:#ffa389a8}
-#app.run #stats #finalClock:not(.alert,.count){color:#9afff3;letter-spacing:.05em}
-#app.run #compass{
-  height:40px;width:132px;gap:6px;top:2px;padding:0 5px 0 0;border-radius:8px 22px 22px 8px;
-  background:var(--plate);box-shadow:0 2px #583326,0 3px 11px #06133055;justify-content:space-between;
+/* A single instrument with fixed wings so the needle stays on the aim axis. */
+#compass{
+  left:50%;transform:translateX(-50%);width:clamp(174px,24vw,208px);height:50px;
+  display:grid;grid-template-columns:1fr 52px 1fr;align-items:center;text-align:center;
+  font-variant-numeric:tabular-nums;
 }
-#app.run #dial{order:1;width:46px;height:46px;margin-right:-8px}
-#app.run #needle{width:40px;height:40px}
-#app.run #compass>div:nth-child(2){padding-left:9px;text-align:left}
-#app.run #goal{font-size:9px;color:#ffdf8c}
-#app.run #range{font-size:14px}
-#heading{color:#deecff;font-size:10px;line-height:1.4;text-align:center;font-variant-numeric:tabular-nums;width:26px}
-#app.run #compass.arrived{box-shadow:0 0 12px #5fffd7}
+#compass::before{
+  content:"";position:absolute;inset:7px 0;z-index:-1;border-radius:24px;
+  background:#0b1d38ed;border:1.5px solid #ffdfa4;box-shadow:0 2px 5px #00173688;
+}
+#compass.arrived::before{box-shadow:0 0 12px #5fffd7}
+#dial{grid-column:2;grid-row:1}
+#compass>div:nth-child(2){grid-column:1;grid-row:1}
+#compass #goal{font-size:8px;color:#ffdf8c}
+#compass #range{color:white}
+.match-time{display:flex;align-items:center;justify-content:center;gap:4px;padding-right:4px}
+.match-time svg{width:15px;color:#89ffff}
+#finalClock{font:900 clamp(14px,2vw,17px)/1 system-ui;color:white;font-variant-numeric:tabular-nums}
+#finalClock.late{color:#ffab84}
+#finalClock:is(.alert,.count){color:#fff5ce;background:linear-gradient(105deg,#951931,#bb4229);border-radius:12px;padding:2px 4px}
+#finalClock.alert{font-size:10px;line-height:1.15;width:56px}
+#finalClock.count{font-size:22px;min-width:40px}
+.match-time:has(.alert,.count) svg{display:none}
 #app.run #radar{width:var(--joy);border:2px solid #efcf91;border-radius:16%;box-shadow:0 0 0 2px #162443,0 4px 10px #0a112866}
 /* The movable thumb and its base keep separate transforms for touch steering. */
 #stick{
@@ -62,7 +73,10 @@
 }
 #app.run #moves button::before{
   inset:0;pointer-events:none;
+}
+#app.run #moves button::before,#inventory :is(#swap,#equipped)::before,#vitals>div::after{
   background:conic-gradient(from 26deg,var(--rim) 0 27%,transparent 27% 30%,var(--rim) 30% 32%,transparent 32% 50%,var(--rim) 50% 77%,transparent 77% 80%,var(--rim) 80% 82%,transparent 82%);
+  -webkit-mask:radial-gradient(closest-side,transparent 86%,black 90%);
   mask:radial-gradient(closest-side,transparent 86%,black 90%);
 }
 #app.run #moves button i{
@@ -120,11 +134,11 @@
 #app.run #moves button.ready{box-shadow:0 0 0 2px white,0 0 16px var(--rim)}
 #app.run #moves button:active:not(:disabled){transform:translateY(2px);box-shadow:inset 0 0 16px #52e5ff82,0 0 0 2px var(--rim)}
 #loadout{position:absolute;left:var(--west);right:var(--east);bottom:var(--b);display:flex;justify-content:center;align-items:end;gap:9px}
-/* Velocity meters. Reserve space for the actual value, including bonuses
+/* Pulse meters. Reserve space for the actual value, including bonuses
    and the respawn timer, before dividing the remaining track into tens. */
 #vitals{
-  display:grid;grid-template-columns:minmax(0,1fr);gap:5px;flex:1;max-width:250px;min-width:0;
-  --meter:calc(var(--cell) * .46);
+  display:grid;grid-template-columns:minmax(0,1fr);gap:calc(var(--cell)*.18);flex:1;max-width:250px;min-width:0;
+  --meter:calc(var(--cell) * .41);
 }
 #health{--symbol:url(velocity-heart.svg);--accent:#60ffcf;--paint:linear-gradient(#bbffe9,#34f9bc,#0ccd9e,#00a893)}
 #health[data-low="1"]{--accent:#ffac9a;--paint:linear-gradient(#ffbd85,#ff4641 40%,#aa1148)}
@@ -132,47 +146,57 @@
 #sack{--symbol:url(velocity-coin.svg);--accent:#ffdd7a;--paint:linear-gradient(#fff8aa,#ffce42,#ff9e18,#ed6a12)}
 #sack[data-tier="2"]{--accent:#ffbc89;--paint:linear-gradient(#ffd387,#fa6e37,#b42e32)}
 #vitals>div{
-  position:relative;isolation:isolate;display:flex;align-items:center;height:var(--meter);
-  padding:0 calc(var(--meter)*.42) 0 4px;gap:clamp(3px,.65vw,7px);
+  position:relative;display:flex;align-items:center;height:var(--meter);
+  background:#0c203eca;border:1px solid var(--accent);border-radius:99px;
+  box-shadow:0 2px 4px #00173680;padding-right:calc(var(--meter)*.4);gap:clamp(3px,.68vw,7px);
 }
 #vitals>div::before{
-  content:"";position:absolute;inset:0 4px;z-index:-1;transform:skewX(-17deg);
-  background:#0b2145b8;box-shadow:0 2px 3px #00173666;
-  border-right:3px solid var(--accent);
+  content:"";flex:0 0 calc(var(--meter)*1.24);aspect-ratio:1;margin-left:-3px;
+  background:var(--symbol) center/85% no-repeat,#0b1d38;border-radius:50%;
+  box-shadow:0 0 0 1px #11294a;
 }
 #vitals>div::after{
-  content:"";order:-1;flex:0 0 var(--meter);height:100%;background:var(--symbol) center/contain no-repeat;
+  content:"";position:absolute;left:-3px;width:calc(var(--meter)*1.24);aspect-ratio:1;
+  border-radius:50%;--rim:var(--accent);
 }
 #vitals i{
-  flex:1;height:58%;transform:skewX(-17deg);background:#cceeff3b;
-  -webkit-mask:linear-gradient(to right,black 87%,transparent 87%) 0 0/10% 100% repeat-x;
-  mask:linear-gradient(to right,black 87%,transparent 87%) 0 0/10% 100% repeat-x;
+  flex:1;height:58%;background:#cceeff3b;
+  -webkit-mask:url(pulse-segment.svg) 0 0/10% 100% repeat-x;
+  mask:url(pulse-segment.svg) 0 0/10% 100% repeat-x;
 }
 #vitals i::before{
   content:"";display:block;width:var(--fill);height:100%;background:var(--paint);transition:width .16s ease;
 }
 #vitals b{
-  color:var(--accent);font:900 calc(var(--meter)*.66)/1 system-ui,sans-serif;
-  font-variant-numeric:tabular-nums;white-space:nowrap;transform:skewX(-9deg);
-  min-width:1.6em;text-align:center;text-shadow:0 1px 2px #001736;
+  color:white;font:900 calc(var(--meter)*.67)/1 system-ui,sans-serif;
+  font-variant-numeric:tabular-nums;white-space:nowrap;
+  min-width:1.65em;text-align:center;text-shadow:0 1px 2px #001736;
 }
-#sack:not([data-tier="0"]) b,#health[data-down="1"] b{font-size:calc(var(--meter)*.51)}
-#inventory{display:flex;gap:5px;align-items:center}
+#sack:not([data-tier="0"]) b,#health[data-down="1"] b{font-size:calc(var(--meter)*.57)}
+#inventory{display:flex;gap:8px;align-items:center}
 #inventory>*{
- position:relative;border:2px solid transparent;width:var(--cell);height:var(--cell);padding:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:0;
- background:var(--plate);border-radius:25%;box-shadow:0 0 0 1.5px var(--ink),0 3px var(--ink);color:#ffe498;
- font-size:clamp(9px,2.4vh,13px);font-weight:900;text-transform:uppercase;line-height:1;
+  --rim:#ffcf60;position:relative;width:var(--cell);height:var(--cell);padding:0;
+  display:grid;place-items:center;border-radius:50%;border:0;
+  background:radial-gradient(circle,#10214555,#082340b8);box-shadow:0 0 0 1px #122948,0 2px 4px #00173688;
+  color:white;font:900 calc(var(--cell)*.16)/1 system-ui;text-transform:uppercase;
+  text-shadow:0 1px 2px #001736,0 0 3px #001736;
 }
-#inventory #vacant{font-size:22px;color:#acc2e0;border:1.5px dashed #a5c3de;background:#131b33b8}
-#inventory #swap{pointer-events:auto;border-color:#91e6ff;color:#c7fcff;touch-action:none}
-#inventory #swap b{position:absolute;left:-5%;top:-5%;width:36%;aspect-ratio:1;display:grid;place-items:center;border-radius:50%;background:#112143;box-shadow:0 0 0 1px #91e6ff}
+#inventory :is(#swap,#equipped)::before{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none}
+#inventory #vacant{font-size:22px;color:#acc2e0;border:1.5px dashed #a5c3de;background:#131b3366}
+#inventory #swap{--rim:#7df5ff;pointer-events:auto;touch-action:none}
+#inventory #swap:active:not(:disabled){scale:.92}
 #inventory #swap>*{pointer-events:none}
-#inventory i{width:68%;aspect-ratio:1;display:grid;place-items:center;background-size:400% 400%;background-repeat:no-repeat}
-#inventory svg{width:85%}
-.illustrated #inventory .tile{background-image:url(/vault/actions.webp)}
-.illustrated #inventory .tile svg{display:none}
-#inventory em{position:absolute;top:-4px;right:-4px;border-radius:9px;background:#ffdc76;color:#241431;padding:2px 4px;border:1px solid #33244f;font-style:normal}
-#inventory span{margin-top:-4%}
+#inventory i{position:absolute;top:8%;width:65%;aspect-ratio:1;filter:drop-shadow(0 1px 1px #001736aa)}
+#inventory [data-symbol=spear] i{width:78%;top:2%}
+#inventory svg{width:100%;height:100%;overflow:visible}
+#inventory span{position:absolute;bottom:16%}
+#inventory :is(em,b){
+  position:absolute;right:-2%;top:-2%;border-radius:50%;width:30%;height:30%;
+  display:grid;place-items:center;font:900 calc(var(--cell)*.2)/1 system-ui;text-shadow:none;
+}
+#inventory em{background:linear-gradient(#fff8aa,#ffae28);color:#191933;box-shadow:0 0 0 1px #663510}
+#inventory #swap b{background:#0b1d38;box-shadow:0 0 0 1px #7df5ff;padding:2%}
+#inventory #swap:has(em) b{left:-2%}
 #app.run #hint{left:var(--west);right:var(--east);transform:none;margin:auto;max-width:max-content;bottom:calc(var(--b) + var(--cell) + 9px);border-radius:10px;font-size:clamp(10px,2.65vh,14px);line-height:1.22;background:#101831db}
 #eliminations{position:absolute;top:calc(var(--joy) + 15px);left:var(--l);display:grid;gap:4px;width:min(27vw,226px)}
 #eliminations div{display:flex;align-items:center;gap:6px;justify-content:space-between;padding:4px 9px;color:white;font-size:clamp(10px,2.9vh,13px);border-left:3px solid #b6d0ff;border-radius:4px 12px 12px 4px;background:linear-gradient(100deg,#101933f5,#16192ad9);box-shadow:0 2px 5px #080d2444}
@@ -244,8 +268,6 @@
 #app.run #stats #points{order:1}
 #app.run #stats #koCount{order:2}
 #app.run #scoreDelta{right:calc(100% + 6px);bottom:0}
-#app.run #stats #finalClock{position:fixed;top:calc(var(--hud-top) + 47px);left:50%;transform:translateX(-50%);padding:4px 10px;white-space:nowrap;max-width:none}
-#app.run #stats #finalClock.count{font-size:21px}
 #app.run #magnetStatus{right:calc(50% + 76px);top:0}
 #app.run #shieldStatus{top:0;left:calc(50% + 76px);max-width:none}
 #app.run #hunted{top:0;right:calc(50% + 76px)}
