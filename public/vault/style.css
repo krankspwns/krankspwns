@@ -245,20 +245,14 @@ article>.primary:last-child{position:sticky;bottom:0;z-index:2;flex:none}
   box-shadow:0 0 0 1px #200c24,0 2px 6px #060b2370;
   border:1px solid var(--tone);
 }
-#labels [data-team] b::before{
-  content:'\25CF  RIVAL';margin-right:.45em;font:900 .8em system-ui;color:#ffa7b0;
-}
+#labels [data-team] b{color:var(--tone)}
 #labels [data-team=ally]{
   z-index:1;background:linear-gradient(#075355f5,#082038f5);
   box-shadow:0 0 0 2px #062238,0 0 9px #20ffc77a;
 }
-#labels [data-team=ally] b::before{
-  content:'ALLY';display:inline-block;background:linear-gradient(#afffe2,#39efbd);
-  border-radius:4px;color:#00362f;vertical-align:1px;padding:1px 4px;
-}
 #labels [data-team=ally]::before{
   content:'';position:absolute;left:50%;bottom:-11px;transform:translateX(-50%);
-  border:8px solid transparent;border-top:10px solid #45ffcf;border-bottom:0;
+  border:8px solid transparent;border-top:10px solid var(--tone);border-bottom:0;
   filter:drop-shadow(0 2px 1px #031737);
 }
 #labels span[data-team].beacon{padding:1px 4px;font-size:10px}

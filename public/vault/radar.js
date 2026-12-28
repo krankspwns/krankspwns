@@ -139,7 +139,7 @@ export function radar(canvas,r,now,yaw){
         line({x:p.x,z:p.z-2},{x:p.x,z:p.z+2},1.3,'#b31832');
       }
     }else{
-      dot(p,2.22,'#fffbeb','#080e26');dot(p,1.77,'#ff3d54');
+      dot(p,2.22,'#fffbeb','#080e26');dot(p,1.77,r.team?'#ff5367':'#ff3d54');
     }
     if(p.crown)crown({x:p.x,z:p.z-2.6},.62);
   }
