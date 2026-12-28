@@ -30,7 +30,7 @@ const options={look:100,buzz:true,gentle:view.gentle,graphics:'auto'};
 try{Object.assign(options,JSON.parse(localStorage.getItem('vr-options')))}catch{}
 view.gentle=options.gentle;view.graphics=options.graphics;
 function setGlass(value){
-  options.glass=['clear','dark'].includes(value)?value:'balanced';
+  options.glass=['balanced','dark'].includes(value)?value:'clear';
   $('moves').dataset.glass=$('optGlass').value=options.glass;
 }
 setGlass(options.glass);

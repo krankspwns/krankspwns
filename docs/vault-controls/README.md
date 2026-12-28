@@ -23,4 +23,4 @@ The colour.mjs preview keeps the original geometry and fills while removing the 
 
 [Compare transparency](transparency.jpg) · [Clear](clear.jpg) · [Balanced](balanced.jpg) · [Dark](dark.jpg)
 
-Settings → Action buttons changes the glass behind the symbols. Balanced is the default. The preference is saved locally with the other Vault Rush settings. The screenshots use the same local game scene. The runtime icons are in public/vault/action-icons.js and public/vault/spear-icons.js.
+Settings → Action buttons changes the glass behind the symbols. Clear is the default. [Inspect the 27 symbols](centered.jpg) on a uniform ring size for comparison. The preference is saved locally with the other Vault Rush settings. The screenshots use the same local game scene. The runtime icons are in public/vault/action-icons.js and public/vault/spear-icons.js.

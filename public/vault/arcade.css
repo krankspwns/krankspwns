@@ -59,8 +59,8 @@
 }
 #app.run #moves{--s:var(--action);--p:var(--strike);--arc:var(--reach)}
 /* Pulse. Only the glass changes opacity, keeping artwork and ammo legible. */
-#moves{--centre:#0c203462;--edge-glass:#0c1c3dcb}
-#moves[data-glass=clear]{--centre:#0c203416;--edge-glass:#0c1c3d74}
+#moves{--centre:#0c203416;--edge-glass:#0c1c3d74}
+#moves[data-glass=balanced]{--centre:#0c203462;--edge-glass:#0c1c3dcb}
 #moves[data-glass=dark]{--centre:#0c2034c9;--edge-glass:#0c1c3df2}
 #app.run #moves button{
   --rim:#6ceaff;isolation:isolate;border:0;
@@ -74,7 +74,8 @@
   mask:radial-gradient(closest-side,transparent 86%,black 90%);
 }
 #app.run #moves button i{
-  position:absolute;top:4%;left:14%;width:72%;height:72%;
+  position:absolute;left:var(--icon-x,50%);top:var(--icon-y,41%);
+  width:var(--icon-size,66%);height:var(--icon-size,66%);transform:translate(-50%,-50%);
   filter:drop-shadow(0 1.4px 1.2px #041027b0);
 }
 #app.run #moves button svg{width:100%;height:100%;overflow:visible}
@@ -88,7 +89,37 @@
   color:#11122b;box-shadow:0 0 0 1.5px #10152b,0 2px 3px #1115;
 }
 #app.run #moves #punch{--rim:#ffb340;font-size:clamp(10px,min(3vh,1.6vw),16px)}
-#app.run #moves #grab i{width:78%;height:78%;top:1%;left:11%}
+/* Optical centres within the ring above the caption. Keep the bright core
+   centred even when the wind trail, glint or impact extends to one side. */
+#moves [data-symbol=jump]{--icon-size:69%}
+#moves [data-symbol=double]{--icon-size:69%;--icon-x:49%}
+#moves [data-symbol=dash]{--icon-size:69%;--icon-x:51%}
+#moves [data-symbol=slide]{--icon-y:35%;--icon-size:71%}
+#moves [data-symbol=peek]{--icon-x:49%;--icon-y:39%;--icon-size:71%}
+#moves [data-symbol=hop]{--icon-y:39%}
+#moves [data-symbol=punch]{--icon-y:43%;--icon-size:62%}
+#moves [data-symbol=upper]{--icon-y:40%}
+#moves [data-symbol=counter]{--icon-size:64%}
+#moves [data-symbol=spear]{--icon-x:52%;--icon-y:43%;--icon-size:73%}
+#moves [data-symbol=stab]{--icon-y:43%;--icon-size:60%}
+#moves [data-symbol=hammer]{--icon-x:48%;--icon-y:44%;--icon-size:64%}
+#moves [data-symbol=smash]{--icon-size:59%}
+#moves [data-symbol=bomb]{--icon-x:47%;--icon-y:45%;--icon-size:60%}
+#moves [data-symbol=net]{--icon-size:54%;--icon-y:42%}
+#moves [data-symbol=rocket]{--icon-x:53%;--icon-y:39%}
+#moves [data-symbol=hook]{--icon-x:49%;--icon-y:41%;--icon-size:60%}
+#moves [data-symbol=medkit]{--icon-y:39%}
+#moves [data-symbol=bubble]{--icon-y:43%;--icon-size:62%}
+#moves [data-symbol=magnet]{--icon-y:43%;--icon-size:61%}
+#moves [data-symbol=banana]{--icon-y:40%}
+#moves [data-symbol=revive]{--icon-y:44%;--icon-size:62%}
+#moves [data-symbol=trap]{--icon-x:49%}
+#moves [data-symbol=throw]{--icon-x:48%;--icon-y:48%;--icon-size:67%}
+#moves [data-symbol=replace]{--icon-size:71%}
+#moves [data-symbol=boost]{--icon-x:52%}
+#app.run #moves :is([data-symbol=replace],[data-symbol=hook],[data-symbol=magnet],[data-symbol=net]) span{
+  font-size:clamp(7px,calc(var(--s) * .133),11px);
+}
 #app.run #moves #jump{--x:0;--y:1}
 #app.run #moves #slide{--x:1;--y:0}
 #app.run #moves #grab{--rim:#84faff;--x:.88;--y:.91}
