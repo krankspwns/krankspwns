@@ -33,6 +33,12 @@ const stand=async(page,...at)=>{
   await expect(page.locator('.lt-walk[open].free')).toBeVisible({timeout:30000});
   await page.evaluate(at=>document.querySelector('.lt-walk').stand(...at),at);
 };
+// Walk to the neighbouring door with the keyboard buttons.
+const hop=async(scene,button='.next')=>{
+  await expect(scene).toHaveClass(/aisle/);
+  await scene.locator(button).focus();
+  await scene.locator(button).press('Enter');
+};
 test('shared nights give everyone private activities, preserve notes and keep power results private',async({browser},info)=>{
   const b=await setup(browser);
   try {
@@ -176,25 +182,26 @@ test('landscape walkers commit on entry to occupied cabins',async({browser},info
       await page.screenshot({path:info.outputPath(role+'-door.png')});
       if(role==='saboteur')await page.keyboard.press('e');
       else await scene.locator('.leave').click();
-      await expect(scene.locator('nav')).toBeVisible();
-      if(role==='inspector')await scene.locator('.next').click();
-      else await page.keyboard.press('ArrowRight');
+      await expect(scene).toHaveClass(/aisle/);
+      if(role==='inspector')await hop(scene);
+      else {
+        // Walking freely down the corridor reports every door on the way.
+        const from=await page.evaluate(()=>document.querySelector('.lt-walk').where());
+        await page.keyboard.down('w');
+        await expect(scene.locator('section small')).toHaveText('Cabin closed');
+        await page.keyboard.up('w');
+        expect((await page.evaluate(()=>document.querySelector('.lt-walk').where())).cell).toBe(from.cell+1);
+        await expect.poll(()=>requests.filter(r=>r.op==='step').length).toBe(1);
+      }
       await expect(scene.locator('section small')).toHaveText('Cabin closed');
       await expect(scene.locator('.secret')).toBeEnabled();
       await expect(scene.locator('.act')).toBeHidden();
-      const plates=scene.locator('.cabin-plate');
-      await expect(plates).toHaveCount(5);
-      await expect(plates.nth(2)).toHaveClass(/closed/);
       await page.screenshot({path:info.outputPath(role+'-closed.png')});
       await page.keyboard.press('e');
-      await expect(scene.locator('.next')).toBeEnabled();
-      await scene.locator('.next').click();
+      await hop(scene);
       const target=b.room.seatOrder[(b.room.seatOrder.indexOf(person.id)+2)%b.room.seatOrder.length];
       await expect(scene.locator('.act')).toBeEnabled();
       await page.waitForTimeout(1100);
-      await expect(plates.nth(2)).not.toHaveClass(/closed/);
-      await expect(plates.nth(2).locator('span').last()).toHaveText(b.room.players.find(p=>p.id===target).name);
-      await expect(plates.nth(2)).toBeInViewport({ratio:1});
       await page.screenshot({path:info.outputPath(role+'-hall.png')});
       await expect(scene.locator('b')).toContainText(b.room.players.find(p=>p.id===target).name);
       expect(requests.some(r=>r.op==='enter')).toBe(false);
@@ -333,7 +340,7 @@ test('shared corridor shows anonymous encounters and allows an empty-cabin bomb 
     await expect(scene.locator('.route')).toBeVisible();
     await expect(scene.locator('.notice')).toContainText('Movement nearby');
     await expect(scene.locator('aside')).toContainText(byRole('blocker').name);
-    await scene.locator('.next').click();
+    await hop(scene);
     await expect(scene.locator('.act')).toBeEnabled();
     await page.screenshot({path:info.outputPath('encounter.png')});
     await scene.locator('.act').click();
@@ -364,7 +371,7 @@ test('shared corridor shows anonymous encounters and allows an empty-cabin bomb 
     await store.save(patrol);
     const scout=rider.page.locator('.lt-walk[open]');
     await scout.locator('.scout').click();
-    await expect(scout.locator('nav')).toBeVisible();
+    await expect(scout).toHaveClass(/aisle/);
     await expect(scout.locator('.notice')).toContainText('Movement nearby');
     await expect(scout.locator('aside')).toBeEmpty();
     await expect(scout.locator('.act')).toHaveText('Go home');
@@ -389,8 +396,8 @@ test('Inspector can dust a vacant cabin and gets a private result after voting c
     rules.corridor(shared,shared.players.find(p=>p.id===bad.id),{op:'out'});
     await store.save(shared);
     await scene.locator('.leave').click();
-    await expect(scene.locator('nav')).toBeVisible();
-    await scene.locator('.next').click();
+    await expect(scene).toHaveClass(/aisle/);
+    await hop(scene);
     await expect(scene.locator('.act')).toBeEnabled();
     await scene.locator('.act').click();
     await expect(scene.locator('.act')).toHaveText('Dust for traces');
@@ -439,7 +446,7 @@ test('passengers can walk through all fifteen spots and supporting saboteurs vot
     await hall.locator('.scout').click();
     await expect(hall.locator('.act')).toHaveText('Go home');
     await expect(hall.locator('.act')).toBeEnabled(); // a tap while still stepping out is ignored
-    await hall.locator('.next').click();
+    await hop(hall);
     await expect(hall.locator('.act')).toHaveText('Vote here');
     await expect(hall.locator('.act')).toBeEnabled();
     await voter.page.screenshot({path:info.outputPath('vote-3d.png')});

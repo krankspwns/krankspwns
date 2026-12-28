@@ -1,5 +1,5 @@
 // Smooth local movement between server-confirmed, role-filtered corridor snapshots.
-import { carriage } from './last-train-carriage.js?cabin=8';
+import { carriage } from './last-train-carriage.js?cabin=9';
 
 export function nightWalk({ notebook, tools, send, sfx, syncTeamVoice, finish, move, observe, loopLayout, loopPosition, loopPoint, loopLength }) {
   let canvas = document.createElement('canvas');
@@ -7,7 +7,6 @@ export function nightWalk({ notebook, tools, send, sfx, syncTeamVoice, finish, m
   view.className = 'lt-walk';
   view.dataset.noTr = '';
   view.innerHTML = `
-    <div class="cabin-signs" aria-hidden="true" hidden></div>
     <header><div class="night-shortcuts"></div><strong></strong><svg class="route" viewBox="27 50 286 130" hidden></svg><div class="walk-tools"><time></time></div></header>
     <div class="roam" hidden><i><span></span></i></div><aside></aside><div class="notice"></div>
     <div class="extra"><button class="secret signal"></button></div>
@@ -42,12 +41,6 @@ export function nightWalk({ notebook, tools, send, sfx, syncTeamVoice, finish, m
   const open = document.createElement('button');
   open.className = 'lt-enter-walk';
   open.dataset.noTr = '';
-  const keys = new Map([
-    ['ArrowLeft', -1],
-    ['ArrowRight', 1],
-    ['a', -1],
-    ['d', 1],
-  ]);
   let world,
     frame,
     last = 0,
@@ -62,13 +55,12 @@ export function nightWalk({ notebook, tools, send, sfx, syncTeamVoice, finish, m
     failed = false;
   let pos,
     goal,
-    held,
     inside,
     transition,
     started,
     action,
-    turn,
-    stepAt = 0;
+    stepAt = 0,
+    placed = null;
   const tr = (en, zh, zht = zh) => (lang === 'en' ? en : lang === 'zh' ? zh : zht);
   let live,
     version = -1,
@@ -88,6 +80,9 @@ export function nightWalk({ notebook, tools, send, sfx, syncTeamVoice, finish, m
     tries = 0;
   const free = () =>
     view.open && !!world?.ready && inside && mine() && !action && !transition && (!live?.at || transition === 'out');
+  // The corridor uses the same two thumbs as the cabin.
+  const outside = () => view.open && !!world?.ready && !inside && !action && !transition;
+  const body = () => (inside ? world?.cabin : world?.hall);
   const exit = () => (passenger() ? scout : leave);
   const names3 = () => [
     [tr('Hat box', '帽盒'), tr('Empty. It smells of cedar.', '空的，有雪松味。', '空的，有雪松味。')],
@@ -110,8 +105,10 @@ export function nightWalk({ notebook, tools, send, sfx, syncTeamVoice, finish, m
   function searchControl() {
     const own = world?.cabin,
       on = free() && !!own;
-    if (floor.hidden === on) floor.hidden = !on;
+    const roaming = on || outside();
+    if (floor.hidden === roaming) floor.hidden = !roaming;
     view.classList.toggle('free', on);
+    view.classList.toggle('aisle', !inside && view.open);
     view.classList.toggle('loading', view.open && !world?.ready);
     const out = exit();
     own?.exits(on && !out.hidden && !out.disabled);
@@ -195,6 +192,7 @@ export function nightWalk({ notebook, tools, send, sfx, syncTeamVoice, finish, m
       if (owner !== generation) return;
       release();
       goal = pos = live?.at ? live.at - 1 : people.indexOf(me);
+      placed = null;
       say(e.message);
     } finally {
       if (owner === generation) {
@@ -205,8 +203,28 @@ export function nightWalk({ notebook, tools, send, sfx, syncTeamVoice, finish, m
   }
   function beginStep(dir) {
     goal += dir;
+    stepAt = now();
     if (live) post('step', { dir });
   }
+  // Walk freely, and report each door passed so the server can count it.
+  function stroller() {
+    const hall = world.hall;
+    if (placed == null) {
+      hall.place((placed = goal));
+      return;
+    }
+    if (live?.hidden && !pending && (Math.hypot(hall.input.x, hall.input.y) > 0.3 || hall.piloting)) post('hide');
+    pos = hall.travelled;
+    if (!pending && hall.cell !== goal && now() - stepAt > 230) beginStep(Math.sign(hall.cell - goal));
+    const seen = goal + '/' + beside();
+    if (seen !== standing) {
+      standing = seen;
+      update();
+    }
+  }
+  let standing = '';
+  // Close enough to a door to use it.
+  const beside = () => world?.hall.cell === goal && Math.abs(pos - goal) < 0.4;
   const route = find('.route');
   let distances, marker;
   function mapPosition() {
@@ -290,7 +308,7 @@ export function nightWalk({ notebook, tools, send, sfx, syncTeamVoice, finish, m
     }
     if (!live) return;
     extra.hidden = inside || !!transition || !!action;
-    secret.disabled = pending || !stationary();
+    secret.disabled = pending || !!transition || !!action;
     signal(secret, live.hidden ? 'reveal' : 'hide', live.hidden ? tr('Reveal', '现身', '現身') : tr('Hide', '躲藏'));
     const locked = s.me.role === 'passenger' && s.round === 1;
     scout.hidden = !passenger() || !inside || locked;
@@ -302,13 +320,13 @@ export function nightWalk({ notebook, tools, send, sfx, syncTeamVoice, finish, m
         find('nav').hidden = false;
         leave.hidden = true;
         act.hidden = false;
-        act.disabled = !stationary() || pending;
-        const canVote = mode === 'support' && !mine() && !closed() && !live.hidden;
+        const canVote = mode === 'support' && !mine() && !closed() && !live.hidden && beside();
+        act.disabled = pending || !!transition || !!action;
         signal(act, canVote ? 'vote' : 'home', canVote ? tr('Vote here', '在此投票') : tr('Go home', '回房'));
         text(
           find('small'),
           closed() ? closedLabel() : live.hidden
-            ? tr('Hidden · move to reveal', '已隐藏 · 移动后现身', '已隱藏 · 移動後現身')
+            ? tr('Hidden · walk to reveal', '已隐藏 · 移动后现身', '已隱藏 · 移動後現身')
             : mode === 'support'
               ? tr('Watch for teammates', '留意队友', '留意隊友')
               : tr('All walkers appear as shadows', '所有人都显示为黑影', '所有人都顯示為黑影'),
@@ -364,11 +382,13 @@ export function nightWalk({ notebook, tools, send, sfx, syncTeamVoice, finish, m
   function liveFrame(time) {
     if (!live) return;
     refresh();
-    const danger = live.at && live.nearby.find((o) => !o.ally);
+    const gap = (o) => {
+      const d = o.seat - 1 - pos;
+      return d - Math.round(d / people.length) * people.length;
+    };
+    const danger = live.at && live.nearby.find((o) => !o.ally && Math.abs(gap(o)) < 1.6);
     if (danger && time - pulseAt > 900) {
-      let offset = danger.seat - 1 - pos;
-      offset -= Math.round(offset/people.length)*people.length;
-      sfx.play('nightStep', offset*.65);
+      sfx.play('nightStep', Math.max(-1, Math.min(1, (inside ? gap(danger) : world.hall.pan(gap(danger))) * .65)));
       pulseAt = time;
     }
     if (!transition && !action && (!inside || !mine()) && !pending && (!live.at || !left('remaining'))) {
@@ -407,11 +427,11 @@ export function nightWalk({ notebook, tools, send, sfx, syncTeamVoice, finish, m
     poison: ['Poison', '下毒'],
   };
   const num = (p) => String(p.seat).padStart(2, '0');
-  const target = () => people[((Math.round(pos) % people.length) + people.length) % people.length];
+  const target = () => people[(((inside || !view.open ? Math.round(pos) : goal) % people.length) + people.length) % people.length];
   const mine = () => target().id === me.id;
   const closed = () => !target().alive || target().departed;
   const closedLabel = () => tr('Cabin closed', '房间已关闭', '房間已關閉');
-  const stationary = () => pos === goal && !transition && !action;
+  const stationary = () => !transition && !action && (inside || (beside() && !pending));
   const medic = () => mode === 'medic';
   function power() {
     return medic() ? (s.me.patientId === target().id && s.me.medicine.heal ? 'heal' : 'poison') : mode;
@@ -481,7 +501,7 @@ export function nightWalk({ notebook, tools, send, sfx, syncTeamVoice, finish, m
           : stop ||
             (previous
               ? tr('Checked · night ', '已查 · 夜晚 ') + previous.round
-              : tr('Tap or hold to walk', '轻按或长按行走', '輕按或長按行走')),
+              : tr('Walk up to a door', '走到门前', '走到門前')),
     );
     signal(leave, 'leave', tr('Leave', '出门', '出門'));
     // Live actions below supply their own icon and label together.
@@ -511,33 +531,30 @@ export function nightWalk({ notebook, tools, send, sfx, syncTeamVoice, finish, m
     liveControls();
     searchControl();
   }
+  // Keyboard and screen-reader users can also hop door to door.
   function walk(dir) {
-    if (!view.open || inside || transition || action || busy) return;
-    held = dir;
-    if (!pending && pos === goal) beginStep(dir);
+    if (!outside() || busy) return;
+    world.hall.pilot(dir);
     update();
   }
-  // One horizontal stick with two independent tap and keyboard targets.
-  const stick = find('nav');
-  let pointer = null, center = 0, radius = 0;
   function rest() {
     walkKeys.clear();
     thumb = eye = null;
     floor.firstElementChild.removeAttribute('style');
     floor.firstElementChild.firstElementChild.removeAttribute('style');
-    const own = world?.cabin;
-    if (own) {
+    for (const own of [world?.cabin, world?.hall]) {
+      if (!own) continue;
       own.input.x = own.input.y = 0;
       own.looking = false;
     }
   }
-  // Inside your own cabin the left thumb walks and the right thumb looks around.
+  // The left thumb walks and the right thumb looks around.
   const walkKeys = new Set();
   let thumb = null,
     eye = null;
   floor.onpointerdown = (e) => {
-    const own = world?.cabin;
-    if (!own || !free()) return;
+    const own = body();
+    if (!own || !(free() || outside())) return;
     floor.setPointerCapture(e.pointerId);
     if (e.pointerType !== 'mouse' && !thumb && e.clientX < innerWidth * 0.45) {
       thumb = { id: e.pointerId, x: e.clientX, y: e.clientY };
@@ -548,7 +565,7 @@ export function nightWalk({ notebook, tools, send, sfx, syncTeamVoice, finish, m
     }
   };
   floor.onpointermove = (e) => {
-    const own = world?.cabin;
+    const own = body();
     if (!own) return;
     if (thumb?.id === e.pointerId) {
       let x = (e.clientX - thumb.x) / 46,
@@ -565,7 +582,7 @@ export function nightWalk({ notebook, tools, send, sfx, syncTeamVoice, finish, m
     }
   };
   floor.onpointerup = floor.onpointercancel = floor.onlostpointercapture = (e) => {
-    const own = world?.cabin;
+    const own = body();
     if (thumb?.id === e.pointerId) {
       thumb = null;
       floor.firstElementChild.removeAttribute('style');
@@ -579,7 +596,7 @@ export function nightWalk({ notebook, tools, send, sfx, syncTeamVoice, finish, m
   };
   const compass = { w: [0, -1], arrowup: [0, -1], s: [0, 1], arrowdown: [0, 1], a: [-1, 0], arrowleft: [-1, 0], d: [1, 0], arrowright: [1, 0] };
   function stroll() {
-    const own = world?.cabin;
+    const own = body();
     if (!own) return;
     let x = 0,
       y = 0;
@@ -592,66 +609,33 @@ export function nightWalk({ notebook, tools, send, sfx, syncTeamVoice, finish, m
   }
   function release() {
     rest();
-    held = 0;
-    pointer = null;
-    stick.style.removeProperty('--deflection');
   }
-  function steer(e) {
-    if (pointer !== e.pointerId) return;
-    const x = Math.max(-1,Math.min(1,(e.clientX-center)/radius));
-    stick.style.setProperty('--deflection', x*radius*.63+'px');
-    const dir = Math.abs(x)<.16 ? 0 : Math.sign(x);
-    if (!dir) held=0;
-    else if (held!==dir) walk(dir);
-  }
-  stick.onpointerdown = e => {
-    if (!e.isPrimary || e.button!==0) return;
-    const box=stick.getBoundingClientRect();
-    radius=box.width/2;
-    center=box.left+radius;
-    pointer=e.pointerId;
-    stick.setPointerCapture(pointer);
-    steer(e);
-  };
-  stick.onpointermove=steer;
-  stick.onlostpointercapture=stick.onpointercancel=stick.onpointerup=e=>{
-    if (e.pointerId===pointer) release();
-  };
   arrows.forEach((b, i) => {
-    b.onclick = (e) => {
-      if (!e.detail) {
-        walk(i ? 1 : -1);
-        release();
-      }
-    };
+    b.onclick = () => walk(i ? 1 : -1);
   });
   function down(e) {
     if (!view.open || document.querySelector('dialog[open]:not(.lt-walk)') || document.body.classList.contains('notebook-open')) return;
     const k = e.key.toLowerCase();
-    if (free()) {
+    if (free() || outside()) {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (compass[k]) {
         e.preventDefault();
         walkKeys.add(k);
         stroll();
-      } else if (k === 'e' && !e.repeat) (search.hidden ? exit() : search).click();
+      } else if (k === 'e' && !e.repeat) (!inside ? act : search.hidden ? exit() : search).click();
       return;
-    }
-    if (keys.has(e.key)) {
-      e.preventDefault();
-      if (!e.repeat) walk(keys.get(e.key));
     }
     if (k === 'e' && !e.repeat && !(inside && mine())) act.click();
   }
   function up(e) {
     if (walkKeys.delete(e.key.toLowerCase())) stroll();
-    if (keys.has(e.key)) release();
   }
   function through() {
     if (!stationary() || busy) return;
     release();
     transition = inside ? 'out' : 'in';
     started = performance.now();
+    if (transition === 'out') world.hall.place((pos = placed = goal));
     if (transition === 'in' && mine()) world?.cabin?.place(0, 1.2, 0, 0.25);
     sfx.play('door',inside ? -.38 : .38);
     update();
@@ -665,10 +649,10 @@ export function nightWalk({ notebook, tools, send, sfx, syncTeamVoice, finish, m
   function returnHome() {
     release();
     action = transition = null;
-    pos = goal = people.indexOf(me);
     if (!inside || !mine()) world?.cabin?.place(0, 1.2, 0, 0.25);
+    pos = goal = people.indexOf(me);
     inside = true;
-    turn = 0;
+    placed = null;
     update();
   }
   scout.onclick = () => post('out', {}, through);
@@ -680,15 +664,16 @@ export function nightWalk({ notebook, tools, send, sfx, syncTeamVoice, finish, m
   act.onclick = () => {
     if (passenger()) {
       if (inside) return;
-      if (mode === 'support' && !mine() && !closed() && !live.hidden)
+      if (mode === 'support' && !mine() && !closed() && !live.hidden && beside())
         return post('mark', { targetId: target().id }, () => {
           returnHome();
           say(tr('Vote saved', '投票已保存', '投票已儲存'));
           finish();
         });
       return post('return', {}, () => {
-        release();
-        pos = goal = people.indexOf(me);
+        // Back at your own door, wherever along the loop you turned round.
+        goal = people.indexOf(me);
+        world.hall.place((pos = placed = goal));
         through();
       });
     }
@@ -721,7 +706,7 @@ export function nightWalk({ notebook, tools, send, sfx, syncTeamVoice, finish, m
     if (!mode || !world || view.open || busy) return;
     pos = goal = live?.at ? live.at - 1 : people.indexOf(me);
     inside = !live?.at || live.empty;
-    turn = 0;
+    placed = null;
     last = 0;
     view.prepend(canvas);
     document.body.append(view);
@@ -744,7 +729,7 @@ export function nightWalk({ notebook, tools, send, sfx, syncTeamVoice, finish, m
     const active = view.open;
     if (!active && (now - last < (calm ? 200 : 60) || canvas.getBoundingClientRect().bottom < 0)) return;
     const dt = Math.min(0.09, (now - last) / 1000);
-    if (active && calm && stationary() && now - last < 100) return;
+    if (active && calm && stationary() && !(walkKeys.size || thumb || eye || (!inside && world.hall.moving)) && now - last < 100) return;
     last = now;
     let opening = 0, crossing = 0, fade = 0,
       progress = -1;
@@ -763,33 +748,15 @@ export function nightWalk({ notebook, tools, send, sfx, syncTeamVoice, finish, m
           fade = Math.max(0, (crossing - .5) * 2);
         } else {
           opening = inside ? 0 : Math.max(0,Math.min(1,(1-travel) / (home ? .32 : .62)));
-          turn = transition === 'out' ? 0 : Math.PI;
-          if (home) fade = Math.max(0, 1 - (travel - .68) * 6);
+          fade = Math.max(0, 1 - (home ? travel - .68 : Math.abs(travel - .38)) * 6);
         }
         if (t >= 1) {
           if (transition === 'in' && forced() && live.done) commitEffect(mode);
           transition = null;
-          turn = 0;
           opening = crossing = 0;
           update();
         }
-      } else if (held && !inside && !pending && pos === goal) {
-        beginStep(held);
-      } else if (pos !== goal) {
-        const dir = Math.sign(goal - pos);
-        turn = dir * 1.37;
-        pos += dir * Math.min(dt * 1.94, Math.abs(goal - pos));
-        if (now - stepAt > 225) {
-          stepAt = now;
-          sfx.play('nightStep',dir*.3);
-        }
-        if (Math.abs(goal - pos) < 0.001) {
-          pos = goal;
-          if (held && !pending) beginStep(held);
-          else turn = 0;
-        }
-        update();
-      }
+      } else if (!inside && !action && world.ready) stroller();
       if (action) {
         progress = (now - started) / (calm ? 420 : action === 'dust' ? 1550 : action === 'bomb' ? 1250 : 940);
         // Keep the last frame while a crew action awaits server confirmation.
@@ -851,11 +818,11 @@ export function nightWalk({ notebook, tools, send, sfx, syncTeamVoice, finish, m
       live: active ? live : null,
       people,
       me,
-      pos: active ? pos : people.indexOf(me),
+      pos: active ? goal : people.indexOf(me),
       inside: !active || inside,
       home: !active || mine(),
-      turn,
-      walking: active && (pos !== goal || transition) ? 1 : 0,
+      transition,
+      limit: goal,
       opening,
       progress,
       power: action,
@@ -980,12 +947,12 @@ export function nightWalk({ notebook, tools, send, sfx, syncTeamVoice, finish, m
       close();
       pos = goal = people.indexOf(me);
       inside = true;
-      turn = 0;
+      placed = null;
     }
     key = data.key;
     if (!world) {
       try {
-        world = carriage(canvas, calm, find('.cabin-signs'), { onSpot: searchControl, onStep: () => sfx.play('nightStep') });
+        world = carriage(canvas, calm, { onSpot: searchControl, onStep: () => sfx.play('nightStep') });
       } catch {
         mode = data.mode;
         return fail();
@@ -1019,7 +986,7 @@ export function nightWalk({ notebook, tools, send, sfx, syncTeamVoice, finish, m
   }
   // Lets the browser tests stand the traveller beside a hiding place.
   view.stand = (...at) => world?.cabin?.place(...at);
-  view.where = () => world?.cabin?.info();
+  view.where = () => (inside ? world?.cabin : world?.hall)?.info();
   return {
     sync,
     dispose() {
@@ -1091,8 +1058,6 @@ export function replay(state, calm) {
       pos,
       inside: true,
       home: false,
-      turn: 0,
-      walking: 0,
       opening: 0,
       dt,
       progress: calm ? 0.59 : progress,

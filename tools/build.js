@@ -23,7 +23,7 @@ function build() {
   // Validate lazy scenes too. A parse error here otherwise silently switches
   // the game to its non-WebGL fallback after a successful build.
   for (const file of [
-    'last-train-carriage.js', 'last-train-cabin.js', 'last-train-sets.js', 'last-train-night.js', 'last-train-procession.js',
+    'last-train-carriage.js', 'last-train-cabin.js', 'last-train-hall.js', 'last-train-sets.js', 'last-train-night.js', 'last-train-procession.js',
     'last-train-resolution.js', 'last-train-sfx.js', 'mobile/last-train/layout.js',
     'mobile/last-train/salon.js', 'mobile/last-train/boarding.js', 'avatars3d/studio.js', 'avatars3d/battle.js', 'avatars3d/glb-loader.js',
   ]) {

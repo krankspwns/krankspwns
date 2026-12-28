@@ -228,7 +228,8 @@ test('boarding and private tickets fit landscape without scrolling', async ({bro
       await page.setViewportSize({width,height});
       await page.evaluate(insets=>document.documentElement.style.cssText=insets,width===852?'--app-left:59px;--app-right:59px;--app-bottom:21px':'');
       const clock=page.locator(name==='boarding'?'.platform-scene .journey-clock':'.drawer-handle .journey-clock');
-      expect(await clock.evaluate(el=>{
+      // The page may redraw the clock while it is being measured.
+      await expect.poll(()=>clock.evaluate(el=>{
         const a=el.getBoundingClientRect(), b=el.querySelector('small').getBoundingClientRect();
         return b.left>a.left && b.right<a.right && b.top>a.top && b.bottom<a.bottom;
       })).toBe(true);

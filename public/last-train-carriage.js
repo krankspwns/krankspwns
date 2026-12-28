@@ -1,13 +1,13 @@
-// The sleeper car at night. Recycle five corridor bays around the camera, regardless of
+// The sleeper car at night. Recycle a few corridor bays around the traveller, regardless of
 // party size, and share one cabin model between the player's room and the ones they visit.
 import * as T from '/vendor/three-0.170.0.module.min.js';
 import { resolution, limited } from './last-train-resolution.js';
 import { character, standAt } from './avatars3d/studio.js';
 import { loadSet, polish } from './last-train-sets.js';
-import { cabin as buildCabin } from './last-train-cabin.js';
+import { cabin as buildCabin } from './last-train-cabin.js?cabin=9';
+import { corridor, WIDE } from './last-train-hall.js';
 
-const bay = 4.4,
-  clamp = T.MathUtils.clamp;
+const clamp = T.MathUtils.clamp;
 const smooth = (t) => T.MathUtils.smoothstep(t, 0, 1);
 function texture(w, h, paint) {
   const c = document.createElement('canvas');
@@ -25,11 +25,12 @@ function dispose(root) {
     o.material?.dispose();
   });
 }
-export function carriage(canvas, reduced, signs, { onSpot, onStep } = {}) {
+export function carriage(canvas, reduced, { onSpot, onStep } = {}) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: !limited, alpha: false });
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(39, 2, 0.08, 28);
   scene.background = new T.Color(0x0c101e);
+  scene.fog = new T.Fog(0x0c101e, 4.5, 15);
   // The rooms carry baked light. These three only shape the travellers, and follow the leader.
   renderer.shadowMap.enabled = !limited;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
@@ -97,55 +98,139 @@ export function carriage(canvas, reduced, signs, { onSpot, onStep } = {}) {
     ebony = 0x191421;
   const hall = group(scene),
     room = group(scene);
-  const bays = Array.from({ length: 5 }, () => {
-    const g = group(hall),
-      door = group(g, 0, 0, -0.1);
-    const sign = group(door, 0, 1.77, 0.06);
-    const plate = document.createElement('span');
-    plate.className = 'cabin-plate';
-    const number = document.createElement('span'), name = document.createElement('span');
-    plate.append(number, name);
-    signs?.append(plate);
-    return { g, door, sign, plate, number, name };
-  });
-
-  // Project each plaque after the camera and sliding door matrices update.
-  // Text stays at device resolution even when the 3D renderer drops to 60%.
-  const left = new T.Vector3(), right = new T.Vector3(), top = new T.Vector3(), bottom = new T.Vector3();
-  function placeSigns(w, h) {
-    const hidden = !hall.visible;
-    if (signs.hidden !== hidden) signs.hidden = hidden;
-    if (hidden) return;
-    for (const bay of bays) {
-      const { sign, plate } = bay;
-      left.set(-.74, 0, 0).applyMatrix4(sign.matrixWorld).project(camera);
-      right.set(.74, 0, 0).applyMatrix4(sign.matrixWorld).project(camera);
-      const offscreen = left.x > 1 || right.x < -1 || right.x <= left.x || left.z > 1 || right.z > 1;
-      if (plate.hidden !== offscreen) plate.hidden = offscreen;
-      if (offscreen) continue;
-      top.set(0, .31, 0).applyMatrix4(sign.matrixWorld).project(camera);
-      bottom.set(0, -.31, 0).applyMatrix4(sign.matrixWorld).project(camera);
-      const x = Math.round((1 + left.x) * w / 2), y = Math.round((1 - top.y) * h / 2);
-      const width = Math.round((right.x - left.x) * w / 2);
-      const height = Math.round((top.y - bottom.y) * h / 2);
-      if (bay.x !== x || bay.y !== y) {
-        plate.style.transform = 'translate(' + x + 'px,' + y + 'px)';
-        bay.x = x;
-        bay.y = y;
+  const walkway = corridor({ camera, reduced });
+  const reach = 3,
+    bays = Array.from({ length: reach * 2 + 1 }, () => {
+      const g = group(hall),
+        shell = group(g),
+        door = group(g, 0, 0, -0.1);
+      const plaque = new T.Mesh(quad);
+      plaque.scale.set(1.42, 0.6, 1);
+      plaque.position.set(0, 1.77, 0.075);
+      door.add(plaque);
+      // A lit number hangs over the aisle by every door, readable from down the corridor.
+      const arm = box(g, brass, 1.2, 2.62, 0.3, 0.03, 0.03, 0.6),
+        blade = box(g, brass, 1.2, 2.36, 0.36, 0.035, 0.42, 0.42);
+      const faces = [-1, 1].map((side) => {
+        const f = new T.Mesh(quad);
+        f.scale.set(0.37, 0.37, 1);
+        f.position.set(1.2 + side * 0.02, 2.36, 0.36);
+        f.rotation.y = (side * Math.PI) / 2;
+        g.add(f);
+        return f;
+      });
+      return { g, shell, door, plaque, faces, arm, blade };
+    });
+  // Door signs are painted once per name.
+  const signs = new Map();
+  function sign(p, closed) {
+    const seat = String(p.seat).padStart(2, '0'),
+      key = [seat, p.name, closed].join('/');
+    if (!signs.has(key)) {
+      const ink = closed ? '#b0a29c' : '#ffda83';
+      const paint = (w, h, draw) => {
+        const map = texture(w, h, (c) => {
+          c.fillStyle = '#e6bb70';
+          c.beginPath();
+          c.roundRect(0, 0, w, h, h * 0.13);
+          c.fill();
+          c.fillStyle = closed ? '#251c26' : '#091e2c';
+          c.beginPath();
+          c.roundRect(h * 0.035, h * 0.035, w - h * 0.07, h * 0.93, h * 0.1);
+          c.fill();
+          c.textAlign = 'center';
+          c.textBaseline = 'middle';
+          draw(c);
+        });
+        map.anisotropy = 8;
+        return new T.MeshBasicMaterial({ map, alphaTest: 0.5 });
+      };
+      signs.set(key, {
+        plaque: paint(568, 240, (c) => {
+          c.fillStyle = ink;
+          c.font = '800 108px Inter,sans-serif';
+          c.fillText(closed ? '× ' + seat : seat, 284, 82);
+          c.fillStyle = closed ? '#b0a29c' : '#fff7dc';
+          let name = p.name;
+          c.font = '700 66px Inter,sans-serif';
+          while (c.measureText(name).width > 510 && name.length > 2) name = name.replace(/…$/, '').slice(0, -1) + '…';
+          c.fillText(name, 284, 176);
+        }),
+        blade: paint(192, 192, (c) => {
+          c.fillStyle = ink;
+          c.font = '800 112px Inter,sans-serif';
+          c.fillText(seat, 96, 102);
+        }),
+      });
+    }
+    return signs.get(key);
+  }
+  // Bays meet at a mitre on the bends: every vertex slides along the corridor with its depth.
+  const shells = new Map();
+  let pieces = [];
+  function shell(f) {
+    const key = (f.l > 0) + '/' + (f.r > 0);
+    if (!shells.has(key))
+      shells.set(
+        key,
+        pieces.map(({ geometry, material }) => {
+          const g = geometry.clone(),
+            v = g.attributes.position;
+          for (let i = 0; i < v.count; i++) {
+            const x = v.getX(i),
+              z = Math.max(0, v.getZ(i));
+            v.setX(i, x + z * (f.l * (0.5 - x / 4.4) - f.r * (0.5 + x / 4.4)));
+          }
+          g.computeBoundingSphere();
+          return { geometry: g, material };
+        }),
+      );
+    return shells.get(key);
+  }
+  function collect(root, matrix) {
+    root.updateMatrixWorld(true);
+    root.traverse((o) => {
+      if (!o.isMesh) return;
+      // Compact coordinates widen to floats so the bend can move them freely.
+      const g = o.geometry.clone();
+      for (const name of ['position', 'normal']) {
+        const a = g.attributes[name];
+        if (!a) continue;
+        const out = new Float32Array(a.count * 3);
+        for (let i = 0; i < a.count; i++) out.set([a.getX(i), a.getY(i), a.getZ(i)], i * 3);
+        g.setAttribute(name, new T.BufferAttribute(out, 3));
       }
-      if (bay.width !== width || bay.height !== height) {
-        plate.style.width = width + 'px';
-        plate.style.height = height + 'px';
-        plate.style.fontSize = clamp(Math.round(height * .29), 11, 20) + 'px';
-        bay.width = width;
-        bay.height = height;
+      g.applyMatrix4(new T.Matrix4().multiplyMatrices(matrix, o.matrixWorld));
+      pieces.push({ geometry: g, material: o.material });
+    });
+  }
+  function layBays(live, opening) {
+    for (let n = walkway.bay - reach; n <= walkway.bay + reach; n++) {
+      const b = bays[((n % bays.length) + bays.length) % bays.length],
+        f = walkway.frame(n),
+        p = walkway.at(n);
+      b.g.position.set(f.x, 0, f.z);
+      b.g.rotation.y = f.a;
+      const parts = shell(f);
+      if (b.parts !== parts) {
+        b.parts = parts;
+        parts.forEach((part, i) => {
+          if (!b.shell.children[i]) b.shell.add(new T.Mesh(part.geometry, part.material));
+          else b.shell.children[i].geometry = part.geometry;
+        });
       }
+      // Nearest bays first, so walls hidden behind them are never shaded.
+      b.g.renderOrder = b.shell.renderOrder = b.door.renderOrder = Math.abs(n - walkway.bay);
+      b.door.position.x = n === walkway.cell ? -1.82 * opening : 0;
+      const look = sign(p, !p.alive || !!p.departed);
+      b.plaque.material = look.plaque;
+      for (const face of b.faces) face.material = look.blade;
     }
   }
   let own,
     loaded = false;
-  Promise.all([loadSet('cabin'), loadSet('hall')])
-    .then(([cabinSet, hallSet]) => {
+  Promise.all([loadSet('cabin'), loadSet('hall'), loadSet('inner')])
+    .then(([cabinSet, hallSet, innerSet]) => {
       if (dead) return;
       hall.visible = false;
       for (const g of actors) g.visible = false;
@@ -154,10 +239,10 @@ export function carriage(canvas, reduced, signs, { onSpot, onStep } = {}) {
       const leaf = hallSet.scene.getObjectByName('part Door') || hallSet.scene.getObjectByName('part_Door');
       leaf.removeFromParent();
       leaf.position.set(0, 0, 0);
-      for (const { g, door } of bays) {
-        g.add(hallSet.scene.clone());
-        door.add(leaf.clone());
-      }
+      polish(innerSet.materials, own.reflection);
+      for (const { door } of bays) door.add(leaf.clone());
+      collect(hallSet.scene, new T.Matrix4());
+      collect(innerSet.scene, new T.Matrix4().makeRotationY(Math.PI).setPosition(0, 0, WIDE));
       loaded = true;
     })
     .catch(() => {
@@ -237,7 +322,7 @@ export function carriage(canvas, reduced, signs, { onSpot, onStep } = {}) {
   const ring = new T.Mesh(new T.TorusGeometry(0.65, 0.035, 6, 48), new T.MeshBasicMaterial());
   fx.add(ring);
   // Strangers are built from identical primitives. Their real GLBs are never loaded here.
-  const visitors = new Map(),
+  const visitors = new Set(),
     ink = new T.MeshBasicMaterial({ color: 0x060713 });
   function stranger(g) {
     const body = group(g);
@@ -287,19 +372,24 @@ export function carriage(canvas, reduced, signs, { onSpot, onStep } = {}) {
     }
     grains.instanceMatrix.needsUpdate = true;
   }
-  function crowd(live, pos, people, dt) {
-    const keep = new Set();
-    let count = 0;
-    for (const o of hall.visible ? live?.nearby || [] : []) {
-      const key = o.ally || 'shadow' + count++;
-      keep.add(key);
-      let g = visitors.get(key);
-      let d = o.seat - 1 - pos;
-      d -= Math.round(d / people.length) * people.length;
-      const x = d * bay + (Math.abs(d) < 0.22 ? 1.25 : 0);
+  // The server only shares which door a walker is at, so glide them between doors. A shadow
+  // is matched to the nearest one already in view and never carries an identity.
+  function crowd(live, people, dt) {
+    const keep = new Set(),
+      seen = hall.visible ? live?.nearby || [] : [];
+    const here = walkway.travelled;
+    for (const o of seen) {
+      let p = o.seat - 1 - here;
+      p = here + p - Math.round(p / people.length) * people.length;
+      let g = null;
+      for (const v of visitors)
+        if (!keep.has(v) && v.ally === (o.ally || '') && Math.abs(v.p - p) < 1.7 && (!g || Math.abs(v.p - p) < Math.abs(g.p - p))) g = v;
       if (!g) {
-        g = group(hall, x - (o.dir || 0) * 0.64, 0, 1);
-        visitors.set(key, g);
+        g = group(hall);
+        g.ally = o.ally || '';
+        g.p = p - (o.dir || 0) * 0.4;
+        g.yaw = null;
+        visitors.add(g);
         if (o.ally) {
           const p = people.find((p) => p.id === o.ally);
           dress(g, p.cos).catch(() => stranger(g));
@@ -315,36 +405,51 @@ export function carriage(canvas, reduced, signs, { onSpot, onStep } = {}) {
             c.font = 'bold 47px sans-serif';
             c.fillText(p.name, 160, 55, 290);
           });
-          g.tag = box(g, label, 0, 1.69, 0, 1.19, 0.29);
-          g.tag.material.transparent = true;
+          g.tag = new T.Sprite(new T.SpriteMaterial({ map: label, transparent: true }));
+          g.tag.position.y = 1.75;
+          g.tag.scale.set(1.19, 0.29, 1);
+          g.add(g.tag);
         } else stranger(g);
       }
-      const stride = Math.abs(x - g.position.x) > 0.08;
-      g.position.x = T.MathUtils.damp(g.position.x, x, 7, dt);
-      g.position.z = 1.55;
-      const yaw = (o.dir || 0) * 1.2;
+      keep.add(g);
+      const gap = p - g.p,
+        stride = Math.abs(gap) > 0.03;
+      g.p += Math.sign(gap) * Math.min(Math.abs(gap), dt * Math.max(1.5, Math.abs(gap) * 2.2));
+      walkway.spot(g.p, o.ally ? 2.2 : 2.95, g.position);
+      // Someone brushing past the camera must not black out the view.
+      g.visible = Math.hypot(g.position.x - camera.position.x, g.position.z - camera.position.z) > 1.5;
+      const a = walkway.frame(Math.round(g.p)).a + (stride ? (Math.sign(gap) * Math.PI) / 2 : (o.dir || 0) * 1.2);
+      g.yaw = g.yaw == null ? a : g.yaw + Math.atan2(Math.sin(a - g.yaw), Math.cos(a - g.yaw)) * (1 - Math.exp(-dt * 9));
       if (g.model) {
-        g.model.scene.rotation.y = yaw;
+        g.model.scene.rotation.y = g.yaw;
         g.Walk.weight = stride ? 1 : 0;
         g.Idle.weight = 1 - g.Walk.weight;
         g.model.mixer.update(dt);
       }
       if (g.parts) {
-        g.parts[0].parent.rotation.y = yaw;
+        g.parts[0].parent.rotation.y = g.yaw;
+        g.parts[0].parent.position.y = stride && !reduced ? Math.abs(Math.sin(clock * 9)) * 0.05 : 0;
         for (let k = 2; k < 6; k++)
-          g.parts[k].rotation.x = stride ? Math.sin(performance.now() * 0.018 + (k % 2) * Math.PI) * 0.7 : 0;
+          g.parts[k].position.z = stride ? Math.sin(clock * 9 + (k % 2) * Math.PI) * (k < 4 ? 0.17 : 0.1) : 0;
       }
     }
-    for (const [key, g] of visitors)
-      if (!keep.has(key)) {
+    for (const g of visitors)
+      if (!keep.has(g)) {
         g.key = null;
         hall.remove(g);
-        dispose(g);
-        visitors.delete(key);
+        g.traverse((o) => {
+          if (o.material === ink || o.isSprite) return;
+          o.geometry?.dispose();
+          o.material?.map?.dispose();
+          o.material?.dispose();
+        });
+        g.tag?.material.map.dispose();
+        g.tag?.material.dispose();
+        visitors.delete(g);
       }
   }
   const quality=resolution();
-  let clock=0, lead=0, scale=1, zoomed=0, steps=null, paces=0, pace=0;
+  let clock=0, scale=1, zoomed=0, steps=null, paces=0, pace=0;
   let width,
     height,
     stride = 0,
@@ -365,10 +470,10 @@ export function carriage(canvas, reduced, signs, { onSpot, onStep } = {}) {
     me,
     inside,
     home,
-    turn,
-    walking,
+    transition,
+    limit = 0,
+    walking = 0,
     opening,
-    crossing = 0,
     progress,
     power,
     dt,
@@ -391,7 +496,9 @@ export function carriage(canvas, reduced, signs, { onSpot, onStep } = {}) {
       target = at(index);
     if (!reduced) clock+=dt;
     hall.visible = !inside;
-    crowd(live, pos, people, dt);
+    scene.fog.near = inside ? 60 : 4.5;
+    scene.fog.far = inside ? 90 : 15;
+    walkway.route(people);
     powder.visible = power === 'dust';
     if (powder.visible) sprinkle(progress);
     fuse.visible = power === 'bomb';
@@ -405,7 +512,7 @@ export function carriage(canvas, reduced, signs, { onSpot, onStep } = {}) {
     }
     room.visible = own.root.visible = inside;
     own.ambient(dt);
-    const wide = free ? (w > h ? 58 : 72) : 39;
+    const wide = free || !inside ? (w > h ? 58 : 72) : 39;
     if (zoomed !== wide) {
       camera.fov = zoomed = wide;
       camera.updateProjectionMatrix();
@@ -421,64 +528,43 @@ export function carriage(canvas, reduced, signs, { onSpot, onStep } = {}) {
         steps = heard;
       }
       walking = own.step(dt, actors[0]);
-      if (walking > 0.4) {
-        const beat = Math.floor((paces += dt * 2.05 * walking) / 0.5);
-        if (beat !== pace) onStep?.();
-        pace = beat;
-      }
+    } else if (!inside) {
+      walking = walkway.step(dt, actors[0], {
+        limit, opening, hidden: live?.hidden, entering: transition === 'in', leaving: transition === 'out',
+      });
+      layBays(live, opening);
+      crowd(live, people, dt);
     } else if (inside) {
       own.show([], -1);
       own.quiet();
+    }
+    if (inside && visitors.size) crowd(null, people, dt);
+    if ((free || !inside) && walking > 0.4) {
+      const beat = Math.floor((paces += dt * 2.05 * walking * (inside ? 1 : 1.35)) / 0.5);
+      if (beat !== pace) onStep?.();
+      pace = beat;
     }
     const t = searchProgress;
     const scan = Math.sin(t * Math.PI * 6);
     const study = !free || searching < 0 || reduced ? 0 : smooth((t-.08)/.16) * smooth((.98-t)/.13);
     const low = searching >= 0 && own.height(searching) < 0.8;
-    if (!inside)
-      bays.forEach(({ g, door, plate, number, name }, i) => {
-        const n = index + i - 2,
-          p = at(n);
-        // Join the panels at their edges. The camera follows the tangent between
-        // two doors, turning at either end of the same loop as the cabin map.
-        const bend = (k) => [Math.ceil(people.length / 2), people.length].includes(at(k).seat);
-        const joint = (k) => (bend(k) || bend(k + 1) ? 0.53 : 0);
-        const base = Math.floor(pos),
-          fraction = pos - base;
-        let yaw = joint(base) * fraction;
-        let x = (-fraction * bay * (Math.cos(yaw) + Math.cos(yaw - joint(base)))) / 2;
-        let z = (fraction * bay * (Math.sin(yaw) + Math.sin(yaw - joint(base)))) / 2;
-        const dir = Math.sign(n - base);
-        for (let k = base; k !== n; k += dir) {
-          const next = yaw - dir * joint(dir > 0 ? k : k - 1);
-          x += (dir * bay * (Math.cos(yaw) + Math.cos(next))) / 2;
-          z -= (dir * bay * (Math.sin(yaw) + Math.sin(next))) / 2;
-          yaw = next;
-        }
-        g.position.set(x, p.seat * 0.0002, z);
-        g.rotation.y = yaw;
-        door.position.x = n === index ? -1.82 * opening : 0;
-        const closed = !p.alive || !!p.departed;
-        const seat = String(p.seat).padStart(2, '0');
-        if (number.textContent !== seat) number.textContent = seat;
-        if (name.textContent !== p.name) name.textContent = p.name;
-        plate.classList.toggle('closed', closed);
-      });
     const visit = inside && !home,
       attack = power === 'attack' || power === 'poison';
     const impact = progress < 0 ? 0 : Math.sin(Math.PI * clamp((progress - 0.32) / 0.68, 0, 1));
     const lunge = progress < 0 ? 0 : Math.sin(Math.PI * smooth(progress * 1.32));
-    if (!free) {
+    const posed = !free && inside;
+    if (posed) {
       actors[0].visible = true;
       actors[0].position.set(
         (visit ? -0.93 : 0) + lunge * (attack ? 0.89 : 0.31),
         0,
-        inside ? 2.1 : 1.55 - opening * 1.15,
+        2.1,
       );
     }
     stride = T.MathUtils.damp(stride, walking, 19, dt);
-    yaw = T.MathUtils.damp(yaw, inside ? (visit ? 0.82 : 0) : turn, 17, dt);
-    if (!free) actors[0].rotation.y = yaw;
-    if (!free) actors[0].rotation.z = -lunge * 0.23;
+    yaw = T.MathUtils.damp(yaw, visit ? 0.82 : 0, 17, dt);
+    if (posed) actors[0].rotation.y = yaw;
+    if (posed) actors[0].rotation.z = -lunge * 0.23;
     actors[0].rotation.x = study * (low ? .3 : -.08) + study * scan * .04;
     actors[0].scale.setScalar(live?.hidden && !inside ? 0.71 : 1);
     actors[1].visible = visit && !live?.empty && !fuse.visible && !powder.visible;
@@ -569,15 +655,9 @@ export function carriage(canvas, reduced, signs, { onSpot, onStep } = {}) {
           streaks[i].rotation.z = i ? 0.8 : -0.8;
         }
     }
-    if (!free) {
-      const zoom = reduced ? 0 : impact * 0.49 + opening * 0.58;
-      lead = T.MathUtils.damp(lead, inside || reduced ? 0 : Math.sin(turn) * stride * .48, 7, dt);
-      camera.position.set(
-        inside ? 0 : -0.94 + lead * .5,
-        inside ? 2.05 : 2.21,
-        (inside ? 6.54 : 6.85 + Math.max(0, 1.55 - w / h) * 1.55) - zoom,
-      );
-      camera.lookAt(inside ? 0 : lead, 1.14, inside ? 1.65 : 1.23);
+    if (posed) {
+      camera.position.set(0, 2.05, 6.54 - (reduced ? 0 : impact * 0.49));
+      camera.lookAt(0, 1.14, 1.65);
     }
     const lit = actors[0].position;
     key.position.set(lit.x - 0.7, 4.7, lit.z + (inside ? -0.4 : 1.7));
@@ -586,16 +666,21 @@ export function carriage(canvas, reduced, signs, { onSpot, onStep } = {}) {
     moon.target.position.copy(lit);
     ground.position.set(lit.x, 0.03, lit.z);
     renderer.render(scene, camera);
-    if (signs) placeSigns(w, h);
     return actors.every((g) => !g.visible || g.model);
   }
   return {
     draw,
     get cabin() { return own; },
+    hall: walkway,
     get ready() { return loaded; },
     dispose() {
       dead = true;
-      signs?.replaceChildren();
+      for (const look of signs.values())
+        for (const m of Object.values(look)) {
+          m.map.dispose();
+          m.dispose();
+        }
+      for (const parts of [pieces, ...shells.values()]) for (const { geometry } of parts) geometry.dispose();
       own?.dispose();
       dispose(scene);
       renderer.dispose();

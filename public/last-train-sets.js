@@ -4,8 +4,8 @@ import { limited } from './last-train-resolution.js';
 import { loadGLB } from './avatars3d/glb-loader.js';
 
 const BASE = '/models/last-train/',
-  VERSION = '?v=1';
-const ATLASES = { cabin: ['room', 'pattern', 'furn', 'move'], hall: ['wall', 'deck', 'move'], lounge: ['wall', 'floor', 'rug'] };
+  VERSION = '?v=2';
+const ATLASES = { cabin: ['room', 'pattern', 'furn', 'move'], hall: ['wall', 'deck', 'move'], inner: ['wall'], lounge: ['wall', 'floor', 'rug'] };
 const loads = new Map();
 
 async function fetchSet(name) {

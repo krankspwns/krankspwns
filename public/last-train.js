@@ -590,7 +590,7 @@
       warmedNight=true;
       // Warm the scene modules without constructing another WebGL context.
       import('/mobile/last-train/boarding.js?v=2').catch(()=>{});
-      import('/last-train-night.js?cabin=9').catch(()=>{});
+      import('/last-train-night.js?cabin=10').catch(()=>{});
       import('/last-train-procession.js?lounge=4').catch(()=>{});
     }
     lobbyModels ??= import('/avatars3d/battle.js').catch(() => { lobbyModels = null; });
@@ -2226,7 +2226,7 @@
     dismissStrike?.();
     dismissStrike = null;
     if (!strike || strike.alreadySeen) return;
-    import('/last-train-night.js?cabin=9')
+    import('/last-train-night.js?cabin=10')
       .then(({ replay }) => {
         if (strikeKey === key && state?.corridor?.strike) dismissStrike = replay(state, !motionOK);
       })
@@ -2322,14 +2322,14 @@
     const me=state?.me;
     // Fetch the 3D rooms while the train boards, so the first night opens at once.
     if (state && state.phase!=='lobby' && !trainRooms)
-      trainRooms=import('/last-train-sets.js').then(m=>m.preload('cabin','hall','lounge')).catch(()=>{});
+      trainRooms=import('/last-train-sets.js').then(m=>m.preload('cabin','hall','inner','lounge')).catch(()=>{});
     if ((!landscapeNight.matches && !state?.receiver?.found) || !seat || !me?.alive || me.observer || state.paused ||
         !['settling','night'].includes(state.phase) || !player(state.meId)?.seat) {
       walk?.dispose(); walk=null;
       return;
     }
     if (!walk) {
-      if (!walkModule) walkModule=import('/last-train-night.js?cabin=9').then(module=>{
+      if (!walkModule) walkModule=import('/last-train-night.js?cabin=10').then(module=>{
         walkModule=module;
         syncWalk();
       }).catch(()=>{walkModule=null;});

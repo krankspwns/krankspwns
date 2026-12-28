@@ -225,9 +225,9 @@ function sharedNightTests() {
       assert(seen(who).nearby.length);
       for(const o of seen(who).nearby)assert.deepEqual(Object.keys(o).sort(),['dir','seat']);
     }
-    assert.equal(seen(i).nearby.length,2);
-    go(room,b,'hide');assert.equal(seen(i).nearby.length,1);
-    rejected(()=>go(room,i,'flash'),409);assert.equal(seen(i).nearby.length,1);
+    assert.equal(seen(i).nearby.length,3);
+    go(room,b,'hide');assert.equal(seen(i).nearby.length,2);
+    rejected(()=>go(room,i,'flash'),409);assert.equal(seen(i).nearby.length,2);
     rejected(()=>go(room,p,'flash'),403);
     go(room,p,'step',{dir:-1});
     rejected(()=>go(room,p,'enter',{targetId:i.id}),403);

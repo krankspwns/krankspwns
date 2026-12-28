@@ -1,9 +1,9 @@
 # The corridor bay and the lounge, built from the same woods, papers and brass as the sleeper cabin.
-# python carriage.py OUT hall|lounge [preview|quick|bake] [samples]
+# python carriage.py OUT hall|inner|lounge [preview|quick|bake] [samples]
 import os, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); SET = sys.argv.pop(2)
 SRC = open(os.path.join(HERE, 'cabin.py')).read(); SRC = SRC[:SRC.index('# ---------- the room ----------')]
-if SET == 'lounge': SRC = SRC.replace('n = 14; bm', 'n = 8; bm').replace('folds * 8, 14', 'folds * 5, 5').replace('seg=2)', 'seg=1)')   # seen from further away
+SRC = SRC.replace('n = 14; bm', 'n = 8; bm').replace('folds * 8, 14', 'folds * 5, 5' if SET == 'lounge' else 'folds * 6, 3').replace('seg=2)', 'seg=1)')   # repeated or seen from further away
 exec(SRC)
 NAME = SET; K = 1.48   # travellers are 1.45 tall here, .98 in the cabin model
 def saloon():
@@ -59,7 +59,7 @@ def diamond(m, x, y, z, r, d=.03):
     for i in range(4): bm.faces.new((v[i], v[4 + i], v[4 + (i + 1) % 4], v[(i + 1) % 4]))
     return new(bm, m)
 
-runner = mat('runner', 0x7d1c34, 'matte', .95, image('saloon', stripe())) if SET == 'hall' else mat('runner', 0x7d1c34, 'matte', .95, image('aisle', stripe()))
+runner = mat('runner', 0x7d1c34, 'matte', .95, image('saloon', stripe())) if SET != 'lounge' else mat('runner', 0x7d1c34, 'matte', .95, image('aisle', stripe()))
 if SET == 'hall':
     # One bay, 4.4 wide, wall face at y = 0 looking down -y. Bays repeat along x.
     STILL = ('wall', 'deck'); SIZES = {'deck': .5, 'move': .5}; TWICE = ('wall', 'move'); B, G = 2.2, .93
@@ -104,6 +104,35 @@ if SET == 'hall':
     for x in (-5.5, -3.3, -1.1, 1.1, 3.3, 5.5): point((x, -1.5, 3.12), 40, (1, .70, .42), .16)
     point((0, -4.6, 2.2), 26, (.55, .68, 1), .6)
     CAMS = [((-.94, -6.85, 2.21), (0, -1.23, 1.14), 62), ((1.6, -2.6, 1.7), (0, 0, 1.4), 62)]
+elif SET == 'inner':
+    # The lounge side of the corridor, one bay wide: a leaded window and a curtained alcove to hide in.
+    STILL = ('wall',); SIZES = {}; TWICE = ('wall',); B, X, G = 2.2, 1.28, .52
+    hidden = lambda c, n: abs(c.x) > B - .002 and abs(n.x) > .9 or c.z < -.01 or c.z > 3.62 or c.y > .03 and n.y > .5 and abs(c.x - X) > G + .08 or c.y > .86
+    cur[0] = 'wall'; W0 = -.62
+    for a, b in ((-B, X - G - .1), (X + G + .1, B)):
+        m = (a + b) / 2; w = b - a
+        papered(a, b, 0, 1.0, 3.02); box(dark, m, -.02, .5, w, .04, 1.0, 0); box(dark, m, -.05, .09, w, .1, .18, .02); box(wood, m, -.06, 1.0, w, .11, .07, .02); box(brass, m, -.115, 1.0, w, .012, .02, .004)
+    for x in (-1.45, -.62, .21): panel(wood, x, -.04, .55, .72, .6)
+    for s in (-1, 1):
+        box(wood, s * 2.12, -.09, 1.62, .16, .18, 3.0, .02); box(brass, s * 2.12, -.186, 1.62, .03, .014, 2.5, .004); box(dark, s * 2.11, -.1, .14, .2, .22, .28, .02); box(wood, s * 2.11, -.1, 3.02, .2, .22, .12, .02)
+    # Leaded glass, blue with the night beyond the lounge.
+    box(blue, W0, -.01, 1.98, 2.0, .03, 1.62, 0); beading(W0 - 1.02, W0 + 1.02, -.02, 1.16, 2.8, .05)
+    for q in (-.5, 0, .5): box(brass, W0 + q, -.045, 1.98, .03, .04, 1.6, .008)
+    box(brass, W0, -.045, 2.36, 2.0, .04, .03, .008)
+    for q in (-.75, -.25, .25, .75): diamond(brass, W0 + q, -.04, 2.57, .1); diamond(green, W0 + q, -.055, 2.57, .07)
+    for q in (-1, 1): drape(wine, W0 + q * 1.0 - .2, W0 + q * 1.0 + .2, -.13, 1.04, 2.92, 4, .045); box(brass, W0 + q, -.18, 1.7, .34, .1, .05, .02)
+    box(dark, W0, -.11, 2.97, 2.5, .18, .16, .03); box(brass, W0, -.205, 2.92, 2.5, .014, .02, .004)
+    # The alcove.
+    for s in (-1, 1):
+        box(wood, X + s * (G + .05), -.05, 1.3, .13, .2, 2.6, .022); box(brass, X + s * (G + .05), -.155, 1.3, .02, .012, 2.3, .004); box(dark, X + s * G, .4, 1.3, .04, .8, 2.6, 0)
+        drape(plum, X + s * .40 - .15, X + s * .40 + .15, .12, .04, 2.5, 4, .05)
+    box(wood, X, -.06, 2.66, 1.4, .22, .14, .03); box(dark, X, .4, 2.6, 2 * G, .8, .05, 0); box(plum, X, .82, 1.3, 2 * G, .03, 2.6, 0); box(dark, X, .4, -.02, 2 * G, .8, .04, 0); papered(X - G - .1, X + G + .1, -.001, 2.7, 3.02); diamond(brass, X, -.18, 2.66, .06)
+    for z, d, h, m in ((3.09, .1, .1, dark), (3.17, .17, .09, wood), (3.27, .26, .13, wood)): box(m, 0, -d / 2, z, 4.4, d, h, 0)
+    box(brass, 0, -.182, 3.135, 4.4, .012, .018, 0)
+    for x in (-5.5, -3.3, -1.1, 1.1, 3.3, 5.5): point((x, -2.3, 3.12), 40, (1, .70, .42), .16)
+    for x in (-6, -2.8, -1.6, 1.6, 2.8, 6): point((x, -3.5, 2.2), 26)
+    point((W0, -.7, 2.0), 7, (.45, .62, 1), .4)
+    CAMS = [((0, -3.6, 1.7), (0, 0, 1.5), 70), ((-3.4, -1.6, 1.8), (1, -.3, 1.2), 62)]
 else:
     # The lounge: open towards -y, aisle leading away through the arch.
     STILL = ('wall', 'floor', 'rug'); SIZES = {}; TWICE = ()
