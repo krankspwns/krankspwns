@@ -24,3 +24,9 @@ The colour.mjs preview keeps the original geometry and fills while removing the 
 [Compare transparency](transparency.jpg) · [Clear](clear.jpg) · [Balanced](balanced.jpg) · [Dark](dark.jpg)
 
 Settings → Action buttons changes the glass behind the symbols. Clear is the default. [Inspect the 27 symbols](centered.jpg) on a uniform ring size for comparison. The preference is saved locally with the other Vault Rush settings. The screenshots use the same local game scene. The runtime icons are in public/vault/action-icons.js and public/vault/spear-icons.js.
+
+## Joystick and vital bar concepts
+
+[Compare all three](hud-choices.jpg) · [A · Orbit](hud-orbit.jpg) · [B · Velocity](hud-velocity.jpg) · [C · Halo](hud-halo.jpg)
+
+These are static previews on the same 852 × 394 arena frame with 80 HP and 75 carried gold. The game does not import hud-preview.mjs. Its frame function takes 0, 1 or 2 and returns an SVG overlay with centre-aligned system-ui text at weight 900.
