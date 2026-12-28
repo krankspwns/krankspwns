@@ -30,6 +30,12 @@ dialog strong{display:block;margin:8px}
 dialog button{padding:10px}
 .close img{transform:scale(1.85);transform-origin:50% 88%}
 figcaption{position:relative;z-index:1;background:#1b2740}
+#lineup{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:12px auto}
+#lineup button{padding:0 0 9px;overflow:hidden;border-radius:14px;width:calc(25% - 7px)}
+#lineup img{margin-bottom:7px;aspect-ratio:1.6;object-fit:cover;object-position:50% 89%}
+#mono{margin:12px auto 0}
+.mono img{filter:grayscale(1)}
+@media(max-width:650px){#lineup button{width:calc(50% - 5px)}}
 </style>
 <main>
 <small>CROWN CLASH</small>
@@ -37,7 +43,7 @@ figcaption{position:relative;z-index:1;background:#1b2740}
 <nav aria-label="Choose an avatar"></nav>
 <section>
 <figure><figcaption>Previous</figcaption><img id="old" alt=""></figure>
-<figure><figcaption>Refined</figcaption><img id="new" alt=""></figure>
+<figure><figcaption>New armour</figcaption><img id="new" alt=""></figure>
 </section>
 <button id="detail" aria-pressed="false">Armour close-up</button>
 <button id="inspect">View in 3D</button>
@@ -49,6 +55,9 @@ figcaption{position:relative;z-index:1;background:#1b2740}
 <button data-motion="Celebrate">Celebrate</button>
 <button data-close>Close</button>
 </dialog>
+<h2>All seven suits</h2>
+<button id="mono" aria-pressed="false">Compare in greyscale</button>
+<div id="lineup"></div>
 <h2>War Hammer</h2>
 <video preload="metadata" muted loop playsinline controls src="/models/crown/hammer-comparison.mp4?v=2"></video>
 </main>
@@ -65,13 +74,26 @@ for(const [id,name] of Object.entries(names)){
     for(const other of nav.children)other.setAttribute('aria-pressed',other===button);
     for(const key of ['old','new']){
       const img=document.getElementById(key);
-      img.src='forge/'+id+'-'+key+'.webp?v=3';
+      img.src='forge/'+id+'-'+key+'.webp?v=4';
       img.alt=name+(key==='old'?' in original armour':' in new armour');
     }
   };
   nav.append(button);
+  const tile=document.createElement('button');
+  const portrait=new Image();
+  portrait.src='forge/'+id+'-new.webp?v=4';
+  portrait.alt='';
+  tile.append(portrait,name);
+  tile.onclick=()=>{
+    button.click();
+    button.focus({preventScroll:true});
+    nav.scrollIntoView({block:'start'});
+  };
+  document.querySelector('#lineup').append(tile);
 }
 nav.querySelector('[data-id="goldlion"]').click();
+const mono=document.querySelector('#mono');
+mono.onclick=()=>mono.setAttribute('aria-pressed',document.body.classList.toggle('mono'));
 const detail=document.getElementById('detail');
 detail.onclick=()=>{
   const zoom=document.querySelector('section').classList.toggle('close');

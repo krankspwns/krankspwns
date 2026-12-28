@@ -1,9 +1,17 @@
 """Run blender -b -P tools/avatars3d/blender/forge.py to rebake the shared armour dies."""
 import bmesh, json
 from pathlib import Path
+from math import cos, sin, tau
 
 # Closed counterclockwise contours. The wing flares on the outside of the arm.
 contours = {
+    'disc': [(cos(i*tau/10),sin(i*tau/10)) for i in range(10)],
+    'lame': [(1,.57),(.79,.9),(0,.99),(-.79,.9),(-1,.57),(-.94,-.64),
+             (-.73,-.88),(0,-1),(.73,-.88),(.94,-.64)],
+    'kite': [(1,0),(.6,.46),(0,1),(-.6,.46),(-1,0),(-.6,-.46),(0,-1),(.6,-.46)],
+    'talon': [(.96,.65),(.55,.92),(-.42,.84),(-.99,.43),(-.69,-.12),
+              (.08,-.97),(.43,-.23)],
+    'petal': [(1,0),(.74,.58),(0,1),(-.74,.58),(-1,0),(-.74,-.58),(0,-1),(.74,-.58)],
     'wing': [(1,.28),(.62,.72),(.12,.96),(-.48,.81),(-.95,.38),(-.86,-.26),
              (-.46,-.7),(-.12,-1),(.23,-.79),(.76,-.54)],
     'shield': [(1,.52),(.5,.77),(0,1),(-.5,.77),(-1,.52),(-.85,-.26),

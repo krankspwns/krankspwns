@@ -296,20 +296,21 @@ module.exports = ({ T, forge, group, mesh, ball, shape, sweep, line, mirror, tor
       ball(arm,onyx,.421,.689,0,.137,.23,.154,.25);
       ball(arm,gold,.399,.919,0,.212,.164,.232);
       tor(arm,honey,.399,.898,0,.211,.022,true);
-      {
-        const x=.47,y=.831,z=.273;
-        forge(arm,gold,velvet,'wing',x+.036,y-.091,z-.042,.206,.16,.205,.11);
-        forge(arm,gold,onyx,'wing',x,y+.02,z+.022,.247,.189,.25,.13);
+      // Court dress epaulettes, with a gold fringe on the moving arm.
+      for(let j=-2;j<=2;j++){
+        const x=.5+j*.073, z=.196-.016*j*j;
+        sweep(arm,honey,[[x,.82,z,.026],[x+.018,.74,z+.016,.023],[x+.041,.628+.012*j*j,z,.033]],8,8);
       }
-      spade(arm,honey,.469,.854,.3,.102);
-      spade(arm,ruby,.469,.854,.321,.073);
+      forge(arm,gold,velvet,'lame',.494,.861,.259,.245,.114,.145,.11);
+      forge(arm,gold,onyx,'kite',.488,.843,.318,.165,.167,.14);
+      spade(arm,ivory,.488,.838,.322,.091);
       tor(arm,gold,.477,.591,.008,.149,.036,true);
       ball(arm,steel,.491,.48,.061,.137,.154,.154);
       spade(arm,honey,.495,.479,.215,.072);
       ball(boot,onyx,.194,.314,0,.148,.25,.163);
       ball(boot,steel,.202,.137,.084,.169,.137,.224);
       tor(boot,gold,.194,.267,.02,.157,.028,true);
-      forge(boot,gold,onyx,'shield',.202,.174,.324,.148,.144,.126);
+      forge(boot,gold,onyx,'kite',.202,.174,.324,.148,.144,.126);
       jewel(boot,ruby,.202,.174,.339,.058,.078);
       // Two aces at each shoulder ride the wing joints.
       const fan=limb(p,s,'wing');
@@ -329,7 +330,7 @@ module.exports = ({ T, forge, group, mesh, ball, shape, sweep, line, mirror, tor
     spade(head,onyx,0,1.818,.735,.084);
     ball(p,onyx,0,.737,0,.362,.407,.287);
     tor(p,velvet,0,.564,0,.344,.051,true).scale.y=.83;
-    forge(p,gold,steel,'shield',0,.777,.337,.287,.241,.129);
+    forge(p,gold,steel,'kite',0,.777,.337,.287,.241,.129);
     spade(p,honey,0,.783,.352,.175);
     spade(p,ruby,0,.787,.381,.114);
     jewel(p,gold,0,.558,.324,.094,.076);
