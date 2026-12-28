@@ -41,26 +41,33 @@
 #app.run #stick{width:var(--joy);background:radial-gradient(circle,#192d4880 44%,#bfeeff8c 45%,transparent 49%),repeating-conic-gradient(#b8edff80 0 2deg,#091738a1 2deg 45deg);border-color:#efffff9e}
 #app.run #stick i{background:radial-gradient(circle at 42% 26%,#e1ffff,#48e6f2 32%,#195aa9 75%);border:2px solid #defbff;box-shadow:0 0 0 2px #17254b,0 4px 0 #13295c,0 6px 10px #050c2a97,inset 0 -4px 0 #28409480}
 #app.run #moves{--s:var(--action);--p:var(--strike);--arc:var(--reach)}
+/* Leave the centre translucent. The brass bezel is masked separately so
+   its opaque gradient never fills the glass or dims the icon and text. */
 #app.run #moves button{
-  border:2px solid transparent;isolation:isolate;
-  background:radial-gradient(ellipse 70% 30% at 50% 2%,#ffffffe3,transparent) padding-box,
-    radial-gradient(ellipse at 50% 15%,var(--top),var(--base) 83%) padding-box,
-    conic-gradient(from -45deg,#fff,var(--rim) 18%,var(--trim) 29%,var(--rim) 44%,#fff 48%,var(--trim) 63%,var(--rim) 84%,#fff) border-box;
-  box-shadow:inset 0 0 0 2px #0d133ba1,inset 0 -6px 0 #0c133755,0 0 0 2px #0d1838,0 4px 0 1px #0c1337,0 6px 12px #090f3285;
-  font-weight:900;font-size:clamp(9px,2.55vh,14px);text-transform:uppercase;letter-spacing:.02em;
+  --rim:#f5cd7a;
+  isolation:isolate;border:0;
+  background:linear-gradient(155deg,#78c2dc47,transparent 36%),
+    linear-gradient(#0d284268,#101f385e 40%,#07172abf 91%);
+  box-shadow:0 0 0 1px #08142fa8,0 3px 5px #040b234d,inset 0 0 0 4px #07173573,inset 0 -6px 10px #0a19324d;
+  font-weight:850;font-size:clamp(9px,2.55vh,14px);text-transform:uppercase;
 }
-#app.run #moves button::before{inset:4px;border-top:1px solid #fff8;border-bottom:2px solid var(--rim);opacity:.67;z-index:-1}
-#app.run #moves button i{width:64%;transform:translateY(-4%);filter:drop-shadow(0 2px 1px #120f38a0)}
-#app.run #moves button span{font-size:.95em;line-height:1.25;letter-spacing:-.02em;margin-top:-9%;text-shadow:0 1.5px 1px #111533,0 0 4px #111533}
-#app.run #moves #punch{--rim:#fff0a6;--top:#ffb52b;--base:#c5331b;font-size:clamp(11px,3vh,17px);border-width:3px}
-#app.run #moves #jump{--x:0;--y:1;--top:#4bc8ff;--base:#183cc5}
-#app.run #moves #slide{--x:1;--y:0;--top:#ff6776;--base:#7d1847}
-#app.run #moves #grab{--x:.88;--y:.91;--top:#c185ff;--base:#5319a1}
-#app.run #moves #behind{--x:1.69;--y:.46;--top:#31ddae;--base:#05506c}
-#app.run #moves #replace{--x:1.69;--y:1.31;border-radius:30%;--top:#ed913c;--base:#903430}
-#app.run #moves #replace::before{border-radius:26%}
-#app.run #moves button.ready{box-shadow:0 0 0 3px white,0 0 19px var(--rim)}
-#app.run #moves button:active:not(:disabled){transform:translateY(3px);box-shadow:inset 0 4px 8px #0a103a99,0 0 0 2px var(--rim)}
+#app.run #moves button::before{
+  inset:0;padding:2px;border-radius:inherit;pointer-events:none;
+  background:conic-gradient(from -35deg,#fff3c9,var(--rim) 14%,#a26b3c 30%,#ffe3a2 51%,#996038 69%,var(--rim) 83%,#fff3c9);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;mask-composite:exclude;
+}
+#app.run #moves button i{width:59%;transform:translateY(-5%);filter:drop-shadow(0 2px 2px #07142ccd)}
+#app.run #moves button span{font-size:.95em;line-height:1.25;letter-spacing:.015em;margin-top:-7%;text-shadow:0 1px 2px #06112b,0 0 4px #040c20}
+#app.run #moves #punch{--rim:#ffdb89;font-size:clamp(11px,3vh,17px)}
+#app.run #moves #punch::before{padding:3px}
+#app.run #moves #jump{--x:0;--y:1}
+#app.run #moves #slide{--x:1;--y:0}
+#app.run #moves #grab{--x:.88;--y:.91}
+#app.run #moves #behind{--x:1.69;--y:.46}
+#app.run #moves #replace{--x:1.69;--y:1.31;border-radius:30%}
+#app.run #moves button.ready{box-shadow:0 0 0 2px white,0 0 16px var(--rim)}
+#app.run #moves button:active:not(:disabled){transform:translateY(2px);box-shadow:inset 0 0 16px #52e5ff82,0 0 0 2px var(--rim)}
 #loadout{position:absolute;left:var(--west);right:var(--east);bottom:var(--b);display:flex;justify-content:center;align-items:end;gap:9px}
 #vitals{display:grid;gap:3px;flex:1;max-width:250px;min-width:0}
 #vitals :is(#health,#sack){position:relative;inset:auto;width:100%;height:calc(var(--cell)*.47);border:2px solid #0f1733;outline:1px solid #e7f5ffab;border-radius:7px;transform:skewX(-7deg);box-shadow:0 2px 2px #0c143866;background:#111931ed}

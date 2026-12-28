@@ -147,7 +147,7 @@ article>.primary:last-child{position:sticky;bottom:0;z-index:2;flex:none}
 #moves button::before{content:"";position:absolute;inset:-6px;border-radius:50%}
 #moves button:active:not(:disabled){scale:.9;filter:brightness(1.2)}
 #moves button[data-key]::after{display:none;content:attr(data-key);position:absolute;top:-4px;left:50%;transform:translateX(-50%);padding:1px 6px;border-radius:6px;background:#0f1628;border:1px solid #ffffff4d;color:#fff;font:700 10px Inter,system-ui,sans-serif}
-@media(hover:hover) and (pointer:fine){#moves button[data-key]::after{display:block}}
+#app.key-hints #moves button[data-key]::after{display:block}
 /* With the mouse in play the buttons are only a reminder. */
 #app.mouse #stick{visibility:hidden}
 #app.mouse #moves{scale:.72;transform-origin:bottom right;opacity:.9}
@@ -156,24 +156,8 @@ article>.primary:last-child{position:sticky;bottom:0;z-index:2;flex:none}
 #health.healing i{background:linear-gradient(#8dffdb,#00a079)}
 
 
-/* Enamel controls. The outer ring and icon share a single touch target. */
-#moves #swap{--x:1.43;--y:1.33;--rim:#96daff;--top:#37639e;--base:#18233f}
-#moves #replace{--x:2.28;--y:1.07;--rim:#ffd590;--top:#a55221;--base:#481c18}
-#moves #behind{--x:1.58;--y:.48;--rim:#73ffdc;--top:#158796;--base:#0b3045}
-#moves #jump{--rim:#94e6ff;--top:#397de1;--base:#182e67}
-#moves #slide{--rim:#ffa694;--top:#b54d5b;--base:#452337}
-#moves #grab{--rim:#d5b4ff;--top:#8659db;--base:#382362}
-#moves #punch{--rim:#ffe997;--top:#fe9825;--base:#8c3010;--trim:#e18220;border-width:3px}
-#moves button{
-  --trim:#34456a;
-  border:2px solid transparent;
-  background:
-    radial-gradient(ellipse 75% 42% at 44% 3%,#ffffff4d,transparent 90%) padding-box,
-    radial-gradient(circle at 50% 28%,var(--top),var(--base) 72%) padding-box,
-    conic-gradient(from -35deg,#fff,var(--rim) 14%,var(--trim) 33%,var(--rim) 44%,var(--trim) 61%,var(--rim) 88%,#fff) border-box;
-  color:#fff;box-shadow:inset 0 0 0 2px #0a112890,inset 0 -5px 5px #080d2780,0 0 0 1.5px #121a30,0 4px 0 #0d162be6,0 6px 9px #080e2280;
-  font-weight:850;letter-spacing:-.02em;justify-content:center;
-}
+/* The icon and ring share a single touch target. */
+#moves button{color:#fff;justify-content:center}
 #moves button>*{pointer-events:none}
 #moves button i{width:59%;aspect-ratio:1;display:grid;place-items:center;flex:none;background-size:400% 400%;background-repeat:no-repeat}
 #moves button svg{width:85%;height:85%}
@@ -183,10 +167,10 @@ article>.primary:last-child{position:sticky;bottom:0;z-index:2;flex:none}
 #moves button span{position:relative;text-shadow:0 1px 1px #070d24,0 0 4px #070d24;margin-top:-3%;line-height:1.15}
 #moves button:disabled{opacity:.68;filter:saturate(.38)}
 #moves #punch.ready,#moves #grab[data-action=revive]{
-  --rim:#faffcb;--trim:#48ffcb;--top:#29d8b6;--base:#09525d;
+  --rim:#acffec;
   opacity:1;filter:none;outline:2px solid #b8ffea;box-shadow:inset 0 -5px 7px #091b3955,0 0 14px #59ffcb;
 }
-#moves #punch.ready{--top:#ffb331;--base:#bb3311;--trim:#fff275;outline-color:#fff9b9;box-shadow:0 0 18px #ffac27}
+#moves #punch.ready{outline-color:#fff9b9;box-shadow:0 0 18px #ffac27}
 #moves em{top:-2px;right:-4px;color:#251535;border:1px solid #fff2b3;background:linear-gradient(#fff4ae,#ffb22b);box-shadow:0 2px 0 #291737}
 #moves button[data-key]::after{top:-7px;border-radius:8px;color:#ffefd1;line-height:1.15;box-shadow:0 1px 2px #0e1627}
 #stick{border-color:#bed9f683;box-shadow:inset 0 0 0 3px #0b193a70,0 3px 8px #080e224d;background:radial-gradient(circle,#0c213b77 46%,#a9d3ff66 47%,#1423408c 49%,#122243ae 67%,#afcffd77 69%,#18263d 71%)}

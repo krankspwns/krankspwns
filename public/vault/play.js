@@ -16,6 +16,14 @@ const now=()=>Date.now()+clock;
 const own=()=>room?.players.find(p=>p.id===room.meId);
 const code=new URLSearchParams(location.search).get('room')?.toUpperCase()||'';
 const keys=new Set();
+// iPadOS can identify as a Mac and report hover when a trackpad is paired.
+const mobileDevice=navigator.userAgentData?.mobile||/Android|iPhone|iPod|iPad|Mobile/i.test(navigator.userAgent)||
+  (navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform));
+const finePointer=matchMedia('(hover:hover) and (pointer:fine)');
+const desktopControls=()=>!mobileDevice&&finePointer.matches;
+function syncKeyHints(){$('app').classList.toggle('key-hints',desktopControls())}
+finePointer.addEventListener('change',syncKeyHints);
+syncKeyHints();
 const view={yaw:0,pitch:-.24,chase:false,back:false,gentle:matchMedia('(prefers-reduced-motion: reduce)').matches};
 const options={look:100,buzz:true,gentle:view.gentle,graphics:'auto'};
 try{Object.assign(options,JSON.parse(localStorage.getItem('vr-options')))}catch{}
@@ -340,11 +348,11 @@ function hud(){
   const field=vaultSimulation.fieldFor(current,p,at);
   const nearbySpring=vaultMap.springs.findIndex(s=>vaultMap.distance(s,p)<3.5);
   const pad=w?.springs?.[nearbySpring];
-  setText('hint',wait>0?(matchMedia('(hover:hover) and (pointer:fine)').matches&&!locked()?'Click to aim with the mouse · ':locked()?'Left click punches · Right click uses items · ':'Drag to look around · ')+wait:
+  setText('hint',wait>0?(desktopControls()&&!locked()?'Click to aim with the mouse · ':desktopControls()&&locked()?'Left click punches · Right click uses items · ':'Drag to look around · ')+wait:
     p.netUntil>at?'Caught · Move inside the net · '+Math.ceil((p.netUntil-at)/1000)+'s':
     winding?'Aim · Spear launches automatically':
     charging?(at-p.charge>=vaultSimulation.CHARGE_MS?'Release to smash':'Hold for a charged strike'):
-    riding?'Rocket · '+Math.ceil((p.rocketUntil-at)/1000)+'s · Steer with '+(matchMedia('(pointer:fine)').matches?'WASD':'the stick'):
+    riding?'Rocket · '+Math.ceil((p.rocketUntil-at)/1000)+'s · Steer with '+(desktopControls()?'WASD':'the stick'):
     p.pour?'Banking…':
     p.stun>at?'':
     rescue?'Tap Revive to help your teammate':

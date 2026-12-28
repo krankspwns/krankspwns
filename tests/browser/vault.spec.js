@@ -1293,3 +1293,31 @@ test('minimap caches terrain, turns the player arrow and redraws shuffled island
   });
   expect(result).toEqual({cached:true,turn:true,shuffled:true});
 });
+
+test('keyboard badges require a desktop pointer even on a tablet with a trackpad',async({page})=>{
+  await page.route('**/vault/world.js',route=>route.fulfill({contentType:'text/javascript',body:'export function world(){}'}));
+  await page.setViewportSize({width:852,height:393});
+  // Hold the display resolution constant while varying input capabilities.
+  await page.addInitScript(()=>{
+    const device=new URLSearchParams(location.search).get('device');
+    Object.defineProperties(navigator,{
+      userAgentData:{value:undefined},
+      platform:{value:device==='iPad'?'MacIntel':'Linux'},
+      maxTouchPoints:{value:device==='desktop'?0:5},
+      userAgent:{value:device==='Android'?'Android':'Desktop'}
+    });
+    const media=window.matchMedia.bind(window);
+    window.matchMedia=query=>query==='(hover:hover) and (pointer:fine)'?
+      media(device==='touch'?'not all':'all'):media(query);
+  });
+  for(const device of ['desktop','iPad','Android','touch']){
+    await page.goto('/vault.html?device='+device);
+    await expect(page.locator('#voice button').first()).toBeAttached();
+    const badges=await page.evaluate(()=>{
+      document.querySelector('#app').classList.add('run');
+      return [...document.querySelectorAll('#moves [data-key]')].map(el=>getComputedStyle(el,'::after').display);
+    });
+    expect(badges.length).toBeGreaterThan(4);
+    expect(badges.every(d=>d===(device==='desktop'?'block':'none')),device).toBe(true);
+  }
+});
