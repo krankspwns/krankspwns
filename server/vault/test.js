@@ -7,6 +7,40 @@ require('../../lib/vault-primary.json').host=''; // Never contact a deployed hos
 const api=require('../../api/vault');
 const {createServer,listenAddress}=require('./index');
 
+async function motion(){
+  const {peerMotion}=await import('../../public/vault/live.js');
+  const {reconcile}=await import('../../public/vault/motion.js');
+  const history=peerMotion(),pos={};
+  const add=(tick,at,x=tick/200)=>history.push({start:0,tick,players:[{id:'guest',x,z:0,dx:5}]},at);
+  add(0,0);add(40,33);
+  assert.ok(history.sample(48)('guest',pos));
+  assert.ok(pos.x>0&&pos.x<.2,'between confirmed positions');
+  let last=pos.x;
+  for(const [tick,at] of [[60,72],[100,98],[140,146],[160,151]]){
+    add(tick,at);
+    history.sample(at)('guest',pos);
+    assert.ok(pos.x>=last,'uneven arrivals cannot reverse steady movement');
+    last=pos.x;
+  }
+  history.sample(300)('guest',pos);
+  assert.ok(pos.x<=.921,'extrapolate at most 24 ms');
+  assert.equal(history.sample(350),undefined);
+  add(400,500,20);
+  history.sample(500)('guest',pos);
+  assert.equal(pos.x,20,'no old positions after a stall');
+  history.reset();
+  assert.equal(history.sample(501),undefined);
+  const a={frameAt:0};
+  reconcile(a,pos,1,0,0,0,0,100);
+  reconcile(a,pos,1.1,0,5,0,20,100);
+  assert.equal(pos.x,1.1,'immediate predicted input');
+  a.frameAt=20;
+  reconcile(a,pos,1,0,5,0,40,120);
+  assert.ok(pos.x>1&&pos.x<1.2,'blend small correction');
+  a.frameAt=40;
+  reconcile(a,pos,10,0,0,0,60,140);
+  assert.equal(pos.x,10,'snap large discontinuities');
+}
 async function main(signed){
   const {generateKeyPairSync}=require('node:crypto');
   const pair=generateKeyPairSync('ed25519');
@@ -215,4 +249,4 @@ async function main(signed){
     server.close();
   }
 }
-require('./benchmark')(80).then(()=>main(false)).then(()=>main(true)).catch(e=>{console.error(e);process.exitCode=1});
+require('./benchmark')(80).then(motion).then(()=>main(false)).then(()=>main(true)).catch(e=>{console.error(e);process.exitCode=1});

@@ -17,7 +17,7 @@ async function run(steps){
         const a=3*i+j/70;
         inputs[p.id]={at:r.tick,x:Math.sin(a),z:Math.cos(a),face:a,seq:j+1,op:j%20===0?'punch':j%25===0?'grab':j%41===0?'jump':''};
       }
-      advance(r,inputs,r.tick+60);
+      advance(r,inputs,r.start+Math.round((j+1)*1000/30));
       const {full,keyframe,delta}=encode(game,r);
       const wire=delta||keyframe;
       if(delta)assert.equal(decode(null,JSON.parse(delta)),null);
@@ -26,7 +26,7 @@ async function run(steps){
       baseline+=Buffer.byteLength(full);
       bytes+=Buffer.byteLength(wire);
     }
-    const mbps=b=>(n*b*8/steps/.06/1e6).toFixed(2);
+    const mbps=b=>(n*b*8/steps*30/1e6).toFixed(2);
     console.log(n+' seats, '+steps+' frames, '+mbps(baseline)+' -> '+mbps(bytes)+' Mbps, '+Math.round(100*(1-bytes/baseline))+'% saved');
     assert.ok(bytes<baseline*.6);
   }

@@ -1,7 +1,7 @@
 import {spearMotion,throwPose} from './spear-pose.js';
 import {netLauncher,netEffects} from './nets.js';
 import {explosions} from './explosion.js';
-import {stride,follow} from './motion.js';
+import {stride,follow,reconcile} from './motion.js';
 import {swingTrail} from './armoury.js';
 import {chestKick} from './treasure.js';
 import {healingAreas,springLift,springRecoil} from './healing.js';
@@ -54,7 +54,7 @@ export function governor(start,change,ceiling=2){
       // A steady 30 Hz lobby (including iOS Low Power Mode) is fine.
       // Reserve sub-native resolution for sustained severe stalls.
       if(!tier&&median>42){lower();return}
-      if(tier&&(median>(lobby?36:22)||tail>(lobby?48:35))){lower();return}
+      if(tier&&(median>(lobby?36:20)||tail>(lobby?48:30))){lower();return}
       const fast=pressure?median<36&&tail<42:median<18.5&&tail<21;
       steady=fast?steady+1:0;
       if(steady>=5&&(pressure||tier<ceiling))set(pressure?tier:tier+1);
@@ -542,8 +542,8 @@ export function world(canvas,layer,read,feel){
   });
   function draw(ms){
     requestAnimationFrame(draw);
-    if(lost||document.hidden||innerHeight>=innerWidth||ms-last<12)return;
-    const {room:r,now,preview,view}=read();
+    if(lost||document.hidden||innerHeight>=innerWidth||ms-last<8)return;
+    const {room:r,now,preview,view,peer,confirmed}=read();
     const run=r?.phase==='run', people=r?.players||[preview],left=run?r.end-now:vaultMap.LENGTH;
     const w=canvas.clientWidth,h=canvas.clientHeight,dt=Math.min(.06,(ms-last)/1000),t=ms/1000;last=ms;
     if(stats.sample(ms)){
@@ -576,18 +576,26 @@ export function world(canvas,layer,read,feel){
       const a=actors.get(p.id)||actor(p);
       const {root,rig,label,ring}=a;
       const color=run&&p.boost>now?0xfff4a9:run&&r.team?colors[p.side]:own?ice:0xffcc69;
-      ring.material.color.setHex(color);
-      label.style.setProperty('--tone','#'+color.toString(16).padStart(6,'0'));
+      if(a.tone!==color){
+        a.tone=color;
+        ring.material.color.setHex(color);
+        label.style.setProperty('--tone','#'+color.toString(16).padStart(6,'0'));
+      }
       const title=run&&r.world?.wanted===p.id?'⚑ 60 · ':run&&r.team&&p.hp===0&&player.side===p.side?'✚ ':'';
       const text=title+p.name+(run?(p.out?' ✓':haul(p)?' · '+haul(p):''):'');
       if(label.textContent!==text)label.textContent=text;
       const flat=run&&down(p,now);
-      if(run&&!p.out)label.dataset.hp=flat?'ko':p.hp<=30?'low':'ok';else delete label.dataset.hp;
-      label.style.setProperty('--hp',(p.hp??HP)/HP*100+'%');
+      const status=run&&!p.out?(flat?'ko':p.hp<=30?'low':'ok'):null;
+      if(a.status!==status||a.health!==p.hp){
+        a.status=status;a.health=p.hp;
+        if(status)label.dataset.hp=status;else delete label.dataset.hp;
+        label.style.setProperty('--hp',(p.hp??HP)/HP*100+'%');
+      }
       root.visible=!(run&&p.out)&&!(first&&own);
       const surfing=run&&!flat&&p.rocketUntil>now;
       hold(a.gear,run&&!flat&&!surfing?inHand(p,now):'',1.25);
-      label.hidden=!r||!root.visible||(playing&&own);
+      const hide=!r||!root.visible||(playing&&own);
+      if(label.hidden!==hide)label.hidden=hide;
       const count=Math.min(4,people.length),lane=Math.floor(i/4);
       const tx=run?p.x:((i%4)-(Math.min(count,people.length-lane*4)-1)/2)*1.69;
       const tz=run?p.z:1.2-lane*1.72;
@@ -596,20 +604,17 @@ export function world(canvas,layer,read,feel){
       // across server corrections, never across a respawn.
       const fraction=run?Math.min(vaultSimulation.STEP,Math.max(0,now-r.tick))/1000:0;
       const x=tx+dx*fraction,z=tz+dz*fraction;
-      if(!a.ready||phase!==r?.phase||Math.hypot(root.position.x-x,root.position.z-z)>5){
-        root.position.set(x,0,z);a.ready=true;
+      if(!a.ready||phase!==r?.phase||a.up!==p.up||Math.hypot(root.position.x-x,root.position.z-z)>5){
+        root.position.set(x,0,z);a.ready=true;a.base=null;
       }else if(run&&own){
-        const elapsed=Math.min(.22,Math.max(0,now-a.frameAt)/1000);
-        const moved=Math.min(elapsed,Math.max(0,r.tick+fraction*1000-a.frameAt)/1000);
-        const ex=root.position.x+dx*moved-x,ez=root.position.z+dz*moved-z;
-        const weight=Math.exp(-elapsed*13);
-        root.position.x=x+ex*weight;root.position.z=z+ez*weight;
-      }else {
+        reconcile(a,root.position,x,z,dx,dz,Math.min(now,r.tick+vaultSimulation.STEP),confirmed);
+      }else if(!(run&&peer&&peer(p.id,root.position))){
         root.position.lerp(v.set(x,0,z),1-Math.exp(-dt*14));
       }
+      a.up=p.up;
       const recoil=run&&!view.gentle&&springRecoil(p,now);
       if(recoil)root.position.set(recoil.x,0,recoil.z);
-      a.frameAt=now;
+      a.frameAt=run?Math.min(now,r.tick+vaultSimulation.STEP):now;
       const ground=run?vaultSimulation.levelAt(p):0;
       root.position.y=ground+(run?Math.max(0,springLift(root.position)-p.y):0);
       stride(a,p,p.y-ground,dt,now,run&&!flat,view.gentle);

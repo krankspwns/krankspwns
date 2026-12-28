@@ -38,7 +38,7 @@ function stats(values){
 }
 async function trial(host,instance,WS,decode){
   const seats=[],sockets=[],sent=[new Map(),new Map()],samples=[[],[]],pings=[];
-  let broken=false;
+  let broken=false,firstFrame,lastFrame,frames=0;
   try{
     for(const name of ['TestFox','TestPanda']){
       const s=await api(seats.length?'join':'create',{code:seats[0]?.code,name});
@@ -62,6 +62,11 @@ async function trial(host,instance,WS,decode){
           try{
             frame=decode(frame,JSON.parse(data));
             if(frame?.start!==start||frame.done)return fail();
+            if(i===0&&frame.tick>start){
+              lastFrame=performance.now();
+              firstFrame??=lastFrame;
+              frames++;
+            }
             const j=1-i,seq=frame.players.find(p=>p.id===seats[j].pid).seq;
             if(sent[j].has(seq)){
               samples[j].push(performance.now()-sent[j].get(seq));
@@ -91,6 +96,7 @@ async function trial(host,instance,WS,decode){
     await wait(750);
     const differences=samples.flatMap(a=>a.slice(1).map((v,i)=>Math.abs(v-a[i])));
     const jitter=differences.reduce((a,b)=>a+b,0)/differences.length;
+    if(frames>1)console.log('Game updates:',((frames-1)*1000/(lastFrame-firstFrame)).toFixed(1),'Hz');
     console.log('Ping:',stats(pings),pings.length+'/40');
     console.log('Peer movement:',stats(samples.flat()),'jitter',jitter.toFixed(1)+' ms',
       samples.flat().length+'/80 observed, disconnected:',broken);

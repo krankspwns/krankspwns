@@ -3,7 +3,7 @@ const http=require('node:http');
 const fs=require('node:fs');
 const crypto=require('node:crypto');
 const {WebSocketServer}=require('ws');
-const {advance}=require('../../public/vault/simulation');
+const {advance,STEP}=require('../../public/vault/simulation');
 const {VERSION}=require('../../public/vault/map');
 // Update and test compatibility explicitly before introducing another ruleset.
 const maps=[19,20,21,22,23,24,25];
@@ -33,7 +33,7 @@ function encode(game,r){
   game.frameId=id;
   const keyframe='{"frameId":'+id+','+full.slice(1);
   let delta;
-  if(game.previous&&id%30!==1&&!current.done){
+  if(game.previous&&id%60!==1&&!current.done){
     const patch=JSON.stringify({base,frameId:id,ops:changes(game.previous,current)});
     if(patch.length<keyframe.length)delta=patch;
   }
@@ -94,7 +94,7 @@ function createServer({secret,origins,maxRooms=12,publicKey,commit,drainFile,aud
         if(version<25&&s.world)delete s.world.islandRush;
         if(version<24&&s.world)delete s.world.chargedGear;
         if(version<23&&s.world)delete s.world.rocketRide;
-        game={version,state:s,inputs:Object.create(null),peers:new Map(),sent:0};
+        game={version,state:s,inputs:Object.create(null),peers:new Map()};
         rooms.set(key,game);
       }
       game.last=now;
@@ -164,9 +164,10 @@ function createServer({secret,origins,maxRooms=12,publicKey,commit,drainFile,aud
         for(const c of game.peers.values())c.terminate();
         rooms.delete(key);continue;
       }
-      advance(r,game.inputs,now-80);
-      if(now-game.sent<49||!game.peers.size)continue;
-      game.sent=now;
+      // Batch fixed 20 ms physics steps on the broadcast clock. Keep one
+      // step for timestamped turns without holding back four steps of play.
+      advance(r,game.inputs,now-STEP);
+      if(!game.peers.size)continue;
       const packet=encode(game,r);
       for(const c of game.peers.values()){
         if(c.readyState!==1||c.bufferedAmount>=32768)continue;
@@ -178,7 +179,7 @@ function createServer({secret,origins,maxRooms=12,publicKey,commit,drainFile,aud
         }
       }
     }
-  },20);
+  },1000/30);
   const cleanup=setInterval(()=>{
     const now=Date.now();
     for(const [prefix,expires] of used)if(expires<now)used.delete(prefix);
