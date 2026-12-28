@@ -26,7 +26,13 @@ Each rocket has three charges. Tap **Ride** to hop aboard for up to four seconds
 
 Stride and landing compression respond to velocity and height. The contact history is local to each avatar and does not change collision, jump height or hit timing.
 
+[Spear action icons](skybound-spear-icons.png) distinguish the wind trail on Throw from the impact flash on Stab. The torso leans forward before release. The spear charge uses the right hand socket, with an elbow added on first use. A stationary throw plants the left foot forward. Moving and airborne characters keep their locomotion. On contact, the net drops to the floor and the rim stretches at pressure points. Both effects use the shared simulation timestamps.
+
 ## Phase 5 landscape HUD
+
+[Borderless controls study](skybound-floating.jpg) shows the actions as floating icons with short underlines. It is a preview only.
+
+[Compare the movement stick, action buttons and meters](skybound-controls.jpg) on the same landscape frame. [A · Compass brass](skybound-hud.jpg) is the default. [B · Neon arcade](skybound-neon.jpg) and [C · Clear glass](skybound-glass.jpg) are visual studies.
 
 [Touch controls](skybound-hud.jpg) · [Desktop controls](skybound-desktop.jpg) · [HUD in motion](skybound-hud.webp) · [Side menu](skybound-menu.jpg). Hold Peek (Q) to look behind without changing course. The menu contains the camera toggle, settings, instructions and the exit confirmation. Multiplayer continues while the menu is open. The compass shows heading and target separately. The belt keeps the equipped item and reserve together. Score changes use confirmed individual or team totals and the feed shows up to two recent eliminations.
 

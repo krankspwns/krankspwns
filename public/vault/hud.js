@@ -6,25 +6,6 @@ const {act,TRICKS,distance,shrines,wind,gardenAt,kind}=vaultMap;
 const {haul,down,DOWN,HP,POUR}=vaultSimulation;
 const $=id=>document.getElementById(id);
 export const ITEM={net:'Net launcher',bubble:'Bubble shield',banana:'Banana',magnet:'Magnet',hook:'Grappling hook',medkit:'Medkit',rocket:'Rocket',spear:'Spear',hammer:'War hammer',bomb:'Bombs'};
-const line='fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"';
-export const icon=name=>'<svg viewBox="0 0 24 24" aria-hidden="true" '+line+'>'+({
-  net:'<path fill="#117787" stroke="#ffe194" stroke-width="1.4" d="M2 5Q12 1 22 5L19 18Q12 23 5 18Z"/><path stroke="#bcffff" stroke-width="1.3" d="M3 8l11 11M7 4l13 12M14 4l7 7M21 8 10 19M17 4 4 16M10 4l-7 7"/><path stroke="#ffcb55" d="M2 5h.2M22 5h-.2M5 18h.2M19 18h-.2"/>',
-  block:'<path d="M12 2 3 6v5q0 7 9 11 9-4 9-11V6Z"/><path d="m7.5 11 3 3 6-6"/>',
-  jump:'<path d="M12 19V6M6 11l6-6 6 6"/>',dash:'<path d="M5 6l6 6-6 6M12 6l6 6-6 6"/>',
-  slide:'<circle cx="8" cy="6" r="2"/><path d="M9.500 10l4 3.500 6 .500M9.500 10l-3 5 7 3M3 20h17"/>',
-  spear:'<path d="M4 20 15 9M13 7l7-3-3 7-3-1zM6 21l-3-3"/>',hammer:'<path d="M5 21 14 9M10 5l9 6 2-3-9-6z"/>',
-  bomb:'<circle cx="11" cy="14" r="6.500"/><path d="M15 9l2-2M17 7c0-2 2-3 3-2"/>',medkit:'<path d="M4 8h16v11H4zM9 8V5h6v3M12 11v5M9.500 13.500h5"/>',
-  rocket:'<path d="M12 3c3 2 4 6 4 9l-2 4h-4l-2-4c0-3 1-7 4-9zM8 12l-3 4h4M16 12l3 4h-4M12 17v4"/>',
-  punch:'<path d="M5 11V8.500a1.700 1.700 0 0 1 3.400 0V7a1.700 1.700 0 0 1 3.400 0 1.700 1.700 0 0 1 3.400.500 1.600 1.600 0 0 1 3.300.600V13c0 4-2.500 6.500-6.500 6.500S5 17 5 13.500zM8.400 8.500V11M11.800 7.500V11M15.200 8V11"/>',
-  throw:'<path d="M4 17 3 8l5 4 4-7 4 7 5-4-1 9z"/>',
-  bubble:'<circle cx="12" cy="12" r="8.500"/><path d="M8 9.500A5 5 0 0 1 11 7"/>',
-  banana:'<path d="M5 6c1 8 6 12 14 11-2 3-6 4-9 3C5 18 3 12 5 6zM5 6 4 4"/>',
-  magnet:'<path d="M5 4v8a7 7 0 0 0 14 0V4h-4v8a3 3 0 0 1-6 0V4zM5 8h4M15 8h4"/>',
-  hook:'<path d="M12 3v9M12 12c-5 0-7 3-7 7M12 12c5 0 7 3 7 7M12 12v8M5 19l-2-2M5 19l2-2M19 19l-2-2M19 19l2-2"/>',
-  hand:'<path d="M7 12V6.500a1.500 1.500 0 0 1 3 0V11 4.500a1.500 1.500 0 0 1 3 0V11 6a1.500 1.500 0 0 1 3 0v8c0 4-2 6-5 6s-4-1.500-7-6c-1-2 1-3 3-2z"/>',
-  coins:'<ellipse cx="12" cy="7" rx="7" ry="3"/><path d="M5 7v5c0 1.700 3 3 7 3s7-1.300 7-3V7M5 12v5c0 1.700 3 3 7 3s7-1.300 7-3v-5"/>',
-  back:'<path d="M4 9h11a5 5 0 0 1 0 10h-4M4 9l4-4M4 9l4 4"/>'
-}[name]||'')+'</svg>';
 const TITLES=[['Sneak in','Fill your sack. Bank it before someone takes it.'],['The vault wakes','Two Guardians hunt nearby runners.'],['Final minute','Bank for a multiplier or hunt rivals for +200 gold.']];
 export function hud(settings){
   const seen=new Map();let current=-2,ticked=0,banner,lastStep=0,lastJingle=0,poured=0,mineHit=0,since=0;
@@ -183,6 +164,7 @@ export function hud(settings){
     }
     const hp=flat>=0?0:me.hp??HP;
     $('health').classList.toggle('healing',!!me.healing);$('health').hidden=me.out;$('health').style.setProperty('--fill',hp/HP*100+'%');$('health').dataset.low=hp<=30?1:0;
+    $('health').dataset.down=flat>=0?1:0;
     text('healthText',flat>=0?'Up in '+Math.ceil((1-flat)*DOWN/1000):String(Math.ceil(hp)));
     air(Math.min(1,Math.hypot(me.dx||0,me.dz||0)/14+(kind(r.tricks,gardenAt(me))===1&&gardenAt(me)>=0&&wind(left)?.5:0)));
     // Sack and banking

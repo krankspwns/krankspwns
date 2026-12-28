@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-51 -51 102 102">
+  <defs>
+    <radialGradient id="glass">
+      <stop stop-color="#102145" stop-opacity=".18"/>
+      <stop offset="1" stop-color="#082340" stop-opacity=".64"/>
+    </radialGradient>
+    <linearGradient id="gold" x2="0" y2="1">
+      <stop stop-color="#fff8b4"/>
+      <stop offset=".52" stop-color="#ffcd51"/>
+      <stop offset="1" stop-color="#ffa226"/>
+    </linearGradient>
+    <g id="direction">
+      <path d="M-7-34L0-41L7-34L0-37Z" fill="white"/>
+      <circle cx="27" cy="27" r="1.8" fill="#ffe599"/>
+    </g>
+  </defs>
+  <circle r="50" fill="url(#glass)" stroke="#ffedb9"/>
+  <circle r="48" fill="none" stroke="url(#gold)" stroke-width="4" stroke-dasharray="50 5 5 15.4" transform="rotate(12)"/>
+  <circle r="28" fill="#142c4f" fill-opacity=".45" stroke="#fff3c4" stroke-opacity=".55"/>
+  <use href="#direction"/>
+  <use href="#direction" transform="rotate(90)"/>
+  <use href="#direction" transform="rotate(180)"/>
+  <use href="#direction" transform="rotate(270)"/>
+</svg>

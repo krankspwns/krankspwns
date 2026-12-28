@@ -1,9 +1,10 @@
+import {moves,portraits} from './action-icons.js';
 import {scoreboard} from './arcade.js';
 import {radar} from './radar.js';
 import {lobbyStatus,serverReady,recheck} from './readiness.js';
 import {transport} from './live.js';
 import {world} from './world.js';
-import {hud as sense,icon,ITEM} from './hud.js';
+import {hud as sense,ITEM} from './hud.js';
 const $=id=>document.getElementById(id);
 let room,seat,clock=0,preview={id:'preview',name:'',av:'fox'},timer,notice,layout='',busy=false;
 const path=[],actions=[];
@@ -28,6 +29,11 @@ const view={yaw:0,pitch:-.24,chase:false,back:false,gentle:matchMedia('(prefers-
 const options={look:100,buzz:true,gentle:view.gentle,graphics:'auto'};
 try{Object.assign(options,JSON.parse(localStorage.getItem('vr-options')))}catch{}
 view.gentle=options.gentle;view.graphics=options.graphics;
+function setGlass(value){
+  options.glass=['balanced','dark'].includes(value)?value:'clear';
+  $('moves').dataset.glass=$('optGlass').value=options.glass;
+}
+setGlass(options.glass);
 const effects=sense(options);
 let easy=false;
 // A quiet in-game question instead of a browser alert.
@@ -255,27 +261,33 @@ function render(){
     if(host){const b=document.createElement('button');b.className='primary';b.textContent='Back to lobby';b.onclick=()=>action('reset');$('panel').append(b)}
   }
 }
-// The same four-by-four atlas serves every loadout. Retain the inline
-// symbols on slow connections and if the artwork cannot be decoded.
-const tiles=['punch','block','jump','slide','hammer','spear','bomb','medkit',
-  'rocket','bubble','magnet','hook','banana','throw','coins','dash'];
+// The lobby buttons still use the illustrated atlas.
 const art=new Image();
 art.onload=()=>$('app').classList.add('illustrated');
 art.src='/vault/actions.webp';
 const label=(id,name,words,count='')=>{
   const el=$(id),key=name+words+count;
   if(el.dataset.face===key)return;
-  const slot=tiles.indexOf(name);
   el.dataset.face=key;
+  const inventory=id==='equipped'||id==='swap';
   if(id==='swap'||id==='replace')el.setAttribute('aria-label',(id==='swap'?'Swap to ':'Replace ')+ITEM[name]+(count?' · '+count+' charges':''));
-  el.innerHTML='<i aria-hidden="true">'+icon(name)+'</i><span></span>';
-  if(slot>=0){
-    el.firstChild.className='tile';
-    el.firstChild.style.backgroundPosition=(slot%4*100/3)+'% '+(Math.floor(slot/4)*100/3)+'%';
+  const symbol=id==='replace'?'replace':name;
+  // Keep the SVG mounted while the charge percentage or ammo count changes.
+  if(el.dataset.symbol!==symbol){
+    el.dataset.symbol=symbol;
+    el.innerHTML='<i aria-hidden="true">'+(inventory?portraits[name]:moves[symbol])+'</i><span></span>';
+    if(id==='swap')el.firstChild.insertAdjacentHTML('afterend','<b aria-hidden="true">'+moves.swap+'</b>');
   }
-  el.lastChild.textContent=words;
-  if(count){const n=document.createElement('em');n.textContent=count;el.append(n)}
+  el.querySelector('span').textContent=words;
+  const badge=el.querySelector('em');
+  if(!count)badge?.remove();
+  else (badge||el.appendChild(document.createElement('em'))).textContent=count;
 };
+const captions={hop:'Hop off',jump:'Jump',double:'Double',dash:'Dash',throw:'Throw',
+  counter:'Counter',upper:'Uppercut',stab:'Stab',hammer:'Swing',punch:'Punch',
+  net:'Fire net',spear:'Throw',bomb:'Throw',medkit:'Deploy',rocket:'Ride',boost:'Boost',
+  hook:'Grapple',bubble:'Shield',magnet:'Attract',banana:'Throw'};
+label('behind','peek','Peek');
 function hud(){
   if(room?.phase!=='run')return;
   const at=now(),current=scene(at);
@@ -288,7 +300,7 @@ function hud(){
   const time=wait>0?'4:00':Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
   const rank=1+current.players.filter(q=>!q.departed&&q.score>p.score).length;
   const alert=left<=30&&left>=27,count=left<=10&&left>0;
-  const clock=count?left:alert?'30 seconds left':time;
+  const clock=count?left:alert?'30 seconds':time;
   scoreboard(room,room.players.find(q=>q.id===room.meId),clock,count?'count':alert?'alert':act===2?'late':'',rank,view.gentle);
   label('equipped',p.item||'punch',p.item?'Active':'Fists',p.ammo>1?p.ammo:'');
   $('equipped').setAttribute('aria-label',ITEM[p.item]||'Fists');
@@ -312,35 +324,40 @@ function hud(){
   const range=Math.ceil(vaultMap.distance(target,p));
   setText('range',home?'Here':range+' m');
   $('compass').classList.toggle('arrived',home);
-  const degrees=(Math.round(yaw*180/Math.PI)%360+360)%360;
-  setText('heading',['N','NE','E','SE','S','SW','W','NW'][Math.round(degrees/45)%8]+' '+degrees+'°');
   $('bearing').style.transform='rotate('+(-yaw)+'rad)';
   $('needle').style.transform='rotate('+bearing+'rad)';
   const lever=shrine>=0&&!p.item;
   $('grab').hidden=riding||!rescue&&!lever&&(!p.item||p.item==='hammer');
   $('grab').dataset.action=rescue?'revive':'grab';
   $('grab').disabled=rescue?false:lever?current.flare[shrine]>at-7500:p.used>at-450;
-  if(rescue)label('grab','medkit','Revive');
-  else if(lever)label('grab','hand','Trap');
-  else if(!$('grab').hidden)label('grab',p.item,{net:'Fire net',spear:'Throw',bomb:'Throw',medkit:'Deploy',rocket:w?.rocketRide?'Ride':'Boost',hook:'Grapple',bubble:'Shield',magnet:'Attract',banana:'Throw'}[p.item]||'Use',p.ammo>1?p.ammo:'');
+  if(rescue)label('grab','revive','Revive');
+  else if(lever)label('grab','trap','Trap');
+  else if(!$('grab').hidden&&!p.throwAt){
+    const use=p.item==='rocket'&&!w?.rocketRide?'boost':p.item;
+    label('grab',use,captions[use]||'Use',p.ammo>1?p.ammo:'');
+  }
   label('slide','slide','Slide');$('slide').disabled=riding||p.lastSlide>at-1150||air;
-  if(riding)label('jump','jump','Hop off');
-  else label('jump',air&&p.double&&!p.dashed?'dash':'jump',air?!p.double?'Double':!p.dashed?'Dash':'Jump':'Jump');
+  const jump=riding?'hop':air&&!p.double?'double':air&&!p.dashed?'dash':'jump';
+  label('jump',jump,captions[jump]);
   const armed=vaultSimulation.WEAPONS[p.item]&&!p.crown;
-  label('punch',p.crown?'throw':armed?p.item:'punch',p.crown?'Throw':counter?'Counter':upper?'Uppercut':armed?{spear:'Stab',hammer:'Swing'}[p.item]:'Punch',armed&&p.item==='hammer'?p.ammo:'');
   $('punch').disabled=riding||!counter&&p.swing>at-vaultSimulation.cool(p);
   $('punch').classList.toggle('ready',counter||p.charge>at-3000&&at-p.charge>=vaultSimulation.chargeTime(p,w)&&!p.crown);
   const charging=!!(w?.chargedGear&&p.charge&&!p.crown&&(p.item==='spear'||p.item==='hammer'));
   const winding=!!p.throwAt;
+  if(!charging||winding){
+    const strike=p.crown?'throw':counter?'counter':upper?'upper':armed?(p.item==='spear'?'stab':'hammer'):'punch';
+    label('punch',strike,captions[strike],armed&&p.item==='hammer'?p.ammo:'');
+  }
   $('punch').classList.toggle('charging',charging&&!winding);
   $('grab').classList.toggle('charging',charging&&winding);
+  $('grab').classList.toggle('gust',charging&&winding&&!view.gentle);
   if(!rescue&&p.netUntil>at&&(p.item==='hook'||p.item==='rocket'))$('grab').disabled=true;
   if(winding)$('punch').disabled=$('grab').disabled=$('slide').disabled=true;
   if(charging){
     const percent=Math.min(100,Math.floor((at-p.charge)/100)*10);
     const action=winding?'grab':'punch';
     $(action).style.setProperty('--charge-color',p.item==='hammer'?'#ffbd47':'#57ecff');
-    label(action,p.item,percent>=100?'Smash':percent+'%');
+    label(action,winding?'spear':p.item==='hammer'?'smash':'stab',percent>=100?(winding?'Throw':'Smash'):percent+'%');
   }
   const prize=vaultMap.jackpot(room.start,at),crown=current.loot.find(q=>q.garden===prize&&prize>=0),worn=current.players.find(q=>q.crown&&q!==p);
   const garden=vaultMap.gardenAt(p),trick=garden<0?-1:vaultMap.kind(current.tricks,garden);
@@ -549,6 +566,7 @@ $('settings').onclick=()=>{
   $('optMotion').checked=!options.gentle;$('optBuzz').checked=options.buzz;$('optLook').value=options.look;$('optGraphics').value=options.graphics;
   $('optSound').checked=prefs.sfx;$('optMusic').checked=prefs.music;$('options').showModal();
 };
+$('optGlass').onchange=e=>{setGlass(e.target.value);store()};
 $('optMotion').onchange=e=>{options.gentle=view.gentle=!e.target.checked;store()};
 $('optBuzz').onchange=e=>{options.buzz=e.target.checked;store()};
 $('optLook').oninput=e=>{options.look=Number(e.target.value);store()};

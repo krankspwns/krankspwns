@@ -94,7 +94,7 @@ export function props(scene,kit,limited){
     body.castShadow=!limited;body.frustumCulled=false;o.add(body);
     const geo=new T.BufferGeometry(),at=new Float32Array(max*3),tone=new Float32Array(max*3);
     geo.setAttribute('position',new T.BufferAttribute(at,3));geo.setAttribute('color',new T.BufferAttribute(tone,3));
-    const shine=new T.Points(geo,new T.PointsMaterial({map:halo,size:1.35,vertexColors:true,transparent:true,opacity:.5,depthWrite:false,blending:T.AdditiveBlending,fog:false}));
+    const shine=new T.Points(geo,new T.PointsMaterial({map:halo,size:.95,vertexColors:true,transparent:true,opacity:.5,depthWrite:false,blending:T.AdditiveBlending,fog:false}));
     shine.frustumCulled=false;o.add(shine);scene.add(o);
     const pose=new T.Object3D();let n=0;
     let clock=0,quiet=false;
@@ -121,9 +121,9 @@ export function props(scene,kit,limited){
         pose.position.set(x,y,z);pose.rotation.set(.12,turn,.08);const k=[.92,1.12,1.35,1.53][tier]*scale;
         if(!quiet){
           const a=turn+.41,h=Math.max(0,Math.cos(clock*3.8+x*2.3+z));
-          stars.add(x+.411*k*Math.sin(a),y+.103*k,z+.411*k*Math.cos(a),.91*h**5);
+          stars.add(x+.26*k*Math.sin(a),y+.085*k,z+.26*k*Math.cos(a),.64*h**5);
         }
-        pose.scale.set(.4*k,.424*k,.4*k);pose.updateMatrix();
+        pose.scale.set(.25*k,.34*k,.25*k);pose.updateMatrix();
         body.setMatrixAt(n,pose.matrix);body.setColorAt(n,hues[tier]);hues[tier].toArray(tone,n*3);at.set([x,y,z],n*3);n++;
       },
       end(){stars.flush();body.count=n;geo.setDrawRange(0,n);body.instanceMatrix.needsUpdate=true;if(body.instanceColor)body.instanceColor.needsUpdate=true;geo.attributes.position.needsUpdate=geo.attributes.color.needsUpdate=true}

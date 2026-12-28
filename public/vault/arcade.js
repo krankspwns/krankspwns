@@ -1,3 +1,4 @@
+import {moves} from './action-icons.js';
 // Updates the scoreboard in place. Only authoritative scores can trigger a gain.
 const el=id=>document.getElementById(id);
 let previous,animation,flash;
@@ -6,8 +7,11 @@ export function clearArcade(){
   el('eliminations').replaceChildren();
 }
 export function scoreboard(r,player,clock,mode,rank,gentle){
-  if(!el('finalClock')){
-    el('stats').innerHTML='<i id="finalClock" role="timer"></i><span id="points"><b id="scoreLabel"></b> <strong id="scoreDigits"></strong><small id="scoreDelta"></small></span><span id="placement"></span><span id="koCount"></span>';
+  if(!el('points')){
+    el('stats').innerHTML=`
+      <span id="placement"><b id="rivalLabel"></b><strong id="rankValue"></strong></span>
+      <span id="points"><b id="scoreLabel"></b> <strong id="scoreDigits"></strong><small id="scoreDelta"></small></span>
+      <span id="koCount"><i aria-hidden="true">${moves.punch}</i><b>KO</b> <strong id="koDigits"></strong></span>`;
   }
   const set=(id,v)=>{const node=el(id);if(node.textContent!==String(v))node.textContent=v};
   set('finalClock',clock);el('finalClock').className=mode;
@@ -15,9 +19,10 @@ export function scoreboard(r,player,clock,mode,rank,gentle){
   const value=r.team?team(player.side):player.score;
   const rival=player.side?0:1;
   set('scoreLabel',r.team?(player.side?'Coral':'Jade'):'Score');
-  set('placement',r.team?(rival?'Coral ':'Jade ')+team(rival):(['1st','2nd','3rd'][rank-1]||rank+'th'));
+  set('rivalLabel',r.team?(rival?'Coral':'Jade'):'');
+  set('rankValue',r.team?team(rival):(['1st','2nd','3rd'][rank-1]||rank+'th'));
   el('placement').hidden=el('koCount').hidden=r.players.length<2;
-  set('koCount',(player.st?.kos||0)+' KO');
+  set('koDigits',player.st?.kos||0);
   if(value===previous)return;
   const diff=value-previous;
   previous=value;

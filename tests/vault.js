@@ -900,6 +900,7 @@ for(const duration of [600,1000]){
 // The wide net catches both sides on one tick without freezing movement.
 {
   const {NET}=require('../public/vault/simulation');
+  const {floor}=require('../public/vault/map');
   const r=room(6,true),[shooter,a,b,far,shielded,behind]=r.players;
   r.world.pads=[];r.world.crates=[];r.loot=[];r.chests=[];
   Object.assign(shooter,{x:-4,z:9,item:'net',ammo:1});
@@ -921,6 +922,16 @@ for(const duration of [600,1000]){
   for(let i=0;i<10;i++)move();
   assert.ok(a.x< -4.1&&b.x> -2);
   assert.ok(!a.hook&&!b.rocketUntil&&a.ammo===3&&b.ammo===3);
+  while(r.tick<net.until-900)move();
+  // Try to jump, double jump and air dash out at the very edge.
+  for(const seq of [3,4,5]){
+    advance(r,{1:{at:r.tick,x:-1,z:0,op:'jump',seq}},r.tick+60);
+    assert.ok(a.y<=floor(a)+.80001);
+    assert.ok(Math.hypot(a.x-net.x,a.z-net.z)<=NET.radius+.00001);
+    assert.equal(a.netUntil,net.until);
+    if(seq===4)assert.ok(a.double);
+    if(seq===5)assert.ok(a.dashed);
+  }
   while(r.tick<net.until-20)move();
   for(const p of [a,b])assert.ok(Math.abs(Math.hypot(p.x-net.x,p.z-net.z)-NET.radius)<.001);
   move();assert.ok(!a.netUntil&&!b.netUntil);

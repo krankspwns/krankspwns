@@ -216,7 +216,10 @@ test('hold to smash, in-game questions, settings and the Guardian act',async({pa
     ['radar','compass','placement','points','koCount','menu'].map(id=>document.getElementById(id).getBoundingClientRect().toJSON()));
   expect(Math.abs(mapBox.top-menuBox.top)).toBeLessThan(2);
   expect(Math.abs(navBox.top-menuBox.top)).toBeLessThan(2);
-  expect(place.bottom).toBeLessThanOrEqual(score.top);
+  expect(place.right).toBeLessThanOrEqual(score.left);
+  expect(place.right).toBeLessThanOrEqual(kos.left);
+  expect(place.top).toBeLessThanOrEqual(score.top);
+  expect(place.bottom).toBeGreaterThanOrEqual(kos.bottom);
   expect(score.bottom).toBeLessThanOrEqual(kos.top);
   expect(score.right).toBeLessThanOrEqual(menuBox.left);
   // Thumbs, map and messages must never overlap on a small phone.
@@ -227,7 +230,12 @@ test('hold to smash, in-game questions, settings and the Guardian act',async({pa
   }
   stage='late';
   await expect(page.locator('#goal')).toHaveText('Bank');
-  await expect(page.locator('#finalClock')).toContainText('30 seconds');
+  await expect(page.locator('#compass #finalClock')).toContainText('30 seconds');
+  await expect(page.locator('#heading')).toHaveCount(0);
+  const timer=await page.locator('#finalClock').boundingBox();
+  expect(timer.x).toBeGreaterThanOrEqual(navBox.x+navBox.width/2);
+  expect(timer.x+timer.width).toBeLessThanOrEqual(navBox.right);
+  expect(timer.y+timer.height).toBeLessThanOrEqual(navBox.bottom);
   stage='countdown';
   await expect(page.locator('#finalClock')).toHaveText(/^(10|9|8)$/);
   await page.screenshot({path:info.outputPath('countdown.png')});
@@ -411,6 +419,10 @@ test('the stick follows the left thumb, a held punch still aims, and the mouse p
   await expect(page.locator('#hint')).toBeVisible({timeout:15000});await page.waitForTimeout(3600);
   const mid=async id=>{const b=await page.locator(id).boundingBox();return {x:b.x+b.width/2,y:b.y+b.height/2,r:b.width/2}};
   const four={};for(const id of ['#punch','#jump','#slide'])four[id]=await mid(id);
+  expect(four['#jump'].x).toBeCloseTo(four['#slide'].x);
+  expect(four['#jump'].y).toBeLessThan(four['#punch'].y);
+  expect(four['#slide'].y).toBeGreaterThan(four['#punch'].y);
+  expect(four['#slide'].x).toBeGreaterThan(four['#punch'].x);
   expect(four['#punch'].r).toBeGreaterThan(four['#jump'].r);
   for(const id of ['#jump','#slide']){
     const gap=Math.hypot(four[id].x-four['#punch'].x,four[id].y-four['#punch'].y)-four[id].r-four['#punch'].r;
@@ -468,6 +480,9 @@ test('two full slots show Swap and an explicit Replace at a third crate',async({
   await page.locator('#start').click();
   await expect(page.locator('#grab')).toHaveText('Deploy');
   await expect(page.locator('#swap')).toContainText('Swap4');
+  await expect(page.locator('#equipped i svg')).toBeVisible();
+  await expect(page.locator('#swap i svg')).toBeVisible();
+  await expect(page.locator('#swap b svg')).toBeVisible();
   await expect(page.locator('#replace')).toBeVisible();
   await expect(page.locator('#app')).toHaveClass(/illustrated/);
   await page.waitForTimeout(3900);
@@ -1257,19 +1272,32 @@ test('net launcher mesh follows a captive and dissolves upward',async({page})=>{
     const scene=new T.Scene(),draw=netEffects(scene,vaultSimulation.NET);
     const n={x:0,z:0,y:1.05,dx:1,dz:0,at:500,caught:1000,until:4000,ids:['a']};
     const p={id:'a',hp:100,x:0,z:0,netHit:1000};
-    draw([n],[p],1500,true);
+    const shot={...n,caught:0,until:0,ids:[]};
+    draw([shot],[],500,true);
     const [mesh,dots]=scene.children;
-    const edge=()=>mesh.geometry.attributes.position.getX(33*7);
-    const rest=edge();p.x=2.2;
+    const extent=axis=>{
+      const points=mesh.geometry.attributes.position;
+      let max=-Infinity;
+      for(let i=0;i<points.count;i++)max=Math.max(max,points.getComponent(i,axis));
+      return max;
+    };
+    const packed=extent(2);
+    draw([shot],[],670,true);
+    const spread=dots.count===4&&extent(2)>packed+1.8;
+    draw([n],[p],1500,true);
+    const edge=()=>extent(0);
+    const rest=edge();
+    if(extent(1)>1.3)throw Error("Net rose above waist height");
+    p.x=2.2;
     draw([n],[p],1700,true);
     const stretched=edge()>rest+.2;
     const y=dots.instanceMatrix.array[13];
     draw([n],[p],4400,false);
     const lifted=dots.count>16&&dots.instanceMatrix.array[13]>y;
     draw([],[],4800,false);
-    return {stretched,lifted,hidden:!mesh.visible&&!dots.visible,weapon:netLauncher().children[0].isMesh};
+    return {spread,stretched,lifted,hidden:!mesh.visible&&!dots.visible,weapon:netLauncher().children[0].isMesh};
   });
-  expect(result).toEqual({stretched:true,lifted:true,hidden:true,weapon:true});
+  expect(result).toEqual({spread:true,stretched:true,lifted:true,hidden:true,weapon:true});
 });
 
 test('minimap caches terrain, turns the player arrow and redraws shuffled islands',async({page})=>{
@@ -1319,5 +1347,53 @@ test('keyboard badges require a desktop pointer even on a tablet with a trackpad
     });
     expect(badges.length).toBeGreaterThan(4);
     expect(badges.every(d=>d===(device==='desktop'?'block':'none')),device).toBe(true);
+  }
+});
+
+test('spear throw bends the elbow, braces both feet and recovers on animal and armoured rigs',async({page})=>{
+  await page.goto('/vault/map.js');
+  const poses=await page.evaluate(async()=>{
+    const {character}=await import('/avatars3d/studio.js');
+    const {spearMotion,throwPose}=await import('/vault/spear-pose.js');
+    const poses=[];
+    for(const name of ['fox','samurai']){
+      const model=await character(name);
+      const get=id=>model.scene.getObjectByName(id);
+      const joints=['Arm_R','Arm_L','Leg_R','Leg_L','Head','Torso'].map(id=>{
+        const joint=get(id);
+        return {joint,position:joint.position.clone(),rest:joint.quaternion.clone()};
+      });
+      const palm=get('HandSocket_R'),actor={model,joints,palm};
+      const sample=(t,plant=true)=>{
+        for(const j of joints){j.joint.position.copy(j.position);j.joint.quaternion.copy(j.rest)}
+        const cast=spearMotion(t<2000?{throwAt:2000}:{usedKind:'spear',used:2000},t,1000);
+        throwPose(actor,cast,plant);
+        const pos=palm.position.clone();
+        for(let node=palm;node!==get('Torso');node=node.parent){
+          pos.applyQuaternion(node.quaternion).add(node.position);
+        }
+        return {pitch:get('Torso').rotation.x,height:pos.y,forward:pos.z,elbow:model.elbow.quaternion.w,
+          rear:joints[2].joint.position.z,front:joints[3].joint.position.z};
+      };
+      const start=sample(1000),bend=sample(1250),draw=sample(1750),drive=sample(1900),snap=sample(2000),air=sample(1750,false);
+      const recovery=sample(2479);
+      poses.push({name,start,bend,draw,drive,snap,air,recovery,count:get('Arm_R').children.filter(j=>j.name==='Elbow_R').length});
+    }
+    return poses;
+  });
+  for(const {name,start,bend,draw,drive,snap,air,recovery,count} of poses){
+    expect(count,name).toBe(1);
+    expect(bend.elbow,name).toBeLessThan(.98);
+    expect(drive.pitch,name).toBeGreaterThan(draw.pitch+.2);
+    expect(snap.pitch,name).toBeGreaterThan(drive.pitch);
+    expect(recovery.pitch,name).toBeCloseTo(start.pitch,3);
+    expect(draw.height,name).toBeGreaterThan(start.height+.12);
+    expect(draw.forward,name).toBeLessThan(0);
+    expect(snap.forward,name).toBeGreaterThan(.12);
+    expect(draw.front,name).toBeGreaterThan(start.front);
+    expect(draw.rear,name).toBeLessThan(start.rear);
+    expect(air.front,name).toBe(start.front);
+    expect(recovery.height,name).toBeCloseTo(start.height,3);
+    expect(recovery.elbow,name).toBeCloseTo(1,3);
   }
 });

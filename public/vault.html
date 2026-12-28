@@ -9,7 +9,7 @@
 <main id="app"><canvas id="sky"></canvas><div id="labels"></div>
 <div id="grade" aria-hidden="true"></div><div id="veil" aria-hidden="true"></div><div id="threat" aria-hidden="true"></div><div id="blow" aria-hidden="true"><i></i></div>
 <header><a href="/?games=1" id="back">‹ Games</a>
-<div id="stats"></div><div id="voice" hidden></div><button id="menu" aria-label="Game menu" aria-controls="drawer" aria-haspopup="dialog"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 5h18M8 12h13M3 19h18"/></svg></button></header>
+<div id="stats"></div><div id="voice" hidden></div><button id="menu" aria-label="Game menu" aria-controls="drawer" aria-haspopup="dialog"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M2 5h20M2 19h13" stroke-width="3"/><path d="M2 12h17" stroke="#ffcf60" stroke-width="3"/></svg></button></header>
 <article id="panel"></article><output id="note"></output><div id="banner" role="status" hidden></div>
 <section id="controls" hidden>
 <div hidden id="shieldFx" aria-hidden="true"></div>
@@ -27,7 +27,13 @@
       <circle cx="24" cy="24" r="4" fill="#633817" stroke="#ffde89" stroke-width="1.5"/><circle cx="23" cy="23" r="1.5" fill="#fffad9"/>
     </svg>
   </div>
-  <div><b id="goal">Bank</b><span id="range"></span></div><div id="heading" aria-label="Heading"></div>
+  <div><b id="goal">Bank</b><span id="range"></span></div>
+  <div class="match-time">
+    <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <circle cx="10" cy="11" r="7"/><path d="M8 1h4M10 7v4l3 1"/>
+    </svg>
+    <span id="finalClock" role="timer"></span>
+  </div>
 </div>
 <div id="hunted" hidden><b id="pursuit"></b><span id="bossHealth"></span><i id="bossMeter"></i></div>
 <div id="eliminations" role="status"></div>
@@ -41,7 +47,7 @@
 </div></div>
 <div id="pour" hidden><b>Banking</b></div><div id="gain" aria-hidden="true"></div>
 <div id="stick" aria-label="Movement joystick"><i></i></div>
-<div id="aim" aria-hidden="true"></div><div id="marker" aria-hidden="true"><i></i><b></b></div><div id="moves"><button hidden id="replace" data-key="R"></button><button id="behind" data-key="Q" aria-label="Hold to look behind"><i><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M18 6 3 19l15 12v-7h6q7 0 9 10 9-20-9-20h-6Z" stroke="#062e51" stroke-width="3" stroke-linejoin="round" fill="#ffc24d"/><path d="M18 6 3 18l15 9v-7h7q7 0 9 6 2-12-10-12h-6Z" fill="#fff7d7"/><path d="m8 17 8-7v4Z" fill="white"/></svg></i><span>Peek</span></button><button id="slide" data-key="Shift"></button><button id="grab" data-key="E"></button><button id="punch" data-key="F"></button><button id="jump" data-key="Space"></button></div>
+<div id="aim" aria-hidden="true"></div><div id="marker" aria-hidden="true"><i></i><b></b></div><div id="moves"><button hidden id="replace" data-key="R"></button><button id="behind" data-key="Q" aria-label="Hold to look behind"></button><button id="slide" data-key="Shift"></button><button id="grab" data-key="E"></button><button id="punch" data-key="F"></button><button id="jump" data-key="Space"></button></div>
 <div id="hint"></div>
 </section></main>
 <dialog id="drawer" aria-labelledby="menuTitle">
@@ -59,7 +65,7 @@
 <p><b>Team rescues.</b> Get close and tap Revive (E) to get a teammate up early. Deploy a medkit to heal nearby teammates.</p>
 <p><b>Healing springs.</b> Stand on a green + after 1.5 seconds out of combat to heal 30 HP per second. The bubble pushes everyone else out, but attacks still hit. Leave or fight to release it. Reaching full health shuts that spring down for 10 seconds.</p>
 <p><b>Four minutes, three acts.</b> Crowns move between the gardens at first. At 2:30 the Golden and Obsidian Guardians wake. Each hunts the nearest available runner. Each has three lives of 200 HP. Punches, smashes, weapons and explosions deal their usual damage. Grab the scattered gems before your rivals do! The first two defeats drop 300 gold each and the Guardian returns smaller. The final defeat drops 450 gold. Jump Titan Smash. Sidestep Bull Rush and Void Beam. For other attacks, get outside the glowing circles before they fill. Only the marked runner takes damage. Each rival KO secures 200 gold. At zero, all carried loot counts at face value. Bank early for multipliers.</p>
-<p><b>Explore the arena.</b> Four bridges lead to islands that swap places each match. Watch for gusts at the purple observatory, slippery ice at the blue sanctuary and burning tiles at the forge. Jump mushrooms move between matches. Any crate can give you a weapon or gadget, and its next item will be different. The hammer lasts seven successful swings. Tap Swing to sweep or hold for one second, then release to smash. Tap Throw with the spear and keep aiming during its one-second charge. Missing costs nothing. Use the item button (E) to throw, launch or heal. Each rocket gives three 4-second rides. Face your destination and tap Ride. Steer with the stick or WASD. Release to coast. Jump to hop off early. Crash into a rival, active Guardian or the rim to deal 50 damage within 3.1 m. You and teammates are safe. A hit knocks you off unless your shield absorbs it. Magnet draws gems from 4.5 m away for seven seconds. Bubble blocks two hits in ten seconds. A banana slip counts as one hit. Fire the net launcher to catch rivals and teammates for three seconds. You can move and fight inside the mesh. Rockets and hooks work again when it dissolves. Throw a banana ahead to leave a 40-second slip trap. Deploy a medkit to heal yourself and teammates inside the ring for 10 seconds at 16 HP per second. Carry two items. Tap Swap (X) to equip your reserve. At a third crate, Replace (R) trades your equipped item. Running out of charges equips the reserve automatically. A knockout breaks both items.</p>
+<p><b>Explore the arena.</b> Four bridges lead to islands that swap places each match. Watch for gusts at the purple observatory, slippery ice at the blue sanctuary and burning tiles at the forge. Jump mushrooms move between matches. Any crate can give you a weapon or gadget, and its next item will be different. The hammer lasts seven successful swings. Tap Swing to sweep or hold for one second, then release to smash. Tap Throw with the spear and keep aiming during its one-second charge. Missing costs nothing. Use the item button (E) to throw, launch or heal. Each rocket gives three 4-second rides. Face your destination and tap Ride. Steer with the stick or WASD. Release to coast. Jump to hop off early. Crash into a rival, active Guardian or the rim to deal 50 damage within 3.1 m. You and teammates are safe. A hit knocks you off unless your shield absorbs it. Magnet draws gems from 4.5 m away for seven seconds. Bubble blocks two hits in ten seconds. A banana slip counts as one hit. Fire the net launcher to catch rivals and teammates for three seconds. You can move and fight inside the mesh. Even a double jump or air dash keeps you inside. Rockets and hooks work again when it dissolves. Throw a banana ahead to leave a 40-second slip trap. Deploy a medkit to heal yourself and teammates inside the ring for 10 seconds at 16 HP per second. Carry two items. Tap Swap (X) to equip your reserve. At a third crate, Replace (R) trades your equipped item. Running out of charges equips the reserve automatically. A knockout breaks both items.</p>
 <p><b>Moving.</b> Push the stick or use WASD, and drag the scenery to look. Running builds into a sprint. Slide (Shift) for a burst of speed and to trip people, and jump out of a slide to keep it. Jump (Space) again in the air to double jump, then tap again to dash. Jump along a wall to run across it. Ride the blue platforms or slide into a violet ring behind a shrine to cross the arena. Hold Peek (Q) to check behind you without changing course. Switch camera views in the game menu or press V. Walls surround the whole arena, so nobody falls off.</p>
 <p>Gems are worth 10, 25, 50 or 75 gold. Break Royal (100 HP), Golden (150 HP) or Mythical (200 HP) chests for 150, 250 or 400 gold. The final hit puts 30% in your bag. Race for the rest! In teams, bank crowns on your own half of the vault. Voice fades with distance.</p>
 <button class="primary" onclick="this.closest('dialog').close()">Got it</button></dialog>
@@ -70,6 +76,7 @@
 <label>Sound effects<input type="checkbox" id="optSound"></label>
 <label>Music<input type="checkbox" id="optMusic"></label>
 <label>Graphics<select id="optGraphics"><option value="auto">Auto (smoothest)</option><option value="high">High</option><option value="low">Low</option></select></label>
+<label>Action buttons<select id="optGlass"><option value="clear">Clear</option><option value="balanced">Balanced</option><option value="dark">Dark</option></select></label>
 <label>Look speed<input type="range" id="optLook" min="50" max="180" step="10"></label>
 <button class="primary" onclick="this.closest('dialog').close()">Done</button></dialog>
 </body></html>
