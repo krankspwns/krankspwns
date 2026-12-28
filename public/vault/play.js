@@ -3,6 +3,7 @@ import {scoreboard} from './arcade.js';
 import {radar} from './radar.js';
 import {lobbyStatus,serverReady,recheck,preferRender,networkChanged} from './readiness.js';
 import {transport,peerMotion} from './live.js';
+import {celebrate} from './podium.js';
 import {world} from './world.js';
 import {hud as sense,ITEM} from './hud.js';
 const $=id=>document.getElementById(id);
@@ -206,6 +207,7 @@ function entry(name,joinCode){
   const nick=window.Platform?.account()?.nick||$('name')?.value.trim()||'';
   action(name,{name:nick,code:joinCode});
 }
+let stopCelebration;
 function teamHall(people,me){
   const panel=$('panel');
   panel.innerHTML='<div class="hallTitle"><div><small>Hall of Fame</small><h2 id="winner"></h2></div><button id="hallView" aria-controls="standings">Match awards</button></div>'+
@@ -218,6 +220,25 @@ function teamHall(people,me){
   const fmt=n=>n.toLocaleString('en-US');
   const margin=teams[0].total-teams[1].total;
   setText('winner',margin?teams[0].name+' wins by '+fmt(margin)+' gold':'Draw');
+  if(margin){
+    const winner=teams[0];
+    $('app').classList.add('victory');
+    $('sky').hidden=true;
+    const stage=document.createElement('div');
+    stage.id='victoryStage';
+    stage.className=winner.name.toLowerCase();
+    stage.innerHTML='<div class="spotlight"></div><div class="hallBrand">Hall of Fame</div>'+
+      '<div class="victoryTitle"><b></b> <b>wins!</b></div><div class="victoryTotal"><b></b><span></span></div>';
+    stage.querySelector('.victoryTitle b').textContent=winner.name;
+    stage.querySelector('.victoryTotal b').textContent=fmt(winner.total)+' gold';
+    stage.querySelector('.victoryTotal span').textContent='Won by '+fmt(margin);
+    const wrap=document.createElement('div');
+    wrap.id='podiumArea';wrap.append(stage);panel.prepend(wrap);
+    const foot=panel.querySelector('.hallFoot');
+    foot.innerHTML='<div>Gold includes KO bonuses</div>';
+    foot.append($('hallView'));
+    stopCelebration=celebrate(stage,winner,view);
+  }
   for(const {name,side,members,total} of teams){
     const card=document.createElement('section');
     card.className='squad '+name.toLowerCase();
@@ -265,6 +286,11 @@ function render(){
   const sig=[phase,people.length,host,team,easy,account?.id,people.map(q=>q.id).join()].join('/');
   if(layout===sig)return;
   layout=sig;
+  if(stopCelebration){
+    stopCelebration();stopCelebration=null;
+    $('app').classList.remove('victory');
+    $('sky').hidden=false;
+  }
   if(phase!=='lobby')lobbyStatus(null);
   if(!room){
     $('panel').innerHTML='<small>Sky vaults · 1–12 players</small><h1 class="turn-name"><span>Vault</span> <span>Rush</span></h1><p>Four minutes. Bank treasure. Earn '+vaultSimulation.KO_GOLD+' gold per KO.</p>'+

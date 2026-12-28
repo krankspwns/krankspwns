@@ -304,3 +304,66 @@ article>.primary:last-child{position:sticky;bottom:0;z-index:2;flex:none}
   .runner>div{gap:3px}
   .runner.columns{letter-spacing:0}
 }
+
+/* Team victory stage. Keep the two actions visible while the scorecards scroll. */
+#app.victory #labels,#app.victory #stats{display:none}
+#app.victory::before{
+  content:'';position:absolute;inset:-6px;filter:blur(3px);
+  background:linear-gradient(90deg,#05113155,#03112e91 54%,#05132bd6),linear-gradient(#031431ad,transparent 55%,#061329de 97%),url(lobby.webp) center/cover;
+}
+#app.victory header{
+  z-index:2;right:47%;justify-content:space-between;align-items:flex-start;
+  padding:0;border:none;background:none;box-shadow:none;pointer-events:none;
+}
+#app.victory header button{pointer-events:auto}
+#app.victory #voice{flex-direction:column}
+#app.victory #panel:has(#teams){
+  inset:max(5px,var(--screen-top)) var(--r) var(--b) var(--l);
+  margin:auto;display:grid;grid-template-columns:54fr 43fr;grid-template-rows:minmax(0,1fr) auto;
+  height:auto;max-height:none;max-width:1800px;gap:1.6vh 1.2vw;align-content:center;
+  --face:clamp(22px,min(2.65vw,5.5vh),48px);--space:2vh;
+  padding:0;border:0;background:none;box-shadow:none;border-radius:0;font-size:clamp(11px,min(1.37vw,3.15vh),22px);
+}
+.victory .hallTitle{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#podiumArea{grid-area:1/1/3/2;container-type:size;position:relative}
+#victoryStage{
+  position:absolute;inset:0;margin:auto;width:min(100cqw,120.34cqh);height:min(83.1cqw,100cqh);
+  container-type:inline-size;text-align:center;color:white;--light:#41ffcd69;
+}
+#victoryStage.coral{--light:#ff658a69}
+#victoryStage canvas,#victoryStage .spotlight{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#victoryStage .spotlight{
+  background:radial-gradient(ellipse at 50% 68%,var(--light),transparent 52%),conic-gradient(from 321deg at 50% 80%,transparent,#ffeda62b 12deg,transparent 18deg,#ffeda639 39deg,transparent 52deg,#ffeda62b 70deg,transparent 79deg);
+  mask-image:linear-gradient(transparent 18%,black 46%);
+}
+.hallBrand{margin:3.3cqw auto 1cqw;text-transform:uppercase;display:flex;align-items:center;justify-content:center;gap:2cqw;letter-spacing:.5cqw;font-size:max(10px,2.25cqw);color:#ffdf8c;text-shadow:0 2px 4px #041428}
+.hallBrand::before,.hallBrand::after{content:'';width:10cqw;height:2px;background:linear-gradient(90deg,transparent,#ffdf8c)}
+.hallBrand::after{transform:rotate(180deg)}
+.victoryTitle{letter-spacing:-.4cqw;font-style:italic;font-size:9cqw;line-height:1;text-transform:uppercase;filter:drop-shadow(0 .55cqw #57311c) drop-shadow(0 .55cqw 3px #06102c)}
+.victoryTitle b{font-weight:950;padding-right:1.3cqw;margin-right:-1.3cqw;background:linear-gradient(#fffde9 20%,#ffeb9c 50%,#ffb434 71%,#fff380);background-clip:text;color:transparent}
+.jade .victoryTitle b:first-child{background-image:linear-gradient(#f7fffb 20%,#8bffde 52%,#22ddb3 72%,#88ffe1)}
+.coral .victoryTitle b:first-child{background-image:linear-gradient(#fff1eb 20%,#ffb8b7 52%,#ff546f 72%,#ff93a4)}
+.victoryTotal{display:inline-flex;gap:1.3cqw;padding:.9cqw 2.4cqw;margin-top:2cqw;border-radius:40px;background:#07172dde;box-shadow:0 0 0 1px #fff4;color:#ebf6ff;font-size:max(10px,2.25cqw)}
+.victoryTotal b{display:flex;gap:1cqw;align-items:center;color:#ffda72}
+.victoryTotal b::before{content:'';width:1.3em;aspect-ratio:1;background:url(velocity-coin.svg) center/contain}
+.vrPlate{position:absolute;transform:translate(-50%,-50%);text-shadow:0 2px 3px #001427;font-weight:850;font-size:max(10px,2.8cqw);white-space:nowrap}
+.vrPlate b{display:block;overflow:hidden;text-overflow:ellipsis}
+.vrPlate>span:last-child{display:block;color:#ffde86;font-size:max(9px,2.1cqw)}
+.vrPlate .pf-art{position:absolute;width:90%;bottom:140%;left:5%;aspect-ratio:1;height:auto}
+#victoryStage[data-ready] .pf-art{display:none}
+.victory #teams{grid-template-columns:minmax(0,1fr);align-content:center;min-height:min-content}
+.victory #standings{grid-area:1/2/2/3;align-content:safe center;align-self:stretch;gap:0}
+.victory .squad{background:linear-gradient(#132943f7,#09162df7);border:1px solid #91adcc6e}
+.victory .squad h3{padding:.47em .78em;font-size:1.25em}
+.victory .runner{padding-block:.31em}
+.victory .runner.columns{padding-block:.35em}
+.victory .hallFoot{grid-area:2/2;display:grid;grid-template-columns:1fr 1fr;color:#d8e5f4;gap:1.4vh 1vw;text-align:center}
+.victory .hallFoot div{grid-column:1/-1}
+.victory #hallView{margin:0}
+.victory #hallView:last-child{grid-column:1/-1}
+.victory #highlights{background:#101e38f2;padding:12px;border-radius:16px}
+@media(max-height:440px){
+  .victory .runner,.victory .squad h3,.victory .runner.columns{padding-block:.19em}
+  .victory .hallFoot button,.victory #hallView{padding:0 5px;font-size:11px;min-height:30px}
+  #app.victory #voice button[data-state],#app.victory #menu{width:34px;height:34px;min-height:34px;padding:0}
+}

@@ -1591,7 +1591,7 @@ test('desktop HUD scales with the window and hammer Rush uses the item button',a
 test('team Hall of Fame shows individual contributions, shared totals and KO bonuses',async({page},info)=>{
   await page.setViewportSize({width:852,height:393});
   await page.route('**/vault/world.js',route=>route.fulfill({contentType:'text/javascript',body:'export function world(){}'}));
-  let count=6;
+  let count=6,draw=false;
   await page.route('**/api/vault',async route=>{
     const response=await route.fetch(),room=await response.json();
     if(room.players){
@@ -1601,7 +1601,7 @@ test('team Hall of Fame shows individual contributions, shared totals and KO bon
       room.team=true;room.phase='results';
       room.players=Array.from({length:count},(_,i)=>({
         id:i?'guest'+i:room.meId,side:i%2,name:names[i]||'Long Player Name',av:faces[i]||'fox',
-        score:count===6?scores[i]:0,st:{hits:12-i,kos:count===6?[4,3,2,1,1,0][i]:0,best:400-i*30}
+        score:count===6?scores[i]:draw?0:i%2?100+i:0,st:{hits:12-i,kos:count===6?[4,3,2,1,1,0][i]:0,best:400-i*30}
       }));
     }
     await route.fulfill({response,json:room});
@@ -1616,8 +1616,12 @@ test('team Hall of Fame shows individual contributions, shared totals and KO bon
   await expect(page.locator('.jade h3 strong')).toHaveText('3,200');
   await expect(page.locator('.coral h3 strong')).toHaveText('2,650');
   await expect(page.locator('.runner.mine')).toContainText('BennyYou44%41,420');
-  await expect(page.locator('.hallFoot button')).toBeInViewport();
+  await expect(page.locator('.hallFoot .primary')).toBeInViewport();
+  await expect(page.locator('#victoryStage')).toHaveAttribute('data-ready','yes',{timeout:30000});
+  await expect(page.locator('.vrPlate b')).toHaveText(['Kai','Benny','Nova']);
   await page.screenshot({path:info.outputPath('team-hall.png')});
+  await page.setViewportSize({width:1280,height:590});
+  await page.screenshot({path:info.outputPath('wide.png')});
   await page.locator('#hallView').click();
   await expect(page.locator('#knockouts')).toContainText('4 KO+600 gold');
   await expect(page.locator('#awards')).toContainText('Biggest haul');
@@ -1627,10 +1631,18 @@ test('team Hall of Fame shows individual contributions, shared totals and KO bon
   count=12;
   await page.evaluate(()=>localStorage.removeItem('vr-seat'));
   await enter();
+  await expect(page.locator('.vrPlate')).toHaveCount(6);
+  await expect(page.locator('#victoryStage')).toHaveAttribute('data-ready','yes',{timeout:30000});
+  await page.screenshot({path:info.outputPath('large.png')});
+  await page.locator('.coral .runner').last().scrollIntoViewIfNeeded();
+  await expect(page.locator('.hallFoot .primary')).toBeInViewport();
+  draw=true;
+  await page.evaluate(()=>localStorage.removeItem('vr-seat'));
+  await enter();
   await expect(page.locator('#winner')).toHaveText('Draw');
   await expect(page.locator('.runner:not(.columns)')).toHaveCount(12);
   expect(await page.locator('#standings').evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
   await page.locator('.coral .runner').last().scrollIntoViewIfNeeded();
   await expect(page.locator('.coral .runner').last()).toBeInViewport();
-  await expect(page.locator('.hallFoot button')).toBeInViewport();
+  await expect(page.locator('.hallFoot .primary')).toBeInViewport();
 });
