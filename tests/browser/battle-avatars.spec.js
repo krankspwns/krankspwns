@@ -187,6 +187,10 @@ test('every avatar keeps the same standing height and baseline with headgear', a
         const box=model.standingBounds;
         const frame=seatFrame(model);
         const height=box.max.y-box.min.y;
+        if(id==='ghost'&&!near(height,1.215))throw Error('Ghost must be measured from hem to dome');
+        const tier=avatars.find(a=>a.id===id).tier;
+        if(['free','shop'].includes(tier)&&!model.scene.getObjectByName('Outfit_Torso'))
+          throw Error('Missing outfit: '+id);
         if(!near(height*frame.scale/frame.span,1/1.12)||!near(frame.center.y-height/2,box.min.y))
           throw Error('Uneven seat: '+id);
         standAt(model,1.85,.04);

@@ -56,11 +56,11 @@ async function main() {
         unicorn: [.86, 1.22],
         samurai: [0.923, 0.967],
         rabbit: [.90, 1.30],
-        ghost: [0.722, 0.82],
+        ghost: [.89, 1.26],
         reaper: [0.95, 1.03],
-        robot: [0.854, 0.915],
-        wizard: [0.904, 1.08],
-        alien: [0.893, 1.04],
+        robot: [.85, 1.1], dragon: [.834, 1.12],
+        wizard: [.918, 1.39],
+        alien: [.879, 1.14],
         phoenix: [0.923, 1.065],
         shadowphoenix: [0.929, 1.1],
         goldlion: [0.895, 1.025],
@@ -73,7 +73,13 @@ async function main() {
       window.portrait = async ({ id, tier, acc }) => {
         const { scene } = await character(id, acc);
         view.scene.add(scene);
-        const [y, w] = crops[id] || (tier === 'free' ? [.737, 1.014] : [0.827, 0.948]);
+        let [y, w] = crops[id] || (tier === 'free' ? [.737, 1.014] : [0.827, 0.948]);
+        const hat = scene.getObjectByName('Headpiece');
+        if (!acc && hat && (tier==='free' || tier==='shop')) {
+          const top = new Box3().setFromObject(hat,true).max.y;
+          const extra = Math.max(0,top+.055-y-w/2);
+          y+=extra/2; w+=extra;
+        }
         // Include the full headpiece inside the circular portrait without shrinking the face more than needed.
         if (acc) {
           scene.rotation.y = .12;

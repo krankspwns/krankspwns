@@ -51,6 +51,36 @@ export function islandViews(scene,renderer,groups,sun,ambient,phone){
   renderer.domElement.addEventListener('webglcontextrestored',()=>{
     for(const v of views)v.valid=false;
   });
+  // The visibility sphere includes the whole waterfall and the tops of the
+  // trees. Crop its projection to the occupied area instead of spending most
+  // of each fixed-size target on transparent padding. Work only on recapture.
+  const extent=new T.Box3(),box=new T.Box3(),local=new T.Matrix4(),pose=new T.Matrix4();
+  const center=new T.Vector3(),span=new T.Vector3();
+  function frameIsland(group,lens){
+    group.updateWorldMatrix(true,true);
+    clip.multiplyMatrices(lens.projectionMatrix,lens.matrixWorldInverse);
+    extent.makeEmpty();
+    group.traverseVisible(o=>{
+      if(!o.isMesh)return;
+      const g=o.geometry;
+      if(!g.boundingBox)g.computeBoundingBox();
+      for(let i=0;i<(o.isInstancedMesh?o.count:1);i++){
+        local.multiplyMatrices(clip,o.matrixWorld);
+        if(o.isInstancedMesh){
+          o.getMatrixAt(i,pose);
+          local.multiply(pose);
+        }
+        extent.union(box.copy(g.boundingBox).applyMatrix4(local));
+      }
+    });
+    // Space for wind, rippling water and billboards. Never enlarge the
+    // original frustum when a loose bounding box crosses the lens.
+    extent.expandByScalar(.055);
+    extent.min.clampScalar(-1,1);extent.max.clampScalar(-1,1);
+    extent.getCenter(center);extent.getSize(span);
+    if(!(span.x>0 && span.y>0)){center.set(0,0,0);span.set(2,2,2)}
+    lens.setViewOffset(2,2,1+extent.min.x,1-extent.max.y,span.x,span.y);
+  }
   function capture(v,eye,distance,light,tier){
     const {group,bounds}=v;
     if(!v.mesh){
@@ -61,7 +91,8 @@ export function islandViews(scene,renderer,groups,sun,ambient,phone){
     lens.position.copy(eye);lens.lookAt(bounds.center);
     lens.near=distance-r;lens.far=distance+r;
     lens.fov=T.MathUtils.radToDeg(2*Math.asin(r/distance));
-    lens.updateProjectionMatrix();lens.updateMatrixWorld();
+    lens.clearViewOffset();lens.updateMatrixWorld();
+    frameIsland(group,lens);
     stage.environment=scene.environment;stage.environmentIntensity=scene.environmentIntensity;
 
     key.position.copy(sun.position);key.target.position.copy(sun.target.position);
@@ -81,7 +112,8 @@ export function islandViews(scene,renderer,groups,sun,ambient,phone){
     }
     v.mesh.position.copy(bounds.center);v.mesh.quaternion.copy(lens.quaternion);
     const width=2*distance*Math.tan(T.MathUtils.degToRad(lens.fov*.5));
-    v.mesh.scale.set(width,width,1);
+    v.mesh.translateX(center.x*width*.5);v.mesh.translateY(center.y*width*.5);
+    v.mesh.scale.set(width*span.x*.5,width*span.y*.5,1);
     v.mesh.material.uniforms.range.value.set(lens.near,lens.far);
     v.inverse.multiplyMatrices(lens.matrixWorld,lens.projectionMatrixInverse);
     v.origin.copy(eye);v.rotation=group.rotation.y;v.light=light;v.tier=tier;v.valid=true;
