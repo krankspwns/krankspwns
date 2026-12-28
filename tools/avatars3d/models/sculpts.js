@@ -451,7 +451,7 @@ module.exports = function sculpts(T) {
     plates(p, black, 0, 0.508, 0.363, 0.16, 0.097, 0, 1);
     ball(p, gold, 0, 0.551, 0.403, 0.099, 0.099, 0.032);
     ball(p, red, 0, 0.551, 0.435, 0.067, 0.067, 0.021);
-    forge(p,gold,navy,'shield',0,.77,.425,.206,.176,.091);
+    forge(p,gold,red,'disc',0,.77,.425,.145,.145,.082);
     star(p,gold,0,.772,.44,.098);
     for (let s of sides) {
       let q = mirror(p, s);
@@ -476,10 +476,15 @@ module.exports = function sculpts(T) {
         line(a, gold, 0.011, [-0.18, 0.01, 0.018], [0, -0.008, 0.038], [0.18, 0.01, 0.018]);
         for (let k of [-1, 1]) ball(a, honey, k * 0.119, 0.061, 0.027, 0.019);
       }
-      forge(q,gold,navy,'wing',.545,.731,.238,.219,.152,.156,.07);
-      forge(q,gold,red,'wing',.518,.838,.285,.254,.176,.193,.11);
-      ball(q,navy,.512,.833,.283,.086,.086,.024);
-      star(q,honey,.512,.833,.307,.074);
+      // Overlapping sode with paired silk cords and a lacquered cap.
+      for (let j=0; j<3; j++) {
+        const x=.551-j*.025, y=.692+j*.093, z=.231+j*.036;
+        forge(q,gold,j===2?red:navy,'lame',x,y,z,.225,.088,.085,.055);
+        for (const side of sides) {
+          ball(q,honey,x+.13*side,y,z-.004,.018);
+          if (j<2) line(q,red,.012,[x+.13*side,y,z],[x+.13*side-.012,y+.05,z+.027],[x+.13*side-.025,y+.093,z+.04]);
+        }
+      }
       ball(q, navy, 0.548, 0.543, 0.173, 0.148, 0.16, 0.147);
       ball(q, black, 0.558, 0.524, 0.298, 0.132, 0.122, 0.125);
       for (let i = 0; i < 3; i++) ball(q, blue, 0.497 + i * 0.057, 0.517, 0.395, 0.034, 0.059, 0.029);

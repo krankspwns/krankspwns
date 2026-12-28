@@ -16,7 +16,7 @@ const { makeChibiHead, makeChibiTorso, makeChibiArm, makeChibiLeg, jewelEyes, ma
 // Shared Legendary ornate armored torso & limbs builder (obsidian/navy + gleaming gold filigree + chest gem + winged pauldrons)
 function addLegendaryArmorBody(b, rig, {
   prefix, mBaseArmor, mGold, mGem, mCape, mSecondary = null,
-  hipsY = 0.275, capeStyle = 'tunic', shoulderAuraMesh = null, mAura = null,
+  angel = false, hipsY = 0.275, capeStyle = 'tunic', shoulderAuraMesh = null, mAura = null,
 }) {
   const torsoBase = makeChibiTorso({ height: 0.375, rBelly: 0.216, rChest: 0.194, rNeck: 0.126, baseDrop: 0.055 });
   const collarGold = transformMesh(makeTorus({ R: 0.162, r: 0.026, segU: 28, segV: 12 }), { pos: [0, 0.338, 0.005] });
@@ -37,28 +37,82 @@ function addLegendaryArmorBody(b, rig, {
       if(paired) target.push(mirrorX(part));
     }
   };
-  // A raised central setting anchors the swept ribs of the cuirass.
-  inset('shield',0,.197,.236,.219,.158,.115);
-  inset('shield',0,.212,.257,.082,.105,.062);
-  stones.push(transformMesh(makeGem({rx:.047,ry:.071,rz:.023,sides:8}),{pos:[0,.212,.258]}));
-  inset('shield',0,.052,.241,.061,.046,.052);
-  for(const [y,angle] of [[.194,.09],[.144,.19]]){
-    const rib=makeTube({points:[[.035,y-.027,.24],[.111,y,.218],[.181,y+angle*.39,.16]],
-      segL:10,segR:8,radiusFn:t=>.011*(1-.69*t)});
-    rim.push(rib,mirrorX(rib));
+  const gem=(x,y,z,w,h,paired=false)=>{
+    const m=transformMesh(makeGem({rx:w,ry:h,rz:.021,sides:8}),{pos:[x,y,z]});
+    stones.push(m);
+    if(paired) stones.push(mirrorX(m));
+  };
+  const relief=(points,radius,paired=false,taper=()=>1,material=rim)=>{
+    const m=makeTube({points,segL:Math.max(10,points.length*3),segR:8,radiusFn:t=>radius*taper(t)});
+    material.push(m);
+    if(paired) material.push(mirrorX(m));
+  };
+  const badge=(key,x,y,z,w,h,roll=0,paired=false)=>{
+    const part=plate(key,x,y,z,w,h,.042,roll);
+    rim.push(part);
+    if(paired) rim.push(mirrorX(part));
+  };
+  // Each suit has its own plate pattern. Keep trim, enamel and gems batched
+  // into the same three torso primitives regardless of the ornament count.
+  let guard;
+  if(prefix==='GLion'){
+    guard='shield';
+    // A broad gorget and a relief crown with a central ruby.
+    inset('shield',0,.192,.246,.221,.157,.138);
+    inset('disc',.285,.278,.178,.133,.126,.215,0,true);
+    badge('disc',.285,.278,.193,.079,.078,0,true);
+    gem(.285,.278,.2,.039,.05,true);
+    for(let j=-1;j<=1;j++) badge('kite',j*.072,.211,.268,.05,j === 0 ? .093 : .071,-j*.37);
+    relief([[-.104,.154,.25],[0,.135,.272],[.104,.154,.25]],.015);
+    gem(0,.209,.278,.029,.044);
+    inset('shield',0,.037,.236,.078,.056,.052);
+  } else if(prefix==='TTiger'){
+    guard='lame';
+    // Segmented racing cuirass with one oversized shoulder guard.
+    for(let j=0;j<3;j++) inset('lame',0,.106+j*.084,.224+j*.009,.153+j*.019,.059,.072);
+    inset('lame',.291,.284,.193,.15,.124,.208,.19);
+    for(let j=0;j<3;j++) inset('lame',-.285,.203+j*.072,.146+j*.022,.119,.055,.11,-.19);
+    for(let j=-1;j<=1;j++) {
+      const x=.29+j*.061,z=.203-.014*j*j;
+      relief([[x+.034,.352,z-.028],[x,.292,z],[x-.017,.232,z-.006]],.014,false,t=>1-.7*t,stones);
+    }
+    inset('kite',0,.188,.268,.063,.132,.089);
+    gem(0,.188,.272,.028,.082);
+  } else if(prefix==='SPx'){
+    guard='talon';
+    // Flight feathers fold into a V around a suspended ember.
+    for(let j=0;j<3;j++){
+      inset('plume',.119,.139+j*.063,.213+j*.018,.149,.078,.123,.07,true);
+      inset('talon',.28+j*.027,.211+j*.054,.148+j*.016,.096,.115,.153,-.36,true);
+    }
+    badge('talon',0,.19,.267,.077,.121);
+    gem(0,.191,.275,.048,.08);
+    relief([[.024,.148,.265],[.086,.217,.255],[.101,.304,.225]],.015,true,t=>1-.95*t,stones);
+  } else if(angel){
+    guard='petal';
+    // A halo encircles a four-pointed star above the feather mantle.
+    for(let j=0;j<3;j++){
+      inset('petal',.185+j*.072,.242+j*.018,.181-j*.024,.058,.134,.11,-.42-j*.23,true);
+    }
+    inset('disc',0,.197,.226,.146,.135,.121);
+    rim.push(transformMesh(makeTorus({R:.098,r:.009,segU:36,segV:8}),{pos:[0,.2,.233],rot:[Math.PI/2,0,0]}));
+    badge('kite',0,.2,.254,.043,.131);
+    badge('kite',0,.2,.253,.134,.042);
+    gem(0,.2,.26,.04,.047);
+    inset('petal',0,.046,.24,.038,.067,.058);
+  } else {
+    guard='kite';
+    // Frost fangs hang from a pelt, flanking a crescent and its rising moon.
+    inset('disc',0,.193,.232,.158,.14,.135);
+    inset('talon',.26,.292,.169,.121,.139,.216,.13,true);
+    for(let j=0;j<2;j++) badge('talon',.218+j*.086,.246+j*.02,.166-j*.016,.051,.117-j*.021,.17,true);
+    relief(Array.from({length:13},(_,j)=>{
+      const a=(j/12-.5)*Math.PI*1.3;
+      return [.105*Math.sin(a),.222-.099*Math.cos(a),.24];
+    }),.031,false,t=>.04+.96*Math.sin(t*Math.PI));
+    stones.push(transformMesh(makeSculptSphere({rx:.044,ry:.044,rz:.019,segU:20,segV:12}),{pos:[0,.223,.244]}));
+    gem(0,.039,.239,.026,.042);
   }
-  // Lower lame sits behind the swept cap. The plume direction and length
-  // distinguish the bird, celestial, and heavier royal silhouettes.
-  const royal=prefix==='GLion', bird=prefix==='SPx', tiger=prefix==='TTiger';
-  inset('wing',.282,.217,.146,.114,.077,.148,.04,true);
-  inset('wing',.27,.284,.192,royal ? .15 : .135,.108,.204,tiger ? .27 : .125,true);
-  const plume=bird ? .137 : royal ? .092 : .112;
-  inset('plume',.336,.326,.101,plume,plume,.099,bird ? .34 : tiger ? .5 : .09,true);
-  if(bird || prefix==='MoonWolf') inset('plume',.346,.288,.087,.108,.072,.076,-.1,true);
-  const socket=plate('shield',.265,.285,.2,.047,.058,.057);
-  const stone=transformMesh(makeGem({rx:.028,ry:.039,rz:.012,sides:6}),{pos:[.265,.285,.202]});
-  rim.push(socket,mirrorX(socket));
-  stones.push(stone,mirrorX(stone));
   const prims = [
     { mesh: mergeMeshes([torsoBase, ...shell, pBaseL, mirrorX(pBaseL)]), material: mBaseArmor },
     { mesh: mergeMeshes([collarGold, waistBelt, ...rim]), material: mGold },
@@ -83,8 +137,8 @@ function addLegendaryArmorBody(b, rig, {
       name: `${prefix}Arm${side > 0 ? 'L' : 'R'}Mesh`,
       parent: side > 0 ? rig.armL : rig.armR,
       mesh: b.addMesh(`${prefix}Arm${side > 0 ? 'L' : 'R'}`, [
-        { mesh: mergeMeshes([a.arm,plate('shield',side*.043,-.157,.096,.065,.068,.059,side*.19,'face')]), material: mBaseArmor },
-        { mesh: mergeMeshes([a.paw, cuff,plate('shield',side*.043,-.157,.096,.065,.068,.059,side*.19,'rim')]), material: mGold },
+        { mesh: mergeMeshes([a.arm,plate(guard,side*.043,-.157,.096,.065,.068,.059,side*.19,'face')]), material: mBaseArmor },
+        { mesh: mergeMeshes([a.paw, cuff,plate(guard,side*.043,-.157,.096,.065,.068,.059,side*.19,'rim')]), material: mGold },
       ]),
     });
   }
@@ -93,8 +147,8 @@ function addLegendaryArmorBody(b, rig, {
   const { leg, foot } = makeChibiLeg({ hipHeight: hipsY, rThigh: 0.086, rAnkle: 0.068, footLen: 0.130, footW: 0.084, footH: 0.058 });
   const bootTrim = transformMesh(makeTorus({ R: 0.074, r: 0.013, segU: 18, segV: 8 }), { pos: [0, -0.200, 0.012] });
   const legMesh = b.addMesh(`${prefix}Leg`, [
-    { mesh: mergeMeshes([leg, foot,plate('shield',0,-.118,.117,.078,.092,.086,0,'face')]), material: mBaseArmor },
-    { mesh: mergeMeshes([bootTrim,plate('shield',0,-.118,.117,.078,.092,.086,0,'rim')]), material: mGold },
+    { mesh: mergeMeshes([leg, foot,plate(guard,0,-.118,.117,.078,.092,.086,0,'face')]), material: mBaseArmor },
+    { mesh: mergeMeshes([bootTrim,plate(guard,0,-.118,.117,.078,.092,.086,0,'rim')]), material: mGold },
   ]);
   b.addNode({ name: `${prefix}LegLMesh`, parent: rig.legL, mesh: legMesh });
   b.addNode({ name: `${prefix}LegRMesh`, parent: rig.legR, mesh: legMesh });
@@ -312,7 +366,7 @@ function buildMoonWolf(angel = false) {
     ]),
   });
 
-  addLegendaryArmorBody(b, rig, { prefix: 'MoonWolf', mBaseArmor: mArmor, mGold, mGem: mSapphire, mCape });
+  addLegendaryArmorBody(b, rig, { prefix: 'MoonWolf', angel, mBaseArmor: mArmor, mGold, mGem: mSapphire, mCape });
 
   // Lush frosted silver wolf tail!
   const tailGeo = makeTube({
