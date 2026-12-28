@@ -2375,6 +2375,7 @@ test('hosts assign Jade and Coral in Players and the run uses the shared lineup'
   await page.click('#start');
   await expect(page.locator('#stats')).toContainText('Coral');
   expect(sides(await post(peer))).toEqual([1,0,0,1,0,1]);
+});
 
 test('HD map is a personal choice: it loads on request, keeps the seat and never touches Classic',async({page},info)=>{
   test.setTimeout(120000);
