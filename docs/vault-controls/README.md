@@ -46,3 +46,5 @@ Static proposals only. The overlay function in loadout-preview.mjs returns the c
 [Compare](score-choices.jpg) · [A · Pulse Stack](score-a.jpg) · [B · Sprint](score-b.jpg) · [C · Crest](score-c.jpg)
 
 These static previews put Slide below Jump in the bottom-right corner and keep the larger attack to its left. The overlays use the same 852 × 394 local arena capture and solo standings. The game does not import score-preview.mjs.
+
+[Implemented Crest scoreboard and Pulse menu](crest-live.jpg) in a staged local match. Jump sits above Slide along the right edge. The larger attack button sits between them, slightly inset, and shows Stab with the spear equipped.

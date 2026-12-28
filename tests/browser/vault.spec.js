@@ -216,7 +216,10 @@ test('hold to smash, in-game questions, settings and the Guardian act',async({pa
     ['radar','compass','placement','points','koCount','menu'].map(id=>document.getElementById(id).getBoundingClientRect().toJSON()));
   expect(Math.abs(mapBox.top-menuBox.top)).toBeLessThan(2);
   expect(Math.abs(navBox.top-menuBox.top)).toBeLessThan(2);
-  expect(place.bottom).toBeLessThanOrEqual(score.top);
+  expect(place.right).toBeLessThanOrEqual(score.left);
+  expect(place.right).toBeLessThanOrEqual(kos.left);
+  expect(place.top).toBeLessThanOrEqual(score.top);
+  expect(place.bottom).toBeGreaterThanOrEqual(kos.bottom);
   expect(score.bottom).toBeLessThanOrEqual(kos.top);
   expect(score.right).toBeLessThanOrEqual(menuBox.left);
   // Thumbs, map and messages must never overlap on a small phone.
@@ -416,6 +419,10 @@ test('the stick follows the left thumb, a held punch still aims, and the mouse p
   await expect(page.locator('#hint')).toBeVisible({timeout:15000});await page.waitForTimeout(3600);
   const mid=async id=>{const b=await page.locator(id).boundingBox();return {x:b.x+b.width/2,y:b.y+b.height/2,r:b.width/2}};
   const four={};for(const id of ['#punch','#jump','#slide'])four[id]=await mid(id);
+  expect(four['#jump'].x).toBeCloseTo(four['#slide'].x);
+  expect(four['#jump'].y).toBeLessThan(four['#punch'].y);
+  expect(four['#slide'].y).toBeGreaterThan(four['#punch'].y);
+  expect(four['#slide'].x).toBeGreaterThan(four['#punch'].x);
   expect(four['#punch'].r).toBeGreaterThan(four['#jump'].r);
   for(const id of ['#jump','#slide']){
     const gap=Math.hypot(four[id].x-four['#punch'].x,four[id].y-four['#punch'].y)-four[id].r-four['#punch'].r;

@@ -100,8 +100,6 @@ dialog button{width:100%}
 #app.run header{background:none;border-color:transparent;box-shadow:none;pointer-events:none}
 #app.run header>*{pointer-events:auto}
 #app.run #stats{pointer-events:none}
-#app.run #stats>*{padding:7px 13px;border-radius:99px;background:#131b2ecc;border:1px solid #ffffff33}
-#app.run #stats{gap:7px}
 article>.primary:last-child{position:sticky;bottom:0;z-index:2;flex:none}
 @media(max-height:380px){#panel:has(#winner){top:calc(50% + 28px);gap:6px}#winner{font-size:21px;margin:0}#scores p{padding:3px 10px}#awards p{padding:4px 8px}}
 #options select{font:700 14px Inter,system-ui,sans-serif;min-height:38px;padding:0 10px;border-radius:10px;border:1px solid #a9bfe04d;background:#222d45;color:#fff}
@@ -121,14 +119,9 @@ article>.primary:last-child{position:sticky;bottom:0;z-index:2;flex:none}
 @keyframes marker{0%{opacity:1;scale:1.5}18%{scale:1}60%{opacity:1}100%{opacity:0}}
 /* Bars hug the bottom edge, so the hands and the fight stay clear. */
 #app.run #hint{bottom:calc(var(--b) + 37px)}
-/* Punch fills the thumb's corner. The rest fan out on an arc around it, all one
-   thumb-width away. */
-#moves{--p:clamp(80px,25vh,124px);--s:clamp(56px,17.5vh,86px);--arc:calc(var(--p)/2 + var(--s)/2 + 9px);display:block;width:calc(var(--p)/2 + var(--arc) + var(--s)/2);height:calc(var(--p)/2 + var(--arc) + var(--s)/2);pointer-events:none}
-#moves button{position:absolute;pointer-events:auto;width:var(--s)!important;--x:0;--y:0;right:calc(var(--p)/2 - var(--s)/2 + var(--arc)*var(--x));bottom:calc(var(--p)/2 - var(--s)/2 + var(--arc)*var(--y));transition:scale .09s,filter .09s}
-#moves #punch{width:var(--p)!important;right:0;bottom:0;font-size:clamp(12px,1.5vw,16px)}
-#moves #jump{--x:-.03;--y:1}
-#moves #grab{--x:.77;--y:.72}
-#moves #slide{--x:1.05;--y:-.17}
+#moves{pointer-events:none}
+#moves button{position:absolute;pointer-events:auto;width:var(--s);transition:scale .09s,filter .09s}
+#moves #punch{width:var(--p)}
 /* A finger a little off the edge still counts. */
 #moves button::before{content:"";position:absolute;inset:-6px;border-radius:50%}
 #moves button:active:not(:disabled){scale:.9;filter:brightness(1.2)}
@@ -193,15 +186,6 @@ article>.primary:last-child{position:sticky;bottom:0;z-index:2;flex:none}
 #shieldStatus i{width:24px;height:24px;background:url(/vault/actions.webp) 33.333% 0 / 400% 400%}
 #app.run output{top:calc(108px + var(--screen-top))}
 #app.run:has(#banner:not([hidden])) output{visibility:hidden}
-#app.run #stats{align-items:center}
-@media(max-width:790px){
-  #app.run #stats>*{padding:6px 7px}
-  #app.run #stats{gap:4px;font-size:11px}
-}
-@media(max-width:680px){
-  #app.run #stats{flex-wrap:wrap;row-gap:1px}
-  #app.run #stats>*{padding:4px}
-}
 @media(prefers-reduced-motion:no-preference){#finalClock.count{animation:lastTick 1s ease-out infinite}@keyframes lastTick{0%{scale:1.14}35%,100%{scale:1}}}
 #knockouts:not(:empty){display:grid;gap:3px;background:#0a142890;border-radius:12px;padding:8px 12px}
 #knockouts div{display:grid;grid-template-columns:1fr 52px 78px;text-align:right;gap:6px;font-size:13px}
