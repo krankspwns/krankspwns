@@ -20,43 +20,81 @@ figcaption{font-size:13px;font-weight:800;padding:8px}
 figure+figure{color:#ffdb88}
 img{display:block;width:100%;aspect-ratio:1}
 h2{font-size:21px;margin:24px 0 4px}
-#detail{margin-top:12px}
+#detail,#inspect{margin:12px 0}
+#inspect{background:#ffdb88;color:#281e18}
+dialog{background:radial-gradient(ellipse at center,#424672,#0c1129);color:white;border:1px solid #7685a2;border-radius:20px;padding:12px;width:min(96vw,68dvh,620px)}
+dialog::backdrop{background:#05071ae6}
+canvas{display:block;width:100%;height:auto;aspect-ratio:1;touch-action:none;cursor:grab}
+dialog:not(.ready) [data-motion]{visibility:hidden}
+dialog strong{display:block;margin:8px}
+dialog button{padding:10px}
 .close img{transform:scale(1.85);transform-origin:50% 88%}
 figcaption{position:relative;z-index:1;background:#1b2740}
 </style>
 <main>
 <small>CROWN CLASH</small>
-<h1>War Hammer</h1>
-<video autoplay muted loop playsinline controls src="/models/crown/hammer-comparison.mp4?v=2"></video>
-<h2>Armour gallery</h2>
+<h1>Armour gallery</h1>
 <nav aria-label="Choose an avatar"></nav>
 <section>
 <figure><figcaption>Previous</figcaption><img id="old" alt=""></figure>
 <figure><figcaption>Refined</figcaption><img id="new" alt=""></figure>
 </section>
 <button id="detail" aria-pressed="false">Armour close-up</button>
+<button id="inspect">View in 3D</button>
+<dialog aria-label="Armour studio">
+<strong>Drag to turn</strong>
+<canvas width="512" height="512"></canvas>
+<button data-motion="Idle">Idle</button>
+<button data-motion="Walk">Walk</button>
+<button data-motion="Celebrate">Celebrate</button>
+<button data-close>Close</button>
+</dialog>
+<h2>War Hammer</h2>
+<video preload="metadata" muted loop playsinline controls src="/models/crown/hammer-comparison.mp4?v=2"></video>
 </main>
 <script>
 const names={samurai:'Samurai',spadeking:'King of Spades',moonwolf:'Moon Wolf',goldlion:'Gold Lion',thundertiger:'Thunder Tiger',seraph:'Seraph',shadowphoenix:'Shadow Phoenix'};
+let selected;
 const nav=document.querySelector('nav');
 for(const [id,name] of Object.entries(names)){
   const button=document.createElement('button');
+  button.dataset.id=id;
   button.textContent=name;
   button.onclick=()=>{
+    selected=id;
     for(const other of nav.children)other.setAttribute('aria-pressed',other===button);
     for(const key of ['old','new']){
       const img=document.getElementById(key);
-      img.src='forge/'+id+'-'+key+'.webp?v=2';
+      img.src='forge/'+id+'-'+key+'.webp?v=3';
       img.alt=name+(key==='old'?' in original armour':' in new armour');
     }
   };
   nav.append(button);
 }
-nav.firstChild.click();
+nav.querySelector('[data-id="goldlion"]').click();
 const detail=document.getElementById('detail');
 detail.onclick=()=>{
   const zoom=document.querySelector('section').classList.toggle('close');
   detail.setAttribute('aria-pressed',zoom);
+};
+const template=document.querySelector('dialog');
+
+document.querySelector('#inspect').onclick=async()=>{
+  // Each opening owns its canvas, even if an earlier download is still pending.
+  const dialog=template.cloneNode(true);
+  document.body.append(dialog);
+  dialog.querySelector('[data-close]').onclick=()=>dialog.close();
+  dialog.onclose=()=>dialog.remove();
+  const label=dialog.querySelector('strong');
+  label.textContent='Loading '+names[selected]+'…';
+  dialog.showModal();
+  try{
+    const {preview}=await import('./studio.js');
+    if(dialog.open) await preview(dialog,selected);
+    label.textContent=names[selected]+' · Drag to turn';
+  }catch{
+    label.textContent='3D unavailable. Close to see the comparison.';
+  }
 };
 </script>
 </html>

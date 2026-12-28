@@ -298,8 +298,8 @@ module.exports = ({ T, forge, group, mesh, ball, shape, sweep, line, mirror, tor
       tor(arm,honey,.399,.898,0,.211,.022,true);
       {
         const x=.47,y=.831,z=.273;
-        forge(arm,gold,'wing',x,y,z,.226,.159,.27,.18);
-        forge(arm,onyx,'wing',x,y+.006,z+.022,.198,.131,.233,.18);
+        forge(arm,gold,velvet,'wing',x+.036,y-.091,z-.042,.206,.16,.205,.11);
+        forge(arm,gold,onyx,'wing',x,y+.02,z+.022,.247,.189,.25,.13);
       }
       spade(arm,honey,.469,.854,.3,.102);
       spade(arm,ruby,.469,.854,.321,.073);
@@ -309,8 +309,7 @@ module.exports = ({ T, forge, group, mesh, ball, shape, sweep, line, mirror, tor
       ball(boot,onyx,.194,.314,0,.148,.25,.163);
       ball(boot,steel,.202,.137,.084,.169,.137,.224);
       tor(boot,gold,.194,.267,.02,.157,.028,true);
-      forge(boot,gold,'shield',.202,.174,.311,.14,.127,.146);
-      forge(boot,onyx,'shield',.202,.174,.324,.119,.105,.126);
+      forge(boot,gold,onyx,'shield',.202,.174,.324,.148,.144,.126);
       jewel(boot,ruby,.202,.174,.339,.058,.078);
       // Two aces at each shoulder ride the wing joints.
       const fan=limb(p,s,'wing');
@@ -330,8 +329,7 @@ module.exports = ({ T, forge, group, mesh, ball, shape, sweep, line, mirror, tor
     spade(head,onyx,0,1.818,.735,.084);
     ball(p,onyx,0,.737,0,.362,.407,.287);
     tor(p,velvet,0,.564,0,.344,.051,true).scale.y=.83;
-    forge(p,gold,'shield',0,.777,.312,.257,.228,.124);
-    forge(p,steel,'shield',0,.777,.325,.224,.201,.111);
+    forge(p,gold,steel,'shield',0,.777,.337,.287,.241,.129);
     spade(p,honey,0,.783,.352,.175);
     spade(p,ruby,0,.787,.381,.114);
     jewel(p,gold,0,.558,.324,.094,.076);
