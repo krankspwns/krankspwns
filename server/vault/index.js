@@ -1,5 +1,6 @@
 'use strict';
 const http=require('node:http');
+const fs=require('node:fs');
 const crypto=require('node:crypto');
 const {WebSocketServer}=require('ws');
 const {advance}=require('../../public/vault/simulation');
@@ -41,20 +42,23 @@ function encode(game,r){
 }
 // Production public key. Mac signatures also cover the exact configured origin.
 const renderKey='MCowBQYDK2VwAyEA/7Fz/p7wM3P9XGlzXSDKvasxIhrcioe4YI6eqWr4QME=';
-function createServer({secret,origins,maxRooms=12,publicKey,commit,audience=''}){
+function createServer({secret,origins,maxRooms=12,publicKey,commit,drainFile,audience=''}){
   if((!publicKey&&(!secret||secret.length<32))||!origins?.length)throw Error('Set a strong shared secret and allowed origins');
   const auth=Buffer.from('Bearer '+secret);
   const verifier=publicKey&&crypto.createPublicKey({key:Buffer.from(publicKey,'base64'),format:'der',type:'spki'});
   const used=new Map();
   const rooms=new Map(),tickets=new Map();
   const instance=audience?crypto.randomUUID():undefined;
+  // Only a local file can request a drain. Expire it if the updater dies.
+  const draining=()=>drainFile && Date.now()-fs.statSync(drainFile,{throwIfNoEntry:false})?.mtimeMs<90000;
   const ws=new WebSocketServer({noServer:true,maxPayload:16384});
   const server=http.createServer(async(req,res)=>{
     const reply=(status,body={})=>{
       res.writeHead(status,{'content-type':'application/json','cache-control':'no-store'});
       res.end(JSON.stringify(body));
     };
-    if(req.url==='/health'&&req.method==='GET')return reply(200,{ok:true,protocol:1,maps,commit,instance});
+    if(req.url==='/health'&&req.method==='GET')return reply(200,{ok:true,protocol:1,maps,commit,instance,
+      ...(drainFile&&{drained:!!draining()&&rooms.size===0})});
     if(req.url!=='/sync'||req.method!=='POST')return reply(404);
     const bearer=Buffer.from(req.headers.authorization||'');
     const signed=verifier&&/^(Vault1 (\d{13})\.[a-f0-9]{32})\.([A-Za-z0-9+/]{86}==)$/.exec(req.headers.authorization||'');
@@ -86,7 +90,7 @@ function createServer({secret,origins,maxRooms=12,publicKey,commit,audience=''})
       let game=rooms.get(key);
       if((game?.version??version)!==version||version===19&&s.world?.springs)return reply(409);
       if(!game){
-        if(rooms.size>=maxRooms)return reply(503);
+        if(draining()||rooms.size>=maxRooms)return reply(503);
         if(version<25&&s.world)delete s.world.islandRush;
         if(version<24&&s.world)delete s.world.chargedGear;
         if(version<23&&s.world)delete s.world.rocketRide;
@@ -195,6 +199,6 @@ if(require.main===module){
   const host=process.env.VAULT_MAC_HOST;
   const audience=host?'https://'+host+'\n':'';
   const publicKey=host||process.env.RENDER_EXTERNAL_HOSTNAME==='krankspwns-vault-rush.onrender.com'?renderKey:null;
-  createServer({publicKey,audience,commit:process.env.RENDER_GIT_COMMIT,secret:process.env.VAULT_SERVER_SECRET,origins:process.env.VAULT_ORIGINS?.split(',').map(s=>s.trim()).filter(Boolean)})
+  createServer({publicKey,audience,drainFile:host&&process.env.VAULT_DRAIN_FILE,commit:process.env.RENDER_GIT_COMMIT,secret:process.env.VAULT_SERVER_SECRET,origins:process.env.VAULT_ORIGINS?.split(',').map(s=>s.trim()).filter(Boolean)})
     .listen(...listenAddress(process.env),()=>console.log('Vault Rush ready'));
 }
