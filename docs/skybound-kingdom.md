@@ -1,5 +1,7 @@
 # Skybound Kingdom
 
+[Team Hall of Fame example](skybound-hall.png)
+
 [Combat replay (MP4)](skybound-impact.mp4) · [Hammer bull rush and slam](skybound-slam.webp) · [Spear pierce and wall pin](skybound-pierce.webp) · [Team markers](skybound-team.png) · [Minimap](skybound-radar.png) · [Voice controls](skybound-voice.png)
 
 [Compare the three chests](skybound-tiers.webp) · [Watch the opening animations](skybound-tiers-motion.webp)

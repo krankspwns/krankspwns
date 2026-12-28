@@ -559,7 +559,7 @@ export function world(canvas,layer,read,feel){
   function pulse(hz){return Math.floor(last*hz/1000)!==Math.floor(prior*hz/1000)}
   function draw(ms){
     requestAnimationFrame(draw);
-    if(lost||document.hidden||innerHeight>=innerWidth||!pacer.due(ms))return;
+    if(lost||canvas.hidden||document.hidden||innerHeight>=innerWidth||!pacer.due(ms))return;
     const {room:r,now,preview,view,peer,confirmed}=read();
     const run=r?.phase==='run', people=r?.players||[preview],left=run?r.end-now:vaultMap.LENGTH;
     const w=canvas.clientWidth,h=canvas.clientHeight,dt=Math.min(.06,(ms-last)/1000),t=ms/1000;prior=last;last=ms;

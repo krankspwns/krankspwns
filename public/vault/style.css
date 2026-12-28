@@ -257,3 +257,113 @@ article>.primary:last-child{position:sticky;bottom:0;z-index:2;flex:none}
 }
 #labels span[data-team].beacon{padding:1px 4px;font-size:10px}
 #labels span[data-team].beacon :is(i,em),#labels span[data-team].beacon::after{display:none}
+
+/* Side-by-side team results with a shared scroll area for large parties. */
+#app #panel:has(#teams){
+  --face:clamp(25px,8dvh,46px);
+  --space:clamp(8px,1.65vw,20px);
+  top:calc(max(8px,var(--screen-top)) + 60px);bottom:var(--b);
+  left:var(--l);right:var(--r);margin:auto;width:auto;height:fit-content;max-width:1030px;
+  max-height:calc(100dvh - max(8px,var(--screen-top)) - 60px - var(--b));
+  transform:none;gap:clamp(6px,1.9dvh,16px);padding:var(--space);
+  background:radial-gradient(ellipse at 15% 0%,#26466c,#101d37f7 57%,#0b142bf7);
+  border-color:#ffdf995c;font-size:clamp(12px,1.65vw,17px);font-variant-numeric:tabular-nums;
+}
+.hallTitle,.hallFoot,.squad h3{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.hallTitle,.hallFoot{flex:none}
+.hallTitle{justify-content:flex-start}
+.hallTitle::before{content:'';width:var(--face);aspect-ratio:1;background:url(crest-cup.svg) center/contain no-repeat}
+.hallTitle small{font-weight:850;font-size:.76em}
+#panel .hallTitle #winner{font-size:1.5em;line-height:1.15;font-weight:900;letter-spacing:-.035em}
+#hallView{margin-left:auto}
+#teams{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space)}
+.squad{--squad:#60ffcf;--wash:#19c69830;align-self:start;overflow:hidden;border-radius:14px;background:#07142ac9}
+.squad.coral{--squad:#ff929e;--wash:#fc536c30}
+.squad h3{background:linear-gradient(115deg,var(--wash),#ffffff08);margin:0;padding:.55em .8em;color:var(--squad);font-weight:850;font-size:1.1em;border-top:2px solid;border-radius:14px 14px 0 0}
+.squad h3 strong{display:flex;align-items:center;gap:.3em;font-size:1.2em;color:#ffdf82}
+.squad h3 strong::before{content:'';width:1.25em;aspect-ratio:1;background:url(velocity-coin.svg) center/contain no-repeat}
+.runner{display:grid;grid-template-columns:minmax(0,1fr) 3.6em 2.6em 4.6em;align-items:center;text-align:right;padding:.4em .75em;gap:.22em;border-top:1px solid #ffffff12}
+.runner.columns{text-transform:uppercase;letter-spacing:.055em;font-size:.8em;grid-template-columns:minmax(0,1fr) 4.5em 3.25em 5.75em;padding:.6em .94em;color:#a7bdd7}
+.runner.columns span:first-child{text-align:left}
+.runner>div{display:flex;gap:.46em;align-items:center;color:var(--squad);font-weight:800}
+.runner b{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;color:white}
+.runner .pf-art,.runner svg{width:var(--face);height:var(--face);flex:none;border-radius:50%}
+.runner:not(.columns)>span:first-of-type{color:var(--squad);background:linear-gradient(90deg,currentColor var(--share),#ffffff20 0) bottom/100% 3px no-repeat;padding:.3em 0}
+.runner strong{color:#ffdc84;font-size:1.06em}
+.runner.mine{background:var(--wash);box-shadow:inset 3px 0 var(--squad)}
+.hallFoot{color:#c1d1e7;font-size:.9em}
+.hallFoot button,#hallView{min-height:clamp(34px,8vh,46px);font-size:clamp(12px,1.5vw,16px)}
+#highlights{display:grid;gap:10px}
+@media(max-height:440px){
+  #app #panel:has(#teams){padding:8px 12px;--face:26px}
+  .runner{padding-block:.23em}
+  .squad h3,.runner.columns{padding-block:.32em}
+}
+@media(max-width:700px){
+  #app #panel:has(#teams){--space:6px;padding-inline:6px;--face:20px;font-size:11px}
+  .runner>div{gap:3px}
+  .runner.columns{letter-spacing:0}
+}
+
+/* Team victory stage. Keep the two actions visible while the scorecards scroll. */
+#app.victory #labels,#app.victory #stats{display:none}
+#app.victory::before{
+  content:'';position:absolute;inset:-6px;filter:blur(3px);
+  background:linear-gradient(90deg,#05113155,#03112e91 54%,#05132bd6),linear-gradient(#031431ad,transparent 55%,#061329de 97%),url(lobby.webp) center/cover;
+}
+#app.victory header{
+  z-index:2;right:47%;justify-content:space-between;align-items:flex-start;
+  padding:0;border:none;background:none;box-shadow:none;pointer-events:none;
+}
+#app.victory header button{pointer-events:auto}
+#app.victory #voice{flex-direction:column}
+#app.victory #panel:has(#teams){
+  inset:max(5px,var(--screen-top)) var(--r) var(--b) var(--l);
+  margin:auto;display:grid;grid-template-columns:54fr 43fr;grid-template-rows:minmax(0,1fr) auto;
+  height:auto;max-height:none;max-width:1800px;gap:1.6vh 1.2vw;align-content:center;
+  --face:clamp(22px,min(2.65vw,5.5vh),48px);--space:2vh;
+  padding:0;border:0;background:none;box-shadow:none;border-radius:0;font-size:clamp(11px,min(1.37vw,3.15vh),22px);
+}
+.victory .hallTitle{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#podiumArea{grid-area:1/1/3/2;container-type:size;position:relative}
+#victoryStage{
+  position:absolute;inset:0;margin:auto;width:min(100cqw,120.34cqh);height:min(83.1cqw,100cqh);
+  container-type:inline-size;text-align:center;color:white;--light:#41ffcd69;
+}
+#victoryStage.coral{--light:#ff658a69}
+#victoryStage canvas,#victoryStage .spotlight{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#victoryStage .spotlight{
+  background:radial-gradient(ellipse at 50% 68%,var(--light),transparent 52%),conic-gradient(from 321deg at 50% 80%,transparent,#ffeda62b 12deg,transparent 18deg,#ffeda639 39deg,transparent 52deg,#ffeda62b 70deg,transparent 79deg);
+  mask-image:linear-gradient(transparent 18%,black 46%);
+}
+.hallBrand{margin:3.3cqw auto 1cqw;text-transform:uppercase;display:flex;align-items:center;justify-content:center;gap:2cqw;letter-spacing:.5cqw;font-size:max(10px,2.25cqw);color:#ffdf8c;text-shadow:0 2px 4px #041428}
+.hallBrand::before,.hallBrand::after{content:'';width:10cqw;height:2px;background:linear-gradient(90deg,transparent,#ffdf8c)}
+.hallBrand::after{transform:rotate(180deg)}
+.victoryTitle{letter-spacing:-.4cqw;font-style:italic;font-size:9cqw;line-height:1;text-transform:uppercase;filter:drop-shadow(0 .55cqw #57311c) drop-shadow(0 .55cqw 3px #06102c)}
+.victoryTitle b{font-weight:950;padding-right:1.3cqw;margin-right:-1.3cqw;background:linear-gradient(#fffde9 20%,#ffeb9c 50%,#ffb434 71%,#fff380);background-clip:text;color:transparent}
+.jade .victoryTitle b:first-child{background-image:linear-gradient(#f7fffb 20%,#8bffde 52%,#22ddb3 72%,#88ffe1)}
+.coral .victoryTitle b:first-child{background-image:linear-gradient(#fff1eb 20%,#ffb8b7 52%,#ff546f 72%,#ff93a4)}
+.victoryTotal{display:inline-flex;gap:1.3cqw;padding:.9cqw 2.4cqw;margin-top:2cqw;border-radius:40px;background:#07172dde;box-shadow:0 0 0 1px #fff4;color:#ebf6ff;font-size:max(10px,2.25cqw)}
+.victoryTotal b{display:flex;gap:1cqw;align-items:center;color:#ffda72}
+.victoryTotal b::before{content:'';width:1.3em;aspect-ratio:1;background:url(velocity-coin.svg) center/contain}
+.vrPlate{position:absolute;transform:translate(-50%,-50%);text-shadow:0 2px 3px #001427;font-weight:850;font-size:max(10px,2.8cqw);white-space:nowrap}
+.vrPlate b{display:block;overflow:hidden;text-overflow:ellipsis}
+.vrPlate>span:last-child{display:block;color:#ffde86;font-size:max(9px,2.1cqw)}
+.vrPlate .pf-art{position:absolute;width:90%;bottom:140%;left:5%;aspect-ratio:1;height:auto}
+#victoryStage[data-ready] .pf-art{display:none}
+.victory #teams{grid-template-columns:minmax(0,1fr);align-content:center;min-height:min-content}
+.victory #standings{grid-area:1/2/2/3;align-content:safe center;align-self:stretch;gap:0}
+.victory .squad{background:linear-gradient(#132943f7,#09162df7);border:1px solid #91adcc6e}
+.victory .squad h3{padding:.47em .78em;font-size:1.25em}
+.victory .runner{padding-block:.31em}
+.victory .runner.columns{padding-block:.35em}
+.victory .hallFoot{grid-area:2/2;display:grid;grid-template-columns:1fr 1fr;color:#d8e5f4;gap:1.4vh 1vw;text-align:center}
+.victory .hallFoot div{grid-column:1/-1}
+.victory #hallView{margin:0}
+.victory #hallView:last-child{grid-column:1/-1}
+.victory #highlights{background:#101e38f2;padding:12px;border-radius:16px}
+@media(max-height:440px){
+  .victory .runner,.victory .squad h3,.victory .runner.columns{padding-block:.19em}
+  .victory .hallFoot button,.victory #hallView{padding:0 5px;font-size:11px;min-height:30px}
+  #app.victory #voice button[data-state],#app.victory #menu{width:34px;height:34px;min-height:34px;padding:0}
+}
