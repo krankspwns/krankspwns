@@ -17,9 +17,9 @@ export function decode(previous,message){
 // HTTP remains the control plane for credentials, recovery and final scores.
 // A WebSocket carries inputs and room frames only while a run is active.
 export function transport(read,frame,refresh){
-  let socket,timer,lastFrame,lastSent,lastKey,retry=0;
+  let socket,timer,lastFrame,lastSent,lastKey,retry=0,flush;
   function close(){
-    clearInterval(timer);
+    clearInterval(timer);flush=null;
     const old=socket;
     socket=null;
     old?.close();
@@ -52,14 +52,58 @@ export function transport(read,frame,refresh){
       close();refresh();
     };
     ws.onclose=lost;
-    timer=setInterval(()=>{
+    flush=()=>{
       if(Date.now()-(lastFrame||opened)>2000)return lost();
-      if(!lastFrame||ws.readyState!==1||ws.bufferedAmount>16384)return;
+      if(!lastFrame||Date.now()-lastSent<20||ws.readyState!==1||ws.bufferedAmount>16384)return;
       const {key,input}=read();
       if(key===lastKey&&Date.now()-lastSent<250)return;
       lastSent=Date.now();lastKey=key;
       ws.send(JSON.stringify({start,input}));
-    },40);
+    };
+    timer=setInterval(flush,20);
   }
-  return {connect,close,active:()=>!!socket&&!!lastFrame};
+  return {connect,close,send:()=>flush?.(),active:()=>!!socket&&!!lastFrame};
+}
+
+// Keep confirmed motion separate from the speculative combat simulation.
+// Play back about one packet behind, growing the cushion on uneven links.
+export function peerMotion(){
+  const frames=[];
+  let last,offset,jitter=0,cursor=-Infinity;
+  function reset(){frames.length=0;last=offset=undefined;jitter=0;cursor=-Infinity}
+  function push({players,tick,start},at){
+    const prev=frames.at(-1);
+    if(prev&&(prev.start!==start||at-last>250||tick-prev.tick>250))reset();
+    else if(prev&&tick<=prev.tick)return;
+    if(last===undefined)offset=tick-at;
+    else{
+      jitter+=.15*(Math.abs(at-last-33)-jitter);
+      offset+=Math.max(-3,Math.min(3,(tick-at-offset)*.15));
+    }
+    last=at;
+    frames.push({tick,start,players});
+    if(frames.length>6)frames.shift();
+  }
+  function sample(at){
+    if(last===undefined||at-last>180)return;
+    const latest=frames.at(-1);
+    cursor=Math.max(cursor,Math.min(latest.tick+24,at+offset-32-Math.min(45,jitter*1.5)));
+    while(frames.length>1&&frames[1].tick<=cursor)frames.shift();
+    return position;
+  }
+  function position(id,out){
+    const [a,b]=frames,p=a.players.find(v=>v.id===id);
+    if(!p||p.departed||p.out)return false;
+    const q=b?.players.find(v=>v.id===id);
+    if(q){
+      if(q.up!==p.up||Math.hypot(p.x-q.x,p.z-q.z)>4)return false;
+      const f=Math.max(0,(cursor-a.tick)/(b.tick-a.tick));
+      out.x=p.x+(q.x-p.x)*f;out.z=p.z+(q.z-p.z)*f;
+    }else{
+      const dt=Math.max(0,cursor-a.tick)/1000;
+      out.x=p.x+(p.dx||0)*dt;out.z=p.z+(p.dz||0)*dt;
+    }
+    return true;
+  }
+  return {reset,push,sample};
 }

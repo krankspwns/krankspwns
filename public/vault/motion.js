@@ -24,3 +24,22 @@ export function stride(a,p,height,dt,now,active,gentle){
 export function follow(ms,heavy){
   return ease(ms/92)*(1-ease((ms-92)/(heavy?355:240)));
 }
+
+// Move with predicted input every draw. Only carry a visual correction when
+// a new authoritative base replaces the prediction, never feed it into physics.
+export function reconcile(a,pos,x,z,dx,dz,at,base){
+  const dt=(at-a.frameAt)/1000;
+  if(!(dt>=0&&dt<.15)||!a.base){
+    a.errorX=a.errorZ=0;
+  }else if(a.base!==base){
+    a.errorX=pos.x+dx*dt-x;
+    a.errorZ=pos.z+dz*dt-z;
+  }
+  a.base=base;
+  const distance=Math.hypot(a.errorX,a.errorZ);
+  // Hide small packet corrections. Recover quickly after a collision or
+  // knockback, and snap discontinuities such as a respawn.
+  const decay=distance<.002||distance>2.5?0:Math.exp(-dt*(16+Math.min(22,distance*20)));
+  pos.x=x+(a.errorX*=decay);
+  pos.z=z+(a.errorZ*=decay);
+}

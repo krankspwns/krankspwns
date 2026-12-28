@@ -2,7 +2,7 @@ import {moves,portraits} from './action-icons.js';
 import {scoreboard} from './arcade.js';
 import {radar} from './radar.js';
 import {lobbyStatus,serverReady,recheck} from './readiness.js';
-import {transport} from './live.js';
+import {transport,peerMotion} from './live.js';
 import {world} from './world.js';
 import {hud as sense,ITEM} from './hud.js';
 const $=id=>document.getElementById(id);
@@ -86,10 +86,12 @@ function schedule(delay){
 }
 let flight=false,lastInput='',sent=0,revision=0,retrying=false;
 const inputKey=()=>revision+'/'+input.seq;
+const peers=peerMotion();
 const stream=transport(
   ()=>({key:inputKey()+'/'+Math.round(heading()*12),input:{...input,face:heading(),path,actions}}),
   update=>{
     if(room?.phase!=='run'||room.start!==update.start||room.tick>update.tick)return;
+    if(update.tick>=room.start)peers.push(update,performance.now());
     adopt({...room,...update,offset:clock});
   },
   ()=>{lastInput='';wake()}
@@ -158,11 +160,13 @@ function adopt(s){
   // Jitter in response time must not wind the render clock back.
   clock=fresh||Math.abs(offset-clock)>2000?offset:clock+Math.max(-2,Math.min(2,offset-clock));
   room=s;
-  if(fresh){path.length=0;path.push({at:now(),x:0,z:0})}
+  if(fresh){peers.reset();path.length=0;path.push({at:now(),x:0,z:0})}
   const p=own();
   if(fresh){effects.reset();view.back=false;if(s.phase==='results')effects.play.horn()}
   if(!p||s.phase==='closed'){stop();return}
   seq=Math.max(seq,p.seq||0);
+  // Retain the last confirmed direction and every unprocessed turn.
+  if(stream.active())while(path.length>1&&path[1].at<=s.tick)path.shift();
   while(actions.length&&actions[0].seq<=p.seq)actions.shift();
   if(fresh||s.phase!=='run'||p.out!==old.out||s.hostId!==oldHost)render();
 }
@@ -393,7 +397,7 @@ function hud(){
     lever?'Fire the vent on the path':'');
   $('hint').hidden=!$('hint').textContent;
 }
-function wake(){if(!stream.active()&&!flight&&seat)schedule(0)}
+function wake(){if(stream.active())stream.send();else if(!flight&&seat)schedule(0)}
 function move(x,z){
   const len=Math.max(1,Math.hypot(x,z));
   axisX=x/len;axisZ=z/len;
@@ -401,15 +405,17 @@ function move(x,z){
   input.x=axisX*cos-axisZ*sin;input.z=axisX*sin+axisZ*cos;
   if(room?.phase==='run'){
     const last=path.at(-1),at=Math.max(now(),last.at);
-    if(input.x!==last.x||input.z!==last.z)revision++;
+    const changed=input.x!==last.x||input.z!==last.z;
+    if(changed)revision++;
     while(path.length>1&&path[1].at<at-1250)path.shift();
     // Bound high-frequency pointer events, preserving the start and stop.
-    if(at-last.at<32&&(last.x||last.z)&&(input.x||input.z)){
+    if(last.at>room.tick&&at-last.at<20&&(last.x||last.z)&&(input.x||input.z)){
       last.x=input.x;last.z=input.z;
     }else if(input.x!==last.x||input.z!==last.z){
       path.push({at,x:input.x,z:input.z});
       if(path.length>48)path.shift();
     }
+    if(changed&&stream.active())stream.send();
   }
   $('stick').firstChild.style.transform='translate('+axisX*62+'%,'+axisZ*62+'%)';
 }
@@ -629,7 +635,7 @@ function init(){
   setInterval(hud,50);setInterval(proximity,180);
   // Paint the entry controls and court before allocating the WebGL scene.
   requestAnimationFrame(()=>setTimeout(()=>{
-    try{world($('sky'),$('labels'),()=>{const at=now();return {room:scene(at),preview,now:at,view}},effects.feel)}
+    try{world($('sky'),$('labels'),()=>{const at=now();return {room:scene(at),preview,now:at,view,confirmed:room?.tick,peer:stream.active()&&peers.sample(performance.now())}},effects.feel)}
     catch(e){console.error(e);tell('Enable WebGL to play Vault Rush.')}
   },0));
 }

@@ -88,7 +88,7 @@ Render supplies PORT and RENDER=true. The process listens publicly on that port 
 
 # Vault Rush on OCI Singapore
 
-The static game, lobby, sign-in, invitations, voice signalling, durable checkpoints and final scores stay on Vercel. Only active runs use the Node WebSocket service. It simulates 20 ms steps and sends frames roughly every 60 ms. Each browser gets a one-use 12-second ticket through the existing authenticated API. The VM needs no database, payment or Google credentials.
+The static game, lobby, sign-in, invitations, voice signalling, durable checkpoints and final scores stay on Vercel. Only active runs use the Node WebSocket service. It simulates 20 ms steps and targets 30 snapshots per second with one step of input buffering. Each browser gets a one-use 12-second ticket through the existing authenticated API. The VM needs no database, payment or Google credentials.
 
 ## Free Tier preflight
 
