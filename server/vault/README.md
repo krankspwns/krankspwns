@@ -73,6 +73,19 @@ An unavailable, incompatible or full Mac sends new runs to Render. A failed Mac 
 
 For rollback use `node server/vault/mac-host.js --disable` and publish the same two files. Then run `bash server/vault/mac-setup.sh --stop` on the Mac to unload and remove its LaunchAgents. The DNS route, tunnel and local files are retained. Remove the route and tunnel in Cloudflare if retiring this host.
 
+### Compare the live servers
+
+From the repository root on the Mac, run this with Node 22 or newer.
+
+```sh
+git fetch origin master &&
+git show FETCH_HEAD:tools/vault-peer-check.cjs | node -
+```
+
+This also works from a developer checkout with server dependencies installed. It needs no signing key and never drains matchmaking. Each server allows one temporary pair on `/benchmark` every 30 seconds. The first socket receives a random pairing token. Only the partner holding that token can join. Both seats use the regular simulation and wire encoder, with movement only. They close together on disconnect, server update or after 20 seconds. They never join a real room, claim a production seat or persist scores.
+
+The command measures WebSocket RTT and the time between sending an input and decoding its sequence on the other socket. It excludes rendering and touch delay. Jitter is mean absolute change between consecutive observations per direction. Run from the same network for before/after comparisons.
+
 Run `node server/vault/benchmark.js` after installing server dependencies to compare full snapshots and negotiated updates locally. This measures JSON payload bytes and verifies reconstructed frames. It excludes TLS, tunnel overhead, voice and HTTP.
 
 # Vault Rush on Render Free
@@ -88,7 +101,7 @@ Render supplies PORT and RENDER=true. The process listens publicly on that port 
 
 # Vault Rush on OCI Singapore
 
-The static game, lobby, sign-in, invitations, voice signalling, durable checkpoints and final scores stay on Vercel. Only active runs use the Node WebSocket service. It simulates 20 ms steps and targets 30 snapshots per second with one step of input buffering. Each browser gets a one-use 12-second ticket through the existing authenticated API. The VM needs no database, payment or Google credentials.
+The static game, lobby, sign-in, invitations, voice signalling, durable checkpoints and final scores stay on Vercel. Only active runs use the Node WebSocket service. Current realtime rooms simulate and broadcast at 60 Hz. Congested sockets fall back to 30 Hz independently. Original HTTP rooms retain 20 ms simulation steps. Melee misses can use up to 90 ms of server position history based on socket RTT. Current shields and invulnerability still apply. Each browser gets a one-use 12-second ticket through the existing authenticated API. The VM needs no database, payment or Google credentials.
 
 ## Free Tier preflight
 

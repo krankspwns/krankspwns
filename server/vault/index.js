@@ -3,7 +3,7 @@ const http=require('node:http');
 const fs=require('node:fs');
 const crypto=require('node:crypto');
 const {WebSocketServer}=require('ws');
-const {advance,STEP}=require('../../public/vault/simulation');
+const {advance,change}=require('../../lib/vault');
 const {VERSION}=require('../../public/vault/map');
 // Update and test compatibility explicitly before introducing another ruleset.
 const maps=[19,20,21,22,23,24,25];
@@ -26,19 +26,84 @@ function changes(before,after){
   }
   return ops;
 }
+// Reduce decimal noise in the display stream only. Physics, score and
+// recovery checkpoints continue to use full precision.
+function wireNumber(key,value){
+  return typeof value==='number'&&!Number.isInteger(value)?Math.round(value*10000)/10000:value;
+}
+// Version 1 packs frequent player fields into a bitmask and ordered values.
+// Older clients keep the existing generic delta representation.
+const fields=['x','z','y','dx','dz','vy','angle','run','grounded','seq'];
+function pack(ops){
+  const players=ops.find(op=>op[0]==='players')?.[2];
+  if(!players)return;
+  for(const player of players){
+    if(!player[2])continue;
+    let mask=0;
+    const extra=[],values=[];
+    for(const op of player[2]){
+      const i=fields.indexOf(op[0]);
+      if(i<0||op.length!==2||typeof op[1]!=='number')extra.push(op);
+      else{mask|=1<<i;values[i]=op[1]}
+    }
+    if(mask){
+      player[1]=mask;
+      player[2]=extra;
+      for(let i=0;i<fields.length;i++)if(mask&(1<<i))player.push(values[i]);
+    }
+  }
+}
 function encode(game,r){
   const full=JSON.stringify({tick:r.tick,start:r.start,players:r.players,chests:r.chests,
-    loot:r.loot,flare:r.flare,world:r.world,done:r.phase==='results'});
+    loot:r.loot,flare:r.flare,world:r.world,done:r.phase==='results'},wireNumber);
   const current=JSON.parse(full),base=game.frameId||0,id=base+1;
   game.frameId=id;
   const keyframe='{"frameId":'+id+','+full.slice(1);
-  let delta;
-  if(game.previous&&id%60!==1&&!current.done){
-    const patch=JSON.stringify({base,frameId:id,ops:changes(game.previous,current)});
-    if(patch.length<keyframe.length)delta=patch;
+  // Share one diff per requested baseline, even when slower clients skip
+  // frames. A stalled receiver falls back to a single fresh keyframe.
+  const history=game.history||=new Map(),patches=new Map();
+  function from(prior,compact=false){
+    if(!history.has(prior)||id%120===1||current.done)return keyframe;
+    const key=compact?-prior:prior;
+    if(!patches.has(key)){
+      const ops=changes(history.get(prior),current);
+      if(compact)pack(ops);
+      const patch=JSON.stringify({base:prior,frameId:id,ops});
+      patches.set(key,patch.length<keyframe.length?patch:keyframe);
+    }
+    return patches.get(key);
   }
-  game.previous=current;
-  return {full,keyframe,delta,base,id};
+  history.set(id,current);
+  history.delete(id-6);
+  return {full,keyframe,base,id,from,get delta(){const d=from(base);return d===keyframe?undefined:d}};
+}
+function measure(c,now){
+  if(c.probeAt&&now-c.probeAt<2000)return;
+  c.probeAt=now;
+  c.nonce=crypto.randomBytes(8);
+  c.ping(c.nonce);
+}
+function pace(c,now){
+  if(c.bufferedAmount>8192||c.rtt>c.best+90)c.slowUntil=now+2000;
+  if(c.bufferedAmount>=32768)return false;
+  const stride=!c.delta||c.slowUntil>now?2:1;
+  return !c.sentAt||now-c.sentAt>=stride*1000/60-2;
+}
+function serve(game,now){
+  const r=game.state;
+  // The scheduler uses a shared absolute clock. Do not repeatedly round
+  // individual 16.67 ms waits or allow one delayed frame to cause a burst.
+  advance(r,game.inputs,now);
+  let packet;
+  for(const c of game.peers.values()){
+    if(c.readyState!==1)continue;
+    measure(c,Date.now());
+    if(!pace(c,now)||c.finished)continue;
+    c.finished=r.phase==='results';
+    packet||=encode(game,r);
+    c.send(c.delta?packet.from(c.frameId,c.compact):packet.full);
+    c.frameId=packet.id;c.sentAt=now;
+  }
 }
 // Production public key. Mac signatures also cover the exact configured origin.
 const renderKey='MCowBQYDK2VwAyEA/7Fz/p7wM3P9XGlzXSDKvasxIhrcioe4YI6eqWr4QME=';
@@ -94,6 +159,7 @@ function createServer({secret,origins,maxRooms=12,publicKey,commit,drainFile,aud
         if(version<25&&s.world)delete s.world.islandRush;
         if(version<24&&s.world)delete s.world.chargedGear;
         if(version<23&&s.world)delete s.world.rocketRide;
+        if(version>=25&&s.world)s.world.hz=60;
         game={version,state:s,inputs:Object.create(null),peers:new Map()};
         rooms.set(key,game);
       }
@@ -117,18 +183,38 @@ function createServer({secret,origins,maxRooms=12,publicKey,commit,drainFile,aud
       return reply(200,{state:r,ticket,map:version});
     }catch{return reply(400)}
   });
+  // A single synthetic pair has its own socket pool, no access to the
+  // ticket store, and no room code, persistence or matchmaking side effects.
+  const tests=new WebSocketServer({noServer:true,maxPayload:1024});
+  let trial,cooldown=0;
+  function endTrial(){
+    const old=trial;trial=null;
+    if(old)for(const c of old.peers.values())c.terminate();
+  }
   server.on('upgrade',(req,socket,head)=>{
+    if(req.url==='/benchmark'&&origins.includes(req.headers.origin)&&tests.clients.size<4&&!draining()){
+      tests.handleUpgrade(req,socket,head,c=>attach(c,true));return;
+    }
     if(req.url!=='/play'||!origins.includes(req.headers.origin)||ws.clients.size>=maxRooms*16){
       socket.destroy();return;
     }
     ws.handleUpgrade(req,socket,head,client=>ws.emit('connection',client));
   });
-  ws.on('connection',client=>{
+  ws.on('connection',client=>attach(client,false));
+  function attach(client,testing){
+    client.on('pong',data=>{
+      if(!client.nonce?.equals(data))return;
+      client.nonce=null;
+      const elapsed=Math.max(0,Date.now()-client.probeAt);
+      client.best=Math.min(client.best??Infinity,elapsed);
+      client.rtt=client.rtt==null?elapsed:.75*client.rtt+.25*elapsed;
+    });
     let game,id,windowAt=0,count=0;
     const timeout=setTimeout(()=>client.terminate(),4500);
     client.on('error',()=>client.terminate());
     client.on('close',()=>{
       clearTimeout(timeout);
+      if(testing&&game&&game===trial)return endTrial();
       if(game?.peers.get(id)===client)game.peers.delete(id);
     });
     client.on('message',data=>{
@@ -138,6 +224,24 @@ function createServer({secret,origins,maxRooms=12,publicKey,commit,drainFile,aud
         if(++count>60)return client.close(1008);
         const m=JSON.parse(data);
         if(!game){
+          client.compact=m.compact===1;
+          if(testing){
+            if(!trial){
+              if(now<cooldown||m.benchmark!==1||m.join)return client.close(1013);
+              const players=['Fox','Panda'].map(name=>({name,id:crypto.randomUUID(),av:name.toLowerCase()}));
+              const state={phase:'lobby',players,hostId:players[0].id};
+              change(state,players[0],{action:'start'},now);
+              state.world.hz=60;
+              trial={state,peers:new Map(),inputs:Object.create(null),join:crypto.randomUUID(),expires:now+20000};
+              cooldown=now+30000;
+            }else if(trial.peers.size!==1||m.join!==trial.join)return client.close(1013);
+            game=trial;id=game.state.players[game.peers.size].id;
+            clearTimeout(timeout);
+            client.delta=true;
+            game.peers.set(id,client);
+            client.send(JSON.stringify({join:game.join,id,start:game.state.start,commit}));
+            return;
+          }
           const grant=tickets.get(m.ticket);
           if(!grant||grant.until<now)return client.close(1008);
           tickets.delete(m.ticket);
@@ -151,41 +255,43 @@ function createServer({secret,origins,maxRooms=12,publicKey,commit,drainFile,aud
           return;
         }
         if(game.peers.get(id)!==client||m.start!==game.state.start)return client.close(1008);
-        game.inputs[id]=parseInput(m.input,now);
+        if(testing&&(m.input?.op!==''||m.input.actions||m.input.path))return client.close(1008);
+        const input=parseInput(m.input,now);
+        // Bound compensation using measured latency, never client time.
+        if(client.rtt!=null)input.rewind=Math.min(90,client.rtt+17);
+        game.inputs[id]=input;
       }catch{client.close(1008)}
     });
-  });
-  const interval=setInterval(()=>{
-    const now=Date.now();
-    for(const [key,ticket] of tickets)if(ticket.until<now)tickets.delete(key);
-    for(const [key,game] of rooms){
-      const r=game.state;
-      if(now-game.last>18000||now>r.end+30000){
-        for(const c of game.peers.values())c.terminate();
-        rooms.delete(key);continue;
-      }
-      // Batch fixed 20 ms physics steps on the broadcast clock. Keep one
-      // step for timestamped turns without holding back four steps of play.
-      advance(r,game.inputs,now-STEP);
-      if(!game.peers.size)continue;
-      const packet=encode(game,r);
-      for(const c of game.peers.values()){
-        if(c.readyState!==1||c.bufferedAmount>=32768)continue;
-        // New and backlogged clients always resume with a complete frame.
-        if(!c.delta)c.send(packet.full);
-        else{
-          c.send(c.frameId===packet.base&&packet.delta||packet.keyframe);
-          c.frameId=packet.id;
+  }
+  let interval,next=Date.now();
+  function pump(){
+    const clock=Date.now();
+    if(Math.abs(clock-next)>100)next=clock;
+    if(clock>=Math.round(next)){
+      const now=next;
+      for(const [key,ticket] of tickets)if(ticket.until<clock)tickets.delete(key);
+      for(const [key,game] of rooms){
+        if(clock-game.last>18000||clock>game.state.end+30000){
+          for(const c of game.peers.values())c.terminate();
+          rooms.delete(key);continue;
         }
+        serve(game,now);
       }
+      if(trial){
+        if(clock>=trial.expires||draining())endTrial();
+        else serve(trial,now);
+      }
+      do{next+=1000/60}while(Math.round(next)<=clock);
     }
-  },1000/30);
+    interval=setTimeout(pump,Math.max(1,Math.round(next)-Date.now()));
+  }
+  pump();
   const cleanup=setInterval(()=>{
     const now=Date.now();
     for(const [prefix,expires] of used)if(expires<now)used.delete(prefix);
   },15000);
   server.on('close',()=>clearInterval(cleanup));
-  server.on('close',()=>{clearInterval(interval);ws.close()});
+  server.on('close',()=>{clearTimeout(interval);endTrial();tests.close();ws.close()});
   return server;
 }
 // Render terminates TLS and forwards HTTP and WebSocket upgrades on PORT.

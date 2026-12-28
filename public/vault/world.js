@@ -562,6 +562,7 @@ export function world(canvas,layer,read,feel){
     if(canvas.width!==Math.floor(w*density)||canvas.height!==Math.floor(h*density))renderer.setSize(w*density,h*density,false);
     const pads=run?r.world?.pads:null;
     const padHeights=kit.jumpPads(pads,people,now,view.gentle);
+    const stepMs=run&&r.world?.hz===60?17:vaultSimulation.STEP;
     const player=run&&people.find(p=>p.id===r.meId);
     // Let the blast clear before returning to first person inside the plume.
     const rocketCam=run&&(player.rocketUntil>now||player.rocketCrash>now-680);
@@ -602,19 +603,19 @@ export function world(canvas,layer,read,feel){
       const dx=p.dx||0,dz=p.dz||0;
       // Render between fixed physics ticks. Retain the visual offset only
       // across server corrections, never across a respawn.
-      const fraction=run?Math.min(vaultSimulation.STEP,Math.max(0,now-r.tick))/1000:0;
+      const fraction=run?Math.min(stepMs,Math.max(0,now-r.tick))/1000:0;
       const x=tx+dx*fraction,z=tz+dz*fraction;
       if(!a.ready||phase!==r?.phase||a.up!==p.up||Math.hypot(root.position.x-x,root.position.z-z)>5){
         root.position.set(x,0,z);a.ready=true;a.base=null;
       }else if(run&&own){
-        reconcile(a,root.position,x,z,dx,dz,Math.min(now,r.tick+vaultSimulation.STEP),confirmed);
+        reconcile(a,root.position,x,z,dx,dz,Math.min(now,r.tick+stepMs),confirmed);
       }else if(!(run&&peer&&peer(p.id,root.position))){
         root.position.lerp(v.set(x,0,z),1-Math.exp(-dt*14));
       }
       a.up=p.up;
       const recoil=run&&!view.gentle&&springRecoil(p,now);
       if(recoil)root.position.set(recoil.x,0,recoil.z);
-      a.frameAt=run?Math.min(now,r.tick+vaultSimulation.STEP):now;
+      a.frameAt=run?Math.min(now,r.tick+stepMs):now;
       const ground=run?vaultSimulation.levelAt(p):0;
       root.position.y=ground+(run?Math.max(0,springLift(root.position)-p.y):0);
       stride(a,p,p.y-ground,dt,now,run&&!flat,view.gentle);
