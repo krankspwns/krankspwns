@@ -229,3 +229,12 @@ article>.primary:last-child{position:sticky;bottom:0;z-index:2;flex:none}
 #bossMeter{display:block;height:4px;border-radius:8px;background:linear-gradient(90deg,#ffda73 var(--hp),#310f25aa var(--hp));box-shadow:0 1px 1px #23081366}
 #hunted.obsidian #bossMeter{background:linear-gradient(90deg,#d99aff var(--hp),#10223d var(--hp))}
 #bossHealth{font-variant-numeric:tabular-nums;letter-spacing:.01em}
+
+/* Keep both combat stats readable against bright sky and dark terrain. */
+#labels span{text-align:center;font-variant-numeric:tabular-nums}
+#labels span b{display:block;max-width:12em;overflow:hidden;text-overflow:ellipsis}
+#labels span i,#labels span em{display:none}
+#labels span[data-hp] i,#labels span[data-hp] em{display:inline;font:800 .9em/1.15 system-ui}
+#labels span[data-hp] i{color:#83ffc2}
+#labels span[data-hp=low] i{color:#ff877d}
+#labels span[data-hp] em{color:#ffdb76;margin-left:.6em}

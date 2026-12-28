@@ -15,7 +15,7 @@ function room(n,team=false){
   const {gardens}=require('../public/vault/map');
   function travel(garden,back,express){
     const r=room(1),p=r.players[0],sign=back?-1:1;
-    if(!express)delete r.world.islandRush;
+    if(!express)delete r.world.expedition;
     r.loot=[];r.world.pads=[];r.tricks.fill(0);
     Object.assign(p,{x:back?garden.x:0,z:back?garden.z:0,bag:back?200:0});
     for(let elapsed=20;elapsed<=16000;elapsed+=20){
@@ -222,10 +222,10 @@ function room(n,team=false){
     for(let i=0;i<4;i++)go(g,1000);
     assert.ok(d.contested);assert.equal(d.progress,0);
     q.x+=5;go(g,1000);assert.equal(d.progress,1000);
-    go(g,1000);assert.ok(p.cache&&!g.world.drop);assert.equal(p.bag,100);
+    go(g,1000);assert.ok(p.cache&&!g.world.drop);assert.equal(p.bag,150);
     Object.assign(p,{x:4,z:0});Object.assign(q,{x:5.3,z:0,y:0,hp:5,dx:0,dz:0,vy:0});
     go(g,100,{0:cmd(g,p,'punch',Math.PI/2)});
-    assert.equal(p.bag,160);assert.ok(!g.world.wanted&&p.bounty);
+    assert.equal(p.bag,210);assert.ok(!g.world.wanted&&p.bounty);
   }
 }
 // Replay the aim at release even when the camera has already turned.
@@ -508,7 +508,7 @@ advance(r,{},r.end);assert.equal(r.phase,'results');
   assert.equal(g.hp,72);assert.equal(a.dealt,50);
   game.world.shots.push({x:0,z:0,y:1,vx:0,vy:0,vz:0,kind:'bomb',by:a.id,until:game.tick});
   advance(game,{},game.tick+20);
-  assert.equal(g.hp,44);
+  assert.equal(g.hp,22);
 }
 // Both Guardians use the room rules in force at launch.
 for(const current of [true,false]){
@@ -539,6 +539,7 @@ for(const current of [true,false]){
     assert.equal(g.lives,life);
     assert.equal(g.hp,150);
     game.loot=[];
+    const prior=me.score;
     for(let k=0;k<6;k++){
       Object.assign(me,{angle:-Math.PI/2,x:g.x+1.4,z:g.z,y:0,vy:0,dx:0,dz:0,stun:0,swing:0,charge:game.tick-600});
       g.mode='rest';g.until=game.tick+5000;
@@ -548,7 +549,9 @@ for(const current of [true,false]){
     assert.equal(g.mode,life===1?'dead':'daze');
     assert.equal(g.lives,life-1);
     assert.ok(game.loot.every(l=>l.loose&&!l.crown));
-    assert.equal(game.loot.reduce((n,l)=>n+l.value,0),life===1?450:300);
+    assert.equal(game.loot.reduce((n,l)=>n+l.value,0),life===1?225:150);
+    assert.equal(me.score-prior,150+(life===1?225:150));
+    assert.equal(me.maxHP,100+(4-life)*25);
     // Dropped gems can be collected without occupying either hand.
     Object.assign(me,{x:game.loot[0].x,z:game.loot[0].z,bag:0,y:0,dx:0,dz:0});
     advance(game,{},g.at+700);
@@ -566,7 +569,7 @@ for(const current of [true,false]){
   const {WEAPONS}=require('../public/vault/simulation');
   const game=room(2),[me,foe]=game.players;let seq=0;
   const go=(ms,op='',x=0,z=0)=>{for(const end=game.tick+ms;game.tick<end;op='')advance(game,{0:{seq:op?++seq:seq,op,x,z,face:Math.PI/2,at:game.tick}},game.tick+20)};
-  const set=(item,ammo,x)=>{game.world.guards=null;game.loot=[];Object.assign(me,{x:-6,z:0,y:0,vy:0,dx:0,dz:0,item,ammo,swing:0,used:0,stun:0,rocketUntil:0,hook:undefined,chainAt:0});Object.assign(foe,{x:x-6,z:0,y:0,vy:0,dx:0,dz:0,hp:100,safe:0,stun:0,ko:0})};
+  const set=(item,ammo,x)=>{game.world.shots=[];game.world.guards=null;game.loot=[];Object.assign(me,{x:-6,z:0,y:0,vy:0,dx:0,dz:0,item,ammo,swing:0,used:0,stun:0,rocketUntil:0,hook:undefined,chainAt:0});Object.assign(foe,{x:x-6,z:0,y:0,vy:0,dx:0,dz:0,hp:100,safe:0,stun:0,ko:0})};
   Object.assign(foe,{x:9,z:9});Object.assign(me,{x:-8,z:0});
   go(1200,'',1);const run=me.dx;assert.ok(run>5.5);
   go(40,'slide',1);assert.ok(me.dx>9);
@@ -574,7 +577,7 @@ for(const current of [true,false]){
   set('spear',7,3.2);go(200,'punch');assert.equal(foe.hp,100-WEAPONS.spear.damage);assert.equal(me.ammo,6);
   set('spear',7,8);go(1000,'grab');assert.ok(me.throwAt);go(600);assert.equal(foe.hp,50);assert.equal(foe.stun-foe.hit,2000);assert.equal(me.item,'');
   set('hammer',7,2);go(200,'punch');assert.equal(foe.hp,81);
-  set('bomb',2,6);go(1500,'grab');assert.equal(foe.hp,72);assert.equal(me.ammo,1);
+  set('bomb',2,6);go(1500,'grab');assert.equal(foe.hp,50);assert.equal(me.ammo,1);
   set('medkit',1,12);me.hp=30;me.hit=game.tick;go(100,'grab');assert.equal(me.hp,30);go(1800);assert.ok(Math.abs(me.hp-46)<.01);
   set('hook',3,12);go(500,'grab');assert.ok(me.x>0);assert.equal(me.ammo,2);
   set('rocket',3,12);me.dashed=true;go(200,'grab');assert.ok(me.y>1&&me.x>-6);assert.equal(me.dashed,false);assert.equal(me.ammo,2);
@@ -607,10 +610,11 @@ for(const current of [true,false]){
 {
   const g=room(3),[a,b,c]=g.players;
   g.tick=g.end-120000;
-  Object.assign(a,{x:3,z:0});Object.assign(b,{x:15,z:3,bag:500});Object.assign(c,{x:3.5,z:0});
+  Object.assign(a,{x:3,z:0});Object.assign(b,{x:15,z:3,bag:500});Object.assign(c,{x:16.5,z:0});
   advance(g,{},g.tick+20);
   const [east,west]=g.world.guards;
   assert.ok(east&&west);
+  assert.ok(Math.hypot(east.x-west.x,east.z-west.z)>32);
   g.tick=east.until-20;advance(g,{},g.tick+20);
   assert.equal(east.target,c.id);assert.equal(west.target,a.id);
   assert.equal(east.mode,'wind');
@@ -796,7 +800,7 @@ for(const size of [3,12]){
     assert.equal(hero.crown,150);
     Object.assign(hero,{x:0,z:0});
     for(let k=0;k<17;k++)advance(game,{},game.tick+100);
-    assert.equal(hero.score,188);
+    assert.equal(hero.score,188+75);
   }
 }
 
@@ -967,4 +971,72 @@ for(const duration of [600,1000]){
   for(let i=0;i<40;i++)move();
   assert.ok(a.x<net.x-NET.radius&&b.x>net.x+NET.radius);
   assert.equal(r.world.nets.length,0);
+}
+
+// v26. Exercise both production ticks and the HTTP fallback.
+for(const hz of [50,60]){
+  const {springs,distance,springBubble,point}=require('../public/vault/map');
+  const setup=n=>{
+    const g=room(n);g.world.hz=hz;g.world.pads=[];g.world.crates=[];g.loot=[];
+    return g;
+  };
+  {
+    const g=setup(3),[a,b,c]=g.players,s=springs[0];
+    Object.assign(a,s,{hp:30,hit:g.tick});
+    Object.assign(b,s,{hp:65,x:s.x+.1,hook:{x:s.x,z:s.z,until:g.tick+1000}});
+    Object.assign(c,s,{y:5,netX:s.x,netZ:s.z,netUntil:g.tick+1000});
+    advance(g,{},g.tick+200);
+    assert.equal(g.world.springs[0].owner,a.id);
+    assert.equal(a.hp,30);
+    for(const q of [b,c])assert.ok(distance(s,q)>springBubble.radius);
+    assert.ok(!b.hook);
+    for(const chest of g.chests)assert.ok(distance(chest,point(chest.home,8.7))>4.8);
+  }
+  {
+    const g=setup(4),[p,a,b,c]=g.players;
+    g.chests=[];
+    Object.assign(p,{x:13,z:-4});
+    Object.assign(a,{x:16,z:-4});
+    Object.assign(b,{x:20,z:-4});
+    Object.assign(c,{x:18,z:-4,shield:g.tick+5000,shieldHits:2});
+    g.world.shots=[{by:p.id,kind:'spear',x:p.x,y:1.35,z:p.z,vx:25,vy:1,vz:0,at:g.tick,until:g.tick+1500}];
+    const trial=createPrediction()({...g,meId:p.id},[],[],g.tick+800,0);
+    advance(g,{},g.tick+800);
+    for(const q of [a,b]){
+      assert.equal(q.hp,50);assert.ok(q.x>26&&q.pinned);
+      assert.equal(q.stun-q.pinned,2000);
+      assert.equal(q.x,trial.players.find(v=>v.id===q.id).x);
+    }
+    assert.equal(c.shieldHits,1);assert.equal(c.hp,100);assert.equal(c.x,18);
+    assert.equal(g.world.shots.length,0);
+  }
+  {
+    const g=setup(3),[p,a,b]=g.players;
+    Object.assign(p,{x:0,z:0,item:'hammer',ammo:7,angle:0,charge:g.tick-1100});
+    Object.assign(a,{x:3,z:1});Object.assign(b,{x:-3,z:1});
+    advance(g,{0:{op:'smash',seq:1,at:g.tick}},g.tick+200);
+    assert.equal(p.ammo,6);assert.equal(a.hp,60);assert.equal(b.hp,60);
+  }
+  {
+    const g=setup(2),[a,b]=g.players;
+    Object.assign(a,{x:0,z:-1,angle:0});Object.assign(b,{x:0,z:1,angle:Math.PI});
+    g.world.guards=[{x:0,z:0,angle:0,mode:'rest',until:g.end,hp:12,lives:1}];
+    const cmd={op:'punch',seq:1,at:g.tick};
+    advance(g,{0:cmd,1:cmd},g.tick+200);
+    assert.equal(a.score,9);
+    assert.equal(b.score,3+225);
+    assert.equal(g.loot.reduce((n,l)=>n+l.value,0),225);
+    advance(g,{},g.tick+100);
+    assert.equal(b.score,228);
+    assert.equal(a.maxHP,undefined);assert.equal(b.maxHP,125);assert.equal(b.hp,125);
+    Object.assign(b,springs[0],{hp:115,swing:0,hit:0,dx:0,dz:0});
+    advance(g,{},g.tick+500);
+    assert.equal(b.hp,125);assert.ok(g.world.springs[0].until>g.tick);
+    Object.assign(b,{hp:0,ko:g.tick});
+    for(let i=0;i<3;i++)advance(g,{},g.tick+900);
+    assert.equal(b.hp,125);
+    g.phase='results';change(g,a,{action:'reset'},g.tick);
+    change(g,g.players[0],{action:'start'},g.tick);
+    assert.equal(g.players[1].hp,100);assert.equal(g.players[1].maxHP,undefined);
+  }
 }

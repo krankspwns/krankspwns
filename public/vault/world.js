@@ -14,7 +14,7 @@ import {guardian} from './guardian.js';
 import {props} from './props.js';
 
 const {gardens,jackpot,shrines,point,floor,trap,ring,crates,TRICKS}=vaultMap;
-const {haul,down,DOWN,HP,WEAPONS,SLIDE,cool}=vaultSimulation;
+const {haul,down,DOWN,HP,maxHP,WEAPONS,SLIDE,cool}=vaultSimulation;
 const ice=0x62ffef;
 const glow=c=>new T.MeshBasicMaterial({color:c,toneMapped:false});
 const phone=matchMedia('(pointer: coarse)').matches;
@@ -341,6 +341,7 @@ export function world(canvas,layer,read,feel){
     const corona=a.gear.userData.corona;
     corona?.userData.dust.dispose();
     corona?.userData.star?.material.dispose();
+    if(a.quake){a.quake.root.removeFromParent();a.quake.mat.dispose();a.quake.marks.dispose()}
     a.label.remove();actors.delete(id);
   }
   function actor(p){
@@ -348,12 +349,14 @@ export function world(canvas,layer,read,feel){
     mesh(shadowGeo,shadow,0,.05,0,1,1,1,root).rotation.x=-Math.PI/2;
     const ring=band(0,.07,0,.71,glow(ice),.075,root);
     const label=document.createElement('span');layer.append(label);
+    const tag=document.createElement('b'),hp=document.createElement('i'),gold=document.createElement('em');
+    label.append(tag,hp,gold);
     const bag=make.sack();bag.position.set(0,.78,-.42);rig.add(bag);
     const hat=make.crown(),bubble=mesh(bubbleGeo,bubbleMat,0,.95,0,1,1,1,root),pillar=make.beam(root,0xffc95c,.4,14,.45);
     hat.position.y=2.02;hat.scale.setScalar(.72);rig.add(hat);
     const rope=mesh(make.drum(.025,.025,1,6),make.gold,0,0,0,1,1,1);
     const gear=new T.Group();gear.position.set(.42,.72,.22);rig.add(gear);
-    const a={gear,root,rig,ring,label,bag,hat,bubble,pillar,rope,pos:new T.Vector3(),face:0};
+    const a={gear,root,rig,ring,label,tag,hp,gold,bag,hat,bubble,pillar,rope,pos:new T.Vector3(),face:0};
     actors.set(p.id,a);
     a.key=p.av+'/'+(p.acc||'');
     const cached=avatars.take(a.key);
@@ -494,6 +497,15 @@ export function world(canvas,layer,read,feel){
     h.fan.material.color.setHex(tone);
     h.o.position.set(x,y,z);h.at=time;h.size=size;h.flat=flat;h.flash.material.color.setHex(tone);h.ring.material.color.setHex(tone);h.o.visible=true;
   }
+  // Share geometry between windups. Only allocate a marker for an actual charge.
+  const quakeEdge=new T.RingGeometry(3.92,4,64),quakeMarks=new T.RingGeometry(3.45,3.82,4,1,0,.24);
+  function marker(){
+    const root=new T.Group(),mat=new T.MeshBasicMaterial({color:0xffbe41,transparent:true,depthWrite:false,toneMapped:false});
+    const edge=new T.Mesh(quakeEdge,mat),marks=new T.InstancedMesh(quakeMarks,mat,16);
+    for(let i=0;i<16;i++)marks.setMatrixAt(i,new T.Matrix4().makeRotationZ(i*Math.PI/8));
+    root.rotation.x=-Math.PI/2;root.add(edge,marks);scene.add(root);
+    return {root,mat,marks};
+  }
   const flying=[],seenBlast=new Set();
   const furs={panda:0xf4f1ea,cat:0xf0a65b,koala:0xa7afbd,fox:0xe9803a,frog:0x6fbf4b,ninja:0x39404f,ghost:0xeef3ff,wizard:0xf0c39c,bear:0xa06a42,rabbit:0xf5e7e2,pig:0xf4a6b0,tiger:0xf09a3c,lion:0xe5a948,goldlion:0xffc34f,penguin:0x3b4658,chicken:0xfff3d8,cow:0xf3ece4,dog:0xc98d57,dragon:0x4fae7a,dino:0x71b95a,elephant:0x9aa6b8,monkey:0xa36d47,mouse:0xb9b2bd,owl:0x9a7250,robot:0xb7c4d0,unicorn:0xfaf0ff,alien:0x86dd73,princess:0xf6efe9,fairy:0xf6cdb4,witch:0x9c603c,popstar:0xf3c6a8,mermaid:0xf6d3c2,moongoddess:0xf7dccb};
   const aim=new T.Vector3(),eye=new T.Vector3(),v=new T.Vector3(),focus=new T.Vector3(),q=new T.Vector3();
@@ -591,14 +603,18 @@ export function world(canvas,layer,read,feel){
         label.style.setProperty('--tone','#'+color.toString(16).padStart(6,'0'));
       }
       const title=run&&r.world?.wanted===p.id?'⚑ 60 · ':run&&r.team&&p.hp===0&&player.side===p.side?'✚ ':'';
-      const text=title+p.name+(run?(p.out?' ✓':haul(p)?' · '+haul(p):''):'');
-      if(label.textContent!==text)label.textContent=text;
+      const text=title+p.name+(run&&p.out?' ✓':'');
+      if(a.tag.textContent!==text)a.tag.textContent=text;
+      const carried=run?haul(p):0;
+      if(a.carried!==carried){a.carried=carried;a.gold.textContent=carried+' G'}
       const flat=run&&down(p,now);
-      const status=run&&!p.out?(flat?'ko':p.hp<=30?'low':'ok'):null;
-      if(a.status!==status||a.health!==p.hp){
+      const status=run&&!p.out?(flat?'ko':p.hp<=.3*maxHP(p)?'low':'ok'):null;
+      if(a.status!==status||a.health!==p.hp||a.limit!==maxHP(p)){
+        a.limit=maxHP(p);
         a.status=status;a.health=p.hp;
+        a.hp.textContent=flat?'KO':Math.ceil(p.hp??HP)+(a.limit>HP?'/'+a.limit:'')+' HP';
         if(status)label.dataset.hp=status;else delete label.dataset.hp;
-        label.style.setProperty('--hp',(p.hp??HP)/HP*100+'%');
+        label.style.setProperty('--hp',(p.hp??HP)/a.limit*100+'%');
       }
       root.visible=!(run&&p.out)&&!(first&&own);
       const surfing=run&&!flat&&p.rocketUntil>now;
@@ -731,13 +747,13 @@ export function world(canvas,layer,read,feel){
       const grip=p.hand===1?jab:0,lift=liftItem(p)?use:0;
       const held=a.gear.userData.kind,hammer=held==='hammer';
       unfold(a.gear,ms-a.gear.userData.drawn,Math.max(grip,use),view.gentle);
-      a.gear.rotation.set(hammer?-1.15+1.22*grip:held==='medkit'?0:-.38+.38*grip,Math.PI-twist*1.5,.42*lift,hammer?'ZXY':'XYZ');
+      a.gear.rotation.set(hammer?-1.24+1.52*grip:held==='medkit'?0:-.38+.38*grip,Math.PI-twist*1.5,.42*lift,hammer?'ZXY':'XYZ');
       a.gear.position.set(-.42+.27*lift,.72+.38*lift+.26*grip,.22+.5*grip+.35*lift);
       energize(a.gear,first&&own?0:windup,t,view.gentle);
       const braced=hammer||held==='spear';
       rig.rotation.y-=windup*(braced?.14:.52);
       if(hammer){
-        a.gear.rotation.x+=.38*(sweep-grip)-1.72*windup;
+        a.gear.rotation.x+=.38*(sweep-grip)-.83*windup;
         rig.rotation.z-=.14*windup;
       }
       if(held==='net')a.gear.rotation.x=-.06+.26*use;
@@ -768,10 +784,30 @@ export function world(canvas,layer,read,feel){
         }
       }
       a.shieldHit=p.shieldHit;
+      if(a.quake)a.quake.root.visible=false;
+      if(run&&r.world.expedition&&hammer&&charging&&!flat&&!p.crown){
+        const {root:zone,mat,marks}=a.quake ||= marker();
+        const angle=own?Math.PI-view.yaw:p.angle;
+        zone.visible=true;zone.position.set(x+1.45*Math.sin(angle),ground+.13,z+1.45*Math.cos(angle));
+        mat.color.setHex(windup>=1?0xffef99:0xffa633);
+        mat.opacity=.32+.52*windup;
+        marks.scale.setScalar(.25+.75*windup);marks.rotation.z=view.gentle?0:t*1.8;
+      }
+      if(p.pinned&&p.pinned!==a.pinAt){
+        a.pinAt=p.pinned;
+        if(now-p.pinned<300){impact(x,p.y+1,z,t,1.7,0x59ebff);burst(root.position,t,blue,10)}
+      }
       if(run&&p.weapon==='hammer'&&p.heavy===p.swing&&p.swing&&now-p.swing>=80&&now-p.swing<330&&a.slamAt!==p.swing){
         a.slamAt=p.swing;
         const mx=x+1.45*Math.sin(p.swingAngle),mz=z+1.45*Math.cos(p.swingAngle);
-        impact(mx,ground+.09,mz,t,2.3,0xffac32,true);
+        impact(mx,ground+.09,mz,t,r.world.expedition?4:2.3,0xffac32,true);
+        if(r.world.expedition&&!view.gentle){
+          impact(mx,ground+.16,mz,t,3.25,0xffed94,true);
+          if(!reduceEffects)for(let i=0;i<10;i++){
+            const angle=i*Math.PI/5;
+            burst(q.set(mx+2.75*Math.sin(angle),ground-.55,mz+2.75*Math.cos(angle)),t,light,3,.9);
+          }
+        }
         impact(mx,ground+.45,mz,t,1.55,0xffe385);
         if(!view.gentle)burst(q.set(mx,ground-.48,mz),t,light,18,1.4);
       }
@@ -848,7 +884,7 @@ export function world(canvas,layer,read,feel){
           }
         }
         // Carry the head outside the avatar silhouette, then sweep inward.
-        if(hammer)a.gear.rotation.z=(a.gear.position.x<0?1:-1)*(.94-.5*windup)*(1-grip);
+        if(hammer)a.gear.rotation.z=(a.gear.position.x<0?1:-1)*(.36-.21*windup)*(1-grip);
       }
     }
     const mine=actors.get(r?.meId);
@@ -902,9 +938,11 @@ export function world(canvas,layer,read,feel){
         right.rotation.set(.16+.14*run*s1-.12*r0+wind*.35,.20+.16*r0,-.16+lean-.55*Math.max(0,r0)*(kind?0:1));
         if(kind==='hammer'){
           const arc=Math.sin(r0*Math.PI);
-          right.position.x+=.056+.09*arc-.14*r0;right.position.y+=.11*arc-.07*r0;
-          right.position.y+=.036;right.position.z-=.09;
-          right.rotation.set(-.69+wind*.6+.34*arc-.88*r0,-.05+.82*r0,-1.58+lean,'YXZ');
+          // Keep the handle seated in the fist and the head outside the reticle.
+          right.position.x+=.055+.045*arc-.08*r0+.075*wind;
+          right.position.y+=.025+.07*arc-.105*r0;
+          right.position.z-=.14+.045*wind;
+          right.rotation.set(-.42+.69*wind+.22*arc-1.36*r0,.08+.25*r0,-1.73+lean,'YXZ');
         }
         if(kind==='spear'){right.position.z-=.12*r0;right.position.y-=.07*Math.max(0,r0);right.position.x+=.04*r0;right.position.y+=.055;right.rotation.set(-1.41-.08*r0,.12,-1.56,'YXZ');if(wind)right.position.z+=.08*wind}
         if(kind==='medkit'){
@@ -1176,7 +1214,7 @@ export function world(canvas,layer,read,feel){
     });
     const list=(pool,data,build,place)=>{for(let i=0;i<Math.max(pool.length,data.length);i++){const d=data[i],m=pool[i] ||= (()=>{const o=build();scene.add(o);return o})();m.visible=!!d;if(d)place(m,d)}};
     list(medStations,run&&r.world?.stations||[],make.station,(m,d)=>m.pose(d,now,d.by===player.id||r.team&&player.side===d.side,
-      people.some(p=>!p.out&&!p.departed&&p.healing&&p.hp>0&&p.hp<HP&&vaultSimulation.fieldFor(r,p,now)===d),view.gentle));
+      people.some(p=>!p.out&&!p.departed&&p.healing&&p.hp>0&&p.hp<maxHP(p)&&vaultSimulation.fieldFor(r,p,now)===d),view.gentle));
     list(peels,run&&r.world?.peels||[],make.peel,(m,d)=>{
       // A handheld banana
       // travels from the palm and unfolds only when the trap becomes live.

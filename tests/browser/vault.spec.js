@@ -228,6 +228,8 @@ test('hold to smash, in-game questions, settings and the Guardian act',async({pa
   await expect(page.locator('#healthText')).toHaveText('25');
   await expect(page.locator('#health')).toHaveAttribute('data-low','1');
   await expect(page.locator('#labels span[data-hp]')).toHaveCount(3);
+  await expect(page.locator('#labels span[data-hp] i').first()).toHaveText('25 HP');
+  await expect(page.locator('#labels span[data-hp] em').first()).toHaveText('120 G');
   await expect(page.locator('#sackText')).toContainText('×1.25');
   await expect(page.locator('#hunted')).toBeVisible();
   await expect(page.locator('#bossHealth')).toHaveText('2 ♥ · 142/150');

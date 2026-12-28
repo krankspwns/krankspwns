@@ -380,7 +380,7 @@ function hud(){
   const winding=!!p.throwAt;
   if(!charging||winding){
     const strike=p.crown?'throw':counter?'counter':upper?'upper':armed?(p.item==='spear'?'stab':'hammer'):'punch';
-    label('punch',strike,captions[strike],armed&&p.item==='hammer'?p.ammo:'');
+    label('punch',strike,captions[strike],armed&&p.item==='hammer'?p.ammo+'/7':'');
   }
   $('punch').classList.toggle('charging',charging&&!winding);
   $('grab').classList.toggle('charging',charging&&winding);
@@ -405,25 +405,25 @@ function hud(){
     charging?(at-p.charge>=vaultSimulation.CHARGE_MS?'Release to smash':'Hold for a charged strike'):
     riding?'Rocket · '+Math.ceil((p.rocketUntil-at)/1000)+'s · Steer with '+(desktopControls()?'WASD':'the stick'):
     p.pour?'Banking…':
-    p.stun>at?'':
+    p.stun>at?(p.pinned>at-2000?'Pinned · '+Math.ceil((p.stun-at)/1000)+'s':''):
     rescue?'Tap Revive to help your teammate':
     counter?'Parried! Tap Counter':
-    nearDrop?(at<drop.at+2500?'Supply drop incoming':drop.contested?'Contested · clear the circle':'Hold for 100 gold · '+Math.floor(drop.progress/20)+'%'):
+    nearDrop?(at<drop.at+2500?'Supply drop incoming':drop.contested?'Contested · clear the circle':'Hold for '+(w.expedition?150:100)+' gold · '+Math.floor(drop.progress/20)+'%'):
     p.wall?'Wall run · jump to break away':
     nearGate&&!(p.warp>at-3000)?'Slide into the violet ring':
     g?.mode==='wind'&&g.target===p.id&&g.zones?.some(v=>vaultMap.distance(v,p)<v.r+.6)?vaultSimulation.casts[g.skill]?.cue||'Dodge!':
     g?.mode==='rest'&&vaultMap.distance(g,p)<4?'Smash it now!':
-    pad?.owner===p.id?'Spring · +30 HP/s':
+    pad?.owner===p.id?(p.healing?'Spring · +30 HP/s':'Spring reserved · Stay out of combat'):
     pad?.owner!=null?'Spring occupied':
     field?'Healing field · '+Math.ceil((field.until-at)/1000)+'s':
     pad?.until>at?'Spring recharging · '+Math.ceil((pad.until-at)/1000)+'s':
-    vaultMap.onSpring(p)&&p.hp<100?(p.healing?'Healing · +30 HP/s':'Stay out of combat to heal'):
-    p.hp<=30?p.item==='medkit'?'Low health! Tap Deploy':'Low health! Find a green + on the radar':
+    vaultMap.onSpring(p)&&p.hp<vaultSimulation.maxHP(p)?(p.healing?'Healing · +30 HP/s':'Stay out of combat to heal'):
+    p.hp<=.3*vaultSimulation.maxHP(p)?p.item==='medkit'?'Low health! Tap Deploy':'Low health! Find a green + on the radar':
     w?.wanted===p.id?'60 gold bounty on you!':
     p.crown?'Bank the crown':
     vaultSimulation.haul(p)>=200?'Full sack! Bank now for ×1.5':
     vaultSimulation.haul(p)>=100?'Bank now for ×1.25, or push to 200':
-    at-room.start<9000?'Fill your sack, then bank it in the middle':
+    at-room.start<9000?'Island centre · +75 banked and extra loot':
     lever?'Fire the vent on the path':'');
   $('hint').hidden=!$('hint').textContent;
 }

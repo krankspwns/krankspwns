@@ -198,7 +198,7 @@ export function healingAreas(scene,limited){
       for(const q of room.players){
         if(!alive(q)||q.y>.05||distance(p,q)>radius)continue;
         occupied=true;
-        if(q.healing&&q.hp<vaultSimulation.HP&&(!pad||q.id===pad.owner))healing=true;
+        if(q.healing&&q.hp<vaultSimulation.maxHP(q)&&(!pad||q.id===pad.owner))healing=true;
       }
       if(occupied&&!s.inside)s.entered=now;
       s.inside=occupied;
@@ -309,7 +309,7 @@ export function healingAreas(scene,limited){
     // Follow the actual recipient, including teammates in deployable fields.
     // The server suppresses healing after damage or attacks at public springs.
     for(const q of room.players){
-      if(!alive(q)||!q.healing||q.hp>=vaultSimulation.HP)continue;
+      if(!alive(q)||!q.healing||q.hp>=vaultSimulation.maxHP(q))continue;
       const {x,y,z}=q;
       const seconds=Math.max(0,now-q.healing)*.001;
       const close=distance(q,camera.position)<.94;

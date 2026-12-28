@@ -50,7 +50,7 @@ export function hud(settings){
       seen.set(id,stamp);return now-stamp<limit;
     };
     if(fresh({id:me.id,dropAt:r.world?.drop?.at},'dropAt',1800)&&!me.out){
-      play.horn();announce('Supply drop','Hold the gold circle for 100 gold','gold');
+      play.horn();announce('Supply drop','Hold the gold circle for '+(r.world.expedition?150:100)+' gold','gold');
     }
     let threat=null;
     for(const p of r.players){
@@ -71,7 +71,10 @@ export function hud(settings){
         if(fresh(p,'repelled'))tell('Blocked!');
         if(fresh(p,'finish'))tell('3-hit finisher!');
         if(fresh(p,'warp')){play.dash();tell('Secret passage')}
-        if(fresh(p,'cache')){play.crown();tell('+100 gold · speed boost')}
+        if(fresh(p,'cache')){play.crown();tell('+'+(r.world.expedition?150:100)+' gold · speed boost')}
+        if(fresh(p,'islandBonus'))tell('Island treasure · +75 banked');
+        if(fresh(p,'guardPaidAt'))tell('Guardian · +'+p.guardGold+' banked');
+        if(fresh(p,'pinned'))tell('Pinned to the wall!');
         if(fresh(p,'bounty')){play.crown();tell('Bounty · +60 gold')}
         if(fresh(p,'smashed'))tell('Crate smashed · +15 gold');
         if(fresh(p,'revived')){play.heal();tell('A teammate revived you')}
@@ -104,7 +107,7 @@ export function hud(settings){
         if(fresh(p,'koed',900)){play.crown();const foe=r.players.filter(q=>q.by===p.id&&q.ko>0).sort((a,b)=>b.ko-a.ko)[0];announce('KO · +'+vaultSimulation.KO_GOLD+' gold',foe?.lost?foe.name+' dropped '+foe.lost+' gold':'','gold')}
         if(fresh(p,'up',700)&&p.revived!==p.up)tell('Back up! Safe for a moment.');
         if(fresh(p,'banked',900)){play.bank();buzz([20,30,20]);$('gain').textContent='+'+p.gain;$('gain').classList.remove('in');void $('gain').offsetWidth;$('gain').classList.add('in')}
-        if(fresh(p,'got',800)&&p.item&&p.got!==p.smashed){play.item();if(p.spare)tell(ITEM[p.item]+' equipped · '+ITEM[p.spare]+' in reserve');else tell(ITEM[p.item]+' · '+({net:'Catches friends and rivals for 3s',spear:'Throw · Aim for 1s before launch',hammer:'7 hits · Hold Swing for 1s then release',bomb:'Aim and throw',hook:'Aim and grapple',medkit:'Deploy a 10s healing field',rocket:r.world?.rocketRide?'Ride for 4s · Jump to hop off':'Leap up and forward'}[p.item]||'Tap Use'))}
+        if(fresh(p,'got',800)&&p.item&&p.got!==p.smashed){play.item();if(p.spare)tell(ITEM[p.item]+' equipped · '+ITEM[p.spare]+' in reserve');else tell(ITEM[p.item]+' · '+({net:'Catches friends and rivals for 3s',spear:'Throw · Aim for 1s before launch',hammer:'7 hits · Hold Swing for 1s then release',bomb:'50 damage · 4.2 m blast',hook:'Aim and grapple',medkit:'Deploy a 10s healing field',rocket:r.world?.rocketRide?'Ride for 4s · Jump to hop off':'Leap up and forward'}[p.item]||'Tap Use'))}
         if(fresh(p,'popped',800)){play.item();buzz([28,35,55])}
         else if(fresh(p,'shieldHit',500)&&p.shield>now){play.item();buzz(18)}
         const boost=p.boost||0;if(boost>(seen.get('boost')||0)+400){seen.set('boost',boost);if(boost>now)play.boost()}
@@ -130,7 +133,11 @@ export function hud(settings){
         seen.set('fall'+i,g.at);
         if(now-g.at<1200){
           play.crown();
-          announce((i?'Obsidian':'Golden')+(g.lives?' down!':' defeated!'),g.lives?'300 gold in gems · '+g.lives+(g.lives===1?' life left':' lives left'):'450 gold in gems · Final drop','gold');
+          const winner=g.by===me.id?'You':r.players.find(q=>q.id===g.by)?.name||'Finisher';
+          const share=g.lives?150:225;
+          const payout=r.world.expedition?winner+' +'+share+' banked · +25 max HP · '+share+' in gems':
+            g.lives?'300 gold in gems · '+g.lives+(g.lives===1?' life left':' lives left'):'450 gold in gems · Final drop';
+          announce((i?'Obsidian':'Golden')+(g.lives?' down!':' defeated!'),payout,'gold');
         }
       }
     }
@@ -162,10 +169,10 @@ export function hud(settings){
       $('shieldFx').classList.toggle('absorbed',absorbed);
       text('shieldTime',absorbed?'Burst!':(me.shieldHits===2?'2 hits':'1 hit')+' · '+Math.ceil((me.shield-now)/1000)+'s');
     }
-    const hp=flat>=0?0:me.hp??HP;
-    $('health').classList.toggle('healing',!!me.healing);$('health').hidden=me.out;$('health').style.setProperty('--fill',hp/HP*100+'%');$('health').dataset.low=hp<=30?1:0;
+    const limit=vaultSimulation.maxHP(me),hp=flat>=0?0:me.hp??limit;
+    $('health').classList.toggle('healing',!!me.healing);$('health').hidden=me.out;$('health').style.setProperty('--fill',hp/limit*100+'%');$('health').dataset.low=hp<=.3*limit?1:0;
     $('health').dataset.down=flat>=0?1:0;
-    text('healthText',flat>=0?'Up in '+Math.ceil((1-flat)*DOWN/1000):String(Math.ceil(hp)));
+    text('healthText',flat>=0?'Up in '+Math.ceil((1-flat)*DOWN/1000):Math.ceil(hp)+(limit>HP?'/'+limit:''));
     air(Math.min(1,Math.hypot(me.dx||0,me.dz||0)/14+(kind(r.tricks,gardenAt(me))===1&&gardenAt(me)>=0&&wind(left)?.5:0)));
     // Sack and banking
     const total=haul(me),bonus=total>=200?'×1.5':total>=100?'×1.25':'';
