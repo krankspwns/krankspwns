@@ -14,3 +14,7 @@ Preview only. The game does not load these assets. The ring studies in rings.css
 [Light icons](light.jpg) · [Same Pulse rings, different artwork](compare.jpg) · [Full arena](light-hud.jpg)
 
 The outline-free study uses light.mjs for the 27 action symbols. Inventory portraits stay unchanged.
+
+[Full colour comparison](colour-compare.jpg) · [All icons](colour.jpg) · [Full arena](colour-hud.jpg)
+
+The colour.mjs preview keeps the original geometry and fills while removing the dark outlines.
