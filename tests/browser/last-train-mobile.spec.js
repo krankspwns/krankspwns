@@ -1,6 +1,13 @@
 const { test, expect } = require('@playwright/test');
 test.use({ launchOptions: require('./last-train-webgl') });
 
+// A live refresh can replace an element between finding and measuring it.
+const boxOf = async locator => {
+  let box;
+  await expect.poll(async () => !!(box = await locator.boundingBox())).toBe(true);
+  return box;
+};
+
 for (const [width,height] of [[568,320],[740,369],[852,393],[1024,768]]) {
   test('Last Train app landscape at '+width, async ({browser,baseURL},info) => {
     const context = await browser.newContext({baseURL,viewport:{width,height},userAgent:width===852?'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) GameRoomMobile/3':'GameRoomMobile/3',reducedMotion:width===740?'no-preference':'reduce'});
@@ -9,17 +16,17 @@ for (const [width,height] of [[568,320],[740,369],[852,393],[1024,768]]) {
       const shot = async name => {
         expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
         if (name !== 'ticket') {
-          const bar = await page.locator('.lt-header').boundingBox();
+          const bar = await boxOf(page.locator('.lt-header'));
           expect(bar.height).toBeLessThanOrEqual(48);
-          const controls = await page.locator('.gamecard-buttons').boundingBox();
-          const dock = await page.locator('#pf-dock').boundingBox();
+          const controls = await boxOf(page.locator('.gamecard-buttons'));
+          const dock = await boxOf(page.locator('#pf-dock'));
           expect(controls.x + controls.width).toBeLessThanOrEqual(dock.x);
         }
         if (name.includes('lobby')) {
           const panel = page.locator('.waiting-panel.panel');
           expect(await panel.evaluate(n => n.scrollHeight <= n.clientHeight + 1 && n.scrollWidth <= n.clientWidth + 1)).toBe(true);
-          const settings = await panel.boundingBox();
-          const bar = await page.locator('.lt-gamecard').boundingBox();
+          const settings = await boxOf(panel);
+          const bar = await boxOf(page.locator('.lt-gamecard'));
           expect(settings.x + settings.width).toBeCloseTo(bar.x + bar.width, 0);
           expect(await panel.evaluate(n => getComputedStyle(n).paddingLeft === getComputedStyle(n).paddingRight)).toBe(true);
           await expect(panel.getByRole('switch')).toHaveCount(4);
