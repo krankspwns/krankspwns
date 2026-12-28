@@ -115,6 +115,11 @@ function addStandardAnimations(builder, rig, {
       sampleTrack(wingR, 'rotation', idleDur, 24, (t) => quatFromEuler(0, 0.10 - Math.sin(t * PI2) * wingFlapAmp, -0.04)),
     );
   }
+  // Petals or waves around the feet: a third of a turn per loop, which matches their three-fold symmetry.
+  const swirl = (tracks, dur) => {
+    if (rig.swirl != null) tracks.push(sampleTrack(rig.swirl, 'rotation', dur, 8, t => quatFromEuler(0, t * PI2 / 3, 0)));
+  };
+  swirl(idleTracks, idleDur);
   builder.addAnimation('Idle', idleTracks);
 
   // 2. WALK (0.72s bouncy chibi trot / glide)
@@ -143,6 +148,7 @@ function addStandardAnimations(builder, rig, {
       sampleTrack(wingR, 'rotation', walkDur, 16, (t) => quatFromEuler(0, 0.18 - Math.sin(t * PI2) * 0.32, -0.08)),
     );
   }
+  swirl(walkTracks, walkDur);
   builder.addAnimation('Walk', walkTracks);
 
   // 3. JUMP (0.95s squash anticipation -> launch -> airborne tuck -> landing squash)
@@ -191,6 +197,7 @@ function addStandardAnimations(builder, rig, {
       sampleTrack(wingR, 'rotation', jumpDur, 20, (t) => quatFromEuler(0, 0.1 - Math.sin(t * PI2 * 2) * 0.48, -0.1)),
     );
   }
+  swirl(jumpTracks, jumpDur);
   builder.addAnimation('Jump', jumpTracks);
 
   // 4. CELEBRATE: dip, lift one arm, hold the salute, settle into idle.
@@ -208,6 +215,8 @@ function addStandardAnimations(builder, rig, {
     if (side < 0 && ['samurai', 'wizard', 'reaper'].includes(id)) return arm(side, 0, 'Idle', a * .35);
     const target = id === 'fox' && !rig.friend ? quatFromEuler(-.12, 0, side === 1 ? .6 : .32)
       : id === 'samurai' ? quatFromEuler(-1.35, 0, .55)
+      // Keep raised hands clear of long hair.
+      : rig.swirl != null ? quatFromEuler(-.75, 0, side === 1 ? 1.30 : -.55)
       : quatFromEuler(side === 1 ? -.72 : -.48, 0, side === 1 ? 2.18 : -.48);
     // Normalized quaternion blend from the individual character's home pose.
     const q = home.map((v, i) => v + (target[i] - v) * a);
@@ -226,6 +235,7 @@ function addStandardAnimations(builder, rig, {
     celTracks.push(track(wingL, t => quatFromEuler(0, -.25 - .4 * salute(t), .15)));
     celTracks.push(track(wingR, t => quatFromEuler(0, .25 + .4 * salute(t), -.15)));
   }
+  swirl(celTracks, celDur);
   builder.addAnimation('Celebrate', celTracks);
 }
 

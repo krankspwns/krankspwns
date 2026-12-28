@@ -138,6 +138,12 @@ class GlbBuilder {
       const normAcc = this._addAccessor(normArr, 5126, 'VEC3', 34962, false);
       const attributes = { POSITION: posAcc, NORMAL: normAcc };
       if (mesh.uvs) attributes.TEXCOORD_0 = this._addAccessor(new Float32Array(mesh.uvs), 5126, 'VEC2', 34962, false);
+      if (mesh.colors) {
+        const rgba = new Uint8Array(vCount * 4).fill(255);
+        for (let i = 0; i < vCount; i++) for (let k = 0; k < 3; k++) rgba[i * 4 + k] = Math.round(mesh.colors[i * 3 + k] * 255);
+        attributes.COLOR_0 = this._addAccessor(rgba, 5121, 'VEC4', 34962, false);
+        this.accessors[attributes.COLOR_0].normalized = true;
+      }
       const idxAcc = this._addAccessor(idxArr, use32 ? 5125 : 5123, 'SCALAR', 34963, false);
       gltfPrims.push({
         attributes,

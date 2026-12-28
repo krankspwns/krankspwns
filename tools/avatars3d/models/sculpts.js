@@ -690,7 +690,8 @@ module.exports = function sculpts(T) {
       if (local) pivots[node] ??= new V();
       const m = o.material,
         color = '#' + m.color.getHexString();
-      const key = [color, m.metalness, m.roughness].join(':');
+      const paint = o.geometry.attributes.color;
+      const key = [color, m.metalness, m.roughness, ...(paint ? ['paint'] : []), ...(m.userData.texture ? [m.uuid] : [])].join(':');
       if (!materials.has(key))
         materials.set(
           key,
@@ -700,12 +701,13 @@ module.exports = function sculpts(T) {
             emissive: m.isMeshBasicMaterial ? color : m.emissive.getHex() ? '#' + m.emissive.getHexString() : null,
             metallic: m.metalness,
             roughness: m.roughness,
+            ...(m.userData.texture && { baseColorTexture: builder.addTexture(m.userData.texture(), 'pattern') }),
           }),
         );
       if (!objects.has(node)) objects.set(node, new Map());
       const batches = objects.get(node);
       if (!batches.has(key))
-        batches.set(key, { material: materials.get(key), mesh: { positions: [], normals: [], indices: [] } });
+        batches.set(key, { material: materials.get(key), mesh: { positions: [], normals: [], indices: [], ...(paint && { colors: [] }), ...(m.userData.texture && { uvs: [] }) } });
       const mesh = batches.get(key).mesh;
       const geo = o.geometry.clone().applyMatrix4(o.matrixWorld);
       const { position, normal } = geo.attributes,
@@ -715,11 +717,15 @@ module.exports = function sculpts(T) {
       for (let j = 0; j < position.count; j++) {
         const pos = new V().fromBufferAttribute(position, j).sub(pivots[node]);
         const n = new V().fromBufferAttribute(normal, j).normalize();
-        const hash = [...pos, ...n].map((v) => Math.round(v * 1e6)).join();
+        const tone = paint ? [paint.getX(j), paint.getY(j), paint.getZ(j)] : [];
+        const spot = mesh.uvs ? [geo.attributes.uv.getX(j), geo.attributes.uv.getY(j)] : [];
+        const hash = [...pos, ...n, ...tone, ...spot].map((v) => Math.round(v * 1e6)).join();
         if (!seen.has(hash)) {
           seen.set(hash, mesh.positions.length / 3);
           mesh.positions.push(...pos);
           mesh.normals.push(...n);
+          if (paint) mesh.colors.push(...tone);
+          mesh.uvs?.push(...spot);
         }
         remap.push(seen.get(hash));
       }
@@ -785,8 +791,23 @@ module.exports = function sculpts(T) {
       wingFlapAmp:.22, hover:id === 'chronarch' });
     return { builder, meta: { id, name, tier:'immortal', height:1.32 } };
   }
+  const enchanted = require('./enchanted')({ T, group, mesh, ball, sweep, line, mirror, tor, star,
+    bind, limb, material, ink, gold, honey, spark, sides, pi });
+  function buildEnchanted(id, name, tier) {
+    const sea = id === 'mermaid', builder = new GlbBuilder('Avatar_' + name);
+    const rig = createChibiRig(builder, {
+      hipsY: .235, torsoY: 0, headY: .335, accessoryY: .363,
+      armPosL: [.16,.215,0], armPosR: [-.16,.215,0], legPosL: [.075,0,0], legPosR: [-.075,0,0],
+      tailPos: [0,.04,0], handSocketOffset: [.07,-.205,.039], hover: sea,
+    });
+    rig.customFit = true;
+    rig.swirl = builder.addNode({ name: 'Swirl', parent: rig.root });
+    bake(builder, rig, enchanted[id](), .5);
+    addStandardAnimations(builder, rig, { hasTail: sea, tailWagAmp: .16, hover: sea });
+    return { builder, meta: { id, name, tier, height: 1.32 } };
+  }
   function decorate(builder, id) {
-    if (Object.hasOwn(originals, id)) return;
+    if (Object.hasOwn(originals, id) || Object.hasOwn(enchanted, id)) return;
     if (id === 'fox' || id === 'sunfox' || id === 'samurai') return;
     const root = new T.Group();
     const rig = Object.fromEntries(builder.nodes.map((n, i) => [n.name, i]));
@@ -857,5 +878,5 @@ module.exports = function sculpts(T) {
     require('./details')({ group, mirror, ball, star, line, tor, sweep, ink, bind, gold, honey, pin, trace, zig, locks, cape, material, glow, seat }, id, root);
     bake(builder, rig, root, 1, true);
   }
-  return { decorate, buildFriend, buildImmortal, buildSunFox: () => build('sunfox'), buildFox: () => build('fox'), buildSamurai: () => build('samurai') };
+  return { decorate, buildEnchanted, buildFriend, buildImmortal, buildSunFox: () => build('sunfox'), buildFox: () => build('fox'), buildSamurai: () => build('samurai') };
 };

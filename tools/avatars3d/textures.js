@@ -157,6 +157,28 @@ function makeCoatTexture({ topHex, botHex, furAmp = 10, width = 256, height = 25
   });
 }
 
+// Two rows of overlapping fish scales as light and shade; the hue comes from vertex colours.
+function makeScaleTexture(size = 192) {
+  return paintTexture(size, size, (u, v) => {
+    const x = u * 2, y = v * 2, R = 0.68;
+    let shade = 0, seen = false, cover = 9;
+    for (let row = Math.floor(y) - 1; row <= Math.floor(y) + 1; row++) {
+      const cx = Math.round(x - (row & 1) / 2) + (row & 1) / 2;
+      const d = Math.hypot(x - cx, (y - row) * 0.92) / R;
+      if (d < 1) {
+        const rim = smoothstep(0.80, 0.90, d) * (1 - smoothstep(0.965, 1, d));
+        shade = 0.70 + 0.16 * (1 - d) + 0.30 * rim - 0.26 * smoothstep(1.28, 1, cover);
+        seen = true;
+        break;
+      }
+      cover = Math.min(cover, d);
+    }
+    const c = clamp(Math.round((seen ? shade : 0.6) * 255), 0, 255);
+    return [c, c, c, 255];
+  });
+}
+
 module.exports = {
+  makeScaleTexture,
   encodePNG, paintTexture, noise2, fbm, mixRgb, makePetIris, makeEyeTexture, makeCoatTexture,
 };
