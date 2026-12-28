@@ -766,13 +766,21 @@ addEventListener('pointerdown',effects.wake,{passive:true});addEventListener('ke
 $('app').rotationLook=()=>own()||preview;
 function setupVoice(){
   const send=data=>api('voice',data);
-  async function refresh(id){
+  async function refresh(id,retries=0){
     try{
       const data=await send({op:'sync',session:id});
       if(active!==id)return;
       voice.sync({...data,canTalk:true,remainingMs:Infinity,receivedAt:Date.now()});
       if(active===id)voiceTimer=setTimeout(()=>refresh(id),2300);
-    }catch{if(active===id)voice.leave()}
+    }catch(error){
+      if(active!==id)return;
+      if(retries<2&&(!error.status||error.status>=500||error.status===429)){
+        voiceTimer=setTimeout(()=>refresh(id,retries+1),700*(retries+1));
+        return;
+      }
+      voice.leave();
+      tell('Voice disconnected. Tap the microphone to rejoin.');
+    }
   }
   voice=window.trainCall($('voice'),async data=>{
     const res=await send(data);
@@ -793,18 +801,12 @@ function setupVoice(){
   }});
 }
 const micBars=new Float32Array(7);
-function proximity(){
+function updateMicMeter(){
   if(!room||!voice)return;
   const mic=$('voice').firstElementChild;
   if(mic?.dataset.state==='live'){
     const level=voice.level?.(null,true,performance.now(),micBars)||0;
     mic.classList.toggle('speaking',level>0);
-  }
-  for(const [id,audio] of voice.tracks()){
-    const q=room.players.find(q=>q.id===id);
-    const d=q?vaultMap.distance(q,own()):Infinity;
-    audio.volume=room.phase==='run'?Math.max(0,Math.min(1,(10-d)/6)):1;
-    audio.muted=room.phase==='run'&&(d>=10||q?.out!==own().out);
   }
 }
 addEventListener('platform-account-change',render);
@@ -815,7 +817,7 @@ function init(){
   if(seat)poll();
   else if(code)Platform.joinAccepted((room,locked,nick)=>action('join',{code:room,name:nick}));
   else if(!seat)render();
-  setInterval(monitor,500);setInterval(hud,50);setInterval(proximity,180);
+  setInterval(monitor,500);setInterval(hud,50);setInterval(updateMicMeter,180);
   // Paint the entry controls and court before allocating the WebGL scene.
   requestAnimationFrame(()=>setTimeout(()=>{
     try{world($('sky'),$('labels'),()=>{const at=now();return {room:scene(at),preview,now:at,view,confirmed:room?.tick,peer:stream.active()&&peers.sample(performance.now())}},effects.feel)}

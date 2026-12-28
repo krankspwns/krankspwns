@@ -10,8 +10,11 @@ const room={phase:'run',players:[p],meId:p.id,tricks:[0,1,2,3],flare:[],loot:[],
 const view={yaw:0,pitch:0,chase:true,graphics:'balanced',gentle:false,castCamera:true,optimize:true,
   width:Math.max(960,Math.min(1920,Math.round(innerWidth*devicePixelRatio/2)*2))};
 const params=new URLSearchParams(location.search);
-const highlights=params.has('highlights')?['judgment','titan','barrage','gravity'].map(key=>skills.indexOf(key)):null;
-let index=Math.max(0,skills.indexOf(params.get('skill')||(highlights?'judgment':'titan'))),clock=100000,guard,impact,game;
+const collection=params.get('highlights')==='six'?['rocket','rush','beam','crystal','blink','dimension']:
+  params.has('highlights')?['judgment','titan','barrage','gravity']:null;
+const highlights=collection?.map(key=>skills.indexOf(key));
+const playLabel=highlights?'Play '+highlights.length:'Play all';
+let index=Math.max(0,skills.indexOf(params.get('skill')||(collection?.[0]||'titan'))),clock=100000,guard,impact,game;
 let paused=matchMedia('(prefers-reduced-motion: reduce)').matches,loop=params.has('loop'),speed=1,frame=0,last;
 const buttons=skills.map((skill,i)=>{
   const button=document.createElement('button');
@@ -25,7 +28,7 @@ function select(i){
   index=i;
   const skill=skills[i],kind=rotations.golden.includes(skill)?'golden':'obsidian';
   const close=casts[skill].jump;
-  Object.assign(p,{x:close?.95:3,z:close?.5:1.8,hit:0,hp:100,up:(p.up||0)+1});
+  Object.assign(p,{x:close?.95:3,z:close?.5:skill==='blink'?-1.8:1.8,hit:0,hp:100,up:(p.up||0)+1});
   guard={kind,cycle:rotations[kind].indexOf(skill),x:-p.x,z:-p.z,steps:0,target:p.id,lives:3,hp:150};
   // Reuse the server's target lock, hit zones and travel paths.
   startCast(guard,p,clock);
@@ -36,7 +39,7 @@ function select(i){
   el('title').textContent=buttons[i].textContent;
   el('arena').dataset.kind=kind;
   el('progress').max=casts[skill].wind+1350;
-  el('list').textContent=loop?(highlights?'Play four':'Play all'):'Loop this';
+  el('list').textContent=loop?playLabel:'Loop this';
 }
 function draw(){
   if(guard.mode==='wind'){
@@ -71,7 +74,7 @@ async function setup(){
   draw();await game.ready();draw();
   el('loading').hidden=true;el('controls').disabled=false;
   el('play').onclick=()=>play(paused);
-  el('list').onclick=()=>{loop=!loop;el('list').textContent=loop?(highlights?'Play four':'Play all'):'Loop this';play(true)};
+  el('list').onclick=()=>{loop=!loop;el('list').textContent=loop?playLabel:'Loop this';play(true)};
   el('speed').onclick=()=>{speed=speed===1?.5:1;el('speed').textContent=speed===1?'1×':'½×'};
   document.addEventListener('visibilitychange',()=>{last=null});
   play(!paused);

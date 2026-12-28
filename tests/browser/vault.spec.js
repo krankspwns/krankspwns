@@ -662,7 +662,7 @@ test('both Guardian rigs track server attacks, armor loss, death and respawn',as
         Object.assign(g,{kind,skill,mode:'wind',at:1000,until:1000+cast.wind,
           zones:Array.from({length:cast.line?6:skill==='barrage'?3:1},(_,i)=>({x:2+i,z:2,r:cast.r}))});
         draw(g.until-380);draw(g.until-60);
-        if(['beam','judgment','gravity','barrage','titan'].includes(skill)){
+        {
           const castGroup=scene.getObjectByName('Guardian cast');
           const shards=castGroup.children.find(m=>m.isInstancedMesh);
           const full=shards.count;
@@ -683,7 +683,7 @@ test('both Guardian rigs track server attacks, armor loss, death and respawn',as
         g.mode='rest';g.at=g.until;draw(g.at+110);
         const fx=scene.getObjectByName('Guardian cast');
         if(!fx.visible)throw Error('No cast '+skill);
-        if(['gravity','barrage','judgment','titan'].includes(skill)){
+        {
           let layers=0;
           fx.traverseVisible(m=>{
             if(m.material?.isShaderMaterial)layers++;
@@ -2175,4 +2175,68 @@ test('Vault entry and waiting room open sign-in and keep the guest host seat',as
   await expect(page.locator('#vaultAccount')).toHaveText('Sky');
   await expect(page.locator('#start')).toBeVisible();
   expect(linked).toBe(true);
+});
+
+test('Vault lobby voice keeps LiveKit playback after distant spawns',async({browser,baseURL})=>{
+  test.setTimeout(75000);
+  const pages=await Promise.all([0,1].map(()=>browser.newPage({baseURL,viewport:{width:844,height:390}})));
+  try{
+    await Promise.all(pages.map(async(page,i)=>{
+      await page.route('**/vault/world.js',r=>r.fulfill({contentType:'text/javascript',body:'export function world(){}'}));
+      // Use the real room and signaling endpoints, with synthetic LiveKit tracks.
+      await page.route('**/api/vault',async r=>{
+        const response=await r.fetch(),s=await response.json();
+        if(r.request().postDataJSON().op==='join')s.livekit={url:'wss://fixture.livekit.cloud',token:'fixture'};
+        if(s.phase==='run')s.players.forEach((p,i)=>{p.x=i?15:-15;p.z=0});
+        await r.fulfill({response,json:s});
+      });
+      await page.route('**/vendor/livekit.js',r=>r.fulfill({contentType:'text/javascript',body:`
+        import {Room as SDKRoom} from '/vendor/livekit.js?real';
+        export {RoomEvent,Track} from '/vendor/livekit.js?real';
+        export class Room extends SDKRoom {
+          constructor(){super();this.connect=async()=>{};this.disconnect=async()=>{};
+            this.localParticipant.publishTrack=async()=>({mute:async()=>{},unmute:async()=>{}});
+            this.localParticipant.setTrackSubscriptionPermissions=(_,seats)=>{
+              for(const {participantIdentity:id} of seats){
+                const ctx=window.testTone.context,source=ctx.createOscillator(),dest=ctx.createMediaStreamDestination();
+                source.connect(dest);source.start();
+                const track={mediaStreamTrack:dest.stream.getAudioTracks()[0],
+                  attach:audio=>{audio.srcObject=dest.stream},detach:audio=>{audio.srcObject=null}};
+                this.remoteParticipants.set(id,{getTrackPublication:()=>({track})});
+              }
+            };
+          }
+        }
+      `}));
+      await page.addInitScript(()=>{
+        navigator.mediaDevices.getUserMedia=async()=>{
+          const ctx=new AudioContext(),tone=ctx.createOscillator(),dest=ctx.createMediaStreamDestination();
+          tone.connect(dest);tone.start();await ctx.resume();
+          window.testTone=tone;
+          return dest.stream;
+        };
+      });
+      await page.goto('/vault.html');
+      await page.fill('#name','Player '+i);
+    }));
+    const [host,guest]=pages;
+    await host.click('#create');
+    await guest.fill('#code',await host.locator('#roomCode').innerText());
+    await guest.click('#join');
+    await Promise.all(pages.map(p=>p.getByRole('button',{name:'Join voice'}).click()));
+    const playing=p=>p.evaluate(()=>{
+      const audio=document.querySelector('#voice audio');
+      return !!audio&&!audio.paused&&!audio.muted&&audio.volume===1&&audio.currentTime>0&&
+        audio.srcObject?.getAudioTracks()[0]?.readyState==='live';
+    });
+    await Promise.all(pages.map(p=>expect.poll(()=>playing(p),{timeout:35000}).toBe(true)));
+    await host.click('#start');
+    await Promise.all(pages.map(async p=>{
+      await expect(p.locator('#radar')).toBeVisible();
+      const time=await p.locator('#voice audio').evaluate(a=>a.currentTime);
+      await p.waitForFunction(at=>document.querySelector('#voice audio')?.currentTime>at+1,time);
+      expect(await playing(p)).toBe(true);
+      await expect(p.locator('#voice button').first()).toHaveAccessibleName('Mute microphone');
+    }));
+  }finally{await Promise.all(pages.map(p=>p.close()))}
 });

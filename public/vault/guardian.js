@@ -97,6 +97,12 @@ function rig(model,make,dark,limited){
       head.rotation.set(0,0,0);
       spine.rotation.set(0,0,0);
     }
+    if(skill==='blink'){
+      // Stay upright as the torso unwinds so both cuts clear the helmet.
+      spine.rotation.x=-.17*strike+.12*follow;
+      spine.rotation.y=.79*strike-.88*follow;
+      head.rotation.y=-.52*spine.rotation.y;
+    }else head.rotation.y=0;
     if(skill==='rush'){
       spine.rotation.set(.62*charge,.54*charge,0);
       head.rotation.x=-.47*charge;
@@ -122,6 +128,9 @@ function rig(model,make,dark,limited){
       }else if(skill==='beam'||skill==='gravity'){
         upper.rotation.x=a.armX-charge*(skill==='beam'?.48:1.26);
         upper.rotation.z=a.armZ+s*charge*.52;
+      }else if(skill==='blink'){
+        upper.rotation.z=a.armZ+s*(.64*strike+.39*follow);
+        upper.rotation.x=a.armX-(s<0?.62:1.4)*strike-(s<0?1.54:.53)*follow;
       }else if(skill==='rocket'&&s<0){
         upper.rotation.x=a.armX-1.54*ease(wind/.75)-1.54*follow;
       }
