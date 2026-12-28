@@ -1900,3 +1900,40 @@ test('batched supplies and treasure preserve open lids, tiers, visibility and re
   });
   expect(result).toEqual([[5,true],[9,false],[5,true]]);
 });
+
+test('rig batches follow moving joints, hidden parts and both detail levels without touching skins',async({page})=>{
+  await page.goto('/vault/map.js');
+  await page.evaluate(async()=>{
+    const T=await import('/vendor/three-0.170.0.module.min.js');
+    const {loadGLB}=await import('/avatars3d/glb-loader.js');
+    const {detail,prepareDetail}=await import('/vault/detail.js');
+    const {rigBatches}=await import('/vault/rig-batch.js');
+    const rigs=rigBatches(),asset=await loadGLB(T,'/models/avatars/samurai.glb');
+    await prepareDetail(asset);
+    const original=asset.primitives.map(p=>p.mesh);
+    const first=original[0];
+    asset.scene.position.set(9,2,-6);
+    first.parent.rotation.y=.63;
+    for(const distance of [0,300,0]){
+      detail(asset,distance,196);
+      rigs.begin(asset,false,true);
+      asset.scene.updateMatrixWorld(true);
+      const merged=asset.scene.children.filter(o=>o.isSkinnedMesh&&o.visible);
+      const faces=arr=>arr.reduce((n,m)=>n+m.geometry.index.count,0);
+      if(!merged.length||faces(merged)!==faces(original)||original.some(m=>m.visible))throw Error('Missing or duplicate triangles');
+      const part=merged[0],v=new T.Vector3();
+      first.getVertexPosition(0,v).applyMatrix4(first.matrixWorld);
+      if(part.getVertexPosition(0,new T.Vector3()).applyMatrix4(part.matrixWorld).distanceTo(v)>.0001)throw Error('Joint drift');
+      rigs.end();
+      if(merged.some(m=>m.visible)||original.some(m=>!m.visible))throw Error('Visibility leaked');
+    }
+    first.visible=false;
+    rigs.begin(asset,false,false);rigs.end();
+    if(first.visible)throw Error('Hidden part restored');
+    for(const group of asset.rigGroups)group.dispose();
+    const fox=await loadGLB(T,'/models/avatars/fox.glb');
+    rigs.begin(fox,false,true);
+    if(fox.primitives.some(({mesh})=>mesh.isSkinnedMesh&&!mesh.visible))throw Error('Batched a skin');
+    rigs.end();
+  });
+});

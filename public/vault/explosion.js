@@ -3,6 +3,7 @@ import * as T from '/vendor/three-0.170.0.module.min.js';
 // One shared batch per layer, including simultaneous impacts. Anchoring the
 // plume to the simulation clock keeps the fireball and scorch ring in sync.
 export function explosions(scene){
+  const bounds=new T.Sphere();
   const slots=6,clouds=14,cinders=28;
   const puff=new T.InstancedMesh(new T.IcosahedronGeometry(1,3),new T.ShaderMaterial({
     vertexShader:`
@@ -57,11 +58,15 @@ export function explosions(scene){
       if(events.length===slots)events.shift();
       events.push({x:b.x,z:b.z,y,r:b.r,start:now});
     },
-    draw(now,low,gentle){
+    draw(now,low,gentle,frustum){
       puff.count=sparks.count=0;
       for(let j=events.length-1;j>=0;j--){
         const b=events[j],age=now-b.start;
         if(age>=1.12){events.splice(j,1);continue}
+        if(frustum){
+          bounds.center.set(b.x,b.y,b.z);bounds.radius=b.r*3+5;
+          if(!frustum.intersectsSphere(bounds))continue;
+        }
         const radius=b.r*(gentle?.48:1);
         for(let i=0;i<(low||gentle?7:clouds);i++){
           const t=age-i*.006;

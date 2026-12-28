@@ -255,17 +255,19 @@ const maskScene=new T.Scene(),maskCamera=new T.PerspectiveCamera(),centre=new T.
 maskScene.matrixWorldAutoUpdate=false;
 maskScene.overrideMaterial=new T.MeshBasicMaterial({depthTest:false,depthWrite:false,toneMapped:false,side:T.DoubleSide});
 maskCamera.matrixAutoUpdate=false;
-export function drawAuras(renderer,camera,actors){
+export function drawAuras(renderer,camera,actors,ms=null){
   const previous=renderer.getRenderTarget();
   for(const actor of actors.values()){
     if(!actor.aura?.visible||!actor.model||!actor.root.visible)continue;
+    if(ms!=null&&!actor.model.scene.visible){actor.auraMotes.visible=actor.glow.visible=false;actor.maskTime=null;continue}
     const {glow}=actor;
     // SkinnedMesh updates its inverse bind matrix in updateMatrixWorld.
     actor.root.updateMatrixWorld(true);
     centre.setFromMatrixPosition(glow.matrixWorld).applyMatrix4(camera.matrixWorldInverse);
     const depth=-centre.z,proj=camera.projectionMatrix.elements;
     glow.visible=depth>.1&&Math.abs(centre.x)<depth/proj[0]+size/2&&Math.abs(centre.y)<depth/proj[5]+size/2;
-    if(!glow.visible)continue;
+    actor.auraMotes.visible=glow.visible;
+    if(!glow.visible){actor.maskTime=null;continue}
     maskCamera.matrix.copy(camera.matrixWorld);maskCamera.matrixWorldNeedsUpdate=true;
     const m=maskCamera.projectionMatrix.copy(camera.projectionMatrix).elements;
     m[0]=m[5]=2*depth/size;
@@ -276,6 +278,11 @@ export function drawAuras(renderer,camera,actors){
     actor.auraMotes.rotation.y=Math.atan2(right[8],right[10]);
     const fire=actor.element===3;
     actor.auraMotes.position.x=-uni.wind.value*(fire?.08:.28);
+    // The mask is local to the avatar. Reuse it briefly for small distant
+    // silhouettes while continuing to animate their particles and wind.
+    if(ms!=null&&depth>16&&actor.maskTime!=null&&ms-actor.maskTime<32&&
+       Math.abs(actor.maskYaw-actor.face)<.1&&Math.abs(actor.maskView-camera.quaternion.y)<.025)continue;
+    actor.maskTime=ms;actor.maskYaw=actor.face;actor.maskView=camera.quaternion.y;
     // Borrow the hierarchy without reparenting it or updating the pose twice.
     maskScene.children[0]=actor.model.scene;
     try{
@@ -348,6 +355,7 @@ export function showAura(actor,p,t,now,quiet,tricks){
   const charging=p?.attune;
   if(!charging&&!(p?.aura?.until>now)){
     if(actor.aura)actor.aura.visible=false;
+    actor.maskTime=null;
     return;
   }
   if(!actor.aura){

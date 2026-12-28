@@ -1,3 +1,4 @@
+import {rigBatches} from './rig-batch.js';
 import {detail,prepareDetail,propBatches} from './detail.js';
 import {islandEffects,showAura,drawAuras} from './island-fx.js';
 import {spearMotion,throwPose} from './spear-pose.js';
@@ -197,6 +198,23 @@ export function world(canvas,layer,read,feel,benchmark=false){
   const crown=make.crown(),royal=make.crown(true),shaft=make.beam(scene,0xffc95c,.55,16,.5);scene.add(crown,royal);
   const spare=[];
   const pods=crates.map(c=>{const o=make.crate();o.position.set(c.x,floor(c),c.z);scene.add(o);return o});
+  const rigs=rigBatches(),frustum=new T.Frustum(),clip=new T.Matrix4(),bounds=new T.Sphere();
+  const lightRight=new T.Vector3().crossVectors(kit.sun.up,kit.sunDir).normalize();
+  const lightUp=new T.Vector3().crossVectors(kit.sunDir,lightRight),toLight=new T.Vector3();
+  function renderRig(asset,root,boss,lift=0){
+    if(!asset||!root.visible)return;
+    bounds.center.copy(root.position);bounds.center.y+=lift+(boss?3:1);
+    bounds.radius=boss?9:3.6;
+    const outside=!frustum.intersectsSphere(bounds);
+    // Cull in the sun's projection too. An offscreen character can still
+    // cast into the visible scene when the shadow map is refreshed.
+    toLight.subVectors(bounds.center,shadowAt);
+    const extent=kit.sun.shadow.camera.right+bounds.radius;
+    const shadows=kit.sun.castShadow&&renderer.shadowMap.needsUpdate&&
+      Math.abs(toLight.dot(lightRight))<=extent&&Math.abs(toLight.dot(lightUp))<=extent;
+    if(outside&&!shadows){rigs.cull(asset);return}
+    rigs.begin(asset,boss,shadows);
+  }
   const batches=propBatches(scene,crates.length);
   const guards=['golden','obsidian'].map(kind=>guardian(scene,make,kind,limited));
   const motes=new T.BufferGeometry(),coords=[];
@@ -318,6 +336,7 @@ export function world(canvas,layer,read,feel,benchmark=false){
   // Only the parsed avatar travels between seats. Labels, movement history,
   // player IDs and combat state always belong to the current seat.
   function disposeModel(model){
+    for(const group of model.rigGroups||[])group.dispose();
     model.retired=true;detail(model,0,1);
     model.scene.traverse(m=>{
       m.geometry?.dispose();m.material?.map?.dispose();
@@ -573,6 +592,7 @@ export function world(canvas,layer,read,feel,benchmark=false){
     }else renderer.info.reset();
     const {room:r,now,preview,view,peer,confirmed}=read();
     const run=r?.phase==='run', people=r?.players||[preview],left=run?r.end-now:vaultMap.LENGTH;
+    const fast=run&&(!benchmark||view.optimize);
     const w=benchmark?960:canvas.clientWidth,h=benchmark?480:canvas.clientHeight,dt=Math.min(.06,(ms-last)/1000),t=ms/1000;prior=last;last=ms;
     const sampled=stats.sample(ms);
     const auto=view.graphics==='auto'&&run;
@@ -903,7 +923,13 @@ export function world(canvas,layer,read,feel,benchmark=false){
         if(a.Walk){a.Walk.weight=walk;a.Walk.timeScale=.83+Math.min(1.25,a.speed*.16)}
         if(a.Idle)a.Idle.weight=win?0:1-walk;
         if(a.Celebrate)a.Celebrate.weight=win?1:0;
-        a.mixer.update(dt);
+        // Only thin distant base clips. Aim, reactions and weapon poses still
+        // run each frame, and skipped time is carried into the next sample.
+        const hz=fast&&!own?(a.offscreen?10:root.position.distanceToSquared(eye)>400?30:0):0;
+        a.clipTime=(a.clipTime||0)+dt;
+        if(!hz||!a.sampledPose||Math.floor(ms*hz/1000+i*.37)!==Math.floor(prior*hz/1000+i*.37)){
+          a.mixer.update(a.clipTime);a.clipTime=0;a.sampledPose=true;
+        }
         for(const j of a.joints)if(j){j.rest.copy(j.joint.quaternion);j.position.copy(j.joint.position)}
         const [rightArm,leftArm,rightLeg,leftLeg,head]=a.joints;
         if(run&&!flat){
@@ -1133,10 +1159,14 @@ export function world(canvas,layer,read,feel,benchmark=false){
     let bankAge=Infinity;
     if(run&&strong)for(const p of people)if(p.banked)bankAge=Math.min(bankAge,(now-p.banked)/1000);
     kit.update({t,dt,bankAge,people,now,gentle:view.gentle,eye,aim:first||!playing?eye:aim,focus,left,tricks:r?.tricks,run});
-    const optimize=run&&(!benchmark||view.optimize);
+    if(fast)frustum.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
     let simplified=0;
     for(const a of actors.values()){
-      if(detail(a.model,optimize&&a.root.visible?a.root.position.distanceToSquared(eye):0,14*14))simplified++;
+      if(detail(a.model,run&&a.root.visible?a.root.position.distanceToSquared(eye):0,14*14))simplified++;
+      if(fast){
+        bounds.center.copy(a.root.position);bounds.center.y+=a.rig.position.y+1;bounds.radius=3.6;
+        a.offscreen=!frustum.intersectsSphere(bounds);
+      }
       if(a.label.hidden)continue;
       const at=a.pos.copy(a.root.position);at.y+=2.24+a.rig.position.y+(a.hat.visible?.45:0);at.project(camera);
       const far=a.root.position.distanceToSquared(eye)>(a.hat.visible?625:225);
@@ -1380,7 +1410,7 @@ export function world(canvas,layer,read,feel,benchmark=false){
       impact(b.x,ground+.9,b.z,t,explosive?3.4:1.8,0xffc070);
       if(!explosive)burst(q.set(b.x,ground+.2,b.z),t,light,22,2);
     }
-    blasts.draw(t,reduceEffects,view.gentle);
+    blasts.draw(t,reduceEffects,view.gentle,fast?frustum:null);
     for(const h of hits)if(h.o.visible){
       const k=(t-h.at)/(h.flat?.45:.24);if(k>=1){h.o.visible=false;continue}
       const e=1-(1-k)*(1-k);h.flash.visible=!h.flat;h.flash.scale.setScalar(h.size*(.7+1.1*e));h.flash.material.opacity=(1-k)*(1-k);
@@ -1395,7 +1425,7 @@ export function world(canvas,layer,read,feel,benchmark=false){
     }
     guards.forEach((guard,i)=>guard.update(run&&r.world?.guards?.[i],now,t,dt,r?.meId,view.gentle||reduceEffects));
     for(const guard of guards){
-      if(detail(guard.asset,optimize&&guard.visible?guard.position.distanceToSquared(eye):0,23*23))simplified++;
+      if(detail(guard.asset,run&&guard.visible?guard.position.distanceToSquared(eye):0,23*23))simplified++;
     }
     const windy=run?r.tricks?.indexOf(1):-1,gust=windy>=0?vaultMap.wind(left):null;
     streaks.forEach((m,i)=>{
@@ -1424,13 +1454,26 @@ export function world(canvas,layer,read,feel,benchmark=false){
       if(level.tier===2?pulse(phone||reduceEffects?15:30):shadowAt.distanceToSquared(focus)>12||pulse(.25)){renderer.shadowMap.needsUpdate=true;shadowAt.copy(focus);kit.follow(focus)}
     }
     // Spread CPU preparation over lobby frames. Never build extra models in combat.
-    if(!run&&warm.length&&performance.now()-ms<12)gearPool.warm(warm.pop());
+    if(!run&&performance.now()-ms<12){
+      if(warm.length)gearPool.warm(warm.pop());
+      else if(!guards.some(g=>rigs.warm(g.asset,true))){
+        for(const a of actors.values())if(rigs.warm(a.model,false))break;
+      }
+    }
     frame++;
-    if(run)drawAuras(renderer,camera,actors);
     kit.impostors(camera);
-    if(optimize)batches.begin(camera,pods,chests);
-    try{renderer.render(scene,camera)}
-    finally{if(optimize)batches.end()}
+    try{
+      if(fast){
+        for(const a of actors.values())renderRig(a.model,a.root,false,a.rig.position.y);
+        for(const g of guards)renderRig(g.asset,g,true);
+      }
+      if(run)drawAuras(renderer,camera,actors,fast?ms:null);
+      if(run)batches.begin(camera,pods,chests);
+      renderer.render(scene,camera);
+    }finally{
+      if(run)batches.end();
+      if(fast)rigs.end();
+    }
     if(!canvas.dataset.ready&&renderer.info.render.calls>0&&!renderer.getContext().isContextLost()){
       canvas.dataset.ready='yes';
     }
