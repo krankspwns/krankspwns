@@ -1,0 +1,12 @@
+# Vault Rush control studies
+
+[27 icons](icons.jpg) · [Ring comparison](rings.jpg)
+
+Full 852 × 394 gameplay mockups with identical button placement and ammo count
+
+- [A · Sunburst](a.jpg)
+- [B · Pulse](b.jpg)
+- [C · Eclipse](c.jpg)
+- [D · Alloy](d.jpg)
+
+Preview only. The game does not load these assets. The ring studies in rings.css use a parent class matching the lowercase option letter and a square .box containing a decorative i, an SVG from art.mjs, a b label and an optional em ammo badge.
