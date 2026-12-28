@@ -40,3 +40,9 @@ These are static previews on the same 852 × 394 arena frame with 80 HP and 75 c
 Static proposals only. The overlay function in loadout-preview.mjs returns the corresponding SVG for indices 0 through 2 over an 852 × 394 arena frame with the existing compass, clock and loadout hidden.
 
 [Implemented Pulse HUD](pulse-live.jpg) combines bank distance and the timer around the central dial. The numeric heading is omitted. The Active and Swap slots share the action rings, and both meters use ten rounded segments.
+
+## Scoreboard and menu concepts
+
+[Compare](score-choices.jpg) · [A · Pulse Stack](score-a.jpg) · [B · Sprint](score-b.jpg) · [C · Crest](score-c.jpg)
+
+These static previews put Slide below Jump in the bottom-right corner and keep the larger attack to its left. The overlays use the same 852 × 394 local arena capture and solo standings. The game does not import score-preview.mjs.
