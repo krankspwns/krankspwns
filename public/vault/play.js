@@ -563,7 +563,9 @@ function hud(){
     if(bar.children[1].textContent!==label)bar.children[1].textContent=label;
     if(bar.lastChild.textContent!==seconds+'s')bar.lastChild.textContent=seconds+'s';
   }
-  const power=p.attune?vaultMap.kind(room.tricks,p.attune.i):p.aura?.kind;
+  const dock=vaultSimulation.dockFor(w,p,at);
+  const site=w?.sites?.find(s=>vaultMap.distance(s,p)<4);
+  const power=p.attune&&!w?.sites?vaultMap.kind(room.tricks,p.attune.i):p.aura?.kind;
   $('islandPower').hidden=power==null;
   if(power!=null){
     const spec=vaultMap.powers[power];
@@ -571,61 +573,91 @@ function hud(){
     setText('islandPower',spec.effect+' · '+(p.attune?Math.min(100,Math.floor((at-p.attune.at)/20))+'%':Math.ceil((p.aura.until-at)/1000)+'s'));
   }
 
-  const sky=p.y>vaultSimulation.levelAt(p)+.35&&(p.item==='spear'||p.item==='hammer')&&!p.crown;
-  const hammerRush=p.item==='hammer'&&w?.impactGear&&!p.crown;
-  $('grab').hidden=riding||!rescue&&(!p.item||p.item==='hammer'&&!hammerRush);
-  $('grab').dataset.action=rescue?'revive':'grab';
-  $('grab').disabled=!rescue&&p.used>at-450;
-  const cooldown=Math.ceil(((hammerRush?p.rushReady:p.item==='rocket'?p.rocketReady:0)-at)/1000);
-  if(rescue)label('grab','revive','Revive');
-  else if(cooldown>0){
-    $('grab').disabled=true;
-    label('grab',hammerRush?'smash':'rocket',cooldown+'s');
+  if(w?.sites&&(p.robot||dock||p.attune||site?.hp)){
+    $('islandPower').hidden=false;
+    const astral=p.robot?p.robot==='astral':site?.type===1;
+    $('islandPower').style.borderColor=p.robot||dock||p.attune?(astral?'#d784ff':'#56ff95'):site.type===2?'#54eaff':'#ff873b';
+    setText('islandPower',p.robot?(astral?'Astral':'Verdant')+' · '+Math.ceil((p.robotUntil-at)/1000)+'s':
+      dock?'Board · '+Math.ceil((dock.expires-at)/1000)+'s':
+      p.attune?'Assembling · '+Math.min(100,Math.floor((at-p.attune.at)/30))+'%':
+      w.summoners[3-site.type]?.includes(p.id)?'New summoner needed':'Crystal · '+site.hp+' HP');
   }
-  else if(hammerRush){
-    $('grab').disabled=air&&!sky||p.netUntil>at||p.swing>at-vaultSimulation.cool(p);
-    if(!p.rushDue)label('grab','smash','Rush');
-  }
-  else if(!$('grab').hidden&&!p.throwAt){
-    const use=p.item==='rocket'&&!w?.rocketRide?'boost':p.item;
-    label('grab',use,captions[use]||'Use',p.ammo>1?p.ammo:'');
-  }
-  if(sky&&!rescue&&!(cooldown>0)){
-    label('grab',hammerRush?'smash':'spear',hammerRush?'Dive':'Plunge');
-    if(p.netUntil>at)$('grab').disabled=true;
-  }
-  label('slide','slide','Slide');$('slide').disabled=riding||p.lastSlide>at-1150||air;
-  const jump=riding?'hop':air&&!p.double?'double':air&&!p.dashed?'dash':'jump';
-  label('jump',jump,onPad?'Launch':captions[jump]);
-  $('jump').disabled=!!(p.rushDue||p.rushAt||p.returnTrip);
-  const armed=vaultSimulation.WEAPONS[p.item]&&!p.crown;
-  $('punch').disabled=riding||!counter&&p.swing>at-vaultSimulation.cool(p);
-  $('punch').classList.toggle('ready',counter||p.charge>at-3000&&at-p.charge>=vaultSimulation.chargeTime(p,w)&&!p.crown);
   const charging=!!(w?.chargedGear&&p.charge&&!p.crown&&(p.item==='spear'||p.item==='hammer'));
-  const winding=!!(p.throwAt||p.rushDue||p.dive);
-  if(!charging||winding){
-    const strike=p.crown?'throw':counter?'counter':upper?'upper':armed?(p.item==='spear'?'stab':'hammer'):'punch';
-    label('punch',strike,captions[strike],armed&&p.item==='hammer'?p.ammo+'/7':'');
+  if(!p.robot){
+    const sky=p.y>vaultSimulation.levelAt(p)+.35&&(p.item==='spear'||p.item==='hammer')&&!p.crown;
+    const hammerRush=p.item==='hammer'&&w?.impactGear&&!p.crown;
+    $('grab').hidden=riding||!rescue&&(!p.item||p.item==='hammer'&&!hammerRush);
+    $('grab').dataset.action=rescue?'revive':'grab';
+    $('grab').disabled=!rescue&&p.used>at-450;
+    const cooldown=Math.ceil(((hammerRush?p.rushReady:p.item==='rocket'?p.rocketReady:0)-at)/1000);
+    if(rescue)label('grab','revive','Revive');
+    else if(cooldown>0){
+      $('grab').disabled=true;
+      label('grab',hammerRush?'smash':'rocket',cooldown+'s');
+    }
+    else if(hammerRush){
+      $('grab').disabled=air&&!sky||p.netUntil>at||p.swing>at-vaultSimulation.cool(p);
+      if(!p.rushDue)label('grab','smash','Rush');
+    }
+    else if(!$('grab').hidden&&!p.throwAt){
+      const use=p.item==='rocket'&&!w?.rocketRide?'boost':p.item;
+      label('grab',use,captions[use]||'Use',p.ammo>1?p.ammo:'');
+    }
+    if(sky&&!rescue&&!(cooldown>0)){
+      label('grab',hammerRush?'smash':'spear',hammerRush?'Dive':'Plunge');
+      if(p.netUntil>at)$('grab').disabled=true;
+    }
+    label('slide','slide','Slide');$('slide').disabled=riding||p.lastSlide>at-1150||air;
+    const jump=riding?'hop':air&&!p.double?'double':air&&!p.dashed?'dash':'jump';
+    label('jump',jump,onPad?'Launch':captions[jump]);
+    $('jump').disabled=!!(p.rushDue||p.rushAt||p.returnTrip);
+    const armed=vaultSimulation.WEAPONS[p.item]&&!p.crown;
+    $('punch').disabled=riding||!counter&&p.swing>at-vaultSimulation.cool(p);
+    $('punch').classList.toggle('ready',counter||p.charge>at-3000&&at-p.charge>=vaultSimulation.chargeTime(p,w)&&!p.crown);
+    const winding=!!(p.throwAt||p.rushDue||p.dive);
+    if(!charging||winding){
+      const strike=p.crown?'throw':counter?'counter':upper?'upper':armed?(p.item==='spear'?'stab':'hammer'):'punch';
+      label('punch',strike,captions[strike],armed&&p.item==='hammer'?p.ammo+'/7':'');
+    }
+    $('punch').classList.toggle('charging',charging&&!winding);
+    $('grab').classList.toggle('charging',charging&&winding);
+    $('grab').classList.toggle('gust',charging&&winding&&!view.gentle);
+    if(!rescue&&p.netUntil>at&&(p.item==='hook'||p.item==='rocket'))$('grab').disabled=true;
+    if(p.dive)$('jump').disabled=true;
+    if(p.returnTrip||p.dive){$('swap').disabled=$('replace').disabled=true}
+    if(winding||p.rushAt||p.returnTrip)$('punch').disabled=$('grab').disabled=$('slide').disabled=true;
+    if(charging){
+      const percent=Math.min(100,Math.floor((at-p.charge)/100)*10);
+      const action=winding?'grab':'punch';
+      $(action).style.setProperty('--charge-color',p.item==='hammer'?'#ffbd47':'#57ecff');
+      const verb=p.dive?'Dive':p.rushDue?'Rush':p.throwAt?'Throw':'Smash';
+      label(action,p.throwAt||p.dive?.kind==='spear'?'spear':p.item==='hammer'?'smash':'stab',percent>=100?verb:percent+'%');
+    }
   }
-  $('punch').classList.toggle('charging',charging&&!winding);
-  $('grab').classList.toggle('charging',charging&&winding);
-  $('grab').classList.toggle('gust',charging&&winding&&!view.gentle);
-  if(!rescue&&p.netUntil>at&&(p.item==='hook'||p.item==='rocket'))$('grab').disabled=true;
-  if(p.dive)$('jump').disabled=true;
-  if(p.returnTrip||p.dive){$('swap').disabled=$('replace').disabled=true}
-  if(winding||p.rushAt||p.returnTrip)$('punch').disabled=$('grab').disabled=$('slide').disabled=true;
-  if(charging){
-    const percent=Math.min(100,Math.floor((at-p.charge)/100)*10);
-    const action=winding?'grab':'punch';
-    $(action).style.setProperty('--charge-color',p.item==='hammer'?'#ffbd47':'#57ecff');
-    const verb=p.dive?'Dive':p.rushDue?'Rush':p.throwAt?'Throw':'Smash';
-    label(action,p.throwAt||p.dive?.kind==='spear'?'spear':p.item==='hammer'?'smash':'stab',percent>=100?verb:percent+'%');
+  $('inventory').hidden=!!p.robot;
+  if(dock||p.robot){
+    $('grab').hidden=false;$('grab').dataset.action='grab';
+    const cd=p.robot?Math.ceil(((p.robotReady||0)-at)/1000):0;
+    $('grab').disabled=cd>0||!!p.returnTrip;
+    label('grab',dock?'board':p.robot==='astral'?'gravity':'quake',dock?'Board':cd>0?cd+'s':p.robot==='astral'?'Gravity':'Quake');
+    if(p.robot){
+      label('jump',onPad?'jump':air&&!p.double?'double':air&&!p.dashed?'dash':'jump',onPad?'Launch':'Jump');
+      $('jump').disabled=!!p.returnTrip;
+      $('punch').disabled=!!p.returnTrip||p.swing>at-600;
+      $('punch').classList.remove('ready','charging');$('grab').classList.remove('charging','gust');
+      $('swap').hidden=$('replace').hidden=true;
+      label('slide','hop','Exit');$('slide').disabled=!!p.returnTrip;
+      label('punch','punch','Strike');
+    }
   }
   // Only what changes the next few seconds. Everything else lives in the rules.
   const field=vaultSimulation.fieldFor(current,p,at);
   const nearbySpring=vaultMap.springs.findIndex(s=>vaultMap.distance(s,p)<3.5);
   const pad=w?.springs?.[nearbySpring];
   setText('hint',wait>0?(desktopControls()&&!locked()?'Click to aim with the mouse · ':desktopControls()&&locked()?'Left click punches · Right click uses items · ':'Drag to look around · ')+wait:
+    dock?'Board your robot · '+(desktopControls()?'Press E':'Tap Board'):
+    p.robot?(p.robot==='astral'?'Gravity pulls rivals in':'Quake knocks rivals back')+' · '+(desktopControls()?'Shift to exit':'Tap Exit'):
+    site?.hp?(w.summoners[3-site.type].includes(p.id)?'You already summoned here':'Break the crystal to summon a Guardian'):
     pad?.owner===p.id&&at<pad.sealed+vaultSimulation.SPRING_HOLD?'Spring locked · '+Math.ceil((pad.sealed+vaultSimulation.SPRING_HOLD-at)/1000)+'s':
     p.returnTrip?'Returning to the court':
     p.netUntil>at?'Caught · Move inside the net · '+Math.ceil((p.netUntil-at)/1000)+'s':
@@ -770,7 +802,7 @@ function use(op){
 let held=0;
 function pull(){
   if(held||$('punch').disabled)return;
-  if(room?.world?.impactGear&&own()?.item==='hammer')return use('punch');
+  if(own()?.robot||room?.world?.impactGear&&own()?.item==='hammer')return use('punch');
   held=Date.now();use('charge');
 }
 function release(){if(!held)return;const heavy=Date.now()-held>=470;held=0;use(heavy?'smash':'punch')}

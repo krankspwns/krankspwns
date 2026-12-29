@@ -2703,3 +2703,42 @@ test('Vault guide covers the loot pool, pauses motion and fits landscape',async(
   await expect(video).toHaveCount(0);
   await expect(page.locator('#menu')).toBeFocused();
 });
+
+test('island robots reserve boarding and switch the HUD to pilot controls',async({page})=>{
+  await page.setViewportSize({width:844,height:390});
+  await page.route('**/vault/world.js',r=>r.fulfill({contentType:'text/javascript',body:'export function world(){}'}));
+  let stage='reserved',ack=0;
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.route('**/api/vault',async route=>{
+    const body=route.request().postDataJSON();
+    const response=await route.fetch(),r=await response.json();
+    if(r.phase==='run'){
+      if(body.input?.op==='grab'&&stage==='available')stage='riding';
+      if(body.input?.op==='slide'&&stage==='riding')stage='exited';
+      Object.assign(r,{tick:r.now-20,start:r.now-5000,end:r.now+295000,tricks:[0,1,2,3]});
+      const p=r.players[0];
+      // Acknowledge inputs even during the real room's pre-match countdown.
+      p.seq=ack=Math.max(ack,body.input?.seq||0,p.seq||0);
+      Object.assign(p,{x:31,z:31,y:0,item:'bomb',ammo:2,spare:'hook',spareAmmo:2});
+      r.world.pads=[];r.world.summoners=[[],[]];r.world.sealReady=[r.end,0,0,0];
+      r.world.sites=[{type:0,i:0,x:31,z:31,owner:stage==='available'?p.id:'other',expires:r.now+12000}];
+      if(stage==='riding')Object.assign(p,{robot:'verdant',robotUntil:r.now+30000});
+    }
+    await route.fulfill({response,json:r});
+  });
+  await page.goto('/vault.html');
+  await page.fill('#name','Pilot');
+  await page.click('#create');await page.click('#start');
+  await expect(page.locator('#grab')).toContainText('Throw');
+  stage='available';
+  await expect(page.locator('#grab')).toContainText('Board');
+  await page.keyboard.press('e');
+  await expect(page.locator('#grab')).toContainText('Quake');
+  await expect(page.locator('#inventory')).toBeHidden();
+  await expect(page.locator('#slide')).toContainText('Exit');
+  await page.keyboard.press('Shift');
+  await expect(page.locator('#inventory')).toBeVisible();
+  await expect(page.locator('#swap')).toBeVisible();
+  expect(errors).toEqual([]);
+});

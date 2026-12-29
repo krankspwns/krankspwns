@@ -9,6 +9,49 @@ function room(n,team=false){
   change(r,r.players[0],{action:'start',team},10000);
   return r;
 }
+const previousTick=require('../public/vault/simulation').createSimulation(require('../public/vault/map').createVaultMap(false,36)).advance;
+// New rooms use damage-gated altars. Test the actual final punch and the
+// owner's lockout independently from the old two-second aura challenges.
+for(const type of [2,3]){
+  const map=require('../public/vault/map'),g=room(3),[a,b]=g.players;
+  g.world.pads=[];g.loot=[];g.tricks=[0,1,2,3];
+  const stand=p=>Object.assign(p,map.seals[type],{y:map.floor(map.seals[type]),angle:0});
+  stand(a);
+  for(let j=0;j<4;j++)advance(g,{},g.tick+1000);
+  const s=g.world.sites[type];
+  assert.equal(s.hp,300);assert.ok(!a.aura&&!g.world.guards);
+  const punch=p=>advance(g,{[p.id]:{at:g.tick,seq:(p.seq||0)+1,op:'punch',face:0}},g.tick+600);
+  for(let j=0;j<11;j++)punch(a);
+  assert.equal(s.hp,25);assert.ok(!a.aura);
+  Object.assign(a,{x:0,z:6});stand(b);punch(b);
+  assert.equal(s.hp,0);assert.equal(b.aura.kind,type);assert.ok(!a.aura);
+  const boss=g.world.guards[3-type];
+  assert.equal(boss.owner,b.id);assert.equal(boss.hp,600);
+  assert.equal(boss.until-boss.at,3000);
+  g.world.sealReady[type]=0;advance(g,{},g.tick+20);assert.equal(s.hp,0);
+  Object.assign(boss,{mode:'dead',hp:0});punch(b);assert.equal(s.hp,300);
+  stand(a);Object.assign(b,{x:0,z:6});punch(a);assert.equal(s.hp,275);
+}
+for(const type of [0,1]){
+  const map=require('../public/vault/map'),g=room(2),[a,b]=g.players;
+  g.world.pads=[];g.loot=[];g.tricks=[0,1,2,3];
+  const at=map.seals[type],y=map.floor(at);
+  Object.assign(a,at,{y,item:'bomb',ammo:2,spare:'spear',spareAmmo:7});
+  const use=(p,op)=>advance(g,{[p.id]:{at:g.tick,seq:(p.seq||0)+1,op}},g.tick+40);
+  for(let j=0;j<3;j++)advance(g,{},g.tick+1000);
+  const s=g.world.sites[type];assert.ok(!s.owner&&!a.aura);
+  advance(g,{},g.tick+20);assert.equal(s.owner,a.id);
+  Object.assign(b,at,{y,z:at.z+1.6});use(b,'grab');assert.ok(!b.robot);
+  use(a,'grab');assert.equal(a.robot,type?'astral':'verdant');
+  use(a,'swap');use(a,'replace');use(a,'grab');
+  assert.equal(b.hp,type?75:65);assert.equal(Math.sign(b.dz),type?-1:1);
+  use(a,'grab');assert.equal(b.hp,type?75:65);
+  assert.deepEqual([a.item,a.ammo,a.spare,a.spareAmmo],['bomb',2,'spear',7]);
+  assert.equal(g.world.shots.length,0);assert.ok(!a.aura);
+  if(type)use(a,'slide');
+  else {g.tick=a.robotUntil-20;advance(g,{},g.tick+20)}
+  assert.ok(!a.robot);
+}
 // Cable anchors use the sight line and follow a moving player. Misses are free.
 {
   const {grove,gardens,distance}=require('../public/vault/map');
@@ -38,7 +81,7 @@ for(const type of [3,2]){
   const {seals,floor}=require('../public/vault/map');
   const g=room(4,true),[a,b,c,d]=g.players,w=g.world;
   g.tricks=[0,1,2,3];w.pads=[];g.loot=[];
-  const tick=ms=>{const end=g.tick+Math.ceil(ms/20)*20;while(g.tick<end)advance(g,{},Math.min(end,g.tick+1000))};
+  const tick=ms=>{const end=g.tick+Math.ceil(ms/20)*20;while(g.tick<end)previousTick(g,{},Math.min(end,g.tick+1000))};
   const claim=p=>{
     if(w.sealReady)w.sealReady[type]=0;
     Object.assign(p,seals[type],{y:floor(seals[type]),dx:0,dz:0,vy:0});
@@ -67,25 +110,25 @@ for(const type of [3,2]){
   const g=room(2),[p,q]=g.players;
   g.tricks=[1,0,2,3];
   for(const a of [p,q])Object.assign(a,gardens[0],{y:floor(gardens[0])});
-  advance(g,{},g.tick+40);
+  previousTick(g,{},g.tick+40);
   assert.ok(g.world.contested);assert.equal(p.score+q.score,0);
   Object.assign(q,{x:0,z:0});
-  advance(g,{},g.tick+40);
+  previousTick(g,{},g.tick+40);
   assert.equal(g.world.claimed,p.id);assert.equal(p.score,250);
   assert.equal(g.loot.filter(l=>l.loose).length,6);
   assert.equal(p.aura,undefined);
   Object.assign(p,require('../public/vault/map').seals[0],{y:0});
-  for(const ms of [1000,1000,40])advance(g,{},g.tick+ms);
+  for(const ms of [1000,1000,40])previousTick(g,{},g.tick+ms);
   assert.equal(p.aura.kind,1);
   assert.equal(g.world.sealReady[0],p.aura.until);
   g.loot.push({x:p.x,z:p.z,value:10,loose:true});
-  advance(g,{},g.tick+40);
+  previousTick(g,{},g.tick+40);
   assert.equal(p.bag,15);assert.equal(p.score,250);
   Object.assign(p,{x:0,z:5,y:0}); // Leave the prize before its next rotation.
   g.tick=p.aura.until;
   g.loot.push({x:p.x,z:p.z,value:10,loose:true});
-  advance(g,{},g.tick+40);assert.equal(p.bag,25);
-  advance(g,{},g.tick+40);
+  previousTick(g,{},g.tick+40);assert.equal(p.bag,25);
+  previousTick(g,{},g.tick+40);
   assert.equal(g.world.goldSlot,1);assert.equal(g.world.claimed,null);
 }
 {
@@ -104,7 +147,7 @@ for(const type of [3,2]){
 for(let i=0;i<4;i++){
   const {seals}=require('../public/vault/map');
   const g=room(2),[a,b]=g.players;g.tricks=[2,0,3,1];g.world.pads=[];
-  const tick=ms=>advance(g,{},g.tick+ms);
+  const tick=ms=>previousTick(g,{},g.tick+ms);
   Object.assign(a,seals[i]);tick(1000);
   Object.assign(a,{x:0,z:0});tick(40);assert.ok(!a.attune);
   Object.assign(a,seals[i]);Object.assign(b,seals[i]);
@@ -249,7 +292,7 @@ for(let i=0;i<4;i++){
   const release={x:p.x,z:p.z};
   advance(g,{},g.tick+500);
   assert.ok(map.distance(p,release)<.35);
-  assert.equal(p.attune.i,i);
+  if(i<2)assert.equal(p.attune.i,i);else assert.equal(g.world.sites[i].hp,300);
 }
 // Compare the same unobstructed route from the bank to each island and back.
 // Suppress random jump pads and pickups, keep the full-sack penalty on return.
@@ -840,7 +883,7 @@ for(const current of [true,false]){
   const game=room(1);
   if(!current)delete game.world.islandRush;
   game.tick=game.end-require("../public/vault/map").WAKE;
-  advance(game,{},game.tick+20);
+  previousTick(game,{},game.tick+20);
   const hp=current?150:200;
   assert.deepEqual(game.world.guards.map(g=>g.hp),[hp,hp]);
 }
@@ -852,7 +895,7 @@ for(const current of [true,false]){
   Object.assign(me,{x:3,z:0,bag:200});
   let warned=0;
   for(let i=0;i<120&&!me.hit;i++){
-    advance(game,{},game.tick+100);
+    previousTick(game,{},game.tick+100);
     Object.assign(me,{pour:0,bag:me.hit?me.bag:200});
     if(game.world.guards[0].mode==='wind')warned+=100;
   }
@@ -868,7 +911,7 @@ for(const current of [true,false]){
     for(let k=0;k<6;k++){
       Object.assign(me,{angle:-Math.PI/2,x:g.x+1.4,z:g.z,y:0,vy:0,dx:0,dz:0,stun:0,swing:0,charge:game.tick-600});
       g.mode='rest';g.until=game.tick+5000;
-      advance(game,{0:{seq:900+(3-life)*8+k,op:'smash',x:0,z:0,face:-Math.PI/2,at:game.tick}},game.tick+300);
+      previousTick(game,{0:{seq:900+(3-life)*8+k,op:'smash',x:0,z:0,face:-Math.PI/2,at:game.tick}},game.tick+300);
       assert.equal(g.hp,Math.max(0,150-26*(k+1)));
     }
     assert.equal(g.mode,life===1?'dead':'daze');
@@ -879,13 +922,13 @@ for(const current of [true,false]){
     assert.equal(me.maxHP,100+(4-life)*25);
     // Dropped gems can be collected without occupying either hand.
     Object.assign(me,{x:game.loot[0].x,z:game.loot[0].z,bag:0,y:0,dx:0,dz:0});
-    advance(game,{},g.at+700);
+    previousTick(game,{},g.at+700);
     assert.ok(me.bag>=25&&!me.crown);
     Object.assign(me,{x:-8,z:4});
-    advance(game,{},g.until+20);
-    if(life>1){assert.equal(g.mode,'rise');advance(game,{},g.until+20)}
+    previousTick(game,{},g.until+20);
+    if(life>1){assert.equal(g.mode,'rise');previousTick(game,{},g.until+20)}
   }
-  advance(game,{},game.tick+30000);
+  previousTick(game,{},game.tick+30000);
   assert.equal(g.mode,'dead');assert.equal(g.target,'');
   assert.ok(!require('../public/vault/simulation').closestGuard(game.world,me));
 }
@@ -934,6 +977,7 @@ for(const current of [true,false]){
 // A wind-up stays locked and never damages bystanders inside its footprint.
 {
   const g=room(3),[a,b,c]=g.players;
+  const advance=previousTick;
   delete g.world.summoners; // Legacy automatic hunters.
   g.tick=g.end-120000;
   Object.assign(a,{x:3,z:0});Object.assign(b,{x:15,z:3,bag:500});Object.assign(c,{x:16.5,z:0});
@@ -1443,6 +1487,7 @@ for(const hz of [50,60]){
   // A straight throw from one outer island reaches the opposite island.
   {
     const g=setup(2),[p,target]=g.players;
+    g.tricks=[0,2,1,3]; // Keep the diagonal clear of breakable crystals.
     g.chests=[];
     Object.assign(p,{x:-35,z:-35,item:'spear',ammo:7,angle:Math.PI/4});
     Object.assign(target,{x:35,z:35});

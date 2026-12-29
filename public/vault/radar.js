@@ -148,6 +148,7 @@ export function radar(canvas,r,now,yaw){
     if(g.mode==='dead'||g.mode==='daze')continue;
     ctx.save();ctx.translate(g.x,g.z);ctx.rotate(Math.PI/4);ctx.fillStyle=g.mode==='wind'?'#ff2f2f':i?'#9846ff':'#f5a210';ctx.strokeStyle=g.owner?(g.side===me.side?'#50ffbf':'#ff475a'):'#fff';ctx.lineWidth=.8;
     ctx.beginPath();ctx.rect(-1.9,-1.9,3.8,3.8);ctx.fill();ctx.stroke();ctx.restore();
+    if(g.owner)crown({x:g.x,z:g.z-1.8},.82);
   }
   if(!me.out){
     ctx.save();ctx.translate(me.x,me.z);ctx.rotate(yaw);
