@@ -167,6 +167,16 @@ for (const [width,height] of [[568,320],[740,369],[852,393],[1024,768]]) {
       await expect(page.locator('.team-intros')).toBeInViewport();
       await shot('briefing');
       if (width === 740) {
+        // Hold the room where cabins are found. Otherwise night can fall, and close the
+        // ticket, before a slow machine has looked at it.
+        let cabins;
+        await page.route('**/api/last-train**',async route=>{
+          try {
+            const response=await route.fetch(), json=await response.json();
+            if(json.phase==='settling') cabins??=json;
+            await route.fulfill({response,json:cabins||json});
+          } catch {await route.abort().catch(()=>{});}
+        });
         await page.locator('.intro-footer button').click();
         await expect(page.locator('.boarding-person')).toHaveCount(5);
         await expect(page.locator('[data-focus=pause]')).toHaveCount(0);
@@ -176,12 +186,7 @@ for (const [width,height] of [[568,320],[740,369],[852,393],[1024,768]]) {
         await page.screenshot({path:info.outputPath('five-boarding.png')});
         await expect(page.locator('.role-dock.revealed')).toBeVisible();
         await expect(page.locator('.boarding-departure')).toHaveCount(0);
-        // The ticket closes by itself when night falls, which a slow machine can reach first.
-        await expect(async()=>{
-          const show=page.getByRole('button',{name:'Show Role'});
-          if(await show.isVisible()) await show.click({timeout:2000});
-          await expect(page.locator('.ticket-face')).toBeInViewport({ratio:.99,timeout:2000});
-        }).toPass({timeout:20000});
+        await expect(page.locator('.ticket-face')).toBeInViewport({ratio:.99});
       }
     } finally {await context.close();}
   });
