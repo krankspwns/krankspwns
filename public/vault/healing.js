@@ -115,23 +115,32 @@ export function healingAreas(scene,limited,fine=null){
   }),16);
   const crosses=batch('Restoration',cut(cross,.06,.03),shine,72);
   const glints=batch('Spring motes',new T.OctahedronGeometry(1),shine,384);
-  // A rim-lit shell with a travelling band. From inside it stays transparent
-  // so the healing player can still aim at attackers.
+  // A camera near the centre sees almost no Fresnel rim. Reveal the inner
+  // shell with a surface grid that fades toward the crosshair.
   const shell=new T.ShaderMaterial({
     transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true,
     uniforms:{time:{value:0}},
     vertexShader:`
       varying vec3 vNormal,vEye;
-      varying float h;
+      varying float h,insideShell;
+      varying vec2 shellUV;
+      varying vec3 clip;
       void main(){
         vec4 eye=modelViewMatrix*instanceMatrix*vec4(position,1.);
         vNormal=normalMatrix*normal;
         vEye=-eye.xyz;h=((instanceMatrix*vec4(position,1.)).y-.13)/${springBubble.radius*1.6};
         gl_Position=projectionMatrix*eye;
+        clip=gl_Position.xyw;
+        shellUV=uv;
+        float radius=instanceMatrix[0].x;
+        float depth=radius-length((modelViewMatrix*instanceMatrix[3]).xyz);
+        insideShell=smoothstep(0.,.24,depth);
       }`,
     fragmentShader:`
       varying vec3 vNormal,vEye;
-      varying float h;
+      varying float h,insideShell;
+      varying vec2 shellUV;
+      varying vec3 clip;
       uniform float time;
       void main(){
         if(h<0.)discard;
@@ -143,7 +152,26 @@ export function healingAreas(scene,limited,fine=null){
         vec3 tint=mix(vec3(.035,.86,.69),vec3(.35,.72,1.),h);
         tint=mix(tint,vec3(.94,1.,1.),min(1.,rim+light+wave*.4));
         float alpha=.065+rim*.78+light*.66+wave*.14+lip*.6;
-        gl_FragColor=vec4(tint,alpha*(gl_FrontFacing?1.:.30));
+        alpha*=gl_FrontFacing?1.:.30;
+        if(insideShell>0.){
+          vec2 screen=abs(clip.xy/clip.z);
+          float edge=smoothstep(.23,1.12,length(screen));
+          // Tile in sphere coordinates so cells stay put as the player turns.
+          vec2 tile=vec2(1.,1.73205);
+          vec2 grid=shellUV*vec2(24.,12.);
+          vec2 a=mod(grid,tile)-tile*.5,b=mod(grid+tile*.5,tile)-tile*.5;
+          vec2 cell=abs(dot(a,a)<dot(b,b)?a:b);
+          float dist=.5-max(cell.x,dot(cell,vec2(.5,.866025)));
+          float line=1.-smoothstep(.003,.003+max(.012,fwidth(dist)),dist);
+          float crossMark=(1.-smoothstep(.031,.045,min(cell.x,cell.y)))*
+                          (1.-smoothstep(.115,.135,max(cell.x,cell.y)));
+          float arc=1.-smoothstep(.0,.016,abs(fract(3.*h-time*.42)-.5));
+          float pattern=(line*.44+crossMark*.37)*smoothstep(.0,.15,min(shellUV.y,1.-shellUV.y));
+          vec3 jade=mix(vec3(.01,.73,.62),vec3(.3,1.,.97),edge);
+          tint=mix(tint,mix(jade,vec3(.9,1.,1.),min(1.,pattern*1.8+arc*.65)),insideShell);
+          alpha=mix(alpha,min(.76,.065+.21*edge+(pattern+arc*.36)*(.17+.83*edge)),insideShell);
+        }
+        gl_FragColor=vec4(tint,alpha);
       }`
   });
   const bubbles=batch('Spring barriers',new T.SphereGeometry(1,48,32),shell,springs.length);
