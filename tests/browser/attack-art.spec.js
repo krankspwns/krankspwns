@@ -238,3 +238,40 @@ test('Crown Clash loads the rest of the cast on demand and holds one model per s
   });
   expect(results).toHaveLength(14);
 });
+
+test('all six Crown creatures animate solid meshes in the table renderer', async ({ page }) => {
+  await page.goto('/reckoning.html');
+  const results = await page.evaluate(async () => {
+    const { prepare } = await import('/models/crown/beasts.js?v=1');
+    const canvas = document.createElement('canvas');
+    canvas.width = 600; canvas.height = 400;
+    const g = canvas.getContext('2d', { willReadFrequently: true });
+    g.translate(300,200);
+    const results = {};
+    for (const style of ['dragon','eagle','wolf','kitsune','kraken','shark']) {
+      const rig = prepare(style,3);
+      let depth = 0;
+      rig.root.traverse(part => {
+        if (!part.geometry) return;
+        part.geometry.computeBoundingBox();
+        const box = part.geometry.boundingBox;
+        depth = Math.max(depth, box.max.z - box.min.z);
+      });
+      const capture = phase => {
+        g.clearRect(-300,-200,600,400);
+        if (!rig.draw(g,{t:phase*210,flap:phase,stride:phase,bite:phase,
+          rise:1,reach:phase,squeeze:phase,x:140,y:60})) throw Error(style);
+        return g.getImageData(0,0,600,400).data;
+      };
+      const a = capture(0), b = capture(1);
+      let opaque = 0, changed = 0;
+      for (let i=3;i<a.length;i+=4) {
+        if (a[i]>200) opaque++;
+        if (Math.abs(a[i]-b[i])>100) changed++;
+      }
+      results[style] = depth>25 && opaque>3000 && changed>500;
+    }
+    return results;
+  });
+  expect(results).toEqual({dragon:true,eagle:true,wolf:true,kitsune:true,kraken:true,shark:true});
+});

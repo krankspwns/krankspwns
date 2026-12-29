@@ -700,6 +700,7 @@ function paintKitsune(g, x, y, s, rot, stride, tier = 1, t = 0) {
   g.save(); g.translate(x, y);
   if (facingLeft) g.scale(-1, 1);
   g.rotate(pitch); g.scale(s, s);
+  if(AttackCast.beast(g,'kitsune',{stride,t})){g.restore();return;}
   g.lineJoin = 'round'; g.lineCap = 'round';
 
   const P = tier === 3
@@ -2073,8 +2074,8 @@ async function runShowdown(res) {
         g.restore();
         // 3) Converging Tier-1 creatures / weapons orbiting in alongside their players
         const sc = (0.64 + 0.34 * Math.sin(Math.min(1, FST.k) * Math.PI * 0.85)) * (1 - Math.max(0, FST.k - 0.84) / 0.16);
-        for (const ag of agents) {
-          if (sc > 0.05) paintFuseAgent(g, style, ag.x, ag.y, ag.ang, sc, now);
+        if (sc > .05 && !AttackCast.fusion(g,style,agents,sc,now)) {
+          for (const ag of agents) paintFuseAgent(g, style, ag.x, ag.y, ag.ang, sc, now);
         }
         g.restore();
       });
@@ -2317,6 +2318,11 @@ async function runShowdown(res) {
         const paintDragon = (g) => {
           if (D.alpha < 0.02) return;
           const sy = window.scrollY, tt = E.now(), sc = D.scale; g.globalAlpha = D.alpha;
+          g.save();g.translate(D.x,D.y-sy);g.rotate(D.ang);
+          g.scale(sc*HEAD/1.5,(Math.cos(D.ang)<0?-1:1)*sc*HEAD/1.5);
+          const modeled=AttackCast.beast(g,'dragon',{bite:D.mouth,t:tt});
+          g.restore();
+          if(modeled)return;
           const fullN = shown.length > 1 ? 46 : 62;
           const N = Math.max(6, Math.min(fullN, Math.round(fullN * D.emerge)));
           const step = (LEN * sc) / fullN, L = [], R = [], C = [];
@@ -2948,7 +2954,7 @@ async function runShowdown(res) {
           if (WF.a > 0.01) {
             const v = vp(WF);
             // Tier 2/3 spectral flanking pack-wolves in a crisp V-formation behind the Alpha!
-            if (tier >= 2) {
+            if (tier >= 2 && !AttackCast.in3D(style)) {
               for (const [ox, oy] of [[-94*facing, -56], [-78*facing, 52]]) {
                 g.save(); g.globalAlpha = WF.a * 0.42;
                 AttackCast.wolf(g, v.x + ox, v.y + oy, WF.s * 0.66, WF.rot, WF.stride + ox, WF.bite, tier, now);
@@ -3238,21 +3244,25 @@ async function runShowdown(res) {
             g.fillStyle = wg; g.beginPath(); g.ellipse(bx, by + 26, pr, pr * 0.56, 0, 0, 6.283); g.fill();
           }
 
-          // Back layer: towering flanking tentacles emerging behind the Kraken boss
-          if (KR.reach > 0.02) {
-            for (const arm of backSpec) paintKrakenTentacle(g, buildTentaclePts(arm, bx, by, tv, now), arm.w, tier, now);
-          }
+          g.save();g.translate(bx,by);g.scale(bossS,bossS);
+          const modeled=AttackCast.beast(g,'kraken',{...KR,t:now,x:(tv.x-bx)/bossS,y:(by-tv.y)/bossS});
+          g.restore();
+          if(!modeled){
+            // Back layer: towering flanking tentacles emerging behind the Kraken boss
+            if (KR.reach > 0.02) {
+              for (const arm of backSpec) paintKrakenTentacle(g, buildTentaclePts(arm, bx, by, tv, now), arm.w, tier, now);
+            }
 
-          // Centerpiece: Fierce Armored Anime Leviathan Kraken Boss!
-          if (KR.rise > 0.02) {
-            AttackCast.kraken(g, bx, by, bossS, KR.rise, tier, now);
-          }
+            // Centerpiece: Fierce Armored Anime Leviathan Kraken Boss!
+            if (KR.rise > 0.02) {
+              AttackCast.kraken(g, bx, by, bossS, KR.rise, tier, now);
+            }
 
-          // Front crushing tentacles rooted inside the wave collar
-          if (KR.reach > 0.02) {
-            for (const arm of frontSpec) paintKrakenTentacle(g, buildTentaclePts(arm, bx, by, tv, now), arm.w, tier, now);
+            // Front crushing tentacles rooted inside the wave collar
+            if (KR.reach > 0.02) {
+              for (const arm of frontSpec) paintKrakenTentacle(g, buildTentaclePts(arm, bx, by, tv, now), arm.w, tier, now);
+            }
           }
-
           // Foreground organic crashing sea-foam collar hiding EVERY tentacle root seamlessly!
           if (KR.rise > 0.02) {
             paintKrakenWaves(g, bx, by+bossS*42, bossS, KR.rise, tier, now);
