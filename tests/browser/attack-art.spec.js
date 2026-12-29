@@ -218,7 +218,19 @@ test('Crown Clash loads the rest of the cast on demand and holds one model per s
         if (!pixels.some((v,j)=>j%4===3 && v>128)) throw Error(style+' empty pose '+i);
         poses.add(canvas.toDataURL());
       }
-      if (style==='ninja' && AttackCast.loaded(style,3).height!==960) throw Error('Missing throwing arm');
+      if (style==='ninja') {
+        const sheet=AttackCast.loaded(style,3);
+        if (sheet.width!==3072 || sheet.height!==1504) throw Error('Missing high resolution Ninja poses');
+        const arm=new Set();
+        for (let index=0;index<8;index++) {
+          ctx.clearRect(-90,-60,180,120);
+          AttackCast.frame(ctx,style,index,180,0,0,1);
+          const pixels=ctx.getImageData(0,0,180,120).data;
+          if (!pixels.some((v,j)=>j%4===3 && v>128)) throw Error('Empty throwing pose '+index);
+          arm.add(canvas.toDataURL());
+        }
+        if (arm.size!==8) throw Error('Duplicate throwing poses');
+      }
       if (poses.size<4) throw Error(style+' missing motion');
       results.push(style);
     }

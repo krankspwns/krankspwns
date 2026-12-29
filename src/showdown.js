@@ -49,7 +49,7 @@ function atkEngine(host = document.body) {
   // soft glows and particles do not need the phone's full pixel density: a full-screen 2-3x canvas blended additively
   // and uploaded every frame was the heaviest part of the battle on phones
   // Cap the backing store even on high-DPI tablets. Keep CSS coordinates unchanged.
-  const dpr = Math.min(1.25, window.devicePixelRatio || 1, Math.max(1, Math.sqrt(1200000 / (W * H))));
+  const dpr = Math.min(2, window.devicePixelRatio || 1, Math.max(1, Math.sqrt(1200000 / (W * H))));
   const cv = document.createElement('canvas'); cv.className = 'atkcv'; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
   cv.style.cssText = `position:fixed;left:0;top:0;width:${W}px;height:${H}px;pointer-events:none;z-index:${host === document.body ? 81 : 5}`;
   const ctx = cv.getContext('2d'); ctx.scale(dpr, dpr);
@@ -246,6 +246,20 @@ function paintBlackHole(g, x, y, R, rot, a, tier = 1) {
   const halo0 = tier === 3 ? 'rgba(190,120,255,.7)' : tier === 2 ? 'rgba(255,110,190,.6)' : 'rgba(120,70,255,.5)';
   const halo1 = tier === 3 ? 'rgba(60,180,255,.28)' : tier === 2 ? 'rgba(140,25,110,.26)' : 'rgba(60,20,150,.2)';
   let gr = g.createRadialGradient(0, 0, R * 0.5, 0, 0, R * (tier === 3 ? 3.8 : tier === 2 ? 3.5 : 3.2)); gr.addColorStop(0, halo0); gr.addColorStop(0.45, halo1); gr.addColorStop(1, 'rgba(20,0,60,0)'); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, R * (tier === 3 ? 3.8 : tier === 2 ? 3.5 : 3.2), 0, 6.283); g.fill();
+  // The accretion disc already includes its far-side lensed image.
+  // Orbit thin streams of debris at different speeds outside the horizon.
+  if (AttackCast.frame(g,'blackhole',rot*2.2,R*6.55)) {
+    g.rotate(-.254); g.scale(1,.212);
+    for(let i=0;i<28;i++) {
+      const radius=R*(1.35+(i%9)*.172);
+      const az=i*2.4+rot*(.42+.022*i);
+      if(Math.sin(az)<0 && Math.abs(Math.cos(az))*radius<R)continue;
+      g.beginPath();g.arc(0,0,radius,az,az+.025+i%6*.031);
+      g.lineWidth=i%3===0?3:1.6;
+      g.strokeStyle=i%2?'#ffbe73b0':'#fff4da99';g.stroke();
+    }
+    g.restore();return;
+  }
   // relativistic polar jets for Tier 2 (binary quasar) and Tier 3 (supermassive singularity)
   if (tier >= 2) {
     g.save(); g.rotate(-0.3); g.globalCompositeOperation = 'lighter';
@@ -283,7 +297,6 @@ function paintBlackHole(g, x, y, R, rot, a, tier = 1) {
   }
   g.save(); g.rotate(-0.3); const lg = g.createLinearGradient(-R * 1.5, 0, R * 1.5, 0); lg.addColorStop(0, tier === 3 ? 'rgba(210,245,255,.95)' : 'rgba(255,240,200,.85)'); lg.addColorStop(0.5, tier === 2 ? 'rgba(255,110,190,.75)' : tier === 3 ? 'rgba(255,215,120,.8)' : 'rgba(255,170,90,.6)'); lg.addColorStop(1, 'rgba(190,100,255,.45)'); g.strokeStyle = lg; g.lineWidth = R * (tier >= 2 ? 0.14 : 0.11); g.lineCap = 'round'; g.beginPath(); g.arc(0, 0, R * 1.2, Math.PI * 1.08, Math.PI * 1.92); g.stroke(); g.restore();   // the far side of the disk, bent over the top
   g.globalCompositeOperation = 'source-over';
-  AttackCast.frame(g,'blackhole',rot*2,R*5.5);
   disk(true);
   g.restore();
 }
@@ -406,11 +419,16 @@ function paintNinja(g, x, y, s, a, t, tier = 1, facing = 1) {
   g.lineJoin='round';
   const steel = gradient(g,-30,-28,42,28,'#7f87c1','#232648','#161429','#494b7c');
   // Trailing scarf with a forked tip and an articulated throwing arm.
-  g.fillStyle=silk; g.beginPath(); g.moveTo(-12,-12);
+  g.fillStyle=gradient(g,-172,-57,-12,-12,'#211032',silk,hi,silk,'#180b32'); g.beginPath(); g.moveTo(-12,-12);
   g.bezierCurveTo(-64,-20,-76,-95+wind,-172,-57-wind);
   g.lineTo(-136,-51-wind); g.lineTo(-160,-36-wind);
   g.bezierCurveTo(-79,-69+wind,-83,6,-10,4); g.fill();
-  shape(g,'M-13 -23 Q-56 -5 -103 -89 L-95 -49 Q-67 -5 -17 -8Z',silk);
+  g.save();g.clip();
+  g.beginPath();g.moveTo(-160,-60-wind);
+  g.bezierCurveTo(-86,-84+wind,-62,-17,-11,-12);
+  g.strokeStyle=hi;g.lineWidth=1.8;g.stroke();
+  g.translate(3,9);g.strokeStyle='#1a0c43aa';g.lineWidth=5;g.stroke();
+  g.restore();
   if (AttackCast.frame(g,'ninja',cast*7,384,0,0,1)) {
     if(cast<.86) {
       g.translate(9,-5); g.rotate(-2.16+cast*2.05);
@@ -682,10 +700,6 @@ function paintKitsune(g, x, y, s, rot, stride, tier = 1, t = 0) {
   g.save(); g.translate(x, y);
   if (facingLeft) g.scale(-1, 1);
   g.rotate(pitch); g.scale(s, s);
-  if (AttackCast.frame(g,'kitsune',stride*4/Math.PI,372)) {
-    BattleArt.gleam(g,55,24,19,'#ffb866',t*.007);
-    g.restore(); return;
-  }
   g.lineJoin = 'round'; g.lineCap = 'round';
 
   const P = tier === 3
@@ -802,6 +816,7 @@ function paintKitsune(g, x, y, s, rot, stride, tier = 1, t = 0) {
   g.beginPath(); g.arc(28, 12, 5.5, 0, 6.283); g.fill(); g.stroke();
   g.strokeStyle = P.ink; g.lineWidth = 1.2; g.beginPath(); g.moveTo(24, 12); g.lineTo(32, 12); g.stroke();
 
+  AttackCast.frame(g,'kitsune',t/90,42,21,5);
   // Sculpted Aristocratic Anime Fox Head (3/4 profile, tall swept feathered ears, glowing kumadori markings)
   g.save(); g.translate(31, -22);
   for (const [ex, ey, tx, ty, flipE] of [[-13, -10, -28, -50, -1], [0, -13, -6, -54, 1]]) {
@@ -2284,7 +2299,7 @@ async function runShowdown(res) {
         const sampleAll = (ds) => {
           const out = []; let acc = 0, prev = { x: D.x, y: D.y }, i = hist.length - 1, k = 0;
           while (k < ds.length) {
-            if (i < 0) { out.push(prev); k++; continue; }
+            if (i < 0) { out.push({...prev}); k++; continue; }
             const q = hist[i], seg = Math.hypot(prev.x - q.x, prev.y - q.y);
             if (acc + seg >= ds[k]) { const f = (ds[k] - acc) / (seg || 1); out.push({ x: prev.x + (q.x - prev.x) * f, y: prev.y + (q.y - prev.y) * f }); k++; }
             else { acc += seg; prev = q; i--; }
@@ -2306,6 +2321,19 @@ async function runShowdown(res) {
           const N = Math.max(6, Math.min(fullN, Math.round(fullN * D.emerge)));
           const step = (LEN * sc) / fullN, L = [], R = [], C = [];
           const S = sampleAll(Array.from({ length: N + 2 }, (_, i) => i * step + 30 * sc));
+          // Gather the spine behind the head during the wind-up. Following
+          // the entry path alone can leave the tail across the firing lane.
+          if (D.coil>0) {
+            const dir=goal.x>=hoverDoc.x?1:-1;
+            for(let i=0;i<S.length;i++) {
+              const u=i/fullN, q=S[i];
+              const back=30+146*Math.sin(3.68*u);
+              const lift=5+71*(1-Math.cos(3.68*u));
+              const bend=D.coil;
+              q.x+=(D.x-dir*sc*back-q.x)*bend;
+              q.y+=(D.y+sc*(lift+12*Math.sin(tt*.005-7*u)*u)-q.y)*bend;
+            }
+          }
           const hq = S[0], tq = S[N], side = hq.x >= tq.x ? 1 : -1;
           for (let i = 0; i <= N; i++) {
             const q = S[i], a = S[Math.max(0, i - 1)], b = S[i + 1];
@@ -2422,9 +2450,6 @@ async function runShowdown(res) {
             g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = 'rgba(255,225,120,.88)'; g.lineWidth = 3.2; g.beginPath(); g.arc(-14, -14, 54, 0, 6.283); g.stroke();
             g.strokeStyle = 'rgba(130,235,255,.55)'; g.lineWidth = 1.8; g.setLineDash([7, 7]); g.lineDashOffset = -(tt * 0.05); g.beginPath(); g.arc(-14, -14, 62, 0, 6.283); g.stroke(); g.setLineDash([]); g.restore();
           }
-          if(AttackCast.frame(g,'dragon',7*mo,212)) {
-            g.restore(); return;
-          }
           // mane
           g.fillStyle = DP.mane; for (let j = 0; j < (tier >= 2 ? 5 : 4); j++) { const x0 = -30 + j * 8, y0 = -26 + j * 2.2, len = (tier >= 2 ? 38 : 30) - j * 3.5, wv = Math.sin(tt * 0.009 - j * 0.8) * 5; g.beginPath(); g.moveTo(x0 + 6, y0 + 4); g.quadraticCurveTo(x0 - len * 0.4, y0 - len * 0.6 + wv, x0 - len, y0 - len * 0.3 + wv); g.quadraticCurveTo(x0 - len * 0.5, y0 + 2, x0 - 4, y0 + 8); g.closePath(); g.fill(); }
           // horns (sweeping regal horns for Tier 2, celestial branched antlers for Tier 3)
@@ -2439,8 +2464,15 @@ async function runShowdown(res) {
             g.fillStyle = '#ffd966'; g.strokeStyle = '#7a4a08'; g.lineWidth = 1.5;
             g.beginPath(); g.moveTo(-4, -31); g.lineTo(2, -47); g.lineTo(10, -34); g.lineTo(18, -49); g.lineTo(22, -31); g.closePath(); g.fill(); g.stroke();
           }
+          if(tier>=2) AttackCast.frame(g,'dragon',tt/85,45,10,-39);
           // ear fin
           g.fillStyle = DP.ear; g.beginPath(); g.moveTo(-14, -12); g.quadraticCurveTo(-40, -20, -46, -6); g.quadraticCurveTo(-30, -4, -16, -2); g.closePath(); g.fill(); g.fillStyle = 'rgba(255,215,170,.65)'; g.beginPath(); g.moveTo(-18, -9); g.quadraticCurveTo(-34, -14, -39, -7); g.quadraticCurveTo(-28, -6, -18, -5); g.closePath(); g.fill();
+          // Ridges behind the cheek pick up the fireball's light.
+          for(let j=0;j<4;j++) {
+            g.fillStyle=j%2?DP.tail0:DP.tail1;
+            g.beginPath();g.moveTo(-16,-17+j*8);g.lineTo(-51+j*3,-32+j*14);
+            g.quadraticCurveTo(-38,2+j*7,-12,-5+j*8);g.fill();
+          }
           // skull & snout
           const hg = g.createRadialGradient(4, -18, 4, 10, -4, 52); hg.addColorStop(0, DP.head0); hg.addColorStop(0.55, DP.head1); hg.addColorStop(1, DP.head2); g.fillStyle = hg;
           g.beginPath(); g.moveTo(-30, 8); g.bezierCurveTo(-36, -18, -16, -36, 6, -34); g.bezierCurveTo(26, -32, 36, -22, 44, -14); g.bezierCurveTo(60, -16, 76, -10, 76, 2); g.bezierCurveTo(76, 14 + mo * 4, 60, 18 + mo * 6, 40, 18 + mo * 6); g.bezierCurveTo(20, 22, -22, 24, -30, 8); g.closePath(); g.fill(); g.strokeStyle = DP.stroke; g.lineWidth = 2; g.stroke();
@@ -2490,7 +2522,9 @@ async function runShowdown(res) {
             D.x = u * u * sx + 2 * u * e * mx + e * e * tx; D.y = u * u * sy0 + 2 * u * e * my + e * e * ty;
             const tdx = 2 * u * (mx - sx) + 2 * e * (tx - mx), tdy = 2 * u * (my - sy0) + 2 * e * (ty - my);
             if (Math.hypot(tdx, tdy) > 0.5) turn(Math.atan2(tdy, tdx), 0.3);
+            if (o.fadeOut) D.coil=1-e;
             if (o.emerging) {
+              D.coil=.62*ease(k);
               D.emerge = Math.min(1, (tier >= 2 ? 0.35 : 0.08) + k * 1.45);
               if (D.emerge < 0.96 && Math.random() < 0.85) {
                 const pv = vp(from);
@@ -2528,6 +2562,7 @@ async function runShowdown(res) {
           // Ramp turn authority to 100% by launch so the snout is dead-on aimed even on low-FPS mobile devices.
           turn(Math.atan2(aim.y - hv.y, aim.x - hv.x) - .22 * face * (1 - grow), .28 + .72 * k * k);
           D.scale = (.68 + .08 * grow) * scBoost;
+          D.coil=.62+.38*grow;
           D.mouth = .1 + .9 * grow;
           D.y = hoverDoc.y + Math.sin(k * Math.PI) * 6;
           Object.assign(orb, mouthAt());
@@ -3354,7 +3389,9 @@ async function runShowdown(res) {
         if (style === 'thunder') {
           // Tier 1: storm cloud + 4 bolts. Tier 2: indigo-violet Supercell + 6 bolts & twin finale. Tier 3: apocalyptic gold-violet Skyfall + 8 bolts & orbital lightning pillar.
           const S1 = Math.min(.94+tier*.12, W/412, H/262);
-          const cx = T.x*.35 + W*.325, cy = T.y < H*.44 ? H*.68 : Math.max(112,T.y-H*.43);
+          // Set the storm above and across from the hand, even on a short screen.
+          const T=vp(tcardDoc());
+          const cx = T.x*.82+W*.09, cy = Math.max(32, Math.min(H*.16,T.y*.32));
           const CL = { x: cx, y:cy, s:.35, a:0, f:0 };
           const bCol = tier === 3 ? [255, 225, 130] : tier === 2 ? [210, 165, 255] : [190, 215, 255];
           const dropCloud = E.layer(g => BattleArt.tempest(g,CL,tier,E.now()));
@@ -3374,13 +3411,13 @@ async function runShowdown(res) {
             if (!i) cast();
             CL.f = 1;
             const bColNow = tier === 3 && i % 2 ? [190, 130, 255] : bCol;
-            E.bolt(bx, CL.y, tx, T.y, { w: big ? 14 + tier * 3 : 9 + tier, ms: big ? 600 : 340, branches: big ? 7 + tier * 2 : 4 + tier, col: bColNow });
-            E.beam(bx, CL.y, tx, T.y, { w: big ? 70 + tier * 22 : 46 + tier * 8, col: bColNow, ms: big ? 180 : 90 });
+            E.bolt(bx, CL.y, tx, T.y, { w: big ? 8 + tier * 2 : 3 + tier, ms: big ? 600 : 340, branches: big ? 7 + tier * 2 : 4 + tier, col: bColNow });
+            E.beam(bx, CL.y, tx, T.y, { w: big ? 26 + tier * 9 : 12 + tier * 3, col: bColNow, ms: big ? 180 : 90 });
             if (big && tier >= 2) {
               // twin flanking bolts for Tier 2, triple orbital pillar for Tier 3
               E.bolt(cx - 75, CL.y, T.x - 10, T.y, { w: 12, ms: 560, branches: 5, col: tier === 3 ? [150, 240, 255] : [255, 220, 130] });
               E.bolt(cx + 75, CL.y, T.x + 10, T.y, { w: 12, ms: 560, branches: 5, col: [210, 160, 255] });
-              if (tier === 3) E.beam(cx, 0, T.x, T.y, { w: 120, col: [255, 235, 165], ms: 260 });
+              if (tier === 3) E.beam(cx, 0, T.x, T.y, { w: 58, col: [255, 235, 165], ms: 260 });
             }
             E.burst(tx, T.y, big ? 44 + tier * 12 : 18 + tier * 4, { spd: [100, 480], life: [300, 780], s: [3, 9], col: [255, 250, 255], col1: bColNow, g: 80 }); E.ring(tx, T.y, big ? 260 + tier * 45 : 160, bColNow, 480, big ? 9 + tier : 5);
             if (big) { E.explosion(tx, T.y, 1.1 + (tier - 1) * 0.45, tier === 3 ? [[255, 225, 120], [130, 60, 255], [160, 240, 255]] : null); setDim(0.97); setTimeout(() => setDim(0.9), 260); }
@@ -3559,8 +3596,10 @@ async function runShowdown(res) {
           const origin = vp(from), facing=T.x>W/2 ? 1 : -1;
           const F = {x:W*(facing>0 ? .36:.64),y:H*.51};
           const st0 = E.now(), N = tier === 3 ? 22 : tier === 2 ? 16 : 10, stars = [], NJ = { a: 0, s: 0.45, x: F.x, y: F.y - 40 }, RET = { a: 0, r: 120 };
-          E.smoke(F.x, F.y, 10 + tier * 3, { size: [40, 100] }); E.burst(F.x, F.y, 18 + tier * 6, { spd: [80, 320], life: [300, 700], s: [4, 10], col: tier === 3 ? [210, 160, 255] : [210, 210, 225], col1: [50, 50, 70], g: 0, add: false }); E.ring(F.x, F.y, 160 + tier * 30, [255, 255, 255], 380, 4);
-          for (let i = 0; i < N; i++) stars.push({ ang: i / N * 6.283, rr: (tier >= 2 && i % 2 ? 156 : 118) + (i % 2) * 20, dir: tier >= 2 && i % 2 ? -1 : 1, t0: 620 + i * (380 / N), dur: 400, rot0: rnd(0, 360), sz: 18 + (i % 3) * 2 + (tier - 1) * 2, state: 0, hit: 0, bend: rnd(-90, 90) });
+          // Smoke is composited over the actors. Clear it before the mask arrives.
+          E.smoke(F.x-facing*71,F.y+64,5,{size:[19,41],life:[125,270]});
+          E.burst(F.x, F.y, 18 + tier * 6, { spd: [80, 320], life: [300, 700], s: [4, 10], col: tier === 3 ? [210, 160, 255] : [210, 210, 225], col1: [50, 50, 70], g: 0, add: false }); E.ring(F.x, F.y, 160 + tier * 30, [255, 255, 255], 380, 4);
+          for (let i = 0; i < N; i++) stars.push({ ang: i / N * 6.283, rr: (tier >= 2 && i % 2 ? 156 : 118) + (i % 2) * 20, dir: tier >= 2 && i % 2 ? -1 : 1, t0: 680 + i * (320 / N), dur: 400, rot0: rnd(0, 360), sz: 18 + (i % 3) * 2 + (tier - 1) * 2, state: 0, hit: 0, bend: rnd(-90, 90) });
           const BIG = { a: 0, x: 0, y: 0, rot: 0, r: tier === 3 ? 82 : tier === 2 ? 72 : 64, x2: 0, y2: 0, a2: 0 };
           const ringPos = (s2, now) => { const spin = Math.max(0, now - 900) * 0.0028 * s2.dir; const a2 = s2.ang + spin; return { x: T.x + Math.cos(a2) * s2.rr, y: T.y + Math.sin(a2) * s2.rr * 0.8 }; };
           const retCol = tier === 3 ? '#b566ff' : tier === 2 ? '#ffb830' : '#ff3b3b';
@@ -3568,7 +3607,8 @@ async function runShowdown(res) {
           const dropN = E.trailLayer((g) => {
             const now = E.now() - st0;
             if (NJ.a > 0.01) {
-              if (tier === 3) { paintNinja(g, NJ.x - 42, NJ.y + 8, NJ.s * 0.85, NJ.a * 0.45, now, tier, facing); paintNinja(g, NJ.x + 42, NJ.y + 8, NJ.s * 0.85, NJ.a * 0.45, now, tier, facing); }
+              // Keep a single clear silhouette. Trailing silk and thrown
+              // stars already carry the motion behind the lead figure.
               g.save(); sqs(g, NJ, NJ.x, NJ.y); paintNinja(g, NJ.x, NJ.y, NJ.s * (tier >= 2 ? 1.15 : 1), NJ.a, now, tier, facing); g.restore();
             }
             if (RET.a > 0.01) {
@@ -3578,7 +3618,21 @@ async function runShowdown(res) {
             for (const s2 of stars) {
               if (s2.state === 3) { if (now - s2.hit < 1200) paintShuriken(g, T.x + Math.cos(s2.ang) * 16, T.y + Math.sin(s2.ang) * 16, s2.sz, s2.rot0 + 400, Math.max(0, 1 - (now - s2.hit - 800) / 400), tier); continue; }
               let q;
-              if (s2.state === 0) { const k = (now - s2.t0) / s2.dur; if (k < 0) continue; if (k >= 1) s2.state = 1; else { const e = 1 - Math.pow(1 - k, 2), t2 = ringPos(s2, 0); q = { x: F.x + (t2.x - F.x) * e + s2.bend * Math.sin(Math.PI * k), y: F.y + (t2.y - F.y) * e - Math.abs(s2.bend) * 0.6 * Math.sin(Math.PI * k) }; } }
+              if (s2.state === 0) {
+                const k=(now-s2.t0)/s2.dur;
+                if(k<0) continue;
+                if(k>=1) s2.state=1;
+                else {
+                  // The arm stays extended as the ninja drifts back. Anchor
+                  // each star to the fist once, at the start of its own arc.
+                  const scale=NJ.s*(tier>=2?1.15:1);
+                  const hand=s2.start??={x:NJ.x+facing*100*scale,y:NJ.y-29*scale};
+                  const e=1-(1-k)**2, dest=ringPos(s2,0);
+                  const curve=Math.sin(Math.PI*k);
+                  q={x:hand.x+(dest.x-hand.x)*e+s2.bend*curve,
+                     y:hand.y+(dest.y-hand.y)*e-Math.abs(s2.bend)*.6*curve};
+                }
+              }
               if (s2.state === 1) q = ringPos(s2, now);
               if (s2.state === 2) { const k = Math.min(1, (now - s2.go) / 200), e = k * k, r0 = s2.from, q0 = { x: T.x + Math.cos(s2.ang) * 16, y: T.y + Math.sin(s2.ang) * 16 }; q = { x: r0.x + (q0.x - r0.x) * e, y: r0.y + (q0.y - r0.y) * e }; }
               if (!q) continue; const spinR = s2.rot0 + now * (s2.state === 1 ? 0.9 : 1.6);
@@ -3589,7 +3643,7 @@ async function runShowdown(res) {
             if (BIG.a > 0.01) { for (const back of [0.12, 0.08, 0.04]) paintShuriken(g, BIG.x - 70 * back * 4, BIG.y, BIG.r, BIG.rot - back * 400, 0.18, tier); paintShuriken(g, BIG.x, BIG.y, BIG.r, BIG.rot, BIG.a, tier); }
             if (BIG.a2 > 0.01) { for (const back of [0.12, 0.08, 0.04]) paintShuriken(g, BIG.x2 + 70 * back * 4, BIG.y2, BIG.r * 0.92, -BIG.rot + back * 400, 0.18, tier); paintShuriken(g, BIG.x2, BIG.y2, BIG.r * 0.92, -BIG.rot, BIG.a2, tier); }
           });
-          const njSize = Math.min(W/420,H/265,1.72);
+          const njSize = Math.min(W/475,H/305,1.44);
           await tween(540,k=>{
             const p=ease(k);
             NJ.a=Math.min(1,k*3); NJ.s=njSize*(.14+.86*p);
@@ -3788,12 +3842,12 @@ async function runShowdown(res) {
               g.fillStyle=BattleArt.gradient(g,-size*1.5,0,0,0,'#1780ff00','#149dff77','#dbffff');
               g.beginPath(); g.moveTo(0,-len*.15); g.lineTo(-size*1.5,0); g.lineTo(0,len*.15); g.fill();
             }
-            const satellites = 2+tier*2;
+            const satellites = 2+tier;
             for (let i=0;i<satellites;i++) {
               const a=t*.005+i*Math.PI*2/satellites;
-              const orbit=(.13+.33*(1-build))*(1-flight*.8);
+              const orbit=(.05+.31*(1-build))*(1-flight*.8);
               const offset=Math.sin(a)*len*(orbit+.16);
-              BattleArt.ice(g,-len*(.28+.12*Math.cos(a)),offset,-.4*Math.sin(a)*(1-flight),len*.32,len*.053,tier,t+i*95);
+              BattleArt.ice(g,-len*(.38+.19*Math.cos(a)),offset,-.28*Math.sin(a)*(1-flight),len*.22,len*.032,tier,t+i*95);
             }
             BattleArt.ice(g,0,0,0,len,len*.145,tier,t);
             BattleArt.gleam(g,len*.49,0,12+build*18,tint,t*.003);

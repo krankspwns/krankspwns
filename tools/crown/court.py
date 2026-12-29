@@ -51,6 +51,8 @@ def bake(name,width):
     def wrap(build):
         if selection and name not in selection:return
         s.camera.data.ortho_scale=width
+        s.render.resolution_x,s.render.resolution_y=(1008,672) if name=='assassin' else (432,288)
+        s.cycles.samples=12 if name=='assassin' else 7
         pose=build()
         for i in range(8):
             pose(i/7,tau*i/8)
@@ -60,190 +62,79 @@ def bake(name,width):
         rig.rotation_euler=(0,0,0)
     return wrap
 
-@bake('shark',3.9)
-def reef():
-    ball(-.13,0,.07,1.12,.414,.443,blue)
-    ball(-.12,0,-.132,.78,.356,.283,pearl)
-    horn((-1.23,0,0),(-.43,0,.026),.075,blue,.33)
-    tail=blade([(-.99,.02),(-1.41,.52),(-1.74,.693),(-1.412,.047),(-1.66,-.48),(-1.38,-.346)],0,blue,.093)
-    blade([(-.55,.28),(-.47,.61),(-.61,.97),(-.22,.71),(.03,.31)],0,blue,.133)
-    blade([(-.5,.77),(-.58,.94),(-.32,.77),(-.085,.48)],-.072,gold)
-    for k in (-1,1):
-        blade([(-.055,.049),(-.424,-.464),(-.75,-.622),(-.43,-.096)],.37*k,blue,.135)
-        for i in range(3):
-            ball(.074+.077*i,.407*k,.076,.019,.019,.138,hot,-.35)
-    # Independently hinged jaws. Centre of bite = (1.12,-.13).
-    jaws=[]
-    ball(.422,0,-.13,.261,.287,.244,silk)
-    ball(.377,-.154,-.106,.198,.188,.244,blue)
-    for k in (-1,1):
-        objs=[]
-        for j in range(9):
-            x=.657+j*.092
-            objs.append(horn((x,-.176,-.13+k*.115),(x-.025,-.181,-.13-k*.017),.047,pearl))
-        objs.append(ball(1,0,-.13+k*.122,.46,.22,.079,silk))
-        objs.append(ball(.929,0,-.13+k*.225,.564,.329,.174,blue if k>0 else pearl))
-        if k==1:
-            objs.append(ball(.77,0,.193,.471,.33,.19,blue))
-            objs.append(ball(.742,-.336,.126,.132,.037,.081,black,-.32))
-            objs.append(ball(.782,-.37,.119,.078,.023,.043,fire,-.28))
-            objs.append(ball(.702,-.352,.203,.213,.041,.035,gold,.21))
-        jaws.extend((o,o.location.copy(),k,o.rotation_euler.y) for o in objs)
-    def pose(u,a):
-        tail.rotation_euler.z=.34*u
-        for obj,p,k,r in jaws:
-            obj.rotation_euler.y=r-.394*k*u
-            obj.location.z=p.z+k*(p.x-.44)*.416*u
-            obj.location.x=p.x-.045*u
-    return pose
+# Reliefs sit on the animated joints. The silhouettes, legs, mouths,
+# individual flight feathers and tails stay articulated in the game.
+def stone(x,y,z,r,m):
+    b.ops.mesh.primitive_ico_sphere_add(subdivisions=1,radius=r,location=(x,y,z))
+    obj=finish(m)
+    for f in obj.data.polygons: f.use_smooth=False
+    obj.scale=(.89,.77,1.19)
 
-@bake('dragon',2.12)
-def wyrm():
-    ball(-.098,0,.06,.46,.306,.375,jade)
-    for j in range(5):
-        z=.29-j*.123
-        horn((-.3,-.12,z),(-.9+.035*j,-.09,z+.3-.128*j),.137,red)
-        horn((-.31,-.245,z),(-.75+.026*j,-.16,z+.221-.099*j),.08,gold)
-    for k in [-1,1]:
-        horn((-.22,k*.119,.266),(-.72,k*.19,.635),.111,rim)
-        horn((-.401,k*.142,.437),(-.45,k*.15,.615),.052,gold)
-    ball(.345,0,.013,.369,.218,.147,jade)
-    ball(.57,0,.052,.156,.238,.128,gold)
-    ball(.584,-.22,.084,.045,.019,.033,black)
-    ball(.065,-.298,.105,.174,.047,.11,black,.24)
-    ball(.103,-.335,.102,.093,.047,.073,fire)
-    ball(.119,-.378,.102,.019,.014,.064,black)
-    ball(-.014,-.322,.214,.281,.059,.055,gold,.36)
-    horn((-.024,-.31,.313),(.195,-.29,.281),.069,rim)
-    for i in range(5):
-        x=.257+.084*i
-        horn((x,-.147,-.069),(x+.018,-.16,-.155-.07*(i==4)),.034,pearl)
-    jaw=ball(.34,0,-.196,.346,.158,.081,rim)
-    fang=horn((.552,-.135,-.186),(.591,-.138,-.067),.041,pearl)
-    def pose(u,a):
-        jaw.rotation_euler.y=u*.389
-        jaw.location.z=-.196-u*.119
-        fang.location.z=-.126-u*.206
-    return pose
+def reflect(u,a):
+    rig.rotation_euler.z=.168*sin(a)
+    rig.rotation_euler.x=.087*cos(a)
 
-@bake('kraken',2.88)
-def abyss():
-    ball(0,0,.11,.629,.424,.749,indigo)
-    arms=[]
-    for k in (-1,1):
-        for i in range(3):
-            horn((k*.402,0,.352-.16*i),(k*(.8+.065*i),0,.706-.231*i),.154,indigo)
-            ball(k*(.451+.014*i),-.281,.48-i*.133,.079,.054,.049,hot)
-        ball(k*.304,-.359,-.066,.26,.072,.177,black,-k*.4)
-        ball(k*.312,-.417,-.063,.189,.069,.105,hot,-k*.4)
-        ball(k*.318,-.49,-.068,.034,.012,.092,black)
-        ball(k*.302,-.39,.078,.335,.052,.068,gold,-k*.35)
-        for j in range(3):
-            for i in range(13):
-                t=i/12
-                x=k*(.08+j*.139+t*(.15+j*.245))
-                z=-.33-.452*sin(t*2.41)+t*j*.182
-                r=.123-.099*t
-                o=ball(x,-.27+j*.059,z,r,r,r,indigo)
-                arms.append((o,x,z,j,t,k))
-                if i%2==0:
-                    o=ball(x,-.27+j*.059-r,z,r*.48,.019,r*.36,violet)
-                    arms.append((o,x,z,j,t,k))
-    for i in range(-2,3):
-        horn((i*.138,-.271,.405),(i*.182,-.232,.908-abs(i)*.111),.109,gold)
-    ball(0,-.436,.319,.097,.071,.139,violet)
-    def pose(u,a):
-        for o,x,z,j,t,k in arms:
-            o.location.x=x+.101*sin(a+t*5+j)*t
-            o.location.z=z+.104*cos(a+t*5+k)*t
-    return pose
-
-@bake('eagle',3.63)
-def falcon():
-    for i in range(-3,4):
-        ball(-.895,i*.037,i*.063,.55,.057,.081,pearl,-i*.109)
-    ball(-.121,0,.016,.755,.23,.293,indigo)
-    ball(.435,0,.11,.4,.28,.313,pearl)
-    for j in range(5):
-        horn((.343,-.143,.307-.091*j),(-.152,-.215,.419-j*.147),.119,pearl)
-    blade([(.637,.19),(.972,.131),(1.114,-.03),(1.077,-.216),(.964,-.098),(.613,-.086)],0,gold,.289)
-    ball(.601,-.257,.149,.137,.063,.093,black,.22)
-    ball(.644,-.308,.14,.061,.031,.062,fire)
-    ball(.549,-.289,.225,.213,.051,.039,rim,.28)
-    feathers=[]
-    for k in [-1,1]:
-        for i in range(10):
-            x=.294-i*.087
-            z=.925-i*.052
-            for length,m,dy in [(1,blue if i%2 else indigo,0),(.79,steel,.052),(.637,gold,.087),(.446,blue,.119)]:
-                o=blade([(x,-.061),(x+.149,.242),(x+.086,.49*length),(x-(.677+i*.023)*length,z*length),(x-.15,.251)],k*(.223+dy+i*.006),m,.068)
-                feathers.append((o,k,i,k*(.223+dy+i*.006)))
-    def pose(u,a):
-        for o,k,i,y in feathers:
-            angle=1.27+1.065*sin(a-i*.059+k*.26)
-            o.rotation_euler.x=-k*angle
-            o.location.z=y*k*sin(angle)
-            o.location.y=y*(1-cos(angle))
-    return pose
-
-def hound(fox):
-    coat=pearl if fox else steel
-    dark=red if fox else indigo
-    tails=[]
-    for i in (range(-4,5) if fox else [0]):
-        for j in range(10):
-            t=j/9
-            x=-.6-.996*t+.017*i*i*t
-            z=.142+i*.195*t+.088*sin(6*t+i)
-            r=.049+.086*sin(t*pi)**.6 if fox else .083+.109*sin(t*pi)**.61
-            o=ball(x,abs(i)*.076,z,.191,r,r,dark if j in (6,7) else coat)
-            tails.append((o,i,t,z))
-    ball(-.059,0,0,.79,.238,.262,dark)
-    ball(.398,0,.099,.37,.309,.343,coat)
-    for j in range(6):
-        horn((.409,-.153,.356-j*.098),(-.117,-.215,.58-.19*j),.117,coat)
-    ball(.696,0,.23,.363,.294,.296,coat)
-    for y in [-.137,.137]:
-        horn((.575,y,.394),(.326+y,y,.818),.156,dark)
-        horn((.588,y-.106,.421),(.377+y,y-.076,.713),.075,gold)
-    ball(.938,0,.178,.296,.195,.103,coat)
-    ball(1.188,0,.216,.079,.117,.061,black)
-    ball(.798,-.266,.269,.132,.041,.071,black,.303)
-    ball(.828,-.298,.265,.063,.027,.038,fire if fox else hot,.309)
-    ball(.659,-.291,.386,.197,.024,.039,dark,.431)
+@bake('shark',2.81)
+def gills():
     for i in range(3):
-        ball(.562+i*.053,-.295,.13,.019,.017,.079,dark,-.419)
-    ball(.441,-.31,-.037,.056,.044,.32,gold,.493)
-    ball(.551,-.335,-.24,.109,.059,.126,hot if fox else violet)
-    legs=[]
-    for k in [-1,1]:
-        for side in [-1,1]:
-            x=k*.468
-            y=side*.171
-            o=ball(x,y,-.141,.291,.134,.136,coat)
-            paw=ball(x,y,-.298,.154,.121,.099,dark)
-            shin=ball(x,y,-.277,.236,.097,.093,gold)
-            legs.append((o,paw,shin,k,side,x))
-    for i in range(4):
-        x=.854+i*.08
-        horn((x,-.109,.143),(x,-.097,.025),.036,pearl)
-    jaw=ball(.934,0,.043,.256,.148,.067,coat)
-    def pose(u,a):
-        for o,i,t,z in tails:o.location.z=z+.109*t*sin(a+i*.344+t*4)
-        for o,paw,shin,k,side,x in legs:
-            v=.704+.587*sin(a+side*.845)
-            o.rotation_euler.y=k*v
-            paw.location.x=x+k*(.21*cos(v)+.209)
-            paw.location.z=-.145-.32*sin(v)
-            shin.location.x=paw.location.x-.134*k
-            shin.location.z=paw.location.z+.05
-            shin.rotation_euler.y=k*(v-.656)
-        jaw.rotation_euler.y=u*.64
-        jaw.location.z=.043-u*.142
-    return pose
+        x=i*.355-.34
+        for y,z,m,r in [(0,0,black,1),(-.047,.006,steel,.87),(-.102,.019,blue,.71)]:
+            blade([(x+v*r,w*r+z) for v,w in [(.32,.72),(-.26,.489),(-.453,.08),(-.417,-.26),(-.138,-.723),(-.153,-.039)]],y-i*.168,m)
+        horn((x-.17,-.128-i*.168,.35),(x-.214,-.143-i*.168,-.337),.058,hot)
+    return reflect
 
-bake('wolf',3.72)(lambda:hound(False))
-bake('kitsune',3.72)(lambda:hound(True))
+@bake('eagle',2.92)
+def wing():
+    for i in range(5):
+        x=.265-i*.227
+        z=.506-i*.176
+        for y,m,v in [(0,gold,1),(-.062,indigo,.785),(-.115,rim,.59)]:
+            blade([(x+u*v,z+w*v) for u,w in [(.164,.089),(-.129,.32),(-.628,.21),(-.229,.004),(.201,-.452)]],y+i*.171,m)
+    stone(.085,-.165,.452,.159,hot)
+    return reflect
+
+@bake('dragon',3.12)
+def coronet():
+    for i in range(-2,3):
+        x=i*.411
+        h=.926-abs(i)*.157
+        blade([(x-.32,-.456),(x-.36*h,h),(x+.226,.072),(x+.278,-.426)],abs(i)*.069,gold)
+        stone(x-.36*h,abs(i)*.069,h,.082,fire)
+    for z,r,m in [(-.541,.145,gold),(-.397,.11,red),(-.269,.062,rim)]:
+        horn((-1,-.207,z),(1,-.207,z),r,m,r)
+    stone(0,-.379,-.18,.294,rim)
+    stone(0,-.523,-.18,.213,hot)
+    return reflect
+
+@bake('kraken',3.05)
+def diadem():
+    for k in (-1,1):
+        for j in range(3):
+            blade([(k*x,z-.187*j) for x,z in [(0,.41),(.624,.472),(1.329,.789),(.93,.189),(.55,.052),(0,.144)]],.084*j,gold if j!=1 else jade)
+    for m,r,y in [(gold,.824,-.117),(indigo,.672,-.185),(hot,.519,-.23)]:
+        blade([(0,r),(-r*.724,0),(0,-r),(r*.724,0)],y,m)
+    stone(0,-.31,.011,.376,blue)
+    return reflect
+
+@bake('wolf',3.1)
+def moonplate():
+    for i in range(4):
+        x=.296-i*.314
+        for y,r,m in [(0,1,gold),(-.046,.89,black),(-.098,.709,steel)]:
+            blade([(x+u*r,z*r-.056*i) for u,z in [(-.61,.831),(.291,.545),(.547,.156),(.388,-.61),(.146,-.12),(-.231,.102)]],i*.14+y,m)
+    stone(.421,-.161,.23,.232,hot)
+    return reflect
+
+@bake('kitsune',3.1)
+def charm():
+    for k in (-1,1):
+        for j in range(3):
+            ball(k*(.936-.232*j),-.123*j,.48-j*.209,.338,.148,.168,red,-k*.621)
+            ball(k*(.931-.231*j),-.123*j-.116,.49-j*.209,.235,.056,.068,rim,-k*.621)
+    ball(0,-.212,-.265,.527,.409,.537,gold)
+    ball(0,-.33,-.257,.568,.373,.064,rim)
+    stone(0,-.648,-.245,.159,red)
+    return reflect
 
 @bake('katana',4.52)
 def katana():
@@ -275,16 +166,17 @@ def throwing_star():
     for r,m in [(.341,gold),(.235,black),(.169,rim)]:ring(r,.058,m,-.066)
     return lambda u,a:setattr(rig,'rotation_euler',(.24,pi*u*.5,0))
 
-@bake('ice',2.24)
-def rime():
+@bake('ice',2.23)
+def lance():
+    # A split hexagonal crystal with two layers of bevels and a luminous core.
     for j in range(6):
         a=tau*j/6
-        for mat,r in [(blue,.302),(hot,.192)]:
-            o=blade([(-1,0),(-.421,r),(1,0)],0,mat,.03)
+        for r,m in [(.314,blue),(.305,steel),(.281,hot)]:
+            o=blade([(-.99,0),(-.602,r*.829),(-.352,r),(1,0)],0,m,.064 if m==blue else .105 if m==steel else .13)
             o.rotation_euler.x=a
-        horn((-.421,.303*sin(a),.303*cos(a)),(1,0,0),.017,white)
-        horn((-.421,.303*sin(a),.303*cos(a)),(-1,0,0),.018,steel)
-        horn((-.443,0,0),(-.829,.341*sin(a),.341*cos(a)),.106,steel,n=6)
+        p=(-.352,.311*sin(a),.311*cos(a))
+        horn(p,(1,0,0),.015,white)
+        horn(p,(-.97,0,0),.016,hot)
     return lambda u,a:setattr(rig,'rotation_euler',(a/6,0,0))
 
 @bake('cards',3.24)
@@ -298,33 +190,6 @@ def crown():
     for z,r,h,m in [(-.588,.792,.139,gold),(-.444,.742,.068,rim),(-.288,.711,.289,indigo),(-.115,.798,.097,gold)]:
         disc((0,0,z),r,h,m)
     return lambda u,a:setattr(rig,'rotation_euler',(.169,.069*sin(a),a/6))
-
-@bake('thunder',3.45)
-def turbine():
-    for r,t,m in [(.843,.164,indigo),(.816,.044,gold),(.667,.038,hot),(.506,.083,steel),(.448,.043,hot)]:
-        ring(r,t,m,-.21*(1-r))
-    for i in range(8):
-        a=tau*i/8
-        for y,m,f in [(0,blue,1),(-.078,gold,.88),(-.144,hot,.614)]:
-            blade([(x*f,z*f) for x,z in [(-.068,.376),(.425,.566),(.74,.77),(.489,.54),(.726,.424),(.021,.273)]],y,m).rotation_euler.y=a
-        ball(.87*cos(a),-.149,.87*sin(a),.079,.079,.079,hot)
-    ball(0,0,0,.401,.401,.401,white)
-    return lambda u,a:setattr(rig,'rotation_euler',(.126,a/8,0))
-
-@bake('blackhole',3.42)
-def singularity():
-    void=metal('Event horizon',(.00003,.00003,.00005),0)
-    void.node_tree.nodes['Principled BSDF'].inputs['Specular IOR Level'].default_value=0
-    ball(0,0,0,.57,.57,.57,void)
-    ring(.569,.026,white)
-    ring(.611,.032,violet)
-    rings=[]
-    for j in range(8):
-        o=ring(.673+j*.048,.016 if j%2 else .028,[violet,gold,hot,indigo][j%4])
-        rings.append((o,j))
-    def bend(u,a):
-        for o,j in rings:o.rotation_euler=(.29+.064*sin(a+j*.5),-.32,.18*cos(a+j*.75))
-    return bend
 
 @bake('meteors',3.36)
 def meteor():
@@ -389,6 +254,19 @@ def shadow():
             ball(.134+k*(.203-i*.024),-.614,.277-i*.053,.062,.021,.014,red,-k*.431)
     ball(.134,-.661,.238,.051,.038,.029,black)
     ball(.134,-.657,.539,.04,.031,.071,gold)
+    # Inlaid faceplate, knotted sash and gold-laced lamellar armour.
+    for k in (-1,1):
+        for j in range(3):
+            ball(-.089+.175*k,-.274,-.134-j*.094,.02,.015,.017,rim)
+            ball(.134+k*(.093+j*.038),-.651,.49+.026*j,.022,.014,.012,red,-k*.6)
+        horn((-.289,-.301,-.208),(-.56,-.249,-.44-k*.093),.064,indigo)
+        ball(-.394,-.241,-.42+k*.054,.063,.049,.049,gold)
+    ball(-.126,-.326,-.273,.103,.04,.1,gold)
+    ball(-.126,-.357,-.273,.076,.028,.073,black)
+    ball(-.126,-.385,-.273,.043,.021,.041,violet)
+    for j in range(3):
+        ball(-.302-j*.079,-.303,-.009-j*.031,.122,.054,.076,indigo,.221)
+        ball(-.341-j*.079,-.348,-.036-j*.031,.101,.026,.014,gold,.221)
     before=set(rig.children)
     limb((0,0,0),(.464,0,.017),.138,indigo)
     limb((.469,0,.019),(.889,0,.116),.137,black)
