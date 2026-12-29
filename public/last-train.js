@@ -506,16 +506,61 @@
       el('span', { class: 'roster-face' }, avatar(p), p.host ? txt('i', 'roster-host', '★') : null, p.pins ? el('i', { class: 'roster-pins', 'aria-label': p.pins + ' suspect pins' }, '📌' + p.pins) : null),
       txt('small', allyCls(p.id), p.id === state.meId ? 'You' : p.name));
   }
+  const rosterText = (en, zh, zht=zh) => i18n.lang === 'en' ? en : i18n.lang === 'zh' ? zh : zht;
+  function passengerStatus(p) {
+    if (p.observer) return 'Observer';
+    if (p.kicked) return 'Removed';
+    if (p.departed) return 'Away';
+    if (!p.alive && state.phase !== 'lobby') return 'Out';
+    return state.phase === 'lobby' ? rosterText('Ready','就绪','就緒') : 'On board';
+  }
+  function rosterClose(d) {
+    return el('button',{type:'button',class:'roster-close','aria-label':rosterText('Close','关闭','關閉'),onclick:()=>d.close()},'×');
+  }
+  function managePassenger(p, roster) {
+    const d = dialog(p.name);
+    d.classList.add('passenger-actions');
+    d.querySelector('h2').prepend(avatar(p,'players-face'));
+    d.querySelector('h2').append(rosterClose(d));
+    const option = (label, icon, click) => el('button',{type:'button',class:'passenger-option '+icon,onclick:click},
+      el('i',{'aria-hidden':'true'}),label,el('span',{'aria-hidden':'true'},'›'));
+    d.append(option(rosterText('View profile','查看资料','查看資料'),'show-profile',()=>{
+      d.close();
+      travellerProfile(p);
+    }),option(rosterText('Remove player','移除玩家'),'remove-person',()=>{
+      if (state.hostId !== state.meId || p.id === state.meId || busy) return;
+      d.close();
+      roster.close();
+      kickDialog(p);
+    }));
+  }
   function playersDialog() {
-    const sess = state.session || {}, host = state.hostId === state.meId;
-    // The host can remove anyone else: a bot, a friend who left the table, or an observer.
-    const removeButton = p => host && p.id !== state.meId && !p.departed ? btn('Remove', () => { d.close(); kickDialog(p); }, 'text-button players-remove', busy, 'remove-' + p.id) : null;
-    const d = dialog('Travellers', txt('p', 'muted small', state.players.filter(p => !p.departed).length + ' in this room. Seat order sets the speaking order.'),
-      el('div', { class: 'players-list' }, ...state.players.map(p => el('div', { class: 'players-row' + (p.id === state.meId ? ' me' : '') + (!p.alive && state.phase !== 'lobby' ? ' out' : '') },
-        avatar(p, 'players-face'), el('div', {}, el('b', {}, p.name + (p.id === state.meId ? ' · You' : '')), txt('small', '', [p.seat ? 'Seat ' + p.seat : null, p.id === state.hostId ? 'Host' : null, p.kicked ? 'Removed' : p.departed ? 'Away' : !p.alive && state.phase !== 'lobby' ? 'Out' : state.phase === 'lobby' ? 'Ready to board' : 'On board'].filter(Boolean).join(' · '))),
-        sess[p.id]?.journeys ? txt('span', 'players-wins', sess[p.id].wins + ' / ' + sess[p.id].journeys + ' wins') : null, removeButton(p)))));
-    if ((state.observers || []).length) d.insertBefore(el('div', { class: 'observers-list' }, txt('small', 'eyebrow', 'WATCHING · SEAT AT THE NEXT JOURNEY'), ...state.observers.map(o => el('div', { class: 'players-row observer' }, avatar(o, 'players-face'), el('div', {}, el('b', {}, o.name + (o.id === state.meId ? ' · You' : '')), txt('small', '', 'Observer')), removeButton(o)))), null);
-    d.append(btn('Close', () => d.close(), 'gold'));
+    const host = state.hostId === state.meId;
+    const d = dialog('Players');
+    d.classList.add('manifest');
+    const title = d.querySelector('h2');
+    title.prepend(el('i',{class:'tile-art','aria-hidden':'true'}));
+    title.append(txt('span','count',state.players.filter(p=>!p.departed).length+' / 12'),
+      txt('em','',rosterText('ROOM','房间','房間')+'  '+state.code),rosterClose(d));
+    const row = (p,i) => {
+      const me = p.id === state.meId, captain = p.id === state.hostId;
+      const status = passengerStatus(p);
+      const inactive = p.departed || p.kicked || (!p.observer && !p.alive && state.phase !== 'lobby');
+      const label = captain && !inactive ? 'Host' : status;
+      return el('div',{class:'players-row'+(me?' me':'')+(inactive?' out':'')+(p.observer?' observer':'')},
+        txt('code','',p.observer?'—':String(p.seat || i+1).padStart(2,'0')),
+        el('button',{type:'button',class:'roster-profile','aria-label':rosterText('View ','查看 ')+p.name,
+          onclick:()=>travellerProfile(p)},avatar(p,'players-face'),
+          el('b',{'data-no-tr':''},p.name+(me?rosterText(' · You',' · 你'):''))),
+        txt('small',captain && !inactive?'captain':'',label),
+        host && !me && !p.departed && !p.kicked ? el('button',{type:'button',class:'roster-more',
+          'aria-label':rosterText('Manage ','管理 ')+p.name,'aria-haspopup':'dialog',onclick:()=>managePassenger(p,d)},'•••') : null);
+    };
+    const list = el('div',{class:'players-list'},state.players.map(row));
+    list.style.setProperty('--rows-count',Math.ceil(state.players.length/2));
+    d.append(list);
+    if (state.observers?.length) d.append(el('div',{class:'observers-list'},
+      txt('small','eyebrow','WATCHING · SEAT AT THE NEXT JOURNEY'),state.observers.map(row)));
   }
   function kickDialog(p) {
     const lobby = state.phase === 'lobby' || p.observer;
@@ -623,17 +668,29 @@
     }, face);
   }
   function travellerProfile(p) {
-    const {av,bd,acc}=p.look;
-    const names = Platform.itemNames();
-    const tr = (en, zh, zht=zh) => i18n.lang === 'en' ? en : i18n.lang === 'zh' ? zh : zht;
-    const label = value => value ? names[value] || value.replace(/[-_]/g,' ') : tr('None','无','無');
-    const preview = Platform.previewButton(Platform.avatar(av,bd,acc,92),av,acc);
-    const d = dialog(p.name, preview,
-      txt('small','eyebrow',p.id===state.hostId?'HOST':'READY TO BOARD'),
-      ...[[tr('Avatar','头像','頭像'),av],[tr('Border','头像框','頭像框'),bd],[tr('Accessory','配饰','配飾'),acc]].map(([k,v])=>el('div',{},k,txt('b','',label(v)))));
-    d.classList.add('traveller-profile');
-    preview.title = preview.getAttribute('aria-label');
-    d.append(btn('Close',()=>d.close(),'gold'));
+    const {av,acc,bd=p.frame} = publicLook(p), names = Platform.itemNames(), tr = rosterText;
+    const label = key => key ? names[key] || key.replace(/[-_]/g,' ') : tr('None','无','無');
+    const canvas = el('canvas',{'aria-label':label(av)});
+    const hint = el('small',{role:'status'},'Loading 3D…');
+    const stage = el('section',{class:'passenger-stage'},Platform.avatar(av,bd || '',acc || '',100),canvas,hint);
+    const stat = state.session?.[p.id];
+    const detail = (name,value) => el('div',{},txt('span','',name),txt('b','',value));
+    const info = el('section',{class:'passenger-info'},
+      txt('small','',p.id===state.hostId?'HOST':passengerStatus(p)),
+      detail(tr('Avatar','形象'),label(av)),detail(tr('Border','边框','邊框'),label(bd)),
+      detail(tr('Accessory','饰品','飾品'),label(acc)),
+      stat?.journeys ? detail(tr('Wins','胜场','勝場'),stat.wins+' / '+stat.journeys) : null);
+    const d = dialog(p.name,stage,info);
+    d.classList.add('traveller-profile','passenger-card');
+    d.querySelector('h2').append(rosterClose(d));
+    if (!p.bot) info.append(el('button',{type:'button',class:'passenger-friends',onclick:()=>{
+      d.close();
+      document.querySelector('.manifest[open]')?.close();
+      Platform.openFriends();
+    }},Platform.friendIcon(),tr('Friends','好友')));
+    import('/avatars3d/studio.js').then(studio=>d.open && studio.preview(d,av,acc || '')).then(()=>{
+      if(d.open) hint.textContent=tr('Drag to turn','拖动旋转','拖動旋轉');
+    }).catch(()=>{hint.textContent=tr('3D preview unavailable','无法显示模型','無法顯示模型');});
   }
   // Landscape: the station platform itself. The scene hangs each name under its traveller.
   const plates = new Map();

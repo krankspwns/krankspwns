@@ -164,7 +164,7 @@ for (const [width,height] of [[568,320],[740,369],[852,393],[1024,768]]) {
         await page.screenshot({path:info.outputPath('expanded.png')});
         await page.locator('.seat.mine .inspect-seat').click();
         await expect(page.locator('.traveller-profile')).toContainText('HOST');
-        await page.locator('.traveller-profile .gold').click();
+        await page.locator('.traveller-profile .roster-close').click();
         await page.getByRole('button',{name:'Show room settings'}).click();
         await expect(settings).toBeVisible();
         const original = await page.locator('.lobby-grid .boarding-model').elementHandle();
