@@ -683,11 +683,44 @@
     const d = dialog(p.name,stage,info);
     d.classList.add('traveller-profile','passenger-card');
     d.querySelector('h2').append(rosterClose(d));
-    if (!p.bot) info.append(el('button',{type:'button',class:'passenger-friends',onclick:()=>{
-      d.close();
-      document.querySelector('.manifest[open]')?.close();
-      Platform.openFriends();
-    }},Platform.friendIcon(),tr('Friends','好友')));
+    if (!p.bot && p.id!==state.meId && !p.departed && !p.kicked) {
+      const owner=seat;
+      const labels={
+        none:tr('Add Friend','添加好友'), outgoing:tr('Request sent','已发送请求','已發送請求'),
+        incoming:tr('Accept request','接受请求','接受請求'), friend:tr('Already friends','已是好友'),
+        guest:tr('Guest player','游客玩家','訪客玩家'), retry:tr('Try again','重试','重試')
+      };
+      const text=el('span',{'aria-live':'polite'});
+      const button=el('button',{type:'button',class:'passenger-friends'},Platform.friendIcon(),text);
+      info.append(button);
+      const ops={none:'trainRequest',incoming:'trainAccept',retry:'trainStatus'};
+      async function update(op) {
+        button.disabled=true;
+        text.textContent=op==='trainStatus'?'…':tr('Please wait…','请稍候…','請稍候…');
+        try {
+          const result=await Platform.trainFriend(owner,p.id,op);
+          if (!d.open) return;
+          text.textContent=labels[result.state];
+          button.disabled=!ops[result.state];
+          button.onclick=()=>update(ops[result.state]);
+        } catch (err) {
+          if (!d.open) return;
+          if (err.status===409 && op==='trainStatus') {
+            text.textContent=tr('Player unavailable','玩家不可用');
+            return;
+          }
+          if (err.status===401 || err.status===403) {
+            text.textContent=tr('Sign in before joining to add friends','登录后加入房间以添加好友','登入後加入房間以添加好友');
+            return;
+          }
+          text.textContent=labels.retry;
+          button.disabled=false;
+          button.onclick=()=>update('trainStatus');
+          if (op!=='trainStatus') Platform.toast(err.message);
+        }
+      }
+      update('trainStatus');
+    }
     import('/avatars3d/studio.js').then(studio=>d.open && studio.preview(d,av,acc || '')).then(()=>{
       if(d.open) hint.textContent=tr('Drag to turn','拖动旋转','拖動旋轉');
     }).catch(()=>{hint.textContent=tr('3D preview unavailable','无法显示模型','無法顯示模型');});
