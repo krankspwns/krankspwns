@@ -1121,6 +1121,46 @@ test('medkit perimeter crystals survive mesh batching and react only during heal
   expect(result[2].color).not.toBe(result[0].color);
 });
 
+test('spring interior stays visible around a clear first-person aim point',async({page})=>{
+  await page.goto('/vault/map.js');
+  for(const url of ['/vault/map.js','/vault/simulation.js'])await page.addScriptTag({url});
+  const samples=await page.evaluate(async()=>{
+    const T=await import('/vendor/three-0.170.0.module.min.js');
+    const {healingAreas}=await import('/vault/healing.js');
+    const scene=new T.Scene(),camera=new T.PerspectiveCamera(72,2,.05,60);
+    const update=healingAreas(scene,true),s=vaultMap.springs[0];
+    const pad={owner:'fox',sealed:1000,until:0};
+    const room={players:[],world:{springs:[pad]}};
+    const renderer=new T.WebGLRenderer();
+    renderer.setSize(160,80);
+    const gl=renderer.getContext(),pixels=new Uint8Array(160*80*4);
+    const shell=scene.getObjectByName('Spring barriers');
+    scene.traverse(o=>{if(o.isMesh&&o!==shell)o.layers.disable(0)});
+    function sample(x){
+      camera.position.set(s.x+x,1.6,s.z);
+      update(room,2400,camera,true);
+      renderer.render(scene,camera);
+      gl.readPixels(0,0,160,80,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+      const green=i=>pixels[i*4+1];
+      let rim=0,aim=0;
+      for(let y=30;y<50;y++)for(let j=0;j<16;j++){
+        rim+=green(y*160+j);aim+=green(y*160+72+j);
+      }
+      return [rim/320,aim/320];
+    }
+    const inside=[sample(0),sample(1.32)];
+    pad.owner=null;pad.until=12000;
+    const off=sample(0);
+    renderer.dispose();
+    return {inside,off};
+  });
+  for(const [edge,aim] of samples.inside){
+    expect(edge).toBeGreaterThan(44);
+    expect(aim).toBeLessThan(40);
+  }
+  expect(samples.off).toEqual([0,0]);
+});
+
 test('spring shell grows from its centre and sweeps an intruder out before blocking re-entry',async({page})=>{
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.goto('/vault/map.js');
