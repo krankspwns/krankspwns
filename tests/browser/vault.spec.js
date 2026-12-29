@@ -2385,6 +2385,8 @@ test('hosts assign Jade and Coral in Players and the run uses the shared lineup'
   const guest=await post({action:'join',name:'Riley'});
   const peer={pid:guest.meId,tok:guest.tok,action:'state'};
   for(const name of ['Kai','Luna','Zoe'])await post({action:'join',name});
+  // Those guests joined outside the page: let its list catch up before counting.
+  await expect(page.locator('.party small').first()).toContainText('5/12');
   await addTestBot(page);
   await expect(page.locator('.party small').first()).toContainText('6/12');
   await page.click('#mode');

@@ -39,6 +39,8 @@ function combine(asset,parts,boss,mask=false){
   const pos=buffer('position',3),normal=!mask&&buffer('normal',3),color=!mask&&buffer('color',3);
   const index=buffer('skinIndex',4,Uint16Array),weight=buffer('skinWeight',4,Uint8Array,true);
   const finish=!mask&&!boss&&buffer('finish',2),light=!mask&&!boss&&buffer('emission',3);
+  // How worn each point is, on the HD map's Guardians.
+  const wear=!mask&&parts.every(p=>p.geometry.attributes.wear)&&buffer('wear',2,Uint8Array,true);
   let v=0;
   parts.forEach((part,i)=>{
     const a=part.geometry.attributes,m=part.material,c=boss?new T.Color():m.color;
@@ -47,6 +49,7 @@ function combine(asset,parts,boss,mask=false){
       index.setX(v,i);weight.array[4*v]=255;
       if(mask)continue;
       normal.copyAt(v,a.normal,j);
+      if(wear)wear.copyAt(v,a.wear,j);
       const tint=a.color;
       color.setXYZ(v,c.r*(tint?.getX(j)??1),c.g*(tint?.getY(j)??1),c.b*(tint?.getZ(j)??1));
       if(!boss){
@@ -74,7 +77,10 @@ function combine(asset,parts,boss,mask=false){
   const bones=parts.map(()=>new T.Bone());
   const skeleton=new T.Skeleton(bones,bones.map(()=>new T.Matrix4()));
   const mesh=new T.SkinnedMesh(geometry(),mask?new T.MeshBasicMaterial():boss?first.material:palette(first.material));
-  if(boss)mesh.material.onBeforeCompile=rigidShader;
+  if(boss){
+    const finish=mesh.material.onBeforeCompile;
+    mesh.material.onBeforeCompile=(shader,renderer)=>{finish.call(mesh.material,shader,renderer);rigidShader(shader)};
+  }
   mesh.bind(skeleton,new T.Matrix4());
   mesh.receiveShadow=first.receiveShadow;
   mesh.boundingSphere=new T.Sphere(new T.Vector3(),100);

@@ -86,10 +86,10 @@ export function props(scene,kit,limited){
     const o=new T.Group(),hues=[0x35f0d8,0xffc23d,0xff4b92,0xbd6aff].map(k=>new T.Color(k));
     const body=new T.InstancedMesh(cut,std(0xffffff,.14,.15,{vertexColors:true,flatShading:true}),max);
     body.material.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=diffuseColor.rgb*.42+vec3(.8)*pow(1.-abs(normal.z),5.);')};
-    const stars=glints(o,max+96);
+    const stars=glints(o,max+96),fine=kit.fine?.gems(o,max);
     body.setColorAt(0,hues[0]); // Compile the instanced shader even in an empty lobby.
     ready().then(parts=>{
-      if(!parts)return;
+      if(!parts||fine)return;
       body.geometry=parts.Brilliant;body.material.dispose();body.material=prism();
     });
     body.castShadow=!limited;body.frustumCulled=false;o.add(body);
@@ -100,7 +100,7 @@ export function props(scene,kit,limited){
     const pose=new T.Object3D();let n=0;
     let clock=0,quiet=false;
     return {
-      begin(t=0,gentle=false){n=0;clock=t;quiet=gentle},
+      begin(t=0,gentle=false){n=0;fine?.begin();clock=t;quiet=gentle},
       release(cx,cz,x,z,y,age,tier,turn){
         if(quiet){this.put(x,y,z,tier,turn);return}
         if(age<150)return;
@@ -125,9 +125,9 @@ export function props(scene,kit,limited){
           stars.add(x+.26*k*Math.sin(a),y+.085*k,z+.26*k*Math.cos(a),.64*h**5);
         }
         pose.scale.set(.25*k,.34*k,.25*k);pose.updateMatrix();
-        body.setMatrixAt(n,pose.matrix);body.setColorAt(n,hues[tier]);hues[tier].toArray(tone,n*3);at.set([x,y,z],n*3);n++;
+        if(fine)fine.put(tier,pose.matrix);else{body.setMatrixAt(n,pose.matrix);body.setColorAt(n,hues[tier])}hues[tier].toArray(tone,n*3);at.set([x,y,z],n*3);n++;
       },
-      end(){stars.flush();body.count=n;geo.setDrawRange(0,n);body.instanceMatrix.needsUpdate=true;if(body.instanceColor)body.instanceColor.needsUpdate=true;geo.attributes.position.needsUpdate=geo.attributes.color.needsUpdate=true}
+      end(){stars.flush();fine?.end();body.count=fine?0:n;geo.setDrawRange(0,n);body.instanceMatrix.needsUpdate=true;if(body.instanceColor)body.instanceColor.needsUpdate=true;geo.attributes.position.needsUpdate=geo.attributes.color.needsUpdate=true}
     };
   }
   function chest(){
@@ -438,5 +438,5 @@ export function props(scene,kit,limited){
     return cast(o);
   }
   // A stone colossus: slow, loud, and always clear about its next swing.
-  return {armouryReady,get treasureReady(){return ready()},add,box,ball,drum,cast,glow,beam,crown,gems,chest,crate,gear,station,spearWake,peel,mine,sack,gold,dark,white,std,lit};
+  return {fine:kit.fine,armouryReady,get treasureReady(){return ready()},add,box,ball,drum,cast,glow,beam,crown,gems,chest,crate,gear,station,spearWake,peel,mine,sack,gold,dark,white,std,lit};
 }

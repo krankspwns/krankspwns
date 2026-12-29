@@ -1,5 +1,6 @@
 import {beamFocus} from './guardian-strikes.js';
 import {arenaCasts} from './arena-casts.js';
+import {dressGuardian} from './hd-treasure.js';
 import * as T from '/vendor/three-0.170.0.module.min.js';
 import {loadStageGLB} from '/avatars3d/glb-loader.js';
 
@@ -18,7 +19,7 @@ function pivot(node,y){
   return p;
 }
 
-function rig(model,make,dark,limited){
+function rig(model,make,dark,limited,finish){
   const joint=name=>{
     const node=model.getObjectByName(name);
     if(!node)throw Error('Missing Guardian joint '+name);
@@ -32,6 +33,7 @@ function rig(model,make,dark,limited){
     m.castShadow=!limited&&m.material===shell;
     m.receiveShadow=false;
   });
+  if(finish){const plates=[];model.traverse(m=>{if(m.isMesh&&m.material===shell)plates.push(m)});dressGuardian(finish,plates,shell)}
   const chest=joint('Chest'),spine=pivot(chest,1.48),head=joint('Helmet'),crest=joint('Crest');
   const focus=new T.Vector3();
   const iris=model.getObjectByName('Iris');
@@ -215,10 +217,10 @@ export function guardian(scene,make,kind,limited){
   const shadow=add(o,new T.CircleGeometry(1,32),lit(0x160f26,{transparent:true,opacity:.33,depthWrite:false}),0,.035,0,1.69,1.07,1,-Math.PI/2);
   o.name=kind;o.visible=false;scene.add(o);
   let pose,placeholder;
-  o.ready=loadStageGLB(T,'/models/vault/'+kind+'.glb').then(asset=>{
+  o.ready=Promise.all([loadStageGLB(T,'/models/vault/'+kind+'.glb'),make.fine?.guardian(kind)]).then(([asset,finish])=>{
     const model=asset.scene;
     o.asset=asset;
-    pose=rig(model,make,dark,limited);
+    pose=rig(model,make,dark,limited,finish);
     o.add(model);
     if(placeholder)o.remove(placeholder);
     return true;

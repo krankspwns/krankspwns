@@ -4,6 +4,7 @@
 import * as T from '/vendor/three-0.170.0.module.min.js';
 import {loaded} from './hd-choice.js';
 import {AREAS,CARDS,SKY as PANO,finished,lightsOf,pack as geometry,picture,small} from './hd-files.js';
+import {gemstones,greatDiamond,guardianFinish} from './hd-treasure.js';
 import {GLOW,glow,mist,water,wet} from './hd-mood.js';
 
 const UNIT=1/512;
@@ -291,7 +292,7 @@ export function hdWorld({scene,world,groups,renderer,uniforms,sunDir,limited,pho
       made.add(glow(name,shared.uLamp));if(name==='court')made.add(water({shared,SKY,AIR,END,grain}),mist({shared,END,small}));
       // Shaders are built in the background where the browser can; otherwise this is as quick as before.
       await renderer.compileAsync(made,lens,scene);
-      if(name==='vault'){built({still:made,layers,crystal});return}
+      if(name==='vault'){built({still:made,layers,jewel:gem=>greatDiamond(gem,limited)});return}
       for(const child of [...made.children])parent.add(child);
       await rest();
     }
@@ -323,6 +324,8 @@ export function hdWorld({scene,world,groups,renderer,uniforms,sunDir,limited,pho
     });
   }
   return {ready,vault,finish,
+    gems:(parent,max)=>gemstones(parent,max,limited),
+    guardian:kind=>guardianFinish(kind,uniforms.time,limited?2:8),
     light(sun,sky,air,tone,hour=0){
       shared.uLamp.value=.35+.95*Math.min(hour,1.6);
       shared.uSunColor.value.copy(sun.color).multiplyScalar(sun.intensity*.86);shared.uUp.value.copy(sky.color).multiplyScalar(1.02);shared.uDown.value.copy(sky.groundColor).multiplyScalar(.66);

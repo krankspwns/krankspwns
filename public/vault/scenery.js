@@ -729,7 +729,7 @@ export function scenery(scene,renderer,limited,phone,compare=false,benchmark=fal
     filterClouds(camera,frustum,uniforms.time.value,detail?puffs.length:Math.ceil(puffs.length*.7),hasVault);
   }
   const comparison={ready,temples,far,show(enabled){landmarks.show(enabled);terrain.show(enabled)}};
-  return {comparison,optimize,filterCourt,sizes,maps,impostors,setTier,register,sun,sunDir,uniforms,M,surface,metal,texture,dissolve,boulders,bevel,sky,
+  return {fine,comparison,optimize,filterCourt,sizes,maps,impostors,setTier,register,sun,sunDir,uniforms,M,surface,metal,texture,dissolve,boulders,bevel,sky,
     // left is the time to go; tricks deals the garden looks.
     update({t,dt,eye,aim,focus,left,tricks,run,bankAge=Infinity,people=[],now=0,gentle=false,previewUntil=0}){
       plants.update(t,dt,people,gentle,now);

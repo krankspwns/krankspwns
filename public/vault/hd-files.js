@@ -2,7 +2,7 @@
 // 3D code has arrived, and are decoded off the main thread.
 import {limited} from '/last-train-resolution.js';
 
-const AT='/models/vault/hd/',V='?v=5'; // raise V whenever the files change: they are cached for good
+export const AT='/models/vault/hd/',V='?v=5'; // raise V whenever the files change: they are cached for good
 export const AREAS=['verdant','astral','glacier','inferno'];
 export const TILES=['stone','moss','bark',...(limited?[]:['stone-n','moss-n','bark-n'])],CARDS=['leaf','blossom','maple','ivy','fern'];
 export const small=limited||matchMedia('(pointer: coarse)').matches;
@@ -43,7 +43,7 @@ async function read(name,lane){
 // The court is as big as two gardens, so it has a worker to itself.
 export function pack(name){if(!packs.has(name))packs.set(name,read(name,name==='court'?0:1));return packs.get(name)}
 export function begin(){
-  const all=[...['court','vault'].flatMap(a=>[pack(a),...lightsOf(a).map(picture),picture(a+'-l')]),...TILES.map(picture),picture(SKY),...CARDS.map(picture),...AREAS.flatMap(a=>[pack(a),picture(a+'-l'),...lightsOf(a).map(picture)])];
+  const all=[...['court','vault'].flatMap(a=>[pack(a),...lightsOf(a).map(picture),picture(a+'-l')]),...TILES.map(picture),picture(SKY),...CARDS.map(picture),picture('engraved'),picture('chipped'),...AREAS.flatMap(a=>[pack(a),picture(a+'-l'),...lightsOf(a).map(picture)])];
   for(const p of all)p.catch(()=>{}); // hd.js reports what matters
 }
 export function finished(){for(const w of workers)w?.terminate();workers.length=0;packs.clear();pictures.clear()}

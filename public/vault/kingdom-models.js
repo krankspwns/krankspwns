@@ -127,8 +127,8 @@ export function installLandmarks(world,groups,base,proxies,renderer,limited,comp
       hammer.rotation.z=rest+.042*Math.sin(t*1.45);
     };
     // The HD map brings its own vault. It turns on the same axles, so the motion below drives it too.
-    rebuild=({still,layers,crystal})=>{
-      gem.traverse(m=>{if(m.isMesh)m.material=crystal});
+    rebuild=({still,layers,jewel})=>{
+      jewel(gem);
       const drop=part=>part.traverse(m=>{if(m.isMesh){m.geometry.dispose();m.visible=false}});
       for(const name of ['Treasury','Balconies','Vault gardens']){const part=vault.getObjectByName(name);drop(part);part.removeFromParent()}
       for(const [axle,name] of [[dial,'dial'],[teeth,'teeth'],[crest,'boss']]){
