@@ -1,4 +1,5 @@
 import * as T from '/vendor/three-0.170.0.module.min.js';
+import { clothShader } from '/avatars3d/fabric.js';
 
 // Rigid GLB pieces have independent moving parents. Use one bone per piece
 // so the original rig, sockets and animation clips remain authoritative.
@@ -13,7 +14,7 @@ function rigidShader(shader){
     #endif
   `);
 }
-function palette(source){
+function palette(source,clothed){
   const material=new T.MeshStandardMaterial({vertexColors:true,side:source.side,roughness:1,metalness:1});
   material.onBeforeCompile=shader=>{
     rigidShader(shader);
@@ -24,7 +25,9 @@ function palette(source){
       .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor*=vFinish.x;')
       .replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\nmetalnessFactor*=vFinish.y;')
       .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vLight;');
+    if(clothed)clothShader(shader);
   };
+  if(clothed)material.customProgramCacheKey=()=>'rig-cloth';
   return material;
 }
 
@@ -39,6 +42,7 @@ function combine(asset,parts,boss,mask=false){
   const pos=buffer('position',3),normal=!mask&&buffer('normal',3),color=!mask&&buffer('color',3);
   const index=buffer('skinIndex',4,Uint16Array),weight=buffer('skinWeight',4,Uint8Array,true);
   const finish=!mask&&!boss&&buffer('finish',2),light=!mask&&!boss&&buffer('emission',3);
+  const cloth=!mask&&!boss&&parts.some(p=>p.geometry.attributes.cloth)&&buffer('cloth',3);
   // How worn each point is, on the HD map's Guardians.
   const wear=!mask&&parts.every(p=>p.geometry.attributes.wear)&&buffer('wear',2,Uint8Array,true);
   let v=0;
@@ -50,6 +54,7 @@ function combine(asset,parts,boss,mask=false){
       if(mask)continue;
       normal.copyAt(v,a.normal,j);
       if(wear)wear.copyAt(v,a.wear,j);
+      if(cloth){if(a.cloth)cloth.copyAt(v,a.cloth,j);else cloth.setZ(v,-1)}
       const tint=a.color;
       color.setXYZ(v,c.r*(tint?.getX(j)??1),c.g*(tint?.getY(j)??1),c.b*(tint?.getZ(j)??1));
       if(!boss){
@@ -76,7 +81,7 @@ function combine(asset,parts,boss,mask=false){
   }
   const bones=parts.map(()=>new T.Bone());
   const skeleton=new T.Skeleton(bones,bones.map(()=>new T.Matrix4()));
-  const mesh=new T.SkinnedMesh(geometry(),mask?new T.MeshBasicMaterial():boss?first.material:palette(first.material));
+  const mesh=new T.SkinnedMesh(geometry(),mask?new T.MeshBasicMaterial():boss?first.material:palette(first.material,!!cloth));
   if(boss){
     const finish=mesh.material.onBeforeCompile;
     mesh.material.onBeforeCompile=(shader,renderer)=>{finish.call(mesh.material,shader,renderer);rigidShader(shader)};

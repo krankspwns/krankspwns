@@ -643,7 +643,7 @@
       warmedNight=true;
       // Warm the scene modules without constructing another WebGL context.
       import('/mobile/last-train/boarding.js?v=3').catch(()=>{});
-      import('/last-train-station.js?v=4').then(m=>m.preloadStation()).catch(()=>{});
+      import('/last-train-station.js?v=5').then(m=>m.preloadStation()).catch(()=>{});
       import('/last-train-night.js?cabin=13').catch(()=>{});
       import('/last-train-pass.js').then(m=>m.preloadPass()).catch(()=>{});
       import('/last-train-ballot.js?v=3').catch(()=>{});
@@ -926,7 +926,7 @@
         elapsed:Math.max(0,duration-(state?.remainingMs || 0)/1000+(state?.paused ? 0 : (Date.now()-state?.receivedAt)/1000))};
     };
     const scene=ticket||slots.length ? import('/mobile/last-train/boarding.js?v=3').then(({mount})=>()=>mount(canvas,looks,timeline,slots))
-      : import('/last-train-station.js?v=4').then(({mount})=>()=>mount(canvas,looks,timeline));
+      : import('/last-train-station.js?v=5').then(({mount})=>()=>mount(canvas,looks,timeline));
     scene.then(start=>{ if (canvas.isConnected) start(); }).catch(()=>{});
     return canvas;
   }

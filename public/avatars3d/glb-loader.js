@@ -163,7 +163,7 @@ export async function parseGLB(THREE, arrayBuffer, exclusive = false) {
       if (skin !== undefined) skinned.push([mesh, skin]);
       mesh.castShadow = true;
       mesh.receiveShadow = true;
-      primitives.push({ mesh, key: prim.indices });
+      primitives.push({ mesh, key: prim.indices, material: prim.material });
       grp.add(mesh);
     }
     return grp;

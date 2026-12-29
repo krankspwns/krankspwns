@@ -4,6 +4,7 @@
 import * as T from '/vendor/three-0.170.0.module.min.js';
 import { resolution, limited } from './last-train-resolution.js';
 import { character, standAt } from './avatars3d/studio.js';
+import { look, canLook } from './last-train-look.js';
 import { loadSet, polish, reflect } from './last-train-sets.js';
 import { pictures } from './last-train-pass.js';
 
@@ -33,7 +34,8 @@ function softDot() {
 // timeline() gives { waiting, calm, paused, elapsed, duration, cast } and, in the lobby,
 // lobby: { left, right, top, bottom, place(id, box) }: the part of the picture nothing covers, and where name plates go.
 export function mount(canvas, cast, timeline) {
-  const renderer = new T.WebGLRenderer({ canvas, antialias: !limited });
+  const fine = canLook(limited); // the finishing pass smooths its own edges
+  const renderer = new T.WebGLRenderer({ canvas, antialias: !limited && !fine });
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(30, 1, 0.1, 90);
   scene.background = new T.Color(0x16213f);
@@ -41,7 +43,14 @@ export function mount(canvas, cast, timeline) {
     cool = new T.DirectionalLight(0x86b6ff, 1.9);
   sun.position.set(-3, 5, 6);
   cool.position.set(3, 5, -4);
-  scene.add(new T.HemisphereLight(0xf4efff, 0xffd2a8, 1.5), sun, cool);
+  const fill = new T.HemisphereLight(0xf4efff, 0xffd2a8, 1.5);
+  scene.add(fill, sun, cool);
+  if (fine) {
+    // The windows behind them are the brightest thing here, so shadows fall towards the camera.
+    cool.position.set(1.6, 5, -3.6);
+    cool.color.set(0xffd9a0);
+  }
+  const fx = fine && look(renderer, scene, camera, { sun: cool, haze: 0.025, shadow: 0.62, lights: [[fill, 0.5], [sun, 2.3], [cool, 3.1]] });
   const textures = [],
     quad = new T.PlaneGeometry(),
     soft = softDot(),
@@ -77,6 +86,13 @@ export function mount(canvas, cast, timeline) {
       leaves = Object.entries(set.parts).map(([name, part]) => ({ ...part, side: Math.sign(part.slide[0]), east: name.startsWith('East') }));
       reflection = reflect(renderer, scene, 0, 1.6, 2.4);
       polish(set.materials, reflection.texture);
+      if (fx) {
+        const decks = [], stone = new Set();
+        scene.traverse((o) => o.name.startsWith('deck') && decks.push(o));
+        for (const d of decks) d.traverse((o) => o.isMesh && o.material.kind !== 'glow' && stone.add(o.material));
+        dark.opacity = 0.3;
+        fx.room(set.materials, [...stone], decks, [0, 1.1, 2.6], 1.25);
+      }
       dirty = true;
     })
     .catch(() => {});
@@ -210,6 +226,7 @@ export function mount(canvas, cast, timeline) {
     cancelAnimationFrame(frame);
     canvas.classList.remove('ready');
     reflection?.dispose();
+    if (fx) fx.dispose();
     for (const map of textures) map.dispose();
     for (const { root } of actors) release(root);
     renderer.dispose();
@@ -456,7 +473,8 @@ export function mount(canvas, cast, timeline) {
       m.position.set((seed(i, 33.3) - 0.5) * 15 + life * 0.7, 0.05 + life * 1.1, 0.25 + seed(i, 7.7) * 0.5);
       m.material.opacity = puff * 0.42 * Math.sin(Math.PI * life);
     }
-    renderer.render(scene, camera);
+    if (fx) fx.render([flakes, ...steam.map((s) => s.m)]);
+    else renderer.render(scene, camera);
     if (+canvas.dataset.loaded !== actors.length) canvas.dataset.loaded = actors.length;
     if (leaves.length) canvas.classList.add('ready');
   }

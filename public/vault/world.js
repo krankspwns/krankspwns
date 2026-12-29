@@ -18,6 +18,7 @@ import * as T from '/vendor/three-0.170.0.module.min.js';
 import {character,standAt} from '/avatars3d/studio.js';
 import {limited} from '/last-train-resolution.js';
 import {scenery} from './scenery.js';
+import {finisher} from './finish.js';
 import {equipment,stash,frameStats,mobileScale,framePacer} from './reuse.js';
 import {guardian} from './guardian.js';
 import {props} from './props.js';
@@ -86,6 +87,7 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
   // High-DPI phones supersample instead of paying for a multisampled
   // framebuffer as well. Desktop and low-DPI screens use hardware AA.
   const renderer=new T.WebGLRenderer({canvas,antialias:!limited&&(!phone||devicePixelRatio<1.5),powerPreference:'high-performance'});
+  const finish=limited||benchmark?null:finisher(renderer,renderer.getContextAttributes().antialias?4:0);
   renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.02;
   renderer.shadowMap.enabled=!limited;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;
   const kit=scenery(scene,renderer,limited,phone,false,benchmark,hd),make=props(scene,kit,limited);
@@ -669,6 +671,7 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
     const sampled=stats.sample(ms);
     const auto=view.graphics==='auto'&&run;
     pacer.tune(auto,sampled,stats);
+    if(sampled&&auto)finish?.judge(pacer.target<pacer.native||stats.p95>Math.max(1700/pacer.target,20));
 
     if(sampled){
       canvas.dataset.fps=stats.fps;
@@ -1763,7 +1766,9 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
       if(run)field.begin(actors,frustum);
       if(run)batches.begin(camera,pods,chests);
       if(run&&phase5)weapons.begin(actors);
-      renderer.render(scene,camera);
+      const finished=finish?.on&&level.tier>0&&view.graphics!=='performance';
+      if(finished)finish.render(scene,camera);else renderer.render(scene,camera);
+      canvas.dataset.finish=finished?'on':'off';
     }finally{
       if(run&&phase5)weapons.end();
       if(run)batches.end();

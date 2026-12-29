@@ -1,5 +1,6 @@
 // Shared game, portrait and fitting-room wardrobe.
 import * as T from '/vendor/three-0.170.0.module.min.js';
+import { lay, clothe, knitScarf } from './fabric.js';
 
 export const looks={
   cat:'Moonlight detective',dog:'Air mail pilot',fox:'Woodland ranger',bear:'Honey beekeeper',
@@ -12,6 +13,32 @@ export const looks={
 };
 export const shop=Object.keys(looks).slice(20);
 
+// Fabrics by colour, where an outfit differs from the usual ones.
+const MATERIALS={
+  cat:{0x995536:'wool',0x542c28:'leather',0xf6b965:'wool',0xc78345:'wool'},
+  dog:{0xa45e3b:'leather',0xfff2d1:'wool'},
+  fox:{0x165e52:'wool',0x99bf60:'cotton',0x239c79:'wool',0xd9f272:null},
+  bear:{0xf3a420:'knit',0x763820:'knit',0xfff2d1:null},
+  panda:{0xf6ecdb:'cotton',0x19233f:'cotton',0x73a740:null,0xaec151:null},
+  rabbit:{0x4080ae:'denim',0x24527e:'denim',0x26567c:'denim',0xff7933:'wool',0x239c79:'wool'},
+  frog:{0xffca24:'rubber',0xe78225:'rubber',0xffdf49:'rubber',0xffe266:'rubber',0x239c79:null},
+  lion:{0xb41e31:'wool',0xfff2d1:null},
+  pig:{0x3052aa:'knit',0xfff2d1:'knit',0xcd2546:'satin',0xde974e:'wood',0x763820:'wood',0x367ef0:null,0x239c79:null},
+  koala:{0x8aab76:'cotton',0xf5d085:'cotton',0xe4b96f:'straw',0x19233f:'leather',0xfff2d1:null},
+  owl:{0x242453:'wool',0x982350:'satin',0x302660:'wool',0xfff2d1:'satin'},
+  tiger:{0xbb2233:'mesh',0xfffcfa:'cotton',0x19233f:null,0xcd2546:'knit'},
+  penguin:{0x172348:'wool',0xcd2546:'satin'},
+  monkey:{0x763738:'leather',0xfff2d1:'cotton'},
+  elephant:{0x31447d:'wool',0x273568:'wool',0x223055:'wool',0x6694d3:'satin',0xcd2546:'satin',0xfff2d1:null},
+  mouse:{0x166b76:'cotton',0xfff2d1:null},
+  chicken:{0x763820:'wood',0xeaa966:'wood',0xcd2546:null},
+  cow:{0x3e6ba0:'denim',0x924321:'leather',0xffd885:'straw'},
+  dino:{0xb27332:'cotton',0x553621:'leather',0xe9d8a4:'cotton',0xaf773a:'leather',0xebbe7f:'leather',0xfff2d1:null},
+  unicorn:{0xa473dc:'satin',0xf2b3eb:'satin',0xb394ff:'satin',0x7feafa:'satin',0xfff2d1:null},
+  dragon:{0x31243b:'leather'}, robot:{0x304264:null,0xfff2d1:null,0xfffcfa:null}, alien:{0x443093:'mesh',0xfff2d1:null},
+  ghost:{0x43268e:'wool',0xfff2d1:null}, wizard:{0x252064:'wool',0xfff2d1:null}, ninja:{0x373c5d:'leather'}
+};
+const SCARVES={bear:0xd83a46,cat:0x14a299,chicken:0xd83a46,cow:0xd83a46,dino:0xf06c23,dog:0xd73a46,elephant:0x3768c9,fox:0x14a198,frog:0x14a299,koala:0x2d9e4f,lion:0xd83a46,monkey:0x2d9d4f,mouse:0xd33b6d,owl:0x14a299,panda:0x2e9d4f,penguin:0xd93a46,pig:0x3769ca,rabbit:0xea4f86,tiger:0xd83a46,unicorn:0x7f54bc};
 // Keep a small CPU-side cache. Each rig owns its disposable geometry and materials.
 const patterns=new Map();
 export function fit(scene,id,primitives){
@@ -27,7 +54,7 @@ export function fit(scene,id,primitives){
     group.name=name==='Head'?'Headpiece':'Outfit_'+name;
     group.position.copy(bone.getWorldPosition(new T.Vector3())).negate();
     for(const {geometry,material} of batches){
-      const mesh=new T.Mesh(geometry.clone(),material.clone());
+      const mesh=new T.Mesh(geometry.clone(),clothe(material.clone()));
       mesh.castShadow=mesh.receiveShadow=true;
       group.add(mesh);
       // Include outfits in Vault Rush’s joint batches and aura silhouettes.
@@ -41,6 +68,7 @@ export function fit(scene,id,primitives){
   if(!shop.includes(id)){
     scene.getObjectByName('Body').traverse(o=>{
       if(!o.isMesh)return;
+      if(o.material.map)knitScarf(o.material,SCARVES[id]);
       const original=o.geometry.attributes.position, tucked=original.clone();
       for(let i=0;i<tucked.count;i++){
         const x=tucked.getX(i),y=tucked.getY(i),z=tucked.getZ(i);
@@ -71,7 +99,7 @@ function batch(group){
   });
   return Array.from(bins.values(),objects=>{
     const count=objects.reduce((n,o)=>n+o.geometry.attributes.position.count,0);
-    const pos=new Float32Array(count*3),norm=new Float32Array(count*3),colors=new Float32Array(count*3);
+    const pos=new Float32Array(count*3),norm=new Float32Array(count*3),colors=new Float32Array(count*3),cloth=new Float32Array(count*3);
     const indices=[],v=new T.Vector3(),normal=new T.Matrix3();
     let offset=0;
     for(const o of objects){
@@ -83,11 +111,12 @@ function batch(group){
         v.fromBufferAttribute(n,i).applyNormalMatrix(normal).toArray(norm,j);
         o.material.color.toArray(colors,j);
       }
+      cloth.set(lay(o.geometry,o.scale,o.userData.cloth),3*offset);
       for(let i=0;i<(index?.count??position.count);i++)indices.push(offset+(index?index.getX(i):i));
       offset+=position.count;
     }
     const geometry=new T.BufferGeometry();
-    for(const [name,data] of [['position',pos],['normal',norm],['color',colors]])
+    for(const [name,data] of [['position',pos],['normal',norm],['color',colors],['cloth',cloth]])
       geometry.setAttribute(name,new T.BufferAttribute(data,3));
     geometry.setIndex(indices);
     const material=objects[0].material.clone();
@@ -104,6 +133,8 @@ function tailor(id){
     const g=new T.Group();
     g.name=name;pieces.push(g);return g;
   }
+  // What each colour of this outfit is made of. Metal, gems and glowing parts stay smooth.
+  const made={[brown]:'leather',[cream]:'cotton',[white]:'cotton',[dark]:'wool',[red]:'cotton',[pink]:'satin',[green]:'cotton',...MATERIALS[id]};
   const body=joint('Torso'),head=joint('Head'),arms=[joint('Arm_R'),joint('Arm_L')];
   const arm=s=>arms[s===1?1:0];
   function put(p,geo,c,x=0,y=0,z=0,roll=0){
@@ -113,7 +144,7 @@ function tailor(id){
         emissive:c===sky?0x14728e:0}));
     }
     const m=new T.Mesh(geo,mats.get(c));
-    m.position.set(x,y,z);m.rotation.z=roll;p.add(m);return m;
+    m.position.set(x,y,z);m.rotation.z=roll;m.userData.cloth=made[c];p.add(m);return m;
   }
   const sphere=new T.SphereGeometry(1,16,10);
   function oval(p,c,x,y,z,w,h=w,d=w,a=0){

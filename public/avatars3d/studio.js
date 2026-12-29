@@ -1,6 +1,7 @@
 import { fit } from './outfits.js';
 // Shared by the lazy preview and the offline portrait baker.
 import * as T from '/vendor/three-0.170.0.module.min.js';
+import { dressSculpt } from './fabric.js';
 import { loadGLB } from './glb-loader.js';
 
 // Measure once in the rest pose. Hats and wings must never shrink a player.
@@ -23,6 +24,22 @@ export function seatFrame(model) {
   return {center, span, scale:span/base};
 }
 
+// Soft boxes in a dim room, so metal and polished leather have something to reflect.
+function reflections(renderer) {
+  const room = new T.Scene(), made = [];
+  const panel = (color, power, w, h, x, y, z) => {
+    const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ color: new T.Color(color).multiplyScalar(power), side: T.DoubleSide }));
+    m.position.set(x, y, z); m.lookAt(0, 0, 0); room.add(m); made.push(m);
+  };
+  room.background = new T.Color(0x4a4668);
+  panel(0xfff0dc, 9, 5, 3, -4, 5, 4); panel(0xbcd8ff, 5, 2, 6, 6, 1, 3);
+  panel(0xffd9a0, 6, 5, 2, 2, 4, -6); panel(0x3a2c40, 1, 14, 14, 0, -4, 0);
+  const pmrem = new T.PMREMGenerator(renderer), target = pmrem.fromScene(room, .03);
+  pmrem.dispose();
+  for (const m of made) { m.geometry.dispose(); m.material.dispose(); }
+  return target;
+}
+
 export function studio(canvas, size, fill = 1.03) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.setSize(size, size, false);
@@ -38,6 +55,9 @@ export function studio(canvas, size, fill = 1.03) {
   light(0x96cbff, fill, 3, 1, 3);
   light(0xffe4ab, 3.4, 2, 4, -3);
   light(0x94bcff, 2.6, -4, 2, -3);
+  const mirror = reflections(renderer);
+  scene.environment = mirror.texture;
+  scene.environmentIntensity = .42;
   function frame(x, y, span, pitch = 0.08) {
     const r = span / 2;
     Object.assign(camera, { left: -r, right: r, top: r, bottom: -r });
@@ -46,6 +66,7 @@ export function studio(canvas, size, fill = 1.03) {
     camera.updateProjectionMatrix();
   }
   function dispose() {
+    mirror.dispose();
     scene.traverse((o) => {
       o.geometry?.dispose();
       o.material?.map?.dispose();
@@ -70,6 +91,7 @@ export async function character(id, acc = '') {
     loadGLB(T, '/models/avatars/' + id + '.glb'),
     acc ? equipment(acc) : null,
   ]);
+  dressSculpt(id, g.primitives);
   const toggleOutfit = fit(g.scene,id,g.primitives);
   // Measure Ghost from hem to dome, excluding the orbiting stars. Scale the
   // rig under the scene so standAt and the animation clips retain their pivots.
