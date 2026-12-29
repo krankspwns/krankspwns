@@ -1501,6 +1501,35 @@ test('keyboard badges require a desktop pointer even on a tablet with a trackpad
   }
 });
 
+test('first-person spear draws back in frame before the plunge releases',async({page})=>{
+  await page.goto('/vault/map.js');
+  const samples=await page.evaluate(async()=>{
+    const T=await import('/vendor/three-0.170.0.module.min.js');
+    const {spearMotion,firstPersonThrow}=await import('/vault/spear-pose.js');
+    return [1.5,16/9,2.17].map(aspect=>{
+      const camera=new T.PerspectiveCamera(72,aspect,.08,260);
+      const sample=age=>{
+        const right=new T.Group(),left=new T.Group();
+        right.arm=new T.Group();right.pose=pose=>right.grip=pose;
+        const p=age<0?{dive:{kind:'spear',release:2000}}:{usedKind:'spear',used:2000};
+        firstPersonThrow(right,left,spearMotion(p,2000+age,1000),aspect);
+        const screen=right.position.clone().project(camera);
+        return {z:right.position.z,x:screen.x,y:screen.y,grip:right.grip,guide:left.position.z};
+      };
+      return [sample(-620),sample(-215),sample(18)];
+    });
+  });
+  for(const [lift,draw,release] of samples){
+    expect(draw.z-lift.z).toBeGreaterThan(.2);
+    expect(draw.x).toBeGreaterThan(lift.x+.22);
+    expect(draw.x).toBeLessThan(.91);
+    expect(Math.abs(draw.y)).toBeLessThan(.65);
+    expect(draw.guide).toBeLessThan(-.2);
+    expect(draw.z-release.z).toBeGreaterThan(.45);
+    expect(release.grip).toBe('open');
+  }
+});
+
 test('spear throw bends the elbow, braces both feet and recovers on animal and armoured rigs',async({page})=>{
   await page.goto('/vault/map.js');
   const poses=await page.evaluate(async()=>{
@@ -1879,6 +1908,10 @@ test('first-person island effects change with the power and clear on expiry',asy
       const mesh=camera.children[0];
       if(!mesh.visible)throw Error('Missing local aura');
       forms.add(mesh.geometry);
+      const edge=mesh.children[0];
+      if(!edge||edge.material.uniforms.kind.value!==kind)throw Error('Missing elemental glow');
+      const vertices=edge.geometry.attributes.position;
+      for(let i=0;i<vertices.count;i++)if(Math.abs(vertices.getX(i))<.55)throw Error('Glow covers aim');
       const pos=new T.Matrix4();
       for(let i=0;i<mesh.count;i++){
         mesh.getMatrixAt(i,pos);
