@@ -183,18 +183,20 @@ const LOOKS={
     vec3 glass=vec3(.020,.010,.045)+vec3(.12,.04,.24)*pow(1.-nv,2.);float out_=max(d,0.);
     glass+=vec3(.75,.12,1.05)*(exp(-out_*34.)*(.26+.16*uHeat.x)+exp(-out_*8.)*.022);
     c=coat(mix(eye,glass,smoothstep(-.004,.004,d)),N,V,1.1);`,
-  // Obsidian: one great eye. The iris sits under a clear cornea and its pupil narrows as it charges.
-  darkeye:`vec3 k=normalize(vP*vec3(1.,1.,1.));vec2 q=vP.xy-V3.xy/max(V3.z,.35)*.085;float r=length(q);
-    float pupil=mix(.088,.050,clamp(uHeat.x*.35-.4,0.,1.))+.004*sin(uTime*2.1),rim=.262;vec2 p2=q;
-    float f1=ring(q,46.,9.),f2=ring(q,120.,22.),f3=ring(q,17.,5.),u=clamp((r-pupil)/(rim-pupil),0.,1.);
-    vec3 iris=mix(vec3(.62,1.15,1.35),vec3(.42,.12,1.05),smoothstep(.12,.72,u+.22*(f3-.5)));iris=mix(iris,vec3(.95,.35,1.2),smoothstep(.62,.9,u)*.5);
-    iris*=.42+.95*pow(f1,1.4)+.45*f2;iris+=vec3(.55,1.3,1.4)*smoothstep(.10,.0,abs(u-.24-.10*(f3-.5)))*.75;
-    iris*=mix(1.,.10,smoothstep(.80,1.,u))*(.72+.30*uHeat);iris*=1.+.55*dot(normalize(q+1e-4),vec2(-.35,-.85))*u;
-    vec3 c0=mix(vec3(.004,.002,.016),iris,smoothstep(pupil-.006,pupil+.010,r));c0+=vec3(.5,1.4,1.5)*smoothstep(.018,.0,abs(r-pupil))*.55;
-    float vein=pow(1.-abs(soft(vP.xy*13.+soft(vP.xy*29.)*1.6)*2.-1.),9.);vec3 ball=mix(vec3(.050,.030,.105),vec3(.11,.055,.20),soft(vP.xy*7.))+vec3(.55,.12,1.1)*vein*.55*smoothstep(.37,.27,length(vP.xy));
-    c=mix(c0,ball,smoothstep(rim-.010,rim+.012,r));c+=vec3(.45,.12,1.)*exp(-abs(r-rim)*38.)*.30;c*=mix(.35,1.,smoothstep(-.05,.10,vP.z+.10));
-    vec3 key=normalize(vec3(-.42,.55,.75));c=coat(c,N,V,1.5);vec2 g1=vP.xy-vec2(-.105,.125),g2=vP.xy-vec2(.10,-.115);
-    c+=vec3(1.05,1.1,1.25)*(smoothstep(.052,.036,length(g1*vec2(1.,1.25)))+.45*smoothstep(.024,.014,length(g2)));`,
+  // Obsidian: one great lens. A cyan disc with a slit pupil in a violet ring, like a lamp behind black glass.
+  darkeye:`vec2 q=vP.xy-V3.xy/max(V3.z,.35)*.050;float r=length(q),a=atan(q.y,q.x);
+    float w=mix(.062,.034,clamp(uHeat.x*.35-.4,0.,1.)),slit=pow(abs(q.x)/w,1.35)+pow(abs(q.y)/.185,1.7)-1.;
+    float body=1.-smoothstep(.222,.228,r),flow=soft(vec2(q.x*9.,q.y*5.-uTime*.4));
+    vec3 cyan=mix(vec3(.10,.95,1.25),vec3(.03,.38,.95),smoothstep(.07,.225,r));cyan*=.86+.20*flow+.14*uHeat.x;
+    cyan+=vec3(.45,1.1,1.1)*exp(-max(slit,0.)*4.5)*.55;
+    vec3 lamp=mix(vec3(.006,.004,.022),cyan,smoothstep(-.03,.05,slit));
+    float ring_=smoothstep(.236,.242,r)*(1.-smoothstep(.270,.276,r));
+    float k=abs(fract(a*8./6.2831853+.5)-.5)/8.*6.2831853*r,tick=(1.-smoothstep(.010,.015,k))*smoothstep(.268,.272,r)*(1.-smoothstep(.318,.324,r));
+    float mark=max(ring_,tick);vec3 glass=vec3(.020,.012,.050)+vec3(.10,.05,.24)*pow(1.-nv,2.);
+    glass+=vec3(.55,.10,1.)*exp(-abs(r-.256)*30.)*(.22+.14*uHeat.x);
+    c=mix(glass,lamp,body);c=mix(c,vec3(1.05,.20,1.35)*(.9+.2*uHeat.x),mark);
+    c*=mix(.35,1.,smoothstep(-.05,.10,vP.z+.10));c=coat(c,N,V,1.3);
+    vec2 g1=vP.xy-vec2(-.115,.135);c+=vec3(1.,1.05,1.15)*smoothstep(.040,.030,length(g1*vec2(1.,1.3)))*.8;`,
   // The heart of each: light moving inside a cut stone.
   core:`vec2 q=(vP.xy-HOME)/RAD;q-=V3.xy*.30;float r=length(vec2(q)),a=atan(q.y,q.x);float swirl=soft(vec2(r*4.-uTime*.9,a*1.2+r*2.))*.6+soft(q*5.+uTime*.35)*.5;
     float facet=abs(fract((a+r*.5)*FACES/6.2831853)-.5)*2.;vec3 deep=DEEP,mid=MID,hot=HOT;
