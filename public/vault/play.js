@@ -402,7 +402,7 @@ function render(){
   if(phase!=='lobby')lobbyStatus(null);
   if(!room){
     const enteredCode=$('code')?.value??code;
-    $('panel').innerHTML='<small>Sky vaults · 1–12 players</small><h1 class="turn-name"><span>Vault</span> <span>Rush</span></h1><p>Four minutes. Bank treasure. Earn '+vaultSimulation.KO_GOLD+' gold per KO.</p>'+
+    $('panel').innerHTML='<small>Sky vaults · 1–12 players</small><h1 class="turn-name"><span>Vault</span> <span>Rush</span></h1><p>Five minutes. Bank treasure. Earn '+vaultSimulation.KO_GOLD+' gold per KO.</p>'+
       (!account?'<input id="name" placeholder="Your name" maxlength="16" aria-label="Your name">':'')+
       '<button class="primary" id="create">Create room</button><div class="row"><input id="code" placeholder="Code" maxlength="4" aria-label="Room code"><button id="join">Join</button></div><button id="mapLook"></button>';mapButton();
     $('code').value=enteredCode;$('create').onclick=()=>entry('create');$('join').onclick=()=>entry('join',$('code').value.trim());
@@ -512,7 +512,7 @@ function hud(){
   const w=current.world,g=w?.guards?.find(q=>q.target===p.id)||vaultSimulation.closestGuard(w,p),act=vaultMap.act(room.end-at);
   radar($('radar'),current,at,view.yaw);
   effects.run(current,at,view,tell);
-  const time=wait>0?'4:00':Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
+  const time=wait>0?'5:00':Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
   const rank=1+current.players.filter(q=>!q.departed&&q.score>p.score).length;
   const alert=left<=30&&left>=27,count=left<=10&&left>0;
   const clock=count?left:alert?'30 seconds':time;
@@ -566,7 +566,12 @@ function hud(){
   $('grab').hidden=riding||!rescue&&!lever&&(!p.item||p.item==='hammer'&&!hammerRush);
   $('grab').dataset.action=rescue?'revive':'grab';
   $('grab').disabled=rescue?false:lever?current.flare[shrine]>at-7500:p.used>at-450;
+  const cooldown=Math.ceil(((hammerRush?p.rushReady:p.item==='rocket'?p.rocketReady:0)-at)/1000);
   if(rescue)label('grab','revive','Revive');
+  else if(cooldown>0){
+    $('grab').disabled=true;
+    label('grab',hammerRush?'smash':'rocket',cooldown+'s');
+  }
   else if(hammerRush){
     $('grab').disabled=air||p.netUntil>at||p.swing>at-vaultSimulation.cool(p);
     if(!p.rushDue)label('grab','smash','Rush');
@@ -615,7 +620,7 @@ function hud(){
     riding?'Rocket · '+Math.ceil((p.rocketUntil-at)/1000)+'s · Steer with '+(desktopControls()?'WASD':'the stick'):
     p.pour?'Banking…':
     p.stun>at?(p.pinned>at-2000?'Pinned · '+Math.ceil((p.stun-at)/1000)+'s':''):
-    onPad?'Tap Launch to return to the court':
+    onPad?'Cannon · Tap Launch to fly back to the bank':
     rescue?'Tap Revive to help your teammate':
     counter?'Parried! Tap Counter':
     nearDrop?(at<drop.at+2500?'Supply drop incoming':drop.contested?'Contested · clear the circle':'Hold for '+(w.expedition?150:100)+' gold · '+Math.floor(drop.progress/20)+'%'):

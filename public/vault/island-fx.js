@@ -17,12 +17,34 @@ export function islandEffects(scene,make){
   for(const s of [-1,1])for(const z of [-.5,0,.5]){
     add(chassis,box,cyan,s*.33,.25,z,.86,.05,.13,0,-s*.55);
   }
+  // Twin brass trunnions support a hollow, flared barrel. Local -Z points home.
+  for(const side of [-1,1]){
+    add(chassis,box,blue,side*.94,.67,0,.28,.94,.82);
+    for(const [x,r,m] of [[1.07,.42,gold],[1.16,.31,dark],[1.24,.17,cyan]]){
+      add(chassis,drum(r,r,.14),m,x*side,.92,0,1,1,1,0,0,Math.PI/2);
+    }
+  }
+  const tube=new T.Group();tube.name='Return cannon';chassis.add(tube);
+  const profile=[[.42,-.68],[.73,-.51],[.84,-.23],[.83,.04],[.69,.7],[.73,1.14],
+    [.84,1.24],[.84,1.45],[.77,1.51],[.62,1.51],[.6,1.42],[.58,-.33]];
+  add(tube,new T.LatheGeometry(profile.map(([x,y])=>new T.Vector2(x,y)),40),blue);
+  add(tube,drum(.59,.59,.08),dark,0,-.3,0);
+  for(const [y,r,w,m] of [[-.34,.78,.082,gold],[.04,.81,.065,gold],[.68,.7,.036,cyan],
+    [1.17,.76,.055,gold],[1.33,.84,.055,cyan],[1.48,.78,.077,gold],[1.46,.61,.04,cyan]]){
+    add(tube,new T.TorusGeometry(r,w,8,40),m,0,y,0,1,1,1,Math.PI/2);
+  }
+  for(let j=0;j<8;j++){
+    const a=j*Math.PI/4;
+    add(tube,box,gold,.74*Math.sin(a),.39,.74*Math.cos(a),.095,.58,.08,-.18*Math.cos(a),a,.18*Math.sin(a));
+  }
   cast(chassis);
   const gates=vaultMap.launchers.map(({x,z})=>{
     const pad=chassis.clone();pad.position.set(x,0,z);pad.rotation.y=Math.atan2(x,z);scene.add(pad);
-    const trail=make.beam(pad,0x19faff,1.12,1.7,.25);
-    const ring=add(pad,new T.TorusGeometry(1.06,.025,6,40),cyan,0,.3,0,1,1,1,Math.PI/2);
-    return {pad,trail,ring};
+    const barrel=pad.getObjectByName('Return cannon');
+    const muzzle=new T.Group();barrel.add(muzzle);muzzle.position.y=1.51;
+    const trail=make.beam(muzzle,0x19faff,.6,1,.48);
+    const ring=add(muzzle,new T.TorusGeometry(.6,.04,8,40),cyan,0,.3,0,1,1,1,Math.PI/2);
+    return {pad,trail,ring,barrel};
   });
   const beacon=new T.Group();scene.add(beacon);
   make.beam(beacon,0xffac16,1.16,29,.36);
@@ -67,14 +89,22 @@ export function islandEffects(scene,make){
       dust.instanceMatrix.needsUpdate=true;
     }
     let n=0;
-    gates.forEach(({pad,ring,trail},i)=>{
+    gates.forEach(({pad,ring,trail,barrel},i)=>{
       pad.visible=!!r&&vaultMap.distance(focus,pad.position)<32;
       if(pad.visible){
         const flight=r.players.find(p=>p.returnTrip?.i===i);
-        const u=quiet?.2:(flight?Math.min(1,(now-flight.returnTrip.at)/450):t%1);
-        ring.position.y=.3+u*(flight?3.7:.78);
-        ring.scale.setScalar(1-u*.51);
-        trail.scale.y=flight?6:1.7;
+        const age=flight?now-flight.returnTrip.at:-1;
+        const firing=age>=240&&age<620;
+        const u=quiet?.2:firing?(age-240)/380:t%1;
+        const near=Math.max(0,Math.min(1,(2.75-vaultMap.distance(focus,pad.position))/1.35));
+        const load=flight?Math.min(1,age/240):0;
+        barrel.rotation.x=-.68-(quiet?0:load*.2);
+        barrel.position.y=.93-(firing&&!quiet?.32*Math.sin(u*Math.PI):0);
+        barrel.scale.y=1-.62*near*(1-load);
+        ring.position.y=u*(firing?3.7:.78);
+        ring.scale.setScalar(firing?1+u:1-u*.51);
+        trail.scale.y=firing?1+4*(1-u):1;
+        trail.position.y=trail.scale.y*.5;
       }
       if(!r)return;
       const a=Math.PI/4+i*Math.PI/2,x=Math.cos(a),z=Math.sin(a);
@@ -94,7 +124,7 @@ export function islandEffects(scene,make){
 function sealDisplay(scene,make,position,i){
   const {add,drum,gold,dark,box}=make;
   const group=new T.Group(),light=new T.MeshBasicMaterial();
-  scene.add(group);group.position.set(position.x,0,position.z);
+  scene.add(group);group.position.set(position.x,vaultMap.floor(position),position.z);
   add(group,drum(1.48,1.56,.11,12),dark,0,.044,0);
   add(group,drum(1.4,1.43,.04,12),gold,0,.112,0);
   add(group,drum(1.31,1.34,.04,12),dark,0,.138,0);
@@ -105,6 +135,7 @@ function sealDisplay(scene,make,position,i){
     if(k%3===0)add(ring,box,gold,.88*Math.sin(a),.18,.88*Math.cos(a),.24,.04,.24,0,a+.785);
   }
   for(let k=0;k<4;k++)add(ring,box,light,0,.18,0,.11,.04,k%2?1:1.48,0,k*Math.PI/4);
+  const portal=add(ring,new T.TorusGeometry(1.3,.055,8,48),light,0,.21,0,1,1,1,Math.PI/2);
   const canvas=document.createElement('canvas');
   canvas.width=512;canvas.height=160;
   const ctx=canvas.getContext('2d'),texture=new T.CanvasTexture(canvas);
@@ -140,24 +171,26 @@ function sealDisplay(scene,make,position,i){
     const pct=user?Math.max(0,Math.min(100,5*Math.floor((now-user.attune.at)/100))):0;
     sign.position.y=6.24+.11*Math.sin(t*2+i);
     ring.rotation.y=t*(left?0:user?1.9:.26);
+    portal.position.y=left?.21:.29+.08*Math.sin(t*3);
     const key=spec.name+left+'-'+pct;
     if(last===key)return;
     last=key;
-    trim.color.setHex(spec.color);
+    const state=left?0xff586a:user?0xffce55:0x49ffac;
+    trim.color.setHex(state);
     light.color.setHex(left?0x475979:spec.color);
-    const color='#'+spec.color.toString(16);
+    const color='#'+state.toString(16);
     ctx.clearRect(0,0,512,160);
     const bg=ctx.createLinearGradient(0,5,0,145);
-    bg.addColorStop(0,color+'dc');bg.addColorStop(.13,'#142645ef');
-    bg.addColorStop(.79,'#071331ee');bg.addColorStop(1,color+'ad');
+    bg.addColorStop(0,color+'dc');bg.addColorStop(.13,left?'#641934f5':user?'#65420df5':'#075044f5');
+    bg.addColorStop(.79,left?'#390f24f5':user?'#362510f5':'#062e33f5');bg.addColorStop(1,color+'ad');
     ctx.fillStyle=bg;ctx.strokeStyle=color;ctx.lineWidth=4;
     ctx.beginPath();ctx.moveTo(27,6);ctx.lineTo(485,6);ctx.lineTo(505,26);ctx.lineTo(505,119);
     ctx.lineTo(483,141);ctx.lineTo(274,141);ctx.lineTo(256,157);ctx.lineTo(238,141);ctx.lineTo(29,141);
     ctx.lineTo(7,119);ctx.lineTo(7,26);ctx.closePath();ctx.fill();ctx.stroke();
     ctx.fillStyle=color+'1b';
     for(let y=22;y<124;y+=5)ctx.fillRect(10,y,492,1);
-    ctx.textAlign='center';ctx.font='bold 30px sans-serif';ctx.fillStyle=color;
-    ctx.fillText(spec.name.toUpperCase()+'   /   '+(left?'READY IN '+left+'s':user?pct+'%':'STAND 2s'),256,51);
+    ctx.textAlign='center';ctx.font='bold 30px sans-serif';ctx.fillStyle=left?'#ffbdc5':color;
+    ctx.fillText(spec.name.toUpperCase()+'   /   '+(left?'RECHARGE '+left+'s':user?pct+'%':'READY · 2s'),256,51,444);
     ctx.font='bold 44px sans-serif';ctx.fillStyle='#ffffff';ctx.fillText(spec.effect,256,109);
     ctx.fillStyle=color;ctx.fillRect(33,126,446*(left?1-left/30:user?pct/100:1),5);
     texture.needsUpdate=true;

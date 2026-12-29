@@ -630,7 +630,7 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
     const stepMs=run&&r.world?.hz===60?17:vaultSimulation.STEP;
     const player=run&&people.find(p=>p.id===r.meId);
     // Let the blast clear before returning to first person inside the plume.
-    const rocketCam=run&&(player.rocketUntil>now||player.rocketCrash>now-680);
+    const rocketCam=run&&(player.returnTrip||player.rocketUntil>now||player.rocketCrash>now-680);
     const playing=run&&!player.out,first=playing&&!view.chase&&!rocketCam,out=playing&&down(player,now);
     camera.aspect=w/h;
     seen.clear();
