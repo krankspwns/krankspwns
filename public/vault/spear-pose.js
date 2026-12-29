@@ -180,12 +180,14 @@ export function firstPersonDive(right,left,age,aspect){
   // only as the hammer comes down, keeping the head clear during charge.
   right.position.lerp(elbow.set(
     .29+(.095*width-.29)*swing,
-    -.19+1.15*lift-1.178*swing+.073*bounce,
+    -.19+.835*lift-.863*swing+.073*bounce,
     -.56-.188*Math.sin(Math.PI*swing)-.04*swing
   ),blend);
   hammerAngles.set(-.42-1.77*snap+.31*bounce,.08,-1.73+.17*swing);
   right.quaternion.slerp(hammerPose.setFromEuler(hammerAngles),blend);
-  elbow.set(.49*width,-.28,-.05).sub(right.position).normalize();
+  const bend=ease(-925,-510,age)*(1-swing);
+  right.flex(bend);
+  elbow.set(.49*width+(.29-.49*width)*bend,-.28,-.05-.51*bend).sub(right.position).normalize();
   armAim.setFromUnitVectors(sleeveAxis,elbow);
   right.arm.quaternion.slerp(armAim.premultiply(elbowRotation.copy(right.quaternion).invert()),blend);
   left.position.x+=blend*(.09*lift-.155*swing);

@@ -1508,13 +1508,14 @@ test('first-person hammer lifts overhead and swings down on landing',async({page
     const {firstPersonDive}=await import('/vault/spear-pose.js');
     return [1.5,16/9,2.17].map(aspect=>[-1380,-1100,-790,-380,-120,0,530].map(age=>{
       const right=new T.Group(),left=new T.Group();
-      right.arm=new T.Group();
+      right.arm=new T.Group();right.flex=k=>right.bend=k;
       right.position.set(.22,-.17,-.42);
       firstPersonDive(right,left,age,aspect);
       const head=new T.Vector3(-.55,0,0).applyQuaternion(right.quaternion).add(right.position);
       const arm=new T.Vector3(0,0,1).applyQuaternion(right.arm.quaternion).applyQuaternion(right.quaternion);
       const camera=new T.PerspectiveCamera(72,aspect,.08,260);
-      return {x:right.position.x,z:right.position.z,rotation:right.quaternion.toArray(),grip:right.position.y,head:head.y,arm:arm.y,screen:right.position.clone().project(camera).y};
+      const elbow=right.position.clone().addScaledVector(arm,.336).project(camera);
+      return {bend:right.bend,elbow:Math.max(Math.abs(elbow.x),Math.abs(elbow.y)),x:right.position.x,z:right.position.z,rotation:right.quaternion.toArray(),grip:right.position.y,head:head.y,arm:arm.y,screen:right.position.clone().project(camera).y};
     }));
   });
   for(const [idle,start,mid,high,swing,impact,end] of poses){
@@ -1525,7 +1526,10 @@ test('first-person hammer lifts overhead and swings down on landing',async({page
       expect(pose.z).toBeCloseTo(high.z);
       expect(pose.rotation).toEqual(high.rotation);
     }
-    expect(high.screen).toBeGreaterThan(1.9);
+    expect(high.screen).toBeGreaterThan(1.4);
+    expect(high.bend).toBe(1);
+    expect(high.elbow).toBeLessThan(1);
+    expect(impact.bend).toBeLessThan(.02);
     expect(high.arm).toBeLessThan(0);
     expect(high.head).toBeGreaterThan(high.grip);
     expect(high.grip).toBeGreaterThan(swing.grip);
@@ -1533,6 +1537,25 @@ test('first-person hammer lifts overhead and swings down on landing',async({page
     expect(impact.head).toBeLessThan(-.4);
     expect(end).toEqual(idle);
   }
+});
+
+test('dive shockwaves start at contact, expand and recycle after fading',async({page})=>{
+  await page.goto('/vault/map.js');
+  const result=await page.evaluate(async()=>{
+    const T=await import('/vendor/three-0.170.0.module.min.js');
+    const {diveImpacts}=await import('/vault/dive-impact.js');
+    const scene=new T.Scene(),fx=diveImpacts(scene);
+    fx.begin();fx.draw(0,0,0,-1,true,false);
+    const before=scene.children.length;
+    fx.draw(1,0,2,0,false,false);
+    const first=scene.children[0],wave=first.children[1],radius=wave.scale.x;
+    fx.begin();fx.draw(1,0,2,180,false,false);fx.draw(3,1,4,100,true,true);
+    const second=scene.children[1];
+    const distinct=second.children[0].material.map!==first.children[0].material.map;
+    fx.begin();fx.draw(1,0,2,650,false,false);
+    return {before,expanded:wave.scale.x>radius,distinct,ended:scene.children.every(o=>!o.visible),count:scene.children.length};
+  });
+  expect(result).toEqual({before:0,expanded:true,distinct:true,ended:true,count:2});
 });
 
 test('first-person plunge keeps the grip outside the frame and the tip visible',async({page})=>{

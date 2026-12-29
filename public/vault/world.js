@@ -1,3 +1,4 @@
+import {diveImpacts} from './dive-impact.js';
 import {jointMatrices,weaponBatches} from './combat-work.js';
 import {fieldBatches} from './field-batches.js';
 import {rigBatches} from './rig-batch.js';
@@ -529,6 +530,7 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
     const fan=mesh(spokes,new T.MeshBasicMaterial({transparent:true,depthWrite:false,toneMapped:false,
       side:T.DoubleSide,blending:T.AdditiveBlending}),0,0,0,1,1,1,o);
     const flash=make.glow(o,0xffe2a8,1,0,0,0,1),ring=mesh(new T.RingGeometry(.82,1,40),new T.MeshBasicMaterial({color:0xfff0c8,transparent:true,depthWrite:false,side:T.DoubleSide,toneMapped:false}),0,0,0,1,1,1,o);return {o,flash,fan,ring,at:-9,size:1}});
+  const landings=diveImpacts(scene);
   let nextHit=0;
   function impact(x,y,z,time,size=1,tone=0xffe2a8,flat){
     const h=hits[nextHit++%hits.length];
@@ -604,6 +606,8 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
       if(lost||canvas.hidden||document.hidden||innerHeight>=innerWidth||!pacer.due(ms))return;
     }else renderer.info.reset();
     const {room:r,now,preview,view,peer,confirmed}=read();
+    landings.begin();
+    let hitPulse=0,slamDip=0;
     const run=r?.phase==='run', people=r?.players||[preview],left=run?r.end-now:vaultMap.LENGTH;
     const fast=run,phase5=!benchmark||view.optimize;
     kit.maps.set(true);
@@ -706,7 +710,9 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
       const ground=run?vaultSimulation.levelAt(p):0;
       root.position.y=ground+(run?Math.max(0,springLift(root.position)-p.y):0);
       stride(a,p,p.y-ground,dt,now,run&&!flat,view.gentle);
-      if(a.touchdown&&!view.gentle&&!reduceEffects){
+      if(run&&p.dive?.kind==='hammer')a.dropAt=p.dive.land??p.dive.release+380;
+      const diveHit=run&&p.slam&&Math.abs(p.slam.at-a.dropAt)<100&&now>=p.slam.at&&now-p.slam.at<650;
+      if(a.touchdown&&!diveHit&&!view.gentle&&!reduceEffects){
         burst(root.position,t,halo,6,.55);
         impact(x,ground+.075,z,t,.7+a.weight*.5,0xffe4a8,true);
       }
@@ -913,6 +919,14 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
         a.pinAt=p.pinned;
         if(now-p.pinned<300){impact(x,p.y+1,z,t,1.7,0x59ebff);burst(root.position,t,blue,10)}
       }
+      if(diveHit&&!view.gentle){
+        const age=now-p.slam.at;
+        landings.draw(p.slam.x,ground,p.slam.z,age,false,reduceEffects);
+        if(own){
+          hitPulse=1-smooth(0,245,age);
+          slamDip=1-smooth(70,380,age);
+        }
+      }
       if(run&&p.weapon==='hammer'&&p.heavy===p.swing&&p.swing&&now-p.swing>=80&&now-p.swing<330&&a.slamAt!==p.swing){
         a.slamAt=p.swing;
         const slam=p.slam?.at===p.swing?p.slam:null;
@@ -1021,6 +1035,11 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
     hands.visible=false;
     // Shake and tilt are strong only with full effects on.
     const strong=!view.gentle;
+    if(run&&strong&&r.world?.plunges)for(const d of r.world.plunges){
+      const age=now-d.land;
+      if(age>=0&&d.by===r.meId)hitPulse=Math.max(hitPulse,1-smooth(0,220,age));
+      landings.draw(d.x,d.y,d.z,age,true,reduceEffects);
+    }
     const turnX=Math.atan2(Math.sin(view.yaw-lastYaw),Math.cos(view.yaw-lastYaw)),turnY=view.pitch-lastPitch;lastYaw=view.yaw;lastPitch=view.pitch;
     const g=playing?vaultSimulation.closestGuard(r.world,player):null;
     if(playing){
@@ -1037,13 +1056,17 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
       const hurt=player.hit?Math.max(0,1-(now-player.hit)/480):0;
       const quake=g?.slam?Math.max(0,1-(now-g.slam)/520)*Math.max(0,1-Math.hypot(g.x-x,g.z-z)/16):0;
       const thud=g?.mode==='hunt'?Math.pow(Math.abs(Math.cos(g.steps*2.1)),14)*Math.max(0,1-Math.hypot(g.x-x,g.z-z)/11)*.3:0;
-      shake=strong?Math.max(chestKick(now-(player.opened||0)),hurt*.55,quake,thud,player.landed&&now-player.landed<140?.35:0):0;
+      shake=strong?Math.max(hitPulse*.8,chestKick(now-(player.opened||0)),hurt*.55,quake,thud,player.landed&&now-player.landed<140?.35:0):0;
       if(first){
         const sway=grounded?(1-sliding)*Math.min(1,speed/4.65)*(strong?1:.25):0;
         crouch+=((sliding*.72)-crouch)*Math.min(1,dt*15);
         eye.set(x,1.48-crouch+height-dip*(strong?1:.4)+Math.abs(Math.sin(gait))*.04*sway,z);
         const target=player.dive;
         let pitch=view.pitch;
+        if(slamDip&&!view.back&&!out){
+          pitch+=Math.min(0,-.72-pitch)*slamDip;
+          eye.y-=.19*hitPulse;
+        }
         if(target&&!view.back){
           const tilt=Math.atan2(target.y-eye.y,Math.max(1.5,Math.hypot(target.x-x,target.z-z)));
           pitch+=(tilt-pitch)*smooth(0,180,now-target.release+1000);
@@ -1171,6 +1194,7 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
         else if(!player.slam||Math.abs(player.slam.at-mine.diveLand)>40)mine.diveLand=0;
         if(kind==='hammer'&&mine.diveLand&&now-mine.diveLand<530)
           firstPersonDive(right,left0,now-mine.diveLand,camera.aspect);
+        else right.flex(0);
         ownHat.visible=!!player.crown;ownHat.position.set(.0+lx,y0+.015,-.60);ownHat.rotation.set(.35,t*.6,0);
         if(player.crown){right.position.set(.15+lx,y0-.02,-.50);left0.position.set(-.15+lx,y0-.02,-.50);right.rotation.set(.25,.35,-.2);left0.rotation.set(.25,-.35,.2);right.pose('grip');left0.pose('grip')}
       }else{
@@ -1205,7 +1229,7 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
       }
       const wide=first?72+(strong?(player.dash>now-240||player.slide>now-300?9:5*Math.min(1,(player.run||0)/1000))+(player.boost>now?6:0)+(player.hook||player.launch>now-500?9:0):0):59;
       const kick=strong&&player.bounce>now-650?7*(1-smooth(100,650,now-player.bounce)):0;
-      fovNow+=(wide+kick-fovNow)*Math.min(1,dt*10);camera.fov=fovNow;focus.set(x,0,z);
+      fovNow+=(wide+kick+hitPulse*8-fovNow)*Math.min(1,dt*10);camera.fov=fovNow;focus.set(x,0,z);
     }else{
       const dist=(people.length>8?8.6:people.length>2?7:6)*Math.max(1,1.92/camera.aspect);
       aim.set(-dist*.168*camera.aspect,1.25,0);eye.set(-dist*.168*camera.aspect+Math.sin(t*.16)*.3,people.length>4?4:people.length>2?2.7:2.1,dist+1.1);
