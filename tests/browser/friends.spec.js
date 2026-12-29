@@ -41,6 +41,7 @@ for(const [crown,locked] of [[false,false],[true,false],[false,true],[true,true]
     const {j}=await call(game,{action:'create',name:'Sky',requestId:randomUUID(),...(locked?{privateRoom:true,password:'Rail88'}:{})},{},{cookie:a.cookie});
     await a.page.evaluate(([key,s])=>localStorage.setItem(key,JSON.stringify(s)),[crown?'sct':'lt-seat',{code:j.code,pid:j.meId,tok:j.tok}]);
     await a.page.goto(path);
+    if (!crown) await a.page.locator('.train-menu summary').click();
     await a.page.locator(crown?'.invwrap>button':'[data-focus=invite]').click();
     if (!crown) {
       const items=a.page.locator('.lt-invite-menu [role="menuitem"]');
@@ -51,6 +52,7 @@ for(const [crown,locked] of [[false,false],[true,false],[false,true],[true,true]
       await a.page.bringToFront();
       await a.page.getByRole('menuitem',{name:'Copy Room Code'}).click();
       await expect.poll(()=>a.page.evaluate(()=>navigator.clipboard.readText())).toBe(j.code);
+      await a.page.locator('.train-menu summary').click();
       await a.page.locator('[data-focus=invite]').click();
     }
     await a.page.getByRole('menuitem',{name:'Invite friends'}).click();

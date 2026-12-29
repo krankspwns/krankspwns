@@ -22,7 +22,9 @@ for (const width of [320, 390, 1100]) test('whole party switches games without r
     await expect(pages[0].getByRole('button', { name: 'Switch game', exact: true })).toBeVisible();
     await expect(pages[1].getByRole('button', { name: 'Switch game', exact: true })).toHaveCount(0);
     const titles = { 'hot-joker': 'Last Laugh', reckoning: 'Crown Clash', 'grand-con': 'Grand Con: Gallery', 'last-train': 'Last Train', 'grand-heist':'The Grand Con', bridge: 'Hidden Alliance' };
-    for (const game of ['hot-joker', 'reckoning', 'grand-con', 'grand-heist', 'last-train', 'bridge']) {
+    // The wide Last Train station has no Switch game button, so there the party arrives last.
+    const wide = width >= 900;
+    for (const game of ['hot-joker', 'reckoning', 'grand-con', 'grand-heist', ...(wide ? ['bridge', 'last-train'] : ['last-train', 'bridge'])]) {
       if (width === 390 && game === 'hot-joker') await contexts[1].setOffline(true);
       const tools = await pages[0].locator('#pf-dock button').evaluateAll(nodes => nodes.map(n => ({ left: n.getBoundingClientRect().left, right: n.getBoundingClientRect().right })));
       for (const box of tools) { expect(box.left).toBeGreaterThanOrEqual(0); expect(box.right).toBeLessThanOrEqual(width); }
@@ -44,7 +46,9 @@ for (const width of [320, 390, 1100]) test('whole party switches games without r
         await expect(pages[i].locator('.pf-transfer')).toHaveCount(0);
         await expect.poll(async () => pages[i].evaluate(k => JSON.parse(localStorage.getItem(k) || 'null')?.pid, SEATS[game])).toBe(i === 0 ? host.meId : friend.meId);
       }
-      await expect(pages[0].getByRole('button', { name: 'Switch game', exact: true })).toBeVisible();
+      const again = pages[0].getByRole('button', { name: 'Switch game', exact: true });
+      if (wide && game === 'last-train') await expect(again).toHaveCount(0);
+      else await expect(again).toBeVisible();
       const code = await pages[0].evaluate(k => JSON.parse(localStorage.getItem(k)).code, SEATS[game]);
       const state = await post(request, game, { action: 'state', code, pid: host.meId, tok: host.tok });
       expect(state.players).toHaveLength(4); expect(state.phase).toBe('lobby');

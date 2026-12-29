@@ -8,6 +8,9 @@ for(const game of games)for(const width of [320,390,1100])test(game.page+': host
   if(game.page==='grand-con')await page.getByLabel('Your name',{exact:true}).fill('Host');
   await page.getByRole('button',{name:/^Create (a new room|A Room|a Room|a room)$/}).click();
   if(game.page!=='grand-con'){await page.getByLabel('Your name',{exact:true}).fill('Host');await page.locator('.rd-setup .rd-open').click();}
+  // The wide Last Train lobby keeps these inside the menu on the departure board.
+  const openMenu=async()=>{if(game.page==='last-train'&&width>=900)await page.locator('.train-menu summary').click();};
+  await openMenu();
   const controls=page.locator('.pf-bot-controls');await expect(controls).toBeVisible();
   const read=()=>page.evaluate(async({game,key})=>{const s=JSON.parse(localStorage.getItem(key));const r=await fetch('/api/'+(game==='reckoning'?'game':game)+'?code='+s.code+'&pid='+s.pid,{headers:{'x-tok':s.tok}});return r.json();},{game:game.page,key:game.key});
   await controls.getByRole('button',{name:'Add a bot',exact:true}).click();
@@ -19,7 +22,7 @@ for(const game of games)for(const width of [320,390,1100])test(game.page+': host
     await controls.getByRole('button',{name:'Add a bot',exact:true}).click();
     await expect.poll(async()=>(await read()).players.filter(p=>p.bot).length).toBe(i);
   }
-  await page.reload();await expect(controls).toBeVisible();
+  await page.reload();await openMenu();await expect(controls).toBeVisible();
   expect((await read()).players.filter(p=>p.bot)).toHaveLength(game.min-1);
   const bounds=await controls.getByRole('button').evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect();return {left:r.left,right:r.right,height:r.height};}));
   for(const r of bounds){expect(r.left).toBeGreaterThanOrEqual(0);expect(r.right).toBeLessThanOrEqual(width);expect(r.height).toBeGreaterThanOrEqual(44);}
