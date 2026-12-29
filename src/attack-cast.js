@@ -26,6 +26,16 @@ const AttackCast = (() => {
 
   function shark(g, x, y, s, rot, flip, open, chunk, tier, t) {
     pose(g, x, y, rot * Math.PI / 180, s * flip, s);
+    if (!beast(g,'shark',{bite:open,t})) paintedShark(g,tier,t,open);
+    if (chunk > .01) {
+      pose(g,112,13,.09); g.globalAlpha*=chunk;
+      shape(g,'M-6 -18 Q23 -9 15 9 L-3 18 1 9 -6 6 0 0 -6 -6 0 -10Z','#fffbea','#693f46',1);
+      shape(g,'M6 -8 L12 0 6 8 1 0Z','#cc3557'); g.restore();
+    }
+    g.restore();
+  }
+
+  function paintedShark(g,tier,t,open) {
     const cold = aura[tier], wave = Math.sin(t * .014);
     const hide = tier === 1 ? ['#91f7ff','#228cc3','#193471','#071938'] :
       tier === 2 ? ['#ffb576','#c3453e','#691d38','#240d2a'] : ['#abffff','#5364f2','#331a79','#090731'];
@@ -77,12 +87,6 @@ const AttackCast = (() => {
     g.restore();
     for (let i=0;i<7;i++) oval(g,-30-10*i,-12+i*2,3.1-i*.3,1.4,cold);
     frame(g,'shark',t/82,72,17,-6);
-    if (chunk > .01) {
-      pose(g,112,13,.09); g.globalAlpha*=chunk;
-      shape(g,'M-6 -18 Q23 -9 15 9 L-3 18 1 9 -6 6 0 0 -6 -6 0 -10Z','#fffbea','#693f46',1);
-      shape(g,'M6 -8 L12 0 6 8 1 0Z','#cc3557'); g.restore();
-    }
-    g.restore();
   }
 
   // Taper a pair of light streaks behind the spinning head. The arc is
@@ -112,8 +116,30 @@ const AttackCast = (() => {
   const sheetKey=(style,tier)=>['cannon','ufo','swords'].includes(style)?style+'-'+tier:style;
   // Only one showdown owns the stage. Freeze its art before any targets
   // animate so every seat sees the same cast even on a slow connection.
-  let stageStyle, stageImage;
+  let stageStyle, stageImage, pending, active, requested;
+  function beast(g,style,state) {
+    if(active?.style!==style)return false;
+    try { return active.draw(g,state); }
+    catch { active=null;return false; }
+  }
+  // All seats converge at the same animation phase. Render once, then
+  // project that frame at each seat before the next WebGL clear.
+  function fusion(g,style,agents,scale,t) {
+    if(pending?.style!==style)return false;
+    try {
+      return pending.draw(g,{t,stride:t*.015,flap:t*.013,bite:.35,
+        rise:1,reach:.5,squeeze:0,x:70,y:4},(canvas,w,h)=>{
+        for(const a of agents){
+          const s=scale*(style==='dragon'||style==='kraken' ? .31 : .39);
+          pose(g,a.x,a.y,a.ang,s,Math.cos(a.ang)<0?-s:s);
+          g.drawImage(canvas,-w/2,-h/2,w,h);
+          g.restore();
+        }
+      });
+    } catch {return false;}
+  }
   function enter(style,tier) {
+    active=pending?.style===style&&pending.tier===tier?pending:null;
     stageStyle=style;
     stageImage=loaded(style,tier);
     // Bound decoded texture memory during long sessions. Retain recent
@@ -137,6 +163,13 @@ const AttackCast = (() => {
     return true;
   }
   function warm(style,tier) {
+    if(['dragon','kitsune','wolf','eagle','kraken','shark'].includes(style)){
+      const ticket=requested={};
+      pending=active=null;
+      import('/models/crown/beasts.js?v=1').then(mod=>{
+        if(ticket===requested)pending=mod.prepare(style,tier);
+      }).catch(()=>{}); // Keep the illustrated cast if WebGL is unavailable.
+    }
     const key=sheetKey(style,tier);
     if (sheets.has(key)) {
       const recent=sheets.get(key);
@@ -280,6 +313,7 @@ const AttackCast = (() => {
     const face=Math.cos(rot)<0?-1:1;
     const pitch=Math.atan2(Math.sin(rot),Math.abs(Math.cos(rot))) * .38;
     pose(g,x,y,pitch*face,s*face,s);
+    if(beast(g,'eagle',{flap,dive,t})){g.restore();return;}
     const light=['','#ffcc65','#ff802e','#78f6ff'][tier];
     const warm=['','#975126','#ce252a','#6037bd'][tier];
     const plumage=gradient(g,0,-38,0,30,'#ffe9aa',warm,ink);
@@ -350,6 +384,7 @@ const AttackCast = (() => {
   function wolf(g,x,y,s,rot,stride,bite,tier,t) {
     const face=Math.cos(rot)<0?-1:1, lean=Math.atan2(Math.sin(rot),Math.abs(Math.cos(rot)));
     pose(g,x,y,lean*face*.58,face*s,s);
+    if(beast(g,'wolf',{stride,bite,t})){g.restore();return;}
     const glow=aura[tier], coat= tier===2?'#b8394c':tier===3?'#6044b8':'#3e659f';
     const fur=gradient(g,0,-42,0,35,'#a4e8ff',coat,'#1e2855','#0c1532');
     const snow=gradient(g,0,-39,8,38,'#fff','#c9f1ff','#6e94ca',coat);
@@ -518,5 +553,5 @@ const AttackCast = (() => {
     }
     g.restore();
   }
-  return { warm, loaded, enter, frame, artillery, saucer, shark, warmHammer, hammer, hammerArc, bird, wolf, kraken, sword, beacon };
+  return { fusion, in3D:style=>active?.style===style, beast, warm, loaded, enter, frame, artillery, saucer, shark, warmHammer, hammer, hammerArc, bird, wolf, kraken, sword, beacon };
 })();
