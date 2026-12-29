@@ -1261,7 +1261,7 @@ for(const size of [3,12]){
   const {identify,getUser}=platform;
   try{
     platform.identify=async req=>req.headers.testUser;
-    platform.getUser=async id=>({id,nick:'Sky',eq:{av:'samurai',acc:'hat'}});
+    platform.getUser=async id=>({id,nick:'Sky',eq:{av:'samurai',bd:'gold',acc:'hat'}});
     const guest=(await call(api,{action:'create',name:'Guest'})).j;
     const link={action:'linkAccount',pid:guest.meId,tok:guest.tok,code:guest.code};
     const account={testUser:'first'};
@@ -1270,7 +1270,7 @@ for(const size of [3,12]){
     const linked=(await call(api,link,{},account)).j;
     assert.equal(linked.guestSeat,false);
     assert.equal(linked.hostId,guest.meId);
-    assert.deepEqual(linked.players,[{id:guest.meId,name:'Sky',av:'samurai',acc:'hat'}]);
+    assert.deepEqual(linked.players,[{id:guest.meId,name:'Sky',av:'samurai',acc:'hat',bd:'gold'}]);
     assert.equal((await call(api,link,{},{testUser:'other'})).s,403);
     const second=(await call(api,{action:'join',code:guest.code,name:'Guest2'})).j;
     assert.equal((await call(api,{...link,pid:second.meId,tok:second.tok},{},account)).s,409);
