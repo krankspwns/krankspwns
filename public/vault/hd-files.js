@@ -3,7 +3,6 @@
 import {limited} from '/last-train-resolution.js';
 
 export const AT='/models/vault/hd/',V='?v=6'; // raise V whenever the files change: they are cached for good
-const NEWER={court:'?v=7'}; // one changed file does not send everybody the whole map again
 export const AREAS=['verdant','astral','glacier','inferno'];
 export const MARKS=AREAS.map(a=>a+'-mark'); // the landmark at the back of each garden
 export const TILES=['stone','moss','bark',...(limited?[]:['stone-n','moss-n','bark-n'])],CARDS=['leaf','blossom','maple','ivy','fern','palm','fir'];
@@ -33,7 +32,7 @@ function worker(i){
   return w;
 }
 async function read(name,lane){
-  const url=AT+name+'.bin'+(NEWER[name]||V);
+  const url=AT+name+'.bin'+V;
   try{
     const w=worker(lane);if(w.broken)throw new Error('no worker');
     return await new Promise((resolve,reject)=>{const id=++count;waiting.set(id,{resolve,reject,worker:w});w.postMessage({id,url})});

@@ -23,7 +23,7 @@ for k in range(8):          # the compass rose
     with at(0, 0, 0, k * tau / 8):
         prism(gold, [(-w - .05, 2.3), (w + .05, 2.3), (0, L + .16)], -.05, .010, .003)
         with col(ACCENT): prism(stone, [(-w, 2.36), (0, 2.36), (0, L)], -.05, .018, .004)
-        with col(ACCENT): prism(stone, [(0, 2.36), (w, 2.36), (0, L)], -.05, .018, .004)  # one colour: half pale, a point looks like a standing pyramid
+        with col(LIME): prism(stone, [(0, 2.36), (w, 2.36), (0, L)], -.05, .018, .004)
 for k in range(8):          # eight avenues across the lawns
     W = 2.9 if k % 2 == 0 else 3.4; n = 4 if k % 2 == 0 else 5; END = 27.3 if k % 2 == 0 else 28.1
     with at(0, 0, 0, k * tau / 8):
