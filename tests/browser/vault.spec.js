@@ -2414,6 +2414,13 @@ test('host party controls fit a short landscape browser with both map and mode v
   await page.route('**/vault/world.js',route=>route.fulfill({contentType:'text/javascript',body:'export function world(){}'}));
   await page.setViewportSize({width:738,height:336});
   await page.goto('/vault.html');
+  await expect(page.locator('#stats .turn-name')).toHaveText('Vault Rush');
+  for(const [width,height] of [[568,280],[738,336],[844,390]]){
+    await page.setViewportSize({width,height});
+    await page.evaluate(()=>document.fonts.ready);
+    await page.screenshot({path:info.outputPath('entry-'+width+'.png')});
+    expect(await page.locator('#panel').evaluate(el=>el.scrollHeight<=el.clientHeight+1&&el.scrollWidth<=el.clientWidth+1)).toBe(true);
+  }
   await page.fill('#name','appletrees');
   await page.click('#create');
   await addTestBot(page);
