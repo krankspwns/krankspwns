@@ -619,7 +619,7 @@ function hallPanel() {
     const heights = { 1: 86, 2: 62, 3: 44 };
     podium = el('div', { class: 'podium' + (anim ? ' anim' : '') }, ...order.map((h) => {
       const size = h.rank === 1 ? 54 : 44, r3 = Math.min(h.rank, 3);
-      const node = el('div', { class: 'pd pd' + r3 + (h.id === st.meId ? ' me' : ''), 'data-pid': h.id },
+      const node = el('div', { class: 'pd pd' + r3 + (h.id === st.meId ? ' me' : ''), ...crownTap(h.player),'data-pid': h.id },
         h === top[0] ? el('i', { class: 'pd-beam' }) : '',
         h === top[0] ? el('span', { class: 'pd-spark' }, ...[0, 1, 2, 3, 4].map(() => el('i'))) : '',
         h.rank === 1 ? el('span', { class: 'pd-crown' }, icon('trophy', 22)) : '',
@@ -636,7 +636,7 @@ function hallPanel() {
   const rows = el('div', { class: 'hall' });
   rest.forEach((h, i) => {
     const me = h.id === st.meId;
-    rows.append(el('div', { class: 'hrow' + (me ? ' me' : '') + (h.rank === 1 ? ' top' : ''), 'data-pid': h.id, style: anim ? `animation-delay:${hd + (podium ? 1.1 : 0) + i * 0.07}s` : 'animation:none' },
+    rows.append(el('div', { class: 'hrow' + (me ? ' me' : '') + (h.rank === 1 ? ' top' : ''), ...crownTap(h.player),'data-pid': h.id, style: anim ? `animation-delay:${hd + (podium ? 1.1 : 0) + i * 0.07}s` : 'animation:none' },
       el('span', { class: 'hrank', style: h.rank <= 3 ? `background:${medals[h.rank - 1]};color:#1a1407` : '' }, h.rank === 1 ? icon('trophy', 16) : String(h.rank)),
       el('span', { class: 'hav' }, arFigure(h.player, .28, 30, mood(h))),
       el('span', { class: 'hname' }, el('b', {}, gmBadge(h.player), h.name + (me ? t('you') : '')), el('small', {}, t('hallLost', { n: h.lost }))),

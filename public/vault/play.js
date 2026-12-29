@@ -272,7 +272,7 @@ function hall(people,me){
       const face=window.AvatarArt?.el(q.av||'fox',q.acc);
       if(face){face.setAttribute('aria-hidden','true');who.prepend(face)}
       who.lastChild.textContent=q.name;
-      who.title=q.name;
+      who.title=q.name;viewPlayer(who,q);
       if(q.id===me.id)who.append('You');
       const percent=total?100*q.score/total:0;
       row.style.setProperty('--share',percent+'%');
@@ -317,6 +317,15 @@ function accountButton(account){
     else Platform.openProfile();
   };
 }
+function viewPlayer(node,q){
+  node.removeAttribute('aria-hidden');
+  node.tabIndex=0;
+  node.setAttribute('role','button');
+  node.setAttribute('aria-label','View '+q.name);
+  node.classList.add('vr-profile-link');
+  node.onclick=()=>Platform.playerProfile(seat,q);
+  node.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();node.click()}};
+}
 function roster(people,host){
   const list=$('members');
   list.replaceChildren();
@@ -342,6 +351,7 @@ function roster(people,host){
     if(team)row.dataset.side=q.side;
     who.append(role);
     row.append(AvatarArt.el(q.av||'fox',q.acc),who);
+    viewPlayer(row.firstElementChild,q);viewPlayer(who,q);
     if(host&&team){
       const move=document.createElement('button'),side=1-q.side;
       move.className='moveSide';
@@ -358,20 +368,21 @@ function roster(people,host){
     }
     if(host&&q.id!==room.meId){
       const remove=document.createElement('button');
-      remove.textContent=team?'×':'Remove';
-      remove.title='Remove '+q.name;
-      remove.setAttribute('aria-label','Remove '+q.name);
-      remove.onclick=()=>{
+      remove.textContent='•••';remove.className='vr-more';
+      remove.title='Manage '+q.name;
+      remove.setAttribute('aria-label',remove.title);
+      remove.onclick=()=>Platform.playerOptions(q,()=>Platform.playerProfile(seat,q),[['Remove player',()=>{
         $('roster').close();
         ask('Remove '+q.name+'?',q.bot?'This bot will leave the party.':'They will lose their current seat. They can join again with the room code.',
           'Remove',()=>action('kick',{target:q.id}));
-      };
+      },true]]);
       row.append(remove);
     }
     (team?columns[q.side]:list).append(row);
   }
 }
 function render(){
+  window.Platform?.trackRoom?.(seat,room);
   const p=own(),phase=room?.phase,run=phase==='run',host=room?.hostId===p?.id;
   const account=window.Platform?.account(),people=room?.players.filter(q=>!q.departed)||[];
   preview={id:'preview'+(account?.eq?.av||'fox')+(account?.eq?.acc||''),av:account?.eq?.av||'fox',acc:account?.eq?.acc,name:''};
@@ -387,7 +398,7 @@ function render(){
   }else if(!run)setText('stats','VAULT RUSH');
   if(!run)$('idleWarning').hidden=true;
   if(phase!=='lobby'){
-    if($('roster').open)$('roster').close();
+    if($('roster').open&&$('roster').dataset.phase!==phase)$('roster').close();
     if($('ask').open&&$('ask').querySelector('[value=yes]').textContent==='Remove')$('ask').close();
   }
   const team=!!room?.team;
@@ -415,7 +426,7 @@ function render(){
     return;
   }
   if(phase==='lobby'){
-    $('botTools').hidden=!host;
+    $('botTools').hidden=!host;$('roster').dataset.phase='lobby';
     $('panel').innerHTML='<div class="party"><small>Raid party · '+people.length+'/12</small><button id="serverStatus" aria-live="polite"></button></div>'+
       '<div class="row joinParty"><button id="roomCode" title="Copy room code"></button><button id="invite"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><circle cx="8" cy="8" r="4"/><path d="M1 21v-2a7 6 0 1 1 14 0v2zM18 6h2v4h4v2h-4v4h-2v-4h-4v-2h4z"/></svg>Invite</button></div>'+
       '<button id="players"><svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><circle cx="9" cy="7" r="4"/><circle cx="18" cy="9" r="3" opacity=".7"/><path d="M1 21v-2a8 7 0 0 1 16 0v2zM19 21v-2q0-4-2-5 6-1 6 6v1z"/></svg>Players<span></span><b>›</b></button>'+
@@ -864,9 +875,17 @@ addEventListener('keydown',keyboard);addEventListener('keyup',keyboard);addEvent
 }
 addEventListener('resize',()=>{if(innerHeight>=innerWidth)reset()});
 const drawer=$('drawer');
+$('partyProfiles').onclick=()=>{
+  if(!room)return;
+  $('botTools').hidden=true;
+  $('roster').dataset.phase=room.phase;
+  roster(room.players.filter(q=>!q.departed),false);
+  $('roster').showModal();
+};
 $('menu').onclick=()=>{
   reset();
   if(locked())document.exitPointerLock();
+  $('partyProfiles').hidden=!room||room.phase==='lobby';
   drawer.showModal();
 };
 // Close before opening a second dialog so focus returns to the game menu.

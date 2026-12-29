@@ -1,3 +1,5 @@
+This gallery shows the earlier design. [See the updated flow for all three games](../social/).
+
 # Friends in Crown Clash and Vault Rush
 
 Local test rooms at 844 × 390 with simulated accounts. Benny hosts, Mika is in the room, and Luna sends a friend request from outside it. All codes shown are test data.

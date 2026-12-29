@@ -2651,12 +2651,14 @@ test('Vault host can review and remove players in the landscape lobby',async({pa
   }
   await page.click('#players');
   await expect(page.locator('#members .member')).toHaveCount(3);
-  await expect(page.getByRole('button',{name:'Remove Captain'})).toHaveCount(0);
+  await expect(page.getByRole('button',{name:'Manage Captain'})).toHaveCount(0);
   await page.screenshot({path:info.outputPath('roster.png')});
-  await page.getByRole('button',{name:'Remove Fox'}).click();
+  await page.getByRole('button',{name:'Manage Fox'}).click();
+  await page.getByRole('button',{name:'Remove player',exact:true}).click();
   await page.click('#ask [value=no]');
   await page.click('#players');
-  await page.getByRole('button',{name:'Remove Fox'}).click();
+  await page.getByRole('button',{name:'Manage Fox'}).click();
+  await page.getByRole('button',{name:'Remove player',exact:true}).click();
   await page.click('#ask [value=yes]');
   await expect(page.locator('.party small').first()).toContainText('2/12');
   expect((await request.post('/api/vault',{data:{action:'state',code,pid:guest.meId,tok:guest.tok}})).status()).toBe(403);

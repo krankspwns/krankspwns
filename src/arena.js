@@ -644,7 +644,7 @@ function openSeatPeek(pid, active) {
   const shut = el('button', { type: 'button', class: 'ghost arwclose', onclick: close }, t('tipClose'));
   const box = el('div', { class: 'arwbox arpeekbox', role: 'dialog', 'aria-modal': 'true', 'aria-label': p.name },
     el('div', { class: 'arwhead' },
-      el('div', { class: 'arwh' }, avatarEl(p.avatar, 30, '', p.acc, p.bd), el('b', {}, p.name), el('span', { class: 'arwt' + (pts ? ' bad' : '') }, pts ? '×' + pts : '0')),
+      el('div', { class: 'arwh',...crownTap(p) }, avatarEl(p.avatar, 30, '', p.acc, p.bd), el('b', {}, p.name), el('span', { class: 'arwt' + (pts ? ' bad' : '') }, pts ? '×' + pts : '0')),
       shut),
     el('div', { class: 'arwb' + (mine ? ' me' : '') }, ...rows));
   const o = el('div', { class: 'arov arseat-ov', onclick: (e) => { if (e.target === o) close(); } }, box);
@@ -673,7 +673,7 @@ function buildWholeTableBoards(active) {
         lost ? el('span', { class: 'arwp' }, '×' + res.penalty) : res ? el('span', { class: 'arwp ok' }, icon('tick', 11)) : el('span', { class: 'arwp' }));
     });
     return el('div', { class: 'arwb' + (mine ? ' me' : '') },
-      el('div', { class: 'arwh' }, avatarEl(p.avatar, 22, '', p.acc, p.bd), el('span', { class: 'tn' }, gmBadge(p), p.name + (mine ? t('you') : '')), el('span', { class: 'arwt' + (pen ? ' bad' : '') }, pen ? '×' + pen : '0')),
+      el('div', { class: 'arwh',...crownTap(p) }, avatarEl(p.avatar, 22, '', p.acc, p.bd), el('span', { class: 'tn' }, gmBadge(p), p.name + (mine ? t('you') : '')), el('span', { class: 'arwt' + (pen ? ' bad' : '') }, pen ? '×' + pen : '0')),
       ...rows);
   });
 }

@@ -2194,3 +2194,14 @@ body[data-voice=muted] #chatFab::after { content:""; position:absolute; left:-4p
 
 .cc-voice small { font-size:12px; font-weight:600; color:#a2eed6; margin-right:4px; }
 @media(max-width:570px) { .cc-voice small { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); } }
+
+.pl-ov .guide.pl{width:min(700px,96vw);background:radial-gradient(ellipse at top left,#253d59,#111c31 70%);border:1px solid #fbd58670}
+.pl-ov .plist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.pl-ov .prow{position:relative;gap:7px;padding:6px 8px;background:#bbdfff0b;border:1px solid #ffffff12;align-content:center}
+.pl-ov .prow .pname{font-size:14px}
+.pl-ov .prow .ptags{gap:4px;flex-wrap:wrap}
+.pl-ov .prow button:is(.cc-more,.cc-view){display:grid;place-items:center;background:none;border:0;box-shadow:none;min-height:40px;width:40px;color:#b1cce4;padding:0}
+.pl-ov .cc-view:after,.cc-seat:after{display:none}
+.pl-ov .cc-more:hover{background:#ffffff12}
+.cc-seat,.hall .hrow,.podium .pd{cursor:pointer}
+@media(max-width:550px){.pl-ov .plist{grid-template-columns:1fr}}

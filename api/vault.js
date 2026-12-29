@@ -55,7 +55,11 @@ async function run(body,uid){
       while(r.players.some(q=>q.name.toLowerCase()===p.name.toLowerCase()))p.name=name.slice(0,13)+' '+n++;
       r.players.push(p);
     }
-    if(account)r.acct[p.id]=uid;
+    if(account){
+      r.acct[p.id]=uid;
+      (r.accountEpoch ||= {})[p.id]=account.roomEpoch || 0;
+      p.bd=look.bd||'';
+    }
     if(r.team)seatTeams(r);
     r.hostId ||= p.id;
     const tok=crypto.randomBytes(30).toString('hex');
@@ -78,8 +82,8 @@ async function run(body,uid){
     me.name=name;
     let n=2;
     while(r.players.some(p=>p!==me&&p.name.toLowerCase()===me.name.toLowerCase()))me.name=name.slice(0,13)+' '+n++;
-    me.av=look.av||'fox';me.acc=look.acc||'';
-    r.acct[me.id]=uid;
+    me.av=look.av||'fox';me.acc=look.acc||'';me.bd=look.bd||'';
+    r.acct[me.id]=uid; (r.accountEpoch ||= {})[me.id]=account.roomEpoch || 0;
     await store.save(r);
     return view(r,me.id);
   }
