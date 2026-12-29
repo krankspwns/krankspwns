@@ -1,3 +1,4 @@
+import {openGuide} from './guide.js';
 import {moves,portraits,voiceIcons} from './action-icons.js';
 import {scoreboard} from './arcade.js';
 import {radar} from './radar.js';
@@ -826,7 +827,7 @@ $('menu').onclick=()=>{
 drawer.addEventListener('click',e=>{
   if(e.target.closest('button')||e.target===drawer&&e.clientX<drawer.getBoundingClientRect().left)drawer.close();
 },true);
-$('help').onclick=()=>{reset();$('rules').showModal()};
+$('help').onclick=()=>{reset();openGuide(view.gentle,desktopControls())};
 $('leave').onclick=()=>ask('Leave Vault Rush?',room?.phase==='run'?'Your seat and any gold in your sack will be lost.':'You can come back with the room code.','Leave',()=>action('leave'));
 const store=()=>{try{localStorage.setItem('vr-options',JSON.stringify(options))}catch{}};
 $('settings').onclick=()=>{

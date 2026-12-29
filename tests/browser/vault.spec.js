@@ -2490,3 +2490,36 @@ test('HD map falls back to Classic when its files cannot load',async({page})=>{
   await page.goto('/vault.html');
   await expect(page.locator('#mapLook')).toHaveText('Map · Classic ⇄',{timeout:60000});
 });
+
+test('Vault guide covers the loot pool, pauses motion and fits landscape',async({page},info)=>{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.route('**/vault/world.js',route=>route.fulfill({contentType:'text/javascript',body:'export function world(){}'}));
+  await page.setViewportSize({width:738,height:336});
+  await page.goto('/vault.html');
+  await page.click('#menu');
+  await page.click('#help');
+  await expect(page.locator('#guideText')).toContainText('Bank gold');
+  await expect(page.locator('#guideMotion')).toHaveAttribute('aria-label','Play animation');
+  await page.click('#guideMotion');
+  await expect(page.locator('#guideStage i')).toHaveCSS('animation-play-state','running');
+  await page.click('#rules nav button:nth-child(2)');
+  const items=page.locator('#guideList button');
+  await expect(items).toHaveCount(await page.evaluate(()=>vaultSimulation.ITEMS.length));
+  for(const item of await items.all()){
+    await item.click();
+    await expect(page.locator('#guideStage svg')).toBeVisible();
+    await expect(page.locator('#guideText p')).toHaveCount(2);
+  }
+  await items.first().click();
+  for(const [width,height] of [[568,280],[738,336],[844,390],[1280,720]]){
+    await page.setViewportSize({width,height});
+    await page.screenshot({path:info.outputPath('guide'+width+'.png')});
+    expect(await page.locator('#guideList button').evaluateAll(nodes=>nodes.filter(n=>n.scrollWidth>n.clientWidth+1).map(n=>n.textContent))).toEqual([]);
+  }
+  await page.click('#rules nav button:last-child');
+  await page.getByRole('button',{name:'Guardians',exact:true}).click();
+  await expect(page.locator('#guideText')).toContainText('150 HP');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#rules')).toBeHidden();
+  await expect(page.locator('#menu')).toBeFocused();
+});
