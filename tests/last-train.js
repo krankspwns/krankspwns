@@ -118,23 +118,29 @@ function sharedNightTests() {
     for(const [id,p] of Object.entries(room.loungeSpots))
       if(id!==b.id)assert(Math.hypot((p.x-x)*12,(p.y-y)*4.5)>=1);
   }
-  for(const [picks,duration] of [[[],120],[[2,3,5],150],[[2,2,3],120],[[2,2,2,3],120],[[5],150],[[5,5,5,5,5,5],300]]){
+  for(const [picks,duration] of [[[],120],[[2,3,5],210],[[2,2,3],150],[[2,2,2,3],150],[[5],300],[[5,5,5,5,5,5],300]]){
     const room=patrol(),[a,b,c]=room.players;
     room.openFloor=true;
     morning(room);
     const pick=(p,minutes)=>r.floorAction(room,p,{action:'minutes',minutes});
     assert.equal(room.duration,10);
-    assert.equal(r.view(room,a).minutes,2);
-    assert.equal(r.view(room,b).timeZones[a.id],2);
-    const move = (x,y) => r.floorAction(room,a,{action:'minutes',minutes:5,x,y});
+    assert.equal(r.view(room,a).minutes,null);
+    assert.equal(r.view(room,b).timeZones[a.id],null);
+    const move = (x,y,minutes=null) => r.floorAction(room,a,{action:'minutes',minutes,x,y});
     rejected(()=>move(1.1,.4),400);
     rejected(()=>move(.3,undefined),400);
-    move(.45,.6);
-    move(.53,.78);
-    assert.deepEqual(r.view(room,b).timeSpots[a.id],{x:.53,y:.78});
-    assert.equal(r.view(room,b).timeZones[a.id],5);
+    // Where a traveller stands is the vote, whatever the request claims.
+    for(const [x,y,zone] of [[.2,.2,2],[.8,.1,3],[.1,.9,4],[.53,.8,5]]){
+      move(x,y,2);
+      assert.deepEqual(r.view(room,b).timeSpots[a.id],{x,y});
+      assert.equal(r.view(room,b).timeZones[a.id],zone);
+    }
+    // Stepping back onto the medallion takes the vote back.
+    move(.53,.55);
+    assert.equal(r.view(room,a).minutes,null);
     pick(a,2);
-    assert.equal(r.view(room,b).timeSpots[a.id],undefined);
+    assert(r.view(room,b).timeSpots[a.id].x<.5);
+    move(.5,.5);
     rejected(()=>pick(a,1),409);
     picks.forEach((m,i)=>pick(room.players[i],m));
     r.advance(room);

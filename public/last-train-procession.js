@@ -3,49 +3,27 @@ import { resolution, limited } from './last-train-resolution.js';
 import { face } from './last-train-face.js';
 import { character, standAt } from './avatars3d/studio.js';
 import { loadSet, polish, reflect } from './last-train-sets.js';
+import { carriageEnd, preloadPass, LAND } from './last-train-pass.js';
+export { preloadPass };
 
 // Timeline is relative to the room clock, including for a late join or reload.
-export function procession(canvas, state, out, elapsed, riders) {
+// With `vote`, the lounge rug is the dawn ballot: riders walk its four quarters and the camera sits close.
+export function procession(canvas, state, out, elapsed, riders, vote) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: !limited });
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(40, 1, 0.05, 65);
-  scene.background = new T.Color(out ? 0x35577b : 0x120a14);
-  if (out) scene.fog = new T.FogExp2(0x354760, 0.022);
-  scene.add(new T.HemisphereLight(0xfff7ed, 0xffdacb, 1.65));
+  // Riders are placed through the lounge's own lens, even while the camera is still travelling to it.
+  const lens = riders ? new T.PerspectiveCamera(40, 1, 0.05, 65) : camera;
+  scene.background = new T.Color(0x120a14);
+  const ambient = new T.HemisphereLight(0xfff7ed, 0xffdacb, 1.65);
+  scene.add(ambient);
   const sun = new T.DirectionalLight(0xffe1ad, 2.1);
   sun.position.set(-4, 6, 5);
   scene.add(sun);
   const cyan = new T.DirectionalLight(0x8fdfff, 1.4);
   cyan.position.set(2, 4, -4);
   scene.add(cyan);
-  const gold = 0xd5a65e,
-    teal = 0x143e48,
-    wood = 0x49252a,
-    ink = 0x101c2d,
-    cream = 0xffdf91;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const boxGeometry = new T.BoxGeometry(),
-    materials = new Map();
-  function mat(color) {
-    if (!materials.has(color))
-      materials.set(
-        color,
-        new T.MeshStandardMaterial({
-          color,
-          roughness: 0.55,
-          metalness: color === gold ? 0.45 : 0.08,
-          emissive: color === cream ? 0xffb73a : 0,
-        }),
-      );
-    return materials.get(color);
-  }
-  function box(x, y, z, w, h, d, color, parent = scene) {
-    const m = new T.Mesh(boxGeometry, mat(color));
-    m.scale.set(w, h, d);
-    m.position.set(x, y, z);
-    parent.add(m);
-    return m;
-  }
   function group(x, y, z) {
     const g = new T.Group();
     g.position.set(x, y, z);
@@ -53,58 +31,17 @@ export function procession(canvas, state, out, elapsed, riders) {
     return g;
   }
   const ease = (t, a, b) => T.MathUtils.smoothstep(t, a, b);
-  const shutters = [],
-    cabins = [],
-    trees = [],
+  const cabins = [],
     walkers = [];
   let dead = false,
     frame,
     last = 0;
-  let backlight, reflected, dirty = true;
+  let backlight, reflected, carriage, dirty = true;
   if (out) {
-    box(0, -0.14, 7, 40, 0.22, 16, wood);
-    box(0, 0, 7, 16, 0.03, 16, 0x77243a);
     backlight = new T.PointLight(0xffc882, 2, 7);
-    backlight.position.set(0, 1.52, 1);
+    backlight.position.set(0, 1.5, 1.6);
     scene.add(backlight);
-    // A vestibule with two brass-framed sliding doors and a moving mountain pass beyond.
-    for (const side of [-1, 1]) {
-      box(side * 6, 2, -1, 9, 5, 0.3, teal);
-      for (let j = 0; j < 5; j++) {
-        const x = side * (2.9 + j * 2.65);
-        box(x, 2, -0.8, 2.35, 2.4, 0.15, gold);
-        box(x, 2, -0.69, 2.2, 2.25, 0.16, 0x214764);
-        box(x, 1.93, -0.57, 2.23, 0.065, 0.08, gold);
-        box(x, 0.43, -0.68, 2.38, 0.7, 0.22, wood);
-      }
-      box(side * 1.57, 1.8, -0.8, 0.17, 3.8, 0.45, gold);
-      box(side * 1.91, 2, -0.45, 0.12, 1.45, 0.18, cream);
-      const door = group(side * 0.75, 0, -1);
-      const panel = box(0, 1.75, 0, 1.5, 3.5, 0.15, 0x254758, door);
-      box(0, 2.3, 0.1, 1.07, 1.32, 0.1, gold, door);
-      box(0, 2.3, 0.17, 0.96, 1.2, 0.08, ink, door);
-      box(-side * 0.68, 1.75, 0.12, 0.055, 3.5, 0.06, gold, door);
-      box(-side * 0.43, 1.18, 0.2, 0.07, 0.48, 0.14, cream, door);
-      for (const x of [-0.61, 0.61]) {
-        box(x, 1.73, 0.084, 0.024, 3.3, 0.035, gold, door);
-        for (const y of [0.17, 3.28]) box(x, y, 0.105, 0.09, 0.09, 0.04, gold, door).rotation.z = Math.PI / 4;
-      }
-      for (const y of [0.18, 1, 3.26]) box(0, y, 0.09, 1.22, 0.035, 0.035, gold, door);
-      for (const r of [0.24, 0.16])
-        box(0, 0.59, 0.1, r, r, 0.04, r === 0.24 ? gold : ink, door).rotation.z = Math.PI / 4;
-      const light = box(-side * 0.72, 1.76, 0.18, 0.044, 3.41, 0.046, cream, door);
-      shutters.push({ door, panel, side, light });
-    }
-    box(0, 3.98, -1, 4, 1, 0.4, wood);
-    box(0, 3.51, -0.72, 3.33, 0.09, 0.1, gold);
-    box(0, 0, -0.48, 3, 0.06, 0.65, gold);
-    box(0, -2, -8, 21, 0.6, 14, 0x1a374b);
-    for (let i = 0; i < 18; i++) {
-      const m = new T.Mesh(new T.ConeGeometry(1.4, 4.6, 8), mat(i % 2 ? 0x244d55 : 0x112c40));
-      m.position.set(i, 1, -6 - (i % 4));
-      scene.add(m);
-      trees.push(m);
-    }
+    carriage = carriageEnd(scene, renderer, { reduced, limited, ready: () => (dirty = true) });
   } else {
     // The lounge and its corridor use the same sculpted rooms as the night walk.
     Promise.all([loadSet('lounge'), loadSet('hall')])
@@ -193,9 +130,9 @@ export function procession(canvas, state, out, elapsed, riders) {
     shadow.rotation.x = -Math.PI / 2;
     shadow.position.y = 0.045;
     actor.add(shadow);
-    const rig = group(0, out ? 0.9 : 0, 0);
+    const rig = group(0, out ? 0.72 : 0, 0);
     actor.add(rig);
-    const w = { rider: riders?.[i], actor, rig, shadow, i, seat, own: p.id === state.meId };
+    const w = { id: p.id, rider: riders?.[i], actor, rig, shadow, i, seat, own: p.id === state.meId };
     walkers.push(w);
     character(p.look?.av || 'fox', p.look?.acc)
       .catch(() => character('cat'))
@@ -204,7 +141,7 @@ export function procession(canvas, state, out, elapsed, riders) {
           dispose(model.scene);
           return;
         }
-        standAt(model, out ? 1.8 : 1.35, 0.04 - (out ? 0.9 : 0));
+        standAt(model, out ? 1.5 : 1.35, 0.04 - (out ? 0.72 : 0));
         rig.add(model.scene);
         w.mixer = model.mixer;
         if (w.rider) {
@@ -229,15 +166,33 @@ export function procession(canvas, state, out, elapsed, riders) {
         w.rider?.button.classList.add('model-ready');
         dirty = true;
         for (const clip of model.animations)
-          if (['Walk', 'Idle'].includes(clip.name)) w[clip.name] = model.mixer.clipAction(clip).play();
+          if (['Walk', 'Idle', ...(out ? ['Celebrate'] : [])].includes(clip.name)) w[clip.name] = model.mixer.clipAction(clip).play();
       })
       .catch(() => {});
   }
-  const quality=resolution();
+  const quality=resolution(), moon = new T.Color(0xa9c2ff);
   const ray = new T.Raycaster(),
     floor = new T.Plane(new T.Vector3(0, 1, 0), 0);
   const point = new T.Vector3();
-  function draw(now, still, stageWidth, stageHeight) {
+  // The rug: 13 by 5.6 steps around the medallion.
+  const toFloor = (x, y) => point.set((x - 0.5) * 13, 0, 6.4 + (y - 0.5) * 5.6);
+  const quarters = vote ? ballotFloor(scene) : null;
+  const aim = new T.Vector3(),
+    aimHome = new T.Vector3(0, 0.62, 5.6),
+    aimVote = new T.Vector3(0, 0.5, 6.25),
+    home = new T.Vector3(0, 11.384, 18.02),
+    near = new T.Vector3();
+  const nearest = (from, to) => from + Math.atan2(Math.sin(to - from), Math.cos(to - from));
+  function onScreen(r, at, scale, width, height) {
+    point.copy(at).project(camera);
+    r.left = (width * (point.x + 1)) / 2;
+    r.top = (height * (1 - point.y)) / 2;
+    point.copy(at);
+    point.y = 1.35 * scale;
+    point.project(camera);
+    r.size = Math.max(1, r.top - (height * (1 - point.y)) / 2) / 0.89;
+  }
+  function draw(now, still, stageWidth, stageHeight, shot) {
     if (!riders) frame = requestAnimationFrame(draw);
     if (document.hidden || (!riders && now - last < (reduced ? 100 : 15))) return;
     const dt = Math.min(0.12, (now - last) / 1000);
@@ -260,27 +215,38 @@ export function procession(canvas, state, out, elapsed, riders) {
       aspect = width / height;
     camera.aspect = aspect;
     camera.updateProjectionMatrix();
-    if (out) {
-      const open = ease(t, 2, 3.2) - ease(t, 5.6, 6.94);
+    if (riders) {
+      const mix = shot?.mix || 0;
+      lens.aspect = aspect;
+      lens.zoom = 1.8 * Math.max(1, aspect / 2.85);
+      lens.position.copy(home);
+      lens.lookAt(aimHome);
+      lens.updateProjectionMatrix();
+      lens.updateMatrixWorld();
+      // The voting view stays close, but always wide enough for all four quarters.
+      const back = Math.max(9.4, 6.9 / (0.364 * aspect) + 2.2);
+      near.set(0, 0.5 + back * 0.74, 6.25 + back * 0.67);
+      camera.position.copy(home).lerp(near, mix);
+      camera.zoom = Math.exp(Math.log(lens.zoom) * (1 - mix));
+      camera.lookAt(aim.copy(aimHome).lerp(aimVote, mix));
+      camera.updateProjectionMatrix();
+      camera.updateMatrixWorld();
+      quarters?.update(mix, shot, reduced ? 0 : now / 1000);
+    } else if (out) {
+      const open = ease(t, 1.9, 3) - ease(t, 5.7, 6.94);
       const team = canvas.closest('dialog')?.dataset.team;
-      const push = reduced ? 0 : ease(t, 1.5, 4.6);
+      const push = reduced ? 0.6 : ease(t, 0.4, 4.4) - ease(t, 5.6, 7) * 0.35;
       const glow = team ? (reduced ? 1 : ease(t, 6.96, 7.9)) : 0;
       if (team) {
         backlight.color.setHex(team === 'bad' ? 0xff233d : 0x22ffad);
         backlight.intensity = glow * (10 + (reduced ? 0 : Math.sin(t * 4) * 1.1));
       }
-      sun.intensity = 2.1 - glow * 0.85;
-      for (const { door, panel, side, light } of shutters) {
-        door.position.x = side * (0.75 + open * 1.45);
-        if (team) {
-          panel.material.emissive.copy(backlight.color).multiplyScalar(0.19 * glow);
-          light.material = mat(team === 'bad' ? 0xff6262 : 0x72ffd7);
-          light.material.emissive.copy(backlight.color).multiplyScalar(2);
-        }
-      }
-      for (const [i, m] of trees.entries()) m.position.x = ((i * 2.5 + (reduced ? 0 : t * 12)) % 24) - 12;
-      camera.position.set(0, 1.95, Math.max(5.8 - push * 0.8, 4 / aspect));
-      camera.lookAt(0, 1.65, -0.6);
+      carriage.update(t, open, team, glow);
+      // The carriage rocks a little, and jolts when the doors meet.
+      const sway = reduced ? 0 : 1,
+        jolt = sway * Math.max(0, 1 - Math.abs(t - 6.98) * 5) * 0.03;
+      camera.position.set(sway * Math.sin(t * 0.9) * 0.05, 1.62 + sway * Math.sin(t * 2.3) * 0.012 + jolt, Math.max(8.6 - push * 1.0, 5.4 / aspect));
+      camera.lookAt(sway * Math.sin(t * 0.7) * 0.03, 2.12 - jolt, 0);
     } else {
       for (const { door, from } of cabins) door.position.x = from - 1.82 * (ease(t, 0.25, 1.25) - ease(t, 2.9, 4));
       const pan = reduced ? 1 : ease(t, 0.6, 6);
@@ -293,16 +259,26 @@ export function procession(canvas, state, out, elapsed, riders) {
     }
     for (const w of walkers) {
       const { actor, rig, shadow, i, seat, own } = w;
+      if (w.gone) continue;
       let walking = false;
       if (w.rider) {
         const r = w.rider;
         actor.visible = !r.button.hidden;
-        ray.setFromCamera({ x: (2 * r.left) / width - 1, y: 1 - (2 * r.top) / height }, camera);
+        if (r.px != null) {
+          actor.position.copy(toFloor(r.px, r.py));
+          rig.scale.setScalar(1.12);
+          rig.rotation.set(-0.12, T.MathUtils.damp(rig.rotation.y, nearest(rig.rotation.y, r.moving ? r.direction : 0), 14, dt), 0, 'YXZ');
+          rig.position.y = 0;
+          shadow.visible = false;
+          walking = r.moving;
+          onScreen(r, actor.position, rig.scale.x, width, height);
+        } else {
+        ray.setFromCamera({ x: (2 * r.left) / width - 1, y: 1 - (2 * r.top) / height }, lens);
         ray.ray.intersectPlane(floor, actor.position);
         // Project a unit of height at the traveller's feet to match the hit target.
         point.copy(actor.position);
         point.y = 1.35;
-        point.project(camera);
+        point.project(lens);
         rig.scale.setScalar((0.89 * r.size) / Math.max(1, r.top - (height * (1 - point.y)) / 2));
         rig.rotation.order = 'YXZ';
         const hit = reduced ? null : r.hit;
@@ -323,24 +299,41 @@ export function procession(canvas, state, out, elapsed, riders) {
             ? hit.direction
             : walking
               ? r.direction
-              : (r.facing ?? Math.atan2(-actor.position.x, camera.position.z - actor.position.z)),
+              : (r.facing ?? Math.atan2(-actor.position.x, lens.position.z - actor.position.z)),
           16,
           dt,
         );
+        if (shot && w.from) {
+          // Walked from the vote to a place in the circle.
+          const k = shot.walk, goal = point.copy(actor.position), size = rig.scale.x;
+          if (walking) w.heading = Math.atan2(goal.x - w.from.x, goal.z - w.from.z);
+          actor.position.copy(w.from).lerp(goal, k);
+          rig.scale.setScalar(T.MathUtils.lerp(1.12, size, k));
+          const turn = walking ? w.heading ?? 0 : (r.facing ?? 0);
+          w.turn = T.MathUtils.damp(w.turn ?? 0, nearest(w.turn ?? 0, turn), 9, dt);
+          rig.rotation.y = w.turn;
+          onScreen(r, actor.position, rig.scale.x, width, height);
+        }
+        }
       } else if (out) {
-        const walk = ease(t, 0.75, 3.9),
-          fly = T.MathUtils.clamp((t - 4.16) / 1.5, 0, 1);
-        walking = !reduced && walk < 1 && walk > 0;
+        // Along the runner, one look back at everyone, then the wind takes them.
+        const walk = ease(t, 0.5, 2.7),
+          step = ease(t, 2.6, 3.5),
+          fly = T.MathUtils.clamp((t - 4.2) / (LAND - 4.2), 0, 1);
+        walking = !reduced && t > 0.5 && step < 0.98;
         actor.position.set(
-          reduced ? 0 : -Math.min(3.5, aspect * 1.45) * (1 - walk),
+          reduced ? 0 : -Math.min(5.4, aspect * 2.1) * (1 - walk) + fly * fly * 0.85,
           0,
-          0.76 - 0.9 * walk - fly * 5,
+          1.55 - 1.6 * (reduced ? 0.6 : step) - fly * 5.1,
         );
-        rig.rotation.y = reduced ? 0 : 1.56 * (1 - ease(t, 3, 4)) + Math.PI * ease(t, 4, 4.5);
-        rig.position.y = 0.9 + (reduced ? 0 : fly * (5.4 - 6.6 * fly));
-        rig.rotation.z = reduced ? 0 : -fly * 3.4;
+        const turn = reduced ? 0 : 1.56 * (1 - ease(t, 2.5, 2.9)) + 3.14 * (ease(t, 2.6, 3) - ease(t, 3.45, 3.85));
+        rig.rotation.set(reduced ? 0 : -fly * 5.2, turn, reduced ? 0 : -fly * 1.4);
+        rig.position.y = 0.72 + (reduced ? 0 : fly * (3.3 - 4.9 * fly));
         shadow.visible = !fly;
-        actor.visible = t < 5.56 && (!reduced || !fly);
+        actor.visible = t < LAND + 0.06 && (!reduced || t < 4.2);
+        ambient.color.setHex(0xfff7ed).lerp(moon, fly);
+        sun.intensity = 2.1 - 1.1 * fly;
+        w.flail = reduced ? 0 : ease(t, 3.75, 4.15);
       } else {
         const side = seat % 2 ? -1 : 1,
           z = 0.2 - Math.floor((seat - 1) / 2) * 2.1;
@@ -357,7 +350,10 @@ export function procession(canvas, state, out, elapsed, riders) {
       }
       if (w.mixer) {
         w.Walk.weight = walking ? 1 : 0;
-        w.Idle.weight = 1 - w.Walk.weight;
+        const flail = w.Celebrate ? w.flail || 0 : 0;
+        if (w.Celebrate) w.Celebrate.weight = flail;
+        w.Walk.weight *= 1 - flail;
+        w.Idle.weight = 1 - w.Walk.weight - flail;
         // Restore the unmodified clip pose before applying this frame's gestures.
         if (w.posed) {
           if (w.head) w.head.quaternion.copy(w.headPose);
@@ -368,7 +364,7 @@ export function procession(canvas, state, out, elapsed, riders) {
             w.activeArm = null;
           }
         }
-        w.mixer.update(dt * (walking ? 1.4 : 1));
+        w.mixer.update(dt * (walking ? 1.4 : 1 + flail));
         w.posed = false;
         const r = w.rider;
         if (!reduced && r) w.speak?.(r.mouth);
@@ -405,8 +401,106 @@ export function procession(canvas, state, out, elapsed, riders) {
     cancelAnimationFrame(frame);
     dispose(scene);
     reflected?.dispose();
+    carriage?.dispose();
     renderer.dispose();
     renderer.forceContextLoss();
   };
-  return riders ? { draw, dispose: disposeScene } : disposeScene;
+  if (!riders) return disposeScene;
+  return {
+    draw,
+    dispose: disposeScene,
+    // Screen point to rug point, for walking to a tap.
+    pick(left, top) {
+      ray.setFromCamera({ x: (2 * left) / canvas.clientWidth - 1, y: 1 - (2 * top) / canvas.clientHeight }, camera);
+      const hit = ray.ray.intersectPlane(floor, new T.Vector3());
+      if (!hit || hit.z < 2.4) return null;
+      return { x: T.MathUtils.clamp(hit.x / 13 + 0.5, 0, 1), y: T.MathUtils.clamp((hit.z - 6.4) / 5.6 + 0.5, 0, 1) };
+    },
+    place(x, y, width, height) {
+      toFloor(x, y).project(camera);
+      return { left: (width * (point.x + 1)) / 2, top: (height * (1 - point.y)) / 2 };
+    },
+    // The same travellers, now standing in the talk.
+    adopt(next) {
+      riders = next;
+      dirty = true;
+      for (const w of walkers) {
+        const r = next.find((q) => q.person.id === w.id);
+        w.actor.visible = !!r;
+        w.gone = !r;
+        if (!r) continue;
+        w.rider = r;
+        w.from = w.actor.position.clone();
+        w.turn = w.rig.rotation.y;
+        if (w.mixer) r.button.classList.add('model-ready');
+      }
+    },
+  };
+}
+
+// The four quarters, woven over the rug around its medallion.
+function ballotFloor(scene) {
+  const W = 1300, H = 560, tints = ['255,190,84', '64,226,190', '92,170,255', '226,132,255'];
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const g = c.getContext('2d');
+  for (let i = 0; i < 4; i++) {
+    const x = i % 2 ? W / 2 : 0, y = i > 1 ? H / 2 : 0;
+    g.save();
+    g.beginPath();
+    g.rect(x + 7, y + 7, W / 2 - 14, H / 2 - 14);
+    g.arc(W / 2, H / 2, 158, 0, Math.PI * 2, true);
+    g.clip('evenodd');
+    g.beginPath();
+    g.rect(x + 7, y + 7, W / 2 - 14, H / 2 - 14);
+    const light = g.createRadialGradient(W / 2, H / 2, 150, W / 2, H / 2, 700);
+    light.addColorStop(0, `rgba(${tints[i]},.62)`);
+    light.addColorStop(1, `rgba(${tints[i]},.3)`);
+    g.fillStyle = light;
+    g.fill();
+    g.lineWidth = 9;
+    g.strokeStyle = `rgb(${tints[i]})`;
+    g.stroke();
+    g.beginPath();
+    g.arc(W / 2, H / 2, 160, 0, Math.PI * 2);
+    g.lineWidth = 14;
+    g.stroke();
+    // The number lies flat on the floor, reading toward the camera.
+    const cx = x + W / 4 + (i % 2 ? 62 : -62), cy = y + H / 4;
+    g.fillStyle = '#fff6dc';
+    g.shadowColor = '#0009';
+    g.shadowBlur = 14;
+    g.textBaseline = 'middle';
+    g.textAlign = 'right';
+    g.font = '900 190px Georgia,serif';
+    g.fillText(i + 2, cx + 6, cy + 8);
+    g.textAlign = 'left';
+    g.font = '700 58px Georgia,serif';
+    g.fillText('MIN', cx + 20, cy + 40);
+    g.restore();
+  }
+  const map = new T.CanvasTexture(c);
+  map.colorSpace = T.SRGBColorSpace;
+  map.anisotropy = 4;
+  const panels = [0, 1, 2, 3].map((i) => {
+    const geometry = new T.PlaneGeometry(6.5, 2.8), uv = geometry.attributes.uv;
+    for (let k = 0; k < uv.count; k++) uv.setXY(k, (uv.getX(k) + (i % 2)) / 2, (uv.getY(k) + (i > 1 ? 0 : 1)) / 2);
+    const m = new T.Mesh(geometry, new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false }));
+    m.rotation.x = -Math.PI / 2;
+    m.position.set(i % 2 ? 3.25 : -3.25, 0.045, i > 1 ? 7.8 : 5);
+    m.renderOrder = 1;
+    scene.add(m);
+    return m;
+  });
+  return {
+    update(mix, shot, time) {
+      panels.forEach((m, i) => {
+        const mine = shot?.zone === i + 2;
+        m.visible = mix > 0.02;
+        m.material.opacity = mix * mix * (mine ? 1 : shot?.zone ? 0.66 : 0.86);
+        m.material.color.setScalar(mine ? 1.35 + 0.12 * Math.sin(time * 4) : 1);
+      });
+    },
+  };
 }

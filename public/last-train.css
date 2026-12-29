@@ -3134,3 +3134,11 @@ dialog.lt-dialog.climb-dialog {
 .power-dialog .action-console h2 {font-size:20px;margin:0}
 .power-dialog .action-console p {margin:2px 0}
 .power-dialog .power-buttons {margin:6px 0 0}
+
+/* Leaving the train: the scene fills the panel, with the tally over its ceiling and the caption over the runner. */
+.floor-content.leaving .vestibule{position:absolute;inset:0;z-index:0}
+.floor-content.leaving .floor-roster{position:relative;z-index:2;background:linear-gradient(#0b0713e6,#0b0713a8 72%,transparent);border-radius:13px 13px 0 0;padding-bottom:10px!important}
+.floor-content.leaving .floor-caption{position:relative;z-index:2;margin:auto auto 6px;padding:3px 16px;border-radius:12px;background:#0b0713b8}
+.floor-content.leaving .floor-roster .floor-person .floor-face.cast-member{width:min(100%,15dvh)!important}
+.floor-content.leaving .floor-fallback{position:absolute;inset:0}
+.floor-content.leaving .verdict-seal{inset:auto 0 9%;width:min(84%,88cqh)}

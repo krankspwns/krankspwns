@@ -1,5 +1,5 @@
 # The corridor bay and the lounge, built from the same woods, papers and brass as the sleeper cabin.
-# python carriage.py OUT hall|inner|lounge [preview|quick|bake] [samples]
+# python carriage.py OUT hall|inner|lounge|exit [preview|quick|bake] [samples]
 import os, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); SET = sys.argv.pop(2)
 SRC = open(os.path.join(HERE, 'cabin.py')).read(); SRC = SRC[:SRC.index('# ---------- the room ----------')]
@@ -133,6 +133,81 @@ elif SET == 'inner':
     for x in (-6, -2.8, -1.6, 1.6, 2.8, 6): point((x, -3.5, 2.2), 26)
     point((W0, -.7, 2.0), 7, (.45, .62, 1), .4)
     CAMS = [((0, -3.6, 1.7), (0, 0, 1.5), 70), ((-3.4, -1.6, 1.8), (1, -.3, 1.2), 62)]
+elif SET == 'exit':
+    # The end of the carriage, where a voted-out traveller leaves. The windows and door glass are real openings:
+    # last-train-pass.js moves the mountains behind them.
+    STILL = ('wall', 'floor'); SIZES = {'floor': .5, 'move': .5}; TWICE = ('move',); G, B, WX, WW = 1.08, 7.6, (3.72, 6.52), .92
+    hidden = lambda c, n: c.z < -.03 or c.z > 3.75 or abs(c.x) > B or c.y > .02 and n.y > .5 and abs(c.x) > 1.3
+    cur[0] = 'wall'; Z0, Z1 = 1.2, 2.72
+    def solid(a, b, z0, z1, paper_=True):
+        box(dark, (a + b) / 2, .13, (z0 + z1) / 2, b - a, .22, z1 - z0, 0)
+        if paper_: papered(a, b, 0, z0, z1)
+    for s in (-1, 1):
+        span = lambda a, b: sorted((s * a, s * b))
+        solid(*span(G + .14, B), .02, Z0, False); solid(*span(G + .14, B), Z1, 3.1); edges = [G + .14, *[v for w in WX for v in (w - WW, w + WW)], B]
+        for a, b in zip(edges[::2], edges[1::2]): solid(*span(a, b), Z0, Z1)
+        a, b = span(G + .14, B); m = (a + b) / 2; w = b - a
+        box(dark, m, -.05, .09, w, .1, .18, .02); box(wood, m, -.07, 1.13, w, .14, .08, .02); box(brass, m, -.145, 1.13, w, .012, .02, .004)
+        for x in (1.92, *[q for v in WX for q in (v - .47, v + .47)]): panel(wood, s * x, -.03, .63, .84, .74)
+        box(dark, m, -.01, .63, w, .03, .96, 0)
+        for x in WX:            # a deep window: brass sill and frame, tied velvet, tasselled pelmet
+            for q in (-1, 1): box(wood, s * x + q * (WW + .03), -.01, (Z0 + Z1) / 2, .12, .3, Z1 - Z0 + .14, .018); box(brass, s * x + q * (WW - .035), .05, (Z0 + Z1) / 2, .028, .07, Z1 - Z0, .006)
+            box(wood, s * x, -.05, Z0 - .02, 2 * WW + .3, .4, .07, .018); box(brass, s * x, -.255, Z0 - .02, 2 * WW + .26, .012, .025, .004); box(wood, s * x, 0, Z1 + .05, 2 * WW + .2, .3, .1, .018)
+            box(brass, s * x, .07, 2.3, 2 * WW, .04, .035, .008); box(brass, s * x, .07, (Z0 + 2.3) / 2, .035, .04, 2.3 - Z0, .008)
+            for q in (-1, 1): drape(wine, s * x + q * .93 - .2, s * x + q * .93 + .2, -.2, 1.08, 2.86, 4, .045, .35 if q else 0); box(brass, s * x + q * .93, -.25, 1.74, .3, .12, .05, .02)
+            box(dark, s * x, -.2, 2.93, 2 * WW + .56, .22, .2, .03); box(brass, s * x, -.315, 2.86, 2 * WW + .54, .014, .022, .004); diamond(brass, s * x, -.32, 2.95, .07)
+            for i in range(8): lathe(brass, s * x - .98 + i * .28, -.31, 2.83, [(.004, -.1), (.017, -.04), (.012, 0)], 8)
+            box(dark, s * x, -.42, .15, 2.1, .76, .3, .02); box(brass, s * x, -.805, .27, 2.1, .014, .028, .004)
+            for q in (-.5, .5): cushion(teal, s * x + q * 1.02, -.43, .41, 1.02, .78, .28, .3, None, .015)
+            for q in (-1, 1): box(wood, s * x + q * 1.08, -.4, .36, .1, .82, .72, .035); lathe(brass, s * x + q * 1.08, -.82, .67, [(.002, -.02), (.045, -.01), (.045, .01), (.002, .02)], 16, ('X', math.pi / 2))
+        cushion(cream, s * 3.1, -.36, .66, .44, .16, .4, .5, [('X', -.35), ('Z', .3 * s)]); cushion(plum, s * 4.36, -.36, .64, .4, .16, .38, .5, [('X', -.35), ('Z', -.35 * s)])
+        for x in (2.42, 5.12):
+            box(wood, s * x, -.07, 1.62, .2, .16, 3.04, .02); box(brass, s * x, -.156, 1.62, .035, .014, 2.5, .004); box(dark, s * x, -.09, .15, .26, .2, .3, .02); box(wood, s * x, -.09, 3.0, .26, .22, .12, .02)
+        for x in (1.86, 5.12): sconce(s * x, -.0 if x < 2 else -.14, 2.2, power=40)
+        # the fluted door case and its polished grab rail
+        for x, w, d in ((G + .1, .2, .3), (G + .27, .12, .2)): box(wood, s * x, -.06, 1.44, w, d, 2.88, .022)
+        for q in (-.05, 0, .05): box(brass, s * (G + .1 + q), -.215, 1.5, .014, .012, 2.3, .004)
+        box(dark, s * (G + .15), -.09, .17, .36, .34, .34, .02); box(dark, s * (G + .02), .32, 1.42, .05, .4, 2.84, 0)
+        for z in (.95, 1.85): rod(brass, (s * (G + .27), -.15, z), (s * (G + .27), -.29, z), .02)
+        rod(brass, (s * (G + .27), -.28, .87), (s * (G + .27), -.28, 1.93), .024, 14)
+    # Over the door: an arched pediment around the signal lamp, whose glass is lit by the game.
+    box(wood, 0, -.08, 2.94, 2 * G + .8, .34, .2, .03); box(brass, 0, -.255, 2.94, 2 * G + .66, .012, .03, .004); box(dark, 0, .3, 2.85, 2 * G + .1, .5, .06, 0); solid(-G - .16, G + .16, 2.9, 3.1, False)
+    lathe(brass, 0, -.25, 2.96, [(.02, 0), (.2, 0), (.225, .03), (.2, .07), (.15, .075)], 32, ('X', math.pi / 2)); lathe(black, 0, -.27, 2.96, [(.02, 0), (.15, 0), (.15, .02), (.02, .02)], 28, ('X', math.pi / 2))
+    for s in (-1, 1): diamond(brass, s * .62, -.262, 2.94, .07); diamond(green, s * .62, -.275, 2.94, .045)
+    for z, d, h, m in ((3.12, .1, .08, dark), (3.2, .17, .09, wood), (3.3, .28, .13, wood)): box(m, 0, -d / 2, z, 2 * B, d, h, 0)
+    box(brass, 0, -.182, 3.15, 2 * B, .012, .018, 0)
+    # Luggage waiting by the door.
+    def case(m, x, y, z, w, d, h, a=0):
+        n0 = set(GROUP); box(m, 0, 0, h / 2, w, d, h, .035)
+        for q in (-1, 1): box(brass, q * w * .3, -d / 2 - .004, h * .62, .05, .02, .07, .006); box(dark, q * w * .3, 0, h / 2, .045, d + .012, h + .012, .006)
+        rod(dark, (-.09, -d / 2 - .035, h * .66), (.09, -d / 2 - .035, h * .66), .014)
+        for o in [o for o in GROUP if o not in n0]: o.data.transform(Matrix.Translation((x, y, z)) @ Matrix.Rotation(a, 4, 'Z'))
+    case(leather, 2.32, -.62, 0, .8, .34, .52, .12); case(plum, 2.3, -.6, .52, .62, .3, .34, -.1); case(green, 2.92, -1.05, 0, .5, .26, .4, .3)
+    lathe(brass, -2.05, -.42, 0, [(.13, 0), (.15, .03), (.12, .08), (.145, .5), (.16, .52), (.14, .53)], 24)
+    for i, (m, a) in enumerate(((wine, .12), (black, -.1), (teal, .02))):
+        x = -2.05 + (i - 1) * .06; rod(m, (x, -.42, .3), (x + a, -.42 + a * .4, 1.0), .026); rod(wood, (x + a, -.42 + a * .4, 1.0), (x + a * 1.25, -.42 + a * .5, 1.2), .014)
+    # The two leaves meet in the middle and slide into the wall.
+    for s, name in ((-1, 'Left'), (1, 'Right')):
+        n0 = set(GROUP); y = .16; c = s * G / 2; f = lambda x: c + s * x
+        for x in (-G / 2 + .075, G / 2 - .075): box(wood, f(x), y, 1.41, .15, .07, 2.8, .014)
+        for z, h in ((.13, .26), (1.08, .16), (2.7, .22)): box(wood, c, y, z, G - .28, .066, h, .01)
+        box(dark, c, y + .02, .64, G - .1, .03, .8, 0); panel(wood, c, y - .012, .64, .72, .66, .045); diamond(brass, c, y - .06, .64, .15); diamond(green, c, y - .075, .64, .1)
+        beading(c - .39, c + .39, y - .03, 1.17, 2.58, .026); box(brass, c, y, 2.24, .78, .05, .028, .006)
+        for q in (-.2, .2): box(brass, c + q, y, 2.41, .022, .04, .34, .005)
+        box(brass, f(-G / 2 + .02), y - .035, 1.41, .02, .025, 2.76, .005); rod(brass, (f(-G / 2 + .1), y - .1, 1.2), (f(-G / 2 + .1), y - .1, 1.72), .02, 12)
+        for z in (1.24, 1.68): rod(brass, (f(-G / 2 + .1), y - .03, z), (f(-G / 2 + .1), y - .1, z), .014)
+        movable(name, [o for o in GROUP if o not in n0], (c, y, 0), (s * (G - .04), 0, 0))
+    cur[0] = 'floor'
+    for a, b in ((.0, -.72), (-2.72, -7.4)):
+        n = round((a - b) / .2)
+        for i in range(n): q = (a - b) / n; box(floor_, 0, a - q * (i + .5), -.02, 2 * B, q - .007, .04, .004)
+    plane(runner, [(-B, -2.72, .014), (B, -2.72, .014), (B, -.72, .014), (-B, -.72, .014)], [(0, 0), (2 * B / 1.75, 0), (2 * B / 1.75, 1), (0, 1)])
+    box(brass, 0, .1, .012, 2 * G + .1, .5, .03, .008); box(dark, 0, .42, -.05, 2 * G + .1, .24, .1, .01)
+    for q in range(9): box(black, 0, -.1 + q * .05, .028, 2 * G - .1, .014, .006, 0)
+    for x in (-5.4, -3.2, -1.1, 1.1, 3.2, 5.4): point((x, -2.0, 3.25), 58, (1, .70, .42), .18)
+    point((0, -7.2, 3.2), 150, (.62, .66, 1), 1.2)
+    for x in (-3.72, 3.72, 0): point((x, 1.6, 2.6), 46, (.42, .60, 1), .5)
+    CAMS = [((0, -6.6, 1.75), (0, 0, 1.75), 78), ((-2.6, -3.4, 1.6), (.6, 0, 1.2), 62)]
 else:
     # The lounge: open towards -y, aisle leading away through the arch.
     STILL = ('wall', 'floor', 'rug'); SIZES = {}; TWICE = ()

@@ -24,6 +24,7 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
     alertUntil,
     chatKey,
     listKey,
+    carried,
     updateRoom,
     revealAt,
     lastCue;
@@ -42,8 +43,8 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
     notice.textContent = message;
     alertUntil = Date.now() + ms;
   };
-  function close() {
-    stopScene?.();
+  function close(keep) {
+    carried = stopScene?.(keep === true) || null;
     stopScene = updateRoom = null;
     voice?.stop();
     voice = null;
@@ -67,13 +68,14 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
     const canvas = el('canvas', { 'aria-hidden': 'true' });
     const stage = node('div', 'time-lounge', canvas);
     const choices = [2, 3, 4, 5];
-    const lanes = choices.map(m => button(node('b', '', m + ' min'), () => choose(m)));
+    const lanes = choices.map(m => button(node('b', '', m + ' min'), () => goTo(m)));
     const floor = node('div', 'floor-minutes', lanes);
+    const tally = node('span', 'time-tally');
     const entry = s.history.at(-1);
     const losses = entry?.outs || [];
     const report = node('div', 'time-news', losses.length
       ? losses.map(p => name(p.id) + ' is out').join(' · ') : 'Everyone is still aboard.');
-    const bar = node('div', 'time-bar', report);
+    const bar = node('div', 'time-bar', tally, report);
     if (losses.length) {
       const details = node('div', 'time-details', outs(entry, true));
       details.hidden = true;
@@ -87,7 +89,9 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
       body.append(details);
     }
     if (s.me.reports?.some(r => r.round === s.round)) bar.append(button('View private reports', reportsDialog));
-    stage.append(floor);
+    const stick = button(node('i', ''), () => {}, 'salon-stick');
+    stick.setAttribute('aria-label', 'Drag to walk to a discussion time');
+    stage.append(floor, stick);
     body.append(stage, bar);
     const riders = s.players.filter(p => p.alive && !p.departed).map(person => {
       const own = person.id === s.meId;
@@ -97,149 +101,126 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
       stage.append(tag);
       return { person, own, button: tag, mouth: 0 };
     });
-    let dead = false, sending = false, desired, locked, world, frame, last = 0, idle = false;
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    // Keep the empty lanes reachable. Divide the rest in proportion to attendance.
-    function layout(mine) {
-      const groups = choices.map(() => []);
-      for (const r of riders) {
-        const zone = r.own ? mine : s.timeZones?.[r.person.id] ?? 2;
-        r.button.hidden = !!s.timeZones && !(r.person.id in s.timeZones);
-        if (!r.button.hidden) groups[zone - 2].push(r);
-      }
-      const min = Math.min(.21, Math.max(.12, 76 / Math.max(1, stage.clientWidth)));
-      const unit = (1 - 4 * min) / Math.max(1, groups.flat().length);
-      let left = 0;
-      return groups.map(group => {
-        const width = min + unit * group.length;
-        const lane = { group, width, left };
-        left += width;
-        return lane;
-      });
-    }
-    const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
-    // Coalesce drag events and always flush the last destination on release.
-    let publishTimer;
+    const clamp = n => Math.max(0, Math.min(1, n));
+    // The rug is 13 by 5.6 steps. The server uses the same quarters.
+    const WIDE = 13, DEEP = 5.6;
+    const zoneOf = (x, y) => Math.hypot((x - .5) * WIDE, (y - .5) * DEEP) < 1.5 ? null
+      : 2 + (x >= .5 ? 1 : 0) + (y >= .5 ? 2 : 0);
+    const mine = riders.find(r => r.own);
+    // Everyone gathers on the medallion, facing out, until they walk.
+    riders.forEach((r, i) => {
+      const a = (i + .5) / riders.length * Math.PI * 2;
+      r.start = { x: .5 + Math.sin(a) * 1.08 / WIDE, y: .5 - Math.cos(a) * 1.02 / DEEP };
+      const at = s.timeSpots?.[r.person.id] || r.start;
+      r.x = at.x; r.y = at.y;
+      r.goal = at;
+    });
+    let dead = false, sending = false, desired, locked, world, frame, last = 0, idle = false, nextSend = 0;
     async function publish() {
-      clearTimeout(publishTimer);
-      if (dead || locked || sending || !desired) return;
+      const point = desired, sentAt = performance.now();
+      desired = null;
       sending = true;
       try {
-        while (!dead && !locked && desired) {
-          const pick = desired;
-          const data = await request('minutes', pick, owner, s);
-          if (dead) return;
-          onState(data, owner);
-          if (desired === pick) break;
-        }
+        const data = await request('minutes', { minutes: zoneOf(point.x, point.y), ...point }, owner, s);
+        if (!dead) onState(data, owner);
       } catch (e) {
         if (!dead) note(e.message);
       } finally {
         sending = false;
-        desired = undefined;
-        if (!dead) arrange();
+        nextSend = sentAt + 160;
       }
     }
-    function choose(minutes, point, dragging = false) {
-      if (dead || locked) return;
-      const changed = minutes !== (desired?.minutes ?? s.minutes);
-      if (!changed && !point) return;
-      desired = { minutes };
-      if (point) {
-        // Store the position relative to the destination lane after it expands.
-        const lane = layout(minutes)[minutes - 2];
-        desired.x = clamp((point.x - lane.left) / lane.width, 0, 1);
-        desired.y = clamp(point.y, 0, 1);
-      }
-      arrange();
-      if (!dragging || changed) publish();
-      else if (!sending) {
-        clearTimeout(publishTimer);
-        publishTimer = setTimeout(publish, 100);
-      }
-    }
-    let pointer = null;
-    function walk(e) {
-      if (e.pointerId !== pointer) return;
-      const rect = floor.getBoundingClientRect();
-      const index = lanes.findIndex(lane => e.clientX < lane.getBoundingClientRect().right);
-      const y = (e.clientY - rect.top) / rect.height;
-      choose(index < 0 ? 5 : index + 2, y < .2 ? null : {
-        x: (e.clientX - rect.left) / rect.width, y,
-      }, e.type === 'pointermove');
-    }
-    floor.onpointerdown = e => {
-      if (e.button !== 0 || pointer !== null || locked) return;
-      pointer = e.pointerId;
-      floor.setPointerCapture(pointer);
-      walk(e);
-    };
-    floor.onpointermove = walk;
-    floor.onlostpointercapture = () => { pointer = null; publish(); };
-    panel.onkeydown = e => {
-      if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
-      e.preventDefault();
-      const next = clamp((desired?.minutes ?? s.minutes) + (e.key === 'ArrowLeft' ? -1 : 1), 2, 5);
-      choose(next);
-      lanes[next - 2].focus();
-    };
-    let lastWidth, lastHeight;
-    function arrange() {
-      const w = lastWidth = stage.clientWidth, h = lastHeight = stage.clientHeight;
-      if (!w || !h) return;
-      const mine = desired?.minutes ?? s.minutes;
-      const zones = layout(mine);
-      floor.style.gridTemplateColumns = zones.map(z => z.width + 'fr').join(' ');
-      zones.forEach(({ group, width, left }, i) => {
-        lanes[i].disabled = locked;
-        lanes[i].setAttribute('aria-pressed', mine === i + 2);
-        lanes[i].dataset.count = group.length;
-        if (!group.length) return;
-        const cols = Math.ceil(group.length / (group.length > 3 ? 2 : 1));
-        const rows = Math.ceil(group.length / cols);
-        const cell = (width - .028) / cols;
-        const size = Math.min(w * cell * .86, h * (rows === 1 ? .39 : .266), 148);
-        const slots = group.map((r, j) => ({
-          x: left + width / 2 + (i === 0 ? .014 : i === 3 ? -.014 : 0) + (j % cols - (Math.min(cols, group.length - j + j % cols) - 1) / 2) * cell,
-          y: rows === 1 ? .72 : j < cols ? .51 : .88,
-        }));
-        // Reserve the nearest free place for explicit taps before filling the formation.
-        const spot = r => r.own && desired ? desired : s.timeSpots?.[r.person.id];
-        const positioned = r => spot(r)?.x != null;
-        const taken = [];
-        for (const r of [...group.filter(positioned), ...group.filter(r => !positioned(r))]) {
-          let index = 0, target;
-          if (positioned(r)) {
-            const p = spot(r);
-            const edge = Math.min(width / 2, size * .48 / w + .014);
-            target = { x: left + clamp(width * p.x, edge, width - edge),
-              y: clamp(p.y, .19 + size / h, .89) };
-            const distance = q => Math.hypot((target.x-q.x)*w, (target.y-q.y)*h);
-            slots.forEach((q, j) => { if (distance(q) < distance(slots[index])) index = j; });
-          }
-          const [slot] = slots.splice(index, 1);
-          const blocks = q => Math.abs(q.x - target.x) < cell * .91 && Math.abs(q.y - target.y) < size / h + .06;
-          if (!target || slots.some(blocks) || taken.some(blocks)) target = slot;
-          taken.push(target);
-          r.tx = target.x;
-          r.ty = target.y;
-          r.x ??= r.tx;
-          r.y ??= r.ty;
-          r.size = size;
-          r.label = cell * w - 2;
-        }
-      });
+    function head(x, y) {
+      if (dead || locked || !mine) return;
+      mine.goal = desired = { x: clamp(x), y: clamp(y) };
       idle = false;
     }
-    let previousZones;
-    updateRoom = silent => {
-      if (locked === silent && previousZones === s.timeZones) return;
-      previousZones = s.timeZones;
-      locked = silent;
-      arrange();
+    // The signs walk you to a free place in that quarter.
+    function goTo(minutes) {
+      const cx = minutes % 2 ? .77 : .23, cy = minutes > 3 ? .76 : .24;
+      const free = [[0, 0], [-.07, 0], [.07, 0], [0, -.13], [0, .13], [-.14, 0], [.14, 0], [-.07, .13], [.07, .13], [-.07, -.13], [.07, -.13], [.14, .13]]
+        .find(([x, y]) => riders.every(r => r.own || Math.hypot((r.goal.x - cx - x) * WIDE, (r.goal.y - cy - y) * DEEP) > .7)) || [0, 0];
+      head(cx + free[0], cy + free[1]);
+    }
+    let pointer = null, vx = 0, vy = 0;
+    const keys = new Set();
+    function steer(e) {
+      if (e.pointerId !== pointer) return;
+      const rect = stick.getBoundingClientRect(), radius = rect.width * .32;
+      const x = e.clientX - rect.left - rect.width / 2, y = e.clientY - rect.top - rect.height / 2;
+      const length = Math.max(radius, Math.hypot(x, y));
+      vx = x / length; vy = y / length;
+      stick.firstChild.style.transform = 'translate(' + vx * radius + 'px,' + vy * radius + 'px)';
+    }
+    stick.onpointerdown = e => {
+      if (pointer !== null || e.button !== 0) return;
+      pointer = e.pointerId;
+      stick.setPointerCapture(pointer);
+      idle = false;
+      steer(e);
     };
-    import('/last-train-procession.js?lounge=4').then(({ procession }) => {
-      if (!dead) world = procession(canvas, s, null, elapsed, riders);
+    stick.onpointermove = steer;
+    stick.onlostpointercapture = stick.onpointercancel = stick.onpointerup = () => {
+      pointer = null; vx = vy = 0;
+      stick.firstChild.style.transform = '';
+    };
+    stage.onclick = e => {
+      if (e.target.closest('button')) return;
+      const rect = stage.getBoundingClientRect();
+      const at = world?.pick(e.clientX - rect.left, e.clientY - rect.top);
+      if (at) head(at.x, at.y);
+    };
+    const WALK = { ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0], ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1] };
+    panel.onkeydown = e => {
+      if (!WALK[e.code]) return;
+      e.preventDefault();
+      keys.add(e.code);
+      idle = false;
+    };
+    panel.onkeyup = e => keys.delete(e.code);
+    panel.addEventListener('focusout', e => { if (!e.relatedTarget) keys.clear(); });
+    function drive(dt) {
+      let dx = vx, dy = vy;
+      for (const k of keys) { dx += WALK[k][0]; dy += WALK[k][1]; }
+      const push = Math.hypot(dx, dy);
+      if (push < .15 || locked) return;
+      const step = dt * 4.4 / Math.max(1, push);
+      // Aim a little ahead, so the walk stays smooth between frames.
+      head(mine.x + dx * step / WIDE, mine.y + dy * step / DEEP);
+    }
+    function count() {
+      const votes = [];
+      const counts = choices.map(m => riders.filter(r => !r.button.hidden && r.zone === m).length);
+      for (const r of riders) if (!r.button.hidden && r.zone && !r.person.bot) votes.push(r.zone);
+      lanes.forEach((lane, i) => {
+        lane.disabled = !!locked;
+        lane.setAttribute('aria-pressed', mine?.zone === i + 2);
+        lane.dataset.count = counts[i];
+        lane.firstChild.textContent = (i + 2) + ' min' + (counts[i] ? ' · ' + counts[i] : '');
+      });
+      const seconds = votes.length ? Math.round(2 * votes.reduce((a, b) => a + b, 0) / votes.length) * 30 : 120;
+      tally.textContent = votes.length ? 'Talk time ' + Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0') : 'Walk into a corner';
+    }
+    updateRoom = silent => {
+      locked = silent;
+      for (const r of riders) {
+        r.button.hidden = !!s.timeZones && !(r.person.id in s.timeZones);
+        if (!r.own) {
+          const at = s.timeSpots?.[r.person.id] || r.start;
+          if (at.x !== r.goal.x || at.y !== r.goal.y) idle = false;
+          r.goal = at;
+        }
+      }
+      stick.hidden = !mine;
+      zones();
+    };
+    function zones() {
+      for (const r of riders) r.zone = zoneOf(r.goal.x, r.goal.y);
+      count();
+    }
+    import('/last-train-procession.js?lounge=5').then(({ procession }) => {
+      if (!dead) world = procession(canvas, s, null, elapsed, riders, true);
     }).catch(() => {});
     canvas.onwebglcontextlost = () => {
       world?.dispose();
@@ -249,44 +230,74 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
     function draw(now) {
       if (dead) return;
       frame = requestAnimationFrame(draw);
-      if (document.hidden || !panel.open || now - last < (idle ? 90 : 16)) return;
+      if (document.hidden || !panel.open || now - last < (idle ? 60 : 15)) return;
       const w = stage.clientWidth, h = stage.clientHeight;
       if (!w || !h) return;
-      if (w !== lastWidth || h !== lastHeight) arrange();
-      const step = calm ? 1 : Math.min(1, (now - last) / 420);
+      const dt = Math.min(.1, (now - last) / 1000);
       last = now;
+      const before = mine?.zone;
+      drive(dt);
+      if (mine && zoneOf(mine.goal.x, mine.goal.y) !== before) zones();
+      if (desired && !sending && !locked && now >= nextSend) publish();
       let moving = false;
       for (const r of riders) {
-        if (r.button.hidden) continue;
-        const dx = r.tx - r.x, dy = r.ty - r.y;
-        const fraction = Math.min(1, step / Math.max(.001, Math.hypot(dx, dy * h / w)));
-        r.moving = fraction < 1;
+        const dx = (r.goal.x - r.x) * WIDE, dy = (r.goal.y - r.y) * DEEP, far = Math.hypot(dx, dy);
+        const part = calm || far < .001 ? 1 : Math.min(1, dt * 4.6 / far);
+        r.moving = part < 1 || (r.own && far > .01);
         moving ||= r.moving;
-        r.direction = Math.atan2(dx, dy * h / w);
-        r.x += dx * fraction;
-        r.y += dy * fraction;
-        r.left = w * r.x;
-        r.top = h * r.y;
+        if (far > .01) r.direction = Math.atan2(dx, dy);
+        r.x += (r.goal.x - r.x) * part;
+        r.y += (r.goal.y - r.y) * part;
+        // Where the room has not loaded yet, use the same view flattened.
+        if (!world) { r.left = w * (.1 + .8 * r.x); r.top = h * (.42 + .5 * r.y); r.size = h * .26; }
+      }
+      // Two travellers never share a spot on screen: ease them apart without touching the vote.
+      for (const r of riders) { r.px = r.x; r.py = r.y; }
+      for (let k = 0; k < 6; k++) for (const a of riders) for (const b of riders) {
+        if (a === b || a.own || a.moving || !a.zone || a.button.hidden || b.button.hidden) continue;
+        let dx = (a.px - b.px) * WIDE, dy = (a.py - b.py) * DEEP, d = Math.hypot(dx, dy);
+        if (d >= 1) continue;
+        if (d < .01) { dx = Math.sin(riders.indexOf(a)); dy = Math.cos(riders.indexOf(a)); d = 1; }
+        const shift = (1 - Math.min(d, .99)) * (b.own ? 1 : .5);
+        a.px += dx / d * shift / WIDE; a.py += dy / d * shift / DEEP;
+        // Nobody is nudged out of the quarter they chose.
+        if (a.zone) {
+          const right = a.zone % 2, front = a.zone > 3;
+          a.px = Math.max(right ? .53 : .03, Math.min(right ? .97 : .47, a.px));
+          a.py = Math.max(front ? .56 : .04, Math.min(front ? .96 : .44, a.py));
+        }
+      }
+      world?.draw(now, idle && !moving, w, h, { mix: 1, zone: mine?.zone, counts: lanes.map(l => +l.dataset.count) });
+      for (const r of riders) {
         const style = r.button.style;
         style.transform = 'translate(' + r.left + 'px,' + r.top + 'px)';
+        style.zIndex = Math.round(r.top);
         style.setProperty('--figure', r.size + 'px');
-        style.setProperty('--label', r.label + 'px');
+        style.setProperty('--label', Math.max(46, r.size * .95) + 'px');
       }
-      world?.draw(now, idle && !moving, w, h);
-      idle = !moving;
+      // Each sign stands at the outer edge of its own quarter.
+      lanes.forEach((lane, i) => {
+        const x = i % 2 ? 1.03 : -.03, y = i > 1 ? .56 : .1;
+        const at = world?.place(x, y, w, h) || { left: w * (.1 + .8 * x), top: h * (.42 + .5 * y) };
+        lane.style.transform = 'translate(-50%,-50%) translate(' + Math.max(48, Math.min(w - 48, at.left)) + 'px,' + Math.max(20, at.top) + 'px)';
+      });
+      idle = !moving && !desired && pointer === null && !keys.size;
     }
     frame = requestAnimationFrame(draw);
-    stopScene = () => {
+    // keep: the talk opens in this same room, so hand over the live scene instead of rebuilding it.
+    stopScene = keep => {
       dead = true;
-      clearTimeout(publishTimer);
       cancelAnimationFrame(frame);
       canvas.onwebglcontextlost = null;
+      if (keep && world) return { world, canvas };
       world?.dispose();
     };
   }
 
   function mountRoom(controls) {
-    const canvas = el('canvas', { 'aria-hidden': 'true' });
+    const from = carried;
+    carried = null;
+    const canvas = from?.canvas || el('canvas', { 'aria-hidden': 'true' });
     const stage = node('div', 'salon', canvas);
     const hint = node(
       'small',
@@ -379,11 +390,21 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
       idle = false,
       unread = s.messages.at(-1)?.at;
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    import('/last-train-procession.js?lounge=4')
-      .then(({ procession }) => {
-        if (!dead) world = procession(canvas, s, null, elapsed, riders);
-      })
-      .catch(() => {});
+    // Straight from the dawn vote: everyone is walked to their place while the camera draws back.
+    let arrival = null;
+    if (from) {
+      world = from.world;
+      world.adopt(riders);
+      if (!calm) {
+        arrival = { began: null, walk: 0, mix: 1 };
+        stage.classList.add('assembling');
+      }
+    } else
+      import('/last-train-procession.js?lounge=5')
+        .then(({ procession }) => {
+          if (!dead) world = procession(canvas, s, null, elapsed, riders);
+        })
+        .catch(() => {});
     canvas.onwebglcontextlost = () => {
       world?.dispose();
       world = null;
@@ -407,7 +428,7 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
     if (mine) stage.append(punch);
     function swing() {
       const start = performance.now();
-      if (!mine || start < readyAt || mine.hit) return;
+      if (arrival || !mine || start < readyAt || mine.hit) return;
       const aiming = pointer != null && Math.hypot(vx,vy) > .12;
       let victim, reach = .25;
       for (const r of riders) {
@@ -546,7 +567,7 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
       stick.firstChild.style.transform = 'translate(' + vx * radius + 'px,' + vy * radius + 'px)';
     }
     stick.onpointerdown = (e) => {
-      if (mine.hit || pointer != null || e.button !== 0) return;
+      if (arrival || mine.hit || pointer != null || e.button !== 0) return;
       pointer = e.pointerId;
       stick.setPointerCapture(pointer);
       steer(e);
@@ -597,7 +618,7 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
     }
     let queued = null;
     stage.onclick = (e) => {
-      if (!mine || (mine.hit && !mine.hit.attack) || e.target.closest('button')) return;
+      if (arrival || !mine || (mine.hit && !mine.hit.attack) || e.target.closest('button')) return;
       const rect = stage.getBoundingClientRect(),
         c = carpet(rect.width, rect.height);
       const x = clamp((e.clientX - rect.left - c.left) / c.width),
@@ -771,6 +792,30 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
           marker.style.top = c.top + c.height * r.goal.y + 'px';
         }
       }
+      if (arrival) {
+        arrival.began ??= now;
+        const age = (now - arrival.began) / 1000;
+        const soft = (a, b) => { const u = clamp((age - a) / (b - a)); return u * u * (3 - 2 * u); };
+        arrival.walk = soft(.15, 2.3);
+        arrival.mix = 1 - soft(.7, 4);
+        for (const r of riders) r.moving = arrival.walk > 0 && arrival.walk < 1;
+        marker.hidden = true;
+        world?.draw(now, false, w, h, arrival);
+        for (const r of riders) {
+          const style = r.button.style;
+          style.left = r.left + 'px';
+          style.top = r.top + 'px';
+          style.setProperty('--size', r.size + 'px');
+          r.shadow.style.transform = 'translate(' + r.left + 'px,' + r.top + 'px) translate(-50%,-50%) scale(' + r.size / 100 + ')';
+        }
+        showSpeakers(w, h);
+        if (age >= 4 || !world) {
+          arrival = null;
+          stage.classList.remove('assembling');
+        }
+        idle = false;
+        return;
+      }
       showSpeakers(w, h);
       if (mine && punch.disabled && now >= readyAt) punch.disabled = false;
       if (!idle) settle = now + 320;
@@ -931,7 +976,9 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
         const vestibule = node('div', 'vestibule', canvas);
         if (out) for (const team of ['good', 'bad']) new Image().src = '/last-train/verdict-' + team + '.webp';
         body.append(out ? vestibule : canvas);
-        import('/last-train-procession.js?lounge=4')
+        // The scene fills the panel, with the tally laid over its ceiling.
+        body.classList.toggle('leaving', !!out);
+        import('/last-train-procession.js?lounge=5')
           .then(({ procession }) => {
             if (canvas.isConnected) stopScene = procession(canvas, s, out?.id, elapsed);
           })
@@ -1058,7 +1105,8 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
       (state.canChooseTime || ['gathering', 'discussion', 'voting', 'revoteInfo', 'voteResult'].includes(phase));
     const next = active ? [state.code, state.match, state.round, state.step, owner.pid].join('/') : null;
     if (next !== key) {
-      close();
+      const turn = [state?.code, state?.match, state?.round, owner?.pid].join('/');
+      close(!!panel?.classList.contains('morning') && phase === 'discussion' && panel.dataset.turn === turn);
       key = next;
     }
     if (!active) return;
@@ -1076,7 +1124,12 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
         return;
       }
     }
-    if (!panel) start();
+    if (!panel) {
+      start();
+      panel.dataset.turn = [state.code, state.match, state.round, owner.pid].join('/');
+      carried?.world.dispose();
+      carried = null;
+    }
     if (phase === 'voteResult' && s.history.at(-1).outs.length) {
       for (const [at, sound] of [
         [2, 'door'],

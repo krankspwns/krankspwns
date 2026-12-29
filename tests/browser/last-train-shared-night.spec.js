@@ -498,19 +498,23 @@ test('open lounge votes on time, chats, pins and waits for the sealed ballot',as
     const morning=await store.load(room.code);
     expect(morning.duration).toBe(10);
     morning.deadline=Date.now()+30000;await store.save(morning);
-    await expect(page.locator('.floor-minutes button').first()).toHaveAttribute('aria-pressed','true');
-    await page.locator('.floor-minutes button').last().click();
-    await expect(page.locator('.floor-minutes button').last()).toHaveAttribute('aria-pressed','true');
-    await page.locator('.floor-minutes button').first().click();
-    await expect(page.locator('.floor-minutes button').first()).toHaveAttribute('aria-pressed','true');
+    const signs=page.locator('.floor-minutes button');
+    await expect(signs).toHaveCount(4);
+    // Nobody has chosen while they stand on the medallion.
+    await expect(page.locator('.floor-minutes [aria-pressed=true]')).toHaveCount(0);
+    await signs.last().click();
+    await expect(signs.last()).toHaveAttribute('aria-pressed','true');
+    await signs.first().click();
+    await expect(signs.first()).toHaveAttribute('aria-pressed','true');
+    await expect.poll(async()=>(await store.load(room.code)).minutes[rider.person.id]).toBe(2);
     await expect(panel.locator('.time-rider.mine.model-ready')).toHaveCount(1,{timeout:20000});
-    const lanes = await panel.locator('.floor-minutes button').evaluateAll(nodes =>
-      nodes.map(n => [n.getBoundingClientRect().left,n.getBoundingClientRect().right]));
-    expect(lanes).toHaveLength(4);
-    for(let i=1;i<4;i++) expect(lanes[i][0]).toBeCloseTo(lanes[i-1][1],1);
     await shot('minutes');
+    await page.evaluate(()=>{window.dawnCanvas=document.querySelector('.time-lounge canvas')});
     await expire();
-    await expect(panel.locator('.salon')).toBeVisible();
+    // One continuous shot: the same scene carries on, and the controls wait for everyone to be in place.
+    await expect(panel.locator('.salon.assembling')).toBeVisible();
+    expect(await page.evaluate(()=>window.dawnCanvas===document.querySelector('.salon canvas'))).toBe(true);
+    await expect(panel.locator('.salon')).not.toHaveClass(/assembling/,{timeout:20000});
     await expect(panel.locator('input')).toBeHidden();
     // Leave room for voice negotiation on software-rendered browsers before testing alerts.
     const discussion=await store.load(room.code);expect(discussion.duration).toBe(120);
@@ -753,7 +757,7 @@ test('only teammates can open, mute and leave the night mic',async({browser},inf
   } finally {await b.close()}
 });
 
-test('all twelve travellers fit one time zone and can move without changing votes', async({browser})=>{
+test('twelve travellers walk the dawn vote by stick, tap, sign and keyboard', async({browser})=>{
   const b=await setup(browser,12);
   try {
     const room=b.room;
@@ -763,30 +767,37 @@ test('all twelve travellers fit one time zone and can move without changing vote
     await b.save(room);
     const {page,person,errors}=await b.open('passenger',852);
     await page.setViewportSize({width:852,height:393});
-    const floor=page.locator('.floor-minutes'), lanes=floor.locator('button');
+    const stage=page.locator('.time-lounge'), signs=page.locator('.floor-minutes button');
+    const vote=async()=>(await store.load(room.code)).minutes[person.id]??null;
     await expect(page.locator('.time-rider.model-ready')).toHaveCount(12,{timeout:40000});
-    for(const m of [2,5,3,4]){
-      if(m!==2){
-        const next=await store.load(room.code);
-        for(const p of next.players)rules.floorAction(next,p,{action:'minutes',minutes:m});
-        await b.save(next);
-      }
-      const lane=lanes.nth(m-2);
-      await expect(lane).toHaveAttribute('data-count','12');
-      await expect.poll(async()=>lane.evaluate(n=>{
-        const rect=n.getBoundingClientRect();
-        const labels=Array.from(document.querySelectorAll('.time-rider>b'),l=>l.getBoundingClientRect());
-        return rect.width>n.parentElement.clientWidth/2 && labels.every(l=>
-          l.left>=rect.left && l.right<=rect.right && l.bottom<=rect.bottom);
-      })).toBe(true);
-      if(m===2)await page.setViewportSize({width:568,height:320});
-    }
-    const rect=await floor.boundingBox();
-    for(const y of [.55,.82]){
-      await page.mouse.click(rect.x+rect.width*.93,rect.y+rect.height*y);
-      await expect.poll(async()=>(await store.load(room.code)).timeSpots?.[person.id]?.y).toBeCloseTo(y,1);
-      await expect(lanes.last()).toHaveAttribute('aria-pressed','true');
-    }
+    expect(await vote()).toBe(null);
+    // A crowded quarter keeps every traveller inside it, with their name on screen.
+    const next=await store.load(room.code);
+    for(const p of next.players)if(p.id!==person.id)rules.floorAction(next,p,{action:'minutes',minutes:5});
+    await b.save(next);
+    await expect(signs.last()).toHaveAttribute('data-count','11');
+    await expect.poll(()=>page.locator('.time-rider:not(.mine)').evaluateAll(tags=>{
+      const box=document.querySelector('.time-lounge').getBoundingClientRect(),spots=tags.map(t=>t.getBoundingClientRect());
+      return spots.every((a,i)=>a.left>box.left+box.width/2 && a.right<box.right && a.bottom<box.bottom &&
+        spots.every((c,j)=>i===j || Math.hypot(a.left-c.left,a.top-c.top)>14));
+    }),{timeout:20000}).toBe(true);
+    await signs.nth(1).click();
+    await expect.poll(vote).toBe(3);
+    // Tap the floor in the front left quarter.
+    const box=await stage.boundingBox();
+    await page.mouse.click(box.x+box.width*.36,box.y+box.height*.78);
+    await expect.poll(vote).toBe(4);
+    await expect(signs.nth(2)).toHaveAttribute('aria-pressed','true');
+    // The stick walks away from the camera, into the quarter behind.
+    const stick=await page.locator('.time-lounge .salon-stick').boundingBox();
+    await page.mouse.move(stick.x+stick.width/2,stick.y+stick.height/2);
+    await page.mouse.down();
+    await page.mouse.move(stick.x+stick.width/2,stick.y);
+    await expect.poll(vote).toBe(2);
+    await page.mouse.up();
+    await page.keyboard.down('KeyD');
+    await expect.poll(vote).toBe(3);
+    await page.keyboard.up('KeyD');
     expect(errors).toEqual([]);
   } finally {await b.close();}
 });
