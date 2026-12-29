@@ -1866,6 +1866,31 @@ test('full-body island glow follows the rig, respects gentle motion and expires'
   expect(result).toEqual({progress:[2,.5],tones:[true,true,true,true],meshes:4,batches:1,height:2.09,expired:true,reused:true});
 });
 
+test('first-person island effects change with the power and clear on expiry',async({page})=>{
+  await page.goto('/vault/map.js');
+  await page.addScriptTag({url:'/vault/map.js'});
+  const result=await page.evaluate(async()=>{
+    const T=await import('/vendor/three-0.170.0.module.min.js');
+    const {handAura}=await import('/vault/island-fx.js');
+    const camera=new T.PerspectiveCamera(72,2,.08,260),draw=handAura(camera);
+    const forms=new Set();
+    for(let kind=0;kind<4;kind++){
+      draw({aura:{kind,until:2000}},1,1000,false);
+      const mesh=camera.children[0];
+      if(!mesh.visible)throw Error('Missing local aura');
+      forms.add(mesh.geometry);
+      const pos=new T.Matrix4();
+      for(let i=0;i<mesh.count;i++){
+        mesh.getMatrixAt(i,pos);
+        if(Math.abs(new T.Vector3().setFromMatrixPosition(pos).project(camera).x)<.55)throw Error('Aura covers aim');
+      }
+    }
+    draw({aura:{kind:3,until:2000}},2,2000,false);
+    return [forms.size,camera.children.length,camera.children[0].visible];
+  });
+  expect(result).toEqual([4,1,false]);
+});
+
 test('running fox casts its posed silhouette into an isolated aura mask',async({page})=>{
   await page.goto('/vault/map.js');
   await page.addScriptTag({url:'/vault/map.js'});
@@ -2519,7 +2544,7 @@ test('Vault guide covers the loot pool, pauses motion and fits landscape',async(
       await expect.poll(()=>video.evaluate(v=>v.currentTime>0&&v.videoWidth>0&&v.loop&&v.muted&&v.playsInline)).toBe(true);
     }
   }
-  await checkLessons(['bank','move','jump','fight','bag','revive']);
+  await checkLessons(['bank','move','jump','fight','air','bag','revive']);
   await page.click('#rules nav button:nth-child(2)');
   const items=page.locator('#guideList button');
   await expect(items).toHaveCount(await page.evaluate(()=>vaultSimulation.ITEMS.length));

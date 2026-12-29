@@ -467,3 +467,42 @@ export function showAura(actor,p,t,now,quiet,tricks){
   }
   motes.instanceMatrix.needsUpdate=true;
 }
+
+// The owner's body is hidden in first person. Reuse the island materials
+// on a single camera-space batch, leaving the central sight line clear.
+export function handAura(camera){
+  let motes,facets,fire;
+  return (p,t,now,quiet,tricks)=>{
+    if(!p?.attune&&!(p?.aura?.until>now)){
+      if(motes)motes.visible=false;
+      return;
+    }
+    if(!motes){
+      facets=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,toneMapped:false});
+      motes=new T.InstancedMesh(leaf,facets,18);
+      motes.frustumCulled=false;
+      camera.add(motes);
+    }
+    if(quiet)t=0;
+    const kind=p.attune?vaultMap.kind(tricks,p.attune.i):p.aura.kind;
+    const strength=p.attune?Math.min(1,Math.max(.08,(now-p.attune.at)/2000)):1;
+    motes.material=kind===3?(fire??=fireMaterial()):facets;
+    if(kind===3)fire.uniforms.time.value=t;
+    motes.geometry=elements[kind];motes.visible=true;
+    const half=.32/camera.projectionMatrix.elements[5],o=auraPoint;
+    for(let i=0;i<18;i++){
+      const side=i%2?1:-1,seed=i*1.713,h=(i*.618+t*speeds[kind]*.64)%1;
+      const wave=Math.sin(seed+3*t),s=half*Math.sin(h*Math.PI)*strength;
+      o.position.set(side*(.79+.13*wave)*half*camera.aspect,half*(1.47*h-1.03),-.32);
+      if(kind===3){
+        o.scale.set(.19*s,.48*s,1);
+        o.rotation.set(0,0,side*.27+.14*wave);
+      }else{
+        o.rotation.set(.2*wave,kind===2?t*3:.4*wave,kind===2?-side*.38:seed+t*2);
+        o.scale.setScalar(s*(kind===2?.16:kind===1?.073:.107));
+      }
+      o.updateMatrix();motes.setMatrixAt(i,o.matrix);
+    }
+    motes.instanceMatrix.needsUpdate=true;
+  };
+}

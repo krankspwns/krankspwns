@@ -89,6 +89,48 @@ for(let i=0;i<4;i++){
   assert.deepEqual(current.seals,current.gardens);
   assert.ok(v30.distance(v30.seals[0],v30.gardens[0])>4);
 }
+// Both tick rates should preserve the launch arc and normal landing.
+for(const hz of [50,60]){
+  const simulate=version=>{
+    const g=room(1),[p]=g.players;
+    const sim=require('../public/vault/simulation').createSimulation(require('../public/vault/map').createVaultMap(false,version));
+    g.world.hz=hz;g.world.pads=[{x:-4,z:3}];
+    Object.assign(p,{x:-4,z:3,y:0,vy:0});
+    let peak=0;
+    const start=g.tick;
+    for(let i=1;i<=hz*3;i++){
+      sim.advance(g,{0:{x:1,z:0,at:g.tick,face:Math.PI/2}},start+Math.round(i*1000/hz));
+      peak=Math.max(peak,p.y);
+      if(peak&&p.y===0)break;
+    }
+    assert.equal(p.y,0);assert.ok(p.x>0);
+    return peak;
+  };
+  const old=simulate(33),peak=simulate(34);
+  assert.ok(peak>old*3&&peak<old*4&&peak>12);
+}
+for(const item of ['hammer','spear']){
+  const g=room(4,true),[p,a,ally,b]=g.players;
+  g.chests=[];g.world.pads=[];g.world.crates=[];
+  Object.assign(p,{item,ammo:7,x:-5,y:6,z:0,vy:2,side:0});
+  for(const [i,q] of [a,ally,b].entries())Object.assign(q,{x:2.5,z:(i-1)*2,side:q===ally?0:1});
+  const input={0:{seq:1,op:'grab',face:Math.PI/2,pitch:-.45,at:g.tick}};
+  advance(g,input,g.tick+300);
+  assert.ok(p.dive&&p.dive.x>4);
+  input[0].pitch=-.78;
+  advance(g,input,g.tick+680);
+  assert.ok(p.dive.x<3);assert.equal(a.hp,100);
+  advance(g,input,g.tick+600);
+  assert.equal(a.hp,item==='hammer'?60:50);
+  assert.equal(b.hp,a.hp);assert.equal(ally.hp,100);
+  assert.equal(a.stun-a.hit,item==='hammer'?1000:1500);
+  assert.equal(p.ammo,item==='hammer'?6:0);
+  advance(g,{},g.tick+240);
+  assert.equal(b.hp,item==='hammer'?60:50);
+  assert.ok(!p.dive);
+  if(item==='hammer')assert.ok(p.x>1&&p.y===0&&p.rushReady>g.tick);
+  else assert.equal(p.x,-5);
+}
 // Test the actual combat modifiers, including damage rounding.
 for(const power of [2,3]){
   const g=room(2),[p,q]=g.players;
@@ -209,6 +251,9 @@ for(let i=0;i<4;i++){
 // Exercise the same commands used by the live socket and HTTP fallback.
 {
   const parse=require('../lib/vault-input');
+  const aim={x:0,z:0,seq:1,op:'grab',pitch:-.92};
+  assert.equal(parse(aim,10000).pitch,aim.pitch);
+  assert.throws(()=>parse({...aim,pitch:-3},10000),/Invalid aim pitch/);
   const {drops,crates,ferry,passages}=require('../public/vault/map');
   const cmd=(g,p,op,face=p.angle,x=0,z=0)=>parse({seq:(p.seq||0)+1,op,face,x,z},g.tick);
   const go=(g,ms,input={})=>advance(g,input,g.tick+ms);
@@ -780,7 +825,7 @@ for(const current of [true,false]){
     assert.equal(floor(pad),0);
     assert.ok([...pads.slice(i+1),...crates,...passages].every(v=>distance(pad,v)>2));
     Object.assign(p,pad,{y:0,vy:0});
-    advance(g,{},g.tick+20);assert.equal(p.bounce,g.tick);assert.equal(p.bouncePad,i);assert.equal(p.vy,12.4);
+    advance(g,{},g.tick+20);assert.equal(p.bounce,g.tick);assert.equal(p.bouncePad,i);assert.equal(p.vy,23);
   }
   const c=g.world.crates[0];
   Object.assign(p,crates[0],{y:0,vy:0});

@@ -2,7 +2,7 @@ import {jointMatrices,weaponBatches} from './combat-work.js';
 import {fieldBatches} from './field-batches.js';
 import {rigBatches} from './rig-batch.js';
 import {detail,prepareDetail,propBatches} from './detail.js';
-import {islandEffects,showAura,drawAuras} from './island-fx.js';
+import {islandEffects,showAura,drawAuras,handAura} from './island-fx.js';
 import {spearMotion,throwPose} from './spear-pose.js';
 import {netLauncher,netEffects} from './nets.js';
 import {explosions} from './explosion.js';
@@ -78,6 +78,7 @@ export function renderDensity(w,h,dpr,tier,lobby,pressure){
 export function world(canvas,layer,read,feel,benchmark=false,hd=false){
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(42,1,.08,260);
   scene.add(camera);
+  const showHandAura=handAura(camera);
   // High-DPI phones supersample instead of paying for a multisampled
   // framebuffer as well. Desktop and low-DPI screens use hardware AA.
   const renderer=new T.WebGLRenderer({canvas,antialias:!limited&&(!phone||devicePixelRatio<1.5),powerPreference:'high-performance'});
@@ -520,6 +521,8 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
   }
   // Share geometry between windups. Only allocate a marker for an actual charge.
   const quakeEdge=new T.RingGeometry(3.92,4,64),quakeMarks=new T.RingGeometry(3.45,3.82,4,1,0,.24);
+  const guideDisc=new T.CircleGeometry(4,64),bullseye=new T.RingGeometry(.42,.57,24);
+  const shadowDisc=new T.MeshBasicMaterial({color:0x071635,transparent:true,opacity:.32,depthWrite:false});
   const pose=new T.Object3D(),rushFin=new T.BoxGeometry(.76,.035,.14);
   function marker(){
     const root=new T.Group(),mat=new T.MeshBasicMaterial({color:0xffbe41,transparent:true,depthWrite:false,toneMapped:false});
@@ -527,8 +530,10 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
     for(let i=0;i<16;i++)marks.setMatrixAt(i,new T.Matrix4().makeRotationZ(i*Math.PI/8));
     root.rotation.x=-Math.PI/2;root.add(edge,marks);scene.add(root);
     const lane=new T.InstancedMesh(rushFin,mat,12);
-    root.add(lane);
-    return {root,mat,marks,edge,lane};
+    const disc=new T.Mesh(guideDisc,shadowDisc),centre=new T.Mesh(bullseye,mat);
+    disc.position.z=-.025;disc.renderOrder=-1;
+    root.add(lane,disc,centre);
+    return {root,mat,marks,edge,lane,disc,centre};
   }
   const flying=[],seenBlast=new Set();
   const aim=new T.Vector3(),eye=new T.Vector3(),v=new T.Vector3(),focus=new T.Vector3(),q=new T.Vector3();
@@ -747,6 +752,10 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
           a.jet=t+.055;
         }
       }
+      if(run&&!view.gentle&&!reduceEffects&&p.bounce>now-900&&p.vy>4&&!(a.padTrail>t)){
+        burst(q.set(root.position.x,a.height+.08,root.position.z),t,blue,3,.55);
+        a.padTrail=t+.065;
+      }
       if(run&&(slide||p.wall)&&!(a.trail>t)){
         burst(q.set(x-dx*.055,p.wall?p.y:ground+.065,z-dz*.055),t,p.wall?blue:light,2,slide?.48:1);
         a.trail=t+.08;
@@ -794,6 +803,14 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
       if(run&&!flat){
         rig.rotation.x+=.22*a.squash-.12*a.drive-.11*windup;
         rig.rotation.z-=.14*a.turn*(1-slide);
+      }
+      if(p.dive){
+        rig.rotation.y=p.angle;
+        rig.rotation.x=p.dive.land?.87:p.dive.kind==='spear'?.2*windup:-.29*windup;
+        if(!view.gentle&&!reduceEffects&&pulse(30)){
+          const core=p.dive.kind==='spear'?blue:light;
+          burst(q.set(x,p.y+1,z),t,core,p.dive.land?6:2,p.dive.land?.88:.45);
+        }
       }
       if(p.rushAt){
         rig.rotation.x=.57;
@@ -846,13 +863,17 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
       }
       a.shieldHit=p.shieldHit;
       if(a.quake)a.quake.root.visible=false;
-      if(run&&r.world.expedition&&hammer&&(charging||p.rushAt)&&!flat&&!p.crown){
-        const {root:zone,mat,marks,lane,edge}=a.quake ||= marker();
+      if(run&&r.world.expedition&&(p.dive||hammer&&(charging||p.rushAt))&&!flat&&!p.crown){
+        const {root:zone,mat,marks,lane,edge,disc,centre}=a.quake ||= marker();
         const angle=p.rushAt?p.rushAngle:own?Math.PI-view.yaw:p.angle;
         zone.visible=true;
-        lane.visible=!!r.world.impactGear;
+        lane.visible=!p.dive&&!!r.world.impactGear;
         edge.visible=marks.visible=!lane.visible;
-        if(lane.visible){
+        disc.visible=centre.visible=!!p.dive;
+        if(p.dive){
+          zone.position.set(p.dive.x,p.dive.y+.13,p.dive.z);
+          zone.rotation.set(-Math.PI/2,0,0);
+        }else if(lane.visible){
           zone.position.set(x,ground+.1,z);
           zone.rotation.set(-Math.PI/2,angle,0,'YXZ');
           lane.count=0;
@@ -868,7 +889,7 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
           }
           lane.instanceMatrix.needsUpdate=true;lane.frustumCulled=false;
         }else zone.position.set(x+1.45*Math.sin(angle),ground+.13,z+1.45*Math.cos(angle));
-        mat.color.setHex(windup>=1?0xffef99:0xffa633);
+        mat.color.setHex(p.dive?.kind==='spear'?0x44ebff:windup>=1?0xffef99:0xffa633);
         mat.opacity=.32+.52*windup;
         marks.scale.setScalar(.25+.75*windup);marks.rotation.z=view.gentle?0:t*1.8;
       }
@@ -958,8 +979,8 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
         if(held==='medkit'&&!flat)rightArm?.joint.rotateX(-.48*(1-use));
         leftArm?.joint.rotateX(-.38*slide-1.7*(jab-grip)-.85*lift-1.96*block-.74*upper);
         const airtime=now-p.bounce;
-        if(!view.gentle&&!flat&&airtime>=0&&airtime<940&&!jab&&!use){
-          const lift=smooth(40,220,airtime)*(1-smooth(620,940,airtime));
+        if(!view.gentle&&!flat&&airtime>=0&&airtime<2050&&p.y>ground&&!jab&&!use){
+          const lift=smooth(40,220,airtime)*(1-smooth(1350,2050,airtime));
           rightArm?.joint.rotateZ(-.83*lift);leftArm?.joint.rotateZ(.83*lift);
           rightLeg?.joint.rotateX(-.62*lift);leftLeg?.joint.rotateX(.34*lift);
         }
@@ -1005,7 +1026,13 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
         const sway=grounded?(1-sliding)*Math.min(1,speed/4.65)*(strong?1:.25):0;
         crouch+=((sliding*.72)-crouch)*Math.min(1,dt*15);
         eye.set(x,1.48-crouch+height-dip*(strong?1:.4)+Math.abs(Math.sin(gait))*.04*sway,z);
-        aim.set(x+dx,eye.y+Math.tan(view.pitch),z+dz);
+        const target=player.dive;
+        let pitch=view.pitch;
+        if(target&&!view.back){
+          const tilt=Math.atan2(target.y-eye.y,Math.max(1.5,Math.hypot(target.x-x,target.z-z)));
+          pitch+=(tilt-pitch)*smooth(0,180,now-target.release+1000);
+        }
+        aim.set(x+dx,eye.y+Math.tan(pitch),z+dz);
         const strafe=((player.dx||0)*Math.cos(yaw)+(player.dz||0)*Math.sin(yaw))/4.65;
         roll+=((strong?-strafe*.022+.10*hurt+.13*crouch+(player.wall?.19*player.wallSide:0):0)-roll)*Math.min(1,dt*9);
         // Hands
@@ -1134,12 +1161,26 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
         ownHat.visible=!!player.crown;ownHat.position.set(.0+lx,y0+.015,-.60);ownHat.rotation.set(.35,t*.6,0);
         if(player.crown){right.position.set(.15+lx,y0-.02,-.50);left0.position.set(-.15+lx,y0-.02,-.50);right.rotation.set(.25,.35,-.2);left0.rotation.set(.25,-.35,.2);right.pose('grip');left0.pose('grip')}
       }else{
-        const pitch=Math.min(-.07,view.pitch-.17);
-        const distance=rocketCam?6:4.6;
+        // Follow the full arc and pull back to keep the landing zone visible.
+        const rise=height-floor(player);
+        const high=smooth(1.5,6,rise);
+        const targetY=1.36+floor(player)+rise*(.63+.33*high);
+        const pitch=Math.max(-1.24,Math.min(-.07,view.pitch-.17)-.32*high);
+        const distance=rocketCam?6:4.6+2.6*high;
         const back=distance*Math.cos(pitch);
-        eye.set(x-dx*back,1.36+floor(player)+(height-floor(player))*.63-distance*Math.sin(pitch),z-dz*back);
+        eye.set(x-dx*back,targetY-distance*Math.sin(pitch),z-dz*back);
         eye.y=Math.max(eye.y,floor(eye)+.48);
-        aim.set(x,1.36+floor(player)+(height-floor(player))*.63,z);roll=0;
+        aim.set(x,targetY,z);roll=0;
+        // Frame the landing circle beside the avatar, including the spear's flight.
+        const target=player.dive||r.world?.plunges?.find(d=>d.by===player.id&&now<d.land+280);
+        if(target){
+          const depth=Math.hypot(target.x-x,target.z-z);
+          const tilt=Math.atan2(height+1.3-target.y,depth+1);
+          const blend=smooth(0,220,now-target.release+1000)*(target.land?1-smooth(target.land,target.land+280,now):1);
+          const back=6+depth*.16,side=3.6;
+          eye.lerp(q.set(x-dx*back+dz*side,height+4+Math.sin(tilt)*4,z-dz*back-dx*side),blend);
+          aim.lerp(q.set((x+target.x)/2,(height+1+target.y)/2,(z+target.z)/2),blend);
+        }
       }
       if(out&&first){
         // Drop to the ground, look up at the sky, then get back up.
@@ -1150,7 +1191,8 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
         eye.x+=Math.sin(t*71)*.055*shake;eye.y+=Math.sin(t*83)*.06*shake;aim.y+=Math.sin(t*67)*.02*shake;
       }
       const wide=first?72+(strong?(player.dash>now-240||player.slide>now-300?9:5*Math.min(1,(player.run||0)/1000))+(player.boost>now?6:0)+(player.hook||player.launch>now-500?9:0):0):59;
-      fovNow+=(wide-fovNow)*Math.min(1,dt*10);camera.fov=fovNow;focus.set(x,0,z);
+      const kick=strong&&player.bounce>now-650?7*(1-smooth(100,650,now-player.bounce)):0;
+      fovNow+=(wide+kick-fovNow)*Math.min(1,dt*10);camera.fov=fovNow;focus.set(x,0,z);
     }else{
       const dist=(people.length>8?8.6:people.length>2?7:6)*Math.max(1,1.92/camera.aspect);
       aim.set(-dist*.168*camera.aspect,1.25,0);eye.set(-dist*.168*camera.aspect+Math.sin(t*.16)*.3,people.length>4?4:people.length>2?2.7:2.1,dist+1.1);
@@ -1160,6 +1202,7 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
     else if(benchmark){eye.set(player.x,8.5,22.5);aim.set(0,1,2);camera.fov=56}
     camera.position.copy(eye);camera.lookAt(aim);if(roll)camera.rotateZ(roll);
     camera.updateProjectionMatrix();camera.updateMatrixWorld();
+    showHandAura(first&&!out?player:null,t,now,view.gentle,r?.tricks);
     updateHealing(run?r:null,now,camera,view.gentle);
     let bankAge=Infinity;
     if(run&&strong)for(const p of people)if(p.banked)bankAge=Math.min(bankAge,(now-p.banked)/1000);
@@ -1344,7 +1387,28 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
     });
     list(throws,run&&r.world?.toss||[],()=>make.crown(),(m,d)=>{m.position.set(d.x,d.y,d.z);m.rotation.set(t*9,t*5,0)});
     showNets(run&&r.world?.nets||[],people,now,view.gentle,actors);
-    const shots=run&&r.world?.shots||[];
+    let shots=run&&r.world?.shots||[];
+    if(run&&r.world?.plunges?.length){
+      shots=shots.slice();
+      for(const d of r.world.plunges){
+        const age=now-d.land,span=d.land-d.release,f=Math.max(0,Math.min(1,1+age/span));
+        const vx=(d.x-d.sx)*1000/span,vz=(d.z-d.sz)*1000/span,vy=(d.y-d.sy-1.4)*1000/span;
+        shots.push({kind:'spear',plunge:true,by:d.by,at:d.release,vx,vy,vz,
+          x:d.sx+(d.x-d.sx)*f,z:d.sz+(d.z-d.sz)*f,y:d.sy+1.4+vy*f*span/1000,
+          pinAt:age>=0?d.land:0,until:d.land+650});
+        const owner=actors.get(d.by);
+        if(age>=0&&age<350&&owner&&owner.plungeAt!==d.land){
+          owner.plungeAt=d.land;
+          impact(d.x,d.y+.1,d.z,t,4,0x37daff,true);
+          impact(d.x,d.y+.18,d.z,t,3.3,0xdcffff,true);
+          impact(d.x,d.y+.5,d.z,t,1.85,0x75daff);
+          if(strong)for(let j=0;j<12;j++){
+            const a=j*Math.PI/6;
+            burst(q.set(d.x+2*Math.sin(a),d.y,d.z+2*Math.cos(a)),t,j%2?blue:halo,3,1.25);
+          }
+        }
+      }
+    }
     for(let i=0;i<Math.max(flying.length,shots.length);i++){
       const d=shots[i],o=flying[i] ||= (()=>{const o=new T.Group();scene.add(o);return o})();o.visible=!!d;if(!d)continue;
       hold(o,d.kind,1.3);
@@ -1376,8 +1440,13 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
           o.translateX(.38*leave);
           o.position.y-=.16*leave;
         }
+        if(d.plunge&&first&&d.by===player.id&&!lodged){
+          // Keep the butt of a diving spear off the lens as the throw leaves the hand.
+          o.translateX(.65*(1-smooth(50,245,age)));
+        }
         const spear=o.userData.gear;
-        spear.scale.set(width,width,length);
+        const girth=d.plunge&&!lodged?1.3+2.5*smooth(95,245,age):width;
+        spear.scale.set(girth,girth,length);
         spear.position.z=1.42*length*(1-leave);
         spear.rotation.z=((d.pinAt||now)-d.at)*.012;
         const wake=o.userData.trail ||= make.spearWake(o);

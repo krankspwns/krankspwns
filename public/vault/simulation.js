@@ -5,6 +5,8 @@ const modern=map.VERSION>=29,tuned=map.VERSION>=31,fullRange=map.VERSION>=32;
 const {terrace,onShrine,onSpring,springRadius,springBubble,ferry,passages,drops,springs,arenaRadius,gardenRadius,LENGTH,WAKE,axes,routes,gardens,jackpot,velocity,direction,origin,islands,shrines,point,distance,floor,trap,
   crates,collide,kind,wind,gardenAt,nodes,toward,inside,contain,tile,ring,HOLE}=map;
 const STEP=20,POUR=1500;
+// Height scales with squared takeoff speed. Keep normal jumps and gravity unchanged.
+const PAD_SPEED=map.VERSION>=34?23:12.4;
 // Health, how long a knockout lasts, and the safe moment after getting up.
 const RIDE_MS=4000,CHARGE_MS=1000,MAGNET_RADIUS=4.5;
 function chargeTime(p,w){
@@ -104,7 +106,7 @@ function hurt(r,p,now,from,{damage,push,stun,lift=2.4,by,melee}){
   const a=Math.atan2(p.x-from.x,p.z-from.z);
   // The victim sees which side it came from.
   Object.assign(p,{hp:Math.max(0,(p.hp??HP)-damage),healing:0,block:0,counter:0,wall:0,hit:now,from:a+Math.PI,by:by||'',stun:Math.max(p.stun||0,now+stun),dx:Math.sin(a)*push,dz:Math.cos(a)*push,vy:lift,charge:0,blow:0,run:0,slide:0,taken:Math.min(damage,p.hp??HP)});
-  delete p.returnTrip;delete p.hook;endRide(p,now);delete p.throwAt;endRush(p,now);delete p.rushDue;
+  delete p.dive;delete p.returnTrip;delete p.hook;endRide(p,now);delete p.throwAt;endRush(p,now);delete p.rushDue;
   if(!p.hp)knock(r,p,now,by);
   return true;
 }
@@ -580,8 +582,77 @@ function connect(r,p,now,rewind){
   }else if(finish)p.finish=now;
   if(any){p.landed=now;p.combo=chain;p.chainAt=now;p.dealt=damage;if(weapon)wear(p,now)}
 }
+// The client supplies only look angles. Resolve a reachable spot on the
+// ground every tick during windup, then lock that point for the descent.
+function airTarget(r,p,angle,pitch){
+  const dx=Math.sin(angle),dz=Math.cos(angle);
+  const reach=Math.min(p.item==='hammer'?10:16,Math.max(1,(p.y+1.4-floor(p))/Math.tan(Math.max(.17,-pitch))));
+  let target={x:p.x,z:p.z};
+  for(let d=.25;d<=reach;d+=.25){
+    const next={x:p.x+d*dx,z:p.z+d*dz};
+    if(!inside(next,.55)||collide(next,floor(next),r.tricks)!==next)break;
+    target=next;
+  }
+  return {...target,y:floor(target)};
+}
+function stepDive(r,p,u,now){
+  let d=p.dive;
+  const hammer=d.kind==='hammer';
+  if(p.stun>now||p.netUntil>now||down(p,now)||p.item!==d.kind||p.crown){
+    delete p.dive;p.charge=0;return false;
+  }
+  if(!d.land){
+    if(Number.isFinite(u.face))p.angle=u.face;
+    const pitch=Number.isFinite(u.pitch)?u.pitch:d.pitch;
+    const target=airTarget(r,p,p.angle,pitch);
+    p.dive=d={...d,...target,pitch};
+    if(now<d.release)return true;
+    const duration=hammer?380:290;
+    p.dive=d={...d,land:now+duration,sx:p.x,sy:p.y,sz:p.z};
+    if(!hammer){
+      p.usedKind='spear';p.used=now;p.charge=0;
+      wear(p,now,p.ammo||1);
+      (r.world.plunges??=[]).push({...d,by:p.id});
+      delete p.dive;
+      return false;
+    }
+  }
+  const f=Math.min(1,(now-d.release)/(d.land-d.release));
+  p.x=d.sx+(d.x-d.sx)*f;p.z=d.sz+(d.z-d.sz)*f;
+  p.y=d.sy+(d.y-d.sy)*f*f;
+  if(f===1){
+    delete p.dive;
+    strike(r,p,now,true);
+    p.dx=p.dz=p.vy=0;p.rushReady=now+2000;
+    p.slam={x:p.x,z:p.z,at:now};
+    p.grounded=now;p.double=0;p.dashed=false;
+  }
+  return true;
+}
+function resolvePlunges(r,now){
+  const w=r.world;
+  if(!w?.plunges?.length)return;
+  w.plunges=w.plunges.filter(d=>{
+    if(now<d.land)return true;
+    if(!d.hit){
+      d.hit=now;
+      const p=r.players.find(a=>a.id===d.by);
+      if(p){
+        for(const q of r.players){
+          if(!rival(r,p,q)||distance(q,d)>=4||Math.abs(q.y-d.y)>1.6)continue;
+          if(hurt(r,q,now,d,{damage:50,push:7,stun:1500,lift:4,by:p.id})){
+            stat(p,'hits');p.struck=q.id;p.dealt=50;p.landed=now;
+          }
+        }
+        for(const g of w.guards||[])if(distance(g,d)<4.6)dent(r,p,now,g,50);
+        for(const c of r.chests)if(c.hp>0&&!c.wait&&distance(c,d)<4)hitChest(r,c,p,50,now);
+      }
+    }
+    return now<d.land+650;
+  });
+}
 function act(r,p,op,now){
-  if(p.returnTrip)return;
+  if(p.returnTrip||p.dive)return;
   if(p.rocketUntil>now){
     if(op==='jump'){
       endRide(p,now);
@@ -627,7 +698,7 @@ function act(r,p,op,now){
     if(!(p.vy>0)&&(p.y<=ground+.01||p.grounded>now-110)){
       p.vy=7.9;delete p.grounded;
     }else if(!p.double&&!(p.vy<0&&p.y-ground<.55)){
-      p.double=now;p.vy=7.5;p.wall=0;delete p.grounded;
+      p.double=now;p.vy=map.VERSION>=34&&p.bounce>now-1000?Math.max(p.vy,7.5):7.5;p.wall=0;delete p.grounded;
     }else if(p.dashed||(p.vy<0&&p.y-ground<.55)){
       // A press just before landing still counts.
       p.buffer=now;
@@ -640,6 +711,14 @@ function act(r,p,op,now){
   }
   if(op==='grab'){
     if(p.blow)return;
+    if(map.VERSION>=34&&r.world?.impactGear&&p.y>levelAt(p)+.35&&(p.item==='hammer'||p.item==='spear')){
+      if(p.hook||p.crown||p.netUntil>now||p.swing>now-cool(p)||
+        (p.item==='hammer'?p.rushReady>now:p.used>now-450))return;
+      p.dive={kind:p.item,release:now+CHARGE_MS,pitch:-.48};
+      p.charge=now;p.slide=p.dash=p.wall=p.buffer=p.dx=p.dz=p.vy=0;
+      delete p.grounded;
+      return;
+    }
     if(p.item==='hammer'&&r.world?.impactGear){
       if(!p.crown&&!(p.rushReady>now)&&!(p.netUntil>now)&&!(p.swing>now-cool(p))){
         if(modern){
@@ -1156,7 +1235,7 @@ function moveRunner(r,p,u,now,dt,left,w,decks,trick,garden){
     // Keep the source on the launch event even after a fast runner
     // has already left the mushroom in the next network snapshot.
     const pad=w?.pads?.findIndex(m=>distance(m,p)<.8);
-    if(pad>=0&&!(modern&&(p.rushDue||p.rushAt))){p.vy=12.4;p.bounce=now;p.bouncePad=pad;delete p.grounded}
+    if(pad>=0&&!(modern&&(p.rushDue||p.rushAt))){p.vy=PAD_SPEED;p.bounce=now;p.bouncePad=pad;delete p.grounded}
   }
   if(!(p.netUntil>now)&&p.slide>now-SLIDE&&!(p.warp>now-3000)&&p.y-ground<.4){
     const gate=passages.findIndex(a=>distance(a,p)<1.45);
@@ -1321,6 +1400,7 @@ function bodies(r,now){
   }
 }
 function step(r,inputs,now,dt){
+  resolvePlunges(r,now);
   if(!r.guess&&r.world?.hz===60)recordPoses(r,now);
   const left=r.end-now,w=r.world;
   if(modern&&w)rushWindow(r,now);
@@ -1369,6 +1449,7 @@ function step(r,inputs,now,dt){
     // Older rooms retain shared recovery and their original tick order.
     if(!w?.springs)recover(r,p,now,dt,canRestore(p,now)&&onSpring(p));
     if(p.blow&&now>=p.blow&&!(p.stun>now))connect(r,p,now,u.rewind);
+    if(p.dive&&stepDive(r,p,u,now))continue;
     if(p.rushDue){
       if(p.stun>now||p.netUntil>now||!p.charge||p.item!=='hammer'||p.crown||down(p,now)){
         delete p.rushDue;p.charge=0;
@@ -1519,7 +1600,7 @@ function advance(r,inputs,now){
 // between frames. Never mutate the confirmed room or trust a client position.
 function createPrediction(){
   let base,copy,inputs;
-  return (room,path,actions,now,face)=>{
+  return (room,path,actions,now,face,pitch)=>{
     if(room?.phase!=='run'||now<room.start)return room;
     if(base!==room){
       base=room;
@@ -1532,7 +1613,7 @@ function createPrediction(){
         inputs[p.id]={x:p.dx||0,z:p.dz||0,at:room.tick,horizon:401};
       }
     }
-    inputs[room.meId]={path,actions,at:now,...(Number.isFinite(face)&&{face})};
+    inputs[room.meId]={path,actions,pitch,at:now,...(Number.isFinite(face)&&{face})};
     advance(copy,inputs,Math.min(now,room.tick+1000,room.end-1));
     return copy.phase==='run'?copy:room;
   };
@@ -1543,7 +1624,7 @@ function replayCastStep(r,g,p,now,dt){
   if(p.hit)moveRunner(r,p,{},now,dt,210000,r.world,[],-1);
   bodies(r,now);
 }
-return {beamFront,replayCastStep,castLane,castZone,startCast,travelCast,maxHP,NET,chargeTime,CHARGE_MS,MAGNET_RADIUS,RIDE_MS,CHESTS,rollChest,resolveSprings,SPRING_COOLDOWN,casts,rotations,SHIELD_MS,GUARD_LIVES,GUARD_HP,closestGuard,KO_GOLD,SPEAR_RADIUS,nearbyGear,levelAt,patient,FIELD,fieldFor,advance,createPrediction,cool,WEAPONS,GADGETS,AMMO,SLIDE,haul,down,STEP,POUR,HP,DOWN,ITEMS,LENGTH};
+return {PAD_SPEED,beamFront,replayCastStep,castLane,castZone,startCast,travelCast,maxHP,NET,chargeTime,CHARGE_MS,MAGNET_RADIUS,RIDE_MS,CHESTS,rollChest,resolveSprings,SPRING_COOLDOWN,casts,rotations,SHIELD_MS,GUARD_LIVES,GUARD_HP,closestGuard,KO_GOLD,SPEAR_RADIUS,nearbyGear,levelAt,patient,FIELD,fieldFor,advance,createPrediction,cool,WEAPONS,GADGETS,AMMO,SLIDE,haul,down,STEP,POUR,HP,DOWN,ITEMS,LENGTH};
 }
 const vaultSimulation=createSimulation(typeof module==='undefined'?vaultMap:require('./map'));
 if(typeof module!=='undefined')module.exports={...vaultSimulation,createSimulation};
