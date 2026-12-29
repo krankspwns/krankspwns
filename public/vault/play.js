@@ -531,7 +531,7 @@ function hud(){
   $('vacant').hidden=!!p.spare;
   $('swap').hidden=!p.spare;
   $('replace').hidden=riding||!p.spare||!vaultSimulation.nearbyGear(w,p);
-  if(p.spare){
+  if(p.spare&&!p.robot){
     $('swap').disabled=$('replace').disabled=riding||!!(p.blow||p.charge||p.throwAt||p.rushAt);
     label('swap',p.spare,'Swap',p.spareAmmo>1?p.spareAmmo:'');
     label('replace',p.item,'Replace');
@@ -563,6 +563,8 @@ function hud(){
     if(bar.children[1].textContent!==label)bar.children[1].textContent=label;
     if(bar.lastChild.textContent!==seconds+'s')bar.lastChild.textContent=seconds+'s';
   }
+  const assembly=p.assembleUntil>at;
+  $('app').classList.toggle('assembling',assembly);
   const dock=vaultSimulation.dockFor(w,p,at);
   const site=w?.sites?.find(s=>vaultMap.distance(s,p)<4);
   const power=p.attune&&!w?.sites?vaultMap.kind(room.tricks,p.attune.i):p.aura?.kind;
@@ -577,7 +579,7 @@ function hud(){
     $('islandPower').hidden=false;
     const astral=p.robot?p.robot==='astral':site?.type===1;
     $('islandPower').style.borderColor=p.robot||dock||p.attune?(astral?'#d784ff':'#56ff95'):site.type===2?'#54eaff':'#ff873b';
-    setText('islandPower',p.robot?(astral?'Astral':'Verdant')+' · '+Math.ceil((p.robotUntil-at)/1000)+'s · Pilot '+Math.ceil(p.hp)+' HP':
+    setText('islandPower',assembly?'Armor incoming · Protected':p.robot?(astral?'Astral':'Verdant')+' · '+Math.ceil((p.robotUntil-at)/1000)+'s · Pilot '+Math.ceil(p.hp)+' HP':
       dock?'Board · '+Math.ceil((dock.expires-at)/1000)+'s':
       p.attune?'Assembling · '+Math.min(100,Math.floor((at-p.attune.at)/30))+'%':
       w.summoners[3-site.type]?.includes(p.id)?'New summoner needed':'Crystal · '+site.hp+' HP');
@@ -645,7 +647,11 @@ function hud(){
       $('jump').disabled=!!p.returnTrip;
       $('punch').disabled=!!p.returnTrip||p.swing>at-600;
       $('punch').classList.remove('ready','charging');$('grab').classList.remove('charging','gust');
-      $('swap').hidden=$('replace').hidden=true;
+      $('swap').hidden=true;
+      const tech=p.robot==='astral'?'plasma':'thorns';
+      const remaining=Math.ceil(((p.techReady||0)-at)/1000);
+      $('replace').hidden=false;$('replace').disabled=remaining>0||!!p.returnTrip;
+      label('replace',tech,remaining>0?remaining+'s':tech==='plasma'?'Plasma':'Thorns');
       label('slide','hop','Exit');$('slide').disabled=!!p.returnTrip;
       label('punch','punch','Strike');
     }
@@ -656,7 +662,7 @@ function hud(){
   const pad=w?.springs?.[nearbySpring];
   setText('hint',wait>0?(desktopControls()&&!locked()?'Click to aim with the mouse · ':desktopControls()&&locked()?'Left click punches · Right click uses items · ':'Drag to look around · ')+wait:
     dock?'Board your robot · '+(desktopControls()?'Press E':'Tap Board'):
-    p.robot?(p.robot==='astral'?'Gravity pulls rivals in':'Quake knocks rivals back')+' · '+(desktopControls()?'Shift to exit':'Tap Exit'):
+    p.robot?(p.robot==='astral'?'Gravity + Plasma':'Quake + Thorns')+' · '+(desktopControls()?'Shift to exit':'Tap Exit'):
     site?.hp?(site.type<2?'Break the crystal to claim this robot':w.summoners[3-site.type].includes(p.id)?'You already summoned here':'Break the crystal to summon a Guardian'):
     pad?.owner===p.id&&at<pad.sealed+vaultSimulation.SPRING_HOLD?'Spring locked · '+Math.ceil((pad.sealed+vaultSimulation.SPRING_HOLD-at)/1000)+'s':
     p.returnTrip?'Returning to the court':
@@ -789,6 +795,7 @@ function letGo(e){
 }
 stick.onpointerup=stick.onpointercancel=stick.onlostpointercapture=letGo;
 function use(op){
+  if(own()?.assembleUntil>now())return;
   const button=$({charge:'punch',smash:'punch'}[op]||op);
   if(room?.phase!=='run'||innerHeight>=innerWidth||own().out||now()<room.start||button.hidden||button.disabled&&op!=='smash')return;
   if(actions.length>=16)return tell('Waiting for the connection…');

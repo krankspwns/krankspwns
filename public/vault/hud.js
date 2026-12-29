@@ -176,6 +176,19 @@ export function hud(settings){
       text('shieldTime',absorbed?'Burst!':(me.shieldHits===2?'2 hits':'1 hit')+' · '+Math.ceil((me.shield-now)/1000)+'s');
     }
     const limit=me.hull!=null?vaultSimulation.ROBOT_HP:vaultSimulation.maxHP(me),hp=flat>=0?0:me.hull??me.hp??limit;
+    if(fresh({id:me.id,fired:me.tech?.at},'fired')&&me.robot){
+      play.item();buzz(26);
+    }
+    if(me.assembleUntil>now){
+      const age=now-me.boarded;
+      const part=age<810?0:age<1320?1:age<1870?2:age<2220?3:4;
+      const cue=me.boarded+part;
+      if(seen.get('suit')!==cue){
+        seen.set('suit',cue);
+        play.suit(part,me.robot==='astral');
+        if(part)buzz(part===4?42:12);
+      }
+    }
     if(fresh(me,'ejected'))tell('Hull destroyed · Ejected');
     if($('health').classList.contains('hull')!==(me.hull!=null)){
       $('health').classList.toggle('hull',me.hull!=null);

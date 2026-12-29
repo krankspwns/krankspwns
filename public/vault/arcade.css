@@ -518,3 +518,5 @@
 #app.run #banner:is([data-tone=golden],[data-tone=obsidian]) b{
   font-size:clamp(18px,3.2vw,40px);color:var(--summon);text-shadow:0 3px 1px #090e22,0 0 16px var(--summon);
 }
+
+#app.run.assembling :is(#moves,#stick,#loadout,#aim,#hint){visibility:hidden;pointer-events:none}

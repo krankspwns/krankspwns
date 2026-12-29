@@ -911,7 +911,7 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
       const shielded=p.shield>now;
       const broken=p.popped&&now-p.popped>=0&&now-p.popped<145;
       a.bubble.material=broken||shielded&&p.shieldHits===1?cracked:bubbleMat;
-      a.bubble.visible=!!(run&&!flat&&(shielded||p.safe>now||broken));
+      a.bubble.visible=!!(run&&!flat&&(shielded||p.safe>now&&!(p.assembleUntil>now)||broken));
       if(run&&p.shieldHit&&p.shieldHit!==a.shieldHit&&now-p.shieldHit<420){
         const popped=p.shieldHit===p.popped;
         impact(x,p.y+.95,z,t,popped?2.75:1.35,popped?0x83faff:0xffd879);
@@ -1003,8 +1003,9 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
         }
       }
       if(run&&p.robot){
-        rig.position.y+=1.81;
-        rig.scale.multiplyScalar(.74);
+        const lift=p.assembleUntil>now?smooth(390,1480,now-p.boarded):1;
+        rig.position.y+=1.81*lift;
+        rig.scale.multiplyScalar(1-.26*lift);
       }
       showAura(a,run&&!flat&&root.visible?p:null,t,now,view.gentle,r?.tricks);
       const action=run&&!flat&&(jab||sweep||cast||windup||use||hit||p.rushAt);
@@ -1279,6 +1280,20 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
       const dist=(people.length>8?8.6:people.length>2?7:6)*Math.max(1,1.92/camera.aspect);
       aim.set(-dist*.168*camera.aspect,1.25,0);eye.set(-dist*.168*camera.aspect+Math.sin(t*.16)*.3,people.length>4?4:people.length>2?2.7:2.1,dist+1.1);
       focus.set(0,0,0);camera.fov=people.length>2?55:42;roll=0;
+    }
+    // Only the summoner gets the orbit. Return along an arc so the
+    // camera never passes through the suit on the way back to chase view.
+    if(playing&&player.assembleUntil>now&&!view.gentle){
+      const age=now-player.boarded,root=actors.get(player.id).root.position;
+      const back=smooth(2480,3400,age),zoom=smooth(450,2250,age);
+      const orbit=player.angle-.66+zoom*1.1;
+      const delta=Math.atan2(eye.x-root.x,eye.z-root.z)-orbit;
+      const az=orbit+back*Math.atan2(Math.sin(delta),Math.cos(delta));
+      const range=(6.85-2.03*zoom)*(1-back)+back*Math.hypot(eye.x-root.x,eye.z-root.z);
+      const height=1.92+.06*smooth(350,1750,age);
+      aim.lerp(q.set(root.x,root.y+height,root.z),1-back);
+      eye.set(root.x+Math.sin(az)*range,eye.y*back+(1-back)*(root.y+1.02+1.57*zoom),root.z+Math.cos(az)*range);
+      roll=0;
     }
     if(benchmark&&view.castCamera){eye.set(0,6,13.5);aim.set(0,3.25,0);camera.fov=53}
     else if(benchmark){eye.set(player.x,8.5,22.5);aim.set(0,1,2);camera.fov=56}

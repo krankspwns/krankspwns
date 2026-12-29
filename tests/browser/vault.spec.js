@@ -2714,7 +2714,7 @@ test('island robots reserve boarding and switch the HUD to pilot controls',async
     const body=route.request().postDataJSON();
     const response=await route.fetch(),r=await response.json();
     if(r.phase==='run'){
-      if(body.input?.op==='grab'&&stage==='available')stage='riding';
+      if(body.input?.op==='grab'&&stage==='available')stage='assembling';
       if(body.input?.op==='slide'&&stage==='riding')stage='exited';
       Object.assign(r,{tick:r.now-20,start:r.now-5000,end:r.now+295000,tricks:[0,1,2,3]});
       const p=r.players[0];
@@ -2723,6 +2723,7 @@ test('island robots reserve boarding and switch the HUD to pilot controls',async
       Object.assign(p,{x:31,z:31,y:0,item:'bomb',ammo:2,spare:'hook',spareAmmo:2});
       r.world.pads=[];r.world.summoners=[[],[]];r.world.sealReady=[r.end,0,0,0];
       r.world.sites=[{type:0,i:0,x:31,z:31,owner:stage==='available'?p.id:'other',expires:r.now+12000}];
+      if(stage==='assembling')Object.assign(p,{robot:'verdant',boarded:r.now-300,assembleUntil:r.now+3100,hull:300,robotUntil:r.now+33100});
       if(stage==='riding')Object.assign(p,{robot:'verdant',hull:247,robotUntil:r.now+30000});
     }
     await route.fulfill({response,json:r});
@@ -2734,8 +2735,13 @@ test('island robots reserve boarding and switch the HUD to pilot controls',async
   stage='available';
   await expect(page.locator('#grab')).toContainText('Board');
   await page.keyboard.press('e');
+  await expect(page.locator('#islandPower')).toContainText('Protected');
+  await expect(page.locator('#punch')).toBeHidden();
+  stage='riding';
   await expect(page.locator('#grab')).toContainText('Quake');
   await expect(page.locator('#healthText')).toHaveText('247/300');
+  await expect(page.locator('#replace')).toContainText('Thorns');
+  await expect(page.locator('#replace')).toBeVisible();
   await expect(page.locator('#inventory')).toBeHidden();
   await expect(page.locator('#slide')).toContainText('Exit');
   await page.keyboard.press('Shift');
