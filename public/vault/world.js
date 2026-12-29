@@ -1,4 +1,4 @@
-import {activations} from './activation.js';
+import {activations,itemPose} from './activation.js';
 import {shieldInterior} from './shield-inside.js';
 import {summonEffects,fitSuit} from './summons.js';
 import {diveImpacts} from './dive-impact.js';
@@ -423,6 +423,7 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
   }
   // First person hands. A pivot per arm keeps every move on a clean arc.
   const hands=new T.Group();camera.add(hands);
+  const nose=new T.Group();hands.add(nose);
   const maker=handmaker(),right=maker.hand(1),left0=maker.hand(-1);
   hands.add(right,left0);
   const bracer=hammerBracer();right.arm.add(bracer);
@@ -680,7 +681,7 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
     const player=run&&people.find(p=>p.id===r.meId);
     // Let the blast clear before returning to first person inside the plume.
     const rocketCam=run&&(player.returnTrip||player.rocketUntil>now||player.rocketCrash>now-680);
-    const playing=run&&!player.out,first=playing&&!view.chase&&!rocketCam&&!player.robot,out=playing&&down(player,now);
+    const playing=run&&!player.out,first=playing&&!view.chase&&!player.returnTrip&&!player.robot,out=playing&&down(player,now);
     camera.aspect=w/h;
     seen.clear();
     for(const p of people)if(!p.departed)seen.add(p.id);
@@ -1130,7 +1131,18 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
         // Hands
         hands.visible=!view.back&&!out;
         const age=now-player.used,activating=liftItem(player)&&age>=0&&age<620&&!(player.swing>player.used)&&!player.crown;
-        const kind=activating?(age<440?player.usedKind:''):inHand(player,now),weapon=WEAPONS[kind],heavy=!!player.swing&&player.heavy===player.swing;
+        const riding=player.rocketUntil>now;
+        hold(nose,riding?'rocket':'');
+        if(riding){
+          const lift=smooth(0,235,now-player.launch);
+          nose.scale.setScalar(.75+.91*lift);
+          nose.position.set(.22*(1-lift),-.17-.43*lift,-.46+.035*lift);
+          nose.rotation.set(.13*(1-lift),0,0);
+          nose.userData.gear.position.set(0,0,0);
+          nose.userData.gear.rotation.set(0,0,0);
+          unfold(nose,now-player.launch,.48,view.gentle);
+        }
+        const kind=riding?'':player.hook?'hook':activating?(age<440?player.usedKind:''):inHand(player,now),weapon=WEAPONS[kind],heavy=!!player.swing&&player.heavy===player.swing;
         bracer.visible=kind==='hammer'&&maker.bare;
         if(kind!==heldKind){heldKind=kind;if(!activating)draw0.kick(-4.2)}
         hold(right,kind,handSize[kind]||1);
@@ -1215,13 +1227,7 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
         }
         const cast=spearMotion(player,now,vaultSimulation.CHARGE_MS);
         const use=usePose(player,now);
-        if(use&&player.usedKind==='rocket'){
-          right.position.y-=.072*use;right.position.z+=.052*use;
-          right.rotation.x+=.48*use;left0.rotation.z-=.35*use;
-        }else if(use&&player.usedKind==='medkit'){
-          right.position.z-=.24*use;right.position.y+=.105*use;
-          right.position.x-=.10*use;if(!kind)right.pose('open');
-        }else if(activating){
+        if(activating){
           const raise=smooth(0,205,age),release=smooth(205,520,age);
           const shield=player.usedKind==='bubble';
           const reach=raise*(1-release);
@@ -1238,11 +1244,11 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
             gear.position.z-=.045*raise;
             if(shield&&gear.parts?.length)gear.parts[0].rotation.z+=raise*2.5;
           }
-        }else if(use&&!cast){
+        }else if(use&&!cast&&player.usedKind==='banana'){
           right.position.x-=.14*use;right.position.y+=.12*use;
           right.rotation.x-=.65*use;right.position.z-=.12*use;
         }
-        if(player.hook){left0.position.y-=.05;right.position.z-=.08}
+        itemPose(right,left0,player,now,kind);
         gauntlet.material.color.setHex(player.counter>now||guard?0x53ffeb:0xffb14a);
         gauntlet.material.opacity=player.counter>now?.8:Math.max(guard,wind)*.9;
         for(let i=0;i<trails.length;i++){
@@ -1257,7 +1263,7 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
         const power=plunge?T.MathUtils.clamp(1+cast.age/vaultSimulation.CHARGE_MS,0,1):wind;
         energize(right,power,t,view.gentle,plunge);
         bladeTrail(right,kind,player.swing,now-player.swing,!lowCombat&&kind===player.weapon);
-        if(kind)right.arm.quaternion.copy(right.quaternion).invert().multiply(forearm);
+        if(kind||player.usedKind==='bomb'&&age<490)right.arm.quaternion.copy(right.quaternion).invert().multiply(forearm);
         else right.arm.quaternion.identity();
         if(cast)firstPersonThrow(right,left0,cast,camera.aspect);
         if(player.dive?.kind==='hammer')mine.diveLand=player.dive.land??player.dive.release+380;
@@ -1504,13 +1510,22 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
     });
     const list=(pool,data,build,place)=>{for(let i=0;i<Math.max(pool.length,data.length);i++){const d=data[i],m=pool[i] ||= (()=>{const o=build();scene.add(o);return o})();m.visible=!!d;if(d)place(m,d)}};
     list(medStations,run&&r.world?.stations||[],make.station,(m,d)=>m.pose(d,now,d.by===player.id||r.team&&player.side===d.side,
-      people.some(p=>!p.out&&!p.departed&&p.healing&&p.hp>0&&p.hp<maxHP(p)&&vaultSimulation.fieldFor(r,p,now)===d),view.gentle));
+      people.some(p=>!p.out&&!p.departed&&p.healing&&p.hp>0&&p.hp<maxHP(p)&&vaultSimulation.fieldFor(r,p,now)===d),view.gentle,first&&d.by===player.id));
     list(mines,run&&r.world?.solidGear&&r.world.peels||[],make.mine,(m,d)=>{
       const age=now-d.land,k=Math.min(1,Math.max(0,1+age/565));
       m.visible=age>=-565&&d.until>now;
       if(!m.visible)return;
       const ground=floor(d)+.035;
       m.position.set(d.fromX+(d.x-d.fromX)*k,d.fromY+(ground-d.fromY)*k+3.8*k*(1-k),d.fromZ+(d.z-d.fromZ)*k);
+      if(first&&d.by===player.id&&k<.52){
+        // Ease from the palm into the world arc without crossing the lens.
+        const leave=1-smooth(0,.52,k);
+        right.getWorldPosition(q);
+        q.x+=(d.x-d.fromX)*k;q.z+=(d.z-d.fromZ)*k;
+        q.y+=.055+.55*k;
+        m.position.lerp(q,leave);
+      }
+      m.scale.setScalar(first&&d.by===player.id?.45+.55*smooth(0,.55,k):1);
       const friendly=people.find(p=>p.id===d.by)?.side===player.side;
       m.pose(age,d.arm-d.land,friendly,view.gentle);
     });
@@ -1601,8 +1616,13 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
         const spear=o.userData.gear;
         const girth=d.plunge&&!lodged?1.3+2.5*smooth(95,245,age):width;
         const size=localPlunge?.8+.2*smooth(0,95,age):1;
-        spear.scale.set(girth*size,girth*size,length*size);
-        spear.position.z=1.42*length*(1-leave);
+        // Keep the rear cap clear of the thrower's lens as the projectile grows.
+        const localCast=first&&d.by===player.id&&!d.plunge&&!lodged;
+        const distance=localCast?camera.position.distanceTo(o.position):Infinity;
+        const shaft=Math.min(length*size,Math.max(.32,distance*.19));
+        const radius=Math.min(girth*size,Math.max(.72,distance*.42));
+        spear.scale.set(radius,radius,shaft);
+        spear.position.z=1.42*shaft*(1-leave);
         spear.rotation.z=((d.pinAt||now)-d.at)*.012;
         const wake=o.userData.trail ||= make.spearWake(o);
         wake.visible=!lodged&&(!localPlunge||age>70);wake.rotation.z=spear.rotation.z;
@@ -1610,6 +1630,11 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
       }else{
         if(o.userData.trail)o.userData.trail.visible=false;
         const age=now-d.at;
+        if(first&&d.by===player.id&&age<145){
+          right.getWorldPosition(q);
+          q.y+=age*.002;q.x+=d.vx*age*.001;q.z+=d.vz*age*.001;
+          o.position.lerp(q,1-smooth(0,145,age));
+        }
         o.rotation.set(age*.008,age*.005,0);
         const fuse=o.userData.fuse ||= make.glow(o,0xff8e20,.58,.074,.338,-.078);
         fuse.visible=true;

@@ -1121,6 +1121,40 @@ test('medkit perimeter crystals survive mesh batching and react only during heal
   expect(result[2].color).not.toBe(result[0].color);
 });
 
+test('first-person tool cues follow the simulation and reset on interrupted actions',async({page})=>{
+  await page.goto('/vault/map.js');
+  for(const url of ['/vault/map.js','/vault/simulation.js'])await page.addScriptTag({url});
+  const result=await page.evaluate(async()=>{
+    const T=await import('/vendor/three-0.170.0.module.min.js');
+    const {activations,itemPose}=await import('/vault/activation.js');
+    const camera=new T.PerspectiveCamera(72,2,.08,260),fx=activations(camera,new T.Scene());
+    const count=()=>camera.children.reduce((n,m)=>n+(m.visible?m.count:0),0);
+    const events=[...['bomb','hook','net','mine','medkit','rocket'].map(usedKind=>({usedKind,used:1000})),
+      {charge:600,throwAt:1600},{charge:600,rushDue:1600},{rushAt:1000},{hook:{}},{launch:1000,rocketUntil:5000}];
+    const counts=events.map(p=>{
+      fx.begin(p,1100,false);fx.end();
+      const normal=count();
+      fx.begin(p,1100,true);fx.end();
+      const gentle=count();
+      fx.begin(null,1200,false);fx.end();
+      return [normal,gentle,count()];
+    });
+    const right=new T.Group(),left=new T.Group();
+    right.pose=left.pose=()=>{};
+    itemPose(right,left,{usedKind:'medkit',used:1000},1150,'');
+    const extend=[left.position.z,right.position.z];
+    right.position.set(0,0,0);
+    itemPose(right,left,{usedKind:'medkit',used:1000,swing:1100},1150,'');
+    return {counts,extend,interrupted:right.position.length()};
+  });
+  for(const [normal,gentle,reset] of result.counts){
+    expect(normal).toBeGreaterThan(0);
+    expect(gentle+reset).toBe(0);
+  }
+  expect(Math.max(...result.extend)).toBeLessThan(-.2);
+  expect(result.interrupted).toBe(0);
+});
+
 test('shield opens in stages and magnet particles clear on expiry and camera changes',async({page})=>{
   await page.goto('/vault/map.js');
   for(const url of ['/vault/map.js','/vault/simulation.js'])await page.addScriptTag({url});
