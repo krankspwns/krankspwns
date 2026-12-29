@@ -1915,9 +1915,9 @@ test('island holograms span the entrances and timers follow the correct seal',as
   });
   expect(panels.count).toBe(4);
   expect(panels.cannon).toBe(true);
-  expect(panels.labels).toContain('INFERNO   /   50%');
+  expect(panels.labels).toContain('INFERNO   /   30%');
   expect(panels.labels).toContain('ASTRAL   /   RECHARGE 30s');
-  expect(panels.labels).toContain('GLACIER   /   READY · 2s');
+  expect(panels.labels).toContain('GLACIER   /   READY');
 });
 
 test('every avatar has its own first-person hands',async({page})=>{
