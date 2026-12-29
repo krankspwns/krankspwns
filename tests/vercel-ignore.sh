@@ -1,5 +1,6 @@
 #!/bin/sh
 set -eu
+node tests/web-release.cjs
 node <<'NODE'
 const assert = require("node:assert/strict");
 const config = require("./vercel.json");

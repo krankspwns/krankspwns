@@ -1,0 +1,36 @@
+name: Record Vercel cooldown
+on: status
+permissions:
+  actions: write
+  contents: read
+jobs:
+  arm:
+    if: >-
+      github.repository == 'krankspwns/krankspwns' &&
+      github.event.sender.id == 35613825 && github.event.context == 'Vercel' &&
+      (github.event.state == 'error' || github.event.state == 'failure') &&
+      (contains(github.event.description, 'rate limit') || contains(github.event.description, 'retry in'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+          persist-credentials: false
+          sparse-checkout: .github/workflows
+      - name: Record the rejection time on master
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node .github/workflows/web-release.cjs arm
+      - uses: actions/upload-artifact@v4
+        if: env.RETRY_AT != ''
+        with:
+          name: web-cooldown-${{ env.RETRY_AT }}
+          path: .web-cooldown
+          retention-days: 7
+          include-hidden-files: true
+      - name: Enable the retry timer
+        if: env.RETRY_AT != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow enable vercel-retry.yml
