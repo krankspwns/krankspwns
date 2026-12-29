@@ -24,7 +24,7 @@ for(const type of [2,3]){
   for(let j=0;j<11;j++)punch(a);
   assert.equal(s.hp,25);assert.ok(!a.aura);
   Object.assign(a,{x:0,z:6});stand(b);punch(b);
-  assert.equal(s.hp,0);assert.equal(b.aura.kind,type);assert.ok(!a.aura);
+  assert.equal(s.hp,0);assert.ok(!b.aura&&!a.aura);
   const boss=g.world.guards[3-type];
   assert.equal(boss.owner,b.id);assert.equal(boss.hp,600);
   assert.equal(boss.until-boss.at,3000);
@@ -309,14 +309,14 @@ for(const item of ['hammer','spear']){
   assert.equal(raised.y,1);
   assert.ok(Math.abs(raised.x-16*(1-1/(6+DIVE_EYE)))<.01);
 }
-// Test the actual combat modifiers, including damage rounding.
+// Old snapshots cannot re-enable passive island bonuses in new games.
 for(const power of [2,3]){
   const g=room(2),[p,q]=g.players;
   Object.assign(p,{x:0,z:0,angle:0,item:'hammer',ammo:7});
   Object.assign(q,{x:0,z:1.6});
   (power===2?q:p).aura={kind:power,until:g.tick+1000};
   advance(g,{0:{at:g.tick,op:'punch',seq:1}},g.tick+220);
-  assert.equal(q.hp,power===2?85:77);
+  assert.equal(q.hp,81);
 }
 {
   const g=room(1),p=g.players[0];g.world.hz=60;
@@ -687,6 +687,15 @@ for(let i=0;i<4;i++){
   for(const p of g.players)Object.assign(p,require('../public/vault/map').springs[0],{hp:50,y:0});
   advance(g,{},g.tick+100);
   assert.ok(g.players.every(p=>p.healing&&p.hp>52));
+}
+// No spring edge can wedge a runner against a court planter.
+{
+  const {springs,springBubble,collide}=require('../public/vault/map');
+  const edge=springBubble.radius+springBubble.clearance;
+  for(const s of springs)for(let deg=0;deg<360;deg++){
+    const a=deg*Math.PI/180,at={x:s.x+edge*Math.cos(a),z:s.z+edge*Math.sin(a)};
+    assert.equal(collide(at,0,[0,1,2,3]),at);
+  }
 }
 // Claim order, ejection, client prediction and independent cooldowns.
 {
@@ -1530,6 +1539,19 @@ for(const hz of [50,60]){
     assert.ok(!b.hook);
     for(const chest of g.chests)assert.ok(distance(chest,point(chest.home,8.7))>4.8);
   }
+  // A locked owner can walk and turn while a head-on visitor slides clear.
+  {
+    const g=setup(2),[a,b]=g.players,s=springs[0];
+    Object.assign(a,s,{hp:60,x:s.x-1.8});
+    Object.assign(b,s,{x:s.x+2.6});
+    const input={0:{x:1,z:0,face:1,at:g.tick},1:{x:-1,z:0,at:g.tick}};
+    advance(g,input,g.tick+1000);
+    assert.equal(g.world.springs[0].owner,a.id);
+    assert.ok(a.x>s.x&&a.angle===1&&distance(a,s)<1.5);
+    assert.ok(Math.abs(b.z-s.z)>.4&&distance(b,s)>springBubble.radius);
+    advance(g,{1:{x:1,z:0,at:g.tick}},g.tick+400);
+    assert.ok(distance(b,s)>3.5);
+  }
   // A straight throw from one outer island reaches the opposite island.
   {
     const g=setup(2),[p,target]=g.players;
@@ -1545,14 +1567,14 @@ for(const hz of [50,60]){
     assert.ok(target.pinned&&target.x>36&&target.z>36);
     assert.equal(target.stun,target.pinned+2000);
   }
-  // Glacier is the reason a normal 50 damage bomb can register as 40.
+  // A stale Glacier aura cannot reduce the bomb hit.
   {
     const g=setup(2),[p,target]=g.players;
     g.chests=[];
     Object.assign(p,{x:0,z:3,item:'bomb',ammo:2,angle:Math.PI/2});
     Object.assign(target,{x:7,z:3,aura:{kind:2,until:g.tick+5000}});
     advance(g,{0:{op:'grab',seq:1,at:g.tick,face:p.angle}},g.tick+940);
-    assert.equal(target.hp,60);
+    assert.equal(target.hp,50);
   }
   for(const direct of [true,false]){
     const g=setup(2),[p,target]=g.players;

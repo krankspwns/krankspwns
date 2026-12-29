@@ -73,14 +73,16 @@ export function springRecoil(p,now){
   if(!hit||now<hit.at||now-hit.at>expansion+490||p.out||p.hp<=0)return null;
   const {i,start,at,d,x,z}=hit;
   const origin=springs[i],r=sizeAt(now-start);
-  const entry=Math.max(0,Math.min(1,(d-.38)/springBubble.radius));
+  const entry=Math.max(0,Math.min(1,(d-springBubble.clearance)/springBubble.radius));
   // Inverse smoothstep gives the time the shell touches this runner.
   const contact=Math.max(at,start+expansion*(.5-Math.sin(Math.asin(1-2*entry)/3)));
   const age=now-contact;
   if(age>490)return null;
   const u=Math.max(0,age/490),kick=Math.sin(Math.PI*Math.sqrt(u))*(1-u);
-  const radial=Math.max(d,r+.38);
-  const blend=smooth(0,210,now-start-expansion);
+  const radial=Math.max(d,r+springBubble.clearance);
+  // Never pin a runner who is already walking clear of the growing shell.
+  const blend=Math.max(smooth(0,210,now-start-expansion),
+    smooth(0,.45,distance(origin,p)-springBubble.radius-springBubble.clearance));
   return {x:T.MathUtils.lerp(origin.x+x*radial,p.x,blend)+x*kick*.62,
     z:T.MathUtils.lerp(origin.z+z*radial,p.z,blend)+z*kick*.62,
     lift:kick*.36,lean:kick*.52,age,r};

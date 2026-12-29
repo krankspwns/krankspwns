@@ -1228,16 +1228,23 @@ function resolveSprings(r,now,dt){
     pad.owner=owner?.id??null;
     if(!owner)continue;
     if(sealed(pad,now)){
-      const d=distance(owner,s),k=Math.min(1,(springRadius-.1)/(d||1));
+      const limit=map.VERSION>=41?springRadius-.5:springRadius-.1;
+      const d=distance(owner,s),k=Math.min(1,limit/(d||1));
       owner.x=s.x+(owner.x-s.x)*k;owner.z=s.z+(owner.z-s.z)*k;
-      owner.y=floor(owner);owner.dx=owner.dz=owner.vy=0;
+      owner.y=floor(owner);owner.vy=0;
+      if(map.VERSION<41||pad.sealed===now||owner.stun>now||owner.pinUntil>now)owner.dx=owner.dz=0;
+      else if(k<1){
+        const x=(owner.x-s.x)/limit,z=(owner.z-s.z)/limit;
+        const outward=Math.max(0,owner.dx*x+owner.dz*z);
+        owner.dx-=x*outward;owner.dz-=z*outward;
+      }
       delete owner.hook;delete owner.dive;endRide(owner,now);endRush(owner,now);
     }
     for(const p of r.players){
       if(!live(p)||p===owner)continue;
       const height=r.world.expedition?0:Math.max(0,p.y-springBubble.center);
       if(height>=springBubble.radius)continue;
-      const d=distance(p,s),edge=Math.sqrt(springBubble.radius**2-height**2)+.38;
+      const d=distance(p,s),edge=Math.sqrt(springBubble.radius**2-height**2)+springBubble.clearance;
       if(d>=edge)continue;
       const x=d?(p.x-s.x)/d:1,z=d?(p.z-s.z)/d:0;
       // Retain the first touch across snapshots. Holding against the wall
@@ -1252,6 +1259,13 @@ function resolveSprings(r,now,dt){
       }
       // Cancel inward motion but keep tangential movement along the shell.
       const speed=(p.dx||0)*x+(p.dz||0)*z;
+      // Redirect a head-on walk around an occupied shell. Leave glancing
+      // approaches, outward motion and the initial ejection alone.
+      if(map.VERSION>=41&&d>=springRadius&&speed<-.25&&!(p.stun>now)){
+        const tangent=p.dz*x-p.dx*z;
+        const turn=(tangent<0?-1:1)*Math.max(0,-speed*.65-Math.abs(tangent));
+        p.dx-=turn*z;p.dz+=turn*x;
+      }
       const push=Math.max(0,(d<springRadius?5:0)-speed);
       p.dx=(p.dx||0)+push*x;p.dz=(p.dz||0)+push*z;
     }
@@ -1472,7 +1486,7 @@ function crack(r,s,p,damage,now){
     s.built=now;s.expires=now+12000;
     return;
   }
-  p.aura={kind:s.type,until:now+30000};
+  if(map.VERSION<41)p.aura={kind:s.type,until:now+30000};
   summon(r,p,s.type,now);
 }
 function dockFor(w,p,now){
@@ -1548,7 +1562,7 @@ function robotAction(r,p,op,now){
 function dock(r,now){
   const w=r.world;
   for(const p of r.players){
-    if(p.aura?.until<=now)delete p.aura;
+    if(p.aura&&(map.VERSION>=41||p.aura.until<=now))delete p.aura;
     if(map.VERSION>=38)continue;
     const i=map.sealAt(p),s=w.sites[i];
     if(!s||s.type>=2||p.robot||s.owner!=null||w.sealReady[i]>now||!live(p)||!p.hp||
@@ -1563,13 +1577,13 @@ function dock(r,now){
   }
 }
 function powered(p,k,now){
-  return p?.aura?.kind===k&&p.aura.until>now;
+  return map.VERSION<41&&p?.aura?.kind===k&&p.aura.until>now;
 }
 // Resolve after movement and hits. Earlier uninterrupted entries get priority.
 function attune(r,now){
   const cooldown=r.world.sealReady??=[0,0,0,0];
   for(const p of r.players){
-    if(p.aura?.until<=now)delete p.aura;
+    if(p.aura&&(map.VERSION>=41||p.aura.until<=now))delete p.aura;
     const i=gardenAt(p)<0?-1:map.sealAt(p);
     if(i<0||!live(p)||down(p,now)||p.stun>now||p.returnTrip||p.hook||p.rocketUntil>now||
        p.y>floor(p)+.05||p.vy>0||cooldown[i]>now){
@@ -1743,7 +1757,19 @@ function step(r,inputs,now,dt){
       p.dx=p.dz=p.vy=0;
       continue;
     }
-    if(w?.springs?.some(pad=>pad.owner===p.id&&sealed(pad,now)))continue;
+    if(w?.springs?.some(pad=>pad.owner===p.id&&sealed(pad,now))){
+      // Walk and aim inside the shell without triggering launches or dashes.
+      // resolveSprings clamps the position after every player's turn.
+      if(map.VERSION>=41&&!(p.stun>now)){
+        const v=velocity(u.path?direction(u.path,now-dt*500):u,haul(p));
+        p.dx=v.x;p.dz=v.z;p.x+=v.x*dt;p.z+=v.z*dt;
+        if(!p.blow){
+          if(Number.isFinite(u.face))p.angle=u.face;
+          else if((v.x||v.z)&&!u.horizon&&!(p.swing>now-300))p.angle=Math.atan2(v.x,v.z);
+        }
+      }
+      continue;
+    }
     if(p.hook&&map.VERSION>=36){
       if(reel(r,p,now,dt))continue;
       delete p.hook;p.dx*=.42;p.dz*=.42;p.vy*=.55;
@@ -1837,7 +1863,7 @@ function step(r,inputs,now,dt){
   if(w?.springs&&!w.expedition)resolveSprings(r,now,dt);
   for(const p of r.players)if(p.netUntil)restrain(p,now);
   if(w?.sites)dock(r,now);
-  else if(modern&&w)attune(r,now);
+  else if(modern&&w&&map.VERSION<41)attune(r,now);
   if(w?.expedition&&w.springs)resolveSprings(r,now,dt);
   if(w)objectives(r,now,dt*1000);
   for(const g of r.loot)if(g.wait<=now){delete g.wait;delete g.magnetic}

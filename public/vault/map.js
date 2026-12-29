@@ -1,7 +1,7 @@
 // All distances are in world units. Four diagonal bridges link the citadel to the gardens.
 // Bump VERSION with any rule or map change: a live server on an older version
 // must support the active and incoming web builds before a release.
-function createVaultMap(legacy=false,version=legacy?28:40){
+function createVaultMap(legacy=false,version=legacy?28:41){
   const offset=legacy?34:31;
   const axes = [[1,0],[0,1],[-1,0],[0,-1]];
   const radius = 12;
@@ -46,10 +46,10 @@ function createVaultMap(legacy=false,version=legacy?28:40){
   const launchers=gardens.map((_,i)=>around(i,Math.PI-.41,5.5));
   const seals=version>=31?gardens.map(({x,z})=>({x,z})):gardens.map((_,i)=>around(i,Math.PI+.52,4.42));
   const powers=[
-    {name:'Verdant',effect:'+20% run speed',color:0x56ff95},
-    {name:'Astral',effect:'1.5\u00d7 gem value',color:0xd784ff},
-    {name:'Glacier',effect:'20% less damage',color:0x54eaff},
-    {name:'Inferno',effect:'+20% damage',color:0xff873b}
+    {name:'Verdant',effect:version>=41?'Verdant robot':'+20% run speed',color:0x56ff95},
+    {name:'Astral',effect:version>=41?'Astral robot':'1.5\u00d7 gem value',color:0xd784ff},
+    {name:'Glacier',effect:version>=41?'Obsidian Guardian':'20% less damage',color:0x54eaff},
+    {name:'Inferno',effect:version>=41?'Golden Guardian':'+20% damage',color:0xff873b}
   ];
   const sealAt=p=>seals.findIndex(s=>distance(s,p)<=1.3);
   const launcherAt=p=>launchers.findIndex(o=>distance(o,p)<1.48);
@@ -76,7 +76,8 @@ function createVaultMap(legacy=false,version=legacy?28:40){
   // One spring off each shrine path, clear of the garden gates.
   const springs=axes.map((_,i)=>point(i,10.1,10.1)),springRadius=1.85;
   // Cut the sphere at -0.6 of its radius so the opening fits the spring rim.
-  const springBubble={radius:springRadius/.8,center:.13+.6*springRadius/.8};
+  // The nearest planter collision starts 2.578 units from the centre.
+  const springBubble={clearance:version>=41?.24:.38,radius:springRadius/.8,center:.13+.6*springRadius/.8};
   const onSpring=p=>p.y<=.05&&springs.some(s=>(p.x-s.x)**2+(p.z-s.z)**2<=springRadius**2);
   const shrines=axes.map((_,i)=>point(i,14));
   // Places worth running to when the Guardian is close.
