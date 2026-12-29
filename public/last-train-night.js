@@ -17,12 +17,12 @@ export function nightWalk({ notebook, tools, send, sfx, syncTeamVoice, finish, m
     </section>`;
   const find = (q) => view.querySelector(q);
   const optionalTools = [];
-  for (const [source,label,openTool,status] of tools) {
+  for (const [tool,label,openTool,status] of tools) {
     const button = document.createElement('button');
     button.className = 'night-tool';
     button.setAttribute('aria-label',label);
     button.title = label;
-    button.innerHTML = source.querySelector('svg').outerHTML.replaceAll('lt-', 'night-tool-').replaceAll('ltmap','nightmap').replaceAll('ltrf','nightrf');
+    button.dataset.tool = tool;
     button.onclick = () => { release(); openTool(); };
     if (status) optionalTools.push([button,status]);
     else find('.night-shortcuts').append(button);

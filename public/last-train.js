@@ -268,29 +268,29 @@
   // How to play: short pages with an icon per idea, like Crown Clash's guide. Back / Next and dots move between them.
   const GUIDE_PAGES = [
     { title: 'One train. Two secret teams.', body: () => [
-      el('div', { class: 'guide-tiles' }, ...[['📱', 'Own phone', '5–12 players, one phone each'], ['🎟️', 'Secret role', 'Only you see your ticket'], ['🌙', 'Nights and days', 'Secret moves, then talk']].map(([i, t, s]) => el('div', { class: 'guide-tile' }, txt('span', 'guide-emoji', i), txt('b', '', t), txt('small', '', s)))),
+      el('div', { class: 'guide-tiles' }, ...[['players', 'Own phone', '5–12 players, one phone each'], ['ticket', 'Secret role', 'Only you see your ticket'], ['night', 'Nights and days', 'Secret moves, then talk']].map(([i, t, s]) => el('div', { class: 'guide-tile' }, el('span', { class: 'guide-art guide-emoji', 'aria-hidden': 'true', 'data-guide-art': i }), txt('b', '', t), txt('small', '', s)))),
       el('div', { class: 'guide-teams' },
         el('div', { class: 'guide-team good' }, rolePortrait('passenger', 'guide-team-art'), el('div', {}, txt('span', 'guide-team-tag', 'GOOD TEAM'), txt('b', '', 'Passengers + Crew'), txt('p', '', 'Find every Saboteur. Keep at least one Passenger and one Crew member alive.'))),
         el('div', { class: 'guide-team bad' }, rolePortrait('saboteur', 'guide-team-art'), el('div', {}, txt('span', 'guide-team-tag', 'BAD TEAM'), txt('b', '', 'Saboteurs'), txt('p', '', 'Get all Passengers OR all Crew out. You know your teammates.')))),
       el('div', { class: 'guide-counts' }, txt('small', '', 'SABOTEURS ABOARD'), ...[['5', '1'], ['6–9', '2'], ['10–12', '3']].map(([n, b]) => el('div', { class: 'guide-count' }, txt('b', '', n), txt('span', '', 'players'), txt('i', '', '🗡️ × ' + b)))),
     ] },
     { title: 'How a journey goes', body: () => [
-      el('ol', { class: 'guide-steps' }, ...[['🎟️', 'Board', 'Meet tonight’s roles and get your secret ticket. Seats are shuffled; your seat is your speaking order.'],
-        ['🌙', 'Night', 'Two 45-second phases (30 on a Quick Journey). Everyone with a power uses it at the same time, in secret.'],
-        ['☀️', 'Morning', 'See who is out, and read your private reports.'],
-        ['💬', 'Lounge', 'One at a time, in seat order, share what you know, or what you want them to believe.'],
-        ['🗳️', 'Vote', 'Vote someone off the train, or Skip. Then the next night falls.']].map(([i, t, s]) => el('li', {}, txt('span', 'guide-step-icon', i), el('div', {}, txt('b', '', t), txt('p', '', s))))),
+      el('ol', { class: 'guide-steps' }, ...[['ticket', 'Board', 'Meet tonight’s roles and get your secret ticket. Seats are shuffled; your seat is your speaking order.'],
+        ['night', 'Night', 'Two 45-second phases (30 on a Quick Journey). Everyone with a power uses it at the same time, in secret.'],
+        ['day', 'Morning', 'See who is out, and read your private reports.'],
+        ['chat', 'Lounge', 'One at a time, in seat order, share what you know, or what you want them to believe.'],
+        ['vote', 'Vote', 'Vote someone off the train, or Skip. Then the next night falls.']].map(([i, t, s]) => el('li', {}, el('span', { class: 'guide-art guide-step-icon', 'aria-hidden': 'true', 'data-guide-art': i }), el('div', {}, txt('b', '', t), txt('p', '', s))))),
       txt('p', 'guide-note', '🔁 Repeat until one team wins.'),
     ] },
     { title: 'At night', body: () => [
       el('div', { class: 'guide-phases' },
-        el('section', { class: 'guide-phase' }, txt('span', 'guide-phase-tag', 'PHASE 1 · MOVES'), ...[['🗡️', 'Saboteurs attack'], ['⛔', 'Blocker blocks a power'], ['🎭', 'Forger disguises a teammate'], ['🖼️', 'Framer frames a good traveller'], ['🤐', 'Silencer gags someone'], ['📦', 'Smuggler hides the attack walk'], ['🛡️', 'Brave protects'], ['🔒', 'Careful locks their door'], ['🏮', 'Night Porter watches a door'], ['💂', 'Guard stands by someone'], ['💊', 'Steward hands out a sleeping pill']].map(([i, t]) => el('div', { class: 'guide-row' }, txt('span', '', i), txt('p', '', t)))),
-        el('section', { class: 'guide-phase two' }, txt('span', 'guide-phase-tag', 'PHASE 2 · RESPONSES'), ...[['🧪', 'Medic heals or poisons'], ['🔎', 'Inspector checks GOOD or BAD'], ['👁️', 'Witness watches or glimpses'], ['🎫', 'Conductor checks who walked'], ['🚦', 'Signalman may call a Signal Stop']].map(([i, t]) => el('div', { class: 'guide-row' }, txt('span', '', i), txt('p', '', t))))),
-      el('div', { class: 'guide-list' }, ...[['🎯', 'Saboteurs vote at cabin doors and take turns attacking. Ties are random. No pick means no attack.'], ['👂', 'Find both receiver halves. Each search takes two seconds. Only footsteps after you reach the door count.'], ['📓', 'Everyone has a private notebook while the timer runs.']].map(([i, t]) => el('div', { class: 'guide-row' }, txt('span', '', i), txt('p', '', t)))),
+        el('section', { class: 'guide-phase' }, txt('span', 'guide-phase-tag', 'PHASE 1 · MOVES'), ...[['attack', 'Saboteurs attack'], ['block', 'Blocker blocks a power'], ['mask', 'Forger disguises a teammate'], ['frame', 'Framer frames a good traveller'], ['silence', 'Silencer gags someone'], ['package', 'Smuggler hides the attack walk'], ['protect', 'Brave protects'], ['lock', 'Careful locks their door'], ['lamp', 'Night Porter watches a door'], ['guard', 'Guard stands by someone'], ['pill', 'Steward hands out a sleeping pill']].map(([i, t]) => el('div', { class: 'guide-row' }, el('span', { class: 'guide-art ', 'aria-hidden': 'true', 'data-guide-art': i }), txt('p', '', t)))),
+        el('section', { class: 'guide-phase two' }, txt('span', 'guide-phase-tag', 'PHASE 2 · RESPONSES'), ...[['poison', 'Medic heals or poisons'], ['inspect', 'Inspector checks GOOD or BAD'], ['eye', 'Witness watches or glimpses'], ['ticket', 'Conductor checks who walked'], ['signal', 'Signalman may call a Signal Stop']].map(([i, t]) => el('div', { class: 'guide-row' }, el('span', { class: 'guide-art ', 'aria-hidden': 'true', 'data-guide-art': i }), txt('p', '', t))))),
+      el('div', { class: 'guide-list' }, ...[['target', 'Saboteurs vote at cabin doors and take turns attacking. Ties are random. No pick means no attack.'], ['listen', 'Find both receiver halves. Each search takes two seconds. Only footsteps after you reach the door count.'], ['notes', 'Everyone has a private notebook while the timer runs.']].map(([i, t]) => el('div', { class: 'guide-row' }, el('span', { class: 'guide-art ', 'aria-hidden': 'true', 'data-guide-art': i }), txt('p', '', t)))),
     ] },
     { title: 'Talk and vote', body: () => [
-      el('div', { class: 'guide-list' }, ...[['⏱️', 'Up to 45 seconds each, in seat order. The host can choose 15–45.'], ['💬', 'Chat Room: type or record one message. In Person: speak aloud.'], ['📌', 'Pin a suspect: everyone sees the count, never who pinned.'],
-        ['🗳️', 'Most votes leaves the train. Skip is an abstention.'], ['⚖️', 'A tie gets one re-vote. Another tie is decided at random.'], ['🎭', 'The removed player’s team is revealed. Their role stays secret.']].map(([i, t]) => el('div', { class: 'guide-row' }, txt('span', '', i), txt('p', '', t)))),
+      el('div', { class: 'guide-list' }, ...[['timer', 'Up to 45 seconds each, in seat order. The host can choose 15–45.'], ['chat', 'Chat Room: type or record one message. In Person: speak aloud.'], ['pin', 'Pin a suspect: everyone sees the count, never who pinned.'],
+        ['vote', 'Most votes leaves the train. Skip is an abstention.'], ['tie', 'A tie gets one re-vote. Another tie is decided at random.'], ['mask', 'The removed player’s team is revealed. Their role stays secret.']].map(([i, t]) => el('div', { class: 'guide-row' }, el('span', { class: 'guide-art ', 'aria-hidden': 'true', 'data-guide-art': i }), txt('p', '', t)))),
       txt('p', 'rule-highlight', 'Too much help is deadly: if Brave protects someone and Medic heals them on the same night, that player dies from overdose.'),
     ] },
     { title: 'The roles', body: () => [powerTeams()] },
@@ -599,7 +599,7 @@
       // Warm the scene modules without constructing another WebGL context.
       import('/mobile/last-train/boarding.js?v=3').catch(()=>{});
       import('/last-train-station.js?v=3').then(m=>m.preloadStation()).catch(()=>{});
-      import('/last-train-night.js?cabin=11').catch(()=>{});
+      import('/last-train-night.js?cabin=12').catch(()=>{});
       import('/last-train-pass.js').then(m=>m.preloadPass()).catch(()=>{});
       import('/last-train-ballot.js?v=3').catch(()=>{});
       import('/last-train-ending.js?v=1').catch(()=>{});
@@ -951,7 +951,7 @@
     block: '<circle cx="16" cy="16" r="11" fill="none" stroke="#ff8fa0" stroke-width="4"/><path d="M8.5 8.5l15 15" stroke="#ff8fa0" stroke-width="4" stroke-linecap="round"/>',
     pin: '<path d="M19 3l10 10-3 1-4 4 1 6-3 2-5-6-8 8-1-1 8-8-6-5 2-3 6 1 4-4z" fill="#ff7293"/><path d="M19 3l10 10-3 1-8-8z" fill="#ffb3c2"/>',
   };
-  const toneIcon = tone => { const n = el('span', { class: 'tone-icon', 'aria-hidden': 'true' }); n.innerHTML = '<svg viewBox="0 0 32 32">' + TONE_ICONS[tone] + '</svg>'; return n; };
+  const toneIcon = tone => { const n = el('span', { class: 'tone-icon', 'data-tone': tone, 'aria-hidden': 'true' }); n.innerHTML = '<svg viewBox="0 0 32 32">' + TONE_ICONS[tone] + '</svg>'; return n; };
   function targetCard(p, onPick, extraClass = '') {
     const b = btn('', onPick, 'manifest-target ' + extraClass, false, 'manifest-' + p.id); b.dataset.id = p.id; b.setAttribute('aria-pressed', 'false');
     b.append(...[el('span', { class: 'target-face' }, avatar(p), txt('i', 'target-check', '✓')), txt('b', allyCls(p.id), p.name + (p.id === state.meId ? ' · You' : '')), txt('small', '', isAlly(p.id) ? 'Teammate · Seat ' + p.seat : 'Seat ' + p.seat), p.pins ? txt('span', 'target-pins', '📌 ' + p.pins) : null].filter(Boolean));
@@ -2321,7 +2321,7 @@
     dismissStrike?.();
     dismissStrike = null;
     if (!strike || strike.alreadySeen) return;
-    import('/last-train-night.js?cabin=11')
+    import('/last-train-night.js?cabin=12')
       .then(({ replay }) => {
         if (strikeKey === key && state?.corridor?.strike) dismissStrike = replay(state, !motionOK);
       })
@@ -2402,8 +2402,6 @@
     const grace = state.nightPhase === 1 ? 2000 : 0;
     call.sync({...state,canTalk:true,remainingMs:state.remainingMs+grace});
   }
-  const whisperIcon = el('span');
-  whisperIcon.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-9l-5 4v-4H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" fill="#ff6d7f" stroke="#ffe0b0" stroke-width="1.4" stroke-linejoin="round"/><path d="M7 10.5h.01M12 10.5h.01M17 10.5h.01" stroke="#2b1326" stroke-width="2.6" stroke-linecap="round"/></svg>';
   let powerDialog;
   function openPower() {
     if (powerDialog?.open) return;
@@ -2424,23 +2422,23 @@
       return;
     }
     if (!walk) {
-      if (!walkModule) walkModule=import('/last-train-night.js?cabin=11').then(module=>{
+      if (!walkModule) walkModule=import('/last-train-night.js?cabin=12').then(module=>{
         walkModule=module;
         syncWalk();
       }).catch(()=>{walkModule=null;});
       if (!walkModule?.nightWalk) return;
       walk=walkModule.nightWalk({notebook,
         tools:[
-          [fabDock.querySelector('.letters-launcher'),'Open private letters',()=>letters.open()],
-          [mapFab,'Open carriage map',mapDialog],
-          [rolesFab,'Your role',()=>{
+          ['mail','Open private letters',()=>letters.open()],
+          ['map','Open carriage map',mapDialog],
+          ['role','Your role',()=>{
             const me=state.me, info=role(me.role);
             const d=dialog(info.name,txt('b','',groupName(me.group)),txt('p','',info.description),
               me.allies?.length ? txt('p','',me.allies.filter(p=>p.id!==state.meId).map(p=>p.name).join(' · ')) : null,
               btn('Roles this journey',rolesDialog,'secondary'),btn('Your private reports',reportsDialog,'secondary'));
             d.append(btn('Close',()=>d.close(),'gold'));
           }],
-          [whisperIcon,'Whisper To Your Team',openWhispers,()=>({available:canWhisper(),unread:whispersUnread()})]
+          ['chat','Whisper To Your Team',openWhispers,()=>({available:canWhisper(),unread:whispersUnread()})]
         ],send,sfx,syncTeamVoice,finish:render,loopLayout,loopPosition,loopPoint,loopLength:LOOP_LEN,
         async move(op,extra){
           const owner=seat,bound=fence();

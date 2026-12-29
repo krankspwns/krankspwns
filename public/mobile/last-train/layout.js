@@ -87,6 +87,7 @@
     if (pause && timer) {
       pause.setAttribute('aria-label',pause.textContent);
       pause.className = 'journey-pause';
+      pause.dataset.resume = String(pause.textContent !== 'Pause');
       const path = pause.textContent === 'Pause' ? 'M5 4h5v16H5zM14 4h5v16h-5z' : 'M6 3l15 9-15 9z';
       pause.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18" aria-hidden="true"><path d="'+path+'"/></svg>';
       timer.before(pause);
