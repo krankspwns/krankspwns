@@ -174,6 +174,7 @@ const BattleArt = (() => {
         }
       }
     }
+    if (style === 'thunder') for (let i = 0; i < 3; i++) yield* wheel(tier, i);
     if (shrine) {
       g.save(); g.translate(W*.19, H*.80); g.scale(u/420, u/420);
       for (let i = 0; i < 5; i++) {
@@ -461,27 +462,58 @@ const BattleArt = (() => {
       }
     });
   }
-  // A round storm vortex seen from below: counter-turning blades of cloud around a glowing eye.
+  // A round storm vortex: three counter-turning wheels of cloud blades around a glowing eye.
+  // Each wheel is painted once, stroke by stroke along its swirl, then only turned while it plays.
+  const stormColors = [null, ['#0d1238','#27509c','#77cfff','#eafcff'], ['#1a0b38','#5a2ca4','#be80ff','#fbeaff'], ['#0f1036','#4a3a78','#ffd970','#fffbe0']];
+  const wheels = new Map(), WHEEL = 224;
+  function* wheel(tier, layer) {
+    const key = tier * 3 + layer;
+    if (wheels.has(key)) return;
+    const c = document.createElement('canvas'), q = c.getContext('2d'), rand = arSeeded('storm' + key);
+    const half = [360, 280, 200][layer]; c.width = c.height = half * 2; q.translate(half, half); q.scale(half / WHEEL, half / WHEEL);
+    const [ink, mid, lit, hot] = stormColors[tier].map(rgb), blend = (a, b, k) => a.map((v, n) => v + (b[n] - v) * clamp(k));
+    const swirl = (x, y) => Math.atan2(y, x) + Math.PI / 2 + .24;
+    if (!layer) yield* daub(q, 150, rand, 34, .30, (a, b) => {     // torn wisps thrown off the rim
+      const t = a * tau, d = 96 + b * 92, x = Math.cos(t) * d, y = Math.sin(t) * d; return [x, y, swirl(x, y), blend(mid, lit, rand() * .7)];
+    });
+    for (let n = 0; n < 7; n++) {
+      q.rotate(tau / 7);
+      const blade = shape(q, 'M-58 -48 Q-60 -174 157 -119 Q68 -114 30 -36 L40 -76Z', gradient(q, 0, -150, 10, -34, stormColors[tier][1], stormColors[tier][0]));
+      q.save(); q.clip(blade);
+      yield* daub(q, 46, rand, 38, .7, (a, b) => {
+        const x = -62 + a * 220, y = -160 + b * 126, crest = -152 + Math.pow((x - 25) / 100, 2) * 34;
+        return [x, y, swirl(x, y), blend(ink, y - crest < 22 ? lit : mid, 1.05 - (y - crest) / 78 - layer * .06)];
+      });
+      q.restore();
+      // Engraving follows the turn of the storm, so it stays smooth while the wheel spins.
+      q.save(); q.clip(shape(q, 'M-56 -48 Q-46 -122 84 -119 Q50 -92 30 -36 L40 -76Z')); q.strokeStyle = '#080720'; q.globalAlpha = .5; q.lineWidth = 2.1;
+      for (let d = 52; d < 150; d += layer ? 11 : 7.5) { q.beginPath(); q.ellipse(6, 4, d, d * 1.03, 0, -2.6, -.7); q.stroke(); }
+      q.restore();
+      q.globalAlpha = .9; shape(q, 'M-46 -86 Q22 -168 157 -119 Q58 -146 -46 -86Z', stormColors[tier][2]);
+      q.globalAlpha = 1; shape(q, 'M-30 -106 Q34 -156 120 -126 Q42 -146 -30 -106Z', stormColors[tier][3]);
+      gild(q, blade, [1.8, 1.5, 1.2][layer], [.95, .7, .4][layer]);
+      yield;
+    }
+    wheels.set(key, c);
+  }
   function tempest(g, cloud, tier, time) {
-    const color = ['','#77cfff','#be80ff','#ffe784'][tier];
+    const color = stormColors[tier][2];
     g.save(); g.translate(cloud.x,cloud.y); g.scale(cloud.s,cloud.s*.49);
-    g.globalAlpha=cloud.a;
+    g.globalAlpha=cloud.a; g.imageSmoothingQuality='medium';     // keeps the gold lines clean when tilted
     halo(g,0,0,218,color+'66');
     for (let i=0;i<3;i++) {
+      if (!wheels.has(tier*3+i)) for (const _ of wheel(tier,i));
+      const size = WHEEL*(1-i*.24);
+      // Upper wheels sit nearer the eye of the storm and cast a shadow on the one below.
+      if (i) { const r=size*.86, dark=g.createRadialGradient(0,8,r*.35,0,8,r); dark.addColorStop(0,'#070618c0'); dark.addColorStop(1,'#07061800'); g.fillStyle=dark; g.fillRect(-r,8-r,r*2,r*2); }
       g.save(); g.rotate(time*.0011*(i%2 ? -1 : 1)+i);
-      const scale = 1-i*.24;
-      g.scale(scale,scale);
-      for(let j=0;j<7;j++) {
-        g.rotate(tau/7);
-        shape(g,'M-58 -48 Q-60 -174 157 -119 Q68 -114 30 -36 L40 -76Z',i===1?'#312f64':'#191839');
-        shape(g,'M-42 -79 Q29 -172 157 -119 Q60 -140 -42 -79Z',color+'ac');
-        shape(g,'M-41 -50 L-12 -95 0 -87 58 -117 21 -85 9 -94Z',i===2 ? '#fff':color);
-      }
+      g.drawImage(wheels.get(tier*3+i),-size,-size,size*2,size*2);
       g.restore();
     }
     g.fillStyle='#0a071c'; g.beginPath(); g.arc(0,0,34,0,tau); g.fill();
-    halo(g,0,0,56+cloud.f*81,color);
-    gleam(g,0,0,52+cloud.f*64,color);
+    const eye=new Path2D(); eye.arc(0,0,34,0,tau); gild(g,eye,2.4);
+    halo(g,0,0,50+cloud.f*81,color);
+    gleam(g,0,0,40+cloud.f*64,color);
     g.restore();
   }
 
