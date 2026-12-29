@@ -66,11 +66,11 @@ for (const [width,height] of [[568,320],[740,369],[852,393],[1024,768]]) {
       await expect(page.locator('.lt-invite-menu')).toBeVisible();
       await page.keyboard.press('Escape');
       await expect(page.locator('.room-code')).toHaveText(/^[A-Z]{4}$/);
-      // Players and bots hang beside the platform sign. The empty places invite. The rest is in the menu.
+      // Profile and Players stand beside the platform sign, bots above the last invite place. The rest is in the menu.
       const beside=page.locator('.platform-side');
-      for(const name of ['Players','Add a bot'])await expect(beside.getByRole('button',{name,exact:true})).toBeInViewport({ratio:0.99});
+      for(const name of ['Profile','Players'])await expect(beside.getByRole('button',{name})).toBeInViewport({ratio:0.99});
+      await expect(page.locator('.bot-stack').getByRole('button',{name:'Add a bot'})).toBeInViewport({ratio:0.99});
       await page.locator('.train-menu summary').click();
-      await expect(page.locator('.platform-head>.profile-tile')).toBeInViewport({ratio:0.99});
       for(const name of ['Settings','How to play','Sound','Language','Leave'])await expect(page.locator('.train-menu').getByRole('button',{name,exact:true})).toBeInViewport({ratio:0.99});
       await page.locator('.train-menu summary').click();
       for(let i=2;i<=5;i++){
@@ -94,7 +94,7 @@ for (const [width,height] of [[568,320],[740,369],[852,393],[1024,768]]) {
       await shot('tools');
       await page.keyboard.press('Escape');
       await expect(page.locator('.lobby-grid .boarding-model.ready')).toHaveAttribute('data-loaded','5',{timeout:30000});
-      await expect(page.locator(".platform-side .pf-bot-row button")).toHaveCount(2);
+      await expect(page.locator(".bot-stack .pf-bot-row button")).toHaveCount(2);
       await expect(page.locator('.train-menu')).not.toHaveAttribute('open','');
       await page.locator('.train-menu summary').evaluate(n=>n.blur());
       await shot('lobby');
@@ -338,7 +338,7 @@ test('landscape guests see the compact read-only rules and team counts', async (
   } finally {await page.close()}
 });
 
-test('landscape lobby keeps players and bots beside the sign, invites on the platform and the rest in the menu, without a game switcher', async ({browser,baseURL},info)=>{
+test('landscape lobby keeps players beside the sign, bots and invites on the platform and the rest in the menu, without a game switcher', async ({browser,baseURL},info)=>{
   const {call}=require('../helpers'), handler=require('../../api/last-train');
   const make=async(action,extra)=>(await call(handler,{action,requestId:crypto.randomUUID(),...extra})).j;
   const host=await make('create',{name:'Host'});
@@ -357,8 +357,10 @@ test('landscape lobby keeps players and bots beside the sign, invites on the pla
     await expect(page.locator('#pf-dock')).toBeHidden();
     const menu=page.locator('.train-menu');
     const beside=page.locator('.platform-side');
-    await beside.getByRole('button',{name:'Add a bot'}).click();
-    for(const name of ['Players','Add a bot','Remove a bot'])await expect(beside.getByRole('button',{name,exact:true})).toBeInViewport({ratio:0.99});
+    const bots=page.locator('.bot-stack');
+    await bots.getByRole('button',{name:'Add a bot'}).click();
+    await expect(beside.getByRole('button',{name:'Players',exact:true})).toBeInViewport({ratio:0.99});
+    for(const name of ['Add a bot','Remove a bot'])await expect(bots.getByRole('button',{name,exact:true})).toBeInViewport({ratio:0.99});
     await menu.locator('summary').click();
     const sheet=await boxOf(menu.locator('.lt-topbar'));
     expect(sheet.x).toBeGreaterThanOrEqual(59);

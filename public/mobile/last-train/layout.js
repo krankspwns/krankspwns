@@ -63,21 +63,27 @@
         }
       });
       // The lobby invites through the glowing empty places instead.
-      const board = root.querySelector('.departure-board'), gather = [players, card.querySelector('.pf-bot-controls'), board ? null : invite].filter(Boolean);
+      const board = root.querySelector('.departure-board'), bots = card.querySelector('.pf-bot-controls');
       if (board) {
-        // In the lobby, everything for filling the platform hangs beside its sign.
+        // Your own face and credits, then the players, stand beside the sign.
         const head = document.createElement('div'), side = document.createElement('div');
         head.className = 'platform-head';
         side.className = 'platform-side';
         board.replaceWith(head);
-        side.append(...gather);
-        // Your own face and credits stand free at the other end.
-        if (profile) head.append(profile);
+        side.append(...[profile, players].filter(Boolean));
+        // Filling an empty place: bots stand above the invite circle. A full train has none, so they join the sign.
+        const place = [...root.querySelectorAll('.open-seat')].pop();
+        if (bots && place) {
+          const stack = document.createElement('div');
+          stack.className = 'bot-stack';
+          stack.append(bots);
+          place.append(stack);
+        } else if (bots) side.append(bots);
         head.append(board, side);
       } else {
         profile?.classList.add('menu-tile');
         if (profile) crew.unshift(profile);
-        crew.push(...gather);
+        crew.push(...[players, bots, invite].filter(Boolean));
       }
       crew.push(tile('.leave-button', 'leave', 'Leave'),
         tile('.restart-button', 'restart', 'Restart'), phase === 'lobby' ? null : badge, tools);
