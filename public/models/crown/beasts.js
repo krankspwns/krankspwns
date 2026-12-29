@@ -1,8 +1,8 @@
 // The sculpted attack cast. Meshes come from tools/crown/beasts; +X is the bite
 // axis and units match the card table. One creature is resident at a time.
 import * as T from '/vendor/three-0.170.0.module.min.js';
-import { MOVES } from './moves.js?v=6';
-const FILES = 6;                       // bump with the .bin files
+import { MOVES } from './moves.js?v=7';
+const FILES = 7;                       // bump with the .bin files
 const accents = [0, 0x42efff, 0xff7735, 0xbf8bff];
 // Four paints per material: main, second, accent, dark. One row per tier.
 const PAINT = {
@@ -31,7 +31,7 @@ Object.assign(PAINT, {
     metal: [[0xb9c6e6,0xe0b45c],[0xffc25a,0xc0702a],[0xcdbcff,0xffe29a]], eye: [0x5ce8ff,0xffc23a,0xc79aff], glow: [0x5cf0ff,0xffb52e,0xc58aff] },
   kraken: {
     wet: [[0x26c4c0,0xffb8c4,0xb4fff0,0x1f7fc0],[0xf0605c,0xffc9b0,0xffe0a0,0xb02850],[0x9a6cf0,0xffc0ea,0xa8f6ff,0x5a34c0]], metal: [[0xffc64a,0xb8702a],[0xffd25a,0xb8602a],[0xffe6a0,0xb08aff]],
-    eye: [0x3a2a4a,0x4a1c2e,0x2c2468], glow: [0x6cf6e6,0xff8a3a,0xb98bff] },
+    eye: [0xffb43c,0xffc93c,0x54e6ff], glow: [0x6cf6e6,0xff8a3a,0xb98bff] },
 });
 const KIND = ['skin','fur','feather','horn','metal','eye','glow','wet','web','cloth'];
 const BASE = { horn: [0xfff3d8,0xd9b98a,0x8a5a3a,0x2a2030], wet: [0x1b1c28,0xffffff,0xc83a55,0x14131d], metal: [0xffd06a,0xb8702a,0xfff2c0,0x5a2f12], skin: [0x888888,0xffffff,0xff5533,0x181420], web: [0x666666,0xffffff,0xffaa44,0x222222], cloth: [0x333366,0xffffff,0xdd3344,0x111122], feather: [0x7a4a2a,0xfff6e6,0xffc24a,0x2a1812], fur: [0x888888,0xffffff,0xff8844,0x222222] };
@@ -163,6 +163,8 @@ void main(){
   vec3 key=normalize(vec3(.50,.78,.30)),back=normalize(vec3(-.62,.30,-.55));
   float occl=mix(.45,1.,vShade),lum=dot(pn,key)*.5+.5; lum=clamp(lum*mix(.62,1.,occl)+(dab.w-.5)*.07,0.,1.);
   float bristle=strokes(vRest*vec3(.30,1.5,1.5)).x-.5; lum+=eye?0.:bristle*.07;
+  float face=front*(eye?0.:1.)*smoothstep(-60.,-20.,vRest.y)*smoothstep(-6.,20.,vRest.z)*(1.-smoothstep(62.,96.,vRest.y))*(1.-smoothstep(40.,62.,abs(vRest.x))),cup=front*step(.7,vTint.y);
+  lum=mix(lum,.44+.40*lum,face*.9);
   float t1=smoothstep(.27,.43,lum),t2=smoothstep(.50,.67,lum),t3=smoothstep(.76,.93,lum);
   float grey=dot(col,vec3(.3,.55,.15)); vec3 rich=max(mix(vec3(grey),col,1.28),0.);
   vec3 dark=rich*vec3(.13,.12,.30)+vec3(.012,.012,.050),mid=rich*vec3(.42,.36,.56)+vec3(.012,.008,.030),light=rich*vec3(.98,.84,.74),top=rich*vec3(1.42,1.22,.96)+vec3(.075,.048,.018);
@@ -177,10 +179,10 @@ void main(){
     float u=(vRest.y+vRest.x*.55+vRest.z*.3)*.30+(dab.x-.5)*.10,v=(vRest.y-vRest.x*.55+vRest.z*.3)*.30,fu=fwidth(u),fv=fwidth(v);
     float l1=abs(fract(u)-.5)*2.,l2=abs(fract(v)-.5)*2.,a1=smoothstep(.66,.30,lum)*.62,a2=smoothstep(.40,.16,lum)*.55;
     float h1=(1.-smoothstep(a1-fu*2.,a1+fu*2.,l1))*step(.02,a1)*(1.-smoothstep(.25,.5,fu)),h2=(1.-smoothstep(a2-fv*2.,a2+fv*2.,l2))*step(.02,a2)*(1.-smoothstep(.25,.5,fv));
-    vec3 inkc=rich*.07+vec3(.012,.010,.045); lit=mix(lit,inkc,max(h1,h2*.8)*0.92);
+    vec3 inkc=rich*.07+vec3(.012,.010,.045); lit=mix(lit,inkc,max(h1,h2*.8)*0.92*(1.-face)*(1.-cup*.8));
     lit=mix(lit,lit*vec3(1.10,.98,.80)+vec3(.030,.018,.0),0.8);
     float g=edge+(fine.w-.5)*.07,leaf=smoothstep(.56,.62,g)*(1.-smoothstep(.76,.81,g)),glint=.62+.75*smoothstep(.35,.85,lum)+(dab.y-.5)*.35;
-    lit=mix(lit,vec3(1.02,.62,.17)*glint,leaf*0.95); lit=mix(lit,inkc,smoothstep(.77,.84,g)*0.9);
+    lit=mix(lit,vec3(1.02,.62,.17)*glint,leaf*0.95*(1.-face)*(1.-cup)); lit=mix(lit,inkc,smoothstep(.77,.84,g)*0.9);
   }
   lit+=accent*charge*.10*edge;
   }
