@@ -51,7 +51,17 @@ const swap=turn+g('rotate(180 50 50)',turn);
 const replace=g('rotate(-40 50 50)',swap)+c(50,50,18,ink)+edge('M40 50H60M50 40V60',lemon,6);
 // Inventory portraits are independent of action art. Charging changes the
 // caption, but leaves the animated spear trail mounted.
+const pilot=p(blue,'M10 33L31 13H69L90 33V68L69 87H31L10 68Z')+
+  p(ice,'M15 33L33 17H67L85 33V66L68 80H32L15 66Z')+
+  p(navy,'M22 36H78V55L62 68H38L22 55Z')+
+  flip(p(lemon,'M27 42L46 48V57L30 54Z')+p(gold,'M4 35L14 43V63L4 59Z'))+edge('M36 25H64',white,5);
+const vortex=c(50,50,33,'#521da6',5,'#c18aff')+g('rotate(-22 50 50)',
+  edge('M9 50C-3 81 102 36 91 50C85 75 21 85 9 50','#faafff',6))+
+  c(50,50,21,'#190e46',4,'#ffdaff')+glint(68,29,.9);
+const quake=flip(p(mint,'M3 75L31 43L25 64L46 55L34 79Z')+edge('M11 88L40 84',lemon,5))+
+  g('translate(17 1) scale(.66)',fist)+p(white,'M50 95L37 70L50 75L63 70Z');
 export const moves={
+  board:svg(pilot),gravity:svg(vortex),quake:svg(quake),
   jump:svg(jump),double:svg(jump2),dash:svg(dash),slide:svg(slide),peek:svg(peek),hop:svg(hop),
   punch:svg(punch),upper:svg(uppercut),counter:svg(counter),spear:spearIcons.grab,stab:spearIcons.punch,
   hammer:svg(swing),smash:svg(smash),bomb:svg(wind+g('translate(8 0) scale(.94)',bomb)),net:svg(mesh),

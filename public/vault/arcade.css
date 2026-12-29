@@ -506,3 +506,14 @@
   background:#10243e;border:1px solid #83f8ff;border-radius:.38em;
   box-shadow:0 2px 4px #00172c99;pointer-events:none;
 }
+#app.run #inventory[hidden]{display:none}
+#app.run #banner:is([data-tone=golden],[data-tone=obsidian]){
+  --summon:#ffcb65;top:21%;padding:.48em 2.6em .68em;
+  max-width:85vw;white-space:normal;line-height:1.12;
+  background:linear-gradient(90deg,transparent,#10162be8 12%,#1c2241f5 50%,#10162be8 88%,transparent);
+  border-block:2px solid var(--summon);border-image:linear-gradient(90deg,transparent,var(--summon),transparent) 1;
+}
+#app.run #banner[data-tone=obsidian]{--summon:#cf9aff}
+#app.run #banner:is([data-tone=golden],[data-tone=obsidian]) b{
+  font-size:clamp(18px,3.2vw,40px);color:var(--summon);text-shadow:0 3px 1px #090e22,0 0 16px var(--summon);
+}

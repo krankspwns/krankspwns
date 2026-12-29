@@ -121,7 +121,7 @@ async function main(signed){
   };
   const read=async c=>JSON.parse((await once(c,'message',{signal:AbortSignal.timeout(5000)}))[0]);
   try{
-    assert.deepEqual(await (await fetch(url+'/health')).json(),{ok:true,protocol:1,maps:[19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36],...(signed&&{commit})});
+    assert.deepEqual(await (await fetch(url+'/health')).json(),{ok:true,protocol:1,maps:[19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37],...(signed&&{commit})});
     assert.equal((await fetch(url+'/sync',{method:'POST'})).status,403);
     if(!signed){
       // Benchmark sockets cannot enter matchmaking, and gameplay cannot
