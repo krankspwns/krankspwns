@@ -62,6 +62,11 @@ async function health(url) {
   if(!response.ok)throw Error('Health check HTTP '+response.status);
   return response.json();
 }
+// A canceled ignored build can become targets.production without ever
+// serving traffic. Compare the live alias to READY to protect rollbacks.
+function isLive(alias,id){
+  return !!id && alias?.projectId===project && alias.deploymentId===id;
+}
 function eligible(list,sha){
   const ready=list.find(d=>d.state==='READY');
   if(!ready||ready.meta?.githubCommitSha===sha)return false;
@@ -101,7 +106,8 @@ async function retry(){
     if(reset>Date.now())return record(reset);
   }
   const ready=history.deployments.find(d=>d.state==='READY');
-  if(projectInfo.targets?.production?.id!==ready.uid)return;
+  const alias=await vercel('/v4/aliases/krankspwns.vercel.app');
+  if(!isLive(alias,ready.uid))return;
   const base=ready.meta?.githubCommitSha;
   if(!/^[0-9a-f]{40}$/.test(base))throw Error('Missing production SHA');
   git('merge-base','--is-ancestor',base,sha);
@@ -153,5 +159,5 @@ async function main(command){
   if(command==='retry')return retry();
   throw Error('Unknown command');
 }
-module.exports={deadline,eligible};
+module.exports={deadline,eligible,isLive};
 if(require.main===module)main(process.argv[2]).catch(err=>{console.error(err.message);process.exitCode=1});

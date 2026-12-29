@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict');
-const {deadline,eligible}=require('../.github/workflows/web-release.cjs');
+const {deadline,eligible,isLive}=require('../.github/workflows/web-release.cjs');
 const at=Date.parse('2026-12-27T17:16:49Z');
 const day=86400000;
 assert.equal(deadline(at,'Deployment rate limited — retry in 24 hours.'),at+day);
@@ -17,3 +17,10 @@ assert(!eligible([failed,ready],'new'));
 assert(eligible([{...failed,errorMessage:'Rate limited'},ready],'new'));
 for(const state of ['INITIALIZING','QUEUED','BUILDING','PENDING'])
   assert(!eligible([{state},ready],'new'));
+
+const live={projectId:'prj_Ec6ipvS1X0ScDWTebMCUvN6bwVWQ',deploymentId:'ready'};
+assert(isLive(live,'ready'));
+assert(!isLive(live,'canceled'));
+assert(!isLive({...live,projectId:'other'},'ready'));
+assert(!isLive(null,'ready'));
+assert(!isLive({},undefined));
