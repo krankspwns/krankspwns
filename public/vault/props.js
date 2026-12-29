@@ -119,7 +119,7 @@ export function props(scene,kit,limited){
           stars.add(x+Math.sin(a)*r,y+f*(1.8-.18*(i%5))-f*f,z+Math.cos(a)*r,.56*Math.sin(f*Math.PI));
         }
       },
-      put(x,y,z,tier,turn,scale=1){
+      put(x,y,z,tier,turn,scale=1,glow=1){
         if(n>=max)return;
         pose.position.set(x,y,z);pose.rotation.set(.12,turn,.08);const k=[.92,1.12,1.35,1.53][tier]*scale;
         if(!quiet){
@@ -127,7 +127,10 @@ export function props(scene,kit,limited){
           stars.add(x+.26*k*Math.sin(a),y+.085*k,z+.26*k*Math.cos(a),.64*h**5);
         }
         pose.scale.set(.25*k,.34*k,.25*k);pose.updateMatrix();
-        if(fine)fine.put(tier,pose.matrix);else{body.setMatrixAt(n,pose.matrix);body.setColorAt(n,hues[tier])}hues[tier].toArray(tone,n*3);at.set([x,y,z],n*3);n++;
+        if(fine)fine.put(tier,pose.matrix);else{body.setMatrixAt(n,pose.matrix);body.setColorAt(n,hues[tier])}
+        hues[tier].toArray(tone,n*3);
+        if(glow<1)for(let j=0;j<3;j++)tone[n*3+j]*=glow;
+        at.set([x,y,z],n*3);n++;
       },
       end(){stars.flush();fine?.end();body.count=fine?0:n;geo.setDrawRange(0,n);body.instanceMatrix.needsUpdate=true;if(body.instanceColor)body.instanceColor.needsUpdate=true;geo.attributes.position.needsUpdate=geo.attributes.color.needsUpdate=true}
     };

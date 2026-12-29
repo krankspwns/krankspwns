@@ -1,3 +1,4 @@
+import {activations} from './activation.js';
 import {shieldInterior} from './shield-inside.js';
 import {summonEffects,fitSuit} from './summons.js';
 import {diveImpacts} from './dive-impact.js';
@@ -81,7 +82,7 @@ export function renderDensity(w,h,dpr,tier,lobby,pressure){
 export function world(canvas,layer,read,feel,benchmark=false,hd=false){
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(42,1,.08,260);
   scene.add(camera);
-  const showShield=shieldInterior(camera);
+  const showShield=shieldInterior(camera),effects=activations(camera,scene);
   // High-DPI phones supersample instead of paying for a multisampled
   // framebuffer as well. Desktop and low-DPI screens use hardware AA.
   const renderer=new T.WebGLRenderer({canvas,antialias:!limited&&(!phone||devicePixelRatio<1.5),powerPreference:'high-performance'});
@@ -1128,10 +1129,16 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
         roll+=((strong?-strafe*.022+.10*hurt+.13*crouch+(player.wall?.19*player.wallSide:0):0)-roll)*Math.min(1,dt*9);
         // Hands
         hands.visible=!view.back&&!out;
-        const kind=inHand(player,now),weapon=WEAPONS[kind],heavy=!!player.swing&&player.heavy===player.swing;
+        const age=now-player.used,activating=liftItem(player)&&age>=0&&age<620&&!(player.swing>player.used)&&!player.crown;
+        const kind=activating?(age<440?player.usedKind:''):inHand(player,now),weapon=WEAPONS[kind],heavy=!!player.swing&&player.heavy===player.swing;
         bracer.visible=kind==='hammer'&&maker.bare;
-        if(kind!==heldKind){heldKind=kind;draw0.kick(-4.2)}
+        if(kind!==heldKind){heldKind=kind;if(!activating)draw0.kick(-4.2)}
         hold(right,kind,handSize[kind]||1);
+        // A camera switch can skip the empty-hand frames between two uses.
+        if(!activating&&(kind==='magnet'||kind==='bubble')&&right.userData.gear){
+          right.userData.gear.scale.setScalar(handSize[kind]);
+          gripGear(right,kind,true);
+        }
         const sw=player.swing?strikeCurve(now-player.swing,heavy):0;
         const lefty=player.hand===-1;
         const wind=player.rushAt?1:player.charge?smooth(0,vaultSimulation.chargeTime(player,r.world),now-player.charge):0;
@@ -1214,13 +1221,23 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
         }else if(use&&player.usedKind==='medkit'){
           right.position.z-=.24*use;right.position.y+=.105*use;
           right.position.x-=.10*use;if(!kind)right.pose('open');
-        }else if(use&&player.usedKind==='bubble'){
-          right.position.z-=.3*use;right.position.y+=.08*use;
-          right.rotation.z+=.25*use;
-          if(!kind)right.pose('open');
-        }else if(use&&liftItem(player)){
-          right.position.x-=.17*use;right.position.y+=.12*use;right.rotation.z+=.52*use;
-          left0.position.x+=.17*use;left0.position.y+=.11*use;left0.rotation.z-=.62*use;
+        }else if(activating){
+          const raise=smooth(0,205,age),release=smooth(205,520,age);
+          const shield=player.usedKind==='bubble';
+          const reach=raise*(1-release);
+          right.position.lerp(q.set(.024,-.115,-.564),reach);
+          left0.position.lerp(q.set(-.175,-.135,-.52),reach);
+          left0.rotation.z-=.48*reach;
+          if(age>200){right.pose('open');left0.pose('open')}
+          const gear=right.userData.gear;
+          if(gear){
+            const shrink=smooth(shield?235:175,440,age);
+            gear.scale.setScalar(handSize[kind]*(1-shrink));
+            gear.position.set(0,-.052,-.038);
+            gear.position.y-=.063*raise;
+            gear.position.z-=.045*raise;
+            if(shield&&gear.parts?.length)gear.parts[0].rotation.z+=raise*2.5;
+          }
         }else if(use&&!cast){
           right.position.x-=.14*use;right.position.y+=.12*use;
           right.rotation.x-=.65*use;right.position.z-=.12*use;
@@ -1365,6 +1382,7 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
       m.visible=true;m.scale.setScalar(big?1.7:1.35);m.position.set(x,y,z);m.rotation.set(.12,t*1.4,0);
       shaft.visible=true;shaft.position.set(x,8,z);
     };
+    effects.begin(first&&!out?player:null,now,view.gentle);
     jewels.begin(t,view.gentle);
     for(const [i,g] of loot.entries()){
       if(g.garden===active)continue;
@@ -1374,11 +1392,26 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
         if(owner){
           const f=smooth(g.pullAt,g.arrive,now);
           const dx=g.x-owner.x,dz=g.z-owner.z,bend=strong?.29*Math.sin(f*Math.PI):0;
-          const gx=owner.x+dx*(1-f)-dz*bend,gz=owner.z+dz*(1-f)+dx*bend;
-          const gy=(floor(g)+.62)*(1-f)+(owner.y+.87)*f+2*bend;
-          if(!first||owner!==player||f<.8){
-            if(g.crown||g.garden!==undefined&&g.garden===active)prize(gx,gy,gz,g.royal);
-            else jewels.put(gx,gy,gz,g.value>=75?3:g.value>=50?2:g.value>=25?1:0,strong?t*7+i:i);
+          let gx=owner.x+dx*(1-f)-dz*bend,gz=owner.z+dz*(1-f)+dx*bend;
+          const local=first&&owner===player;
+          let gy=(floor(g)+.62)*(1-f)+(owner.y+.87)*f+2*bend;
+          if(local){
+            // Converge below the reticle even if the runner passes the spawn.
+            // The simulation still awards the pickup only at g.arrive.
+            const draw=smooth(.09,.93,f);
+            v.set(gx,gy,gz).applyMatrix4(camera.matrixWorldInverse);
+            const side=Math.sign(v.x)||1;
+            v.x=v.x*(1-draw)+side*.16*Math.sin(Math.PI*f)*draw;
+            v.y=v.y*(1-draw)-.165*draw;
+            v.z=Math.min(-.36,v.z*(1-draw)-.43*draw);
+            v.applyMatrix4(camera.matrixWorld);
+            gx=v.x;gy=v.y;gz=v.z;
+          }
+          const size=local?1-smooth(.15,.98,f):1;
+          if(g.crown||g.garden!==undefined&&g.garden===active)prize(gx,gy,gz,g.royal);
+          else{
+            jewels.put(gx,gy,gz,g.value>=75?3:g.value>=50?2:g.value>=25?1:0,strong?t*7+i:i,size,size*size);
+            if(local&&!view.gentle)effects.trail(gx,gy,gz,dx,floor(g)+.62-gy,dz,f,i);
           }
           continue;
         }
@@ -1408,6 +1441,7 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
       if(first&&(g.x-eye.x)**2+(g.z-eye.z)**2+(gy-eye.y)**2<.72)continue;
       jewels.put(g.x,gy,g.z,tier,strong?t*1.8+i:i);
     }
+    effects.end();
     jewels.end();
     for(let i=0;i<4;i++){
       const c=r?.chests?.[i],m=chests[i] ||= (()=>{const o=make.chest();scene.add(o);return o})();
