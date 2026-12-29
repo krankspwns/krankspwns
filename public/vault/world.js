@@ -19,7 +19,7 @@ import {guardian} from './guardian.js';
 import {props} from './props.js';
 import {handmaker} from './hands.js';
 
-const {gardens,jackpot,shrines,point,floor,trap,ring,crates,TRICKS}=vaultMap;
+const {gardens,jackpot,floor,crates}=vaultMap;
 const {haul,down,DOWN,HP,maxHP,WEAPONS,SLIDE,cool}=vaultSimulation;
 const ice=0x62ffef;
 const glow=c=>new T.MeshBasicMaterial({color:c,toneMapped:false});
@@ -84,7 +84,7 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
   renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.02;
   renderer.shadowMap.enabled=!limited;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;
   const kit=scenery(scene,renderer,limited,phone,false,benchmark,hd),make=props(scene,kit,limited);
-  const traps=[],chests=[],actors=new Map(),mines=[],peels=[],medStations=[],throws=[];
+  const chests=[],actors=new Map(),mines=[],peels=[],medStations=[],throws=[];
   const best=limited?1:2,shadowAt=new T.Vector3(1e3,0,0);
   const level=governor(best,n=>{
     kit.setTier(n);shadowAt.x=1e3;shadow.opacity=n===2?.22:.42;canvas.dataset.quality=n;
@@ -139,11 +139,10 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
   const exhaust=new T.ConeGeometry(1,1,8).rotateX(-Math.PI/2);
   const mint=glow(0x53ffd1);
   const updateHealing=healingAreas(scene,limited);
-  // Moving brass lifts and pairs of violet transit seals behind the shrines.
+  // Pairs of violet transit seals behind the shrines.
   const violet=glow(0xcb8aff),blue=glow(0x5deaff);
-  const enamelBlue=make.std(0x275887,.28,.58,{normalMap:kit.M.panel.normalMap});
   const stations=vaultMap.passages.map(({x,z},i)=>{
-    const gate=new T.Group(),raft=new T.Group();scene.add(gate,raft);
+    const gate=new T.Group();scene.add(gate);
     gate.position.set(x,floor({x,z}),z);
     const paint=i===3?glow(0xffec83):violet;
     const rim=band(0,.065,0,1.42,paint,.09,gate);
@@ -151,13 +150,9 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
     const sigil=mesh(new T.RingGeometry(.65,.74,4),paint,0,.1,0,1,1,1,gate);
     sigil.rotation.x=-Math.PI/2;
     make.beam(gate,i===3?0xffba30:0xab54ff,1.4,1.8,.48);
-    const base=mesh(make.drum(1.24,1.32,.22,12),make.gold,0,.11,0,1,1,1,raft);
-    const top=mesh(make.drum(1.17,1.18,.06,12),enamelBlue,0,.25,0,1,1,1,raft);
-    band(0,.29,0,1.05,blue,.07,raft);
-    const rails=[-1,1].map(side=>mesh(box,blue,0,.3,.24*side,1.16,.026,.12,raft));
-    raft.rotation.y=-i*Math.PI/2;
-    return {gate,raft,rim,sigil,rails,decks:[base,top]};
+    return {gate,rim,sigil};
   });
+  const enamelBlue=make.std(0x275887,.28,.58,{normalMap:kit.M.panel.normalMap});
   const supply=new T.Group(),parcel=new T.Group();scene.add(supply);supply.add(parcel);
   const edge=band(0,.065,0,2.1,light,.13,supply);
   const capture=band(0,.08,0,1.92,mint,.08,supply);
@@ -186,16 +181,6 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
   const column=make.beam(core,0x7df3ff,1.35,6.2,.22);column.rotation.x=Math.PI;
   // A ring closes in while your gold is being counted.
   const counter=band(0,.05,0,1.95,glow(0x8dfff0),.12);counter.visible=false;
-  const hotMats=[];
-  for(let i=0;i<4;i++){
-    // A hot vent: glows a warning before the flame.
-    const hot=point(i,8.7),vent=mesh(make.drum(1.2,1.26,.08,32),make.dark,hot.x,.0,hot.z,1,1,1);vent.receiveShadow=true;
-    const mat=glow(0xffc46b);hotMats.push(mat);
-    const o=new T.Group();o.position.set(hot.x,.05,hot.z);scene.add(o);
-    for(const r of [.45,.8,1.14])band(0,0,0,r,mat,.09,o);
-    const flame=make.beam(o,0xff6a2c,1.1,2.4,.8);traps.push({o,mat,flame});
-  }
-  const fires=Array.from({length:6},()=>make.beam(scene,0xff6a2c,.95,2.2,.8));
   const jewels=make.gems();
   const crown=make.crown(),royal=make.crown(true),shaft=make.beam(scene,0xffc95c,.55,16,.5);scene.add(crown,royal);
   const spare=[];
@@ -303,7 +288,7 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
     dust.instanceMatrix.needsUpdate=true;
   }
   const shadowGeo=new T.CircleGeometry(.5,24);
-  const field=fieldBatches(scene,shadowGeo,shadow,traps,pods,stations);
+  const field=fieldBatches(scene,shadowGeo,shadow,pods,stations);
   const bubbleGeo=new T.SphereGeometry(1.15,28,20),bubbleMat=new T.ShaderMaterial({
     transparent:true,depthWrite:false,
     uniforms:{phase:{value:0}},
@@ -1204,16 +1189,6 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
         a.label.style.transform='translate(-50%,-100%) translate('+labelX+'px,'+labelY+'px)';
       }
     }
-    const embers=run?r.tricks?.indexOf(3):-1;
-    fires.forEach((o,k)=>{
-      o.visible=embers>=0&&vaultMap.tile(k,left)===2;if(!o.visible)return;
-      const at=ring(embers,k);o.scale.y=1.7+.4*Math.sin(t*21+k*2);o.position.set(at.x,o.scale.y/2,at.z);
-    });
-    traps.forEach(({mat,flame},i)=>{
-      const set=r?.flare?.[i]>now-2200,on=run&&(trap(i,left)||set),soon=run&&trap(i,left-600);
-      mat.color.setHex(on?0xff4a24:soon?0xffa53b:0x5a4334);
-      flame.visible=!!on;flame.scale.y=2.2+.5*Math.sin(t*23+i);flame.position.y=flame.scale.y/2;
-    });
     core.visible=true;beacon.rotation.y=t*.6;beacon.position.y=6.5+.12*Math.sin(t*1.7);
     const pour=playing&&player.pour?Math.min(1,(player.fill||0)/vaultSimulation.POUR):0;
     counter.visible=pour>0;if(pour)counter.scale.setScalar(1.05-.85*pour);
@@ -1295,11 +1270,9 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
       }
       m.rotation.y=i*.8;
     }
-    stations.forEach(({gate,raft,rim,sigil},i)=>{
-      gate.visible=raft.visible=run;
+    stations.forEach(({gate,rim,sigil})=>{
+      gate.visible=run;
       if(!run)return;
-      const at=vaultMap.ferry(i,now-r.start);
-      raft.position.set(at.x,0,at.z);
       sigil.rotation.z=t*1.2;
       rim.scale.setScalar(.94+.06*Math.sin(4*t));
     });

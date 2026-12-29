@@ -52,7 +52,7 @@ const FIELD={setup:900,duration:10000,radius:3.4,rate:16};
 const fieldFor=(r,p,now)=>r.world?.stations?.find(s=>now>=s.active&&now<s.until&&
   (s.by===p.id||r.team&&s.side===p.side)&&Math.abs(s.y-p.y)<.85&&distance(p,s)<=FIELD.radius);
 const DECK_HEIGHT=.28;
-const levelAt=p=>p.riding>=0?DECK_HEIGHT:floor(p);
+const levelAt=p=>map.legacyPlatforms&&p.riding>=0?DECK_HEIGHT:floor(p);
 const stat=(p,key,n=1)=>{p.st={hits:0,kos:0,downs:0,best:0,...p.st};p.st[key]+=n};
 // Gold always lands where someone can reach it.
 const place=(p,x=p.x,z=p.z)=>{const at=contain({x,z},.8);return {x:at.x,z:at.z}};
@@ -172,8 +172,8 @@ function bot(r,p,now,ms) {
       if(collide(ahead,p.y+1.15,r.tricks)===ahead)op='jump';
       else [x,z]=[-z,x];
     }
-    for(let i=0;i<4;i++)if((trap(i,left)||r.flare[i]>now-2200)&&distance(ahead,point(i,8.7))<1.4)op='jump';
-    if(garden>=0&&kind(r.tricks,garden)===3)for(let k=0;k<6;k++)if(tile(k,left)===2&&distance(ahead,ring(garden,k))<HOLE+.2)op='jump';
+    if(map.legacyPlatforms)for(let i=0;i<4;i++)if((trap(i,left)||r.flare[i]>now-2200)&&distance(ahead,point(i,8.7))<1.4)op='jump';
+    if(map.legacyPlatforms&&garden>=0&&kind(r.tricks,garden)===3)for(let k=0;k<6;k++)if(tile(k,left)===2&&distance(ahead,ring(garden,k))<HOLE+.2)op='jump';
   }
   if(g?.mode==='wind'&&g.target===p.id&&casts[g.skill]?.jump&&g.until-now<190&&distance(g,p)<3.4)op='jump';
   // Phones wait for the server before showing a bot's attack.
@@ -655,6 +655,7 @@ function act(r,p,op,now){
       return;
     }
     if(p.item){useItem(r,p,now);return}
+    if(!map.legacyPlatforms)return;
     const island=shrines.findIndex(s=>distance(s,p)<1.44);
     if(island>=0&&p.y>=.85){
       if(r.flare[island]+7500<=now)r.flare[island]=now;
@@ -1334,10 +1335,10 @@ function step(r,inputs,now,dt){
   guardian(r,now,dt);
   objects(r,now,dt);
   castNets(r,now,dt);
-  const decks=axes.map((_,i)=>ferry(i,now-r.start));
+  const decks=map.legacyPlatforms?axes.map((_,i)=>ferry(i,now-r.start)):[];
   for(const p of r.players){
     if(p.departed)continue;
-    if(p.riding>=0){
+    if(map.legacyPlatforms&&p.riding>=0){
       const i=p.riding,prev=ferry(i,now-r.start-dt*1000);
       p.x+=decks[i].x-prev.x;p.z+=decks[i].z-prev.z;
     }
@@ -1411,7 +1412,7 @@ function step(r,inputs,now,dt){
     if(p.rocketUntil>now)flyRocket(r,p,u,now,dt);
     else moveRunner(r,p,u,now,dt,left,w,decks,trick,garden);
     if(p.stun>now)continue;
-    if(!(p.burn>now-900)){
+    if(map.legacyPlatforms&&!(p.burn>now-900)){
       const hot=p.y>=.48?null:axes.map((_,i)=>point(i,8.7)).find((v,i)=>(trap(i,left)||r.flare[i]>now-2200)&&distance(p,v)<1.23);
       const coal=trick===3&&p.y-levelAt(p)<.3?[0,1,2,3,4,5].map(k=>ring(garden,k)).find((v,k)=>tile(k,left)===2&&distance(p,v)<HOLE):null;
       if(hot||coal){

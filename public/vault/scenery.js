@@ -14,7 +14,7 @@ import {treasury,citadel,landmark,basicLandmark} from './kingdom.js';
 // material and platform, so a detailed world stays cheap to draw on a phone.
 import * as T from '/vendor/three-0.170.0.module.min.js';
 
-const {gardens,gardenRadius,arenaRadius,routes,shrines,point,ring}=vaultMap;
+const {gardens,gardenRadius,arenaRadius,routes,shrines,point}=vaultMap;
 const V=(x,y,z)=>new T.Vector3(x,y,z);
 export const palettes=[
   {ground:0x7fb14a,root:0x3b6d24,tip:0xb5dc62,leaf:[0x3f7d34,0x74b045,0xb7d765],glow:0x7dffae,paint:0x2f8f6b},
@@ -361,7 +361,7 @@ export function scenery(scene,renderer,limited,phone,compare=false,benchmark=fal
   // whichever corner this match's tricks call for.
   const {dais,lookout,offset}=vaultMap.levels;
   const top=dais.n*dais.rise,summit=lookout.n*lookout.rise;
-  const base=gardens[0],groups=[],tiles=[];
+  const base=gardens[0],groups=[];
   for(const [kind,pal] of palettes.entries()){
     const g=new T.Group(),b=baker(g),list=[],{x,z}=base;world.add(g);groups.push(g);
     const site=terrain.site(g,pal.leaf);terraces.push(site);
@@ -400,14 +400,6 @@ export function scenery(scene,renderer,limited,phone,compare=false,benchmark=fal
     if(kind===2){
       const frost=new T.Mesh(annulus(4.12,8.15,64),new T.MeshStandardMaterial({color:0xaee9ff,roughness:.06,metalness:.25,transparent:true,opacity:.78}));
       frost.position.set(x,.009,z);frost.receiveShadow=true;g.add(frost);
-    }
-    if(kind===3)for(let k=0;k<6;k++){
-      const p=ring(0,k);
-      b.add('light',annulus(1.1,1.2,40),0xff7a2e,p.x,.016,p.z);
-      const pit=new T.Mesh(annulus(0,1.12,40),new T.MeshBasicMaterial({color:0x190b10}));pit.position.set(p.x,.012,p.z);g.add(pit);
-      const coal=new T.Mesh(annulus(0,.8,32),new T.MeshBasicMaterial({color:0x6b1f0f}));coal.position.set(p.x,.014,p.z);g.add(coal);
-      const lid=new T.Mesh(drum(1.08,1.0,.16,32),maps.surface('panel',new T.MeshStandardMaterial({color:0xc98d62,roughness:.55,metalness:.35,emissive:0xff4a12,emissiveIntensity:0})));
-      lid.position.set(p.x,-.045,p.z);lid.receiveShadow=true;g.add(lid);tiles.push(lid);
     }
     b.done();
   }
@@ -471,7 +463,6 @@ export function scenery(scene,renderer,limited,phone,compare=false,benchmark=fal
     const rand=random(kind*51+13),spots=[];
     for(let i=0;i<density*(kind===2?.35:1);i++){
       const a=rand()*Math.PI*2,r=4.41+rand()*.81,p={x:base.x+Math.sin(a)*r,z:base.z+Math.cos(a)*r};
-      if(kind===3&&[0,1,2,3,4,5].some(k=>vaultMap.distance(p,ring(0,k))<1.25))continue;
       spots.push(p);
     }
     lawn(groups[kind],pal,spots);
@@ -747,11 +738,6 @@ export function scenery(scene,renderer,limited,phone,compare=false,benchmark=fal
         if(dealt[kind]!==i){dealt[kind]=i;groups[kind].rotation.y=-i*Math.PI/2;fine?.deal(kind,i)}
       }
       landmarks.update(t,bankAge,gentle,dt,people,dealt,detail);
-      tiles.forEach((m,k)=>{
-        const s=run?vaultMap.tile(k,left):0;
-        m.position.y=-.045-(s===2?.05:0);
-        m.material.emissiveIntensity=s===2?2.4+.4*Math.sin(t*23+k):s===1?.7+.55*Math.sin(t*16):0;
-      });
     },
     // The light moves only when its shadows are redrawn, so they stay put.
     follow(focus){
@@ -764,6 +750,6 @@ export function scenery(scene,renderer,limited,phone,compare=false,benchmark=fal
       }
       sun.position.copy(center).addScaledVector(sunDir,36);
     },
-    jumpPads,groups,tiles
+    jumpPads,groups
   };
 }

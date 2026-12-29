@@ -541,7 +541,7 @@ function hud(){
   const counter=p.counter>at,upper=!p.item&&air&&p.vy>1;
   const drop=w?.drop,nearDrop=drop&&vaultMap.distance(p,vaultMap.drops[drop.i])<2.1;
   const nearGate=vaultMap.passages.some(a=>vaultMap.distance(p,a)<3.4);
-  const shrine=vaultMap.shrines.findIndex(s=>vaultMap.distance(s,p)<1.44&&p.y>=.85);
+
   const target=vaultMap.bankTarget(p);
   const yaw=view.yaw+(view.back?Math.PI:0);
   const bearing=Math.atan2(target.x-p.x,p.z-target.z)-yaw;
@@ -570,11 +570,11 @@ function hud(){
     $('islandPower').style.borderColor='#'+spec.color.toString(16);
     setText('islandPower',spec.effect+' · '+(p.attune?Math.min(100,Math.floor((at-p.attune.at)/20))+'%':Math.ceil((p.aura.until-at)/1000)+'s'));
   }
-  const lever=shrine>=0&&!p.item;
+
   const hammerRush=p.item==='hammer'&&w?.impactGear&&!p.crown;
-  $('grab').hidden=riding||!rescue&&!lever&&(!p.item||p.item==='hammer'&&!hammerRush);
+  $('grab').hidden=riding||!rescue&&(!p.item||p.item==='hammer'&&!hammerRush);
   $('grab').dataset.action=rescue?'revive':'grab';
-  $('grab').disabled=rescue?false:lever?current.flare[shrine]>at-7500:p.used>at-450;
+  $('grab').disabled=!rescue&&p.used>at-450;
   const cooldown=Math.ceil(((hammerRush?p.rushReady:p.item==='rocket'?p.rocketReady:0)-at)/1000);
   if(rescue)label('grab','revive','Revive');
   else if(cooldown>0){
@@ -585,7 +585,6 @@ function hud(){
     $('grab').disabled=air||p.netUntil>at||p.swing>at-vaultSimulation.cool(p);
     if(!p.rushDue)label('grab','smash','Rush');
   }
-  else if(lever)label('grab','trap','Trap');
   else if(!$('grab').hidden&&!p.throwAt){
     const use=p.item==='rocket'&&!w?.rocketRide?'boost':p.item;
     label('grab',use,captions[use]||'Use',p.ammo>1?p.ammo:'');
@@ -648,7 +647,7 @@ function hud(){
     vaultSimulation.haul(p)>=200?'Full sack! Bank now for ×1.5':
     vaultSimulation.haul(p)>=100?'Bank now for ×1.25, or push to 200':
     at-room.start<9000?'Follow the gold arrow · claim 250 gold':
-    lever?'Fire the vent on the path':'');
+    '');
   $('hint').hidden=!$('hint').textContent;
 }
 function wake(){if(stream.active())stream.send();else if(!flight&&seat)schedule(0)}

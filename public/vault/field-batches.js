@@ -34,9 +34,9 @@ export function shrineBatches(parent,parts){
   };
 }
 
-// Contact shadows, team rings and the animated vent rings. Copy each pose
+// Contact shadows, team rings and portal rings. Copy each pose
 // and current colour, then restore the source objects after the render.
-export function fieldBatches(scene,shadowGeo,shadow,traps,pods,stations){
+export function fieldBatches(scene,shadowGeo,shadow,pods,stations){
   const hidden=[],batches=[];
   function pool(geo,material,count){
     const mesh=new T.InstancedMesh(geo,material,count);
@@ -47,7 +47,7 @@ export function fieldBatches(scene,shadowGeo,shadow,traps,pods,stations){
   const shadows=pool(shadowGeo,shadow,12);
   const plain=()=>new T.MeshBasicMaterial({toneMapped:false});
   const rings=pool(new T.RingGeometry(.71-.075,.71,48),plain(),12);
-  const vents=traps[0].o.children.slice(0,3).map(m=>pool(m.geometry,plain(),4));
+
   // All supply columns share a radius and tint. Additive blending permits
   // both faces and every visible pickup to render in a single pass.
   const column=pods[0].column,beam=column.material.clone();
@@ -77,8 +77,6 @@ export function fieldBatches(scene,shadowGeo,shadow,traps,pods,stations){
   };
   const sample=stations[0],n=stations.length;
   const rims=pool(sample.rim.geometry,plain(),n),seals=pool(sample.sigil.geometry,plain(),n);
-  const rails=pool(sample.rails[0].geometry,plain(),2*n);
-  const decks=sample.decks.map(m=>pool(m.geometry,m.material,n));
   const bounds=new T.Sphere();
   function add(mesh,part,frustum){
     if(!part.visible||mesh.count>=mesh.instanceMatrix.count)return;
@@ -102,17 +100,13 @@ export function fieldBatches(scene,shadowGeo,shadow,traps,pods,stations){
         if(station.gate.visible){
           add(rims,station.rim,frustum);add(seals,station.sigil,frustum);
         }
-        if(station.raft.visible){
-          for(let i=0;i<decks.length;i++)add(decks[i],station.decks[i],frustum);
-          for(const rail of station.rails)add(rails,rail,frustum);
-        }
       }
       for(const pod of pods)if(pod.visible){
         add(beams,pod.column,frustum);add(glows,pod.aura,frustum);
       }
       if(glows.count)alpha.needsUpdate=true;
       if(beams.count)power.needsUpdate=true;
-      for(const {o} of traps)if(o.visible)for(let i=0;i<3;i++)add(vents[i],o.children[i],frustum);
+
       for(const mesh of batches){
         mesh.visible=mesh.count>0;
         if(!mesh.visible)continue;

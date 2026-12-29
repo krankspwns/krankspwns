@@ -2507,12 +2507,22 @@ test('Vault guide covers the loot pool, pauses motion and fits landscape',async(
   await page.click('#help');
   await expect(page.locator('#guideText')).toContainText('Bank gold');
   await expect(page.locator('#guideMotion')).toHaveAttribute('aria-label','Play animation');
+  const video=page.locator('#guideStage video');
+  await expect(video).toHaveJSProperty('paused',true);
   await page.click('#guideMotion');
-  await expect(page.locator('#guideStage i')).toHaveCSS('animation-play-state','running');
+  async function checkLessons(names){
+    const buttons=page.locator('#guideList button');
+    await expect(buttons).toHaveCount(names.length);
+    for(const [i,name] of names.entries()){
+      await buttons.nth(i).click();
+      await expect(video).toHaveAttribute('src','/vault/lessons/'+name+'.mp4');
+      await expect.poll(()=>video.evaluate(v=>v.currentTime>0&&v.videoWidth>0&&v.loop&&v.muted&&v.playsInline)).toBe(true);
+    }
+  }
+  await checkLessons(['bank','move','jump','fight','bag','revive']);
   await page.click('#rules nav button:nth-child(2)');
   const items=page.locator('#guideList button');
   await expect(items).toHaveCount(await page.evaluate(()=>vaultSimulation.ITEMS.length));
-  const video=page.locator('#guideStage video');
   const clips=[];
   for(const item of await items.all()){
     await item.click();
@@ -2537,10 +2547,13 @@ test('Vault guide covers the loot pool, pauses motion and fits landscape',async(
     expect(await page.locator('#guideList button').evaluateAll(nodes=>nodes.filter(n=>n.scrollWidth>n.clientWidth+1).map(n=>n.textContent))).toEqual([]);
   }
   await page.click('#rules nav button:last-child');
-  await expect(video).toHaveCount(0);
+  await expect(video).toHaveJSProperty('paused',true);
+  await page.click('#guideMotion');
+  await checkLessons(['chest','drop','rush','power','spring','guard','warp']);
   await page.getByRole('button',{name:'Guardians',exact:true}).click();
   await expect(page.locator('#guideText')).toContainText('150 HP');
   await page.keyboard.press('Escape');
   await expect(page.locator('#rules')).toBeHidden();
+  await expect(video).toHaveCount(0);
   await expect(page.locator('#menu')).toBeFocused();
 });

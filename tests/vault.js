@@ -79,6 +79,10 @@ for(let i=0;i<4;i++){
   assert.equal(sim.cool({}),500);assert.equal(sim.createSimulation(old).cool({}),560);
   assert.equal(old.gardens[0].x,34);
   const v30=createVaultMap(false,30),current=createVaultMap(),g=room(1);
+  const v32=createVaultMap(false,32);
+  Object.assign(g.players[0],v32.ferry(0,0));
+  sim.createSimulation(v32).advance(g,{},g.tick+20);
+  assert.equal(g.players[0].riding,0);
   assert.equal(g.end-g.start,300000);
   assert.equal(v30.LENGTH,240000);
   assert.equal(sim.createSimulation(v30).AMMO.hook,3);assert.equal(sim.AMMO.hook,2);
@@ -351,8 +355,25 @@ for(let i=0;i<4;i++){
     go(g,100,{0:cmd(g,p,'',0,0,1)});assert.ok(p.wall&&p.dz>7);
     Object.assign(p,{...passages[0],y:0,dx:0,dz:0,vy:0});
     go(g,40,{0:cmd(g,p,'slide',Math.PI/2)});assert.ok(p.warp&&p.x< -15);
-    Object.assign(p,ferry(0,g.tick-g.start));go(g,20);assert.equal(p.riding,0);
-    const before=p.x;go(g,300);assert.ok(p.x>before+.6&&p.y===.28);
+  }
+  {
+    const {point,ring,floor,shrines}=require('../public/vault/map');
+    const g=room(1),[p]=g.players;
+    Object.assign(p,shrines[0],{y:1});
+    go(g,40,{0:cmd(g,p,'grab')});
+    assert.equal(g.flare[0],0);
+    for(const pos of [ferry(0,0),point(0,8.7),ring(3,0)]){
+      const g=room(1),[p]=g.players;
+      g.world.pads=[];g.tricks=[0,1,2,3];
+      g.end=g.tick+271000; // 1 second into the old forge burn cycle.
+      g.flare[0]=g.tick;
+      Object.assign(p,pos,{y:floor(pos)});
+      go(g,320);
+      assert.equal(p.hp,100);
+      assert.equal(p.riding,undefined);
+      assert.equal(p.x,pos.x);
+      assert.equal(p.y,floor(pos));
+    }
   }
   {
     const g=room(1),[p]=g.players;

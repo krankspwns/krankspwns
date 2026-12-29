@@ -2,7 +2,7 @@ import {knockout,clearArcade} from './arcade.js';
 // Everything the player feels but does not steer: sounds, warnings, banners
 // and the sack. It only reads the match; rules stay in the simulation.
 import {play,score,air,wake} from './sound.js';
-const {act,TRICKS,distance,shrines,wind,gardenAt,kind}=vaultMap;
+const {act,distance,wind,gardenAt,kind}=vaultMap;
 const {haul,down,DOWN,HP,POUR}=vaultSimulation;
 const $=id=>document.getElementById(id);
 export const ITEM={net:'Net launcher',bubble:'Bubble shield',mine:'Landmine',banana:'Banana',magnet:'Magnet',hook:'Grappling hook',medkit:'Medkit',rocket:'Rocket',spear:'Spear',hammer:'War hammer',bomb:'Bombs'};
@@ -98,7 +98,7 @@ export function hud(settings){
         if(own){
           play.hurt();buzz([70,40,90]);
           mineHit=now;$('blow').style.transform='rotate('+(((p.from||0)*-1+Math.PI)-yaw)+'rad)';
-          tell(p.by==='guard'?'The Guardian got you!':p.by==='vent'?'Burned! Jump over the vents.':p.by==='ember'?'Hot tile! Move when they glow.':'Hit by '+(r.players.find(q=>q.id===p.by)?.name||'a rival')+'!');
+          tell(p.by==='guard'?'The Guardian got you!':'Hit by '+(r.players.find(q=>q.id===p.by)?.name||'a rival')+'!');
         }else play.hit(at);
       }
       if(eliminated){play.ko(at);if(p.lost)play.spill();if(own){buzz([140,60,140]);announce('Knocked out',p.lost?'You dropped '+p.lost+' gold':'Your banked gold is safe','red')}}
