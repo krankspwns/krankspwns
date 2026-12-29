@@ -51,6 +51,7 @@ test('Last Train full roster, 3D profiles and host-only controls on landscape ph
       await expect(profile.locator('canvas')).toBeVisible();
       const add=profile.locator('.passenger-friends');
       await expect(add).toHaveText('Add Friend');
+      await expect(profile.locator('.pf-record')).toContainText('Crown Clash');
       await page.screenshot({path:info.outputPath('profile'+width+'.png')});
       if(width===568){
         await add.click();
@@ -80,6 +81,8 @@ test('Last Train full roster, 3D profiles and host-only controls on landscape ph
     await profile.locator('.roster-close').click();
     await roster.getByRole('button',{name:'View Theo'}).click();
     await expect(profile.locator('.passenger-friends')).toHaveText('Guest player');
+    await expect(profile.locator('.pf-record')).toHaveCount(0);
+    await page.screenshot({path:info.outputPath('guest.png')});
     await expect(profile.locator('.passenger-friends')).toBeDisabled();
   }finally{await page.close()}
 });

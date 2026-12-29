@@ -17,6 +17,30 @@ async function create(nick,register=true) {
     process.env.UPSTASH_REDIS_REST_URL=redis.url;
     process.env.UPSTASH_REDIS_REST_TOKEN='test';
   }
+  // Persist match results only once, after a successful room commit.
+  const record=require('../lib/player-record');
+  const first=await create('Sora'),second=await create('Indigo');
+  await kv.update('acct:'+first.id,u=>({...u,created:Date.UTC(2025,3,18),pts:864,gems:75}));
+  const players=[{id:'aa',side:0,score:10},{id:'bb',side:1,score:15},{id:'cc',side:0,score:20,bot:true}];
+  const match={code:'AABC',acct:{aa:first.id,bb:second.id},players,start:100,team:true};
+  await Promise.all([record.vault(match),record.vault({...match})]);
+  const stats=async u=>record.profile(await P.getUser(u.id));
+  assert.deepEqual(await stats(first),{joined:'2025-04',stats:{vault:{played:1,wins:1}}});
+  assert.equal((await stats(second)).stats.vault.wins,0);
+  await record.vault({...match,start:200,team:false,players:players.slice(0,2)});
+  await record.vault({...match,start:300,players:[players[0],players[2]]});
+  await record.vault({...match,start:400,accountEpoch:{aa:1}});
+  assert.deepEqual((await stats(first)).stats.vault,{played:2,wins:1});
+  const clash={...match,round:1,results:Array.from({length:4},()=>({losers:['aa'],penalty:1}))};
+  require('../api/game').tallyWins(clash);
+  assert.equal((await stats(first)).stats.reckoning,undefined);
+  await record.flush(clash);
+  assert.deepEqual((await stats(second)).stats.reckoning,{played:1,wins:1});
+  const journey={...match,match:1,phase:'morning',winner:'good',history:[],players:[{id:'aa',role:'passenger',alive:false},{id:'bb',role:'saboteur',alive:false}]};
+  require('../lib/last-train-rules').advance(journey);
+  await record.flush(journey);
+  assert.deepEqual((await stats(first)).stats['last-train'],{played:1,wins:1});
+  assert.equal((await P.getUser(first.id)).pts,864);
   // Profiles work even before either player has opened Friends or registered a code.
   const sender=await create('Lily',false),target=await create('Leo',false);
   const train=async(action,user,code)=>(await call(require('../api/last-train'),
@@ -25,7 +49,7 @@ async function create(nick,register=true) {
   const guest=await train('join',null,host.code);
   const ref={room:host.code,pid:host.meId,tok:host.tok,target:peer.meId};
   const direct=(op,extra={})=>sender.action(op,null,{...ref,...extra});
-  assert.deepEqual((await direct('trainStatus')).j,{state:'none'});
+  assert.deepEqual((await direct('trainStatus')).j,{state:'none',profile:{joined:null,stats:{}}});
   assert.equal((await direct('trainRequest',{target:host.meId})).s,409);
   assert.equal((await direct('trainRequest',{target:guest.meId})).s,409);
   assert.equal((await direct('trainRequest',{tok:peer.tok})).s,403);
@@ -46,7 +70,7 @@ async function create(nick,register=true) {
     const enter=async(user,code)=>(await call(handler,{action:code?'join':'create',name:'Player',code,requestId:randomUUID()},{},{cookie:user.cookie})).j;
     const a=await enter(left),b=await enter(right,a.code);
     const seat={game,room:a.code,pid:a.meId,tok:a.tok}, other={game,room:a.code,pid:b.meId,tok:b.tok};
-    assert.deepEqual((await left.action('trainStatus',null,{...seat,target:b.meId})).j,{state:'none'});
+    assert.deepEqual((await left.action('trainStatus',null,{...seat,target:b.meId})).j,{state:'none',profile:{joined:null,stats:{}}});
     assert.equal((await left.action('presence',null,seat)).s,200);
     assert.deepEqual((await left.action('list')).j.recent,[]);
     assert.equal((await right.action('presence',null,seat)).s,403);

@@ -58,7 +58,7 @@ async function run(body,uid){
     if(account){
       r.acct[p.id]=uid;
       (r.accountEpoch ||= {})[p.id]=account.roomEpoch || 0;
-      p.bd=look.bd||'';
+      if(look.bd)p.bd=look.bd;else delete p.bd;
     }
     if(r.team)seatTeams(r);
     r.hostId ||= p.id;
@@ -82,7 +82,7 @@ async function run(body,uid){
     me.name=name;
     let n=2;
     while(r.players.some(p=>p!==me&&p.name.toLowerCase()===me.name.toLowerCase()))me.name=name.slice(0,13)+' '+n++;
-    me.av=look.av||'fox';me.acc=look.acc||'';me.bd=look.bd||'';
+    me.av=look.av||'fox';me.acc=look.acc||'';if(look.bd)me.bd=look.bd;else delete me.bd;
     r.acct[me.id]=uid; (r.accountEpoch ||= {})[me.id]=account.roomEpoch || 0;
     await store.save(r);
     return view(r,me.id);
@@ -127,6 +127,7 @@ async function run(body,uid){
           if(removed||!r.checkpoint||r.phase==='results'||r.tick-r.checkpoint>=2000){
             r.checkpoint=r.tick;
             await store.save(r);
+            if(r.phase==='results')await require('../lib/player-record').vault(r);
           }
           need(!r.players.find(p=>p.id===me.id)?.inactive,403,'Removed after 60 seconds of inactivity.');
           return {...view(r,me.id),live};
@@ -156,7 +157,7 @@ async function run(body,uid){
         for(const p of humans)activity(r,p,inputs[p.id]);
         expireIdle(r,target);
         advance(r,inputs,target);
-        try{await store.save(r)}catch(e){
+        try{await store.save(r);if(r.phase==='results')await require('../lib/player-record').vault(r)}catch(e){
           if(!(e instanceof Conflict))throw e;
           const latest=await store.load(code);
           need(latest?.players.some(p=>p.id===me.id&&p.tkh===me.tkh&&!p.departed),403,'Seat closed.');

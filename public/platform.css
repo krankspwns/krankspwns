@@ -955,3 +955,108 @@ dialog button.passenger-friends.pf-action:disabled{cursor:default;opacity:1}
   .pf-social .pf-online .pf-friend-name{flex-basis:50%}
 }
 .pf-social .pf-code-sheet input:focus-visible{outline:2px solid #ffda88;outline-offset:1px}
+
+/* Porcelain — shared player, invitation, account and settings surfaces. */
+:is(.pf-porcelain,.pf-player-sheet,.pf-code-sheet,.pf-invite-menu,.invmenu,.lt-invite-menu,.pl-ov,#roster,.manifest,.passenger-actions,.passenger-card){
+  --j-paper:#e6ebfc;--j-ink:#233361;--j-muted:#556388;--j-accent:#5045d8;--j-line:#d5ddf3;
+  --j-primary:linear-gradient(125deg,#6a5cf7,#4941d3);--j-shadow:0 4px 14px #38488a14;
+  color-scheme:light
+}
+.pf-porcelain .pf-box,dialog.pf-player-sheet,dialog.pf-code-sheet{
+  color:var(--j-ink);background:var(--j-paper);border:1px solid #ffffffc4;border-radius:24px;
+  box-shadow:0 18px 50px #070e2666;font-family:Inter,system-ui,sans-serif
+}
+.pf-porcelain .pf-box .pf-head,.pf-porcelain .pf-box .pf-head h2,dialog.pf-code-sheet header,dialog.pf-player-sheet header{
+  color:var(--j-ink);background:var(--j-paper);text-shadow:none;border:0;box-shadow:none
+}
+.pf-porcelain :is(.pf-hero,.pf-wpcard,.pf-card,.pf-stats div,.pf-friend-code),.pf-porcelain .pf-box button.pf-friends-entry:not(.pf-x):not(.pf-apple){
+  background:white;color:var(--j-ink);border:0;box-shadow:var(--j-shadow);border-radius:17px
+}
+.pf-porcelain :is(.pf-who small,.pf-switch small,.pf-note,.pf-friends-entry span,.pf-friend-name small,.pf-friend-code small,.pf-wp,.pf-stats small,.pf-qr-code){color:var(--j-muted);opacity:1}
+.pf-porcelain :is(.pf-big,.pf-friend-code b,.pf-card summary,.pf-stats b,.pf-name){color:var(--j-ink)}
+.pf-porcelain .pf-meter{background:#e1e6f8}
+.pf-porcelain .pf-meter small{color:#19234b;text-shadow:none}
+.pf-porcelain .pf-box :is(input:not([type=checkbox]),select){background:white;border:1px solid #b7c0e7;color:var(--j-ink);font-size:16px}
+.pf-porcelain input::placeholder{color:#65749c}
+.pf-porcelain .pf-code-sheet input:focus-visible,.pf-porcelain button:focus-visible,dialog.pf-player-sheet button:focus-visible{outline:2px solid #4336d4;outline-offset:2px}
+.pf-porcelain .pf-box button:is(.pf-my-record,.pf-edit,.pf-small):not(.pf-x),.pf-porcelain .pf-settings-options button[aria-pressed=true]{
+  color:white;background:var(--j-primary);border-radius:24px
+}
+.pf-porcelain .pf-box .pf-settings-options button[aria-pressed=false],.pf-porcelain .pf-box button.pf-ghost:not(.pf-action,.pf-danger){background:#edf0ff;color:var(--j-ink)}
+.pf-porcelain .pf-box .pf-x,dialog.pf-player-sheet header button.pf-x{background:#d8e0f7;color:var(--j-ink)}
+.pf-social .pf-box{width:min(654px,100%);gap:6px;padding:12px 16px}
+.pf-social .pf-box button.pf-action[data-tone],dialog button.passenger-friends.pf-action[data-tone]{
+  background:var(--j-primary);color:white;border:0;border-radius:25px;text-shadow:none;
+  box-shadow:0 3px 8px #5240d926;min-height:39px;font:750 13px/1.2 Inter,system-ui
+}
+.pf-social .pf-box button.pf-action:is([data-tone=tool],[data-tone=slate]),dialog button.passenger-friends.pf-action[data-tone=slate]{
+  background:#d9e0f8;color:#374879;box-shadow:none
+}
+.pf-social .pf-box button.pf-action:is([data-tone=rose],[data-tone=quiet]){background:#fff0f4;color:#a03252;box-shadow:none}
+.pf-social .pf-box button.pf-action[data-tone=mint],dialog button.passenger-friends.pf-action[data-tone=mint]{background:#c6f6e4;color:#08634b;box-shadow:none}
+.pf-porcelain button.pf-action svg,dialog button.passenger-friends.pf-action svg{color:inherit;stroke-width:2.4}
+.pf-social .pf-social-tabs{margin:1px 0 7px;border-color:#cbd4ef}
+.pf-social .pf-box .pf-social-tabs button.pf-action[data-tone=tab]{color:var(--j-muted);min-height:36px}
+.pf-social .pf-box .pf-social-tabs button.pf-action[aria-pressed=true]{color:var(--j-accent);background:none;box-shadow:inset 0 -3px var(--j-accent)}
+.pf-social .pf-friend-list h3{color:#4a5582;font-size:11px;margin:5px 0}
+.pf-social .pf-friend-status,.pf-code-sheet p{color:#493caa;font-weight:700}
+.pf-cards{gap:10px;padding:3px 0 7px}
+.pf-social .pf-friend-list{scrollbar-width:thin;scrollbar-color:#abb7e1 transparent}
+.pf-social .pf-friend-row{display:flex;flex-flow:column;justify-content:center;gap:9px;margin:0;padding:14px 4px 12px;background:white;box-shadow:var(--j-shadow);text-align:center;border-radius:18px}
+.pf-social .pf-friend-name{min-width:0;width:100%;flex:1;color:var(--j-ink);font-size:16px}
+.pf-social .pf-friend-name b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 5px}
+.pf-social .pf-friend-name small{color:var(--j-muted);font-size:12px;line-height:18px}
+.pf-social .pf-online .pf-friend-name small{background:#dcfbef;color:#09634e;width:fit-content;max-width:100%;padding:0 7px;border-radius:14px;margin:3px auto 0}
+.pf-porcelain .pf-box .pf-cards button.pf-portrait{position:relative;padding:0;border-radius:50%;background:#efeeff;box-shadow:0 0 0 3px #efeeff,0 5px 14px #49398a33;min-height:0}
+.pf-online .pf-portrait:after{content:'';position:absolute;bottom:0;right:0;width:13px;height:13px;border-radius:50%;border:3px solid white;background:#23ce8d;box-shadow:0 0 9px #51fbbd99}
+.pf-card-actions,.pf-card-actions .pf-decisions{display:flex;align-items:center;justify-content:center;gap:5px;margin:0;width:100%;flex-wrap:wrap}
+.pf-social .pf-box .pf-card-actions button.pf-action{padding:0 10px;font-size:13px;gap:4px}
+.pf-card-actions .pf-action svg{width:16px;height:16px}
+.pf-social .pf-card-actions small,.pf-guest-note{font:600 12px/1.35 Inter,system-ui;color:#4e5980}
+.pf-social .pf-card-actions small{padding:11px}
+@media(max-height:370px),(max-width:640px){
+ .pf-social .pf-box{padding:7px 10px;gap:2px}
+ .pf-social .pf-cards{gap:6px}
+ .pf-social .pf-friend-row{gap:5px;padding:8px 3px}
+ .pf-social .pf-friend-name{font-size:14px}
+ .pf-social .pf-friend-name small{font-size:11px;margin-top:1px;line-height:15px}
+ .pf-cards .pf-portrait .pf-av{--s:54px!important}
+ .pf-social .pf-box .pf-card-actions button.pf-action{font-size:12px;padding:0 6px;min-height:36px}
+ .pf-social .pf-box .pf-social-tabs button.pf-action{min-height:34px}
+}
+.pf-player-sheet .pf-player-stage,.passenger-card .passenger-stage{background:radial-gradient(ellipse at 50% 80%,#b7baff77,transparent 65%)}
+dialog.pf-player-preview[open]{width:min(565px,95vw);grid-template-columns:42% minmax(0,1fr)}
+.pf-player-preview section>div,.pf-player-preview section b,.pf-player-sheet .pf-player-stage small{color:var(--j-ink);border-color:var(--j-line)}
+.pf-player-sheet.pf-player-options>button{color:var(--j-ink);background:white;border:0;box-shadow:var(--j-shadow)}
+.pf-player-sheet.pf-player-options>button.danger{color:#a03252}
+.pf-with-stats:not(.pf-outfit)>div,.pf-with-stats.pf-outfit .pf-record>:not(header){display:none}
+.pf-record{background:white;border-radius:15px;padding:8px 10px;box-shadow:var(--j-shadow);color:var(--j-ink);font:600 12px/1.3 Inter,system-ui}
+dialog .pf-record header{display:flex;align-items:center;justify-content:space-between;position:static;background:none;color:var(--j-ink);font:750 14px Inter;margin:0;padding:0!important;border:0}
+dialog .pf-record button.pf-look-toggle{color:#5144c6!important;background:#efedff!important;min-height:30px!important;padding:4px 12px!important;width:auto!important;box-shadow:none!important;border:0!important;border-radius:20px!important;font:700 12px Inter!important}
+.pf-totals{display:flex;justify-content:space-between;padding:7px 0;color:var(--j-muted);font-size:11px}
+.pf-totals b{display:block;text-align:left!important;font-size:13px}
+.pf-breakdown{max-height:clamp(64px,20dvh,155px);overflow:auto;scrollbar-width:thin}
+.pf-breakdown span{display:flex;justify-content:space-between;gap:4px;border-top:1px solid var(--j-line);padding:4px 0}
+.pf-record small{display:block;color:var(--j-muted);font:550 10px/1.25 Inter,system-ui;margin-top:4px}
+@media(max-height:370px){
+ dialog.pf-player-preview[open]{gap:4px;padding:6px 12px}
+ .pf-record{padding:5px 8px}
+ .pf-totals{padding:3px 0}
+ .pf-breakdown span{padding:2px 0}
+ .pf-player-preview .pf-player-stage canvas{max-width:50dvh}
+}
+body :is(.invmenu,.pf-invite-menu,.lt-invite-menu)[role=menu]{
+ background:var(--j-paper)!important;color:var(--j-ink);border:1px solid white!important;border-radius:16px
+}
+body :is(.invmenu,.pf-invite-menu,.lt-invite-menu)[role=menu] [role=menuitem]{
+ background:white!important;color:var(--j-ink)!important;border-color:var(--j-line)!important;text-shadow:none!important;box-shadow:var(--j-shadow)
+}
+body :is(.invmenu,.pf-invite-menu,.lt-invite-menu)[role=menu] [role=menuitem]:hover{background:#f0edff!important}
+.pf-porcelain .pf-box :is(.pf-privacy a,.pf-privacy summary,.pf-note,.pf-fine){color:#465588}
+.pf-social .pf-cards{display:flex;flex-wrap:wrap;justify-content:center}
+.pf-social .pf-cards .pf-friend-row{box-sizing:border-box;flex:0 0 calc((100% - 20px)/3);min-width:min(151px,100%)}
+.pf-social .pf-cards .pf-friend-name{box-sizing:border-box}
+.pf-social .pf-friend-list .pf-kind{font-size:11px;font-weight:750;color:var(--j-accent)}
+.pf-social .pf-friend-list .pf-kind:after{content:' · '}
+@media(max-width:540px){.pf-social .pf-cards .pf-friend-row{flex-basis:calc(50% - 4px)}}
+@media(max-width:365px){.pf-social .pf-cards .pf-friend-row{flex-basis:100%}}

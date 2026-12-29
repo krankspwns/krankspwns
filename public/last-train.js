@@ -683,7 +683,12 @@
     const d = dialog(p.name,stage,info);
     d.classList.add('traveller-profile','passenger-card');
     d.querySelector('h2').append(rosterClose(d));
-    if (!p.bot && p.id!==state.meId && !p.departed && !p.kicked) {
+    if(p.bot) Platform.guestNote(info,'Practice bot · No saved stats');
+    else if(p.id===state.meId){
+      const account=Platform.account();
+      if(account)Platform.showRecord(info,account.profile,true);
+      else Platform.guestNote(info,'Guest · Sign in before joining to save future matches.');
+    }else if (!p.departed && !p.kicked) {
       Platform.friendAction(d,info,seat,p,tr);
     }
     import('/avatars3d/studio.js').then(studio=>d.open && studio.preview(d,av,acc || '')).then(()=>{

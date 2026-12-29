@@ -227,6 +227,8 @@
     lockPage();overlay?.remove();
     overlay = el('div', { class: 'pf-ov', onclick: (e) => { if (e.target === overlay) dismissModal(); } }, el('div', { class: 'pf-box', role: 'dialog', 'aria-modal': 'true', 'aria-label': title,tabindex:-1 },
       el('div', { class: 'pf-head' }, el('h2', { text: title }), el('button', { type: 'button', class: 'pf-x', 'aria-label': 'Close', onclick: dismissModal, text: '✕' })), ...body));
+    if (['Your account','Your Profile','Settings','Players','Scan to join','Copy Link','Friends'].includes(title))
+      overlay.classList.add('pf-porcelain');
     overlay.close = dismissModal; // Crown Clash routes Escape to the top overlay’s close handler.
     document.body.append(overlay);overlay.querySelector('.pf-box').focus({preventScroll:true});return overlay;
   }
@@ -724,7 +726,7 @@
     const tabs=el('div',{class:'pf-social-tabs','aria-label':'Friends sections'});
     const root=el('section',{class:'pf-friends'},tabs,status,list);
     const ov=modal(destination ? 'Invite friends · '+destination : 'Friends',root);
-    ov.classList.add('pf-social');
+    ov.classList.add('pf-social','pf-porcelain');
     const ownCode=el('div',{class:'pf-friend-code'},friendIcon(),
       el('div',{},el('small',{text:'MY FRIEND CODE'}),code),
       socialButton('Copy',()=>copyRoomText(code.textContent),'copy','slate','pf-ghost'));
@@ -762,15 +764,22 @@
         b.querySelector('span').textContent=b.getAttribute('aria-label')+(i===1&&count?' · '+count:'');
       });
       list.replaceChildren();
+      const cards=el('div',{class:'pf-cards'});
       function group(title,rows,render) {
         if(!rows.length)return;
-        if(title)list.append(el('h3',{text:title+' · '+rows.length}));
+        if(!cards.parentNode)list.append(cards);
         for(const p of rows){
-          const row=el('div',{class:'pf-friend-row'},avatar(p.av,p.bd,p.acc,40),
+          const portrait=el('button',{type:'button',class:'pf-portrait','aria-label':'View '+p.name,
+            onclick:()=>playerProfile(null,p,()=>row.querySelector('.pf-action')?.click())},avatar(p.av,p.bd,p.acc,78));
+          const row=el('div',{class:'pf-friend-row'},portrait,
             el('div',{class:'pf-friend-name'},el('b',{'data-no-tr':'',text:p.name}),
               el('small',{text:'#'+p.code?.slice(-5)})));
           render(row,p);
-          list.append(row);
+          if(title && !p.invite)row.querySelector('small').prepend(el('span',{class:'pf-kind',text:title}));
+          const actions=el('div',{class:'pf-card-actions'});
+          while(row.children.length>2)actions.append(row.children[2]);
+          row.append(actions);
+          cards.append(row);
         }
       }
       if(selected===0)group('',people.filter(p=>p.state==='friend').sort((a,b)=>Number(b.online)-Number(a.online)),(row,p)=>{
@@ -788,7 +797,7 @@
           row.append(decisions(()=>run('open',p.code,inv),()=>run('dismiss',p.code,inv)));
         });
         group('Incoming',incoming,(row,p)=>row.append(decisions(()=>run('accept',p.code),()=>run('remove',p.code))));
-        group('Sent requests',people.filter(p=>p.state==='outgoing'),(row,p)=>row.append(socialButton('Cancel',()=>run('remove',p.code),'no','slate','pf-ghost')));
+        group('Sent',people.filter(p=>p.state==='outgoing'),(row,p)=>row.append(socialButton('Cancel',()=>run('remove',p.code),'no','slate','pf-ghost')));
       }
       if(selected===2)group('',data.recent || [],(row,p)=>{
         row.querySelector('small').textContent=SWITCH_GAMES[p.game][0];
@@ -859,10 +868,19 @@
     modal('Your account',
       el('section', { class: 'pf-hero' }, previewButton(avatar(eq.av || 'cat', eq.bd, eq.acc, 84), eq.av || 'cat', eq.acc),
         el('div', { class: 'pf-who' }, nameRow, el('small', { text: 'Signed in with ' + provider })), editor),
+      el('button',{type:'button',class:'pf-my-record',onclick:async e=>{
+        const button=e.currentTarget, owner=account?.id;
+        button.disabled=true;
+        await refreshAccount();
+        button.disabled=false;
+        if(owner && button.isConnected && account?.id===owner)playerProfile(null,{
+          name:account.nick||'Player',...account.eq,profile:account.profile,self:true
+        });
+      }},'My 3D profile & match stats'),
       el('button',{type:'button',class:'pf-friends-entry',onclick:()=>openFriends()},
         friendIcon(),'Friends',el('span',{text:friendCount ? friendCount+' new' : 'Requests & invites'})),
       account.gameMaster ? privateAvatar(eq) : null,
-      el('section', { class: 'pf-wpcard' }, el('div', {}, el('small', { text: 'YOUR CROWNS' }), el('b', { class: 'pf-big', text: account.pts.toLocaleString() })),
+      el('section', { class: 'pf-wpcard' }, el('div', {}, el('small', { text: 'YOUR CROWNS' }), el('b', { class: 'pf-big', text: (account.pts??0).toLocaleString() })),
         el('div', { class: 'pf-meter', role: 'img', 'aria-label': got + ' of ' + cap + ' C earned today' }, el('i', { style: 'width:' + Math.round(got / cap * 100) + '%' }), el('small', { text: 'Earned today ' + got + ' / ' + cap }))),
       gemLink(),
       el('div', { class: 'pf-stats' },
@@ -1285,7 +1303,7 @@
       el('section', {class:'pf-hero'}, previewButton(avatar(eq.av || 'cat', eq.bd, eq.acc, 72), eq.av || 'cat', eq.acc),
         el('div', {class:'pf-who'}, el('b', {class:'pf-name',text:me?.name || 'Guest'}), el('small',{text:'Guest Profile'}))),
       el('p', {class:'pf-wp'}, 'Your Crowns: ', el('b',{text:(w?.pts || 0).toLocaleString()})),
-      el('p', {class:'pf-note',text:'Guest Crowns and items belong to this room. Sign in to keep your collection across games.'}),
+      el('p', {class:'pf-note',text:'Guest Crowns and items belong to this room. Sign in before joining to save future match stats and add friends.'}),
       el('button', {type:'button',onclick:()=>openShop(),disabled:!w || undefined,text:'Open Shop'}),
       el('button', {type:'button',class:'pf-ghost',onclick:openLogin,text:'Sign In with Google or Apple'}));
   }
@@ -1524,6 +1542,35 @@
     updateRecoveryVisibility(); document.getElementById('pf-chip')?.remove(); renderDock();
     window.dispatchEvent(new Event('platform-account-change'));
   }
+  function showRecord(info,profile,self=false) {
+    if(!profile || info.querySelector('.pf-record'))return;
+    const record=el('aside',{class:'pf-record'});
+    const join=profile.joined ? new Date(profile.joined+'-01T00:00:00Z').toLocaleDateString(undefined,{month:'short',year:'numeric',timeZone:'UTC'}) : null;
+    const stats=profile.stats||{};
+    const all=Object.values(stats);
+    const wins=all.reduce((n,x)=>n+x.wins,0), played=all.reduce((n,x)=>n+x.played,0);
+    const overview=el('div',{class:'pf-totals'},
+      ...[['Joined',join||'—'],['Matches',played],['Wins',wins],['Win rate',played?Math.round(100*wins/played)+'%':'—']].map(([label,value])=>
+        el('span',{},label,el('b',{text:String(value)}))));
+    const breakdown=el('div',{class:'pf-breakdown',tabindex:0,'aria-label':'Wins and matches by game'});
+    for(const game of ['reckoning','last-train','vault','bridge','hot-joker','grand-heist','grand-con']){
+      const item=stats[game];
+      breakdown.append(el('span',{},SWITCH_GAMES[game][0],el('b',{text:item?item.wins+' / '+item.played:'—'})));
+    }
+    const tab=el('button',{type:'button',class:'pf-look-toggle',text:'Outfit','aria-expanded':'false',onclick:()=>{
+      const outfit=info.classList.toggle('pf-outfit');
+      tab.textContent=outfit?'Stats':'Outfit';
+      tab.setAttribute('aria-expanded',String(outfit));
+    }});
+    record.append(el('header',{},el('strong',{text:'Player stats'}),tab),overview,breakdown,
+      el('small',{text:'Wins / matches · Scroll for all 7 games · 2+ people'}));
+    if(self && account)record.append(el('small',{text:'Your Crowns · '+(account.pts??0).toLocaleString()}));
+    info.classList.add('pf-with-stats');
+    info.prepend(record);
+  }
+  function guestNote(info,message) {
+    info.append(el('p',{class:'pf-guest-note',text:message}));
+  }
   function friendAction(d,info,owner,p,tr=en=>en){
       const labels={
         none:tr('Add Friend','添加好友'), outgoing:tr('Request sent','已发送请求','已發送請求'),
@@ -1541,6 +1588,8 @@
         try {
           const result=await trainFriend(owner,p.id,op);
           if (!d.open) return;
+          if(result.profile)showRecord(info,result.profile);
+          if(result.state==='guest')guestNote(info,tr('Guests have no saved record and cannot receive requests.','游客没有保存的战绩，也无法接收好友请求。'));
           const [icon,tone]=({
             none:['add','gold'],incoming:['yes','mint'],outgoing:['recent','slate'],
             friend:['yes','slate'],guest:['people','slate']
@@ -1584,8 +1633,8 @@
       d.append(el('button',{type:'button',class:danger?'danger':'',onclick:()=>{d.close();fn()}},label,el('span',{'aria-hidden':'true',text:'›'})));
     }
   }
-  function playerProfile(owner,p) {
-    if(!owner||!p)return;
+  function playerProfile(owner,p,activate) {
+    if(!p)return;
     const av=p.av||p.avatar||'fox', d=playerSheet(p.name,'pf-player-preview');
     const canvas=el('canvas',{'aria-label':p.name});
     const note=el('small',{role:'status',text:'Loading 3D…'});
@@ -1594,13 +1643,23 @@
     const detail=(text,key)=>el('div',{},text,el('b',{text:key?names[key]||cap(key):'None'}));
     const info=el('section',{},detail('Avatar',av),detail('Border',p.bd),detail('Accessory',p.acc));
     d.append(stage,info);
-    if(!p.bot && !p.departed && !p.released && !p.inactive && p.id!==owner.pid)friendAction(d,info,owner,p);
+    if(p.bot)guestNote(info,'Practice bot · No saved stats');
+    else if(p.self || (owner && p.id===owner.pid)){
+      if(account)showRecord(info,account.profile,true);
+      else guestNote(info,'Guest · Sign in before joining to save future matches.');
+    }else if(!owner){
+      showRecord(info,p.profile);
+      const action=p.state==='incoming'?['Accept request','yes','mint']:
+        p.state==='none'?['Add Friend','add','gold']:null;
+      if(action && activate)info.append(socialButton(action[0],()=>{d.close();activate()},action[1],action[2],'passenger-friends'));
+      else guestNote(info,p.state==='friend'?'Already friends':'Request sent');
+    }else if(!p.departed && !p.released && !p.inactive)friendAction(d,info,owner,p);
     import('/avatars3d/studio.js').then(m=>d.open && m.preview(d,av,p.acc||'')).then(()=>{
       if(d.open)note.textContent='Drag to turn';
     }).catch(()=>{note.textContent='3D preview unavailable'});
   }
   const trainFriend = (seat,target,op) => api({action:'friends',op,game:PAGE,room:seat.code,pid:seat.pid,tok:seat.tok,target});
-  window.Platform = { trainFriend, playerProfile, playerOptions, friendAction, trackRoom, roomJoined, friendIcon, joinAccepted, openFriends, mobileGames, masterBadge, royalTier, royalButton, gemLink, gemNames, itemNames, designTiers, designPreview, previewAvatar, previewButton, openLogin, openProfile, openShop, shopButton, settingsButton, botControls, optimisticBot, isPendingBot, pendingAvatar, headerNav, dealOptions, roomBar, roomSeats, clearRoom, guestOnly, needsRecovery, account: () => account, accountReady: () => !!config, refreshAccount, avatar, toast };
+  window.Platform = { showRecord, guestNote, trainFriend, playerProfile, playerOptions, friendAction, trackRoom, roomJoined, friendIcon, joinAccepted, openFriends, mobileGames, masterBadge, royalTier, royalButton, gemLink, gemNames, itemNames, designTiers, designPreview, previewAvatar, previewButton, openLogin, openProfile, openShop, shopButton, settingsButton, botControls, optimisticBot, isPendingBot, pendingAvatar, headerNav, dealOptions, roomBar, roomSeats, clearRoom, guestOnly, needsRecovery, account: () => account, accountReady: () => !!config, refreshAccount, avatar, toast };
   // Signed in: pre-fill each game's "Your name" box with the account nickname (only when empty, never over what the player typed).
   const NAME_BOXES = '#gh-name, #gc-name, #tk-name';
   function fillNames() {
