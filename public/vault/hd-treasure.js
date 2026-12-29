@@ -173,18 +173,16 @@ const GLASS=({SKY,AIR})=>`varying vec3 vP,vN,vW,vEye;uniform float uTime;uniform
   float ring(vec2 p,float n,float s){float a=atan(p.y,p.x)/6.2831853+.5,r=length(p);return mix(soft(vec2(a*n,r*s)),soft(vec2((a-1.)*n,r*s)),smoothstep(.85,1.,a));}
   vec3 coat(vec3 c,vec3 n,vec3 V,float gain){vec3 R=reflect(-V,n),H=normalize(uSun+V);float f=.04+.96*pow(1.-max(dot(n,V),0.),5.);return c+skyAt(R,1.)*f*gain+uSunColor*(pow(max(dot(n,H),0.),500.)*2.5+pow(max(dot(n,H),0.),40.)*.06);}`;
 const LOOKS={
-  // Golden: two ember eyes burning behind a dark visor. Each is a slanted almond with a slit pupil.
-  goldeneye:`vec2 q=vP.xy-V3.xy*.055;q.x=abs(q.x);vec2 e=q-vec2(.292,-.085);float t=.42;e=vec2(e.x*cos(t)+e.y*sin(t),-e.x*sin(t)+e.y*cos(t));
-    float lid=.062*(1.-pow(abs(e.x)/.235,3.2)),lo=-.088*(1.-pow(abs(e.x)/.235,2.)),d=min(lid-e.y,e.y-lo);
-    float open=smoothstep(0.,.012,d);vec2 i=e-vec2(-.020,-.004)-uLook*.03;float r=length(i*vec2(1.,.92)),fib=ring(i,34.,16.);
-    float slit=smoothstep(.016,.028,abs(i.x*cos(t)-i.y*sin(t))+.8*i.y*i.y);
-    vec3 iris=mix(vec3(1.,.66,.12),vec3(.95,.16,.01),smoothstep(.02,.10,r))*(.35+.95*fib);iris=mix(iris,vec3(.22,.01,.01),smoothstep(.080,.106,r));
-    vec3 white=mix(vec3(.30,.02,.01),vec3(.62,.13,.02),smoothstep(.0,.05,d));vec3 eye=mix(iris*1.7*slit+vec3(.03,.0,.01)*(1.-slit),white,smoothstep(.104,.114,r));
-    eye*=.55+.55*smoothstep(0.,.045,d)+.35*uHeat.x;
-    float halo=exp(-max(-d,0.)*17.);vec3 glass=vec3(.016,.010,.030)+vec3(.10,.03,.18)*pow(1.-nv,2.);
-    glass+=vec3(1.,.30,.05)*halo*(.30+.30*uHeat.x)+vec3(1.,.55,.18)*smoothstep(.022,.0,abs(d+.004))*.75;
-    glass+=vec3(.16,.06,.02)*pow(soft(vec2(vP.x*7.,vP.y*3.5-uTime*.35)),3.)*smoothstep(.1,-.6,vP.y);
-    c=coat(mix(glass,eye,open),N,V,1.25);`,
+  // Golden: two angular slits of plasma, set a little behind a dark visor.
+  goldeneye:`vec2 q=vP.xy-V3.xy*.040;q.x=abs(q.x);q-=vec2(.29,-.075);
+    // Inside is negative: top brow, outer end, underside, inner corner.
+    float d=max(max(dot(q-vec2(.24,.165),normalize(vec2(-.43,1.))),dot(q-vec2(.24,.165),normalize(vec2(1.,-.42)))),max(dot(q-vec2(-.10,-.150),normalize(vec2(.36,-1.))),dot(q-vec2(-.215,-.09),normalize(vec2(-1.,-.55)))));
+    float deep=smoothstep(.0,-.075,d),flow=soft(vec2(q.x*7.-uTime*.55,q.y*16.))*.6+soft(q*24.+uTime*.4)*.4;
+    vec3 rim=vec3(1.10,.10,1.30),hotter=vec3(1.75,1.35,1.9);
+    vec3 eye=mix(rim,hotter,smoothstep(.22,.80,deep+.28*(flow-.5)));eye*=.88+.22*uHeat.x;
+    vec3 glass=vec3(.020,.010,.045)+vec3(.12,.04,.24)*pow(1.-nv,2.);float out_=max(d,0.);
+    glass+=vec3(.75,.12,1.05)*(exp(-out_*34.)*(.26+.16*uHeat.x)+exp(-out_*8.)*.022);
+    c=coat(mix(eye,glass,smoothstep(-.004,.004,d)),N,V,1.1);`,
   // Obsidian: one great eye. The iris sits under a clear cornea and its pupil narrows as it charges.
   darkeye:`vec3 k=normalize(vP*vec3(1.,1.,1.));vec2 q=vP.xy-V3.xy/max(V3.z,.35)*.085;float r=length(q);
     float pupil=mix(.088,.050,clamp(uHeat.x*.35-.4,0.,1.))+.004*sin(uTime*2.1),rim=.262;vec2 p2=q;
