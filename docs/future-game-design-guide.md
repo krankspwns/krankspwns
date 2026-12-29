@@ -67,3 +67,9 @@ Prefer self-hosted artwork, fonts, audio and approved video. Core play should no
 A preview must be real and reviewable: show an actual screenshot, playable page or produced clip. Do not describe a finished video without attaching a working artifact. Verify the exact commit and deployment state before saying a release is live. Keep a game marked REVIEW until human playtests support promoting it.
 
 **Grand Con art refinement:** The owner prefers cartoon avatars over realistic human portraits, while retaining the realistic crown and giving the trophy the same detailed material quality. Do not infer that cartoon characters require flat icon-style objects, or automatically restyle the other finished games.
+
+## Avatar materials
+
+- `public/avatars3d/fabric.js` holds every cloth, leather, wood and metal in one small texture array. `outfits.js` names a material per colour (`MATERIALS`), and `SCULPTS` does the same for the paid characters' own armour and clothes. An outfit still draws in one batch, in Vault Rush too.
+- After changing a material, rerun `node tools/avatars3d/portraits.js` so the pictures match the models. Leave faces, fur and eyes smooth.
+- `public/vault/finish.js` adds glow, contact shade and grading as Vault Rush's last step. It is the first thing given up when frames run slow, before frame rate or sharpness.

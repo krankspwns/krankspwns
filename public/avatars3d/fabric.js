@@ -186,8 +186,7 @@ const SCULPTS = {
   wizard: { 0: 'wool', 1: 'wool', 5: 'wood' },
 };
 export function dressSculpt(id, primitives) {
-  const made = SCULPTS[id];
-  if (!made) return;
+  const made = SCULPTS[id] ?? {};
   for (const { mesh, material: slot } of primitives) {
     const m = mesh.material, g = mesh.geometry;
     if (slot === undefined || m.transparent) continue;
