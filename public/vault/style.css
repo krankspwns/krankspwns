@@ -455,3 +455,11 @@ article>.primary:last-child{position:sticky;bottom:0;z-index:2;flex:none}
   .teams .member{gap:4px;padding:4px}
 }
 @media(max-width:510px){#members.teams{grid-template-columns:1fr}}
+
+#members:not(.teams){grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+#members .member button.vr-more{background:transparent;border:none;box-shadow:none;color:#afcbe8;font:700 13px Inter,sans-serif;padding:0;min-width:34px;min-height:38px}
+.vr-profile-link{cursor:pointer}
+#members .member{padding:4px 7px;gap:7px;font-size:14px}
+#members .member strong{line-height:1.3}
+#members .member small{font-size:11px}
+@media(max-width:510px){#members:not(.teams){grid-template-columns:1fr}}

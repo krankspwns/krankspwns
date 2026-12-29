@@ -16,7 +16,6 @@ function saveRename() {
   }
   renderPlayers();
 }
-let kickArm = null, kickTimer = null;   // two-step kick: first tap arms it, second confirms
 
 // ---- the scoreboard as a 1080x1920 picture, the size of an Instagram Story ----
 const loadImg = (src) => new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
@@ -137,6 +136,11 @@ function openScoreboard() {
   const ov = el('div', { class: 'guide-ov sb-ov', onclick: (e) => { if (e.target === ov) close(); } }, box);
   document.body.append(ov); document.body.classList.add('noscroll');
 }
+function crownProfile(p) { window.Platform?.playerProfile(session,p); }
+function crownTap(p) {
+  return {tabindex:0,role:'button','aria-label':'View '+p.name,onclick:()=>crownProfile(p),
+    onkeydown:e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();crownProfile(p)}}};
+}
 function openPlayers() {
   if (document.querySelector('.pl-ov')) return;
   const ov = el('div', { class: 'guide-ov pl-ov', onclick: (e) => { if (e.target === ov) closePlayers(); } });
@@ -145,7 +149,7 @@ function openPlayers() {
   document.body.classList.add('noscroll');
   renderPlayers();
 }
-function closePlayers() { document.querySelector('.pl-ov')?.remove(); if (!document.querySelector('.guide-ov')) document.body.classList.remove('noscroll'); kickArm = null; clearTimeout(kickTimer); }
+function closePlayers() { document.querySelector('.pl-ov')?.remove(); if (!document.querySelector('.guide-ov')) document.body.classList.remove('noscroll'); }
 
 // a player's shop items as small thumbnails: accessories, borders, special characters and gifts left
 function playerInv(p) {
@@ -168,14 +172,13 @@ function renderPlayers() {
       : st.phase === 'lobby' ? el('span', { class: 'tag joined' }, t('joined'))
       : p.ready ? el('span', { class: 'pill go' }, icon('tick', 13), t('plReady')) : pill(p);
     const canKick = st.isHost && !me;
-    const armed = kickArm === p.id;
+
     const presence = st.isHost && p.online !== undefined && !me
       ? el('span', { class: 'pdot ' + (p.online ? 'on' : 'off') }, p.online ? t('online') : t('offlineAgo', { n: p.seenAgo ?? '?' })) : '';
-    const relBtn = canKick ? el('button', { class: 'relbtn' + (p.released ? ' on' : ''), title: t(p.released ? 'relUndoTip' : 'relTip', { name: p.name }), onclick: () => { p.released = !p.released; renderPlayers(); act('release', { target: p.id, on: p.released }); } }, withIcon('swap', t(p.released ? 'relUndo' : 'relBtn'), 14)) : '';
     return el('div', { class: 'prow' + (p.online === false ? ' offline' : '') + (p.released ? ' released' : '') },
       me
         ? editableAvatar(p.avatar, 40, setMyAvatar, p.acc, p.bd)
-        : avatarEl(p.avatar, 40, '', p.acc, p.bd),
+        : el('button',{class:'cc-view pf-view3d',type:'button',...crownTap(p)},avatarEl(p.avatar, 40, '', p.acc, p.bd)),
       el('div', { class: 'pinfo' },
         renameId === p.id
           ? el('form', { class: 'rnform', onsubmit: (e) => { e.preventDefault(); saveRename(); } },
@@ -191,12 +194,19 @@ function renderPlayers() {
         p.released ? el('div', { class: 'relnote' }, t('relNote', { name: p.name })) : '',
         el('div', { class: 'ptags' }, gmBadge(p, false), status, presence, el('span', { class: 'wpchip sm', title: t('shopPtsHint') }, t('wpN', { n: p.wp || 0 }))),
         playerInv(p)),
-      canKick ? el('div', { class: 'pacts' }, relBtn, kickBusy === p.id
-        ? el('button', { class: 'kickbtn armed busy', disabled: true }, el('i', { class: 'spin' }), t('kickWorking'))
-        : el('button', { class: 'kickbtn' + (armed ? ' armed' : ''), onclick: () => {
-            if (armed) { kickArm = null; clearTimeout(kickTimer); kickBusy = p.id; renderPlayers(); setTimeout(() => { if (kickBusy === p.id) { kickBusy = null; if (document.querySelector('.pl-ov')) renderPlayers(); } }, 7000); act('kick', { target: p.id }); }
-            else { kickArm = p.id; clearTimeout(kickTimer); kickTimer = setTimeout(() => { kickArm = null; renderPlayers(); }, 4000); renderPlayers(); }
-          } }, withIcon('user-x', armed ? t('kickSure') : t('kick'), 15))) : '');
+      canKick ? el('button',{class:'cc-more','aria-label':'Manage '+p.name,onclick:()=>{
+        Platform.playerOptions(p,()=>crownProfile(p),[
+          [p.released?t('relUndo'):t('relBtn'),()=>{
+            if(st?.isHost && st.players.some(q=>q.id===p.id))act('release',{target:p.id,on:!p.released});
+          }],
+          [t('kick'),()=>{
+            if(!st?.isHost || kickBusy===p.id || !st.players.some(q=>q.id===p.id) || !confirm(t('kick')+' '+p.name+'?'))return;
+            kickBusy=p.id;setTimeout(()=>{if(kickBusy===p.id)kickBusy=null},7000);
+            act('kick',{target:p.id});
+          },true]
+        ]);
+      }},'•••') : '');
+
   });
   rows.forEach((r, i) => { r.dataset.pid = st.players[i].id; });
   const keep = ov.querySelector('.gscroll')?.scrollTop || 0;

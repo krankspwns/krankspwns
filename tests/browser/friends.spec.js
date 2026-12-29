@@ -24,16 +24,19 @@ for(const [crown,locked] of [[false,false],[true,false],[false,true],[true,true]
     await page.goto('/');
     const click=label=>page.getByRole('button',{name:label,exact:true}).click();
     await click('Friends');
+    await click('Add Friend +');
     const code=page.locator('.pf-friend-code b');
     await expect(code).toHaveText(/^[0-9A-F]{5}-[0-9A-F]{5}$/);
     return {page,click,cookie,code:await code.innerText()};
   };
   const a=await open('Sky','fox'),b=await open('Riley','koala');
   try{
+    await b.click('Close Add Friend');
     await a.page.getByLabel('Friend code',{exact:true}).fill(b.code);
     await a.click('Add friend');
     await expect(a.page.locator('.pf-friend-status')).toHaveText('Request sent');
     await b.click('Refresh');
+    await b.click('Requests');
     await expect(b.page.getByRole('button',{name:'Accept',exact:true})).toBeVisible();
     await b.page.screenshot({path:info.outputPath('request.png')});
     await b.click('Accept');
@@ -57,6 +60,7 @@ for(const [crown,locked] of [[false,false],[true,false],[false,true],[true,true]
     await a.page.locator('.pf-friends').getByRole('button',{name:'Invite',exact:true}).click();
     await expect(a.page.locator('.pf-friend-status')).toContainText('Invite sent');
     await b.click('Refresh');
+    await b.click('Requests');
     await expect(b.page.locator('.pf-friends')).toContainText(j.code);
     await expect(b.page.getByRole('button',{name:'Reject',exact:true})).toBeVisible();
     await b.page.screenshot({path:info.outputPath('invite.png')});

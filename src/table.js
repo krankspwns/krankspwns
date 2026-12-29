@@ -44,7 +44,7 @@ function renderWaitingRoom() {
       ? el('div', { class: 'seat' + (p.id === st.meId ? ' me' : '') + pop },
           p.id === st.meId
             ? editableAvatar(p.avatar, 54, setMyAvatar, p.acc, p.bd)
-            : avatarEl(p.avatar, 54, '', p.acc, p.bd),
+            : el('span',{class:'pf-view3d cc-seat',...crownTap(p)},avatarEl(p.avatar,54,'',p.acc,p.bd)),
           el('div', { class: 'sname' }, gmBadge(p), p.name + (p.id === st.meId ? t('you') : '')),
           p.bot ? el('span',{class:'tag'},'BOT') : p.isHost ? el('span', { class: 'tag' }, t('host')) : p.online === false ? el('span', { class: 'tag offl' }, t('offlineTag')) : el('span', { class: 'tag joined' }, t('joined')))
       : el('div', { class: 'seat empty' + (i - st.players.length < 2 ? ' live' : '') },

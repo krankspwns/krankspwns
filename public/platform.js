@@ -67,6 +67,19 @@
     'grand-con': ['Grand Con: Gallery', 'gc-seat', 4, 12],
     'grand-heist': ['The Grand Con', 'gh-seat', 5, 12],
   };
+  let activeSeat,activityKey='',lastPing=0;
+  function trackRoom(owner,data){
+    activeSeat=owner && data && {room:owner.code,pid:owner.pid,tok:owner.tok,game:PAGE};
+    const next=activeSeat ? [owner.pid,data.phase==='lobby'?'waiting':'playing',data.players?.length].join('/') : '';
+    if(next!==activityKey){activityKey=next;pingFriends(true)}
+  }
+  function pingFriends(force=false){
+    if(!account || document.hidden || !config?.friends || (!force && Date.now()-lastPing<35000))return;
+    lastPing=Date.now();
+    api({action:'friends',op:'presence',...activeSeat}).catch(()=>{});
+  }
+  setInterval(()=>pingFriends(),40000);
+  document.addEventListener('visibilitychange',()=>pingFriends());
   let switchSeat = null, switchState = null, switching = false, moving = false;
   function followSwitch(data, owner) {
     const move = data.roomSwitch, game = move && SWITCH_GAMES[move.game];
@@ -91,14 +104,14 @@
     const tok = data.tok || body.tok || headers.get('x-tok') || (switchSeat?.pid === pid ? switchSeat.tok : null);
     const owner = { code: data.code || body.code || query.get('code'), pid, tok, api: new URL(path, location.href).pathname };
     if (data.roomSwitch) { followSwitch(data, owner); return; }
-    if (body.action === 'leave') { switchSeat = null; switchState = null; renderDock(); return; }
+    if (body.action === 'leave') { trackRoom(null,null); switchSeat = null; switchState = null; renderDock(); return; }
     if (!data.meId || !tok || !Array.isArray(data.players)) return;
     roomJoined(data.code);
     window.GameTransfer?.ready();
     if (switchState && switchSeat.code === data.code && switchSeat.pid === data.meId && switchState.version > data.version) return;
     const signature = value => value ? [value.hostId, value.meId, [...value.players, ...(value.observers || [])].filter(p => !p.bot && !p.departed && !p.kicked && !p.released).length].join(':') : '';
     const changed = signature(switchState) !== signature(data);
-    switchSeat = owner; switchState = data; if (changed) renderDock();
+    switchSeat = owner; switchState = data; trackRoom(owner,data); if (changed) renderDock();
   }
   function openSwitchGame() {
     const owner = switchSeat, current = switchState;
@@ -656,7 +669,8 @@
       const pending = joiningInvite?.owner===owner ? 1 : 0;
       const {count} = await api({action:'friends',op:'count'});
       if (account?.id !== owner || !Number.isInteger(count)) return;
-      if (count !== friendCount && overlay?.querySelector('.pf-friends')) overlay.querySelector('.pf-refresh')?.click();
+      if (overlay?.querySelector('.pf-friends') && !overlay.querySelector('dialog[open]') &&
+          (count!==friendCount || !overlay.querySelector('.pf-friend-list :focus'))) overlay.querySelector('.pf-refresh')?.click();
       else if (count > friendCount + pending) toast('New friend request or room invite · Open Friends','✉');
       showFriendCount(count);
     } catch { /* Opening Friends retries and shows any connection error. */ }
@@ -680,47 +694,82 @@
     }
     const form = el('form',{onsubmit:e=>{e.preventDefault();run('request',input.value);}},
       input,el('button',{type:'submit',text:'Add friend'}));
-    const root = el('section',{class:'pf-friends'},
-      el('div',{class:'pf-friend-code'},friendIcon(),
-        el('div',{},el('small',{text:'MY FRIEND CODE'}),code),
-        control('Copy',()=>copyRoomText(code.textContent),'pf-ghost')),
-      form,status,list);
-    const ov = modal(destination ? 'Invite friends · '+destination : 'Friends',root);
-    let busy = false;
+    const tabs=el('div',{class:'pf-social-tabs','aria-label':'Friends sections'});
+    const root=el('section',{class:'pf-friends'},tabs,status,list);
+    const ov=modal(destination ? 'Invite friends · '+destination : 'Friends',root);
+    ov.classList.add('pf-social');
+    const ownCode=el('div',{class:'pf-friend-code'},friendIcon(),
+      el('div',{},el('small',{text:'MY FRIEND CODE'}),code),
+      control('Copy',()=>copyRoomText(code.textContent),'pf-ghost'));
+    const sheet=el('dialog',{class:'pf-code-sheet','aria-label':'Add Friend'},
+      el('header',{},el('strong',{text:'Add Friend'}),control('×',()=>sheet.close(),'pf-x')),
+      ownCode,form,el('p',{role:'status'}));
+    root.append(sheet);
+    sheet.querySelector('.pf-x').setAttribute('aria-label','Close Add Friend');
+    sheet.addEventListener('cancel',e=>e.stopPropagation());
+    sheet.onkeydown=e=>e.stopPropagation();
+    const add=control('Add Friend +',()=>{
+      sheet.querySelector('p').textContent='';
+      sheet.showModal();input.focus();
+    },'pf-new-friend');
+    const head=ov.querySelector('.pf-head');
+    head.insertBefore(add,head.querySelector('.pf-x'));
+    let busy=false, selected, snapshot;
+    const buttons=['Friends','Requests','Recent Players'].map((title,i)=>{
+      const b=control(title,()=>{selected=i;status.textContent='';if(snapshot)draw(snapshot);});
+      b.setAttribute('aria-label',title);tabs.append(b);return b;
+    });
     function draw(data) {
-      code.textContent = data.code.slice(0,5)+'-'+data.code.slice(5);
-      const people = data.people;
-      showFriendCount(people.filter(p=>p.invite || p.state==='incoming').length);
+      snapshot=data;
+      code.textContent=data.code.slice(0,5)+'-'+data.code.slice(5);
+      const people=data.people, incoming=people.filter(p=>p.state==='incoming'), invites=people.filter(p=>p.invite);
+      const count=incoming.length+invites.length;
+      showFriendCount(count);
+      if(selected==null)selected=count?1:0;
+      buttons.forEach((b,i)=>{
+        b.setAttribute('aria-pressed',String(i===selected));
+        b.textContent=b.getAttribute('aria-label')+(i===1&&count?' · '+count:'');
+      });
       list.replaceChildren();
       function group(title,rows,render) {
-        if (!rows.length) return;
-        list.append(el('h3',{text:title+' · '+rows.length}));
-        for (const p of rows) {
-          const row = el('div',{class:'pf-friend-row'},avatar(p.av,p.bd,p.acc,40),
+        if(!rows.length)return;
+        if(title)list.append(el('h3',{text:title+' · '+rows.length}));
+        for(const p of rows){
+          const row=el('div',{class:'pf-friend-row'},avatar(p.av,p.bd,p.acc,40),
             el('div',{class:'pf-friend-name'},el('b',{'data-no-tr':'',text:p.name}),
-              el('small',{text:'#'+p.code.slice(-5)})));
+              el('small',{text:'#'+p.code?.slice(-5)})));
           render(row,p);
           list.append(row);
         }
       }
-      group('Game invites',people.filter(p=>p.invite), (row,p)=>{
-        const inv = p.invite;
-        row.querySelector('small').textContent = SWITCH_GAMES[inv.game][0]+' · '+inv.room+(inv.locked?' · Private':'');
-        row.append(decisions(()=>run('open',p.code,inv),()=>run('dismiss',p.code,inv)));
-      });
-      group('Requests',people.filter(p=>p.state==='incoming'),(row,p)=>{
-        row.append(decisions(()=>run('accept',p.code),()=>run('remove',p.code)));
-      });
-      group('Friends',people.filter(p=>p.state==='friend'),(row,p)=>{
-        if (destination) row.append(control('Invite',()=>run('invite',p.code)));
+      if(selected===0)group('',people.filter(p=>p.state==='friend').sort((a,b)=>Number(b.online)-Number(a.online)),(row,p)=>{
+        row.querySelector('small').textContent=p.online?'● Online'+(p.game?' · '+SWITCH_GAMES[p.game][0]:''):'Offline';
+        if(p.online)row.classList.add('pf-online');
+        if(destination)row.append(control('Invite',()=>run('invite',p.code)));
         row.append(control('Remove',()=>{
-          if (confirm('Remove '+p.name+' from your friends?')) run('remove',p.code);
+          if(confirm('Remove '+p.name+' from your friends?'))run('remove',p.code);
         },'pf-ghost'));
       });
-      group('Sent requests',people.filter(p=>p.state==='outgoing'),(row,p)=>{
-        row.append(control('Cancel',()=>run('remove',p.code),'pf-ghost'));
+      if(selected===1){
+        group('Game invites',invites,(row,p)=>{
+          const inv=p.invite;
+          row.querySelector('small').textContent=SWITCH_GAMES[inv.game][0]+' · '+inv.room+(inv.locked?' · Private':'');
+          row.append(decisions(()=>run('open',p.code,inv),()=>run('dismiss',p.code,inv)));
+        });
+        group('Incoming',incoming,(row,p)=>row.append(decisions(()=>run('accept',p.code),()=>run('remove',p.code))));
+        group('Sent requests',people.filter(p=>p.state==='outgoing'),(row,p)=>row.append(control('Cancel',()=>run('remove',p.code),'pf-ghost')));
+      }
+      if(selected===2)group('',data.recent || [],(row,p)=>{
+        row.querySelector('small').textContent=SWITCH_GAMES[p.game][0];
+        if(p.state==='outgoing')row.append(el('small',{text:'Request sent'}));
+        else if(p.state==='incoming')row.append(control('Accept',()=>run('recentAccept',p.ref)));
+        else row.append(control('Add Friend',()=>run('recentRequest',p.ref)));
       });
-      if (!people.length) list.append(el('p',{class:'pf-note',text:'Share your code or enter a friend’s code above. Once accepted, you can invite each other from a lobby.'}));
+      if(!list.childElementCount)list.append(el('p',{class:'pf-note',text:[
+        'Use Add Friend + to share your code or enter a friend’s code.',
+        'No pending requests or invitations.',
+        'Signed-in players you played with in the last 7 days appear here until you become friends.'
+      ][selected]}));
     }
     async function run(op,friend,invite) {
       if (busy || account?.id!==owner) return;
@@ -728,7 +777,7 @@
       status.textContent = op==='list' ? 'Loading friends…' : 'Please wait…';
       root.setAttribute('aria-busy','true');
       try {
-        const data = await api({action:'friends',op,friend,game:PAGE,room:destination,expires:invite?.expires});
+        const data = await api({action:'friends',op,friend,ref:op.startsWith('recent')?friend:undefined,game:PAGE,room:destination,expires:invite?.expires});
         if (ov!==overlay || account?.id!==owner) return;
         if (op==='open') {
           status.textContent='';
@@ -746,10 +795,12 @@
           location.assign('/'+data.game+'.html?room='+encodeURIComponent(data.room));
           return;
         }
+        if(op==='request'||op==='recentRequest')selected=1;
+        if(op==='accept'||op==='recentAccept')selected=0;
         draw(data);
-        if (op==='request') input.value='';
-        status.textContent = ({request:'Request sent',invite:'Invite sent · Valid for 10 minutes',accept:'Friend added'})[op] || '';
-      } catch(e) {status.textContent=e.message;}
+        if(op==='request'){input.value='';sheet.close()}
+        status.textContent = ({recentRequest:'Request sent',recentAccept:'Friend added',request:'Request sent',invite:'Invite sent · Valid for 10 minutes',accept:'Friend added'})[op] || '';
+      } catch(e) {status.textContent=e.message;if(sheet.open)sheet.querySelector('p').textContent=e.message;}
       finally {busy=false;root.removeAttribute('aria-busy');}
     }
     ov.querySelector('.pf-head').insertBefore(control('Refresh',()=>run('list'),'pf-refresh'),ov.querySelector('.pf-x'));
@@ -1442,8 +1493,76 @@
     updateRecoveryVisibility(); document.getElementById('pf-chip')?.remove(); renderDock();
     window.dispatchEvent(new Event('platform-account-change'));
   }
-  const trainFriend = (seat,target,op) => api({action:'friends',op,room:seat.code,pid:seat.pid,tok:seat.tok,target});
-  window.Platform = { trainFriend, roomJoined, friendIcon, joinAccepted, openFriends, mobileGames, masterBadge, royalTier, royalButton, gemLink, gemNames, itemNames, designTiers, designPreview, previewAvatar, previewButton, openLogin, openProfile, openShop, shopButton, settingsButton, botControls, optimisticBot, isPendingBot, pendingAvatar, headerNav, dealOptions, roomBar, roomSeats, clearRoom, guestOnly, needsRecovery, account: () => account, accountReady: () => !!config, refreshAccount, avatar, toast };
+  function friendAction(d,info,owner,p,tr=en=>en){
+      const labels={
+        none:tr('Add Friend','添加好友'), outgoing:tr('Request sent','已发送请求','已發送請求'),
+        incoming:tr('Accept request','接受请求','接受請求'), friend:tr('Already friends','已是好友'),
+        guest:tr('Guest player','游客玩家','訪客玩家'), retry:tr('Try again','重试','重試')
+      };
+      const text=el('span',{'aria-live':'polite'});
+      const button=el('button',{type:'button',class:'passenger-friends'},friendIcon(),text);
+      info.append(button);
+      const ops={none:'trainRequest',incoming:'trainAccept',retry:'trainStatus'};
+      async function update(op) {
+        button.disabled=true;
+        text.textContent=op==='trainStatus'?'…':tr('Please wait…','请稍候…','請稍候…');
+        try {
+          const result=await trainFriend(owner,p.id,op);
+          if (!d.open) return;
+          text.textContent=labels[result.state];
+          button.disabled=!ops[result.state];
+          button.onclick=()=>update(ops[result.state]);
+        } catch (err) {
+          if (!d.open) return;
+          if (err.status===409 && op==='trainStatus') {
+            text.textContent=tr('Player unavailable','玩家不可用');
+            return;
+          }
+          if (err.status===401 || err.status===403) {
+            text.textContent=tr('Sign in before joining to add friends','登录后加入房间以添加好友','登入後加入房間以添加好友');
+            return;
+          }
+          text.textContent=labels.retry;
+          button.disabled=false;
+          button.onclick=()=>update('trainStatus');
+          if (op!=='trainStatus') toast(err.message);
+        }
+      }
+      update('trainStatus');
+  }
+  function playerSheet(name,kind) {
+    const d=el('dialog',{class:'pf-player-sheet '+kind,'aria-label':name});
+    const close=el('button',{type:'button',class:'pf-x','aria-label':'Close',onclick:()=>d.close(),text:'×'});
+    d.append(el('header',{},el('strong',{'data-no-tr':'',text:name}),close));
+    d.onclose=()=>d.remove();
+    d.onkeydown=e=>e.stopPropagation();
+    document.body.append(d);d.showModal();
+    return d;
+  }
+  function playerOptions(p,view,actions) {
+    const d=playerSheet(p.name,'pf-player-options');
+    d.querySelector('header').prepend(avatar(p.av||p.avatar||'fox',p.bd,p.acc,36));
+    for(const [label,fn,danger] of [['View profile',view],...actions]){
+      d.append(el('button',{type:'button',class:danger?'danger':'',onclick:()=>{d.close();fn()}},label,el('span',{'aria-hidden':'true',text:'›'})));
+    }
+  }
+  function playerProfile(owner,p) {
+    if(!owner||!p)return;
+    const av=p.av||p.avatar||'fox', d=playerSheet(p.name,'pf-player-preview');
+    const canvas=el('canvas',{'aria-label':p.name});
+    const note=el('small',{role:'status',text:'Loading 3D…'});
+    const stage=el('div',{class:'pf-player-stage'},avatar(av,p.bd,p.acc,100),canvas,note);
+    const names=itemNames();
+    const detail=(text,key)=>el('div',{},text,el('b',{text:key?names[key]||cap(key):'None'}));
+    const info=el('section',{},detail('Avatar',av),detail('Border',p.bd),detail('Accessory',p.acc));
+    d.append(stage,info);
+    if(!p.bot && !p.departed && !p.released && !p.inactive && p.id!==owner.pid)friendAction(d,info,owner,p);
+    import('/avatars3d/studio.js').then(m=>d.open && m.preview(d,av,p.acc||'')).then(()=>{
+      if(d.open)note.textContent='Drag to turn';
+    }).catch(()=>{note.textContent='3D preview unavailable'});
+  }
+  const trainFriend = (seat,target,op) => api({action:'friends',op,game:PAGE,room:seat.code,pid:seat.pid,tok:seat.tok,target});
+  window.Platform = { trainFriend, playerProfile, playerOptions, friendAction, trackRoom, roomJoined, friendIcon, joinAccepted, openFriends, mobileGames, masterBadge, royalTier, royalButton, gemLink, gemNames, itemNames, designTiers, designPreview, previewAvatar, previewButton, openLogin, openProfile, openShop, shopButton, settingsButton, botControls, optimisticBot, isPendingBot, pendingAvatar, headerNav, dealOptions, roomBar, roomSeats, clearRoom, guestOnly, needsRecovery, account: () => account, accountReady: () => !!config, refreshAccount, avatar, toast };
   // Signed in: pre-fill each game's "Your name" box with the account nickname (only when empty, never over what the player typed).
   const NAME_BOXES = '#gh-name, #gc-name, #tk-name';
   function fillNames() {
@@ -1465,7 +1584,7 @@
       const j = await response.json();
       if (read !== accountRead || previous !== account) return;
       config = { ...j.config, gems: j.gems, catalog: j.catalog, dailyCap: j.dailyCap };
-      account = j.account;
+      account = j.account;pingFriends();
     } catch { config ||= { enabled: false }; }
     renderChip();
   }

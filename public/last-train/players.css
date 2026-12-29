@@ -64,3 +64,4 @@ dialog.passenger-card[open] {
 .passenger-info b {text-transform:capitalize;color:#fff6e9;text-align:right;overflow-wrap:anywhere}
 dialog.passenger-card .passenger-friends {justify-content:center;padding:3px 8px;background:#198e8e47;color:#bdffef}
 @media(max-width:500px){.manifest .players-list{grid-template-columns:1fr;grid-auto-flow:row;grid-auto-rows:45px}.manifest em{display:none}}
+.ending-stage.ready :is(.winner-person,.loser-person)[role=button],.session-name[role=button],.award-winner[role=button]{pointer-events:auto;cursor:pointer}

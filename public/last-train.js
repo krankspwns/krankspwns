@@ -684,42 +684,7 @@
     d.classList.add('traveller-profile','passenger-card');
     d.querySelector('h2').append(rosterClose(d));
     if (!p.bot && p.id!==state.meId && !p.departed && !p.kicked) {
-      const owner=seat;
-      const labels={
-        none:tr('Add Friend','添加好友'), outgoing:tr('Request sent','已发送请求','已發送請求'),
-        incoming:tr('Accept request','接受请求','接受請求'), friend:tr('Already friends','已是好友'),
-        guest:tr('Guest player','游客玩家','訪客玩家'), retry:tr('Try again','重试','重試')
-      };
-      const text=el('span',{'aria-live':'polite'});
-      const button=el('button',{type:'button',class:'passenger-friends'},Platform.friendIcon(),text);
-      info.append(button);
-      const ops={none:'trainRequest',incoming:'trainAccept',retry:'trainStatus'};
-      async function update(op) {
-        button.disabled=true;
-        text.textContent=op==='trainStatus'?'…':tr('Please wait…','请稍候…','請稍候…');
-        try {
-          const result=await Platform.trainFriend(owner,p.id,op);
-          if (!d.open) return;
-          text.textContent=labels[result.state];
-          button.disabled=!ops[result.state];
-          button.onclick=()=>update(ops[result.state]);
-        } catch (err) {
-          if (!d.open) return;
-          if (err.status===409 && op==='trainStatus') {
-            text.textContent=tr('Player unavailable','玩家不可用');
-            return;
-          }
-          if (err.status===401 || err.status===403) {
-            text.textContent=tr('Sign in before joining to add friends','登录后加入房间以添加好友','登入後加入房間以添加好友');
-            return;
-          }
-          text.textContent=labels.retry;
-          button.disabled=false;
-          button.onclick=()=>update('trainStatus');
-          if (op!=='trainStatus') Platform.toast(err.message);
-        }
-      }
-      update('trainStatus');
+      Platform.friendAction(d,info,seat,p,tr);
     }
     import('/avatars3d/studio.js').then(studio=>d.open && studio.preview(d,av,acc || '')).then(()=>{
       if(d.open) hint.textContent=tr('Drag to turn','拖动旋转','拖動旋轉');
@@ -2004,16 +1969,18 @@
     ['guard', 'Guardian', 'Most attacks stopped', '<svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="mGr" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#22337a"/><stop offset=".5" stop-color="#5b86ff"/><stop offset="1" stop-color="#22337a"/></linearGradient><linearGradient id="mGrim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff4c8"/><stop offset=".35" stop-color="#e6b453"/><stop offset=".7" stop-color="#a8701f"/><stop offset="1" stop-color="#ffe29a"/></linearGradient><radialGradient id="mGf" cx=".38" cy=".3" r=".85"><stop offset="0" stop-color="#2a3a7a"/><stop offset="1" stop-color="#0f1638"/></radialGradient></defs><path d="M17 1h11l7 23-8.5 5z" fill="url(#mGr)"/><path d="M47 1H36l-7 23 8.5 5z" fill="url(#mGr)"/><path d="M22.5 1h2.5l7 23-2.4 1.4zM41.5 1H39l-7 23 2.4 1.4z" fill="#fff" opacity=".22"/><ellipse cx="32" cy="61" rx="15" ry="2.2" fill="#000" opacity=".28"/><circle cx="32" cy="39" r="21" fill="url(#mGrim)"/><circle cx="32" cy="39" r="21" fill="none" stroke="#7a4e14" stroke-width=".8" opacity=".6"/><circle cx="32" cy="39" r="16.6" fill="url(#mGf)"/><circle cx="32" cy="39" r="16.6" fill="none" stroke="#5a3a0e" stroke-width="1" opacity=".55"/><circle cx="32" cy="39" r="18.8" fill="none" stroke="#fff3c6" stroke-width=".7" stroke-dasharray="1.2 2.2" opacity=".8"/><path d="M32 26.5l10 3.6v8.2c0 6.6-4.2 11-10 13.4-5.8-2.4-10-6.8-10-13.4v-8.2z" fill="#fff3d0" stroke="#a8701f" stroke-width="1"/><path d="M32 29.3l7.4 2.7v6.4c0 5.1-3.1 8.5-7.4 10.4-4.3-1.9-7.4-5.3-7.4-10.4V32z" fill="#2f5bd0"/><path d="M32 29.3v19.5c-4.3-1.9-7.4-5.3-7.4-10.4V32z" fill="#4f7cff"/><path d="M32 33.2l1.5 3.1 3.4.5-2.5 2.4.6 3.4-3-1.6-3 1.6.6-3.4-2.5-2.4 3.4-.5z" fill="#ffe08a"/><path d="M17.5 31a16 16 0 0 1 11-8.5" stroke="#fff" stroke-width="2.2" stroke-linecap="round" fill="none" opacity=".55"/><path d="M50 18l1.1 2.7 2.7 1.1-2.7 1.1L50 25.6l-1.1-2.7-2.7-1.1 2.7-1.1z" fill="#fff6d2"/></svg>'],
   ];
   const medal = svg => { const n = el('span', { class: 'award-medal', 'aria-hidden': 'true' }); n.innerHTML = svg; return n; };
+  const resultProfile=p=>!p?{}:({tabindex:0,role:'button','aria-label':'View '+p.name,
+    onclick:()=>travellerProfile(p),onkeydown:e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();travellerProfile(p)}}});
   function awardsPanel() {
     const awards = state.awards || { eye: [], liar: [], guard: [] }, sess = state.session || {}, earned = state.me.wallet?.earnings || [];
     const table = state.players.filter(p => sess[p.id]?.journeys).sort((a, b) => sess[b.id].wins - sess[a.id].wins || sess[b.id].eye + sess[b.id].liar + sess[b.id].guard - (sess[a.id].eye + sess[a.id].liar + sess[a.id].guard));
     return el('section', { class: 'panel journey-awards' }, txt('span', 'eyebrow', 'JOURNEY AWARDS'), el('h2', {}, 'Tonight’s Honours'),
       el('div', { class: 'award-cards' }, ...AWARDS.map(([key, name, about, art]) => el('article', { class: 'award-card award-' + key }, medal(art), txt('b', '', name), txt('small', '', about),
-        el('div', { class: 'award-winners' }, ...(awards[key].length ? awards[key].map(id => el('span', { class: 'award-winner' }, avatar(id, 'award-face'), txt('span', '', id === state.meId ? 'You' : who(id)))) : [txt('span', 'award-none', 'Nobody this time')]))))),
+        el('div', { class: 'award-winners' }, ...(awards[key].length ? awards[key].map(id => el('span', { class: 'award-winner',...resultProfile(player(id)) }, avatar(id, 'award-face'), txt('span', '', id === state.meId ? 'You' : who(id)))) : [txt('span', 'award-none', 'Nobody this time')]))))),
       earned.length ? el('div', { class: 'wp-earned' }, el('div', { class: 'wp-earned-head' }, txt('b', '', 'Your Crowns this journey'), txt('span', 'wp-badge', '+' + earned.reduce((a, e) => a + e.n, 0) + ' C')), ...earned.map(e => el('p', {}, txt('span', '', e.reason), txt('b', '', '+' + e.n)))) : null,
       table.length ? el('div', { class: 'session-board' }, txt('span', 'eyebrow', 'THIS ROOM SO FAR'), el('div', { class: 'session-table', role: 'table', 'aria-label': 'Session scoreboard' },
         el('div', { class: 'session-row head', role: 'row' }, txt('span', '', 'Traveller'), txt('span', '', 'Wins'), ...AWARDS.map(([key, name, , art]) => { const h = medal(art); h.title = name; h.setAttribute('aria-label', name); h.removeAttribute('aria-hidden'); return h; })),
-        ...table.map(p => el('div', { class: 'session-row' + (p.id === state.meId ? ' me' : ''), role: 'row' }, el('span', { class: 'session-name' }, avatar(p, 'session-face'), txt('span', '', p.id === state.meId ? 'You' : p.name)), txt('b', '', sess[p.id].wins + '/' + sess[p.id].journeys), ...['eye', 'liar', 'guard'].map(k => txt('span', sess[p.id][k] ? 'has' : '', String(sess[p.id][k]))))))) : null);
+        ...table.map(p => el('div', { class: 'session-row' + (p.id === state.meId ? ' me' : ''), role: 'row' }, el('span', { class: 'session-name',...resultProfile(p) }, avatar(p, 'session-face'), txt('span', '', p.id === state.meId ? 'You' : p.name)), txt('b', '', sess[p.id].wins + '/' + sess[p.id].journeys), ...['eye', 'liar', 'guard'].map(k => txt('span', sess[p.id][k] ? 'has' : '', String(sess[p.id][k]))))))) : null);
   }
   // The finale replays every night: who was targeted, who was protected, who checked whom.
   // Older journeys logged one walk as an object; newer ones log every walk in a list.
@@ -2103,7 +2070,7 @@
     const canvas = el('canvas', {'aria-hidden':'true'}), began = performance.now();
     const people = [...state.players].sort((a, b) => (b.id === state.meId) - (a.id === state.meId)).map(p => {
       const won = (p.group === 'saboteur') === bad;
-      return {...publicLook(p), won, tag:el('article', {class:(won ? 'winner-person' : 'loser-person') + (p.id === state.meId ? ' mine' : '')},
+      return {...publicLook(p), won, tag:el('article', {...resultProfile(p),class:(won ? 'winner-person' : 'loser-person') + (p.id === state.meId ? ' mine' : '')},
         avatar(p, 'ending-face'), txt('b', '', p.id === state.meId ? 'You' : p.name), txt('small', '', role(p.role).name))};
     });
     const stage = el('div', {class:'ending-stage'}, canvas,

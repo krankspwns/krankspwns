@@ -39,6 +39,44 @@ async function create(nick,register=true) {
   const connected=(await sender.action('list')).j.people[0];
   assert.equal(connected.state,'friend');
   assert.equal((await sender.action('remove',connected.code)).s,200);
+  // A server-verified encounter survives the room and never shares seat credentials.
+  for(const game of ['reckoning','last-train','vault']){
+    const left=await create('Pip'),right=await create('Mika');
+    const handler=require('../api/'+(game==='reckoning'?'game':game));
+    const enter=async(user,code)=>(await call(handler,{action:code?'join':'create',name:'Player',code,requestId:randomUUID()},{},{cookie:user.cookie})).j;
+    const a=await enter(left),b=await enter(right,a.code);
+    const seat={game,room:a.code,pid:a.meId,tok:a.tok}, other={game,room:a.code,pid:b.meId,tok:b.tok};
+    assert.deepEqual((await left.action('trainStatus',null,{...seat,target:b.meId})).j,{state:'none'});
+    assert.equal((await left.action('presence',null,seat)).s,200);
+    assert.deepEqual((await left.action('list')).j.recent,[]);
+    assert.equal((await right.action('presence',null,seat)).s,403);
+    const room=await require('../lib/room-switch').readRoom(game,a.code);
+    room.phase=({reckoning:'dealt','last-train':'night',vault:'run'})[game];
+    if(redis)await kv.set((game==='reckoning'?'':game+':')+'room:'+a.code,room);
+    await left.action('presence',null,seat);
+    await right.action('presence',null,other);
+    const recent=(await left.action('list')).j.recent;
+    assert.equal(recent.length,1);
+    assert.equal(recent[0].game,game);
+    for(const value of [right.id,right.code,b.tok,b.meId])assert.ok(!JSON.stringify(recent).includes(value));
+    const ref=recent[0].ref;
+    assert.equal((await right.action('recentRequest',null,{ref})).s,409);
+    const sent=await left.action('recentRequest',null,{ref});
+    assert.equal(sent.j.people[0].online,false);
+    assert.equal(sent.j.people[0].game,undefined);
+    const result=await right.action('trainAccept',null,{...other,target:a.meId});
+    assert.deepEqual(result.j,{state:'friend'});
+    const list=(await left.action('list')).j;
+    assert.equal(list.people[0].game,game);
+    assert.equal(list.people[0].online,true);
+    assert.equal(list.recent.length,0);
+    await left.action('remove',right.code);
+    await kv.update('recent:'+left.id,d=>{d.rows[0].at=1;return d;});
+    assert.equal((await left.action('recentRequest',null,{ref})).s,409);
+    await P.deleteAccount(right.id);
+    assert.equal(await kv.get('presence:'+right.id),null);
+    assert.equal(await kv.get('recent:'+right.id),null);
+  }
   const a=await create('Ann'),b=await create('Ben'),c=await create('Cam');
   assert.ok(a.code && b.code);
   assert.equal((await call(api,{action:'friends',op:'list'},{},{'x-kp':'1'})).s,401);
