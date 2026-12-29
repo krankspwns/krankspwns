@@ -382,9 +382,10 @@ function chassis(scene,m,astral){
       const brace=sign===-1?reach:0;
       const force=Math.max(strike,drive,wind);
       leg.rotation.x=astral?-.32*force:stride+.27*sign*reach;
+      arm.position.x-=sign*.37*strike;
       arm.position.z+=power*(.72*strike-.22*brace+.24*drive);
-      arm.position.y-=power*(astral?0:.48*wind+.28*drive);
-      arm.rotation.x=-stride*.6-1.52*strike-.49*brace+(sign===1?.55* cock:0)
+      arm.position.y-=.22*strike+power*(astral?0:.48*wind+.28*drive);
+      arm.rotation.x=-stride*.6-1.21*strike-.49*brace+(sign===1?.55* cock:0)
         -(astral?1.46:.38)*drive-(astral?1.32:.12)*wind-.38*fire;
       arm.rotation.y=sign*(-.42*strike+(astral?-.38*drive:.22*drive));
       arm.rotation.z=sign*(.14+(1-grip)*.67+wind*(astral?1.05:.45)+.35*brace);

@@ -2863,7 +2863,7 @@ test('island robots automatically assemble and switch the HUD to pilot controls'
       r.world.pads=[];r.world.summoners=[[],[]];r.world.sealReady=[r.end,0,0,0];
       r.world.sites=[{type:0,i:0,x:31,z:31,hp:stage==='reserved'?300:0}];
       if(stage==='assembling')Object.assign(p,{robot:'verdant',boarded:r.now-300,assembleUntil:r.now+3100,hull:300,robotUntil:r.now+33100});
-      if(stage==='riding')Object.assign(p,{robot:'verdant',hull:247,robotUntil:r.now+30000});
+      if(stage==='riding')Object.assign(p,{robot:'verdant',hull:247});
     }
     await route.fulfill({response,json:r});
   });
@@ -2877,6 +2877,7 @@ test('island robots automatically assemble and switch the HUD to pilot controls'
   stage='riding';
   await expect(page.locator('#grab')).toContainText('Quake');
   await expect(page.locator('#healthText')).toHaveText('247/300');
+  await expect(page.locator('#islandPower')).toHaveText('Verdant · Pilot 100 HP');
   await expect(page.locator('#replace')).toContainText('Thorns');
   await expect(page.locator('#replace')).toBeVisible();
   await expect(page.locator('#inventory')).toBeHidden();

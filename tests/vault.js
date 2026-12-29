@@ -70,7 +70,7 @@ for(const type of [0,1]){
   Object.assign(b,at,{y,z:at.z+1.6});use(b,'grab');assert.ok(!b.robot);
   assert.equal(a.robot,type?'astral':'verdant');
   assert.equal(a.hull,300);
-  assert.equal(a.robotUntil-a.assembleUntil,30000);
+  assert.equal(a.robotUntil,undefined);assert.equal(s.pilot,a.id);
   Object.assign(b,{angle:Math.PI});
   const start={x:a.x,z:a.z};
   use(b,'punch');use(a,'slide');use(a,'grab');
@@ -84,9 +84,19 @@ for(const type of [0,1]){
   use(a,'grab');assert.equal(b.hp,type?75:65);
   assert.deepEqual([a.item,a.ammo,a.spare,a.spareAmmo],['bomb',2,'spear',7]);
   assert.equal(g.world.shots.length,0);assert.ok(!a.aura);
+  g.tick=a.assembleUntil+60000;
+  advance(g,{},g.tick+40);
+  assert.equal(a.robot,type?'astral':'verdant');
+  assert.equal(s.hp,0);assert.equal(s.pilot,a.id);
   if(type)use(a,'slide');
-  else {g.tick=a.robotUntil-20;advance(g,{},g.tick+20)}
-  assert.ok(!a.robot);
+  else{
+    a.hull=1;
+    Object.assign(b,{x:a.x,z:a.z-1.5,y:a.y,angle:0,swing:0,dx:0,dz:0});
+    use(b,'punch');advance(g,{},g.tick+160);
+    assert.equal(a.hp,100);
+  }
+  advance(g,{},g.tick+40);
+  assert.ok(!a.robot);assert.equal(s.pilot,undefined);assert.equal(s.hp,300);
 }
 // Both directional skills pierce the first target, ignore allies and have independent cooldowns.
 for(const robot of ['verdant','astral']){
@@ -107,6 +117,27 @@ for(const robot of ['verdant','astral']){
   Object.assign(b,{x:0,z:5,y:0});
   advance(g,{0:{seq:1,at:g.tick,op:'punch',face:0}},g.tick+180);
   assert.equal(b.hp,70);assert.equal(a.ammo,3);
+}
+// Measure travel after friction, including the landing, rather than just
+// checking the initial velocity on the contact tick.
+for(const robot of ['verdant','astral'])for(const op of ['punch','replace','grab']){
+  const g=room(2),[a,b]=g.players;
+  g.world.pads=[];g.chests=[];g.loot=[];g.tricks=[0,1,2,3];
+  const z=op==='punch'?-2.35:op==='grab'&&robot==='verdant'?-1:1;
+  Object.assign(a,{x:0,z:-4,y:0,robot,hull:300,robotUntil:g.tick+30000});
+  Object.assign(b,{x:0,z,y:0});
+  const at=g.tick;
+  let peak=0;
+  for(let t=20;t<=1500;t+=20){
+    advance(g,{0:{at,seq:1,op,face:0}},at+t);
+    peak=Math.max(peak,b.y);
+  }
+  const travel=b.z-z;
+  if(op==='grab')assert.ok(robot==='astral'?travel< -2:travel>6);
+  else{
+    assert.ok(travel>2.8&&travel<6,robot+' '+op+' travelled '+travel);
+    assert.ok(peak>.35);
+  }
 }
 // Hull damage never spills into the pilot or awards a player KO.
 {
