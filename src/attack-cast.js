@@ -159,15 +159,16 @@ const AttackCast = (() => {
       g.drawImage(stageImage,768*(i%4),480+512*(i>>2),768,512,x-width/2,y-width/3,width,width*2/3);
       return true;
     }
-    g.drawImage(stageImage,360*(i%4),240*(i>>2),360,240,x-width/2,y-width/3,width,width*2/3);
+    const w=style==='ninja'?360:stageImage.width/4, h=w*2/3;
+    g.drawImage(stageImage,w*(i%4),h*(i>>2),w,h,x-width/2,y-width/3,width,width*2/3);
     return true;
   }
   function warm(style,tier) {
-    if(['dragon','kitsune','wolf','eagle','kraken','shark'].includes(style)){
+    if(['dragon','kitsune','wolf','eagle','kraken','shark','ninja'].includes(style)){
       const ticket=requested={};
       pending=active=null;
-      import('/models/crown/beasts.js?v=1').then(mod=>{
-        if(ticket===requested)pending=mod.prepare(style,tier);
+      import('/models/crown/beasts.js?v=2').then(mod=>mod.prepare(style,tier)).then(rig=>{
+        if(ticket===requested)pending=rig;
       }).catch(()=>{}); // Keep the illustrated cast if WebGL is unavailable.
     }
     const key=sheetKey(style,tier);
@@ -180,13 +181,15 @@ const AttackCast = (() => {
     }
     const image=new Image();
     sheets.set(key,null);
-    image.src='/models/crown/'+key+'.webp?v=3';
+    if(style==='cannon') image.cols=2;
+    image.src='/models/crown/'+key+'.webp?v=4';
     image.decode().then(()=>sheets.set(key,image),()=>sheets.delete(key));
     if(style==='ufo'&&tier===3) warm(style,2);
   }
   const loaded=(style,tier)=>sheets.get(sheetKey(style,tier));
   function tile(g,image,index) {
-    g.drawImage(image,400*(index%5),208*Math.floor(index/5),400,208,-125,-65,250,130);
+    const w=image.width/(image.cols||5), h=w*.52;
+    g.drawImage(image,w*(index%5),h*Math.floor(index/5),w,h,-125,-65,250,130);
   }
   function artillery(g,image,x,y,angle,recoil,spin,charge,now,tier) {
     const flip=Math.cos(angle)<0?-1:1, hot=aura[tier];
@@ -239,7 +242,7 @@ const AttackCast = (() => {
   function warmHammer() {
     if (!forge) {
       forge = new Image();
-      forge.src = '/models/crown/hammer.webp';
+      forge.src = '/models/crown/hammer.webp?v=2';
       forge.decode().then(() => { ready = true; }).catch(() => { forge = null; });
     }
     return ready;
@@ -250,7 +253,8 @@ const AttackCast = (() => {
       const a = frame * Math.PI / 45, hot = aura[tier];
       pose(g,x,y,rot*Math.PI/180,yaw < 0 ? -s : s,s);
       halo(g,0,0,170,hot+'65');
-      g.drawImage(forge,320*(frame%5),480*Math.floor(frame/5),320,480,-400/3,-300,800/3,400);
+      const w=forge.width/5, h=w*1.5;
+      g.drawImage(forge,w*(frame%5),h*Math.floor(frame/5),w,h,-400/3,-300,800/3,400);
       // Project the light onto the face of the rotating crown seal.
       const seal = 77*Math.sin(a);
       g.globalCompositeOperation='lighter';
@@ -553,5 +557,5 @@ const AttackCast = (() => {
     }
     g.restore();
   }
-  return { fusion, in3D:style=>active?.style===style, beast, warm, loaded, enter, frame, artillery, saucer, shark, warmHammer, hammer, hammerArc, bird, wolf, kraken, sword, beacon };
+  return { hold:()=>active?.hold, fusion, in3D:style=>active?.style===style, beast, warm, loaded, enter, frame, artillery, saucer, shark, warmHammer, hammer, hammerArc, bird, wolf, kraken, sword, beacon };
 })();

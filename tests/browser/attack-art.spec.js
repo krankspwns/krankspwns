@@ -172,7 +172,7 @@ test('Crown Clash decodes all three arsenal tiers and draws each moving part',as
     for(let tier=1;tier<=3;tier++){
       for(const style of ['cannon','ufo','swords']){
         const sheet=AttackCast.loaded(style,tier);
-        if(sheet.width!==(style==='cannon'?800:2000)||sheet.height!==(style==='cannon'?208:416))return false;
+        if(sheet.width!==(style==='cannon'?1200:3000)||sheet.height!==(style==='cannon'?312:624))return false;
         const frames=new Set();
         for(let i=0;i<10;i++){
           ctx.clearRect(0,0,320,240);
@@ -239,17 +239,17 @@ test('Crown Clash loads the rest of the cast on demand and holds one model per s
   expect(results).toHaveLength(14);
 });
 
-test('all six Crown creatures animate solid meshes in the table renderer', async ({ page }) => {
+test('all seven Crown creatures animate solid meshes in the table renderer', async ({ page }) => {
   await page.goto('/reckoning.html');
   const results = await page.evaluate(async () => {
-    const { prepare } = await import('/models/crown/beasts.js?v=1');
+    const { prepare } = await import('/models/crown/beasts.js?v=2');
     const canvas = document.createElement('canvas');
     canvas.width = 600; canvas.height = 400;
     const g = canvas.getContext('2d', { willReadFrequently: true });
     g.translate(300,200);
     const results = {};
-    for (const style of ['dragon','eagle','wolf','kitsune','kraken','shark']) {
-      const rig = prepare(style,3);
+    for (const style of ['dragon','eagle','wolf','kitsune','kraken','shark','ninja']) {
+      const rig = await prepare(style,3);
       let depth = 0;
       rig.root.traverse(part => {
         if (!part.geometry) return;
@@ -259,7 +259,7 @@ test('all six Crown creatures animate solid meshes in the table renderer', async
       });
       const capture = phase => {
         g.clearRect(-300,-200,600,400);
-        if (!rig.draw(g,{t:phase*210,flap:phase,stride:phase,bite:phase,
+        if (!rig.draw(g,{t:phase*210,flap:phase,stride:phase,bite:phase,cast:phase,
           rise:1,reach:phase,squeeze:phase,x:140,y:60})) throw Error(style);
         return g.getImageData(0,0,600,400).data;
       };
@@ -273,5 +273,5 @@ test('all six Crown creatures animate solid meshes in the table renderer', async
     }
     return results;
   });
-  expect(results).toEqual({dragon:true,eagle:true,wolf:true,kitsune:true,kraken:true,shark:true});
+  expect(results).toEqual({dragon:true,eagle:true,wolf:true,kitsune:true,kraken:true,shark:true,ninja:true});
 });

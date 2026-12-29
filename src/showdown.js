@@ -416,6 +416,15 @@ function paintNinja(g, x, y, s, a, t, tier = 1, facing = 1) {
   const ink = '#07091b', wind = Math.sin(t*.012)*12;
   const cast = Math.min(1,Math.max(0,(t-470)/210));
   g.save(); g.translate(x,y); g.scale(s*facing,s); g.globalAlpha*=a;
+  if (AttackCast.in3D('ninja')) {
+    g.save(); g.scale(1.38,1.38); // fills the same space as the painted figure
+    if (AttackCast.beast(g,'ninja',{cast,t})) {
+      const grip=AttackCast.hold();
+      if(cast<.86 && grip) paintShuriken(g,grip[0]+6,grip[1]-10,21,t*.32,1,tier);
+      g.restore(); g.restore(); return;
+    }
+    g.restore();
+  }
   g.lineJoin='round';
   const steel = gradient(g,-30,-28,42,28,'#7f87c1','#232648','#161429','#494b7c');
   // Trailing scarf with a forked tip and an articulated throwing arm.
