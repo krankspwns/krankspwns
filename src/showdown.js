@@ -417,7 +417,7 @@ function paintNinja(g, x, y, s, a, t, tier = 1, facing = 1) {
   const cast = Math.min(1,Math.max(0,(t-470)/210));
   g.save(); g.translate(x,y); g.scale(s*facing,s); g.globalAlpha*=a;
   if (AttackCast.in3D('ninja')) {
-    g.save(); g.scale(1.38,1.38); // fills the same space as the painted figure
+    g.save(); g.translate(0,14); g.scale(1.06,1.06); // fills the same space as the painted figure
     if (AttackCast.beast(g,'ninja',{cast,t})) {
       const grip=AttackCast.hold();
       if(cast<.86 && grip) paintShuriken(g,grip[0]+6,grip[1]-10,21,t*.32,1,tier);

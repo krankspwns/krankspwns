@@ -8,12 +8,13 @@ function hound(fox) {
       root.rotation.set(0, -.52 + .10 * sin(t * .003), 0);
       b.root.rotation.z = .10 * bound; b.root.position.y = 5 * gather;
       b.hips.rotation.z = -.20 * bound - .04; b.chest.rotation.z = .16 * bound; b.neck.rotation.z = -.14 * bound + .10 + .10 * bite;
-      b.head.scale.setScalar(fox ? 1.34 : 1.38);
-      b.head.rotation.z = -.10 * bound + .16 * bite - .04; b.head.rotation.x = .07 * sin(t * .005); b.jaw.rotation.z = .02 - .60 * bite;
+      b.head.scale.setScalar(fox ? 1.62 : 1.62);
+      b.head.rotation.z = -.10 * bound + .16 * bite - .04; b.head.rotation.x = .07 * sin(t * .005); b.jaw.rotation.z = .02 - .42 * max(0, bite - .12);
       for (const [k, lag] of [['l', 0], ['r', .55]]) {
         const f = a - lag, h = a - lag * .8, reach = sin(f), push = sin(h);
-        b['fore' + k].rotation.z = .30 + .85 * reach; b['fore' + k + '2'].rotation.z = -.15 - .95 * max(0, cos(f)) ; b['fore' + k + '3'].rotation.z = -.55 * max(0, cos(f)) + .30 * max(0, reach);
+        b['fore' + k].rotation.z = .30 + .85 * reach; b['fore' + k + '2'].rotation.z = -.15 - .95 * max(0, cos(f)) ; b['fore' + k + '3'].rotation.z = -.55 * max(0, cos(f)) - .45 * max(0, reach);
         b['hind' + k].rotation.z = -.25 - .80 * push; b['hind' + k + '2'].rotation.z = .25 + .60 * max(0, cos(h)) - .35 * max(0, push); b['hind' + k + '3'].rotation.z = -.25 - .55 * max(0, cos(h)) - .30 * max(0, push);
+        for (const n of ['fore', 'hind']) b[n + k].scale.set(1.12, .84, 1.12);     // short, sturdy legs
         b['ear' + k].rotation.z = .28 + .20 * bite + .07 * sin(t * .013 + lag * 3);
       }
       for (let i = 0; i < (fox ? 9 : 1); i++) {
@@ -43,7 +44,7 @@ function dragon(b, root, tier, T) {
       X.set(cos(a) * cos(c), sin(a) * cos(c), -sin(c)); Z.set(sin(c) * .8, .10 * sin(w), 1).addScaledVector(X, -Z.dot(X)).normalize(); Y.crossVectors(Z, X); q.quaternion.setFromRotationMatrix(M.makeBasis(X, Y, Z));
       x -= X.x * 24; y -= X.y * 24; z -= X.z * 24;
     }
-    b.head.position.set(41, 5 + 3 * sin(t * .006), 0); b.head.rotation.set(.06 * sin(t * .004), .05 * sin(t * .005), .10 + .14 * bite - .05 * sin(t * .006)); b.head.scale.setScalar(1.06); b.jaw.rotation.z = .05 - .62 * bite;
+    b.head.position.set(41, 5 + 3 * sin(t * .006), 0); b.head.rotation.set(.06 * sin(t * .004), .05 * sin(t * .005), .10 + .14 * bite - .05 * sin(t * .006)); b.head.scale.setScalar(1.36); b.jaw.rotation.z = .08 - .44 * max(0, bite - .1);
     for (const [k, s] of [['l', 0], ['r', 1.7]]) {
       for (const [n, lag] of [['arm', 0], ['leg', 1.4]]) { const v = sin(t * .0068 - s - lag); b[n + k].rotation.z = .25 + .50 * v; b[n + k + '2'].rotation.z = -.15 - .35 * v; b[n + k + '3'].rotation.z = .1 - .4 * v; }
       for (let j = 0; j < 5; j++) { const q = b['wh' + k + j]; q.rotation.z = (j ? .10 : -.62) + .24 * sin(t * .0072 - j * .9 + s); q.rotation.y = (k === 'l' ? 1 : -1) * (j ? -.08 : .55) + .12 * sin(t * .006 - j + s); }
@@ -55,7 +56,7 @@ function eagle(b, root, tier) {
   return ({ flap = 0, dive = 0, bite = 0, t = 0 }) => {
     const beat = sin(flap), late = sin(flap - .75), open = 1 - .72 * dive;
     root.rotation.set(.10 + .16 * sin(t * .003), -.62, .08 * dive); b.root.position.y = -6 * beat * open; b.root.rotation.z = .07 * beat - .10 * dive;
-    b.neck.rotation.z = .06 * beat + .10 * dive; b.head.rotation.z = -.08 * beat + .06 * dive; b.head.scale.setScalar(1.22); b.jaw.rotation.z = -.08 - .45 * max(bite, dive);
+    b.neck.rotation.z = .06 * beat + .10 * dive; b.head.rotation.z = -.08 * beat + .06 * dive; b.head.scale.setScalar(1.42); b.jaw.rotation.z = -.08 - .45 * max(bite, dive);
     for (const [k, s] of [['l', 1], ['r', -1]]) {
       const w = b['wing' + k], e = b['wing' + k + '2'], h = b['wing' + k + '3'];
       w.rotation.set(-s * (.30 + .74 * beat * open + .45 * dive), s * (.62 * dive), 0); e.rotation.set(-s * (.26 * late * open - .10), -s * .50 * dive, 0); h.rotation.set(-s * (.46 * sin(flap - 1.25) * open), s * (.95 * dive), 0);
@@ -68,7 +69,7 @@ function shark(b, root) {
   return ({ bite = 0, t = 0 }) => {
     const w = t * .0125; root.rotation.set(.10 * sin(t * .005), -.36 - .10 * sin(w), .05 * bite);
     b.mid.rotation.y = .16 * sin(w - .6); b.back.rotation.y = .28 * sin(w - 1.3); b.tail.rotation.y = .46 * sin(w - 2.0);
-    b.jaw.rotation.z = .06 - .62 * bite; b.jaw.position.x = 46 + 5 * bite;
+    b.jaw.rotation.z = .05 - .42 * bite; b.jaw.position.x = 46 + 3 * bite;
     b.finl.rotation.x = .16 * sin(t * .006); b.finr.rotation.x = -.16 * sin(t * .006);
   };
 }
@@ -105,7 +106,7 @@ function ninja(b, root, tier) {
     const wind = sin(min(1, cast / .55) * PI / 2), whip = cast > .55 ? min(1, (cast - .55) / .25) : 0, k = whip * whip * (3 - 2 * whip), sway = sin(t * .005);
     const back = wind * (1 - k);
     root.rotation.set(0, -.46 + .10 * k, .06 * sway); b.root.rotation.z = -.10 - .26 * k + .20 * back; b.root.position.y = 4 * sway;
-    b.chest.rotation.set(0, -.55 * back + .60 * k, -.14 * k + .10 * back); b.head.rotation.set(0, .40 * back - .42 * k - .12, .08 - .04 * k); b.head.scale.setScalar(1.12);
+    b.chest.rotation.set(0, -.55 * back + .60 * k, -.14 * k + .10 * back); b.head.rotation.set(0, .40 * back - .42 * k - .12, .08 - .04 * k); b.head.scale.setScalar(1.62);
     b.arml.rotation.set(.30 * back + .1, -.2 * k, -.35 * (1 - wind) - 2.55 * back + 1.50 * k); b.arml2.rotation.z = 1.05 * (1 - wind) + 1.35 * back + .08 * k; b.handl.rotation.z = -.5 * back + .5 * k;
     b.armr.rotation.set(-.30, 0, .70 + .80 * back - 1.5 * k); b.armr2.rotation.z = .75 + .1 * back + .5 * k; b.handr.rotation.z = .2;
     b.legl.rotation.set(.12, 0, 1.35 + .10 * sway - .35 * k); b.legl2.rotation.z = -2.0 + .55 * k; b.legr.rotation.set(-.12, 0, -.35 - .12 * sway - .25 * k); b.legr2.rotation.z = -1.25 - .25 * sway + .5 * k; b.footl.rotation.z = -.5; b.footr.rotation.z = -.75;
@@ -119,5 +120,5 @@ export const MOVES = {
   dragon: { size: [620, 360], slit: 1, rig: dragon },
   eagle: { size: [500, 420], slit: 0, rig: eagle },
   shark: { size: [500, 360], slit: 0, rig: shark },
-  kraken: { size: [580, 380], slit: .72, rig: kraken },
+  kraken: { size: [580, 380], slit: .45, rig: kraken },
 };

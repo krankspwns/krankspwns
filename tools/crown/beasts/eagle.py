@@ -7,8 +7,8 @@ def eagle():
     torso = lambda P: many(14, ell(P, (-6, 1, 0), (46, 20, 20), .06), ell(P, (16, -2, 0), (28, 23, 22)), cone(P, (30, 9, 0), (50, 21, 0), 18, 13), ell(P, (-40, 4, 0), (22, 10, 13)), ell(sym(P), (-8, -13, 11), (18, 15, 9), .4))
     def skull(P):
         Q = P - H; S = sym(Q)
-        d = many(7, ell(Q, (0, 2, 0), (19, 15.5, 14.5)), ell(Q, (12, -1, 0), (11, 9, 9)))
-        d = smin(d, cone(S, (2, 9.5, 8), (18, 6.5, 6.5), 4, 2.8), 3.5); return smax(d, -ell(S, (10, 3.8, 12), (6.5, 4.4, 5)), 2)
+        d = many(7, ell(Q, (0, 2.5, 0), (20, 18, 17)), ell(Q, (12, -1, 0), (11, 9, 9)))
+        d = smin(d, cone(S, (0, 13.5, 8), (12, 13, 7.5), 4, 3), 4); return smax(d, -ell(S, (10.5, 4.6, 14.5), (8, 7.5, 4.5)), 2)
     m.field = lambda P: np.minimum(torso(P), skull(P))
     white = lambda x: 1 / (1 + np.exp(-(x - 34) / 2.5))
     def coat(P, N): w = np.zeros((len(P), 4)); k = white(P[:, 0]); w[:, 1] = k; w[:, 3] = (1 - k) * np.clip((P[:, 1] - 8) / 16, 0, 1) * .6; w[:, 0] = 1 - k - w[:, 3]; return w
@@ -16,15 +16,15 @@ def eagle():
     def plume(p, n):
         c = coat(p[None], n[None])[0]; return (c * .75 + slot(0, 0, 0, 1) * .25 if rng.random() < .45 else c), c * .8 + slot(0, .35, .65) * .2
     m.plant(Pb, Nb, 520, 5.2, lambda P: P[:, 0] < 48, lambda p: V(-1, -.12, 0), lambda p: 11 + 5 * (p[0] < 30), 4.4, plume, mat=FEATHER, lift=.14, curl=.10, thick=.16, n=5, only={'root', 'tail', 'neck'})
-    m.plant(Pb, Nb, 150, 4.6, lambda P: (P[:, 0] > 28) & (P[:, 0] < 56), lambda p: V(-1, -.5, 0), 17, 3.2, plume, lift=.34, curl=.18, n=5, ring=5, only={'root', 'neck'})
-    m.plant(Ph, Nh, 110, 3.6, lambda P: P[:, 0] < H[0] + 4, lambda p: V(-1, .05, 0), 13, 2.5, lambda p, n: (slot(0, .9, 0, .1 * rng.random()), slot(0, 1)), lift=.34, curl=.12, n=4, ring=5, bone=None, only={'head'})
+    m.plant(Pb, Nb, 150, 4.6, lambda P: (P[:, 0] > 28) & (P[:, 0] < 56), lambda p: V(-1, -.5, 0), 14, 4.6, plume, lift=.24, curl=.22, n=5, ring=5, only={'root', 'neck'})
+    m.plant(Ph, Nh, 110, 3.6, lambda P: P[:, 0] < H[0] + 4, lambda p: V(-1, .05, 0), 11, 3.8, lambda p, n: (slot(0, .9, 0, .1 * rng.random()), slot(0, 1)), lift=.34, curl=.12, n=4, ring=5, bone=None, only={'head'})
     # hooked beak
     b = H + V(15, 0, 0)
-    m.tube([(*b, 8.2, 7.6), (*(b + V(8, 1.4, 0)), 7.2, 6), (*(b + V(15.5, -.6, 0)), 5.4, 4.2), (*(b + V(20.5, -6.5, 0)), 3, 2.4), (*(b + V(19.6, -14, 0)), 0, 0)], HORN, slot(0, 0, 1), wtip=slot(0, 0, .6, .4), ring=12, n=22, up=(0, 1, 0), uvf=lambda U: U * V(.4, 1), bone='head')
-    m.tube([(*(b + V(-4, -6, 0)), 4.6, 6), (*(b + V(8, -7.5, 0)), 3.4, 4.4), (*(b + V(17, -8.5, 0)), 0, 0)], HORN, slot(0, 0, 1), ring=8, up=(0, 1, 0), bone='jaw'); m.tube([(*(b + V(-2, -4.4, 0)), 3, 1.2), (*(b + V(12, -5.6, 0)), 0, 0)], WET, slot(0, 0, 1), ring=6, bone='jaw')
+    m.tube([(*b, 8.4, 8.6), (*(b + V(6, .8, 0)), 7.6, 7.2), (*(b + V(12, -1.2, 0)), 5.8, 5.2), (*(b + V(15.6, -5.6, 0)), 3.4, 3), (*(b + V(15.2, -10.5, 0)), 0, 0)], HORN, slot(0, 0, 1), wtip=slot(0, 0, .6, .4), ring=12, n=22, up=(0, 1, 0), uvf=lambda U: U * V(.4, 1), bone='head')
+    m.tube([(*(b + V(-4, -6, 0)), 4.6, 6.4), (*(b + V(6, -7.2, 0)), 3.4, 4.6), (*(b + V(12.5, -7.6, 0)), 0, 0)], HORN, slot(0, 0, 1), ring=8, up=(0, 1, 0), bone='jaw'); m.tube([(*(b + V(-2, -4.4, 0)), 3, 1.2), (*(b + V(12, -5.6, 0)), 0, 0)], WET, slot(0, 0, 1), ring=6, bone='jaw')
     for s, k in ((1, 'l'), (-1, 'r')):
-        m.ball(H + V(9.5, 3.8, s * 9), 5.3, EYE, slot(1), look=(.58, 0, s * .82), bone='head'); m.ball(b + V(8, 3, s * 5.6), (2.2, 1.4, 1), WET, slot(0, 0, 0, 1), n=8, bone='head')
-        m.tube([(*(H + V(-1, 7, s * 11.5)), .4), (*(H + V(8, 8.6, s * 12.4)), 2.2), (*(H + V(18, 5, s * 9)), 1.6), (*(H + V(22, 2, s * 7)), 0)], SKIN, slot(0, 0, .5, .5), ring=6, uvf=lambda U: U * 0, bone='head')
+        m.ball(H + V(8.4, 4.6, s * 9.4), 8.0, EYE, slot(1), n=18, look=(.62, .02, s * .78), bone='head'); m.ball(b + V(8, 3, s * 5.6), (2.2, 1.4, 1), WET, slot(0, 0, 0, 1), n=8, bone='head')
+        m.tube([(*(H + V(2, 13.4, s * 13.5)), .3), (*(H + V(9, 14, s * 11.8)), 1.5), (*(H + V(15.5, 11.6, s * 7.6)), .3)], SKIN, slot(0, 0, .5, .5), ring=6, uvf=lambda U: U * 0, bone='head')
         # wing: shoulder, elbow, wrist
         A, B, C = V(10, 11, s * 14), V(-6, 13, s * 50), V(14, 13, s * 88); w = ['wing' + k, 'wing' + k + '2', 'wing' + k + '3']
         m.joint(w[0], 'root', A); m.joint(w[1], w[0], B); m.joint(w[2], w[1], C); m.seg(w[0], A, B, 12); m.seg(w[1], B, C, 11); m.seg(w[2], C, C + V(-6, 0, s * 60), 14); only = set(w)

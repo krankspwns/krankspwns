@@ -18,30 +18,30 @@ def ninja():
     # crossed collar, cuirass plates, sash
     for s in (1, -1): m.tube([(-9, 41, s * 11, 4.6, 1.4), (7, 38, s * 10, 4.6, 1.5), (14, 25, s * 2, 4.4, 1.5), (13, 9, -s * 6, 4, 1.3)], CLOTH, slot(0, 0, 1), ring=8, n=16, up=(0, .5, s), only={'chest'})
     for i in range(3): m.tube([(15.0 * np.cos(a), 1 - i * 5.2 + 1.2 * np.cos(a * 2), 17.6 * np.sin(a), 3.2, 1.7) for a in np.linspace(0, 2 * np.pi, 17)], CLOTH, slot(0, 0, 1) if i != 1 else slot(0, .15, .85), ring=8, n=36, up=(0, 1, 0), only={'root'})
-    for s in (1, -1):
-        for i in range(3): m.tube([(12 - i * .8, 31 - i * 7, s * 3, 4.6, 1.6), (15 - i, 30 - i * 7, s * 10, 4.6, 1.8), (8 - i, 30 - i * 7, s * 19, 4.2, 1.5)], METAL, slot(1), ring=8, n=12, up=(0, 1, 0), only={'chest'})
+    m.tube([(11.5, 36, 0, 8, 1.6), (15.5, 26, 0, 10, 2), (12.5, 14, 0, 7.5, 1.6)], CLOTH, slot(.35, .25, 0, .4), ring=12, n=14, up=(0, 0, 1), only={'chest'})
+    for s in (1, -1): m.tube([(9, 40, s * 9, 2.6, 1.2), (17, 26, 0, 2.8, 1.2), (12, 12, -s * 8, 2.4, 1.2)], CLOTH, slot(0, 0, 1), ring=8, n=14, up=(0, 0, 1), only={'chest'})
     m.ball((17, -4, 0), (3.2, 6.5, 6.5), METAL, slot(0, 1), bone='root'); m.ball((19.4, -4, 0), (1.8, 3.6, 3.6), GLOW, slot(1), bone='root')
     for x, z, a in ((9, 9, .1), (12, -5, -.1), (-6, 14, .3), (-8, -14, -.3)): m.tube([(x, -15, z, 6.5, 1.4), (x + (3 if x > 0 else -3), -28, z * 1.2, 7.4, 1.4), (x + (4 if x > 0 else -4), -43, z * 1.35, 5.5, 1.1), (x + (4 if x > 0 else -4), -48, z * 1.4, 0, 0)], CLOTH, slot(.85, 0, .15), wtip=slot(.2, 0, .8), ring=8, n=14, up=(0, 0, 1) if x > 0 or True else None, bone='root')
-    # hood and kitsune mask
+    # hood with little ears, and an open band for a real face
     H = V(4, 62, 0)
     def hood(P):
-        Q = P - H; d = many(8, ell(Q, (-2, 3, 0), (21, 22, 19.5)), ell(Q, (-12, -2, 0), (15, 17, 15)), cone(Q, (-10, 14, 0), (-26, 8, 0), 9, 2)); d = smax(d, -ell(Q, (17, -1, 0), (15, 16.5, 14.5)), 2.5); return d + folds(P, .42, .35)
-    m.solid(hood, H + V(-34, -24, -26), H + V(26, 30, 26), 1.8, CLOTH, lambda P, N: np.tile(slot(.55, 0, 0, .45), (len(P), 1)), bone='head')
-    def mask(P):
-        Q = P - H; S = sym(Q); d = ell(Q, (3, -1, 0), (15.5, 17, 14.2)); d = smin(d, cone(S, (12, -6, 0), (27, -9, 0), 7.2, 3.4), 8); d = smin(d, cone(S, (12, 6, 4), (15, 9, 11), 3.6, 2.6), 5); d = smin(d, ell(S, (12, -7, 9), (6, 5, 5)), 5)
-        d = smax(d, -cone(S, (19, 1.0, 4.2), (13, 6.2, 13.2), 3.5, 1.7), 1.2); return smax(d, -(Q[..., 0] - 1), 1.5)
-    def face(P, N):
-        q = P - H; az = np.abs(q[:, 2]); w = np.tile(slot(1), (len(P), 1)); y = q[:, 1]
-        red = np.maximum.reduce([np.exp(-((y - 11.5 - .60 * (az - 6)) / 1.5) ** 2) * (az > 3) * (az < 13), np.exp(-(az / 1.9) ** 2) * (y > 10), np.exp(-((y + 4.5 + .32 * (az - 9)) / 1.1) ** 2) * (az > 8.5), np.exp(-((y + 8.8 + .32 * (az - 9)) / 1.1) ** 2) * (az > 8)])
-        t = np.clip((az - 4.2) / 9, 0, 1); dark = np.clip(2.2 - np.hypot(y - 1 - 5.2 * t, np.maximum(0, np.maximum(3.2 - az, az - 14))) / 1.9, 0, 1) * (q[:, 0] > 5); dark = np.maximum(dark, (q[:, 0] > 27.5) * 1.); dark = np.maximum(dark, np.exp(-((y + 13 - .25 * az) / .8) ** 2) * (q[:, 0] > 12) * (az < 8)); red = red * (1 - dark)
-        k = np.clip(red, 0, 1); w[:, 2] = k; w[:, 3] = dark; w[:, 0] = np.clip(1 - k - dark, 0, 1); return w
-    m.solid(mask, H + V(-2, -22, -20), H + V(34, 20, 20), 1.15, SKIN, face, bone='head')
-    m.tube([(*(H + V(19 * np.cos(a) - 1, 8 + 1.5 * np.cos(a), 18.6 * np.sin(a))), 3.6, 1.5) for a in np.linspace(1.0, 2 * np.pi - 1.0, 13)], CLOTH, slot(0, 0, 1), ring=8, n=26, up=(0, 1, 0), bone='head')
-    m.ball(H + V(9, 3, 0), (4, 6, 13), SKIN, slot(0, 0, 0, 1), bone='head')
+        Q = P - H; d = many(8, ell(Q, (-2, 4, 0), (23, 23, 22)), ell(Q, (-12, -2, 0), (15, 17, 17)), cone(Q, (-12, 14, 0), (-28, 6, 0), 9, 2))
+        band = ell(Q, (19, 3, 0), (15, 9.5, 19)); return smax(d, -band, 3) + folds(P, .3, .2)
+    m.solid(hood, H + V(-36, -26, -28), H + V(28, 32, 28), 1.8, CLOTH, lambda P, N: np.tile(slot(.8, 0, 0, .2), (len(P), 1)), bone='head')
+    def face(P): Q = P - H; return many(3, ell(Q, (-1, 3, 0), (21, 17, 20)), ell(Q, (20.5, -2.5, 0), (2.6, 2.4, 2.6)))
+    def blush(P, N): q = P - H; w = np.tile(slot(1), (len(P), 1)); k = np.clip(1.2 - np.hypot(q[:, 1] + 3.5, np.abs(q[:, 2]) - 14) / 3.4, 0, .30); w[:, 0] = 1 - k; w[:, 2] = k; return w
+    m.solid(face, H + V(0, -14, -22), H + V(26, 20, 22), 1.3, SKIN, blush, bone='head')
+    # soft cloth over nose and chin
+    def veil(P): Q = P - H; d = many(5, ell(Q, (-1, -5, 0), (23.4, 16, 21.6)), ell(Q, (20, -6, 0), (5, 5, 6))); return smax(smax(d, Q[..., 1] + 4.6 - .012 * Q[..., 2] ** 2 * .6, 1.2), -Q[..., 0] - 1, 1) + folds(P, .5, .2)
+    m.solid(veil, H + V(-3, -24, -25), H + V(29, 0, 25), 1.6, CLOTH, slot(.55, .15, 0, .3), bone='head')
+    # headband with a crest plate
+    m.tube([(*(H + V(23.4 * np.cos(a) - 1.4, 14.5 + 1.2 * np.cos(a), 21.6 * np.sin(a))), 4.2, 1.6) for a in np.linspace(0, 2 * np.pi, 19)], CLOTH, slot(0, 0, 1), ring=8, n=40, up=(0, 1, 0), bone='head')
+    m.tube([(*(H + V(23.6 * np.cos(a) - .2, 15.4, 21.6 * np.sin(a))), 4.4, 1.5) for a in np.linspace(-.42, .42, 5)], METAL, slot(1), ring=10, n=14, up=(0, 1, 0), bone='head'); m.ball(H + V(24.4, 15.4, 0), (1.6, 2.8, 2.8), GLOW, slot(1), n=10, bone='head')
     for s in (1, -1):
-        m.tube([(*(H + V(15.6, 1.4, s * 4.0)), .4), (*(H + V(14.4, 3.2, s * 7.6)), 2.5), (*(H + V(11.2, 5.6, s * 12)), 1.4), (*(H + V(10.4, 6.6, s * 13.2)), 0)], GLOW, slot(1), ring=8, n=12, bone='head')
-        b = H + V(4, 14, s * 9.5); m.tube([(*b, 6.6, 3), (*(b + V(1, 9, s * 2.5)), 5.2, 2.2), (*(b + V(-1, 20, s * 5)), 0, 0)], SKIN, slot(1), wtip=slot(.4, 0, .6), ring=10, n=12, up=(.35, 0, s), uvf=lambda U: U * 0, bone='head'); m.tube([(*(b + V(1.8, 1, s * .8)), 3.6, 1.6), (*(b + V(2.4, 8, s * 2.8)), 2.7, 1), (*(b + V(.8, 15, s * 4.4)), 0, 0)], SKIN, slot(0, 0, 1), ring=8, n=10, up=(.35, 0, s), uvf=lambda U: U * 0, bone='head')
-        for i in range(2): m.claw(H + V(12, 17, s * (2 + i * 5)), H + V(13, 24 - i * 3, s * (3 + i * 7)), H + V(10, 33 - i * 7, s * (4 + i * 10)), 2.4, mat=METAL, bone='crown')
+        m.ball(H + V(13.6, 4.2, s * 8.6), (7.6, 7.8, 7.4), EYE, slot(1), n=20, look=(.90, .02, s * .43), bone='head')
+        m.tube([(*(H + V(20.6, 9.6, s * 3.6)), .4), (*(H + V(18.8, 11.6, s * 9.4)), 1.5), (*(H + V(13.8, 11.8, s * 15)), .3)], SKIN, slot(0, 0, 0, 1), ring=8, n=12, uvf=lambda U: U * 0, bone='head')
+        b = H + V(-2, 20, s * 12); m.tube([(*b, 7.4, 3.6), (*(b + V(0, 8, s * 3)), 5.4, 2.6), (*(b + V(-1, 16, s * 5)), 0, 0)], CLOTH, slot(.8, 0, 0, .2), ring=10, n=12, up=(.35, 0, s), bone='head'); m.tube([(*(b + V(2.4, 2, s * 1)), 4.4, 1.6), (*(b + V(2.4, 8, s * 3)), 3, 1.2), (*(b + V(.8, 13, s * 4.6)), 0, 0)], CLOTH, slot(0, 0, 1), ring=8, n=10, up=(.35, 0, s), bone='head')
+        for i in range(2): m.claw(H + V(20, 18, s * (3 + i * 5)), H + V(22, 26 - i * 3, s * (4 + i * 7)), H + V(18, 35 - i * 7, s * (5 + i * 10)), 2.4, mat=METAL, bone='crown')
     # limbs, wraps and guards
     for k, (s, A, Lg) in limbs.items():
         arm = {'arm' + k, 'arm' + k + '2', 'hand' + k}; leg = {'leg' + k, 'leg' + k + '2', 'foot' + k}

@@ -1,8 +1,8 @@
 // The sculpted attack cast. Meshes come from tools/crown/beasts; +X is the bite
 // axis and units match the card table. One creature is resident at a time.
 import * as T from '/vendor/three-0.170.0.module.min.js';
-import { MOVES } from './moves.js?v=1';
-const FILES = 1;                       // bump with the .bin files
+import { MOVES } from './moves.js?v=2';
+const FILES = 2;                       // bump with the .bin files
 const accents = [0, 0x42efff, 0xff7735, 0xbf8bff];
 // Four paints per material: main, second, accent, dark. One row per tier.
 const PAINT = {
@@ -27,7 +27,7 @@ Object.assign(PAINT, {
   shark: {
     wet: [[0x3f7fa6,0xeef6f8,0xc93a55,0x123a5c],[0xa8323c,0xffe4d4,0xff5a3c,0x3c0c1c],[0x3446b8,0xdff2ff,0x52e8ff,0x0d1450]], eye: [0xff7a2a,0xffd23a,0x6cf6ff], glow: [0x5cf0ff,0xff7a3a,0x9a8aff] },
   ninja: {
-    cloth: [[0x2c2f66,0x8d95cf,0xd8213f,0x0f1130],[0x3a1a34,0xc08a8a,0xff7a1c,0x160a18],[0x3a2a8c,0xb8a8f0,0x8f4dff,0x120c38]], skin: [[0xf4ecdf,0xffffff,0xd6203c,0x1a1430],[0xf7e6cc,0xffffff,0xff6a1c,0x24101c],[0xf0eaff,0xffffff,0x8a46ff,0x160e38]],
+    cloth: [[0x2c2f66,0x8d95cf,0xd8213f,0x0f1130],[0x3a1a34,0xc08a8a,0xff7a1c,0x160a18],[0x3a2a8c,0xb8a8f0,0x8f4dff,0x120c38]], skin: [[0xf2bf94,0xffffff,0xf0605a,0x2a1a30],[0xeab184,0xffffff,0xff6a4c,0x2a141c],[0xf0c4a8,0xffffff,0xe06ad8,0x221444]],
     metal: [[0xb9c6e6,0xe0b45c],[0xffc25a,0xc0702a],[0xcdbcff,0xffe29a]], eye: [0x5ce8ff,0xffc23a,0xc79aff], glow: [0x5cf0ff,0xffb52e,0xc58aff] },
   kraken: {
     wet: [[0x1c7f8a,0xf3b7a6,0x3fe8d0,0x0c3350],[0xb32c44,0xffcfae,0xffb04a,0x4a0c2a],[0x6a2ca8,0xe6b8ff,0x5cf4ff,0x220c52]], metal: [[0xffc64a,0xb8702a],[0xffd25a,0xb8602a],[0xffe6a0,0xb08aff]],
@@ -74,15 +74,18 @@ void main(){
   if(k==5){
     if(vUv.x>1.8){col=vec3(.05,.04,.07);}
     else{
+      // Large bright irises, a generous pupil and two catchlights read as lively, not staring.
       float r=length(vUv),a=atan(vUv.y,vUv.x);
-      float fibre=.72+.5*noise(vec3(cos(a)*9.,sin(a)*9.,r*3.))+.18*sin(a*34.+r*9.);
-      float p=mix(r*2.6,length(vUv*vec2(5.6,1.75)),slit);
-      vec3 iris=mix(eyes*1.35,eyes*.42,smoothstep(.12,.62,r))*fibre;
-      iris=mix(iris,eyes*.08,smoothstep(.56,.70,r)); col=mix(vec3(.93,.90,.86)*.75,iris,1.-smoothstep(.68,.73,r));
-      col=mix(vec3(.012,.008,.02),col,smoothstep(.86,1.08,p)); emit=eyes*(1.-smoothstep(.2,.66,r))*smoothstep(.9,1.2,p)*(.35+.5*charge);
-      col*=1.-.75*smoothstep(-.1,.75,vUv.y);
+      float fibre=.90+.16*noise(vec3(cos(a)*7.,sin(a)*7.,r*3.));
+      float p=mix(r*1.62,length(vUv*vec2(2.5,1.5)),slit);
+      vec3 iris=mix(eyes*.42,eyes*1.25,smoothstep(.55,-.65,vUv.y))*fibre;
+      iris=mix(iris,eyes*.10,smoothstep(.76,.90,r)); col=mix(vec3(.97,.96,.95),iris,1.-smoothstep(.88,.93,r));
+      col=mix(vec3(.02,.014,.04),col,smoothstep(.90,1.06,p)); emit=eyes*.22*smoothstep(1.,1.2,p)*(1.-smoothstep(.78,.90,r));
+      col*=1.-.38*smoothstep(.35,.95,vUv.y);
+      float shine=max(1.-smoothstep(.17,.23,length(vUv-vec2(-.26,.36))),.75*(1.-smoothstep(.07,.12,length(vUv-vec2(.26,-.26)))));
+      col=mix(col,vec3(1.),shine); emit+=vec3(.55)*shine;
     }
-    gloss=1.4;power=130.;wrap=.6;rim=.2;
+    gloss=.5;power=130.;wrap=1.2;rim=.1;
   }else if(k==1){
     float strand=noise(vec3(vRest.x*.10,vRest.y*1.15,vRest.z*1.15))*.6+noise(vec3(vRest.x*.22,vRest.yz*2.5))*.4;
     if(vUv.y>0.||vUv.x>0.){strand=.6*strand+.4*(.5+.5*sin(vUv.y*38.+vUv.x*2.));col*=.72+.40*vUv.x;};
