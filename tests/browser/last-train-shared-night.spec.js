@@ -789,6 +789,11 @@ test('twelve travellers walk the dawn vote by stick, tap, sign and keyboard', as
     await page.mouse.click(box.x+box.width*.36,box.y+box.height*.78);
     await expect.poll(vote).toBe(4);
     await expect(signs.nth(2)).toHaveAttribute('aria-pressed','true');
+    // The vote counts from the tap. Let them cross the floor before steering from there.
+    await expect.poll(()=>page.locator('.time-rider.mine').evaluate(tag=>{
+      const stage=document.querySelector('.time-lounge').getBoundingClientRect(),me=tag.getBoundingClientRect();
+      return (me.left+me.width/2-stage.left)/stage.width;
+    }),{timeout:20000}).toBeLessThan(.42);
     // The stick walks away from the camera, into the quarter behind.
     const stick=await page.locator('.time-lounge .salon-stick').boundingBox();
     await page.mouse.move(stick.x+stick.width/2,stick.y+stick.height/2);
