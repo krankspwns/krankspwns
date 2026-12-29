@@ -95,7 +95,7 @@ export function netEffects(scene,rules){
     scene.add(shell,knots);
     return {shell,knots,points:geo.attributes.position};
   }
-  return (nets,players,now,gentle,actors)=>{
+  return (nets,players,now,gentle,actors,guards=[])=>{
     for(let i=0;i<Math.max(nets.length,pool.length);i++){
       const n=nets[i],{shell,knots,points}=pool[i] ||= build();
       const fade=n?.until?Math.max(0,(now-n.until)/rules.fade):0;
@@ -111,8 +111,12 @@ export function netEffects(scene,rules){
       const caught=closed?players.filter(p=>n.ids.includes(p.id)&&p.netHit===n.caught&&!p.departed&&p.hp>0):[];
       const bodies=caught.map(p=>{
         const at=actors?.get(p.id)?.root.position||p;
-        return {x:at.x,z:at.z,top:(p.y||0)+2.4};
+        return {x:at.x,z:at.z,top:(p.y||0)+(p.robot?3.65:2.4),wide:!!p.robot};
       });
+      if(closed)for(const g of guards){
+        if(g.hp&&n.ids.includes('guardian:'+g.kind)&&g.netHit===n.caught)
+          bodies.push({x:g.x,z:g.z,top:vaultMap.floor(g)+4.6+.45*(g.tier||0),wide:true});
+      }
       const spring=gentle?0:Math.sin(hitAge*.025)*Math.exp(-hitAge*.005);
       knots.count=0;
       for(let j=0;j<=cols;j++){
@@ -141,7 +145,7 @@ export function netEffects(scene,rules){
               const px=p.x-n.x,pz=p.z-n.z;
               const out=(px*rx+pz*rz)/radial;
               const lateral=(px*rz-pz*rx)/radial;
-              pull=Math.max(pull,Math.max(0,out-rules.radius+1.45)*Math.exp(-lateral*lateral*.4));
+              pull=Math.max(pull,Math.max(0,out-rules.radius+(p.wide?2.35:1.45))*Math.exp(-lateral*lateral*.4));
             }
             const span=rules.radius+.17+pull+.14*corner+.1*spring;
             const tx=n.x+rx*span,tz=n.z+rz*span;
@@ -150,7 +154,7 @@ export function netEffects(scene,rules){
             for(const p of bodies){
               const distance=Math.hypot(p.x-tx,p.z-tz);
               // Rounded head contact followed by a hanging skirt.
-              const height=p.top-.17*distance*distance-1.18*Math.max(0,distance-.68);
+              const height=p.top-.17*distance*distance-1.18*Math.max(0,distance-(p.wide?1.55:.68));
               roof=Math.max(roof,height);
             }
             const fall=T.MathUtils.smoothstep(edge,.68,1);

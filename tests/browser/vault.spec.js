@@ -1570,6 +1570,10 @@ test('net launcher mesh follows a captive and dissolves upward',async({page})=>{
     const rest=edge();
     const roof=extent(1);
     if(roof<2.2||roof>2.6)throw Error("Net must drape over a standing avatar");
+    draw([n],[{...p,robot:'astral'}],1500,true);
+    if(extent(1)<3.5)throw Error('Suit pokes through net');
+    draw([{...n,ids:['guardian:golden']}],[],1500,true,null,[{...p,kind:'golden'}]);
+    if(extent(1)<4.4)throw Error('Guardian pokes through net');
     p.y=.65;
     draw([n],[p],1600,true);
     if(extent(1)<roof+.55)throw Error("Net did not lift with a jumping player");
@@ -2839,7 +2843,7 @@ test('Vault guide covers the loot pool, pauses motion and fits landscape',async(
   await expect(page.locator('#menu')).toBeFocused();
 });
 
-test('island robots reserve boarding and switch the HUD to pilot controls',async({page})=>{
+test('island robots automatically assemble and switch the HUD to pilot controls',async({page})=>{
   await page.setViewportSize({width:844,height:390});
   await page.route('**/vault/world.js',r=>r.fulfill({contentType:'text/javascript',body:'export function world(){}'}));
   let stage='reserved',ack=0;
@@ -2849,7 +2853,7 @@ test('island robots reserve boarding and switch the HUD to pilot controls',async
     const body=route.request().postDataJSON();
     const response=await route.fetch(),r=await response.json();
     if(r.phase==='run'){
-      if(body.input?.op==='grab'&&stage==='available')stage='assembling';
+
       if(body.input?.op==='slide'&&stage==='riding')stage='exited';
       Object.assign(r,{tick:r.now-20,start:r.now-5000,end:r.now+295000,tricks:[0,1,2,3]});
       const p=r.players[0];
@@ -2857,7 +2861,7 @@ test('island robots reserve boarding and switch the HUD to pilot controls',async
       p.seq=ack=Math.max(ack,body.input?.seq||0,p.seq||0);
       Object.assign(p,{x:31,z:31,y:0,item:'bomb',ammo:2,spare:'hook',spareAmmo:2});
       r.world.pads=[];r.world.summoners=[[],[]];r.world.sealReady=[r.end,0,0,0];
-      r.world.sites=[{type:0,i:0,x:31,z:31,owner:stage==='available'?p.id:'other',expires:r.now+12000}];
+      r.world.sites=[{type:0,i:0,x:31,z:31,hp:stage==='reserved'?300:0}];
       if(stage==='assembling')Object.assign(p,{robot:'verdant',boarded:r.now-300,assembleUntil:r.now+3100,hull:300,robotUntil:r.now+33100});
       if(stage==='riding')Object.assign(p,{robot:'verdant',hull:247,robotUntil:r.now+30000});
     }
@@ -2867,9 +2871,7 @@ test('island robots reserve boarding and switch the HUD to pilot controls',async
   await page.fill('#name','Pilot');
   await page.click('#create');await page.click('#start');
   await expect(page.locator('#grab')).toContainText('Throw');
-  stage='available';
-  await expect(page.locator('#grab')).toContainText('Board');
-  await page.keyboard.press('e');
+  stage='assembling';
   await expect(page.locator('#islandPower')).toContainText('Protected');
   await expect(page.locator('#punch')).toBeHidden();
   stage='riding';

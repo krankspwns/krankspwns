@@ -32,6 +32,28 @@ for(const type of [2,3]){
   Object.assign(boss,{mode:'dead',hp:0});punch(b);assert.equal(s.hp,300);
   stand(a);Object.assign(b,{x:0,z:6});punch(a);assert.equal(s.hp,275);
 }
+// A net can close on a large target without a runner nearby.
+for(const kind of ['astral','verdant','golden','obsidian']){
+  const {NET}=require('../public/vault/simulation');
+  const g=room(2),[a,b]=g.players,w=g.world;
+  g.loot=[];g.chests=[];w.pads=[];w.crates=[];
+  Object.assign(a,{x:-4,z:9,item:'net',ammo:1});
+  const robot=kind==='astral'||kind==='verdant';
+  Object.assign(b,{x:6,z:6});
+  const target=robot?Object.assign(b,{robot:kind,hull:300,robotUntil:g.tick+15000}):
+    {kind,hp:600,mode:'rest',until:g.tick+9000,angle:0,at:g.tick};
+  Object.assign(target,{x:-4,z:3});
+  if(!robot)w.guards=[target];
+  advance(g,{0:{at:g.tick,op:'grab',seq:1,face:Math.PI}},g.tick+490);
+  const n=w.nets[0];
+  assert.deepEqual(n.ids,[robot?b.id:'guardian:'+kind]);
+  assert.equal(target.netUntil,n.caught+3000);
+  target.x+=4;
+  advance(g,{},g.tick+40);
+  assert.ok(Math.hypot(target.x-n.x,target.z-n.z)<=NET.radius+.001);
+  while(g.tick<n.until)advance(g,{},Math.min(g.tick+500,n.until));
+  assert.ok(!target.netUntil);
+}
 for(const type of [0,1]){
   const map=require('../public/vault/map'),g=room(2),[a,b]=g.players;
   g.world.pads=[];g.loot=[];g.tricks=[0,1,2,3];
@@ -44,9 +66,9 @@ for(const type of [0,1]){
   for(let i=0;i<12;i++){
     use(a,'punch');advance(g,{},g.tick+550);
   }
-  assert.equal(s.hp,0);assert.equal(s.owner,a.id);
+  assert.equal(s.hp,0);assert.equal(s.owner,undefined);assert.equal(a.boarded,s.broken);
   Object.assign(b,at,{y,z:at.z+1.6});use(b,'grab');assert.ok(!b.robot);
-  use(a,'grab');assert.equal(a.robot,type?'astral':'verdant');
+  assert.equal(a.robot,type?'astral':'verdant');
   assert.equal(a.hull,300);
   assert.equal(a.robotUntil-a.assembleUntil,30000);
   Object.assign(b,{angle:Math.PI});
