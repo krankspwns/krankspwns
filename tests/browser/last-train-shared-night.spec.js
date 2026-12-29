@@ -121,7 +121,7 @@ test('mobile controls keep text at 16px including lobby, discussion, private let
     await page.keyboard.press('Escape');
     await page.evaluate(()=>localStorage.removeItem('lt-seat'));await page.goto('/last-train.html');
     const typeMessage=page.getByRole('button',{name:'Type Message'});if(await typeMessage.isVisible().catch(()=>false))await typeMessage.click();
-    const fields=page.locator('input:not([type=checkbox]):not([type=radio]),textarea,select');expect(await fields.count()).toBeGreaterThan(0);
+    const fields=page.locator('input:not([type=checkbox]):not([type=radio]),textarea,select');await expect(fields.first()).toBeAttached();
     for(const control of await fields.all())expect(await control.evaluate(n=>parseFloat(getComputedStyle(n).fontSize))).toBeGreaterThanOrEqual(16);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);expect(a.errors).toEqual([]);
   }finally{await b.close();}
