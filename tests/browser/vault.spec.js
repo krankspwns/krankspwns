@@ -2507,18 +2507,32 @@ test('Vault guide covers the loot pool, pauses motion and fits landscape',async(
   await page.click('#rules nav button:nth-child(2)');
   const items=page.locator('#guideList button');
   await expect(items).toHaveCount(await page.evaluate(()=>vaultSimulation.ITEMS.length));
+  const video=page.locator('#guideStage video');
+  const clips=[];
   for(const item of await items.all()){
     await item.click();
-    await expect(page.locator('#guideStage svg')).toBeVisible();
+    await expect.poll(()=>video.evaluate(v=>v.currentTime>0&&v.videoWidth>0&&v.loop&&v.muted&&v.playsInline)).toBe(true);
+    clips.push(await video.evaluate(v=>v.src.split('/').pop().split('.')[0]));
     await expect(page.locator('#guideText p')).toHaveCount(2);
   }
+  expect(clips.sort()).toEqual(await page.evaluate(()=>[...vaultSimulation.ITEMS].sort()));
   await items.first().click();
+  await expect.poll(()=>video.evaluate(v=>v.currentTime)).toBeGreaterThan(.1);
+  await page.click('#guideMotion');
+  await expect(video).toHaveJSProperty('paused',true);
+  await page.click('#guideZoom');
+  await expect(items.first()).toBeHidden();
+  await expect(video).toBeVisible();
+  await page.screenshot({path:info.outputPath('expanded.png')});
+  await page.click('#guideZoom');
+  await expect(items.first()).toBeVisible();
   for(const [width,height] of [[568,280],[738,336],[844,390],[1280,720]]){
     await page.setViewportSize({width,height});
     await page.screenshot({path:info.outputPath('guide'+width+'.png')});
     expect(await page.locator('#guideList button').evaluateAll(nodes=>nodes.filter(n=>n.scrollWidth>n.clientWidth+1).map(n=>n.textContent))).toEqual([]);
   }
   await page.click('#rules nav button:last-child');
+  await expect(video).toHaveCount(0);
   await page.getByRole('button',{name:'Guardians',exact:true}).click();
   await expect(page.locator('#guideText')).toContainText('150 HP');
   await page.keyboard.press('Escape');

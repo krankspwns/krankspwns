@@ -13,16 +13,16 @@ function chapters(pc){
       ['Recovery','revive','Get back into the fight','You start with 100 HP. After 5 seconds without taking damage, you heal. A KO costs both items, your crown and a third of your sack. Banked gold stays safe.','You get back up automatically. Stand near a fallen teammate and tap Revive'+key('E')+' to help them up sooner. Voice fades with distance.','heal']
     ],
     [
-      ['Hammer','hammer','Rush • 40 damage','Swing to sweep. Tap Rush on the ground, aim for 1s, then charge and slam on impact or at the end.','The 4 m slam stuns for 1s. Rush has a 2s cooldown. Seven uses. A multi-hit slam costs one.','hit'],
-      ['Spear','spear','Throw • 50 damage per rival','Stab up close or tap Throw and aim for 1s. The spear pierces multiple rivals and drags them along its path.','A throw spends the spear. Line up rivals with a wall to restart the 2s stun on impact. You can land seven melee hits before it breaks.','pierce'],
-      ['Bomb','bomb','Throw • 50 damage','Toss a bomb into a group. It bounces and bursts on contact with a rival or when its fuse runs out.','Two throws. Aim ahead of moving targets to catch them within the 4.2 m blast.','blast'],
-      ['Net','net','Fire net • 3s trap','Fire across a group to trap everyone caught, including teammates. Players can still move and attack within the mesh.','Double jumps and air dashes cannot escape. Grapples and rockets work again when the net dissolves.','trap'],
-      ['Mine','mine','Deploy • 50 damage','Plant a landmine 5 m ahead. It arms 0.6s after landing and lasts up to 40s. A rival within 1.15 m triggers a 3 m blast.','Teal mines are friendly. Jump over red mines or use a shield to absorb the blast.','mine'],
-      ['Rocket','rocket','Ride • 3 rides of 4s','Steer with '+(pc?'WASD':'the stick')+'. Release to coast or jump to dismount. Crash into a rival, active Guardian or wall to explode.','Deal 50 damage within 3.1 m and knock rivals back. You and allies are safe. Wait 2s between rides.','dash'],
-      ['Hook','hook','Grapple • 2 uses','Aim toward open ground and tap Grapple to pull yourself forward up to 13 m.','Use it to close a gap or escape a fight. No valid landing spot means you keep the charge.','hook'],
-      ['Shield','bubble','Shield • 2 hits','Activate the bubble before a fight. It absorbs two hits and lasts up to 10s.','The second hit pops the shield. Use the protected window to cross a minefield or reach the bank.','guard'],
-      ['Magnet','magnet','Attract • 7s','Pull gems from up to 4.5 m away into your sack as you run.','Activate it when a chest breaks or a Guardian drops gems. Head to the vault to secure your haul.','collect'],
-      ['Medkit','medkit','Deploy • 16 HP per second','Drop a medkit to unfold a healing field. Stand inside the ring with your teammates to recover health for 10s.','Allow 0.9s for setup. The field stays where you placed it, so pick a sheltered spot.','heal']
+      ['Hammer','hammer','Rush • 40 damage','Swing to sweep. Tap Rush on the ground, aim for 1s, then charge and slam on impact or at the end.','The 4 m slam stuns for 1s. Rush has a 2s cooldown. Seven uses. A multi-hit slam costs one.'],
+      ['Spear','spear','Throw • 50 damage per rival','Stab up close or tap Throw and aim for 1s. The spear pierces multiple rivals and drags them along its path.','A throw spends the spear. Line up rivals with a wall to restart the 2s stun on impact. You can land seven melee hits before it breaks.'],
+      ['Bomb','bomb','Throw • 50 damage','Toss a bomb into a group. It bounces and bursts on contact with a rival or when its fuse runs out.','Two throws. Aim ahead of moving targets to catch them within the 4.2 m blast.'],
+      ['Net','net','Fire net • 3s trap','Fire across a group to trap everyone caught, including teammates. Players can still move and attack within the mesh.','Double jumps and air dashes cannot escape. Grapples and rockets work again when the net dissolves.'],
+      ['Mine','mine','Deploy • 50 damage','Plant a landmine 5 m ahead. It arms 0.6s after landing and lasts up to 40s. A rival within 1.15 m triggers a 3 m blast.','Teal mines are friendly. Jump over red mines or use a shield to absorb the blast.'],
+      ['Rocket','rocket','Ride • 3 rides of 4s','Steer with '+(pc?'WASD':'the stick')+'. Release to coast or jump to dismount. Crash into a rival, active Guardian or wall to explode.','Deal 50 damage within 3.1 m and knock rivals back. You and allies are safe. Wait 2s between rides.'],
+      ['Hook','hook','Grapple • 2 uses','Aim toward open ground and tap Grapple to pull yourself forward up to 13 m.','Use it to close a gap or escape a fight. No valid landing spot means you keep the charge.'],
+      ['Shield','bubble','Shield • 2 hits','Activate the bubble before a fight. It absorbs two hits and lasts up to 10s.','The second hit pops the shield. Use the protected window to cross a minefield or reach the bank.'],
+      ['Magnet','magnet','Attract • 7s','Pull gems from up to 4.5 m away into your sack as you run.','Activate it when a chest breaks or a Guardian drops gems. Head to the vault to secure your haul.'],
+      ['Medkit','medkit','Deploy • 16 HP per second','Drop a medkit to unfold a healing field. Stand inside the ring with your teammates to recover health for 10s.','Allow 0.9s for setup. The field stays where you placed it, so pick a sheltered spot.']
     ],
     [
       ['Treasure','coin','Break chests for bigger payouts','Collect gems worth 10, 25, 50 or 75 gold. Royal chests have 100 HP and pay 150 gold. Golden chests have 150 HP and pay 250. Mythical chests have 200 HP and pay 400.','The final hit puts 30% in your sack. Grab the rest before rivals do.','collect'],
@@ -42,8 +42,54 @@ export function openGuide(gentle,pc){
   const book=chapters(pc),get=id=>document.getElementById(id);
   const dialog=get('rules'),list=get('guideList'),detail=get('guideDetail');
   const stage=get('guideStage'),motion=get('guideMotion'),tabs=dialog.querySelectorAll('nav button');
-  let paused=gentle;
+  const zoom=get('guideZoom');
+  let paused=gentle,clip;
+  function expand(on){
+    detail.classList.toggle('expanded',on);
+    zoom.setAttribute('aria-pressed',String(on));
+    zoom.setAttribute('aria-label',on?'Shrink replay':'Expand replay');
+    detail.scrollTop=0;
+  }
+  function release(){
+    if(clip){
+      const old=clip;
+      clip=null;
+      old.pause();
+      old.removeAttribute('src');
+      old.load();
+    }
+    stage.replaceChildren();
+  }
+  function replay(icon){
+    const video=document.createElement('video');
+    clip=video;
+    video.muted=true;
+    video.loop=true;
+    video.playsInline=true;
+    video.disablePictureInPicture=true;
+    video.onerror=()=>{
+      if(clip!==video)return;
+      release();
+      expand(false);
+      stage.textContent='Replay unavailable';
+      motion.hidden=zoom.hidden=true;
+    };
+    // Keep paused guides visible even if mobile video preload is disabled.
+    const url='/vault/lessons/'+icon;
+    video.poster=url+'.webp';
+    video.src=url+'.mp4';
+    stage.append(video);
+  }
   function playback(){
+    if(clip){
+      const current=clip;
+      if(paused)current.pause();
+      else current.play().catch(error=>{
+        if(current!==clip||error.name==='AbortError')return;
+        paused=true;
+        playback();
+      });
+    }
     stage.classList.toggle('paused',paused);
     motion.innerHTML='<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="'+(paused?'M4 1L15 8L4 15Z':'M3 2H7V14H3ZM9 2H13V14H9Z')+'"/></svg>';
     motion.setAttribute('aria-label',paused?'Play animation':'Pause animation');
@@ -52,8 +98,19 @@ export function openGuide(gentle,pc){
     const [label,icon,tag,body,tip,fx]=book[section][index];
     Array.from(list.children).forEach((b,i)=>b.setAttribute('aria-pressed',i===index));
     const title=section===1?names[icon]||label:label;
+    get('guideText').scrollTop=0;
     get('guideText').innerHTML='<h3>'+title+'</h3><strong>'+tag+'</strong><p>'+body+'</p><p>'+tip+'</p>';
-    detail.scrollTop=0;
+    release();
+    expand(false);
+    motion.hidden=false;
+    zoom.hidden=section!==1;
+    detail.classList.toggle('replay',section===1);
+    if(section===1){
+      stage.dataset.fx='video';
+      replay(icon);
+      playback();
+      return;
+    }
     stage.dataset.fx=fx;
     stage.style.setProperty('--start',paused?'-1.55s':'0s');
     stage.innerHTML='<i>'+art[icon]+'</i><b></b>'+Array.from({length:4},(_,j)=>
@@ -76,7 +133,8 @@ export function openGuide(gentle,pc){
   tabs.forEach((b,i)=>b.onclick=()=>select(i));
   motion.onclick=()=>{paused=!paused;playback()};
   get('guideClose').onclick=()=>dialog.close();
-  dialog.onclose=()=>stage.replaceChildren();
+  zoom.onclick=()=>expand(!detail.classList.contains('expanded'));
+  dialog.onclose=release;
   select(0);
   dialog.showModal();
 }
