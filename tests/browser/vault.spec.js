@@ -2,6 +2,16 @@ const {test,expect}=require('@playwright/test');
 const {VERSION:map}=require('../../public/vault/map');
 test.use({launchOptions:require('./last-train-webgl')});
 
+async function addTestBot(page){
+  await expect(page.locator("#panel #add")).toHaveCount(0);
+  await page.click('#players');
+  await expect(page.locator("#bots")).toHaveText("Normal ⇄");
+  const current=await page.locator('#members .member').count();
+  await page.click('#add');
+  await expect(page.locator('#members .member')).toHaveCount(current+1);
+  await page.getByRole('button',{name:'Close players'}).click();
+}
+
 // A poll may still be in flight when a test ends.
 test.afterEach(({page})=>page.unrouteAll({behavior:'ignoreErrors'}));
 
@@ -99,7 +109,7 @@ test('Vault selection wakes the server before room creation and the lobby tracks
   await expect(page.locator('#start')).toBeDisabled();
   release();
   await expect(badge).toHaveText('Server ready',{timeout:15000});
-  await page.locator('#add').click();
+  await addTestBot(page);
   await expect(page.locator('#mode')).toBeEnabled();
   await expect(badge).toHaveText('Server ready');
   expect(probes).toBe(2);
@@ -206,10 +216,12 @@ test('hold to smash, in-game questions, settings and the Guardian act',async({pa
   await page.goto('/vault.html');
   await page.locator('#name').fill('Sky');
   await page.locator('#create').click();
+  await page.click('#players');
   for(const n of [2,3]){await page.locator('#add').click();await expect(page.locator('.party small')).toContainText(n+'/12')}
   await expect(page.locator('#labels [data-loaded=yes]')).toHaveCount(3);
   await page.locator('#bots').click();
-  await expect(page.locator('#bots')).toHaveText('Easy bots');
+  await expect(page.locator('#bots')).toHaveText('Easy ⇄');
+  await page.getByRole('button',{name:'Close players'}).click();
   await page.locator('#start').click();
   await expect(page.locator('#banner')).toContainText('Sneak in',{timeout:20000});
   await page.locator('#punch').hover();
@@ -221,12 +233,15 @@ test('hold to smash, in-game questions, settings and the Guardian act',async({pa
   await page.locator('#settings').click();
   await expect(page.locator('#optMotion')).not.toBeChecked(); // Reduced motion starts gentle.
   await page.locator('#options .primary').click();
+  // Exercise controls after dialogs and keep the seat active on software WebGL.
+  await page.keyboard.press('Space');
   await page.locator('#menu').click();
   await page.locator('#leave').click();
   await expect(page.locator('#ask')).toBeVisible();
   await page.locator('#ask button').first().click();
   await expect(page.locator('#ask')).toBeHidden();
   stage='guard';
+  await page.keyboard.press('Space');
   await expect(page.locator('#banner')).toContainText('The vault wakes');
   await expect(page.locator('#healthText')).toHaveText('25');
   await expect(page.locator('#health')).toHaveAttribute('data-low','1');
@@ -2339,7 +2354,7 @@ test('Vault host can review and remove players in the landscape lobby',async({pa
   const code=await page.locator('#roomCode').innerText();
   const guest=await (await request.post('/api/vault',{data:{code,action:'join',name:'Fox'}})).json();
   await expect(page.locator('.party small').first()).toContainText('2/12');
-  await page.click('#add');
+  await addTestBot(page);
   await expect(page.locator('.party small').first()).toContainText('3/12');
   for(const [width,height] of [[667,320],[844,390],[1440,900]]){
     await page.setViewportSize({width,height});
@@ -2370,7 +2385,7 @@ test('hosts assign Jade and Coral in Players and the run uses the shared lineup'
   const guest=await post({action:'join',name:'Riley'});
   const peer={pid:guest.meId,tok:guest.tok,action:'state'};
   for(const name of ['Kai','Luna','Zoe'])await post({action:'join',name});
-  await page.click('#add');
+  await addTestBot(page);
   await expect(page.locator('.party small').first()).toContainText('6/12');
   await page.click('#mode');
   await expect(page.locator('#players')).toContainText('Assign teams');
@@ -2401,7 +2416,7 @@ test('host party controls fit a short landscape browser with both map and mode v
   await page.goto('/vault.html');
   await page.fill('#name','appletrees');
   await page.click('#create');
-  await page.click('#add');
+  await addTestBot(page);
   await expect(page.locator('#mode')).toBeEnabled();
   await expect(page.locator('#mapLook')).toBeVisible();
   await page.evaluate(()=>document.documentElement.style.setProperty('--app-left','55px'));

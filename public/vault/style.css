@@ -395,7 +395,7 @@ article>.primary:last-child{position:sticky;bottom:0;z-index:2;flex:none}
 #app #panel:has(.party){
   /* Keep intrinsic button widths from widening the whole party grid. */
   grid-template-columns:minmax(0,1fr);
-  --row:clamp(32px,9.3dvh,48px);
+  --row:clamp(38px,10.5dvh,54px);
   left:max(var(--l),3vw);width:clamp(248px,34vw,390px);
   padding:clamp(10px,2dvh,21px);gap:clamp(5px,1.6dvh,12px);
   background:linear-gradient(150deg,#192f50f7,#10192ff2 64%,#101c36f5);
@@ -411,8 +411,6 @@ article>.primary:last-child{position:sticky;bottom:0;z-index:2;flex:none}
 #panel #players{gap:9px;color:#ffde94}
 #panel #players span{margin-left:auto;color:#c8def6;font-size:12px}
 #panel #players b{font-size:20px}
-#app #panel .botRow #remove{flex:0 0 var(--row);font-size:21px}
-#panel .botRow #bots{flex:1.6}
 #panel #desc{font-size:12px;text-align:center;color:#c0d3e7}
 #panel #mode:not(:disabled){color:#9dffed;border-color:#51cfce88}
 #roster{padding:14px;width:min(680px,90vw);overflow:auto}
@@ -434,7 +432,7 @@ article>.primary:last-child{position:sticky;bottom:0;z-index:2;flex:none}
 #app #panel:has(.party)>#start{position:relative;bottom:auto}
 @media(max-height:320px){
   #app #panel:has(.party){
-    --row:29px;gap:3px;padding:6px;
+    --row:35px;gap:4px;padding:6px;
     top:calc(64px + var(--screen-top));transform:none;
     max-height:calc(100dvh - 68px - var(--screen-top) - var(--screen-bottom));
   }

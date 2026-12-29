@@ -379,7 +379,10 @@ function render(){
   $('back').hidden=!!room;$('leave').hidden=!room;$('voice').hidden=!room;
   if(!run&&locked())document.exitPointerLock();
   $('app').classList.toggle('run',run);$('panel').hidden=run;$('controls').hidden=!run||p.out;
-  if(!run)setText('stats',room?'VAULT RUSH':'THE GAME ROOM');
+  $('app').classList.toggle('waiting',phase==='lobby');
+  if(phase==='lobby'){
+    if(!$('stats').querySelector('.turn-name'))$('stats').innerHTML='<div class="turn-name"><span>Vault</span> <span>Rush</span></div>';
+  }else if(!run)setText('stats',room?'VAULT RUSH':'THE GAME ROOM');
   if(!run)$('idleWarning').hidden=true;
   if(phase!=='lobby'){
     if($('roster').open)$('roster').close();
@@ -410,11 +413,11 @@ function render(){
     return;
   }
   if(phase==='lobby'){
-    const bots=people.some(q=>q.bot);
+    $('botTools').hidden=!host;
     $('panel').innerHTML='<div class="party"><small>Raid party · '+people.length+'/12</small><button id="serverStatus" aria-live="polite"></button></div>'+
-      '<div class="row joinParty"><button id="roomCode" title="Copy room code"></button><button id="invite">Invite</button></div>'+
+      '<div class="row joinParty"><button id="roomCode" title="Copy room code"></button><button id="invite"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><circle cx="8" cy="8" r="4"/><path d="M1 21v-2a7 6 0 1 1 14 0v2zM18 6h2v4h4v2h-4v4h-2v-4h-4v-2h4z"/></svg>Invite</button></div>'+
       '<button id="players"><svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><circle cx="9" cy="7" r="4"/><circle cx="18" cy="9" r="3" opacity=".7"/><path d="M1 21v-2a8 7 0 0 1 16 0v2zM19 21v-2q0-4-2-5 6-1 6 6v1z"/></svg>Players<span></span><b>›</b></button>'+
-      (host?'<div class="row botRow"><button id="remove" aria-label="Remove a bot">−</button><button id="add">+ Bot</button><button id="bots">'+(easy?'Easy':'Sharp')+' bots</button></div><div class="row lookRow"><button id="mode"></button><button id="mapLook"></button></div><p id="desc"></p><button class="primary" id="start">Start run</button>':'<button id="mapLook"></button><p id="desc">Waiting for the host to start the run.</p>');mapButton();
+      (host?'<div class="row lookRow"><button id="mode"></button><button id="mapLook"></button></div><p id="desc"></p><button class="primary" id="start">Start run</button>':'<button id="mapLook"></button><p id="desc">Waiting for the host to start the run.</p>');mapButton();
     $('players').querySelector('span').textContent=team?(host?'Assign teams':'View teams'):host?'Manage':'View party';
     $('players').onclick=()=>{roster(people,host);$('roster').showModal()};
     if($('roster').open)roster(people,host);
@@ -431,7 +434,7 @@ function render(){
     };
     if(!host&&team)setText('desc','Your team · '+(p.side?'Coral':'Jade'));
     if(host){
-      $('add').disabled=people.length>=12;$('remove').disabled=!bots;
+      $('add').disabled=people.length>=12;$('remove').disabled=!people.some(q=>q.bot);
       $('add').onclick=()=>action('bot');$('remove').onclick=()=>action('bot',{remove:true});
       const even=people.length%2===0;
       $('mode').disabled=!even&&!team;
@@ -447,6 +450,8 @@ function render(){
         $('start').textContent='Starting…';
         action('start',{team,easy});
       };
+      setText('bots',easy?'Easy ⇄':'Normal ⇄');
+      setText('botHelp',easy?'Easy bots move slower and attack less often.':'Normal bots chase rivals and use charged attacks.');
       $('bots').onclick=()=>{easy=!easy;render()};
     }
   }else if(phase==='results'){
