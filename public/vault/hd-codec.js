@@ -115,10 +115,11 @@ export function unpack(buf){
   return {meshes,plants};
 }
 export {STREAMS,running};
-export async function fetchPack(url){
+export const fetchPack=async url=>unpack(await fetchRaw(url));
+export async function fetchRaw(url){
   const res=await fetch(url);if(!res.ok)throw new Error(url+' '+res.status);
   // Some hosts undo the gzip on the way.
   let buf=await res.arrayBuffer();const b=new Uint8Array(buf,0,2);
   if(b[0]===31&&b[1]===139)buf=await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
-  return unpack(buf);
+  return buf;
 }

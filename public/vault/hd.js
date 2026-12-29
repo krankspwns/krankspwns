@@ -3,7 +3,8 @@
 // day and lets moving players add their own shadows on top.
 import * as T from '/vendor/three-0.170.0.module.min.js';
 import {loaded} from './hd-choice.js';
-import {AREAS,CARDS,MARKS,SKY as PANO,finished,lightsOf,pack as geometry,picture,small} from './hd-files.js';
+import {FAR,lighter,parts,unpackFar} from './hd-far.js';
+import {AREAS,CARDS,MARKS,SKY as PANO,far,finished,lightsOf,pack as geometry,picture,small} from './hd-files.js';
 import {gemstones,greatDiamond,guardianFinish,starGlobe,moltenRock} from './hd-treasure.js';
 import {GLOW,glow,mist,water,wet} from './hd-mood.js';
 
@@ -276,6 +277,7 @@ export function hdWorld({scene,world,groups,renderer,uniforms,sunDir,limited,pho
   // Nearest first across all materials: what is hidden never gets shaded. The picture is the same.
   renderer.setOpaqueSort((a,b)=>a.groupOrder-b.groupOrder||a.renderOrder-b.renderOrder||a.z-b.z||a.id-b.id);
   let built;const vault=new Promise(r=>built=r);const marked=[],marks=AREAS.map((_,i)=>new Promise(r=>marked[i]=r));
+  const weight=lighter(T,renderer,UNIT,shared.uSight),distant={};
   let ready;const picks=AREAS.map(()=>({value:PICK[0]}));
   const grain={value:new T.DataTexture(new Uint8Array([170,165,155,255]),1,1)};grain.value.colorSpace=T.SRGBColorSpace;grain.value.needsUpdate=true;
   const lens=new T.PerspectiveCamera(),turn=()=>new Promise(r=>setTimeout(r));
@@ -299,15 +301,22 @@ export function hdWorld({scene,world,groups,renderer,uniforms,sunDir,limited,pho
       const cloth={stone:{map:stone,bumpMap:stoneN},bark:{map:bark,bumpMap:barkN,bump:1.2}},turning=kind=>kind==='crystal'?crystal:kind==='globe'?starGlobe(shared,SKY,AIR,END):surface(kind,{...look,...(mark&&cloth[kind]),spun:true});
       const finish={stone:()=>surface('stone',{...look,...cloth.stone}),turf:()=>surface('turf',{...look,map:moss,bumpMap:mossN,bump:1.2,cut:false}),bark:()=>surface('bark',{...look,...cloth.bark}),gold:()=>surface('gold',look),enamel:()=>surface('enamel',look),cloth:()=>surface('cloth',look),crystal:()=>crystal,cliff:()=>surface('stone',{...look,a:null,b:null,lamp:null,map:stone,bumpMap:stoneN,bump:1.6,cut:false,cliff:true})},used={};
       const layers={}; // the parts that turn, by name
-      for(const {name:full,mid,wide,turned,tint,ids} of pack.meshes){
+      const pieces=distant[name]=[],wholes={},uncut=m=>{
+        if(!m.defines?.CUT)return null;
+        const w=m.clone();w.uniforms=m.uniforms;delete w.defines.CUT;return w;
+      };
+      for(const m of pack.meshes)for(const ids of parts(name,m)){
+        const {name:full,mid,wide,turned,tint}=m;
         const [layer,kind]=full.includes('_')?full.split('_'):['',full];
         const g=new T.BufferGeometry(),near=new T.InterleavedBuffer(wide,8);
         g.setAttribute('position',new T.InterleavedBufferAttribute(near,3,0));g.setAttribute('uv',new T.InterleavedBufferAttribute(near,2,3,true));g.setAttribute('uv1',new T.InterleavedBufferAttribute(near,2,5,true));g.setAttribute('normal',new T.BufferAttribute(turned,4,true));g.setAttribute('color',new T.BufferAttribute(tint,4,true));g.setIndex(new T.BufferAttribute(ids,1));
-        const mesh=new T.Mesh(g,used[(layer&&'spun ')+kind]||=layer?turning(kind):(finish[kind]||finish.stone)());mesh.scale.setScalar(UNIT);mesh.position.set(...mid).multiplyScalar(UNIT);mesh.receiveShadow=kind!=='crystal';mesh.name='hd-'+name+'-'+full;made.add(mesh);if(layer)(layers[layer]||=[]).push(mesh);
+        const mesh=new T.Mesh(g,used[(layer&&'spun ')+kind]||=layer?turning(kind):(finish[kind]||finish.stone)());mesh.scale.setScalar(UNIT);mesh.position.set(...mid).multiplyScalar(UNIT);mesh.receiveShadow=kind!=='crystal';mesh.name='hd-'+name+'-'+full;made.add(mesh);pieces.push(weight.add(mesh,ids,wholes[(layer&&'spun ')+kind]||=uncut(mesh.material)));if(layer)(layers[layer]||=[]).push(mesh);
       }
       for(const kind of Object.keys(pack.plants))field(kind,name,pack,cards,made,pick);
       if(!mark)made.add(glow(name,shared.uLamp));if(name==='court')made.add(water({shared,SKY,AIR,END,grain}),mist({shared,END,small}));
       // Shaders are built in the background where the browser can; otherwise this is as quick as before.
+      const plain=new T.Group();for(const m of Object.values(wholes))if(m){const s=new T.Mesh(made.children[0].geometry,m);s.receiveShadow=true;plain.add(s)}
+      await renderer.compileAsync(plain,lens,scene);
       await renderer.compileAsync(made,lens,scene);
       if(name==='vault'){built({still:made,layers,jewel:gem=>greatDiamond(gem,limited)});return}
       if(mark){marked[i]({still:made,layers,lava:limited?null:moltenRock(shared,AIR,END)});await rest();return}
@@ -322,7 +331,14 @@ export function hdWorld({scene,world,groups,renderer,uniforms,sunDir,limited,pho
       fragmentShader:`varying vec3 vD;uniform sampler2D uSky;uniform vec3 uTone,uSun,uSunColor;void main(){vec3 d=normalize(vD);float s=max(dot(d,uSun),0.);vec3 c=textureLod(uSky,vec2(atan(d.x,-d.z)*.1591549+.5,asin(d.y)*.3183099+.5),0.).rgb;c=max(vec3(0.),mix(vec3(dot(c,vec3(.3,.6,.1))),c,1.4))*vec3(.98,1.08,1.16);gl_FragColor=vec4(c*uTone+uSunColor*(.05*pow(s,24.)+.10*pow(s,220.)),1.);
         #include <colorspace_fragment>
       }`});
-    finished();reflect();loaded(true);return true;
+    finished();reflect();loaded(true);slim();return true;
+  }
+  // Afterwards, and without hurry: lighter shapes for what is far away. Without them the map only draws slower.
+  async function slim(){
+    for(const name of Object.keys(distant))try{
+      const lists=unpackFar(await far(name));if(lists.length!==distant[name].length*FAR.length)continue;
+      for(const [i,piece] of distant[name].entries()){await rest();weight.lists(piece,lists.slice(i*FAR.length,(i+1)*FAR.length))}
+    }catch(error){console.warn('HD distance shapes unavailable',error.message)}
   }
   ready=install().catch(error=>{console.warn('HD map unavailable',error);finished();built(null);marked.forEach(f=>f(null));loaded(false,error);return false});
   // Give the big vault and the four landmarks the same worn stone as the ground around them.
@@ -342,7 +358,7 @@ export function hdWorld({scene,world,groups,renderer,uniforms,sunDir,limited,pho
       material.customProgramCacheKey=()=>'hd'+key;material.needsUpdate=true;
     });
   }
-  return {ready,vault,marks,finish,
+  return {ready,vault,marks,finish,look:weight.look,
     gems:(parent,max)=>gemstones(parent,max,limited),
     guardian:kind=>guardianFinish(kind,shared,{SKY,AIR,END},limited?2:8),
     light(sun,sky,air,tone,hour=0){

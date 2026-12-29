@@ -47,4 +47,6 @@ export function begin(){
   const all=[...['court','vault'].flatMap(a=>[pack(a),...lightsOf(a).map(picture),picture(a+'-l')]),...TILES.map(picture),picture(SKY),...CARDS.map(picture),picture('engraved'),picture('chipped'),...[...AREAS,...MARKS].flatMap(a=>[pack(a),picture(a+'-l'),...lightsOf(a).map(picture)])];
   for(const p of all)p.catch(()=>{}); // hd.js reports what matters
 }
+// The lighter lists for distant pieces: asked for last, once the map is already up.
+export const far=async name=>(await import('./hd-codec.js')).fetchRaw(AT+name+'-far.bin'+V);
 export function finished(){for(const w of workers)w?.terminate();workers.length=0;packs.clear();pictures.clear()}

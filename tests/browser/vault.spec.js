@@ -2603,7 +2603,9 @@ test('HD map is a personal choice: it loads on request, keeps the seat and never
   await expect(page.locator('#mapLook')).toHaveText('Map · HD ⇄',{timeout:60000});
   await expect(page.locator('#roomCode')).toHaveText(room);
   // Every file once, and none of the Classic ground that HD covers.
-  expect(files.filter(f=>f.endsWith('.bin')).sort()).toEqual(['astral-mark.bin','astral.bin','court.bin','glacier-mark.bin','glacier.bin','inferno-mark.bin','inferno.bin','vault.bin','verdant-mark.bin','verdant.bin']);
+  expect(files.filter(f=>f.endsWith('.bin')&&!f.includes('-far')).sort()).toEqual(['astral-mark.bin','astral.bin','court.bin','glacier-mark.bin','glacier.bin','inferno-mark.bin','inferno.bin','vault.bin','verdant-mark.bin','verdant.bin']);
+  // The lighter shapes for distant pieces follow once the map is up, one for each of the files above.
+  await expect.poll(()=>files.filter(f=>f.includes('-far')).map(f=>f.replace('-far','')).sort(),{timeout:45000}).toEqual(files.filter(f=>f.endsWith('.bin')&&!f.includes('-far')).sort());
   expect(new Set(files).size).toBe(files.length);
   expect(ground).toEqual([]);
   await page.locator('#start').click();
