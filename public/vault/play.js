@@ -435,7 +435,9 @@ function render(){
       $('add').onclick=()=>action('bot');$('remove').onclick=()=>action('bot',{remove:true});
       const even=people.length%2===0;
       $('mode').disabled=!even&&!team;
-      setText('mode',team?'Teams · Jade vs Coral ⇄':people.length===1?'Solo run':'Free-for-all'+(even?' · Switch to teams':''));
+      const mode=team?'Teams':people.length===1?'Solo run':'Free-for-all';
+      setText('mode',mode+(team||even?' ⇄':''));
+      $('mode').setAttribute('aria-label',mode+(team?' · Switch to free-for-all':even?' · Switch to teams':''));
       setText('desc',team?'Assign teams in Players.':even?'Tap to switch to teams.':'Teams require an even party.');
       $('mode').onclick=()=>action('teams',{team:!team});
       $('start').onclick=()=>{

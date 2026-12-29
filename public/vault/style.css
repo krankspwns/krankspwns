@@ -393,6 +393,8 @@ article>.primary:last-child{position:sticky;bottom:0;z-index:2;flex:none}
 
 /* Keep the 3D lineup visible beside the host controls. */
 #app #panel:has(.party){
+  /* Keep intrinsic button widths from widening the whole party grid. */
+  grid-template-columns:minmax(0,1fr);
   --row:clamp(32px,9.3dvh,48px);
   left:max(var(--l),3vw);width:clamp(248px,34vw,390px);
   padding:clamp(10px,2dvh,21px);gap:clamp(5px,1.6dvh,12px);
@@ -400,6 +402,11 @@ article>.primary:last-child{position:sticky;bottom:0;z-index:2;flex:none}
   border:1px solid #a6d5ff66;box-shadow:inset 0 2px #fff2,0 10px 32px #02132b70;
 }
 #panel:has(.party) button:not(#serverStatus){min-height:var(--row);font-size:clamp(12px,1.6vw,15px)}
+#app #panel .lookRow{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);align-items:stretch}
+#app #panel .lookRow :is(#mapLook,#mode){min-width:0;min-height:var(--row);padding:2px 4px;font-size:clamp(12px,1.55vw,15px);white-space:normal;line-height:1.15}
+#panel .party small{min-width:0}
+#panel #serverStatus{white-space:normal;line-height:1.15;padding:2px 7px}
+#panel #serverStatus::before{flex:none}
 #panel .joinParty #roomCode{font-size:clamp(17px,2.2vw,23px)}
 #panel #players{gap:9px;color:#ffde94}
 #panel #players span{margin-left:auto;color:#c8def6;font-size:12px}
@@ -424,7 +431,14 @@ article>.primary:last-child{position:sticky;bottom:0;z-index:2;flex:none}
   #panel:has(.party) #desc:not(:only-child):has(+ #start){display:none}
   #app #panel:has(.party){gap:5px;padding:9px}
 }
-@media(max-height:320px){#app #panel:has(.party){--row:29px;gap:3px;padding:6px}}
+#app #panel:has(.party)>#start{position:relative;bottom:auto}
+@media(max-height:320px){
+  #app #panel:has(.party){
+    --row:29px;gap:3px;padding:6px;
+    top:calc(64px + var(--screen-top));transform:none;
+    max-height:calc(100dvh - 68px - var(--screen-top) - var(--screen-bottom));
+  }
+}
 
 #roster:has(.teams){width:min(780px,95vw);padding:clamp(9px,1.6vw,16px)}
 #teamHint{font-size:13px;color:#c9dcf3;margin:0 0 9px}

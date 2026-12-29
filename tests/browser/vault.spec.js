@@ -2395,6 +2395,38 @@ test('hosts assign Jade and Coral in Players and the run uses the shared lineup'
   expect(sides(await post(peer))).toEqual([1,0,0,1,0,1]);
 });
 
+test('host party controls fit a short landscape browser with both map and mode visible',async({page},info)=>{
+  await page.route('**/vault/world.js',route=>route.fulfill({contentType:'text/javascript',body:'export function world(){}'}));
+  await page.setViewportSize({width:738,height:336});
+  await page.goto('/vault.html');
+  await page.fill('#name','appletrees');
+  await page.click('#create');
+  await page.click('#add');
+  await expect(page.locator('#mode')).toBeEnabled();
+  await expect(page.locator('#mapLook')).toBeVisible();
+  await page.evaluate(()=>document.documentElement.style.setProperty('--app-left','55px'));
+  for(const teams of [false,true]){
+    if(teams){
+      await page.click('#mode');
+      await expect(page.locator('#mode')).toContainText('Teams');
+    }
+    for(const [width,height] of [[738,336],[568,280],[667,320],[852,393],[1106,504]]){
+      await page.setViewportSize({width,height});
+      await page.evaluate(()=>document.fonts.ready);
+      await page.screenshot({path:info.outputPath('party-'+width+'-'+teams+'.png')});
+      const clipped=await page.locator('#panel').evaluate(panel=>{
+        const box=panel.getBoundingClientRect();
+        return [panel,...panel.querySelectorAll('button')].filter(el=>{
+          const bounds=el.getBoundingClientRect();
+          return bounds.right>box.right+1||bounds.left<box.left-1||el.scrollWidth>el.clientWidth+1||
+            bounds.bottom>box.bottom+1||bounds.top<box.top-1||el.scrollHeight>el.clientHeight+1;
+        }).map(el=>el.id);
+      });
+      expect(clipped).toEqual([]);
+    }
+  }
+});
+
 test('HD map is a personal choice: it loads on request, keeps the seat and never touches Classic',async({page},info)=>{
   test.setTimeout(120000);
   const errors=[],files=[],ground=[];
