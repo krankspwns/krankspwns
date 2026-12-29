@@ -538,6 +538,8 @@ test('open lounge votes on time, chats, pins and waits for the sealed ballot',as
     const friend=await b.open('inspector');
     const other=friend.page.locator('.train-floor[open]');
     await expect(other.locator('.floor-end')).toBeHidden();
+    await expect(panel.locator('.floor-controls .voice-exit')).toBeHidden();
+    await expect(panel.locator('.floor-controls .voice-toggle')).toBeVisible();
     await expect(panel.locator('.salon-player.model-ready')).toHaveCount(9);
     await shot('salon');
     await panel.locator('.salon-punch').click();
@@ -590,6 +592,7 @@ test('open lounge votes on time, chats, pins and waits for the sealed ballot',as
       await shot('voice');
       await panel.getByText('Mute · 1',{exact:true}).click();
       await expect(panel.locator('.floor-controls')).toContainText('Unmute');
+      await expect(panel.locator('.voice-exit')).toBeVisible();
       await expect(panel.locator('.salon-player.mine.talking')).toHaveCount(0);
       await expect(other.locator('[data-rider="'+rider.person.id+'"].talking')).toHaveCount(0);
 
@@ -779,6 +782,8 @@ test('only teammates can open, mute and leave the night mic',async({browser},inf
     if (process.env.TRAIN_RTC) await expect(mic).toHaveText('Unmute · 1');
     await mic.click();
     expect(await a.page.evaluate(()=>window.mic.enabled)).toBe(true);
+    await expect(bar.getByText('Leave voice')).toBeHidden();
+    await mic.click();
     await bar.getByText('Leave voice').click();
     await expect(mic).toHaveText('Open team mic');
     expect(await a.page.evaluate(()=>window.mic.readyState)).toBe('ended');

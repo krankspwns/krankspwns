@@ -1,6 +1,6 @@
 # Last Train · Landscape controls
 
-Captured in local test rooms at revision `7b8156b` with simulated players.
+Captured in local test rooms with simulated players.
 
 ## 1. Lobby and room menu
 ![Lobby controls and host settings](1-lobby.png)
@@ -16,3 +16,9 @@ Captured in local test rooms at revision `7b8156b` with simulated players.
 
 ## 5. Observation lounge
 ![Chat, voice, notebook and punch during discussion](5-lounge.png)
+
+## 6. Voice connected on a small screen
+![Live microphone with one-tap mute](6-voice.png)
+
+## 7. Listening with the microphone muted
+![Unmute to speak again or leave voice to disconnect](7-muted.png)
