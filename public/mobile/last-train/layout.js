@@ -36,9 +36,7 @@
         return button;
       };
       const profile = card.querySelector('.profile-tile');
-      profile?.classList.add('menu-tile');
       const crew = [
-        profile,
         tile('.settings-button', 'settings', 'Settings'),
         tile('.guide-button', 'guide', 'How to play'),
         tile('.sound-pill', 'sound', 'Sound'),
@@ -73,8 +71,14 @@
         side.className = 'platform-side';
         board.replaceWith(head);
         side.append(...gather);
+        // Your own face and credits stand free at the other end.
+        if (profile) head.append(profile);
         head.append(board, side);
-      } else crew.push(...gather);
+      } else {
+        profile?.classList.add('menu-tile');
+        if (profile) crew.unshift(profile);
+        crew.push(...gather);
+      }
       crew.push(tile('.leave-button', 'leave', 'Leave'),
         tile('.restart-button', 'restart', 'Restart'), phase === 'lobby' ? null : badge, tools);
       badge?.remove(); // in the lobby the departure board shows the code

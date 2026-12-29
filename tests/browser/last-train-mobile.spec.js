@@ -70,7 +70,7 @@ for (const [width,height] of [[568,320],[740,369],[852,393],[1024,768]]) {
       const beside=page.locator('.platform-side');
       for(const name of ['Players','Add a bot'])await expect(beside.getByRole('button',{name,exact:true})).toBeInViewport({ratio:0.99});
       await page.locator('.train-menu summary').click();
-      await expect(page.locator('.train-menu').getByRole('button',{name:'Profile'})).toBeInViewport({ratio:0.99});
+      await expect(page.locator('.platform-head>.profile-tile')).toBeInViewport({ratio:0.99});
       for(const name of ['Settings','How to play','Sound','Language','Leave'])await expect(page.locator('.train-menu').getByRole('button',{name,exact:true})).toBeInViewport({ratio:0.99});
       await page.locator('.train-menu summary').click();
       for(let i=2;i<=5;i++){
@@ -368,8 +368,7 @@ test('landscape lobby keeps players and bots beside the sign, invites on the pla
     await page.locator('.invite-seat').first().click();
     await expect(page.locator('.lt-invite-menu')).toBeInViewport({ratio:0.99});
     await page.keyboard.press('Escape');
-    await menu.locator('summary').click();
-    await menu.getByRole('button',{name:'Profile'}).click();
+    await page.locator('.platform-head').getByRole('button',{name:'Profile'}).click();
     await expect(page.getByRole('dialog').first()).toBeVisible();
   } finally {await page.close()}
 });

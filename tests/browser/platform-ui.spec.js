@@ -188,8 +188,7 @@ for(const game of ['bridge','hot-joker','grand-con','last-train','reckoning']) {
     if(game==='reckoning')await page.keyboard.press('Escape');
     if(game==='last-train')await page.keyboard.press('Escape');
     // Signing out brings guest code controls back without a page reload.
-    if(game==='last-train')await page.locator('.train-menu summary').click();
-    await page.locator(game==='last-train'?'.train-menu':'#pf-dock').getByRole('button',{name:'Profile',exact:true}).click();
+    await page.locator(game==='last-train'?'.platform-head':'#pf-dock').getByRole('button',{name:'Profile',exact:true}).click();
     await page.getByRole('button',{name:'Sign out',exact:true}).click();
     await page.getByRole('dialog',{name:'Sign out?',exact:true}).getByRole('button',{name:'Sign out',exact:true}).click();
     await expect(page.locator('body')).not.toHaveClass(/pf-signed-in/);

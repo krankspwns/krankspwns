@@ -1082,26 +1082,39 @@ body.lt-mobile:has(.role-dock.revealed) {overflow:hidden}
 .platform-head {position:relative;z-index:20;align-self:center;display:flex;align-items:stretch;gap:clamp(6px,1vw,12px);margin-top:clamp(7px,2.6dvh,22px);max-width:100%}
 .platform-head .departure-board {margin-top:0;flex:none}
 .platform-side {display:flex;gap:clamp(4px,.7vw,8px)}
-.lt-mobile #lt-app.full-scene .platform-side .menu-tile.menu-tile.menu-tile {
-  width:clamp(54px,7.5vw,78px)!important;height:auto!important;align-self:stretch;padding:4px 2px!important;justify-content:center;gap:2px;
-  font-size:clamp(10px,1.3vw,13px)!important;border-radius:9px!important;border:2px solid #b98d4f!important;
-  background:linear-gradient(#182338,#0a1120)!important;box-shadow:inset 0 0 0 2px #060a14,0 5px 16px #000a!important
-}
-.lt-mobile #lt-app.full-scene .platform-side .tile-art {width:clamp(28px,8.4dvh,42px);height:clamp(28px,8.4dvh,42px)}
-.lt-mobile #lt-app.full-scene[data-phase=lobby] .train-menu .menu-tiles {grid-template-columns:repeat(6,minmax(0,1fr));width:min(530px,calc(100vw - 24px - var(--left) - var(--right)))}
+.lt-mobile #lt-app.full-scene[data-phase=lobby] .train-menu .menu-tiles {grid-template-columns:repeat(5,minmax(0,1fr));width:min(446px,calc(100vw - 24px - var(--left) - var(--right)))}
 .lt-mobile #lt-app.full-scene .storage-warning {top:calc(var(--top) + clamp(76px,22dvh,120px))}
 @media(max-width:700px) {
   .platform-head {gap:5px}
   .lt-mobile .platform-head .departure-board {column-gap:7px;padding-right:8px}
   .platform-head .board-line {letter-spacing:0}
   .platform-head .board-main {gap:6px}
-  .lt-mobile #lt-app.full-scene .platform-side .menu-tile.menu-tile.menu-tile {width:41px!important}
-  .platform-side .menu-tile>span {display:none}
 }
 @media(max-width:620px) {
-  .lt-mobile #lt-app.full-scene .platform-side .menu-tile.menu-tile.menu-tile {width:35px!important}
-  .lt-mobile #lt-app.full-scene .platform-side .tile-art {width:26px;height:26px}
   .platform-side {gap:3px}
   .lt-mobile #lt-app.full-scene .platform-head .train-menu summary {width:42px;height:44px}
   .lt-mobile .platform-head .departure-board {column-gap:5px;padding:4px 6px 6px 4px}
+}
+/* Free-standing gold-rimmed circles either side of the sign, each with its name or credits below. */
+.lt-mobile #lt-app.full-scene .platform-head>.profile-tile.profile-tile.profile-tile,
+.lt-mobile #lt-app.full-scene .platform-head .platform-side .menu-tile.menu-tile.menu-tile {
+  flex:none;align-self:center;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  width:auto!important;height:auto!important;min-width:44px!important;min-height:0!important;margin:0!important;padding:0!important;
+  background:none!important;border:0!important;border-radius:12px!important;box-shadow:none!important;color:#ffe9c0!important;
+  font:750 clamp(11px,3.2dvh,14px)/1.1 Inter,system-ui,sans-serif!important;text-shadow:0 1px 3px #000,0 0 6px #000
+}
+.lt-mobile #lt-app.full-scene :is(.platform-head>.profile-tile,.platform-side .menu-tile)::before,.lt-mobile #lt-app.full-scene :is(.platform-head>.profile-tile,.platform-side .menu-tile)::after {content:none!important}
+.lt-mobile #lt-app.full-scene .platform-head :is(.profile-tile .players-face,.platform-side .tile-art) {
+  box-sizing:border-box;width:clamp(38px,11.5dvh,56px)!important;height:clamp(38px,11.5dvh,56px)!important;margin:0;
+  border:2px solid #ffd98d;border-radius:50%;box-shadow:0 0 0 2px #0b1729,0 3px 9px #000a;filter:none
+}
+.lt-mobile .platform-side .tile-players .tile-art {background:radial-gradient(circle at 40% 28%,#2f5a78,#0d1c30 75%)}
+.platform-side .tile-players .tile-art::before {content:'';width:82%;height:82%;background:var(--art) var(--at) / 300% 300% no-repeat}
+.lt-mobile .platform-side {gap:clamp(6px,1vw,12px)}
+@media(max-width:620px) {
+  /* No room for names on the smallest phones: circles only. */
+  .lt-mobile .platform-side {gap:0}
+  .lt-mobile #lt-app.full-scene .platform-side .menu-tile>span {display:none}
+  .lt-mobile #lt-app.full-scene .platform-head .platform-side .menu-tile.menu-tile.menu-tile {min-width:38px!important;min-height:44px!important}
+  .lt-mobile #lt-app.full-scene .platform-side .tile-art {width:33px!important;height:33px!important}
 }
