@@ -1051,7 +1051,7 @@ body.lt-mobile:has(.role-dock.revealed) {overflow:hidden}
 .menu-tile>span {flex:none;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .menu-tile .tile-art,.lt-mobile .menu-tile .players-face {position:relative;width:clamp(24px,7.6dvh,34px);height:clamp(24px,7.6dvh,34px);flex:none;display:grid;place-items:center;font-style:normal}
 .menu-tile .tile-art {background:var(--art,none) var(--at,0 0) / var(--of,300% 300%) no-repeat;filter:drop-shadow(0 2px 1px #040b21a6)}
-.lt-mobile .menu-tile .players-face {border:2px solid #ffd98d;box-shadow:0 0 0 2px #0b1729}
+.lt-mobile .menu-tile .players-face {width:clamp(24px,7.6dvh,34px)!important;height:clamp(24px,7.6dvh,34px)!important;border:2px solid #ffd98d;box-shadow:0 0 0 2px #0b1729}
 .tile-settings {--art:url('/last-train/controls.webp');--at:100% 0}
 .tile-guide {--art:url('/last-train/controls.webp');--at:50% 0}
 .tile-sound {--art:url('/last-train/action-icons.webp');--at:0 0;--of:400% 300%}
