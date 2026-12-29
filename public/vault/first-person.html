@@ -53,8 +53,9 @@ function show(index){
   Array.from(nav.children).forEach((el,i)=>el.setAttribute('aria-pressed',i===index));
   document.querySelector('footer span').textContent=detail;
   video.setAttribute('aria-label',name+' in first person');
-  video.poster='/vault/first-person/'+id+'.webp?v=3';
-  video.src='/vault/first-person/'+id+'.mp4?v=3';
+  const version=id==='hammer'||id==='spear'?4:3;
+  video.poster='/vault/first-person/'+id+'.webp?v='+version;
+  video.src='/vault/first-person/'+id+'.mp4?v='+version;
   document.querySelector('a').href=video.src;
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches)video.play().catch(()=>{});
 }

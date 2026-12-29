@@ -1513,11 +1513,12 @@ test('first-person hammer lifts overhead and swings down on landing',async({page
       firstPersonDive(right,left,age,aspect);
       const head=new T.Vector3(-.55,0,0).applyQuaternion(right.quaternion).add(right.position);
       const arm=new T.Vector3(0,0,1).applyQuaternion(right.arm.quaternion).applyQuaternion(right.quaternion);
-      return {grip:right.position.y,head:head.y,arm:arm.y};
+      const camera=new T.PerspectiveCamera(72,aspect,.08,260);
+      return {grip:right.position.y,head:head.y,arm:arm.y,screen:right.position.clone().project(camera).y};
     }));
   });
   for(const [idle,high,swing,impact,end] of poses){
-    expect(high.grip).toBeGreaterThan(.2);
+    expect(high.screen).toBeGreaterThan(1);
     expect(high.arm).toBeLessThan(0);
     expect(high.head).toBeGreaterThan(high.grip);
     expect(high.grip).toBeGreaterThan(swing.grip);
@@ -1540,7 +1541,11 @@ test('first-person spear draws back in frame before the plunge releases',async({
         const p=age<0?{dive:{kind:'spear',release:2000}}:{usedKind:'spear',used:2000};
         firstPersonThrow(right,left,spearMotion(p,2000+age,1000),aspect);
         const screen=right.position.clone().project(camera);
-        return {z:right.position.z,x:screen.x,y:screen.y,grip:right.grip,guide:left.position.z};
+        const shaft=new T.Vector3(1,0,0).applyQuaternion(right.quaternion);
+        const tip=right.position.clone().addScaledVector(shaft,-1).project(camera);
+        const tail=right.position.clone().addScaledVector(shaft,.28).project(camera);
+        return {z:right.position.z,x:screen.x,y:screen.y,grip:right.grip,guide:left.position.z,
+          tip:Math.max(Math.abs(tip.x),Math.abs(tip.y)),tail:Math.max(Math.abs(tail.x),Math.abs(tail.y))};
       };
       return [sample(-620),sample(-215),sample(18)];
     });
@@ -1549,6 +1554,8 @@ test('first-person spear draws back in frame before the plunge releases',async({
     expect(draw.z-lift.z).toBeGreaterThan(.2);
     expect(draw.x).toBeGreaterThan(lift.x+.22);
     expect(draw.x).toBeLessThan(.91);
+    expect(draw.tip).toBeLessThan(1);
+    expect(draw.tail).toBeGreaterThan(1);
     expect(Math.abs(draw.y)).toBeLessThan(.65);
     expect(draw.guide).toBeLessThan(-.2);
     expect(draw.z-release.z).toBeGreaterThan(.45);
