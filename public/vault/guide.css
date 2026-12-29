@@ -39,15 +39,11 @@
 #guideStage b{border:2px solid #88f9ff;box-shadow:0 0 16px #65ecff,inset 0 0 18px #5ae8ff;border-radius:50%;animation-name:guideWave}
 #guideStage em{height:max-content;display:grid;place-items:center;color:#77ffff;font:bold clamp(18px,4.5dvh,34px) system-ui;text-shadow:0 0 10px #25efff;rotate:calc(var(--n)*90deg + 20deg);animation-name:guidePull}
 #guideStage[data-fx=heal] em{color:#66ffc1;animation-direction:reverse}
-#guideStage:is([data-fx=hit],[data-fx=blast]) b{border-color:#ffcf42;box-shadow:0 0 24px #ff792b,inset 0 0 18px #ffb746;animation-name:guideBurst}
+#guideStage[data-fx=hit] b{border-color:#ffcf42;box-shadow:0 0 24px #ff792b,inset 0 0 18px #ffb746;animation-name:guideBurst}
 #guideStage[data-fx=hit] i{animation-name:guideStrike}
-#guideStage[data-fx=blast] i{animation-name:guideLob}
-#guideStage[data-fx=trap] i{animation-name:guideOpen}
 #guideStage[data-fx=spin] i{animation-name:guideTwist}
 #guideStage[data-fx=leap] i{animation-name:guideLeap}
-#guideStage:is([data-fx=dash],[data-fx=pierce]) i{animation-name:guideDash}
-#guideStage[data-fx=pierce] i{rotate:0deg;animation-name:guidePierce}
-#guideStage[data-fx=pierce] em{background:#ff7362;height:16%;border:2px solid #fff3b1;border-radius:50%;left:calc(var(--n)*14% - 16%);animation-name:guideTarget}
+#guideStage[data-fx=dash] i{animation-name:guideDash}
 #guideStage[data-fx=guard] b{animation-name:guideGuard}
 #guideStage.paused *{animation-play-state:paused}
 #rules #guideMotion{position:absolute;right:7px;top:7px;background:#08192bcb;padding:0;width:31px;min-height:31px;font-size:13px;z-index:2}
@@ -72,22 +68,23 @@
 @keyframes guideWave{0%,100%{transform:scale(.7);opacity:0}50%{opacity:.85}90%{transform:scale(1.55);opacity:0}}
 @keyframes guideBurst{0%,52%{opacity:0;transform:scale(.2)}60%{opacity:1}85%,100%{opacity:0;transform:scale(2)}}
 @keyframes guideStrike{0%,100%{transform:translateX(-80%)}30%{transform:translateX(-90%) rotate(-65deg)}54%,78%{transform:rotate(35deg)}}
-@keyframes guideLob{0%{transform:translate(-140%,40%) scale(.5)}30%{transform:translate(-75%,-20%) rotate(130deg)}55%{transform:translateY(12%) rotate(360deg)}65%,90%{opacity:0}100%{opacity:1}}
-@keyframes guideOpen{0%,100%{transform:translateX(-120%) scale(.25)}45%,80%{transform:scale(1.32)}}
 @keyframes guideTwist{50%{transform:rotate(180deg)}100%{transform:rotate(360deg)}}
 @keyframes guideLeap{0%,100%{transform:translate(-100%,30%) scale(.65)}35%,60%{transform:translateY(-17%)}80%{transform:translate(100%,30%) scale(.65)}}
 @keyframes guideDash{0%,25%{transform:translateX(-130%)}72%,100%{transform:translateX(135%)}0%,100%{opacity:0}20%,80%{opacity:1}}
-@keyframes guidePierce{0%,28%{transform:translateX(-140%) rotate(52deg)}70%,100%{transform:translateX(135%) rotate(52deg)}0%,100%{opacity:0}20%,80%{opacity:1}}
-@keyframes guideTarget{0%,50%{transform:scale(1)}70%,100%{transform:scale(.4);opacity:0}}
 @keyframes guideGuard{20%,60%{transform:scale(1.32)}24%,64%{transform:scale(.88);background:#aefaffbb}75%,100%{opacity:0;transform:scale(1.6)}}
 
-#guideStage[data-fx=mine] b{animation-name:guideBurst;border-color:#ff7e73;box-shadow:0 0 16px #ff643a}
-#guideStage[data-fx=mine] i{animation-name:guideMine}
-#guideStage[data-fx=hook] i{animation-name:guideDash}
-#guideStage[data-fx=hook] b{height:3px;aspect-ratio:auto;width:60%;background:#95f8ff;animation-name:guideCable}
-@keyframes guideMine{0%{transform:translate(-130%,-40%) scale(.65)}24%,50%{transform:translateY(12%)}56%{filter:brightness(3)}65%,100%{opacity:0}}
-@keyframes guideCable{0%,25%{transform:scaleX(0);transform-origin:left}55%{transform:scaleX(1)}75%,100%{transform:scaleX(0);transform-origin:right}}
 @media(max-height:330px){
   #guideText{font-size:12px;padding:7px 9px}
   #guideText h3,#guideText strong{display:inline;margin-right:8px}
 }
+
+#guideDetail.replay{display:grid;grid-template-rows:58% minmax(0,1fr);overflow:hidden}
+#guideDetail.replay #guideStage{height:auto;background:#050e20;display:grid;place-items:center;color:#aac2d9}
+#guideStage video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#guideDetail.replay #guideText{overflow:auto;touch-action:pan-y;padding:8px 13px 12px}
+#guideDetail.replay h3{display:inline;margin-right:10px;font-size:clamp(17px,3.5dvh,23px)}
+#guideDetail.replay strong{display:inline}
+#rules #guideZoom{position:absolute;left:7px;top:7px;border-radius:50%;width:32px;min-height:32px;padding:0;background:#08192bdb}
+#guideDetail.expanded{grid-area:1 / 1 / 2 / 3;grid-template-rows:100%;z-index:3}
+.guideBody:has(.expanded) #guideList,#guideDetail.expanded #guideText{display:none}
+#guideZoom[aria-pressed=true] svg{transform:scale(.68)}
