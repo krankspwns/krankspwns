@@ -1,8 +1,8 @@
 // The sculpted attack cast. Meshes come from tools/crown/beasts; +X is the bite
 // axis and units match the card table. One creature is resident at a time.
 import * as T from '/vendor/three-0.170.0.module.min.js';
-import { MOVES } from './moves.js?v=2';
-const FILES = 2;                       // bump with the .bin files
+import { MOVES } from './moves.js?v=3';
+const FILES = 3;                       // bump with the .bin files
 const accents = [0, 0x42efff, 0xff7735, 0xbf8bff];
 // Four paints per material: main, second, accent, dark. One row per tier.
 const PAINT = {
@@ -53,7 +53,7 @@ void main(){
 }`;
 const fragment = `
 precision highp float;
-uniform vec3 eyes, glowing, accent; uniform float time, charge, slit, unitScale;
+uniform vec3 eyes, glowing, accent; uniform vec3 lidTone; uniform vec4 marks; uniform float time, charge, slit, unitScale, blink, fierce, glad, front, sharkish;
 varying vec3 vN, vP, vRest, vRestN, vA, vB; varying vec2 vUv; varying float vKind, vShade; varying vec4 vTint;
 float hash(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
 float hash3(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
@@ -86,6 +86,12 @@ void main(){
       col=mix(col,vec3(1.),shine); emit+=vec3(.55)*shine;
     }
     gloss=.5;power=130.;wrap=1.2;rim=.1;
+    if(vUv.x<1.8){ // lids narrow for the strike, close for a blink and lift from below for a grin
+      float inner=clamp(mix(vUv.x*sign(vRest.z),-vUv.x*sign(vRest.x),front),-1.,1.);
+      float upper=1.22-2.35*blink-fierce*(.52+.42*inner),lower=-1.25+glad*(.30+.34*(1.-vUv.x*vUv.x))+fierce*.12;
+      float edge=min(upper-vUv.y,vUv.y-lower);
+      if(edge<.09){col=mix(lidTone*(.82+.18*vUv.y),vec3(.03,.02,.05),smoothstep(-.03,.02,edge));emit=vec3(0);gloss=.08;wrap=.6;}
+    }
   }else if(k==1){
     float strand=noise(vec3(vRest.x*.10,vRest.y*1.15,vRest.z*1.15))*.6+noise(vec3(vRest.x*.22,vRest.yz*2.5))*.4;
     if(vUv.y>0.||vUv.x>0.){strand=.6*strand+.4*(.5+.5*sin(vUv.y*38.+vUv.x*2.));col*=.72+.40*vUv.x;};
@@ -115,6 +121,11 @@ void main(){
   }else{
     float weave=noise(vRest*vec3(1.6,.5,1.6)); col*=.84+.28*weave; n=bump(n,weave,.12); gloss=.10;power=14.;wrap=.40;rim=.42;
   }
+  if(marks.w>0.&&(k==1||k==7)&&vRestN.y>-.35){ // tiger bars on the stronger forms, glowing on the strongest
+    float s=sharkish,along=vRest.x*mix(.20,.135,s)+sin(vRest.y*mix(.10,.07,s)+1.)*1.1,bar=smoothstep(.62,.80,sin(along));
+    bar*=smoothstep(mix(-4.,4.,s),mix(8.,16.,s),vRest.y)*(1.-smoothstep(mix(34.,44.,s),mix(46.,56.,s),vRest.x))*smoothstep(mix(-70.,-96.,s),mix(-52.,-80.,s),vRest.x);
+    col=mix(col,marks.rgb*(marks.w>1.?1.:.8),bar*.88);if(marks.w>1.)emit+=marks.rgb*bar*(.75+.25*sin(time*.007));
+  }
   vec3 key=normalize(vec3(.42,.78,.55)),back=normalize(vec3(-.55,.35,-.62)),low=normalize(vec3(.3,-.8,.25));
   float shade=vShade*vShade*.35+vShade*.65,d=max(0.,(dot(n,key)+wrap)/(1.+wrap));
   vec3 sky=mix(vec3(.10,.08,.20),vec3(.27,.32,.50),n.y*.5+.5);
@@ -127,6 +138,9 @@ void main(){
   lit+=emit; lit=lit*(2.51*lit+.03)/(lit*(2.43*lit+.59)+.14);
   gl_FragColor=vec4(pow(clamp(lit,0.,1.),vec3(.4545)),1.);
 }`;
+const LID = { wolf: 4, kitsune: 4, dragon: 0, eagle: 5, shark: 28, kraken: 28, ninja: 0 };     // paint slot for each eyelid
+const MARKS = { wolf: [0, 0x4a0f1e, 0x8ff4ff], shark: [0, 0x40101c, 0x52e8ff] };
+const ease = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 const linear = hex => new T.Color(hex);     // three converts sRGB hex to linear
 let renderer, scene, camera, current;
 function init() {
@@ -180,7 +194,8 @@ export async function prepare(style, tier) {
   const look = PAINT[style] || {}, paint = [];
   for (const key of KIND) { const set = look[key]?.[tier - 1] || []; for (let i = 0; i < 4; i++) paint.push(linear(set[i] ?? BASE[key]?.[i] ?? 0xffffff)); }
   const uniforms = { paint: { value: paint }, eyes: { value: linear(look.eye[tier - 1]) }, glowing: { value: linear(look.glow[tier - 1]) }, accent: { value: linear(accents[tier]) },
-    time: { value: 0 }, charge: { value: 0 }, slit: { value: MOVES[style].slit ?? 0 }, unitScale: { value: 1 } };
+    time: { value: 0 }, charge: { value: 0 }, slit: { value: MOVES[style].slit ?? 0 }, blink: { value: 0 }, fierce: { value: 0 }, glad: { value: 0 }, front: { value: style === 'kraken' ? 1 : 0 }, sharkish: { value: style === 'shark' ? 1 : 0 },
+    lidTone: { value: paint[LID[style]] }, marks: { value: new T.Vector4(...(MARKS[style]?.[tier - 1] ? [...linear(MARKS[style][tier - 1]).toArray(), tier - 1] : [0, 0, 0, 0])) }, unitScale: { value: 1 } };
   const mesh = new T.SkinnedMesh(geo, new T.ShaderMaterial({ vertexShader: vertex, fragmentShader: fragment, uniforms, side: T.DoubleSide }));
   mesh.frustumCulled = false; root.add(mesh); scene.add(root); root.updateMatrixWorld(true); mesh.bind(new T.Skeleton(order));
   const move = MOVES[style].rig(bones, root, tier, T), [width, height] = MOVES[style].size;
@@ -191,6 +206,15 @@ export async function prepare(style, tier) {
     const m = g.getTransform(), need = Math.min(1.5, Math.max(.25, Math.ceil(Math.hypot(m.a, m.b) * (project ? .4 : 1) * 4) / 4));     // projected copies are small
     g.imageSmoothingQuality = 'high';
     if (need > sharp) { sharp = need; renderer.setSize(width * sharp, height * sharp, false); }
+    // Determined on the way in, fierce at the strike, pleased afterwards.
+    const push = state.cast != null ? ease(.2, .5, state.cast) * (1 - ease(.88, 1, state.cast)) : Math.max(state.bite || 0, state.dive || 0, state.squeeze || 0), pleased = state.pleased || 0;
+    const calm = style === 'kitsune' ? .8 : .42, fierce = (calm + (1 - calm) * ease(.1, .7, push)) * (1 - .85 * pleased), beat = ((state.t || 0) + 500) % 2700, blink = push > .4 ? 0 : Math.max(0, 1 - Math.abs(beat - 90) / 90);
+    uniforms.fierce.value = fierce; uniforms.glad.value = pleased; uniforms.blink.value = blink;
+    if (bones.browl) for (const s of [1, -1]) {
+      const q = bones[s > 0 ? 'browl' : 'browr'], tilt = -.10 + .42 * fierce;
+      if (style === 'kraken') q.rotation.z = s * tilt; else if (style === 'ninja') q.rotation.x = s * -tilt; else q.rotation.z = -tilt;
+      q.position.y = q.userData.rest.y - 2.6 * fierce + 2 * pleased;
+    }
     move(state); uniforms.time.value = state.t || 0; uniforms.charge.value = Math.min(1, Math.max(0, state.bite ?? state.squeeze ?? 0));
     const w = Math.max(width, Math.abs(state.x || 0) * 2 + 140), h = Math.max(height, Math.abs(state.y || 0) * 2 + 120);
     camera.right = w / 2; camera.left = -w / 2; camera.top = h / 2; camera.bottom = -h / 2; camera.updateProjectionMatrix();

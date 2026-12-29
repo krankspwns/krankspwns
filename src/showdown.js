@@ -2329,7 +2329,7 @@ async function runShowdown(res) {
           const sy = window.scrollY, tt = E.now(), sc = D.scale; g.globalAlpha = D.alpha;
           g.save();g.translate(D.x,D.y-sy);g.rotate(D.ang);
           g.scale(sc*HEAD/1.5,(Math.cos(D.ang)<0?-1:1)*sc*HEAD/1.5);
-          const modeled=AttackCast.beast(g,'dragon',{bite:D.mouth,t:tt});
+          const modeled=AttackCast.beast(g,'dragon',{bite:D.mouth,t:tt,pleased:D.joy||0});
           g.restore();
           if(modeled)return;
           const fullN = shown.length > 1 ? 46 : 62;
@@ -2578,7 +2578,7 @@ async function runShowdown(res) {
           turn(Math.atan2(aim.y - hv.y, aim.x - hv.x) - .22 * face * (1 - grow), .28 + .72 * k * k);
           D.scale = (.68 + .08 * grow) * scBoost;
           D.coil=.62+.38*grow;
-          D.mouth = .1 + .9 * grow;
+          D.mouth = .1 + .9 * grow; D.joy = 0;
           D.y = hoverDoc.y + Math.sin(k * Math.PI) * 6;
           Object.assign(orb, mouthAt());
           orb.angle = Math.atan2(aim.y - orb.y, aim.x - orb.x);
@@ -2612,7 +2612,7 @@ async function runShowdown(res) {
           const shotAng = Math.atan2(dy, dx);
           D.x = hoverDoc.x - Math.cos(shotAng) * 32 * recoil;
           D.y = hoverDoc.y - Math.sin(shotAng) * 20 * recoil;
-          D.mouth = 1 - .7 * k; D.flame = recoil;
+          D.mouth = 1 - .7 * k; D.joy = k; D.flame = recoil;
           // Cap emission by distance so high-refresh screens cannot double the sparks.
           const step = Math.floor(u * 22);
           if (step > lastSpark) {
@@ -2680,7 +2680,7 @@ async function runShowdown(res) {
             g.restore();
           }
           g.save(); g.globalAlpha = B.a;
-          sqs(g, B, v.x, v.y); AttackCast.bird(g, v.x, v.y, B.s, B.rot, B.flap, B.dive, tier, now);
+          sqs(g, B, v.x, v.y); AttackCast.bird(g, v.x, v.y, B.s, B.rot, B.flap, B.dive, tier, now, B.joy);
           g.restore();
         });
         // Burst feathers & wind shockwave directly out of the champion's card portal
@@ -2737,7 +2737,7 @@ async function runShowdown(res) {
         const bx0 = B.x, by0 = B.y;
         await tween(tier === 3 ? 380 : tier === 2 ? 320 : 250, (k) => {
           B.x = bx0 + (exX - bx0) * k * 0.45; B.y = by0 + (exY - by0) * k * 0.45;
-          B.dive = Math.max(0, 1 - k * 2); B.flap += 0.42; B.alt = 40 + k * 90;
+          B.dive = Math.max(0, 1 - k * 2); B.joy = Math.min(1, k * 2); B.flap += 0.42; B.alt = 40 + k * 90;
         });
         spawnFeathers(T.x, T.y, 18 + tier * 8, 360);
         flash(tier === 3 ? '#fff0b8' : tier === 2 ? '#ffe0a8' : '#e8f4ff', tier === 3 ? 0.36 : 0.28, 300);
@@ -2971,7 +2971,7 @@ async function runShowdown(res) {
               }
             }
             g.save(); g.globalAlpha = WF.a;
-            g.save(); sqs(g, WF, v.x, v.y); AttackCast.wolf(g, v.x, v.y, WF.s, WF.rot, WF.stride, WF.bite, tier, now); g.restore();
+            g.save(); sqs(g, WF, v.x, v.y); AttackCast.wolf(g, v.x, v.y, WF.s, WF.rot, WF.stride, WF.bite, tier, now, WF.joy); g.restore();
             g.restore();
           }
         });
@@ -3002,7 +3002,7 @@ async function runShowdown(res) {
           WF.s = 1.06*wBoost*(1-e) + snap*e;
           WF.x = lx0 + (goal.x - lx0 - facing*109*snap) * e;
           WF.y = ly0 + (goal.y - ly0 - (109*Math.sin(pitch*.58)-14)*snap) * e;
-          WF.bite = Math.min(1, .56+2*k, (1-k)*7); WF.stride = Math.PI*(2.3 + k*1.5);
+          WF.bite = Math.min(1, .56+2*k, (1-k)*7); WF.joy = Math.max(0, k*3-2); WF.stride = Math.PI*(2.3 + k*1.5);
           const v = vp(WF); E.speed(v.x, v.y, Math.cos(angle), Math.sin(angle), 4 + tier * 2);
         });
         const T = vp(tcardDoc());
@@ -3304,7 +3304,7 @@ async function runShowdown(res) {
         flash(tier === 3 ? '#c8fff8' : tier === 2 ? '#ffd2c4' : '#b8fff0', tier === 3 ? 0.38 : 0.28, 300);
         shake(18 + (tier - 1) * 5, 560); punch(T.x, T.y, 1.07 + (tier - 1) * 0.025);
         popT(T.x, T.y, pen, tier === 3 ? '#8cfaff' : tier === 2 ? '#ff9d82' : '#7ef2dc'); hurt(tTile); scorch(tTile, 'rgba(8,14,38,.9)'); release(tgt.id);
-        await tween(440, (k) => { KR.reach = 1 - k; KR.rise = 1 - k; KR.a = 1 - k; });
+        await tween(440, (k) => { KR.pleased = Math.min(1, k * 3); KR.reach = 1 - k; KR.rise = 1 - k; KR.a = 1 - k; });
         dropKraken();
         from = tdoc(); await wait(ti < shown.length - 1 ? 500 : 780);
       } else if (style === 'swords') {

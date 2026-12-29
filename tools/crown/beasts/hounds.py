@@ -13,7 +13,8 @@ def hound(fox):
             up = 'chest' if leg[0] == 'f' else 'hips'
             m.joint(leg, up, q[0]); m.joint(leg + '2', leg, q[1]); m.joint(leg + '3', leg + '2', q[2])
             m.seg(leg, q[0], q[1], 11); m.seg(leg + '2', q[1], q[2], 8); m.seg(leg + '3', q[2], q[3], 9)
-        m.joint('ear' + k, 'head', H + V(-8, 17, s * 11))
+        m.joint('ear' + k, 'head', H + V(-8, 17, s * 11)); m.joint('brow' + k, 'head', H + V(14, 18, s * 14))
+    m.joint('helm', 'head', H + V(4, 22, 0))
     R = lean
     def torso(P):
         S = sym(P)
@@ -31,7 +32,7 @@ def hound(fox):
             else: h = smin(h, t, 4)
         return np.minimum(f, h)
     # Head, in joint space
-    L = .70 if fox else .66; W = 1.0 if fox else 1.12      # short muzzle, wide cheeks
+    L = .70 if fox else .76; W = 1.0 if fox else 1.12      # short muzzle, wide cheeks
     def skull(P):
         Q = P - H; S = sym(Q)
         d = many(9, ell(Q, (-2, 6, 0), (24, 22, 21 * W)), ell(S, (0, -4, 12 * W), (16, 13, 10)), cone(Q, (10, 0, 0), (46 * L, -3, 0), 13.5 * W, 7.2 * W, (1, 1, 1.05)))
@@ -61,7 +62,7 @@ def hound(fox):
     def mouth(P, N):
         w = coat(P, N); q = P - H; inside = (N[:, 1] < -.6) & (q[:, 1] < -6) & (np.abs(q[:, 2]) < (10 - .1 * q[:, 0]) * W); w[inside] = (0, 0, .35, .65) if not fox else (0, 0, .5, .5); return w
     def lower(P, N):
-        w = np.tile(slot(.05, .95), (len(P), 1)); q = P - H; w[(N[:, 1] > .7) & (np.abs(q[:, 2]) < (7.5 - .06 * q[:, 0]) * W)] = (0, 0, .75, .25); return w
+        w = np.tile(slot(.05, .95), (len(P), 1)); q = P - H; w[(N[:, 1] > .45) & (np.abs(q[:, 2]) < (9 - .06 * q[:, 0]) * W)] = (0, 0, .30, .70); return w
     st = 2.7
     Pb, Nb = m.solid(torso, (-86, -40, -40), (88, 52, 40), st, FUR, coat, only={'hips', 'root', 'chest', 'neck', 'head', 'forel', 'forer', 'hindl', 'hindr'})
     legb = {a + b + c for a in ('fore', 'hind') for b in 'lr' for c in ('', '2', '3')}
@@ -74,12 +75,12 @@ def hound(fox):
     m.tube([(*(H + V(8, -10.5, 0)), 5, 2), (*(H + V(24, -9.8, 0)), 5, 2.2), (*(H + V(39 * L, -9, 0)), 3.4, 1.4), (*(H + V(43 * L, -9.6, 0)), 0, 0)], WET, slot(0, 0, 1), ring=8, bone='jaw')
     m.solid(lambda P: smax(many(3, ell(P, H + V(50 * L, 1, 0), (6, 4.6, 6 * W)), ell(P, H + V(51 * L, -3, 0), (4, 4, 3))), -ell(sym(P), H * V(1, 1, 0) + V(55 * L, .5, 3.4), (2.6, 1.8, 1.7)), .8), H + V(50 * L - 10, -10, -12), H + V(50 * L + 14, 9, 12), .9, WET, slot(0, 0, 0, 1), bone='head')
     for s, k in ((1, 'l'), (-1, 'r')):
-        m.ball(H + V(13.2, 6.8, s * 11.6 * W), 9.4, EYE, slot(1), n=18, look=(.62, .04, s * .78), bone='head')
-        m.tube([(*(H + V(7, 17.4, s * 16.5 * W)), .3), (*(H + V(14, 18.6, s * 14.6 * W)), 1.5), (*(H + V(20, 16.4, s * 9.6 * W)), .3)], SKIN, slot(0, 0, 0, 1), ring=6, bone='head')
+        m.ball(H + V(13.2, 6.8, s * (11.6 if fox else 12.2) * W), 9.2 if fox else 8.4, EYE, slot(1), n=18, look=(.62, .04, s * .78), bone='head')
+        m.tube([(*(H + V(7, 17.4, s * 16.5 * W)), .3), (*(H + V(14, 18.6, s * 14.6 * W)), 1.9), (*(H + V(21, 16.0, s * 9.4 * W)), .5)], SKIN, slot(0, 0, 0, 1), ring=6, bone='brow' + k)
         for x, l, r in ((42, 5.5, 2.0),): m.claw(H + V(x * L, -7.5, s * (6.6 - .02 * x) * W), H + V(x * L + .5, -8 - l * .5, s * 6.8 * W), H + V(x * L - 1.5, -8 - l, s * 6.2 * W), r, bone='head')
         for x, l, r in ((37, 3.6, 1.5),): m.claw(H + V(x * L, -12, s * 5 * W), H + V(x * L + .5, -11 + l * .5, s * 5.4 * W), H + V(x * L - 1, -11 + l, s * 5.2 * W), r, bone='jaw')
         # ears: a cupped shell with an inner lining
-        e = 34 if fox else 25; b = H + V(-8, 13, s * 11 * W); out = V(-.30, 1, s * (.30 if fox else .22))
+        e = 36 if fox else 31; b = H + V(-8, 13, s * 11 * W); out = V(-.30, 1, s * (.30 if fox else .22))
         m.tube([(*b, 11, 6), (*(b + out * e * .35), 10.5, 4.6), (*(b + out * e * .75 + V(1, 0, 0)), 5.2, 2.2), (*(b + out * e + V(1, 0, 0)), 0, 0)], FUR, slot(1, 0, 0, .2), wtip=slot(0, 0, 0, 1), ring=10, up=(.72, .1, -s * .55), bone='ear' + k)
         m.tube([(*(b + V(2.4, 2, s * 2.6)), 7.6, 1.6), (*(b + out * e * .4 + V(2.6, 0, s * 2.4)), 6.8, 1.6), (*(b + out * e * .85 + V(2, 0, s * 1)), 0, 0)], FUR, slot(0, .55, .45), ring=8, up=(.72, .1, -s * .55), bone='ear' + k)
         for a, x in (('fore', 41), ('hind', -47)):
@@ -88,11 +89,12 @@ def hound(fox):
     def hair(p, n):
         c = coat(p[None], n[None])[0]; t = c * .7 + slot(0, 1) * .3 if rng.random() < .18 else c; c = c * .92 + slot(0, 0, 0, 1) * .08 if rng.random() < .3 else c; return c, t
     back = lambda p: V(-1, -.18 if p[1] > 0 else -.55, 0)
-    m.plant(Pb, Nb, 640, 5.2, lambda P: P[:, 1] > -30, back, 12 if not fox else 10, 4.2 if not fox else 3.6, hair, lift=.16, curl=.16, n=4, ring=5, only={'hips', 'root', 'chest', 'neck'})
+    m.plant(Pb, Nb, 640, 5.2, lambda P: P[:, 1] > -30, back, 15 if not fox else 13, 4.6 if not fox else 4.2, hair, lift=.22, curl=.2, n=4, ring=5, only={'hips', 'root', 'chest', 'neck'})
     # a heavy ruff for the wolf, a neat bib for the fox
-    ruff = lambda P: (P[:, 0] > 34) & (P[:, 0] < 72)
-    m.plant(Pb, Nb, 260 if not fox else 130, 4.6, ruff, lambda p: V(-.8, -.35 if p[1] > 14 else -1, 0), 23 if not fox else 17, 5.0 if not fox else 4.2, hair, lift=.30, curl=.24, n=5, ring=5, only={'chest', 'neck'})
-    m.plant(Ph, Nh, 120 if not fox else 80, 3.6, lambda P: (P[:, 0] < H[0] + 4) & (np.abs(P[:, 2]) > 8 * W), lambda p: V(-1, -.25, 0), 12 if not fox else 10, 4.0, hair, lift=.26, curl=.2, n=4, ring=5, only={'head'})
+    ruff = lambda P: (P[:, 0] > (24 if not fox else 32)) & (P[:, 0] < 72)
+    def mane(p, n): c, t = hair(p, n); return c * .45 + slot(1) * (.45 if not fox else .25) + slot(0, 1) * (.10 if not fox else .30), (slot(.35, .65) if not fox else slot(.12, .88)) if not fox or p[1] < 12 else t
+    m.plant(Pb, Nb, 330 if not fox else 190, 4.2, ruff, lambda p: V(-.8, -.35 if p[1] > 14 else -1, 0), 36 if not fox else 25, 6.4 if not fox else 5.0, mane, lift=.42, curl=.34, n=5, ring=5, only={'chest', 'neck'})
+    m.plant(Ph, Nh, 120 if not fox else 80, 3.6, lambda P: (P[:, 0] < H[0] + 4) & (np.abs(P[:, 2]) > 8 * W), lambda p: V(-1, -.25, 0), 19 if not fox else 14, 5.0, mane, lift=.40, curl=.26, n=4, ring=5, only={'head'})
     # tails
     tails = 9 if fox else 1
     for i in range(tails):
@@ -100,11 +102,18 @@ def hound(fox):
         n = 5; step = 23 if fox else 21; rest = [base + V(-step * j, 0, 0) for j in range(n + 1)]
         names = [f'tail{i}_{j}' for j in range(n)]
         for j in range(n): m.joint(names[j], par, rest[j]); par = names[j]; m.seg(names[j], rest[j], rest[j + 1], 9)
-        prof = [6, 10, 15, 18, 17, 11, 0] if fox else [8, 13, 18, 20, 17, 10, 0]
+        prof = [6, 10, 15, 18, 17, 11, 0] if fox else [9, 16, 23, 26, 22, 13, 0]
         q = [(*(base + V(-step * n * k / 6 * 1.08, 0, 0)), r * .9) for k, r in enumerate(prof)]
         P, _ = m.tube(q, FUR, slot(1), wtip=slot(0, 1) if fox else slot(0, 0, 0, 1), ring=10, n=14, only=set(names))
         Q = P; N = unit(Q * V(0, 1, 1) - base * V(0, 1, 1)); tint = lambda p, n: (lambda u: (slot(1 - u, u * .9 if fox else 0, 0, 0 if fox else u), slot(1 - u, u + .3)))(float(np.clip((base[0] - p[0] - 55) / 45, 0, 1)))
-        m.plant(Q, N, 60 if fox else 150, 5.0, lambda P: P[:, 0] < base[0] - 10, lambda p: V(-1, 0, 0), 15 if fox else 19, 5.0, tint, lift=.20, curl=.2, n=4, ring=5, only=set(names))
+        m.plant(Q, N, 60 if fox else 150, 5.0, lambda P: P[:, 0] < base[0] - 10, lambda p: V(-1, 0, 0), 16 if fox else 24, 5.0 if fox else 6.0, tint, lift=.26, curl=.24, n=4, ring=5, only=set(names))
+        if fox:      # foxfire burning on every tail tip
+            tip = rest[-1] + V(-2, 0, 0)
+            for d, l, r in ((V(-1, .1, 0), 30, 6.2), (V(-1, .55, .25), 20, 4.4), (V(-1, -.45, -.25), 18, 4.0)): u = unit(d); m.tube([(*(tip + V(9, 0, 0)), .5), (*(tip + u * l * .25), r), (*(tip + u * l * .6 + V(0, 2, 0)), r * .55), (*(tip + u * l + V(0, 5, 0)), 0)], GLOW, slot(1), ring=8, n=9, bone=names[-1])
+    # battle gear worn only by the stronger forms
+    P0 = H + V(12, 22, 0)
+    m.tube([(*(H + V(25, 13, 0)), 3.2, 1.6), (*(H + V(17, 21.5, 0)), 6.4, 2.0), (*(H + V(5, 27, 0)), 7.6, 2.2), (*(H + V(-10, 27, 0)), 4.6, 1.8)], METAL, slot(1), ring=10, n=18, up=(0, 0, 1), bone='helm'); m.ball(H + V(13, 24.8, 0), (3.4, 2.6, 3.4), GLOW, slot(1), n=10, bone='helm')
+    for i in range(3): m.claw(H + V(6 - i * 6, 27.5, 0), H + V(1 - i * 7, 35 - i, 0), H + V(-9 - i * 8, 42 - i * 4, 0), 3.4 - i * .4, w=(.4, .6), mat=METAL, bone='helm')
     # armour: a moon collar for the wolf, a shrine rope with bells for the fox
     if fox:
         ring = [(47 + 2 * np.sin(a), 13 + 23 * np.cos(a), 21 * np.sin(a), 3.4) for a in np.linspace(0, 2 * np.pi, 17)]

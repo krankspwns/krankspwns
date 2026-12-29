@@ -6,6 +6,7 @@ def dragon():
     m.joint('root', None, (0, 0, 0))
     for i in range(bones): m.joint(f's{i}', 'root', (N0 - STEP * i, 0, 0))      # posed freely along a curve
     m.joint('head', 'root', H); m.joint('jaw', 'head', H + V(2, -9, 0)); m.joint('crown', 'head', H + V(0, 20, 0))
+    for s, kk in ((1, 'l'), (-1, 'r')): m.joint('brow' + kk, 'head', H + V(13, 23, s * 16))
     def spine(P):
         W = np.zeros((len(P), len(m.joints))); u = np.clip((N0 - P[:, 0]) / STEP, 0, bones - 1.001); i = u.astype(int); f = u - i; a = np.arange(len(P))
         W[a, i + 1] = 1 - f; W[a, i + 2] = f; return W
@@ -72,11 +73,13 @@ def dragon():
         for x, l, rr in ((45, 4, 2.0),): z = s * (10 - .04 * (x - 17)); m.claw(at(x, -13, z), at(x + .6, -12 + l * .5, z * 1.04), at(x - 1, -11 + l, z), rr, bone='jaw')
         b = H + V(-5, 20, s * 9)
         m.tube([(*b, 5.2), (*(b + V(-15, 17, s * 6)), 4.4), (*(b + V(-38, 28, s * 11)), 3.6), (*(b + V(-56, 46, s * 9)), 2.4), (*(b + V(-60, 62, s * 5)), 0)], HORN, slot(.8, .2), wtip=slot(1), ring=9, n=20, bone='head')
+        m.tube([(*(b + V(-51.5, 40.5, s * 9.8)), 3.1), (*(b + V(-56.5, 47, s * 9)), 3.0), (*(b + V(-61, 65, s * 5)), 0)], METAL, slot(1), ring=9, n=10, bone='head')      # gilded tips and rings
+        for q0, r0 in ((V(-5, 6, s * 2), 5.9), (V(-26, 22.5, s * 8.6), 4.9)): m.ball(b + q0, (r0, r0 * .62, r0), METAL, slot(1), n=9, bone='head')
         for a, d, l in ((V(-15, 17, s * 6), V(.1, 1, s * .15), 20), (V(-38, 28, s * 11), V(-1, .08, s * .25), 24), (V(-50, 39, s * 10), V(.35, 1, s * .1), 15)): m.claw(b + a, b + a + d * l * .55 + V(0, 1, 0), b + a + d * l + V(2, 3, 0), 3.2, w=(.9, .1), bone='head')
         for i in range(5): a = -.75 + i * .36; m.claw(H + V(-6, 3 + 13 * np.sin(a), s * 18), H + V(-22, 4 + 25 * np.sin(a), s * 26), H + V(-36 + abs(i - 2) * 3, 6 + 36 * np.sin(a), s * 28), 3.4, w=(.4, .6), bone='head')
-        m.tube([(*(H + V(5, 22, s * 18)), .3), (*(H + V(13, 24, s * 16.5)), 2), (*(H + V(21, 21.5, s * 11)), .3)], SKIN, slot(0, 0, 0, 1), ring=6, uvf=lambda U: U * 0, bone='head')
+        m.tube([(*(H + V(5, 22, s * 18)), .3), (*(H + V(13, 24, s * 16.5)), 2.6), (*(H + V(23, 21, s * 11)), .6)], FUR, slot(0, 0, 1), ring=6, bone='brow' + kk)
         # whiskers trail on their own joints
-        w0 = at(56, -1, s * 12); par = 'head'; ws = [f'wh{kk}{j}' for j in range(5)]
+        w0 = at(55, -5, s * 12.5); par = 'head'; ws = [f'wh{kk}{j}' for j in range(5)]
         for j in range(5): m.joint(ws[j], par, w0 + V(-24 * j, 0, 0)); par = ws[j]; m.seg(ws[j], w0 + V(-24 * j, 0, 0), w0 + V(-24 * j - 24, 0, 0), 5)
         m.tube([(*(w0 + V(-24 * j, 0, 0)), 2.6 * (1 - j / 5.05) + .15) for j in range(6)], METAL, slot(1), ring=6, n=26, only=set(ws))
         for i in range(12): m.blade(H + V(rng.uniform(4, 40), -20, s * rng.uniform(0, 7)), V(-.55, -1, s * .1), V(.6, -.2, s * .5), rng.uniform(13, 27), 2.8, FUR, slot(0, 0, 1), wtip=slot(0, .5, .5), lift=.1, curl=-.25, n=6, ring=5, bone='jaw')

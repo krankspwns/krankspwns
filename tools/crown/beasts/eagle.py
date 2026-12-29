@@ -2,12 +2,12 @@
 from clay import *
 def eagle():
     m = Model('eagle'); H = V(52, 22, 0)
-    for a in (('root', None, (0, 0, 0)), ('tail', 'root', (-38, 4, 0)), ('neck', 'root', (28, 9, 0)), ('head', 'neck', H), ('jaw', 'head', H + V(12, -5, 0)), ('crown', 'head', H + V(-4, 12, 0))): m.joint(*a)
+    for a in (('root', None, (0, 0, 0)), ('tail', 'root', (-38, 4, 0)), ('neck', 'root', (28, 9, 0)), ('head', 'neck', H), ('jaw', 'head', H + V(12, -5, 0)), ('crown', 'head', H + V(-4, 12, 0)), ('browl', 'head', H + V(9, 12.5, 11)), ('browr', 'head', H + V(9, 12.5, -11))): m.joint(*a)
     m.seg('root', (-30, 2, 0), (20, 0, 0), 24); m.seg('tail', (-44, 4, 0), (-60, 4, 0), 14); m.seg('neck', (32, 11, 0), (44, 18, 0), 17); m.seg('head', H, H + V(10, 0, 0), 16)
     torso = lambda P: many(14, ell(P, (-6, 1, 0), (46, 20, 20), .06), ell(P, (16, -2, 0), (28, 23, 22)), cone(P, (30, 9, 0), (50, 21, 0), 18, 13), ell(P, (-40, 4, 0), (22, 10, 13)), ell(sym(P), (-8, -13, 11), (18, 15, 9), .4))
     def skull(P):
         Q = P - H; S = sym(Q)
-        d = many(7, ell(Q, (0, 2.5, 0), (20, 18, 17)), ell(Q, (12, -1, 0), (11, 9, 9)))
+        d = many(7, ell(Q, (0, 2, 0), (21, 16.6, 16.6)), ell(Q, (12, -1, 0), (11, 9, 9)))
         d = smin(d, cone(S, (0, 13.5, 8), (12, 13, 7.5), 4, 3), 4); return smax(d, -ell(S, (10.5, 4.6, 14.5), (8, 7.5, 4.5)), 2)
     m.field = lambda P: np.minimum(torso(P), skull(P))
     white = lambda x: 1 / (1 + np.exp(-(x - 34) / 2.5))
@@ -17,14 +17,14 @@ def eagle():
         c = coat(p[None], n[None])[0]; return (c * .75 + slot(0, 0, 0, 1) * .25 if rng.random() < .45 else c), c * .8 + slot(0, .35, .65) * .2
     m.plant(Pb, Nb, 520, 5.2, lambda P: P[:, 0] < 48, lambda p: V(-1, -.12, 0), lambda p: 11 + 5 * (p[0] < 30), 4.4, plume, mat=FEATHER, lift=.14, curl=.10, thick=.16, n=5, only={'root', 'tail', 'neck'})
     m.plant(Pb, Nb, 150, 4.6, lambda P: (P[:, 0] > 28) & (P[:, 0] < 56), lambda p: V(-1, -.5, 0), 14, 4.6, plume, lift=.24, curl=.22, n=5, ring=5, only={'root', 'neck'})
-    m.plant(Ph, Nh, 110, 3.6, lambda P: P[:, 0] < H[0] + 4, lambda p: V(-1, .05, 0), 11, 3.8, lambda p, n: (slot(0, .9, 0, .1 * rng.random()), slot(0, 1)), lift=.34, curl=.12, n=4, ring=5, bone=None, only={'head'})
+    m.plant(Ph, Nh, 110, 3.6, lambda P: P[:, 0] < H[0] + 4, lambda p: V(-1, .22 * (p[1] > H[1] + 6), 0), lambda p: 12 + 9 * (p[1] > H[1] + 7) * (p[0] < H[0] - 4), 4.0, lambda p, n: (slot(0, .9, 0, .1 * rng.random()), slot(0, 1)), lift=.34, curl=.12, n=4, ring=5, bone=None, only={'head'})
     # hooked beak
     b = H + V(15, 0, 0)
-    m.tube([(*b, 8.4, 8.6), (*(b + V(6, .8, 0)), 7.6, 7.2), (*(b + V(12, -1.2, 0)), 5.8, 5.2), (*(b + V(15.6, -5.6, 0)), 3.4, 3), (*(b + V(15.2, -10.5, 0)), 0, 0)], HORN, slot(0, 0, 1), wtip=slot(0, 0, .6, .4), ring=12, n=22, up=(0, 1, 0), uvf=lambda U: U * V(.4, 1), bone='head')
-    m.tube([(*(b + V(-4, -6, 0)), 4.6, 6.4), (*(b + V(6, -7.2, 0)), 3.4, 4.6), (*(b + V(12.5, -7.6, 0)), 0, 0)], HORN, slot(0, 0, 1), ring=8, up=(0, 1, 0), bone='jaw'); m.tube([(*(b + V(-2, -4.4, 0)), 3, 1.2), (*(b + V(12, -5.6, 0)), 0, 0)], WET, slot(0, 0, 1), ring=6, bone='jaw')
+    m.tube([(*b, 8.8, 8.4), (*(b + V(8, 2, 0)), 8.2, 7), (*(b + V(16, .2, 0)), 6.4, 5), (*(b + V(21.5, -6.5, 0)), 3.8, 3), (*(b + V(21.4, -15.5, 0)), 0, 0)], HORN, slot(0, 0, 1), wtip=slot(0, 0, .6, .4), ring=12, n=22, up=(0, 1, 0), uvf=lambda U: U * V(.4, 1), bone='head')
+    m.tube([(*(b + V(-4, -6, 0)), 4.6, 6.4), (*(b + V(7, -7.2, 0)), 3.6, 4.8), (*(b + V(16, -7.6, 0)), 0, 0)], HORN, slot(0, 0, 1), ring=8, up=(0, 1, 0), bone='jaw'); m.tube([(*(b + V(-2, -4.4, 0)), 3, 1.2), (*(b + V(12, -5.6, 0)), 0, 0)], WET, slot(0, 0, 1), ring=6, bone='jaw')
     for s, k in ((1, 'l'), (-1, 'r')):
-        m.ball(H + V(8.4, 4.6, s * 9.4), 8.0, EYE, slot(1), n=18, look=(.62, .02, s * .78), bone='head'); m.ball(b + V(8, 3, s * 5.6), (2.2, 1.4, 1), WET, slot(0, 0, 0, 1), n=8, bone='head')
-        m.tube([(*(H + V(2, 13.4, s * 13.5)), .3), (*(H + V(9, 14, s * 11.8)), 1.5), (*(H + V(15.5, 11.6, s * 7.6)), .3)], SKIN, slot(0, 0, .5, .5), ring=6, uvf=lambda U: U * 0, bone='head')
+        m.ball(H + V(8.4, 4.6, s * 9.4), 7.4, EYE, slot(1), n=18, look=(.62, .02, s * .78), bone='head'); m.ball(b + V(8, 3, s * 5.6), (2.2, 1.4, 1), WET, slot(0, 0, 0, 1), n=8, bone='head')
+        m.tube([(*(H + V(-4, 13, s * 14.5)), .3), (*(H + V(7, 13.4, s * 13.4)), 2.8), (*(H + V(18, 9.6, s * 8.2)), .9)], FUR, slot(0, .8, 0, .2), ring=8, bone='brow' + k)
         # wing: shoulder, elbow, wrist
         A, B, C = V(10, 11, s * 14), V(-6, 13, s * 50), V(14, 13, s * 88); w = ['wing' + k, 'wing' + k + '2', 'wing' + k + '3']
         m.joint(w[0], 'root', A); m.joint(w[1], w[0], B); m.joint(w[2], w[1], C); m.seg(w[0], A, B, 12); m.seg(w[1], B, C, 11); m.seg(w[2], C, C + V(-6, 0, s * 60), 14); only = set(w)
@@ -47,7 +47,7 @@ def eagle():
         for i in range(16): m.blade(q + V(rng.uniform(-8, 8), rng.uniform(-4, 8), s * rng.uniform(1, 5)), V(.15, -1, 0), V(.2, 0, s), rng.uniform(12, 19), 4.2, FEATHER, slot(.7, 0, 0, .3), wtip=slot(.5, .2, .3), n=5, bone='leg' + k)
         f = q + V(6, -20, 0)
         for d in (V(1, -.25, -.5), V(1, -.25, 0), V(1, -.25, .5), V(-.9, -.35, 0)):
-            e = f + d * 11; m.tube([(*f, 3.8), (*(f + d * 6 + V(0, 1.5, 0)), 3.6), (*e, 3.0)], HORN, slot(0, 0, 1), ring=8, n=7, bone='foot' + k); m.claw(e, e + d * 7 + V(0, -1, 0), e + d * 8 + V(0, -11, 0), 3.1, w=(0, 0, 0, 1), bone='foot' + k)
+            e = f + d * 13; m.tube([(*f, 5.2), (*(f + d * 6 + V(0, 1.5, 0)), 5.0), (*e, 4.2)], HORN, slot(0, 0, 1), ring=8, n=7, bone='foot' + k); m.claw(e, e + d * 9 + V(0, -1, 0), e + d * 10 + V(0, -15, 0), 4.2, w=(0, 0, 0, 1), bone='foot' + k)
     for i in range(11):
         a = (i - 5) / 5; p = V(-40, 4 + .5 * abs(i - 5), a * 6); m.blade(p, V(-1, -.04, a * .52), (0, 1, 0), 66 - 8 * abs(a), 9, FEATHER, slot(0, .85, .15), wtip=slot(0, 1), lift=.02, curl=.05, thick=.09, n=8, bone='tail')
         m.blade(p + V(5, 4, 0), V(-1, -.02, a * .45), (0, 1, 0), 36, 7.6, FEATHER, slot(.7, 0, 0, .3), wtip=slot(.3, .4, .3), lift=.05, curl=.1, thick=.12, n=6, bone='tail')

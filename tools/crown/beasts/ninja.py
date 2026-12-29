@@ -2,7 +2,7 @@
 from clay import *
 def ninja():
     m = Model('ninja')
-    for a in (('root', None, (0, 0, 0)), ('chest', 'root', (0, 10, 0)), ('head', 'chest', (4, 46, 0)), ('crown', 'head', (6, 84, 0))): m.joint(*a)
+    for a in (('root', None, (0, 0, 0)), ('chest', 'root', (0, 10, 0)), ('head', 'chest', (4, 46, 0)), ('crown', 'head', (6, 84, 0)), ('browl', 'head', (22, 73, 9)), ('browr', 'head', (22, 73, -9))): m.joint(*a)
     m.seg('root', (0, -14, 0), (0, 2, 0), 17); m.seg('chest', (0, 14, 0), (0, 34, 0), 21); m.seg('head', (4, 54, 0), (6, 70, 0), 20)
     limbs = {}
     for s, k in ((1, 'l'), (-1, 'r')):
@@ -39,7 +39,7 @@ def ninja():
     m.tube([(*(H + V(23.6 * np.cos(a) - .2, 15.4, 21.6 * np.sin(a))), 4.4, 1.5) for a in np.linspace(-.42, .42, 5)], METAL, slot(1), ring=10, n=14, up=(0, 1, 0), bone='head'); m.ball(H + V(24.4, 15.4, 0), (1.6, 2.8, 2.8), GLOW, slot(1), n=10, bone='head')
     for s in (1, -1):
         m.ball(H + V(13.6, 4.2, s * 8.6), (7.6, 7.8, 7.4), EYE, slot(1), n=20, look=(.90, .02, s * .43), bone='head')
-        m.tube([(*(H + V(20.6, 9.6, s * 3.6)), .4), (*(H + V(18.8, 11.6, s * 9.4)), 1.5), (*(H + V(13.8, 11.8, s * 15)), .3)], SKIN, slot(0, 0, 0, 1), ring=8, n=12, uvf=lambda U: U * 0, bone='head')
+        m.tube([(*(H + V(20.6, 9.6, s * 3.6)), .4), (*(H + V(18.8, 11.6, s * 9.4)), 2.0), (*(H + V(13.8, 11.8, s * 15)), .4)], SKIN, slot(0, 0, 0, 1), ring=8, n=12, uvf=lambda U: U * 0, bone='brow' + ('l' if s > 0 else 'r'))
         b = H + V(-2, 20, s * 12); m.tube([(*b, 7.4, 3.6), (*(b + V(0, 8, s * 3)), 5.4, 2.6), (*(b + V(-1, 16, s * 5)), 0, 0)], CLOTH, slot(.8, 0, 0, .2), ring=10, n=12, up=(.35, 0, s), bone='head'); m.tube([(*(b + V(2.4, 2, s * 1)), 4.4, 1.6), (*(b + V(2.4, 8, s * 3)), 3, 1.2), (*(b + V(.8, 13, s * 4.6)), 0, 0)], CLOTH, slot(0, 0, 1), ring=8, n=10, up=(.35, 0, s), bone='head')
         for i in range(2): m.claw(H + V(20, 18, s * (3 + i * 5)), H + V(22, 26 - i * 3, s * (4 + i * 7)), H + V(18, 35 - i * 7, s * (5 + i * 10)), 2.4, mat=METAL, bone='crown')
     # limbs, wraps and guards

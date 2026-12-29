@@ -26,7 +26,7 @@ const AttackCast = (() => {
 
   function shark(g, x, y, s, rot, flip, open, chunk, tier, t) {
     pose(g, x, y, rot * Math.PI / 180, s * flip, s);
-    if (!beast(g,'shark',{bite:open,t})) paintedShark(g,tier,t,open);
+    if (!beast(g,'shark',{bite:open,t,pleased:chunk})) paintedShark(g,tier,t,open);
     if (chunk > .01) {
       pose(g,112,13,.09); g.globalAlpha*=chunk;
       shape(g,'M-6 -18 Q23 -9 15 9 L-3 18 1 9 -6 6 0 0 -6 -6 0 -10Z','#fffbea','#693f46',1);
@@ -167,7 +167,7 @@ const AttackCast = (() => {
     if(['dragon','kitsune','wolf','eagle','kraken','shark','ninja'].includes(style)){
       const ticket=requested={};
       pending=active=null;
-      import('/models/crown/beasts.js?v=3').then(mod=>mod.prepare(style,tier)).then(rig=>{
+      import('/models/crown/beasts.js?v=4').then(mod=>mod.prepare(style,tier)).then(rig=>{
         if(ticket===requested)pending=rig;
       }).catch(()=>{}); // Keep the illustrated cast if WebGL is unavailable.
     }
@@ -313,11 +313,11 @@ const AttackCast = (() => {
     g.restore();
   }
 
-  function bird(g,x,y,s,rot,flap,dive,tier,t) {
+  function bird(g,x,y,s,rot,flap,dive,tier,t,pleased=0) {
     const face=Math.cos(rot)<0?-1:1;
     const pitch=Math.atan2(Math.sin(rot),Math.abs(Math.cos(rot))) * .38;
     pose(g,x,y,pitch*face,s*face,s);
-    if(beast(g,'eagle',{flap,dive,t})){g.restore();return;}
+    if(beast(g,'eagle',{flap,dive,t,pleased})){g.restore();return;}
     const light=['','#ffcc65','#ff802e','#78f6ff'][tier];
     const warm=['','#975126','#ce252a','#6037bd'][tier];
     const plumage=gradient(g,0,-38,0,30,'#ffe9aa',warm,ink);
@@ -385,10 +385,10 @@ const AttackCast = (() => {
     g.restore();
   }
 
-  function wolf(g,x,y,s,rot,stride,bite,tier,t) {
+  function wolf(g,x,y,s,rot,stride,bite,tier,t,pleased=0) {
     const face=Math.cos(rot)<0?-1:1, lean=Math.atan2(Math.sin(rot),Math.abs(Math.cos(rot)));
     pose(g,x,y,lean*face*.58,face*s,s);
-    if(beast(g,'wolf',{stride,bite,t})){g.restore();return;}
+    if(beast(g,'wolf',{stride,bite,t,pleased})){g.restore();return;}
     const glow=aura[tier], coat= tier===2?'#b8394c':tier===3?'#6044b8':'#3e659f';
     const fur=gradient(g,0,-42,0,35,'#a4e8ff',coat,'#1e2855','#0c1532');
     const snow=gradient(g,0,-39,8,38,'#fff','#c9f1ff','#6e94ca',coat);
