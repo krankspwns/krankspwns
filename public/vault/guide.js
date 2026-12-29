@@ -14,8 +14,8 @@ function chapters(pc){
     ],
     [
       ['Hammer','hammer','Rush • 40 damage','Swing to sweep. Tap Rush on the ground, aim for 1s, then charge and slam on impact or at the end.','The 4 m slam stuns for 1s. Rush has a 2s cooldown. Seven uses. A multi-hit slam costs one.'],
-      ['Spear','spear','Throw • 50 damage per rival','Stab up close or tap Throw and aim for 1s. The spear pierces multiple rivals and drags them along its path.','A throw spends the spear. Line up rivals with a wall to restart the 2s stun on impact. You can land seven melee hits before it breaks.'],
-      ['Bomb','bomb','Throw • 50 damage','Toss a bomb into a group. It bounces and bursts on contact with a rival or when its fuse runs out.','Two throws. Aim ahead of moving targets to catch them within the 4.2 m blast.'],
+      ['Spear','spear','Throw • 50 damage per rival','Stab up close or tap Throw and aim for 1s. A clear shot can cross the map, piercing and carrying rivals until it hits the rim, a Guardian or a chest.','A throw spends the spear. Line up rivals with a wall to restart the 2s stun on impact. You can land seven melee hits before it breaks.'],
+      ['Bomb','bomb','Throw • 50 damage','A direct hit explodes immediately. Miss and the bomb bounces once, then bursts on the next impact.','Two throws. Aim ahead of moving targets to catch them within the 4.2 m blast.'],
       ['Net','net','Fire net • 3s trap','Fire across a group to trap everyone caught, including teammates. Players can still move and attack within the mesh.','Double jumps and air dashes cannot escape. Grapples and rockets work again when the net dissolves.'],
       ['Mine','mine','Deploy • 50 damage','Plant a landmine 5 m ahead. It arms 0.6s after landing and lasts up to 40s. A rival within 1.15 m triggers a 3 m blast.','Teal mines are friendly. Jump over red mines or use a shield to absorb the blast.'],
       ['Rocket','rocket','Ride • 3 rides of 4s','Steer with '+(pc?'WASD':'the stick')+'. Release to coast or jump to dismount. Crash into a rival, active Guardian or wall to explode.','Deal 50 damage within 3.1 m and knock rivals back. You and allies are safe. Wait 2s between rides.'],
