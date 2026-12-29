@@ -1082,14 +1082,16 @@ body.lt-mobile:has(.role-dock.revealed) {overflow:hidden}
 .platform-head .departure-board {margin-top:0;flex:none}
 .platform-side {display:flex;gap:clamp(4px,.7vw,8px)}
 .lt-mobile #lt-app.full-scene .train-menu .menu-tiles {
-  width:min(440px,calc(100vw - 24px - var(--left) - var(--right)));
-  gap:0;padding:6px 4px;border:1px solid #acd7ed47;border-radius:18px;
+  width:min(368px,calc(100vw - 24px - var(--left) - var(--right)));
+  gap:0;padding:2px 3px;border:1px solid #acd7ed38;border-radius:13px;
   background:linear-gradient(160deg,#213b51fa,#0c1b30fa 70%);
   box-shadow:inset 0 1px #ffffff20,0 8px 20px #02081580
 }
 .lt-mobile #lt-app.full-scene .menu-tiles .menu-tile {
-  border-radius:12px!important;color:#f7f6ec!important;padding:2px 2px 4px!important;
-  background:linear-gradient(#d1ecff2b,#d1ecff2b) right center/1px 65% no-repeat!important
+  height:clamp(44px,11.8dvh,50px)!important;justify-content:center;gap:3px;
+  font-size:11px!important;font-weight:550!important;
+  border-radius:10px!important;color:#f7f6ec!important;padding:2px!important;
+  background:linear-gradient(#d1ecff20,#d1ecff20) right center/1px 52% no-repeat!important
 }
 .lt-mobile #lt-app.full-scene .menu-tiles .tile-leave {background:none!important;color:#ffb7a6!important}
 .lt-mobile #lt-app.full-scene .menu-tiles .menu-tile:is(:focus-visible,:active) {background:#57c6df33!important}
