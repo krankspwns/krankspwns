@@ -106,6 +106,39 @@ export const POSES=['fist','grip','open'];
 export function handmaker(){
   const surface=(roughness,metalness=0)=>new T.MeshStandardMaterial({vertexColors:true,roughness,metalness});
   const finishes={soft:surface(.72),sheen:surface(.34),metal:surface(.3,.62),glow:new T.MeshBasicMaterial({vertexColors:true,toneMapped:false})};
+  // Infuse the actual skin and sleeves so the glow follows every pose.
+  const energy=new T.Vector3();
+  function energize(shader){
+    shader.uniforms.islandPower={value:energy};
+    shader.vertexShader='varying vec3 limb;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nlimb=position;');
+    shader.fragmentShader='varying vec3 limb; uniform vec3 islandPower;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+      if(islandPower.z>0.){
+        float k=islandPower.x,t=islandPower.y;
+        float a=atan(limb.y,limb.x+.00001);
+        float z=limb.z*45.-t*3.;
+        float edge=1.-abs(dot(normal,normalize(vViewPosition)));
+        float path;
+        vec3 glow,hot;
+        if(k<.5){
+          path=abs(sin(z+a+.65*sin(3.*a+t)));
+          glow=vec3(.002,.64,.23);hot=vec3(.76,1.,.11);
+        }else if(k<1.5){
+          path=abs(sin(z*.8-a+sin(a+t)));
+          glow=vec3(.42,.014,1.);hot=vec3(1.,.52,1.);
+        }else if(k<2.5){
+          path=abs(fract(z*.32+abs(fract(a*.955)-.5))-.5)*2.;
+          glow=vec3(.005,.37,1.);hot=vec3(.55,1.,1.);
+        }else{
+          path=abs(sin(4.*a+sin(z+2.*a)+.7*sin(z*1.7+t)));
+          glow=vec3(1.,.04,.001);hot=vec3(1.,.78,.02);
+        }
+        float band=1.-smoothstep(.03,.22,path);
+        float light=clamp(edge*edge*1.7+.72*exp(-3.*path),0.,1.);
+        outgoingLight=mix(outgoingLight,mix(outgoingLight*.32+glow*.28,glow,light)+hot*(band+.28*light),islandPower.z);
+      }
+      #include <opaque_fragment>`);
+  }
+  for(const m of [finishes.soft,finishes.sheen,finishes.metal])m.onBeforeCompile=energize;
   const pair=[];let parts=null,av='',current=null;
   async function load(tries=4){
     try{
@@ -125,7 +158,7 @@ export function handmaker(){
       if(typeof paint==='function'){
         const canvas=document.createElement('canvas');canvas.width=canvas.height=256;paint(canvas.getContext('2d'),256,256);
         const map=new T.CanvasTexture(canvas);map.flipY=false;map.colorSpace=T.SRGBColorSpace;map.wrapS=T.RepeatWrapping;map.anisotropy=4;
-        const material=finishes[finish].clone();material.map=map;out.push([source.clone(),material]);continue;
+        const material=finishes[finish].clone();material.onBeforeCompile=finishes[finish].onBeforeCompile;material.map=map;out.push([source.clone(),material]);continue;
       }
       if(!sets.has(finish))sets.set(finish,[]);sets.get(finish).push([source,paint]);
     }
@@ -177,5 +210,5 @@ export function handmaker(){
     pair.push(o);if(current)o.wear(current);
     return o;
   }
-  return {hand,dress,ready,get avatar(){return av}};
+  return {hand,dress,ready,energy,get avatar(){return av}};
 }

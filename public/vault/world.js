@@ -3,7 +3,7 @@ import {fieldBatches} from './field-batches.js';
 import {rigBatches} from './rig-batch.js';
 import {detail,prepareDetail,propBatches} from './detail.js';
 import {islandEffects,showAura,drawAuras,handAura} from './island-fx.js';
-import {spearMotion,throwPose,firstPersonThrow} from './spear-pose.js';
+import {spearMotion,throwPose,firstPersonThrow,firstPersonDive} from './spear-pose.js';
 import {netLauncher,netEffects} from './nets.js';
 import {explosions} from './explosion.js';
 import {stride,follow,reconcile} from './motion.js';
@@ -78,7 +78,6 @@ export function renderDensity(w,h,dpr,tier,lobby,pressure){
 export function world(canvas,layer,read,feel,benchmark=false,hd=false){
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(42,1,.08,260);
   scene.add(camera);
-  const showHandAura=handAura(camera);
   // High-DPI phones supersample instead of paying for a multisampled
   // framebuffer as well. Desktop and low-DPI screens use hardware AA.
   const renderer=new T.WebGLRenderer({canvas,antialias:!limited&&(!phone||devicePixelRatio<1.5),powerPreference:'high-performance'});
@@ -406,6 +405,7 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
   const hands=new T.Group();camera.add(hands);
   const maker=handmaker(),right=maker.hand(1),left0=maker.hand(-1);
   hands.add(right,left0);
+  const showHandAura=handAura(right,left0,maker.energy);
   // The wrist can roll around a handle without swinging the whole sleeve
   // through the camera. Keep the forearm directed toward the elbow.
   const forearm=new T.Quaternion().setFromEuler(new T.Euler(.52,.64,-.12));
@@ -809,7 +809,7 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
       if(p.dive){
         rig.rotation.y=p.angle;
         rig.rotation.x=p.dive.land?.87:p.dive.kind==='spear'?.2*windup:-.29*windup;
-        if(!(first&&own&&p.dive.kind==='spear')&&!view.gentle&&!reduceEffects&&pulse(30)){
+        if(!(first&&own)&&!view.gentle&&!reduceEffects&&pulse(30)){
           const core=p.dive.kind==='spear'?blue:light;
           burst(q.set(x,p.y+1,z),t,core,p.dive.land?6:2,p.dive.land?.88:.45);
         }
@@ -1151,6 +1151,10 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
         if(kind)right.arm.quaternion.copy(right.quaternion).invert().multiply(forearm);
         else right.arm.quaternion.identity();
         if(cast)firstPersonThrow(right,left0,cast,camera.aspect);
+        if(player.dive?.kind==='hammer')mine.diveLand=player.dive.land??player.dive.release+380;
+        else if(!player.slam||Math.abs(player.slam.at-mine.diveLand)>40)mine.diveLand=0;
+        if(kind==='hammer'&&mine.diveLand&&now-mine.diveLand<530)
+          firstPersonDive(right,left0,now-mine.diveLand,camera.aspect);
         ownHat.visible=!!player.crown;ownHat.position.set(.0+lx,y0+.015,-.60);ownHat.rotation.set(.35,t*.6,0);
         if(player.crown){right.position.set(.15+lx,y0-.02,-.50);left0.position.set(-.15+lx,y0-.02,-.50);right.rotation.set(.25,.35,-.2);left0.rotation.set(.25,-.35,.2);right.pose('grip');left0.pose('grip')}
       }else{
@@ -1422,7 +1426,16 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
         }
         const leave=lodged?0:1-smooth(0,110,age);
         const owner=actors.get(d.by);
-        if(leave&&owner?.palm&&owner.root.visible){
+        const localPlunge=d.plunge&&first&&d.by===player.id&&!lodged;
+        if(localPlunge){
+          // Transfer the shaft from the moving wrist, then converge on the
+          // authoritative flight line as the blade clears the hand.
+          const grip=right.getWorldPosition(q);
+          grip.x+=d.vx*age*.001;grip.y+=d.vy*age*.001;grip.z+=d.vz*age*.001;
+          o.position.lerp(grip,leave);
+          o.translateX(.32*Math.sin(Math.PI*Math.min(1,age/280)));
+          o.rotation.x+=.14*leave;
+        }else if(leave&&owner?.palm&&owner.root.visible){
           // The simulation launches at chest height. Blend the visual shaft
           // out of the actual grip before it follows that trajectory.
           const hand=owner.palm.getWorldPosition(q);
@@ -1433,17 +1446,14 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
           o.translateX(.38*leave);
           o.position.y-=.16*leave;
         }
-        if(d.plunge&&first&&d.by===player.id&&!lodged){
-          // Keep the butt of a diving spear off the lens as the throw leaves the hand.
-          o.translateX(.65*(1-smooth(50,245,age)));
-        }
         const spear=o.userData.gear;
         const girth=d.plunge&&!lodged?1.3+2.5*smooth(95,245,age):width;
-        spear.scale.set(girth,girth,length);
+        const size=localPlunge?.8+.2*smooth(0,95,age):1;
+        spear.scale.set(girth*size,girth*size,length*size);
         spear.position.z=1.42*length*(1-leave);
         spear.rotation.z=((d.pinAt||now)-d.at)*.012;
         const wake=o.userData.trail ||= make.spearWake(o);
-        wake.visible=!lodged;wake.rotation.z=spear.rotation.z;
+        wake.visible=!lodged&&(!localPlunge||age>70);wake.rotation.z=spear.rotation.z;
         wake.scale.setScalar(vaultSimulation.SPEAR_RADIUS*(.18+.82*bloom));
       }else{
         if(o.userData.trail)o.userData.trail.visible=false;

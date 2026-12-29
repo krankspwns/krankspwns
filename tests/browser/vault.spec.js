@@ -1501,6 +1501,32 @@ test('keyboard badges require a desktop pointer even on a tablet with a trackpad
   }
 });
 
+test('first-person hammer lifts overhead and swings down on landing',async({page})=>{
+  await page.goto('/vault/map.js');
+  const poses=await page.evaluate(async()=>{
+    const T=await import('/vendor/three-0.170.0.module.min.js');
+    const {firstPersonDive}=await import('/vault/spear-pose.js');
+    return [1.5,16/9,2.17].map(aspect=>[-1380,-380,-120,0,530].map(age=>{
+      const right=new T.Group(),left=new T.Group();
+      right.arm=new T.Group();
+      right.position.set(.22,-.17,-.42);
+      firstPersonDive(right,left,age,aspect);
+      const head=new T.Vector3(-.55,0,0).applyQuaternion(right.quaternion).add(right.position);
+      const arm=new T.Vector3(0,0,1).applyQuaternion(right.arm.quaternion).applyQuaternion(right.quaternion);
+      return {grip:right.position.y,head:head.y,arm:arm.y};
+    }));
+  });
+  for(const [idle,high,swing,impact,end] of poses){
+    expect(high.grip).toBeGreaterThan(.2);
+    expect(high.arm).toBeLessThan(0);
+    expect(high.head).toBeGreaterThan(high.grip);
+    expect(high.grip).toBeGreaterThan(swing.grip);
+    expect(swing.head).toBeGreaterThan(impact.head);
+    expect(impact.head).toBeLessThan(-.4);
+    expect(end).toEqual(idle);
+  }
+});
+
 test('first-person spear draws back in frame before the plunge releases',async({page})=>{
   await page.goto('/vault/map.js');
   const samples=await page.evaluate(async()=>{
@@ -1901,27 +1927,31 @@ test('first-person island effects change with the power and clear on expiry',asy
   const result=await page.evaluate(async()=>{
     const T=await import('/vendor/three-0.170.0.module.min.js');
     const {handAura}=await import('/vault/island-fx.js');
-    const camera=new T.PerspectiveCamera(72,2,.08,260),draw=handAura(camera);
-    const forms=new Set();
+    const hands=[new T.Group(),new T.Group()],energy=new T.Vector3();
+    for(const [i,hand] of hands.entries()){
+      hand.position.set(i?-.23:.23,-.17,-.42);
+      hand.arm=new T.Group();hand.add(hand.arm);
+    }
+    const draw=handAura(...hands,energy),forms=new Set();
     for(let kind=0;kind<4;kind++){
-      draw({aura:{kind,until:2000}},1,1000,false);
-      const mesh=camera.children[0];
-      if(!mesh.visible)throw Error('Missing local aura');
-      forms.add(mesh.geometry);
-      const edge=mesh.children[0];
-      if(!edge||edge.material.uniforms.kind.value!==kind)throw Error('Missing elemental glow');
-      const vertices=edge.geometry.attributes.position;
-      for(let i=0;i<vertices.count;i++)if(Math.abs(vertices.getX(i))<.55)throw Error('Glow covers aim');
-      const pos=new T.Matrix4();
-      for(let i=0;i<mesh.count;i++){
-        mesh.getMatrixAt(i,pos);
-        if(Math.abs(new T.Vector3().setFromMatrixPosition(pos).project(camera).x)<.55)throw Error('Aura covers aim');
+      const p={aura:{kind,until:2000}};
+      draw(p,1,1000,false);
+      for(const hand of hands){
+        const mesh=hand.arm.children[0];
+        if(!mesh.visible||energy.x!==kind||!energy.z)throw Error('Missing local aura');
+        forms.add(mesh.geometry);
       }
+      hands[0].position.x=.05;
+      draw(p,1.2,1200,false);
+      if(hands[0].arm.children[0].visible)throw Error('Aura covers aim');
+      hands[0].position.x=.23;
+      draw(p,1.5,1500,true);
+      if(energy.y!==0||hands[0].arm.children[0].count>5)throw Error('Reduced motion');
     }
     draw({aura:{kind:3,until:2000}},2,2000,false);
-    return [forms.size,camera.children.length,camera.children[0].visible];
+    return [forms.size,energy.z,hands.every(h=>h.arm.children.length===1&&!h.arm.children[0].visible)];
   });
-  expect(result).toEqual([4,1,false]);
+  expect(result).toEqual([4,0,true]);
 });
 
 test('running fox casts its posed silhouette into an isolated aura mask',async({page})=>{
