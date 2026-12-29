@@ -1,3 +1,4 @@
+import {shieldInterior} from './shield-inside.js';
 import {summonEffects,fitSuit} from './summons.js';
 import {diveImpacts} from './dive-impact.js';
 import {jointMatrices,weaponBatches} from './combat-work.js';
@@ -80,6 +81,7 @@ export function renderDensity(w,h,dpr,tier,lobby,pressure){
 export function world(canvas,layer,read,feel,benchmark=false,hd=false){
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(42,1,.08,260);
   scene.add(camera);
+  const showShield=shieldInterior(camera);
   // High-DPI phones supersample instead of paying for a multisampled
   // framebuffer as well. Desktop and low-DPI screens use hardware AA.
   const renderer=new T.WebGLRenderer({canvas,antialias:!limited&&(!phone||devicePixelRatio<1.5),powerPreference:'high-performance'});
@@ -1313,6 +1315,7 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
       rope.quaternion.setFromUnitVectors(camera.up,q.sub(v).normalize());
     }
     showRange(first&&!view.back&&!out?player:null,h);
+    showShield(first&&!out?player:null,now,view.gentle);
     showHandAura(first&&!out?player:null,t,now,view.gentle,r?.tricks);
     updateHealing(run?r:null,now,camera,view.gentle);
     let bankAge=Infinity;

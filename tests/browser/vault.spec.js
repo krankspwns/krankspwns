@@ -1121,6 +1121,40 @@ test('medkit perimeter crystals survive mesh batching and react only during heal
   expect(result[2].color).not.toBe(result[0].color);
 });
 
+test('first-person shield shows its last charge and bursts only on a second hit',async({page})=>{
+  await page.goto('/vault/map.js');
+  for(const url of ['/vault/map.js','/vault/simulation.js'])await page.addScriptTag({url});
+  const frames=await page.evaluate(async()=>{
+    const T=await import('/vendor/three-0.170.0.module.min.js');
+    const {shieldInterior}=await import('/vault/shield-inside.js');
+    const scene=new T.Scene(),camera=new T.PerspectiveCamera(70,2,.08,260);
+    scene.add(camera);
+    const update=shieldInterior(camera),renderer=new T.WebGLRenderer();
+    renderer.setSize(160,80);
+    const gl=renderer.getContext(),pixels=new Uint8Array(160*80*4);
+    function frame(p,time){
+      update(p,time,false);
+      renderer.render(scene,camera);
+      gl.readPixels(0,0,160,80,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+      let lit=0,gold=0;
+      for(let i=0;i<pixels.length;i+=4){
+        if(pixels[i+1]>20)lit++;
+        if(pixels[i]>pixels[i+2]+10)gold++;
+      }
+      return {lit,gold};
+    }
+    const intact={shield:11000,shieldHits:2},damaged={...intact,shieldHits:1,shieldHit:2000};
+    const popped={shield:0,shieldHits:0,popped:3400,shieldHit:3400};
+    const result=[frame(intact,1500),frame(damaged,2600),frame(popped,3650),frame(popped,4000),frame(intact,11000),frame(null,1500)];
+    renderer.dispose();
+    return result;
+  });
+  expect(frames[0].lit).toBeGreaterThan(1000);
+  expect(frames[1].gold).toBeGreaterThan(frames[0].gold+100);
+  expect(frames[2].lit).toBeGreaterThan(100);
+  for(const frame of frames.slice(3))expect(frame.lit).toBe(0);
+});
+
 test('spring interior stays visible around a clear first-person aim point',async({page})=>{
   await page.goto('/vault/map.js');
   for(const url of ['/vault/map.js','/vault/simulation.js'])await page.addScriptTag({url});
