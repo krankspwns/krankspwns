@@ -242,7 +242,7 @@ test('hold to smash, in-game questions, settings and the Guardian act',async({pa
   await expect(page.locator('#ask')).toBeHidden();
   stage='guard';
   await page.keyboard.press('Space');
-  await expect(page.locator('#banner')).toContainText('The vault wakes');
+  await expect(page.locator('#banner')).toContainText('Summon a Guardian');
   await expect(page.locator('#healthText')).toHaveText('25');
   await expect(page.locator('#health')).toHaveAttribute('data-low','1');
   await expect(page.locator('#labels span[data-hp]')).toHaveCount(3);
