@@ -1,0 +1,93 @@
+#rules{
+  --gap:clamp(7px,1.8dvh,16px);
+  width:min(940px,100vw - var(--screen-left,0px) - var(--screen-right,0px) - 20px);
+  max-width:98vw;height:min(560px,94dvh);max-height:96dvh;
+  padding:var(--gap);border:1px solid #88d9fa99;border-radius:22px;
+  background:radial-gradient(ellipse at top left,#214166,#0c1d38 55%,#0a1428);
+  box-shadow:0 16px 52px #0008,inset 0 1px #d6f5ff59;overflow:hidden;
+}
+#rules[open]{display:grid;grid-template-rows:auto minmax(0,1fr);gap:var(--gap)}
+.guideTop,.guideTop nav{display:flex;align-items:center;gap:var(--gap)}
+.guideTop h2,#guideText h3{font:400 clamp(19px,4.8dvh,32px)/1.1 'Lilita One',system-ui;color:#ffe294;margin:0}
+.guideTop h2{margin-left:6px}
+.guideTop nav{margin:auto;gap:4px;background:#07182cb8;padding:3px;border-radius:32px}
+#rules button{
+  border-radius:30px;min-height:clamp(30px,8dvh,42px);width:auto;
+  background:#19365899;border:1px solid #89d1ee36;box-shadow:none;
+  color:#d5eaff;font-size:clamp(12px,1.6vw,16px)
+}
+#rules nav button{min-width:clamp(60px,11vw,118px);background:none;border-color:transparent;padding:0 8px}
+#rules nav button[aria-pressed=true]{background:linear-gradient(#ffe998,#ffb942);color:#3a2308;text-shadow:none}
+#rules #guideClose{width:clamp(34px,9dvh,44px);aspect-ratio:1;padding:0;font-size:22px}
+.guideBody{display:grid;grid-template-columns:34% minmax(0,1fr);gap:var(--gap);min-height:0}
+#guideList,#guideDetail{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#6c9cbc transparent;touch-action:pan-y}
+#guideList{display:grid;grid-auto-rows:minmax(34px,1fr);gap:clamp(3px,1dvh,9px);padding:3px}
+#guideList.gear{grid-template-columns:repeat(2,minmax(0,1fr))}
+#guideList button{min-height:0;justify-content:start;gap:5%;padding:0 6%;border-radius:14px}
+#guideList button[aria-pressed=true]{background:linear-gradient(120deg,#207389,#154568);border-color:#75fff1;color:white;box-shadow:inset 0 0 14px #47e4ff33}
+#guideList span{width:clamp(23px,6.6dvh,44px);flex:none;display:flex;filter:drop-shadow(0 2px 2px #020b25)}
+#guideList.gear span{width:min(32%,7dvh)}
+#guideList :is(svg,img),#guideStage :is(svg,img){width:100%;height:100%;display:block}
+#guideDetail{position:relative;background:#06132887;border-radius:16px}
+#guideStage{
+  position:relative;overflow:hidden;height:clamp(66px,31dvh,210px);
+  background:linear-gradient(#0d205472,#0e2453bc),url(lobby.webp) center 46%/cover;
+  border-bottom:1px solid #8de7ff44;isolation:isolate;
+}
+#guideStage i,#guideStage b,#guideStage em{position:absolute;inset:0;margin:auto;height:70%;aspect-ratio:1;animation:guideFloat 3s ease-in-out var(--start) infinite}
+#guideStage i{filter:drop-shadow(0 4px 4px #021027aa);z-index:1}
+#guideStage b{border:2px solid #88f9ff;box-shadow:0 0 16px #65ecff,inset 0 0 18px #5ae8ff;border-radius:50%;animation-name:guideWave}
+#guideStage em{height:max-content;display:grid;place-items:center;color:#77ffff;font:bold clamp(18px,4.5dvh,34px) system-ui;text-shadow:0 0 10px #25efff;rotate:calc(var(--n)*90deg + 20deg);animation-name:guidePull}
+#guideStage[data-fx=heal] em{color:#66ffc1;animation-direction:reverse}
+#guideStage:is([data-fx=hit],[data-fx=blast]) b{border-color:#ffcf42;box-shadow:0 0 24px #ff792b,inset 0 0 18px #ffb746;animation-name:guideBurst}
+#guideStage[data-fx=hit] i{animation-name:guideStrike}
+#guideStage[data-fx=blast] i{animation-name:guideLob}
+#guideStage[data-fx=trap] i{animation-name:guideOpen}
+#guideStage[data-fx=spin] i{animation-name:guideTwist}
+#guideStage[data-fx=leap] i{animation-name:guideLeap}
+#guideStage:is([data-fx=dash],[data-fx=pierce]) i{animation-name:guideDash}
+#guideStage[data-fx=pierce] i{rotate:0deg;animation-name:guidePierce}
+#guideStage[data-fx=pierce] em{background:#ff7362;height:16%;border:2px solid #fff3b1;border-radius:50%;left:calc(var(--n)*14% - 16%);animation-name:guideTarget}
+#guideStage[data-fx=guard] b{animation-name:guideGuard}
+#guideStage.paused *{animation-play-state:paused}
+#rules #guideMotion{position:absolute;right:7px;top:7px;background:#08192bcb;padding:0;width:31px;min-height:31px;font-size:13px;z-index:2}
+#guideText{padding:clamp(9px,2.6dvh,21px);font-size:clamp(13px,1.85vw,17px);line-height:1.42}
+#guideText strong{display:block;color:#78f5eb;margin-top:3px}
+#guideText p{margin:.6em 0 0;color:#e2edff;font-weight:500}
+#guideText p+p{color:#bdd4f2}
+@media(max-width:740px){
+  .guideBody:has(.gear){grid-template-columns:39% minmax(0,1fr)}
+  #guideList.gear button{padding:0 3%;gap:2%;font-size:11px}
+  #guideList.gear span{width:29%}
+}
+@media(max-height:420px){
+  #guideStage{height:20dvh}
+  #guideList:not(.gear){grid-auto-rows:minmax(29px,1fr)}
+  #guideText{line-height:1.28}
+  #guideText h3{font-size:18px}
+  #guideText p{margin-top:5px}
+}
+@keyframes guideFloat{50%{transform:translateY(-8%) scale(1.09)}}
+@keyframes guidePull{0%,15%{transform:translateX(32%);opacity:0}35%{opacity:1;transform:translateX(16dvh)}75%,100%{transform:translateX(0);opacity:0}}
+@keyframes guideWave{0%,100%{transform:scale(.7);opacity:0}50%{opacity:.85}90%{transform:scale(1.55);opacity:0}}
+@keyframes guideBurst{0%,52%{opacity:0;transform:scale(.2)}60%{opacity:1}85%,100%{opacity:0;transform:scale(2)}}
+@keyframes guideStrike{0%,100%{transform:translateX(-80%)}30%{transform:translateX(-90%) rotate(-65deg)}54%,78%{transform:rotate(35deg)}}
+@keyframes guideLob{0%{transform:translate(-140%,40%) scale(.5)}30%{transform:translate(-75%,-20%) rotate(130deg)}55%{transform:translateY(12%) rotate(360deg)}65%,90%{opacity:0}100%{opacity:1}}
+@keyframes guideOpen{0%,100%{transform:translateX(-120%) scale(.25)}45%,80%{transform:scale(1.32)}}
+@keyframes guideTwist{50%{transform:rotate(180deg)}100%{transform:rotate(360deg)}}
+@keyframes guideLeap{0%,100%{transform:translate(-100%,30%) scale(.65)}35%,60%{transform:translateY(-17%)}80%{transform:translate(100%,30%) scale(.65)}}
+@keyframes guideDash{0%,25%{transform:translateX(-130%)}72%,100%{transform:translateX(135%)}0%,100%{opacity:0}20%,80%{opacity:1}}
+@keyframes guidePierce{0%,28%{transform:translateX(-140%) rotate(52deg)}70%,100%{transform:translateX(135%) rotate(52deg)}0%,100%{opacity:0}20%,80%{opacity:1}}
+@keyframes guideTarget{0%,50%{transform:scale(1)}70%,100%{transform:scale(.4);opacity:0}}
+@keyframes guideGuard{20%,60%{transform:scale(1.32)}24%,64%{transform:scale(.88);background:#aefaffbb}75%,100%{opacity:0;transform:scale(1.6)}}
+
+#guideStage[data-fx=mine] b{animation-name:guideBurst;border-color:#ff7e73;box-shadow:0 0 16px #ff643a}
+#guideStage[data-fx=mine] i{animation-name:guideMine}
+#guideStage[data-fx=hook] i{animation-name:guideDash}
+#guideStage[data-fx=hook] b{height:3px;aspect-ratio:auto;width:60%;background:#95f8ff;animation-name:guideCable}
+@keyframes guideMine{0%{transform:translate(-130%,-40%) scale(.65)}24%,50%{transform:translateY(12%)}56%{filter:brightness(3)}65%,100%{opacity:0}}
+@keyframes guideCable{0%,25%{transform:scaleX(0);transform-origin:left}55%{transform:scaleX(1)}75%,100%{transform:scaleX(0);transform-origin:right}}
+@media(max-height:330px){
+  #guideText{font-size:12px;padding:7px 9px}
+  #guideText h3,#guideText strong{display:inline;margin-right:8px}
+}

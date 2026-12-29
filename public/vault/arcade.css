@@ -430,6 +430,23 @@
   border:0;background:none;box-shadow:none;
 }
 #app.waiting #stats{justify-content:flex-start;margin-left:5px;font-size:clamp(24px,min(4.5vw,8.5dvh),44px)}
+#app.waiting #stats .turn-name{margin:0;font-size:inherit}
+#app.waiting #back{border:1px solid transparent;background:var(--glass);border-radius:30px}
+#app.waiting #panel:has(#create){
+  left:max(var(--l),3vw);grid-template-columns:minmax(0,1fr);
+  top:calc(50% + 27px);max-height:calc(100dvh - 70px - var(--b));
+}
+#app.waiting #panel input{border-radius:30px;background:#07172aba;border:1px solid #8dd7ff80;padding-inline:14px}
+#app.waiting #panel input:focus{outline:2px solid #ffe7a2;outline-offset:0}
+@media(max-height:400px){
+  #app.waiting #panel:has(#create){gap:5px}
+  #app.waiting #panel:has(#create) :is(input,button){min-height:36px;height:36px}
+}
+@media(max-height:330px){
+  #app.waiting #panel:has(#create){top:calc(59px + var(--screen-top));transform:none;max-height:calc(100dvh - 62px - var(--screen-top) - var(--screen-bottom))}
+  #app.waiting #panel:has(#create) small{display:none}
+  #app.waiting #panel:has(#create) p{line-height:1.2}
+}
 #app.waiting #stats .turn-name span{color:transparent}
 #app.waiting #vaultAccount{
   border:1.5px solid transparent;background:var(--brass);border-radius:30px;
@@ -455,9 +472,9 @@
   content:'';width:9px;height:11px;border:1.5px solid;border-radius:3px;
   box-shadow:3px -3px 0 -1px #1b304a,3px -3px;transform:translateY(1px);
 }
-#app.waiting #panel #invite{gap:6px;color:#bcfffc;background:linear-gradient(145deg,#217686de,#093955ed) padding-box,linear-gradient(145deg,#b6fff8,#2ed2cc) border-box}
+#app.waiting #panel :is(#invite,#join){gap:6px;color:#bcfffc;background:linear-gradient(145deg,#217686de,#093955ed) padding-box,linear-gradient(145deg,#b6fff8,#2ed2cc) border-box}
 #app.waiting #panel #players{background:var(--brass);padding:0 13px}
-#app.waiting #panel #start{
+#app.waiting #panel :is(#start,#create){
   color:#fff0b2;font:400 clamp(18px,2.5vw,24px) 'Lilita One',system-ui;
   text-shadow:0 2px 2px #2b170a;gap:8px;
   background:linear-gradient(125deg,#775024e8,#392740e8) padding-box,

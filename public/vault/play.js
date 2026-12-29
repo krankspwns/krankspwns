@@ -1,3 +1,4 @@
+import {openGuide} from './guide.js';
 import {moves,portraits,voiceIcons} from './action-icons.js';
 import {scoreboard} from './arcade.js';
 import {radar} from './radar.js';
@@ -379,10 +380,11 @@ function render(){
   $('back').hidden=!!room;$('leave').hidden=!room;$('voice').hidden=!room;
   if(!run&&locked())document.exitPointerLock();
   $('app').classList.toggle('run',run);$('panel').hidden=run;$('controls').hidden=!run||p.out;
-  $('app').classList.toggle('waiting',phase==='lobby');
-  if(phase==='lobby'){
-    if(!$('stats').querySelector('.turn-name'))$('stats').innerHTML='<div class="turn-name"><span>Vault</span> <span>Rush</span></div>';
-  }else if(!run)setText('stats',room?'VAULT RUSH':'THE GAME ROOM');
+  const waiting=!room||phase==='lobby';
+  $('app').classList.toggle('waiting',waiting);
+  if(waiting){
+    if(!$('stats').querySelector('.turn-name'))$('stats').innerHTML='<h1 class="turn-name"><span>Vault</span> <span>Rush</span></h1>';
+  }else if(!run)setText('stats','VAULT RUSH');
   if(!run)$('idleWarning').hidden=true;
   if(phase!=='lobby'){
     if($('roster').open)$('roster').close();
@@ -405,7 +407,7 @@ function render(){
   if(phase!=='lobby')lobbyStatus(null);
   if(!room){
     const enteredCode=$('code')?.value??code;
-    $('panel').innerHTML='<small>Sky vaults · 1–12 players</small><h1 class="turn-name"><span>Vault</span> <span>Rush</span></h1><p>Five minutes. Bank treasure. Earn '+vaultSimulation.KO_GOLD+' gold per KO.</p>'+
+    $('panel').innerHTML='<small>Sky vaults · 1–12 players</small><p>Five minutes. Bank treasure. Earn '+vaultSimulation.KO_GOLD+' gold per KO.</p>'+
       (!account?'<input id="name" placeholder="Your name" maxlength="16" aria-label="Your name">':'')+
       '<button class="primary" id="create">Create room</button><div class="row"><input id="code" placeholder="Code" maxlength="4" aria-label="Room code"><button id="join">Join</button></div><button id="mapLook"></button>';mapButton();
     $('code').value=enteredCode;$('create').onclick=()=>entry('create');$('join').onclick=()=>entry('join',$('code').value.trim());
@@ -825,7 +827,7 @@ $('menu').onclick=()=>{
 drawer.addEventListener('click',e=>{
   if(e.target.closest('button')||e.target===drawer&&e.clientX<drawer.getBoundingClientRect().left)drawer.close();
 },true);
-$('help').onclick=()=>{reset();$('rules').showModal()};
+$('help').onclick=()=>{reset();openGuide(view.gentle,desktopControls())};
 $('leave').onclick=()=>ask('Leave Vault Rush?',room?.phase==='run'?'Your seat and any gold in your sack will be lost.':'You can come back with the room code.','Leave',()=>action('leave'));
 const store=()=>{try{localStorage.setItem('vr-options',JSON.stringify(options))}catch{}};
 $('settings').onclick=()=>{
