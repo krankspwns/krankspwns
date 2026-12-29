@@ -1515,7 +1515,7 @@ test('first-person hammer bends the elbow before lifting and swings down on land
       const arm=new T.Vector3(0,0,1).applyQuaternion(right.arm.quaternion).applyQuaternion(right.quaternion);
       const camera=new T.PerspectiveCamera(72,aspect,.08,260);
       const elbow=right.position.clone().addScaledVector(arm,.336).project(camera);
-      return {forward:arm.z,bend:right.bend,elbow:Math.max(Math.abs(elbow.x),Math.abs(elbow.y)),x:right.position.x,z:right.position.z,rotation:right.quaternion.toArray(),grip:right.position.y,head:head.y,arm:arm.y,screen:right.position.clone().project(camera).y};
+      return {edge:elbow.x,forward:arm.z,bend:right.bend,elbow:Math.max(Math.abs(elbow.x),Math.abs(elbow.y)),x:right.position.x,z:right.position.z,rotation:right.quaternion.toArray(),grip:right.position.y,head:head.y,arm:arm.y,screen:right.position.clone().project(camera).y};
     }));
   });
   for(const [idle,early,start,folded,mid,high,swing,impact,end] of poses){
@@ -1525,12 +1525,15 @@ test('first-person hammer bends the elbow before lifting and swings down on land
     expect(folded.bend).toBe(1);
     expect(folded.grip).toBeLessThan(idle.grip+.25*(high.grip-idle.grip));
     expect(mid.bend).toBe(1);
-    expect(mid.arm).toBeCloseTo(folded.arm);
+    expect(mid.forward).toBeLessThan(folded.forward);
+    expect(high.forward).toBeLessThan(mid.forward);
+    expect(high.edge).toBeGreaterThan(.60);
+    expect(folded.z).toBeLessThan(mid.z);
+    expect(mid.z).toBeLessThan(high.z);
     expect(start.grip).toBeLessThan(mid.grip);
     expect(mid.grip).toBeLessThan(high.grip);
-    for(const pose of [start,mid]){
+    for(const pose of [folded,mid]){
       expect(pose.x).toBeCloseTo(high.x);
-      expect(pose.z).toBeCloseTo(high.z);
       expect(pose.rotation).toEqual(high.rotation);
     }
     expect(high.screen).toBeGreaterThan(1.4);

@@ -174,30 +174,31 @@ export function firstPersonDive(right,left,age,aspect){
   // Set the elbow before raising the hammer. The short overlap keeps
   // the grip moving smoothly as the shoulder takes over.
   const fold=ease(-1380,-1010,age);
-  const lift=.17*fold+.83*ease(-1120,-425,age);
+  const lift=ease(-1130,-420,age);
   const swing=ease(-255,15,age),snap=ease(-167,24,age);
+  const guard=fold*(1-swing);
   const bounce=ease(40,172,age)*(1-ease(172,335,age));
   const blend=ease(-1380,-1220,age)*(1-ease(128,530,age));
   const width=Math.min(1.2,aspect/1.78);
   // Lift vertically with the idle grip locked. Start the wrist rotation
   // only as the hammer comes down, keeping the head clear during charge.
   right.position.lerp(elbow.set(
-    .29+(.095*width-.29)*swing,
-    -.19+.835*lift-.863*swing+.073*bounce,
-    -.56-.188*Math.sin(Math.PI*swing)-.04*swing
+    .29+(.095*width-.29)*swing+(.50*width-.29)*guard,
+    -.19+.112*fold+.655*lift-.795*swing+.073*bounce,
+    -.56+guard*(.067+.18*lift)-.188*Math.sin(Math.PI*swing)-.04*swing
   ),blend);
   hammerAngles.set(-.42-1.77*snap+.31*bounce,.08,-1.73+.17*swing);
   right.quaternion.slerp(hammerPose.setFromEuler(hammerAngles),blend);
-  right.flex(fold*(1-swing));
+  right.flex(guard);
   // Interpolate orientations rather than aiming at a moving point close
   // to the wrist, where a small change can turn the sleeve abruptly.
   elbow.set(.49*width,-.28,-.05).sub(right.position).normalize();
   armAim.setFromUnitVectors(sleeveAxis,elbow);
-  const forward=hammerPose.setFromAxisAngle(hammerAxis,Math.PI/2+.42);
+  const forward=hammerPose.setFromAxisAngle(hammerAxis,Math.PI/2+.12+.84*lift);
   forward.slerp(armAim,swing);
   right.arm.quaternion.slerp(forward.premultiply(elbowRotation.copy(right.quaternion).invert()),fold*blend);
-  left.position.x+=blend*(.09*lift-.155*swing);
-  left.position.y+=blend*(.118*lift-.19*swing);
+  left.position.x+=blend*(.084*fold-.135*lift-.054*swing);
+  left.position.y+=blend*(.105*fold-.12*lift-.076*swing);
   left.position.z-=blend*(.235*lift-.18*swing);
   left.rotation.z-=.45*lift*blend;
 }

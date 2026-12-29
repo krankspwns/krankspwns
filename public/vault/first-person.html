@@ -53,7 +53,7 @@ function show(index){
   Array.from(nav.children).forEach((el,i)=>el.setAttribute('aria-pressed',i===index));
   document.querySelector('footer span').textContent=detail;
   video.setAttribute('aria-label',name+' in first person');
-  const version=id==='hammer'?8:id==='spear'?7:3;
+  const version=id==='hammer'?9:id==='spear'?7:3;
   video.poster='/vault/first-person/'+id+'.webp?v='+version;
   video.src='/vault/first-person/'+id+'.mp4?v='+version;
   document.querySelector('a').href=video.src;
