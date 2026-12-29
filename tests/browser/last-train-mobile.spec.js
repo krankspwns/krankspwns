@@ -69,7 +69,7 @@ for (const [width,height] of [[568,320],[740,369],[852,393],[1024,768]]) {
       // The menu stays open while bots are added one after another.
       await page.locator('.train-menu summary').click();
       await expect(page.locator('.train-menu').getByRole('button',{name:'Profile'})).toBeInViewport({ratio:0.99});
-      for(const name of ['Players','Invite ▾','Leave'])await expect(page.locator('.train-menu').getByRole('button',{name,exact:true})).toBeInViewport({ratio:0.99});
+      for(const name of ['Settings','How to play','Sound','Language','Players','Invite','Leave'])await expect(page.locator('.train-menu').getByRole('button',{name,exact:true})).toBeInViewport({ratio:0.99});
       for(let i=2;i<=5;i++){
         await page.getByRole('button',{name:'Add a bot'}).click();
         await expect(travellers).toHaveCount(i);
@@ -88,7 +88,7 @@ for (const [width,height] of [[568,320],[740,369],[852,393],[1024,768]]) {
       await expect(page.locator('.seat .seat-label').last()).toBeInViewport({ratio:0.98});
       await page.locator('.train-menu summary').click();
       await expect(page.locator('.lt-topbar .lt-fabs')).toBeHidden();
-      await expect(page.locator('.train-menu .lang-pill')).toBeVisible();
+      await expect(page.locator('.train-menu .tile-lang')).toBeVisible();
       await shot('tools');
       await page.keyboard.press('Escape');
       await expect(page.locator('.lobby-grid .boarding-model.ready')).toHaveAttribute('data-loaded','5',{timeout:30000});

@@ -384,7 +384,7 @@
   }
   async function invite() {
     const url = location.origin + '/last-train.html?room=' + state.code;
-    try { await navigator.clipboard.writeText(url); announce('Link copied'); root.querySelector('[data-invite]').textContent = 'Copied!'; }
+    try { await navigator.clipboard.writeText(url); announce('Link copied'); (root.querySelector('[data-invite]>span') || root.querySelector('[data-invite]')).textContent = 'Copied!'; }
     catch { error = 'Copy this link: ' + url; render(); }
   }
   function trainMark(cls = '') {
@@ -421,6 +421,9 @@
     menu.style.top = r.bottom + 8 + 'px';
     if (r.left + r.width / 2 > innerWidth / 2) menu.style.right = Math.max(10, innerWidth - r.right) + 'px'; else menu.style.left = Math.max(10, r.left) + 'px';
     document.body.append(menu);
+    // Near the foot of a sideways phone the menu slides up, clear of the home bar.
+    const foot = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--app-bottom')) || 0;
+    menu.style.top = Math.max(8, Math.min(r.bottom + 8, innerHeight - foot - 8 - menu.offsetHeight)) + 'px';
     const away = e => { if (!menu.contains(e.target) && e.target !== anchor) { menu.remove(); document.removeEventListener('pointerdown', away, true); } };
     setTimeout(() => document.addEventListener('pointerdown', away, true));
     menu.querySelector('button')?.focus({ preventScroll: true });
@@ -526,7 +529,7 @@
     if (!window.trainMobileLayout || !['lobby', 'briefing', 'boarding'].includes(state.phase) || !window.Platform?.openProfile) return null;
     const me = [...state.players, ...(state.observers || [])].find(p => p.id === state.meId);
     return el('button', { type: 'button', class: 'card-button profile-tile', 'aria-label': 'Profile', 'data-focus': 'menu-profile', onclick: () => Platform.openProfile() },
-      me ? avatar(me, 'players-face') : null, el('span', {}, txt('b', '', me?.name || ''), txt('small', '', 'Profile')));
+      me ? avatar(me, 'players-face') : null, state.me?.wallet ? el('span', { class: 'tile-credits', 'data-no-tr': '' }, txt('i', '', 'C'), ' ' + state.me.wallet.wp) : txt('span', '', 'Profile'));
   }
   function header() {
     const inRoom = !!(state && seat), w = state?.me?.wallet;

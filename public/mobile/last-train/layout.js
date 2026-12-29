@@ -19,14 +19,49 @@
     const station = root.classList.contains('full-scene');
     if (station) {
       const badge = card.querySelector('.room-badge');
-      if (phase === 'lobby') badge?.remove(); // the departure board shows the code
-      else top.prepend(badge);
-      const crew = document.createElement('div');
-      crew.className = 'menu-crew';
-      crew.append(...card.querySelectorAll('.profile-tile,[data-focus="players"],[data-invite],.pf-bot-controls'));
-      top.prepend(crew);
-    }
-    top.append(...card.querySelectorAll('.restart-button,.leave-button'));
+      const tile = (selector, icon, label) => {
+        const button = root.querySelector('.lt-header').querySelector(selector);
+        if (!button) return null;
+        const art = document.createElement('i');
+        art.className = 'tile-art';
+        const text = document.createElement('span');
+        text.textContent = label;
+        // The bot buttons bring their own robot.
+        if (icon === 'bot') art.append(button.querySelector('.pf-av') || document.querySelector('.lt-header .pf-bot-add .pf-av')?.cloneNode(true) || '');
+        button.className = 'menu-tile tile-' + icon + (icon === 'bot' ? ' ' + button.className : '');
+        button.replaceChildren(art, text);
+        button.setAttribute('aria-label', label);
+        button.title = label;
+        return button;
+      };
+      const profile = card.querySelector('.profile-tile');
+      profile?.classList.add('menu-tile');
+      const crew = [
+        profile,
+        tile('.settings-button', 'settings', 'Settings'),
+        tile('.guide-button', 'guide', 'How to play'),
+        tile('.sound-pill', 'sound', 'Sound'),
+        tile('.lang-pill', 'lang', 'Language'),
+        tile('[data-focus="players"]', 'players', 'Players'),
+        tile('[data-invite]', 'invite', 'Invite'),
+      ];
+      const remove = tile('.pf-bot-remove', 'bot', 'Remove a bot');
+      tile('.pf-bot-add', 'bot', 'Add a bot');
+      if (remove) remove.querySelector('.tile-art').dataset.minus = '−';
+      const tools = top.querySelector('.lt-fabs');
+      // These buttons arrive late and redraw themselves, so name them as the menu opens. The style prints the name.
+      menu.addEventListener('toggle', () => {
+        for (const [name, label] of [['roles-fab','Roles'],['notebook-launcher','Notes'],['letters-launcher','Letters'],['emote-fab','Reactions']]) {
+          const button = tools?.querySelector('.' + name);
+          if (button) button.dataset.label = window.ltI18n.t(label);
+        }
+      });
+      crew.push(card.querySelector('.pf-bot-controls'), tile('.leave-button', 'leave', 'Leave'),
+        tile('.restart-button', 'restart', 'Restart'), phase === 'lobby' ? null : badge, tools);
+      badge?.remove(); // in the lobby the departure board shows the code
+      top.replaceChildren(...crew.filter(Boolean));
+      top.classList.add('menu-tiles');
+    } else top.append(...card.querySelectorAll('.restart-button,.leave-button'));
     const pause = card.querySelector('[data-focus="pause"]');
     const timer = root.querySelector('.role-intro .journey-clock');
     if (pause && timer) {

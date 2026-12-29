@@ -90,7 +90,7 @@ Resolve all victims together, then promote a surviving Trainee, check the winner
 
 In landscape the lobby is the live station platform (`public/last-train-station.js`). Friends walk in as they join and walk off when they leave, a departure board shows the room code and head count, and empty places up to five open the invite menu. The same scene and canvas carry on into the team page and boarding, so the lobby must keep reusing `platformCanvas`.
 
-The lobby, team page and boarding (`full-scene`) use the whole screen, with no room bar and no profile dock. The burger on the departure board (top left on the other two pages) holds Profile, Players, Invite, Add/Remove a bot, the icon buttons, Restart and Leave. It stays open while bots are added. Last Train rooms have no Switch game button; All games is in the menu.
+The lobby, team page and boarding (`full-scene`) use the whole screen, with no room bar and no profile dock. The burger on the departure board (top left on the other two pages) holds matching picture tiles: Profile (avatar and credits; the shop is inside it), Settings, How to play, Sound and Language, then Players, Invite, Add/Remove a bot, Leave and Restart, with Roles, Notes, Letters and Reactions below once the journey starts. It stays open while bots are added. These pages have no Switch game or All games button: Leave goes back to the Last Train entrance.
 
 Select **Open lounge** in the lobby. This is the default when the host starts in landscape. The choice applies to the whole room until the next deal, including portrait clients. Rotating a phone during play does not change the rules.
 

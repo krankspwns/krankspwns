@@ -106,7 +106,7 @@ test('ordered chat preserves drafts through pause, shows findings safely and ret
   }finally{await Promise.all(contexts.map(c=>c.close()));}
 });
 test('duplicate guests choose another name and saved games stay independent',async({page,browser})=>{
-  await page.goto('/last-train.html');await page.getByRole('button',{name:'Create A Room',exact:true}).click();await page.getByLabel('Your name',{exact:true}).fill('Returnee'); await page.locator('.rd-setup .rd-open').click();await expect(page.locator('.room-code')).toBeVisible();const initial=await read(page);await page.locator('.train-menu summary').click();await page.getByRole('button',{name:'Invite ▾',exact:true}).click();await expect(page.getByRole('menuitem',{name:'My Rejoin Code'})).toHaveCount(0);await page.keyboard.press('Escape');
+  await page.goto('/last-train.html');await page.getByRole('button',{name:'Create A Room',exact:true}).click();await page.getByLabel('Your name',{exact:true}).fill('Returnee'); await page.locator('.rd-setup .rd-open').click();await expect(page.locator('.room-code')).toBeVisible();const initial=await read(page);await page.locator('.train-menu summary').click();await page.getByRole('button',{name:'Invite',exact:true}).click();await expect(page.getByRole('menuitem',{name:'My Rejoin Code'})).toHaveCount(0);await page.keyboard.press('Escape');
   const c=await browser.newContext();try{const p=await c.newPage();await p.goto('/last-train.html?room='+initial.code);await expect(p.locator('#lt-name,[data-guest-only=landing]')).toHaveCount(0);
     await p.getByRole('button',{name:'Join Room',exact:true}).click();
     await guestName(p,'Returnee');
@@ -115,7 +115,7 @@ test('duplicate guests choose another name and saved games stay independent',asy
     await expect(p.locator('.room-code')).toHaveText(initial.code);
     await expect(page.locator('.room-code')).toHaveText(initial.code);
     await p.evaluate(async()=>{const make=async(url,name)=>{const v=await(await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'create',name,requestId:crypto.randomUUID()})})).json();return{code:v.code,pid:v.meId,tok:v.tok};};localStorage.setItem('gc-seat',JSON.stringify(await make('/api/grand-con','Con tester')));localStorage.setItem('sct',JSON.stringify(await make('/api/game','Row tester')));localStorage.setItem('arcade-last-game','last-train');});
-    await p.goto('/');await expect(p).toHaveURL(/last-train\.html/);await expect(p.locator('.room-code')).toHaveText(initial.code);await p.locator('.train-menu summary').click();await p.getByRole('link',{name:'All games',exact:true}).click();await p.getByRole('link',{name:/Grand Con: Gallery/}).click();await expect(p.locator('.room-code')).toBeVisible();await p.goto('/');await expect(p).toHaveURL(/grand-con\.html/);await p.getByRole('link',{name:'All games',exact:true}).click();await p.getByRole('link',{name:/Last Train/}).click();await expect(p.locator('.room-code')).toHaveText(initial.code);
+    await p.goto('/');await expect(p).toHaveURL(/last-train\.html/);await expect(p.locator('.room-code')).toHaveText(initial.code);await p.goto('/?games=1');await p.getByRole('link',{name:/Grand Con: Gallery/}).click();await expect(p.locator('.room-code')).toBeVisible();await p.goto('/');await expect(p).toHaveURL(/grand-con\.html/);await p.getByRole('link',{name:'All games',exact:true}).click();await p.getByRole('link',{name:/Last Train/}).click();await expect(p.locator('.room-code')).toHaveText(initial.code);
   }finally{await c.close();}
 });
 
