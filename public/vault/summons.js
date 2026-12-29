@@ -3,6 +3,14 @@ import * as T from '/vendor/three-0.170.0.module.min.js';
 // One chassis per dock. Only its owner can move it off the platform.
 const clamp=x=>Math.min(1,Math.max(0,x));
 const tau=Math.PI*2;
+// Use the same pose in the arena and the close-up lessons. The feet enter
+// the greaves, the torso grows into the cuirass and the head stays exposed.
+export function fitSuit(rig,p,now){
+  const u=p.assembleUntil>now?clamp((now-p.boarded-240)/1060):1,fit=u*u*(3-2*u);
+  rig.position.y+=.53*fit;
+  rig.scale.multiplyScalar(1+.43*fit);
+  rig.rotation.set(0,p.angle,0);
+}
 function group(parent,x=0,y=0,z=0){
   const o=new T.Group();o.position.set(x,y,z);parent.add(o);return o;
 }
@@ -63,13 +71,41 @@ function chassis(scene,m,astral){
       add(joint,box,light,side*w*.129,-h*.095,.235,w*.29,.028,.024,0,0,side*.56);
     return joint;
   }
-  // The cockpit surrounds the actual avatar rig. Keep its face and hat clear.
+  // Two halves of a gorget swivel shut from behind the neck. The brow
+  // stays open for ears, hair, hats and the equipped character's face.
+  const collar=[];
+  for(const side of [-1,1]){
+    const guard=group(base);
+    collar.push({side,guard});
+    for(const [r,h,y,c] of [[.83,.32,1.99,hull],[.86,.043,2.14,gold],[.84,.046,1.86,light]]){
+      const curve=new T.CylinderGeometry(r,r*.94,h,18,1,true,side>0?.57:Math.PI,Math.PI-.57);
+      const edge=curve.attributes.position;
+      for(let j=0;j<edge.count;j++){
+        const f=Math.max(0,edge.getZ(j)/r);
+        edge.setY(j,edge.getY(j)-.29*f*f);
+      }
+      curve.computeVertexNormals();
+      add(guard,curve,c,0,y,0,1,1,.86);
+    }
+    const ear=group(guard,side*.76,2.28,-.06);
+    ear.rotation.y=side*1.28;
+    for(const [r,z,c] of [[.355,0,dark],[.31,.08,gold],[.267,.14,hull],[.206,.17,dark],[.141,.2,light]])
+      add(ear,drum(r,r,.098,12),c,0,0,z,1,1,1,Math.PI/2);
+    add(ear,ring,hot,0,0,.246,.19,.19,.19);
+    blade(guard,astral?porcelain:trim,side*.76,2.3,-.17,.29,.57,.27,side);
+    armor(guard,.65*side,1.94,.48,.34,.51,hull,-side*.45,side*.72);
+    for(let j=0;j<3;j++){
+      add(guard,box,j===1?light:gold,side*(.33+.085*j),1.82+j*.034,.686-.055*j,.08,.083,.117,0,side*.61);
+    }
+  }
+  // Lower chest and hinged neck plates overlap below the chin.
+  body.scale.y=.88;
   dome(body,dark,0,1.58,0,.91,.69,.75);
   band(body,hull,1.76,.97,.57,.82);
   for(const [y,r,h,c] of [[1.11,.56,.2,dark],[1.24,.65,.09,gold],[1.98,.96,.11,gold],[2.06,.89,.09,dark],[2.12,.83,.043,light]])
     band(body,c,y,r,h,r*.86);
   for(const side of [-1,1]){
-    const face=group(base);plates.push({face,side});face.rotation.y=side<0?Math.PI:0;
+    const face=group(base);face.scale.y=.88;plates.push({face,side});face.rotation.y=side<0?Math.PI:0;
     for(const [z,r,c] of [[.76,.46,gold],[.8,.4,dark],[.83,.32,trim],[.86,.255,dark]])
       add(face,drum(r,r,.09,astral?12:8),c,0,1.61,z,1,1,1,Math.PI/2);
     for(const d of [-1,1]){
@@ -190,7 +226,7 @@ function chassis(scene,m,astral){
   }
   // Keep only the moving joints. Batch the fixed detailing into each joint
   // before cast() merges equal materials, including nested trim and vents.
-  for(const joint of [...plates.map(p=>p.face),...limbs.flatMap(l=>[l.leg,l.arm])]){
+  for(const joint of [...collar.map(c=>c.guard),...plates.map(p=>p.face),...limbs.flatMap(l=>[l.leg,l.arm])]){
     for(const child of [...joint.children]){
       if(!child.isGroup)continue;
       const meshes=[];
@@ -298,12 +334,18 @@ function chassis(scene,m,astral){
       face.position.set(0,6*(1-lock(1240,660)),side*(1-chest)*1.93);
       face.rotation.x=side*(1-chest)*.58;
     }
-    rotor.position.y=1.65+6*(1-lock(1150,920));
+    for(const {side,guard} of collar){
+      const close=lock(1560+side*75,650);
+      guard.position.set(side*1.48*(1-close),4*(1-lock(1030,680)),-.68*(1-close));
+      guard.rotation.y=side*.83*(1-close);
+    }
+    rotor.position.y=1.98+6*(1-lock(1150,920));
     const pulse=p?.pulse?clamp((now-p.pulse)/820):1;
     const wind=Math.sin(Math.PI*pulse);
     body.position.z=-1.58*(1-lock(1100,1470));
     body.position.y=7*(1-k)+(quiet?0:(astral?.12:.046)*Math.sin(t*5)+(astral?.39*wind:-.38*wind));
     for(const {face} of plates)face.position.y+=body.position.y;
+    for(const {guard} of collar)guard.position.y+=Math.min(.1,body.position.y)*.26;
     hot.color.setHex(flare>.54?0xffffff:astral?0x8cffff:0xffec73);
     body.rotation.x=quiet?0:.21*wind+(astral?-.13:.37)*fire;
     rotor.rotation.z=quiet?0:t*.86+pulse*tau;

@@ -575,7 +575,7 @@ function connect(r,p,now,rewind){
   const weapon=WEAPONS[p.weapon],arm=weapon||FIST,heavy=p.heavy===p.swing,g=closestGuard(r.world,p);
   const found=target(r,p,now,arm.reach+(heavy?.3:0),arm.arc),chain=p.chainAt>now-1700?(p.combo||0)+1:1,finish=!weapon&&!heavy&&chain%3===0;
   const counter=p.riposte===p.swing,upper=p.upper===p.swing;
-  const damage=p.robot?22:counter?30:upper?17:weapon?(heavy?arm.heavy:arm.damage):heavy?DAMAGE.smash:finish?DAMAGE.finish:DAMAGE.punch;
+  const damage=p.robot?(map.VERSION>=40?30:22):counter?30:upper?17:weapon?(heavy?arm.heavy:arm.damage):heavy?DAMAGE.smash:finish?DAMAGE.finish:DAMAGE.punch;
   if(r.world?.expedition&&heavy&&p.weapon==='hammer'){
     // The charged strike lands just ahead of the grip, like Titan Smash.
     const at=p.slam?.at===p.swing?p.slam:{x:p.x+1.45*Math.sin(p.swingAngle),z:p.z+1.45*Math.cos(p.swingAngle)};
@@ -1500,6 +1500,7 @@ function fireTech(r,p,now){
 }
 function advanceTech(r,p,now,dt){
   const a=p.tech,plasma=p.robot==='astral',speed=plasma?40:18;
+  const damage=map.VERSION>=40?(plasma?50:40):(plasma?40:24);
   const front=(now-a.at)*speed/1000;
   if(front>a.range+speed*.45){delete p.tech;return}
   const rear=front-speed*dt;
@@ -1514,11 +1515,11 @@ function advanceTech(r,p,now,dt){
   }
   for(const q of r.players){
     if(!rival(r,p,q)||down(q,now)||!contact(q,'p'+q.id))continue;
-    if(hurt(r,q,now,a,{by:p.id,damage:plasma?40:24,stun:plasma?280:1300,push:plasma?10:2,lift:plasma?2:5})){
+    if(hurt(r,q,now,a,{by:p.id,damage,stun:plasma?280:1300,push:plasma?10:2,lift:plasma?2:5})){
       p.landed=now;p.dealt=q.taken;p.struck=q.id;stat(p,'hits');
     }
   }
-  for(const g of r.world.guards||[])if(g.hp&&contact(g,'g'+g.kind,.75))dent(r,p,now,g,40);
+  for(const g of r.world.guards||[])if(g.hp&&contact(g,'g'+g.kind,.75))dent(r,p,now,g,map.VERSION>=40?damage:40);
   targets(r).forEach((c,i)=>{if(c.hp&&!c.wait&&contact(c,'c'+i,.35))hitChest(r,c,p,50,now)});
 }
 function robotAction(r,p,op,now){
@@ -1532,7 +1533,7 @@ function robotAction(r,p,op,now){
   }
   if(op!=='grab'||p.robotReady>now)return;
   const pull=p.robot==='astral',radius=pull?10:7;
-  p.pulse=now;p.pulseX=p.x;p.pulseZ=p.z;p.robotReady=now+5000;
+  p.pulse=now;p.pulseX=p.x;p.pulseZ=p.z;p.robotReady=now+(map.VERSION>=40?3000:5000);
   for(const q of r.players){
     const d=distance(p,q);
     if(!rival(r,p,q)||d>radius||Math.abs(p.y-q.y)>4)continue;
