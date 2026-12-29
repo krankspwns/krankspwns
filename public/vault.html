@@ -60,6 +60,13 @@
 </section></main>
 <dialog id="roster" aria-labelledby="rosterTitle">
 <div class="party"><h2 id="rosterTitle">Players</h2><button aria-label="Close players" onclick="this.closest('dialog').close()">×</button></div>
+<div id="botTools" hidden>
+  <strong>Beta testing</strong>
+  <button id="remove" aria-label="Remove a bot">−</button>
+  <button id="add">+ Bot</button>
+  <button id="bots" aria-describedby="botHelp"></button>
+  <span id="botHelp"></span>
+</div>
 <p id="teamHint" aria-live="polite" hidden></p><div id="members"></div>
 </dialog>
 <dialog id="drawer" aria-labelledby="menuTitle">
