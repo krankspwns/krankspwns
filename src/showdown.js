@@ -53,13 +53,20 @@ function atkEngine(host = document.body) {
   const cv = document.createElement('canvas'); cv.className = 'atkcv'; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
   cv.style.cssText = `position:fixed;left:0;top:0;width:${W}px;height:${H}px;pointer-events:none;z-index:${host === document.body ? 81 : 5}`;
   const ctx = cv.getContext('2d'); ctx.scale(dpr, dpr);
-  const parts = [], bolts = [], rings = [], slashes = [], beams = [], layers = new Set();
+  const parts = [], bolts = [], blooms = [], puffs = new Map(), rings = [], slashes = [], beams = [], layers = new Set();
   const rnd = (a, b) => a + Math.random() * (b - a);
   const sprites = new Map();
   const sprite = (c) => {   // a soft glowing dot in that colour, drawn once and reused
     const key = ((c[0] >> 4) << 8) | ((c[1] >> 4) << 4) | (c[2] >> 4);
     let s = sprites.get(key);
     if (!s) { s = document.createElement('canvas'); s.width = s.height = 64; const g = s.getContext('2d'); const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, `rgba(${c[0]|0},${c[1]|0},${c[2]|0},1)`); gr.addColorStop(0.35, `rgba(${c[0]|0},${c[1]|0},${c[2]|0},.55)`); gr.addColorStop(1, `rgba(${c[0]|0},${c[1]|0},${c[2]|0},0)`); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); sprites.set(key, s); }
+    return s;
+  };
+  // Larger fire and smoke use painted swirls, in a coarse palette so only a few are ever made.
+  const swirl = (c, n) => {
+    const key = ((c[0] >> 5) << 7) | ((c[1] >> 5) << 4) | ((c[2] >> 5) << 1) | n;
+    let s = puffs.get(key);
+    if (!s) puffs.set(key, s = BattleArt.puff([...c].map(v => ((v >> 5) << 5) + 16), n));
     return s;
   };
   // The interpolated color is consumed immediately. Reuse its storage across particles.
@@ -105,7 +112,7 @@ function atkEngine(host = document.body) {
     beam(x0, y0, x1, y1, o = {}) { const { w = 26, col = [255, 190, 70], ms = 80 } = o; beams.push({ x0, y0, x1, y1, w, col, life: ms, max: ms }); },
     speed(x, y, dx, dy, n = 4) { const l = Math.hypot(dx, dy) || 1; for (let i = 0; i < n; i++) { emit({ x: x + rnd(-90, 90), y: y + rnd(-90, 90), vx: (-dx / l) * 900, vy: (-dy / l) * 900, g: 0, life: 260, s: 3, s1: 1, col: [230, 240, 255], col1: [150, 190, 255], drag: 1 }); } },
     // the big one: a fireball with a flash, shockwaves, sparks, smoke and embers
-    explosion(x, y, power = 1, pal = null) { const c0 = pal ? pal[0] : [255, 200, 80], c1 = pal ? pal[1] : [190, 30, 0], cr = pal ? pal[2] : [255, 220, 140]; api.burst(x, y, 4, { spd: [0, 30], life: [90, 170], s: [55 * power, 95 * power], col: [255, 250, 235], col1: c0, g: 0 }); api.burst(x, y, 46 * power, { spd: [120, 560], life: [500, 1100], s: [14, 34], col: c0, col1: c1, g: 160 }); api.burst(x, y, 30 * power, { spd: [200, 700], life: [350, 800], s: [2, 5], col: [255, 245, 220], col1: c0, g: 260 }); api.smoke(x, y, 12 * power); api.ring(x, y, 220 * power, cr, 560, 10); api.ring(x, y, 140 * power, c0, 420, 6); api.debris(x, y, Math.round(9 * power)); if (power >= 1.2) api.chroma(x, y, 150 * power); },
+    explosion(x, y, power = 1, pal = null) { const c0 = pal ? pal[0] : [255, 200, 80], c1 = pal ? pal[1] : [190, 30, 0], cr = pal ? pal[2] : [255, 220, 140]; blooms.push({ x, y, r: 92 * power, art: BattleArt.blast(c0, c1), turn: rnd(0, 6.283), life: 420, max: 420 }); api.burst(x, y, 4, { spd: [0, 30], life: [90, 170], s: [55 * power, 95 * power], col: [255, 250, 235], col1: c0, g: 0 }); api.burst(x, y, 46 * power, { spd: [120, 560], life: [500, 1100], s: [14, 34], col: c0, col1: c1, g: 160 }); api.burst(x, y, 30 * power, { spd: [200, 700], life: [350, 800], s: [2, 5], col: [255, 245, 220], col1: c0, g: 260 }); api.smoke(x, y, 12 * power); api.ring(x, y, 220 * power, cr, 560, 10); api.ring(x, y, 140 * power, c0, 420, 6); api.debris(x, y, Math.round(9 * power)); if (power >= 1.2) api.chroma(x, y, 150 * power); },
     // Flying creatures draw before the other effect layers.
     trailLayer(fn) { fn.trail = true; return api.layer(fn); },
     layer(fn) { layers.add(fn); return () => layers.delete(fn); },   // draw anything each frame, under the particles
@@ -124,7 +131,13 @@ function atkEngine(host = document.body) {
       ctx.strokeStyle = `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${al})`; ctx.lineWidth = Math.max(1, p.s * (1 - k * 0.6)); ctx.lineCap = 'round';
       ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - ux * len, p.y - uy * len); ctx.stroke(); return;
     }
-    const k = 1 - p.life / p.max, size = Math.max(0.5, p.s + (p.s1 - p.s) * k), c = mix(p.col, p.col1, Math.min(1, k * 1.4)); ctx.globalAlpha = Math.max(0, p.a * Math.pow(1 - k, p.add ? 1.2 : 0.8)); ctx.drawImage(sprite(c), p.x - size, p.y - size, size * 2, size * 2); ctx.globalAlpha = 1; }
+    const k = 1 - p.life / p.max, size = Math.max(0.5, p.s + (p.s1 - p.s) * k), c = mix(p.col, p.col1, Math.min(1, k * 1.4)); ctx.globalAlpha = Math.max(0, p.a * Math.pow(1 - k, p.add ? 1.2 : 0.8));
+    if (p.s < 12 && p.s1 < 12 || lite) ctx.drawImage(sprite(c), p.x - size, p.y - size, size * 2, size * 2);
+    else {     // each swirl keeps its own turn, so neighbours never look stamped
+      p.turn ??= Math.random() * 6.283; const a = p.turn + k * .8, ca = Math.cos(a) * size / 48, sa = Math.sin(a) * size / 48;
+      ctx.save(); ctx.transform(ca, sa, -sa, ca, p.x, p.y); ctx.drawImage(swirl(c, p.turn > 3.14 ? 1 : 0), -48, -48); ctx.restore();
+    }
+    ctx.globalAlpha = 1; }
   const loop = (now) => {
     if (!alive) return;
     const raw = Math.max(0, Math.min(100, now - last)); last = now;
@@ -142,7 +155,7 @@ function atkEngine(host = document.body) {
     if (!scale && heldFrame) { requestAnimationFrame(loop); return; }
     heldFrame = !scale;
     // nothing to draw and nothing left on the canvas: skip the frame (no clear, no upload)
-    const busy = layers.size || parts.length || bolts.length || rings.length || slashes.length || beams.length;
+    const busy = layers.size || blooms.length || parts.length || bolts.length || rings.length || slashes.length || beams.length;
     if (!busy && !dirty) { requestAnimationFrame(loop); return; }
     dirty = !!busy;
     ctx.clearRect(0, 0, W, H);
@@ -161,6 +174,11 @@ function atkEngine(host = document.body) {
     }
     parts.length = live;
     for (let i = live - 1; i >= 0; i--) if (parts[i].visible && !parts[i].add) draw(parts[i]);
+    for (let i = blooms.length - 1; i >= 0; i--) {
+      const b = blooms[i]; b.life -= dt; if (b.life <= 0) { blooms.splice(i, 1); continue; }
+      const k = 1 - b.life / b.max, r = b.r * (.35 + .75 * (1 - Math.pow(1 - k, 3)));
+      ctx.save(); ctx.globalAlpha = Math.min(1, (1 - k) * 2.1); ctx.translate(b.x, b.y); ctx.rotate(b.turn + k * .25); ctx.drawImage(b.art, -r, -r, r * 2, r * 2); ctx.restore();
+    }
     ctx.globalCompositeOperation = 'lighter';
     for (let i = live - 1; i >= 0; i--) if (parts[i].visible && parts[i].add) draw(parts[i]);
     for (let i = beams.length - 1; i >= 0; i--) { const b = beams[i]; b.life -= dt; if (b.life <= 0) { beams.splice(i, 1); continue; } const k = b.life / b.max; ctx.lineCap = 'round'; for (const [ww, al, cc] of [[b.w * 2.2, 0.18, b.col], [b.w, 0.5, b.col], [b.w * 0.4, 0.95, [255, 250, 230]]]) { ctx.strokeStyle = `rgba(${cc[0]},${cc[1]},${cc[2]},${al * k})`; ctx.lineWidth = ww; ctx.beginPath(); ctx.moveTo(b.x0, b.y0); ctx.lineTo(b.x1, b.y1); ctx.stroke(); } }
@@ -199,11 +217,16 @@ function atkEngine(host = document.body) {
     for (let i = slashes.length - 1; i >= 0; i--) {   // a bright crescent that sweeps across and fades
       const s = slashes[i]; s.life -= dt; if (s.life <= 0) { slashes.splice(i, 1); continue; }
       const k = 1 - s.life / s.max, reveal = Math.min(1, k / 0.35), fade = k < 0.35 ? 1 : 1 - (k - 0.35) / 0.65;
-      const ca = Math.cos(s.ang), sa = Math.sin(s.ang), x0 = s.x - ca * s.len / 2, y0 = s.y - sa * s.len / 2, bend = s.len * 0.18;
-      const pt = (t) => { const u = 1 - t, cx = s.x - sa * bend, cy = s.y + ca * bend; return [u * u * x0 + 2 * u * t * cx + t * t * (x0 + ca * s.len), u * u * y0 + 2 * u * t * cy + t * t * (y0 + sa * s.len)]; };
-      for (const [ww, al, cc] of [[s.w * 2.4, 0.22, s.col], [s.w, 0.6, s.col], [s.w * 0.35, 1, [255, 255, 255]]]) { ctx.strokeStyle = `rgba(${cc[0]},${cc[1]},${cc[2]},${al * fade})`; ctx.lineWidth = ww; ctx.lineCap = 'round'; ctx.beginPath(); for (let j = 0; j <= 18; j++) { const q = pt((j / 18) * reveal); j ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); } ctx.stroke(); }
+      ctx.save(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = fade; ctx.translate(s.x, s.y); ctx.rotate(s.ang); ctx.translate(-s.len / 2, 0);
+      BattleArt.stroke(ctx, s.len, s.w * 1.15, s.len * .09, Math.max(.02, reveal), s.col); ctx.restore();
     }
-    for (let i = rings.length - 1; i >= 0; i--) { const r = rings[i]; r.life -= dt; if (r.life <= 0) { rings.splice(i, 1); continue; } const k = 1 - r.life / r.max, e = 1 - Math.pow(1 - k, 3); ctx.strokeStyle = `rgba(${r.col[0]},${r.col[1]},${r.col[2]},${(1 - k) * 0.9})`; ctx.lineWidth = Math.max(1, r.w * (1 - k)); ctx.beginPath(); ctx.arc(r.x, r.y, r.r1 * e, 0, 6.283); ctx.stroke(); }
+    for (let i = rings.length - 1; i >= 0; i--) { const r = rings[i]; r.life -= dt; if (r.life <= 0) { rings.splice(i, 1); continue; } const k = 1 - r.life / r.max, e = 1 - Math.pow(1 - k, 3); 
+      // One loaded brush, turned round the blast: thick where it lands and dry where it lifts, with a gold line inside.
+      const R = r.r1 * e, w = Math.max(1, r.w * (1 - k) * 1.5), turn = r.turn ??= Math.random() * 6.283, brush = new Path2D();
+      brush.arc(r.x, r.y, R, 0, 6.2832); brush.closePath(); const ix = r.x + Math.cos(turn) * w * .42, iy = r.y + Math.sin(turn) * w * .42, ir = Math.max(0, R - w * .6); brush.moveTo(ix + ir, iy); brush.arc(ix, iy, ir, 0, 6.2832); brush.closePath();
+      ctx.fillStyle = `rgba(${r.col[0]},${r.col[1]},${r.col[2]},${(1 - k) * .9})`; ctx.fill(brush, 'evenodd');
+      if (r.w >= 6 && R > 12) { ctx.strokeStyle = `rgba(239,197,108,${(1 - k) * .7})`; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(r.x, r.y, R - w * 1.1 - 2 > 0 ? R - w * 1.1 - 2 : 0, turn + .4, turn + 5.2); ctx.stroke(); }
+    }
     requestAnimationFrame(loop);
   };
   requestAnimationFrame(loop);

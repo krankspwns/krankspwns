@@ -41,6 +41,54 @@ const BattleArt = (() => {
     }
     g.restore();
   }
+  const paintNow = (...a) => { for (const _ of daub(...a)); };
+  const css = (c, a = 1) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
+  // Fire and smoke are small swirls of brush dabs instead of blurred dots.
+  function puff(c, seed = 1) {
+    const s = document.createElement('canvas'), g = s.getContext('2d'); s.width = s.height = 96; g.translate(48, 48);
+    const core = g.createRadialGradient(0, 0, 0, 0, 0, 40); core.addColorStop(0, css(c, .75)); core.addColorStop(1, css(c, 0)); g.fillStyle = core; g.fillRect(-48, -48, 96, 96);
+    paintNow(g, 20, arSeeded('puff' + seed), 17, .72, (a, b) => { const t = a * tau, d = b * 27; return [Math.cos(t) * d, Math.sin(t) * d, t + 1.9, c.map(v => v * (1.12 - b * .5))]; });
+    return s;
+  }
+  // The heart of a blast: ragged painted petals, dark at the rim and white hot inside.
+  const blasts = new Map();
+  function blast(c0, c1) {
+    const key = c0.join() + '|' + c1.join();
+    if (blasts.has(key)) return blasts.get(key);
+    const s = document.createElement('canvas'), g = s.getContext('2d'), rand = arSeeded('blast' + key); s.width = s.height = 320; g.translate(160, 160); g.scale(1.5, 1.5);
+    const tips = Array.from({ length: 13 }, () => .66 + rand() * .34);
+    const petals = r => {
+      const p = new Path2D(); p.moveTo(r * .5, 0);
+      tips.forEach((tip, i) => { const a = i / 13 * tau, b = (i + 1) / 13 * tau, m = a + (b - a) * .62;
+        p.quadraticCurveTo(Math.cos(a + .10) * r * tip * .8, Math.sin(a + .10) * r * tip * .8, Math.cos(m) * r * tip, Math.sin(m) * r * tip);
+        p.quadraticCurveTo(Math.cos(b - .06) * r * .62, Math.sin(b - .06) * r * .62, Math.cos(b) * r * .5, Math.sin(b) * r * .5); });
+      p.closePath(); return p;
+    };
+    const rim = petals(100), mid = petals(76), deep = c1.map(v => v * .62);
+    g.fillStyle = css(c1); g.fill(rim); g.save(); g.clip(rim);
+    paintNow(g, 130, rand, 24, .75, (a, b) => { const t = a * tau, d = 30 + b * 70, k = clamp((d - 38) / 62); return [Math.cos(t) * d, Math.sin(t) * d, t + .35, c0.map((v, n) => v + (deep[n] - v) * k)]; });
+    engrave(g, rim, .5); g.restore(); gild(g, rim, 1.7);
+    g.fillStyle = css(c0); g.fill(mid); g.save(); g.clip(mid);
+    paintNow(g, 70, rand, 20, .8, (a, b) => { const t = a * tau, d = b * 74, k = clamp((d - 16) / 56); return [Math.cos(t) * d, Math.sin(t) * d, t + .3, [255, 250, 228].map((v, n) => v + (c0[n] - v) * k)]; }); g.restore();
+    blasts.set(key, s); return s;
+  }
+  // A brushed crescent from (0,0) along +x: dark ink, colour, a pale heart and dry bristles at the tail.
+  function stroke(g, len, width, bend, reveal, color) {
+    const at = (t, side) => [t * len, 4 * bend * t * (1 - t) + side * width * Math.sin(Math.PI * Math.pow(clamp(t / reveal), 1.25)) * .5];
+    const body = (from, to, wide) => {
+      const p = new Path2D();
+      for (let i = 0; i <= 20; i++) { const t = from + (to - from) * i / 20, [x, y] = at(t, -wide); i ? p.lineTo(x, y) : p.moveTo(x, y); }
+      for (let i = 20; i >= 0; i--) { const t = from + (to - from) * i / 20, [x, y] = at(t, wide); p.lineTo(x, y); }
+      p.closePath(); return p;
+    };
+    const full = body(0, reveal, 1.35); g.fillStyle = css(color, .92); g.fill(full); engrave(g, full, .35); gild(g, full, 1.3);
+    g.fillStyle = css(color.map(v => v + (255 - v) * .55)); g.fill(body(.06 * reveal, reveal, .72));
+    g.fillStyle = '#fff'; g.fill(body(.2 * reveal, reveal, .3));
+    g.strokeStyle = css(color, .8); g.lineWidth = 1.1;
+    for (const [side, from, to] of [[-2.1, .10, .62], [1.9, .2, .8], [2.7, .05, .45]]) {
+      g.beginPath(); for (let i = 0; i <= 10; i++) { const [x, y] = at((from + (to - from) * i / 10) * reveal, side); i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke();
+    }
+  }
   function gradient(g, x, y, dx, dy, ...colors) {
     const ramp = g.createLinearGradient(x, y, dx, dy);
     colors.forEach((c, i) => ramp.addColorStop(i / (colors.length - 1), c));
@@ -313,23 +361,32 @@ const BattleArt = (() => {
 
   // A tapered arc swept out by the moving tip, plus finer strands of ink.
   function cut(g,x,y,angle,span,progress,tier) {
-    const [red,silk] = bladeColors[tier];
+    const [red,silk,dark] = bladeColors[tier];
     const k = clamp(progress);
     if (k<=0 || k>=1) return;
     const end = -1.35+2.7*clamp(k*2.6), start = -1.35+2.7*k*k;
     g.save(); g.translate(x,y); g.rotate(angle); g.scale(span,span);
     g.globalAlpha *= Math.min(1,(1-k)*2.4);
-    for (const [width,fill] of [[.27,red+'70'],[.145,red],[.083,silk],[.034,'#fff']]) {
-      g.fillStyle=fill; g.beginPath();
+    for (const [width,fill] of [[.27,dark],[.19,red],[.095,silk],[.036,'#fff']]) {
+      const blade=new Path2D();
       for(let i=0;i<=32;i++) {
         const a = start+(end-start)*i/32;
-        g.lineTo(Math.sin(a),.45-.45*Math.cos(a));
+        blade.lineTo(Math.sin(a),.45-.45*Math.cos(a));
       }
       for(let i=32;i>=0;i--) {
         const a = start+(end-start)*i/32;
-        g.lineTo(Math.sin(a),.45-.45*Math.cos(a)+width*Math.sin(Math.PI*i/32));
+        blade.lineTo(Math.sin(a),.45-.45*Math.cos(a)+width*Math.sin(Math.PI*i/32));
       }
-      g.fill();
+      g.fillStyle=fill; g.fill(blade);
+      if (width>.25) gild(g,blade,.007);
+    }
+    // Dry bristles dragged through the colour, following the cut.
+    g.lineWidth=.008; g.strokeStyle=dark+'8c';
+    for (let j=0;j<5;j++) {
+      const inner=.055+j*.032, from=start+(end-start)*(.12+(j*37%10)*.03), to=start+(end-start)*(.62+(j*53%10)*.03);
+      g.beginPath();
+      for (let i=0;i<=14;i++) { const a=from+(to-from)*i/14, q=(a-start)/(end-start||1); g.lineTo(Math.sin(a),.45-.45*Math.cos(a)+inner*Math.sin(Math.PI*q)); }
+      g.stroke();
     }
     g.strokeStyle=silk; g.lineWidth=.006;
     for(let i=1;i<=3;i++) {
@@ -537,8 +594,9 @@ const BattleArt = (() => {
         g.translate(-.14, side * .46);
         g.rotate(-side * .14 + .075 * Math.sin(phase + side * 2));
         g.scale(length * (side ? .73 + side * .09 : 1), (side || 1) * (side ? .62 : .94));
-        shape(g,'M0 -.88 Q-1 -.94 -1.94 -.34 L-1.59 -.32 Q-2.2 .26 -3.62 -.17 Q-2.59 .68 -1.65 .35 L-2.06 .69 Q-.62 .48 0 .97Z',edge);
-        shape(g,'M0 -.7 Q-.7 -.85 -1.89 -.16 L-1.31 -.24 Q-2.15 .28 -2.94 .035 Q-2.42 .52 -1.42 .2 L-1.7 .43 Q-.59 .28 0 .8Z',flame);
+        shape(g,'M0 -.88 Q-1 -.94 -1.94 -.34 L-1.59 -.32 Q-2.2 .26 -3.62 -.17 Q-2.59 .68 -1.65 .35 L-2.06 .69 Q-.62 .48 0 .97Z',edge,'#160720',.09);
+        shape(g,'M0 -.7 Q-.7 -.85 -1.89 -.16 L-1.31 -.24 Q-2.15 .28 -2.94 .035 Q-2.42 .52 -1.42 .2 L-1.7 .43 Q-.59 .28 0 .8Z',flame,'#efc56c',.035);
+        shape(g,'M-.5 .1 Q-1.3 .34 -2.1 .12 M-.45 .34 Q-1.1 .42 -1.5 .3 M-.5 -.52 Q-1.05 -.6 -1.6 -.28 M-.6 -.3 Q-1.2 -.42 -1.8 -.05',null,edge,.05);
         shape(g,'M0 -.42 Q-.9 -.4 -1.95 .11 Q-1.24 -.04 -1.02 .05 L-1.32 .23 Q-.53 .11 0 .51Z',hot);
         g.restore();
       }
@@ -548,6 +606,7 @@ const BattleArt = (() => {
     core.addColorStop(0, '#fff'); core.addColorStop(.4, '#fffef1');
     core.addColorStop(.66, hot); core.addColorStop(.9, flame); core.addColorStop(1, edge);
     g.fillStyle = core; g.beginPath(); g.arc(0, 0, 1, 0, tau); g.fill();
+    g.strokeStyle = '#160720'; g.lineWidth = .1; g.stroke(); g.strokeStyle = '#efc56c'; g.lineWidth = .04; g.stroke();
     for (let i = 0; i < 3; i++) {
       g.rotate(tau / 3);
       shape(g,'M-.8 -.5 Q-.12 -1.35 1 -.8 Q.6 -.86 .34 -.74 Q-.32 -.99 -.8 -.5',hot);
@@ -851,5 +910,5 @@ const BattleArt = (() => {
       g.restore();
     });
   }
-  return { dragonFire, burnHand, handAftermath, ashDisintegrate, spellCore, pullCharge, stylePalette, tempest, aftermath, stage, prepare, katana, swing, cut, ice, snowSeal, glacier, shatter, gleam, halo, gradient, shape, engrave, gild };
+  return { dragonFire, burnHand, handAftermath, ashDisintegrate, spellCore, pullCharge, stylePalette, tempest, aftermath, stage, prepare, katana, swing, cut, ice, snowSeal, glacier, shatter, gleam, halo, gradient, shape, engrave, gild, puff, blast, stroke };
 })();
