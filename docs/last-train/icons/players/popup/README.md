@@ -1,10 +1,23 @@
-# Players popup · Host view
+# Last Train · Players
 
-The same local test room with 12 simulated players is shown in both layouts. The proposed design is a visual preview only.
+Captured in a local twelve-player test room with simulated players.
 
-| Current at 844 × 390 | Proposed at 844 × 390 |
-| --- | --- |
-| ![Current](existing.png) | ![Proposed](proposal844.png) |
+## Players
+![Full roster](list844.png)
 
-## Proposed on a smaller phone at 568 × 320
-![Compact roster](proposal568.png)
+## Tap an avatar or name
+Drag the 3D character to turn it. Friends opens the existing friend-code flow.
+
+![3D player profile](profile844.png)
+
+## Tap the three dots as host
+The host can view the profile or start a removal. Removing a player requires a separate confirmation.
+
+![Host controls](manage844.png)
+
+## Small phone · 568 × 320
+![Compact roster](list568.png)
+![Compact profile](profile568.png)
+![Compact controls](manage568.png)
+
+[Previous layout](existing.png) · [Original proposal](proposal844.png)
