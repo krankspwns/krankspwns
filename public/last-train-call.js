@@ -56,13 +56,15 @@ window.trainCall = function (controls, signal, note, privateTeam = false, option
     exit = document.createElement('button');
   action.classList.add('voice-toggle');
   exit.classList.add('voice-exit');
+  const trainVoice = controls.matches('.team-voice, .floor-controls');
   controls.append(action, exit);
   exit.textContent = options.exit || 'Leave voice';
   function paint() {
     action.disabled = joining || !enabled;
-    if (privateTeam || controls.classList.contains('floor-controls')) controls.dataset.mic = !stream ? 'off' : stream.getAudioTracks()[0].enabled ? 'live' : 'muted';
+    if (privateTeam || trainVoice) controls.dataset.mic = !stream ? 'off' : stream.getAudioTracks()[0].enabled ? 'live' : 'muted';
     const connected = Array.from(peers.values()).filter((p) => p.pc ? p.pc.connectionState === 'connected' : !!p.remote).length;
-    exit.hidden = !stream;
+    // Last Train keeps the disconnect action with the listening-only controls.
+    exit.hidden = !stream || (trainVoice && controls.dataset.mic === 'live');
     if (options.paint) {
       options.paint(action, joining, stream?.getAudioTracks()[0].enabled, session, connected, peers.size, Array.from(peers.values()).some(p => p.failed));
       return;

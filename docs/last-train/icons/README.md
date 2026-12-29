@@ -18,4 +18,7 @@ Captured in local test rooms with simulated players.
 ![Chat, voice, notebook and punch during discussion](5-lounge.png)
 
 ## 6. Voice connected on a small screen
-![Microphone and leave voice controls](6-voice.png)
+![Live microphone with one-tap mute](6-voice.png)
+
+## 7. Listening with the microphone muted
+![Unmute to speak again or leave voice to disconnect](7-muted.png)

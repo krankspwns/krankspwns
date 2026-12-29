@@ -3,10 +3,15 @@
 :root {
   --lt-art:url('/last-train/arcade.webp');
   --lt-glass:linear-gradient(145deg,#41868d54,#071d31a3 65%,#12384a80);
-  --lt-rim:inset 0 1px 1px #fff7c9,inset 0 -1px 1px #814317,
+  --lt-rim:inset 0 1px 0 #fff6dc47,inset 0 0 0 1px #bfdff533,0 2px 5px #04102154;
+  --lt-brass-rim:inset 0 1px 1px #fff7c9,inset 0 -1px 1px #814317,
     inset 0 0 0 2px #d59a45,inset 0 0 0 3px #713d16,
     inset 0 0 0 3.6px #ffe3a4,inset 0 0 8px 4px #040c2259,
     0 1px 2px #2c1209,0 3px 7px #03091259;
+}
+/* Keep the heavier brass finish for the primary action and movable cap. */
+.salon-punch,.salon-stick i,.lt-walk button.signal:not(:disabled):not(.scout):not([data-action=hide]) {
+  --lt-rim:var(--lt-brass-rim)
 }
 .letters-launcher,[data-tool=mail] {--art-cell:0% 0%}
 .map-fab,[data-tool=map] {--art-cell:33.333% 0%}
@@ -87,7 +92,7 @@ body .lt-walk .team-voice button,.team-voice button {border-radius:30px;padding:
 body .team-voice button:first-child::before {
   content:"";mask:none;display:inline-block;vertical-align:middle;flex:none;
   width:30px;height:30px;border:4px solid transparent;box-sizing:content-box;
-  border-radius:50%;box-shadow:var(--lt-rim);background-clip:padding-box!important
+  border-radius:50%;background-clip:padding-box!important
 }
 .lt-radio .receiver-icon {aspect-ratio:1}
 .receiver-icon[data-halves="0"] {opacity:.4}
@@ -183,7 +188,7 @@ body .menu-tile:not(.tile-bot) .tile-art::before,.invite-seat i::before,.train-f
 }
 .salon-stick:active i {filter:brightness(1.25) drop-shadow(0 0 5px #49ffed)}
 
-/* Full-size medals with slim, colour-coded label plates. */
+/* Unframed icons with slim, colour-coded label plates. */
 .floor-controls .floor-end {--art-cell:100% 100%}
 .floor-controls .voice-exit {--art-cell:66.667% 9.091%}
 .train-floor.discussion .floor-controls :is(.voice-toggle,.voice-exit,.floor-end):not([hidden]) {
@@ -191,17 +196,23 @@ body .menu-tile:not(.tile-bot) .tile-art::before,.invite-seat i::before,.train-f
   border:0;border-radius:30px;white-space:nowrap;color:#fff4d3;font-weight:750;
   text-shadow:0 1px 2px #061120;
   background:linear-gradient(110deg,#07142855,var(--plate,#137a8580) 60%,#06112388),var(--lt-glass);
-  box-shadow:inset 0 0 0 1px #e6b56699,inset 0 2px 2px #fff2bf44,inset 0 -3px 4px #02091866;
+  box-shadow:inset 0 0 0 1px #def5ff40,inset 0 2px 2px #fff2bf44,inset 0 -3px 4px #02091866;
 }
 .floor-controls :is(.voice-toggle,.voice-exit,.floor-end)::before {
   content:"";width:40px;height:40px;border-radius:50%;flex:none;
-  background:var(--lt-art) var(--art-cell) / 400% 1200% no-repeat,var(--lt-glass);
-  background-origin:content-box,padding-box;padding:5px;box-sizing:border-box;
-  background-clip:content-box,padding-box;box-shadow:var(--lt-rim);
+  background:var(--lt-art) var(--art-cell) / 400% 1200% no-repeat;
+  background-origin:content-box;padding:5px;box-sizing:border-box;
+  background-clip:content-box;
 }
 .floor-controls :is(.floor-end,.voice-exit),.floor-controls[data-mic=muted] .voice-toggle {--plate:#b3354599}
 .floor-controls[data-mic=live] .voice-toggle {--plate:#008b60cf}
 .floor-controls :is(.voice-toggle,.voice-exit,.floor-end):hover {filter:brightness(1.16)}
 @media(max-width:600px) {
   .train-floor.discussion .floor-controls :is(.voice-toggle,.voice-exit,.floor-end):not([hidden]) {gap:3px;padding-right:7px}
+}
+
+/* Icons already placed on a labelled surface need no second enclosure. */
+.train-menu .menu-tile,.train-menu .lt-pill,.gamecard-buttons,.guide-row,.pace-picker,
+.train-floor .floor-top,.train-floor .salon-chat,.lt-mobile .compact-room .toggle-card {
+  --lt-rim:0 0 transparent;
 }
