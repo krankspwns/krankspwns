@@ -32,7 +32,7 @@ export function hud(settings){
     if(!me)return;
     const left=r.end-now,phase=now<r.start?-1:act(left),yaw=view.yaw+(view.back?Math.PI:0);
     if(phase!==current){
-      if(phase>=0){announce(...(phase===1&&r.world?.summoners?['Summon a Guardian','Stand on Inferno or Glacier for 2s.']:TITLES[phase]),['','gold','red'][phase]);if(phase===1)play.roar();if(phase===2)play.horn()}
+      if(phase>=0){announce(...(phase===1&&r.world?.summoners?['Summon a Guardian','Break the crystal on Inferno or Glacier.']:TITLES[phase]),['','gold','red'][phase]);if(phase===1)play.roar();if(phase===2)play.horn()}
       current=phase;
     }
     score(phase);
@@ -128,7 +128,7 @@ export function hud(settings){
     for(const [i,g] of guards.entries()){
       if(g.owner&&seen.get('summon'+i)!==g.tier){
         seen.set('summon'+i,g.tier);
-        if(now-g.at<2700&&g.mode==='rise')announce((i?'Obsidian':'Golden')+' · Tier '+g.tier,(r.players.find(p=>p.id===g.owner)?.name||'A runner')+' summoned '+g.hp+' HP · '+(g.side===me.side?'Friendly':'Rival'),'gold');
+        if(now-g.at<3000&&g.mode==='rise'){play.roar();announce((i?'Obsidian':'Golden')+' · Tier '+g.tier,(r.players.find(p=>p.id===g.owner)?.name||'A runner')+' summoned '+g.hp+' HP · '+(g.side===me.side?'Friendly':'Rival'),i?'obsidian':'golden')}
       }
       const at=place(me,g,yaw,20),foot=Math.floor(g.steps*2.1/Math.PI);
       if(foot!==seen.get('foot'+i)){seen.set('foot'+i,foot);if(at.gain)play.stomp(at)}

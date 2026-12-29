@@ -1,3 +1,4 @@
+import {summonEffects} from './summons.js';
 import {diveImpacts} from './dive-impact.js';
 import {jointMatrices,weaponBatches} from './combat-work.js';
 import {fieldBatches} from './field-batches.js';
@@ -94,6 +95,7 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
   function mesh(g,m,x,y,z,w,h,d,parent=scene){
     const o=new T.Mesh(g,m);o.scale.set(w,h,d);o.position.set(x,y,z);parent.add(o);return o;
   }
+  const updateSummons=summonEffects(scene,make);
   const blasts=explosions(scene),islandFX=islandEffects(scene,make);
   const halo=glow(ice),light=glow(0xffe596),magenta=glow(0xff5a3c);
   function band(x,y,z,r,c,w=.04,parent=scene){
@@ -675,7 +677,7 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
     const player=run&&people.find(p=>p.id===r.meId);
     // Let the blast clear before returning to first person inside the plume.
     const rocketCam=run&&(player.returnTrip||player.rocketUntil>now||player.rocketCrash>now-680);
-    const playing=run&&!player.out,first=playing&&!view.chase&&!rocketCam,out=playing&&down(player,now);
+    const playing=run&&!player.out,first=playing&&!view.chase&&!rocketCam&&!player.robot,out=playing&&down(player,now);
     camera.aspect=w/h;
     seen.clear();
     for(const p of people)if(!p.departed)seen.add(p.id);
@@ -718,7 +720,7 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
       }
       root.visible=!(run&&p.out)&&!(first&&own);
       const surfing=run&&!flat&&p.rocketUntil>now;
-      hold(a.gear,run&&!flat&&!surfing?inHand(p,now):'',1.25);
+      hold(a.gear,run&&!flat&&!surfing&&!p.robot?inHand(p,now):'',1.25);
       const hide=!r||!root.visible||(playing&&own);
       if(label.hidden!==hide)label.hidden=hide;
       const count=Math.min(4,people.length),lane=Math.floor(i/4);
@@ -999,6 +1001,10 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
           if(d<1.46)rig.position.y=Math.max(rig.position.y,padHeights[j]*(1-smooth(.65,1.46,d)));
         }
       }
+      if(run&&p.robot){
+        rig.position.y+=1.81;
+        rig.scale.multiplyScalar(.74);
+      }
       showAura(a,run&&!flat&&root.visible?p:null,t,now,view.gentle,r?.tricks);
       const action=run&&!flat&&(jab||sweep||cast||windup||use||hit||p.rushAt);
       if(action)a.fullUntil=now+350;
@@ -1239,9 +1245,9 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
         // Follow the full arc and pull back to keep the landing zone visible.
         const rise=height-floor(player);
         const high=smooth(1.5,6,rise);
-        const targetY=1.36+floor(player)+rise*(.63+.33*high);
+        const targetY=(player.robot?2.16:1.36)+floor(player)+rise*(.63+.33*high);
         const pitch=Math.max(-1.24,Math.min(-.07,view.pitch-.17)-.32*high);
-        const distance=rocketCam?6:4.6+2.6*high;
+        const distance=player.robot?7.7:rocketCam?6:4.6+2.6*high;
         const back=distance*Math.cos(pitch);
         eye.set(x-dx*back,targetY-distance*Math.sin(pitch),z-dz*back);
         eye.y=Math.max(eye.y,floor(eye)+.48);
@@ -1325,6 +1331,7 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
       {x:-1.45,z:1.3,value:21},{x:1.42,z:1.5,value:65},{x:-1.04,z:1.65,value:11},{x:1.17,z:.8,value:25}
     ]:[];
     islandFX(run?r:null,t,now,view.gentle,focus);
+    updateSummons(run?r:null,actors,now,t,eye,view.gentle);
     const active=run&&r.world?.claimed==null?jackpot(r.start,now):-1;
     let hats=0;
     crown.visible=royal.visible=shaft.visible=false;for(const m of spare)m.visible=false;

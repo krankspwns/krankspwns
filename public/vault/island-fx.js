@@ -47,11 +47,12 @@ export function islandEffects(scene,make){
     return {pad,trail,ring,barrel};
   });
   const beacon=new T.Group();scene.add(beacon);
-  make.beam(beacon,0xffac16,1.16,29,.36);
-  make.beam(beacon,0xffe580,.31,32,.65);
-  make.glow(beacon,0xffad27,6,0,1.4,0,.7);
+  const flare=new T.Group();beacon.add(flare);
+  make.beam(flare,0xffac16,1.16,29,.36);
+  make.beam(flare,0xffe580,.31,32,.65);
+  make.glow(flare,0xffad27,6,0,1.4,0,.7);
   const coronet=make.crown(true);
-  beacon.add(coronet);coronet.scale.setScalar(2.2);
+  flare.add(coronet);coronet.scale.setScalar(2.2);
   const halo=add(beacon,new T.TorusGeometry(2.6,.048,6,72),lit(0xffdd62),0,.06,0,1,1,1,Math.PI/2);
   const dust=new T.InstancedMesh(new T.OctahedronGeometry(.1),lit(0xffee8b),32);
   dust.frustumCulled=false;beacon.add(dust);
@@ -78,6 +79,7 @@ export function islandEffects(scene,make){
     if(beacon.visible){
       const g=vaultMap.gardens[active];
       beacon.position.set(g.x,vaultMap.floor(g),g.z);
+      flare.position.y=r.world?.sites?5.1:0;
       coronet.position.y=1.35+.15*Math.sin(t*3);
       coronet.rotation.y=t*1.7;
       halo.material.color.setHex(r.world?.contested?0xff6044:0xffdd62);
@@ -168,19 +170,23 @@ function sealDisplay(scene,make,position,i){
     const spec=vaultMap.powers[vaultMap.kind(r.tricks,i)];
     const left=Math.max(0,Math.ceil(((r.world?.sealReady?.[i]||0)-now)/1000));
     const user=r.players.find(p=>p.attune?.i===i);
-    const pct=user?Math.max(0,Math.min(100,5*Math.floor((now-user.attune.at)/100))):0;
+    const pct=user?Math.max(0,Math.min(100,5*Math.floor((now-user.attune.at)/150))):0;
     sign.position.y=6.24+.11*Math.sin(t*2+i);
     ring.rotation.y=t*(left?0:user?1.9:.26);
     portal.position.y=left?.21:.29+.08*Math.sin(t*3);
     const slot=3-vaultMap.kind(r.tricks,i),history=r.world?.summoners?.[slot];
     const boss=r.world?.guards?.[slot],name=slot?'Obsidian':'Golden';
-    const effect=!history?spec.effect:boss?.owner&&boss.hp>0?name+' • '+boss.hp+' HP':
-      history.length===3?'Summons used • '+spec.effect:history.includes(r.meId)?'Aura only • '+spec.effect:
-      'Summon '+name+' '+(history.length+1)+'/3';
-    const key=effect+spec.name+left+'-'+pct;
+    const site=r.world?.sites?.[i],robot=site?.type<2;
+    const effect=!site?spec.effect:robot?(site.type?'Astral • Gravity':'Verdant • Quake'):
+      boss?.hp?name+' • '+boss.hp+' HP':history.length===3?'Summons used':
+      history.includes(r.meId)?'New summoner needed':name+' '+(history.length+1)+'/3 • '+site.hp+' HP';
+    const status=robot&&site.owner!=null?(site.owner===r.meId?'BOARD':'RESERVED'):
+      boss?.hp?'ACTIVE':left?'RECHARGE '+left+'s':user?pct+'%':robot?'STAND 3s':history?.includes(r.meId)?'LOCKED':site?.hp?'BREAK CORE':site?'LOCKED':'READY';
+    const key=status+effect+spec.name+left+'-'+pct;
     if(last===key)return;
     last=key;
-    const state=left?0xff586a:user?0xffce55:0x49ffac;
+    const unavailable=status==='LOCKED'||status==='RESERVED'||status==='ACTIVE'||status.startsWith('RECHARGE');
+    const state=unavailable?0xff586a:user?0xffce55:0x49ffac;
     trim.color.setHex(state);
     light.color.setHex(left?0x475979:spec.color);
     const color='#'+state.toString(16);
@@ -195,7 +201,7 @@ function sealDisplay(scene,make,position,i){
     ctx.fillStyle=color+'1b';
     for(let y=22;y<124;y+=5)ctx.fillRect(10,y,492,1);
     ctx.textAlign='center';ctx.font='bold 30px sans-serif';ctx.fillStyle=left?'#ffbdc5':color;
-    ctx.fillText(spec.name.toUpperCase()+'   /   '+(left?'RECHARGE '+left+'s':user?pct+'%':'READY · 2s'),256,51,444);
+    ctx.fillText(spec.name.toUpperCase()+'   /   '+status,256,51,444);
     ctx.font='bold 44px sans-serif';ctx.fillStyle='#ffffff';ctx.fillText(effect,256,109,444);
     ctx.fillStyle=color;ctx.fillRect(33,126,446*(left?1-left/30:user?pct/100:1),5);
     texture.needsUpdate=true;

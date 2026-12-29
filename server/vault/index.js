@@ -7,11 +7,11 @@ const {advance,change,activity,expireIdle}=require('../../lib/vault');
 const {VERSION,createVaultMap}=require('../../public/vault/map');
 const {createSimulation}=require('../../public/vault/simulation');
 const previous=createSimulation(createVaultMap(true));
-const priorRules=new Map([29,30,31,32,33,34,35].map(version=>[
+const priorRules=new Map([29,30,31,32,33,34,35,36].map(version=>[
   version,createSimulation(createVaultMap(false,version)).advance
 ]));
 // Update and test compatibility explicitly before introducing another ruleset.
-const maps=[19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36];
+const maps=[19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37];
 if(!maps.includes(VERSION))throw Error('Check compatibility with the live gateway before releasing this map');
 const parseInput=require('../../lib/vault-input');
 
