@@ -1,89 +1,10 @@
 """blender -b -t 2 -P tools/crown/arsenal.py -- /tmp/crown
 Then python3 tools/crown/pack-arsenal.py /tmp/crown. One unit = 100 CSS px.
 """
-import bpy as b
-from math import sin, cos, pi, tau
-from mathutils import Vector
-from pathlib import Path
 import sys
-
-out = Path(sys.argv[-1])
-out.mkdir(exist_ok=True)
-b.ops.wm.read_factory_settings(use_empty=True)
-s = b.context.scene
-s.render.engine = 'CYCLES'
-s.cycles.samples = 14
-s.cycles.max_bounces = 3
-s.cycles.sample_clamp_indirect = 1.4
-s.cycles.use_denoising = False
-s.render.resolution_x, s.render.resolution_y = 448, 256
-s.render.resolution_percentage = 100
-s.render.film_transparent = True
-s.view_settings.view_transform = 'AgX'
-s.view_settings.look = 'AgX - Medium High Contrast'
-s.world = b.data.worlds.new('Vault')
-s.world.color = (.18,.23,.32)
-
-def metal(name, rgb, gloss=.7, glow=0):
-    m = b.data.materials.new(name)
-    m.use_nodes = True
-    p = m.node_tree.nodes.get('Principled BSDF').inputs
-    p['Base Color'].default_value = (*rgb,1)
-    p['Metallic'].default_value = gloss
-    p['Roughness'].default_value = .23
-    p['Emission Color'].default_value = (*rgb,1)
-    p['Emission Strength'].default_value = glow
-    return m
-
-gold = metal('Honey gold',(1,.46,.054))
-rim = metal('Champagne',(1,.8,.35))
-blue = metal('Cobalt enamel',(.016,.073,.33),.43)
-steel = metal('Moon silver',(.48,.73,.94))
-black = metal('Blued steel',(.011,.018,.052))
-silk = metal('Grip',(.14,.012,.028),.25)
-hot = metal('Aether',(.01,.71,1),.25,2)
-white = metal('Starlight',(.64,.93,1),.24,2)
-for p,energy,size,tint in [((-3,-4,4),390,4,(1,.92,.76)),((3,-2,-3),190,3,(.58,.8,1)),((1,2,3),440,3,(1,.72,.37)),((0,-5,0),110,2,(.83,.89,1))]:
-    b.ops.object.light_add(type='AREA',location=p)
-    l=b.context.object
-    l.rotation_euler=(-Vector(p)).to_track_quat('-Z','Y').to_euler()
-    l.data.energy,l.data.size,l.data.color=energy,size,tint
-b.ops.object.camera_add(location=(0,-9,0))
-s.camera=b.context.object
-s.camera.rotation_euler=(pi/2,0,0)
-s.camera.data.type='ORTHO'
-s.camera.data.ortho_scale=2.8
-b.ops.object.empty_add()
-rig=b.context.object
-
-def finish(m,e=0):
-    o=b.context.object
-    o.parent=rig
-    o.data.materials.append(m)
-    for face in o.data.polygons: face.use_smooth=True
-    if e:
-        mod=o.modifiers.new('Polish','BEVEL')
-        mod.width,mod.segments,mod.harden_normals=e,3,True
-        o.modifiers.new('Normals','WEIGHTED_NORMAL')
-    return o
-
-def disc(p,r,h,m,axis=0,e=.008):
-    b.ops.mesh.primitive_cylinder_add(vertices=48,radius=r,depth=h,location=p,rotation=[(0,0,0),(0,pi/2,0),(pi/2,0,0)][axis])
-    return finish(m,e)
-
-def dome(p,size,m):
-    b.ops.mesh.primitive_uv_sphere_add(segments=40,ring_count=20,location=p)
-    finish(m).scale=size
-
-def relief(coords,y,depth,m,e=.008):
-    mesh=b.data.meshes.new('Inlay')
-    n=len(coords)
-    mesh.from_pydata([(x,v,z) for v in (y+depth/2,y-depth/2) for x,z in coords],[],
-        [list(reversed(range(n))),list(range(n,2*n))]+[[i,(i+1)%n,(i+1)%n+n,i+n] for i in range(n)])
-    o=b.data.objects.new('Inlay',mesh)
-    s.collection.objects.link(o)
-    b.context.view_layer.objects.active=o
-    finish(m,e)
+from pathlib import Path
+sys.path.insert(0,str(Path(__file__).parent))
+from studio import *
 
 def bake(name,angles):
     palettes=[((.016,.073,.33),(.01,.84,.93)),((.44,.012,.026),(1,.24,.007)),((.155,.015,.42),(.18,.49,1))]
@@ -145,18 +66,32 @@ for i in range(8):
         dome((.998*cos(u),.998*sin(u),-.005),(.027,.027,.02),white)
     dome(mount(.39,.31),(.041,.041,.062),rim)
 bake('ufo',[(-.23,0,tau*i/80) for i in range(10)])
-# A double-edged sword rolls about the blade axis. Tip at x=1.18.
-disc((-.8,0,0),.052,.49,silk,1)
-for i in range(8): disc((-.98+i*.051,0,0),.058,.019,gold,1)
-dome((-1.06,0,0),(.096,.093,.093),gold)
+# Crown blade. Separate steel bevels, inset fuller, diamond prongs and filigree.
+# Two specular bands travel down the edge as it rolls.
+disc((-.84,0,0),.067,.47,black,1)
+for i in range(8):
+    disc((-.999+i*.052,0,0),.071,.019,rim if i%3==0 else gold,1)
+for x,m,r in [(-1.058,gold,.105),(-1.12,blue,.075),(-1.17,rim,.036)]:
+    disc((x,0,0),r,.07,m,1)
 for side in (-1,1):
-    relief([(-.57,0),(-.44,side*.14),(.82,side*.072),(1.18,0)],0,.062,steel if side==1 else blue)
-    relief([(-.55,0),(-.33,side*.058),(.98,0)],-.035,.014,hot,.003)
+    def face(pts,y,d,m):
+        relief([(x,z*side) for x,z in pts][::side],y,d,m,.004)
+    face([(-.6,-.01),(1.18,0),(.78,.117),(-.23,.16),(-.32,.208),(-.52,.153)],0,.068,steel)
+    face([(-.54,0),(1.14,0),(.74,.078),(-.32,.129),(-.39,.163)],-.036,.033,blue)
+    face([(-.51,0),(.975,0),(.62,.032),(-.31,.064)],-.059,.018,hot)
+    face([(-.5,0),(-.04,.096),(-.24,.109),(-.47,.181)],-.082,.055,gold)
     for i in range(3):
-        x=-.62+i*.099
-        relief([(x,side*.033),(x-.128,side*(.41-i*.079)),(x+.064,side*.226),(x+.19,side*.034)],0,.094,gold)
-        relief([(x+.035,side*.064),(x-.07,side*(.315-i*.056)),(x+.117,side*.085)],-.052,.025,rim)
-disc((-.56,0,0),.157,.17,gold,2)
-disc((-.56,-.09,0),.123,.048,black,2)
-dome((-.56,-.115,0),(.107,.079,.107),hot)
-bake('swords',[(i*.145,0,0) for i in range(10)])
+        z=.535-.094*i
+        x=-.51+i*.098
+        face([(-.6,.041),(x+.161,z-.184),(x+.12,z-.106),(x-.153,z),(x-.082,z-.12),(-.69,.089)],-.041*i,.105,gold)
+        face([(-.57,.104),(x+.085,z-.147),(x-.102,z-.045)],-.041*i-.055,.036,blue)
+        face([(-.57,.118),(x+.044,z-.145),(x-.079,z-.067)],-.041*i-.075,.017,rim)
+    for i in range(4):
+        x=-.13+i*.163
+        face([(x,.041),(x+.044,.074),(x,.098),(x-.039,.074)],-.057,.016,rim)
+for r,y,m in [(.212,-.09,gold),(.177,-.142,black),(.14,-.17,rim)]:
+    disc((-.56,y,0),r,.061,m,2)
+b.ops.mesh.primitive_ico_sphere_add(subdivisions=1,radius=.147,location=(-.56,-.215,0))
+gem=finish(hot)
+for f in gem.data.polygons: f.use_smooth=False
+bake('swords',[(i*.127-.21,0,0) for i in range(10)])

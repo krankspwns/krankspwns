@@ -188,3 +188,41 @@ test('Crown Clash decodes all three arsenal tiers and draws each moving part',as
   });
   expect(valid).toBe(true);
 });
+
+test('Crown Clash loads the rest of the cast on demand and holds one model per showdown', async ({page}) => {
+  await page.goto('/reckoning.html');
+  const results = await page.evaluate(async () => {
+    const styles = ATK_STYLES.filter(s => !['cannon','ufo','swords','fist'].includes(s));
+    const canvas = document.createElement('canvas');
+    canvas.width = 180;
+    canvas.height = 120;
+    const ctx = canvas.getContext('2d');
+    ctx.translate(90,60);
+    const results = [];
+    for (const style of styles) {
+      AttackCast.enter(style,1);
+      AttackCast.warm(style,1);
+      AttackCast.warm(style,3);
+      for (let i=0;i<250 && !AttackCast.loaded(style,1);i++) {
+        await new Promise(resolve => setTimeout(resolve,20));
+      }
+      if (!AttackCast.loaded(style,1)) throw Error(style+' failed to decode');
+      // A slow decode cannot switch models halfway through a strike.
+      if (AttackCast.frame(ctx,style,0,180)) throw Error(style+' swapped mid-strike');
+      AttackCast.enter(style,3);
+      const poses = new Set();
+      for (let i=0;i<8;i++) {
+        ctx.clearRect(-90,-60,180,120);
+        if (!AttackCast.frame(ctx,style,i,180)) throw Error(style+' unavailable');
+        const pixels=ctx.getImageData(0,0,180,120).data;
+        if (!pixels.some((v,j)=>j%4===3 && v>128)) throw Error(style+' empty pose '+i);
+        poses.add(canvas.toDataURL());
+      }
+      if (style==='ninja' && AttackCast.loaded(style,3).height!==960) throw Error('Missing throwing arm');
+      if (poses.size<4) throw Error(style+' missing motion');
+      results.push(style);
+    }
+    return results;
+  });
+  expect(results).toHaveLength(14);
+});

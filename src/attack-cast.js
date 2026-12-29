@@ -32,50 +32,52 @@ const AttackCast = (() => {
     const skin = gradient(g, 0, -42, -4, 24, ...hide);
     const ivory = gradient(g, 0, 4, 0, 51, '#faffff','#b1e0f5','#456894');
     halo(g, 0, 0, 165, cold + '40');
-    // Swept crescent tail and a notched dorsal fin.
-    pose(g, -108, 2, wave * .24);
-    shape(g,'M14 -4 Q-6 -11 -19 -35 Q-34 -58 -63 -65 C-44 -42 -45 -18 -33 -3 Q-32 2 -43 6 L-38 8 Q-48 26 -63 39 Q-29 41 -8 18 L13 7Z',skin,ink,2);
-    shape(g,'M-62 -64 Q-42 -49 -33 -17 L-20 -4 Q-39 -12 -45 -37Z M-61 39 Q-36 34 -15 15 Q-32 40 -61 39','#86eaff');
-    g.restore();
-    shape(g,'M-50 -25 Q-34 -45 -53 -88 Q-21 -81 6 -48 L20 -36Z',skin,ink,2);
-    shape(g,'M-53 -88 Q-14 -73 12 -41 L-3 -45 Q-20 -70 -53 -88',cold);
-    shape(g,'M-12 14 Q-65 56 -86 43 L-55 17Z',hide[2],ink,2);
-    shape(g,'M-119 -6 Q-88 -13 -79 -22 L-82 -31 -62 -25 Q-8 -55 55 -39 Q74 -31 60 1 L64 12 58 31 Q10 50 -54 23 L-76 25 -70 18 -120 10Z',skin,ink,2.3);
-    shape(g,'M-109 -7 Q4 -73 108 -23 Q40 -44 8 -33 L18 -31 Q-24 -32 -47 -19 L-42 -25Z','#caffffad');
-    shape(g,'M-106 8 Q-60 5 -33 15 L-36 9 Q-4 23 36 7 L32 13 Q48 -2 59 0 L59 11 64 12 59 31 Q8 52 -62 19Z',ivory);
-    shape(g,'M-87 -9 Q-60 -22 -19 -24 L-32 -19 -11 -20 -58 -11 -48 -17Z','#c7ffff52');
-    shape(g,'M-118 -5 L-102 -8 -96 12 -118 10Z',skin);
-    // The upper jaw hinges up and the mandible drops around the same bite point.
-    pose(g, 54, 10, -.38 * open);
-    shape(g,'M-14 -31 Q38 -43 81 -13 Q92 -2 73 2 L11 7 -12 4Z',gradient(g, 0,-36,0,4,...hide));
-    shape(g,'M-10 2 Q31 -11 81 -7 Q86 0 70 1 L5 7Z','#e2f8ff');
-    shape(g,'M0 3 Q31 -5 75 0 L69 6 9 10Z','#98234c',ink,1.4);
-    for (let i=0;i<10;i++) {
-      pose(g, 10+i*6.7, 5-Math.sin(i*.22)*3, -.13, 1, 1 + (i%3)*.22);
-      shape(g,'M-3 -2 L3 -2 -1 8Z','#fffce3','#913843',.6); g.restore();
+    if (!frame(g,'shark',7*open,390)) {
+      // Swept crescent tail and a notched dorsal fin.
+      pose(g, -108, 2, wave * .24);
+      shape(g,'M14 -4 Q-6 -11 -19 -35 Q-34 -58 -63 -65 C-44 -42 -45 -18 -33 -3 Q-32 2 -43 6 L-38 8 Q-48 26 -63 39 Q-29 41 -8 18 L13 7Z',skin,ink,2);
+      shape(g,'M-62 -64 Q-42 -49 -33 -17 L-20 -4 Q-39 -12 -45 -37Z M-61 39 Q-36 34 -15 15 Q-32 40 -61 39','#86eaff');
+      g.restore();
+      shape(g,'M-50 -25 Q-34 -45 -53 -88 Q-21 -81 6 -48 L20 -36Z',skin,ink,2);
+      shape(g,'M-53 -88 Q-14 -73 12 -41 L-3 -45 Q-20 -70 -53 -88',cold);
+      shape(g,'M-12 14 Q-65 56 -86 43 L-55 17Z',hide[2],ink,2);
+      shape(g,'M-119 -6 Q-88 -13 -79 -22 L-82 -31 -62 -25 Q-8 -55 55 -39 Q74 -31 60 1 L64 12 58 31 Q10 50 -54 23 L-76 25 -70 18 -120 10Z',skin,ink,2.3);
+      shape(g,'M-109 -7 Q4 -73 108 -23 Q40 -44 8 -33 L18 -31 Q-24 -32 -47 -19 L-42 -25Z','#caffffad');
+      shape(g,'M-106 8 Q-60 5 -33 15 L-36 9 Q-4 23 36 7 L32 13 Q48 -2 59 0 L59 11 64 12 59 31 Q8 52 -62 19Z',ivory);
+      shape(g,'M-87 -9 Q-60 -22 -19 -24 L-32 -19 -11 -20 -58 -11 -48 -17Z','#c7ffff52');
+      shape(g,'M-118 -5 L-102 -8 -96 12 -118 10Z',skin);
+      // The upper jaw hinges up and the mandible drops around the same bite point.
+      pose(g, 54, 10, -.38 * open);
+      shape(g,'M-14 -31 Q38 -43 81 -13 Q92 -2 73 2 L11 7 -12 4Z',gradient(g, 0,-36,0,4,...hide));
+      shape(g,'M-10 2 Q31 -11 81 -7 Q86 0 70 1 L5 7Z','#e2f8ff');
+      shape(g,'M0 3 Q31 -5 75 0 L69 6 9 10Z','#98234c',ink,1.4);
+      for (let i=0;i<10;i++) {
+        pose(g, 10+i*6.7, 5-Math.sin(i*.22)*3, -.13, 1, 1 + (i%3)*.22);
+        shape(g,'M-3 -2 L3 -2 -1 8Z','#fffce3','#913843',.6); g.restore();
+      }
+      shape(g,'M-7 -25 L30 -15 17 -9 2 -13Z',ink);
+      oval(g, 17,-14,5.3,3.4,'#ff7424'); oval(g,18,-14,2,3,ink);
+      shape(g,'M-5 -26 L31 -17 20 -16Z','#e3fdff');
+      gleam(g,17,-15,7,'#ff9b3d');
+      oval(g,66,-12,3,1.25,ink); g.restore();
+      pose(g,54,10,.48 * open);
+      shape(g,'M-21 25 Q-6 11 1 4 Q39 14 74 3 Q80 11 58 20 Q29 34 -21 25Z',ivory,ink,1.5);
+      shape(g,'M0 4 Q36 7 74 2 Q49 19 10 12Z','#c03852');
+      for (let i=0;i<9;i++) {
+        pose(g, 11+7*i, 10-i*.63);
+        shape(g,'M-3 0 L-1 -9 4 0Z','#fffdeb','#943648',.6); g.restore();
+      }
+      g.restore();
+      for (let i=0;i<4;i++) {
+        pose(g,31-i*8,-23+i*2,.1,.95-i*.09);
+        shape(g,'M0 0 Q-16 17 -3 32 Q-9 15 0 0',ink,cold,1); g.restore();
+      }
+      pose(g, -1,18, wave*.09);
+      shape(g,'M19 -8 Q-6 31 -72 58 Q-59 41 -41 10 L-24 -1Z',gradient(g,0,-4,-31,50,...hide),ink,1.5);
+      shape(g,'M19 -8 Q0 27 -72 58 Q-8 22 0 4Z',cold);
+      g.restore();
+      for (let i=0;i<7;i++) oval(g,-30-10*i,-12+i*2,3.1-i*.3,1.4,cold);
     }
-    shape(g,'M-7 -25 L30 -15 17 -9 2 -13Z',ink);
-    oval(g, 17,-14,5.3,3.4,'#ff7424'); oval(g,18,-14,2,3,ink);
-    shape(g,'M-5 -26 L31 -17 20 -16Z','#e3fdff');
-    gleam(g,17,-15,7,'#ff9b3d');
-    oval(g,66,-12,3,1.25,ink); g.restore();
-    pose(g,54,10,.48 * open);
-    shape(g,'M-21 25 Q-6 11 1 4 Q39 14 74 3 Q80 11 58 20 Q29 34 -21 25Z',ivory,ink,1.5);
-    shape(g,'M0 4 Q36 7 74 2 Q49 19 10 12Z','#c03852');
-    for (let i=0;i<9;i++) {
-      pose(g, 11+7*i, 10-i*.63);
-      shape(g,'M-3 0 L-1 -9 4 0Z','#fffdeb','#943648',.6); g.restore();
-    }
-    g.restore();
-    for (let i=0;i<4;i++) {
-      pose(g,31-i*8,-23+i*2,.1,.95-i*.09);
-      shape(g,'M0 0 Q-16 17 -3 32 Q-9 15 0 0',ink,cold,1); g.restore();
-    }
-    pose(g, -1,18, wave*.09);
-    shape(g,'M19 -8 Q-6 31 -72 58 Q-59 41 -41 10 L-24 -1Z',gradient(g,0,-4,-31,50,...hide),ink,1.5);
-    shape(g,'M19 -8 Q0 27 -72 58 Q-8 22 0 4Z',cold);
-    g.restore();
-    for (let i=0;i<7;i++) oval(g,-30-10*i,-12+i*2,3.1-i*.3,1.4,cold);
     if (chunk > .01) {
       pose(g,112,13,.09); g.globalAlpha*=chunk;
       shape(g,'M-6 -18 Q23 -9 15 9 L-3 18 1 9 -6 6 0 0 -6 -6 0 -10Z','#fffbea','#693f46',1);
@@ -108,17 +110,43 @@ const AttackCast = (() => {
   // Decode only the attack that was rolled. The showdown takes one snapshot
   // of its frames before the entrance, so a slow load never swaps art mid-hit.
   const sheets = new Map();
+  const sheetKey=(style,tier)=>['cannon','ufo','swords'].includes(style)?style+'-'+tier:style;
+  // Only one showdown owns the stage. Freeze its art before any targets
+  // animate so every seat sees the same cast even on a slow connection.
+  let stageStyle, stageImage;
+  function enter(style,tier) {
+    stageStyle=style;
+    stageImage=loaded(style,tier);
+    // Bound decoded texture memory during long sessions. Retain recent
+    // attacks and leave pending decodes alone until the next entrance.
+    for (const [key,image] of sheets) {
+      if (sheets.size<=5) break;
+      if (image && image!==stageImage) sheets.delete(key);
+    }
+  }
+  // Eight poses packed across two rows. Negative phases wrap for mirrored attacks.
+  function frame(g,style,index,width,x=0,y=0,bank=0) {
+    if(style!==stageStyle || !stageImage) return false;
+    const i=bank*8+(Math.round(index)&7);
+    g.drawImage(stageImage,360*(i%4),240*(i>>2),360,240,x-width/2,y-width/3,width,width*2/3);
+    return true;
+  }
   function warm(style,tier) {
-    if (!['cannon','ufo','swords'].includes(style)) return;
-    const key=style+'-'+tier;
-    if (sheets.has(key)) return;
+    const key=sheetKey(style,tier);
+    if (sheets.has(key)) {
+      const recent=sheets.get(key);
+      sheets.delete(key);
+      sheets.set(key,recent);
+      if(style==='ufo' && tier===3) warm(style,2);
+      return;
+    }
     const image=new Image();
     sheets.set(key,null);
-    image.src='/models/crown/'+key+'.webp';
+    image.src='/models/crown/'+key+'.webp'+(style==='swords'?'?v=2':'');
     image.decode().then(()=>sheets.set(key,image),()=>sheets.delete(key));
     if(style==='ufo'&&tier===3) warm(style,2);
   }
-  const loaded=(style,tier)=>sheets.get(style+'-'+tier);
+  const loaded=(style,tier)=>sheets.get(sheetKey(style,tier));
   function tile(g,image,index) {
     g.drawImage(image,400*(index%5),208*Math.floor(index/5),400,208,-125,-65,250,130);
   }
@@ -250,6 +278,10 @@ const AttackCast = (() => {
     const light=['','#ffcc65','#ff802e','#78f6ff'][tier];
     const warm=['','#975126','#ce252a','#6037bd'][tier];
     const plumage=gradient(g,0,-38,0,30,'#ffe9aa',warm,ink);
+    if (frame(g,'eagle',flap*8/tau,363)) {
+      gleam(g,64,-14,10,light,t*.007);
+      g.restore(); return;
+    }
     const beat=Math.sin(flap)*(1-dive);
     halo(g,0,-12,124,light+'40');
     // The wrist folds first. The primaries fan out on the power stroke.
@@ -320,6 +352,10 @@ const AttackCast = (() => {
     const fur=gradient(g,0,-42,0,35,'#a4e8ff',coat,'#1e2855','#0c1532');
     const snow=gradient(g,0,-39,8,38,'#fff','#c9f1ff','#6e94ca',coat);
     halo(g,0,0,148,glow+'44');
+    if (frame(g,'wolf',7*bite,372)) {
+      gleam(g,54,24,19+5*Math.sin(stride),glow,t*.005);
+      g.restore(); return;
+    }
     pose(g,-58,-6,Math.sin(stride)*.18);
     shape(g,'M8 -11 C-33 -54 -79 19 -122 -30 Q-118 7 -88 16 L-105 15 Q-75 51 -41 24 L-50 35 Q-5 27 9 12Z',fur,ink,2);
     shape(g,'M-122 -30 Q-102 0 -51 -13 L-77 2 -57 3 -86 18 Q-109 7 -122 -30Z',snow);
@@ -370,6 +406,10 @@ const AttackCast = (() => {
     g.globalAlpha*=rise;
     const wet=gradient(g,-63,-120,60,0,sea,deep,'#07142f',deep,sea);
     halo(g,0,-62,132,sea+'60');
+    if (frame(g,'kraken',t/68,288,0,-54)) {
+      gleam(g,0,-86,17+5*Math.cos(t*.008),eyes);
+      g.restore(); return;
+    }
     shape(g,'M-46 -64 Q-91 -154 0 -142 Q91 -154 46 -64 L57 -23 Q51 30 0 36 Q-51 30 -57 -23Z',wet,ink,3);
     for(const side of [-1,1]) {
       pose(g,0,0,0,side,1);
@@ -405,7 +445,7 @@ const AttackCast = (() => {
     pose(g,x,y,ang,len/200,w/12);
     if(image){
       tile(g,image,Math.round(9*Math.min(1,Math.abs(roll))));
-      const edge=1-Math.abs(roll);
+      const edge=Math.max(0,1-Math.abs(roll));
       halo(g,-56,0,28,color+'88');
       gleam(g,-56,-4,9+9*edge,color,t*.004);
       gleam(g,108,0,8+9*edge,color);
@@ -482,5 +522,5 @@ const AttackCast = (() => {
     }
     g.restore();
   }
-  return { warm, loaded, artillery, saucer, shark, warmHammer, hammer, hammerArc, bird, wolf, kraken, sword, beacon };
+  return { warm, loaded, enter, frame, artillery, saucer, shark, warmHammer, hammer, hammerArc, bird, wolf, kraken, sword, beacon };
 })();

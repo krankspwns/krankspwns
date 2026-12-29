@@ -282,7 +282,9 @@ function paintBlackHole(g, x, y, R, rot, a, tier = 1) {
     g.strokeStyle = 'rgba(210,240,255,.45)'; g.lineWidth = R * 0.05; g.beginPath(); g.arc(0, 0, R * 1.72, 0, 6.283); g.stroke();
   }
   g.save(); g.rotate(-0.3); const lg = g.createLinearGradient(-R * 1.5, 0, R * 1.5, 0); lg.addColorStop(0, tier === 3 ? 'rgba(210,245,255,.95)' : 'rgba(255,240,200,.85)'); lg.addColorStop(0.5, tier === 2 ? 'rgba(255,110,190,.75)' : tier === 3 ? 'rgba(255,215,120,.8)' : 'rgba(255,170,90,.6)'); lg.addColorStop(1, 'rgba(190,100,255,.45)'); g.strokeStyle = lg; g.lineWidth = R * (tier >= 2 ? 0.14 : 0.11); g.lineCap = 'round'; g.beginPath(); g.arc(0, 0, R * 1.2, Math.PI * 1.08, Math.PI * 1.92); g.stroke(); g.restore();   // the far side of the disk, bent over the top
-  g.globalCompositeOperation = 'source-over'; disk(true);
+  g.globalCompositeOperation = 'source-over';
+  AttackCast.frame(g,'blackhole',rot*2,R*5.5);
+  disk(true);
   g.restore();
 }
 function paintUfo(g, x, y, s, rot, t, ch = 0, tier = 1) {
@@ -368,6 +370,10 @@ const SHARK_BITE_X = 112, SHARK_BITE_Y = 13, SHARK_GAPE = 27;
 // multi-star barrage. Rotate the bevel highlight independently of the body.
 const starBlades = new Map();
 function paintShuriken(g, x, y, r, rot, a, tier = 1) {
+  g.save(); g.globalAlpha*=a; g.translate(x,y); g.rotate(rot*Math.PI/180);
+  const modeled=AttackCast.frame(g,'ninja',rot/43,3.19*r);
+  g.restore();
+  if(modeled) return;
   let sprite = starBlades.get(tier);
   if (!sprite) {
     sprite = document.createElement('canvas'); sprite.width = sprite.height = 224;
@@ -405,6 +411,13 @@ function paintNinja(g, x, y, s, a, t, tier = 1, facing = 1) {
   g.lineTo(-136,-51-wind); g.lineTo(-160,-36-wind);
   g.bezierCurveTo(-79,-69+wind,-83,6,-10,4); g.fill();
   shape(g,'M-13 -23 Q-56 -5 -103 -89 L-95 -49 Q-67 -5 -17 -8Z',silk);
+  if (AttackCast.frame(g,'ninja',cast*7,384,0,0,1)) {
+    if(cast<.86) {
+      g.translate(9,-5); g.rotate(-2.16+cast*2.05);
+      paintShuriken(g,101,-14,25,t*.32,1,tier);
+    }
+    g.restore(); return;
+  }
   // Folded legs and greaves.
   shape(g,'M-13 40 L-69 62 -118 56 -116 72 -75 84 -50 75 27 64 68 99 78 92 55 47 8 27Z',steel,ink,4);
   shape(g,'M-66 60 L-89 76 -107 69 -104 61Z M49 71 L66 63 78 92 65 95Z',ink,'#7c85ad',2);
@@ -442,6 +455,7 @@ function paintMeteor(g, hx, hy, dx, dy, sz, rocks, tier = 1, time = 0) {
   g.restore();
   halo(g,0,0,47,fire);
   g.rotate(time*.004+rocks[0]*24);
+  if (AttackCast.frame(g,'meteors',time/64+rocks[0]*8,82)) { g.restore(); return; }
   for(let i=0;i<rocks.length;i++) {
     const j=(i+1)%rocks.length, a=i*2*Math.PI/rocks.length, b=j*2*Math.PI/rocks.length;
     const r=rocks[i]*20, s=rocks[j]*20;
@@ -668,6 +682,10 @@ function paintKitsune(g, x, y, s, rot, stride, tier = 1, t = 0) {
   g.save(); g.translate(x, y);
   if (facingLeft) g.scale(-1, 1);
   g.rotate(pitch); g.scale(s, s);
+  if (AttackCast.frame(g,'kitsune',stride*4/Math.PI,372)) {
+    BattleArt.gleam(g,55,24,19,'#ffb866',t*.007);
+    g.restore(); return;
+  }
   g.lineJoin = 'round'; g.lineCap = 'round';
 
   const P = tier === 3
@@ -1095,6 +1113,7 @@ function paintHeroTarot(g, x, y, s, rot, tier = 1, t = 0) {
     paintSuitGlyph(g, '♦', 0, -4, 6, '#ffd86b');
     g.fillStyle = '#ffe27a'; g.font = '900 14px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('ACE', 0, 50);
   }
+  AttackCast.frame(g,'cards',t/72,108,0,-77);
   g.restore();
 }
 
@@ -2171,6 +2190,7 @@ async function runShowdown(res) {
       if (!protoCardSpawn) closeCardSeals(420);
     }
 
+    AttackCast.enter(style,tier);
     const shown = pairs.map((p) => p.tgt), seen = new Set(), followBase = follow, jitterBase = jitter, flashBase = flash;
     const scene = skipped() ? null : BattleArt.stage(E, fx, style, tier);
     if (scene && style !== 'katana' && style !== 'ice') requestAnimationFrame(() => scene.reveal(.62));
@@ -2401,6 +2421,9 @@ async function runShowdown(res) {
           if (tier === 3) {
             g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = 'rgba(255,225,120,.88)'; g.lineWidth = 3.2; g.beginPath(); g.arc(-14, -14, 54, 0, 6.283); g.stroke();
             g.strokeStyle = 'rgba(130,235,255,.55)'; g.lineWidth = 1.8; g.setLineDash([7, 7]); g.lineDashOffset = -(tt * 0.05); g.beginPath(); g.arc(-14, -14, 62, 0, 6.283); g.stroke(); g.setLineDash([]); g.restore();
+          }
+          if(AttackCast.frame(g,'dragon',7*mo,212)) {
+            g.restore(); return;
           }
           // mane
           g.fillStyle = DP.mane; for (let j = 0; j < (tier >= 2 ? 5 : 4); j++) { const x0 = -30 + j * 8, y0 = -26 + j * 2.2, len = (tier >= 2 ? 38 : 30) - j * 3.5, wv = Math.sin(tt * 0.009 - j * 0.8) * 5; g.beginPath(); g.moveTo(x0 + 6, y0 + 4); g.quadraticCurveTo(x0 - len * 0.4, y0 - len * 0.6 + wv, x0 - len, y0 - len * 0.3 + wv); g.quadraticCurveTo(x0 - len * 0.5, y0 + 2, x0 - 4, y0 + 8); g.closePath(); g.fill(); }
@@ -2970,13 +2993,13 @@ async function runShowdown(res) {
             trail: [], hit: false,
           };
         });
-        const CSt = { ring: 0, hero: 0, heroY: -36, slam: 0, a: 1 };
+        const CSt = { ring: 0, hero: 0, slam: 0, a: 1 };
         const ringCol = tier === 3 ? '195,130,255' : tier === 2 ? '255,105,65' : '255,215,105';
         const rimHex = tier === 3 ? '#c084ff' : tier === 2 ? '#ff7043' : '#ffd86b';
         const accHex = tier === 3 ? '#94f8ff' : tier === 2 ? '#ffe078' : '#7cc4ff';
         const dropCards = E.trailLayer((g) => {
           if (CSt.a <= 0.01) return;
-          const now = performance.now(), tv = vp(tdoc());
+          const now = performance.now(), tv = vp(tcardDoc());
           g.save(); g.globalAlpha = CSt.a;
 
           // Structured Geometric 4-Suit Tarot Magic Ring locked around the loser's card
@@ -3050,11 +3073,14 @@ async function runShowdown(res) {
 
           // Centerpiece Illustrated Anime Hero Tarot Card (Winged Ace / Royal Crown / Grand Sovereign Joker!)
           if (CSt.hero > 0.02) {
-            const hy = Math.max(106, tv.y + CSt.heroY);
+            // Present the crown below the banner, then strike the hand.
+            const hx = W*.5+(tv.x-W*.5)*CSt.slam;
+            const hy = H*.56+(tv.y-H*.56)*CSt.slam;
+            const fit = Math.min(1,(H*.56-54)/124,H*.4/92);
             const hs = (0.55 + 0.45 * ease(CSt.hero)) * (tier === 3 ? 1.06 : tier === 2 ? 0.96 : 0.88) * (1 + CSt.slam * 0.16);
             const hrot = Math.sin(now * 0.005) * 0.05 * (1 - CSt.slam);
             g.save(); g.globalAlpha *= Math.min(1, CSt.hero * 1.35);
-            paintHeroTarot(g, tv.x, hy, hs, hrot, tier, now);
+            paintHeroTarot(g, hx, hy, hs*Math.max(.25,fit), hrot, tier, now);
             g.restore();
           }
           g.restore();
@@ -3063,11 +3089,10 @@ async function runShowdown(res) {
         // Beat 1: Cards sweep out in glowing ribbon arcs into the 4-Suit Tarot Ring + Hero Tarot materializes overhead!
         SND.play('swoop');
         await chargeTween(760, (k) => {
-          const gdoc = tdoc();
+          const gdoc = tcardDoc();
           if (k > 0.35 && cardSeals.length) for (const s of cardSeals) s.open = Math.max(0, 1 - (k - 0.35) / 0.38);
           CSt.ring = Math.min(1, k * 1.9);
           CSt.hero = Math.min(1, Math.max(0, (k - 0.24) / 0.56));
-          CSt.heroY = -44 + Math.sin(k * Math.PI) * -6;
           deck.forEach((c, idx) => {
             const dk = Math.max(0, Math.min(1, (k - (idx / nCards) * 0.28) / 0.68));
             const e = ease(dk);
@@ -3085,8 +3110,8 @@ async function runShowdown(res) {
         cast();
         const snapPos = deck.map((c) => ({ x: c.x, y: c.y }));
         await tween(300, (k) => {
-          const e = k * k, gdoc = tdoc();
-          CSt.slam = e; CSt.heroY = -44 * (1 - e);
+          const e = k * k, gdoc = tcardDoc();
+          CSt.slam = e;
           deck.forEach((c, idx) => {
             c.x = snapPos[idx].x + (gdoc.x - snapPos[idx].x) * e;
             c.y = snapPos[idx].y + (gdoc.y - snapPos[idx].y) * e;
@@ -3096,7 +3121,7 @@ async function runShowdown(res) {
             if (c.trail.length > 7) c.trail.shift();
           });
         });
-        const T = vp(tdoc());
+        const T = vp(tcardDoc());
         const mCol = tier === 3 ? [205, 145, 255] : tier === 2 ? [255, 185, 70] : [255, 220, 110];
         E.freeze(tier === 3 ? 115 : 85); SND.play('impact'); SND.play('boom');
         for (let i = 0; i < (tier === 3 ? 6 : tier === 2 ? 4 : 2); i++) {
@@ -3267,17 +3292,28 @@ async function runShowdown(res) {
           const summon = ease(Math.min(1,volley.rain*1.6));
           if (!summon) return;
           const angle = Math.atan2(target.y-source.y,target.x-source.x);
-          const len = 207*unit*summon;
+          const len = (228+18*Math.sin(volley.plunge*Math.PI))*unit*summon;
           const travel = volley.plunge**2;
-          const pivot = Math.PI*.5 - .42;
+          const pivot = Math.PI*.5 - .57;
           const a = pivot+Math.atan2(Math.sin(angle-pivot),Math.cos(angle-pivot))*ease(volley.plunge);
-          const x = source.x+(target.x-source.x-len*.59*Math.cos(angle))*travel;
-          const y = source.y+(target.y-source.y-len*.59*Math.sin(angle))*travel;
+          const pull = 41*unit*Math.sin(Math.PI*volley.plunge);
+          const x = source.x+(target.x-source.x-len*.59*Math.cos(angle))*travel-pull*Math.cos(angle);
+          const y = source.y+(target.y-source.y-len*.59*Math.sin(angle))*travel-pull*Math.sin(angle);
           g.save();g.globalAlpha*=volley.fade;
           paintSkyGate(g,source.x,source.y,112*unit,-now*.002,summon,tier,0);
           paintSeraphWings(g,source.x,source.y,unit*.88,summon*(1-travel),tier,now);
           BattleArt.halo(g,x,y,104*unit,hot+'75');
-          AttackCast.sword(g,x,y,len,15*unit*summon,a,tier,now,bladeModel,Math.cos(summon*Math.PI/2)+.92*Math.sin(Math.PI*volley.plunge));
+          // Draw light into the guard, then release it along the blade.
+          const power = Math.sin(Math.PI*volley.plunge);
+          g.save(); g.translate(x,y); g.rotate(a);
+          for(let i=0;i<12;i++){
+            const phase=(now/530+i/12)%1;
+            const r=(1-phase)*88*unit*summon;
+            const spin=i*2.4+phase*3;
+            BattleArt.gleam(g,-len*.28+r*Math.cos(spin),r*Math.sin(spin),unit*(4+6*power)*phase,hot,spin);
+          }
+          g.restore();
+          AttackCast.sword(g,x,y,len,17*unit*summon,a,tier,now,bladeModel,.7*Math.cos(summon*Math.PI/2)+.59*power);
           g.restore();
         });
         SND.play('chime');
@@ -3299,7 +3335,7 @@ async function runShowdown(res) {
           }
         });
         SND.play('clash');
-        await tween(340,k=>{volley.plunge=k;});
+        await tween(460,k=>{volley.plunge=k;});
         const T=vp(tcardDoc());
         const eCol = tier === 3 ? [195, 145, 255] : tier === 2 ? [255, 185, 70] : [255, 232, 135];
         E.freeze(tier === 3 ? 125 : 95); SND.play('impact'); SND.play('boom'); if (tier === 3) SND.play('thunder');
@@ -3596,10 +3632,10 @@ async function runShowdown(res) {
           const maxR = tier === 3 ? 92 : tier === 2 ? 76 : 62;
           const BH = { r: 0, rot: 0, a: 1 };
           const dropBH = tileLayer((g) => { if (BH.r < 2) return; paintBlackHole(g, T.x, T.y, BH.r, BH.rot, BH.a, tier); });
-          await tween(650, (k) => { BH.r = maxR * ease(k); BH.rot += 0.05 + (tier - 1) * 0.02; });
+          await tween(650, (k) => { BH.r = maxR * ease(k); BH.rot = k*39*(.05+(tier-1)*.02); });
           try { liveTile().animate([{ transform: 'none' }, { transform: 'scale(.94) rotate(-3deg)', offset: .25 }, { transform: 'scale(.82) rotate(4deg)', offset: .6 }, { transform: 'scale(.56) rotate(-10deg)', opacity: .5 }], { duration: 950, easing: 'ease-in' }); } catch {}
           await chargeTween(950, (k) => {
-            BH.rot += 0.07 + k * (0.1 + tier * 0.03); BH.r = maxR + (4 + tier) * Math.sin(k * 22);
+            BH.rot = 39*(.05+(tier-1)*.02)+57*k*(.07+k*(.05+tier*.015)); BH.r = maxR + (4 + tier) * Math.sin(k * 22);
             for (let i = 0; i < 2 + tier * 2; i++) { const a = rnd(0, 6.283), r0 = rnd(140, 260 + tier * 30), x = T.x + Math.cos(a) * r0, y = T.y + Math.sin(a) * r0 * 0.8; E.emit({ x, y, vx: -Math.cos(a) * r0 / 0.42, vy: -Math.sin(a) * r0 * 0.8 / 0.42, life: 440, s: 6 + tier, s1: 1, col: tier === 3 ? [160, 240, 255] : tier === 2 ? [255, 165, 220] : [225, 175, 255], col1: [110, 50, 200], drag: 1 }); }
             if (tier === 3 && Math.random() < 0.25) E.bolt(T.x, T.y, T.x + rnd(-160, 160), T.y + rnd(-160, 160), { w: 4, ms: 160, branches: 2, col: [185, 235, 255] });
           });
@@ -3975,6 +4011,9 @@ async function runShowdown(res) {
             else if (tier === 2) { rk.addColorStop(0, '#ffffff'); rk.addColorStop(0.5, '#60d6ff'); rk.addColorStop(1, '#1d4ed8'); }
             else { rk.addColorStop(0, '#fff2c4'); rk.addColorStop(0.5, '#ff9a3a'); rk.addColorStop(1, '#a83a10'); }
             g.fillStyle = rk; g.beginPath(); g.arc(cm.x, cm.y, 22 * sc, 0, 6.283); g.fill();
+            g.save(); g.translate(cm.x,cm.y); g.rotate(cm.k*8);
+            AttackCast.frame(g,'comet',cm.k*35,152*sc);
+            g.restore();
           });
           SND.play('swoop');
           const cf0 = tier === 3 ? [255, 210, 255] : tier === 2 ? [175, 245, 255] : [255, 235, 140];
