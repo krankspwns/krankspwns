@@ -57,6 +57,7 @@ for(const type of [0,1]){
   assert.equal(a.x,start.x);assert.equal(a.z,start.z);
   while(g.tick<a.assembleUntil)advance(g,{},Math.min(g.tick+900,a.assembleUntil));
   use(a,'swap');use(a,'grab');
+  assert.equal(a.robotReady-a.pulse,3000);
   assert.equal(b.hp,type?75:65);assert.equal(Math.sign(b.dz),type?-1:1);
   use(a,'grab');assert.equal(b.hp,type?75:65);
   assert.deepEqual([a.item,a.ammo,a.spare,a.spareAmmo],['bomb',2,'spear',7]);
@@ -72,10 +73,18 @@ for(const robot of ['verdant','astral']){
   Object.assign(a,{robot,hull:300,robotUntil:g.tick+30000,item:'bomb',ammo:2});
   const fire=seq=>advance(g,{0:{seq,at:g.tick,op:'replace',face:0}},g.tick+450);
   fire(1);
-  assert.equal(b.hp,robot==='astral'?60:76);assert.equal(d.hp,b.hp);assert.equal(c.hp,100);
+  assert.equal(b.hp,robot==='astral'?50:60);assert.equal(d.hp,b.hp);assert.equal(c.hp,100);
   if(robot==='verdant')assert.ok(b.stun>g.tick);
   const ready=a.techReady;fire(2);assert.equal(a.techReady,ready);
   assert.ok(!a.robotReady);assert.equal(a.ammo,2);
+}
+// A robot strike uses its own damage even with a weapon stowed.
+for(const robot of ['verdant','astral']){
+  const g=room(2),[a,b]=g.players;
+  Object.assign(a,{x:0,z:4,y:0,robot,hull:300,robotUntil:g.tick+30000,item:'hammer',ammo:3});
+  Object.assign(b,{x:0,z:5,y:0});
+  advance(g,{0:{seq:1,at:g.tick,op:'punch',face:0}},g.tick+180);
+  assert.equal(b.hp,70);assert.equal(a.ammo,3);
 }
 // Hull damage never spills into the pilot or awards a player KO.
 {
@@ -1535,6 +1544,15 @@ for(const hz of [50,60]){
     assert.equal(target.hp,50);
     assert.ok(target.pinned&&target.x>36&&target.z>36);
     assert.equal(target.stun,target.pinned+2000);
+  }
+  // Glacier is the reason a normal 50 damage bomb can register as 40.
+  {
+    const g=setup(2),[p,target]=g.players;
+    g.chests=[];
+    Object.assign(p,{x:0,z:3,item:'bomb',ammo:2,angle:Math.PI/2});
+    Object.assign(target,{x:7,z:3,aura:{kind:2,until:g.tick+5000}});
+    advance(g,{0:{op:'grab',seq:1,at:g.tick,face:p.angle}},g.tick+940);
+    assert.equal(target.hp,60);
   }
   for(const direct of [true,false]){
     const g=setup(2),[p,target]=g.players;

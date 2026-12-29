@@ -1,4 +1,4 @@
-import {summonEffects} from './summons.js';
+import {summonEffects,fitSuit} from './summons.js';
 import {diveImpacts} from './dive-impact.js';
 import {jointMatrices,weaponBatches} from './combat-work.js';
 import {fieldBatches} from './field-batches.js';
@@ -1002,10 +1002,13 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
           if(d<1.46)rig.position.y=Math.max(rig.position.y,padHeights[j]*(1-smooth(.65,1.46,d)));
         }
       }
-      if(run&&p.robot){
-        const lift=p.assembleUntil>now?smooth(390,1480,now-p.boarded):1;
-        rig.position.y+=1.81*lift;
-        rig.scale.multiplyScalar(1-.26*lift);
+      a.suited=run&&!!p.robot;
+      if(a.suited){
+        // The exosuit supplies strike and gait motion. Keep the underlying
+        // avatar planted inside its torso even during lunges and knockback.
+        rig.position.set(0,Math.max(0,a.height-root.position.y),0);
+        rig.scale.setScalar(1);
+        fitSuit(rig,p,now);
       }
       showAura(a,run&&!flat&&root.visible?p:null,t,now,view.gentle,r?.tricks);
       const action=run&&!flat&&(jab||sweep||cast||windup||use||hit||p.rushAt);
@@ -1013,7 +1016,7 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
       a.fullPose=run&&now<a.fullUntil;
       if(a.mixer&&root.visible){
         restoreJoints(a);
-        const walk=flat?0:a.pace*(1-slide)*(1-.65*jab),win=r?.phase==='results';
+        const walk=flat||p.robot?0:a.pace*(1-slide)*(1-.65*jab),win=r?.phase==='results';
         if(a.Walk){a.Walk.weight=walk;a.Walk.timeScale=.83+Math.min(1.25,a.speed*.16)}
         if(a.Idle)a.Idle.weight=win?0:1-walk;
         if(a.Celebrate)a.Celebrate.weight=win?1:0;
@@ -1025,49 +1028,51 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
           a.mixer.update(a.clipTime);a.clipTime=0;a.sampledPose=true;
           for(const j of a.joints)if(j){j.rest.copy(j.joint.quaternion);j.position.copy(j.joint.position)}
         }
-        const [rightArm,leftArm,rightLeg,leftLeg,head]=a.joints;
-        if(run&&!flat){
-          const cheer=1-smooth(0,740,now-Math.max(p.koed||0,p.banked||0,p.opened||0));
-          const recoil=hit*hit,falling=Math.max(0,-a.drive),tuck=surfing?0:a.flight*(1-slide);
-          if(surfing){
-            rightArm?.joint.rotateZ(-1.08);leftArm?.joint.rotateZ(1.08);
-            rightLeg?.joint.rotateX(-.32);leftLeg?.joint.rotateX(.32);
-            head?.joint.rotateX(-.16);
+        if(!a.suited){
+          const [rightArm,leftArm,rightLeg,leftLeg,head]=a.joints;
+          if(run&&!flat){
+            const cheer=1-smooth(0,740,now-Math.max(p.koed||0,p.banked||0,p.opened||0));
+            const recoil=hit*hit,falling=Math.max(0,-a.drive),tuck=surfing?0:a.flight*(1-slide);
+            if(surfing){
+              rightArm?.joint.rotateZ(-1.08);leftArm?.joint.rotateZ(1.08);
+              rightLeg?.joint.rotateX(-.32);leftLeg?.joint.rotateX(.32);
+              head?.joint.rotateX(-.16);
+            }
+            head?.joint.rotateX(.46*slide-.28*recoil+.22*a.squash-.15*cheer+.14*windup);
+            head?.joint.rotateZ(-.25*recoil-.13*cheer+.08*a.turn);
+            head?.joint.rotateY(-.54*twist);
+            rightLeg?.joint.rotateX(-.78*tuck+.38*a.squash);
+            leftLeg?.joint.rotateX(.44*tuck-.36*a.squash);
+            if(!jab&&!use&&!block){
+              rightArm?.joint.rotateZ(-.47*recoil-.24*falling-(braced?.64:.28)*windup);
+              leftArm?.joint.rotateZ(.57*recoil+.46*falling+1.38*cheer);
+              rightArm?.joint.rotateX((hammer?-.16:held==='spear'?-.22:.89)*windup+.46*a.drive);
+              leftArm?.joint.rotateX(-.73*windup-.38*a.drive-.62*cheer);
+            }
           }
-          head?.joint.rotateX(.46*slide-.28*recoil+.22*a.squash-.15*cheer+.14*windup);
-          head?.joint.rotateZ(-.25*recoil-.13*cheer+.08*a.turn);
-          head?.joint.rotateY(-.54*twist);
-          rightLeg?.joint.rotateX(-.78*tuck+.38*a.squash);
-          leftLeg?.joint.rotateX(.44*tuck-.36*a.squash);
-          if(!jab&&!use&&!block){
-            rightArm?.joint.rotateZ(-.47*recoil-.24*falling-(braced?.64:.28)*windup);
-            leftArm?.joint.rotateZ(.57*recoil+.46*falling+1.38*cheer);
-            rightArm?.joint.rotateX((hammer?-.16:held==='spear'?-.22:.89)*windup+.46*a.drive);
-            leftArm?.joint.rotateX(-.73*windup-.38*a.drive-.62*cheer);
+          rightArm?.joint.rotateX((held&&!flat?-.48:0)+.55*slide-1.7*grip-1.28*use-1.96*block-.74*upper);
+          if(hammer)rightArm?.joint.rotateZ(-.34*(1-grip));
+          if(held==='medkit'&&!flat)rightArm?.joint.rotateX(-.48*(1-use));
+          leftArm?.joint.rotateX(-.38*slide-1.7*(jab-grip)-.85*lift-1.96*block-.74*upper);
+          const airtime=now-p.bounce;
+          if(!view.gentle&&!flat&&airtime>=0&&airtime<2050&&p.y>ground&&!jab&&!use){
+            const lift=smooth(40,220,airtime)*(1-smooth(1350,2050,airtime));
+            rightArm?.joint.rotateZ(-.83*lift);leftArm?.joint.rotateZ(.83*lift);
+            rightLeg?.joint.rotateX(-.62*lift);leftLeg?.joint.rotateX(.34*lift);
           }
-        }
-        rightArm?.joint.rotateX((held&&!flat?-.48:0)+.55*slide-1.7*grip-1.28*use-1.96*block-.74*upper);
-        if(hammer)rightArm?.joint.rotateZ(-.34*(1-grip));
-        if(held==='medkit'&&!flat)rightArm?.joint.rotateX(-.48*(1-use));
-        leftArm?.joint.rotateX(-.38*slide-1.7*(jab-grip)-.85*lift-1.96*block-.74*upper);
-        const airtime=now-p.bounce;
-        if(!view.gentle&&!flat&&airtime>=0&&airtime<2050&&p.y>ground&&!jab&&!use){
-          const lift=smooth(40,220,airtime)*(1-smooth(1350,2050,airtime));
-          rightArm?.joint.rotateZ(-.83*lift);leftArm?.joint.rotateZ(.83*lift);
-          rightLeg?.joint.rotateX(-.62*lift);leftLeg?.joint.rotateX(.34*lift);
-        }
-        rightLeg?.joint.rotateX(-1.04*slide);
-        leftLeg?.joint.rotateX(-.26*slide);
-        if(cast)throwPose(a,cast,!slide&&!a.airborne&&!moving);
-        // Follow the actual palm, keeping weapon size independent of avatar scale.
-        if(a.palm&&a.gear.userData.gear){
-          const pos=a.gear.position.set(0,0,0);
-          for(let node=a.palm;node&&node!==rig;node=node.parent){
-            pos.multiply(node.scale).applyQuaternion(node.quaternion).add(node.position);
+          rightLeg?.joint.rotateX(-1.04*slide);
+          leftLeg?.joint.rotateX(-.26*slide);
+          if(cast)throwPose(a,cast,!slide&&!a.airborne&&!moving);
+          // Follow the actual palm, keeping weapon size independent of avatar scale.
+          if(a.palm&&a.gear.userData.gear){
+            const pos=a.gear.position.set(0,0,0);
+            for(let node=a.palm;node&&node!==rig;node=node.parent){
+              pos.multiply(node.scale).applyQuaternion(node.quaternion).add(node.position);
+            }
           }
+          // Carry the head outside the avatar silhouette, then sweep inward.
+          if(hammer)a.gear.rotation.z=(a.gear.position.x<0?1:-1)*(.36-.21*windup)*(1-grip);
         }
-        // Carry the head outside the avatar silhouette, then sweep inward.
-        if(hammer)a.gear.rotation.z=(a.gear.position.x<0?1:-1)*(.36-.21*windup)*(1-grip);
       }
       const trace=root.visible&&!lowCombat&&grip>0&&held===p.weapon&&now-p.swing<=230;
       if(trace&&!a.blade)a.blade=swingTrail(root);
@@ -1322,7 +1327,7 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
         a.rigOffscreen=!frustum.intersectsSphere(bounds);
       }
       if(a.label.hidden)continue;
-      const at=a.pos.copy(a.root.position);at.y+=2.24+a.rig.position.y+(a.hat.visible?.45:0);at.project(camera);
+      const at=a.pos.copy(a.root.position);at.y+=(a.suited?3.33:2.24)+a.rig.position.y+(a.hat.visible?.45:0);at.project(camera);
       const far=a.root.position.distanceToSquared(eye)>(a.hat.visible?625:225);
       const beacon=a.relation==='ally'&&far;
       if(a.beacon!==beacon){a.beacon=beacon;a.label.classList.toggle('beacon',beacon)}
