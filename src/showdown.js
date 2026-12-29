@@ -1624,6 +1624,7 @@ async function runShowdown(res) {
     const champTile = champ && tileOf(champ.id);
     if (!champ || !targets.length || reduceFx()) { releaseAll(); if (st) render(); return; }
     if (style === 'fist') AttackCast.warmHammer();
+    else AttackCast.warm(style,tier);
     // The seal has its own charge sound. Save the air rush for motion.
     const intro = { thunder: 'thunder', dragon: 'roar', cannon: 'tick', ice: 'chime',
       kitsune: 'chime', wolf: 'roar', kraken: 'splat', swords: 'chime' }[style];
@@ -3236,6 +3237,7 @@ async function runShowdown(res) {
           return { x: source.x + u*Math.min(W*.39,268),
             y: source.y + (62*u*u-37)*unit, u, hit:false };
         });
+        const bladeModel=AttackCast.loaded(style,tier);
         const volley = { draw:0, rain:0, plunge:0, fade:1 };
         const dropSwords = E.layer(g => {
           const now = E.now(), target = vp(tcardDoc());
@@ -3252,15 +3254,15 @@ async function runShowdown(res) {
             const a = angle + turn*ease(Math.min(1,travel*3));
             const len = 124*unit*draw, d = travel*travel;
             const bx = x + Math.cos(angle)*len*.36, by = y + Math.sin(angle)*len*.36;
-            const px = bx + (tx-bx-Math.cos(aim)*len*.45)*d;
-            const py = by + (ty-by-Math.sin(aim)*len*.45)*d;
+            const px = bx + (tx-bx-Math.cos(aim)*len*.59)*d;
+            const py = by + (ty-by-Math.sin(aim)*len*.59)*d;
             paintSkyGate(g,x,y,29*unit,now*.002,draw*(1-travel),tier,u*.28);
             if (travel>.15) {
               g.save();g.globalCompositeOperation='lighter';
               g.strokeStyle=BattleArt.gradient(g,x,y,px,py,hot+'00',hot+'88','#fff');
               g.lineWidth=6*unit;g.beginPath();g.moveTo(x,y);g.lineTo(px,py);g.stroke();g.restore();
             }
-            AttackCast.sword(g,px,py,len,8*unit*draw,a,tier,now);
+            AttackCast.sword(g,px,py,len,8*unit*draw,a,tier,now,bladeModel,Math.sin(Math.PI*(1-draw+travel)));
           }
           const summon = ease(Math.min(1,volley.rain*1.6));
           if (!summon) return;
@@ -3269,13 +3271,13 @@ async function runShowdown(res) {
           const travel = volley.plunge**2;
           const pivot = Math.PI*.5 - .42;
           const a = pivot+Math.atan2(Math.sin(angle-pivot),Math.cos(angle-pivot))*ease(volley.plunge);
-          const x = source.x+(target.x-source.x-len*.52*Math.cos(angle))*travel;
-          const y = source.y+(target.y-source.y-len*.52*Math.sin(angle))*travel;
+          const x = source.x+(target.x-source.x-len*.59*Math.cos(angle))*travel;
+          const y = source.y+(target.y-source.y-len*.59*Math.sin(angle))*travel;
           g.save();g.globalAlpha*=volley.fade;
           paintSkyGate(g,source.x,source.y,112*unit,-now*.002,summon,tier,0);
           paintSeraphWings(g,source.x,source.y,unit*.88,summon*(1-travel),tier,now);
           BattleArt.halo(g,x,y,104*unit,hot+'75');
-          AttackCast.sword(g,x,y,len,15*unit*summon,a,tier,now);
+          AttackCast.sword(g,x,y,len,15*unit*summon,a,tier,now,bladeModel,Math.cos(summon*Math.PI/2)+.92*Math.sin(Math.PI*volley.plunge));
           g.restore();
         });
         SND.play('chime');
@@ -3795,14 +3797,19 @@ async function runShowdown(res) {
         } else if (style === 'cannon') {
           // Tier 1: single iron cannon. Tier 2: Twin Royal Broadside from both sides firing twin molten shells. Tier 3: Twin Imperial Siege cannons firing rapid salvo + colossal plasma shell.
           setDim(0.74);
+          const gunModel=AttackCast.loaded(style,tier);
           const dirx = T.x > W / 2 ? 1 : -1, cy = Math.min(H - 100, Math.max(140, T.y + 90));
           const guns = tier >= 2
             ? [{ dir: 1, cx: 72, ang: Math.atan2(T.y - (cy - 4), T.x - 72), rec: 0 }, { dir: -1, cx: W - 72, ang: Math.atan2(T.y - (cy - 4), T.x - (W - 72)), rec: 0 }]
             : [{ dir: dirx, cx: dirx > 0 ? 70 : W - 70, ang: Math.atan2(T.y - (cy - 4), T.x - (dirx > 0 ? 70 : W - 70)), rec: 0 }];
-          const C = { off: 190, fuse: false, spin: 0 }, balls = [], cn0 = performance.now();
+          const C = { off: 190, fuse: 0, spin: 0 }, balls = [], cn0 = performance.now();
           const dropCn = E.layer((g) => {
             const now = performance.now() - cn0;
-            for (const gn of guns) paintCannon(g, gn.cx - gn.dir * C.off, cy, gn.ang, gn.rec, C.spin * gn.dir, C.fuse, now, tier);
+            for (const gn of guns) {
+              const x=gn.cx-gn.dir*C.off;
+              if(gunModel) AttackCast.artillery(g,gunModel,x,cy,gn.ang,gn.rec,C.spin*gn.dir,C.fuse,now,tier);
+              else paintCannon(g,x,cy,gn.ang,gn.rec,C.spin*gn.dir,C.fuse,now,tier);
+            }
             for (const b of balls) {
               if (b.a <= 0) continue;
               const rad = b.r || 19, bang = Math.atan2(b.y - b.py, b.x - b.px);
@@ -3817,9 +3824,8 @@ async function runShowdown(res) {
           SND.play('whistle');
           await tween(520, (k) => { C.off = 190 * (1 - ease(k)); C.spin = (1 - ease(k)) * 9; });
           const fuseXY = (gn) => { const fl = Math.cos(gn.ang) < 0 ? -1 : 1, lx = -10, ly = -46 * fl, ca = Math.cos(gn.ang), sa = Math.sin(gn.ang); return [gn.cx + lx * ca - ly * sa, cy - 4 + lx * sa + ly * ca]; };
-          C.fuse = true;
-          await chargeTween(580, () => { for (const gn of guns) { const [fx, fy] = fuseXY(gn); E.burst(fx, fy, 2, { spd: [30, 140], life: [200, 420], s: [3, 6], col: [255, 240, 170], col1: tier === 3 ? [160, 80, 255] : [255, 110, 30], g: 120 }); } });
-          C.fuse = false;
+          await chargeTween(580, k => { C.fuse = ease(k); for (const gn of guns) { const [fx, fy] = fuseXY(gn); E.burst(fx, fy, 2, { spd: [30, 140], life: [200, 420], s: [3, 6], col: [255, 240, 170], col1: tier === 3 ? [160, 80, 255] : [255, 110, 30], g: 120 }); } });
+          C.fuse = 0;
           const fireVolley = async (rSize, isFinal) => {
             const shotBalls = guns.map((gn) => {
               const mx = gn.cx + Math.cos(gn.ang) * 94, my = cy - 4 + Math.sin(gn.ang) * 94;
@@ -3832,7 +3838,8 @@ async function runShowdown(res) {
             const rc0 = performance.now();
             await tween(isFinal ? 540 : 340, (k) => {
               for (const { gn, b } of shotBalls) {
-                gn.rec = 26 * Math.max(0, 1 - (performance.now() - rc0) / 260);
+                const age=(performance.now()-rc0)/1000;
+                gn.rec=30*Math.exp(-10*age)*Math.cos(17*age);
                 b.px = b.x; b.py = b.y; b.x = b.sx + (T.x - b.sx) * k; b.y = b.sy + (T.y - b.sy) * k - b.arc * 4 * k * (1 - k);
                 E.smoke(b.x, b.y, 1, { size: [12, 26], life: [320, 560] });
                 if (Math.random() < 0.7) E.emit({ x: b.x, y: b.y, vx: rnd(-30, 30), vy: rnd(-30, 30), g: 100, life: 300, s: 4 + tier, s1: 0, col: tier === 3 ? [180, 240, 255] : [255, 210, 110], col1: tier === 3 ? [140, 50, 255] : [255, 70, 10] });
@@ -3860,14 +3867,20 @@ async function runShowdown(res) {
           const uPad = Math.min(W*.42, 144*uBoost);
           const uxGoal = Math.min(W-uPad, Math.max(uPad, T.x + dir*(close ? W*.38 : 0)));
           const uy = close ? Math.min(H*.44, 140) : Math.max(129, T.y-230), U = { x: T.x + (T.x > W / 2 ? -1 : 1) * W * 0.65, y: -140, b: 0, f: 1, ang: 0, lock: 0, ch: 0, dx: 0, dy: -300, sc: 0.7, rot: 0 }, ut0 = performance.now();
+          const hull=AttackCast.loaded(style,tier),escort=AttackCast.loaded(style,2);
+          const ship=(g,x,y,s,rot,t,ch,level)=>{
+            const image=level===tier?hull:escort;
+            if(image)AttackCast.saucer(g,image,x,y,s,rot,t,ch,level);
+            else paintUfo(g,x,y,s,rot,t,ch,level);
+          };
           const dropUfo = E.layer((g) => {
             const now = performance.now() - ut0;
             if (tier === 3) {
               const ex = Math.min(112 * U.sc * uBoost, W * 0.34), bob = Math.sin(now * 0.008) * 10;
-              paintUfo(g, U.dx - ex, U.dy + 26 + bob, U.sc * 0.52, U.rot * 0.8 - 6, now + 300, U.ch, 2);
-              paintUfo(g, U.dx + ex, U.dy + 26 - bob, U.sc * 0.52, U.rot * 0.8 + 6, now + 600, U.ch, 2);
+              ship(g, U.dx - ex, U.dy + 26 + bob, U.sc * 0.52, U.rot * 0.8 - 6, now + 300, U.ch, 2);
+              ship(g, U.dx + ex, U.dy + 26 - bob, U.sc * 0.52, U.rot * 0.8 + 6, now + 600, U.ch, 2);
             }
-            g.save(); sqs(g, U, U.dx, U.dy, 0.6); paintUfo(g, U.dx, U.dy, U.sc * 1.2 * uBoost, U.rot, now, U.ch, tier); g.restore();
+            g.save(); sqs(g, U, U.dx, U.dy, 0.6); ship(g, U.dx, U.dy, U.sc * 1.2 * uBoost, U.rot, now, U.ch, tier); g.restore();
           });
           const cardBox = () => { const tl = liveTile(); return (tl.querySelector('.tcards') || tl).getBoundingClientRect(); };
           const dropBm = E.layer((g) => {
@@ -3914,7 +3927,13 @@ async function runShowdown(res) {
           shake(26 + (tier - 1) * 5, 720); punch(T.x, T.y, 1.1 + (tier - 1) * 0.025, 460); popT(T.x, T.y, pen, tier === 3 ? '#d4b8ff' : tier === 2 ? '#ffd27a' : '#9dffd0', 220); hurt(tTile, Math.PI / 2); scorch(tTile, 'rgba(0,40,20,.55)'); release(tgt.id);
           await wait(300);
           E.ring(U.dx, U.dy, 300 + tier * 40, [200, 255, 230], 520, 5); SND.play('swoop');
-          await tween(520, (k) => { U.ch = 1 - k; U.f = 1 - k; U.b = 1 - k; const e = k * k; U.dx += 34; U.dy -= 38 * e * 3; E.speed(U.dx, U.dy, 1, -1, 3); });
+          const departure={x:U.dx,y:U.dy};
+          await tween(520, k => {
+            U.ch=U.f=U.b=1-k;
+            U.dx=departure.x+dir*W*k*k;
+            U.dy=departure.y+18*Math.sin(k*Math.PI)-H*k*k*k;
+            E.speed(U.dx,U.dy,dir,-1,3);
+          });
           dropBm(); dropUfo();
           await wait(ti < shown.length - 1 ? 400 : 1100);
         } else {

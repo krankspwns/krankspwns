@@ -105,8 +105,70 @@ const AttackCast = (() => {
     g.restore();
   }
 
-  // Decode once during the opening seal. A cold cache or a missing sheet
-  // never delays the strike. Use the original painter for that whole swing.
+  // Decode only the attack that was rolled. The showdown takes one snapshot
+  // of its frames before the entrance, so a slow load never swaps art mid-hit.
+  const sheets = new Map();
+  function warm(style,tier) {
+    if (!['cannon','ufo','swords'].includes(style)) return;
+    const key=style+'-'+tier;
+    if (sheets.has(key)) return;
+    const image=new Image();
+    sheets.set(key,null);
+    image.src='/models/crown/'+key+'.webp';
+    image.decode().then(()=>sheets.set(key,image),()=>sheets.delete(key));
+    if(style==='ufo'&&tier===3) warm(style,2);
+  }
+  const loaded=(style,tier)=>sheets.get(style+'-'+tier);
+  function tile(g,image,index) {
+    g.drawImage(image,400*(index%5),208*Math.floor(index/5),400,208,-125,-65,250,130);
+  }
+  function artillery(g,image,x,y,angle,recoil,spin,charge,now,tier) {
+    const flip=Math.cos(angle)<0?-1:1, hot=aura[tier];
+    pose(g,x,y);
+    oval(g,0,58,69,10,'#01041480');
+    pose(g,-flip*recoil*.21,0,0,flip,1);
+    shape(g,'M-58 40 L-44 3 34 3 56 40Z',gradient(g,0,3,0,40,...steel),ink,3);
+    shape(g,'M-54 31 H50',null,gradient(g,-54,0,50,0,...gold),6);
+    g.restore();
+    pose(g,0,-4,angle,1,flip);
+    g.translate(-recoil,0);
+    tile(g,image,0);
+    if(charge>0) {
+      const power=charge*(.86+.14*Math.sin(now*.026));
+      gleam(g,-11,-42,18*power,hot,now*.008);
+      halo(g,95,0,54*power,hot+'bd');
+      pose(g,95,0,0,.38,1);
+      oval(g,0,0,21*power,21*power,'#ffffffce',hot,4);
+      g.restore();
+      for(let i=0;i<3;i++){
+        const f=(now*.002+i/3)%1;
+        g.globalAlpha=power*Math.sin(Math.PI*f);
+        oval(g,22+68*f,0,11,33,null,hot,2.5);
+      }
+    }
+    g.restore();
+    pose(g,-flip*recoil*.21,23,spin);
+    tile(g,image,1);
+    g.restore();g.restore();
+  }
+  function saucer(g,image,x,y,s,rot,t,ch,tier) {
+    const hot=['','#65ffc4','#ff9747','#bb8fff'][tier];
+    pose(g,x,y,rot*Math.PI/180,s);
+    halo(g,0,10,119,hot+'64');
+    // One revolution repeats eight times around the rim.
+    tile(g,image,Math.floor(t/43)%10);
+    pose(g,0,24,0,1,.31);
+    for(let j=0;j<tier;j++){
+      const f=(t*.0014+j/tier)%1;
+      g.globalAlpha=(1-f)*(.48+.52*ch);
+      const r=26+f*85;
+      oval(g,0,0,r,r,null,hot,2+3*ch);
+    }
+    g.restore();
+    halo(g,0,26,33+49*ch,hot+'b8');
+    gleam(g,0,26,13+36*ch,hot,t*.004);
+    g.restore();
+  }
   let forge, ready = false;
   function warmHammer() {
     if (!forge) {
@@ -338,9 +400,18 @@ const AttackCast = (() => {
     g.restore();
   }
 
-  function sword(g,x,y,len,w,ang,tier,t) {
+  function sword(g,x,y,len,w,ang,tier,t,image,roll=0) {
     const color=['','#ffca54','#ff6843','#79efff'][tier];
     pose(g,x,y,ang,len/200,w/12);
+    if(image){
+      tile(g,image,Math.round(9*Math.min(1,Math.abs(roll))));
+      const edge=1-Math.abs(roll);
+      halo(g,-56,0,28,color+'88');
+      gleam(g,-56,-4,9+9*edge,color,t*.004);
+      gleam(g,108,0,8+9*edge,color);
+      g.restore();
+      return;
+    }
     const brass=gradient(g,-65,-23,-48,27,...gold);
     shape(g,'M-59 -10 L-26 -14 81 -6 118 0 81 6 -26 14 -59 10Z',gradient(g,0,-14,0,14,...steel),ink,2.6);
     shape(g,'M-45 0 L-27 -12 86 -5 118 0Z','#fffcdf');
@@ -411,5 +482,5 @@ const AttackCast = (() => {
     }
     g.restore();
   }
-  return { shark, warmHammer, hammer, hammerArc, bird, wolf, kraken, sword, beacon };
+  return { warm, loaded, artillery, saucer, shark, warmHammer, hammer, hammerArc, bird, wolf, kraken, sword, beacon };
 })();

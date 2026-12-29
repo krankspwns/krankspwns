@@ -156,3 +156,35 @@ for (const style of ['shark', 'fist']) {
     }
   });
 }
+
+test('Crown Clash decodes all three arsenal tiers and draws each moving part',async({page})=>{
+  await page.goto('/reckoning.html');
+  await page.evaluate(()=>{
+    for(const style of ['cannon','ufo','swords']){
+      for(let tier=1;tier<=3;tier++)AttackCast.warm(style,tier);
+    }
+  });
+  await page.waitForFunction(()=>['cannon','ufo','swords'].every(style=>
+    [1,2,3].every(tier=>AttackCast.loaded(style,tier))));
+  const valid=await page.evaluate(()=>{
+    const ctx=document.createElement('canvas').getContext('2d');
+    ctx.canvas.width=320;ctx.canvas.height=240;
+    for(let tier=1;tier<=3;tier++){
+      for(const style of ['cannon','ufo','swords']){
+        const sheet=AttackCast.loaded(style,tier);
+        if(sheet.width!==(style==='cannon'?800:2000)||sheet.height!==(style==='cannon'?208:416))return false;
+        const frames=new Set();
+        for(let i=0;i<10;i++){
+          ctx.clearRect(0,0,320,240);
+          if(style==='cannon')AttackCast.artillery(ctx,sheet,160,120,.2,i*2,i*.2,.85,350,tier);
+          if(style==='ufo')AttackCast.saucer(ctx,sheet,160,120,1,0,i*43,.8,tier);
+          if(style==='swords')AttackCast.sword(ctx,160,120,200,12,0,tier,200,sheet,i/9);
+          frames.add(ctx.canvas.toDataURL());
+        }
+        if(frames.size!==10)return false;
+      }
+    }
+    return true;
+  });
+  expect(valid).toBe(true);
+});
