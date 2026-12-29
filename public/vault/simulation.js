@@ -743,6 +743,13 @@ function act(r,p,op,now,pitch){
     if(s){
       p.robot=s.type?'astral':'verdant';p.boarded=now;p.robotUntil=now+RIDE_ROBOT;
       if(map.VERSION>=38){p.hull=ROBOT_HP;p.healing=0}
+      if(map.VERSION>=39){
+        p.assembleUntil=now+SUIT_MS;
+        p.robotUntil+=SUIT_MS;
+        p.safe=Math.max(p.safe||0,p.assembleUntil);
+        p.dx=p.dz=p.vy=p.dash=p.run=p.buffer=p.nextAt=0;
+        p.next='';p.y=floor(p);
+      }
       p.slide=p.charge=p.block=0;
       delete s.owner;r.world.sealReady[s.i]=p.robotUntil;
       return;
@@ -1431,7 +1438,7 @@ function returnFlight(p,now){
 }
 // The simulation owns each island. A site is either a breakable altar
 // or a docking pad. Never accept an owner, damage or mount ID from input.
-const ROBOT_HP=300,CORE_HP=300,BUILD_MS=3000,RIDE_ROBOT=30000;
+const SUIT_MS=3400,ROBOT_HP=300,CORE_HP=300,BUILD_MS=3000,RIDE_ROBOT=30000;
 function readySites(r,now){
   const w=r.world;
   w.summoners??=[[],[]];
@@ -1474,10 +1481,48 @@ function dockFor(w,p,now){
       now<s.expires&&distance(p,s)<3.6&&Math.abs(p.y-floor(s))<1.2);
 }
 function dismount(p){
-  delete p.robot;delete p.hull;delete p.robotUntil;delete p.pulse;delete p.robotReady;
+  delete p.tech;delete p.techReady;delete p.assembleUntil;delete p.robot;delete p.hull;delete p.robotUntil;delete p.pulse;delete p.robotReady;
   p.blow=p.charge=0;
 }
+// A cast stores the original aim. Both clients and host advance the same front.
+function fireTech(r,p,now){
+  if(p.techReady>now)return;
+  const plasma=p.robot==='astral',dx=Math.sin(p.angle),dz=Math.cos(p.angle);
+  let range=0;
+  for(let d=.25;d<=(plasma?24:12);d+=.25){
+    const at={x:p.x+d*dx,z:p.z+d*dz};
+    if(!inside(at,.1)||collide(at,plasma?p.y+1.3:floor(at),r.tricks)!==at)break;
+    range=d;
+  }
+  if(range<.25)return;
+  p.techReady=now+6000;
+  p.tech={at:now,x:p.x,y:p.y,z:p.z,angle:p.angle,range,hit:[]};
+}
+function advanceTech(r,p,now,dt){
+  const a=p.tech,plasma=p.robot==='astral',speed=plasma?40:18;
+  const front=(now-a.at)*speed/1000;
+  if(front>a.range+speed*.45){delete p.tech;return}
+  const rear=front-speed*dt;
+  if(rear>a.range)return;
+  const dx=Math.sin(a.angle),dz=Math.cos(a.angle);
+  function contact(q,id,radius=0){
+    const x=q.x-a.x,z=q.z-a.z,d=dx*x+dz*z;
+    if(d<Math.max(0,rear-.54-radius)||d>Math.min(a.range,front+.55+radius)||
+      Math.abs(x*dz-z*dx)>(plasma?1.12:1.85)+radius||a.hit.includes(id))return false;
+    if(Math.abs((q.y??floor(q))-(plasma?a.y:floor(q)))>(plasma?1.45:2.25)+radius)return false;
+    a.hit.push(id);return true;
+  }
+  for(const q of r.players){
+    if(!rival(r,p,q)||down(q,now)||!contact(q,'p'+q.id))continue;
+    if(hurt(r,q,now,a,{by:p.id,damage:plasma?40:24,stun:plasma?280:1300,push:plasma?10:2,lift:plasma?2:5})){
+      p.landed=now;p.dealt=q.taken;p.struck=q.id;stat(p,'hits');
+    }
+  }
+  for(const g of r.world.guards||[])if(g.hp&&contact(g,'g'+g.kind,.75))dent(r,p,now,g,40);
+  targets(r).forEach((c,i)=>{if(c.hp&&!c.wait&&contact(c,'c'+i,.35))hitChest(r,c,p,50,now)});
+}
 function robotAction(r,p,op,now){
+  if(map.VERSION>=39&&op==='replace')return fireTech(r,p,now);
   if(op==='slide'){dismount(p);return}
   if(op==='punch'||op==='smash'){
     if(!(p.swing>now-600)){
@@ -1572,7 +1617,7 @@ const GUARD_GAP=1.82;
 function bodies(r,now){
   const {players,world:w}=r,guards=w.guards||[];
   const active=p=>live(p)&&!down(p,now);
-  const fixed=p=>p.pinUntil>now||w.springs?.some(s=>s.owner===p.id);
+  const fixed=p=>p.assembleUntil>now||p.pinUntil>now||w.springs?.some(s=>s.owner===p.id);
   function shift(p,nx,nz,d){
     const next=solid(r,p,contain({x:p.x+nx*d,z:p.z+nz*d}));
     p.x=next.x;p.z=next.z;
@@ -1648,6 +1693,8 @@ function step(r,inputs,now,dt){
     // Inputs are repeated until acknowledged. Consume once, on their tick.
     // A press during a flinch waits for it to end instead of being lost.
     const press=(op,face=u.face,pitch=u.pitch)=>{
+      // Acknowledge even discarded presses so prediction cannot replay them after lock-on.
+      if(p.assembleUntil>now)return;
       if(w?.springs?.some(pad=>pad.owner===p.id&&sealed(pad,now))&&(op==='jump'||op==='slide'||!p.robot&&op==='grab'&&['hook','rocket','hammer'].includes(p.item)))return;
       if(!p.rocketUntil&&!p.blow&&Number.isFinite(face))p.angle=face;
       if(!(p.stun>now))act(r,p,op,now,pitch);
@@ -1662,6 +1709,8 @@ function step(r,inputs,now,dt){
     }else if(u.seq&&p.seq!==u.seq){
       p.seq=u.seq;press(u.op);
     }
+    if(p.assembleUntil>now)continue;
+    if(p.tech)advanceTech(r,p,now,dt);
     if(p.hp===0&&!down(p,now)){p.hp=maxHP(p);p.up=now}
     // Older rooms retain shared recovery and their original tick order.
     if(!w?.springs)recover(r,p,now,dt,canRestore(p,now)&&onSpring(p));
@@ -1846,7 +1895,7 @@ function replayCastStep(r,g,p,now,dt){
   if(p.hit)moveRunner(r,p,{},now,dt,210000,r.world,[],-1);
   bodies(r,now);
 }
-return {ROBOT_HP,CORE_HP,BUILD_MS,RIDE_ROBOT,dockFor,SPRING_HOLD,DIVE_EYE,DIVE_REACH,PAD_SPEED,beamFront,replayCastStep,castLane,castZone,startCast,travelCast,maxHP,NET,chargeTime,CHARGE_MS,MAGNET_RADIUS,RIDE_MS,CHESTS,rollChest,resolveSprings,SPRING_COOLDOWN,casts,rotations,SHIELD_MS,GUARD_LIVES,GUARD_HP,closestGuard,KO_GOLD,SPEAR_RADIUS,nearbyGear,levelAt,patient,FIELD,fieldFor,advance,createPrediction,cool,WEAPONS,GADGETS,AMMO,SLIDE,haul,down,STEP,POUR,HP,DOWN,ITEMS,LENGTH};
+return {SUIT_MS,ROBOT_HP,CORE_HP,BUILD_MS,RIDE_ROBOT,dockFor,SPRING_HOLD,DIVE_EYE,DIVE_REACH,PAD_SPEED,beamFront,replayCastStep,castLane,castZone,startCast,travelCast,maxHP,NET,chargeTime,CHARGE_MS,MAGNET_RADIUS,RIDE_MS,CHESTS,rollChest,resolveSprings,SPRING_COOLDOWN,casts,rotations,SHIELD_MS,GUARD_LIVES,GUARD_HP,closestGuard,KO_GOLD,SPEAR_RADIUS,nearbyGear,levelAt,patient,FIELD,fieldFor,advance,createPrediction,cool,WEAPONS,GADGETS,AMMO,SLIDE,haul,down,STEP,POUR,HP,DOWN,ITEMS,LENGTH};
 }
 const vaultSimulation=createSimulation(typeof module==='undefined'?vaultMap:require('./map'));
 if(typeof module!=='undefined')module.exports={...vaultSimulation,createSimulation};

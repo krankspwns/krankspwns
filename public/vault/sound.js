@@ -46,6 +46,19 @@ function hiss(length,{from=1200,to=from,level=.12,q=.8,type='bandpass',delay=0,p
   s.connect(f).connect(g).connect(out(1,place));s.start(t,Math.random());s.stop(t+length+.03);
 }
 export const play={
+  suit(part,astral){
+    if(!part){
+      hiss(1.2,{from:4200,to:160,level:.17});
+      note(astral?980:590,.91,{to:56,level:.1,type:'triangle'});
+      return;
+    }
+    // Crossing pistons, a short metal catch and the final reactor ignition.
+    const core=part===4;
+    hiss(.15,{from:3200,to:660,level:.22});
+    note(core?190:290,.26,{to:core?35:68,level:core?.26:.15});
+    note(astral?2080:1180,.14,{delay:.035,to:520,type:'triangle',level:.06});
+    if(core)hiss(.87,{from:155,to:1650,level:.21,q:2});
+  },
   step(place,heavy){hiss(.07,{from:heavy?260:520,to:180,level:place?.13:.045,place});note(heavy?78:105,.06,{level:place?.07:.025,to:55,place})},
   jingle(place,amount=.05){for(let i=0;i<3;i++)note(2300+i*430+Math.random()*250,.07,{type:'triangle',level:amount,delay:i*.028,place})},
   coin(chain=0){const f=660*2**(Math.min(chain,14)/12);note(f,.09,{type:'triangle',level:.1});note(f*1.5,.2,{type:'triangle',level:.09,delay:.055})},

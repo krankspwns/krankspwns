@@ -61,6 +61,10 @@ const vortex=c(50,50,33,'#521da6',5,'#c18aff')+g('rotate(-22 50 50)',
 const quake=flip(p(mint,'M3 75L31 43L25 64L46 55L34 79Z')+edge('M11 88L40 84',lemon,5))+
   g('translate(17 1) scale(.66)',fist)+p(white,'M50 95L37 70L50 75L63 70Z');
 export const moves={
+  thorns:svg(flip(p(mint,'M46 86L20 74L6 30L36 50Z')+p('#179374','M46 86L6 30L36 50Z'))+
+    p(lemon,'M50 4L70 61L50 94L30 61Z')+p(mint,'M50 4L50 91L32 61Z')+glint(74,30,.65)),
+  plasma:svg(g('rotate(-34 50 50)',p('#ab69ff','M2 48L61 25L97 50L61 75Z')+c(65,50,25,'#ef88ff',3,ice)+
+    p(white,'M3 50L60 40L66 31L73 43L90 50L73 57L66 69L60 60Z'))+glint(41,20,.55)),
   board:svg(pilot),gravity:svg(vortex),quake:svg(quake),
   jump:svg(jump),double:svg(jump2),dash:svg(dash),slide:svg(slide),peek:svg(peek),hop:svg(hop),
   punch:svg(punch),upper:svg(uppercut),counter:svg(counter),spear:spearIcons.grab,stab:spearIcons.punch,

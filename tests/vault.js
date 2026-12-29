@@ -47,7 +47,16 @@ for(const type of [0,1]){
   assert.equal(s.hp,0);assert.equal(s.owner,a.id);
   Object.assign(b,at,{y,z:at.z+1.6});use(b,'grab');assert.ok(!b.robot);
   use(a,'grab');assert.equal(a.robot,type?'astral':'verdant');
-  assert.equal(a.hull,300);use(a,'swap');use(a,'replace');use(a,'grab');
+  assert.equal(a.hull,300);
+  assert.equal(a.robotUntil-a.assembleUntil,30000);
+  Object.assign(b,{angle:Math.PI});
+  const start={x:a.x,z:a.z};
+  use(b,'punch');use(a,'slide');use(a,'grab');
+  advance(g,{[a.id]:{at:g.tick,x:1,z:1,op:'punch',seq:a.seq+1}},g.tick+500);
+  assert.equal(a.hull,300);assert.equal(a.hp,100);assert.ok(!a.pulse);
+  assert.equal(a.x,start.x);assert.equal(a.z,start.z);
+  while(g.tick<a.assembleUntil)advance(g,{},Math.min(g.tick+900,a.assembleUntil));
+  use(a,'swap');use(a,'grab');
   assert.equal(b.hp,type?75:65);assert.equal(Math.sign(b.dz),type?-1:1);
   use(a,'grab');assert.equal(b.hp,type?75:65);
   assert.deepEqual([a.item,a.ammo,a.spare,a.spareAmmo],['bomb',2,'spear',7]);
@@ -55,6 +64,18 @@ for(const type of [0,1]){
   if(type)use(a,'slide');
   else {g.tick=a.robotUntil-20;advance(g,{},g.tick+20)}
   assert.ok(!a.robot);
+}
+// Both directional skills pierce the first target, ignore allies and have independent cooldowns.
+for(const robot of ['verdant','astral']){
+  const g=room(4),[a,b,c,d]=g.players;g.world.pads=[];g.chests=[];
+  g.players.forEach((p,i)=>Object.assign(p,{x:0,z:3+i*2,y:0,angle:0,side:i===2?0:i}));
+  Object.assign(a,{robot,hull:300,robotUntil:g.tick+30000,item:'bomb',ammo:2});
+  const fire=seq=>advance(g,{0:{seq,at:g.tick,op:'replace',face:0}},g.tick+450);
+  fire(1);
+  assert.equal(b.hp,robot==='astral'?60:76);assert.equal(d.hp,b.hp);assert.equal(c.hp,100);
+  if(robot==='verdant')assert.ok(b.stun>g.tick);
+  const ready=a.techReady;fire(2);assert.equal(a.techReady,ready);
+  assert.ok(!a.robotReady);assert.equal(a.ammo,2);
 }
 // Hull damage never spills into the pilot or awards a player KO.
 {
