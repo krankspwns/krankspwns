@@ -678,6 +678,33 @@
   }
   setInterval(checkFriends, 30000);
   document.addEventListener('visibilitychange',checkFriends);
+  // Static artwork only. Player-supplied labels always go into text nodes.
+  const socialArt = {
+    people:'<circle cx="16.5" cy="8" r="4" opacity=".62"/><path opacity=".62" d="M12 20v-7q10-3 11 5a2 2 0 0 1-2 2Z"/><circle cx="8" cy="7" r="4.5"/><path d="M1 18q.5-5.5 7-5.5t8 6Q16 21 14 21H3q-2 0-2-3"/>',
+    add:'<circle cx="8" cy="7" r="4.5"/><path d="M1 18q.5-5.5 7-5.5t7.5 6Q16 21 14 21H3q-2 0-2-3"/><path stroke="currentColor" stroke-width="3" d="M18.5 6v8m-4-4h8"/>',
+    mail:'<rect x="2" y="4.5" width="20" height="15" rx="3" opacity=".55"/><path d="M2.4 6q.7-1.5 2.6-1.5h14q2 0 2.6 1.5l-8 6q-1.6 1-3.2 0Z"/>',
+    recent:'<g fill="none" stroke="currentColor" stroke-width="2.6"><path d="M3 9a9.3 9.3 0 1 1 1 8M2.5 4v5h5"/><path d="M12 7v5l4 2" opacity=".8"/></g>',
+    refresh:'<path fill="none" stroke="currentColor" stroke-width="2.6" d="M21 9a9 9 0 1 0 0 6M21 4v5h-5"/>',
+    invite:'<path d="M2 10 21 2q1.5-.5 1 1L15 22l-5-8L20 4 8 12.5Z"/><path opacity=".55" d="M8 12.5 20 4 10 14l1 3-3 3Z"/>',
+    copy:'<rect x="2" y="6" width="14" height="16" rx="3" opacity=".55"/><rect x="7" y="2" width="14" height="16" rx="3"/>',
+    yes:'<path d="m4 12 5 5 11-11" fill="none" stroke="currentColor" stroke-width="3.8"/>',
+    no:'<path d="m6 6 12 12M6 18 18 6" stroke="currentColor" stroke-width="3"/>',
+    remove:'<circle cx="8" cy="7" r="4.5"/><path d="M1 18q.5-5.5 7-5.5t7.5 6Q16 21 14 21H3q-2 0-2-3"/><path stroke="currentColor" stroke-width="3" d="M14 10h8"/>'
+  };
+  function socialStyle(button,icon,tone) {
+    button.classList.add('pf-action');
+    button.dataset.tone=tone;
+    const svg=button.querySelector('svg') || document.createElementNS('http://www.w3.org/2000/svg','svg');
+    svg.setAttribute('viewBox','0 0 24 24');
+    svg.setAttribute('aria-hidden','true');
+    svg.innerHTML=socialArt[icon];
+    button.prepend(svg);
+    return button;
+  }
+  function socialButton(label,onclick,icon,tone='slate',kind='') {
+    const button=el('button',{type:'button',class:kind,onclick,'aria-label':tone==='tool'?label:null},el('span',{text:label}));
+    return socialStyle(button,icon,tone);
+  }
   function openFriends(room) {
     closeInvite();
     closeTray();
@@ -688,35 +715,39 @@
     const list = el('div',{class:'pf-friend-list'});
     const code = el('b',{'data-no-tr':'',text:'Loading…'});
     const input = el('input',{'aria-label':'Friend code',placeholder:'Friend code',maxlength:16,autocomplete:'off',spellcheck:'false'});
-    const control = (text,onclick,kind='') => el('button',{type:'button',class:kind,onclick,text});
     function decisions(accept,reject) {
-      return el('div',{class:'pf-decisions'},control('Accept',accept,'pf-yes'),control('Reject',reject,'pf-no'));
+      return el('div',{class:'pf-decisions'},socialButton('Accept',accept,'yes','mint','pf-yes'),socialButton('Reject',reject,'no','rose','pf-no'));
     }
-    const form = el('form',{onsubmit:e=>{e.preventDefault();run('request',input.value);}},
-      input,el('button',{type:'submit',text:'Add friend'}));
+    const submit=socialButton('Add friend',null,'add','gold');
+    submit.type='submit';
+    const form = el('form',{onsubmit:e=>{e.preventDefault();run('request',input.value);}},input,submit);
     const tabs=el('div',{class:'pf-social-tabs','aria-label':'Friends sections'});
     const root=el('section',{class:'pf-friends'},tabs,status,list);
     const ov=modal(destination ? 'Invite friends · '+destination : 'Friends',root);
     ov.classList.add('pf-social');
     const ownCode=el('div',{class:'pf-friend-code'},friendIcon(),
       el('div',{},el('small',{text:'MY FRIEND CODE'}),code),
-      control('Copy',()=>copyRoomText(code.textContent),'pf-ghost'));
+      socialButton('Copy',()=>copyRoomText(code.textContent),'copy','slate','pf-ghost'));
     const sheet=el('dialog',{class:'pf-code-sheet','aria-label':'Add Friend'},
-      el('header',{},el('strong',{text:'Add Friend'}),control('×',()=>sheet.close(),'pf-x')),
+      el('header',{},el('strong',{text:'Add Friend'}),socialButton('×',()=>sheet.close(),'no','tool','pf-x')),
       ownCode,form,el('p',{role:'status'}));
     root.append(sheet);
     sheet.querySelector('.pf-x').setAttribute('aria-label','Close Add Friend');
     sheet.addEventListener('cancel',e=>e.stopPropagation());
     sheet.onkeydown=e=>e.stopPropagation();
-    const add=control('Add Friend +',()=>{
+    const add=socialButton('Add Friend +',()=>{
       sheet.querySelector('p').textContent='';
       sheet.showModal();input.focus();
-    },'pf-new-friend');
+    },'people','gold','pf-new-friend');
     const head=ov.querySelector('.pf-head');
+    const close=head.querySelector('.pf-x');
+    close.replaceChildren();
+    close.setAttribute('aria-label','Close');
+    socialStyle(close,'no','tool');
     head.insertBefore(add,head.querySelector('.pf-x'));
     let busy=false, selected, snapshot;
     const buttons=['Friends','Requests','Recent Players'].map((title,i)=>{
-      const b=control(title,()=>{selected=i;status.textContent='';if(snapshot)draw(snapshot);});
+      const b=socialButton(title,()=>{selected=i;status.textContent='';if(snapshot)draw(snapshot);},['people','mail','recent'][i],'tab');
       b.setAttribute('aria-label',title);tabs.append(b);return b;
     });
     function draw(data) {
@@ -728,7 +759,7 @@
       if(selected==null)selected=count?1:0;
       buttons.forEach((b,i)=>{
         b.setAttribute('aria-pressed',String(i===selected));
-        b.textContent=b.getAttribute('aria-label')+(i===1&&count?' · '+count:'');
+        b.querySelector('span').textContent=b.getAttribute('aria-label')+(i===1&&count?' · '+count:'');
       });
       list.replaceChildren();
       function group(title,rows,render) {
@@ -745,10 +776,10 @@
       if(selected===0)group('',people.filter(p=>p.state==='friend').sort((a,b)=>Number(b.online)-Number(a.online)),(row,p)=>{
         row.querySelector('small').textContent=p.online?'● Online'+(p.game?' · '+SWITCH_GAMES[p.game][0]:''):'Offline';
         if(p.online)row.classList.add('pf-online');
-        if(destination)row.append(control('Invite',()=>run('invite',p.code)));
-        row.append(control('Remove',()=>{
+        if(destination)row.append(socialButton('Invite',()=>run('invite',p.code),'invite','sky'));
+        row.append(socialButton('Remove',()=>{
           if(confirm('Remove '+p.name+' from your friends?'))run('remove',p.code);
-        },'pf-ghost'));
+        },'remove','quiet','pf-ghost'));
       });
       if(selected===1){
         group('Game invites',invites,(row,p)=>{
@@ -757,13 +788,13 @@
           row.append(decisions(()=>run('open',p.code,inv),()=>run('dismiss',p.code,inv)));
         });
         group('Incoming',incoming,(row,p)=>row.append(decisions(()=>run('accept',p.code),()=>run('remove',p.code))));
-        group('Sent requests',people.filter(p=>p.state==='outgoing'),(row,p)=>row.append(control('Cancel',()=>run('remove',p.code),'pf-ghost')));
+        group('Sent requests',people.filter(p=>p.state==='outgoing'),(row,p)=>row.append(socialButton('Cancel',()=>run('remove',p.code),'no','slate','pf-ghost')));
       }
       if(selected===2)group('',data.recent || [],(row,p)=>{
         row.querySelector('small').textContent=SWITCH_GAMES[p.game][0];
         if(p.state==='outgoing')row.append(el('small',{text:'Request sent'}));
-        else if(p.state==='incoming')row.append(control('Accept',()=>run('recentAccept',p.ref)));
-        else row.append(control('Add Friend',()=>run('recentRequest',p.ref)));
+        else if(p.state==='incoming')row.append(socialButton('Accept',()=>run('recentAccept',p.ref),'yes','mint'));
+        else row.append(socialButton('Add Friend',()=>run('recentRequest',p.ref),'add','sky'));
       });
       if(!list.childElementCount)list.append(el('p',{class:'pf-note',text:[
         'Use Add Friend + to share your code or enter a friend’s code.',
@@ -803,7 +834,7 @@
       } catch(e) {status.textContent=e.message;if(sheet.open)sheet.querySelector('p').textContent=e.message;}
       finally {busy=false;root.removeAttribute('aria-busy');}
     }
-    ov.querySelector('.pf-head').insertBefore(control('Refresh',()=>run('list'),'pf-refresh'),ov.querySelector('.pf-x'));
+    ov.querySelector('.pf-head').insertBefore(socialButton('Refresh',()=>run('list'),'refresh','tool','pf-refresh'),ov.querySelector('.pf-x'));
     run('list');
   }
   function openAccount() {
@@ -1500,7 +1531,8 @@
         guest:tr('Guest player','游客玩家','訪客玩家'), retry:tr('Try again','重试','重試')
       };
       const text=el('span',{'aria-live':'polite'});
-      const button=el('button',{type:'button',class:'passenger-friends'},friendIcon(),text);
+      const button=el('button',{type:'button',class:'passenger-friends'},text);
+      socialStyle(button,'recent','slate');
       info.append(button);
       const ops={none:'trainRequest',incoming:'trainAccept',retry:'trainStatus'};
       async function update(op) {
@@ -1509,6 +1541,11 @@
         try {
           const result=await trainFriend(owner,p.id,op);
           if (!d.open) return;
+          const [icon,tone]=({
+            none:['add','gold'],incoming:['yes','mint'],outgoing:['recent','slate'],
+            friend:['yes','slate'],guest:['people','slate']
+          })[result.state] || ['refresh','slate'];
+          socialStyle(button,icon,tone);
           text.textContent=labels[result.state];
           button.disabled=!ops[result.state];
           button.onclick=()=>update(ops[result.state]);
@@ -1522,6 +1559,7 @@
             text.textContent=tr('Sign in before joining to add friends','登录后加入房间以添加好友','登入後加入房間以添加好友');
             return;
           }
+          socialStyle(button,'refresh','slate');
           text.textContent=labels.retry;
           button.disabled=false;
           button.onclick=()=>update('trainStatus');
