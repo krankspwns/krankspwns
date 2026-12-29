@@ -132,3 +132,33 @@ test('muting prevents a charge and skipping cancels it without playing the remai
   });
   expect(events).toEqual(['started', 'cancelled']);
 });
+
+test('creatures, the storm and the black hole answer with their own balanced call', async ({ page }) => {
+  await page.goto('/reckoning.html');
+  const levels = await page.evaluate(async () => {
+    const out = {};
+    for (const style of ['dragon', 'wolf', 'kitsune', 'eagle', 'shark', 'kraken', 'ninja', 'thunder', 'blackhole'])
+      for (const tier of [1, 3]) out[style + tier] = await SND.render('voice', 1.6, style, tier);
+    return out;
+  });
+  for (const [name, level] of Object.entries(levels)) {
+    expect(level.rms, name).toBeGreaterThan(.03);
+    expect(level.rms, name).toBeLessThan(.2);   // no creature drowns out the others
+    expect(level.peak, name).toBeLessThan(1);
+  }
+  const events = await page.evaluate(() => {
+    const events = [], voice = SND.voice;
+    SND.voice = (style, tier) => { events.push('voice:' + style + tier); return ['wolf', 'thunder'].includes(style); };
+    SND.sample = name => events.push(name);
+    SND.play = name => events.push(name);
+    SND.cast = () => {};
+    atkSound('wolf', 2).play('roar');       // its own call instead of the shared roar
+    atkSound('thunder', 1).play('thunder'); // the crack and the roll together
+    atkSound('fist', 1).play('roar');       // a hammer has no voice
+    const stopped = atkSound('wolf', 1); stopped.stop(); stopped.play('roar'); stopped.cast();
+    SND.setMode(0);
+    events.push('muted ' + voice.call(SND, 'wolf', 1));
+    return events;
+  });
+  expect(events).toEqual(['voice:wolf2', 'voice:thunder1', 'thunder', 'voice:fist1', 'roar', 'muted false']);
+});

@@ -264,6 +264,77 @@ const SND = (() => {
     }
   }
 
+  // Each creature has its own call, and the storm and the black hole their own weather. Friendly rather than
+  // frightening: vowels and little melodies instead of a shared recorded roar.
+  const VOICED = ['dragon', 'wolf', 'kitsune', 'eagle', 'shark', 'kraken', 'ninja', 'thunder', 'blackhole'];
+  function voice(style = 'dragon', tier = 1) {
+    const low = 1 - (tier - 1) * .10, big = 1 + (tier - 1) * .10;   // stronger tiers sound larger
+    // pts: [time, pitch] pairs the call glides through; a and b: the mouth's two resonances
+    const call = ({ pts, a, b, vol, at = 0, type = 'sawtooth', wobble = 0, rate = 6, rasp = 0, q = 5 }) => {
+      const t = ctx.currentTime + at, dur = pts[pts.length - 1][0], o = ctx.createOscillator(), g = ctx.createGain(), mouth = ctx.createGain();
+      o.type = type; o.frequency.setValueAtTime(pts[0][1] * low, t);
+      for (const [when, f] of pts.slice(1)) o.frequency.exponentialRampToValueAtTime(f * low, t + when);
+      const sway = (hz, depth, param) => { const l = ctx.createOscillator(), d = ctx.createGain(); l.frequency.value = hz; d.gain.value = depth; l.connect(d); d.connect(param); l.start(t); l.stop(t + dur + .05); };
+      if (wobble) sway(rate, wobble, o.frequency);
+      if (rasp) sway(27, rasp, mouth.gain);
+      [[a, 1], [b, .55]].forEach(([f, level]) => { const fl = ctx.createBiquadFilter(), lg = ctx.createGain(); fl.type = 'bandpass'; fl.frequency.value = f; fl.Q.value = q; lg.gain.value = level; o.connect(fl); fl.connect(lg); lg.connect(mouth); });
+      const loud = vol * big, rise = Math.min(.09, dur * .22);
+      g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(loud, t + rise);
+      g.gain.setValueAtTime(loud, t + dur * .6); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+      mouth.connect(g); g.connect(sfxBus); o.start(t); o.stop(t + dur + .05);
+    };
+    const bubble = (at, f, vol = .2) => tone({ at, f: f * low, f2: f * 2.3 * low, dur: .085, vol, type: 'sine', attack: .008 });
+    switch (style) {
+      case 'dragon':   // a warm rolling growl with a temple-bell shine on top
+        call({ pts: [[0, 92], [.28, 158], [.62, 132], [1.05, 78]], a: 430, b: 1050, vol: .95, rasp: .5, wobble: 5, rate: 9 });
+        call({ pts: [[0, 184], [.28, 318], [1.0, 158]], a: 620, b: 1500, vol: .34, rasp: .35 });
+        noise({ dur: .95, vol: .13, type: 'bandpass', f: 500, f2: 1500, q: .8, attack: .2 });
+        [523, 784, 1047].forEach((f, i) => bell({ at: .18 + i * .11, f, vol: .09, dur: .7 }));
+        break;
+      case 'wolf':   // awoo
+        call({ pts: [[0, 250], [.24, 505], [.72, 480], [1.15, 330]], a: 500, b: 980, vol: .34, wobble: 9, rate: 5.5, type: 'triangle', q: 2.4 });
+        call({ pts: [[0, 250], [.24, 505], [.72, 480], [1.15, 330]], a: 560, b: 1250, vol: .16, wobble: 9, rate: 5.5 });
+        noise({ dur: .9, vol: .05, type: 'bandpass', f: 900, f2: 1500, q: 1.2, attack: .2 });
+        break;
+      case 'kitsune':   // two quick yips, then foxfire fluttering away
+        [[0, 1], [.17, 1.16]].forEach(([at, k]) => call({ at, pts: [[0, 560 * k], [.05, 1080 * k], [.14, 690 * k]], a: 1050, b: 2300, vol: .85, q: 3 }));
+        for (let i = 0; i < 7; i++) noise({ at: .30 + i * .075, dur: .10, vol: .17 - i * .016, type: 'bandpass', f: 1100 + (i % 2) * 500, f2: 2600, q: 1.1, attack: .03 });
+        bell({ at: .30, f: 1319, vol: .10, dur: .6 });
+        break;
+      case 'eagle':   // a clear falling cry
+        call({ pts: [[0, 1500], [.07, 2350], [.32, 2050], [.62, 1320]], a: 2100, b: 3300, vol: .60, rasp: .4, q: 2 });
+        call({ pts: [[0, 750], [.07, 1175], [.32, 1025], [.62, 660]], a: 1250, b: 2300, vol: .32, rasp: .3, q: 2 });
+        break;
+      case 'shark':   // chomp, chomp, gulp
+        [0, .19].forEach((at, i) => {
+          noise({ at, dur: .06, vol: .80, type: 'bandpass', f: 1500 - i * 250, q: 1.6 });
+          tone({ at, f: 330 * low, f2: 120, dur: .13, vol: .58, type: 'triangle' });
+        });
+        call({ at: .38, pts: [[0, 130], [.09, 230], [.2, 105]], a: 420, b: 850, vol: 1.3, q: 3 });
+        bubble(.60, 420); bubble(.70, 560, .15);
+        break;
+      case 'kraken':   // a run of bubbles, then a little underwater giggle
+        for (let i = 0; i < 8; i++) bubble(i * .055 + rnd(0, .02), 250 + i * 48 + rnd(-20, 20), .24);
+        [0, .13, .26, .40].forEach((at, i) => call({ at: .42 + at, pts: [[0, 350 - i * 14], [.04, 450 - i * 18], [.11, 300 - i * 12]], a: 640, b: 1150, vol: .62, type: 'triangle', q: 2 }));
+        bubble(.98, 480, .16); bubble(1.06, 640, .12);
+        break;
+      case 'ninja':   // "hup!" and a puff of smoke
+        call({ pts: [[0, 270], [.05, 390], [.15, 230]], a: 720, b: 1250, vol: 1.7, q: 3 });
+        noise({ at: .12, dur: .40, vol: .50, type: 'lowpass', f: 2200, f2: 260, q: .6, attack: .02 });
+        noise({ at: .02, dur: .22, vol: .28, type: 'bandpass', f: 2400, f2: 6000, q: 1.6 });
+        break;
+      case 'thunder':   // the vortex: a deep roll that comes round and round
+        [0, .27, .56, .88].forEach((at, i) => noise({ at, dur: .60, vol: (.42 - i * .07) * big, type: 'lowpass', f: 520 - i * 70, f2: 90, q: .8, attack: .10 }));
+        call({ pts: [[0, 62], [.4, 88], [1.4, 44]], a: 170, b: 340, vol: .58, wobble: 7, rate: 3.6, q: 1.4 });
+        noise({ dur: 1.25, vol: .09, type: 'bandpass', f: 420, f2: 1100, q: 2.5, attack: .35 });
+        break;
+      case 'blackhole':   // space folding in on itself
+        call({ pts: [[0, 210], [.5, 96], [1.25, 46]], a: 260, b: 620, vol: .75, wobble: 8, rate: 4.4, q: 1.6 });
+        noise({ dur: 1.15, vol: .20, type: 'bandpass', f: 1900, f2: 150, q: 1.6, attack: .25 });
+        bell({ at: .12, f: 392, vol: .09, dur: 1.0 });
+    }
+  }
+
   // Step 7: dying-down elemental aftermath tail that trails off on the struck cards.
   function aftermath(style = 'dragon', tier = 1) {
     const pitch = 1 + (tier - 1) * .08;
@@ -300,7 +371,7 @@ const SND = (() => {
 
   // sound effects
   const R = {
-    charge, cast, aftermath,
+    charge, cast, aftermath, voice,
     tap: () => tone({ f: 1500, f2: 1100, dur: 0.035, vol: 0.045, type: 'triangle' }),
     place: () => { noise({ dur: 0.07, vol: 0.24, type: 'lowpass', f: 1400, q: 0.7 }); tone({ f: 190, f2: 80, dur: 0.1, vol: 0.32 }); },
     lift: () => { noise({ dur: 0.06, vol: 0.1, type: 'highpass', f: 3000, f2: 5000 }); tone({ f: 520, f2: 900, dur: 0.07, vol: 0.06, type: 'triangle' }); },
@@ -507,6 +578,15 @@ const SND = (() => {
       setTimeout(() => {
         try { if (ensure()?.state === 'running') cast(style, tier); } catch {}
       }, 0);
+    },
+    voice(style, tier) {
+      if (mode === 0 || !VOICED.includes(style)) return false;
+      const now = performance.now();
+      if (now - (lastPlayed['voice:' + style] || -9999) > 900) {   // one call at a time, never a chorus of itself
+        lastPlayed['voice:' + style] = now;
+        setTimeout(() => { try { if (ensure()?.state === 'running') voice(style, tier); } catch {} }, 0);
+      }
+      return true;
     },
     aftermath(style, tier) {
       if (mode === 0) return;

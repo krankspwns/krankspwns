@@ -62,11 +62,13 @@ function atkEngine(host = document.body) {
     if (!s) { s = document.createElement('canvas'); s.width = s.height = 64; const g = s.getContext('2d'); const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, `rgba(${c[0]|0},${c[1]|0},${c[2]|0},1)`); gr.addColorStop(0.35, `rgba(${c[0]|0},${c[1]|0},${c[2]|0},.55)`); gr.addColorStop(1, `rgba(${c[0]|0},${c[1]|0},${c[2]|0},0)`); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); sprites.set(key, s); }
     return s;
   };
+  let puffTurn = true;
   // Larger fire and smoke use painted swirls, in a coarse palette so only a few are ever made.
   const swirl = (c, n) => {
     const key = ((c[0] >> 5) << 7) | ((c[1] >> 5) << 4) | ((c[2] >> 5) << 1) | n;
     let s = puffs.get(key);
-    if (!s) puffs.set(key, s = BattleArt.puff([...c].map(v => ((v >> 5) << 5) + 16), n));
+    if (!s && !puffTurn) return null;   // paint at most one new swirl a frame: soft dots cover until it is ready
+    if (!s) puffTurn = false, puffs.set(key, s = BattleArt.puff([...c].map(v => ((v >> 5) << 5) + 16), n));
     return s;
   };
   // The interpolated color is consumed immediately. Reuse its storage across particles.
@@ -132,10 +134,12 @@ function atkEngine(host = document.body) {
       ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - ux * len, p.y - uy * len); ctx.stroke(); return;
     }
     const k = 1 - p.life / p.max, size = Math.max(0.5, p.s + (p.s1 - p.s) * k), c = mix(p.col, p.col1, Math.min(1, k * 1.4)); ctx.globalAlpha = Math.max(0, p.a * Math.pow(1 - k, p.add ? 1.2 : 0.8));
-    if (p.s < 12 && p.s1 < 12 || lite) ctx.drawImage(sprite(c), p.x - size, p.y - size, size * 2, size * 2);
+    p.turn ??= Math.random() * 6.283;
+    const paint = lite || p.s < 12 && p.s1 < 12 ? null : swirl(c, p.turn > 3.14 ? 1 : 0);
+    if (!paint) ctx.drawImage(sprite(c), p.x - size, p.y - size, size * 2, size * 2);
     else {     // each swirl keeps its own turn, so neighbours never look stamped
-      p.turn ??= Math.random() * 6.283; const a = p.turn + k * .8, ca = Math.cos(a) * size / 48, sa = Math.sin(a) * size / 48;
-      ctx.save(); ctx.transform(ca, sa, -sa, ca, p.x, p.y); ctx.drawImage(swirl(c, p.turn > 3.14 ? 1 : 0), -48, -48); ctx.restore();
+      const a = p.turn + k * .8, ca = Math.cos(a) * size / 48, sa = Math.sin(a) * size / 48;
+      ctx.save(); ctx.transform(ca, sa, -sa, ca, p.x, p.y); ctx.drawImage(paint, -48, -48); ctx.restore();
     }
     ctx.globalAlpha = 1; }
   const loop = (now) => {
@@ -157,7 +161,7 @@ function atkEngine(host = document.body) {
     // nothing to draw and nothing left on the canvas: skip the frame (no clear, no upload)
     const busy = layers.size || blooms.length || parts.length || bolts.length || rings.length || slashes.length || beams.length;
     if (!busy && !dirty) { requestAnimationFrame(loop); return; }
-    dirty = !!busy;
+    dirty = !!busy; puffTurn = true;
     ctx.clearRect(0, 0, W, H);
     ctx.globalCompositeOperation = 'source-over';
     for (const fn of layers) if (fn.trail) { ctx.save(); try { fn(ctx); } catch {} ctx.restore(); }
@@ -1454,11 +1458,13 @@ function atkSound(style, tier) {
   return {
     play(n) {
       if (stopped) return;
+      if (n === 'roar' && G.voice?.(style, tier)) return;   // the creature's own call
+      if (n === 'thunder' && style === 'thunder') G.voice?.(style, tier);
       const s = pick(n);
       if (s) G.sample(s, n, n === 'whoosh' ? .98 : trim[s] || 1);
       else G.play(n);
     },
-    cast() { if (!stopped) G.cast?.(style, tier); },
+    cast() { if (stopped) return; G.cast?.(style, tier); G.voice?.(style, tier); },
     aftermath() { if (!stopped) G.aftermath?.(style, tier); },
     seal() { if (!stopped) G.sample('charge', 'charge', 1); },
     windUp(ms) { if (!stopped) cancelCharge = G.windUp(style, tier, ms); },
