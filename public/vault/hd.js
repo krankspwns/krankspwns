@@ -4,6 +4,7 @@
 import * as T from '/vendor/three-0.170.0.module.min.js';
 import {loaded} from './hd-choice.js';
 import {AREAS,CARDS,SKY as PANO,finished,lightsOf,pack as geometry,picture,small} from './hd-files.js';
+import {GLOW,glow,mist,water,wet} from './hd-mood.js';
 
 const UNIT=1/512;
 const smooth=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
@@ -15,9 +16,11 @@ export function hdWorld({scene,world,groups,renderer,uniforms,sunDir,limited,pho
     t.flipY=flip;t.anisotropy=aniso;t.needsUpdate=true;return t;
   };
   const shared={uTime:uniforms.time,uSun:{value:sunDir},uSunColor:{value:new T.Color()},uUp:{value:new T.Color()},uDown:{value:new T.Color()},uAir:{value:new T.Color()},uTone:{value:new T.Color(1,1,1)},
-    uSky:{value:null},moss:{value:null},uEye:uniforms.eye,uSight:uniforms.sight,uPush:{value:Array.from({length:4},()=>new T.Vector3(0,-9,0))}};
+    uSky:{value:null},moss:{value:null},uEye:uniforms.eye,uSight:uniforms.sight,uLamp:{value:.5},uPush:{value:Array.from({length:4},()=>new T.Vector3(0,-9,0))}};
   const SKY=`uniform sampler2D uSky;uniform vec3 uTone;vec3 skyAt(vec3 d,float lod){return textureLod(uSky,vec2(atan(d.x,-d.z)*.1591549+.5,asin(clamp(d.y,-1.,1.))*.3183099+.5),lod).rgb*uTone;}`;
-  const AIR=`uniform vec3 uAir;vec3 air(vec3 c,vec3 p){vec3 q=p-cameraPosition;float far=length(q);return mix(c,uAir+uSunColor*.10*pow(max(dot(q/far,uSun),0.),4.),1.-exp(-max(far-9.,0.)*.0052));}`;
+  const AIR=`uniform vec3 uAir;vec3 air(vec3 c,vec3 p){vec3 q=p-cameraPosition;float far=length(q);float low=smoothstep(-5.,-24.,p.y);
+    // Haze with distance, and mist that thickens down in the valley.
+    return mix(c,uAir+uSunColor*.10*pow(max(dot(q/far,uSun),0.),4.),1.-exp(-max(far-9.,0.)*.0052)*(1.-.80*low));}`;
   const END=`
     gl_FragColor.rgb=max(vec3(0.),mix(vec3(dot(gl_FragColor.rgb,vec3(.3,.6,.1))),gl_FragColor.rgb,1.14));gl_FragColor.rgb*=gl_FragColor.rgb/(gl_FragColor.rgb+.022);
     #include <tonemapping_fragment>
@@ -30,10 +33,10 @@ export function hdWorld({scene,world,groups,renderer,uniforms,sunDir,limited,pho
     #include <shadowmask_pars_fragment>
   `;
   const uniformsFor=extra=>Object.assign(T.UniformsUtils.clone(T.UniformsLib.lights),shared,extra);
-  function surface(kind,{map=null,bumpMap=null,bump=1,a=null,b=null,pick=null,ice=false,ash=false,cliff=false,cut=true,range=6}={}){
+  function surface(kind,{lamp=null,glow=0xff9d45,map=null,bumpMap=null,bump=1,a=null,b=null,pick=null,ice=false,ash=false,cliff=false,cut=true,range=6}={}){
     const m=new T.ShaderMaterial({lights:true,vertexColors:true,
-      defines:{[kind.toUpperCase()]:1,...(map&&{MAP:1}),...(map&&!limited&&{BUMP:1}),...(a&&{BAKED:1}),...(b&&{FOUR:1}),...(ice&&{ICE:1}),...(ash&&{ASH:1}),...(cliff&&{CLIFF:1}),ROCKY:cliff?'true':'false',...(cut&&{CUT:1}),...(limited&&{LEAN:1})},
-      uniforms:uniformsFor({map:{value:map},bumpMap:{value:bumpMap},lightA:{value:a},lightB:{value:b},uPick:pick||{value:new T.Vector4(1,0,0,0)},uBump:{value:bump}}),
+      defines:{[kind.toUpperCase()]:1,...(map&&{MAP:1}),...(map&&!limited&&{BUMP:1}),...(a&&{BAKED:1}),...(lamp&&{LAMP:1}),...(b&&{FOUR:1}),...(ice&&{ICE:1}),...(ash&&{ASH:1}),...(cliff&&{CLIFF:1}),ROCKY:cliff?'true':'false',...(cut&&{CUT:1}),...(limited&&{LEAN:1})},
+      uniforms:uniformsFor({map:{value:map},bumpMap:{value:bumpMap},lampMap:{value:lamp},uGlow:{value:new T.Color(glow).multiplyScalar(b?1:1.9)},lightA:{value:a},lightB:{value:b},uPick:pick||{value:new T.Vector4(1,0,0,0)},uBump:{value:bump}}),
       vertexShader:`attribute vec2 uv1;varying vec2 vUv,vL;varying vec3 vW,vN,vC;
         #include <common>
         #include <shadowmap_pars_vertex>
@@ -44,7 +47,7 @@ export function hdWorld({scene,world,groups,renderer,uniforms,sunDir,limited,pho
           #include <shadowmap_vertex>
           gl_Position=projectionMatrix*viewMatrix*worldPosition;
         }`,
-      fragmentShader:LIT+`varying vec2 vUv,vL;varying vec3 vW,vN,vC;uniform sampler2D map,bumpMap,lightA,lightB,moss;uniform vec3 uSun,uSunColor,uUp,uDown,uEye,uSight;uniform vec4 uPick;uniform float uBump,uTime;${SKY}${AIR}
+      fragmentShader:LIT+`varying vec2 vUv,vL;varying vec3 vW,vN,vC;uniform sampler2D map,bumpMap,lightA,lightB,moss,lampMap;uniform vec3 uGlow;uniform float uLamp;uniform vec3 uSun,uSunColor,uUp,uDown,uEye,uSight;uniform vec4 uPick;uniform float uBump,uTime;${SKY}${AIR}
         void main(){
           #ifdef CUT
             vec3 toPiece=vW-uEye;float along=clamp(dot(toPiece,uSight)/max(.001,dot(uSight,uSight)),0.,1.),clearance=length(toPiece-uSight*along);
@@ -134,7 +137,11 @@ export function hdWorld({scene,world,groups,renderer,uniforms,sunDir,limited,pho
             #endif
           #endif
           float bent=clamp((.32+max(dot(n,uSun),0.))/(.32+max(dot(N,uSun),0.)),.3,1.8);
-          vec3 fill=mix(uDown,uUp,n.y*.5+.5)*ao*(.82+.18*n.y+.5*(n.y-N.y)),L=uSunColor*sun*bent+fill,o=c*L;
+          vec3 fill=mix(uDown,uUp,n.y*.5+.5)*ao*(.82+.18*n.y+.5*(n.y-N.y)),L=uSunColor*sun*bent+fill;
+          #ifdef LAMP
+            float lamp=texture2D(lampMap,vL).r;lamp*=lamp;L+=uGlow*lamp*uLamp*5.*(.8+.2*n.y);
+          #endif
+          vec3 o=c*L;
           // Sunlight coming off warm stone fills the shade beside it.
           o+=c*uSunColor*uDown*ao*(1.-lit)*.10;
           #if defined(CLIFF) && defined(ASH)
@@ -200,7 +207,7 @@ export function hdWorld({scene,world,groups,renderer,uniforms,sunDir,limited,pho
     // A thinned crown needs slightly larger leaves.
     const at=new Float32Array(n*4),nose=new Float32Array(n*4),hue=new Uint8Array(n*4),light=new Uint8Array(n*4),color=new T.Color(),tints=(ROOTS[area]?.[kind]||spec.tint),grow=spec.g==='cup'?share**-.4:1,middle=new T.Vector3(),low=new T.Vector3(1e3,1e3,1e3),high=low.clone().negate();
     for(let i=0;i<n;i++){
-      const j=Math.floor(i/share),x=q[j*6]*UNIT,y=q[j*6+1]*UNIT,z=q[j*6+2]*UNIT;at.set([x,y,z,q[j*6+3]/8192*grow],i*4);low.min(middle.set(x,y,z));high.max(middle);
+      const j=Math.floor(i/share),x=q[j*6]*UNIT,y=q[j*6+1]*UNIT,z=q[j*6+2]*UNIT,drowned=area==='court'&&y<.4&&kind!=='ivy'&&wet(x,z);at.set([x,y,z,drowned?0:q[j*6+3]/8192*grow],i*4);low.min(middle.set(x,y,z));high.max(middle);
       nose.set([(b[j*8]-128)/127,(b[j*8+1]-128)/127,(b[j*8+2]-128)/127,q[j*6+4]/4096],i*4);
       color.setHex(tints[i%tints.length]);const v=.84+.16*((i*.618)%1);hue.set([Math.sqrt(color.r*v)*255,Math.sqrt(color.g*v)*255,Math.sqrt(color.b*v)*255,b[j*8+3]],i*4);light.set(b.subarray(j*8+4,j*8+8),i*4);
     }
@@ -261,15 +268,16 @@ export function hdWorld({scene,world,groups,renderer,uniforms,sunDir,limited,pho
     grain.value=stone;
     // Each area appears as soon as it is complete, the court first.
     async function area(name,i){
-      const [pack,a,b=null]=await Promise.all([geometry(name),...lightsOf(name).map(light)]),parent=i<0?world:groups[i],pick=i<0?{value:PICK[0]}:picks[i],look={a,b,pick,ice:name==='glacier',ash:name==='inferno'},made=new T.Group();
-      await upload(a);if(b)await upload(b);
-      const finish={stone:()=>surface('stone',{...look,map:stone,bumpMap:stoneN}),turf:()=>surface('turf',{...look,map:moss,bumpMap:mossN,bump:1.2,cut:false}),bark:()=>surface('bark',{...look,map:bark,bumpMap:barkN,bump:1.2}),gold:()=>surface('gold',look),crystal:()=>crystal,cliff:()=>surface('stone',{...look,a:null,b:null,map:stone,bumpMap:stoneN,bump:1.6,cut:false,cliff:true})},used={};
+      const [pack,lamp,a,b=null]=await Promise.all([geometry(name),light(name+'-l').then(t=>{t.format=T.RedFormat;return t}),...lightsOf(name).map(light)]),parent=i<0?world:groups[i],pick=i<0?{value:PICK[0]}:picks[i],look={a,b,lamp,glow:GLOW[name],pick,ice:name==='glacier',ash:name==='inferno'},made=new T.Group();
+      await upload(lamp);await upload(a);if(b)await upload(b);
+      const finish={stone:()=>surface('stone',{...look,map:stone,bumpMap:stoneN}),turf:()=>surface('turf',{...look,map:moss,bumpMap:mossN,bump:1.2,cut:false}),bark:()=>surface('bark',{...look,map:bark,bumpMap:barkN,bump:1.2}),gold:()=>surface('gold',look),crystal:()=>crystal,cliff:()=>surface('stone',{...look,a:null,b:null,lamp:null,map:stone,bumpMap:stoneN,bump:1.6,cut:false,cliff:true})},used={};
       for(const {name:kind,mid,wide,turned,tint,ids} of pack.meshes){
         const g=new T.BufferGeometry(),near=new T.InterleavedBuffer(wide,8);
         g.setAttribute('position',new T.InterleavedBufferAttribute(near,3,0));g.setAttribute('uv',new T.InterleavedBufferAttribute(near,2,3,true));g.setAttribute('uv1',new T.InterleavedBufferAttribute(near,2,5,true));g.setAttribute('normal',new T.BufferAttribute(turned,4,true));g.setAttribute('color',new T.BufferAttribute(tint,4,true));g.setIndex(new T.BufferAttribute(ids,1));
         const mesh=new T.Mesh(g,used[kind]||=(finish[kind]||finish.stone)());mesh.scale.setScalar(UNIT);mesh.position.set(...mid).multiplyScalar(UNIT);mesh.receiveShadow=kind!=='crystal';mesh.name='hd-'+name+'-'+kind;made.add(mesh);
       }
       for(const kind of Object.keys(pack.plants))field(kind,name,pack,cards,made,pick);
+      made.add(glow(name,shared.uLamp));if(i<0)made.add(water({shared,SKY,AIR,END,grain}),mist({shared,END,small}));
       // Shaders are built in the background where the browser can; otherwise this is as quick as before.
       await renderer.compileAsync(made,lens,scene);
       for(const child of [...made.children])parent.add(child);
@@ -303,7 +311,8 @@ export function hdWorld({scene,world,groups,renderer,uniforms,sunDir,limited,pho
     });
   }
   return {ready,finish,
-    light(sun,sky,air,tone){
+    light(sun,sky,air,tone,hour=0){
+      shared.uLamp.value=.35+.95*Math.min(hour,1.6);
       shared.uSunColor.value.copy(sun.color).multiplyScalar(sun.intensity*.86);shared.uUp.value.copy(sky.color).multiplyScalar(1.02);shared.uDown.value.copy(sky.groundColor).multiplyScalar(.66);
       shared.uAir.value.copy(air);shared.uTone.value.copy(tone);
     },

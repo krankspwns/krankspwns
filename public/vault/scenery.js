@@ -656,7 +656,7 @@ export function scenery(scene,renderer,limited,phone,compare=false,benchmark=fal
     scene.fog.color.copy(u.uLow.value).lerp(u.uMid.value,.45);
     blend(cloud.uniforms.uLit.value,'lit',f);blend(cloud.uniforms.uShade.value,'shade',f);cloud.uniforms.uHaze.value.copy(scene.fog.color);
     for(const m of lawns)m.uniforms.uSun.value.copy(sun.color).multiplyScalar(1.12);
-    fine?.light(sun,ambient,scene.fog.color,blend(tone,'lit',f));
+    fine?.light(sun,ambient,scene.fog.color,blend(tone,'lit',f),f);
   }
   // Reflections come from the same sky, so gold and glass sit in the scene.
   function reflect(){
