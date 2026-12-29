@@ -169,9 +169,12 @@ export function firstPersonThrow(right,left,cast,aspect){
 
 // Time the head of the hammer to reach the floor on the landing tick.
 // The elbow stays below the grip throughout the high guard.
-const hammerPose=new T.Quaternion(),hammerAngles=new T.Euler(0,0,0,'YXZ');
+const hammerAxis=new T.Vector3(1,0,0),hammerPose=new T.Quaternion(),hammerAngles=new T.Euler(0,0,0,'YXZ');
 export function firstPersonDive(right,left,age,aspect){
-  const lift=ease(-1380,-510,age);
+  // Set the elbow before raising the hammer. The short overlap keeps
+  // the grip moving smoothly as the shoulder takes over.
+  const fold=ease(-1380,-1010,age);
+  const lift=.17*fold+.83*ease(-1120,-425,age);
   const swing=ease(-255,15,age),snap=ease(-167,24,age);
   const bounce=ease(40,172,age)*(1-ease(172,335,age));
   const blend=ease(-1380,-1220,age)*(1-ease(128,530,age));
@@ -185,11 +188,14 @@ export function firstPersonDive(right,left,age,aspect){
   ),blend);
   hammerAngles.set(-.42-1.77*snap+.31*bounce,.08,-1.73+.17*swing);
   right.quaternion.slerp(hammerPose.setFromEuler(hammerAngles),blend);
-  const bend=ease(-925,-510,age)*(1-swing);
-  right.flex(bend);
-  elbow.set(.49*width+(.29-.49*width)*bend,-.28,-.05-.51*bend).sub(right.position).normalize();
+  right.flex(fold*(1-swing));
+  // Interpolate orientations rather than aiming at a moving point close
+  // to the wrist, where a small change can turn the sleeve abruptly.
+  elbow.set(.49*width,-.28,-.05).sub(right.position).normalize();
   armAim.setFromUnitVectors(sleeveAxis,elbow);
-  right.arm.quaternion.slerp(armAim.premultiply(elbowRotation.copy(right.quaternion).invert()),blend);
+  const forward=hammerPose.setFromAxisAngle(hammerAxis,Math.PI/2+.42);
+  forward.slerp(armAim,swing);
+  right.arm.quaternion.slerp(forward.premultiply(elbowRotation.copy(right.quaternion).invert()),fold*blend);
   left.position.x+=blend*(.09*lift-.155*swing);
   left.position.y+=blend*(.118*lift-.19*swing);
   left.position.z-=blend*(.235*lift-.18*swing);

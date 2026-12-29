@@ -1501,12 +1501,12 @@ test('keyboard badges require a desktop pointer even on a tablet with a trackpad
   }
 });
 
-test('first-person hammer lifts overhead and swings down on landing',async({page})=>{
+test('first-person hammer bends the elbow before lifting and swings down on landing',async({page})=>{
   await page.goto('/vault/map.js');
   const poses=await page.evaluate(async()=>{
     const T=await import('/vendor/three-0.170.0.module.min.js');
     const {firstPersonDive}=await import('/vault/spear-pose.js');
-    return [1.5,16/9,2.17].map(aspect=>[-1380,-1100,-790,-380,-120,0,530].map(age=>{
+    return [1.5,16/9,2.17].map(aspect=>[-1380,-1200,-1100,-1010,-790,-380,-120,0,530].map(age=>{
       const right=new T.Group(),left=new T.Group();
       right.arm=new T.Group();right.flex=k=>right.bend=k;
       right.position.set(.22,-.17,-.42);
@@ -1515,10 +1515,17 @@ test('first-person hammer lifts overhead and swings down on landing',async({page
       const arm=new T.Vector3(0,0,1).applyQuaternion(right.arm.quaternion).applyQuaternion(right.quaternion);
       const camera=new T.PerspectiveCamera(72,aspect,.08,260);
       const elbow=right.position.clone().addScaledVector(arm,.336).project(camera);
-      return {bend:right.bend,elbow:Math.max(Math.abs(elbow.x),Math.abs(elbow.y)),x:right.position.x,z:right.position.z,rotation:right.quaternion.toArray(),grip:right.position.y,head:head.y,arm:arm.y,screen:right.position.clone().project(camera).y};
+      return {forward:arm.z,bend:right.bend,elbow:Math.max(Math.abs(elbow.x),Math.abs(elbow.y)),x:right.position.x,z:right.position.z,rotation:right.quaternion.toArray(),grip:right.position.y,head:head.y,arm:arm.y,screen:right.position.clone().project(camera).y};
     }));
   });
-  for(const [idle,start,mid,high,swing,impact,end] of poses){
+  for(const [idle,early,start,folded,mid,high,swing,impact,end] of poses){
+    expect(early.bend).toBeGreaterThan(.35);
+    expect(early.bend).toBeLessThan(.6);
+    expect(start.bend).toBeGreaterThan(.8);
+    expect(folded.bend).toBe(1);
+    expect(folded.grip).toBeLessThan(idle.grip+.25*(high.grip-idle.grip));
+    expect(mid.bend).toBe(1);
+    expect(mid.arm).toBeCloseTo(folded.arm);
     expect(start.grip).toBeLessThan(mid.grip);
     expect(mid.grip).toBeLessThan(high.grip);
     for(const pose of [start,mid]){
@@ -1531,6 +1538,7 @@ test('first-person hammer lifts overhead and swings down on landing',async({page
     expect(high.elbow).toBeLessThan(1);
     expect(impact.bend).toBeLessThan(.02);
     expect(high.arm).toBeLessThan(0);
+    expect(high.forward).toBeLessThan(-.35);
     expect(high.head).toBeGreaterThan(high.grip);
     expect(high.grip).toBeGreaterThan(swing.grip);
     expect(swing.head).toBeGreaterThan(impact.head);

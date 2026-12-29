@@ -108,12 +108,18 @@ export const POSES=['fist','grip','open'];
 function elbowBend(g){
   const p=g.attributes.position,n=g.attributes.normal;
   const pos=[],norm=[];
+  // Turn back toward the shoulder in depth, with a slight outward angle.
+  // A 100-degree change of direction leaves an 80-degree inside angle.
+  const turn=T.MathUtils.degToRad(100),dx=.23,dy=Math.sqrt(1-dx*dx);
   for(let i=0;i<p.count;i++){
-    const x=p.getX(i),z=p.getZ(i),r=.096;
-    const angle=T.MathUtils.clamp((z-.24)/r,0,1.66);
-    const tail=Math.max(0,z-.24-r*angle),c=Math.cos(angle),s=Math.sin(angle);
-    pos.push(r+(x-r)*c+tail*s,p.getY(i),.24+(r-x)*s+tail*c+Math.min(0,z-.24));
-    norm.push(n.getX(i)*c+n.getZ(i)*s,n.getY(i),n.getZ(i)*c-n.getX(i)*s);
+    const x=p.getX(i),y=p.getY(i),z=p.getZ(i),r=.096;
+    const angle=T.MathUtils.clamp((z-.24)/r,0,turn);
+    const tail=Math.max(0,z-.24-r*angle)*3.25,c=Math.cos(angle),s=Math.sin(angle);
+    const radial=x*dx+y*dy,offset=(r-radial)*(1-c)+tail*s;
+    pos.push(x+dx*offset,y+dy*offset,Math.min(z,.24)+(r-radial)*s+tail*c);
+    const nx=n.getX(i),ny=n.getY(i),nz=n.getZ(i),along=nx*dx+ny*dy;
+    const delta=along*(c-1)+nz*s;
+    norm.push(nx+dx*delta,ny+dy*delta,nz*c-along*s);
   }
   g.morphAttributes.position=[new T.Float32BufferAttribute(pos,3)];
   g.morphAttributes.normal=[new T.Float32BufferAttribute(norm,3)];
