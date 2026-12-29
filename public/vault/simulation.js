@@ -106,7 +106,13 @@ function hurt(r,p,now,from,{damage,push,stun,lift=2.4,by,melee}){
   }
   const a=Math.atan2(p.x-from.x,p.z-from.z);
   // The victim sees which side it came from.
-  Object.assign(p,{hp:Math.max(0,(p.hp??HP)-damage),healing:0,block:0,counter:0,wall:0,hit:now,from:a+Math.PI,by:by||'',stun:Math.max(p.stun||0,now+stun),dx:Math.sin(a)*push,dz:Math.cos(a)*push,vy:lift,charge:0,blow:0,run:0,slide:0,taken:Math.min(damage,p.hp??HP)});
+  const pool=p.hull??p.hp??HP;
+  const remaining=Math.max(0,pool-damage);
+  if(p.hull!=null){
+    p.hull=remaining;
+    if(!remaining){p.ejected=now;dismount(p)}
+  }else p.hp=remaining;
+  Object.assign(p,{healing:0,block:0,counter:0,wall:0,hit:now,from:a+Math.PI,by:by||'',stun:Math.max(p.stun||0,now+stun),dx:Math.sin(a)*push,dz:Math.cos(a)*push,vy:lift,charge:0,blow:0,run:0,slide:0,taken:Math.min(damage,pool)});
   delete p.dive;delete p.returnTrip;delete p.hook;endRide(p,now);delete p.throwAt;endRush(p,now);delete p.rushDue;
   if(!p.hp)knock(r,p,now,by);
   return true;
@@ -736,6 +742,7 @@ function act(r,p,op,now,pitch){
     const s=dockFor(r.world,p,now);
     if(s){
       p.robot=s.type?'astral':'verdant';p.boarded=now;p.robotUntil=now+RIDE_ROBOT;
+      if(map.VERSION>=38){p.hull=ROBOT_HP;p.healing=0}
       p.slide=p.charge=p.block=0;
       delete s.owner;r.world.sealReady[s.i]=p.robotUntil;
       return;
@@ -1178,6 +1185,7 @@ function sealed(pad,now){
 const canRestore=(p,now)=>p.hp>0&&p.hp<maxHP(p)&&p.y<=.05&&!(p.stun>now)&&
   now-Math.max(p.hit||0,p.swing||0,p.used||0,p.tackled||0)>=1500;
 function recover(r,p,now,dt,restoring){
+  if(p.hull!=null)return;
   const field=p.hp>0&&p.hp<maxHP(p)&&fieldFor(r,p,now);
   if((restoring||field)&&!p.healing)p.healing=now;
   if(!restoring&&!field&&p.healing)p.healing=0;
@@ -1195,7 +1203,7 @@ function resolveSprings(r,now,dt){
     if(pad.until>now)continue;
     let owner=null,best=springRadius;
     for(const p of r.players){
-      if(!live(p))continue;
+      if(!live(p)||p.hull!=null)continue;
       if(p.id===pad.owner&&p.hp>0&&sealed(pad,now)){
         owner=p;break;
       }
@@ -1423,18 +1431,19 @@ function returnFlight(p,now){
 }
 // The simulation owns each island. A site is either a breakable altar
 // or a docking pad. Never accept an owner, damage or mount ID from input.
-const CORE_HP=300,BUILD_MS=3000,RIDE_ROBOT=30000;
+const ROBOT_HP=300,CORE_HP=300,BUILD_MS=3000,RIDE_ROBOT=30000;
 function readySites(r,now){
   const w=r.world;
   w.summoners??=[[],[]];
   w.sealReady??=[0,0,0,0];
-  w.sites??=map.seals.map((s,i)=>({...s,i,type:kind(r.tricks,i),hp:kind(r.tricks,i)>=2?CORE_HP:0}));
+  w.sites??=map.seals.map((s,i)=>({...s,i,type:kind(r.tricks,i),hp:map.VERSION>=38||kind(r.tricks,i)>=2?CORE_HP:0}));
   for(const p of r.players){
     if(p.robot&&(!live(p)||!p.hp||now>=p.robotUntil))dismount(p);
   }
   for(const s of w.sites){
     if(s.type<2){
       if(s.owner!=null&&(now>=s.expires||!r.players.some(p=>p.id===s.owner&&live(p)&&p.hp)))delete s.owner;
+      if(map.VERSION>=38&&!s.hp&&s.owner==null&&now>=w.sealReady[s.i])s.hp=CORE_HP;
       continue;
     }
     const slot=3-s.type;
@@ -1446,13 +1455,17 @@ function targets(r){
 }
 function crack(r,s,p,damage,now){
   const w=r.world,slot=3-s.type;
-  if(!s.hp||!p.hp||!live(p)||w.summoners[slot].includes(p.id))return;
+  if(!s.hp||!p.hp||!live(p)||s.type>=2&&w.summoners[slot].includes(p.id))return;
   p.dealt=Math.min(s.hp,damage);p.struck='';p.chestHit=p.landed=s.hit=now;
   s.hp-=p.dealt;
   if(s.hp)return;
   s.broken=now;s.owner=p.id;
-  p.aura={kind:s.type,until:now+30000};
   w.sealReady[s.i]=now+30000;
+  if(s.type<2){
+    s.built=now;s.expires=now+12000;
+    return;
+  }
+  p.aura={kind:s.type,until:now+30000};
   summon(r,p,s.type,now);
 }
 function dockFor(w,p,now){
@@ -1461,7 +1474,7 @@ function dockFor(w,p,now){
       now<s.expires&&distance(p,s)<3.6&&Math.abs(p.y-floor(s))<1.2);
 }
 function dismount(p){
-  delete p.robot;delete p.robotUntil;delete p.pulse;delete p.robotReady;
+  delete p.robot;delete p.hull;delete p.robotUntil;delete p.pulse;delete p.robotReady;
   p.blow=p.charge=0;
 }
 function robotAction(r,p,op,now){
@@ -1490,6 +1503,7 @@ function dock(r,now){
   const w=r.world;
   for(const p of r.players){
     if(p.aura?.until<=now)delete p.aura;
+    if(map.VERSION>=38)continue;
     const i=map.sealAt(p),s=w.sites[i];
     if(!s||s.type>=2||p.robot||s.owner!=null||w.sealReady[i]>now||!live(p)||!p.hp||
        p.stun>now||p.returnTrip||p.hook||p.dive||p.rocketUntil>now||p.y>floor(p)+.05||p.vy>0){
@@ -1832,7 +1846,7 @@ function replayCastStep(r,g,p,now,dt){
   if(p.hit)moveRunner(r,p,{},now,dt,210000,r.world,[],-1);
   bodies(r,now);
 }
-return {CORE_HP,BUILD_MS,RIDE_ROBOT,dockFor,SPRING_HOLD,DIVE_EYE,DIVE_REACH,PAD_SPEED,beamFront,replayCastStep,castLane,castZone,startCast,travelCast,maxHP,NET,chargeTime,CHARGE_MS,MAGNET_RADIUS,RIDE_MS,CHESTS,rollChest,resolveSprings,SPRING_COOLDOWN,casts,rotations,SHIELD_MS,GUARD_LIVES,GUARD_HP,closestGuard,KO_GOLD,SPEAR_RADIUS,nearbyGear,levelAt,patient,FIELD,fieldFor,advance,createPrediction,cool,WEAPONS,GADGETS,AMMO,SLIDE,haul,down,STEP,POUR,HP,DOWN,ITEMS,LENGTH};
+return {ROBOT_HP,CORE_HP,BUILD_MS,RIDE_ROBOT,dockFor,SPRING_HOLD,DIVE_EYE,DIVE_REACH,PAD_SPEED,beamFront,replayCastStep,castLane,castZone,startCast,travelCast,maxHP,NET,chargeTime,CHARGE_MS,MAGNET_RADIUS,RIDE_MS,CHESTS,rollChest,resolveSprings,SPRING_COOLDOWN,casts,rotations,SHIELD_MS,GUARD_LIVES,GUARD_HP,closestGuard,KO_GOLD,SPEAR_RADIUS,nearbyGear,levelAt,patient,FIELD,fieldFor,advance,createPrediction,cool,WEAPONS,GADGETS,AMMO,SLIDE,haul,down,STEP,POUR,HP,DOWN,ITEMS,LENGTH};
 }
 const vaultSimulation=createSimulation(typeof module==='undefined'?vaultMap:require('./map'));
 if(typeof module!=='undefined')module.exports={...vaultSimulation,createSimulation};

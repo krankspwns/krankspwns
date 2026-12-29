@@ -25,37 +25,96 @@ function badge(parent){
   };
 }
 function chassis(scene,m,astral){
-  const {add,box,drum,dark,gold,white,cast}=m;
-  const hull=m.std(astral?0x5833aa:0x078e79,.26,.65),light=m.lit(astral?0xf6a4ff:0x99ff86);
-  const base=group(scene),body=group(base),limbs=[];
-  const collar=new T.TorusGeometry(.65,.08,8,24);
-  add(body,drum(.84,.54,.91,8),hull,0,1.58);
-  add(body,drum(.81,.86,.14,8),gold,0,2);
-  add(body,drum(.68,.65,.19,12),dark,0,2.11);
-  add(body,collar,light,0,2.2,0,1,1,1,Math.PI/2);
+  const {add,box,ball,drum,dark,gold,white,cast}=m;
+  const hull=m.std(astral?0x382179:0x026852,.26,.54);
+  const trim=m.std(astral?0x9063ed:0x1cc483,.23,.52);
+  const porcelain=m.std(0xf2ecff,.25,.34);
+  const light=m.lit(astral?0xff83fd:0x97ff46),hot=m.lit(astral?0x8cffff:0xffec73);
+  const base=group(scene),body=group(base),limbs=[],rotor=group(body,0,1.65,-.77);
+  const ring=new T.TorusGeometry(1,.055,6,32),gem=new T.OctahedronGeometry();
+  const dome=(o,c,x,y,z,w,h,d,tilt=0)=>add(o,ball,c,x,y,z,w,h,d,0,0,tilt);
+  const band=(o,c,y,r,h,d=r)=>add(o,drum(r,r*.94,h,16),c,0,y,0,1,1,d/r);
+  // Curved, tapered blades with a raised spine. Mirrored for left and right wings.
+  function blade(o,c,x,y,z,w,h,tilt,side){
+    const s=new T.Shape();
+    s.moveTo(0,0);s.bezierCurveTo(-.46,.23,-.4,.54,.24,1);
+    s.quadraticCurveTo(.22,.64,.39,.33);s.lineTo(.21,.08);s.closePath();
+    const g=new T.ExtrudeGeometry(s,{depth:.12,steps:1,curveSegments:6,bevelThickness:.037,bevelSize:.036,bevelSegments:2});
+    if(side<0)g.rotateY(Math.PI);
+    add(o,g,c,x,y,z-(side>0?.12:0),w,h,.86,0,0,-side*tilt);
+  }
+  // The cockpit surrounds the actual avatar rig. Keep its face and hat clear.
+  dome(body,dark,0,1.58,0,.91,.69,.75);
+  band(body,hull,1.76,.97,.57,.82);
+  for(const [y,r,h,c] of [[1.11,.56,.2,dark],[1.24,.65,.09,gold],[1.98,.96,.11,gold],[2.06,.89,.09,dark],[2.12,.83,.043,light]])
+    band(body,c,y,r,h,r*.86);
+  for(const side of [-1,1]){
+    const face=group(body);face.rotation.y=side<0?Math.PI:0;
+    for(const [z,r,c] of [[.76,.46,gold],[.8,.4,dark],[.83,.32,trim],[.86,.255,dark]])
+      add(face,drum(r,r,.09,astral?12:8),c,0,1.61,z,1,1,1,Math.PI/2);
+    add(face,gem,hot,0,1.61,.93,.133,.23,.1);
+    for(const sign of [-1,1]){
+      for(let i=0;i<3;i++)add(face,box,i===1?light:gold,sign*(.52+.115*i),1.69,.71-i*.09,.068,.26-i*.047,.08,0,sign*.51,-sign*.44);
+      blade(face,astral?porcelain:trim,.27*sign,1.23,.78,.29,.67,1.03,sign);
+    }
+  }
   for(const sign of [-1,1]){
-    for(const [r,z,mat] of [[.42,.72,gold],[.35,.79,dark],[.25,.84,light],[.17,.9,white]])
-      add(body,drum(r,r,.12,10),mat,0,1.62,z*sign,1,1,1,Math.PI/2);
-    for(let i=0;i<3;i++)add(body,box,light,sign*.47,1.42+i*.13,-.61,.21,.055,.11,0,-sign*.34);
-    const leg=group(base,sign*.46,1.15),arm=group(body,sign*1.04,1.93);
+    const leg=group(base,sign*.47,1.13),arm=group(body,sign*1.13,1.92);
     limbs.push({sign,leg,arm});
-    add(leg,drum(.27,.24,.76,10),dark,0,-.33);
-    add(leg,box,hull,0,-.71,.06,.68,.59,.75);
-    add(leg,box,gold,0,-.84,.06,.7,.1,.79);
-    add(leg,box,dark,0,-.99,.14,.75,.29,1.05);
-    add(leg,box,light,0,-.93,-.4,.44,.085,.05);
-    add(arm,drum(.25,.25,1,10),dark,0,-.46);
-    add(arm,drum(.29,.47,.52,8),hull,0,.07);
-    add(arm,drum(.49,.47,.1,8),gold,0,-.18);
-    add(arm,box,white,0,.09,.38,.33,.14,.12);
-    add(arm,drum(.39,.46,.6,8),hull,sign*.1,-.79,.17);
-    for(const y of [-.57,-.98])add(arm,drum(.46,.46,.09,8),light,sign*.1,y,.17);
-    for(let i=-1;i<=1;i++)add(arm,box,dark,sign*.1+i*.21,-1.19,.24,.19,.36,.46);
     if(astral){
-      add(arm,new T.OctahedronGeometry(),light,0,.66,0,.16,.43,.16);
-      add(arm,collar,gold,0,.64,0,.54,.54,.54,0,0,sign*.22);
-    }else for(let i=0;i<3;i++)
-      add(arm,box,i===1?gold:hull,sign*(.3+.09*i),.31+i*.08,-.21*i,.18,.77,.34,-.42,0,-sign*.46);
+      // Astral floats on twin ion drives, flanked by folding crescent vanes.
+      for(const [y,r,h,c] of [[-.17,.34,.47,hull],[-.38,.35,.07,gold],[-.48,.28,.15,dark],[-.57,.25,.06,hot]])
+        band(leg,c,y,r,h);
+      add(leg,gem,light,0,-.7,0,.16,.32,.16);
+      for(let i=0;i<3;i++){
+        const x=sign*(.21+.05*i),y=.08-i*.13;
+        blade(arm,i===1?hull:porcelain,x,y,-.32,.49,1.28-i*.19,.43+i*.53,sign);
+        blade(arm,i===1?hot:trim,x,y,-.22,.21,1.13-i*.19,.43+i*.53,sign);
+      }
+      dome(arm,hull,0,0,0,.49,.44,.49);
+      for(const k of [-1,1])add(arm,gem,light,0,0,k*.46,.14,.29,.09);
+      // Suspended singularity with a gilded gyroscope.
+      dome(arm,dark,0,-.85,.15,.36,.36,.36);
+      for(const k of [-1,1])add(arm,ring,k===1?gold:light,0,-.85,.15,.48,.48,.48,.81,k*.97);
+      for(let i=0;i<4;i++){
+        const a=i*tau/4;
+        add(arm,gem,hot,.41*Math.sin(a),-.85,.15+.41*Math.cos(a),.095,.21,.095);
+      }
+    }else{
+      // Verdant is a walking siege engine with layered leaf armour and piston fists.
+      band(leg,dark,-.34,.32,.74);
+      add(leg,box,hull,0,-.77,.09,.81,.68,.84);
+      add(leg,box,dark,0,-1,.11,.84,.24,1.04);
+      add(leg,box,gold,0,-.87,.11,.86,.07,1.04);
+      dome(leg,trim,0,-.49,.41,.34,.32,.18);
+      for(let j=-1;j<=1;j++)add(leg,box,gold,j*.24,-.78,.55,.17,.2,.24,.25);
+      dome(arm,hull,0,.06,0,.65,.53,.64);
+      for(let i=0;i<3;i++){
+        const x=sign*(i*.18-.12),y=.32-.11*i;
+        blade(arm,i===1?gold:trim,x,y,-.15,.49,.87-i*.13,.18+i*.47,sign);
+        blade(arm,i===1?light:hull,x,y,-.04,.23,.78-i*.13,.18+i*.47,sign);
+      }
+      for(const k of [-1,1]){
+        dome(arm,gold,0,.08,k*.54,.36,.34,.1);
+        dome(arm,dark,0,.08,k*.61,.28,.26,.08);
+        add(arm,gem,light,0,.08,k*.69,.13,.22,.07);
+      }
+      const fist=group(arm,sign*.17,-.79,.16);
+      for(const [y,r,h,c] of [[.44,.3,.43,dark],[.26,.54,.13,gold],[0,.53,.46,hull],[-.22,.57,.08,light],[-.31,.56,.12,gold]])
+        band(fist,c,y,r,h);
+      for(let i=0;i<8;i++){
+        const a=i*tau/8;
+        add(fist,box,trim,.5*Math.sin(a),.02,.5*Math.cos(a),.19,.32,.11,0,a);
+      }
+      for(let j=-1;j<=1;j++)add(fist,box,dark,j*.27,-.46,.1,.245,.33,.58);
+    }
+  }
+  if(astral){
+    for(const r of [.79,.96])add(rotor,ring,r<.9?light:gold,0,0,-.18,r,r,r);
+    for(let i=0;i<8;i++){
+      const a=i*tau/8;
+      add(rotor,gem,i%2?hot:light,Math.sin(a)*.98,Math.cos(a)*.98,-.19,.073,i%2?.13:.24,.09,0,0,-a);
+    }
   }
   cast(base);
   const wave=group(scene);
@@ -65,23 +124,28 @@ function chassis(scene,m,astral){
     add(wave,new T.OctahedronGeometry(),i%2?light:gold,Math.sin(a),.32,Math.cos(a),.026,.82,.026,0,a,.4);
   }
   cast(wave);
-  return (s,p,actor,now,t,quiet,charge)=>{
+  return (s,p,actor,now,t,quiet)=>{
     wave.visible=false;
-    base.visible=!!p||s.owner!=null||!!charge;
+    base.visible=!!p||s.owner!=null;
     if(!base.visible)return;
     const pos=actor?.root.position;
     // Park on the outer lip of the dock, clear of the channeling runner.
     const x=s.x+Math.sign(s.z)*1.85,z=s.z-Math.sign(s.x)*1.85;
     base.position.set(pos?.x??x,p?p.y:vaultMap.floor({x,z})+.12,pos?.z??z);
     base.rotation.y=p?p.angle:Math.atan2(-s.x,-s.z);
-    const k=p?1:charge?clamp((now-charge.attune.at)/3000):1;
+    const k=p?1:clamp((now-s.built)/780);
     base.scale.setScalar(.01+(p ? .99 : .75)*k);
-    body.position.y=quiet?0:.055*Math.sin(t*5);
+    const pulse=p?.pulse?clamp((now-p.pulse)/820):1;
+    const wind=Math.sin(Math.PI*pulse);
+    body.position.y=quiet?0:(astral?.12:.046)*Math.sin(t*5)+(astral?.39*wind:-.38*wind);
+    body.rotation.x=quiet?0:.21*wind;
+    rotor.rotation.z=quiet?0:t*.86+pulse*tau;
+    base.rotation.y+=quiet?0:(1-k)*Math.PI;
     const swing=p?Math.sin(Math.PI*clamp((now-p.swing||0)/320)):0;
     for(const {sign,leg,arm} of limbs){
       const stride=p&&!quiet?Math.sin(t*9)*Math.min(.49,Math.hypot(p.dx||0,p.dz||0)*.08)*sign:0;
-      leg.rotation.x=stride;arm.rotation.x=-stride*.6-(sign===1?swing*1.46:0);
-      arm.rotation.z=sign*(.14+(1-k)*.92);
+      leg.rotation.x=astral?0:stride;arm.rotation.x=-stride*.6-(sign===1?swing*1.46:0)-wind*(astral?1.18:.42);
+      arm.rotation.z=sign*(.14+(1-k)*.92+wind*(astral?.91:.31));
     }
     if(!p?.pulse)return;
     const f=clamp((now-p.pulse)/820);
@@ -92,9 +156,9 @@ function chassis(scene,m,astral){
   };
 }
 function altar(scene,m,type){
-  const {add,box,gold,dark,drum}=m,ice=type===2,color=ice?0x63defe:0xff872a;
+  const {add,box,gold,dark,drum}=m,color=[0x67ff91,0xd286ff,0x63defe,0xff872a][type];
   const root=group(scene),core=group(root),ghost=group(root),tag=badge(root);
-  const jewel=m.std(ice?0x1983eb:0xff4511,.14,.45,{flatShading:true,emissive:color,emissiveIntensity:.32});
+  const jewel=m.std([0x00af65,0x8629ee,0x1983eb,0xff4511][type],.14,.45,{flatShading:true,emissive:color,emissiveIntensity:.32});
   const light=m.lit(color),white=m.lit(0xfffbe3),gem=new T.OctahedronGeometry();
   add(core,gem,jewel,0,0,0,.87,1.38,.87);
   const edges=new T.LineSegments(new T.EdgesGeometry(gem),new T.LineBasicMaterial({color:0xfff7de}));
@@ -115,6 +179,12 @@ function altar(scene,m,type){
     add(ghost,box,light,.49*side,.06,0,.32,.36,.44);
     add(ghost,box,light,.57*side,-.27,.07,.34,.32,.4);
     add(ghost,box,light,.18*side,-.4,0,.22,.22,.31);
+  }
+  if(type<2){
+    for(const sign of [-1,1]){
+      add(ghost,gem,light,.44*sign,.42,0,.13,.39,.16,0,0,-sign*.58);
+      if(type)add(ghost,new T.TorusGeometry(.64,.03,6,30),white,0,0,-.32);
+    }
   }
   m.cast(ghost);
   const ritual=group(scene);
@@ -140,7 +210,7 @@ function altar(scene,m,type){
     core.position.y=1.78+(quiet?0:.095*Math.sin(t*3));core.rotation.y=t*.63;
     core.scale.setScalar(.8+.2*s.hp/300+.12*clamp(1-(now-(s.hit||0))/250));
     ghost.position.y=3.47;ghost.rotation.y=Math.atan2(eye.x-s.x,eye.z-s.z);
-    tag(s.hp?s.hp+' / 300 HP':'SUMMONING',ice?'#82eeff':'#ffcb63',4.7);
+    tag(s.hp?s.hp+' / 300 HP':'SUMMONING','#'+color.toString(16),4.7);
     shards.forEach((o,i)=>{
       const a=i*tau/8+t*.61,d=1+f*2;
       o.position.set(Math.sin(a)*d,1+.18*Math.sin(t*3+i)+f*4,Math.cos(a)*d);
@@ -182,21 +252,23 @@ function arrival(scene,m,slot){
   };
 }
 export function summonEffects(scene,make){
-  const stations=[],entries=[];
+  const stations=[],entries=[],machines=[];
   return (r,actors,now,t,eye,quiet)=>{
     for(let type=0;type<4;type++){
       const s=r?.world?.sites?.find(o=>o.type===type);
       if(!s&&!stations[type])continue;
-      if(type>=2){
+      {
         const update=stations[type]??=altar(scene,make,type);
         update(s||{hp:0},now,t,eye,quiet,s&&r.players.find(p=>p.id===s.owner));
+      }
+      if(type>=2){
         const slot=3-type;
         (entries[slot]??=arrival(scene,make,slot))(s&&r.world.guards?.[slot],r,now,quiet);
       }else{
         const p=s&&r.players.find(q=>q.robot===(type?'astral':'verdant')&&!q.departed);
-        const charge=s&&r.players.find(q=>q.attune?.i===s.i);
-        const draw=stations[type]??=chassis(scene,make,type===1);
-        draw(s||{},p,p&&actors.get(p.id),now,t,quiet,charge);
+
+        const draw=machines[type]??=chassis(scene,make,type===1);
+        draw(s||{},p,p&&actors.get(p.id),now,t,quiet);
       }
     }
   };

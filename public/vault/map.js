@@ -1,7 +1,7 @@
 // All distances are in world units. Four diagonal bridges link the citadel to the gardens.
 // Bump VERSION with any rule or map change: a live server on an older version
 // must support the active and incoming web builds before a release.
-function createVaultMap(legacy=false,version=legacy?28:37){
+function createVaultMap(legacy=false,version=legacy?28:38){
   const offset=legacy?34:31;
   const axes = [[1,0],[0,1],[-1,0],[0,-1]];
   const radius = 12;

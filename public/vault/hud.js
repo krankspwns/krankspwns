@@ -175,7 +175,12 @@ export function hud(settings){
       $('shieldFx').classList.toggle('absorbed',absorbed);
       text('shieldTime',absorbed?'Burst!':(me.shieldHits===2?'2 hits':'1 hit')+' · '+Math.ceil((me.shield-now)/1000)+'s');
     }
-    const limit=vaultSimulation.maxHP(me),hp=flat>=0?0:me.hp??limit;
+    const limit=me.hull!=null?vaultSimulation.ROBOT_HP:vaultSimulation.maxHP(me),hp=flat>=0?0:me.hull??me.hp??limit;
+    if(fresh(me,'ejected'))tell('Hull destroyed · Ejected');
+    if($('health').classList.contains('hull')!==(me.hull!=null)){
+      $('health').classList.toggle('hull',me.hull!=null);
+      $('health').setAttribute('aria-label',me.hull!=null?'Robot hull':'Your health');
+    }
     $('health').classList.toggle('healing',!!me.healing);$('health').hidden=me.out;$('health').style.setProperty('--fill',hp/limit*100+'%');$('health').dataset.low=hp<=.3*limit?1:0;
     $('health').dataset.down=flat>=0?1:0;
     text('healthText',flat>=0?'Up in '+Math.ceil((1-flat)*DOWN/1000):Math.ceil(hp)+(limit>HP?'/'+limit:''));
