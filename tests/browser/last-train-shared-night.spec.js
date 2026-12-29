@@ -589,11 +589,11 @@ test('open lounge votes on time, chats, pins and waits for the sealed ballot',as
     expect(voting.duration).toBe(10);
     voting.deadline=Date.now()+60000;await store.save(voting);
     await expect(panel.locator('.floor-seal')).toBeVisible();
-    await expect(panel.locator('.floor-roster .arfigure.standing canvas').first()).toBeVisible();
-    const model=panel.locator(".floor-roster .arfigure.standing canvas").first();
-    await expect(model).toHaveCSS("background-color","rgba(0, 0, 0, 0)");
-    const bounds=await model.boundingBox();
-    expect(Math.abs(bounds.width-bounds.height)).toBeLessThan(1);
+    // One 3D line by the exit door, with a tap target over every traveller.
+    await expect(panel.locator('.line-tag.model-ready')).toHaveCount(voting.players.filter(p=>p.alive).length,{timeout:20000});
+    await expect(panel.locator('.line-tag .floor-face').first()).toBeHidden();
+    for(const tag of await panel.locator('.line-tag').all())await expect(tag).toBeInViewport({ratio:.8});
+    await page.evaluate(()=>{window.lineCanvas=document.querySelector('.line-stage canvas')});
     await expect(panel.locator(".ballot-actions [data-pick]")).toBeInViewport({ratio:.99});
     await expect(page.locator('.floor-controls audio')).toHaveCount(0);
     await panel.locator('[data-pick="'+friend.person.id+'"]').click();
@@ -603,7 +603,8 @@ test('open lounge votes on time, chats, pins and waits for the sealed ballot',as
     await expect(other.locator('.floor-total')).toHaveCount(0);
     await expire();
     await expect(panel.locator('.floor-total')).toContainText(['1']);
-    await expect(panel.locator('.floor-roster .traveller-model').first()).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
+    // The same scene carries on from the vote into the cannon.
+    expect(await page.evaluate(()=>window.lineCanvas===document.querySelector('.voteResult .line-stage canvas'))).toBe(true);
     // Don't stall the browser with GPU readbacks while it polls for the
     // short alignment reveal. Check the cutscene first, then capture the seal.
     await expect(panel.locator('.vestibule canvas')).toBeVisible();

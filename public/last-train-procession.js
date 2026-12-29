@@ -3,12 +3,10 @@ import { resolution, limited } from './last-train-resolution.js';
 import { face } from './last-train-face.js';
 import { character, standAt } from './avatars3d/studio.js';
 import { loadSet, polish, reflect } from './last-train-sets.js';
-import { carriageEnd, preloadPass, LAND } from './last-train-pass.js';
-export { preloadPass };
 
 // Timeline is relative to the room clock, including for a late join or reload.
 // With `vote`, the lounge rug is the dawn ballot: riders walk its four quarters and the camera sits close.
-export function procession(canvas, state, out, elapsed, riders, vote) {
+export function procession(canvas, state, elapsed, riders, vote) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: !limited });
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(40, 1, 0.05, 65);
@@ -36,41 +34,34 @@ export function procession(canvas, state, out, elapsed, riders, vote) {
   let dead = false,
     frame,
     last = 0;
-  let backlight, reflected, carriage, dirty = true;
-  if (out) {
-    backlight = new T.PointLight(0xffc882, 2, 7);
-    backlight.position.set(0, 1.5, 1.6);
-    scene.add(backlight);
-    carriage = carriageEnd(scene, renderer, { reduced, limited, ready: () => (dirty = true) });
-  } else {
-    // The lounge and its corridor use the same sculpted rooms as the night walk.
-    Promise.all([loadSet('lounge'), loadSet('hall')])
-      .then(([lounge, hall]) => {
-        if (dead) return;
-        scene.add(lounge.scene);
-        const leaf = hall.scene.getObjectByName('part Door') || hall.scene.getObjectByName('part_Door');
-        hall.scene.traverse((o) => {
-          if (o.isMesh && o.material.map === hall.maps.deck) o.visible = false;
-        });
-        leaf.removeFromParent();
-        for (const side of [-1, 1])
-          for (let j = 0; j < 6; j++) {
-            const bay = group(side * 2.3, 0, 0.2 - j * 2.1);
-            bay.rotation.y = -side * 1.5708;
-            bay.scale.x = 0.477;
-            const door = leaf.clone();
-            bay.add(hall.scene.clone(), door);
-            cabins.push({ door, from: door.position.x });
-          }
-        const end = group(0, 0, -11.4);
-        end.add(hall.scene.clone(), leaf.clone());
-        const reflection = reflect(renderer, scene, 0, 1.6, 6);
-        polish([...lounge.materials, ...hall.materials], reflection.texture);
-        reflected = reflection;
-        dirty = true;
-      })
-      .catch(() => {});
-  }
+  let reflected, dirty = true;
+  // The lounge and its corridor use the same sculpted rooms as the night walk.
+  Promise.all([loadSet('lounge'), loadSet('hall')])
+    .then(([lounge, hall]) => {
+      if (dead) return;
+      scene.add(lounge.scene);
+      const leaf = hall.scene.getObjectByName('part Door') || hall.scene.getObjectByName('part_Door');
+      hall.scene.traverse((o) => {
+        if (o.isMesh && o.material.map === hall.maps.deck) o.visible = false;
+      });
+      leaf.removeFromParent();
+      for (const side of [-1, 1])
+        for (let j = 0; j < 6; j++) {
+          const bay = group(side * 2.3, 0, 0.2 - j * 2.1);
+          bay.rotation.y = -side * 1.5708;
+          bay.scale.x = 0.477;
+          const door = leaf.clone();
+          bay.add(hall.scene.clone(), door);
+          cabins.push({ door, from: door.position.x });
+        }
+      const end = group(0, 0, -11.4);
+      end.add(hall.scene.clone(), leaf.clone());
+      const reflection = reflect(renderer, scene, 0, 1.6, 6);
+      polish([...lounge.materials, ...hall.materials], reflection.texture);
+      reflected = reflection;
+      dirty = true;
+    })
+    .catch(() => {});
   function dispose(root) {
     root.traverse((o) => {
       o.geometry?.dispose();
@@ -113,7 +104,7 @@ export function procession(canvas, state, out, elapsed, riders, vote) {
   const lightMap = riders ? spotlight() : null;
   const people = riders
     ? riders.map((r) => r.person)
-    : state.players.filter((p) => (out ? p.id === out : p.alive && !p.departed));
+    : state.players.filter((p) => p.alive && !p.departed);
   const order = [...people].sort((a, b) => Number(b.id === state.meId) - Number(a.id === state.meId));
   for (const p of order) {
     const i = people.indexOf(p),
@@ -130,7 +121,7 @@ export function procession(canvas, state, out, elapsed, riders, vote) {
     shadow.rotation.x = -Math.PI / 2;
     shadow.position.y = 0.045;
     actor.add(shadow);
-    const rig = group(0, out ? 0.72 : 0, 0);
+    const rig = group(0, 0, 0);
     actor.add(rig);
     const w = { id: p.id, rider: riders?.[i], actor, rig, shadow, i, seat, own: p.id === state.meId };
     walkers.push(w);
@@ -141,7 +132,7 @@ export function procession(canvas, state, out, elapsed, riders, vote) {
           dispose(model.scene);
           return;
         }
-        standAt(model, out ? 1.5 : 1.35, 0.04 - (out ? 0.72 : 0));
+        standAt(model, 1.35, 0.04);
         rig.add(model.scene);
         w.mixer = model.mixer;
         if (w.rider) {
@@ -166,11 +157,11 @@ export function procession(canvas, state, out, elapsed, riders, vote) {
         w.rider?.button.classList.add('model-ready');
         dirty = true;
         for (const clip of model.animations)
-          if (['Walk', 'Idle', ...(out ? ['Celebrate'] : [])].includes(clip.name)) w[clip.name] = model.mixer.clipAction(clip).play();
+          if (['Walk', 'Idle'].includes(clip.name)) w[clip.name] = model.mixer.clipAction(clip).play();
       })
       .catch(() => {});
   }
-  const quality=resolution(), moon = new T.Color(0xa9c2ff);
+  const quality = resolution();
   const ray = new T.Raycaster(),
     floor = new T.Plane(new T.Vector3(0, 1, 0), 0);
   const point = new T.Vector3();
@@ -232,21 +223,6 @@ export function procession(canvas, state, out, elapsed, riders, vote) {
       camera.updateProjectionMatrix();
       camera.updateMatrixWorld();
       quarters?.update(mix, shot, reduced ? 0 : now / 1000);
-    } else if (out) {
-      const open = ease(t, 1.9, 3) - ease(t, 5.7, 6.94);
-      const team = canvas.closest('dialog')?.dataset.team;
-      const push = reduced ? 0.6 : ease(t, 0.4, 4.4) - ease(t, 5.6, 7) * 0.35;
-      const glow = team ? (reduced ? 1 : ease(t, 6.96, 7.9)) : 0;
-      if (team) {
-        backlight.color.setHex(team === 'bad' ? 0xff233d : 0x22ffad);
-        backlight.intensity = glow * (10 + (reduced ? 0 : Math.sin(t * 4) * 1.1));
-      }
-      carriage.update(t, open, team, glow);
-      // The carriage rocks a little, and jolts when the doors meet.
-      const sway = reduced ? 0 : 1,
-        jolt = sway * Math.max(0, 1 - Math.abs(t - 6.98) * 5) * 0.03;
-      camera.position.set(sway * Math.sin(t * 0.9) * 0.05, 1.62 + sway * Math.sin(t * 2.3) * 0.012 + jolt, Math.max(8.6 - push * 1.0, 5.4 / aspect));
-      camera.lookAt(sway * Math.sin(t * 0.7) * 0.03, 2.12 - jolt, 0);
     } else {
       for (const { door, from } of cabins) door.position.x = from - 1.82 * (ease(t, 0.25, 1.25) - ease(t, 2.9, 4));
       const pan = reduced ? 1 : ease(t, 0.6, 6);
@@ -315,25 +291,6 @@ export function procession(canvas, state, out, elapsed, riders, vote) {
           onScreen(r, actor.position, rig.scale.x, width, height);
         }
         }
-      } else if (out) {
-        // Along the runner, one look back at everyone, then the wind takes them.
-        const walk = ease(t, 0.5, 2.7),
-          step = ease(t, 2.6, 3.5),
-          fly = T.MathUtils.clamp((t - 4.2) / (LAND - 4.2), 0, 1);
-        walking = !reduced && t > 0.5 && step < 0.98;
-        actor.position.set(
-          reduced ? 0 : -Math.min(5.4, aspect * 2.1) * (1 - walk) + fly * fly * 0.85,
-          0,
-          1.55 - 1.6 * (reduced ? 0.6 : step) - fly * 5.1,
-        );
-        const turn = reduced ? 0 : 1.56 * (1 - ease(t, 2.5, 2.9)) + 3.14 * (ease(t, 2.6, 3) - ease(t, 3.45, 3.85));
-        rig.rotation.set(reduced ? 0 : -fly * 5.2, turn, reduced ? 0 : -fly * 1.4);
-        rig.position.y = 0.72 + (reduced ? 0 : fly * (3.3 - 4.9 * fly));
-        shadow.visible = !fly;
-        actor.visible = t < LAND + 0.06 && (!reduced || t < 4.2);
-        ambient.color.setHex(0xfff7ed).lerp(moon, fly);
-        sun.intensity = 2.1 - 1.1 * fly;
-        w.flail = reduced ? 0 : ease(t, 3.75, 4.15);
       } else {
         const side = seat % 2 ? -1 : 1,
           z = 0.2 - Math.floor((seat - 1) / 2) * 2.1;
@@ -350,10 +307,7 @@ export function procession(canvas, state, out, elapsed, riders, vote) {
       }
       if (w.mixer) {
         w.Walk.weight = walking ? 1 : 0;
-        const flail = w.Celebrate ? w.flail || 0 : 0;
-        if (w.Celebrate) w.Celebrate.weight = flail;
-        w.Walk.weight *= 1 - flail;
-        w.Idle.weight = 1 - w.Walk.weight - flail;
+        w.Idle.weight = 1 - w.Walk.weight;
         // Restore the unmodified clip pose before applying this frame's gestures.
         if (w.posed) {
           if (w.head) w.head.quaternion.copy(w.headPose);
@@ -364,7 +318,7 @@ export function procession(canvas, state, out, elapsed, riders, vote) {
             w.activeArm = null;
           }
         }
-        w.mixer.update(dt * (walking ? 1.4 : 1 + flail));
+        w.mixer.update(dt * (walking ? 1.4 : 1));
         w.posed = false;
         const r = w.rider;
         if (!reduced && r) w.speak?.(r.mouth);
@@ -401,7 +355,6 @@ export function procession(canvas, state, out, elapsed, riders, vote) {
     cancelAnimationFrame(frame);
     dispose(scene);
     reflected?.dispose();
-    carriage?.dispose();
     renderer.dispose();
     renderer.forceContextLoss();
   };

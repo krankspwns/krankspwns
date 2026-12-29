@@ -1,4 +1,4 @@
-// The end of the carriage and the mountain pass rushing by outside, for the scene where a voted-out traveller leaves.
+// The end of the carriage and the mountain pass rushing by outside, behind the ballot line-up.
 // The room is baked by tools/last-train/carriage.py exit; the painted layers come from pass.py.
 import * as T from '/vendor/three-0.170.0.module.min.js';
 import { loadSet, polish, reflect } from './last-train-sets.js';
@@ -18,8 +18,6 @@ function pictures() {
 export const preloadPass = () => Promise.all([pictures(), loadSet('exit')]).catch(() => {});
 
 const HALF = 1.08; // half of the doorway
-export const LAND = 5.32; // seconds: the traveller meets the snow
-const clamp = (x) => Math.max(0, Math.min(1, x));
 
 function glowMap(stops) {
   const c = document.createElement('canvas');
@@ -35,8 +33,7 @@ function glowMap(stops) {
 export function carriageEnd(scene, renderer, { reduced, limited, ready }) {
   const layers = [],
     textures = [],
-    leaves = [],
-    tinted = [];
+    leaves = [];
   let dead = false,
     reflection;
   scene.background = new T.Color(0x140c16);
@@ -63,15 +60,12 @@ export function carriageEnd(scene, renderer, { reduced, limited, ready }) {
   spill.rotation.x = -Math.PI / 2;
   // The ceiling, in shadow behind the tally.
   sheet(new T.MeshBasicMaterial({ color: 0x160c12, fog: false }), 40, 6, 0, 6.3, 0.02, 0);
-  // The signal lamp above the door, amber until the verdict.
+  // The signal lamp above the door.
   const lamp = new T.Mesh(new T.SphereGeometry(0.13, 20, 14), new T.MeshBasicMaterial({ color: 0xffc36a, fog: false }));
   lamp.position.set(0, 2.96, 0.27);
   lamp.scale.z = 0.6;
   const halo = sheet(glow(0xffb95c, 0.5), 1.1, 1.1, 0, 2.96, 0.42, 6);
   scene.add(lamp);
-  const calm = new T.Color(0xffc36a),
-    verdict = new T.Color(),
-    tint = new T.Color();
 
   pictures()
     .then(([sky, far, wood, trees, snow]) => {
@@ -123,13 +117,6 @@ export function carriageEnd(scene, renderer, { reduced, limited, ready }) {
     return { x: f(12.98), y: f(78.23), z: f(39.42), s: f(21.7), inside: i % 4 === 0 };
   });
   const matrix = new T.Matrix4();
-  // Where the traveller lands, a burst of powder that slides away with the ground.
-  const powder = new T.InstancedMesh(quad, new T.MeshBasicMaterial({ map: round, color: 0xeaf1ff, transparent: true, depthWrite: false, fog: false }), 22);
-  powder.frustumCulled = false;
-  powder.renderOrder = 8;
-  powder.visible = false;
-  scene.add(powder);
-
   loadSet('exit')
     .then((set) => {
       if (dead) return;
@@ -141,10 +128,7 @@ export function carriageEnd(scene, renderer, { reduced, limited, ready }) {
         m.renderOrder = 9;
         parent.add(m);
       };
-      for (const m of set.materials) {
-        m.fog = false;
-        tinted.push(m);
-      }
+      for (const m of set.materials) m.fog = false;
       for (const [name, side] of [['Left', -1], ['Right', 1]]) {
         const { o, from } = set.parts[name];
         leaves.push({ o, from: from.x, side });
@@ -172,22 +156,16 @@ export function carriageEnd(scene, renderer, { reduced, limited, ready }) {
   }
 
   return {
-    // t: seconds into the scene. open: 0 to 1. verdict: null, 'good' or 'bad', arriving with `team` 0 to 1.
-    update(t, open, result, team) {
+    // A small blurred picture of the room, for the brass outside.
+    reflection: () => reflection?.texture || null,
+    // t: seconds, for the passing scenery. open: 0 to 1.
+    update(t, open) {
       const run = reduced ? 0 : t;
       for (const l of layers) l.map.offset.x = -((run * l.speed) / l.tile) % 1;
       for (const { o, from, side } of leaves) o.position.x = from + side * (HALF - 0.04) * open;
       moonlight.material.opacity = 0.5 * open;
       spill.material.opacity = 0.75 * open;
-      if (result) verdict.setHex(result === 'bad' ? 0xff3348 : 0x3dffb0);
-      const lit = result ? team : 0;
-      lamp.material.color.copy(calm).lerp(verdict, lit);
-      halo.material.color.copy(lamp.material.color);
-      halo.material.opacity = 0.45 + lit * 0.5;
-      halo.scale.setScalar(1.1 + lit * 2.4);
-      tint.setRGB(1, 1, 1);
-      if (result) tint.lerp(result === 'bad' ? tint.clone().setRGB(1, 0.42, 0.46) : tint.clone().setRGB(0.45, 1, 0.78), lit * 0.75);
-      for (const m of tinted) m.color.copy(tint);
+      halo.material.opacity = 0.45 + 0.35 * open;
       seeds.forEach((f, i) => {
         const near = f.inside ? open : 1,
           span = f.inside ? 5 : 15,
@@ -199,20 +177,6 @@ export function carriageEnd(scene, renderer, { reduced, limited, ready }) {
         flakes.setMatrixAt(i, matrix);
       });
       flakes.instanceMatrix.needsUpdate = true;
-      const age = t - LAND;
-      powder.visible = !reduced && age > 0 && age < 1.3;
-      if (powder.visible) {
-        const grow = 1 - (1 - clamp(age / 0.9)) ** 3;
-        for (let i = 0; i < 22; i++) {
-          const f = seeds[i],
-            a = f.x * Math.PI,
-            r = grow * (0.7 + f.y * 1.3);
-          matrix.makeScale(0.35 + grow * 0.7, 0.35 + grow * 0.7, 1).setPosition(0.75 + Math.cos(a) * r + age * 2.4, -0.95 + Math.sin(a) * r * 0.9 - age * age * 0.5, -5.1 + f.z);
-          powder.setMatrixAt(i, matrix);
-        }
-        powder.instanceMatrix.needsUpdate = true;
-        powder.material.opacity = 0.85 * (1 - age / 1.3);
-      }
     },
     dispose() {
       dead = true;

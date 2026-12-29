@@ -11,7 +11,6 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
     clock,
     notice,
     body,
-    roster,
     feed,
     form,
     input,
@@ -23,8 +22,8 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
     previous,
     alertUntil,
     chatKey,
-    listKey,
     carried,
+    line,
     updateRoom,
     revealAt,
     lastCue;
@@ -219,8 +218,8 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
       for (const r of riders) r.zone = zoneOf(r.goal.x, r.goal.y);
       count();
     }
-    import('/last-train-procession.js?lounge=5').then(({ procession }) => {
-      if (!dead) world = procession(canvas, s, null, elapsed, riders, true);
+    import('/last-train-procession.js?lounge=6').then(({ procession }) => {
+      if (!dead) world = procession(canvas, s, elapsed, riders, true);
     }).catch(() => {});
     canvas.onwebglcontextlost = () => {
       world?.dispose();
@@ -400,9 +399,9 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
         stage.classList.add('assembling');
       }
     } else
-      import('/last-train-procession.js?lounge=5')
+      import('/last-train-procession.js?lounge=6')
         .then(({ procession }) => {
-          if (!dead) world = procession(canvas, s, null, elapsed, riders);
+          if (!dead) world = procession(canvas, s, elapsed, riders);
         })
         .catch(() => {});
     canvas.onwebglcontextlost = () => {
@@ -839,6 +838,74 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
     };
   }
 
+  // Everyone in one row by the exit door, from the vote to the cannon. The same scene is kept between those phases.
+  const BALLOT = ['voting', 'revoteInfo', 'voteResult'];
+  function mountLine() {
+    const out = s.phase === 'voteResult' && s.history.at(-1).outs[0];
+    body.classList.add('lined');
+    line = carried?.tags ? carried : null;
+    if (line) carried = null;
+    else {
+      const canvas = el('canvas', { 'aria-hidden': 'true' });
+      const people = s.players.filter((p) => p.alive || p.id === out?.id);
+      const tags = people.map((p) => {
+        const tag = button(playerTile(p), () => {
+          selected = p.id;
+          update();
+        }, 'line-tag');
+        tag.dataset.pick = p.id;
+        tag.setAttribute('aria-label', p.name);
+        return tag;
+      });
+      const stage = node('div', 'vestibule line-stage', canvas, ...tags);
+      stage.style.setProperty('--tiles', Math.max(1, tags.length));
+      const mine = (line = { stage, tags, view: { mode: 'vote', elapsed: () => elapsed() } });
+      import('/last-train-ballot.js?v=1')
+        .then(({ ballot }) => {
+          if (mine.dead) return;
+          stage.classList.add('modelled');
+          mine.world = ballot(canvas, people.map((p, i) => ({ id: p.id, look: p.look, tag: tags[i] })), mine.view);
+        })
+        // The portraits stay in a row, so a vote can still be cast.
+        .catch(() => stage.classList.remove('modelled'));
+      mine.drop = () => {
+        mine.dead = true;
+        mine.world?.dispose();
+      };
+    }
+    body.prepend(line.stage);
+    stopScene = (keep) => {
+      const held = line;
+      line = null;
+      if (keep) return held;
+      held.drop();
+    };
+  }
+  function updateLine(silent) {
+    const { view, tags } = line,
+      voting = s.phase === 'voting',
+      choice = s.me.vote ? s.me.vote.targetId || '' : selected;
+    view.mode = voting ? 'vote' : s.phase === 'revoteInfo' ? 'tie' : 'result';
+    view.candidates = s.phase === 'voteResult' ? null : s.voteCandidates;
+    view.picked = voting ? choice : null;
+    view.out = s.phase === 'voteResult' ? s.history.at(-1).outs[0]?.id : null;
+    view.team = view.out ? s.history.at(-1).outs[0].alignment : null;
+    for (const tag of [...tags, body.querySelector('.ballot-actions [data-pick]')]) {
+      if (!tag) continue;
+      const id = tag.dataset.pick;
+      tag.disabled = !voting || !!s.me.vote || !s.me.alive || silent || !!(id && view.candidates && !view.candidates.includes(id));
+      tag.setAttribute('aria-pressed', voting && id === choice);
+      if (!id) continue;
+      tag.classList.toggle('barred', !!view.candidates && !view.candidates.includes(id));
+      tag.classList.toggle('mine', id === s.meId);
+      const total = voting || !s.totals[id] ? null : String(s.totals[id]),
+        badge = tag.querySelector('.floor-total');
+      if (total === null) badge?.remove();
+      else if (!badge) tag.append(node('b', 'floor-total', total));
+      else if (badge.textContent !== total) badge.textContent = total;
+    }
+  }
+
   function start() {
     const phase = s.phase;
     revealAt = null;
@@ -860,8 +927,7 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
     clock = node('time', '');
     notice = el('div', { class: 'floor-notice', role: 'status' });
     body = node('div', 'floor-content');
-    roster = node('div', 'floor-roster');
-    listKey = chatKey = selected = null;
+    chatKey = selected = null;
     twice = false;
     previous = Infinity;
     alertUntil = 0;
@@ -939,7 +1005,8 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
         form.replaceChildren(node('span', '', s.me.alive ? 'Silenced this round' : 'Watching the discussion'));
     } else if (phase === 'voting') {
       const actions = node('div','ballot-actions');
-      body.append(roster,actions);
+      mountLine();
+      body.append(actions);
       if (s.me.role === 'speaker' && !s.me.used.double && !s.me.vote) {
         const double = button(
           'Double vote',
@@ -951,6 +1018,12 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
         );
         actions.append(double);
       }
+      const skip = button('Skip', () => {
+        selected = '';
+        update();
+      });
+      skip.dataset.pick = '';
+      actions.prepend(skip);
       finish = button(
         'Seal vote',
         () => send('vote', { targetId: selected || null, doubled: !!selected && twice }),
@@ -958,7 +1031,6 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
       );
       actions.append(finish);
     } else {
-      if (phase !== 'gathering') body.append(roster);
       const out = phase === 'voteResult' && s.history.at(-1).outs[0];
       const caption = node(
         'div',
@@ -971,22 +1043,20 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
               ? 'Only tied players enter the runoff'
               : 'Everyone stays aboard',
       );
-      if (out || phase === 'gathering') {
+      if (phase === 'gathering') {
         const canvas = el('canvas', { 'aria-label': caption.textContent });
-        const vestibule = node('div', 'vestibule', canvas);
-        if (out) for (const team of ['good', 'bad']) new Image().src = '/last-train/verdict-' + team + '.webp';
-        body.append(out ? vestibule : canvas);
-        // The scene fills the panel, with the tally laid over its ceiling.
-        body.classList.toggle('leaving', !!out);
-        import('/last-train-procession.js?lounge=5')
+        body.append(canvas);
+        import('/last-train-procession.js?lounge=6')
           .then(({ procession }) => {
-            if (canvas.isConnected) stopScene = procession(canvas, s, out?.id, elapsed);
+            if (canvas.isConnected) stopScene = procession(canvas, s, elapsed);
           })
           .catch(() => {
             if (!canvas.isConnected) return;
-            const lineup = out ? s.players.filter((p) => p.id === out.id) : s.players.filter((p) => p.alive);
-            canvas.replaceWith(node('div', 'floor-fallback', ...lineup.map(p => playerTile(p))));
+            canvas.replaceWith(node('div', 'floor-fallback', ...s.players.filter((p) => p.alive).map((p) => playerTile(p))));
           });
+      } else {
+        if (out) for (const team of ['good', 'bad']) new Image().src = '/last-train/verdict-' + team + '.webp';
+        mountLine();
       }
       body.append(caption);
     }
@@ -1005,46 +1075,7 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
     }
     if (talk) updateRoom();
     const out = s.history.at(-1)?.outs?.[0];
-    const eligible = s.players.filter((p) => p.alive || (!talk && !vote && p.id === out?.id));
-    const next = JSON.stringify([
-      !!window.trainMobileLayout,
-      eligible.map((p) => [p.id, p.pins, p.departed]),
-      s.me.suspect,
-      s.me.vote,
-      s.calls,
-      s.totals,
-    ]);
-    if (!talk && next !== listKey) {
-      listKey = next;
-      const left = roster.scrollLeft;
-      roster.replaceChildren();
-      const options = eligible.filter((p) => !vote || !s.voteCandidates || s.voteCandidates.includes(p.id));
-      roster.style.setProperty('--tiles', Math.max(options.length,1));
-      for (const p of options) {
-        const tile = playerTile(p, !!window.trainMobileLayout);
-        if (vote) choice(tile, p.id);
-        else {
-          tile.append(node('b', 'floor-total', String(s.totals[p.id] || 0)));
-          roster.append(tile);
-        }
-      }
-      if (vote) choice(node('span', 'floor-person', 'Skip'), '');
-      roster.scrollLeft = left;
-      if (window.trainMobileLayout) mountTravellers(roster);
-    }
-    function choice(tile, id) {
-      const b = button(tile, () => {
-        selected = id;
-        update();
-      });
-      b.dataset.pick = id;
-      b.disabled = !!s.me.vote || !s.me.alive;
-      if (id) roster.append(b);
-      else {
-        body.querySelector('.ballot-actions [data-pick]')?.remove();
-        body.querySelector('.ballot-actions').prepend(b);
-      }
-    }
+    if (line) updateLine(silent);
     if (talk) {
       const last = s.messages.at(-1);
       const messageKey = last && last.at + ':' + last.id;
@@ -1069,8 +1100,6 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
       if (!silent) voice?.sync(s);
       input.readOnly = silent;
     } else if (vote) {
-      for (const b of body.querySelectorAll('[data-pick]'))
-        b.setAttribute('aria-pressed', b.dataset.pick === (s.me.vote ? s.me.vote.targetId || '' : selected));
       if (s.me.vote) body.querySelector('.floor-double')?.remove();
       finish.disabled = !!s.me.vote || selected === null || !s.me.alive || silent;
       finish.textContent = !s.me.alive
@@ -1089,7 +1118,7 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
         const seal = node('div', 'verdict-seal');
         seal.setAttribute('aria-hidden', 'true');
         seal.append(el('img', { alt: '', src: '/last-train/verdict-' + out.alignment + '.webp' }));
-        body.querySelector('.vestibule').append(seal);
+        line.stage.append(seal);
       }
       panel.dataset.team = out.alignment;
       panel.querySelector('.floor-caption').textContent =
@@ -1106,7 +1135,10 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
     const next = active ? [state.code, state.match, state.round, state.step, owner.pid].join('/') : null;
     if (next !== key) {
       const turn = [state?.code, state?.match, state?.round, owner?.pid].join('/');
-      close(!!panel?.classList.contains('morning') && phase === 'discussion' && panel.dataset.turn === turn);
+      close(
+        panel?.dataset.turn === turn &&
+          ((panel.classList.contains('morning') && phase === 'discussion') || (!!line && BALLOT.includes(phase))),
+      );
       key = next;
     }
     if (!active) return;
@@ -1127,14 +1159,16 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
     if (!panel) {
       start();
       panel.dataset.turn = [state.code, state.match, state.round, owner.pid].join('/');
-      carried?.world.dispose();
+      carried?.drop ? carried.drop() : carried?.world.dispose();
       carried = null;
     }
     if (phase === 'voteResult' && s.history.at(-1).outs.length) {
       for (const [at, sound] of [
-        [2, 'door'],
-        [4.15, 'punch'],
-        [5.8, 'door'],
+        [0.9, 'door'],
+        [2.4, 'pop'],
+        [3.3, 'creak'],
+        [4.9, 'boom'],
+        [5.1, 'throw'],
       ])
         if (lastCue < at && time >= at) sfx.play(sound);
       lastCue = time;

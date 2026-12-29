@@ -2726,9 +2726,6 @@ button.lt-enter-walk{display:block;margin:6px auto 12px;touch-action:manipulatio
 .floor-controls{overflow-x:auto;flex:none}
 .floor-controls button{flex:none}
 .floor-notice:not(:empty){position:absolute;z-index:2;top:50%;left:50%;transform:translate(-50%,-50%);padding:12px 18px;border-radius:14px;color:#ffe0a6;background:#171a29f7;border:1px solid #f7c479;pointer-events:none}
-.train-floor.voting{height:fit-content;max-height:95dvh;overflow-y:auto}
-.voting .floor-content{align-items:center;gap:14px;padding:14px 0}
-.voting .floor-roster{width:100%}
 .train-floor .floor-content canvas{display:block;flex:1;min-height:0;width:100%;border-radius:12px;background:#10202d}
 .train-floor .floor-face canvas{background:transparent;border-radius:0}
 .floor-caption{color:var(--brass);font-weight:750;font-size:clamp(15px,4vh,24px);text-align:center;margin:auto}
@@ -2740,7 +2737,6 @@ button.lt-enter-walk{display:block;margin:6px auto 12px;touch-action:manipulatio
 .floor-minutes p{font-size:13px;margin:8px 0 0}
 @media(max-height:410px){
   .train-floor[open]{height:calc(100dvh - 8px - var(--screen-top) - var(--screen-bottom))}
-  .train-floor.voting{height:fit-content}
   .floor-top{padding-bottom:2px}
   .floor-content{gap:3px;padding-top:2px}
   .train-floor .floor-roster>button,.floor-roster>.floor-person{padding:2px}
@@ -3058,35 +3054,6 @@ dialog.lt-dialog.climb-dialog {
 .train-floor .floor-confirm {color:#211709;background:#ffda86;font-weight:800}
 @media(orientation:landscape){
  .train-floor.voting {background:radial-gradient(ellipse at 50% 90%,#27545a99,transparent 70%),linear-gradient(#0c2031f2,#111929ee),url('/last-train/cabin.webp') center/cover}
- .train-floor.voting .floor-content {justify-content:center;align-items:center}
- .train-floor.voting .floor-roster {align-items:center;gap:0;flex:1;min-height:0;padding:0;scroll-snap-type:x proximity}
- .train-floor.voting .floor-roster>button {
-   flex:0 0 clamp(78px,calc(100% / var(--tiles)),190px);border:none;background:none;
-   box-shadow:none;scroll-snap-align:center;position:relative;padding:0 3px
- }
- .train-floor.voting .floor-person {gap:7px;font-size:clamp(13px,4dvh,19px)}
- .train-floor.voting .floor-person .floor-face.cast-member {
-   width:min(100%,38dvh)!important;height:auto!important;aspect-ratio:1;overflow:visible
- }
- .train-floor.voting .floor-person>span:last-child {
-   border-radius:99px;background:#061121aa;padding:6px 9px;max-width:100%
- }
- .train-floor.voting .floor-roster button[aria-pressed=true] .floor-person>span:last-child {background:#ffdb88;color:#191321}
- .train-floor.voting .floor-roster button[aria-pressed=true] .cast-member {filter:drop-shadow(0 0 7px #ffcb67aa)}
- .train-floor:is(.voting,.voteResult,.revoteInfo) .floor-face .traveller-model.standing > :not(canvas) {visibility:hidden}
- .train-floor:is(.voting,.voteResult,.revoteInfo) .floor-face .traveller-model {overflow:visible;background:none;border:0;box-shadow:none}
- .train-floor:is(.voteResult,.revoteInfo) .floor-roster {gap:0;padding:0}
- .train-floor:is(.voteResult,.revoteInfo) .floor-roster>.floor-person {
-   flex-basis:clamp(64px,calc(100% / var(--tiles)),160px);padding:0 2px 4px;gap:1px
- }
- .train-floor:is(.voteResult,.revoteInfo) .floor-person .floor-face.cast-member {
-   width:min(100%,21dvh)!important;height:auto!important;aspect-ratio:1;overflow:visible
- }
- .train-floor:is(.voteResult,.revoteInfo) .floor-total {font-size:14px}
- .train-floor.voting .floor-face .traveller-model canvas {inset:-7%;width:114%;height:114%}
- .train-floor.voting .floor-seal {width:min(60%,340px);border-radius:14px}
- .train-floor.voting .ballot-actions {margin-bottom:1dvh}
-
 }
 .lt-walk .walk-tools {position:relative;z-index:1}
 .lt-walk .roam {position:absolute;inset:0;z-index:0;touch-action:none;cursor:grab}
@@ -3135,10 +3102,36 @@ dialog.lt-dialog.climb-dialog {
 .power-dialog .action-console p {margin:2px 0}
 .power-dialog .power-buttons {margin:6px 0 0}
 
-/* Leaving the train: the scene fills the panel, with the tally over its ceiling and the caption over the runner. */
-.floor-content.leaving .vestibule{position:absolute;inset:0;z-index:0}
-.floor-content.leaving .floor-roster{position:relative;z-index:2;background:linear-gradient(#0b0713e6,#0b0713a8 72%,transparent);border-radius:13px 13px 0 0;padding-bottom:10px!important}
-.floor-content.leaving .floor-caption{position:relative;z-index:2;margin:auto auto 6px;padding:3px 16px;border-radius:12px;background:#0b0713b8}
-.floor-content.leaving .floor-roster .floor-person .floor-face.cast-member{width:min(100%,15dvh)!important}
-.floor-content.leaving .floor-fallback{position:absolute;inset:0}
-.floor-content.leaving .verdict-seal{inset:auto 0 9%;width:min(84%,88cqh)}
+
+
+/* The ballot: travellers in one 3D row by the exit door, with their names, totals and buttons laid over the scene. */
+.train-floor:is(.voting,.voteResult,.revoteInfo){height:min(95dvh,760px)}
+.floor-content.lined{position:relative;padding:0!important;gap:0}
+.floor-content.lined .line-stage{position:absolute;inset:0;margin-top:4px}
+.floor-content.lined .line-stage canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:13px}
+.floor-content.lined .ballot-actions,.floor-content.lined .floor-caption{position:relative;z-index:6}
+.floor-content.lined .ballot-actions{margin:auto 0 clamp(8px,2.4dvh,18px)!important}
+.floor-content.lined .ballot-actions button{min-height:46px;background-color:#0d1826d9}
+.floor-content.lined .ballot-actions [aria-pressed=true]{border-color:#ffdb88;background:#6e4b24f2}
+.floor-content.lined .floor-seal{width:min(52%,340px);border-radius:14px}
+.floor-content.lined .floor-seal:disabled{opacity:1;color:#e6dcc4;background:#0d1826e6;border-color:#d5ab6d66}
+.floor-content.lined .floor-caption{margin:auto auto clamp(8px,2.4dvh,18px);padding:5px 18px;border-radius:14px;background:#0b0713c4}
+.train-floor .line-stage .line-tag{padding:0;border:0;background:none;box-shadow:none;color:#fff;opacity:1;min-height:0}
+.line-stage:not(.modelled){align-items:center;justify-content:center;gap:4px}
+.line-stage:not(.modelled) canvas{display:none!important}
+.line-stage:not(.modelled) .line-tag{flex:0 1 calc(100% / var(--tiles))}
+.line-stage.modelled .line-tag{position:absolute;z-index:2;width:var(--wide,70px);height:calc(var(--tall,90px) + 30px);transform:translate(-50%,calc(-100% + 30px))}
+.line-stage.modelled .floor-person{position:absolute;inset:0;justify-content:flex-end;overflow:visible}
+.line-stage.modelled .model-ready .floor-face{display:none}
+.line-tag .floor-person>span:last-child{max-width:calc(100% + 8px);padding:4px 9px;border-radius:99px;background:#061121d1;font-size:clamp(12px,3.4dvh,16px);line-height:1.2}
+.line-tag.mine .floor-person>span:last-child{box-shadow:inset 0 0 0 1.5px #f4c976}
+.line-tag[aria-pressed=true] .floor-person>span:last-child{background:#ffdb88;color:#191321}
+.line-tag.barred{opacity:.55!important}
+.train-floor .line-tag:focus-visible{outline:2px solid #ffdb88;outline-offset:2px;border-radius:14px}
+.line-tag .floor-total{position:absolute;left:50%;top:-6px;transform:translate(-50%,-100%);min-width:30px;padding:4px 8px;border-radius:99px;background:#ffdb88;color:#191321;font-size:16px;line-height:1.1;text-align:center;box-shadow:0 2px 8px #0008;animation:total-in .35s cubic-bezier(.2,1.6,.4,1) both}
+.line-stage:not(.modelled) .floor-total{position:static;display:inline-block;transform:none}
+@keyframes total-in{from{scale:0}to{scale:1}}
+.line-stage .verdict-seal{inset:0 0 0 38%;width:min(52%,92cqh)}
+@media(prefers-reduced-motion:reduce){.line-tag .floor-total{animation:none}}
+.line-tag.quiet .floor-person>span:last-child{opacity:0;transition:opacity .25s}
+.line-tag .floor-total{z-index:3}
