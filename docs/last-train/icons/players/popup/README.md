@@ -6,7 +6,7 @@ Captured in a local twelve-player test room with simulated players.
 ![Full roster](list844.png)
 
 ## Tap an avatar or name
-Drag the 3D character to turn it. Friends opens the existing friend-code flow.
+Drag the 3D character to turn it. Signed-in players can send or accept a friend request here without entering a code.
 
 ![3D player profile](profile844.png)
 

@@ -4,12 +4,12 @@ delete process.env.UPSTASH_REDIS_REST_URL;delete process.env.KV_REST_API_URL;
 const kv=require('../lib/kv'), P=require('../lib/platform'), {call}=require('./helpers');
 const api=require('../api/platform');
 let redis;
-async function create(nick) {
+async function create(nick,register=true) {
   const u={...require('../lib/catalog').emptyWallet(0),id:randomUUID(),nick,eq:{av:'fox'},ix:'fake:'+nick,pts:0};
   await kv.set('acct:'+u.id,u);
   const cookie='kp_session='+await P.createSession(u);
   const action=(op,friend,data={})=>call(api,{action:'friends',op,friend,...data},{},{cookie,'x-kp':'1'});
-  return {id:u.id,cookie,action,code:(await action('list')).j.code};
+  return {id:u.id,cookie,action,code:register ? (await action('list')).j.code : null};
 }
 (async()=>{
   if (process.argv.includes('--redis')) {
@@ -17,6 +17,28 @@ async function create(nick) {
     process.env.UPSTASH_REDIS_REST_URL=redis.url;
     process.env.UPSTASH_REDIS_REST_TOKEN='test';
   }
+  // Profiles work even before either player has opened Friends or registered a code.
+  const sender=await create('Lily',false),target=await create('Leo',false);
+  const train=async(action,user,code)=>(await call(require('../api/last-train'),
+    {action,code,name:'Guest',requestId:randomUUID()},{},{cookie:user?.cookie || ''})).j;
+  const host=await train('create',sender), peer=await train('join',target,host.code);
+  const guest=await train('join',null,host.code);
+  const ref={room:host.code,pid:host.meId,tok:host.tok,target:peer.meId};
+  const direct=(op,extra={})=>sender.action(op,null,{...ref,...extra});
+  assert.deepEqual((await direct('trainStatus')).j,{state:'none'});
+  assert.equal((await direct('trainRequest',{target:host.meId})).s,409);
+  assert.equal((await direct('trainRequest',{target:guest.meId})).s,409);
+  assert.equal((await direct('trainRequest',{tok:peer.tok})).s,403);
+  assert.equal((await target.action('trainRequest',null,ref)).s,403);
+  assert.deepEqual((await direct('trainRequest')).j,{state:'outgoing'});
+  assert.deepEqual((await direct('trainRequest')).j,{state:'outgoing'});
+  assert.equal((await target.action('count')).j.count,1);
+  const reverse={room:host.code,pid:peer.meId,tok:peer.tok,target:host.meId};
+  assert.deepEqual((await target.action('trainRequest',null,reverse)).j,{state:'incoming'});
+  assert.deepEqual((await target.action('trainAccept',null,reverse)).j,{state:'friend'});
+  const connected=(await sender.action('list')).j.people[0];
+  assert.equal(connected.state,'friend');
+  assert.equal((await sender.action('remove',connected.code)).s,200);
   const a=await create('Ann'),b=await create('Ben'),c=await create('Cam');
   assert.ok(a.code && b.code);
   assert.equal((await call(api,{action:'friends',op:'list'},{},{'x-kp':'1'})).s,401);
