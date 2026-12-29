@@ -838,38 +838,12 @@ html.pf-transferring:has(.pf-transfer-done) body{visibility:visible}
 .pf-friend-list h3 {font-size:14px;color:#ffda96;margin:14px 0 4px}
 .pf-friend-row {border-top:1px solid #ffffff16;padding-top:8px;flex-wrap:wrap}
 .pf-friend-name {flex:1;min-width:76px;overflow-wrap:anywhere}
-.pf-box .pf-friends button:not(.pf-x):not(.pf-apple),.pf-box .pf-refresh:not(.pf-x):not(.pf-apple) {width:auto;padding:0 10px;font-size:13px;min-height:40px}
-.pf-box .pf-refresh:not(.pf-x):not(.pf-apple) {background:none;color:#c9bcff;margin-left:auto}
-.pf-box .pf-friends .pf-ghost:not(.pf-x):not(.pf-apple) {background:#ffffff0e;border:1px solid #ffffff29;color:#dedbf5}
 .pf-friends-entry {width:100%}
 .pf-friend-icon {object-fit:contain;flex:none;vertical-align:middle;filter:drop-shadow(0 2px 3px #08051f80)}
 #pf-dock .pf-tool .pf-friend-icon {width:40px;height:40px;margin:-4px}
 .pf-friend-code>.pf-friend-icon,.pf-friends-entry>.pf-friend-icon {width:44px;height:44px}
 :is(.invmenu,.pf-invite-menu,.lt-menu) .pf-friend-icon {width:24px;height:24px;margin-right:5px}
 .pf-decisions {display:flex;gap:9px;margin-left:auto}
-.pf-box .pf-friends .pf-decisions button:not(.pf-x):not(.pf-apple) {
-  --edge:#95fada;--ink:#063837;--depth:#146e67;
-  --face:linear-gradient(175deg,#acffe2,#54dfb5 53%,#33c6a4);
-  min-height:42px;min-width:100px;padding:0 13px;gap:7px;
-  font-size:14px;font-weight:800;color:var(--ink);border-radius:14px;
-  border:1px solid var(--edge);background:var(--face);
-  box-shadow:inset 0 1px #ffffff54,0 3px var(--depth),0 5px 9px #03052266;
-  transition:transform .14s,filter .14s;
-}
-.pf-box .pf-friends .pf-decisions button.pf-no:not(.pf-x):not(.pf-apple) {
-  --edge:#b76a85;--ink:#ffd2da;--depth:#482339;
-  --face:linear-gradient(175deg,#63384f,#42283e 54%,#352036);
-}
-.pf-decisions button::before {
-  content:"";width:19px;height:19px;background:currentColor;
-  clip-path:polygon(4% 49%,16% 37%,39% 59%,83% 13%,96% 26%,39% 86%);
-}
-.pf-decisions .pf-no::before {
-  color:#ff93aa;clip-path:polygon(12% 24%,24% 12%,50% 38%,76% 12%,88% 24%,62% 50%,88% 76%,76% 88%,50% 62%,24% 88%,12% 76%,38% 50%);
-}
-.pf-decisions button:hover {filter:brightness(1.1)}
-.pf-decisions button:active {transform:translateY(2px)}
-.pf-decisions button:focus-visible {outline:2px solid white;outline-offset:4px}
 @media(max-width:450px) {
   .pf-decisions {width:100%}
   .pf-decisions button {flex:1}
@@ -887,14 +861,7 @@ html.pf-transferring:has(.pf-transfer-done) body{visibility:visible}
 .pf-social .pf-head,dialog.pf-code-sheet header,dialog.pf-player-sheet header{position:static;box-shadow:none;border:0;background:none;display:flex;align-items:center;gap:9px;color:#ffedc5;padding:0;margin:0;font:800 19px Inter,system-ui}
 .pf-social .pf-head h2{font:inherit;letter-spacing:-.4px;flex:1}
 .pf-social .pf-head h2:before{content:'';display:inline-block;width:34px;height:32px;vertical-align:middle;background:url(/game-art/friends.webp) center/contain no-repeat;margin-right:8px}
-.pf-social .pf-box button.pf-new-friend:not(.pf-x):not(.pf-apple),.pf-social .pf-box .pf-friends button:not(.pf-ghost,.pf-no,.pf-x,.pf-yes,[aria-pressed]),.pf-player-sheet .passenger-friends {
-  background:linear-gradient(#217278,#16414d);border:1px solid #60dad565;color:#cbfff1;box-shadow:inset 0 1px #ffffff1f;
-  font:700 13px Inter,system-ui;min-height:38px;padding:0 12px;border-radius:12px;cursor:pointer
-}
 .pf-social .pf-friends{display:flex;min-height:0;flex-direction:column}
-.pf-social-tabs{display:flex;gap:4px;padding:4px;border-radius:14px;background:#08162896;margin:10px 0 5px}
-.pf-social .pf-social-tabs button[aria-pressed]:not(.pf-x):not(.pf-apple){flex:1;color:#afc6dc;background:transparent;min-height:36px;padding:0 4px}
-.pf-social .pf-social-tabs button[aria-pressed=true]:not(.pf-x):not(.pf-apple){color:#fff1cc;background:#30475c;box-shadow:inset 0 0 0 1px #f4cd7d50,0 2px 5px #0004}
 .pf-social .pf-friend-list{min-height:0;overflow:auto;overscroll-behavior:contain}
 .pf-social .pf-friend-status{margin:3px 0}
 .pf-social .pf-friend-status:empty{display:none}
@@ -929,12 +896,62 @@ dialog.pf-player-options{width:min(322px,94vw)}
   .pf-social .pf-head{font-size:16px;gap:5px}
   .pf-social .pf-head h2:before{display:none}
   .pf-social-tabs{margin-top:6px}
-  .pf-social .pf-box .pf-head button.pf-refresh{font-size:0;padding:0;width:32px}
-  .pf-social .pf-refresh:after{content:'↻';font-size:20px}
 }
 @media(max-width:440px){
   .pf-social .pf-head{flex-wrap:wrap}
   .pf-social .pf-head h2{width:100%;flex:auto}
   .pf-social .pf-friend-name{min-width:60px}
-  .pf-social .pf-box .pf-friends button:not(.pf-x):not(.pf-apple){font-size:12px;padding:0 6px}
 }
+
+/* Shared social controls. The tone also applies to changing profile states. */
+.pf-action[data-tone] {
+  --top:#36516f;--base:#20344f;--ink:#e2f0ff;--lip:#101f35;--rim:#587695;
+}
+.pf-action[data-tone=gold]{--top:#fff2a6;--base:#ffb635;--ink:#512b0e;--lip:#a35118;--rim:#ffdd73}
+.pf-action[data-tone=sky]{--top:#98efff;--base:#39b9f4;--ink:#082e50;--lip:#12639a;--rim:#94eaff}
+.pf-action[data-tone=mint]{--top:#a5ffde;--base:#37dcaf;--ink:#083937;--lip:#157365;--rim:#90f6cf}
+.pf-action[data-tone=rose]{--top:#703e58;--base:#43243a;--ink:#ffdae3;--lip:#2a162b;--rim:#bb6a88}
+.pf-action[data-tone=quiet]{--top:#392e43;--base:#28283e;--ink:#ffc0cf;--lip:#17182a;--rim:#72445e}
+.pf-social .pf-box button.pf-action[data-tone],dialog button.passenger-friends.pf-action[data-tone] {
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  min-height:38px;padding:5px 13px;box-sizing:border-box;
+  font:800 13px/1.2 Inter,system-ui,sans-serif;letter-spacing:-.15px;
+  background:linear-gradient(115deg,transparent 14%,#ffffff13 14% 23%,transparent 23%),
+    linear-gradient(var(--top),color-mix(in srgb,var(--top),var(--base) 56%) 48%,var(--base));
+  color:var(--ink);border:1px solid var(--rim);border-radius:12px;
+  box-shadow:inset 0 1px #ffffff59,inset 0 -2px #0001,0 2px var(--lip),0 4px 7px #030d233b;
+  cursor:pointer;text-decoration:none;transition:transform .14s,filter .14s;
+}
+.pf-action svg{width:19px;height:19px;fill:currentColor;stroke-linecap:round;stroke-linejoin:round;flex:none;pointer-events:none}
+.pf-action[data-tone=rose] svg,.pf-action[data-tone=quiet] svg{color:#ff9cb3}
+.pf-action[data-tone=slate] svg{color:#a7ddff}
+.pf-social .pf-box button.pf-action[data-tone=tool]{
+  border-radius:50%;padding:0;width:38px;height:38px;flex:none;background:#09182c80;
+  border:1px solid #b0d9ff38;box-shadow:inset 0 1px #ffffff12;color:#c9e5ff
+}
+.pf-action[data-tone=tool] span{display:none}
+.pf-social-tabs{display:flex;gap:4px;margin:9px 0 6px;border-bottom:1px solid #ace1ff30}
+.pf-social .pf-box .pf-social-tabs button.pf-action[data-tone=tab]{
+  flex:1;background:none;color:#b2c7df;border:0;border-radius:10px 10px 0 0;box-shadow:none;
+  padding:4px;min-height:42px
+}
+.pf-social .pf-box .pf-social-tabs button.pf-action[aria-pressed=true]{
+  color:#ffe093;background:linear-gradient(transparent,#ffc4501f);box-shadow:inset 0 -3px #ffcf67
+}
+dialog button.passenger-friends.pf-action:disabled{cursor:default;opacity:1}
+.pf-action:focus-visible{outline:2px solid #fff1bf;outline-offset:2px}
+@media(hover:hover){.pf-action:enabled:hover{filter:brightness(1.12);transform:translateY(-1px)}}
+.pf-action:enabled:active{transform:translateY(2px);filter:brightness(.96)}
+@media(prefers-reduced-motion:reduce){.pf-action{transition:none!important;transform:none!important}}
+@media(max-width:540px){
+  .pf-social .pf-box button.pf-action[data-tone]{font-size:12px;padding:4px 8px;gap:4px}
+  .pf-social-tabs svg{display:none}
+  .pf-social .pf-friend-row{gap:6px;padding:7px}
+}
+@media(max-width:380px){
+  .pf-code-sheet form{flex-wrap:wrap}
+  .pf-code-sheet form button{flex:1}
+  .pf-code-sheet .pf-friend-icon{display:none}
+  .pf-social .pf-online .pf-friend-name{flex-basis:50%}
+}
+.pf-social .pf-code-sheet input:focus-visible{outline:2px solid #ffda88;outline-offset:1px}
