@@ -1278,6 +1278,48 @@ for(const hz of [50,60]){
     assert.ok(!b.hook);
     for(const chest of g.chests)assert.ok(distance(chest,point(chest.home,8.7))>4.8);
   }
+  // A straight throw from one outer island reaches the opposite island.
+  {
+    const g=setup(2),[p,target]=g.players;
+    g.chests=[];
+    Object.assign(p,{x:-35,z:-35,item:'spear',ammo:7,angle:Math.PI/4});
+    Object.assign(target,{x:35,z:35});
+    advance(g,{0:{op:'grab',seq:1,at:g.tick,face:p.angle}},g.tick+800);
+    for(let i=0;i<6;i++)advance(g,{},g.tick+800);
+    assert.equal(target.hp,50);
+    assert.ok(target.pinned&&target.x>36&&target.z>36);
+    assert.equal(target.stun,target.pinned+2000);
+  }
+  for(const direct of [true,false]){
+    const g=setup(2),[p,target]=g.players;
+    g.chests=[];
+    Object.assign(p,{x:0,z:3,item:'bomb',ammo:2,angle:Math.PI/2});
+    Object.assign(target,{x:direct?7:13,z:3});
+    advance(g,{0:{op:'grab',seq:1,at:g.tick,face:p.angle}},g.tick+940);
+    if(direct){
+      assert.equal(g.world.shots.length,0);
+      assert.equal(target.hp,50);
+    }else{
+      assert.equal(g.world.shots[0].bounced,true);
+      assert.ok(g.world.shots[0].vy>0);
+      assert.equal(target.hp,100);
+      advance(g,{},g.tick+640);
+      assert.equal(g.world.shots.length,0);
+      assert.equal(target.hp,50);
+      assert.equal(g.world.blasts.length,1);
+    }
+  }
+  {
+    const g=setup(1),[p]=g.players;
+    g.chests=[];
+    Object.assign(p,{x:0,z:3,item:'bomb',ammo:2,angle:Math.PI/2});
+    advance(g,{0:{op:'grab',seq:1,at:g.tick,face:p.angle}},g.tick+980);
+    assert.ok(g.world.shots[0].bounced);
+    advance(g,{},g.tick+640);
+    assert.equal(g.world.shots.length,0);
+    assert.equal(g.world.blasts.length,1);
+    assert.ok(g.world.blasts[0].x>13);
+  }
   {
     const g=setup(4),[p,a,b,c]=g.players;
     g.chests=[];

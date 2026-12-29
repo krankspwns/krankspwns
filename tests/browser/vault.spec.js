@@ -1433,7 +1433,12 @@ test('net launcher mesh follows a captive and dissolves upward',async({page})=>{
     draw([n],[p],1500,true);
     const edge=()=>extent(0);
     const rest=edge();
-    if(extent(1)>1.3)throw Error("Net rose above waist height");
+    const roof=extent(1);
+    if(roof<2.2||roof>2.6)throw Error("Net must drape over a standing avatar");
+    p.y=.65;
+    draw([n],[p],1600,true);
+    if(extent(1)<roof+.55)throw Error("Net did not lift with a jumping player");
+    p.y=0;
     p.x=2.2;
     draw([n],[p],1700,true);
     const stretched=edge()>rest+.2;

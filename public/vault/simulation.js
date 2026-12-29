@@ -1,7 +1,7 @@
 // The browser replays its unconfirmed controls through exactly the same
 // fixed steps as the server. Only the API can commit a room or its scores.
 function createSimulation(map){
-const modern=map.VERSION>=29,tuned=map.VERSION>=31;
+const modern=map.VERSION>=29,tuned=map.VERSION>=31,fullRange=map.VERSION>=32;
 const {terrace,onShrine,onSpring,springRadius,springBubble,ferry,passages,drops,springs,arenaRadius,gardenRadius,LENGTH,WAKE,axes,routes,gardens,jackpot,velocity,direction,origin,islands,shrines,point,distance,floor,trap,
   crates,collide,kind,wind,gardenAt,nodes,toward,inside,contain,tile,ring,HOLE}=map;
 const STEP=20,POUR=1500;
@@ -252,7 +252,10 @@ function useItem(r,p,now){
   }
   if(item==='spear'||item==='bomb'){
     const bomb=item==='bomb',a=aim(r,p,16,.24),v=bomb?11:25;
-    (w.shots ||= []).push({kind:item,x:p.x+Math.sin(a)*.5,z:p.z+Math.cos(a)*.5,y:p.y+1.35,vx:Math.sin(a)*v,vz:Math.cos(a)*v,vy:bomb?5.2:1,by:p.id,at:now,until:now+(bomb?1150:1500)});
+    // Five seconds at 25 m/s clears even the outer islands' 111 m diagonal.
+    const lifetime=fullRange?(bomb?3000:5000):(bomb?1150:1500);
+    (w.shots ||= []).push({kind:item,x:p.x+Math.sin(a)*.5,z:p.z+Math.cos(a)*.5,y:p.y+1.35,
+      vx:Math.sin(a)*v,vz:Math.cos(a)*v,vy:bomb?5.2:fullRange?0:1,by:p.id,at:now,until:now+lifetime});
     p.hurl=now;if(!bomb)spent=p.ammo;
   }
   if(item==='hook'){
@@ -415,18 +418,38 @@ function shots(r,now,dt){
     // A lodged spear is scenery. Never re-run contact damage or gravity.
     if(s.pinAt)return now<s.until;
     const bomb=s.kind==='bomb',p=r.players.find(q=>q.id===s.by),x=s.x+s.vx*dt,z=s.z+s.vz*dt;
-    s.vy-=(bomb?17:3)*dt;s.y+=s.vy*dt;
+    if(bomb||!fullRange||!w.expedition){s.vy-=(bomb?17:3)*dt;s.y+=s.vy*dt}
     if(!bomb&&w.expedition){
       if(!p||!live(p))return false;
       const wall=!inside({x,z},.2);
       if(!wall){s.x=x;s.z=z}
-      if(s.y<floor(s)+.18)return false;
+      // Stay at chest level over the playable route. The outside rim still pins.
+      if(fullRange)s.y=floor(s)+1.35;
+      else if(s.y<floor(s)+.18)return false;
       return pierce(r,s,p,now,wall);
     }
-    if(inside({x,z},.2)){s.x=x;s.z=z}
+    const wall=!inside({x,z},.2);
+    if(!wall){s.x=x;s.z=z}
     else if(bomb){s.vx*=-.4;s.vz*=-.4}
     else return false;
     const ground=floor(s)+.18;
+    if(fullRange&&bomb){
+      const target=p&&r.players.some(q=>rival(r,p,q)&&!down(q,now)&&distance(q,s)<.8&&Math.abs(q.y+1-s.y)<1.25);
+      const guard=closestGuard(w,s);
+      const contact=target||(guard&&distance(guard,s)<1.5&&s.y<ground+3)||
+        (s.y<ground+1.3&&r.chests.some(c=>c.hp>0&&!c.wait&&distance(c,s)<.95));
+      const landed=s.y<=ground&&s.vy<=0;
+      if(contact||now>=s.until||((wall||landed)&&s.bounced)){
+        blast(r,s,4.2,50,s.by,now,'bomb');return false;
+      }
+      if(wall||landed){
+        s.bounced=true;
+        s.y=Math.max(s.y,ground);
+        s.vy=4.8;
+        if(!wall){s.vx*=.68;s.vz*=.68}
+      }
+      return true;
+    }
     if(s.y<ground){if(!bomb)return false;s.y=ground;s.vy=Math.abs(s.vy)*.38;s.vx*=.6;s.vz*=.6}
     const q=p&&r.players.find(q=>rival(r,p,q)&&!down(q,now)&&distance(q,s)<(bomb?.8:SPEAR_RADIUS+.55)&&Math.abs(q.y+1-s.y)<(bomb?1.25:1.6));
     if(bomb){if(q||now>=s.until){blast(r,s,w.expedition?4.2:3.1,w.expedition?50:28,s.by,now,'bomb');return false}return true}
@@ -873,6 +896,9 @@ function pierce(r,s,p,now,wall){
       slots.push(at);
     }
     Object.assign(q,{x:at.x,z:at.z,y:Math.max(floor(at),s.y-1.15),dx:0,dz:0,vy:0});
+    // Long carries can outlast the original stun. Keep the rider attached
+    // until the next simulation tick without resetting the full stun in flight.
+    if(fullRange)q.stun=Math.max(q.stun,now+STEP);
     if(wall){
       q.pinned=now;q.stun=now+2000;
       if(r.world.impactGear)q.pinUntil=q.stun;
