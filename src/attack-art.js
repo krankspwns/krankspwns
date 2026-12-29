@@ -191,31 +191,33 @@ const BattleArt = (() => {
       g.bezierCurveTo(-137,3+wave,-118,56-wave,-174-j*17,40+wave);
       g.bezierCurveTo(-121,67-wave,-126,17+wave,-105,5); g.fill();
     }
-    const steel = shape(g,edge,gradient(g,0,-9,0,11,'#748fab','#21283e','#4c627c','#adcde2','#fff'), '#101020', 3);
-    shape(g,'M6 -6 Q171 7 288 -39 Q190 13 7 2Z',gradient(g,0,0,284,-23,'#313352','#c2edff','#515973','#f3fbff','#27234b','#7788a8'));
-    shape(g,'M6 4 Q132 8 225 -15 L288 -39 Q264 -14 191 -3 Q113 14 7 11Z', gradient(g,4,1,270,-16,silk,'#fff','#97bed2','#fff',silk));
-    shape(g,'M7 11 Q166 18 251 -14 Q279 -23 288 -39',null,'#fff',2);
-    g.save(); g.clip(steel);
-    const shine = (time*.34)%410-45;
-    g.fillStyle=gradient(g,shine-40,0,shine+35,22,'#ffffff00','#fff','#ffffff00');
-    g.fillRect(shine-60,-45,120,70);
-    g.restore();
-    // Braided grip and a pierced flower guard.
-    shape(g,'M-109 -9 L-3 -11 -3 11 -109 9Z','#12132c','#080717',3);
-    for(let i=0;i<10;i++) {
-      g.save(); g.translate(-99+i*9.6,0);
-      shape(g,'M-6 -10 L6 10 1 10 -11 -10Z',dark);
-      shape(g,'M-6 10 L6 -10 1 -10 -11 10Z', gradient(g,0,-10,0,10,dark,red,silk,red,dark));
-      shape(g,'M-3 0 L0 -4 3 0 0 4Z','#ffe8af'); g.restore();
-    }
-    g.fillStyle=metal; g.fillRect(-114,-11,12,22); g.fillRect(-13,-12,9,24); g.fillRect(3,-10,20,21);
-    for (const k of [-1,1]) {
-      g.save(); g.scale(1,k);
-      shape(g,'M-5 0 C-10 16 -19 31 0 36 C18 32 13 20 6 0Z', gradient(g,-12,0,13,0,...gold),'#271521',2);
-      shape(g,'M-5 21 L0 12 6 23 0 31Z',dark);
+    if (!AttackCast.frame(g,'katana',time/84,452,87)) {
+      const steel = shape(g,edge,gradient(g,0,-9,0,11,'#748fab','#21283e','#4c627c','#adcde2','#fff'), '#101020', 3);
+      shape(g,'M6 -6 Q171 7 288 -39 Q190 13 7 2Z',gradient(g,0,0,284,-23,'#313352','#c2edff','#515973','#f3fbff','#27234b','#7788a8'));
+      shape(g,'M6 4 Q132 8 225 -15 L288 -39 Q264 -14 191 -3 Q113 14 7 11Z', gradient(g,4,1,270,-16,silk,'#fff','#97bed2','#fff',silk));
+      shape(g,'M7 11 Q166 18 251 -14 Q279 -23 288 -39',null,'#fff',2);
+      g.save(); g.clip(steel);
+      const shine = (time*.34)%410-45;
+      g.fillStyle=gradient(g,shine-40,0,shine+35,22,'#ffffff00','#fff','#ffffff00');
+      g.fillRect(shine-60,-45,120,70);
       g.restore();
+      // Braided grip and a pierced flower guard.
+      shape(g,'M-109 -9 L-3 -11 -3 11 -109 9Z','#12132c','#080717',3);
+      for(let i=0;i<10;i++) {
+        g.save(); g.translate(-99+i*9.6,0);
+        shape(g,'M-6 -10 L6 10 1 10 -11 -10Z',dark);
+        shape(g,'M-6 10 L6 -10 1 -10 -11 10Z', gradient(g,0,-10,0,10,dark,red,silk,red,dark));
+        shape(g,'M-3 0 L0 -4 3 0 0 4Z','#ffe8af'); g.restore();
+      }
+      g.fillStyle=metal; g.fillRect(-114,-11,12,22); g.fillRect(-13,-12,9,24); g.fillRect(3,-10,20,21);
+      for (const k of [-1,1]) {
+        g.save(); g.scale(1,k);
+        shape(g,'M-5 0 C-10 16 -19 31 0 36 C18 32 13 20 6 0Z', gradient(g,-12,0,13,0,...gold),'#271521',2);
+        shape(g,'M-5 21 L0 12 6 23 0 31Z',dark);
+        g.restore();
+      }
+      blossom(g,0,0,12,red);
     }
-    blossom(g,0,0,12,red);
     if (draw < 1) {
       g.save(); g.translate(17+draw*278, draw*draw*-36); g.rotate(-draw*.21); g.globalAlpha *= clamp((1-draw)*3);
       shape(g,'M0 -14 Q177 -2 273 -43 L280 -20 Q169 23 0 15Z',gradient(g,0,-10,0,16,dark,'#070918','#434363','#0b0b21'),'#050819',3);
@@ -273,6 +275,10 @@ const BattleArt = (() => {
   function ice(g, x, y, angle, len, width, tier, time) {
     const [dark,blue,light] = frostColors[tier];
     g.save(); g.translate(x,y); g.rotate(angle); g.scale(len/200,width/32);
+    if (AttackCast.frame(g,'ice',time/48,224)) {
+      gleam(g,-41,0,15,light,time*.003);
+      g.restore(); return;
+    }
     const phase = time*.004;
     const spine = gradient(g,-75,0,100,0,dark,blue,light,'#efffff');
     g.lineJoin = 'round';
@@ -386,6 +392,9 @@ const BattleArt = (() => {
       g.restore();
     }
     g.fillStyle='#0a071c'; g.beginPath(); g.arc(0,0,34,0,tau); g.fill();
+    g.save(); g.rotate(-time*.0015);
+    AttackCast.frame(g,'thunder',time/55,402);
+    g.restore();
     halo(g,0,0,56+cloud.f*81,color);
     gleam(g,0,0,52+cloud.f*64,color);
     g.restore();
