@@ -3099,6 +3099,8 @@ dialog.lt-dialog.climb-dialog {
 .line-stage:not(.modelled) .floor-total{position:static;display:inline-block;transform:none}
 @keyframes total-in{from{scale:0}to{scale:1}}
 .line-stage .verdict-seal{inset:0 0 0 38%;width:min(52%,92cqh)}
+/* The scene may finish loading after the verdict. Then the moon takes over. */
+.line-stage.modelled .verdict-seal{display:none}
 @media(prefers-reduced-motion:reduce){.line-tag .floor-total{animation:none}}
 .line-tag.quiet .floor-person>span:last-child{opacity:0;transition:opacity .25s}
 .line-tag .floor-total{z-index:3}

@@ -181,18 +181,19 @@ for(const game of ['bridge','hot-joker','grand-con','last-train','reckoning']) {
     await page.getByRole('button',{name:/^Create (a Room|a room|A Room|a new room)$/}).click();
     if(['reckoning','last-train'].includes(game)) await page.locator('.rd-setup .rd-open').click();
     await expect(page.locator('body')).toHaveClass(/pf-account-seat/);
-    if(game==='last-train')await page.getByRole('button',{name:'Invite ▾',exact:true}).click();
+    if(game==='last-train'){await page.locator('.train-menu summary').click();await page.getByRole('button',{name:'Invite ▾',exact:true}).click();}
     if(game==='reckoning')await page.locator('#setBtn').click();
     const recovery=page.locator('[data-guest-only=room]');
     await expect(recovery).toHaveCount(['reckoning','last-train'].includes(game)?0:1);await expect(recovery).toBeHidden();
     if(game==='reckoning')await page.keyboard.press('Escape');
     if(game==='last-train')await page.keyboard.press('Escape');
     // Signing out brings guest code controls back without a page reload.
-    await page.locator('#pf-dock').getByRole('button',{name:'Profile',exact:true}).click();
+    if(game==='last-train')await page.locator('.train-menu summary').click();
+    await page.locator(game==='last-train'?'.train-menu':'#pf-dock').getByRole('button',{name:'Profile',exact:true}).click();
     await page.getByRole('button',{name:'Sign out',exact:true}).click();
     await page.getByRole('dialog',{name:'Sign out?',exact:true}).getByRole('button',{name:'Sign out',exact:true}).click();
     await expect(page.locator('body')).not.toHaveClass(/pf-signed-in/);
-    if(game==='last-train')await page.getByRole('button',{name:'Invite ▾',exact:true}).click();
+    if(game==='last-train'){await page.locator('.train-menu summary').click();await page.getByRole('button',{name:'Invite ▾',exact:true}).click();}
     if(game==='reckoning')await page.locator('#setBtn').click();
     if(['bridge','hot-joker','grand-con'].includes(game))await page.locator('.pf-room-invite').click();
     if(['reckoning','last-train'].includes(game))await expect(recovery).toHaveCount(0);

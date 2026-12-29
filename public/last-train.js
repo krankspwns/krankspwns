@@ -521,6 +521,13 @@
     d.classList.add('leave-dialog');
     d.append(el('div', { class: 'dialog-actions' }, btn('Cancel', () => d.close(), 'secondary'), btn('Remove', () => { d.close(); send('kick', { targetId: p.id }); }, 'danger kick-confirm')));
   }
+  // On the station pages the profile sits in the room menu, so the scene has the whole screen.
+  function profileTile() {
+    if (!window.trainMobileLayout || !['lobby', 'briefing', 'boarding'].includes(state.phase) || !window.Platform?.openProfile) return null;
+    const me = [...state.players, ...(state.observers || [])].find(p => p.id === state.meId);
+    return el('button', { type: 'button', class: 'card-button profile-tile', 'aria-label': 'Profile', 'data-focus': 'menu-profile', onclick: () => Platform.openProfile() },
+      me ? avatar(me, 'players-face') : null, el('span', {}, txt('b', '', me?.name || ''), txt('small', '', 'Profile')));
+  }
   function header() {
     const inRoom = !!(state && seat), w = state?.me?.wallet;
     const top = el('div', { class: 'lt-topbar' },
@@ -537,7 +544,7 @@
     const card = el('section', { class: 'lt-gamecard', 'aria-label': 'Room ' + state.code },
       el('div', { class: 'gamecard-row' }, el('span', { class: 'room-badge' }, txt('small', '', 'ROOM'), txt('b', 'room-code', state.code)), btn('Leave', leaveDialog, 'leave-button', false, 'leave-room')),
       el('p', { class: 'gamecard-stats' }, txt('b', '', String(state.players.filter(p => !p.departed).length)), ' Travellers · ', txt('span', 'aboard', aboard + (state.phase === 'lobby' ? ' Ready' : ' Aboard')), ' · ' + phaseLabel(), (state.observers || []).length ? txt('span', 'watching', ' · 👀 ' + state.observers.length + ' watching') : null),
-      el('div', { class: 'gamecard-buttons' }, btn('Players', playersDialog, 'card-button', false, 'players'), (() => { const b = btn('Invite ▾', e => inviteMenu(e.currentTarget), 'card-button', false, 'invite'); b.dataset.invite = ''; b.setAttribute('aria-haspopup', 'menu'); return b; })(),
+      el('div', { class: 'gamecard-buttons' }, profileTile(), btn('Players', playersDialog, 'card-button', false, 'players'), (() => { const b = btn('Invite ▾', e => inviteMenu(e.currentTarget), 'card-button', false, 'invite'); b.dataset.invite = ''; b.setAttribute('aria-haspopup', 'menu'); return b; })(),
         !['lobby', 'finished'].includes(state.phase) && host && (state.phase !== 'boarding' || state.paused) ? btn(state.paused ? 'Resume' : 'Pause', () => send(state.paused ? 'resume' : 'pause'), 'card-button slate', false, 'pause') : null,
         state.phase !== 'lobby' && host ? (() => { const b = btn('Restart', restartDialog, 'card-button restart-button', false, 'restart'); b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M20.5 3.5v5h-5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Restart</span>'; b.setAttribute('aria-label', 'Restart'); return b; })() : null),
       el('div', { class: 'lt-roster', 'aria-label': 'Travellers in seat order' }, ...state.players.filter(p => !p.departed || state.phase !== 'lobby').map(rosterPerson)));
@@ -591,7 +598,7 @@
       import('/last-train-station.js?v=2').then(m=>m.preloadStation()).catch(()=>{});
       import('/last-train-night.js?cabin=11').catch(()=>{});
       import('/last-train-pass.js').then(m=>m.preloadPass()).catch(()=>{});
-      import('/last-train-ballot.js?v=2').catch(()=>{});
+      import('/last-train-ballot.js?v=3').catch(()=>{});
       import('/last-train-ending.js?v=1').catch(()=>{});
     }
     if (!panel?.querySelector('.arfigure')) return;
@@ -675,10 +682,10 @@
     });
     // The first journey needs five. Each empty place is a shortcut to the invite menu.
     const open = Array.from({ length: Math.max(0, 5 - n) }, (_, i) => seatPlate('open-' + (n + i), el('div', { class: 'seat open-seat' },
-      el('button', { type: 'button', class: 'invite-seat', 'aria-label': 'Invite a friend', 'data-focus': 'open-' + i, onclick: e => { e.stopPropagation(); inviteMenu(root.querySelector('[data-invite]')); } }, txt('i', '', '+'), txt('span', '', 'Invite')))));
+      el('button', { type: 'button', class: 'invite-seat', 'aria-label': 'Invite a friend', 'data-focus': 'open-' + i, onclick: e => { e.stopPropagation(); inviteMenu(e.currentTarget); } }, txt('i', '', '+'), txt('span', '', 'Invite')))));
     return el('section', { class: 'panel roster-panel' },
       el('div', { class: 'departure-board' }, txt('span', 'board-line', 'PLATFORM 07 · LAST DEPARTURE'),
-        el('div', { class: 'board-main' }, el('span', { class: 'board-code', 'aria-label': 'Room code ' + state.code }, ...[...state.code].map(c => txt('i', '', c))),
+        el('div', { class: 'board-main' }, el('span', { class: 'board-code room-code', 'aria-label': 'Room code ' + state.code }, ...[...state.code].map(c => txt('i', '', c))),
           txt('small', 'board-count', n + '/12 IN ROOM'))),
       el('div', { class: 'roster' }, ...seats, ...open));
   }

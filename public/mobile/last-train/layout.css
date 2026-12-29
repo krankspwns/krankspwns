@@ -136,8 +136,6 @@ body.lt-mobile #pf-dock {position:absolute;top:var(--top);right:var(--right);bot
   .lt-mobile .entrance .cta-arrow {display:none}
 }
 /* A second human unlocks the host's game switcher. */
-.lt-mobile:has(.pf-switch-game) .lt-topbar {padding-right:116px}
-.lt-mobile #pf-dock .pf-switch-game {max-width:108px;white-space:normal;font-size:11px;padding:4px 7px}
 .lt-mobile #lt-app .departure-controls .departure-copy {flex:1;text-align:center}
 .lt-mobile .lt-fabs button[hidden] {display:none!important}
 .lt-mobile #lt-app .journey .world {min-width:0}
@@ -158,8 +156,6 @@ body.lt-mobile #pf-dock {position:absolute;top:var(--top);right:var(--right);bot
   .lt-mobile .lt-topbar .lt-pill {min-width:36px;padding-inline:5px}
   .lt-mobile .lt-topbar .lt-pill .caret {display:none}
   .lt-mobile .lt-topbar {gap:4px}
-  .lt-mobile:has(.pf-switch-game) .lt-topbar {padding-right:97px}
-  .lt-mobile #pf-dock .pf-switch-game {max-width:92px}
   .lt-mobile .victory-actions .departure-button {padding:6px!important;gap:4px}
   .lt-mobile .victory-actions .departure-icon {display:none}
 }
@@ -464,7 +460,6 @@ body.lt-mobile:has(#lt-app:is([data-phase=home],[data-phase=lobby],[data-phase=b
   background:linear-gradient(105deg,#23384e,#101d30 60%,#192f47);
   border:1px solid #eac48350;box-shadow:inset 0 1px #ffffff16,0 4px 12px #02091866
 }
-.lt-mobile:has(.pf-switch-game) #lt-app .in-room .lt-gamecard {padding-right:160px}
 .lt-mobile .in-room .gamecard-stats,.lt-mobile .in-room .room-badge small,
 .lt-mobile .train-menu .lt-spacer {display:none}
 .lt-mobile .in-room .gamecard-buttons {margin-left:auto;flex-wrap:nowrap;gap:4px}
@@ -487,7 +482,6 @@ body.lt-mobile:has(#lt-app:is([data-phase=home],[data-phase=lobby],[data-phase=b
 .lt-mobile .in-room .pf-bot-controls {margin-left:auto}
 .lt-mobile .in-room .pf-bot-row button {height:36px;padding-inline:10px}
 @media(max-width:740px) {
-  .lt-mobile:has(.pf-switch-game) #lt-app .in-room .lt-gamecard {padding-right:146px}
   .lt-mobile .in-room .pf-bot-row button {padding:3px 6px}
   .lt-mobile .in-room .room-code {letter-spacing:1px!important;font-size:16px!important}
 }
@@ -992,4 +986,73 @@ body.lt-mobile:has(.role-dock.revealed) {overflow:hidden}
   .lt-mobile #lt-app .compact-room:has(.boarding-model.ready) .seat-label {padding:3px 4px;max-width:calc(var(--room,80px) - 2px)}
   .lt-mobile .compact-room .seat-ready .seat-label b:before {width:5px;height:5px;margin-right:3px}
   .lt-mobile .compact-room .seat-host .seat-label b:before {width:11px;height:8px;margin-right:2px}
+}
+
+/* Changing game is not offered inside a journey. */
+.lt-mobile #pf-dock .pf-switch-game {display:none}
+/* Lobby, team page and boarding: the scene is the page. The room bar folds into one menu.
+   The class selector keeps the departure snapshot, which has no id, in step. */
+.lt-mobile:has(#lt-app.full-scene) #pf-dock {display:none}
+.lt-mobile :is(#lt-app,.boarding-departure-frame>.lt-shell).full-scene {padding:0!important;height:100dvh;overflow:hidden}
+.lt-mobile :is(#lt-app,.boarding-departure-frame>.lt-shell).full-scene .lt-header {position:static;height:0;margin:0}
+.lt-mobile :is(#lt-app,.boarding-departure-frame>.lt-shell).full-scene .lt-gamecard {display:none}
+.lt-mobile #lt-app.full-scene .storage-warning {position:absolute;z-index:6;left:var(--left);top:var(--top);width:min(22%,220px);margin:0;font-size:11px}
+.lt-mobile :is(#lt-app,.boarding-departure-frame>.lt-shell).full-scene :is(.role-intro,.platform-scene) {border:0;border-radius:0}
+.lt-mobile #lt-app.full-scene .lobby-grid.compact-room {margin:0;border:0;border-radius:0}
+.lt-mobile #lt-app.full-scene .compact-room .roster-panel {padding:0 clamp(8px,1.4vw,16px) var(--bottom) max(10px,var(--middle-left))}
+.lt-mobile #lt-app.full-scene .lobby-grid.compact-room .waiting-panel.panel {margin:var(--top) max(10px,var(--middle-right)) var(--bottom) 0}
+.lt-mobile #lt-app.full-scene .lobby-grid.compact-room {grid-template-columns:minmax(0,1fr) calc(clamp(138px,16vw + 4px,214px) + max(10px,var(--middle-right)))}
+.lt-mobile #lt-app.full-scene .lobby-grid.compact-room.folded {grid-template-columns:minmax(0,1fr)}
+.lt-mobile #lt-app.full-scene .role-intro {padding:var(--top) var(--right) var(--bottom) var(--left)}
+.lt-mobile :is(#lt-app,.boarding-departure-frame>.lt-shell).full-scene .platform-scene .scene-hud {padding:var(--top) var(--right) 26px var(--left);justify-content:flex-start;gap:12px}
+.lt-mobile :is(#lt-app,.boarding-departure-frame>.lt-shell).full-scene .platform-scene .scene-hud>.journey-clock {margin-left:auto}
+.lt-mobile :is(#lt-app,.boarding-departure-frame>.lt-shell).full-scene .platform-scene .boarding-board {padding-inline:var(--left) var(--right);padding-bottom:var(--bottom)}
+.lt-mobile #lt-app.full-scene .scene-hud {overflow:visible}
+
+/* One sign: menu, room code and head count. */
+.lt-mobile .departure-board {z-index:20;grid-template-columns:auto auto;column-gap:clamp(8px,1.3vw,14px);align-items:center;justify-items:start;padding-left:6px;pointer-events:auto}
+.departure-board .train-menu {grid-row:1/3}
+.departure-board .board-line {grid-column:2}
+.departure-board .board-main {grid-column:2}
+.lt-mobile #lt-app .departure-board .board-code {letter-spacing:0!important;font-size:inherit!important;background:none;border:0;padding:0;margin:0;-webkit-text-fill-color:currentColor;text-shadow:none}
+.lt-mobile #lt-app.full-scene .train-menu {position:relative;z-index:30;flex:none}
+.lt-mobile #lt-app.full-scene .train-menu summary {
+  width:clamp(44px,12dvh,56px);height:clamp(44px,12dvh,56px);border-radius:9px;color:#2b1808;
+  background:linear-gradient(#ffe0a0,#d99c48);box-shadow:inset 0 1px #fff6d8,inset 0 -2px #9b6423,0 2px 5px #0008
+}
+/* An open menu lies over the settings on narrow screens. */
+.lt-mobile #lt-app.full-scene .compact-room .roster-panel:has(.train-menu[open]) {position:relative;z-index:12;overflow:visible!important;contain:none}
+.lt-mobile #lt-app.full-scene .train-menu[open] summary {filter:brightness(1.12)}
+.lt-mobile #lt-app.full-scene .train-menu .lt-topbar {
+  position:absolute;top:calc(100% + 10px);left:0;right:auto;width:min(430px,calc(100vw - 24px));
+  max-height:calc(100dvh - 88px - var(--bottom));grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;padding:10px;overflow:auto
+}
+.lt-mobile #lt-app.full-scene .departure-board .lt-topbar {left:-6px}
+.lt-mobile #lt-app.full-scene .menu-crew {grid-column:1/-1;width:100%;display:grid;grid-template-columns:2fr 1fr 1fr;gap:7px}
+.lt-mobile #lt-app.full-scene .menu-crew button {
+  width:100%;min-width:0;height:46px;min-height:46px;margin:0;padding:4px 10px!important;display:flex;align-items:center;justify-content:flex-start;gap:8px;
+  border-radius:11px;font-size:13px;font-weight:700;color:#ffe9c0;white-space:nowrap;
+  background:linear-gradient(145deg,#273f59,#0b1729 85%);border:1px solid #deb67566
+}
+.lt-mobile #lt-app.full-scene .menu-crew button:disabled {opacity:.45}
+.lt-mobile #lt-app.full-scene .menu-crew .profile-tile {grid-area:1/1}
+.lt-mobile #lt-app.full-scene .menu-crew>button:not(.profile-tile) {justify-content:center}
+.lt-mobile .menu-crew .profile-tile .players-face {width:38px;height:38px;flex:none}
+.menu-crew .profile-tile>span {display:grid;text-align:left;min-width:0}
+.menu-crew .profile-tile b {overflow:hidden;text-overflow:ellipsis;font-size:15px;color:#fff3d2}
+.menu-crew .profile-tile small {font-size:11px;font-weight:600;color:#ffd48a}
+.lt-mobile #lt-app.full-scene .menu-crew .pf-bot-controls {grid-row:2;grid-column:1/-1;width:100%;margin:0}
+.lt-mobile #lt-app.full-scene .menu-crew .pf-bot-row {display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:7px}
+.lt-mobile #lt-app.full-scene .menu-crew .pf-bot-row button {justify-content:center}
+.lt-mobile #lt-app.full-scene .train-menu .pf-header-shop::before {display:none}
+.lt-mobile .menu-crew .pf-bot-controls>p {display:none}
+.lt-mobile #lt-app.full-scene .train-menu .room-badge {grid-column:1/-1;margin:0;justify-self:start}
+.lt-mobile #lt-app.full-scene .train-menu .lt-fabs {grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);padding:4px 0}
+.lt-mobile #lt-app.full-scene .train-menu .room-badge {line-height:1}
+.lt-mobile #lt-app.full-scene .train-menu .lt-topbar:has(.restart-button)>:is(.leave-button,.restart-button) {grid-column:span 3}
+@media(max-height:345px) {
+  .lt-mobile #lt-app.full-scene .train-menu .lt-topbar {gap:5px;padding:7px 9px;top:calc(100% + 7px)}
+  .lt-mobile #lt-app.full-scene .menu-crew {gap:5px}
+  .lt-mobile #lt-app.full-scene .menu-crew button,.lt-mobile #lt-app.full-scene .train-menu .lt-topbar>:is(button,a) {height:38px!important;min-height:38px!important}
+  .lt-mobile .menu-crew .profile-tile .players-face {width:30px;height:30px}
 }

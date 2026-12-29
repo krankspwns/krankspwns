@@ -116,6 +116,7 @@ export function carriageEnd(scene, renderer, { reduced, limited, ready }) {
     };
     return { x: f(12.98), y: f(78.23), z: f(39.42), s: f(21.7), inside: i % 4 === 0 };
   });
+  let room = null;
   const matrix = new T.Matrix4();
   loadSet('exit')
     .then((set) => {
@@ -135,7 +136,8 @@ export function carriageEnd(scene, renderer, { reduced, limited, ready }) {
         pane(o, 0.78, 1.42, 0, 1.87, 0.02);
       }
       for (const x of [-6.52, -3.72, 3.72, 6.52]) pane(set.scene, 1.8, 1.5, x, 1.96, -0.08);
-      scene.add(set.scene);
+      room = set.scene;
+      scene.add(room);
       // Shadow past both ends of the wall, for a wide line of travellers.
       const edge = new T.Box3().setFromObject(set.scene).max.x;
       for (const side of [-1, 1]) sheet(new T.MeshBasicMaterial({ color: 0x160c12, fog: false }), 14, 14, side * (edge + 6.9), 4, 0.03, 0);
@@ -161,6 +163,10 @@ export function carriageEnd(scene, renderer, { reduced, limited, ready }) {
   return {
     // A small blurred picture of the room, for the brass outside.
     reflection: () => reflection?.texture || null,
+    // Out of the way once the camera has climbed past the roof.
+    show(on) {
+      if (room) room.visible = on;
+    },
     // t: seconds, for the passing scenery. open: 0 to 1.
     update(t, open) {
       const run = reduced ? 0 : t;

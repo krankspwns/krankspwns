@@ -5,15 +5,18 @@ import * as T from '/vendor/three-0.170.0.module.min.js';
 import { resolution, limited } from './last-train-resolution.js';
 import { character, standAt } from './avatars3d/studio.js';
 import { carriageEnd } from './last-train-pass.js';
+import { wail } from './last-train-wail.js';
 import { TEAM, noise, truthMoon } from './last-train-moon.js';
 
-export const FIRE = 4.9; // seconds into the result: the cannon goes off
-const SPACE = FIRE + 0.62, // the smoke clears among the stars
+export const FIRE = 4.7; // seconds into the result: the cannon goes off
+const SPACE = FIRE + 1.05, // the smoke clears among the stars
   REVEAL = 7, // the server gives the alignment
   LINE = 2.5,
   SKY = 400;
 const ease = (t, a, b) => T.MathUtils.smoothstep(t, a, b);
 const mix = T.MathUtils.lerp;
+// How far the cannon has thrown them: off with a bang, then hanging long enough to scream.
+const climb = (s) => (s > 0 ? 4.4 * (1 - Math.exp(-s * 2.3)) : 0);
 const nearest = (from, to) => from + Math.atan2(Math.sin(to - from), Math.cos(to - from));
 
 function paint(w, h, draw) {
@@ -292,6 +295,7 @@ export function ballot(canvas, people, view) {
         standAt(model, 1.42, 0.04);
         rig.add(model.scene);
         w.mixer = model.mixer;
+        w.model = model.scene;
         for (const clip of model.animations)
           if (['Walk', 'Idle', 'Celebrate'].includes(clip.name)) w[clip.name] = model.mixer.clipAction(clip).play();
         // Nobody breathes in step.
@@ -372,7 +376,7 @@ export function ballot(canvas, people, view) {
           chase = reduced ? 0 : ease(t, FIRE - 0.25, FIRE + 0.2);
         const wide = Math.max(6.4, 3.4 + 5.6 / aspect);
         seat.lerp(point.set(0, 1.75, wide), watch).lerp(point.set(0, 1.35, 3.1), near).lerp(point.set(0, 1.25, -0.5), chase);
-        goal.lerp(point.set(0, 1.35, 0), watch).lerp(point.set(0, 1.5, -1.85), near).lerp(point.copy(muzzle).addScaledVector(aim, 0.3 + Math.max(0, t - FIRE) * 8), chase);
+        goal.lerp(point.set(0, 1.35, 0), watch).lerp(point.set(0, 1.5, -1.85), near).lerp(point.copy(muzzle).addScaledVector(aim, 0.3 + climb(t - FIRE)), chase);
       }
       if (snap || out) {
         camera.position.copy(seat);
@@ -390,6 +394,7 @@ export function ballot(canvas, people, view) {
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
     end.update(out ? t : clock % 240, open, null, 0);
+    end.show(t < FIRE + 0.42);
 
     // ---- the travellers ----
     light.visible = false;
@@ -423,8 +428,8 @@ export function ballot(canvas, people, view) {
           look.y += Math.sin(hop * Math.PI) * 0.75;
           lean = (Math.PI / 2 - angle) * hop;
           size = mix(1, 0.8, hop);
-          cheer = ease(t, 3.2, 3.6);
-          if (flight) look.addScaledVector(aim, flight * 8).setX(look.x + flight * 0.4);
+          cheer = ease(t, 3.2, 3.6) * (1 - ease(t, FIRE - 0.1, FIRE + 0.1));
+          if (flight) look.addScaledVector(aim, climb(flight)).setX(look.x + flight * 0.4);
         }
         if (inSpace) {
           const drift = t - SPACE,
@@ -436,11 +441,10 @@ export function ballot(canvas, people, view) {
         rig.scale.setScalar(size);
         shadow.visible = !hop;
         if (inSpace) {
-          const spin = reduced ? 0 : (1 - Math.exp(-(t - SPACE) * 1.1)) * 6.28;
-          rig.rotation.set(reduced ? 0.1 : -6.28 + spin + 0.12 * Math.sin(t * 0.8), reduced ? 0.35 : 0.35 * Math.sin(t * 0.5), reduced ? -0.25 : -0.3 + Math.sin(t * 0.6) * 0.3);
+          const spin = reduced ? 0 : (1 - Math.exp(-(t - SPACE) * 1.6)) * 2.2; // the crying face stays turned to the window
+          rig.rotation.set(reduced ? 0.1 : 0.1 + 0.18 * Math.sin(t * 0.8), reduced ? 0.35 : 0.35 * Math.sin(t * 0.5), reduced ? -0.25 : -2.2 + spin + Math.sin(t * 0.6) * 0.3);
           // Turn about the middle, not the feet.
           rig.position.set(0, -0.7 * size, 0).applyEuler(rig.rotation);
-          cheer = reduced ? 0 : 0.35 * (1 - ease(t, SPACE + 1.4, SPACE + 2.4)) + 0.12;
           bubble.position.copy(actor.position);
           bubble.scale.setScalar(1 + (reduced ? 0 : 0.02 * Math.sin(t * 3)));
         } else {
@@ -499,6 +503,11 @@ export function ballot(canvas, people, view) {
         if (w.Celebrate) w.Celebrate.weight = w.lift;
         w.Idle.weight = Math.max(0, 1 - w.Walk.weight - w.lift);
         w.mixer.update(reduced ? 0.001 : dt * (walking ? 1.4 : 1 + w.lift * 0.6));
+        // Screaming from the bang, and still sobbing under the moon.
+        if (chosen && t > FIRE - 0.15) {
+          w.wail ??= wail(w.model, w.look?.av || 'fox');
+          w.wail(ease(t, FIRE - 0.15, FIRE + 0.1) * mix(1, 0.72, ease(t, REVEAL, REVEAL + 2)), t, reduced);
+        }
       }
       // The tag spans the whole traveller, so a tap anywhere on them counts.
       const tag = w.tag;

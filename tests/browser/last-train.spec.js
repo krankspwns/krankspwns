@@ -106,7 +106,7 @@ test('ordered chat preserves drafts through pause, shows findings safely and ret
   }finally{await Promise.all(contexts.map(c=>c.close()));}
 });
 test('duplicate guests choose another name and saved games stay independent',async({page,browser})=>{
-  await page.goto('/last-train.html');await page.getByRole('button',{name:'Create A Room',exact:true}).click();await page.getByLabel('Your name',{exact:true}).fill('Returnee'); await page.locator('.rd-setup .rd-open').click();await expect(page.locator('.room-code')).toBeVisible();const initial=await read(page);await page.getByRole('button',{name:'Invite ▾',exact:true}).click();await expect(page.getByRole('menuitem',{name:'My Rejoin Code'})).toHaveCount(0);await page.keyboard.press('Escape');
+  await page.goto('/last-train.html');await page.getByRole('button',{name:'Create A Room',exact:true}).click();await page.getByLabel('Your name',{exact:true}).fill('Returnee'); await page.locator('.rd-setup .rd-open').click();await expect(page.locator('.room-code')).toBeVisible();const initial=await read(page);await page.locator('.train-menu summary').click();await page.getByRole('button',{name:'Invite ▾',exact:true}).click();await expect(page.getByRole('menuitem',{name:'My Rejoin Code'})).toHaveCount(0);await page.keyboard.press('Escape');
   const c=await browser.newContext();try{const p=await c.newPage();await p.goto('/last-train.html?room='+initial.code);await expect(p.locator('#lt-name,[data-guest-only=landing]')).toHaveCount(0);
     await p.getByRole('button',{name:'Join Room',exact:true}).click();
     await guestName(p,'Returnee');

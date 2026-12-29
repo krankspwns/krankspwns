@@ -85,6 +85,12 @@
       throw: () => noise({ dur: .3, vol: .12, type: 'bandpass', f: 500, f2: 2600, q: 1.2 }),
       splat: () => { noise({ dur: .2, vol: .22, type: 'lowpass', f: 1800, f2: 300 }); tone({ f: 170, f2: 60, dur: .2, vol: .2 }); },
       boom: () => { noise({ dur: .8, vol: .3, type: 'lowpass', f: 900, f2: 70 }); tone({ f: 95, f2: 32, dur: .7, vol: .32 }); },
+      // A cartoon scream that tails off into sobs.
+      wail: () => {
+        vowel({ f: 520, f2: 760, dur: .3, vol: .9, a: 850, b: 1400 });
+        vowel({ f: 760, f2: 420, at: .28, dur: 1.15, vol: .9, a: 850, b: 1300 });
+        [1.6, 1.95, 2.3, 2.7].forEach((at, i) => vowel({ f: 470 - i * 25, f2: 350 - i * 25, at, dur: .24, vol: .6 - i * .1, a: 780, b: 1200 }));
+      },
       pop: () => { tone({ f: 520, f2: 1150, dur: .1, vol: .12, type: 'triangle' }); noise({ dur: .12, vol: .12, type: 'highpass', f: 4000 }); tone({ f: 880, at: .1, dur: .22, vol: .08, type: 'triangle' }); },
       emo_laugh: () => { [0, .12, .24, .36, .48].forEach((at, i) => { noise({ at, dur: .035, vol: .1, type: 'bandpass', f: 2600, q: 1.5 }); vowel({ f: 330 - i * 14, f2: 290 - i * 16, at: at + .012, dur: .1, vol: 1.1 - i * .14, a: 780, b: 1250 }); }); },
       emo_wow: () => { tone({ f: 260, f2: 980, dur: .38, vol: .2 }); tone({ f: 520, f2: 1960, at: .02, dur: .34, vol: .08, type: 'triangle' }); },

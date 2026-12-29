@@ -860,7 +860,7 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
       const stage = node('div', 'vestibule line-stage', canvas, ...tags);
       stage.style.setProperty('--tiles', Math.max(1, tags.length));
       const mine = (line = { stage, tags, view: { mode: 'vote', elapsed: () => elapsed() } });
-      import('/last-train-ballot.js?v=2')
+      import('/last-train-ballot.js?v=3')
         .then(({ ballot }) => {
           if (mine.dead) return;
           stage.classList.add('modelled');
@@ -1168,8 +1168,9 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
         [0.9, 'door'],
         [2.4, 'pop'],
         [3.3, 'creak'],
-        [4.9, 'boom'],
-        [5.1, 'throw'],
+        [4.7, 'boom'],
+        [4.85, 'throw'],
+        [4.9, 'wail'],
       ])
         if (lastCue < at && time >= at) sfx.play(sound);
       lastCue = time;

@@ -15,6 +15,17 @@
     toggle.setAttribute('aria-label', 'Room menu');
     toggle.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
     const top = root.querySelector('.lt-topbar');
+    // The station scene fills the page. Everything the room bar held folds into this menu.
+    const station = root.classList.contains('full-scene');
+    if (station) {
+      const badge = card.querySelector('.room-badge');
+      if (phase === 'lobby') badge?.remove(); // the departure board shows the code
+      else top.prepend(badge);
+      const crew = document.createElement('div');
+      crew.className = 'menu-crew';
+      crew.append(...card.querySelectorAll('.profile-tile,[data-focus="players"],[data-invite],.pf-bot-controls'));
+      top.prepend(crew);
+    }
     top.append(...card.querySelectorAll('.restart-button,.leave-button'));
     const pause = card.querySelector('[data-focus="pause"]');
     const timer = root.querySelector('.role-intro .journey-clock');
@@ -26,10 +37,14 @@
       timer.before(pause);
     }
     menu.append(toggle, top);
-    card.prepend(menu);
+    if (station) {
+      root.querySelector('.departure-board,.scene-hud').prepend(menu);
+      if (pause && !timer) root.querySelector('.scene-hud')?.append(pause);
+    } else card.prepend(menu);
     // Anchor-based sound and language menus calculate their position on click.
     top.addEventListener('click', e => {
-      if (e.target.closest('button,a')) menu.open = false;
+      // Adding several bots in a row should not mean reopening the menu each time.
+      if (e.target.closest('button,a') && !e.target.closest('.pf-bot-controls')) menu.open = false;
     });
   }
   document.addEventListener('pointerdown', e => {
@@ -126,6 +141,7 @@
       if (inHeader) {
         root.querySelector('.lt-spacer').before(tools);
       } else if (tools.parentNode !== overlay) overlay.append(tools);
+      root.classList.toggle('full-scene', inHeader);
       roomBar(root, phase);
       for (const name of ['waiting-panel','roster','team-intros','boarding-board','winner-cast']) {
         const pane = content.querySelector('.'+name+':not(.departure-controls)');
