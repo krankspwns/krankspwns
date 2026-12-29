@@ -477,6 +477,7 @@ export function carriage(canvas, reduced, { onSpot, onStep } = {}) {
     progress,
     power,
     dt,
+    elapsed,
   }) {
     const w = canvas.clientWidth,
       h = canvas.clientHeight;
@@ -529,9 +530,13 @@ export function carriage(canvas, reduced, { onSpot, onStep } = {}) {
       }
       walking = own.step(dt, actors[0]);
     } else if (!inside) {
-      walking = walkway.step(dt, actors[0], {
+      const way = {
         limit, opening, hidden: live?.hidden, entering: transition === 'in', leaving: transition === 'out',
-      });
+      };
+      walking = walkway.step(dt, actors[0], way);
+      // A door-to-door walk keeps real time when frames are very slow.
+      for (let late = Math.min(1.5, elapsed || 0) - dt; late > 0.01 && walkway.piloting; late -= 0.09)
+        walking = walkway.step(Math.min(0.09, late), actors[0], way);
       layBays(live, opening);
       crowd(live, people, dt);
     } else if (inside) {

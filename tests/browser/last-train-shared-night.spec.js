@@ -338,6 +338,22 @@ test('landscape night respects inactive roles, rotation and WebGL fallback',asyn
   } finally {await b.close();}
 });
 
+test('a walk to the next door keeps real time on a very slow device',async({browser})=>{
+  const b=await setup(browser);
+  try{
+    const {page,requests,errors}=await b.open('saboteur');
+    await page.evaluate(()=>{const draw=window.requestAnimationFrame.bind(window);window.requestAnimationFrame=f=>draw(()=>setTimeout(()=>f(performance.now()),1500));});
+    await page.setViewportSize({width:844,height:390});
+    const scene=page.locator('.lt-walk[open]');
+    await expect(scene).toBeVisible({timeout:30000});
+    await scene.locator('.leave').click();
+    await expect(scene.locator('nav')).toBeVisible();
+    await hop(scene);
+    await expect(scene.locator('.act')).toBeEnabled();
+    expect(requests.filter(r=>r.op==='step')).toHaveLength(1);
+    expect(errors).toEqual([]);
+  }finally{await b.close();}
+});
 test('shared corridor shows anonymous encounters and allows an empty-cabin bomb vote',async({browser},info)=>{
   const b=await setup(browser);
   try{

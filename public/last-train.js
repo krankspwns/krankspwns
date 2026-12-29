@@ -599,7 +599,7 @@
       // Warm the scene modules without constructing another WebGL context.
       import('/mobile/last-train/boarding.js?v=3').catch(()=>{});
       import('/last-train-station.js?v=3').then(m=>m.preloadStation()).catch(()=>{});
-      import('/last-train-night.js?cabin=12').catch(()=>{});
+      import('/last-train-night.js?cabin=13').catch(()=>{});
       import('/last-train-pass.js').then(m=>m.preloadPass()).catch(()=>{});
       import('/last-train-ballot.js?v=3').catch(()=>{});
       import('/last-train-ending.js?v=1').catch(()=>{});
@@ -2321,7 +2321,7 @@
     dismissStrike?.();
     dismissStrike = null;
     if (!strike || strike.alreadySeen) return;
-    import('/last-train-night.js?cabin=12')
+    import('/last-train-night.js?cabin=13')
       .then(({ replay }) => {
         if (strikeKey === key && state?.corridor?.strike) dismissStrike = replay(state, !motionOK);
       })
@@ -2422,7 +2422,7 @@
       return;
     }
     if (!walk) {
-      if (!walkModule) walkModule=import('/last-train-night.js?cabin=12').then(module=>{
+      if (!walkModule) walkModule=import('/last-train-night.js?cabin=13').then(module=>{
         walkModule=module;
         syncWalk();
       }).catch(()=>{walkModule=null;});

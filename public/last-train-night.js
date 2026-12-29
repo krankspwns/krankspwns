@@ -1,5 +1,5 @@
 // Smooth local movement between server-confirmed, role-filtered corridor snapshots.
-import { carriage } from './last-train-carriage.js?cabin=9';
+import { carriage } from './last-train-carriage.js?cabin=10';
 
 export function nightWalk({ notebook, tools, send, sfx, syncTeamVoice, finish, move, observe, loopLayout, loopPosition, loopPoint, loopLength }) {
   let canvas = document.createElement('canvas');
@@ -537,6 +537,8 @@ export function nightWalk({ notebook, tools, send, sfx, syncTeamVoice, finish, m
   function walk(dir) {
     if (transition === 'out' && !inside) early = dir;
     if (!outside() || busy) return;
+    // Stand at the door first: placing you there later would forget this press.
+    if (placed == null) world.hall.place((placed = goal));
     world.hall.pilot(dir);
     update();
   }
@@ -732,7 +734,8 @@ export function nightWalk({ notebook, tools, send, sfx, syncTeamVoice, finish, m
     if (!canvas.isConnected || document.hidden) return;
     const active = view.open;
     if (!active && (now - last < (calm ? 200 : 60) || canvas.getBoundingClientRect().bottom < 0)) return;
-    const dt = Math.min(0.09, (now - last) / 1000);
+    const elapsed = (now - last) / 1000;
+    const dt = Math.min(0.09, elapsed);
     if (active && calm && stationary() && !(walkKeys.size || thumb || eye || (!inside && world.hall.moving)) && now - last < 100) return;
     last = now;
     let opening = 0, crossing = 0, fade = 0,
@@ -834,6 +837,7 @@ export function nightWalk({ notebook, tools, send, sfx, syncTeamVoice, finish, m
       progress,
       power: action,
       dt,
+      elapsed,
     });
   }
   function dispose() {
