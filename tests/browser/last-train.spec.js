@@ -19,7 +19,7 @@ test('journey rules, room settings and the game selector work at 320px',async({p
   await page.screenshot({path:info.outputPath('journey-settings-mobile.png'),fullPage:true});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
 test('twelve phones board, meet their cabins, take sequential night turns, speak in order and reveal the vote',async({browser},info)=>{
-  test.setTimeout(300000);const contexts=[],pages=[],errors=[];
+  test.setTimeout(360000);const contexts=[],pages=[],errors=[];
   try{
     for(let i=0;i<12;i++){const c=await narrowContext(browser, {viewport:{width:i===0?1240:390,height:i===0?960:844},reducedMotion:'reduce'});contexts.push(c);const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));pages.push(p);await p.goto('/last-train.html');}
     const host=pages[0];await host.getByRole('button',{name:'Create A Room',exact:true}).click(); await host.locator('#lt-name').fill('Player 0');await host.locator('.rd-setup .rd-open').click();const code=await host.locator('.room-code').textContent();
@@ -78,7 +78,8 @@ test('twelve phones board, meet their cabins, take sequential night turns, speak
     await expect(host.locator('#lt-app')).toHaveAttribute('data-phase','voting');
     for(const id of order){const p=pages[states.findIndex(s=>s.meId===id)];await expect(p.locator('.inline-votes')).toHaveCount(0);await choose(p,'Choose A Player Or Skip','Player '+bad[2].i);}
     await expect(host.locator('#lt-app')).toHaveAttribute('data-phase','voteResult');await expect(host.locator('.ejection-reveal .alignment-stamp')).toHaveText('BAD');await expect(host.locator('.inline-votes .vote-row')).toHaveCount(10);await host.screenshot({path:info.outputPath('journey-vote-reveal.png'),fullPage:true});
-    await expect(host.getByRole('heading',{name:'The good team wins!'})).toBeVisible({timeout:28000});await expect(host.locator('.final-role')).toHaveCount(12);
+    // The reveal lasts 20 seconds, then all twelve phones build their 3D ending at once on this one computer.
+    await expect(host.getByRole('heading',{name:'The good team wins!'})).toBeVisible({timeout:75000});await expect(host.locator('.final-role')).toHaveCount(12);
     await host.getByRole('button',{name:'Final Vote',exact:true}).click();await expect(host.getByRole('dialog').locator('.vote-row')).toHaveCount(10);await host.keyboard.press('Escape');
     await host.getByRole('button',{name:'PLAY AGAIN',exact:true}).click();await expect(host.getByRole('heading',{name:'Meet the two teams.'})).toBeVisible();expect((await read(host)).me.role).toBeNull();expect(errors).toEqual([]);
   }finally{await Promise.all(contexts.map(c=>c.close()));}
