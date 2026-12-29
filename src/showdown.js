@@ -1673,7 +1673,7 @@ async function runShowdown(res) {
     const champTile = champ && tileOf(champ.id);
     if (!champ || !targets.length || reduceFx()) { releaseAll(); if (st) render(); return; }
     if (style === 'fist') AttackCast.warmHammer();
-    else AttackCast.warm(style,tier);
+    else if (style !== 'thunder') AttackCast.warm(style,tier);     // its vortex is drawn live
     BattleArt.prepare(W,H,style,tier);
     // The seal has its own charge sound. Save the air rush for motion.
     const intro = { thunder: 'thunder', dragon: 'roar', cannon: 'tick', ice: 'chime',
@@ -3414,9 +3414,8 @@ async function runShowdown(res) {
         if (style === 'thunder') {
           // Tier 1: storm cloud + 4 bolts. Tier 2: indigo-violet Supercell + 6 bolts & twin finale. Tier 3: apocalyptic gold-violet Skyfall + 8 bolts & orbital lightning pillar.
           const S1 = Math.min(.94+tier*.12, W/412, H/262);
-          // Set the storm above and across from the hand, even on a short screen.
-          const T=vp(tcardDoc());
-          const cx = T.x*.82+W*.09, cy = Math.max(32, Math.min(H*.16,T.y*.32));
+          // The whole vortex opens in the free half of the screen, away from the hand it strikes.
+          const T=vp(tcardDoc()), seat=vp(tdoc()), cx = seat.x*.35 + W*.325, cy = seat.y < H*.44 ? H*.68 : Math.max(112,seat.y-H*.43);
           const CL = { x: cx, y:cy, s:.35, a:0, f:0 };
           const bCol = tier === 3 ? [255, 225, 130] : tier === 2 ? [210, 165, 255] : [190, 215, 255];
           const dropCloud = E.layer(g => BattleArt.tempest(g,CL,tier,E.now()));

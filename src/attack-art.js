@@ -461,39 +461,27 @@ const BattleArt = (() => {
       }
     });
   }
-  // Layer a moving bank of backlit clouds behind branching discharges.
-  function tempest(g,cloud,tier,time) {
-    const color=['','#75dfff','#d89dff','#ffc768'][tier];
-    g.save();g.translate(cloud.x,cloud.y);g.scale(cloud.s,cloud.s);
-    g.globalAlpha*=cloud.a;
-    halo(g,0,0,146,color+'4a');
-    if (!AttackCast.frame(g,'thunder',time/106,392)) {
-      for (let i=-3;i<=3;i++){
-        g.fillStyle=gradient(g,0,-57,0,29,'#988ed6','#302956','#161432');
-        g.beginPath();g.ellipse(i*36,0,52,53-3*i*i,0,0,tau);g.fill();
+  // A round storm vortex seen from below: counter-turning blades of cloud around a glowing eye.
+  function tempest(g, cloud, tier, time) {
+    const color = ['','#77cfff','#be80ff','#ffe784'][tier];
+    g.save(); g.translate(cloud.x,cloud.y); g.scale(cloud.s,cloud.s*.49);
+    g.globalAlpha=cloud.a;
+    halo(g,0,0,218,color+'66');
+    for (let i=0;i<3;i++) {
+      g.save(); g.rotate(time*.0011*(i%2 ? -1 : 1)+i);
+      const scale = 1-i*.24;
+      g.scale(scale,scale);
+      for(let j=0;j<7;j++) {
+        g.rotate(tau/7);
+        shape(g,'M-58 -48 Q-60 -174 157 -119 Q68 -114 30 -36 L40 -76Z',i===1?'#312f64':'#191839');
+        shape(g,'M-42 -79 Q29 -172 157 -119 Q60 -140 -42 -79Z',color+'ac');
+        shape(g,'M-41 -50 L-12 -95 0 -87 58 -117 21 -85 9 -94Z',i===2 ? '#fff':color);
       }
+      g.restore();
     }
-    g.globalCompositeOperation='lighter';
-    const charge=cloud.f;
-    const phase=Math.floor(time/115);
-    for (const side of [-1,1]) {
-      let x=0,y=18;
-      for(let i=0;i<15;i++) {
-        const seed=phase*19.26+side*Math.pow(i+2,1.72);
-        const px=x+side*(8+6*Math.sin(seed)),py=y-1.85+Math.cos(seed*7.39)*9;
-        g.beginPath();g.moveTo(x,y);g.lineTo(px,py);
-        if(i%4===2){
-          g.lineTo(px+side*12,py+6);
-          g.lineTo(px+side*20,py+3);
-          g.lineTo(px+side*32,py+8);
-        }
-        g.strokeStyle=color+'5a';g.lineWidth=(2+charge*3)*(1-i/16);g.stroke();
-        g.strokeStyle='#eef4ff';g.lineWidth=(.91+charge)*(1-i/16);g.stroke();
-        x=px;y=py;
-      }
-    }
-    halo(g,0,18,45+64*charge,color+'bc');
-    gleam(g,0,18,13+30*charge,color);
+    g.fillStyle='#0a071c'; g.beginPath(); g.arc(0,0,34,0,tau); g.fill();
+    halo(g,0,0,56+cloud.f*81,color);
+    gleam(g,0,0,52+cloud.f*64,color);
     g.restore();
   }
 

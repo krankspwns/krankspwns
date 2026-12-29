@@ -9,7 +9,7 @@ from scipy import ndimage as nd
 dest = Path('public/models/crown')
 # columns, rows, brush radius, line spacing, edge width, line strength
 LOOK = {'hammer': (5, 3, 4, 11, 3.4, .75), 'katana': (4, 2, 2, 9, 1.2, .25), 'cards': (4, 2, 3, 9, 2.6, .42), 'ice': (4, 2, 3, 10, 2.4, .5), 'meteors': (4, 2, 3, 9, 2.4, .5),
-        'thunder': (4, 2, 4, 10, 2.2, .42, 1.75), 'comet': (4, 2, 5, 12, 0, .5), 'blackhole': (4, 2, 1, 8, 0, 0),     # soft lights have no gilded outline
+        'comet': (4, 2, 5, 12, 0, .5), 'blackhole': (4, 2, 1, 8, 0, 0),     # soft lights have no gilded outline
         **{f'swords-{t}': (5, 2, 2, 7, 1.7, .6) for t in (1, 2, 3)}, **{f'ufo-{t}': (5, 2, 2, 7, 2, .6) for t in (1, 2, 3)}, **{f'cannon-{t}': (2, 1, 3, 9, 2.6, .7) for t in (1, 2, 3)}}
 step = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
 def brush(c, a, r):     # Kuwahara: each pixel takes the calmest of its four corners, which reads as a brush dab
