@@ -1,0 +1,18 @@
+# Last Train · Landscape controls
+
+Captured in local test rooms at revision `7b8156b` with simulated players.
+
+## 1. Lobby and room menu
+![Lobby controls and host settings](1-lobby.png)
+
+## 2. Night in your cabin
+![Saboteur tools, team microphone and exit](2-cabin.png)
+
+## 3. Corridor
+![Hide and Enter & Attack beside a cabin door](3-corridor.png)
+
+## 4. Night action
+![Leave and Plant bomb in an empty cabin](4-action.png)
+
+## 5. Observation lounge
+![Chat, voice, notebook and punch during discussion](5-lounge.png)
