@@ -2474,7 +2474,7 @@ test('HD map is a personal choice: it loads on request, keeps the seat and never
   await expect(page.locator('#mapLook')).toHaveText('Map · HD ⇄',{timeout:60000});
   await expect(page.locator('#roomCode')).toHaveText(room);
   // Every file once, and none of the Classic ground that HD covers.
-  expect(files.filter(f=>f.endsWith('.bin')).sort()).toEqual(['astral.bin','court.bin','glacier.bin','inferno.bin','vault.bin','verdant.bin']);
+  expect(files.filter(f=>f.endsWith('.bin')).sort()).toEqual(['astral-mark.bin','astral.bin','court.bin','glacier-mark.bin','glacier.bin','inferno-mark.bin','inferno.bin','vault.bin','verdant-mark.bin','verdant.bin']);
   expect(new Set(files).size).toBe(files.length);
   expect(ground).toEqual([]);
   await page.locator('#start').click();
