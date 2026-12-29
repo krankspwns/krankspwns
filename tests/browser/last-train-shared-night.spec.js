@@ -717,6 +717,20 @@ test('only teammates can open, mute and leave the night mic',async({browser},inf
     const mic=bar.locator('button').first();
     await a.page.setViewportSize({width:740,height:360});
     await expect(a.page.locator('.lt-walk[open] .team-voice')).toBeVisible({timeout:30000});
+    const icons=a.page.locator('.lt-walk[open] header :is(.night-tool,.walk-notes)');
+    await expect(icons).toHaveCount(5);
+    const cells=await icons.evaluateAll(async buttons=>{
+      const atlas=new Image();
+      atlas.src='/last-train/arcade.webp';
+      await atlas.decode();
+      return buttons.map(button=>{
+        const art=getComputedStyle(button,'::before');
+        if(!art.backgroundImage.includes('arcade.webp') || !(parseFloat(art.width)>=22 && parseFloat(art.height)>=22))
+          throw Error('Missing artwork for '+button.getAttribute('aria-label'));
+        return art.backgroundPosition;
+      });
+    });
+    expect(new Set(cells).size).toBe(5);
     await expect(bar.getByText('Leave voice')).toBeHidden();
     for(const client of [a,other]) {
       await client.page.evaluate(()=>{

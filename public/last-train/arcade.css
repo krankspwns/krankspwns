@@ -1,0 +1,164 @@
+/* Four columns by twelve rows. Keep the artwork independent of the glass
+   so the scene shows through and badges can sit above the rim. */
+:root {
+  --lt-art:url('/last-train/arcade.webp');
+  --lt-glass:linear-gradient(145deg,#41868d54,#071d31a3 65%,#12384a80);
+  --lt-rim:inset 0 1px 1px #fff7c9,inset 0 -1px 1px #814317,
+    inset 0 0 0 2px #d59a45,inset 0 0 0 3px #713d16,
+    inset 0 0 0 3.6px #ffe3a4,inset 0 0 8px 4px #040c2259,
+    0 1px 2px #2c1209,0 3px 7px #03091259;
+}
+.letters-launcher,[data-tool=mail] {--art-cell:0% 0%}
+.map-fab,[data-tool=map] {--art-cell:33.333% 0%}
+.roles-fab,[data-tool=role],.chip-roles,.role-settings-actions button:first-child {--art-cell:66.667% 0%}
+.salon-chat,[data-tool=chat] {--art-cell:100% 0%}
+.notebook-launcher,.walk-notes {--art-cell:0% 9.091%}
+.team-voice,.floor-controls {--art-cell:33.333% 9.091%}
+.tile-leave,.signal {--art-cell:66.667% 9.091%}
+.signal:is([data-action=search],[data-action=check]),[data-tone=check] {--art-cell:100% 9.091%}
+.signal[data-action=dust] {--art-cell:0% 18.182%}
+.signal[data-action=bomb] {--art-cell:33.333% 18.182%}
+.signal[data-action=attack],[data-tone=attack] {--art-cell:66.667% 18.182%}
+.signal:is([data-action=guard],[data-action=cover]),[data-tone=protect] {--art-cell:100% 18.182%}
+.signal:is(.scout,[data-action=post]) {--art-cell:0% 27.273%}
+.signal[data-action=hide] {--art-cell:33.333% 27.273%}
+.signal:is([data-action=heal],[data-action=pill]) {--art-cell:66.667% 27.273%}
+.signal[data-action=poison],[data-tone=poison] {--art-cell:100% 27.273%}
+.settings-button,.role-symbol.gear,.tile-settings {--art-cell:0% 36.364%}
+.guide-button,.tile-guide {--art-cell:33.333% 36.364%}
+.departure-icon,.role-symbol.engine {--art-cell:66.667% 36.364%}
+.signal[data-action=home] {--art-cell:100% 36.364%}
+.emote-fab {--art-cell:0% 45.455%}
+.sound-pill,.tile-sound {--art-cell:33.333% 45.455%}
+.lang-pill,.tile-lang {--art-cell:66.667% 45.455%}
+:is(.sound-pill,.tile-sound)[data-sound="0"] {--art-cell:100% 45.455%}
+[data-setting=events],.signal[data-action=power] {--art-cell:0% 54.545%}
+[data-setting=observers],.signal[data-action=reveal] {--art-cell:33.333% 54.545%}
+[data-setting=footsteps] {--art-cell:66.667% 54.545%}
+[data-setting=autoShuffle],.chip-shuffle,.role-settings-actions button:nth-child(2) {--art-cell:100% 54.545%}
+.role-symbol.masks {--art-cell:0% 63.636%}
+.pace-picker {--art-cell:66.667% 63.636%}
+.tile-players,[data-focus=players] {--art-cell:100% 63.636%}
+.salon-punch {--art-cell:0% 72.727%}
+.train-menu .pf-header-shop {--art-cell:33.333% 72.727%}
+[data-focus=invite] {--art-cell:66.667% 72.727%}
+.signal[data-action=manifest] {--art-cell:100% 72.727%}
+[data-tone=pin] {--art-cell:0% 81.818%}
+.ghost-icon {--art-cell:33.333% 81.818%}
+.receiver-icon {--art-cell:100% 81.818%}
+[data-tone=block] {--art-cell:0% 100%}
+.home-link {--art-cell:33.333% 100%}
+.chip-votes,.signal[data-action=vote],[data-tone=vote] {--art-cell:100% 100%}
+
+/* Preserve the tap areas and the existing unread, selected and muted states. */
+body :is(.lt-topbar .lt-iconbtn,.lt-fabs>button,.walk-notes,.lt-walk header .night-tool,
+  .train-floor .salon-punch,.train-floor .salon-chat,.tone-icon),
+.lt-walk button.signal::before,.lt-mobile .compact-room .toggle-card .toggle-icon {
+  background:var(--lt-glass)!important;
+  border:0!important;border-radius:50%!important;
+  box-shadow:var(--lt-rim)!important;
+  padding:0!important;
+}
+.lt-mobile .compact-room .toggle-card:has(input:checked) .toggle-icon {
+  box-shadow:var(--lt-rim),inset 0 0 12px 5px #17ffcb88,0 0 9px #35efc682!important
+}
+.lt-walk header .night-tool svg,.salon-chat svg,.tone-icon svg,.ghost-icon svg,
+.receiver-icon svg,.salon-punch span,.chip-votes .chip-icon svg {display:none}
+body :is(.lt-topbar .lt-iconbtn,.lt-fabs>button,.walk-notes,.night-tool,.salon-chat,
+  .salon-punch,.tone-icon,.ghost-icon,.chip-votes .chip-icon)::before {
+  content:"";display:block;flex:none;width:76%;height:auto;aspect-ratio:1;margin:auto;pointer-events:none
+}
+body :is(.lt-topbar .lt-iconbtn,.lt-fabs>button,.walk-notes,.night-tool,.salon-chat,.salon-punch,
+  .tone-icon,.ghost-icon,.departure-icon,.role-symbol,.chip-votes .chip-icon,
+  .train-menu .lt-pill,.train-menu .pf-header-shop,.toggle-card .toggle-icon,.pace-picker summary,
+  .role-settings-actions button,.victory-actions .chip-roles,.victory-actions .chip-shuffle,
+  .gamecard-buttons [data-focus=players],.gamecard-buttons [data-focus=invite])::before,
+body .menu-tile:not(.tile-bot) .tile-art::before,body .lt-walk button.signal::after,
+body .receiver-icon,body .team-voice button:first-child::before,.floor-controls .voice-toggle::before {
+  background:var(--lt-art) var(--art-cell) / 400% 1200% no-repeat!important;
+  filter:drop-shadow(0 1px 1px #040b2166)
+}
+body .lt-walk button.signal::after {width:calc(var(--size)*.74);height:calc(var(--size)*.74);margin-top:calc(var(--size)*.12)}
+.lt-walk .signal span {background:#081220c7;border:1px solid #dbb26c88}
+.train-floor .salon-chat {width:38px;height:38px}
+.train-floor .salon-punch::before {width:72%}
+body .lt-walk .team-voice button,.team-voice button {border-radius:30px;padding:2px 12px 2px 2px}
+.team-voice[data-mic=off] button:first-child,.lt-walk .team-voice[data-mic=off] button:first-child {background:linear-gradient(#47293ab5,#121e33ab)}
+body .team-voice button:first-child::before,.floor-controls .voice-toggle::before {
+  content:"";mask:none;display:inline-block;vertical-align:middle;flex:none;
+  width:30px;height:30px;border:4px solid transparent;box-sizing:content-box;
+  border-radius:50%;box-shadow:var(--lt-rim);background-clip:padding-box!important
+}
+.floor-controls .voice-toggle::before {width:23px;height:23px;margin:-4px 5px -4px -4px}
+.lt-radio .receiver-icon {aspect-ratio:1}
+.receiver-icon[data-halves="0"] {opacity:.4}
+.receiver-icon[data-halves="1"] {mask-image:linear-gradient(to right,black 50%,#0004 50%)}
+.train-menu .track-menu circle:nth-of-type(3),.train-menu .track-menu circle:nth-of-type(4) {fill:#0b273c70}
+
+/* Give percentage-sized artwork a definite grid track, even on auto-centred buttons. */
+body :is(.walk-notes,.lt-fabs>button,.lt-topbar .lt-iconbtn,.tone-icon,.ghost-icon,.salon-chat,.salon-punch) {
+  grid-template-columns:100%;grid-template-rows:100%
+}
+body button.walk-notes::before {width:30px;height:30px}
+body .lt-walk header :is(.night-tool,.walk-notes):focus-visible,.train-floor button.walk-notes:focus-visible {
+  outline:2px solid #ffefae;outline-offset:1px
+}
+body .menu-tile:not(.tile-bot) .tile-art,.invite-seat i,.train-floor button.floor-close {
+  background:var(--lt-glass)!important;box-shadow:var(--lt-rim)!important;
+  border:0!important;border-radius:50%;filter:none
+}
+body .menu-tile:not(.tile-bot) .tile-art::before,.invite-seat i::before,.train-floor button.floor-close::before {
+  content:"";display:block;width:76%;height:76%;border-radius:0;box-shadow:none;
+  background:var(--lt-art) var(--art-cell) / 400% 1200% no-repeat
+}
+.invite-seat i {--art-cell:66.667% 72.727%}
+.invite-seat i::after {display:none}
+.train-floor button.floor-close {--art-cell:0% 100%;font-size:0}
+.train-floor button.floor-close::before {width:60%;height:60%}
+
+/* Illustrated rules */
+[data-guide-art=players] {--art-cell:100% 63.636%}
+[data-guide-art=ticket] {--art-cell:100% 72.727%}
+[data-guide-art=night] {--lt-art:url(/last-train/guide-art.webp);--rows:400%;--art-cell:0 0%}
+[data-guide-art=day] {--lt-art:url(/last-train/guide-art.webp);--rows:400%;--art-cell:33.333% 0%}
+[data-guide-art=chat] {--art-cell:100% 0%}
+[data-guide-art=vote] {--art-cell:100% 100%}
+[data-guide-art=attack] {--art-cell:66.667% 18.182%}
+[data-guide-art=block] {--art-cell:0 100%}
+[data-guide-art=mask] {--art-cell:33.333% 27.273%}
+[data-guide-art=frame] {--lt-art:url(/last-train/guide-art.webp);--rows:400%;--art-cell:66.667% 0%}
+[data-guide-art=silence] {--lt-art:url(/last-train/guide-art.webp);--rows:400%;--art-cell:100% 0%}
+[data-guide-art=package] {--lt-art:url(/last-train/guide-art.webp);--rows:400%;--art-cell:0 33.333%}
+[data-guide-art=protect] {--art-cell:100% 18.182%}
+[data-guide-art=lock] {--art-cell:0 90.909%}
+[data-guide-art=lamp] {--lt-art:url(/last-train/guide-art.webp);--rows:400%;--art-cell:33.333% 33.333%}
+[data-guide-art=guard] {--lt-art:url(/last-train/guide-art.webp);--rows:400%;--art-cell:66.667% 33.333%}
+[data-guide-art=pill] {--lt-art:url(/last-train/guide-art.webp);--rows:400%;--art-cell:100% 33.333%}
+[data-guide-art=poison] {--art-cell:100% 27.273%}
+[data-guide-art=inspect] {--art-cell:100% 9.091%}
+[data-guide-art=eye] {--art-cell:33.333% 54.545%}
+[data-guide-art=signal] {--lt-art:url(/last-train/guide-art.webp);--rows:400%;--art-cell:0 66.667%}
+[data-guide-art=target] {--lt-art:url(/last-train/guide-art.webp);--rows:400%;--art-cell:33.333% 66.667%}
+[data-guide-art=listen] {--art-cell:100% 81.818%}
+[data-guide-art=notes] {--art-cell:0 9.091%}
+[data-guide-art=timer] {--art-cell:66.667% 63.636%}
+[data-guide-art=pin] {--lt-art:url(/last-train/guide-art.webp);--rows:400%;--art-cell:100% 66.667%}
+[data-guide-art=tie] {--lt-art:url(/last-train/guide-art.webp);--rows:400%;--art-cell:66.667% 66.667%}
+.train-floor button.floor-close {position:relative}
+.train-floor button.floor-close::before {position:absolute;inset:0;margin:auto}
+.guide-art.guide-emoji {width:36px;height:36px}
+.guide-row .guide-art,.guide-art.guide-step-icon,.guide-art.guide-emoji {
+  display:grid;place-items:center;grid-template-columns:100%;grid-template-rows:100%;
+  border-radius:50%;border:0;box-shadow:var(--lt-rim);background:var(--lt-glass)
+}
+.guide-art::before,.console-key::before,.journey-pause::before {
+  content:"";display:block;width:74%;aspect-ratio:1;
+  background:var(--lt-art) var(--art-cell) / 400% var(--rows,1200%) no-repeat;
+}
+.console-key svg,.journey-pause svg {display:none}
+.console-key,.journey-pause {
+  --lt-art:url(/last-train/guide-art.webp);--rows:400%;--art-cell:66.667% 100%
+}
+.console-key::before,.journey-pause::before {width:24px;margin:auto}
+.journey-pause {--art-cell:0% 100%}
+.journey-pause[data-resume=true] {--art-cell:33.333% 100%}

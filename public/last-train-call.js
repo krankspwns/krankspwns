@@ -54,6 +54,7 @@ window.trainCall = function (controls, signal, note, privateTeam = false, option
   }
   const action = document.createElement('button'),
     exit = document.createElement('button');
+  action.classList.add('voice-toggle');
   controls.append(action, exit);
   exit.textContent = options.exit || 'Leave voice';
   function paint() {
