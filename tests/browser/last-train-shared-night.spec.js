@@ -180,10 +180,19 @@ test('landscape walkers commit on entry to occupied cabins',async({browser},info
       await stand(page,0,1.5,Math.PI);
       await expect(scene.locator('.search')).toBeHidden();
       await page.screenshot({path:info.outputPath(role+'-door.png')});
+      const early=role==='inspector'&&page.evaluate(()=>new Promise(done=>{
+        const view=document.querySelector('.lt-walk'),look=()=>{
+          if(!view.classList.contains('aisle'))return requestAnimationFrame(look);
+          view.querySelector('.next').click();done();
+        };look();
+      }));
       if(role==='saboteur')await page.keyboard.press('e');
       else await scene.locator('.leave').click();
       await expect(scene).toHaveClass(/aisle/);
-      if(role==='inspector')await hop(scene);
+      if(role==='inspector'){
+        // Pressed the moment the hallway shows, while the door is still closing: the step must not be lost.
+        await early;
+      }
       else {
         // Walking freely down the corridor reports every door on the way.
         const from=await page.evaluate(()=>document.querySelector('.lt-walk').where());

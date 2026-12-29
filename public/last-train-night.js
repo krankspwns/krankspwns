@@ -532,7 +532,10 @@ export function nightWalk({ notebook, tools, send, sfx, syncTeamVoice, finish, m
     searchControl();
   }
   // Keyboard and screen-reader users can also hop door to door.
+  // A press while the cabin door is still closing is kept until it has closed.
+  let early = 0;
   function walk(dir) {
+    if (transition === 'out' && !inside) early = dir;
     if (!outside() || busy) return;
     world.hall.pilot(dir);
     update();
@@ -635,6 +638,7 @@ export function nightWalk({ notebook, tools, send, sfx, syncTeamVoice, finish, m
     release();
     transition = inside ? 'out' : 'in';
     started = performance.now();
+    early = 0;
     if (transition === 'out') world.hall.place((pos = placed = goal));
     if (transition === 'in' && mine()) world?.cabin?.place(0, 1.2, 0, 0.25);
     sfx.play('door',inside ? -.38 : .38);
@@ -755,6 +759,9 @@ export function nightWalk({ notebook, tools, send, sfx, syncTeamVoice, finish, m
           transition = null;
           opening = crossing = 0;
           update();
+          const dir = early;
+          early = 0;
+          if (dir) walk(dir);
         }
       } else if (!inside && !action && world.ready) stroller();
       if (action) {

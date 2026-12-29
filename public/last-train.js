@@ -590,7 +590,7 @@
       warmedNight=true;
       // Warm the scene modules without constructing another WebGL context.
       import('/mobile/last-train/boarding.js?v=2').catch(()=>{});
-      import('/last-train-night.js?cabin=10').catch(()=>{});
+      import('/last-train-night.js?cabin=11').catch(()=>{});
       import('/last-train-procession.js?lounge=4').catch(()=>{});
     }
     lobbyModels ??= import('/avatars3d/battle.js').catch(() => { lobbyModels = null; });
@@ -2226,7 +2226,7 @@
     dismissStrike?.();
     dismissStrike = null;
     if (!strike || strike.alreadySeen) return;
-    import('/last-train-night.js?cabin=10')
+    import('/last-train-night.js?cabin=11')
       .then(({ replay }) => {
         if (strikeKey === key && state?.corridor?.strike) dismissStrike = replay(state, !motionOK);
       })
@@ -2329,7 +2329,7 @@
       return;
     }
     if (!walk) {
-      if (!walkModule) walkModule=import('/last-train-night.js?cabin=10').then(module=>{
+      if (!walkModule) walkModule=import('/last-train-night.js?cabin=11').then(module=>{
         walkModule=module;
         syncWalk();
       }).catch(()=>{walkModule=null;});
