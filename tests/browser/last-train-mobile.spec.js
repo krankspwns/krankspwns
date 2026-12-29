@@ -366,6 +366,19 @@ test('landscape lobby keeps players beside the sign, bots and invites on the pla
     expect(sheet.x).toBeGreaterThanOrEqual(59);
     expect(sheet.y+sheet.height).toBeLessThanOrEqual(375-21);
     await page.screenshot({path:info.outputPath('host-controls.png')});
+    // Reduced motion used to keep the wider platform's seat coordinates after resize.
+    await expect(page.locator('.boarding-model.ready')).toBeVisible({timeout:30000});
+    await page.setViewportSize({width:568,height:320});
+    await page.evaluate(()=>document.documentElement.style.cssText='');
+    await expect.poll(()=>page.evaluate(()=>{
+      const footer=document.querySelector('.departure-controls').getBoundingClientRect();
+      const settings=document.querySelector('.waiting-panel.panel').getBoundingClientRect();
+      const invites=[...document.querySelectorAll('.invite-seat')];
+      return invites.length>0 && invites.every(button=>{
+        const box=button.getBoundingClientRect();
+        return box.width>0 && box.left>=0 && box.right<=settings.left && box.bottom<=footer.top;
+      });
+    })).toBe(true);
     await page.keyboard.press('Escape');
     await page.locator('.invite-seat').first().click();
     await expect(page.locator('.lt-invite-menu')).toBeInViewport({ratio:0.99});
