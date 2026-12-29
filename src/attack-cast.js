@@ -167,7 +167,7 @@ const AttackCast = (() => {
     if(['dragon','kitsune','wolf','eagle','kraken','shark','ninja'].includes(style)){
       const ticket=requested={};
       pending=active=null;
-      import('/models/crown/beasts.js?v=7').then(mod=>mod.prepare(style,tier)).then(rig=>{
+      import('/models/crown/beasts.js?v=8').then(mod=>mod.prepare(style,tier)).then(rig=>{
         if(ticket===requested)pending=rig;
       }).catch(()=>{}); // Keep the illustrated cast if WebGL is unavailable.
     }
@@ -182,7 +182,7 @@ const AttackCast = (() => {
     const image=new Image();
     sheets.set(key,null);
     if(style==='cannon') image.cols=2;
-    image.src='/models/crown/'+key+'.webp?v=4';
+    image.src='/models/crown/'+key+'.webp?v=5';
     image.decode().then(()=>sheets.set(key,image),()=>sheets.delete(key));
     if(style==='ufo'&&tier===3) warm(style,2);
   }
@@ -242,7 +242,7 @@ const AttackCast = (() => {
   function warmHammer() {
     if (!forge) {
       forge = new Image();
-      forge.src = '/models/crown/hammer.webp?v=2';
+      forge.src = '/models/crown/hammer.webp?v=3';
       forge.decode().then(() => { ready = true; }).catch(() => { forge = null; });
     }
     return ready;

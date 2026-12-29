@@ -54,7 +54,7 @@ void main(){
   gl_Position = projectionMatrix * mv;
 }`;
 const fragment = `
-precision highp float;
+precision highp float; precision highp sampler3D; uniform sampler3D dabs;
 uniform vec3 eyes, glowing, accent, vSpot; uniform vec3 lidTone; uniform vec4 marks; uniform float time, charge, slit, unitScale, blink, fierce, glad, front, sharkish, scaly;
 varying vec3 vN, vP, vRest, vRestN, vA, vB, vX, vY, vZ; varying vec2 vUv; varying float vKind, vShade; varying vec4 vTint;
 float hash(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
@@ -75,6 +75,7 @@ vec4 scales(vec2 q){ // rows of rounded scales: shade, slope along, slope across
   float w=max(fwidth(q.x),fwidth(q.y)),seen=clamp(1.5-w*1.9,0.,1.),row=floor(q.x);q.y+=.5*mod(row,2.);
   vec2 f=vec2(fract(q.x),fract(q.y)-.5);float e=f.x-.65*(1.-2.56*f.y*f.y),edge=smoothstep(-.06-w,.06+w,e);
   return vec4(mix(1.,mix(.84+.34*f.x,.60,edge),seen),(1.-edge)*.34*seen,-1.1*f.y*(1.-edge)*seen,hash(vec2(row,floor(q.y))));}
+vec4 strokes(vec3 p){return texture(dabs,p/8.);}   // flat dabs of paint: a random lean and tone for each
 void main(){
   vec3 n=normalize(vN); if(!gl_FrontFacing)n=-n; vec3 v=vec3(0,0,1),col=vA; int k=int(vKind+.5);
   float gloss=.25,power=24.,rim=1.,metal=0.,wrap=.35; vec3 emit=vec3(0);
@@ -141,15 +142,48 @@ void main(){
     bar*=smoothstep(mix(-4.,4.,s),mix(8.,16.,s),vRest.y)*(1.-smoothstep(mix(34.,44.,s),mix(46.,56.,s),vRest.x))*smoothstep(mix(-70.,-96.,s),mix(-52.,-80.,s),vRest.x);
     col=mix(col,marks.rgb*(marks.w>1.?1.:.8),bar*.88);if(marks.w>1.)emit+=marks.rgb*bar*(.75+.25*sin(time*.007));
   }
+  vec3 lit; bool eye=k==5;
+  if(scaly>.5){ // the dragon keeps its polished scales and only shares the gold edge
   vec3 key=normalize(vec3(.42,.78,.55)),back=normalize(vec3(-.55,.35,-.62)),low=normalize(vec3(.3,-.8,.25));
   float shade=vShade*vShade*.35+vShade*.65,d=max(0.,(dot(n,key)+wrap)/(1.+wrap));
   vec3 sky=mix(vec3(.10,.08,.20),vec3(.27,.32,.50),n.y*.5+.5);
-  vec3 lit=col*(vec3(1.02,.92,.80)*d*mix(.55,1.,shade)+sky*shade*.95+vec3(.45,.20,.12)*max(0.,dot(n,low))*.5*shade);
+  lit=col*(vec3(1.02,.92,.80)*d*mix(.55,1.,shade)+sky*shade*.95+vec3(.45,.20,.12)*max(0.,dot(n,low))*.5*shade);
   float sp=pow(max(0.,dot(n,normalize(key+v))),power)*gloss; lit+=vec3(1.,.95,.86)*sp*shade;
   float fres=pow(1.-max(0.,n.z),3.);
   if(metal>0.){vec3 r=reflect(-v,n);lit=col*studio(r)*mix(.35,1.05,shade)+col*fres*.6;}
   else if(k==7||k==5||k==0)lit+=studio(reflect(-v,n))*(.02+.20*fres)*shade*min(gloss,1.);
   lit+=mix(vec3(.75,.88,1.15),accent*1.5,.62)*fres*rim*(.25+.9*max(0.,dot(n,back)+.55))*mix(.4,1.,shade)*(1.+.7*charge);
+  if(!eye){float g=1.-max(0.,normalize(vN).z*(gl_FrontFacing?1.:-1.))+(noise(vRest*.4)-.5)*.05,leaf=smoothstep(.58,.64,g)*(1.-smoothstep(.76,.81,g));
+    lit=mix(lit,vec3(1.02,.62,.17)*(.65+.6*smoothstep(-.3,.6,dot(n,key))),leaf*.85);lit=mix(lit,col*.07+vec3(.012,.010,.045),smoothstep(.77,.84,g)*.9);}
+  }else{
+  // ---- hand painted: light is laid down in brush dabs, warm over cool, with broken dark edges
+  vec3 smoothN=normalize(vN); if(!gl_FrontFacing)smoothN=-smoothN; 
+  vec4 dab=strokes(vRest*vec3(.062,.135,.135)),fine=strokes(vRest*vec3(.15,.33,.33)+9.);
+  vec3 turn=((dab.xyz-.5)*.40+(fine.xyz-.5)*.34)*0.38; vec3 pn=eye?smoothN:normalize(mix(smoothN,n,k==1||k==2?.75:.55)+turn);
+  vec3 key=normalize(vec3(.50,.78,.30)),back=normalize(vec3(-.62,.30,-.55));
+  float occl=mix(.45,1.,vShade),lum=dot(pn,key)*.5+.5; lum=clamp(lum*mix(.62,1.,occl)+(dab.w-.5)*.07,0.,1.);
+  float bristle=strokes(vRest*vec3(.30,1.5,1.5)).x-.5; lum+=eye?0.:bristle*.07;
+  float t1=smoothstep(.27,.43,lum),t2=smoothstep(.50,.67,lum),t3=smoothstep(.76,.93,lum);
+  float grey=dot(col,vec3(.3,.55,.15)); vec3 rich=max(mix(vec3(grey),col,1.28),0.);
+  vec3 dark=rich*vec3(.13,.12,.30)+vec3(.012,.012,.050),mid=rich*vec3(.42,.36,.56)+vec3(.012,.008,.030),light=rich*vec3(.98,.84,.74),top=rich*vec3(1.42,1.22,.96)+vec3(.075,.048,.018);
+  lit=mix(mix(mix(dark,mid,t1),light,t2),top,t3);
+  lit*=1.+((dab.w-.5)*.26+(fine.w-.5)*.26)*0.38; lit=mix(lit,lit*mix(vec3(1.12,.96,.88),vec3(.88,1.0,1.14),dab.x),.55);
+  if(eye)lit=col*(.62+.55*smoothstep(-.5,.7,dot(smoothN,key)));
+  if(metal>0.)lit=mix(rich*vec3(.20,.13,.20),mix(rich*vec3(.85,.62,.42),vec3(1.25,1.02,.62),smoothstep(.70,.80,lum)),smoothstep(.36,.48,lum));
+  float edge=1.-max(0.,smoothN.z),rimBand=smoothstep(.52,.60,edge+(fine.w-.5)*.22)*smoothstep(.05,.35,dot(smoothN,back)+.25);
+  if(!eye){lit=mix(lit,mix(accent,vec3(.62,.86,1.),.35)*1.05,rimBand*.30*mix(.5,1.,occl));
+    float ink=smoothstep(.72,.88,edge+(fine.w-.5)*.18)*(1.-rimBand); lit=mix(lit,rich*.10+vec3(.012,.008,.03),ink*.85);}
+  if(!eye){ // engraved lines, only where the paint falls into shadow; they fade out before they get too thin to draw
+    float u=(vRest.y+vRest.x*.55+vRest.z*.3)*.30+(dab.x-.5)*.10,v=(vRest.y-vRest.x*.55+vRest.z*.3)*.30,fu=fwidth(u),fv=fwidth(v);
+    float l1=abs(fract(u)-.5)*2.,l2=abs(fract(v)-.5)*2.,a1=smoothstep(.66,.30,lum)*.62,a2=smoothstep(.40,.16,lum)*.55;
+    float h1=(1.-smoothstep(a1-fu*2.,a1+fu*2.,l1))*step(.02,a1)*(1.-smoothstep(.25,.5,fu)),h2=(1.-smoothstep(a2-fv*2.,a2+fv*2.,l2))*step(.02,a2)*(1.-smoothstep(.25,.5,fv));
+    vec3 inkc=rich*.07+vec3(.012,.010,.045); lit=mix(lit,inkc,max(h1,h2*.8)*0.92);
+    lit=mix(lit,lit*vec3(1.10,.98,.80)+vec3(.030,.018,.0),0.8);
+    float g=edge+(fine.w-.5)*.07,leaf=smoothstep(.56,.62,g)*(1.-smoothstep(.76,.81,g)),glint=.62+.75*smoothstep(.35,.85,lum)+(dab.y-.5)*.35;
+    lit=mix(lit,vec3(1.02,.62,.17)*glint,leaf*0.95); lit=mix(lit,inkc,smoothstep(.77,.84,g)*0.9);
+  }
+  lit+=accent*charge*.10*edge;
+  }
   lit+=emit; lit=lit*(2.51*lit+.03)/(lit*(2.43*lit+.59)+.14);
   gl_FragColor=vec4(pow(clamp(lit,0.,1.),vec3(.4545)),1.);
 }`;
@@ -162,6 +196,26 @@ function init() {
   renderer = new T.WebGLRenderer({ alpha: true, antialias: true });
   renderer.outputColorSpace = T.LinearSRGBColorSpace;   // the shader writes display values
   scene = new T.Scene(); camera = new T.OrthographicCamera(-250, 250, 180, -180, 1, 1300); camera.position.z = 700;
+}
+// The brush pattern is worked out once and repeats every eight dabs, so painting costs one lookup per pixel.
+let dabs;
+function brushwork() {
+  if (dabs) return dabs;
+  const size = 64, cells = 8, k = cells / size, out = new Uint8Array(size ** 3 * 4), seeds = new Float32Array(cells ** 3 * 7);
+  let seed = 11; for (let i = 0; i < seeds.length; i++) { seed = Math.imul(seed ^ seed >>> 15, 2246822519) + 1640531527 | 0; seeds[i] = ((seed ^ seed >>> 13) >>> 0) / 4294967296; }
+  const wave = (a, b) => .20 * Math.sin(a * Math.PI * .5 + 2 * Math.sin(b * Math.PI * .25));     // a wavering edge that still repeats
+  for (let z = 0, at = 0; z < size; z++) for (let y = 0; y < size; y++) for (let x = 0; x < size; x++, at += 4) {
+    const px = x * k + wave(y * k, z * k), py = y * k + wave(z * k, x * k), pz = z * k + wave(x * k, y * k), bx = Math.floor(px - .5), by = Math.floor(py - .5), bz = Math.floor(pz - .5);
+    let near = 9, best = 0;
+    for (let c = 0; c < 8; c++) {
+      const cx = bx + (c & 1), cy = by + (c >> 1 & 1), cz = bz + (c >> 2), id = ((cz & 7) * 64 + (cy & 7) * 8 + (cx & 7)) * 7;
+      const dx = cx + .15 + .7 * seeds[id] - px, dy = cy + .15 + .7 * seeds[id + 1] - py, dz = cz + .15 + .7 * seeds[id + 2] - pz, d = dx * dx + dy * dy + dz * dz;
+      if (d < near) { near = d; best = id; }
+    }
+    for (let c = 0; c < 4; c++) out[at + c] = seeds[best + 3 + c] * 255;
+  }
+  dabs = new T.Data3DTexture(out, size, size, size); dabs.format = T.RGBAFormat; dabs.wrapS = dabs.wrapT = dabs.wrapR = T.RepeatWrapping;
+  dabs.minFilter = dabs.magFilter = T.LinearFilter; dabs.needsUpdate = true; return dabs;
 }
 const files = new Map();
 async function load(style) {
@@ -208,7 +262,7 @@ export async function prepare(style, tier) {
   }
   const look = PAINT[style] || {}, paint = [];
   for (const key of KIND) { const set = look[key]?.[tier - 1] || []; for (let i = 0; i < 4; i++) paint.push(linear(set[i] ?? BASE[key]?.[i] ?? 0xffffff)); }
-  const uniforms = { paint: { value: paint }, eyes: { value: linear(look.eye[tier - 1]) }, glowing: { value: linear(look.glow[tier - 1]) }, accent: { value: linear(accents[tier]) },
+  const uniforms = { paint: { value: paint }, dabs: { value: brushwork() }, eyes: { value: linear(look.eye[tier - 1]) }, glowing: { value: linear(look.glow[tier - 1]) }, accent: { value: linear(accents[tier]) },
     time: { value: 0 }, charge: { value: 0 }, slit: { value: MOVES[style].slit ?? 0 }, blink: { value: 0 }, fierce: { value: 0 }, glad: { value: 0 }, front: { value: style === 'kraken' ? 1 : 0 }, sharkish: { value: style === 'shark' ? 1 : 0 }, scaly: { value: style === 'dragon' ? 1 : 0 }, vSpot: { value: paint[30] },
     lidTone: { value: paint[LID[style]] }, marks: { value: new T.Vector4(...(MARKS[style]?.[tier - 1] ? [...linear(MARKS[style][tier - 1]).toArray(), tier - 1] : [0, 0, 0, 0])) }, unitScale: { value: 1 } };
   const mesh = new T.SkinnedMesh(geo, new T.ShaderMaterial({ vertexShader: vertex, fragmentShader: fragment, uniforms, side: T.DoubleSide }));
