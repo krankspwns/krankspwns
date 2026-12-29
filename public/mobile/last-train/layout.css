@@ -508,16 +508,10 @@ body.lt-mobile:has(#lt-app:is([data-phase=home],[data-phase=lobby],[data-phase=b
   grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);grid-template-columns:none;
   padding-block:10px;gap:0
 }
-.lt-mobile #lt-app .roster:not(:has(.seat:nth-child(7))) .seat>.traveller-model {
-  width:min(100%,calc(68cqh - 20px),160px)
-}
-.lt-mobile #lt-app .roster:has(.seat:nth-child(4)):not(:has(.seat:nth-child(7))) .seat:nth-child(odd) {translate:0 10cqh}
-.lt-mobile #lt-app .roster:has(.seat:nth-child(4)):not(:has(.seat:nth-child(7))) .seat:nth-child(even) {translate:0 -10cqh}
 .lt-mobile #lt-app .roster .seat-label {
   padding:2px;border-radius:6px;background:#081322b8;line-height:1.1
 }
 .lt-mobile #lt-app .roster:not(:has(.seat:nth-child(7))) .seat-label b {font-size:clamp(10px,1.45vw,15px)}
-.lt-mobile #lt-app .roster:not(:has(.seat:nth-child(7))) .traveller-model canvas {width:128%;height:128%}
 
 /* One private ticket. Its handle stays reachable when the rest is concealed. */
 .lt-mobile #lt-overlays:has(.role-dock.revealed) {z-index:110}
@@ -597,7 +591,7 @@ body.lt-mobile:has(.role-dock.revealed) {overflow:hidden}
   background:linear-gradient(100deg,#745431,#433326);border-color:#ffd989!important
 }
 
-/* Observation car. The safe insets belong to the controls, not the scenery. */
+/* Traveller profile and seat buttons. */
 .lt-mobile .traveller-profile {width:min(340px,90vw);text-align:center;padding:14px}
 .lt-mobile .traveller-profile h2 {margin:0;overflow-wrap:anywhere}
 .lt-mobile .traveller-profile .pf-view3d {display:block;margin:8px auto}
@@ -606,32 +600,11 @@ body.lt-mobile:has(.role-dock.revealed) {overflow:hidden}
 .lt-mobile .roster .seat {position:relative}
 .lt-mobile #lt-app .inspect-seat {position:absolute;inset:0;width:100%;height:100%;border:0;box-shadow:none;background:none;z-index:2;padding:0}
 .lt-mobile #lt-app .inspect-seat:focus-visible {outline:2px solid #fff0ba;outline-offset:-2px}
-.lt-mobile #lt-app .compact-room .roster-panel {position:relative;isolation:isolate;overflow:hidden;background:#091424!important}
-.observation-car {position:absolute;inset:0;z-index:-1;overflow:hidden;perspective:420px;pointer-events:none;
-  background:linear-gradient(#081323,#372436 12%,#151a29 18%,#392332 58%,#151323)}
-.observation-car .scenery,.window-bays {position:absolute;inset:16% 0 51%;overflow:hidden}
-.observation-car .scenery>div {display:flex;width:200%;height:100%;position:absolute}
-.observation-car canvas {width:50%;height:100%;flex:none}
-.window-bays {display:flex;box-shadow:0 0 0 3px #956535,0 0 0 6px #211a21,0 0 0 7px #e6bb74;overflow:visible}
-.window-bays i {position:relative;flex:1;border-radius:16%/22%;border:3px solid #241828;
-  background:linear-gradient(118deg,#fff3 12%,transparent 12% 16%,#fff1 16% 23%,transparent 23%);
-  box-shadow:inset 0 0 18px 4px #080f26,inset 0 0 0 2px #edbc70,0 0 0 6px #402431}
-.window-bays i+i:before {content:"";position:absolute;inset:-6% auto -6% -9px;width:14px;
-  background:linear-gradient(90deg,#160e1c,#bb8855 10%,#533240 24% 76%,#b0804e 90%,#120e21)}
-.window-bays i+i:after {content:"";position:absolute;left:-9px;top:12%;width:13px;height:24%;border-radius:45%;
-  background:linear-gradient(#c18d41 10%,#fff9cc 20% 75%,#f9a752 83%,#73482c 85%);box-shadow:0 0 12px 3px #ffb553,0 0 34px 12px #ff972244}
-.velvet {position:absolute;inset:49% 0 43%;border-block:3px ridge #ce9566;background:
-  linear-gradient(#aa4d54,#722d42 16%,transparent 24% 65%,#240f25 80%,#6c3245),
-  repeating-linear-gradient(90deg,#3f1b35,#69273f 4px,#732d44 17px,#41172d 22px)}
-.parquet {position:absolute;inset:57% -50% -70%;transform-origin:top;transform:rotateX(66deg);
-  background:linear-gradient(#150d19aa,#0b1426d9 50%),repeating-linear-gradient(90deg,#784535,#533534 24px,#e8bd7e 25px,#301732 26px)}
-.observation-car:after {content:"";position:absolute;inset:0;background:linear-gradient(#06101fe6,transparent 28% 62%,#081122b8),radial-gradient(ellipse,transparent 40%,#050a1988)}
-.lt-mobile #lt-app .compact-room .traveller-model.standing::before {border:none;box-shadow:none;bottom:1%;width:96%;height:18%;background:radial-gradient(ellipse,#030513ed 10%,#100a17aa 40%,transparent 71%)}
+.lt-mobile #lt-app .compact-room .roster-panel {position:static;background:none!important;border:0!important;box-shadow:none!important}
 .lt-mobile #lt-app .compact-room .seat-label {padding:2px 6px;border-radius:12px;background:#081225e8;box-shadow:0 1px 3px #0008}
 .lt-mobile .seat-ready .seat-label b:before {content:"";display:inline-block;width:6px;height:6px;background:#76ffd4;box-shadow:0 0 5px #4affaf;border-radius:50%;margin:0 5px 1px 0}
 .lt-mobile .seat-host .seat-label {outline:1px solid #d9a65a}
 .lt-mobile .seat-host .seat-label b:before {content:"";display:inline-block;background:linear-gradient(#fff3b3,#f7ac39);width:13px;height:10px;margin-right:4px;clip-path:polygon(0 10%,30% 45%,50% 0,70% 45%,100% 10%,86% 100%,14% 100%)}
-.lt-mobile #lt-app .compact-room .roster:not(:has(.seat:nth-child(4))) .seat>.traveller-model {width:min(97%,78cqh,225px)}
 .lt-mobile #lt-app .compact-room .roster:has(.seat:nth-child(7)):not(:has(.seat:nth-child(11))) {grid-template-columns:repeat(5,minmax(0,1fr))}
 .lt-mobile #lt-app .compact-room .roster:has(.seat:nth-child(7)):not(:has(.seat:nth-child(9))) {grid-template-columns:repeat(4,minmax(0,1fr))}
 .lt-mobile #lt-app.full-width .compact-room.folded {grid-template-columns:minmax(0,1fr)}
@@ -645,16 +618,10 @@ body.lt-mobile:has(.role-dock.revealed) {overflow:hidden}
   border:2px solid #c19a62;box-shadow:inset 0 0 0 2px #271d1c,inset 0 0 0 3px #a97a44,inset 0 0 16px #0009}
 .lt-mobile .compact-room .toggle-card:has(input:checked) .toggle-icon {box-shadow:0 0 10px #35efc675,inset 0 0 6px #64f7e2}
 @media(prefers-reduced-motion:no-preference) {
-  .ridge-strip {animation:rail-pass 50s linear infinite}
-  .pine-strip {animation:rail-pass 11s linear infinite}
   .lt-mobile .seat-host .seat-label {animation:host-glint 3s ease-in-out infinite alternate}
   .lt-mobile .compact-room .toggle-card:active .toggle-icon {transform:translateY(3px) rotate(-9deg) scale(.91)}
-  @keyframes rail-pass {to{transform:translateX(-50%)}}
   @keyframes host-glint {to{box-shadow:0 0 9px #ffbd50a8}}
 }
-.lt-mobile .roster-panel:has(.seat:nth-child(7)) .velvet {inset:34% 0 60%}
-.lt-mobile .roster-panel:has(.seat:nth-child(7)) .parquet {top:40%}
-.lt-mobile .roster-panel:has(.seat:nth-child(7)) :is(.scenery,.window-bays) {bottom:66%}
 
 /* Travel through a sequence of illuminated vestibules during the existing
    handoff. The ticket stays behind its privacy shade until it is safe to show. */
@@ -665,7 +632,7 @@ body.lt-mobile:has(.role-dock.revealed) {overflow:hidden}
   @keyframes foil {from{transform:translateX(-100%)}to{transform:translateX(100%)}}
 }
 .lt-mobile .ticket-face:before {content:"CONFIDENTIAL";position:absolute;top:6%;left:5%;z-index:1;font-size:clamp(9px,4cqw,14px);font-weight:850;letter-spacing:.1em;color:#ffe0ab;background:#571829ed;padding:3px 6px;border:1px solid;border-radius:3px;transform:rotate(-7deg)}
-.lt-calm .lt-mobile :is(.ridge-strip,.pine-strip,.seat-host .seat-label,.ticket-face,.ticket-face:after) {animation:none}
+.lt-calm .lt-mobile :is(.seat-host .seat-label,.ticket-face,.ticket-face:after) {animation:none}
 .lt-calm .lt-mobile .ticket-face:after {display:none}
 /* Start the reveal only once the full-screen departure has cleared. */
 .lt-mobile:has(.boarding-departure) .revealed .ticket-face,
@@ -957,4 +924,72 @@ body.lt-mobile:has(.role-dock.revealed) {overflow:hidden}
 .lt-mobile #lt-app .finale-scene .victory-actions {
   position:absolute;z-index:4;inset:auto 10px 10px auto;width:clamp(176px,24vw,300px);margin:0;padding:9px;
   border:1px solid #d6a75f5c;border-radius:14px;background:#0a1020c9
+}
+
+/* The lobby: the live station platform fills the page, everything else floats on it. */
+.lt-mobile #lt-app .lobby-grid.compact-room {
+  position:relative;isolation:isolate;overflow:hidden;border-radius:18px;border:1px solid #cfaa7180;column-gap:0;
+  background:linear-gradient(#0a1428d0,#0a142866 45%,#0a1428e0),url('/last-train/platform.webp') center 60%/cover
+}
+.lt-mobile .lobby-grid>.boarding-model {z-index:-1}
+.lt-mobile #lt-app .compact-room .roster-panel {justify-content:space-between;padding:0 clamp(8px,1.4vw,16px) clamp(7px,2dvh,14px)}
+.lt-mobile #lt-app.full-width .compact-room .roster-panel {padding-left:max(10px,var(--middle-left) - 6px)}
+.departure-board {
+  position:relative;z-index:2;align-self:center;width:fit-content;margin-top:clamp(7px,2.6dvh,22px);
+  display:grid;justify-items:center;gap:3px;padding:4px 12px 6px;border-radius:8px;pointer-events:none;
+  background:linear-gradient(#182338,#0a1120);border:2px solid #b98d4f;box-shadow:inset 0 0 0 2px #060a14,0 5px 16px #000a
+}
+.departure-board::before,.departure-board::after {
+  content:'';position:absolute;bottom:100%;left:16%;width:3px;height:30px;margin-bottom:2px;
+  background:repeating-linear-gradient(#d3a660 0 4px,#4d3519 4px 6px)
+}
+.departure-board::after {left:auto;right:16%}
+.board-line {font-size:clamp(9px,2.5dvh,13px);font-weight:750;letter-spacing:.14em;color:#ffcf83;white-space:nowrap}
+.board-main {display:flex;align-items:center;gap:clamp(8px,1.4vw,16px)}
+.board-code {display:flex;gap:3px}
+.board-code i {
+  font:850 clamp(17px,5.6dvh,34px)/1.18 Inter,sans-serif;font-style:normal;min-width:1.18em;text-align:center;color:#fff3d2;border-radius:4px;
+  background:linear-gradient(#2c3a55 49%,#04070e 49% 52%,#202c44 52%);box-shadow:inset 0 0 0 1px #ffffff14,0 1px 2px #000
+}
+.departure-board .board-count {font-size:clamp(11px,3dvh,15px);font-weight:750;color:#8ff5cf;white-space:nowrap}
+.lt-mobile #lt-app .compact-room .departure-controls {position:relative;z-index:2}
+.lt-mobile #lt-app .compact-room .departure-controls>.muted,.lt-mobile #lt-app .compact-room .departure-controls>.waiting {
+  margin:0;height:40px;display:grid;place-items:center;padding:0 12px;border-radius:10px;background:#091626e0;border:1px solid #ffffff1c;
+  color:#ffe6b5;font-size:clamp(12px,1.6vw,15px);font-weight:650
+}
+.lt-mobile #lt-app .compact-room .departure-controls .team-counts {min-height:40px;background:#091626e6;border-color:#ffffff24}
+.lt-mobile #lt-app.full-width .lobby-grid.compact-room .waiting-panel.panel {
+  z-index:3;margin:clamp(5px,1.6dvh,12px) clamp(5px,.8vw,12px) clamp(5px,1.6dvh,12px) 0;
+  background:linear-gradient(145deg,#1a2d47e8,#0a1424ee);border:1px solid #d9b27a80;box-shadow:0 6px 18px #0009;border-radius:14px
+}
+.compact-room .open-seat {display:none!important}
+.compact-room:has(.boarding-model.ready) .open-seat {display:block!important}
+.lt-mobile #lt-app .compact-room:has(.boarding-model.ready) .roster {position:absolute;inset:0;z-index:1;display:block;padding:0;overflow:hidden;pointer-events:none;container-type:normal}
+.lt-mobile #lt-app .compact-room:has(.boarding-model.ready) .roster .seat {position:absolute;left:0;top:0;display:block;width:0;height:0;visibility:hidden}
+.lt-mobile #lt-app .compact-room:has(.boarding-model.ready) .roster .seat[style] {visibility:visible}
+.lt-mobile #lt-app .compact-room:has(.boarding-model.ready) .seat>.avatar {display:none}
+.lt-mobile #lt-app .compact-room:has(.boarding-model.ready) .seat-label {
+  position:absolute;left:0;top:5px;width:max-content;max-width:calc(var(--room,90px) - 5px);transform:translateX(-50%);padding:3px 8px
+}
+.lt-mobile #lt-app .compact-room:has(.boarding-model.ready) .seat-label b {font-size:clamp(12px,1.6vw,16px)!important;line-height:1.2!important}
+.lt-mobile #lt-app .compact-room:has(.boarding-model.ready) .seat.behind .seat-label {top:auto;bottom:calc(var(--h) - 1px)}
+.lt-mobile #lt-app .compact-room .seat.mine .seat-label {box-shadow:0 0 0 1.5px #ffd98d}
+.lt-mobile #lt-app .compact-room:has(.boarding-model.ready) .inspect-seat {inset:auto;left:calc(var(--w) / -2);bottom:0;width:var(--w);height:var(--h);pointer-events:auto;border-radius:16px}
+.lt-mobile #lt-app .invite-seat {
+  position:absolute;left:0;bottom:-14px;transform:translateX(-50%);width:calc(var(--room,80px) - 8px);height:calc(var(--h,90px) * .8);
+  display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px;padding:0;pointer-events:auto;
+  background:none;border:0;box-shadow:none;color:#ffe6b0;font-size:clamp(12px,1.5vw,15px);font-weight:700;text-shadow:0 1px 4px #000
+}
+.invite-seat i {
+  display:grid;place-items:center;width:clamp(34px,11dvh,58px);aspect-ratio:1;border-radius:50%;font:500 clamp(24px,8dvh,42px)/1 Inter,sans-serif;
+  background:#101c31c9;border:2px dashed #ffd48a
+}
+@media(prefers-reduced-motion:no-preference) {
+  html:not(.lt-calm) .invite-seat i {animation:seat-call 2.4s ease-in-out infinite alternate}
+  @keyframes seat-call {to{box-shadow:0 0 16px #ffce7a99;background:#33301fd0}}
+}
+@media(max-width:700px) {
+  .lt-mobile #lt-app .compact-room:has(.boarding-model.ready) .seat-label {padding:3px 4px;max-width:calc(var(--room,80px) - 2px)}
+  .lt-mobile .compact-room .seat-ready .seat-label b:before {width:5px;height:5px;margin-right:3px}
+  .lt-mobile .compact-room .seat-host .seat-label b:before {width:11px;height:8px;margin-right:2px}
 }

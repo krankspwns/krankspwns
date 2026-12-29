@@ -27,7 +27,11 @@ for (const [width,height] of [[568,320],[740,369],[852,393],[1024,768]]) {
           expect(await panel.evaluate(n => n.scrollHeight <= n.clientHeight + 1 && n.scrollWidth <= n.clientWidth + 1)).toBe(true);
           const settings = await boxOf(panel);
           const bar = await boxOf(page.locator('.lt-gamecard'));
-          expect(settings.x + settings.width).toBeCloseTo(bar.x + bar.width, 0);
+          // The platform frame lines up with the room bar, and the settings float inside it.
+          const frame = await page.locator('.lobby-grid').boundingBox();
+          expect(frame.x + frame.width).toBeCloseTo(bar.x + bar.width, 0);
+          expect(settings.x + settings.width).toBeLessThan(frame.x + frame.width);
+          expect(settings.x + settings.width).toBeGreaterThan(frame.x + frame.width - 16);
           expect(await panel.evaluate(n => getComputedStyle(n).paddingLeft === getComputedStyle(n).paddingRight)).toBe(true);
           await expect(panel.getByRole('switch')).toHaveCount(4);
           await expect(panel.getByRole('button',{name:'Choose Roles'})).toBeInViewport({ratio:0.99});
@@ -50,10 +54,19 @@ for (const [width,height] of [[568,320],[740,369],[852,393],[1024,768]]) {
       await expect(page.locator('.room-code')).toBeVisible();
       const start=page.getByRole('button',{name:'START JOURNEY'});
       await expect(start).toBeInViewport({ratio:0.99});
+      // Empty places on the platform are shortcuts to the invite menu until five have arrived.
+      const travellers=page.locator('.seat:not(.open-seat)'), openPlaces=page.locator('.invite-seat');
+      await expect(page.locator('.lobby-grid .boarding-model.ready')).toHaveAttribute('data-loaded','1',{timeout:30000});
+      await expect(openPlaces).toHaveCount(4);
+      await openPlaces.last().click();
+      await expect(page.locator('.lt-invite-menu')).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(page.locator('.board-code')).toHaveText(await page.locator('.room-code').innerText());
       for(let i=2;i<=5;i++){
         await page.getByRole('button',{name:'Add a bot'}).click();
-        await expect(page.locator('.seat')).toHaveCount(i);
+        await expect(travellers).toHaveCount(i);
       }
+      await expect(openPlaces).toHaveCount(0);
       await expect(start).toBeEnabled();
       const glimmer=()=>start.evaluate(n=>getComputedStyle(n,'::after').animationName);
       expect(await glimmer()).toBe(width===740?'ticket-gold-glint':'none');
@@ -62,20 +75,20 @@ for (const [width,height] of [[568,320],[740,369],[852,393],[1024,768]]) {
       await expect(page.getByRole('group',{name:'Journey pace'})).toBeInViewport();
       await expect(page.locator('.roster .lt-player-face .pf-av')).toHaveCount(5);
       await expect(page.locator('.lobby-grid .portrait-passengers,.lobby-grid .portrait-roles,.lobby-grid .portrait-role-additional')).toHaveCount(0);
-      await expect(page.locator('.roster .traveller-model').last()).toBeInViewport({ratio:0.98});
+      await expect(page.locator('.seat .seat-label').last()).toBeInViewport({ratio:0.98});
       await page.locator('.train-menu summary').click();
       await expect(page.locator('.lt-topbar .lt-fabs')).toBeHidden();
       await expect(page.locator('.train-menu .lang-pill')).toBeVisible();
       await shot('tools');
       await page.keyboard.press('Escape');
-      await expect(page.locator('.traveller-model.standing canvas')).toHaveCount(5);
+      await expect(page.locator('.lobby-grid .boarding-model.ready')).toHaveAttribute('data-loaded','5',{timeout:30000});
       await expect(page.locator(".lt-gamecard .pf-bot-row button")).toHaveCount(2);
       await expect(page.locator('.train-menu')).not.toHaveAttribute('open','');
       await page.locator('.train-menu summary').evaluate(n=>n.blur());
       await shot('lobby');
       if (width === 740) {
         await page.getByRole("button",{name:"Remove a bot"}).click();
-        await expect(page.locator(".seat")).toHaveCount(4);
+        await expect(travellers).toHaveCount(4);
         await expect(start).toBeDisabled();
         // The button may be replaced by a refresh between locating it and reading its style.
         await expect.poll(glimmer).toBe('none');
@@ -92,11 +105,14 @@ for (const [width,height] of [[568,320],[740,369],[852,393],[1024,768]]) {
         const settings = page.locator('.waiting-panel.panel');
         const before = await roster.boundingBox();
         const originalPanel = await settings.boundingBox();
+        const frame = page.locator('.lobby-grid');
+        const margin = box => box.x + box.width - originalPanel.x - originalPanel.width;
+        const gap = margin(await frame.boundingBox());
         await rotate(90);
         const expanded = await roster.boundingBox();
         const shifted = await settings.boundingBox();
         expect(shifted.width).toBeCloseTo(originalPanel.width);
-        expect(shifted.x + shifted.width).toBeCloseTo(width - 16);
+        expect(shifted.x + shifted.width + gap).toBeCloseTo(width - 16);
         expect(expanded.width - before.width).toBeCloseTo(43);
         await page.screenshot({path:info.outputPath('island-left.png')});
         await rotate(270);
@@ -142,19 +158,19 @@ for (const [width,height] of [[568,320],[740,369],[852,393],[1024,768]]) {
         await page.locator('.traveller-profile .gold').click();
         await page.getByRole('button',{name:'Show room settings'}).click();
         await expect(settings).toBeVisible();
-        const original = await page.locator('.seat.mine canvas').elementHandle();
+        const original = await page.locator('.lobby-grid .boarding-model').elementHandle();
         for (let count = 6; count <= 12; count++) {
           await page.getByRole('button',{name:'Add a bot'}).click();
           await expect(page.locator('.roster .lt-player-face .pf-av')).toHaveCount(count);
         }
-        await expect(page.locator('.roster .traveller-model').last()).toBeInViewport({ratio:0.98});
-        await expect(page.locator('.traveller-model.standing canvas')).toHaveCount(12);
-        expect(await original.evaluate(canvas => canvas === document.querySelector('.seat.mine canvas'))).toBe(true);
-        expect((await page.locator(".roster .traveller-model").first().boundingBox()).width).toBeGreaterThan(60);
+        await expect(page.locator('.seat .seat-label').last()).toBeInViewport({ratio:0.98});
+        await expect(page.locator('.lobby-grid .boarding-model')).toHaveAttribute('data-loaded','12',{timeout:30000});
+        expect(await original.evaluate(canvas => canvas === document.querySelector('.lobby-grid .boarding-model'))).toBe(true);
+        expect((await page.locator(".roster .inspect-seat").first().boundingBox()).width).toBeGreaterThan(44);
         await shot('full-lobby');
         await page.emulateMedia({reducedMotion:'no-preference'});
-        const initial = await original.evaluate(canvas => canvas.toDataURL());
-        await expect.poll(() => original.evaluate((canvas, first) => canvas.toDataURL() !== first, initial)).toBe(true);
+        const initial = await original.screenshot();
+        await expect.poll(async () => (await original.screenshot()).equals(initial)).toBe(false);
       }
       await page.locator('.team-counts').click();
       await expect(page.getByRole('dialog',{name:'Roles This Journey'})).toBeVisible();
@@ -335,7 +351,7 @@ test('landscape lobby keeps illustrated controls clear of the host game switcher
   } finally {await page.close()}
 });
 
-test('landscape browser carries the live cast from briefing onto the platform',async({browser,baseURL},info)=>{
+test('landscape browser carries the live cast from the lobby onto the platform and the train',async({browser,baseURL},info)=>{
   const {call}=require('../helpers'), handler=require('../../api/last-train');
   const rules=require('../../lib/last-train-rules'), store=require('../../lib/last-train-store');
   const make=async(action,extra)=>(await call(handler,{action,requestId:crypto.randomUUID(),...extra})).j;
@@ -350,10 +366,13 @@ test('landscape browser carries the live cast from briefing onto the platform',a
     await page.route('**/api/last-train**',route=>route.fulfill({json:rules.view(room,me)}));
     await page.goto('/last-train.html');
     await expect(page.locator('.compact-room .seat')).toHaveCount(5);
+    // One scene from the lobby to the train pulling away.
+    await expect(page.locator('.lobby-grid .boarding-model.ready')).toHaveAttribute('data-loaded','5',{timeout:30000});
+    const canvas=await page.locator('.boarding-model').elementHandle();
     rules.start(room);room.version++;
     room.paused=true;room.pauseRemaining=10000;room.deadline=null;
     await expect(page.locator('.role-intro .boarding-model.ready')).toHaveAttribute('data-loaded','5',{timeout:30000});
-    const canvas=await page.locator('.boarding-model').elementHandle();
+    expect(await canvas.evaluate(n=>n.isConnected)).toBe(true);
     rules.board(room);room.version++;
     room.paused=true;room.pauseRemaining=3850;room.deadline=null;
     await expect(page.locator('.boarding-cinema .boarding-model.ready')).toBeInViewport({ratio:.99});

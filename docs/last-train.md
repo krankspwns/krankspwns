@@ -88,6 +88,8 @@ Resolve all victims together, then promote a surviving Trainee, check the winner
 
 ### Open lounge
 
+In landscape the lobby is the live station platform (`public/last-train-station.js`). Friends walk in as they join and walk off when they leave, a departure board shows the room code and head count, and empty places up to five open the invite menu. The same scene and canvas carry on into the team page and boarding, so the lobby must keep reusing `platformCanvas`.
+
 Select **Open lounge** in the lobby. This is the default when the host starts in landscape. The choice applies to the whole room until the next deal, including portrait clients. Rotating a phone during play does not change the rules.
 
 - **Arrival** lasts nine seconds. The camera follows the living travellers from the cabins to the observation lounge. Your own view takes account of a patrol still in progress at dawn. Other travellers emerge at their assigned cabins to keep their routes private.

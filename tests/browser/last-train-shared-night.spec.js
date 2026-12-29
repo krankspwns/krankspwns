@@ -541,7 +541,8 @@ test('open lounge votes on time, chats, pins and waits for the sealed ballot',as
     await page.mouse.move(stick.x+stick.width/2,stick.y+stick.height/2);
     await page.mouse.down();
     await page.mouse.move(stick.x+stick.width,stick.y+stick.height/2);
-    await expect.poll(async()=>(await store.load(room.code)).loungeSpots[rider.person.id].x).toBeGreaterThan(.57);
+    // The stick is held down throughout, so a slow machine only needs longer to cover the distance.
+    await expect.poll(async()=>(await store.load(room.code)).loungeSpots[rider.person.id].x,{timeout:20000}).toBeGreaterThan(.57);
     await page.mouse.up();
     await expect.poll(()=>other.locator('[data-rider="'+rider.person.id+'"]').evaluate(n=>parseFloat(n.style.left)/n.parentNode.clientWidth)).toBeGreaterThan(.55);
     await panel.locator('.salon-chat').click();

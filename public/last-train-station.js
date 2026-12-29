@@ -1,5 +1,5 @@
-// The night station. One scene runs from "Meet the two teams" to the train pulling away:
-// everyone waits on the platform, climbs aboard, the doors close and the carriages slide off.
+// The night station. One scene runs from the lobby to the train pulling away: friends walk onto the
+// platform as they join, the teams are introduced, everyone climbs aboard and the carriages slide off.
 // It only ever receives each traveller's public look. The set is baked by tools/last-train/carriage.py station.
 import * as T from '/vendor/three-0.170.0.module.min.js';
 import { resolution, limited } from './last-train-resolution.js';
@@ -30,7 +30,8 @@ function softDot() {
   return new T.CanvasTexture(c);
 }
 
-// timeline() gives { waiting, calm, paused, elapsed, duration }.
+// timeline() gives { waiting, calm, paused, elapsed, duration, cast } and, in the lobby,
+// lobby: { left, right, top, bottom, place(id, box) }: the part of the picture nothing covers, and where name plates go.
 export function mount(canvas, cast, timeline) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: !limited });
   const scene = new T.Scene(),
@@ -114,6 +115,16 @@ export function mount(canvas, cast, timeline) {
     scene.add(m);
     return m;
   });
+  // A soft pool of light marks each place still waiting for someone.
+  const places = Array.from({ length: 5 }, () => {
+    const m = new T.Mesh(quad, glow(0xffd48a, 0));
+    m.rotation.x = -Math.PI / 2;
+    m.scale.set(1.35, 1, 1);
+    m.renderOrder = 3;
+    m.visible = false;
+    scene.add(m);
+    return m;
+  });
   const flakes = new T.InstancedMesh(quad, new T.MeshBasicMaterial({ map: soft, color: 0xeef4ff, transparent: true, opacity: 0.85, depthWrite: false }), limited ? 70 : 130);
   flakes.frustumCulled = false;
   flakes.renderOrder = 9;
@@ -135,26 +146,63 @@ export function mount(canvas, cast, timeline) {
     });
   const patch = new T.CircleGeometry(0.42, 20),
     dark = new T.MeshBasicMaterial({ color: 0x070914, transparent: true, opacity: 0.45, depthWrite: false });
-  const n = cast.length,
-    actors = [];
-  cast.forEach(({ av, acc }, i) => {
-    character(av, acc)
-      .catch(() => character('cat'))
-      .then((model) => {
-        if (dead) return release(model.scene);
-        standAt(model, 1.42, 0.02);
-        const root = new T.Group(),
-          shadow = new T.Mesh(patch, dark);
-        shadow.rotation.x = -Math.PI / 2;
-        shadow.position.y = 0.025;
-        root.add(model.scene, shadow);
-        scene.add(root);
-        const clip = (name) => model.mixer.clipAction(model.animations.find((a) => a.name === name)).play();
-        actors.push({ i, root, shadow, mixer: model.mixer, idle: clip('Idle'), walk: clip('Walk') });
-        dirty = true;
-      })
-      .catch(() => {});
-  });
+  let n = 0,
+    rows = 1,
+    perRow = 1,
+    met = false; // false until the first group stands in place
+  const actors = [],
+    people = new Map();
+  // Keep the platform in step with the room: newcomers walk in, leavers walk off, the rest shuffle along.
+  function gather(list) {
+    const here = new Set();
+    list.forEach((p, i) => {
+      const id = p.id ?? i,
+        look = p.av + '/' + (p.acc || '');
+      here.add(id);
+      const known = people.get(id);
+      if (known) known.i = i;
+      if (known?.look === look) return;
+      const person = { id, i, look, x: known?.actor?.x, z: known?.actor?.z };
+      person.fresh = met && !known;
+      people.set(id, person);
+      character(p.av, p.acc)
+        .catch(() => character('cat'))
+        .then((model) => {
+          if (dead || people.get(id) !== person) return release(model.scene);
+          standAt(model, 1.42, 0.02);
+          const root = new T.Group(),
+            shadow = new T.Mesh(patch, dark);
+          shadow.rotation.x = -Math.PI / 2;
+          shadow.position.y = 0.025;
+          root.add(model.scene, shadow);
+          scene.add(root);
+          const clip = (name) => {
+            const found = model.animations.find((a) => a.name === name);
+            return found && model.mixer.clipAction(found).play();
+          };
+          // A new look takes the old one's place on the platform.
+          const old = actors.findIndex((a) => a.id === id);
+          if (old >= 0) release(scene.remove(actors[old].root) && actors.splice(old, 1)[0].root);
+          const actor = { id, root, shadow, mixer: model.mixer, idle: clip('Idle'), walk: clip('Walk'), cheer: clip('Celebrate'), person, x: person.x, z: person.z, face: 0, stride: 0, hello: 0 };
+          Object.defineProperty(actor, 'i', { get: () => person.i });
+          actor.cheer?.setEffectiveWeight(0);
+          person.actor = actor;
+          actors.push(actor);
+          dirty = true;
+        })
+        .catch(() => {});
+    });
+    for (const [id, person] of people)
+      if (!here.has(id)) {
+        people.delete(id);
+        if (person.actor) person.actor.leaving = true;
+      }
+    n = list.length;
+    // Two rows on the platform once there are more than seven.
+    rows = n > 7 ? 2 : 1;
+    perRow = Math.ceil(n / rows);
+    dirty = true;
+  }
 
   const stop = () => {
     if (dead) return;
@@ -169,9 +217,6 @@ export function mount(canvas, cast, timeline) {
   };
   canvas.addEventListener('webglcontextlost', stop, { once: true });
 
-  // Two rows on the platform once there are more than seven.
-  const rows = n > 7 ? 2 : 1,
-    perRow = Math.ceil(n / rows);
   function spot(i, wide) {
     const back = rows > 1 && i % 2 ? 1 : 0,
       count = rows > 1 ? (back ? Math.floor(n / 2) : perRow) : n,
@@ -179,12 +224,18 @@ export function mount(canvas, cast, timeline) {
     return [(place - (count - 1) / 2 + (rows > 1 && count === perRow && n % 2 === 0 ? (back ? 0.25 : -0.25) : 0)) * wide, back ? 1.55 : 2.6];
   }
 
+  let seen,
+    view; // the camera, eased while people are waiting
+  const point = new T.Vector3();
   function draw(now) {
     if (dead || !canvas.isConnected) return stop();
     frame = requestAnimationFrame(draw);
-    if (document.hidden || !actors.length || now - last < 15) return;
+    if (document.hidden || now - last < 15) return;
     const clock = timeline(),
-      { calm, waiting, paused, duration } = clock;
+      { calm, waiting, paused, duration, lobby } = clock;
+    const list = clock.cast || cast;
+    if (list !== seen && (waiting || !seen)) gather((seen = list));
+    if (!actors.length) return;
     const parted = !!canvas.closest('.boarding-departure');
     // The next page is loading by now. The train simply keeps rolling out of the picture.
     if (parted && !left) left = now;
@@ -232,27 +283,108 @@ export function mount(canvas, cast, timeline) {
     const tan = Math.tan(T.MathUtils.degToRad(15));
     const wideH = Math.max(6.3, room / aspect),
       nearH = Math.max(4.3, 9.4 / aspect);
-    const tall = mix(wideH, nearH, near),
-      focus = mix(2.4, 0.9, near);
-    const middle = mix(tall * 0.5 - 0.16, tall * 0.5 - (n > 6 ? 1.35 : 0.95), near),
-      sway = calm ? 0 : Math.sin(time * 0.35) * 0.12;
+    let tall = mix(wideH, nearH, near),
+      focus = mix(2.4, 0.9, near),
+      lift = mix(0.35, 1.15, near),
+      slide = 0;
+    let middle = mix(tall * 0.5 - 0.16, tall * 0.5 - (n > 6 ? 1.35 : 0.95), near);
+    // The lobby camera holds still, so names and tap areas do too.
+    const sway = calm || lobby ? 0 : Math.sin(time * 0.35) * 0.12;
+    // In the lobby the group fills the space between the departure board, the controls and the settings.
+    const spots = lobby ? Math.max(n, 5) : n;
+    if (lobby) {
+      const free = Math.max(0.3, (lobby.right - lobby.left) / width),
+        clear = Math.max(0.3, (lobby.bottom - lobby.top) / height);
+      const across = (rows > 1 ? perRow * 1.32 + 0.5 : spots * 1.22 + 0.4) / (aspect * free);
+      tall = Math.max(across, (rows > 1 ? 2.2 : 1.9) / clear);
+      focus = 2.4;
+      lift = 0.55;
+      middle = tall * (0.5 - (height - lobby.bottom) / height) - 0.05;
+      slide = (lobby.left + lobby.right) / width - 1;
+    }
+    if (waiting) {
+      const k = !view || calm ? 1 : 1 - Math.exp(-dt * 4);
+      view ??= { tall, focus, middle, lift, slide };
+      for (const [key, to] of Object.entries({ tall, focus, middle, lift, slide })) view[key] += (to - view[key]) * k;
+      ({ tall, focus, middle, lift, slide } = view);
+    }
     camera.aspect = aspect;
-    camera.position.set(sway, middle + mix(0.35, 1.15, near), focus + tall / 2 / tan);
+    camera.position.set(sway, middle + lift, focus + tall / 2 / tan);
     camera.lookAt(sway * 0.4, middle, focus);
     camera.updateProjectionMatrix();
+    camera.projectionMatrix.elements[8] -= slide;
+    camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+    camera.updateMatrixWorld();
 
     // ---- the travellers ----
-    const wide = Math.min(rows > 1 ? 1.6 : 2, (tall * aspect - 1.1) / Math.max(perRow, 1));
+    const wide = lobby ? Math.min(rows > 1 ? 1.95 : 1.65, (tall * aspect * Math.max(0.3, (lobby.right - lobby.left) / width) - 0.4) / (rows > 1 ? perRow + 0.1 : spots)) : Math.min(rows > 1 ? 1.6 : 2, (wideH * aspect - 1.1) / Math.max(perRow, 1));
     const lanes = Math.ceil(n / 2);
-    for (const { root, shadow, i, mixer, idle, walk } of actors) {
-      const [hx, hz] = spot(i, waiting || calm ? wide : Math.min(rows > 1 ? 1.6 : 2, (wideH * aspect - 1.1) / perRow));
+    const edge = (tall * aspect) / 2 + 1.2;
+    const plate = (id, x, y, z, size) => {
+      point.set(x, y, z).project(camera);
+      const px = height / tall; // pixels for one metre at the front row
+      lobby.place(id, { x: ((point.x + 1) / 2) * width, y: ((1 - point.y) / 2) * height, w: size * px, h: 1.42 * px, wide: wide * px });
+    };
+    for (const actor of [...actors]) {
+      const { root, shadow, i, mixer, idle, walk, cheer } = actor;
+      if (waiting) {
+        // Walk to the right place: newcomers and leavers use the left end of the platform.
+        const [tx, tz] = actor.leaving ? [-edge - 1, 2.6] : lobby && spots > n ? [(i - (spots - 1) / 2) * wide, 2.6] : spot(i, wide);
+        if (actor.x == null || calm) {
+          const enter = actor.person.fresh && !calm;
+          actor.x = enter ? -edge : tx;
+          actor.z = enter ? 1.2 : tz;
+          actor.arriving = enter;
+        }
+        const dx = tx - actor.x,
+          // Newcomers pass behind the others, then step up into line.
+          dz = (actor.arriving && Math.abs(dx) > 0.7 ? 1.2 : tz) - actor.z,
+          far = Math.hypot(dx, dz),
+          pace = Math.min(far, dt * (far > 2.5 || actor.leaving ? 3.6 : 1.7));
+        if (far > 0.001) {
+          actor.x += (dx / far) * pace;
+          actor.z += (dz / far) * pace;
+        }
+        if (actor.leaving && far < 0.3) {
+          release(root);
+          scene.remove(root);
+          actors.splice(actors.indexOf(actor), 1);
+          continue;
+        }
+        // A wave to the room on arrival.
+        if (actor.arriving && far < 0.05) {
+          actor.arriving = false;
+          actor.hello = 1.7;
+        }
+        actor.hello = Math.max(0, actor.hello - dt);
+        const going = far > 0.06 ? 1 : 0,
+          glance = calm ? 0 : Math.sin(time * 0.45 + i * 2.1) * 0.16;
+        actor.stride += (going - actor.stride) * Math.min(1, dt * 9);
+        const want = going ? Math.atan2(dx, dz) : -tx * 0.05 + glance;
+        actor.face += Math.atan2(Math.sin(want - actor.face), Math.cos(want - actor.face)) * (calm ? 1 : Math.min(1, dt * 8));
+        const greet = cheer ? Math.min(1, actor.hello * 4) * (1 - actor.stride) : 0;
+        walk.weight = actor.stride;
+        if (cheer) cheer.weight = greet;
+        idle.weight = 1 - Math.max(actor.stride, greet);
+        root.visible = true;
+        root.scale.setScalar(1);
+        root.position.set(actor.x, 0, actor.z);
+        root.rotation.y = actor.face;
+        shadow.visible = true;
+        if (calm) mixer.setTime(i * 0.27);
+        else mixer.update(dt * (1 + 0.55 * actor.stride));
+        if (lobby && !actor.leaving && !actor.arriving) plate(actor.id, actor.x, 0, actor.z, 0.95);
+        continue;
+      }
+      if (cheer) cheer.weight = 0;
+      const [hx, hz] = spot(i, wide);
       let x = hx,
         z = hz,
         y = 0,
         stride = 0,
         face = -hx * 0.05;
       root.visible = true;
-      if (!waiting && !calm) {
+      if (!calm) {
         // The nearest to each doorway go first, one after another.
         const side = hx < 0 || (hx === 0 && i % 2) ? -1 : 1;
         const mates = actors.filter((a) => {
@@ -285,8 +417,16 @@ export function mount(canvas, cast, timeline) {
       walk.weight = stride;
       idle.weight = 1 - stride;
       if (calm) mixer.setTime(i * 0.27);
-      else if (!paused || waiting) mixer.update(dt * (stride ? 1.55 : 1));
+      else if (!paused) mixer.update(dt * (stride ? 1.55 : 1));
     }
+    met = true;
+    places.forEach((m, i) => {
+      m.visible = !!lobby && i >= n && i < spots;
+      if (!m.visible) return;
+      m.position.set((i - (spots - 1) / 2) * wide, 0.03, 2.6);
+      m.material.opacity = 0.42 + (calm ? 0 : 0.16 * Math.sin(time * 2 + i));
+      plate('open-' + i, m.position.x, 0, 2.6, 0.95);
+    });
 
     // ---- snow and steam ----
     for (let i = 0; i < flakes.count; i++) {

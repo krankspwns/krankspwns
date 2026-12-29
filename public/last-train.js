@@ -584,17 +584,17 @@
   // Share the table's renderer and pose cache across all lobby seats.
   let lobbyModels, warmedNight;
   function mountTravellers(panel) {
-    if (!panel?.querySelector('.arfigure')) return;
-    if (panel.matches('.roster-panel') && window.trainMobileLayout && !navigator.connection?.saveData && !warmedNight) {
+    if (panel?.matches('.roster-panel') && window.trainMobileLayout && !navigator.connection?.saveData && !warmedNight) {
       warmedNight=true;
       // Warm the scene modules without constructing another WebGL context.
       import('/mobile/last-train/boarding.js?v=3').catch(()=>{});
-      import('/last-train-station.js?v=1').then(m=>m.preloadStation()).catch(()=>{});
+      import('/last-train-station.js?v=2').then(m=>m.preloadStation()).catch(()=>{});
       import('/last-train-night.js?cabin=11').catch(()=>{});
       import('/last-train-pass.js').then(m=>m.preloadPass()).catch(()=>{});
       import('/last-train-ballot.js?v=2').catch(()=>{});
       import('/last-train-ending.js?v=1').catch(()=>{});
     }
+    if (!panel?.querySelector('.arfigure')) return;
     lobbyModels ??= import('/avatars3d/battle.js').catch(() => { lobbyModels = null; });
     lobbyModels.then(renderer => {
       if (!panel.closest('.train-floor') && document.querySelector('.train-floor[open],.lt-walk[open]')) return;
@@ -625,15 +625,65 @@
     preview.title = preview.getAttribute('aria-label');
     d.append(btn('Close',()=>d.close(),'gold'));
   }
+  // Landscape: the station platform itself. The scene hangs each name under its traveller.
+  const plates = new Map();
+  function placePlate(id, box) {
+    const known = plates.get(id) || {};
+    Object.assign(known, box);
+    plates.set(id, known);
+    if (known.node?.isConnected) hangPlate(known.node, known);
+  }
+  function hangPlate(node, { x, y, w, h, wide }) {
+    if (x == null) return;
+    const to = [x, y, w, h, wide].map(Math.round).join();
+    if (node.dataset.at === to) return;
+    node.dataset.at = to;
+    node.style.transform = 'translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px)';
+    node.style.setProperty('--w', Math.round(w) + 'px');
+    node.style.setProperty('--h', Math.round(h) + 'px');
+    node.style.setProperty('--room', Math.round(wide) + 'px');
+  }
+  function seatPlate(id, node) {
+    const known = plates.get(id) || {};
+    known.node = node;
+    plates.set(id, known);
+    hangPlate(node, known);
+    return node;
+  }
+  let lobbyCast = { key: '' }, lobbyFrame = { at: -1e9 };
+  function platformView(canvas) {
+    const people = state.players.filter(p => !p.departed && !Platform.isPendingBot?.(p.id)).map(p => ({ id: p.id, ...publicLook(p) }));
+    const key = JSON.stringify(people.map(p => [p.id, p.av, p.acc]));
+    if (key !== lobbyCast.key) lobbyCast = { key, people };
+    const now = performance.now();
+    if (now - lobbyFrame.at > 180) {
+      const grid = canvas.closest('.lobby-grid'), all = canvas.getBoundingClientRect();
+      const seen = selector => grid?.querySelector(selector)?.getBoundingClientRect();
+      const stage = seen('.roster-panel'), board = seen('.departure-board'), bar = seen('.departure-controls');
+      if (stage && board && bar) lobbyFrame = { at: now, left: stage.left - all.left + 12, right: stage.right - all.left - 6, top: board.bottom - all.top + 4, bottom: bar.top - all.top - 30, place: placePlate };
+    }
+    return { cast: lobbyCast.people, lobby: lobbyFrame.place ? lobbyFrame : null };
+  }
+  function platformRoster() {
+    const here = state.players.filter(p => !p.departed), n = here.length;
+    const seats = here.map((p, i) => {
+      const seat = el('div', { class: 'seat ' + (p.id === state.hostId ? 'seat-host' : 'seat-ready') + (p.id === state.meId ? ' mine' : '') + (n > 7 && i % 2 ? ' behind' : ''), 'data-pid': p.id },
+        avatar(p, 'avatar'), el('div', { class: 'seat-label', title: p.name }, el('b', {}, p.name)));
+      if (p.look?.av && !Platform.isPendingBot?.(p.id)) seat.append(el('button', { type: 'button', class: 'inspect-seat', 'aria-label': (i18n.lang === 'en' ? 'View ' : '查看 ') + p.name,
+        'data-focus': 'inspect-' + p.id, onclick: () => travellerProfile(p) }));
+      return seatPlate(p.id, seat);
+    });
+    // The first journey needs five. Each empty place is a shortcut to the invite menu.
+    const open = Array.from({ length: Math.max(0, 5 - n) }, (_, i) => seatPlate('open-' + (n + i), el('div', { class: 'seat open-seat' },
+      el('button', { type: 'button', class: 'invite-seat', 'aria-label': 'Invite a friend', 'data-focus': 'open-' + i, onclick: e => { e.stopPropagation(); inviteMenu(root.querySelector('[data-invite]')); } }, txt('i', '', '+'), txt('span', '', 'Invite')))));
+    return el('section', { class: 'panel roster-panel' },
+      el('div', { class: 'departure-board' }, txt('span', 'board-line', 'PLATFORM 07 · LAST DEPARTURE'),
+        el('div', { class: 'board-main' }, el('span', { class: 'board-code', 'aria-label': 'Room code ' + state.code }, ...[...state.code].map(c => txt('i', '', c))),
+          txt('small', 'board-count', n + '/12 IN ROOM'))),
+      el('div', { class: 'roster' }, ...seats, ...open));
+  }
   function roster() {
     const panel = el('section', { class: 'panel roster-panel' }, el('div', { class: 'panel-heading' }, el('h3', {}, 'Your Fellow Travellers'), txt('small', 'muted', state.players.filter(p => !p.departed).length + '/12 IN ROOM')), el('div', { class: 'roster' }, ...state.players.map(p => el('div', { class: 'seat' + (p.id === state.meId ? ' mine' : '') + (!p.alive ? ' out' : '') }, lobbyFigure(p), el('div', { class: 'seat-label', title: p.name }, el('b', {}, p.name, p.id === state.meId ? txt('span', 'self-label', ' · You') : null), txt('small', '', p.role ? role(p.role).name + ' · ' + (p.alive ? groupName(p.group) : 'OUT') : p.departed ? 'AWAY' : p.id === state.hostId ? 'HOST' : 'READY TO BOARD'))))));
-    if (window.trainMobileLayout) panel.querySelectorAll('.seat').forEach((seat,i)=>{
-      const p=state.players[i];
-      if (!p.look?.av || Platform.isPendingBot?.(p.id)) return;
-      seat.classList.add(p.id===state.hostId?'seat-host':'seat-ready');
-      seat.append(el('button',{type:'button',class:'inspect-seat','aria-label':(i18n.lang==='en'?'View ':'查看 ')+p.name,
-        'data-focus':'inspect-'+p.id,onclick:()=>travellerProfile(p)}));
-    });
     return panel;
   }
   // Lobby settings change on screen at once and save in the background (no greyed-out buttons while waiting for the server)
@@ -700,7 +750,7 @@
       n >= 5 ? lobbyMix() : txt('p', 'muted', (5 - n) + ' more needed to start.'),
       host ? el('div', { class: 'role-settings-actions' }, btn('Choose Roles', roleSettingsDialog, 'secondary', n < 5), btn('Shuffle Roles', () => send('shuffleRoles'), 'text-button', n < 5), txt('p', 'muted small', state.settings.autoShuffle ? (state.settings.mixPicked ? 'This journey uses the mix you set. After it, a new mix is drawn each journey.' : 'Shuffle is on: a new role mix is drawn when the journey starts.') : 'Roles are dealt to players at random.')) : null,
       botControls(),
-      host ? startJourneyButton(n < 5) : txt('p', 'waiting', 'The host will start your journey.'), btn('See The Rules', rules, 'text-button')), roster());
+      host ? startJourneyButton(n < 5) : txt('p', 'waiting', 'The host will start your journey.'), btn('See The Rules', rules, 'text-button')), window.trainMobileLayout ? platformRoster() : roster(), window.trainMobileLayout ? (platformCanvas ??= trainCast(state.players)) : null);
   }
   const BAD_KEYS = ['blocker', 'forger', 'framer', 'silencer', 'smuggler'];
   const CREW_KEYS = ['inspector', 'medic', 'trainee', 'conductor', 'porter', 'guard', 'steward', 'signalman'], SOLO_CREW = ['inspector', 'medic', 'conductor', 'porter'];
@@ -800,15 +850,16 @@
   }
   function trainCast(players, ticket=false, slots=[]) {
     const canvas=el('canvas',{class:slots.length?'ally-models':ticket?'ticket-model':'boarding-model','aria-hidden':'true'});
-    const looks=players.map(publicLook);
+    const looks=players.map(p=>({id:p.id,...publicLook(p)}));
     const timeline=()=>{
+      if (!ticket && !slots.length && state?.phase === 'lobby') return {duration:6,elapsed:0,waiting:true,calm:!motionOK,...platformView(canvas)};
       if (!ticket && state?.phase === 'briefing') return {duration:6,elapsed:0,waiting:true,paused:state.paused,calm:!motionOK};
       const duration=state?.duration || 6;
       return {duration,calm:!motionOK,paused:state?.paused,
         elapsed:Math.max(0,duration-(state?.remainingMs || 0)/1000+(state?.paused ? 0 : (Date.now()-state?.receivedAt)/1000))};
     };
     const scene=ticket||slots.length ? import('/mobile/last-train/boarding.js?v=3').then(({mount})=>()=>mount(canvas,looks,timeline,slots))
-      : import('/last-train-station.js?v=1').then(({mount})=>()=>mount(canvas,looks,timeline));
+      : import('/last-train-station.js?v=2').then(({mount})=>()=>mount(canvas,looks,timeline));
     scene.then(start=>{ if (canvas.isConnected) start(); }).catch(()=>{});
     return canvas;
   }
@@ -2449,7 +2500,7 @@
     floor.sync(state,seat,busy,error,connected);
     voice.sync(state, seat);
     bridgeBoarding();
-    if (!seat || !window.trainMobileLayout || !['briefing','boarding'].includes(state?.phase)) platformCanvas=null;
+    if (!seat || !window.trainMobileLayout || !['lobby','briefing','boarding'].includes(state?.phase)) { platformCanvas=null; plates.clear(); }
     if (!seat || state?.phase !== 'finished') dropEnding();
     const playing = !!state && !!seat && state.phase !== 'lobby';
     root.classList.toggle('on-journey',playing);
