@@ -177,11 +177,11 @@ function sealDisplay(scene,make,position,i){
     const slot=3-vaultMap.kind(r.tricks,i),history=r.world?.summoners?.[slot];
     const boss=r.world?.guards?.[slot],name=slot?'Obsidian':'Golden';
     const site=r.world?.sites?.[i],robot=site?.type<2;
-    const effect=!site?spec.effect:robot?(site.type?'Astral • Gravity':'Verdant • Quake'):
+    const effect=!site?spec.effect:robot?((site.type?'Gravity':'Quake')+(site.hp?' • '+site.hp+' HP':'')):
       boss?.hp?name+' • '+boss.hp+' HP':history.length===3?'Summons used':
       history.includes(r.meId)?'New summoner needed':name+' '+(history.length+1)+'/3 • '+site.hp+' HP';
     const status=robot&&site.owner!=null?(site.owner===r.meId?'BOARD':'RESERVED'):
-      boss?.hp?'ACTIVE':left?'RECHARGE '+left+'s':user?pct+'%':robot?'STAND 3s':history?.includes(r.meId)?'LOCKED':site?.hp?'BREAK CORE':site?'LOCKED':'READY';
+      boss?.hp?'ACTIVE':left?'RECHARGE '+left+'s':user?pct+'%':robot?(site.hp?'BREAK CORE':'LOCKED'):history?.includes(r.meId)?'LOCKED':site?.hp?'BREAK CORE':site?'LOCKED':'READY';
     const key=status+effect+spec.name+left+'-'+pct;
     if(last===key)return;
     last=key;

@@ -710,13 +710,14 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
       const carried=run?haul(p):0;
       if(a.carried!==carried){a.carried=carried;a.gold.textContent=carried+' G'}
       const flat=run&&down(p,now);
-      const status=run&&!p.out?(flat?'ko':p.hp<=.3*maxHP(p)?'low':'ok'):null;
-      if(a.status!==status||a.health!==p.hp||a.limit!==maxHP(p)){
-        a.limit=maxHP(p);
-        a.status=status;a.health=p.hp;
-        a.hp.textContent=flat?'KO':Math.ceil(p.hp??HP)+(a.limit>HP?'/'+a.limit:'')+' HP';
+      const health=p.hull??p.hp,limit=p.hull!=null?vaultSimulation.ROBOT_HP:maxHP(p);
+      const status=run&&!p.out?(flat?'ko':health<=.3*limit?'low':'ok'):null;
+      if(a.status!==status||a.health!==health||a.limit!==limit){
+        a.limit=limit;
+        a.status=status;a.health=health;
+        a.hp.textContent=flat?'KO':Math.ceil(health??HP)+(a.limit>HP?'/'+a.limit:'')+(p.hull!=null?' Hull':' HP');
         if(status)label.dataset.hp=status;else delete label.dataset.hp;
-        label.style.setProperty('--hp',(p.hp??HP)/a.limit*100+'%');
+        label.style.setProperty('--hp',(health??HP)/a.limit*100+'%');
       }
       root.visible=!(run&&p.out)&&!(first&&own);
       const surfing=run&&!flat&&p.rocketUntil>now;

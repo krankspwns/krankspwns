@@ -144,6 +144,7 @@
   --meter:calc(var(--cell) * .41);
 }
 #health{--symbol:url(velocity-heart.svg);--accent:#60ffcf;--paint:linear-gradient(#bbffe9,#34f9bc,#0ccd9e,#00a893)}
+#health.hull{--symbol:url(hull.svg);--accent:#83efff;--paint:linear-gradient(#e0fbff,#63faff,#288aff,#4552bd)}
 #health[data-low="1"]{--accent:#ffac9a;--paint:linear-gradient(#ffbd85,#ff4641 40%,#aa1148)}
 #health.healing{--accent:#aaffec;--paint:linear-gradient(#eaffef,#46ffe3,#14a699);filter:drop-shadow(0 0 5px #35ffbc99)}
 #sack{--symbol:url(velocity-coin.svg);--accent:#ffdd7a;--paint:linear-gradient(#fff8aa,#ffce42,#ff9e18,#ed6a12)}

@@ -577,7 +577,7 @@ function hud(){
     $('islandPower').hidden=false;
     const astral=p.robot?p.robot==='astral':site?.type===1;
     $('islandPower').style.borderColor=p.robot||dock||p.attune?(astral?'#d784ff':'#56ff95'):site.type===2?'#54eaff':'#ff873b';
-    setText('islandPower',p.robot?(astral?'Astral':'Verdant')+' · '+Math.ceil((p.robotUntil-at)/1000)+'s':
+    setText('islandPower',p.robot?(astral?'Astral':'Verdant')+' · '+Math.ceil((p.robotUntil-at)/1000)+'s · Pilot '+Math.ceil(p.hp)+' HP':
       dock?'Board · '+Math.ceil((dock.expires-at)/1000)+'s':
       p.attune?'Assembling · '+Math.min(100,Math.floor((at-p.attune.at)/30))+'%':
       w.summoners[3-site.type]?.includes(p.id)?'New summoner needed':'Crystal · '+site.hp+' HP');
@@ -657,7 +657,7 @@ function hud(){
   setText('hint',wait>0?(desktopControls()&&!locked()?'Click to aim with the mouse · ':desktopControls()&&locked()?'Left click punches · Right click uses items · ':'Drag to look around · ')+wait:
     dock?'Board your robot · '+(desktopControls()?'Press E':'Tap Board'):
     p.robot?(p.robot==='astral'?'Gravity pulls rivals in':'Quake knocks rivals back')+' · '+(desktopControls()?'Shift to exit':'Tap Exit'):
-    site?.hp?(w.summoners[3-site.type].includes(p.id)?'You already summoned here':'Break the crystal to summon a Guardian'):
+    site?.hp?(site.type<2?'Break the crystal to claim this robot':w.summoners[3-site.type].includes(p.id)?'You already summoned here':'Break the crystal to summon a Guardian'):
     pad?.owner===p.id&&at<pad.sealed+vaultSimulation.SPRING_HOLD?'Spring locked · '+Math.ceil((pad.sealed+vaultSimulation.SPRING_HOLD-at)/1000)+'s':
     p.returnTrip?'Returning to the court':
     p.netUntil>at?'Caught · Move inside the net · '+Math.ceil((p.netUntil-at)/1000)+'s':

@@ -40,10 +40,14 @@ for(const type of [0,1]){
   const use=(p,op)=>advance(g,{[p.id]:{at:g.tick,seq:(p.seq||0)+1,op}},g.tick+40);
   for(let j=0;j<3;j++)advance(g,{},g.tick+1000);
   const s=g.world.sites[type];assert.ok(!s.owner&&!a.aura);
-  advance(g,{},g.tick+20);assert.equal(s.owner,a.id);
+  advance(g,{},g.tick+20);assert.equal(s.hp,300);
+  for(let i=0;i<12;i++){
+    use(a,'punch');advance(g,{},g.tick+550);
+  }
+  assert.equal(s.hp,0);assert.equal(s.owner,a.id);
   Object.assign(b,at,{y,z:at.z+1.6});use(b,'grab');assert.ok(!b.robot);
   use(a,'grab');assert.equal(a.robot,type?'astral':'verdant');
-  use(a,'swap');use(a,'replace');use(a,'grab');
+  assert.equal(a.hull,300);use(a,'swap');use(a,'replace');use(a,'grab');
   assert.equal(b.hp,type?75:65);assert.equal(Math.sign(b.dz),type?-1:1);
   use(a,'grab');assert.equal(b.hp,type?75:65);
   assert.deepEqual([a.item,a.ammo,a.spare,a.spareAmmo],['bomb',2,'spear',7]);
@@ -51,6 +55,18 @@ for(const type of [0,1]){
   if(type)use(a,'slide');
   else {g.tick=a.robotUntil-20;advance(g,{},g.tick+20)}
   assert.ok(!a.robot);
+}
+// Hull damage never spills into the pilot or awards a player KO.
+{
+  const g=room(2),[a,b]=g.players;
+  Object.assign(a,{x:0,z:5,y:0,hp:67,robot:'astral',robotUntil:g.tick+30000,hull:300});
+  const hit=seq=>{
+    Object.assign(b,{x:0,z:4,y:0,angle:0,swing:0});
+    Object.assign(a,{x:0,z:5,y:0,dx:0,dz:0,vy:0});
+    advance(g,{1:{at:g.tick,op:'punch',seq,face:0}},g.tick+180);
+  };
+  hit(1);assert.ok(a.hull<300);assert.equal(a.hp,67);
+  a.hull=2;hit(2);assert.ok(!a.robot);assert.equal(a.hp,67);assert.equal(a.taken,2);assert.ok(!a.ko);
 }
 // Cable anchors use the sight line and follow a moving player. Misses are free.
 {
@@ -292,7 +308,7 @@ for(let i=0;i<4;i++){
   const release={x:p.x,z:p.z};
   advance(g,{},g.tick+500);
   assert.ok(map.distance(p,release)<.35);
-  if(i<2)assert.equal(p.attune.i,i);else assert.equal(g.world.sites[i].hp,300);
+  assert.equal(g.world.sites[i].hp,300);
 }
 // Compare the same unobstructed route from the bank to each island and back.
 // Suppress random jump pads and pickups, keep the full-sack penalty on return.
@@ -1487,7 +1503,9 @@ for(const hz of [50,60]){
   // A straight throw from one outer island reaches the opposite island.
   {
     const g=setup(2),[p,target]=g.players;
-    g.tricks=[0,2,1,3]; // Keep the diagonal clear of breakable crystals.
+    // Both island crystals have already been claimed on this flight path.
+    advance(g,{},g.tick+20);
+    g.world.sites.forEach(s=>{s.hp=0;g.world.sealReady[s.i]=g.end});
     g.chests=[];
     Object.assign(p,{x:-35,z:-35,item:'spear',ammo:7,angle:Math.PI/4});
     Object.assign(target,{x:35,z:35});
