@@ -16,7 +16,7 @@ export function accelerators(world,batch,routes,fine=null){
   function copies(geo,material,count){
     const mesh=new T.InstancedMesh(geo,material,routes.length*count);
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
-    mesh.frustumCulled=false;
+    mesh.frustumCulled=false;mesh.count=0; // nothing is drawn until it has a place on a lane
     world.add(mesh);
     return mesh;
   }
@@ -93,7 +93,7 @@ export function accelerators(world,batch,routes,fine=null){
         sparks.setColorAt(n++,active&&j%2?gold:cyan);
       }
     }
-    sparks.count=n;
+    brass.count=glass.count=routes.length*3;sparks.count=n;
     for(const mesh of [brass,glass,sparks]){
       mesh.instanceMatrix.needsUpdate=true;
       if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
