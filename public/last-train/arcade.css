@@ -14,9 +14,7 @@
   --lt-rim:var(--lt-brass-rim)
 }
 .letters-launcher,[data-tool=mail] {--art-cell:0% 0%}
-.map-fab,[data-tool=map] {--art-cell:33.333% 0%}
 .roles-fab,[data-tool=role],.chip-roles,.role-settings-actions button:first-child {--art-cell:66.667% 0%}
-.salon-chat,[data-tool=chat] {--art-cell:100% 0%}
 .notebook-launcher,.walk-notes {--art-cell:0% 9.091%}
 .team-voice,.floor-controls {--art-cell:33.333% 9.091%}
 .tile-leave,.signal {--art-cell:66.667% 9.091%}
@@ -30,23 +28,19 @@
 .signal:is([data-action=heal],[data-action=pill]) {--art-cell:66.667% 27.273%}
 .signal[data-action=poison],[data-tone=poison] {--art-cell:100% 27.273%}
 .settings-button,.role-symbol.gear,.tile-settings {--art-cell:0% 36.364%}
-.guide-button,.tile-guide {--art-cell:33.333% 36.364%}
 .departure-icon,.role-symbol.engine {--art-cell:66.667% 36.364%}
 .signal[data-action=home] {--art-cell:100% 36.364%}
 .emote-fab {--art-cell:0% 45.455%}
 .sound-pill,.tile-sound {--art-cell:33.333% 45.455%}
-.lang-pill,.tile-lang {--art-cell:66.667% 45.455%}
 :is(.sound-pill,.tile-sound)[data-sound="0"] {--art-cell:100% 45.455%}
 [data-setting=events],.signal[data-action=power] {--art-cell:0% 54.545%}
-[data-setting=observers],.signal[data-action=reveal] {--art-cell:33.333% 54.545%}
-[data-setting=footsteps] {--art-cell:66.667% 54.545%}
+.signal[data-action=reveal] {--art-cell:33.333% 54.545%}
 [data-setting=autoShuffle],.chip-shuffle,.role-settings-actions button:nth-child(2) {--art-cell:100% 54.545%}
 .role-symbol.masks {--art-cell:0% 63.636%}
 .pace-picker {--art-cell:66.667% 63.636%}
 .tile-players,[data-focus=players] {--art-cell:100% 63.636%}
 .salon-punch {--art-cell:0% 72.727%}
 .train-menu .pf-header-shop {--art-cell:33.333% 72.727%}
-[data-focus=invite] {--art-cell:66.667% 72.727%}
 .signal[data-action=manifest] {--art-cell:100% 72.727%}
 [data-tone=pin] {--art-cell:0% 81.818%}
 .ghost-icon {--art-cell:33.333% 81.818%}
@@ -80,7 +74,7 @@ body :is(.lt-topbar .lt-iconbtn,.lt-fabs>button,.walk-notes,.night-tool,.salon-c
   .gamecard-buttons [data-focus=players],.gamecard-buttons [data-focus=invite])::before,
 body .menu-tile:not(.tile-bot) .tile-art::before,body .lt-walk button.signal::after,
 body .receiver-icon,body .team-voice button:first-child::before {
-  background:var(--lt-art) var(--art-cell) / 400% 1200% no-repeat!important;
+  background:var(--lt-art) var(--art-cell) / 400% var(--rows,1200%) no-repeat!important;
   filter:drop-shadow(0 1px 1px #040b2166)
 }
 body .lt-walk button.signal::after {width:calc(var(--size)*.74);height:calc(var(--size)*.74);margin-top:calc(var(--size)*.12)}
@@ -113,9 +107,8 @@ body .menu-tile:not(.tile-bot) .tile-art,.invite-seat i,.train-floor button.floo
 }
 body .menu-tile:not(.tile-bot) .tile-art::before,.invite-seat i::before,.train-floor button.floor-close::before {
   content:"";display:block;width:76%;height:76%;border-radius:0;box-shadow:none;
-  background:var(--lt-art) var(--art-cell) / 400% 1200% no-repeat
+  background:var(--lt-art) var(--art-cell) / 400% var(--rows,1200%) no-repeat
 }
-.invite-seat i {--art-cell:66.667% 72.727%}
 .invite-seat i::after {display:none}
 .train-floor button.floor-close {--art-cell:0% 100%;font-size:0}
 .train-floor button.floor-close::before {width:60%;height:60%}
@@ -125,7 +118,6 @@ body .menu-tile:not(.tile-bot) .tile-art::before,.invite-seat i::before,.train-f
 [data-guide-art=ticket] {--art-cell:100% 72.727%}
 [data-guide-art=night] {--lt-art:url(/last-train/guide-art.webp);--rows:400%;--art-cell:0 0%}
 [data-guide-art=day] {--lt-art:url(/last-train/guide-art.webp);--rows:400%;--art-cell:33.333% 0%}
-[data-guide-art=chat] {--art-cell:100% 0%}
 [data-guide-art=vote] {--art-cell:100% 100%}
 [data-guide-art=attack] {--art-cell:66.667% 18.182%}
 [data-guide-art=block] {--art-cell:0 100%}
@@ -200,7 +192,7 @@ body .menu-tile:not(.tile-bot) .tile-art::before,.invite-seat i::before,.train-f
 }
 .floor-controls :is(.voice-toggle,.voice-exit,.floor-end)::before {
   content:"";width:40px;height:40px;border-radius:50%;flex:none;
-  background:var(--lt-art) var(--art-cell) / 400% 1200% no-repeat;
+  background:var(--lt-art) var(--art-cell) / 400% var(--rows,1200%) no-repeat;
   background-origin:content-box;padding:5px;box-sizing:border-box;
   background-clip:content-box;
 }
@@ -216,3 +208,22 @@ body .menu-tile:not(.tile-bot) .tile-art::before,.invite-seat i::before,.train-f
 .train-floor .floor-top,.train-floor .salon-chat,.lt-mobile .compact-room .toggle-card {
   --lt-rim:0 0 transparent;
 }
+
+/* Station artwork uses two rows. Keep role reveal on its own eye symbol. */
+:is(.invite-seat i,[data-focus=invite],.guide-button,.tile-guide,.lang-pill,.tile-lang,
+    [data-setting=observers],[data-setting=footsteps],.map-fab,[data-tool=map],
+    .salon-chat,[data-tool=chat],[data-guide-art=chat]) {
+  --lt-art:url('/last-train/station-icons.svg');
+  --rows:200%;
+}
+.invite-seat i,[data-focus=invite] {--art-cell:0% 0%}
+.guide-button,.tile-guide {--art-cell:33.333% 0%}
+.lang-pill,.tile-lang {--art-cell:66.667% 0%}
+[data-setting=observers] {--art-cell:100% 0%}
+[data-setting=footsteps] {--art-cell:0% 100%}
+.map-fab,[data-tool=map] {--art-cell:33.333% 100%}
+.salon-chat,[data-tool=chat],[data-guide-art=chat] {--art-cell:66.667% 100%}
+body .menu-tile:is(.tile-lang,.tile-guide) .tile-art::before,body .invite-seat i::before {
+  width:96%;height:96%
+}
+body .invite-seat i {background:none!important;box-shadow:none!important}
