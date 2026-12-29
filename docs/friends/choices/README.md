@@ -1,5 +1,7 @@
 # Friends · 14 design options
 
+[Compare J1 through J4 across all three games](porcelain/)
+
 These are static previews with sample players. The game is unchanged. Tap a letter below for a full-size image.
 
 ## New options
