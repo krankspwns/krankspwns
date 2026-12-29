@@ -537,6 +537,21 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
     const fan=mesh(spokes,new T.MeshBasicMaterial({transparent:true,depthWrite:false,toneMapped:false,
       side:T.DoubleSide,blending:T.AdditiveBlending}),0,0,0,1,1,1,o);
     const flash=make.glow(o,0xffe2a8,1,0,0,0,1),ring=mesh(new T.RingGeometry(.82,1,40),new T.MeshBasicMaterial({color:0xfff0c8,transparent:true,depthWrite:false,side:T.DoubleSide,toneMapped:false}),0,0,0,1,1,1,o);return {o,flash,fan,ring,at:-9,size:1}});
+  // Reuse one floating damage readout per victim so a multi-hit skill
+  // shows every target, even if the centre reticle reports just one hit.
+  function damageReadout(root){
+    const c=document.createElement('canvas');c.width=192;c.height=96;
+    const ctx=c.getContext('2d'),map=new T.CanvasTexture(c);
+    map.colorSpace=T.SRGBColorSpace;
+    const tag=new T.Sprite(new T.SpriteMaterial({map,depthWrite:false,toneMapped:false}));
+    root.add(tag);
+    return {tag,paint(value,color){
+      ctx.clearRect(0,0,192,96);ctx.font='900 68px sans-serif';ctx.textAlign='center';
+      ctx.lineJoin='round';ctx.strokeStyle='#32172e';ctx.lineWidth=10;
+      ctx.strokeText('−'+value,96,72);ctx.fillStyle=color;ctx.fillText('−'+value,96,72);
+      map.needsUpdate=true;
+    }};
+  }
   const landings=diveImpacts(scene);
   let nextHit=0;
   function impact(x,y,z,time,size=1,tone=0xffe2a8,flat){
@@ -764,8 +779,28 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
       if(run&&p.hit>(a.struck||0)&&now-p.hit<300){
         const source=people.find(v=>v.id===p.by);
         const weapon=source&&Math.abs(p.hit-source.swing)<180?source.weapon:null;
-        const tone=weapon==='hammer'?0xffa429:weapon==='spear'||p.taken===50?0x66edff:0xffe2a8;
+        const robot=source?.robot;
+        if(p.taken>0&&source?.id===r.meId&&!own){
+          a.damage??=damageReadout(root);
+          a.damage.paint(p.taken,robot==='astral'?'#ffd3ff':robot?'#bcff74':'#ffdf84');
+          a.damage.at=p.hit;
+        }
+        if(robot){
+          impact(x,p.y+.1,z,t,2.4,robot==='astral'?0xe075ff:0x79ff82,true);
+          burst(root.position,t,robot==='astral'?violet:mint,18,1.9);
+        }
+        const tone=robot==='astral'?0xee87ff:robot?0x81ff70:weapon==='hammer'?0xffa429:weapon==='spear'||p.taken===50?0x66edff:0xffe2a8;
         impact(root.position.x+.35*Math.sin(p.from||0),p.y+1.05,root.position.z+.35*Math.cos(p.from||0),t,.9+(p.taken||0)/30,tone);
+      }
+      if(a.damage){
+        const {tag,at}=a.damage,f=(now-at)/720;
+        tag.visible=run&&f>=0&&f<1;
+        if(tag.visible){
+          tag.position.set(0,(p.robot?3.6:2.35)+(view.gentle?.45:1.12*Math.sqrt(f)),0);
+          const pop=view.gentle?1:1+.36*Math.sin(Math.PI*Math.min(1,f*4));
+          tag.scale.set(1.75*pop,.875*pop,1);
+          tag.material.opacity=1-smooth(.55,1,f);
+        }
       }
       a.struck=p.hit||0;a.event=event;
       const jab=run&&p.swing&&!flat?strikeCurve(now-p.swing,p.heavy===p.swing):0;
@@ -1278,12 +1313,17 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
         const rise=height-floor(player);
         const high=smooth(1.5,6,rise);
         const targetY=(player.robot?2.16:1.36)+floor(player)+rise*(.63+.33*high);
-        const pitch=Math.max(-1.24,Math.min(-.07,view.pitch-.17)-.32*high);
-        const distance=player.robot?7.7:rocketCam?6:4.6+2.6*high;
+        const pitch=Math.max(-1.24,Math.min(player.robot?-.49:-.07,view.pitch-(player.robot?.39:.17))-.32*high);
+        const distance=player.robot?8.4:rocketCam?6:4.6+2.6*high;
         const back=distance*Math.cos(pitch);
         eye.set(x-dx*back,targetY-distance*Math.sin(pitch),z-dz*back);
         eye.y=Math.max(eye.y,floor(eye)+.48);
         aim.set(x,targetY,z);roll=0;
+        if(player.robot){
+          // Look past the shoulder so the raised fists don't cover the target.
+          eye.x-=dz*1.85;eye.z+=dx*1.85;
+          aim.x-=dz*.65;aim.z+=dx*.65;
+        }
         // Frame the landing circle beside the avatar, including the spear's flight.
         const target=player.dive||r.world?.plunges?.find(d=>d.by===player.id&&now<d.land+280);
         if(target){
@@ -1550,7 +1590,7 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
       }
     });
     list(throws,run&&r.world?.toss||[],()=>make.crown(),(m,d)=>{m.position.set(d.x,d.y,d.z);m.rotation.set(t*9,t*5,0)});
-    showNets(run&&r.world?.nets||[],people,now,view.gentle,actors);
+    showNets(run&&r.world?.nets||[],people,now,view.gentle,actors,r?.world?.guards);
     let shots=run&&r.world?.shots||[];
     if(run&&r.world?.plunges?.length){
       shots=shots.slice();

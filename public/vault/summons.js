@@ -7,8 +7,8 @@ const tau=Math.PI*2;
 // the greaves, the torso grows into the cuirass and the head stays exposed.
 export function fitSuit(rig,p,now){
   const u=p.assembleUntil>now?clamp((now-p.boarded-240)/1060):1,fit=u*u*(3-2*u);
-  rig.position.y+=.53*fit;
-  rig.scale.multiplyScalar(1+.43*fit);
+  rig.position.y+=.97*fit;
+  rig.scale.multiplyScalar(1+.04*fit);
   rig.rotation.set(0,p.angle,0);
 }
 function group(parent,x=0,y=0,z=0){
@@ -291,6 +291,17 @@ function chassis(scene,m,astral){
     }
     return Math.sin(Math.PI*clamp(age/.52));
   }
+  // Separate moving gauntlets from the baked armour. A short flare follows
+  // the wrist through contact and disappears before the recovery.
+  for(const limb of limbs){
+    const fx=limb.burst=group(limb.arm,limb.sign*.12,-1.05,.16);
+    for(let j=0;j<2;j++)add(fx,ring,j?light:hot,0,-.28*j,0,.49+j*.09,.49+j*.09,1,Math.PI/2);
+    for(let j=0;j<7;j++){
+      const a=tau*j/7;
+      add(fx,gem,j%2?light:hot,.48*Math.sin(a),.16,.48*Math.cos(a),.048,.47,.048);
+    }
+    cast(fx);
+  }
   // The sky gate is in world space so its rings can expand past the chassis.
   const drop=group(scene),gate=group(drop,0,4.1),floorRing=group(drop,0,.09),sparks=group(drop);
   const ray=m.lit(astral?0xb17aff:0x72ffaf,{transparent:true,opacity:.22,blending:T.AdditiveBlending,depthWrite:false});
@@ -341,7 +352,17 @@ function chassis(scene,m,astral){
     }
     rotor.position.y=1.98+6*(1-lock(1150,920));
     const pulse=p?.pulse?clamp((now-p.pulse)/820):1;
-    const wind=Math.sin(Math.PI*pulse);
+    const wind=ease(pulse/.13)*(1-ease((pulse-.15)/.85));
+    // Match fist extension to the simulation's 80 ms contact frame.
+    const ageHit=now-(p.swing||0),castAge=now-(p.tech?.at||0);
+    const punch=ageHit>=0&&ageHit<450;
+    const reach=punch?ease(ageHit/80)*(1-ease((ageHit-110)/300)):0;
+    const cock=punch?Math.sin(Math.PI*clamp(ageHit/68)):0;
+    const drive=castAge>=0&&castAge<500?ease(castAge/65)*(1-ease((castAge-95)/405)):0;
+    const recoil=quiet?0:1-ease((now-(p.hit||0))/260);
+    const power=quiet?.45:1;
+    base.rotation.x=power*(.095*reach+.11*drive*(astral?-1:1)-.14*recoil);
+    base.rotation.y-=power*.29*reach;
     body.position.z=-1.58*(1-lock(1100,1470));
     body.position.y=7*(1-k)+(quiet?0:(astral?.12:.046)*Math.sin(t*5)+(astral?.39*wind:-.38*wind));
     for(const {face} of plates)face.position.y+=body.position.y;
@@ -350,15 +371,26 @@ function chassis(scene,m,astral){
     body.rotation.x=quiet?0:.21*wind+(astral?-.13:.37)*fire;
     rotor.rotation.z=quiet?0:t*.86+pulse*tau;
 
-    const swing=p?Math.sin(Math.PI*clamp((now-p.swing||0)/320)):0;
-    for(const {sign,leg,arm} of limbs){
+
+    for(const {sign,leg,arm,burst} of limbs){
       const boot=lock(140+sign*80,710),armDrop=lock(760+sign*115,805),grip=lock(1490+sign*90,510);
       leg.position.set(sign*(.47+1.26*(1-boot)),1.13+6.8*(1-boot),0);
       leg.rotation.z=sign*(1-boot)*.51;
       arm.position.set(sign*(1.13+(1-grip)*1.29),1.92+6*(1-armDrop)+body.position.y*.35,.25*(1-grip));
       const stride=p&&!quiet?Math.sin(t*9)*Math.min(.49,Math.hypot(p.dx||0,p.dz||0)*.08)*sign:0;
-      leg.rotation.x=astral?0:stride;arm.rotation.x=-(astral?1.45:.71)*fire-stride*.6-(sign===1?swing*1.46:0)-wind*(astral?1.18:.42);
-      arm.rotation.z=sign*(.14+(1-grip)*.67+wind*(astral?.91:.31));
+      const strike=sign===1?reach:0;
+      const brace=sign===-1?reach:0;
+      const force=Math.max(strike,drive,wind);
+      leg.rotation.x=astral?-.32*force:stride+.27*sign*reach;
+      arm.position.z+=power*(.72*strike-.22*brace+.24*drive);
+      arm.position.y-=power*(astral?0:.48*wind+.28*drive);
+      arm.rotation.x=-stride*.6-1.52*strike-.49*brace+(sign===1?.55* cock:0)
+        -(astral?1.46:.38)*drive-(astral?1.32:.12)*wind-.38*fire;
+      arm.rotation.y=sign*(-.42*strike+(astral?-.38*drive:.22*drive));
+      arm.rotation.z=sign*(.14+(1-grip)*.67+wind*(astral?1.05:.45)+.35*brace);
+      burst.visible=force>.05;
+      burst.scale.setScalar(.72+.52*force);
+      burst.rotation.y=quiet?0:t*sign*12;
     }
     if(!p?.pulse)return;
     const f=clamp((now-p.pulse)/820);

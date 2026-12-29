@@ -427,11 +427,15 @@ function castNets(r,now,dt){
     const age=now-n.at;
     n.y=Math.max(floor(n)+1.05,n.y-6*dt);
     const width=NET.radius*Math.min(1,.25+age/180);
+    const suit=q=>map.VERSION>=42&&q.robot;
     const eligible=q=>q.id!==n.by&&live(q)&&!down(q,now)&&!(q.safe>now)&&
-      !(q.netUntil>now)&&Math.abs(q.y+1-n.y)<1.7;
-    const contact=r.players.some(q=>eligible(q)&&
-      Math.abs((q.x-n.x)*n.dx+(q.z-n.z)*n.dz)<.54&&
-      Math.abs((q.x-n.x)*n.dz-(q.z-n.z)*n.dx)<width&&distance(q,n)<=NET.radius);
+      !(q.netUntil>now)&&Math.abs(q.y+1-n.y)<(suit(q)?2.7:1.7);
+    const guards=map.VERSION>=42?r.world.guards||[]:[];
+    const available=g=>g.hp>0&&!(g.netUntil>now)&&Math.abs(floor(g)+1.8-n.y)<2.6;
+    const contact=guards.some(g=>available(g)&&distance(g,n)<=Math.min(width+1,1.45))||
+      r.players.some(q=>eligible(q)&&
+      Math.abs((q.x-n.x)*n.dx+(q.z-n.z)*n.dz)<(suit(q)?1.15:.54)&&
+      Math.abs((q.x-n.x)*n.dz-(q.z-n.z)*n.dx)<width+(suit(q)?.7:0)&&distance(q,n)<=NET.radius);
     if(!contact&&!wall&&age<NET.flight)return true;
     n.caught=now;n.until=now+NET.duration;n.ids=[];
     if(contact)n.y=floor(n)+1.05;
@@ -441,9 +445,28 @@ function castNets(r,now,dt){
       Object.assign(q,{netUntil:n.until,netX:n.x,netZ:n.z,netHit:now});
       delete q.hook;endRide(q,now);delete q.riding;
     }
+    if(contact)for(const g of guards){
+      if(!available(g)||distance(g,n)>NET.radius)continue;
+      n.ids.push('guardian:'+g.kind);
+      Object.assign(g,{netUntil:n.until,netX:n.x,netZ:n.z,netHit:now});
+      // Interrupt a rush or blink so its damage path cannot leave the mesh.
+      if(g.mode==='wind'&&g.travel){
+        delete g.travel;g.mode='rest';g.at=now;g.until=n.until;
+      }
+    }
     if(!n.ids.length)n.until=now;
     return true;
   });
+}
+function bindGuard(g,now){
+  if(!g.netUntil)return;
+  if(now>=g.netUntil||!g.hp){
+    delete g.netUntil;delete g.netX;delete g.netZ;return;
+  }
+  const dx=g.x-g.netX,dz=g.z-g.netZ,d=Math.hypot(dx,dz);
+  if(d>NET.radius){
+    g.x=g.netX+dx*NET.radius/d;g.z=g.netZ+dz*NET.radius/d;
+  }
 }
 function restrain(p,now){
   if(!p.netUntil)return;
@@ -741,17 +764,7 @@ function act(r,p,op,now,pitch){
   if(op==='grab'){
     const s=dockFor(r.world,p,now);
     if(s){
-      p.robot=s.type?'astral':'verdant';p.boarded=now;p.robotUntil=now+RIDE_ROBOT;
-      if(map.VERSION>=38){p.hull=ROBOT_HP;p.healing=0}
-      if(map.VERSION>=39){
-        p.assembleUntil=now+SUIT_MS;
-        p.robotUntil+=SUIT_MS;
-        p.safe=Math.max(p.safe||0,p.assembleUntil);
-        p.dx=p.dz=p.vy=p.dash=p.run=p.buffer=p.nextAt=0;
-        p.next='';p.y=floor(p);
-      }
-      p.slide=p.charge=p.block=0;
-      delete s.owner;r.world.sealReady[s.i]=p.robotUntil;
+      board(r,p,s,now);
       return;
     }
   }
@@ -1001,6 +1014,9 @@ function guardian(r,now,dt){
 }
 function moveGuardian(g,r,now,dt,left){
   if(g.mode==='dead')return;
+  if(g.netUntil>now&&g.mode==='wind'&&g.travel){
+    delete g.travel;g.mode='rest';g.at=now;g.until=g.netUntil;
+  }
   if(g.mode==='daze'&&now>=g.until){
     Object.assign(g,{mode:'rise',hp:guardHealth(r.world),at:now,until:now+2600});
   }
@@ -1476,6 +1492,7 @@ function targets(r){
 }
 function crack(r,s,p,damage,now){
   const w=r.world,slot=3-s.type;
+  if(map.VERSION>=42&&s.type<2&&p.robot)return;
   if(!s.hp||!p.hp||!live(p)||s.type>=2&&w.summoners[slot].includes(p.id))return;
   p.dealt=Math.min(s.hp,damage);p.struck='';p.chestHit=p.landed=s.hit=now;
   s.hp-=p.dealt;
@@ -1483,11 +1500,30 @@ function crack(r,s,p,damage,now){
   s.broken=now;s.owner=p.id;
   w.sealReady[s.i]=now+30000;
   if(s.type<2){
-    s.built=now;s.expires=now+12000;
+    if(map.VERSION>=42){
+      // A ranged final hit assembles at the pilot, even across the arena.
+      endRide(p,now);endRush(p,now);
+      delete p.hook;delete p.returnTrip;delete p.dive;delete p.throwAt;delete p.rushDue;
+      p.blow=0;
+      board(r,p,s,now);
+    }else {s.built=now;s.expires=now+12000;}
     return;
   }
   if(map.VERSION<41)p.aura={kind:s.type,until:now+30000};
   summon(r,p,s.type,now);
+}
+function board(r,p,s,now){
+  p.robot=s.type?'astral':'verdant';p.boarded=now;p.robotUntil=now+RIDE_ROBOT;
+  if(map.VERSION>=38){p.hull=ROBOT_HP;p.healing=0}
+  if(map.VERSION>=39){
+    p.assembleUntil=now+SUIT_MS;
+    p.robotUntil+=SUIT_MS;
+    p.safe=Math.max(p.safe||0,p.assembleUntil);
+    p.dx=p.dz=p.vy=p.dash=p.run=p.buffer=p.nextAt=0;
+    p.next='';p.y=floor(p);
+  }
+  p.slide=p.charge=p.block=0;
+  delete s.owner;r.world.sealReady[s.i]=p.robotUntil;
 }
 function dockFor(w,p,now){
   return !p.robot&&!p.crown&&!p.blow&&!p.charge&&!p.rushAt&&!p.rushDue&&!p.throwAt&&!p.hook&&!p.returnTrip&&!p.dive&&
@@ -1730,6 +1766,7 @@ function step(r,inputs,now,dt){
     // Older rooms retain shared recovery and their original tick order.
     if(!w?.springs)recover(r,p,now,dt,canRestore(p,now)&&onSpring(p));
     if(p.blow&&now>=p.blow&&!(p.stun>now))connect(r,p,now,u.rewind);
+    if(p.assembleUntil>now)continue;
     if(p.dive&&stepDive(r,p,u,now))continue;
     if(p.rushDue){
       if(p.stun>now||p.netUntil>now||!p.charge||p.item!=='hammer'||p.crown||down(p,now)){
@@ -1862,6 +1899,7 @@ function step(r,inputs,now,dt){
   if(modern&&w?.solidGear)bodies(r,now);
   if(w?.springs&&!w.expedition)resolveSprings(r,now,dt);
   for(const p of r.players)if(p.netUntil)restrain(p,now);
+  if(w?.guards)for(const g of w.guards)bindGuard(g,now);
   if(w?.sites)dock(r,now);
   else if(modern&&w&&map.VERSION<41)attune(r,now);
   if(w?.expedition&&w.springs)resolveSprings(r,now,dt);
