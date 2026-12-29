@@ -95,6 +95,48 @@ export function greatDiamond(gem,limited){
   jewel.setMatrixAt(0,plain.makeScale(size.x,size.y,size.z).setPosition(mid.sub(shift)));jewel.count=1;gem.add(jewel);
 }
 
+// ---- garden landmarks ----
+// The orrery's globe: a glass sky with a spiral galaxy inside, seen a little deeper than its surface.
+export function starGlobe(shared,SKY,AIR,END){
+  return new T.ShaderMaterial({uniforms:shared,vertexShader:'varying vec3 vP,vN,vW,vIn;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vN=normalize(mat3(modelMatrix)*normal);vP=normal;vIn=transpose(mat3(modelMatrix))*(w.xyz-cameraPosition);gl_Position=projectionMatrix*viewMatrix*w;}',
+    fragmentShader:`varying vec3 vP,vN,vW,vIn;uniform float uTime;uniform vec3 uSun,uSunColor;${SKY}${AIR}
+      float hash(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
+      float soft(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z);}
+      float stars(vec3 d,float n,float keep){vec3 q=d*n,c=floor(q)+.5;float h=hash(c);vec3 o=(vec3(hash(c+3.1),hash(c+7.7),hash(c+1.9))-.5)*.5;float r=length(q-c-o);return step(keep,h)*(smoothstep(.17,.0,r)+.35*smoothstep(.42,.0,r))*(.7+.3*sin(uTime*(1.+h*3.)+h*40.));}
+      void main(){
+        vec3 N=normalize(vN),V=normalize(cameraPosition-vW),p=normalize(vP),d=normalize(vIn);float nv=max(dot(N,V),0.);
+        vec3 deep=normalize(p+d*.55*nv);                                  // the galaxy hangs inside the glass
+        vec3 g=deep;g.y+=.30*g.x;float r=length(g.xz)*.0+acos(clamp(dot(normalize(g),normalize(vec3(.25,.20,.95))),-1.,1.)),a=atan(g.y,g.x);
+        float cloud=soft(deep*3.2+uTime*.02)*.6+soft(deep*7.+3.)*.3+soft(deep*15.)*.1;
+        float arm=pow(.5+.5*cos(a*2.-log(r+.16)*5.2-uTime*.10),2.)*exp(-r*1.35)*(.45+1.1*cloud);
+        float band=smoothstep(.45,.0,abs(g.y*.9-.25*sin(g.x*2.+g.z)))*cloud;
+        vec3 c=mix(vec3(.012,.010,.060),vec3(.10,.03,.26),cloud*1.2);
+        c+=vec3(.34,.10,.78)*band*.55+vec3(.95,.30,.80)*pow(band*cloud*1.5,3.)*.55;
+        c+=mix(vec3(.42,.35,1.),vec3(1.,.55,.85),smoothstep(.1,1.2,r))*arm*1.5+vec3(1.,.86,.66)*exp(-r*r*26.)*1.7;
+        c+=vec3(.86,.90,1.)*(stars(p,15.,.80)*1.25+stars(deep,27.,.72)*.7);
+        float f=.05+.95*pow(1.-nv,4.);
+        c+=vec3(.50,.28,1.)*pow(1.-nv,2.5)*.85+skyAt(reflect(-V,N),1.5)*f*.75;
+        vec3 H=normalize(uSun+V);c+=uSunColor*(pow(max(dot(N,H),0.),700.)*3.+pow(max(dot(N,H),0.),60.)*.10);
+        gl_FragColor=vec4(air(c,vW),1.);${END}}`});
+}
+// Lava under a cooling crust: dark plates ride the flow and part along white-hot seams.
+export function moltenRock(shared,AIR,END){
+  return new T.ShaderMaterial({side:T.DoubleSide,uniforms:shared,vertexShader:'varying vec3 vW,vP;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vP=position;gl_Position=projectionMatrix*viewMatrix*w;}',
+    fragmentShader:`varying vec3 vW,vP;uniform float uTime;uniform vec3 uSun,uSunColor;${AIR}
+      vec2 h2(vec2 p){return fract(sin(vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3))))*43758.5);}
+      float soft(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i).x,h2(i+vec2(1,0)).x,f.x),mix(h2(i+vec2(0,1)).x,h2(i+vec2(1,1)).x,f.x),f.y);}
+      void main(){
+        // Down the falls and then outwards, whichever way the surface faces.
+        float run=uTime*.55;vec2 q=vec2(vP.x*1.5,(vP.y-vP.z)*.85+run);q+=.9*vec2(soft(q*.9)-.5,soft(q*.9+9.)-.5);
+        float a=soft(q*1.6),b=soft(q*3.7+4.),d=soft(q*9.),e=soft(vec2(vP.x*2.6,vP.y*.35-vP.z*.35+run*.6));
+        float crust=smoothstep(.44,.66,a*.55+b*.28+d*.17+.12*(e-.5));               // dark skin, broken by currents
+        float vein=1.-abs(soft(q*2.3+3.)*2.-1.);vein=pow(vein,7.)*(1.-.4*d);
+        float heat=clamp((1.-crust)*(.45+.75*e)+vein*.8,0.,1.);
+        vec3 c=mix(vec3(.050,.018,.016)*(.6+.9*d),vec3(.62,.035,.004),smoothstep(.02,.40,heat));
+        c=mix(c,vec3(1.35,.30,.012),smoothstep(.34,.78,heat));c=mix(c,vec3(1.9,.85,.12),smoothstep(.80,1.,heat));
+        gl_FragColor=vec4(air(c,vW),1.);${END}}`});
+}
+
 // ---- Guardians ----
 let wear;
 const records=()=>wear||=fetch(AT+'guardians.dat'+V).then(async r=>{
@@ -103,18 +145,96 @@ const records=()=>wear||=fetch(AT+'guardians.dat'+V).then(async r=>{
   for(const kind in head)out[kind]=head[kind].map(count=>{const a=data.subarray(at,at+count*2);at+=count*2;return a});
   return out;
 });
-export async function guardianFinish(kind,time,aniso){
+// Finer gear, bolted onto the same joints, and the boxes that say which old pieces it replaces.
+let gear;
+const outfits=()=>gear||=fetch(AT+'gear.dat'+V).then(async r=>{
+  if(!r.ok)throw new Error('Guardian gear '+r.status);
+  const all=await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(),n=new Uint32Array(all,0,1)[0],head=JSON.parse(new TextDecoder().decode(new Uint8Array(all,4,n)));let at=4+n;
+  const take=(Kind,count)=>{const a=new Kind(all,at,count);at+=count*Kind.BYTES_PER_ELEMENT;return a};
+  for(const kind of ['golden','obsidian'])head[kind].parts=head[kind].parts.map(([joint,part,n,m,home])=>{
+    const from=at,P=take(Int16Array,n*3),I=take(Uint16Array,m),N=take(Int8Array,n*3),C=take(Uint8Array,n*3),W=take(Uint8Array,n*2),g=new T.BufferGeometry();at=from+Math.ceil((at-from)/4)*4;
+    g.setAttribute('position',new T.BufferAttribute(Float32Array.from(P,x=>x/8192),3));g.setAttribute('normal',new T.BufferAttribute(Float32Array.from(N,x=>x/127),3));
+    g.setAttribute('color',new T.BufferAttribute(Float32Array.from(C,x=>(x/255)**2),3));g.setAttribute('wear',new T.BufferAttribute(W,2,true));g.setIndex(new T.BufferAttribute(I,1));
+    return {joint,part,home,geometry:g};
+  });
+  return head;
+});
+export async function guardianFinish(kind,shared,chunks,aniso){
   try{
-    const dark=kind==='obsidian',[all,image,grain]=await Promise.all([records(),picture(dark?'chipped':'engraved'),picture('stone')]);
+    const dark=kind==='obsidian',[all,image,grain,extra]=await Promise.all([records(),picture(dark?'chipped':'engraved'),picture('stone'),outfits().catch(e=>{console.warn('Guardians keep their plain gear',e);return null})]);
     const tile=i=>{const t=new T.Texture(i);t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=aniso;t.needsUpdate=true;return t};
-    return {parts:all[kind],dark,uniforms:{uTile:{value:tile(image)},uWorn:{value:tile(grain)},uClock:time}};
+    return {parts:all[kind],gear:extra?.[kind],shared,chunks,dark,uniforms:{uTile:{value:tile(image)},uWorn:{value:tile(grain)},uClock:shared.uTime}};
   }catch(error){console.warn('Guardians keep their plain armour',error);return null}
 }
-export function dressGuardian(finish,meshes,shell){
-  if(!finish||finish.parts.length!==meshes.length||meshes.some((m,i)=>finish.parts[i].length!==m.geometry.attributes.position.count*2))return;
+// Eyes and hearts are lit from within, with depth behind a wet or polished surface. `uHeat` follows the charge of an attack.
+const GLASS=({SKY,AIR})=>`varying vec3 vP,vN,vW,vEye;uniform float uTime;uniform vec3 uSun,uSunColor,uHeat;uniform vec2 uLook;${SKY}${AIR}
+  float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+  float soft(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+  float ring(vec2 p,float n,float s){float a=atan(p.y,p.x)/6.2831853+.5,r=length(p);return mix(soft(vec2(a*n,r*s)),soft(vec2((a-1.)*n,r*s)),smoothstep(.85,1.,a));}
+  vec3 coat(vec3 c,vec3 n,vec3 V,float gain){vec3 R=reflect(-V,n),H=normalize(uSun+V);float f=.04+.96*pow(1.-max(dot(n,V),0.),5.);return c+skyAt(R,1.)*f*gain+uSunColor*(pow(max(dot(n,H),0.),500.)*2.5+pow(max(dot(n,H),0.),40.)*.06);}`;
+const LOOKS={
+  // Golden: two ember eyes burning behind a dark visor. Each is a slanted almond with a slit pupil.
+  goldeneye:`vec2 q=vP.xy-V3.xy*.055;q.x=abs(q.x);vec2 e=q-vec2(.292,-.085);float t=.42;e=vec2(e.x*cos(t)+e.y*sin(t),-e.x*sin(t)+e.y*cos(t));
+    float lid=.062*(1.-pow(abs(e.x)/.235,3.2)),lo=-.088*(1.-pow(abs(e.x)/.235,2.)),d=min(lid-e.y,e.y-lo);
+    float open=smoothstep(0.,.012,d);vec2 i=e-vec2(-.020,-.004)-uLook*.03;float r=length(i*vec2(1.,.92)),fib=ring(i,34.,16.);
+    float slit=smoothstep(.016,.028,abs(i.x*cos(t)-i.y*sin(t))+.8*i.y*i.y);
+    vec3 iris=mix(vec3(1.,.66,.12),vec3(.95,.16,.01),smoothstep(.02,.10,r))*(.35+.95*fib);iris=mix(iris,vec3(.22,.01,.01),smoothstep(.080,.106,r));
+    vec3 white=mix(vec3(.30,.02,.01),vec3(.62,.13,.02),smoothstep(.0,.05,d));vec3 eye=mix(iris*1.7*slit+vec3(.03,.0,.01)*(1.-slit),white,smoothstep(.104,.114,r));
+    eye*=.55+.55*smoothstep(0.,.045,d)+.35*uHeat.x;
+    float halo=exp(-max(-d,0.)*17.);vec3 glass=vec3(.016,.010,.030)+vec3(.10,.03,.18)*pow(1.-nv,2.);
+    glass+=vec3(1.,.30,.05)*halo*(.30+.30*uHeat.x)+vec3(1.,.55,.18)*smoothstep(.022,.0,abs(d+.004))*.75;
+    glass+=vec3(.16,.06,.02)*pow(soft(vec2(vP.x*7.,vP.y*3.5-uTime*.35)),3.)*smoothstep(.1,-.6,vP.y);
+    c=coat(mix(glass,eye,open),N,V,1.25);`,
+  // Obsidian: one great eye. The iris sits under a clear cornea and its pupil narrows as it charges.
+  darkeye:`vec3 k=normalize(vP*vec3(1.,1.,1.));vec2 q=vP.xy-V3.xy/max(V3.z,.35)*.085;float r=length(q);
+    float pupil=mix(.088,.050,clamp(uHeat.x*.35-.4,0.,1.))+.004*sin(uTime*2.1),rim=.262;vec2 p2=q;
+    float f1=ring(q,46.,9.),f2=ring(q,120.,22.),f3=ring(q,17.,5.),u=clamp((r-pupil)/(rim-pupil),0.,1.);
+    vec3 iris=mix(vec3(.62,1.15,1.35),vec3(.42,.12,1.05),smoothstep(.12,.72,u+.22*(f3-.5)));iris=mix(iris,vec3(.95,.35,1.2),smoothstep(.62,.9,u)*.5);
+    iris*=.42+.95*pow(f1,1.4)+.45*f2;iris+=vec3(.55,1.3,1.4)*smoothstep(.10,.0,abs(u-.24-.10*(f3-.5)))*.75;
+    iris*=mix(1.,.10,smoothstep(.80,1.,u))*(.72+.30*uHeat);iris*=1.+.55*dot(normalize(q+1e-4),vec2(-.35,-.85))*u;
+    vec3 c0=mix(vec3(.004,.002,.016),iris,smoothstep(pupil-.006,pupil+.010,r));c0+=vec3(.5,1.4,1.5)*smoothstep(.018,.0,abs(r-pupil))*.55;
+    float vein=pow(1.-abs(soft(vP.xy*13.+soft(vP.xy*29.)*1.6)*2.-1.),9.);vec3 ball=mix(vec3(.050,.030,.105),vec3(.11,.055,.20),soft(vP.xy*7.))+vec3(.55,.12,1.1)*vein*.55*smoothstep(.37,.27,length(vP.xy));
+    c=mix(c0,ball,smoothstep(rim-.010,rim+.012,r));c+=vec3(.45,.12,1.)*exp(-abs(r-rim)*38.)*.30;c*=mix(.35,1.,smoothstep(-.05,.10,vP.z+.10));
+    vec3 key=normalize(vec3(-.42,.55,.75));c=coat(c,N,V,1.5);vec2 g1=vP.xy-vec2(-.105,.125),g2=vP.xy-vec2(.10,-.115);
+    c+=vec3(1.05,1.1,1.25)*(smoothstep(.052,.036,length(g1*vec2(1.,1.25)))+.45*smoothstep(.024,.014,length(g2)));`,
+  // The heart of each: light moving inside a cut stone.
+  core:`vec2 q=(vP.xy-HOME)/RAD;q-=V3.xy*.30;float r=length(vec2(q)),a=atan(q.y,q.x);float swirl=soft(vec2(r*4.-uTime*.9,a*1.2+r*2.))*.6+soft(q*5.+uTime*.35)*.5;
+    float facet=abs(fract((a+r*.5)*FACES/6.2831853)-.5)*2.;vec3 deep=DEEP,mid=MID,hot=HOT;
+    c=mix(hot,mid,smoothstep(.05,.42,r+.22*(swirl-.5)));c=mix(c,deep,smoothstep(.40,1.0,r+.25*(swirl-.5)));c*=.72+.40*facet+.35*uHeat.x;c+=mid*smoothstep(.05,.0,abs(r-.62-.05*sin(uTime*1.5)))*.55;
+    c+=hot*pow(max(0.,1.-abs(q.x*q.y)*70.),6.)*smoothstep(.75,.0,r)*.5;c=coat(c,N,V,1.4);`};
+function lens(name,finish,heat,look,defs={}){
+  const {shared,chunks}=finish;let body=LOOKS[name];for(const k in defs)body=body.replaceAll(k,defs[k]);
+  return new T.ShaderMaterial({uniforms:{...shared,uHeat:{value:heat},uLook:{value:look}},
+    vertexShader:'varying vec3 vP,vN,vW,vEye;void main(){vec4 w=modelMatrix*vec4(position,1.);vP=position;vW=w.xyz;vN=normalize(mat3(modelMatrix)*normal);vEye=(inverse(modelMatrix)*vec4(cameraPosition,1.)).xyz-position;gl_Position=projectionMatrix*viewMatrix*w;}',
+    fragmentShader:GLASS(chunks)+`void main(){vec3 N=normalize(vN),V=normalize(cameraPosition-vW),V3=normalize(vEye),c;float nv=max(dot(N,V),0.);${body}gl_FragColor=vec4(air(c,vW),1.);${chunks.END}}`});
+}
+export function dressGuardian(finish,asset,meshes,shell,energy){
+  if(!finish||finish.parts.length!==meshes.length||meshes.some((m,i)=>finish.parts[i].length!==m.geometry.attributes.position.count*2))return {};
   meshes.forEach((m,i)=>m.geometry.setAttribute('wear',new T.BufferAttribute(finish.parts[i],2,true)));
+  const out={look:new T.Vector2()};
+  if(finish.gear){
+    const model=asset.scene,box=new T.Box3(),p=new T.Vector3(),local=new T.Matrix4(),inside=(mesh,name)=>{let up=mesh.parent;while(up&&!/^(Chest|Crest|Helmet|Iris|Shoulder|Upper arm|Gauntlet|Fist|Leg)( -?1)?$/.test(up.name))up=up.parent;return up?.name===name&&up};
+    model.updateMatrixWorld(true);
+    model.traverse(m=>{
+      if(!m.isMesh)return;
+      for(const [name,part,b] of finish.gear.cut){
+        const joint=inside(m,name);if(!joint||part!=='*'&&part!==(m.material===energy?'Energy':'Armor'))continue;
+        box.min.fromArray(b);box.max.fromArray(b,3);local.copy(joint.matrixWorld).invert().multiply(m.matrixWorld);const pos=m.geometry.attributes.position,ids=m.geometry.index.array,keep=[];
+        for(let i=0;i<ids.length;i+=3)if(![0,1,2].every(j=>box.containsPoint(p.fromBufferAttribute(pos,ids[i+j]).applyMatrix4(local))))keep.push(ids[i],ids[i+1],ids[i+2]);
+        m.geometry.setIndex(keep);
+      }
+    });
+    const {dark}=finish,heat=energy.color,eye=lens(dark?'darkeye':'goldeneye',finish,heat,out.look);
+    for(const {joint,part,home,geometry} of finish.gear.parts){
+      let parent=model.getObjectByName(joint);
+      if(joint==='Gear'){if(!out.wheel){out.wheel=new T.Group();out.wheel.name='Gear';out.wheel.position.fromArray(home);model.getObjectByName('Chest').add(out.wheel)}parent=out.wheel}
+      const brow=joint==='Helmet',material=part==='eye'?eye:part==='core'?lens('core',finish,heat,out.look,dark?{HOME:'vec2(0.,2.46)',RAD:'.345',FACES:'16.',DEEP:'vec3(.10,.01,.34)',MID:'vec3(.52,.10,1.35)',HOT:'vec3(.75,1.5,1.7)'}
+        :{HOME:brow?'vec2(0.,.325)':'vec2(0.,2.43)',RAD:brow?'.052':'.214',FACES:'12.',DEEP:'vec3(.42,.04,.01)',MID:'vec3(1.35,.36,.04)',HOT:'vec3(1.9,1.35,.62)'}):part==='Energy'?energy:shell;
+      const mesh=new T.Mesh(geometry,material);mesh.castShadow=shell.userData.casts&&material===shell;parent.add(mesh);asset.primitives.push({mesh});
+    }
+  }
   // The eye stays smooth and dark: it is what players watch.
-  if(finish.dark)for(const m of meshes){let up=m;while(up&&up.name!=='Iris')up=up.parent;if(up)m.geometry.setAttribute('wear',new T.BufferAttribute(new Uint8Array(m.geometry.attributes.position.count*2),2,true))}
+  else if(finish.dark)for(const m of meshes){let up=m;while(up&&up.name!=='Iris')up=up.parent;if(up)m.geometry.setAttribute('wear',new T.BufferAttribute(new Uint8Array(m.geometry.attributes.position.count*2),2,true))}
   const {dark}=finish;shell.envMapIntensity=dark?1.5:1.35;
   shell.onBeforeCompile=s=>{
     Object.assign(s.uniforms,finish.uniforms);
@@ -153,5 +273,5 @@ export function dressGuardian(finish,meshes,shell){
       .replace('#include <aomap_fragment>',`#include <aomap_fragment>
         reflectedLight.indirectDiffuse*=mix(.35,1.,gOpen);reflectedLight.indirectSpecular*=mix(.12,1.,smoothstep(.05,.7,gOpen));`);
   };
-  shell.customProgramCacheKey=()=>'hd-guardian-'+dark;shell.needsUpdate=true;
+  shell.customProgramCacheKey=()=>'hd-guardian-'+dark;shell.needsUpdate=true;return out;
 }

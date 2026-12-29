@@ -3,8 +3,8 @@
 // day and lets moving players add their own shadows on top.
 import * as T from '/vendor/three-0.170.0.module.min.js';
 import {loaded} from './hd-choice.js';
-import {AREAS,CARDS,SKY as PANO,finished,lightsOf,pack as geometry,picture,small} from './hd-files.js';
-import {gemstones,greatDiamond,guardianFinish} from './hd-treasure.js';
+import {AREAS,CARDS,MARKS,SKY as PANO,finished,lightsOf,pack as geometry,picture,small} from './hd-files.js';
+import {gemstones,greatDiamond,guardianFinish,starGlobe,moltenRock} from './hd-treasure.js';
 import {GLOW,glow,mist,water,wet} from './hd-mood.js';
 
 const UNIT=1/512;
@@ -173,6 +173,7 @@ export function hdWorld({scene,world,groups,renderer,uniforms,sunDir,limited,pho
       vec3 N=normalize(vN),V=normalize(cameraPosition-vW);float nv=max(dot(N,V),0.),f=pow(1.-nv,3.),warm=step(1.6,vC.r/max(vC.b,.01));vec3 q=(vW-V*.35)*4.5+N*1.7;float vein=sin(q.x+sin(q.y*1.7+q.z))*sin(q.z*1.3+sin(q.x*.8))*.5+.5,thru=pow(max(dot(-V,uSun),0.),2.);
       vec3 inner=mix(vC*vC,vC,.35)*mix(1.5,.72,smoothstep(.1,.9,nv))*(.75+.5*vein),sheen=mix(mix(vC,vec3(1.),.25),vec3(1.,.55,.18),warm);
       vec3 o=inner*(.62+.75*max(dot(N,uSun),0.)+1.1*thru)+sheen*(pow(vein,5.)*.4+f*.8+warm*1.3+(1.-warm)*.18*smoothstep(1.3,.0,vW.y))*(.88+.12*sin(uTime*1.4+vW.x))+skyAt(reflect(-V,N),2.)*(.05+.55*f)+uSunColor*pow(max(dot(N,normalize(uSun+V)),0.),90.);
+      o=mix(o,vec3(1.45,.24,.012)*(.70+.55*vein+.12*sin(uTime*2.3+vW.x*2.)),step(40.,vC.r/max(vC.b,.01))); // coals
       gl_FragColor=vec4(air(o,vW),1.);${END}}`});
 
   // ---- plants ----
@@ -192,6 +193,17 @@ export function hdWorld({scene,world,groups,renderer,uniforms,sunDir,limited,pho
     for(let k=0;k<n;k++){const a=k*Math.PI/n,c=Math.cos(a)*w/2,s=Math.sin(a)*w/2,b=P.length/3;P.push(-c,0,-s,c,0,s,c,h,s,-c,h,-s);for(let i=0;i<4;i++)N.push(0,1,0);U.push(0,0,1,0,1,1,0,1);I.push(b,b+1,b+2,b,b+2,b+3)}
     return shape(P,N,U,I);
   }
+  // Cards bent along their length, round a trunk: rows of [how many, height, length, width, rise, droop].
+  function crown(rows,bends){
+    const P=[],N=[],U=[],I=[];
+    for(const [n,up,long,wide,rise,droop,turn] of rows)for(let k=0;k<n;k++){
+      const a=(k+turn)*Math.PI*2/n,c=Math.cos(a),s=Math.sin(a),q=.9+.2*((k*.618+turn)%1),b=P.length/3;
+      for(let i=0;i<=bends;i++){const t=i/bends,r=long*q*(t-.12*t*t*Math.abs(droop)*2),y=up+long*q*(rise*t-droop*t*t);
+        for(const e of [-1,0,1]){P.push(c*r-s*e*wide/2,y-Math.abs(e)*wide*.20,s*r+c*e*wide/2);N.push(c*.35-s*e*.5,1,s*.35+c*e*.5);U.push(e*.5+.5,t)}
+        if(i)for(let e=0;e<2;e++){const v=b+i*3+e;I.push(v-3,v,v-2,v-2,v,v+1)}}
+    }
+    return shape(P,N,U,I);
+  }
   function daisy(heads,size,tall){
     const P=[],N=[],U=[],I=[];
     for(let f=0;f<heads;f++){
@@ -202,8 +214,11 @@ export function hdWorld({scene,world,groups,renderer,uniforms,sunDir,limited,pho
   }
   geometries.cup=(()=>{const g=new T.PlaneGeometry(1,1,small?1:2,small?1:2),p=g.attributes.position;for(let i=0;i<p.count;i++)p.setZ(i,-.55*(p.getX(i)**2+p.getY(i)**2));g.computeVertexNormals();return g})();
   geometries.tuft=tuft(small?6:9,.34,small?.015:.012);geometries.fern=cross(1.15,.95,3);geometries.daisy=daisy(3,.062,1);geometries.bloom=daisy(2,.085,1.35);geometries.petal=new T.PlaneGeometry(1,1.25);
+  geometries.palm=crown([[5,0,.82,.36,1.05,.75,.1],[7,0,1,.42,.72,1.0,.4],[7,-.01,1.02,.42,.36,1.05,.0],[6,-.03,.88,.38,.02,.95,.5]],small?5:7);
+  geometries.fir=crown(Array.from({length:9},(_,i)=>{const t=i/8;return [Math.round(9-4*t),.17+.70*t,.345*(1-t)**.85+.055,.24*(1-t)+.07,.05,.42+.25*t,i*.37]}).concat([[4,.90,.10,.06,.75,.1,.2]]),2);
   const KIND={
     leaf:{g:'cup',map:'leaf',sway:.03,back:.7,tint:[0xffffff,0xe8f5c0,0xc9e29a],shine:1.15,loose:1},blossom:{g:'cup',map:'blossom',sway:.035,back:1,tint:[0xffffff,0xfff2f6,0xffe2ec],shine:1.3,loose:1},maple:{g:'cup',map:'maple',sway:.035,back:1,tint:[0xffffff,0xffd9b0,0xff9c80],shine:1.2,loose:1},
+    palm:{g:'palm',map:'palm',up:1,sway:.0022,back:.6,tint:[0xe4ecd0],shine:1},fir:{g:'fir',map:'fir',up:1,sway:.0008,back:.3,tint:[0xffffff],shine:1.05},
     ivy:{g:'cup',map:'ivy',sway:.012,back:.4,tint:[0xffffff,0xf4ffd8,0xd8f0d0]},fern:{g:'fern',map:'fern',up:1,sway:.05,back:.5,tint:[0xe0e4a8,0xc6d89c]},
     grass:{g:'tuft',up:1,sway:.1,back:.55,tint:[0x7fae3c,0x6f9c38,0x9dbb4c,0x5d8c34],near:small?15:26},flower:{g:'daisy',up:1,sway:.08,back:.4,tint:[0xffffff,0xd9a5ff,0xffd76a,0xffa3cf],shine:1.2,near:30},
     bloom:{g:'bloom',up:1,sway:.06,back:.4,tint:[0xff5d86,0xffffff,0xffb43d,0xff86b8,0xd13a6a],shine:1.15},petal:{g:'petal',back:.3,tint:[0xffa9ca,0xffc7dc,0xf58fb8],near:30}
@@ -216,9 +231,10 @@ export function hdWorld({scene,world,groups,renderer,uniforms,sunDir,limited,pho
     // A thinned crown needs slightly larger leaves.
     const at=new Float32Array(n*4),nose=new Float32Array(n*4),hue=new Uint8Array(n*4),light=new Uint8Array(n*4),color=new T.Color(),tints=(ROOTS[area]?.[kind]||spec.tint),grow=spec.g==='cup'?share**-.4:1,middle=new T.Vector3(),low=new T.Vector3(1e3,1e3,1e3),high=low.clone().negate();
     for(let i=0;i<n;i++){
-      const j=Math.floor(i/share),x=q[j*6]*UNIT,y=q[j*6+1]*UNIT,z=q[j*6+2]*UNIT,drowned=area==='court'&&y<.4&&kind!=='ivy'&&wet(x,z);at.set([x,y,z,drowned?0:q[j*6+3]/8192*grow],i*4);low.min(middle.set(x,y,z));high.max(middle);
+      const j=Math.floor(i/share),x=q[j*6]*UNIT,y=q[j*6+1]*UNIT,z=q[j*6+2]*UNIT,drowned=area==='court'&&y<.4&&kind!=='ivy'&&wet(x,z);at.set([x,y,z,drowned?0:(q[j*6+3]&65535)/8192*grow],i*4);low.min(middle.set(x,y,z));high.max(middle);
       nose.set([(b[j*8]-128)/127,(b[j*8+1]-128)/127,(b[j*8+2]-128)/127,q[j*6+4]/4096],i*4);
       color.setHex(tints[i%tints.length]);const v=.84+.16*((i*.618)%1);hue.set([Math.sqrt(color.r*v)*255,Math.sqrt(color.g*v)*255,Math.sqrt(color.b*v)*255,b[j*8+3]],i*4);light.set(b.subarray(j*8+4,j*8+8),i*4);
+      if(kind==='fir'){light.fill(185,i*4,i*4+4);hue[i*4+3]=200} // its light was measured down inside the trunk
     }
     g.setAttribute('at',new T.InstancedBufferAttribute(at,4));g.setAttribute('nose',new T.InstancedBufferAttribute(nose,4));g.setAttribute('hue',new T.InstancedBufferAttribute(hue,4,true));g.setAttribute('sunny',new T.InstancedBufferAttribute(light,4,true));g.instanceCount=n;
     g.boundingSphere=new T.Sphere(low.clone().add(high).multiplyScalar(.5),low.distanceTo(high)/2+1);
@@ -259,7 +275,7 @@ export function hdWorld({scene,world,groups,renderer,uniforms,sunDir,limited,pho
 
   // Nearest first across all materials: what is hidden never gets shaded. The picture is the same.
   renderer.setOpaqueSort((a,b)=>a.groupOrder-b.groupOrder||a.renderOrder-b.renderOrder||a.z-b.z||a.id-b.id);
-  let built;const vault=new Promise(r=>built=r);
+  let built;const vault=new Promise(r=>built=r);const marked=[],marks=AREAS.map((_,i)=>new Promise(r=>marked[i]=r));
   let ready;const picks=AREAS.map(()=>({value:PICK[0]}));
   const grain={value:new T.DataTexture(new Uint8Array([170,165,155,255]),1,1)};grain.value.colorSpace=T.SRGBColorSpace;grain.value.needsUpdate=true;
   const lens=new T.PerspectiveCamera(),turn=()=>new Promise(r=>setTimeout(r));
@@ -277,27 +293,30 @@ export function hdWorld({scene,world,groups,renderer,uniforms,sunDir,limited,pho
     for(const t of [stone,stoneN,moss,mossN,bark,barkN,pano,...drawn])await upload(t);
     grain.value=stone;
     // Each area appears as soon as it is complete, the court first.
-    async function area(name,i){
-      const [pack,lamp,a,b=null]=await Promise.all([geometry(name),light(name+'-l').then(t=>{t.format=T.RedFormat;return t}),...lightsOf(name).map(light)]),parent=i<0?world:groups[i],pick=i<0?{value:PICK[0]}:picks[i],look={a,b,lamp,glow:GLOW[name],pick,cut:name!=='vault',ice:name==='glacier',ash:name==='inferno'},made=new T.Group();
+    async function area(name,i,mark=false){
+      const [pack,lamp,a,b=null]=await Promise.all([geometry(name),light(name+'-l').then(t=>{t.format=T.RedFormat;return t}),...lightsOf(name).map(light)]),parent=i<0?world:groups[i],pick=i<0?{value:PICK[0]}:picks[i],look={a,b,lamp,glow:GLOW[name.replace('-mark','')],pick,cut:name!=='vault',ice:name.startsWith('glacier'),ash:name.startsWith('inferno')},made=new T.Group();
       await upload(lamp);await upload(a);if(b)await upload(b);
-      const finish={stone:()=>surface('stone',{...look,map:stone,bumpMap:stoneN}),turf:()=>surface('turf',{...look,map:moss,bumpMap:mossN,bump:1.2,cut:false}),bark:()=>surface('bark',{...look,map:bark,bumpMap:barkN,bump:1.2}),gold:()=>surface('gold',look),enamel:()=>surface('enamel',look),cloth:()=>surface('cloth',look),crystal:()=>crystal,cliff:()=>surface('stone',{...look,a:null,b:null,lamp:null,map:stone,bumpMap:stoneN,bump:1.6,cut:false,cliff:true})},used={};
-      const layers={}; // the turning parts of the vault's lock, by name
+      const cloth={stone:{map:stone,bumpMap:stoneN},bark:{map:bark,bumpMap:barkN,bump:1.2}},turning=kind=>kind==='crystal'?crystal:kind==='globe'?starGlobe(shared,SKY,AIR,END):surface(kind,{...look,...(mark&&cloth[kind]),spun:true});
+      const finish={stone:()=>surface('stone',{...look,...cloth.stone}),turf:()=>surface('turf',{...look,map:moss,bumpMap:mossN,bump:1.2,cut:false}),bark:()=>surface('bark',{...look,...cloth.bark}),gold:()=>surface('gold',look),enamel:()=>surface('enamel',look),cloth:()=>surface('cloth',look),crystal:()=>crystal,cliff:()=>surface('stone',{...look,a:null,b:null,lamp:null,map:stone,bumpMap:stoneN,bump:1.6,cut:false,cliff:true})},used={};
+      const layers={}; // the parts that turn, by name
       for(const {name:full,mid,wide,turned,tint,ids} of pack.meshes){
         const [layer,kind]=full.includes('_')?full.split('_'):['',full];
         const g=new T.BufferGeometry(),near=new T.InterleavedBuffer(wide,8);
         g.setAttribute('position',new T.InterleavedBufferAttribute(near,3,0));g.setAttribute('uv',new T.InterleavedBufferAttribute(near,2,3,true));g.setAttribute('uv1',new T.InterleavedBufferAttribute(near,2,5,true));g.setAttribute('normal',new T.BufferAttribute(turned,4,true));g.setAttribute('color',new T.BufferAttribute(tint,4,true));g.setIndex(new T.BufferAttribute(ids,1));
-        const mesh=new T.Mesh(g,used[(layer&&'spun ')+kind]||=layer&&kind!=='crystal'?surface(kind,{...look,spun:true}):(finish[kind]||finish.stone)());mesh.scale.setScalar(UNIT);mesh.position.set(...mid).multiplyScalar(UNIT);mesh.receiveShadow=kind!=='crystal';mesh.name='hd-'+name+'-'+full;made.add(mesh);if(layer)(layers[layer]||=[]).push(mesh);
+        const mesh=new T.Mesh(g,used[(layer&&'spun ')+kind]||=layer?turning(kind):(finish[kind]||finish.stone)());mesh.scale.setScalar(UNIT);mesh.position.set(...mid).multiplyScalar(UNIT);mesh.receiveShadow=kind!=='crystal';mesh.name='hd-'+name+'-'+full;made.add(mesh);if(layer)(layers[layer]||=[]).push(mesh);
       }
       for(const kind of Object.keys(pack.plants))field(kind,name,pack,cards,made,pick);
-      made.add(glow(name,shared.uLamp));if(name==='court')made.add(water({shared,SKY,AIR,END,grain}),mist({shared,END,small}));
+      if(!mark)made.add(glow(name,shared.uLamp));if(name==='court')made.add(water({shared,SKY,AIR,END,grain}),mist({shared,END,small}));
       // Shaders are built in the background where the browser can; otherwise this is as quick as before.
       await renderer.compileAsync(made,lens,scene);
       if(name==='vault'){built({still:made,layers,jewel:gem=>greatDiamond(gem,limited)});return}
+      if(mark){marked[i]({still:made,layers,lava:limited?null:moltenRock(shared,AIR,END)});await rest();return}
       for(const child of [...made.children])parent.add(child);
       await rest();
     }
     await area('court',-1);await area('vault',-1);
-    await Promise.all(AREAS.map(area));
+    await Promise.all(AREAS.map((name,i)=>area(name,i)));
+    await Promise.all(MARKS.map((name,i)=>area(name,i,true)));
     // The painted horizon, warmed by the hour.
     sky.material=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,fog:false,uniforms:shared,vertexShader:'varying vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=p.xyww;}',
       fragmentShader:`varying vec3 vD;uniform sampler2D uSky;uniform vec3 uTone,uSun,uSunColor;void main(){vec3 d=normalize(vD);float s=max(dot(d,uSun),0.);vec3 c=textureLod(uSky,vec2(atan(d.x,-d.z)*.1591549+.5,asin(d.y)*.3183099+.5),0.).rgb;c=max(vec3(0.),mix(vec3(dot(c,vec3(.3,.6,.1))),c,1.4))*vec3(.98,1.08,1.16);gl_FragColor=vec4(c*uTone+uSunColor*(.05*pow(s,24.)+.10*pow(s,220.)),1.);
@@ -305,7 +324,7 @@ export function hdWorld({scene,world,groups,renderer,uniforms,sunDir,limited,pho
       }`});
     finished();reflect();loaded(true);return true;
   }
-  ready=install().catch(error=>{console.warn('HD map unavailable',error);finished();built(null);loaded(false,error);return false});
+  ready=install().catch(error=>{console.warn('HD map unavailable',error);finished();built(null);marked.forEach(f=>f(null));loaded(false,error);return false});
   // Give the big vault and the four landmarks the same worn stone as the ground around them.
   function finish(scene){
     const seen=new Set();
@@ -323,9 +342,9 @@ export function hdWorld({scene,world,groups,renderer,uniforms,sunDir,limited,pho
       material.customProgramCacheKey=()=>'hd'+key;material.needsUpdate=true;
     });
   }
-  return {ready,vault,finish,
+  return {ready,vault,marks,finish,
     gems:(parent,max)=>gemstones(parent,max,limited),
-    guardian:kind=>guardianFinish(kind,uniforms.time,limited?2:8),
+    guardian:kind=>guardianFinish(kind,shared,{SKY,AIR,END},limited?2:8),
     light(sun,sky,air,tone,hour=0){
       shared.uLamp.value=.35+.95*Math.min(hour,1.6);
       shared.uSunColor.value.copy(sun.color).multiplyScalar(sun.intensity*.86);shared.uUp.value.copy(sky.color).multiplyScalar(1.02);shared.uDown.value.copy(sky.groundColor).multiplyScalar(.66);

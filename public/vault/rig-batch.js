@@ -127,7 +127,7 @@ function prepare(asset,boss){
   const groups=new Map();
   for(const {mesh:p} of asset.primitives){
     const m=p.material,g=p.geometry;
-    if(p.isSkinnedMesh||!g.index||!g.attributes.normal||m.transparent||m.map||m.normalMap||m.emissiveMap||
+    if(p.isSkinnedMesh||!g.index||!g.attributes.normal||m.transparent||m.map||m.normalMap||m.emissiveMap||m.isShaderMaterial||
        (!boss&&!m.isMeshStandardMaterial))continue;
     // Guardians share live materials for damage flashes and charged attacks.
     const key=boss?m:m.side;

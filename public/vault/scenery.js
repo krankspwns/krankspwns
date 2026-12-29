@@ -718,6 +718,7 @@ export function scenery(scene,renderer,limited,phone,compare=false,benchmark=fal
   if(fine){
     landmarks.ready.then(()=>fine.finish(world));
     Promise.all([landmarks.ready,fine.vault]).then(([ok,vault])=>{if(ok&&vault)landmarks.rebuildVault(vault)});
+    fine.marks.forEach((mark,i)=>Promise.all([landmarks.ready,mark]).then(([ok,parts])=>{if(ok&&parts)landmarks.rebuildMark(i,parts)}));
   }
   function optimize(camera,frustum){
     const enabled=!!frustum;

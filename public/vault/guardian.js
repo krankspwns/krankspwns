@@ -19,7 +19,8 @@ function pivot(node,y){
   return p;
 }
 
-function rig(model,make,dark,limited,finish){
+function rig(asset,make,dark,limited,finish){
+  const model=asset.scene;
   const joint=name=>{
     const node=model.getObjectByName(name);
     if(!node)throw Error('Missing Guardian joint '+name);
@@ -33,7 +34,8 @@ function rig(model,make,dark,limited,finish){
     m.castShadow=!limited&&m.material===shell;
     m.receiveShadow=false;
   });
-  if(finish){const plates=[];model.traverse(m=>{if(m.isMesh&&m.material===shell)plates.push(m)});dressGuardian(finish,plates,shell)}
+  let fine={};
+  if(finish){const plates=[];model.traverse(m=>{if(m.isMesh&&m.material===shell)plates.push(m)});shell.userData.casts=!limited;fine=dressGuardian(finish,asset,plates,shell,energy)}
   const chest=joint('Chest'),spine=pivot(chest,1.48),head=joint('Helmet'),crest=joint('Crest');
   const focus=new T.Vector3();
   const iris=model.getObjectByName('Iris');
@@ -82,6 +84,11 @@ function rig(model,make,dark,limited,finish){
     shell.emissive.copy(fire).multiplyScalar(heat*(.13+.08*pulse));
     shell.emissive.lerp(scratch.setHex(0xffeee0),hit*.86);
     energy.color.setScalar(1.3+charge*2+.32*pulse);
+    if(fine.wheel){
+      fine.turn=(fine.turn||0)+Math.min(.1,Math.max(0,t-(fine.last??t)))*(gentle?.15:.32+charge*5);
+      fine.last=t;fine.wheel.rotation.z=-fine.turn;
+      fine.look.set(Math.sin(t*.7)*.5*wave,Math.sin(t*1.1+1)*.25*wave);
+    }
     glow.material.opacity=(.23+charge*.51+heat*.17+wave*.1*pulse)*(1-fall);
     glow.scale.setScalar(1.3+charge*1.6+fall*3);
     eye.material.opacity=.22+heat*.32;
@@ -220,7 +227,7 @@ export function guardian(scene,make,kind,limited){
   o.ready=Promise.all([loadStageGLB(T,'/models/vault/'+kind+'.glb'),make.fine?.guardian(kind)]).then(([asset,finish])=>{
     const model=asset.scene;
     o.asset=asset;
-    pose=rig(model,make,dark,limited,finish);
+    pose=rig(asset,make,dark,limited,finish);
     o.add(model);
     if(placeholder)o.remove(placeholder);
     return true;

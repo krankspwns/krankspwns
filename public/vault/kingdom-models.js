@@ -5,7 +5,7 @@ import {loadStageGLB} from '/avatars3d/glb-loader.js';
 // Keep the playable scene independent of the download. Each island's model
 // travels with its terrace when the server deals a new garden layout.
 export function installLandmarks(world,groups,base,proxies,renderer,limited,compare,sway){
-  let tick=()=>{},show=()=>{},rebuild=()=>{};
+  let tick=()=>{},show=()=>{},rebuild=()=>{},remark=()=>{};
   const ready=loadStageGLB(T,'/models/vault/kingdom.glb').then(({scene})=>{
     const shell=new T.MeshStandardMaterial({vertexColors:true,metalness:.37,roughness:.33});
     const light=new T.MeshBasicMaterial({vertexColors:true,toneMapped:false});
@@ -137,6 +137,23 @@ export function installLandmarks(world,groups,base,proxies,renderer,limited,comp
       }
       world.add(still);renderer.shadowMap.needsUpdate=true;
     };
+    // So do the gardens. Turning parts are handed over in the pose they were modelled in.
+    const axles={core:[core],hammer:[hammer],...Object.fromEntries(rings.map((r,i)=>['orbit'+i,[r]]))};
+    for(const a of Object.values(axles))a[1]=a[0].matrix.compose(a[0].position,a[0].quaternion,a[0].scale).clone();
+    remark=(i,{still,layers,lava})=>{
+      const model=models[i+1],drop=part=>part.traverse(m=>{if(m.isMesh){m.geometry.dispose();m.visible=false}});
+      for(const name of names[i+1]){
+        const part=model.getObjectByName(name);
+        if(name==='Magma'){if(lava)part.traverse(m=>{if(m.isMesh)m.material=lava});continue}
+        drop(part);if(!Object.values(axles).some(a=>a[0]===part))part.visible=false;
+      }
+      model.updateMatrix();
+      for(const [name,[axle,rest]] of Object.entries(axles)){
+        const back=model.matrix.clone().multiply(rest).invert();
+        for(const mesh of layers[name]||[]){mesh.updateMatrix();mesh.applyMatrix4(back);axle.add(mesh)}
+      }
+      groups[i].add(still);renderer.shadowMap.needsUpdate=true;
+    };
     for(const axle of [dial,teeth,crest])axle.userData.home=axle.position.clone();
     models.forEach((model,i)=>(i?groups[i-1]:world).add(model));
     show=enabled=>{
@@ -154,5 +171,5 @@ export function installLandmarks(world,groups,base,proxies,renderer,limited,comp
     }
     return true;
   }).catch(error=>{console.warn('Using basic Vault Rush scenery',error);return false});
-  return {ready,update:(...args)=>tick(...args),show:enabled=>show(enabled),rebuildVault:parts=>rebuild(parts)};
+  return {ready,update:(...args)=>tick(...args),show:enabled=>show(enabled),rebuildVault:parts=>rebuild(parts),rebuildMark:(i,parts)=>remark(i,parts)};
 }
