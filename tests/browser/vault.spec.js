@@ -1508,17 +1508,18 @@ test('first-person hammer lifts overhead and swings down on landing',async({page
     const {firstPersonDive}=await import('/vault/spear-pose.js');
     return [1.5,16/9,2.17].map(aspect=>[-1380,-380,-120,0,530].map(age=>{
       const right=new T.Group(),left=new T.Group();
-      right.arm=new T.Group();
+      right.arm=new T.Group();right.flex=k=>right.bend=k;
       right.position.set(.22,-.17,-.42);
       firstPersonDive(right,left,age,aspect);
       const head=new T.Vector3(-.55,0,0).applyQuaternion(right.quaternion).add(right.position);
       const arm=new T.Vector3(0,0,1).applyQuaternion(right.arm.quaternion).applyQuaternion(right.quaternion);
       const camera=new T.PerspectiveCamera(72,aspect,.08,260);
-      return {grip:right.position.y,head:head.y,arm:arm.y,screen:right.position.clone().project(camera).y};
+      return {bend:right.bend,grip:right.position.y,head:head.y,arm:arm.y,screen:right.position.clone().project(camera).y};
     }));
   });
   for(const [idle,high,swing,impact,end] of poses){
-    expect(high.screen).toBeGreaterThan(1);
+    expect(high.bend).toBeGreaterThan(.94);
+    expect(high.screen).toBeGreaterThan(1.9);
     expect(high.arm).toBeLessThan(0);
     expect(high.head).toBeGreaterThan(high.grip);
     expect(high.grip).toBeGreaterThan(swing.grip);
@@ -1528,7 +1529,7 @@ test('first-person hammer lifts overhead and swings down on landing',async({page
   }
 });
 
-test('first-person spear draws back in frame before the plunge releases',async({page})=>{
+test('first-person plunge keeps the grip outside the frame and the tip visible',async({page})=>{
   await page.goto('/vault/map.js');
   const samples=await page.evaluate(async()=>{
     const T=await import('/vendor/three-0.170.0.module.min.js');
@@ -1553,10 +1554,11 @@ test('first-person spear draws back in frame before the plunge releases',async({
   for(const [lift,draw,release] of samples){
     expect(draw.z-lift.z).toBeGreaterThan(.2);
     expect(draw.x).toBeGreaterThan(lift.x+.22);
-    expect(draw.x).toBeLessThan(.91);
+    expect(lift.x).toBeGreaterThan(1);
+    expect(lift.tip).toBeLessThan(1);
     expect(draw.tip).toBeLessThan(1);
     expect(draw.tail).toBeGreaterThan(1);
-    expect(Math.abs(draw.y)).toBeLessThan(.65);
+    expect(draw.y).toBeGreaterThan(1);
     expect(draw.guide).toBeLessThan(-.2);
     expect(draw.z-release.z).toBeGreaterThan(.45);
     expect(release.grip).toBe('open');
@@ -1882,6 +1884,7 @@ test('every avatar has its own first-person hands',async({page})=>{
     const visible=o=>{let n=0;o.traverseVisible(m=>{if(m.isMesh)n++});return n};
     return ids.map(id=>{
       maker.dress(id);
+      right.flex(1);right.flex(0);
       const counts=POSES.map(pose=>{right.pose(pose);left.pose(pose);return visible(right)});
       return {id,dressed:!!WARDROBE[id],same:triangles(right)===triangles(left),size:triangles(right),most:Math.max(...counts),least:Math.min(...counts)};
     });

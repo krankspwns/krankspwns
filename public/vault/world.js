@@ -237,14 +237,14 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
   }
   coilGeo.setAttribute('position',new T.Float32BufferAttribute(corners,3));
   coilGeo.setIndex(triangles);
-  function energize(socket,k,t,gentle){
+  function energize(socket,k,t,gentle,plunge=false){
     const weapon=socket.userData.gear,hammer=socket.userData.kind==='hammer';
     let fx=socket.userData.corona;
     if(fx)fx.visible=false;
     if(!weapon||!k||(!hammer&&socket.userData.kind!=='spear'))return;
     if(!fx){
       fx=socket.userData.corona=new T.Group();socket.add(fx);
-      const dust=new T.InstancedMesh(moteGeo,energy[0],18);
+      const dust=new T.InstancedMesh(moteGeo,energy[0],socket===right?54:18);
       dust.frustumCulled=false;fx.userData.dust=dust;
       fx.add(new T.Mesh(haloGeo,energy[0]),new T.Mesh(haloGeo,energy[2]),dust);
       fx.userData.pose=new T.Object3D();
@@ -279,10 +279,22 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
     outer.position.z=hammer?0:.71*size*(1-k);
     inner.position.z=hammer?0:-.16*size;
     inner.rotation.set(-.54,.24,gentle?0:-t*5);
-    dust.count=gentle?0:Math.ceil(18*k);
+    dust.count=gentle?0:Math.ceil((plunge?54:18)*k);
     const pose=fx.userData.pose;
     const near=socket===right&&!hammer;
     for(let i=0;i<dust.count;i++){
+      if(plunge){
+        // Accelerating streaks spiral down the visible shaft and collapse
+        // into the point. Keep them clear of the camera near the wrist.
+        const h=(i*.618+k*(1.35+1.6*k))%1,a=i*1.73+5*h+3*k;
+        const radius=(.085+.29*(1-h))*(.65+.35*k)*size;
+        const spark=Math.sin(h*Math.PI)*size;
+        pose.position.set(radius*Math.cos(a),radius*Math.sin(a),size*(.68-.87*h));
+        pose.rotation.set(.48*Math.cos(a),.48*Math.sin(a),a);
+        pose.scale.set(.017*spark,.017*spark,(i%3?.025+.062*k:.023)*spark);
+        pose.updateMatrix();dust.setMatrixAt(i,pose.matrix);
+        continue;
+      }
       const a=i*2.4+t*3,u=1-((t*1.9+i*.618)%1);
       // Keep the first-person charge sparks ahead of the wrist.
       pose.position.set(r*Math.cos(a)*u*(near?1.2:1.8),r*Math.sin(a)*u*(near?1.2:1.8),r*u*(hammer?Math.cos(i)*1.8:near?2.2:4));
@@ -1148,7 +1160,9 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
             m.material.opacity=.66*sw;
           }
         }
-        energize(right,wind,t,view.gentle);
+        const plunge=cast?.plunge;
+        const power=plunge?T.MathUtils.clamp(1+cast.age/vaultSimulation.CHARGE_MS,0,1):wind;
+        energize(right,power,t,view.gentle,plunge);
         bladeTrail(right,kind,player.swing,now-player.swing,!lowCombat&&kind===player.weapon);
         if(kind)right.arm.quaternion.copy(right.quaternion).invert().multiply(forearm);
         else right.arm.quaternion.identity();
@@ -1157,6 +1171,7 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
         else if(!player.slam||Math.abs(player.slam.at-mine.diveLand)>40)mine.diveLand=0;
         if(kind==='hammer'&&mine.diveLand&&now-mine.diveLand<530)
           firstPersonDive(right,left0,now-mine.diveLand,camera.aspect);
+        else right.flex(0);
         ownHat.visible=!!player.crown;ownHat.position.set(.0+lx,y0+.015,-.60);ownHat.rotation.set(.35,t*.6,0);
         if(player.crown){right.position.set(.15+lx,y0-.02,-.50);left0.position.set(-.15+lx,y0-.02,-.50);right.rotation.set(.25,.35,-.2);left0.rotation.set(.25,-.35,.2);right.pose('grip');left0.pose('grip')}
       }else{

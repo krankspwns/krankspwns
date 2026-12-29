@@ -103,6 +103,22 @@ const NAILS={fairy:0xff8fc0,witch:0x7a4bd0,popstar:0x35c6e8,mermaid:0x7fd9d0,moo
 const DEFAULT=animal(0xf3d9bd,0xe0a878);
 
 export const POSES=['fist','grip','open'];
+// Bend the sleeve around the elbow, continuing the upper arm toward the
+// shoulder. Both arms share the geometry but each mesh has its own weight.
+function elbowBend(g){
+  const p=g.attributes.position,n=g.attributes.normal;
+  const pos=[],norm=[];
+  for(let i=0;i<p.count;i++){
+    const x=p.getX(i),z=p.getZ(i),r=.096;
+    const angle=T.MathUtils.clamp((z-.24)/r,0,1.66);
+    const tail=Math.max(0,z-.24-r*angle),c=Math.cos(angle),s=Math.sin(angle);
+    pos.push(r+(x-r)*c+tail*s,p.getY(i),.24+(r-x)*s+tail*c+Math.min(0,z-.24));
+    norm.push(n.getX(i)*c+n.getZ(i)*s,n.getY(i),n.getZ(i)*c-n.getX(i)*s);
+  }
+  g.morphAttributes.position=[new T.Float32BufferAttribute(pos,3)];
+  g.morphAttributes.normal=[new T.Float32BufferAttribute(norm,3)];
+}
+
 export function handmaker(){
   const surface=(roughness,metalness=0)=>new T.MeshStandardMaterial({vertexColors:true,roughness,metalness});
   const finishes={soft:surface(.72),sheen:surface(.34),metal:surface(.3,.62),glow:new T.MeshBasicMaterial({vertexColors:true,toneMapped:false})};
@@ -184,6 +200,7 @@ export function handmaker(){
     if(name===av)return;av=name;
     if(!parts)return;
     const o=WARDROBE[name]||DEFAULT,look={arm:join(o.arm)};
+    for(const [g] of look.arm)elbowBend(g);
     for(const pose of POSES){
       const list=[[`${o.shape}-${pose}`,o.scaled?over(plain(o.hand),scales(...o.scaled)):o.hand,o.finish]];
       if(o.plates)list.push(['plates-'+pose,...o.plates]);
@@ -206,6 +223,7 @@ export function handmaker(){
     o.wear=look=>{for(const [name,g] of [...Object.entries(groups),['arm',inner]]){
       g.clear();for(const [geometry,material] of look[name]){const m=new T.Mesh(geometry,material);m.frustumCulled=false;g.add(m)}
     }};
+    o.flex=amount=>{for(const m of inner.children)m.morphTargetInfluences[0]=amount};
     o.pose=name=>{for(const key of POSES)groups[key].visible=key===name};o.pose('open');
     pair.push(o);if(current)o.wear(current);
     return o;

@@ -131,7 +131,7 @@ const identity=new T.Quaternion();
 
 // Camera space, in metres. Lift the spear away from the waist first, so the
 // subsequent draw toward the shoulder shortens a visible length of forearm.
-const sleeveAxis=new T.Vector3(0,0,1),elbow=new T.Vector3(),armAim=new T.Quaternion(),elbowRotation=new T.Quaternion();
+const sleeveAxis=new T.Vector3(0,0,1),elbow=new T.Vector3(),elbowTarget=new T.Vector3(),armAim=new T.Quaternion(),elbowRotation=new T.Quaternion();
 export function firstPersonThrow(right,left,cast,aspect){
   const {age}=cast;
   const raise=ease(-1000,-620,age),coil=ease(-650,-285,age);
@@ -141,11 +141,16 @@ export function firstPersonThrow(right,left,cast,aspect){
   const x=(.235-.061*raise+.118*coil-.169*drive-.065*follow)*width;
   const y=-.16+.218*raise+.081*coil-.155*drive-.125*follow;
   const z=-.42-.19*raise+.307*coil-.48*drive+.11*follow;
-  right.position.lerp(elbow.set(x,y,z),blend);
+  // Keep the grip behind the upper right edge throughout the plunge charge.
+  // Push through the frame only on the final throwing stroke.
+  const tuck=cast.plunge?ease(-1000,-835,age)*(1-drive):0;
+  right.position.lerp(elbow.set(x,y,z).lerp(elbowTarget.set(
+    (.53+.064*coil)*width,.337+.142*coil,-.325+.213*coil
+  ),tuck),blend);
   if(age<0){
     // Aim the plunge inward so the back of the shaft clears the lens.
     if(cast.plunge)
-      right.rotation.set(-1.41+.035*raise+.09*coil-.08*drive,.12+.18*raise+.08*coil-.21*drive,-1.56,'YXZ');
+      right.rotation.set(-1.41-.48*tuck-.13*coil-.06*drive,.12+.17*tuck+.077*coil-.04*drive,-1.56,'YXZ');
     else right.rotation.set(-1.41+.10*raise-.30*coil+.06*drive,.12-.29*raise+.078*coil+.12*drive,-1.56,'YXZ');
   }else{
     right.pose('open');
@@ -174,15 +179,16 @@ export function firstPersonDive(right,left,age,aspect){
   const reach=Math.sin(Math.PI*swing),overhead=brace*(1-swing);
   right.position.lerp(elbow.set(
     width*(.29+.046*Math.sin(lift*Math.PI)-.077*lift-.118*swing),
-    -.19+.404*lift+.048*brace+.206*overhead-.48*swing+.073*bounce,
-    -.56-.105*Math.sin(lift*Math.PI)+.045*brace-.188*reach-.085*swing
+    -.19+.404*lift+.048*brace+.262*overhead-.48*swing+.073*bounce,
+    -.56-.105*Math.sin(lift*Math.PI)+.045*brace+.185*overhead-.188*reach-.085*swing
   ),blend);
   hammerAngles.set(-.42-.31*lift+.48*brace-1.94*snap+.31*bounce,
     .08-.28*lift+.28*swing+.36*overhead,-1.73+1.45*lift+.14*brace-1.42*swing-.94*overhead);
   right.quaternion.slerp(hammerPose.setFromEuler(hammerAngles),blend);
-  elbow.set((.49-.14*overhead)*width,-.28,-.05).sub(right.position).normalize();
+  elbow.set((.49-.12*overhead)*width,-.28,-.05-.29*overhead).sub(right.position).normalize();
   armAim.setFromUnitVectors(sleeveAxis,elbow);
   right.arm.quaternion.slerp(armAim.premultiply(elbowRotation.copy(right.quaternion).invert()),blend);
+  right.flex(overhead);
   left.position.x+=blend*(.09*lift-.155*swing);
   left.position.y+=blend*(.118*lift-.19*swing);
   left.position.z-=blend*(.235*lift-.18*swing);
