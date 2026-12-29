@@ -566,7 +566,7 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
       stick.firstChild.style.transform = 'translate(' + vx * radius + 'px,' + vy * radius + 'px)';
     }
     stick.onpointerdown = (e) => {
-      if (arrival || mine.hit || pointer != null || e.button !== 0) return;
+      if (arrival || pointer != null || e.button !== 0) return;
       pointer = e.pointerId;
       stick.setPointerCapture(pointer);
       steer(e);
@@ -605,7 +605,8 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
         if (occupied(spot.x, spot.y)) note('That spot is taken.', 1200);
         else mine.goal = pending = spot;
       }
-      if (pointer != null && Math.hypot(vx, vy) > 0.12) {
+      // A held stick works through your own swing, and takes over again after a knockback.
+      if (pointer != null && Math.hypot(vx, vy) > 0.12 && (!mine.hit || mine.hit.attack)) {
         const x = clamp(mine.x + vx * dt * 0.36),
           y = clamp(mine.y + (vy * dt * 0.36) / 0.42);
         const goal = !occupied(x, y) ? { x, y } : !occupied(x, mine.y) ? { x, y: mine.y } : { x: mine.x, y };

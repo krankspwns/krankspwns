@@ -384,7 +384,7 @@
   }
   async function invite() {
     const url = location.origin + '/last-train.html?room=' + state.code;
-    try { await navigator.clipboard.writeText(url); announce('Link copied'); (root.querySelector('[data-invite]>span') || root.querySelector('[data-invite]')).textContent = 'Copied!'; }
+    try { await navigator.clipboard.writeText(url); announce('Link copied'); const sign = root.querySelector('[data-invite]>span,.invite-seat>span') || root.querySelector('[data-invite]'); if (sign) sign.textContent = 'Copied!'; }
     catch { error = 'Copy this link: ' + url; render(); }
   }
   function trainMark(cls = '') {
@@ -598,7 +598,7 @@
       warmedNight=true;
       // Warm the scene modules without constructing another WebGL context.
       import('/mobile/last-train/boarding.js?v=3').catch(()=>{});
-      import('/last-train-station.js?v=2').then(m=>m.preloadStation()).catch(()=>{});
+      import('/last-train-station.js?v=3').then(m=>m.preloadStation()).catch(()=>{});
       import('/last-train-night.js?cabin=11').catch(()=>{});
       import('/last-train-pass.js').then(m=>m.preloadPass()).catch(()=>{});
       import('/last-train-ballot.js?v=3').catch(()=>{});
@@ -683,9 +683,9 @@
         'data-focus': 'inspect-' + p.id, onclick: () => travellerProfile(p) }));
       return seatPlate(p.id, seat);
     });
-    // The first journey needs five. Each empty place is a shortcut to the invite menu.
-    const open = Array.from({ length: Math.max(0, 5 - n) }, (_, i) => seatPlate('open-' + (n + i), el('div', { class: 'seat open-seat' },
-      el('button', { type: 'button', class: 'invite-seat', 'aria-label': 'Invite a friend', 'data-focus': 'open-' + i, onclick: e => { e.stopPropagation(); inviteMenu(e.currentTarget); } }, txt('i', '', '+'), txt('span', '', 'Invite')))));
+    // The first journey needs five. Each empty place opens the invite menu, and one stays until the train is full.
+    const open = Array.from({ length: n < 5 ? 5 - n : n < 12 ? 1 : 0 }, (_, i) => seatPlate('open-' + (n + i), el('div', { class: 'seat open-seat' },
+      el('button', { type: 'button', class: 'invite-seat', 'aria-label': 'Invite a friend', 'data-focus': 'open-' + i, onclick: e => { e.stopPropagation(); inviteMenu(e.currentTarget); } }, el('i', { 'aria-hidden': 'true' }), txt('span', '', 'Invite')))));
     return el('section', { class: 'panel roster-panel' },
       el('div', { class: 'departure-board' }, txt('span', 'board-line', 'PLATFORM 07 · LAST DEPARTURE'),
         el('div', { class: 'board-main' }, el('span', { class: 'board-code room-code', 'aria-label': 'Room code ' + state.code }, ...[...state.code].map(c => txt('i', '', c))),
@@ -869,7 +869,7 @@
         elapsed:Math.max(0,duration-(state?.remainingMs || 0)/1000+(state?.paused ? 0 : (Date.now()-state?.receivedAt)/1000))};
     };
     const scene=ticket||slots.length ? import('/mobile/last-train/boarding.js?v=3').then(({mount})=>()=>mount(canvas,looks,timeline,slots))
-      : import('/last-train-station.js?v=2').then(({mount})=>()=>mount(canvas,looks,timeline));
+      : import('/last-train-station.js?v=3').then(({mount})=>()=>mount(canvas,looks,timeline));
     scene.then(start=>{ if (canvas.isConnected) start(); }).catch(()=>{});
     return canvas;
   }

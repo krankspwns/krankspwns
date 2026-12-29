@@ -292,10 +292,12 @@ export function mount(canvas, cast, timeline) {
     const sway = calm || lobby ? 0 : Math.sin(time * 0.35) * 0.12;
     // In the lobby the group fills the space between the departure board, the controls and the settings.
     const spots = lobby ? Math.max(n, 5) : n;
+    // From five up to a full train, one invite place stays at the end of the front row.
+    const extra = lobby && n >= 5 && n < 12 ? 0.75 : 0;
     if (lobby) {
       const free = Math.max(0.3, (lobby.right - lobby.left) / width),
         clear = Math.max(0.3, (lobby.bottom - lobby.top) / height);
-      const across = (rows > 1 ? perRow * 1.32 + 0.5 : spots * 1.22 + 0.4) / (aspect * free);
+      const across = (rows > 1 ? (perRow + extra) * 1.32 + 0.5 : (spots + extra) * 1.22 + 0.4) / (aspect * free);
       tall = Math.max(across, (rows > 1 ? 2.2 : 1.9) / clear);
       focus = 2.4;
       lift = 0.55;
@@ -317,8 +319,9 @@ export function mount(canvas, cast, timeline) {
     camera.updateMatrixWorld();
 
     // ---- the travellers ----
-    const wide = lobby ? Math.min(rows > 1 ? 1.95 : 1.65, (tall * aspect * Math.max(0.3, (lobby.right - lobby.left) / width) - 0.4) / (rows > 1 ? perRow + 0.1 : spots)) : Math.min(rows > 1 ? 1.6 : 2, (wideH * aspect - 1.1) / Math.max(perRow, 1));
-    const lanes = Math.ceil(n / 2);
+    const wide = lobby ? Math.min(rows > 1 ? 1.95 : 1.65, (tall * aspect * Math.max(0.3, (lobby.right - lobby.left) / width) - 0.4) / (rows > 1 ? perRow + 0.1 + extra : spots + extra)) : Math.min(rows > 1 ? 1.6 : 2, (wideH * aspect - 1.1) / Math.max(perRow, 1));
+    const lanes = Math.ceil(n / 2),
+      shift = (extra / 2) * wide; // the line makes room for the invite place
     const edge = (tall * aspect) / 2 + 1.2;
     const plate = (id, x, y, z, size) => {
       point.set(x, y, z).project(camera);
@@ -329,7 +332,7 @@ export function mount(canvas, cast, timeline) {
       const { root, shadow, i, mixer, idle, walk, cheer } = actor;
       if (waiting) {
         // Walk to the right place: newcomers and leavers use the left end of the platform.
-        const [tx, tz] = actor.leaving ? [-edge - 1, 2.6] : lobby && spots > n ? [(i - (spots - 1) / 2) * wide, 2.6] : spot(i, wide);
+        const [tx, tz] = actor.leaving ? [-edge - 1, 2.6] : lobby && spots > n ? [(i - (spots - 1) / 2) * wide, 2.6] : [spot(i, wide)[0] - shift, spot(i, wide)[1]];
         if (actor.x == null || calm) {
           const enter = actor.person.fresh && !calm;
           actor.x = enter ? -edge : tx;
@@ -421,11 +424,12 @@ export function mount(canvas, cast, timeline) {
     }
     met = true;
     places.forEach((m, i) => {
-      m.visible = !!lobby && i >= n && i < spots;
+      m.visible = !!lobby && (extra ? i === 0 : i >= n && i < spots);
       if (!m.visible) return;
-      m.position.set((i - (spots - 1) / 2) * wide, 0.03, 2.6);
+      const last = rows > 1 ? perRow * 2 - 2 : n - 1;
+      m.position.set(extra ? spot(last, wide)[0] - shift + 0.9 * wide : (i - (spots - 1) / 2) * wide, 0.03, 2.6);
       m.material.opacity = 0.42 + (calm ? 0 : 0.16 * Math.sin(time * 2 + i));
-      plate('open-' + i, m.position.x, 0, 2.6, 0.95);
+      plate('open-' + (extra ? n : i), m.position.x, 0, 2.6, 0.95);
     });
 
     // ---- snow and steam ----

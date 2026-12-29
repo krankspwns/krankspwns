@@ -466,10 +466,15 @@ body.lt-mobile:has(#lt-app:is([data-phase=home],[data-phase=lobby],[data-phase=b
 .lt-mobile .in-room .card-button {white-space:nowrap;border-radius:9px}
 .lt-mobile .train-menu summary {
   display:grid;place-items:center;width:40px;height:38px;cursor:pointer;color:#ffdb96;
-  background:#06152580;border-radius:10px;list-style:none
+  background:none;border-radius:50%;list-style:none
 }
 .train-menu summary::-webkit-details-marker {display:none}
-.train-menu[open] summary {box-shadow:inset 0 0 0 1px #eac483}
+.lt-mobile #lt-app .track-menu {display:block;width:100%!important;height:100%!important;max-width:none;flex:none;filter:drop-shadow(0 2px 3px #0009)}
+.track-menu :is(.track-a,.track-b,.track-c,.track-rails) {transform-box:fill-box;transform-origin:center;transition:transform .22s,opacity .16s}
+.train-menu[open] .track-a {transform:translateY(8.4px) rotate(45deg) scaleX(1.1)}
+.train-menu[open] .track-c {transform:translateY(-8.4px) rotate(-45deg) scaleX(.87)}
+.train-menu[open] :is(.track-b,.track-rails) {opacity:0}
+@media(prefers-reduced-motion:reduce) {.track-menu * {transition:none!important}}
 .lt-mobile #lt-app .train-menu .lt-topbar {
   position:absolute;top:calc(var(--top) + 50px);left:var(--left);z-index:101;
   display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0;padding:12px;
@@ -975,9 +980,12 @@ body.lt-mobile:has(.role-dock.revealed) {overflow:hidden}
   background:none;border:0;box-shadow:none;color:#ffe6b0;font-size:clamp(12px,1.5vw,15px);font-weight:700;text-shadow:0 1px 4px #000
 }
 .invite-seat i {
-  display:grid;place-items:center;width:clamp(34px,11dvh,58px);aspect-ratio:1;border-radius:50%;font:500 clamp(24px,8dvh,42px)/1 Inter,sans-serif;
+  display:grid;place-items:center;width:clamp(34px,11dvh,58px);aspect-ratio:1;border-radius:50%;position:relative;
   background:#101c31c9;border:2px dashed #ffd48a
 }
+/* Drawn, not typed: a typed plus sits on the text line, below the middle. */
+.invite-seat i::before,.invite-seat i::after {content:'';position:absolute;inset:0;margin:auto;width:42%;height:3px;border-radius:2px;background:#ffe6b0;box-shadow:0 1px 3px #0009}
+.invite-seat i::after {rotate:90deg;box-shadow:none}
 @media(prefers-reduced-motion:no-preference) {
   html:not(.lt-calm) .invite-seat i {animation:seat-call 2.4s ease-in-out infinite alternate}
   @keyframes seat-call {to{box-shadow:0 0 16px #ffce7a99;background:#33301fd0}}
@@ -1017,8 +1025,7 @@ body.lt-mobile:has(.role-dock.revealed) {overflow:hidden}
 .lt-mobile #lt-app .departure-board .board-code {letter-spacing:0!important;font-size:inherit!important;background:none;border:0;padding:0;margin:0;-webkit-text-fill-color:currentColor;text-shadow:none}
 .lt-mobile #lt-app.full-scene .train-menu {position:relative;z-index:30;flex:none}
 .lt-mobile #lt-app.full-scene .train-menu summary {
-  width:clamp(44px,12dvh,56px);height:clamp(44px,12dvh,56px);border-radius:9px;color:#2b1808;
-  background:linear-gradient(#ffe0a0,#d99c48);box-shadow:inset 0 1px #fff6d8,inset 0 -2px #9b6423,0 2px 5px #0008
+  width:clamp(46px,13dvh,62px);height:clamp(46px,13dvh,62px);padding:0!important
 }
 /* An open menu lies over the settings on narrow screens. */
 .lt-mobile #lt-app.full-scene .compact-room .roster-panel:has(.train-menu[open]) {position:relative;z-index:12;overflow:visible!important;contain:none}
@@ -1029,7 +1036,7 @@ body.lt-mobile:has(.role-dock.revealed) {overflow:hidden}
 }
 .lt-mobile #lt-app.full-scene .departure-board .lt-topbar {left:-6px}
 /* Every choice is the same tile: a picture over its name. */
-.lt-mobile #lt-app.full-scene .menu-tiles :is(.menu-tile,.lt-fabs>button:not([hidden])) {
+.lt-mobile #lt-app.full-scene :is(.menu-tiles,.platform-side) :is(.menu-tile,.lt-fabs>button:not([hidden])) {
   box-sizing:border-box;width:100%!important;min-width:0;height:clamp(60px,18dvh,76px)!important;min-height:0!important;margin:0!important;padding:5px 2px 6px!important;
   display:flex!important;flex-direction:column;align-items:center;justify-content:space-between;gap:2px;position:relative;
   font:650 12px/1.15 Inter,system-ui,sans-serif!important;letter-spacing:0!important;text-transform:none;text-align:center;color:#ffe9c0!important;text-shadow:none;
@@ -1054,20 +1061,47 @@ body.lt-mobile:has(.role-dock.revealed) {overflow:hidden}
 .tile-bot .tile-art[data-minus]::after {content:attr(data-minus);position:absolute;right:-3px;bottom:-2px;width:16px;height:16px;border-radius:50%;background:#c9405e;color:#fff;font:800 14px/16px system-ui;text-align:center}
 .tile-credits {display:flex;align-items:center;gap:3px;font-weight:800;color:#ffd98d}
 .tile-credits i {display:grid;place-items:center;width:14px;height:14px;border-radius:50%;background:#ffd98d;color:#3b2508;font:900 9px/1 Inter,system-ui}
-.menu-tiles :is(.pf-bot-controls,.pf-bot-row,.lt-fabs) {display:contents!important}
+:is(.menu-tiles,.platform-side) :is(.pf-bot-controls,.pf-bot-row,.lt-fabs) {display:contents!important}
 .lt-mobile #lt-app[data-phase=lobby] .menu-tiles .lt-fabs {display:none!important}
 .menu-tiles .lt-fabs>button>span:not(.art48) {display:none!important}
 .lt-mobile #lt-app.full-scene .menu-tiles .lt-fabs>button[data-label]::after {content:attr(data-label)!important;position:static;display:block;width:auto;height:auto;background:none;font:inherit;color:inherit}
 .lt-mobile #lt-app.full-scene .menu-tiles .lt-fabs>button::before {width:clamp(30px,9.5dvh,42px)!important;height:clamp(30px,9.5dvh,42px)!important;flex:none;margin:0}
-.menu-tiles .pf-bot-controls>p {display:none}
+:is(.menu-tiles,.platform-side) .pf-bot-controls>p {display:none}
 .lt-mobile #lt-app.full-scene .menu-tiles .room-badge {grid-column:auto/-1;margin:0;align-self:center;display:grid;justify-items:center;line-height:1}
 .lt-mobile #lt-app.full-scene .menu-tiles .room-badge .room-code {font-size:24px!important}
 @media(max-height:345px) {
   .menu-tile .tile-art,.lt-mobile #lt-app .menu-tile .players-face {width:28px!important;height:28px!important}
   .lt-mobile #lt-app.full-scene .menu-tiles .lt-fabs>button::before {width:28px!important;height:28px!important}
-  .lt-mobile #lt-app.full-scene .menu-tiles :is(.menu-tile,.lt-fabs>button:not([hidden])) {height:56px!important;font-size:11px!important}
+  .lt-mobile #lt-app.full-scene :is(.menu-tiles,.platform-side) :is(.menu-tile,.lt-fabs>button:not([hidden])) {height:56px!important;font-size:11px!important}
 }
 @media(max-width:660px) {
   .lt-mobile #lt-app.full-scene :is(.role-intro,.platform-scene) .scene-hud h1 {font-size:14px!important;white-space:nowrap}
   .lt-mobile #lt-app.full-scene .role-intro .scene-hud {gap:7px}
+}
+/* The platform sign, with Players, bots and Invite hanging beside it. */
+.platform-head {position:relative;z-index:20;align-self:center;display:flex;align-items:stretch;gap:clamp(6px,1vw,12px);margin-top:clamp(7px,2.6dvh,22px);max-width:100%}
+.platform-head .departure-board {margin-top:0;flex:none}
+.platform-side {display:flex;gap:clamp(4px,.7vw,8px)}
+.lt-mobile #lt-app.full-scene .platform-side .menu-tile.menu-tile.menu-tile {
+  width:clamp(54px,7.5vw,78px)!important;height:auto!important;align-self:stretch;padding:4px 2px!important;justify-content:center;gap:2px;
+  font-size:clamp(10px,1.3vw,13px)!important;border-radius:9px!important;border:2px solid #b98d4f!important;
+  background:linear-gradient(#182338,#0a1120)!important;box-shadow:inset 0 0 0 2px #060a14,0 5px 16px #000a!important
+}
+.lt-mobile #lt-app.full-scene .platform-side .tile-art {width:clamp(28px,8.4dvh,42px);height:clamp(28px,8.4dvh,42px)}
+.lt-mobile #lt-app.full-scene[data-phase=lobby] .train-menu .menu-tiles {grid-template-columns:repeat(6,minmax(0,1fr));width:min(530px,calc(100vw - 24px - var(--left) - var(--right)))}
+.lt-mobile #lt-app.full-scene .storage-warning {top:calc(var(--top) + clamp(76px,22dvh,120px))}
+@media(max-width:700px) {
+  .platform-head {gap:5px}
+  .lt-mobile .platform-head .departure-board {column-gap:7px;padding-right:8px}
+  .platform-head .board-line {letter-spacing:0}
+  .platform-head .board-main {gap:6px}
+  .lt-mobile #lt-app.full-scene .platform-side .menu-tile.menu-tile.menu-tile {width:41px!important}
+  .platform-side .menu-tile>span {display:none}
+}
+@media(max-width:620px) {
+  .lt-mobile #lt-app.full-scene .platform-side .menu-tile.menu-tile.menu-tile {width:35px!important}
+  .lt-mobile #lt-app.full-scene .platform-side .tile-art {width:26px;height:26px}
+  .platform-side {gap:3px}
+  .lt-mobile #lt-app.full-scene .platform-head .train-menu summary {width:42px;height:44px}
+  .lt-mobile .platform-head .departure-board {column-gap:5px;padding:4px 6px 6px 4px}
 }

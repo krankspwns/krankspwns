@@ -66,17 +66,19 @@ for (const [width,height] of [[568,320],[740,369],[852,393],[1024,768]]) {
       await expect(page.locator('.lt-invite-menu')).toBeVisible();
       await page.keyboard.press('Escape');
       await expect(page.locator('.room-code')).toHaveText(/^[A-Z]{4}$/);
-      // The menu stays open while bots are added one after another.
+      // Players and bots hang beside the platform sign. The empty places invite. The rest is in the menu.
+      const beside=page.locator('.platform-side');
+      for(const name of ['Players','Add a bot'])await expect(beside.getByRole('button',{name,exact:true})).toBeInViewport({ratio:0.99});
       await page.locator('.train-menu summary').click();
       await expect(page.locator('.train-menu').getByRole('button',{name:'Profile'})).toBeInViewport({ratio:0.99});
-      for(const name of ['Settings','How to play','Sound','Language','Players','Invite','Leave'])await expect(page.locator('.train-menu').getByRole('button',{name,exact:true})).toBeInViewport({ratio:0.99});
+      for(const name of ['Settings','How to play','Sound','Language','Leave'])await expect(page.locator('.train-menu').getByRole('button',{name,exact:true})).toBeInViewport({ratio:0.99});
+      await page.locator('.train-menu summary').click();
       for(let i=2;i<=5;i++){
         await page.getByRole('button',{name:'Add a bot'}).click();
         await expect(travellers).toHaveCount(i);
       }
-      await page.locator('.train-menu summary').click();
       await expect(page.locator('.train-menu .lt-topbar')).toBeHidden();
-      await expect(openPlaces).toHaveCount(0);
+      await expect(openPlaces).toHaveCount(1); // one stays until the train is full
       await expect(start).toBeEnabled();
       const glimmer=()=>start.evaluate(n=>getComputedStyle(n,'::after').animationName);
       expect(await glimmer()).toBe(width===740?'ticket-gold-glint':'none');
@@ -92,19 +94,17 @@ for (const [width,height] of [[568,320],[740,369],[852,393],[1024,768]]) {
       await shot('tools');
       await page.keyboard.press('Escape');
       await expect(page.locator('.lobby-grid .boarding-model.ready')).toHaveAttribute('data-loaded','5',{timeout:30000});
-      await expect(page.locator(".train-menu .pf-bot-row button")).toHaveCount(2);
+      await expect(page.locator(".platform-side .pf-bot-row button")).toHaveCount(2);
       await expect(page.locator('.train-menu')).not.toHaveAttribute('open','');
       await page.locator('.train-menu summary').evaluate(n=>n.blur());
       await shot('lobby');
       if (width === 740) {
-        await page.locator('.train-menu summary').click();
         await page.getByRole("button",{name:"Remove a bot"}).click();
         await expect(travellers).toHaveCount(4);
         await expect(start).toBeDisabled();
         // The button may be replaced by a refresh between locating it and reading its style.
         await expect.poll(glimmer).toBe('none');
         await page.getByRole("button",{name:"Add a bot"}).click();
-        await page.keyboard.press('Escape');
         await expect(start).toBeEnabled();
       }
       if (width === 852) {
@@ -168,7 +168,6 @@ for (const [width,height] of [[568,320],[740,369],[852,393],[1024,768]]) {
         await page.getByRole('button',{name:'Show room settings'}).click();
         await expect(settings).toBeVisible();
         const original = await page.locator('.lobby-grid .boarding-model').elementHandle();
-        await page.locator('.train-menu summary').click();
         for (let count = 6; count <= 12; count++) {
           await page.getByRole('button',{name:'Add a bot'}).click();
           await expect(page.locator('.roster .lt-player-face .pf-av')).toHaveCount(count);
@@ -176,6 +175,7 @@ for (const [width,height] of [[568,320],[740,369],[852,393],[1024,768]]) {
         await page.keyboard.press('Escape');
         await expect(page.locator('.seat .seat-label').last()).toBeInViewport({ratio:0.98});
         await expect(page.locator('.lobby-grid .boarding-model')).toHaveAttribute('data-loaded','12',{timeout:30000});
+        await expect(openPlaces).toHaveCount(0);
         expect(await original.evaluate(canvas => canvas === document.querySelector('.lobby-grid .boarding-model'))).toBe(true);
         expect((await page.locator(".roster .inspect-seat").first().boundingBox()).width).toBeGreaterThan(44);
         await shot('full-lobby');
@@ -338,7 +338,7 @@ test('landscape guests see the compact read-only rules and team counts', async (
   } finally {await page.close()}
 });
 
-test('landscape lobby menu holds the profile, players, invite and bots, without a game switcher', async ({browser,baseURL},info)=>{
+test('landscape lobby keeps players and bots beside the sign, invites on the platform and the rest in the menu, without a game switcher', async ({browser,baseURL},info)=>{
   const {call}=require('../helpers'), handler=require('../../api/last-train');
   const make=async(action,extra)=>(await call(handler,{action,requestId:crypto.randomUUID(),...extra})).j;
   const host=await make('create',{name:'Host'});
@@ -356,14 +356,16 @@ test('landscape lobby menu holds the profile, players, invite and bots, without 
     await expect(page.locator('.pf-switch-game')).toBeHidden();
     await expect(page.locator('#pf-dock')).toBeHidden();
     const menu=page.locator('.train-menu');
+    const beside=page.locator('.platform-side');
+    await beside.getByRole('button',{name:'Add a bot'}).click();
+    for(const name of ['Players','Add a bot','Remove a bot'])await expect(beside.getByRole('button',{name,exact:true})).toBeInViewport({ratio:0.99});
     await menu.locator('summary').click();
-    await page.getByRole('button',{name:'Add a bot'}).click();
-    await expect(page.locator('.pf-bot-remove')).toBeVisible();
     const sheet=await boxOf(menu.locator('.lt-topbar'));
     expect(sheet.x).toBeGreaterThanOrEqual(59);
     expect(sheet.y+sheet.height).toBeLessThanOrEqual(375-21);
     await page.screenshot({path:info.outputPath('host-controls.png')});
-    await menu.locator('[data-invite]').click();
+    await page.keyboard.press('Escape');
+    await page.locator('.invite-seat').first().click();
     await expect(page.locator('.lt-invite-menu')).toBeInViewport({ratio:0.99});
     await page.keyboard.press('Escape');
     await menu.locator('summary').click();
@@ -386,7 +388,7 @@ test('landscape browser carries the live cast from the lobby onto the platform a
     await page.addInitScript(s=>localStorage.setItem('lt-seat',JSON.stringify(s)),{code:host.code,pid:host.meId,tok:host.tok});
     await page.route('**/api/last-train**',route=>route.fulfill({json:rules.view(room,me)}));
     await page.goto('/last-train.html');
-    await expect(page.locator('.compact-room .seat')).toHaveCount(5);
+    await expect(page.locator('.compact-room .seat:not(.open-seat)')).toHaveCount(5);
     // One scene from the lobby to the train pulling away.
     await expect(page.locator('.lobby-grid .boarding-model.ready')).toHaveAttribute('data-loaded','5',{timeout:30000});
     const canvas=await page.locator('.boarding-model').elementHandle();

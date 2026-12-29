@@ -13,7 +13,8 @@
     menu.dataset.details = 'room-tools-' + phase;
     const toggle = document.createElement('summary');
     toggle.setAttribute('aria-label', 'Room menu');
-    toggle.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+    // The three bars are railway sleepers on a brass and enamel badge. Opened, they cross.
+    toggle.innerHTML = '<svg class="track-menu" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="track-brass" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff0b4"/><stop offset=".45" stop-color="#dca343"/><stop offset=".62" stop-color="#ffe9a5"/><stop offset="1" stop-color="#a8661c"/></linearGradient><radialGradient id="track-enamel" cx=".4" cy=".28" r=".85"><stop stop-color="#a5304a"/><stop offset=".6" stop-color="#6b1830"/><stop offset="1" stop-color="#3a0b1c"/></radialGradient></defs><circle cx="24" cy="24" r="23" fill="#2a1408"/><circle cx="24" cy="24" r="22" fill="url(#track-brass)"/><circle cx="24" cy="24" r="18.6" fill="#2a0913"/><circle cx="24" cy="24" r="17.8" fill="url(#track-enamel)"/><path class="track-rails" d="M20.4 9.5 16.4 38.5M27.6 9.5 31.6 38.5" stroke="#d9e3ee" stroke-width="1.8" stroke-linecap="round" opacity=".62"/><g fill="url(#track-brass)" stroke="#3a0b1c" stroke-width=".7"><rect class="track-a" x="14.4" y="13.6" width="19.2" height="4.4" rx="1.6"/><rect class="track-b" x="13" y="21.8" width="22" height="4.6" rx="1.6"/><rect class="track-c" x="11.8" y="30.2" width="24.4" height="4.8" rx="1.6"/></g><path d="M10.5 18.5A14.8 14.8 0 0 1 24 9" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".3"/></svg>';
     const top = root.querySelector('.lt-topbar');
     // The station scene fills the page. Everything the room bar held folds into this menu.
     const station = root.classList.contains('full-scene');
@@ -42,21 +43,39 @@
         tile('.guide-button', 'guide', 'How to play'),
         tile('.sound-pill', 'sound', 'Sound'),
         tile('.lang-pill', 'lang', 'Language'),
-        tile('[data-focus="players"]', 'players', 'Players'),
-        tile('[data-invite]', 'invite', 'Invite'),
       ];
+      const players = tile('[data-focus="players"]', 'players', 'Players'), invite = tile('[data-invite]', 'invite', 'Invite');
       const remove = tile('.pf-bot-remove', 'bot', 'Remove a bot');
       tile('.pf-bot-add', 'bot', 'Add a bot');
-      if (remove) remove.querySelector('.tile-art').dataset.minus = '−';
+      if (remove) {
+        remove.querySelector('.tile-art').dataset.minus = '−';
+        remove.querySelector(':scope>span').textContent = 'Remove';
+      }
       const tools = top.querySelector('.lt-fabs');
       // These buttons arrive late and redraw themselves, so name them as the menu opens. The style prints the name.
       menu.addEventListener('toggle', () => {
+        // Keep the whole menu on the screen, wherever the sign hangs.
+        top.style.translate = '';
+        const inset = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--app-right')) || 0;
+        const over = top.getBoundingClientRect().right - (innerWidth - inset - 8);
+        if (menu.open && over > 0) top.style.translate = -over + 'px';
         for (const [name, label] of [['roles-fab','Roles'],['notebook-launcher','Notes'],['letters-launcher','Letters'],['emote-fab','Reactions']]) {
           const button = tools?.querySelector('.' + name);
           if (button) button.dataset.label = window.ltI18n.t(label);
         }
       });
-      crew.push(card.querySelector('.pf-bot-controls'), tile('.leave-button', 'leave', 'Leave'),
+      // The lobby invites through the glowing empty places instead.
+      const board = root.querySelector('.departure-board'), gather = [players, card.querySelector('.pf-bot-controls'), board ? null : invite].filter(Boolean);
+      if (board) {
+        // In the lobby, everything for filling the platform hangs beside its sign.
+        const head = document.createElement('div'), side = document.createElement('div');
+        head.className = 'platform-head';
+        side.className = 'platform-side';
+        board.replaceWith(head);
+        side.append(...gather);
+        head.append(board, side);
+      } else crew.push(...gather);
+      crew.push(tile('.leave-button', 'leave', 'Leave'),
         tile('.restart-button', 'restart', 'Restart'), phase === 'lobby' ? null : badge, tools);
       badge?.remove(); // in the lobby the departure board shows the code
       top.replaceChildren(...crew.filter(Boolean));

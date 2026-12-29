@@ -538,6 +538,9 @@ test('open lounge votes on time, chats, pins and waits for the sealed ballot',as
     // Both screens must show the walk finished before the stick takes over.
     for(const view of [panel,other]) await expect.poll(()=>view.locator('[data-rider="'+rider.person.id+'"]').evaluate(n=>parseFloat(n.style.top)/n.parentNode.clientHeight),{timeout:30000}).toBeCloseTo(.68,1);
     const stick=await panel.locator('.salon-stick').boundingBox();
+    // Pressing the stick in the middle of a swing counts too.
+    await expect(panel.locator('.salon-punch')).toBeEnabled();
+    await panel.locator('.salon-punch').click();
     await page.mouse.move(stick.x+stick.width/2,stick.y+stick.height/2);
     await page.mouse.down();
     await page.mouse.move(stick.x+stick.width,stick.y+stick.height/2);
