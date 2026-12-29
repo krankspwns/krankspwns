@@ -13,7 +13,7 @@ export function spearMotion(p,now,duration){
   const up=ease(-790,-490,age);
   const back=ease(-550,-245,age);
   const snap=ease(-184,0,age);
-  return {bend,up:up*reset,draw:back*(1-snap),
+  return {age,bend,up:up*reset,draw:back*(1-snap),
     lift:up*(1-ease(-58,215,age)),reach:snap*reset,
     plant:ease(-930,-565,age)*reset,
     // Weight transfers to the front foot before the elbow straightens.
@@ -128,3 +128,34 @@ export function throwPose(a,cast,grounded){
   }
 }
 const identity=new T.Quaternion();
+
+// Camera space, in metres. Lift the spear away from the waist first, so the
+// subsequent draw toward the shoulder shortens a visible length of forearm.
+const sleeveAxis=new T.Vector3(0,0,1),elbow=new T.Vector3(),armAim=new T.Quaternion(),elbowRotation=new T.Quaternion();
+export function firstPersonThrow(right,left,cast,aspect){
+  const {age}=cast;
+  const raise=ease(-1000,-620,age),coil=ease(-650,-240,age);
+  const drive=ease(-172,18,age),follow=ease(0,155,age);
+  const blend=ease(-1000,-821,age)*(1-ease(105,440,age));
+  const width=Math.min(1.19,aspect/1.78);
+  const x=(.235+.037*raise+.026*coil-.191*drive)*width;
+  const y=-.16+.214*raise+.029*coil-.158*drive-.066*follow;
+  const z=-.42-.154*raise+.245*coil-.49*drive;
+  right.position.lerp(elbow.set(x,y,z),blend);
+  if(age<0){
+    // Rotate the shaft with the wrist, keeping the tip ahead of the grip.
+    right.rotation.set(-1.41-.14*raise-.09*coil+.05*drive,.12-.18*raise-.12*coil+.27*drive,-1.56,'YXZ');
+  }else{
+    right.pose('open');
+    right.rotation.set(.16-.39*blend,.2+.18*blend,-.16-.78*blend);
+  }
+  const guide=raise*(1-drive);
+  left.position.x+=.115*guide-.075*drive*blend;
+  left.position.y+=.14*guide-.065*drive*blend;
+  left.position.z-=.29*guide;
+  left.rotation.z-=.42*guide;
+  // The elbow folds down beside the player, then trails the wrist at release.
+  elbow.set(.46*width,-.32-.06*coil,-.06).sub(right.position).normalize();
+  armAim.setFromUnitVectors(sleeveAxis,elbow);
+  right.arm.quaternion.slerp(armAim.premultiply(elbowRotation.copy(right.quaternion).invert()),blend);
+}

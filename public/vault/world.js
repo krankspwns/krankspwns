@@ -3,7 +3,7 @@ import {fieldBatches} from './field-batches.js';
 import {rigBatches} from './rig-batch.js';
 import {detail,prepareDetail,propBatches} from './detail.js';
 import {islandEffects,showAura,drawAuras,handAura} from './island-fx.js';
-import {spearMotion,throwPose} from './spear-pose.js';
+import {spearMotion,throwPose,firstPersonThrow} from './spear-pose.js';
 import {netLauncher,netEffects} from './nets.js';
 import {explosions} from './explosion.js';
 import {stride,follow,reconcile} from './motion.js';
@@ -280,9 +280,11 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
     inner.rotation.set(-.54,.24,gentle?0:-t*5);
     dust.count=gentle?0:Math.ceil(18*k);
     const pose=fx.userData.pose;
+    const near=socket===right&&!hammer;
     for(let i=0;i<dust.count;i++){
       const a=i*2.4+t*3,u=1-((t*1.9+i*.618)%1);
-      pose.position.set(r*Math.cos(a)*u*1.8,r*Math.sin(a)*u*1.8,r*u*(hammer?Math.cos(i)*1.8:4));
+      // Keep the first-person charge sparks ahead of the wrist.
+      pose.position.set(r*Math.cos(a)*u*(near?1.2:1.8),r*Math.sin(a)*u*(near?1.2:1.8),r*u*(hammer?Math.cos(i)*1.8:near?2.2:4));
       pose.rotation.set(0,0,a);pose.scale.set(r*(.12+.24*k),r*.065,r*.08);
       pose.updateMatrix();dust.setMatrixAt(i,pose.matrix);
     }
@@ -807,7 +809,7 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
       if(p.dive){
         rig.rotation.y=p.angle;
         rig.rotation.x=p.dive.land?.87:p.dive.kind==='spear'?.2*windup:-.29*windup;
-        if(!view.gentle&&!reduceEffects&&pulse(30)){
+        if(!(first&&own&&p.dive.kind==='spear')&&!view.gentle&&!reduceEffects&&pulse(30)){
           const core=p.dive.kind==='spear'?blue:light;
           burst(q.set(x,p.y+1,z),t,core,p.dive.land?6:2,p.dive.land?.88:.45);
         }
@@ -1115,16 +1117,6 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
           right.position.y-=.036*mine.drive+.025*mine.squash;
         }
         const cast=spearMotion(player,now,vaultSimulation.CHARGE_MS);
-        if(cast){
-          right.position.x+=.095*cast.draw-.12*cast.reach;
-          right.position.y+=.065*cast.bend+.25*cast.lift-.14*cast.finish;
-          right.position.z+=.06*cast.draw-.1*cast.bend-.27*cast.reach;
-          right.rotation.x+=.32*cast.draw-.65*cast.finish;
-          left0.position.z-=.22*cast.turn;
-          left0.position.y+=.11*cast.turn;
-          left0.position.x+=.06*cast.turn;
-          if(!kind)right.pose('open');
-        }
         const use=usePose(player,now);
         if(use&&player.usedKind==='rocket'){
           right.position.y-=.072*use;right.position.z+=.052*use;
@@ -1139,7 +1131,7 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
         }else if(use&&liftItem(player)){
           right.position.x-=.17*use;right.position.y+=.12*use;right.rotation.z+=.52*use;
           left0.position.x+=.17*use;left0.position.y+=.11*use;left0.rotation.z-=.62*use;
-        }else if(use){
+        }else if(use&&!cast){
           right.position.x-=.14*use;right.position.y+=.12*use;
           right.rotation.x-=.65*use;right.position.z-=.12*use;
         }
@@ -1158,6 +1150,7 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
         bladeTrail(right,kind,player.swing,now-player.swing,!lowCombat&&kind===player.weapon);
         if(kind)right.arm.quaternion.copy(right.quaternion).invert().multiply(forearm);
         else right.arm.quaternion.identity();
+        if(cast)firstPersonThrow(right,left0,cast,camera.aspect);
         ownHat.visible=!!player.crown;ownHat.position.set(.0+lx,y0+.015,-.60);ownHat.rotation.set(.35,t*.6,0);
         if(player.crown){right.position.set(.15+lx,y0-.02,-.50);left0.position.set(-.15+lx,y0-.02,-.50);right.rotation.set(.25,.35,-.2);left0.rotation.set(.25,-.35,.2);right.pose('grip');left0.pose('grip')}
       }else{
