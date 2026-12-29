@@ -522,6 +522,8 @@ test('open lounge votes on time, chats, pins and waits for the sealed ballot',as
     const friend=await b.open('inspector');
     const other=friend.page.locator('.train-floor[open]');
     await expect(other.locator('.floor-end')).toBeHidden();
+    await expect(panel.locator('.floor-controls .voice-exit')).toBeHidden();
+    await expect(panel.locator('.floor-controls .voice-toggle')).toBeVisible();
     await expect(panel.locator('.salon-player.model-ready')).toHaveCount(9);
     await shot('salon');
     await panel.locator('.salon-punch').click();

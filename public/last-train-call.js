@@ -55,11 +55,12 @@ window.trainCall = function (controls, signal, note, privateTeam = false, option
   const action = document.createElement('button'),
     exit = document.createElement('button');
   action.classList.add('voice-toggle');
+  exit.classList.add('voice-exit');
   controls.append(action, exit);
   exit.textContent = options.exit || 'Leave voice';
   function paint() {
     action.disabled = joining || !enabled;
-    if (privateTeam) controls.dataset.mic = !stream ? 'off' : stream.getAudioTracks()[0].enabled ? 'live' : 'muted';
+    if (privateTeam || controls.classList.contains('floor-controls')) controls.dataset.mic = !stream ? 'off' : stream.getAudioTracks()[0].enabled ? 'live' : 'muted';
     const connected = Array.from(peers.values()).filter((p) => p.pc ? p.pc.connectionState === 'connected' : !!p.remote).length;
     exit.hidden = !stream;
     if (options.paint) {
