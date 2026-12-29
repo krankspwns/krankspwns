@@ -1,5 +1,7 @@
 # Friends · Four versions of J
 
+[Compare six more J1 colour schemes](palettes/)
+
 Static mockups using real lobby screenshots and sample players. The live interface is unchanged.
 
 ## J1 · Porcelain
