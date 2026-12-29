@@ -715,7 +715,10 @@ export function scenery(scene,renderer,limited,phone,compare=false,benchmark=fal
   let hasVault=false;
   landmarks.ready.then(ok=>hasVault=ok);
   // Before the landmarks are first drawn, so their shaders are only built once.
-  if(fine)landmarks.ready.then(()=>fine.finish(world));
+  if(fine){
+    landmarks.ready.then(()=>fine.finish(world));
+    Promise.all([landmarks.ready,fine.vault]).then(([ok,vault])=>{if(ok&&vault)landmarks.rebuildVault(vault)});
+  }
   function optimize(camera,frustum){
     const enabled=!!frustum;
     combineShrines(enabled);

@@ -6,7 +6,7 @@ import struct
 CORNERS = [SUN] if COURT else [Matrix.Rotation(i * pi / 2, 3, 'Z') @ SUN for i in range(4)]
 # things that throw shade but are drawn by the game
 bpy.ops.import_scene.gltf(filepath=os.path.join(HD, '../../../public/models/vault/kingdom.glb')); new_ = list(bpy.context.selected_objects)
-want = {'court': ('Treasury', 'Balconies', 'Vault gardens'), 'verdant': ('Emerald arch', 'Palm fans'), 'astral': ('Orrery', 'Amethyst', 'Astral core'), 'glacier': ('Frozen gate', 'Fir boughs', 'Glacier'), 'inferno': ('Foundry', 'Sunbreaker')}[AREA]
+want = {'vault': ('nothing',), 'court': ('Treasury', 'Balconies', 'Vault gardens'), 'verdant': ('Emerald arch', 'Palm fans'), 'astral': ('Orrery', 'Amethyst', 'Astral core'), 'glacier': ('Frozen gate', 'Fir boughs', 'Glacier'), 'inferno': ('Foundry', 'Sunbreaker')}[AREA]
 mark = bpy.data.objects.new('mark', None); COL.objects.link(mark); PROP = []
 grey = bpy.data.materials.new('grey')
 for o in new_:
@@ -31,7 +31,8 @@ def light(sun, sky): su.energy = pi if sun is not None else 0; bg.inputs[1].defa
 if MODE == 'preview':
     light(SUN, .35); S.render.resolution_x, S.render.resolution_y = 844, 390; S.view_settings.view_transform = 'AgX'; cd = bpy.data.cameras.new('c'); cd.sensor_fit = 'VERTICAL'; cd.angle = radians(66); co = bpy.data.objects.new('c', cd); COL.objects.link(co); S.camera = co
     C2 = lambda x, y, z: M[0] @ Vector((x, y, z))
-    views = (((3, -13, 2.2), (0, 20, 3)), ((14, -14, 1.8), (30, -30, 2)), ((0, 0, 45), (0, .1, 0))) if COURT else (((1.5, -13, 2), (0, 10, 2)), ((-7, 3, 1.8), (8, -4, 1.6)), ((0, -20, 24), (0, 4, 0)))
+    if AREA == 'vault': C2 = lambda x, y, z: Vector((x, y, z))
+    views = (((0, 3, 6.5), (0, 34.5, 9.6)), ((-14, 14, 6), (-9, 36, 8)), ((4, 20, 9), (-2, 34.5, 10.6)), ((9, 24, 3.6), (14, 33, 6))) if AREA == 'vault' else (((3, -13, 2.2), (0, 20, 3)), ((14, -14, 1.8), (30, -30, 2)), ((0, 0, 45), (0, .1, 0))) if COURT else (((1.5, -13, 2), (0, 10, 2)), ((-7, 3, 1.8), (8, -4, 1.6)), ((0, -20, 24), (0, 4, 0)))
     for i, (p, t) in enumerate(views): co.location = p = C2(*p); co.rotation_euler = (C2(*t) - p).to_track_quat('-Z', 'Y').to_euler(); S.render.filepath = f'{OUT}/pre-{AREA}{i}.png'; bpy.ops.render.render(write_still=True)
     print('PREVIEW', round(time.time() - T0), 's'); sys.exit()
 SIZE = int(os.environ.get('LM', 2048))
@@ -46,7 +47,7 @@ def join(objs, name):
     bpy.context.view_layer.objects.active = objs[0]; bpy.ops.object.join(); objs[0].name = name; return objs[0]
 rest = [o for o in OBJ if o not in cliff]
 for o in rest: trim(o)
-rest = [o for o in rest if len(o.data.polygons)]; shards = [o for o in rest if o.data.materials[0] == gem]; still = join([o for o in rest if o not in shards], 'still'); shards = join(shards, 'shards'); cliff = join(cliff, 'cliff')
+rest = [o for o in rest if len(o.data.polygons)]; shards = [o for o in rest if o.data.materials[0].name.endswith('crystal')]; still = join([o for o in rest if o not in shards], 'still'); shards = join(shards, 'shards'); cliff = join(cliff, 'cliff') if cliff else None
 bpy.ops.object.select_all(action='DESELECT'); still.select_set(True); bpy.context.view_layer.objects.active = still; u = still.data.uv_layers.new(name='light'); still.data.uv_layers.active = u
 bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=1.2, island_margin=.0007, area_weight=0, correct_aspect=True, scale_to_bounds=False); bpy.ops.object.mode_set(mode='OBJECT')
 print('UNWRAPPED', AREA, len(still.data.polygons), round(time.time() - T0), 's', flush=True)
@@ -65,7 +66,7 @@ for m in MATS.values():
     l.new(b.outputs[0], d.inputs[0]); l.new(ge.outputs['Normal'], d.inputs[1]); l.new(d.outputs['Value'], k.inputs[0]); l.new(k.outputs[0], e.inputs[0]); l.new(e.outputs[0], n['Material Output'].inputs[0])
 wear = np.clip(denoise(bake(still, 'EMIT', SIZE, 8)).mean(-1), 0, 1); print('WEAR', AREA, round(time.time() - T0), 's', flush=True)
 def pack(name, *c): Image.fromarray((np.stack(c, -1)[::-1] * 255).astype('uint8')).save(f'{OUT}/{name}.webp', quality=88, method=6)
-if COURT: pack('court-a', suns[0], sky_, wear)
+if COURT: pack(f'{AREA}-a', suns[0], sky_, wear)
 else: pack(f'{AREA}-a', *suns[:3]); pack(f'{AREA}-b', sky_, wear, suns[3])
 # ---------- scatter ----------
 for o in new_: o.hide_viewport = o not in PROP
@@ -87,7 +88,13 @@ for c in range(COUNT):
     if d > -.30 and q < (.6 if COURT else .8): put('grass', p - UP * .02, UP, RNG.uniform(.55, .95) * (1.0 + .7 * d), RNG.uniform(0, 6.28))
     elif q > .985 or b and q > .90: put('fern', p, UP, RNG.uniform(.40, .70), RNG.uniform(0, 6.28))
     elif q > .90 and mnoise.noise(Vector((x * .35, y * .35, 9))) > .05: put('flower', p, UP, RNG.uniform(.8, 1.3), RNG.uniform(0, 6.28))
-if COURT:
+def vine(p, out, length):
+    side = Vector((-out.y, out.x, 0)); q = Vector(p); t = 0
+    while t < length:
+        q = q + Vector((0, 0, -.16)) + side * RNG.normal(0, .06); t += .16; ok_, h, n, *_ = hit(q + out * .7, -out, 1.4)
+        for _ in range(2 if t < length * .6 else 1): z = (h + n * .05 if ok_ else q) + side * RNG.normal(0, .18 * (1 - .6 * t / length)); nn_ = ((n if ok_ else out) + UP * .5 + Vector(RNG.normal(0, .25, 3))).normalized(); put('ivy', z, nn_, RNG.uniform(.30, .52), RNG.uniform(0, 6.28))
+if AREA == 'vault': plant()
+elif COURT:
     for l_ in GAME['beds']:
         for b in l_:
             f = Matrix.Translation((b['x'], -b['z'], .66)) @ Matrix.Rotation(b['a'], 4, 'Z')
@@ -96,11 +103,6 @@ if COURT:
 for _ in range(PETALS):
     a, r = RNG.uniform(0, tau), spread * (.98 if COURT else .55) * RNG.uniform() ** .5; p, n, m = ground(mid.x + r * cos(a), mid.y + r * sin(a), 3)
     if p and n.z > .7: put('petal', p + n * .012, n, RNG.uniform(.06, .12), RNG.uniform(0, 6.28))
-def vine(p, out, length):
-    side = Vector((-out.y, out.x, 0)); q = Vector(p); t = 0
-    while t < length:
-        q = q + Vector((0, 0, -.16)) + side * RNG.normal(0, .06); t += .16; ok_, h, n, *_ = hit(q + out * .7, -out, 1.4)
-        for _ in range(2 if t < length * .6 else 1): z = (h + n * .05 if ok_ else q) + side * RNG.normal(0, .18 * (1 - .6 * t / length)); nn_ = ((n if ok_ else out) + UP * .5 + Vector(RNG.normal(0, .25, 3))).normalized(); put('ivy', z, nn_, RNG.uniform(.30, .52), RNG.uniform(0, 6.28))
 for a, r, z, L in VINES: a = radians(a); p = M[0] @ Vector((r * cos(a), r * sin(a), z)); o = (M[0].to_3x3() @ Vector((-cos(a), -sin(a), 0))); vine(p, o, L * RNG.uniform(.6, 1.3))
 # ---------- export: one gzip per area. Columns of deltas squeeze far better than raw vertices. ----------
 import gzip
@@ -114,7 +116,7 @@ for k, v in SC.items():
     b = np.zeros((n, 8), np.uint8); b[:, :3] = np.round(a[:, 3:6] * 127 + 128); b[:, 3:8] = np.round(np.clip(a[:, 8:13], 0, 1) * 255)
     head['plants'][k] = [n, column(q), column(b)]
 total = 0
-for o in (still, shards, cliff):
+for o in filter(None, (still, shards, cliff)):
     me = o.data; me.calc_loop_triangles(); nl = len(me.loops); T_ = np.empty(len(me.loop_triangles) * 3, np.int32); me.loop_triangles.foreach_get('loops', T_); T_ = T_.reshape(-1, 3); tm = np.empty(len(T_), np.int32); me.loop_triangles.foreach_get('material_index', tm)
     vi = np.empty(nl, np.int32); me.loops.foreach_get('vertex_index', vi); P = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', P); P = P.reshape(-1, 3)[vi]; N_ = np.empty(nl * 3, np.float32); me.corner_normals.foreach_get('vector', N_); N_ = N_.reshape(-1, 3)
     def uv(name): a = np.zeros(nl * 2, np.float32); name in me.uv_layers and me.uv_layers[name].data.foreach_get('uv', a); return a.reshape(-1, 2)

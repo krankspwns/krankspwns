@@ -33,10 +33,10 @@ export function hdWorld({scene,world,groups,renderer,uniforms,sunDir,limited,pho
     #include <shadowmask_pars_fragment>
   `;
   const uniformsFor=extra=>Object.assign(T.UniformsUtils.clone(T.UniformsLib.lights),shared,extra);
-  function surface(kind,{lamp=null,glow=0xff9d45,map=null,bumpMap=null,bump=1,a=null,b=null,pick=null,ice=false,ash=false,cliff=false,cut=true,range=6}={}){
+  function surface(kind,{lamp=null,glow=0xff9d45,map=null,bumpMap=null,bump=1,a=null,b=null,pick=null,ice=false,ash=false,cliff=false,cut=true,spun=false,range=6}={}){
     const m=new T.ShaderMaterial({lights:true,vertexColors:true,
-      defines:{[kind.toUpperCase()]:1,...(map&&{MAP:1}),...(map&&!limited&&{BUMP:1}),...(a&&{BAKED:1}),...(lamp&&{LAMP:1}),...(b&&{FOUR:1}),...(ice&&{ICE:1}),...(ash&&{ASH:1}),...(cliff&&{CLIFF:1}),ROCKY:cliff?'true':'false',...(cut&&{CUT:1}),...(limited&&{LEAN:1})},
-      uniforms:uniformsFor({map:{value:map},bumpMap:{value:bumpMap},lampMap:{value:lamp},uGlow:{value:new T.Color(glow).multiplyScalar(b?1:1.9)},lightA:{value:a},lightB:{value:b},uPick:pick||{value:new T.Vector4(1,0,0,0)},uBump:{value:bump}}),
+      defines:{[kind.toUpperCase()]:1,...(map&&{MAP:1}),...(map&&!limited&&{BUMP:1}),...(a&&{BAKED:1}),...(lamp&&{LAMP:1}),...(spun&&{SPUN:1}),...(b&&{FOUR:1}),...(ice&&{ICE:1}),...(ash&&{ASH:1}),...(cliff&&{CLIFF:1}),ROCKY:cliff?'true':'false',...(cut&&{CUT:1}),...(limited&&{LEAN:1})},
+      uniforms:uniformsFor({map:{value:map},bumpMap:{value:bumpMap},lampMap:{value:lamp},uGlow:{value:new T.Color(glow).multiplyScalar(b||glow===GLOW.vault?1:1.9)},lightA:{value:a},lightB:{value:b},uPick:pick||{value:new T.Vector4(1,0,0,0)},uBump:{value:bump}}),
       vertexShader:`attribute vec2 uv1;varying vec2 vUv,vL;varying vec3 vW,vN,vC;
         #include <common>
         #include <shadowmap_pars_vertex>
@@ -62,6 +62,9 @@ export function hdWorld({scene,world,groups,renderer,uniforms,sunDir,limited,pho
               sun=A.r;ao=A.g;worn=A.b;
             #endif
             sun*=sun;ao*=ao;
+            #ifdef SPUN
+              sun=max(dot(N,uSun),0.)*smoothstep(.15,.6,ao); // these turn, so their sun cannot be baked
+            #endif
             #ifdef FOUR
               ao=ao*.9+.1;
             #endif
@@ -151,6 +154,11 @@ export function hdWorld({scene,world,groups,renderer,uniforms,sunDir,limited,pho
           #ifdef GOLD
             float dull=smoothstep(.35,.95,(1.-ao)*.8+big*.35);c*=mix(1.,.5,dull);vec3 R=reflect(-V,n);float f=pow(1.-max(dot(n,V),0.),4.);
             o=c*L*.32+mix(vec3(1.),vec3(1.6),f)*c*skyAt(R,mix(3.,5.5,dull))*seen*1.9+c*uSunColor*lit*(pow(max(dot(n,H),0.),mix(150.,24.,dull))*mix(4.,.8,dull)+.2*max(dot(n,uSun),0.));
+          #elif defined(ENAMEL)
+            vec3 R=reflect(-V,n);float f=.045+.80*pow(1.-max(dot(n,V),0.),4.);c*=.66+.12*big;
+            o=c*L+skyAt(R,3.5)*f*seen+uSunColor*lit*(pow(max(dot(n,H),0.),260.)*.45+pow(max(dot(n,H),0.),30.)*.05);
+          #elif defined(CLOTH)
+            o=c*L*(.94+.12*big);
           #else
             o+=uSunColor*lit*pow(max(dot(n,H),0.),22.)*gloss*(1.-green);
             if(wet>.01){vec3 R=reflect(-V,n);R.y=abs(R.y);float f=.04+.96*pow(1.-max(dot(n,V),0.),4.);o+=wet*(f*skyAt(R,2.5)*(.35+.65*seen)*1.2+uSunColor*lit*pow(max(dot(n,H),0.),420.)*5.);}
@@ -250,6 +258,7 @@ export function hdWorld({scene,world,groups,renderer,uniforms,sunDir,limited,pho
 
   // Nearest first across all materials: what is hidden never gets shaded. The picture is the same.
   renderer.setOpaqueSort((a,b)=>a.groupOrder-b.groupOrder||a.renderOrder-b.renderOrder||a.z-b.z||a.id-b.id);
+  let built;const vault=new Promise(r=>built=r);
   let ready;const picks=AREAS.map(()=>({value:PICK[0]}));
   const grain={value:new T.DataTexture(new Uint8Array([170,165,155,255]),1,1)};grain.value.colorSpace=T.SRGBColorSpace;grain.value.needsUpdate=true;
   const lens=new T.PerspectiveCamera(),turn=()=>new Promise(r=>setTimeout(r));
@@ -268,22 +277,25 @@ export function hdWorld({scene,world,groups,renderer,uniforms,sunDir,limited,pho
     grain.value=stone;
     // Each area appears as soon as it is complete, the court first.
     async function area(name,i){
-      const [pack,lamp,a,b=null]=await Promise.all([geometry(name),light(name+'-l').then(t=>{t.format=T.RedFormat;return t}),...lightsOf(name).map(light)]),parent=i<0?world:groups[i],pick=i<0?{value:PICK[0]}:picks[i],look={a,b,lamp,glow:GLOW[name],pick,ice:name==='glacier',ash:name==='inferno'},made=new T.Group();
+      const [pack,lamp,a,b=null]=await Promise.all([geometry(name),light(name+'-l').then(t=>{t.format=T.RedFormat;return t}),...lightsOf(name).map(light)]),parent=i<0?world:groups[i],pick=i<0?{value:PICK[0]}:picks[i],look={a,b,lamp,glow:GLOW[name],pick,cut:name!=='vault',ice:name==='glacier',ash:name==='inferno'},made=new T.Group();
       await upload(lamp);await upload(a);if(b)await upload(b);
-      const finish={stone:()=>surface('stone',{...look,map:stone,bumpMap:stoneN}),turf:()=>surface('turf',{...look,map:moss,bumpMap:mossN,bump:1.2,cut:false}),bark:()=>surface('bark',{...look,map:bark,bumpMap:barkN,bump:1.2}),gold:()=>surface('gold',look),crystal:()=>crystal,cliff:()=>surface('stone',{...look,a:null,b:null,lamp:null,map:stone,bumpMap:stoneN,bump:1.6,cut:false,cliff:true})},used={};
-      for(const {name:kind,mid,wide,turned,tint,ids} of pack.meshes){
+      const finish={stone:()=>surface('stone',{...look,map:stone,bumpMap:stoneN}),turf:()=>surface('turf',{...look,map:moss,bumpMap:mossN,bump:1.2,cut:false}),bark:()=>surface('bark',{...look,map:bark,bumpMap:barkN,bump:1.2}),gold:()=>surface('gold',look),enamel:()=>surface('enamel',look),cloth:()=>surface('cloth',look),crystal:()=>crystal,cliff:()=>surface('stone',{...look,a:null,b:null,lamp:null,map:stone,bumpMap:stoneN,bump:1.6,cut:false,cliff:true})},used={};
+      const layers={}; // the turning parts of the vault's lock, by name
+      for(const {name:full,mid,wide,turned,tint,ids} of pack.meshes){
+        const [layer,kind]=full.includes('_')?full.split('_'):['',full];
         const g=new T.BufferGeometry(),near=new T.InterleavedBuffer(wide,8);
         g.setAttribute('position',new T.InterleavedBufferAttribute(near,3,0));g.setAttribute('uv',new T.InterleavedBufferAttribute(near,2,3,true));g.setAttribute('uv1',new T.InterleavedBufferAttribute(near,2,5,true));g.setAttribute('normal',new T.BufferAttribute(turned,4,true));g.setAttribute('color',new T.BufferAttribute(tint,4,true));g.setIndex(new T.BufferAttribute(ids,1));
-        const mesh=new T.Mesh(g,used[kind]||=(finish[kind]||finish.stone)());mesh.scale.setScalar(UNIT);mesh.position.set(...mid).multiplyScalar(UNIT);mesh.receiveShadow=kind!=='crystal';mesh.name='hd-'+name+'-'+kind;made.add(mesh);
+        const mesh=new T.Mesh(g,used[(layer&&'spun ')+kind]||=layer&&kind!=='crystal'?surface(kind,{...look,spun:true}):(finish[kind]||finish.stone)());mesh.scale.setScalar(UNIT);mesh.position.set(...mid).multiplyScalar(UNIT);mesh.receiveShadow=kind!=='crystal';mesh.name='hd-'+name+'-'+full;made.add(mesh);if(layer)(layers[layer]||=[]).push(mesh);
       }
       for(const kind of Object.keys(pack.plants))field(kind,name,pack,cards,made,pick);
-      made.add(glow(name,shared.uLamp));if(i<0)made.add(water({shared,SKY,AIR,END,grain}),mist({shared,END,small}));
+      made.add(glow(name,shared.uLamp));if(name==='court')made.add(water({shared,SKY,AIR,END,grain}),mist({shared,END,small}));
       // Shaders are built in the background where the browser can; otherwise this is as quick as before.
       await renderer.compileAsync(made,lens,scene);
+      if(name==='vault'){built({still:made,layers,crystal});return}
       for(const child of [...made.children])parent.add(child);
       await rest();
     }
-    await area('court',-1);
+    await area('court',-1);await area('vault',-1);
     await Promise.all(AREAS.map(area));
     // The painted horizon, warmed by the hour.
     sky.material=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,fog:false,uniforms:shared,vertexShader:'varying vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=p.xyww;}',
@@ -292,7 +304,7 @@ export function hdWorld({scene,world,groups,renderer,uniforms,sunDir,limited,pho
       }`});
     finished();reflect();loaded(true);return true;
   }
-  ready=install().catch(error=>{console.warn('HD map unavailable',error);finished();loaded(false,error);return false});
+  ready=install().catch(error=>{console.warn('HD map unavailable',error);finished();built(null);loaded(false,error);return false});
   // Give the big vault and the four landmarks the same worn stone as the ground around them.
   function finish(scene){
     const seen=new Set();
@@ -310,7 +322,7 @@ export function hdWorld({scene,world,groups,renderer,uniforms,sunDir,limited,pho
       material.customProgramCacheKey=()=>'hd'+key;material.needsUpdate=true;
     });
   }
-  return {ready,finish,
+  return {ready,vault,finish,
     light(sun,sky,air,tone,hour=0){
       shared.uLamp.value=.35+.95*Math.min(hour,1.6);
       shared.uSunColor.value.copy(sun.color).multiplyScalar(sun.intensity*.86);shared.uUp.value.copy(sky.color).multiplyScalar(1.02);shared.uDown.value.copy(sky.groundColor).multiplyScalar(.66);

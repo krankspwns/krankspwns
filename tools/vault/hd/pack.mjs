@@ -1,4 +1,4 @@
-// node pack.mjs RAW OUT      last step of the HD map: packs the baked RAW/*.bin (from map.py and rocks.py) into OUT/*.bin and
+// node pack.mjs RAW OUT [AREA ...]      last step of the HD map: packs the baked RAW/*.bin (from map.py and rocks.py) into OUT/*.bin and
 // checks that every number comes back. The baked files of the shipped map are in git at eb8fd00:public/models/vault/hd.
 // Then `pip install zopfli` and tools/vault/hd/squeeze.py OUT for the smallest gzip.
 import fs from 'node:fs';import zlib from 'node:zlib';
@@ -12,8 +12,8 @@ function quarter({name,wide,narrow,ids}){
     return {name,n:order.length,wide:w,narrow:s,ids:out};
   });
 }
-const [,,RAW,OUT]=process.argv;let before=0,after=0;
-for(const area of ['court','verdant','astral','glacier','inferno']){
+const [,,RAW,OUT,...only]=process.argv;let before=0,after=0;
+for(const area of only.length?only:['court','vault','verdant','astral','glacier','inferno']){
   const packed=fs.readFileSync(`${RAW}/${area}.bin`),raw=zlib.gunzipSync(packed),size=raw.readUInt32LE(0),head=JSON.parse(raw.subarray(4,4+size)),data=new Uint8Array(raw.subarray(4+size));
   const meshes=head.meshes.map(([name,n,m,w,s,i])=>({name,n,wide:running(data,w,n,7,Int16Array,8),narrow:running(data,s,n,6,Uint8Array,8),ids:running(data,i,m,1,Uint32Array,1)}));
   // Big pieces are cut into quarters, so a garden half out of sight is only half drawn.

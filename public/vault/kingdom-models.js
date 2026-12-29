@@ -5,7 +5,7 @@ import {loadStageGLB} from '/avatars3d/glb-loader.js';
 // Keep the playable scene independent of the download. Each island's model
 // travels with its terrace when the server deals a new garden layout.
 export function installLandmarks(world,groups,base,proxies,renderer,limited,compare,sway){
-  let tick=()=>{},show=()=>{};
+  let tick=()=>{},show=()=>{},rebuild=()=>{};
   const ready=loadStageGLB(T,'/models/vault/kingdom.glb').then(({scene})=>{
     const shell=new T.MeshStandardMaterial({vertexColors:true,metalness:.37,roughness:.33});
     const light=new T.MeshBasicMaterial({vertexColors:true,toneMapped:false});
@@ -126,6 +126,18 @@ export function installLandmarks(world,groups,base,proxies,renderer,limited,comp
       rings.forEach((ring,i)=>ring.rotation.set(.32+i*.86,t*.22+i*1.14,t*.35+i*.5,'YXZ'));
       hammer.rotation.z=rest+.042*Math.sin(t*1.45);
     };
+    // The HD map brings its own vault. It turns on the same axles, so the motion below drives it too.
+    rebuild=({still,layers,crystal})=>{
+      gem.traverse(m=>{if(m.isMesh)m.material=crystal});
+      const drop=part=>part.traverse(m=>{if(m.isMesh){m.geometry.dispose();m.visible=false}});
+      for(const name of ['Treasury','Balconies','Vault gardens']){const part=vault.getObjectByName(name);drop(part);part.removeFromParent()}
+      for(const [axle,name] of [[dial,'dial'],[teeth,'teeth'],[crest,'boss']]){
+        drop(axle);
+        for(const mesh of layers[name]||[]){mesh.position.sub(vault.position).sub(axle.userData.home);axle.add(mesh)}
+      }
+      world.add(still);renderer.shadowMap.needsUpdate=true;
+    };
+    for(const axle of [dial,teeth,crest])axle.userData.home=axle.position.clone();
     models.forEach((model,i)=>(i?groups[i-1]:world).add(model));
     show=enabled=>{
       models.forEach(m=>m.visible=enabled);
@@ -142,5 +154,5 @@ export function installLandmarks(world,groups,base,proxies,renderer,limited,comp
     }
     return true;
   }).catch(error=>{console.warn('Using basic Vault Rush scenery',error);return false});
-  return {ready,update:(...args)=>tick(...args),show:enabled=>show(enabled)};
+  return {ready,update:(...args)=>tick(...args),show:enabled=>show(enabled),rebuildVault:parts=>rebuild(parts)};
 }

@@ -59,10 +59,11 @@ export function water({shared,SKY,AIR,END,grain}){
 }
 
 // Lamps, in each area's own axes: [x,y,z,size]
-export const GLOW={court:0xff9d45,verdant:0x7dffac,astral:0xff8fd6,glacier:0x86dcff,inferno:0xff6a26};
+export const GLOW={court:0xff9d45,vault:0xffa548,verdant:0x7dffac,astral:0xff8fd6,glacier:0x86dcff,inferno:0xff6a26};
 export function lampsOf(area,site=0){
   const list=[];
-  if(area==='court'){for(let k=0;k<4;k++){const c=Math.cos(k*Math.PI/2),s=Math.sin(k*Math.PI/2);for(const [x,y,h,size] of [[1.85,12.7,1.69,1.5],[-1.85,12.7,1.69,1.5],[2.32,14.95,2.78,2.1],[-2.32,14.95,2.78,2.1]]){const X=x*c-y*s,Y=x*s+y*c;list.push([X,h,-Y,size])}}}
+  if(area==='vault'){for(const s of [-1,1])for(const t of [-1,1])list.push([s*15.75+t*2.95,4.88,-29.15,1.5])}
+  else if(area==='court'){for(let k=0;k<4;k++){const c=Math.cos(k*Math.PI/2),s=Math.sin(k*Math.PI/2);for(const [x,y,h,size] of [[1.85,12.7,1.69,1.5],[-1.85,12.7,1.69,1.5],[2.32,14.95,2.78,2.1],[-2.32,14.95,2.78,2.1]]){const X=x*c-y*s,Y=x*s+y*c;list.push([X,h,-Y,size])}}}
   else{const a=-3*Math.PI/4,c=Math.cos(a),s=Math.sin(a);for(const [x,y] of [[4.9,7.6],[-4.9,7.6],[4.6,-9.6],[-4.6,-9.6]])list.push([31+x*c-y*s,2.14,31-(x*s+y*c),1.9])}
   return list;
 }

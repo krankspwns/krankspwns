@@ -11,9 +11,9 @@ def wanted(n):
     return isinstance(n, ast.Expr) and any(k in ast.unparse(n) for k in ('read_factory_settings', "exec(open(os.path.join(HERE, '../../last-train/cabin.py'))", 'random.seed'))
 exec(compile(ast.Module([n for n in src.body if wanted(n)], []), 'island.py', 'exec')); TIPS = []; MODE = MODE_; SPP = SPP_; GROUP = globals().get('GROUP', {})
 GAME = json.load(open(f'{OUT}/map.json')); random.seed(sum(map(ord, AREA))); RNG = np.random.default_rng(sum(map(ord, AREA)))
-SUN = Vector((-.55, -.67, .50)).normalized(); COURT = AREA == 'court'; ICE = AREA == 'glacier'; FIRE = AREA == 'inferno'
+SUN = Vector((-.55, -.67, .50)).normalized(); COURT = AREA in ('court', 'vault'); ICE = AREA == 'glacier'; FIRE = AREA == 'inferno'
 LEVEL = GAME['levels']; far_from = lambda x, y, pts, d: all(math.hypot(x - p['x'], y + p['z']) > d for p in pts)
-TONES = {'court': [LIME, LIME, WARM, DUSK], 'verdant': [LIME, WARM, 0xd9dcc0, LIME], 'astral': [LIME, 0xdccbe9, DUSK, 0xf0dcea], 'glacier': [0xdfeaf4, 0xbfd3e6, 0xa9bfd8, 0xeef6fb], 'inferno': [0x6a565c, 0x584a54, 0x7d6058, 0x8c6b5a]}[AREA]
+TONES = {'court': [LIME, LIME, WARM, DUSK], 'vault': [LIME, LIME, WARM], 'verdant': [LIME, WARM, 0xd9dcc0, LIME], 'astral': [LIME, 0xdccbe9, DUSK, 0xf0dcea], 'glacier': [0xdfeaf4, 0xbfd3e6, 0xa9bfd8, 0xeef6fb], 'inferno': [0x6a565c, 0x584a54, 0x7d6058, 0x8c6b5a]}[AREA]
 PALE = {'inferno': 0x76616a, 'glacier': 0xd3e2f0}.get(AREA, LIME); ACCENT = {'inferno': 0x8f2f1c, 'verdant': 0x1f7a68, 'astral': 0x5a3a9c}.get(AREA, LAPIS); CRAG = {'inferno': 0x4a3d47, 'glacier': 0x8ba4c4, 'verdant': 0x8f9088}.get(AREA, ROCK)
 tone = lambda: col(random.choice(TONES)); pale = lambda: col(PALE); tint[0] = PALE
 # Small turned pieces need far fewer sides than they have pixels.
@@ -102,6 +102,6 @@ def ruin(a, r, z=0, h=3.6, span=3.9, broken=False, frieze=True):   # a free-stan
             with at(s * span / 2, 0): column(h=h, r=.34, broken=(h * random.uniform(.35, .75) if broken and s > 0 else 0), seg=14)
         if not broken:
             with at(0, 0, h - .02): arch(span / 2 - .42, .82, depth=.7, thick=.44, w=span / 2 + .5, top=.24, n=9); cornice(span + .96, (span / 2 + .02) * .82 + .24, d=.74, frieze=frieze, gaps=.05)
-exec(open(os.path.join(HD, 'court.py' if COURT else 'garden.py')).read())
+exec(open(os.path.join(HD, AREA + '.py' if COURT else 'garden.py')).read())
 print('MODEL', AREA, len(OBJ), 'parts', sum(len(o.data.polygons) for o in OBJ), 'faces', len(CROWNS), 'leaves', round(time.time() - T0), 's', flush=True)
 exec(open(os.path.join(HD, 'bake.py')).read())

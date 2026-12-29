@@ -6,7 +6,7 @@ from math import pi, radians
 from mathutils import Matrix, Vector
 from PIL import Image
 RAW, OUT, AREA = sys.argv[1:4]; HERE = os.path.dirname(os.path.abspath(__file__)); T0 = time.time(); SIZE = int(os.environ.get('LM', 2048)); SPP = int(os.environ.get('SPP', 48))
-bpy.ops.wm.read_factory_settings(use_empty=True); S = bpy.context.scene; COL = S.collection; COURT = AREA == 'court'
+bpy.ops.wm.read_factory_settings(use_empty=True); S = bpy.context.scene; COL = S.collection; COURT = AREA in ('court', 'vault')
 raw = gzip.decompress(open(f'{RAW}/{AREA}.bin', 'rb').read()); z = struct.unpack('<I', raw[:4])[0]; head = json.loads(raw[4:4 + z]); data = np.frombuffer(raw[4 + z:], np.uint8)
 def column(at, n, parts, w):
     x = data[at:at + n * parts * w].reshape(w, parts * n).astype(np.int64); v = np.cumsum(sum(x[k] << (8 * k) for k in range(w)).reshape(parts, n), 1) & (256 ** w - 1)
@@ -14,14 +14,14 @@ def column(at, n, parts, w):
 white = bpy.data.materials.new('white'); white.use_nodes = True; nt = white.node_tree; nt.nodes.clear(); o_ = nt.nodes.new('ShaderNodeOutputMaterial'); d_ = nt.nodes.new('ShaderNodeBsdfDiffuse'); d_.inputs[0].default_value = (.62, .54, .46, 1); nt.links.new(d_.outputs[0], o_.inputs[0]); target = nt.nodes.new('ShaderNodeTexImage'); nt.nodes.active = target
 P, V, F, smooth, at = [], [], [], [], 0
 for name, nv, ni, wide, narrow, index in head['meshes']:
-    if name in ('crystal', 'cliff'): continue        # the lantern glass must not block its own light
+    if name.endswith('crystal') or name == 'cliff': continue        # the lantern glass must not block its own light
     W = column(wide, nv, 7, 2); I = column(index, ni, 1, 4).reshape(-1, 3); P.append(np.stack([W[:, 0], -W[:, 2], W[:, 1]], 1) / 512); V.append((W[:, 5:7] + 32768) / 65535); F.append(I + at); smooth.append(np.full(len(I), name == 'turf')); at += nv
 P, V, F, smooth = np.concatenate(P), np.concatenate(V), np.concatenate(F), np.concatenate(smooth)
 me = bpy.data.meshes.new('still'); me.vertices.add(len(P)); me.vertices.foreach_set('co', P.astype('f4').ravel()); me.loops.add(F.size); me.loops.foreach_set('vertex_index', F.astype('i4').ravel()); me.polygons.add(len(F)); me.polygons.foreach_set('loop_start', np.arange(0, F.size, 3, dtype='i4')); me.polygons.foreach_set('use_smooth', smooth)
 uv = me.uv_layers.new(name='light'); uv.data.foreach_set('uv', V[F.ravel()].astype('f4').ravel()); me.update(calc_edges=True); me.materials.append(white); still = bpy.data.objects.new('still', me); COL.objects.link(still)
 # the vault and landmarks, which the game draws itself
 bpy.ops.import_scene.gltf(filepath=os.path.join(HERE, '../../../public/models/vault/kingdom.glb')); new_ = list(bpy.context.selected_objects); G = 31.0
-want = {'court': ('Treasury', 'Balconies', 'Vault gardens'), 'verdant': ('Emerald arch', 'Palm fans'), 'astral': ('Orrery', 'Amethyst', 'Astral core'), 'glacier': ('Frozen gate', 'Fir boughs', 'Glacier'), 'inferno': ('Foundry', 'Sunbreaker')}[AREA]
+want = {'vault': ('nothing',), 'court': ('Treasury', 'Balconies', 'Vault gardens'), 'verdant': ('Emerald arch', 'Palm fans'), 'astral': ('Orrery', 'Amethyst', 'Astral core'), 'glacier': ('Frozen gate', 'Fir boughs', 'Glacier'), 'inferno': ('Foundry', 'Sunbreaker')}[AREA]
 mark = bpy.data.objects.new('mark', None); COL.objects.link(mark)
 for o in new_:
     q = o
@@ -33,7 +33,13 @@ for o in new_:
 if COURT: mark.location = (0, 34.5, 2.15)
 else: mark.location = (G + 7.9, -G - 7.9, 1.6); mark.rotation_euler.z = -3 * pi / 4
 def lamp(p, watts, r=.10): l = bpy.data.lights.new('l', 'POINT'); l.energy = watts; l.shadow_soft_size = r; o = bpy.data.objects.new('l', l); o.location = p; COL.objects.link(o)
-if COURT:
+if AREA == 'vault':                                                # the jewel, door lanterns and light bouncing off the hoard
+    V = lambda x, y, z: Vector((x, y + 34.5, z + 2.15)); lamp(V(0, -6.9, 3.2), 330, .5)
+    for s in (-1, 1):
+        lamp(V(s * 7.5, -5.6, 1.4), 170, .5)
+        for t in (-1, 1): lamp(V(s * 15.75 + t * 2.95, -5.75, 2.75), 60)
+        for x, y, z in ((12, -6.2, 13), (19, -5, 10)): lamp(V(s * x, y, z), 90, .3)
+elif COURT:
     for k in range(4):
         R = Matrix.Rotation(k * pi / 2, 3, 'Z')
         for s in (-1, 1): lamp(R @ Vector((s * 1.85, 12.7, 1.69)), 70); lamp(R @ Vector((s * 2.32, 14.95, 2.78)), 110)
