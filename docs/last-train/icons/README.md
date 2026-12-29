@@ -3,6 +3,7 @@
 Captured in local test rooms with simulated players.
 
 ## 1. Lobby and room menu
+![Lobby with the menu closed](platform.png)
 ![Lobby controls and host settings](1-lobby.png)
 
 ## 2. Night in your cabin

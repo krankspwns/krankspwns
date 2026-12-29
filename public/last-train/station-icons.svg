@@ -30,19 +30,11 @@
  <path d="M73 55V79M61 67H85" stroke="white" stroke-width="8"/>
  <!-- How to play -->
  <g transform="translate(100)">
-  <path d="M5 23Q30 13 50 26Q70 13 95 23V87Q68 80 50 92Q32 80 5 87Z" fill="url(#blue)" stroke="#96ebff" stroke-width="3"/>
-  <path d="M11 15Q36 9 50 22V81Q32 69 11 75Z" fill="url(#paper)"/>
-  <path d="M89 15Q64 9 50 22V81Q68 69 89 75Z" fill="#fff9dd"/>
-  <path d="M69 12V39L76 33 83 39V12Z" fill="#f18238"/>
-  <path d="M33 37C34 15 69 20 60 39Q58 43 50 47L49 51" fill="none" stroke="#17569a" stroke-width="10"/>
-  <circle cx="49" cy="64" r="6" fill="#17569a"/>
+  <path d="M14 16Q14 6 25 6H85V93H25Q14 93 14 82Z" fill="url(#teal)" stroke="#9effe6" stroke-width="3"/><path d="M29 9V75" stroke="#116e66" stroke-width="6"/><path d="M81 78H26Q14 84 26 90H81Z" fill="#fff4d4"/><path d="M47 6H70V57L58 46 47 57Z" fill="url(#gold)"/>
  </g>
  <!-- Language -->
  <g transform="translate(200)">
-  <rect x="5" y="9" width="56" height="62" rx="12" fill="url(#gold)" stroke="#fff4bb" stroke-width="3"/>
-  <path d="M16 55 31 22 44 54M22 44H39" fill="none" stroke="#613521" stroke-width="8"/>
-  <rect x="41" y="33" width="54" height="60" rx="12" fill="url(#blue)" stroke="#c8ffff" stroke-width="3"/>
-  <path d="M68 44V51M50 53H86M58 54Q61 73 84 82M79 54Q75 73 52 82" fill="none" stroke="#fff" stroke-width="6"/>
+  <circle cx="50" cy="50" r="44" fill="url(#blue)" stroke="#b2f6ff" stroke-width="4"/><path d="M13 27Q28 3 57 8L46 22 29 25 35 38 27 49 42 52 57 66 39 90 33 70 21 57 20 45Z M68 13Q94 26 92 50L80 43 77 36 59 36Z M69 48 91 56 83 72 71 82 68 65 59 59Z" fill="#a6fc79"/>
  </g>
  <!-- Observers -->
  <g transform="translate(300 5)">

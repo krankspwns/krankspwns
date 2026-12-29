@@ -952,6 +952,8 @@ body.lt-mobile:has(.role-dock.revealed) {overflow:hidden}
 }
 .departure-board .board-count {font-size:clamp(11px,3dvh,15px);font-weight:750;color:#8ff5cf;white-space:nowrap}
 .lt-mobile #lt-app .compact-room .departure-controls {position:relative;z-index:2}
+/* This grid shares the waiting panel's buttons, but sits directly on the platform. */
+.lt-mobile .departure-controls.waiting-panel::after {content:none}
 .lt-mobile #lt-app .compact-room .departure-controls>.muted,.lt-mobile #lt-app .compact-room .departure-controls>.waiting {
   margin:0;height:40px;display:grid;place-items:center;padding:0 12px;border-radius:10px;background:#091626e0;border:1px solid #ffffff1c;
   color:#ffe6b5;font-size:clamp(12px,1.6vw,15px);font-weight:650
@@ -1039,12 +1041,12 @@ body.lt-mobile:has(.role-dock.revealed) {overflow:hidden}
   max-height:calc(100dvh - 88px - var(--bottom));grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;padding:9px;overflow:auto
 }
 .lt-mobile #lt-app.full-scene .departure-board .lt-topbar {left:-6px}
-/* Every choice is the same tile: a picture over its name. */
+/* Shared tap targets for the station menu and platform controls. */
 .lt-mobile #lt-app.full-scene :is(.menu-tiles,.platform-side,.bot-stack) .menu-tile {
   box-sizing:border-box;width:100%!important;min-width:0;height:clamp(50px,14.5dvh,62px)!important;min-height:0!important;margin:0!important;padding:5px 2px 6px!important;
   display:flex!important;flex-direction:column;align-items:center;justify-content:space-between;gap:2px;position:relative;
   font:650 12px/1.15 Inter,system-ui,sans-serif!important;letter-spacing:0!important;text-transform:none;text-align:center;color:#ffe9c0!important;text-shadow:none;
-  border-radius:12px!important;border:1px solid #deb67566!important;background:linear-gradient(145deg,#273f59,#0b1729 85%)!important;box-shadow:inset 0 1px #ffffff1c!important
+  border:0!important;background:transparent!important;box-shadow:none!important
 }
 .lt-mobile #lt-app.full-scene .menu-tile::before,.lt-mobile #lt-app.full-scene .menu-tile::after {content:none!important}
 .lt-mobile #lt-app.full-scene .menu-tile:disabled {opacity:.45}
@@ -1079,7 +1081,21 @@ body.lt-mobile:has(.role-dock.revealed) {overflow:hidden}
 .platform-head {position:relative;z-index:20;align-self:center;display:flex;align-items:stretch;gap:clamp(6px,1vw,12px);margin-top:clamp(7px,2.6dvh,22px);max-width:100%}
 .platform-head .departure-board {margin-top:0;flex:none}
 .platform-side {display:flex;gap:clamp(4px,.7vw,8px)}
-.lt-mobile #lt-app.full-scene .train-menu .menu-tiles {grid-template-columns:repeat(5,minmax(0,1fr));width:min(440px,calc(100vw - 24px - var(--left) - var(--right)))}
+.lt-mobile #lt-app.full-scene .train-menu .menu-tiles {
+  width:min(440px,calc(100vw - 24px - var(--left) - var(--right)));
+  gap:0;padding:6px 4px;border:1px solid #acd7ed47;border-radius:18px;
+  background:linear-gradient(160deg,#213b51fa,#0c1b30fa 70%);
+  box-shadow:inset 0 1px #ffffff20,0 8px 20px #02081580
+}
+.lt-mobile #lt-app.full-scene .menu-tiles .menu-tile {
+  border-radius:12px!important;color:#f7f6ec!important;padding:2px 2px 4px!important;
+  background:linear-gradient(#d1ecff2b,#d1ecff2b) right center/1px 65% no-repeat!important
+}
+.lt-mobile #lt-app.full-scene .menu-tiles .tile-leave {background:none!important;color:#ffb7a6!important}
+.lt-mobile #lt-app.full-scene .menu-tiles .menu-tile:is(:focus-visible,:active) {background:#57c6df33!important}
+@media(hover:hover) {
+  .lt-mobile #lt-app.full-scene .menu-tiles .menu-tile:hover {background:#80deff1c!important}
+}
 .lt-mobile #lt-app.full-scene .storage-warning {top:calc(var(--top) + clamp(76px,22dvh,120px))}
 @media(max-width:700px) {
   .platform-head {gap:5px}
