@@ -13,7 +13,7 @@ export function spearMotion(p,now,duration){
   const up=ease(-790,-490,age);
   const back=ease(-550,-245,age);
   const snap=ease(-184,0,age);
-  return {age,bend,up:up*reset,draw:back*(1-snap),
+  return {age,bend,plunge:p.dive?.kind==='spear',up:up*reset,draw:back*(1-snap),
     lift:up*(1-ease(-58,215,age)),reach:snap*reset,
     plant:ease(-930,-565,age)*reset,
     // Weight transfers to the front foot before the elbow straightens.
@@ -143,8 +143,10 @@ export function firstPersonThrow(right,left,cast,aspect){
   const z=-.42-.19*raise+.307*coil-.48*drive+.11*follow;
   right.position.lerp(elbow.set(x,y,z),blend);
   if(age<0){
-    // Rotate the shaft with the wrist, keeping the tip ahead of the grip.
-    right.rotation.set(-1.41+.10*raise-.30*coil+.06*drive,.12-.29*raise+.078*coil+.12*drive,-1.56,'YXZ');
+    // Aim the plunge inward so the back of the shaft clears the lens.
+    if(cast.plunge)
+      right.rotation.set(-1.41+.035*raise+.09*coil-.08*drive,.12+.18*raise+.08*coil-.21*drive,-1.56,'YXZ');
+    else right.rotation.set(-1.41+.10*raise-.30*coil+.06*drive,.12-.29*raise+.078*coil+.12*drive,-1.56,'YXZ');
   }else{
     right.pose('open');
     right.rotation.set(.16-.39*blend,.2+.18*blend,-.16-.78*blend);
@@ -169,16 +171,16 @@ export function firstPersonDive(right,left,age,aspect){
   const bounce=ease(40,172,age)*(1-ease(172,335,age));
   const blend=ease(-1380,-1160,age)*(1-ease(128,530,age));
   const width=Math.min(1.2,aspect/1.78);
-  const reach=Math.sin(Math.PI*swing);
+  const reach=Math.sin(Math.PI*swing),overhead=brace*(1-swing);
   right.position.lerp(elbow.set(
     width*(.29+.046*Math.sin(lift*Math.PI)-.077*lift-.118*swing),
-    -.19+.404*lift+.048*brace-.48*swing+.073*bounce,
+    -.19+.404*lift+.048*brace+.206*overhead-.48*swing+.073*bounce,
     -.56-.105*Math.sin(lift*Math.PI)+.045*brace-.188*reach-.085*swing
   ),blend);
   hammerAngles.set(-.42-.31*lift+.48*brace-1.94*snap+.31*bounce,
-    .08-.28*lift+.28*swing,-1.73+1.45*lift+.14*brace-1.42*swing);
+    .08-.28*lift+.28*swing+.36*overhead,-1.73+1.45*lift+.14*brace-1.42*swing-.94*overhead);
   right.quaternion.slerp(hammerPose.setFromEuler(hammerAngles),blend);
-  elbow.set(.49*width,-.28,-.05).sub(right.position).normalize();
+  elbow.set((.49-.14*overhead)*width,-.28,-.05).sub(right.position).normalize();
   armAim.setFromUnitVectors(sleeveAxis,elbow);
   right.arm.quaternion.slerp(armAim.premultiply(elbowRotation.copy(right.quaternion).invert()),blend);
   left.position.x+=blend*(.09*lift-.155*swing);
