@@ -598,7 +598,7 @@
       warmedNight=true;
       // Warm the scene modules without constructing another WebGL context.
       import('/mobile/last-train/boarding.js?v=3').catch(()=>{});
-      import('/last-train-station.js?v=3').then(m=>m.preloadStation()).catch(()=>{});
+      import('/last-train-station.js?v=4').then(m=>m.preloadStation()).catch(()=>{});
       import('/last-train-night.js?cabin=13').catch(()=>{});
       import('/last-train-pass.js').then(m=>m.preloadPass()).catch(()=>{});
       import('/last-train-ballot.js?v=3').catch(()=>{});
@@ -666,11 +666,13 @@
     const key = JSON.stringify(people.map(p => [p.id, p.av, p.acc]));
     if (key !== lobbyCast.key) lobbyCast = { key, people };
     const now = performance.now();
-    if (now - lobbyFrame.at > 180) {
+    // Never project seats into a newly sized canvas using the previous screen's bounds.
+    const width = canvas.clientWidth, height = canvas.clientHeight;
+    if (width !== lobbyFrame.width || height !== lobbyFrame.height || now - lobbyFrame.at > 180) {
       const grid = canvas.closest('.lobby-grid'), all = canvas.getBoundingClientRect();
       const seen = selector => grid?.querySelector(selector)?.getBoundingClientRect();
       const stage = seen('.roster-panel'), board = seen('.departure-board'), bar = seen('.departure-controls');
-      if (stage && board && bar) lobbyFrame = { at: now, left: stage.left - all.left + 12, right: stage.right - all.left - 6, top: board.bottom - all.top + 4, bottom: bar.top - all.top - 30, place: placePlate };
+      if (stage && board && bar) lobbyFrame = { at: now, width, height, left: stage.left - all.left + 12, right: stage.right - all.left - 6, top: board.bottom - all.top + 4, bottom: bar.top - all.top - 30, place: placePlate };
     }
     return { cast: lobbyCast.people, lobby: lobbyFrame.place ? lobbyFrame : null };
   }
@@ -869,7 +871,7 @@
         elapsed:Math.max(0,duration-(state?.remainingMs || 0)/1000+(state?.paused ? 0 : (Date.now()-state?.receivedAt)/1000))};
     };
     const scene=ticket||slots.length ? import('/mobile/last-train/boarding.js?v=3').then(({mount})=>()=>mount(canvas,looks,timeline,slots))
-      : import('/last-train-station.js?v=3').then(({mount})=>()=>mount(canvas,looks,timeline));
+      : import('/last-train-station.js?v=4').then(({mount})=>()=>mount(canvas,looks,timeline));
     scene.then(start=>{ if (canvas.isConnected) start(); }).catch(()=>{});
     return canvas;
   }

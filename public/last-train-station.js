@@ -224,7 +224,7 @@ export function mount(canvas, cast, timeline) {
     return [(place - (count - 1) / 2 + (rows > 1 && count === perRow && n % 2 === 0 ? (back ? 0.25 : -0.25) : 0)) * wide, back ? 1.55 : 2.6];
   }
 
-  let seen,
+  let seen, lastLobby,
     view; // the camera, eased while people are waiting
   const point = new T.Vector3();
   function draw(now) {
@@ -251,6 +251,13 @@ export function mount(canvas, cast, timeline) {
       renderer.setSize(pw, ph, false);
       dirty = true;
     }
+    // Safe-area and footer changes can settle after resize, even with motion off.
+    if (lobby && (lobby.left !== lastLobby?.left || lobby.right !== lastLobby.right ||
+        lobby.top !== lastLobby.top || lobby.bottom !== lastLobby.bottom)) {
+      dirty = true;
+      view = null;
+    }
+    lastLobby = lobby;
     const moving = !calm && (waiting || !paused);
     // A ticket turns gold as its traveller steps in. The page may have redrawn them since.
     if (!waiting && !calm) {
