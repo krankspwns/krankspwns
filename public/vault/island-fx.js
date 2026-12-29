@@ -172,7 +172,12 @@ function sealDisplay(scene,make,position,i){
     sign.position.y=6.24+.11*Math.sin(t*2+i);
     ring.rotation.y=t*(left?0:user?1.9:.26);
     portal.position.y=left?.21:.29+.08*Math.sin(t*3);
-    const key=spec.name+left+'-'+pct;
+    const slot=3-vaultMap.kind(r.tricks,i),history=r.world?.summoners?.[slot];
+    const boss=r.world?.guards?.[slot],name=slot?'Obsidian':'Golden';
+    const effect=!history?spec.effect:boss?.owner&&boss.hp>0?name+' • '+boss.hp+' HP':
+      history.length===3?'Summons used • '+spec.effect:history.includes(r.meId)?'Aura only • '+spec.effect:
+      'Summon '+name+' '+(history.length+1)+'/3';
+    const key=effect+spec.name+left+'-'+pct;
     if(last===key)return;
     last=key;
     const state=left?0xff586a:user?0xffce55:0x49ffac;
@@ -191,7 +196,7 @@ function sealDisplay(scene,make,position,i){
     for(let y=22;y<124;y+=5)ctx.fillRect(10,y,492,1);
     ctx.textAlign='center';ctx.font='bold 30px sans-serif';ctx.fillStyle=left?'#ffbdc5':color;
     ctx.fillText(spec.name.toUpperCase()+'   /   '+(left?'RECHARGE '+left+'s':user?pct+'%':'READY · 2s'),256,51,444);
-    ctx.font='bold 44px sans-serif';ctx.fillStyle='#ffffff';ctx.fillText(spec.effect,256,109);
+    ctx.font='bold 44px sans-serif';ctx.fillStyle='#ffffff';ctx.fillText(effect,256,109,444);
     ctx.fillStyle=color;ctx.fillRect(33,126,446*(left?1-left/30:user?pct/100:1),5);
     texture.needsUpdate=true;
   };

@@ -499,3 +499,10 @@
   #app.waiting #panel{padding:6px;gap:4px;top:calc(58px + var(--screen-top));max-height:calc(100dvh - 60px - var(--screen-top) - var(--screen-bottom))}
   #app.waiting #panel .primary{font-size:16px}
 }
+
+#app.run.key-hints #inventory #swap::after{
+  content:"X";position:absolute;bottom:-9%;right:-4%;padding:.16em .38em;
+  font:900 max(12px,calc(var(--cell)*.19))/1 system-ui;color:white;
+  background:#10243e;border:1px solid #83f8ff;border-radius:.38em;
+  box-shadow:0 2px 4px #00172c99;pointer-events:none;
+}

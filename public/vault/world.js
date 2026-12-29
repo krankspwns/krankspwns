@@ -982,7 +982,7 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
         a.bubble.scale.setScalar(broken?1+(view.gentle?0:.48*smooth(0,145,now-p.popped)):shielded?.35+.65*inflate+.015*Math.sin(t*3)-.17*hit:.95);
       }
       a.rope.visible=!!(run&&p.hook&&root.visible);
-      if(a.rope.visible){q.set(p.hook.x,floor(p.hook)+.2,p.hook.z);v.copy(root.position);v.y=1.2+p.y;a.rope.position.copy(v).lerp(q,.5);a.rope.scale.y=v.distanceTo(q);a.rope.quaternion.setFromUnitVectors(camera.up,q.sub(v).normalize())}
+      if(a.rope.visible){q.set(p.hook.x,p.hook.y??floor(p.hook)+.2,p.hook.z);v.copy(root.position);v.y=1.2+p.y;a.rope.position.copy(v).lerp(q,.5);a.rope.scale.y=v.distanceTo(q);a.rope.quaternion.setFromUnitVectors(camera.up,q.sub(v).normalize())}
       // Keep the hips above the shadow as the body reclines around its foot pivot.
       const forward=jab*.4+slide*.32;
       rig.position.set(Math.sin(a.face)*forward,run?Math.max(0,a.height-ground)+.09*slide:0,Math.cos(a.face)*forward);
@@ -1277,6 +1277,14 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
     else if(benchmark){eye.set(player.x,8.5,22.5);aim.set(0,1,2);camera.fov=56}
     camera.position.copy(eye);camera.lookAt(aim);if(roll)camera.rotateZ(roll);
     camera.updateProjectionMatrix();camera.updateMatrixWorld();
+    if(first&&player.hook&&hands.visible){
+      const rope=mine.rope,h=player.hook;
+      rope.visible=true;
+      right.getWorldPosition(v);
+      q.set(h.x,h.y??floor(h)+.2,h.z);
+      rope.position.copy(v).lerp(q,.5);rope.scale.y=v.distanceTo(q);
+      rope.quaternion.setFromUnitVectors(camera.up,q.sub(v).normalize());
+    }
     showRange(first&&!view.back&&!out?player:null,h);
     showHandAura(first&&!out?player:null,t,now,view.gentle,r?.tricks);
     updateHealing(run?r:null,now,camera,view.gentle);

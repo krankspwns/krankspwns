@@ -109,8 +109,8 @@ function elbowBend(g){
   const p=g.attributes.position,n=g.attributes.normal;
   const pos=[],norm=[];
   // Turn back toward the shoulder in depth, with a slight outward angle.
-  // A 100-degree change of direction leaves an 80-degree inside angle.
-  const turn=T.MathUtils.degToRad(100),dx=.23,dy=Math.sqrt(1-dx*dx);
+  // Leave a more open 105-degree inside angle at peak lift.
+  const turn=T.MathUtils.degToRad(75),dx=.23,dy=Math.sqrt(1-dx*dx);
   for(let i=0;i<p.count;i++){
     const z=p.getZ(i),r=.085;
     const taper=1-.15*T.MathUtils.smoothstep(z,.19,.28)+.09*T.MathUtils.smoothstep(z,.36,.51);

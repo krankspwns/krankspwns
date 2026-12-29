@@ -79,7 +79,7 @@ function rig(asset,make,dark,limited,finish){
     const sky=['meteor','judgment','barrage','dimension','crystal'].includes(g.skill);
     const load=sky?.15:.27,smash=sky?.18:.69;
     const charge=clamp(strike+follow*.6);
-    const wounded=g.hp<=(vaultSimulation.GUARD_HP*.5);
+    const wounded=g.hp<=((g.maxHP||vaultSimulation.GUARD_HP)*.5);
     const pulse=.5+.5*Math.sin(t*(lives===1?8:3));
     const heat=clamp(.06+(3-lives)*.13+charge*.5+(wounded?.12:0));
     shell.emissive.copy(fire).multiplyScalar(heat*(.13+.08*pulse));
@@ -290,7 +290,7 @@ export function guardian(scene,make,kind,limited){
     const age=Math.max(0,(now-g.at)/1000);
     const fallen=g.mode==='daze'||g.mode==='dead';
     if(fallen&&age>=.95){o.visible=false;placed=false;return}
-    const lives=(g.lives??3)+(fallen?1:0);
+    const lives=g.tier??(g.lives??3)+(fallen?1:0);
     const scale=.73+.18*lives;
     const fall=fallen?ease(age/.5):0;
     const moving=g.travel&&(g.mode==='wind'||g.mode==='rest');

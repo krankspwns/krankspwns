@@ -1759,7 +1759,7 @@ test('desktop HUD scales with the window and hammer Rush uses the item button',a
     const response=await route.fetch(),room=await response.json();
     if(room.phase==='run'){
       Object.assign(room,{tick:room.now-20,start:room.now-5000,end:room.now+235000});
-      Object.assign(room.players[0],{item:'hammer',ammo:7});
+      Object.assign(room.players[0],{item:'hammer',ammo:7,spare:'hook',spareAmmo:2});
     }
     await route.fulfill({response,json:room});
   });
@@ -1788,6 +1788,10 @@ test('desktop HUD scales with the window and hammer Rush uses the item button',a
     const ammo=await page.locator('#punch em').boundingBox();
     expect(ammo.x+ammo.width).toBeLessThan(boxes.jump.left);
   }
+  await expect(page.locator('#swap')).toBeVisible();
+  expect(await page.locator('#swap').evaluate(el=>getComputedStyle(el,'::after').content)).toContain('X');
+  await page.keyboard.press('x');
+  await expect.poll(()=>ops.includes('swap')).toBe(true);
   await page.locator('#grab').click();
   await expect.poll(()=>ops.includes('grab')).toBe(true);
 });
@@ -2693,7 +2697,7 @@ test('Vault guide covers the loot pool, pauses motion and fits landscape',async(
   await page.click('#guideMotion');
   await checkLessons(['chest','drop','rush','power','spring','guard','warp']);
   await page.getByRole('button',{name:'Guardians',exact:true}).click();
-  await expect(page.locator('#guideText')).toContainText('150 HP');
+  await expect(page.locator('#guideText')).toContainText('600');
   await page.keyboard.press('Escape');
   await expect(page.locator('#rules')).toBeHidden();
   await expect(video).toHaveCount(0);

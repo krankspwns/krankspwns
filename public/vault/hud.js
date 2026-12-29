@@ -32,7 +32,7 @@ export function hud(settings){
     if(!me)return;
     const left=r.end-now,phase=now<r.start?-1:act(left),yaw=view.yaw+(view.back?Math.PI:0);
     if(phase!==current){
-      if(phase>=0){announce(...TITLES[phase],['','gold','red'][phase]);if(phase===1)play.roar();if(phase===2)play.horn()}
+      if(phase>=0){announce(...(phase===1&&r.world?.summoners?['Summon a Guardian','Stand on Inferno or Glacier for 2s.']:TITLES[phase]),['','gold','red'][phase]);if(phase===1)play.roar();if(phase===2)play.horn()}
       current=phase;
     }
     score(phase);
@@ -126,6 +126,10 @@ export function hud(settings){
     // Vault and Guardian
     const guards=r.world?.guards||[];
     for(const [i,g] of guards.entries()){
+      if(g.owner&&seen.get('summon'+i)!==g.tier){
+        seen.set('summon'+i,g.tier);
+        if(now-g.at<2700&&g.mode==='rise')announce((i?'Obsidian':'Golden')+' · Tier '+g.tier,(r.players.find(p=>p.id===g.owner)?.name||'A runner')+' summoned '+g.hp+' HP · '+(g.side===me.side?'Friendly':'Rival'),'gold');
+      }
       const at=place(me,g,yaw,20),foot=Math.floor(g.steps*2.1/Math.PI);
       if(foot!==seen.get('foot'+i)){seen.set('foot'+i,foot);if(at.gain)play.stomp(at)}
       if((g.mode==='wind'?g.at:0)>(seen.get('wind'+i)||0)){seen.set('wind'+i,g.at);if(at.gain)play.windup(at,g.skill,(g.until-now)/1000)}
@@ -150,8 +154,8 @@ export function hud(settings){
       const g=guards[hunter],danger=g.mode==='wind';
       $('hunted').classList.toggle('obsidian',hunter===1&&!danger);
       const name=hunter?'Obsidian':'Golden';
-      text('bossHealth',(g.lives??3)+' ♥ · '+g.hp+'/'+vaultSimulation.GUARD_HP);
-      $('bossMeter').style.setProperty('--hp',100*g.hp/vaultSimulation.GUARD_HP+'%');
+      text('bossHealth',(g.tier?'T'+g.tier:(g.lives??3)+' ♥')+' · '+g.hp+'/'+(g.maxHP||vaultSimulation.GUARD_HP));
+      $('bossMeter').style.setProperty('--hp',100*g.hp/(g.maxHP||vaultSimulation.GUARD_HP)+'%');
       text('pursuit',danger&&g.target===me.id?vaultSimulation.casts[g.skill]?.cue||'Dodge!':name+(g.target===me.id?' hunts you':''));
     }
     // Edges of the screen: a rival close behind, and the last blow taken.

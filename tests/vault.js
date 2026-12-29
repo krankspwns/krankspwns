@@ -9,6 +9,58 @@ function room(n,team=false){
   change(r,r.players[0],{action:'start',team},10000);
   return r;
 }
+// Cable anchors use the sight line and follow a moving player. Misses are free.
+{
+  const {grove,gardens,distance}=require('../public/vault/map');
+  const fire=(pitch,x=0,z=0,face=Math.PI/2,target={x:-4,z:4})=>{
+    const g=room(2),[p,q]=g.players;
+    g.world.pads=[];g.tricks=[0,1,2,3];g.chests=[];
+    Object.assign(p,{x,z,item:'hook',ammo:2,y:0});Object.assign(q,target);
+    advance(g,{0:{seq:1,op:'grab',face,pitch,at:g.tick}},g.tick+20);
+    return {g,p,q};
+  };
+  const miss=fire(.6).p;assert.ok(!miss.hook);assert.equal(miss.ammo,2);
+  const low=fire(-.55).p;assert.ok(low.hook.x<3&&low.hook.x>2);
+  const wall=fire(0,20,0).p;assert.ok(wall.hook.x>25);
+  const t=grove[0].find(o=>o.tree),a=Math.atan2(t.x-gardens[0].x,t.z-gardens[0].z);
+  const tree=fire(.12,t.x-5*Math.sin(a),t.z-5*Math.cos(a),a).p;
+  assert.ok(tree.hook.y>1.8&&distance(tree.hook,t)<1);
+  const {g,p,q}=fire(0,0,0,Math.PI/2,{x:10,z:0});
+  assert.equal(p.hook.id,q.id);assert.equal(p.ammo,1);
+  const initial=p.dx;
+  q.z=2;advance(g,{},g.tick+120);
+  assert.ok(p.dx>initial&&p.dz>0&&Math.abs(p.hook.z-2)<.001);
+  advance(g,{},g.tick+900);
+  assert.ok(!p.hook&&distance(p,q)<2);
+}
+// The first arrival earns a friendly Guardian. No repeat owners or fourth spawn.
+for(const type of [3,2]){
+  const {seals,floor}=require('../public/vault/map');
+  const g=room(4,true),[a,b,c,d]=g.players,w=g.world;
+  g.tricks=[0,1,2,3];w.pads=[];g.loot=[];
+  const tick=ms=>{const end=g.tick+Math.ceil(ms/20)*20;while(g.tick<end)advance(g,{},Math.min(end,g.tick+1000))};
+  const claim=p=>{
+    if(w.sealReady)w.sealReady[type]=0;
+    Object.assign(p,seals[type],{y:floor(seals[type]),dx:0,dz:0,vy:0});
+    tick(2020);Object.assign(p,{x:0,z:6,y:0});
+    return w.guards[3-type];
+  };
+  const boss=claim(a);assert.equal(boss.hp,600);assert.equal(boss.owner,a.id);
+  const ally=g.players.find(p=>p!==a&&p.side===a.side);
+  const rival=g.players.find(p=>p.side!==a.side);
+  Object.assign(ally,{x:boss.x+1,z:0});
+  Object.assign(rival,{x:boss.x,z:2,hp:1,hit:g.tick+4000});
+  tick(2600);assert.equal(boss.target,rival.id);
+  assert.equal(boss.until-boss.at,Math.round(require('../public/vault/simulation').casts[boss.skill].wind/1.2));
+  const before=a.score;
+  tick(boss.until-g.tick+20);assert.equal(a.score-before,150);assert.equal(ally.hp,100);
+  assert.equal(rival.hp,0);tick(3000);
+  const defeat=o=>Object.assign(o,{hp:0,mode:'dead',target:''});
+  defeat(boss);assert.equal(claim(a).mode,'dead');
+  const next=claim(b);assert.equal(next.hp,750);defeat(next);
+  const last=claim(c);assert.equal(last.hp,900);defeat(last);
+  assert.equal(claim(d).mode,'dead');assert.deepEqual(w.summoners[3-type],[a.id,b.id,c.id]);
+}
 // Opposing sides block the prize. One claim banks gold and leaves six shared drops.
 {
   const {gardens,floor}=require('../public/vault/map');
@@ -526,8 +578,12 @@ for(let i=0;i<4;i++){
   advance(g,{0:{at:g.tick,op:'punch',seq:2}},g.tick+100);assert.equal(p.healing,0);
   Object.assign(p,{hp:95,hit:0,swing:0});advance(g,{},g.tick+200);assert.equal(p.hp,100);
   const pad=g.world.springs[0];
+  assert.equal(pad.owner,p.id);
+  advance(g,{0:{at:g.tick,x:1,z:0,seq:3,op:'jump'}},pad.sealed+2980);
+  assert.equal(p.y,0);assert.equal(pad.owner,p.id);assert.equal(pad.until,0);
+  advance(g,{},pad.sealed+3000);
   assert.equal(pad.owner,null);assert.equal(p.healing,0);
-  assert.equal(pad.until,g.tick+9980);
+  assert.equal(pad.until,g.tick+10000);
   Object.assign(p,{hp:30,hit:g.tick});advance(g,{},g.tick+500);
   assert.equal(p.hp,30);assert.equal(p.healing,0);
   const expires=pad.until;
@@ -561,9 +617,11 @@ for(let i=0;i<4;i++){
   Object.assign(a,springs[0],{y:1,dx:0,vy:0});
   advance(g,{},g.tick+20);
   assert.ok(distance(a,springs[0])>springRadius);
+  b.hit=g.tick+3000;assert.equal(other.owner,d.id);
+  while(g.tick<other.sealed+3000)advance(g,{},Math.min(g.tick+1000,other.sealed+3000));
   assert.equal(other.until,g.tick+10000);
   assert.equal(pad.owner,b.id);
-  b.x+=3;advance(g,{},g.tick+20);
+  b.hp=45;b.hit=0;b.x+=3;advance(g,{},g.tick+20);
   assert.equal(pad.owner,null);assert.equal(pad.until,0);assert.equal(b.healing,0);
   Object.assign(c,springs[0],{hp:45,dx:0});
   advance(g,{},g.tick+20);assert.equal(pad.owner,c.id);
@@ -876,6 +934,7 @@ for(const current of [true,false]){
 // A wind-up stays locked and never damages bystanders inside its footprint.
 {
   const g=room(3),[a,b,c]=g.players;
+  delete g.world.summoners; // Legacy automatic hunters.
   g.tick=g.end-120000;
   Object.assign(a,{x:3,z:0});Object.assign(b,{x:15,z:3,bag:500});Object.assign(c,{x:16.5,z:0});
   advance(g,{},g.tick+20);
@@ -1518,7 +1577,7 @@ for(const hz of [50,60]){
     assert.equal(a.maxHP,undefined);assert.equal(b.maxHP,125);assert.equal(b.hp,125);
     Object.assign(b,springs[0],{hp:115,swing:0,hit:0,dx:0,dz:0});
     advance(g,{},g.tick+500);
-    assert.equal(b.hp,125);assert.ok(g.world.springs[0].until>g.tick);
+    assert.equal(b.hp,125);assert.equal(g.world.springs[0].owner,b.id);
     Object.assign(b,{hp:0,ko:g.tick});
     for(let i=0;i<3;i++)advance(g,{},g.tick+900);
     assert.equal(b.hp,125);

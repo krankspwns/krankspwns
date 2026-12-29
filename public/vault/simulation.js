@@ -215,7 +215,45 @@ function endRush(p,now){
   if(tuned&&p.rushAt)p.rushReady=now+2000;
   delete p.rushAt;
 }
-function useItem(r,p,now){
+// Trace the sight line against the same solids used by movement. A moving
+// anchor stores the local hit offset, never a client-supplied position.
+function hookTarget(r,p,now,pitch){
+  const angle=Number.isFinite(pitch)?pitch:-.12;
+  const dx=Math.sin(p.angle)*Math.cos(angle),dz=Math.cos(p.angle)*Math.cos(angle),dy=Math.sin(angle);
+  for(let step=1;step<=320;step++){
+    const d=step/10,x=p.x+dx*d,z=p.z+dz*d,y=p.y+1.48+dy*d;
+    const hit={x,y,z,until:now+2200};
+    if(!inside(hit,.1))return y<=floor(hit)+(hit.z< -25&&Math.abs(x)<11?14:2)?{...hit,...contain(hit,.5)}:null;
+    if(y<=floor(hit)||collide(hit,y,r.tricks)!==hit)return hit;
+    if(r.chests.some(c=>!c.wait&&c.hp>0&&distance(c,hit)<.86&&y<floor(c)+1.45))return hit;
+    for(const q of r.players){
+      if(q===p||!live(q)||!q.hp||y<q.y||y>q.y+1.95||distance(hit,q)>.52)continue;
+      return {...hit,id:q.id,ox:x-q.x,oz:z-q.z,oy:y-q.y};
+    }
+  }
+}
+// Damped cable tension accelerates the runner, retaining lateral momentum.
+function reel(r,p,now,dt){
+  const h=p.hook;
+  if(h.id){
+    const q=r.players.find(a=>a.id===h.id&&live(a)&&a.hp);
+    if(!q)return false;
+    h.x=q.x+h.ox;h.z=q.z+h.oz;h.y=q.y+h.oy;
+  }
+  const x=h.x-p.x,z=h.z-p.z,y=Math.max(floor(h),h.y-1.15)-p.y;
+  const len=Math.hypot(x,y,z);
+  if(now>=h.until||len<(h.id?.76:.46)||len>36)return false;
+  const pull=Math.min(24,len*7)/len,k=1-Math.exp(-dt*12);
+  p.dx=(p.dx||0)*(1-k)+x*pull*k;
+  p.dz=(p.dz||0)*(1-k)+z*pull*k;
+  p.vy=(p.vy||0)*(1-k)+y*pull*k-5*dt;
+  const next={x:p.x+p.dx*dt,z:p.z+p.dz*dt};
+  const height=Math.max(floor(next),p.y+p.vy*dt);
+  if(!inside(next,.5)||collide(next,height,r.tricks)!==next)return false;
+  p.x=next.x;p.z=next.z;p.y=height;
+  return true;
+}
+function useItem(r,p,now,pitch){
   const item=p.item,w=r.world;
   if(item==='hammer'||p.used>now-450)return;
   if(p.netUntil>now&&(item==='rocket'||item==='hook'))return;
@@ -262,7 +300,8 @@ function useItem(r,p,now){
   }
   if(item==='hook'){
     let to;
-    for(let d=13;d>=3.5&&!to;d-=.5){const at={x:p.x+Math.sin(p.angle)*d,z:p.z+Math.cos(p.angle)*d};if(inside(at,.6))to={...at,until:now+Math.ceil(d/19*1000)+60}}
+    if(map.VERSION>=36)to=hookTarget(r,p,now,pitch);
+    else for(let d=13;d>=3.5&&!to;d-=.5){const at={x:p.x+Math.sin(p.angle)*d,z:p.z+Math.cos(p.angle)*d};if(inside(at,.6))to={...at,until:now+Math.ceil(d/19*1000)+60}}
     if(!to)return; // Nothing in reach. Keep it.
     p.hook=to;p.slide=0;delete p.riding;
   }
@@ -337,7 +376,7 @@ function blast(r,at,radius,damage,by,now,kind){
 }
 // Each attack resolves once. Simultaneous hits from teammates stack.
 function dent(r,p,now,g,damage){
-  if(['rise','daze','dead'].includes(g.mode))return false;
+  if(g.owner&&p.side===g.side||['rise','daze','dead'].includes(g.mode))return false;
   const dealt=Math.min(g.hp,powered(p,3,now)?Math.round(damage*1.2):damage);
   g.hp-=dealt;g.hit=now;g.by=p.id;
   stat(p,'hits');p.landed=now;p.struck='';p.guardHit=now;p.dealt=dealt;
@@ -687,7 +726,7 @@ function resolvePlunges(r,now){
     return now<d.land+650;
   });
 }
-function act(r,p,op,now){
+function act(r,p,op,now,pitch){
   if(p.returnTrip||p.dive)return;
   if(p.rocketUntil>now){
     if(op==='jump'){
@@ -769,7 +808,7 @@ function act(r,p,op,now){
       if(!(p.used>now-450)){p.throwAt=now+CHARGE_MS;p.charge=now}
       return;
     }
-    if(p.item){useItem(r,p,now);return}
+    if(p.item){useItem(r,p,now,pitch);return}
     if(!map.legacyPlatforms)return;
     const island=shrines.findIndex(s=>distance(s,p)<1.44);
     if(island>=0&&p.y>=.85){
@@ -859,7 +898,7 @@ function laneContact(g,r,now,dt){
   }
   g.laneSpent=true;
   hurt(r,p,now,{x:p.x-lane.dx,z:p.z-lane.dz},
-    {damage:25,push:rush?13:9,stun:640,lift:rush?7:4.6,by:'guard'});
+    {damage:25,push:rush?13:9,stun:640,lift:rush?7:4.6,by:g.owner||'guard'});
 }
 function startCast(g,mark,now){
   const rotation=rotations[g.kind]||rotations.legacy,cycle=g.cycle||0;
@@ -879,7 +918,7 @@ function startCast(g,mark,now){
     const end=skill==='rush'?zones[5]:contain({x:mark.x+2*x,z:mark.z+2*z});
     g.travel={x:g.x,z:g.z,toX:end.x,toZ:end.z};
   }else delete g.travel;
-  Object.assign(g,{angle,skill,zones,cycle:(cycle+1)%rotation.length,mode:'wind',at:now,until:now+cast.wind});
+  Object.assign(g,{angle,skill,zones,cycle:(cycle+1)%rotation.length,mode:'wind',at:now,until:now+Math.round(cast.wind/(g.tier?1.2+.1*(g.tier-1):1))});
 }
 function travelCast(g,now){
   const {x,z,toX,toZ}=g.travel;
@@ -889,9 +928,28 @@ function travelCast(g,now){
   g.x=at.x;g.z=at.z;
   if(blink&&progress)g.angle=Math.atan2(g.zones[0].x-g.x,g.zones[0].z-g.z);
 }
+// Keep the two fixed renderer slots even when Obsidian is summoned first.
+function summon(r,p,type,now){
+  const w=r.world;
+  if(!w.summoners||type<2)return;
+  const slot=3-type,history=w.summoners[slot];
+  if(history.length>=3||history.includes(p.id))return;
+  const guards=w.guards??=['golden','obsidian'].map(kind=>({kind,mode:'dead',hp:0,at:0,steps:0,x:0,z:0}));
+  if(guards[slot].mode!=='dead')return;
+  history.push(p.id);
+  const tier=history.length,maxHP=600+150*(tier-1);
+  guards[slot]={kind:slot?'obsidian':'golden',owner:p.id,side:p.side,tier,maxHP,hp:maxHP,lives:1,
+    x:slot?-18:18,z:0,angle:0,mode:'rise',at:now,until:now+2600,target:'',steps:0};
+}
 function guardian(r,now,dt){
   const w=r.world,left=r.end-now;
-  if(!w||left>WAKE)return;
+  if(!w)return;
+  if(map.VERSION>=36&&w.summoners){
+    if(!w.guards)return;
+    for(const g of w.guards)if(g.owner&&g.hp&&!r.players.some(p=>p.id===g.owner&&live(p))){
+      g.mode='dead';g.hp=0;g.target='';g.at=0;
+    }
+  }else if(left>WAKE)return;
   const guards=w.guards ||= [1,-1].map(s=>({kind:s===1?"golden":"obsidian",x:s*(w.expedition?18:5),z:0,angle:0,mode:'rise',at:now,until:now+2600,hp:guardHealth(r.world),lives:GUARD_LIVES,target:'',steps:0}));
   const available=r.players.filter(p=>live(p)&&!down(p,now)&&!(p.safe>now));
   // Lock telegraphed attacks first. The nearest free pair chooses first
@@ -905,7 +963,7 @@ function guardian(r,now,dt){
   while(hunters.length){
     let best=Infinity,hunter,mark;
     for(const g of hunters)for(const p of available){
-      if(taken.has(p.id))continue;
+      if(taken.has(p.id)||g.owner&&g.side===p.side)continue;
       const d=distance(g,p);
       if(d<best){best=d;hunter=g;mark=p}
     }
@@ -925,7 +983,7 @@ function moveGuardian(g,r,now,dt,left){
   if(now>=g.until){
     if(g.mode==='wind'){
       const cast=casts[g.skill];
-      Object.assign(g,{mode:'rest',at:now,until:now+1350,slam:now});
+      Object.assign(g,{mode:'rest',at:now,until:now+Math.round(1350/(g.tier?1.2+.1*(g.tier-1):1)),slam:now});
       if(!sweeping)for(const p of r.players){
         if(p.id!==g.target||!live(p)||down(p,now)||cast.jump&&p.y-floor(p)>=.55)continue;
         const zone=castZone(g,p);
@@ -939,7 +997,7 @@ function moveGuardian(g,r,now,dt,left){
           const pull=map.VERSION>=30?Math.min(8,Math.sqrt(40*radial)):8;
           hurt(r,p,now,from,{damage:cast.jump?DAMAGE.guard:25,
             push:g.skill==='gravity'?-pull:g.skill==='rush'?13:9,
-            stun:640,lift:g.skill==='crystal'?8:4.6,by:'guard'});
+            stun:640,lift:g.skill==='crystal'?8:4.6,by:g.owner||'guard'});
         }
       }
       g.target='';
@@ -1100,7 +1158,10 @@ function wallRun(p,v,now){
   p.wallSide=Math.sign(tangent);p.wallTick=now;
   p.dx=-z*p.wallSide*8+x*.9;p.dz=x*p.wallSide*8+z*.9;p.vy=.18;
 }
-const SPRING_COOLDOWN=10000;
+const SPRING_COOLDOWN=10000,SPRING_HOLD=3000;
+function sealed(pad,now){
+  return map.VERSION>=36&&pad.owner!=null&&now<pad.sealed+SPRING_HOLD;
+}
 const canRestore=(p,now)=>p.hp>0&&p.hp<maxHP(p)&&p.y<=.05&&!(p.stun>now)&&
   now-Math.max(p.hit||0,p.swing||0,p.used||0,p.tackled||0)>=1500;
 function recover(r,p,now,dt,restoring){
@@ -1122,10 +1183,13 @@ function resolveSprings(r,now,dt){
     let owner=null,best=springRadius;
     for(const p of r.players){
       if(!live(p))continue;
+      if(p.id===pad.owner&&p.hp>0&&sealed(pad,now)){
+        owner=p;break;
+      }
       // Seal on arrival, even during the post-combat healing delay.
       // The owner keeps the reservation through a jump or stagger.
       if(r.world.expedition){
-        if(!(p.hp>0&&p.hp<maxHP(p))||p.y>.3&&p.id!==pad.owner)continue;
+        if(!(p.hp>0&&(p.hp<maxHP(p)||map.VERSION>=36&&p.id===pad.owner))||p.y>.3&&p.id!==pad.owner)continue;
       }else if(!canRestore(p,now))continue;
       const d=distance(p,s);
       if(d>springRadius)continue;
@@ -1135,6 +1199,12 @@ function resolveSprings(r,now,dt){
     if(owner&&owner.id!==pad.owner)pad.sealed=now;
     pad.owner=owner?.id??null;
     if(!owner)continue;
+    if(sealed(pad,now)){
+      const d=distance(owner,s),k=Math.min(1,(springRadius-.1)/(d||1));
+      owner.x=s.x+(owner.x-s.x)*k;owner.z=s.z+(owner.z-s.z)*k;
+      owner.y=floor(owner);owner.dx=owner.dz=owner.vy=0;
+      delete owner.hook;delete owner.dive;endRide(owner,now);endRush(owner,now);
+    }
     for(const p of r.players){
       if(!live(p)||p===owner)continue;
       const height=r.world.expedition?0:Math.max(0,p.y-springBubble.center);
@@ -1165,7 +1235,7 @@ function resolveSprings(r,now,dt){
         now-touch.at>500&&distance(p,springs[touch.i])>springBubble.radius+.68))delete p.springPush;
     const pad=pads.find(s=>s.owner===p.id);
     recover(r,p,now,dt,!!pad&&(!r.world.expedition||canRestore(p,now)));
-    if(pad&&p.hp>=maxHP(p)){
+    if(pad&&p.hp>=maxHP(p)&&!sealed(pad,now)){
       pad.owner=null;pad.until=now+SPRING_COOLDOWN;
       p.healing=0;
     }
@@ -1354,6 +1424,7 @@ function attune(r,now){
     if(p.attune?.i!==i)p.attune={i,at:now};
     if(now-p.attune.at<2000)continue;
     p.aura={kind:kind(r.tricks,i),until:now+30000};
+    if(map.VERSION>=36)summon(r,p,p.aura.kind,now);
     cooldown[i]=now+30000;
     for(const q of r.players)if(q.attune?.i===i)delete q.attune;
   }
@@ -1467,16 +1538,17 @@ function step(r,inputs,now,dt){
     const u=p.bot||active?input:{};
     // Inputs are repeated until acknowledged. Consume once, on their tick.
     // A press during a flinch waits for it to end instead of being lost.
-    const press=(op,face=u.face)=>{
+    const press=(op,face=u.face,pitch=u.pitch)=>{
+      if(w?.springs?.some(pad=>pad.owner===p.id&&sealed(pad,now))&&(op==='jump'||op==='slide'||op==='grab'&&['hook','rocket','hammer'].includes(p.item)))return;
       if(!p.rocketUntil&&!p.blow&&Number.isFinite(face))p.angle=face;
-      if(!(p.stun>now))act(r,p,op,now);
-      else if(!down(p,now)&&op!=='charge'){p.next=op;p.nextAt=now;p.nextFace=p.angle}
+      if(!(p.stun>now))act(r,p,op,now,pitch);
+      else if(!down(p,now)&&op!=='charge'){p.next=op;p.nextAt=now;p.nextFace=p.angle;p.nextPitch=pitch}
     };
-    if(p.next&&!(p.stun>now)){const op=p.next;p.next='';if(!p.out&&p.nextAt>now-450)press(op,p.nextFace)}
+    if(p.next&&!(p.stun>now)){const op=p.next;p.next='';if(!p.out&&p.nextAt>now-450)press(op,p.nextFace,p.nextPitch)}
     if(u.actions){
       for(const cmd of u.actions){
         if(cmd.at>now||cmd.seq<=(p.seq||0))continue;
-        p.seq=cmd.seq;press(cmd.op,cmd.face);
+        p.seq=cmd.seq;press(cmd.op,cmd.face,cmd.pitch);
       }
     }else if(u.seq&&p.seq!==u.seq){
       p.seq=u.seq;press(u.op);
@@ -1512,7 +1584,11 @@ function step(r,inputs,now,dt){
       p.dx=p.dz=p.vy=0;
       continue;
     }
-    if(p.hook){
+    if(w?.springs?.some(pad=>pad.owner===p.id&&sealed(pad,now)))continue;
+    if(p.hook&&map.VERSION>=36){
+      if(reel(r,p,now,dt))continue;
+      delete p.hook;p.dx*=.42;p.dz*=.42;p.vy*=.55;
+    }else if(p.hook){
       const d=distance(p,p.hook);
       if(now>=p.hook.until||d<.4){delete p.hook;p.vy=4.2;p.dashed=false;p.dx*=.62;p.dz*=.62}
       else{
@@ -1660,7 +1736,7 @@ function replayCastStep(r,g,p,now,dt){
   if(p.hit)moveRunner(r,p,{},now,dt,210000,r.world,[],-1);
   bodies(r,now);
 }
-return {DIVE_EYE,DIVE_REACH,PAD_SPEED,beamFront,replayCastStep,castLane,castZone,startCast,travelCast,maxHP,NET,chargeTime,CHARGE_MS,MAGNET_RADIUS,RIDE_MS,CHESTS,rollChest,resolveSprings,SPRING_COOLDOWN,casts,rotations,SHIELD_MS,GUARD_LIVES,GUARD_HP,closestGuard,KO_GOLD,SPEAR_RADIUS,nearbyGear,levelAt,patient,FIELD,fieldFor,advance,createPrediction,cool,WEAPONS,GADGETS,AMMO,SLIDE,haul,down,STEP,POUR,HP,DOWN,ITEMS,LENGTH};
+return {SPRING_HOLD,DIVE_EYE,DIVE_REACH,PAD_SPEED,beamFront,replayCastStep,castLane,castZone,startCast,travelCast,maxHP,NET,chargeTime,CHARGE_MS,MAGNET_RADIUS,RIDE_MS,CHESTS,rollChest,resolveSprings,SPRING_COOLDOWN,casts,rotations,SHIELD_MS,GUARD_LIVES,GUARD_HP,closestGuard,KO_GOLD,SPEAR_RADIUS,nearbyGear,levelAt,patient,FIELD,fieldFor,advance,createPrediction,cool,WEAPONS,GADGETS,AMMO,SLIDE,haul,down,STEP,POUR,HP,DOWN,ITEMS,LENGTH};
 }
 const vaultSimulation=createSimulation(typeof module==='undefined'?vaultMap:require('./map'));
 if(typeof module!=='undefined')module.exports={...vaultSimulation,createSimulation};

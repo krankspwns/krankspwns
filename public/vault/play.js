@@ -626,6 +626,7 @@ function hud(){
   const nearbySpring=vaultMap.springs.findIndex(s=>vaultMap.distance(s,p)<3.5);
   const pad=w?.springs?.[nearbySpring];
   setText('hint',wait>0?(desktopControls()&&!locked()?'Click to aim with the mouse · ':desktopControls()&&locked()?'Left click punches · Right click uses items · ':'Drag to look around · ')+wait:
+    pad?.owner===p.id&&at<pad.sealed+vaultSimulation.SPRING_HOLD?'Spring locked · '+Math.ceil((pad.sealed+vaultSimulation.SPRING_HOLD-at)/1000)+'s':
     p.returnTrip?'Returning to the court':
     p.netUntil>at?'Caught · Move inside the net · '+Math.ceil((p.netUntil-at)/1000)+'s':
     p.dive?(p.dive.land?'':'Aim at the ground · Look down for a closer hit'):
@@ -642,7 +643,7 @@ function hud(){
     p.wall?'Wall run · jump to break away':
     nearGate&&!(p.warp>at-3000)?'Slide into the violet ring':
     g?.mode==='wind'&&g.target===p.id&&vaultSimulation.castZone(g,p,.6)?vaultSimulation.casts[g.skill]?.cue||'Dodge!':
-    g?.mode==='rest'&&vaultMap.distance(g,p)<4?'Smash it now!':
+    g?.mode==='rest'&&g.side!==p.side&&vaultMap.distance(g,p)<4?'Smash it now!':
     pad?.owner===p.id?(p.healing?'Spring · +30 HP/s':'Spring reserved · Stay out of combat'):
     pad?.owner!=null?'Spring occupied':
     field?'Healing field · '+Math.ceil((field.until-at)/1000)+'s':
@@ -761,7 +762,7 @@ function use(op){
   if(actions.length>=16)return tell('Waiting for the connection…');
   if(op==='grab'&&button.dataset.action==='revive')op='revive';
   input.op=op;input.seq=++seq;
-  actions.push({op,seq,at:now(),face:heading()});
+  actions.push({op,seq,at:now(),face:heading(),...(op==='grab'&&{pitch:view.pitch})});
   if(op==='jump')effects.play.jump();if(op==='slide')effects.play.slide();
   wake();
 }
@@ -795,7 +796,7 @@ function keyboard(e){
   if(e.type==='keydown'&&(e.ctrlKey||e.metaKey||e.altKey||e.target?.closest?.('input,textarea,select,[contenteditable],[aria-modal=true]')))return;
   // Keyboard layouts and input methods can report a translated letter or "Process".
   const key=/^Key[A-Z]$/.test(e.code)?e.code[3].toLowerCase():e.key.toLowerCase();
-  const op={' ':'jump',e:'grab',x:'swap',r:'replace',shift:'slide',c:'slide'}[key];
+  const op={' ':'jump',e:'grab',x:'swap',z:'swap',r:'replace',shift:'slide',c:'slide'}[key];
   if(key==='f'){e.preventDefault();if(!e.repeat)e.type==='keydown'?pull():release();return}
   if(key==='q'){peek(e.type==='keydown');return}
   if(key==='v'&&e.type==='keydown'&&!e.repeat&&!own().out){$('cameraMode').click();return}
