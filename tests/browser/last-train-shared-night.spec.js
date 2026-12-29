@@ -723,14 +723,17 @@ test('only teammates can open, mute and leave the night mic',async({browser},inf
     const icons=a.page.locator('.lt-walk[open] header :is(.night-tool,.walk-notes)');
     await expect(icons).toHaveCount(5);
     const cells=await icons.evaluateAll(async buttons=>{
-      const atlas=new Image();
-      atlas.src='/last-train/arcade.webp';
-      await atlas.decode();
+      await Promise.all(['arcade.webp','station-icons.svg'].map(file=>{
+        const atlas=new Image();
+        atlas.src='/last-train/'+file;
+        return atlas.decode();
+      }));
       return buttons.map(button=>{
         const art=getComputedStyle(button,'::before');
-        if(!art.backgroundImage.includes('arcade.webp') || !(parseFloat(art.width)>=22 && parseFloat(art.height)>=22))
+        const station=['chat','map'].includes(button.dataset.tool);
+        if(!art.backgroundImage.includes(station?'station-icons.svg':'arcade.webp') || !(parseFloat(art.width)>=22 && parseFloat(art.height)>=22))
           throw Error('Missing artwork for '+button.getAttribute('aria-label'));
-        return art.backgroundPosition;
+        return art.backgroundImage+art.backgroundPosition;
       });
     });
     expect(new Set(cells).size).toBe(5);
