@@ -34,35 +34,69 @@ export function unpackFar(buf){
   });
 }
 
-// Picks a list for each piece from how far its box is from the eye and how fine this screen is.
+// Every piece with the same finish shares one buffer and goes to the graphics chip in one request, which names the
+// pieces in view, nearest first. The list for each piece depends on how far its box is and how fine this screen is.
 // Pieces near the line of sight use the look that can open up; the rest use a plain one (`whole`), because a
 // surface that may vanish stops phone graphics chips from skipping what is hidden behind it.
 export function lighter(T,renderer,unit,sight){
-  const pieces=[],eye=new T.Vector3(),back=new T.Matrix4(),size=new T.Vector2();let reach=0;
+  const bundles=[],eye=new T.Vector3(),back=new T.Matrix4(),clip=new T.Matrix4(),cone=new T.Frustum(),size=new T.Vector2(),byDistance=(a,b)=>a.far-b.far;
+  // three.js draws anything marked as a batch from these lists of ranges; our own shaders ignore the rest of it.
+  function layer(geometry,material,room,name,parent){
+    const mesh=new T.Mesh(geometry,material);
+    Object.assign(mesh,{isBatchedMesh:true,_multiDrawStarts:new Int32Array(room),_multiDrawCounts:new Int32Array(room),_multiDrawCount:0,_multiDrawInstances:null,_matricesTexture:null,_indirectTexture:null,_colorsTexture:null,colorTexture:null});
+    mesh.scale.setScalar(unit);mesh.updateMatrix();mesh.matrixAutoUpdate=false;mesh.receiveShadow=true;mesh.frustumCulled=false;mesh.visible=false;mesh.name=name;parent.add(mesh);
+    mesh.put=(from,count)=>{mesh._multiDrawStarts[mesh._multiDrawCount]=from*4;mesh._multiDrawCounts[mesh._multiDrawCount++]=count};
+    return mesh;
+  }
+  const shell=(base,index)=>{const g=new T.BufferGeometry();for(const k in base.attributes)g.setAttribute(k,base.attributes[k]);g.setIndex(new T.BufferAttribute(index,1));g.boundingSphere=new T.Sphere(new T.Vector3(),1);return g};
   return {
-    // `ids` are this mesh's own triangles; the lighter ones arrive later through `lists`.
-    add(mesh,ids,whole=null){
-      const g=mesh.geometry,p=g.attributes.position,box=new T.Box3(),v=new T.Vector3(),w=p.data.array,seen=new Uint8Array(p.count);
-      box.makeEmpty();for(const i of ids)if(!seen[i]){seen[i]=1;box.expandByPoint(v.set(w[i*8],w[i*8+1],w[i*8+2]))}
-      g.boundingBox=box;g.boundingSphere=box.getBoundingSphere(new T.Sphere());
-      const piece={mesh,box,shapes:[g],level:0,open:mesh.material,whole};pieces.push(piece);return piece;
-    },
-    lists(piece,lists){
-      const full=piece.shapes[0],Type=full.index.array.constructor;let last=full;
-      for(const l of lists){
-        if(l){const g=new T.BufferGeometry();for(const k in full.attributes)g.setAttribute(k,full.attributes[k]);g.setIndex(new T.BufferAttribute(new Type(l),1));g.boundingBox=full.boundingBox;g.boundingSphere=full.boundingSphere;last=g}
-        piece.shapes.push(last);
+    // `list`: [{wide,turned,tint,mid,slot,ids:[one list per piece]}], all with the same finish. `slot` counts pieces in file order.
+    // Returns a group, which can be moved and turned like any mesh.
+    bundle(list,open,whole,name){
+      const parent=new T.Group();parent.name=name;
+      const corners=list.reduce((n,m)=>n+m.wide.length/8,0),wide=new Int16Array(corners*8),turned=new Int8Array(corners*4),tint=new Uint8Array(corners*4),index=new Uint32Array(list.reduce((n,m)=>n+m.ids.reduce((k,l)=>k+l.length,0),0)),pieces=[];
+      let at=0,put=0;
+      for(const m of list){
+        wide.set(m.wide,at*8);turned.set(m.turned,at*4);tint.set(m.tint,at*4);
+        for(let k=at*8,e=k+m.wide.length;k<e;k+=8)for(let c=0;c<3;c++)wide[k+c]+=m.mid[c];
+        for(const [k,ids] of m.ids.entries()){
+          const low=[1e6,1e6,1e6],high=[-1e6,-1e6,-1e6],from=put;
+          for(const i of ids){index[put++]=i+at;for(let c=0;c<3;c++){const v=wide[(i+at)*8+c];if(v<low[c])low[c]=v;if(v>high[c])high[c]=v}}
+          pieces.push({slot:m.slot+k,box:new T.Box3(new T.Vector3(...low),new T.Vector3(...high)),corner:at,ranges:[[from,ids.length]],far:0,level:0});
+        }
+        at+=m.wide.length/8;
       }
+      const g=new T.BufferGeometry(),near=new T.InterleavedBuffer(wide,8);
+      g.setAttribute('position',new T.InterleavedBufferAttribute(near,3,0));g.setAttribute('uv',new T.InterleavedBufferAttribute(near,2,3,true));g.setAttribute('uv1',new T.InterleavedBufferAttribute(near,2,5,true));g.setAttribute('normal',new T.BufferAttribute(turned,4,true));g.setAttribute('color',new T.BufferAttribute(tint,4,true));
+      const full=shell(g,index),b={pieces,seen:[],base:g,parent,name,open:layer(full,open,pieces.length,name,parent),plain:whole&&layer(shell(g,index),whole,pieces.length,name+'-plain',parent),light:null,look:whole||open};
+      if(b.plain)b.plain.geometry.setIndex(full.index); // one copy on the graphics chip
+      bundles.push(b);parent.userData.bundle=b;return parent;
+    },
+    // The lighter lists arrive later: FAR.length for every piece, in the same order.
+    lists(b,lists){
+      const list=(p,k)=>lists[p.slot*FAR.length+k],index=new Uint32Array(b.pieces.reduce((n,p)=>FAR.reduce((m,_,k)=>m+(list(p,k)?.length||0),n),0));let put=0;if(!index.length)return;
+      b.pieces.forEach(p=>FAR.forEach((_,k)=>{
+        const l=list(p,k);if(!l){p.ranges.push(p.ranges.at(-1));return}
+        const from=put;for(const v of l)index[put++]=v+p.corner;p.ranges.push([from,l.length,true]);
+      }));
+      b.light=layer(shell(b.base,index),b.look,b.pieces.length,b.name+'-light',b.parent);
     },
     look(camera){
-      reach=sight.value.length()+1.1;renderer.getDrawingBufferSize(size);const pixels=size.y*camera.projectionMatrix.elements[5]/2; // how tall one metre is, one metre away
-      for(let i=0;i<pieces.length;i++){
-        const {mesh,box,shapes,open,whole}=pieces[i];if(shapes.length<2&&!whole)continue;
-        eye.copy(camera.position).applyMatrix4(back.copy(mesh.matrixWorld).invert());const far=box.distanceToPoint(eye)*unit;
-        if(whole)mesh.material=far>reach?whole:open;
-        if(shapes.length<2)continue;
-        let level=0;FAR.forEach((error,k)=>{if(far*(k+1===pieces[i].level?1.06:1)>error*pixels)level=k+1});
-        if(level!==pieces[i].level){pieces[i].level=level;mesh.geometry=shapes[level]}
+      camera.updateMatrixWorld();renderer.getDrawingBufferSize(size);
+      const pixels=size.y*camera.projectionMatrix.elements[5]/2,reach=sight.value.length()+1.1; // pixels: how tall one metre is, one metre away
+      for(const b of bundles){
+        const world=b.open.matrixWorld,layers=[b.open,b.plain,b.light];
+        eye.copy(camera.position).applyMatrix4(back.copy(world).invert());cone.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).multiply(world));
+        b.seen.length=0;for(const m of layers)if(m)m._multiDrawCount=0;
+        for(const p of b.pieces)if(cone.intersectsBox(p.box)){p.far=p.box.distanceToPoint(eye)*unit;b.seen.push(p)}
+        b.seen.sort(byDistance);
+        for(const p of b.seen){
+          let level=0;if(p.ranges.length>1)FAR.forEach((error,k)=>{if(p.far*(k+1===p.level?1.06:1)>error*pixels)level=k+1});
+          p.level=level;const [from,count,light]=p.ranges[level],m=light?b.light:p.far>reach&&b.plain||b.open;
+          if(!m._multiDrawCount)p.box.getCenter(m.geometry.boundingSphere.center); // where three.js sorts it
+          m.put(from,count);
+        }
+        for(const m of layers)if(m)m.visible=m._multiDrawCount>0;
       }
     }
   };

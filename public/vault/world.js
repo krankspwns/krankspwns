@@ -47,7 +47,7 @@ export function governor(start,change,ceiling=2){
     get tier(){return tier},
     get pressure(){return pressure},
     set,
-    frame(ms,auto,lobby=false){
+    frame(ms,auto,lobby=false,hold=false){
       const gap=ms-last;last=ms;
       if(!auto)return;
       stalls=gap>125?stalls+1:0;
@@ -64,7 +64,7 @@ export function governor(start,change,ceiling=2){
       if(tier&&(median>(lobby?36:20)||tail>(lobby?48:30))){lower();return}
       const fast=pressure?median<36&&tail<42:median<18.5&&tail<21;
       steady=fast?steady+1:0;
-      if(steady>=5&&(pressure||tier<ceiling))set(pressure?tier:tier+1);
+      if(steady>=5&&(pressure||tier<ceiling&&!hold))set(pressure?tier:tier+1);
     }
   };
 }
@@ -614,14 +614,14 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
     const w=benchmark?view.width||960:canvas.clientWidth,h=benchmark?w/2:canvas.clientHeight,dt=Math.min(.06,(ms-last)/1000),t=ms/1000;prior=last;last=ms;
     const sampled=stats.sample(ms);
     const auto=view.graphics==='auto'&&run;
-    const speedScale=pacer.tune(auto,sampled,stats);
+    pacer.tune(auto,sampled,stats);
 
     if(sampled){
       canvas.dataset.fps=stats.fps;
       canvas.dataset.frameP50=stats.p50.toFixed(1);
       canvas.dataset.frameP95=stats.p95.toFixed(1);
     }
-    reduceEffects=!benchmark&&(view.graphics==='performance'||pacer.reduced||(view.graphics!=='ultra'&&stats.slow));
+    reduceEffects=!benchmark&&(view.graphics==='performance'||(view.graphics!=='ultra'&&stats.slow));
     // Adaptive load shedding can thin ambient particles, but never suppress
     // an attack telegraph or the weapon's arc on a slow frame.
     const lowCombat=view.gentle||view.graphics==='performance';
@@ -631,8 +631,9 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
       graphics=view.graphics;
       level.set(graphics==='performance'?0:graphics==='ultra'?2:graphics==='balanced'||(run&&phone)?1:best);
     }
-    level.frame(ms,graphics==='auto',!run);
-    const budget=Math.min(speedScale,scale(phone&&auto&&!level.pressure,sampled,stats));
+    // On fast displays, spare time in a match goes to frames instead of a heavier look.
+    level.frame(ms,graphics==='auto',!run,run&&pacer.native>60);
+    const budget=scale(phone&&auto&&!level.pressure,sampled,stats);
     const density=benchmark?1:renderDensity(w,h,devicePixelRatio,level.tier,!run,level.pressure)*budget;
     if(canvas.width!==Math.floor(w*density)||canvas.height!==Math.floor(h*density))renderer.setSize(w*density,h*density,false);
     const pads=run?r.world?.pads:null;

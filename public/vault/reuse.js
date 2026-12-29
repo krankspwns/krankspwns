@@ -77,44 +77,49 @@ export function mobileScale(){
   };
 }
 
-// Follow browser callbacks, including 90 Hz panels and iOS power limits.
-// The deadline carries fractional time across frames on faster displays.
-// Sample raw callbacks even when skipping a draw so Auto can recover.
+// Follow the display: 60 to 240 Hz, and iOS power limits. A device that cannot keep up gets a slower, even
+// rate (half where possible) at full sharpness, never a blurrier or emptier picture. Only below 60 do the
+// governor and mobileScale take over. Raw callbacks are sampled even when a draw is skipped.
+const RATES=[60,75,90,100,120,144,165,240];
 export function framePacer(){
-  let deadline=0,last,fast=0,medium=0,count=0,native=60,stress=0,steady=0;
+  const gaps=new Float32Array(60);
+  let deadline=0,last,count=0,native=60,step=0,slow=0,steady=0,wait=5,probe=99;
+  const floor=()=>native>=120?native===240?2:1:native>60?1:0;
+  const rate=()=>!step?native:native>=120?native/2**step:60;
+  function restart(){deadline=count=step=slow=steady=0;wait=5;probe=99}
   return {
-    get reduced(){return stress>0},
-    get target(){return stress===3?60:native},
+    get native(){return native},
+    get target(){return rate()},
     due(ms){
       const gap=ms-last;last=ms;
-      if(gap>250){
-        deadline=fast=medium=count=stress=steady=0;native=60;
-      }else if(gap>0){
-        if(gap<9.7)fast++;
-        if(gap<13.5)medium++;
-        if(++count===60){
-          native=fast>=12?120:medium>=12?90:60;
-          count=fast=medium=0;
+      if(gap>250){restart();native=60}
+      else if(gap>0){
+        gaps[count++]=gap;
+        if(count===gaps.length){
+          // Busy frames only ever add time, so the quicker callbacks tell the panel's rate.
+          count=0;gaps.sort();let sum=0;for(let i=6;i<24;i++)sum+=gaps[i];
+          const hz=18000/sum,found=RATES.reduce((a,b)=>Math.abs(Math.log(b/hz))<Math.abs(Math.log(a/hz))?b:a);
+          if(found!==native){restart();native=found}
         }
       }
       if(ms<deadline-1)return false;
-      const period=1000/(stress===3?60:120);
+      const period=1000/(step?rate():240);
       deadline=ms-deadline>=period?ms+period:deadline+period;
       return true;
     },
     tune(auto,sampled,stats){
-      if(!auto){stress=steady=0;return 1}
-      if(sampled){
-        const budget=1000/this.target;
-        // Shed effects first, then pixels, finally pace to 60. Probe
-        // native speed again only after several stable windows.
-        if(this.target>60&&(stats.p95>budget*1.75||stats.fps<this.target*.92)){
-          stress++;steady=0;
-        }else if(stats.p95<budget*1.24&&stats.fps>=this.target*.93){
-          if(++steady>=5){stress=Math.max(0,stress-1);steady=0}
-        }else steady=0;
+      if(!auto){step=slow=steady=0;return}
+      if(!sampled)return;
+      const target=rate(),budget=1000/target;probe++;
+      if(target>60&&(stats.p95>budget*1.75||stats.fps<target*.92)){
+        steady=0;
+        // Two windows in a row, so one hiccup does not change the pace.
+        if(++slow>=2&&step<floor()){step++;slow=0;if(probe<5)wait=Math.min(80,wait*2)}
+      }else{
+        slow=0;
+        if(step&&stats.p95<budget*1.24&&stats.fps>=target*.93){if(++steady>=wait){step--;steady=probe=0}}
+        else steady=0;
       }
-      return stress>=2?.86:1;
     }
   };
 }

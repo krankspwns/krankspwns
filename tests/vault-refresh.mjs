@@ -13,27 +13,25 @@ for(const hz of [30,60,90,120,144,240]){
       pacer.tune(true,stats.sample(ms),stats);
     }
   }
-  assert.ok(Math.abs(rendered-5*Math.min(hz,120))<=1,`${hz} Hz drew ${rendered} frames`);
-  assert.equal(pacer.reduced,false);
+  assert.ok(Math.abs(rendered-5*hz)<=1,`${hz} Hz drew ${rendered} frames`);
+  assert.equal(pacer.target,Math.max(60,hz));
   console.log(hz+' Hz callbacks, '+rendered/5+' FPS');
 }
-const pacer=framePacer();
-for(let i=0;i<=60;i++)pacer.due(i*1000/120);
-const busy={p95:17,fps:95};
-assert.equal(pacer.target,120);
-assert.equal(pacer.tune(true,true,busy),1);
-assert.ok(pacer.reduced);
-assert.ok(pacer.tune(true,true,busy)<1);
-assert.equal(pacer.target,120);
-pacer.tune(true,true,busy);
-assert.equal(pacer.target,60);
-let draws=0;
-for(let i=61;i<=300;i++)if(pacer.due(i*1000/120))draws++;
-assert.equal(draws,120);
-for(let i=0;i<5;i++)pacer.tune(true,true,{p95:17,fps:60});
-assert.equal(pacer.target,120);
-assert.equal(pacer.tune(false,false,busy),1);
-assert.equal(pacer.reduced,false);
+// A display that is too fast for the device gets an even, slower pace; one bad window is forgiven.
+for(const [hz,...paces] of [[120,60],[240,120,60],[144,72],[90,60]]){
+  const pacer=framePacer();let i=0;
+  const run=seconds=>{let n=0;for(const end=i+hz*seconds;i<end;i++)if(pacer.due(i*1000/hz))n++;return n/seconds};
+  const busy=()=>pacer.tune(true,true,{p95:3000/pacer.target,fps:pacer.target*.7}),calm=()=>pacer.tune(true,true,{p95:1050/pacer.target,fps:pacer.target});
+  run(2);assert.equal(pacer.target,hz);
+  busy();calm();assert.equal(pacer.target,hz);
+  for(const pace of paces){busy();busy();assert.equal(pacer.target,pace);assert.ok(Math.abs(run(4)-pace)<=1,`${hz} Hz paced to ${pace}`)}
+  busy();busy();assert.equal(pacer.target,60*Math.max(1,paces.at(-1)/60)); // never paced below this
+  // It tries the faster pace again when calm, and waits longer after each failed try.
+  const probe=()=>{const at=pacer.target;let n=0;while(pacer.target===at){calm();n++;assert.ok(n<200)}return n};
+  const first=probe();busy();busy();const second=probe();
+  assert.equal(first,5);assert.equal(second,10);
+  pacer.tune(false,false,{});assert.equal(pacer.target,hz);
+}
 
 // A remote jump must advance between authoritative packets at 120 FPS.
 const peers=peerMotion(),pos={},pose={};

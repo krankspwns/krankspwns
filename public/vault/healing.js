@@ -330,6 +330,7 @@ export function healingAreas(scene,limited,fine=null){
         place(glints,x+.83*Math.sin(a),y+.22+u*(close?.82:2.12),z+.83*Math.cos(a),w,2*w,w,j%3?jade:honey);
       }
     }
+    for(const m of batches)m.visible=m.count>0;
     for(const m of batches)if(m.count){
       m.instanceMatrix.needsUpdate=true;
       if(m.instanceColor)m.instanceColor.needsUpdate=true;

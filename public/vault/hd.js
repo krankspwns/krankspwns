@@ -225,6 +225,7 @@ export function hdWorld({scene,world,groups,renderer,uniforms,sunDir,limited,pho
     bloom:{g:'bloom',up:1,sway:.06,back:.4,tint:[0xff5d86,0xffffff,0xffb43d,0xff86b8,0xd13a6a],shine:1.15},petal:{g:'petal',back:.3,tint:[0xffa9ca,0xffc7dc,0xf58fb8],near:30}
   };
   const ROOTS={astral:{grass:[0x9a9a4c,0x86a04a,0xb49a62]},glacier:{grass:[0xc9e3ee,0xa9cbdc,0xe6f4fa],fern:[0xbfe0e6,0xe2f3f5],petal:[0xffffff]},inferno:{grass:[0xc07a30,0xa85a28,0xd89a40],fern:[0xd89a50,0xb86a38],flower:[0xff7a3c,0xffc04a],petal:[0xd8481c,0xf0742c]},verdant:{petal:[0xbfd86a,0x9fc050]},court:{}};
+  const sifts=[];
   const PICK=[0,1,2,3].map(i=>new T.Vector4(+(i===0),+(i===1),+(i===2),+(i===3)));
   function field(kind,area,pack,cards,parent,pick){
     const spec=KIND[kind],{n:all,q,b}=pack.plants[kind],share=small?({grass:.62,leaf:.7,blossom:.7,maple:.7,petal:.5,flower:.8}[kind]||1):1,n=Math.floor(all*share),source=geometries[spec.g],g=new T.InstancedBufferGeometry();
@@ -272,6 +273,22 @@ export function hdWorld({scene,world,groups,renderer,uniforms,sunDir,limited,pho
           gl_FragColor=vec4(air(c*l*${(spec.shine||1).toFixed(2)},vP),1.);${END}
         }`});
     const mesh=new T.Mesh(g,m);mesh.renderOrder=2;parent.add(mesh);
+    // Small plants shrink to nothing with distance. Past that, leave them out: refilled as the camera travels.
+    if(!spec.near)return;
+    const all4=[at,nose,hue,light].map(a=>a.slice()),names=['at','nose','hue','sunny'],from=new T.Vector3(1e6,0,0),eye=new T.Vector3(),back=new T.Matrix4(),reach=(spec.near+2)**2;let was;
+    for(const k of names)g.attributes[k].setUsage(T.DynamicDrawUsage);
+    sifts.push(camera=>{
+      const w=mesh.matrixWorld.elements,spot=w[12]+w[14]*7.3+w[0]*91; // gardens are dealt to new corners each match
+      if(spot===was&&from.distanceToSquared(camera.position)<2.2)return;was=spot;from.copy(camera.position);
+      eye.copy(from).applyMatrix4(back.copy(mesh.matrixWorld).invert());let k=0;const P=all4[0];
+      for(let i=0;i<n;i++){
+        const j=i*4;if((P[j]-eye.x)**2+(P[j+1]-eye.y)**2+(P[j+2]-eye.z)**2>reach)continue;
+        for(let a=0;a<4;a++){const to=g.attributes[names[a]].array,src=all4[a];for(let c=0;c<4;c++)to[k*4+c]=src[j+c]}
+        k++;
+      }
+      g.instanceCount=k;mesh.visible=k>0;
+      if(k)for(const a of names){const b=g.attributes[a];b.clearUpdateRanges();b.addUpdateRange(0,k*4);b.needsUpdate=true}
+    });
   }
 
   // Nearest first across all materials: what is hidden never gets shaded. The picture is the same.
@@ -300,23 +317,18 @@ export function hdWorld({scene,world,groups,renderer,uniforms,sunDir,limited,pho
       await upload(lamp);await upload(a);if(b)await upload(b);
       const cloth={stone:{map:stone,bumpMap:stoneN},bark:{map:bark,bumpMap:barkN,bump:1.2}},turning=kind=>kind==='crystal'?crystal:kind==='globe'?starGlobe(shared,SKY,AIR,END):surface(kind,{...look,...(mark&&cloth[kind]),spun:true});
       const finish={stone:()=>surface('stone',{...look,...cloth.stone}),turf:()=>surface('turf',{...look,map:moss,bumpMap:mossN,bump:1.2,cut:false}),bark:()=>surface('bark',{...look,...cloth.bark}),gold:()=>surface('gold',look),enamel:()=>surface('enamel',look),cloth:()=>surface('cloth',look),crystal:()=>crystal,cliff:()=>surface('stone',{...look,a:null,b:null,lamp:null,map:stone,bumpMap:stoneN,bump:1.6,cut:false,cliff:true})},used={};
+      const bundles=distant[name]=[],wholes={},same=new Map();let slot=0;bundles.slots=0;
+      const uncut=m=>{if(!m.defines?.CUT)return null;const w=m.clone();w.uniforms=m.uniforms;delete w.defines.CUT;return w};
+      for(const m of pack.meshes){const ids=parts(name,m);if(!same.has(m.name))same.set(m.name,[]);same.get(m.name).push({...m,ids,slot});slot+=ids.length}
+      bundles.slots=slot;
       const layers={}; // the parts that turn, by name
-      const pieces=distant[name]=[],wholes={},uncut=m=>{
-        if(!m.defines?.CUT)return null;
-        const w=m.clone();w.uniforms=m.uniforms;delete w.defines.CUT;return w;
-      };
-      for(const m of pack.meshes)for(const ids of parts(name,m)){
-        const {name:full,mid,wide,turned,tint}=m;
-        const [layer,kind]=full.includes('_')?full.split('_'):['',full];
-        const g=new T.BufferGeometry(),near=new T.InterleavedBuffer(wide,8);
-        g.setAttribute('position',new T.InterleavedBufferAttribute(near,3,0));g.setAttribute('uv',new T.InterleavedBufferAttribute(near,2,3,true));g.setAttribute('uv1',new T.InterleavedBufferAttribute(near,2,5,true));g.setAttribute('normal',new T.BufferAttribute(turned,4,true));g.setAttribute('color',new T.BufferAttribute(tint,4,true));g.setIndex(new T.BufferAttribute(ids,1));
-        const mesh=new T.Mesh(g,used[(layer&&'spun ')+kind]||=layer?turning(kind):(finish[kind]||finish.stone)());mesh.scale.setScalar(UNIT);mesh.position.set(...mid).multiplyScalar(UNIT);mesh.receiveShadow=kind!=='crystal';mesh.name='hd-'+name+'-'+full;made.add(mesh);pieces.push(weight.add(mesh,ids,wholes[(layer&&'spun ')+kind]||=uncut(mesh.material)));if(layer)(layers[layer]||=[]).push(mesh);
+      for(const [full,list] of same){
+        const [layer,kind]=full.includes('_')?full.split('_'):['',full],key=(layer&&'spun ')+kind,look=used[key]||=layer?turning(kind):(finish[kind]||finish.stone)();
+        await rest();const part=weight.bundle(list,look,wholes[key]??=uncut(look),'hd-'+name+'-'+full);made.add(part);bundles.push(part.userData.bundle);if(layer)(layers[layer]||=[]).push(part);
       }
       for(const kind of Object.keys(pack.plants))field(kind,name,pack,cards,made,pick);
       if(!mark)made.add(glow(name,shared.uLamp));if(name==='court')made.add(water({shared,SKY,AIR,END,grain}),mist({shared,END,small}));
       // Shaders are built in the background where the browser can; otherwise this is as quick as before.
-      const plain=new T.Group();for(const m of Object.values(wholes))if(m){const s=new T.Mesh(made.children[0].geometry,m);s.receiveShadow=true;plain.add(s)}
-      await renderer.compileAsync(plain,lens,scene);
       await renderer.compileAsync(made,lens,scene);
       if(name==='vault'){built({still:made,layers,jewel:gem=>greatDiamond(gem,limited)});return}
       if(mark){marked[i]({still:made,layers,lava:limited?null:moltenRock(shared,AIR,END)});await rest();return}
@@ -336,8 +348,8 @@ export function hdWorld({scene,world,groups,renderer,uniforms,sunDir,limited,pho
   // Afterwards, and without hurry: lighter shapes for what is far away. Without them the map only draws slower.
   async function slim(){
     for(const name of Object.keys(distant))try{
-      const lists=unpackFar(await far(name));if(lists.length!==distant[name].length*FAR.length)continue;
-      for(const [i,piece] of distant[name].entries()){await rest();weight.lists(piece,lists.slice(i*FAR.length,(i+1)*FAR.length))}
+      const lists=unpackFar(await far(name));if(lists.length!==distant[name].slots*FAR.length)continue;
+      for(const b of distant[name]){await rest();weight.lists(b,lists)}
     }catch(error){console.warn('HD distance shapes unavailable',error.message)}
   }
   ready=install().catch(error=>{console.warn('HD map unavailable',error);finished();built(null);marked.forEach(f=>f(null));loaded(false,error);return false});
@@ -358,7 +370,7 @@ export function hdWorld({scene,world,groups,renderer,uniforms,sunDir,limited,pho
       material.customProgramCacheKey=()=>'hd'+key;material.needsUpdate=true;
     });
   }
-  return {ready,vault,marks,finish,look:weight.look,
+  return {ready,vault,marks,finish,look(camera){weight.look(camera);for(const sift of sifts)sift(camera)},
     gems:(parent,max)=>gemstones(parent,max,limited),
     guardian:kind=>guardianFinish(kind,shared,{SKY,AIR,END},limited?2:8),
     light(sun,sky,air,tone,hour=0){

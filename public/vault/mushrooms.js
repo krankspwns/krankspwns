@@ -185,6 +185,7 @@ export function mushrooms(world,limited,fine=null){
       place(caps,pad.x,y+.11+.62*stem,pad.z,1-.18*spring,cap,tint);
       if(active&&!still)burst(pad,y,age);
     }
+    rings.visible=rings.count>0;sparks.visible=sparks.count>0;
     if(light){pads0=bases.count;[bases,stems,caps].forEach((m,k)=>{kept[k].at.set(m.instanceMatrix.array.subarray(0,pads0*16));if(m.instanceColor)kept[k].tint.set(m.instanceColor.array.subarray(0,pads0*3))})}
     for(const m of meshes)if(m.count){
       m.instanceMatrix.needsUpdate=true;
