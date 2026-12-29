@@ -124,7 +124,7 @@ function think(r,p,now){
     const island=gardenAt(p);
     if(island>=0){
       if(rich>=100)return map.launchers[island];
-      const free=!(r.world?.sealReady?.[island]>now);
+      const free=!(r.world?.sealReady?.[island]>now)&&r.world?.sites?.[island]?.pilot==null;
       const prize=jackpot(r.start,now)===island&&r.world?.claimed==null;
       if(free&&!prize&&!r.easy&&!p.aura&&p.hp>=35&&!(p.hit>now-2000))return map.seals[island];
     }
@@ -628,7 +628,11 @@ function connect(r,p,now,rewind){
   // Current contacts win. Never undo a block, shield, KO or respawn.
   if(!found.length&&rewind)found.push(...lateTargets(r,p,now,arm.reach+(heavy?.3:0),arm.arc,rewind));
   let any=false;
-  for(const q of arm.sweep?found:found.slice(0,1))if(hurt(r,q,now,p,{damage,melee:true,push:arm.push*(counter?1.8:heavy?1.55:finish?1.5:1),stun:heavy?520:finish?420:260,lift:upper?8:heavy?4.2:finish?5.8:1.6,by:p.id})){
+  // Give powered gauntlets their own impulse while preserving runner combos.
+  const poweredFist=map.VERSION>=43&&p.robot;
+  const push=poweredFist?(finish?16:13):arm.push*(counter?1.8:heavy?1.55:finish?1.5:1);
+  const lift=poweredFist?(upper?8:finish?6:4.6):upper?8:heavy?4.2:finish?5.8:1.6;
+  for(const q of arm.sweep?found:found.slice(0,1))if(hurt(r,q,now,p,{damage,melee:true,push,stun:heavy?520:finish?420:260,lift,by:p.id})){
     any=true;stat(p,'hits');p.struck=q.id;
   }
   if(!any){
@@ -1475,10 +1479,14 @@ function readySites(r,now){
   w.sealReady??=[0,0,0,0];
   w.sites??=map.seals.map((s,i)=>({...s,i,type:kind(r.tricks,i),hp:map.VERSION>=38||kind(r.tricks,i)>=2?CORE_HP:0}));
   for(const p of r.players){
-    if(p.robot&&(!live(p)||!p.hp||now>=p.robotUntil))dismount(p);
+    if(p.robot&&(!live(p)||!p.hp||(map.VERSION<43&&now>=p.robotUntil)))dismount(p);
   }
   for(const s of w.sites){
     if(s.type<2){
+      if(s.pilot!=null){
+        if(r.players.some(p=>p.id===s.pilot&&p.robot===(s.type?'astral':'verdant')))continue;
+        delete s.pilot;
+      }
       if(s.owner!=null&&(now>=s.expires||!r.players.some(p=>p.id===s.owner&&live(p)&&p.hp)))delete s.owner;
       if(map.VERSION>=38&&!s.hp&&s.owner==null&&now>=w.sealReady[s.i])s.hp=CORE_HP;
       continue;
@@ -1513,17 +1521,21 @@ function crack(r,s,p,damage,now){
   summon(r,p,s.type,now);
 }
 function board(r,p,s,now){
-  p.robot=s.type?'astral':'verdant';p.boarded=now;p.robotUntil=now+RIDE_ROBOT;
+  p.robot=s.type?'astral':'verdant';p.boarded=now;
+  // The island recharge and the lifetime of the deployed suit are independent.
+  if(map.VERSION>=43)s.pilot=p.id;
+  else p.robotUntil=now+RIDE_ROBOT;
   if(map.VERSION>=38){p.hull=ROBOT_HP;p.healing=0}
   if(map.VERSION>=39){
     p.assembleUntil=now+SUIT_MS;
-    p.robotUntil+=SUIT_MS;
+    if(map.VERSION<43)p.robotUntil+=SUIT_MS;
     p.safe=Math.max(p.safe||0,p.assembleUntil);
     p.dx=p.dz=p.vy=p.dash=p.run=p.buffer=p.nextAt=0;
     p.next='';p.y=floor(p);
   }
   p.slide=p.charge=p.block=0;
-  delete s.owner;r.world.sealReady[s.i]=p.robotUntil;
+  delete s.owner;
+  if(map.VERSION<43)r.world.sealReady[s.i]=p.robotUntil;
 }
 function dockFor(w,p,now){
   return !p.robot&&!p.crown&&!p.blow&&!p.charge&&!p.rushAt&&!p.rushDue&&!p.throwAt&&!p.hook&&!p.returnTrip&&!p.dive&&
@@ -1565,7 +1577,9 @@ function advanceTech(r,p,now,dt){
   }
   for(const q of r.players){
     if(!rival(r,p,q)||down(q,now)||!contact(q,'p'+q.id))continue;
-    if(hurt(r,q,now,a,{by:p.id,damage,stun:plasma?280:1300,push:plasma?10:2,lift:plasma?2:5})){
+    const push=map.VERSION>=43?(plasma?14:11.5):(plasma?10:2);
+    const lift=map.VERSION>=43?(plasma?4.6:7.4):(plasma?2:5);
+    if(hurt(r,q,now,a,{by:p.id,damage,stun:plasma?280:1300,push,lift})){
       p.landed=now;p.dealt=q.taken;p.struck=q.id;stat(p,'hits');
     }
   }

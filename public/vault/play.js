@@ -579,7 +579,7 @@ function hud(){
     $('islandPower').hidden=false;
     const astral=p.robot?p.robot==='astral':site?.type===1;
     $('islandPower').style.borderColor=p.robot||dock||p.attune?(astral?'#d784ff':'#56ff95'):site.type===2?'#54eaff':'#ff873b';
-    setText('islandPower',assembly?'Armor incoming · Protected':p.robot?(astral?'Astral':'Verdant')+' · '+Math.ceil((p.robotUntil-at)/1000)+'s · Pilot '+Math.ceil(p.hp)+' HP':
+    setText('islandPower',assembly?'Armor incoming · Protected':p.robot?(astral?'Astral':'Verdant')+' · Pilot '+Math.ceil(p.hp)+' HP':
       dock?'Board · '+Math.ceil((dock.expires-at)/1000)+'s':
       p.attune?'Assembling · '+Math.min(100,Math.floor((at-p.attune.at)/30))+'%':
       w.summoners[3-site.type]?.includes(p.id)?'New summoner needed':'Crystal · '+site.hp+' HP');
