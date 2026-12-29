@@ -18,6 +18,7 @@
     const top = root.querySelector('.lt-topbar');
     // The station scene fills the page. Everything the room bar held folds into this menu.
     const station = root.classList.contains('full-scene');
+    let side;
     if (station) {
       const badge = card.querySelector('.room-badge');
       const tile = (selector, icon, label) => {
@@ -42,35 +43,29 @@
         tile('.sound-pill', 'sound', 'Sound'),
         tile('.lang-pill', 'lang', 'Language'),
       ];
-      const players = tile('[data-focus="players"]', 'players', 'Players'), invite = tile('[data-invite]', 'invite', 'Invite');
+      const players = tile('[data-focus="players"]', 'players', 'Players');
       const remove = tile('.pf-bot-remove', 'bot', 'Remove a bot');
       tile('.pf-bot-add', 'bot', 'Add a bot');
       if (remove) {
         remove.querySelector('.tile-art').dataset.minus = '−';
         remove.querySelector(':scope>span').textContent = 'Remove';
       }
-      const tools = top.querySelector('.lt-fabs');
-      // These buttons arrive late and redraw themselves, so name them as the menu opens. The style prints the name.
       menu.addEventListener('toggle', () => {
         // Keep the whole menu on the screen, wherever the sign hangs.
         top.style.translate = '';
         const inset = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--app-right')) || 0;
         const over = top.getBoundingClientRect().right - (innerWidth - inset - 8);
         if (menu.open && over > 0) top.style.translate = -over + 'px';
-        for (const [name, label] of [['roles-fab','Roles'],['notebook-launcher','Notes'],['letters-launcher','Letters'],['emote-fab','Reactions']]) {
-          const button = tools?.querySelector('.' + name);
-          if (button) button.dataset.label = window.ltI18n.t(label);
-        }
       });
-      // The lobby invites through the glowing empty places instead.
       const board = root.querySelector('.departure-board'), bots = card.querySelector('.pf-bot-controls');
+      // Your own face and credits, then the players, stand beside the sign, or beside the badge once the journey starts.
+      side = document.createElement('div');
+      side.className = 'platform-side';
+      side.append(...[profile, players].filter(Boolean));
       if (board) {
-        // Your own face and credits, then the players, stand beside the sign.
-        const head = document.createElement('div'), side = document.createElement('div');
+        const head = document.createElement('div');
         head.className = 'platform-head';
-        side.className = 'platform-side';
         board.replaceWith(head);
-        side.append(...[profile, players].filter(Boolean));
         // Filling an empty place: bots stand above the invite circle. A full train has none, so they join the sign.
         const place = [...root.querySelectorAll('.open-seat')].pop();
         if (bots && place) {
@@ -80,13 +75,9 @@
           place.append(stack);
         } else if (bots) side.append(bots);
         head.append(board, side);
-      } else {
-        profile?.classList.add('menu-tile');
-        if (profile) crew.unshift(profile);
-        crew.push(...[players, bots, invite].filter(Boolean));
       }
-      crew.push(tile('.leave-button', 'leave', 'Leave'),
-        tile('.restart-button', 'restart', 'Restart'), phase === 'lobby' ? null : badge, tools);
+      // The short team and boarding pages need no game tools, invites or restart. Those return with the night.
+      crew.push(tile('.leave-button', 'leave', 'Leave'), phase === 'lobby' ? null : badge);
       badge?.remove(); // in the lobby the departure board shows the code
       top.replaceChildren(...crew.filter(Boolean));
       top.classList.add('menu-tiles');
@@ -102,7 +93,7 @@
     }
     menu.append(toggle, top);
     if (station) {
-      root.querySelector('.departure-board,.scene-hud').prepend(menu);
+      root.querySelector('.departure-board,.scene-hud').prepend(...(phase === 'lobby' ? [menu] : [menu, side]));
       if (pause && !timer) root.querySelector('.scene-hud')?.append(pause);
     } else card.prepend(menu);
     // Anchor-based sound and language menus calculate their position on click.
