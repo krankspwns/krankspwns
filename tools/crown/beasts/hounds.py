@@ -1,8 +1,8 @@
 """Moonfang wolf and Foxfire kitsune."""
 from clay import *
 def hound(fox):
-    H = V(76, 34, 0) if fox else V(74, 30, 0)          # head joint
-    lean = .82 if fox else 1.0
+    H = V(74, 38, 0) if fox else V(80, 22, 0)          # head joint
+    lean = .66 if fox else 1.16
     m = Model('kitsune' if fox else 'wolf')
     m.joint('root', None, (0, 0, 0)); m.joint('hips', 'root', (-38, 6, 0)); m.joint('chest', 'root', (22, 4, 0)); m.joint('neck', 'chest', (46, 16, 0))
     m.joint('head', 'neck', H); m.joint('jaw', 'head', H + V(4, -9, 0))
@@ -19,7 +19,8 @@ def hound(fox):
     def torso(P):
         S = sym(P)
         d = many(16, ell(P, (24, 1, 0), (36, 31 * R, 25 * R), .12), ell(P, (-14, 5, 0), (40, 23 * R, 19 * R)), ell(P, (-46, 5, 0), (27, 24 * R, 21 * R), -.12))
-        d = smin(d, cone(P, (40, 12, 0), (68, 27, 0), 22 * R, 16 * R), 14)
+        d = smin(d, cone(P, (40, 12, 0), H - V(6, 5, 0), 22 * R, 16 * R), 14)
+        if not fox: d = smin(d, ell(P, (30, 24, 0), (30, 20, 22)), 14)      # the hump of a big shoulder
         d = many(9, d, ell(S, (30, -6, 17 * R), (17, 26, 11 * R)), ell(S, (-44, -6, 16 * R), (20, 26, 11 * R), .35))
         return d
     def legs(P):
@@ -32,12 +33,12 @@ def hound(fox):
             else: h = smin(h, t, 4)
         return np.minimum(f, h)
     # Head, in joint space
-    L = .70 if fox else .76; W = 1.0 if fox else 1.12      # short muzzle, wide cheeks
+    L = .75 if fox else .80; NZ = 0 if fox else 7; W = .90 if fox else 1.24      # short muzzle, wide cheeks
     def skull(P):
         Q = P - H; S = sym(Q)
-        d = many(9, ell(Q, (-2, 6, 0), (24, 22, 21 * W)), ell(S, (0, -4, 12 * W), (16, 13, 10)), cone(Q, (10, 0, 0), (46 * L, -3, 0), 13.5 * W, 7.2 * W, (1, 1, 1.05)))
+        d = many(9, ell(Q, (-2, 6, 0), (24, 22, 21 * W)), ell(S, (0, -4, 12 * W), (16, 13, 10)), cone(Q, (10, 0, 0), (46 * L, -3 if fox else -1.5, 0), 12.5 * W if fox else 14, 5.0 if fox else 10.4, (1, 1, 1.05)))
         d = smin(d, cone(S, (4, 17, 9 * W), (16, 15.5, 9 * W), 5, 4), 6)                 # brow
-        d = smin(d, ell(S, (40 * L, -6, 4.5 * W), (10, 6, 5 * W)), 4)                      # whisker pads
+        d = smin(d, ell(S, (40 * L, -6, 4.5 * W), (10, 6, 5 * W) if not fox else (8, 4, 3.6)), 4)                      # whisker pads
         d = smax(d, -ell(S, (15, 6.5, 17.5 * W), (9.5, 9, 5)), 3)                        # sockets
         return smax(d, -(Q[..., 1] + 9.5 + .055 * np.clip(Q[..., 0] - 20, -20, 40)), 2.5)  # flat palate
     def jawf(P):
@@ -73,15 +74,15 @@ def hound(fox):
     m.solid(jawf, H + V(-14, -26, -16), H + V(50, -6, 16), 1.6, FUR, lower, bone='jaw')
     m.ball(H + V(8, -8.6, 0), (15, 3.6, 10 * W), WET, slot(0, 0, .45, .55), bone='head')      # a proper mouth behind the tongue
     m.tube([(*(H + V(8, -10.5, 0)), 5, 2), (*(H + V(24, -9.8, 0)), 5, 2.2), (*(H + V(39 * L, -9, 0)), 3.4, 1.4), (*(H + V(43 * L, -9.6, 0)), 0, 0)], WET, slot(0, 0, 1), ring=8, bone='jaw')
-    m.solid(lambda P: smax(many(3, ell(P, H + V(50 * L, 1, 0), (6, 4.6, 6 * W)), ell(P, H + V(51 * L, -3, 0), (4, 4, 3))), -ell(sym(P), H * V(1, 1, 0) + V(55 * L, .5, 3.4), (2.6, 1.8, 1.7)), .8), H + V(50 * L - 10, -10, -12), H + V(50 * L + 14, 9, 12), .9, WET, slot(0, 0, 0, 1), bone='head')
+    m.solid(lambda P: smax(many(3, ell(P, H + V(50 * L + NZ, 1 + NZ * .5, 0), (6 + NZ * .15, 4.8 + NZ * .12, 6 * W)), ell(P, H + V(51 * L + NZ, -3 + NZ * .4, 0), (4, 4, 3))), -ell(sym(P), H * V(1, 1, 0) + V(55 * L + NZ, .5 + NZ * .5, 3.4), (2.6, 1.8, 1.7)), .8), H + V(50 * L - 10, -10, -12), H + V(50 * L + 22, 14, 12), .9, WET, slot(0, 0, 0, 1), bone='head')
     for s, k in ((1, 'l'), (-1, 'r')):
-        m.ball(H + V(13.2, 6.8, s * (11.6 if fox else 12.2) * W), 9.2 if fox else 8.4, EYE, slot(1), n=18, look=(.62, .04, s * .78), bone='head')
+        m.ball(H + V(13.2, 6.8, s * (11.6 if fox else 12.2) * W), 8.8 if fox else 8.0, EYE, slot(1), n=18, look=(.62, .04, s * .78), bone='head')
         m.tube([(*(H + V(7, 17.4, s * 16.5 * W)), .3), (*(H + V(14, 18.6, s * 14.6 * W)), 1.9), (*(H + V(21, 16.0, s * 9.4 * W)), .5)], SKIN, slot(0, 0, 0, 1), ring=6, bone='brow' + k)
         for x, l, r in ((42, 5.5, 2.0),): m.claw(H + V(x * L, -7.5, s * (6.6 - .02 * x) * W), H + V(x * L + .5, -8 - l * .5, s * 6.8 * W), H + V(x * L - 1.5, -8 - l, s * 6.2 * W), r, bone='head')
         for x, l, r in ((37, 3.6, 1.5),): m.claw(H + V(x * L, -12, s * 5 * W), H + V(x * L + .5, -11 + l * .5, s * 5.4 * W), H + V(x * L - 1, -11 + l, s * 5.2 * W), r, bone='jaw')
         # ears: a cupped shell with an inner lining
-        e = 36 if fox else 31; b = H + V(-8, 13, s * 11 * W); out = V(-.30, 1, s * (.30 if fox else .22))
-        m.tube([(*b, 11, 6), (*(b + out * e * .35), 10.5, 4.6), (*(b + out * e * .75 + V(1, 0, 0)), 5.2, 2.2), (*(b + out * e + V(1, 0, 0)), 0, 0)], FUR, slot(1, 0, 0, .2), wtip=slot(0, 0, 0, 1), ring=10, up=(.72, .1, -s * .55), bone='ear' + k)
+        e = 44 if fox else 30; b = H + V(-8, 13, s * 11 * W); out = V(-.30, 1, s * (.30 if fox else .22))
+        m.tube([(*b, 11, 6), (*(b + out * e * .35), 12.5 if fox else 10, 4.6), (*(b + out * e * .75 + V(1, 0, 0)), 6.4 if fox else 5.6, 2.2), (*(b + out * e + V(1, 0, 0)), 0, 0)], FUR, slot(1, 0, 0, .2), wtip=slot(0, 0, 0, 1), ring=10, up=(.72, .1, -s * .55), bone='ear' + k)
         m.tube([(*(b + V(2.4, 2, s * 2.6)), 7.6, 1.6), (*(b + out * e * .4 + V(2.6, 0, s * 2.4)), 6.8, 1.6), (*(b + out * e * .85 + V(2, 0, s * 1)), 0, 0)], FUR, slot(0, .55, .45), ring=8, up=(.72, .1, -s * .55), bone='ear' + k)
         for a, x in (('fore', 41), ('hind', -47)):
             for o in (-6, 0, 6): z = s * (15 * R * .95 + o); m.claw((x + 14, -75, z), (x + 18, -76, z), (x + 20, -80, z), 1.7, w=(0, 0, 0, 1), bone=a + k + '3')
@@ -89,20 +90,20 @@ def hound(fox):
     def hair(p, n):
         c = coat(p[None], n[None])[0]; t = c * .7 + slot(0, 1) * .3 if rng.random() < .18 else c; c = c * .92 + slot(0, 0, 0, 1) * .08 if rng.random() < .3 else c; return c, t
     back = lambda p: V(-1, -.18 if p[1] > 0 else -.55, 0)
-    m.plant(Pb, Nb, 640, 5.2, lambda P: P[:, 1] > -30, back, 15 if not fox else 13, 4.6 if not fox else 4.2, hair, lift=.22, curl=.2, n=4, ring=5, only={'hips', 'root', 'chest', 'neck'})
+    m.plant(Pb, Nb, 520 if fox else 760, 5.2, lambda P: P[:, 1] > -30, back, 21 if not fox else 9, 5.4 if not fox else 3.8, hair, lift=.22, curl=.2, n=4, ring=5, only={'hips', 'root', 'chest', 'neck'})
     # a heavy ruff for the wolf, a neat bib for the fox
-    ruff = lambda P: (P[:, 0] > (24 if not fox else 32)) & (P[:, 0] < 72)
-    def mane(p, n): c, t = hair(p, n); return c * .45 + slot(1) * (.45 if not fox else .25) + slot(0, 1) * (.10 if not fox else .30), (slot(.35, .65) if not fox else slot(.12, .88)) if not fox or p[1] < 12 else t
-    m.plant(Pb, Nb, 330 if not fox else 190, 4.2, ruff, lambda p: V(-.8, -.35 if p[1] > 14 else -1, 0), 36 if not fox else 25, 6.4 if not fox else 5.0, mane, lift=.42, curl=.34, n=5, ring=5, only={'chest', 'neck'})
+    ruff = lambda P: (P[:, 0] > (22 if not fox else 36)) & (P[:, 0] < 72)
+    def mane(p, n): c, t = hair(p, n); u = float(np.clip((p[1] - 2) / 16, 0, 1)); return (slot(.62 + .1 * u, .38 * (1 - u), 0, .28 * u), slot(.25 + .6 * u, .75 * (1 - u) + .15 * u)) if not fox else (c * .45 + slot(1) * .25 + slot(0, 1) * .30, slot(.12, .88) if p[1] < 12 else t)
+    m.plant(Pb, Nb, 330 if not fox else 190, 4.2, ruff, lambda p: V(-.8, -.35 if p[1] > 14 else -1, 0), 31 if not fox else 22, 6.4 if not fox else 4.6, mane, lift=.46, curl=.34, n=5, ring=5, only={'chest', 'neck'})
     m.plant(Ph, Nh, 120 if not fox else 80, 3.6, lambda P: (P[:, 0] < H[0] + 4) & (np.abs(P[:, 2]) > 8 * W), lambda p: V(-1, -.25, 0), 19 if not fox else 14, 5.0, mane, lift=.40, curl=.26, n=4, ring=5, only={'head'})
     # tails
     tails = 9 if fox else 1
     for i in range(tails):
         a = 0 if tails == 1 else (i - 4) / 4; base = V(-62, 12, a * 6); order = i if fox else 0; par = 'hips'
-        n = 5; step = 23 if fox else 21; rest = [base + V(-step * j, 0, 0) for j in range(n + 1)]
+        n = 5; step = 23 if fox else 17; rest = [base + V(-step * j, 0, 0) for j in range(n + 1)]
         names = [f'tail{i}_{j}' for j in range(n)]
         for j in range(n): m.joint(names[j], par, rest[j]); par = names[j]; m.seg(names[j], rest[j], rest[j + 1], 9)
-        prof = [6, 10, 15, 18, 17, 11, 0] if fox else [9, 16, 23, 26, 22, 13, 0]
+        prof = [6, 10, 15, 18, 17, 11, 0] if fox else [12, 20, 27, 27, 21, 11, 0]
         q = [(*(base + V(-step * n * k / 6 * 1.08, 0, 0)), r * .9) for k, r in enumerate(prof)]
         P, _ = m.tube(q, FUR, slot(1), wtip=slot(0, 1) if fox else slot(0, 0, 0, 1), ring=10, n=14, only=set(names))
         Q = P; N = unit(Q * V(0, 1, 1) - base * V(0, 1, 1)); tint = lambda p, n: (lambda u: (slot(1 - u, u * .9 if fox else 0, 0, 0 if fox else u), slot(1 - u, u + .3)))(float(np.clip((base[0] - p[0] - 55) / 45, 0, 1)))

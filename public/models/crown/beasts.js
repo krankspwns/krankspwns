@@ -1,13 +1,13 @@
 // The sculpted attack cast. Meshes come from tools/crown/beasts; +X is the bite
 // axis and units match the card table. One creature is resident at a time.
 import * as T from '/vendor/three-0.170.0.module.min.js';
-import { MOVES } from './moves.js?v=3';
-const FILES = 3;                       // bump with the .bin files
+import { MOVES } from './moves.js?v=4';
+const FILES = 4;                       // bump with the .bin files
 const accents = [0, 0x42efff, 0xff7735, 0xbf8bff];
 // Four paints per material: main, second, accent, dark. One row per tier.
 const PAINT = {
   wolf: {
-    fur: [[0x5f7fae,0xe9f4ff,0x7fdcff,0x1c2747],[0x9a2f3c,0xffe3cd,0xffa24a,0x2c0c1c],[0x5a4fc0,0xe4e0ff,0x8ff4ff,0x1b1446]],
+    fur: [[0x4d6285,0xdfeaf7,0x7fdcff,0x18203a],[0x6e2230,0xe9c4b0,0xffa24a,0x230a16],[0x37318c,0xc4c4f2,0x8ff4ff,0x120e34]],
     metal: [[0xbcd2ee,0x7d95bd],[0xffc062,0xb5622a],[0xe3d4ff,0x9b7cf0]], eye: [0x4fe8ff,0xffb52e,0xc9a0ff], glow: [0x5cecff,0xff6a2a,0xb98bff] },
   kitsune: {
     fur: [[0xf0812a,0xfff1dc,0xd3162f,0x3a1420],[0xf3b57c,0xfff8ec,0xd3162f,0x5a1c26],[0xf4efff,0xffffff,0x7a3bff,0x43308e]],
@@ -38,7 +38,7 @@ const BASE = { horn: [0xfff3d8,0xd9b98a,0x8a5a3a,0x2a2030], wet: [0x1b1c28,0xfff
 const vertex = `
 attribute vec4 tint; attribute vec2 kind;
 uniform vec3 paint[40]; uniform vec3 eyes, glowing;
-varying vec3 vN, vP, vRest, vRestN, vA, vB; varying vec2 vUv; varying float vKind, vShade; varying vec4 vTint;
+varying vec3 vN, vP, vRest, vRestN, vA, vB, vX, vY, vZ; varying vec2 vUv; varying float vKind, vShade; varying vec4 vTint;
 #include <skinning_pars_vertex>
 void main(){
   #include <skinbase_vertex>
@@ -49,12 +49,14 @@ void main(){
   vA = paint[k]*tint.x + paint[k+1]*tint.y + paint[k+2]*tint.z + paint[k+3]*tint.w; vB = paint[k+1];
   vKind = kind.x; vShade = kind.y; vTint = tint; vUv = uv; vRest = position; vRestN = normal;
   vec4 mv = modelViewMatrix * vec4(transformed, 1.); vP = mv.xyz; vN = normalMatrix * objectNormal;
+  // Carry the posed axes along so surface relief can be worked out exactly, pixel by pixel.
+  vX = normalMatrix * (skinMatrix * vec4(1,0,0,0)).xyz; vY = normalMatrix * (skinMatrix * vec4(0,1,0,0)).xyz; vZ = normalMatrix * (skinMatrix * vec4(0,0,1,0)).xyz;
   gl_Position = projectionMatrix * mv;
 }`;
 const fragment = `
 precision highp float;
-uniform vec3 eyes, glowing, accent; uniform vec3 lidTone; uniform vec4 marks; uniform float time, charge, slit, unitScale, blink, fierce, glad, front, sharkish;
-varying vec3 vN, vP, vRest, vRestN, vA, vB; varying vec2 vUv; varying float vKind, vShade; varying vec4 vTint;
+uniform vec3 eyes, glowing, accent, vSpot; uniform vec3 lidTone; uniform vec4 marks; uniform float time, charge, slit, unitScale, blink, fierce, glad, front, sharkish, scaly;
+varying vec3 vN, vP, vRest, vRestN, vA, vB, vX, vY, vZ; varying vec2 vUv; varying float vKind, vShade; varying vec4 vTint;
 float hash(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
 float hash3(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
 float noise(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
@@ -68,6 +70,11 @@ vec3 studio(vec3 r){ // soft boxes for polished metal and wet skin
 vec3 bump(vec3 n,float h,float amount){ // height field to normal, no tangents needed
   vec3 dx=dFdx(vP),dy=dFdy(vP); vec3 a=cross(dy,n),b=cross(n,dx); float d=dot(dx,a);
   vec3 g=sign(d)*(dFdx(h)*a+dFdy(h)*b); return normalize(abs(d)*n-amount*g);}
+vec3 relief(vec3 n,vec3 g){vec3 d=vX*g.x+vY*g.y+vZ*g.z;return normalize(n-(d-n*dot(d,n)));} // g is a slope in sculpt space
+vec4 scales(vec2 q){ // rows of rounded scales: shade, slope along, slope across, tone
+  float w=max(fwidth(q.x),fwidth(q.y)),seen=clamp(1.5-w*1.9,0.,1.),row=floor(q.x);q.y+=.5*mod(row,2.);
+  vec2 f=vec2(fract(q.x),fract(q.y)-.5);float e=f.x-.65*(1.-2.56*f.y*f.y),edge=smoothstep(-.06-w,.06+w,e);
+  return vec4(mix(1.,mix(.84+.34*f.x,.60,edge),seen),(1.-edge)*.34*seen,-1.1*f.y*(1.-edge)*seen,hash(vec2(row,floor(q.y))));}
 void main(){
   vec3 n=normalize(vN); if(!gl_FrontFacing)n=-n; vec3 v=vec3(0,0,1),col=vA; int k=int(vKind+.5);
   float gloss=.25,power=24.,rim=1.,metal=0.,wrap=.35; vec3 emit=vec3(0);
@@ -95,19 +102,20 @@ void main(){
   }else if(k==1){
     float strand=noise(vec3(vRest.x*.10,vRest.y*1.15,vRest.z*1.15))*.6+noise(vec3(vRest.x*.22,vRest.yz*2.5))*.4;
     if(vUv.y>0.||vUv.x>0.){strand=.6*strand+.4*(.5+.5*sin(vUv.y*38.+vUv.x*2.));col*=.72+.40*vUv.x;};
-    col*=.62+.72*strand; n=bump(n,strand,.55); gloss=.07;power=12.;rim=.85;wrap=.55;
+    col*=.62+.72*strand; n=bump(n,strand,.34); gloss=.07;power=12.;rim=.85;wrap=.55;
   }else if(k==2){
     float across=abs(fract(vUv.y*2.)-.5)*2.; float barb=.5+.5*sin((vUv.x*46.+across*7.));
     col*=.78+.30*barb*(1.-vUv.x*.4); float shaft=1.-smoothstep(.0,.10,abs(across-1.)); if(vUv.x>0.)col=mix(col,vB,shaft*.30);
     n=bump(n,barb,.18); gloss=.08;power=16.;rim=.30;wrap=.45;
   }else if(k==0){
-    // overlapping scales wherever the sculpt supplies coordinates
-    if(vUv.x+vUv.y>0.){
-      vec2 q=vUv*vec2(54.,20.); float row=floor(q.x); q.y+=.5*mod(row,2.); vec2 f=vec2(fract(q.x),fract(q.y)-.5);
-      float e=f.x-1.05*(1.-1.6*f.y*f.y*1.6)*.62; float edge=smoothstep(-.10,.06,e);
-      float h=mix(f.x*1.4,0.,edge); n=bump(n,h,.8);
-      col*=mix(.80+.55*f.x,.42,edge*.85)*(.88+.24*hash(vec2(row,floor(q.y)))); gloss=.75;power=38.;
-    }else{float g=noise(vRest*.55)*.6+noise(vRest*1.4)*.4; col*=.82+.34*g; n=bump(n,g,.9); gloss=.5;power=34.;}
+    if(vUv.x+vUv.y>0.||scaly>.5){
+      bool body=vUv.x+vUv.y>0.; vec3 a=abs(vRestN);
+      vec2 q=body?vUv*vec2(54.,20.):vec2(-vRest.x,vRest.y+vRest.z*.7)*.21; vec4 c=scales(q);
+      if(body){vec3 px=dFdx(vP),py=dFdy(vP);vec2 ux=dFdx(vUv),uy=dFdy(vUv);float det=ux.x*uy.y-ux.y*uy.x,s=sign(det)+.0001;
+        vec3 along=normalize((px*uy.y-py*ux.y)*s+1e-6),round=normalize((py*ux.x-px*uy.x)*s+1e-6); n=normalize(n-along*c.y-round*c.z);
+      }else{float soft=1.-smoothstep(.25,.7,vTint.y); c.x=mix(1.,c.x,soft); n=relief(n,vec3(-c.y,c.z,c.z*.7)*soft);}
+      col*=c.x*(.92+.14*c.w); gloss=.34;power=30.;
+    }else{col*=.90+.16*noise(vRest*.25);gloss=.3;power=30.;}
     rim=1.1;
   }else if(k==3){
     float ring=.5+.5*sin(vUv.x*42.+noise(vRest*.5)*3.); col*=(.86+.18*ring)*mix(.74,1.12,smoothstep(0.,.45,vUv.x)); n=bump(n,ring,.35); gloss=.9;power=60.;wrap=.5;
@@ -115,7 +123,14 @@ void main(){
     float g=noise(vRest*.9); n=bump(n,g,.14); metal=1.; gloss=1.2;power=70.;
   }else if(k==6){ emit=mix(glowing,vec3(1),.45*pow(max(n.z,0.),2.))*(1.15+.35*sin(time*.006)+charge*.6); col=glowing*.4; rim=.4;
   }else if(k==7){
-    float g=noise(vRest*.32)*.6+noise(vRest*.9)*.4; n=bump(n,g,.26); col*=.80+.38*g; gloss=.62;power=42.;rim=1.;
+    // Smooth, satin sea skin: broad soft colour drift and one clean sheen, no grain to break it up.
+    float drift=noise(vRest*.045)*.65+noise(vRest*.13)*.35; col*=.86+.28*drift; gloss=.26;power=22.;rim=.8;wrap=.5;
+    if(front>.5&&vTint.y<.5){ // round octopus spots, each with a soft halo
+      vec3 q=vRest*.052,b=floor(q);float near=9.,size=0.;
+      for(int x=0;x<2;x++)for(int y=0;y<2;y++)for(int z=0;z<2;z++){vec3 o=b+vec3(x,y,z)+floor(fract(q)-.5);float h=hash3(o+7.);vec3 c=o+.5+.36*(vec3(h,hash3(o+19.),hash3(o+41.))-.5);float d=length(q-c);if(h>.42&&d<near){near=d;size=.15+.17*hash3(o+3.);}}
+      float spot=1.-smoothstep(size-.035,size+.035,near),halo=1.-smoothstep(size,size+.16,near);
+      col=mix(col,col*.72,halo*(1.-vTint.y*2.));col=mix(col,vSpot,spot*.72*(1.-vTint.y*2.));
+    }
   }else if(k==8){
     float vein=noise(vec3(vRest.x*.05,vRest.yz*.32)); col*=.7+.6*vein; emit=vA*.22; gloss=.4;rim=1.4;wrap=.8;
   }else{
@@ -194,7 +209,7 @@ export async function prepare(style, tier) {
   const look = PAINT[style] || {}, paint = [];
   for (const key of KIND) { const set = look[key]?.[tier - 1] || []; for (let i = 0; i < 4; i++) paint.push(linear(set[i] ?? BASE[key]?.[i] ?? 0xffffff)); }
   const uniforms = { paint: { value: paint }, eyes: { value: linear(look.eye[tier - 1]) }, glowing: { value: linear(look.glow[tier - 1]) }, accent: { value: linear(accents[tier]) },
-    time: { value: 0 }, charge: { value: 0 }, slit: { value: MOVES[style].slit ?? 0 }, blink: { value: 0 }, fierce: { value: 0 }, glad: { value: 0 }, front: { value: style === 'kraken' ? 1 : 0 }, sharkish: { value: style === 'shark' ? 1 : 0 },
+    time: { value: 0 }, charge: { value: 0 }, slit: { value: MOVES[style].slit ?? 0 }, blink: { value: 0 }, fierce: { value: 0 }, glad: { value: 0 }, front: { value: style === 'kraken' ? 1 : 0 }, sharkish: { value: style === 'shark' ? 1 : 0 }, scaly: { value: style === 'dragon' ? 1 : 0 }, vSpot: { value: paint[30] },
     lidTone: { value: paint[LID[style]] }, marks: { value: new T.Vector4(...(MARKS[style]?.[tier - 1] ? [...linear(MARKS[style][tier - 1]).toArray(), tier - 1] : [0, 0, 0, 0])) }, unitScale: { value: 1 } };
   const mesh = new T.SkinnedMesh(geo, new T.ShaderMaterial({ vertexShader: vertex, fragmentShader: fragment, uniforms, side: T.DoubleSide }));
   mesh.frustumCulled = false; root.add(mesh); scene.add(root); root.updateMatrixWorld(true); mesh.bind(new T.Skeleton(order));

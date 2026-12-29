@@ -6,18 +6,19 @@ function hound(fox) {
     return ({ stride = 0, bite = 0, t = 0 }) => {
       const a = stride, bound = sin(a), gather = cos(a);
       root.rotation.set(0, -.52 + .10 * sin(t * .003), 0);
-      b.hips.position.x = b.hips.userData.rest.x + (fox ? 15 : 9);      // a compact, springy body
+      b.hips.position.x = b.hips.userData.rest.x + (fox ? 14 : 4);      // a compact, springy body
       b.helm.scale.setScalar(tier >= 2 ? 1 : .001);
-      b.root.rotation.z = .10 * bound; b.root.position.y = 5 * gather;
-      b.hips.rotation.z = -.20 * bound - .04; b.chest.rotation.z = .16 * bound; b.neck.rotation.z = -.14 * bound + .10 + .10 * bite;
-      b.head.scale.setScalar(fox ? 1.62 : 1.5);
+      // The fox springs along on light feet; the wolf charges low with its shoulders rolling.
+      b.root.rotation.z = fox ? .17 * bound : .05 * bound - .05; b.root.position.y = fox ? 11 * gather + 6 : 2.5 * gather - 5; if (!fox) b.root.rotation.x = .07 * gather;
+      b.hips.rotation.z = -.20 * bound - .04; b.chest.rotation.z = .16 * bound; b.neck.rotation.z = fox ? -.18 * bound + .16 + .06 * bite : -.05 * bound - .12 + .16 * bite;
+      b.head.scale.setScalar(fox ? 1.56 : 1.34);
       b.head.rotation.z = -.10 * bound + .16 * bite - .04; b.head.rotation.x = .07 * sin(t * .005); b.jaw.rotation.z = .02 - .42 * max(0, bite - .12);
       for (const [k, lag] of [['l', 0], ['r', .55]]) {
         const f = a - lag, h = a - lag * .8, reach = sin(f), push = sin(h);
         b['fore' + k].rotation.z = .30 + .85 * reach; b['fore' + k + '2'].rotation.z = -.15 - .95 * max(0, cos(f)) ; b['fore' + k + '3'].rotation.z = -.55 * max(0, cos(f)) - .45 * max(0, reach);
         b['hind' + k].rotation.z = -.25 - .80 * push; b['hind' + k + '2'].rotation.z = .25 + .60 * max(0, cos(h)) - .35 * max(0, push); b['hind' + k + '3'].rotation.z = -.25 - .55 * max(0, cos(h)) - .30 * max(0, push);
-        for (const n of ['fore', 'hind']) b[n + k].scale.set(1.12, .84, 1.12);     // short, sturdy legs
-        b['ear' + k].rotation.z = .28 + .20 * bite + .07 * sin(t * .013 + lag * 3);
+        for (const n of ['fore', 'hind']) b[n + k].scale.set(fox ? 1.04 : 1.16, fox ? .88 : .88, fox ? 1.04 : 1.16);     // slim legs against sturdy ones
+        b['ear' + k].rotation.z = (fox ? .10 : .42) + .20 * bite + .07 * sin(t * .013 + lag * 3);
       }
       for (let i = 0; i < (fox ? 9 : 1); i++) {
         const on = !fox || pick.includes(i), slot = fox ? (tails === 9 ? i : pick.indexOf(i)) : 0, u = fox ? (tails > 1 ? slot / (tails - 1) * 2 - 1 : 0) : 0;

@@ -59,7 +59,7 @@ def kraken():
         return d + .3 * np.sin(P[..., 0] * .32) * np.sin(P[..., 1] * .28 + 1) * np.sin(P[..., 2] * .3)
     m.field = head
     def paint(P, N):
-        w = np.zeros((len(P), 4)); y = P[:, 1]; w[:, 1] = np.clip((26 - y) / 24, 0, 1) * .85 * (P[:, 2] > 0); w[:, 3] = np.clip((y - 78) / 44, 0, 1) * .72; q = P * V(.11, .10, .11); s = np.sin(q[:, 0] * 2.1) * np.sin(q[:, 1] * 1.7 + 2) + np.sin(q[:, 0] * 3.9 + 1) * np.sin(q[:, 1] * 3.3); w[:, 2] = np.clip((s - .95) * 2.4, 0, 1) * (y > 52); w[:, 0] = np.clip(1 - w[:, 1:].sum(1), 0, 1); return w
+        w = np.zeros((len(P), 4)); y = P[:, 1]; w[:, 1] = np.clip((26 - y) / 24, 0, 1) * .85 * (P[:, 2] > 0); w[:, 3] = np.clip((y - 78) / 44, 0, 1) * .72; q = P * V(.11, .10, .11); s = np.sin(q[:, 0] * 2.1) * np.sin(q[:, 1] * 1.7 + 2) + np.sin(q[:, 0] * 3.9 + 1) * np.sin(q[:, 1] * 3.3); w[:, 0] = np.clip(1 - w[:, 1:].sum(1), 0, 1); return w
     m.solid(head, (-72, -26, -62), (72, 152, 64), 2.7, WET, paint, bone='head')
     for s in (1, -1):
         m.ball((s * 23, 36, 32), 18, EYE, slot(1), n=22, look=(s * .06, -.02, .99), bone='head'); m.tube([(s * 8, 59, 45, .8), (s * 22, 62, 43, 3.8), (s * 38, 60.5, 32, .4)], WET, slot(.1, 0, 0, .9), ring=8, n=14, bone='brow' + ('l' if s > 0 else 'r')); None
@@ -75,7 +75,7 @@ def kraken():
         y0 = -400 - 60 * i; base = m.index(f'a{i}_0')
         def wf(P, base=base): W = np.zeros((len(P), len(m.joints))); u = np.clip(P[:, 0] / 30, 0, 7.999); k = u.astype(int); a = np.arange(len(P)); W[a, base + k] = 1 - (u - k); W[a, base + k + 1] = u - k; return W
         rad = lambda x: 19.5 * (1 - x / 243) ** .82 + .5
-        def tint(U, P): a = np.sin(U[:, 1] * 2 * np.pi); w = np.zeros((len(P), 4)); b = np.clip((-a - .25) / .3, 0, 1); w[:, 1] = b; t = np.clip((a - .3) / .5, 0, 1); w[:, 3] = t * .6; w[:, 2] = (np.sin(P[:, 0] * .30) > .55) * (a > .25) * .8 * (1 - U[:, 0]); w[:, 0] = np.clip(1 - w[:, 1:].sum(1), 0, 1); return w
+        def tint(U, P): a = np.sin(U[:, 1] * 2 * np.pi); w = np.zeros((len(P), 4)); b = np.clip((-a - .25) / .3, 0, 1); w[:, 1] = b; t = np.clip((a - .3) / .5, 0, 1); w[:, 3] = t * .6; w[:, 0] = np.clip(1 - w[:, 1:].sum(1), 0, 1); return w
         m.tube([(-9, y0, 0, .1, .1), (-6, y0, 0, 13, 13)] + [(x, y0, 0, rad(x), rad(x)) for x in np.linspace(0, 240, 13)], WET, slot(1), ring=14, n=50, tint=tint, uvf=lambda U: U * 0, wf=wf)
         x = 14
         while x < 226:
