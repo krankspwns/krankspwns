@@ -1,8 +1,8 @@
 // The sculpted attack cast. Meshes come from tools/crown/beasts; +X is the bite
 // axis and units match the card table. One creature is resident at a time.
 import * as T from '/vendor/three-0.170.0.module.min.js';
-import { MOVES } from './moves.js?v=4';
-const FILES = 4;                       // bump with the .bin files
+import { MOVES } from './moves.js?v=5';
+const FILES = 5;                       // bump with the .bin files
 const accents = [0, 0x42efff, 0xff7735, 0xbf8bff];
 // Four paints per material: main, second, accent, dark. One row per tier.
 const PAINT = {
@@ -30,7 +30,7 @@ Object.assign(PAINT, {
     cloth: [[0x2c2f66,0x8d95cf,0xd8213f,0x0f1130],[0x3a1a34,0xc08a8a,0xff7a1c,0x160a18],[0x3a2a8c,0xb8a8f0,0x8f4dff,0x120c38]], skin: [[0xf2bf94,0xffffff,0xf0605a,0x2a1a30],[0xeab184,0xffffff,0xff6a4c,0x2a141c],[0xf0c4a8,0xffffff,0xe06ad8,0x221444]],
     metal: [[0xb9c6e6,0xe0b45c],[0xffc25a,0xc0702a],[0xcdbcff,0xffe29a]], eye: [0x5ce8ff,0xffc23a,0xc79aff], glow: [0x5cf0ff,0xffb52e,0xc58aff] },
   kraken: {
-    wet: [[0x1c7f8a,0xf3b7a6,0x3fe8d0,0x0c3350],[0xb32c44,0xffcfae,0xffb04a,0x4a0c2a],[0x6a2ca8,0xe6b8ff,0x5cf4ff,0x220c52]], metal: [[0xffc64a,0xb8702a],[0xffd25a,0xb8602a],[0xffe6a0,0xb08aff]],
+    wet: [[0x169aa6,0xffb3ad,0x6af2dc,0x173f8c],[0xb32c44,0xffcfae,0xffb04a,0x4a0c2a],[0x6a2ca8,0xe6b8ff,0x5cf4ff,0x220c52]], metal: [[0xffc64a,0xb8702a],[0xffd25a,0xb8602a],[0xffe6a0,0xb08aff]],
     eye: [0xffb21e,0xfff05a,0x62f4ff], glow: [0x6cf6e6,0xff8a3a,0xb98bff] },
 });
 const KIND = ['skin','fur','feather','horn','metal','eye','glow','wet','web','cloth'];
@@ -125,9 +125,9 @@ void main(){
   }else if(k==7){
     // Smooth, satin sea skin: broad soft colour drift and one clean sheen, no grain to break it up.
     float drift=noise(vRest*.045)*.65+noise(vRest*.13)*.35; col*=.86+.28*drift; gloss=.26;power=22.;rim=.8;wrap=.5;
-    if(front>.5&&vTint.y<.5){ // round octopus spots, each with a soft halo
+    if(front>.5&&vTint.y<.5&&(vRest.y<-50.||vRest.y>62.)){ // round octopus spots, each with a soft halo
       vec3 q=vRest*.052,b=floor(q);float near=9.,size=0.;
-      for(int x=0;x<2;x++)for(int y=0;y<2;y++)for(int z=0;z<2;z++){vec3 o=b+vec3(x,y,z)+floor(fract(q)-.5);float h=hash3(o+7.);vec3 c=o+.5+.36*(vec3(h,hash3(o+19.),hash3(o+41.))-.5);float d=length(q-c);if(h>.42&&d<near){near=d;size=.15+.17*hash3(o+3.);}}
+      for(int x=0;x<2;x++)for(int y=0;y<2;y++)for(int z=0;z<2;z++){vec3 o=b+vec3(x,y,z)+floor(fract(q)-.5);float h=hash3(o+7.);vec3 c=o+.5+.36*(vec3(h,hash3(o+19.),hash3(o+41.))-.5);float d=length(q-c);if(h>.22&&d<near){near=d;size=.12+.16*hash3(o+3.);}}
       float spot=1.-smoothstep(size-.035,size+.035,near),halo=1.-smoothstep(size,size+.16,near);
       col=mix(col,col*.72,halo*(1.-vTint.y*2.));col=mix(col,vSpot,spot*.72*(1.-vTint.y*2.));
     }

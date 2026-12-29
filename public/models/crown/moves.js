@@ -81,7 +81,7 @@ function kraken(b, root, tier, T) {
   const arms = []; for (const a of [-1, 1]) for (let i = 0; i < 4; i++) arms.push({ a, i, on: !((tier === 1 && i === 1) || (tier < 3 && i === 3)) });
   return ({ rise = 1, reach = 1, squeeze = 0, t = 0, x = 0, y = 0 }) => {
     root.scale.setScalar(max(.01, rise)); b.head.rotation.set(.05 * sin(t * .004) + .10 * squeeze, .16 * sin(t * .0032), .05 * sin(t * .0026)); b.head.position.y = 10 + 5 * sin(t * .006);
-    const breath = 1 + .025 * sin(t * .006); b.head.scale.set(breath, 1 / breath, breath); b.beak.scale.set(1 + .08 * squeeze, 1 + .75 * squeeze + .06 * sin(t * .01), 1);
+    const breath = 1 + .025 * sin(t * .006); b.head.scale.set(breath, 1 / breath, breath); b.finl.rotation.z = .08 + .22 * sin(t * .009) + .35 * squeeze; b.finr.rotation.z = -b.finl.rotation.z; b.beak.scale.set(1 + .08 * squeeze, 1 + .75 * squeeze + .06 * sin(t * .01), 1);
     arms.forEach(({ a, i, on }, n) => {
       const theta = t * .0052 + i * 1.4 + a;
       for (let j = 0; j < 9; j++) {

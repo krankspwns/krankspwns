@@ -167,7 +167,7 @@ const AttackCast = (() => {
     if(['dragon','kitsune','wolf','eagle','kraken','shark','ninja'].includes(style)){
       const ticket=requested={};
       pending=active=null;
-      import('/models/crown/beasts.js?v=5').then(mod=>mod.prepare(style,tier)).then(rig=>{
+      import('/models/crown/beasts.js?v=6').then(mod=>mod.prepare(style,tier)).then(rig=>{
         if(ticket===requested)pending=rig;
       }).catch(()=>{}); // Keep the illustrated cast if WebGL is unavailable.
     }
