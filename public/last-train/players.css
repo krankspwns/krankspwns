@@ -65,3 +65,28 @@ dialog.passenger-card[open] {
 dialog.passenger-card .passenger-friends {justify-content:center;padding:3px 8px;background:#198e8e47;color:#bdffef}
 @media(max-width:500px){.manifest .players-list{grid-template-columns:1fr;grid-auto-flow:row;grid-auto-rows:45px}.manifest em{display:none}}
 .ending-stage.ready :is(.winner-person,.loser-person)[role=button],.session-name[role=button],.award-winner[role=button]{pointer-events:auto;cursor:pointer}
+
+dialog.lt-dialog:is(.manifest,.passenger-card,.passenger-actions)[open]{
+  color:var(--j-ink)!important;background:var(--j-paper)!important;border-color:#fff!important
+}
+dialog.lt-dialog:is(.manifest,.passenger-card,.passenger-actions) :is(h2,.roster-close,.passenger-info b,.players-row b,.passenger-stage small,.passenger-info>small,.passenger-info>div,.passenger-option,em,code){
+  color:var(--j-ink)!important;text-shadow:none!important;border-color:var(--j-line)
+}
+dialog.manifest .players-row,dialog.passenger-actions .passenger-option{background:white;border-color:var(--j-line)}
+dialog.manifest .me{background:#f6f4ff;border-color:#aa9aff}
+dialog.manifest .players-row small{color:#11695e}
+dialog.manifest .players-row small.captain{color:#8b520a}
+dialog.passenger-actions .passenger-option.remove-person{color:#a32849!important}
+dialog.manifest button:not(.roster-profile){color:#405384!important}
+dialog.passenger-card[open]{width:min(570px,96vw)!important;grid-template-columns:42% minmax(0,1fr)}
+dialog.passenger-card .passenger-info.pf-with-stats:not(.pf-outfit)>div{display:none}
+dialog.passenger-card .passenger-info.pf-with-stats>small{display:none}
+dialog.passenger-card .passenger-stage canvas{max-width:36vw}
+dialog.passenger-card button.passenger-friends.pf-action{background:var(--j-primary)!important;color:white!important;border:0!important;border-radius:24px!important;min-height:38px!important}
+dialog.passenger-card button.passenger-friends:disabled{background:#d9dff5!important;color:#354777!important;opacity:1}
+dialog.lt-dialog.settings-dialog[open]{background:#e6ebfc!important;color:#233361!important;border:1px solid white!important;border-radius:22px!important}
+dialog.lt-dialog.settings-dialog :is(h2,.confirm-bar,.settings-body){background:#e6ebfc!important;color:#233361!important}
+dialog.lt-dialog.settings-dialog .set-card{background:white!important;border-color:#d5ddf3!important}
+dialog.lt-dialog.settings-dialog :is(.set-label,.set-label b,.set-label small,h3,.set-note,.set-seg button){color:#354575!important;text-shadow:none!important}
+dialog.lt-dialog.settings-dialog .set-seg{background:#edf0ff!important}
+dialog.lt-dialog.settings-dialog :is(.set-seg button.on,.set-switch.on,.confirm-bar button){background:#5146da!important;color:white!important;text-shadow:none!important;box-shadow:none!important}

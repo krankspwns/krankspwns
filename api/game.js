@@ -180,11 +180,13 @@ async function saveRoom(room) {
     if ((current ? current.version : 0) !== expected) throw new Conflict();
     mem.set(room.code, JSON.parse(JSON.stringify(room)));
     roomCache.delete(room.code);
+    await require('../lib/player-record').flush(room);
     return background(rtPublish(room));
   }
   const ok = await redis(['EVAL', CAS_LUA, '1', `room:${room.code}`, JSON.stringify(room), String(expected), String(TTL_SECONDS)]);
   if (ok !== 1) throw new Conflict();
   roomCache.delete(room.code);
+  await require('../lib/player-record').flush(room);
   await background(rtPublish(room));
 }
 
@@ -433,6 +435,7 @@ function tallyWins(room) {
       if (n) { room.placeWp[p.id] = n; room.bonus[p.id] = (room.bonus[p.id] || 0) + n; }
     }
   }
+  require('../lib/player-record').stage(room,'reckoning',room.round,act,room.winners);
   // the session scoreboard and the titles shown next round
   room.sess = room.sess || {}; room.titles = {};
   const results = Object.values(room.results);

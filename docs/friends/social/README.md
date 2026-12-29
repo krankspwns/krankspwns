@@ -1,5 +1,6 @@
 # Adding friends across the three games
 
+See the [updated J1 profiles and friends flow](../j1) for the current screens.
 These are local browser captures with test accounts. The recent match history uses sample data. All codes are examples.
 
 Tap an avatar in Players to send a request directly. Use Recent Players after leaving a match, or Add Friend + to exchange codes with someone you haven't played with.

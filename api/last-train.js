@@ -60,7 +60,7 @@ async function commit(room) {
     catch (e) { if (![401,404].includes(e.status)) throw e; delete room.acct[pid]; }
   }
 }
-const save = async (room) => { await commit(room); await store.save(room); };
+const save = async (room) => { await commit(room); await store.save(room); await require('../lib/player-record').flush(room); };
 async function execute(req, body) {
   const action = req.method === 'GET' ? (body.voice ? 'voice' : 'state') : body.action;
   if (req.method === 'GET' && body.rooms === '1') return store.lobbies.list();
@@ -165,7 +165,7 @@ async function execute(req, body) {
     need(speech, 404, 'Recording not found.');
     need(me.id === speech.id || room.phase !== 'discussion' || room.round !== speech.round || rules.speakerId(room) !== speech.id, 409, 'You can listen after their turn ends.');
     const clip = await store.loadVoice(code, room.match, body.voice); need(clip, 404, 'This recording has expired.');
-    if (changed || upgraded || lookChanged) await store.save(room); return clip;
+    if (changed || upgraded || lookChanged) await save(room); return clip;
   }
   if (action === 'state') { if (changed || upgraded || lookChanged) await save(room); return view(room, me); }
   // Versioned phase fences stop delayed choices applying to a different night or phase.

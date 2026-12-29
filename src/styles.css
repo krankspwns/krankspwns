@@ -2205,3 +2205,23 @@ body[data-voice=muted] #chatFab::after { content:""; position:absolute; left:-4p
 .pl-ov .cc-more:hover{background:#ffffff12}
 .cc-seat,.hall .hrow,.podium .pd{cursor:pointer}
 @media(max-width:550px){.pl-ov .plist{grid-template-columns:1fr}}
+.pl-ov .guide.pl,.pl-ov .pl :is(.ghead,.gfoot,.gscroll){background:var(--j-paper);border-color:var(--j-line);color:var(--j-ink)}
+.pl-ov .guide.pl .prow{background:white;border-color:var(--j-line);box-shadow:var(--j-shadow)}
+.pl-ov .guide.pl :is(.pnm,.gtitle,.plhint,.pinv,.prow .tag,.rnbtn,.pl-more,.prow button[aria-label^=Manage]){color:var(--j-ink);text-shadow:none}
+.pl-ov .guide.pl .prow .tag{background:#eeeaff}
+.pl-ov .guide.pl .gfoot button,.set-ov .guide.setbox .gfoot button{background:linear-gradient(125deg,#695df5,#4941d3);border:0;border-radius:22px;color:white;text-shadow:none;box-shadow:none}
+.pl-ov .guide.pl button.ghost,.set-ov .guide.setbox button.ghost{color:#3a4d81;background:white;border:1px solid #d5ddf3;text-shadow:none}
+.pl-ov .guide.pl :is(.pinv,.pinv>div,.pill,.pdot){color:#465883}
+.pl-ov .guide.pl .pdot.on{color:#116551}
+.pl-ov .guide.pl .wpchip{color:#805110}
+.set-ov .guide.setbox,.set-ov .guide.setbox :is(.ghead,.gscroll,.gfoot){
+ background:#e6ebfc;color:#233361;border-color:#d5ddf3
+}
+.set-ov .guide.setbox .setcard{background:white;box-shadow:0 4px 14px #38488a14;border:0}
+.set-ov .guide.setbox :is(.gtitle,.setl,.setl b,.setcard header,.setcard h4,.setnote,.setl small,.seg button){color:#354575;text-shadow:none}
+.set-ov .guide.setbox .seg{background:#edf0ff}
+.set-ov .guide.setbox :is(.seg button.on,.sw.on){background:#5146da;color:white}
+@media(orientation:landscape) and (max-height:480px){
+ .waitroom .invmenu[role=menu]{grid-template-columns:repeat(2,minmax(0,1fr));width:min(328px,75vw);min-width:0}
+ .waitroom .invmenu[role=menu] button{padding:6px!important;min-height:40px;gap:4px;white-space:normal}
+}
