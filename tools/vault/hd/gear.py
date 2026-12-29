@@ -51,10 +51,10 @@ for kind in ('golden', 'obsidian'):
     if kind == 'golden':
         # chest: a bolted well with a wheel train inside it and the lock's heart at the middle
         lathe((0, -.93, 2.43), [(-.02, .60), (.10, .615), (.155, .585), (.17, .53), (.10, .492), (-.02, .485)], brass, 44, F); lathe((0, -.95, 2.43), [(.12, .50), (.16, .505), (.17, .488), (.15, .47)], pale, 44, F)
-        cyl((0, -1.02, 2.43), .49, .07, black, F, 40, .004)
+        cyl((0, -1.085, 2.43), .485, .07, black, F, 40, .004)
         for i in range(12): a = i * tau / 12 + .13; ball((.553 * sin(a), -1.09, 2.43 + .553 * cos(a)), (.030, .024, .030), pale, 10)
         for a, r, n in ((.6, .150, 11), (2.7, .165, 12), (4.75, .140, 10)):       # small wheels in the corners
-            with_ = (.345 * sin(a), 2.43 + .345 * cos(a)); g = gearwheel(n, r, r * .80, r * .52, .04, brass, 0, -1.085); g.location = (with_[0], 0, with_[1]); cyl((with_[0], -1.08, with_[1]), r * .30, .07, slate, F, 12, .008); tor((with_[0], -1.087, with_[1]), r * .52, .010, pale, F, 20)
+            with_ = (.345 * sin(a), 2.43 + .345 * cos(a)); g = gearwheel(n, r, r * .80, r * .52, .04, brass, 0, -1.150); g.location = (with_[0], 0, with_[1]); cyl((with_[0], -1.140, with_[1]), r * .30, .07, slate, F, 12, .008); tor((with_[0], -1.152, with_[1]), r * .52, .010, pale, F, 20)
         for s in [-1, 1]:                                                        # studs along the belt
             for j in range(3): box((s * (.50 + .16 * j), -.655 + .20 * j * .5, 1.70), (.10, .07, .11), brass, .018)
         joint('Gear', (0, -1.16, 2.43), chest)                                   # turns, slowly at rest and hard when it charges

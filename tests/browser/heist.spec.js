@@ -70,6 +70,9 @@ async function openMuseum(f) {
   await f.page
     .getByRole("button", { name: "Start The Heist", exact: true })
     .click();
+  // The card closes when the briefing ends; hold the clock so a slow 3D load cannot close it mid-tap.
+  await expect.poll(() => mem(f.h.code).phase).toBe("briefing");
+  mem(f.h.code).deadline = Date.now() + 600000;
   await expect(
     f.page.getByRole("dialog", { name: "Your Secret Card" }),
   ).toBeVisible();

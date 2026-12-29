@@ -173,16 +173,35 @@ const GLASS=({SKY,AIR})=>`varying vec3 vP,vN,vW,vEye;uniform float uTime;uniform
   float ring(vec2 p,float n,float s){float a=atan(p.y,p.x)/6.2831853+.5,r=length(p);return mix(soft(vec2(a*n,r*s)),soft(vec2((a-1.)*n,r*s)),smoothstep(.85,1.,a));}
   vec3 coat(vec3 c,vec3 n,vec3 V,float gain){vec3 R=reflect(-V,n),H=normalize(uSun+V);float f=.04+.96*pow(1.-max(dot(n,V),0.),5.);return c+skyAt(R,2.)*f*gain+uSunColor*(pow(max(dot(n,H),0.),500.)*2.5+pow(max(dot(n,H),0.),40.)*.06);}`;
 const LOOKS={
-  // Golden: two angular slits of plasma, set a little behind a dark visor.
-  goldeneye:`vec2 q=vP.xy-V3.xy*.040;q.x=abs(q.x);q-=vec2(.29,-.075);
+  // Golden: two angular eyes of amethyst fire. Fibres stream from a white-hot heart to a neon rim, sunk under a dark visor.
+  goldeneye:`float side=sign(vP.x-V3.x*.05);vec2 q=vP.xy-V3.xy*.050;q.x=abs(q.x);q-=vec2(.29,-.075);
     // Inside is negative: top brow, outer end, underside, inner corner.
-    float d=max(max(dot(q-vec2(.24,.165),normalize(vec2(-.43,1.))),dot(q-vec2(.24,.165),normalize(vec2(1.,-.42)))),max(dot(q-vec2(-.10,-.150),normalize(vec2(.36,-1.))),dot(q-vec2(-.215,-.09),normalize(vec2(-1.,-.55)))));
-    float deep=smoothstep(.0,-.075,d),flow=soft(vec2(q.x*7.-uTime*.55,q.y*16.))*.6+soft(q*24.+uTime*.4)*.4;
-    vec3 rim=vec3(1.10,.10,1.30),hotter=vec3(1.75,1.35,1.9);
-    vec3 eye=mix(rim,hotter,smoothstep(.22,.80,deep+.28*(flow-.5)));eye*=.88+.22*uHeat.x;
-    vec3 glass=vec3(.020,.010,.045)+vec3(.12,.04,.24)*pow(1.-nv,2.);float out_=max(d,0.);
-    glass+=vec3(.75,.12,1.05)*(exp(-out_*34.)*(.26+.16*uHeat.x)+exp(-out_*8.)*.022);
-    c=coat(mix(eye,glass,smoothstep(-.004,.004,d)),N,V,1.1);`,
+    #define EDGE(p) max(max(dot(p-vec2(.24,.165),normalize(vec2(-.43,1.))),dot(p-vec2(.24,.165),normalize(vec2(1.,-.42)))),max(dot(p-vec2(-.10,-.150),normalize(vec2(.36,-1.))),dot(p-vec2(-.215,-.09),normalize(vec2(-1.,-.55)))))
+    float d=EDGE(q);vec2 sunk=q+vec2(V3.x*side,V3.y)*.018;float d2=EDGE(sunk);
+    // Along and across the slant of the eye, measured from its heart.
+    vec2 h=sunk-vec2(-.012,-.018)-vec2(uLook.x*side,uLook.y)*.022,m=vec2(h.x*.92+h.y*.39,h.y*.92-h.x*.39);float r=length(m*vec2(.46,1.15)),e=smoothstep(.010,.098,r);
+    vec2 k=m*vec2(.55,1.);float f1=ring(k,46.,15.),f2=ring(k,112.,24.),f3=ring(k,15.,9.);
+    float fibre=.28+1.05*pow(f1,1.6)+.55*pow(f2,2.)+.25*(f3-.5);
+    vec3 iris=mix(vec3(1.35,.62,1.55),vec3(.92,.10,1.30),smoothstep(.10,.55,e+.22*(f3-.5)));iris=mix(iris,vec3(.26,.02,.72),smoothstep(.55,1.,e+.15*(f1-.5)));iris*=fibre*1.3;
+    iris+=vec3(1.5,1.05,1.6)*smoothstep(.16,.0,abs(e-.34-.18*(f3-.5)))*(.25+.75*f1)*.45;
+    float beat=.90+.10*sin(uTime*2.2);iris=mix(iris,vec3(2.1,1.75,2.2)*beat,(1.-smoothstep(.0,.34,e+.16*(f3-.5)))*(.88+.12*uHeat.x));
+    iris*=1.+.16*uHeat.x;iris*=mix(.12,1.,smoothstep(-.012,-.040,d2));iris*=1.-.40*smoothstep(-.060,-.022,dot(q-vec2(.24,.165),normalize(vec2(-.43,1.))));
+    float tube=1.-pow((d+.006)/.0125,2.),rim=smoothstep(-.12,.14,tube);vec3 neon=mix(vec3(.55,.05,.85),vec3(1.15,.24,1.38),clamp(tube,0.,1.))*(.74+.34*soft(q*38.)+.20*uHeat.x);
+    float out_=max(d-.006,0.);vec3 glass=vec3(.016,.009,.038)+vec3(.12,.05,.24)*pow(1.-nv,2.)+vec3(.022,.010,.045)*soft(vP.xy*vec2(9.,14.)+soft(vP.xy*23.));
+    glass+=vec3(.70,.11,1.05)*(exp(-out_*34.)*(.26+.16*uHeat.x)+exp(-out_*8.)*.025);
+    c=mix(iris,glass,smoothstep(-.004,.004,d));c=mix(c,neon,rim);c=coat(c,N,V,1.0);
+    vec2 g=m-vec2(-.050,.026);c+=vec3(1.05,1.,1.15)*smoothstep(.016,.007,length(g*vec2(.42,1.)))*step(d,-.012)*.75;`,
+  // The lock in its chest: a keyhole of white light in an amethyst that has fibres like an iris.
+  goldcore:`vec2 q=(vP.xy-HOME)/RAD,z=q-V3.xy*.16;float r=length(q);
+    vec2 t=z-vec2(0.,.17);float head=length(t)-.255,skirt=max(abs(z.x)-(.105-.20*(z.y+.1)),max(z.y-.12,-z.y-.54)),hole=min(head,skirt);
+    float e=clamp(hole/.62,0.,1.);vec2 k=vec2(z.x,(z.y+.06)*.72);float f1=ring(k,48.,4.5),f2=ring(k,120.,7.),f3=ring(k,17.,3.);
+    float fibre=.30+1.05*pow(f1,1.6)+.50*pow(f2,2.)+.25*(f3-.5);
+    vec3 gem=mix(vec3(1.10,.24,1.45),vec3(.50,.06,1.15),smoothstep(.12,.6,e+.2*(f3-.5)));gem=mix(gem,vec3(.12,.01,.42),smoothstep(.55,1.,e+.15*(f1-.5)));gem*=fibre*.92;gem*=mix(.30,1.,smoothstep(.0,.13,hole));
+    gem+=vec3(1.4,.85,1.5)*exp(-max(hole,0.)*24.)*(.16+.26*f1+.20*uHeat.x);
+    vec3 light_=mix(vec3(1.75,.95,1.8),vec3(2.2,2.,2.2),smoothstep(-.02,-.13,hole+.03*(soft(z*7.-vec2(0.,uTime*.7))-.5)))*(.92+.08*sin(uTime*2.2)+.15*uHeat.x);
+    c=mix(light_,gem,smoothstep(-.018,.018,hole));c*=mix(1.,.22,smoothstep(.76,.90,r));
+    float tube=1.-pow((r-.925)/.050,2.);c=mix(c,mix(vec3(.50,.05,.85),vec3(1.05,.20,1.30),clamp(tube,0.,1.))*(.85+.2*uHeat.x),smoothstep(-.10,.14,tube));
+    c=coat(c,N,V,1.1);c+=vec3(1.05,1.,1.15)*smoothstep(.13,.07,length((q-vec2(-.44,.52))*vec2(1.,1.35)))*.85;`,
   // Obsidian: one great living lens. Fibres of cyan light run from a slit pupil out to a violet ring, sunk under clear glass.
   darkeye:`vec2 lean=V3.xy/max(V3.z,.35),q=vP.xy-lean*.080;float r=length(q),a=atan(q.y,q.x);
     float w=mix(.056,.032,clamp(uHeat.x*.35-.4,0.,1.))+.003*sin(uTime*1.9),slit=pow(abs(q.x)/w,1.35)+pow(abs(q.y)/.180,1.7)-1.;
@@ -239,8 +258,8 @@ export function dressGuardian(finish,asset,meshes,shell,energy){
     for(const {joint,part,home,geometry} of finish.gear.parts){
       let parent=model.getObjectByName(joint);
       if(joint==='Gear'){if(!out.wheel){out.wheel=new T.Group();out.wheel.name='Gear';out.wheel.position.fromArray(home);model.getObjectByName('Chest').add(out.wheel)}parent=out.wheel}
-      const brow=joint==='Helmet',material=part==='eye'?eye:part==='core'?lens('core',finish,heat,out.look,dark?{HOME:'vec2(0.,2.46)',RAD:'.345',FACES:'16.',DEEP:'vec3(.10,.01,.34)',MID:'vec3(.52,.10,1.35)',HOT:'vec3(.75,1.5,1.7)'}
-        :{HOME:brow?'vec2(0.,.325)':'vec2(0.,2.43)',RAD:brow?'.052':'.214',FACES:'12.',DEEP:'vec3(.42,.04,.01)',MID:'vec3(1.35,.36,.04)',HOT:'vec3(1.9,1.35,.62)'}):part==='Energy'?energy:shell;
+      const brow=joint==='Helmet',material=part==='eye'?eye:part==='core'?lens(dark||brow?'core':'goldcore',finish,heat,out.look,dark?{HOME:'vec2(0.,2.46)',RAD:'.345',FACES:'16.',DEEP:'vec3(.10,.01,.34)',MID:'vec3(.52,.10,1.35)',HOT:'vec3(.75,1.5,1.7)'}
+        :{HOME:brow?'vec2(0.,.325)':'vec2(0.,2.43)',RAD:brow?'.052':'.214',FACES:'12.',DEEP:'vec3(.16,.01,.42)',MID:'vec3(.95,.16,1.40)',HOT:'vec3(1.7,1.2,1.8)'}):part==='Energy'?energy:shell;
       const mesh=new T.Mesh(geometry,material);mesh.castShadow=shell.userData.casts&&material===shell;parent.add(mesh);asset.primitives.push({mesh});
     }
   }
