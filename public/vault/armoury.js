@@ -8,7 +8,7 @@ const joints={
   rocket:[['Jets','z',1]],hook:[['Claws','z',-1]],magnet:[['Poles','z',-1]],
   medkit:[['Top','y',1],['Base','y',-1]]
 };
-export async function loadArmoury(limited){
+export async function loadArmoury(limited,fine=null){
   try{
     const {scene}=await loadStageGLB(T,'/models/vault/arsenal.glb');
     scene.updateMatrixWorld(true);
@@ -24,12 +24,14 @@ export async function loadArmoury(limited){
         totalEmissiveRadiance += enamel * (.84*aqua + .74*rose);
       `);
     };
+    fine?.finish(material,{scale:3.4});
     const parts=new Map();
     for(const name of ['Pedestal','Cache',...Object.keys(joints).flatMap(k=>[k,...joints[k].map(([suffix])=>k+suffix)])]){
       scene.getObjectByName(name).traverse(m=>{
         if(m.isMesh)parts.set(name,m.geometry.applyMatrix4(m.matrixWorld));
       });
       if(!parts.has(name))throw Error('Missing part '+name);
+      fine?.wear(name,parts.get(name));
     }
     function mesh(name){
       const m=new T.Mesh(parts.get(name),material);

@@ -13,7 +13,7 @@ function travel(ms){
   return Math.cos(s*24)*Math.exp(-s*7.8)*(1-ease(510,800,ms));
 }
 
-export function mushrooms(world,limited){
+export function mushrooms(world,limited,fine=null){
   const drum=(top,bottom,h,n)=>new T.CylinderGeometry(top,bottom,h,n);
   function instances(name,geo,material,perPad){
     const mesh=new T.InstancedMesh(geo,material,PAD_COUNT*perPad);
@@ -42,35 +42,68 @@ export function mushrooms(world,limited){
     parts.push(...g.attributes.position.array);normals.push(...g.attributes.normal.array);colors.push(...g.attributes.color.array);
   }
   const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.27,metalness:.12});
-  function body(name,pivot){
+  function body(name,pivot,look=material){
     const geo=new T.BufferGeometry();
     for(const [key,data] of Object.entries({position:parts,normal:normals,color:colors})){
       geo.setAttribute(key,new T.Float32BufferAttribute(data,3));
       data.length=0;
     }
     geo.translate(0,-pivot,0);
-    return instances(name,geo,material,1);
+    return instances(name,geo,look,1);
   }
-  shell([[.79,0,0x944320],[.83,.048,0xffad26],[.81,.11,0xffed91],[.73,.145,0xffb443],
-    [.65,.13,0xa94e1a],[.63,.12,0x168b8a],[0,.12,0x043d57]]);
-  const bases=body('Pedestals',0);
-  shell([[.43,.11,0xffa331],[.47,.16,0xffdc75],[.38,.24,0xfff9ca],[.29,.5,0xffc86a],
-    [.32,.61,0xf89538],[.36,.73,0xffed96]]);
-  const stems=body('Stems',.11);
-  shell([[.16,.66,0xffc176],[.46,.68,0xffed96],[.82,.73,0xffe4ad],[.87,.78,0xfabba1]]);
-  shell([[.84,.73,0x037388],[.91,.79,0x00b4c3],[.92,.88,0x08f2eb],[.84,1.03,0x00cedb],
-    [.68,1.17,0x08adcd],[.46,1.26,0x02cde0],[.23,1.31,0x34f6eb],[0,1.325,0x9afffa]]);
-  for(let j=0;j<16;j++){
-    const a=j*Math.PI/8;
-    padPart(new T.SphereGeometry(1,6,4).scale(.034,.034,.237).rotateX(-.21).translate(0,.676,.58).rotateY(a),0xfff1b6);
-  }
-  for(const [count,r,y,tilt,size] of [[1,0,1.32,0,.163],[6,.518,1.24,.39,.136],[9,.817,1.047,.74,.089]]){
-    for(let i=0;i<count;i++){
-      const a=i*2*Math.PI/count+r*2;
-      padPart(new T.SphereGeometry(1,10,5).scale(size,.035,size).rotateX(tilt).translate(0,y,r).rotateY(a),0xfffee7);
+  let bases,stems,caps;
+  if(fine)carve();else{
+    shell([[.79,0,0x944320],[.83,.048,0xffad26],[.81,.11,0xffed91],[.73,.145,0xffb443],
+      [.65,.13,0xa94e1a],[.63,.12,0x168b8a],[0,.12,0x043d57]]);
+    bases=body('Pedestals',0);
+    shell([[.43,.11,0xffa331],[.47,.16,0xffdc75],[.38,.24,0xfff9ca],[.29,.5,0xffc86a],
+      [.32,.61,0xf89538],[.36,.73,0xffed96]]);
+    stems=body('Stems',.11);
+    shell([[.16,.66,0xffc176],[.46,.68,0xffed96],[.82,.73,0xffe4ad],[.87,.78,0xfabba1]]);
+    shell([[.84,.73,0x037388],[.91,.79,0x00b4c3],[.92,.88,0x08f2eb],[.84,1.03,0x00cedb],
+      [.68,1.17,0x08adcd],[.46,1.26,0x02cde0],[.23,1.31,0x34f6eb],[0,1.325,0x9afffa]]);
+    for(let j=0;j<16;j++){
+      const a=j*Math.PI/8;
+      padPart(new T.SphereGeometry(1,6,4).scale(.034,.034,.237).rotateX(-.21).translate(0,.676,.58).rotateY(a),0xfff1b6);
     }
+    for(const [count,r,y,tilt,size] of [[1,0,1.32,0,.163],[6,.518,1.24,.39,.136],[9,.817,1.047,.74,.089]]){
+      for(let i=0;i<count;i++){
+        const a=i*2*Math.PI/count+r*2;
+        padPart(new T.SphereGeometry(1,10,5).scale(size,.035,size).rotateX(tilt).translate(0,y,r).rotateY(a),0xfffee7);
+      }
+    }
+    caps=body('Caps',.73);
   }
-  const caps=body('Caps',.73);
+  // The HD pad: same height and width, with a carved footing, a fluted stem, real gills and domed spots.
+  function carve(){
+    const skin=()=>new T.MeshStandardMaterial({vertexColors:true,roughness:.27,metalness:.12}),n=limited?36:56;
+    const put=(geo,color)=>padPart(geo,color),ball=(r,flat,w=14,h=8)=>new T.SphereGeometry(1,w,h).scale(r,flat,r);
+    // Footing: two stepped courses of stone, a gold rope and eight studs.
+    shell([[.90,0,0x6b625c],[.92,.035,0x8f867e],[.88,.062,0x9b9187],[.82,.066,0x5a514d],[.815,.104,0x8f867e],[.79,.126,0xa79c90],[.72,.130,0x6a605a],[.66,.120,0x0d6a70],[.40,.122,0x0a4c5c],[0,.122,0x083848]],n);
+    for(const [r,y,w] of [[.80,.128,.020],[.665,.128,.026]])put(new T.TorusGeometry(r,w,8,n).rotateX(-Math.PI/2).translate(0,y,0),0xffb338);
+    for(let k=0;k<8;k++){const a=(k+.5)*tau/8;put(ball(.040,.030,10,6).translate(0,.074,.862).rotateY(a),0xffc24a);put(new T.OctahedronGeometry(1).scale(.045,.020,.085).translate(0,.134,.733).rotateY(a+tau/16),0x5ff7f0)}
+    bases=body('Pedestals',0,fine.finish(skin(),{scale:2.4}));
+    // Stem: ribbed, swelling at the foot, with a torn ring under the cap.
+    const ribbed=(profile,m)=>{const geo=new T.LatheGeometry(profile.map(([r,h])=>new T.Vector2(r,h)),m),p=geo.attributes.position,c=[];
+      for(let q=0;q<p.count;q++){const a=Math.atan2(p.getX(q),p.getZ(q)),h=p.getY(q),d=1+.030*Math.cos(a*16)+.022*Math.sin(a*3+h*7),t=new T.Color(profile[q%profile.length][2]).multiplyScalar(.90+.16*Math.cos(a*16));p.setX(q,p.getX(q)*d);p.setZ(q,p.getZ(q)*d);c.push(t.r,t.g,t.b)}
+      geo.setAttribute('color',new T.Float32BufferAttribute(c,3));geo.computeVertexNormals();const g=geo.toNonIndexed();parts.push(...g.attributes.position.array);normals.push(...g.attributes.normal.array);colors.push(...g.attributes.color.array)};
+    ribbed([[.47,.11,0xc98a48],[.485,.15,0xeac383],[.43,.21,0xf6e2b8],[.355,.30,0xfff2d2],[.312,.42,0xfff0cc],[.30,.52,0xf6dcae],[.315,.60,0xe9bf86],[.35,.73,0xd9a468]],n);
+    ribbed([[.315,.545,0xffe9c0],[.44,.505,0xf6d49a],[.475,.475,0xe2ad68],[.44,.498,0xb97f45],[.315,.53,0x9a6636]],n);
+    stems=body('Stems',.11,fine.finish(skin(),{kind:'cap',scale:3}));
+    // Cap: dark well, radial gills, rolled lip, then a dome that is never quite round.
+    shell([[.30,.735,0x7a3f3a],[.60,.765,0x8d4a40],[.86,.80,0x5f7f86]],n);
+    const gills=limited?28:44;for(let k=0;k<gills;k++){const long=k%2,g=new T.BoxGeometry(.012,.075,long?.36:.50,1,1,3),p=g.attributes.position;
+      for(let q=0;q<p.count;q++){const z=p.getZ(q)/(long?.36:.5)+.5;if(p.getY(q)<0)p.setY(q,-.0375+.055*(2*z-1)**2)}
+      g.computeVertexNormals();put(g.translate(0,.742,long?.66:.585).rotateY(k*tau/gills),long?0xffd9ae:0xffe8c8)}
+    ribbedCap([[.80,.735,0x047f92],[.875,.732,0x05a3b4],[.915,.765,0x06bcc8],[.925,.815,0x0ad6da],[.905,.90,0x08d9dd],[.85,1.00,0x06c6d6],[.76,1.10,0x08b4d2],[.64,1.185,0x06b2d4],[.49,1.25,0x04bcda],[.33,1.295,0x18d4e2],[.16,1.320,0x3af0ec],[0,1.327,0x7dfbf5]]);
+    for(const [count,r,y,tilt,size] of [[1,0,1.318,0,.165],[6,.518,1.232,.39,.138],[9,.817,1.036,.80,.092],[7,.30,1.297,.18,.045],[11,.68,1.150,.60,.040],[13,.895,.90,1.25,.036]])
+      for(let q=0;q<count;q++){const a=q*tau/count+r*2,z=size*(.88+.24*((q*.618+r)%1));
+        put(ball(z*1.10,.018,16,6).rotateX(tilt).translate(0,y,r).rotateY(a),0xe9c9a4);put(ball(z,.052*Math.min(1,size*9),16,8).rotateX(tilt).translate(0,y+.004,r).rotateY(a),0xfff7e4)}
+    caps=body('Caps',.73,fine.finish(skin(),{kind:'cap',scale:2}));
+    function ribbedCap(profile){const geo=new T.LatheGeometry(profile.map(([r,h])=>new T.Vector2(r,h)),n),p=geo.attributes.position,c=[];
+      for(let q=0;q<p.count;q++){const a=Math.atan2(p.getX(q),p.getZ(q)),row=q%profile.length,edge=Math.max(0,1-row/6),d=1+edge*(.012*Math.sin(a*5+1)+.010*Math.sin(a*9)),t=new T.Color(profile[row][2]);p.setX(q,p.getX(q)*d);p.setZ(q,p.getZ(q)*d);p.setY(q,p.getY(q)+edge*.014*Math.sin(a*7+2));c.push(t.r,t.g,t.b)}
+      geo.setAttribute('color',new T.Float32BufferAttribute(c,3));geo.computeVertexNormals();const g=geo.toNonIndexed();parts.push(...g.attributes.position.array);normals.push(...g.attributes.normal.array);colors.push(...g.attributes.color.array)}
+  }
   const shine=new T.MeshBasicMaterial({toneMapped:false,transparent:true,opacity:.9,depthWrite:false});
   const rings=instances('Launch rings',new T.TorusGeometry(1,.033,5,40).rotateX(-Math.PI/2),shine,3);
   const count=limited?12:24;

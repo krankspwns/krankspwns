@@ -2,15 +2,15 @@
 // boost deadline so interpolation and duplicate snapshots cannot replay it.
 import * as T from '/vendor/three-0.170.0.module.min.js';
 const duration=1350;
-function casting(outline,depth,bevel){
+function casting(outline,depth,bevel,round=2){
   const shape=new T.Shape(outline.map(([x,z])=>new T.Vector2(x,z)));
-  return new T.ExtrudeGeometry(shape,{depth,bevelThickness:bevel,bevelSize:bevel,bevelSegments:2,steps:1}).rotateX(-Math.PI/2);
+  return new T.ExtrudeGeometry(shape,{depth,bevelThickness:bevel,bevelSize:bevel,bevelSegments:round,steps:1}).rotateX(-Math.PI/2);
 }
-export function accelerators(world,batch,routes){
-  const plate=casting([[1.79,0],[1.18,1.19],[-1.16,1.19],[-1.67,.69],[-1.67,-.69],[-1.16,-1.19],[1.18,-1.19]],.065,.045);
-  const fin=casting([[-1.32,-.05],[-.93,-.15],[.83,-.15],[1.08,0],[.76,.15],[-.88,.15]],.19,.046);
-  const bolt=new T.CylinderGeometry(.08,.1,.055,8);
-  const arrow=casting([[-.4,-.79],[-.11,-.79],[.42,0],[-.11,.79],[-.4,.79],[.01,0]],.096,.034);
+export function accelerators(world,batch,routes,fine=null){
+  const plate=casting([[1.79,0],[1.18,1.19],[-1.16,1.19],[-1.67,.69],[-1.67,-.69],[-1.16,-1.19],[1.18,-1.19]],.065,.045,fine?4:2);
+  const fin=casting([[-1.32,-.05],[-.93,-.15],[.83,-.15],[1.08,0],[.76,.15],[-.88,.15]],.19,.046,fine?5:2);
+  const bolt=new T.CylinderGeometry(.08,.1,.055,fine?14:8),rib=new T.BoxGeometry(.075,.05,.10);
+  const arrow=casting([[-.4,-.79],[-.11,-.79],[.42,0],[-.11,.79],[-.4,.79],[.01,0]],.096,.034,fine?5:2);
   const lens=casting([[-.27,-.72],[-.14,-.72],[.315,0],[-.14,.72],[-.27,.72],[.1,0]],.018,.016);
   const light=()=>new T.MeshBasicMaterial({toneMapped:false});
   function copies(geo,material,count){
@@ -20,7 +20,8 @@ export function accelerators(world,batch,routes){
     world.add(mesh);
     return mesh;
   }
-  const brass=copies(arrow,new T.MeshStandardMaterial({color:0xffad27,metalness:.52,roughness:.27}),3);
+  const metal=new T.MeshStandardMaterial({color:0xffad27,metalness:.52,roughness:.27});fine?.finish(metal,{scale:1.6});
+  const brass=copies(arrow,metal,3);
   const glass=copies(lens,light(),3);
   const sparks=copies(new T.OctahedronGeometry(1),light(),20);
   const pose=new T.Object3D(),color=new T.Color(),white=new T.Color(0xffffff),cyan=new T.Color(0x08e7ff),gold=new T.Color(0xffee81);
@@ -38,6 +39,8 @@ export function accelerators(world,batch,routes){
       place('enamel',fin,0xffba36,-.08,.196,side*1.13,.97,.67,.91);
       place('light',fin,0x36ffff,-.07,.319,side*1.13,.66,.16,.37);
       for(const x of [-.98,.75])place('enamel',bolt,0xffefaa,x,.34,side*1.13);
+      // The HD plate is bolted down and has cooling ribs beside the arrows.
+      if(fine){for(const x of [-1.42,-.7,0,.7,1.2])place('enamel',bolt,0xffd46e,x,.150,side*(x>1?.86:.90),.62,.9,.62);for(let k=0;k<9;k++)place('enamel',rib,0x0b5a6c,-1.0+k*.235,.196,side*.80)}
     }
     // Follow the lane, including its bend. Cache positions for the two
     // streams to keep the render loop free of curve and geometry allocations.

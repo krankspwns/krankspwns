@@ -21,8 +21,8 @@ function enamel(source,mythic){
   return g.setAttribute('color',colors);
 }
 
-export function loadTreasure(){
-  return loadStageGLB(T,'/models/vault/treasure.glb').then(({scene})=>{
+export function loadTreasure(fine=null){
+  return loadStageGLB(T,'/models/vault/treasure.glb').then(async({scene})=>{
     scene.updateMatrixWorld(true);
     const parts={};
     for(const name of ['Brilliant','Coffer','Canopy','Seal','Sunflight','Eclipse']){
@@ -31,6 +31,7 @@ export function loadTreasure(){
       });
       if(!parts[name])throw Error('Missing treasure part '+name);
     }
+    if(fine)await Promise.all(['Coffer','Canopy','Seal','Sunflight','Eclipse'].map(k=>fine.wear(k,parts[k])));
     parts.finishes=['Coffer','Canopy','Seal'].map(k=>[parts[k],enamel(parts[k],false),enamel(parts[k],true)]);
     // Barycentric coordinates let the shader catch light along the cut edges.
     const cut=parts.Brilliant.toNonIndexed(),edges=new Float32Array(cut.attributes.position.count*3);
@@ -210,7 +211,7 @@ function durability(root){
   };
 }
 
-export function animateChest(root,ready,glow,beam,limited){
+export function animateChest(root,ready,glow,beam,limited,fine=null){
   const model=new T.Group(),fallback=[...root.children];
   const shine=glow(model,0xffb328,2.6,0,.86,.23,0);
   const light=beam(model,0xffbc36,.51,1.75,.6);
@@ -222,7 +223,7 @@ export function animateChest(root,ready,glow,beam,limited){
   const skins=[];
   ready.then(parts=>{
     if(!parts)return;
-    const material=new T.MeshStandardMaterial({vertexColors:true,metalness:.36,roughness:.28});
+    const material=new T.MeshStandardMaterial({vertexColors:true,metalness:.36,roughness:.28});fine?.finish(material,{scale:1.5});
     for(const [i,parent] of [model,lid,lock].entries()){
       const geometry=parts.finishes[i];
       const mesh=new T.Mesh(geometry[0],material);

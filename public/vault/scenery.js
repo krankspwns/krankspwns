@@ -9,6 +9,7 @@ import {accelerators} from './boost.js';
 import {landscape} from './landscape.js';
 import {installLandmarks} from './kingdom-models.js';
 import {hdWorld} from './hd.js';
+import {propFinish} from './hd-props.js';
 import {treasury,citadel,landmark,basicLandmark} from './kingdom.js';
 // The floating city. Everything that never changes during a match is merged by
 // material and platform, so a detailed world stays cheap to draw on a phone.
@@ -26,6 +27,7 @@ function random(seed){return ()=>{seed=seed*16807%2147483647;return seed/2147483
 
 export function scenery(scene,renderer,limited,phone,compare=false,benchmark=false,hd=false){
   const uniforms={eye:{value:V(0,0,0)},sight:{value:V(0,0,0)},time:{value:0},mood:{value:0}};
+  const finery=hd?propFinish(uniforms.time,limited,limited?2:8):null;
   const images=new T.TextureLoader(),aniso=Math.min(limited?2:8,renderer.capabilities.getMaxAnisotropy());
   const waits=name=>hd&&name!=='panel',maps=surfaceMaps(renderer,aniso,benchmark,waits),cache=new Map();
   function texture(name,color=true){
@@ -75,7 +77,7 @@ export function scenery(scene,renderer,limited,phone,compare=false,benchmark=fal
     stone:dissolve(surface('paver',{roughness:.82})),
     bark:dissolve(surface('rock',{roughness:1})),
     gold:dissolve(metal(0xffb54a,.27)),steel:dissolve(metal(0x57606f,.42,.85)),
-    enamel:dissolve(metal(0xffffff,.31,.27)),
+    enamel:dissolve(finery?finery.finish(metal(0xffffff,.31,.27),{scale:.9}):metal(0xffffff,.31,.27)),
     light:new T.MeshBasicMaterial({vertexColors:true,toneMapped:false})
   };
   // Retain the stone grain at arm's length without dark grout dominating
@@ -355,7 +357,7 @@ export function scenery(scene,renderer,limited,phone,compare=false,benchmark=fal
       strip(edge-.044,edge+.044,.031,0xffbe41,'enamel');
     }
   }
-  const updateBoost=accelerators(world,lanes,routes);
+  const updateBoost=accelerators(world,lanes,routes,finery);
   lanes.done(false);
   // Garden groups are built once in the first corner's frame, then dealt to
   // whichever corner this match's tricks call for.
@@ -403,7 +405,7 @@ export function scenery(scene,renderer,limited,phone,compare=false,benchmark=fal
     }
     b.done();
   }
-  const jumpPads=mushrooms(world,limited);
+  const jumpPads=mushrooms(world,limited,finery);
   // Short grass, brightest at the tips, moving with the wind.
   const blade=[],shade=[];
   // Fine curved blades fan out from a single root. Keep the shaded
@@ -751,6 +753,6 @@ export function scenery(scene,renderer,limited,phone,compare=false,benchmark=fal
       }
       sun.position.copy(center).addScaledVector(sunDir,36);
     },
-    jumpPads,groups
+    jumpPads,groups,finery
   };
 }

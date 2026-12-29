@@ -2,7 +2,7 @@ import * as T from '/vendor/three-0.170.0.module.min.js';
 
 // Bake a flared brass muzzle, four launch rails and an illuminated spool
 // into one vertex-coloured buffer. The hand socket is at the grip.
-export function netLauncher(){
+export function netLauncher(fine=null){
   const positions=[],colors=[],shade=new T.Color();
   const indigo=0x24204a,teal=0x08a6aa,gold=0xffb539,ice=0x80ffff;
   function add(geo,color,x,y,z,tilt=0){
@@ -39,7 +39,8 @@ export function netLauncher(){
   geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
   geo.computeVertexNormals();
   const o=new T.Group();
-  o.add(new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true,roughness:.29,metalness:.34})));
+  const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.29,metalness:.34});fine?.finish(material,{scale:3.4});
+  o.add(new T.Mesh(geo,material));
   return o;
 }
 

@@ -5,7 +5,9 @@ import * as T from '/vendor/three-0.170.0.module.min.js';
 
 export function props(scene,kit,limited){
   const {bevel}=kit;
-  const std=(color,roughness=.6,metalness=0,extra={})=>new T.MeshStandardMaterial({color,roughness,metalness,...extra});
+  const fine=kit.finery;
+  // On the HD map every plain material also gets worn edges, grain and engraving.
+  const std=(color,roughness=.6,metalness=0,extra={})=>{const m=new T.MeshStandardMaterial({color,roughness,metalness,...extra});return fine&&!m.transparent&&!m.flatShading&&!m.map&&!m.normalMap?fine.finish(m,{kind:roughness>.88?'cloth':metalness?'armor':'skin',scale:3}):m};
   const lit=(color,extra={})=>new T.MeshBasicMaterial({color,toneMapped:false,...extra});
   const gold=std(0xffb54a,.24,1),dark=std(0x343c50,.45,.7),white=std(0xf7f1e5,.45,.1),wood=std(0xffffff,.75,0,{map:kit.M.wood.map}),
     stone=std(0xb9ab9c,.8,0,{map:kit.M.panel.map,normalMap:kit.M.panel.normalMap}),moss=std(0x7a9a45,1),red=std(0xb5312f,.6),cloth=std(0xb98a55,.95);
@@ -80,7 +82,7 @@ export function props(scene,kit,limited){
   cut.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
   cut.setAttribute('color',new T.Float32BufferAttribute(facets,3));cut.computeVertexNormals();
   let treasure;
-  const ready=()=>treasure ||= loadTreasure();
+  const ready=()=>treasure ||= loadTreasure(fine);
   // Batched bodies, halos and glints for every tier.
   function gems(max=320){
     const o=new T.Group(),hues=[0x35f0d8,0xffc23d,0xff4b92,0xbd6aff].map(k=>new T.Color(k));
@@ -136,11 +138,11 @@ export function props(scene,kit,limited){
     const lid=drum(.41,.41,1.25,20);lid.rotateZ(Math.PI/2);add(o,lid,wood,0,.62,0,1,.72,1);
     for(const x of [-.5,0,.5]){add(o,box,gold,x,.32,0,.13,.66,.88);const strap=drum(.44,.44,.13,20);strap.rotateZ(Math.PI/2);add(o,strap,gold,x,.62,0,1,.74,1)}
     add(o,box,dark,0,.52,.45,.3,.32,.08);add(o,ball,lit(0xffd873),0,.52,.5,.055,.055,.05);
-    glow(o,0xffc865,2.1,0,.7,0,.28);cast(o);animateChest(o,ready(),glow,beam,limited);return o;
+    glow(o,0xffc865,2.1,0,.7,0,.28);cast(o);animateChest(o,ready(),glow,beam,limited,fine);return o;
   }
   let arsenal,loading;
   function armouryReady(){
-    return loading ||= loadArmoury(limited).then(result=>arsenal=result);
+    return loading ||= loadArmoury(limited,fine).then(result=>arsenal=result);
   }
   function crate(){
     const o=new T.Group(),tone=0x8cfcff;
@@ -438,5 +440,5 @@ export function props(scene,kit,limited){
     return cast(o);
   }
   // A stone colossus: slow, loud, and always clear about its next swing.
-  return {fine:kit.fine,armouryReady,get treasureReady(){return ready()},add,box,ball,drum,cast,glow,beam,crown,gems,chest,crate,gear,station,spearWake,peel,mine,sack,gold,dark,white,std,lit};
+  return {fine:kit.fine,finery:fine,armouryReady,get treasureReady(){return ready()},add,box,ball,drum,cast,glow,beam,crown,gems,chest,crate,gear,station,spearWake,peel,mine,sack,gold,dark,white,std,lit};
 }

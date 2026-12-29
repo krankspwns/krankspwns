@@ -138,17 +138,18 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
   });
   const exhaust=new T.ConeGeometry(1,1,8).rotateX(-Math.PI/2);
   const mint=glow(0x53ffd1);
-  const updateHealing=healingAreas(scene,limited);
+  const updateHealing=healingAreas(scene,limited,kit.finery);
   // Pairs of violet transit seals behind the shrines.
   const violet=glow(0xcb8aff),blue=glow(0x5deaff);
   const stations=vaultMap.passages.map(({x,z},i)=>{
     const gate=new T.Group();scene.add(gate);
     gate.position.set(x,floor({x,z}),z);
     const paint=i===3?glow(0xffec83):violet;
-    const rim=band(0,.065,0,1.42,paint,.09,gate);
-    mesh(make.drum(1.34,1.4,.08,8),i===3?make.gold:make.dark,0,.04,0,1,1,1,gate);
+    const rim=band(0,make.finery?.10:.065,0,1.42,paint,make.finery?.018:.09,gate);
+    if(make.finery)gate.add(make.finery.gate(make,i===3));
+    else mesh(make.drum(1.34,1.4,.08,8),i===3?make.gold:make.dark,0,.04,0,1,1,1,gate);
     const sigil=mesh(new T.RingGeometry(.65,.74,4),paint,0,.1,0,1,1,1,gate);
-    sigil.rotation.x=-Math.PI/2;
+    sigil.rotation.x=-Math.PI/2;if(make.finery)sigil.visible=false;
     make.beam(gate,i===3?0xffba30:0xab54ff,1.4,1.8,.48);
     return {gate,rim,sigil};
   });
@@ -157,9 +158,10 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
   const edge=band(0,.065,0,2.1,light,.13,supply);
   const capture=band(0,.08,0,1.92,mint,.08,supply);
   make.beam(supply,0xffaa29,2.06,5,.28);
-  mesh(box,enamelBlue,0,0,0,1.34,1.05,1.34,parcel);
-  for(const sign of [-1,1])mesh(box,make.gold,0,sign*.39,0,1.43,.18,1.43,parcel);
-  mesh(box,light,0,0,0,1.37,.08,1.37,parcel);
+  if(make.finery)parcel.add(make.finery.parcel(make,light));
+  else mesh(box,enamelBlue,0,0,0,1.34,1.05,1.34,parcel);
+  if(!make.finery)for(const sign of [-1,1])mesh(box,make.gold,0,sign*.39,0,1.43,.18,1.43,parcel);
+  if(!make.finery)mesh(box,light,0,0,0,1.37,.08,1.37,parcel);
   const star=mesh(diamond,make.gold,0,1,0,.34,.53,.34,parcel);
   make.glow(parcel,0xffb730,2.5,0,1,0,.7);
   // A projected pool of gold light avoids adding a point light to every shader.
@@ -425,7 +427,7 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
   // Carried items are built when first seen and shown in the holder's hand.
   const bladeTrail=swingTrail(hands);
   const showNets=netEffects(scene,vaultSimulation.NET);
-  const buildGear=kind=>kind==='net'?netLauncher():make.gear(kind);
+  const buildGear=kind=>kind==='net'?netLauncher(make.finery):make.gear(kind);
   let gearPool=equipment(buildGear,limited?10:24),loaded=false;
   make.armouryReady().then(parts=>{
     if(!parts)return;

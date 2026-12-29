@@ -329,7 +329,7 @@ export function hdWorld({scene,world,groups,renderer,uniforms,sunDir,limited,pho
   function finish(scene){
     const seen=new Set();
     scene.traverse(m=>{
-      const material=m.isMesh&&m.material;if(!material?.isMeshStandardMaterial||!material.vertexColors||seen.has(material))return;
+      const material=m.isMesh&&m.material;if(!material?.isMeshStandardMaterial||!material.vertexColors||material.userData.fine||seen.has(material))return;
       seen.add(material);const before=material.onBeforeCompile,key=material.customProgramCacheKey();
       material.onBeforeCompile=(s,r)=>{
         before?.call(material,s,r);s.uniforms.uGrain=grain;

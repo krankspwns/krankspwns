@@ -86,9 +86,9 @@ export function springRecoil(p,now){
     lift:kick*.36,lean:kick*.52,age,r};
 }
 
-export function healingAreas(scene,limited){
+export function healingAreas(scene,limited,fine=null){
   const group=new T.Group();scene.add(group);
-  const metal=new T.MeshStandardMaterial({vertexColors:true,roughness:.28,metalness:.35});
+  const metal=new T.MeshStandardMaterial({vertexColors:true,roughness:.28,metalness:.35});fine?.finish(metal,{scale:1.2});
   const shine=new T.MeshBasicMaterial({toneMapped:false,transparent:true,opacity:.94,depthWrite:false});
   const batches=[];
   function batch(name,geo,material,n){
