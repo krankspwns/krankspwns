@@ -1171,7 +1171,6 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
         else if(!player.slam||Math.abs(player.slam.at-mine.diveLand)>40)mine.diveLand=0;
         if(kind==='hammer'&&mine.diveLand&&now-mine.diveLand<530)
           firstPersonDive(right,left0,now-mine.diveLand,camera.aspect);
-        else right.flex(0);
         ownHat.visible=!!player.crown;ownHat.position.set(.0+lx,y0+.015,-.60);ownHat.rotation.set(.35,t*.6,0);
         if(player.crown){right.position.set(.15+lx,y0-.02,-.50);left0.position.set(-.15+lx,y0-.02,-.50);right.rotation.set(.25,.35,-.2);left0.rotation.set(.25,-.35,.2);right.pose('grip');left0.pose('grip')}
       }else{

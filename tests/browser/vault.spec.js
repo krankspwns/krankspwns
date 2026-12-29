@@ -1506,19 +1506,25 @@ test('first-person hammer lifts overhead and swings down on landing',async({page
   const poses=await page.evaluate(async()=>{
     const T=await import('/vendor/three-0.170.0.module.min.js');
     const {firstPersonDive}=await import('/vault/spear-pose.js');
-    return [1.5,16/9,2.17].map(aspect=>[-1380,-380,-120,0,530].map(age=>{
+    return [1.5,16/9,2.17].map(aspect=>[-1380,-1100,-790,-380,-120,0,530].map(age=>{
       const right=new T.Group(),left=new T.Group();
-      right.arm=new T.Group();right.flex=k=>right.bend=k;
+      right.arm=new T.Group();
       right.position.set(.22,-.17,-.42);
       firstPersonDive(right,left,age,aspect);
       const head=new T.Vector3(-.55,0,0).applyQuaternion(right.quaternion).add(right.position);
       const arm=new T.Vector3(0,0,1).applyQuaternion(right.arm.quaternion).applyQuaternion(right.quaternion);
       const camera=new T.PerspectiveCamera(72,aspect,.08,260);
-      return {bend:right.bend,grip:right.position.y,head:head.y,arm:arm.y,screen:right.position.clone().project(camera).y};
+      return {x:right.position.x,z:right.position.z,rotation:right.quaternion.toArray(),grip:right.position.y,head:head.y,arm:arm.y,screen:right.position.clone().project(camera).y};
     }));
   });
-  for(const [idle,high,swing,impact,end] of poses){
-    expect(high.bend).toBeGreaterThan(.94);
+  for(const [idle,start,mid,high,swing,impact,end] of poses){
+    expect(start.grip).toBeLessThan(mid.grip);
+    expect(mid.grip).toBeLessThan(high.grip);
+    for(const pose of [start,mid]){
+      expect(pose.x).toBeCloseTo(high.x);
+      expect(pose.z).toBeCloseTo(high.z);
+      expect(pose.rotation).toEqual(high.rotation);
+    }
     expect(high.screen).toBeGreaterThan(1.9);
     expect(high.arm).toBeLessThan(0);
     expect(high.head).toBeGreaterThan(high.grip);
@@ -1545,7 +1551,8 @@ test('first-person plunge keeps the grip outside the frame and the tip visible',
         const shaft=new T.Vector3(1,0,0).applyQuaternion(right.quaternion);
         const tip=right.position.clone().addScaledVector(shaft,-1).project(camera);
         const tail=right.position.clone().addScaledVector(shaft,.28).project(camera);
-        return {z:right.position.z,x:screen.x,y:screen.y,grip:right.grip,guide:left.position.z,
+        const mid=right.position.clone().addScaledVector(shaft,-.52).project(camera);
+        return {mid:mid.y,z:right.position.z,x:screen.x,y:screen.y,grip:right.grip,guide:left.position.z,
           tip:Math.max(Math.abs(tip.x),Math.abs(tip.y)),tail:Math.max(Math.abs(tail.x),Math.abs(tail.y))};
       };
       return [sample(-620),sample(-215),sample(18)];
@@ -1557,6 +1564,8 @@ test('first-person plunge keeps the grip outside the frame and the tip visible',
     expect(lift.x).toBeGreaterThan(1);
     expect(lift.tip).toBeLessThan(1);
     expect(draw.tip).toBeLessThan(1);
+    expect(lift.mid).toBeLessThan(1);
+    expect(draw.mid).toBeGreaterThan(1);
     expect(draw.tail).toBeGreaterThan(1);
     expect(draw.y).toBeGreaterThan(1);
     expect(draw.guide).toBeLessThan(-.2);
@@ -1884,7 +1893,6 @@ test('every avatar has its own first-person hands',async({page})=>{
     const visible=o=>{let n=0;o.traverseVisible(m=>{if(m.isMesh)n++});return n};
     return ids.map(id=>{
       maker.dress(id);
-      right.flex(1);right.flex(0);
       const counts=POSES.map(pose=>{right.pose(pose);left.pose(pose);return visible(right)});
       return {id,dressed:!!WARDROBE[id],same:triangles(right)===triangles(left),size:triangles(right),most:Math.max(...counts),least:Math.min(...counts)};
     });

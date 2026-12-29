@@ -145,7 +145,7 @@ export function firstPersonThrow(right,left,cast,aspect){
   // Push through the frame only on the final throwing stroke.
   const tuck=cast.plunge?ease(-1000,-835,age)*(1-drive):0;
   right.position.lerp(elbow.set(x,y,z).lerp(elbowTarget.set(
-    (.53+.064*coil)*width,.337+.142*coil,-.325+.213*coil
+    (.53+.167*coil)*width,.337+.312*coil,-.325+.24*coil
   ),tuck),blend);
   if(age<0){
     // Aim the plunge inward so the back of the shaft clears the lens.
@@ -171,24 +171,23 @@ export function firstPersonThrow(right,left,cast,aspect){
 // The elbow stays below the grip throughout the high guard.
 const hammerPose=new T.Quaternion(),hammerAngles=new T.Euler(0,0,0,'YXZ');
 export function firstPersonDive(right,left,age,aspect){
-  const lift=ease(-1380,-690,age),brace=ease(-920,-310,age);
+  const lift=ease(-1380,-510,age);
   const swing=ease(-255,15,age),snap=ease(-167,24,age);
   const bounce=ease(40,172,age)*(1-ease(172,335,age));
-  const blend=ease(-1380,-1160,age)*(1-ease(128,530,age));
+  const blend=ease(-1380,-1220,age)*(1-ease(128,530,age));
   const width=Math.min(1.2,aspect/1.78);
-  const reach=Math.sin(Math.PI*swing),overhead=brace*(1-swing);
+  // Lift vertically with the idle grip locked. Start the wrist rotation
+  // only as the hammer comes down, keeping the head clear during charge.
   right.position.lerp(elbow.set(
-    width*(.29+.046*Math.sin(lift*Math.PI)-.077*lift-.118*swing),
-    -.19+.404*lift+.048*brace+.262*overhead-.48*swing+.073*bounce,
-    -.56-.105*Math.sin(lift*Math.PI)+.045*brace+.185*overhead-.188*reach-.085*swing
+    .29+(.095*width-.29)*swing,
+    -.19+1.15*lift-1.178*swing+.073*bounce,
+    -.56-.188*Math.sin(Math.PI*swing)-.04*swing
   ),blend);
-  hammerAngles.set(-.42-.31*lift+.48*brace-1.94*snap+.31*bounce,
-    .08-.28*lift+.28*swing+.36*overhead,-1.73+1.45*lift+.14*brace-1.42*swing-.94*overhead);
+  hammerAngles.set(-.42-1.77*snap+.31*bounce,.08,-1.73+.17*swing);
   right.quaternion.slerp(hammerPose.setFromEuler(hammerAngles),blend);
-  elbow.set((.49-.12*overhead)*width,-.28,-.05-.29*overhead).sub(right.position).normalize();
+  elbow.set(.49*width,-.28,-.05).sub(right.position).normalize();
   armAim.setFromUnitVectors(sleeveAxis,elbow);
   right.arm.quaternion.slerp(armAim.premultiply(elbowRotation.copy(right.quaternion).invert()),blend);
-  right.flex(overhead);
   left.position.x+=blend*(.09*lift-.155*swing);
   left.position.y+=blend*(.118*lift-.19*swing);
   left.position.z-=blend*(.235*lift-.18*swing);
