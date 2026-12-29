@@ -3,6 +3,16 @@ import * as T from '/vendor/three-0.170.0.module.min.js';
 // A distant terrace (including its grove and ivy) is one depth-aware card.
 // Use the actual camera position for the capture. Turning the camera then
 // costs nothing and a bridge or a runner can still pass in front of the trees.
+// Match the projected footprint, including a little headroom for filtering.
+// Round up in steps and shrink only after a substantial change in coverage.
+export function islandResolution(pixels,phone,tier,previous=0){
+  const floor=phone?384:512;
+  const ceiling=tier===0?floor:phone?704:896;
+  const wanted=Math.min(ceiling,Math.max(floor,Math.ceil(pixels*1.2/128)*128));
+  if(previous<=ceiling&&previous>=wanted&&wanted>previous*.65)return previous;
+  return wanted;
+}
+
 function card(size){
   const target=new T.WebGLRenderTarget(size,size,{
     type:T.HalfFloatType,depthTexture:new T.DepthTexture(size,size)
@@ -53,19 +63,19 @@ export function islandViews(scene,renderer,groups,sun,ambient,phone){
   });
   // The visibility sphere includes the whole waterfall and the tops of the
   // trees. Crop its projection to the occupied area instead of spending most
-  // of each fixed-size target on transparent padding. Work only on recapture.
-  const extent=new T.Box3(),box=new T.Box3(),local=new T.Matrix4(),pose=new T.Matrix4();
+  // of each target on transparent padding. Work only on recapture.
+  const captureClip=new T.Matrix4(),extent=new T.Box3(),box=new T.Box3(),local=new T.Matrix4(),pose=new T.Matrix4();
   const center=new T.Vector3(),span=new T.Vector3();
   function frameIsland(group,lens){
     group.updateWorldMatrix(true,true);
-    clip.multiplyMatrices(lens.projectionMatrix,lens.matrixWorldInverse);
+    captureClip.multiplyMatrices(lens.projectionMatrix,lens.matrixWorldInverse);
     extent.makeEmpty();
     group.traverseVisible(o=>{
       if(!o.isMesh)return;
       const g=o.geometry;
       if(!g.boundingBox)g.computeBoundingBox();
       for(let i=0;i<(o.isInstancedMesh?o.count:1);i++){
-        local.multiplyMatrices(clip,o.matrixWorld);
+        local.multiplyMatrices(captureClip,o.matrixWorld);
         if(o.isInstancedMesh){
           o.getMatrixAt(i,pose);
           local.multiply(pose);
@@ -81,18 +91,25 @@ export function islandViews(scene,renderer,groups,sun,ambient,phone){
     if(!(span.x>0 && span.y>0)){center.set(0,0,0);span.set(2,2,2)}
     lens.setViewOffset(2,2,1+extent.min.x,1-extent.max.y,span.x,span.y);
   }
-  function capture(v,eye,distance,light,tier){
+  function capture(v,eye,distance,light,tier,camera){
     const {group,bounds}=v;
-    if(!v.mesh){
-      Object.assign(v,card(phone?384:512));
-      scene.add(v.mesh);
-    }
     const r=bounds.radius;
     lens.position.copy(eye);lens.lookAt(bounds.center);
     lens.near=distance-r;lens.far=distance+r;
     lens.fov=T.MathUtils.radToDeg(2*Math.asin(r/distance));
     lens.clearViewOffset();lens.updateMatrixWorld();
     frameIsland(group,lens);
+    // Measure in drawing-buffer pixels, accounting for zoom and adaptive resolution.
+    const focal=renderer.domElement.height*camera.projectionMatrix.elements[5]*.5;
+    const tangent=Math.tan(T.MathUtils.degToRad(lens.fov*.5));
+    const pixels=focal*tangent*Math.max(span.x,span.y);
+    const size=islandResolution(pixels,phone,tier,v.target?.width);
+    if(!v.mesh){
+      Object.assign(v,card(size));
+      scene.add(v.mesh);
+    }else if(v.target.width!==size){
+      v.target.setSize(size,size);
+    }
     stage.environment=scene.environment;stage.environmentIntensity=scene.environmentIntensity;
 
     key.position.copy(sun.position);key.target.position.copy(sun.target.position);
@@ -111,7 +128,7 @@ export function islandViews(scene,renderer,groups,sun,ambient,phone){
       renderer.setClearColor(clear,alpha);
     }
     v.mesh.position.copy(bounds.center);v.mesh.quaternion.copy(lens.quaternion);
-    const width=2*distance*Math.tan(T.MathUtils.degToRad(lens.fov*.5));
+    const width=2*distance*tangent;
     v.mesh.translateX(center.x*width*.5);v.mesh.translateY(center.y*width*.5);
     v.mesh.scale.set(width*span.x*.5,width*span.y*.5,1);
     v.mesh.material.uniforms.range.value.set(lens.near,lens.far);
@@ -138,7 +155,7 @@ export function islandViews(scene,renderer,groups,sun,ambient,phone){
       const moved=v.valid?eye.distanceToSquared(v.origin):Infinity;
       const stale=!v.valid||v.rotation!==group.rotation.y||v.tier!==tier;
       if(budget&&(stale||moved>(d*.024)**2||Math.abs(v.light-light)>.09||time-v.time>.45)){
-        capture(v,eye,d,light,tier);
+        capture(v,eye,d,light,tier,camera);
         v.time=time;budget--;
       }else if(stale||moved>(d*(was?.085:.045))**2)continue;
       v.mesh.material.uniforms.unproject.value.multiplyMatrices(clip,v.inverse);

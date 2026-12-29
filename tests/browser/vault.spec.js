@@ -1900,16 +1900,29 @@ test('island impostors reuse depth, refresh after a shuffle and yield to nearby 
       renderer.render(scene,camera);
       return [count,group.visible,captures];
     }
-    const first=frame(0,0),reuse=frame(.2,.2);
+    // A refresh must use the main camera for depth, even on the capture frame.
+    const front=new T.Mesh(new T.BoxGeometry(2,2,2),new T.MeshBasicMaterial({color:0xff0000}));
+    front.position.set(4,.88,4);scene.add(front);
+    const first=frame(0,0);
     const pixel=new Uint8Array(4),gl=renderer.getContext();
     gl.readPixels(48,48,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel);
+    const foreground=pixel[0]>pixel[1]&&pixel[0]>pixel[2];
+    front.visible=false;
+    const reuse=frame(.2,.2);
+    gl.readPixels(48,48,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel);
+    const uniforms=scene.children.find(o=>o.material?.uniforms?.depthMap).material.uniforms;
+    const widths=()=>[uniforms.image.value.image.width,uniforms.depthMap.value.image.width];
+    const initial=widths();
+    camera.fov=2;camera.updateProjectionMatrix();
     group.rotation.y=-Math.PI/2;
-    const shuffle=frame(0,0),near=frame(-18,18),off=frame(0,0,false);
+    const shuffle=frame(0,0),zoomed=widths();
+    camera.fov=60;camera.updateProjectionMatrix();
+    const near=frame(-18,18),off=frame(0,0,false);
     const intact=group.parent===parent&&renderer.getRenderTarget()===null&&renderer.getClearAlpha()===.7;
     renderer.dispose();
-    return {first,reuse,shuffle,near,off,intact,green:pixel[1]>pixel[0]&&pixel[1]>pixel[2]};
+    return {foreground,initial,zoomed,first,reuse,shuffle,near,off,intact,green:pixel[1]>pixel[0]&&pixel[1]>pixel[2]};
   });
-  expect(result).toEqual({first:[1,false,1],reuse:[1,false,1],shuffle:[1,false,2],
+  expect(result).toEqual({foreground:true,initial:[384,384],zoomed:[704,704],first:[1,false,1],reuse:[1,false,1],shuffle:[1,false,2],
     near:[0,true,3],off:[0,true,4],intact:true,green:true});
 });
 

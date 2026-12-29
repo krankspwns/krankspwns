@@ -28,6 +28,8 @@ span{display:block;color:#b4c9e7;font-weight:450;font-size:14px}
 <main>
 <small>VAULT RUSH</small>
 <h1>Classic island details</h1>
+<p><a style="color:#82eee6" href="#refresh">Latest comparison and waiting room ↓</a></p>
+<h2>Earlier island comparison</h2>
 <p>Compare the trees, steps and crown. Tap an image for the full 1080 × 540 frame.</p>
 <nav><button>Garden</button><button>Court</button><button>Overlook</button><button id="zoom" aria-pressed="true">Close-up</button></nav>
 <section class="zoom">
@@ -36,6 +38,13 @@ span{display:block;color:#b4c9e7;font-weight:450;font-size:14px}
 <figure><a><img alt="Updated Classic"></a><figcaption>Updated<span></span></figcaption></figure>
 </section>
 <p style="margin-top:18px">Scenery only, with the same camera and lighting. The counts cover a frame after the island images have loaded. They exclude the work of refreshing those images, players and combat.</p>
+<h2 id="refresh">Sharper distant islands</h2>
+<p>Balanced mobile settings at 1280 × 640. Tap each frame to compare the palm trees and the arch. Both views used 26 draws and 101,832 triangles between island refreshes.</p>
+<section>
+<figure><a href="garden-before.jpg"><img src="garden-before.jpg" alt="Garden with the original fixed resolution"></a><figcaption>Before · 384 px</figcaption></figure>
+<figure><a href="garden-after.jpg"><img src="garden-after.jpg" alt="Garden with adaptive resolution"></a><figcaption>After · 704 px</figcaption></figure>
+<figure><a href="lineup.jpg"><img src="lineup.jpg" alt="All four avatars visible on the court"></a><figcaption>Waiting room · 4 players</figcaption></figure>
+</section>
 </main>
 <script>
 const views=[[1,56,348656,26,106916],[0,92,507638,31,222090],[2,106,605520,38,362380]];
@@ -43,7 +52,7 @@ const buttons=document.querySelectorAll('nav button:not(#zoom)');
 function show(n){
   const [id,calls,tris,newCalls,newTris]=views[n];
   buttons.forEach((b,i)=>b.setAttribute('aria-pressed',n===i));
-  document.querySelectorAll('figure').forEach((f,i)=>{
+  document.querySelectorAll('section:first-of-type figure').forEach((f,i)=>{
     const url=['orig','now','fit'][i]+id+'.webp';
     f.querySelector('a').href=url;
     f.querySelector('img').src=url;

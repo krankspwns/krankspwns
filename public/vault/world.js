@@ -1278,11 +1278,11 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
     jewels.end();
     for(let i=0;i<4;i++){
       const c=r?.chests?.[i],m=chests[i] ||= (()=>{const o=make.chest();scene.add(o);return o})();
+      // Keep the preloaded models out of the lineup and clear them on match exit.
       const age=run&&c?.wait&&c.open?now-c.open:-1;
-      m.visible=run?!!c&&(!c.wait||age>=0&&age<1100):i<2;
+      m.visible=run&&!!c&&(!c.wait||age>=0&&age<1100);
       if(!m.visible)continue;
-      if(run)m.position.set(c.x,0,c.z);
-      else m.position.set((i===0?-1:1)*(people.length>1?2.6:1.53),.02,people.length>1?1:1.92);
+      m.position.set(c.x,0,c.z);
       let near=0;
       if(run&&age<0&&!view.gentle)for(const p of people){
         if(p.hp>0&&!p.out&&!p.departed&&p.y<1&&!(p.stun>now))
@@ -1293,7 +1293,7 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
       if(strong&&run&&age<0&&hitAge>=0&&hitAge<180&&m.userData.hit!==c.hit){
         impact(c.x,.74,c.z,t,.74);burst(m.position,t,light,6,.84);m.userData.hit=c.hit;
       }
-      m.rotation.y=run?i*.8:i===0?.5:-.5;
+      m.rotation.y=i*.8;
     }
     stations.forEach(({gate,raft,rim,sigil},i)=>{
       gate.visible=raft.visible=run;
