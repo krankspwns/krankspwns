@@ -232,7 +232,7 @@ export function props(scene,kit,limited){
     cast(root);
     root.traverse(m=>{m.castShadow=false});
     const ease=x=>{const f=Math.max(0,Math.min(x,1));return f*f*(3-2*f)};
-    root.pose=(s,now,friendly,healing=false,gentle=false)=>{
+    root.pose=(s,now,friendly,healing=false,gentle=false,local=false)=>{
       if(!healing)activated=null;
       else if(activated===null)activated=now;
       const color=friendly?0x76ffdb:0xff9857;
@@ -250,6 +250,11 @@ export function props(scene,kit,limited){
         body.position.z=z*Math.cos(s.angle)+x*Math.sin(s.angle);
       }
       body.position.y+=(s.fromY-s.y-.265)*(1-flight)+.56*Math.sin(Math.PI*flight);
+      if(local&&flight<1){
+        // Start ahead of the first-person hands, then meet the shared base.
+        body.position.z+=.76*(1-flight);
+        body.position.y-=.22*Math.sin(Math.PI*flight);
+      }
       body.rotation.x=.52*Math.sin(Math.PI*flight);
       body.scale.setScalar(1.1+1.12*flight);
       for(let i=0;i<2;i++){
