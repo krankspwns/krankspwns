@@ -28,7 +28,7 @@
 .signal:is([data-action=heal],[data-action=pill]) {--art-cell:66.667% 27.273%}
 .signal[data-action=poison],[data-tone=poison] {--art-cell:100% 27.273%}
 .settings-button,.role-symbol.gear,.tile-settings {--art-cell:0% 36.364%}
-.departure-icon,.role-symbol.engine {--art-cell:66.667% 36.364%}
+.role-symbol.engine {--art-cell:66.667% 36.364%}
 .signal[data-action=home] {--art-cell:100% 36.364%}
 .emote-fab {--art-cell:0% 45.455%}
 .sound-pill,.tile-sound {--art-cell:33.333% 45.455%}
@@ -68,7 +68,7 @@ body :is(.lt-topbar .lt-iconbtn,.lt-fabs>button,.walk-notes,.night-tool,.salon-c
   content:"";display:block;flex:none;width:76%;height:auto;aspect-ratio:1;margin:auto;pointer-events:none
 }
 body :is(.lt-topbar .lt-iconbtn,.lt-fabs>button,.walk-notes,.night-tool,.salon-chat,.salon-punch,
-  .tone-icon,.ghost-icon,.departure-icon,.role-symbol,.chip-votes .chip-icon,
+  .tone-icon,.ghost-icon,.role-symbol,.chip-votes .chip-icon,
   .train-menu .lt-pill,.train-menu .pf-header-shop,.toggle-card .toggle-icon,.pace-picker summary,
   .role-settings-actions button,.victory-actions .chip-roles,.victory-actions .chip-shuffle,
   .gamecard-buttons [data-focus=players],.gamecard-buttons [data-focus=invite])::before,
@@ -101,15 +101,14 @@ body button.walk-notes::before {width:30px;height:30px}
 body .lt-walk header :is(.night-tool,.walk-notes):focus-visible,.train-floor button.walk-notes:focus-visible {
   outline:2px solid #ffefae;outline-offset:1px
 }
-body .menu-tile:not(.tile-bot) .tile-art,.invite-seat i,.train-floor button.floor-close {
+body .menu-tile:not(.tile-bot) .tile-art,.train-floor button.floor-close {
   background:var(--lt-glass)!important;box-shadow:var(--lt-rim)!important;
   border:0!important;border-radius:50%;filter:none
 }
-body .menu-tile:not(.tile-bot) .tile-art::before,.invite-seat i::before,.train-floor button.floor-close::before {
+body .menu-tile:not(.tile-bot) .tile-art::before,.train-floor button.floor-close::before {
   content:"";display:block;width:76%;height:76%;border-radius:0;box-shadow:none;
   background:var(--lt-art) var(--art-cell) / 400% var(--rows,1200%) no-repeat
 }
-.invite-seat i::after {display:none}
 .train-floor button.floor-close {--art-cell:0% 100%;font-size:0}
 .train-floor button.floor-close::before {width:60%;height:60%}
 
@@ -210,20 +209,19 @@ body .menu-tile:not(.tile-bot) .tile-art::before,.invite-seat i::before,.train-f
 }
 
 /* Station artwork uses two rows. Keep role reveal on its own eye symbol. */
-:is(.invite-seat i,[data-focus=invite],.guide-button,.tile-guide,.lang-pill,.tile-lang,
+:is([data-focus=invite],.guide-button,.tile-guide,.lang-pill,.tile-lang,
     [data-setting=observers],[data-setting=footsteps],.map-fab,[data-tool=map],
     .salon-chat,[data-tool=chat],[data-guide-art=chat]) {
   --lt-art:url('/last-train/station-icons.svg');
   --rows:200%;
 }
-.invite-seat i,[data-focus=invite] {--art-cell:0% 0%}
+[data-focus=invite] {--art-cell:0% 0%}
 .guide-button,.tile-guide {--art-cell:33.333% 0%}
 .lang-pill,.tile-lang {--art-cell:66.667% 0%}
 [data-setting=observers] {--art-cell:100% 0%}
 [data-setting=footsteps] {--art-cell:0% 100%}
 .map-fab,[data-tool=map] {--art-cell:33.333% 100%}
 .salon-chat,[data-tool=chat],[data-guide-art=chat] {--art-cell:66.667% 100%}
-body .menu-tile:is(.tile-lang,.tile-guide) .tile-art::before,body .invite-seat i::before {
+body .menu-tile:is(.tile-lang,.tile-guide) .tile-art::before {
   width:96%;height:96%
 }
-body .invite-seat i {background:none!important;box-shadow:none!important}
