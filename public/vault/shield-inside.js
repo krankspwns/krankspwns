@@ -3,7 +3,7 @@ import * as T from '/vendor/three-0.170.0.module.min.js';
 // The local avatar is hidden in first person. Keep one inward-facing shell
 // on the camera and drive it from the same hit timestamps as the world mesh.
 export function shieldInterior(camera){
-  const uniforms={phase:{value:0},fracture:{value:0},pulse:{value:0},pop:{value:0},opacity:{value:0}};
+  const uniforms={opening:{value:1},phase:{value:0},fracture:{value:0},pulse:{value:0},pop:{value:0},opacity:{value:0}};
   const material=new T.ShaderMaterial({
     uniforms,transparent:true,depthWrite:false,side:T.BackSide,
     vertexShader:`
@@ -17,7 +17,7 @@ export function shieldInterior(camera){
     fragmentShader:`
       varying vec3 clip;
       varying vec3 ray;
-      uniform float phase,fracture,pulse,pop,opacity;
+      uniform float opening,phase,fracture,pulse,pop,opacity;
       void main(){
         vec2 screen=clip.xy/clip.z;
         float edge=smoothstep(.19,1.12,length(screen));
@@ -46,6 +46,11 @@ export function shieldInterior(camera){
         vec3 color=mix(tint,mix(vec3(.75,1.,1.),vec3(1.,.87,.48),damage),min(1.,light));
         float alpha=.034+edge*(.17+.09*damage)+(.12+.88*edge)*light*.67+ring*.21;
         alpha+=split*(.7+.22*seed);
+        float front=opening*1.27-length(n.xy+vec2(0.,.065));
+        alpha*=smoothstep(-.07,.035,front);
+        float crest=1.-smoothstep(.0,.085,abs(front));
+        color=mix(color,vec3(.65,1.,1.),crest);
+        alpha+=crest*.66;
         gl_FragColor=vec4(color,min(.88,alpha)*opacity*smoothstep(-aa,aa,d));
       }`
   });
@@ -64,7 +69,9 @@ export function shieldInterior(camera){
     uniforms.fracture.value=burst||p.shieldHits===1?1:0;
     uniforms.pulse.value=still?1:Math.min(1,hit/340);
     uniforms.pop.value=burst&&!still?age/540:0;
+    const elapsed=now-p.shield+vaultSimulation.SHIELD_MS;
+    uniforms.opening.value=still||burst||p.shieldHit?1:T.MathUtils.smoothstep(elapsed,240,715);
     uniforms.opacity.value=burst?1-T.MathUtils.smoothstep(age,100,540):
-      still?1:T.MathUtils.smoothstep(now-p.shield+vaultSimulation.SHIELD_MS,0,260);
+      still||p.shieldHit?1:T.MathUtils.smoothstep(elapsed,210,330);
   };
 }

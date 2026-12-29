@@ -1121,6 +1121,33 @@ test('medkit perimeter crystals survive mesh batching and react only during heal
   expect(result[2].color).not.toBe(result[0].color);
 });
 
+test('shield opens in stages and magnet particles clear on expiry and camera changes',async({page})=>{
+  await page.goto('/vault/map.js');
+  for(const url of ['/vault/map.js','/vault/simulation.js'])await page.addScriptTag({url});
+  const result=await page.evaluate(async()=>{
+    const T=await import('/vendor/three-0.170.0.module.min.js');
+    const {activations}=await import('/vault/activation.js');
+    const camera=new T.PerspectiveCamera(70,2,.08,260),scene=new T.Scene();
+    const fx=activations(camera,scene);
+    const shield={shield:1000+vaultSimulation.SHIELD_MS},magnet={magnet:8000};
+    function frame(player,now,quiet=false){
+      fx.begin(player,now,quiet);
+      if(player?.magnet>now&&!quiet)fx.trail(0,1,2,1,1,2,.5,1);
+      fx.end();
+      const count=parent=>parent.children.reduce((sum,m)=>sum+(m.visible?m.count:0),0);
+      return [count(camera),count(scene)];
+    }
+    return [frame(shield,1000),frame(shield,1300),frame(shield,1800),
+      frame(magnet,1390),frame(magnet,2300),frame(magnet,8000),
+      frame(magnet,1400,true),frame(null,1400)];
+  });
+  expect(result[1][0]).toBeGreaterThan(8);
+  expect(result[3][0]).toBeGreaterThan(result[4][0]);
+  expect(result[4][0]).toBeGreaterThan(0);
+  expect(result[4][1]).toBeGreaterThan(0);
+  for(const i of [0,2,5,6,7])expect(result[i]).toEqual([0,0]);
+});
+
 test('first-person shield shows its last charge and bursts only on a second hit',async({page})=>{
   await page.goto('/vault/map.js');
   for(const url of ['/vault/map.js','/vault/simulation.js'])await page.addScriptTag({url});
