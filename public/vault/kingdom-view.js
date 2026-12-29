@@ -35,26 +35,30 @@ async function start(){
     }).catch(()=>{loading=null;trigger.textContent=shot===15?'Fox unavailable':shot===14?'Activate spring':'Activate pad'}).finally(()=>{if(shot!==14)trigger.disabled=shot===15&&!fox});
     trigger.disabled=true;
   }
+  const ascent=vaultSimulation.PAD_SPEED/21,peak=10.5*ascent*ascent;
+  const flight=ascent+Math.sqrt(peak/14);
   function showLaunch(now){
     if(shot!==11){runner.visible=false;return}
     const ms=now-launchAt,age=ms/1000;
-    const playing=launchAt>0&&ms<1160;
+    const playing=launchAt>0&&ms<flight*1000;
     runner.visible=!!fox&&!still;
-    const d=direction*(launchAt===0?-2.65:ms<0?Math.max(-2.65,-.48+age*3.94):Math.min(2.65,-.48+age*2.7));
-    const h=Math.max(0,age*(12.4-10.9*age));
+    const d=direction*(launchAt===0?-2.65:ms<0?Math.max(-2.65,-.48+age*3.94):Math.min(2.65,-.48+age*3.13/flight));
+    const gravity=age<ascent?21:28;
+    const h=playing?Math.max(0,peak-.5*gravity*(age-ascent)**2):0;
+    target.y=2.71+Math.max(0,h-2);
     runner.position.set(pad.x-.8*d,0,pad.z-.6*d);
-    const actor={x:runner.position.x,z:runner.position.z,y:h,vy:ms<0?0:12.4-age*21,
+    const actor={x:runner.position.x,z:runner.position.z,y:h,vy:h>0?(ascent-age)*gravity:0,
       bounce:playing&&ms>=0?launchAt:0,bouncePad:3};
     const heights=kit.jumpPads(pads,playing?[actor]:[],now,still);
     if(!runner.visible)return;
     runner.position.y=Math.max(h,heights[3]*(1-T.MathUtils.smoothstep(Math.abs(d),.65,1.46)));
     runner.rotation.y=direction===1?-2.15:1.15;
-    const flying=playing&&ms>=0&&ms<1140;
+    const flying=playing&&ms>=0;
     idle.weight=0;
     walk.weight=playing&&!flying?1:0;
     jump.weight=flying?1:0;
     walk.time=now*.0015%walk.getClip().duration;
-    jump.time=flying?ms/1140*jump.getClip().duration:0;
+    jump.time=flying?age/flight*jump.getClip().duration:0;
     fox.mixer.update(0);
   }
 
@@ -143,7 +147,7 @@ async function start(){
       resetDemo();healAt=performance.now()-(still?700:0);
       if(still)for(let i=0;i<=10;i++)setTimeout(()=>{dirty=true},2140+i*1000);
     }else if(shot===11){
-      if(launchAt&&performance.now()-launchAt<1160&&!still)return;
+      if(launchAt&&performance.now()-launchAt<flight*1000&&!still)return;
       if(launchAt)direction*=-1;
       launchAt=performance.now()+(still?0:550);
     }
@@ -218,10 +222,11 @@ async function start(){
     if(!dirty&&(still||now-last<1000/30-1))return;
     dirty=false;last=now;
     const t=still?1:now/1000;
+    showLaunch(now);
     camera.position.copy(offset).applyAxisAngle(axis,turn).add(target);
     camera.fov=2*Math.atan(Math.tan((shot?27:15)*Math.PI/180)*Math.max(1,1.59/camera.aspect))*180/Math.PI;
     camera.updateProjectionMatrix();camera.lookAt(target);
-    showLaunch(now);showHealing(now);
+    showHealing(now);
     kit.update({t,now,people:showBrush(now),gentle:still,previewUntil,bankAge:still?Infinity:t%6,dt:.03,eye:camera.position,aim:camera.position,focus:target,tricks:[1,0,3,2],run:false});
     bosses.forEach((o,i)=>o.update({x:i?10:-10,z:-1.85,mode:'hunt',hp:vaultSimulation.GUARD_HP,lives:3,steps:0,angle:i?-.35:.35,at:0},now,t,.03,'',still));
     renderer.render(scene,camera);

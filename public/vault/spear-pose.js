@@ -5,7 +5,7 @@ const ease=(a,b,v)=>T.MathUtils.smoothstep(v,a,b);
 // The release is a simulation event. Seeking to any snapshot gives the same
 // coil, plant and follow-through without starting a second animation timer.
 export function spearMotion(p,now,duration){
-  const release=p.throwAt||(p.usedKind==='spear'&&p.used);
+  const release=(p.dive?.kind==='spear'&&p.dive.release)||p.throwAt||(p.usedKind==='spear'&&p.used);
   if(!release||now-release>=480)return null;
   const age=now-release;
   const reset=1-ease(75,480,age);

@@ -14,7 +14,7 @@ const path=[],actions=[];
 const predict=vaultSimulation.createPrediction();
 // The way you look is the way you punch, throw and hook.
 const heading=()=>Math.atan2(Math.sin(view.yaw),-Math.cos(view.yaw));
-const scene=at=>predict(room,path,actions,at,heading());
+const scene=at=>predict(room,path,actions,at,heading(),view.pitch);
 let seq=Date.now(),input={x:0,z:0,seq,op:''},voice,voiceTimer,active;
 const now=()=>Date.now()+clock;
 const own=()=>room?.players.find(p=>p.id===room.meId);
@@ -97,7 +97,7 @@ let flight=false,lastInput='',sent=0,revision=0,retrying=false;
 const inputKey=()=>revision+'/'+input.seq;
 const peers=peerMotion();
 const stream=transport(
-  ()=>({key:inputKey()+'/'+Math.round(heading()*12),input:{...input,face:heading(),path,actions}}),
+  ()=>({key:inputKey()+'/'+Math.round(heading()*12)+'/'+Math.round(view.pitch*40),input:{...input,face:heading(),pitch:view.pitch,path,actions}}),
   update=>{
     if(room?.phase!=='run'||room.start!==update.start||room.tick>update.tick)return;
     if(update.tick>=room.start)peers.push(update,performance.now());
@@ -135,7 +135,7 @@ async function poll(){
   const move=inputKey();
   const update=!stream.active()&&room?.phase==='run'&&!own()?.out&&(move!==lastInput||((input.x||input.z||actions.length)&&started-sent>=300));
   try{
-    const snap=await api('state',update?{input:{...input,face:heading(),path,actions},start:room.start}:{},owner,controller.signal);
+    const snap=await api('state',update?{input:{...input,face:heading(),pitch:view.pitch,path,actions},start:room.start}:{},owner,controller.signal);
     if(owner!==seat||controller.signal.aborted)return;
     if(update){lastInput=move;sent=started}
     const {live,retryLive,...state}=snap;
@@ -541,7 +541,7 @@ function hud(){
   const counter=p.counter>at,upper=!p.item&&air&&p.vy>1;
   const drop=w?.drop,nearDrop=drop&&vaultMap.distance(p,vaultMap.drops[drop.i])<2.1;
   const nearGate=vaultMap.passages.some(a=>vaultMap.distance(p,a)<3.4);
-  const shrine=vaultMap.shrines.findIndex(s=>vaultMap.distance(s,p)<1.44&&p.y>=.85);
+
   const target=vaultMap.bankTarget(p);
   const yaw=view.yaw+(view.back?Math.PI:0);
   const bearing=Math.atan2(target.x-p.x,p.z-target.z)-yaw;
@@ -570,11 +570,12 @@ function hud(){
     $('islandPower').style.borderColor='#'+spec.color.toString(16);
     setText('islandPower',spec.effect+' · '+(p.attune?Math.min(100,Math.floor((at-p.attune.at)/20))+'%':Math.ceil((p.aura.until-at)/1000)+'s'));
   }
-  const lever=shrine>=0&&!p.item;
+
+  const sky=p.y>vaultSimulation.levelAt(p)+.35&&(p.item==='spear'||p.item==='hammer')&&!p.crown;
   const hammerRush=p.item==='hammer'&&w?.impactGear&&!p.crown;
-  $('grab').hidden=riding||!rescue&&!lever&&(!p.item||p.item==='hammer'&&!hammerRush);
+  $('grab').hidden=riding||!rescue&&(!p.item||p.item==='hammer'&&!hammerRush);
   $('grab').dataset.action=rescue?'revive':'grab';
-  $('grab').disabled=rescue?false:lever?current.flare[shrine]>at-7500:p.used>at-450;
+  $('grab').disabled=!rescue&&p.used>at-450;
   const cooldown=Math.ceil(((hammerRush?p.rushReady:p.item==='rocket'?p.rocketReady:0)-at)/1000);
   if(rescue)label('grab','revive','Revive');
   else if(cooldown>0){
@@ -582,13 +583,16 @@ function hud(){
     label('grab',hammerRush?'smash':'rocket',cooldown+'s');
   }
   else if(hammerRush){
-    $('grab').disabled=air||p.netUntil>at||p.swing>at-vaultSimulation.cool(p);
+    $('grab').disabled=air&&!sky||p.netUntil>at||p.swing>at-vaultSimulation.cool(p);
     if(!p.rushDue)label('grab','smash','Rush');
   }
-  else if(lever)label('grab','trap','Trap');
   else if(!$('grab').hidden&&!p.throwAt){
     const use=p.item==='rocket'&&!w?.rocketRide?'boost':p.item;
     label('grab',use,captions[use]||'Use',p.ammo>1?p.ammo:'');
+  }
+  if(sky&&!rescue&&!(cooldown>0)){
+    label('grab',hammerRush?'smash':'spear',hammerRush?'Dive':'Plunge');
+    if(p.netUntil>at)$('grab').disabled=true;
   }
   label('slide','slide','Slide');$('slide').disabled=riding||p.lastSlide>at-1150||air;
   const jump=riding?'hop':air&&!p.double?'double':air&&!p.dashed?'dash':'jump';
@@ -598,7 +602,7 @@ function hud(){
   $('punch').disabled=riding||!counter&&p.swing>at-vaultSimulation.cool(p);
   $('punch').classList.toggle('ready',counter||p.charge>at-3000&&at-p.charge>=vaultSimulation.chargeTime(p,w)&&!p.crown);
   const charging=!!(w?.chargedGear&&p.charge&&!p.crown&&(p.item==='spear'||p.item==='hammer'));
-  const winding=!!(p.throwAt||p.rushDue);
+  const winding=!!(p.throwAt||p.rushDue||p.dive);
   if(!charging||winding){
     const strike=p.crown?'throw':counter?'counter':upper?'upper':armed?(p.item==='spear'?'stab':'hammer'):'punch';
     label('punch',strike,captions[strike],armed&&p.item==='hammer'?p.ammo+'/7':'');
@@ -607,14 +611,15 @@ function hud(){
   $('grab').classList.toggle('charging',charging&&winding);
   $('grab').classList.toggle('gust',charging&&winding&&!view.gentle);
   if(!rescue&&p.netUntil>at&&(p.item==='hook'||p.item==='rocket'))$('grab').disabled=true;
-  if(p.returnTrip){$('swap').disabled=$('replace').disabled=true}
+  if(p.dive)$('jump').disabled=true;
+  if(p.returnTrip||p.dive){$('swap').disabled=$('replace').disabled=true}
   if(winding||p.rushAt||p.returnTrip)$('punch').disabled=$('grab').disabled=$('slide').disabled=true;
   if(charging){
     const percent=Math.min(100,Math.floor((at-p.charge)/100)*10);
     const action=winding?'grab':'punch';
     $(action).style.setProperty('--charge-color',p.item==='hammer'?'#ffbd47':'#57ecff');
-    const verb=p.rushDue?'Rush':p.throwAt?'Throw':'Smash';
-    label(action,p.throwAt?'spear':p.item==='hammer'?'smash':'stab',percent>=100?verb:percent+'%');
+    const verb=p.dive?'Dive':p.rushDue?'Rush':p.throwAt?'Throw':'Smash';
+    label(action,p.throwAt||p.dive?.kind==='spear'?'spear':p.item==='hammer'?'smash':'stab',percent>=100?verb:percent+'%');
   }
   // Only what changes the next few seconds. Everything else lives in the rules.
   const field=vaultSimulation.fieldFor(current,p,at);
@@ -623,6 +628,7 @@ function hud(){
   setText('hint',wait>0?(desktopControls()&&!locked()?'Click to aim with the mouse · ':desktopControls()&&locked()?'Left click punches · Right click uses items · ':'Drag to look around · ')+wait:
     p.returnTrip?'Returning to the court':
     p.netUntil>at?'Caught · Move inside the net · '+Math.ceil((p.netUntil-at)/1000)+'s':
+    p.dive?(p.dive.land?'':'Aim at the ground · Look down for a closer hit'):
     p.throwAt?'Aim · Spear launches automatically':
     p.rushDue?'Aim · Bull rush launches automatically':
     charging?(at-p.charge>=vaultSimulation.CHARGE_MS?'Release to smash':'Hold for a charged strike'):
@@ -648,7 +654,7 @@ function hud(){
     vaultSimulation.haul(p)>=200?'Full sack! Bank now for ×1.5':
     vaultSimulation.haul(p)>=100?'Bank now for ×1.25, or push to 200':
     at-room.start<9000?'Follow the gold arrow · claim 250 gold':
-    lever?'Fire the vent on the path':'');
+    '');
   $('hint').hidden=!$('hint').textContent;
 }
 function wake(){if(stream.active())stream.send();else if(!flight&&seat)schedule(0)}

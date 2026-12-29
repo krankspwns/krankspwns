@@ -1,7 +1,7 @@
 // All distances are in world units. Four diagonal bridges link the citadel to the gardens.
 // Bump VERSION with any rule or map change: a live server on an older version
 // must support the active and incoming web builds before a release.
-function createVaultMap(legacy=false,version=legacy?28:32){
+function createVaultMap(legacy=false,version=legacy?28:34){
   const offset=legacy?34:31;
   const axes = [[1,0],[0,1],[-1,0],[0,-1]];
   const radius = 12;
@@ -60,7 +60,7 @@ function createVaultMap(legacy=false,version=legacy?28:32){
     ...axes.flatMap((_,i)=>[-6,6].map(w=>point(i,21,w)))];
   const PAD_COUNT=12;
   const kind=(tricks,i)=>tricks?.[i]??i;
-  // Ember tiles glow for 1.6 seconds, then burn for 1.8.
+  // Legacy ember tiles glow for 1.6 seconds, then burn for 1.8.
   const tilePhase=(k,left)=>(left+k*1500)%9000;
   const tile=(k,left)=>{const t=tilePhase(k,left);return t<1800?2:t<3400?1:0};
   const HOLE=1.12;
@@ -73,7 +73,7 @@ function createVaultMap(legacy=false,version=legacy?28:32){
   }
   const gardenAt=p=>gardens.findIndex(g=>(p.x-g.x)**2+(p.z-g.z)**2<gardenRadius**2);
   const origin={x:0,z:0};
-  // One spring off each shrine path, clear of the vents and garden gates.
+  // One spring off each shrine path, clear of the garden gates.
   const springs=axes.map((_,i)=>point(i,10.1,10.1)),springRadius=1.85;
   // Cut the sphere at -0.6 of its radius so the opening fits the spring rim.
   const springBubble={radius:springRadius/.8,center:.13+.6*springRadius/.8};
@@ -220,7 +220,7 @@ function createVaultMap(legacy=false,version=legacy?28:32){
     }
     return out;
   }
-  return {VERSION:version,powers,seals,sealAt,launchers,launcherAt,grove,collide,levels,terrace,onShrine,bridge,ferry,passages,drops,springs,springRadius,springBubble,onSpring,LENGTH,WAKE,RUN,HOLE,around,TRICKS,act,ring,PAD_COUNT,crates,kind,tile,tilePhase,wind,gardenAt,nodes,toward,inside,contain,arenaRadius,load,outward,
+  return {VERSION:version,legacyPlatforms:version<33,powers,seals,sealAt,launchers,launcherAt,grove,collide,levels,terrace,onShrine,bridge,ferry,passages,drops,springs,springRadius,springBubble,onSpring,LENGTH,WAKE,RUN,HOLE,around,TRICKS,act,ring,PAD_COUNT,crates,kind,tile,tilePhase,wind,gardenAt,nodes,toward,inside,contain,arenaRadius,load,outward,
     bankTarget,gardens,gardenRadius,routes,jackpot,direction,velocity,axes,origin,islands,shrines,point,distance,floor,trap};
 }
 const vaultMap=createVaultMap();
