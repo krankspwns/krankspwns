@@ -136,6 +136,9 @@ export function carriageEnd(scene, renderer, { reduced, limited, ready }) {
       }
       for (const x of [-6.52, -3.72, 3.72, 6.52]) pane(set.scene, 1.8, 1.5, x, 1.96, -0.08);
       scene.add(set.scene);
+      // Shadow past both ends of the wall, for a wide line of travellers.
+      const edge = new T.Box3().setFromObject(set.scene).max.x;
+      for (const side of [-1, 1]) sheet(new T.MeshBasicMaterial({ color: 0x160c12, fog: false }), 14, 14, side * (edge + 6.9), 4, 0.03, 0);
       reflection = reflect(renderer, scene, 0, 1.6, 3);
       polish(set.materials, reflection.texture);
       ready();
