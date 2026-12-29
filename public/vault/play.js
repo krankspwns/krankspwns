@@ -664,7 +664,7 @@ function hud(){
     dock?'Board your robot · '+(desktopControls()?'Press E':'Tap Board'):
     p.robot?(p.robot==='astral'?'Gravity + Plasma':'Quake + Thorns')+' · '+(desktopControls()?'Shift to exit':'Tap Exit'):
     site?.hp?(site.type<2?'Break the crystal to claim this robot':w.summoners[3-site.type].includes(p.id)?'You already summoned here':'Break the crystal to summon a Guardian'):
-    pad?.owner===p.id&&at<pad.sealed+vaultSimulation.SPRING_HOLD?'Spring locked · '+Math.ceil((pad.sealed+vaultSimulation.SPRING_HOLD-at)/1000)+'s':
+    pad?.owner===p.id&&at<pad.sealed+vaultSimulation.SPRING_HOLD?(p.hp>=vaultSimulation.maxHP(p)?'Full HP':p.healing?'Healing +30 HP/s':'Pause attacks to heal')+' · Exit in '+Math.ceil((pad.sealed+vaultSimulation.SPRING_HOLD-at)/1000)+'s':
     p.returnTrip?'Returning to the court':
     p.netUntil>at?'Caught · Move inside the net · '+Math.ceil((p.netUntil-at)/1000)+'s':
     p.dive?(p.dive.land?'':'Aim at the ground · Look down for a closer hit'):
@@ -683,7 +683,7 @@ function hud(){
     g?.mode==='wind'&&g.target===p.id&&vaultSimulation.castZone(g,p,.6)?vaultSimulation.casts[g.skill]?.cue||'Dodge!':
     g?.mode==='rest'&&g.side!==p.side&&vaultMap.distance(g,p)<4?'Smash it now!':
     pad?.owner===p.id?(p.healing?'Spring · +30 HP/s':'Spring reserved · Stay out of combat'):
-    pad?.owner!=null?'Spring occupied':
+    pad?.owner!=null?'Spring occupied · Move around':
     field?'Healing field · '+Math.ceil((field.until-at)/1000)+'s':
     pad?.until>at?'Spring recharging · '+Math.ceil((pad.until-at)/1000)+'s':
     vaultMap.onSpring(p)&&p.hp<vaultSimulation.maxHP(p)?(p.healing?'Healing · +30 HP/s':'Stay out of combat to heal'):
