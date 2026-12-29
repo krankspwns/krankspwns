@@ -50,6 +50,7 @@ function rig(asset,make,dark,limited,finish){
   });
   const glow=make.glow(chest,dark?0x9f52ff:0xff8c24,1.9,0,2.44,dark?1.44:1.32,.3);
   const eye=make.glow(head,dark?0x39ffff:0xba66ff,1,0,-.12,dark?1.09:1,.24);
+  if(fine.wheel)eye.visible=false; // these eyes carry their own glow
   const fire=new T.Color(dark?0xa442ff:0xff4b09);
   const scratch=new T.Color();
   // Fissures follow the breastplate rather than floating over the screen.
