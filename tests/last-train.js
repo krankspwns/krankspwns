@@ -160,7 +160,7 @@ function sharedNightTests() {
     assert.equal(r.view(room,b).inbox[a.id].session,session);
     assert.deepEqual(r.view(room,c).inbox,{});
     r.advance(room);
-    assert.equal(room.duration,10);
+    assert.equal(room.duration,15);
     assert.deepEqual(room.rtc,{});
     rejected(()=>r.floorAction(room,a,{action:'loungeChat',text:'too late'}),403);
     for(const p of room.players)r.vote(room,p,{targetId:c.id});

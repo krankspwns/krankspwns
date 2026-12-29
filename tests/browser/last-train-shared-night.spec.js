@@ -586,7 +586,7 @@ test('open lounge votes on time, chats, pins and waits for the sealed ballot',as
     // Observe the server clock before software WebGL loads the ballot models.
     await expect.poll(async()=>(await store.load(room.code)).phase).toBe('voting');
     const voting=await store.load(room.code);
-    expect(voting.duration).toBe(10);
+    expect(voting.duration).toBe(15);
     voting.deadline=Date.now()+60000;await store.save(voting);
     await expect(panel.locator('.floor-seal')).toBeVisible();
     // One 3D line by the exit door, with a tap target over every traveller.
