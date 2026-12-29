@@ -84,7 +84,7 @@ bpy.ops.export_scene.gltf(filepath=f'{OUT}/{NAME}.glb', export_format='GLB', use
 import json
 yup = lambda v: [round(v[0], 4), round(v[2], 4), round(-v[1], 4)]
 json.dump({n: dict(pivot=yup(m['pivot']), slide=yup(m['slide']), turn=m['turn'] if isinstance(m['turn'], str) or not m['turn'] else [yup(dict(X=(1, 0, 0), Y=(0, 1, 0), Z=(0, 0, 1))[m['turn'][0]]), round(m['turn'][1], 4)]) for n, m in MOVE.items()}, open(f'{OUT}/{NAME}.json', 'w'))
-for f in ('_n.exr', '_d.exr', 'paper.png', 'rug.png', 'saloon.png', 'aisle.png'):
+for f in ('_n.exr', '_d.exr', 'paper.png', 'rug.png', 'saloon.png', 'aisle.png', 'board.png'):
     if os.path.exists(f'{OUT}/{f}'): os.remove(f'{OUT}/{f}')
 print('DONE', sum(len(o.data.polygons) for a in ATLAS.values() for o in a))
 exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(sys.argv[0])), 'pack.py')).read().replace("__name__ == '__main__'", 'False'), 'pack', 'exec')); pack(f'{OUT}/{NAME}.glb')

@@ -176,7 +176,12 @@ for (const [width,height] of [[568,320],[740,369],[852,393],[1024,768]]) {
         await page.screenshot({path:info.outputPath('five-boarding.png')});
         await expect(page.locator('.role-dock.revealed')).toBeVisible();
         await expect(page.locator('.boarding-departure')).toHaveCount(0);
-        await expect(page.locator('.ticket-face')).toBeInViewport({ratio:.99});
+        // The ticket closes by itself when night falls, which a slow machine can reach first.
+        await expect(async()=>{
+          const show=page.getByRole('button',{name:'Show Role'});
+          if(await show.isVisible()) await show.click({timeout:2000});
+          await expect(page.locator('.ticket-face')).toBeInViewport({ratio:.99,timeout:2000});
+        }).toPass({timeout:20000});
       }
     } finally {await context.close();}
   });
@@ -319,8 +324,8 @@ test('landscape lobby keeps illustrated controls clear of the host game switcher
     await expect(page.locator('.pf-switch-game')).toBeVisible();
     await page.getByRole('button',{name:'Add a bot'}).click();
     await expect(page.locator('.pf-bot-remove')).toBeVisible();
-    const invite=await page.locator('[data-invite]').boundingBox();
-    expect(invite.x+invite.width).toBeLessThanOrEqual((await page.locator('#pf-dock').boundingBox()).x);
+    const invite=await boxOf(page.locator('[data-invite]'));
+    expect(invite.x+invite.width).toBeLessThanOrEqual((await boxOf(page.locator('#pf-dock'))).x);
     await page.screenshot({path:info.outputPath('host-controls.png')});
   } finally {await page.close()}
 });

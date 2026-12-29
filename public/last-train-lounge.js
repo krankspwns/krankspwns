@@ -102,8 +102,8 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
     });
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const clamp = n => Math.max(0, Math.min(1, n));
-    // The rug is 13 by 5.6 steps. The server uses the same quarters.
-    const WIDE = 13, DEEP = 5.6;
+    // The floor is 16 by 7.4 steps. The server uses the same quarters.
+    const WIDE = 16, DEEP = 7.4;
     const zoneOf = (x, y) => Math.hypot((x - .5) * WIDE, (y - .5) * DEEP) < 1.5 ? null
       : 2 + (x >= .5 ? 1 : 0) + (y >= .5 ? 2 : 0);
     const mine = riders.find(r => r.own);
@@ -139,7 +139,7 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
     function goTo(minutes) {
       const cx = minutes % 2 ? .77 : .23, cy = minutes > 3 ? .76 : .24;
       const free = [[0, 0], [-.07, 0], [.07, 0], [0, -.13], [0, .13], [-.14, 0], [.14, 0], [-.07, .13], [.07, .13], [-.07, -.13], [.07, -.13], [.14, .13]]
-        .find(([x, y]) => riders.every(r => r.own || Math.hypot((r.goal.x - cx - x) * WIDE, (r.goal.y - cy - y) * DEEP) > .7)) || [0, 0];
+        .find(([x, y]) => riders.every(r => r.own || Math.hypot((r.goal.x - cx - x) * WIDE, (r.goal.y - cy - y) * DEEP) > 1.2)) || [0, 0];
       head(cx + free[0], cy + free[1]);
     }
     let pointer = null, vx = 0, vy = 0;
@@ -184,7 +184,7 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
       for (const k of keys) { dx += WALK[k][0]; dy += WALK[k][1]; }
       const push = Math.hypot(dx, dy);
       if (push < .15 || locked) return;
-      const step = dt * 4.4 / Math.max(1, push);
+      const step = dt * 5.2 / Math.max(1, push);
       // Aim a little ahead, so the walk stays smooth between frames.
       head(mine.x + dx * step / WIDE, mine.y + dy * step / DEEP);
     }
@@ -218,7 +218,7 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
       for (const r of riders) r.zone = zoneOf(r.goal.x, r.goal.y);
       count();
     }
-    import('/last-train-procession.js?lounge=6').then(({ procession }) => {
+    import('/last-train-procession.js?lounge=7').then(({ procession }) => {
       if (!dead) world = procession(canvas, s, elapsed, riders, true);
     }).catch(() => {});
     canvas.onwebglcontextlost = () => {
@@ -241,7 +241,7 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
       let moving = false;
       for (const r of riders) {
         const dx = (r.goal.x - r.x) * WIDE, dy = (r.goal.y - r.y) * DEEP, far = Math.hypot(dx, dy);
-        const part = calm || far < .001 ? 1 : Math.min(1, dt * 4.6 / far);
+        const part = calm || far < .001 ? 1 : Math.min(1, dt * 5.4 / far);
         r.moving = part < 1 || (r.own && far > .01);
         moving ||= r.moving;
         if (far > .01) r.direction = Math.atan2(dx, dy);
@@ -255,9 +255,9 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
       for (let k = 0; k < 6; k++) for (const a of riders) for (const b of riders) {
         if (a === b || a.own || a.moving || !a.zone || a.button.hidden || b.button.hidden) continue;
         let dx = (a.px - b.px) * WIDE, dy = (a.py - b.py) * DEEP, d = Math.hypot(dx, dy);
-        if (d >= 1) continue;
+        if (d >= 1.35) continue;
         if (d < .01) { dx = Math.sin(riders.indexOf(a)); dy = Math.cos(riders.indexOf(a)); d = 1; }
-        const shift = (1 - Math.min(d, .99)) * (b.own ? 1 : .5);
+        const shift = (1.35 - Math.min(d, 1.34)) * (b.own ? 1 : .5);
         a.px += dx / d * shift / WIDE; a.py += dy / d * shift / DEEP;
         // Nobody is nudged out of the quarter they chose.
         if (a.zone) {
@@ -399,7 +399,7 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
         stage.classList.add('assembling');
       }
     } else
-      import('/last-train-procession.js?lounge=6')
+      import('/last-train-procession.js?lounge=7')
         .then(({ procession }) => {
           if (!dead) world = procession(canvas, s, elapsed, riders);
         })
@@ -1046,7 +1046,7 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
       if (phase === 'gathering') {
         const canvas = el('canvas', { 'aria-label': caption.textContent });
         body.append(canvas);
-        import('/last-train-procession.js?lounge=6')
+        import('/last-train-procession.js?lounge=7')
           .then(({ procession }) => {
             if (canvas.isConnected) stopScene = procession(canvas, s, elapsed);
           })

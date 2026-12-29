@@ -1,5 +1,5 @@
 # The corridor bay and the lounge, built from the same woods, papers and brass as the sleeper cabin.
-# python carriage.py OUT hall|inner|lounge|exit [preview|quick|bake] [samples]
+# python carriage.py OUT hall|inner|lounge|exit|station [preview|quick|bake] [samples]
 import os, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); SET = sys.argv.pop(2)
 SRC = open(os.path.join(HERE, 'cabin.py')).read(); SRC = SRC[:SRC.index('# ---------- the room ----------')]
@@ -208,6 +208,131 @@ elif SET == 'exit':
     point((0, -7.2, 3.2), 150, (.62, .66, 1), 1.2)
     for x in (-3.72, 3.72, 0): point((x, 1.6, 2.6), 46, (.42, .60, 1), .5)
     CAMS = [((0, -6.6, 1.75), (0, 0, 1.75), 78), ((-2.6, -3.4, 1.6), (.6, 0, 1.2), 62)]
+elif SET == 'station':
+    # The night platform and the outside of the train. One carriage and one stretch of platform, 15.4 wide;
+    # last-train-station.js repeats both. The doorways are x = -3.2 and 3.2, and the platform edge is y = 0.
+    STILL = ('train', 'deck'); SIZES = {'move': .5}; TWICE = ('train', 'move'); B, DX, G = 7.7, 3.2, .76
+    hidden = lambda c, n: c.z < -.95 or c.y > .2 and n.y > .5 and c.z > -.1 and c.z < 3.3 or c.y > 1.9 or c.z < -.03 and c.y < -.05 or abs(c.x) > B - .001 and abs(n.x) > .9 and c.y < -.1
+    claret = mat('claret', 0x7a1a35, 'gloss', .3); navy = mat('navy', 0x123f4b, 'gloss', .3); roof = mat('roof', 0x3b4052, 'matte', .8); iron = mat('iron', 0x20262f, 'gloss', .4)
+    stone = mat('stone', 0x6d7180, 'matte', .9, 'velvet'); kerb = mat('kerb', 0x8f93a2, 'matte', .9, 'velvet'); snow = mat('snow', 0xdfe8f7, 'matte', .9); lit = mat('amber', 0xf0a04a, 'glow', .8, glow=1.3)
+    # ----- the carriage -----
+    cur[0] = 'train'; Y = .32; F0, F1 = .34, 2.78
+    def skin(a, b, z0, z1, m): box(m, (a + b) / 2, Y + .07, (z0 + z1) / 2, b - a, .14, z1 - z0, 0)
+    gaps = [(-DX - G, -DX + G), (DX - G, DX + G)]; WIN = [(-6.0, 1.02), (-.82, .66), (.82, .66), (6.0, 1.02)]; Z0, Z1 = 1.34, 2.5
+    runs = [(-B + .1, -DX - G), (-DX + G, DX - G), (DX + G, B - .1)]
+    for a, b in runs:
+        skin(a, b, F0 - .12, Z0, claret); skin(a, b, Z1, 2.86, navy)
+        e = a
+        for x, h in WIN:
+            if a < x < b: skin(e, x - h, Z0, Z1, navy); e = x + h
+        skin(e, b, Z0, Z1, navy)
+        for z, t in ((1.27, .05), (.42, .035), (2.6, .03)): box(brass, (a + b) / 2, Y - .012, z, b - a, .03, t, .006)
+        box(iron, (a + b) / 2, Y + .1, F0 - .17, b - a, .26, .1, .01)
+    skin(-B + .1, B - .1, 2.78, 3.12, navy)
+    for z, t, d in ((2.86, .045, .05), (3.1, .07, .12)): box(brass, 0, Y - d / 2 + .02, z, 2 * B - .2, d, t, .008)
+    # gold lining: a framed panel under each window
+    for x, w in ((-6.0, 2.3), (-1.0, 1.7), (1.0, 1.7), (6.0, 2.3)):
+        beading(x - w / 2, x + w / 2, Y, .56, 1.13, .02); diamond(brass, x, Y - .015, .845, .11); diamond(teal, x, Y - .03, .845, .07)
+    for x, h in WIN:           # an arched-corner window: brass frame, lit blind, tied curtains and a table lamp
+        w = 2 * h; box(lit, x, Y + .5, (Z0 + Z1) / 2, w + .5, .02, 1.5, 0); box(wood, x, Y + .32, Z0 + .02, w + .1, .4, .05, .01)
+        for q in (-1, 1): box(brass, x + q * (h + .02), Y - .02, (Z0 + Z1) / 2, .07, .09, Z1 - Z0 + .1, .02); drape(wine, x + q * (h - .15) - .17, x + q * (h - .15) + .17, Y + .22, Z0, Z1, 3, .035, .3)
+        for z in (Z0 - .02, Z1 + .02): box(brass, x, Y - .02, z, w + .1, .1, .07, .02)
+        box(brass, x, Y + .03, 2.2, w, .04, .032, .006); drape(cream, x - h, x + h, Y + .2, 2.22, Z1, int(6 * h) + 2, .02)
+        for q in (-1, 1):
+            for z in (Z0 + .02, Z1 - .02): box(navy, x + q * (h - .04), Y + .02, z, .1, .06, .1, .03, ('Y', .785))
+        lathe(brass, x + (.3 if h > .8 else 0), Y + .3, Z0 + .04, [(.07, 0), (.02, .04), (.018, .2)], 14); lathe(shade, x + (.3 if h > .8 else 0), Y + .3, Z0 + .2, [(.13, 0), (.07, .16)], 18)
+        point((x, Y + .1, 1.9), 16 * w / 2, (1, .66, .34), .3)
+    # the name board above the windows
+    from PIL import ImageFont
+    def board():
+        im = Image.new('RGB', (2048, 128), '#123f4b'); d = ImageDraw.Draw(im); f = ImageFont.truetype(FONT, 92); t = 'L A S T   T R A I N'; w = d.textlength(t, font=f)
+        d.text((1027 - w / 2, 11), t, font=f, fill='#06191f'); d.text((1024 - w / 2, 7), t, font=f, fill='#efc676')
+        for s_ in (-1, 1): star(d, 1024 + s_ * (w / 2 + 70), 62, 30, '#efc676'); d.rectangle([min(1024 + s_ * (w / 2 + 120), 1024 + s_ * 960), 59, max(1024 + s_ * (w / 2 + 120), 1024 + s_ * 960), 65], fill='#efc676')
+        return im
+    import glob; FONT = sorted(glob.glob('/usr/share/fonts/**/*Serif*Bold.ttf', recursive=True))[0]
+    plane(mat('board', 0x123f4b, 'gloss', .35, image('board', board())), [(-1.76, Y - .002, 2.875), (1.76, Y - .002, 2.875), (1.76, Y - .002, 3.06), (-1.76, Y - .002, 3.06)])
+    for s in (-1, 1):
+        x = s * DX             # a warm vestibule behind each doorway, two brass-edged steps up to it
+        for q in (-1, 1): box(wood, x + q * (G + .02), Y + .62, 1.6, .06, 1.0, 2.7, 0); box(brass, x + q * (G + .05), Y - .03, 1.58, .1, .1, 2.5, .025); rod(brass, (x + q * (G + .2), Y - .1, .95), (x + q * (G + .2), Y - .1, 1.95), .024, 12); [box(brass, x + q * (G + .2), Y - .05, z, .04, .1, .04, .01) for z in (.97, 1.93)]
+        box(wood, x, Y + 1.16, 1.6, 1.7, .06, 2.7, 0); panel(dark, x, Y + 1.12, .85, 1.25, .8, .05); papered(x - G, x + G, Y + 1.12, 1.4, 2.9); beading(x - .62, x + .62, Y + 1.12, 1.5, 2.6, .025); box(ivory, x, Y + .62, 2.82, 1.7, 1.1, .05, 0)
+        plane(runner, [(x - G, Y, F0 + .006), (x + G, Y, F0 + .006), (x + G, Y + 1.15, F0 + .006), (x - G, Y + 1.15, F0 + .006)], [(0, 0), (.9, 0), (.9, .7), (0, .7)]); box(dark, x, Y + .5, F0 - .04, 1.6, 1.3, .08, 0)
+        lathe(brass, x, Y + 1.0, 2.05, [(.05, 0), (.07, .05)], 18); lathe(shade, x, Y + 1.0, 2.1, [(.1, 0), (.13, .1), (.08, .26)], 20); point((x, Y + .6, 2.35), 30, (1, .68, .36), .2)
+        box(brass, x, Y - .03, 2.8, 2 * G + .2, .1, .08, .025); box(brass, x, Y - .02, F0, 2 * G, .08, .05, .01)
+        for z, y, d in ((.24, .12, .36), (.1, -.1, .34)): box(iron, x, y, z, 1.5, d, .06, .01); box(brass, x, y - d / 2, z + .01, 1.5, .03, .06, .008)
+        for q in (-1, 1): lathe(brass, x + q * (G + .42), Y - .05, 2.18, [(.05, -.12), (.07, -.09), (.02, -.06)], 16); lathe(shade, x + q * (G + .42), Y - .08, 2.12, [(.06, 0), (.085, .1), (.06, .22)], 18); lathe(brass, x + q * (G + .42), Y - .08, 2.34, [(.08, 0), (.02, .08)], 16); point((x + q * (G + .42), Y - .32, 2.25), 12, (1, .64, .3), .08)
+        for q, name in ((-1, 'Left'), (1, 'Right')):     # leaves slide apart behind the skin
+            n0 = set(GROUP); c = x + q * G / 2; y = Y + .19
+            box(claret, c, y, .92, G - .01, .06, 1.16, .012); box(navy, c, y, 2.66, G - .01, .06, .24, .01)
+            for e in (-1, 1): box(claret, c + e * (G / 2 - .07), y, 2.02, .14, .06, 1.1, .012)
+            box(lit, c, y + .012, 2.02, G - .26, .012, 1.06, 0); beading(c - .25, c + .25, y - .03, 1.5, 2.54, .028); beading(c - .24, c + .24, y - .03, .5, 1.3, .02); diamond(brass, c, y - .05, .9, .1)
+            box(brass, c, y - .02, 2.2, .5, .03, .024, .004); rod(brass, (x + q * .1, y - .09, 1.12), (x + q * .1, y - .09, 1.5), .017, 10)
+            movable(('West ' if s < 0 else 'East ') + name, [o for o in GROUP if o not in n0], (c, y, 0), (q * (G - .06), 0, 0))
+    # the roof curves back under a skin of snow, with little chimneys
+    def shell(m, r, lift, a0, a1, x0, x1, rough=0):
+        bm = bmesh.new(); n, k = 12, max(2, int((x1 - x0) / .5)); g = []
+        for i in range(k + 1):
+            row = []
+            for j in range(n + 1):
+                a = a0 + (a1 - a0) * j / n; wob = rough * (math.sin(i * 1.7) + math.sin(i * .63 + 2)) * (1 - j / n); row.append(bm.verts.new((x0 + (x1 - x0) * i / k, Y - .1 + r - math.cos(a + wob) * r, 3.1 + lift + math.sin(a + wob) * r * .62)))
+            g.append(row)
+        for i in range(k):
+            for j in range(n): bm.faces.new((g[i][j], g[i + 1][j], g[i + 1][j + 1], g[i][j + 1]))
+        return new(bm, m, True)
+    shell(roof, 1.5, 0, 0, 1.62, -B + .05, B - .05); shell(snow, 1.53, .035, .52, 1.62, -B + .05, B - .05, .07)
+    for x in (-5.2, -1.7, 1.7, 5.2): lathe(iron, x, Y + .8, 3.8, [(.12, 0), (.12, .3), (.2, .32), (.2, .38), (.05, .46)], 18); lathe(snow, x, Y + .8, 4.24, [(.17, -.05), (.14, .03), (.05, .07)], 14)
+    # underframe and wheels in the gap below the platform
+    box(black, 0, .55, .02, 2 * B - .3, .5, .34, 0)
+    for s in (-1, 1): box(iron, s * (B - .02), .9, 1.7, .16, 1.1, 2.6, .02); [lathe(iron, s * (B - .2), .24, z, [(.02, 0), (.13, 0), (.13, .05), (.02, .05)], 18, ('X', math.pi / 2)) for z in (.3,)]
+    # ----- the platform -----
+    cur[0] = 'deck'
+    for i in range(14): box(kerb, -B + 1.1 * (i + .5), -.13, -.1, 1.085, .4, .22, .02)
+    box(mat('line', 0xe0ae55, 'matte', .7), 0, -.45, -.006, 2 * B, .1, .02, 0)
+    y = -.52
+    for r in range(11):
+        d = .62; n = 11; off = .7 if r % 2 else 0
+        for i in range(n + (1 if off else 0)):
+            a, b = max(-B, -B + 1.4 * i - off), min(B, -B + 1.4 * (i + 1) - off)
+            if b - a > .05: box(stone, (a + b) / 2, y - d / 2, -.05 + random.uniform(-.006, .004), b - a - .014, d - .014, .1, .012)
+        y -= d
+    plane(iron, [(-B, y, -.03), (B, y, -.03), (B, 0, -.03), (-B, 0, -.03)])
+    def drift(x, y, w, d, h):     # wind-blown snow
+        bm = bmesh.new(); n = 14; g = []
+        for i in range(n + 1):
+            a = i / n * math.tau; g.append([bm.verts.new((x + math.cos(a) * w * r * (1 + .13 * math.sin(3 * a + x)), y + math.sin(a) * d * r * (1 + .1 * math.cos(2 * a + y)), .004 + h * (1 - r * r) ** 1.3)) for r in (0, .3, .55, .78, 1)])
+        for i in range(n):
+            for j in range(4): bm.faces.new((g[i][j], g[i][j + 1], g[i + 1][j + 1], g[i + 1][j]))
+        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=.0005); return new(bm, snow, True)
+    for q in ((-7.1, -1.5, 1.1, .5, .13), (7.0, -1.7, 1.2, .6, .15), (0, -.72, .8, .16, .04), (-5.2, -.75, .8, .18, .05), (5.4, -.7, .9, .16, .05), (-4.6, -6.6, 1.6, .5, .09), (3.4, -6.9, 2.0, .5, .1), (6.8, -4.6, .8, .5, .08), (-7.0, -4.2, .7, .6, .08)): drift(*q)
+    # lamp posts where two stretches meet, each with a hanging basket of fir and a clock on one side
+    for x in (-B + .55,):
+        y = -1.25; lathe(iron, x, y, 0, [(.2, 0), (.2, .1), (.13, .16), (.1, .5), (.06, .62), (.05, 2.7), (.08, 2.75), (.045, 2.82), (.045, 3.0)], 20); lathe(brass, x, y, .6, [(.075, 0), (.09, .04), (.075, .08)], 18); lathe(brass, x, y, 2.98, [(.05, 0), (.13, .04), (.15, .08)], 20)
+        lathe(shade, x, y, 3.07, [(.13, 0), (.2, .16), (.18, .34), (.1, .42)], 24); lathe(iron, x, y, 3.49, [(.2, 0), (.1, .1), (.03, .14), (.02, .24)], 20); lathe(snow, x, y, 3.53, [(.17, 0), (.12, .07), (.03, .12)], 18); point((x, y - .05, 3.2), 230, (1, .68, .36), .2)
+        rod(iron, (x, y, 2.55), (x + .62, y, 2.55), .022); rod(iron, (x, y, 2.2), (x + .4, y, 2.55), .016); rod(iron, (x + .6, y, 2.55), (x + .6, y, 2.42), .01)
+        lathe(brass, x + .6, y + .06, 2.14, [(.02, 0), (.27, 0), (.29, .03), (.29, .09), (.27, .12), (.02, .12)], 32, ('X', math.pi / 2)); lathe(ivory, x + .6, y - .065, 2.14, [(.02, 0), (.245, 0), (.245, .008), (.02, .008)], 32, ('X', math.pi / 2))
+        for k in range(12): a = k * math.pi / 6; box(black, x + .6 + math.sin(a) * .21, y - .078, 2.14 + math.cos(a) * .21, .016 if k % 3 else .026, .006, .016 if k % 3 else .026, 0)
+        rod(black, (x + .6, y - .08, 2.14), (x + .6 - .03, y - .08, 2.31), .009); rod(black, (x + .6, y - .08, 2.14), (x + .6 - .07, y - .08, 2.24), .012)
+    # a porter's trolley piled with luggage, and a bench under snow
+    def case(m, x, y, z, w, d, h, a=0):
+        n0 = set(GROUP); box(m, 0, 0, h / 2, w, d, h, .035)
+        for q in (-1, 1): box(brass, q * w * .3, -d / 2 - .004, h * .62, .05, .02, .07, .006); box(dark, q * w * .3, 0, h / 2, .045, d + .012, h + .012, .006)
+        rod(dark, (-.09, -d / 2 - .035, h * .66), (.09, -d / 2 - .035, h * .66), .014)
+        for o in [o for o in GROUP if o not in n0]: o.data.transform(Matrix.Translation((x, y, z)) @ Matrix.Rotation(a, 4, 'Z'))
+    tx, ty = -5.55, -1.15
+    box(wood, tx, ty, .34, 1.5, .72, .07, .012); [box(brass, tx, ty + q * .36, .34, 1.52, .02, .08, .006) for q in (-1, 1)]
+    for q in (-1, 1):
+        for e in (-1, 1): lathe(iron, tx + q * .5, ty + e * .33, .16, [(.03, -.025), (.15, -.025), (.15, .025), (.03, .025)], 20, ('X', math.pi / 2)); lathe(brass, tx + q * .5, ty + e * .33 - .03 * 1, .16, [(.01, 0), (.05, 0), (.05, .02), (.01, .02)], 14, ('X', math.pi / 2))
+        rod(brass, (tx - .72, ty + q * .3, .36), (tx - .82, ty + q * .3, 1.2), .022)
+    rod(brass, (tx - .82, ty - .3, 1.2), (tx - .82, ty + .3, 1.2), .022)
+    case(leather, tx - .3, ty, .38, .78, .5, .42, .05); case(green, tx + .42, ty - .02, .38, .5, .44, .34, -.06); case(plum, tx - .25, ty, .8, .58, .4, .3, -.12); case(wine, tx + .4, ty, .72, .42, .34, .24, .2)
+    bx, by = 5.75, -1.05
+    for q in (-1, 1): box(iron, bx + q * .72, by, .22, .07, .46, .44, .02); box(iron, bx + q * .72, by + .24, .7, .06, .06, .6, .02, ('X', -.14)); rod(iron, (bx + q * .72, by - .2, .66), (bx + q * .72, by + .24, .7), .022)
+    for i in range(4): box(wood, bx, by - .17 + i * .115, .46, 1.74, .095, .04, .01)
+    for i in range(3): box(wood, bx, by + .235 + i * .02, .64 + i * .13, 1.74, .035, .1, .01)
+    cushion(snow, bx + .3, by + .27, 1.0, 1.0, .12, .1, .4); cushion(snow, bx - .55, by - .05, .52, .5, .3, .09, .5)
+    lathe(brass, 1.35 - B + 13.6, -1.0, 0, [(.02, 0)] and [(.16, 0), (.19, .05), (.2, .4), (.22, .43)], 22)
+    for x in (-3.2, 3.2): point((x, -2.6, 4.4), 90, (1, .78, .56), 1.2)
+    point((0, -7.5, 6.5), 420, (.50, .62, 1), 1.6); point((-6, -3, 6.5), 90, (.45, .58, 1), 1.2); point((6, -3, 6.5), 90, (.45, .58, 1), 1.2)
+    CAMS = [((0, -8.6, 2.7), (0, 0, 1.55), 78), ((-6.6, -4.6, 1.9), (-3.6, .4, 1.5), 62), ((1.4, -3.4, 1.6), (3.2, .5, 1.5), 60)]
 else:
     # The lounge: open towards -y, aisle leading away through the arch.
     STILL = ('wall', 'floor', 'rug'); SIZES = {}; TWICE = ()

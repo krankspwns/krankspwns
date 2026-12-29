@@ -589,7 +589,8 @@
     if (panel.matches('.roster-panel') && window.trainMobileLayout && !navigator.connection?.saveData && !warmedNight) {
       warmedNight=true;
       // Warm the scene modules without constructing another WebGL context.
-      import('/mobile/last-train/boarding.js?v=2').catch(()=>{});
+      import('/mobile/last-train/boarding.js?v=3').catch(()=>{});
+      import('/last-train-station.js?v=1').then(m=>m.preloadStation()).catch(()=>{});
       import('/last-train-night.js?cabin=11').catch(()=>{});
       import('/last-train-pass.js').then(m=>m.preloadPass()).catch(()=>{});
       import('/last-train-ballot.js?v=1').catch(()=>{});
@@ -752,9 +753,12 @@
   const rolePreview = { passenger: 'Listen, share and vote.', careful: 'Lock your own door once.', brave: 'Protect someone once. Heal + protection is deadly.', witness: 'Twice: watch the attack, or glimpse two faces (one is bad).', speaker: 'Use a double vote once.', inspector: 'Check GOOD or BAD each night.', medic: 'One heal and one poison. Choose one per night.', trainee: 'Take a fallen Crew member’s job.', conductor: 'Each night, learn whether someone left their cabin.', porter: 'Each night, watch a door and learn who came.', guard: 'Each night, take an attack for someone.', steward: 'Each night, a sleeping pill: no power, but safe.', signalman: 'Once: a tie in the next vote removes nobody.', saboteur: 'Choose one shared attack. Anyone can be a target.', blocker: 'A Saboteur who can also block one power once.', forger: 'A Saboteur who can disguise one teammate once: they read GOOD to the Inspector that night.', framer: 'A Saboteur who can frame a good traveller once: they read BAD to the Inspector.', silencer: 'A Saboteur who can gag someone once: they skip the next lounge.', smuggler: 'A Saboteur who can make one attack silent: no footsteps, no walk seen.' };
   // Only the public role mix belongs on the board. Never associate it with seats.
   function teamBoard(groups) {
+    let deal = 0;
+    const kinds = kind => state.mix.filter(m => role(m.role).group === kind).length;
+    const passengers = kinds('passenger'), crew = kinds('crew'), bad = kinds('saboteur');
     const row = (kind, label, goal) => {
       const mix = state.mix.filter(m => role(m.role).group === kind);
-      return el('div', { class: 'brief-row ' + kind },
+      return el('div', { class: 'brief-row ' + kind, style: '--types:' + Math.max(1, mix.length) },
         label ? txt('strong', '', label) : null,
         el('div', { class: 'brief-cards' }, ...mix.map(({role: key, count}) => {
           const name = role(key).name;
@@ -765,16 +769,19 @@
             d.dataset.turn = 'briefing';
             d.append(btn('Close', () => d.close(), 'gold'));
           };
-          return el('button', { type:'button', class:'brief-role', 'data-focus':'brief-' + key, onclick:show },
-            el('span', {class:'brief-content'}, rolePortrait(key, 'brief-art'), txt('span', 'brief-name', name), txt('small', '', '×' + count)));
+          return el('button', { type:'button', class:'brief-role', style:'--deal:' + deal++, 'data-focus':'brief-' + key, onclick:show },
+            el('span', {class:'brief-content'}, rolePortrait(key, 'brief-art'), txt('span', 'brief-name', name), txt('small', count > 1 ? '' : 'single', '×' + count)));
         })));
     };
-    return el('div', { class: 'team-intros' }, ...groups.map(([side, tag, title, goal]) =>
-      el('section', { class:'brief-team ' + side },
-        el('header', {}, txt('b', '', tag), side === 'bad' ? txt('strong', '', title) : null),
-        txt('p', '', goal),
-        side === 'good' ? [row('passenger', 'Passengers', goal), row('crew', 'Crew', goal)] : row('saboteur', null, goal))));
+    // Up to seven kinds of role fit one line of tall cards. Beyond that the good side takes two lines.
+    const many = passengers + crew + bad > 7;
+    return el('div', { class: 'team-intros' + (many ? ' many' : ''), style: '--elapsed:' + phaseElapsed() + 's' }, ...groups.map(([side, tag, title, goal]) =>
+      el('section', { class:'brief-team ' + side, 'aria-label': title, style: '--types:' + (side === 'bad' ? Math.max(1, bad) : passengers + crew) + ';--widest:' + Math.max(passengers, crew) },
+        el('header', {}, el('img', { class:'brief-emblem', src:'/last-train/verdict-' + side + '.webp', alt:'' }),
+          el('div', { class:'brief-title' }, txt('b', '', tag), txt('small', '', goal))),
+        el('div', { class:'brief-rows' }, ...(side === 'good' ? [row('passenger', 'Passengers', goal), row('crew', 'Crew', goal)] : [row('saboteur', 'Saboteurs', goal)])))));
   }
+  const phaseElapsed = () => Math.max(0, (state.duration || 6) - (state.remainingMs || 0) / 1000);
   function introScene() {
     prepareBoardingVideo();
     const groups = [['good', 'GOOD TEAM', 'Passengers + Crew', 'Find every Saboteur. Keep both good groups alive.'], ['bad', 'BAD TEAM', 'Saboteurs', 'Get all Passengers OR all Crew out. Your team knows each other.']];
@@ -794,15 +801,15 @@
   function trainCast(players, ticket=false, slots=[]) {
     const canvas=el('canvas',{class:slots.length?'ally-models':ticket?'ticket-model':'boarding-model','aria-hidden':'true'});
     const looks=players.map(publicLook);
-    import('/mobile/last-train/boarding.js?v=2').then(({mount})=>{
-      if (!canvas.isConnected) return;
-      mount(canvas,looks,ticket,()=>{
-        if (!ticket && state?.phase === 'briefing') return {duration:6,elapsed:0,paused:true,calm:!motionOK};
-        const duration=state?.duration || 6;
-        return {duration,calm:!motionOK,paused:state?.paused,
-          elapsed:Math.max(0,duration-(state?.remainingMs || 0)/1000+(state?.paused ? 0 : (Date.now()-state?.receivedAt)/1000))};
-      },slots);
-    }).catch(()=>{});
+    const timeline=()=>{
+      if (!ticket && state?.phase === 'briefing') return {duration:6,elapsed:0,waiting:true,paused:state.paused,calm:!motionOK};
+      const duration=state?.duration || 6;
+      return {duration,calm:!motionOK,paused:state?.paused,
+        elapsed:Math.max(0,duration-(state?.remainingMs || 0)/1000+(state?.paused ? 0 : (Date.now()-state?.receivedAt)/1000))};
+    };
+    const scene=ticket||slots.length ? import('/mobile/last-train/boarding.js?v=3').then(({mount})=>()=>mount(canvas,looks,timeline,slots))
+      : import('/last-train-station.js?v=1').then(({mount})=>()=>mount(canvas,looks,timeline));
+    scene.then(start=>{ if (canvas.isConnected) start(); }).catch(()=>{});
     return canvas;
   }
   function prepareBoardingVideo() {
@@ -830,11 +837,11 @@
   }
   function boardingScene() {
     prepareBoardingVideo();
-    return el('section', { style: '--elapsed:' + Math.max(0,(state.duration || 6) - (state.remainingMs || 0)/1000) + 's', class: 'world platform-scene', 'aria-label': 'Everyone boards the train' },
+    return el('section', { style: '--elapsed:' + phaseElapsed() + 's', class: 'world platform-scene', 'aria-label': 'Everyone boards the train' },
       el('div', { class: 'boarding-cinema', 'aria-hidden': 'true' }, el('img', { class: 'boarding-poster', src: '/last-train/boarding-poster.webp', alt: '' }), window.trainMobileLayout ? (platformCanvas ??= trainCast(state.players)) : motionOK ? boardingVideo : null),
       hud('ALL ABOARD', 'Next stop: the unknown.', 'The carriage is ready. Find your cabin.'),
       el('div', { class: 'boarding-board' }, el('div', { class: 'boarding-board-head' }, txt('span', 'eyebrow', 'PASSENGER MANIFEST'), el('span', { class: 'boarding-count', style: '--total:' + state.players.length }, txt('b', '', String(state.players.length)), ' Boarding')), el('div', { class: 'boarding-progress', 'aria-hidden': 'true' }, el('i')),
-        el('div', { class: 'boarding-queue', 'aria-label': 'Passenger boarding checks' }, ...state.players.map((p,i) => el('div', { class: 'boarding-person' + (p.id === state.meId ? ' mine' : ''), style: '--order:' + i + ';--total:' + state.players.length }, window.trainMobileLayout ? null : avatar(p, 'boarding-avatar'), el('div', { class: 'bp-copy' }, txt('b', '', p.name + (p.id === state.meId ? ' · You' : '')), txt('small', '', 'LAST TRAIN · FIRST CLASS')), el('div', { class: 'bp-stub' }, txt('small', '', 'CABIN'), txt('b', '', String(p.seat).padStart(2, '0'))), txt('span', 'boarding-check', 'ABOARD'))))));
+        el('div', { class: 'boarding-queue', style: '--cols:' + (state.players.length > 6 ? Math.ceil(state.players.length / 2) : state.players.length), 'aria-label': 'Passenger boarding checks' }, ...state.players.map((p,i) => el('div', { class: 'boarding-person' + (p.id === state.meId ? ' mine' : ''), style: '--order:' + i + ';--total:' + state.players.length }, window.trainMobileLayout ? null : avatar(p, 'boarding-avatar'), el('div', { class: 'bp-copy' }, txt('b', '', p.name + (p.id === state.meId && !window.trainMobileLayout ? ' · You' : '')), txt('small', '', 'LAST TRAIN · FIRST CLASS')), el('div', { class: 'bp-stub' }, txt('small', '', 'CABIN'), txt('b', '', String(p.seat).padStart(2, '0'))), txt('span', 'boarding-check', 'ABOARD'))))));
   }
   async function playBoardingVideo(video) {
     video.playPending = true;
@@ -2107,11 +2114,6 @@
     Object.assign(snapshot.style, { position: 'absolute', top: rect.top + 'px', left: rect.left + 'px', width: rect.width + 'px', maxWidth: 'none', padding: styles.padding, margin: '0' });
     boardingExit = el('div', { class: 'boarding-departure', 'aria-hidden': 'true' },
       el('div', { class: 'boarding-departure-frame' }, snapshot), el('div', { class: 'boarding-departure-shade' }));
-    if (window.trainMobileLayout) {
-      const aisle=el('div',{class:'coach-run'},el('div',{class:'coach-track'},
-        ...Array.from({length:6},(_,i)=>el('i',{style:'--bay:'+i}))));
-      boardingExit.append(aisle);
-    }
     document.body.append(boardingExit);
     const exit = boardingExit;
     exit.addEventListener('animationend', e => { if (e.target === exit) { exit.remove(); if (boardingExit === exit) boardingExit = null; } });

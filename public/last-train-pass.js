@@ -6,7 +6,7 @@ import { loadSet, polish, reflect } from './last-train-sets.js';
 const BASE = '/models/last-train/pass-';
 let painted;
 // Decoded once per page. Every scene makes its own textures from the same pictures.
-function pictures() {
+export function pictures() {
   painted ||= Promise.all(
     ['sky', 'far', 'wood', 'trees', 'snow'].map((n) => new T.ImageLoader().loadAsync(BASE + n + '.webp?v=1')),
   ).catch((error) => {

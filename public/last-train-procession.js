@@ -4,8 +4,13 @@ import { face } from './last-train-face.js';
 import { character, standAt } from './avatars3d/studio.js';
 import { loadSet, polish, reflect } from './last-train-sets.js';
 
+// The dawn vote's floor in steps, around the rug's medallion. The server uses the same size.
+const WIDE = 16,
+  DEEP = 7.4,
+  MIDDLE = 6.4;
+
 // Timeline is relative to the room clock, including for a late join or reload.
-// With `vote`, the lounge rug is the dawn ballot: riders walk its four quarters and the camera sits close.
+// With `vote`, the lounge floor is the dawn ballot: riders walk its four quarters and the camera sits close.
 export function procession(canvas, state, elapsed, riders, vote) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: !limited });
   const scene = new T.Scene(),
@@ -165,8 +170,7 @@ export function procession(canvas, state, elapsed, riders, vote) {
   const ray = new T.Raycaster(),
     floor = new T.Plane(new T.Vector3(0, 1, 0), 0);
   const point = new T.Vector3();
-  // The rug: 13 by 5.6 steps around the medallion.
-  const toFloor = (x, y) => point.set((x - 0.5) * 13, 0, 6.4 + (y - 0.5) * 5.6);
+  const toFloor = (x, y) => point.set((x - 0.5) * WIDE, 0, MIDDLE + (y - 0.5) * DEEP);
   const quarters = vote ? ballotFloor(scene) : null;
   const aim = new T.Vector3(),
     aimHome = new T.Vector3(0, 0.62, 5.6),
@@ -215,7 +219,7 @@ export function procession(canvas, state, elapsed, riders, vote) {
       lens.updateProjectionMatrix();
       lens.updateMatrixWorld();
       // The voting view stays close, but always wide enough for all four quarters.
-      const back = Math.max(9.4, 6.9 / (0.364 * aspect) + 2.2);
+      const back = Math.max(9.8, (WIDE / 2 + 0.4) / (0.364 * aspect) + 2.5);
       near.set(0, 0.5 + back * 0.74, 6.25 + back * 0.67);
       camera.position.copy(home).lerp(near, mix);
       camera.zoom = Math.exp(Math.log(lens.zoom) * (1 - mix));
@@ -362,12 +366,12 @@ export function procession(canvas, state, elapsed, riders, vote) {
   return {
     draw,
     dispose: disposeScene,
-    // Screen point to rug point, for walking to a tap.
+    // Screen point to floor point, for walking to a tap.
     pick(left, top) {
       ray.setFromCamera({ x: (2 * left) / canvas.clientWidth - 1, y: 1 - (2 * top) / canvas.clientHeight }, camera);
       const hit = ray.ray.intersectPlane(floor, new T.Vector3());
       if (!hit || hit.z < 2.4) return null;
-      return { x: T.MathUtils.clamp(hit.x / 13 + 0.5, 0, 1), y: T.MathUtils.clamp((hit.z - 6.4) / 5.6 + 0.5, 0, 1) };
+      return { x: T.MathUtils.clamp(hit.x / WIDE + 0.5, 0, 1), y: T.MathUtils.clamp((hit.z - MIDDLE) / DEEP + 0.5, 0, 1) };
     },
     place(x, y, width, height) {
       toFloor(x, y).project(camera);
@@ -391,57 +395,65 @@ export function procession(canvas, state, elapsed, riders, vote) {
   };
 }
 
-// The four quarters, woven over the rug around its medallion.
+// The four quarters colour the whole lounge floor, from the benches to the camera.
 function ballotFloor(scene) {
-  const W = 1300, H = 560, tints = ['255,190,84', '64,226,190', '92,170,255', '226,132,255'];
+  const SCALE = 80, HALF = 12.8, BACK = 2.5, FRONT = 13;
+  const W = HALF * 2 * SCALE, H = (FRONT - BACK) * SCALE, mx = W / 2, my = (MIDDLE - BACK) * SCALE;
+  const tints = ['255,190,84', '64,226,190', '92,170,255', '226,132,255'];
   const c = document.createElement('canvas');
   c.width = W;
   c.height = H;
   const g = c.getContext('2d');
   for (let i = 0; i < 4; i++) {
-    const x = i % 2 ? W / 2 : 0, y = i > 1 ? H / 2 : 0;
+    const x = i % 2 ? mx : 0, y = i > 1 ? my : 0, w = mx, h = i > 1 ? H - my : my;
+    const right = i % 2 ? 1 : -1, down = i > 1 ? 1 : -1;
     g.save();
     g.beginPath();
-    g.rect(x + 7, y + 7, W / 2 - 14, H / 2 - 14);
-    g.arc(W / 2, H / 2, 158, 0, Math.PI * 2, true);
+    g.rect(x, y, w, h);
+    g.arc(mx, my, 126, 0, Math.PI * 2, true);
     g.clip('evenodd');
-    g.beginPath();
-    g.rect(x + 7, y + 7, W / 2 - 14, H / 2 - 14);
-    const light = g.createRadialGradient(W / 2, H / 2, 150, W / 2, H / 2, 700);
-    light.addColorStop(0, `rgba(${tints[i]},.62)`);
-    light.addColorStop(1, `rgba(${tints[i]},.3)`);
+    const light = g.createRadialGradient(mx, my, 120, mx, my, 980);
+    light.addColorStop(0, `rgba(${tints[i]},.6)`);
+    light.addColorStop(1, `rgba(${tints[i]},.34)`);
     g.fillStyle = light;
-    g.fill();
-    g.lineWidth = 9;
+    g.fillRect(x, y, w, h);
+    // A bright seam along both inner edges and around the medallion.
     g.strokeStyle = `rgb(${tints[i]})`;
-    g.stroke();
+    g.lineWidth = 8;
     g.beginPath();
-    g.arc(W / 2, H / 2, 160, 0, Math.PI * 2);
-    g.lineWidth = 14;
+    g.moveTo(mx + right * 7, down > 0 ? H : 0);
+    g.lineTo(mx + right * 7, my + down * 7);
+    g.lineTo(right > 0 ? W : 0, my + down * 7);
+    g.stroke();
+    g.lineWidth = 12;
+    g.beginPath();
+    g.arc(mx, my, 129, 0, Math.PI * 2);
     g.stroke();
     // The number lies flat on the floor, reading toward the camera.
-    const cx = x + W / 4 + (i % 2 ? 62 : -62), cy = y + H / 4;
+    const cx = mx + right * WIDE * 0.29 * SCALE, cy = my + down * DEEP * 0.25 * SCALE;
     g.fillStyle = '#fff6dc';
     g.shadowColor = '#0009';
     g.shadowBlur = 14;
     g.textBaseline = 'middle';
     g.textAlign = 'right';
-    g.font = '900 190px Georgia,serif';
+    g.font = '900 210px Georgia,serif';
     g.fillText(i + 2, cx + 6, cy + 8);
     g.textAlign = 'left';
-    g.font = '700 58px Georgia,serif';
-    g.fillText('MIN', cx + 20, cy + 40);
+    g.font = '700 62px Georgia,serif';
+    g.fillText('MIN', cx + 20, cy + 44);
     g.restore();
   }
   const map = new T.CanvasTexture(c);
   map.colorSpace = T.SRGBColorSpace;
   map.anisotropy = 4;
+  const split = 1 - my / H;
   const panels = [0, 1, 2, 3].map((i) => {
-    const geometry = new T.PlaneGeometry(6.5, 2.8), uv = geometry.attributes.uv;
-    for (let k = 0; k < uv.count; k++) uv.setXY(k, (uv.getX(k) + (i % 2)) / 2, (uv.getY(k) + (i > 1 ? 0 : 1)) / 2);
+    const deep = i > 1 ? FRONT - MIDDLE : MIDDLE - BACK;
+    const geometry = new T.PlaneGeometry(HALF, deep), uv = geometry.attributes.uv;
+    for (let k = 0; k < uv.count; k++) uv.setXY(k, (uv.getX(k) + (i % 2)) / 2, i > 1 ? uv.getY(k) * split : split + uv.getY(k) * (1 - split));
     const m = new T.Mesh(geometry, new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false }));
     m.rotation.x = -Math.PI / 2;
-    m.position.set(i % 2 ? 3.25 : -3.25, 0.045, i > 1 ? 7.8 : 5);
+    m.position.set((i % 2 ? 0.5 : -0.5) * HALF, 0.045, MIDDLE + (i > 1 ? 0.5 : -0.5) * deep);
     m.renderOrder = 1;
     scene.add(m);
     return m;
