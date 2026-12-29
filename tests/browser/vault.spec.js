@@ -1777,11 +1777,16 @@ test('island holograms span the entrances and timers follow the correct seal',as
       const {x,y,z}=node.getWorldPosition(new T.Vector3());
       if(y>4&&Math.hypot(x,z)>vaultMap.bridge.start&&Math.hypot(x,z)<vaultMap.bridge.end)gates.push(node.id);
     });
-    return {count:gates.length,labels};
+    room.players.push({attune:{i:2,at:1000}});
+    update(room,2,2000,false,vaultMap.launchers[2]);
+    const cannon=scene.getObjectByName('Return cannon');
+    return {count:gates.length,labels,cannon:!!cannon};
   });
   expect(panels.count).toBe(4);
-  expect(panels.labels).toContain('ASTRAL   /   READY IN 30s');
-  expect(panels.labels).toContain('GLACIER   /   STAND 2s');
+  expect(panels.cannon).toBe(true);
+  expect(panels.labels).toContain('INFERNO   /   50%');
+  expect(panels.labels).toContain('ASTRAL   /   RECHARGE 30s');
+  expect(panels.labels).toContain('GLACIER   /   READY · 2s');
 });
 
 test('every avatar has its own first-person hands',async({page})=>{

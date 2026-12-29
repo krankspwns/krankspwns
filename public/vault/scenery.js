@@ -708,9 +708,9 @@ export function scenery(scene,renderer,limited,phone,compare=false,benchmark=fal
   let views=()=>0;
   ready.then(ok=>{if(ok&&!compare&&!hd)views=islandViews(scene,renderer,groups,sun,ambient,phone)});
   const horizon=compare||hd?null:skyline(scene,far,temples);
-  function impostors(camera,on=true){
+  function impostors(camera,on=true,captureTier=detail){
     horizon?.(camera,on,mood);
-    return views(camera,on,shown,detail,uniforms.time.value);
+    return views(camera,on,shown,captureTier,uniforms.time.value);
   }
   let hasVault=false;
   landmarks.ready.then(ok=>hasVault=ok);

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<link rel="icon" href="/icon.svg">
+<title>Verdant crossing · Vault Rush</title>
+<style>
+@font-face{font-family:Lilita;src:url(/fonts/lilita-one-latin.woff2)}
+*{box-sizing:border-box}
+body{margin:0;color:#eef7ff;background:radial-gradient(ellipse at top,#193859,#080f20 85%);min-height:100svh;font:15px/1.45 system-ui}
+main{max-width:1000px;margin:auto;padding:20px max(16px,env(safe-area-inset-left),env(safe-area-inset-right))}
+small{font-weight:800;letter-spacing:.15em;color:#70eadb}
+h1{font:normal 32px Lilita,system-ui;margin:0 0 12px}
+video,canvas{width:100%;aspect-ratio:2;background:#111e33;border-radius:14px;box-shadow:0 0 0 1px #89d7fd55}
+p{margin:10px 0;color:#bfd1ec}a{color:#83f1e2}
+footer{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:10px 0}
+button{border:0;cursor:pointer;font:normal 19px Lilita,system-ui;background:linear-gradient(#fff2a9,#ffb431);color:#422007;box-shadow:0 3px #af570d;padding:11px 16px;border-radius:12px}
+button:disabled{opacity:.55}output{font-size:14px}b{display:block;font-variant-numeric:tabular-nums;font-size:18px}
+@media(orientation:landscape) and (max-height:540px){main{display:grid;grid-template-columns:1fr 190px;align-items:center;gap:14px;padding-block:8px}header{display:none}footer{gap:9px}p{font-size:12px}canvas,video{max-height:90svh;object-fit:contain}}
+</style>
+<main>
+<header><small>VAULT RUSH · CLASSIC</small><h1>Verdant crossing</h1></header>
+<div>
+<video muted autoplay loop playsinline controls src="verdant.mp4" aria-label="First-person walk from the court to Verdant"></video>
+<canvas hidden width="960" height="480" aria-label="Live island benchmark"></canvas>
+</div>
+<div>
+<p id="status" role="status">Watch the palms and crown as you cross the bridge. This 8-second replay runs at 20 FPS.</p>
+<footer>
+<output>Fixed<b id="fixed">— FPS</b></output>
+<output>Sharper<b id="sharp">— FPS</b></output>
+<button>Test my FPS</button>
+</footer>
+<p>Live test · 960 × 480 · Scenery only<br>Two walks per setting. Keep this tab visible for 32 seconds after warmup.</p>
+<a href="index.html#refresh">Compare still frames</a>
+</div>
+</main>
+<script src="../map.js"></script>
+<script type="module" src="walk.js"></script>
+</html>

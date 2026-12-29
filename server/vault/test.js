@@ -121,7 +121,7 @@ async function main(signed){
   };
   const read=async c=>JSON.parse((await once(c,'message',{signal:AbortSignal.timeout(5000)}))[0]);
   try{
-    assert.deepEqual(await (await fetch(url+'/health')).json(),{ok:true,protocol:1,maps:[19,20,21,22,23,24,25,26,27,28,29,30],...(signed&&{commit})});
+    assert.deepEqual(await (await fetch(url+'/health')).json(),{ok:true,protocol:1,maps:[19,20,21,22,23,24,25,26,27,28,29,30,31],...(signed&&{commit})});
     assert.equal((await fetch(url+'/sync',{method:'POST'})).status,403);
     if(!signed){
       // Benchmark sockets cannot enter matchmaking, and gameplay cannot
@@ -159,7 +159,7 @@ async function main(signed){
       const old=await fetch(url+'/sync',{method:'POST',headers:{authorization:'Bearer '+secret},
         body:JSON.stringify({protocol:1,probe:true})});
       assert.equal((await old.json()).map,19);
-      for(const map of [20,21,22,23,24,25,26,27,28,29,30,999]){
+      for(const map of [20,21,22,23,24,25,26,27,28,29,30,31,999]){
         const probe=await fetch(url+'/sync',{method:'POST',headers:{authorization:'Bearer '+secret},
           body:JSON.stringify({protocol:1,probe:true,map})});
         if(map===999)assert.equal(probe.status,409);
@@ -269,15 +269,15 @@ async function main(signed){
     assert.equal(snap.world.crates.length,16);
     assert.equal(snap.world.pads.length,12);
     assert.equal(snap.world.springs.length,4);
-    // Move the shared clock to the last bell without waiting four minutes.
+    // Move the shared clock to the last bell without waiting five minutes.
     const clock=Date.now;
     let jump=0;
     Date.now=()=>clock()+jump;
     try{
       let final;
-      for(let i=0;i<28&&final?.phase!=='results';i++){
+      for(let i=0;i<34&&final?.phase!=='results';i++){
         jump+=10000;
-        // Keep both runners playing across the simulated four-minute match.
+        // Keep both runners playing across the simulated five-minute match.
         for(const c of [one,two])c.send(JSON.stringify({start,input:{x:i%2?1:-1,z:0,seq:i+2,op:""}}));
         await new Promise(resolve=>setTimeout(resolve,45));
         final=await post(seat(a));

@@ -29,6 +29,7 @@ function room(n,team=false){
   g.loot.push({x:p.x,z:p.z,value:10,loose:true});
   advance(g,{},g.tick+40);
   assert.equal(p.bag,15);assert.equal(p.score,250);
+  Object.assign(p,{x:0,z:5,y:0}); // Leave the prize before its next rotation.
   g.tick=p.aura.until;
   g.loot.push({x:p.x,z:p.z,value:10,loose:true});
   advance(g,{},g.tick+40);assert.equal(p.bag,25);
@@ -41,9 +42,9 @@ function room(n,team=false){
     const g=room(1),p=g.players[0];
     Object.assign(p,pad,{bag:200});
     advance(g,{0:{op:'jump',at:g.tick,seq:1}},g.tick+760);
-    assert.ok(p.returnTrip&&p.y>7.8);
-    advance(g,{},g.tick+800);
-    assert.ok(!p.returnTrip&&Math.abs(Math.hypot(p.x,p.z)-9)<.1);
+    assert.ok(p.returnTrip&&p.y>7.2);
+    advance(g,{},g.tick+880);
+    assert.ok(!p.returnTrip&&Math.abs(Math.hypot(p.x,p.z)-3.5)<.1);
     assert.equal(p.bag,200);assert.equal(p.score,0);
   }
 }
@@ -77,6 +78,12 @@ for(let i=0;i<4;i++){
   const sim=require('../public/vault/simulation'),old=createVaultMap(true);
   assert.equal(sim.cool({}),500);assert.equal(sim.createSimulation(old).cool({}),560);
   assert.equal(old.gardens[0].x,34);
+  const v30=createVaultMap(false,30),current=createVaultMap(),g=room(1);
+  assert.equal(g.end-g.start,300000);
+  assert.equal(v30.LENGTH,240000);
+  assert.equal(sim.createSimulation(v30).AMMO.hook,3);assert.equal(sim.AMMO.hook,2);
+  assert.deepEqual(current.seals,current.gardens);
+  assert.ok(v30.distance(v30.seals[0],v30.gardens[0])>4);
 }
 // Test the actual combat modifiers, including damage rounding.
 for(const power of [2,3]){
@@ -94,6 +101,20 @@ for(const power of [2,3]){
   assert.ok(p.rushDue&&!p.buffer&&!p.dash&&!p.slide);
   advance(g,{0:{op:'jump',at:g.tick,seq:2}},g.tick+150);
   assert.equal(p.y,0);
+}
+// A straight run into any biome should brake on its portal when released.
+for(let i=0;i<4;i++){
+  const map=require('../public/vault/map'),g=room(1),p=g.players[0],goal=map.gardens[i];
+  g.loot=[];g.tricks=[0,1,2,3];g.world.pads=[];
+  Object.assign(p,{x:0,y:0,z:0});
+  for(let step=0;step<350&&map.sealAt(p)!==i;step++){
+    advance(g,{0:{x:Math.sign(goal.x),z:Math.sign(goal.z),at:g.tick}},g.tick+20);
+  }
+  assert.equal(map.sealAt(p),i);
+  const release={x:p.x,z:p.z};
+  advance(g,{},g.tick+500);
+  assert.ok(map.distance(p,release)<.35);
+  assert.equal(p.attune.i,i);
 }
 // Compare the same unobstructed route from the bank to each island and back.
 // Suppress random jump pads and pickups, keep the full-sack penalty on return.
@@ -1119,6 +1140,16 @@ for(const size of [3,12]){
     go(600);go(20,'grab');assert.ok(!p.rocketUntil&&p.vy>9);
   }
   {
+    const {r,p,go}=setup(2),target=r.players[1];
+    Object.assign(target,{x:-4,z:2});
+    go(1000,'grab');
+    assert.equal(target.hp,50);
+    assert.ok(target.z < -5,'Rocket impact should push the target over seven metres');
+    assert.equal(p.rocketReady,p.rocketCrash+2000);
+    go(20,'grab');assert.ok(!p.rocketUntil);assert.equal(p.ammo,2);
+    go(p.rocketReady-r.tick);go(20,'grab');assert.ok(p.rocketUntil);assert.equal(p.ammo,1);
+  }
+  {
     const {r,p,go}=setup(6,true);
     for(const [i,x] of [-4,-4,-3,-2,-5,1].entries())if(i)Object.assign(r.players[i],{x,z:2});
     go(600,'grab');
@@ -1291,6 +1322,14 @@ for(const hz of [50,60]){
     assert.equal(p.z,trial.players[0].z);
     assert.equal(p.ammo,6);assert.equal(a.hp,60);assert.equal(b.hp,60);
     assert.ok(a.z>8&&p.slam.at===p.swing);
+    assert.equal(a.stun-a.hit,1000);assert.equal(b.stun-b.hit,1000);
+    assert.equal(p.rushReady,p.swing+2000);
+    advance(g,{},p.swing+1100);
+    advance(g,{0:{op:'grab',at:g.tick,seq:2}},g.tick+40);
+    assert.ok(!p.rushDue);
+    advance(g,{},p.rushReady);
+    advance(g,{0:{op:'grab',at:g.tick,seq:3}},g.tick+40);
+    assert.ok(p.rushDue);
   }
   {
     // Three targets keep their order, even if the room roster is shuffled.

@@ -1,7 +1,7 @@
 // All distances are in world units. Four diagonal bridges link the citadel to the gardens.
 // Bump VERSION with any rule or map change: a live server on an older version
 // must support the active and incoming web builds before a release.
-function createVaultMap(legacy=false){
+function createVaultMap(legacy=false,version=legacy?28:31){
   const offset=legacy?34:31;
   const axes = [[1,0],[0,1],[-1,0],[0,-1]];
   const radius = 12;
@@ -35,7 +35,7 @@ function createVaultMap(legacy=false){
     }
     return {a,end,at,length,angle:Math.atan2(-dz,dx),pad,lane,beds,dx:dx/length,dz:dz/length};
   }));
-  const LENGTH=240000,WAKE=150000,RUN=60000;
+  const LENGTH=version>=31?300000:240000,WAKE=150000,RUN=60000;
   const act=left=>left>WAKE?0:left>RUN?1:2;
   // Pre-v29 rooms stop their crown rotation when the Guardians wake.
   const jackpot=(start,now)=>legacy&&LENGTH-(now-start)<=WAKE?-1:Math.floor(Math.max(0,now-start)/30000)%4;
@@ -44,7 +44,7 @@ function createVaultMap(legacy=false){
   const outward=i=>Math.atan2(gardens[i].z,gardens[i].x);
   const around=(i,angle,r)=>({x:gardens[i].x+r*Math.cos(outward(i)+angle),z:gardens[i].z+r*Math.sin(outward(i)+angle)});
   const launchers=gardens.map((_,i)=>around(i,Math.PI-.41,5.5));
-  const seals=gardens.map((_,i)=>around(i,Math.PI+.52,4.42));
+  const seals=version>=31?gardens.map(({x,z})=>({x,z})):gardens.map((_,i)=>around(i,Math.PI+.52,4.42));
   const powers=[
     {name:'Verdant',effect:'+20% run speed',color:0x56ff95},
     {name:'Astral',effect:'1.5\u00d7 gem value',color:0xd784ff},
@@ -220,7 +220,7 @@ function createVaultMap(legacy=false){
     }
     return out;
   }
-  return {VERSION:legacy?28:30,powers,seals,sealAt,launchers,launcherAt,grove,collide,levels,terrace,onShrine,bridge,ferry,passages,drops,springs,springRadius,springBubble,onSpring,LENGTH,WAKE,RUN,HOLE,around,TRICKS,act,ring,PAD_COUNT,crates,kind,tile,tilePhase,wind,gardenAt,nodes,toward,inside,contain,arenaRadius,load,outward,
+  return {VERSION:version,powers,seals,sealAt,launchers,launcherAt,grove,collide,levels,terrace,onShrine,bridge,ferry,passages,drops,springs,springRadius,springBubble,onSpring,LENGTH,WAKE,RUN,HOLE,around,TRICKS,act,ring,PAD_COUNT,crates,kind,tile,tilePhase,wind,gardenAt,nodes,toward,inside,contain,arenaRadius,load,outward,
     bankTarget,gardens,gardenRadius,routes,jackpot,direction,velocity,axes,origin,islands,shrines,point,distance,floor,trap};
 }
 const vaultMap=createVaultMap();
