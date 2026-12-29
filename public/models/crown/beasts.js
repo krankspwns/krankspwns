@@ -1,8 +1,8 @@
 // The sculpted attack cast. Meshes come from tools/crown/beasts; +X is the bite
 // axis and units match the card table. One creature is resident at a time.
 import * as T from '/vendor/three-0.170.0.module.min.js';
-import { MOVES } from './moves.js?v=5';
-const FILES = 5;                       // bump with the .bin files
+import { MOVES } from './moves.js?v=6';
+const FILES = 6;                       // bump with the .bin files
 const accents = [0, 0x42efff, 0xff7735, 0xbf8bff];
 // Four paints per material: main, second, accent, dark. One row per tier.
 const PAINT = {
@@ -30,8 +30,8 @@ Object.assign(PAINT, {
     cloth: [[0x2c2f66,0x8d95cf,0xd8213f,0x0f1130],[0x3a1a34,0xc08a8a,0xff7a1c,0x160a18],[0x3a2a8c,0xb8a8f0,0x8f4dff,0x120c38]], skin: [[0xf2bf94,0xffffff,0xf0605a,0x2a1a30],[0xeab184,0xffffff,0xff6a4c,0x2a141c],[0xf0c4a8,0xffffff,0xe06ad8,0x221444]],
     metal: [[0xb9c6e6,0xe0b45c],[0xffc25a,0xc0702a],[0xcdbcff,0xffe29a]], eye: [0x5ce8ff,0xffc23a,0xc79aff], glow: [0x5cf0ff,0xffb52e,0xc58aff] },
   kraken: {
-    wet: [[0x169aa6,0xffb3ad,0x6af2dc,0x173f8c],[0xb32c44,0xffcfae,0xffb04a,0x4a0c2a],[0x6a2ca8,0xe6b8ff,0x5cf4ff,0x220c52]], metal: [[0xffc64a,0xb8702a],[0xffd25a,0xb8602a],[0xffe6a0,0xb08aff]],
-    eye: [0xffb21e,0xfff05a,0x62f4ff], glow: [0x6cf6e6,0xff8a3a,0xb98bff] },
+    wet: [[0x26c4c0,0xffb8c4,0xb4fff0,0x1f7fc0],[0xf0605c,0xffc9b0,0xffe0a0,0xb02850],[0x9a6cf0,0xffc0ea,0xa8f6ff,0x5a34c0]], metal: [[0xffc64a,0xb8702a],[0xffd25a,0xb8602a],[0xffe6a0,0xb08aff]],
+    eye: [0x3a2a4a,0x4a1c2e,0x2c2468], glow: [0x6cf6e6,0xff8a3a,0xb98bff] },
 });
 const KIND = ['skin','fur','feather','horn','metal','eye','glow','wet','web','cloth'];
 const BASE = { horn: [0xfff3d8,0xd9b98a,0x8a5a3a,0x2a2030], wet: [0x1b1c28,0xffffff,0xc83a55,0x14131d], metal: [0xffd06a,0xb8702a,0xfff2c0,0x5a2f12], skin: [0x888888,0xffffff,0xff5533,0x181420], web: [0x666666,0xffffff,0xffaa44,0x222222], cloth: [0x333366,0xffffff,0xdd3344,0x111122], feather: [0x7a4a2a,0xfff6e6,0xffc24a,0x2a1812], fur: [0x888888,0xffffff,0xff8844,0x222222] };
@@ -223,7 +223,7 @@ export async function prepare(style, tier) {
     if (need > sharp) { sharp = need; renderer.setSize(width * sharp, height * sharp, false); }
     // Determined on the way in, fierce at the strike, pleased afterwards.
     const push = state.cast != null ? ease(.2, .5, state.cast) * (1 - ease(.88, 1, state.cast)) : Math.max(state.bite || 0, state.dive || 0, state.squeeze || 0), pleased = state.pleased || 0;
-    const calm = style === 'kitsune' ? .8 : .42, fierce = (calm + (1 - calm) * ease(.1, .7, push)) * (1 - .85 * pleased), beat = ((state.t || 0) + 500) % 2700, blink = push > .4 ? 0 : Math.max(0, 1 - Math.abs(beat - 90) / 90);
+    const calm = style === 'kitsune' ? .8 : style === 'kraken' ? .1 : .42, fierce = (calm + (1 - calm) * ease(.1, .7, push)) * (1 - .85 * pleased), beat = ((state.t || 0) + 500) % 2700, blink = push > .4 ? 0 : Math.max(0, 1 - Math.abs(beat - 90) / 90);
     uniforms.fierce.value = fierce; uniforms.glad.value = pleased; uniforms.blink.value = blink;
     if (bones.browl) for (const s of [1, -1]) {
       const q = bones[s > 0 ? 'browl' : 'browr'], tilt = -.10 + .42 * fierce;

@@ -124,5 +124,5 @@ export const MOVES = {
   dragon: { size: [620, 360], slit: 1, rig: dragon },
   eagle: { size: [500, 420], slit: 0, rig: eagle },
   shark: { size: [500, 360], slit: 0, rig: shark },
-  kraken: { size: [580, 380], slit: .45, rig: kraken },
+  kraken: { size: [580, 380], slit: 0, rig: kraken },
 };
