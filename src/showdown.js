@@ -250,6 +250,9 @@ function paintBlackHole(g, x, y, R, rot, a, tier = 1) {
   // Orbit thin streams of debris at different speeds outside the horizon.
   if (AttackCast.frame(g,'blackhole',rot*2.2,R*6.55)) {
     g.rotate(-.254); g.scale(1,.212);
+    for (const [q, w] of [[1.52, .022], [2.06, .015], [2.62, .011]]) {     // gilded orbits, broken where they pass behind
+      const orbit = new Path2D(); orbit.arc(0, 0, R * q, .12, Math.PI - .12); orbit.moveTo(R * q * Math.cos(3.9), R * q * Math.sin(3.9)); orbit.arc(0, 0, R * q, 3.9, 3.16, true); BattleArt.gild(g, orbit, R * w, .8);
+    }
     for(let i=0;i<28;i++) {
       const radius=R*(1.35+(i%9)*.172);
       const az=i*2.4+rot*(.42+.022*i);
@@ -472,12 +475,13 @@ function paintNinja(g, x, y, s, a, t, tier = 1, facing = 1) {
 }
 
 function paintMeteor(g, hx, hy, dx, dy, sz, rocks, tier = 1, time = 0) {
-  const { shape, gradient, halo } = BattleArt;
+  const { shape, gradient, halo, engrave } = BattleArt;
   const fire = tier===3 ? '#cc58ff' : tier===2 ? '#ff4034' : '#ff812a';
   g.save(); g.translate(hx,hy); g.rotate(Math.atan2(dy,dx)); g.scale(sz,sz);
   const length = 181 + 27*Math.sin(time*.012 + rocks[0]*40);
   g.save(); g.scale(length/200,1);
   shape(g,'M-21 -4 Q-20 -36 35 -29 L23 -22 108 -18 78 -11 198 -6 131 2 171 8 69 12 93 24 43 18 61 32 9 25 Q-22 23 -21 -4',gradient(g,0,0,198,0,fire,fire+'aa',fire+'00'));
+  engrave(g, shape(g,'M-21 -4 Q-20 -36 35 -29 L23 -22 108 -18 78 -11 198 -6 131 2 171 8 69 12 93 24 43 18 61 32 9 25 Q-22 23 -21 -4'), .34);
   shape(g,'M-18 2 Q-19 -27 55 -20 L34 -11 162 -4 52 6 82 14 30 12 42 20 Q-18 23 -18 2',gradient(g,0,0,149,0,'#fffbd1','#ffb451',fire+'00'));
   g.restore();
   halo(g,0,0,47,fire);
@@ -1009,7 +1013,7 @@ function paintHoloCard(g, x, y, w, h, rot, spinY = 0, suit = '♠', rank = 'A', 
   // Deep velvet gradient body
   const fg = g.createLinearGradient(-w / 2, -h / 2, w / 2, h / 2);
   fg.addColorStop(0, P.bg0); fg.addColorStop(1, P.bg1);
-  g.fillStyle = fg; g.fill(cardP);
+  g.fillStyle = fg; g.fill(cardP); BattleArt.engrave(g, cardP, .5);
 
   // Diagonal holographic sheen + inner gold filigree frame
   g.save(); g.clip(cardP);
@@ -1056,7 +1060,7 @@ function paintHeroTarot(g, x, y, s, rot, tier = 1, t = 0) {
   if (cardP.roundRect) cardP.roundRect(-w / 2, -h / 2, w, h, 10); else cardP.rect(-w / 2, -h / 2, w, h);
   const bg = g.createLinearGradient(-w / 2, -h / 2, w / 2, h / 2);
   bg.addColorStop(0, P.bg0); bg.addColorStop(1, P.bg1);
-  g.fillStyle = bg; g.fill(cardP);
+  g.fillStyle = bg; g.fill(cardP); BattleArt.engrave(g, cardP, .55);
   g.save(); g.clip(cardP);
   // Radial sunburst filigree rays
   g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.24; g.rotate(t * 0.0012);
@@ -1224,6 +1228,7 @@ function paintKrakenWaves(g, x, y, s, rise, tier = 1, t = 0) {
   g.quadraticCurveTo(48, 44, 0, 46);
   g.quadraticCurveTo(-48, 44, -92, 26);
   g.closePath(); g.fill();
+  const swell = new Path2D('M-88 26 Q-70 4 -46 13 Q-24 -1 0 9 Q24 -1 46 13 Q70 4 88 26 Q48 40 0 42 Q-48 40 -88 26'); BattleArt.engrave(g, swell, .55);
   // Crisp anime curling white sea-foam crests
   g.strokeStyle = P.foam; g.lineWidth = 2.8;
   g.beginPath();
@@ -1669,6 +1674,7 @@ async function runShowdown(res) {
     if (!champ || !targets.length || reduceFx()) { releaseAll(); if (st) render(); return; }
     if (style === 'fist') AttackCast.warmHammer();
     else AttackCast.warm(style,tier);
+    BattleArt.prepare(W,H,style,tier);
     // The seal has its own charge sound. Save the air rush for motion.
     const intro = { thunder: 'thunder', dragon: 'roar', cannon: 'tick', ice: 'chime',
       kitsune: 'chime', wolf: 'roar', kraken: 'splat', swords: 'chime' }[style];

@@ -11,6 +11,36 @@ const BattleArt = (() => {
     if (edge) { g.strokeStyle = edge; g.lineWidth = width; g.stroke(path); }
     return path;
   }
+  // The painted card look shared with the creatures: brush dabs, engraved shade and a gold-leaf edge.
+  let weave;
+  function engrave(g, path, alpha = .3) {
+    if (!weave) {
+      const c = document.createElement('canvas'), q = c.getContext('2d'); c.width = c.height = 20;
+      q.strokeStyle = '#08081f'; q.lineWidth = 3.4; q.lineCap = 'square'; q.beginPath();
+      for (const k of [-10, 0, 10, 20, 30]) { q.moveTo(k - 2, 22); q.lineTo(k + 22, -2); } q.stroke();
+      weave = g.createPattern(c, 'repeat'); weave.setTransform(new DOMMatrix([.32, 0, 0, .32, 0, 0]));
+    }
+    g.save(); g.globalAlpha *= alpha; g.fillStyle = weave; g.fill(path); g.restore();
+  }
+  function gild(g, path, width, alpha = .9) {
+    g.save(); g.globalAlpha *= alpha; g.lineJoin = 'round';
+    g.strokeStyle = '#0b0a22'; g.lineWidth = width * 2.6; g.stroke(path);
+    g.strokeStyle = '#efc56c'; g.lineWidth = width; g.stroke(path); g.restore();
+  }
+  const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+  // Tapered dabs; `at` places each one and gives its lean and colour.
+  function* daub(g, count, rand, size, alpha, at) {
+    g.save(); g.globalAlpha *= alpha;
+    for (let i = 0; i < count; i++) {
+      if (i % 60 === 59) yield;
+      const [x, y, lean, c] = at(rand(), rand()), l = size * (.6 + rand() * 1.1), w = l * (.10 + rand() * .10), light = (rand() - .5) * 46;
+      const dx = Math.cos(lean) * l, dy = Math.sin(lean) * l, nx = -Math.sin(lean) * w, ny = Math.cos(lean) * w;
+      g.fillStyle = `rgb(${c.map(v => Math.max(0, Math.min(255, v + light * (.35 + v / 200)) | 0)).join()})`;
+      g.beginPath(); g.moveTo(x - dx, y - dy); g.quadraticCurveTo(x - dx * .2 + nx * 1.5, y - dy * .2 + ny * 1.5, x + dx, y + dy);
+      g.quadraticCurveTo(x + dx * .1 - nx, y + dy * .1 - ny, x - dx, y - dy); g.fill();
+    }
+    g.restore();
+  }
   function gradient(g, x, y, dx, dy, ...colors) {
     const ramp = g.createLinearGradient(x, y, dx, dy);
     colors.forEach((c, i) => ramp.addColorStop(i / (colors.length - 1), c));
@@ -42,7 +72,7 @@ const BattleArt = (() => {
 
   // A single illustrated horizon per battle. Painting this into a separate,
   // static layer leaves just the wind, snow and weapon on the active canvas.
-  function horizon(g, W, H, style, tier, rand) {
+  function* horizon(g, W, H, style, tier, rand) {
     const shrine = ['katana', 'kitsune', 'ninja'].includes(style);
     const sea = ['kraken', 'shark', 'cannon'].includes(style);
     const space = ['ufo', 'comet', 'blackhole', 'meteors'].includes(style);
@@ -56,7 +86,13 @@ const BattleArt = (() => {
       ['dragon','fist'].includes(style) ? ['#130818','#621329','#fb7225','#21061c'] :
       ['#0b0923','#482857','#ec9a5f','#201339'];
     g.fillStyle = gradient(g, 0, 0, 0, H, ...sky); g.fillRect(0, 0, W, H);
-    const u = Math.min(W, H);
+    const u = Math.min(W, H), dab = arSeeded('paint' + style + tier), tones = sky.map(rgb);     // its own seed keeps the scene's layout
+    const tone = k => { k = clamp(k) * (tones.length - 1); const i = Math.min(tones.length - 2, k | 0); return tones[i].map((v, c) => v + (tones[i + 1][c] - v) * (k - i)); };
+    const lamp = !['wolf', 'thunder'].includes(style), heart = [W * (shrine ? .30 : .72), H * .41];
+    yield* daub(g, 460, dab, u * .11, .42, (a, b) => {     // the sky circles its light; deep space drifts
+      const x = a * W, y = b * H, lean = space ? -.35 + .5 * Math.sin(x / W * 5 + y / H * 3) : winter || Math.hypot(x - heart[0], y - heart[1]) > u * .42 || !lamp ? .34 * Math.sin(x / W * 6 + y / H * 4) : Math.atan2(y - heart[1], x - heart[0]) + Math.PI / 2;
+      return [x, y, lean, tone(y / H + (dab() - .5) * .14)];
+    });
     if (winter) {
       // Aurora curtains, their lower fringe following two intersecting waves.
       for (let j = 0; j < 2; j++) {
@@ -80,6 +116,12 @@ const BattleArt = (() => {
       planet.addColorStop(0,'#050619'); planet.addColorStop(.78,'#221355');
       planet.addColorStop(.9,'#8b6dff'); planet.addColorStop(.92,'#fff'); planet.addColorStop(1,'#b648ff00');
       g.fillStyle = planet; g.fillRect(0, H * .72 - 19, W, H);
+      const globe = new Path2D(); globe.arc(cx, cy, r * .985, 0, tau); g.save(); g.clip(globe);
+      yield* daub(g, 260, dab, u * .10, .5, (a, b) => {
+        const t = -Math.PI / 2 + (a - .35) * 1.3, d = r * (.99 - b * b * .16); return [cx + Math.cos(t) * d, cy + Math.sin(t) * d, t + Math.PI / 2, b < .25 ? [126, 92, 214] : b < .5 ? [66, 42, 136] : [30, 20, 78]];
+      });
+      engrave(g, globe, .34); g.restore();
+      const rim = new Path2D(); rim.arc(cx, cy, r * .99, 0, tau); gild(g, rim, 1.6, .8);
       return;
     }
     if (!winter && !['wolf', 'thunder'].includes(style)) {
@@ -87,6 +129,11 @@ const BattleArt = (() => {
       halo(g, x, y, r * 2, '#ffd3a079');
       g.fillStyle = gradient(g, x, y-r, x, y+r, '#fffae4', shrine ? colors[1] : '#ffb983');
       g.beginPath(); g.arc(x, y, r, 0, tau); g.fill();
+      const moon = new Path2D(); moon.arc(x, y, r, 0, tau); g.save(); g.clip(moon);
+      const lit = rgb('#fffae4'), low = rgb(shrine ? colors[1] : '#ffb983');
+      yield* daub(g, 90, dab, r * .34, .55, (a, b) => [x + (a * 2 - 1) * r, y + (b * 2 - 1) * r, Math.atan2(b - .5, a - .5) + 1.6, lit.map((v, c) => v + (low[c] - v) * clamp(b * .75 + a * .35))]);
+      const shade = new Path2D(); shade.arc(x, y, r * 1.02, 0, tau); shade.arc(x - r * .30, y - r * .26, r * 1.02, 0, tau, true); engrave(g, shade, .42); g.restore();
+      gild(g, moon, 1.6, .85);
       if (shrine && tier > 1) {
         g.fillStyle = sky[0]; g.beginPath(); g.arc(x + r * .2, y - r * .18, r * .94, 0, tau); g.fill();
       }
@@ -97,19 +144,32 @@ const BattleArt = (() => {
     }
     for (let j = 0; j < 3; j++) {
       const fill = ['#24133683','#121332aa','#080b20'][j], base = H * (.72 + .13 * j);
-      g.fillStyle = fill; g.beginPath(); g.moveTo(0,H);
+      const ridge = new Path2D(), hill = new Path2D(), tops = []; hill.moveTo(0, H);
       for (let i = 0; i <= 80; i++) {
         const x = i * W / 80;
-        g.lineTo(x, base - u * (.09 * Math.sin(i*.2 + j*4) + .09 * rand() + .1 * Math.cos(i*.41+j)));
+        const y = base - u * (.09 * Math.sin(i*.2 + j*4) + .09 * rand() + .1 * Math.cos(i*.41+j));
+        hill.lineTo(x, y); i ? ridge.lineTo(x, y) : ridge.moveTo(x, y); tops.push(y);
       }
-      g.lineTo(W,H); g.fill();
+      hill.lineTo(W,H); g.fillStyle = fill; g.fill(hill);
+      if (!sea) {     // strokes fall down each slope, catching the sky's light along the crest
+        const rock = rgb(fill), glow = tone(.62); g.save(); g.clip(hill);
+        yield* daub(g, 240, dab, u * .055, .62, (a, b) => {
+          const i = Math.min(79, a * 80 | 0), fall = b * b * u * .34, k = clamp(1 - fall / (u * .16)) * (.46 - j * .09), slope = tops[i + 1] - tops[i];
+          return [a * W, tops[i] + fall, slope > 0 ? 1.05 : 2.1, rock.map((v, c) => v + 8 + (glow[c] - v) * k)];
+        });
+        engrave(g, hill, .26); g.restore();
+      }
+      if (!winter) gild(g, ridge, 1.1, .34 + j * .14);
       if (winter) {
         for (let i = -1; i < 9; i++) {
           const x = (i + rand()) * W / 8, y = base - u * (.14 + .24 * rand());
           g.save(); g.translate(x,y); g.scale(u*.003, u*.003);
           shape(g,'M-111 143 L-49 48 -34 45 0 0 43 41 47 62 139 143 Z', ['#406aae','#194584','#102951'][j]);
-          shape(g,'M0 0 L43 41 47 62 139 143 13 91 22 72 -6 40 Z','#061c4d99');
+          engrave(g, shape(g,'M0 0 L43 41 47 62 139 143 13 91 22 72 -6 40 Z','#061c4d99'), .55);
           shape(g,'M-69 80 L-49 48 -34 45 0 0 43 41 18 28 25 49 0 13 -11 45 -16 34 Z','#b9ffffb0');
+          g.save(); g.clip(shape(g,'M-111 143 L-49 48 -34 45 0 0 43 41 47 62 139 143 Z'));
+          yield* daub(g, 22, dab, 26, .34, (p, q) => [p * 230 - 105, q * 140, p < .46 ? 2.2 : .85, p < .46 ? [92, 168, 214] : [12, 38, 104]]); g.restore();
+          gild(g, shape(g,'M-111 143 L-49 48 -34 45 0 0 43 41 47 62 139 143'), 1.5, .7);
           g.restore();
         }
       }
@@ -119,7 +179,7 @@ const BattleArt = (() => {
       for (let i = 0; i < 5; i++) {
         g.fillStyle = '#100b23'; g.fillRect(-23,-37,46,40);
         g.fillStyle = '#ffbc79'; for (let k=-3;k<=3;k++) g.fillRect(k*6,-18,2,8);
-        shape(g,'M-53 -29 Q-27 -20 0 -52 Q28 -20 53 -29 L39 -19 -39 -19Z','#100b23');
+        gild(g, shape(g,'M-53 -29 Q-27 -20 0 -52 Q28 -20 53 -29 L39 -19 -39 -19Z','#100b23'), 1.1, .75);
         g.translate(0,-29); g.scale(.89,.94);
       }
       shape(g,'M-5 -18 L0 -96 5 -18Z','#100b23'); g.restore();
@@ -133,6 +193,10 @@ const BattleArt = (() => {
     }
     if (sea) {
       g.fillStyle = gradient(g,0,.67*H,0,H,'#279abd','#0a436f','#020c20'); g.fillRect(0,.67*H,W,H);
+      const deep = [[52, 170, 200], [14, 84, 124], [4, 22, 44]];
+      yield* daub(g, 420, dab, u * .09, .5, (a, b) => { const k = b * 1.99, i = k | 0; return [a * W, (.675 + .33 * b) * H, (dab() - .5) * .16, deep[i].map((v, c) => v + (deep[i + 1][c] - v) * (k - i))]; });
+      const water = new Path2D(); water.rect(0, .67 * H, W, H); engrave(g, water, .20);
+      const shore = new Path2D(); shore.moveTo(0, .67 * H); shore.lineTo(W, .67 * H); gild(g, shore, 1.1, .6);
       for (let i=0;i<280;i++) {
         g.fillStyle = i%3 ? '#87eeff66' : '#0615308c';
         g.fillRect(rand()*W, (.67+.33*rand())*H, 3+rand()*u*.11, 1+rand()*2);
@@ -140,14 +204,28 @@ const BattleArt = (() => {
     }
   }
 
-  function stage(E, fx, style, tier) {
-    const { W,H } = E, canvas = document.createElement('canvas');
-    const scale = Math.min(1, 1280 / Math.max(W,H));
+  // The scenery is painted a few milliseconds per frame while the attack charges, then finished on entrance.
+  const easels = [];
+  function easel(W, H, style, tier) {
+    const key = [W, H, style, tier].join();
+    if (easels[0]?.key === key) return easels[0].paint;
+    const canvas = document.createElement('canvas'), scale = Math.min(1, 1280 / Math.max(W,H));
     canvas.width = Math.ceil(W*scale); canvas.height = Math.ceil(H*scale);
     canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;opacity:0;z-index:2;transition:opacity .28s';
     const g = canvas.getContext('2d'); g.scale(scale,scale);
-    const rand = arSeeded(style + tier);
-    horizon(g,W,H,style,tier,rand);
+    const strokes = horizon(g,W,H,style,tier,arSeeded(style + tier));
+    let done = false;
+    const paint = budget => { const end = performance.now() + budget; while (!done && performance.now() < end) done = strokes.next().done; return done ? canvas : null; };
+    easels[0] = { key, paint }; return paint;
+  }
+  function prepare(W, H, style, tier) {
+    const paint = easel(W,H,style,tier), next = () => { if (easels[0]?.paint === paint && !paint(3)) requestAnimationFrame(next); };
+    requestAnimationFrame(next);
+  }
+
+  function stage(E, fx, style, tier) {
+    const { W,H } = E, rand = arSeeded(style + tier + 'air');
+    const canvas = easel(W,H,style,tier)(Infinity); easels.length = 0;
     fx.append(canvas);
     const petals = ['katana','kitsune','ninja'].includes(style), snow = style === 'ice';
     const sea = ['kraken','shark','cannon'].includes(style);
@@ -220,7 +298,8 @@ const BattleArt = (() => {
     }
     if (draw < 1) {
       g.save(); g.translate(17+draw*278, draw*draw*-36); g.rotate(-draw*.21); g.globalAlpha *= clamp((1-draw)*3);
-      shape(g,'M0 -14 Q177 -2 273 -43 L280 -20 Q169 23 0 15Z',gradient(g,0,-10,0,16,dark,'#070918','#434363','#0b0b21'),'#050819',3);
+      shape(g,'M0 -14 Q177 -2 273 -43 L280 -20 Q169 23 0 15Z',gradient(g,0,-10,0,16,dark,'#1a1c38','#4c4c72','#0b0b21'),'#050819',3);
+      const sheath = shape(g,'M0 -14 Q177 -2 273 -43 L280 -20 Q169 23 0 15Z'); engrave(g, sheath, .5); gild(g, sheath, 1.5);
       g.fillStyle=metal; g.fillRect(-3,-16,12,33); g.fillRect(17,-14,3,30);
       shape(g,'M28 5 Q104 -6 151 2 M72 0 L115 -8',null,'#ebc07d',1.4);
       for (let i=0;i<6;i++) blossom(g,48+i*22, i%2 ? -5:5, i%2 ? 6:8, i%2 ? red:silk);
@@ -276,10 +355,11 @@ const BattleArt = (() => {
     const [dark,blue,light] = frostColors[tier];
     g.save(); g.translate(x,y); g.rotate(angle); g.scale(len/200,width/32);
     if (AttackCast.frame(g,'ice',time/48,224)) {
-      shape(g,'M-102 0 L-58 -27 -35 -33 104 0 -34 33 -59 28Z',null,'#d2ffff',1.45);
+      shape(g,'M-102 0 L-58 -27 -35 -33 104 0 -34 33 -59 28Z','#0b1c5e');
       shape(g,'M-100 0 L-36 -28 105 0 -36 -12Z',gradient(g,-80,-16,96,0,dark,blue,light,'#fff'));
-      shape(g,'M-100 0 L-40 26 105 0 -33 8Z',gradient(g,-60,0,90,0,blue,dark,light,'#fff'));
+      engrave(g, shape(g,'M-100 0 L-40 26 105 0 -33 8Z',gradient(g,-60,0,90,0,blue,dark,light,'#fff')), .55);
       shape(g,'M-36 -27 L-12 -8 102 0Z M-39 25 L-25 18 102 0Z','#defbff99');
+      gild(g, shape(g,'M-102 0 L-58 -27 -35 -33 104 0 -34 33 -59 28Z'), 1.5);
       // Facet glints travel from the base to the point during the draw.
       const shine=(time%610)/610;
       shape(g,'M-98 0 L-36 -3 99 0 -36 3Z','#ffffffba');
@@ -333,7 +413,9 @@ const BattleArt = (() => {
     g.clip();
     g.fillStyle=gradient(g,x,r.top,x,r.bottom,light+'74',blue+'99',dark+'af');
     g.beginPath(); g.arc(x,y,Math.hypot(r.width,r.height)*clamp(k*2),0,tau); g.fill();
-    g.restore();
+    const pane=new Path2D(); pane.rect(r.left,r.top,r.width,r.height); engrave(g,pane,.4*clamp(k*2)); g.restore();
+    const frame=new Path2D(); if (frame.roundRect) frame.roundRect(r.left,r.top,r.width,r.height,14); else frame.rect(r.left,r.top,r.width,r.height);
+    gild(g,frame,1.6,clamp(k*2));
     // Stagger the peaks to grow out from the point of contact, then
     // splinter them from the inside before the hand is released.
     const count = 4 + tier * 2;
@@ -373,7 +455,7 @@ const BattleArt = (() => {
         if (x < -48 || x > E.W+48 || y > E.H+48) continue;
         g.save(); g.translate(x,y); g.rotate(p.a+p.spin*age);
         g.scale(p.len,p.len*Math.cos(p.a+age*7));
-        shape(g,'M-.5 0 L-.14 -.31 .54 .02 -.26 .23Z',frostColors[tier][1],'#daffff',.035);
+        shape(g,'M-.5 0 L-.14 -.31 .54 .02 -.26 .23Z',frostColors[tier][1],'#efc56c',.05);
         shape(g,'M-.5 0 L-.14 -.31 .54 .02Z','#bcffff');
         shape(g,'M-.14 -.31 L.54 .02 -.06 -.1Z','#fff'); g.restore();
       }
@@ -749,5 +831,5 @@ const BattleArt = (() => {
       g.restore();
     });
   }
-  return { dragonFire, burnHand, handAftermath, ashDisintegrate, spellCore, pullCharge, stylePalette, tempest, aftermath, stage, katana, swing, cut, ice, snowSeal, glacier, shatter, gleam, halo, gradient, shape };
+  return { dragonFire, burnHand, handAftermath, ashDisintegrate, spellCore, pullCharge, stylePalette, tempest, aftermath, stage, prepare, katana, swing, cut, ice, snowSeal, glacier, shatter, gleam, halo, gradient, shape, engrave, gild };
 })();

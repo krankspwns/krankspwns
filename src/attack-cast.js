@@ -182,7 +182,7 @@ const AttackCast = (() => {
     const image=new Image();
     sheets.set(key,null);
     if(style==='cannon') image.cols=2;
-    image.src='/models/crown/'+key+'.webp?v=5';
+    image.src='/models/crown/'+key+'.webp?v=6';
     image.decode().then(()=>sheets.set(key,image),()=>sheets.delete(key));
     if(style==='ufo'&&tier===3) warm(style,2);
   }
