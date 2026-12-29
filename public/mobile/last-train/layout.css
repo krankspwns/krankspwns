@@ -113,8 +113,6 @@ body.lt-mobile #pf-dock {position:absolute;top:var(--top);right:var(--right);bot
 .lt-mobile .cabin-scene .night-track {grid-column:1;margin:0}
 .lt-mobile #lt-app .lounge-scene>.scene-hud {grid-column:1/-1}
 .lt-mobile #lt-app .lounge-scene>.lounge-console {grid-column:2;grid-row:2;padding:10px;margin:0}
-.lt-mobile #lt-app .finale-scene {grid-column:1/-1;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:start;gap:12px}
-.lt-mobile .finale-scene .victory-actions {padding:10px}
 @media(max-width:960px){
   .lt-mobile .lt-gamecard .gamecard-stats {display:none}
   .lt-mobile .lt-gamecard .room-badge small {display:none}
@@ -146,12 +144,7 @@ body.lt-mobile #pf-dock {position:absolute;top:var(--top);right:var(--right);bot
 .lt-mobile .journey-columns>*:only-child {grid-column:1/-1}
 .lt-mobile .journey-columns>* {min-width:0}
 .lt-mobile #lt-app .finale {grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
-.lt-mobile .finale-scene .winner-stage {padding:12px}
-.lt-mobile .winner-heading h1 {font-size:24px}
-.lt-mobile .finale-scene .final-roles {grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
 .lt-mobile .finale-scene .final-manifest {padding:12px;min-width:0}
-.lt-mobile .finale-scene .victory-actions {grid-column:2;grid-row:1}
-.lt-mobile .finale-scene .final-manifest {grid-column:1/-1}
 .lt-mobile .victory-actions .pf-bot-controls {margin:0}
 .lt-mobile .victory-actions .pf-bot-controls>p {display:none}
 .lt-mobile .victory-actions .pf-bot-row {grid-template-columns:repeat(auto-fit,minmax(100px,1fr))}
@@ -702,21 +695,6 @@ body.lt-mobile:has(.role-dock.revealed) {overflow:hidden}
 .lt-mobile .cast-member > .traveller-model.standing > .portrait {visibility:hidden}
 .lt-mobile .floor-person .floor-face.cast-member {width:clamp(46px,17dvh,84px)!important;height:clamp(46px,17dvh,84px)!important;border:0;border-radius:0;background:none;overflow:visible}
 
-/* Leave replay controls alongside the cast even when nine players win. */
-.lt-mobile #lt-app .finale-scene {grid-template-columns:minmax(0,1fr) clamp(200px,32vw,360px)}
-.lt-mobile .finale-scene .winner-stage {min-width:0;padding:10px}
-.lt-mobile .winner-heading :is(.eyebrow,.victory-mark,p),.lt-mobile .winner-team-label {display:none}
-.lt-mobile .winner-heading h1 {font-size:clamp(19px,5.6dvh,34px);margin:0 0 4px}
-.lt-mobile .winner-cast {
-  display:flex;justify-content:safe center;overflow-x:auto;scroll-snap-type:x proximity;
-  scrollbar-width:thin;scrollbar-color:#d6b780 #171327;gap:6px;padding-top:6px
-}
-.lt-mobile .winner-person {flex:0 0 clamp(82px,min(31dvh,25% - 5px),180px);scroll-snap-align:center;padding:0 0 5px}
-.lt-mobile .winner-person::before {inset:0}
-.lt-mobile .winner-nameplate {padding:4px 0 0}
-.lt-mobile .winner-nameplate b {font-size:clamp(11px,3dvh,15px);white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
-.lt-mobile .finale-scene .victory-actions {margin:0;padding:0;width:100%}
-.lt-mobile .finale-scene .final-manifest {margin-top:0}
 .lt-mobile #lt-app .victory-actions .departure-button {height:46px;min-height:46px;padding-block:4px!important}
 .lt-mobile .victory-actions .departure-icon {width:30px;height:30px}
 .lt-mobile .victory-actions .departure-copy {border:0;padding:0}
@@ -970,3 +948,13 @@ body.lt-mobile:has(.role-dock.revealed) {overflow:hidden}
 .lt-mobile .boarding-departure-shade {animation-name:station-dark}
 @keyframes station-leaves {0%,100%{opacity:1}}
 @keyframes station-dark {0%,28%{opacity:0}78%,100%{opacity:1}}
+
+/* The ending: the live platform fills the first screen, with the buttons down its right edge. */
+.lt-mobile #lt-app .finale-scene {grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.lt-mobile .finale-scene .winner-stage {height:calc(100dvh - var(--head,74px));min-height:270px;max-height:900px}
+.lt-mobile .ending-stage {height:100%}
+.lt-mobile .finale-scene .final-manifest {margin-top:0}
+.lt-mobile #lt-app .finale-scene .victory-actions {
+  position:absolute;z-index:4;inset:auto 10px 10px auto;width:clamp(176px,24vw,300px);margin:0;padding:9px;
+  border:1px solid #d6a75f5c;border-radius:14px;background:#0a1020c9
+}

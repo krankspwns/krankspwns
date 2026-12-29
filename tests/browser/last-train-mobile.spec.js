@@ -364,7 +364,14 @@ test('landscape browser carries the live cast from briefing onto the platform',a
     room.version++;
     const cast=page.locator('.winner-person');
     await expect(cast).toHaveCount(room.players.filter(p=>rules.group(p)!=='saboteur').length);
-    await expect(cast.first().locator('.arfigure.standing canvas')).toBeVisible();
+    // The live party on the train roof: everyone loaded, and the winners' plates hung by the scene.
+    await expect(page.locator('.ending-stage.ready canvas')).toHaveAttribute('data-loaded',String(room.players.length),{timeout:30000});
+    await expect(cast.first()).toBeVisible({timeout:15000});
+    await expect(page.getByRole('heading',{name:'The good team wins!'})).toBeInViewport({ratio:.99});
+    const party=await page.locator('.ending-stage canvas').elementHandle();
+    room.version++;
+    await page.waitForTimeout(1500);
+    expect(await party.evaluate(n=>n.isConnected)).toBe(true);
     await expect(page.locator('.victory-actions .departure-button')).toBeInViewport({ratio:.99});
     await page.screenshot({path:info.outputPath('web-results.png')});
     expect(errors).toEqual([]);

@@ -575,7 +575,6 @@
   function travellerFigure(p, cls) {
     if (window.trainMobileLayout && p?.id) {
       const figure = lobbyFigure(p);
-      if (cls === 'standing-traveller') figure.dataset.poseWinner = 'true';
       return el('div', { class: cls + ' cast-member', 'aria-hidden': 'true' }, figure);
     }
     const face = avatar(p);
@@ -593,7 +592,8 @@
       import('/last-train-station.js?v=1').then(m=>m.preloadStation()).catch(()=>{});
       import('/last-train-night.js?cabin=11').catch(()=>{});
       import('/last-train-pass.js').then(m=>m.preloadPass()).catch(()=>{});
-      import('/last-train-ballot.js?v=1').catch(()=>{});
+      import('/last-train-ballot.js?v=2').catch(()=>{});
+      import('/last-train-ending.js?v=1').catch(()=>{});
     }
     lobbyModels ??= import('/avatars3d/battle.js').catch(() => { lobbyModels = null; });
     lobbyModels.then(renderer => {
@@ -1845,7 +1845,6 @@
         return el('details', { class: 'night-accordion', 'data-details': 'log-night-' + round, open: round === state.round }, el('summary', {}, nightBadge(round), txt('b', '', 'From Nightfall To The Vote'), txt('small', '', outsCount ? outsCount + ' Out' : 'All Aboard'), txt('span', 'accordion-chevron', '⌄')), el('div', { class: 'night-log-body' }, ...entries.map(entry => el('section', { class: 'night-log-event' }, el('h3', {}, entry.type === 'night' ? 'At Daybreak' : entry.reason === 'revote' ? 'First vote · tied' : entry.attempt === 2 ? 'Re-vote' : 'The group’s vote'), outs(entry), entry.votes ? ledger(entry) : null))));
       }))) : null;
   }
-  const standingTraveller = p => travellerFigure(p, 'standing-traveller');
   const AWARDS = [
     ['eye', 'Sharpest Eye', 'Most votes on Saboteurs', '<svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="mEr" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#16656a"/><stop offset=".5" stop-color="#3fc7c0"/><stop offset="1" stop-color="#16656a"/></linearGradient><linearGradient id="mErim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff4c8"/><stop offset=".35" stop-color="#e6b453"/><stop offset=".7" stop-color="#a8701f"/><stop offset="1" stop-color="#ffe29a"/></linearGradient><radialGradient id="mEf" cx=".38" cy=".3" r=".85"><stop offset="0" stop-color="#1a4d5c"/><stop offset="1" stop-color="#0b1f2c"/></radialGradient></defs><path d="M17 1h11l7 23-8.5 5z" fill="url(#mEr)"/><path d="M47 1H36l-7 23 8.5 5z" fill="url(#mEr)"/><path d="M22.5 1h2.5l7 23-2.4 1.4zM41.5 1H39l-7 23 2.4 1.4z" fill="#fff" opacity=".22"/><ellipse cx="32" cy="61" rx="15" ry="2.2" fill="#000" opacity=".28"/><circle cx="32" cy="39" r="21" fill="url(#mErim)"/><circle cx="32" cy="39" r="21" fill="none" stroke="#7a4e14" stroke-width=".8" opacity=".6"/><circle cx="32" cy="39" r="16.6" fill="url(#mEf)"/><circle cx="32" cy="39" r="16.6" fill="none" stroke="#5a3a0e" stroke-width="1" opacity=".55"/><circle cx="32" cy="39" r="18.8" fill="none" stroke="#fff3c6" stroke-width=".7" stroke-dasharray="1.2 2.2" opacity=".8"/><circle cx="29.5" cy="37" r="10.2" fill="#d9fbff" opacity=".2" stroke="#f2feff" stroke-width="2.8"/><path d="M36.8 44.3l6.4 6.4" stroke="#f2ce86" stroke-width="4.8" stroke-linecap="round"/><path d="M36.8 44.3l6.4 6.4" stroke="#7a4e14" stroke-width="1" stroke-linecap="round" opacity=".5"/><path d="M21.6 37q7.9-7.6 15.8 0-7.9 7.6-15.8 0z" fill="#fff"/><circle cx="29.5" cy="37" r="3.7" fill="#14a3ad"/><circle cx="29.5" cy="37" r="1.7" fill="#04212a"/><circle cx="30.8" cy="35.7" r=".9" fill="#fff"/><path d="M17.5 31a16 16 0 0 1 11-8.5" stroke="#fff" stroke-width="2.2" stroke-linecap="round" fill="none" opacity=".55"/><path d="M50 18l1.1 2.7 2.7 1.1-2.7 1.1L50 25.6l-1.1-2.7-2.7-1.1 2.7-1.1z" fill="#fff6d2"/></svg>'],
     ['liar', 'Best Liar', 'The Saboteur who hid best', '<svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="mLr" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6a2a5c"/><stop offset=".5" stop-color="#d46ab0"/><stop offset="1" stop-color="#6a2a5c"/></linearGradient><linearGradient id="mLrim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff4c8"/><stop offset=".35" stop-color="#e6b453"/><stop offset=".7" stop-color="#a8701f"/><stop offset="1" stop-color="#ffe29a"/></linearGradient><radialGradient id="mLf" cx=".38" cy=".3" r=".85"><stop offset="0" stop-color="#5a2a62"/><stop offset="1" stop-color="#21102a"/></radialGradient></defs><path d="M17 1h11l7 23-8.5 5z" fill="url(#mLr)"/><path d="M47 1H36l-7 23 8.5 5z" fill="url(#mLr)"/><path d="M22.5 1h2.5l7 23-2.4 1.4zM41.5 1H39l-7 23 2.4 1.4z" fill="#fff" opacity=".22"/><ellipse cx="32" cy="61" rx="15" ry="2.2" fill="#000" opacity=".28"/><circle cx="32" cy="39" r="21" fill="url(#mLrim)"/><circle cx="32" cy="39" r="21" fill="none" stroke="#7a4e14" stroke-width=".8" opacity=".6"/><circle cx="32" cy="39" r="16.6" fill="url(#mLf)"/><circle cx="32" cy="39" r="16.6" fill="none" stroke="#5a3a0e" stroke-width="1" opacity=".55"/><circle cx="32" cy="39" r="18.8" fill="none" stroke="#fff3c6" stroke-width=".7" stroke-dasharray="1.2 2.2" opacity=".8"/><g transform="rotate(14 36 38)"><path d="M29 29h14v8.5c0 5.5-3.2 9.5-7 9.5s-7-4-7-9.5z" fill="#9b5bb5" stroke="#e9c9ff" stroke-width=".8"/><path d="M31.6 35.2q1.6-1.4 3.2 0M37.4 35.2q1.6-1.4 3.2 0" stroke="#2a0f3a" stroke-width="1.4" fill="none" stroke-linecap="round"/><path d="M32.6 42.4q3.4-2.6 6.8 0" stroke="#2a0f3a" stroke-width="1.3" fill="none" stroke-linecap="round"/></g><g transform="rotate(-12 28 40)"><path d="M20.5 30.5h15v9c0 6-3.4 10-7.5 10s-7.5-4-7.5-10z" fill="#fffaf2" stroke="#c9a96a" stroke-width=".8"/><path d="M23 36.5q1.8-1.8 3.6 0M29.4 36.5q1.8-1.8 3.6 0" stroke="#3a1a40" stroke-width="1.5" fill="none" stroke-linecap="round"/><path d="M23.8 41.6q4.2 3.6 8.4 0" stroke="#c3366f" stroke-width="1.6" fill="none" stroke-linecap="round"/><circle cx="23" cy="39.6" r="1.2" fill="#ff9ab8" opacity=".7"/><circle cx="33" cy="39.6" r="1.2" fill="#ff9ab8" opacity=".7"/></g><path d="M17.5 31a16 16 0 0 1 11-8.5" stroke="#fff" stroke-width="2.2" stroke-linecap="round" fill="none" opacity=".55"/><path d="M50 18l1.1 2.7 2.7 1.1-2.7 1.1L50 25.6l-1.1-2.7-2.7-1.1 2.7-1.1z" fill="#fff6d2"/></svg>'],
@@ -1942,18 +1941,50 @@
     b.innerHTML = '<span class="chip-icon">' + CHIP_ICONS[icon] + '</span><span class="chip-copy"><b></b><small></small></span>';
     b.querySelector('b').textContent = title; b.querySelector('small').textContent = sub; return b;
   }
+  // The last stop is one live scene. It outlives page redraws, so the party never starts over.
+  let ending;
+  function endingScene(bad) {
+    const key = [state.code, state.match, state.winner].join(':');
+    if (ending?.key === key) return ending.stage;
+    dropEnding();
+    const canvas = el('canvas', {'aria-hidden':'true'}), began = performance.now();
+    const people = [...state.players].sort((a, b) => (b.id === state.meId) - (a.id === state.meId)).map(p => {
+      const won = (p.group === 'saboteur') === bad;
+      return {...publicLook(p), won, tag:el('article', {class:(won ? 'winner-person' : 'loser-person') + (p.id === state.meId ? ' mine' : '')},
+        avatar(p, 'ending-face'), txt('b', '', p.id === state.meId ? 'You' : p.name), txt('small', '', role(p.role).name))};
+    });
+    const stage = el('div', {class:'ending-stage'}, canvas,
+      el('div', {class:'winner-cast', role:'list', 'aria-label':'The winning team'}, ...people.filter(p => p.won).map(p => p.tag)),
+      el('div', {class:'loser-cast', role:'list', 'aria-label':'The other team'}, ...people.filter(p => !p.won).map(p => p.tag)),
+      el('div', {class:'winner-heading'}, el('img', {src:'/last-train/verdict-' + state.winner + '.webp', alt:''}), el('div', {}, el('h1',{},bad ? 'The Saboteurs win!' : 'The good team wins!'), txt('small','winner-reason',state.winReason))));
+    for (const p of people) p.tag.setAttribute('role', 'listitem');
+    const mine = ending = {key, stage};
+    import('/last-train-ending.js?v=1').then(({mount}) => {
+      if (ending !== mine) return;
+      const clock = () => {
+        const panel = stage.parentElement?.querySelector('.victory-actions');
+        const beside = panel && getComputedStyle(panel).position === 'absolute';
+        return {calm:!motionOK, elapsed:(performance.now() - began) / 1000, side:beside ? panel.offsetWidth + 12 : 0};
+      };
+      mine.stop = mount(canvas, state.winner, people, clock);
+    }).catch(() => stage.classList.add('plain'));
+    return stage;
+  }
+  function dropEnding() { ending?.stop?.(); ending = null; }
   function finale() {
-    const latest = state.history.at(-1), bad = state.winner === 'bad';
-    const winners = state.players.filter(p => (p.group === 'saboteur') === bad);
+    const latest = state.history.at(-1), bad = state.winner === 'bad', few = state.players.filter(p => !p.departed).length < 5, host = state.hostId === state.meId;
+    const cast = side => state.players.filter(p => (p.group === 'saboteur') === (side === 'bad'));
     return el('div', {class:'finale'}, el('section', {class:'world finale-scene ' + (bad ? 'bad-victory' : 'good-victory')},
-      el('div', {class:'winner-stage'}, art('lounge-room'), el('div', {class:'winner-heading'}, txt('span','eyebrow','THE LAST WORD'), trainMark('victory-mark'), el('h1',{},bad ? 'The Saboteurs win!' : 'The good team wins!'), txt('p','',bad ? 'They played their part. They kept their secrets.' : 'The truth made it through the night.'), txt('small','winner-reason',state.winReason)),
-        txt('div','winner-team-label','THE WINNING TEAM'), el('div', {class:'winner-cast',style:'--winners:'+winners.length+';--winner-columns:'+Math.min(3,winners.length)}, ...winners.map(p => el('article',{class:'winner-person'},standingTraveller(p),el('div',{class:'winner-nameplate'},el('b',{},p.name + (p.id === state.meId ? ' · You' : '')),txt('small','',role(p.role).name))))),
-        el('div',{class:'victory-actions'},botControls(),state.hostId === state.meId ? startJourneyButton(state.players.filter(p => !p.departed).length < 5, true) : txt('p','waiting','The host can start another journey.'), el('div', { class: 'victory-role-actions' }, ...[
-          state.hostId === state.meId ? actionChip('roles', 'Choose Roles', state.settings.autoShuffle ? 'Pick by hand' : 'Set the mix', roleSettingsDialog, state.players.filter(p => !p.departed).length < 5) : null,
+      el('div', {class:'winner-stage'}, endingScene(bad),
+        el('div',{class:'victory-actions'},botControls(),host ? startJourneyButton(few, true) : txt('p','waiting','The host can start another journey.'), el('div', { class: 'victory-role-actions' }, ...[
+          host ? actionChip('roles', 'Choose Roles', state.settings.autoShuffle ? 'Pick by hand' : 'Set the mix', roleSettingsDialog, few) : null,
           // With auto shuffle on, every new journey already draws a fresh mix.
-          state.hostId === state.meId ? actionChip('shuffle', 'Shuffle Roles', 'Random mix', () => send('shuffleRoles'), state.players.filter(p => !p.departed).length < 5) : null,
+          host ? actionChip('shuffle', 'Shuffle Roles', 'Random mix', () => send('shuffleRoles'), few) : null,
           latest?.votes ? actionChip('votes', 'Final Vote', 'Who voted whom', () => ledgerDialog(latest), false, 'final-vote') : null].filter(Boolean)))),
-      el('section',{class:'panel final-manifest'},txt('span','eyebrow','BEHIND EVERY FACE'),el('h2',{},'The Full Cast'),el('div',{class:'final-roles'},...state.players.map(p=>el('div',{class:'final-role '+p.group},avatar(p,'role-icon'),el('div',{},txt('b','',p.name + (p.id === state.meId ? ' · You' : '')),txt('small','',role(p.role).name + ' · ' + (p.group === 'saboteur' ? 'BAD' : 'GOOD')))))))),awardsPanel(),claimsPanel(),questsPanel(),nightReplay(),ghostStrip(),chatLog(),history());
+      el('section',{class:'panel final-manifest'},txt('span','eyebrow','BEHIND EVERY FACE'),el('h2',{},'The Full Cast'),
+        el('div',{class:'final-roles'},...['good','bad'].map(side => el('div',{class:'final-team ' + side, style:'--cast:' + cast(side).length},
+          el('header',{},el('img',{src:'/last-train/verdict-' + side + '.webp',alt:''}),txt('b','',side === 'bad' ? 'BAD TEAM' : 'GOOD TEAM'),(side === 'bad') === bad ? txt('small','','WINNERS') : null),
+          el('div',{class:'final-cards'},...cast(side).map(p => el('div',{class:'final-role ' + p.group},rolePortrait(p.role,'cast-art'),avatar(p,'cast-face'),el('div',{},txt('b','',p.name + (p.id === state.meId ? ' · You' : '')),txt('small','',role(p.role).name)))))))))),awardsPanel(),claimsPanel(),questsPanel(),nightReplay(),ghostStrip(),chatLog(),history());
   }
   // Ghost guess: right after going out, good players lock in who they think the Saboteurs are.
   const GHOST_ICON = '<svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="lt-ghost-body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#e3dcff"/><stop offset="1" stop-color="#a996f2"/></linearGradient><radialGradient id="lt-ghost-glow"><stop offset="0" stop-color="#b8a6ff" stop-opacity=".55"/><stop offset="1" stop-color="#b8a6ff" stop-opacity="0"/></radialGradient></defs><circle cx="23" cy="24" r="22" fill="url(#lt-ghost-glow)"/><path d="M22 5.5c-8.6 0-14 6.6-14 15.2v17.6c0 1.5 1.7 2.3 2.9 1.3l2.5-2.1 2.9 2.5a2.3 2.3 0 0 0 3 0l2.7-2.4 2.7 2.4a2.3 2.3 0 0 0 3 0l2.9-2.5 2.5 2.1c1.2 1 2.9.2 2.9-1.3V20.7c0-8.6-5.4-15.2-14-15.2z" fill="url(#lt-ghost-body)" stroke="#6d5bd0" stroke-width="1.3" stroke-linejoin="round"/><path d="M13 13.5c1.6-3.3 4.7-5.3 8.4-5.6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".9"/><ellipse cx="17.3" cy="20" rx="2.3" ry="3.1" fill="#2a1d55"/><ellipse cx="26.7" cy="20" rx="2.3" ry="3.1" fill="#2a1d55"/><circle cx="18" cy="18.9" r=".9" fill="#fff"/><circle cx="27.4" cy="18.9" r=".9" fill="#fff"/><ellipse cx="22" cy="26.6" rx="1.7" ry="2.1" fill="#2a1d55"/><circle cx="13.6" cy="24.6" r="1.9" fill="#ff9ec2" opacity=".55"/><circle cx="30.4" cy="24.6" r="1.9" fill="#ff9ec2" opacity=".55"/><path d="M33.5 27.5c2 .2 3.3 1 4 2.3" fill="none" stroke="#c9bdf7" stroke-width="3" stroke-linecap="round"/><circle cx="38.5" cy="33" r="5.2" fill="#bdf6ff55" stroke="#f2c86b" stroke-width="2.4"/><path d="M36.6 31.2a2.6 2.6 0 0 1 2.6-.9" fill="none" stroke="#fff" stroke-width="1.2" stroke-linecap="round"/><path d="M42.2 36.7l3.3 3.3" stroke="#d99a2b" stroke-width="3.2" stroke-linecap="round"/></svg>';
@@ -2419,6 +2450,7 @@
     voice.sync(state, seat);
     bridgeBoarding();
     if (!seat || !window.trainMobileLayout || !['briefing','boarding'].includes(state?.phase)) platformCanvas=null;
+    if (!seat || state?.phase !== 'finished') dropEnding();
     const playing = !!state && !!seat && state.phase !== 'lobby';
     root.classList.toggle('on-journey',playing);
     const content = !seat ? landing() : !state ? panel(el('h2',{},'Finding your train…'),btn('Try Again',poll,'secondary')) : state.phase === 'lobby' ? waitingRoom() : state.phase === 'finished' ? finale() : match();

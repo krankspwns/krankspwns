@@ -5,6 +5,7 @@ import * as T from '/vendor/three-0.170.0.module.min.js';
 import { resolution, limited } from './last-train-resolution.js';
 import { character, standAt } from './avatars3d/studio.js';
 import { carriageEnd } from './last-train-pass.js';
+import { TEAM, noise, truthMoon } from './last-train-moon.js';
 
 export const FIRE = 4.9; // seconds into the result: the cannon goes off
 const SPACE = FIRE + 0.62, // the smoke clears among the stars
@@ -14,7 +15,6 @@ const SPACE = FIRE + 0.62, // the smoke clears among the stars
 const ease = (t, a, b) => T.MathUtils.smoothstep(t, a, b);
 const mix = T.MathUtils.lerp;
 const nearest = (from, to) => from + Math.atan2(Math.sin(to - from), Math.cos(to - from));
-const TEAM = { bad: 0xff2f4b, good: 0x2bffa8 };
 
 function paint(w, h, draw) {
   const c = document.createElement('canvas');
@@ -25,11 +25,7 @@ function paint(w, h, draw) {
   map.colorSpace = T.SRGBColorSpace;
   return map;
 }
-const noise = (i, n) => {
-  const v = Math.sin((i + 1) * n) * 43758.5453;
-  return v - Math.floor(v);
-};
-// A soft edge of light around a ball: the bubble, the moon's haze and the planet's air.
+// A soft edge of light around a ball: the bubble and the planet's air.
 const rim = (color, power, strength, floor = 0) =>
   new T.ShaderMaterial({
     uniforms: { tint: { value: new T.Color(color) }, power: { value: power }, strength: { value: strength }, floor: { value: floor } },
@@ -155,26 +151,6 @@ function space(scene, soft) {
   cloud(0x3b2a8f, 0.75, 70, 26, -12, 8, -45, 0.4);
   cloud(0x1c5f8a, 0.6, 60, 18, 16, -2, -46, 0.5);
   cloud(0x8a2f7c, 0.4, 36, 12, 4, 6, -44, 0.35);
-  const aura = cloud(0xffffff, 0, 50, 34, 0, 0, -38);
-  const moonMap = paint(512, 256, (g, w, h) => {
-    g.fillStyle = '#d9d3cf';
-    g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 26; i++) {
-      g.fillStyle = `rgba(120,112,130,${0.05 + 0.1 * noise(i, 3.7)})`;
-      g.beginPath();
-      g.ellipse(noise(i, 17.3) * w, h * (0.15 + 0.7 * noise(i, 8.9)), 20 + 45 * noise(i, 4.1), 12 + 24 * noise(i, 6.2), 0, 0, 7);
-      g.fill();
-    }
-    for (let i = 0; i < 90; i++) {
-      const x = noise(i, 11.7) * w, y = h * (0.08 + 0.84 * noise(i, 23.1)), r = 2 + 13 * noise(i, 31.9) ** 3;
-      g.fillStyle = '#ffffff70';
-      g.beginPath(); g.arc(x + r * 0.16, y + r * 0.16, r * 1.12, 0, 7); g.fill();
-      g.fillStyle = '#9890a4';
-      g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
-      g.fillStyle = '#c0b9bf';
-      g.beginPath(); g.arc(x + r * 0.22, y + r * 0.22, r * 0.78, 0, 7); g.fill();
-    }
-  });
   // The world they left: snowfields, dark seas and cloud bands.
   const worldMap = paint(1024, 512, (g, w, h) => {
     const sea = g.createLinearGradient(0, 0, 0, h);
@@ -195,7 +171,7 @@ function space(scene, soft) {
       g.fill();
     }
   });
-  textures.push(moonMap, worldMap);
+  textures.push(worldMap);
   const ball = new T.SphereGeometry(1, 56, 40);
   const globe = (map, shade, r, x, y, z, haze, power) => {
     const m = new T.Mesh(ball, new T.MeshStandardMaterial({ map, color: shade, roughness: 1, fog: false }));
@@ -208,9 +184,11 @@ function space(scene, soft) {
     root.add(air);
     return m;
   };
-  const moon = globe(moonMap, 0xb9b4c4, 3, 1.2, 7, -26, 0xbcd0ff, 3.2),
-    world = globe(worldMap, 0x55647c, 24, -7, -30.2, -28, 0x4fa8ff, 4.5);
-  return { root, stars, moon, world, aura, textures };
+  const world = globe(worldMap, 0x55647c, 24, -9, -33.2, -28, 0x4fa8ff, 4.5);
+  const moon = truthMoon(soft);
+  root.add(moon.root);
+  textures.push(...moon.textures);
+  return { root, stars, moon, world, textures };
 }
 
 // people: [{ id, look, own, tag }]. Each tag is the button or name plate this scene keeps over its traveller.
@@ -230,6 +208,7 @@ export function ballot(canvas, people, view) {
     frame,
     last = 0,
     since = performance.now(),
+    tellAt,
     mode;
   const soft = paint(64, 64, (g) => {
     const r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
@@ -371,7 +350,11 @@ export function ballot(canvas, people, view) {
     const inSpace = !!out && t >= SPACE;
     beyond.root.visible = inSpace;
     const team = inSpace ? view.team : null,
-      glow = team ? (reduced ? 1 : ease(t, REVEAL - 0.05, REVEAL + 0.8)) : 0;
+      // The colour starts to spread the moment the server tells us. Someone who joins later finds it already told.
+      told = team ? (tellAt ??= t < REVEAL + 1.5 ? t : -9) : t,
+      glow = team ? (reduced ? 1 : ease(t, told, told + 0.95)) : 0;
+    // The written verdict waits for the moon, however slow the phone is.
+    canvas.toggleAttribute('data-waiting', !!team && glow < 0.6);
 
     // ---- camera: the line, then the door, then up and out after them ----
     const shake = reduced ? 0 : kick * 0.09;
@@ -586,10 +569,12 @@ export function ballot(canvas, people, view) {
     scene.background.setHex(inSpace ? 0x070616 : t > FIRE - 0.25 ? 0x15163c : 0x140c16);
     if (inSpace) {
       tint.setHex(TEAM[team] || 0xffffff);
-      beyond.aura.material.color.copy(tint);
-      beyond.aura.material.opacity = glow * 0.5;
       beyond.stars.rotation.z = reduced ? 0 : t * 0.012;
-      beyond.moon.rotation.y = t * 0.03;
+      // Big enough to fill the sky behind them, whatever the shape of the screen.
+      const wide = Math.min(1, aspect / 1.9);
+      beyond.moon.root.position.set(5.2 * Math.max(0, aspect - 1) / 1.1, 1.7, -26);
+      beyond.moon.root.scale.setScalar(8.6 * wide);
+      beyond.moon.update({ shade: reduced ? 1 : ease(t, SPACE + 0.1, REVEAL - 0.1), turn: glow, team, time: t, calm: reduced });
       beyond.world.rotation.y = 0.4 + t * 0.02;
       bubble.material.uniforms.tint.value.setHex(0xa9dcff).lerp(tint, glow);
       ambient.color.copy(moonlight).lerp(tint, glow * 0.35);

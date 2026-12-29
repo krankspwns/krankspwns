@@ -544,32 +544,11 @@ textarea.notebook-paper { padding: 18px 22px; font-size: 15px; line-height: 30px
 /* The winning cast gets the room, the light and the full-body spotlight. */
 .world.finale-scene { padding: 0; min-height: 0; background: transparent; border: 0; box-shadow: none; overflow: visible; }
 .finale-scene::after { display: none; }
-.winner-stage { position: relative; isolation: isolate; overflow: hidden; border: 1px solid #c5a16888; border-radius: 22px; padding: 34px 28px 28px; background: var(--lt-1b1320,#1b1320); }
-.winner-stage > .world-picture { opacity: .32; }
-.winner-stage::before { content: ''; position: absolute; z-index: -1; inset: 0; background: radial-gradient(ellipse at 50% 45%, #956c372b, transparent 55%), linear-gradient(var(--lt-110c1999,#110c1999), var(--lt-110c1933,#110c1933) 55%, var(--lt-0d0c17e6,#0d0c17e6)); }
-.winner-heading { text-align: center; }
-.winner-heading .eyebrow { font-size: 8px; letter-spacing: 4px; }
-.victory-mark { width: 46px; height: 48px; margin: 9px auto 12px; }
-.winner-heading h1 { font-size: clamp(30px,4vw,52px); color: #f4dcaa; font-weight: 850; letter-spacing: -1.5px; }
-.bad-victory .winner-heading h1 { color: #f4c1c4; }
-.winner-heading > p { margin: 9px 0; color: #cdbfae; font-size: 13px; }
-.winner-reason { font-size: 10px; color: #9d90a2; }
-.winner-team-label { width: fit-content; margin: 26px auto 3px; padding: 6px 18px; font-size: 8px; letter-spacing: 3px; color: #d6b780; border-top: 1px solid #c7a86c33; border-bottom: 1px solid #c7a86c33; }
-.winner-cast { display: grid; grid-template-columns: repeat(var(--winner-columns,3), minmax(0,1fr)); gap: 22px 8px; width: min(780px,100%); margin: 0 auto; justify-content: center; }
-.winner-person { position: relative; display: flex; flex-direction: column; align-items: center; padding: 0 3px 12px; min-width: 0; }
-.winner-person::before { content: ''; position: absolute; z-index: -1; inset: 12% -20% 12%; background: radial-gradient(ellipse at 50% 0%, #e9cb8929, transparent 65%); }
-.standing-traveller { width: 100%; max-width: 235px; aspect-ratio: 1; filter: saturate(.85) drop-shadow(0 13px 7px #0007); }
-.winner-nameplate { width: 100%; text-align: center; border-top: 1px solid #e0c48670; padding: 11px 4px 0; background: radial-gradient(ellipse at 50% 0, #edc2770d, transparent 70%); }
-.winner-nameplate b { display: block; color: #f1dfba; font-size: 16px; font-weight: 700; overflow-wrap: anywhere; }
-.winner-nameplate small { display: block; color: #b9a88e; font-size: 10px; margin-top: 3px; }
 .victory-actions { margin: 22px auto 0; max-width: 420px; text-align: center; }
 .victory-actions .departure-copy small { font-size: 7px; letter-spacing: 1.6px; }
 .victory-actions > .text-button { margin-top: 12px; color: #b6a89e; font-size: 11px; }
 .final-manifest { margin-top: 22px; }
 .final-manifest > h2 { font-size: 25px; margin-top: 6px; }
-.finale-scene .final-roles { position: static; margin: 20px 0 0; padding: 0; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 9px; }
-.finale-scene .final-role { padding: 12px; background: var(--lt-100d1b40,#100d1b40); border-color: #c9a96a26; backdrop-filter: none; }
-.finale-scene .final-role > .portrait { width: 40px; height: 40px; border-radius: 8px; }
 @media(max-width:680px) {
   .wordmark .brand-icon { width: 37px; height: 42px; }
   .wordmark b { font-size: 11px; letter-spacing: 1.6px; }
@@ -603,21 +582,9 @@ textarea.notebook-paper { padding: 18px 22px; font-size: 15px; line-height: 30px
   .boarding-person b { font-size: 10px; }
   .boarding-person small { font-size: 7px; }
   .lounge-seat::after { bottom: 28px; filter: blur(3px); }
-  .winner-stage { padding: 24px 12px 22px; border-radius: 17px; }
-  .winner-heading h1 { font-size: 32px; letter-spacing: -1px; }
-  .winner-heading > p { font-size: 11px; padding-inline: 8px; }
-  .winner-team-label { margin-top: 22px; font-size: 7px; }
-  .winner-cast { gap: 15px 0; }
-  .winner-person { padding-inline: 0; }
-  .winner-nameplate b { font-size: 11px; }
-  .winner-nameplate small { font-size: 8px; }
   .victory-actions { margin: 17px 8px 0; max-width: none; }
   .victory-actions > .departure-button { gap: 12px; padding: 13px; }
   .victory-actions .departure-copy b { font-size: 18px; }
-  .finale-scene .final-roles { grid-template-columns: repeat(2,minmax(0,1fr)); }
-  .finale-scene .final-role { padding: 9px; gap: 7px; }
-  .finale-scene .final-role > .portrait { width: 31px; height: 31px; }
-  .finale-scene .final-role b { font-size: 10px; }
 }
 @media(prefers-reduced-motion:reduce) {
   .platform-scene .boarding-person { animation: none; }
@@ -2901,10 +2868,10 @@ button.lt-enter-walk{display:block;margin:6px auto 12px;touch-action:manipulatio
 /* Passenger identities use the same artwork and accessories as the arcade. */
 .lt-player-face.portrait {background:#142439;border-radius:50%}
 .lt-player-face>.pf-av {width:100%!important;height:100%!important;display:block}
-:is(.seated-traveller,.standing-traveller,.patient-body) {
+:is(.seated-traveller,.patient-body) {
   display:grid;place-items:end center;
 }
-:is(.seated-traveller,.standing-traveller,.patient-body)>.lt-player-face.portrait {
+:is(.seated-traveller,.patient-body)>.lt-player-face.portrait {
   width:80%;height:auto;aspect-ratio:1;border:none;background:transparent;box-shadow:none
 }
 .patient-body>.lt-player-face.portrait {width:60%;rotate:75deg}
@@ -3135,3 +3102,49 @@ dialog.lt-dialog.climb-dialog {
 @media(prefers-reduced-motion:reduce){.line-tag .floor-total{animation:none}}
 .line-tag.quiet .floor-person>span:last-child{opacity:0;transition:opacity .25s}
 .line-tag .floor-total{z-index:3}
+
+/* The verdict: the moon colours the whole sky, so nothing is laid over it. */
+.floor-content.lined .vestibule:before,.floor-content.lined .vestibule:after{content:none}
+.floor-content.lined [data-team] .floor-caption,[data-team] .floor-content.lined .floor-caption{padding:7px 24px;font-size:clamp(19px,6.4dvh,38px);font-weight:850;line-height:1.1;background:#070511d9;border:1px solid rgb(var(--aura)/.75);animation:verdict-arrive .45s .85s ease-out both}
+.floor-content:has(canvas[data-waiting]) .floor-caption{visibility:hidden}
+
+/* The ending: winners on the train roof, the other team adrift, the truth in the sky. */
+.finale-scene{--accent:#7dffc4;--night:#07182c}
+.finale-scene.bad-victory{--accent:#ff8f98;--night:#14061a}
+.winner-stage{position:relative;isolation:isolate;overflow:hidden;border:1px solid color-mix(in srgb,var(--accent) 45%,#8a6a3d);border-radius:18px;background:var(--night)}
+.ending-stage{position:relative;height:min(72dvh,620px)}
+.winner-stage .ending-stage{z-index:0}
+.ending-stage canvas{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .4s}
+.ending-stage.ready canvas{opacity:1}
+.winner-heading{position:absolute;z-index:3;inset:0 0 auto;display:flex;align-items:center;gap:clamp(8px,1.4vw,16px);padding:clamp(8px,2.4dvh,18px) clamp(12px,2vw,24px) 30px;text-align:left;pointer-events:none;background:linear-gradient(#04060fc4,transparent)}
+.winner-heading img{width:clamp(46px,15dvh,92px);height:auto;filter:drop-shadow(0 3px 8px #000a)}
+.winner-heading h1{margin:0;color:var(--accent);font-size:clamp(21px,8dvh,50px);font-weight:850;line-height:1.05;letter-spacing:-.02em;text-shadow:0 2px 12px #000b}
+.winner-heading .winner-reason{display:block;margin-top:3px;color:#fff1dc;font-size:clamp(11.5px,3.4dvh,17px);text-shadow:0 1px 5px #000}
+.winner-person,.loser-person{display:grid;justify-items:center;line-height:1.15;text-align:center;color:#fff3dd}
+.ending-stage.plain{display:grid;place-content:end center;padding:80px 12px 16px}
+.ending-stage.plain :is(.winner-cast,.loser-cast){display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.ending-stage.ready .ending-face{display:none}
+.ending-stage.ready :is(.winner-person,.loser-person){position:absolute;left:0;top:0;width:max-content;max-width:var(--room,96px);padding:3px 9px 4px;border-radius:10px;background:#080b18d6;pointer-events:none}
+.ending-stage.ready .winner-person{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 60%,transparent)}
+.ending-stage.ready [hidden]{display:none!important}
+:is(.winner-person,.loser-person) b{max-width:100%;font-size:clamp(11.5px,3.4dvh,16px);font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:is(.winner-person,.loser-person) small{color:#e6d3b4;font-size:clamp(10px,2.7dvh,13px)}
+.ending-stage.ready .mine{box-shadow:inset 0 0 0 1.5px #ffd98d}
+.ending-stage.ready .mine b{color:#ffdf9c}
+.ending-stage .winner-heading{transition:opacity .8s}
+.ending-stage:not(.told,.plain) .winner-heading,.ending-stage:not(.ready,.plain) :is(.winner-cast,.loser-cast){opacity:0}
+.ending-stage.ready .loser-person{padding:2px 7px 3px}
+.final-roles{display:flex;flex-wrap:wrap;gap:14px;margin-top:14px}
+.finale-scene .final-roles{position:static;max-width:none;margin:14px 0 0;padding:0;align-items:start}
+.final-team{--accent:#7dffc4;--deep:#0f3a35;flex:1 1 auto;max-width:100%;padding:10px;border:1px solid color-mix(in srgb,var(--accent) 50%,transparent);border-radius:14px;background:linear-gradient(170deg,var(--deep),#0a1424)}
+.final-team.bad{--accent:#ff93a8;--deep:#4d1529}
+.final-team header{display:flex;align-items:center;gap:8px;margin-bottom:9px;color:var(--accent);letter-spacing:.06em}
+.final-team header img{width:34px;height:auto}
+.final-team header small{margin-left:auto;padding:3px 9px;border-radius:99px;background:var(--accent);color:#0c1420;font-size:11px;font-weight:800}
+.final-cards{display:flex;flex-wrap:wrap;gap:9px}
+.finale-scene .final-role{position:relative;display:block;width:112px;height:146px;padding:0;overflow:hidden;border:2px solid #d9a95c;border-radius:12px;background:radial-gradient(ellipse at 50% 34%,color-mix(in srgb,var(--accent) 36%,#2a1c40),#1a1130 60%,#0d1020)}
+.finale-scene .final-role>.cast-art{position:absolute;left:0;top:0;width:108px;height:108px;margin:0;border:0;border-radius:0;background-color:transparent;box-shadow:none}
+.finale-scene .final-role>.cast-face{position:absolute;left:5px;top:5px;width:36px;height:36px;border:2px solid var(--accent);border-radius:50%}
+.final-role>div{position:absolute;inset:auto 0 0;padding:20px 4px 7px;text-align:center;line-height:1.2;background:linear-gradient(transparent,#080d1bf0 42%)}
+.final-role>div b{display:block;color:#fff3dd;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.final-role>div small{display:block;color:var(--accent);font-size:11.5px}

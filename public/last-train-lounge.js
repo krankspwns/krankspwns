@@ -860,7 +860,7 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
       const stage = node('div', 'vestibule line-stage', canvas, ...tags);
       stage.style.setProperty('--tiles', Math.max(1, tags.length));
       const mine = (line = { stage, tags, view: { mode: 'vote', elapsed: () => elapsed() } });
-      import('/last-train-ballot.js?v=1')
+      import('/last-train-ballot.js?v=2')
         .then(({ ballot }) => {
           if (mine.dead) return;
           stage.classList.add('modelled');
@@ -1115,10 +1115,11 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
       if (!panel.dataset.team) {
         revealAt = performance.now();
         sfx.play(out.alignment === 'bad' ? 'bad' : 'good');
+        // The moon says it. The painted emblem only stands in where the scene could not be drawn.
         const seal = node('div', 'verdict-seal');
         seal.setAttribute('aria-hidden', 'true');
         seal.append(el('img', { alt: '', src: '/last-train/verdict-' + out.alignment + '.webp' }));
-        line.stage.append(seal);
+        if (!line.stage.classList.contains('modelled')) line.stage.append(seal);
       }
       panel.dataset.team = out.alignment;
       panel.querySelector('.floor-caption').textContent =

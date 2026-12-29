@@ -98,7 +98,6 @@
         offsets.set(panel.dataset.scrollPane, [panel.scrollLeft, panel.scrollTop]);
     }
     if (content.matches('.finale')) {
-      content.querySelector('.winner-stage').after(content.querySelector('.victory-actions'));
     }
     const bots = content.matches('.lobby-grid') && content.querySelector('.pf-bot-controls');
     if (content.matches('.lobby-grid')) {
