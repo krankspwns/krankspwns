@@ -468,111 +468,62 @@ export function showAura(actor,p,t,now,quiet,tricks){
   motes.instanceMatrix.needsUpdate=true;
 }
 
-// Two narrow strips leave the sight line untouched, even on ultrawide screens.
-function auraFringe(){
-  const geo=new T.BufferGeometry();
-  const points=[];
-  for(const x of [-1,.58])points.push(x,-1,0,x+.42,-1,0,x+.42,1,0,x,1,0);
-  geo.setAttribute('position',new T.Float32BufferAttribute(points,3));
-  geo.setIndex([0,1,2,0,2,3,4,5,6,4,6,7]);
-  const mat=new T.ShaderMaterial({
-    transparent:true,depthWrite:false,depthTest:false,toneMapped:false,
-    uniforms:{phase:{value:0},kind:{value:0},power:{value:0}},
-    vertexShader:`varying vec2 pos;
-      void main(){pos=position.xy;gl_Position=vec4(pos,0.,1.);}`,
-    fragmentShader:`
-      varying vec2 pos;
-      uniform float phase,kind,power;
-      void main(){
-        float edge=1.-abs(pos.x),y=.5+.5*pos.y,t=phase+step(0.,pos.x)*1.64;
-        float v=y*9.-t*2.,wave=sin(v+.55*sin(2.3*v+t));
-        float falloff=1.-smoothstep(.01,.42,edge);
-        float rim=0.;
-        vec3 base,core;
-        if(kind<.5){
-          base=vec3(.002,.52,.22);core=vec3(.73,1.,.23);
-          float path=.12+.074*sin(v*.72)+.035*wave;
-          rim=exp(-54.*abs(edge-path))+.62*exp(-92.*abs(edge-.18-.105*sin(v*.72+1.6)));
-        }else if(kind<1.5){
-          base=vec3(.37,.025,.86);core=vec3(1.,.58,1.);
-          float arc=.09+.045*wave+.062*sin(y*16.-t*1.2);
-          rim=.73*exp(-25.*abs(edge-arc))+.6*exp(-95.*abs(edge-arc-.065));
-        }else if(kind<2.5){
-          base=vec3(.006,.28,.94);core=vec3(.45,1.,1.);
-          float cut=abs(fract(y*6.-t*.38)-.5);
-          float path=.035+cut*.31;
-          rim=.75*exp(-58.*abs(edge-path))+.32*step(edge,path);
-        }else{
-          base=vec3(.96,.039,.002);core=vec3(1.,.68,.045);
-          float plume=.115+.072*wave+.043*sin(23.*y-5.*t+edge*18.);
-          rim=1.-smoothstep(plume-.09,plume+.04,edge);
-        }
-        float energy=clamp(.85*rim+.22*(1.-smoothstep(.0,.13,edge)),0.,1.);
-        gl_FragColor=vec4(mix(base,core,energy),power*falloff*(.47+.46*energy)*(.98-.42*y));
-        #include <colorspace_fragment>
-      }`
-  });
-  const mesh=new T.Mesh(geo,mat);
-  mesh.frustumCulled=false;
-  mesh.renderOrder=2;
-  return mesh;
-}
-
-// The owner's body is hidden in first person. Reuse the island materials
-// on a single camera-space batch, leaving the central sight line clear.
-export function handAura(camera){
-  let motes,facets,fire,fringe;
+// Keep the effects in wrist space. Fade the orbit when the player aims
+// across the middle or pulls a weapon very close to the camera.
+export function handAura(right,left,energy){
+  const arms=[right,left],batches=[],face=new T.Quaternion();
+  let facets,fire;
   return (p,t,now,quiet,tricks)=>{
     if(!p?.attune&&!(p?.aura?.until>now)){
-      if(motes)motes.visible=false;
+      energy.z=0;
+      for(const mesh of batches)mesh.visible=false;
       return;
     }
-    if(!motes){
+    if(!facets){
       facets=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,toneMapped:false});
-      motes=new T.InstancedMesh(leaf,facets,32);
-      motes.frustumCulled=false;
-      camera.add(motes);
-      fringe=auraFringe();
-      motes.add(fringe);
-      motes.renderOrder=3;
+      for(const hand of arms){
+        const mesh=new T.InstancedMesh(leaf,facets,16);
+        mesh.frustumCulled=false;
+        hand.arm.add(mesh);batches.push(mesh);
+      }
     }
     if(quiet)t=0;
     const kind=p.attune?vaultMap.kind(tricks,p.attune.i):p.aura.kind;
     const strength=p.attune?Math.min(1,Math.max(.08,(now-p.attune.at)/2000)):1;
-    motes.material=kind===3?(fire??=fireMaterial()):facets;
+    energy.set(kind,t,strength*(quiet?.58:.88));
+    const material=kind===3?(fire??=fireMaterial()):facets;
     if(kind===3)fire.uniforms.time.value=t;
-    motes.geometry=elements[kind];motes.visible=true;
-    const u=fringe.material.uniforms;
-    u.kind.value=kind;u.phase.value=t;u.power.value=strength*(quiet?.62:1);
-    motes.count=quiet?16:kind===3?32:26;
-    const half=.32/camera.projectionMatrix.elements[5],o=auraPoint;
-    for(let i=0;i<motes.count;i++){
-      const side=i%2?1:-1,seed=i*2.4,h=(i*.618+t*speeds[kind]*.81)%1;
-      const wave=Math.sin(seed+t*3),life=Math.sin(h*Math.PI),s=half*life*strength;
-      const large=i%3===0;
-      let x=.83+.14*wave,y=1.93*h-1.08;
-      if(kind===3){
-        // Taller flames flare inward from the corners, embers climb higher.
-        x=.885+.086*wave-.14*life;
-        y=(large?2.05:1.4)*h-1.02;
-        o.scale.set((large?.13:.37)*s,(large?.28:.88)*s,1);
-        o.rotation.set(0,0,side*(.32+.19*wave));
-      }else if(kind===0){
-        x=.814+.19*Math.sin(seed+h*6.28-t);
-        o.rotation.set(.65*wave,.78*Math.sin(seed+t*5),seed+t*3.2);
-        o.scale.setScalar(s*(large?.195:.133));
-      }else if(kind===1){
-        const shine=.78+.22*Math.cos(7*t+seed);
-        o.rotation.set(0,.26*wave,seed+t*1.28);
-        o.scale.setScalar(s*shine*(large?.158:.086));
-      }else{
-        x=.95-.28*life+.05*wave;
-        o.rotation.set(.25*wave,seed+t*2.8,-side*(.28+.62*h));
-        o.scale.setScalar(s*(large?.28:.175));
+    for(let j=0;j<2;j++){
+      const hand=arms[j],mesh=batches[j],side=j?-1:1,o=auraPoint;
+      const fade=Math.min(1,(Math.abs(hand.position.x)-.14)*14,(-hand.position.z-.26)*10);
+      mesh.visible=fade>0;
+      if(!mesh.visible)continue;
+      mesh.material=material;mesh.geometry=elements[kind];
+      mesh.count=quiet?5:kind===3?16:10;
+      face.multiplyQuaternions(hand.quaternion,hand.arm.quaternion).invert();
+      for(let i=0;i<mesh.count;i++){
+        const seed=i*2.4+j,h=(i*.618+t*speeds[kind])%1;
+        const angle=seed+t*(kind===2?.9:2.7),wave=Math.sin(angle);
+        const s=Math.sin(h*Math.PI)*strength*fade;
+        const r=.064+.015*wave;
+        o.position.set(side*r*Math.cos(angle),r*wave,.164-.186*h);
+        if(kind===3){
+          o.rotation.set(0,0,side*(.4+.26*wave));
+          o.scale.set(.046*s,.115*s,1);
+        }else if(kind===0){
+          o.rotation.set(.65*wave,.78*Math.sin(seed+t*5),seed+t*3.2);
+          o.scale.setScalar(.043*s);
+        }else if(kind===1){
+          o.rotation.set(0,.26*wave,seed+t*1.28);
+          o.scale.setScalar(.038*s*(.78+.22*Math.cos(7*t+seed)));
+        }else{
+          o.rotation.set(.25*wave,seed+t*2.8,-side*(.28+.62*h));
+          o.scale.setScalar(.056*s);
+        }
+        o.quaternion.premultiply(face);
+        o.updateMatrix();mesh.setMatrixAt(i,o.matrix);
       }
-      o.position.set(side*x*half*camera.aspect,half*y,-.32);
-      o.updateMatrix();motes.setMatrixAt(i,o.matrix);
+      mesh.instanceMatrix.needsUpdate=true;
     }
-    motes.instanceMatrix.needsUpdate=true;
   };
 }

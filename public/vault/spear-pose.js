@@ -134,28 +134,55 @@ const identity=new T.Quaternion();
 const sleeveAxis=new T.Vector3(0,0,1),elbow=new T.Vector3(),armAim=new T.Quaternion(),elbowRotation=new T.Quaternion();
 export function firstPersonThrow(right,left,cast,aspect){
   const {age}=cast;
-  const raise=ease(-1000,-620,age),coil=ease(-650,-240,age);
-  const drive=ease(-172,18,age),follow=ease(0,155,age);
+  const raise=ease(-1000,-620,age),coil=ease(-650,-285,age);
+  const drive=ease(-138,12,age),follow=ease(0,170,age);
   const blend=ease(-1000,-821,age)*(1-ease(105,440,age));
   const width=Math.min(1.19,aspect/1.78);
-  const x=(.235+.037*raise+.026*coil-.191*drive)*width;
-  const y=-.16+.214*raise+.029*coil-.158*drive-.066*follow;
-  const z=-.42-.154*raise+.245*coil-.49*drive;
+  const x=(.235-.061*raise+.118*coil-.169*drive-.065*follow)*width;
+  const y=-.16+.218*raise+.081*coil-.155*drive-.125*follow;
+  const z=-.42-.19*raise+.307*coil-.48*drive+.11*follow;
   right.position.lerp(elbow.set(x,y,z),blend);
   if(age<0){
     // Rotate the shaft with the wrist, keeping the tip ahead of the grip.
-    right.rotation.set(-1.41-.14*raise-.09*coil+.05*drive,.12-.18*raise-.12*coil+.27*drive,-1.56,'YXZ');
+    right.rotation.set(-1.41+.10*raise-.30*coil+.06*drive,.12-.29*raise+.078*coil+.12*drive,-1.56,'YXZ');
   }else{
     right.pose('open');
     right.rotation.set(.16-.39*blend,.2+.18*blend,-.16-.78*blend);
   }
   const guide=raise*(1-drive);
-  left.position.x+=.115*guide-.075*drive*blend;
-  left.position.y+=.14*guide-.065*drive*blend;
-  left.position.z-=.29*guide;
+  left.position.x+=.142*guide-.075*drive*blend;
+  left.position.y+=.171*guide-.065*drive*blend;
+  left.position.z-=.31*guide;
   left.rotation.z-=.42*guide;
   // The elbow folds down beside the player, then trails the wrist at release.
-  elbow.set(.46*width,-.32-.06*coil,-.06).sub(right.position).normalize();
+  elbow.set(.49*width,-.32+.14*coil-.16*drive,-.06).sub(right.position).normalize();
   armAim.setFromUnitVectors(sleeveAxis,elbow);
   right.arm.quaternion.slerp(armAim.premultiply(elbowRotation.copy(right.quaternion).invert()),blend);
+}
+
+// Time the head of the hammer to reach the floor on the landing tick.
+// The elbow stays below the grip throughout the high guard.
+const hammerPose=new T.Quaternion(),hammerAngles=new T.Euler(0,0,0,'YXZ');
+export function firstPersonDive(right,left,age,aspect){
+  const lift=ease(-1380,-690,age),brace=ease(-920,-310,age);
+  const swing=ease(-255,15,age),snap=ease(-167,24,age);
+  const bounce=ease(40,172,age)*(1-ease(172,335,age));
+  const blend=ease(-1380,-1160,age)*(1-ease(128,530,age));
+  const width=Math.min(1.2,aspect/1.78);
+  const reach=Math.sin(Math.PI*swing);
+  right.position.lerp(elbow.set(
+    width*(.29+.046*Math.sin(lift*Math.PI)-.077*lift-.118*swing),
+    -.19+.404*lift+.048*brace-.48*swing+.073*bounce,
+    -.56-.105*Math.sin(lift*Math.PI)+.045*brace-.188*reach-.085*swing
+  ),blend);
+  hammerAngles.set(-.42-.31*lift+.48*brace-1.94*snap+.31*bounce,
+    .08-.28*lift+.28*swing,-1.73+1.45*lift+.14*brace-1.42*swing);
+  right.quaternion.slerp(hammerPose.setFromEuler(hammerAngles),blend);
+  elbow.set(.49*width,-.28,-.05).sub(right.position).normalize();
+  armAim.setFromUnitVectors(sleeveAxis,elbow);
+  right.arm.quaternion.slerp(armAim.premultiply(elbowRotation.copy(right.quaternion).invert()),blend);
+  left.position.x+=blend*(.09*lift-.155*swing);
+  left.position.y+=blend*(.118*lift-.19*swing);
+  left.position.z-=blend*(.235*lift-.18*swing);
+  left.rotation.z-=.45*lift*blend;
 }
