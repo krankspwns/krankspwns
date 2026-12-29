@@ -112,7 +112,9 @@ function elbowBend(g){
   // A 100-degree change of direction leaves an 80-degree inside angle.
   const turn=T.MathUtils.degToRad(100),dx=.23,dy=Math.sqrt(1-dx*dx);
   for(let i=0;i<p.count;i++){
-    const x=p.getX(i),y=p.getY(i),z=p.getZ(i),r=.096;
+    const z=p.getZ(i),r=.085;
+    const taper=1-.15*T.MathUtils.smoothstep(z,.19,.28)+.09*T.MathUtils.smoothstep(z,.36,.51);
+    const x=p.getX(i)*taper,y=p.getY(i)*taper;
     const angle=T.MathUtils.clamp((z-.24)/r,0,turn);
     const tail=Math.max(0,z-.24-r*angle)*3.25,c=Math.cos(angle),s=Math.sin(angle);
     const radial=x*dx+y*dy,offset=(r-radial)*(1-c)+tail*s;
@@ -234,5 +236,38 @@ export function handmaker(){
     pair.push(o);if(current)o.wear(current);
     return o;
   }
-  return {hand,dress,ready,energy,get avatar(){return av}};
+  return {hand,dress,ready,energy,get bare(){return (WARDROBE[av]||DEFAULT).arm.length===1},get avatar(){return av}};
+}
+
+// A rigid cuff travels with the hammer forearm. Keep its last band in
+// front of the elbow pivot so it never stretches as the sleeve folds.
+export function hammerBracer(){
+  const navy=0x142444,blue=0x305080,gold=0xf7b647,edge=0xffe6a2,shade=0x854315;
+  const profile=[
+    [.061,.038,navy],[.061,.064,shade],[.066,.073,gold],[.074,.076,edge],
+    [.082,.076,gold],[.087,.072,shade],[.09,.069,navy],[.106,.07,blue],
+    [.109,.072,shade],[.111,.073,gold],[.115,.073,gold],[.117,.071,navy],
+    [.124,.076,blue],[.155,.08,navy],[.157,.08,shade],[.16,.081,edge],
+    [.163,.081,gold],[.165,.08,navy],[.176,.079,navy],[.18,.085,blue],
+    [.203,.086,navy],[.205,.087,shade],[.21,.092,gold],[.214,.092,edge],
+    [.226,.09,gold],[.231,.083,shade],[.23,.042,navy]
+  ];
+  const positions=[],colors=[],index=[],color=new T.Color(),steps=48;
+  for(const [i,[z,r,tint]] of profile.entries()){
+    for(let j=0;j<steps;j++){
+      const a=j*2*Math.PI/steps,ridge=Math.abs(j%8-4)/4;
+      const scallop=i>=12&&i<=20?ridge*.016:0;
+      positions.push(.91*r*Math.cos(a),.91*r*Math.sin(a),z-scallop);
+      color.setHex(tint).multiplyScalar(i>=12&&i<=20?.7+.45*ridge:1);
+      colors.push(color.r,color.g,color.b);
+      if(!i)continue;
+      const k=i*steps+j,n=i*steps+(j+1)%steps;
+      index.push(k-steps,n-steps,k,k,n-steps,n);
+    }
+  }
+  const g=new T.BufferGeometry();
+  g.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+  g.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+  g.setIndex(index);g.computeVertexNormals();
+  return new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,metalness:.42,roughness:.32}));
 }

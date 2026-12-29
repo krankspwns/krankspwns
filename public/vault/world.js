@@ -18,7 +18,7 @@ import {scenery} from './scenery.js';
 import {equipment,stash,frameStats,mobileScale,framePacer} from './reuse.js';
 import {guardian} from './guardian.js';
 import {props} from './props.js';
-import {handmaker} from './hands.js';
+import {handmaker,hammerBracer} from './hands.js';
 
 const {gardens,jackpot,floor,crates}=vaultMap;
 const {haul,down,DOWN,HP,maxHP,WEAPONS,SLIDE,cool}=vaultSimulation;
@@ -420,6 +420,7 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
   const hands=new T.Group();camera.add(hands);
   const maker=handmaker(),right=maker.hand(1),left0=maker.hand(-1);
   hands.add(right,left0);
+  const bracer=hammerBracer();right.arm.add(bracer);
   const showHandAura=handAura(right,left0,maker.energy);
   // The wrist can roll around a handle without swinging the whole sleeve
   // through the camera. Keep the forearm directed toward the elbow.
@@ -554,6 +555,38 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
     return {root,mat,marks,edge,lane,disc,centre};
   }
   const flying=[],seenBlast=new Set();
+  // One owner-only marker. The tip of its pointer stays on the exact
+  // landing coordinate as the camera moves and the floor foreshortens.
+  const pin=document.createElement('canvas');pin.width=256;pin.height=192;
+  const ink=pin.getContext('2d'),mapPin=new T.CanvasTexture(pin);
+  mapPin.colorSpace=T.SRGBColorSpace;
+  const rangePin=new T.Sprite(new T.SpriteMaterial({map:mapPin,depthTest:false,depthWrite:false,toneMapped:false}));
+  rangePin.center.set(.5,0);rangePin.renderOrder=80;scene.add(rangePin);
+  let previousPin='';
+  function showRange(player,h){
+    const d=player?.dive;
+    rangePin.visible=!!d&&!d.land;
+    if(!rangePin.visible)return;
+    rangePin.position.set(d.x,d.y+.035,d.z);
+    const depth=-q.copy(rangePin.position).applyMatrix4(camera.matrixWorldInverse).z;
+    if(depth<=.08){rangePin.visible=false;return}
+    const size=2*depth/camera.projectionMatrix.elements[5]*Math.max(.12,42/h);
+    rangePin.scale.set(size*4/3,size,1);
+    const meters=Math.round(Math.hypot(d.x-player.x,d.z-player.z));
+    const key=meters+d.kind+d.limited;
+    if(previousPin===key)return;
+    previousPin=key;
+    const accent=d.limited?'#ff7364':d.kind==='hammer'?'#ffd05b':'#54eeff';
+    ink.clearRect(0,0,256,192);
+    ink.beginPath();ink.roundRect(19,7,218,86,38);
+    ink.fillStyle='#0a1734';ink.fill();ink.lineWidth=6;ink.strokeStyle=accent;ink.stroke();
+    ink.font='bold 58px sans-serif';ink.textAlign='center';ink.fillStyle='#ffffff';
+    ink.fillText(meters+' m',128,70);
+    ink.beginPath();ink.moveTo(99,134);ink.lineTo(128,151);ink.lineTo(157,134);
+    ink.lineTo(128,184);ink.closePath();ink.fillStyle=accent;ink.fill();
+    ink.lineWidth=7;ink.strokeStyle='#0a1734';ink.stroke();
+    mapPin.needsUpdate=true;
+  }
   const aim=new T.Vector3(),eye=new T.Vector3(),v=new T.Vector3(),focus=new T.Vector3(),q=new T.Vector3();
   const allyTone=0x45ffcf,rivalTone=0xff5367;
   let crouch=0,graphics,last=0,phase,frame=0,bob=0,land=0,roll=0,shake=0,look=0,gait=0,fovNow=72;
@@ -912,7 +945,7 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
           }
           lane.instanceMatrix.needsUpdate=true;lane.frustumCulled=false;
         }else zone.position.set(x+1.45*Math.sin(angle),ground+.13,z+1.45*Math.cos(angle));
-        mat.color.setHex(p.dive?.kind==='spear'?0x44ebff:windup>=1?0xffef99:0xffa633);
+        mat.color.setHex(p.dive?.limited?0xff6248:p.dive?.kind==='spear'?0x44ebff:windup>=1?0xffef99:0xffa633);
         mat.opacity=.32+.52*windup;
         marks.scale.setScalar(.25+.75*windup);marks.rotation.z=view.gentle?0:t*1.8;
       }
@@ -1068,9 +1101,12 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
           pitch+=Math.min(0,-.72-pitch)*slamDip;
           eye.y-=.19*hitPulse;
         }
-        if(target&&!view.back){
+        if(target&&!target.land&&!view.back){
+          eye.y=player.y+vaultSimulation.DIVE_EYE;
+        }
+        if(target?.land&&!view.back){
           const tilt=Math.atan2(target.y-eye.y,Math.max(1.5,Math.hypot(target.x-x,target.z-z)));
-          pitch+=(tilt-pitch)*smooth(0,180,now-target.release+1000);
+          pitch+=(tilt-pitch)*smooth(0,100,now-target.release);
         }
         aim.set(x+dx,eye.y+Math.tan(pitch),z+dz);
         const strafe=((player.dx||0)*Math.cos(yaw)+(player.dz||0)*Math.sin(yaw))/4.65;
@@ -1078,6 +1114,7 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
         // Hands
         hands.visible=!view.back&&!out;
         const kind=inHand(player,now),weapon=WEAPONS[kind],heavy=!!player.swing&&player.heavy===player.swing;
+        bracer.visible=kind==='hammer'&&maker.bare;
         if(kind!==heldKind){heldKind=kind;draw0.kick(-4.2)}
         hold(right,kind,handSize[kind]||1);
         const sw=player.swing?strikeCurve(now-player.swing,heavy):0;
@@ -1240,6 +1277,7 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
     else if(benchmark){eye.set(player.x,8.5,22.5);aim.set(0,1,2);camera.fov=56}
     camera.position.copy(eye);camera.lookAt(aim);if(roll)camera.rotateZ(roll);
     camera.updateProjectionMatrix();camera.updateMatrixWorld();
+    showRange(first&&!view.back&&!out?player:null,h);
     showHandAura(first&&!out?player:null,t,now,view.gentle,r?.tricks);
     updateHealing(run?r:null,now,camera,view.gentle);
     let bankAge=Infinity;

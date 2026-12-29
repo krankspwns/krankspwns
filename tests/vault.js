@@ -131,6 +131,43 @@ for(const item of ['hammer','spear']){
   if(item==='hammer')assert.ok(p.x>1&&p.y===0&&p.rushReady>g.tick);
   else assert.equal(p.x,-5);
 }
+// Trace the same sight line as the first-person camera during the charge.
+{
+  const {createVaultMap}=require('../public/vault/map');
+  const {createSimulation,DIVE_REACH,DIVE_EYE}=require('../public/vault/simulation');
+  const previous=createSimulation(createVaultMap(false,34));
+  function aim({x=-10,z=4,y=6,range=22,item='hammer',tick=advance}={}){
+    const g=room(1),[p]=g.players;
+    g.chests=[];g.world.pads=[];g.world.crates=[];g.world.guards=[];
+    Object.assign(p,{item,ammo:7,x,y,z,vy:0});
+    const command={seq:1,op:'grab',at:g.tick,face:Math.PI/2,pitch:-Math.atan2(y+DIVE_EYE,range)};
+    tick(g,{0:command},g.tick+200);
+    return {p,g,command};
+  }
+  assert.equal(aim({tick:previous.advance}).p.dive.x,0);
+  for(const item of ['hammer','spear']){
+    const {p,g,command}=aim({item});
+    assert.ok(Math.abs(p.dive.x-12)<.01);
+    assert.equal(p.dive.limited,false);
+    command.pitch=-Math.atan2(6+DIVE_EYE,18);
+    advance(g,{0:command},g.tick+900);
+    assert.ok(Math.abs((item==='hammer'?p.dive:g.world.plunges[0]).x-8)<.01);
+    command.pitch=-1.1;
+    advance(g,{0:command},g.tick+400);
+    assert.ok(Math.abs((item==='hammer'?p:g.world.plunges[0]).x-8)<.01);
+  }
+  const far=aim({x:-20,z:0,range:80}).p.dive;
+  assert.equal(far.x,DIVE_REACH-20);assert.equal(far.limited,true);
+  const edge=aim({x:24,z:0}).p.dive;
+  assert.ok(edge.limited&&edge.x>27&&edge.x<29);
+  const over=aim({x:7,z:8,range:14}).p.dive;
+  assert.ok(!over.limited&&Math.abs(over.x-21)<.01);
+  const blocked=aim({x:10,z:2.32,y:2,range:10}).p.dive;
+  assert.ok(blocked.limited&&blocked.x<14.95);
+  const raised=aim({x:0,z:0,range:16}).p.dive;
+  assert.equal(raised.y,1);
+  assert.ok(Math.abs(raised.x-16*(1-1/(6+DIVE_EYE)))<.01);
+}
 // Test the actual combat modifiers, including damage rounding.
 for(const power of [2,3]){
   const g=room(2),[p,q]=g.players;

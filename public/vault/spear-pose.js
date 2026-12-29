@@ -175,7 +175,7 @@ export function firstPersonDive(right,left,age,aspect){
   // the grip moving smoothly as the shoulder takes over.
   const fold=ease(-1380,-1010,age);
   const lift=ease(-1130,-420,age);
-  const swing=ease(-255,15,age),snap=ease(-167,24,age);
+  const swing=ease(-310,8,age)**1.5,snap=ease(-168,12,age);
   const guard=fold*(1-swing);
   const bounce=ease(40,172,age)*(1-ease(172,335,age));
   const blend=ease(-1380,-1220,age)*(1-ease(128,530,age));
@@ -183,8 +183,8 @@ export function firstPersonDive(right,left,age,aspect){
   // Lift vertically with the idle grip locked. Start the wrist rotation
   // only as the hammer comes down, keeping the head clear during charge.
   right.position.lerp(elbow.set(
-    .29+(.095*width-.29)*swing+(.50*width-.29)*guard,
-    -.19+.112*fold+.655*lift-.795*swing+.073*bounce,
+    .29+(.095*width-.29)*swing+(.526*width-.29)*guard,
+    -.19+.112*fold+.64*lift-.78*swing+.073*bounce,
     -.56+guard*(.067+.18*lift)-.188*Math.sin(Math.PI*swing)-.04*swing
   ),blend);
   hammerAngles.set(-.42-1.77*snap+.31*bounce,.08,-1.73+.17*swing);
@@ -194,7 +194,7 @@ export function firstPersonDive(right,left,age,aspect){
   // to the wrist, where a small change can turn the sleeve abruptly.
   elbow.set(.49*width,-.28,-.05).sub(right.position).normalize();
   armAim.setFromUnitVectors(sleeveAxis,elbow);
-  const forward=hammerPose.setFromAxisAngle(hammerAxis,Math.PI/2+.12+.84*lift);
+  const forward=hammerPose.setFromAxisAngle(hammerAxis,Math.PI/2+.12+.92*lift);
   forward.slerp(armAim,swing);
   right.arm.quaternion.slerp(forward.premultiply(elbowRotation.copy(right.quaternion).invert()),fold*blend);
   left.position.x+=blend*(.084*fold-.135*lift-.054*swing);

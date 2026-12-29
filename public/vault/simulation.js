@@ -584,7 +584,43 @@ function connect(r,p,now,rewind){
 }
 // The client supplies only look angles. Resolve a reachable spot on the
 // ground every tick during windup, then lock that point for the descent.
+const DIVE_REACH=32,DIVE_EYE=1.48;
+function aimedLanding(r,p,angle,pitch){
+  const dx=Math.sin(angle),dz=Math.cos(angle),slope=Math.tan(pitch);
+  const at=d=>({x:p.x+d*dx,z:p.z+d*dz});
+  // Intersect the sight line with the actual terrain, including raised
+  // shrines and stairs. Stop at the first map boundary, even over gaps.
+  let reach=0,limited=true;
+  for(let d=.25;d<=DIVE_REACH;d+=.25){
+    const spot=at(d);
+    if(!inside(spot,.55))break;
+    if(p.y+DIVE_EYE+d*slope<=floor(spot)){
+      let high=d;
+      for(let i=0;i<6;i++){
+        const mid=(reach+high)*.5;
+        if(p.y+DIVE_EYE+mid*slope<=floor(at(mid)))high=mid;
+        else reach=mid;
+      }
+      reach=high;limited=false;break;
+    }
+    reach=d;
+  }
+  // A dive drops quadratically, the spear flies straight. Clear low
+  // planters in flight but never finish within a solid footprint.
+  const end=floor(at(reach)),hammer=p.item==='hammer';
+  let safe=at(0);
+  const steps=Math.ceil(reach/.25);
+  for(let i=1;i<=steps;i++){
+    const f=i/steps,spot=at(reach*f),ground=floor(spot);
+    const y=hammer?p.y+(end-p.y)*f*f:(p.y+1.4)*(1-f)+end*f;
+    if(y<ground-.01||collide(spot,y,r.tricks)!==spot)break;
+    if(collide(spot,ground,r.tricks)===spot)safe=spot;
+    if(i===steps&&safe===spot)return {...spot,y:end,limited};
+  }
+  return {...safe,y:floor(safe),limited:true};
+}
 function airTarget(r,p,angle,pitch){
+  if(map.VERSION>=35)return aimedLanding(r,p,angle,pitch);
   const dx=Math.sin(angle),dz=Math.cos(angle);
   const reach=Math.min(p.item==='hammer'?10:16,Math.max(1,(p.y+1.4-floor(p))/Math.tan(Math.max(.17,-pitch))));
   let target={x:p.x,z:p.z};
@@ -1624,7 +1660,7 @@ function replayCastStep(r,g,p,now,dt){
   if(p.hit)moveRunner(r,p,{},now,dt,210000,r.world,[],-1);
   bodies(r,now);
 }
-return {PAD_SPEED,beamFront,replayCastStep,castLane,castZone,startCast,travelCast,maxHP,NET,chargeTime,CHARGE_MS,MAGNET_RADIUS,RIDE_MS,CHESTS,rollChest,resolveSprings,SPRING_COOLDOWN,casts,rotations,SHIELD_MS,GUARD_LIVES,GUARD_HP,closestGuard,KO_GOLD,SPEAR_RADIUS,nearbyGear,levelAt,patient,FIELD,fieldFor,advance,createPrediction,cool,WEAPONS,GADGETS,AMMO,SLIDE,haul,down,STEP,POUR,HP,DOWN,ITEMS,LENGTH};
+return {DIVE_EYE,DIVE_REACH,PAD_SPEED,beamFront,replayCastStep,castLane,castZone,startCast,travelCast,maxHP,NET,chargeTime,CHARGE_MS,MAGNET_RADIUS,RIDE_MS,CHESTS,rollChest,resolveSprings,SPRING_COOLDOWN,casts,rotations,SHIELD_MS,GUARD_LIVES,GUARD_HP,closestGuard,KO_GOLD,SPEAR_RADIUS,nearbyGear,levelAt,patient,FIELD,fieldFor,advance,createPrediction,cool,WEAPONS,GADGETS,AMMO,SLIDE,haul,down,STEP,POUR,HP,DOWN,ITEMS,LENGTH};
 }
 const vaultSimulation=createSimulation(typeof module==='undefined'?vaultMap:require('./map'));
 if(typeof module!=='undefined')module.exports={...vaultSimulation,createSimulation};
