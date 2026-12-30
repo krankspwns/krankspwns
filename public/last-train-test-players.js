@@ -6,6 +6,7 @@
     const targetCount = Number.isInteger(requested) && requested >= 1 && requested <= 5 ? requested : 5;
     const autoSetup = params.get('autobots') === '1';
     let state, owner, key = '', bots = [], running = false, working = false, message = '', timer, epoch = 0, autoAttemptedKey = '';
+    const seen = new Set(); // seats that have shown up in the room, or were saved from an earlier visit
     const panel = document.createElement('section'); panel.className = 'panel test-players'; panel.setAttribute('aria-label', 'Test players');
     const title = document.createElement('h3'); title.textContent = 'Playtest with bots';
     const hint = document.createElement('p'); hint.className = 'muted small'; hint.textContent = targetCount + ' simulated players can ready up, use powers, share role claims and vote. Saboteurs make false claims. Friends can join with the normal room link. Keep this test-mode page open while playing.';
@@ -164,11 +165,14 @@
       const nextKey = next && seat && next.hostId === seat.pid ? 'lt-test-players:' + next.code + ':' + seat.pid : '';
       if (key !== nextKey) {
         epoch++; clearTimeout(timer); key = nextKey; bots = []; running = false; working = false; message = '';
-        if (key) try { const saved = JSON.parse(localStorage.getItem(key)); if (Array.isArray(saved)) bots = saved.filter(b => b.code === next.code && b.pid && b.tok && b.name); } catch {}
+        if (key) try { const saved = JSON.parse(localStorage.getItem(key)); if (Array.isArray(saved)) bots = saved.filter(b => b.code === next.code && b.pid && b.tok && b.name); bots.forEach(b => seen.add(b.pid)); } catch {}
         running = !!bots.length; schedule();
       }
-      // Bots the host removed (or that left) drop out of this page's pool.
-      if (key && next.code && bots.some(b => !next.players.some(p => p.id === b.pid && !p.departed))) { bots = bots.filter(b => next.players.some(p => p.id === b.pid && !p.departed)); save(); }
+      // Bots the host removed (or that left) drop out of this page's pool. A room picture taken just before a bot
+      // joined does not count as removal: dropping it then would seat one test player too many.
+      const here = new Set((next?.players || []).filter(p => !p.departed).map(p => p.id));
+      for (const id of here) seen.add(id);
+      if (key && next.code && bots.some(b => seen.has(b.pid) && !here.has(b.pid))) { bots = bots.filter(b => here.has(b.pid) || !seen.has(b.pid)); save(); }
       if (!key) { panel.remove(); return; }
       root.querySelector('.lt-header')?.after(panel); update();
       if (autoSetup && autoAttemptedKey !== key && next.phase === 'lobby') {

@@ -230,6 +230,26 @@ test('private notebook preserves text and handwriting through polling, reload an
   }finally{await context.close();}
 });
 
+test('an old room picture during setup never seats an extra test player',async({page})=>{
+  await page.goto('/last-train.html');
+  await page.addScriptTag({url:'/last-train-test-players.js'});
+  const joined=await page.evaluate(async()=>{
+    window.trainTestStrategy={PERSONAS:{chill:{label:'Chill'}},persona:()=>'chill'};
+    const root=document.createElement('div');root.innerHTML='<div class="lt-header"></div>';document.body.append(root);
+    const room={code:'ABCD',hostId:'host',phase:'lobby',players:[{id:'host'}]},seat={pid:'host'},old=structuredClone(room);
+    const bots=createTrainTestPlayers(root),real=window.fetch;let count=0;
+    window.fetch=async()=>{room.players.push({id:'b'+ ++count});return new Response(JSON.stringify({meId:'b'+count,tok:'t'}))};
+    bots.sync(room,seat);root.querySelector('.test-player-actions button').click();
+    // Each reply is followed by a picture of the room from before anyone joined.
+    for(let i=0;i<40;i++){await new Promise(done=>setTimeout(done));bots.sync(old,seat)}
+    bots.sync(room,seat);const status=root.querySelector('[role=status]').textContent;
+    room.players=room.players.filter(p=>p.id!=='b2');bots.sync(room,seat);
+    const after=root.querySelector('[role=status]').textContent;window.fetch=real;root.remove();
+    return {count,status,after};
+  });
+  expect(joined.count).toBe(5);expect(joined.status).toContain('5 test players');expect(joined.after).toContain('4 test players');
+});
+
 test('host test mode adds five independent players, readies them and plays through night, discussion and voting',async({browser},info)=>{
   test.setTimeout(90000);
   const handler=require('../../api/last-train'),rules=require('../../lib/last-train-rules'),store=require('../../lib/last-train-store');
