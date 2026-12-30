@@ -1,8 +1,8 @@
 {
-  "id": "audit-6a-001",
+  "id": "audit-6a-002",
   "original_id": "classic-6a-004",
-  "mode": "quick",
-  "focus": "Independently verify audit fixes and document remaining gaps against Classic 004.",
+  "mode": "full",
+  "focus": "Run full controls against Classic 001, retain stalls and document remaining online and visual gaps.",
   "audit_checks": [
     "F01 Record which gameplay systems can be observed through results. List missing gameplay cues.",
     "F02 Run seeded pairs when .NET is available. Check punch then slide at ticks 20 and 25 and report corrections.",
