@@ -83,7 +83,7 @@ test('six phones forge evidence, vote through a full match, and reveal teams',as
     await pages[2].goto('/');await expect(pages[2]).toHaveURL(/grand-con\.html/);await expect(pages[2].locator('.team-player')).toHaveCount(6);
     await host.screenshot({path:testInfo.outputPath('grand-con-finale.png'),fullPage:true});
     await host.getByRole('button',{name:'PLAY AGAIN'}).click();await expect(host.getByRole('heading',{name:'One clue is being changed.'})).toBeVisible();
-    await host.goto('/?games=1');await expect(host.getByRole('link',{name:/Grand Con: Gallery/})).toBeVisible();
+    await require('./owner-picker')(host);await host.goto('/?games=1');await expect(host.getByRole('link',{name:/Grand Con: Gallery/})).toBeVisible();
     expect(errors).toEqual([]);
   }finally{await Promise.all(contexts.map(c=>c.close()));}
 });

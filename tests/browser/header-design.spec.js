@@ -14,5 +14,5 @@ for(const game of ['bridge','hot-joker','grand-con'])for(const width of [320,390
   await page.screenshot({path:testInfo.outputPath('header.png')});
   await header.getByRole('button',{name:'How to Play',exact:true}).click();await expect(page.locator('.pfg-ov')).toBeVisible();await page.locator('.pfg-x').click();
   await header.getByRole('button',{name:'Settings',exact:true}).click();await expect(page.getByRole('dialog',{name:'Settings',exact:true})).toBeVisible();await page.locator('.pf-x').click();
-  await back.click();await expect(page.getByRole('heading',{name:'Hidden Alliance',exact:true})).toBeVisible();
+  await require('./owner-picker')(page);await back.click();await expect(page.getByRole('heading',{name:'Hidden Alliance',exact:true})).toBeVisible();
 });

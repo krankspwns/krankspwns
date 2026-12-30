@@ -1,4 +1,6 @@
 const { defineConfig } = require('@playwright/test');
+// Many specs call the game rules in their own process. Private games stay covered by tests/game-access.js.
+require('./tests/all-games-fixture');
 // Random Last Train carriage events would make scripted journeys unpredictable.
 process.env.LAST_TRAIN_EVENTS = 'off';
 process.env.LAST_TRAIN_AUTO_SHUFFLE = 'off';

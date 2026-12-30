@@ -7,7 +7,7 @@ async function fixture(page,handle=()=>null,path='/hot-joker.html') {
   await page.route('**/api/platform',async route=>{
     const body=route.request().method()==='POST'?route.request().postDataJSON():null;
     const failure=body && await handle(body);
-    await route.fulfill(failure || {json:body?{ok:true,account}:{config:{enabled:false},catalog,dailyCap:400,account}});
+    await route.fulfill(failure || {json:body?{ok:true,account}:{config:{enabled:false,privateGames:[]},catalog,dailyCap:400,account}});
   });
   await page.goto(path);
   await expect(page.locator('body')).toHaveClass(/pf-signed-in/);

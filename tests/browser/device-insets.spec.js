@@ -22,8 +22,10 @@ test('Android cutouts switch sides and overlapping WebView and browser insets co
         expect(pads[1],path).toBeGreaterThanOrEqual(right);
         expect(pads[2],path).toBeGreaterThanOrEqual(24);
         expect(pads[3],path).toBeGreaterThanOrEqual(20);
-        expect(pads[0],path).toBeLessThanOrEqual(left+16);
-        expect(pads[1],path).toBeLessThanOrEqual(right+16+(path==='/last-train.html'?50:0));
+        // The game list keeps its own 2.5% margin wherever no cutout is wider.
+        const margin=path==='/'?852*.025:0;
+        expect(pads[0],path).toBeLessThanOrEqual(Math.max(left+16,margin));
+        expect(pads[1],path).toBeLessThanOrEqual(Math.max(right+16,margin)+(path==='/last-train.html'?50:0));
         expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(852);
       }
     }

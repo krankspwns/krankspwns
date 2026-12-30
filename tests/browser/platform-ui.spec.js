@@ -70,7 +70,7 @@ for(const width of [320,390]) {
     await page.route('**/api/platform',route=>{
       const body=route.request().method()==='POST'?route.request().postDataJSON():null;
       if(body?.action==='nick')account.nick=body.nick;
-      return route.fulfill({json:body?{account}:{config:{enabled:false},catalog,dailyCap:400,account}});
+      return route.fulfill({json:body?{account}:{config:{enabled:false,privateGames:[]},catalog,dailyCap:400,account}});
     });
     await page.goto('/hot-joker.html');
     await expect(page.locator('#pf-dock .pf-tool')).toHaveCount(1);
@@ -108,7 +108,7 @@ for(const game of ['bridge','hot-joker','grand-con','last-train']) {
     if (game==='last-train') await narrowLayout(page);
     await page.setViewportSize({width:320,height:844});
     const account={id:'header-profile',nick:'Benny',provider:'google',pts:99584,eq:{av:'panda'},owned:{av:[],bd:[],acc:[]},gifts:{}};
-    await page.route('**/api/platform',route=>route.fulfill({json:{config:{enabled:false},catalog,dailyCap:400,account}}));
+    await page.route('**/api/platform',route=>route.fulfill({json:{config:{enabled:false,privateGames:[]},catalog,dailyCap:400,account}}));
     await page.goto('/'+game+'.html');
     const shop=page.locator('.pf-header-shop');
     await expect(shop).toBeVisible();
@@ -163,7 +163,7 @@ for(const game of ['bridge','hot-joker','grand-con','last-train','reckoning']) {
     await page.route('**/api/platform',route=>{
       const action=route.request().method()==='POST'?route.request().postDataJSON().action:null;
       if(action==='logout')account=null;
-      return route.fulfill({json:{config:{enabled:false},catalog,dailyCap:400,account}});
+      return route.fulfill({json:{config:{enabled:false,privateGames:[]},catalog,dailyCap:400,account}});
     });
     const api=game==='reckoning'?'game':game;
     await page.route('**/api/'+api+'*',async route=>{
@@ -219,7 +219,7 @@ test('Crown Clash shows account cosmetics on create and invite forms and restore
       account.eq[body.kind] = body.key;
     }
     if (body?.action === 'logout') account = null;
-    await route.fulfill({json:{config:{enabled:false}, catalog, dailyCap:400, account}});
+    await route.fulfill({json:{config:{enabled:false,privateGames:[]}, catalog, dailyCap:400, account}});
   });
   await page.goto('/reckoning.html', {waitUntil:'domcontentloaded'});
   await expect(page.locator('#player-name')).toHaveCount(0);
@@ -268,7 +268,7 @@ test('Game Master can equip King of Spades from the account panel', async ({page
       expect([body.kind,body.key]).toEqual(['av','spadeking']);
       account.eq.av=body.key;
     }
-    await route.fulfill({json:{config:{enabled:false},catalog,account}});
+    await route.fulfill({json:{config:{enabled:false,privateGames:[]},catalog,account}});
   });
   await narrowLayout(page); await page.setViewportSize({width:390,height:844});
   await page.goto('/reckoning.html');
