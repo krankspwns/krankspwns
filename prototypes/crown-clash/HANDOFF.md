@@ -1,0 +1,15 @@
+# Crown Clash • Mac verification 001
+
+Status REQUESTED. Use a clean separate clone of prototypes/unity6-crown. Run first when Vault is idle, then close the app before Last Train. The shared launcher holds the same lock through player exit. Do not start another build or benchmark during a run.
+
+With Node 22.18+ and licensed Unity 6000.0.62f1 with Mac support, from repository root run
+
+```sh
+npm ci --ignore-scripts --no-audit --no-fund
+node test_rules.js
+bash prototypes/shared-unity/play.sh crown-clash
+```
+
+Verify the four rendered avatars, head and arm motion, outfits, readable card names and selection, two swaps, auto arrangement, lock, four predictions, four reveals, penalty totals, shared wins and replay. Capture hand, reveal and standings. Confirm no other hand appears before its reveal. This is a single-player practice table with three bots, default multiplier and no late penalty, account rewards, room, voice or attack cinematics.
+
+Record tested SHA, Unity version, pass/fail, issues and screenshots under prototypes/crown-clash/Reports/001 on this branch only. Include build errors if blocked. Keep BenchRuns, caches, player binaries, full logs and credentials out of Git. Skip if already reported. Do not edit the shared roster or any other checkout.
