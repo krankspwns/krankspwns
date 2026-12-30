@@ -181,12 +181,14 @@ test('the other five creatures move from the body outwards, without jolts', asyn
 test('the creature shader is ready before the first attack and shared by all seven', async ({ page }) => {
   await page.goto('/reckoning.html');
   const built = await page.evaluate(async () => {
-    const link = WebGL2RenderingContext.prototype.linkProgram; let links = 0;
-    WebGL2RenderingContext.prototype.linkProgram = function (p) { links++; return link.call(this, p); };
+    // Avatars elsewhere on the page build shaders too: count only the creatures' own canvas.
+    const link = WebGL2RenderingContext.prototype.linkProgram, all = [];
+    WebGL2RenderingContext.prototype.linkProgram = function (p) { all.push(this.canvas); return link.call(this, p); };
     const { ready, prepare } = await import('/models/crown/beasts.js?v=11'), g = document.createElement('canvas').getContext('2d');
-    await ready(); const atTable = links;
+    await ready(); const atTable = [...all];
     for (const style of ['wolf', 'kitsune', 'dragon', 'eagle', 'shark', 'kraken', 'ninja']) (await prepare(style, 1)).draw(g, { t: 100 });
-    return [atTable, links];
+    const mine = (list) => list.filter((c) => c.dataset?.beast).length;
+    return [mine(atTable), mine(all)];
   });
   expect(built).toEqual([1, 1]);
 });

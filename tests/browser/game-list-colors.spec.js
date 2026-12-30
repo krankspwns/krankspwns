@@ -1,11 +1,12 @@
 const {test,expect}=require('@playwright/test');
 for(const width of [320,390,1100])test('J1 public game list and filters, '+width,async({page},info)=>{
   await page.setViewportSize({width,height:900});await page.goto('/?games=1');
-  await expect(page.locator('body')).toHaveCSS('background-color','rgb(230, 235, 252)');
+  await expect(page.locator('body')).toHaveCSS('background-image',/rgb\(18, 36, 71\)/);
   const titles=page.locator('.game-card:visible h2');
   await expect(titles).toHaveText(['Crown Clash','Last Train','Vault Rush']);
   await expect(page.locator('.game-card').first()).toHaveCSS('background-color','rgb(255, 255, 255)');
-  await expect(titles.first()).toHaveCSS('color','rgb(35, 51, 97)');
+  await expect(page.locator('.game-card').first()).toHaveCSS('color','rgb(16, 38, 74)');
+  await expect(page.locator('[data-filter=all]')).toHaveCSS('background-color','rgb(86, 234, 211)');
   await page.screenshot({path:info.outputPath('picker.png')});
   for(const [category,game] of [['cards','Crown Clash'],['social','Last Train'],['action','Vault Rush']]){
     await page.locator('[data-filter='+category+']').click();
