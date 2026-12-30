@@ -1,0 +1,191 @@
+using System;
+using System.IO;
+using System.Text;
+using System.Net.Http;
+using System.Net.WebSockets;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Collections.Concurrent;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+
+// No Unity objects on the transport thread. Only the gateway can mint a ticket.
+public static class VaultWire {
+    static readonly string[] Fields={"x","z","y","dx","dz","vy","angle","run","grounded","seq"};
+    static void Apply(JToken node,JArray ops,int depth){
+        if(depth>32)throw new InvalidDataException();
+        foreach(JArray op in ops){
+            object key=node is JArray?(object)int.Parse((string)op[0]):(string)op[0];
+            if(op.Count==1){((JObject)node).Remove((string)key);continue;}
+            if(op.Count==2){node[key]=op[1];continue;}
+            var child=node[key];
+            Apply(child,(JArray)op[2],depth+1);
+            int mask=(int)op[1],at=3;
+            for(int i=0;i<Fields.Length;i++)if((mask&(1<<i))!=0)child[Fields[i]]=op[at++];
+            if(at!=op.Count||mask<0||mask>=1024)throw new InvalidDataException();
+        }
+    }
+    public static JObject Decode(JObject previous,JObject msg){
+        if(!(msg["ops"] is JArray ops))return msg;
+        if(previous==null||previous.Value<long>("frameId")!=msg.Value<long>("base"))return null;
+        var frame=(JObject)previous.DeepClone();
+        Apply(frame,ops,0);
+        frame["frameId"]=msg["frameId"];
+        return frame;
+    }
+    public static void Check(string json){
+        var test=JObject.Parse(json);
+        var frames=(JArray)test["frames"];
+        var first=Decode(null,(JObject)frames[0]);
+        var delta=(JObject)frames[1];
+        if(Decode(null,delta)!=null||!JToken.DeepEquals(Decode(first,delta),test["expected"])||
+            (int)first["players"][0]["x"]!=0||!(bool)Decode(first,(JObject)frames[2])["done"])
+            throw new InvalidDataException("Compact fixture mismatch");
+    }
+}
+
+public sealed class VaultLink:IDisposable {
+    public const string Loopback="http://127.0.0.1:3193";
+    readonly HttpClient http;
+    readonly CancellationTokenSource stop=new();
+    readonly CancellationToken cancel;
+    readonly Uri gateway;
+    readonly Func<Uri,bool> trusted;
+    readonly Random random=new(419);
+    public volatile string status="Checking server",input;
+    public volatile bool launch,disconnect,ready;
+    public volatile int ping,gap,retries,packets;
+    public readonly ConcurrentQueue<JObject> frames=new();
+    public string id,code;
+    string token;
+    public long skew;
+    public static long Now=>DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+    public long Clock=>Now+Interlocked.Read(ref skew);
+    public int delay,jitter,loss;
+    // Account mode injects the platform's authenticated HTTP handler. No session in PlayerPrefs.
+    public VaultLink():this(new Uri(Loopback),new HttpClientHandler{AllowAutoRedirect=false,UseCookies=false},u=>u.AbsoluteUri=="ws://127.0.0.1:3194/play"){}
+    public VaultLink(Uri site,HttpMessageHandler session,Func<Uri,bool> allowSocket){
+        if(site.AbsoluteUri!=Loopback+"/"&&site.Scheme!="https")throw new ArgumentException();
+        gateway=new Uri(site,"/api/vault");trusted=allowSocket;cancel=stop.Token;
+        http=new HttpClient(session){Timeout=TimeSpan.FromSeconds(7)};
+    }
+    public void Dispose(){stop.Cancel();http.Dispose();}
+    sealed class Denied:Exception {public Denied(string reason):base(reason){}}
+    async Task<JObject> Request(string op,string name=null){
+        var data=new JObject{["action"]=op,["code"]=code,["name"]=name,["pid"]=id,["tok"]=token};
+        long before=Now;
+        using var response=op=="health"?await http.GetAsync(gateway+"?health=1",cancel):
+            await http.PostAsync(gateway,new StringContent(data.ToString(Formatting.None),Encoding.UTF8,"application/json"),cancel);
+        var room=JObject.Parse(await response.Content.ReadAsStringAsync());
+        if(!response.IsSuccessStatusCode){
+            if((int)response.StatusCode<500)throw new Denied((string)room["error"]??"Entry refused");
+            throw new IOException();
+        }
+        if(room["now"]!=null)Interlocked.Exchange(ref skew,room.Value<long>("now")-(before+Now)/2);
+        return room;
+    }
+    void Offer(JObject room){
+        while(frames.Count>=16)frames.TryDequeue(out _);
+        frames.Enqueue(room);
+    }
+    public Task Enter(string join,string name)=>Task.Run(async()=>{
+        code=join.Trim().ToUpperInvariant();
+        try{
+            var health=await Request("health");
+            if(!health.Value<bool>("authenticated")||health.Value<int>("protocol")!=1||health.Value<int>("map")!=43)
+                throw new Denied("Gateway or map mismatch");
+            ready=true;
+            var room=await Request(code==""?"create":"join",name);
+            id=(string)room["meId"];code=(string)room["code"];token=(string)room["tok"];room.Remove("tok");
+            int failures=0;
+            while(!cancel.IsCancellationRequested){
+                try{
+                    string phase=(string)room["phase"];
+                    var grant=room["live"];room.Remove("live");
+                    Offer(room);
+                    if(phase=="results"){status="Results";return;}
+                    if(phase=="lobby"){
+                        status="Lobby";await Task.Delay(400,cancel);
+                        bool start=launch;launch=false;
+                        room=await Request(start?"start":"state");continue;
+                    }
+                    if(grant!=null&&grant.Type==JTokenType.Object){
+                        int before=packets;
+                        try{await Stream(grant,room.Value<long>("start"));}
+                        finally{if(packets-before>15)failures=0;}
+                    }else await Task.Delay(160,cancel);
+                    room=await Request("state");
+                }catch(Denied){throw;}
+                catch(Exception)when(!cancel.IsCancellationRequested){
+                    retries++;status="Reconnecting";
+                    await Task.Delay(Math.Min(4000,200<<Math.Min(5,failures++)),cancel);
+                    // Invalidate the grant. A ticket can be used only once.
+                    room=new JObject{["phase"]="recover"};
+                }
+            }
+        }catch(Denied e){status=e.Message;ready=false;}
+        catch(Exception){status="Gateway unavailable";ready=false;}
+    });
+    async Task Stream(JToken grant,long start){
+        var uri=new Uri((string)grant["url"]);
+        if(!trusted(uri)||(uri.Scheme!="wss"&&!(uri.Scheme=="ws"&&uri.IsLoopback)))throw new Denied("Untrusted socket");
+        using var ws=new ClientWebSocket();
+        ws.Options.SetRequestHeader("Origin",gateway.GetLeftPart(UriPartial.Authority));
+        using var life=CancellationTokenSource.CreateLinkedTokenSource(cancel);
+        life.CancelAfter(3500);
+        var ct=life.Token;
+        await ws.ConnectAsync(uri,ct);
+        Task Send(string text)=>ws.SendAsync(new ArraySegment<byte>(Encoding.UTF8.GetBytes(text)),WebSocketMessageType.Text,true,ct);
+        await Send(new JObject{["ticket"]=grant["ticket"],["compact"]=1,["delta"]=1,["metrics"]=1}.ToString(Formatting.None));
+        byte[] bytes=new byte[512*1024];
+        async Task<JObject> Receive(){
+            int offset=0;
+            while(offset<bytes.Length){
+                var chunk=await ws.ReceiveAsync(new ArraySegment<byte>(bytes,offset,bytes.Length-offset),ct);
+                if(chunk.MessageType!=WebSocketMessageType.Text)throw new IOException();
+                offset+=chunk.Count;
+                if(chunk.EndOfMessage)return JObject.Parse(Encoding.UTF8.GetString(bytes,0,offset));
+            }
+            throw new InvalidDataException();
+        }
+        var read=Receive();
+        long last=0,sent=0,checkpoint=Now;
+        JObject previous=null;
+        var pending=new System.Collections.Generic.Queue<(long due,JObject data)>();
+        var timer=Task.Delay(10,ct);
+        Task<JObject> poll=null;
+        try{
+            while(true){
+                await Task.WhenAny(read,timer);
+                ct.ThrowIfCancellationRequested();
+                if(timer.IsCompleted)timer=Task.Delay(10,ct);
+                if(disconnect){disconnect=false;throw new IOException();}
+                if(read.IsCompleted){
+                    var packet=await read;
+                    if(packet["rtt"]!=null)ping=(int)packet["rtt"];
+                    else{
+                        previous=VaultWire.Decode(previous,packet);
+                        if(previous==null||previous.Value<long>("start")!=start)throw new InvalidDataException();
+                        if(previous.Value<bool>("done"))return;
+                        if(last!=0)gap=(int)(Now-last);
+                        last=Now;life.CancelAfter(Math.Max(1000,3*ping));packets++;status="Live";
+                        // Loss acts on decoded snapshots, like skipped presentation frames on TCP.
+                        if(random.Next(100)>=loss)pending.Enqueue((Now+delay+random.Next(-jitter,jitter+1),previous));
+                    }
+                    read=Receive();
+                }
+                while(pending.Count>0&&pending.Peek().due<=Now)Offer(pending.Dequeue().data);
+                string command=input;
+                if(last!=0&&command!=null&&Now-sent>=20){
+                    sent=Now;await Send("{\"start\":"+start+",\"input\":"+command+"}");
+                }
+                if(poll==null&&Now-checkpoint>3500)poll=Request("state");
+                if(poll!=null&&poll.IsCompleted){
+                    var next=await poll;
+                    if((string)next["phase"]!="run"||(string)next["live"]?["url"]!=uri.AbsoluteUri)return;
+                    checkpoint=Now;poll=null;
+                }
+            }
+        }finally{life.Cancel();try{await read;}catch{}}
+    }
+}
