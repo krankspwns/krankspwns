@@ -1,3 +1,4 @@
+require('./all-games-fixture');
 // Regressions for the follow-up whole-repository review (memory backend).
 process.env.GOOGLE_CLIENT_ID='test-edge';process.env.ACCOUNT_PEPPER='test-edge';
 process.env.LAST_TRAIN_EVENTS='off';process.env.LAST_TRAIN_AUTO_SHUFFLE='off';

@@ -1,3 +1,4 @@
+require('./all-games-fixture');
 // Edge cases found in a whole-repo audit: each one failed before its fix.
 process.env.GOOGLE_CLIENT_ID = 'test-google'; process.env.ACCOUNT_PEPPER = 'test-audit'; process.env.BOT_FAST = '1'; process.env.LAST_TRAIN_EVENTS = 'off'; process.env.LAST_TRAIN_AUTO_SHUFFLE = 'off';
 delete process.env.UPSTASH_REDIS_REST_URL; delete process.env.KV_REST_API_URL;

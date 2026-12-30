@@ -1,6 +1,6 @@
 const {test,expect}=require('@playwright/test');
 for(const width of [320,1100])test('Hidden Alliance uses circular 2/4/6/8 deal choices, '+width,async({page},testInfo)=>{
-  await page.setViewportSize({width,height:844});await page.goto('/?games=1');
+  await page.setViewportSize({width,height:844});await require('./owner-picker')(page);await page.goto('/?games=1');
   await expect(page.getByRole('heading',{name:'Hidden Alliance',exact:true})).toBeVisible();
   await page.goto('/bridge.html');await expect(page).toHaveTitle('Hidden Alliance · The Game Room');
   await page.fill('#tk-name','Host');await page.getByRole('button',{name:'Create a Room',exact:true}).click();

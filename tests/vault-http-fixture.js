@@ -1,3 +1,4 @@
+require('./all-games-fixture');
 // Isolate HTTP simulation and browser controls from the external service.
 // Accept allocation only, then exercise the existing mid-run HTTP failover.
 // Real signed allocation and refusal are covered by server/vault/test.js.

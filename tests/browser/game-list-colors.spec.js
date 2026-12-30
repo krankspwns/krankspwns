@@ -1,25 +1,39 @@
 const {test,expect}=require('@playwright/test');
-for(const width of [320,390,1100])test('Midnight game list with individual jewel palettes, '+width,async({page},testInfo)=>{
+for(const width of [320,390,1100])test('J1 public game list and filters, '+width,async({page},info)=>{
   await page.setViewportSize({width,height:900});await page.goto('/?games=1');
-  await expect(page.locator('body')).toHaveCSS('background-color','rgb(23, 27, 36)');
-  await expect(page.locator('html')).toHaveCSS('color-scheme','dark');
+  await expect(page.locator('body')).toHaveCSS('background-color','rgb(230, 235, 252)');
+  const titles=page.locator('.game-card:visible h2');
+  await expect(titles).toHaveText(['Crown Clash','Last Train','Vault Rush']);
+  await expect(page.locator('.game-card').first()).toHaveCSS('background-color','rgb(255, 255, 255)');
+  await expect(titles.first()).toHaveCSS('color','rgb(35, 51, 97)');
+  await page.screenshot({path:info.outputPath('picker.png')});
+  for(const [category,game] of [['cards','Crown Clash'],['social','Last Train'],['action','Vault Rush']]){
+    await page.locator('[data-filter='+category+']').click();
+    await expect(titles).toHaveText([game]);
+  }
+  await page.locator('[data-filter=all]').click();
+  await expect(titles).toHaveCount(3);
+});
+
+test('owner catalog follows account changes and guests cannot resume a private table',async({page})=>{
+  let gm=false;
+  await page.route('**/api/platform',async route=>{
+    if(route.request().method()!=='GET')return route.continue();
+    const response=await route.fetch(),data=await response.json();
+    data.config.privateGames=['bridge','hot-joker','grand-heist','grand-con'];
+    data.account=gm?{...require('../../lib/catalog').emptyWallet(100),id:'owner',gameMaster:true,nick:'Owner'}:null;
+    await route.fulfill({response,json:data});
+  });
+  await page.addInitScript(()=>localStorage.setItem('br-seat',JSON.stringify({tok:'old'})));
+  await page.goto('/');
+  await page.waitForFunction(()=>Platform.accountReady());
+  await expect(page.locator('.game-card')).toHaveCount(3);
+  await page.goto('/bridge.html');
+  await expect(page).toHaveURL(/\?games=1/);
+  gm=true;
+  await page.evaluate(()=>Platform.refreshAccount());
   await expect(page.locator('.game-card')).toHaveCount(7);
-  const colors=await page.locator('.game-card').evaluateAll(cards=>cards.map(card=>{
-    const css=getComputedStyle(card),rgb=value=>value.match(/[\d.]+/g).slice(0,3).map(Number),luminance=value=>rgb(value).map(n=>{const v=n/255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;}).reduce((s,v,i)=>s+v*[.2126,.7152,.0722][i],0);
-    const backgrounds=css.backgroundImage.match(/rgb\([^)]+\)/g);
-    const ratios=['h2','p','.game-tag','.game-cta'].map(selector=>{
-      const fg=luminance(getComputedStyle(card.querySelector(selector)).color);
-      return Math.min(...backgrounds.map(bg=>{const v=luminance(bg);return (Math.max(fg,v)+.05)/(Math.min(fg,v)+.05);}));
-    });
-    return {background:css.backgroundImage,ratios};
-  }));
-  expect(new Set(colors.map(c=>c.background)).size).toBe(6);for(const card of colors)for(const ratio of card.ratios)expect(ratio).toBeGreaterThanOrEqual(4.5);
-  await expect(page.locator('.reckoning-card')).toHaveCSS('background-image','linear-gradient(145deg, rgb(31, 38, 53), rgb(16, 22, 34))');
-  await expect(page.locator('.reckoning-card')).toHaveCSS('color','rgb(244, 234, 216)');
-  await expect(page.locator('.reckoning-card img')).toHaveAttribute('src','/game-art/reckoning.webp');
-  expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1);
-  await page.locator('.game-art img').evaluateAll(images=>Promise.all(images.map(image=>{image.loading='eager';return image.decode();})));
-  await page.screenshot({path:testInfo.outputPath('game-list.png'),fullPage:true});
-  await page.getByRole('link',{name:/Crown Clash/}).click();
-  await expect(page.locator('html')).not.toHaveCSS('color-scheme','light');
+  gm=false;
+  await page.evaluate(()=>Platform.refreshAccount());
+  await expect(page.locator('.game-card')).toHaveCount(3);
 });

@@ -1,3 +1,4 @@
+require('./all-games-fixture');
 const assert=require('node:assert/strict');
 const crypto=require('node:crypto');
 const {call,startRedis}=require('./helpers');

@@ -1,7 +1,7 @@
 const {test,expect}=require('@playwright/test');
 test('game hub selects both games and keeps legacy invitations working',async({page})=>{
-  await page.goto('/?games=1');
-  await expect(page.getByRole('heading',{name:'Bring your people. Pick your game.'})).toBeVisible();
+  await require('./owner-picker')(page);await page.goto('/?games=1');
+  await expect(page.getByRole('heading',{name:'Pick your game'})).toBeVisible();
   await page.getByRole('link',{name:/Crown Clash/}).click();
   await expect(page.getByRole('button',{name:'Create a new room',exact:true})).toBeVisible();
   await page.goto('/?room=ABCD');

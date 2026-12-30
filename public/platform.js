@@ -67,6 +67,8 @@
     'grand-con': ['Grand Con: Gallery', 'gc-seat', 4, 12],
     'grand-heist': ['The Grand Con', 'gh-seat', 5, 12],
   };
+  const privateGame = game => (config?.privateGames || ['bridge','hot-joker','grand-heist','grand-con']).includes(game);
+  const canPlay = game => !privateGame(game) || account?.gameMaster === true;
   let activeSeat,activityKey='',lastPing=0;
   function trackRoom(owner,data){
     activeSeat=owner && data && {room:owner.code,pid:owner.pid,tok:owner.tok,game:PAGE};
@@ -121,7 +123,7 @@
     const live = !['lobby', 'finished'].includes(current.phase);
     const list = el('div', { class: 'pf-switch-list' });
     for (const [game, [title, , min, max]] of Object.entries(SWITCH_GAMES)) {
-      if (game === 'vault' || game === PAGE || (mobileGames && !mobileGames.includes(game))) continue;
+      if (privateGame(game) || game === 'vault' || game === PAGE || (mobileGames && !mobileGames.includes(game))) continue;
       const reason = people.length > max ? 'Fits up to ' + max + ' players' : '';
       list.append(el('button', { type: 'button', class: 'pf-switch-choice', disabled: !!reason, onclick: () => {
         const confirmError = el('p', { role: 'alert', class: 'pf-error' });
@@ -1457,9 +1459,10 @@
       btn('Profile',profileArt,openProfile,{title:account?.nick || 'Your Profile'}));
     document.body.classList.toggle('pf-native-tools',OWN_TABLE_UI);
     document.body.classList.add('pf-floating-tools');
-    const header = mobileGames && PAGE === 'arcade' && document.querySelector('.arcade-header');
+    const header = PAGE === 'arcade' && document.querySelector('.arcade-header .header-tools');
     if (dock) dock.replaceWith(next);
-    else (header || document.body).append(next);
+    else if(header)header.prepend(next);
+    else document.body.append(next);
     dock=next;
     if (friendOwner!==account?.id) {
       friendOwner=account?.id;
@@ -1538,6 +1541,11 @@
   function guestOnly(node, room = false) {node.dataset.guestOnly = room ? 'room' : 'landing';return node;}
   const needsRecovery = () => !account || !accountSeat;
   function renderChip() {
+    if (config && !canPlay(PAGE)) {
+      location.replace('/?games=1');
+      return;
+    }
+    if (config) document.documentElement.classList.remove('checking-game');
     document.querySelectorAll('.pf-gem-count').forEach(n => n.textContent = balance());
     updateRecoveryVisibility(); document.getElementById('pf-chip')?.remove(); renderDock();
     window.dispatchEvent(new Event('platform-account-change'));
@@ -1553,7 +1561,7 @@
       ...[['Joined',join||'—'],['Matches',played],['Wins',wins],['Win rate',played?Math.round(100*wins/played)+'%':'—']].map(([label,value])=>
         el('span',{},label,el('b',{text:String(value)}))));
     const breakdown=el('div',{class:'pf-breakdown',tabindex:0,'aria-label':'Wins and matches by game'});
-    for(const game of ['reckoning','last-train','vault','bridge','hot-joker','grand-heist','grand-con']){
+    for(const game of ['reckoning','last-train','vault','bridge','hot-joker','grand-heist','grand-con'].filter(canPlay)){
       const item=stats[game];
       breakdown.append(el('span',{},SWITCH_GAMES[game][0],el('b',{text:item?item.wins+' / '+item.played:'—'})));
     }
@@ -1563,7 +1571,7 @@
       tab.setAttribute('aria-expanded',String(outfit));
     }});
     record.append(el('header',{},el('strong',{text:'Player stats'}),tab),overview,breakdown,
-      el('small',{text:'Wins / matches · Scroll for all 7 games · 2+ people'}));
+      el('small',{text:'Wins / matches · Multiplayer · 2+ people'}));
     if(self && account)record.append(el('small',{text:'Your Crowns · '+(account.pts??0).toLocaleString()}));
     info.classList.add('pf-with-stats');
     info.prepend(record);
@@ -1659,7 +1667,7 @@
     }).catch(()=>{note.textContent='3D preview unavailable'});
   }
   const trainFriend = (seat,target,op) => api({action:'friends',op,game:PAGE,room:seat.code,pid:seat.pid,tok:seat.tok,target});
-  window.Platform = { showRecord, guestNote, trainFriend, playerProfile, playerOptions, friendAction, trackRoom, roomJoined, friendIcon, joinAccepted, openFriends, mobileGames, masterBadge, royalTier, royalButton, gemLink, gemNames, itemNames, designTiers, designPreview, previewAvatar, previewButton, openLogin, openProfile, openShop, shopButton, settingsButton, botControls, optimisticBot, isPendingBot, pendingAvatar, headerNav, dealOptions, roomBar, roomSeats, clearRoom, guestOnly, needsRecovery, account: () => account, accountReady: () => !!config, refreshAccount, avatar, toast };
+  window.Platform = { canPlay, showRecord, guestNote, trainFriend, playerProfile, playerOptions, friendAction, trackRoom, roomJoined, friendIcon, joinAccepted, openFriends, mobileGames, masterBadge, royalTier, royalButton, gemLink, gemNames, itemNames, designTiers, designPreview, previewAvatar, previewButton, openLogin, openProfile, openShop, shopButton, settingsButton, botControls, optimisticBot, isPendingBot, pendingAvatar, headerNav, dealOptions, roomBar, roomSeats, clearRoom, guestOnly, needsRecovery, account: () => account, accountReady: () => !!config, refreshAccount, avatar, toast };
   // Signed in: pre-fill each game's "Your name" box with the account nickname (only when empty, never over what the player typed).
   const NAME_BOXES = '#gh-name, #gc-name, #tk-name';
   function fillNames() {
@@ -1685,6 +1693,7 @@
     } catch { config ||= { enabled: false }; }
     renderChip();
   }
+  if(privateGame(PAGE))document.documentElement.classList.add('checking-game');
   refreshAccount().then(() => {
     if (!appLoginPage) return gemReturn();
     if (appMode === 'auto' && !/^[a-f0-9]{64}$/.test(appChallenge || '')) {
