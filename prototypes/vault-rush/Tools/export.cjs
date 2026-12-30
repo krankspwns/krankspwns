@@ -1,8 +1,16 @@
 // Run from repo root after npm run build, with tools/serve.js running locally.
 const {chromium}=require('playwright');
 const fs=require('node:fs'), path=require('node:path'), zlib=require('node:zlib');
-const out=path.resolve(__dirname,'../Unity6/Assets/Resources');
+const catalog=require('../../../public/models/avatars/manifest.json');
+const selection=process.env.VAULT_ROSTER?.split(',').filter(Boolean);
+const out=selection?path.resolve(__dirname,'../BenchRuns/roster'):path.resolve(__dirname,'../Unity6/Assets/Resources');
 (async()=>{
+  fs.mkdirSync(out,{recursive:true});
+  if(selection)for(const item of selection){
+    const [body,accessory]=item.split('+');
+    if(!/^[a-z0-9_-]+(\+[a-z0-9_-]+)?$/.test(item)||!catalog.avatars.some(a=>a.id===body)||
+       accessory&&!catalog.accessories.some(a=>a.id===accessory))throw Error('Unknown roster entry');
+  }
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--enable-unsafe-swiftshader']});
   try{
     const page=await browser.newPage();
@@ -10,14 +18,15 @@ const out=path.resolve(__dirname,'../Unity6/Assets/Resources');
     await page.goto((process.env.BASE_URL||'http://localhost:3000')+'/extract');
     let pieces=[];
     await page.exposeFunction('appendChunk',chunk=>pieces.push(Buffer.from(chunk,'base64')));
-    for(const name of ['golden','court','vault','fox','panda','rabbit']){
+    for(const name of selection||['golden','court','vault','fox','panda','rabbit']){
       pieces=[];
-      const info=await page.evaluate(async id=>{
+      const info=await page.evaluate(async key=>{
+        const [id,accessory]=key.split('+');
         const T=await import('/vendor/three-0.170.0.module.min.js');
         const {character,standAt}=await import('/avatars3d/studio.js');
         const {loadStageGLB}=await import('/avatars3d/glb-loader.js');
         const stage={golden:'golden',court:'landscape',vault:'kingdom'}[id];
-        const model=stage?await loadStageGLB(T,'/models/vault/'+stage+'.glb'):await character(id);
+        const model=stage?await loadStageGLB(T,'/models/vault/'+stage+'.glb'):await character(id,accessory);
         if(!stage)standAt(model,1.6);
         const root=model.scene;
         root.updateMatrixWorld(true);
@@ -74,6 +83,14 @@ const out=path.resolve(__dirname,'../Unity6/Assets/Resources');
       },name);
       const bytes=Buffer.concat(pieces);
       if(!info[1]||bytes.length!==info[3])throw Error(name);
+      if(selection){
+        const {nodes,meshes}=JSON.parse(bytes.subarray(0,bytes.indexOf(10)));
+        const [id]=name.split('+');
+        const required=[...catalog.avatars.find(a=>a.id===id).sockets,'Head','Hips','Torso','Leg_L','Leg_R','Arm_R','Arm_L'];
+        const absent=required.filter(n=>!nodes.some(o=>o.name===n));
+        if(absent.length||!meshes.some(m=>m.skin||m.node>0))throw Error(name+' missing rig or '+absent);
+        if(nodes.some((o,i)=>o.parent>=i||!o.pos.every(Number.isFinite)))throw Error('Bad hierarchy');
+      }
       const file=path.join(out,name+'.bytes');
       fs.writeFileSync(file,zlib.gzipSync(bytes,{level:6}));
       console.log(name,info,fs.statSync(file).size);

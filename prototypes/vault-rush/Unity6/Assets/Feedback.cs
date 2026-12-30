@@ -46,6 +46,11 @@ sealed class Feedback
         }
     }
     public void Begin(){vertices.Clear();colors.Clear();uv.Clear();triangles.Clear();}
+    public void Treasure(Vector3 spot, Transform eye, int value){
+        float r=value>=50?.21f:.145f;
+        Quad(spot,eye.right*r,eye.up*r*1.3f,value>=50?new Color(2,.32f,1,1):new Color(.1f,2,2.7f,1));
+        Quad(spot,eye.right*r*.65f,eye.up*r*.97f,new Color(2,2,1.3f,1),1);
+    }
     public void Contact(Vector3 p,float radius,float strength)
     {
         Quad(p,Vector3.right*radius,Vector3.forward*(radius*.81f),new Color(.029f,.012f,.045f,strength));

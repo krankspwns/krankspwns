@@ -42,6 +42,7 @@ public partial class Encounter
     UniversalRenderPipelineAsset livePipeline;
     RenderPipelineAsset savedPipeline;
     void OnDestroy(){
+        if(Online)ExitRoom();
         if(livePipeline!=null){QualitySettings.renderPipeline=savedPipeline;Destroy(livePipeline);}
         Shader.SetGlobalFloat("_BossHit",0);Shader.SetGlobalVector("_SightTarget",Vector4.zero);
     }

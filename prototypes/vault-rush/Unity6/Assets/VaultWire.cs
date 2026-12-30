@@ -53,7 +53,7 @@ public sealed class VaultLink:IDisposable {
     readonly Func<Uri,bool> trusted;
     readonly Random random=new(419);
     public volatile string status="Checking server",input;
-    public volatile bool launch,disconnect,ready;
+    public volatile bool launch,disconnect,ready,failed;
     public volatile int ping,gap,retries,packets;
     public readonly ConcurrentQueue<JObject> frames=new();
     public string id,code;
@@ -123,8 +123,8 @@ public sealed class VaultLink:IDisposable {
                     room=new JObject{["phase"]="recover"};
                 }
             }
-        }catch(Denied e){status=e.Message;ready=false;}
-        catch(Exception){status="Gateway unavailable";ready=false;}
+        }catch(Denied e){status=e.Message;ready=false;failed=true;}
+        catch(Exception){status="Gateway unavailable";ready=false;failed=true;}
     });
     async Task Stream(JToken grant,long start){
         var uri=new Uri((string)grant["url"]);

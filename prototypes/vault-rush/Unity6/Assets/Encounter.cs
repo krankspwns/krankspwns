@@ -35,6 +35,7 @@ public partial class Encounter : MonoBehaviour
         VaultModel.enhanced=GraphicsSettings.currentRenderPipeline.name=="EnhancedPipeline";
         Debug.Log("Vault render profile: "+GraphicsSettings.currentRenderPipeline.name+" / enhanced="+VaultModel.enhanced);
         VaultModel.ResetTemplates();
+        inRoom=!LabMode&&Refined&&(Arg("-room")||automation!=""||Application.isMobilePlatform);
         VaultModel.polish=Polished;
         Shader.SetGlobalFloat("_Refine",Refined?1:0);
         if(Polished){
@@ -60,6 +61,7 @@ public partial class Encounter : MonoBehaviour
         if(Polished) BindMotion();
         ResetFight();
         if (LabMode) { yield return Lab(); yield break; }
+        if(Online){InitializeRoom();yield break;}
         yield return new WaitForEndOfFrame();
 #if UNITY_EDITOR
         Capture();
@@ -117,6 +119,7 @@ public partial class Encounter : MonoBehaviour
     void Update()
     {
         if (LabMode) return;
+        if(Online){RoomFrame();return;}
         if(Polished){walk=Input.GetKey(KeyCode.LeftControl);if(Input.GetKeyDown(KeyCode.F2))Configure(!high);}
         if (Input.GetKeyDown(KeyCode.P)) Capture();
         if (Input.GetKeyDown(KeyCode.R)) ResetFight();
@@ -236,6 +239,7 @@ public partial class Encounter : MonoBehaviour
     void OnGUI()
     {
         if (LabMode) return;
+        if(Online){RoomHUD();return;}
         GUI.matrix=Matrix4x4.Scale(Vector3.one*(Screen.width/1100f));
         GUI.Box(new Rect(22,18,185,30),names[active]+"   •   "+hp+" / 100 HP");
         GUI.Box(new Rect(415,18,270,30),"GOLDEN GUARDIAN     "+armor+" / 150");
