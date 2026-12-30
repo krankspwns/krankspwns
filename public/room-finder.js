@@ -135,7 +135,7 @@
       tag.classList.add('locked');
       tag.insertAdjacentHTML('afterbegin','<svg width="15" height="15" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" aria-hidden="true">'+icons.lock+'</svg>');
     }
-    b.append(figure,details,tag,node('b','',room.count+' / 12'),node('span','rd-next',room.locked?tr('Enter','进入','進入'):tr('Join','加入')));
+    b.append(figure,details,tag,node('b','',room.count+' / 12'),node('span','rd-next',tr('Join','加入')));
     return b;
   }
   // Only keep models for visible rows in the shared table renderer.

@@ -164,6 +164,8 @@ for (const train of [false,true]) test((train?'Last Train':'Crown Clash')+' uses
   await expect(profile.locator('strong')).toHaveText('Player');
   if(train)await expect(page.locator('.rd-player .avedit')).toHaveCount(0);
   await expect(page.locator(input)).toHaveCount(0);
+  await expect(page.locator('.rd-row .rd-tag.locked')).toHaveText('Private');
+  await expect(page.locator('.rd-row .rd-next')).toHaveText('Join');
   await page.locator('.rd-row').click();
   await expect(page.locator('dialog[open] input[type=password]')).toBeVisible();
   await expect(page.locator(input)).toHaveCount(0);
