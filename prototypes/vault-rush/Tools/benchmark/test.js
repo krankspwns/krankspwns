@@ -25,6 +25,7 @@ async function run(){
  const jobs=[];for(let [w,h] of [[1920,1080],[960,480],[2560,1440],[3840,2160]])for(let s of (full?'F':'CABDE'))jobs.push([w,h,s,0]);
  for(let cap of [60,120,0,0])jobs.push([1920,1080,full?'F':'C',cap]);
  if(mode.endsWith('sync'))jobs.splice(0,jobs.length,[1920,1080,full?'F':'C',60],[1920,1080,full?'F':'C',120]);
+ if(mode==='fullsync')jobs.push([3840,2160,'F',120]);
  if(mode==='web')jobs.splice(20,2);
  for(let [i,[w,h,s,cap]] of jobs.entries()){
  let id=[mode,s,w,cap,i].join('-');out.textContent=id;game.resize(w,h);

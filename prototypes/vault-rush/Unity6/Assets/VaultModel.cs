@@ -109,7 +109,7 @@ public class VaultModel
                 target.gameObject.AddComponent<MeshFilter>().sharedMesh = mesh;
                 renderer = target.gameObject.AddComponent<MeshRenderer>();
             }
-            if(classic && polish) Garden.Shape(target,mesh,v,normals,colors,indices,part.style,part.texture);
+            if(classic && polish) Garden.Shape(target,mesh,v,normals,colors,indices,part.style,part.texture,part.glow!=0);
             bool stream=classic && polish && part.style==2;
             var mat = new Material(stream?Resources.Load<Shader>("Rapids"):shader);
             renderer.sharedMaterial=mat;

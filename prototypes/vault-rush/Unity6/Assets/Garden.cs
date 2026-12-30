@@ -28,7 +28,7 @@ static class Garden
         Shader.SetGlobalTexture(Noise,tex);
     }
 
-    public static void Shape(Transform parent,Mesh mesh,Vector3[] v,Vector3[] n,Color[] colors,int[] indices,int style,int texture)
+    public static void Shape(Transform parent,Mesh mesh,Vector3[] v,Vector3[] n,Color[] colors,int[] indices,int style,int texture,bool glow)
     {
         if (style==2) return;
         if (style==1 && texture==4) Sprigs(parent,v,n,colors,false);
@@ -43,6 +43,20 @@ static class Garden
             for(int i=0;i<v.Length;i++)v[i].y+=lift;
             mesh.vertices=v;
             mesh.RecalculateBounds();
+        }
+        // The four luminous rings share meshes with tall island props.
+        // Lift only their upward faces above the raised pad and gold trim.
+        if (glow && texture<0)
+        {
+            bool changed=false;
+            for(int i=0;i<v.Length;i++)
+                if(n[i].y>.99f && Mathf.Abs(v[i].y-.984f)<.0001f &&
+                    Mathf.Abs(v[i].x)>29f && Mathf.Abs(v[i].z)>29f)
+                {
+                    v[i].y+=.020f;
+                    changed=true;
+                }
+            if(changed) { mesh.vertices=v; mesh.RecalculateBounds(); }
         }
         if(bounds.center.x>20 && bounds.center.z< -20)
         {

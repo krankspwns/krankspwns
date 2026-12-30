@@ -2,7 +2,16 @@
 
 Work only on `prototypes/unity6-vault` in `krankspwns/krankspwns`. Cloud Codex owns gameplay, art, models, environments and shader development. Mac Codex owns editor execution, Unity-specific fixes, player builds, measurements, screenshots and visual QA. Coordinate major changes with the owner first. Keep production routing, servers, Cloudflare and the existing web checkout untouched. Never deploy, push to master or force-push.
 
-## Next Mac pass • Classic phases 4 and 5
+## Latest Mac verification • Classic phases 4 and 5 • 30–31 December 2026
+
+Tested branch tip `c047e5bcd94cddf131ddb394c53c3a43eba0ffba` with the corrections in this commit. [Results and issues](Reports/Phases45-c047e5b/README.md) · [19 matched angles](Reports/Phases45-c047e5b/Gallery.md) · [Samples](Reports/Phases45-c047e5b/samples.csv). The pending items in the original instructions below describe the incoming revision.
+
+- Unity 6000.0.62f1 arm64 Metal completed the full suite on M5 Ultra. Both four-island routes, hit, camera crossing and dodge checks passed. Verified High, Balanced and Classic pipeline settings separately. Added 4K at 120 to browser fullsync. Wait for its third sample before closing Chrome.
+- Fixed the hidden luminous ring on all four landing pads. Retained graphic settings. Polished E at 120 averaged 119.45 and 119.62 FPS at 1080p and 4K with 97.48 and 98.06 FPS 1% lows. Uncapped 1080p had irregular stalls. Web F is separate.
+- Review flat gold, lava, translucent ice, canopy shading, contact flash and the steep dithered camera crossing. Phone testing and owner visual approval remain open. No Phase 6 work.
+- Local review and movies live under `BenchRuns/polish-c047e5b-v2/Classic.html`. Preserve this run. The commands below regenerate the standard review.html with a new ID.
+
+## Original verification instructions • Classic phases 4 and 5
 
 Implementation SHA `9c9c35a06bf4402721fadf64620423fe41919718` on verified Mac base `120b0e73171e8ee55a9c59b4418fb3b7730ec5ab`. The following documentation commit contains this handoff. Record its exact branch tip with the commands below. The previous Metal numbers apply only to the previous build. **Unity compilation, shader import, visual approval, Metal performance and phone testing are pending.** Use this section for the current run. Older workflows below remain available for regression testing.
 
@@ -71,7 +80,7 @@ open "BenchRuns/$run/review.html"
 
 Check all 19 web images and visible-tab samples. The gallery draws original Three.js scenery with matching camera lenses and no actors or HUD. F is a separate full web match. Browser presentation, effects and workload differ from offscreen E. Report separately. Include median FPS, lows, p99, CPU/GPU when available, calls, triangles, memory, startup and visual regressions. Return a compact report with real representative images, video locations and tested SHA. Keep raw captures, app binaries and caches local. Push only necessary fixes and compact evidence on this branch. Test phones separately before any migration decision.
 
-## Latest Mac verification • Classic phases 2 and 3 • 30 December 2026
+## Earlier Mac verification • Classic phases 2 and 3 • 30 December 2026
 
 Verified Cloud revision `4da5270` with this commit’s Mac fixes on Unity 6000.0.62f1, URP 17.0.4, enhanced standalone Metal. [Full report and ten actual captures](Reports/Classic-4da5270/README.md) · [12 summarized samples](Reports/Classic-4da5270/summary.csv).
 
