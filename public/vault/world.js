@@ -20,6 +20,7 @@ import {character,standAt} from '/avatars3d/studio.js';
 import {limited} from '/last-train-resolution.js';
 import {scenery} from './scenery.js';
 import {finisher} from './finish.js';
+import {warmer} from './warm.js';
 import {equipment,stash,frameStats,mobileScale,framePacer} from './reuse.js';
 import {guardian} from './guardian.js';
 import {props} from './props.js';
@@ -88,6 +89,7 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
   // High-DPI phones supersample instead of paying for a multisampled
   // framebuffer as well. Desktop and low-DPI screens use hardware AA.
   const renderer=new T.WebGLRenderer({canvas,antialias:!limited&&(!phone||devicePixelRatio<1.5),powerPreference:'high-performance'});
+  const prebuild=benchmark?null:warmer(renderer,scene,camera);
   const finish=limited||benchmark?null:finisher(renderer,renderer.getContextAttributes().antialias?4:0);
   renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.02;
   renderer.shadowMap.enabled=!limited;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;
@@ -1823,6 +1825,7 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
     if(!canvas.dataset.ready&&renderer.info.render.calls>0&&!renderer.getContext().isContextLost()){
       canvas.dataset.ready='yes';
     }
+    if(frame>20&&canvas.dataset.ready)prebuild?.(ms);
     if(frame===1||frame%15===0){
       canvas.dataset.calls=renderer.info.render.calls;canvas.dataset.triangles=renderer.info.render.triangles;
     }
@@ -1840,6 +1843,7 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
     }};
   }
   // Draw visible geometry first. Compiling every hidden effect before the
-  // first frame can leave the entry screen waiting indefinitely on mobile.
+  // first frame can leave the entry screen waiting indefinitely on mobile;
+  // prebuild() makes them between frames afterwards.
   requestAnimationFrame(draw);
 }

@@ -62,7 +62,7 @@ export function look(renderer, scene, camera, { sun, floor = 0, wet = 1, haze = 
   const twin = new T.PerspectiveCamera(), flip = new T.Matrix4().makeScale(1, -1, 1), swap = new T.Matrix4().makeScale(-1, 1, 1), toMirror = { value: new T.Matrix4() };
   flip.elements[13] = 2 * floor;
   twin.matrixAutoUpdate = twin.matrixWorldAutoUpdate = false;
-  const above = [new T.Plane(new T.Vector3(0, 1, 0), -floor - 0.012)], hidden = [];
+  const above = new T.Vector4(), corner = new T.Vector4(), hidden = [];
   let shine = false;
   const mirrorMap = { value: mirror.texture };
   function shiny(m) {
@@ -105,20 +105,26 @@ export function look(renderer, scene, camera, { sun, floor = 0, wet = 1, haze = 
   ground.visible = !ownShadow;
   scene.add(ground);
 
-  let w = 0, h = 0, seenAt = 0, spent = 0, frames = 0, warm = 0;
+  let w = 0, h = 0, seenAt = 0, spent = 0, frames = 0, warm = 0, settled = 0, stuck = 0;
   const undo = [];
   const mirrorOn = { value: 1 }, noShade = new T.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
   noShade.needsUpdate = true;
   // Measure real frames once the room has settled, and give up the costliest extras first.
+  // A phone that is clearly struggling is judged after a second or two instead of ninety frames.
   function pace() {
     const now = performance.now(), took = now - seenAt;
     seenAt = now;
-    if (took > 250 || !shine || ++warm < 40) return;
+    stuck = took > 250 && took < 1500 ? stuck + 1 : 0;
+    if (!shine || tier < 1 || (took > 250 && stuck < 4)) return;
+    settled += took;
+    if (++warm < 40 && (warm < 8 || settled < 2500)) return;
     spent += took;
-    if (++frames < 50) return;
+    frames++;
+    const struggling = frames >= 6 && spent > 1200 && spent / frames > BUDGET * 1.8;
+    if (frames < 50 && !struggling) return;
     if (spent / frames > BUDGET) {
       sessionStorage.setItem('lt-look', --tier);
-      warm = 0;
+      warm = settled = 0;
       if (tier < 1) for (const f of undo) f();
     }
     spent = frames = 0;
@@ -179,14 +185,20 @@ export function look(renderer, scene, camera, { sun, floor = 0, wet = 1, haze = 
         twin.projectionMatrix.elements[8] *= -1;
         twin.projectionMatrixInverse.copy(twin.projectionMatrix).invert();
         toMirror.value.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(twin.projectionMatrix).multiply(twin.matrixWorldInverse);
+        // The mirror camera's near plane lies on the floor, so what is under it never shows. Clipping in the
+        // materials instead would make every one of them switch programs twice a frame.
+        const e = twin.projectionMatrix.elements, v = twin.matrixWorldInverse.elements, y = floor + 0.012;
+        above.set(v[4], v[5], v[6], 0);
+        above.w = -(above.x * (v[4] * y + v[12]) + above.y * (v[5] * y + v[13]) + above.z * (v[6] * y + v[14]));
+        corner.set((Math.sign(above.x) + e[8]) / e[0], (Math.sign(above.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]);
+        above.multiplyScalar(2 / above.dot(corner));
+        e[2] = above.x; e[6] = above.y; e[10] = above.z + 1; e[14] = above.w;
         const away = [...hidden, ...airborne], seen = away.map((o) => o.visible);
         for (const o of away) o.visible = false;
         ground.visible = false;
-        renderer.clippingPlanes = above;
         renderer.setRenderTarget(mirror);
         renderer.clear();
         renderer.render(scene, twin);
-        renderer.clippingPlanes = [];
         away.forEach((o, i) => (o.visible = seen[i]));
         ground.visible = !ownShadow;
       }

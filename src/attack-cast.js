@@ -163,11 +163,15 @@ const AttackCast = (() => {
     g.drawImage(stageImage,w*(i%4),h*(i>>2),w,h,x-width/2,y-width/3,width,width*2/3);
     return true;
   }
+  const creatures=()=>import('/models/crown/beasts.js?v=11');
+  // At the table, before anyone attacks. A failure only means the first attack loads it later.
+  let greeted;
+  const ready3D=()=>greeted??=creatures().then(mod=>mod.ready()).catch(()=>{});
   function warm(style,tier) {
     if(['dragon','kitsune','wolf','eagle','kraken','shark','ninja'].includes(style)){
       const ticket=requested={};
       pending=active=null;
-      import('/models/crown/beasts.js?v=10').then(mod=>mod.prepare(style,tier)).then(rig=>{
+      creatures().then(mod=>mod.prepare(style,tier)).then(rig=>{
         if(ticket===requested)pending=rig;
       }).catch(()=>{}); // Keep the illustrated cast if WebGL is unavailable.
     }
@@ -557,5 +561,5 @@ const AttackCast = (() => {
     }
     g.restore();
   }
-  return { hold:()=>active?.hold, fusion, in3D:style=>active?.style===style, beast, warm, loaded, enter, frame, artillery, saucer, shark, warmHammer, hammer, hammerArc, bird, wolf, kraken, sword, beacon };
+  return { hold:()=>active?.hold, fusion, in3D:style=>active?.style===style, beast, warm, ready3D, loaded, enter, frame, artillery, saucer, shark, warmHammer, hammer, hammerArc, bird, wolf, kraken, sword, beacon };
 })();

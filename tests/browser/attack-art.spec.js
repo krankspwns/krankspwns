@@ -242,7 +242,7 @@ test('Crown Clash loads the rest of the cast on demand and holds one model per s
 test('all seven Crown creatures animate solid meshes in the table renderer', async ({ page }) => {
   await page.goto('/reckoning.html');
   const results = await page.evaluate(async () => {
-    const { prepare } = await import('/models/crown/beasts.js?v=10');
+    const { prepare } = await import('/models/crown/beasts.js?v=11');
     const canvas = document.createElement('canvas');
     canvas.width = 600; canvas.height = 400;
     const g = canvas.getContext('2d', { willReadFrequently: true });

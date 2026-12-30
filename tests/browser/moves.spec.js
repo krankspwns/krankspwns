@@ -78,7 +78,7 @@ test('a blow starts at the hips, lands on the server tick and settles without a 
 test('the wolf and the fox gallop with planted paws, sound joints and a tail that follows late', async ({ page }) => {
   await page.goto('/reckoning.html');
   const report = await page.evaluate(async () => {
-    const { prepare } = await import('/models/crown/beasts.js?v=10'), { GAIT, LIMITS } = await import('/models/crown/hounds.js?v=1');
+    const { prepare } = await import('/models/crown/beasts.js?v=11'), { GAIT, LIMITS } = await import('/models/crown/hounds.js?v=1');
     const out = {}, TAU = Math.PI * 2, N = 480, names = ['forel', 'forer', 'hindl', 'hindr'];
     for (const [style, key] of [['wolf', 'wolf'], ['kitsune', 'fox']]) {
       const rig = await prepare(style, 3), move = rig.move, r = { slip: 0, sink: 0, miss: 0, snap: 0, seam: 0, bent: 0, air: 0, most: 0 }, G = GAIT[key], roll = G.step / G.duty;
@@ -122,7 +122,7 @@ test('the wolf and the fox gallop with planted paws, sound joints and a tail tha
 test('the other five creatures move from the body outwards, without jolts', async ({ page }) => {
   await page.goto('/reckoning.html');
   const report = await page.evaluate(async () => {
-    const { prepare } = await import('/models/crown/beasts.js?v=10'), { wingbeat, DOWN, THROW } = await import('/models/crown/moves.js?v=9');
+    const { prepare } = await import('/models/crown/beasts.js?v=11'), { wingbeat, DOWN, THROW } = await import('/models/crown/moves.js?v=9');
     const smooth = k => { k = Math.min(1, Math.max(0, k)); return k * k * (3 - 2 * k); }, out = {};
     // Plays an attack at 120 frames a second and finds the largest turn any joint makes in one frame.
     const play = (rig, ms, state, seen = () => {}) => {
@@ -176,4 +176,17 @@ test('the other five creatures move from the body outwards, without jolts', asyn
   expect(shark.wave).toEqual([...shark.wave].sort((a, b) => a - b)); expect(shark.grows).toEqual([...shark.grows].sort((a, b) => a - b));
   expect(new Set(kraken.arms).size).toBeGreaterThanOrEqual(6); expect(kraken.settled).toBeLessThan(.01);
   expect(ninja.order).toEqual([...ninja.order].sort((a, b) => a - b)); expect(ninja.release).toBeGreaterThan(90);
+});
+
+test('the creature shader is ready before the first attack and shared by all seven', async ({ page }) => {
+  await page.goto('/reckoning.html');
+  const built = await page.evaluate(async () => {
+    const link = WebGL2RenderingContext.prototype.linkProgram; let links = 0;
+    WebGL2RenderingContext.prototype.linkProgram = function (p) { links++; return link.call(this, p); };
+    const { ready, prepare } = await import('/models/crown/beasts.js?v=11'), g = document.createElement('canvas').getContext('2d');
+    await ready(); const atTable = links;
+    for (const style of ['wolf', 'kitsune', 'dragon', 'eagle', 'shark', 'kraken', 'ninja']) (await prepare(style, 1)).draw(g, { t: 100 });
+    return [atTable, links];
+  });
+  expect(built).toEqual([1, 1]);
 });

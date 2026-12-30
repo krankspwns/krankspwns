@@ -200,13 +200,14 @@ function init() {
   scene = new T.Scene(); camera = new T.OrthographicCamera(-250, 250, 180, -180, 1, 1300); camera.position.z = 700;
 }
 // The brush pattern is worked out once and repeats every eight dabs, so painting costs one lookup per pixel.
-let dabs;
-function brushwork() {
-  if (dabs) return dabs;
+let dabs, brushing;
+const breath = () => new Promise(done => setTimeout(done));
+const brushwork = () => brushing ??= brush();
+async function brush() {
   const size = 64, cells = 8, k = cells / size, out = new Uint8Array(size ** 3 * 4), seeds = new Float32Array(cells ** 3 * 7);
   let seed = 11; for (let i = 0; i < seeds.length; i++) { seed = Math.imul(seed ^ seed >>> 15, 2246822519) + 1640531527 | 0; seeds[i] = ((seed ^ seed >>> 13) >>> 0) / 4294967296; }
   const wave = (a, b) => .20 * Math.sin(a * Math.PI * .5 + 2 * Math.sin(b * Math.PI * .25));     // a wavering edge that still repeats
-  for (let z = 0, at = 0; z < size; z++) for (let y = 0; y < size; y++) for (let x = 0; x < size; x++, at += 4) {
+  for (let z = 0, at = 0; z < size; z++) { if (z % 4 === 3) await breath(); for (let y = 0; y < size; y++) for (let x = 0; x < size; x++, at += 4) {
     const px = x * k + wave(y * k, z * k), py = y * k + wave(z * k, x * k), pz = z * k + wave(x * k, y * k), bx = Math.floor(px - .5), by = Math.floor(py - .5), bz = Math.floor(pz - .5);
     let near = 9, best = 0;
     for (let c = 0; c < 8; c++) {
@@ -215,9 +216,9 @@ function brushwork() {
       if (d < near) { near = d; best = id; }
     }
     for (let c = 0; c < 4; c++) out[at + c] = seeds[best + 3 + c] * 255;
-  }
+  } }
   dabs = new T.Data3DTexture(out, size, size, size); dabs.format = T.RGBAFormat; dabs.wrapS = dabs.wrapT = dabs.wrapR = T.RepeatWrapping;
-  dabs.minFilter = dabs.magFilter = T.LinearFilter; dabs.needsUpdate = true; return dabs;
+  dabs.minFilter = dabs.magFilter = T.LinearFilter; dabs.needsUpdate = true; renderer.initTexture(dabs); return dabs;
 }
 const files = new Map();
 async function load(style) {
@@ -246,28 +247,62 @@ function unpack(raw) {
   geo.setIndex(new T.BufferAttribute(new Uint16Array(raw.slice(at, at + head.i * 2)), 1));
   return { geo, joints: head.joints };
 }
+// Every creature shares one material, so its shader is built once a visit instead of once an attack.
+let coat;
+function wear(values) {
+  const uniforms = {}; for (const key in values) uniforms[key] = { value: values[key] };
+  if (!coat) return coat = new T.ShaderMaterial({ vertexShader: vertex, fragmentShader: fragment, uniforms, side: T.DoubleSide });
+  for (const key in values) coat.uniforms[key].value = values[key];
+  return coat;
+}
+function outfit(style, tier) {
+  const look = PAINT[style] || {}, paint = [];
+  for (const key of KIND) { const set = look[key]?.[tier - 1] || []; for (let i = 0; i < 4; i++) paint.push(linear(set[i] ?? BASE[key]?.[i] ?? 0xffffff)); }
+  return { paint: paint, dabs, eyes: linear(look.eye[tier - 1]), glowing: linear(look.glow[tier - 1]), accent: linear(accents[tier]),
+    time: 0, charge: 0, slit: MOVES[style].slit ?? 0, blink: 0, fierce: 0, glad: 0, front: style === 'kraken' ? 1 : 0, sharkish: style === 'shark' ? 1 : 0, scaly: style === 'dragon' ? 1 : 0, vSpot: paint[30],
+    lidTone: paint[LID[style]], marks: new T.Vector4(...(MARKS[style]?.[tier - 1] ? [...linear(MARKS[style][tier - 1]).toArray(), tier - 1] : [0, 0, 0, 0])), unitScale: 1 };
+}
+// Called while everyone is still at the table, so the first attack has only its own creature left to load.
+// A single stand-in triangle builds the shader and makes the browser's slow first copy from 3D to flat.
+export async function ready() {
+  if (!renderer) init();
+  await brushwork(); await breath();
+  if (current || turn) return;
+  const geo = new T.BufferGeometry(), bone = new T.Bone(), stage = new T.Scene(), gl = renderer.getContext();
+  for (const [name, items, Type, normalised] of [['position', 3, Float32Array], ['normal', 3, Int8Array, true], ['tint', 4, Uint8Array, true], ['kind', 2, Float32Array], ['uv', 2, Float32Array], ['skinIndex', 4, Uint8Array], ['skinWeight', 4, Uint8Array, true]]) geo.setAttribute(name, new T.BufferAttribute(new Type(items * 3), items, normalised));
+  geo.attributes.position.array.set([-9, -9, 0, 9, -9, 0, 0, 9, 0]);
+  for (let i = 0; i < 3; i++) { geo.attributes.normal.array[i * 3 + 2] = 127; geo.attributes.skinWeight.array[i * 4] = 255; }
+  const mesh = new T.SkinnedMesh(geo, wear(outfit('wolf', 1)));
+  mesh.frustumCulled = false; mesh.add(bone); stage.add(mesh); mesh.bind(new T.Skeleton([bone]));
+  await renderer.compileAsync(stage, camera);
+  const done = () => { geo.dispose(); mesh.skeleton.dispose(); };
+  if (turn || gl.isContextLost()) return done();
+  renderer.setSize(360, 240, false); renderer.render(stage, camera);
+  const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush();
+  for (let i = 0; i < 200 && !turn && gl.clientWaitSync(fence, 0, 0) === gl.TIMEOUT_EXPIRED; i++) await new Promise(next => setTimeout(next, 20));
+  gl.deleteSync(fence); done();
+  if (turn || gl.isContextLost()) return;
+  const flat = document.createElement('canvas').getContext('2d'); flat.imageSmoothingQuality = 'high'; flat.rotate(.3);
+  flat.drawImage(renderer.domElement, 0, 0, 100, 66);
+}
 let turn = 0;
 export async function prepare(style, tier) {
   const mine = ++turn;       // a newer attack replaces one that is still loading
   if (!renderer) init();
   if (renderer.getContext().isContextLost()) return;
   if (current?.style === style && current.tier === tier) return current;
-  const packed = await load(style);
+  const [packed] = await Promise.all([load(style), brushwork()]);
   if (mine !== turn || renderer.getContext().isContextLost()) return;
   const { geo, joints } = unpack(packed);
-  if (current) { scene.remove(current.root); current.root.traverse(m => { m.geometry?.dispose(); m.material?.dispose(); m.skeleton?.dispose(); }); current = null; }
+  if (current) { scene.remove(current.root); current.root.traverse(m => { m.geometry?.dispose(); m.skeleton?.dispose(); }); current = null; }
   const root = new T.Group(), bones = {}, order = [];
   for (const [name, parent, p] of joints) {
     const b = new T.Bone(), from = parent ? joints.find(j => j[0] === parent)[2] : [0, 0, 0];
     b.name = name; b.position.set(p[0] - from[0], p[1] - from[1], p[2] - from[2]); b.userData = { at: new T.Vector3(...p), rest: b.position.clone() };
     (parent ? bones[parent] : root).add(b); bones[name] = b; order.push(b);
   }
-  const look = PAINT[style] || {}, paint = [];
-  for (const key of KIND) { const set = look[key]?.[tier - 1] || []; for (let i = 0; i < 4; i++) paint.push(linear(set[i] ?? BASE[key]?.[i] ?? 0xffffff)); }
-  const uniforms = { paint: { value: paint }, dabs: { value: brushwork() }, eyes: { value: linear(look.eye[tier - 1]) }, glowing: { value: linear(look.glow[tier - 1]) }, accent: { value: linear(accents[tier]) },
-    time: { value: 0 }, charge: { value: 0 }, slit: { value: MOVES[style].slit ?? 0 }, blink: { value: 0 }, fierce: { value: 0 }, glad: { value: 0 }, front: { value: style === 'kraken' ? 1 : 0 }, sharkish: { value: style === 'shark' ? 1 : 0 }, scaly: { value: style === 'dragon' ? 1 : 0 }, vSpot: { value: paint[30] },
-    lidTone: { value: paint[LID[style]] }, marks: { value: new T.Vector4(...(MARKS[style]?.[tier - 1] ? [...linear(MARKS[style][tier - 1]).toArray(), tier - 1] : [0, 0, 0, 0])) }, unitScale: { value: 1 } };
-  const mesh = new T.SkinnedMesh(geo, new T.ShaderMaterial({ vertexShader: vertex, fragmentShader: fragment, uniforms, side: T.DoubleSide }));
+  const material = wear(outfit(style, tier)), uniforms = material.uniforms;
+  const mesh = new T.SkinnedMesh(geo, material);
   mesh.frustumCulled = false; root.add(mesh); scene.add(root); root.updateMatrixWorld(true); mesh.bind(new T.Skeleton(order));
   const move = MOVES[style].rig(bones, root, tier, T), [width, height] = MOVES[style].size;
   let sharp = .25; renderer.setSize(width * sharp, height * sharp, false); renderer.domElement.dataset.beast = style;
@@ -295,5 +330,9 @@ export async function prepare(style, tier) {
     return true;
   }
   const held = new T.Vector3(), rig = { style, tier, draw, root, move, hold: null };
-  renderer.compile(scene, camera); current = rig; return rig;
+  current = rig;
+  // Draw it once out of sight: the first draw builds the shader and hands over the skin, too slow for mid-attack.
+  await renderer.compileAsync(scene, camera);
+  if (mine === turn && !renderer.getContext().isContextLost()) renderer.render(scene, camera);
+  return rig;
 }

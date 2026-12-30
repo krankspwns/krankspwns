@@ -77,3 +77,9 @@ A preview must be real and reviewable: show an actual screenshot, playable page 
 - `public/models/crown/hounds.js` runs the Crown Clash wolf and fox: a rotary gallop (hind, hind, fore, fore, with two airborne moments), exact two-bone legs so a paw stays planted while it is down, a steady head, and tail links that each follow the hips a little later. The attacks drive it with `stride` (radians), `leap` and `stand`; keep those tied to elapsed time, never to frames.
 - `public/models/crown/moves.js` moves the other five Crown Clash creatures from the body outwards: a quick wing push and a slower folded lift for the eagle, a dragon and shark whose bodies follow the head's recent line (`wake()` in `src/showdown.js` remembers it), octopus arms that curl link by link and arrive one after another, and a throw that runs hips, chest, arm, wrist for the ninja. Blend arm shapes by turning links, never by sliding points, which folds them through themselves. `tests/browser/moves.spec.js` checks for jolts.
 - `public/vault/finish.js` adds glow, contact shade and grading as Vault Rush's last step. It is the first thing given up when frames run slow, before frame rate or sharpness.
+
+## Keeping 3D smooth
+
+- Build shaders before they are needed: Crown Clash warms the creature shader at the table (`ready()` in `beasts.js`), Vault Rush builds hidden bosses and effects between frames (`warm.js`). A shader first built mid-fight is a visible pause.
+- Share one material between things that swap in and out, and avoid renderer settings that change between passes, such as clipping planes: every material then switches programs each frame.
+- Drop costly extras only when a phone is really struggling, and decide within seconds.
