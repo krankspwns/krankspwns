@@ -36,10 +36,11 @@ public partial class Encounter : MonoBehaviour
         Debug.Log("Vault render profile: "+GraphicsSettings.currentRenderPipeline.name+" / enhanced="+VaultModel.enhanced);
         VaultModel.ResetTemplates();
         VaultModel.polish=Polished;
+        Shader.SetGlobalFloat("_Refine",Refined?1:0);
         if(Polished){
             VaultModel.enhanced=true;
             Garden.Prepare();
-            Configure(!Application.isMobilePlatform && !System.Array.Exists(System.Environment.GetCommandLineArgs(),a=>a=="-balanced"));
+            Configure(!Application.isMobilePlatform && (!Refined||preset!="balanced") && !System.Array.Exists(System.Environment.GetCommandLineArgs(),a=>a=="-balanced"));
             fx=new Feedback();
         }
         if (Classic) LoadClassic();

@@ -96,7 +96,7 @@ static class Garden
         var rng=new System.Random(18+v.Length);
         float Next()=>(float)rng.NextDouble();
         var occupied=new HashSet<Vector3Int>();
-        for(int i=0;i<v.Length;i+=flowers?900:6)
+        for(int i=0;i<v.Length;i+=flowers?900:Encounter.Refined?4:6)
         {
             Vector3 p=v[i];
             if(!flowers && n[i].y<.05f)continue;
@@ -105,7 +105,7 @@ static class Garden
             if(flowers) p+=Vector3.up*.155f;
             else p-=n[i]*.035f;
             float phase=Next()*360;
-            int count=flowers?6:3;
+            int count=flowers?6:Encounter.Refined?4:3;
             for(int k=0;k<count;k++)
             {
                 Vector3 forward=Quaternion.Euler(0,phase+k*360f/count,0)*Vector3.forward;
@@ -145,7 +145,7 @@ static class Garden
         r.shadowCastingMode=ShadowCastingMode.Off;
         mesh.UploadMeshData(true);
         var lod=group.AddComponent<LODGroup>();
-        lod.SetLODs(new[]{new LOD(.24f,new Renderer[]{r})});
+        lod.SetLODs(new[]{new LOD(Encounter.Refined?.135f:.24f,new Renderer[]{r})});
         lod.RecalculateBounds();
     }
 }

@@ -11,18 +11,27 @@ public partial class Encounter
     static readonly Color Spark=new(1.9f,.68f,.055f,1);
     sealed class Rig
     {
+        public readonly Transform eyeL,eyeR,mouth;
         public readonly Transform hips,torso,head,left,right;
         public readonly Transform[] leg;
         public readonly Vector3 hipRest;
         public readonly Vector3[] rest;
         public Rig(VaultModel m){
+            eyeL=m.Joint("eyeL");eyeR=m.Joint("eyeR");mouth=m.Joint("MouthOpen");
             hips=m.Joint("Hips");torso=m.Joint("Torso");head=m.Joint("Head");
             left=m.Joint("Arm_L");right=m.Joint("Arm_R");
             leg=new[]{m.Joint("Leg_L"),m.Joint("Leg_R")};
             hipRest=hips.localPosition;
             rest=new[]{leg[0].localPosition,leg[1].localPosition};
         }
+        public void Face(float time,float strain){
+            float blink=1-.9f*Max(0,1-Abs(Repeat(time,3.71f)-2.9f)*14);
+            if(eyeL)eyeL.localScale=new Vector3(1,blink,1);
+            if(eyeR)eyeR.localScale=new Vector3(1,blink,1);
+            if(mouth)mouth.localScale=new Vector3(1,.15f+.92f*strain,1);
+        }
         public void Stand(){
+            if(Refined)Face(0,0);
             hips.localPosition=hipRest;
             hips.localRotation=torso.localRotation=head.localRotation=left.localRotation=right.localRotation=Quaternion.identity;
             for(int i=0;i<2;i++){leg[i].localPosition=rest[i];leg[i].localRotation=Quaternion.identity;}
@@ -69,7 +78,7 @@ public partial class Encounter
         var rig=rigs[active];
         float speed=meters/Max(dt,.00001f);
         float run=Ease(1.8f,5,speed),air=Ease(0,.23f,height);
-        float duty=Lerp(.6f,.30f,run);
+        float duty=Refined?.42f:Lerp(.6f,.30f,run);
         float cycle=rig.hipRest.y*1.30f/duty;
         float previous=step;
         step+=meters/cycle*(1-air);
@@ -92,13 +101,14 @@ public partial class Encounter
             var foot=rig.leg[i];
             foot.localRotation=Quaternion.Euler(angle*Rad2Deg,0,0);
             float ground=0;
-            if(height<=0 && Ground(runner.position)>0){
+            if(height<=0 && (Refined||Ground(runner.position)>0)){
                 var at=runner.TransformPoint(rig.rest[i]+Vector3.back*Sin(angle)*rig.hipRest.y);
                 ground=Clamp(Tread(at)-Ground(runner.position),-.09f,.12f);
             }
             foot.localPosition=rig.rest[i]+new Vector3(0,raise+ground-bob+
                 (Cos(angle)-1)*rig.hipRest.y*(1-air),.12f*lunge);
         }
+        if(Refined)rig.Face(sceneTime,Max(lunge,stagger));
         float arm=beat*weight*Lerp(23,55,run);
         rig.left.localRotation=Quaternion.Euler(arm+22*air+38*lunge,0,13*air);
         rig.right.localRotation=Quaternion.Euler(-arm*(1-lunge)-26*load+103*lunge,0,-16*air);
@@ -114,6 +124,11 @@ public partial class Encounter
         float gather=Ease(.05f,.72f,t)*(1-Ease(.82f,1,t));
         float slam=Max(Ease(.82f,1,t),Ease(0,.82f,impact));
         float recoil=Clamp01(flash/.13f);
+        if(Refined){
+            gather+=.13f*Sin(PI*Ease(.53f,.87f,t));
+            recoil*=1.32f;
+            slam+=.18f*Sin(PI*impact*3)*impact;
+        }
         chest.localRotation=Quaternion.Euler(17*gather-32*slam+12*recoil,-6*recoil,0);
         // Chest pivot is at the origin in the exported bind pose. Rotate around the waist.
         Vector3 pivot=Vector3.up*1.48f;
@@ -131,7 +146,7 @@ public partial class Encounter
         var player=party[active].root;
         sceneTime+=dt;
         flash=Max(0,flash-dt);landing=Max(0,landing-dt/.31f);
-        impact=Max(0,impact-dt/.41f);stagger=Max(0,stagger-dt/.32f);
+        impact=Max(0,impact-dt/(Refined?.68f:.41f));stagger=Max(0,stagger-dt/.32f);
         dash-=dt;attack-=dt;
         if(input.sqrMagnitude>.001f && dash<=.68f)direction=input.normalized;
         if(sprint && dash<=0)dash=.86f;
@@ -161,7 +176,7 @@ public partial class Encounter
             pendingHit=false;
             if(delta.magnitude<=2.3f && height<1.5f && Vector3.Dot(player.forward,delta.normalized)>.3f){
                 armor=Max(0,armor-15);flash=.13f;
-                fx.Burst(player.position+Vector3.up*.64f-delta.normalized*.69f,16,3.6f,Spark);
+                fx.Burst(player.position+Vector3.up*.64f-delta.normalized*.69f,16,3.6f,Spark,Refined?-delta.normalized:Vector3.zero);
             }
         }
         Gait(player,new Vector2(old.x-p.x,old.z-p.z).magnitude,dt);

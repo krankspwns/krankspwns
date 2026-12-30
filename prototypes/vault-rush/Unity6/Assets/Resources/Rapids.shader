@@ -40,12 +40,29 @@ Shader "Vault/Rapids" {
         float2 a=currents(stripe);
         float2 b=currents(stripe*float2(2.3,1.66)+a*.07+float2(0.,t*.107*speed));
         float mask=smoothstep(0.,.07,min(uv.x,1.-uv.x)+.06*(a.y-.42));
-        float nearPool=step(1.,p.y);
+        float nearPool=lerp(step(1.,p.y),smoothstep(.36,1.56,p.y+.24*(a.y-.5)),_Refine);
         float plume=nearPool*(1.-smoothstep(1.56,2.01,p.y-.33*b.y));
         float foam=smoothstep(.5,.84,.55*a.x+.45*b.y)*.84+plume*.79+.48*smoothstep(.87,1.,uv.y+a.y*.06);
         float3 deep=i.tint*lerp(.42,1.15,a.y);
         rgb=lerp(deep,froth,saturate(foam));
         alpha=mask*lerp(.66,.99,saturate(foam+a.x*.47+lava))*smoothstep(-21.,-5.,p.y);
+      }
+      if(_Refine>.5){
+        if(lava>.5 && _Pool<.5)rgb=magmaVR(p,t);
+        else{
+           float3 eye=GetWorldSpaceNormalizeViewDir(p);
+           float3 N=normalize(float3(offset.x,.98,offset.y));
+           float f=pow(1.-abs(dot(eye,N)),4.);
+           float2 swirl=currents(p.xz*.42+.32*offset+t*.045);
+           if(_Pool>.5){
+              float shore=smoothstep(1.91,2.76,length(p.xz-float2(38.25,-38.25))+.44*swirl.r);
+              rgb=lerp(rgb,skyReflection(reflect(-eye,N)),.13+.43*f)+shore*smoothstep(.53,.81,swirl.g)*.41;
+           }else{
+              float ice=step(p.x,-20.)*step(20.,p.z);
+              rgb=lerp(rgb,float3(.34,.79,.99),ice*.24)+.07*swirl.r;
+              alpha=lerp(alpha,smoothstep(.0,.39,alpha),.72+.26*ice);
+           }
+        }
       }
       return half4(lerp(rgb,float3(.64,.78,1),distanceVeil(p)),alpha);
    }

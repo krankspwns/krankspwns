@@ -41,10 +41,27 @@ static class VaultSetup
         PlayerSettings.defaultScreenWidth=1280;
         PlayerSettings.defaultScreenHeight=720;
         PlayerSettings.resizableWindow=true;
-        var build=BuildPipeline.BuildPlayer(new[]{Scene},System.Environment.GetEnvironmentVariable("VAULT_BUILD"),BuildTarget.StandaloneOSX,BuildOptions.None);
+        // Include URP's own post assets only in the new player. Restore the renderer on exit.
+        var renderer=new SerializedObject(AssetDatabase.LoadAssetAtPath<UniversalRendererData>("Assets/VaultRenderer.asset"));
+        var post=renderer.FindProperty("postProcessData");
+        var original=post.objectReferenceValue;
+        UnityEditor.Build.Reporting.BuildReport build;
+        try {
+        if(System.Environment.GetEnvironmentVariable("VAULT_PHASE6")=="1" && !original){
+            post.objectReferenceValue=AssetDatabase.LoadAssetAtPath<PostProcessData>("Packages/com.unity.render-pipelines.universal/Runtime/Data/PostProcessData.asset");
+            if(!post.objectReferenceValue)throw new System.Exception("Missing URP post data");
+            renderer.ApplyModifiedPropertiesWithoutUndo();
+            AssetDatabase.SaveAssets();
+        }
+        build=BuildPipeline.BuildPlayer(new[]{Scene},System.Environment.GetEnvironmentVariable("VAULT_BUILD"),BuildTarget.StandaloneOSX,BuildOptions.None);
+        }finally{
+        renderer.Update();
+        renderer.FindProperty("postProcessData").objectReferenceValue=original;
+        renderer.ApplyModifiedPropertiesWithoutUndo();
         GraphicsSettings.defaultRenderPipeline=baseline;
         QualitySettings.renderPipeline=baseline;
         AssetDatabase.SaveAssets();
+        }
         if(build.summary.result!=UnityEditor.Build.Reporting.BuildResult.Succeeded) throw new System.Exception("Build failed");
     }
 

@@ -36,12 +36,12 @@ sealed class Feedback
     }
 
     public void Clear(){System.Array.Clear(pool,0,pool.Length);mesh.Clear();}
-    public void Burst(Vector3 p, int count,float reach,Color tint)
+    public void Burst(Vector3 p, int count,float reach,Color tint,Vector3 direction=default)
     {
         for(int k=0;k<count;k++){
             float yaw=Next()*PI*2,life=.24f+Next()*.34f;
             Vector3 dir=new Vector3(Sin(yaw),.3f+Next()*.94f,Cos(yaw));
-            pool[cursor++%pool.Length]=new Puff{pos=p,speed=dir*(.48f+Next()*.52f)*reach,
+            pool[cursor++%pool.Length]=new Puff{pos=p,speed=(dir+direction*.86f)*(.48f+Next()*.52f)*reach,
                 life=life,total=life,size=(.08f+.14f*Next())*(count>24?2:1),tint=tint};
         }
     }
@@ -54,6 +54,13 @@ sealed class Feedback
     {
         if(impact<=0)return;
         float k=1-impact;
+        if(Encounter.Refined){
+            for(int i=0;i<26;i++){
+                var ray=Quaternion.Euler(0,i*137.51f,0)*Vector3.forward;
+                var pos=p+ray*(.62f+3.2f*k)+Vector3.up*(k*(1-k)*(1+i%5));
+                Quad(pos,Vector3.Cross(ray,Vector3.up)*.1f,Vector3.up*.13f+ray*.14f,new Color(.53f,.271f,.095f,impact));
+            }
+        }
         float size=.4f+3.14f*(1-impact*impact);
         Quad(p,Vector3.right*size,Vector3.forward*size,new Color(1.8f,.62f,.065f,impact),1);
         Quad(p,Vector3.right*size*.74f,Vector3.forward*size*.74f,new Color(1.3f,.92f,.5f,impact*.68f),1);
@@ -73,6 +80,13 @@ sealed class Feedback
             Color c=mote.tint;c.a*=Clamp01(mote.life/mote.total);
             float size=mote.size*(1.35f-c.a*.65f);
             Quad(mote.pos,right*size,up*size,c);
+        }
+        if(Encounter.Refined && (tr.position-new Vector3(38,3,38)).sqrMagnitude<1600){
+            for(int j=0;j<(high?66:20);j++){
+                float u=Repeat(time*(.24f+.05f*(j%4))+j*.618f,1);
+                Vector3 p=new Vector3(38+Sin(j*5)*3+u*.73f,1+6*u,38+Cos(j*7)*3);
+                Quad(p,right*.037f,up*.103f,new Color(3,1.14f,.056f,Sin(PI*u)));
+            }
         }
         for(int sign=-1;sign<=1;sign+=2){
             Vector3 lip=sign*new Vector3(37.95f,0,-37.95f)+Vector3.up*1.69f;

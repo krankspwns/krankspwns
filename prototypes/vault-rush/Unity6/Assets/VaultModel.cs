@@ -23,8 +23,10 @@ public class VaultModel
     {
         if(enhanced && templates.TryGetValue(id,out var original)){
             root=UnityEngine.Object.Instantiate(original.root.gameObject).transform;
-            var all=root.GetComponentsInChildren<Transform>(true);
-            bones=Array.ConvertAll(original.bones,b=>Array.Find(all,t=>t.name==b.name));
+
+            // Map by hierarchy indices. Repeated eye and socket names are intentional.
+            Transform Counterpart(Transform t)=>t==original.root?root:Counterpart(t.parent).GetChild(t.GetSiblingIndex());
+            bones=Array.ConvertAll(original.bones,Counterpart);
             return;
         }
         if(enhanced) templates[id]=this;

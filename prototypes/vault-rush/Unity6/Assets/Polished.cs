@@ -11,6 +11,8 @@ public partial class Encounter
     Feedback fx;
     bool high;
     float sceneTime, cameraYaw, cameraRange, cameraLift;
+    static readonly bool quietCamera=Arg("-reducedMotion");
+    float shoulder=1;
     bool returning;
     Vector3 cameraFocus;
     void Configure(bool quality)
@@ -34,6 +36,7 @@ public partial class Encounter
         livePipeline.msaaSampleCount=quality?4:2;
         livePipeline.useSRPBatcher=true;
         view.nearClipPlane=.19f;
+        if(Refined)Daylight(key);
     }
 
     UniversalRenderPipelineAsset livePipeline;
@@ -63,7 +66,12 @@ public partial class Encounter
         float obstruction=SmoothStep(0,1,InverseLerp(2.8f,.65f,(toBoss-back*depth).magnitude))
             *Clamp01(depth)*Clamp01((10-depth)/2);
         cameraLift=Lerp(cameraLift,obstruction,1-Exp(-11*dt));
-        Vector3 offset=back*Lerp(8.8f,6.4f,travel)+Vector3.up*(3.85f+4.9f*cameraLift);
+        if(Refined){
+            float side=Vector3.Dot(toBoss,Vector3.Cross(Vector3.up,back));
+            if(cameraLift<.05f)shoulder=side>0?-1:1;
+            back=Quaternion.Euler(0,shoulder*cameraLift*21,0)*back;
+        }
+        Vector3 offset=back*Lerp(8.8f,6.4f,travel)+Vector3.up*(3.85f+(Refined?.72f:4.9f)*cameraLift);
         float range=offset.magnitude;
         if(Physics.SphereCast(cameraFocus,.28f,offset.normalized,out var hitInfo,range,1<<8,QueryTriggerInteraction.Ignore))
             range=Max(.82f,hitInfo.distance-.22f);
@@ -71,6 +79,7 @@ public partial class Encounter
         Transform eye=view.transform;
         eye.position=cameraFocus+offset.normalized*cameraRange;
         eye.LookAt(cameraFocus);
+        if(Refined&&!quietCamera)eye.position+=eye.up*(.092f*impact*impact*Sin(26*impact)+.021f*stagger*Sin(19*stagger));
         view.fieldOfView=Lerp(42,54,travel)+Clamp01((3-cameraRange)/2)*16;
         Shader.SetGlobalVector("_SightTarget",new Vector4(p.x,p.y+.8f,p.z,1));
     }

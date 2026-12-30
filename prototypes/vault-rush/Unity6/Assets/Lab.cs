@@ -45,7 +45,7 @@ public partial class Encounter
     }
     void ResizeLab(int w,int h){
         var old=view.targetTexture;if(old){view.targetTexture=null;old.Release();Destroy(old);}
-        view.targetTexture=new RenderTexture(w,h,24,RenderTextureFormat.ARGB32){antiAliasing=4};
+        view.targetTexture=new RenderTexture(w,h,24,RenderTextureFormat.ARGB32){antiAliasing=Refined&&!high?2:4};
         view.aspect=(float)w/h;
     }
     void SaveLab(string name, bool jpeg=false){

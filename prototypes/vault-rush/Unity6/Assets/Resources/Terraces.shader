@@ -12,6 +12,7 @@ Shader "Vault/Terraces"
   Cull [_Cull]
   HLSLINCLUDE
   #include "RushSurface.hlsl"
+  #include "Alloy.hlsl"
   TEXTURE2D(_BaseMap);
   SAMPLER(sampler_BaseMap);
   CBUFFER_START(UnityPerMaterial)
@@ -26,6 +27,7 @@ Shader "Vault/Terraces"
         float weight=grass?i.tint.a:(_Style==4?i.tint.a:.54);
         float2 phase=p.xz*float2(.51,.37);
         float gust=sin(_RushTime*1.64+phase.x+phase.y)+.45*sin(phase.y*3.4-_RushTime*2.56);
+        gust+=_Refine*.28*sin(phase.x*4.+phase.y*8.+_RushTime*3.);
         float2 away=p.xz-_Runner.xz;
         float pressure=(1-smoothstep(.12,1.,length(away)))*(1-smoothstep(.4,1.4,abs(p.y-_Runner.y)));
         p.xz+=weight*(float2(.049,.024)*gust+away*.48*pressure);
@@ -96,6 +98,32 @@ Shader "Vault/Terraces"
       rgb+=mineral*c*(.16+.28*vein+.2*sin(1.4*p.y+cloud.g*3.+_RushTime));
       rgb+=hot*c*(.48+.34*sin(_RushTime*2.+p.y*3.+cloud.x*6.));
       rgb+=c*_Glow*.8;
+      if(_Refine>.5){
+        float ao=1.-_RushAO*(.12*saturate(-n.y)+.13*exp(-abs(p.y)*3.)*(1.-abs(n.y)));
+        rgb*=float3(.92,1.,1.02)*ao;
+        float metal=saturate(max(_Metal,gold*1.23))*(1.-leaf)*(1.-mineral);
+        float3 enamel=alloyVR(c,n,v,sun.direction,sky,sun.shadowAttenuation,.24+.09*grain.x);
+        rgb=lerp(rgb,enamel,metal);
+        if(leaf>.5){
+           float violet=smoothstep(.02,.28,c.b-c.g);
+           rgb*=lerp(float3(.89,.96,.91),float3(.65,.71,.82),violet)*(.81+.28*cloud.y+.13*grain.r);
+           rgb+=.055*c*lit;
+        }else{
+           float bark=step(c.g*1.44,c.r)*step(c.b*1.36,c.g)*step(c.r,.35)*(1.-hot);
+           rgb*=1.+bark*.34*(currents(float2((p.x+p.z)*2.,p.y*.18)).r-.5);
+        }
+        rgb+=ice*float3(.038,.12,.19)*(1.-fresnel);
+        float forge=garden*step(0.,min(p.x,p.z))*(1.-leaf);
+        if(forge>.5){
+           float2 warp=currents(planar*.16+_RushTime*.033);
+           float seam=(1.-smoothstep(.003,.019+fwidth(cloud.x),abs(cloud.x+.08*warp.r-.55)));
+           float dark=step(c.g*1.6,c.r)*step(c.r,.32);
+           rgb+=float3(.96,.13,.003)*dark*seam*(.55+warp.g);
+           rgb+=float3(.13,.026,0)*saturate(1.-length(p.xz-38.)*.17)*warp.x;
+           if(hot>.23)return half4(lerp(rgb,magmaVR(p,_RushTime),smoothstep(.23,.55,hot)),alpha);
+        }
+        if(_Glow>.5)return half4(rgb+c*1.19,alpha);
+      }
       float peak=max(rgb.r,max(rgb.g,rgb.b));
       if(peak>.69) rgb*=(.69+.31*(1.-exp(-3.22*(peak-.69))))/peak;
       return half4(lerp(rgb,float3(.59,.71,.98),distanceVeil(p)),alpha);
