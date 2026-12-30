@@ -3,32 +3,38 @@
 .arcade-header .brand-mark img{display:block;width:100%;height:100%;object-fit:contain}
 .arcade-header .brand-mark{background:#101622;border-color:#c9a96a70}
 *{box-sizing:border-box}
-body{margin:0;min-height:100dvh;background:radial-gradient(ellipse at 75% 0%,#f9f8ff,transparent 67%),#e6ebfc;color:#233361;font:600 14px Inter,system-ui,sans-serif}
-.arcade{--pad:clamp(12px,2.5vw,32px);--primary:linear-gradient(125deg,#6a5aff,#4b40d6);max-width:1200px;margin:auto;padding:max(12px,var(--screen-top)) max(var(--pad),var(--screen-right)) max(12px,var(--screen-bottom)) max(var(--pad),var(--screen-left));container-type:inline-size}
+body{margin:0;min-height:100dvh;background:radial-gradient(ellipse at 12% 0%,#56ead326,transparent 55%),linear-gradient(115deg,#122447,#07132e);color:#fff;font:600 14px Inter,system-ui,sans-serif}
+.arcade{--pad:clamp(12px,2.5vw,32px);--primary:#275abd;--accent:#56ead3;max-width:1200px;margin:auto;padding:max(12px,var(--screen-top)) max(var(--pad),var(--screen-right)) max(12px,var(--screen-bottom)) max(var(--pad),var(--screen-left));container-type:inline-size}
 .arcade a{color:inherit;text-decoration:none}
-.arcade :focus-visible{outline:3px solid #5145db;outline-offset:2px}
+.arcade :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .arcade-header,.wordmark,.header-tools,.arcade #pf-dock,.arcade-intro,.categories{display:flex;align-items:center;gap:9px}
 .arcade-header,.arcade-intro{justify-content:space-between}
+.arcade .wordmark{color:var(--accent)}
 .wordmark{font-size:13px;font-weight:850;letter-spacing:1.7px}
 .arcade #pf-dock{position:static;transform:none;flex-wrap:nowrap;margin:0;padding:0}
-.arcade .pf-tool,.arcade .pf-ddbtn{background:white;color:#233361;border:0;box-shadow:0 4px 14px #25396812;min-height:44px}
+.arcade #pf-dock .pf-tool,.arcade .pf-ddbtn{background:linear-gradient(145deg,#223d69,#112347 75%);color:#eef5ff;border:0;box-shadow:inset 0 0 0 1px #6081bc99;min-height:44px}
 .arcade #pf-dock .pf-tool{width:40px;height:40px}
 .live-note,.game-card-body p,.game-tag,.arcade-footer,.game-facts span+span,[hidden]{display:none}
 .arcade-intro{margin:14px 0 12px}
 .arcade-intro h1{font:850 27px/1.2 Inter;letter-spacing:-1px;margin:0}
 .categories{gap:3px}
-.categories button{font:700 13px Inter;background:none;color:#556388;padding:9px 14px;border-radius:30px;border:none;cursor:pointer}
-.categories button:hover{background:white}
-.categories button[aria-pressed=true],.game-cta{background:var(--primary);color:white}
+.categories button{font:700 13px Inter;background:none;color:#c4d9ff;padding:9px 14px;border-radius:30px;border:none;cursor:pointer}
+.categories button:hover{background:#223d69}
+.categories button[aria-pressed=true]{background:var(--accent);color:#10264a}
+.game-cta{background:var(--primary);color:white}
 .game-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(9px,1.85cqw,19px)}
-.game-card{background:white;border-radius:21px;box-shadow:0 6px 18px #23336113;overflow:hidden;padding:6px}
+.game-card{background:white;color:#10264a;border-radius:21px;box-shadow:0 4px 15px #030a2133;overflow:hidden;padding:6px}
 .game-art{aspect-ratio:1.5;border-radius:16px;overflow:hidden;background:#d9e1fa}
 .game-art img{display:block;width:100%;height:100%;object-fit:contain}
 .game-card-body{display:grid;grid-template-columns:1fr auto;gap:4px;padding:13px 9px 10px;align-items:center}
-.game-card h2{margin:0;font:850 clamp(16px,2.35cqw,24px)/1.2 Inter;letter-spacing:-.55px;text-transform:none;filter:none;transform:none;white-space:normal}
-.game-card .turn-name span{color:#233361;background:none;-webkit-text-stroke:0}
+.game-card h2{margin:0;font-size:clamp(16px,2.78cqw,30px)}
+.game-card h2:not(.turn-name){font:850 clamp(16px,2.35cqw,24px)/1.2 Inter;letter-spacing:-.55px}
+/* Keep the shared title gradients and animations readable on white cards. */
+.arcade .game-card .turn-name{filter:drop-shadow(0 1.5px 0 #14284d) drop-shadow(0 0 1px #14284d) drop-shadow(0 0 .6px #14284d)!important}
+.game-card .turn-name span{-webkit-text-stroke:.45px #192b50}
 .game-card .turn-name.offscreen span{animation-play-state:paused}
-.game-facts{color:#556388;font:600 13px Inter}
+.game-facts{display:flex;align-items:center;gap:5px;color:#455978;font:600 13px Inter}
+.arcade .game-facts:before{content:"";width:14px;height:13px;background:#08756f;mask:url("data:image/svg+xml,%3Csvg viewBox='0 0 20 18' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='7' cy='5' r='4'/%3E%3Ccircle cx='15' cy='6' r='3'/%3E%3Cpath d='M0 17v-2a7 5 0 0114 0v2zm16 0v-2q0-3-3-5 7 0 7 5v2z'/%3E%3C/svg%3E") center/contain no-repeat}
 .game-cta{grid-area:1/2/3/3;border-radius:30px;padding:11px 16px;font:750 14px Inter;white-space:nowrap}
 .game-cta:after{content:' →'}
 @media(hover:hover) and (prefers-reduced-motion:no-preference){
@@ -50,7 +56,7 @@ body{margin:0;min-height:100dvh;background:radial-gradient(ellipse at 75% 0%,#f9
 @container(max-width:600px){
   .wordmark{font-size:0;gap:0}
   .arcade-intro{margin:7px 0}
-  .game-card h2{font-size:15px}
+  .game-card h2{font-size:clamp(13px,2.92cqw,17px)}
   .game-cta{padding:9px}
   .game-card-body{gap:2px}
 }
@@ -65,6 +71,4 @@ body{margin:0;min-height:100dvh;background:radial-gradient(ellipse at 75% 0%,#f9
   .header-tools,.arcade #pf-dock{gap:4px}
   .arcade .pf-ddbtn{min-width:0;padding-inline:7px}
 }
-.arcade .game-card .turn-name{filter:none!important}
-.arcade #pf-dock .pf-tool{background:white;border:0;box-shadow:0 4px 14px #25396812}
 body.pf-floating-tools{padding-bottom:0}

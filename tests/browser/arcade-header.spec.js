@@ -57,3 +57,25 @@ test('shared sound controls use Crown Clash colour artwork for all three modes',
     if(path==='/?games=1')await page.screenshot({path:testInfo.outputPath('colour-sound-icons.png')});
   }
 });
+
+test('game cards retain their animated titles beside Play',async({page})=>{
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.goto('/?games=1');
+  const titles=page.locator('.game-card .turn-name');
+  await expect(titles).toHaveCount(3);
+  await expect(titles.first().locator('span').first()).toHaveCSS('animation-name',/turn-glint/);
+  await page.evaluate(()=>document.fonts.ready);
+  for(const width of [568,667,781,844,1100]){
+    await page.setViewportSize({width,height:390});
+    for(const title of await titles.all()){
+      await expect(title).toHaveCSS('font-family',/Lilita One/);
+      expect(await title.evaluate(h=>{
+        const play=h.parentElement.querySelector('.game-cta');
+        return h.getBoundingClientRect().right <= play.getBoundingClientRect().left &&
+          play.getBoundingClientRect().right <= h.closest('.game-card').getBoundingClientRect().right;
+      })).toBe(true);
+    }
+  }
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await expect(titles.first().locator('span').first()).toHaveCSS('animation-name','none');
+});
