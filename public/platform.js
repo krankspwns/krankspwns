@@ -210,7 +210,7 @@
   }
   function close() {
     pendingAppLogin = null;
-    overlay?.remove();overlay=null;
+    overlay?.shopObserver?.disconnect();overlay?.remove();overlay=null;
     if(pageLock){
       const saved=pageLock;pageLock=null;
       saved.styles.forEach(([k,value,priority])=>value?document.body.style.setProperty(k,value,priority):document.body.style.removeProperty(k));
@@ -226,7 +226,7 @@
   function modal(title, ...body) {
     // Replacing a popup keeps the original page position locked throughout.
     pendingAppLogin = null;
-    lockPage();overlay?.remove();
+    lockPage();overlay?.shopObserver?.disconnect();overlay?.remove();
     overlay = el('div', { class: 'pf-ov', onclick: (e) => { if (e.target === overlay) dismissModal(); } }, el('div', { class: 'pf-box', role: 'dialog', 'aria-modal': 'true', 'aria-label': title,tabindex:-1 },
       el('div', { class: 'pf-head' }, el('h2', { text: title }), el('button', { type: 'button', class: 'pf-x', 'aria-label': 'Close', onclick: dismissModal, text: '✕' })), ...body));
     if (['Your account','Your Profile','Settings','Players','Scan to join','Copy Link','Friends'].includes(title))
@@ -998,13 +998,42 @@
   function gemLink(before) {
     return el('button', { type: 'button', class: 'pf-gem-link', onclick: () => {
       if (before) before();
-      openGems();
+      openGems('', PAGE === 'reckoning' ? 'deck' : 'av');
     } }, el('strong', { text: gemText('Royal Shop', '皇家商店') }), el('span', { class: 'pf-gem-count', text: balance() }), '›');
   }
 
   // Keep the emblems decorative so each control has one readable, translated name.
   function royalIcon(key) {
     return el('i', { class:'pf-regalia-icon', 'data-emblem':key, 'aria-hidden':'true' });
+  }
+  // Keep every item in the DOM for swiping, keyboard navigation and deep links.
+  function shopPages(ov,grid,initial=0) {
+    ov.shopObserver?.disconnect();
+    const pager=el('nav',{class:'pf-pages','aria-label':gemText('Shop pages','商店分页','商店分頁')});
+    grid.after(pager);
+    let page=-1, pages=0;
+    function update() {
+      if (!grid.clientHeight || !grid.isConnected) return;
+      const count=Math.max(1,Math.round(grid.scrollHeight/grid.clientHeight));
+      const index=Math.min(count-1,Math.round(grid.scrollTop/grid.clientHeight));
+      if (page===index && count===pages) return;
+      page=index; pages=count;
+      pager.hidden=pages<=1;
+      const focus=pager.contains(document.activeElement);
+      const jump=(label,n,name)=>el('button',{type:'button',text:label,'aria-label':name,
+        'aria-current':n===page && !name?'page':null,disabled:n<0||n>=pages,
+        onclick:()=>{grid.scrollTop=n*grid.clientHeight;update();}});
+      const first=Math.max(0,Math.min(page-1,pages-3));
+      pager.replaceChildren(jump('‹',page-1,gemText('Previous page','上一页','上一頁')),
+        ...Array.from({length:Math.min(3,pages)},(_,i)=>jump(String(first+i+1),first+i)),
+        jump('›',page+1,gemText('Next page','下一页','下一頁')));
+      if(focus)pager.querySelector('[aria-current]')?.focus({preventScroll:true});
+    }
+    grid.addEventListener('scroll',update,{passive:true});
+    ov.shopObserver=new ResizeObserver(update);
+    ov.shopObserver.observe(grid);
+    grid.scrollTop=initial;
+    update();
   }
   let gemBusy = false;
   async function openGems(message = '', initialKind = 'deck', initialKey = '') {
@@ -1013,7 +1042,7 @@
     if (!shop?.tiers) return toast(gemText('Shop unavailable. Try again.', '商店暂时无法使用。', '商店暫時無法使用。'), '⚠️');
     const view = el('div', { class: 'pf-gem-view', 'data-no-tr': '' });
     const ov = modal(gemText('Royal Shop', '皇家商店'), view);
-    ov.classList.add('pf-gems');
+    ov.classList.add('pf-gems','pf-midnight');
     ov.querySelector('h2').prepend(royalIcon('crown'));
     let kind = initialKind, selected = initialKey, notice = message;
     let tier = royalTier(kind, selected) || 'immortal';
@@ -1068,7 +1097,7 @@
         }));
       else actions.append(button(gemText('Get Royals','购买皇家币','購買皇家幣'), () => {
         dismiss();
-        view.querySelector('.pf-packs').scrollIntoView({block:'center'});
+        view.querySelector('.pf-top-up').click();
       }));
       dialog.append(el('div', {class:'pf-buy-body'},
         el('small', {text:pack ? gemText('Get Royals','购买皇家币','購買皇家幣') : tierLabel(tier) + ' · ' + labels[kind]}),
@@ -1118,12 +1147,21 @@
       }
     }
     function draw() {
+      const previous = view.querySelector('.pf-immortals');
+      const scroll = previous?.dataset.group===tier+kind ? previous.scrollTop : 0;
       const price = shop.royalPrices[tier][kind], names = itemNames();
       ov.dataset.tier = tier;
-      const list = el('div', { class: 'pf-immortals' });
+      const list = el('div', { class: 'pf-immortals', 'data-group':tier+kind });
       const packs = el('div', { class: 'pf-packs' });
+      const toggle = button(gemText('+ Top up','＋充值','＋儲值'),()=>{
+        const open=view.classList.toggle('show-packs');
+        toggle.textContent=open ? gemText('Back','返回') : gemText('+ Top up','＋充值','＋儲值');
+        toggle.setAttribute('aria-expanded',String(open));
+        ov.querySelector('.pf-box').scrollTop=0;
+      },{class:'pf-top-up','aria-expanded':'false'});
+      view.classList.remove('show-packs');
       const top = el('div', { class: 'pf-gem-wallet' },
-        el('b', { text: balance() }), el('span', { text: money(100) + ' = 100 ' + gemsLabel() }));
+        el('b', { text: balance() }), el('span', { text: money(100) + ' = 100 ' + gemsLabel() }),toggle);
       const status = el('p', { role: 'status', class: 'pf-gem-status', text: notice });
       for (const key of shop.tiers[tier][kind]) {
         const own = account?.owned[kind]?.includes(key), using = account?.eq[kind] === key;
@@ -1151,11 +1189,15 @@
         }))),
         el('small', { text: kind === 'deck' ? gemText('Crown Clash · Others see your deck design.', '王冠对决 · 所有人都能看到你的卡牌外观。', '王冠對決 · 所有人都能看到你的卡牌外觀。') :
           kind !== 'table' ? gemText('Equip on your account across games.', '可在多个游戏中使用。','可在多個遊戲中使用。') : gemText('Crown Clash · Only you see your table.', '王冠对决 · 仅你能看到牌桌。', '王冠對決 · 僅你能看到牌桌。') }),
-        list, status,
+        list, status);
+      const funding=el('section',{class:'pf-funding'},
+        el('span',{text:money(100)+' = 100 '+gemsLabel()}),
         el('b', { text: gemText('Get Royals', '购买皇家币', '購買皇家幣') + (shop.test ? ' · TEST' : '') }), packs,
         el('small', { text: shop.enabled ? gemText('Stripe Checkout · Cosmetics only. No cash value.', 'Stripe 支付 · 仅限装饰，无法提现。', 'Stripe 支付 · 僅限裝飾，無法提現。') :
           gemText('Royals purchases are not available yet.', '皇家币购买暂未开放。', '皇家幣購買暫未開放。') }), terms);
-      if (!account) view.append(button(gemText('Sign in', '登录', '登入'), openLogin));
+      if (!account) funding.append(button(gemText('Sign in', '登录', '登入'), openLogin));
+      view.append(funding);
+      shopPages(ov,list,scroll);
     }
     draw();
     if (initialKey) {
@@ -1250,7 +1292,23 @@
         items.push(card(window.AvatarArt.gift(k,48), cap(k), left ? `${left} left` : `Pack of ${c.uses}`, buy(k, price))); }
     }
     const ov = modal('Shop', el('p', { class: 'pf-wp' }, el('b', { text: String(w.pts) }), ' Crowns', st?.social && !w.account ? el('small', { text: ' · guest Crowns stay in this room only' }) : null), gemLink(), tabs, designs ? el('small', { text: shopTab === 'deck' ? 'Crown Clash · Everyone sees this design on your cards only.' : 'Crown Clash · Only you see your table design.' }) : null, el('div', { class: designs ? 'pf-grid pf-designs' : 'pf-grid' }, ...items));
-    ov.dataset.shop = '1'; if (shopPending) markShopPending(); const g = ov.querySelector('.pf-grid'); if (keep) g.scrollTop = scroll;
+    ov.dataset.shop = '1';
+    ov.classList.add('pf-midnight');
+    const head=ov.querySelector('.pf-head'), wp=ov.querySelector('.pf-wp');
+    const note=wp.querySelector('small');
+    if (note) {
+      note.textContent='Guest Crowns stay in this room only.';
+      const hint=tabs.nextElementSibling;
+      if (hint?.matches('small')) { hint.prepend(note.textContent+' '); note.remove(); }
+      else tabs.before(note);
+    }
+    head.lastChild.before(wp,ov.querySelector('.pf-gem-link'));
+    Array.from(tabs.children).forEach((button,i)=>{
+      const key=Object.keys(KIND_NAME)[i];
+      button.prepend(key==='gift'?window.AvatarArt.gift('rose',26):royalIcon(key));
+    });
+    if (shopPending) markShopPending();
+    shopPages(ov,ov.querySelector('.pf-grid'),keep?scroll:0);
   }
 
   // ---------- table: reactions, gifts, players ----------
