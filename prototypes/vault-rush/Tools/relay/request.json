@@ -1,5 +1,5 @@
 {
-  "id": "classic-6a-003",
-  "mode": "quick",
-  "focus": "Verify the launchd worker finishes. Compare Guardian crossings at 5.13 and 7.30 s with 001, player visibility and recovery, gold, lava, ice, pad rings and multiplayer."
+  "id": "classic-6a-004",
+  "mode": "full",
+  "focus": "Final full verification of unchanged 003 gameplay. Compare 1080p and 4K pacing with 001, preserve all samples, check multiplayer recovery and document remaining Guardian cutout, ice depth and Verdant ring issues."
 }
