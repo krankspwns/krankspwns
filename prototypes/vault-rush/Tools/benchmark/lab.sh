@@ -27,7 +27,7 @@ case "$action" in
     case "$VAULT_MODE" in "$mode"|classic|smoke|playtest|capture[A-Za-z]*|screenBase|screenPlus) ;; *) exit 2;; esac
     [[ $VAULT_MODE =~ ^[A-Za-z0-9_]+$ ]] || exit 2
     if [[ $VAULT_MODE == capture* || $VAULT_MODE == playtest ]]; then
-      [[ ! -e media/${VAULT_MODE}0.png && ( $VAULT_MODE != playtest || ! -e media/play-000.png ) ]] || exit 2
+      [[ ! -e media/${VAULT_MODE}0000.jpg && ! -e media/${VAULT_MODE}0.png && ( $VAULT_MODE != playtest || ! -e media/play-000.png ) ]] || exit 2
     fi
     exec "$PWD/$mode/VaultRush.app/Contents/MacOS/VaultRush" -force-metal -screen-fullscreen 0 -screen-width 880 -screen-height 495 -logFile "$PWD/$VAULT_MODE.log"
     ;;

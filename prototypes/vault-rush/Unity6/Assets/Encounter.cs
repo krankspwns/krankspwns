@@ -76,7 +76,9 @@ public partial class Encounter : MonoBehaviour
         boss.root.SetPositionAndRotation(center, Quaternion.Euler(0,-32,0));
         for (int i=0; i<3; i++)
         {
-            party[i].root.SetPositionAndRotation(start[i],Quaternion.Euler(0,i==2?-48:50,0));
+            var spawn=start[i];
+            if (Classic) spawn.y=ClassicFootY(spawn);
+            party[i].root.SetPositionAndRotation(spawn,Quaternion.Euler(0,i==2?-48:50,0));
             Pose(party[i],0,0);
         }
         Arms(0);
@@ -150,7 +152,7 @@ public partial class Encounter : MonoBehaviour
             Vector3 p=Constrain(player.position,center+delta);
             delta=p-center;
             delta.y=0;
-            player.position=p+Vector3.up*(center.y+Ground(p)+height);
+            player.position=p+Vector3.up*(ClassicFootY(p)+height);
         }
         else
         {

@@ -48,17 +48,22 @@ public partial class Encounter
         view.targetTexture=new RenderTexture(w,h,24,RenderTextureFormat.ARGB32){antiAliasing=4};
         view.aspect=(float)w/h;
     }
-    void SaveLab(string name){
+    void SaveLab(string name, bool jpeg=false){
         var rt=view.targetTexture;var last=RenderTexture.active;
         var tmp=RenderTexture.GetTemporary(rt.width,rt.height,0,RenderTextureFormat.ARGB32);
         Graphics.Blit(rt,tmp);RenderTexture.active=tmp;
         var tex=new Texture2D(rt.width,rt.height,TextureFormat.RGB24,false);
         tex.ReadPixels(new Rect(0,0,rt.width,rt.height),0,0);
-        File.WriteAllBytes(pathLab+"/media/"+name+".png",tex.EncodeToPNG());
+        File.WriteAllBytes(pathLab+"/media/"+name+(jpeg?".jpg":".png"),jpeg?tex.EncodeToJPG(95):tex.EncodeToPNG());
         Destroy(tex);RenderTexture.active=last;RenderTexture.ReleaseTemporary(tmp);
     }
     IEnumerator Lab(){
         var end=new WaitForEndOfFrame();Application.runInBackground=true;QualitySettings.vSyncCount=0;Application.targetFrameRate=-1;
+        if(modeLab=="captureWalk"){
+            yield return WalkClassic();
+            Application.Quit();
+            yield break;
+        }
         if(modeLab=="playtest"){
             const float dt=1f/60;
             Time.captureFramerate=60;

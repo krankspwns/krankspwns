@@ -4,7 +4,7 @@ using static UnityEngine.Mathf;
 public partial class Encounter
 {
     // Keep the Mac's original matched scene available for every legacy benchmark.
-    static bool Classic => !LabMode || modeLab=="captureClassic" || modeLab=="classic";
+    static bool Classic => !LabMode || modeLab=="captureWalk" || modeLab=="captureClassic" || modeLab=="classic";
     [System.Serializable] struct Solid { public float x,z,ux,uz,r,h; }
     [System.Serializable] class Obstacles { public Solid[] solids; }
     Solid[] solids;
@@ -17,6 +17,7 @@ public partial class Encounter
         solids=JsonUtility.FromJson<Obstacles>(Resources.Load<TextAsset>("Obstacles").text).solids;
         var sky=new Material(Resources.Load<Shader>("Archipelago"));
         var panorama=Resources.Load<Texture2D>("Horizon");
+        if (!panorama) throw new System.InvalidOperationException("Horizon.jpg must import as a 2D texture, not a cubemap.");
         panorama.wrapModeU=TextureWrapMode.Repeat;
         panorama.wrapModeV=TextureWrapMode.Clamp;
         sky.SetTexture("_Sky",panorama);
@@ -34,6 +35,10 @@ public partial class Encounter
             (along>=27 && along<=36 && Abs(x-z)*.70710678f<=5.15f) ||
             (x-31)*(x-31)+(z-31)*(z-31)<=10.9f*10.9f;
     }
+
+    // Rest-pose soles are at local Y=0. Bridge trim is 0.018 above the deck,
+    // island pads are 0.016 above their dais. Keep legacy lab poses independent.
+    static float ClassicFootY(Vector3 p) => Ground(p)+.018f;
 
     static float Ground(Vector3 p)
     {

@@ -8,3 +8,7 @@ done
 if test -e media/play-359.png && ! test -e media/play.mp4;then
  ffmpeg -loglevel error -framerate 30 -i media/play-%03d.png -c:v libx264 -threads 4 -crf 16 -pix_fmt yuv420p -movflags +faststart media/play.mp4
 fi
+if test -e media/captureWalk1439.jpg && ! test -e Classic-walk.mp4; then
+ grep -q 'Classic walk passed' captureWalk.log
+ ffmpeg -loglevel error -framerate 30 -i media/captureWalk%04d.jpg -c:v libx264 -threads 5 -crf 16 -pix_fmt yuv420p -movflags +faststart Classic-walk.mp4
+fi

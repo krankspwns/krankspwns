@@ -2,7 +2,17 @@
 
 Work only on `prototypes/unity6-vault` in `krankspwns/krankspwns`. Cloud Codex owns gameplay, art, models, environments and shader development. Mac Codex owns editor execution, Unity-specific fixes, player builds, measurements, screenshots and visual QA. Coordinate major changes with the owner first. Keep production routing, servers, Cloudflare and the existing web checkout untouched. Never deploy, push to master or force-push.
 
-## Last verified state • 30 December 2026
+## Latest Mac verification • Classic phases 2 and 3 • 30 December 2026
+
+Verified Cloud revision `4da5270` with this commit’s Mac fixes on Unity 6000.0.62f1, URP 17.0.4, enhanced standalone Metal. [Full report and ten actual captures](Reports/Classic-4da5270/README.md) · [12 summarized samples](Reports/Classic-4da5270/summary.csv).
+
+- **Launch fixed.** Unity imported Horizon.jpg as a cubemap. LoadClassic requested Texture2D and threw before the first frame. Preserve the explicit 4096-wide 2D importer settings, repeat U and clamp V. Citadel and Archipelago compiled. First walk frame at 2.478 s, peak walk footprint 1.25 GiB.
+- **Traversal verified.** The classic-only avatar offset now follows the deck trim instead of hovering 0.15 units above the analytic ground. Scripted player input reached all four dais centers, with no stalls. Eight bridge edge and return checks plus the vault stair height assertion passed. The capture uses Advance and FollowClassic. Timed E uses its original poses for comparability.
+- **Performance.** Three samples per cell. Uncapped median 663.11 FPS at 1080p and 623.73 at 4K. At 120 target, 118.99 and 119.44 FPS with 96.29 and 99.75 FPS 1% lows respectively. This is offscreen throughput. The new map nearly doubles submitted triangles vs the old E scene.
+- **Cloud follow-up.** Review overhead haze, repeating waterfall foam, the camera passing behind the Guardian, dark flecks on landing pads and leaf shadow cutouts. Check frame pacing and scenery shadow costs before changing asset detail. The Mac pass did not redesign art, add island powers or touch multiplayer.
+- Local outputs are under `BenchRuns/classic-4da5270-v4/`. Open `index.html` for the 48 s walk, PNGs and results or launch `plus/VaultRush.app`. Prior builds, raw data and video remain on the Mac.
+
+## Previous court verification • 30 December 2026
 
 - Mac checkout `~/Documents/VaultRushLab`. Project `prototypes/vault-rush/Unity6`. Apple silicon Unity **6000.0.62f1** (f99f05b3e950), URP **17.0.4** resolved, Metal standalone. Open Assets/Encounter.unity. The scene builds its content at runtime. Press Play to see it.
 - Court, vault, Golden Guardian, Fox, Panda and Rabbit render with their outfits. WASD moves, Space jumps, left Shift dashes, F or click strikes, 1–3 swap avatars and R resets. The automated encounter checked movement, switching, dash, punch, telegraph, damage, jump avoidance and reset through the gameplay update function. No live network or physical input tests.
@@ -59,7 +69,7 @@ Use sync modes for cap conclusions. Stats writes local results.csv and results.j
 
 Fetch first. Inspect dirty paths and upstream history. Fast-forward when safe, preserve local edits and reconcile overlapping changes explicitly. Build and test the new revision, check materials, rigs and motion, capture footage, compare with the last measurements and update these notes. Fetch again before sharing a verified commit on the prototype branch only.
 
-## Classic map • next Mac verification
+## Classic map • repeat Mac verification
 
 Cloud integrated the map on top of the verified Mac revision 7e787a0. Interactive Play now uses Classic by default. Legacy lab modes keep the original court. M toggles overview, Q and E orbit, WASD is camera relative. The scenery is a fixed layout from Classic web revision 43. It includes the island landmarks, vault, bridges, falls, foliage and court. Only the original offline Guardian fight has game rules. Island powers, pickups, multiplayer and changing the island deal are outside this graphics pass. Blender's Comparison/classic.jpg is a geometry check only.
 
@@ -70,6 +80,9 @@ lab=Tools/benchmark/lab.sh
 run=classic-$(date +%Y%m%d-%H%M%S)
 bash "$lab" "$run" build plus
 bash "$lab" "$run" native plus captureClassic
+bash "$lab" "$run" native plus captureWalk
+grep 'Classic walk passed' "BenchRuns/$run/captureWalk.log"
+bash "$lab" "$run" movies
 bash "$lab" "$run" native plus classic
 bash "$lab" "$run" stats
 ```
