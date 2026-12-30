@@ -13,7 +13,7 @@ public partial class Encounter
 
     void LoadClassic()
     {
-        new VaultModel("classic");
+        var classic=new VaultModel("classic");
         solids=JsonUtility.FromJson<Obstacles>(Resources.Load<TextAsset>("Obstacles").text).solids;
         var sky=new Material(Resources.Load<Shader>("Archipelago"));
         var panorama=Resources.Load<Texture2D>("Horizon");
@@ -25,6 +25,7 @@ public partial class Encounter
         Shader.SetGlobalTexture("_VaultHorizon",panorama);
         view.clearFlags=CameraClearFlags.Skybox;
         view.farClipPlane=300;
+        if(HdOn)LoadHd(classic);
     }
 
     // Map 43. Geometry is mirrored in Z going from Three to Unity.

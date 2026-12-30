@@ -55,6 +55,7 @@ public partial class Encounter
         livePipeline.supportsCameraDepthTexture=high;
         Shader.SetGlobalFloat("_RushAO",Arg("-noAO")?0:1);
         Shader.SetGlobalFloat("_RushQuality",ultra?2:high?1:0);
+        HdDaylight(sun);
         if(ultra&&boss!=null)ProbeCourt();
         Debug.Log($"Daylight {preset} high={high} ultra={ultra} post={post}");
     }

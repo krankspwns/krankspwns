@@ -1,0 +1,47 @@
+// The web game's HD look (public/vault/hd.js), carried over line by line.
+// Everything here works in the web map's axes. Unity's Z runs the other way, so Web() flips it.
+#ifndef VAULT_HD_COMMON
+#define VAULT_HD_COMMON
+#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+float _HdTime,_HdLamp;
+float4 _HdSun,_HdSunColor,_HdUp,_HdDown,_HdAir,_HdTone,_HdEye,_HdSight,_HdPush[4];
+TEXTURE2D(_HdSky); SAMPLER(sampler_HdSky);
+float3 Web(float3 v){return float3(v.x,v.y,-v.z);}
+float3 HdCamera(){return Web(_WorldSpaceCameraPos);}
+float2 SkySpot(float3 d){return float2(atan2(d.x,-d.z)*.1591549+.5,asin(clamp(d.y,-1.,1.))*.3183099+.5);}
+float3 SkyAt(float3 d,float lod){return SAMPLE_TEXTURE2D_LOD(_HdSky,sampler_HdSky,SkySpot(d),lod).rgb*_HdTone.rgb;}
+// Haze with distance, and mist that thickens down in the valley.
+float3 Air(float3 c,float3 p){
+    float3 q=p-HdCamera();float far=length(q),low=smoothstep(-5.,-24.,p.y);
+    return lerp(c,_HdAir.rgb+_HdSunColor.rgb*.10*pow(max(dot(q/far,_HdSun.xyz),0.),4.),1.-exp(-max(far-9.,0.)*.0052)*(1.-.80*low));
+}
+// The same film curve three.js uses, so colours land where the web game puts them.
+float3 Film(float3 c){
+    c*=1.02/.6;
+    c=float3(dot(c,float3(.59719,.35458,.04823)),dot(c,float3(.07600,.90834,.01566)),dot(c,float3(.02840,.13383,.83777)));
+    c=(c*(c+.0245786)-.000090537)/(c*(.983729*c+.4329510)+.238081);
+    return saturate(float3(dot(c,float3(1.60475,-.53108,-.07367)),dot(c,float3(-.10208,1.10813,-.00605)),dot(c,float3(-.00327,-.07276,1.07602))));
+}
+float3 Finish(float3 c){
+    c=max(0.,lerp(dot(c,float3(.3,.6,.1)).xxx,c,1.14));c*=c/(c+.022);
+    return Film(c);
+}
+float Hash2(float2 p){p=frac(p*float2(.1031,.1030));p+=dot(p,p.yx+33.33);return frac((p.x+p.y)*p.x);}
+float Noise2(float2 p){float2 i=floor(p),f=frac(p);f=f*f*(3.-2.*f);return lerp(lerp(Hash2(i),Hash2(i+float2(1.,0.)),f.x),lerp(Hash2(i+float2(0.,1.)),Hash2(i+1.),f.x),f.y);}
+float3 ToScreen(float3 c){return c<=.0031308?c*12.92:1.055*pow(max(c,1e-6),1./2.4)-.055;}
+float3 FromScreen(float3 c){return c<=.04045?c/12.92:pow(max((c+.055)/1.055,1e-6),2.4);}
+float3 Out(float3 c){return c;}
+// Loose pieces take plain distance haze, which the browser adds after gamma.
+float3 Fogged(float3 c,float3 p){float d=length(p-HdCamera())*.0105;return FromScreen(lerp(ToScreen(c),ToScreen(_HdAir.rgb),1.-exp(-d*d)));}
+// Browsers blend see-through layers after gamma, Unity before it. Given what is already behind,
+// this returns the colour that makes Unity's blend land on the browser's result.
+#ifdef HD_VEIL
+TEXTURE2D_X(_CameraOpaqueTexture); SAMPLER(sampler_CameraOpaqueTexture);
+float3 Behind(float4 clip){return saturate(SAMPLE_TEXTURE2D_X(_CameraOpaqueTexture,sampler_CameraOpaqueTexture,clip.xy/_ScaledScreenParams.xy).rgb);}
+float4 Veil(float3 c,float a,float4 clip){
+    float3 d=Behind(clip),r=FromScreen(lerp(ToScreen(d),ToScreen(saturate(c)),a));
+    return float4(max(0.,(r-(1.-a)*d)/max(a,.003)),a);
+}
+float3 Shine(float3 c,float4 clip){float3 d=Behind(clip);return FromScreen(saturate(ToScreen(d)+c))-d;}
+#endif
+#endif

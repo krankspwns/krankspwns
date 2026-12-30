@@ -42,6 +42,7 @@ public partial class Encounter
     UniversalRenderPipelineAsset livePipeline;
     RenderPipelineAsset savedPipeline;
     void OnDestroy(){
+        hd?.Dispose();
         if(silhouette)Destroy(silhouette);
         if(Online)ExitRoom();
         if(livePipeline!=null){QualitySettings.renderPipeline=savedPipeline;Destroy(livePipeline);}
@@ -68,6 +69,7 @@ public partial class Encounter
             Shader.SetGlobalVector("_SightTarget",Vector4.zero);
             return;
         }
+        chased=Time.frameCount;
         float travel=SmoothStep(0,1,InverseLerp(3,10,p.magnitude));
         float damping=1-Exp(-13*dt);
         Vector3 focus=p+Vector3.up*Lerp(1.27f,1.06f,travel);
