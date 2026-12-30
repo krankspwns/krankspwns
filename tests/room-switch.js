@@ -1,3 +1,4 @@
+require('./all-games-fixture');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const loadHandlers = () => Object.fromEntries(['reckoning', 'last-train', 'bridge', 'hot-joker', 'grand-con', 'grand-heist'].map(g => [g, require('../api/' + (g === 'reckoning' ? 'game' : g))]));

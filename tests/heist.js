@@ -1,3 +1,4 @@
+require('./all-games-fixture');
 // The museum is a separate room type: never mutate classic Grand Con rooms.
 const assert = require("node:assert/strict"),
   { randomUUID } = require("node:crypto");

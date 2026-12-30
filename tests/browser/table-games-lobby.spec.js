@@ -72,7 +72,7 @@ test('Last Laugh starts with three players and always lays down pairs',async({pa
 });
 
 test('Last Laugh name appears in catalogue, title, hero and both Chinese variants',async({page})=>{
-  await page.goto('/?games=1');
+  await require('./owner-picker')(page);await page.goto('/?games=1');
   await page.getByRole('link',{name:/Last Laugh/}).click();
   await expect(page).toHaveURL(/\/hot-joker\.html$/);
   await expect(page).toHaveTitle('Last Laugh · The Game Room');

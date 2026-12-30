@@ -1,3 +1,4 @@
+require('./all-games-fixture');
 const assert = require('node:assert/strict');
 const {randomUUID} = require('node:crypto');
 delete process.env.UPSTASH_REDIS_REST_URL;delete process.env.KV_REST_API_URL;

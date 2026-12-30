@@ -1,3 +1,4 @@
+require('./all-games-fixture');
 // Accounts, WP wallets, guest rooms, emotes and PDPA rights (memory store; no network).
 const assert = require('node:assert/strict');
 process.env.GOOGLE_CLIENT_ID = 'test-google'; process.env.APPLE_CLIENT_ID = 'test-apple'; process.env.ACCOUNT_PEPPER = 'test-pepper';

@@ -1,3 +1,4 @@
+require('./all-games-fixture');
 process.env.BOT_FAST='1';process.env.LAST_TRAIN_AUTO_SHUFFLE='off';
 const assert=require('node:assert/strict'),crypto=require('node:crypto');
 let handlers,R,trainBot,conBot,crownBot,backend;

@@ -1,3 +1,4 @@
+require('./all-games-fixture');
 // Recover an account-linked seat without sharing guest recovery secrets.
 const assert=require('node:assert/strict');
 const {randomUUID}=require('node:crypto');

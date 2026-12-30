@@ -1060,3 +1060,4 @@ body :is(.invmenu,.pf-invite-menu,.lt-invite-menu)[role=menu] [role=menuitem]:ho
 .pf-social .pf-friend-list .pf-kind:after{content:' · '}
 @media(max-width:540px){.pf-social .pf-cards .pf-friend-row{flex-basis:calc(50% - 4px)}}
 @media(max-width:365px){.pf-social .pf-cards .pf-friend-row{flex-basis:100%}}
+html.checking-game body{visibility:hidden}

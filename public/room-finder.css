@@ -291,3 +291,48 @@ main:has(#app .rd-lobby)>.topbar {padding-right:54px}
   .rd-lobby .rd-tools .rd-bycode {grid-column:1/-1;min-height:34px}
   .rd-lobby .rd-player {align-self:start}
 }
+
+/* Porcelain room browser */
+:is(#app,#lt-app) .rd-lobby{--ink:#233361;--muted:#556388;--paper:#e6ebfc;--j:linear-gradient(125deg,#6456f4,#4b40d6);--lift:0 4px 14px #25396812}
+:is(#app,#lt-app) .rd-lobby .rd-refresh,:is(#app,#lt-app) .rd-lobby .rd-profile,:is(#app,#lt-app) .rd-lobby .rd-bycode,:is(#app,#lt-app) .rd-lobby .rd-host{background:white;color:var(--ink);border:0;box-shadow:var(--lift);text-shadow:none}
+:is(#app,#lt-app) .rd-lobby .rd-directory{background:var(--paper);border:1px solid white;border-radius:22px;box-shadow:0 8px 35px #0003}
+:is(#app,#lt-app) .rd-lobby .rd-directory:before,:is(#app,#lt-app) .rd-lobby .rd-directory:after,:is(#app,#lt-app) .rd-lobby .rd-tools button:before,:is(#app,#lt-app) .rd-lobby .rd-tools button:after{display:none}
+:is(#app,#lt-app) .rd-lobby .rd-count,:is(#app,#lt-app) .rd-lobby .rd-details small{color:var(--muted);text-shadow:none}
+.rd-tools .rd-wordmark,.rd-tools .rd-wordmark span{color:inherit;font:750 14px Inter;text-shadow:none;letter-spacing:-.3px}
+:is(#app,#lt-app) .rd-lobby .rd-tools button{border-radius:40px;font:750 14px Inter}
+:is(#app,#lt-app) .rd-lobby .rd-host{color:#5145db}
+:is(#app,#lt-app) .rd-lobby .rd-main,:is(#app,#lt-app) .rd-lobby .rd-next{background:var(--j);border:0;color:white;box-shadow:0 3px 8px #5045d82b;border-radius:30px;text-shadow:none}
+:is(#app,#lt-app) .rd-lobby button.rd-row{background:white;box-shadow:var(--lift);border:none;color:var(--ink);border-radius:17px;padding-right:12px}
+:is(#app,#lt-app) .rd-lobby .rd-tag{color:#087459}
+:is(#app,#lt-app) .rd-lobby .rd-tag.locked{color:#9c5816}
+:is(#app,#lt-app) .rd-lobby .rd-row:has(.locked) .rd-next{background:#eeeaff;color:#5045d8;box-shadow:none}
+:is(#app,#lt-app) .rd-lobby .rd-row :is(strong,b){color:var(--ink);text-shadow:none}
+:is(#app,#lt-app) .rd-lobby .rd-empty,:is(#app,#lt-app) .rd-lobby .rd-empty strong{color:var(--ink);text-shadow:none;background:none}
+:is(#app,#lt-app) .rd-lobby .rd-feedback{color:#96254d}
+:is(#app,#lt-app) .rd-lobby .rd-profile{border-radius:30px;justify-content:space-between;gap:4px;padding-inline:12px 6px}
+.rd-lobby .rd-profile small{display:none}
+:is(#app,#lt-app) .rd-lobby .rd-row:hover{box-shadow:inset 0 0 0 2px #b7b2ff}
+.rd-lobby .rd-tools button:disabled{opacity:.65}
+/* Keep the code form, create dialog and private entry on the same palette. */
+:is(#app,#lt-app) .rd-lobby #rd-entry:not([hidden]),dialog.rd-dialog{
+  color:#233361;background:#f6f8ff;border:1px solid white;border-radius:20px;box-shadow:0 10px 32px #20315a26
+}
+dialog.rd-dialog::backdrop{background:#14204694;backdrop-filter:blur(6px)}
+dialog.rd-dialog .rd-head strong,dialog.rd-dialog .rd-owner,dialog.rd-dialog .rd-hint,
+dialog.rd-dialog p,:is(#app,#lt-app) .rd-lobby #rd-entry label{color:#455479;text-shadow:none}
+:is(#app,#lt-app) .rd-lobby #rd-entry input,dialog.rd-dialog form input{
+  color:#233361;background:white;border:1px solid #aebcdd;border-radius:13px;box-shadow:none
+}
+:is(#app,#lt-app) .rd-lobby #rd-entry input::placeholder,dialog.rd-dialog form input::placeholder{color:#637096}
+:is(#app,#lt-app) .rd-lobby #rd-entry input:focus-visible,dialog.rd-dialog form input:focus-visible{outline:2px solid #5845dd;outline-offset:-2px}
+dialog.rd-dialog button.rd-close,dialog.rd-setup .rd-choices button.rd-lock,dialog.rd-animals button.rd-animal{
+  background:#dce4fb;color:#233361;box-shadow:none;border:none
+}
+:is(#app,#lt-app) .rd-lobby #rd-entry button,dialog.rd-dialog form button.rd-main,dialog.rd-dialog .rd-create .rd-open,
+dialog.rd-setup .rd-choices button.rd-lock[aria-pressed=true]{
+  background:linear-gradient(125deg,#6456f4,#4b40d6);color:white;box-shadow:0 3px 8px #5045d821;border:0;border-radius:28px;text-shadow:none
+}
+dialog.rd-dialog .rd-feedback{color:#97274c}
+dialog.rd-dialog input[aria-invalid=true]{border:2px solid #be355e}
+dialog.rd-animals button.rd-animal[aria-pressed=true]{box-shadow:inset 0 0 0 2px #5145db;background:white}
+dialog.rd-dialog .rd-form label,dialog.rd-dialog .rd-create label{color:#455479}

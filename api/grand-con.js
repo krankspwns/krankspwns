@@ -198,6 +198,7 @@ async function execute(req,body) {
 module.exports=async function handler(req,res){
   res.setHeader('Cache-Control','no-store');require('../lib/storage-warning').mark(res);
   try{
+    await require('../lib/game-access').requireAccess('grand-con',req);
     need(['GET','POST'].includes(req.method),405,'Method not allowed.');
     const body=req.method==='GET'?{...req.query,tok:req.headers?.['x-tok']}:typeof req.body==='string'?JSON.parse(req.body):req.body||{};
     if(req.method==='POST'){need(typeof body.requestId==='string'&&/^[a-zA-Z0-9_-]{16,80}$/.test(body.requestId),400,'Please refresh and try again.');if(['create','join'].includes(body.action))await store.rateLimit(req.headers?.['x-forwarded-for']||'local');}
