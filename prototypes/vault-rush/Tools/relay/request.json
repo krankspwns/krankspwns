@@ -1,5 +1,5 @@
 {
-  "id": "classic-6a-002",
+  "id": "classic-6a-003",
   "mode": "quick",
-  "focus": "Compare Guardian crossings at 5.13 and 7.30 s with classic-6a-001, verify player visibility and recovery, gold vs stone, lava flow and ice depth. Check pad rings and multiplayer."
+  "focus": "Verify the launchd worker finishes. Compare Guardian crossings at 5.13 and 7.30 s with 001, player visibility and recovery, gold, lava, ice, pad rings and multiplayer."
 }

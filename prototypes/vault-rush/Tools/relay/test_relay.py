@@ -27,9 +27,27 @@ class RelayTest(unittest.TestCase):
         with patch.object(relay.sys,"argv",["relay.py",*args]):
             relay.main()
 
+    def test_submission(self):
+        with patch.object(relay.sp,"run") as launch, patch.object(relay,"await_worker"):
+            self.invoke("run")
+            with self.assertRaises(SystemExit):
+                self.invoke("run")
+            launch.assert_called_once()
+            with Path("BenchRuns/test-01.plist").open("rb") as f:
+                spec=relay.plistlib.load(f)
+            self.assertFalse(spec["KeepAlive"])
+            self.assertTrue(spec["RunAtLoad"])
+            self.assertEqual(spec["ProgramArguments"][-2:],["--worker-sha","1"*40])
+            with self.assertRaises(SystemExit):
+                self.invoke("run","--worker-sha","2"*40)
+        with patch.object(relay.sp,"call",return_value=0) as build:
+            self.invoke("run","--worker-sha","1"*40)
+            build.assert_called_once()
+            relay.await_worker(Path("BenchRuns/test-01.json"))
+
     def test_failure(self):
         with patch.object(relay.sp,"call",return_value=1) as call:
-            self.invoke("run")
+            self.invoke("run","--worker-sha","1"*40)
             with self.assertRaises(SystemExit):
                 self.invoke("run")
             Path("BenchRuns/test-01.md").write_text("Example interrupted client test")

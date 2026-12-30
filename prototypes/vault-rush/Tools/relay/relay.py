@@ -4,6 +4,8 @@ import csv
 import fcntl
 import json
 import os
+import plistlib
+import time
 from pathlib import Path
 import re
 import shutil
@@ -68,26 +70,75 @@ def verify(run, mode):
                   and all(r["hidden"] != "True" for r in rows), "Incomplete timings for "+profile)
 
 
+def submit(work, key, sha):
+    # One job in the logged-in GUI domain. Nothing installed at login.
+    label = "com.krankspwns.vaultrelay." + sha
+    path = work/(key+".plist")
+    domain = "gui/"+str(os.getuid())
+    env = {k:os.environ[k] for k in ("PATH","UNITY_EDITOR","CHROMIUM_PATH","DOTNET_ROOT")
+           if k in os.environ}
+    spec = dict(Label=label, WorkingDirectory=str(ROOT), RunAtLoad=True,
+                KeepAlive=False, ProcessType="Interactive", EnvironmentVariables=env,
+                ProgramArguments=[sys.executable, str(Path(__file__).resolve()),
+                                  "run", "--worker-sha",sha],
+                StandardOutPath=str((work/(key+".worker.log")).resolve()),
+                StandardErrorPath=str((work/(key+".worker.err")).resolve()))
+    with path.open("xb") as f:
+        plistlib.dump(spec,f)
+    sp.run(["/bin/launchctl","bootstrap",domain,str(path.resolve())],check=True)
+
+
+def await_worker(receipt):
+    # Only the observer is attached to the calling shell.
+    for i in range(14400):
+        if receipt.exists():
+            result=json.loads(receipt.read_text())
+            if result["status"]!="started":
+                print(result)
+                return
+        elif i>=90:
+            raise SystemExit("Worker missing. Inspect the worker logs before any further action.")
+        if i%60==0:
+            print("Mac verification in progress. Leave the GUI session logged in.",flush=True)
+        time.sleep(1)
+    raise SystemExit("Observer timeout. Check the worker before packaging.")
+
+
+def save(receipt,result):
+    tmp=receipt.with_suffix(".tmp")
+    tmp.write_text(json.dumps(result))
+    os.replace(tmp,receipt)
+
+
 def main():
     os.chdir(ROOT)
     parser = argparse.ArgumentParser()
     parser.add_argument("action", choices=["status","run","adopt","package"])
     parser.add_argument("--run-id")
     parser.add_argument("--tested-sha")
+    parser.add_argument("--worker-sha",help=argparse.SUPPRESS)
     args = parser.parse_args()
     data, sha, report, state = queue()
     key = data["id"]
     mode = data["mode"]
     print(state, key, mode, sha, flush=True)
+    if args.action == "status" and state=="pending":
+        local=Path("BenchRuns")/(key+".json")
+        if local.exists():
+            print("Local receipt", json.loads(local.read_text())["status"])
+        elif local.with_suffix(".plist").exists():
+            print("Job submitted. Inspect worker logs if no receipt appears within 90 seconds.")
     if args.action == "status" or state != "pending":
         return
     check(sys.platform == "darwin", "Run only on the isolated Mac")
     check(git("rev-parse","HEAD") == sha, "Request superseded. Check changes first.")
+    if args.worker_sha:
+        check(args.action=="run" and args.worker_sha==sha,"Stale worker")
     work = Path("BenchRuns")
     work.mkdir(exist_ok=True)
     lock = (work/"relay.lock").open("a")
     try:
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        fcntl.flock(lock, fcntl.LOCK_EX | (0 if args.worker_sha else fcntl.LOCK_NB))
     except BlockingIOError:
         raise SystemExit("Mac busy")
     receipt = work/(key+".json")
@@ -105,8 +156,13 @@ def main():
                       p=="prototypes/vault-rush/HANDOFF.md" for p in changes), "Build inputs changed")
             verify(work/run_id, mode)
         result = dict(id=key, request_sha=sha, tested_sha=tested, mode=mode, run=run_id, status="started")
-        with receipt.open("x") as f:
-            json.dump(result,f)
+        if args.action=="run" and not args.worker_sha:
+            check(not receipt.with_suffix(".plist").exists(),"Already submitted. Check worker logs.")
+            submit(work,key,sha)
+            lock.close()
+            await_worker(receipt)
+            return
+        save(receipt,result)
         if args.action == "run":
             command = ["bash","Tools/benchmark/phase6.sh",run_id]
             if mode == "quick":
@@ -115,7 +171,7 @@ def main():
                 code = sp.call(command,stdout=log,stderr=sp.STDOUT)
             result["exit_code"] = code
         result["status"] = "failed" if result.get("exit_code") else "passed"
-        receipt.write_text(json.dumps(result))
+        save(receipt,result)
         print(result)
         return
     result = json.loads(receipt.read_text())

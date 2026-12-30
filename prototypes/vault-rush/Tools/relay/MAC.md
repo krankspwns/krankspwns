@@ -17,3 +17,7 @@ Work only in ~/VaultRushRelay with the verified origin krankspwns/krankspwns on 
 ## Cloud side
 
 Read result.json, mac.md and supporting evidence at Reports/Relay/ID for the current request. Verify request SHA is the last commit touching Tools/relay/request.json. Verify ancestry and scope. Close the job with review.md in that directory. A new request must have a fresh ID and be committed together with relevant source fixes. Quick checks follow fixes, full runs verify milestones. Stop at acceptance or a blocker. No request changes just to poll. Mac writes results only. Cloud writes source, reviews and requests only. A paused queue uses mode "paused". Pausing the cloud review schedule alone does not cancel a Mac run.
+
+## Worker lifetime from classic-6a-003
+
+Keep using the same run command. It submits one foreground-session job through user launchd and waits for completion. The plist stays under ignored BenchRuns and has no KeepAlive or login installation. Keep the user logged in and Mac awake. If the observer closes, check status, BenchRuns/ID.json, ID.worker.err and ID.log on the next tick. A started receipt with a busy relay lock is active. Let it finish before packaging. A plist without a receipt after 90 seconds requires checking submission and worker errors. If bootstrap is denied, report the blocker using step 4. Never elevate or resubmit automatically. The worker flag is internal.
