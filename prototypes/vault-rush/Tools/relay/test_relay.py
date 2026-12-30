@@ -55,11 +55,13 @@ class RelayTest(unittest.TestCase):
             (folder/"results.csv").write_text("hidden\n"+"False\n"*n)
             for i in range(19):
                 (folder/"media"/(("web-" if name=="web" else "inspect-")+str(i)+".png")).touch()
+        for i in (17,101,154,219):
+            (run/"high"/"media"/f"captureAction{i:04d}.jpg").touch()
         self.invoke("adopt","--run-id","fixture","--tested-sha","1"*40)
         Path("BenchRuns/test-01.md").write_text("Example complete report with notes")
         with patch.object(relay.sp,"run") as convert:
             self.invoke("package")
-            self.assertEqual(convert.call_count,12)
+            self.assertEqual(convert.call_count,16)
         (run/"results.csv").write_text("hidden\n"+"True\n"*9)
         with self.assertRaises(SystemExit):
             relay.verify(run,"full")

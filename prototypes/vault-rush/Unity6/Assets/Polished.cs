@@ -12,7 +12,7 @@ public partial class Encounter
     bool high;
     float sceneTime, cameraYaw, cameraRange, cameraLift;
     static readonly bool quietCamera=Arg("-reducedMotion");
-    float shoulder=1;
+    float shoulder=1, shoulderAngle;
     bool returning;
     Vector3 cameraFocus;
     void Configure(bool quality)
@@ -58,7 +58,7 @@ public partial class Encounter
         float travel=SmoothStep(0,1,InverseLerp(3,10,p.magnitude));
         float damping=1-Exp(-13*dt);
         Vector3 focus=p+Vector3.up*Lerp(1.27f,1.06f,travel);
-        if(returning){cameraFocus=focus;cameraYaw=orbit;returning=false;}
+        if(returning){shoulderAngle=0;cameraFocus=focus;cameraYaw=orbit;returning=false;}
         cameraFocus=Vector3.Lerp(cameraFocus,focus,damping);
         cameraYaw=LerpAngle(cameraYaw,orbit,1-Exp(-16*dt));
         Vector3 back=Quaternion.Euler(0,cameraYaw,0)*Vector3.back;
@@ -69,8 +69,12 @@ public partial class Encounter
         cameraLift=Lerp(cameraLift,obstruction,1-Exp(-11*dt));
         if(Refined){
             float side=Vector3.Dot(toBoss,Vector3.Cross(Vector3.up,back));
-            if(cameraLift<.05f)shoulder=side>0?-1:1;
-            back=Quaternion.Euler(0,shoulder*cameraLift*21,0)*back;
+            // Choose the clear side before the obstruction builds. Hold the
+            // choice through a crossing and ease back without flipping the view.
+            if(cameraLift<.05f && Abs(side)>.08f)shoulder=side>0?-1:1;
+            float turn=shoulder*cameraLift*(quietCamera?12:34);
+            shoulderAngle=MoveTowards(shoulderAngle,turn,dt*(quietCamera?55:115));
+            back=Quaternion.Euler(0,shoulderAngle,0)*back;
         }
         Vector3 offset=back*Lerp(8.8f,6.4f,travel)+Vector3.up*(3.85f+(Refined?.72f:4.9f)*cameraLift);
         float range=offset.magnitude;

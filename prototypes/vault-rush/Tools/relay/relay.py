@@ -139,6 +139,12 @@ def main():
             for profile in ("high","previous"):
                 sp.run(["/usr/bin/sips","-Z","960","-s","format","jpeg","-s","formatOptions","82",
                         run/profile/"media"/("inspect-"+shot+".png"),"--out",report/(profile+"-"+shot+".jpg")],check=True)
+        # Match the Mac 001 combat sheet at 30 fps. Use existing frames only.
+        for frame in (17, 101, 154, 219):
+            source = run/"high"/"media"/f"captureAction{frame:04d}.jpg"
+            if source.is_file():
+                sp.run(["/usr/bin/sips","-Z","960","-s","format","jpeg","-s","formatOptions","82",
+                        source,"--out",report/f"combat-{frame}.jpg"],check=True)
     else:
         result["status"] = "failed"
     shutil.copyfile(notes,report/"mac.md")

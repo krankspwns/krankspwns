@@ -134,7 +134,7 @@ public partial class Encounter {
         cameraRange=Min(distance,Lerp(cameraRange,distance,1-Exp(-9*dt)));
         view.transform.SetPositionAndRotation(firstPerson?focus:focus+offset.normalized*cameraRange,aim);
         view.fieldOfView=firstPerson?77:64;
-        Shader.SetGlobalVector("_SightTarget",new Vector4(mine.x,mine.y+.82f,mine.z,1));
+        Shader.SetGlobalVector("_SightTarget",firstPerson?Vector4.zero:new Vector4(mine.x,mine.y+.82f,mine.z,1));
         Shader.SetGlobalVector("_Runner",mine);Shader.SetGlobalFloat("_RushTime",sceneTime);
         fx.Finish(view,dt,sceneTime,high);
         if(automation!="")MeasurePilot(now);

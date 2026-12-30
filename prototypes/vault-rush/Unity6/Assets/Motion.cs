@@ -50,7 +50,7 @@ public partial class Encounter
     }
 
     void ResetMotion(){
-        velocity=Vector3.zero;landing=stagger=pace=sceneTime=cameraLift=cameraRange=0;
+        velocity=Vector3.zero;landing=stagger=pace=sceneTime=cameraLift=cameraRange=shoulderAngle=0;
         fistTime=1;pendingHit=false;returning=true;
         foreach(var rig in rigs)rig.Stand();
         fx.Clear();

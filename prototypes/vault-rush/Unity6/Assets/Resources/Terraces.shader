@@ -107,6 +107,10 @@ Shader "Vault/Terraces"
             sky=lerp(sky,env,.52);
         }
         float3 enamel=alloyVR(c,n,v,sun.direction,sky,sun.shadowAttenuation,.24+.09*grain.x);
+        // Only warm saturated inlays should inherit the gold response.
+        float warm=smoothstep(.24,.58,(c.g-c.b)/max(.04,c.g));
+        metal*=lerp(1.,warm,gold*(1.-_Metal));
+        enamel*=lerp(1.,.73+.31*saturate(n.y)+.23*fresnel,warm*gold);
         rgb=lerp(rgb,enamel,metal);
         if(leaf>.5){
            float violet=smoothstep(.02,.28,c.b-c.g);

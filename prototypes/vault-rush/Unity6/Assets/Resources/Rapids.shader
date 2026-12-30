@@ -76,7 +76,12 @@ Shader "Vault/Rapids" {
               rgb=lerp(rgb,skyReflection(reflect(-eye,N)),.13+.43*f)+shore*smoothstep(.53,.81,swirl.g)*.41;
            }else{
               float ice=step(p.x,-20.)*step(20.,p.z);
-              rgb=lerp(rgb,float3(.34,.79,.99),ice*.24)+.07*swirl.r;
+              // Keep an opaque backing under the ice. Vary depth with
+              // advected ribbons rather than revealing the terrain behind it.
+              float2 ribbon=currents(float2(i.uv.x*1.18+.036*swirl.r,p.y*.028+t*.082));
+              float3 blue=lerp(float3(.045,.28,.57),float3(.39,.86,1.),smoothstep(.24,.72,ribbon.r));
+              float spray=smoothstep(.59,.81,ribbon.g+.14*swirl.r);
+              rgb=lerp(rgb,blue,ice*.46*(1.-smoothstep(.65,.95,rgb.r)))+.05*swirl.r+ice*spray*.16;
               alpha=lerp(alpha,smoothstep(.0,.39,alpha),.72+.26*ice);
            }
         }

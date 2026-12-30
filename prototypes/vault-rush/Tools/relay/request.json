@@ -1,5 +1,5 @@
 {
-  "id": "classic-6a-001",
-  "mode": "full",
-  "focus": "Verify Phase 5.5 and 6A. Compare the 19 views, gameplay, networking and pacing. Reuse a verified complete d42e5c1 run if available."
+  "id": "classic-6a-002",
+  "mode": "quick",
+  "focus": "Compare Guardian crossings at 5.13 and 7.30 s with classic-6a-001, verify player visibility and recovery, gold vs stone, lava flow and ice depth. Check pad rings and multiplayer."
 }
