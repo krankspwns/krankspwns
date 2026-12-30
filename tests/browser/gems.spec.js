@@ -144,3 +144,32 @@ test('checkout return confirms with the server and clears the reference from the
   await expect(page.locator('.pf-gem-status')).toContainText('Checkout cancelled');
   expect(confirmations).toBe(1);
 });
+
+test('Midnight shop pages and top up fit a small landscape phone', async ({ page }) => {
+  const account = { id:'member', ...C.emptyWallet(25), gems:500, eq:{av:'fox'} };
+  await page.route('https://**', route => route.abort());
+  await page.route('**/api/platform', route => route.fulfill({json:{
+    config:{enabled:false}, gems:{...catalog(),enabled:false}, account, catalog:C.PRICES,
+  }}));
+  await page.setViewportSize({width:568,height:320});
+  await page.goto('/?games=1');
+  await page.waitForFunction(() => window.Platform?.account());
+  await page.evaluate(() => Platform.openShop(false,'av'));
+  const pager = page.locator('.pf-pages');
+  for (const selector of ['.pf-grid','.pf-immortals']) {
+    const grid = page.locator(selector);
+    await pager.getByRole('button',{name:'Next page'}).click();
+    await expect(pager.locator('[aria-current]')).toHaveText('2');
+    expect(await grid.evaluate(g => g.scrollTop)).toBeGreaterThan(0);
+    const box = await grid.boundingBox(), controls = await pager.boundingBox();
+    expect(box.y + box.height).toBeLessThanOrEqual(controls.y);
+    expect(controls.y + controls.height).toBeLessThanOrEqual(320);
+    if (selector === '.pf-grid') await page.locator('.pf-gem-link').click();
+  }
+  await page.locator('.pf-top-up').click();
+  await expect(page.locator('.pf-packs')).toBeVisible();
+  await expect(pager).toBeHidden();
+  await page.locator('.pf-top-up').click();
+  await expect(pager.locator('[aria-current]')).toHaveText('2');
+  await expect(page.locator('.pf-packs')).toBeHidden();
+});

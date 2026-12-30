@@ -1061,3 +1061,101 @@ body :is(.invmenu,.pf-invite-menu,.lt-invite-menu)[role=menu] [role=menuitem]:ho
 @media(max-width:540px){.pf-social .pf-cards .pf-friend-row{flex-basis:calc(50% - 4px)}}
 @media(max-width:365px){.pf-social .pf-cards .pf-friend-row{flex-basis:100%}}
 html.checking-game body{visibility:hidden}
+
+/* Midnight Blue · account and room stores */
+.pf-midnight{--r:#91cfff;--side:136px;--cols:4;--gold-btn:linear-gradient(165deg,#ffedb5 8%,#ffcc5e 62%,#ffba42);background:#030817aa;backdrop-filter:blur(8px)}
+.pf-midnight[data-tier=immortal]{--r:#a989ff}
+.pf-midnight[data-tier=legendary]{--r:#ffcd67}
+.pf-midnight .pf-box{
+  display:grid;box-sizing:border-box;width:min(820px,100%);min-width:0;gap:6px;padding:11px 17px;
+  grid-template-columns:var(--side) minmax(0,1fr) auto 36px;grid-template-rows:auto auto min-content auto;
+  background:radial-gradient(ellipse at top left,#254278,#0d1d3e 54%,#07132e);border:1px solid #6282c0;
+  border-radius:24px;box-shadow:0 16px 55px #0007,inset 0 1px 0 #fff4;color:#f0f5ff;font:650 14px/1.25 Inter,system-ui
+}
+.pf-midnight .pf-head,.pf-midnight .pf-gem-view{display:contents}
+.pf-midnight .pf-head h2{grid-area:1/1;align-self:center;white-space:nowrap;font:400 25px/1.1 var(--royal-display,'Lilita One',system-ui);color:#ffe8ac;text-shadow:0 2px #733609;display:flex;align-items:center;gap:6px}
+.pf-midnight .pf-head .pf-x{grid-area:1/4;align-self:center;background:#9bacff22;color:white;box-shadow:inset 0 0 0 1px #ffffff20}
+.pf-midnight .pf-head .pf-regalia-icon{width:32px;height:32px}
+.pf-midnight .pf-box :is(.pf-gem-wallet,.pf-gem-tabs,.pf-wp){display:flex;align-items:center;background:#9bacff22;box-shadow:inset 0 0 0 1px #ffffff20;color:white;border-radius:32px;gap:4px;border:none;margin:0;padding:4px;font:750 14px Inter;align-self:center}
+.pf-midnight .pf-box .pf-gem-wallet{grid-area:1/3;padding-left:12px;gap:9px}
+.pf-midnight .pf-box .pf-wp,.pf-midnight .pf-box .pf-gem-tabs{grid-area:1/2;justify-self:center}
+.pf-midnight .pf-box .pf-wp{justify-self:end;padding:10px 14px}
+.pf-midnight .pf-gem-wallet b{font:750 14px Inter;color:white}
+.pf-midnight .pf-gem-wallet span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.pf-midnight .pf-box button.pf-top-up:not(.pf-x):not(.pf-apple){background:#ffdc8a;color:#482803;border:0;border-radius:24px;min-height:36px;padding:5px 12px;font:800 13px Inter}
+.pf-midnight .pf-box .pf-gem-tabs button[data-tab]{border:0;color:#f6f6ff;background:none;box-shadow:none;border-radius:30px;font:750 14px Inter;text-shadow:none;padding:4px 11px;min-height:36px;gap:5px}
+.pf-midnight .pf-gem-tabs button[data-tab]::before,.pf-midnight .pf-gem-tabs button[data-tab]::after{display:none}
+.pf-midnight .pf-box .pf-gem-tabs button[data-tab=legendary][aria-pressed=true]{background:var(--gold-btn);color:#472702}
+.pf-midnight .pf-box .pf-gem-tabs button[data-tab=immortal][aria-pressed=true]{background:linear-gradient(125deg,#4356ca,#8c3ae2);box-shadow:inset 0 0 0 1px #a989ff}
+.pf-midnight .pf-box .pf-gem-tabs i.pf-regalia-icon{width:26px;height:26px}
+.pf-midnight .pf-box button.pf-gem-link:not(.pf-x):not(.pf-apple){grid-area:1/3;width:auto;background:#253d6d;border:1px solid #718bba;border-radius:30px;padding:8px 14px;gap:10px;align-self:center;margin:0}
+.pf-midnight .pf-box :is(.pf-tabs,.pf-royal-kinds){display:flex;flex-flow:column nowrap;grid-area:3/1/5/2;justify-content:space-evenly;gap:3px;padding:0;background:none;border:none;min-width:0}
+.pf-midnight .pf-box :is(.pf-royal-kinds,.pf-tabs) button:is([data-tab],[role=tab]){
+  flex-direction:row;display:flex;align-items:center;justify-content:flex-start;border:0;border-radius:25px;background:none;color:#f0f5ff;
+  font:750 14px Inter;padding:5px 10px;gap:9px;min-height:40px;box-shadow:none;white-space:nowrap
+}
+.pf-midnight .pf-box :is(.pf-royal-kinds,.pf-tabs) button:is([aria-pressed=true],[aria-selected=true]){background:#eef5ff;color:#152e68;box-shadow:0 4px 10px #0002}
+.pf-midnight .pf-box :is(.pf-royal-kinds,.pf-tabs) .pf-regalia-icon{width:26px;height:26px;flex:none}
+.pf-midnight .pf-box :is(.pf-grid,.pf-immortals){
+  grid-area:3/2/4/-1;display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-auto-rows:100%;gap:0 10px;
+  height:224px;max-height:none;min-width:0;overflow:auto;scrollbar-width:none;scroll-snap-type:y mandatory;overscroll-behavior:contain
+}
+.pf-midnight .pf-box :is(.pf-immortal,.pf-item){
+  display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;min-width:0;gap:3px;padding:6px;box-sizing:border-box;
+  scroll-snap-align:start;text-align:center;border-radius:18px;border:1px solid var(--r);
+  border-color:color-mix(in srgb,var(--r) 65%,transparent);background:linear-gradient(145deg,#243e70,#142954 57%,#0d1e40);
+  background:radial-gradient(circle at 50% 29%,color-mix(in srgb,var(--tone,#62b8fa) 48%,transparent),transparent 48%),linear-gradient(145deg,#243e70,#142954 57%,#0d1e40);
+  box-shadow:inset 0 2px 0 color-mix(in srgb,var(--r) 75%,transparent);color:white
+}
+.pf-midnight :is(.pf-item,.pf-immortal) b{font:800 14px/1.15 Inter;color:white;overflow-wrap:anywhere}
+.pf-midnight .pf-item small{font:600 12px Inter;color:#c4d9ff;opacity:1}
+.pf-midnight .pf-box :is(.pf-immortal,.pf-item) .pf-av{--s:clamp(62px,11vw,104px)!important}
+.pf-midnight .pf-box .pf-item .pf-pre{min-height:0}
+.pf-midnight .pf-box .pf-immortal .pf-view3d:after,.pf-midnight .pf-pre .pf-view3d:after{color:var(--r);background:#102348;border:1px solid var(--r);border-radius:12px;font:800 11px Inter;box-shadow:0 3px 7px #0005}
+.pf-midnight .pf-box :is(.pf-item,.pf-immortal)>button:not(.pf-view3d):not(.pf-x):not(.pf-apple){
+  width:92%;min-height:36px;padding:5px;border:0;border-radius:30px;box-shadow:0 2px 0 #2b5784;
+  color:#102348;background:#a9dcff;text-shadow:none;font:750 14px/1.1 Inter
+}
+.pf-midnight .pf-box :is(.pf-item,.pf-immortal)>button:is(.pf-crown-price,.pf-coins,.pf-royal-buy):not(.pf-x):not(.pf-apple){
+  color:#422500;background:var(--gold-btn);box-shadow:inset 0 1px 0 #fff9d6,0 2px 0 #ba7318,0 4px 12px #15111f55
+}
+.pf-midnight .pf-box .pf-pages{grid-area:4/2/5/-1;display:flex;align-items:center;justify-content:center;gap:6px}
+.pf-midnight .pf-box .pf-pages[hidden]{display:none}
+.pf-midnight .pf-box .pf-pages button:not(.pf-x):not(.pf-apple){
+  border:none;border-radius:24px;background:#9bacff22;color:white;min-height:34px;min-width:34px;padding:4px;font:750 14px Inter
+}
+.pf-midnight .pf-box .pf-pages button[aria-current]:not(.pf-x):not(.pf-apple){background:#91cfff;color:#08142e}
+.pf-midnight .pf-box .pf-pages button:is(:first-child,:last-child):not(.pf-x):not(.pf-apple){background:none;font-size:22px}
+.pf-midnight .pf-box>small,.pf-midnight .pf-gem-view>small,.pf-midnight .pf-gem-status{grid-area:2/1/3/-1;text-align:center;color:#c3d6f9;font:550 12px Inter}
+.pf-midnight .pf-gem-view:has(.pf-gem-status:not(:empty))>small{display:none}
+.pf-midnight .pf-box .pf-gem-status{color:#ffdc8a}
+.pf-midnight .pf-funding{display:none}
+.pf-midnight .show-packs .pf-funding{display:grid;grid-area:3/1/5/-1;gap:14px;text-align:center;padding:14px 0}
+.pf-midnight .show-packs>:is(.pf-immortals,.pf-pages,.pf-royal-kinds,small){display:none}
+.pf-midnight .pf-box button:focus-visible{outline:2px solid #ffe19d;outline-offset:-2px}
+@media(max-width:780px),(max-height:380px){
+  .pf-midnight{--side:110px;--cols:3}
+  .pf-midnight .pf-box{padding:6px 10px;gap:4px}
+  .pf-midnight .pf-head h2{font-size:20px;gap:3px}
+  .pf-midnight .pf-box .pf-gem-tabs button[data-tab],.pf-midnight .pf-box :is(.pf-tabs,.pf-royal-kinds) button:is([role=tab],[data-tab]){font-size:12px;padding:3px 6px;gap:5px;min-height:34px}
+  .pf-midnight .pf-box :is(.pf-grid,.pf-immortals){height:clamp(178px,calc(100dvh - 143px),195px);column-gap:6px}
+  .pf-midnight .pf-box :is(.pf-immortal,.pf-item) .pf-av{--s:78px!important}
+}
+@media(max-width:700px){
+  .pf-midnight .pf-box .pf-gem-tabs button[data-tab] i,.pf-midnight .pf-head h2 i,.pf-midnight .pf-gem-link strong{display:none}
+  .pf-midnight .pf-box .pf-gem-wallet{font-size:12px;padding-left:6px;gap:4px}
+  .pf-midnight .pf-box .pf-gem-wallet b{font-size:12px}
+}
+@media(max-width:560px),(orientation:portrait){
+  .pf-midnight{--cols:2}
+  .pf-midnight .pf-box{display:flex;flex-direction:column;gap:9px;max-width:510px;overflow:auto}
+  .pf-midnight .pf-head{display:flex}
+  .pf-midnight .pf-box .pf-gem-tabs,.pf-midnight .pf-box .pf-gem-wallet{justify-content:center}
+  .pf-midnight .pf-box :is(.pf-royal-kinds,.pf-tabs){flex-flow:row wrap;justify-content:center;flex:none}
+  .pf-midnight .pf-box :is(.pf-royal-kinds,.pf-tabs) button:is([role=tab],[data-tab]){flex-direction:column;font-size:11px;padding:4px;gap:2px;border-radius:12px}
+  .pf-midnight .pf-box :is(.pf-grid,.pf-immortals){height:201px;flex:none}
+  .pf-midnight .pf-head{flex-wrap:wrap;gap:5px}
+  .pf-midnight .pf-box .pf-gem-link{order:5;flex:1 0 100%;justify-content:center}
+  .pf-midnight .pf-box .pf-gem-link strong{display:inline}
+  .pf-midnight .pf-box .pf-wp{font-size:12px}
+}
