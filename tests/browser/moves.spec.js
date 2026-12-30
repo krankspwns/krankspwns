@@ -78,7 +78,7 @@ test('a blow starts at the hips, lands on the server tick and settles without a 
 test('the wolf and the fox gallop with planted paws, sound joints and a tail that follows late', async ({ page }) => {
   await page.goto('/reckoning.html');
   const report = await page.evaluate(async () => {
-    const { prepare } = await import('/models/crown/beasts.js?v=9'), { GAIT, LIMITS } = await import('/models/crown/hounds.js?v=1');
+    const { prepare } = await import('/models/crown/beasts.js?v=10'), { GAIT, LIMITS } = await import('/models/crown/hounds.js?v=1');
     const out = {}, TAU = Math.PI * 2, N = 480, names = ['forel', 'forer', 'hindl', 'hindr'];
     for (const [style, key] of [['wolf', 'wolf'], ['kitsune', 'fox']]) {
       const rig = await prepare(style, 3), move = rig.move, r = { slip: 0, sink: 0, miss: 0, snap: 0, seam: 0, bent: 0, air: 0, most: 0 }, G = GAIT[key], roll = G.step / G.duty;
@@ -117,4 +117,63 @@ test('the wolf and the fox gallop with planted paws, sound joints and a tail tha
     expect(r.air).toBeGreaterThan(.15); expect(r.most).toBeLessThan(4);
     expect(r.late).toBeGreaterThan(.03); expect(r.late).toBeLessThan(.6);
   }
+});
+
+test('the other five creatures move from the body outwards, without jolts', async ({ page }) => {
+  await page.goto('/reckoning.html');
+  const report = await page.evaluate(async () => {
+    const { prepare } = await import('/models/crown/beasts.js?v=10'), { wingbeat, DOWN, THROW } = await import('/models/crown/moves.js?v=9');
+    const smooth = k => { k = Math.min(1, Math.max(0, k)); return k * k * (3 - 2 * k); }, out = {};
+    // Plays an attack at 120 frames a second and finds the largest turn any joint makes in one frame.
+    const play = (rig, ms, state, seen = () => {}) => {
+      let last = null, jolt = 0, worst = ''; const joints = []; rig.root.traverse(o => { if (o.userData.rest && o.scale.x > .01) joints.push(o); });
+      for (let t = 0; t <= ms; t += 1000 / 120) {
+        rig.move(state(t)); rig.root.updateMatrixWorld(true); seen(t);
+        const now = joints.map(j => j.quaternion.clone());
+        if (last) now.forEach((q, i) => { const a = q.angleTo(last[i]); if (a > jolt) { jolt = a; worst = joints[i].name; } });
+        if (now.some(q => ![q.x, q.y, q.z, q.w].every(Number.isFinite))) throw new Error('broken joint');
+        last = now;
+      }
+      return { jolt: +jolt.toFixed(3), worst };
+    };
+    const spot = (rig, name) => { const o = rig.root.getObjectByName(name), e = o.matrixWorld.elements; return [e[12], e[13], e[14]]; };
+
+    const dragon = await prepare('dragon', 3);
+    out.dragon = play(dragon, 2600, t => ({ t, rush: smooth(t / 300) * (1 - smooth((t - 900) / 400)), trail: ms => .8 * (smooth((t - ms - 500) / 600) - smooth((t - 500) / 600)), charge: smooth((t - 1400) / 300) * (1 - smooth((t - 2000) / 400)), shot: smooth((t - 1760) / 140) * (1 - smooth((t - 1900) / 500)), bite: smooth((t - 1400) / 500) }));
+    // After a turn the tail is still on the old line when the neck has already come round.
+    const heading = (n, ms) => { dragon.move({ t: 0, trail: () => 0 }); const a = dragon.root.getObjectByName(n).rotation.z; dragon.move({ t: 0, trail: m => (m > ms ? .5 : 0) }); return Math.abs(dragon.root.getObjectByName(n).rotation.z - a); };
+    out.dragon.neck = heading('s1', 200); out.dragon.tail = heading('s13', 200);
+
+    const eagle = await prepare('eagle', 1), span = [];
+    out.eagle = play(eagle, 1100, t => ({ t, flap: t / 1100 * Math.PI * 3.5, dive: smooth((t / 1100 - .58) / .36) }));
+    for (let i = 0; i < 200; i++) { eagle.move({ flap: i / 200 * Math.PI * 2 }); eagle.root.updateMatrixWorld(true); const a = spot(eagle, 'wingl3'), b = spot(eagle, 'wingl'), q = eagle.root.getObjectByName('wingl3'), s = q.rotation.y; span.push([i / 200, Math.abs(s), Math.hypot(a[0] - b[0], a[2] - b[2])]); }
+    out.eagle.down = DOWN; out.eagle.flat = Math.max(...span.filter(v => v[0] < DOWN).map(v => v[1])); out.eagle.folded = Math.max(...span.filter(v => v[0] > DOWN).map(v => v[1])); out.eagle.seam = Math.abs(wingbeat(0) - wingbeat(Math.PI * 2 - 1e-6));
+    eagle.move({ dive: .3 }); const hung = eagle.root.getObjectByName('legl').rotation.z; eagle.move({ dive: 1 }); out.eagle.reach = eagle.root.getObjectByName('legl').rotation.z - hung;
+
+    const shark = await prepare('shark', 1); let swim = 0, was = 0;
+    out.shark = play(shark, 2200, t => { const power = 1 - .55 * Math.sin(Math.PI * Math.min(1, t / 850)); swim += (t - was) * (.0105 + .0135 * power); was = t; const k = Math.min(1, Math.max(0, (t - 1300) / 260)); return { t, swim, power, bite: smooth(t / 370), lean: .42 * Math.sin(Math.PI * Math.min(1, t / 740)) ** 2, shake: Math.sin(k * Math.PI * 4) * Math.sin(Math.PI * k) * 1.2 }; });
+    const crest = n => { let best = [0, -9]; for (let i = 0; i < 400; i++) { shark.move({ swim: i / 400 * Math.PI * 2 }); const v = shark.root.getObjectByName(n).rotation.y; if (v > best[1]) best = [i / 400, v]; } return best; };
+    out.shark.wave = ['mid', 'back', 'tail'].map(n => crest(n)[0]); out.shark.grows = ['mid', 'back', 'tail'].map(n => crest(n)[1]);
+
+    const kraken = await prepare('kraken', 3), ready = {}, ends = {};
+    for (let n = 0; n < 8; n++) for (const j of [3, 8]) { kraken.move({ reach: 1, x: 90, y: 40 }); kraken.root.updateMatrixWorld(true); ends[n + '_' + j] = kraken.root.getObjectByName(`a${n}_${j}`).position.clone(); kraken.move({ reach: 0, x: 90, y: 40 }); ends[n + '_' + j + 'o'] = kraken.root.getObjectByName(`a${n}_${j}`).position.clone(); }
+    for (let i = 0; i <= 200; i++) { kraken.move({ reach: i / 200, x: 90, y: 40 }); for (let n = 0; n < 8; n++) for (const j of [3, 8]) { const k = n + '_' + j, p = kraken.root.getObjectByName(`a${n}_${j}`).position; if (!(k in ready) && p.distanceTo(ends[k]) < .5 * ends[k + 'o'].distanceTo(ends[k])) ready[k] = i / 200; } }
+    out.kraken = play(kraken, 1900, t => ({ t, rise: smooth(t / 580), reach: smooth((t - 126) / 684), squeeze: smooth((t - 900) / 410), x: 90, y: 40 }));
+    out.kraken.arms = [0, 1, 2, 3, 4, 5, 6, 7].map(n => ready[n + '_8']); out.kraken.settled = Math.max(...Array.from({ length: 8 }, (_, n) => { kraken.move({ reach: 1, x: 90, y: 40 }); return kraken.root.getObjectByName(`a${n}_8`).position.distanceTo(ends[n + '_8']); }));
+
+    const ninja = await prepare('ninja', 1);
+    out.ninja = play(ninja, 1300, t => ({ t, cast: Math.min(1, Math.max(0, (t - 470) / 210)), wind: Math.min(1, Math.max(0, (t - 230) / 340)), rest: Math.max(0, (t - 720) / 360) }));
+    out.ninja.order = Object.values(THROW).map(v => v[0]);
+    // The hand must be well in front of the head when the star leaves it.
+    ninja.move({ cast: .5 }); ninja.root.updateMatrixWorld(true); const back = spot(ninja, 'handl')[0]; ninja.move({ cast: .86 }); ninja.root.updateMatrixWorld(true); out.ninja.release = spot(ninja, 'handl')[0] - back;
+    return out;
+  });
+  if (process.env.MOVES) console.log(JSON.stringify(report));
+  for (const [name, r] of Object.entries(report)) expect(r.jolt, `${name} ${r.worst}`).toBeLessThan(name === 'ninja' || name === 'kraken' ? .4 : .3);      // a throw is a whip, and so is the end of an arm
+  expect(report.dragon.neck).toBeLessThan(.01); expect(report.dragon.tail).toBeGreaterThan(.2);
+  const { eagle, shark, kraken, ninja } = report;
+  expect(eagle.down).toBeLessThan(.45); expect(eagle.flat).toBeLessThan(.02); expect(eagle.folded).toBeGreaterThan(.5); expect(eagle.seam).toBeLessThan(.001); expect(eagle.reach).toBeGreaterThan(1.2);
+  expect(shark.wave).toEqual([...shark.wave].sort((a, b) => a - b)); expect(shark.grows).toEqual([...shark.grows].sort((a, b) => a - b));
+  expect(new Set(kraken.arms).size).toBeGreaterThanOrEqual(6); expect(kraken.settled).toBeLessThan(.01);
+  expect(ninja.order).toEqual([...ninja.order].sort((a, b) => a - b)); expect(ninja.release).toBeGreaterThan(90);
 });

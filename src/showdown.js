@@ -440,15 +440,34 @@ function paintShuriken(g, x, y, r, rot, a, tier = 1) {
   g.save(); g.globalAlpha *= a; g.translate(x,y); g.rotate(rot*Math.PI/180);
   g.drawImage(sprite,-r,-r,2*r,2*r); g.restore();
 }
+// Remembers where a creature was heading, so its body can follow a moment behind and its legs can tuck at speed.
+function wake() {
+  const past = [], near = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+  const at = (ms) => {
+    const last = past[past.length - 1], when = last.t - ms;
+    let i = past.length - 1; while (i > 0 && past[i - 1].t > when) i--;
+    const b = past[i], a = past[Math.max(0, i - 1)], k = b.t > a.t ? Math.min(1, Math.max(0, (when - a.t) / (b.t - a.t))) : 1;
+    return { ang: a.ang + (b.ang - a.ang) * k, x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k };
+  };
+  return {
+    note(t, ang, x, y) {
+      const last = past[past.length - 1]; if (last && t <= last.t) return;
+      past.push({ t, ang: last ? last.ang + near(ang - last.ang) : ang, x, y }); while (past.length > 2 && past[1].t < t - 700) past.shift();
+    },
+    // `side` is -1 when the drawing is mirrored. Canvas angles run the other way to the model's.
+    trail: (side) => (ms) => Math.max(-1.1, Math.min(1.1, -side * (at(ms).ang - past[past.length - 1].ang))),
+    pace(ms = 90) { const a = at(ms), b = past[past.length - 1]; return Math.hypot(b.x - a.x, b.y - a.y) / ms; },
+  };
+}
 function paintNinja(g, x, y, s, a, t, tier = 1, facing = 1) {
   const {shape,gradient,gleam} = BattleArt;
   const silk = ['','#ed224e','#ff8426','#a958ff'][tier], hi = ['','#ff9e9b','#ffe592','#84f5ff'][tier];
   const ink = '#07091b', wind = Math.sin(t*.012)*12;
-  const cast = Math.min(1,Math.max(0,(t-470)/210));
+  const cast = Math.min(1,Math.max(0,(t-470)/210)), draw = Math.min(1,Math.max(0,(t-230)/340)), rest = Math.max(0,(t-720)/360);
   g.save(); g.translate(x,y); g.scale(s*facing,s); g.globalAlpha*=a;
   if (AttackCast.in3D('ninja')) {
     g.save(); g.translate(0,14); g.scale(1.06,1.06); // fills the same space as the painted figure
-    if (AttackCast.beast(g,'ninja',{cast,t})) {
+    if (AttackCast.beast(g,'ninja',{cast,wind:draw,rest,t})) {
       const grip=AttackCast.hold();
       if(cast<.86 && grip) paintShuriken(g,grip[0]+6,grip[1]-10,21,t*.32,1,tier);
       g.restore(); g.restore(); return;
@@ -2359,12 +2378,14 @@ async function runShowdown(res) {
           : tier === 2
             ? { b0: '#ff5238', b1: '#c41e22', b2: '#660a14', leg: '#a8181c', legOut: 'rgba(60,6,12,.9)', fin: '#ffd24a', belly: 'rgba(255,230,145,.94)', mane: '#ffca42', head0: '#ff7048', head1: '#d12624', head2: '#7a0d14', stroke: 'rgba(72,8,14,.8)', glow: [255, 190, 60], tail0: '#ff3b1f', tail1: '#ffe97a', eye0: '#fff0a0', eye1: '#ff7a1f', eye2: '#6b1206', ear: '#c92424' }
             : { b0: '#34c46e', b1: '#1f9a58', b2: '#127046', leg: '#1c8f52', legOut: 'rgba(6,60,34,.85)', fin: '#ffb03a', belly: 'rgba(255,222,140,.9)', mane: '#ff9a3a', head0: '#6ae89a', head1: '#2cb56a', head2: '#178a4c', stroke: 'rgba(8,70,38,.75)', glow: [255, 150, 50], tail0: '#ff7a1f', tail1: '#ffe27a', eye0: '#5a3a8a', eye1: '#2a1a4a', eye2: '#120a22', ear: '#2aa862' };
+        const wind = wake();
         const paintDragon = (g) => {
           if (D.alpha < 0.02) return;
           const sy = window.scrollY, tt = E.now(), sc = D.scale; g.globalAlpha = D.alpha;
           g.save();g.translate(D.x,D.y-sy);g.rotate(D.ang);
           g.scale(sc*HEAD/1.5,(Math.cos(D.ang)<0?-1:1)*sc*HEAD/1.5);
-          const modeled=AttackCast.beast(g,'dragon',{bite:D.mouth,t:tt,pleased:D.joy||0});
+          wind.note(tt,D.ang,D.x,D.y);
+          const modeled=AttackCast.beast(g,'dragon',{bite:D.mouth,t:tt,pleased:D.joy||0,trail:wind.trail(Math.cos(D.ang)<0?-1:1),rush:Math.min(1,wind.pace()/.55)*(1-(D.charge||0)),charge:D.charge||0,shot:D.shot||0});
           g.restore();
           if(modeled)return;
           const fullN = shown.length > 1 ? 46 : 62;
@@ -2614,7 +2635,10 @@ async function runShowdown(res) {
           D.scale = (.68 + .08 * grow) * scBoost;
           D.coil=.62+.38*grow;
           D.mouth = .1 + .9 * grow; D.joy = 0;
-          D.y = hoverDoc.y + Math.sin(k * Math.PI) * 6;
+          // Draw back along the aim while the breath gathers, then drive forward into the shot.
+          const aimed = Math.atan2(aim.y - hv.y, aim.x - hv.x), pull = 30 * scBoost * Math.sin(Math.PI * Math.min(1, k / .92)) ** 2;
+          D.charge = Math.min(1, k * 1.6); D.shot = Math.max(0, (k - .72) / .28);
+          D.x = hoverDoc.x - Math.cos(aimed) * pull; D.y = hoverDoc.y - Math.sin(aimed) * pull;
           Object.assign(orb, mouthAt());
           orb.angle = Math.atan2(aim.y - orb.y, aim.x - orb.x);
           orb.r = radius * (.08 + .92 * grow) * (1 + .05 * Math.sin(k * 15));
@@ -2647,7 +2671,7 @@ async function runShowdown(res) {
           const shotAng = Math.atan2(dy, dx);
           D.x = hoverDoc.x - Math.cos(shotAng) * 32 * recoil;
           D.y = hoverDoc.y - Math.sin(shotAng) * 20 * recoil;
-          D.mouth = 1 - .7 * k; D.joy = k; D.flame = recoil;
+          D.mouth = 1 - .7 * k; D.joy = k; D.flame = recoil; D.charge = 1 - k; D.shot = 1 - k * k;
           // Cap emission by distance so high-refresh screens cannot double the sparks.
           const step = Math.floor(u * 22);
           if (step > lastSpark) {
@@ -2770,9 +2794,10 @@ async function runShowdown(res) {
         // Bank gracefully upward past the target while talon slashes finish!
         const exX = B.x + Math.cos(B.rot) * 260, exY = B.y + Math.sin(B.rot) * 140 - 200;
         const bx0 = B.x, by0 = B.y;
-        await tween(tier === 3 ? 380 : tier === 2 ? 320 : 250, (k) => {
+        const flapHit = B.flap, bankMs = tier === 3 ? 380 : tier === 2 ? 320 : 250;
+        await tween(bankMs, (k) => {
           B.x = bx0 + (exX - bx0) * k * 0.45; B.y = by0 + (exY - by0) * k * 0.45;
-          B.dive = Math.max(0, 1 - k * 2); B.joy = Math.min(1, k * 2); B.flap += 0.42; B.alt = 40 + k * 90;
+          B.dive = Math.max(0, 1 - k * 2); B.joy = Math.min(1, k * 2); B.flap = flapHit + k * bankMs * .021; B.alt = 40 + k * 90;
         });
         spawnFeathers(T.x, T.y, 18 + tier * 8, 360);
         flash(tier === 3 ? '#fff0b8' : tier === 2 ? '#ffe0a8' : '#e8f4ff', tier === 3 ? 0.36 : 0.28, 300);
@@ -3574,7 +3599,8 @@ async function runShowdown(res) {
           await tween(300, (k) => { F.dy = k * 46; F.a = 1 - k; });
           E.burst(F.x, wy, 12 + tier * 4, { spd: [20, 100], life: [500, 900], s: [4, 8], col: [215, 240, 255], col1: [100, 170, 235], g: -60, add: false, up: 0 });
           await wait(340);
-          const Sk = { x: -999, y: -999, s: 1, rot: 0, o: 0, chunk: 0 }, dropShark = E.layer((g) => { sqs(g, Sk, Sk.x, Sk.y); AttackCast.shark(g, Sk.x, Sk.y, Sk.s, Sk.rot, mv, Sk.o, Sk.chunk, tier, E.now()); });
+          const wind = wake(); let swim = 0, swamAt = 0;
+          const Sk = { x: -999, y: -999, s: 1, rot: 0, o: 0, chunk: 0, power: 1, lean: 0, shake: 0 }, dropShark = E.layer((g) => { sqs(g, Sk, Sk.x, Sk.y); const t = E.now(); wind.note(t, Sk.rot * Math.PI / 180, Sk.x, Sk.y); swim += Math.min(50, t - (swamAt || t)) * (.0105 + .0135 * Sk.power); swamAt = t; AttackCast.shark(g, Sk.x, Sk.y, Sk.s, Sk.rot, mv, Sk.o, Sk.chunk, tier, t, { swim, power: Sk.power, lean: Sk.lean, shake: Sk.shake, trail: wind.trail(mv) }); });
           const cardAt = idx => liveTile().querySelector('.tcards')?.children[idx];
           const biteSide = mv > 0 ? 'left' : 'right';
           const biteAt = card => {
@@ -3604,6 +3630,7 @@ async function runShowdown(res) {
             const y = Math.max(arc, clearance + (P.y-clearance)*k**5);
             Sk.s = breachSize + (P.s-breachSize)*k**3;
             Sk.x=x; Sk.y=y; Sk.rot=mv*(-47*(1-e)+rise*16); Sk.o=Math.min(1,k*2.3);
+            Sk.power=1-.55*rise; Sk.lean=.42*Math.sin(Math.PI*Math.min(1,k*1.15))**2;
             const now = E.now();
             if (now-trail > 30) {
               trail=now;
@@ -3613,8 +3640,8 @@ async function runShowdown(res) {
           for (let bi = 0; bi < order.length; bi++) {
             const idx = order[bi];
             const fx = Sk.x, fy = Sk.y, fr = Sk.rot;
-            await tween(bi ? 200 : 150, (k) => { P = biteAt(cardAt(idx)); Sk.s = P.s; const e = k * k; Sk.x = fx + (P.x - fx) * e; Sk.y = fy + (P.y - fy) * e; Sk.rot = fr * (1 - e); Sk.o = 1; });
-            await tween(80, (k) => { P = biteAt(cardAt(idx)); Sk.x = P.x; Sk.y = P.y; Sk.o = 1 - k; });
+            await tween(bi ? 200 : 150, (k) => { P = biteAt(cardAt(idx)); Sk.s = P.s; const e = k * k; Sk.power = .45 + .55 * e; Sk.x = fx + (P.x - fx) * e; Sk.y = fy + (P.y - fy) * e; Sk.rot = fr * (1 - e); Sk.o = 1; });
+            await tween(80, (k) => { P = biteAt(cardAt(idx)); Sk.x = P.x; Sk.y = P.y; Sk.o = 1 - k; Sk.power = 1 - k; });
             P = biteAt(cardAt(idx)); Sk.x = P.x; Sk.y = P.y; Sk.rot = 0; Sk.o = 0;
             E.freeze(120); SND.play('impact'); SND.play('tear'); shake(18 + tier * 2 - bi * 3, 360);
             const mouth = { x: P.x + mv * SHARK_BITE_X * P.s, y: P.y + SHARK_BITE_Y * P.s };
@@ -3639,10 +3666,11 @@ async function runShowdown(res) {
           }
           hurt(liveTile()); scorch(liveTile(), 'rgba(10,40,90,.4)');
           const tugX = Sk.x;
-          await tween(260, k => { Sk.rot = Math.sin(k * Math.PI * 4) * 7 * (1 - k); Sk.x = tugX + Math.sin(k * Math.PI * 4) * 6 * P.s; });
+          await tween(260, k => { Sk.rot = Math.sin(k * Math.PI * 4) * 7 * (1 - k); Sk.x = tugX + Math.sin(k * Math.PI * 4) * 6 * P.s; Sk.shake = Math.sin(k * Math.PI * 4) * Math.sin(Math.PI * k) * 1.2; });
           release(tgt.id, liveTile().querySelectorAll('.tcards > .e-bitten').length === order.length);
           const bx = Sk.x, by0 = Sk.y, endX = bx - mv*150 * P.s, endY = wy + 140 * P.s;
-          await tween(560, (k) => { const e = k * k; Sk.x = bx + (endX - bx) * k; Sk.y = by0 + (endY - by0) * e - Math.sin(Math.PI * k) * 30 * P.s; Sk.rot = mv*34 * e; });
+          Sk.shake = 0;
+          await tween(560, (k) => { const e = k * k; Sk.power = k; Sk.lean = -.35 * Math.sin(Math.PI * k) ** 2; Sk.x = bx + (endX - bx) * k; Sk.y = by0 + (endY - by0) * e - Math.sin(Math.PI * k) * 30 * P.s; Sk.rot = mv*34 * e; });
           const xe = Math.min(W - 20, Sk.x + mv * 60 * P.s);
           water(xe, 50 + tier * 15, true); SND.play('splat'); shake(10 + tier * 2, 360);
           await tween(500, (k) => { Wt.a = 1 - k; });

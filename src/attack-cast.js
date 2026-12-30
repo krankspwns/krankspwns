@@ -24,9 +24,9 @@ const AttackCast = (() => {
     g.restore();
   }
 
-  function shark(g, x, y, s, rot, flip, open, chunk, tier, t) {
+  function shark(g, x, y, s, rot, flip, open, chunk, tier, t, motion) {
     pose(g, x, y, rot * Math.PI / 180, s * flip, s);
-    if (!beast(g,'shark',{bite:open,t,pleased:chunk})) paintedShark(g,tier,t,open);
+    if (!beast(g,'shark',{bite:open,t,pleased:chunk,...motion})) paintedShark(g,tier,t,open);
     if (chunk > .01) {
       pose(g,112,13,.09); g.globalAlpha*=chunk;
       shape(g,'M-6 -18 Q23 -9 15 9 L-3 18 1 9 -6 6 0 0 -6 -6 0 -10Z','#fffbea','#693f46',1);
@@ -167,7 +167,7 @@ const AttackCast = (() => {
     if(['dragon','kitsune','wolf','eagle','kraken','shark','ninja'].includes(style)){
       const ticket=requested={};
       pending=active=null;
-      import('/models/crown/beasts.js?v=9').then(mod=>mod.prepare(style,tier)).then(rig=>{
+      import('/models/crown/beasts.js?v=10').then(mod=>mod.prepare(style,tier)).then(rig=>{
         if(ticket===requested)pending=rig;
       }).catch(()=>{}); // Keep the illustrated cast if WebGL is unavailable.
     }
