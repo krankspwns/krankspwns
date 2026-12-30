@@ -2,6 +2,75 @@
 
 Work only on `prototypes/unity6-vault` in `krankspwns/krankspwns`. Cloud Codex owns gameplay, art, models, environments and shader development. Mac Codex owns editor execution, Unity-specific fixes, player builds, measurements, screenshots and visual QA. Coordinate major changes with the owner first. Keep production routing, servers, Cloudflare and the existing web checkout untouched. Never deploy, push to master or force-push.
 
+## Next Mac pass • Classic phases 4 and 5
+
+Implementation SHA `9c9c35a06bf4402721fadf64620423fe41919718` on verified Mac base `120b0e73171e8ee55a9c59b4418fb3b7730ec5ab`. The following documentation commit contains this handoff. Record its exact branch tip with the commands below. The previous Metal numbers apply only to the previous build. **Unity compilation, shader import, visual approval, Metal performance and phone testing are pending.** Use this section for the current run. Older workflows below remain available for regression testing.
+
+### What to inspect
+
+- `Polished.cs`, `Classic.cs` and `Garden.cs` add a separate profile with a warmer sun, reduced distance veil, surface-specific shading, filtered detail, depth separation for landing trim, curved leaf and flower clusters, grass, wind and matching cutout shadows. Look for separated islands overhead, readable stone and gold in sunlight, grounded trees, stable dais surfaces and intact silhouettes through the foliage LOD transition.
+- `Resources/Terraces.shader`, `RushSurface.hlsl`, `Hero.shader`, `Rapids.shader` and `Impulse.shader` handle scenery, character lighting, local Guardian visibility, water and feedback. Compare the ice and jungle curtains for layered flow, ripples, softer foam and mist. Check transparent sorting, bright highlights and moving shadow edges on Metal. Pool depth and sky reflections are stylized approximations.
+- `Motion.cs`, `Feedback.cs` and the Encounter updates retain the exported rigs and outfits. Check acceleration, distance-driven steps, tread height compensation, jump recovery, punch anticipation and 80 ms contact, recoil, Guardian windup, slam, dust, sparks and expanding ground wave. Check the camera lift, local dither through the boss, recovery after a wall and bridge edge sliding. Camera uses scenery sphere casts. Movement uses analytic heights and collision proxies with bounded substeps. Single-piece legs limit foot locking on turns and stairs. Check feet and clipping manually. The camera assertion checks the projected torso, so a visual inspection for occlusion is still essential.
+- `Review.cs`, `Tour.cs`, `Resources/Lenses.json` and the benchmark tools add matched views, live-controller tests, timings and a local review page. [Phase 6 inventory and priorities](PARITY.md) are planning only. No multiplayer, server, web production or deployment changes.
+- No new packages, external artwork or paid services. Use Unity 6000.0.62f1, URP 17.0.4 and the existing Mac tools below including FFmpeg. Use the enhanced build for both profiles. High requests 4× MSAA, two shadow cascades and soft shadows to 48 units. Balanced requests 2×, one cascade and hard shadows to 32 units, with reduced peripheral detail. Check actual active variants in the player. Mobile defaults to Balanced. Neither 120 FPS Mac nor 60 FPS mobile is verified for this revision.
+- The runtime clones the pipeline asset. Keep the verified importer and renderer assets intact. The renderer lacks configured post-processing data and SSAO features. Start with local contact shading and luminous effects to avoid depth-normal and full-screen blur costs. Evaluate SSAO and bloom separately after profiling. The sky approximation avoids six additional views per live probe. Repeated characters share mesh resources, detailed plants use spatial mesh batches and LOD, and feedback shares a dynamic batch. Individually posed parts and differing material data limit straightforward GPU instancing. Profile calls, geometry, startup mesh cooking and memory before further changes.
+
+### Exact verification
+
+Save work and close this project's Editor before building. Stop if the checkout is dirty, on another branch or has diverged. Preserve local changes. Use a fresh ID each attempt. Run from a Bash shell.
+
+```bash
+cd ~/Documents/VaultRushLab
+test "$(git branch --show-current)" = prototypes/unity6-vault &&
+test -z "$(git status --porcelain)" &&
+git fetch origin prototypes/unity6-vault &&
+git merge --ff-only FETCH_HEAD &&
+test "$(git rev-parse HEAD)" = "$(git rev-parse FETCH_HEAD)" &&
+git merge-base --is-ancestor 9c9c35a06bf4402721fadf64620423fe41919718 HEAD || exit 1
+git rev-parse HEAD
+cd prototypes/vault-rush
+run=polish-$(date +%Y%m%d-%H%M%S)
+echo "$run"
+lab=Tools/benchmark/lab.sh
+bash Tools/benchmark/polish.sh "$run"
+```
+
+Require “Native suite complete”. Inspect build and player logs for errors, shader fallback, missing resources and exceptions. If a capture stalls, check its log before continuing. For diagnosis in an existing build use e.g. `bash "$lab" "$run" native plus captureAction` only if that mode has no output yet. Preserve failed attempts. The suite runs these tasks serially.
+
+1. Build plus, capture inspectOld and inspect (19 scenery views each), captureClassic and capturePolished (10 original angles each), captureAction (12 s at 30 output FPS with 60 Hz steps, direct hit, camera crossing and jump dodge), captureJourney and captureWalk (48 s each, all four approaches). Encode movies and check frame counts.
+2. Time classic and polished E using the historical crowd poses, 1080p and 4K, uncapped and 120 target, three repetitions each. Tour adds V gallery parallax, T traversal and A combat, one 1080p pass each uncapped and at 120. Each sample gets 15 s warmup and 60 s measured. Allow 37.5 minutes for native timing alone. Keep other graphics jobs idle.
+3. Generate results.csv and review.html. For manual checks launch one app at a time, quitting between commands.
+
+```bash
+open "BenchRuns/$run/plus/VaultRush.app"
+open "BenchRuns/$run/plus/VaultRush.app" --args -balanced
+open "BenchRuns/$run/plus/VaultRush.app" --args -classic
+```
+
+Default is polished. F2 toggles High and Balanced. WASD moves, left Ctrl walks, left Shift dashes, Space jumps, Q/E orbit, M toggles map, F or left click punches, 1–3 swap Fox/Panda/Rabbit, R resets and P captures. The classic switch restores previous interactive behavior.
+
+### Web comparison in the same shell
+
+Use the isolated WebClassic snapshot. If stale, preserve it separately first. Run one Chrome mode at a time, keep it foreground and close its window after Complete before continuing. Stop only the local server started here. Check that port 3093 is free first.
+
+```bash
+bash WebClassic/run.sh --extract
+(cd WebClassic/game && { test -d node_modules || npm ci; } && npm run build)
+bash "$lab" "$run" serve >"BenchRuns/$run/serve.log" 2>&1 &
+server=$!
+sleep 2
+kill -0 "$server" && curl -fsS http://127.0.0.1:3093/lenses.json >/dev/null || exit 1
+bash "$lab" "$run" web gallery
+bash "$lab" "$run" web full
+bash "$lab" "$run" web fullsync
+kill "$server"
+bash "$lab" "$run" stats
+python3 Tools/benchmark/review.py "$run"
+open "BenchRuns/$run/review.html"
+```
+
+Check all 19 web images and visible-tab samples. The gallery draws original Three.js scenery with matching camera lenses and no actors or HUD. F is a separate full web match. Browser presentation, effects and workload differ from offscreen E. Report separately. Include median FPS, lows, p99, CPU/GPU when available, calls, triangles, memory, startup and visual regressions. Return a compact report with real representative images, video locations and tested SHA. Keep raw captures, app binaries and caches local. Push only necessary fixes and compact evidence on this branch. Test phones separately before any migration decision.
+
 ## Latest Mac verification • Classic phases 2 and 3 • 30 December 2026
 
 Verified Cloud revision `4da5270` with this commit’s Mac fixes on Unity 6000.0.62f1, URP 17.0.4, enhanced standalone Metal. [Full report and ten actual captures](Reports/Classic-4da5270/README.md) · [12 summarized samples](Reports/Classic-4da5270/summary.csv).
