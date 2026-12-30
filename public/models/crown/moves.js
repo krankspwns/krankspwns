@@ -1,38 +1,6 @@
 // How each creature moves. Every rig returns a pose function of the attack state.
+import { hound } from './hounds.js?v=1';
 const { sin, cos, max, min, PI } = Math;
-function hound(fox) {
-  return (b, root, tier) => {
-    const tails = fox ? [0, 3, 6, 9][tier] : 1, pick = tails === 3 ? [1, 4, 7] : tails === 6 ? [0, 2, 3, 5, 6, 8] : [0, 1, 2, 3, 4, 5, 6, 7, 8];
-    return ({ stride = 0, bite = 0, t = 0 }) => {
-      const a = stride, bound = sin(a), gather = cos(a);
-      root.rotation.set(0, -.52 + .10 * sin(t * .003), 0);
-      b.hips.position.x = b.hips.userData.rest.x + (fox ? 14 : 4);      // a compact, springy body
-      b.helm.scale.setScalar(tier >= 2 ? 1 : .001);
-      // The fox springs along on light feet; the wolf charges low with its shoulders rolling.
-      b.root.rotation.z = fox ? .17 * bound : .05 * bound - .05; b.root.position.y = fox ? 11 * gather + 6 : 2.5 * gather - 5; if (!fox) b.root.rotation.x = .07 * gather;
-      b.hips.rotation.z = -.20 * bound - .04; b.chest.rotation.z = .16 * bound; b.neck.rotation.z = fox ? -.18 * bound + .16 + .06 * bite : -.05 * bound - .12 + .16 * bite;
-      b.head.scale.setScalar(fox ? 1.56 : 1.34);
-      b.head.rotation.z = -.10 * bound + .16 * bite - .04; b.head.rotation.x = .07 * sin(t * .005); b.jaw.rotation.z = .02 - .42 * max(0, bite - .12);
-      for (const [k, lag] of [['l', 0], ['r', .55]]) {
-        const f = a - lag, h = a - lag * .8, reach = sin(f), push = sin(h);
-        b['fore' + k].rotation.z = .30 + .85 * reach; b['fore' + k + '2'].rotation.z = -.15 - .95 * max(0, cos(f)) ; b['fore' + k + '3'].rotation.z = -.55 * max(0, cos(f)) - .45 * max(0, reach);
-        b['hind' + k].rotation.z = -.25 - .80 * push; b['hind' + k + '2'].rotation.z = .25 + .60 * max(0, cos(h)) - .35 * max(0, push); b['hind' + k + '3'].rotation.z = -.25 - .55 * max(0, cos(h)) - .30 * max(0, push);
-        for (const n of ['fore', 'hind']) b[n + k].scale.set(fox ? 1.04 : 1.16, fox ? .88 : .88, fox ? 1.04 : 1.16);     // slim legs against sturdy ones
-        b['ear' + k].rotation.z = (fox ? .10 : .42) + .20 * bite + .07 * sin(t * .013 + lag * 3);
-      }
-      for (let i = 0; i < (fox ? 9 : 1); i++) {
-        const on = !fox || pick.includes(i), slot = fox ? (tails === 9 ? i : pick.indexOf(i)) : 0, u = fox ? (tails > 1 ? slot / (tails - 1) * 2 - 1 : 0) : 0;
-        if (fox) b[`tail${i}_0`].scale.setScalar(on ? 1 : .001);
-        for (let j = 0; j < 5; j++) {
-          const q = b[`tail${i}_${j}`], wave = sin(t * .0062 - j * .75 + i * 1.3);
-          // a fan of tails lifts behind the fox; the wolf streams one behind
-          q.rotation.z = fox ? (j === 0 ? -.72 - .62 * u : -.13 * u * (j < 3 ? 1 : -1.2)) + .11 * wave * (.5 + j * .3) : (j === 0 ? -.30 : .04) + .13 * wave * (.5 + j * .25);
-          q.rotation.y = fox ? (j === 0 ? .42 * u : 0) + .10 * sin(t * .005 - j * .7 + i * 2.1) : .12 * sin(t * .005 - j * .7);
-        }
-      }
-    };
-  };
-}
 const crowned = (b, tier) => b.crown?.scale.setScalar(tier >= 2 ? 1 : .001);
 function dragon(b, root, tier, T) {
   crowned(b, tier);

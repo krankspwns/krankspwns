@@ -74,3 +74,47 @@ test('a blow starts at the hips, lands on the server tick and settles without a 
   // Weight goes on through the blow, so the hips are last to come back.
   expect(result.slam.settle[0]).toBeGreaterThan(result.blow.settle[0]);
 });
+
+test('the wolf and the fox gallop with planted paws, sound joints and a tail that follows late', async ({ page }) => {
+  await page.goto('/reckoning.html');
+  const report = await page.evaluate(async () => {
+    const { prepare } = await import('/models/crown/beasts.js?v=9'), { GAIT, LIMITS } = await import('/models/crown/hounds.js?v=1');
+    const out = {}, TAU = Math.PI * 2, N = 480, names = ['forel', 'forer', 'hindl', 'hindr'];
+    for (const [style, key] of [['wolf', 'wolf'], ['kitsune', 'fox']]) {
+      const rig = await prepare(style, 3), move = rig.move, r = { slip: 0, sink: 0, miss: 0, snap: 0, seam: 0, bent: 0, air: 0, most: 0 }, G = GAIT[key], roll = G.step / G.duty;
+      const read = state => { move(state); return names.map(n => { const p = move.paws[n]; return { ...p, angles: [...p.angles] }; }); };
+      let before = read({ stride: 0 }); const first = before, nose = [], tip = [];
+      for (let i = 1; i <= N; i++) {
+        const now = read({ stride: i / N * TAU });
+        now.forEach((p, k) => {
+          // While a paw is down it slides back exactly as fast as the ground passes.
+          if (p.planted && before[k].planted) r.slip = Math.max(r.slip, Math.abs(before[k].x - p.x - roll / N));
+          if (p.planted) r.sink = Math.max(r.sink, Math.abs(p.y - G.ground));
+          r.miss = Math.max(r.miss, p.miss);
+          p.angles.forEach((a, j) => { r.snap = Math.max(r.snap, Math.abs(a - before[k].angles[j])); const [lo, hi] = LIMITS[names[k].slice(0, 4)][j]; r.bent = Math.max(r.bent, lo - a, a - hi); });
+          if (i === N) p.angles.forEach((a, j) => { r.seam = Math.max(r.seam, Math.abs(a - first[k].angles[j])); });
+        });
+        const down = now.filter(p => p.planted).length; if (!down) r.air += 1 / N; r.most = Math.max(r.most, down);
+        nose.push(rig.root.getObjectByName('root').rotation.z); tip.push(-rig.root.getObjectByName('tail0_3').rotation.z); before = now;
+      }
+      // Run, leap and land as the attack does, looking for any jolt between frames.
+      let last = null; r.jolt = 0;
+      for (let i = 0; i <= 400; i++) {
+        const k = i / 400, now = read({ stride: 8 + k, leap: Math.min(1, k * 2.5), stand: Math.max(0, k * 2 - 1), t: k * 900 });
+        if (last) now.forEach((p, n) => p.angles.forEach((a, j) => { r.jolt = Math.max(r.jolt, Math.abs(a - last[n].angles[j])); }));
+        now.forEach(p => { r.miss = Math.max(r.miss, p.miss); }); last = now;
+      }
+      const peak = list => list.indexOf(Math.max(...list)) / N; r.late = ((peak(tip) - peak(nose)) % 1 + 1) % 1;
+      out[style] = Object.fromEntries(Object.entries(r).map(([k, v]) => [k, +v.toFixed(4)]));
+    }
+    return out;
+  });
+  if (process.env.MOVES) console.log(JSON.stringify(report));
+  for (const r of Object.values(report)) {
+    expect(r.slip).toBeLessThan(.15); expect(r.sink).toBeLessThan(.5); expect(r.miss).toBeLessThan(4);
+    expect(r.snap).toBeLessThan(.09); expect(r.jolt).toBeLessThan(.12); expect(r.seam).toBeLessThan(.001); expect(r.bent).toBeLessThanOrEqual(0);
+    // Two moments with every paw off the ground, and never all four down together.
+    expect(r.air).toBeGreaterThan(.15); expect(r.most).toBeLessThan(4);
+    expect(r.late).toBeGreaterThan(.03); expect(r.late).toBeLessThan(.6);
+  }
+});

@@ -167,7 +167,7 @@ const AttackCast = (() => {
     if(['dragon','kitsune','wolf','eagle','kraken','shark','ninja'].includes(style)){
       const ticket=requested={};
       pending=active=null;
-      import('/models/crown/beasts.js?v=8').then(mod=>mod.prepare(style,tier)).then(rig=>{
+      import('/models/crown/beasts.js?v=9').then(mod=>mod.prepare(style,tier)).then(rig=>{
         if(ticket===requested)pending=rig;
       }).catch(()=>{}); // Keep the illustrated cast if WebGL is unavailable.
     }
@@ -385,10 +385,10 @@ const AttackCast = (() => {
     g.restore();
   }
 
-  function wolf(g,x,y,s,rot,stride,bite,tier,t,pleased=0) {
+  function wolf(g,x,y,s,rot,stride,bite,tier,t,pleased=0,leap=0) {
     const face=Math.cos(rot)<0?-1:1, lean=Math.atan2(Math.sin(rot),Math.abs(Math.cos(rot)));
     pose(g,x,y,lean*face*.58,face*s,s);
-    if(beast(g,'wolf',{stride,bite,t,pleased})){g.restore();return;}
+    if(beast(g,'wolf',{stride,bite,t,pleased,leap})){g.restore();return;}
     const glow=aura[tier], coat= tier===2?'#b8394c':tier===3?'#6044b8':'#3e659f';
     const fur=gradient(g,0,-42,0,35,'#a4e8ff',coat,'#1e2855','#0c1532');
     const snow=gradient(g,0,-39,8,38,'#fff','#c9f1ff','#6e94ca',coat);

@@ -733,14 +733,14 @@ function paintFoxfire(g, x, y, r, tier = 1, t = 0, phase = 0) {
   g.fillStyle = P.c0; g.beginPath(); g.ellipse(0, r * 0.15, r * 0.34, r * 0.48, 0, 0, 6.283); g.fill();
   g.restore();
 }
-function paintKitsune(g, x, y, s, rot, stride, tier = 1, t = 0) {
+function paintKitsune(g, x, y, s, rot, stride, tier = 1, t = 0, spring = 0, stand = 0) {
   const facingLeft = Math.cos(rot) < 0;
   let pitch = facingLeft ? Math.atan2(Math.sin(rot), -Math.cos(rot)) : rot;
   pitch = Math.max(-0.4, Math.min(0.4, pitch * 0.38));
   g.save(); g.translate(x, y);
   if (facingLeft) g.scale(-1, 1);
   g.rotate(pitch); g.scale(s, s);
-  if(AttackCast.beast(g,'kitsune',{stride,t})){g.restore();return;}
+  if(AttackCast.beast(g,'kitsune',{stride,t,leap:spring,stand})){g.restore();return;}
   g.lineJoin = 'round'; g.lineCap = 'round';
 
   const P = tier === 3
@@ -2896,7 +2896,7 @@ async function runShowdown(res) {
           x: Math.min(W - 108, Math.max(176, goal.x + 24)),
           y: Math.max(window.scrollY + 206, goal.y + 4),
         };
-        const FX = { x: from.x, y: from.y, s: 0.28, rot: 0.12, stride: 0, a: 1, torii: 0 };
+        const FX = { x: from.x, y: from.y, s: 0.28, rot: 0.12, stride: 0, a: 1, torii: 0, leap: 0, stand: 0 };
         const nWisps = tier === 3 ? 8 : tier === 2 ? 6 : 4;
         const wisps = Array.from({ length: nWisps }, (_, i) => ({
           ang: (i / nWisps) * 6.283 - 0.5, r: 96 + (i % 2) * 20, x: from.x, y: from.y,
@@ -2914,7 +2914,7 @@ async function runShowdown(res) {
           if (FX.a > 0.01) {
             const v = vp(FX);
             g.save(); g.globalAlpha = FX.a;
-            g.save(); sqs(g, FX, v.x, v.y); paintKitsune(g, v.x, v.y, FX.s, FX.rot, FX.stride, tier, now); g.restore();
+            g.save(); sqs(g, FX, v.x, v.y); paintKitsune(g, v.x, v.y, FX.s, FX.rot, FX.stride, tier, now, FX.leap, FX.stand); g.restore();
             g.restore();
           }
           // Cel-Shaded Kitsunebi Spirit-Flames orbiting & arcing onto the loser!
@@ -2931,7 +2931,9 @@ async function runShowdown(res) {
           FX.x = from.x + (perch.x - from.x) * e;
           FX.y = from.y + (perch.y - from.y) * e - Math.sin(Math.PI * e) * 52;
           FX.s = (0.28 + 0.74 * Math.min(1, k * 2.5)) * kBoost;
-          FX.stride += 0.3;
+          // One bounding stride, a leap off the hind legs, then all four paws settle on the perch.
+          FX.stride = Math.PI * 2 * (-.12 + 1.5 * Math.min(1, k / .72));
+          FX.leap = Math.max(0, Math.min(1, (k - .56) / .2)); FX.stand = Math.max(0, (k - .8) / .2);
           FX.rot = 0.14;
           FX.torii = Math.min(1, Math.max(0, (k - 0.14) / 0.62));
           if (k > 0.35 && cardSeals.length) for (const s of cardSeals) s.open = Math.max(0, 1 - (k - 0.35) / 0.35);
@@ -2949,7 +2951,7 @@ async function runShowdown(res) {
         cast();
         wisps.forEach((w) => { w.sx = w.x; w.sy = w.y; });
         await tween(620, (k) => {
-          FX.stride += 0.16; FX.y = perch.y + Math.sin(k * Math.PI * 2) * 7;
+          FX.stand = 1; FX.y = perch.y + Math.sin(k * Math.PI * 2) * 3;
           const gdoc = tdoc();
           wisps.forEach((w, idx) => {
             const delay = (idx / wisps.length) * 0.42;
@@ -2976,7 +2978,8 @@ async function runShowdown(res) {
         flash(tier === 3 ? '#e8d8ff' : tier === 2 ? '#ffd2a8' : '#d6f5ff', tier === 3 ? 0.42 : 0.32, 320);
         shake(16 + (tier - 1) * 5, 540); punch(T.x, T.y, 1.07 + (tier - 1) * 0.025);
         popT(T.x, T.y, pen, tier === 3 ? '#c8f8ff' : tier === 2 ? '#ffb84d' : '#9eeeff'); scorch(tTile, tier === 3 ? 'rgba(30,10,65,.85)' : 'rgba(45,12,10,.85)'); release(tgt.id);
-        tween(460, (k) => { FX.a = 1 - k; FX.torii = 1 - k; FX.y -= 3.5; }).then(dropFox);
+        const restY = FX.y;
+        tween(460, (k) => { FX.a = 1 - k; FX.torii = 1 - k; FX.stand = 1 - Math.min(1, k * 2.5); FX.y = restY - 96 * k; }).then(dropFox);
         from = tdoc(); await wait(ti < shown.length - 1 ? 520 : 840);
       } else if (style === 'wolf') {
         // Tier 1: Frostfang Direwolf vaulting before a luminous Frost Crescent Moon.
@@ -2987,7 +2990,7 @@ async function runShowdown(res) {
           x: W/2 - facing * Math.min(W*.08, 62),
           y: window.scrollY + Math.min(H*.55, Math.max(152, goal.y - window.scrollY - 120)),
         };
-        const WF = { x: from.x, y: from.y, s: 0.28, rot: 0.22, stride: 0, bite: 0, a: 1, moon: 0 };
+        const WF = { x: from.x, y: from.y, s: 0.28, rot: 0.22, stride: 0, bite: 0, a: 1, moon: 0, leap: 0 };
         const wBoost = Math.min(1, W/370, H/365) * (1 + tier*.065);
         const dropWolf = E.layer((g) => {
           const now = E.now();
@@ -3006,7 +3009,7 @@ async function runShowdown(res) {
               }
             }
             g.save(); g.globalAlpha = WF.a;
-            g.save(); sqs(g, WF, v.x, v.y); AttackCast.wolf(g, v.x, v.y, WF.s, WF.rot, WF.stride, WF.bite, tier, now, WF.joy); g.restore();
+            g.save(); sqs(g, WF, v.x, v.y); AttackCast.wolf(g, v.x, v.y, WF.s, WF.rot, WF.stride, WF.bite, tier, now, WF.joy, WF.leap); g.restore();
             g.restore();
           }
         });
@@ -3018,7 +3021,8 @@ async function runShowdown(res) {
           WF.y = from.y + (apex.y - from.y) * e - Math.sin(Math.PI * e) * 38;
           WF.s = (0.28 + 0.78 * Math.min(1, k * 2.4)) * wBoost;
           WF.moon = Math.min(1, k * 1.55);
-          WF.stride = k * Math.PI * 2.3; WF.bite = .56 * e;
+          // Gallop up to the moon and arrive on the hind paws, coiled for the lunge.
+          WF.stride = Math.PI * 2 * (-.12 + 1.4 * k); WF.bite = .56 * e;
           const howl = -.88 * e;
           WF.rot = facing > 0 ? howl : Math.PI - howl;
           if (k > 0.35 && cardSeals.length) for (const s of cardSeals) s.open = Math.max(0, 1 - (k - 0.35) / 0.35);
@@ -3037,7 +3041,8 @@ async function runShowdown(res) {
           WF.s = 1.06*wBoost*(1-e) + snap*e;
           WF.x = lx0 + (goal.x - lx0 - facing*109*snap) * e;
           WF.y = ly0 + (goal.y - ly0 - (109*Math.sin(pitch*.58)-14)*snap) * e;
-          WF.bite = Math.min(1, .56+2*k, (1-k)*7); WF.joy = Math.max(0, k*3-2); WF.stride = Math.PI*(2.3 + k*1.5);
+          WF.bite = Math.min(1, .56+2*k, (1-k)*7); WF.joy = Math.max(0, k*3-2);
+          WF.stride = Math.PI * 2 * (1.28 + .14 * Math.min(1, k*3)); WF.leap = Math.min(1, k*2.6);
           const v = vp(WF); E.speed(v.x, v.y, Math.cos(angle), Math.sin(angle), 4 + tier * 2);
         });
         const T = vp(tcardDoc());
@@ -3057,7 +3062,7 @@ async function runShowdown(res) {
         shake(17 + (tier - 1) * 5, 540); punch(T.x, T.y, 1.07 + (tier - 1) * 0.025);
         popT(T.x, T.y, pen, tier === 3 ? '#8cfaff' : tier === 2 ? '#ff8b78' : '#bfe8ff'); hurt(tTile); release(tgt.id);
         const endX = WF.x, endY = WF.y;
-        await tween(440, k => { WF.a = 1-k; WF.moon = 1-k; WF.x = endX+facing*90*k; WF.y = endY-64*k; });
+        await tween(440, k => { WF.a = 1-k; WF.moon = 1-k; WF.leap = 1-Math.min(1,k*2.2); WF.stride = Math.PI*2*(1.42+.7*k); WF.x = endX+facing*90*k; WF.y = endY-64*k; });
         dropWolf();
         from = tdoc(); await wait(ti < shown.length - 1 ? 500 : 780);
       } else if (style === 'cards') {
