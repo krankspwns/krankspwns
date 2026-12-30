@@ -1,4 +1,5 @@
 """blender -b -t 6 -P Tools/preview.py"""
+import sys
 import bpy, gzip, json, tempfile, math
 from pathlib import Path
 import numpy as np
@@ -25,12 +26,19 @@ def place(name,x,y,z,yaw=0):
                 t.write(f.read(length));t.flush()
                 image=bpy.data.images.load(t.name);image.pack();images.append(image)
         for m in d['meshes']:
-            stride=20 if m['skin'] else 12
+            stride=20 if m.get('skin',False) else 12
             a=np.frombuffer(f.read(4*stride*m['count']),'<f4').reshape(-1,stride)
             idx=np.frombuffer(f.read(4*m['tri']),'<u4')
             assert idx.max()<len(a) and np.isfinite(a).all()
-            if m['skin']:
+            if m.get('skin',False):
                 assert a[:,12:16].max()<len(d['nodes']) and np.allclose(a[:,16:].sum(axis=1),1,atol=.01)
+            if name=='classic' and not m.get('twoSided'):
+                # Remove underside fans with reversed winding that a backface-culling
+                # real-time renderer discards. Cycles otherwise shades both sides.
+                tri=idx.reshape(-1,3)
+                u,v,w=a[tri].transpose(1,0,2)
+                n=np.cross(v[:,:3]-u[:,:3],w[:,:3]-u[:,:3])
+                idx=tri[(n*(u[:,3:6]+v[:,3:6]+w[:,3:6])).sum(axis=1)>=0].flatten()
             mesh=bpy.data.meshes.new(name)
             mesh.from_pydata((a[:,[0,2,1]]*[1,-1,1]).tolist(),[],idx.reshape(-1,3).tolist())
             mesh.polygons.foreach_set('use_smooth',np.ones(len(idx)//3,dtype=bool))
@@ -56,8 +64,17 @@ def place(name,x,y,z,yaw=0):
             if m['glow']:
                 link(color,bsdf.inputs['Emission Color']);bsdf.inputs['Emission Strength'].default_value=2
         assert not f.read()
-place('vault',0,2.15,-34.5)
-place('court',0,0,0)
+classic = '--classic' in sys.argv
+if classic:
+    place('classic',0,0,0)
+    scene.cycles.samples=12
+    scene.cycles.max_bounces=3
+    sky=scene.world.node_tree.nodes.new('ShaderNodeTexEnvironment')
+    sky.image=bpy.data.images.load(str(base/'Unity6/Assets/Resources/Horizon.jpg'))
+    scene.world.node_tree.links.new(sky.outputs[0],scene.world.node_tree.nodes['Background'].inputs[0])
+else:
+    place('vault',0,2.15,-34.5)
+    place('court',0,0,0)
 place('golden',-.95,.15,-.8,32)
 place('fox',1.75,.15,1.7,-50)
 place('panda',3,.15,1,-53)
@@ -69,4 +86,11 @@ bpy.ops.object.camera_add(location=(0,-13.4,4.6))
 cam=bpy.context.object;cam.rotation_euler=(Vector((0,0,2.02))-cam.location).to_track_quat('-Z','Y').to_euler()
 cam.data.lens=38;scene.camera=cam
 scene.render.filepath=str(base/'Comparison/assets.png')
+if classic:
+    cam.location=(0,-105,84)
+    cam.rotation_euler=(Vector((0,0,-5))-cam.location).to_track_quat('-Z','Y').to_euler()
+    cam.data.lens=27
+    cam.data.clip_end=300
+    scene.render.filepath=str(base/'Comparison/classic.jpg')
+    scene.render.image_settings.file_format='JPEG'
 bpy.ops.render.render(write_still=True)

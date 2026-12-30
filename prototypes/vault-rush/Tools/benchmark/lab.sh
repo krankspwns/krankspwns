@@ -24,7 +24,7 @@ case "$action" in
  native)
     [[ $mode == base || $mode == plus ]] || exit 2
     export VAULT_MODE=${4:-$mode}
-    case "$VAULT_MODE" in "$mode"|smoke|playtest|capture[A-Za-z]*|screenBase|screenPlus) ;; *) exit 2;; esac
+    case "$VAULT_MODE" in "$mode"|classic|smoke|playtest|capture[A-Za-z]*|screenBase|screenPlus) ;; *) exit 2;; esac
     [[ $VAULT_MODE =~ ^[A-Za-z0-9_]+$ ]] || exit 2
     if [[ $VAULT_MODE == capture* || $VAULT_MODE == playtest ]]; then
       [[ ! -e media/${VAULT_MODE}0.png && ( $VAULT_MODE != playtest || ! -e media/play-000.png ) ]] || exit 2

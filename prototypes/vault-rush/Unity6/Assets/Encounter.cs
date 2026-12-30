@@ -34,8 +34,12 @@ public partial class Encounter : MonoBehaviour
         RenderSettings.sun = sun;
         VaultModel.enhanced=GraphicsSettings.currentRenderPipeline.name=="EnhancedPipeline";
         Debug.Log("Vault render profile: "+GraphicsSettings.currentRenderPipeline.name+" / enhanced="+VaultModel.enhanced);
-        new VaultModel("court").root.position = Vector3.zero;
-        new VaultModel("vault").root.position = new Vector3(0,2.15f,34.5f);
+        if (Classic) LoadClassic();
+        else
+        {
+            new VaultModel("court").root.position = Vector3.zero;
+            new VaultModel("vault").root.position = new Vector3(0,2.15f,34.5f);
+        }
         boss = new VaultModel("golden");
         for (int i=0; i<party.Length; i++) party[i] = new VaultModel(names[i].ToLowerInvariant());
         ring = new GameObject("Titan Smash").AddComponent<LineRenderer>();
@@ -61,6 +65,7 @@ public partial class Encounter : MonoBehaviour
 
     void ResetFight()
     {
+        orbit=0; overview=false; view.fieldOfView=27;
         active = 0;
         hp = 100;
         armor = 150;
@@ -103,7 +108,9 @@ public partial class Encounter : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.R)) ResetFight();
         float x = (Input.GetKey(KeyCode.D)?1:0) - (Input.GetKey(KeyCode.A)?1:0);
         float z = (Input.GetKey(KeyCode.W)?1:0) - (Input.GetKey(KeyCode.S)?1:0);
-        var input = new Vector3(x,0,z).normalized;
+        if (Input.GetKeyDown(KeyCode.M)) overview=!overview;
+        orbit+=((Input.GetKey(KeyCode.E)?1:0)-(Input.GetKey(KeyCode.Q)?1:0))*110*Time.deltaTime;
+        var input = Quaternion.Euler(0,overview?0:orbit,0)*new Vector3(x,0,z).normalized;
         int pick=-1;
         for (int i=0;i<3;i++) if(Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha1+i)))pick=i;
         Advance(Time.deltaTime,input,pick,Input.GetKeyDown(KeyCode.LeftShift),Input.GetKeyDown(KeyCode.Space),Input.GetMouseButton(0)||Input.GetKey(KeyCode.F));
@@ -138,8 +145,18 @@ public partial class Encounter : MonoBehaviour
         delta += ((dash>.68f?direction*14:input*5)+push)*dt;
         push *= Mathf.Exp(-6*dt);
         if (delta.magnitude<1.65f) delta = (delta.sqrMagnitude<.001f?Vector3.back:delta.normalized)*1.65f;
-        delta=Vector3.ClampMagnitude(delta,8);
-        player.position=center+delta+Vector3.up*height;
+        if (Classic)
+        {
+            Vector3 p=Constrain(player.position,center+delta);
+            delta=p-center;
+            delta.y=0;
+            player.position=p+Vector3.up*(center.y+Ground(p)+height);
+        }
+        else
+        {
+            delta=Vector3.ClampMagnitude(delta,8);
+            player.position=center+delta+Vector3.up*height;
+        }
         if (hit && attack<=0)
         {
             attack=.42f;
@@ -183,6 +200,7 @@ public partial class Encounter : MonoBehaviour
             for (int i=0;i<ring.positionCount;i++)
                 ring.SetPosition(i,center+Vector3.up*.13f+Quaternion.Euler(0,i*3.6f,0)*Vector3.right*radius);
         }
+        if (Classic) { FollowClassic(player.position,dt); return; }
         Vector3 target = new Vector3(0,2.02f,0)+(player.position-start[0])*.45f;
         target.y=2.02f;
         float distance = Mathf.Max(13.4f, (player.position-center).magnitude*2.3f);

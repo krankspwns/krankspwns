@@ -81,6 +81,25 @@ public partial class Encounter
         giants[0]=boss;giants[1]=new VaultModel("golden");effects[0]=ring;effects[1]=Instantiate(ring);
         ResizeLab(1920,1080);Place(0,'B');yield return end;
         UnityEngine.Debug.Log("LAB Ready "+Time.realtimeSinceStartup+" "+SystemInfo.graphicsDeviceName+" "+SystemInfo.graphicsDeviceType);
+        if(modeLab=="captureClassic"){
+            VerifyCrossings();
+            ShowMap();
+            yield return null; yield return end; SaveLab("captureClassic0");
+            view.fieldOfView=48;
+            Vector3[] sites={new(31,0,-31),new(-31,0,-31),new(-31,0,31),new(31,0,31)};
+            int shot=1;
+            foreach(var site in sites){
+                foreach(float distance in new[]{13f,33f}){
+                    view.transform.position=site.normalized*distance+Vector3.up*5;
+                    view.transform.LookAt(site+Vector3.up*2);
+                    yield return null; yield return end; SaveLab("captureClassic"+shot++);
+                }
+            }
+            view.fieldOfView=27;
+            Place(2.8f,'C');
+            yield return null; yield return end; SaveLab("captureClassic9");
+            Application.Quit();yield break;
+        }
         if(modeLab.StartsWith("capture")){
             float[] times={0,0,0,0,0,0,2.8f,3.49f,.4f,3.02f};
             for(int i=0;i<10;i++){Place(times[i],i<6?'B':'C',i);yield return null;yield return end;SaveLab(modeLab+i);}
@@ -95,6 +114,11 @@ public partial class Encounter
             var jobs=new List<(int,int,char,int)>();
             foreach(int w in new[]{1920,960,2560,3840})foreach(char s in "CABDE")jobs.Add((w,w==960?480:w*9/16,s,0));
             foreach(int cap in new[]{60,120,0,0})jobs.Add((1920,1080,'C',cap));
+            if(modeLab=="classic"){
+                jobs.Clear();
+                foreach(int width in new[]{1920,3840})foreach(int cap in new[]{0,120})
+                    for(int repeat=0;repeat<3;repeat++)jobs.Add((width,width*9/16,'E',cap));
+            }
             bool windowed=modeLab.StartsWith("screen");
             if(windowed){
                 jobs.Clear();

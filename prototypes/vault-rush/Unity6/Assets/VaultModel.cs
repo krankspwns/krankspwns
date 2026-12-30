@@ -9,7 +9,7 @@ using UnityEngine.Rendering;
 public class VaultModel
 {
     [Serializable] class Node { public string name; public int parent; public float[] pos; }
-    [Serializable] class Part { public int node, count, tri, texture, glow; public bool skin; public float metal; }
+    [Serializable] class Part { public int node, count, tri, texture, glow; public int style; public bool skin, twoSided, shadow; public float metal; }
     [Serializable] class Header { public Node[] nodes; public Part[] meshes; public int[] textures; }
     public Transform root;
     Transform[] bones;
@@ -32,7 +32,8 @@ public class VaultModel
     void LoadBody(string id)
     {
         root = new GameObject(id).transform;
-        using var data = new MemoryStream();
+        bool classic = id == "classic";
+        using var data = new MemoryStream(classic ? 64 * 1024 * 1024 : 0);
         using var source = new MemoryStream(Resources.Load<TextAsset>(id).bytes);
         using var zip = new GZipStream(source, CompressionMode.Decompress);
         zip.CopyTo(data);
@@ -51,9 +52,10 @@ public class VaultModel
         var textures = Array.ConvertAll(header.textures, length => {
             var tex = new Texture2D(2, 2, TextureFormat.RGBA32, true);
             if (!tex.LoadImage(r.ReadBytes(length), true)) throw new InvalidDataException(id);
+            if (classic) tex.anisoLevel=4;
             return tex;
         });
-        var shader = Resources.Load<Shader>(enhanced?"Enhanced":"VaultTint");
+        var shader = Resources.Load<Shader>(classic ? "Citadel" : enhanced?"Enhanced":"VaultTint");
         foreach (var part in header.meshes)
         {
             var target = new GameObject(id + " mesh").transform;
@@ -106,6 +108,13 @@ public class VaultModel
             if (part.texture >= 0) mat.SetTexture("_BaseMap", textures[part.texture]);
             mat.SetFloat("_Metal", part.metal);
             mat.SetFloat("_Glow", part.glow);
+            if (classic)
+            {
+                mat.SetFloat("_Style",part.style);
+                mat.SetFloat("_Cull",part.twoSided?0:2);
+                if (!part.shadow) renderer.shadowCastingMode=ShadowCastingMode.Off;
+                mesh.UploadMeshData(true);
+            }
             renderer.sharedMaterial = mat;
         }
         if (data.Position != data.Length) throw new InvalidDataException(id);

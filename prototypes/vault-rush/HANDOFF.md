@@ -58,3 +58,22 @@ Use sync modes for cap conclusions. Stats writes local results.csv and results.j
 ## On “Sync and test”
 
 Fetch first. Inspect dirty paths and upstream history. Fast-forward when safe, preserve local edits and reconcile overlapping changes explicitly. Build and test the new revision, check materials, rigs and motion, capture footage, compare with the last measurements and update these notes. Fetch again before sharing a verified commit on the prototype branch only.
+
+## Classic map • next Mac verification
+
+Cloud integrated the map on top of the verified Mac revision 7e787a0. Interactive Play now uses Classic by default. Legacy lab modes keep the original court. M toggles overview, Q and E orbit, WASD is camera relative. The scenery is a fixed layout from Classic web revision 43. It includes the island landmarks, vault, bridges, falls, foliage and court. Only the original offline Guardian fight has game rules. Island powers, pickups, multiplayer and changing the island deal are outside this graphics pass. Blender's Comparison/classic.jpg is a geometry check only.
+
+**Sync and test Classic** from this folder on the Mac. Preserve local work first, then fast-forward from the prototype branch. Use the enhanced build with a fresh ID. Close the project in the editor before batch mode. Stop on errors, resolve Unity issues and repeat with a fresh ID after any rebuild.
+
+```bash
+lab=Tools/benchmark/lab.sh
+run=classic-$(date +%Y%m%d-%H%M%S)
+bash "$lab" "$run" build plus
+bash "$lab" "$run" native plus captureClassic
+bash "$lab" "$run" native plus classic
+bash "$lab" "$run" stats
+```
+
+Verify the crossing and stair tests pass in the capture log. Check the ten actual Metal frames in BenchRuns/$run/media, including stairs, all bridge approaches, sky orientation, foliage transparency, falls and stone highlights. Inspect a live walk to all four islands for camera obstruction, edge sticking, foot height and any z-fighting. Confirm the environment shader compiles and the player builds without missing assets. Check load time and peak memory on first play. Cloud has verified export, syntax and Blender rendering only.
+
+The classic benchmark uses the crowded E combat camera with the new world loaded, three 60-second samples for each combination of 1080p and 4K, uncapped and 120 FPS, after 15 seconds of warmup. This measures the offscreen renderer. Keep it separate from windowed FPS, web parity claims and mobile measurements. Compare to previous enhanced E with those limitations. Include median FPS, 1% lows, p99, GPU time, draw calls and triangles. Share compact screenshots, a reviewed summary and notes here on this branch. Keep raw traces, apps and video local. Do not delete old reports.
