@@ -164,6 +164,13 @@ for (const train of [false,true]) test((train?'Last Train':'Crown Clash')+' uses
   await expect(profile.locator('strong')).toHaveText('Player');
   if(train)await expect(page.locator('.rd-player .avedit')).toHaveCount(0);
   await expect(page.locator(input)).toHaveCount(0);
+  const refresh=page.getByRole('button',{name:'Refresh rooms'});
+  const checkRefresh=async size=>{
+    await expect(refresh).toHaveCSS('border-radius','50%');
+    const {width,height}=await refresh.boundingBox();
+    expect([width,height]).toEqual([size,size]);
+  };
+  await checkRefresh(40);
   await expect(page.locator('.rd-row .rd-tag.locked')).toHaveText('Private');
   await expect(page.locator('.rd-row .rd-next')).toHaveText('Join');
   await page.locator('.rd-row').click();
@@ -178,6 +185,7 @@ for (const train of [false,true]) test((train?'Last Train':'Crown Clash')+' uses
   await page.locator('.pf-x').click();
   await page.screenshot({path:info.outputPath('profile.png')});
   await page.setViewportSize({width:568,height:320});
+  await checkRefresh(34);
   const face=page.locator(train?'.rd-player .pf-av':'.rd-player .avedit');
   const avatar=await face.boundingBox(),codeBtn=await page.locator('.rd-bycode').boundingBox();
   expect(Math.abs(avatar.y+avatar.height/2-codeBtn.y-codeBtn.height/2)).toBeLessThan(4);

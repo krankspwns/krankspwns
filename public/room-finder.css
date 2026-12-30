@@ -189,7 +189,9 @@ main:has(.rd-directory) #h1,#lt-app:has(.rd-directory) .lt-title {display:none}
 :is(#app,#lt-app) .rd-heading .turn-name {font-size:clamp(24px,8.5cqw,44px);margin:0 0 6px;line-height:1.08}
 .rd-count {font:600 13px/1.25 Inter,system-ui;color:#dae2f1}
 .rd-directory button.rd-refresh {
-  width:40px;height:40px;display:grid;place-items:center;flex:none;padding:0;
+  --refresh-size:40px;
+  box-sizing:border-box;width:var(--refresh-size);height:var(--refresh-size);min-height:0;min-width:0;
+  display:grid;place-items:center;flex:none;padding:0;
   border-radius:50%;background:#16243ebd;color:#ebdaa8;border:1px solid #d6e3ff4f;cursor:pointer
 }
 .rd-refresh:disabled svg {opacity:.55}
@@ -236,7 +238,6 @@ main:has(.rd-directory) #h1,#lt-app:has(.rd-directory) .lt-title {display:none}
 :is(#app,#lt-app) .rd-lobby .rd-directory {grid-column:1/-1;flex:1;position:relative}
 .rd-lobby .rd-heading {justify-content:flex-start;gap:10px;padding:0 0 9px;flex:none}
 :is(#app,#lt-app) .rd-lobby .rd-heading .turn-name {font-size:clamp(23px,3.4cqw,34px);margin:0 0 3px}
-.rd-lobby .rd-heading .rd-refresh {width:36px;height:36px}
 .rd-lobby .rd-player {display:flex;align-items:center;gap:7px;min-width:0;flex:1;margin:0 0 0 auto;max-width:245px}
 .rd-lobby .rd-player:has(.rd-guest) {flex:0 0 auto}
 .rd-lobby .rd-player .avedit {flex:none;order:1}
@@ -261,14 +262,13 @@ main:has(.rd-directory) #h1,#lt-app:has(.rd-directory) .lt-title {display:none}
 .rd-lobby .rd-tag {grid-column:3;align-self:end;justify-self:center}
 .rd-lobby .rd-row b {grid-column:3;grid-row:2;align-self:start;justify-self:center;font-size:14px}
 .rd-lobby .rd-next {grid-column:4;grid-row:1/3;font:700 14px Inter;text-align:center;padding:8px 0;color:#ecf4ff;border-radius:10px;border:1px solid #749acf77;background:#5e93e331}
-.rd-lobby .rd-row:has(.locked) .rd-next {color:#efd69b;background:#edc76212;border-color:#edc76245}
 body:has(#app .rd-lobby) #pf-dock {top:calc(10px + var(--screen-top));bottom:auto}
 main:has(#app .rd-lobby)>.topbar {padding-right:54px}
 @container directory (max-width:740px) {
   .rd-lobby .rd-heading {gap:6px}
   .rd-lobby .rd-player .rd-profile small {display:none}
   .rd-lobby .rd-heading .rd-tools {gap:4px;width:48%}
-  .rd-lobby .rd-heading .rd-refresh {width:30px;height:32px}
+  .rd-lobby .rd-heading .rd-refresh {--refresh-size:34px}
   .rd-lobby button.rd-row {grid-template-columns:44px minmax(0,1fr) auto 48px;gap:1px 4px;padding:4px;min-height:58px}
   .rd-lobby .rd-figure {width:44px;height:48px}
   .rd-lobby .rd-details small span {display:none}
@@ -292,47 +292,70 @@ main:has(#app .rd-lobby)>.topbar {padding-right:54px}
   .rd-lobby .rd-player {align-self:start}
 }
 
-/* Porcelain room browser */
-:is(#app,#lt-app) .rd-lobby{--ink:#233361;--muted:#556388;--paper:#e6ebfc;--j:linear-gradient(125deg,#6456f4,#4b40d6);--lift:0 4px 14px #25396812}
-:is(#app,#lt-app) .rd-lobby .rd-refresh,:is(#app,#lt-app) .rd-lobby .rd-profile,:is(#app,#lt-app) .rd-lobby .rd-bycode,:is(#app,#lt-app) .rd-lobby .rd-host{background:white;color:var(--ink);border:0;box-shadow:var(--lift);text-shadow:none}
-:is(#app,#lt-app) .rd-lobby .rd-directory{background:var(--paper);border:1px solid white;border-radius:22px;box-shadow:0 8px 35px #0003}
-:is(#app,#lt-app) .rd-lobby .rd-directory:before,:is(#app,#lt-app) .rd-lobby .rd-directory:after,:is(#app,#lt-app) .rd-lobby .rd-tools button:before,:is(#app,#lt-app) .rd-lobby .rd-tools button:after{display:none}
-:is(#app,#lt-app) .rd-lobby .rd-count,:is(#app,#lt-app) .rd-lobby .rd-details small{color:var(--muted);text-shadow:none}
-.rd-tools .rd-wordmark,.rd-tools .rd-wordmark span{color:inherit;font:750 14px Inter;text-shadow:none;letter-spacing:-.3px}
-:is(#app,#lt-app) .rd-lobby .rd-tools button{border-radius:40px;font:750 14px Inter}
-:is(#app,#lt-app) .rd-lobby .rd-host{color:#5145db}
-:is(#app,#lt-app) .rd-lobby .rd-main,:is(#app,#lt-app) .rd-lobby .rd-next{background:var(--j);border:0;color:white;box-shadow:0 3px 8px #5045d82b;border-radius:30px;text-shadow:none}
-:is(#app,#lt-app) .rd-lobby button.rd-row{background:white;box-shadow:var(--lift);border:none;color:var(--ink);border-radius:17px;padding-right:12px}
-:is(#app,#lt-app) .rd-lobby .rd-tag{color:#087459}
-:is(#app,#lt-app) .rd-lobby .rd-tag.locked{color:#9c5816}
-:is(#app,#lt-app) .rd-lobby .rd-row:has(.locked) .rd-next{background:#eeeaff;color:#5045d8;box-shadow:none}
-:is(#app,#lt-app) .rd-lobby .rd-row :is(strong,b){color:var(--ink);text-shadow:none}
-:is(#app,#lt-app) .rd-lobby .rd-empty,:is(#app,#lt-app) .rd-lobby .rd-empty strong{color:var(--ink);text-shadow:none;background:none}
-:is(#app,#lt-app) .rd-lobby .rd-feedback{color:#96254d}
-:is(#app,#lt-app) .rd-lobby .rd-profile{border-radius:30px;justify-content:space-between;gap:4px;padding-inline:12px 6px}
-.rd-lobby .rd-profile small{display:none}
-:is(#app,#lt-app) .rd-lobby .rd-row:hover{box-shadow:inset 0 0 0 2px #b7b2ff}
-.rd-lobby .rd-tools button:disabled{opacity:.65}
+/* Shared Midnight Blue room directory and entry dialogs. */
+:is(#app,#lt-app) .rd-lobby,dialog.rd-dialog {
+  --rd-night:radial-gradient(ellipse at 12% 0%,#56ead326,transparent 55%),linear-gradient(115deg,#122447,#07132e);
+  --rd-accent:#56ead3;
+  --rd-outline:inset 0 0 0 1px #6081bc99;
+  --rd-join:#08756f;
+  --rd-ink:#10264a;
+}
+:is(#app,#lt-app) .rd-lobby .rd-directory {
+  background:var(--rd-night);border:1px solid #56ead35e;border-radius:22px;box-shadow:0 8px 35px #0003
+}
+:is(#app,#lt-app) .rd-lobby :is(.rd-directory,.rd-tools button)::before,
+:is(#app,#lt-app) .rd-lobby :is(.rd-directory,.rd-tools button)::after {display:none}
+:is(#app,#lt-app) .rd-lobby :is(.rd-refresh,.rd-profile) {
+  background:linear-gradient(145deg,#223d69,#112347 75%);color:#eef5ff;border:0;box-shadow:var(--rd-outline);text-shadow:none
+}
+:is(#app,#lt-app) .rd-lobby .rd-refresh:focus-visible {outline:2px solid var(--rd-accent);outline-offset:2px}
+:is(#app,#lt-app) .rd-lobby .rd-profile {border-radius:30px;justify-content:space-between;gap:4px;padding-inline:12px 6px}
+.rd-lobby .rd-profile small {display:none}
+:is(#app,#lt-app) .rd-lobby .rd-count {color:var(--rd-accent);text-shadow:none}
+:is(.rd-tools,dialog.rd-dialog) button .rd-wordmark,
+:is(.rd-tools,dialog.rd-dialog) button .rd-wordmark span {color:inherit;font:750 14px Inter;text-shadow:none;letter-spacing:-.3px}
+:is(#app,#lt-app) .rd-lobby .rd-tools button {border:0;border-radius:40px;font:750 14px Inter;text-shadow:none}
+:is(#app,#lt-app) .rd-lobby .rd-tools .rd-bycode {background:transparent;color:white;box-shadow:inset 0 0 0 1px #8cacc8}
+:is(#app,#lt-app) .rd-lobby .rd-tools .rd-host {background:#f5faff;color:#09253f;box-shadow:none}
+:is(#app,#lt-app) .rd-lobby .rd-tools .rd-main {background:#275abd;color:white;box-shadow:inset 0 0 0 1px #5485e8}
+.rd-lobby .rd-tools button:disabled {opacity:.65}
+:is(#app,#lt-app) .rd-lobby button.rd-row {
+  background:white;color:var(--rd-ink);box-shadow:0 3px 8px #030a2130;border:none;border-radius:17px;padding-right:12px
+}
+:is(#app,#lt-app) .rd-lobby .rd-row :is(strong,b) {color:var(--rd-ink);text-shadow:none}
+:is(#app,#lt-app) .rd-lobby .rd-details small {color:#455978;text-shadow:none}
+:is(#app,#lt-app) .rd-lobby .rd-tag {color:#006958}
+:is(#app,#lt-app) .rd-lobby .rd-tag.locked {color:#914908}
+:is(#app,#lt-app) .rd-lobby .rd-row .rd-next {
+  background:var(--rd-join);border:0;color:white;box-shadow:none;border-radius:30px;text-shadow:none
+}
+:is(#app,#lt-app) .rd-lobby .rd-row:hover {box-shadow:inset 0 0 0 2px var(--rd-accent)}
+:is(#app,#lt-app) .rd-lobby .rd-row:focus-visible {outline-color:var(--rd-join)}
+:is(#app,#lt-app) .rd-lobby :is(.rd-empty,.rd-empty strong) {color:#eef5ff;text-shadow:none;background:none}
+:is(#app,#lt-app) .rd-lobby .rd-feedback {color:#ffbecd}
 /* Keep the code form, create dialog and private entry on the same palette. */
 :is(#app,#lt-app) .rd-lobby #rd-entry:not([hidden]),dialog.rd-dialog{
-  color:#233361;background:#f6f8ff;border:1px solid white;border-radius:20px;box-shadow:0 10px 32px #20315a26
+  color:#eef5ff;background:var(--rd-night);border:1px solid #6282c0;border-radius:20px;box-shadow:0 10px 32px #20315a26
 }
 dialog.rd-dialog::backdrop{background:#14204694;backdrop-filter:blur(6px)}
 dialog.rd-dialog .rd-head strong,dialog.rd-dialog .rd-owner,dialog.rd-dialog .rd-hint,
-dialog.rd-dialog p,:is(#app,#lt-app) .rd-lobby #rd-entry label{color:#455479;text-shadow:none}
+dialog.rd-dialog p,:is(#app,#lt-app) .rd-lobby #rd-entry label{color:#c4d9ff;text-shadow:none}
 :is(#app,#lt-app) .rd-lobby #rd-entry input,dialog.rd-dialog form input{
-  color:#233361;background:white;border:1px solid #aebcdd;border-radius:13px;box-shadow:none
+  color:white;background:#0b1a37;border:1px solid #6081bc;border-radius:13px;box-shadow:none
 }
-:is(#app,#lt-app) .rd-lobby #rd-entry input::placeholder,dialog.rd-dialog form input::placeholder{color:#637096}
-:is(#app,#lt-app) .rd-lobby #rd-entry input:focus-visible,dialog.rd-dialog form input:focus-visible{outline:2px solid #5845dd;outline-offset:-2px}
+:is(#app,#lt-app) .rd-lobby #rd-entry input::placeholder,dialog.rd-dialog form input::placeholder{color:#aec3e6}
+:is(#app,#lt-app) .rd-lobby #rd-entry input:focus-visible,dialog.rd-dialog form input:focus-visible{outline:2px solid var(--rd-accent);outline-offset:-2px}
 dialog.rd-dialog button.rd-close,dialog.rd-setup .rd-choices button.rd-lock,dialog.rd-animals button.rd-animal{
-  background:#dce4fb;color:#233361;box-shadow:none;border:none
+  background:#304970;color:white;box-shadow:none;border:none
 }
 :is(#app,#lt-app) .rd-lobby #rd-entry button,dialog.rd-dialog form button.rd-main,dialog.rd-dialog .rd-create .rd-open,
 dialog.rd-setup .rd-choices button.rd-lock[aria-pressed=true]{
-  background:linear-gradient(125deg,#6456f4,#4b40d6);color:white;box-shadow:0 3px 8px #5045d821;border:0;border-radius:28px;text-shadow:none
+  background:var(--rd-join);color:white;box-shadow:none;border:0;border-radius:28px;text-shadow:none
 }
-dialog.rd-dialog .rd-feedback{color:#97274c}
+dialog.rd-dialog .rd-head strong {color:#ffdb89}
+dialog.rd-dialog .rd-create button.rd-open {background:#f5faff;color:#09253f}
+dialog.rd-setup .rd-choices button.rd-lock[aria-pressed=true] {background:var(--rd-accent);color:var(--rd-ink)}
+dialog.rd-dialog .rd-feedback{color:#ffbecd}
 dialog.rd-dialog input[aria-invalid=true]{border:2px solid #be355e}
-dialog.rd-animals button.rd-animal[aria-pressed=true]{box-shadow:inset 0 0 0 2px #5145db;background:white}
-dialog.rd-dialog .rd-form label,dialog.rd-dialog .rd-create label{color:#455479}
+dialog.rd-animals button.rd-animal[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--rd-accent);background:#173654}
+dialog.rd-dialog .rd-form label,dialog.rd-dialog .rd-create label{color:#c4d9ff}
