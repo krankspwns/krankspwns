@@ -231,6 +231,7 @@
       el('div', { class: 'pf-head' }, el('h2', { text: title }), el('button', { type: 'button', class: 'pf-x', 'aria-label': 'Close', onclick: dismissModal, text: '✕' })), ...body));
     if (['Your account','Your Profile','Settings','Players','Scan to join','Copy Link','Friends'].includes(title))
       overlay.classList.add('pf-porcelain');
+    if (['Players','Scan to join','Copy Link'].includes(title)) overlay.classList.add('pf-sharing');
     overlay.close = dismissModal; // Crown Clash routes Escape to the top overlay’s close handler.
     document.body.append(overlay);overlay.querySelector('.pf-box').focus({preventScroll:true});return overlay;
   }
