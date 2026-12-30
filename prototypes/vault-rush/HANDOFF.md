@@ -2,6 +2,58 @@
 
 Work only on `prototypes/unity6-vault` in `krankspwns/krankspwns`. Cloud Codex owns gameplay, art, models, environments and shader development. Mac Codex owns editor execution, Unity-specific fixes, player builds, measurements, screenshots and visual QA. Coordinate major changes with the owner first. Keep production routing, servers, Cloudflare and the existing web checkout untouched. Never deploy, push to master or force-push.
 
+## Phase 5.5 and 6A • awaiting Mac verification
+
+Implementation through `fc857d8` builds on `e126e10`. Keep the earlier Mac report and all 19 reference pairs. Compare the new previous mode against those originals before attributing differences to refinement. The ring fix and polish.sh remain in place.
+
+### Mac Codex verification
+
+Use a clean dedicated prototype checkout with Unity closed, a logged-in desktop, Unity 6000.0.62f1 with Mac support and URP 17, Chrome in Applications, Node 22.18+ with npm, Python 3.10+, ffmpeg and preferably .NET SDK 8. Unity resolves Newtonsoft JSON 3.2.1. Leave ports 3093, 3193 and 3194 free. Never pass production environment files. Run from the dedicated checkout only.
+
+```bash
+set -e
+cd ~/Documents/VaultRushLab
+test "$(git branch --show-current)" = prototypes/unity6-vault
+test -z "$(git status --porcelain)"
+git fetch origin prototypes/unity6-vault
+git merge --ff-only FETCH_HEAD
+git rev-parse HEAD
+npm ci --no-audit --no-fund
+npm ci --prefix server/vault --ignore-scripts --no-audit --no-fund
+npm run build
+cd prototypes/vault-rush
+id=phase6-$(date +%Y%m%d-%H%M%S)
+bash Tools/benchmark/phase6.sh "$id"
+open "BenchRuns/$id/comparison.html"
+```
+
+The web build generates shared art in this isolated checkout. The driver starts with deterministic fixtures, then builds Metal, runs native checks, runs isolated peers and collects captures and benchmarks. Keep Chrome visible and avoid other GPU workloads. Use a fresh ID every time. For shorter passes choose one of the following commands from prototypes/vault-rush. The last line builds only.
+
+```bash
+bash Tools/benchmark/phase6.sh offline-$(date +%s) --fixtures
+bash Tools/benchmark/phase6.sh peers-$(date +%s) --network
+bash Tools/benchmark/phase6.sh visual-$(date +%s) --quick
+VAULT_PHASE6=1 bash Tools/benchmark/lab.sh build-$(date +%s) build plus
+```
+
+Fixtures replay web snapshots and seven movement scenarios. The .NET checks are skipped if dotnet is absent. Require a native protocol pass regardless. Network mode uses a fresh in-memory gateway, ephemeral signing key and the existing server modules bound to loopback. Full and quick modes additionally run two native clients, two native with ten synthetic peers, then Unity with the actual web page. Require observed peer input, acknowledged local movement and successful rejoin. Check pilot CSV columns in order — epoch ms, packet count, RTT, variance, correction and retries. The guest uses 45 ms delay, 14 ms jitter, 6 percent simulated loss and a forced drop. This exercises application messages over TCP. It does not simulate TCP retransmission.
+
+For manual testing keep `node Tools/net/local.cjs` running separately. Launch the executable twice with the following command in separate terminals, substituting the run ID. Create a guest room and join by code, or use http://127.0.0.1:3193/vault.html as the second client.
+
+```bash
+BenchRuns/RUN/plus/VaultRush.app/Contents/MacOS/VaultRush -room -screen-fullscreen 0
+```
+
+Check movement with WASD, Shift slide, repeated Space for jump, double jump and dash, click or F for strike, hold for heavy, right click or E for item, Q for swap, V for view, Escape for sensitivity and F9 for reconnect. Exercise gamepad sticks, touch move plus aim plus action, team readability, round end and results. Localhost on a phone points to the phone. A physical device needs its own approved test gateway and native build.
+
+### Graphics review and performance
+
+Without -room use the refined High default. Try -balanced, -ultra, -polished for previous lighting and -noProbe, -noAO or -noBloom for isolation. Compare the 19 views across previous, Balanced, High, Ultra and Three.js. Inspect vault edges and coins, daylight skin tones and blinking, violet crowns and leaf contact, moving fissures and crust, pool seams, ice coverage, cascade foam, pad rings and shadow stability. Check captureJourney and captureAction videos at normal speed and frame by frame for stair sliding, Titan timing, hit flash, camera crossings and recovery. Record any shader, renderer or post-process warnings. Verify the Ultra reflection capture and bloom actually render on Metal. AO is a local contact approximation. Full URP SSAO remains a separate evaluation requiring depth and renderer changes.
+
+Keep raw logs, movies, results.csv, pacing.csv and comparison.html under BenchRuns. Report 1080p and 4K uncapped and 120 targets separately, including lows, GPU time, calls and triangles. High tour and Balanced 960×480 at 60 are extra workloads. Treat the latter as a desktop proxy. Pilot telemetry is separate from offscreen timings. Use Instruments Metal System Trace on a separate run to correlate slow frames with waits, scheduling and GPU activity. Previous polished 1080p uncapped repeats differed substantially despite similar median GPU timings. Keep every repeat. Timing samples can lag the CPU frame. No cause or new FPS target is confirmed.
+
+Share a compact report, selected paired images and gameplay clips with the tested SHA. Keep caches, full run folders, packages and binaries out of Git. See PARITY.md for remaining gaps.
+
 ## Latest Mac verification • Classic phases 4 and 5 • 30–31 December 2026
 
 Tested branch tip `c047e5bcd94cddf131ddb394c53c3a43eba0ffba` with the corrections in this commit. [Results and issues](Reports/Phases45-c047e5b/README.md) · [19 matched angles](Reports/Phases45-c047e5b/Gallery.md) · [Samples](Reports/Phases45-c047e5b/samples.csv). The pending items in the original instructions below describe the incoming revision.

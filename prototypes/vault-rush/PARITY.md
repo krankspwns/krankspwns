@@ -1,5 +1,20 @@
 # Vault Rush • Phase 6 parity plan
 
+## Phase 6A implementation checkpoint
+
+The following inventory updates the original planning audit below. All Unity rendering, native input, Metal timings, mixed Unity sessions and physical phones await Mac verification.
+
+- VaultWire implements map 43 health discovery, guest entry, session injection, create and join, ticket authentication, compact snapshots and deltas, roster, start, checkpoint, reconnect, results and diagnostics. Default tests are local only. A trusted host can supply ConnectRoom with a VaultLink using an HTTPS site, authenticated HttpMessageHandler with redirects disabled and a WSS allowlist. No embedded secrets or live login UI. Hosted account, WSS, route failover and HTTP-only play remain unverified or pending.
+- RoomMotion buffers remote poses and replays pending inputs after authoritative corrections. RunnerPhysics covers core locomotion. Seven deterministic web traces cover turning, jump and dash, slide, stun, charge, wall and stair motion. Do not infer complete dynamic contact parity. The original server resolves player and Guardian separation, tackle, combos, charged damage, knockback, special terrain and gear. Check corrections during collisions, missed snapshots and landings. Foot placement is approximate. No network clock freeze for impacts.
+- RoomPlay and RoomHUD provide local matches, two camera modes, multi-input controls, safe-area overlays, names, teams, health, score, clock, minimap, compass, cooldowns, hit feedback and network stats. Full item art, attack choreography, second Guardian appearance, accessibility and device-specific tuning remain open.
+- The equipment catalog prepares ten types and attachment handling. Roster conversion is opt-in. Test with the isolated gateway running from prototypes/vault-rush and built web assets.
+
+```bash
+VAULT_ROSTER=cat,ghost,ninja,phoenix,chronarch,fox+crown BASE_URL=http://127.0.0.1:3193 CHROMIUM_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" node Tools/export.cjs
+```
+
+Inspect BenchRuns/roster before staging approved samples under Unity6/Assets/Resources/Roster in a disposable checkout. Check eyes, sockets, accessory alignment and rigid Ghost parts in motion. Use only server-authorized appearance data. Missing bodies fall back to Fox. Export validation is structural. Outfits and accessories retain exported poses. Full facial retargeting, inventory UI, entitlement integration tests and bulk migration of the 43 remaining bodies are pending.
+
 Audit against the web code in the shared branch at `120b0e73171e8ee55a9c59b4418fb3b7730ec5ab`, map 43. This is a plan for a client. The production server and protocol stay in place.
 
 The Unity lab currently supports an offline, fixed-deal Classic encounter, Fox, Rabbit, Panda, one stationary Golden Guardian, Titan Smash, local movement and a diagnostic HUD. The 12-player scene uses repeated models and scripted inputs. It cannot join a real room. Screenshots, geometry counts and offscreen timings do not establish gameplay parity.
