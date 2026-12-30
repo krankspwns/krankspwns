@@ -3,6 +3,7 @@ import { fit } from './outfits.js';
 import * as T from '/vendor/three-0.170.0.module.min.js';
 import { dressSculpt } from './fabric.js';
 import { loadGLB } from './glb-loader.js';
+import { gaits, walker } from './gait.js';
 
 // Measure once in the rest pose. Hats and wings must never shrink a player.
 export function standAt(model, height, floor = 0) {
@@ -91,6 +92,7 @@ export async function character(id, acc = '') {
     loadGLB(T, '/models/avatars/' + id + '.glb'),
     acc ? equipment(acc) : null,
   ]);
+  g.animations = gaits(id, g.scene, g.animations);
   dressSculpt(id, g.primitives);
   const toggleOutfit = fit(g.scene,id,g.primitives);
   // Measure Ghost from hem to dome, excluding the orbiting stars. Scale the
@@ -121,7 +123,7 @@ export async function character(id, acc = '') {
     gearBounds = (own?.visible || dome) ? gearBounds.union(worn) : worn;
   }
   const mixer = new T.AnimationMixer(g.scene);
-  return { ...g, mixer, standingBounds, gearBounds, toggleOutfit };
+  return { ...g, mixer, standingBounds, gearBounds, toggleOutfit, walk: walker(g.scene, mixer, g.animations) };
 }
 
 // Remade in Blender with tools/avatars3d/blender/sculpt.py; they share one head shape.

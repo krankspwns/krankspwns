@@ -418,7 +418,7 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
         return joint&&{joint,rest:joint.quaternion.clone(),position:joint.position.clone()};
       });
       model.scene.traverse(m=>{if(m.isMesh)m.castShadow=!limited});
-      for(const clip of model.animations)if(['Idle','Walk','Celebrate'].includes(clip.name))a[clip.name]=model.mixer.clipAction(clip).reset().setEffectiveWeight(1).play();
+      for(const clip of model.animations)if(['Idle','Celebrate'].includes(clip.name))a[clip.name]=model.mixer.clipAction(clip).reset().setEffectiveWeight(1).play();
       label.dataset.loaded='yes';
     }).catch(()=>{label.textContent='Model unavailable'});
     return a;
@@ -1059,7 +1059,7 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
       if(a.mixer&&root.visible){
         restoreJoints(a);
         const walk=flat||p.robot?0:a.pace*(1-slide)*(1-.65*jab),win=r?.phase==='results';
-        if(a.Walk){a.Walk.weight=walk;a.Walk.timeScale=.83+Math.min(1.25,a.speed*.16)}
+        a.model.walk(dt,walk,true);
         if(a.Idle)a.Idle.weight=win?0:1-walk;
         if(a.Celebrate)a.Celebrate.weight=win?1:0;
         // Only thin distant base clips. Aim, reactions and weapon poses still

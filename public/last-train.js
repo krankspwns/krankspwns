@@ -646,8 +646,8 @@
       import('/last-train-station.js?v=5').then(m=>m.preloadStation()).catch(()=>{});
       import('/last-train-night.js?cabin=13').catch(()=>{});
       import('/last-train-pass.js').then(m=>m.preloadPass()).catch(()=>{});
-      import('/last-train-ballot.js?v=3').catch(()=>{});
-      import('/last-train-ending.js?v=1').catch(()=>{});
+      import('/last-train-ballot.js?v=4').catch(()=>{});
+      import('/last-train-ending.js?v=2').catch(()=>{});
     }
     if (!panel?.querySelector('.arfigure')) return;
     lobbyModels ??= import('/avatars3d/battle.js').catch(() => { lobbyModels = null; });
@@ -2084,7 +2084,7 @@
       el('div', {class:'winner-heading'}, el('img', {src:'/last-train/verdict-' + state.winner + '.webp', alt:''}), el('div', {}, el('h1',{},bad ? 'The Saboteurs win!' : 'The good team wins!'), txt('small','winner-reason',state.winReason))));
     for (const p of people) p.tag.setAttribute('role', 'listitem');
     const mine = ending = {key, stage};
-    import('/last-train-ending.js?v=1').then(({mount}) => {
+    import('/last-train-ending.js?v=2').then(({mount}) => {
       if (ending !== mine) return;
       const clock = () => {
         const panel = stage.parentElement?.querySelector('.victory-actions');

@@ -5,6 +5,7 @@ import * as T from '/vendor/three-0.170.0.module.min.js';
 import { resolution, limited } from './last-train-resolution.js';
 import { character, standAt } from './avatars3d/studio.js';
 import { carriageEnd } from './last-train-pass.js';
+import { look as finish, canLook } from './last-train-look.js';
 import { wail } from './last-train-wail.js';
 import { TEAM, noise, truthMoon } from './last-train-moon.js';
 
@@ -197,7 +198,8 @@ function space(scene, soft) {
 // people: [{ id, look, own, tag }]. Each tag is the button or name plate this scene keeps over its traveller.
 // view is read every frame: { mode, picked, candidates, out, team, elapsed }.
 export function ballot(canvas, people, view) {
-  const renderer = new T.WebGLRenderer({ canvas, antialias: !limited });
+  const fine = canLook(limited);
+  const renderer = new T.WebGLRenderer({ canvas, antialias: !limited && !fine });
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(40, 1, 0.05, 65);
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -207,6 +209,12 @@ export function ballot(canvas, people, view) {
   sun.position.set(-4, 6, 5);
   cool.position.set(2, 4, -4);
   scene.add(ambient, sun, cool);
+  if (fine) {
+    sun.target.position.z = LINE;
+    sun.position.set(-3, 7, 7);
+    scene.add(sun.target);
+  }
+  const fx = fine && finish(renderer, scene, camera, { sun, wet: 0.9, shadow: 0.52, edge: 0.4, lights: [[sun, 2.1]] });
   let dead = false,
     frame,
     last = 0,
@@ -231,7 +239,8 @@ export function ballot(canvas, people, view) {
   const end = carriageEnd(scene, renderer, {
     reduced,
     limited,
-    ready() {
+    ready(set) {
+      if (set && fx) fx.room(set.materials, set.materials.filter((m) => m.map === set.maps.floor), [], [0, 1.3, 3.2], 1.5, walkers.map((w) => w.actor));
       for (const m of gun.metals) {
         m.envMap = end.reflection();
         m.envMapIntensity = 1.5;
@@ -292,12 +301,14 @@ export function ballot(canvas, people, view) {
       .catch(() => character('cat'))
       .then((model) => {
         if (dead) return dispose(model.scene);
+        if (fine) model.scene.traverse((o) => { if (o.isMesh) o.castShadow = true; });
         standAt(model, 1.42, 0.04);
         rig.add(model.scene);
         w.mixer = model.mixer;
         w.model = model.scene;
+        w.walk = model.walk;
         for (const clip of model.animations)
-          if (['Walk', 'Idle', 'Celebrate'].includes(clip.name)) w[clip.name] = model.mixer.clipAction(clip).play();
+          if (['Idle', 'Celebrate'].includes(clip.name)) w[clip.name] = model.mixer.clipAction(clip).play();
         // Nobody breathes in step.
         w.Idle.time = (i * 0.37) % 1;
         p.tag.classList.add('model-ready');
@@ -499,10 +510,10 @@ export function ballot(canvas, people, view) {
       if (w.mixer && actor.visible) {
         cheer = w.Celebrate ? cheer : 0;
         w.lift = snap ? cheer : T.MathUtils.damp(w.lift, cheer, 12, dt);
-        w.Walk.weight = walking * (1 - w.lift);
+        const stride = w.walk(dt, walking * (1 - w.lift), snap);
         if (w.Celebrate) w.Celebrate.weight = w.lift;
-        w.Idle.weight = Math.max(0, 1 - w.Walk.weight - w.lift);
-        w.mixer.update(reduced ? 0.001 : dt * (walking ? 1.4 : 1 + w.lift * 0.6));
+        w.Idle.weight = Math.max(0, 1 - stride - w.lift);
+        w.mixer.update(reduced ? 0.001 : dt * (1 + w.lift * 0.6));
         // Screaming from the bang, and still sobbing under the moon.
         if (chosen && t > FIRE - 0.15) {
           w.wail ??= wail(w.model, w.look?.av || 'fox');
@@ -588,15 +599,18 @@ export function ballot(canvas, people, view) {
       bubble.material.uniforms.tint.value.setHex(0xa9dcff).lerp(tint, glow);
       ambient.color.copy(moonlight).lerp(tint, glow * 0.35);
       ambient.intensity = 1.1;
+      scene.environmentIntensity = 0.12; // the carriage is far below
       cool.color.setHex(0x8fdfff).lerp(tint, glow);
       cool.intensity = 1.6 + glow * 2.4;
     } else {
       ambient.color.setHex(0xfff7ed);
-      ambient.intensity = 1.65;
+      ambient.intensity = fx && fx.on ? 0.95 : 1.65;
+      scene.environmentIntensity = 1.5;
       cool.color.setHex(0x8fdfff);
       cool.intensity = 1.4;
     }
-    renderer.render(scene, camera);
+    if (fx) fx.render([flash, light, ...puffs], !inSpace);
+    else renderer.render(scene, camera);
   }
   frame = requestAnimationFrame(draw);
   return {
@@ -605,6 +619,7 @@ export function ballot(canvas, people, view) {
       cancelAnimationFrame(frame);
       dispose(scene);
       end.dispose();
+      if (fx) fx.dispose();
       for (const map of [soft, ring, ...gun.textures, ...beyond.textures]) map.dispose();
       renderer.dispose();
       renderer.forceContextLoss();

@@ -19,7 +19,7 @@ export function canLook(limited) {
   return able;
 }
 
-export function look(renderer, scene, camera, { sun, floor = 0, wet = 1, haze = 0, hazeColor = 0x6f86c4, shadow = 0.42, reach = 9, lights = [], grade = [1.05, 1.04], exposure = 1, edge = 0.42 }) {
+export function look(renderer, scene, camera, { sun, floor = 0, wet = 1, haze = 0, hazeColor = 0x6f86c4, shadow = 0.42, reach = 9, lights = [], grade = [1.05, 1.04], exposure = 1, edge = 0.42, area = [44, 26], ownShadow = false }) {
   const half = { type: T.HalfFloatType, minFilter: T.LinearFilter, magFilter: T.LinearFilter, depthBuffer: false };
   const main = new T.WebGLRenderTarget(4, 4, { ...half, depthBuffer: true, samples: 4 });
   main.depthTexture = new T.DepthTexture(4, 4, T.UnsignedIntType);
@@ -63,7 +63,7 @@ export function look(renderer, scene, camera, { sun, floor = 0, wet = 1, haze = 
   flip.elements[13] = 2 * floor;
   twin.matrixAutoUpdate = twin.matrixWorldAutoUpdate = false;
   const above = [new T.Plane(new T.Vector3(0, 1, 0), -floor - 0.012)], hidden = [];
-  let shine = false, env;
+  let shine = false;
   const mirrorMap = { value: mirror.texture };
   function shiny(m) {
     const before = m.onBeforeCompile, kind = m.kind;
@@ -89,16 +89,20 @@ export function look(renderer, scene, camera, { sun, floor = 0, wet = 1, haze = 
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
   renderer.shadowMap.autoUpdate = false; // drawn once a frame, not once a pass
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(1024, 1024);
-  sun.shadow.radius = 7;
-  sun.shadow.normalBias = 0.02;
-  Object.assign(sun.shadow.camera, { left: -reach, right: reach, top: reach * 0.6, bottom: -reach * 0.6, near: 0.5, far: 26 });
-  const ground = new T.Mesh(new T.PlaneGeometry(44, 26), new T.ShadowMaterial({ color: 0x0a0c22, opacity: shadow, depthWrite: false }));
+  if (!ownShadow) {
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(1024, 1024);
+    sun.shadow.radius = 7;
+    sun.shadow.normalBias = 0.02;
+    Object.assign(sun.shadow.camera, { left: -reach, right: reach, top: reach * 0.6, bottom: -reach * 0.6, near: 0.5, far: 26 });
+  }
+  // A scene whose shadow already follows its traveller keeps its own patch of ground.
+  const ground = new T.Mesh(new T.PlaneGeometry(...area), new T.ShadowMaterial({ color: 0x0a0c22, opacity: shadow, depthWrite: false }));
   ground.rotation.x = -Math.PI / 2;
   ground.position.y = floor + 0.028;
   ground.receiveShadow = true;
   ground.renderOrder = 2;
+  ground.visible = !ownShadow;
   scene.add(ground);
 
   let w = 0, h = 0, seenAt = 0, spent = 0, frames = 0, warm = 0;
@@ -119,31 +123,41 @@ export function look(renderer, scene, camera, { sun, floor = 0, wet = 1, haze = 
     }
     spent = frames = 0;
   }
+  // The room seen from one spot, as light. Travellers and glows listed in without are left out of the picture.
+  const kept = [];
+  function probe([x, y, z], without = []) {
+    const cube = new T.WebGLCubeRenderTarget(128, { type: T.HalfFloatType });
+    const eye = new T.CubeCamera(0.1, 60, cube), away = [ground, ...without], seen = away.map((o) => o.visible), lit = scene.environment;
+    eye.position.set(x, y, z);
+    for (const o of away) o.visible = false;
+    scene.environment = null;
+    eye.update(renderer, scene);
+    scene.environment = lit;
+    away.forEach((o, i) => (o.visible = seen[i]));
+    const maker = new T.PMREMGenerator(renderer), light = maker.fromCubemap(cube.texture);
+    maker.dispose();
+    cube.dispose();
+    kept.push(light);
+    return light.texture;
+  }
   return {
+    get on() { return shine && tier > 0; },
+    set haze(v) { finish.uniforms.haze.value = v; },
+    probe,
     // Call once the baked room is in: it becomes the light on the travellers.
-    room(materials, floors, meshes, [x, y, z], strength = 1) {
-      const cube = new T.WebGLCubeRenderTarget(128, { type: T.HalfFloatType });
+    room(materials, floors, meshes, at, strength = 1, without = []) {
       scene.traverse((o) => { if (o.isMesh && o.material.isMeshBasicMaterial) o.castShadow = false; });
       for (const m of materials) if (m.kind === 'glow') { m.color.setScalar(2.5); undo.push(() => m.color.setScalar(1)); }
-      const eye = new T.CubeCamera(0.1, 60, cube);
-      eye.position.set(x, y, z);
-      const old = ground.visible;
-      ground.visible = false;
-      eye.update(renderer, scene);
-      ground.visible = old;
-      const maker = new T.PMREMGenerator(renderer);
-      env = maker.fromCubemap(cube.texture);
-      scene.environment = env.texture;
+      scene.environment = probe(at, without);
       scene.environmentIntensity = strength;
-      maker.dispose();
-      cube.dispose();
       for (const [light, power] of lights) { const was = light.intensity; light.intensity = power; undo.push(() => (light.intensity = was)); }
-      undo.push(() => { scene.environment = null; sun.castShadow = ground.visible = false; });
+      undo.push(() => { scene.environment = null; renderer.shadowMap.autoUpdate = true; if (!ownShadow) sun.castShadow = ground.visible = false; });
       floors.forEach(shiny);
       hidden.push(...meshes);
       shine = true;
     },
-    render(airborne = []) {
+    // reflect: false where there is no floor to see.
+    render(airborne = [], reflect = true) {
       pace();
       if (tier < 1) return renderer.setRenderTarget(null), renderer.render(scene, camera);
       renderer.getDrawingBufferSize(texel);
@@ -156,9 +170,9 @@ export function look(renderer, scene, camera, { sun, floor = 0, wet = 1, haze = 
         down.forEach((t, i) => t.setSize(Math.max(2, w >> (i + 1)), Math.max(2, h >> (i + 1))));
       }
       camera.updateMatrixWorld();
-      const full = tier > 1;
-      mirrorOn.value = full ? 1 : 0;
-      if (shine && full) {
+      const full = tier > 1, mirrored = full && reflect && wet > 0;
+      mirrorOn.value = mirrored ? 1 : 0;
+      if (shine && mirrored) {
         twin.matrixWorld.multiplyMatrices(flip, camera.matrixWorld).multiply(swap);
         twin.matrixWorldInverse.copy(twin.matrixWorld).invert();
         twin.projectionMatrix.copy(camera.projectionMatrix);
@@ -174,7 +188,7 @@ export function look(renderer, scene, camera, { sun, floor = 0, wet = 1, haze = 
         renderer.render(scene, twin);
         renderer.clippingPlanes = [];
         away.forEach((o, i) => (o.visible = seen[i]));
-        ground.visible = true;
+        ground.visible = !ownShadow;
       }
       renderer.shadowMap.needsUpdate = true;
       renderer.setRenderTarget(main);
@@ -201,7 +215,7 @@ export function look(renderer, scene, camera, { sun, floor = 0, wet = 1, haze = 
     dispose() {
       for (const t of [main, mirror, ao, ...down]) t.dispose();
       main.depthTexture.dispose();
-      env?.dispose();
+      for (const light of kept) light.dispose();
       noShade.dispose();
       ground.geometry.dispose();
       ground.material.dispose();

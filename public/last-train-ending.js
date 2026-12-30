@@ -4,6 +4,7 @@ import * as T from '/vendor/three-0.170.0.module.min.js';
 import { resolution, limited } from './last-train-resolution.js';
 import { character, standAt } from './avatars3d/studio.js';
 import { loadSet, polish, reflect } from './last-train-sets.js';
+import { look, canLook } from './last-train-look.js';
 import { pictures } from './last-train-pass.js';
 import { TEAM, noise, truthMoon } from './last-train-moon.js';
 
@@ -27,7 +28,8 @@ function softDot() {
 // people: [{ av, acc, won, tag }]. Each tag is the name plate this scene keeps beside its traveller.
 // clock() gives { calm, elapsed, side }: side is the width in pixels kept clear for the buttons on the right.
 export function mount(canvas, team, people, clock) {
-  const renderer = new T.WebGLRenderer({ canvas, antialias: !limited });
+  const fine = canLook(limited);
+  const renderer = new T.WebGLRenderer({ canvas, antialias: !limited && !fine });
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(30, 1, 0.1, 120);
   const stage = canvas.parentElement;
@@ -39,7 +41,9 @@ export function mount(canvas, team, people, clock) {
     rimLight = new T.DirectionalLight(tint, 2.6);
   sun.position.set(-3, 5, 7);
   rimLight.position.set(1, 6, -5);
-  scene.add(new T.HemisphereLight(0xf6f0ff, 0xffd2a8, 1.45), sun, rimLight);
+  const fill = new T.HemisphereLight(0xf6f0ff, 0xffd2a8, 1.45);
+  scene.add(fill, sun, rimLight);
+  let fx;
   const soft = softDot(),
     quad = new T.PlaneGeometry(),
     quality = resolution(),
@@ -76,6 +80,13 @@ export function mount(canvas, team, people, clock) {
       roof = new T.Raycaster(new T.Vector3(0.4, 9, STAND), new T.Vector3(0, -1, 0)).intersectObject(train, true)[0]?.point.y || 3.8;
       reflection = reflect(renderer, scene, 0, 1.6, 2.4);
       polish(set.materials, reflection.texture);
+      if (!fine) return;
+      // The moon is behind them, so their shadows fall forward over the roof.
+      rimLight.target.position.set(0, roof, STAND);
+      rimLight.position.set(1.5, roof + 6, STAND - 4.2);
+      scene.add(rimLight.target);
+      fx = look(renderer, scene, camera, { sun: rimLight, floor: roof, wet: 0, shadow: 0.5, area: [44, 2.2], edge: 0.36, lights: [[fill, 0.8], [sun, 2], [rimLight, 3.4]] });
+      fx.room(set.materials, [], [], [0, roof + 1.4, STAND + 0.6], 0.9, actors.map((a) => a.root));
     })
     .catch(() => {});
   pictures()
@@ -156,6 +167,7 @@ export function mount(canvas, team, people, clock) {
         .then((model) => {
           if (dead) return release(model.scene);
           standAt(model, 1.42, 0.02);
+          if (fine) model.scene.traverse((o) => { if (o.isMesh) o.castShadow = true; });
           const root = new T.Group(),
             rig = new T.Group();
           rig.add(model.scene);
@@ -212,6 +224,7 @@ export function mount(canvas, team, people, clock) {
     reflection?.dispose();
     for (const map of textures) map.dispose();
     release(scene);
+    fx?.dispose();
     renderer.dispose();
     renderer.forceContextLoss();
   };
@@ -388,7 +401,8 @@ export function mount(canvas, team, people, clock) {
       burst.attributes.position.needsUpdate = burst.attributes.color.needsUpdate = true;
       sparks.material.size = half * 0.055;
     }
-    renderer.render(scene, camera);
+    if (fx) fx.render();
+    else renderer.render(scene, camera);
     if (+canvas.dataset.loaded !== actors.length) canvas.dataset.loaded = actors.length;
     if (!actors.length) return;
     stage.classList.add('ready');

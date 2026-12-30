@@ -3,6 +3,7 @@ import { resolution, limited } from './last-train-resolution.js';
 import { face } from './last-train-face.js';
 import { character, standAt } from './avatars3d/studio.js';
 import { loadSet, polish, reflect } from './last-train-sets.js';
+import { look, canLook } from './last-train-look.js';
 
 // The dawn vote's floor in steps, around the rug's medallion. The server uses the same size.
 const WIDE = 16,
@@ -12,7 +13,8 @@ const WIDE = 16,
 // Timeline is relative to the room clock, including for a late join or reload.
 // With `vote`, the lounge floor is the dawn ballot: riders walk its four quarters and the camera sits close.
 export function procession(canvas, state, elapsed, riders, vote) {
-  const renderer = new T.WebGLRenderer({ canvas, antialias: !limited });
+  const fine = canLook(limited);
+  const renderer = new T.WebGLRenderer({ canvas, antialias: !limited && !fine });
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(40, 1, 0.05, 65);
   // Riders are placed through the lounge's own lens, even while the camera is still travelling to it.
@@ -26,6 +28,13 @@ export function procession(canvas, state, elapsed, riders, vote) {
   const cyan = new T.DirectionalLight(0x8fdfff, 1.4);
   cyan.position.set(2, 4, -4);
   scene.add(cyan);
+  if (fine) {
+    // Shadows cover the lounge floor, not the corridor behind it.
+    sun.target.position.z = 6.4;
+    sun.position.set(-3, 8, 8.4);
+    scene.add(sun.target);
+  }
+  const fx = fine && look(renderer, scene, camera, { sun, wet: 0.8, haze: 0.012, shadow: 0.5, reach: 10, edge: 0.34, lights: [[ambient, 0.85], [sun, 2.5], [cyan, 1.7]] });
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   function group(x, y, z) {
     const g = new T.Group();
@@ -64,6 +73,7 @@ export function procession(canvas, state, elapsed, riders, vote) {
       const reflection = reflect(renderer, scene, 0, 1.6, 6);
       polish([...lounge.materials, ...hall.materials], reflection.texture);
       reflected = reflection;
+      fx?.room?.([...lounge.materials, ...hall.materials], lounge.materials.filter((m) => m.map === lounge.maps.floor), [], [0, 1.3, 6], 1.4, walkers.map((w) => w.actor));
       dirty = true;
     })
     .catch(() => {});
@@ -138,6 +148,7 @@ export function procession(canvas, state, elapsed, riders, vote) {
           return;
         }
         standAt(model, 1.35, 0.04);
+        if (fine) model.scene.traverse((o) => { if (o.isMesh) o.castShadow = true; });
         rig.add(model.scene);
         w.mixer = model.mixer;
         if (w.rider) {
@@ -161,8 +172,8 @@ export function procession(canvas, state, elapsed, riders, vote) {
         }
         w.rider?.button.classList.add('model-ready');
         dirty = true;
-        for (const clip of model.animations)
-          if (['Walk', 'Idle'].includes(clip.name)) w[clip.name] = model.mixer.clipAction(clip).play();
+        w.walk = model.walk;
+        w.Idle = model.mixer.clipAction(model.animations.find((clip) => clip.name === 'Idle')).play();
       })
       .catch(() => {});
   }
@@ -310,8 +321,7 @@ export function procession(canvas, state, elapsed, riders, vote) {
         walking = !reduced && u > 0 && v < 1;
       }
       if (w.mixer) {
-        w.Walk.weight = walking ? 1 : 0;
-        w.Idle.weight = 1 - w.Walk.weight;
+        w.Idle.weight = 1 - w.walk(dt, walking ? 1 : 0, reduced);
         // Restore the unmodified clip pose before applying this frame's gestures.
         if (w.posed) {
           if (w.head) w.head.quaternion.copy(w.headPose);
@@ -322,7 +332,7 @@ export function procession(canvas, state, elapsed, riders, vote) {
             w.activeArm = null;
           }
         }
-        w.mixer.update(dt * (walking ? 1.4 : 1));
+        w.mixer.update(dt);
         w.posed = false;
         const r = w.rider;
         if (!reduced && r) w.speak?.(r.mouth);
@@ -351,7 +361,8 @@ export function procession(canvas, state, elapsed, riders, vote) {
         }
       }
     }
-    renderer.render(scene, camera);
+    if (fx) fx.render();
+    else renderer.render(scene, camera);
   }
   if (!riders) frame = requestAnimationFrame(draw);
   const disposeScene = () => {
@@ -359,6 +370,7 @@ export function procession(canvas, state, elapsed, riders, vote) {
     cancelAnimationFrame(frame);
     dispose(scene);
     reflected?.dispose();
+    if (fx) fx.dispose();
     renderer.dispose();
     renderer.forceContextLoss();
   };

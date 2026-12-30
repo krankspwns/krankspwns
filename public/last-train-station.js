@@ -199,7 +199,7 @@ export function mount(canvas, cast, timeline) {
           // A new look takes the old one's place on the platform.
           const old = actors.findIndex((a) => a.id === id);
           if (old >= 0) release(scene.remove(actors[old].root) && actors.splice(old, 1)[0].root);
-          const actor = { id, root, shadow, mixer: model.mixer, idle: clip('Idle'), walk: clip('Walk'), cheer: clip('Celebrate'), person, x: person.x, z: person.z, face: 0, stride: 0, hello: 0 };
+          const actor = { id, root, shadow, mixer: model.mixer, idle: clip('Idle'), walk: model.walk, cheer: clip('Celebrate'), person, x: person.x, z: person.z, face: 0, stride: 0, hello: 0 };
           Object.defineProperty(actor, 'i', { get: () => person.i });
           actor.cheer?.setEffectiveWeight(0);
           person.actor = actor;
@@ -390,16 +390,16 @@ export function mount(canvas, cast, timeline) {
         const want = going ? Math.atan2(dx, dz) : -tx * 0.05 + glance;
         actor.face += Math.atan2(Math.sin(want - actor.face), Math.cos(want - actor.face)) * (calm ? 1 : Math.min(1, dt * 8));
         const greet = cheer ? Math.min(1, actor.hello * 4) * (1 - actor.stride) : 0;
-        walk.weight = actor.stride;
+        const strides = walk(dt, actor.stride, true);
         if (cheer) cheer.weight = greet;
-        idle.weight = 1 - Math.max(actor.stride, greet);
+        idle.weight = 1 - Math.max(strides, greet);
         root.visible = true;
         root.scale.setScalar(1);
         root.position.set(actor.x, 0, actor.z);
         root.rotation.y = actor.face;
         shadow.visible = true;
         if (calm) mixer.setTime(i * 0.27);
-        else mixer.update(dt * (1 + 0.55 * actor.stride));
+        else mixer.update(dt);
         if (lobby && !actor.leaving && !actor.arriving) plate(actor.id, actor.x, 0, actor.z, 0.95);
         continue;
       }
@@ -441,10 +441,9 @@ export function mount(canvas, cast, timeline) {
       root.position.set(x, y, z);
       root.rotation.y = face;
       shadow.visible = z > 0.2;
-      walk.weight = stride;
-      idle.weight = 1 - stride;
+      idle.weight = 1 - walk(paused ? 0 : dt, stride);
       if (calm) mixer.setTime(i * 0.27);
-      else if (!paused) mixer.update(dt * (stride ? 1.55 : 1));
+      else if (!paused) mixer.update(dt);
     }
     met = true;
     places.forEach((m, i) => {

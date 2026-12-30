@@ -5,6 +5,7 @@ import { resolution, limited } from './last-train-resolution.js';
 import { character, standAt } from './avatars3d/studio.js';
 import { loadSet, polish } from './last-train-sets.js';
 import { cabin as buildCabin } from './last-train-cabin.js?cabin=9';
+import { look as finish, canLook } from './last-train-look.js';
 import { corridor, WIDE } from './last-train-hall.js';
 
 const clamp = T.MathUtils.clamp;
@@ -26,7 +27,8 @@ function dispose(root) {
   });
 }
 export function carriage(canvas, reduced, { onSpot, onStep } = {}) {
-  const renderer = new T.WebGLRenderer({ canvas, antialias: !limited, alpha: false });
+  const fine = canLook(limited);
+  const renderer = new T.WebGLRenderer({ canvas, antialias: !limited && !fine, alpha: false });
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(39, 2, 0.08, 28);
   scene.background = new T.Color(0x0c101e);
@@ -34,7 +36,8 @@ export function carriage(canvas, reduced, { onSpot, onStep } = {}) {
   // The rooms carry baked light. These three only shape the travellers, and follow the leader.
   renderer.shadowMap.enabled = !limited;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
-  scene.add(new T.HemisphereLight(0xffd9a8, 0x4a2338, 1.35));
+  const fill = new T.HemisphereLight(0xffd9a8, 0x4a2338, 1.35);
+  scene.add(fill);
   const key = new T.DirectionalLight(0xffd2a0, 1.9),
     moon = new T.DirectionalLight(0x8fb4ff, 1.1);
   key.castShadow = !limited;
@@ -47,6 +50,10 @@ export function carriage(canvas, reduced, { onSpot, onStep } = {}) {
   ground.receiveShadow = true;
   ground.visible = !limited;
   scene.add(ground);
+  // One finish for both rooms; each lights its own travellers.
+  const post = fine && finish(renderer, scene, camera, { sun: key, wet: 0.85, ownShadow: true, edge: 0.4, lights: [[fill, 0.5], [key, 2], [moon, 1.6]] });
+  const light = {};
+  let sets;
   const cube = new T.BoxGeometry(),
     quad = new T.PlaneGeometry(),
     mats = new Map();
@@ -243,6 +250,7 @@ export function carriage(canvas, reduced, { onSpot, onStep } = {}) {
       for (const { door } of bays) door.add(leaf.clone());
       collect(hallSet.scene, new T.Matrix4());
       collect(innerSet.scene, new T.Matrix4().makeRotationY(Math.PI).setPosition(0, 0, WIDE));
+      sets = [cabinSet, hallSet, innerSet];
       loaded = true;
     })
     .catch(() => {
@@ -286,8 +294,7 @@ export function carriage(canvas, reduced, { onSpot, onStep } = {}) {
     g.model = m;
     g.add(m.scene);
     if (!limited) m.scene.traverse((o) => { if (o.isMesh) o.castShadow = true; });
-    for (const name of ['Idle', 'Walk'])
-      g[name] = m.mixer.clipAction(m.animations.find((a) => a.name === name)).play();
+    g.Idle = m.mixer.clipAction(m.animations.find((a) => a.name === 'Idle')).play();
   }
   // Props follow the avatar's actual hand socket even on oversized legendary rigs.
   const tools = group(scene),
@@ -422,8 +429,7 @@ export function carriage(canvas, reduced, { onSpot, onStep } = {}) {
       g.yaw = g.yaw == null ? a : g.yaw + Math.atan2(Math.sin(a - g.yaw), Math.cos(a - g.yaw)) * (1 - Math.exp(-dt * 9));
       if (g.model) {
         g.model.scene.rotation.y = g.yaw;
-        g.Walk.weight = stride ? 1 : 0;
-        g.Idle.weight = 1 - g.Walk.weight;
+        g.Idle.weight = 1 - g.model.walk(dt, stride ? 1 : 0);
         g.model.mixer.update(dt);
       }
       if (g.parts) {
@@ -583,8 +589,7 @@ export function carriage(canvas, reduced, { onSpot, onStep } = {}) {
       if (g.key !== look.av + ':' + (look.acc || ''))
         dress(g, look).catch(() => canvas.dispatchEvent(new Event('modelerror')));
       if (!g.model) return;
-      const weight = i ? 0 : stride;
-      g.Walk.weight = weight;
+      const weight = g.model.walk(dt, i ? 0 : stride, true);
       g.Idle.weight = 1 - weight;
       const m = g.model;
       if (m.searching) {
@@ -593,7 +598,7 @@ export function carriage(canvas, reduced, { onSpot, onStep } = {}) {
       }
       if (m.headPose) m.head.quaternion.copy(m.headPose);
       if (m.rest) m.arm.quaternion.copy(m.rest);
-      m.mixer.update(reduced && weight < 0.01 ? 0 : dt * (1 + 0.35 * weight));
+      m.mixer.update(reduced && weight < 0.01 ? 0 : dt);
       if (!reduced && m.head) {
         m.headPose ??= new T.Quaternion();
         m.headPose.copy(m.head.quaternion);
@@ -670,7 +675,19 @@ export function carriage(canvas, reduced, { onSpot, onStep } = {}) {
     moon.position.set(lit.x + 1.6, 3.2, lit.z - 4);
     moon.target.position.copy(lit);
     ground.position.set(lit.x, 0.03, lit.z);
-    renderer.render(scene, camera);
+    if (post) {
+      const here = inside ? 'room' : 'hall', people = [...actors, ...visitors];
+      if (!light[here]) {
+        const at = [lit.x, 1.3, lit.z];
+        if (!light.room && !light.hall) {
+          const [c, h, i] = sets;
+          post.room([...c.materials, ...h.materials, ...i.materials], [...h.materials.filter((m) => m.map === h.maps.deck), ...c.materials.filter((m) => m.map === c.maps.room && m.kind === 'gloss')], [], at, 1, people);
+          light[here] = scene.environment;
+        } else light[here] = post.probe(at, people);
+      }
+      if (post.on) scene.environment = light[here];
+      post.render([ground, fx]);
+    } else renderer.render(scene, camera);
     return actors.every((g) => !g.visible || g.model);
   }
   return {
@@ -687,6 +704,7 @@ export function carriage(canvas, reduced, { onSpot, onStep } = {}) {
         }
       for (const parts of [pieces, ...shells.values()]) for (const { geometry } of parts) geometry.dispose();
       own?.dispose();
+      if (post) post.dispose();
       dispose(scene);
       renderer.dispose();
       renderer.forceContextLoss();

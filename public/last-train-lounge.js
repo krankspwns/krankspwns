@@ -861,7 +861,7 @@ window.createTrainLounge = ({ el, avatar, lobbyFigure, mountTravellers, send, re
       const stage = node('div', 'vestibule line-stage', canvas, ...tags);
       stage.style.setProperty('--tiles', Math.max(1, tags.length));
       const mine = (line = { stage, tags, view: { mode: 'vote', elapsed: () => elapsed() } });
-      import('/last-train-ballot.js?v=3')
+      import('/last-train-ballot.js?v=4')
         .then(({ ballot }) => {
           if (mine.dead) return;
           stage.classList.add('modelled');

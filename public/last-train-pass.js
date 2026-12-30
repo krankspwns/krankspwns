@@ -143,7 +143,7 @@ export function carriageEnd(scene, renderer, { reduced, limited, ready }) {
       for (const side of [-1, 1]) sheet(new T.MeshBasicMaterial({ color: 0x160c12, fog: false }), 14, 14, side * (edge + 6.9), 4, 0.03, 0);
       reflection = reflect(renderer, scene, 0, 1.6, 3);
       polish(set.materials, reflection.texture);
-      ready();
+      ready(set);
     })
     .catch(() => {});
   function streaks() {

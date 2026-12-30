@@ -213,3 +213,7 @@ Rules/API tests cover sealed introductions, independent fixed seating, stage ord
 The gear in the header opens Settings. **Room Rules** (sharing mode, speaking time, events, footsteps, observers, shuffle) are visible to everyone and editable by the host on the platform or after a journey. **Display** and **Sound & Feel** are per phone: colour scheme (Orient Navy default, Midnight Plum, Emerald Sleeper, Oxblood, Smoke & Brass), text size, calm mode, sound and vibration.
 
 Saboteurs see teammates on the carriage map and can read their votes. To choose the same target, walk to that door.
+
+## The picture finish
+
+`public/last-train-look.js` adds real shadows, floor reflections, contact shade, glow and film grading to every 3D scene: lobby, teams, boarding, night cabin and hallway, morning, lounge, vote, space reveal and ending. The room itself lights the travellers. The space reveal and the rooftop have no floor reflection, and the moon keeps its plain red or green so the result stays clear. A device that cannot hold the frame rate drops the reflections first, then the whole finish, and remembers that until the tab closes.
