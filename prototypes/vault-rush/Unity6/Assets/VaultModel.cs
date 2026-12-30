@@ -24,6 +24,10 @@ public class VaultModel
         if(enhanced && templates.TryGetValue(id,out var original)){
             root=UnityEngine.Object.Instantiate(original.root.gameObject).transform;
 
+            // Templates may currently be the controlled player. Never inherit
+            // the owner's additional silhouette material on another character.
+            if(original.highlighted)foreach(var part in root.GetComponentsInChildren<Renderer>(true))
+                part.sharedMaterials=new[]{part.sharedMaterial};
             // Map by hierarchy indices. Repeated eye and socket names are intentional.
             Transform Counterpart(Transform t)=>t==original.root?root:Counterpart(t.parent).GetChild(t.GetSiblingIndex());
             bones=Array.ConvertAll(original.bones,Counterpart);
@@ -32,12 +36,25 @@ public class VaultModel
         if(enhanced) templates[id]=this;
         LoadBody(id);
     }
+    bool highlighted;
+    public void Highlight(Material mask){
+        if(highlighted==(mask!=null))return;
+        highlighted=mask!=null;
+        foreach(var part in root.GetComponentsInChildren<Renderer>(true)){
+            var normal=part.sharedMaterial;
+            part.sharedMaterials=highlighted?new[]{normal,mask}:new[]{normal};
+        }
+    }
     void LoadBody(string id)
     {
         root = new GameObject(id).transform;
         bool classic = id == "classic";
-        using var data = new MemoryStream(classic ? 64 * 1024 * 1024 : 0);
-        using var source = new MemoryStream(Resources.Load<TextAsset>(id).bytes);
+        // Exported models are single-member gzip files. Use the bounded
+        // uncompressed size hint to avoid oversized or repeated buffer growth.
+        var packed=Resources.Load<TextAsset>(id).bytes;
+        int size=packed.Length>=18?BitConverter.ToInt32(packed,packed.Length-4):0;
+        using var data=new MemoryStream(size>0&&size<=128*1024*1024?size:0);
+        using var source=new MemoryStream(packed);
         using var zip = new GZipStream(source, CompressionMode.Decompress);
         zip.CopyTo(data);
         int end = Array.IndexOf(data.GetBuffer(), (byte)10);

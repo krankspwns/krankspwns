@@ -82,6 +82,9 @@ Shader "Vault/Rapids" {
               float3 blue=lerp(float3(.045,.28,.57),float3(.39,.86,1.),smoothstep(.24,.72,ribbon.r));
               float spray=smoothstep(.59,.81,ribbon.g+.14*swirl.r);
               rgb=lerp(rgb,blue,ice*.46*(1.-smoothstep(.65,.95,rgb.r)))+.05*swirl.r+ice*spray*.16;
+              float veil=smoothstep(.18,.77,ribbon.r+.18*(swirl.r-.5));
+              rgb*=lerp(1.,.54+.58*veil,ice);
+              rgb+=ice*float3(.21,.29,.32)*smoothstep(.52,.83,ribbon.g)*veil;
               alpha=lerp(alpha,smoothstep(.0,.39,alpha),.72+.26*ice);
            }
         }

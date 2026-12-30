@@ -42,13 +42,26 @@ public partial class Encounter
     UniversalRenderPipelineAsset livePipeline;
     RenderPipelineAsset savedPipeline;
     void OnDestroy(){
+        if(silhouette)Destroy(silhouette);
         if(Online)ExitRoom();
         if(livePipeline!=null){QualitySettings.renderPipeline=savedPipeline;Destroy(livePipeline);}
         Shader.SetGlobalFloat("_BossHit",0);Shader.SetGlobalVector("_SightTarget",Vector4.zero);
     }
 
+    VaultModel marked;
+    Material silhouette;
+    void Mark(VaultModel local){
+        if(local==marked)return;
+        marked?.Highlight(null);
+        marked=local;
+        if(local==null)return;
+        if(!silhouette)silhouette=new Material(Resources.Load<Shader>("LocalSilhouette"));
+        local.Highlight(silhouette);
+    }
+
     void Chase(Vector3 p,float dt)
     {
+        if(Refined)Mark(overview?null:party[active]);
         if(overview){
             ShowMap();
             returning=true;

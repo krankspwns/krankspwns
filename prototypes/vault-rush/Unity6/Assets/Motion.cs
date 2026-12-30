@@ -24,6 +24,7 @@ public partial class Encounter
             hipRest=hips.localPosition;
             rest=new[]{leg[0].localPosition,leg[1].localPosition};
         }
+        public float stridePhase,walkWeight;
         public void Face(float time,float strain){
             float blink=1-.9f*Max(0,1-Abs(Repeat(time,3.71f)-2.9f)*14);
             if(eyeL)eyeL.localScale=new Vector3(1,blink,1);
@@ -75,7 +76,12 @@ public partial class Encounter
     // precisely the distance travelled, then swing it forward on the recovery arc.
     void Gait(Transform runner,float meters,float dt)
     {
-        var rig=rigs[active];
+        AnimateRunner(rigs[active],runner,meters,dt,height,fistTime,landing,stagger,ref step,ref pace);
+    }
+
+    void AnimateRunner(Rig rig,Transform runner,float meters,float dt,float height,float fistTime,
+                       float landing,float stagger,ref float step,ref float pace)
+    {
         float speed=meters/Max(dt,.00001f);
         float run=Ease(1.8f,5,speed),air=Ease(0,.23f,height);
         float duty=Refined?.42f:Lerp(.6f,.30f,run);

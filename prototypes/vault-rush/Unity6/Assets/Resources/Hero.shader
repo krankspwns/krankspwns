@@ -14,7 +14,7 @@ Shader "Vault/Hero"
         Pass
         {
             Tags { "LightMode"="UniversalForwardOnly" }
-            AlphaToMask On
+            Stencil { Ref [_Guardian] WriteMask 1 Comp Always Pass Replace }
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
@@ -47,25 +47,15 @@ Shader "Vault/Hero"
             {
                 half4 c=i.tint*SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,i.uv);
                 clip(c.a-.3);
-                float coverage=1.;
-                if (_Guardian>.5 && _SightTarget.w>0.) {
+
+                if (_Refine<.5 && _Guardian>.5 && _SightTarget.w>0.) {
                     float3 ray=_SightTarget.xyz-_WorldSpaceCameraPos;
                     float3 pixel=i.ws-_WorldSpaceCameraPos;
                     float alongRay=dot(pixel,ray)/max(.001,dot(ray,ray));
                     float separation=length(pixel-saturate(alongRay)*ray);
                     float fade=(1.-smoothstep(.68,1.34,separation))*(1.-smoothstep(.96,1.015,alongRay));
                     float pattern=frac(52.982*frac(dot(floor(i.pos.xy),float2(.06711,.00584))));
-                    if(_Refine>.5){
-                        // Measure the opening in the player's plane. A world-space tube
-                        // balloons near the lens and exposes unrelated actors.
-                        float3 projected=pixel/max(alongRay,.06)-ray;
-                        float vertical=dot(projected,UNITY_MATRIX_V[1].xyz);
-                        float radius=length(projected-UNITY_MATRIX_V[1].xyz*vertical*.32);
-                        // Keep the full silhouette clear. MSAA softens only the rim.
-                        float front=1.-smoothstep(.93,1.01,alongRay);
-                        coverage=1.-front*(1.-smoothstep(1.03,1.25,radius));
-                        clip(coverage-.12);
-                    }else clip(pattern-.96*fade*_SightTarget.w);
+                    clip(pattern-.96*fade*_SightTarget.w);
                 }
                 float3 n=normalize(i.n);
                 float3 v=GetWorldSpaceNormalizeViewDir(i.ws);
@@ -92,7 +82,7 @@ Shader "Vault/Hero"
                 }else rgb+=_Guardian*_BossHit*float3(.55,.23,.06);
                 float peak=max(rgb.r,max(rgb.g,rgb.b));
                 if(peak>.76) rgb*= (.76+.24*(1-exp(-4.16667*(peak-.76))))/peak;
-                return half4(rgb,coverage);
+                return half4(rgb,1);
             }
             ENDHLSL
         }

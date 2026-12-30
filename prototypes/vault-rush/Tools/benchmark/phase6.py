@@ -45,7 +45,9 @@ def validate(log,expected=''):
         raise RuntimeError(str(log))
 for name in ('fixtures','movement'):call(['node',f'Tools/net/{name}.cjs'])
 dotnet=shutil.which('dotnet')
-if dotnet:call([dotnet,'run','--project','Tools/net/check'])
+if dotnet:
+    samples=sp.check_output(['node','Tools/net/movement.cjs','--seeded'],env=env,timeout=60)
+    sp.run([dotnet,'run','--project','Tools/net/check','--','seeded'],input=samples,env=env,check=True,timeout=180)
 if args.fixtures:raise SystemExit()
 app=out/'plus/VaultRush.app/Contents/MacOS/VaultRush'
 def native(folder,mode,marker=''):

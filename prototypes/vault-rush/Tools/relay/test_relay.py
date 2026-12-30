@@ -84,6 +84,20 @@ class RelayTest(unittest.TestCase):
         with self.assertRaises(SystemExit):
             relay.verify(run,"full")
 
+    def test_audit(self):
+        import contextlib,io
+        task=dict(id="audit-6a-001",original_id="classic-6a-004",mode="quick",audit_checks=["F06 Check visibility"])
+        relay.TASK.write_text(json.dumps(task))
+        with contextlib.redirect_stdout(io.StringIO()) as output, patch.object(relay.sp,"call",return_value=1):
+            self.invoke("status")
+            self.invoke("run","--worker-sha","1"*40)
+            Path("BenchRuns/audit-6a-001.md").write_text("Interrupted before camera capture")
+            self.invoke("package")
+        self.assertEqual(output.getvalue().count("F06 Check visibility"),3)
+        self.assertIn("F06 Check visibility",(relay.queue()[2]/"audit-checks.md").read_text())
+        with self.assertRaises(SystemExit):
+            relay.checklist(dict(task,audit_checks=["bad\ncheck"]))
+
     def test_invalid(self):
         for value in ("..","a/b","$x",""):
             with self.assertRaises(SystemExit):

@@ -111,7 +111,9 @@ Shader "Vault/Terraces"
         float warm=smoothstep(.24,.58,(c.g-c.b)/max(.04,c.g));
         metal*=lerp(1.,warm,gold*(1.-_Metal));
         enamel*=lerp(1.,.73+.31*saturate(n.y)+.23*fresnel,warm*gold);
-        rgb=lerp(rgb,enamel,metal);
+        float teal=smoothstep(.015,.11,min(c.g,c.b)-c.r)*(1.-garden);
+        rgb=lerp(rgb,enamel,metal*(1.-teal));
+        rgb=lerp(rgb,rgb*float3(.48,1.12,1.06),teal);
         if(leaf>.5){
            float violet=smoothstep(.02,.28,c.b-c.g);
            rgb*=lerp(float3(.89,.96,.91),float3(.65,.71,.82),violet)*(.81+.28*cloud.y+.13*grain.r);
@@ -125,8 +127,8 @@ Shader "Vault/Terraces"
         if(forge>.5){
            float2 warp=currents(planar*.16+_RushTime*.033);
            float seam=(1.-smoothstep(.003,.019+fwidth(cloud.x),abs(cloud.x+.08*warp.r-.55)));
-           float dark=step(c.g*1.6,c.r)*step(c.r,.32);
-           rgb+=float3(.96,.13,.003)*dark*seam*(.55+warp.g);
+           float dark=step(c.g*1.2,c.r)*step(c.r,.44)*step(c.b,.32);
+           rgb+=float3(2.1,.36,.012)*dark*seam*(.62+warp.g);
            rgb+=float3(.13,.026,0)*saturate(1.-length(p.xz-38.)*.17)*warp.x;
            if(hot>.23)return half4(lerp(rgb,magmaVR(p,_RushTime),smoothstep(.23,.55,hot)),alpha);
         }

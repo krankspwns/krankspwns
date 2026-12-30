@@ -110,6 +110,20 @@ def save(receipt,result):
     os.replace(tmp,receipt)
 
 
+def checklist(data):
+    if not data["id"].startswith("audit-"):
+        return ""
+    original=token(data.get("original_id"))
+    checks=data.get("audit_checks")
+    check(re.fullmatch(r"classic-6a-00[1-4]",original) and isinstance(checks,list)
+          and 0<len(checks)<=40 and all(isinstance(c,str) and c.isprintable()
+          and re.fullmatch(r"F[0-9]{2} .{1,300}",c) for c in checks),"Invalid audit checks")
+    return ("Independent Mac checks for "+original+"\n"
+            "Review each finding independently. In BenchRuns/"+data["id"]+".md give each ID "
+            "a verdict and evidence, or a reason it could not be tested. Keep failures reportable.\n"
+            +"".join("- "+c+"\n" for c in checks))
+
+
 def main():
     os.chdir(ROOT)
     parser = argparse.ArgumentParser()
@@ -122,6 +136,9 @@ def main():
     key = data["id"]
     mode = data["mode"]
     print(state, key, mode, sha, flush=True)
+    instructions=checklist(data)
+    if instructions:
+        print(instructions,flush=True)
     if args.action == "status" and state=="pending":
         local=Path("BenchRuns")/(key+".json")
         if local.exists():
@@ -181,6 +198,8 @@ def main():
     notes = work/(key+".md")
     check(notes.is_file() and 25 <= notes.stat().st_size <= 16384, "Write a concise sanitized Mac assessment in "+str(notes))
     report.mkdir(parents=True,exist_ok=True)
+    if instructions:
+        (report/"audit-checks.md").write_text(instructions)
     if result["status"] == "passed":
         verify(run,mode)
         for profile in (*PROFILES,"web"):
@@ -191,10 +210,19 @@ def main():
             shutil.copyfile(run/"pacing.csv",report/"pacing.csv")
         for pilot in PILOTS:
             shutil.copyfile(run/(pilot+".csv"),report/(pilot+".csv"))
+            extra=pilot+".corrections.csv"
+            if (run/extra).is_file():
+                shutil.copyfile(run/extra,report/extra)
         for shot in ("overview","gold","forge","water","leaves","ice"):
             for profile in ("high","previous"):
                 sp.run(["/usr/bin/sips","-Z","960","-s","format","jpeg","-s","formatOptions","82",
                         run/profile/"media"/("inspect-"+shot+".png"),"--out",report/(profile+"-"+shot+".jpg")],check=True)
+        if instructions:
+            for profile in ("high","previous"):
+                source=run/profile/"media"/"inspect-verdant-landing.png"
+                if source.is_file():
+                    sp.run(["/usr/bin/sips","-Z","960","-s","format","jpeg","-s","formatOptions","82",
+                            source,"--out",report/(profile+"-verdant.jpg")],check=True)
         # Match the Mac 001 combat sheet at 30 fps. Use existing frames only.
         for frame in (17, 101, 154, 219):
             source = run/"high"/"media"/f"captureAction{frame:04d}.jpg"

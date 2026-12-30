@@ -13,6 +13,8 @@ public partial class Encounter {
     readonly JArray pendingActions=new();
     long sequence,roundStart,previousTick,receivedAt,playhead,sentAt;
     float variance,correction;
+    readonly List<float> corrections=new();
+    int snaps,lockedResets;
     Vector3 residual,lastPrediction;
     bool initialized;
     static Vector3 World(JToken p)=>new(p.Value<float>("x"),p.Value<float>("y")+.018f,-p.Value<float>("z"));
@@ -70,7 +72,8 @@ public partial class Encounter {
         long index=(long)System.Math.Round((t-roundStart)*hz/1000d);
         int edge=0,turn=0;
         bool locked=me.Value<long>("pinUntil")>now||me.Value<long>("assembleUntil")>now||
-            me.Value<int>("hp")<=0||me["returnTrip"]!=null||me["dive"]!=null||me.Value<long>("rocketUntil")>now;
+            me.Value<int>("hp")<=0||me["returnTrip"]!=null||me["dive"]!=null||me.Value<long>("rocketUntil")>now||
+            me["hook"] is JObject||me.Value<long>("rushDue")>now||me.Value<long>("rushAt")>0;
         while(!locked&&t<end){
             long next=roundStart+(long)System.Math.Round(++index*1000d/hz);
             if(next>end)break;
@@ -93,6 +96,11 @@ public partial class Encounter {
             var old=lastPrediction+residual;
             residual=old+new Vector3((float)p.dx,(float)p.vy,-(float)p.dz)*dt-pos;
             correction=residual.magnitude;
+            if(automation!=""&&now>=roundStart){
+                corrections.Add(correction);
+                if(correction>2.5f)snaps++;
+                if(locked)lockedResets++;
+            }
             if(correction>2.5f||locked)residual=Vector3.zero;
         }
         residual*=Exp(-dt*(16+Min(22,20*correction)));

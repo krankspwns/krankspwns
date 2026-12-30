@@ -7,11 +7,16 @@ public sealed class RunnerPhysics {
     public double x,z,y,dx,dz,vy,face;
     double run,load,dashX,dashZ;
     long charge,slide,lastSlide,grounded,dash,buffer,stun,boost,wall,wallUntil;
+    long blow,swing,counter;
+    readonly int cooldown;
     bool twice,dashed;
     static double Length(double x,double z)=>Sqrt(x*x+z*z);
     public RunnerPhysics(JToken p){
         x=p.Value<double>("x");z=p.Value<double>("z");y=p.Value<double>("y");
         dx=p.Value<double>("dx");dz=p.Value<double>("dz");vy=p.Value<double>("vy");
+        blow=p.Value<long>("blow");swing=p.Value<long>("swing");counter=p.Value<long>("counter");
+        cooldown=p["robot"]?.Type==JTokenType.String&&!string.IsNullOrEmpty((string)p["robot"])?600:
+            p.Value<string>("item") switch {"hammer"=>950,"spear"=>700,_=>500};
         run=p.Value<double>("run");face=p.Value<double>("angle");
         load=p.Value<double>("bag")+p.Value<double>("crown");
         charge=p.Value<long>("charge");slide=p.Value<long>("slide");lastSlide=p.Value<long>("lastSlide");
@@ -44,11 +49,13 @@ public sealed class RunnerPhysics {
                 else{dash=now;dashed=true;vy=Max(vy,2.7);dashX=speed>.5?dx/speed:Sin(face);dashZ=speed>.5?dz/speed:Cos(face);}
                 break;
             case "slide":
-                if(y>floor+.05||lastSlide>now-1150)break;
+                if(blow!=0||y>floor+.05||lastSlide>now-1150)break;
                 if(speed<1.5){speed=1;dx=Sin(face);dz=Cos(face);}
                 double mult=Max(9.6,speed*1.15)/speed;dx*=mult;dz*=mult;lastSlide=slide=now;charge=0;break;
-            case "charge":charge=now;break;
-            case "punch":case "smash":charge=0;break;
+            case "charge":case "punch":case "smash":
+                if(swing>now-cooldown&&counter<=now)break;
+                if(op=="charge"){charge=now;break;}
+                charge=slide=counter=0;run=0;swing=now;blow=now+80;break;
         }
     }
     static bool Inside(double a,double b){
@@ -56,6 +63,8 @@ public sealed class RunnerPhysics {
         return Length(a,b)<=29.1||Length(a-31,b-31)<=11.4||(d>=27&&d<=36&&Abs(a-b)*.70710678<=5.65);
     }
     public void Tick(long now,double dt,double ax,double az){
+        // Web consumes actions before clearing a due hit on this tick.
+        if(blow<=now&&stun<=now)blow=0;
         double floor=FloorAt(x,z),m=Length(ax,az),dist=Length(Abs(x)-31,Abs(z)-31);
         bool moving=m>0,ground=y<=floor+.02,charging=charge>now-3000,walling=false;
         if(stun>now)Ease(0,0,20*dt);

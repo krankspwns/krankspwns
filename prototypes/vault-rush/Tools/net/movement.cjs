@@ -27,6 +27,23 @@ trace('stun',{dx:7,stun:start+310},{1:[-1,0]});
 trace('charge',{bag:205},{1:[1,0,'charge'],32:[1,0,'smash']});
 trace('wall',{x:28.1,z:0,y:.7,vy:1},{1:[0,1]},18);
 trace('stairs',{z:-18,y:.3},{1:[0,-1]},45);
+const flat={x:-7,z:0};
+for(const [name,turns] of Object.entries({
+ punch:{20:[1,0,"punch"]},airPunch:{10:[1,0,"jump"],15:[1,0,"punch"]},
+ smashSlide:{5:[1,0,"charge"],40:[1,0,"smash"],45:[1,0,"slide"]},
+ punchSlide:{20:[1,0,"punch"],25:[1,0,"slide"]},
+ slidePunch:{6:[1,0,"slide"],20:[1,0,"punch"]}
+}))trace(name,flat,{1:[1,0],...turns});
+if(process.argv.includes('--seeded')){
+ let seed=43;
+ const next=()=>seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+ const ops=['punch','slide','charge','smash','jump'];
+ for(let i=0;i<1000;i++){
+   const at=5+next()%12;
+   trace('pair'+i,flat,{1:[1,0],[at]:[1,0,ops[i%5]],[at+1+next()%12]:[1,0,ops[Math.floor(i/5)%5]]},35);
+ }
+ process.stdout.write(JSON.stringify({start,cases}));return;
+}
 const data=JSON.stringify({start,cases})+'\n';
 const file=path.join(__dirname,'../../Unity6/Assets/Resources/Steps.json');
 if(process.argv.includes('--write'))fs.writeFileSync(file,data);else assert.equal(data,fs.readFileSync(file,'utf8'));

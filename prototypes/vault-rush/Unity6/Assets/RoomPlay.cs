@@ -18,7 +18,6 @@ public partial class Encounter {
     string guest="Pilot",joinCode="";
     readonly Dictionary<string,VaultModel> actors=new();
     readonly Dictionary<string,Rig> poses=new();
-    readonly Dictionary<string,float> strides=new();
     readonly Dictionary<string,long> strikes=new();
     readonly VaultModel[] guardians=new VaultModel[2];
     bool roomStarted,firstPerson,pausedControls;
@@ -77,31 +76,31 @@ public partial class Encounter {
             bool self=id==link.id;
             if(!actors.TryGetValue(id,out var avatar)){
                 avatar=actors[id]=new VaultModel(Equipment.Body((string)p["av"],(string)p["acc"]));
-                poses[id]=new Rig(avatar);strides[id]=0;strikes[id]=0;
+                poses[id]=new Rig(avatar);strikes[id]=0;
             }
             Transform root=avatar.root;
             bool gone=p.Value<bool>("departed")||p.Value<bool>("out");
+            if(self)Mark(firstPerson||gone?null:avatar);
             root.gameObject.SetActive(!gone&&!(self&&firstPerson));
             if(gone)continue;
             Vector3 pos=self?mine:SamplePeer(p);
             float dist=Vector2.Distance(new Vector2(pos.x,pos.z),new Vector2(root.position.x,root.position.z));
             var pose=poses[id];
-            strides[id]+=Min(.25f,dist)*4.65f;
-            float lift=pos.y-ClassicFootY(pos);
-            float weight=Clamp01(dist/Max(.001f,dt*2))*(1-Ease(.04f,.42f,lift));
-            float stride=Sin(strides[id])*45*weight;
+            float lift=Max(0,pos.y-ClassicFootY(pos)-.02f);
             float age=(now-p.Value<long>("swing"))*.001f;
-            float punch=Ease(0,.08f,age)*(1-Ease(.1f,.33f,age));
             bool sliding=now-p.Value<long>("slide")<620;
             float hurt=1-Ease(0,330,now-p.Value<long>("hit"));
             root.position=pos;
             var yaw=self? -Heading*Rad2Deg:-p.Value<float>("angle")*Rad2Deg;
             root.rotation=Quaternion.Euler(0,yaw,0);
-            Pose(avatar,stride,punch);
-            pose.Face(sceneTime+strides[id]*.01f,Max(hurt,punch));
-            pose.hips.localPosition=pose.hipRest+Vector3.up*(sliding?-.26f:.025f*weight*Abs(Sin(strides[id])));
-            pose.torso.localRotation*=Quaternion.Euler((sliding?36:0)+hurt*22,0,p.Value<long>("wall")>0?18*p.Value<int>("wallSide"):0);
-            if(lift>.1f||sliding)pose.leg[0].localRotation=Quaternion.Euler(sliding?78:41,0,0);
+            AnimateRunner(pose,root,dist>.45f||sliding?0:dist,dt,lift,age,0,hurt,
+                          ref pose.stridePhase,ref pose.walkWeight);
+            pose.torso.localRotation*=Quaternion.Euler(sliding?36:0,0,p.Value<long>("wall")>0?18*p.Value<int>("wallSide"):0);
+            if(sliding){
+                pose.hips.localPosition=pose.hipRest-Vector3.up*.26f;
+                pose.leg[0].localRotation=Quaternion.Euler(78,0,0);
+                pose.leg[1].localRotation=Quaternion.Euler(-38,0,0);
+            }
             if(p.Value<long>("charge")>now-3000)pose.right.localRotation=Quaternion.Euler(-39,0,-26);
             if(p.Value<long>("hit")>strikes[id]){
                 strikes[id]=p.Value<long>("hit");var from=p.Value<float>("from");
@@ -109,16 +108,19 @@ public partial class Encounter {
             }
             fx.Contact(new Vector3(pos.x,ClassicFootY(pos)+.02f,pos.z),.62f,.48f/(1+Max(0,lift)));
         }
+        int warningCount=0;
         var guards=snapshot["world"]?["guards"] as JArray;
         for(int i=0;i<2;i++){
             var guard=guardians[i].root;
             bool show=guards!=null&&guards.Count>i&&guards[i].Value<int>("hp")>0;
             guard.gameObject.SetActive(show);
             if(!show)continue;
-            var g=guards[i];var pos=World(g);pos.y=ClassicFootY(pos);
+            var g=guards[i];var pos=GuardPosition(g,i);pos.y=ClassicFootY(pos);
             guard.SetPositionAndRotation(pos,Quaternion.Euler(0,-g.Value<float>("angle")*Rad2Deg,0));
+            Warn(guardians[i],g,now,ref warningCount);
             fx.Contact(pos+Vector3.up*.032f,1.9f,.61f);
         }
+        for(int n=warningCount;n<warnings.Count;n++)warnings[n].enabled=false;
         if(snapshot["loot"] is JArray coins)foreach(var item in coins){
             if(item.Value<long>("wait")>now||item.Value<long>("taken")>0)continue;
             Vector3 spot=World(item);
@@ -139,6 +141,47 @@ public partial class Encounter {
         fx.Finish(view,dt,sceneTime,high);
         if(automation!="")MeasurePilot(now);
     }
+    readonly List<LineRenderer> warnings=new();
+    Vector3 GuardPosition(JToken g,int slot){
+        if(history.Count<2)return World(g);
+        JToken Find(JObject frame)=>frame["world"]?["guards"] is JArray a&&slot<a.Count?a[slot]:null;
+        var a=Find(history[0]);var b=Find(history[1]);
+        if(a==null||b==null||(string)a["kind"]!=(string)b["kind"]||(World(a)-World(b)).sqrMagnitude>16)return World(g);
+        long t=history[0].Value<long>("tick"),u=history[1].Value<long>("tick");
+        return Vector3.Lerp(World(a),World(b),(playhead-t)/(float)Math.Max(1,u-t));
+    }
+    static Vector3 WarnPoint(Vector3 p)=>new(p.x,ClassicFootY(p)+.10f,p.z);
+    void Warn(VaultModel model,JToken g,long now,ref int used){
+        long at=g.Value<long>("at"),end=g.Value<long>("until");
+        bool wind=(string)g["mode"]=="wind";
+        float t=wind?Clamp01((now-at)/(float)Math.Max(1,end-at)):0;
+        float hit=1-Ease(0,370,now-g.Value<long>("slam"));
+        float lift=Ease(0,.72f,t)*(1-Ease(.8f,1,t));
+        model.Joint("Upper arm -1").localRotation=model.Joint("Upper arm 1").localRotation=Quaternion.Euler(138*lift-24*hit,0,0);
+        model.Joint("Helmet").localRotation=Quaternion.Euler(18*hit-12*lift,0,0);
+        if(!(g["zones"] is JArray zones)||zones.Count==0||(!wind&&hit<=0))return;
+        string skill=(string)g["skill"];
+        bool lane=(skill=="rush"||skill=="beam")&&zones.Count>1;
+        for(int i=0;i<(lane?1:zones.Count);i++){
+            if(used==warnings.Count)warnings.Add(Instantiate(ring));
+            var line=warnings[used++];line.enabled=true;
+            line.startColor=line.endColor=new Color(1,wind?.52f*(1-t):.88f,.07f);
+            line.widthMultiplier=.06f+.09f*(wind?t:hit);
+            Vector3 a=World(zones[i]);float r=zones[i].Value<float>("r");
+            line.positionCount=64;
+            if(lane){
+                Vector3 b=World(zones[zones.Count-1]);
+                var dir=(b-a).normalized;var side=Vector3.Cross(Vector3.up,dir)*r;
+                // Extend both ends by the server radius and follow stepped ground.
+                for(int j=0;j<64;j++){
+                    float u=j/16f;
+                    float x=Clamp01(u)-Clamp01(u-2),y=Clamp01(u-1)-Clamp01(u-3);
+                    line.SetPosition(j,WarnPoint(Vector3.Lerp(a-dir*r,b+dir*r,x)+side*(2*y-1)));
+                }
+            }else for(int j=0;j<64;j++)
+                line.SetPosition(j,WarnPoint(a+Quaternion.Euler(0,j*360f/64,0)*Vector3.right*r));
+        }
+    }
     bool announced,forced;
     int lastEdge=-1;
     Vector2 Scripted(long now){
@@ -157,7 +200,14 @@ public partial class Encounter {
         if(++visibleFrames%60==0)intervals.Add(FormattableString.Invariant($"{now},{link.packets},{link.ping},{variance:F2},{correction:F4},{link.retries}"));
         if(now-roundStart<11000)return;
         bool ok=gotPeer&&link.packets>120&&localRunner.Value<long>("seq")>0&&(!forced||link.retries>0)&&link.status=="Live";
-        System.IO.File.WriteAllLines(Flag("-metrics","pilot.csv"),intervals);
+        var file=Flag("-metrics","pilot.csv");
+        System.IO.File.WriteAllLines(file,intervals);
+        corrections.Sort();
+        float Percent(float p)=>corrections.Count==0?0:corrections[CeilToInt(corrections.Count*p)-1];
+        System.IO.File.WriteAllText(System.IO.Path.ChangeExtension(file,"corrections.csv"),
+            "count,median_m,p95_m,p99_m,max_m,snaps,locked_resets\n"+
+            FormattableString.Invariant($"{corrections.Count},{Percent(.5f):F5},{Percent(.95f):F5},{Percent(.99f):F5},{Percent(1):F5},{snaps},{lockedResets}\n"));
+        ok &= corrections.Count>0;
         Debug.Log(ok?"Native peer passed":"Native peer failed");
         Application.Quit(ok?0:1);
     }

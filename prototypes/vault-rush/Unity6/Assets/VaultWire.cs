@@ -59,6 +59,19 @@ public sealed class VaultLink:IDisposable {
     public string id,code;
     string token;
     public long skew;
+    long bestRtt=long.MaxValue,window;
+    bool synced;
+    void Align(long before,long after,long server){
+        long rtt=after-before;
+        if(rtt<0)return;
+        if(after-window>30000){window=after;bestRtt=long.MaxValue;}
+        bestRtt=Math.Min(bestRtt,rtt);
+        if(rtt>bestRtt+35)return;
+        long target=server-before-rtt/2;
+        long old=Interlocked.Read(ref skew);
+        Interlocked.Exchange(ref skew,synced?old+Math.Max(-5L,Math.Min(5L,target-old)):target);
+        synced=true;
+    }
     public static long Now=>DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
     public long Clock=>Now+Interlocked.Read(ref skew);
     public int delay,jitter,loss;
@@ -76,12 +89,17 @@ public sealed class VaultLink:IDisposable {
         long before=Now;
         using var response=op=="health"?await http.GetAsync(gateway+"?health=1",cancel):
             await http.PostAsync(gateway,new StringContent(data.ToString(Formatting.None),Encoding.UTF8,"application/json"),cancel);
-        var room=JObject.Parse(await response.Content.ReadAsStringAsync());
+        int statusCode=(int)response.StatusCode;
+        if(statusCode>=500||statusCode==408||statusCode==425||statusCode==429)throw new IOException();
+        var body=await response.Content.ReadAsStringAsync();
+        JObject room;
+        try{room=JObject.Parse(body);}
+        catch(JsonException)when(!response.IsSuccessStatusCode){throw new Denied("Entry refused");}
         if(!response.IsSuccessStatusCode){
             if((int)response.StatusCode<500)throw new Denied((string)room["error"]??"Entry refused");
             throw new IOException();
         }
-        if(room["now"]!=null)Interlocked.Exchange(ref skew,room.Value<long>("now")-(before+Now)/2);
+        if(room["now"]!=null)Align(before,Now,room.Value<long>("now"));
         return room;
     }
     void Offer(JObject room){
@@ -181,9 +199,17 @@ public sealed class VaultLink:IDisposable {
                 }
                 if(poll==null&&Now-checkpoint>3500)poll=Request("state");
                 if(poll!=null&&poll.IsCompleted){
-                    var next=await poll;
-                    if((string)next["phase"]!="run"||(string)next["live"]?["url"]!=uri.AbsoluteUri)return;
+                    // Checkpoints refresh room metadata. A transient HTTP failure
+                    // must not tear down the authoritative live stream.
+                    var finished=poll;
                     checkpoint=Now;poll=null;
+                    JObject next;
+                    try{next=await finished;}
+                    catch(Exception ex)when(!cancel.IsCancellationRequested &&
+                        (ex is IOException || ex is HttpRequestException || ex is OperationCanceledException)){
+                        continue;
+                    }
+                    if((string)next["phase"]!="run"||(string)next["live"]?["url"]!=uri.AbsoluteUri)return;
                 }
             }
         }finally{life.Cancel();try{await read;}catch{}}
