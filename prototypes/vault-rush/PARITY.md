@@ -1,0 +1,58 @@
+# Vault Rush • Phase 6 parity plan
+
+Audit against the web code in the shared branch at `120b0e73171e8ee55a9c59b4418fb3b7730ec5ab`, map 43. This is a plan for a client. The production server and protocol stay in place.
+
+The Unity lab currently supports an offline, fixed-deal Classic encounter, Fox, Rabbit, Panda, one stationary Golden Guardian, Titan Smash, local movement and a diagnostic HUD. The 12-player scene uses repeated models and scripted inputs. It cannot join a real room. Screenshots, geometry counts and offscreen timings do not establish gameplay parity.
+
+## Roster
+
+The authoritative inventory for asset preparation is `public/models/avatars/manifest.json`. Verify entitlements separately against the account API. There are 46 models, three exported and 43 outstanding.
+
+| Tier | Exported | Still to export and validate |
+|---|---|---|
+| Free | Fox, Panda, Rabbit | Cat, Dog, Bear, Frog, Lion, Pig, Koala, Owl, Tiger, Penguin, Monkey, Elephant, Mouse, Chicken, Cow, Dino, Unicorn |
+| Shop | — | Dragon, Robot, Alien, Ghost, Wizard, Ninja |
+| Legendary | — | Phoenix, Shadow Phoenix, Moon Wolf, Samurai, Thunder Tiger, Gold Lion, Reaper, Rose Princess, Butterfly Fairy, Star Witch, Pop Star |
+| Immortal | — | Chronarch, Cinder Oni, Lotus Queen, Sun Fox, Seraph, Leviathan, Pearl Mermaid, Moon Goddess |
+| Exclusive | — | King of Spades |
+
+Preserve the `avatars3d/studio.js` fit transforms, outfits, face animations and per-character scale. Verify all 14 accessory assets (aureole, crown, firewing, flower, halo, hat, headphones, horns, icecrown, laurel, mustache, shades, suncrest, tidehorns). Test wing, head, tail, glove, held-item and back sockets separately. Duplicate eye and mouth node names must be bound by stable index or path before adding facial animation to cloned rigs. Retain the existing three exports as regression fixtures. Verify every model during locomotion, action, suit assembly and podium shots.
+
+## Missing systems and acceptance criteria
+
+| Priority and milestone | Web behavior to match | Exit test |
+|---|---|---|
+| P0 · transport | `server/vault/index.js`, `lib/vault-live.js`, `public/vault/live.js`, `network.js` and `readiness.js`. Account or guest entry, server discovery and room reservation, handshake, roster, start gate, compact delta stream, stale-version rejection, reconnect and results. | Record sanctioned local fixtures for a full state, delta, missing base, reconnect and end. Replay without network access first. Then join a local two-player test room with one web player and one native player. |
+| P0 · movement | `map.js`, `simulation.js`, `motion.js`, `world.js`. Authoritative ground, collision and speed with carried weight, separation from players and bosses, wall run, double jump, air dash, slide, slide tackle, landing, momentum, charge and three-hit punch chain. First and third person, peek, camera-relative aim and lock, view switching. The prototype's dash, punches and stun response are local approximations. | Replay the same input sequence across both clients. Check nose-to-wall, rail slide, stairs, simultaneous contacts, stuns, blocked controls and correction after a late frame. |
+| P0 · input and HUD | `play.js`, `hud.js`, `radar.js`, `action-icons.js`, `style.css`. Landscape safe areas, separate touch identifiers for stick, aim and actions, held and released attacks, item swap, peek, mouse lock, keyboard hints, sensitivity, vibration, reduced motion. Recreate compass and timer, minimap, team colors, gold, HP and max HP, combo, KO, rank, status durations, hit markers and notices. | Move, aim and jump concurrently on real iOS and Android devices. Test both landscape directions, cutouts, focus loss, touch cancellation and a controller losing focus during a charge. Verify 60 and 120 Hz pacing separately. |
+| P1 · room and match loop | `lib/vault.js`, `play.js`, `finish.js`, `podium.js`. 1–12 seats, host changes, bot controls, manual team assignment, balanced Jade/Coral teams, solo, invites, exit, kick and 60 s inactivity removal. Countdown, five-minute timer, late-round warnings, rematch, ties, per-team breakdown, KO standings and solo/team podiums. | Finish solo, even-team and reconnecting matches with identical roster, scores and awards. Never let a client commit rewards. |
+| P1 · treasure and survival | 10/25/50/75 gems, loose drops, sack weight and central bank. The 1.5 s deposit pays 1.25× at 100 and 1.5× at 200. Preserve end-of-round haul, crown rules, supply-drop contests (2 s for 150 and speed), 30 s Gold Rush rotation (250), 150 gold per enemy KO. Match 100 starting HP, delayed regen, 2.4 s KO, sack and equipment loss, 2 s safe return and max-HP awards. | Replay exact values at 99/100 and 199/200, interruptions, competing claims, KO near timeout and overlapping deposits. |
+| P1 · props | Four randomized treasure chests. Royal 100 HP / 45 instant + 105 loose, Golden 150 / 75 + 175, Mythical 200 / 120 + 280. Respect 26 s chest respawn, loose loot hold and expiry, break animation, 16 randomized crates, active and spare gear, replacement, ammo, cooldown and swap. | Verify two attackers breaking a chest on the same tick, no duplicate rewards and correct collection delays. |
+| P1 · islands and map | Fixed geometry exists. Add shuffled biome deal, HD appearance toggle with compatible layout, animated vault and landmarks, loot placement, wind and ice, 12 randomized mushroom pads, speed lanes, transit seals, return cannons and single-user healing springs with expanding barrier, 3 s hold and 10 s cooldown. Keep retired moving and heat tiles disabled for map 43. | Test all 24 deals, every bridge in both directions, pad-to-landing paths, two simultaneous spring entrants, full health and barrier release. |
+| P2 · Guardians | `guardian.js`, `guardian-strikes.js`, `golden-skills.js`, `obsidian-skills.js`. Golden uses Titan Smash, Rocket Fist, Solar Barrage, Bull Rush and Divine Judgment. Obsidian uses Void Beam, Crystal Eruption, Black Hole, Shadow Blink and Dimensional Rift. Add rise, pursuit, line and area telegraphs, targeting, release, knockback, armor states, down, respawn and defeat. Support neutral three-life 150 HP guards and summoned one-life guards separately. Legacy slam/meteor/rift apply only to older rule sets. | Compare ten fixed-time replays. Verify impact volumes against target direction, correct jump avoidance, stagger, knockback, owner immunity, HP, assist attribution and damage-to-gold credit. Verify final blow pays the immediate share and +25 max HP. |
+| P2 · summons | `summons.js`, `island-fx.js`, `simulation.js`. 300 HP cores, claim on final blow, 30 s cooldown. Inferno summons Golden and Glacier Obsidian. Up to three distinct summoners per Guardian, 600/750/900 HP. Verdant suit uses Quake and Thorns, Astral Gravity and Plasma. Owner-only, 3.4 s protected assembly, independent 300 HP hull, taller view, normal attacks, item lockout, exit and destruction. No legacy passive aura bonuses or automatic 30 s suit expiry on map 43. | Verify ranged final hits, simultaneous claims, owner and team attribution, robot breaking while netted, pilot exit and reacquisition limits. |
+| P2 · presentation | `sound.js`, `duel-audio.js`, `hud.js`, `play.js` and shared platform services. Spatial cues, attack and pickup feedback, damage text, screen-edge shield, magnet and healing feedback, spring and pad reactions, settings and LiveKit membership across lobby/start/reconnect. Match friends, profiles, account inventory, shop access, language and 3D how-to-play flows via existing services. | Cross-platform voice test, mute, permission refusal, background/foreground, player departure, reduced motion and sound disabled. Validate kill feed and leaderboard against the server. |
+
+### Gear matrix for P2
+
+Use the deployed version's simulation fields for timings. Port presentations from `armoury.js`, `activation.js`, `strike-pose.js`, `spear-pose.js`, `dive-impact.js`, `nets.js`, `hands.js`, `shield-inside.js` and `explosion.js`. None of these ten items is playable in Unity yet.
+
+| Gear | Required coverage |
+|---|---|
+| Hammer | Seven uses, sweep, 1 s aim, rush and slam, stun, cooldown, aimed airborne dive |
+| Spear | Seven uses, stab, charged piercing throw, carry and wall pin, ground plunge |
+| Bomb | Two throws, direct impact or one bounce, radius damage, knockback, structure hits |
+| Net | Wide group trap for 3 s, movement inside, allies, enemies, robots, bosses and dissolving mesh |
+| Mine | Placement, delayed arming, 40 s expiry, enemy trigger and explosion |
+| Rocket | Three rides up to 4 s, steering, dismount, collisions, blast and knockback |
+| Hook | Two grapples, surface/player hit detection, cable, reeling, interrupted motion |
+| Bubble | Two-hit or 10 s expiry, burst and first-person shell |
+| Magnet | 7 s attraction within 4.5 m, collection ownership and first-person particles |
+| Medkit | Deploy, 900 ms setup, 10 s field, radius 3.4, 16 HP/s and ally filtering |
+
+## Network contract and rollout
+
+1. Keep the current Node authority. Authenticate through the existing gateway, including the map check and server readiness. Request a fresh short-lived grant. Keep server secrets outside the build and logs. A ticket lasts 12 seconds. Never ship a signing key.
+2. Connect to the assigned WSS endpoint. Send ticket plus delta, compact and metrics capabilities. Track frame IDs and bases. Reject unmatched patches, resync via the existing recovery path, and retain immutable prior samples for interpolation. Preserve motion mask order `x,z,y,dx,dz,vy,angle,run,grounded,seq`. Mirror Z and yaw only at the renderer boundary.
+3. Send sequenced controls with match start, including the correct action edge. Respect 20 ms send spacing and buffered-send limits. Separate 60 Hz server scheduling and simulation integration from client display rate. Reconcile pending local inputs after acknowledgments. Never feed interpolated poses back to the simulation. Test jitter, duplicate/missing frames, late input, server handoff and clock drift.
+4. Gate network work on local fixtures and a sandbox match. Do not change production routing or write to live rooms. Validate 12 seats, both server routes in staging, 5-minute thermal traces on phones, packet loss, voice, frame pacing, storage and startup before proposing any release. Keep Three.js available until capture, control, performance and protocol parity are reviewed.

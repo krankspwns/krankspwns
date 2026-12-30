@@ -16,7 +16,8 @@ public class VaultModel
     public Transform Joint(string name) => Array.Find(bones, b => b.name == name);
     static Vector3 Read3(BinaryReader r) => new Vector3(r.ReadSingle(), r.ReadSingle(), -r.ReadSingle());
 
-    public static bool enhanced;
+    public static bool enhanced, polish;
+    public static void ResetTemplates()=>templates.Clear();
     static readonly System.Collections.Generic.Dictionary<string,VaultModel> templates=new();
     public VaultModel(string id)
     {
@@ -52,10 +53,14 @@ public class VaultModel
         var textures = Array.ConvertAll(header.textures, length => {
             var tex = new Texture2D(2, 2, TextureFormat.RGBA32, true);
             if (!tex.LoadImage(r.ReadBytes(length), true)) throw new InvalidDataException(id);
-            if (classic) tex.anisoLevel=4;
+            if (classic) {
+                tex.anisoLevel=polish?8:4;
+                if(polish) tex.filterMode=FilterMode.Trilinear;
+            }
             return tex;
         });
-        var shader = Resources.Load<Shader>(classic ? "Citadel" : enhanced?"Enhanced":"VaultTint");
+        var shader = Resources.Load<Shader>(classic ? (polish?"Terraces":"Citadel") :
+            polish ? "Hero" : enhanced?"Enhanced":"VaultTint");
         foreach (var part in header.meshes)
         {
             var target = new GameObject(id + " mesh").transform;
@@ -104,7 +109,16 @@ public class VaultModel
                 target.gameObject.AddComponent<MeshFilter>().sharedMesh = mesh;
                 renderer = target.gameObject.AddComponent<MeshRenderer>();
             }
-            var mat = new Material(shader);
+            if(classic && polish) Garden.Shape(target,mesh,v,normals,colors,indices,part.style,part.texture);
+            bool stream=classic && polish && part.style==2;
+            var mat = new Material(stream?Resources.Load<Shader>("Rapids"):shader);
+            renderer.sharedMaterial=mat;
+            if(stream){
+                renderer.shadowCastingMode=ShadowCastingMode.Off;
+                mesh.UploadMeshData(true);
+                continue;
+            }
+            if(polish && id=="golden")mat.SetFloat("_Guardian",1);
             if (part.texture >= 0) mat.SetTexture("_BaseMap", textures[part.texture]);
             mat.SetFloat("_Metal", part.metal);
             mat.SetFloat("_Glow", part.glow);

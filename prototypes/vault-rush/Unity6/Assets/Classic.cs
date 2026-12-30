@@ -4,7 +4,7 @@ using static UnityEngine.Mathf;
 public partial class Encounter
 {
     // Keep the Mac's original matched scene available for every legacy benchmark.
-    static bool Classic => !LabMode || modeLab=="captureWalk" || modeLab=="captureClassic" || modeLab=="classic";
+    static bool Classic => Polished || !LabMode || modeLab=="inspectOld" || modeLab=="captureWalk" || modeLab=="captureClassic" || modeLab=="classic";
     [System.Serializable] struct Solid { public float x,z,ux,uz,r,h; }
     [System.Serializable] class Obstacles { public Solid[] solids; }
     Solid[] solids;
@@ -82,6 +82,19 @@ public partial class Encounter
             next+=dist<.00001f ? Vector3.right*range : new Vector3(x,0,-z)*(range/dist-1);
         }
         if (Inside(next)) return next;
+        if (Polished)
+        {
+            // Preserve the longitudinal component when brushing a diagonal rail.
+            Vector3 axis=new Vector3(Sign(next.x),0,Sign(next.z))*.70710678f;
+            float along=Vector3.Dot(next,axis);
+            if(along>=27 && along<=36){
+                Vector3 side=new Vector3(axis.z,0,-axis.x);
+                return axis*along+side*Clamp(Vector3.Dot(next,side),-5.149f,5.149f);
+            }
+            var origin=along>36?new Vector3(Sign(next.x)*31,0,Sign(next.z)*31):Vector3.zero;
+            Vector3 edge=origin+Vector3.ClampMagnitude(next-origin,along>36?10.899f:28.599f);
+            if(Inside(edge)&&(edge-previous).sqrMagnitude<.35f)return edge;
+        }
         var slide=new Vector3(next.x,0,previous.z);
         if (Inside(slide)) return slide;
         slide=new Vector3(previous.x,0,next.z);
@@ -126,6 +139,14 @@ public partial class Encounter
 
     void ShowMap()
     {
+        if(Polished){
+            float aspect=Max(.45f,view.aspect);
+            float fov=2*Atan(Max(.435f,.56f/aspect))*Rad2Deg;
+            view.fieldOfView=fov;
+            view.transform.position=new Vector3(0,95,-80);
+            view.transform.LookAt(new Vector3(0,-6,0));
+            return;
+        }
         view.fieldOfView=44;
         view.transform.position=new Vector3(0,100,-83);
         view.transform.LookAt(new Vector3(0,-8,0));

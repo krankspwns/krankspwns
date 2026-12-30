@@ -24,8 +24,9 @@ case "$action" in
  native)
     [[ $mode == base || $mode == plus ]] || exit 2
     export VAULT_MODE=${4:-$mode}
-    case "$VAULT_MODE" in "$mode"|classic|smoke|playtest|capture[A-Za-z]*|screenBase|screenPlus) ;; *) exit 2;; esac
+    case "$VAULT_MODE" in "$mode"|classic|polished|tour|inspect|inspectOld|smoke|playtest|capture[A-Za-z]*|screenBase|screenPlus) ;; *) exit 2;; esac
     [[ $VAULT_MODE =~ ^[A-Za-z0-9_]+$ ]] || exit 2
+    if [[ $VAULT_MODE == inspect* ]]; then test ! -e "media/$VAULT_MODE-overview.png"; fi
     if [[ $VAULT_MODE == capture* || $VAULT_MODE == playtest ]]; then
       [[ ! -e media/${VAULT_MODE}0000.jpg && ! -e media/${VAULT_MODE}0.png && ( $VAULT_MODE != playtest || ! -e media/play-000.png ) ]] || exit 2
     fi
@@ -35,7 +36,7 @@ case "$action" in
  web)
     case $mode in
       websync|fullsync) flags=();;
-      full|web|captureStill|captureWeb|replay) flags=(--disable-frame-rate-limit --disable-gpu-vsync);;
+      gallery|full|web|captureStill|captureWeb|replay) flags=(--disable-frame-rate-limit --disable-gpu-vsync);;
       *) exit 2;;
     esac
     exec "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \

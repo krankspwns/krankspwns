@@ -11,7 +11,8 @@ class Lab(SimpleHTTPRequestHandler):
  def do_GET(self):
   p=self.path.split('?')[0]
   if p=='/lab':return self.send(b'<body style="background:#112;color:white"><div id="report"></div><canvas style="width:94vw"></canvas><button hidden></button><select hidden></select><div role=status></div><script src="/vault/map.js"></script><script src="/vault/simulation.js"></script><script type=module src="/test.js"></script>', 'text/html')
-  if p in ['/test.js','/matched.js']:return self.send((Path(__file__).parent/p[1:]).read_bytes())
+  if p in ['/test.js','/matched.js','/gallery.js']:return self.send((Path(__file__).parent/p[1:]).read_bytes())
+  if p=='/lenses.json':return self.send((P/'Unity6/Assets/Resources/Lenses.json').read_bytes(),'application/json')
   if re.fullmatch('/[a-z]+[.]bytes',p):return self.send((P/('Unity6/Assets/Resources'+p)).read_bytes(),'application/octet-stream')
   if p=='/vault/full.js':return self.send((Path('vault/match-check.js').read_text().split('function metrics')[0]+'''
 export async function full(){

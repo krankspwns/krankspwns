@@ -20,7 +20,7 @@ def analyze(p):
  end=p.stat().st_mtime
  logs=[(g,r.get('chrome' if web else 'unity')) for t,g,r in watch if end-59<t<end-1]
  return dict(engine=engine,scene=s,width=int(w),height=480 if w=='960' else int(w)*9//16,cap=int(cap),run=int(i),frames=n,seconds=round(dur,3),fps=round(n/dur,2),low1=low(.01),low01=low(.001),median=pc(.5),p95=pc(.95),p99=pc(.99),worst=round(max(ts),3),cpu=med(a[1] for a in frames),gpu=med(a[2] for a in frames),gpuSamples=sum(1 for a in frames if a[2] and a[2]>0),calls=calls,triangles=tri,rssMiB=med(x/1024 for g,x in logs if x) if len(logs)>5 else None,devicePct=round(st.median(max(g) for g,x in logs if g),2) if len(logs)>5 and any(g for g,x in logs) else None,raw=str(p),hidden=d['tabHidden'] if web else None,trace=[round(st.mean(dt[k*n//120:(k+1)*n//120]),3) for k in range(120)])
-rows=[analyze(p) for p in sorted(pathlib.Path('data').glob('*-?-*-*-*.*')) if p.suffix in ('.csv','.json') and p.name.split('-')[0] in ('full','web','base','plus','websync','fullsync','screenBase','screenPlus','classic','smoke')]
+rows=[analyze(p) for p in sorted(pathlib.Path('data').glob('*-?-*-*-*.*')) if p.suffix in ('.csv','.json') and p.name.split('-')[0] in ('full','web','base','plus','websync','fullsync','screenBase','screenPlus','classic','polished','tour','smoke')]
 if any(r['engine']=='full' and r['run']==31 for r in rows):
  rows=[r for r in rows if r['engine']!='full' or not r['cap'] or r['run']>=30]
 if rows:

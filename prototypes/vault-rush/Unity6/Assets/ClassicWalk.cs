@@ -38,7 +38,7 @@ public partial class Encounter
                 yield return null;
                 yield return end;
                 if(frame==0)Debug.Log($"Classic first walk frame {Time.realtimeSinceStartup:F3}s");
-                SaveLab("captureWalk"+(frame++).ToString("D4"),true);
+                SaveLab(modeLab+(frame++).ToString("D4"),true);
             }
             Debug.Log($"Walk {corner} end={player.position} legs={leg} stationaryTicks={blocked} maxStep={rise:F3}");
             if(leg!=route.Length || blocked>0 || Mathf.Abs(player.position.y-.976f)>.01f)throw new System.Exception("Failed island approach "+corner);

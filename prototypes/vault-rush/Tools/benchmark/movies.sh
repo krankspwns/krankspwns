@@ -12,3 +12,9 @@ if test -e media/captureWalk1439.jpg && ! test -e Classic-walk.mp4; then
  grep -q 'Classic walk passed' captureWalk.log
  ffmpeg -loglevel error -framerate 30 -i media/captureWalk%04d.jpg -c:v libx264 -threads 5 -crf 16 -pix_fmt yuv420p -movflags +faststart Classic-walk.mp4
 fi
+for seq in captureAction captureJourney; do
+ if test -e media/${seq}0000.jpg && ! test -e "$seq.mp4"; then
+   grep -Eq 'Polished action passed|Classic walk passed' "$seq.log"
+   ffmpeg -loglevel error -framerate 30 -i "media/$seq%04d.jpg" -c:v libx264 -threads 5 -crf 16 -pix_fmt yuv420p -movflags +faststart "$seq.mp4"
+ fi
+done

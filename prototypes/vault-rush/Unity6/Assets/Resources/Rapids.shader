@@ -1,0 +1,55 @@
+Shader "Vault/Rapids" {
+ Properties { _Pool("Still water",Float)=0 }
+ SubShader {
+  Tags {"RenderPipeline"="UniversalPipeline" "Queue"="Transparent-40" "RenderType"="Transparent"}
+  Pass {
+   ZWrite Off Cull Off Blend SrcAlpha OneMinusSrcAlpha
+   HLSLPROGRAM
+   #pragma vertex Vert
+   #pragma fragment Frag
+   #include "RushSurface.hlsl"
+   float _Pool;
+   struct OutVR {float4 pos:SV_POSITION; float3 p:TEXCOORD0;float2 uv:TEXCOORD1;float3 tint:COLOR;};
+   OutVR Vert(float3 pos:POSITION,float2 uv:TEXCOORD0,float4 tint:COLOR) {
+      OutVR o;
+      o.p=TransformObjectToWorld(pos);
+      o.pos=TransformWorldToHClip(o.p);
+      o.uv=uv;
+      o.tint=tint.rgb;
+      return o;
+   }
+   half4 Frag(OutVR i):SV_Target {
+      float3 p=i.p;
+      float t=_RushTime;
+      float lava=step(i.tint.b,i.tint.r);
+      float3 froth=lerp(float3(.84,.99,1.),float3(1.,.64,.035),lava);
+      float2 offset=currents(p.xz*.13+t*.024)-.5;
+      float3 rgb;
+      float alpha;
+      if (_Pool>.5){
+        float2 q=p.xz-float2(38.25,-38.25);
+        float2 flow=currents(q*.3+offset*.2-t*.034);
+        float ripple=pow(saturate(.5+.5*sin(length(q)*16.-t*6.+flow.r*3.)),6.)*exp(-length(q)*.55);
+        float depth=saturate(1.-length(q)*.32);
+        rgb=lerp(float3(.14,.85,.78),float3(.008,.23,.38),depth)+ripple*.44+flow.g*.081;
+        alpha=.64+.24*depth;
+      }else{
+        float2 uv=i.uv;
+        float speed=lerp(1.3,.34,lava);
+        float2 stripe=float2(uv.x*2.7+offset.x*.16,p.y*.042+t*.14*speed);
+        float2 a=currents(stripe);
+        float2 b=currents(stripe*float2(2.3,1.66)+a*.07+float2(0.,t*.107*speed));
+        float mask=smoothstep(0.,.07,min(uv.x,1.-uv.x)+.06*(a.y-.42));
+        float nearPool=step(1.,p.y);
+        float plume=nearPool*(1.-smoothstep(1.56,2.01,p.y-.33*b.y));
+        float foam=smoothstep(.5,.84,.55*a.x+.45*b.y)*.84+plume*.79+.48*smoothstep(.87,1.,uv.y+a.y*.06);
+        float3 deep=i.tint*lerp(.42,1.15,a.y);
+        rgb=lerp(deep,froth,saturate(foam));
+        alpha=mask*lerp(.66,.99,saturate(foam+a.x*.47+lava))*smoothstep(-21.,-5.,p.y);
+      }
+      return half4(lerp(rgb,float3(.64,.78,1),distanceVeil(p)),alpha);
+   }
+   ENDHLSL
+  }
+ }
+}

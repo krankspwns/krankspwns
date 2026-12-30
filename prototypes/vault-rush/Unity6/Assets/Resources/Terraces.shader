@@ -1,0 +1,129 @@
+Shader "Vault/Terraces"
+{
+ Properties {
+    _BaseMap("Tint map",2D)="white"{}
+    _Metal("Metal",Float)=0
+    _Glow("Emission",Float)=0
+    _Style("Surface",Float)=0
+    _Cull("Culling",Float)=2
+ }
+ SubShader {
+  Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" }
+  Cull [_Cull]
+  HLSLINCLUDE
+  #include "RushSurface.hlsl"
+  TEXTURE2D(_BaseMap);
+  SAMPLER(sampler_BaseMap);
+  CBUFFER_START(UnityPerMaterial)
+    float _Metal,_Glow,_Style;
+  CBUFFER_END
+  struct Attributes { float3 pos:POSITION; float3 normal:NORMAL; float4 tint:COLOR; float2 uv:TEXCOORD0; };
+  struct SurfaceDataVR { float4 pos:SV_POSITION; float3 p:TEXCOORD0; float3 n:TEXCOORD1; float4 tint:COLOR; float2 uv:TEXCOORD2; };
+  float3 positionVR(Attributes i){
+    float3 p=TransformObjectToWorld(i.pos);
+    if (_Style==1 || _Style==3 || _Style==4) {
+        float grass=_Style==3?1.0:0.0;
+        float weight=grass?i.tint.a:(_Style==4?i.tint.a:.54);
+        float2 phase=p.xz*float2(.51,.37);
+        float gust=sin(_RushTime*1.64+phase.x+phase.y)+.45*sin(phase.y*3.4-_RushTime*2.56);
+        float2 away=p.xz-_Runner.xz;
+        float pressure=(1-smoothstep(.12,1.,length(away)))*(1-smoothstep(.4,1.4,abs(p.y-_Runner.y)));
+        p.xz+=weight*(float2(.049,.024)*gust+away*.48*pressure);
+        p.y+=weight*(.014*sin(phase.x*8.+_RushTime*3.)-.09*pressure);
+    }
+    return p;
+  }
+  ENDHLSL
+  Pass {
+   Tags { "LightMode"="UniversalForwardOnly" }
+   AlphaToMask On
+   HLSLPROGRAM
+   #pragma vertex Vert
+   #pragma fragment Frag
+   #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
+   #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
+   #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+   TEXTURE2D(_VaultHorizon);
+   SAMPLER(sampler_VaultHorizon);
+   SurfaceDataVR Vert(Attributes i){
+      SurfaceDataVR o;
+      o.p=positionVR(i);
+      o.pos=TransformWorldToHClip(o.p);
+      o.n=TransformObjectToWorldNormal(i.normal);
+      o.tint=i.tint;
+      o.uv=i.uv;
+      return o;
+   }
+   half4 Frag(SurfaceDataVR i):SV_Target {
+      float4 tex=SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,i.uv);
+      float alpha=saturate((tex.a-.44)/max(.08,fwidth(tex.a))+.5);
+      clip(alpha-.01);
+      float3 p=i.p;
+      float3 c=i.tint.rgb*tex.rgb;
+      float3 n=normalize(i.n),v=GetWorldSpaceNormalizeViewDir(p);
+      float2 planar=p.xz+p.y*float2(.52,.37);
+      float2 grain=currents(planar*.23);
+      float2 cloud=currents(planar*.046);
+      float garden=step(20.,min(abs(p.x),abs(p.z)));
+      float gold=smoothstep(.26,.66,c.r-c.b)*smoothstep(.12,.31,c.g);
+      float winter=garden*step(p.x,0.)*step(0.,p.z);
+      float ice=winter*smoothstep(.04,.45,c.b-c.r);
+      float gem=garden*step(p.x,0.)*step(p.z,0.)*smoothstep(.09,.29,c.b-c.g);
+      float hot=garden*step(0.,min(p.x,p.z))*smoothstep(.10,.46,c.r-c.g)*saturate(1.-c.g*2.2);
+      float leaf=step(.5,_Style);
+      float mineral=max(ice,gem);
+      float polished=max(_Metal,max(.84*gold,.79*mineral))*(1.-leaf);
+      float stone=(1.-leaf)*(1.-polished);
+      float vein=1.-smoothstep(.004,.024+fwidth(cloud.x),abs(cloud.x+.052*grain.x-.45));
+      c*=1.+stone*((grain.r-.5)*.092+(cloud.g-.5)*.14-.066*vein);
+      float3 r=reflect(-v,n);
+      float3 sky=skyReflection(r);
+      if(polished>.2 && _RushQuality>.5){
+         float2 uv=float2(.5+atan2(r.x,r.z)*.159155,.5+asin(clamp(r.y,-1.,1.))*.31831);
+         sky=SAMPLE_TEXTURE2D_LOD(_VaultHorizon,sampler_VaultHorizon,uv,lerp(5.,2.,polished)).rgb;
+      }
+      Light sun=GetMainLight(TransformWorldToShadowCoord(p));
+      float ndl=dot(n,sun.direction);
+      float lit=saturate((ndl+.13)/1.13)*sun.shadowAttenuation;
+      float fresnel=pow(1.-saturate(dot(v,n)),3.);
+      float rough=lerp(.76,.24,polished)+.09*(grain.x-.5);
+      float gloss=pow(saturate(dot(n,normalize(sun.direction+v))),lerp(150.,12.,rough))*lit;
+      float3 fill=lerp(float3(.32,.22,.21),float3(.49,.62,.85),.5+.5*n.y);
+      float3 rgb=c*(fill*.76+lit*sun.color*.84)*(1.-.46*polished);
+      rgb+=lerp(float3(.045,.045,.045),c,polished)*gloss*(.66+polished*2.9);
+      rgb+=polished*(sky*(c*.51+.09)+fresnel*(.14+.46*mineral));
+      rgb+=leaf*c*(.19+.28*saturate(-ndl))*float3(1.12,1.,.79);
+      rgb+=mineral*c*(.16+.28*vein+.2*sin(1.4*p.y+cloud.g*3.+_RushTime));
+      rgb+=hot*c*(.48+.34*sin(_RushTime*2.+p.y*3.+cloud.x*6.));
+      rgb+=c*_Glow*.8;
+      float peak=max(rgb.r,max(rgb.g,rgb.b));
+      if(peak>.69) rgb*=(.69+.31*(1.-exp(-3.22*(peak-.69))))/peak;
+      return half4(lerp(rgb,float3(.59,.71,.98),distanceVeil(p)),alpha);
+   }
+   ENDHLSL
+  }
+  Pass {
+    Name "ShadowCaster"
+    Tags { "LightMode"="ShadowCaster" }
+    ColorMask 0
+    ZWrite On
+    HLSLPROGRAM
+    #pragma vertex ShadowVert
+    #pragma fragment ShadowFrag
+    #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
+    float3 _LightDirection;
+    struct CastVR { float4 pos:SV_POSITION; float2 uv:TEXCOORD0; };
+    CastVR ShadowVert(Attributes i) {
+       CastVR o;
+       o.pos=TransformWorldToHClip(ApplyShadowBias(positionVR(i),TransformObjectToWorldNormal(i.normal),_LightDirection));
+       o.uv=i.uv;
+       return o;
+    }
+    half4 ShadowFrag(CastVR i):SV_Target {
+       clip(SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,i.uv).a-.44);
+       return 0;
+    }
+    ENDHLSL
+  }
+ }
+}

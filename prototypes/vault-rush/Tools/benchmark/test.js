@@ -2,6 +2,7 @@ const mode=location.search.slice(1),canvas=document.querySelector('canvas'),now=
 async function save(file,data){let r=await fetch('/'+file,{method:'POST',body:data instanceof Blob?data:JSON.stringify(data)});if(!r.ok)throw Error(file)}
 const snap=name=>new Promise(r=>canvas.toBlob(r)).then(b=>save('media/'+name+'.png',b));
 async function run(){
+ if(mode==="gallery"){await (await import("/gallery.js")).gallery(canvas,snap);return}
  if(mode==='replay'){
  let iframe=document.createElement('iframe');iframe.width=1920;iframe.height=960;iframe.src='/vault/guardian-replay.html?skill=titan&loop';document.body.prepend(iframe);
  await new Promise(r=>iframe.onload=r);let doc=iframe.contentDocument;

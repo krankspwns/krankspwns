@@ -34,6 +34,14 @@ public partial class Encounter : MonoBehaviour
         RenderSettings.sun = sun;
         VaultModel.enhanced=GraphicsSettings.currentRenderPipeline.name=="EnhancedPipeline";
         Debug.Log("Vault render profile: "+GraphicsSettings.currentRenderPipeline.name+" / enhanced="+VaultModel.enhanced);
+        VaultModel.ResetTemplates();
+        VaultModel.polish=Polished;
+        if(Polished){
+            VaultModel.enhanced=true;
+            Garden.Prepare();
+            Configure(!Application.isMobilePlatform && !System.Array.Exists(System.Environment.GetCommandLineArgs(),a=>a=="-balanced"));
+            fx=new Feedback();
+        }
         if (Classic) LoadClassic();
         else
         {
@@ -48,6 +56,7 @@ public partial class Encounter : MonoBehaviour
         ring.sharedMaterial = new Material(Resources.Load<Shader>("VaultTint"));
         ring.sharedMaterial.SetFloat("_Glow", 2);
         ring.shadowCastingMode = ShadowCastingMode.Off;
+        if(Polished) BindMotion();
         ResetFight();
         if (LabMode) { yield return Lab(); yield break; }
         yield return new WaitForEndOfFrame();
@@ -84,6 +93,7 @@ public partial class Encounter : MonoBehaviour
         Arms(0);
         view.transform.position = new Vector3(0,4.6f,-13.4f);
         view.transform.LookAt(new Vector3(0,2.02f,0));
+        if(Polished)ResetMotion();
     }
 
     static void Pose(VaultModel model, float stride, float punch)
@@ -106,6 +116,7 @@ public partial class Encounter : MonoBehaviour
     void Update()
     {
         if (LabMode) return;
+        if(Polished){walk=Input.GetKey(KeyCode.LeftControl);if(Input.GetKeyDown(KeyCode.F2))Configure(!high);}
         if (Input.GetKeyDown(KeyCode.P)) Capture();
         if (Input.GetKeyDown(KeyCode.R)) ResetFight();
         float x = (Input.GetKey(KeyCode.D)?1:0) - (Input.GetKey(KeyCode.A)?1:0);
@@ -119,18 +130,29 @@ public partial class Encounter : MonoBehaviour
     }
     void Advance(float dt,Vector3 input,int pick,bool sprint,bool leap,bool hit)
     {
-        if (!Playing) return;
+        if (!Playing) {
+            if(Polished) {
+                float decay=Mathf.Min(.12f,dt);
+                sceneTime+=decay;
+                flash=Mathf.Max(0,flash-decay);impact=Mathf.Max(0,impact-decay/.41f);
+                Chase(party[active].root.position,decay);DrawPolish(decay,sceneTime,false);
+            }
+            return;
+        }
         for (int i=0; i<3; i++)
         {
             if (pick!=i || i==active) continue;
+            if(Polished) rigs[active].Stand();
             Pose(party[active],0,0);
             var other = party[i].root;
             var old = party[active].root;
             var pos = old.position;
+            if(Polished)other.rotation=old.rotation;
             old.position = other.position;
             other.position = pos;
             active = i;
         }
+        if(Polished){StepPolished(dt,input,sprint,leap,hit);return;}
         Transform player = party[active].root;
         if (input.sqrMagnitude>0 && dash<=.68f) direction = input.normalized;
         if (sprint && dash<=0) dash=.86f;

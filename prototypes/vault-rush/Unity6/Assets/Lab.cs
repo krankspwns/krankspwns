@@ -59,7 +59,13 @@ public partial class Encounter
     }
     IEnumerator Lab(){
         var end=new WaitForEndOfFrame();Application.runInBackground=true;QualitySettings.vSyncCount=0;Application.targetFrameRate=-1;
-        if(modeLab=="captureWalk"){
+        if(modeLab=="inspect" || modeLab=="inspectOld"){
+            yield return InspectWorld(); Application.Quit();yield break;
+        }
+        if(modeLab=="captureAction"){
+            yield return ActionReview();Application.Quit();yield break;
+        }
+        if(modeLab=="captureWalk" || modeLab=="captureJourney"){
             yield return WalkClassic();
             Application.Quit();
             yield break;
@@ -86,10 +92,11 @@ public partial class Encounter
         giants[0]=boss;giants[1]=new VaultModel("golden");effects[0]=ring;effects[1]=Instantiate(ring);
         ResizeLab(1920,1080);Place(0,'B');yield return end;
         UnityEngine.Debug.Log("LAB Ready "+Time.realtimeSinceStartup+" "+SystemInfo.graphicsDeviceName+" "+SystemInfo.graphicsDeviceType);
-        if(modeLab=="captureClassic"){
+        if(modeLab=="captureClassic" || modeLab=="capturePolished"){
+            if(Polished)DrawPolish(0,1,true);
             VerifyCrossings();
             ShowMap();
-            yield return null; yield return end; SaveLab("captureClassic0");
+            yield return null; yield return end; SaveLab(modeLab+"0");
             view.fieldOfView=48;
             Vector3[] sites={new(31,0,-31),new(-31,0,-31),new(-31,0,31),new(31,0,31)};
             int shot=1;
@@ -97,12 +104,13 @@ public partial class Encounter
                 foreach(float distance in new[]{13f,33f}){
                     view.transform.position=site.normalized*distance+Vector3.up*5;
                     view.transform.LookAt(site+Vector3.up*2);
-                    yield return null; yield return end; SaveLab("captureClassic"+shot++);
+                    yield return null; yield return end; SaveLab(modeLab+shot++);
                 }
             }
             view.fieldOfView=27;
             Place(2.8f,'C');
-            yield return null; yield return end; SaveLab("captureClassic9");
+            if(Polished)DrawPolish(0,2.8f,true);
+            yield return null; yield return end; SaveLab(modeLab+"9");
             Application.Quit();yield break;
         }
         if(modeLab.StartsWith("capture")){
@@ -119,10 +127,17 @@ public partial class Encounter
             var jobs=new List<(int,int,char,int)>();
             foreach(int w in new[]{1920,960,2560,3840})foreach(char s in "CABDE")jobs.Add((w,w==960?480:w*9/16,s,0));
             foreach(int cap in new[]{60,120,0,0})jobs.Add((1920,1080,'C',cap));
-            if(modeLab=="classic"){
+            if(modeLab=="classic" || modeLab=="polished"){
                 jobs.Clear();
                 foreach(int width in new[]{1920,3840})foreach(int cap in new[]{0,120})
                     for(int repeat=0;repeat<3;repeat++)jobs.Add((width,width*9/16,'E',cap));
+            }
+            if(modeLab=="tour"){
+                jobs.Clear();
+                foreach(char workload in "VTA")foreach(int cap in new[]{0,120})jobs.Add((1920,1080,workload,cap));
+                for(int i=3;i<12;i++) cast[i].root.gameObject.SetActive(false);
+                giants[1].root.gameObject.SetActive(false);
+                effects[1].enabled=false;
             }
             bool windowed=modeLab.StartsWith("screen");
             if(windowed){
@@ -139,13 +154,20 @@ public partial class Encounter
                 string file=$"{pathLab}/data/{modeLab}-{s}-{w}-{cap}-{num++}.csv";
                 if(File.Exists(file))continue;
                 if(!windowed)ResizeLab(w,h);Application.targetFrameRate=cap==0?-1:cap;
+                if(modeLab=="tour")StartTour(s);
                 var sw=Stopwatch.StartNew();double last=0;bool measuring=false;
                 var samples=new List<(double,double,double,long,long)>(250000);
                 for(;;){
-                    Place((float)sw.Elapsed.TotalSeconds,s);FrameTimingManager.CaptureFrameTimings();
+                    float seconds=(float)sw.Elapsed.TotalSeconds;
+                    if(modeLab=="tour")Tour(s,seconds,Time.deltaTime);
+                    else {
+                        Place(seconds,s);
+                        if(Polished)DrawPolish(Time.deltaTime,seconds,true);
+                    }
+                    FrameTimingManager.CaptureFrameTimings();
                     yield return null;yield return end;
                     double now=sw.Elapsed.TotalSeconds;
-                    if(!measuring&&now>=15){measuring=true;sw.Restart();last=0;continue;}
+                    if(!measuring&&now>=15){measuring=true;if(modeLab=="tour")StartTour(s);sw.Restart();last=0;continue;}
                     if(!measuring)continue;
                     bool valid=FrameTimingManager.GetLatestTimings(1,timing)>0;
                     samples.Add(((now-last)*1000,valid?timing[0].cpuFrameTime:0,valid?timing[0].gpuFrameTime:0,calls.Valid?calls.LastValue:0,tris.Valid?tris.LastValue:0));last=now;
