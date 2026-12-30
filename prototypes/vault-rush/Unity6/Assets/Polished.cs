@@ -6,7 +6,7 @@ using static UnityEngine.Mathf;
 public partial class Encounter
 {
     static readonly bool OriginalRequested=System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-classic")>=0;
-    static bool Polished => LabMode ? modeLab=="tour" || modeLab=="polished" || modeLab=="capturePolished" || modeLab=="captureJourney" || modeLab=="captureAction" || modeLab=="inspect" :
+    static bool Polished => LabMode ? modeLab=="mobile" || modeLab=="tour" || modeLab=="polished" || modeLab=="capturePolished" || modeLab=="captureJourney" || modeLab=="captureAction" || modeLab=="inspect" :
         !OriginalRequested;
     Feedback fx;
     bool high;

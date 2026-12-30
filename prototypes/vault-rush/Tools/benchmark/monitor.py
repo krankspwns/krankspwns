@@ -2,7 +2,7 @@ import time,re,subprocess,pathlib,json
 def cmd(*args):return subprocess.check_output(args,text=True,errors='ignore')
 # lab.sh runs here. Ignore interactive players from other revisions.
 run=pathlib.Path.cwd()
-players={str(run/m/'VaultRush.app/Contents/MacOS/VaultRush') for m in ('base','plus')}
+players={str((run if (run/"plus").exists() else run.parent)/m/'VaultRush.app/Contents/MacOS/VaultRush') for m in ('base','plus')}
 while True:
  t=time.time()
  gpu=list(map(int,re.findall(r'"Device Utilization %"=(\d+)',cmd('ioreg','-r','-c','AGXAccelerator','-l'))))

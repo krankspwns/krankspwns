@@ -40,4 +40,4 @@ async function run(){
  await save('data/'+id+'.json',{id,s,w,h,cap,tabHidden,gpu,calls:stats.calls,triangles:stats.triangles,heap:performance.memory?.usedJSHeapSize,frames:frames.map(a=>[a.dt,a.js,a.gpu??null].map(x=>x===null?x:+x.toFixed(4)))});break}
  }}
 }
-run().then(()=>out.textContent='Complete').catch(e=>save('data/error-'+Date.now()+'.json',[mode,String(e),e.stack]));
+run().then(()=>out.textContent='Complete').catch(async e=>{out.textContent='Failed';await save('data/error-'+Date.now()+'.json',[mode,String(e),e.stack])});

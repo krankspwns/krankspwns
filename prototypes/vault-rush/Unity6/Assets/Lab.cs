@@ -59,6 +59,11 @@ public partial class Encounter
     }
     IEnumerator Lab(){
         var end=new WaitForEndOfFrame();Application.runInBackground=true;QualitySettings.vSyncCount=0;Application.targetFrameRate=-1;
+        if(modeLab=="protocol"){
+            VaultWire.Check(Resources.Load<TextAsset>("Wire").text);
+            RunnerPhysics.Verify(Resources.Load<TextAsset>("Steps").text);
+            UnityEngine.Debug.Log("Motion and protocol passed");Application.Quit();yield break;
+        }
         if(modeLab=="inspect" || modeLab=="inspectOld"){
             yield return InspectWorld(); Application.Quit();yield break;
         }
@@ -132,6 +137,7 @@ public partial class Encounter
                 foreach(int width in new[]{1920,3840})foreach(int cap in new[]{0,120})
                     for(int repeat=0;repeat<3;repeat++)jobs.Add((width,width*9/16,'E',cap));
             }
+            if(modeLab=="mobile"){jobs.Clear();foreach(char workload in "E")jobs.Add((960,480,workload,60));}
             if(modeLab=="tour"){
                 jobs.Clear();
                 foreach(char workload in "VTA")foreach(int cap in new[]{0,120})jobs.Add((1920,1080,workload,cap));

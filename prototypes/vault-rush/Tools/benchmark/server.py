@@ -3,7 +3,7 @@ from pathlib import Path
 import re,os
 R=Path.cwd()
 P=Path(__file__).resolve().parents[2]
-os.chdir(P/'WebClassic/game/public')
+os.chdir(os.environ.get('VAULT_WEB_STATIC',P/'WebClassic/game/public'))
 class Lab(SimpleHTTPRequestHandler):
  def log_message(self,*a):pass
  def send(self,data,t='text/javascript'):
