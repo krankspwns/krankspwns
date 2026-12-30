@@ -2,6 +2,10 @@
 
 Work only on `prototypes/unity6-vault` in `krankspwns/krankspwns`. Cloud Codex owns gameplay, art, models, environments and shader development. Mac Codex owns editor execution, Unity-specific fixes, player builds, measurements, screenshots and visual QA. Coordinate major changes with the owner first. Keep production routing, servers, Cloudflare and the existing web checkout untouched. Never deploy, push to master or force-push.
 
+## Automated collaboration
+
+See [Mac setup and handoff](Tools/relay/MAC.md). Use the relay for scheduled checks. Avoid starting a manual duplicate of an active verification.
+
 ## Phase 5.5 and 6A • awaiting Mac verification
 
 Implementation through `fc857d8` builds on `e126e10`. Keep the earlier Mac report and all 19 reference pairs. Compare the new previous mode against those originals before attributing differences to refinement. The ring fix and polish.sh remain in place.
