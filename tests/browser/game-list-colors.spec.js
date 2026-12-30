@@ -5,7 +5,7 @@ for(const width of [320,390,1100])test('J1 public game list and filters, '+width
   const titles=page.locator('.game-card:visible h2');
   await expect(titles).toHaveText(['Crown Clash','Last Train','Vault Rush']);
   await expect(page.locator('.game-card').first()).toHaveCSS('background-color','rgb(255, 255, 255)');
-  await expect(page.locator('.game-card').first()).toHaveCSS('color','rgb(16, 38, 74)');
+  await expect(page.locator('.game-facts').first()).toHaveCSS('color','rgb(69, 89, 120)');
   await expect(page.locator('[data-filter=all]')).toHaveCSS('background-color','rgb(86, 234, 211)');
   await page.screenshot({path:info.outputPath('picker.png')});
   for(const [category,game] of [['cards','Crown Clash'],['social','Last Train'],['action','Vault Rush']]){
@@ -31,6 +31,7 @@ test('owner catalog follows account changes and guests cannot resume a private t
   await expect(page.locator('.game-card')).toHaveCount(3);
   await page.goto('/bridge.html');
   await expect(page).toHaveURL(/\?games=1/);
+  await page.waitForFunction(()=>window.Platform?.accountReady());
   gm=true;
   await page.evaluate(()=>Platform.refreshAccount());
   await expect(page.locator('.game-card')).toHaveCount(7);
