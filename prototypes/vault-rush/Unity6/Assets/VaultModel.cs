@@ -11,12 +11,25 @@ public class VaultModel
     [Serializable] class Node { public string name; public int parent; public float[] pos; }
     [Serializable] class Part { public int node, count, tri, texture, glow; public bool skin; public float metal; }
     [Serializable] class Header { public Node[] nodes; public Part[] meshes; public int[] textures; }
-    public readonly Transform root;
-    readonly Transform[] bones;
+    public Transform root;
+    Transform[] bones;
     public Transform Joint(string name) => Array.Find(bones, b => b.name == name);
     static Vector3 Read3(BinaryReader r) => new Vector3(r.ReadSingle(), r.ReadSingle(), -r.ReadSingle());
 
+    public static bool enhanced;
+    static readonly System.Collections.Generic.Dictionary<string,VaultModel> templates=new();
     public VaultModel(string id)
+    {
+        if(enhanced && templates.TryGetValue(id,out var original)){
+            root=UnityEngine.Object.Instantiate(original.root.gameObject).transform;
+            var all=root.GetComponentsInChildren<Transform>(true);
+            bones=Array.ConvertAll(original.bones,b=>Array.Find(all,t=>t.name==b.name));
+            return;
+        }
+        if(enhanced) templates[id]=this;
+        LoadBody(id);
+    }
+    void LoadBody(string id)
     {
         root = new GameObject(id).transform;
         using var data = new MemoryStream();
@@ -40,7 +53,7 @@ public class VaultModel
             if (!tex.LoadImage(r.ReadBytes(length), true)) throw new InvalidDataException(id);
             return tex;
         });
-        var shader = Resources.Load<Shader>("VaultTint");
+        var shader = Resources.Load<Shader>(enhanced?"Enhanced":"VaultTint");
         foreach (var part in header.meshes)
         {
             var target = new GameObject(id + " mesh").transform;

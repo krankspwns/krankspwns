@@ -9,13 +9,50 @@ static class VaultSetup
 {
     const string Scene = "Assets/Encounter.unity";
 
-    static VaultSetup() => EditorApplication.delayCall += Setup;
+    static VaultSetup() { if (!Application.isBatchMode) EditorApplication.delayCall += Setup; }
+
+    public static void Build()
+    {
+        Setup();
+        var baseline=GraphicsSettings.defaultRenderPipeline;
+        if(System.Environment.GetEnvironmentVariable("VAULT_ENHANCED")=="1"){
+            var enhanced=AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>("Assets/EnhancedPipeline.asset");
+            if(!enhanced){
+                enhanced=Object.Instantiate((UniversalRenderPipelineAsset)baseline);
+                AssetDatabase.CreateAsset(enhanced,"Assets/EnhancedPipeline.asset");
+            }
+            var so=new SerializedObject(enhanced);
+            so.FindProperty("m_SoftShadowsSupported").boolValue=true;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            enhanced.useSRPBatcher=true;
+            enhanced.shadowDistance=42;
+            enhanced.shadowCascadeCount=2;
+            GraphicsSettings.defaultRenderPipeline=enhanced;
+            QualitySettings.renderPipeline=enhanced;
+            AssetDatabase.SaveAssets();
+        }
+        PlayerSettings.SetArchitecture(UnityEditor.Build.NamedBuildTarget.Standalone, 1);
+        PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.StandaloneOSX,false);
+        PlayerSettings.SetGraphicsAPIs(BuildTarget.StandaloneOSX,new[] {GraphicsDeviceType.Metal});
+        PlayerSettings.enableFrameTimingStats=true;
+        PlayerSettings.productName="VaultRush";
+        PlayerSettings.companyName="KrankspwnsLab";
+        PlayerSettings.fullScreenMode=FullScreenMode.Windowed;
+        PlayerSettings.defaultScreenWidth=1280;
+        PlayerSettings.defaultScreenHeight=720;
+        PlayerSettings.resizableWindow=true;
+        var build=BuildPipeline.BuildPlayer(new[]{Scene},System.Environment.GetEnvironmentVariable("VAULT_BUILD"),BuildTarget.StandaloneOSX,BuildOptions.None);
+        GraphicsSettings.defaultRenderPipeline=baseline;
+        QualitySettings.renderPipeline=baseline;
+        AssetDatabase.SaveAssets();
+        if(build.summary.result!=UnityEditor.Build.Reporting.BuildResult.Succeeded) throw new System.Exception("Build failed");
+    }
 
     [MenuItem("Vault Rush/Open encounter")]
     static void Setup()
     {
-        if (EditorApplication.isPlayingOrWillChangePlaymode || Application.isBatchMode) return;
-        if (EditorApplication.isCompiling || EditorApplication.isUpdating)
+        if (EditorApplication.isPlayingOrWillChangePlaymode) return;
+        if (!Application.isBatchMode && (EditorApplication.isCompiling || EditorApplication.isUpdating))
         {
             EditorApplication.delayCall += Setup;
             return;
@@ -34,7 +71,7 @@ static class VaultSetup
         QualitySettings.renderPipeline = pipeline;
         PlayerSettings.colorSpace = ColorSpace.Linear;
         AssetDatabase.SaveAssets();
-        if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().isDirty) return;
+        if (!Application.isBatchMode && UnityEngine.SceneManagement.SceneManager.GetActiveScene().isDirty) return;
         if (AssetDatabase.LoadAssetAtPath<SceneAsset>(Scene))
         {
             if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().path == "") EditorSceneManager.OpenScene(Scene);

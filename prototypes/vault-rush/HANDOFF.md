@@ -1,0 +1,60 @@
+# Vault Rush • Cloud and Mac handoff
+
+Work only on `prototypes/unity6-vault` in `krankspwns/krankspwns`. Cloud Codex owns gameplay, art, models, environments and shader development. Mac Codex owns editor execution, Unity-specific fixes, player builds, measurements, screenshots and visual QA. Coordinate major changes with the owner first. Keep production routing, servers, Cloudflare and the existing web checkout untouched. Never deploy, push to master or force-push.
+
+## Last verified state • 30 December 2026
+
+- Mac checkout `~/Documents/VaultRushLab`. Project `prototypes/vault-rush/Unity6`. Apple silicon Unity **6000.0.62f1** (f99f05b3e950), URP **17.0.4** resolved, Metal standalone. Open Assets/Encounter.unity. The scene builds its content at runtime. Press Play to see it.
+- Court, vault, Golden Guardian, Fox, Panda and Rabbit render with their outfits. WASD moves, Space jumps, left Shift dashes, F or click strikes, 1–3 swap avatars and R resets. The automated encounter checked movement, switching, dash, punch, telegraph, damage, jump avoidance and reset through the gameplay update function. No live network or physical input tests.
+- Local changes include batch scene and pipeline setup, a frame-timing-enabled Mac build, reusable input stepping, debug captures and a deterministic benchmark. The optional enhanced build uses shared meshes and textures for repeated rigs, soft cascaded shadows and an alternate highlight shader. Regular editor setup uses the baseline. Keep original resources and Unity metadata together.
+- [Latest measurements and actual player screenshots](Reports/README.md) · [Compact run summaries](Reports/summary.csv). In matched 1080p combat median uncapped rates were 693 FPS for Three.js, 2306 baseline and 2071 enhanced. These use different presentation paths. The separate web match reached 120 FPS capped. In the crowded 1080p test the enhanced build gained 12.7% over baseline in one pass.
+- The full dashboard, raw samples, PNGs and MP4s remain under the checkout's top-level `Reports/` on the Mac. Builds remain under `Builds/`. New runs use ignored `BenchRuns/RUN/` within this prototype. Share only reviewed summaries and small images.
+
+## Repeat a Mac test
+
+From this directory, use a fresh ID for each revision. Close interactive Unity Editor on this project before batch builds. Use bash, Python 3, the licensed editor, Chrome, Node and npm. FFmpeg handles video encoding. Pillow is needed only for comparison sheets.
+
+```bash
+lab=Tools/benchmark/lab.sh
+run=$(date +%Y%m%d-%H%M%S)
+bash "$lab" "$run" build base
+bash "$lab" "$run" build plus
+bash "$lab" "$run" native base playtest
+grep 'LAB PASS' "BenchRuns/$run/playtest.log"
+bash "$lab" "$run" native base captureBase
+bash "$lab" "$run" native plus capturePlus
+bash "$lab" "$run" native base
+bash "$lab" "$run" native plus
+bash "$lab" "$run" native base screenBase
+bash "$lab" "$run" native plus screenPlus
+```
+
+Run only one graphics workload at once. For optional device and RSS sampling run `bash Tools/benchmark/lab.sh RUN monitor` in another terminal and stop it with Ctrl-C afterwards. Substitute the same run ID. A single 75-second smoke test uses `native base smoke`. Default timed passes take about 30 minutes each. The player without lab environment variables is interactive.
+
+For WebClassic, use a fresh isolated web snapshot for the revision. `bash WebClassic/run.sh` extracts only if game/ is absent, builds, then serves the original on loopback 3092. Preserve any older snapshot before switching revisions. Start `bash Tools/benchmark/lab.sh RUN serve` separately for the instrumented copy on 3093. With the same ID run each web mode separately and close its test window after Complete.
+
+```bash
+bash "$lab" "$run" web captureStill
+bash "$lab" "$run" web captureWeb
+bash "$lab" "$run" web replay
+bash "$lab" "$run" web web
+bash "$lab" "$run" web websync
+bash "$lab" "$run" web full
+bash "$lab" "$run" web fullsync
+bash "$lab" "$run" stats
+bash "$lab" "$run" compare
+bash "$lab" "$run" movies
+```
+
+Use sync modes for cap conclusions. Stats writes local results.csv and results.js. Compare by scene, resolution and cap. Report the middle run by FPS for repeated combat. Keep raw traces local. Copy only the reviewed aggregate columns into Reports/summary.csv. Confirm the Metal device, pipeline log, actual render size and captured frames. Stop only lab-owned helpers.
+
+## Open issues and next steps
+
+- A background model service overlapped late enhanced and windowed tests. Recheck 4K and repeated combat under quiet conditions. Never stop unrelated services to benchmark.
+- Baseline stone highlights clip. Enhanced metal uses a sky approximation. The prototype still has exposed sky past the court, foot sliding, weak punch contact and a simple Titan ring. WebClassic has richer effects. The scripted combat loop and actual playtest serve different purposes.
+- The matched loader mirrors Unity resources and pose names. Keep Lab.cs and Tools/benchmark/matched.js in sync for skeleton, motion or camera changes. The web wrapper depends on match-check.js and world.js source markers. Validate them after web changes. Check duplicate rig joint names before extending the enhanced template cache.
+- Prioritize contact poses and event timing, mobile testing and a separate multiplayer client experiment before proposing migration. Preserve the current web game.
+
+## On “Sync and test”
+
+Fetch first. Inspect dirty paths and upstream history. Fast-forward when safe, preserve local edits and reconcile overlapping changes explicitly. Build and test the new revision, check materials, rigs and motion, capture footage, compare with the last measurements and update these notes. Fetch again before sharing a verified commit on the prototype branch only.

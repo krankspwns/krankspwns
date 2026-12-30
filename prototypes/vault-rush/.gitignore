@@ -8,3 +8,8 @@
 /Unity6/*.csproj
 /Unity6/*.sln
 /Comparison/Unity.png
+
+/BenchRuns/
+/Unity6/[Bb]uild*/
+**/__pycache__/
+.DS_Store

@@ -3,7 +3,7 @@ using System.IO;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-public class Encounter : MonoBehaviour
+public partial class Encounter : MonoBehaviour
 {
     readonly string[] names = { "Fox", "Panda", "Rabbit" };
     readonly VaultModel[] party = new VaultModel[3];
@@ -32,6 +32,8 @@ public class Encounter : MonoBehaviour
         sun.intensity = 1.1f;
         sun.transform.rotation = Quaternion.LookRotation(new Vector3(6,-9,5));
         RenderSettings.sun = sun;
+        VaultModel.enhanced=GraphicsSettings.currentRenderPipeline.name=="EnhancedPipeline";
+        Debug.Log("Vault render profile: "+GraphicsSettings.currentRenderPipeline.name+" / enhanced="+VaultModel.enhanced);
         new VaultModel("court").root.position = Vector3.zero;
         new VaultModel("vault").root.position = new Vector3(0,2.15f,34.5f);
         boss = new VaultModel("golden");
@@ -43,6 +45,7 @@ public class Encounter : MonoBehaviour
         ring.sharedMaterial.SetFloat("_Glow", 2);
         ring.shadowCastingMode = ShadowCastingMode.Off;
         ResetFight();
+        if (LabMode) { yield return Lab(); yield break; }
         yield return new WaitForEndOfFrame();
 #if UNITY_EDITOR
         Capture();
@@ -95,13 +98,22 @@ public class Encounter : MonoBehaviour
 
     void Update()
     {
+        if (LabMode) return;
         if (Input.GetKeyDown(KeyCode.P)) Capture();
         if (Input.GetKeyDown(KeyCode.R)) ResetFight();
+        float x = (Input.GetKey(KeyCode.D)?1:0) - (Input.GetKey(KeyCode.A)?1:0);
+        float z = (Input.GetKey(KeyCode.W)?1:0) - (Input.GetKey(KeyCode.S)?1:0);
+        var input = new Vector3(x,0,z).normalized;
+        int pick=-1;
+        for (int i=0;i<3;i++) if(Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha1+i)))pick=i;
+        Advance(Time.deltaTime,input,pick,Input.GetKeyDown(KeyCode.LeftShift),Input.GetKeyDown(KeyCode.Space),Input.GetMouseButton(0)||Input.GetKey(KeyCode.F));
+    }
+    void Advance(float dt,Vector3 input,int pick,bool sprint,bool leap,bool hit)
+    {
         if (!Playing) return;
-        float dt = Time.deltaTime;
         for (int i=0; i<3; i++)
         {
-            if (!Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha1+i)) || i==active) continue;
+            if (pick!=i || i==active) continue;
             Pose(party[active],0,0);
             var other = party[i].root;
             var old = party[active].root;
@@ -111,12 +123,9 @@ public class Encounter : MonoBehaviour
             active = i;
         }
         Transform player = party[active].root;
-        float x = (Input.GetKey(KeyCode.D)?1:0) - (Input.GetKey(KeyCode.A)?1:0);
-        float z = (Input.GetKey(KeyCode.W)?1:0) - (Input.GetKey(KeyCode.S)?1:0);
-        var input = new Vector3(x,0,z).normalized;
         if (input.sqrMagnitude>0 && dash<=.68f) direction = input.normalized;
-        if (Input.GetKeyDown(KeyCode.LeftShift) && dash<=0) dash=.86f;
-        if (Input.GetKeyDown(KeyCode.Space) && height<=0) jump=7;
+        if (sprint && dash<=0) dash=.86f;
+        if (leap && height<=0) jump=7;
         jump-=18*dt;
         height=Mathf.Max(0,height+jump*dt);
         if (height==0) jump=0;
@@ -131,7 +140,7 @@ public class Encounter : MonoBehaviour
         if (delta.magnitude<1.65f) delta = (delta.sqrMagnitude<.001f?Vector3.back:delta.normalized)*1.65f;
         delta=Vector3.ClampMagnitude(delta,8);
         player.position=center+delta+Vector3.up*height;
-        if ((Input.GetMouseButton(0)||Input.GetKey(KeyCode.F)) && attack<=0)
+        if (hit && attack<=0)
         {
             attack=.42f;
             if (delta.magnitude<=3 && height<1.5f)
@@ -183,6 +192,7 @@ public class Encounter : MonoBehaviour
 
     void OnGUI()
     {
+        if (LabMode) return;
         GUI.matrix=Matrix4x4.Scale(Vector3.one*(Screen.width/1100f));
         GUI.Box(new Rect(22,18,185,30),names[active]+"   •   "+hp+" / 100 HP");
         GUI.Box(new Rect(415,18,270,30),"GOLDEN GUARDIAN     "+armor+" / 150");
