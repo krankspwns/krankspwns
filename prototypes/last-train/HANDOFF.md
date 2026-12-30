@@ -1,0 +1,14 @@
+# Last Train • Mac verification 001
+
+Status REQUESTED. Use a clean separate clone of prototypes/unity6-train. Wait for an idle Mac after Vault and Crown Clash. Run one Unity job at a time. The launcher holds the shared lock until the app closes.
+
+With Node 22.18+ and licensed Unity 6000.0.62f1 with Mac support, from repository root run
+
+```sh
+npm ci --ignore-scripts --no-audit --no-fund
+bash prototypes/shared-unity/play.sh last-train
+```
+
+Play as Inspector against five bots. Check all six avatars and their labels, a cabin inspection, hideable private card, focus loss, morning, suspicion or pass, scrollable statements, voting, elimination, win reveal and replay. Capture public views with the private card closed. Verify that only the local card shows a living traveller's alignment and that replay clears prior reports. The existing sequential rules run on demand with a fixed role mix. This first practice table excludes simultaneous corridor movement, real-time timers, online rooms, voice and finished environment art.
+
+Record tested SHA, Unity version, pass/fail, issues and screenshots in prototypes/last-train/Reports/001 on this branch only. Include build errors if blocked. Keep BenchRuns, caches, player binaries, full logs and credentials out of Git. Skip if already reported. Do not edit the shared roster or any other checkout.
