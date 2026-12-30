@@ -391,7 +391,11 @@ export function mount(canvas, cast, timeline) {
         actor.face += Math.atan2(Math.sin(want - actor.face), Math.cos(want - actor.face)) * (calm ? 1 : Math.min(1, dt * 8));
         const greet = cheer ? Math.min(1, actor.hello * 4) * (1 - actor.stride) : 0;
         const strides = walk(dt, actor.stride, true);
-        if (cheer) cheer.weight = greet;
+        if (cheer) {
+          cheer.weight = greet;
+          cheer.timeScale = 0;
+          cheer.time = Math.min(cheer.getClip().duration, 1.7 - actor.hello);
+        }
         idle.weight = 1 - Math.max(strides, greet);
         root.visible = true;
         root.scale.setScalar(1);

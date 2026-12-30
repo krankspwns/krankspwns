@@ -94,11 +94,10 @@ export function celebrate(stage,team,options){
     if(!document.hidden&&stage.clientWidth&&ms-last>=1000/30-1){
       last=ms;
       const t=still ? .6 : ms/1000;
-      for(const {m,i,x,base,period} of actors){
-        const u=t/period+i*.16;
+      for(const {m,i,x,period} of actors){
+        const u=still ? .5 : t/period+i*.16;
         m.mixer.setTime(u*period);
         m.scene.rotation.y=-x*.15+.12*Math.sin(Math.PI*2*u);
-        m.scene.position.y=base+.27*Math.pow(Math.max(0,Math.sin(Math.PI*2*u)),2);
       }
       view.draw();
       if(!still)confetti(ctx,t,coral);
@@ -128,7 +127,7 @@ export function celebrate(stage,team,options){
       root.add(m.scene);
       const clip=m.animations.find(a=>a.name==='Celebrate')||m.animations[0];
       m.mixer.clipAction(clip).play();
-      actors.push({m,i,x,base:m.scene.position.y,period:clip.duration});
+      actors.push({m,i,x,period:clip.duration});
     });
     canvas.addEventListener('webglcontextlost',()=>{if(!disposed)fallback()},{once:true});
     draw(performance.now());

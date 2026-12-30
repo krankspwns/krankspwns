@@ -101,7 +101,8 @@ export function throwPose(a,cast,grounded){
   const arm=right.joint;
   const elbow=a.model.elbow ||= addElbow(a.model.scene,arm,a.palm);
   const {bend,up,draw,lift,turn,reach,finish,plant,lean}=cast;
-  torso?.joint.rotateX(.51*lean-.1*draw);
+  // Lean away on the draw and point the free hand at the target.
+  torso?.joint.rotateX(.51*lean-.2*draw);
   head?.joint.rotateX(-.28*lean);
   // Keep the elbow outside the head. It leads the hand for the first part
   // of the forward stroke, then the forearm straightens through release.
@@ -119,11 +120,11 @@ export function throwPose(a,cast,grounded){
   elbow.quaternion.slerp(identity,1-bend);
   head?.joint.rotateY(.37*turn-.22*reach);
   head?.joint.rotateX(-.1*reach);
-  left?.joint.rotateX(-.94*turn+.81*reach);
+  left?.joint.rotateX(-1.42*turn+.88*reach);
   if(grounded&&back&&front){
-    front.joint.position.z+=.063*plant;
-    back.joint.position.z-=.063*plant;
-    front.joint.rotateX(-.4*plant+.27*reach);
+    front.joint.position.z+=.1*plant;
+    back.joint.position.z-=.085*plant;
+    front.joint.rotateX(-.46*plant+.27*reach);
     back.joint.rotateX(.38*plant+.24*reach);
   }
 }

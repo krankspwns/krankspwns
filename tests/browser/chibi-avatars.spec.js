@@ -86,6 +86,8 @@ test('Crown Clash shop lets touch gestures and animations change the rendered ch
   });
   await swipe('touchStart', 0.35);
   await swipe('touchMove', 0.65);
+  // Lift from a still finger: a flick under a paused clock swallows the next tap.
+  await new Promise(done => setTimeout(done, 200));
   await swipe('touchEnd');
   await page.clock.runFor(50);
   expect((await frame()).equals(front)).toBe(false);

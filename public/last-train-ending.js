@@ -298,13 +298,17 @@ export function mount(canvas, team, people, clock) {
           start = 1.7 + Math.abs(x) * 0.17,
           u = T.MathUtils.clamp((t - start) / 0.6, 0, 1);
         root.visible = u > 0;
-        // They drop in with a bounce, then jump for joy one after another.
-        const hop = calm || t < start + 1 ? 0 : Math.max(0, Math.sin(time * 3.1 + i * 1.9)) ** 3 * (Math.sin(time * 0.6 + i * 2.4) > 0.1 ? 0.24 : 0);
+        // They drop in with a bounce, then each celebrates in their own way.
         root.position.set(x * gap, roof + rumble, STAND);
-        rig.position.y = (1 - ease(u, 0, 0.75)) * 2.8 + Math.sin(Math.PI * T.MathUtils.clamp(u * 2.6 - 1.6, 0, 1)) * 0.22 + hop;
+        rig.position.y = (1 - ease(u, 0, 0.75)) * 2.8 + Math.sin(Math.PI * T.MathUtils.clamp(u * 2.6 - 1.6, 0, 1)) * 0.22;
         root.rotation.y = -x * 0.06;
         if (party) {
-          const joy = calm ? 0.6 : 0.35 + 0.65 * Math.max(0, Math.sin(time * 0.9 + i * 1.3));
+          // Two rounds of joy, then a breather. The clip begins and ends at rest, so the change never shows.
+          const span = party.getClip().duration,
+            beat = Math.max(0, t - start - 0.8) / span + (i % 3),
+            joy = calm ? 1 : t < start + 0.8 || Math.floor(beat) % 3 === 2 ? 0 : 1;
+          party.timeScale = 0;
+          party.time = calm ? span / 2 : (beat % 1) * span;
           party.weight = joy;
           idle.weight = 1 - joy;
         }

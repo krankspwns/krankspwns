@@ -4,6 +4,7 @@ import * as T from '/vendor/three-0.170.0.module.min.js';
 import { dressSculpt } from './fabric.js';
 import { loadGLB } from './glb-loader.js';
 import { gaits, walker } from './gait.js';
+import { moves } from './moves.js';
 
 // Measure once in the rest pose. Hats and wings must never shrink a player.
 export function standAt(model, height, floor = 0) {
@@ -92,7 +93,7 @@ export async function character(id, acc = '') {
     loadGLB(T, '/models/avatars/' + id + '.glb'),
     acc ? equipment(acc) : null,
   ]);
-  g.animations = gaits(id, g.scene, g.animations);
+  g.animations = moves(id, g.scene, gaits(id, g.scene, g.animations));
   dressSculpt(id, g.primitives);
   const toggleOutfit = fit(g.scene,id,g.primitives);
   // Measure Ghost from hem to dome, excluding the orbiting stars. Scale the

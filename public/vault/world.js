@@ -11,6 +11,7 @@ import {spearMotion,throwPose,firstPersonThrow,firstPersonDive} from './spear-po
 import {netLauncher,netEffects} from './nets.js';
 import {explosions} from './explosion.js';
 import {stride,follow,reconcile} from './motion.js';
+import {strikeMotion,tossMotion,TOSSED} from './strike-pose.js';
 import {swingTrail} from './armoury.js';
 import {chestKick} from './treasure.js';
 import {healingAreas,springLift,springRecoil} from './healing.js';
@@ -806,7 +807,9 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
         }
       }
       a.struck=p.hit||0;a.event=event;
-      const jab=run&&p.swing&&!flat?strikeCurve(now-p.swing,p.heavy===p.swing):0;
+      const blow=run&&p.swing&&!flat&&!p.robot?strikeMotion(now-p.swing,p.heavy===p.swing):null;
+      // The arm waits for the hips, but the body faces the target from the first frame.
+      const jab=blow?Math.max(blow.arm,now-p.swing<40?.001:0):run&&p.swing&&!flat?strikeCurve(now-p.swing,p.heavy===p.swing):0;
       const slide=run&&!flat?slidePose(p,now):0,use=run&&!flat?usePose(p,now):0;
       if(run&&p.used&&p.used!==a.used){
         a.used=p.used;
@@ -879,8 +882,12 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
       const releasing=run&&!flat&&p.weapon==='hammer'&&p.swing&&p.swing===p.heavy;
       const windup=p.rushAt?1:charging?smooth(0,vaultSimulation.chargeTime(p,r.world),now-p.charge):
         releasing?1-smooth(0,80,now-p.swing):0;
-      const twist=p.weapon==='hammer'?sweep*1.05:p.weapon==='spear'?jab*.32:(p.hand===-1?-.28:.28)*jab;
-      rig.rotation.set(.22*jab-.67*hit-.38*upper,a.face+twist,.38*hit+(p.wall?.42*p.wallSide:0),'YXZ');
+      const side=p.hand===-1?-1:1,swung=blow&&p.weapon==='hammer';
+      // The hips lead, and the chest carries the rest of the turn a moment later.
+      const pelvis=!blow?0:swung?.6*blow.hips:side*(p.weapon==='spear'?.16:.2)*blow.hips;
+      const chest=!blow?0:swung?.52*blow.chest:side*(.3*blow.chest-.2*blow.load);
+      const twist=blow?pelvis+chest:p.weapon==='hammer'?sweep*1.05:p.weapon==='spear'?jab*.32:side*.28*jab;
+      rig.rotation.set(.22*jab-.67*hit-.38*upper,a.face+(blow&&a.joints?.[5]?pelvis:twist),.38*hit+(p.wall?.42*p.wallSide:0),'YXZ');
       if(p.returnTrip){
         rig.rotation.set(.59,p.angle,0,'YXZ');
         if(!view.gentle&&pulse(30))burst(q.set(x,p.y+.33,z),t,halo,3,.5);
@@ -1074,7 +1081,33 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
           const [rightArm,leftArm,rightLeg,leftLeg,head]=a.joints;
           if(run&&!flat){
             const cheer=1-smooth(0,740,now-Math.max(p.koed||0,p.banked||0,p.opened||0));
-            const recoil=hit*hit,falling=Math.max(0,-a.drive),tuck=surfing?0:a.flight*(1-slide);
+            const recoil=hit*hit,falling=Math.max(0,-a.drive),rising=Math.max(0,a.drive);
+            const flight=surfing?0:a.flight*(1-slide),apex=flight*(1-Math.min(1,Math.abs(a.drive)));
+            const torso=a.joints[5],planted=!a.airborne&&!slide&&!surfing?1-Math.min(1,a.pace*2.5):0;
+            const toss=TOSSED.has(p.usedKind)?tossMotion(now-p.used):null;
+            if(blow){
+              torso?.joint.rotateY(chest);
+              torso?.joint.rotateX(swung?.1*blow.chest:.03*blow.chest-.07*blow.load);
+              // Step into it when standing still. Running legs keep their stride.
+              const step=planted*blow.hips,lead=side>0?leftLeg:rightLeg,rear=side>0?rightLeg:leftLeg;
+              if(lead){lead.joint.position.z+=.075*step;lead.joint.rotateX(-.32*step)}
+              if(rear){rear.joint.position.z-=.05*step;rear.joint.rotateX(.26*step)}
+              const reach=(swung?.12:.07)*step;
+              rig.position.y-=.035*step;rig.position.x+=reach*Math.sin(a.face);rig.position.z+=reach*Math.cos(a.face);
+              // The free hand comes up to cover the chin.
+              if(!braced&&!held)(side>0?leftArm:rightArm)?.joint.rotateX(-1.15*blow.guard);
+              if(!braced&&!held)(side>0?rightArm:leftArm)?.joint.rotateX(.42*blow.load);
+            }else if(hammer&&windup){
+              torso?.joint.rotateY(-.34*windup);torso?.joint.rotateX(-.13*windup);
+            }
+            if(toss&&!cast){
+              torso?.joint.rotateY(.3*toss.chest-.26*toss.back);
+              torso?.joint.rotateX(.17*toss.chest-.08*toss.back);
+              head?.joint.rotateY(.2*toss.back-.22*toss.chest);
+              rightArm?.joint.rotateX(.75*toss.back-.5*toss.send+.3*toss.flick);
+              leftArm?.joint.rotateX(-.6*toss.back+.55*toss.chest);
+              if(leftLeg){leftLeg.joint.position.z+=.05*planted*toss.chest;leftLeg.joint.rotateX(-.22*planted*toss.chest)}
+            }
             if(surfing){
               rightArm?.joint.rotateZ(-1.08);leftArm?.joint.rotateZ(1.08);
               rightLeg?.joint.rotateX(-.32);leftLeg?.joint.rotateX(.32);
@@ -1082,12 +1115,13 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
             }
             head?.joint.rotateX(.46*slide-.28*recoil+.22*a.squash-.15*cheer+.14*windup);
             head?.joint.rotateZ(-.25*recoil-.13*cheer+.08*a.turn);
-            head?.joint.rotateY(-.54*twist);
-            rightLeg?.joint.rotateX(-.78*tuck+.38*a.squash);
-            leftLeg?.joint.rotateX(.44*tuck-.36*a.squash);
+            head?.joint.rotateY(blow&&torso?-.3*pelvis-.85*chest:-.54*twist);
+            // Legs trail on the way up, tuck at the top and reach for the floor on the way down.
+            rightLeg?.joint.rotateX(.34*flight*rising-.86*apex-.5*flight*falling+.38*a.squash);
+            leftLeg?.joint.rotateX(.5*flight*rising+.3*apex-.28*flight*falling-.36*a.squash);
             if(!jab&&!use&&!block){
-              rightArm?.joint.rotateZ(-.47*recoil-.24*falling-(braced?.64:.28)*windup);
-              leftArm?.joint.rotateZ(.57*recoil+.46*falling+1.38*cheer);
+              rightArm?.joint.rotateZ(-.47*recoil-(held?.24:.46)*falling-(held?0:.5)*rising-(braced?.64:.28)*windup);
+              leftArm?.joint.rotateZ(.57*recoil+.46*falling+.5*rising+1.38*cheer);
               rightArm?.joint.rotateX((hammer?-.16:held==='spear'?-.22:.89)*windup+.46*a.drive);
               leftArm?.joint.rotateX(-.73*windup-.38*a.drive-.62*cheer);
             }
@@ -1104,7 +1138,11 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
           }
           rightLeg?.joint.rotateX(-1.04*slide);
           leftLeg?.joint.rotateX(-.26*slide);
-          if(cast)throwPose(a,cast,!slide&&!a.airborne&&!moving);
+          if(cast){
+            const stood=!slide&&!a.airborne&&!moving;
+            throwPose(a,cast,stood);
+            if(stood)rig.position.y-=.05*cast.plant;
+          }
           // Follow the actual palm, keeping weapon size independent of avatar scale.
           if(a.palm&&a.gear.userData.gear){
             const pos=a.gear.position.set(0,0,0);
@@ -1237,6 +1275,13 @@ export function world(canvas,layer,read,feel,benchmark=false,hd=false){
         }
         // Empty hands rest a little higher, clear of the health bar.
         if(!weapon)left0.position.y+=.03;if(!kind)right.position.y+=.03;
+        const cover=player.swing&&!kind&&!player.upper?strikeMotion(now-player.swing,heavy)?.guard||0:0;
+        if(cover){
+          // The other fist stays up while this one is out.
+          const other=lefty?right:left0;
+          other.position.y+=.06*cover;other.position.x+=(lefty?-.05:.05)*cover;
+          if(cover>.3)other.pose('fist');
+        }
         const guard=guardPose(player,now);
         if(guard){
           left0.position.x+=.095*guard;right.position.x-=.095*guard;

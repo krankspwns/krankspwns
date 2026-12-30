@@ -308,7 +308,7 @@ export function ballot(canvas, people, view) {
         w.model = model.scene;
         w.walk = model.walk;
         for (const clip of model.animations)
-          if (['Idle', 'Celebrate'].includes(clip.name)) w[clip.name] = model.mixer.clipAction(clip).play();
+          if (['Idle', 'Salute'].includes(clip.name)) w[clip.name] = model.mixer.clipAction(clip).play();
         // Nobody breathes in step.
         w.Idle.time = (i * 0.37) % 1;
         p.tag.classList.add('model-ready');
@@ -508,10 +508,10 @@ export function ballot(canvas, people, view) {
         shadow.visible = true;
       }
       if (w.mixer && actor.visible) {
-        cheer = w.Celebrate ? cheer : 0;
+        cheer = w.Salute ? cheer : 0;
         w.lift = snap ? cheer : T.MathUtils.damp(w.lift, cheer, 12, dt);
         const stride = w.walk(dt, walking * (1 - w.lift), snap);
-        if (w.Celebrate) w.Celebrate.weight = w.lift;
+        if (w.Salute) w.Salute.weight = w.lift;
         w.Idle.weight = Math.max(0, 1 - stride - w.lift);
         w.mixer.update(reduced ? 0.001 : dt * (1 + w.lift * 0.6));
         // Screaming from the bang, and still sobbing under the moon.
