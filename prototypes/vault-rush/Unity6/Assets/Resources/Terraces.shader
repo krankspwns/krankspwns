@@ -102,6 +102,10 @@ Shader "Vault/Terraces"
         float ao=1.-_RushAO*(.12*saturate(-n.y)+.13*exp(-abs(p.y)*3.)*(1.-abs(n.y)));
         rgb*=float3(.92,1.,1.02)*ao;
         float metal=saturate(max(_Metal,gold*1.23))*(1.-leaf)*(1.-mineral);
+        if(_RushQuality>1.5 && metal>.28){
+            float3 env=GlossyEnvironmentReflection(r,p,.25,1.,GetNormalizedScreenSpaceUV(i.pos));
+            sky=lerp(sky,env,.52);
+        }
         float3 enamel=alloyVR(c,n,v,sun.direction,sky,sun.shadowAttenuation,.24+.09*grain.x);
         rgb=lerp(rgb,enamel,metal);
         if(leaf>.5){

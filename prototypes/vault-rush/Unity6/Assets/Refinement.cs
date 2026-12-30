@@ -11,6 +11,19 @@ public partial class Encounter
     public static bool Refined=>Polished && (LabMode?Requested:!OldLight);
     static readonly bool OldLight=Arg("-polished");
     Volume exposure;
+    ReflectionProbe courtProbe;
+    void ProbeCourt(){
+        if(courtProbe||!ultra||Arg("-noProbe"))return;
+        var anchor=new GameObject("Treasury reflection");
+        anchor.transform.position=new Vector3(0,4,12);
+        courtProbe=anchor.AddComponent<ReflectionProbe>();
+        courtProbe.mode=ReflectionProbeMode.Realtime;
+        courtProbe.refreshMode=ReflectionProbeRefreshMode.ViaScripting;
+        courtProbe.timeSlicingMode=ReflectionProbeTimeSlicingMode.NoTimeSlicing;
+        courtProbe.resolution=128;
+        courtProbe.size=new Vector3(68,30,68);
+        courtProbe.RenderProbe();
+    }
     bool ultra;
     void Daylight(Light sun){
         ultra=high && preset=="ultra";
@@ -34,9 +47,15 @@ public partial class Encounter
         bool post=high&&!Arg("-noBloom");
         exposure.enabled=post;
         view.allowHDR=true;
-        view.GetUniversalAdditionalCameraData().renderPostProcessing=post;
+        var cameraData=view.GetUniversalAdditionalCameraData();
+        cameraData.renderPostProcessing=post;
+        cameraData.requiresColorTexture=high;
+        cameraData.requiresDepthTexture=high;
+        livePipeline.supportsCameraOpaqueTexture=high;
+        livePipeline.supportsCameraDepthTexture=high;
         Shader.SetGlobalFloat("_RushAO",Arg("-noAO")?0:1);
         Shader.SetGlobalFloat("_RushQuality",ultra?2:high?1:0);
+        if(ultra&&boss!=null)ProbeCourt();
         Debug.Log($"Daylight {preset} high={high} ultra={ultra} post={post}");
     }
 }

@@ -59,6 +59,7 @@ public partial class Encounter : MonoBehaviour
         ring.sharedMaterial.SetFloat("_Glow", 2);
         ring.shadowCastingMode = ShadowCastingMode.Off;
         if(Polished) BindMotion();
+        if(Refined)ProbeCourt();
         ResetFight();
         if (LabMode) { yield return Lab(); yield break; }
         if(Online){InitializeRoom();yield break;}

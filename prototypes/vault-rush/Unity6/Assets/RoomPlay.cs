@@ -13,7 +13,7 @@ public partial class Encounter {
     }
     static int Setting(string name,int max)=>int.TryParse(Flag(name),out int n)?Clamp(n,0,max):0;
     static readonly string automation=Flag("-pilot");
-    static bool Online=>inRoom;
+    bool Online=>inRoom;
     bool inRoom;
     string guest="Pilot",joinCode="";
     readonly Dictionary<string,VaultModel> actors=new();

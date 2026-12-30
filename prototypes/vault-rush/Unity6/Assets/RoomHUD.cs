@@ -77,6 +77,18 @@ public partial class Encounter {
     }
     Color Team(JToken p)=>lobby.Value<bool>("team")?p.Value<int>("side")==0?Jade:Coral:(string)p["id"]==link.id?Jade:Coral;
     GUIStyle label;
+    static Texture2D disc;
+    void Circle(float x,float y,float diameter,Color tint){
+        if(!disc){
+            disc=new Texture2D(96,96,TextureFormat.RGBA32,false);
+            for(int i=0;i<96;i++)for(int j=0;j<96;j++){
+                float d=new Vector2(i-47.5f,j-47.5f).magnitude;
+                disc.SetPixel(i,j,new Color(1,1,1,Clamp01(47.8f-d)));
+            }
+            disc.Apply(false,true);
+        }
+        GUI.color=tint;GUI.DrawTexture(new Rect(x-diameter/2,y-diameter/2,diameter,diameter),disc);GUI.color=Color.white;
+    }
     void Panel(Rect rect,Color tint){
         GUI.color=tint;GUI.DrawTexture(rect,Texture2D.whiteTexture);GUI.color=Color.white;
     }
@@ -125,18 +137,31 @@ public partial class Encounter {
         Tag(new Rect(wide-75,9,66,42),"Menu",Amber);
         Tag(new Rect(wide-272,51,260,33),$"Gold {me["score"]}  +{me.Value<int>("bag")+me.Value<int>("crown")}    KO {me["st"]?["kos"]??0}",Amber);
         Panel(new Rect(12,10,146,146),Ink);
-        Panel(new Rect(35,82,100,2),Amber);Panel(new Rect(84,33,2,100),Amber);
+        Circle(85,83,98,Amber);
+        Circle(85,83,94,new Color(.13f,.28f,.36f));
+        for(int corner=0;corner<4;corner++){
+            int a=corner<2?1:-1,b=corner%2==0?1:-1;
+            for(int j=33;j<45;j+=3)Circle(85+a*j,83+b*j,8,Amber);
+            Circle(85+a*51,83+b*51,37,Amber);
+            Circle(85+a*51,83+b*51,34,new Color(.11f,.2f,.34f));
+        }
+        Circle(85,83,9,Amber);
         foreach(var p in snapshot["players"]){
             if(p.Value<bool>("out")||p.Value<bool>("departed"))continue;
             bool self=(string)p["id"]==link.id;var pos=World(p);float r=self?5:3;
-            Panel(new Rect(85+1.64f*pos.x-r,83-1.64f*pos.z-r,2*r,2*r),self?Color.white:Team(p));
+            Circle(85+1.64f*pos.x,83-1.64f*pos.z,2*r+2,Ink);
+            Circle(85+1.64f*pos.x,83-1.64f*pos.z,2*r,self?Color.white:Team(p));
             if(!self&&actors.TryGetValue((string)p["id"],out var a)){
                 var v=view.WorldToScreenPoint(a.root.position+Vector3.up*1.89f);
                 if(v.z>.1f&&v.z<28){var point=ScreenUI(v);Tag(new Rect(point.x-68,point.y-16,136,24),p["name"]+"  "+p["hp"],Team(p),13);}
             }
         }
         Tag(new Rect(12,162,178,36),$"HP {me["hp"]} / {me["maxHP"]??100}",Team(me),18);
-        Tag(new Rect(x-96,tall-50,192,41),$"{me["item"]??"Fists"}  {me["ammo"]}    {me["spare"]}",Amber);
+        float health=Clamp01(me.Value<float>("hp")/(me["maxHP"]==null?100:me.Value<float>("maxHP")));
+        Panel(new Rect(12,198,178,6),Ink);
+        Panel(new Rect(12,198,178*health,6),health>.25f?Jade:Coral);
+        string held=(string)me["item"];
+        Tag(new Rect(x-96,tall-50,192,41),string.IsNullOrEmpty(held)?"Fists":$"{held}  {me["ammo"]}    {me["spare"]}",Amber);
         if(now<roundStart)Tag(new Rect(x-72,y-37,144,74),CeilToInt((roundStart-now)*.001f).ToString(),Amber,36);
         else{
             bool hit=now-me.Value<long>("landed")<350;
@@ -149,8 +174,9 @@ public partial class Encounter {
             Tag(ButtonArea(i),wait>0?(wait*.001f).ToString("F1"):commands[i],wait>0?Color.gray:i==0?Amber:Jade);
         }
         var stick=moveFinger>=0?originStick:new Vector2(101,tall-95);
-        Panel(new Rect(stick.x-56,stick.y-56,112,112),Ink);
-        Panel(new Rect(stick.x-15+touchAxis.x*50,stick.y-15-touchAxis.y*50,30,30),Jade);
+        Circle(stick.x,stick.y,116,new Color(.34f,.85f,1,.52f));
+        Circle(stick.x,stick.y,111,Ink);
+        Circle(stick.x+touchAxis.x*40,stick.y-touchAxis.y*40,34,Jade);
         if(pausedControls){
             Panel(new Rect(x-235,y-110,470,220),Ink);
             Tag(new Rect(x-211,y-93,422,38),$"Gap {link.gap} ms   ·   Jitter {variance:F1} ms   ·   Correction {correction:F2} m",Jade);

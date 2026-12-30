@@ -8,6 +8,8 @@ Shader "Vault/Rapids" {
    #pragma vertex Vert
    #pragma fragment Frag
    #include "RushSurface.hlsl"
+   #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareOpaqueTexture.hlsl"
+   #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
    float _Pool;
    struct OutVR {float4 pos:SV_POSITION; float3 p:TEXCOORD0;float2 uv:TEXCOORD1;float3 tint:COLOR;};
    OutVR Vert(float3 pos:POSITION,float2 uv:TEXCOORD0,float4 tint:COLOR) {
@@ -48,13 +50,28 @@ Shader "Vault/Rapids" {
         alpha=mask*lerp(.66,.99,saturate(foam+a.x*.47+lava))*smoothstep(-21.,-5.,p.y);
       }
       if(_Refine>.5){
-        if(lava>.5 && _Pool<.5)rgb=magmaVR(p,t);
+        if(lava>.5 && _Pool<.5){
+           rgb=magmaVR(p,t);
+           if(_RushQuality>.5){
+             float2 uvScreen=GetNormalizedScreenSpaceUV(i.pos);
+             float3 shimmer=SampleSceneColor(saturate(uvScreen+.008*offset));
+             rgb=lerp(rgb,shimmer,.14*(1.-alpha));
+           }
+        }
         else{
            float3 eye=GetWorldSpaceNormalizeViewDir(p);
            float3 N=normalize(float3(offset.x,.98,offset.y));
            float f=pow(1.-abs(dot(eye,N)),4.);
            float2 swirl=currents(p.xz*.42+.32*offset+t*.045);
            if(_Pool>.5){
+              if(_RushQuality>.5){
+                 float2 uvScreen=GetNormalizedScreenSpaceUV(i.pos);
+                 float bottom=LinearEyeDepth(SampleSceneDepth(uvScreen),_ZBufferParams);
+                 float depth=max(0.,bottom-LinearEyeDepth(i.pos.z,_ZBufferParams));
+                 float3 bottomTint=SampleSceneColor(saturate(uvScreen+.019*offset*saturate(depth*3.)));
+                 rgb=lerp(rgb,bottomTint*float3(.45,.85,.97),.27*exp(-depth*1.3));
+                 rgb+=.29*(1.-smoothstep(.014,.14,depth))*(.4+swirl.g);
+              }
               float shore=smoothstep(1.91,2.76,length(p.xz-float2(38.25,-38.25))+.44*swirl.r);
               rgb=lerp(rgb,skyReflection(reflect(-eye,N)),.13+.43*f)+shore*smoothstep(.53,.81,swirl.g)*.41;
            }else{

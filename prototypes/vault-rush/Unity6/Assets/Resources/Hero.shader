@@ -39,7 +39,7 @@ Shader "Vault/Hero"
                 return o;
             }
             #include "Alloy.hlsl"
-            float _Refine;
+            float _Refine, _RushQuality;
             float4 _SightTarget;
             float _BossHit;
             half4 Frag(Output i):SV_Target
@@ -77,6 +77,8 @@ Shader "Vault/Hero"
                 if(_Refine>.5){
                     float gold=_Guardian*smoothstep(.08,.43,c.r-c.b)*smoothstep(.04,.32,c.g);
                     float eye=(1.-_Guardian)*(1.-smoothstep(.012,.065,max(c.r,max(c.g,c.b))));
+                    if(_RushQuality>1.5&&gold>.28)
+                        sky=lerp(sky,GlossyEnvironmentReflection(r,i.ws,.29,1.,GetNormalizedScreenSpaceUV(i.pos)),.6);
                     rgb=lerp(rgb*float3(.96,1.,1.03),alloyVR(c.rgb,n,v,sun.direction,sky,sun.shadowAttenuation,.29),gold);
                     rgb+=eye*(.056*sky+shine*1.07)+c.rgb*edge*.13*(1.-_Metal);
                     rgb+=_Guardian*_BossHit*(edge*.47+shine*.34)*float3(1.,.72,.35);
