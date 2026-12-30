@@ -238,7 +238,7 @@ test('an old room picture during setup never seats an extra test player',async({
     const root=document.createElement('div');root.innerHTML='<div class="lt-header"></div>';document.body.append(root);
     const room={code:'ABCD',hostId:'host',phase:'lobby',players:[{id:'host'}]},seat={pid:'host'},old=structuredClone(room);
     const bots=createTrainTestPlayers(root),real=window.fetch;let count=0;
-    window.fetch=async()=>{room.players.push({id:'b'+ ++count});return new Response(JSON.stringify({meId:'b'+count,tok:'t'}))};
+    window.fetch=async(url,o)=>{if(!String(o?.body).includes('"action":"join"'))return new Promise(()=>{});room.players.push({id:'b'+ ++count});return new Response(JSON.stringify({meId:'b'+count,tok:'t'}))};
     bots.sync(room,seat);root.querySelector('.test-player-actions button').click();
     // Each reply is followed by a picture of the room from before anyone joined.
     for(let i=0;i<40;i++){await new Promise(done=>setTimeout(done));bots.sync(old,seat)}

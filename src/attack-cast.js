@@ -164,9 +164,18 @@ const AttackCast = (() => {
     return true;
   }
   const creatures=()=>import('/models/crown/beasts.js?v=11');
-  // At the table, before anyone attacks. A failure only means the first attack loads it later.
+  // While cards are being arranged, before anyone attacks, and never in the middle of a card reveal.
+  // A failure only means the first attack loads it later.
   let greeted;
-  const ready3D=()=>greeted??=creatures().then(mod=>mod.ready()).catch(()=>{});
+  function ready3D() {
+    if(greeted)return;
+    greeted=true;
+    const quiet=()=>setTimeout(()=>{
+      if(revealPlan||atkHeld.size||document.hidden)quiet();
+      else creatures().then(mod=>mod.ready()).catch(()=>{});
+    },1200);
+    quiet();
+  }
   function warm(style,tier) {
     if(['dragon','kitsune','wolf','eagle','kraken','shark','ninja'].includes(style)){
       const ticket=requested={};

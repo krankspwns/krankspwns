@@ -20,6 +20,7 @@ function renderGame() {
   const chips = settingChips(); if (chips) app.append(chips);
   const banner = lastBanner();
   if (banner) app.append(banner);
+  if (!reduceFx()) AttackCast.ready3D();
 
   // Everyone playing is ready: the game moves to the stage, one row at a time
   if (active.length && active.every((p) => p.ready)) {
@@ -28,7 +29,6 @@ function renderGame() {
         el('div', {}, el('div', { class: 'obs-title' }, t('obsTitle')), el('div', { class: 'obs-text' }, t('obsWait')))));
     }
     app.append(stagePanel(active));
-    if (!reduceFx()) AttackCast.ready3D();
     const res = resultsPanel(); if (res) app.append(res);
     if(st.currentRow===4&&drinkPendingRow()<0)app.append(crownBotControls());
     const watchers = st.players.filter((p) => p.spectator);
