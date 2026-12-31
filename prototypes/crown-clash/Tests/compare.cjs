@@ -4,6 +4,7 @@ const {quality}=require('../../../lib/crown-clash-bot');
 let rows=0,bots=0,jokers=0;
 require('node:readline').createInterface({input:process.stdin}).on('line',s=>{
  const t=JSON.parse(s);
+ if(t.sessionCase)return require("./session.cjs")(t);
  if(t.hand){assert(Math.abs(t.quality-quality(t.hand))<1e-9);bots++;return;}
  const r=evaluateRow(t.row,t.hands.map((cards,id)=>({cards,id})));
  assert.deepEqual(t.losers,r.losers);

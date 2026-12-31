@@ -7,6 +7,7 @@ class Parity {
     static void Check(bool ok){if(!ok)throw new Exception("Crown practice mismatch");}
     static void Main(){
         CrownMatch.CheckClocks();
+        CrownMatch.CheckSession();
         var rng=new Random(20);
         void Test(int row,string[][] hands){
             var r=Evaluate(row,hands);

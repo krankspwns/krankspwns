@@ -27,8 +27,7 @@ sealed partial class CrownMatch {
                 var before=m.score.ToArray();var wins=m.wins.ToArray();
                 Click(-2);Click(-2);
                 Check(m.row==j&&before.SequenceEqual(m.score)&&wins.SequenceEqual(m.wins),"duplicate score");
-                var strike=(CrownStrike)v.activity;
-                Check(!strike.champions.Intersect(v.hits).Any(),"friendly fire");
+                Check(!v.champions.Intersect(v.hits).Any(),"friendly fire");
                 Click(0);
             }
             Check(m.row==4,"standings");Click(0);

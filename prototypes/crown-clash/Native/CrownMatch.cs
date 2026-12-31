@@ -20,14 +20,14 @@ public sealed partial class CrownMatch {
         var watch=System.Diagnostics.Stopwatch.StartNew();
         now=clock??(()=>watch.ElapsedMilliseconds);
         if(!string.IsNullOrEmpty(avatar))actors[0]=avatar;
-        rng=random??new Random();
+        rng=random??new Random();ResetSession();
     }
     void Deal(){
         seats=Enumerable.Range(0,count).ToArray();
         var deck=Deck(count,jokers);Shuffle(deck,rng);
         foreach(int i in seats){
             cards[i]=deck.Skip(i*7).Take(7).ToArray();
-            score[i]=hits[i]=0;
+            score[i]=hits[i]=lost[i]=attempts[i]=0;
             if(i==0)continue;
             cards[i]=Arrange(cards[i],rng);
             for(int j=0;j<4;j++)calls[i,j]=rng.Next(5)==0?-1:(i+1+rng.Next(count-1))%count;
@@ -58,12 +58,13 @@ public sealed partial class CrownMatch {
             var winners=seats.Where(i=>score[i]==seats.Min(j=>score[j])).ToArray();
             v.phase=winners.Length==count?"Draw":"Winner   /   "+string.Join(" + ",winners.Select(i=>names[i]));
             v.active=winners.Length==1?winners[0]:-1;
-            v.detail=string.Join("\n",seats.OrderBy(i=>score[i]).Select(i=>$"{names[i]}     {score[i]} penalty points     {hits[i]} correct calls     {wins[i]} wins"+(i==late?"    Late +1":"")));
+            v.detail=string.Join("\n",seats.OrderBy(i=>score[i]).Select(i=>$"{names[i]}     {score[i]} penalty points     {hits[i]} correct calls     {wins[i]} wins"+(i==late?"    Late +1":"")+"    "+session[i].title));
+            v.secret=SessionReport();
             v.options=new[]{"Deal again","Settings"};
         }else{
             var hands=shownHands;
             var result=verdict;
-            v.activity=new CrownStrike(result.champions,result.Tier);
+            v.champions=result.losers.Length==0?Array.Empty<int>():result.champions;
             v.hits=result.losers;v.active=v.hits.Length==0?-1:v.hits[0];
             v.phase=titles[row]+"   /   "+(v.active<0?"Tie":string.Join(" + ",v.hits.Select(i=>names[i]))+"  +"+result.penalty);
             var lines=new string[count];

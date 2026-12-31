@@ -33,14 +33,11 @@ sealed partial class CrownMatch {
         verdict=Evaluate(row,shownHands);
         verdict.penalty=(int)Math.Ceiling(verdict.penalty*factors[mult]);
         foreach(int i in seats){
-            if(verdict.losers.Contains(i))score[i]+=verdict.penalty;
+            if(verdict.losers.Contains(i)){score[i]+=verdict.penalty;lost[i]++;}
+            if(verdict.losers.Length>0&&calls[i,row]>=0)attempts[i]++;
             if(verdict.losers.Contains(calls[i,row]))hits[i]++;
         }
-        if(row==3){
-            int best=seats.Min(i=>score[i]);
-            if(seats.Any(i=>score[i]!=best))
-                foreach(int i in seats.Where(i=>score[i]==best))wins[i]++;
-        }
+        if(row==3)Tally();
     }
     bool Expire(){
         if(setup)return false;
@@ -56,7 +53,7 @@ sealed partial class CrownMatch {
                 case 1:count=Math.Min(12,count+1);break;
                 case 2:jokers=!jokers;break;
                 case 3:mult=(mult+1)%factors.Length;break;
-                case 4:setup=false;Array.Clear(wins,0,wins.Length);Deal();break;
+                case 4:setup=false;ResetSession();Deal();break;
                 case 5:pace=(pace+1)%timers.Length;break;
                 case 6:window=(window+1)%windows.Length;break;
             }
