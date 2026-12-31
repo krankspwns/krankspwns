@@ -5,9 +5,9 @@ No game has native player sign-off yet. Offline simulation results cover game ru
 | Area | Implemented and checked in source | Remaining work |
 |---|---|---|
 | Last Laugh | C# practice for 3–6 seats, manual reordering, shuffle, locked hands, edge-biased bots, 20/40/60 second turns, timed bot draws, pair removal, placements, rematch and loss counts. Both standalone and arcade route to the native module. Covered draw choices, tap-to-move hand, staggered dealing, face-down handoff and rank-only pair reveal are implemented with reduced motion. | Unity visual and interaction checks, full table presentation and owner-authorized rooms |
-| Crown Clash | JS-backed practice and isolated guest room tests through predictions, reveals and redeal | Native practice, multiplayer recovery, settings, attacks and stage parity |
+| Crown Clash | C# four-seat practice with arrangement, calls, wildcards, reveals, standings and replay plus isolated guest room tests through predictions, reveals and redeal | Unity player checks, multiplayer recovery, settings, attacks and stage parity |
 | Last Train | JS-backed sequential practice with 11 roles and local guest room journey tests | Native client, complete role and event coverage, cabin and corridor scenes, lounge, ghost activities and voice |
-| Hidden Alliance | JS-backed bidding, calls, tricks and boards | Native practice, complete modes, visuals and owner-authorized rooms |
+| Hidden Alliance | C# bidding, calls, tricks and boards | Unity player checks, complete modes, visuals and owner-authorized rooms |
 | The Grand Con | JS-backed practice map, tasks and meetings | Native movement and tasks, full museum, controls and owner-authorized rooms |
 | Gallery | JS-backed lot votes, forgery, audits and teams | Native practice, collection art, reveal sequences and owner-authorized rooms |
 | Shared | 46 converted avatars, prototype stages, private views, native practice routing, menu, character selector, shop previews, local room service | Standalone menu and clients, legacy UI and animation parity, avatar equipment, accessibility, audio, help, languages, touch and mobile builds, guest/account access, inventory, progression, friends, invites, shops and room services |
@@ -27,4 +27,5 @@ The first C# parity run matched 4,724 draws across 120 games. Runtime sources co
 
 ## Next work
 
-Port the Crown Clash practice engine to native C# with deterministic web comparisons for row scoring, predictions and ties. Test the Last Laugh visuals on a native player when available. Continue remaining native game and shared flows. Require functional, visual and native evidence for every title and shared flow before any performance handoff.
+Continue with Last Train and The Grand Con. Gallery is being ported separately in the active Cloud session. Test the Last Laugh visuals on a native player when available. Continue remaining native game and shared flows. Require functional, visual and native evidence for every title and shared flow before any performance handoff.
+Crown Clash matched 2,006 rows and 500 bot evaluations. Hidden Alliance matched 5,331 actions over 120 deals. Use the same test commands as Last Laugh in crown-clash and bridge.
