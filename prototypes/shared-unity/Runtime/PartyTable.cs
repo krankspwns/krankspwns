@@ -89,7 +89,7 @@ public sealed partial class PartyTable : MonoBehaviour {
  readonly PracticeGuide guide=new();
  bool turnHints;
  string turnHint;
- string HeaderTitle=>turnHints&&CanGuide&&turnHint!=null?turnHint:state.title;
+ string HeaderTitle=>turnHints&&CanGuide&&turnHint!=null?language.Guide(turnHint):state.title;
  bool CanGuide=>local!=null&&!privateOpen&&PracticeGuide.Find(state?.game)!=null;
  partial void ClearFloorKeys();
  void OpenGuide(){
@@ -107,45 +107,46 @@ public sealed partial class PartyTable : MonoBehaviour {
  }
  void DrawExample(){
     var ex=guide.Active;
-    Label(new Rect(80,98,1120,44),$"Example {guide.Index+1} of 3     /     {guide.Solved} solved",22,Gold);
+    Label(new Rect(80,98,1120,44),string.Format(language.Guide("Example {0} of 3     /     {1} solved"),guide.Index+1,guide.Solved),22,Gold);
     Box(new Rect(80,155,1120,142),new Color(.09f,.17f,.27f));
-    Label(new Rect(135,159,1010,134),ex.prompt,28,Color.white);
+    Label(new Rect(135,159,1010,134),language.Guide(ex.prompt),28,Color.white);
     bool solved=guide.Answer==ex.correct;
     for(int i=0;i<3;i++){
        var rect=new Rect(80+i*380,322,360,90);
-       if(Button(rect,(i+1)+"    "+ex.choices[i],guide.Answer==i)&&!solved)guide.Choose(i);
+       if(Button(rect,(i+1)+"    "+language.Guide(ex.choices[i]),guide.Answer==i)&&!solved)guide.Choose(i);
     }
     if(guide.Answer>=0){
        solved=guide.Answer==ex.correct;
        Color tone=solved?new Color(.45f,1,.76f):new Color(1,.74f,.56f);
-       Label(new Rect(80,430,1120,44),solved?"Correct":"Try another answer",24,tone);
-       Label(new Rect(110,474,1060,80),ex.reason,22,Color.white);
-    }else Label(new Rect(80,440,1120,90),"Choose an answer or press 1, 2 or 3. Your table is unchanged.",21,Color.white);
+       Label(new Rect(80,430,1120,44),language.Guide(solved?"Correct":"Try another answer"),24,tone);
+       Label(new Rect(110,474,1060,80),language.Guide(ex.reason),22,Color.white);
+    }else Label(new Rect(80,440,1120,90),language.Guide("Choose an answer or press 1, 2 or 3. Your table is unchanged."),21,Color.white);
     for(int i=0;i<3;i++)if(Button(new Rect(523+i*82,568,70,48),(i+1).ToString(),guide.Index==i))guide.Go(i);
-    if(Button(new Rect(80,568,260,48),guide.Index==0?"Overview":"Back"))guide.Go(guide.Index-1);
-    if(Button(new Rect(940,568,260,48),guide.Index==2?"Overview":"Next"))guide.Go(guide.Index==2?-1:guide.Index+1);
+    if(Button(new Rect(80,568,260,48),language.Guide(guide.Index==0?"Overview":"Back")))guide.Go(guide.Index-1);
+    if(Button(new Rect(940,568,260,48),language.Guide(guide.Index==2?"Overview":"Next")))guide.Go(guide.Index==2?-1:guide.Index+1);
  }
  void DrawGuide(){
     var page=guide.Current;
     Box(new Rect(0,0,1280,800),Ink);
-    Label(new Rect(94,34,1092,56),page.title,36,Gold);
+    DrawLanguage();
+    Label(new Rect(290,34,700,56),language.Guide(page.title),36,Gold);
     if(guide.Active!=null)DrawExample();
     else DrawOverview(page);
-    Label(new Rect(80,628,1120,46),"Timers keep running. Esc or F1 returns to play. Use arrows to change pages.",19,Color.white);
-    if(Button(new Rect(70,690,358,68),turnHints?"Turn hints on":"Turn hints off",turnHints))turnHints=!turnHints;
-    if(Button(new Rect(461,690,358,68),guide.Active==null?"Try examples":"Rules overview"))
+    Label(new Rect(80,628,1120,46),language.Guide("Timers keep running. Esc or F1 returns to play. Use arrows to change pages."),19,Color.white);
+    if(Button(new Rect(70,690,358,68),language.Guide(turnHints?"Turn hints on":"Turn hints off"),turnHints))turnHints=!turnHints;
+    if(Button(new Rect(461,690,358,68),language.Guide(guide.Active==null?"Try examples":"Rules overview")))
        guide.Go(guide.Active==null?0:-1);
-    if(Button(new Rect(852,690,358,68),"Return to table",true))guide.Close();
+    if(Button(new Rect(852,690,358,68),language.Guide("Return to table"),true))guide.Close();
  }
  void DrawOverview(PracticeGuide.Page page){
-    Label(new Rect(54,98,1172,72),page.goal,24,Color.white);
+    Label(new Rect(54,98,1172,72),language.Guide(page.goal),24,Color.white);
     for(int i=0;i<page.steps.Length;i++){
        var step=page.steps[i];
        float y=186+146*i;
        Box(new Rect(80,y,1120,132),new Color(.09f,.17f,.27f));
        Box(new Rect(80,y,5,132),Gold);
-       Label(new Rect(100,y+8,306,116),(i+1)+"   "+step.heading,22,Gold);
-       Label(new Rect(420,y+6,750,120),step.text,21,Color.white);
+       Label(new Rect(100,y+8,306,116),(i+1)+"   "+language.Guide(step.heading),22,Gold);
+       Label(new Rect(420,y+6,750,120),language.Guide(step.text),21,Color.white);
     }
  }
  bool releaseInput;

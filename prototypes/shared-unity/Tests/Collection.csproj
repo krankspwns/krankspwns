@@ -5,6 +5,6 @@
     <LangVersion>9</LangVersion>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../Runtime/RosterMotion.cs;../Runtime/FittingCatalog.cs;../Runtime/OfflineRoom.cs;../Runtime/TableLanguage.cs;../Runtime/PracticeSeats.cs;../Runtime/CollectionData.cs;../Runtime/TablePreferences.cs;../Runtime/TableDisplay.cs;../Runtime/CardArt.cs;../Runtime/PracticeGuide.cs" />
+    <Compile Include="../Runtime/RosterMotion.cs;../Runtime/FittingCatalog.cs;../Runtime/OfflineRoom.cs;../Runtime/TableLanguage.cs;../Runtime/GuideText.cs;../Runtime/PracticeSeats.cs;../Runtime/CollectionData.cs;../Runtime/TablePreferences.cs;../Runtime/TableDisplay.cs;../Runtime/CardArt.cs;../Runtime/PracticeGuide.cs" />
   </ItemGroup>
 </Project>
