@@ -17,6 +17,11 @@ sealed class CrownShowdown {
     public readonly string[][] cards;
     public readonly string[] labels,predictions;
     public readonly float cascade;
+    public float Contact(int seat){
+        if(style!="swords")return cascade+.395f;
+        int index=Array.IndexOf(targets,seat);
+        return cascade+CrownVolley.Impact+(index<0?targets.Length-1:index)*CrownVolley.Interval;
+    }
     public float Delay(int seat)=>cascade*seat/(cards.Length-1);
     public CrownShowdown(int round,int row,CrownRules.Result result,string[][] shown,string[] calls){
         cards=shown;predictions=calls;penalty=result.penalty;

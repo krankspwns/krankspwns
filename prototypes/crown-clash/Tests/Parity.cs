@@ -3,10 +3,11 @@ using System.Linq;
 using System.Text.Json;
 using static CrownRules;
 
-class Parity {
+partial class Parity {
     static void Check(bool ok){if(!ok)throw new Exception("Crown practice mismatch");}
     static void Main(){
         CrownMatch.CheckClocks();
+        CheckVolley();
         CrownMatch.CheckSession();
         var rng=new Random(20);
         void Test(int row,string[][] hands){
