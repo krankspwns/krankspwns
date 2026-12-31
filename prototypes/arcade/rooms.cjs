@@ -17,6 +17,7 @@ async function request(n,action,args){
  return result;
 }
 function roomSeat(user){
+ const ghost=require("./ghost.cjs")();
  let whispering=false,showFloor=false,box=false,recipient=null,serial=0,page=0;
  function closeBox(){
    box=false;recipient=null;page=0;serial++;
@@ -32,7 +33,7 @@ function roomSeat(user){
    }
    if(next.tok)seat={tok:next.tok,pid:next.meId,code:next.code};
    if(s?.phase!==next.phase||s?.match!==next.match||s?.round!==next.round||s?.step!==next.step||s?.paused!==next.paused){
-     whispering=false;showFloor=false;closeBox();
+     whispering=false;showFloor=false;closeBox();ghost.reset();
    }
    s=next;
    const key=n+'-'+seat.code;
@@ -156,13 +157,14 @@ function roomSeat(user){
      v.detail=s.rowResults.map(r=>'Row '+(r.row+1)+'   '+r.entries.map(e=>e.name+' '+e.cards.join(' ')).join('   ')+'   '+(r.tie?'Tie':r.losers.map(name).join(', ')+' +'+r.penalty)).join('\n')||'Waiting for the table';
      if(s.winners)v.phase=s.winners.map(name).join(', ')||'Draw';
    }else if(n===1){
-     v.secret=[s.me.role,...(s.me.reports||[]).slice(-5).map(q=>[q.type,name(q.targetId),q.alignment].join(' '))].join('\n');
+     v.secret=require('./night.cjs').reports(s);
      if(s.paused){
        v.phase='Paused';
        v.detail='Journey paused    /    '+s.phase;
        if(host)doIt('Resume','resume');
        return v;
      }
+     if(ghost.draw(s,v,add,send))return v;
      if(s.phase==='briefing'&&!s.me.ready)doIt('Ready','ready');
      if(s.phase==='night'&&s.me.alive){
        if(Array.isArray(s.me.whispers)){
@@ -179,39 +181,7 @@ function roomSeat(user){
          }
          add('Team chat',()=>{whispering=true;serial++;});
        }
-       const hall=s.corridor;
-       if(hall){
-         const target=s.players.find(p=>p.seat===hall.at);
-         v.detail='Corridor   /   '+(target?'Door '+hall.at+'   '+target.name:'Home')+'   /   '+Math.ceil(hall.remaining/1000)+'s left'+
-           '\n'+hall.nearby.map(q=>'Footsteps at '+q.seat).join('  ');
-         if(target&&target.id!==s.meId&&target.alive&&!target.departed){
-           const op=hall.empty?(hall.lead?'bomb':'dust'):hall.lead&&hall.lead!==seat.pid?'mark':'enter';
-           doIt(op+' '+target.name,'corridor',{op,targetId:target.id});
-         }
-         if(!hall.at){
-           if(!hall.done&&hall.remaining>0&&!(s.me.role==='passenger'&&s.round===1))doIt('Enter hall','corridor',{op:'out'});
-           const device=s.receiver;
-           if(device&&!device.found){
-             v.detail+='\nReceiver parts '+device.parts.length+(device.pending?'   Searching…':'');
-             if(!device.pending&&!device.moving)for(let dir=0;dir<15;dir++){
-               if(!device.tried.includes(dir))doIt('Search '+(dir+1),'corridor',{op:'search',dir});
-             }
-           }
-         }
-         else{
-           if(hall.empty)doIt('Exit cabin','corridor',{op:'exit'});
-           else doIt(hall.hidden?'Show':'Hide','corridor',{op:'hide'});
-           if(!hall.empty)for(const dir of [-1,1])doIt(dir<0?'Left':'Right','corridor',{op:'step',dir});
-           doIt('Return','corridor',{op:'return'});
-         }
-       }
-       const power={inspector:'check',guard:'guard',porter:'post',brave:'cover',conductor:'manifest',steward:'pill'}[s.nightRole];
-       if(power)for(const q of peers)doIt(power+' '+q.name,'night',{power,targetId:q.id});
-       if(s.nightRole==='medic'){
-         if(s.me.patientId&&s.me.medicine.heal)doIt('Heal','medicine',{power:'heal'});
-         if(s.me.medicine.poison)for(const q of peers)doIt('Poison '+q.name,'medicine',{power:'poison',targetId:q.id});
-       }
-       for(const key of {witness:['watch','glimpse'],careful:['lock'],signalman:['signal']}[s.nightRole]||[])doIt(key,'night',{power:key});
+       require('./night.cjs').controls(s,v,doIt);
      }
      if(s.phase==='discussion'){
        v.detail=(s.messages||s.speeches||[]).map(q=>name(q.id)+'   '+q.text).join('\n');

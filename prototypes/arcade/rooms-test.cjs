@@ -1,3 +1,4 @@
+require('./night-test.cjs');
 require('./lounge-test.cjs');
 const assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os');
 const clock=Date.now;
@@ -10,6 +11,7 @@ const {once}=require('node:events');
 process.env.PARTY_SOCKET=path;
 (async()=>{
  await once(server,'listening');
+ await require('./ghost-test.cjs')();
  for(const game of [0,1]){
    const a=require('./game.cjs')(),b=require('./game.cjs')();
    a();b();await a(9);let v=await a(game);

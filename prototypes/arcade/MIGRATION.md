@@ -14,6 +14,9 @@ No game has native player sign-off yet. Offline checks cover rules and menu rout
 
 ## Practice checks
 
+Last Train desktop rooms now show role-specific night controls, private reports, ghost guesses and one-word whispers. Twelve repeated local test runs passed. Synthetic seats using the original rules checked all five special Saboteur powers after committing an attack, door marking, spent powers, rotating targets, power cuts, medicine, receiver searches and clue formatting. Both ghost teams exercised undo, unique targets, locking and whisper isolation. These rule checks complement the two-client socket journeys. They do not demonstrate Unity input or visual parity.
+
+
 Last Train local rooms accept private letters, discussion messages, night team chat and last words. Three separate Node clients checked recipient isolation, read status and returning to the menu. Input checks rejected stale editors, invalid indexes, unpaired surrogates and oversized letters. In 15 additional two-seat simulations, discussion text reached the other seat in all 15 runs. Eligible roles and eliminations exercised team chat in 11 runs and last words in 10. C# checks covered retaining drafts across polls and clearing them on recipient changes. Native keyboard, focus, scroll and private-card presentation still need device checks.
 
 
@@ -54,5 +57,5 @@ The expanded C# parity run matched 16,117 draws across 240 games. The legacy JS 
 
 ## Next work
 
-Extend Last Train with remaining local night actions and ghost activities and run the functional player check when a licensed Unity environment is available. Gallery practice passed 180 headless matches, including 657 lot decisions and 73 tied votes. The claim editor counts 180 Unicode code points. Guided mode permits immediate edits, timed mode enforces the two-second delay. Verify keyboard and touch input in Unity. Test the Last Laugh visuals on a native player when available. Continue remaining native game and shared flows. Require functional, visual and native evidence for every title and shared flow before any performance handoff.
+Connect the existing Last Train climbing and listening activities to local rooms and run the functional player check when a licensed Unity environment is available. Gallery practice passed 180 headless matches, including 657 lot decisions and 73 tied votes. The claim editor counts 180 Unicode code points. Guided mode permits immediate edits, timed mode enforces the two-second delay. Verify keyboard and touch input in Unity. Test the Last Laugh visuals on a native player when available. Continue remaining native game and shared flows. Require functional, visual and native evidence for every title and shared flow before any performance handoff.
 Crown Clash matched 2,360 rows and 500 bot evaluations. Hidden Alliance matched 5,331 actions over 120 deals. Use the same test commands as Last Laugh in crown-clash and bridge.

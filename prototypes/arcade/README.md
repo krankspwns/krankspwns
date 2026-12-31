@@ -51,6 +51,8 @@ Last Train hosts can fill up to 12 seats, switch between shuffled and standard r
 
 In Last Train local rooms, choose Letters and an eligible human traveller to send a private message. Open Private card in the letterbox to read the current page and use Mark page read to clear its unread count. Drafts stay on this client during polling. Switching recipients, leaving the editor or advancing to another phase can clear a draft. Discussion messages appear to the room. When Team chat is available at night, open Private card to read your team’s messages. Last words become public when sent.
 
+In a Last Train local room, the lead Saboteur enters a cabin to commit an attack. Other Saboteurs mark their choice at a door. A role power keeps the existing attack choice. Open Private card for team choices, receiver logs, visitors and role clues. After elimination, choose Ghost guess to select targets, undo choices and lock the list. Ghost whisper lets you send one word to a living traveller with an optional subject.
+
 Opening the built arcade player without the launcher selects offline practice. All six practice tables run in C#. Characters, Shop and Royal Shop work offline with session-only free equipment and preview-only paid items. Use the Node launcher for local rooms. The Grand Con is a playtest with 5–12 seats including bots. In the museum briefing choose Practice tasks to rehearse or Enter museum to play. Click a room on the map or choose its name from the actions. The build script uses Node for validation. The original JS version remains available for comparison. The tests exercise the data exchanged with Unity. They do not run the Unity player.
 
 ## Remaining acceptance work
