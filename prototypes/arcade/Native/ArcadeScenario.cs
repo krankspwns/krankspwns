@@ -56,7 +56,7 @@ public sealed partial class PartyTable {
         book.Attach(sample);
         return sample;
     }
-    static View GalleryEditFixture(View live){
+    static View GalleryEditFixture(View live,bool opening=false){
         long time=10000;
         var demo=new GalleryMatch(live.actors[0],new Random(812),()=>time);
         var view=demo.Step(-1);
@@ -67,6 +67,11 @@ public sealed partial class PartyTable {
         }
         Choose("Guided pace");
         Choose("12 players");
+        if(opening){
+            time+=15000;
+            view=demo.Step(-2);view.poll=false;
+            return view;
+        }
         time+=30000;
         view=demo.Step(-2);
         Choose("Add 30 seconds");
@@ -88,7 +93,7 @@ public sealed partial class PartyTable {
             activity=exhibit,actors=live.actors,names=live.names,options=Array.Empty<string>(),
             secret="Sample clue    /    Workshop ledger\nThe maker recorded two deliveries in April."};
     }
-    static bool IsGallerySample(string key)=>key=="gallery-edit"||key=="gallery-dossier"||key=="gallery-before"||key=="gallery-calm"||
+    static bool IsGallerySample(string key)=>key=="gallery-opening"||key=="gallery-edit"||key=="gallery-dossier"||key=="gallery-before"||key=="gallery-calm"||
         key=="gallery-quiet"||key=="gallery-paper";
     static int FlightTime(string key)=>key switch{
         "train-walk"=>1450,"train-load"=>2850,"train-fuse"=>4200,"train-fire"=>4800,
@@ -796,6 +801,9 @@ public sealed partial class PartyTable {
                     if(Read().draft==null)yield return Forge();
                     Expect(Read().draft!=null&&Read().countCodePoints,"Missing claims board");
                     Expect(Read().activity is GalleryExhibit lot&&lot.tile>=0&&lot.tile<8&&lot.verdict==null,"Premature verdict");
+                    pose("gallery-opening");
+                    yield return FrameOnly;
+                    capture("gallery-opening");
                     pose("gallery-dossier");
                     yield return FrameOnly;
                     capture("gallery-dossier");

@@ -51,6 +51,25 @@ public sealed partial class PartyTable {
         if(galleryAge>=0)age=galleryAge;
     }
     void CheckGallery(string key,Color32[] pixels){
+        if(key=="gallery-opening"){
+            var area=Display();
+            Color32 ReadOpening(int x,int y){
+                int row=Screen.height-1-(int)(area.y+y*area.scale);
+                return pixels[row*Screen.width+(int)(area.x+x*area.scale)];
+            }
+            int varied=0;
+            var start=ReadOpening(90,400);
+            for(int y=400;y<724;y+=6)for(int x=90;x<420;x+=6){
+                var pixel=ReadOpening(x,y);
+                if(Math.Abs(pixel.r-start.r)+Math.Abs(pixel.g-start.g)+Math.Abs(pixel.b-start.b)>55)varied++;
+            }
+            var elapsed=ReadOpening(1000,527);
+            var remaining=ReadOpening(660,527);
+            Expect(!privateOpen&&exhibits!=null&&varied>250&&remaining.r>190&&remaining.g>135&&elapsed.r<120,
+                "Missing Gallery artwork or half-time indicator");
+            state=savedGallery;savedGallery=null;
+            return;
+        }
         if(key=="gallery-edit"){
             var display=Display();
             int ink=0;
@@ -184,6 +203,9 @@ public sealed partial class PartyTable {
         }
         if(IsGallerySample(sample)){
             savedMotion=reduce;
+            if(sample=="gallery-opening"){
+                savedGallery=state;state=GalleryEditFixture(state,true);return;
+            }
             if(sample=="gallery-edit"){
                 savedGallery=state;state=GalleryEditFixture(state);
                 savedGalleryHints=turnHints;savedGalleryTip=turnHint;
