@@ -33,6 +33,71 @@ internal sealed class PracticeGuide {
             ("Investigate","Compare night reports with what travellers say in the lounge. A visit alone does not prove an attack. Keep private evidence in mind."),
             ("Vote","Use the ballot to remove a suspect. Saboteurs need to deflect suspicion and coordinate attacks. Check the results before the next night."))
     };
+    // Use fixed instructions. Never echo a phase, option, draft or player name into the header.
+    public static string Hint(string game,string phase,string[] controls,bool map,bool hand,bool writing){
+        bool Has(string label)=>controls!=null&&System.Array.IndexOf(controls,label)>=0;
+        bool Starts(string prefix)=>phase!=null&&phase.StartsWith(prefix,System.StringComparison.Ordinal);
+        switch(game){
+            case "grand-con":
+                if(Has("Enter museum"))return "Check your private card before entering.";
+                if(Has("Practice tasks"))return "Try a task or start a museum match.";
+                if(Starts("Meeting ")){
+                    if(Has("Skip"))return "Select a suspect or skip. Seal your vote.";
+                    if(writing)return "Describe what you saw. Send your message.";
+                    return "Follow the discussion and ballot updates.";
+                }
+                if(phase=="Move Statue Together")return "Keep pulling while your helper is ready.";
+                if(phase=="Wires")return "Connect each wire to its matching end.";
+                if(phase=="Memory")return "Watch the order, then repeat it.";
+                if(phase=="Scan")return "Drag the scanner over the target.";
+                if(phase=="Circuit")return "Rotate tiles to connect the circuit.";
+                if(map)return "Tap a destination. Use E for the shown action.";
+                if(Has("Wires"))return "Choose a task to practise its controls.";
+                break;
+            case "gallery":
+                if(phase=="Choose a table")return "Set the pace, then choose a table size.";
+                if(Has("Confirm REAL")||Has("Confirm FAKE"))return "Confirm your verdict or change your pick.";
+                if(Has("Vote REAL"))return "Pick REAL or FAKE, then confirm.";
+                if(writing)return "Write a claim, pick a stance and share.";
+                if(Has("Start vote"))return "Compare claims before starting the vote.";
+                if(Has("Next lot"))return "Check the changed clue before the next lot.";
+                if(Starts("Lot ")&&!Has("Back"))return "Check your private card for this lot.";
+                break;
+            case "crown-clash":
+                if(Has("Lock hand"))return "Swap two cards or auto arrange, then lock.";
+                if(Has("Skip call"))return "Predict the loser of this row or skip.";
+                if(Has("Reveal now"))return "Review calls before revealing the rows.";
+                if(Has("Reveal next row"))return "Check penalties, then reveal the next row.";
+                if(phase=="Practice settings")return "Choose the table size and timing.";
+                break;
+            case "bridge":
+                if(phase=="Singaporean Bridge")return "Choose the number of deals to begin.";
+                if(Starts("Auction"))return Has("Pass")?"Bid above the last call or pass.":"Watch the auction until your turn.";
+                if(Starts("Call a partner"))return controls?.Length>0?"Pick a card. Its holder joins your side.":"Watch for the declarer's call.";
+                if(hand)return controls?.Length>0?"Follow suit if you can. Confirm the card.":"Watch the trick to see who leads next.";
+                if(Has("Next deal"))return "Check the contract result and score.";
+                break;
+            case "last-laugh":
+                if(Has("Deal"))return "Arrange seats, then deal the cards.";
+                if(Has("Cancel"))return "Pick the other seat or cancel the swap.";
+                if(Starts("Pass the Joker"))return "Choose a player count to set the seats.";
+                if(Starts("Turn "))return Has("Card 1")?"Pick a card back. Pairs leave automatically.":"Watch the draw order around the table.";
+                if(Has("Draw history"))return "Review the draws or deal again.";
+                break;
+            case "last-train":
+                if(phase=="Choose your role"||phase=="Choose a role")return "Choose a role to try its night ability.";
+                if(phase=="Shared night practice")return "Choose how many travellers to board.";
+                if(phase=="Boarding")return "Set your night options before departure.";
+                if(Has("Leave cabin"))return "Choose a cabin action or leave.";
+                if(Has("Enter cabin"))return "Move to a door and enter the cabin.";
+                if(phase=="Cabin actions"||Starts("Night "))return "Read your private card before acting.";
+                if(phase=="Morning roll call")return "Compare the report with last night's visits.";
+                if(phase=="Lounge")return "Compare accounts before naming a suspect.";
+                if(Starts("Vote")||Starts("Runoff"))return "Review the candidates before voting.";
+                break;
+        }
+        return null;
+    }
     public static Page Find(string game)=>game!=null&&pages.TryGetValue(game,out var page)?page:null;
     public Page Current{get;private set;}
     public bool Open=>Current!=null;
