@@ -5,6 +5,16 @@ using System.Collections.Concurrent;
 
 // Native practice tables register before the scene loads. Other tables use the legacy bridge.
 public sealed partial class PartyTable : MonoBehaviour {
+ // Game modules may supply localized display text. Action keys stay in the original view.
+ internal interface IPracticeLabels {
+    string Phase(int language,string original);
+    string Option(int language,string action);
+ }
+ internal interface IPracticeCopy {
+    string Title(int language,string original);
+    string Detail(int language,string original);
+ }
+ IPracticeCopy LocalCopy=>local!=null&&language.index!=0?state.activity as IPracticeCopy:null;
  readonly ConcurrentQueue<string> inbox=new();
  Process engine;
  View state;
@@ -24,6 +34,8 @@ public sealed partial class PartyTable : MonoBehaviour {
  partial void StartChecks();
  void Start(){
     Application.targetFrameRate=60;
+    InitOptions();
+    InitLanguage();
     try{
        if(nativeGames.TryGetValue(Application.productName,out var factory)){
           local=factory(null);
@@ -73,6 +85,8 @@ public sealed partial class PartyTable : MonoBehaviour {
     catch(Exception e){error=e.Message;}
  }
  void OnDestroy(){
+    DisposeOptions();
+    if(tableFont)Destroy(tableFont);
     ClearPhotos();
     seat?.Dispose();
     foreach(var mark in marks)if(mark)Destroy(mark);
@@ -83,6 +97,9 @@ public sealed partial class PartyTable : MonoBehaviour {
  }
  readonly TablePrivacy privacy=new();
  readonly PracticeGuide guide=new();
+ bool turnHints;
+ string turnHint;
+ string HeaderTitle=>turnHints&&CanGuide&&turnHint!=null?language.Guide(turnHint):LocalCopy?.Title(language.index,state.title)??state.title;
  bool CanGuide=>local!=null&&!privateOpen&&PracticeGuide.Find(state?.game)!=null;
  partial void ClearFloorKeys();
  void OpenGuide(){
@@ -91,21 +108,56 @@ public sealed partial class PartyTable : MonoBehaviour {
     ClearFloorKeys();
     releaseInput=true;
  }
+ void ReadGuideKeys(){
+    if(Input.GetKeyDown(KeyCode.LeftArrow))guide.Go(guide.Index-1);
+    else if(Input.GetKeyDown(KeyCode.RightArrow))guide.Go(guide.Index+1);
+    else if(Input.GetKeyDown(KeyCode.Alpha1))guide.Choose(0);
+    else if(Input.GetKeyDown(KeyCode.Alpha2))guide.Choose(1);
+    else if(Input.GetKeyDown(KeyCode.Alpha3))guide.Choose(2);
+ }
+ void DrawExample(){
+    var ex=guide.Active;
+    Label(new Rect(80,98,1120,44),string.Format(language.Guide("Example {0} of 3     /     {1} solved"),guide.Index+1,guide.Solved),22,Gold);
+    Box(new Rect(80,155,1120,142),new Color(.09f,.17f,.27f));
+    Label(new Rect(135,159,1010,134),language.Guide(ex.prompt),28,Color.white);
+    bool solved=guide.Answer==ex.correct;
+    for(int i=0;i<3;i++){
+       var rect=new Rect(80+i*380,322,360,90);
+       if(Button(rect,(i+1)+"    "+language.Guide(ex.choices[i]),guide.Answer==i)&&!solved)guide.Choose(i);
+    }
+    if(guide.Answer>=0){
+       solved=guide.Answer==ex.correct;
+       Color tone=solved?new Color(.45f,1,.76f):new Color(1,.74f,.56f);
+       Label(new Rect(80,430,1120,44),language.Guide(solved?"Correct":"Try another answer"),24,tone);
+       Label(new Rect(110,474,1060,80),language.Guide(ex.reason),22,Color.white);
+    }else Label(new Rect(80,440,1120,90),language.Guide("Choose an answer or press 1, 2 or 3. Your table is unchanged."),21,Color.white);
+    for(int i=0;i<3;i++)if(Button(new Rect(523+i*82,568,70,48),(i+1).ToString(),guide.Index==i))guide.Go(i);
+    if(Button(new Rect(80,568,260,48),language.Guide(guide.Index==0?"Overview":"Back")))guide.Go(guide.Index-1);
+    if(Button(new Rect(940,568,260,48),language.Guide(guide.Index==2?"Overview":"Next")))guide.Go(guide.Index==2?-1:guide.Index+1);
+ }
  void DrawGuide(){
     var page=guide.Current;
     Box(new Rect(0,0,1280,800),Ink);
-    Label(new Rect(94,34,1092,56),page.title,36,Gold);
-    Label(new Rect(54,98,1172,72),page.goal,24,Color.white);
+    DrawLanguage();
+    Label(new Rect(290,34,700,56),language.Guide(page.title),36,Gold);
+    if(guide.Active!=null)DrawExample();
+    else DrawOverview(page);
+    Label(new Rect(80,628,1120,46),language.Guide("Timers keep running. Esc or F1 returns to play. Use arrows to change pages."),19,Color.white);
+    if(Button(new Rect(70,690,358,68),language.Guide(turnHints?"Turn hints on":"Turn hints off"),turnHints))turnHints=!turnHints;
+    if(Button(new Rect(461,690,358,68),language.Guide(guide.Active==null?"Try examples":"Rules overview")))
+       guide.Go(guide.Active==null?0:-1);
+    if(Button(new Rect(852,690,358,68),language.Guide("Return to table"),true))guide.Close();
+ }
+ void DrawOverview(PracticeGuide.Page page){
+    Label(new Rect(54,98,1172,72),language.Guide(page.goal),24,Color.white);
     for(int i=0;i<page.steps.Length;i++){
        var step=page.steps[i];
        float y=186+146*i;
        Box(new Rect(80,y,1120,132),new Color(.09f,.17f,.27f));
        Box(new Rect(80,y,5,132),Gold);
-       Label(new Rect(100,y+8,306,116),(i+1)+"   "+step.heading,22,Gold);
-       Label(new Rect(420,y+6,750,120),step.text,21,Color.white);
+       Label(new Rect(100,y+8,306,116),(i+1)+"   "+language.Guide(step.heading),22,Gold);
+       Label(new Rect(420,y+6,750,120),language.Guide(step.text),21,Color.white);
     }
-    Label(new Rect(80,628,1120,46),"Timers keep running. Press Esc or F1 to return.",19,Color.white);
-    if(Button(new Rect(435,690,410,68),"Return to table",true))guide.Close();
  }
  bool releaseInput;
  void CoverTable(){
@@ -113,6 +165,7 @@ public sealed partial class PartyTable : MonoBehaviour {
     privateOpen=false;
     guide.Close();
     privacy.Cover();
+    ApplySound();
     ClearFloorKeys();
     releaseInput=true;
  }
@@ -175,6 +228,7 @@ public sealed partial class PartyTable : MonoBehaviour {
        if(guide.Open)guide.Close();
        else OpenGuide();
     }
+    else if(guide.Open&&!privacy.Hidden)ReadGuideKeys();
     if(!escape&&!help&&!guide.Open&&!privacy.Hidden&&!waiting&&!privateOpen&&state!=null){
        bool taskInput=false;ReadTaskKeys(ref taskInput);
        bool ownsArrows=taskInput||state.fitting>0;ReadFloorKeys(ref ownsArrows);
@@ -200,6 +254,9 @@ public sealed partial class PartyTable : MonoBehaviour {
           changed=Time.time;scroll=Vector2.zero;page=0;privateOpen=false;
        }
        if(state?.game!=next.game||local==null)guide.Close();
+       if(state?.game!=next.game||local==null)turnHints=false;
+       turnHint=local==null?null:PracticeGuide.Hint(next.game,next.phase,next.options,
+           next.map?.Length>0,next.handActions!=null,next.draft!=null);
        state=next;
        try{if(!cam)Scene();LayoutStage();}
        catch(Exception e){error=e.Message;UnityEngine.Debug.LogException(e);return;}
@@ -239,21 +296,26 @@ public sealed partial class PartyTable : MonoBehaviour {
        a.Joint("Arm_R").localRotation=Quaternion.Euler(-100*lift,0,0);
     }
     AnimateTrain();
+    UpdateMuseumView();
  }
  partial void AnimateTrain();
+ partial void UpdateMuseumView();
  static void Box(Rect r, Color c){GUI.color=c;GUI.DrawTexture(r,Texture2D.whiteTexture);GUI.color=Color.white;}
  static void Label(Rect rect,string text,int size,Color c){
     var s=new GUIStyle(GUI.skin.label){fontSize=size,alignment=TextAnchor.MiddleCenter,wordWrap=true,richText=false};
+    if(tableFont)s.font=tableFont;
     s.normal.textColor=c;GUI.Label(rect,text,s);
  }
- static bool Button(Rect rect,string text,bool accent=false){
+ bool Button(Rect rect,string text,bool accent=false){
     var fill=accent?Gold:new Color(.13f,.26f,.39f);
     if(rect.Contains(Event.current.mousePosition))fill=Color.Lerp(fill,Color.white,.13f);
     Box(new Rect(rect.x,rect.y+3,rect.width,rect.height),Color.black);
     Box(rect,fill);
     Box(new Rect(rect.x+2,rect.y,rect.width-4,2),Color.Lerp(fill,Color.white,.32f));
     Label(rect,text,19,accent?Ink:Color.white);
-    return GUI.Button(rect,GUIContent.none,GUIStyle.none);
+    if(!GUI.Button(rect,GUIContent.none,GUIStyle.none))return false;
+    Tap();
+    return true;
  }
  void DrawHand(){
     bool drawn=false;DrawBridgeHand(ref drawn);if(drawn)return;
@@ -316,19 +378,21 @@ public sealed partial class PartyTable : MonoBehaviour {
     }
     GUI.matrix=Matrix4x4.TRS(new Vector3(display.x,display.y,0),Quaternion.identity,new Vector3(display.scale,display.scale,1));
     if(privacy.Hidden){
-       Label(new Rect(220,270,840,90),"Table hidden",38,Gold);
-       Label(new Rect(220,360,840,60),"Turn timers keep running.",22,Color.white);
-       if(privacy.CanReveal&&Button(new Rect(465,460,350,76),"Show table",true))privacy.Reveal();
+       Label(new Rect(220,270,840,90),Caption("Table hidden"),38,Gold);
+       Label(new Rect(220,360,840,60),Caption("Turn timers keep running."),22,Color.white);
+       if(privacy.CanReveal&&Button(new Rect(465,460,350,76),Caption("Show table"),true)){privacy.Reveal();ApplySound();}
        return;
     }
     if(error!=null||state==null){GUI.Label(new Rect(20,20,900,90),error??"Setting the table...");return;}
     if(guide.Open){DrawGuide();return;}
     bool playing=false;DrawActivity(ref playing);if(playing)return;
     Box(new Rect(0,0,1280,63),Ink);
-    if(Button(new Rect(18,10,176,42),reduce?"Motion off":"Motion on"))reduce=!reduce;
-    Label(new Rect(324,8,CanGuide?436:552,55),state.title,CanGuide?23:27,Gold);
-    if(CanGuide&&Button(new Rect(766,10,106,42),"Rules")){OpenGuide();return;}
-    if(Button(new Rect(880,10,108,42),"Hide")){CoverTable();return;}
+    DrawOptions();
+    DrawLanguage();
+    bool hint=turnHints&&CanGuide&&turnHint!=null;
+    Label(new Rect(396,8,CanGuide?364:480,55),HomeScreen||state.fitting>0?Caption(HeaderTitle):HeaderTitle,hint?17:CanGuide?23:27,hint?new Color(.52f,1,.86f):Gold);
+    if(CanGuide&&Button(new Rect(766,10,106,42),Caption("Rules"))){OpenGuide();return;}
+    if(Button(new Rect(880,10,108,42),Caption("Hide"))){CoverTable();return;}
     if(state.fitting>0){DrawFitting();return;}
     for(int i=0;i<seats.Length;i++){
        float x=640+(i-(seats.Length-1)*.5f)*1.95f*SeatScale*800/7.1f;
@@ -336,8 +400,10 @@ public sealed partial class PartyTable : MonoBehaviour {
        Label(new Rect(x-105*SeatScale,259,210*SeatScale,40),state.names[i],seats.Length>8?16:20,i==state.active?Gold:Color.white);
     }
     Box(new Rect(18,305,1244,483),Ink);
-    Label(new Rect(40,315,1200,50),state.phase,28,Gold);
-    if(state.arcade&&!privateOpen&&Button(new Rect(202,10,120,42),menu!=null&&menu.game!="arcade"?"Back":"Games")&&!waiting)Send(-3);
+    var labels=local!=null&&language.index!=0?state.activity as IPracticeLabels:null;
+    string phaseCaption=HomeScreen?Caption(state.phase):labels?.Phase(language.index,state.phase)??state.phase;
+    Label(new Rect(40,315,1200,50),phaseCaption,28,Gold);
+    if(state.arcade&&!privateOpen&&Button(new Rect(284,10,106,42),Caption(menu!=null&&menu.game!="arcade"?"Back":"Games"))&&!waiting)Send(-3);
     bool handled=false;
     DrawCrownPanel(ref handled);if(handled)return;
     DrawGalleryPanel(ref handled);if(handled)return;
@@ -362,22 +428,25 @@ public sealed partial class PartyTable : MonoBehaviour {
     else {
     float inset=0;DrawIllustration(ref inset);DrawTrainBallot(ref inset);
     var layout=new GUIStyle(GUI.skin.label){fontSize=21,wordWrap=true,richText=false};
-    float height=Mathf.Max(180,layout.CalcHeight(new GUIContent(state.detail),1120-inset)+16);
+    string detail=HomeScreen&&offline!=null?offline.HomeCopy(language,state.detail,socketPath!=null):LocalCopy?.Detail(language.index,state.detail)??state.detail;
+    if(tableFont)layout.font=tableFont;
+    float height=Mathf.Max(180,layout.CalcHeight(new GUIContent(detail),1120-inset)+16);
     scroll=GUI.BeginScrollView(new Rect(55+inset,370,1170-inset,state.draft==null?184:125),scroll,new Rect(0,0,1130-inset,height));
-    Label(new Rect(0,0,1130-inset,height),state.detail,21,Color.white);
+    Label(new Rect(0,0,1130-inset,height),detail,21,Color.white);
     GUI.EndScrollView();
     }
     if(privateOpen){
        Box(new Rect(18,305,1244,483),Ink);
        var secretStyle=new GUIStyle(GUI.skin.label){fontSize=22,wordWrap=true,richText=false};
+       if(tableFont)secretStyle.font=tableFont;
        float h=Mathf.Max(336,secretStyle.CalcHeight(new GUIContent(state.secret),1100)+18);
        privateScroll=GUI.BeginScrollView(new Rect(60,330,1160,344),privateScroll,new Rect(0,0,1120,h));
        Label(new Rect(0,0,1120,h),state.secret,22,Gold);
        GUI.EndScrollView();
-       if(Button(new Rect(465,690,350,65),"Hide private card",true)) privateOpen=false;
+       if(Button(new Rect(465,690,350,65),Caption("Hide private card"),true)) privateOpen=false;
        return;
     }
-    if(!waiting&&!String.IsNullOrEmpty(state.secret)&&Button(new Rect(1000,16,235,49),"Private card")){privateScroll=Vector2.zero;privateOpen=true;}
+    if(!waiting&&!String.IsNullOrEmpty(state.secret)&&Button(new Rect(1000,16,235,49),Caption("Private card"))){privateScroll=Vector2.zero;privateOpen=true;}
     if(state.draft!=null){
        var style=new GUIStyle(GUI.skin.textField){fontSize=21,richText=false,alignment=TextAnchor.MiddleLeft};
        Label(new Rect(48,503,180,50),state.draftLabel??"Your claim",19,Gold);
@@ -395,12 +464,14 @@ public sealed partial class PartyTable : MonoBehaviour {
     for(int i=0;i<count;i++){
        int index=i+page*size;
        float w=1160f/cols;
-       if(Button(new Rect(60+i%cols*w,566+i/cols*82,w-10,72),state.options[index],index==total-1)&&!waiting)Send(index);
+       string key=state.options[index];
+       string option=HomeScreen?Caption(key):labels?.Option(language.index,key)??key;
+       if(Button(new Rect(60+i%cols*w,566+i/cols*82,w-10,72),option,index==total-1)&&!waiting)Send(index);
     }
     if(total>size){
-       if(page>0&&Button(new Rect(60,736,210,40),"Previous"))page--;
+       if(page>0&&Button(new Rect(60,736,210,40),Caption("Previous")))page--;
        Label(new Rect(480,736,320,40),$"{page+1} / {(total+size-1)/size}",18,Gold);
-       if((page+1)*size<total&&Button(new Rect(1010,736,210,40),"Next"))page++;
+       if((page+1)*size<total&&Button(new Rect(1010,736,210,40),Caption("Next")))page++;
     }
  }
 }
