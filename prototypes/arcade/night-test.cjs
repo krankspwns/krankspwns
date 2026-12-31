@@ -127,6 +127,35 @@ const spy=setup('saboteur');
 spy.room.night.rotation.reverse();
 spy.choose('Enter hall');spy.choose('Right');spy.choose('mark Seat 1');
 assert.equal(spy.room.night.choices[spy.me.id].attackId,'private-1');
+{
+ const {room,me}=setup('trainee');
+ room.medicine.heal=0;
+ R.remove(room,[room.players[5].id]);
+ const promoted=R.view(room,me);
+ const card=night.reports(promoted);
+ assert(card.includes('Trainee promotion')&&card.includes('Medic role')&&card.includes('starts next night'));
+ assert(card.includes('Heal used')&&card.includes('Poison available'));
+ assert(!night.reports(R.view(room,room.players[1])).includes('promotion'));
+ me.reports=[
+   {type:'promotion',role:'medic',backup:true,round:1},
+   {type:'clue',targetId:'private-1',role:'inspector',round:1},
+   {type:'ghostReveal',targetId:'private-4',role:'inspector',round:2},
+   {type:'check-blocked',round:2,targetId:'private-1',alignment:'bad'},
+   {type:'watch',round:2,targetId:null},
+   {type:'glimpse',round:2,ids:['private-1','private-3']},
+   {type:'lock',round:2,time:'2:30 AM',near:[2,6]}
+ ];
+ const rows=night.journalReports(R.view(room,me));
+ assert(rows[0].message.includes('lose your previous power'));
+ assert.equal(rows[1].message,'Seat 1 cannot be the Inspector.');
+ assert.equal(rows[2].message,'Seat 4 is the Inspector.');
+ assert.equal(rows[3].kind,'blocked');
+ assert(!/Seat 1|BAD/i.test(rows[3].message));
+ assert(rows[4].message.includes('No attack'));
+ assert(rows[5].message.includes('Seat 1, Seat 3'));
+ assert(rows[6].message.includes('Seat 1 or Seat 5'));
+ assert(!JSON.stringify(rows).includes('private-'));
+}
 const t=setup('trainee');
 t.me.reports=[
  {round:1,type:'ghostWhisper',from:'private-1',aboutId:'private-2',word:'Watch'},
@@ -220,7 +249,15 @@ module.exports=async function trainMessages(){
    assert(screen.journal.teamLog.includes('Team votes')&&screen.secret.includes('Team votes'));
    assert(!screen.detail.includes('Team votes')&&!screen.options.join(' ').includes('Pending'));
  }
- const reply=await client(chat.submitPlusOne-1,'Understood');
+ me.role='passenger';
+ const changed=await client(-2);
+ assert(!changed.journal.teamLog&&!changed.editor&&!JSON.stringify(changed).includes('Team signal'));
+ me.role='saboteur';
+ const restored=await client(-2);
+ assert(!restored.editor&&restored.phase==='night');
+ const reopened=await client(restored.journal.teamPlusOne-1);
+ assert.notEqual(reopened.editor,chat.editor);
+ const reply=await client(reopened.submitPlusOne-1,'Understood');
  assert(reply.journal.teamLog.includes('Understood')&&!reply.detail.includes('Understood'));
  assert.equal(reply.journal.incoming,1);
  assert.notEqual(reply.editor,chat.editor);

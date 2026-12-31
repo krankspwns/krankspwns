@@ -101,20 +101,30 @@ function controls(s,v,doIt,visiting=false){
 
 function journalReports(s){
  const name=id=>s.players.find(p=>p.id===id)?.name||'Unknown';
- return (s.me.reports||[]).map(q=>{
-   const parts=[q.type];
-   if(q.targetId)parts.push(name(q.targetId));
-   if(q.ids)parts.push(q.ids.map(name).join(', ')||'No visitors');
-   if(q.alignment)parts.push(q.alignment);
-   if(q.role)parts.push(q.role);
-   if(q.dust)parts.push('Dust trace');
-   if(q.walked!=null)parts.push(q.walked?'Walked':'Stayed in');
-   if(q.time)parts.push(q.time);
-   if(q.type==='ghostWhisper')parts.push(name(q.from),q.word,q.aboutId?name(q.aboutId):'');
-   if(Array.isArray(q.from))parts.push('Possible origins '+q.from.join(', '));
-   if(q.near)parts.push('Near '+q.near.join(', '));
-   return {night:q.round,kind:q.type,message:parts.join('   /   ')};
- });
+ const cabin=seat=>s.players.find(p=>p.seat===seat)?.name||'Cabin '+seat;
+ function message(q){
+   const role=s.catalog?.[q.role]?.name||q.role;
+   const target=name(q.targetId);
+   switch(q.type){
+     case 'clue':return target+' cannot be the '+role+'.';
+     case 'ghostReveal':return target+' is the '+role+'.';
+     case 'promotion':return (q.backup?'Five-player backup. You lose your previous power. ':'Trainee promotion. ')+
+       'You inherited the '+role+' role. Your new power starts next night.';
+     case 'check':return target+' is '+q.alignment.toUpperCase()+'.'+(q.dust?' Dust trace.':'');
+     case 'watch':return q.targetId?'The Saboteurs targeted '+target+'. This does not reveal their side.':'No attack was chosen.';
+     case 'manifest':return target+'   /   '+(q.walked?'Walked':'Stayed in');
+     case 'glimpse':return q.ids.length?'One of these travellers is a Saboteur: '+q.ids.map(name).join(', '):'The corridor was empty.';
+     case 'post':return target+'   /   '+(q.ids.length?'Visitors: '+q.ids.map(name).join(', '):'No visitors');
+     case 'sleep':return 'A sleeping pill stopped your power and protected you from the attack.';
+     case 'footsteps':return q.time+'   /   Possible origins '+q.from.join(', ');
+     case 'lock':return q.time+'   /   Lock heard next door   /   '+[...new Set(q.near)].map(cabin).join(' or ');
+     case 'ghostWhisper':return name(q.from)+' whispered “'+q.word+'”'+(q.aboutId?' about '+name(q.aboutId):'')+'.';
+     default:return q.type.endsWith('-blocked')?'Your '+q.type.slice(0,-8)+' was blocked. No result is known.':q.type;
+   }
+ }
+ return (s.me.reports||[]).map(q=>({
+   night:q.round,kind:q.type.endsWith('-blocked')?'blocked':q.type,message:message(q)
+ }));
 }
 // Render only the current guest's team projection. Never copy a vote or
 // corridor position into persistent notebook reports or the public table.
@@ -149,7 +159,10 @@ function teamStatus(s){
  return lines;
 }
 function reports(s,rows=journalReports(s)){
- return [s.me.role,...teamStatus(s),...rows.slice().reverse().map(r=>'Night '+r.night+'   /   '+r.message)].join('\n');
+ const supplies=s.me.role==='medic'&&s.me.alive&&s.me.medicine;
+ const card=[s.me.role,...teamStatus(s)];
+ if(supplies)card.push('Heal '+(supplies.heal?'available':'used')+'   /   Poison '+(supplies.poison?'available':'used'));
+ return card.concat(rows.slice().reverse().map(r=>'Night '+r.night+'   /   '+r.kind+'   /   '+r.message)).join('\n');
 }
 function teamChat(s){
  const m=s.me;

@@ -65,7 +65,11 @@ function roomSeat(user,requestSeat=request){
      closeBox();crown.reset();seat=s=undefined;return;
    }
    if(next.tok)seat={tok:next.tok,pid:next.meId,code:next.code};
-   if(s?.phase!==next.phase||s?.match!==next.match||s?.round!==next.round||s?.step!==next.step||s?.paused!==next.paused){
+   // End private drafts when a seat or role changes, even if the table
+   // is still rendering the same night step.
+   const changedGuest=n===1&&s&&(s.meId!==next.meId||s.code!==next.code||
+     s.me?.role!==next.me?.role||s.me?.alive!==next.me?.alive);
+   if(changedGuest||s?.phase!==next.phase||s?.match!==next.match||s?.round!==next.round||s?.step!==next.step||s?.paused!==next.paused){
      whispering=false;showFloor=false;closeBox();ghost.reset();social.reset();
    }
    if(n===1)visiting=require('./night.cjs').visitAfter(visiting,s,next,action,data);
