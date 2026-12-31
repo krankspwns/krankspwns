@@ -17,6 +17,27 @@ public sealed partial class BridgeMatch {
             Check(index>=0,"Missing "+label);
             v=m.Step(index);
         }
+        var flight=new BridgeFlight(200,451,1050);
+        Check(flight.Progress(1049,false)==0&&flight.Progress(1470,false)==1&&flight.Progress(1050,true)==1,"Play limits");
+        Check(BridgeFlight.Deal(660,12,false)==0&&BridgeFlight.Deal(1080,12,false)==1&&
+            BridgeFlight.Deal(1,12,true)==1,"Last card deal");
+        for(int ms=0;ms<420;ms++){
+            Check(flight.Progress(1050+ms,false)<=flight.Progress(1051+ms,false),"Reverse flight");
+        }
+        var demo=new BridgeMatch("cat",new Random(149),()=>time);
+        demo.Start(2);
+        foreach(var bid in new[]{"3N","P","P","P"})demo.Move(bid);
+        string called=demo.d.Hands[0][6];
+        demo.Move(called);demo.Move(called);
+        var lead=(BridgeTable)demo.Step(-2).activity;
+        Check(lead.flights.Single().x==436&&lead.partner==0&&lead.counts[0]==12,"Own source");
+        time+=210;
+        float mid=lead.flights[0].Progress(time,false);
+        Check(mid>.8f&&mid<1&&((BridgeTable)demo.Step(-2).activity).flights[0].Progress(time,false)==mid,"Poll restarted motion");
+        for(int j=1;j<4;j++)demo.Move(demo.d.Options()[0]);
+        var end=(BridgeTable)demo.Step(-2).activity;
+        Check(end.flights.Length==4&&lead.flights.Length==1&&end.flights[3].x==1083&&
+            end.flights[3].Progress(time,false)==0&&end.flights[3].Progress(time+950,false)==1,"Fourth card collection");
         // Three passes then every ascending bid forces the scrolling window.
         for(int dealer=0;dealer<4;dealer++){
             var deal=new BridgeDeal(dealer+1,new Random(148));
@@ -87,6 +108,8 @@ public sealed partial class BridgeMatch {
                 Check(!v.options.Any(s=>s.StartsWith("Review deal")),"Live history");
                 if(d.Phase=="playing"){
                     Check(table.remaining==13-d.Tricks.Sum()&&table.target==d.Target,"Contract goal");
+                    Check(table.counts.SequenceEqual(d.Hands.Select(h=>h.Count))&&table.declarer==d.Declarer&&
+                        table.partner==(d.Revealed?d.Partner:-1),"Public seat labels");
                     if(d.Revealed)Check(table.declarerWon==d.SideTricks&&table.defendersWon==d.Tricks.Sum()-d.SideTricks,"Team trick totals");
                     else Check(table.declarerWon==null&&table.defendersWon==null,"Hidden team progress leaked");
                     bool known=d.Revealed||m.seat==d.Partner;

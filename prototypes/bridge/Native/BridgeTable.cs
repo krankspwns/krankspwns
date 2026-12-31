@@ -9,7 +9,10 @@ sealed class BridgeTable {
     public readonly (int seat,string card)[] cards;
     public readonly string status,caption,notice;
     public readonly string[] hand;
-    public readonly long collectedAt;
+    public readonly long collectedAt,dealtAt;
+    public readonly BridgeFlight[] flights;
+    public readonly int[] counts;
+    public readonly int declarer,partner;
     public readonly System.Func<long> clock;
     public readonly int winner,dealer;
     public readonly int[] tricks,scores;
@@ -30,7 +33,12 @@ sealed class BridgeTable {
         if(deal.Phase=="bidding")cells[next-start]="...";
         return cells;
     }
-    public BridgeTable(BridgeDeal deal,int seat,string status,long collectUntil,bool collecting,System.Func<long> clock,int[] scores,string notice){
+    public BridgeTable(BridgeDeal deal,int seat,string status,long collectUntil,bool collecting,System.Func<long> clock,int[] scores,string notice,
+        BridgeFlight[] plays=null,long dealtAt=0){
+        this.dealtAt=plays==null?-2000:dealtAt;
+        counts=deal.Hands.Select(h=>h.Count).ToArray();
+        declarer=deal.Phase=="bidding"?-1:deal.Declarer;
+        partner=deal.Revealed?deal.Partner:-1;
         this.notice=notice;
         this.status=status;this.clock=clock;
         dealer=deal.Calls.Count==0?deal.Turn:deal.Calls[0].seat;
@@ -42,6 +50,7 @@ sealed class BridgeTable {
         if(deal.Phase=="bidding"||deal.Phase=="calling")auction=RecentCalls(deal,dealer);
         hand=deal.Hands[seat].ToArray();
         cards=collecting?deal.Last:deal.Trick.ToArray();
+        flights=plays==null?new BridgeFlight[cards.Length]:plays.Take(cards.Length).ToArray();
         winner=collecting?deal.Winner:-1;
         collectedAt=collectUntil-1600;
         if(deal.Phase=="playing"||collecting){
@@ -92,10 +101,13 @@ public sealed partial class PartyTable {
             float x=50+296*i;
             Box(new Rect(x,515,290,31),Ink);
             int count=table.tricks[i];
-            string score=state.names[i]+"   /   "+table.scores[i]+" pts";
-            if(table.auction==null)score+="   /   "+count+(count==1?" trick":" tricks");
+            string role=i==table.declarer?(i==table.partner?"Solo":"Declarer"):
+                table.partner<0?"":i==table.partner?"Partner":"Defender";
+            string score=state.names[i]+"  "+table.scores[i]+" pts";
+            if(role!="")score+="  "+role;
+            if(table.auction==null)score+="  "+count+(count==1?" trick":" tricks")+"  "+table.counts[i]+" left";
             else if(i==table.dealer)score+="   /   Dealer";
-            Label(new Rect(x,515,290,31),score,16,i==state.active?Gold:Color.white);
+            Label(new Rect(x,515,290,31),score,14,i==state.active?Gold:Color.white);
         }
     }
     partial void DrawBridgeHand(ref bool drawn){
@@ -105,11 +117,21 @@ public sealed partial class PartyTable {
         Label(new Rect(49,370,770,30),table.status,19,Gold);
         Label(new Rect(823,370,405,30),table.caption,17,Color.white);
         int n=state.cards.Length;
-        float pitch=Mathf.Min(75,756f/Mathf.Max(1,n));
+        long time=table.clock();
+        float pitch=BridgeFlight.Pitch(n);
         for(int i=0;i<n;i++){
             string code=table.hand[i];
             int action=state.handActions==null?-1:state.handActions[i];
-            var rect=new Rect(438+(i-n*.5f)*pitch,409+(action<0?5:0),pitch-4,85);
+            var rect=new Rect(BridgeFlight.HandCenter(i,n)-(pitch-4)*.5f,409+(action<0?5:0),pitch-4,85);
+            if(table.auction!=null){
+                float arrival=BridgeFlight.Deal(time-table.dealtAt,i,reduce);
+                if(arrival<=0)continue;
+                if(arrival<1){
+                    var center=rect.center-Vector2.up*(60*(1-arrival));
+                    rect.size*=.6f+.4f*arrival;
+                    rect.center=center;
+                }
+            }
             if(table.choice?.phase=="playing"&&table.choice.pick==code){
                 rect.y-=7;
                 Box(new Rect(rect.x-2,rect.y-2,rect.width+4,rect.height+4),Gold);
@@ -121,7 +143,9 @@ public sealed partial class PartyTable {
             }
         }
         if(table.auction!=null)DrawAuction(table);
-        float progress=table.winner<0||reduce?0:Mathf.SmoothStep(0,1,(table.clock()-table.collectedAt-950)/650f);
+        if(table.notice!=null)Label(new Rect(54,512,1170,34),table.notice,17,Color.white);
+        else DrawBridgeScores(table);
+        float progress=table.winner<0||reduce?0:Mathf.SmoothStep(0,1,(time-table.collectedAt-950)/650f);
         int winIndex=System.Array.FindIndex(table.cards,p=>p.seat==table.winner);
         for(int k=0;k<table.cards.Length;k++){
             int i=(k+winIndex+1)%table.cards.Length;
@@ -129,10 +153,16 @@ public sealed partial class PartyTable {
             float x=849+92*i;
             Label(new Rect(x-9,401,90,24),state.names[play.seat],16,play.seat==table.winner?Gold:Color.white);
             x=Mathf.Lerp(x,849+92*winIndex,progress);
-            BridgeFace(new Rect(x,428,69,79),play.card,play.seat==table.winner,false);
+            var flight=table.flights[i];
+            float p=flight.Progress(time,reduce);
+            var slot=new Rect(x,428,69,79);
+            if(p<1){
+                var center=Vector2.Lerp(new Vector2(flight.x,flight.y),slot.center,p);
+                slot.size*=.55f+.45f*p;
+                slot.center=center;
+            }
+            BridgeFace(slot,play.card,play.seat==table.winner,false);
         }
-        if(table.notice!=null)Label(new Rect(54,512,1170,34),table.notice,17,Color.white);
-        else DrawBridgeScores(table);
     }
 }
 #endif
