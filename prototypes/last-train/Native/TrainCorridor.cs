@@ -36,9 +36,9 @@ sealed partial class TrainJourney {
         var move=night.moves[i];
         string job=Job(i);
         int target=Bad(roles[i])?move.attack:move.target;
-        long elapsed=time-stageStart-350*i;
+        long elapsed=time-PatrolStart(i);
         if(job==null||target<0||elapsed<0||elapsed>=PatrolBudget)return (-1,false);
-        int d=Offset(i,target),steps=(int)(elapsed/700);
+        int d=Offset(i,target),steps=(int)(elapsed/PatrolStep);
         if(steps>=Math.Abs(d)+3)return (-1,false);
         return ((i+Math.Sign(d)*Math.Min(steps,Math.Abs(d))+size)%size,steps>Math.Abs(d));
     }
@@ -54,7 +54,7 @@ sealed partial class TrainJourney {
     void ChooseDoor(string job){
         Home();
         if(Bad(roles[0])){
-            committed=job=="attack";proposed=door;phase="special";return;
+            committed=job=="attack";Propose(door);return;
         }
         Commit(0,job,door);
         if(phase=="moves")Settle();else Dawn();
