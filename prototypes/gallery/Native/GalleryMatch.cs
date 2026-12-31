@@ -1,0 +1,136 @@
+using System;
+using System.Linq;
+using System.Collections.Generic;
+
+public sealed partial class GalleryMatch {
+    [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.BeforeSceneLoad)]
+    static void Register()=>PartyTable.Register("gallery",avatar=>new GalleryMatch(avatar).Step);
+    sealed class Record {
+        public readonly string source,real,fake,altReal,altFake,question;
+        public Record(string s,string r,string f,string ar,string af,string q){
+            source=s;real=r;fake=f;altReal=ar;altFake=af;question=q;
+        }
+    }
+    sealed class Lot {
+        public readonly string id,name,claim,truth,fake;
+        public readonly Record[] records;
+        public Lot(string i,string n,string c,string t,string f,Record[] r){
+            id=i;name=n;claim=c;truth=t;fake=f;records=r;
+        }
+    }
+    readonly string[] names={"You","Ollie","Pip","Sage","Finn","Milo"},actors={"wizard","owl","rabbit","frog","fox","lion"};
+    readonly int[] seats={0,1,2,3,4,5};
+    readonly List<Action> actions=new();
+    readonly string[] claims=new string[6];
+    readonly Dictionary<string,int> evidence=new();
+    readonly Dictionary<string,string> opposite=new();
+    readonly Random rng;
+    Lot[] lots;
+    int[] ring;
+    Record[] docs;
+    int number,house,con,changed;
+    string audit,phase;
+    bool genuine;
+    bool[] votes;
+    Lot Current=>lots[number];
+    string Original(int i)=>genuine?docs[i].real:docs[i].fake;
+    string Altered(int i)=>genuine?docs[i].altReal:docs[i].altFake;
+    string Received(int i)=>changed==i?Altered(i):Original(i);
+    int Signal(string text)=>evidence.TryGetValue(text,out int score)?score:0;
+    public GalleryMatch(string avatar,Random random=null){
+        if(!string.IsNullOrEmpty(avatar))actors[0]=avatar;
+        rng=random??new Random();
+        foreach(var r in Catalog.SelectMany(l=>l.records)){
+            opposite[r.real]=r.altReal;opposite[r.fake]=r.altFake;
+            if(r.real!=r.fake){evidence[r.real]=1;evidence[r.fake]=-1;}
+            if(r.altReal!=r.altFake){evidence[r.altReal]=-1;evidence[r.altFake]=1;}
+        }
+    }
+    T Pick<T>(T[] a)=>a[rng.Next(a.Length)];
+    T[] Shuffle<T>(IEnumerable<T> source){
+        var a=source.ToArray();
+        for(int i=a.Length-1;i>0;i--){
+            int j=rng.Next(i+1);
+            (a[i],a[j])=(a[j],a[i]);
+        }
+        return a;
+    }
+    void Start(){
+        number=house=con=0;audit=null;
+        ring=Shuffle(seats).Take(2).OrderBy(x=>x).ToArray();
+        lots=Shuffle(Catalog);Begin();
+    }
+    void Begin(){
+        docs=Shuffle(Current.records.Take(6));genuine=rng.Next(2)==0;
+        changed=-1;phase="forging";Array.Clear(claims,0,6);
+        if(ring[number%2]!=0){
+            var targets=seats.Where(i=>!ring.Contains(i)&&Altered(i)!="").ToArray();
+            Deliver(Pick(targets.Length>0?targets:seats.Where(i=>Altered(i)!="").ToArray()));
+        }
+    }
+    bool Verdict(int i){
+        if(ring.Contains(i))return !genuine;
+        double score=Signal(Received(i))*2;
+        foreach(int j in seats.Where(j=>i!=j&&claims[j]!=null)){
+            string quote=evidence.Keys.FirstOrDefault(t=>claims[j].Contains(t));
+            score+=quote!=null?Signal(quote):claims[j].EndsWith("REAL.")?.3:claims[j].EndsWith("FAKE.")?-.3:0;
+        }
+        return score==0?rng.Next(2)==0:score>0;
+    }
+    void Deliver(int seat){
+        changed=seat;phase="discussion";
+        for(int i=1;i<6;i++){
+            bool real=Verdict(i);
+            string clue=Received(i);
+            if(ring.Contains(i)&&Signal(clue)!=(real?1:-1)&&opposite.TryGetValue(clue,out var alt)&&alt!="")clue=alt;
+            string text=docs[i].source+": "+clue+" I think "+(real?"REAL.":"FAKE.");
+            claims[i]=text.Substring(0,Math.Min(180,text.Length));
+        }
+    }
+    void Vote(bool real){
+        votes=seats.Select(i=>i==0?real:Verdict(i)).ToArray();
+        if((votes.Count(x=>x)>3)==genuine)house++;else con++;
+        phase="reveal";
+    }
+    public PartyTable.View Step(int index){
+        if(index==-1)Start();else actions[index]();
+        actions.Clear();
+        var labels=new List<string>();
+        void Add(string label,Action act){labels.Add(label);actions.Add(act);}
+        var v=new PartyTable.View{game="gallery",title="GRAND CON    /    GALLERY",actors=actors,names=names,
+            phase=$"Lot {number+1}    {Current.name}    •    House {house}   Ring {con}"};
+        v.secret=ring.Contains(0)?"Ring   /   This lot is "+(genuine?"real":"fake")+". Ally: "+names[ring[1]]:
+            "House   /   Identify the real lots.";
+        if(phase!="forging")v.secret+="\n"+docs[0].source+"   "+Received(0)+"\n"+docs[0].question;
+        if(audit!=null)v.secret+="\n"+audit;
+        if(phase=="forging"){
+            v.detail="Open your private card to compare replacement clues. Choose one recipient.";
+            foreach(int i in seats.Where(i=>Altered(i)!="")){
+                v.secret+="\n"+names[i]+"   "+Altered(i);
+                Add(names[i],()=>Deliver(i));
+            }
+        }else if(phase=="discussion"||phase=="voting"){
+            v.detail=Current.claim+"\n"+string.Join("\n",seats.Where(i=>claims[i]!=null).Select(i=>names[i]+"    "+claims[i]));
+            if(phase=="discussion"){
+                if(audit==null)foreach(int i in seats.Skip(1))
+                    Add("Audit "+names[i],()=>audit=$"Audit of lot {number+1} • {names[i]}   {Original(i)}");
+                foreach(string choice in new[]{"REAL.","FAKE.","Unsure"})
+                    Add("Claim "+choice,()=>{claims[0]=choice;phase="voting";});
+            }else{
+                Add("Vote REAL",()=>Vote(true));Add("Vote FAKE",()=>Vote(false));
+            }
+        }else if(phase=="reveal"){
+            int approvals=votes.Count(x=>x);
+            v.detail=(genuine?"REAL":"FAKE")+"    "+approvals+" approvals   •   Point to "+((approvals>3)==genuine?"House":"Ring")+
+                "\n"+(genuine?Current.truth:Current.fake)+"\nChanged clue   "+names[changed]+"   "+Original(changed)+" → "+Received(changed)+
+                "\n"+string.Join("    ",seats.Select(i=>names[i]+(votes[i]?" real":" fake")));
+            if(house==3||con==3)Add("Standings",()=>phase="finished");
+            else Add("Next lot",()=>{number++;Begin();});
+        }else{
+            v.phase=house==3?"HOUSE wins":"RING wins";
+            v.detail=string.Join("\n",seats.Select(i=>names[i]+(ring.Contains(i)?"   Ring":"   House")));
+            Add("Play again",Start);
+        }
+        v.options=labels.ToArray();return v;
+    }
+}

@@ -1,0 +1,27 @@
+using System;
+using System.Linq;
+using System.Text.Json;
+public sealed partial class GalleryMatch {
+    static void Main(){
+        var rng=new Random(918);
+        var m=new GalleryMatch("fox",rng);
+        var v=m.Step(-1);
+        for(int n=0;n<100;n++){
+            int audited=0;
+            for(int t=0;t<32&&m.phase!="finished";t++){
+                if(m.phase=="forging"&&(!m.ring.Contains(0)||v.detail.Contains(m.Altered(0))))throw new Exception("Private forgery");
+                int i=rng.Next(v.options.Length);
+                if(m.phase=="discussion"&&m.audit==null){i=0;audited++;}
+                if(m.phase=="discussion"&&m.audit!=null&&v.options.Length!=3)throw new Exception("Repeated audit");
+                v=m.Step(i);
+                if(m.phase=="reveal"){
+                    if(!v.detail.Contains(m.Original(m.changed))||!v.detail.Contains(m.Received(m.changed)))throw new Exception("Reveal");
+                    Console.WriteLine(JsonSerializer.Serialize(new {m.Current.id,m.number,m.genuine,m.votes,m.house,m.con,
+                        owners=m.docs.Select(d=>d.source),m.changed,original=m.Original(m.changed),received=m.Received(m.changed)}));
+                }
+            }
+            if(m.phase!="finished"||audited!=1)throw new Exception("Game did not finish");
+            v=m.Step(0);
+        }
+    }
+}

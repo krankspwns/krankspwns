@@ -13,7 +13,7 @@ public class PartyTable {
     public delegate View Step(int index);
     public static void Register(string key,Func<string,Step> factory){}
     public class View {
-        public string game,title,phase,detail;
+        public string game,title,phase,detail,secret;
         public bool poll,train;
         public int hiddenCount,drawNumber,shuffleAction=-1,sourceSeat=-1,targetSeat=-1;
         public string pairRank,drawNotice;
