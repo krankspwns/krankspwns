@@ -12,13 +12,19 @@ Active migration covers Last Laugh, Hidden Alliance, Crown Clash and Last Train.
 | Gallery | C# practice for 4–12 seats with eight illustrated cases, opening artwork and seller statements, rotating forgers, guided and timed turns, editable claims, private bot audits, animated verdicts and clue reveals, case files and team standings with confetti | Unity player checks, artwork and reveal animation review, live room timing and owner-authorized rooms |
 | Shared | 46 converted avatars with four fitting room clips each, 14 priced accessories with animated try-on and simulated owned equipment, prototype stages, private views, six practice guides with 18 interactive examples and optional turn hints, saved motion and effects choices, privacy muting, English and Chinese practice menus, native practice routing, desktop menu, character selector, shop previews, local room service and direct C# guest client | Native socket verification, legacy UI and animation parity, avatar equipment, accessibility, audio, guided turns on the table, per-game translations, touch and mobile builds, guest/account access, inventory, progression, friends, invites, shops and room services |
 
+## Last Train timed lounge
+
+Train `095cd7f` gives living, unsilenced speakers individual turns in Timed journey and Quick journey. Bots use the browser practice delay range of 1,000–2,799 ms. Next speaker advances one turn early. Other practice modes still show the full transcript immediately after the local turn.
+
+All 96 speaking orders matched the legacy discussion rules across 5–12 seats. Clock tests exercised delayed taps, suspending between turns, drafts, pins and ballot opening. All 133 statement comparisons passed. Integrated practice, reference compilation, assets, launches, isolated room checks and rules passed. Speaker pacing and readability on device still need Unity player checks. These local discussion tests do not cover open-floor rooms or voice.
+
 ## Last Train shared practice discussion
 
 Train `9c2e37f` adds role statements to the lounge transcript. Bots use their own actions and reports. Witness sightings are sampled once at dawn. Saboteurs choose cover stories from the public role mix and avoid accusing allies. A silenced bot makes no claim. Public statements can influence later votes.
 
 The comparison matched the body of 133 statements across 19 roles against the browser strategy. Additional checks covered silencing, stable Witness sightings and clearing match memory. The rules suite covered 441 shared journeys and 420 sequential completions. All 24 integrated scenarios passed with 3,539 actions, along with isolated room, asset, launch and legacy rule checks. The Unity reference build passed.
 
-This covers core statements in shared practice. Browser persona introductions and opinions, sequential dialogue and real-time speaker pacing remain open. Cover stories use stable practice avatar IDs. Native player text wrapping, input and live room parity still need verification.
+This covers core statements in shared practice. Browser persona introductions and opinions and sequential dialogue remain open. Cover stories use stable practice avatar IDs. Native player text wrapping, input and live room parity still need verification.
 
 ## Crown Clash reveal language
 
