@@ -66,8 +66,9 @@ public sealed class VaultVoice : MonoBehaviour
         string url=(string)grant?["url"],tok=(string)grant?["token"];
         if(url==null||tok==null||!Trusted(url)){
             // Without LIVEKIT_* settings the server issues no grant, and the web falls back to direct WebRTC.
+            // That is a server not set up for voice, not a dropped call, so say so (hd-play-011's LiveKit retry).
             Debug.LogWarning("Voice: the server returned no LiveKit grant.");
-            Leave();Note("Voice could not connect. Please try again.");yield break;
+            Leave();Note("Voice isn't set up on this server yet.");yield break;
         }
         call=VoiceCall.Make(gameObject);
         call.Join(url,tok);

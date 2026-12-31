@@ -325,7 +325,7 @@ PlayerSettings:
   enableInternalProfiler: 0
   logObjCUncaughtExceptions: 1
   enableCrashReportAPI: 0
-  cameraUsageDescription: 
+  cameraUsageDescription: Vault Rush never uses the camera. The voice chat add-on needs this line.
   locationUsageDescription: 
   microphoneUsageDescription: Voice chat with the players in your room.
   bluetoothUsageDescription: 
