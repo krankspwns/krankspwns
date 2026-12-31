@@ -18,21 +18,23 @@ public sealed partial class PartyTable {
         return changed>before.Length/3000;
     }
     // An isolated visual fixture, never fed back into the match or its scoring.
-    static bool IsStrike(string sample)=>sample.StartsWith("swords-")||sample.StartsWith("hammer-")||sample.StartsWith("ice-")||sample.StartsWith("cannon-")||sample.StartsWith("comet-")||sample.StartsWith("saucer-");
+    static bool IsStrike(string sample)=>sample.StartsWith("meteors-")||sample.StartsWith("swords-")||sample.StartsWith("hammer-")||sample.StartsWith("ice-")||sample.StartsWith("cannon-")||sample.StartsWith("comet-")||sample.StartsWith("saucer-");
     static View StrikeFixture(View live,string sample){
         var (round,style,label)=sample.Split('-')[0] switch {
             "hammer"=>(5,"fist","Titan hammer"),
             "ice"=>(16,"ice","Ice lance"),
             "swords"=>(14,"swords","Sword volley"),
             "saucer"=>(2,"ufo","Orbital strike"),
+            "meteors"=>(15,"meteors","Meteor shower"),
             "comet"=>(4,"comet","Supernova"),
             "cannon"=>(9,"cannon","Imperial siege"),
             _=>throw new InvalidOperationException("Unknown fixture")
         };
-        string[][] hands={new[]{"AS"},new[]{"AH"},new[]{"AD"},new[]{"3C"}};
+        bool twins=sample=="meteors-twins"||sample=="meteors-first"||sample=="meteors-second";
+        string[][] hands={new[]{"AS"},new[]{"AH"},new[]{twins?"8D":"AD"},new[]{"3C"}};
         var result=CrownRules.Evaluate(0,hands);
         var show=new CrownShowdown(round,0,result,hands,new[]{"Skip","Skip","Skip","Skip"});
-        Expect(show.style==style&&show.tier==3&&show.targets.SequenceEqual(new[]{3}),"Strike fixture");
+        Expect(show.style==style&&show.tier==(twins?2:3)&&show.targets.SequenceEqual(new[]{3}),"Strike fixture");
         return new View{game=live.game,title="CROWN CLASH    /    VISUAL CHECK",phase="High card    /    "+label,
             names=live.names,actors=live.actors,activity=show,hits=result.losers,champions=result.champions,
             active=3,options=new[]{"Reveal next row"}};
@@ -151,7 +153,8 @@ public sealed partial class PartyTable {
                     foreach(string sample in new[]{"swords-fan","swords-impact","swords-reduced","hammer-charge","hammer-rebound","hammer-crush","hammer-reduced",
                         "ice-draw","ice-frozen","ice-shatter","ice-reduced","cannon-fuse","cannon-opening","cannon-final","cannon-impact","cannon-reduced",
                         "saucer-scan","saucer-lift","saucer-impact","saucer-reduced",
-                        "comet-approach","comet-first","comet-blast","comet-reduced"}){
+                        "comet-approach","comet-first","comet-blast","comet-reduced",
+                        "meteors-shower","meteors-twins","meteors-first","meteors-second","meteors-impact","meteors-reduced"}){
                         pose(sample);
                         yield return FrameOnly;
                         capture(sample);

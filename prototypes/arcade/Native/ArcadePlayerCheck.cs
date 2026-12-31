@@ -51,6 +51,8 @@ public sealed partial class PartyTable {
                 "swords-impact"=>1.87f,"hammer-charge"=>.78f,"hammer-rebound"=>1.68f,"hammer-crush"=>2.10f,
                 "ice-draw"=>.94f,"ice-frozen"=>2.24f,"ice-shatter"=>2.46f,
                 "cannon-fuse"=>.95f,"cannon-opening"=>1.27f,"cannon-final"=>1.71f,"cannon-impact"=>2.16f,
+                "meteors-shower"=>.96f,"meteors-twins"=>1.76f,"meteors-first"=>1.92f,
+                "meteors-second"=>2.04f,"meteors-impact"=>2.10f,
                 "comet-approach"=>1.23f,"comet-first"=>1.9f,"comet-blast"=>2.14f,
                 "saucer-scan"=>1.21f,"saucer-lift"=>2.39f,"saucer-impact"=>2.96f,_=>.61f
             });
@@ -142,6 +144,12 @@ public sealed partial class PartyTable {
                 int barrels=key.StartsWith("cannon-")&&!reduce?2:0;
                 int shots=key=="cannon-opening"||key=="cannon-final"?2:0;
                 Expect(stage.VisibleArtillery()==(barrels,shots),"Unexpected cannon or shell count for "+key);
+                var rocks=key switch {
+                    "meteors-shower"=>(4,0,0,0),"meteors-twins"=>(0,2,0,0),
+                    "meteors-first"=>(0,1,1,0),"meteors-second"=>(0,0,2,2),
+                    "meteors-impact"=>(0,0,1,3),_=>(0,0,0,0)
+                };
+                Expect(meteorSample==rocks,"Unexpected meteor draws for "+key+" "+meteorSample);
                 var stars=key switch {"comet-approach"=>(1,0,0),"comet-first"=>(0,1,0),"comet-blast"=>(0,1,1),_=>(0,0,0)};
                 Expect(stage.VisibleComets()==stars,"Unexpected comet or explosion count for "+key);
                 int fleetSize=key.StartsWith("saucer-")&&!reduce?3:0;

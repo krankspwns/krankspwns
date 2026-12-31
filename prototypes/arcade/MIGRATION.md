@@ -12,6 +12,14 @@ No game has native player sign-off yet. Offline checks cover rules and menu rout
 | Gallery | C# practice for 4–12 seats with eight illustrated cases, rotating forgers, guided and timed turns, editable claims, private bot audits, verdicts, case files and team standings | Unity player checks, artwork and reveal animation review, live room timing and owner-authorized rooms |
 | Shared | 46 converted avatars with three fitting room clips each, prototype stages, private views, six practice guides, offline practice menu, native practice routing, desktop menu, character selector, shop previews, local room service and direct C# guest client | Native socket verification, legacy UI and animation parity, avatar equipment, accessibility, audio, interactive tutorials, languages, touch and mobile builds, guest/account access, inventory, progression, friends, invites, shops and room services |
 
+## Crown Clash meteor showers
+
+Crown branch `21222ad` draws the original eight rotating meteor frames over the targeted hands. The tiers launch 13, 20 or 28 small meteors. Tier two adds twin impacts at 1.88 and 1.96 seconds. Other tiers land the final meteor at two seconds. Each of up to three targets starts 450 ms apart. The final hit reveals the cracked overlay. Scores change once on row reveal. Motion off settles immediately.
+
+With Playwright and ImageMagick available, run `CHROMIUM_PATH=/usr/bin/chromium node prototypes/crown-clash/export-meteors.cjs --check`. Decoded meteor pixels matched the legacy WebP and Chromium 156 reproduced the trail sheet. Checks passed for three tiers, overlapping targets, extra losers, flight timing and single penalties. The suite passed 2,360 rows, 500 bot comparisons and 24 integrated runs. Unity reference compilation passed with 16 serialization warnings.
+
+Six scripted player frames check draw counts, including both twin hits and reduced motion. They have not run in Unity. Verify texture import, readability and framing on a native player. Scatter is deterministic. Sparks and rings approximate the web effects. Sound, camera shake and hit pauses remain open.
+
 ## The Grand Con job list
 
 Grand Con branch `85e4552` keeps personal jobs, statues and stolen display resets in the list after completion. Completed entries are disabled. The selected destination shows Guiding. Each job has a separate identity even when a personal alarm and multiple shared resets occupy the same Vault station. Stable numbered reset actions prevent a late click from starting another puzzle. Thieves receive the cover job explanation on their private card.
@@ -90,7 +98,7 @@ The C# checks cover three tiers with four losers, staggered arrival, impact at 1
 
 The practice call grid fits all eleven opponents and Skip on one page. It shows only the local predictions. Each revealed row displays the cards, joker substitutions, calls, leaders and penalties. Cards turn over at 90 ms intervals with a 700 ms cap on the stagger. Up to three losing seats receive animated strikes. All losses still count. Reduced motion shows the settled board immediately.
 
-The C# suite checked 2,360 rows and 500 bot evaluations, including 310 rows with jokers. It covered the 18 style selections and repeated deals, plus seat counts from two to twelve. The shared player check now selects an opponent, checks the public prediction and requests captures of calls and the reveal. The 34 overlay and glow PNGs match the legacy files byte for byte. Shark bites use a procedural edge. Styles other than Swords, Hammer, Ice, Cannon, Saucer and Comet still use the shared strike. Themed figures, tie clashes, damage masks and native visual verification remain open.
+The C# suite checked 2,360 rows and 500 bot evaluations, including 310 rows with jokers. It covered the 18 style selections and repeated deals, plus seat counts from two to twelve. The shared player check now selects an opponent, checks the public prediction and requests captures of calls and the reveal. The 34 overlay and glow PNGs match the legacy files byte for byte. Shark bites use a procedural edge. Styles other than Swords, Hammer, Ice, Cannon, Saucer, Comet and Meteors still use the shared strike. Themed figures, tie clashes, damage masks and native visual verification remain open.
 
 ## Gallery public claims
 
@@ -292,5 +300,5 @@ The expanded C# parity run matched 16,117 draws across 240 games. The legacy JS 
 
 ## Next work
 
-Continue Crown Clash meteor effects. Run the expanded 64-frame functional check when a licensed Unity environment is available. Gallery practice passed 180 headless matches, including 641 lot decisions and 53 tied votes. The claim editor counts 180 Unicode code points. Guided mode permits immediate edits, timed mode enforces the two-second delay. Verify keyboard and touch input in Unity. Test the Last Laugh visuals on a native player when available. Continue remaining native game and shared flows. Require functional, visual and native evidence for every title and shared flow before any performance handoff.
+Continue the Crown Clash shark attack. Run the expanded 70-frame functional check when a licensed Unity environment is available. Gallery practice passed 180 headless matches, including 641 lot decisions and 53 tied votes. The claim editor counts 180 Unicode code points. Guided mode permits immediate edits, timed mode enforces the two-second delay. Verify keyboard and touch input in Unity. Test the Last Laugh visuals on a native player when available. Continue remaining native game and shared flows. Require functional, visual and native evidence for every title and shared flow before any performance handoff.
 Crown Clash matched 2,360 rows and 500 bot evaluations. Hidden Alliance matched 5,539 legal action sets and bot decisions over 120 deals. Use the same test commands as Last Laugh in crown-clash and bridge.
