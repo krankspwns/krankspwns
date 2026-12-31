@@ -323,7 +323,7 @@ public sealed partial class PartyTable {
             yield return slot;
             var v=Read();
             Expect(v.arcade&&v.game==route&&v.actors[0]==avatar,"Route or avatar mismatch in "+route);
-            foreach(string key in new[]{"example-retry-"+route,"example-solved-"+route}){
+            foreach(string key in new[]{"example-retry-"+route,"guide-zh-"+route,"guide-zht-"+route,"example-solved-"+route}){
                 pose(key);
                 yield return FrameOnly;
                 capture(key);

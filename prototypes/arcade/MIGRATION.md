@@ -12,9 +12,15 @@ No game has native player sign-off yet. Offline checks cover rules and menu rout
 | Gallery | C# practice for 4–12 seats with eight illustrated cases, rotating forgers, guided and timed turns, editable claims, private bot audits, animated verdicts and clue reveals, case files and team standings with confetti | Unity player checks, artwork and reveal animation review, live room timing and owner-authorized rooms |
 | Shared | 46 converted avatars with three fitting room clips each, prototype stages, private views, six practice guides with 18 interactive examples and optional turn hints, saved motion and effects choices, privacy muting, English and Chinese practice menus, native practice routing, desktop menu, character selector, shop previews, local room service and direct C# guest client | Native socket verification, legacy UI and animation parity, avatar equipment, accessibility, audio, guided turns on the table, per-game translations, touch and mobile builds, guest/account access, inventory, progression, friends, invites, shops and room services |
 
+## Translated practice guides
+
+Shared commit `40e8b2a` adds Simplified and Traditional Chinese for six guides, 18 worked examples, 47 turn hints and guide controls. Simplified copy was written for this interface and Traditional text was converted with ICU. Both use the English answer order and action IDs. Translation runs on authored text at display time, leaving player content and the current answer alone.
+
+Collection tests checked guide coverage, distinct choices, retry retention and resets. All 24 integrated runs passed across 2,987 actions. The C# build against Unity references passed with 16 warnings. Twelve native cases now switch scripts after a missed answer and before a retry. Glyphs, text wrapping, the saved language on restart and wording in context still need review. Changes to English guide copy require matching catalog updates.
+
 ## Language selection
 
-Shared commit `1a49253` adds English, Simplified Chinese and Traditional Chinese to the offline arcade menu, character browser controls and shared toolbar. The choice persists locally. Game keys, action indices, avatar names, chat, private content and card codes stay unchanged. The picker uses installed system fonts. Full game screens, rules, hints and room interfaces still need localization.
+Shared commit `1a49253` adds English, Simplified Chinese and Traditional Chinese to the offline arcade menu, character browser controls and shared toolbar. The choice persists locally. Game keys, action indices, avatar names, chat, private content and card codes stay unchanged. The picker uses installed system fonts. Game screens and room interfaces still need localization.
 
 The collection checks covered both Chinese scripts for all 46 characters and the six launch options. The 24 integrated runs passed across 2,983 actions. The two new native cases check glyph availability and preference isolation before capturing the menu. Actual font rendering, text fit, language persistence across restarts and native screenshots are unverified.
 
@@ -600,5 +606,5 @@ The expanded C# parity run matched 16,117 draws across 240 games. The legacy JS 
 
 ## Next work
 
-Continue The Grand Con guest presentation and shared flows. Run the expanded 213-frame functional check when a licensed Unity environment is available. Gallery practice passed 180 headless matches, including 641 lot decisions and 53 tied votes. The claim editor counts 180 Unicode code points. Guided mode permits immediate edits, timed mode enforces the two-second delay. Verify keyboard and touch input in Unity. Test the Last Laugh visuals on a native player when available. Continue remaining native game and shared flows. Require functional, visual and native evidence for every title and shared flow before any performance handoff.
+Continue The Grand Con guest presentation and shared flows. Run the expanded 225-frame functional check when a licensed Unity environment is available. Gallery practice passed 180 headless matches, including 641 lot decisions and 53 tied votes. The claim editor counts 180 Unicode code points. Guided mode permits immediate edits, timed mode enforces the two-second delay. Verify keyboard and touch input in Unity. Test the Last Laugh visuals on a native player when available. Continue remaining native game and shared flows. Require functional, visual and native evidence for every title and shared flow before any performance handoff.
 Crown Clash matched 2,360 rows and 500 bot evaluations. Hidden Alliance matched 5,539 legal action sets and bot decisions over 120 deals. Use the same test commands as Last Laugh in crown-clash and bridge.

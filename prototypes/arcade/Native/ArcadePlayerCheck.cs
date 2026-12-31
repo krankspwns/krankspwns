@@ -89,7 +89,16 @@ public sealed partial class PartyTable {
             Expect(!guide.Open&&turnHints&&CanGuide&&HeaderTitle==PracticeTip(state),"Guide did not return to hints");
             return;
         }
+        if(sample.StartsWith("guide-")){
+            int previous=guide.Answer;
+            int code=sample.StartsWith("guide-zh-")?1:2;
+            Expect(previous>=0&&guide.Active!=null&&guide.Solved==0,"Missing retry before language change");
+            SetLanguage(code,true);
+            Expect(language.index==code&&guide.Answer==previous&&guide.Index==0,"Language changed answer");
+            return;
+        }
         if(sample.StartsWith("example-")){
+            if(language.index!=0)SetLanguage(0,false);
             bool retry=sample=="example-retry-"+state.game;
             if(retry){
                 OpenGuide();
@@ -311,6 +320,14 @@ public sealed partial class PartyTable {
                 Expect(ink>30,"Missing turn hint text for "+key);
                 turnHints=false;
                 Expect(HeaderTitle==state.title,"Title did not return");
+            }
+            if(key.StartsWith("guide-")){
+                Expect(guide.Open&&!privateOpen&&guide.Answer>=0&&guide.Solved==0,"Lost guide state");
+                Expect(key=="guide-"+language.Code+"-"+state.game,"Wrong guide language");
+                string text=language.Guide(guide.Active.prompt);
+                Expect(text!=guide.Active.prompt&&tableFont,"Untranslated guide");
+                foreach(char ch in text)if(ch>127)Expect(tableFont.HasCharacter(ch),"Missing example glyph "+ch);
+                Expect(PlayerPrefs.GetInt(LanguageKey,-1)==languageBefore,"Check saved guide language");
             }
             if(key.StartsWith("example-")){
                 bool retry=key=="example-retry-"+state.game;
