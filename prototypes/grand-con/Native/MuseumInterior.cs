@@ -157,6 +157,7 @@ public sealed partial class PartyStage {
         for(int i=0;i<gates.Length;i++)gates[i].gameObject.SetActive(f.shutter==Doors[i]);
         DrawVisitors(f,calm);
         museumCanvas.DrawMarkers(f,calm);
+        museumCanvas.DrawRoute(f,calm);
         museumCanvas.DrawTrails(f,calm,live);
         museumCanvas.ShowImpact(f,calm,live);
     }

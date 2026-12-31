@@ -20,6 +20,17 @@ partial class MuseumMatch {
         Require(!sample.Marker(4,0,false,out _),"Camera marker");
         sample.feed=null;sample.grip=new MuseumGrip();
         Require(!sample.Marker(0,0,false,out _),"Statue console marker");
+        var marks=new MuseumFloor.Chevron[90];
+        var bend=new MuseumFloor{guidePath=new[]{new Point(0,0),new Point(20,0),new Point(20,35)}};
+        Require(bend.Bearing(0,out double bearing,out int meters)&&bearing==Math.PI/2&&meters==6,"Right turn and distance");
+        Require(bend.Bearing(Math.PI,out bearing,out _)&&bearing==-Math.PI/2,"Left after turning around");
+        Require(bend.Bearing(4.5*Math.PI,out bearing,out _)&&Math.Abs(bearing)<1e-10,"Wrapped heading");
+        Require(bend.Chevrons(marks,9,true)==5&&marks[2].at.Distance(new Point(20,6))<.001&&
+            marks[2].heading==Math.PI&&marks[2].alpha==.8f,"Still chevrons at bend");
+        bend.feed=Array.Empty<MuseumFloor.Guest>();
+        Require(!bend.Bearing(0,out _,out _)&&bend.Chevrons(marks,0,false)==0,"Camera route leak");
+        bend.feed=null;bend.grip=new MuseumGrip();
+        Require(!bend.Bearing(0,out _,out _)&&bend.Chevrons(marks,0,false)==0,"Statue route leak");
         var m=new MuseumMatch("cat",()=>100000,new Random(47));
         var v=m.Step(-1);
         m.Step(Array.IndexOf(v.options,"Enter museum"));
@@ -46,7 +57,10 @@ partial class MuseumMatch {
                 p.pos=Stations[start].at;
                 var f=Read();
                 Require(f.manual&&f.guidePath.Length>0,"Lost manual route");
-                Emit(new{guideCase=start,door,points=f.guidePath.Select(q=>new{q.x,q.y})});
+                double seconds=1+start*.135+door*.25;
+                int count=f.Chevrons(marks,seconds,false);
+                Require(f.Bearing(0,out double angle,out int distance),"Missing compass");
+                Emit(new{guideCase=start,door,seconds,angle,distance,arrows=marks.Take(count).Select(c=>new{c.at.x,c.at.y,c.heading,c.alpha}),points=f.guidePath.Select(q=>new{q.x,q.y})});
             }
         }
         m.world.closed=null;p.pos=Stations[0].at;
@@ -62,7 +76,7 @@ partial class MuseumMatch {
         p.bag=new Job(Crates[0],Crates[3]);
         Require(Read().guidePath.Last().Equals(Crates[3].at),"Deliver first");
         p.bag=null;p.pos=far.site.at.Offset(-25,0);
-        Require(Read().guidePath.Length==0,"Hide nearby route");
+        Require(Read().guidePath.Length==0&&!Read().Bearing(0,out _,out _)&&Read().Chevrons(marks,0,false)==0,"Hide nearby route");
         p.pos=far.site.at.Offset(-26,0);
         Require(Read().guidePath.Length>0,"Show at boundary");
         var active=Read();

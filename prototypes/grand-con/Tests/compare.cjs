@@ -79,7 +79,25 @@ for await(const line of require('node:readline').createInterface({input:process.
  if("statue" in a){require("./statues.cjs")(a);continue;}
  if("guideCase" in a){
    const route=R.W.route(sites[a.guideCase],sites[2],a.door<0?[]:[R.W.DOORS[a.door].id]);
-   assert.deepEqual(a.points,route.slice(1).map(({x,y})=>({x,y})));continue;
+   assert.deepEqual(a.points,route.slice(1).map(({x,y})=>({x,y})));
+   let length=0,next=(a.seconds*24)%13,n=0;
+   for(let i=1;i<route.length;i++){
+     const from=route[i-1],dx=route[i].x-from.x,dy=route[i].y-from.y;
+     const span=Math.hypot(dx,dy);
+     if(!span)continue;
+     const angle=Math.atan2(dx,-dy);
+     if(!length)assert(Math.abs(Math.sin((a.angle-angle)/2))<1e-6);
+     for(;next<length+span&&n<90;next+=13){
+       const mark=a.arrows[n],k=(next-length)/span;
+       assert(Math.hypot(mark.x-from.x-k*dx,mark.y-from.y-k*dy)<1e-5);
+       assert(Math.abs(Math.sin((mark.heading-angle)/2))<1e-6);
+       assert(Math.abs(mark.alpha-(.35+.65*Math.max(0,Math.sin(a.seconds/.26-n*.7))))<1e-6);
+       n++;
+     }
+     length+=span;
+   }
+   assert.equal(a.arrows.length,n);
+   assert.equal(a.distance,Math.max(1,Math.round(length/10)));continue;
  }
  if("routeCase" in a){require("./routes.cjs")(a);continue;}
  if(a.bot){require("./bots.cjs")(a);botChecks++;continue;}

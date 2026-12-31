@@ -41,6 +41,7 @@ partial class PartyTable {
             clipping=TextClipping.Clip,wordWrap=false,richText=false};
         style.normal.textColor=new Color(1,.95f,.84f);
         int used=0;
+        if(f.guidePath.Length>0)guestLabels[used++]=compassPanel;
         bool PlaceTag(float x,float y,string name){
             var content=new GUIContent(name);
             float width=Mathf.Clamp(style.CalcSize(content).x+12,42,190);
