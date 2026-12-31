@@ -9,11 +9,12 @@ namespace UnityEngine {
     }
 }
 public sealed partial class PartyTable {
-    static void Main(){
+    static void Main(string[] args){
         foreach(var type in typeof(PartyTable).Assembly.GetTypes())
             foreach(var method in type.GetMethods(BindingFlags.NonPublic|BindingFlags.Static))
                 if(method.IsDefined(typeof(UnityEngine.RuntimeInitializeOnLoadMethodAttribute)))
                     method.Invoke(null,null);
+        if(args.Length==3&&args[0]=="--rooms"){CheckSocket(args[1],args[2]);return;}
         View Form(string key)=>new View{editor=key,editorLabel="Letter",submitPlusOne=1,textLimit=500,options=new[]{"Send"}};
         var first=Form("one");first.RestoreEditor(null);
         Expect(first.draft==""&&first.draftLimit==500&&first.countCodePoints,"Missing room editor");
