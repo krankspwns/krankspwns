@@ -24,6 +24,9 @@ partial class MuseumMatch {
 }
 #if UNITY_5_3_OR_NEWER
 partial class PartyTable {
+    partial void ClearFloorKeys(){
+        if(state?.activity is MuseumFloor f)f.dx=f.dy=0;
+    }
     partial void ReadFloorKeys(ref bool ownsArrows){
         if(!(state.activity is MuseumFloor f))return;
         ownsArrows=true;
