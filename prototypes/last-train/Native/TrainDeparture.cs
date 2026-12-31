@@ -93,7 +93,7 @@ public sealed partial class PartyStage {
         a.root.localRotation=Quaternion.identity;
         a.Joint("Leg_L").localRotation=a.Joint("Leg_R").localRotation=Quaternion.identity;
     }
-    public void Departure(TrainBallot ballot,AvatarRig[] seats,float scale,bool calm){
+    internal void Departure(TrainBallot ballot,AvatarRig[] seats,float scale,bool calm){
         var exit=ballot?.departure;
         if(exit==null&&previousExit<0)return;
         if(previousExit>=0&&previousExit!=(exit?.seat??-1)){
