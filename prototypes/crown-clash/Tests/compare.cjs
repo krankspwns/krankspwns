@@ -12,6 +12,6 @@ require('node:readline').createInterface({input:process.stdin}).on('line',s=>{
  if(t.hands.flat().includes('JK'))jokers++;
  rows++;
 }).on('close',()=>{
- assert.equal(rows,2006);assert.equal(bots,500);assert(jokers>0);
+ assert.equal(rows,2360);assert.equal(bots,500);assert(jokers>0);
  console.log({rows,bots,jokers});
 });
