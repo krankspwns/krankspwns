@@ -50,6 +50,25 @@ function asset(group,id){
         standAt(model,1.6);
         const root=model.scene,original=root.getObjectByName('Headpiece');
         root.updateMatrixWorld(true);
+        // Sample the web mixer once per rig. Track the body and each socket
+        // independently so head and back accessories use the same clip time.
+        const sockets=[...new Set(window.gear.map(g=>g.info.socket))];
+        const clips=[];
+        for(const name of ['Idle','Walk','Celebrate','Jump']){
+          const clip=model.animations.find(c=>c.name===name);
+          model.mixer.clipAction(clip).reset().play();
+          const frames=[];
+          for(let frame=0;frame<17;frame++){
+            model.mixer.setTime(clip.duration*frame/17);
+            root.updateMatrixWorld(true);
+            const bounds=new T.Box3().setFromObject(root,true);
+            const matrices=Object.fromEntries(sockets.map(key=>[key,root.getObjectByName(key).matrixWorld.clone()]));
+            frames.push({bounds,matrices});
+          }
+          clips.push(frames);
+          model.mixer.stopAllAction();
+        }
+        root.updateMatrixWorld(true);
         const fits=[];
         let peak=0,points=0;
         for(const {scene,info,vertices,inverse} of window.gear){
@@ -84,19 +103,32 @@ function asset(group,id){
             }
           });
           if(index!==vertices.length||!(peak<.0001))throw Error(id+' '+info.id+' fit error '+peak);
-          const box=new T.Box3();
-          let radius=0;
-          root.traverseVisible(o=>{
-            if(!o.isMesh)return;
-            const xyz=o.geometry.attributes.position;
-            for(let k=0;k<xyz.count;k++){
-              a.fromBufferAttribute(xyz,k).applyMatrix4(o.matrixWorld);
-              box.expandByPoint(a);radius=Math.max(radius,Math.hypot(a.x,a.z));
+          const socketBind=item.parent.matrixWorld.clone().invert().multiply(new T.Matrix4().makeTranslation(...origin.toArray()));
+          const attachment=socketBind.multiply(mount.matrix).multiply(piece.matrix);
+          const originalFit=item.matrix.clone().multiply(inverse);
+          function framing(frames){
+            let low=0,high=1.6,radius=0;
+            for(const {bounds,matrices} of frames){
+              const {min,max}=bounds;
+              low=Math.min(low,min.y);high=Math.max(high,max.y);
+              radius=Math.max(radius,Math.hypot(Math.max(-min.x,max.x),Math.max(-min.z,max.z)));
+              const fitted=matrices[info.socket].clone().multiply(attachment);
+              const expected=matrices[info.socket].clone().multiply(originalFit);
+              for(let k=0;k<vertices.length;k+=3){
+                a.fromArray(vertices,k).applyMatrix4(fitted);
+                b.fromArray(vertices,k).applyMatrix4(expected);
+                peak=Math.max(peak,a.distanceTo(b));points++;
+                low=Math.min(low,a.y);high=Math.max(high,a.y);
+                radius=Math.max(radius,Math.hypot(a.x,a.z));
+              }
             }
-          });
-          const size=Math.min(3.4/(box.max.y-box.min.y),3.55/radius);
-          const y=-.35-size*(box.min.y+box.max.y)/2;
-          fits.push({size:Math.fround(size),y:Math.fround(y),avatar:id,item:info.id,socket:info.socket,hide:!!original&&!original.visible,
+            const size=Math.min(2.16,3.32/(high-low),3.52/radius);
+            return [Math.fround(size),Math.fround(-.35-size*(low+high)/2)];
+          }
+          const [size,y]=framing(clips.slice(0,3).flat());
+          const [jumpSize,jumpY]=framing(clips[3]);
+          if(!(peak<.0001))throw Error(id+' '+info.id+' motion error '+peak);
+          fits.push({size,y,jumpSize,jumpY,avatar:id,item:info.id,socket:info.socket,hide:!!original&&!original.visible,
             mount:mount.data,piece:piece.data});
           item.removeFromParent();
         }

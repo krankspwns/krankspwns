@@ -22,7 +22,8 @@ sealed class GearFits {
     public sealed class Fit {
         public string avatar,item,socket;
         public bool hide;
-        public float size,y;
+        public float size,y,jumpSize,jumpY;
+        public (float scale,float height) Frame(int clip)=>clip==RosterMotion.Jump?(jumpSize,jumpY):(size,y);
         public Pose mount,piece;
     }
     public Fit[] rows;
@@ -30,8 +31,29 @@ sealed class GearFits {
 }
 #pragma warning restore CS0649
 
+// Keep the fitting room playback position independent of try-on.
+struct GearMotion {
+    public int clip;
+    public float age;
+    public void Select(int next){clip=next;age=0;}
+    public void Tick(RosterMotion motion,float elapsed,bool hidden,bool calm){
+        if(!hidden&&!calm)motion.Advance(ref clip,ref age,elapsed);
+    }
+}
+
 #if UNITY_5_3_OR_NEWER
+public partial class AvatarRig {
+    internal void Wear(GearFits.Fit fit,ref GearMotion playback,float elapsed,bool hidden,bool calm){
+        playback.Tick(motion,elapsed,hidden,calm);
+        Preview(playback.clip,calm?0:playback.age);
+        var frame=fit.Frame(playback.clip);
+        root.position=new Vector3(TableDisplay.FittingX,frame.height,-3);
+        root.localScale=Vector3.one*frame.scale;
+    }
+}
 partial class PartyTable {
+    GearMotion wornMotion;
+    GearFits.Fit wornFit;
     GearFits fits;
     Transform gearMount,hiddenHat;
     bool tryingOn=>gearMount!=null;
@@ -42,13 +64,11 @@ partial class PartyTable {
             finally{Resources.UnloadAsset(file);}
         }
         var actor=seats[0];
-        var fit=fits.Find(state.actors[0],GearCatalog.Items[gearIndex].id);
+        var fit=wornFit=fits.Find(state.actors[0],GearCatalog.Items[gearIndex].id);
         var socket=actor.Joint(fit.socket);
         if(!socket)throw new InvalidOperationException("Missing accessory socket");
         actor.RestPose();
         actor.root.gameObject.SetActive(true);
-        actor.root.position=new Vector3(TableDisplay.FittingX,fit.y,-3);
-        actor.root.localScale=Vector3.one*fit.size;
         var hat=actor.Joint("Headpiece");
         if(fit.hide&&hat&&hat.gameObject.activeSelf){
             hiddenHat=hat;
@@ -69,6 +89,9 @@ partial class PartyTable {
         gear.root.SetParent(null,false);
         Destroy(gearMount.gameObject);gearMount=null;
         var actor=seats[0];
+        wornFit=null;
+        // Even if the two clips match, restore the original framing.
+        actor.RestPose();
         actor.Preview(previewClip,reduce?0:previewAge);
         actor.root.rotation=Quaternion.Euler(0,turnAngle,0);
     }

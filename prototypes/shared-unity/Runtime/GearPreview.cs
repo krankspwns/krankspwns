@@ -15,18 +15,21 @@ partial class PartyTable {
     }
     void InspectGear(int index)=>InspectGear(index,tryingOn);
     void InspectGear(int index,bool wear){
+        if(!wear||!tryingOn)wornMotion=default;
         CloseGear();
         turning=false;gearIndex=GearCatalog.Wrap(index);
         gear=AvatarRig.Accessory(gearIndex);
         seats[0].root.gameObject.SetActive(false);
         gear.root.position=new Vector3(TableDisplay.FittingX,-.35f,-3);
         gearYaw=wear?0:.33f;gearSpin=!wear;
-        if(wear)TryGear();
-        RotateGear(0);
+        if(wear)TryGear();else RotateGear(0);
     }
     void RotateGear(float seconds){
         if(gearSpin&&!reduce&&!privacy.Hidden)gearYaw-=seconds*.85f;
-        if(tryingOn)seats[0].root.rotation=Quaternion.AngleAxis(gearYaw*Mathf.Rad2Deg,Vector3.up);
+        if(tryingOn){
+            seats[0].Wear(wornFit,ref wornMotion,seconds,privacy.Hidden,reduce);
+            seats[0].root.rotation=Quaternion.AngleAxis(gearYaw*Mathf.Rad2Deg,Vector3.up);
+        }
         else gear.root.rotation=Quaternion.Euler(18.78f,0,0)*Quaternion.AngleAxis(gearYaw*Mathf.Rad2Deg,Vector3.up);
     }
     void DrawGear(){
@@ -59,8 +62,18 @@ partial class PartyTable {
         Box(new Rect(898,65,364,723),Ink);
         Label(new Rect(906,77,348,42),Caption("Accessories"),22,Gold);
         for(int i=0;i<GearCatalog.Items.Length;i++){
-            var rect=new Rect(910+172*(i%2),136+90*(i/2),165,78);
+            var rect=new Rect(910+172*(i%2),132+(tryingOn?72:90)*(i/2),165,tryingOn?62:78);
             if(Button(rect,GearCatalog.Items[i].name,i==gearIndex))InspectGear(i);
+        }
+        if(tryingOn){
+            Box(new Rect(910,646,337,2),Gold);
+            for(int i=0;i<previewLabels.Length;i++){
+                var rect=new Rect(910+172*(i%2),665+57*(i/2),165,49);
+                if(Button(rect,Caption(previewLabels[i]),wornMotion.clip==i)){
+                    wornMotion.Select(i);
+                    RotateGear(0);
+                }
+            }
         }
     }
 }
