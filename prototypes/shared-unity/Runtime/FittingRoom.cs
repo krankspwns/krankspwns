@@ -1,7 +1,7 @@
 using UnityEngine;
 
 partial class PartyTable {
-    bool compareLooks,closeLook,turning;
+    bool compareLooks,closeLook;
     float turnAngle,previewAge;
     int previewClip;
     static readonly string[] previewLabels={"Idle","Walk","Celebrate","Jump"};
@@ -33,19 +33,12 @@ partial class PartyTable {
         if(gear!=null){DrawGear();return;}
         string id=state.actors[0],look=FittingCatalog.Look(id);
         bool paired=look!=null&&compareLooks;
-        var e=Event.current;
         var frame=new Rect(20,130,866,paired?470:415);
         if(paired){
             Box(frame,Ink);
             Photo(0,id);Photo(1,id);
         }else{
-            if(!waiting&&e.type==EventType.MouseDown&&e.button==0&&frame.Contains(e.mousePosition)){
-                turning=true;e.Use();
-            }
-            if(turning&&e.type==EventType.MouseDrag){
-                turnAngle-=e.delta.x*5*Mathf.Rad2Deg/frame.width;e.Use();
-            }
-            if(e.rawType==EventType.MouseUp)turning=false;
+            ReadRotation();
             Label(new Rect(23,548,278,50),Caption(reduce?"Motion off • Drag to turn":"Drag to turn"),18,Gold);
             for(int i=0;i<previewLabels.Length;i++)
                 if(Button(new Rect(304+i*144,550,135,44),Caption(previewLabels[i]),previewClip==i)){
@@ -57,7 +50,7 @@ partial class PartyTable {
         Box(new Rect(18,603,870,185),Ink);
         Label(new Rect(35,608,836,63),offline?.CollectionCopy(language,state.detail)??state.detail,19,Color.white);
         if(look!=null&&Button(new Rect(35,674,270,44),Caption(paired?"View in 3D":"Compare outfits"))){
-            compareLooks=!compareLooks;turning=false;
+            compareLooks=!compareLooks;CancelRotation();
         }
         if(Button(new Rect(315,674,270,44),Caption(paired?(closeLook?"Full view":"Close-up"):"Face forward"))){
             if(paired)closeLook=!closeLook;else turnAngle=0;

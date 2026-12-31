@@ -12,7 +12,7 @@ Run `node prototypes/shared-unity/export-motion.cjs --check` from the repository
 
 ## Accessory inspection
 
-Open Characters, Shop or Royal Shop and choose Accessories. Drag the item, use the arrow keys to browse, or press Escape to return to the character. Motion off disables automatic rotation. Inspection is local and leaves equipment, purchases and room messages unchanged.
+Open Characters, Shop or Royal Shop and choose Accessories. Drag the model or use Shift with the left and right arrows to turn it. Home faces forward. Unmodified arrows browse the current list. Escape closes the accessory viewer. Dragging captures one pointer until release or cancellation. Motion off disables automatic rotation. Inspection is local and leaves equipment, purchases and room messages unchanged.
 
 Run `CHROMIUM_PATH=/usr/bin/chromium node prototypes/shared-unity/export.cjs --gear --check` from the repository root with Playwright and Chromium. This checks the 14 converted models against the legacy GLBs and the shared catalog. Omit `--check` to regenerate the accessory files after a source change. Select Try on to see the item on the current character. Idle, Walk, Celebrate and Jump animate the selected character with the item attached. Motion off shows a still pose. Item only returns to the standalone view. Trying on an item is a local preview and makes no change to inventory or equipment.
 
