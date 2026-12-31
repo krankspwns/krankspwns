@@ -33,9 +33,11 @@ public sealed partial class GalleryMatch {
                     Check(m.changed<0,"early seal");
                     if(m.ring[m.number%m.ring.Length]==0){
                         int i=m.seats.First(j=>m.Altered(j)!="");
-                        Click(m.names[i]);seals++;
+                        Check(tile.card?.forging==true&&tile.card.Select(i)&&tile.card.Confirm(),"private seal");
+                        v=m.Step(-2);seals++;
+                        Check(((GalleryExhibit)v.activity).card==null&&v.secret.Contains("sealed"),"sealed notice");
                         Check(m.phase=="forging"&&m.changed==i&&!v.options.Contains(m.names[i]),"sealed");
-                    }
+                    }else Check(tile.card==null,"wrong forger");
                     t+=2800;v=m.Step(-2);
                     Check(m.changed>=0,"missing seal");
                     Check(!v.detail.Contains(m.Received(m.changed)),"early clue");

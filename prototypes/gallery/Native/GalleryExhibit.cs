@@ -9,11 +9,12 @@ sealed class GalleryCase {
     public string[] sources,originals,received,claims,votes;
 }
 
-// A public projection only. The verdict is attached after the vote closes.
+// The local card is drawn only inside the private panel. Results never contain a card.
 sealed class GalleryExhibit {
     public readonly int tile;
     public readonly string caption;
     public readonly bool? verdict;
+    internal GalleryDossier card;
     public GalleryCase record;
     public bool[] lieTeam;
     public GalleryExhibit(int tile,string caption,bool? verdict=null){
