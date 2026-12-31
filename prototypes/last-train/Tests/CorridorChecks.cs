@@ -22,8 +22,10 @@ sealed partial class TrainJourney {
         }
         StartRole("inspector");Click("Walk corridor");Trace("out");
         Click("Step left");Trace("step",-1);Check(v.map.Length==8);
+        Check(v.activity is TrainPatrol p&&p.door==7&&p.budget==1&&p.bays.Length==7&&p.bays.Any(b=>b.offset==1&&b.seat==0));
         time=199;Click("Step right");Check(m.door==7);
         Click("Hide");Trace("hide");
+        Check(((TrainPatrol)v.activity).hidden);
         time=200;Click("Step right");Trace("step",1);
         time=2700;Click("Return home");Trace("return");
         time=13000;Click("Walk corridor");Trace("out");Click("Step right");Trace("step",1);
@@ -36,7 +38,9 @@ sealed partial class TrainJourney {
             m.roles[1]="guard";m.night.moves[1].power="guard";m.night.moves[1].target=3;
             time+=350;Click("Walk corridor");Click("Step right");
             Check(v.detail.Contains("Figure")&&!v.detail.Contains("Guard"));
+            var aisle=(TrainPatrol)v.activity;Check(aisle.Danger&&aisle.figures.Any(f=>f.offset==0&&f.ally==null)&&aisle.figures.All(f=>Math.Abs(f.offset)<=3));
             Click("Enter cabin");Check(m.inside&&!v.options.Contains("Step left"));
+            Check(v.activity is TrainPatrol room&&room.inside&&room.empty&&room.figures.Length==0&&!room.Danger);
             Click("Leave cabin");Click("Enter cabin");
         }
         Empty("inspector");Click("Dust for traces");
