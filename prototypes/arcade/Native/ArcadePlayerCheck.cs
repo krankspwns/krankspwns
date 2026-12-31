@@ -829,6 +829,8 @@ public sealed partial class PartyTable {
         int before=PlayerPrefs.GetInt(PreferencesKey,-1);
         Expect(tapSource&&tapClip&&tapSource.clip==tapClip&&tapClip.samples==1200&&
             tapClip.frequency==TablePreferences.Rate,"Missing table tap");
+        Expect(paperSource&&paperSource!=tapSource&&dealClip&&slideClip&&dealClip.samples==2880&&slideClip.samples==2000&&
+            dealClip.frequency==TablePreferences.Rate&&slideClip.frequency==TablePreferences.Rate,"Missing paper effects");
         Expect(UnityEngine.Object.FindAnyObjectByType<AudioListener>(),"Missing shared listener");
         muted=reduce=true;
         SaveOptions();

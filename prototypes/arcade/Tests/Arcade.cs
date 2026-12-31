@@ -54,6 +54,7 @@ public sealed partial class PartyTable {
             var table=new PartyTable();
             table.OpenOffline();
             var seen=new HashSet<string>();
+            var cues=new HashSet<string>();
             string staged=null;
             var tutorial=new PracticeGuide();
             View beforeTutorial=null;
@@ -367,9 +368,16 @@ public sealed partial class PartyTable {
                 Expect(staged==null,"Uncaptured pose");
                 if(action==-3&&table.menu!=null)
                     Expect(table.leave.Begin(table.pending,action)&&table.leave.Confirm(table.pending,out var exit)&&exit==-3,"Practice exit failed");
+                var previous=table.pending;
                 Expect(table.Dispatch(table.pending,action),"Unexpected desktop fallback");
+                var sound=default(TablePreferences);
+                var cue=sound.Cards(previous,table.pending,false);
+                if(cue!=TablePreferences.CardSound.None)cues.Add(table.pending.game+"/"+cue);
+                Expect(sound.Cards(previous,table.pending,true)==TablePreferences.CardSound.None,"Covered card cue");
                 actions++;
             }
+            Expect(cues.Contains("crown-clash/Deal")&&cues.Contains("bridge/Deal")&&cues.Contains("bridge/Slide")&&
+                cues.Contains("last-laugh/Deal"),"Missing card effects in "+string.Join(",",cues));
             Expect(seen.Count==261&&seen.Contains("museum-cooldown")&&seen.Count(k=>k.EndsWith("-jump-a")||k.EndsWith("-jump-b"))==6&&seen.Contains("bridge-progress")&&seen.Count(k=>k.StartsWith("roles-"))==3&&seen.Contains("crown-session")&&seen.Contains("gallery-first-case")&&seen.Contains("museum-full")&&seen.Count(k=>k.StartsWith("leave-"))==6&&seen.Contains("joker-recent")&&seen.Contains("joker-flip")&&seen.Contains("joker-calm")&&seen.Contains("bridge-review")&&seen.Contains("bridge-history")&&seen.Contains("train-awards")&&seen.Contains("calls-first")&&seen.Contains("calls-final")&&seen.Contains("ballot-zh")&&seen.Contains("ballot-zht")&&seen.Contains("floor-zh")&&seen.Contains("floor-zht")&&seen.Contains("museum-history-zh")&&seen.Contains("museum-history-zht")&&seen.Contains("brief-zh")&&seen.Contains("brief-zht")&&seen.Count(k=>k.StartsWith("guide-"))==12&&seen.Contains("language-zh")&&seen.Contains("language-zht")&&seen.Count(k=>k.StartsWith("hint-"))==6&&seen.Count(k=>k.StartsWith("example-"))==12&&!tutorial.Open&&seen.Contains("museum-close")&&seen.Contains("museum-guests")&&seen.Count(IsGallerySample)==5&&seen.Contains("train-aisle")&&seen.Contains("train-cabin")&&seen.Count(IsTrainSample)==13&&seen.Contains("joker-seating")&&seen.Count(IsJokerPrivateSample)==5&&seen.Contains("joker-final")&&seen.Contains("joker-pairs")&&seen.Contains("last-laugh-three")&&seen.Contains("last-laugh")&&seen.Contains("bridge-bid")&&seen.Contains("bridge-call")&&seen.Contains("bridge-lead")&&seen.Contains("museum-briefing")&&seen.Contains("crown-calls")&&seen.Contains("crown-showdown")&&seen.Contains("gallery-claims")&&seen.Contains("gallery-ballot")&&staged==null,"Missing capture");
         }
         Console.WriteLine("24 six-game practice checks passed with "+actions+" actions");
