@@ -73,3 +73,48 @@ const card=night.reports(R.view(t.room,t.me));
 for(const part of ['Watch','Seat 2','Possible origins 2, 3','Stayed in','Seat 1'])assert(card.includes(part));
 assert(!card.includes('private-'));
 console.log('Train room powers, committed attacks, patrols, receiver and private evidence passed');
+
+// Use actual per-seat rules projections for occupied and empty visits.
+function project(s,visiting=false){
+ const v={detail:'',secret:''},labels=[];
+ night.controls(s,v,label=>labels.push(label),visiting);
+ assert(!JSON.stringify(v).includes('private-'));
+ return {v,labels};
+}
+const visitor=setup('steward');
+visitor.choose('Enter hall');visitor.choose('Right');
+const viewOf=t=>R.view(t.room,t.me);
+const outside=viewOf(visitor);
+visitor.choose('enter Seat 1');
+const entered=viewOf(visitor);
+assert(night.visitAfter(false,outside,entered,'corridor',{op:'enter'}));
+assert(night.visitAfter(true,entered,viewOf(visitor),'state'));
+const paused={...entered,paused:true,corridor:null};
+assert(night.visitAfter(true,entered,paused,'pause')&&night.visitAfter(true,paused,entered,'resume'));
+assert(!project(paused,true).v.patrol);
+const cabin=project(entered,true);
+assert(cabin.v.patrol.visiting&&!cabin.v.patrol.empty);
+assert(cabin.labels.includes('Exit cabin')&&cabin.labels.includes('pill Seat 1'));
+assert(!cabin.labels.includes('Left')&&!cabin.labels.includes('enter Seat 1'));
+R.corridor(visitor.room,visitor.me,{op:'exit'});
+assert(!night.visitAfter(true,entered,viewOf(visitor),'corridor',{op:'exit'}));
+assert(!night.visitAfter(true,entered,{...entered,round:2},'state'));
+assert(!night.visitAfter(true,entered,entered,'join'));
+const inspector=setup('inspector');
+const walker=inspector.room.players[1];
+walker.role='speaker';
+R.corridor(inspector.room,walker,{op:'out'});
+inspector.choose('Enter hall');inspector.choose('Right');
+const aisle=project(viewOf(inspector)).v.patrol;
+assert.deepEqual(aisle.nearby,[{seat:2,dir:0,ally:false}]);
+assert.equal(aisle.at,2);
+assert(aisle.available.every(Boolean)&&aisle.remaining>0&&aisle.remaining<=15000);
+R.corridor(inspector.room,walker,{op:'hide'});
+assert.deepEqual(project(viewOf(inspector)).v.patrol.nearby,[]);
+inspector.choose('enter Seat 1');
+const empty=project(viewOf(inspector));
+assert(empty.v.patrol.empty&&empty.labels.includes('dust Seat 1'));
+assert.deepEqual(empty.v.patrol.nearby,[]);
+inspector.choose('Return');
+assert(!project(viewOf(inspector)).v.patrol);
+console.log('Patrol projections, hidden walkers and occupied and empty cabin controls passed');

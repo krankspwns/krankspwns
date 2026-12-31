@@ -1,6 +1,17 @@
 // Derive controls from one player's projection. Never request a new attack
 // through a power button. The corridor owns target selection.
-function controls(s,v,doIt){
+// Occupied visits have no flag in corridorView. Remember only an accepted
+// entry on this connection while the same patrol remains at the same door.
+function visitAfter(visiting,before,next,action,data){
+ const h=next.corridor;
+ if(action==='join'||action==='create'||next.phase!=='night'||before?.match!==next.match||
+    before?.round!==next.round||before?.nightPhase!==next.nightPhase)return false;
+ if(next.paused)return visiting;
+ if(!h?.at||h.empty||(!before?.paused&&before?.corridor?.at!==h.at))return false;
+ if(action==='corridor')return data.op==='enter';
+ return visiting;
+}
+function controls(s,v,doIt,visiting=false){
  const m=s.me,used=m.used||{},stage=s.nightRole,role=m.role;
  if(!m.alive||m.departed||m.observer||s.phase!=='night'||s.paused)return;
  const hall=s.corridor,cut=s.event?.key==='power-cut';
@@ -18,13 +29,20 @@ function controls(s,v,doIt){
    const scout=['speaker','trainee','careful'].includes(role)||role==='passenger'&&s.round>1;
    const device=s.receiver;
    v.detail='Corridor   /   '+(hall.at?'Door '+hall.at+'   '+(target?.name||''):'Home')+'   /   '+Math.ceil(hall.remaining/1000)+'s left'+
-     '\n'+hall.nearby.map(q=>'Footsteps at '+q.seat).join('  ');
+     '\n'+(visiting||hall.empty?[]:hall.nearby).map(q=>(q.ally&&team.has(q.ally)?name(q.ally):'Footsteps')+' at '+q.seat+(q.dir<0?' ←':q.dir>0?' →':'')).join('  ');
    if(hall.at){
-     if(target&&(bad||inspector||visit)){
+     const available=Array(s.players.length).fill(false);
+     for(const p of s.players)if(p.seat>0&&p.seat<=available.length)available[p.seat-1]=!!p.alive&&!p.departed;
+     const nearby=hall.empty||visiting?[]:hall.nearby.map(q=>({
+       seat:q.seat,dir:q.dir,ally:!!q.ally&&m.group==='saboteur'&&team.has(q.ally)
+     }));
+     v.roomActivity='patrol';
+     v.patrol={at:hall.at,remaining:hall.remaining,hidden:hall.hidden,empty:hall.empty,visiting,available,nearby};
+     if(!visiting&&target&&(bad||inspector||visit)){
        const op=hall.empty?(bad?'bomb':'dust'):bad&&hall.lead!==s.meId?'mark':'enter';
        if(!(op==='mark'&&hall.hidden))doIt(op+' '+target.name,'corridor',{op,targetId:target.id});
      }
-     if(hall.empty)doIt('Exit cabin','corridor',{op:'exit'});
+     if(hall.empty||visiting)doIt('Exit cabin','corridor',{op:'exit'});
      else{
        doIt(hall.hidden?'Show':'Hide','corridor',{op:'hide'});
        for(const dir of [-1,1])doIt(dir<0?'Left':'Right','corridor',{op:'step',dir});
@@ -100,4 +118,4 @@ function reports(s){
    return parts.join('   /   ');
  })].join('\n');
 }
-module.exports={controls,reports};
+module.exports={controls,reports,visitAfter};

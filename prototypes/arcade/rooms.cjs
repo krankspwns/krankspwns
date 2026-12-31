@@ -37,7 +37,7 @@ function roomSeat(user){
  const activities=require('./activities.cjs')();
  const social=require('./train-social.cjs').social();
  const ghost=require("./ghost.cjs")();
- let whispering=false,showFloor=false,box=false,recipient=null,serial=0,page=0;
+ let visiting=false,whispering=false,showFloor=false,box=false,recipient=null,serial=0,page=0;
  function closeBox(){
    box=false;recipient=null;page=0;serial++;
  }
@@ -56,6 +56,7 @@ function roomSeat(user){
    if(s?.phase!==next.phase||s?.match!==next.match||s?.round!==next.round||s?.step!==next.step||s?.paused!==next.paused){
      whispering=false;showFloor=false;closeBox();ghost.reset();social.reset();
    }
+   if(n===1)visiting=require('./night.cjs').visitAfter(visiting,s,next,action,data);
    s=next;
    const key=n+'-'+seat.code;
    if(s.phase==='lobby'&&s.players.some(p=>p.id===s.hostId&&!p.departed))tables.set(key,{code:s.code,n});
@@ -195,7 +196,7 @@ function roomSeat(user){
          }
          add('Team chat',()=>{whispering=true;serial++;});
        }
-       require('./night.cjs').controls(s,v,doIt);
+       require('./night.cjs').controls(s,v,doIt,visiting);
      }
      if(s.phase==='discussion'){
        v.detail=(s.messages||s.speeches||[]).map(q=>name(q.id)+'   '+q.text).join('\n');
