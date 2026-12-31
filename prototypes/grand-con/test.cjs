@@ -10,6 +10,7 @@ try{
    const intro=s();assert.equal(intro.phase,'briefing');assert.equal(intro.routes[intro.options.indexOf('Practice tasks')],'museum-tasks');
    let v=s(0);
    const start=v.map.at(-1);
+   for(const q of v.map.filter(q=>q.w&&q.label))assert.equal(v.options[q.actionPlusOne-1],q.label);
    v=s(v.options.indexOf('Gallery'));
    for(let tick=0;tick<1000;tick++){
      now+=1000;

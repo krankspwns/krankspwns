@@ -54,6 +54,7 @@ function session(){
    const add=(s,f)=>{actions.push(f);view.options.push(s);};
    const invoke=(key,data={})=>R[key](room,p,{...data,step:v.step});
    if(room.phase==='briefing'){
+     view.poll=false;
      view.detail='Check your private card. Staff must finish jobs or identify the thief. The thief can steal and knock out staff.';
      add('Enter museum',()=>room.deadline=Date.now());
      add('Practice tasks',()=>{});view.routes=['','museum-tasks'];
@@ -91,7 +92,10 @@ function session(){
        for(const j of [...m.jobs,...v.recovery].filter(j=>!j.done))route(j.room+' • '+j.name,j,()=>invoke(j.kind==='carry'?'pickup':'beginTask',{jobId:j.id}));
        for(const j of v.joints.filter(j=>!j.done))route('Statue • '+j.room,j,()=>invoke('hold',{jobId:j.id,pull:1}));
      }
-     for(const q of W.ROOMS)add(q.name,()=>invoke('move',{x:q.x+120,y:q.y+110}));
+     W.ROOMS.forEach((q,i)=>{
+       view.map[i].actionPlusOne=view.options.length+1;
+       add(q.name,()=>invoke('move',{x:q.x+120,y:q.y+110}));
+     });
    }else if(room.phase==='discussion'){
      view.detail=v.chat.map(q=>name(q.id)+'   '+q.text).join('\n');
      for(const q of v.players.filter(q=>q.alive&&q.id!==p.id))add('Suspect '+q.name,()=>invoke('chat',{text:'I suspect '+q.name}));
