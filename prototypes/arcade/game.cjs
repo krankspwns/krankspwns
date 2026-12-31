@@ -1,0 +1,53 @@
+// All data stays in this practice process. No purchases or account grants.
+const catalog=require('../../lib/catalog');
+const roster=require('../../public/models/avatars/manifest.json').avatars;
+const games=[
+ ['Crown Clash','crown-clash'],['Last Train','last-train'],
+ ['Hidden Alliance','bridge'],['Last Laugh','last-laugh'],
+ ['The Grand Con','grand-con'],['Grand Con: Gallery','gallery']
+];
+function arcade(){
+ const wallet=catalog.emptyWallet();
+ let play,game,ui,preview=0,category;
+ function home(){
+   play=null;
+   const v={title:'THE GAME ROOM',phase:'Practice tables',game:'arcade',active:0,
+     actors:[wallet.eq.av||'fox','panda','rabbit','ninja'],names:['You','Mochi','Pip','Kira'],
+     detail:'Local practice    /    Select a table to begin\nChoose Games to return here. Arrows change pages. Keys 1–9 and 0 select actions.',
+     options:[...games.map(g=>g[0]),'Characters','Shop','Royal Shop']};
+   ui=i=>{
+     if(i<games.length){
+       game=games[i][1];play=require('../'+game+'/game.cjs')();
+       return turn();
+     }
+     category=['free','shop','royal'][i-games.length];preview=0;
+     return collection();
+   };
+   return v;
+ }
+ function turn(i){
+   const v=play(i);
+   const actors=v.actors.slice();
+   if(wallet.eq.av)actors[0]=wallet.eq.av;
+   return {...v,game,actors,arcade:true};
+ }
+ function collection(){
+   const pool=roster.filter(a=>category==='royal'?!['free','shop'].includes(a.tier):a.tier===category);
+   const item=pool[preview],free=catalog.AVATARS.includes(item.id);
+   const cost=catalog.royalCost('av',item.id)??catalog.PRICES.av[item.id];
+   const price=free?'Free character':cost==null?'Exclusive':cost+(category==='royal'?' Royals':' Crowns');
+   const v={arcade:true,game:'gallery',title:category==='royal'?'ROYAL SHOP':free?'CHARACTERS':'SHOP',
+     phase:item.name+'    /    '+item.tier.toUpperCase(),active:0,actors:[item.id],names:[item.name],
+     detail:price+'    •    '+(preview+1)+' of '+pool.length+'\n'+(free?'Selection applies to local practice only.':'Preview only. Your real balance and inventory stay unchanged.'),
+     options:['Previous','Next',...(free?['Equip']:[]),'Games']};
+   ui=i=>{
+     if(i===0||i===1){preview=(preview+(i===0?-1:1)+pool.length)%pool.length;return collection();}
+     if(free&&i===2)catalog.equipInto(wallet,'av',item.id);
+     return home();
+   };
+   return v;
+ }
+ return i=>i===undefined||i===-3?home():play?turn(i):ui(i);
+}
+module.exports=arcade;
+if(require.main===module)require('../shared-unity/pipe.cjs')(arcade());
