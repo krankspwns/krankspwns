@@ -5,7 +5,7 @@ Development build only. The legacy web client and production routing stay intact
 | Practice game | Branch suffix after prototypes/unity6- | Local coverage |
 | --- | --- | --- |
 | Crown Clash | crown | Arrange and lock a hand, predict, reveal, score and redeal |
-| Last Train | train | Sequential practice with selectable roles, reports, discussion and voting |
+| Last Train | train | Sequential practice with 14 selectable roles, reports, discussion, weighted votes, ghost guesses, whispers and a journey log |
 | Hidden Alliance | bridge | Bidding, partner call, tricks and boards |
 | Last Laugh | last-laugh | Draws, pairs and Joker elimination |
 | The Grand Con | grand-con | Museum map, navigation, tasks, bots and meetings |
