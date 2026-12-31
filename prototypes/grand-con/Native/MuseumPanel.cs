@@ -87,6 +87,9 @@ partial class PartyTable {
         }
     }
     partial void DrawMuseumTask(ref bool handled){
+        if(state.activity is MuseumFloor floor&&floor.grip!=null){
+            handled=true;DrawStatue(floor.grip);return;
+        }
         if(state.activity is MuseumFinale finale){
             handled=true;DrawFinale(finale);return;
         }

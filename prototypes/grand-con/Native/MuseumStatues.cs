@@ -7,7 +7,19 @@ sealed class MuseumGrip {
     public long next,progress;
     public float pull;
     public int helpers;
-    public bool dragging;
+    public bool dragging {get;private set;}
+    public bool Strong=>pull>=.8f&&pull<=1;
+    public bool Drag(float position,bool begin){
+        if(begin)dragging=position>=0&&position<=1;
+        if(!dragging||float.IsNaN(position)||float.IsInfinity(position))return false;
+        // Match the integer steps of the browser range control.
+        pull=(float)Math.Floor(Math.Clamp(position,0,1)*100+.5)/100;
+        return true;
+    }
+    public void Keys(bool full,bool right){
+        if(dragging)return;
+        pull=full||right?1:0;
+    }
     public void Release(){pull=0;dragging=false;}
 }
 
@@ -40,7 +52,8 @@ partial class MuseumMatch {
         if(grip==null)return;
         if(!Near(me,Statues[grip.statue].at)||!me.alive&&me.thief){grip=null;return;}
         if(now<grip.next)return;
-        grip.next=now+550;
-        if(grip.pull>=.8f)Pull(me,grip.statue);
+        // Preserve the original cadence across uneven polling without replaying missed holds.
+        grip.next+=((now-grip.next)/550+1)*550;
+        if(grip.Strong)Pull(me,grip.statue);
     }
 }
