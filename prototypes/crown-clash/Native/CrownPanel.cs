@@ -13,15 +13,21 @@ public sealed partial class PartyTable {
         if(show?.style!="swords")stage.ClearVolley();
         if(show?.style!="fist")stage.ClearHammer();
         if(show?.style!="ice")stage.ClearIce();
+        if(show?.style!="cannon")stage.ClearCannons();
         if(show==null)return;
         SampleCrownTime(ref elapsed);
         targets=show.targets;
         elapsed-=show.cascade;
-        if(show.style!="swords"&&show.style!="fist"&&show.style!="ice")return;
         customStrike=true;
         bool hidden=reduce||privacy.Hidden;
         float sinceHit;
-        if(show.style=="ice"){
+        if(show.style=="cannon"){
+            var shot=new CrownCannon(elapsed,show.tier,targets.Length,hidden);
+            if(!shot.Visible){stage.ClearCannons();targets=null;elapsed=-1;return;}
+            strikeTarget[0]=targets[shot.index];
+            stage.DrawCannons(shot,seats[strikeTarget[0]].root.position,SeatScale);
+            sinceHit=shot.sinceHit;
+        }else if(show.style=="ice"){
             var ice=new CrownIce(elapsed,show.tier,targets.Length,hidden);
             if(!ice.Visible){stage.ClearIce();targets=null;elapsed=-1;return;}
             strikeTarget[0]=targets[ice.index];
@@ -34,13 +40,13 @@ public sealed partial class PartyTable {
             strikeTarget[0]=targets[hammer.index];
             stage.DrawHammer(hammer,seats[strikeTarget[0]].root.position,SeatScale);
             sinceHit=hammer.SinceHit;
-        }else{
+        }else if(show.style=="swords"){
             var volley=new CrownVolley(elapsed,show.tier,targets.Length,hidden);
             if(!volley.Visible){stage.ClearVolley();targets=null;elapsed=-1;return;}
             strikeTarget[0]=targets[volley.index];
             stage.DrawVolley(volley,seats[strikeTarget[0]].root.position,SeatScale,show.tier);
             sinceHit=volley.age-CrownVolley.Impact;
-        }
+        }else{customStrike=false;return;}
         targets=strikeTarget;
         // The standard seat pose starts recoiling at 45% of an 840 ms strike.
         elapsed=sinceHit+.45f*.84f;

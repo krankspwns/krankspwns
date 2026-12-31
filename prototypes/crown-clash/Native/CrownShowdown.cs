@@ -18,12 +18,15 @@ sealed class CrownShowdown {
     public readonly string[] labels,predictions;
     public readonly float cascade;
     public float Contact(int seat){
-        if(style!="swords"&&style!="fist"&&style!="ice")return cascade+.395f;
         int index=Array.IndexOf(targets,seat);
         if(index<0)index=targets.Length-1;
-        if(style=="ice")return cascade+CrownIce.Start(index)+CrownIce.Shatter(index);
-        if(style=="fist")return cascade+CrownHammer.Final(tier)+index*CrownHammer.Interval(tier);
-        return cascade+CrownVolley.Impact+index*CrownVolley.Interval;
+        return cascade+(style switch {
+            "ice"=>CrownIce.Start(index)+CrownIce.Shatter(index),
+            "fist"=>CrownHammer.Final(tier)+index*CrownHammer.Interval(tier),
+            "swords"=>CrownVolley.Impact+index*CrownVolley.Interval,
+            "cannon"=>CrownCannon.Impact(tier)+index*CrownCannon.Interval(tier),
+            _=>.395f
+        });
     }
     public float Delay(int seat)=>cascade*seat/(cards.Length-1);
     public CrownShowdown(int round,int row,CrownRules.Result result,string[][] shown,string[] calls){
