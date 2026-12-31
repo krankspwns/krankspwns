@@ -17,6 +17,12 @@ sealed partial class MuseumFloor {
         }
     }
     public Signal ping,impact;
+    // First-person dimensions are in scene units. The plan uses a separate arc.
+    public (float scale,float alpha) ImpactRing(float seconds,bool calm){
+        float alpha=impact.opacity-Math.Max(0,seconds)/1.2f;
+        if(alpha<=0||feed!=null||grip!=null||center.Distance(impact.at)>vision)return default;
+        return calm?(2.5f,1f):(1+3*(1-alpha),alpha);
+    }
     public static Point Focus(Point center)=>new Point(
         Math.Clamp(center.x,PlanWidth/2,Width-PlanWidth/2),
         Math.Clamp(center.y,PlanHeight/2,Height-PlanHeight/2));
