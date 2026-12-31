@@ -7,7 +7,7 @@ try{
  let votes=0,finished=0,travel=0;
  for(let i=0;i<12;i++){
    const s=session();
-   assert.equal(s().phase,'briefing');
+   const intro=s();assert.equal(intro.phase,'briefing');assert.equal(intro.routes[intro.options.indexOf('Practice tasks')],'museum-tasks');
    let v=s(0);
    const start=v.map.at(-1);
    v=s(v.options.indexOf('Gallery'));

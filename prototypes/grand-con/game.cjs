@@ -56,6 +56,7 @@ function session(){
    if(room.phase==='briefing'){
      view.detail='Check your private card. Staff must finish jobs or identify the thief. The thief can steal and knock out staff.';
      add('Enter museum',()=>room.deadline=Date.now());
+     add('Practice tasks',()=>{});view.routes=['','museum-tasks'];
    }else if(room.phase==='live'&&m.challenge)challenge(m.challenge,view,add,invoke);
    else if(room.phase==='live'){
      const here=m.position,near=q=>W.distance(here,q)<38;
