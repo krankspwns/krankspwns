@@ -10,7 +10,7 @@ No game has native player sign-off yet. Offline checks cover rules and menu rout
 | Hidden Alliance | C# bidding, partner calls, 2–8 deal sets, optional turn clocks, paced bots, seat shuffling, trick collection, standings, original hands, rematches and bot decisions compared with the legacy game | Player and touch checks, presentation parity and owner-authorized rooms |
 | The Grand Con | C# 5–12 seat playtest with movement, four integrated puzzles, transport, statues, theft, rescues, sabotage, optional medic, local meeting and ghost messages, individual bot testimony, ballots and replay | Live group timing, network chat, detailed museum scenes, native input checks, real group tests and owner-authorized rooms |
 | Gallery | C# practice for 4–12 seats with eight illustrated cases, rotating forgers, guided and timed turns, editable claims, private bot audits, verdicts and case files | Unity player checks, artwork and reveal animation review, live room timing and owner-authorized rooms |
-| Shared | 46 converted avatars, prototype stages, private views, six practice guides, offline practice menu, native practice routing, desktop menu, character selector, shop previews, local room service and direct C# guest client | Native socket verification, legacy UI and animation parity, avatar equipment, accessibility, audio, interactive tutorials, languages, touch and mobile builds, guest/account access, inventory, progression, friends, invites, shops and room services |
+| Shared | 46 converted avatars with three fitting room clips each, prototype stages, private views, six practice guides, offline practice menu, native practice routing, desktop menu, character selector, shop previews, local room service and direct C# guest client | Native socket verification, legacy UI and animation parity, avatar equipment, accessibility, audio, interactive tutorials, languages, touch and mobile builds, guest/account access, inventory, progression, friends, invites, shops and room services |
 
 ## Last Train sequential targeting
 
@@ -65,6 +65,12 @@ Timed practice schedules each bot 1,000–2,799 ms after a phase starts. Each po
 ## Hidden Alliance bot comparisons
 
 The C# test records the bot’s random choices and replays them through the legacy bot for each turn. The initial comparison caught different random consumption on hidden partner discards. Forced plays now take no random draw. A declarer holding every ace and king calls the first highest missing card in deck order. The comparison matched 924 bids, 119 partner calls and 4,496 plays, including 814 forced plays, plus three constructed calling hands. The harness sometimes takes a different legal move after comparison to exercise all-pass, maximum bid and self-partner deals. Shuffle distributions remain untested.
+
+## Fitting room motion
+
+The shared preview converts Idle, Walk and Celebrate from each character’s local web model and motion code. Each rig uses the original joint axes for nonuniform scaling, including blinks. A preview loads only the chosen character’s clips and resets unused joints on a motion change. Motion off displays a still pose. The table animations remain separate.
+
+The export check reproduced all 138 clips and compared reconstructed world transforms with the web mixer at 17 times per clip. The largest absolute matrix element error was below 0.000085 across the sampled frames, which included 19,652 animated joint samples. C# tests checked all 1,156 tracks, including node indices, key times, interpolation windows and quaternion lengths. These are data and math checks. Native pose playback, clothing deformation and framing still require Unity player evidence.
 
 ## Fitting room
 
@@ -146,5 +152,5 @@ The expanded C# parity run matched 16,117 draws across 240 games. The legacy JS 
 
 ## Next work
 
-Compare fitting room idle, walking and celebration poses with the source animation clips and run the functional player check when a licensed Unity environment is available. Gallery practice passed 180 headless matches, including 641 lot decisions and 53 tied votes. The claim editor counts 180 Unicode code points. Guided mode permits immediate edits, timed mode enforces the two-second delay. Verify keyboard and touch input in Unity. Test the Last Laugh visuals on a native player when available. Continue remaining native game and shared flows. Require functional, visual and native evidence for every title and shared flow before any performance handoff.
+Extend the functional player scenario to check fitting room controls and capture representative motion frames and run the functional player check when a licensed Unity environment is available. Gallery practice passed 180 headless matches, including 641 lot decisions and 53 tied votes. The claim editor counts 180 Unicode code points. Guided mode permits immediate edits, timed mode enforces the two-second delay. Verify keyboard and touch input in Unity. Test the Last Laugh visuals on a native player when available. Continue remaining native game and shared flows. Require functional, visual and native evidence for every title and shared flow before any performance handoff.
 Crown Clash matched 2,360 rows and 500 bot evaluations. Hidden Alliance matched 5,539 legal action sets and bot decisions over 120 deals. Use the same test commands as Last Laugh in crown-clash and bridge.
