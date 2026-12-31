@@ -30,7 +30,34 @@ sealed class TrainVote {
 
 #if UNITY_5_3_OR_NEWER
 public sealed partial class PartyTable {
+    void DrawManifest(TrainManifest panel){
+        Box(new Rect(18,68,1244,720),Ink);
+        Label(new Rect(64,80,1152,46),language.Pick("Roles This Journey","本次旅程的角色","本次旅程的角色"),28,Gold);
+        Label(new Rect(64,130,1152,36),language.Pick(state.detail,"仅公开角色人数。点选角色查看能力。","僅公開角色人數。點選角色查看能力。"),19,Color.white);
+        for(int g=0;g<3;g++){
+            float x=57+394*g;
+            var list=panel.groups[g];
+            var tint=g==0?new Color(.58f,.93f,.78f):g==1?new Color(.58f,.8f,1):new Color(1,.59f,.57f);
+            var title=g==0?language.Pick("Passengers","乘客","乘客"):g==1?
+                language.Pick("Crew","乘务组","乘務組"):language.Pick("Saboteurs","破坏者","破壞者");
+            Box(new Rect(x,179,378,4),tint);
+            Label(new Rect(x,186,378,43),title+"    /    "+list.Sum(item=>item.count),21,tint);
+            for(int i=0;i<list.Length;i++){
+                var entry=list[i];
+                var name=TrainManifest.Describe(entry.key,language.index).name;
+                if(Button(new Rect(x,234+58*i,378,50),entry.count+" × "+name,panel.group==g&&panel.slot==i)){
+                    panel.group=g;panel.slot=i;
+                }
+            }
+        }
+        var info=TrainManifest.Describe(panel.Selected,language.index);
+        Box(new Rect(57,539,1166,142),new Color(.08f,.15f,.22f));
+        Label(new Rect(85,549,1110,42),info.name,23,Gold);
+        Label(new Rect(85,590,1110,78),info.rule,20,Color.white);
+        if(Button(new Rect(450,704,380,60),language.Pick("Back to boarding","返回登车界面","返回登車畫面"),true)&&!waiting)Send(0);
+    }
     partial void DrawTrainChoices(ref bool handled){
+        if(state.activity is TrainManifest panel){handled=true;DrawManifest(panel);return;}
         if(!(state.activity is TrainVote vote))return;
         handled=true;
         int columns=Mathf.Min(6,vote.seats.Length);

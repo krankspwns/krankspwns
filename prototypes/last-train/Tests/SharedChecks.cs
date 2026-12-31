@@ -18,6 +18,24 @@ sealed partial class TrainJourney {
                 for(int repeat=0;repeat<3;repeat++){
                     Click(n+" travellers");Click(Title(role));
                     if(m.roles[0]!=role||m.roles.Length!=n||m.winner!=null)throw new Exception("Boarding");
+                    var before=view.secret;
+                    Click("Roles This Journey");
+                    var manifest=(TrainManifest)view.activity;
+                    var reversed=new TrainManifest(m.roles.Reverse().ToArray());
+                    if(view.secret!=null||view.poll||view.options.Length!=1||
+                        !manifest.groups.SelectMany(g=>g).SequenceEqual(reversed.groups.SelectMany(g=>g))||
+                        !manifest.groups.Select(g=>g.Sum(e=>e.count)).SequenceEqual(new[]{n-m.BadCount-m.CrewCount,m.CrewCount,m.BadCount}))
+                        throw new Exception("Unsafe role list");
+                    foreach(var group in manifest.groups)foreach(var item in group){
+                        if(item.count!=m.roles.Count(key=>key==item.key))throw new Exception("Role count");
+                        foreach(int code in new[]{0,1,2}){
+                            var copy=TrainManifest.Describe(item.key,code);
+                            if(copy.name.Length==0||copy.rule.Length==0||code!=0&&copy.rule.Any(char.IsAsciiLetter))
+                                throw new Exception("Role copy "+item.key);
+                        }
+                    }
+                    Click("Back");
+                    if(view.secret!=before||view.phase!="Boarding")throw new Exception("Role list changed assignment");
                     Click("Depart");
                     for(int step=0;step<500&&m.phase!="end";step++){
                         if(view.actors.Length!=n||view.options.Length==0||!view.secret.StartsWith(Title(m.roles[0])))throw new Exception("View");

@@ -61,10 +61,7 @@ sealed partial class TrainJourney {
     }
     readonly List<string> labels=new();
     void Add(string label,Action action){labels.Add(label);actions.Add(action);}
-    string PrivateCard(){
-        string role=roles[0];
-        var card=Title(role)+"    /    "+(Bad(role)?"Saboteurs":Crew.Contains(role)?"Crew":"Passengers");
-        card+="\n"+(role switch{
+    internal static string RoleRule(string role)=>role switch{
             "blocker"=>"Once, cancel another traveller’s power. A sleeping Blocker loses the block.",
             "forger"=>"Once, make yourself or an ally appear good and hide their walk from the Conductor.",
             "framer"=>"Once, make a good traveller read as bad to the Inspector.",
@@ -73,7 +70,11 @@ sealed partial class TrainJourney {
             "saboteur"=>"Agree on an attack. Remove all Crew or all Passengers to win.",
             "trainee"=>"Inherit the Inspector or Medic job if its holder is removed.",
             _=>TrainMatch.RoleHelp(role)
-        });
+    };
+    string PrivateCard(){
+        string role=roles[0];
+        var card=Title(role)+"    /    "+(Bad(role)?"Saboteurs":Crew.Contains(role)?"Crew":"Passengers");
+        card+="\n"+RoleRule(role);
         if(Bad(role))card+="\nSaboteurs: "+string.Join(", ",Live.Where(i=>Bad(roles[i])).Select(Name))+TeamVotes();
         if(role=="medic")card+="\nHeal "+(healed?"used":"available")+"    Poison "+(poisoned?"used":"available");
         if(role=="witness")card+="\nSightings left: "+(2-sights[0]);
@@ -90,6 +91,14 @@ sealed partial class TrainJourney {
         if(Exit)return null;
         var v=new PartyTable.View{title="LAST TRAIN   /   SHARED NIGHT",train=true,game="last-train",
             actors=actors.Take(size).ToArray(),names=names.Take(size).ToArray()};
+        if(phase=="manifest"){
+            v.phase="Roles This Journey";
+            v.activity=new TrainManifest(roles);
+            Add("Back",()=>phase="briefing");
+            v.options=labels.ToArray();
+            v.detail="Only the role counts are public. Select a role to see its power.";
+            return v;
+        }
         if(phase=="size"){
             v.phase="Shared night practice";
             v.detail="Play with local bots. Commit moves, then responses. Eliminate every Saboteur before all Crew or all Passengers are lost.";
@@ -118,6 +127,7 @@ sealed partial class TrainJourney {
                     Add("Timed journey",()=>Board(false));
                     Add("Quick journey",()=>Board(true));
                     Add("Speaking time    "+speakSeconds+"s",()=>speakSeconds=speakSeconds switch{15=>20,20=>30,30=>45,_=>15});
+                    Add("Roles This Journey",()=>phase="manifest");
                     v.detail+=" Timed and Quick include events and corridor visits with 45 or 30 seconds per night stage.";break;
                 case "boarding":
                     v.phase="Departing";v.detail="Check your private role card before the first night.";
@@ -206,5 +216,42 @@ sealed partial class TrainJourney {
             });
         }
         Add(labels.Count==0?"Continue":"Pass",()=>{if(response)Dawn();else Settle();});
+    }
+}
+
+// Aggregate by role before exposing the roster. Display order must never follow seat order.
+sealed class TrainManifest {
+    public readonly (string key,int count)[][] groups;
+    public int group=0,slot=0;
+    public TrainManifest(string[] roles){
+        groups=new[]{new[]{"passenger"}.Concat(Passengers),Crew.AsEnumerable(),new[]{"saboteur"}.Concat(Special)}
+            .Select(keys=>keys.Select(k=>(key:k,count:roles.Count(r=>r==k))).Where(x=>x.count>0).ToArray()).ToArray();
+    }
+    public string Selected=>groups[group][slot].key;
+    public static (string name,string rule) Describe(string key,int language){
+        if(language==0)return (char.ToUpperInvariant(key[0])+key.Substring(1),TrainJourney.RoleRule(key));
+        bool t=language==2;
+        return key switch {
+            "passenger"=>t?("乘客","討論並投票，找出所有破壞者。"):("乘客","讨论并投票，找出所有破坏者。"),
+            "careful"=>t?("謹慎乘客","可鎖門一次，抵擋襲擊。"):("谨慎乘客","可锁门一次，抵挡袭击。"),
+            "brave"=>t?("勇敢乘客","可保護一名旅客一次。若同時受到治療，旅客會因用藥過量而出局。"):("勇敢乘客","可保护一名旅客一次。若同时受到治疗，旅客会因用药过量而出局。"),
+            "witness"=>t?("目擊者","每局可目擊兩次，看到襲擊或包含破壞者的一組人。"):("目击者","每局可目击两次，看到袭击或包含破坏者的一组人。"),
+            "speaker"=>t?("發言人","每局一次，讓一名旅客的票算作兩票。"):("发言人","每局一次，让一名旅客的票算作两票。"),
+            "inspector"=>t?("檢查員","查驗另一名旅客的陣營。"):("检查员","查验另一名旅客的阵营。"),
+            "medic"=>t?("醫生","每局可治療一次、下毒一次。同一晚只能選一種。"):("医生","每局可治疗一次、下毒一次。同一晚只能选一种。"),
+            "trainee"=>t?("實習生","檢查員或醫生出局後接替其工作。"):("实习生","检查员或医生出局后接替其工作。"),
+            "conductor"=>t?("列車長","查明一名旅客今晚是否走動。"):("列车长","查明一名旅客今晚是否走动。"),
+            "porter"=>t?("夜間門房","監視房門，查看來訪者。每晚須換一扇門。"):("夜间门房","监视房门，查看来访者。每晚须换一扇门。"),
+            "guard"=>t?("警衛","替另一名旅客擋下致命襲擊。每晚須更換目標。"):("警卫","替另一名旅客挡下致命袭击。每晚须更换目标。"),
+            "steward"=>t?("乘務員","讓旅客服用安眠藥，無法行動也不會被襲擊。每晚須更換目標。"):("乘务员","让旅客服用安眠药，无法行动也不会被袭击。每晚须更换目标。"),
+            "signalman"=>t?("訊號員","每局可在平票時取消一次淘汰。"):("信号员","每局可在平票时取消一次淘汰。"),
+            "saboteur"=>t?("破壞者","與隊友商定襲擊目標。淘汰所有乘客或所有乘務組成員即可獲勝。"):("破坏者","与队友商定袭击目标。淘汰所有乘客或所有乘务组成员即可获胜。"),
+            "blocker"=>t?("封鎖者","可封鎖另一名旅客的能力一次。若自己被催眠，封鎖失效。"):("封锁者","可封锁另一名旅客的能力一次。若自己被催眠，封锁失效。"),
+            "forger"=>t?("偽裝者","可偽裝自己或一名隊友一次，使其被查為好人，並向列車長隱藏走動。"):("伪装者","可伪装自己或一名队友一次，使其被查为好人，并向列车长隐藏走动。"),
+            "framer"=>t?("栽贓者","可栽贓一名好人一次，使檢查員將其查為壞人。"):("栽赃者","可栽赃一名好人一次，使检查员将其查为坏人。"),
+            "silencer"=>t?("封口者","可讓一名旅客在下次討論時無法發言一次。"):("封口者","可让一名旅客在下次讨论时无法发言一次。"),
+            "smuggler"=>t?("走私者","可向夜間門房和列車長隱藏一次襲擊時的走動。"):("走私者","可向夜间门房和列车长隐藏一次袭击时的走动。"),
+            _=>throw new ArgumentException(nameof(key))
+        };
     }
 }
