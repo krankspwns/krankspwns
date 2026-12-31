@@ -102,7 +102,7 @@ public partial class Encounter
         if(link.notice!=null&&link.notice!=shownNotice){shownNotice=link.notice;Toast(link.notice);movingNote=null;}
         if(asking==Ask.Remove&&!people.Any(q=>(string)q["id"]==removing))asking=Ask.None;
         bool covered=rosterOpen||asking!=Ask.None;
-        if(Input.GetKeyDown(KeyCode.Escape)){if(profileId!=null)profileId=null;else if(asking!=Ask.None)asking=Ask.None;else rosterOpen=false;covered=rosterOpen;}
+        if(Input.GetKeyDown(KeyCode.Escape)&&!accountOpen){if(profileId!=null)profileId=null;else if(asking!=Ask.None)asking=Ask.None;else rosterOpen=false;covered=rosterOpen;}
 
         // Names over the party, behind the panel: each straight above its own player with the full name, as
         // the web's labels are. Far rows draw first so nearer plates sit on top. Hidden under an open sheet.
@@ -251,7 +251,7 @@ public partial class Encounter
 
     // A press over an area with nothing drawn, released over the same area, like Press.
     bool Hit(float x,float y,float w,float h){
-        int me=drawn++;bool over=!inert&&new Rect(x,y,w,h).Contains(ScreenUI(Input.mousePosition));
+        int me=drawn++;bool over=!inert&&!(accountOpen&&me<500)&&new Rect(x,y,w,h).Contains(ScreenUI(Input.mousePosition));
         if(over&&Input.GetMouseButtonDown(0))hot=me;
         if(!Input.GetMouseButtonUp(0)||!over||hot!=me)return false;
         hot=-1;sound.Play("click");return true;
@@ -260,7 +260,8 @@ public partial class Encounter
     // The web's player card for what a room knows: portrait, avatar, border and accessory, and who they are.
     // Saved stats and friend requests come from the player's account, which this client can't sign in to yet.
     void Profile(JToken q){
-        paint.Over();drawn=400;var b=paint.Bleed;paint.Put("white",b.x,b.y,b.width,b.height,Hex(0x060c1d,.5f));
+        // Its own layer, so the Players sheet's text can't draw over it (hd-play-010).
+        paint.Top();drawn=400;var b=paint.Bleed;paint.Put("white",b.x,b.y,b.width,b.height,Hex(0x060c1d,.5f));
         float w=Min(330,paint.W-40),h=Min(300,paint.H-28),x=(paint.W-w)/2,y=(paint.H-h)/2;
         paint.Sheet("panel",x,y,w,h,24);
         string id=(string)q["id"];bool own=id==link.id,bot=Yes(q,"bot");

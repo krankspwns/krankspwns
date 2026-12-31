@@ -161,7 +161,8 @@ public partial class Encounter {
         float mid=paint.W/2;
         if(Screen.width<Screen.height){paint.Pill("note",mid-130,paint.H/2-20,260,42);paint.Text("Rotate to landscape",mid,paint.H/2,15,Amber);paint.Finish();sound.Mood(-1,0,Time.unscaledDeltaTime);return;}
         bool run=lobby!=null&&(string)lobby["phase"]=="run"&&localRunner!=null&&link!=null;
-        ShowEntry(link==null);
+        if((run||Finished)&&accountOpen){accountOpen=false;if(signInBox)signInBox.gameObject.SetActive(false);} // the account sheet belongs to the lobby
+        ShowEntry(link==null&&!accountOpen);
         if(Finished)Results();
         else if(!run)Waiting(mid);
         else if(!link.ready){
@@ -474,7 +475,7 @@ public partial class Encounter {
         int me=drawn++;var shade=tint==default?Color.white:tint;shade.a=off?.5f:1;
         paint.Pill(art,x-3,y-3,w+6,h+6,shade,.5f,art=="lob_roomCode");paint.Text(word,x+w/2,y+h/2,size,new Color(1,.96f,.84f,off?.5f:1),1,art=="lob_start"&&tint==default?2:1); // Lilita has no arrows
         // Under an open sheet the panel still shows, but only the sheet takes presses.
-        bool over=!off&&!inert&&new Rect(x,y,w,h).Contains(ScreenUI(Input.mousePosition));
+        bool over=!off&&!inert&&!(accountOpen&&me<500)&&new Rect(x,y,w,h).Contains(ScreenUI(Input.mousePosition));
         if(over&&Input.GetMouseButtonDown(0))hot=me;
         if(!Input.GetMouseButtonUp(0)||!over||hot!=me)return false;
         hot=-1;sound.Play("click");return true;
@@ -505,10 +506,12 @@ public partial class Encounter {
             paint.Pill("lob_roomCode",35,154,275,44,1,.5f,true);paint.Text("Name",54,176,11,Hex(0xacc2e0),0);paint.Move(nameBox,104,156,190,40);
             paint.Pill("lob_roomCode",35,206,275,44,1,.5f,true);paint.Text("Room",54,228,11,Hex(0xacc2e0),0);paint.Move(codeBox,104,208,190,40);
             if(Press("lob_start",joinCode==""?"Create room":"Join room",35,270,267,41,18))ConnectRoom();
-            MapButton(35,324,267,34);
+            if(MapButton(35,324,267,34))return;
+            AccountChip(paint.W-14);AccountSheet();
             return;
         }
         Lobby(mid);
+        if(link!=null&&!link.failed&&lobby!=null&&(string)lobby["phase"]=="lobby"){AccountChip(paint.W-86-8);AccountSheet();}
     }
     void Paused(float mid){
         paint.Over();drawn=100;var b=paint.Bleed;paint.Put("white",b.x,b.y,b.width,b.height,Hex(0x060c1d,.62f));

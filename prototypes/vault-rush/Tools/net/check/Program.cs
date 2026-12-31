@@ -56,12 +56,23 @@ class Check{
     await Settle(host,r=>Seats(r)==2);
     Console.WriteLine("C# lobby OK: bots, teams, move, refusals, remove and leave");
  }
+ // App sign-in against the real account endpoint. Needs `node Tools/net/account.cjs` (fresh each run: the code is single use).
+ static async Task AccountCheck(){
+    using var a=new VaultAccount("http://127.0.0.1:3195");
+    await a.Redeem("ZZZZZZZZZZZZZZZZ");if(a.SignedIn||a.error==null)throw new Exception("A wrong code signed in");
+    await a.Redeem("ABCDEFGHijklmnop");if(!a.SignedIn||a.Nick!="TestPilot"||a.Look("av")!="panda")throw new Exception("Sign-in failed: "+a.error);
+    var t=a.Totals();if(t.played!=8||t.wins!=3||t.joined!="2026-06"||a.Game("vault")!=(5,2))throw new Exception("Stats wrong");
+    await a.Refresh();if(!a.SignedIn)throw new Exception("Session lost: "+a.error);
+    await a.SignOut();if(a.SignedIn)throw new Exception("Still signed in");
+    Console.WriteLine("C# account OK: code sign-in, stats, refresh and sign out");
+ }
  static async Task Main(string[] args){
     VaultWire.Check(File.ReadAllText("Unity6/Assets/Resources/Wire.json"));
     RunnerPhysics.Verify(File.ReadAllText("Unity6/Assets/Resources/Steps.json"));
     if(args.Contains("seeded"))RunnerPhysics.Verify(Console.In.ReadToEnd());
     Console.WriteLine("C# fixtures OK");
     if(args.Contains("lobby")){await LobbyCheck();return;}
+    if(args.Contains("account")){await AccountCheck();return;}
     if(!args.Contains("local"))return;
     var faults=new Faults();
     using var a=new VaultLink(new Uri(VaultLink.Loopback),faults,u=>u.AbsoluteUri=="ws://127.0.0.1:3194/play");

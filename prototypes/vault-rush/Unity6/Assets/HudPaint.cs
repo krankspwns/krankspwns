@@ -12,7 +12,7 @@ public sealed class HudPaint
     sealed class Slot { public RectTransform box; public RawImage art; public Text text; public Image ring; public bool face; public Shadow shade; public Look look; }
     sealed class Layer { public Transform arts,texts,rings; public readonly List<Slot> art=new(),text=new(),ring=new(); public int a,t,r; }
     readonly Dictionary<string,Piece> pieces=new();
-    readonly Layer[] layers=new Layer[2];
+    readonly Layer[] layers=new Layer[3];
     readonly Canvas canvas; readonly RectTransform root; readonly Texture2D sheet; readonly Font bold,black,title; readonly Sprite discSprite;
     readonly Dictionary<(string,int,int),float> widths=new();
     Layer to;
@@ -34,7 +34,7 @@ public sealed class HudPaint
         }
         var go=new GameObject("Match screen");canvas=go.AddComponent<Canvas>();canvas.renderMode=RenderMode.ScreenSpaceOverlay;canvas.sortingOrder=10;
         root=Box("Safe area",go.transform);
-        for(int i=0;i<2;i++)layers[i]=new Layer{rings=Box("Rings "+i,root),arts=Box("Art "+i,root),texts=Box("Text "+i,root)};
+        for(int i=0;i<3;i++)layers[i]=new Layer{rings=Box("Rings "+i,root),arts=Box("Art "+i,root),texts=Box("Text "+i,root)};
         var d=pieces["disc"].uv;
         discSprite=Sprite.Create(sheet,new Rect(d.x*side,d.y*side,d.width*side,d.height*side),new Vector2(.5f,.5f));
     }
@@ -54,6 +54,8 @@ public sealed class HudPaint
         foreach(var l in layers)l.a=l.t=l.r=0;to=layers[0];
     }
     public void Over()=>to=layers[1];
+    // Above Over, for a card opened on top of a sheet.
+    public void Top()=>to=layers[2];
     public void Finish(){foreach(var l in layers){Rest(l.art,l.a);Rest(l.text,l.t);Rest(l.ring,l.r);}}
     static void Rest(List<Slot> list,int used){for(int i=used;i<list.Count;i++)if(list[i].look.on){list[i].look.on=false;list[i].box.gameObject.SetActive(false);}}
     Slot Take(List<Slot> list,ref int n,Transform parent,int kind)
