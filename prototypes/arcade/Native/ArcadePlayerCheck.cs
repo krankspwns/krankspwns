@@ -538,6 +538,16 @@ public sealed partial class PartyTable {
                     state=savedBridge;savedBridge=null;reduce=savedMotion;
                 }
             }
+            if(key=="bridge-result"){
+                var results=(BridgeResults)state.activity;
+                var area=Display();
+                for(int j=0;j<4;j++){
+                    int row=Screen.height-1-(int)(area.y+(446+j*44)*area.scale);
+                    var pixel=pixels[row*Screen.width+(int)(area.x+51*area.scale)];
+                    bool marked=pixel.r>190&&pixel.g>140&&pixel.b<165;
+                    Expect(marked==((results.order[j]==0)==results.deal.success),"Wrong solo winner at "+j);
+                }
+            }
             if(key=="bridge-review"||key=="bridge-history"){
                 var book=(BridgeReview)state.activity;
                 Expect(book.auction==(key=="bridge-history")&&book.Current.bids.Length==4,"Wrong deal review tab");

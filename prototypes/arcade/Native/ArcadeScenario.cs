@@ -712,6 +712,10 @@ public sealed partial class PartyTable {
                         Expect(remaining>0&&Read().handActions.Any(i=>i>=0),"Stalled bridge hand");
                         yield return Read().handActions.First(i=>i>=0);
                     }
+                    Expect(Read().activity is BridgeResults result&&!result.final&&result.deal.target==13&&
+                        result.deal.roles[0]=="Solo declarer"&&result.deal.number==1&&
+                        result.ReviewAction(1)==Choose("Review deal 1"),"Missing solo result");
+                    capture("bridge-result");
                     yield return Choose("Review deal 1");
                     Expect(Read().activity is BridgeReview book&&book.Current.roles[0]=="Solo declarer"&&
                         book.Current.hands.SelectMany(h=>h).Distinct().Count()==52,"Missing review hands");
