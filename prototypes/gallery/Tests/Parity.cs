@@ -3,7 +3,7 @@ using System.Linq;
 using System.Text.Json;
 public sealed partial class GalleryMatch {
     static void Main(){
-        TimedChecks();
+        TimedChecks();DossierChecks();
         var rng=new GalleryRolls(918);
         var m=new GalleryMatch("fox",rng);
         var v=m.Step(-1);
@@ -23,12 +23,30 @@ public sealed partial class GalleryMatch {
                 var art=(GalleryExhibit)v.activity;
                 if(art.lieTeam!=null||v.champions!=null||(art.record!=null)!=(m.phase=="reveal"))throw new Exception("Early disclosure");
                 if(m.phase=="forging"&&(!m.ring.Contains(0)||m.Altered(0)!=""&&v.detail.Contains(m.Altered(0))))throw new Exception("Private forgery");
-                int i=rng.Next(v.options.Count(s=>s!="Case files"));
+                if(v.options.Any(s=>s.StartsWith("Audit ")))throw new Exception("Public check");
+                if(m.phase=="forging"){
+                    var menu=art.card;
+                    int seat=menu.targets[rng.Next(menu.targets.Length)];
+                    if(!menu.forging||menu.Confirm()||!menu.Select(seat)||!menu.previews[seat].Contains(m.Original(seat))||
+                        !menu.previews[seat].Contains(m.Altered(seat))||!menu.Confirm()||menu.Confirm())throw new Exception("Preview");
+                    v=m.Step(-2);
+                    if(m.changed!=seat||m.phase!="discussion")throw new Exception("Delivery");
+                    continue;
+                }
+                int i=rng.Next(v.options.Count(s=>s!="Case files")+(m.phase=="discussion"&&m.audit==null?count-1:0));
+                const string raw="   Case  42\n\u202e ready  ";
                 if(m.phase=="discussion"&&m.audit==null){
                     if(v.draft!="")throw new Exception("Draft carried over");
-                    v.draft="   Case  42\n\u202e ready  ";i=0;audited++;
+                    v.draft=raw;
+                    var check=art.card;
+                    if(check.forging||check.Confirm()||check.Select(0)||!check.Select(count-1)||!check.Select(1)||
+                        check.previews.Any(x=>x!=null)||m.audit!=null||!check.Confirm()||check.Confirm())throw new Exception("Check selection");
+                    v=m.Step(-2);audited++;
+                    if(!v.secret.Contains(m.Original(1))||m.audit==null||((GalleryExhibit)v.activity).card!=null||
+                        v.detail.Contains(m.audit))throw new Exception("Private report");
+                    continue;
                 }else if(m.phase=="discussion"&&!edited){
-                    if(v.draft!="Case 42 ready")throw new Exception("Lost draft during audit");
+                    if(v.draft!=raw)throw new Exception("Lost draft during audit");
                     Click("Claim REAL.");Click("Edit claim");
                     v.draft="Updated claim";Click("Claim FAKE.");
                     if(!v.detail.Contains("Updated claim")||v.detail.Contains("Case 42 ready"))throw new Exception("Stale claim");
@@ -39,7 +57,7 @@ public sealed partial class GalleryMatch {
                     if(m.claimWeights[0]!=m.Signal(m.Received(0)))throw new Exception("Quote ignored");
                     continue;
                 }else if(m.phase=="voting")i=rng.Next(2);
-                if(m.phase=="discussion"&&m.audit!=null&&v.options.Any(s=>s.StartsWith("Audit ")))throw new Exception("Repeated audit");
+                if(m.phase=="discussion"&&m.audit!=null&&art.card!=null)throw new Exception("Repeated audit");
                 v=m.Step(i);
                 if(m.phase=="reveal"){
                     if(!v.detail.Contains(m.Original(m.changed))||!v.detail.Contains(m.Received(m.changed)))throw new Exception("Reveal");

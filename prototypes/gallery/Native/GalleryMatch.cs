@@ -79,6 +79,7 @@ public sealed partial class GalleryMatch {
         lots=Shuffle(Catalog);Begin();
     }
     void Begin(){
+        card=null;
         docs=Shuffle(Current.records.Take(seats.Length));genuine=rng.Next(2)==0;
         draft="";changed=-1;phase="forging";extended=missed=false;editAfter=0;warning=null;SetClock(30);Array.Clear(claims,0,claims.Length);
         Array.Clear(stances,0,stances.Length);Array.Fill(auditTarget,-1);
@@ -134,6 +135,7 @@ public sealed partial class GalleryMatch {
         else if(!Expired()){
             string previous=phase;
             BotTick();
+            if(index==-2&&phase==previous)ApplyCard();
             if(previous==phase&&index>=0&&index<actions.Count){warning=null;actions[index]();}
         }
         actions.Clear();
@@ -149,30 +151,20 @@ public sealed partial class GalleryMatch {
         }
         var v=new PartyTable.View{game="gallery",title="GRAND CON    /    GALLERY",actors=actors.Take(seats.Length).ToArray(),names=names.Take(seats.Length).ToArray(),
             phase=$"Lot {number+1}    {Current.name}    •    House {house}   Ring {con}"};
-        v.secret=ring.Contains(0)?"Ring   /   This lot is "+(genuine?"real":"fake")+". Ring: "+string.Join(", ",ring.Select(i=>names[i]))+"\nForger: "+names[ring[number%ring.Length]]+"\n"+(genuine?Current.truth:Current.fake):
-            "House   /   Identify the real lots.";
-        if(LivePhase!="forging")v.secret+="\n"+docs[0].source+"   "+Received(0)+"\n"+docs[0].question;
-        if(audit!=null)v.secret+="\n"+audit;
-        if(LivePhase=="finished")v.secret=null;
-        v.activity=new GalleryExhibit(Tile,phase.ToUpperInvariant());
+        var art=new GalleryExhibit(Tile,phase.ToUpperInvariant());
+        v.activity=art;
+        if(LivePhase!="finished"){
+            Dossier(v,art);
+            v.refreshPrivate=true;
+        }
         if(phase=="forging"){
             v.detail=Current.claim+"\nOne clue is being changed. Check your private card.";
-            if(ring.Contains(0)){
-                foreach(int i in seats.Where(i=>Altered(i)!="")){
-                    v.secret+="\n"+names[i]+"   "+docs[i].source+"   "+Original(i)+" → "+Altered(i);
-                    if(ring[number%ring.Length]==0&&changed<0)
-                        Add(names[i],()=>{if(Timed)changed=i;else Deliver(i);});
-                }
-                if(changed>=0)v.secret+="\nSealed    "+names[changed];
-            }
             if(Timed)v.detail+=" Clues arrive when the timer ends.";
         }else if(phase=="discussion"||phase=="voting"){
             v.detail=Current.claim+"\n"+Majority+" approvals needed\n"+Claims;
             if(phase=="discussion"){
                 v.countCodePoints=true;v.draft=draft;
-                v.detail=(Timed?"Post a claim, check a clue or start the vote.":"Write a claim or choose a stance alone.")+"\n"+v.detail;
-                if(audit==null)foreach(int i in seats.Skip(1))
-                    Add("Audit "+names[i],()=>audit=$"Audit of lot {number+1} • {names[i]}   {docs[i].source}   {Original(i)}");
+                v.detail=(Timed?"Post a claim, check a clue privately or start the vote.":"Write a claim or choose a stance alone.")+"\n"+v.detail;
                 foreach(string choice in new[]{"REAL.","FAKE.","Unsure"})
                     Add("Claim "+choice,()=>Claim(choice));
                 if(Timed){
