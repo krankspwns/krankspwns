@@ -30,6 +30,7 @@ public partial class Encounter {
     }
     void Tap(string op){
         if(op=="menu"){pausedControls=true;return;}
+        if(op.StartsWith("voice")){VoiceTap(op);return;}
         if(!Allowed(op))return;
         if(op=="grab"&&rescueNear)op="revive";
         Edge(op);
@@ -42,7 +43,7 @@ public partial class Encounter {
     static bool Pressed(KeyCode a,KeyCode b)=>Input.GetKeyDown(a)||Input.GetKeyDown(b);
     Vector2 Controls(float dt){
         if(paint==null)return Vector2.zero;
-        if(Input.GetMouseButtonDown(0)&&Input.touchCount==0&&Cursor.lockState!=CursorLockMode.Locked&&!pausedControls){int k=KeyAt(ScreenUI(Input.mousePosition));if(k>=0&&keys[k].op=="menu")pausedControls=true;}
+        if(Input.GetMouseButtonDown(0)&&Input.touchCount==0&&Cursor.lockState!=CursorLockMode.Locked&&!pausedControls){int k=KeyAt(ScreenUI(Input.mousePosition));if(k>=0&&keys[k].op=="menu")pausedControls=true;else if(k>=0&&keys[k].op.StartsWith("voice")){VoiceTap(keys[k].op);return Vector2.zero;}}
         if(Pressed(KeyCode.Escape,KeyCode.JoystickButton7))pausedControls=!pausedControls;
         if(Input.GetKeyDown(KeyCode.F9))link.disconnect=true;
         if(pausedControls||Screen.width<Screen.height){Cursor.lockState=CursorLockMode.None;ClearTouch();return Vector2.zero;}
@@ -200,6 +201,7 @@ public partial class Encounter {
         }
         Score(p,R,team);
         paint.Art("menu",R);keys.Add(new Key{op="menu",x=808+R,y=30,r=26});
+        VoiceControls(118,6,42,false,true); // beside the radar, where the web's run header puts #voice
         Hunted(p,w,at,M);
 
         // Health and gold
@@ -481,6 +483,7 @@ public partial class Encounter {
         hot=-1;sound.Play("click");return true;
     }
     void Leave(){
+        if(voice!=null)voice.Leave(); // the web's stop() leaves voice first
         // Out of a run the seat is given back, as the web's Leave does. A run keeps it, as before.
         if(link!=null&&lobby!=null&&(string)lobby["phase"]!="run"){link.Farewell();link=null;Cursor.lockState=CursorLockMode.None;}
         ExitRoom();UnityEngine.SceneManagement.SceneManager.LoadScene(0);
@@ -512,12 +515,13 @@ public partial class Encounter {
             return;
         }
         Lobby(mid);
-        if(link!=null&&!link.failed&&lobby!=null&&(string)lobby["phase"]=="lobby"){AccountChip(paint.W-86-8);AccountSheet();}
+        if(link!=null&&!link.failed&&lobby!=null&&(string)lobby["phase"]=="lobby"){AccountChip(VoiceControls(paint.W-86-8,12,30,true,false)-8);AccountSheet();} // account, voice, then Leave, as the web's header
     }
     void Paused(float mid){
         paint.Over();drawn=100;var b=paint.Bleed;paint.Put("white",b.x,b.y,b.width,b.height,Hex(0x060c1d,.62f));
         float x=mid-160,y=paint.H/2-140;paint.Sheet("panel",x,y,320,280,24);
         paint.Text("MENU",mid,y+26,20,Hex(0xffdf8c),1,2);
+        VoiceControls(x+320-14,y+6,30,true,false); // the mouse is free here, so voice can be reached on desktop
         paint.Text("Look speed",x+24,y+60,12,White,0);
         if(Press("lob_invite","−",x+170,y+42,50,36,18))sensitivity=Max(.3f,sensitivity-.1f);
         paint.Text(sensitivity.ToString("F1"),x+241,y+60,14,White);
