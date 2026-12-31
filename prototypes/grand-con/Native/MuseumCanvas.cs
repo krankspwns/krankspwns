@@ -2,7 +2,7 @@
 using UnityEngine;
 
 // One material per room, shared by both framed prints.
-public sealed class MuseumCanvas : MonoBehaviour {
+public sealed partial class MuseumCanvas : MonoBehaviour {
     readonly Material[] prints=new Material[6];
     public void Frame(Transform panel,int room){
         if(!prints[room]){
@@ -70,6 +70,7 @@ public sealed class MuseumCanvas : MonoBehaviour {
         impact.gameObject.SetActive(true);
     }
     void OnDestroy(){
+        DisposeMarkers();
         if(impactMesh)Destroy(impactMesh);
         if(impactTint)Destroy(impactTint);
         foreach(var print in prints)if(print)Destroy(print);

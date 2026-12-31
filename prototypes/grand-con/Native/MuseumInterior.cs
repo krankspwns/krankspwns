@@ -156,6 +156,7 @@ public sealed partial class PartyStage {
         eye.transform.localRotation=Quaternion.Euler(pitch,heading,0);
         for(int i=0;i<gates.Length;i++)gates[i].gameObject.SetActive(f.shutter==Doors[i]);
         DrawVisitors(f,calm);
+        museumCanvas.DrawMarkers(f,calm);
         museumCanvas.ShowImpact(f,calm,live);
     }
 }
