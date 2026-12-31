@@ -2,6 +2,16 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
+// Capture only a synthetic private card, never the active traveller's assignment.
+sealed partial class TrainJourney {
+    internal static PartyTable.View QuestFixture(){
+        var demo=new TrainJourney("cat",new Random(419)){size=12};
+        demo.Start("passenger");
+        demo.quests[0]=new Progress(goals.Single(q=>q.key=="hunter"));
+        return demo.Step(-2);
+    }
+}
+
 // Freeze a separate deal during collection, after the called card is played.
 public sealed partial class BridgeMatch {
     internal static PartyTable.View ShuffledOutfit(string avatar,int target){
@@ -626,9 +636,10 @@ public sealed partial class PartyTable {
                     yield return Choose("12 travellers");
                     yield return Choose("Steward");
                     var boardingCard=Read().secret;
+                    Expect(boardingCard.Contains("Side quest")&&!Read().detail.Contains("Side quest"),"Quest privacy");
                     var notebook=Read().notebook;
                     Expect(notebook!=null&&Read().refreshPrivate&&notebook.Person(11).text=="","Missing fresh private notes");
-                    foreach(string sample in new[]{"train-notebook","train-sketch","train-reports"}){
+                    foreach(string sample in new[]{"train-quest","train-notebook","train-sketch","train-reports"}){
                         pose(sample);
                         yield return FrameOnly;
                         capture(sample);

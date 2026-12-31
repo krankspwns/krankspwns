@@ -138,6 +138,11 @@ public sealed partial class PartyTable {
             state.poll=false;
             return;
         }
+        if(sample=="train-quest"){
+            savedTrain=state;state=TrainJourney.QuestFixture();
+            privateOpen=true;openBook=state.notebook;bookPage=0;
+            return;
+        }
         if(sample=="train-notebook"||sample=="train-sketch"||sample=="train-reports"){
             savedTrain=state;state=NotebookFixture(state);
             openBook=state.notebook;bookSeat=11;bookPage=sample=="train-reports"?4:sample=="train-sketch"?3:1;privateOpen=true;
@@ -760,6 +765,15 @@ public sealed partial class PartyTable {
                 Expect(blue.b>blue.r+50&&red.r>red.b+40&&gap.r>210&&gap.g>210,"Wrong ink or eraser gap");
                 privateOpen=false;CloseBook();state=savedTrain;savedTrain=null;
                 Expect(bookPaper==null&&openBook==null,"Private paper retained");
+            }
+            if(key=="train-quest"){
+                Expect(privateOpen&&bookPage==0&&openBook==state.notebook&&openBook!=savedTrain.notebook&&
+                    state.secret.Contains("Saboteur Hunter")&&state.secret.Contains("Scored at journey end"),"Missing quest");
+                var d=Display();
+                int row=Screen.height-1-(int)(d.y+120*d.scale);
+                var tab=pixels[row*Screen.width+(int)(d.x+81*d.scale)];
+                Expect(tab.r>190&&tab.g>145&&tab.b<170,"Private card tab inactive");
+                privateOpen=false;CloseBook();state=savedTrain;savedTrain=null;
             }
             if(key=="train-reports"){
                 Expect(privateOpen&&bookPage==4&&openBook==state.notebook&&openBook.Reports.Count==3,"Missing report page");
