@@ -318,6 +318,8 @@ process.env.PARTY_SOCKET=path;
      peer=await b(-2);assert(!peer.crown&&!peer.cards);
    }else{
      for(const view of [v,peer]){
+       assert(!view.secret?.includes('Side quest'));
+       assert(!view.detail.includes('Side quest')&&!view.questRows);
        assert(view.journal.enabled);
        assert.deepEqual(view.journal.cabins,[0,1,2,3,4,5]);
        assert.deepEqual(view.journal.reports,[]);
@@ -337,6 +339,10 @@ process.env.PARTY_SOCKET=path;
        elapsed+=6000;
        v=await a(-2);peer=await b(-2);
        phases.add(v.phase);
+       if(v.phase==='night'){
+         assert(v.secret.includes('Side quest    /    +10 C'));
+         assert(!v.detail.includes('Side quest')&&!v.questRows);
+       }
        if(v.phase==='finished')break;
        if(v.phase==='night'&&!whispered){
          for(const [client,view,other] of [[a,v,b],[b,peer,a]])if(view.options.includes('Team chat')){
@@ -417,6 +423,13 @@ process.env.PARTY_SOCKET=path;
      await host('Journey summary');
      assert.equal(v.phase,'Results');assert(v.detail.includes('Best bluff'));
      peer=await b(-2);assert.equal(peer.phase,'finished');assert(!v.journal&&!peer.journal);
+     await host('Side quests');
+     assert.deepEqual(v.options,['Back to results']);
+     assert.equal(v.questRows.length,6);
+     assert.deepEqual(v.questRows.map(q=>q.player).sort(),[...v.names].sort());
+     assert(v.questRows.every(row=>Object.keys(row).sort().join(',')==='count,key,player'));
+     peer=await b(-2);assert(!peer.questRows&&peer.phase==='finished');
+     await host('Back to results');assert.equal(v.phase,'Results');assert(!v.questRows);
      for(const [tab,expected] of [['Ballots','Vote 1'],['Nights','Night 1'],['Session','wins in']]){
        await host(tab);
        assert(v.detail.includes(expected),v.detail);

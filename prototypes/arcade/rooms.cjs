@@ -196,8 +196,7 @@ function roomSeat(user,requestSeat=request){
      const night=require('./night.cjs'),reports=night.journalReports(s);
      v.secret=night.reports(s,reports);
      Object.assign(v.journal,{enabled:true,reports});
-     const quest=s.me.quest;
-     if(quest)v.secret+="\n"+quest.name+"    "+quest.n+"/"+quest.target+"\n"+quest.goal;
+     v.secret+=require('./train-social.cjs').questCard(s.me.quest);
      if(s.paused){
        v.phase='Paused';
        v.detail='Journey paused    /    '+s.phase;

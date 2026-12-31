@@ -121,11 +121,19 @@ public sealed partial class PartyTable {
         "train-walk"=>1450,"train-load"=>2850,"train-fuse"=>4200,"train-fire"=>4800,
         "train-flight"=>5270,"train-space"=>6300,"train-reveal"=>7500,"train-calm"=>7500,_=>-1
     };
-    static bool IsTrainSample(string key)=>key=="train-awards"||FlightTime(key)>=0||key=="train-sealed"||key=="train-open"||key=="train-pick"||key=="train-runoff";
+    static bool IsTrainSample(string key)=>key=="train-quests"||key=="train-awards"||FlightTime(key)>=0||key=="train-sealed"||key=="train-open"||key=="train-pick"||key=="train-runoff";
     static View TrainSample(View live,string key){
         int age=FlightTime(key);
         bool hidden=key=="train-sealed"||age>=0;
         string[] names=live.names.Select(n=>n.Replace(" OUT","")).ToArray();
+        if(key=="train-quests"){
+            var questEntries=names.Select((player,i)=>new TrainQuestRow{
+                player=player,key=i%2==0?"clean":"hunter",count=i%2==0?1:0
+            }).ToArray();
+            return new View{game=live.game,title=live.title,phase="Side quests",train=true,
+                names=names,actors=live.actors,options=new[]{"Back"},detail="6 / 12 completed",
+                activity=TrainJourney.QuestBoard.From(questEntries)};
+        }
         if(key=="train-awards"){
             return new View{game=live.game,title=live.title,phase="Journey awards",train=true,
                 names=names,actors=live.actors,options=new[]{"Back"},
@@ -670,7 +678,7 @@ public sealed partial class PartyTable {
                     Expect(Read().phase=="Morning roll call"&&Read().actors.Length==12,"Shared night did not resolve");
                     capture(route);
                     Expect(Read().secret.Contains("PUBLIC RECORD")&&Read().secret.Contains("Night 1    "),"Missing public night record");
-                    foreach(string sample in new[]{"train-awards","train-pick","train-runoff","train-open","train-sealed","train-walk",
+                    foreach(string sample in new[]{"train-quests","train-awards","train-pick","train-runoff","train-open","train-sealed","train-walk",
                         "train-load","train-fuse","train-fire","train-flight","train-space","train-reveal","train-calm"}){
                         pose(sample);
                         yield return FrameOnly;

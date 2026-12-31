@@ -826,6 +826,14 @@ public sealed partial class PartyTable {
             if(IsTrainSample(key)){
                 var display=Display();
                 int bright=0;
+                if(key=="train-quests"){
+                    for(int i=0;i<12;i++){
+                        int row=Screen.height-1-(int)(display.y+(380+i/2*60)*display.scale);
+                        var pixel=pixels[row*Screen.width+(int)(display.x+(47+i%2*602)*display.scale)];
+                        bool complete=pixel.r>190&&pixel.g>145&&pixel.b<170;
+                        Expect(complete==(i<6),"Wrong side quest completion stripe "+i);
+                    }
+                }
                 bool choosing=state.activity is TrainVote;
                 int top=choosing?676:411,bottom=choosing?723:545;
                 for(int y=top;y<bottom;y++)for(int x=65;x<750;x+=2){

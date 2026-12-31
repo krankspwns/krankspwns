@@ -4,6 +4,18 @@ const labels={laugh:'Laugh',wow:'Wow',cry:'Cry',think:'Thinking',angry:'Angry',c
  steady:'Steady',faster:'Faster',gg:'Good game',wp:'Well played',gl:'Good luck'};
 const awards={eye:'Sharp eye',liar:'Best bluff',guard:'Guardian'};
 
+function questCard(q){
+ if(!q)return '';
+ const status=q.done?'Complete':q.end?'Scored at journey end':q.n+'/'+q.target;
+ return '\nSide quest    /    +'+q.wp+' C\n'+q.name+'    /    '+status+'\n'+q.goal;
+}
+function finalQuests(s){
+ if(s.phase!=='finished')return [];
+ return Object.entries(s.quests||{}).flatMap(([id,q])=>{
+   const player=s.players.find(p=>p.id===id);
+   return player&&q?[{player:player.name,key:q.key,count:q.n}]:[];
+ });
+}
 function debrief(s,tab){
  if(s.phase!=='finished')return '';
  const name=id=>s.players.find(p=>p.id===id)?.name||'Former traveller';
@@ -53,10 +65,17 @@ function social(){
    const name=id=>s.players.find(p=>p.id===id)?.name||'Former traveller';
    const pins=s.pinsOpen&&s.me.alive&&!s.me.observer&&!s.me.departed;
    const tabs=['Results','Ballots','Nights','Session'];
+   if(panel==='Side quests'&&(s.paused||s.phase!=='finished'))reset();
    if(s.paused||panel==='Reactions'&&!s.socialOpen||panel==='Suspicion pins'&&!pins||
       tabs.includes(panel)&&s.phase!=='finished')reset();
    if(!panel)return false;
    v.phase=panel;
+   if(panel==='Side quests'){
+     v.questRows=finalQuests(s);
+     v.detail='Side quests for this journey';
+     add('Back to results',()=>{panel='Results';});
+     return true;
+   }
    if(panel==='Reactions'){
      v.detail=recent(s)||'Choose a reaction for the table.';
      for(const key of s.emoteKeys)if(labels[key])add(labels[key],async()=>{await send('emote',{e:key});reset();});
@@ -68,6 +87,7 @@ function social(){
        add('Pin '+p.name,async()=>{await send('suspect',{targetId:p.id});reset();});
    }else{
      v.detail=debrief(s,panel);
+     if(panel==='Results'&&finalQuests(s).length)add('Side quests',()=>{panel='Side quests';});
      for(const tab of tabs)if(tab!==panel)add(tab,()=>{panel=tab;});
    }
    add('Back to table',reset);
@@ -96,4 +116,4 @@ function social(){
  }
  return {draw,attach,reset};
 }
-module.exports={social,debrief};
+module.exports={social,debrief,questCard};

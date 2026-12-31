@@ -12,13 +12,21 @@ Active migration covers Last Laugh, Hidden Alliance, Crown Clash and Last Train.
 | Gallery | C# practice for 4–12 seats with eight illustrated cases, opening artwork and seller statements, rotating forgers, guided and timed turns, editable claims, private bot audits, animated verdicts and clue reveals, case files and team standings with confetti | Unity player checks, artwork and reveal animation review, live room timing and owner-authorized rooms |
 | Shared | 46 converted avatars with four fitting room clips each, 14 priced accessories with animated try-on and simulated owned equipment, prototype stages, private views, six practice guides with 18 interactive examples and optional turn hints, saved motion and effects choices, privacy muting, English and Chinese practice menus, native practice routing, desktop menu, character selector, shop previews, local room service and direct C# guest client | Native socket verification, legacy UI and animation parity, avatar equipment, accessibility, audio, guided turns on the table, per-game translations, touch and mobile builds, guest/account access, inventory, progression, friends, invites, shops and room services |
 
+## Last Train side quest results
+
+Train `a7e3a9d` adds a shared results screen for completed practice journeys and local guest rooms. Completed goals come first. The screen supports English and both Chinese scripts. Guest private cards now distinguish goals scored at the end from live progress. The guest summary sends only the display name, quest key and count for each seat. No account or wallet was changed.
+
+Checks passed across 441 shared practice journeys. Two isolated guests verified briefing privacy, night visibility, end-only results for six seats and independent navigation. All 24 integrated scenarios passed with 3,564 actions. Asset, launch, room and legacy rule checks passed. Unity reference compilation produced 16 existing warnings and zero errors.
+
+The 309-frame player script adds a twelve-seat sample with completion markers. It has not run in a Unity player here. Native layout, touch and the English-only private card still need work. No Mac performance request was sent.
+
 ## Last Train private side quests
 
 Train `20a7d86` assigns one eligible quest per seat in shared practice. The private card tracks progress. Clean Ticket, Saboteur Hunter and Sharp Nose settle only at journey end, including sealed votes. The journey log then shows all goals. Each completion grants ten local practice coins once. No account or wallet service is involved.
 
 All 16 team and table size combinations matched the legacy pools. Comparisons covered letters, pins, removals and six end scoring cases. C# tests also checked third-night survival, duplicate recipients, runoffs, privacy, reset and single rewards. The Train suite passed 441 shared journeys and 1,358 nights. All 24 integrated scenarios passed with 3,540 actions. Local rooms, assets, launch paths and legacy rules passed. Unity reference compilation had 16 existing warnings and zero errors.
 
-The 308-frame script uses a synthetic private card for the new capture. Native rendering and touch still need a player run. Quest text is English. Practice bots do not send letters or pin suspects. Guest room quest displays and account rewards remain outside this change. The Mac performance request stays on hold.
+The 308-frame script uses a synthetic private card for the new capture. Native rendering and touch still need a player run. Quest text is English. Practice bots do not send letters or pin suspects. Guest rooms already showed basic private progress and a final fraction. Account rewards remain outside this change. The Mac performance request stays on hold.
 
 ## Hidden Alliance results and champions
 
@@ -1068,5 +1076,5 @@ The expanded C# parity run matched 16,117 draws across 240 games. The legacy JS 
 
 ## Next work
 
-Continue Last Laugh, Hidden Alliance, Crown Clash, Last Train and shared flows. Keep Gallery and The Grand Con paused. Run the 308-frame functional check when a licensed Unity environment is available. Require functional, visual and native evidence for every original title and shared flow before any performance handoff.
+Continue Last Laugh, Hidden Alliance, Crown Clash, Last Train and shared flows. Keep Gallery and The Grand Con paused. Run the 309-frame functional check when a licensed Unity environment is available. Require functional, visual and native evidence for every original title and shared flow before any performance handoff.
 Crown Clash matched 2,360 rows and 500 bot evaluations. Hidden Alliance matched 5,539 legal action sets and bot decisions over 120 deals. Use the same test commands as Last Laugh in crown-clash and bridge.

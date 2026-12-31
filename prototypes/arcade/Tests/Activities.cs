@@ -175,6 +175,13 @@ public sealed partial class PartyTable {
             table.BindRoomActivity(view);
             return view;
         }
+        var endView=new View{game="last-train",localRoom=true,phase="night",options=new[]{"Back to results"},
+            questRows=new[]{new TrainQuestRow{player="Lee",key="crowd",count=2}}};
+        table.BindRoomActivity(endView);
+        Expect(endView.activity==null,"Early quest results");
+        endView.phase="Side quests";
+        table.BindRoomActivity(endView);
+        Expect(endView.activity is TrainJourney.QuestBoard results&&results.completed==1,"Missing room quests");
         var original=new[]{0,1,2,3,4,5};
         View Team(int journey,int night,int incoming,string phase="night"){
             var v=Journal(journey,original);
