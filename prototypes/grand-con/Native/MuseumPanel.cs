@@ -37,7 +37,7 @@ partial class PartyTable {
         GUI.color=Color.white;
     }
     partial void ReadTaskKeys(ref bool handled){
-        if(state.activity is MuseumBallots||state.activity is MuseumFinale){handled=true;return;}
+        if(state.activity is MuseumDiscussion||state.activity is MuseumBallots||state.activity is MuseumFinale){handled=true;return;}
         if(!(state.activity is MuseumTasks m))return;
         handled=true;
         int finish=System.Array.IndexOf(state.options,"Finish");
@@ -74,8 +74,9 @@ partial class PartyTable {
             int slot=System.Array.IndexOf(state.options,name);
             bool selected=name==board.choice;
             Box(r,selected?Gold:slot<0?new Color(.09f,.16f,.23f):new Color(.13f,.26f,.39f));
-            Label(new Rect(r.x,r.y+6,r.width,36),name,21,selected?Ink:Color.white);
-            Label(new Rect(r.x,r.y+42,r.width,32),board.status[i],16,selected?Ink:Gold);
+            MeetingFace(board.looks[i],new Rect(r.x+3,r.y+10,60,60),board.status[i]=="Out");
+            Label(new Rect(r.x+62,r.y+6,r.width-65,36),name,18,selected?Ink:Color.white);
+            Label(new Rect(r.x+62,r.y+42,r.width-65,32),board.status[i],16,selected?Ink:Gold);
             if(slot>=0&&!waiting&&GUI.Button(r,GUIContent.none,GUIStyle.none))Send(slot);
         }
         if(!board.eligible)DrawTaskOption("Ghost chat",new Rect(465,659,350,65));
@@ -90,11 +91,14 @@ partial class PartyTable {
         if(state.activity is MuseumFloor floor&&floor.grip!=null){
             handled=true;DrawStatue(floor.grip);return;
         }
+        if(state.activity is MuseumDiscussion discussion&&!privateOpen){
+            handled=true;DrawDiscussion(discussion);MuseumRole();return;
+        }
         if(state.activity is MuseumFinale finale){
             handled=true;DrawFinale(finale);return;
         }
         if(state.activity is MuseumBallots board&&!privateOpen){
-            handled=true;DrawBallots(board);return;
+            handled=true;DrawBallots(board);MuseumRole();return;
         }
         if(!(state.activity is MuseumTasks m))return;
         handled=true;

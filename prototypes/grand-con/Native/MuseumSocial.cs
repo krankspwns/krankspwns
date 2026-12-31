@@ -3,6 +3,16 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
 
+// A discussion snapshot never includes team assignments or the other channel.
+sealed class MuseumDiscussion {
+    public int[] looks;
+    public bool[] present;
+    public string[] lines;
+    public string heading,feedback;
+    public bool ghosts;
+    public int meeting;
+}
+
 partial class MuseumMatch {
     int discussionSeconds=60;
     readonly List<string> ghosts=new(),history=new();
@@ -11,10 +21,16 @@ partial class MuseumMatch {
     long nextMessage;
     string feedback;
 
-    void CloseChat(){
+    string ghostDraft;
+    void HideGhostChat(){
+        ghostDraft=editor?.draft;
         editor=null;ghostOpen=false;feedback=null;
     }
-    void Post(string text){
+    void CloseChat(){
+        ghostDraft=null;
+        editor=null;ghostOpen=false;feedback=null;
+    }
+    void Post(string text,bool fromDraft=true){
         if(me.alive&&phase!="discussion")return;
         if(now<nextMessage){feedback="Wait a second before sending again.";return;}
         if(PartyText.Limit(text,280,out _)!=text){feedback="Use at most 280 characters.";return;}
@@ -26,14 +42,23 @@ partial class MuseumMatch {
         log.Add("You    /    "+text);
         if(log.Count>(me.alive?60:30))log.RemoveAt(0);
         nextMessage=now+1000;feedback=null;
-        if(editor!=null)editor.draft="";
+        if(fromDraft&&editor!=null)editor.draft="";
+        if(!me.alive)ghostDraft=null;
     }
     void Compose(PartyTable.View v){
-        v.draft=editor?.draft??"";v.draftLabel=me.alive?"Meeting":"Ghosts only";
+        v.draft=editor?.draft??(me.alive?"":ghostDraft??"");v.draftLabel=me.alive?"Meeting":"Ghosts only";
         v.draftLimit=280;v.countCodePoints=true;editor=v;
+        var discussion=new MuseumDiscussion{
+            looks=players.Select(p=>p.look).ToArray(),
+            present=players.Select(p=>phase=="live"?p!=me&&!p.known:p.alive).ToArray(),
+            lines=(me.alive?chat:ghosts).AsEnumerable().Reverse().ToArray(),
+            heading=me.alive?MeetingHeader():"Only out players can read this chat.",
+            ghosts=!me.alive,feedback=feedback,meeting=history.Count+1
+        };
+        v.activity=discussion;
         v.detail=(feedback==null?"":feedback+"\n")+"Local practice    /    "+
             (me.alive?"Meeting messages":"Ghost messages only")+"\n"+
-            string.Join("\n",(me.alive?chat:ghosts).AsEnumerable().Reverse());
+            string.Join("\n",discussion.lines);
         Add("Send message",()=>Post(editor.draft));
     }
 }
