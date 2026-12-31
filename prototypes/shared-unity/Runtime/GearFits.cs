@@ -86,11 +86,11 @@ partial class PartyTable {
         fit.piece.Apply(piece.root);
         return mount;
     }
-    void DressPracticeSeat(int slot){
+    void DressPracticeSeat(int seat,int slot){
         if(slot<0)return;
-        var fit=FitFor(state.actors[0],slot);
+        var fit=FitFor(state.actors[seat],slot);
         practicePiece=AvatarRig.Accessory(slot);
-        MountPiece(seats[0],practicePiece,fit,out _);
+        MountPiece(seats[seat],practicePiece,fit,out _);
     }
     void TryGear(){
         var actor=seats[0];
