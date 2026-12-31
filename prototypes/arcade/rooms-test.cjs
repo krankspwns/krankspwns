@@ -1,4 +1,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os');
+const clock=Date.now;
+let elapsed=0;
+Date.now=()=>clock()+elapsed;
 const dir=fs.mkdtempSync(os.tmpdir()+'/rooms-');
 const path=dir+'/test.sock';
 const server=require('./local.cjs').server(path);
@@ -24,8 +27,35 @@ process.env.PARTY_SOCKET=path;
      assert.equal(v.cards.length,7);assert(!v.cards.some(c=>peer.cards.includes(c)));
      await a(0);v=await a(1);assert.equal(v.selected,-1);
      v=await a(7);peer=await b(7);assert(!v.cards&&!peer.cards);
+     for(let row=1;row<=4;row++){
+       v=await a(-2);peer=await b(-2);
+       for(const view of [v,peer])assert(view.phase.endsWith('Row '+row),JSON.stringify(view));
+       await a(0);await b(0);
+     }
+     elapsed+=2000;
+     for(let row=1;row<=4;row++){
+       v=await a(-2);
+       assert(v.options.includes('Reveal next'),JSON.stringify(v));
+       v=await a(v.options.indexOf('Reveal next'));
+       peer=await b(-2);
+       assert(peer.detail.includes('Row '+row),JSON.stringify(v));
+       elapsed+=3000;
+     }
+     assert(v.options.includes('Deal again'),JSON.stringify(v));
+     v=await a(v.options.indexOf('Deal again'));
+     assert.equal(v.cards?.length,7,JSON.stringify(v));
    }else{
      assert(v.options.includes('Ready'));await a(0);await b(0);
+     const phases=new Set();
+     for(let tick=0;tick<240;tick++){
+       elapsed+=6000;
+       v=await a(-2);peer=await b(-2);
+       phases.add(v.phase);
+       if(v.phase==='finished')break;
+       if(v.phase==='discussion'&&v.options.includes('End discussion'))await a(v.options.indexOf('End discussion'));
+       if(v.phase==='voting')for(const [client,view] of [[a,v],[b,peer]])if(view.options.includes('Skip'))await client(0);
+     }
+     for(const phase of ['night','morning','discussion','voting','finished'])assert(phases.has(phase),JSON.stringify([...phases]));
    }
    await b(-3);await a(-3);
  }

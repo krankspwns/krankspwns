@@ -1,0 +1,44 @@
+# Unity desktop integration
+
+Development build only. The legacy web client and production routing stay intact. No Mac performance review is queued. The earlier Crown and Train 001 reports apply only to those revisions.
+
+| Practice game | Branch suffix after prototypes/unity6- | Local coverage |
+| --- | --- | --- |
+| Crown Clash | crown | Arrange and lock a hand, predict, reveal, score and redeal |
+| Last Train | train | Sequential practice with selectable roles, reports, discussion and voting |
+| Hidden Alliance | bridge | Bidding, partner call, tricks and boards |
+| Last Laugh | last-laugh | Draws, pairs and Joker elimination |
+| The Grand Con | grand-con | Museum map, navigation, tasks, bots and meetings |
+| Grand Con Gallery | gallery | Lots, forgery, votes and team outcomes |
+
+The arcade branch assembles these six branches and the avatars branch. Shared artwork lives in ../shared-unity, including the 46 converted characters. Characters equips free looks for the current practice session. Both shops provide previews only. Keep this build private because it contains development practice for restricted titles.
+
+## Reproduce
+
+Use a clean checkout of prototypes/unity6-arcade with Node 22.18+ and locked dependencies. From the repository root run
+
+```sh
+npm ci --ignore-scripts --no-audit --no-fund
+node prototypes/shared-unity/validate.cjs
+node prototypes/arcade/test.cjs
+env -i "$(command -v node)" prototypes/arcade/rooms-test.cjs
+node test_rules.js
+```
+
+A licensed Unity 6000.0.62f1 Mac editor with macOS build support is required for the native player. Reserve an idle Mac first, including checking with the Vault operator. The launcher lock covers participating launchers only. Choose one launch command and close all players before another build.
+
+```sh
+bash prototypes/shared-unity/play.sh arcade
+# Optional functional session with two windows from one build
+LOCAL_SEATS=2 bash prototypes/shared-unity/play.sh arcade
+```
+
+Use Games to return, number keys or buttons to act and arrows to page. For local multiplayer choose Local rooms in both windows, create in one and join the matching code in the other. Add four bots for a six-seat Train journey. The private socket and in-memory room service last only for this session. Each player runs a local Node process using existing JS game logic. The executable requires the launcher, Node and repository. The tests exercise the data exchanged with Unity. They do not run the Unity player.
+
+## Remaining acceptance work
+
+- Verify native compilation, materials on Metal including bases, every avatar, legibility, privacy on focus loss and end-to-end controls. The new stage shader has no native sign-off.
+- Match original scenes, character animation, attack library, audio, menus, help, accessibility and translations. Complete secondary modes including Train ghost activities, lounge movement and special powers.
+- Complete account, guest recovery, friends, invites, inventory, progression, authorized shops, real room discovery, reconnect and voice. Local guest rooms cover Crown and Train only. Keep owner checks on the four restricted games.
+- Replace the desktop-only process dependency for standalone and mobile distribution. Test on devices and against isolated web peers.
+- After functional and visual parity is signed off, request one Mac performance review at a time. Keep the web version available.

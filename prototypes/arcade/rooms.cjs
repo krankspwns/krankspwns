@@ -55,7 +55,15 @@ function roomSeat(user){
      if(host){
        doIt('Add bot','addBot');
        if(s.players.some(p=>p.bot))doIt('Remove bot','removeBot');
-       doIt('Start',n===0?'deal':'start');
+       doIt('Start',n===0?'deal':'start',{openFloor:true});
+       if(n===1){
+         doIt('Shuffle roles','shuffleRoles');
+         for(const [key,label] of [['events','Events'],['footsteps','Footsteps'],['quick','Quick play'],['openFloor','Open lounge']]){
+           const settings={extra:'brave',blocker:false,discussion:'chat',...s.settings};
+           if(settings.openFloor==null)settings.openFloor=true;
+           doIt(label+(settings[key]?' on':' off'),'settings',{...settings,[key]:!settings[key]});
+         }
+       }
        for(const q of peers.filter(p=>!p.bot))doIt('Remove '+q.name,'kick',{target:q.id,targetId:q.id});
      }
      doIt('Leave','leave');return v;
@@ -89,16 +97,27 @@ function roomSeat(user){
      if(s.phase==='night'&&s.me.alive){
        const hall=s.corridor;
        if(hall){
-         const target=s.players[hall.at-1];
-         v.detail='Corridor   /   '+(hall.at?'Door '+hall.at+'   '+target.name:'Home')+'   /   '+Math.ceil(hall.remaining/1000)+'s left'+
+         const target=s.players.find(p=>p.seat===hall.at);
+         v.detail='Corridor   /   '+(target?'Door '+hall.at+'   '+target.name:'Home')+'   /   '+Math.ceil(hall.remaining/1000)+'s left'+
            '\n'+hall.nearby.map(q=>'Footsteps at '+q.seat).join('  ');
-         if(hall.at&&target.id!==s.meId){
-           const op=hall.empty?(s.nightRole==='saboteur'?'bomb':'dust'):'enter';
+         if(target&&target.id!==s.meId&&target.alive&&!target.departed){
+           const op=hall.empty?(hall.lead?'bomb':'dust'):hall.lead&&hall.lead!==seat.pid?'mark':'enter';
            doIt(op+' '+target.name,'corridor',{op,targetId:target.id});
          }
-         if(!hall.at)doIt('Enter hall','corridor',{op:'out'});
+         if(!hall.at){
+           if(!hall.done&&hall.remaining>0&&!(s.me.role==='passenger'&&s.round===1))doIt('Enter hall','corridor',{op:'out'});
+           const device=s.receiver;
+           if(device&&!device.found){
+             v.detail+='\nReceiver parts '+device.parts.length+(device.pending?'   Searching…':'');
+             if(!device.pending&&!device.moving)for(let dir=0;dir<15;dir++){
+               if(!device.tried.includes(dir))doIt('Search '+(dir+1),'corridor',{op:'search',dir});
+             }
+           }
+         }
          else{
-           for(const dir of [-1,1])doIt(dir<0?'Left':'Right','corridor',{op:'step',dir});
+           if(hall.empty)doIt('Exit cabin','corridor',{op:'exit'});
+           else doIt(hall.hidden?'Show':'Hide','corridor',{op:'hide'});
+           if(!hall.empty)for(const dir of [-1,1])doIt(dir<0?'Left':'Right','corridor',{op:'step',dir});
            doIt('Return','corridor',{op:'return'});
          }
        }
@@ -111,7 +130,7 @@ function roomSeat(user){
        for(const key of {witness:['watch','glimpse'],careful:['lock'],signalman:['signal']}[s.nightRole]||[])doIt(key,'night',{power:key});
      }
      if(s.phase==='discussion'){
-       v.detail=(s.speeches||[]).map(q=>name(q.id)+'   '+q.text).join('\n');
+       v.detail=(s.messages||s.speeches||[]).map(q=>name(q.id)+'   '+q.text).join('\n');
        if(s.speakerId===seat.pid||s.canTalk)for(const q of peers)doIt('Suspect '+q.name,s.openFloor?'loungeChat':'speak',{text:'I suspect '+q.name});
        if(host&&s.openFloor)doIt('End discussion','endFloor');
      }
@@ -119,7 +138,12 @@ function roomSeat(user){
        for(const q of peers.filter(q=>!s.voteCandidates||s.voteCandidates.includes(q.id)))doIt(q.name,'vote',{targetId:q.id});
        doIt('Skip','vote');
      }
-     if(host&&['morning','voteResult'].includes(s.phase))doIt('Continue','advance');
+     if(s.phase==='morning'&&s.canChooseTime)for(const minutes of [2,3,4,5])doIt(minutes+' minutes','minutes',{minutes});
+     if(['morning','voteResult','revoteInfo'].includes(s.phase)){
+       const event=s.history.at(-1);
+       v.detail='Out   /   '+(event?.outs.map(p=>name(p.id)).join(', ')||'Nobody')+'\n'+v.detail;
+     }
+     if(host&&(!s.openFloor||s.phase==='voteResult'&&(s.revealed||!s.history.at(-1)?.outs.length))&&['morning','voteResult'].includes(s.phase))doIt('Continue','advance');
    }
    return v;
  }
@@ -133,7 +157,7 @@ function roomSeat(user){
      else if(i>=0)await actions[i]();
    }catch(e){
      notice=e.message;until=Date.now()+3500;
-     if(!seat||/removed|not in this room|load your place/i.test(notice)){seat=s=round=undefined;}
+     if(!seat||/removed|session has ended|not in this room|load your place/i.test(notice)){seat=s=round=undefined;}
    }
    const v=draw();
    if(Date.now()<until)v.detail=notice+'\n'+v.detail;
