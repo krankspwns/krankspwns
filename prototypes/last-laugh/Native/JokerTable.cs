@@ -333,12 +333,15 @@ public sealed partial class PartyTable {
         Box(new Rect(18,305,1244,483),Ink);
         if(circle.book.page>=0)DrawJokerBook(circle.book);
         else DrawJokerCircle(circle);
-        DrawJokerPlay(circle,move,t,flight.active?table.arrival:-1,flight.active);
+        DrawJokerPlay(circle,move,t,flight);
         if(flight.active)DrawPrivateFlight(table,flight);
     }
-    void DrawJokerPlay(JokerCircle circle,JokerMove move,float t,int arriving,bool flying){
+    void DrawJokerPlay(JokerCircle circle,JokerMove move,float t,JokerFlight flight){
+        bool flying=flight.active;
+        int arriving=-1;
         if(circle is JokerLocalTable local){
-            if(!flying)DrawPrivateDraw(local);
+            if(flying)arriving=local.arrival;
+            else DrawPrivateDraw(local);
             if(local.watch!=null){DrawSafeHands(local);return;}
         }
         jokerWatchPage=0;
@@ -355,6 +358,14 @@ public sealed partial class PartyTable {
                 if(hot&&!reduce)draw.y-=8;
                 Back(draw,(i+1).ToString(),hot);
                 if(GUI.Button(r,GUIContent.none,GUIStyle.none)&&!waiting)Send(i);
+            }
+        }else if(circle is JokerLocalTable pick&&pick.HoldPickRow(flight)){
+            // Display only. These slots must never send an action on the next turn.
+            for(int i=0;i<pick.startCount;i++){
+                if(i==pick.startSlot)continue;
+                var slot=PickSlot(i,pick.startCount);
+                Back(slot,(i+1).ToString(),false);
+                Box(slot,new Color(.07f,.03f,.09f,.56f));
             }
         }else{
             Label(new Rect(597,378,636,67),state.drawNotice,20,Gold);
