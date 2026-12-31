@@ -3,7 +3,23 @@ const {randomUUID}=require('node:crypto');
 const endpoints=['game','last-train'];
 const games=['crown-clash','last-train'];
 const titles=['Crown Clash','Last Train'];
-const looks=['fox','panda','owl','rabbit','cat','dog','bear','frog','lion','koala','tiger','pig'];
+const {AVATARS}=require('../../lib/catalog');
+// Preserve explicit guest choices, including matching characters. Resolve
+// bot collisions in public seat order before moving the viewer to the front.
+function appearances(present,n){
+ const looks=new Map(),used=new Set();
+ for(const p of present.filter(p=>!p.bot)){
+   const id=n===0?p.avatar:p.look?.av;
+   const model=AVATARS.includes(id)?id:'fox';
+   looks.set(p.id,model);used.add(model);
+ }
+ for(const p of present.filter(p=>p.bot)){
+   const id=n===0?p.avatar:p.look?.av;
+   const model=AVATARS.includes(id)&&!used.has(id)?id:AVATARS.find(a=>!used.has(a));
+   looks.set(p.id,model);used.add(model);
+ }
+ return looks;
+}
 const tables=new Map();
 
 async function request(n,action,args){
@@ -25,10 +41,12 @@ function roomSeat(user){
  function closeBox(){
    box=false;recipient=null;page=0;serial++;
  }
+ let avatar='fox';
  let n,seat,s,actions=[],notice='',until=0;
  async function send(action,data={}){
    const args={...seat,name:user,version:s?.version,match:s?.match,round:s?.round,step:s?.step,lotNumber:s?.lotNumber,
      board:s?.board,dealStep:s?.dealStep,turn:s?.turn,...data};
+   if(action==='create'||action==='join')args.avatar=avatar;
    const next=await request(n,action,args);
    if(action==='leave'){
      if(s.hostId===seat.pid)tables.delete(n+'-'+seat.code);
@@ -44,7 +62,7 @@ function roomSeat(user){
    else tables.delete(key);
  }
  function draw(){
-   const v={title:'LOCAL ROOMS',phase:'Create a table or join another player',detail:'On this Mac only',game:'arcade',actors:['fox'],names:[user],options:[],poll:true};
+   const v={title:'LOCAL ROOMS',phase:'Create a table or join another player',detail:'On this Mac only',game:'arcade',actors:[avatar],names:[user],options:[],poll:true};
    actions=[];
    function add(label,fn){v.options.push(label);actions.push(fn);}
    function doIt(label,action,data){add(label,()=>send(action,data));}
@@ -57,9 +75,10 @@ function roomSeat(user){
    const name=id=>s.players.find(p=>p.id===id)?.name||'Skip';
    const peers=s.players.filter(p=>p.id!==seat.pid&&!p.departed&&p.alive!==false);
    const present=s.players.filter(p=>!p.departed);
+   const looks=appearances(present,n);
    const visible=[me,...present.filter(p=>p!==me)].slice(0,12);
    Object.assign(v,{game:games[n],title:titles[n]+'    /    '+s.code,phase:s.phase,
-     train:n===1,actors:visible.map(p=>n===0&&p.avatar?p.avatar:looks[present.indexOf(p)]),names:visible.map(p=>p.name),
+     train:n===1,actors:visible.map(p=>looks.get(p.id)),names:visible.map(p=>p.name),
      detail:s.players.filter(p=>!p.departed).map(p=>p.name+(p.id===s.hostId?' (host)':'')).join('   ')});
 
    function compose(action,label,limit){
@@ -216,7 +235,8 @@ function roomSeat(user){
    }
    return v;
  }
- return async (i,text)=>{
+ return async (i,text,selected)=>{
+   if(i===-1&&!seat&&AVATARS.includes(selected))avatar=selected;
    if(i===-3){
      if(seat)try{await send('leave');}catch{}
      closeBox();crown.reset();seat=s=undefined;return;

@@ -27,7 +27,7 @@ function arcade(){
    ui=i=>{
      if(i===9){
        room=require('./local.cjs').connect(process.env.PARTY_SOCKET);
-       return inRoom();
+       return inRoom({index:-1,avatar:wallet.eq.av||"fox"});
      }
      if(i<games.length){
        game=games[i][1];play=require('../'+game+'/game.cjs')();

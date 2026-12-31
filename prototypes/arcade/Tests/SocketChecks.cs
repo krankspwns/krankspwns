@@ -38,12 +38,14 @@ public sealed partial class PartyTable {
         Pick(host,"Characters");Pick(host,"Next");
         string actor=Pick(host,"Equip").actors[0];
         foreach(string game in new[]{"Crown Clash","Last Train"}){
-            Pick(host,"Local rooms");
+            Expect(Pick(host,"Local rooms").actors[0]==actor,"Selected character lost at browser");
+
             var lobby=Pick(host,"Create • "+game);
             string code=lobby.title.Substring(lobby.title.Length-4);
             var menu=Pick(guest,"Local rooms");
             var joined=Pick(guest,menu.options.Single(option=>option.EndsWith(code)));
             Expect(!joined.options.Contains("Start")&&Move(host,-2).names.Length==2,"Host permission or join failure");
+            Expect(host.pending.actors.SequenceEqual(new[]{actor,"fox"})&&joined.actors.SequenceEqual(new[]{"fox",actor}),"Guest character mismatch");
             if(game=="Crown Clash"){
                 var editor=Pick(host,"Table chat");
                 editor.draft="Ready 🦊";
@@ -56,6 +58,7 @@ public sealed partial class PartyTable {
             }else for(int i=0;i<4;i++)Pick(host,"Add bot");
             var start=Pick(host,"Start");
             var other=Move(guest,-2);
+            Expect(start.actors[0]==actor&&other.actors[0]=="fox"&&other.actors[Array.IndexOf(other.names,start.names[0])]==actor,"Character lost on start");
             Expect(start.phase==other.phase&&start.phase==(game=="Crown Clash"?"dealt":"briefing"),"Start mismatch");
             if(game=="Crown Clash"){
                 Expect(start.cards.Length==7&&other.cards.Length==7&&!start.cards.Intersect(other.cards).Any(),"Hand separation");

@@ -13,17 +13,22 @@ const {once}=require('node:events');
 process.env.PARTY_SOCKET=path;
 (async()=>{
  await once(server,'listening');
+ await require('./equipment-test.cjs')(path);
+ elapsed+=61000; // Begin the gameplay fixtures in a new local admission window.
  await require('./ghost-test.cjs')();
  await require('./activities-test.cjs')();
  await require('./social-test.cjs')();
  for(const game of [0,1]){
    const a=require('./game.cjs')(),b=require('./game.cjs')();
-   a();b();await a(9);let v=await a(game);
+   a();b();a(6);a(0);assert.equal(a(2).actors[0],'unicorn');
+   assert.equal((await a(9)).actors[0],'unicorn');let v=await a(game);
    const menu=await b(9);
    const join=menu.options.findIndex(t=>t.endsWith(v.title.slice(-4)));
-   assert(join>=0);
+   assert(join>=0,v.detail);
    let peer=await b(join);assert(!peer.options.includes('Start'));
    v=await a(-2);assert.equal(v.names.length,2);
+   assert.deepEqual(v.actors,['unicorn','fox']);
+   assert.deepEqual(peer.actors,['fox','unicorn']);
    async function host(label){
      const slot=v.options.indexOf(label);
      assert(slot>=0,label+' missing in '+v.phase+' '+v.detail);

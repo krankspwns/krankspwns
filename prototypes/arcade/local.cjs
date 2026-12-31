@@ -1,5 +1,14 @@
 // A private Unix socket shared only by players launched together on this Mac.
 const net=require('node:net'),readline=require('node:readline');
+const {AVATARS}=require('../../lib/catalog');
+function parseInput(raw,last){
+  if(!last&&raw.startsWith('{')&&raw.length<=128){
+    const hello=JSON.parse(raw);
+    if(hello.index===-1&&AVATARS.includes(hello.avatar)&&Object.keys(hello).length===2)return hello;
+    throw Error('Invalid seat selection');
+  }
+  return require('../shared-unity/room-input.cjs')(raw,last);
+}
 function server(path){
   const {roomSeat}=require('./rooms.cjs');
   let serial=0;
@@ -9,10 +18,10 @@ function server(path){
     try{
       let last;
       for await(const raw of readline.createInterface({input:socket})){
-        const input=require('../shared-unity/room-input.cjs')(raw,last);
+        const input=parseInput(raw,last);
         const action=input.index;
         if(!Number.isSafeInteger(action)||action< -4||action>=0&&(!last||action>=last.options.length))break;
-        last=await seat(action,input.text);
+        last=await seat(action,input.text,input.avatar);
         if(action===-3)break;
         socket.write(JSON.stringify(last)+'\n');
       }
@@ -38,5 +47,5 @@ function connect(path){
     });
   };
 }
-module.exports={server,connect};
+module.exports={server,connect,parseInput};
 if(require.main===module)server(process.argv[2]);

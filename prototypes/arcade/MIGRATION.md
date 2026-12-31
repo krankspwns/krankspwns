@@ -66,6 +66,12 @@ Timed practice schedules each bot 1,000–2,799 ms after a phase starts. Each po
 
 The C# test records the bot’s random choices and replays them through the legacy bot for each turn. The initial comparison caught different random consumption on hidden partner discards. Forced plays now take no random draw. A declarer holding every ace and king calls the first highest missing card in deck order. The comparison matched 924 bids, 119 partner calls and 4,496 plays, including 814 forced plays, plus three constructed calling hands. The harness sometimes takes a different legal move after comparison to exercise all-pass, maximum bid and self-partner deals. Shuffle distributions remain untested.
 
+## Local character selection
+
+The C# and desktop practice menus now carry the selected free character into Crown Clash and Last Train on the local socket. Both guests can choose the same model. Bots use available free alternatives for conflicting models. Leaving a room keeps the offline selection for that session. Paid items remain preview only.
+
+The shared collection check covered 46 previews and the outgoing selection. The isolated room test covered 40 host and guest pairings across both titles, including duplicate choices, plus malformed and restricted selections. The C# socket harness checked both perspectives at join and start and verified the character on return. The six-game practice harness exercised all 20 free characters at full tables. Native rendering, accessories, saved inventory and network accounts remain open.
+
 ## Standalone local room client
 
 The optional C# client enters Crown Clash and Last Train through the launcher's temporary Unix socket. Each seat has its own connection. Only the local service holds room tokens. The existing JS launcher mode and offline practice remain available. Four successful runs of `bash prototypes/arcade/native-rooms-test.sh` covered two C# seats, host controls, Crown hand separation, swap and unlock, Unicode chat and draft retention, six-seat Train briefing, menu return, equipment retention and missing socket recovery. The transport compiled against .NET Standard 2.1 and the integrated code compiled against Unity references.
@@ -100,7 +106,7 @@ Last Train local rooms accept private letters, discussion messages, night team c
 The Last Train desktop room adapter now shows all 12 travellers. Ten repeated two-client socket runs exercised lobby expansion, role settings, timed speech settings, host pause and resume, and a six-seat journey through the vote and finish. The adapter exposes dawn time zones, a 7 × 4 lounge grid, punch targets and Speaker double votes. Deterministic checks against the existing floor rules verified knockback, rejection of a delayed move, a fresh move after impact, private ID filtering and read-only floor controls for spectators. Actual Unity input, continuous movement, visual parity and a standalone network client remain open. The socket tests use the local service and simulated time.
 
 
-All 20 free characters passed offline selection, full-size seating and return to the menu in each of the six C# games, including both Last Train modes. The desktop prototype also passed 120 character and table launches. Selecting a bot’s character moves the displaced default to that bot. Shop items remain preview-only. These checks cover local practice, with network equipment and native rendering still open.
+All 20 free characters passed offline selection, full-size seating and return to the menu in each of the six C# games, including both Last Train modes. The desktop prototype also passed 120 character and table launches. Selecting a bot’s character moves the displaced default to that bot. Shop items remain preview-only. These checks cover local practice, with account equipment and native rendering still open.
 
 The shared collection test also exercises focus and pause in both orders, manual reveal and 1,000 randomized inset viewports for camera and seat alignment. These are state and geometry checks only. Device safe areas, physical taps, background snapshots and small-screen legibility need native checks.
 
@@ -134,5 +140,5 @@ The expanded C# parity run matched 16,117 draws across 240 games. The legacy JS 
 
 ## Next work
 
-Compare shared character selection and equipment with the legacy collection and run the functional player check when a licensed Unity environment is available. Gallery practice passed 180 headless matches, including 641 lot decisions and 53 tied votes. The claim editor counts 180 Unicode code points. Guided mode permits immediate edits, timed mode enforces the two-second delay. Verify keyboard and touch input in Unity. Test the Last Laugh visuals on a native player when available. Continue remaining native game and shared flows. Require functional, visual and native evidence for every title and shared flow before any performance handoff.
+Compare the shared collection browsing controls and previews with the legacy fitting room and run the functional player check when a licensed Unity environment is available. Gallery practice passed 180 headless matches, including 641 lot decisions and 53 tied votes. The claim editor counts 180 Unicode code points. Guided mode permits immediate edits, timed mode enforces the two-second delay. Verify keyboard and touch input in Unity. Test the Last Laugh visuals on a native player when available. Continue remaining native game and shared flows. Require functional, visual and native evidence for every title and shared flow before any performance handoff.
 Crown Clash matched 2,360 rows and 500 bot evaluations. Hidden Alliance matched 5,539 legal action sets and bot decisions over 120 deals. Use the same test commands as Last Laugh in crown-clash and bridge.
