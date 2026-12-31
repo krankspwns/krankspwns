@@ -36,6 +36,11 @@ public partial class Encounter
     }
     void LateUpdate()
     {
+        DrawHd();
+        if(Online&&!LabMode)RoomHUD();
+    }
+    void DrawHd()
+    {
         if(hd==null)return;
         crowd.Clear();
         foreach(var actor in Online?actors.Values:party.Concat(cast))if(actor!=null&&actor.root&&actor.root.gameObject.activeInHierarchy)crowd.Add(actor.root.position);

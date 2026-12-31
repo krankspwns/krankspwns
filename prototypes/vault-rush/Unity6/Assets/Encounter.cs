@@ -240,7 +240,7 @@ public partial class Encounter : MonoBehaviour
     void OnGUI()
     {
         if (LabMode) return;
-        if(Online){RoomHUD();return;}
+        if(Online)return; // the match screen is drawn after the camera, in LateUpdate
         GUI.matrix=Matrix4x4.Scale(Vector3.one*(Screen.width/1100f));
         GUI.Box(new Rect(22,18,185,30),names[active]+"   •   "+hp+" / 100 HP");
         GUI.Box(new Rect(415,18,270,30),"GOLDEN GUARDIAN     "+armor+" / 150");

@@ -1,0 +1,166 @@
+using System.Collections.Generic;
+using Newtonsoft.Json.Linq;
+using UnityEngine;
+using UnityEngine.UI;
+
+// Draws the match screen with Unity UI from one sprite sheet cut out of the web game.
+// Pieces are asked for every frame, but an object is only touched when something about it changed.
+public sealed class HudPaint
+{
+    public struct Piece { public Rect uv; public Vector2 size; public Rect at; }
+    struct Look { public string text; public Rect uv; public Vector2 pos,size; public float spin; public Color tint; public int font; public bool on; }
+    sealed class Slot { public RectTransform box; public RawImage art; public Text text; public Image ring; public Shadow shade; public Look look; }
+    sealed class Layer { public Transform arts,texts,rings; public readonly List<Slot> art=new(),text=new(),ring=new(); public int a,t,r; }
+    readonly Dictionary<string,Piece> pieces=new();
+    readonly Layer[] layers=new Layer[2];
+    readonly Canvas canvas; readonly RectTransform root; readonly Texture2D sheet; readonly Font bold,black,title; readonly Sprite discSprite;
+    readonly Dictionary<(string,int,int),float> widths=new();
+    Layer to;
+    public float W=844,H=390,Scale=1;
+    public Rect Bleed; // the whole screen in these units, past any notch
+    public readonly JObject Places;
+    public bool Has(string name)=>pieces.ContainsKey(name);
+    public Piece this[string name]=>pieces[name];
+
+    public HudPaint()
+    {
+        sheet=Resources.Load<Texture2D>("HUD/sheet");
+        bold=Resources.Load<Font>("HUD/Inter700");black=Resources.Load<Font>("HUD/Inter900");title=Resources.Load<Font>("HUD/Lilita");
+        var data=JObject.Parse(Resources.Load<TextAsset>("HUD/hud").text);Places=(JObject)data["places"];
+        float side=2048;
+        foreach(var q in (JObject)data["art"]){
+            float V(int i)=>(float)q.Value[i];
+            pieces[q.Key]=new Piece{uv=new Rect(V(0)/side,1-(V(1)+V(3))/side,V(2)/side,V(3)/side),at=new Rect(V(4),V(5),V(6),V(7)),size=new Vector2(V(6),V(7))};
+        }
+        var go=new GameObject("Match screen");canvas=go.AddComponent<Canvas>();canvas.renderMode=RenderMode.ScreenSpaceOverlay;canvas.sortingOrder=10;
+        root=Box("Safe area",go.transform);
+        for(int i=0;i<2;i++)layers[i]=new Layer{rings=Box("Rings "+i,root),arts=Box("Art "+i,root),texts=Box("Text "+i,root)};
+        var d=pieces["disc"].uv;
+        discSprite=Sprite.Create(sheet,new Rect(d.x*side,d.y*side,d.width*side,d.height*side),new Vector2(.5f,.5f));
+    }
+    public void Dispose(){if(canvas)Object.Destroy(canvas.gameObject);}
+    static RectTransform Box(string name,Transform parent)
+    {
+        var box=new GameObject(name).AddComponent<RectTransform>();box.SetParent(parent,false);
+        box.anchorMin=box.anchorMax=box.pivot=new Vector2(0,1);box.sizeDelta=Vector2.zero;return box;
+    }
+    public void Begin()
+    {
+        var safe=Screen.safeArea;
+        Scale=Mathf.Max(.1f,Mathf.Min(safe.height/390,safe.width/730));W=safe.width/Scale;H=safe.height/Scale;
+        if(canvas.scaleFactor!=Scale)canvas.scaleFactor=Scale;
+        var corner=new Vector2(safe.x,safe.yMax-Screen.height)/Scale;if(root.anchoredPosition!=corner)root.anchoredPosition=corner;
+        Bleed=new Rect(-corner.x,corner.y,Screen.width/Scale,Screen.height/Scale);
+        foreach(var l in layers)l.a=l.t=l.r=0;to=layers[0];
+    }
+    public void Over()=>to=layers[1];
+    public void Finish(){foreach(var l in layers){Rest(l.art,l.a);Rest(l.text,l.t);Rest(l.ring,l.r);}}
+    static void Rest(List<Slot> list,int used){for(int i=used;i<list.Count;i++)if(list[i].look.on){list[i].look.on=false;list[i].box.gameObject.SetActive(false);}}
+    Slot Take(List<Slot> list,ref int n,Transform parent,int kind)
+    {
+        if(n==list.Count){
+            var s=new Slot{box=Box("",parent)};s.box.pivot=new Vector2(.5f,.5f);
+            if(kind==0){s.art=s.box.gameObject.AddComponent<RawImage>();s.art.texture=sheet;s.art.raycastTarget=false;}
+            else if(kind==1){
+                s.text=s.box.gameObject.AddComponent<Text>();s.text.raycastTarget=false;s.text.supportRichText=false;
+                s.text.horizontalOverflow=HorizontalWrapMode.Overflow;s.text.verticalOverflow=VerticalWrapMode.Overflow;
+                s.shade=s.box.gameObject.AddComponent<Shadow>();s.shade.effectDistance=new Vector2(0,-1.2f);
+            }else{
+                s.ring=s.box.gameObject.AddComponent<Image>();s.ring.sprite=discSprite;s.ring.raycastTarget=false;
+                s.ring.type=Image.Type.Filled;s.ring.fillMethod=Image.FillMethod.Radial360;s.ring.fillOrigin=(int)Image.Origin360.Top;s.ring.fillClockwise=true;
+            }
+            list.Add(s);
+        }
+        var slot=list[n++];if(!slot.look.on){slot.look.on=true;slot.box.gameObject.SetActive(true);}
+        return slot;
+    }
+    static void Place(Slot s,Vector2 pos,Vector2 size,float spin,Color tint)
+    {
+        if(s.look.pos!=pos){s.look.pos=pos;s.box.anchoredPosition=pos;}
+        if(s.look.size!=size){s.look.size=size;s.box.sizeDelta=size;}
+        if(s.look.spin!=spin){s.look.spin=spin;s.box.localRotation=Quaternion.Euler(0,0,-spin);}
+        s.look.tint=tint;
+    }
+    void Quad(Rect uv,float x,float y,float w,float h,float spin,Color tint)
+    {
+        var s=Take(to.art,ref to.a,to.arts,0);
+        if(s.look.uv!=uv){s.look.uv=uv;s.art.uvRect=uv;}
+        if(s.look.tint!=tint)s.art.color=tint;
+        Place(s,new Vector2(x+w/2,-(y+h/2)),new Vector2(w,h),spin,tint);
+    }
+    static Color Fade(Color c,float alpha){c.a*=alpha;return c;}
+    // Where the web game has it, moved by dx,dy.
+    public void Art(string name,float dx=0,float dy=0,float alpha=1,float spin=0)
+    {
+        if(alpha<=0)return;var p=pieces[name];Quad(p.uv,p.at.x+dx,p.at.y+dy,p.at.width,p.at.height,spin,new Color(1,1,1,alpha));
+    }
+    public void Put(string name,float x,float y,float w,float h,Color tint,float spin=0){if(tint.a>0)Quad(pieces[name].uv,x,y,w,h,spin,tint);}
+    public void Put(string name,float x,float y,float w,float h,float alpha=1)=>Put(name,x,y,w,h,new Color(1,1,1,alpha));
+    public void Mid(string name,float x,float y,float w,float h,Color tint,float spin=0)=>Put(name,x-w/2,y-h/2,w,h,tint,spin);
+    // Only the part between from and until, 0 to 1 across.
+    public void Part(string name,float from,float until,float dx,float dy,Color tint)
+    {
+        if(until<=from)return;var p=pieces[name];
+        Quad(new Rect(p.uv.x+p.uv.width*from,p.uv.y,p.uv.width*(until-from),p.uv.height),p.at.x+dx+p.at.width*from,p.at.y+dy,p.at.width*(until-from),p.at.height,0,tint);
+    }
+    // A capsule of any width. The round ends keep their shape.
+    public void Pill(string name,float x,float y,float w,float h,float alpha=1,float cap=.5f,bool plain=false)
+    {
+        var p=pieces[name];float k=h/p.size.y,end=Mathf.Min(w/2,h*cap),u=end/(p.size.x*k);var tint=new Color(1,1,1,alpha);
+        Quad(new Rect(p.uv.x,p.uv.y,p.uv.width*u,p.uv.height),x,y,end,h,0,tint);
+        Quad(new Rect(p.uv.x+p.uv.width*u,p.uv.y,p.uv.width*(plain?.02f:1-2*u),p.uv.height),x+end,y,w-2*end,h,0,tint);
+        Quad(plain?new Rect(p.uv.x+p.uv.width*u,p.uv.y,-p.uv.width*u,p.uv.height):new Rect(p.uv.x+p.uv.width*(1-u),p.uv.y,p.uv.width*u,p.uv.height),x+w-end,y,end,h,0,tint);
+    }
+    // A panel of any size, in nine pieces.
+    public void Sheet(string name,float x,float y,float w,float h,float edge)
+    {
+        var p=pieces[name];float[] X={0,edge,w-edge,w},Y={0,edge,h-edge,h},U={0,edge/p.size.x,1-edge/p.size.x,1},V={0,edge/p.size.y,1-edge/p.size.y,1};
+        for(int i=0;i<3;i++)for(int j=0;j<3;j++)
+            Quad(new Rect(p.uv.x+p.uv.width*U[i],p.uv.y+p.uv.height*(1-V[j+1]),p.uv.width*(U[i+1]-U[i]),p.uv.height*(V[j+1]-V[j])),x+X[i],y+Y[j],X[i+1]-X[i],Y[j+1]-Y[j],0,Color.white);
+    }
+    public void Ring(float x,float y,float across,float full,Color tint)
+    {
+        var s=Take(to.ring,ref to.r,to.rings,2);
+        if(s.look.tint!=tint)s.ring.color=tint;
+        if(s.look.uv.x!=full){s.look.uv.x=full;s.ring.fillAmount=full;}
+        Place(s,new Vector2(x,-y),new Vector2(across,across),0,tint);
+    }
+    // y is the middle of the line. align: 0 starts at x, 1 is centred on it, 2 ends there.
+    public void Text(string value,float x,float y,float size,Color tint,int align=1,int weight=1,float spin=0)
+    {
+        if(string.IsNullOrEmpty(value)||tint.a<=0)return;
+        var s=Take(to.text,ref to.t,to.texts,1);int whole=Mathf.CeilToInt(size),kind=whole*32+align*8+weight;
+        if(s.look.font!=kind){
+            s.look.font=kind;s.text.font=weight==0?bold:weight==2?title:black;s.text.fontSize=whole;
+            s.text.alignment=align==0?TextAnchor.MiddleLeft:align==1?TextAnchor.MiddleCenter:TextAnchor.MiddleRight;
+            s.box.pivot=new Vector2(align*.5f,.5f);
+        }
+        float k=size/whole;if(s.box.localScale.x!=k)s.box.localScale=new Vector3(k,k,1);
+        if(s.look.text!=value){s.look.text=value;s.text.text=value;}
+        if(s.look.tint!=tint){s.text.color=tint;s.shade.effectColor=new Color(.02f,.05f,.12f,.75f*tint.a);}
+        Place(s,new Vector2(x,-y),new Vector2(4,size*1.3f),spin,tint);
+    }
+    public float Width(string value,float size,int weight=1)
+    {
+        if(widths.TryGetValue((value,0,weight),out float w))return w*size;
+        if(widths.Count>600)widths.Clear();
+        var font=weight==0?bold:weight==2?title:black;font.RequestCharactersInTexture(value,40);w=0;
+        foreach(char c in value)if(font.GetCharacterInfo(c,out var info,40))w+=info.advance/40f;
+        widths[(value,0,weight)]=w;return w*size;
+    }
+    // A text field, for the player's name and the room code.
+    public InputField Entry(int longest)
+    {
+        var box=Box("Entry",root);box.gameObject.AddComponent<RawImage>().color=new Color(0,0,0,.01f);
+        var line=Box("Line",box);line.anchorMin=Vector2.zero;line.anchorMax=Vector2.one;line.pivot=new Vector2(.5f,.5f);
+        var t=line.gameObject.AddComponent<Text>();t.font=black;t.fontSize=17;t.color=Color.white;t.alignment=TextAnchor.MiddleLeft;t.supportRichText=false;
+        var field=box.gameObject.AddComponent<InputField>();field.textComponent=t;field.characterLimit=longest;
+        if(!canvas.GetComponent<GraphicRaycaster>())canvas.gameObject.AddComponent<GraphicRaycaster>();
+        return field;
+    }
+    public void Move(InputField field,float x,float y,float w,float h)
+    {
+        var box=(RectTransform)field.transform;var pos=new Vector2(x,-y);var size=new Vector2(w,h);
+        if(box.anchoredPosition!=pos)box.anchoredPosition=pos;if(box.sizeDelta!=size)box.sizeDelta=size;
+    }
+}

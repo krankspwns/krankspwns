@@ -128,7 +128,7 @@ public partial class Encounter {
             if((mine-spot).sqrMagnitude<576)fx.Treasure(spot,view.transform,item.Value<int>("value"));
         }
         var focus=mine+Vector3.up*1.19f;
-        var aim=Quaternion.Euler(-lookPitch*Rad2Deg,orbit,0);
+        var aim=Quaternion.Euler(-lookPitch*Rad2Deg,orbit+(lookBack?180:0),0);
         var offset=aim*Vector3.back*5+Vector3.up*.73f;
         float distance=offset.magnitude;
         if(Physics.SphereCast(focus,.21f,offset.normalized,out var hit,distance,1<<8,QueryTriggerInteraction.Ignore))
