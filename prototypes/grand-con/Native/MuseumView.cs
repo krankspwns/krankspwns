@@ -62,7 +62,11 @@ partial class MuseumMatch {
             int slot=labels.IndexOf(chosen);
             notice=null;
             if(slot>=0)actions[slot]();
-            if(puzzle!=null)return puzzle.Step(-1);
+            if(puzzle!=null){
+                var opened=puzzle.Step(-1);
+                if(!practice)opened.options[opened.options.Length-1]="Cancel";
+                return opened;
+            }
             if(phase=="live")Won();
         }
         if(previous!=phase||wasAlive!=me.alive)CloseChat();

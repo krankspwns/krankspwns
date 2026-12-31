@@ -8,20 +8,38 @@ partial class MuseumTasks {
     static void Register()=>PartyTable.Register("museum-tasks",avatar=>new MuseumTasks(avatar).Step);
 
     static readonly string[] Tasks={"Wires","Memory","Scan","Circuit"};
-    static readonly string[] Colors={"Red","Teal","Blue","Gold","Pink","White"};
-    static readonly string[] Zones={"NW","North","NE","West","East","SW","SE"};
+    internal static readonly string[] Colors={"Diamond","Circle","Triangle","Square","Star","Cross"};
+    internal static readonly (double x,double y)[] Spots={
+        (.18,.20),(.50,.14),(.82,.24),(.14,.55),(.86,.58),(.30,.86),(.70,.84)
+    };
+    internal (double x,double y) cursor;
+    internal readonly List<(double x,double y)> hits=new();
+    long replay;
+    internal long watchAge;
+    internal int selected;
+    internal int Flash(long elapsed)=>elapsed>=0&&elapsed<4200&&elapsed%600<400?target[elapsed/600]:-1;
+    internal void Scan(double x,double y){
+        if(task!=2||outcome!=null||now()-start>ChallengeLimit||double.IsNaN(x)||double.IsNaN(y)||double.IsInfinity(x)||double.IsInfinity(y))return;
+        cursor=(Math.Clamp(x,0,1),Math.Clamp(y,0,1));
+        foreach(int i in target){
+            double dx=cursor.x-Spots[i].x,dy=cursor.y-Spots[i].y;
+            if(!answers.Contains(i)&&dx*dx+dy*dy<.12*.12){
+                answers.Add(i);hits.Add(cursor);
+            }
+        }
+    }
     static readonly string[] Elbows={"NE","ES","SW","WN"};
     internal const int ChallengeLimit=90000;
     internal static int BotDuration(int kind)=>Minimum[kind]+700;
     static readonly int[] Minimum={6000,8000,6000,4500};
     readonly List<Action> actions=new();
-    readonly List<int> answers=new();
+    internal readonly List<int> answers=new();
     readonly Func<long> now;
     readonly Random rng;
     readonly string avatar;
     long start,repairUntil;
-    int task=-1;
-    int[] target,right;
+    internal int task=-1;
+    internal int[] target,right;
     string outcome,feedback;
     public MuseumTasks(string avatar, Func<long> time=null, Random random=null){
         this.avatar=avatar??"cat";
@@ -42,10 +60,11 @@ partial class MuseumTasks {
     public void Begin(int kind,long repairEnd=0){
         repairUntil=repairEnd;
         task=kind;
-        start=now();
+        start=replay=now();
+        selected=-1;cursor=(.5,.5);hits.Clear();
         outcome=feedback=null;
         answers.Clear();
-        if(task==0){target=Shuffle(6);right=Shuffle(6);}
+        if(task==0){target=Shuffle(6);right=Shuffle(6);answers.AddRange(Enumerable.Repeat(-1,6));}
         if(task==1)target=Enumerable.Range(0,7).Select(_=>rng.Next(4)).ToArray();
         if(task==2)target=Shuffle(7).Take(5).ToArray();
         if(task==3){
@@ -53,9 +72,14 @@ partial class MuseumTasks {
             if(Connected(answers))answers[0]=(answers[0]+1)%4;
         }
     }
-    void Match(int index,int color){
-        if(color==target[answers.Count]){answers.Add(index);feedback=null;}
-        else{answers.Clear();feedback="Mismatch. Start again.";}
+    void Connect(int plug){
+        if(selected<0)return;
+        if(target[selected]!=right[plug]){feedback="Try another plug.";return;}
+        answers[selected]=plug;selected=-1;feedback=null;
+    }
+    void Repeat(int color){
+        if(color==target[answers.Count]){answers.Add(color);feedback=null;}
+        else{answers.Clear();feedback="Try again.";}
     }
     public bool Complete=>outcome=="Task complete";
     public bool Stopped=>task<0||outcome!=null;
@@ -80,23 +104,22 @@ partial class MuseumTasks {
             v.poll=true;
             v.phase=Tasks[task];
             int n=answers.Count;
-            bool solved=task==3?Connected(answers):n==target.Length;
+            v.activity=this;
+            bool solved=task==0?answers.All(i=>i>=0):task==3?Connected(answers):n==target.Length;
             if(task==0){
-                v.detail=solved?"All wires connected":"Match wire "+(n+1)+" of 6    /    "+Colors[target[n]];
-                foreach(int i in Enumerable.Range(0,6))if(!answers.Contains(i))Add(Colors[right[i]],()=>Match(i,right[i]));
+                v.detail=solved?"All wires connected":"Select a left plug, then match its shape on the right.";
+                foreach(int i in Enumerable.Range(0,6))Add("Left "+Colors[target[i]],()=>selected=i);
+                foreach(int i in Enumerable.Range(0,6))Add("Right "+Colors[right[i]],()=>Connect(i));
             }else if(task==1){
-                v.detail=age<4000?"Remember    "+string.Join("   ",target.Select(i=>Colors[i])):
-                    "Repeat    "+string.Join("   ",answers.Select(i=>Colors[i]));
-                if(age>=4000&&!solved)foreach(int i in Enumerable.Range(0,4))Add(Colors[i],()=>Match(i,i));
+                watchAge=now()-replay;
+                v.detail=watchAge<4200?"Watch the flashes":"Repeat the sequence    "+n+" / 7";
+                if(watchAge>=4200&&!solved)foreach(int i in Enumerable.Range(0,4))Add(Colors[i],()=>Repeat(i));
+                Add("Watch again",()=>{replay=now();answers.Clear();feedback=null;});
             }else if(task==2){
-                v.detail="Inspect the seven areas. Markings found "+n+" / 5";
-                foreach(int i in Enumerable.Range(0,7))if(!answers.Contains(i))Add(Zones[i],()=>{
-                    if(target.Contains(i)){answers.Add(i);feedback=Zones[i]+" marked";}
-                    else feedback=Zones[i]+" clear";
-                });
+                v.detail="Drag or use arrow keys to scan each mark    "+n+" / 5";
             }else{
                 var cells=answers.Select((r,i)=>(i+1)+"  "+(i==2||i==5?Elbows[r]:r%2==0?"EW":"NS")).ToArray();
-                v.detail="Rotate ports to link the west edges of 1 and 4.\n"+string.Join("     ",cells.Take(3))+"\n"+string.Join("     ",cells.Skip(3));
+                v.detail=solved?"Circuit connected":"Rotate each tile to connect IN to OUT through all six tiles.";
                 foreach(int i in Enumerable.Range(0,6))Add(cells[i],()=>answers[i]=(answers[i]+1)%4);
             }
             long left=repairUntil==0?ChallengeLimit-age:repairUntil-now();

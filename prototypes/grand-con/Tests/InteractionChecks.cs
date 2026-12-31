@@ -3,7 +3,7 @@ using System.Linq;
 using static MuseumWorld;
 
 partial class MuseumTasks {
-    public string[] WireSolution()=>target.Select(i=>Colors[i]).ToArray();
+    public string[] WireSolution()=>target.SelectMany(i=>new[]{"Left "+Colors[i],"Right "+Colors[i]}).ToArray();
 }
 partial class MuseumMatch {
     static void InteractionChecks(){
