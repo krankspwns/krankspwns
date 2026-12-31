@@ -25,8 +25,30 @@ sealed class TrainDeparture {
 }
 #if UNITY_5_3_OR_NEWER
 public sealed partial class PartyTable {
+    float nextPatrolStep;
     partial void AnimateTrain(){
-        if(state.game=="last-train")stage.Departure(state.activity as TrainBallot,seats,SeatScale,reduce);
+        if(state.game!="last-train")return;
+        var patrol=privacy.Hidden||privateOpen||guide.Open?null:state.activity as TrainPatrol;
+        var d=Display();
+        var area=new Rect(d.x,Screen.height-d.y-260*d.scale,1280*d.scale,197*d.scale);
+        float turn=0;
+        if(patrol!=null&&!patrol.inside&&!waiting){
+            int move=(Input.GetKey(KeyCode.D)?1:0)-(Input.GetKey(KeyCode.A)?1:0);
+            if(move!=0&&Time.unscaledTime>=nextPatrolStep){
+                int step=Array.IndexOf(state.options,move<0?"Step left":"Step right");
+                if(step>=0){
+                    Send(step);
+                    nextPatrolStep=Time.unscaledTime+(float)(TrainBay.Width/5.4);
+                }
+            }
+            turn=((Input.GetKey(KeyCode.E)?1:0)-(Input.GetKey(KeyCode.Q)?1:0))*Time.unscaledDeltaTime*115;
+            if(Input.touchCount>0){
+                var t=Input.GetTouch(0);
+                if(area.Contains(t.position))turn-=t.deltaPosition.x*.2f/d.scale;
+            }
+        }
+        stage.Patrol(patrol,seats,SeatScale,reduce,area,cam.depth,turn);
+        stage.Departure(state.activity as TrainBallot,seats,SeatScale,reduce);
     }
 }
 
