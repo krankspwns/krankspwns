@@ -36,6 +36,17 @@ partial class MuseumMatch {
             v=m.Render();
             Require(!v.options.Any(s=>s.Contains("Report ")||s.Contains("Revive ")),"Remote body actions");
             var f=(MuseumFloor)v.activity;
+            foreach(int code in new[]{1,2}){
+                var text=new MuseumText(code);
+                Require(text.FloorSummary(f,v.detail).Contains(p[1].name)==(ms<5000),"Incident expiry");
+                Require((f.attacker==null)==(ms>=5000),"Expired name retained");
+                if(ms<25000)Require(text.Cameras(f).Contains(p[2].name)==(ms<5000),"Camera witness expiry");
+                Require(text.FloorAction("Go: Report Gallery").EndsWith("Gallery"),"Guest name translated");
+                Require(text.FloorAction("Go: Reset display 2 / Vault").Contains("2 / "+text.Word("Vault")),"Recovery index");
+                Require(text.FloorAction("Knock out Finn").EndsWith("Finn"),"Target name changed");
+                Require(Doors.All(d=>text.FloorAction("Lock "+d.name).Contains(text.Word(d.name.Split(' ')[0]))),"Lock labels");
+                Require(v.options.All(s=>f.Option(0,s)==s&&f.Option(code,s)!=s),"Untranslated controls");
+            }
             if(ms<25000){
                 Require(f.feed.Single(g=>g.look==p[4].look).bag,"Camera bag");
                 Require(!f.guests.Any(g=>g.look==p[4].look),"Camera leaked into floor");

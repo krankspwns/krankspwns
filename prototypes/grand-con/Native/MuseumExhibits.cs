@@ -74,7 +74,7 @@ partial class PartyTable {
             float top=y<39?y+20:y-39;
             var plate=new Rect(left,top,68,18);
             Box(plate,Ink);
-            Label(plate,"DELIVER",12,new Color(.63f,.94f,.81f));
+            Label(plate,MuseumLabel("Deliver").ToUpperInvariant(),12,new Color(.63f,.94f,.81f));
         }
     }
 }

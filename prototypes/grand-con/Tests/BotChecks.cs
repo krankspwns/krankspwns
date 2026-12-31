@@ -19,6 +19,12 @@ partial class MuseumMatch {
             bot.suspect=k%3==0?m.players.First(p=>p!=bot).id:-1;
             rng.rolls.Clear();
             var text=m.Statement(bot);int target=m.Ballot(bot);
+            foreach(int language in new[]{1,2}){
+                var translated=m.Statement(bot,language);
+                Require(translated!=text&&!translated.Contains("Thief"),"Bot statement localization");
+                if(!bot.thief&&bot.suspect>=0)Require(translated.Contains(m.names[bot.suspect]),"Missing witnessed name");
+                else Require(translated.Contains(new MuseumText(language).Word(Room(bot.pos))),"Incorrect alibi room");
+            }
             Emit(new{bot=bot.id,x=bot.pos.x,y=bot.pos.y,bot.suspect,text,target,rng.rolls,
                 people=m.players.Select(p=>new{p.id,p.name,p.alive,p.thief})});
         }
@@ -35,6 +41,11 @@ partial class MuseumMatch {
         Require(m.phase=="live","Repeated action before 650ms");
         m.now+=650;m.Think(medic);
         Require(m.phase=="discussion"&&m.report.Contains("reported You")&&m.chat.Count==m.Living.Count(),"Bot report and alibis");
+        foreach(string line in m.chat){
+            Require(m.meetingCall.Display(line,0)==line&&m.meetingCall.Display(line,1)!=line,"Bot transcript");
+            string pasted="You    /    "+line;
+            Require(m.meetingCall.Display(pasted,2)==pasted,"Player quote rewritten");
+        }
         m.Start();m.phase="live";
         foreach(var p in m.players){p.role="staff";p.pos=new Point(1260,150);}
         thief=m.players[1];thief.role="thief";thief.attack=0;thief.pos=new Point(240,240);
