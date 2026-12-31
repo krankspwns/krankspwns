@@ -6,6 +6,8 @@ public sealed partial class PartyTable {
     static void Expect(bool ok,string message){
         if(!ok)throw new InvalidOperationException(message);
     }
+    static string PracticeTip(View view)=>PracticeGuide.Hint(view.game,view.phase,view.options,
+        view.map?.Length>0,view.handActions!=null,view.draft!=null);
     static View GalleryCardFixture(View live){
         var note=new GalleryQuestion();
         note.Write("Which stamp identifies the maker?");
@@ -320,6 +322,10 @@ public sealed partial class PartyTable {
                 yield return FrameOnly;
                 capture(key);
             }
+            Expect(PracticeTip(v)!=null,"Missing initial hint for "+route);
+            pose("hint-"+route);
+            yield return FrameOnly;
+            capture("hint-"+route);
             switch(route){
                 case "crown-clash":
                     yield return Choose("Auto arrange");

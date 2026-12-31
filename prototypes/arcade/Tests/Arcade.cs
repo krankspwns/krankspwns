@@ -52,11 +52,21 @@ public sealed partial class PartyTable {
                     Expect(key==staged&&table.pending==beforeTutorial,"Example changed table");
                     if(key.StartsWith("example-solved-"))tutorial.Close();
                 }
+                if(key.StartsWith("hint-"))Expect(key==staged&&!tutorial.Open,"Guide still open");
+                if(key=="crown-calls"||key=="train-aisle"||key=="bridge"||key=="last-laugh"||
+                    key=="museum-briefing"||key=="gallery-ballot"){
+                    var tip=PracticeTip(table.pending);
+                    Expect(tip!=null&&tip.Length<=52,"Missing live phase hint in "+key);
+                }
                 Expect(seen.Add(key),"Duplicate capture");
                 if(key.StartsWith("fitting-")||IsStrike(key)||IsFloorSample(key)||IsMeetingSample(key)||IsJokerSample(key)||IsTrainSample(key)||IsGallerySample(key))Expect(key==staged,"Wrong model or sample");
                 staged=null;
             }
             foreach(int action in Scenario(()=>table.pending,Capture,sample=>{
+                if(sample.StartsWith("hint-")){
+                    Expect(sample=="hint-"+table.pending.game&&table.pending==beforeTutorial,"Hint changed practice");
+                    staged=sample;return;
+                }
                 if(sample.StartsWith("example-")){
                     bool retry=sample=="example-retry-"+table.pending.game;
                     if(retry){
@@ -237,7 +247,7 @@ public sealed partial class PartyTable {
                 Expect(table.Dispatch(table.pending,action),"Unexpected desktop fallback");
                 actions++;
             }
-            Expect(seen.Count==205&&seen.Count(k=>k.StartsWith("example-"))==12&&!tutorial.Open&&seen.Contains("museum-close")&&seen.Contains("museum-guests")&&seen.Count(IsGallerySample)==5&&seen.Contains("train-aisle")&&seen.Contains("train-cabin")&&seen.Count(IsTrainSample)==12&&seen.Contains("joker-seating")&&seen.Count(IsJokerPrivateSample)==3&&seen.Contains("joker-final")&&seen.Contains("joker-pairs")&&seen.Contains("last-laugh-three")&&seen.Contains("last-laugh")&&seen.Contains("bridge-bid")&&seen.Contains("bridge-call")&&seen.Contains("bridge-lead")&&seen.Contains("museum-briefing")&&seen.Contains("crown-calls")&&seen.Contains("crown-showdown")&&seen.Contains("gallery-claims")&&seen.Contains("gallery-ballot")&&staged==null,"Missing capture");
+            Expect(seen.Count==211&&seen.Count(k=>k.StartsWith("hint-"))==6&&seen.Count(k=>k.StartsWith("example-"))==12&&!tutorial.Open&&seen.Contains("museum-close")&&seen.Contains("museum-guests")&&seen.Count(IsGallerySample)==5&&seen.Contains("train-aisle")&&seen.Contains("train-cabin")&&seen.Count(IsTrainSample)==12&&seen.Contains("joker-seating")&&seen.Count(IsJokerPrivateSample)==3&&seen.Contains("joker-final")&&seen.Contains("joker-pairs")&&seen.Contains("last-laugh-three")&&seen.Contains("last-laugh")&&seen.Contains("bridge-bid")&&seen.Contains("bridge-call")&&seen.Contains("bridge-lead")&&seen.Contains("museum-briefing")&&seen.Contains("crown-calls")&&seen.Contains("crown-showdown")&&seen.Contains("gallery-claims")&&seen.Contains("gallery-ballot")&&staged==null,"Missing capture");
         }
         Console.WriteLine("24 six-game practice checks passed with "+actions+" actions");
     }

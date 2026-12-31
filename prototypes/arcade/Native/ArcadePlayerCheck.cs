@@ -78,6 +78,10 @@ public sealed partial class PartyTable {
     float savedYaw;
     bool savedInside;
     void StagePose(string sample){
+        if(sample.StartsWith("hint-")){
+            Expect(!guide.Open&&turnHints&&CanGuide&&HeaderTitle==PracticeTip(state),"Guide did not return to hints");
+            return;
+        }
         if(sample.StartsWith("example-")){
             bool retry=sample=="example-retry-"+state.game;
             if(retry){
@@ -278,6 +282,19 @@ public sealed partial class PartyTable {
             frame.ReadPixels(new Rect(0,0,Screen.width,Screen.height),0,0);
             frame.Apply();
             var pixels=frame.GetPixels32();
+            if(key.StartsWith("hint-")){
+                Expect(HeaderTitle!=null&&HeaderTitle==turnHint&&HeaderTitle!=state.title,"No active turn hint");
+                var display=Display();
+                int ink=0;
+                for(int y=9;y<63;y++)for(int x=396;x<760;x++){
+                    int row=Screen.height-1-(int)(display.y+y*display.scale);
+                    var p=pixels[row*Screen.width+(int)(display.x+x*display.scale)];
+                    if(p.g>190&&p.g>p.r+35&&p.b>140)ink++;
+                }
+                Expect(ink>30,"Missing turn hint text for "+key);
+                turnHints=false;
+                Expect(HeaderTitle==state.title,"Title did not return");
+            }
             if(key.StartsWith("example-")){
                 bool retry=key=="example-retry-"+state.game;
                 Expect(!privateOpen&&guide.Open&&guide.Solved==(retry?0:1),"Guide feedback mismatch");
@@ -290,7 +307,7 @@ public sealed partial class PartyTable {
                     if(px.r>200&&px.g>135&&px.b<175)gold++;
                 }
                 Expect(gold>850,"Missing highlighted guide answer");
-                if(!retry)guide.Close();
+                if(!retry){turnHints=true;guide.Close();}
             }
             if(key=="gallery-claims")Expect(!privateOpen&&!galleryCardVisible&&savedGallery==null,"Dossier remained visible");
             if(IsGallerySample(key))CheckGallery(key,pixels);
