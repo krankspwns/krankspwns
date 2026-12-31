@@ -263,6 +263,7 @@ sealed class JokerMove {
     public bool keep {get;private set;}
     public bool dragging {get;private set;}
     float startX,startY;
+    int? finger;
     public readonly int home;
     public JokerMove(int count,int first,int home=-1){this.count=count;this.first=first;this.home=home;}
     public int SeatNumber(int i)=>(i+home)%count+1;
@@ -271,11 +272,19 @@ sealed class JokerMove {
         return (640-465*(float)Math.Sin(a),365+237*(float)Math.Cos(a));
     }
     public bool Valid(int slot)=>slot>=first&&slot<count;
-    public bool Begin(int slot,float x,float y){
+    public bool Begin(int slot,float x,float y,int? touchId=null){
         Cancel();
         if(!Valid(slot))return false;
+        finger=touchId;
         from=slot;startX=x;startY=y;
         return true;
+    }
+    // IMGUI can translate a canceled touch into MouseUp. Reject it before
+    // testing for a tap or drop, including when another finger takes over.
+    public bool Retain(int? touchId,bool interrupted){
+        if(from>=0&&!interrupted&&finger==touchId)return true;
+        Cancel();
+        return false;
     }
     public void Track(float x,float y){
         if(from>=0&&(x-startX)*(x-startX)+(y-startY)*(y-startY)>=64)dragging=true;
@@ -292,7 +301,7 @@ sealed class JokerMove {
         from=selected;to=selected+delta;keep=true;
         return true;
     }
-    public void Cancel(){from=to=-1;keep=dragging=false;}
+    public void Cancel(){finger=null;from=to=-1;keep=dragging=false;}
 }
 
 // The picked card turns in place, holds briefly, then lands. The reverse
