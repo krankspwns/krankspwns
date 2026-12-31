@@ -1,6 +1,6 @@
 # Six-game migration progress
 
-No game has native player sign-off yet. Offline simulation results cover game rules only. Keep the web client available and the Mac performance queue closed.
+No game has native player sign-off yet. Offline checks cover rules and menu routing. Keep the web client available and the Mac performance queue closed.
 
 | Area | Implemented and checked in source | Remaining work |
 |---|---|---|
@@ -13,6 +13,8 @@ No game has native player sign-off yet. Offline simulation results cover game ru
 | Shared | 46 converted avatars, prototype stages, private views, offline practice menu, native practice routing, desktop menu, character selector, shop previews, local room service | Standalone room clients, legacy UI and animation parity, avatar equipment, accessibility, audio, help, languages, touch and mobile builds, guest/account access, inventory, progression, friends, invites, shops and room services |
 
 ## Practice checks
+
+The integrated .NET scenario passed 24 six-game runs including offline registration, character selection, shop restrictions, gameplay actions and returns. The same scenario has an opt-in Unity player check with seven frame captures. No native run or visual sign-off is recorded here. See README.md for both commands.
 
 Run `dotnet run --project prototypes/shared-unity/Tests/Collection.csproj` and `node prototypes/shared-unity/export-collection.cjs --check` to check the offline menu. All 46 previews, free character selection, restricted item checks and session reset passed. No purchases or account changes are supported.
 
@@ -40,5 +42,5 @@ The expanded C# parity run matched 16,117 draws across 240 games. The legacy JS 
 
 ## Next work
 
-Extend Last Train beyond sequential practice and implement native functional checks for the arcade. Gallery practice passed 180 headless matches, including 657 lot decisions and 73 tied votes. The local claim editor uses a 180 UTF-16 unit cap and permits immediate edits. Verify keyboard and touch input in Unity. Test the Last Laugh visuals on a native player when available. Continue remaining native game and shared flows. Require functional, visual and native evidence for every title and shared flow before any performance handoff.
+Extend Last Train beyond sequential practice and run the functional player check when a licensed Unity environment is available. Gallery practice passed 180 headless matches, including 657 lot decisions and 73 tied votes. The local claim editor uses a 180 UTF-16 unit cap and permits immediate edits. Verify keyboard and touch input in Unity. Test the Last Laugh visuals on a native player when available. Continue remaining native game and shared flows. Require functional, visual and native evidence for every title and shared flow before any performance handoff.
 Crown Clash matched 2,360 rows and 500 bot evaluations. Hidden Alliance matched 5,331 actions over 120 deals. Use the same test commands as Last Laugh in crown-clash and bridge.

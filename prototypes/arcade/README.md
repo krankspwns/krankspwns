@@ -23,15 +23,22 @@ node prototypes/shared-unity/validate.cjs
 node prototypes/arcade/test.cjs
 env -i "$(command -v node)" prototypes/arcade/rooms-test.cjs
 node test_rules.js
+dotnet run --project prototypes/arcade/Tests/Arcade.csproj
 ```
+
+The .NET 8 integration test loads the C# registration methods and drives the same offline menu dispatcher used by Unity. It checks a character change, restricted previews, six game entries, representative actions and returns to the menu. It does not render frames.
 
 A licensed Unity 6000.0.62f1 Mac editor with macOS build support is required for the native player. Reserve an idle Mac first, including checking with the Vault operator. The launcher lock covers participating launchers only. Choose one launch command and close all players before another build.
 
 ```sh
 bash prototypes/shared-unity/play.sh arcade
+# Optional offline functional run with seven local captures
+ARCADE_CHECK=1 bash prototypes/shared-unity/play.sh arcade
 # Optional functional session with two windows from one build
 LOCAL_SEATS=2 bash prototypes/shared-unity/play.sh arcade
 ```
+
+The functional run starts one visible player. Leave it in the foreground. It writes seven PNGs and a player log to a fresh check directory in `prototypes/arcade/BenchRuns/Unity6/Output`. It exits on routing errors, missing actors or a flat capture. Review the captures for legibility and the log for shader issues. This check dispatches option indices and cannot validate physical input, layout quality or multiplayer. It collects no performance metrics.
 
 Use Games to return, number keys or buttons to act and arrows to page. For local multiplayer choose Local rooms in both windows, create in one and join the matching code in the other. Add four bots for a six-seat Train journey. The private socket and in-memory room service last only for this session.
 

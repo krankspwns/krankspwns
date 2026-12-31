@@ -1,0 +1,102 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+public sealed partial class PartyTable {
+    static void Expect(bool ok,string message){
+        if(!ok)throw new InvalidOperationException(message);
+    }
+    static IEnumerable<int> Scenario(Func<View> current,Action<string> capture){
+        View Read(){
+            var v=current();
+            Expect(v!=null&&v.options!=null&&(v.options.Length>0||v.poll),"No interactive view");
+            Expect(v.actors?.Length>0&&v.names?.Length==v.actors.Length,"Invalid seats in "+v.game);
+            Expect(v.options.All(s=>!string.IsNullOrWhiteSpace(s)),"Empty action in "+v.game);
+            return v;
+        }
+        int Choose(string label){
+            var v=Read();
+            int slot=Array.IndexOf(v.options,label);
+            Expect(slot>=0,"Missing "+label+" in "+v.game+" / "+v.phase);
+            return slot;
+        }
+        var first=Read();
+        Expect(first.game=="arcade"&&first.routes?.Length==6,"Missing arcade");
+        yield return Choose("Characters");
+        yield return Choose("Next");
+        string avatar=Read().actors[0];
+        Expect(avatar!=first.actors[0],"Selection did not change");
+        yield return Choose("Equip");
+        foreach(string group in new[]{"Shop","Royal Shop"}){
+            yield return Choose(group);
+            Expect(!Read().options.Contains("Equip"),"Restricted character can be equipped");
+            yield return -3;
+        }
+        Expect(Read().actors[0]==avatar,"Preview changed equipment");
+        capture("arcade");
+        foreach(string route in new[]{"crown-clash","last-train","bridge","last-laugh","grand-con","gallery"}){
+            var home=Read();
+            int slot=Array.IndexOf(home.routes,route);
+            Expect(slot>=0,"No route for "+route);
+            yield return slot;
+            var v=Read();
+            Expect(v.arcade&&v.game==route&&v.actors[0]==avatar,"Route or avatar mismatch in "+route);
+            switch(route){
+                case "crown-clash":
+                    yield return Choose("Auto arrange");
+                    Expect(Read().cards?.Length==7,"Incomplete deal");
+                    capture(route);
+                    yield return Choose("Lock hand");
+                    for(int i=0;i<4;i++)yield return Choose("Skip call");
+                    for(int i=0;i<3;i++)yield return Choose("Reveal next row");
+                    yield return Choose("Standings");
+                    yield return Choose("Deal again");
+                    Expect(Read().cards?.Length==7,"Redeal failed");
+                    break;
+                case "last-train":
+                    yield return Choose("Inspector");
+                    Expect(Read().secret.StartsWith("Inspector")&&Read().train,"Missing private role");
+                    yield return 0;
+                    Expect(Read().phase=="Morning roll call","No morning");
+                    capture(route);
+                    break;
+                case "bridge":
+                    yield return Choose("2 deals");
+                    Expect(Read().phase!="Singaporean Bridge","Bridge failed to deal");
+                    capture(route);
+                    yield return 0;
+                    break;
+                case "last-laugh":
+                    yield return Choose("10 players");
+                    yield return Choose("Shuffle");
+                    yield return Choose("Deal");
+                    Expect(Read().names.Length==10&&Read().poll,"Missing ten-seat table");
+                    capture(route);
+                    yield return -2;
+                    break;
+                case "grand-con":
+                    yield return Choose("Enter museum");
+                    var map=Read().map;
+                    Expect(map!=null&&map.Length>=6,"Missing museum");
+                    int gallery=map.Single(tile=>tile.label=="Gallery").actionPlusOne-1;
+                    Expect(gallery==Choose("Gallery"),"Map route mismatch");
+                    yield return gallery;
+                    capture(route);
+                    break;
+                case "gallery":
+                    yield return Choose("12 players");
+                    if(Read().draft==null)yield return 0;
+                    Expect(Read().draft!=null,"Missing claims board");
+                    Read().draft="Check the seal";
+                    yield return Choose("Claim REAL.");
+                    Expect(Read().detail.Contains("Check the seal"),"Lost claim");
+                    yield return Choose("Vote REAL");
+                    Expect(Read().detail.Contains("Original evidence"),"No reveal");
+                    capture(route);
+                    break;
+            }
+            yield return -3;
+            Expect(Read().game=="arcade"&&Read().actors[0]==avatar&&!Read().arcade,"Broken return from "+route);
+        }
+    }
+}

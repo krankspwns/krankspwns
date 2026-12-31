@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <LangVersion>9</LangVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../shared-unity/Runtime/PracticeRouting.cs;../../shared-unity/Runtime/OfflineRoom.cs;../../shared-unity/Runtime/CollectionData.cs;../Native/ArcadeScenario.cs" />
+    <Compile Include="../../*/Native/*.cs" Exclude="../../arcade/Native/*.cs;../../last-laugh/Native/JokerTable.cs" />
+  </ItemGroup>
+</Project>
