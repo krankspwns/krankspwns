@@ -39,6 +39,9 @@ partial class PartyTable {
     partial void ReadTaskKeys(ref bool handled){
         if(!(state.activity is MuseumTasks m))return;
         handled=true;
+        int finish=System.Array.IndexOf(state.options,"Finish");
+        if(finish>=0){Send(finish);return;}
+        if(Input.GetMouseButton(0)&&Time.realtimeSinceStartup-lastPoll>.3f){Send(-2);return;}
         if(m.task!=2)return;
         int Axis(KeyCode up,KeyCode down)=>(Input.GetKeyDown(up)?1:0)-(Input.GetKeyDown(down)?1:0);
         int x=Axis(KeyCode.RightArrow,KeyCode.LeftArrow),y=Axis(KeyCode.DownArrow,KeyCode.UpArrow);
@@ -63,7 +66,7 @@ partial class PartyTable {
             case 3: DrawCircuit(m);break;
         }
         DrawTaskOption(state.options[state.options.Length-1],new Rect(195,701,245,55));
-        DrawTaskOption("Finish",new Rect(840,701,245,55),true);
+        if(System.Array.IndexOf(state.options,"Finish")>=0)Label(new Rect(840,701,245,55),"Finishing...",21,Gold);
     }
     void DrawWires(MuseumTasks m){
         for(int i=0;i<6;i++){
