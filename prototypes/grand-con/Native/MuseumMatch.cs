@@ -129,7 +129,8 @@ partial class MuseumMatch {
             witnessedUntil=now+5000;
         }
         var end=p.path?.Count>0?p.path.Last():q.pos;
-        double length=Math.Max(1,p.pos.Distance(end));
+        double length=p.pos.Distance(end);
+        if(length==0)length=1;
         tracks.Add((q.pos,new Point((end.x-p.pos.x)/length,(end.y-p.pos.y)/length),now));
         if(tracks.Count>10)tracks.RemoveAt(0);
         bodies.Add(new Body{victim=q,at=q.pos,time=now});

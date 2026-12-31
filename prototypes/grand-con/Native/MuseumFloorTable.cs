@@ -3,6 +3,7 @@ using UnityEngine;
 using static MuseumWorld;
 
 partial class PartyTable {
+    bool inspectFloor;
     partial void DrawFloorPlan(ref bool drawn){
         if(!(state.activity is MuseumFloor f))return;
         drawn=true;
@@ -10,13 +11,18 @@ partial class PartyTable {
             DrawStatue(f.grip);
             return;
         }
-        const float left=60,top=364,sx=.265f,sy=.176f;
-        var bounds=new Rect(left,top,Width*sx,Height*sy);
+        if(!privateOpen&&f.feed==null&&Button(new Rect(524,364,138,32),inspectFloor?"Full map":"Inspect"))
+            inspectFloor=!inspectFloor;
+        var plan=new MuseumFloor.Projection(f.center,inspectFloor&&f.feed==null);
+        float sx=plan.sx,sy=plan.sy,left=plan.left,top=plan.top;
+        var bounds=new Rect(60,364,MuseumFloor.PlanWidth,MuseumFloor.PlanHeight);
         var e=Event.current;
         if(!privateOpen&&!waiting&&e.type==EventType.MouseDown&&e.button==0&&bounds.Contains(e.mousePosition)){
-            f.target=new Point((e.mousePosition.x-left)/sx,(e.mousePosition.y-top)/sy);
-            e.Use();Send(-2);
+            var target=plan.World(e.mousePosition.x-bounds.x,e.mousePosition.y-bounds.y);
+            e.Use();
+            if(target.x>=0&&target.y>=0&&target.x<Width&&target.y<Height){f.target=target;Send(-2);}
         }
+        GUI.BeginGroup(bounds);
         foreach(var tile in state.map){
             if(tile.w<=0)continue;
             var area=new Rect(left+tile.x*sx,top+tile.y*sy,tile.w*sx,tile.h*sy);
@@ -28,16 +34,31 @@ partial class PartyTable {
             Box(new Rect(left+(float)o.at.x*sx,top+(float)o.at.y*sy,o.w*sx,o.h*sy),new Color(.06f,.13f,.18f));
         foreach(var p in f.route)
             Box(new Rect(left+(float)p.x*sx-2,top+(float)p.y*sy-2,5,5),Gold);
+        foreach(var job in f.jobs){
+            float x=left+(float)job.at.x*sx,y=top+(float)job.at.y*sy;
+            var color=job.symbol=="II"?new Color(.73f,.69f,.9f):job.symbol=="Deliver"?new Color(.61f,.94f,.76f):Gold;
+            float w=job.symbol=="Deliver"?56:16;
+            Box(new Rect(x-w/2,y-8,w,16),color);
+            Label(new Rect(x-w/2,y-10,w,20),job.symbol,12,Ink);
+        }
         foreach(var m in state.map){
             if(m.w>0)continue;
             float x=left+m.x*sx,y=top+m.y*sy;
             var color=m.label=="You"?Gold:m.label=="Down"?new Color(1,.4f,.3f):Color.cyan;
             Box(new Rect(x-4,y-4,9,9),color);
-            Label(new Rect(x-40,y>533?y-22:y+3,80,20),m.label,13,color);
+            Label(new Rect(x-40,y>168?y-22:y+3,80,20),m.label,13,color);
         }
+        foreach(var print in f.prints){
+            float x=left+(float)print.at.x*sx,y=top+(float)print.at.y*sy;
+            var color=new Color(.91f,.78f,.49f,print.opacity);
+            Box(new Rect(x-2,y-4,4,5),color);
+            Box(new Rect(x-1.5f,y+2,3,2),color);
+        }
+        GUI.EndGroup();
         if(f.feed!=null){DrawCameras(f);return;}
-        Label(new Rect(527,365,680,26),"Tap to walk    /    WASD or arrows    /    E job    /    R report",17,Gold);
-        Label(new Rect(527,392,680,164),state.detail,18,Color.white);
+        Label(new Rect(665,365,540,30),"Tap to walk    /    WASD or arrows    /    E job    /    R report",17,Gold);
+        Label(new Rect(527,397,680,134),state.detail,18,Color.white);
+        Label(new Rect(527,532,680,24),"! Job     /     ↑ Exhibit     /     II Statue     /     Inspect to see footprints",15,Gold);
     }
     void DrawCameras(MuseumFloor f){
         Label(new Rect(527,358,680,26),f.cameraStatus,17,Gold);
