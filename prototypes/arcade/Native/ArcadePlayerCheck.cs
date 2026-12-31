@@ -30,11 +30,14 @@ public sealed partial class PartyTable {
     }
     View savedMuseum;
     bool savedInspect;
+    int savedDirections;
     void StagePose(string sample){
         if(IsFloorSample(sample)){
             savedMuseum=state;
             savedInspect=inspectFloor;
-            inspectFloor=sample!="museum-cctv";
+            savedDirections=directionsPage;
+            directionsPage=sample=="museum-guide"?0:-1;
+            inspectFloor=sample!="museum-cctv"&&sample!="museum-guide";
             state=FloorFixture(state,sample);
             return;
         }
@@ -125,7 +128,7 @@ public sealed partial class PartyTable {
                 Expect(museumExhibits&&normalSight&&limitedSight,"Missing exhibits or vision textures");
                 CheckMuseumLight(key,pixels);
                 state=savedMuseum;savedMuseum=null;
-                inspectFloor=savedInspect;
+                inspectFloor=savedInspect;directionsPage=savedDirections;
             }
             if(savedCrown!=null){
                 int expected=key=="swords-fan"?9:key=="swords-impact"?1:0;

@@ -54,7 +54,9 @@ public sealed partial class PartyTable {
                     var visual=FloorFixture(table.pending,sample);
                     var floor=(MuseumFloor)visual.activity;
                     Expect(!visual.poll&&floor!=table.pending.activity&&((MuseumFloor)table.pending.activity).feed==null,"Fixture leaked");
-                    if(sample=="museum-cctv"){
+                    if(sample=="museum-guide"){
+                        Expect(floor.manual&&floor.guidePath.Length>0&&floor.choices.Length>=7,"Guide picker missing");
+                    }else if(sample=="museum-cctv"){
                         Expect(floor.feed.Length==6&&floor.feed[1].bag,"Camera count or carried exhibit");
                         for(int i=0;i<6;i++)Expect(MuseumWorld.Rooms[i].Has(floor.feed[i].pos),"Wrong camera");
                     }else if(sample=="museum-lit"||sample=="museum-blackout"){
@@ -78,7 +80,7 @@ public sealed partial class PartyTable {
                 Expect(table.Dispatch(table.pending,action),"Unexpected desktop fallback");
                 actions++;
             }
-            Expect(seen.Count==62&&seen.Contains("crown-calls")&&seen.Contains("crown-showdown")&&seen.Contains("gallery-claims")&&seen.Contains("gallery-ballot")&&staged==null,"Missing capture");
+            Expect(seen.Count==63&&seen.Contains("crown-calls")&&seen.Contains("crown-showdown")&&seen.Contains("gallery-claims")&&seen.Contains("gallery-ballot")&&staged==null,"Missing capture");
         }
         Console.WriteLine("24 six-game practice checks passed with "+actions+" actions");
     }

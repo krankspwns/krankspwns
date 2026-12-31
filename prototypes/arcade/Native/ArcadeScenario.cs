@@ -37,11 +37,16 @@ public sealed partial class PartyTable {
             names=live.names,actors=live.actors,activity=show,hits=result.losers,champions=result.champions,
             active=3,options=new[]{"Reveal next row"}};
     }
-    static bool IsFloorSample(string key)=>key=="museum-lit"||key=="museum-blackout"||key=="museum-exhibit"||key=="museum-inspect"||key=="museum-ghost"||key=="museum-cctv";
+    static bool IsFloorSample(string key)=>key=="museum-guide"||key=="museum-lit"||key=="museum-blackout"||key=="museum-exhibit"||key=="museum-inspect"||key=="museum-ghost"||key=="museum-cctv";
     static View FloorFixture(View live,string key){
         var source=(MuseumFloor)live.activity;
         var floor=new MuseumFloor{vision=source.vision,guests=source.guests,center=source.center,route=source.route,jobs=source.jobs,prints=source.prints};
-        if(key=="museum-cctv"){
+        if(key=="museum-guide"){
+            floor.choices=source.choices;
+            floor.guidePath=source.guidePath;
+            floor.guidance=source.guidance;
+            floor.manual=source.manual;
+        }else if(key=="museum-cctv"){
             floor.cameraStatus="CCTV    /    Sample    /    + carrying";
             floor.feed=MuseumWorld.Rooms.Select((room,i)=>new MuseumFloor.Guest(
                 room.at.Offset(120+40*i,160),live.names[i],i,i==1)).ToArray();
@@ -213,6 +218,18 @@ public sealed partial class PartyTable {
                     yield return Choose("Enter museum");
                     var map=Read().map;
                     Expect(map!=null&&map.Length>=6,"Missing museum");
+                    var directions=(MuseumFloor)Read().activity;
+                    directions.requestGuide=Array.FindIndex(directions.choices,c=>c.site==MuseumWorld.Rooms[2]);
+                    yield return -2;
+                    directions=(MuseumFloor)Read().activity;
+                    Expect(directions.manual&&directions.guidance=="Vault"&&directions.route.Length==0&&
+                        directions.guidePath.Last().Equals(MuseumWorld.Rooms[2].at.Offset(240,220)),"Vault directions");
+                    pose("museum-guide");
+                    yield return FrameOnly;
+                    capture("museum-guide");
+                    ((MuseumFloor)Read().activity).requestGuide=0;
+                    yield return -2;
+                    Expect(!((MuseumFloor)Read().activity).manual,"Guide reset failed");
                     ((MuseumFloor)Read().activity).target=new MuseumWorld.Point(300,240);
                     yield return -2;
                     Expect(Read().activity is MuseumFloor floor&&floor.route.Length>0&&floor.route.Last().x==300&&floor.route.Last().y==240,"Floor target lost");

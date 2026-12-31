@@ -12,6 +12,14 @@ No game has native player sign-off yet. Offline checks cover rules and menu rout
 | Gallery | C# practice for 4–12 seats with eight illustrated cases, rotating forgers, guided and timed turns, editable claims, private bot audits, verdicts, case files and team standings | Unity player checks, artwork and reveal animation review, live room timing and owner-authorized rooms |
 | Shared | 46 converted avatars with three fitting room clips each, prototype stages, private views, six practice guides, offline practice menu, native practice routing, desktop menu, character selector, shop previews, local room service and direct C# guest client | Native socket verification, legacy UI and animation parity, avatar equipment, accessibility, audio, interactive tutorials, languages, touch and mobile builds, guest/account access, inventory, progression, friends, invites, shops and room services |
 
+## The Grand Con route guidance
+
+Grand Con branch `b74fb69` adds automatic guidance, manual job and room selection, and a return to automatic mode. Carried exhibits take priority in automatic mode. Otherwise distance determines the nearest unfinished personal or recovery job. Staff fall back to shared statues. Guidance recalculates from the current position when the destination or door state changes. It never starts a walk. Cyan squares preserve the separate movement route.
+
+All 88 guidance paths matched the legacy route function across 11 starting points with each of seven closed doors and with all doors open. Tests covered a shared job completing during selection, arrival boundaries, the delivery override, staff and thief behavior, and motion off. The museum suite passed 48 matches and 156 meetings. All 24 integrated runs selected the Vault, checked the route without movement, then restored automatic mode. Unity reference compilation passed with 16 serialization warnings.
+
+The player check schedules an overview with the picker open. Native pointer input, small-screen labels, animation and route visibility remain unverified. The picker lists unfinished jobs only. The web job tray also lists completed jobs.
+
 ## The Grand Con exhibits and lighting
 
 Grand Con branch `6cd579b` adds the six room exhibits from the original lot sheet. Inspection uses the web wall positions. The overview moves the pictures below the room titles. Jobs, statues and pickup points have separate badges. A green ring shows where to deliver an exhibit. Motion off stops marker pulses. The light radius now uses the same rule as local sight, with 260 world units normally and 110 for non-thieves during a blackout. Job markers remain above the shading. CCTV stays independent of local lighting.
@@ -278,5 +286,5 @@ The expanded C# parity run matched 16,117 draws across 240 games. The legacy JS 
 
 ## Next work
 
-Continue Crown Clash meteor effects and The Grand Con route guidance. Run the expanded 62-frame functional check when a licensed Unity environment is available. Gallery practice passed 180 headless matches, including 641 lot decisions and 53 tied votes. The claim editor counts 180 Unicode code points. Guided mode permits immediate edits, timed mode enforces the two-second delay. Verify keyboard and touch input in Unity. Test the Last Laugh visuals on a native player when available. Continue remaining native game and shared flows. Require functional, visual and native evidence for every title and shared flow before any performance handoff.
+Continue Crown Clash meteor effects and The Grand Con job tray. Run the expanded 63-frame functional check when a licensed Unity environment is available. Gallery practice passed 180 headless matches, including 641 lot decisions and 53 tied votes. The claim editor counts 180 Unicode code points. Guided mode permits immediate edits, timed mode enforces the two-second delay. Verify keyboard and touch input in Unity. Test the Last Laugh visuals on a native player when available. Continue remaining native game and shared flows. Require functional, visual and native evidence for every title and shared flow before any performance handoff.
 Crown Clash matched 2,360 rows and 500 bot evaluations. Hidden Alliance matched 5,539 legal action sets and bot decisions over 120 deals. Use the same test commands as Last Laugh in crown-clash and bridge.
