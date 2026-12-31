@@ -90,6 +90,27 @@ public sealed partial class PartyTable {
             priorPreview=null;
         }
     }
+    int litFloor;
+    void CheckMuseumLight(string key,Color32[] pixels){
+        if(key!="museum-lit"&&key!="museum-blackout")return;
+        var d=Display();
+        int brightness=0,green=0;
+        // Compare the same unoccupied floor on the right of the guest.
+        for(int y=435;y<479;y+=2)for(int x=416;x<465;x+=2){
+            int row=Screen.height-1-(int)(d.y+y*d.scale);
+            var p=pixels[row*Screen.width+(int)(d.x+x*d.scale)];
+            brightness+=p.r+p.g+p.b;
+        }
+        // The delivery ring is 190 units left and 70 below the guest.
+        for(int y=507;y<550;y++)for(int x=71;x<114;x++){
+            int row=Screen.height-1-(int)(d.y+y*d.scale);
+            var p=pixels[row*Screen.width+(int)(d.x+x*d.scale)];
+            if(p.g>140&&p.g>p.r+22&&p.b>100)green++;
+        }
+        Expect(green>=8,"Missing delivery ring for "+key);
+        if(key=="museum-lit")litFloor=brightness;
+        else Expect(litFloor>0&&brightness<litFloor*.9f,"Blackout did not dim the floor");
+    }
     void CaptureTable(string key){
         Expect(cam&&seats?.Length==state.actors.Length,"Missing camera or actors");
         var frame=new Texture2D(Screen.width,Screen.height,TextureFormat.RGB24,false);
@@ -101,6 +122,8 @@ public sealed partial class PartyTable {
             if(IsFloorSample(key)){
                 Expect(museumFloorArt&&savedMuseum!=null,"Missing museum floor art or live table");
                 Expect(museumGuests&&museumGuests.width==1024&&museumGuests.height==1024,"Guest sheet missing or rescaled");
+                Expect(museumExhibits&&normalSight&&limitedSight,"Missing exhibits or vision textures");
+                CheckMuseumLight(key,pixels);
                 state=savedMuseum;savedMuseum=null;
                 inspectFloor=savedInspect;
             }

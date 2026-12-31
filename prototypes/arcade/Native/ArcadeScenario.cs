@@ -37,14 +37,23 @@ public sealed partial class PartyTable {
             names=live.names,actors=live.actors,activity=show,hits=result.losers,champions=result.champions,
             active=3,options=new[]{"Reveal next row"}};
     }
-    static bool IsFloorSample(string key)=>key=="museum-inspect"||key=="museum-ghost"||key=="museum-cctv";
+    static bool IsFloorSample(string key)=>key=="museum-lit"||key=="museum-blackout"||key=="museum-exhibit"||key=="museum-inspect"||key=="museum-ghost"||key=="museum-cctv";
     static View FloorFixture(View live,string key){
         var source=(MuseumFloor)live.activity;
-        var floor=new MuseumFloor{guests=source.guests,center=source.center,route=source.route,jobs=source.jobs,prints=source.prints};
+        var floor=new MuseumFloor{vision=source.vision,guests=source.guests,center=source.center,route=source.route,jobs=source.jobs,prints=source.prints};
         if(key=="museum-cctv"){
             floor.cameraStatus="CCTV    /    Sample    /    + carrying";
             floor.feed=MuseumWorld.Rooms.Select((room,i)=>new MuseumFloor.Guest(
                 room.at.Offset(120+40*i,160),live.names[i],i,i==1)).ToArray();
+        }else if(key=="museum-lit"||key=="museum-blackout"||key=="museum-exhibit"){
+            bool wall=key=="museum-exhibit";
+            floor.center=new MuseumWorld.Point(280,wall?150:300);
+            floor.vision=key=="museum-blackout"?110:260;
+            floor.route=Array.Empty<MuseumWorld.Point>();
+            floor.prints=Array.Empty<(MuseumWorld.Point,float)>();
+            floor.guests=new[]{new MuseumFloor.Guest(floor.center,"You",4,!wall,own:true)};
+            floor.jobs=wall?new[]{(MuseumWorld.Stations[0].at,"!")}:
+                new[]{(MuseumWorld.Stations[6].at,"!"),(MuseumWorld.Crates[0].at,"Deliver")};
         }else if(key=="museum-ghost"){
             floor.center=new MuseumWorld.Point(280,250);
             floor.guests=new[]{
@@ -211,7 +220,7 @@ public sealed partial class PartyTable {
                     Expect(gallery==Choose("Gallery"),"Map route mismatch");
                     yield return gallery;
                     capture(route);
-                    foreach(string sample in new[]{"museum-inspect","museum-ghost","museum-cctv"}){
+                    foreach(string sample in new[]{"museum-inspect","museum-ghost","museum-cctv","museum-exhibit","museum-lit","museum-blackout"}){
                         pose(sample);
                         yield return FrameOnly;
                         capture(sample);

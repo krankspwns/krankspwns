@@ -12,6 +12,14 @@ No game has native player sign-off yet. Offline checks cover rules and menu rout
 | Gallery | C# practice for 4–12 seats with eight illustrated cases, rotating forgers, guided and timed turns, editable claims, private bot audits, verdicts, case files and team standings | Unity player checks, artwork and reveal animation review, live room timing and owner-authorized rooms |
 | Shared | 46 converted avatars with three fitting room clips each, prototype stages, private views, six practice guides, offline practice menu, native practice routing, desktop menu, character selector, shop previews, local room service and direct C# guest client | Native socket verification, legacy UI and animation parity, avatar equipment, accessibility, audio, interactive tutorials, languages, touch and mobile builds, guest/account access, inventory, progression, friends, invites, shops and room services |
 
+## The Grand Con exhibits and lighting
+
+Grand Con branch `6cd579b` adds the six room exhibits from the original lot sheet. Inspection uses the web wall positions. The overview moves the pictures below the room titles. Jobs, statues and pickup points have separate badges. A green ring shows where to deliver an exhibit. Motion off stops marker pulses. The light radius now uses the same rule as local sight, with 260 world units normally and 110 for non-thieves during a blackout. Job markers remain above the shading. CCTV stays independent of local lighting.
+
+With Playwright and the legacy lot WebP available, run `CHROMIUM_PATH=/usr/bin/chromium node prototypes/grand-con/export-exhibits.cjs --check`. Chromium 156.0.8078.79 reproduced the exhibit and badge sheet and both light masks. C# checks covered all room assignments, marker states, pulse limits, motion off, both projections, thief sight and restoration. Vision matched the legacy rules across 48 trail samples. The museum suite passed 48 matches and 156 meetings. All 24 integrated scenario runs passed.
+
+The scripted player check includes a Lobby close-up and compares delivery views before and during a blackout. The native brightness and ring checks remain unrun. Verify thumbnail legibility, texture filtering and marker overlap on the player. The detailed 3D environment remains open.
+
 ## The Grand Con guest artwork
 
 Grand Con branch `76486c8` adds all 12 legacy 2D museum guests. Each match shuffles looks independently of roles. Local sight and CCTV use the same guest identity and separate visibility checks. Carriers show a bag, the local guest has a gold outline, ghosts use 38% opacity and bodies lie sideways. Walking uses three sampled poses and stops with reduced motion. Inspect shows individual names. The overview keeps other players’ names in the nearby list to limit overlap.
@@ -26,7 +34,7 @@ Grand Con branch `230cdcc` now uses the legacy 2D museum floor for navigation, i
 
 With Playwright available, run `CHROMIUM_PATH=/usr/bin/chromium node prototypes/grand-con/export-floor.cjs --check`. Chromium 156.0.8078.79 matched all 1,814,400 decoded pixels against a fresh legacy render. Projection checks covered six room centers and corners. The parity suite passed 48 matches, 156 meetings, 800 bot checks, 500 votes, 400 puzzles and all 4,096 circuit states. The 24 integrated runs checked that simulated CCTV occupants stay separate from the live practice match.
 
-Two additional scripted player frames cover inspection and a simulated CCTV wall. Neither frame has been captured in Unity here. Check texture import, legibility and input alignment on a native player. Dynamic exhibits and the 3D museum remain open.
+Two additional scripted player frames cover inspection and a simulated CCTV wall. Neither frame has been captured in Unity here. Check texture import, legibility and input alignment on a native player. The 3D museum remains open.
 
 ## Crown Clash comet
 
@@ -270,5 +278,5 @@ The expanded C# parity run matched 16,117 draws across 240 games. The legacy JS 
 
 ## Next work
 
-Continue The Grand Con exhibit and job presentation and Crown Clash meteor effects. Run the expanded 59-frame functional check when a licensed Unity environment is available. Gallery practice passed 180 headless matches, including 641 lot decisions and 53 tied votes. The claim editor counts 180 Unicode code points. Guided mode permits immediate edits, timed mode enforces the two-second delay. Verify keyboard and touch input in Unity. Test the Last Laugh visuals on a native player when available. Continue remaining native game and shared flows. Require functional, visual and native evidence for every title and shared flow before any performance handoff.
+Continue Crown Clash meteor effects and The Grand Con route guidance. Run the expanded 62-frame functional check when a licensed Unity environment is available. Gallery practice passed 180 headless matches, including 641 lot decisions and 53 tied votes. The claim editor counts 180 Unicode code points. Guided mode permits immediate edits, timed mode enforces the two-second delay. Verify keyboard and touch input in Unity. Test the Last Laugh visuals on a native player when available. Continue remaining native game and shared flows. Require functional, visual and native evidence for every title and shared flow before any performance handoff.
 Crown Clash matched 2,360 rows and 500 bot evaluations. Hidden Alliance matched 5,539 legal action sets and bot decisions over 120 deals. Use the same test commands as Last Laugh in crown-clash and bridge.
