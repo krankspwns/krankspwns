@@ -39,6 +39,7 @@ public sealed class LastLaugh {
     readonly Random random=new();
     readonly List<Action> actions=new();
     JokerRound round;
+    JokerSlide slide;
     JokerMove move;
     JokerBook book;
     int selected=-1;
@@ -57,6 +58,7 @@ public sealed class LastLaugh {
         deadline=clock()+(round.Taker==0?seconds*1000:random.Next(900,2700));
     }
     void Deal(int count){
+        slide=null;
         round=new JokerRound(count,random,firstSeat:(count-home)%count);
         book=new JokerBook();
         history.Clear();showHistory=false;
@@ -67,6 +69,7 @@ public sealed class LastLaugh {
         SetDeadline();
     }
     void Take(int index){
+        slide=null;
         int from=round.Source,to=round.Taker;
         previousSource=from;previousTarget=to;
         var pair=pairRank=round.Draw(index);
@@ -76,9 +79,15 @@ public sealed class LastLaugh {
         if(history.Count>60)history.Dequeue();
         SetDeadline();
     }
+    void Arrange(int from=-1,int to=-1){
+        if(from>=0&&from==to)return;
+        var before=round.Hands[0].ToArray();
+        if(from<0)round.ShuffleMine();else round.Move(from,to);
+        slide=new JokerSlide(before,round.Hands[0],clock,slide);
+    }
     void Select(int slot){
         if(selected<0){selected=slot;return;}
-        round.Move(selected,slot);
+        Arrange(selected,slot);
         selected=-1;
     }
     public PartyTable.View Step(int index){
@@ -92,7 +101,7 @@ public sealed class LastLaugh {
                 if(round==null&&arrangeCount>0){
                     Exchange(move.from,move.to);moveFrom=-1;
                 }else if(round!=null&&round.CanMove){
-                    round.Move(move.from,move.to);
+                    Arrange(move.from,move.to);
                     selected=move.keep?move.to:-1;
                 }
             }
@@ -149,7 +158,7 @@ public sealed class LastLaugh {
             Add("Rearrange",()=>{round=null;arrangeCount=count;});
         }else{
             var hands=round.Hands;
-            var local=new JokerLocalTable(round,book);
+            var local=new JokerLocalTable(round,book){slide=slide};
             view.activity=local;
             view.phase="Turn "+(round.Turn+1)+"   /   "+names[round.Taker]+" draw from "+names[round.Source];
             view.active=round.Taker;
@@ -166,7 +175,7 @@ public sealed class LastLaugh {
                 local.move=move=new JokerMove(hands[0].Count,0);
                 view.selected=selected;
                 view.detail+=selected<0?"   •   Drag a card or tap to move it":"   •   Tap its destination or tap again to cancel";
-                view.shuffleAction=Add("Shuffle mine",()=>{round.ShuffleMine();selected=-1;});
+                view.shuffleAction=Add("Shuffle mine",()=>{Arrange();selected=-1;});
                 view.handActions=Enumerable.Range(0,hands[0].Count).Select(slot=>
                     Add((selected<0?"Move ":"To ")+(slot+1),()=>Select(slot))).ToArray();
             }else if(round.Source==0)view.detail+="   •   Your hand is locked for this draw";
@@ -251,6 +260,7 @@ sealed class JokerFinal {
 // Local-only snapshot in View.activity. The circle and history never need card identities.
 sealed class JokerLocalTable : JokerCircle {
     public JokerMove move;
+    public JokerSlide slide;
     public readonly (string card,int other,bool received)? last;
     public readonly int startSlot=-1,startCount,arrival=-1;
     public readonly (int seat,string[] hand)[] watch;
@@ -268,6 +278,37 @@ sealed class JokerLocalTable : JokerCircle {
         if(counts[0]==0&&places[0]>0)
             watch=Enumerable.Range(1,counts.Length-1).Where(i=>counts[i]>0)
                 .Select(i=>(i,round.Hands[i].ToArray())).ToArray();
+    }
+}
+
+// Track only slot positions. A second reorder starts at the visible positions
+// of the cards, and neither polling nor changing the selection restarts motion.
+sealed class JokerSlide {
+    readonly float[] origin;
+    readonly Func<long> clock;
+    readonly long start;
+    public JokerSlide(string[] before,List<string> hand,Func<long> now,JokerSlide previous){
+        clock=now;start=clock();
+        origin=new float[hand.Count];
+        float progress=previous==null?1:Ease(start-previous.start);
+        for(int i=0;i<hand.Count;i++){
+            int old=Array.IndexOf(before,hand[i]);
+            origin[i]=previous==null?old:previous.Slot(old,progress);
+        }
+    }
+    public float Progress(bool reduced)=>reduced?1:Ease(clock()-start);
+    public float Slot(int index,float progress)=>origin[index]+(index-origin[index])*progress;
+    // Invert the x component of the browser's cubic-bezier(.2,.8,.2,1).
+    static float Ease(long elapsed){
+        if(elapsed<=0)return 0;
+        if(elapsed>=280)return 1;
+        float time=elapsed/280f,lo=0,hi=1;
+        for(int i=0;i<16;i++){
+            float t=(lo+hi)*.5f;
+            if(t*(.6f+t*(t-.6f))<time)lo=t;else hi=t;
+        }
+        float u=(lo+hi)*.5f;
+        return u*(2.4f+u*(-1.8f+.4f*u));
     }
 }
 
