@@ -8,7 +8,7 @@ require('node:readline').createInterface({input:process.stdin}).on('line',line=>
    const r=c.records.slice(0,6).find(r=>r.source===source);
    return {source,ownerId:String(i),text:t.genuine?r.genuine:r.forged,replacement:t.genuine?r.oppositeGenuine:r.oppositeForged};
  });
- const room={lot:0,lots:[{caseId:c.id,genuine:t.genuine}],score,documents,history:[],electorate,votes:t.votes.map(x=>x?'approve':'reject')};
+ const room={players:electorate.map(id=>({id})),lot:0,lots:[{caseId:c.id,genuine:t.genuine}],score,documents,history:[],electorate,votes:t.votes.map(x=>x?'approve':'reject')};
  R.deliver(room,String(t.changed));R.settle(room);
  assert.equal(room.tamper.original,t.original);assert.equal(room.tamper.altered,t.received);
  assert.deepEqual(score,{house:t.house,ring:t.con});
