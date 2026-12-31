@@ -31,30 +31,39 @@ public sealed partial class PartyStage {
     }
 }
 partial class PartyTable {
-    readonly Rect[] guestLabels=new Rect[12];
+    readonly Rect[] guestLabels=new Rect[24];
+    int markerLabelCount;
     int guestLabelCount;
     void DrawGuestLabels(MuseumFloor f){
-        guestLabelCount=0;
+        guestLabelCount=markerLabelCount=0;
         if(f.guests==null||privacy.Hidden||guide.Open||f.grip!=null)return;
         var style=new GUIStyle(GUI.skin.label){fontSize=14,alignment=TextAnchor.MiddleCenter,
             clipping=TextClipping.Clip,wordWrap=false,richText=false};
         style.normal.textColor=new Color(1,.95f,.84f);
-        foreach(var g in f.guests){
-            if(!stage.GuestAnchor(f,g,out float x,out float y))continue;
-            var content=new GUIContent(g.name);
+        int used=0;
+        bool PlaceTag(float x,float y,string name){
+            var content=new GUIContent(name);
             float width=Mathf.Clamp(style.CalcSize(content).x+12,42,190);
             var tag=new Rect(Mathf.Clamp(x-width/2,0,1280-width),Mathf.Max(63,y-11),width,22);
             bool free=false;
             for(int row=0;row<3;row++){
                 free=true;
-                for(int j=0;j<guestLabelCount;j++)if(tag.Overlaps(guestLabels[j])){free=false;break;}
+                for(int j=0;j<used;j++)if(tag.Overlaps(guestLabels[j])){free=false;break;}
                 if(free)break;
                 tag.y-=23;
             }
-            if(!free||tag.y<63||guestLabelCount>=guestLabels.Length)continue;
-            guestLabels[guestLabelCount++]=tag;
+            if(!free||tag.y<63||used>=guestLabels.Length)return false;
+            guestLabels[used++]=tag;
             Box(tag,new Color(.035f,.045f,.08f,.84f));
             GUI.Label(tag,content,style);
+            return true;
+        }
+        foreach(var g in f.guests)
+            if(stage.GuestAnchor(f,g,out float gx,out float gy)&&PlaceTag(gx,gy,g.name))guestLabelCount++;
+        for(int i=0;i<(f.jobs?.Length??0);i++){
+            if(!f.Marker(i,0,true,out var b)||!stage.MarkerLabel(f,b,out float x,out float y))continue;
+            style.normal.textColor=b.delivery?new Color32(161,239,207,255):new Color32(246,227,168,255);
+            if(PlaceTag(x,y,MuseumWords.Destination(b.title)))markerLabelCount++;
         }
     }
 }
