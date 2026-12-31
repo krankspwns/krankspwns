@@ -18,10 +18,12 @@ partial class OfflineRoom {
     Item selected=Roster.Single(a=>a.id=="fox"&&a.group==0);
     PartyTable.View Home(){
         section=-1;
+        var actors=new[]{"fox","panda","rabbit","ninja"};
+        PracticeSeats.Equip(actors,selected.id);
         return new PartyTable.View{
             title="THE GAME ROOM",game="arcade",phase="Offline practice",
             detail="Playing as "+selected.name+". Choose a table or browse the collection.\nUse the desktop launcher for local rooms.",
-            actors=new[]{selected.id,"panda","rabbit","ninja"},names=new[]{"You","Mochi","Pip","Kira"},
+            actors=actors,names=new[]{"You","Mochi","Pip","Kira"},
             options=Games.Concat(Sections).ToArray(),routes=Routes,active=0
         };
     }
