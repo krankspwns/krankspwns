@@ -41,7 +41,7 @@ public sealed partial class PartyStage {
     Camera hallCamera;
     readonly Transform[] walls=new Transform[7],backs=new Transform[7],shadows=new Transform[12];
     int lastDoor=-1,direction;
-    float crossed,look,fromLook;
+    float crossed,look,fromLook,arm=1.6f;
     void BuildHall(){
         hall=TrainGroup("Sleeper corridor");
         hall.position=new Vector3(0,500,0);
@@ -92,12 +92,13 @@ public sealed partial class PartyStage {
         Prop(compartment,sphere,2.41f,.82f,-.86f,.72f,.31f,1.2f,cream);
         Prop(compartment,cube,1.02f,.74f,-.86f,1.92f,.12f,1.35f,accent);
     }
-    internal void Patrol(TrainPatrol p,AvatarRig[] seats,float scale,bool calm,Rect viewport,float depth,float turn){
+    internal void Patrol(TrainPatrol p,AvatarRig[] seats,float scale,bool calm,Rect viewport,float depth,float turn,TrainWalk walk,bool confirmed){
         if(p==null){
             if(lastDoor>=0){
                 hall.gameObject.SetActive(false);
+                seats[0].root.gameObject.SetActive(true);
                 RestoreTraveller(seats,0,scale);
-                lastDoor=-1;look=0;
+                lastDoor=-1;look=0;arm=1.6f;
             }
             return;
         }
@@ -105,7 +106,7 @@ public sealed partial class PartyStage {
         hall.gameObject.SetActive(true);
         hallCamera.depth=depth+1;hallCamera.pixelRect=viewport;
         if(lastDoor!=p.door){
-            direction=lastDoor<0?0:TrainBay.Travel(lastDoor,p.door,p.size);
+            direction=confirmed||lastDoor<0?0:TrainBay.Travel(lastDoor,p.door,p.size);
             lastDoor=p.door;crossed=Time.unscaledTime;
             fromLook=look+(float)new TrainBay(p.size,p.door,-direction).yaw*Mathf.Rad2Deg;
             if(direction!=0&&!calm)look=direction*34;
@@ -127,20 +128,35 @@ public sealed partial class PartyStage {
         look=Mathf.Clamp(look+turn,-56,56);
         float u=calm||direction==0||p.hidden||p.inside?1:Mathf.SmoothStep(0,1,(Time.unscaledTime-crossed)/.2f);
         var past=walls[3-direction];
-        var origin=Vector3.Lerp(past.TransformPoint(new Vector3(0,0,-.87f)),hall.position+new Vector3(0,0,-.87f),u);
+        var local=p.inside?(0d,-.87):walk.Position;
+        var origin=Vector3.Lerp(past.TransformPoint(new Vector3(0,0,-.87f)),
+            hall.position+new Vector3((float)local.Item1,0,(float)local.Item2),u);
         var actor=seats[0];
-        float stride=u>=1?0:Mathf.Sin(u*2*Mathf.PI)*28;
+        float stride=calm||p.inside||p.hidden?0:u<1?Mathf.Sin(u*2*Mathf.PI)*28:
+            Mathf.Sin(Time.unscaledTime*15)*(float)walk.pace*28;
         actor.root.localScale=Vector3.one;
         actor.root.position=p.inside?compartment.position+new Vector3(-.76f,0,-1.15f):
             p.hidden?hall.position+new Vector3(-.64f,0,-3.33f):origin+Vector3.up*(Mathf.Abs(stride)*.002f);
-        actor.root.rotation=Quaternion.Euler(0,p.inside?0:p.hidden?180:u<1?-direction*90:160,0);
+        actor.root.rotation=Quaternion.Euler(0,p.inside?0:p.hidden?180:u<1?-direction*90:(float)walk.angle+walls[3+walk.Bay].localEulerAngles.y,0);
         actor.Joint("Leg_L").localRotation=Quaternion.Euler(stride,0,0);
         actor.Joint("Leg_R").localRotation=Quaternion.Euler(-stride,0,0);
         var camera=hallCamera.transform;
         if(p.inside)camera.position=compartment.position+new Vector3(0,1.35f,-3.8f);
         else if(p.hidden)camera.position=hall.position+new Vector3(.15f,1.64f,-3.52f);
-        else camera.position=origin+Vector3.Lerp(past.rotation*new Vector3(0,1.38f,-2.37f),new Vector3(0,1.38f,-2.37f),u);
-        camera.rotation=Quaternion.Euler(9,p.inside?0:Mathf.LerpAngle(fromLook,look,u),0);
+        else{
+            float yaw=Mathf.LerpAngle(fromLook,look,u)+walls[3+walk.Bay].localEulerAngles.y;
+            var heading=Quaternion.Euler(0,yaw,0);
+            var shoulder=origin-hall.position+heading*Vector3.right*.34f;
+            if(!walk.Open(shoulder.x,shoulder.z))shoulder=origin-hall.position;
+            float room=(float)walk.Clearance(shoulder.x,shoulder.z,yaw*Mathf.Deg2Rad);
+            arm=calm?room:Mathf.Min(room,Mathf.Lerp(arm,room,1-Mathf.Exp(-4*Time.unscaledDeltaTime)));
+            actor.root.gameObject.SetActive(arm>.75f);
+            camera.position=hall.position+shoulder+Vector3.up*(1.5f+arm*.16f)-heading*Vector3.forward*arm;
+            camera.rotation=Quaternion.Euler(11,yaw,0);
+            return;
+        }
+        actor.root.gameObject.SetActive(true);
+        camera.rotation=Quaternion.Euler(9,p.inside?0:look,0);
     }
 }
 #endif

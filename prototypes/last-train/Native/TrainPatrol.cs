@@ -35,7 +35,7 @@ public sealed partial class PartyTable {
         if(!(state.activity is TrainPatrol p))return;
         drawn=true;
         if(privateOpen)return;
-        if(!p.inside)Label(new Rect(455,221,370,34),"Walk    A / D      Look    Q / E or swipe",16,Color.white);
+        if(!p.inside)Label(new Rect(372,221,536,34),"Walk  WASD or left drag    Look  Q / E or right drag",16,Color.white);
         Color wood=new Color(.35f,.18f,.12f),jade=new Color(.08f,.32f,.33f);
         Color lamp=new Color(1,.84f,.54f),alert=new Color(1,.5f,.34f);
         void Tile(float x,float y,float w,float h,Color c)=>Box(new Rect(x,y,w,h),c);

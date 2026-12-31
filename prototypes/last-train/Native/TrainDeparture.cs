@@ -25,30 +25,48 @@ sealed class TrainDeparture {
 }
 #if UNITY_5_3_OR_NEWER
 public sealed partial class PartyTable {
-    float nextPatrolStep;
+    readonly TrainWalk hallWalk=new TrainWalk();
+    int patrolFinger=-1;
+    Vector2 patrolStart;
     partial void AnimateTrain(){
-        if(state.game!="last-train")return;
+        if(state.game!="last-train"){hallWalk.Clear();return;}
         var patrol=privacy.Hidden||privateOpen||guide.Open?null:state.activity as TrainPatrol;
         var d=Display();
         var area=new Rect(d.x,Screen.height-d.y-260*d.scale,1280*d.scale,197*d.scale);
         float turn=0;
-        if(patrol!=null&&!patrol.inside&&!waiting){
+        if(patrol==null||patrol.inside){hallWalk.Clear();patrolFinger=-1;}
+        bool confirmed=patrol!=null&&!patrol.inside&&hallWalk.Sync(patrol.size,patrol.door);
+        if(patrol!=null&&!patrol.inside){
+            if(!waiting&&hallWalk.Request!=0)hallWalk.Reject();
             int move=(Input.GetKey(KeyCode.D)?1:0)-(Input.GetKey(KeyCode.A)?1:0);
-            if(move!=0&&Time.unscaledTime>=nextPatrolStep){
-                string label=state.roomActivity=="patrol"?(move<0?"Left":"Right"):(move<0?"Step left":"Step right");
-                int step=Array.IndexOf(state.options,label);
-                if(step>=0){
-                    Send(step);
-                    nextPatrolStep=Time.unscaledTime+(float)(TrainBay.Width/5.4);
-                }
-            }
+            int away=(Input.GetKey(KeyCode.S)?1:0)-(Input.GetKey(KeyCode.W)?1:0);
+            var stick=new Vector2(move,away);
             turn=((Input.GetKey(KeyCode.E)?1:0)-(Input.GetKey(KeyCode.Q)?1:0))*Time.unscaledDeltaTime*115;
-            if(Input.touchCount>0){
-                var t=Input.GetTouch(0);
-                if(area.Contains(t.position))turn-=t.deltaPosition.x*.2f/d.scale;
+            if(Input.touchCount==0)patrolFinger=-1;
+            for(int i=0;i<Input.touchCount;i++){
+                var t=Input.GetTouch(i);
+                if(t.phase==TouchPhase.Ended||t.phase==TouchPhase.Canceled){
+                    if(t.fingerId==patrolFinger)patrolFinger=-1;
+                    continue;
+                }
+                if(t.phase==TouchPhase.Began&&area.Contains(t.position)&&t.position.x<area.center.x){
+                    patrolFinger=t.fingerId;patrolStart=t.position;
+                }
+                if(t.fingerId==patrolFinger){
+                    var drag=(t.position-patrolStart)/(70*d.scale);
+                    stick=drag.magnitude<.12f?Vector2.zero:Vector2.ClampMagnitude(new Vector2(drag.x,-drag.y),1);
+                }else if(area.Contains(t.position)&&t.position.x>=area.center.x)turn-=t.deltaPosition.x*.2f/d.scale;
+            }
+            int crossing=waiting?0:hallWalk.Move(Time.unscaledDeltaTime,stick.x,stick.y,patrol.hidden);
+            if(crossing!=0){
+                string label=state.roomActivity=="patrol"?(crossing<0?"Left":"Right"):(crossing<0?"Step left":"Step right");
+                int step=Array.IndexOf(state.options,label);
+                if(step>=0)Send(step);
+            }
+            if(!waiting&&state.poll&&Input.touchCount>0&&Time.realtimeSinceStartup-lastPoll>.1f)Send(-2);
             }
         }
-        stage.Patrol(patrol,seats,SeatScale,reduce,area,cam.depth,turn);
+        stage.Patrol(patrol,seats,SeatScale,reduce,area,cam.depth,turn,hallWalk,confirmed);
         stage.Departure(state.activity as TrainBallot,seats,SeatScale,reduce);
     }
 }
