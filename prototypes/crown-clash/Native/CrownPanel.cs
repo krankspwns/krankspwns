@@ -6,10 +6,12 @@ public sealed partial class PartyTable {
     string crownMark;
     Texture2D crownDamage,crownGlow;
     static readonly Color crownFelt=new Color(.08f,.18f,.25f),crownLoss=new Color(.46f,.11f,.16f);
+    partial void SampleCrownTime(ref float age);
     readonly int[] volleyTarget=new int[1];
     partial void PrepareShowdown(ref int[] targets,ref float elapsed,ref bool customStrike){
         if(!(state.activity is CrownShowdown current)||current.style!="swords")stage.ClearVolley();
         if(!(state.activity is CrownShowdown show))return;
+        SampleCrownTime(ref elapsed);
         targets=show.targets;
         elapsed-=show.cascade;
         if(show.style!="swords")return;
@@ -52,7 +54,9 @@ public sealed partial class PartyTable {
             crownDamage=layers?Resources.Load<Texture2D>("Crown/"+crownMark+"-ov"):null;
             crownGlow=layers?Resources.Load<Texture2D>("Crown/"+crownMark+"-gl"):null;
         }
-        float age=reduce?10:Time.time-changed;
+        float age=Time.time-changed;
+        SampleCrownTime(ref age);
+        if(reduce)age=10;
         int columnsPerRow=Math.Min(4,show.cards.Length);
         float pitch=1188f/columnsPerRow;
         for(int i=0;i<show.cards.Length;i++){
