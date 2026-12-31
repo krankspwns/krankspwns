@@ -14,8 +14,16 @@ public sealed partial class GalleryMatch {
         var v=m.Step(-1);
         v=m.Step(Array.IndexOf(v.options,m.PaceLabel));
         v=m.Step(Array.IndexOf(v.options,"12 players"));
+        void Clock(string time,bool urgent){
+            var art=(GalleryExhibit)v.activity;
+            if(art.Countdown!=time||art.Urgent!=urgent)throw new Exception("Dossier clock "+time);
+        }
+        Clock("0:30",false);
+        now=m.deadline-10001;v=m.Step(-2);Clock("0:11",false);
+        now++;v=m.Step(-2);Clock("0:10",true);
+        now=m.deadline-1;v=m.Step(-2);Clock("0:01",true);
         now=m.deadline;
-        v=m.Step(-2);
+        v=m.Step(-2);Clock("2:00",false);
         var check=((GalleryExhibit)v.activity).card;
         if(!v.refreshPrivate||!check.Select(11))throw new Exception("Private selection");
         now+=3000;
@@ -26,5 +34,8 @@ public sealed partial class GalleryMatch {
         v=m.Step(-2);
         if(m.phase!="voting"||m.audit!=null||((GalleryExhibit)v.activity).card!=null)
             throw new Exception("Expired check spent");
+        Clock("0:30",false);
+        now=m.deadline;v=m.Step(-2);Clock("",false);
+        if(m.phase!="reveal"||!m.missed||m.audit!=null)throw new Exception("Late dossier action");
     }
 }

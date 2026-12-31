@@ -49,6 +49,8 @@ sealed partial class GalleryExhibit {
     };
     public string notice,seller;
     public int round;
+    public string Countdown=>secondsLeft>0?$"{secondsLeft/60}:{secondsLeft%60:00}":"";
+    public bool Urgent=>secondsLeft>0&&secondsLeft<=10;
     public bool timedOpening;
     public float OpeningFraction=>timedOpening?System.Math.Max(0,System.Math.Min(30,secondsLeft))/30f:0;
     public string OpeningHelp(int language){
