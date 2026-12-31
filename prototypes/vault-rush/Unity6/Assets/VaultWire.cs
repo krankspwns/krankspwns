@@ -59,7 +59,7 @@ public sealed class VaultLink:IDisposable {
     // Lobby changes the host or a player asked for, sent one at a time between polls.
     public readonly ConcurrentQueue<JObject> orders=new();
     public volatile string notice; // the room's last refusal, such as uneven teams, for the lobby to show
-    public volatile bool easyBots,teamMode; // sent with Start, as the web does
+    public volatile bool easyBots,teamMode,preferRender; // sent with Start, as the web does
     public string id,code;
     public string Site=>gateway.GetLeftPart(UriPartial.Authority);
     string token;
@@ -103,7 +103,7 @@ public sealed class VaultLink:IDisposable {
     async Task<JObject> Request(string op,string name=null,JObject extra=null){
         var data=new JObject{["action"]=op,["code"]=code,["name"]=name,["pid"]=id,["tok"]=token};
         // Only the lobby's own fields. The seat, code and action always come from this link.
-        if(extra!=null)foreach(var f in new[]{"team","easy","target","side","remove"})if(extra[f]!=null)data[f]=extra[f];
+        if(extra!=null)foreach(var f in new[]{"team","easy","target","side","remove","preferRender"})if(extra[f]!=null)data[f]=extra[f];
         long before=Now;
         using var response=op=="health"?await http.GetAsync(gateway+"?health=1",cancel):
             await http.PostAsync(gateway,new StringContent(data.ToString(Formatting.None),Encoding.UTF8,"application/json"),cancel);
@@ -127,9 +127,17 @@ public sealed class VaultLink:IDisposable {
     public Task Enter(string join,string name)=>Task.Run(async()=>{
         code=join.Trim().ToUpperInvariant();
         try{
-            var health=await Request("health");
-            if(!health.Value<bool>("authenticated")||health.Value<int>("protocol")!=1||health.Value<int>("map")!=43)
-                throw new Denied("Gateway or map mismatch");
+            // The lobby lives on the gateway, so a sleeping or updating game server keeps no one out, as on the web:
+            // VaultReadiness gates Start. Only a newer map turns this build away, since it can't play that run.
+            // A cold server can hold the check for seconds, so the room opens after 3 s regardless.
+            var check=Request("health");
+            if(await Task.WhenAny(check,Task.Delay(3000,cancel))!=check)_=check.ContinueWith(t=>t.Exception,TaskContinuationOptions.OnlyOnFaulted);
+            else{
+                JObject health=null;
+                try{health=await check;}catch(Exception)when(!cancel.IsCancellationRequested){}
+                if(health?["authenticated"] is JValue{Value:true}&&health["protocol"] is JValue{Value:1L}&&health["map"] is JValue{Type:JTokenType.Integer} map&&(long)map>VaultReadiness.Map)
+                    throw new Denied("Update the game: the server is newer");
+            }
             ready=true;
             var room=await Request(code==""?"create":"join",name);
             id=(string)room["meId"];code=(string)room["code"];token=(string)room["tok"];room.Remove("tok");
@@ -152,7 +160,7 @@ public sealed class VaultLink:IDisposable {
                         // Answer a press within a tenth of a second, and otherwise look every 400 ms.
                         for(int i=0;i<4&&orders.IsEmpty&&!launch;i++)await Task.Delay(100,cancel);
                         JObject order=null;bool start=false;
-                        if(launch){launch=false;start=true;order=new JObject{["team"]=teamMode,["easy"]=easyBots};}
+                        if(launch){launch=false;start=true;order=new JObject{["team"]=teamMode,["easy"]=easyBots,["preferRender"]=preferRender};}
                         else orders.TryDequeue(out order);
                         if(order!=null){
                             // A refusal such as uneven teams keeps the room open, as on the web.

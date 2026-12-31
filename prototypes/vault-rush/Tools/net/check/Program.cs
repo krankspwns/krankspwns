@@ -66,6 +66,131 @@ class Check{
     await a.SignOut();if(a.SignedIn)throw new Exception("Still signed in");
     Console.WriteLine("C# account OK: code sign-in, stats, refresh and sign out");
  }
+ static void Expect(bool ok,string what){if(!ok)throw new Exception(what);}
+ // Answers health checks from a script and records what was asked, so readiness never touches a network.
+ sealed class Health:HttpMessageHandler{
+    public volatile string reply="{}";public volatile int status=200,wakes,checks;public volatile string cookie;
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage m,CancellationToken ct){
+        if(m.RequestUri.AbsolutePath=="/health")wakes++;
+        else{checks++;Expect(m.RequestUri.PathAndQuery=="/api/vault?health=1","Health path "+m.RequestUri);}
+        if(m.Headers.Contains("Cookie"))cookie="sent";
+        return Task.FromResult(new HttpResponseMessage((System.Net.HttpStatusCode)status){Content=new StringContent(reply)});
+    }
+ }
+ // A latency route as the game servers answer it: pong to ping, after a delay.
+ static async Task Route(System.Net.HttpListener l,int delay){
+    while(l.IsListening){
+        System.Net.HttpListenerContext c;try{c=await l.GetContextAsync();}catch{return;}
+        _=Task.Run(async()=>{
+            var ws=(await c.AcceptWebSocketAsync(null)).WebSocket;var buf=new byte[16];
+            try{while(ws.State==System.Net.WebSockets.WebSocketState.Open){
+                var r=await ws.ReceiveAsync(new ArraySegment<byte>(buf),CancellationToken.None);
+                if(r.MessageType==System.Net.WebSockets.WebSocketMessageType.Close)break;
+                await Task.Delay(delay);
+                await ws.SendAsync(new ArraySegment<byte>(System.Text.Encoding.UTF8.GetBytes("pong")),System.Net.WebSockets.WebSocketMessageType.Text,true,CancellationToken.None);
+            }}catch{}
+        });
+    }
+ }
+ // Server choice, the socket allowlist and readiness, all offline: nothing here connects beyond this computer.
+ static async Task ServersCheck(){
+    foreach(var ok in new[]{"wss://vault.krankspwns.cc.cd/play","wss://krankspwns-vault-rush.onrender.com/play","wss://VAULT.krankspwns.cc.cd:443/play"})
+        Expect(VaultServers.LiveSocket(new Uri(ok)),"Refused "+ok);
+    Expect(VaultServers.LiveSocket(new Uri("wss://vault.krankspwns.cc.cd/latency"),"/latency"),"Refused latency route");
+    foreach(var bad in new[]{"ws://vault.krankspwns.cc.cd/play","wss://vault.krankspwns.cc.cd:8443/play","wss://evil.vault.krankspwns.cc.cd/play",
+        "wss://vault.krankspwns.cc.cd.example.com/play","wss://u:p@vault.krankspwns.cc.cd/play","wss://vault.krankspwns.cc.cd/play?x=1","wss://vault.krankspwns.cc.cd/other",
+        "wss://krankspwns.vercel.app/play","wss://a.livekit.cloud/play","wss://realtime.ably.io/play","ws://127.0.0.1:3194/play","wss://vault.krankspwns.cc.cd/latency"})
+        Expect(!VaultServers.LiveSocket(new Uri(bad)),"Allowed "+bad);
+    Expect(VaultServers.TestSocket(new Uri("ws://127.0.0.1:3194/play"))&&!VaultServers.TestSocket(new Uri("ws://127.0.0.1:3195/play")),"Test socket rule");
+    (string[] a,bool live)[] picks={(new string[0],true),(new[]{"-live"},true),(new[]{"-room"},false),(new[]{"-room","-live"},true),(new[]{"-room","-local"},false),
+        (new[]{"-local"},false),(new[]{"-pilot","Amber"},false),(new[]{"-pilot","Amber","-live"},false),(new[]{"-room","-screen-fullscreen","0"},false)};
+    foreach(var (a,live) in picks)Expect(VaultServers.PickLive(a)==live,"Pick "+string.Join(" ",a));
+    using(var signedLive=new VaultAccount())using(var signedTest=new VaultAccount("http://127.0.0.1:3193")){
+        // Building a link opens nothing.
+        using var l1=VaultServers.Link(true,signedLive);using var l2=VaultServers.Link(true,signedTest);using var l3=VaultServers.Link(false,signedLive);using var l4=VaultServers.Link(false,signedTest);
+        Expect(l1.Site==VaultServers.Live&&VaultServers.Carries(l1,signedLive),"Live link carries the live account");
+        Expect(l2.Site==VaultServers.Live&&!VaultServers.Carries(l2,signedTest),"Live link must not carry a test account");
+        Expect(l3.Site==VaultLink.Loopback&&!VaultServers.Carries(l3,signedLive),"Test link must not carry the live account");
+        Expect(l4.Site==VaultLink.Loopback&&VaultServers.Carries(l4,signedTest),"Test link carries a test account");
+    }
+    bool threw=false;try{new VaultLink(new Uri("http://example.com"),new HttpClientHandler(),u=>true);}catch(ArgumentException){threw=true;}
+    Expect(threw,"A plain-http site was accepted");
+    Expect(VaultReadiness.PreferBackup(100,50)&&!VaultReadiness.PreferBackup(80,10)&&!VaultReadiness.PreferBackup(100,70)&&
+        !VaultReadiness.PreferBackup(200,160)&&!VaultReadiness.PreferBackup(200,double.PositiveInfinity),"Route preference");
+    // Each gateway answer, as readiness.js reads it.
+    var fake=new Health();
+    using var r=new VaultReadiness(new Uri("https://example.invalid"),new Uri("https://wake.invalid/health"),null,fake);
+    async Task<string> After(string reply,int status,Func<VaultReadiness,bool> done){
+        fake.reply=reply;fake.status=status;r.Recheck();int seen=fake.checks;
+        for(int i=0;i<300;i++){r.Seen(true);if(fake.checks>seen&&!r.Busy&&done(r))return r.Label;await Task.Delay(10);}
+        throw new Exception("No answer for "+reply+" · "+r.Label);
+    }
+    Expect(await After("",200,x=>true)!="Server ready","Unreadable health counted as ready");
+    for(int i=0;i<100&&fake.wakes==0;i++)await Task.Delay(10);
+    Expect(fake.wakes==1,"A server that didn't answer was not woken");
+    Expect(await After("{\"authenticated\":true,\"protocol\":1,\"map\":43}",200,x=>x.Ready)=="Server ready","Ready");
+    Expect(await After("{\"authenticated\":true,\"protocol\":1,\"map\":44}",200,x=>!x.Ready)=="Update the game"&&r.serverMap==44&&!r.CanRetry,"Newer map");
+    Expect(await After("{\"authenticated\":false,\"status\":\"protocol-mismatch\"}",200,x=>true)=="Server updating"&&r.CanRetry,"Server deploying");
+    Expect(await After("{\"authenticated\":false,\"status\":\"unconfigured\"}",200,x=>true)=="Retry server"&&r.CanRetry,"Unconfigured");
+    Expect((await After("{}",503,x=>true)).StartsWith("Reconnecting")&&!r.Ready,"Gateway 503");
+    await Task.Delay(100);Expect(fake.wakes==1,"Woke twice within a minute");
+    Expect(fake.cookie==null,"Health sent a cookie");
+    // Route timing on loopback stand-ins: a slow primary and a fast backup prefer the backup, a fast primary does not.
+    var slow=new System.Net.HttpListener();slow.Prefixes.Add("http://127.0.0.1:3198/");slow.Start();_=Route(slow,130);
+    var quick=new System.Net.HttpListener();quick.Prefixes.Add("http://127.0.0.1:3199/");quick.Start();_=Route(quick,5);
+    using(var t=new VaultReadiness(new Uri("https://example.invalid"),null,u=>u.Scheme=="ws"&&u.IsLoopback,fake)){
+        Expect(await t.TimeRoutes("ws://127.0.0.1:3198/latency","ws://127.0.0.1:3199/latency"),"Slow primary kept");
+        Expect(t.PreferRender,"Start would not ask for the backup");
+        Expect(!await t.TimeRoutes("ws://127.0.0.1:3199/latency","ws://127.0.0.1:3198/latency"),"Fast primary left");
+        Expect(!await t.TimeRoutes("ws://127.0.0.1:3198/latency","ws://127.0.0.1:3197/latency"),"An unreachable backup was preferred");
+    }
+    using(var t=new VaultReadiness(new Uri("https://example.invalid"),null,u=>false,fake))
+        Expect(!await t.TimeRoutes("ws://127.0.0.1:3198/latency","ws://127.0.0.1:3199/latency"),"Timed a route outside the allowlist");
+    slow.Stop();quick.Stop();
+    Console.WriteLine("C# servers OK: live/test choice, socket allowlist, readiness states, wake and route choice");
+ }
+ // Rooms as the signed-in account, on the loopback site. Needs `node Tools/net/site.cjs`, fresh each run.
+ static async Task SiteCheck(){
+    JObject Latest(VaultLink l,JObject seen){while(l.frames.TryDequeue(out var f))seen=f;return seen;}
+    async Task<JObject> Settle(VaultLink l,Func<JObject,bool> ok){JObject r=null;await Until(()=>(r=Latest(l,r))!=null&&ok(r));return r;}
+    JToken Me(JObject r,VaultLink l)=>r["players"].First(p=>(string)p["id"]==l.id);
+    async Task<JObject> Open(VaultLink l,string code,string name){
+        var t=l.Enter(code,name);await Until(()=>l.status=="Lobby"||t.IsCompleted);if(!l.ready||l.failed)throw new Exception(l.status);
+        return await Settle(l,r=>(string)r["phase"]=="lobby");
+    }
+    using var server=new VaultReadiness(new Uri(VaultLink.Loopback));
+    for(int i=0;i<600&&!server.Ready;i++){server.Seen(true);await Task.Delay(10);}
+    Expect(server.Ready&&server.Label=="Server ready","Loopback readiness: "+server.Label);
+    using var a=new VaultAccount(VaultLink.Loopback);
+    await a.Redeem("ABCDEFGHijklmnop");Expect(a.SignedIn&&a.Nick=="TestPilot","Sign-in: "+a.error);
+    using var host=VaultServers.Link(false,a);Expect(VaultServers.Carries(host,a),"The link doesn't carry the account");
+    var room=await Open(host,"","Typed name");
+    var me=Me(room,host);
+    Expect((string)me["name"]=="TestPilot"&&(string)me["av"]=="panda"&&(string)me["acc"]=="crown"&&(string)me["bd"]=="frost"&&room.Value<bool?>("guestSeat")==false,
+        "Account seat: "+me.ToString(Newtonsoft.Json.Formatting.None));
+    using var guest=VaultServers.Link(false,null);
+    room=await Open(guest,host.code,"Mint");me=Me(room,guest);
+    Expect((string)me["name"]=="Mint"&&me["bd"]==null&&room.Value<bool?>("guestSeat")==true,"Guest seat: "+me.ToString(Newtonsoft.Json.Formatting.None));
+    // A guest who signs in in the lobby takes the seat with the account, as the web's Use account does.
+    using var b=new VaultAccount(VaultLink.Loopback);
+    using var other=VaultServers.Link(false,null);await Open(other,"","Amber");
+    using var late=VaultServers.Link(false,b);
+    room=await Open(late,other.code,"Rose");Expect(room.Value<bool?>("guestSeat")==true,"Rose should start as a guest");
+    await b.Redeem("QRSTUVWXqrstuvwx");Expect(b.SignedIn,"Second sign-in: "+b.error);
+    late.orders.Enqueue(new JObject{["action"]="linkAccount"});
+    room=await Settle(late,r=>r.Value<bool?>("guestSeat")==false);me=Me(room,late);
+    Expect((string)me["name"]=="TestPilot"&&(string)me["av"]=="panda","Linked seat: "+me.ToString(Newtonsoft.Json.Formatting.None));
+    // The same account can't take a second seat in a room.
+    using var twice=VaultServers.Link(false,b);
+    room=await Open(twice,other.code,"Copy");Expect(room.Value<bool?>("guestSeat")==false&&(string)Me(room,twice)["id"]==late.id,"A second join should return the account's seat");
+    // Signed out, the same link joins as a guest at once.
+    await a.SignOut();Expect(!a.SignedIn,"Still signed in");
+    using var after=VaultServers.Link(false,a);
+    room=await Open(after,"","Pine");me=Me(room,after);
+    Expect((string)me["name"]=="Pine"&&room.Value<bool?>("guestSeat")==true,"Signed out but joined as the account");
+    foreach(var l in new[]{host,guest,other,late,twice,after})l.Farewell();
+    Console.WriteLine("C# site OK: readiness, account seat with its look, guest seat, Use account, one seat per account, sign out");
+ }
  static async Task Main(string[] args){
     VaultWire.Check(File.ReadAllText("Unity6/Assets/Resources/Wire.json"));
     RunnerPhysics.Verify(File.ReadAllText("Unity6/Assets/Resources/Steps.json"));
@@ -73,6 +198,8 @@ class Check{
     Console.WriteLine("C# fixtures OK");
     if(args.Contains("lobby")){await LobbyCheck();return;}
     if(args.Contains("account")){await AccountCheck();return;}
+    if(args.Contains("servers")){await ServersCheck();return;}
+    if(args.Contains("site")){await SiteCheck();return;}
     if(!args.Contains("local"))return;
     var faults=new Faults();
     using var a=new VaultLink(new Uri(VaultLink.Loopback),faults,u=>u.AbsoluteUri=="ws://127.0.0.1:3194/play");

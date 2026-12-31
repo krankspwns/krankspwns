@@ -17,9 +17,9 @@ public partial class Encounter
     // Top right, left of Leave in the lobby, as the web's account button sits in its header.
     void AccountChip(float right){
         if(automation!="")return;
-        var a=Account;bool on=a.SignedIn;string word=on?a.Nick==""?"Your account":a.Nick:"Sign in";
+        var a=Account;bool on=a.SignedIn,use=on&&CanLinkSeat;string word=use?"Use account":on?a.Nick==""?"Your account":a.Nick:"Sign in";
         float face=on?22:0,w=Min(170,paint.Width(word,12)+28+face),x=right-w;
-        if(Press(on?"note":"lob_invite","",x,12,w,30)){accountOpen=true;sheet=on?Sheet.Mine:Sheet.SignIn;a.error=null;if(!on)OpenSignIn();}
+        if(Press(on?"note":"lob_invite","",x,12,w,30)){if(use)LinkSeat();else{accountOpen=true;sheet=on?Sheet.Mine:Sheet.SignIn;a.error=null;if(!on)OpenSignIn();}}
         if(on)paint.Face(a.Look("av"),x+6,16,face);
         paint.Text(Fit(word,w-20-face,12),x+(w+face)/2,27,12,new Color(1,.96f,.84f));
     }
@@ -32,6 +32,7 @@ public partial class Encounter
         if(sheet==Sheet.SignIn&&a.SignedIn&&!a.busy){
             // Signed in: use the account's name for the next room, unless the player typed their own.
             if(guest==""||guest=="Pilot"||guest.StartsWith("Guest")){guest=a.Nick==""?guest:a.Nick;if(nameBox)nameBox.text=guest;}
+            if(CanLinkSeat)LinkSeat(); // signed in from a guest seat: take it with the account, as the web does
             sheet=Sheet.Mine;
         }
         paint.Top();drawn=500;var b=paint.Bleed;paint.Put("white",b.x,b.y,b.width,b.height,Hex(0x060c1d,.62f));
@@ -62,7 +63,7 @@ public partial class Encounter
             float ry=y+52+Max(face,72)+10;
             paint.Text("Vault Rush",x+18,ry,11,Hex(0xa9bad4),0,0);paint.Text(vp>0?vw+" / "+vp+" won":"No matches yet",x+w-18,ry,12,White,2);
             paint.Text("Outfit · "+ItemName(a.Look("av"))+" · "+ItemName(a.Look("bd"))+" · "+ItemName(a.Look("acc")),x+18,ry+20,10.5f,Hex(0xc8def6),0,0);
-            paint.Text("Rooms on this test server use your name only, not your account.",x+w/2,ry+44,10,Hex(0xacc2e0),1,0);
+            paint.Text(AccountRooms?"Rooms you join use this account's name and look.":"Rooms on this test server use your name only, not your account.",x+w/2,ry+44,10,Hex(0xacc2e0),1,0);
             if(a.error!=null)paint.Text(Fit(a.error,w-32,11,0),x+w/2,y+h-70,11,Coral,1,0);
             float half=(w-42)/2;
             if(Press("note",a.busy?"…":"Refresh",x+16,y+h-56,half,40,13,a.busy))_=a.Refresh();

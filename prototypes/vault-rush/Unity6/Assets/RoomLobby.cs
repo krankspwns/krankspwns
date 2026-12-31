@@ -98,6 +98,8 @@ public partial class Encounter
         var me=people.FirstOrDefault(q=>(string)q["id"]==link.id);
         string sign=string.Join(",",people.Select(q=>(string)q["id"]+Num(q,"side")));
         if(sign!=rosterSign){rosterSign=sign;movingNote=null;}
+        var server=Readiness();server.Seen(host);
+        if(starting&&link.notice!=null)server.Recheck(); // a refused start looks at the server again, as on the web
         if(starting&&(link.notice!=null||Time.unscaledTime-startedAt>10))starting=false;
         if(link.notice!=null&&link.notice!=shownNotice){shownNotice=link.notice;Toast(link.notice);movingNote=null;}
         if(asking==Ask.Remove&&!people.Any(q=>(string)q["id"]==removing))asking=Ask.None;
@@ -125,10 +127,12 @@ public partial class Encounter
         paint.Sheet("panel",x,y,w,tall,24);PanelBottom=y+tall;
         float at=y+14;
         paint.Text("RAID PARTY · "+Count(people.Count)+"/12",left,at+8,12.5f,Hex(0xffdf8c),0);
-        string state=link.failed?link.status:!link.ready?"Checking server":link.status=="Lobby"?"Server ready":link.status;
+        string state=link.failed?link.status:!link.ready?"Checking server":link.status=="Lobby"?server.Label:link.status;
         float sw=paint.Width(state,10.5f)+30;var good=state=="Server ready";
         paint.Pill("note",x+w-13-sw,at-3,sw,22);paint.Put("disc",x+w-13-sw+9,at+4.5f,7,7,good?Mint:link.failed?Coral:Amber);
         paint.Text(state,x+w-13-sw+20,at+8,10.5f,good?Mint:link.failed?Coral:Amber,0);
+        // The badge is the web's Retry server button while the server isn't ready.
+        if(!link.failed&&!inert&&!accountOpen&&server.CanRetry&&Input.GetMouseButtonUp(0)&&new Rect(x+w-13-sw,at-3,sw,22).Contains(ScreenUI(Input.mousePosition))){server.Recheck();sound.Play("click");}
         at+=20+gap;
 
         // Room code and invite
@@ -164,9 +168,10 @@ public partial class Encounter
 
         if(host&&!link.failed){
             string blocked=team&&people.Count(q=>Num(q,"side")==0)*2!=people.Count?people.Count%2==1?"Need an even party":"Balance teams in Players":null;
-            string word=blocked??(starting?"Starting…":link.ready?"Start run":"Waiting for server");
-            if(Press("lob_start",word,left,at,inner,44,blocked!=null?15:20,blocked!=null||starting||!link.ready)){
-                link.notice=null;shownNotice=null;link.teamMode=team;link.easyBots=easyBots;link.launch=true;starting=true;startedAt=Time.unscaledTime;
+            bool ready=link.ready&&server.Ready;
+            string word=blocked??(starting?"Starting…":ready?"Start run":"Waiting for server");
+            if(Press("lob_start",word,left,at,inner,44,blocked!=null?15:20,blocked!=null||starting||!ready)){
+                link.notice=null;shownNotice=null;link.teamMode=team;link.easyBots=easyBots;link.preferRender=server.PreferRender;link.launch=true;starting=true;startedAt=Time.unscaledTime;
             }
         }else if(!link.failed)paint.Text("The host starts the run",x+w/2,at+22,12,Hex(0xacc2e0));
         if(link.failed){inert=false;if(Press("lob_invite","Back",left,at,inner,44))Leave();}
@@ -272,7 +277,7 @@ public partial class Encounter
         foreach(var (label,key) in new[]{("Avatar",Name(q,"av")),("Border",Name(q,"bd")),("Accessory",Name(q,"acc"))}){
             paint.Text(label,dx,dy,10,Hex(0xa9bad4),0,0);paint.Text(ItemName(key),dx,dy+15,13,White,0);dy+=34;
         }
-        string note=bot?"Practice bot · No saved stats":own?"Guest · Sign in on the web before joining to save your matches.":"Stats and friend requests need a signed-in account, which this version can't use yet.";
+        string note=bot?"Practice bot · No saved stats":own?!Yes(lobby,"guestSeat")?"Your account · Your matches save to it.":AccountRooms?"Guest · Sign in or Use account to save your matches.":"Guest · Sign in on the web before joining to save your matches.":"Stats and friend requests need a signed-in account, which this version can't use yet.";
         float ny=y+h-58;paint.Put("white",x+16,ny,w-32,42,Hex(0x0b1630,.55f));
         if(paint.Width(note,11,0)<=w-48)paint.Text(note,x+w/2,ny+21,11,Hex(0xc8def6),1,0);
         else{int cut=note.LastIndexOf(' ',note.Length/2+6);if(cut<0)cut=note.Length/2;paint.Text(note[..cut],x+w/2,ny+13,11,Hex(0xc8def6),1,0);paint.Text(note[(cut+1)..],x+w/2,ny+29,11,Hex(0xc8def6),1,0);}

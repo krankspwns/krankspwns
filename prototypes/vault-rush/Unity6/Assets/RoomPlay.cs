@@ -51,7 +51,7 @@ public partial class Encounter {
     // Authenticated launchers may supply their own authorized HTTP session.
     public void ConnectRoom(VaultLink authorized=null){
         if(!Online||!roomStarted||link!=null)return;
-        link=authorized??new VaultLink();
+        link=authorized??NewLink(); // live or test servers: RoomServers.cs
         link.delay=Setting("-delayMs",400);link.jitter=Setting("-jitterMs",200);link.loss=Setting("-lossPct",80);
         _=link.Enter(joinCode,guest);
     }

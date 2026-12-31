@@ -15,7 +15,7 @@ public sealed class VaultAccount : IDisposable
     public readonly Uri site;
     readonly HttpClient http;
     readonly Uri api;
-    string session, cookieName;
+    volatile string session, cookieName;
     public JObject account;          // the site's public account: nick, eq (look), profile (stats)
     public volatile string error;
     public volatile bool busy;
@@ -29,6 +29,22 @@ public sealed class VaultAccount : IDisposable
         http=new HttpClient(new HttpClientHandler{AllowAutoRedirect=false,UseCookies=false}){Timeout=TimeSpan.FromSeconds(12)};
     }
     public void Dispose()=>http.Dispose();
+
+    // For room requests, as the web's same-site requests carry the session: the handler adds the cookie at send
+    // time, only to POSTs for this site's /api/vault, so a sign-in or sign-out in the lobby counts at once. It keeps
+    // no copy, and the health check goes without it, as the web's does.
+    public HttpMessageHandler RoomSession()=>new Session(this);
+    sealed class Session:DelegatingHandler{
+        readonly VaultAccount owner;
+        public Session(VaultAccount a):base(new HttpClientHandler{AllowAutoRedirect=false,UseCookies=false}){owner=a;}
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage m,CancellationToken ct){
+            m.Headers.Remove("Cookie");
+            string name=owner.cookieName,value=owner.session;
+            if(value!=null&&name!=null&&m.Method==HttpMethod.Post&&m.RequestUri.AbsolutePath=="/api/vault"&&VaultServers.SameSite(m.RequestUri,owner.site))
+                m.Headers.Add("Cookie",name+"="+value);
+            return base.SendAsync(m,ct);
+        }
+    }
 
     // The page where the player signs in and gets the code.
     public string SignInPage=>new Uri(site,"?games=1&appLogin=1").AbsoluteUri;
