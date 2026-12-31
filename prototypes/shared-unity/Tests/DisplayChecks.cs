@@ -2,6 +2,37 @@ using System;
 static class DisplayChecks {
     static void Check(bool ok){if(!ok)throw new Exception("Display invariant");}
     public static void Run(){
+        foreach(char suit in "SHDC")foreach(char rank in "23456789TJQKA"){
+            string face=rank=='T'?"10":rank.ToString();
+            Check(CardArt.Decode(face+suit,false)==(face,suit));
+            Check(CardArt.Decode(suit.ToString()+rank,true)==(face,suit));
+        }
+        Check(CardArt.Decode("JK",false)==("JK",'J'));
+        var shapes=new System.Collections.Generic.HashSet<string>();
+        foreach(char suit in CardArt.Suits){
+            var shape=new System.Text.StringBuilder();
+            for(int y=-32;y<=32;y++)for(int x=-32;x<=32;x++){
+                bool hit=CardArt.Inside(suit,x/32f,y/32f);
+                Check(hit==CardArt.Inside(suit,-x/32f,y/32f));
+                if(hit)Check(Math.Abs(x)<32&&Math.Abs(y)<32);
+                if(hit)shape.Append(x+65*y).Append(',');
+            }
+            Check(shape.Length>1000&&shapes.Add(shape.ToString()));
+        }
+        for(int n=1;n<=14;n++){
+            float pitch=Math.Min(105,1150f/n),end=0;
+            for(int i=0;i<n;i++){
+                float center=CardArt.Center(i,n,pitch);
+                Check(center-pitch/2+4>end);
+                end=center+pitch/2-4;
+                Check(end<1280);
+            }
+        }
+        for(int i=0;i<7;i++){
+            float x=CardArt.CrownCenter(i);
+            Check(x>=57&&x<=1223);
+            if(i>0)Check(x-CardArt.CrownCenter(i-1)==(i==1||i==2||i==4?171:123));
+        }
         var p=new TablePrivacy();
         Check(!p.Hidden);
         p.Focus(false);p.Reveal();Check(p.Hidden);
