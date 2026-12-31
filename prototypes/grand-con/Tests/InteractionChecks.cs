@@ -6,7 +6,44 @@ partial class MuseumTasks {
     public string[] WireSolution()=>target.SelectMany(i=>new[]{"Left "+Colors[i],"Right "+Colors[i]}).ToArray();
 }
 partial class MuseumMatch {
+    static void CheckCooldowns(){
+        long t=100000;
+        var m=new MuseumMatch("cat",()=>t,new Random(77));
+        m.me.role="thief";
+        foreach(var p in m.players.Skip(1))p.role="staff";
+        m.phase="live";m.Meeting(m.me,null);m.Vote();
+        foreach(var p in m.players)m.sealedVotes[p.id]=Skip;
+        m.PollBallots();
+        t+=8000;
+        var view=m.Step(-2);
+        var f=(MuseumFloor)view.activity;
+        Require(f.attackWait==15&&f.coolingTarget==m.players[1].name,"Meeting return grace");
+        Require(new MuseumText(2).Cooldown("Knock out Gallery",15)=="擊倒 Gallery · 15 秒","Literal cooldown guest");
+        foreach(var p in m.players)p.think=long.MaxValue;
+        m.attack=t+16000;
+        t+=15999;
+        view=m.Step(-2);
+        Require(((MuseumFloor)view.activity).attackWait==1&&!view.options.Any(x=>x.StartsWith("Knock out ")),"Team delay");
+        t++;
+        view=m.Step(-2);
+        Require(((MuseumFloor)view.activity).attackWait==0&&view.options.Contains("Knock out "+m.players[1].name),"Attack expiry");
+        MuseumFloor Read()=>(MuseumFloor)m.Step(-2).activity;
+        m.me.attack=t+30000;
+        m.me.bag=new Job(Crates[1],Crates[5]);
+        Require(Read().coolingTarget==null,"Carrying hides target");
+        m.me.bag=null;
+        m.me.cameraReady=t+33000;
+        Require(Read().cameraWait==0,"Remote camera");
+        m.me.pos=Controls[1].at;
+        m.me.camera=t+25000;
+        Require(Read().cameraWait==0,"Active camera");
+        t+=25000;
+        Require(Read().cameraWait==8&&!m.labels.Contains("CCTV"),"Camera recharge");
+        t+=8000;
+        Require(Read().cameraWait==0&&m.labels.Contains("CCTV"),"Camera expiry");
+    }
     static void InteractionChecks(){
+        CheckCooldowns();
         long t=0;
         var m=new MuseumMatch("cat",()=>t,new Random(71));
         var v=m.Step(-1);

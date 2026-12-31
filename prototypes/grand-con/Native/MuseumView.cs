@@ -169,6 +169,8 @@ partial class MuseumMatch {
             (holding?"\nHolding statue with "+Helpers(me.hold)+" of 2 players":"")+
             (showEvent?"\n"+witnessed:"")+
             (notice==null?"":"\n"+notice);
+        string coolingTarget=null;
+        long nextAttack=Math.Max(attack,me.attack);
         int camera=-1,attackAction=-1,steal=-1;
         if(me.alive){
             foreach(var b in bodies.Where(b=>Sees(me,b.at))){
@@ -179,8 +181,12 @@ partial class MuseumMatch {
             if(me.emergency&&now-lastMeeting>=15000)Route("Emergency",Controls[0].at,()=>{me.emergency=false;Meeting(me,null);},55);
             if(me.cameraReady<=now)camera=Route("CCTV",Controls[1].at,()=>{me.camera=now+25000;me.cameraReady=now+33000;},55);
             if(me.thief){
-                if(me.bag==null&&now>=Math.Max(attack,me.attack))
+                if(me.bag==null)
                     foreach(var p in visible.Where(p=>!p.thief&&CanInteract(p.pos,40))){
+                        if(now<nextAttack){
+                            if(me.camera<=now)coolingTarget=p.name;
+                            break;
+                        }
                         if(attackAction<0)attackAction=labels.Count;
                         Add("Knock out "+p.name,()=>Knock(me,p));
                     }
@@ -194,6 +200,8 @@ partial class MuseumMatch {
         }
         v.map=tiles.ToArray();
         v.activity=floor=new MuseumFloor{center=me.pos,vision=Vision(me),shutter=world.closed,
+            coolingTarget=coolingTarget,attackWait=coolingTarget==null?0:SecondsLeft(nextAttack),
+            cameraWait=me.alive&&me.camera<=now&&now<me.cameraReady&&CanInteract(Controls[1].at,55)?SecondsLeft(me.cameraReady):0,
             nearby=nearby,destination=destination,delivery=me.bag!=null,ghost=!me.alive,done=publicDone,total=publicTotal,
             outage=sabotageEnd>now?world.closed?.name??"Lights":null,outageSeconds=sabotageEnd>now?SecondsLeft(sabotageEnd):0,
             pulling=holding?Helpers(me.hold):0,notification=notice,
