@@ -41,7 +41,8 @@ function roomSeat(user){
  function closeBox(){
    box=false;recipient=null;page=0;serial++;
  }
- let avatar='fox';
+ let avatar='fox',journey=0;
+ const cabinIds=new Map();
  let n,seat,s,actions=[],notice='',until=0;
  async function send(action,data={}){
    const args={...seat,name:user,version:s?.version,match:s?.match,round:s?.round,step:s?.step,lotNumber:s?.lotNumber,
@@ -57,6 +58,10 @@ function roomSeat(user){
      whispering=false;showFloor=false;closeBox();ghost.reset();social.reset();
    }
    if(n===1)visiting=require('./night.cjs').visitAfter(visiting,s,next,action,data);
+   if(n===1&&(!s||s.match!==next.match||s.meId!==next.meId||s.code!==next.code||
+       ['lobby','finished'].includes(s.phase)&&!['lobby','finished'].includes(next.phase))){
+     journey++;cabinIds.clear();
+   }
    s=next;
    const key=n+'-'+seat.code;
    if(s.phase==='lobby'&&s.players.some(p=>p.id===s.hostId&&!p.departed))tables.set(key,{code:s.code,n});
@@ -99,6 +104,14 @@ function roomSeat(user){
      if(handled)return v;
    }
    if(n===1){
+     if(!['lobby','finished'].includes(s.phase)){
+       // Anonymous passenger slots stay stable when a preceding seat leaves.
+       const cabins=visible.map(p=>{
+         if(!cabinIds.has(p.id))cabinIds.set(p.id,cabinIds.size);
+         return cabinIds.get(p.id);
+       });
+       v.journal={journey,cabins,enabled:false,seconds:Math.max(0,Math.ceil((s.remainingMs||0)/1000))};
+     }
      activities.sync(s,v);
      if(social.draw(s,v,add,send))return v;
    }
@@ -169,7 +182,9 @@ function roomSeat(user){
      doIt('Leave','leave');v.leavePlusOne=v.options.length;return v;
    }
    if(n===1){
-     v.secret=require('./night.cjs').reports(s);
+     const night=require('./night.cjs'),reports=night.journalReports(s);
+     v.secret=night.reports(s,reports);
+     Object.assign(v.journal,{enabled:true,reports});
      const quest=s.me.quest;
      if(quest)v.secret+="\n"+quest.name+"    "+quest.n+"/"+quest.target+"\n"+quest.goal;
      if(s.paused){

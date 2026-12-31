@@ -83,12 +83,14 @@ process.env.PARTY_SOCKET=path;
      await host('Open lounge off');
      assert(v.detail.includes('Open lounge'));
    }
+   assert(!v.journal);
    v=await a(v.options.indexOf('Start'));
    peer=await b(-2);
    assert.equal(v.phase,game?'briefing':'dealt');
    assert.equal(peer.phase,v.phase);
    for(const view of [v,peer])assert(!/tokenHash|recoveryCode|"tok"/.test(JSON.stringify(view)));
    if(!game){
+     assert(!v.journal&&!peer.journal);
      assert.equal(v.cards.length,7);assert(!v.cards.some(c=>peer.cards.includes(c)));
      await a(0);v=await a(1);assert.equal(v.selected,-1);
      const arranged=v.cards;
@@ -145,11 +147,18 @@ process.env.PARTY_SOCKET=path;
      peer=await b(peer.options.indexOf('Ready again'));
      v=await a(-2);assert.equal(v.cards?.length,7);assert.equal(peer.cards?.length,7);
    }else{
+     for(const view of [v,peer]){
+       assert(view.journal.enabled);
+       assert.deepEqual(view.journal.cabins,[0,1,2,3,4,5]);
+       assert.deepEqual(view.journal.reports,[]);
+     }
+     const journey=v.journal.journey;
      await host('Pause');
      elapsed+=60000;
      peer=await b(-2);
      assert.equal(peer.phase,'Paused');assert.deepEqual(peer.options,[]);
      await host('Resume');
+     assert.equal(v.journal.journey,journey);
      assert.equal(v.phase,'briefing');await host('Ready');
      peer=await b(-2);assert(peer.options.includes('Ready'));await b(peer.options.indexOf('Ready'));
      let walked=false,whispered=false,lastWords=false,discussion=false;
@@ -237,7 +246,7 @@ process.env.PARTY_SOCKET=path;
      }
      await host('Journey summary');
      assert.equal(v.phase,'Results');assert(v.detail.includes('Best bluff'));
-     peer=await b(-2);assert.equal(peer.phase,'finished');
+     peer=await b(-2);assert.equal(peer.phase,'finished');assert(!v.journal&&!peer.journal);
      for(const [tab,expected] of [['Ballots','Vote 1'],['Nights','Night 1'],['Session','wins in']]){
        await host(tab);
        assert(v.detail.includes(expected),v.detail);

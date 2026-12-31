@@ -101,10 +101,10 @@ function controls(s,v,doIt,visiting=false){
  doIt('Pass night action','night',{power:'pass'});
 }
 
-function reports(s){
+function journalReports(s){
  const name=id=>s.players.find(p=>p.id===id)?.name||'Unknown';
- return [s.me.role,...(s.me.reports||[]).slice().reverse().map(q=>{
-   const parts=['Night '+q.round,q.type];
+ return (s.me.reports||[]).map(q=>{
+   const parts=[q.type];
    if(q.targetId)parts.push(name(q.targetId));
    if(q.ids)parts.push(q.ids.map(name).join(', ')||'No visitors');
    if(q.alignment)parts.push(q.alignment);
@@ -115,7 +115,10 @@ function reports(s){
    if(q.type==='ghostWhisper')parts.push(name(q.from),q.word,q.aboutId?name(q.aboutId):'');
    if(Array.isArray(q.from))parts.push('Possible origins '+q.from.join(', '));
    if(q.near)parts.push('Near '+q.near.join(', '));
-   return parts.join('   /   ');
- })].join('\n');
+   return {night:q.round,kind:q.type,message:parts.join('   /   ')};
+ });
 }
-module.exports={controls,reports,visitAfter};
+function reports(s,rows=journalReports(s)){
+ return [s.me.role,...rows.slice().reverse().map(r=>'Night '+r.night+'   /   '+r.message)].join('\n');
+}
+module.exports={controls,reports,journalReports,visitAfter};

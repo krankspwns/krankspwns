@@ -3,6 +3,30 @@ using System;
 public sealed partial class PartyTable {
     static void CheckRoomChallenges(){
         var table=new PartyTable();
+        View Journal(int id,int[] slots,bool enabled=true,string message="Sample"){
+            var view=new View{game="last-train",phase="night",localRoom=true,secret="Role",names=new string[slots.Length],
+                journal=new JournalPacket{journey=id,seconds=9,enabled=enabled,cabins=slots,
+                    reports=new[]{new JournalReport{night=1,kind="check",message=message}}}};
+            table.BindRoomActivity(view);
+            return view;
+        }
+        var original=new[]{0,1,2,3,4,5};
+        var book=Journal(1,original).notebook;
+        book.Write("Private");
+        book.Person(2).Write("Window");
+        book.Person(2).mark=TrainNotebook.Mark.Trust;
+        var sketch=book.Sketch;
+        Expect(Journal(1,original).notebook.Reports.Count==1,"Duplicate deliveries");
+        Expect(Journal(1,original,false).notebook==null,"Private panel replaced");
+        Expect(Journal(1,new[]{0,2,2}).notebook==null,"Ambiguous seats");
+        var resumed=Journal(1,new[]{0,2,3,4,5},true,"Changed").notebook;
+        Expect(resumed.text=="Private"&&resumed.Sketch==sketch&&resumed.Reports[0].message=="Changed","Lost journey");
+        Expect(resumed.Person(1).text=="Window"&&resumed.Person(1).mark==TrainNotebook.Mark.Trust&&
+            resumed.Person(2).text=="","Notes changed passenger");
+        var fresh=Journal(2,original).notebook;
+        Expect(fresh.text==""&&fresh.Person(2).text==""&&fresh.Sketch!=sketch,"Notes crossed journeys");
+        table.BindRoomActivity(new View());
+        Expect(Journal(2,original).notebook!=fresh,"Rejoined with another guest's book");
         View Poll(string key,string mode){
             var view=new View{game="last-train",roomActivity=mode,activityKey=key,courseSeed=17};
             table.BindRoomActivity(view);

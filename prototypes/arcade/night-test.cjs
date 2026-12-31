@@ -72,6 +72,11 @@ t.me.reports=[
 const card=night.reports(R.view(t.room,t.me));
 for(const part of ['Watch','Seat 2','Possible origins 2, 3','Stayed in','Seat 1'])assert(card.includes(part));
 assert(!card.includes('private-'));
+const rows=night.journalReports(R.view(t.room,t.me));
+assert.deepEqual(rows.map(q=>q.night),[1,1,1,2]);
+assert(!JSON.stringify(rows).includes('private-'));
+assert(rows[0].message.includes('Watch'));
+assert(!JSON.stringify(night.journalReports(R.view(t.room,t.room.players.find(p=>p!==t.me)))).includes('Watch'));
 console.log('Train room powers, committed attacks, patrols, receiver and private evidence passed');
 
 // Use actual per-seat rules projections for occupied and empty visits.

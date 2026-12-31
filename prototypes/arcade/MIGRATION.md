@@ -12,6 +12,14 @@ No game has native player sign-off yet. Offline checks cover rules and menu rout
 | Gallery | C# practice for 4–12 seats with eight illustrated cases, opening artwork and seller statements, rotating forgers, guided and timed turns, editable claims, private bot audits, animated verdicts and clue reveals, case files and team standings with confetti | Unity player checks, artwork and reveal animation review, live room timing and owner-authorized rooms |
 | Shared | 46 converted avatars with four fitting room clips each, 14 priced accessories with animated try-on and simulated owned equipment, prototype stages, private views, six practice guides with 18 interactive examples and optional turn hints, saved motion and effects choices, privacy muting, English and Chinese practice menus, native practice routing, desktop menu, character selector, shop previews, local room service and direct C# guest client | Native socket verification, legacy UI and animation parity, avatar equipment, accessibility, audio, guided turns on the table, per-game translations, touch and mobile builds, guest/account access, inventory, progression, friends, invites, shops and room services |
 
+## Last Train guest notebooks
+
+Train commit `089e0e0` connects the practice notebook to local guest journeys. Notes, marks and sketches remain in memory on the device. Each poll replaces the report history from the current seat's private view. Anonymous passenger slots preserve notes after a departure.
+
+Host tests covered a shrinking roster, duplicate slots, repeated reports, hidden panels, a fresh journey and a disconnect. Two local clients passed room tests including pause and finish. The Train parity suite covered 441 journeys. All six launch paths and 24 practice scenarios passed with 3,396 actions. Unity reference compilation returned 16 warnings and no errors.
+
+Native editing, sketch input during polling, keyboard focus after departure and on-device privacy still need player verification. The performance queue remains closed. Next, check Crown Clash's return-to-hand controls.
+
 ## Shared practice accessories
 
 Shared commit `74d8b59` displays Crowns or Royals prices from the legacy catalog. Practice equipment reuses the fitting room socket transforms and hides conflicting headpieces. An empty guest inventory permits previews only. No account sync, purchases or grants are implemented. The check player temporarily supplies a separate simulated inventory, then restores the guest.
