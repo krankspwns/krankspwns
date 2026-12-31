@@ -13,7 +13,7 @@ public sealed partial class PartyTable {
     Vector2 questionScroll;
     void DrawQuestion(GalleryQuestion note,float width){
         var style=new GUIStyle(GUI.skin.textArea){fontSize=18,wordWrap=true,richText=false};
-        Label(new Rect(75,486,width,36),"What would you ask the seller?    /    Only you    "+note.Length+" of 180",18,Gold);
+        Label(new Rect(75,486,width,36),GalleryLabel("What would you ask the seller?    /    Only you")+"    "+note.Length+GalleryOf+"180",18,Gold);
         float h=Mathf.Max(111,style.CalcHeight(new GUIContent(note.Text),width-10)+24);
         questionScroll=GUI.BeginScrollView(new Rect(75,526,width+28,116),questionScroll,new Rect(0,0,width,h));
         GUI.SetNextControlName("GalleryPrivateQuestion");
@@ -31,12 +31,12 @@ public sealed partial class PartyTable {
         bool editing=note?.Editable==true;
         float enter=GalleryMotion.Unseal(Time.unscaledTime-galleryCardAt,reduce);
         Box(new Rect(18,70,1244,718),Ink);
-        Label(new Rect(65,86,1150,42),"YOUR SECRET CARD    /    KEEP PRIVATE",24,Gold);
+        Label(new Rect(65,86,1150,42),GalleryLabel("YOUR SECRET CARD    /    KEEP PRIVATE"),24,Gold);
         string text=state.secret;
-        if(!editing&&!string.IsNullOrWhiteSpace(note?.Text))text+="\n\nYour private question\n"+note.Text;
+        if(!editing&&!string.IsNullOrWhiteSpace(note?.Text))text+="\n\n"+GalleryLabel("Your private question")+"\n"+note.Text;
         if(card?.selected>=0){
             text+="\n\n"+state.names[card.selected]+"\n"+(card.forging?card.previews[card.selected]:
-                "Confirm to use your one original-clue check for this match.");
+                GalleryLabel("Confirm to use your one original-clue check for this match."));
         }
         var style=new GUIStyle(GUI.skin.label){fontSize=21,wordWrap=true,richText=false,alignment=TextAnchor.UpperLeft};
         style.normal.textColor=new Color(1,1,1,enter);
@@ -49,26 +49,26 @@ public sealed partial class PartyTable {
             tint.a=enter;
             Box(new Rect(75,144,width,3),tint);
             Label(new Rect(75,151+8*(1-enter),width,42),art.privateLie?
-                "LIE TEAM    /    Lead the group to the wrong answer":"TRUTH TEAM    /    Find the correct answer",20,tint);
+                GalleryLabel("LIE TEAM    /    Lead the group to the wrong answer"):GalleryLabel("TRUTH TEAM    /    Find the correct answer"),20,tint);
         }
         privateScroll=GUI.BeginScrollView(new Rect(75,202,width+32,viewport),privateScroll,new Rect(0,0,width,height));
         GUI.Label(new Rect(0,8*(1-enter),width,height),text,style);
         GUI.EndScrollView();
         if(editing)DrawQuestion(note,width);
         if(card!=null){
-            Label(new Rect(740,135,444,52),card.forging?"Pick a clue to change":"Check an original clue",22,Gold);
+            Label(new Rect(740,135,444,52),card.forging?GalleryLabel("Pick a clue to change"):GalleryLabel("Check an original clue"),22,Gold);
             for(int i=0;i<card.targets.Length;i++){
                 int seat=card.targets[i];
                 if(Button(new Rect(740+i%2*225,196+i/2*62,214,52),state.names[seat],card.selected==seat)&&!waiting){
                     card.Select(seat);showSelected=true;
                 }
             }
-            if(card.selected>=0&&Button(new Rect(740,584,440,58),card.forging?"Confirm clue change":"Check original",true)
+            if(card.selected>=0&&Button(new Rect(740,584,440,58),card.forging?GalleryLabel("Confirm clue change"):GalleryLabel("Check original"),true)
                 &&!waiting&&card.Confirm()){
                 showSelected=true;Send(-2);
             }
         }
-        if(Button(new Rect(465,686,350,62),"Hide private card")){
+        if(Button(new Rect(465,686,350,62),GalleryLabel("Hide private card"))){
             GUI.FocusControl(null);privateOpen=false;
         }
     }
@@ -105,7 +105,7 @@ public sealed partial class PartyTable {
         }else DrawGalleryCase(art);
         float stride=1160f/state.options.Length;
         for(int i=0;i<state.options.Length;i++)
-            if(Button(new Rect(64+i*stride,705,stride-10,60),state.options[i],i==0)&&!waiting)Send(i);
+            if(Button(new Rect(64+i*stride,705,stride-10,60),GalleryLabel(state.options[i]),i==0)&&!waiting)Send(i);
     }
     void DrawGalleryBallot(GalleryExhibit ballot){
         GalleryPrivateButton();
@@ -114,19 +114,19 @@ public sealed partial class PartyTable {
         DrawGalleryPosts(ballot,new Rect(234,372,625,175));
         var locks=ballot.locked;
         Box(new Rect(882,368,338,252),new Color(.08f,.14f,.21f));
-        Label(new Rect(892,373,318,38),"VOTED    "+locks.Count(x=>x)+" / "+locks.Length,20,Gold);
+        Label(new Rect(892,373,318,38),GalleryLabel("VOTED")+"    "+locks.Count(x=>x)+" / "+locks.Length,20,Gold);
         for(int i=0;i<locks.Length;i++){
             float x=896+i%2*162,y=414+i/2*33;
             Color tint=locks[i]?truthTint:Color.white;
             Box(new Rect(x,y+9,9,9),locks[i]?truthTint:new Color(.38f,.44f,.52f));
             Label(new Rect(x+14,y,139,27),state.names[i],16,tint);
         }
-        string prompt=locks[0]?"Vote saved. Open your private card to check it.":ballot.selection<0?
-            "Does the item match the seller’s claim? Choose REAL or FAKE.":"You can change your choice until you confirm.";
+        string prompt=locks[0]?GalleryLabel("Vote saved. Open your private card to check it."):ballot.selection<0?
+            GalleryLabel("Does the item match the seller’s claim? Choose REAL or FAKE."):GalleryLabel("You can change your choice until you confirm.");
         Label(new Rect(58,563,804,56),prompt,21,Gold);
         int count=state.options.Length;
         if(count==0){
-            Label(new Rect(64,662,1152,64),"Waiting for the other votes",24,Color.white);
+            Label(new Rect(64,662,1152,64),GalleryLabel("Waiting for the other votes"),24,Color.white);
             return;
         }
         float stride=1160f/count;
@@ -134,19 +134,19 @@ public sealed partial class PartyTable {
             bool picked=i==ballot.selection;
             string label=state.options[i];
             if(picked)label="Selected "+(i==0?"REAL":"FAKE");
-            if(Button(new Rect(64+i*stride,656,stride-10,75),label,picked||label.StartsWith("Confirm "))&&!waiting)Send(i);
+            if(Button(new Rect(64+i*stride,656,stride-10,75),GalleryLabel(label),picked||label.StartsWith("Confirm "))&&!waiting)Send(i);
         }
     }
     void DrawGalleryTeams(GalleryExhibit art){
         if(trophy)GUI.DrawTexture(new Rect(527,382,226,226),trophy,ScaleMode.ScaleToFit);
-        Label(new Rect(452,610,376,52),art.caption,20,Gold);
+        Label(new Rect(452,610,376,52),GalleryLabel(art.caption),20,Gold);
         for(int side=0;side<2;side++){
             bool lie=side==1;
             float x=lie?835:65;
             Color tint=lie?lieTint:truthTint;
             Box(new Rect(x,368,380,310),new Color(.08f,.14f,.21f));
-            Label(new Rect(x,377,380,36),lie?"Lie Team":"Truth Team",24,tint);
-            Label(new Rect(x,413,380,28),lie?"Sell the lie":"Find the truth",17,Color.white);
+            Label(new Rect(x,377,380,36),lie?GalleryLabel("Lie Team"):GalleryLabel("Truth Team"),24,tint);
+            Label(new Rect(x,413,380,28),lie?GalleryLabel("Sell the lie"):GalleryLabel("Find the truth"),17,Color.white);
             int row=0;
             for(int i=0;i<state.names.Length;i++){
                 if(art.lieTeam[i]!=lie)continue;
@@ -165,10 +165,10 @@ public sealed partial class PartyTable {
             new Rect(art.tile%4*.25f,(1-art.tile/4)*.5f,.25f,.5f));
         var pose=GalleryPose(art.verdict==true,!state.phase.EndsWith("    /    reveal"));
         GalleryStamp(pose,art.verdict==true);
-        Label(new Rect(54,657,316,36),art.caption,Mathf.RoundToInt(21*(1+.12f*pose.point)),
+        Label(new Rect(54,657,316,36),GalleryLabel(art.caption),Mathf.RoundToInt(21*(1+.12f*pose.point)),
             Color.Lerp(Gold,Color.white,pose.point));
         for(int i=0;i<caseTabs.Length;i++)
-            if(Button(new Rect(390+i*276,367,266,43),caseTabs[i],caseTab==i)&&caseTab!=i){
+            if(Button(new Rect(390+i*276,367,266,43),GalleryLabel(caseTabs[i]),caseTab==i)&&caseTab!=i){
                 caseTab=i;caseScroll=Vector2.zero;
             }
         if(caseTab==1){
@@ -178,7 +178,7 @@ public sealed partial class PartyTable {
                 if(group.Length==0)continue;
                 float y=428+row++*85;
                 Box(new Rect(390,y,818,78),new Color(.08f,.14f,.21f));
-                Label(new Rect(390,y,188,78),choice+"  ("+group.Length+")",20,
+                Label(new Rect(390,y,188,78),GalleryLabel(choice)+"  ("+group.Length+")",20,
                     choice=="REAL"?truthTint:choice=="FAKE"?lieTint:Gold);
                 Label(new Rect(580,y,615,78),string.Join(", ",group),19,Color.white);
             }
@@ -199,18 +199,18 @@ public sealed partial class PartyTable {
             top=0;unseal=false;
             if(caseTab==0){
                 Line(record.explanation,Color.white,draw);
-                Line("Group answer    "+(record.approvals>=record.required?"REAL":"FAKE")+"    /    "+
-                    record.approvals+" of "+state.names.Length+" voted real    /    "+record.required+" needed",Gold,draw);
+                Line(GalleryLabel("Group answer")+"    "+(record.approvals>=record.required?GalleryLabel("REAL"):GalleryLabel("FAKE"))+"    /    "+
+                    record.approvals+GalleryOf+state.names.Length+ " "+GalleryLabel("voted real")+"    /    "+record.required+" "+GalleryLabel("needed"),Gold,draw);
                 unseal=true;
                 int i=record.changed;
-                Line("Changed clue    /    "+state.names[i]+"    /    "+record.sources[i],lieTint,draw);
-                Line("Received    "+record.received[i],Color.white,draw);
-                Line("Original    "+record.originals[i],truthTint,draw);
-                Line("The recipient could belong to either team.",Gold,draw);
+                Line(GalleryLabel("Changed clue")+"    /    "+state.names[i]+"    /    "+record.sources[i],lieTint,draw);
+                Line(GalleryLabel("Received")+"    "+record.received[i],Color.white,draw);
+                Line(GalleryLabel("Original")+"    "+record.originals[i],truthTint,draw);
+                Line(GalleryLabel("The recipient could belong to either team."),Gold,draw);
             }else for(int i=0;i<state.names.Length;i++){
-                Line(state.names[i]+"    /    "+record.sources[i]+(record.changed==i?"    /    Changed clue":""),Gold,draw);
+                Line(state.names[i]+"    /    "+record.sources[i]+(record.changed==i?"    /    "+GalleryLabel("Changed clue"):""),Gold,draw);
                 Line(record.originals[i],truthTint,draw);
-                if(record.claims[i]!=null)Line("Claim    "+record.claims[i],Color.white,draw);
+                if(record.claims[i]!=null)Line(GalleryLabel("Claim")+"    "+record.claims[i],Color.white,draw);
                 top+=14;
             }
         }
