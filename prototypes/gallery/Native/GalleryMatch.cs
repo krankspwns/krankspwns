@@ -69,39 +69,27 @@ public sealed partial class GalleryMatch {
         return a;
     }
     void Start(){
-        history.Clear();archive.Clear();number=house=con=0;audit=null;
+        history.Clear();archive.Clear();Array.Clear(auditUsed,0,auditUsed.Length);number=house=con=0;audit=null;
         ring=Shuffle(seats).Take(seats.Length/3).OrderBy(x=>x).ToArray();
         lots=Shuffle(Catalog);Begin();
     }
     void Begin(){
         docs=Shuffle(Current.records.Take(seats.Length));genuine=rng.Next(2)==0;
         draft="";changed=-1;phase="forging";extended=missed=false;editAfter=0;warning=null;SetClock(30);Array.Clear(claims,0,claims.Length);
+        Array.Clear(stances,0,stances.Length);Array.Fill(auditTarget,-1);
         if(ring[number%ring.Length]!=0){
             var targets=seats.Where(i=>!ring.Contains(i)&&Altered(i)!="").ToArray();
-            changed=Pick(targets.Length>0?targets:seats.Where(i=>Altered(i)!="").ToArray());
+            changed=BotPick(targets.Length>0?targets:seats.Where(i=>Altered(i)!="").ToArray());
             if(!Timed)Deliver(changed);
         }
     }
-    bool Verdict(int i){
-        if(ring.Contains(i))return !genuine;
-        double score=Signal(Received(i))*2;
-        foreach(int j in seats.Where(j=>i!=j&&claims[j]!=null)){
-            string quote=evidence.Keys.FirstOrDefault(t=>claims[j].Contains(t));
-            score+=quote!=null?Signal(quote):claims[j].EndsWith("REAL.")?.3:claims[j].EndsWith("FAKE.")?-.3:0;
-        }
-        return score==0?rng.Next(2)==0:score>0;
-    }
     void Deliver(int seat){
         changed=seat;phase="discussion";if(Timed)SetClock(DiscussionSeconds);
-        for(int i=1;i<seats.Length;i++){
-            bool real=Verdict(i);
-            string clue=Received(i);
-            if(ring.Contains(i)&&Signal(clue)!=(real?1:-1)&&opposite.TryGetValue(clue,out var alt)&&alt!="")clue=alt;
-            string text=docs[i].source+": "+clue+" I think "+(real?"REAL.":"FAKE.");
-            claims[i]=text.Substring(0,Math.Min(180,text.Length));
-        }
+        for(int i=1;i<seats.Length;i++)PostClaim(i);
     }
     void Vote(bool real){
+        // A second discussion pass includes the player's final edited claim.
+        for(int i=1;i<seats.Length;i++)ConsiderAudit(i);
         votes=seats.Select(i=>i==0?real:Verdict(i)).ToArray();
         int approvals=votes.Count(x=>x);
         bool housePoint=(approvals>=Majority)==genuine;

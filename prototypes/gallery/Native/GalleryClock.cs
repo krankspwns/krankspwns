@@ -23,7 +23,8 @@ public sealed partial class GalleryMatch {
     void Claim(string choice){
         if(Timed&&draft==""){warning="Write a short claim before choosing a stance.";return;}
         if(Timed&&now()<editAfter){warning="Wait two seconds between claims.";return;}
-        claims[0]=draft==""?choice:draft+"   /   "+choice;
+        string stance=choice=="REAL."?"approve":choice=="FAKE."?"reject":"unsure";
+        Publish(0,draft==""?choice:draft+"   /   "+choice,stance);
         if(Timed)editAfter=now()+2000;
         else OpenVote();
     }

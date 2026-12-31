@@ -2,6 +2,7 @@ const R=require('../../../api/grand-con')._rules,cases=require('../../../lib/gra
 let score,finished=0,lots=0,ties=0;
 require('node:readline').createInterface({input:process.stdin}).on('line',line=>{
  const t=JSON.parse(line);
+ require("./bots.cjs").replay(t);
  if(t.timed)return require("./timed.cjs")(t);
  if(!t.number)score={house:0,ring:0};
  const c=cases.find(c=>c.id===t.id),electorate=t.owners.map((_,i)=>String(i));
@@ -15,4 +16,4 @@ require('node:readline').createInterface({input:process.stdin}).on('line',line=>
  assert.deepEqual(score,{house:t.house,ring:t.con});
  if(room.history[0].approvals*2===electorate.length)ties++;
  lots++;if(score.house===3||score.ring===3)finished++;
-}).on('close',()=>{assert.equal(finished,180);assert(ties);console.log({finished,lots,ties});});
+}).on('close',()=>{require("./bots.cjs").finish();assert.equal(finished,180);assert(ties);console.log({finished,lots,ties});});
