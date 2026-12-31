@@ -1,12 +1,11 @@
 {
-  "id": "hd-play-006",
-  "original_id": "hd-play-005",
+  "id": "hd-play-007",
+  "original_id": "hd-play-006",
   "mode": "quick",
-  "focus": "Rerun the quick suite, then the lobby map switch without exceptions and the new lobby lens for big parties. No timed suites.",
+  "focus": "Rerun the quick suite, then the two-row lobby lens and the capped name plate step. No timed suites.",
   "audit_checks": [
     "Q1 Quick suite end to end with no player exception in any log.",
-    "M2 Switch Classic to HD and back from the entry card, as host in the lobby and as guest in the lobby. Zero exceptions in every log. Same code, seat, host and party after each switch.",
-    "L1 Lobby at 4, 5, 8, 9 and 12 seats, 1280x720 and 1160x536. Every name plate readable, none covering another plate or another player's face, rings apart, no avatar hidden behind another, the party clear of the panel and inside the window. Report any plate that stepped far from its avatar.",
-    "L2 At 4 seats or fewer the lens should still match the web lobby. Photograph 2 and 4 seats beside the web lobby."
+    "L1 Lobby at 4, 5, 6, 8, 9 and 12 seats, 1280x720 and 1160x536, with at least one 16-letter name. Measure each plate's upward offset from its anchor as in 006. Expect zero at 5 to 8 seats and no offset above one plate height anywhere. Every name readable, no plate covering another plate or another player's face, each name clearly over its own player, the party clear of the panel and inside the window.",
+    "L2 Two and four seats still line up with the web lobby."
   ]
 }

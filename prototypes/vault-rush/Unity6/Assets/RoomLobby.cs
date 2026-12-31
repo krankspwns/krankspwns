@@ -38,8 +38,8 @@ public partial class Encounter
         // With two or three rows the lens rises and looks further down than the web's, so the rows and their
         // name plates don't hide each other (hd-play-005 L1). Up to four players it is the web's lens.
         bool rows3=n>8,rows2=n>4&&!rows3;
-        var eye=new Vector3(ax+Sin(Time.time*.16f)*.3f,rows3?10:rows2?7:n>2?2.7f:2.1f,-(dist+1.1f));
-        view.orthographic=false;view.transform.position=eye;view.transform.LookAt(new Vector3(ax,rows3?0:rows2?.3f:1.25f,rows3?2:rows2?1.2f:0));
+        var eye=new Vector3(ax+Sin(Time.time*.16f)*.3f,rows3?10:rows2?8.5f:n>2?2.7f:2.1f,-(dist+1.1f));
+        view.orthographic=false;view.transform.position=eye;view.transform.LookAt(new Vector3(ax,rows3||rows2?0:1.25f,rows3?2:rows2?1.5f:0));
         view.fieldOfView=n>2?55:42;view.nearClipPlane=.19f;
 
         lobbyNames.Clear();
@@ -72,7 +72,7 @@ public partial class Encounter
     // Web lobby places, turned into this scene's axes (its z runs the other way). With more than four players
     // the rows sit deeper than the web's, and wider past eight, so the back rows stay in sight.
     static Vector3 Slot(int i,int n){
-        int lane=i/4,inRow=Min(4,n-lane*4);float across=n>8?1.9f:1.69f,deep=n>8?2.6f:n>4?2.2f:1.72f;
+        int lane=i/4,inRow=Min(4,n-lane*4);float across=n>8?1.9f:n>4?1.8f:1.69f,deep=n>8?2.6f:n>4?2.5f:1.72f;
         // The second row sits half a place over, so its faces show between the heads in front.
         float shift=n>4&&lane==1?across/2:0;
         return new Vector3((i%4-(inRow-1)/2f)*across+shift,.018f,-(1.2f-lane*deep));
@@ -125,7 +125,8 @@ public partial class Encounter
             string shown=Fit(crowd&&t.name.EndsWith(" • Bot")?t.name[..^6]:t.name,size*(crowd?6:7.2f),size);float wide=paint.Width(shown,size)+size*1.6f;
             var box=new Rect(t.at.x-wide/2,t.at.y-high/2,wide,high);
             bool Taken(Rect b){if(placed.Exists(o=>o.Overlaps(b)))return true;if(avoid)for(int f=0;f<faces.Count;f++)if(f!=own&&faces[f].width>0&&faces[f].Overlaps(b))return true;return false;}
-            for(int tries=0;tries<5&&Taken(box);tries++)box.y-=high*.55f;
+            // At most about one plate up, so a name never leaves its own player (hd-play-006: up to 123 px).
+            for(int tries=0;tries<2&&Taken(box);tries++)box.y-=high*.55f;
             placed.Add(box);plates[i]=(t.at,t.z,shown,box,size);
         }
         // Not under an open sheet, where they showed through the dimming.
