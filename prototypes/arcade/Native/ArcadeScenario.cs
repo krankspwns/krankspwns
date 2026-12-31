@@ -167,6 +167,13 @@ public sealed partial class PartyTable {
             sourceSeat=-1,targetSeat=-1,options=new[]{"Seats","Deal again","Draw history","Rearrange"}};
     }
     const int FrameOnly=int.MinValue;
+    static float DragProfile(FittingDrag drag){
+        Expect(drag.Begin(300,210,0,3),"Could not grab model");
+        bool moved=drag.Move(300+FittingDrag.Width*5/16,3,out float yaw);
+        Expect(moved&&Math.Abs(yaw+Math.PI/2)<.0001,"Incorrect rotation");
+        Expect(!drag.Retain(4,false)&&!drag.Move(720,3,out _),"Rotation survived a replaced finger");
+        return yaw;
+    }
     static bool ChangedPreview(byte[] before,byte[] after){
         if(before==null||after==null||before.Length!=after.Length||before.Length%3!=0)return false;
         int changed=0;
@@ -401,7 +408,7 @@ public sealed partial class PartyTable {
             var fitting=Read();
             Expect(fitting.fitting>0&&fitting.actors[0]==id,"Wrong fitting model for "+id);
             Expect(fitting.options.Contains("Equip")==(group=="Characters"),"Unexpected access for "+id);
-            foreach(string sample in new[]{"idle","walk-a","walk-b","jump-a","jump-b","celebrate","compare","close"}){
+            foreach(string sample in new[]{"idle","profile","walk-a","walk-b","jump-a","jump-b","celebrate","compare","close"}){
                 if(id=="witch"&&sample=="compare")break;
                 pose(sample);
                 yield return FrameOnly;

@@ -289,7 +289,8 @@ public sealed partial class PartyTable {
             int index=Array.FindIndex(GearCatalog.Items,g=>sample=="gear-"+g.id);
             Expect(index>=0&&state.fitting>0,"Invalid accessory preview");
             InspectGear(index);
-            gearSpin=false;
+            if(sample=="gear-hat")SetRotation(DragProfile(fittingDrag));
+            else gearSpin=false;
             return;
         }
         Expect(!reduce&&state.fitting>0,"Need an animated preview");
@@ -298,6 +299,7 @@ public sealed partial class PartyTable {
         previewClip=sample.StartsWith("jump-")?RosterMotion.Jump:sample.StartsWith("walk-")?1:sample=="celebrate"?2:0;
         previewAge=sample=="jump-b"?.43f:sample=="walk-a"?.10f:sample=="walk-b"?.47f:sample=="celebrate"?.37f:0;
         turnAngle=state.actors[0]=="cat"?0:30;
+        if(sample=="profile")SetRotation(DragProfile(fittingDrag));
     }
     void CheckPreview(string key,Color32[] pixels){
         if(compareLooks){
@@ -314,7 +316,10 @@ public sealed partial class PartyTable {
             Expect(visible,"Missing rendered model for "+key);
             Debug.Log("ARCADE_POSE "+key+" "+previewLabels[previewClip]+" "+previewAge);
         }
-        if(!compareLooks&&previewClip!=1&&previewClip!=RosterMotion.Jump)return;
+        if(key.EndsWith("-profile")){
+            Expect(!fittingDrag.Active&&Quaternion.Angle(seats[0].root.rotation,Quaternion.Euler(0,-90,0))<.1f,
+                "Character profile rotation");
+        }else if(!key.EndsWith("-idle")&&!compareLooks&&previewClip!=1&&previewClip!=RosterMotion.Jump)return;
         ComparePose(key,pixels);
     }
     void ComparePose(string key,Color32[] pixels){
@@ -327,7 +332,7 @@ public sealed partial class PartyTable {
             var pixel=pixels[row*Screen.width+(int)(d.x+x*d.scale)];
             rgb[n++]=pixel.r;rgb[n++]=pixel.g;rgb[n++]=pixel.b;
         }
-        if(key.EndsWith("-takeoff")||key.EndsWith("-walk-a")||key.EndsWith("-jump-a")||key.EndsWith("-compare"))priorPreview=rgb;
+        if(key.EndsWith("-idle")||key.EndsWith("-takeoff")||key.EndsWith("-walk-a")||key.EndsWith("-jump-a")||key.EndsWith("-compare"))priorPreview=rgb;
         else{
             Expect(ChangedPreview(priorPreview,rgb),"Unchanged preview for "+key);
             priorPreview=null;
@@ -757,6 +762,8 @@ public sealed partial class PartyTable {
             if(key.StartsWith("gear-")){
                 Expect(gear!=null&&key=="gear-"+GearCatalog.Items[gearIndex].id&&!seats[0].root.gameObject.activeSelf,
                     "Accessory replaced the wrong model");
+                if(key=="gear-hat")Expect(!gearSpin&&!fittingDrag.Active&&Mathf.Abs(gearYaw+Mathf.PI/2)<.0001f,
+                    "Accessory drag did not stop rotation");
                 var parts=gear.root.GetComponentsInChildren<Renderer>();
                 Expect(parts.Length>0&&parts.All(r=>r.isVisible&&r.sharedMaterial.shader.isSupported),"Invisible accessory "+key);
                 CloseGear();
