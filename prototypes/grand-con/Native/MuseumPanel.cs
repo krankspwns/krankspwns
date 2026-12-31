@@ -56,15 +56,7 @@ partial class PartyTable {
     }
     void DrawBallots(MuseumBallots board){
         if(board.ledger!=null){
-            int rows=(board.ledger.Length+1)/2;
-            for(int i=0;i<board.ledger.Length;i++){
-                var group=board.ledger[i];
-                float x=60+i/rows*584,y=374+i%rows*54;
-                Box(new Rect(x,y,574,50),new Color(.09f,.16f,.23f));
-                Label(new Rect(x,y,145,50),group.target+"  ("+group.count+")",19,Gold);
-                Label(new Rect(x+145,y,425,50),group.voters,17,Color.white);
-            }
-            DrawTaskOption("Ghost chat",new Rect(465,710,350,52));
+            DrawMuseumVerdict(board);
             return;
         }
         Label(new Rect(55,366,1170,68),state.detail,20,Color.white);

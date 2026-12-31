@@ -7,6 +7,8 @@ sealed class MuseumFinale {
     public string team;
     public int page,meetings;
     public string[] roles;
+    public int[] looks;
+    public MuseumVerdict result;
 }
 
 partial class MuseumMatch {
@@ -15,6 +17,8 @@ partial class MuseumMatch {
     void ShowFinale(PartyTable.View v){
         var finale=new MuseumFinale{
             team=winner,page=resultPage,meetings=history.Count,
+            looks=players.Select(p=>p.look).ToArray(),
+            result=resultPage>=2?history[resultPage-2].result:null,
             roles=players.Select(p=>p.thief?"Thief":p.role=="medic"?"Medic":"Staff").ToArray()
         };
         v.activity=finale;
@@ -24,7 +28,7 @@ partial class MuseumMatch {
         v.champions=players.Where(p=>p.thief==(winner=="thief")).Select(p=>p.id).ToArray();
         v.phase=resultPage==0?(winner=="staff"?"The Museum Is Safe":"The Thieves Got Away"):
             resultPage==1?"Everyone’s Roles":"The Story of the Heist    /    "+(resultPage-1)+" of "+history.Count;
-        v.detail=resultPage>=2?history[resultPage-2]:reason+"    /    "+publicDone+" of "+publicTotal+" jobs";
+        v.detail=resultPage>=2?history[resultPage-2].text:reason+"    /    "+publicDone+" of "+publicTotal+" jobs";
         if(resultPage!=0)Add("Winners",()=>resultPage=0);
         if(resultPage!=1)Add("All roles",()=>resultPage=1);
         if(resultPage<2&&history.Count>0)Add("Meeting history",()=>resultPage=2);
@@ -39,10 +43,14 @@ partial class PartyTable {
     Texture2D museumTrophy;
     void DrawFinale(MuseumFinale finale){
         if(finale.page>=2){
+            Box(new Rect(18,70,1244,718),Ink);
+            Label(new Rect(55,80,1170,50),state.phase,28,Gold);
+            float top=DrawVoteGroups(finale.result,145);
+            float available=680-top;
             var style=new GUIStyle(GUI.skin.label){fontSize=20,wordWrap=true,richText=false,alignment=TextAnchor.UpperLeft};
             style.normal.textColor=Color.white;
-            float h=Mathf.Max(310,style.CalcHeight(new GUIContent(state.detail),1070)+12);
-            scroll=GUI.BeginScrollView(new Rect(85,372,1110,310),scroll,new Rect(0,0,1080,h));
+            float h=Mathf.Max(available,style.CalcHeight(new GUIContent(state.detail),1070)+12);
+            scroll=GUI.BeginScrollView(new Rect(85,top,1110,available),scroll,new Rect(0,0,1080,h));
             GUI.Label(new Rect(0,0,1070,h),state.detail,style);
             GUI.EndScrollView();
         }else{
@@ -58,8 +66,9 @@ partial class PartyTable {
                 bool won=System.Array.IndexOf(state.champions,id)>=0;
                 float x=310+i%cols*width,y=425+i/cols*86;
                 Box(new Rect(x,y,width-9,76),won?new Color(.09f,.28f,.27f):new Color(.11f,.16f,.24f));
-                Label(new Rect(x,y+3,width-9,37),state.names[id],22,Color.white);
-                Label(new Rect(x,y+39,width-9,30),finale.roles[id]+(won?"   /   Winner":""),17,won?Gold:Color.white);
+                MeetingFace(finale.looks[id],new Rect(x+3,y+6,64,64),false);
+                Label(new Rect(x+65,y+3,width-77,37),state.names[id],21,Color.white);
+                Label(new Rect(x+65,y+39,width-77,30),finale.roles[id]+(won?"   /   Winner":""),15,won?Gold:Color.white);
             }
         }
         float stride=1160f/state.options.Length;

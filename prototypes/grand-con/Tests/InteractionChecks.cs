@@ -102,6 +102,6 @@ partial class MuseumMatch {
         t=m.deadline;v=m.Step(-2);
         Require(v.draft==null&&v.activity is MuseumBallots board&&!board.eligible&&!v.options.Contains("Skip"),"Ghost vote");
         t+=650;v=m.Step(-2);
-        Require(m.phase=="verdict"&&!m.history.Last().Contains("ghost secret")&&!v.detail.Contains("You voted"),"Private history leak");
+        Require(m.phase=="verdict"&&!m.history.Last().text.Contains("ghost secret")&&!v.detail.Contains("You voted"),"Private history leak");
     }
 }
