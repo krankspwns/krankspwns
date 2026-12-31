@@ -22,6 +22,7 @@ public sealed partial class PartyTable {
             start=board.received-packet.age*.001f;
             hits=result.losers;leaders=hits.Length==0?Array.Empty<int>():result.champions;
             show=new CrownShowdown(deal,row-1,result,hands,calls);
+            for(int i=0;i<seats.Length;i++)show.skippedCalls[seats[i]]=packet.picks[i]==-1;
             end=hits.Length==0?show.cascade+CrownClash.Lead+CrownClash.End:
                 hits.Max(i=>show.Contact(i))+1.5f;
         }

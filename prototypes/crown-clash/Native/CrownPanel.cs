@@ -137,7 +137,7 @@ public sealed partial class PartyTable {
         if(show==null)return;
         handled=true;
         if(show.sheet!=null&&!waiting&&Button(new Rect(1000,76,235,49),CallsButton)){OpenCalls(show.sheet);return;}
-        if(playingGuest==null&&Button(new Rect(1000,16,235,49),"Row details")&&!waiting){privateScroll=Vector2.zero;privateOpen=true;return;}
+        if(playingGuest==null&&Button(new Rect(1000,16,235,49),CallText("Row details","本行详情","本行詳情"))&&!waiting){privateScroll=Vector2.zero;privateOpen=true;return;}
         if(crownMark!=show.mark){
             crownMark=show.mark;
             bool layers=crownMark!=null&&crownMark!="bitten";
@@ -155,7 +155,7 @@ public sealed partial class PartyTable {
         for(int i=0;i<show.cards.Length;i++){
             float x=48+i%columnsPerRow*pitch,y=368+i/columnsPerRow*112;
             if(show.cards[i].Length==0){
-                Label(new Rect(x,y,pitch-9,104),state.names[i]+"   /   Spectator",17,Color.white);
+                Label(new Rect(x,y,pitch-9,104),state.names[i]+CallText("   /   Spectator","   /   旁观","   /   旁觀"),17,Color.white);
                 continue;
             }
             float flip=Mathf.Clamp01((age-show.Delay(i))/.16f);
@@ -230,8 +230,10 @@ public sealed partial class PartyTable {
             if(flip<.5f){GUI.matrix=matrix;continue;}
             float left=x+145,w=pitch-162;
             Label(new Rect(left,y+4,w,29),state.names[i],18,Color.white);
-            Label(new Rect(left,y+33,w,31),hit?"LOST   +"+show.penalty:lead?"LEAD":show.tier==0&&!duel?"DRAW":"",17,Gold);
-            Label(new Rect(left,y+65,w,32),"Call   "+show.predictions[i],15,Color.white);
+            Label(new Rect(left,y+33,w,31),hit?CallText("LOST   +","落败   +","落敗   +")+show.penalty:
+                lead?CallText("LEAD","领先","領先"):show.tier==0&&!duel?CallText("DRAW","平局","平局"):"",17,Gold);
+            Label(new Rect(left,y+65,w,32),CallText("Call   ","预测   ","預測   ")+
+                (show.skippedCalls[i]?CallText("Skip","跳过","跳過"):show.predictions[i]),15,Color.white);
             Label(new Rect(x+4,y+72,138,29),show.labels[i],14,Color.white);
             if(shade>0)Box(tile,new Color(.02f,0,.06f,shade));
             GUI.matrix=matrix;
@@ -268,20 +270,24 @@ public sealed partial class PartyTable {
             if(show.style=="meteors"&&!reduce&&!privacy.Hidden)
                 DrawMeteors(show,age-show.cascade,columnsPerRow,pitch);
         }
+        string attack=CrownShowdown.AttackName(show.style,show.tier,language.index);
         if(playingGuest!=null){
             Label(new Rect(53,714,682,59),show.tier==0?CallText("Draw","平局","平局"):
-                show.style.ToUpperInvariant()+"    /    +"+show.penalty,23,Gold);
+                attack+"    /    +"+show.penalty,23,Gold);
             if(Button(new Rect(756,714,462,59),CallText("Back to table","返回牌桌","返回牌桌"),true))
                 playingGuest.skipped=true;
             return;
         }
         if(duel){
-            Label(new Rect(53,714,682,59),"CLASH",23,Gold);
-            if(Button(new Rect(756,714,462,59),"Skip clash",true))skippedClash=changed;
+            Label(new Rect(53,714,682,59),CallText("CLASH","对决","對決"),23,Gold);
+            if(Button(new Rect(756,714,462,59),CallText("Skip clash","跳过对决","跳過對決"),true))skippedClash=changed;
             return;
         }
-        Label(new Rect(53,714,682,59),show.tier==0?"Draw   /   No penalty":(show.style=="fist"?"HAMMER":show.style.ToUpperInvariant())+"    /    Tier "+show.tier,23,Gold);
-        if(Button(new Rect(756,714,462,59),state.options[0],true)&&!waiting)Send(0);
+        Label(new Rect(53,714,682,59),show.tier==0?CallText("Draw   /   No penalty","平局   /   不罚分","平局   /   不罰分"):
+            attack+CallText("    /    Tier ","    /    等级 ","    /    等級 ")+show.tier,23,Gold);
+        string next=state.options[0]=="Standings"?CallText("Standings","排行榜","排行榜"):
+            CallText("Reveal next row","揭晓下一行","揭曉下一行");
+        if(Button(new Rect(756,714,462,59),next,true)&&!waiting)Send(0);
     }
 }
 #endif

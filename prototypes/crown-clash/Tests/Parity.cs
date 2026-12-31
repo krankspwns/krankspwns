@@ -6,6 +6,13 @@ using static CrownRules;
 partial class Parity {
     static void Check(bool ok){if(!ok)throw new Exception("Crown practice mismatch");}
     static void Main(){
+        Check(CrownShowdown.AttackName(null,0,0)==""&&CrownShowdown.AttackName("dragon",4,0)=="");
+        foreach(string key in "dragon eagle thunder comet meteors shark ninja blackhole fist ice cannon ufo katana kitsune wolf cards kraken swords".Split(' '))
+            for(int level=1;level<=3;level++){
+                var names=Enumerable.Range(0,3).Select(lang=>CrownShowdown.AttackName(key,level,lang)).ToArray();
+                Check(CrownShowdown.AttackName(key,level,-1)==names[0]);
+                Console.WriteLine(JsonSerializer.Serialize(new {key,level,names}));
+            }
         CrownMatch.CheckClocks();
         CrownMatch.CheckSheets();
         CheckVolley();
@@ -90,6 +97,7 @@ partial class Parity {
             int correct=0;
             for(int j=0;j<4;j++){
                 var show=(CrownShowdown)v.activity;
+                Check(show.skippedCalls[0]==(j==3));
                 Check(show.predictions[0]==(j==3?"Skip":v.names[j+1]));
                 Console.WriteLine(JsonSerializer.Serialize(new {showdown=true,round=n+1,row=j,v.hits,show.style,show.mark,show.tier,v.champions}));
                 if(v.hits.Contains(j+1))correct++;
