@@ -19,6 +19,7 @@ partial class MuseumMatch {
     PartyTable.View Step(int index){
         long time=clock(),elapsed=time-now;now=time;
         string previous=phase;
+        bool wasAlive=me.alive;
         bool inPuzzle=puzzle!=null;
         string chosen=index>=0&&index<labels.Count?labels[index]:null;
         var target=index==-2?floor?.target:null;
@@ -27,7 +28,7 @@ partial class MuseumMatch {
         if(target is Point destination&&phase=="live"&&previous=="live"&&puzzle==null){
             notice=null;Go(me,destination);
         }
-        if(previous!=phase||inPuzzle!=(puzzle!=null))index=-2;
+        if(previous!=phase||wasAlive!=me.alive||inPuzzle!=(puzzle!=null)){CloseChat();index=-2;}
         if(puzzle!=null){
             if(current!=null&&!StaffJobs.Contains(current)&&!me.jobs.Contains(current)&&sabotageEnd==0)puzzle=null;
             else{
@@ -54,6 +55,7 @@ partial class MuseumMatch {
             if(puzzle!=null)return puzzle.Step(-1);
             if(phase=="live")Won();
         }
+        if(previous!=phase||wasAlive!=me.alive)CloseChat();
         return Render();
     }
     PartyTable.View Render(){
@@ -66,24 +68,34 @@ partial class MuseumMatch {
             v.detail="Check your private card. Staff must finish jobs or catch every thief. Thieves win at equal numbers.\nTap the floor or use WASD or arrows. Select an action on arrival. Ghost staff can finish their jobs.";
             Add("Enter museum",()=>{Spawn();lastMeeting=now;phase="live";});
             Add("Practice tasks",()=>{practice=true;current=null;puzzle=new MuseumTasks(roster[0],()=>now,random);});
+            v.detail+="\nMeeting discussion    /    "+discussionSeconds+" seconds";
+            foreach(int seconds in new[]{45,60,90})Add(seconds+"s discussion",()=>discussionSeconds=seconds);
+            Add(medicEnabled?"Disable medic":"Enable medic",()=>{medicEnabled=!medicEnabled;Start();});
             if(size>5)Add("Fewer players",()=>{size--;Start();});
             if(size<12)Add("More players",()=>{size++;Start();});
+        }else if(!me.alive&&ghostOpen&&phase!="finished"){
+            Compose(v);Add("Close chat",CloseChat);
         }else if(phase=="live")Live(v);
         else if(phase=="finished"){
             v.phase=reason;
             v.detail=string.Join("\n",players.Select(p=>p.name+"    /    "+p.role));
+            if(history.Count>0)v.detail+="\n\n"+string.Join("\n\n",history);
             Add("Play again",Start);
         }else{
             v.phase=(phase=="verdict"?verdict:phase)+"    /    "+Math.Max(0,(deadline-now+999)/1000)+"s";
             v.detail=string.Join("\n",chat);
             if(phase=="discussion"){
-                if(me.alive)foreach(var p in Living.Where(p=>p!=me))Add("Suspect "+p.name,()=>chat.Add("You suspect "+p.name));
+                if(me.alive){
+                    Compose(v);
+                    foreach(var p in Living.Where(p=>p!=me))Add("Suspect "+p.name,()=>Post("I suspect "+p.name));
+                }
                 Add("Begin vote",Vote);
             }else if(phase=="voting"){
                 foreach(var p in Living)Add(p.name,()=>Resolve(p.id));
                 Add("Skip",()=>Resolve(-1));
             }else Add("Continue",()=>{if(!Won()){Spawn();phase="live";}});
         }
+        if(!me.alive&&!ghostOpen&&phase!="finished"&&phase!="briefing")Add("Ghost chat",()=>ghostOpen=true);
         v.options=labels.ToArray();return v;
     }
     void Live(PartyTable.View v){

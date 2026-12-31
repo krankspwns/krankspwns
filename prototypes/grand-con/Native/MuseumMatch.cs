@@ -56,9 +56,13 @@ partial class MuseumMatch {
     string phase="briefing",verdict,notice,reason;
     MuseumTasks puzzle;
     Job current;
-    bool practice;
+    bool practice,medicEnabled=true;
     public MuseumMatch(string avatar,Func<long> time=null,Random rng=null){
-        if(!string.IsNullOrEmpty(avatar))roster[0]=avatar;
+        if(!string.IsNullOrEmpty(avatar)){
+            int duplicate=Array.IndexOf(roster,avatar);
+            if(duplicate>0)roster[duplicate]=roster[0];
+            roster[0]=avatar;
+        }
         var watch=Stopwatch.StartNew();
         clock=time??(()=>watch.ElapsedMilliseconds);
         random=rng??new Random();
@@ -69,13 +73,17 @@ partial class MuseumMatch {
         var order=players.OrderBy(_=>random.Next()).ToArray();
         int bad=size<=6?1:2;
         for(int i=0;i<bad;i++)order[i].role="thief";
-        order[bad].role="medic";
+        if(medicEnabled)order[bad].role="medic";
+        for(int i=roster.Length-1;i>1;i--){
+            int j=random.Next(1,i+1);
+            (roster[i],roster[j])=(roster[j],roster[i]);
+        }
         foreach(var p in players){
             foreach(var site in Stations.OrderBy(_=>random.Next()).Take(4))p.jobs.Add(new Job(site));
             p.jobs.Add(new Job(Crates[p.id%6],Crates[(p.id+2)%6]));
         }
         phase="briefing";notice=reason=null;thefts=0;attack=sabotageReady=0;
-        recovery.Clear();chat.Clear();pulls[0]=pulls[1]=0;
+        CloseChat();ghosts.Clear();history.Clear();nextMessage=0;recovery.Clear();chat.Clear();pulls[0]=pulls[1]=0;
         ClearSabotage();Spawn();publicDone=Done;publicTotal=Total;
     }
     void Spawn(){
@@ -137,7 +145,7 @@ partial class MuseumMatch {
         }
     }
     void Meeting(Player caller,Body body){
-        publicDone=Done;publicTotal=Total;phase="discussion";deadline=now+30000;lastMeeting=now;puzzle=null;ClearSabotage();
+        publicDone=Done;publicTotal=Total;phase="discussion";deadline=now+discussionSeconds*1000;lastMeeting=now;puzzle=null;ClearSabotage();
         chat.Clear();chat.Add(caller.name+(body==null?" called an emergency meeting":" reported "+body.victim.name+" in "+Room(body.at)));
         foreach(var b in bodies)b.victim.known=true;
         foreach(var p in players){
@@ -170,6 +178,8 @@ partial class MuseumMatch {
             var q=players[outId];q.known=true;q.alive=false;q.bag=null;
             verdict=q.name+" removed    /    "+(q.thief?"Thief":"Staff");
         }
+        history.Add("Meeting "+(history.Count+1)+"    /    "+publicDone+" of "+publicTotal+" jobs\n"+
+            string.Join("\n",chat)+"\n"+string.Join("\n",lines)+"\n"+verdict);
         chat.Clear();chat.AddRange(lines);phase="verdict";deadline=now+8000;
     }
     void Think(Player p){

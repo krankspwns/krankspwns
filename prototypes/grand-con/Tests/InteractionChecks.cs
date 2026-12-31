@@ -17,7 +17,10 @@ partial class MuseumMatch {
         }
         Click("Practice tasks");Click("Wires");Click("Choose task");
         Require(m.phase=="briefing"&&!m.practice,"Practice return");
-        Click("Enter museum");
+        Click("Disable medic");Require(!m.players.Any(q=>q.role=="medic"),"Medic disabled");
+        Click("Enable medic");Require(m.players.Count(q=>q.role=="medic")==1,"Medic enabled");
+        Require(m.discussionSeconds==60,"Default discussion length");
+        Click("45s discussion");Click("Enter museum");
         var hero=m.me;
         hero.role="medic";
         foreach(var q in m.players.Skip(1)){q.think=100000;q.role=q.id==1?"thief":"staff";q.attack=100000;}
@@ -52,12 +55,29 @@ partial class MuseumMatch {
         m.Knock(thief,victim);v=m.Step(-2);
         Require(!v.options.Contains("Revive Lex"),"Repeat rescue");
         Click("Report Lex");Require(m.publicDone==2,"Meeting count");
-        Click("Begin vote");Click("Finn");Click("Continue");
+        Require(m.deadline==t+45000&&v.draft==""&&v.countCodePoints,"Discussion settings");
+        v.draft="  Cafe\u0301\u202eLobby  ";v=m.Step(-2);
+        Click("Send message");Require(v.detail.Contains("Café Lobby")&&v.draft=="","Normalized message");
+        v.draft="second";Click("Send message");Require(v.draft=="second"&&!m.chat.Last().Contains("second"),"Cooldown");
+        t+=1000;v.draft=string.Concat(Enumerable.Repeat("🗝",280));Click("Send message");
+        Require(v.draft==""&&m.chat.Last().EndsWith("🗝"),"Unicode limit");
+        t+=1000;v.draft=new string('a',281);Click("Send message");Require(v.draft.Length==281,"Oversize rejection");
+        Click("Begin vote");Require(v.draft==null,"Voting editor leak");Click("Finn");Click("Continue");
+        Require(v.detail.Contains("Café Lobby")&&v.detail.Contains("voted"),"Meeting record");
         Require(m.phase=="finished"&&m.reason.Contains("caught"),"Witness vote");
         Click("Play again");Click("Enter museum");
+        Require(m.history.Count==0&&v.draft==null,"Replay chat leak");
         hero=m.me;hero.role="staff";m.players[1].role="thief";
         foreach(var p in m.players.Skip(2))p.pos=Rooms[3].at.Offset(100,110);
         m.Knock(m.players[1],hero);v=m.Step(-2);
         Require(!v.map.Any(tile=>tile.label=="Finn")&&!v.options.Any(a=>a.Contains("Report")),"Ghost privacy");
+        Click("Ghost chat");v.draft="ghost secret";Click("Send message");
+        Require(v.detail.Contains("ghost secret")&&m.chat.Count==0,"Ghost channel");
+        Click("Close chat");Require(v.map!=null&&v.draft==null&&!v.detail.Contains("ghost secret"),"Close chat");
+        m.Meeting(m.players[1],null);v=m.Step(-2);
+        Require(!v.detail.Contains("ghost secret")&&v.draft==null,"Ghost discussion leak");
+        Click("Ghost chat");Require(v.detail.Contains("ghost secret"),"Ghost history");
+        t=m.deadline;v=m.Step(-2);
+        Require(v.draft==null&&!m.history.Last().Contains("ghost secret"),"Private history leak");
     }
 }

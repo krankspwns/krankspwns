@@ -35,6 +35,7 @@ partial class MuseumMatch {
                 Require(slot>=0,"Missing "+text+" in "+v.phase);
                 v=m.Step(slot);
             }
+            Require(m.roster[0]=="fox"&&m.roster.Distinct().Count()==12,"Unique avatar selection");
             int seats=5+seed%8;
             while(m.size!=seats)Click(m.size<seats?"More players":"Fewer players");
             Require(m.Living.Count(p=>p.thief)==(seats>6?2:1)&&m.Living.Count(p=>p.role=="medic")==1,"Roles");
