@@ -36,6 +36,8 @@ public sealed partial class BridgeMatch {
                 var d=m.d;
                 if(time<m.collectUntil){
                     Check(v.poll&&v.options.Length==0&&m.collectUntil-time==1600,"Collect lock");
+                    var collection=(BridgeTable)v.activity;
+                    Check(collection.cards.SequenceEqual(d.Last)&&collection.winner==d.Winner,"Collection view");
                     time=m.collectUntil-1;v=m.Step(-2);
                     Check(v.options.Length==0&&v.detail.Contains(Card(d.Last[0].card)),"Winning trick");
                     time++;v=m.Step(-2);collections++;continue;
@@ -51,6 +53,8 @@ public sealed partial class BridgeMatch {
                     Click(completed==count?"Final standings":"Next deal");continue;
                 }
                 Check(v.cards.SequenceEqual(d.Hands[m.seat].Select(Card)),"Own hand");
+                var table=(BridgeTable)v.activity;
+                Check(table.hand.SequenceEqual(d.Hands[m.seat])&&table.cards.SequenceEqual(d.Trick),"Rendered cards");
                 Check(!v.options.Any(s=>s.StartsWith("Review deal")),"Live history");
                 if(d.Phase=="playing"){
                     bool known=d.Revealed||m.seat==d.Partner;
