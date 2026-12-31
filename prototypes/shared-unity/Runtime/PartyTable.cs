@@ -73,6 +73,33 @@ public sealed partial class PartyTable : MonoBehaviour {
  }
  void Send(int index){
     if(waiting)return;
+    if(leave.Open&&index!=-2)return;
+    if(leave.Begin(state,index)){
+       ClearFloorKeys();
+       releaseInput=true;
+       return;
+    }
+    SubmitAction(index);
+ }
+ void ConfirmLeave(){
+    if(!waiting&&leave.Confirm(state,out int index))SubmitAction(index);
+ }
+ void DrawLeave(){
+    Box(new Rect(0,0,1280,720),new Color(.01f,.02f,.05f,.76f));
+    Box(new Rect(236,193,808,334),Ink);
+    Box(new Rect(236,193,808,4),Gold);
+    bool practice=local!=null;
+    Label(new Rect(260,225,760,70),practice?
+       language.Pick("End this practice?","结束本次练习？","結束本次練習？"):
+       language.Pick("Leave this room?","离开此房间？","離開此房間？"),34,Gold);
+    Label(new Rect(260,304,760,68),practice?
+       language.Pick("Your progress at this table will be lost.","本桌练习进度将丢失。","本桌練習進度將遺失。"):
+       language.Pick("You will give up your seat. Room timers keep running.","离开将放弃座位。房间计时仍在继续。","離開將放棄座位。房間計時仍在繼續。"),22,Color.white);
+    if(Button(new Rect(306,408,320,70),language.Pick("Stay   (Esc)","留下   (Esc)","留下   (Esc)"),true)){leave.Cancel();return;}
+    if(Button(new Rect(654,408,320,70),practice?language.Pick("End practice","结束练习","結束練習"):
+       language.Pick("Leave room","离开房间","離開房間")))ConfirmLeave();
+ }
+ void SubmitAction(int index){
     if(index!=-2||state?.refreshPrivate!=true)privateOpen=false;
     waiting=true;
     sent=Time.realtimeSinceStartup;
@@ -164,6 +191,7 @@ public sealed partial class PartyTable : MonoBehaviour {
     turning=false;
     privateOpen=false;
     guide.Close();
+    leave.Cancel();
     privacy.Cover();
     ApplySound();
     ClearFloorKeys();
@@ -223,13 +251,13 @@ public sealed partial class PartyTable : MonoBehaviour {
     if(cam)FitCamera();
     bool escape=Input.GetKeyDown(KeyCode.Escape);
     bool help=Input.GetKeyDown(KeyCode.F1);
-    if(escape){privateOpen=false;guide.Close();}
-    else if(help&&!privacy.Hidden){
+    if(escape){leave.Cancel();privateOpen=false;guide.Close();}
+    else if(help&&!leave.Open&&!privacy.Hidden){
        if(guide.Open)guide.Close();
        else OpenGuide();
     }
     else if(guide.Open&&!privacy.Hidden)ReadGuideKeys();
-    if(!escape&&!help&&!guide.Open&&!privacy.Hidden&&!waiting&&!privateOpen&&state!=null){
+    if(!escape&&!help&&!leave.Open&&!guide.Open&&!privacy.Hidden&&!waiting&&!privateOpen&&state!=null){
        bool taskInput=false;ReadTaskKeys(ref taskInput);
        bool ownsArrows=taskInput||state.fitting>0;ReadFloorKeys(ref ownsArrows);
        if(state.fitting>0){
@@ -257,13 +285,14 @@ public sealed partial class PartyTable : MonoBehaviour {
        if(state?.game!=next.game||local==null)turnHints=false;
        turnHint=local==null?null:PracticeGuide.Hint(next.game,next.phase,next.options,
            next.map?.Length>0,next.handActions!=null,next.draft!=null);
+       if(!leave.Valid(next))leave.Cancel();
        state=next;
        try{if(!cam)Scene();LayoutStage();}
        catch(Exception e){error=e.Message;UnityEngine.Debug.LogException(e);return;}
        lastPoll=Time.realtimeSinceStartup;
     }
     if(waiting&&Time.realtimeSinceStartup-sent>10)error="Rules process timed out. Check the player log.";
-    UpdateActivity(state?.activity,!guide.Open&&!privacy.Hidden&&!waiting&&!privateOpen);
+    UpdateActivity(state?.activity,!leave.Open&&!guide.Open&&!privacy.Hidden&&!waiting&&!privateOpen);
     if(seats==null)return;
     if(state.poll&&!waiting&&(!privateOpen||state.refreshPrivate)&&(!Input.GetMouseButton(0)||!string.IsNullOrEmpty(state.roomActivity))&&Time.realtimeSinceStartup-lastPoll>(state.map!=null&&state.map.Length>0?.1f:.5f))Send(-2);
     stage.Animate(reduce?0:Time.time);
@@ -385,6 +414,7 @@ public sealed partial class PartyTable : MonoBehaviour {
        return;
     }
     if(error!=null||state==null){GUI.Label(new Rect(20,20,900,90),error??"Setting the table...");return;}
+    if(leave.Open){DrawLeave();return;}
     if(guide.Open){DrawGuide();return;}
     bool playing=false;DrawActivity(ref playing);if(playing)return;
     Box(new Rect(0,0,1280,63),Ink);
@@ -404,7 +434,7 @@ public sealed partial class PartyTable : MonoBehaviour {
     var labels=local!=null&&language.index!=0?state.activity as IPracticeLabels:null;
     string phaseCaption=HomeScreen?Caption(state.phase):labels?.Phase(language.index,state.phase)??state.phase;
     Label(new Rect(40,315,1200,50),phaseCaption,28,Gold);
-    if(state.arcade&&!privateOpen&&Button(new Rect(284,10,106,42),Caption(menu!=null&&menu.game!="arcade"?"Back":"Games"))&&!waiting)Send(-3);
+    if(state.arcade&&!privateOpen&&Button(new Rect(284,10,106,42),Caption(menu!=null&&menu.game!="arcade"?"Back":"Games"))&&!waiting){Send(-3);return;}
     bool handled=false;
     DrawCrownPanel(ref handled);if(handled)return;
     DrawGalleryPanel(ref handled);if(handled)return;
