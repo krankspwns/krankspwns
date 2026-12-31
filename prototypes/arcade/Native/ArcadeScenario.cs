@@ -89,6 +89,11 @@ public sealed partial class PartyTable {
                     yield return -2;
                     break;
                 case "grand-con":
+                    yield return Choose("90s discussion");
+                    Expect(Read().detail.Contains("90 seconds"),"Museum discussion setting");
+                    yield return Choose("Disable medic");
+                    Expect(Read().actors.Distinct().Count()==Read().actors.Length,"Duplicate museum character");
+                    yield return Choose("Enable medic");
                     yield return Choose("Enter museum");
                     var map=Read().map;
                     Expect(map!=null&&map.Length>=6,"Missing museum");
