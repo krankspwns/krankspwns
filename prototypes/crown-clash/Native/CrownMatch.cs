@@ -106,8 +106,10 @@ public sealed partial class CrownMatch {
             var result=verdict;
             v.champions=result.losers.Length==0?Array.Empty<int>():result.champions;
             v.hits=result.losers;v.active=v.hits.Length==0?-1:v.hits[0];
-            v.activity=new CrownShowdown(session[0].rounds+(row==3?0:1),row,result,hands,
+            var show=new CrownShowdown(session[0].rounds+(row==3?0:1),row,result,hands,
                 seats.Select(i=>calls[i,row]<0?"Skip":names[calls[i,row]]).ToArray()){sheet=PublicCalls()};
+            foreach(int i in seats)show.skippedCalls[i]=calls[i,row]<0;
+            v.activity=show;
             v.phase=titles[row]+"   /   "+(v.active<0?"Tie":string.Join(" + ",v.hits.Select(i=>names[i]))+"  +"+result.penalty);
             var lines=new string[count];
             foreach(int i in seats){

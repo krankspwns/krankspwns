@@ -3,7 +3,10 @@ const {evaluateRow}=require('../../../api/game');
 const {quality}=require('../../../lib/crown-clash-bot');
 const styles='dragon eagle thunder comet meteors shark ninja blackhole fist ice cannon ufo katana kitsune wolf cards kraken swords'.split(' ');
 const marks='burnt claws zap crater cracked bitten sliced warp smashed frozen hole beam katana foxfire wolfclaw cardcut inked impaled'.split(' ');
-const seen=new Set();
+const seen=new Set(),titles=new Set();
+const source=require('node:path').resolve(__dirname,'../../../src/i18n.js');
+const copy=require('node:fs').existsSync(source)?require('node:fs').readFileSync(source,'utf8'):
+ require('node:child_process').execFileSync('git',['show','HEAD:src/i18n.js'],{cwd:__dirname,encoding:'utf8'});
 function attack(t,n,round){
  const index=(round*5+t.row*3+n)%styles.length;
  assert.equal(t.style,n?styles[index]:null);
@@ -13,6 +16,13 @@ function attack(t,n,round){
 let rows=0,bots=0,jokers=0;
 require('node:readline').createInterface({input:process.stdin}).on('line',s=>{
  const t=JSON.parse(s);
+ if(t.key){
+   assert(styles.includes(t.key)&&[1,2,3].includes(t.level));
+   const key='atkT'+t.level+'_'+t.key;
+   const names=Array.from(copy.matchAll(new RegExp(key+": '([^']+)'","g")),m=>m[1]);
+   assert.equal(names.length,3);assert.deepEqual(t.names,names);
+   titles.add(key);return;
+ }
  if(t.showdown){
    attack(t,t.hits.length,t.round);
    assert.equal(t.tier,Math.min(3,t.champions.length));
@@ -32,5 +42,5 @@ require('node:readline').createInterface({input:process.stdin}).on('line',s=>{
  rows++;
 }).on('close',()=>{
  assert.equal(rows,2360);assert.equal(bots,500);assert(jokers>0);
- assert.equal(seen.size,18);console.log({rows,bots,jokers,styles:seen.size});
+ assert.equal(titles.size,54);assert.equal(seen.size,18);console.log({rows,bots,jokers,styles:seen.size,names:titles.size*3});
 });
