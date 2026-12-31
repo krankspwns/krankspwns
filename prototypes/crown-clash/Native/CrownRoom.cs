@@ -3,6 +3,39 @@ public sealed partial class PartyTable {
     public partial class View {
         public CrownPacket crown;
         public PredictionPacket prediction;
+        public PublicCallsPacket publicCalls;
+    }
+    [System.Serializable] public sealed class PublicCallsPacket {
+        public int[] seats,targets,late,lossMasks,penalties;
+    }
+    static void BindPublicCalls(View next,PublicCallsPacket p){
+        int n=p.seats?.Length??0,rows=p.penalties?.Length??-1;
+        if(!next.localRoom||next.game!="crown-clash"||next.phase!="Table predictions"||
+           next.prediction!=null||next.crown!=null||next.cards!=null||next.names==null||
+           next.names.Length>12||n<2||n>next.names.Length||p.targets?.Length!=4*n||
+           p.late?.Length!=n||rows<0||rows>4||p.lossMasks?.Length!=rows||
+           next.options?.Length!=1||next.options[0]!="Back to table")return;
+        int seen=0;
+        var calls=new int[n,4];
+        for(int i=0;i<n;i++){
+            int seat=p.seats[i];
+            if(seat<0||seat>=next.names.Length||(seen&(1<<seat))!=0||p.late[i]<0||p.late[i]>1)return;
+            seen|=1<<seat;
+            for(int r=0;r<4;r++){
+                int target=p.targets[i*4+r];
+                if(target<CrownCalls.Blank||target>=n||target==i)return;
+                calls[i,r]=target;
+            }
+        }
+        var losses=new int[rows][];
+        for(int r=0;r<rows;r++){
+            int mask=p.lossMasks[r],penalty=p.penalties[r];
+            if(mask<0||mask>=(1<<n)||penalty<0||penalty>10000||(mask==0)!=(penalty==0))return;
+            var losers=new System.Collections.Generic.List<int>();
+            for(int i=0;i<n;i++)if((mask&(1<<i))!=0)losers.Add(i);
+            losses[r]=losers.ToArray();
+        }
+        next.activity=new CrownCallSheet(n,calls,losses,p.penalties,-1,rows,roomSeats:p.seats,latePoints:p.late);
     }
     [System.Serializable] public sealed class PredictionPacket {
         public int[] seats,targets;
@@ -41,6 +74,7 @@ public sealed partial class PartyTable {
         public int buttons;
     }
     partial void BindCrownRoom(View next){
+        if(next.publicCalls!=null){BindPublicCalls(next,next.publicCalls);return;}
         if(next.prediction!=null){BindPrediction(next,next.prediction);return;}
         var packet=next.crown;
         if(!next.localRoom||next.game!="crown-clash"||next.phase!="dealt"||
