@@ -15,7 +15,8 @@ public sealed partial class BridgeMatch {
     BridgeChoice choice;
     BridgeReview browser;
     int board,limit,seat,seconds=60,review=-1;
-    long due,collectUntil;
+    long due,collectUntil,dealtAt;
+    readonly BridgeFlight[] flights=new BridgeFlight[4];
     bool instant,finished;
     string notice;
     static string Card(string c)=>(c[1]=='T'?"10":c[1].ToString())+c[0];
@@ -43,7 +44,7 @@ public sealed partial class BridgeMatch {
     void Start(int count){Reset();limit=count;NextDeal();}
     void NextDeal(){
         d=new BridgeDeal(++board,rng);
-        collectUntil=0;notice=null;Schedule();
+        dealtAt=now();collectUntil=0;notice=null;Schedule();
     }
     void Schedule(){
         choice=d.Phase!="reveal"&&d.Turn==seat?new BridgeChoice(d.Phase,d.Options()):null;
@@ -59,7 +60,14 @@ public sealed partial class BridgeMatch {
         due=d.Turn==seat?(seconds==0?long.MaxValue:start+seconds*1000):start+(instant?0:rng.Next(900,2700));
     }
     void Move(string code){
-        if(d.Trick.Count==3&&!instant)collectUntil=now()+1600;
+        if(d.Phase=="playing"&&!instant){
+            long time=now();
+            var hand=d.Hands[seat];
+            flights[d.Trick.Count]=d.Turn==seat
+                ?new BridgeFlight(BridgeFlight.HandCenter(hand.IndexOf(code),hand.Count),451,time)
+                :new BridgeFlight(195+296*d.Turn,530,time);
+            if(d.Trick.Count==3)collectUntil=time+1600;
+        }
         d.Act(code);Schedule();
     }
     // A stale click can advance the old turn, never choose for the next one.
@@ -135,7 +143,7 @@ public sealed partial class BridgeMatch {
         v.cards=d.Hands[seat].Select(Card).ToArray();
         string status=collecting?names[d.Winner]+" won":!mine?names[d.Turn]+" thinking":
             seconds==0?"Your turn":"Your turn    "+Math.Max(0,(due-time+999)/1000)+"s";
-        v.activity=new BridgeTable(d,seat,status,collectUntil,collecting,now,scores,notice){choice=mine?this.choice:null};
+        v.activity=new BridgeTable(d,seat,status,collectUntil,collecting,now,scores,notice,instant?null:flights,dealtAt){choice=mine?this.choice:null};
         var opts=mine?d.Options():Array.Empty<string>();
         foreach(string op in opts)Add(d.Phase=="bidding"?Bid(op):Card(op),()=>{notice=null;Move(op);});
         v.secret="Auction    "+Auction()+"\n"+string.Join("    ",names.Select((n,i)=>n+" "+((BridgeTable)v.activity).scores[i]));
