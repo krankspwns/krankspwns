@@ -1,13 +1,14 @@
 const {chromium}=require('playwright');
 const fs=require('node:fs'), path=require('node:path'), zlib=require('node:zlib');
 const catalog=require('../../public/models/avatars/manifest.json');
-const selection=catalog.avatars.map(a=>a.id);
-const out=path.join(__dirname,'Runtime/Resources/Roster');
+const gear=process.argv.includes('--gear'),check=process.argv.includes('--check');
+const selection=(gear?catalog.accessories:catalog.avatars).map(a=>a.id);
+const out=path.join(__dirname,'Runtime/Resources',gear?'Gear':'Roster');
 (async()=>{
-  fs.mkdirSync(out,{recursive:true});
-  if(selection)for(const item of selection){
+  if(!check)fs.mkdirSync(out,{recursive:true});
+  for(const item of selection){
     const [body,accessory]=item.split('+');
-    if(!/^[a-z0-9_-]+(\+[a-z0-9_-]+)?$/.test(item)||!catalog.avatars.some(a=>a.id===body)||
+    if(!/^[a-z0-9_-]+(\+[a-z0-9_-]+)?$/.test(item)||!(gear?catalog.accessories:catalog.avatars).some(a=>a.id===body)||
        accessory&&!catalog.accessories.some(a=>a.id===accessory))throw Error('Unknown roster entry');
   }
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--enable-unsafe-swiftshader']});
@@ -26,13 +27,25 @@ const out=path.join(__dirname,'Runtime/Resources/Roster');
     await page.exposeFunction('appendChunk',chunk=>pieces.push(Buffer.from(chunk,'base64')));
     for(const name of selection){
       pieces=[];
-      const info=await page.evaluate(async key=>{
+      const info=await page.evaluate(async ({key,gear})=>{
         const [id,accessory]=key.split('+');
         const T=await import('/vendor/three-0.170.0.module.min.js');
         const {character,standAt}=await import('/avatars3d/studio.js');
-        const model=await character(id,accessory);
-        standAt(model,1.6);
-        const root=model.scene;
+        let root;
+        if(gear){
+          const {loadGLB}=await import('/avatars3d/glb-loader.js');
+          const {scene}=await loadGLB(T,'/models/accessories/'+id+'.glb');
+          const bounds=new T.Box3().setFromObject(scene,true);
+          const sphere=bounds.getBoundingSphere(new T.Sphere());
+          if(!(sphere.radius>0))throw Error('Empty accessory '+id);
+          scene.position.sub(sphere.center);
+          root=new T.Group();root.add(scene);
+          root.scale.setScalar(1.6/sphere.radius);
+        }else{
+          const model=await character(id,accessory);
+          standAt(model,1.6);
+          root=model.scene;
+        }
         root.updateMatrixWorld(true);
         const nodes=[],meshes=[],textures=[],index=new Map(),chunks=[],texIds=new Map();
         function walk(o,parent){
@@ -82,10 +95,10 @@ const out=path.join(__dirname,'Runtime/Resources/Roster');
         const bytes=new Uint8Array(await new Blob([meta,'\n',...textures,...chunks]).arrayBuffer());
         for(let i=0;i<bytes.length;i+=32768)await window.appendChunk(btoa(String.fromCharCode(...bytes.subarray(i,i+32768))));
         return [nodes.length,meshes.length,textures.length,bytes.length];
-      },name);
+      },{key:name,gear});
       const bytes=Buffer.concat(pieces);
       if(!info[1]||bytes.length!==info[3])throw Error(name);
-      if(selection){
+      if(!gear){
         const {nodes,meshes}=JSON.parse(bytes.subarray(0,bytes.indexOf(10)));
         const [id]=name.split('+');
         const required=[...catalog.avatars.find(a=>a.id===id).sockets,'Head','Hips','Torso','Leg_L','Leg_R','Arm_R','Arm_L'];
@@ -94,8 +107,17 @@ const out=path.join(__dirname,'Runtime/Resources/Roster');
         if(nodes.some((o,i)=>o.parent>=i||!o.pos.every(Number.isFinite)))throw Error('Bad hierarchy');
       }
       const file=path.join(out,name+'.bytes');
-      fs.writeFileSync(file,zlib.gzipSync(bytes,{level:6}));
+      if(check){
+        if(!zlib.gunzipSync(fs.readFileSync(file)).equals(bytes))throw Error('Changed asset '+name);
+      }else fs.writeFileSync(file,zlib.gzipSync(bytes,{level:6}));
       console.log(name,info,fs.statSync(file).size);
+    }
+    if(gear){
+      const file=path.join(__dirname,'Runtime/GearCatalog.cs');
+      const source=require('./gear-catalog.cjs')();
+      if(check){
+        if(fs.readFileSync(file,'utf8')!==source)throw Error('Changed accessory catalog');
+      }else fs.writeFileSync(file,source);
     }
   }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

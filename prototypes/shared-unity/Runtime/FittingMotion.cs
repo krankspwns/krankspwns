@@ -37,13 +37,8 @@ public partial class AvatarRig {
         motion.Advance(ref clip,ref age,delta);
         Preview(clip,reduced?0:age);
     }
-    public void Preview(int clip,float seconds){
-        if(lastClip!=clip){
-            bool jump=clip==RosterMotion.Jump;
-            root.localScale=Vector3.one*(jump?motion.jumpScale:motion.scale);
-            root.position=new Vector3(TableDisplay.FittingX,jump?motion.jumpY:motion.baseY,0);
-        }
-        if(lastClip!=clip&&lastClip>=0){
+    internal void RestPose(){
+        if(lastClip>=0){
             foreach(var track in motion.clips[lastClip]){
                 int i=track.node;
                 pivots[i].localPosition=rest[i];
@@ -51,6 +46,15 @@ public partial class AvatarRig {
                 pivots[i].localScale=Vector3.one;
             }
         }
+        lastClip=-1;
+    }
+    public void Preview(int clip,float seconds){
+        if(lastClip!=clip){
+            bool jump=clip==RosterMotion.Jump;
+            root.localScale=Vector3.one*(jump?motion.jumpScale:motion.scale);
+            root.position=new Vector3(TableDisplay.FittingX,jump?motion.jumpY:motion.baseY,0);
+        }
+        if(lastClip!=clip)RestPose();
         lastClip=clip;
         float t=seconds%motion.duration[clip];
         foreach(var track in motion.clips[clip]){
