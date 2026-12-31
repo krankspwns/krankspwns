@@ -4,6 +4,21 @@ using static MuseumWorld;
 
 partial class PartyTable {
     bool inspectFloor;
+    Texture2D museumFloorArt;
+    void DrawMuseumGround(MuseumFloor.Projection plan){
+        if(!museumFloorArt)museumFloorArt=Resources.Load<Texture2D>("Museum/floor");
+        if(museumFloorArt)
+            GUI.DrawTexture(new Rect(plan.left,plan.top,Width*plan.sx,Height*plan.sy),museumFloorArt);
+        foreach(var tile in state.map){
+            if(tile.w<=0)continue;
+            var area=new Rect(plan.left+tile.x*plan.sx,plan.top+tile.y*plan.sy,tile.w*plan.sx,tile.h*plan.sy);
+            if(tile.label=="X")Box(area,new Color(.85f,.25f,.2f));
+            else if(!museumFloorArt)Box(area,tile.actionPlusOne==0?
+                new Color(.33f,.48f,.49f):new Color(.12f,.27f,.32f));
+        }
+        if(!museumFloorArt)foreach(var o in Obstacles)
+            Box(new Rect(plan.X(o.at),plan.Y(o.at),o.w*plan.sx,o.h*plan.sy),new Color(.06f,.13f,.18f));
+    }
     partial void DrawFloorPlan(ref bool drawn){
         if(!(state.activity is MuseumFloor f))return;
         drawn=true;
@@ -23,15 +38,13 @@ partial class PartyTable {
             if(target.x>=0&&target.y>=0&&target.x<Width&&target.y<Height){f.target=target;Send(-2);}
         }
         GUI.BeginGroup(bounds);
+        DrawMuseumGround(plan);
         foreach(var tile in state.map){
-            if(tile.w<=0)continue;
-            var area=new Rect(left+tile.x*sx,top+tile.y*sy,tile.w*sx,tile.h*sy);
-            Box(area,tile.label=="X"?new Color(.85f,.25f,.2f):tile.actionPlusOne==0?
-                new Color(.33f,.48f,.49f):new Color(.12f,.27f,.32f));
-            if(tile.actionPlusOne>0)Label(new Rect(area.x,area.y+1,area.width,20),tile.label,13,Color.white);
+            if(tile.w<=0||tile.actionPlusOne==0)continue;
+            float x=left+tile.x*sx,y=top+tile.y*sy;
+            Box(new Rect(x,y+1,tile.w*sx,19),new Color(.04f,.1f,.14f,.86f));
+            Label(new Rect(x,y+1,tile.w*sx,19),tile.label,13,Color.white);
         }
-        foreach(var o in Obstacles)
-            Box(new Rect(left+(float)o.at.x*sx,top+(float)o.at.y*sy,o.w*sx,o.h*sy),new Color(.06f,.13f,.18f));
         foreach(var p in f.route)
             Box(new Rect(left+(float)p.x*sx-2,top+(float)p.y*sy-2,5,5),Gold);
         foreach(var job in f.jobs){
@@ -69,15 +82,19 @@ partial class PartyTable {
             var room=Rooms[i];
             float x=527+228*(i%3),y=386+88*(i/3);
             Box(new Rect(x,y,224,84),new Color(.05f,.16f,.19f));
-            Box(new Rect(x+4,y+5,80,74),new Color(.12f,.32f,.34f));
+            var lens=new MuseumFloor.Projection(room,80);
+            GUI.BeginGroup(new Rect(x+4,y+5,80,74));
+            DrawMuseumGround(lens);
             string names="";
             foreach(var person in f.feed){
                 if(!room.Has(person.pos))continue;
-                float px=x+4+80*(float)(person.pos.x-room.at.x)/room.w;
-                float py=y+5+74*(float)(person.pos.y-room.at.y)/room.h;
+                float px=Mathf.Clamp(lens.X(person.pos),3,77);
+                float py=Mathf.Clamp(lens.Y(person.pos),3,71);
                 Box(new Rect(px-3,py-3,6,6),person.bag?Gold:Color.cyan);
                 names+=(names.Length==0?"":" ")+person.name+(person.bag?"+":"");
             }
+            Box(new Rect(0,0,80,74),new Color(.47f,.77f,.7f,.07f));
+            GUI.EndGroup();
             Label(new Rect(x+85,y,138,22),room.name,15,Gold);
             Label(new Rect(x+85,y+22,138,60),names,names.Length>38?11:14,Color.white);
         }
