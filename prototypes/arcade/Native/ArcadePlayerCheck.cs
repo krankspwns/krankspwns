@@ -203,6 +203,17 @@ public sealed partial class PartyTable {
             frame.ReadPixels(new Rect(0,0,Screen.width,Screen.height),0,0);
             frame.Apply();
             var pixels=frame.GetPixels32();
+            if(key=="train-aisle"||key=="train-cabin"){
+                var display=Display();
+                int teal=0,linen=0;
+                for(int y=390;y<490;y+=2)for(int x=62;x<750;x+=2){
+                    int row=Screen.height-1-(int)(display.y+y*display.scale);
+                    var pixel=pixels[row*Screen.width+(int)(display.x+x*display.scale)];
+                    if(pixel.g>pixel.r+35&&pixel.b>pixel.r+35)teal++;
+                    if(pixel.r>220&&pixel.g>220&&pixel.b>220)linen++;
+                }
+                Expect(key=="train-aisle"?teal>2500&&linen<500:linen>650&&teal>1500,"Missing patrol scenery for "+key);
+            }
             if(IsTrainSample(key)){
                 var display=Display();
                 int bright=0;

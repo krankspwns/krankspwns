@@ -344,7 +344,14 @@ public sealed partial class PartyTable {
                     yield return Choose("Shared night");
                     yield return Choose("12 travellers");
                     yield return Choose("Steward");
-                    yield return Choose("Depart");
+                    yield return Choose("Walk every visit");
+                    yield return Choose("Walk corridor");
+                    yield return Choose("Step right");
+                    Expect(Read().activity is TrainPatrol aisle&&!aisle.inside&&aisle.door==1&&aisle.bays.Length==7,"Wrong patrol door");
+                    capture("train-aisle");
+                    yield return Choose("Enter cabin");
+                    Expect(Read().activity is TrainPatrol cabin&&cabin.inside&&!cabin.empty&&cabin.figures.Length==0,"Cabin leaked movement");
+                    capture("train-cabin");
                     yield return Choose("Pill Ollie");
                     yield return Choose("Continue");
                     Expect(Read().phase=="Morning roll call"&&Read().actors.Length==12,"Shared night did not resolve");
