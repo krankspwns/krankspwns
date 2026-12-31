@@ -126,9 +126,9 @@ public sealed partial class PartyTable {
         pending=next;
     }catch(Exception){ExitSeat(true);}
  }
- void OpenOffline(string path=null){
+ void OpenOffline(string path=null,string portrait=null){
     socketPath=LocalSeat.Supported(path)?path:null;
-    offline=new OfflineRoom();
+    offline=new OfflineRoom(Array.Empty<string>(),portrait);
     pending=offline.Step(-1);HomeOptions();
     foreach(var route in pending.routes)if(!nativeGames.ContainsKey(route))
        throw new InvalidOperationException("Missing practice module: "+route);
