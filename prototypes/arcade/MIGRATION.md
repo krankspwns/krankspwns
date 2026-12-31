@@ -12,6 +12,12 @@ No game has native player sign-off yet. Offline checks cover rules and menu rout
 | Gallery | C# practice for 4–12 seats with eight illustrated cases, rotating forgers, guided and timed turns, editable claims, private bot audits, animated verdicts and clue reveals, case files and team standings with confetti | Unity player checks, artwork and reveal animation review, live room timing and owner-authorized rooms |
 | Shared | 46 converted avatars with four fitting room clips each, prototype stages, private views, six practice guides with 18 interactive examples and optional turn hints, saved motion and effects choices, privacy muting, English and Chinese practice menus, native practice routing, desktop menu, character selector, shop previews, local room service and direct C# guest client | Native socket verification, legacy UI and animation parity, avatar equipment, accessibility, audio, guided turns on the table, per-game translations, touch and mobile builds, guest/account access, inventory, progression, friends, invites, shops and room services |
 
+## Shared card sounds
+
+Shared commits `d389196` and `dac4666` add synthesized paper sounds for deals in Crown Clash, Hidden Alliance and Last Laugh, local Hidden Alliance plays and public Last Laugh draws. The table uses visible counts and the draw number. Muting or covering the table stops playback. Rearranging cards, polling unchanged hands and switching games produce no card cue.
+
+The first integrated check missed the sound when instant bots settled a solo contract on the first trick. The fix checks for a legal play before the transition to results. The rerun passed all 24 scenarios with 3,154 actions, including deal and play assertions. Shared sample bounds, silence between strokes, final draws, privacy, all 46 avatars, six launch paths, local room tests and rules passed. Unity reference compilation returned 16 warnings and zero errors. The player check now verifies clip sizes and the separate effects source. Listening on device, mix balance, visual review and native sign-off are still pending.
+
 ## The Grand Con floor cooldowns
 
 Grand Con commit `1a6ca01` shows the first eligible nearby knockout target during the longer of the personal and team delays. A separate badge shows CCTV recharge at the console. Both are read-only and leave the action order intact. The meeting return test checks the 15-second delay after a skipped vote, the final millisecond of a longer team delay, expiry, carrying a bag, and the camera feed and recharge boundaries.
