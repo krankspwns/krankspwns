@@ -219,6 +219,7 @@ public sealed partial class PartyTable : MonoBehaviour {
  }
  partial void UpdateActivity(object activity,bool interactive);
  partial void DrawActivity(ref bool playing);
+ partial void DrawIllustration(ref float inset);
  partial void DrawBridgeHand(ref bool drawn);
  partial void DrawCardTable(ref bool handled);
  void OnGUI(){
@@ -267,10 +268,11 @@ public sealed partial class PartyTable : MonoBehaviour {
     else if(state.map!=null&&state.map.Length>0)DrawMap();
     else if(state.cards!=null&&state.cards.Length>0)DrawHand();
     else {
+    float inset=0;DrawIllustration(ref inset);
     var layout=new GUIStyle(GUI.skin.label){fontSize=21,wordWrap=true,richText=false};
-    float height=Mathf.Max(180,layout.CalcHeight(new GUIContent(state.detail),1120)+16);
-    scroll=GUI.BeginScrollView(new Rect(55,370,1170,state.draft==null?184:125),scroll,new Rect(0,0,1130,height));
-    Label(new Rect(0,0,1130,height),state.detail,21,Color.white);
+    float height=Mathf.Max(180,layout.CalcHeight(new GUIContent(state.detail),1120-inset)+16);
+    scroll=GUI.BeginScrollView(new Rect(55+inset,370,1170-inset,state.draft==null?184:125),scroll,new Rect(0,0,1130-inset,height));
+    Label(new Rect(0,0,1130-inset,height),state.detail,21,Color.white);
     GUI.EndScrollView();
     }
     if(privateOpen){
