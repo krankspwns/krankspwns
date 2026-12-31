@@ -6,7 +6,36 @@ using System.Text.Json;
 class Parity {
     static void Check(bool ok){if(!ok)throw new Exception("Practice invariant failed");}
     static void Emit(object obj)=>Console.WriteLine(JsonSerializer.Serialize(obj));
+    static void CheckSlides(){
+        long time=0;
+        int poses=0;
+        for(int count=2;count<=14;count++){
+            string[] initial=JokerRound.Cards().Take(count-1).Append("JK").ToArray();
+            var reversed=initial.Reverse().ToList();
+            time=0;
+            var first=new JokerSlide(initial,reversed,()=>time,null);
+            float previous=0;
+            for(time=0;time<=280;time++){
+                float u=first.Progress(false);
+                Check(u>=previous&&u<=1&&first.Progress(true)==1);
+                if(time==77)Check(Math.Abs(u-.8f)<.00002f);
+                previous=u;
+                for(int i=0;i<count;i++){
+                    float pos=first.Slot(i,u);
+                    if(time==0)Check(pos==count-1-i);
+                    if(time==280)Check(pos==i);
+                    poses++;
+                }
+            }
+            time=77;
+            var next=new JokerSlide(reversed.ToArray(),initial.ToList(),()=>time,first);
+            for(int i=0;i<count;i++)Check(next.Slot(i,0)==first.Slot(count-i-1,first.Progress(false)));
+            time+=280;Check(next.Progress(false)==1);
+        }
+        Console.Error.WriteLine($"{poses} reorder positions checked");
+    }
     static void Main(){
+        CheckSlides();
         foreach(bool receivedCard in new[]{true,false}){
             float previous=0;
             for(int ms=0;ms<=1200;ms++){
@@ -214,6 +243,7 @@ class Parity {
                 Check(v.poll&&v.drawNumber==n);
                 var circle=(JokerLocalTable)v.activity;
                 Check((circle.move!=null)==(v.handActions!=null));
+                Check(circle.slide==null);
                 if(circle.source==0)Check(circle.move==null);
                 Check((circle.watch!=null)==(v.cards.Length==0));
                 if(circle.watch!=null)Check(v.options.Length==0&&v.handActions==null&&v.hiddenCount==0);
@@ -247,6 +277,10 @@ class Parity {
                     Check(v.selected==0);
                     v=table.Step(v.handActions.Last());
                     Check(v.cards.Last()==old.First()&&v.selected<0);
+                    var motion=((JokerLocalTable)v.activity).slide;
+                    Check(motion.Slot(old.Length-1,0)==0&&motion.Slot(0,0)==1);
+                    v=table.Step(-2);
+                    Check(((JokerLocalTable)v.activity).slide==motion);
                     var drag=((JokerLocalTable)v.activity).move;
                     Check(drag.Begin(old.Length-1,0,0));drag.Track(0,10);Check(drag.Drop(0));
                     v=table.Step(JokerMove.Commit);
@@ -258,6 +292,10 @@ class Parity {
                     Check(((JokerLocalTable)v.activity).move.Nudge(1,-1));
                     v=table.Step(JokerMove.Commit);
                     Check(v.selected==0&&v.cards.SequenceEqual(old));
+                    v=table.Step(v.shuffleAction);
+                    Check(v.selected==-1&&v.cards.OrderBy(c=>c).SequenceEqual(old.OrderBy(c=>c)));
+                    var shuffled=((JokerLocalTable)v.activity).slide;
+                    for(int k=0;k<old.Length;k++)Check(shuffled.Slot(k,0)==Array.IndexOf(old,v.cards[k]));
                     moves++;
                 }
                 var late=((JokerLocalTable)v.activity).move;

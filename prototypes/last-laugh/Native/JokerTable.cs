@@ -192,6 +192,7 @@ public sealed partial class PartyTable {
     }
     int jokerControl;
     JokerMove heldJoker;
+    bool pressedSlidingCard;
     Rect JokerSlot(int i,int count,bool seating){
         if(seating){
             var center=JokerMove.SeatCenter(i,count);
@@ -211,19 +212,27 @@ public sealed partial class PartyTable {
         if(GUIUtility.hotControl==jokerControl)GUIUtility.hotControl=0;
         heldJoker.Cancel();heldJoker=null;jokerControl=0;
     }
-    int JokerPointer(JokerMove move,bool seating){
+    Rect HandSlot(int index,int count,JokerSlide slide,float progress){
+        var rect=JokerSlot(index,count,false);
+        if(progress<1)rect.x+=(slide.Slot(index,progress)-index)*(rect.width+6);
+        return rect;
+    }
+    int JokerPointer(JokerMove move,bool seating,JokerSlide slide=null,float progress=1){
         if(move==null||waiting)return -1;
         int id=GUIUtility.GetControlID(FocusType.Passive);
         var e=Event.current;
         var p=e.mousePosition;
         int hit=-1;
-        for(int i=move.first;i<move.count;i++){
-            var r=JokerSlot(i,move.count,seating);
-            if(!seating){r.xMin-=3;r.xMax+=3;}
+        // Later cards are painted on top while two cards cross.
+        for(int k=move.first;k<move.count;k++){
+            int i=seating?k:move.count-1-k;
+            var r=seating?JokerSlot(i,move.count,true):HandSlot(i,move.count,slide,progress);
+            if(!seating&&progress>=1){r.xMin-=3;r.xMax+=3;}
             if(r.Contains(p)){hit=i;break;}
         }
         var contact=JokerContact(out bool interrupted);
         if(e.type==EventType.MouseDown&&e.button==0&&GUIUtility.hotControl==0&&!interrupted&&move.Begin(hit,p.x,p.y,contact)){
+            pressedSlidingCard=progress<1;
             heldJoker=move;
             GUIUtility.hotControl=jokerControl=id;
             e.Use();
@@ -237,6 +246,8 @@ public sealed partial class PartyTable {
                 move.Track(p.x,p.y);
                 if(e.type==EventType.MouseUp){
                     GUIUtility.hotControl=jokerControl=0;heldJoker=null;
+                    // Keep a stationary tap on the card pressed even if it slides away.
+                    if(pressedSlidingCard&&!move.dragging)hit=move.from;
                     bool tap=!move.dragging&&hit==move.from;
                     if(move.Drop(hit))Send(JokerMove.Commit);
                     else if(tap)Send(seating?System.Array.IndexOf(state.options,state.names[hit]):state.handActions[hit]);
@@ -387,15 +398,17 @@ public sealed partial class PartyTable {
         Label(new Rect(591,519,648,60),hint,17,Pearl);
         int n=state.cards.Length;
         if(n==0)return;
-        int hit=JokerPointer(move,false);
+        var slide=(circle as JokerLocalTable)?.slide;
+        float progress=slide?.Progress(reduce)??1;
+        int hit=JokerPointer(move,false,slide,progress);
         for(int i=0;i<n;i++){
             if(i==arriving)continue;
             string code=state.cards[i];
             bool selected=i==state.selected||i==hit;
-            var slot=JokerSlot(i,n,false);
+            var slot=HandSlot(i,n,slide,progress);
             float x=slot.x;
             var r=slot;
-            if(!reduce&&state.drawNumber==0){
+            if(!reduce&&state.drawNumber==0&&slide==null){
                 float u=Mathf.SmoothStep(0,1,(t-i*.032f)/.26f);
                 r.x=Mathf.Lerp(915-r.width/2,x,u);
                 r.y+=42*(1-u);
