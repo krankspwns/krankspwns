@@ -15,7 +15,7 @@ public class PartyTable {
     public class MapItem {public float x,y,w,h; public int actionPlusOne; public string label;}
     public class View {
         public MapItem[] map;
-        public string game,title,phase,detail,secret;
+        public string game,title,phase,detail,secret,draft;
         public bool poll,train,arcade;
         public int hiddenCount,drawNumber,shuffleAction=-1,sourceSeat=-1,targetSeat=-1;
         public string pairRank,drawNotice;
