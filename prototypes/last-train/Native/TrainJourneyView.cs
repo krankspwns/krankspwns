@@ -1,0 +1,153 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using static TrainNight;
+
+sealed partial class TrainJourney {
+    int Suspect(int i,IEnumerable<int> pool){
+        var options=pool.Where(j=>j!=i&&(!Bad(roles[i])||!Bad(roles[j]))).ToArray();
+        if(options.Contains(known[i]))return known[i];
+        return Pick(options);
+    }
+    void Debate(int accused){
+        candidates=Live;
+        ledger=string.Join("\n",Live.Select(i=>{
+            if(i==night.gag)return Name(i)+" is silenced";
+            int suspect=i==0?accused:Suspect(i,Live);
+            return Name(i)+(suspect<0?" passes":" suspects "+Name(suspect));
+        }));
+        phase="vote";
+    }
+    void Ballot(int target,bool doubleVote){
+        var lines=new List<string>();
+        var tally=new int[size];
+        foreach(int i in Live){
+            int choice=i==0?target:Suspect(i,candidates);
+            bool boost=choice>=0&&roles[i]=="speaker"&&!spent[i]&&(i==0?doubleVote:random.Next(3)==0);
+            if(boost)spent[i]=true;
+            if(choice>=0)tally[choice]+=boost?2:1;
+            lines.Add(Name(i)+"    "+(choice<0?"Skip":Name(choice))+(boost?" ×2":""));
+        }
+        ledger=string.Join("\n",lines);log.Add("Ballot "+round+"\n"+ledger);
+        int max=tally.Max();
+        var top=candidates.Where(i=>max>0&&tally[i]==max).ToArray();
+        if(top.Length>1&&!night.signal&&!runoff){
+            candidates=top;runoff=true;phase="tie";return;
+        }
+        int removed=night.signal&&top.Length>1?-1:Pick(top.Length==0&&runoff?candidates:top);
+        ledger+="\n"+(removed<0?"Nobody removed":Name(removed)+" removed");
+        if(removed>=0)Remove(new[]{removed},false);
+        phase="result";
+    }
+    readonly List<string> labels=new();
+    void Add(string label,Action action){labels.Add(label);actions.Add(action);}
+    string PrivateCard(){
+        string role=roles[0];
+        var card=Title(role)+"    /    "+(Bad(role)?"Saboteurs":Crew.Contains(role)?"Crew":"Passengers");
+        card+="\n"+(role switch{
+            "blocker"=>"Once, cancel another traveller’s power. A sleeping Blocker loses the block.",
+            "forger"=>"Once, make yourself or an ally appear good and hide their walk from the Conductor.",
+            "framer"=>"Once, make a good traveller read as bad to the Inspector.",
+            "silencer"=>"Once, prevent another traveller from speaking in the next lounge.",
+            "smuggler"=>"Once, hide the attack walk from the Porter and Conductor.",
+            "saboteur"=>"Agree on an attack. Remove all Crew or all Passengers to win.",
+            "trainee"=>"Inherit the Inspector or Medic job if its holder is removed.",
+            _=>TrainMatch.RoleHelp(role)
+        });
+        if(Bad(role))card+="\nSaboteurs: "+string.Join(", ",Live.Where(i=>Bad(roles[i])).Select(Name));
+        if(role=="medic")card+="\nHeal "+(healed?"used":"available")+"    Poison "+(poisoned?"used":"available");
+        if(role=="witness")card+="\nSightings left: "+(2-sights[0]);
+        if(spent[0])card+="\nOne-use power spent";
+        if(alive[0]&&phase=="responses"&&role=="medic"&&!night.Stopped(0))card+="\nAttack target: "+Name(night.attack);
+        return card+"\n"+string.Join("\n",reports);
+    }
+    public PartyTable.View Step(int index){
+        if(index>=0)actions[index]();
+        labels.Clear();actions.Clear();
+        if(Exit)return null;
+        var v=new PartyTable.View{title="LAST TRAIN   /   SHARED NIGHT",train=true,game="last-train",
+            actors=actors.Take(size).ToArray(),names=names.Take(size).ToArray()};
+        if(phase=="size"){
+            v.phase="Shared night practice";
+            v.detail="Play with local bots. Commit moves, then responses. Eliminate every Saboteur before all Crew or all Passengers are lost.";
+            foreach(int n in Enumerable.Range(5,8))Add(n+" travellers",()=>{size=n;phase="role";});
+            Add("Back",()=>phase="exit");
+        }else if(phase=="role"){
+            v.phase="Choose a role";
+            v.detail=$"{size} travellers    /    {BadCount} Saboteurs    /    {CrewCount} Crew    /    {size-BadCount-CrewCount} Passengers";
+            foreach(var r in Allowed())Add(Title(r),()=>Start(r));
+            Add("Change size",()=>phase="size");
+        }else{
+            v.names=Enumerable.Range(0,size).Select(i=>Name(i)+(alive[i]?"":" OUT")).ToArray();
+            v.secret=PrivateCard();
+            if(guessing){
+                GuessOptions(v);v.options=labels.ToArray();return v;
+            }
+            switch(phase){
+                case "briefing":
+                    v.phase="Boarding";
+                    v.detail="Check your private card. Everyone chooses moves before the response phase. Use the lounge and ballots to identify Saboteurs.";
+                    Add("Depart",Begin);break;
+                case "moves":
+                    v.phase="Night "+round+"    /    Moves";
+                    v.detail="Choose a cabin action. Skipping saves unused powers.";
+                    if(alive[0]&&Bad(roles[0])){
+                        v.detail="Choose your attack vote. The team's most popular target wins. Ties are broken at random.";
+                        foreach(int j in Live.Where(j=>!Bad(roles[j])))Add("Attack "+Name(j),()=>{proposed=j;phase="special";});
+                        Add("No attack",()=>{proposed=-1;phase="special";});
+                    }else NightActions(false);
+                    break;
+                case "special":
+                    v.phase="Night "+round+"    /    Team power";
+                    v.detail="Proposed target: "+Name(proposed)+". Choose your additional power or save it.";
+                    night.moves[0].attack=proposed;
+                    NightActions(false);
+                    Add("Change target",()=>phase="moves");break;
+                case "responses":
+                    v.phase="Night "+round+"    /    Responses";
+                    v.detail="Movements are locked. Check your private card before responding.";
+                    NightActions(true);break;
+                case "morning":
+                    v.phase="Morning roll call";v.detail=ledger;
+                    Add("Continue",()=>phase=winner==null?"lounge":"end");break;
+                case "lounge":
+                    v.phase="Lounge";v.detail="Name a suspect or pass.";
+                    if(alive[0]&&night.gag!=0)foreach(int i in Live.Where(j=>j!=0))Add(Name(i),()=>Debate(i));
+                    Add(alive[0]&&night.gag!=0?"Pass":"Listen",()=>Debate(-1));break;
+                case "vote":
+                    v.phase=runoff?"Runoff":"Vote";v.detail=ledger;
+                    if(alive[0])foreach(int j in candidates){
+                        Add(Name(j),()=>Ballot(j,false));
+                        if(roles[0]=="speaker"&&!spent[0])Add("Double "+Name(j),()=>Ballot(j,true));
+                    }
+                    Add(alive[0]?"Skip":"Watch",()=>Ballot(-1,false));break;
+                case "tie":
+                    v.phase="Tied ballot";v.detail=ledger;Add("Vote again",()=>phase="vote");break;
+                case "result":
+                    v.phase="Ballot result";v.detail=ledger;
+                    Add("Continue",()=>{if(winner==null)Begin();else phase="end";});break;
+                case "end":
+                    v.phase=winner;
+                    v.detail=string.Join("\n",roles.Select((r,i)=>Name(i)+"    "+Title(r)));
+                    if(locked)v.detail+="\n"+GuessResult();
+                    Add("Journey log",()=>phase="history");Add("Play again",()=>Start(preferred));
+                    Add("Change table",()=>phase="size");Add("Back",()=>phase="exit");break;
+                case "history":
+                    v.phase="Journey log";v.detail=string.Join("\n\n",log);Add("Back",()=>phase="end");break;
+            }
+        }
+        if(roles!=null&&!alive[0]&&winner==null&&!locked&&(phase=="morning"||phase=="result"||phase=="lounge"))
+            Add("Ghost guess",OpenGuess);
+        v.options=labels.ToArray();return v;
+    }
+    void NightActions(bool response){
+        if(alive[0])foreach(var action in Options(0,response)){
+            string label=Title(action.power)+(action.target>=0?" "+Name(action.target):"");
+            Add(label,()=>{
+                Commit(0,action.power,action.target);
+                if(response)Dawn();else Settle();
+            });
+        }
+        Add(labels.Count==0?"Continue":"Pass",()=>{if(response)Dawn();else Settle();});
+    }
+}
