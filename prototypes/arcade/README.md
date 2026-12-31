@@ -4,7 +4,7 @@ Development build only. The legacy web client and production routing stay intact
 
 | Practice game | Branch suffix after prototypes/unity6- | Local coverage |
 | --- | --- | --- |
-| Crown Clash | crown | Arrange and lock a hand, predict, reveal, score and redeal |
+| Crown Clash | crown | Timed arrangement, editable predictions, leader strikes, scoring and session records |
 | Last Train | train | Shared nights with 19 roles and 5–12 seats, sequential practice with 14 selectable roles, reports, discussion, weighted votes, ghost guesses, whispers and a journey log |
 | Hidden Alliance | bridge | Bidding, partner calls, trick collection, timers, standings and deal reviews |
 | Last Laugh | last-laugh | 3–10 seats, opponent swaps, draws, pairs, Joker elimination and draw history |
@@ -62,3 +62,10 @@ Opening the built arcade player without the launcher selects offline practice. A
 Choose 2, 4, 6 or 8 deals. The turn control cycles through 60 seconds, 90 seconds, unlimited and 30 seconds. Shuffle seats to move your character before play. Switch Paced bots to Instant bots for immediate moves without the collection delay.
 
 A timeout passes the bid, calls a missing ace if available or plays the lowest legal rank. Gold outlines mark playable cards. Check the private card for the auction, last trick and known team totals. Review a completed deal to see the original hands, then return to the results. Rematch keeps the table settings.
+
+
+## Crown Clash practice
+
+Settings lets you set the arrangement clock and the time shared by all four calls. Deal new hand resets the session. Deal again preserves wins and streaks. The last player ready takes one extra point. When the clock expires the game locks your current arrangement. After locking, the cards stay hidden until their row opens.
+
+You can edit a completed call before the window closes or choose Reveal now. Unanswered calls count as skips. The private card shows the attack leaders on each reveal and the session record at standings. Motion off suppresses strikes and recoil.

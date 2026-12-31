@@ -48,6 +48,8 @@ public sealed partial class PartyTable {
                     capture(route);
                     yield return Choose("Lock hand");
                     for(int i=0;i<4;i++)yield return Choose("Skip call");
+                    if(Read().options.Contains("Reveal now"))yield return Choose("Reveal now");
+                    Expect(Read().hits!=null&&Read().champions!=null,"Crown reveal missing");
                     for(int i=0;i<3;i++)yield return Choose("Reveal next row");
                     yield return Choose("Standings");
                     yield return Choose("Deal again");
