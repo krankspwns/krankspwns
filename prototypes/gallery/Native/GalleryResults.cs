@@ -37,7 +37,6 @@ public sealed partial class PartyTable {
         float enter=GalleryMotion.Unseal(Time.unscaledTime-galleryCardAt,reduce);
         Box(new Rect(18,70,1244,718),Ink);
         Label(new Rect(65,86,1150,42),GalleryLabel("YOUR SECRET CARD    /    KEEP PRIVATE"),24,Gold);
-        DrawGalleryTimer(art,new Rect(1085,85,115,42));
         string text=GalleryText.Card(language.index,state.secret);
         if(!editing&&!string.IsNullOrWhiteSpace(note?.Text))text+="\n\n"+GalleryLabel("Your private question")+"\n"+note.Text;
         if(card?.selected>=0){
