@@ -33,7 +33,7 @@ public sealed partial class TrainMatch {
     readonly int[] all={0,1,2,3,4,5};
     readonly bool[] alive=new bool[6];
     int[] roles,runoff;
-    int round,attack,last,sights,known;
+    int round,attack,last,sights;
     bool healed,poisoned,spent,signal;
     string phase="menu",result,ledger;
     IEnumerable<int> Live=>all.Where(i=>alive[i]);
@@ -51,14 +51,14 @@ public sealed partial class TrainMatch {
         var others=new[]{role==2?0:2,role==1?0:1,10,10,10};
         roles=new[]{role}.Concat(others.OrderBy(_=>rng.Next())).ToArray();
         foreach(int i in all)alive[i]=true;
-        ResetGhost();promoted=-1;doubled=doubleSpent=false;history.Clear();clues.Clear();round=sights=0;last=known=-1;result=null;
+        ResetGhost();promoted=-1;doubled=doubleSpent=false;history.Clear();clues.Clear();round=sights=0;last=-1;ResetBotMemory();result=null;
         healed=poisoned=spent=false;
         Begin();
     }
     void Begin(){
         round++;phase="night";signal=false;runoff=null;
         int bad=Find(2);
-        attack=bad==0?-1:Pick(Live.Where(i=>i!=bad));
+        attack=bad==0?-1:BotTarget(bad);
         if(!alive[0]||roles[0]==10||roles[0]==11||roles[0]==13)Night("pass");
     }
     void Remove(params int[] outIds){
@@ -74,8 +74,10 @@ public sealed partial class TrainMatch {
         int doctor=Find(1),bad=Find(2);
         int sleeper=op=="pill"?target:-1;
         if(sleeper==bad)attack=-1;
-        bool heal=op=="heal"||doctor>0&&doctor!=sleeper&&alive[doctor]&&!healed&&attack>=0&&rng.Next(4)!=0;
-        healed|=heal;poisoned|=op=="poison";
+        bool heal=op=="heal";
+        int poison=op=="poison"?target:-1;
+        if(doctor>0&&doctor!=sleeper&&alive[doctor])(heal,poison)=Medicine(doctor);
+        healed|=heal;poisoned|=poison>=0;
         signal=op=="signal";spent|=signal||op=="lock"||op=="cover";
         last=op=="guard"||op=="post"||op=="pill"?target:-1;
         string report=null;
@@ -90,34 +92,36 @@ public sealed partial class TrainMatch {
         }
         if(report!=null)clues.Add("Night "+round+"   "+report);
         int inspector=Find(0);
-        if(inspector>0&&alive[inspector]&&Pick(Live.Where(i=>i!=inspector))==bad)known=bad;
+        if(inspector>0&&alive[inspector]&&inspector!=sleeper){
+            int checkedSeat=Inspect(inspector);
+            if(checkedSeat>=0)readings[inspector].Add((checkedSeat,checkedSeat==bad,round));
+        }
         bool covered=op=="cover"&&target==attack;
         int victim=heal||attack==sleeper||covered||op=="lock"&&attack==0?-1:op=="guard"&&target==attack?0:attack;
-        Remove(victim,covered&&heal?attack:-1,op=="poison"?target:-1);
+        Remove(victim,covered&&heal?attack:-1,poison);
         DeliverWhisper();
         var log="Night "+round+"   Attack: "+Name(attack)+"   Your action: "+op+(target<0?"":" "+Name(target));
         if(heal)log+="   Healed "+Name(attack);
+        if(poison>=0)log+="   Poisoned "+Name(poison);
         if(covered&&heal)log+="   Overdose";
         if(victim>=0)log+="   Attack removed "+Name(victim);
         history.Add(log);
         phase="morning";
-    }
-    int Suspect(int voter,IEnumerable<int> pool){
-        var choices=pool.Where(i=>i!=voter).ToArray();
-        if(roles[voter]==0&&choices.Contains(known))return known;
-        if(voter==recipient&&delivery!=null&&choices.Contains(about)){
-            if(word=="Vote"||word=="Saboteur"||word=="Liar")return about;
-            if(word=="Good"||word=="Trust")return Pick(choices.Where(i=>i!=about));
-        }
-        return Pick(choices);
     }
     int[] candidates;
     string statements;
     void Discuss(int accused){
         candidates=Live.ToArray();
         var messages=new List<string>();
+        publicClaims.RemoveAll(s=>s.round<round-1);
         foreach(int i in Live){
-            int target=i==0?accused:Suspect(i,Live);
+            if(i!=0&&roles[i]==0){
+                string claim=TrainEvidence.Claim(readings[i],round,Name);
+                publicClaims.Add((round,claim));
+                messages.Add(Name(i)+"    "+claim);
+                continue;
+            }
+            int target=i==0?accused:BotTarget(i);
             messages.Add(Name(i)+(target<0?" passes":" suspects "+Name(target)));
         }
         statements=string.Join("\n",messages);phase="vote";
@@ -126,7 +130,7 @@ public sealed partial class TrainMatch {
     void Vote(int choice,bool boost=false){
         doubled=boost&&alive[0]&&roles[0]==11&&!doubleSpent&&choice>=0;
         doubleSpent|=doubled;
-        ballots=all.Select(i=>!alive[i]?-1:i==0?choice:Suspect(i,candidates)).ToArray();
+        ballots=all.Select(i=>!alive[i]?-1:i==0?choice:BotBallot(i)).ToArray();
         var counts=(doubled?ballots.Append(choice):ballots).Where(i=>i>=0).GroupBy(i=>i).ToArray();
         var leaders=counts.Where(g=>g.Count()==counts.Max(c=>c.Count())).Select(g=>g.Key).ToArray();
         ledger=string.Join("\n",Live.Select(i=>Name(i)+"    →    "+Name(ballots[i])+(i==0&&doubled?"   ×2":"")));
