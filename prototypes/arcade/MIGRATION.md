@@ -12,6 +12,12 @@ Active migration covers Last Laugh, Hidden Alliance, Crown Clash and Last Train.
 | Gallery | C# practice for 4–12 seats with eight illustrated cases, opening artwork and seller statements, rotating forgers, guided and timed turns, editable claims, private bot audits, animated verdicts and clue reveals, case files and team standings with confetti | Unity player checks, artwork and reveal animation review, live room timing and owner-authorized rooms |
 | Shared | 46 converted avatars with four fitting room clips each, 14 priced accessories with animated try-on and simulated owned equipment, prototype stages, private views, six practice guides with 18 interactive examples and optional turn hints, saved motion and effects choices, privacy muting, English and Chinese practice menus, native practice routing, desktop menu, saved free guest character, shop previews, local room service with desktop JS and direct C# seat recovery | Native socket verification, legacy UI and animation parity, avatar equipment, accessibility, audio, guided turns on the table, per-game translations, touch and mobile builds, guest/account access, inventory, progression, friends, invites, shops and room services |
 
+## Crown Clash local chat recovery
+
+The [room adapter](rooms.cjs) now requests all retained Crown messages when replacing a seat snapshot. It refreshes after rejected chat and reaction actions without resending them. Disabling chat invalidates the previous editor.
+
+[Two-seat tests](rooms-test.cjs) reproduced loss of the first message after 31 more posts and a stale composer after the host disabled chat. Both passed after the fix. Dropping a send reply kept exactly one copy. Reacting to a message after its eviction returned the current 50 messages without applying the reaction elsewhere. The suite passed 24 practice scenarios with 3,610 actions, shared asset checks, rules and both isolated C# room clients. Unity reference compilation passed. This covers local room recovery. Online play and native scrolling through long chats remain unverified.
+
 ## Hidden Alliance private partner card
 
 The [local hand](../bridge/Native/BridgeTable.cs) outlines the called card in violet for its secret holder, matching the web hand. Solo calls have no partner marker. The gold selection border remains separate. [Private cards](../bridge/Native/BridgeMatch.cs) now show role, auction, scores, targets and the last completed trick in English and both Chinese scripts. Team totals stay hidden until reveal except for the holder.

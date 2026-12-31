@@ -47,13 +47,16 @@ function roomSeat(user,requestSeat=request){
  async function send(action,data={}){
    const args={...seat,name:user,version:s?.version,match:s?.match,round:s?.round,step:s?.step,lotNumber:s?.lotNumber,
      board:s?.board,dealStep:s?.dealStep,turn:s?.turn,...data};
+   // Crown replaces the local snapshot on every action and reconnect.
+   // Ask for the whole retained chat, without caching evicted messages.
+   if(n===0)args.cn=0;
    if(action==='create'||action==='join')args.avatar=avatar;
    let next;
    try{next=await requestSeat(n,action,args);}
    catch(error){
      // Refresh rejected actions without retrying them. An expired composer
      // must disappear before the next frame, even if the user is still typing.
-     const refresh=n===0?['place','move','unplace','ready','predict']:
+     const refresh=n===0?['place','move','unplace','ready','predict','chat','creact']:
        ['whisper','lastWords','letter','loungeChat','speak'];
      if(!refresh.includes(action))throw error;
      try{await send('state');}
@@ -67,6 +70,7 @@ function roomSeat(user,requestSeat=request){
    if(next.tok)seat={tok:next.tok,pid:next.meId,code:next.code};
    // End private drafts when a seat or role changes, even if the table
    // is still rendering the same night step.
+   if(n===0&&s?.settings?.chat!==next.settings?.chat)serial++;
    const changedGuest=n===1&&s&&(s.meId!==next.meId||s.code!==next.code||
      s.me?.role!==next.me?.role||s.me?.alive!==next.me?.alive);
    if(changedGuest||s?.phase!==next.phase||s?.match!==next.match||s?.round!==next.round||s?.step!==next.step||s?.paused!==next.paused){
