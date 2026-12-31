@@ -25,11 +25,18 @@ public sealed partial class PartyTable {
         "train-walk"=>1450,"train-load"=>2850,"train-fuse"=>4200,"train-fire"=>4800,
         "train-flight"=>5270,"train-space"=>6300,"train-reveal"=>7500,"train-calm"=>7500,_=>-1
     };
-    static bool IsTrainSample(string key)=>FlightTime(key)>=0||key=="train-sealed"||key=="train-open"||key=="train-pick"||key=="train-runoff";
+    static bool IsTrainSample(string key)=>key=="train-awards"||FlightTime(key)>=0||key=="train-sealed"||key=="train-open"||key=="train-pick"||key=="train-runoff";
     static View TrainSample(View live,string key){
         int age=FlightTime(key);
         bool hidden=key=="train-sealed"||age>=0;
         string[] names=live.names.Select(n=>n.Replace(" OUT","")).ToArray();
+        if(key=="train-awards"){
+            return new View{game=live.game,title=live.title,phase="Journey awards",train=true,
+                names=names,actors=live.actors,options=new[]{"Back"},
+                activity=new TrainAwards(names[0]+", "+names[3],names[4],"No award"),
+                detail="THIS TABLE    /    2 journeys\n"+string.Join("\n",names.Select((n,i)=>
+                    n+"    "+(i<4?2:1)+" wins    Eye "+(i==0||i==3?1:0)+"    Liar "+(i==4?1:0)+"    Guardian 0"))};
+        }
         if(key=="train-pick"||key=="train-runoff"){
             bool first=key=="train-pick";
             var vote=new TrainVote(first?Enumerable.Range(0,names.Length).ToArray():new[]{2,7},first);
@@ -405,7 +412,8 @@ public sealed partial class PartyTable {
                     yield return Choose("Continue");
                     Expect(Read().phase=="Morning roll call"&&Read().actors.Length==12,"Shared night did not resolve");
                     capture(route);
-                    foreach(string sample in new[]{"train-pick","train-runoff","train-open","train-sealed","train-walk",
+                    Expect(Read().secret.Contains("PUBLIC RECORD")&&Read().secret.Contains("Night 1    "),"Missing public night record");
+                    foreach(string sample in new[]{"train-awards","train-pick","train-runoff","train-open","train-sealed","train-walk",
                         "train-load","train-fuse","train-fire","train-flight","train-space","train-reveal","train-calm"}){
                         pose(sample);
                         yield return FrameOnly;
