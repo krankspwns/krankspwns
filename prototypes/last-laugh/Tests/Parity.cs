@@ -183,7 +183,7 @@ class Parity {
                 string[] Physical(PartyTable.View seatView){
                     var seats=(JokerMove)seatView.activity;
                     int controls=seatView.options.Length-seats.count;
-                    var labels=Enumerable.Range(0,controls).Select(k=>seatView.options[seats.ControlAction(k,controls)]).ToArray();
+                    var labels=seatView.options.Take(controls).ToArray();
                     Check(labels[0]=="Deal"&&labels[1]=="Shuffle"&&labels.Last()=="Back");
                     Check(labels.Contains("Add bot")== (seats.count<10)&&labels.Contains("Remove bot")== (seats.count>3));
                     Check(labels.Distinct().Count()==controls&&seatView.names[0]=="You"&&seatView.actors[0]=="fox");
@@ -259,8 +259,8 @@ class Parity {
             Check(v.names[end]==order[1]);
             string oldName=v.names[1];
             Check(v.pairRank==null&&v.sourceSeat==-1&&v.targetSeat==-1);
-            v=table.Step(3);
-            v=table.Step(2);
+            v=table.Step(Array.IndexOf(v.options,v.names[1]));
+            v=table.Step(Array.IndexOf(v.options,v.names[2]));
             Check(v.names[2]==oldName);
             v=table.Step(1);
             Check(v.names.Distinct().Count()==3+i%8);

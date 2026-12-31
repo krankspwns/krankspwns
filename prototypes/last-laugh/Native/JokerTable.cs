@@ -302,9 +302,7 @@ public sealed partial class PartyTable {
         int controls=state.options.Length-seats.count;
         float step=controls==1?345:1180f/controls;
         for(int i=0;i<controls;i++){
-            // Player actions follow the first three controls. Keep Back at the right.
-            int action=seats.ControlAction(i,controls);
-            string title=state.options[action] switch {
+            string title=state.options[i] switch {
                 "Deal"=>language.Pick("Deal","发牌","發牌"),
                 "Shuffle"=>language.Pick("Shuffle seats","随机排座","隨機排座"),
                 "Add bot"=>language.Pick("Add bot","添加电脑","新增電腦"),
@@ -312,7 +310,7 @@ public sealed partial class PartyTable {
                 "Back"=>seats.rematch?language.Pick("Standings","本局排名","本局排名"):language.Pick("Back","返回","返回"),
                 _=>language.Pick("Cancel","取消","取消")
             };
-            if(Button(new Rect(646+(i-controls*.5f)*step,678,step-12,68),title,i==0)&&!waiting)Send(action);
+            if(Button(new Rect(646+(i-controls*.5f)*step,678,step-12,68),title,i==0)&&!waiting)Send(i);
         }
         JokerGhost(seats,true);
     }
