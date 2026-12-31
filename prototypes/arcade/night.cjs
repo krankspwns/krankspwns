@@ -121,4 +121,14 @@ function journalReports(s){
 function reports(s,rows=journalReports(s)){
  return [s.me.role,...rows.slice().reverse().map(r=>'Night '+r.night+'   /   '+r.message)].join('\n');
 }
-module.exports={controls,reports,journalReports,visitAfter};
+function teamChat(s){
+ const m=s.me;
+ if(s.phase!=='night'||s.paused||s.nightRole!=='saboteur'||!m.alive||
+    m.group!=='saboteur'||!Array.isArray(m.whispers))return null;
+ const sent=m.whispers.filter(q=>q.id===s.meId).length;
+ const names=new Map(s.players.map(p=>[p.id,p.name]));
+ const lines=m.whispers.slice().reverse().map(q=>(names.get(q.id)||'Former traveller')+'   /   '+q.text);
+ return {teamRound:s.round,incoming:m.whispers.length-sent,
+   teamLog:['Team only    /    '+sent+' of 6 sent',...lines].join('\n')};
+}
+module.exports={teamChat,controls,reports,journalReports,visitAfter};

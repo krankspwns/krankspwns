@@ -169,6 +169,26 @@ public sealed partial class PartyTable {
             return view;
         }
         var original=new[]{0,1,2,3,4,5};
+        View Team(int journey,int night,int incoming,string phase="night"){
+            var v=Journal(journey,original);
+            v.phase=phase;
+            v.options=new[]{"Team chat"};
+            v.journal.teamRound=night;
+            v.journal.incoming=incoming;
+            v.journal.teamLog="Private";
+            v.journal.teamPlusOne=phase=="night"?1:0;
+            table.BindRoomActivity(v);
+            return v;
+        }
+        Expect(Team(1,1,2).options[0]=="Team chat (2)","Missing team badge");
+        var opened=Team(1,1,2,"Team chat");
+        Expect(table.UnreadTeam(opened)==2,"Opening editor marked messages read");
+        table.ReadTeam(opened);
+        Expect(Team(1,1,2).options[0]=="Team chat","Read badge after poll");
+        Expect(Team(1,1,3).options[0]=="Team chat (1)","New teammate message");
+        Expect(table.UnreadTeam(Team(1,2,2))==2,"Night crossover");
+        Expect(table.UnreadTeam(Team(2,1,2))==2,"Journey crossover");
+        Expect(!HasTeam(Team(2,1,2,"morning")),"Daytime team tab");
         var book=Journal(1,original).notebook;
         book.Write("Private");
         book.Person(2).Write("Window");

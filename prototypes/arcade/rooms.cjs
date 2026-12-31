@@ -32,7 +32,7 @@ async function request(n,action,args){
  if(status!==200)throw Error(result?.error||'Seat unavailable');
  return result;
 }
-function roomSeat(user){
+function roomSeat(user,requestSeat=request){
  const crown=require('./crown-room.cjs').crownRoom();
  const activities=require('./activities.cjs')();
  const social=require('./train-social.cjs').social();
@@ -49,10 +49,13 @@ function roomSeat(user){
      board:s?.board,dealStep:s?.dealStep,turn:s?.turn,...data};
    if(action==='create'||action==='join')args.avatar=avatar;
    let next;
-   try{next=await request(n,action,args);}
+   try{next=await requestSeat(n,action,args);}
    catch(error){
-     // Refresh the seat when a drop or prediction arrives after its deadline.
-     if(n!==0||!['place','move','unplace','ready','predict'].includes(action))throw error;
+     // Refresh rejected actions without retrying them. An expired composer
+     // must disappear before the next frame, even if the user is still typing.
+     const refresh=n===0?['place','move','unplace','ready','predict']:
+       ['whisper','lastWords','letter','loungeChat','speak'];
+     if(!refresh.includes(action))throw error;
      try{await send('state');}
      catch{crown.reset();seat=s=undefined;}
      throw error;
@@ -205,7 +208,9 @@ function roomSeat(user){
      if(ghost.draw(s,v,add,send))return v;
      if(s.phase==='briefing'&&!s.me.ready)doIt('Ready','ready');
      if(s.phase==='night'&&s.me.alive){
-       if(Array.isArray(s.me.whispers)){
+       const team=night.teamChat(s);
+       if(team){
+         Object.assign(v.journal,team);
          const messages=s.me.whispers;
          v.secret+='\nTeam   /   '+s.me.allies.map(p=>p.name+(p.alive?'':' (out)')).join(', ')+
            '\n'+messages.map(m=>name(m.id)+'   '+m.text).join('\n');
@@ -218,6 +223,7 @@ function roomSeat(user){
            return v;
          }
          add('Team chat',()=>{whispering=true;serial++;});
+         v.journal.teamPlusOne=v.options.length;
        }
        require('./night.cjs').controls(s,v,doIt,visiting);
      }

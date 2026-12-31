@@ -12,6 +12,14 @@ Active migration covers Last Laugh, Hidden Alliance, Crown Clash and Last Train.
 | Gallery | C# practice for 4–12 seats with eight illustrated cases, opening artwork and seller statements, rotating forgers, guided and timed turns, editable claims, private bot audits, animated verdicts and clue reveals, case files and team standings with confetti | Unity player checks, artwork and reveal animation review, live room timing and owner-authorized rooms |
 | Shared | 46 converted avatars with four fitting room clips each, 14 priced accessories with animated try-on and simulated owned equipment, prototype stages, private views, six practice guides with 18 interactive examples and optional turn hints, saved motion and effects choices, privacy muting, English and Chinese practice menus, native practice routing, desktop menu, character selector, shop previews, local room service and direct C# guest client | Native socket verification, legacy UI and animation parity, avatar equipment, accessibility, audio, guided turns on the table, per-game translations, touch and mobile builds, guest/account access, inventory, progression, friends, invites, shops and room services |
 
+## Last Train private team messages
+
+Train `2d01df2` and the arcade adapter add an unread badge and newest-first Team chat tab for living saboteurs on their night turn. Viewing the tab marks incoming messages read locally. Own replies do not count. A new night or journey resets the count. A rejected message triggers a room refresh without resubmission.
+
+The rules fixture verified six sends, rejection of a seventh, passenger isolation and closed turns. The adapter fixture forced a private submission across a phase change, verified that its text stayed out of the new editor, and delivered public last words separately. The socket rerun exercised whispers and discussion. Last words were covered by the fixture only. C# checks covered polling, badges and journey resets. Practice passed 420 completed journeys and 226 runoffs. All 24 integrated scenarios passed with 3,561 actions. Launch, asset, room and rule tests passed. Unity reference compilation produced 16 warnings and no errors.
+
+Private screen rendering, scrolling, touch and live timing need native verification. The Mac performance request stays on hold.
+
 ## Crown Clash spectator seats
 
 Crown `c13342a` and the arcade guest adapter now evaluate the active roster and map verdicts, calls and effects back to displayed seats. Spectators keep a labelled place without a hand or a strike target. Tied rows start at the first and last participating tiles. Duplicate verdict entries and changed seat maps fall back to the public board.

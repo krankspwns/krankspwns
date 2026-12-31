@@ -58,6 +58,28 @@ const scout=setup('speaker');
 scout.choose('Enter hall');scout.choose('Right');assert(!scout.has('enter Seat 1'));
 const rest=setup('passenger');
 assert(!rest.has('Enter hall'));rest.choose('Search 1');assert(!rest.has('Search 2'));
+{
+ const {room,me}=setup('saboteur');
+ const ally=room.players[3],passenger=room.players[1];
+ const team=p=>night.teamChat(R.view(room,p));
+ assert.equal(team(me).incoming,0);
+ R.whisper(room,ally,'Platform nine');
+ R.whisper(room,me,'I agree');
+ const chat=team(me);
+ assert.equal(chat.incoming,1);
+ assert.equal(team(ally).incoming,1);
+ assert(chat.teamLog.indexOf('I agree')<chat.teamLog.indexOf('Platform nine'));
+ assert(!chat.teamLog.includes('private-'));
+ assert.equal(team(passenger),null);
+ for(let i=1;i<6;i++)R.whisper(room,me,'Reply '+i);
+ assert.equal(team(ally).incoming,6);
+ assert.equal(team(me).incoming,1);
+ assert.throws(()=>R.whisper(room,me,'Seventh'));
+ const state=R.view(room,me);
+ for(const change of [{phase:'morning'},{paused:true},{nightRole:'rest'},
+    {me:{...state.me,alive:false}},{me:{...state.me,group:'crew'}}])
+   assert.equal(night.teamChat({...state,...change}),null);
+}
 const spy=setup('saboteur');
 spy.room.night.rotation.reverse();
 spy.choose('Enter hall');spy.choose('Right');spy.choose('mark Seat 1');
@@ -123,3 +145,48 @@ assert.deepEqual(empty.v.patrol.nearby,[]);
 inspector.choose('Return');
 assert(!project(viewOf(inspector)).v.patrol);
 console.log('Patrol projections, hidden walkers and occupied and empty cabin controls passed');
+
+// Exercise the real room adapter against deterministic per-seat rules views.
+module.exports=async function trainMessages(){
+ const {room,me}=setup('saboteur');
+ const ally=room.players[3];
+ let expired=false,attempts=0;
+ const client=require('./rooms.cjs').roomSeat('Guest',async(n,action,args)=>{
+   assert.equal(n,1);
+   if(action==='whisper'){
+     attempts++;
+     if(expired){
+       R.phase(room,'voteResult',10);
+       me.alive=false;
+       room.history.push({type:'vote',round:room.round,outs:[{id:me.id}],votes:[]});
+       throw Error('The game moved on.');
+     }
+     R.whisper(room,me,args.text);
+   }
+   if(action==='lastWords')R.lastWords(room,me,args.text);
+   return {...R.view(room,me),code:'TEST',...(action==='create'?{tok:'fixture'}:{})};
+ });
+ R.whisper(room,ally,'Team signal');
+ await client(-1);
+ const v=await client(1);
+ assert.equal(v.options[v.journal.teamPlusOne-1],'Team chat');
+ assert.equal(v.journal.incoming,1);
+ const chat=await client(v.journal.teamPlusOne-1);
+ assert.equal(chat.textLimit,160);
+ const reply=await client(chat.submitPlusOne-1,'Understood');
+ assert(reply.journal.teamLog.includes('Understood')&&!reply.detail.includes('Understood'));
+ assert.equal(reply.journal.incoming,1);
+ assert.notEqual(reply.editor,chat.editor);
+ expired=true;
+ const next=await client(reply.submitPlusOne-1,'Never publish');
+ assert.equal(attempts,2);
+ assert.equal(next.phase,'voteResult');
+ assert(!next.journal.teamLog&&!JSON.stringify(next).includes('Team signal'));
+ assert.notEqual(next.editor,reply.editor);
+ assert.equal(next.textLimit,120);
+ const sent=await client(next.submitPlusOne-1,'Good luck');
+ assert(!sent.editor&&sent.detail.includes('Good luck'));
+ assert.equal(R.view(room,ally).history.at(-1).lastWords.text,'Good luck');
+ assert(!JSON.stringify(sent).includes('Never publish'));
+ console.log('Train private replies, expired editor refresh and public last words passed');
+};

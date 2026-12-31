@@ -1,4 +1,4 @@
-require('./night-test.cjs');
+const trainMessages=require('./night-test.cjs');
 require('./lounge-test.cjs');
 const assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os');
 // The caller need not be host. Equal names and a spectator must not shift targets.
@@ -83,6 +83,7 @@ const {once}=require('node:events');
 process.env.PARTY_SOCKET=path;
 (async()=>{
  await once(server,'listening');
+ await trainMessages();
  await require('./equipment-test.cjs')(path);
  elapsed+=61000; // Begin the gameplay fixtures in a new local admission window.
  await require('./ghost-test.cjs')();
