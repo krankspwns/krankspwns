@@ -392,6 +392,15 @@ public sealed partial class PartyTable {
         return new View{game=live.game,title=live.title,phase="Museum    /    Visual check",detail=live.detail,
             activity=floor,map=live.map,actors=live.actors,names=live.names,options=new[]{"Sample"}};
     }
+    static OfflineRoom OutfitFixture(string avatar,int slot){
+        var owned=new OfflineRoom(new[]{GearCatalog.Items[slot].id});
+        var view=owned.Step(6);
+        for(int i=0;view.actors[0]!=avatar&&i<view.options.Length;i++)view=owned.Step(1);
+        Expect(view.actors[0]==avatar,"Expected a free practice character");
+        owned.Step(2);
+        Expect(owned.SetAccessory(slot),"Fixture rejected owned item");
+        return owned;
+    }
     static IEnumerable<int> Scenario(Func<View> current,Action<string> capture,Action<string> pose){
         View Read(){
             var v=current();
@@ -476,6 +485,9 @@ public sealed partial class PartyTable {
             yield return slot;
             var v=Read();
             Expect(v.arcade&&v.game==route&&v.actors[0]==avatar,"Route or avatar mismatch in "+route);
+            pose("outfit-"+route);
+            yield return FrameOnly;
+            capture("outfit-"+route);
             foreach(string key in new[]{"example-retry-"+route,"guide-zh-"+route,"guide-zht-"+route,"example-solved-"+route}){
                 pose(key);
                 yield return FrameOnly;

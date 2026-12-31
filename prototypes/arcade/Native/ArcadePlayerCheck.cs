@@ -119,7 +119,15 @@ public sealed partial class PartyTable {
     bool savedInside;
     int languageBefore;
     View savedBridge;
+    OfflineRoom guestBeforeOutfit;
     void StagePose(string sample){
+        if(sample.StartsWith("outfit-")){
+            Expect(practicePiece==null&&offline.Accessory<0,"Guest already wearing an item");
+            guestBeforeOutfit=offline;
+            offline=OutfitFixture(state.actors[0],0);
+            LayoutStage();
+            return;
+        }
         if(sample=="bridge-progress"||sample=="bridge-flight"||sample=="bridge-calm"){
             savedBridge=state;savedMotion=reduce;reduce=sample=="bridge-calm";
             state=BridgeMatch.CollectedTrick(state.actors[0],sample!="bridge-progress");
@@ -441,6 +449,18 @@ public sealed partial class PartyTable {
             frame.ReadPixels(new Rect(0,0,Screen.width,Screen.height),0,0);
             frame.Apply();
             var pixels=frame.GetPixels32();
+            if(key.StartsWith("outfit-")){
+                var actor=seats[0];
+                var fit=FitFor(state.actors[0],0);
+                Expect(practicePiece!=null&&practicePiece.root.parent.parent==actor.Joint(fit.socket)&&
+                    practicePiece.root.GetComponentsInChildren<Renderer>().Any(r=>r.enabled&&r.gameObject.activeInHierarchy),
+                    "Missing owned accessory on "+state.game);
+                Expect(!fit.hide||!actor.Joint("Headpiece").gameObject.activeSelf,"Overlapping hats");
+                Expect(offline.RoomHello==guestBeforeOutfit.RoomHello,"Outfit changed guest handshake");
+                offline=guestBeforeOutfit;guestBeforeOutfit=null;
+                LayoutStage();
+                Expect(practicePiece==null,"Accessory remained after guest restoration");
+            }
             if(key.StartsWith("leave-")){
                 Expect(leave.Valid(state)&&key=="leave-"+state.game,"Missing leave confirmation");
                 var area=Display();
