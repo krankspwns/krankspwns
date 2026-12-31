@@ -3,7 +3,7 @@ using UnityEngine;
 using System.Diagnostics;
 using System.Collections.Concurrent;
 
-// One private rules process per practice table. Only the local seat view reaches Unity.
+// Native practice tables register before the scene loads. Other tables use the legacy bridge.
 public sealed class PartyTable : MonoBehaviour {
  [Serializable] public class MapItem {public float x,y,w,h;public string label;}
  [Serializable] public class View {
@@ -11,10 +11,24 @@ public sealed class PartyTable : MonoBehaviour {
     public bool poll,arcade;
     public MapItem[] map;
     public int[] hits;
-    public string[] options,actors,names,cards;
+    public string[] options,actors,names,cards,routes;
+    public int[] handActions;
     public int selected=-1;
     public int active=-1;
     public bool train;
+ }
+ public delegate View Step(int index);
+ static readonly System.Collections.Generic.Dictionary<string,Func<string,Step>> nativeGames=new();
+ public static void Register(string game,Func<string,Step> factory)=>nativeGames[game]=factory;
+ Step local;
+ View menu,pending;
+ void LocalAction(int index){
+    if(index==-3&&menu!=null){
+       pending=menu;menu=null;local=null;
+       return;
+    }
+    pending=local(index);
+    pending.arcade=menu!=null;
  }
  readonly ConcurrentQueue<string> inbox=new();
  Process engine;
@@ -35,6 +49,11 @@ public sealed class PartyTable : MonoBehaviour {
  void Start(){
     Application.targetFrameRate=60;
     try{
+       if(nativeGames.TryGetValue(Application.productName,out var factory)){
+          local=factory(null);
+          Send(-1);
+          return;
+       }
        var node=Environment.GetEnvironmentVariable("PARTY_NODE");
        var rules=Environment.GetEnvironmentVariable("PARTY_RULES");
        engine=new Process {StartInfo=new ProcessStartInfo(node,"\""+rules+"\""){
@@ -54,7 +73,16 @@ public sealed class PartyTable : MonoBehaviour {
     privateOpen=false;
     waiting=true;
     sent=Time.realtimeSinceStartup;
-    try{engine.StandardInput.WriteLine(index);engine.StandardInput.Flush();}
+    try{
+       if(local==null&&index>=0&&state?.routes!=null&&index<state.routes.Length&&
+          nativeGames.TryGetValue(state.routes[index],out var factory)){
+          menu=state;
+          local=factory(menu.actors[0]);
+          index=-1;
+       }
+       if(local!=null)LocalAction(index);
+       else{engine.StandardInput.WriteLine(index);engine.StandardInput.Flush();}
+    }
     catch(Exception e){error=e.Message;}
  }
  void OnDestroy(){
@@ -98,9 +126,10 @@ public sealed class PartyTable : MonoBehaviour {
        if(page>0&&Input.GetKeyDown(KeyCode.LeftArrow))page--;
        if((page+1)*10<state.options.Length&&Input.GetKeyDown(KeyCode.RightArrow))page++;
     }
-    if(inbox.TryDequeue(out var line)){
+    if(pending==null&&inbox.TryDequeue(out var line))pending=JsonUtility.FromJson<View>(line);
+    if(pending!=null){
        waiting=false;
-       var next=JsonUtility.FromJson<View>(line);
+       var next=pending;pending=null;
        if(state==null||!state.poll||state.game!=next.game||state.phase!=next.phase){
           changed=Time.time;scroll=Vector2.zero;page=0;privateOpen=false;
        }
@@ -161,7 +190,9 @@ public sealed class PartyTable : MonoBehaviour {
        Box(new Rect(x,y,pitch-9,113),state.selected==i?Gold:Color.white);
        Label(new Rect(x,y+10,pitch-9,56),face,35,tint);
        Label(new Rect(x,y+64,pitch-9,24),mark,15,tint);
-       if(!waiting&&!privateOpen&&(state.game??Application.productName)=="crown-clash"&&state.options.Length>=n&&GUI.Button(new Rect(x,y,pitch-9,113),GUIContent.none,GUIStyle.none))Send(i);
+       int action=state.handActions!=null&&i<state.handActions.Length?state.handActions[i]:
+           (state.game??Application.productName)=="crown-clash"&&state.options.Length>=n?i:-1;
+       if(!waiting&&!privateOpen&&action>=0&&action<state.options.Length&&GUI.Button(new Rect(x,y,pitch-9,113),GUIContent.none,GUIStyle.none))Send(action);
     }
     Label(new Rect(40,510,1200,46),state.detail,18,Color.white);
  }
