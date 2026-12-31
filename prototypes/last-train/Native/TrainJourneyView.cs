@@ -62,7 +62,7 @@ sealed partial class TrainJourney {
             "trainee"=>"Inherit the Inspector or Medic job if its holder is removed.",
             _=>TrainMatch.RoleHelp(role)
         });
-        if(Bad(role))card+="\nSaboteurs: "+string.Join(", ",Live.Where(i=>Bad(roles[i])).Select(Name));
+        if(Bad(role))card+="\nSaboteurs: "+string.Join(", ",Live.Where(i=>Bad(roles[i])).Select(Name))+TeamVotes();
         if(role=="medic")card+="\nHeal "+(healed?"used":"available")+"    Poison "+(poisoned?"used":"available");
         if(role=="witness")card+="\nSightings left: "+(2-sights[0]);
         if(spent[0])card+="\nOne-use power spent";
@@ -122,15 +122,15 @@ sealed partial class TrainJourney {
                     if(alive[0]&&Bad(roles[0])){
                         v.detail="Choose your attack vote. The team's most popular target wins. Ties are broken at random.";
                         if(moonClosed)v.detail="The attack window closed. You can still choose a team power.";
-                        if(!physical&&!moonClosed)foreach(int j in Live.Where(j=>!Bad(roles[j])))Add("Attack "+Name(j),()=>{proposed=j;phase="special";});
-                        Add("No attack",()=>{proposed=-1;phase="special";});
+                        if(!physical&&!moonClosed)foreach(int j in Live.Where(j=>!Bad(roles[j])))Add("Attack "+Name(j),()=>Propose(j));
+                        if(moonClosed)Add("Team power",()=>phase="special");
+                        else Add("No attack",()=>Propose(-1));
                     }else NightActions(false);
                     if(alive[0]&&!Bad(roles[0]))Add(roles[0]=="passenger"?"Search cabin":"Listen",()=>listeningMenu=true);
                     break;
                 case "special":
                     v.phase="Night "+round+"    /    Team power";
                     v.detail="Proposed target: "+Name(proposed)+". Choose your additional power or save it.";
-                    night.moves[0].attack=proposed;
                     NightActions(false);
                     if(!committed&&currentEvent!="full-moon")Add("Change target",()=>phase="moves");break;
                 case "responses":
@@ -169,6 +169,8 @@ sealed partial class TrainJourney {
                     v.phase="Journey log";v.detail=string.Join("\n\n",log);Add("Back",()=>phase="end");break;
             }
         }
+        if(physical&&alive[0]&&Bad(roles[0])&&(phase=="moves"||phase=="special")&&
+            rotation.Any(i=>i!=0&&!Selected(i,now())))v.poll=true;
         if(listeningMenu)Listening(v);
         else if(phase=="moves"||phase=="responses")Corridor(v);
         if(roles!=null&&!alive[0]&&winner==null&&!locked&&(phase=="morning"||phase=="result"||phase=="lounge"))
