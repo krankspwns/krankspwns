@@ -84,13 +84,28 @@ public sealed partial class PartyTable {
     }
     void DrawJokerBook(JokerBook book){
         Box(new Rect(31,314,546,465),Velvet);
-        Label(new Rect(42,317,524,43),"PAIRS DOWN    /    "+book.total+" of 26",21,Gold);
-        if(book.total==0)Label(new Rect(54,450,500,60),"No pairs yet",20,Pearl);
+        int pages=book.recent?book.EventPages:book.Pages;
+        Label(new Rect(42,317,335,43),book.recent?"LAST 60 DRAWS":"PAIRS DOWN    /    "+book.total+" of 26",19,Gold);
+        if(Button(new Rect(380,319,182,40),book.recent?"All pairs":"Recent pairs")){book.Toggle();return;}
+        if(book.recent&&book.events.Length==0)Label(new Rect(54,450,500,60),"No pairs from recent draws",19,Pearl);
+        else if(book.total==0)Label(new Rect(54,450,500,60),"No pairs yet",20,Pearl);
         for(int i=0;i<JokerBook.PerPage;i++){
             int index=book.page*JokerBook.PerPage+i;
+            float y=363+i*70;
+            if(book.recent){
+                if(index>=book.events.Length)break;
+                var item=book.events[index];
+                Box(new Rect(42,y,524,66),Ink);
+                Label(new Rect(48,y,106,66),"Turn "+item.turn,16,Gold);
+                Label(new Rect(156,y,282,66),state.names[item.seat]+" laid down a pair",18,Pearl);
+                for(int k=0;k<2;k++){
+                    var tile=new Rect(451+46*k,y+6,42,52);
+                    CardFrame(tile,Gold,Pearl);Label(tile,item.rank,19,Ruby);
+                }
+                continue;
+            }
             if(index>=book.rows.Count)break;
             var row=book.rows[index];
-            float y=363+i*70;
             Box(new Rect(42,y,524,66),Ink);
             Label(new Rect(42,y,99,66),state.names[row.seat],17,row.seat==0?Gold:Pearl);
             for(int j=0;j<row.cards.Length;j++)
@@ -98,9 +113,9 @@ public sealed partial class PartyTable {
                     DrawFace(new Rect(141+j*85+k*37,y+4,36,55),row.cards[j][k],Ruby,Pearl,true);
         }
         if(book.page>0&&Button(new Rect(43,721,105,46),"Back"))book.page--;
-        Label(new Rect(151,721,90,46),(book.page+1)+" / "+book.Pages,18,Pearl);
-        if(book.page+1<book.Pages&&Button(new Rect(244,721,105,46),"Next"))book.page++;
-        if(Button(new Rect(361,721,203,46),"Close pairs",true))book.page=-1;
+        Label(new Rect(151,721,90,46),(book.page+1)+" / "+pages,18,Pearl);
+        if(book.page+1<pages&&Button(new Rect(244,721,105,46),"Next"))book.page++;
+        if(Button(new Rect(361,721,203,46),"Close pairs",true))book.Close();
     }
     void DrawJokerFinal(JokerFinal result,float age){
         Box(new Rect(18,305,1244,483),Ink);
@@ -236,6 +251,29 @@ public sealed partial class PartyTable {
             if(Button(new Rect(640+(i-controls*.5f)*345,678,330,68),state.options[i],i==0)&&!waiting)Send(i);
         JokerGhost(seats,true);
     }
+    float settledJokerAt=float.NegativeInfinity;
+    partial void SampleJokerTime(ref float age);
+    static Rect PickSlot(int i,int count){
+        float pitch=Mathf.Min(90,636f/count);
+        return new Rect(915+(i-count*.5f)*pitch+3,387,pitch-6,107);
+    }
+    void DrawPrivateFlight(JokerLocalTable table,JokerFlight flight){
+        var last=table.last.Value;
+        var from=last.received?PickSlot(table.startSlot,table.startCount):
+            JokerSlot(table.startSlot,table.startCount,false);
+        var to=last.received?
+            (table.arrival>=0?JokerSlot(table.arrival,state.cards.Length,false):new Rect(599,720,41,58)):
+            new Rect(SeatX(last.other,state.names.Length)-23,161,46,62);
+        float u=flight.progress;
+        Vector2 center=Vector2.Lerp(from.center,to.center,u);
+        center.y-=48*4*u*(1-u);
+        float w=Mathf.Lerp(from.width,to.width,u)*flight.width*flight.scale;
+        float h=Mathf.Lerp(from.height,to.height,u)*flight.scale;
+        if(w<16){Box(new Rect(center.x-2,center.y-h/2,4,h),Gold);return;}
+        var rect=new Rect(center.x-w/2,center.y-h/2,w,h);
+        if(flight.face)DrawFace(rect,last.card,Gold,Pearl,true);
+        else Back(rect,"?",false);
+    }
     partial void DrawCardTable(ref bool handled){
         var move=state.activity as JokerMove??(state.activity as JokerLocalTable)?.move;
         if(heldJoker!=null&&(move!=heldJoker||GUIUtility.hotControl!=jokerControl)){
@@ -246,7 +284,17 @@ public sealed partial class PartyTable {
         if(state.activity is JokerMove seating){handled=true;DrawJokerSeats(seating);return;}
         if(state.drawNotice==null)return;
         float t=Time.time-changed;
-        DrawTransfer(t);
+        SampleJokerTime(ref t);
+        var table=state.activity as JokerLocalTable;
+        bool involved=table!=null&&table.last.HasValue;
+        // A tap on the hand completes the flight before hit testing the new order.
+        if(involved&&Event.current.type==EventType.MouseDown&&Event.current.mousePosition.y>=570)
+            settledJokerAt=changed;
+        var flight=involved?new JokerFlight(t,table.last.Value.received,reduce||settledJokerAt==changed):default;
+        if(!involved)DrawTransfer(t);
+        else if(t>=1.1f&&state.pairRank!=null&&table.last.Value.received)
+            DrawTransfer(t-1.1f+.42f);
+        else if(t>=.42f&&!table.last.Value.received)DrawTransfer(t);
         if(state.activity is JokerFinal result){handled=true;DrawJokerFinal(result,t);return;}
         if(!(state.activity is JokerCircle circle)){
             Label(new Rect(45,66,1190,30),state.drawNotice,18,Gold);
@@ -256,8 +304,12 @@ public sealed partial class PartyTable {
         Box(new Rect(18,305,1244,483),Ink);
         if(circle.book.page>=0)DrawJokerBook(circle.book);
         else DrawJokerCircle(circle);
+        DrawJokerPlay(circle,move,t,flight.active?table.arrival:-1,flight.active);
+        if(flight.active)DrawPrivateFlight(table,flight);
+    }
+    void DrawJokerPlay(JokerCircle circle,JokerMove move,float t,int arriving,bool flying){
         if(circle is JokerLocalTable local){
-            DrawPrivateDraw(local);
+            if(!flying)DrawPrivateDraw(local);
             if(local.watch!=null){DrawSafeHands(local);return;}
         }
         jokerWatchPage=0;
@@ -267,9 +319,8 @@ public sealed partial class PartyTable {
         Box(new Rect(589,368,652,148),Velvet);
         if(state.hiddenCount>0){
             int count=state.hiddenCount;
-            float pitch=Mathf.Min(90,636f/count);
             for(int i=0;i<count;i++){
-                var r=new Rect(915+(i-count*.5f)*pitch+3,387,pitch-6,107);
+                var r=PickSlot(i,count);
                 bool hot=r.Contains(Event.current.mousePosition);
                 var draw=r;
                 if(hot&&!reduce)draw.y-=8;
@@ -289,6 +340,7 @@ public sealed partial class PartyTable {
         if(n==0)return;
         int hit=JokerPointer(move,false);
         for(int i=0;i<n;i++){
+            if(i==arriving)continue;
             string code=state.cards[i];
             bool selected=i==state.selected||i==hit;
             var slot=JokerSlot(i,n,false);

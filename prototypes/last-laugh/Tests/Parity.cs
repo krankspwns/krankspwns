@@ -6,6 +6,21 @@ class Parity {
     static void Check(bool ok){if(!ok)throw new Exception("Practice invariant failed");}
     static void Emit(object obj)=>Console.WriteLine(JsonSerializer.Serialize(obj));
     static void Main(){
+        foreach(bool receivedCard in new[]{true,false}){
+            float previous=0;
+            for(int ms=0;ms<=1200;ms++){
+                float t=ms/1000f;
+                var flight=new JokerFlight(t,receivedCard,false);
+                Check(flight.active==(ms<(receivedCard?1100:420)));
+                Check(!new JokerFlight(t,receivedCard,true).active);
+                Check(flight.width>=0&&flight.width<=1&&flight.scale>=1&&flight.scale<=1.181f);
+                Check(flight.progress>=previous&&flight.progress<=1);
+                previous=flight.progress;
+                if(ms==0)Check(flight.face!=receivedCard&&flight.progress==0);
+                if(receivedCard&&ms==440)Check(flight.face&&flight.progress==0&&flight.scale>1.17f);
+                if(!flight.active)Check(flight.progress==1&&flight.face==receivedCard);
+            }
+        }
         for(int size=3;size<=10;size++)for(int i=0;i<size;i++){
             var (x,y)=JokerCircle.Spot(i,size);
             Check(x-51>=31&&x+53<=577&&y-37>=314&&y+41<=779);
@@ -22,6 +37,8 @@ class Parity {
             int count=3+game%8;
             var deck=JokerRound.Cards().OrderBy(_=>rng.Next()).ToArray();
             var r=new JokerRound(count,rng,deck);
+            var events=new System.Collections.Generic.List<(int turn,int seat,string rank)>();
+            var book=new JokerBook();
             Emit(new {deck,count,r.Taker,r.Pairs,r.Discards,r.Hands});
             while(r.Loser<0){
                 Check(r.Turn<2000);
@@ -58,14 +75,21 @@ class Parity {
                 int pick=r.BotPick();
                 string card=r.Hands[r.Source][pick];
                 string pair=r.Draw(pick,out int insert);
-                var after=new JokerLocalTable(r);
+                var after=new JokerLocalTable(r,book);
+                if(pair!=null)events.Add((r.Turn,before.taker,pair));
+                Check(book.events.SequenceEqual(events.Where(e=>e.turn>r.Turn-60).Reverse()));
+                Check(book.events.All(e=>e.rank!="JK"&&e.rank.Length<=2));
+                book.Toggle();Check(book.page==0&&book.recent&&book.EventPages>=1);
+                book.Close();Check(!book.recent&&book.page==-1);
                 if(r.Loser>=0||before.source!=0&&before.taker!=0){
-                    Check(!after.last.HasValue);
+                    Check(!after.last.HasValue&&after.arrival==-1&&after.startSlot==-1&&after.startCount==0);
                     hidden++;
                 }else{
                     var note=after.last.Value;
                     Check(note.card==card&&note.received==(before.taker==0));
                     Check(note.other==(before.taker==0?before.source:before.taker));
+                    Check(after.startSlot==pick&&after.startCount==before.counts[before.source]);
+                    Check(after.arrival==(note.received&&pair==null?insert:-1));
                     if(note.received)received++;else lost++;
                     if(pair!=null)matched++;
                 }

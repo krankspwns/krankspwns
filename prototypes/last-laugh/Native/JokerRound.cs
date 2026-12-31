@@ -11,6 +11,10 @@ public sealed class JokerRound {
     public readonly List<int> Placed=new();
     // Offline practice always seats the local player at zero.
     internal (string card,int other,bool received)? LocalDraw {get;private set;}
+    internal int LocalSlot {get;private set;}=-1;
+    internal int LocalCount {get;private set;}
+    // Public events carry ranks only. Opening pairs have no draw event.
+    internal readonly Queue<(int turn,int seat,string rank)> RecentPairs=new();
     public int Turn { get; private set; }
     public int Taker { get; private set; }
     public int Source => Neighbour(-1);
@@ -102,9 +106,13 @@ public sealed class JokerRound {
         string pair=ClearPairs(Taker);
         LocalDraw=Taker==0?(card,source,true):source==0?(card,Taker,false):null;
         Turn++;
+        if(pair!=null)RecentPairs.Enqueue((Turn,Taker,pair));
+        while(RecentPairs.Count>0&&RecentPairs.Peek().turn<=Turn-60)RecentPairs.Dequeue();
         Place(source);Place(Taker);
         if(!FinishIfLast())Taker=Neighbour(1);
         else LocalDraw=null;
+        LocalSlot=LocalDraw.HasValue?index:-1;
+        LocalCount=LocalDraw.HasValue?prev.Count+1:0;
         return pair;
     }
 }
