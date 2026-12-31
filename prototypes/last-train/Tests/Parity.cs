@@ -5,6 +5,7 @@ public sealed partial class TrainMatch {
     static void Main(){
         SpecialChecks();
         TrainJourney.CheckJourneys();
+        TrainJourney.ListeningChecks();
         var rng=new Random(836);
         var m=new TrainMatch("fox",rng);
         var view=m.Step(-1);

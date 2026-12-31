@@ -31,6 +31,7 @@ sealed partial class TrainJourney {
     public TrainJourney(string avatar,Random rng){
         if(!string.IsNullOrEmpty(avatar))actors[0]=avatar;
         random=rng;
+        var watch=System.Diagnostics.Stopwatch.StartNew();now=()=>watch.ElapsedMilliseconds;
     }
     void Start(string role){
         preferred=role;
@@ -76,6 +77,7 @@ sealed partial class TrainJourney {
     }
     void Begin(){
         round++;phase="moves";proposed=-1;runoff=false;
+        ResetListening();
         night=new TrainNight(roles,Live);
         rotation=Live.Where(i=>Bad(roles[i])).OrderBy(i=>(i-leader-1+size)%size).ToArray();
         leader=rotation[0];
@@ -156,6 +158,7 @@ sealed partial class TrainJourney {
             }
             if(clue!=null)reports.Add("Night "+round+"    "+clue);
         }
+        ListenAtDawn();
         int[] outs=night.Resolve();
         ledger=outs.Length==0?"Everyone is still aboard.":string.Join("\n",outs.Select(i=>Name(i)+" left the train"));
         if(night.gag>=0&& !outs.Contains(night.gag))ledger+="\n"+Name(night.gag)+" cannot speak today.";

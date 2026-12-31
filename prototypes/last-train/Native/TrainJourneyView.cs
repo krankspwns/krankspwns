@@ -96,6 +96,7 @@ sealed partial class TrainJourney {
                         foreach(int j in Live.Where(j=>!Bad(roles[j])))Add("Attack "+Name(j),()=>{proposed=j;phase="special";});
                         Add("No attack",()=>{proposed=-1;phase="special";});
                     }else NightActions(false);
+                    if(alive[0]&&!Bad(roles[0]))Add(roles[0]=="passenger"?"Search cabin":"Listen",()=>listeningMenu=true);
                     break;
                 case "special":
                     v.phase="Night "+round+"    /    Team power";
@@ -136,6 +137,7 @@ sealed partial class TrainJourney {
                     v.phase="Journey log";v.detail=string.Join("\n\n",log);Add("Back",()=>phase="end");break;
             }
         }
+        if(listeningMenu)Listening(v);
         if(roles!=null&&!alive[0]&&winner==null&&!locked&&(phase=="morning"||phase=="result"||phase=="lounge"))
             Add("Ghost guess",OpenGuess);
         v.options=labels.ToArray();return v;
