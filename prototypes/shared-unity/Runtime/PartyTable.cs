@@ -5,6 +5,11 @@ using System.Collections.Concurrent;
 
 // Native practice tables register before the scene loads. Other tables use the legacy bridge.
 public sealed partial class PartyTable : MonoBehaviour {
+ // Game modules may supply localized display text. Action keys stay in the original view.
+ internal interface IPracticeLabels {
+    string Phase(int language,string original);
+    string Option(int language,string action);
+ }
  readonly ConcurrentQueue<string> inbox=new();
  Process engine;
  View state;
@@ -390,7 +395,9 @@ public sealed partial class PartyTable : MonoBehaviour {
        Label(new Rect(x-105*SeatScale,259,210*SeatScale,40),state.names[i],seats.Length>8?16:20,i==state.active?Gold:Color.white);
     }
     Box(new Rect(18,305,1244,483),Ink);
-    Label(new Rect(40,315,1200,50),HomeScreen?Caption(state.phase):state.phase,28,Gold);
+    var labels=local!=null&&language.index!=0?state.activity as IPracticeLabels:null;
+    string phaseCaption=HomeScreen?Caption(state.phase):labels?.Phase(language.index,state.phase)??state.phase;
+    Label(new Rect(40,315,1200,50),phaseCaption,28,Gold);
     if(state.arcade&&!privateOpen&&Button(new Rect(284,10,106,42),Caption(menu!=null&&menu.game!="arcade"?"Back":"Games"))&&!waiting)Send(-3);
     bool handled=false;
     DrawCrownPanel(ref handled);if(handled)return;
@@ -452,7 +459,9 @@ public sealed partial class PartyTable : MonoBehaviour {
     for(int i=0;i<count;i++){
        int index=i+page*size;
        float w=1160f/cols;
-       if(Button(new Rect(60+i%cols*w,566+i/cols*82,w-10,72),HomeScreen?Caption(state.options[index]):state.options[index],index==total-1)&&!waiting)Send(index);
+       string key=state.options[index];
+       string option=HomeScreen?Caption(key):labels?.Option(language.index,key)??key;
+       if(Button(new Rect(60+i%cols*w,566+i/cols*82,w-10,72),option,index==total-1)&&!waiting)Send(index);
     }
     if(total>size){
        if(page>0&&Button(new Rect(60,736,210,40),Caption("Previous")))page--;
