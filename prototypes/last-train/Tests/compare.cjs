@@ -11,7 +11,7 @@ require('node:readline').createInterface({input:process.stdin}).on('line',s=>{
  if(t.patrol)return require("./corridor.cjs")(t);
  if(t.course)return require("./climb.cjs")(t);
  if(t.spirit)return require("./spirit.cjs")(t);
- if(t.clockCase||t.speechCase)return require("./clock.cjs")(t);
+ if(t.orderCase||t.clockCase||t.speechCase)return require("./clock.cjs")(t);
  if(t.eventCase)return require("./events.cjs")(t);
  if(t.honours)return require("./shared.cjs").honours(t);
  if(t.shared)return require("./shared.cjs").check(t);
@@ -61,4 +61,4 @@ require('node:readline').createInterface({input:process.stdin}).on('line',s=>{
     }
  }
  steps++;
-}).on('close',()=>{require("./dialogue.cjs").finish();require("./scouts.cjs").finish();require("./team.cjs").finish();require("./sequential.cjs").finish();require("./bots.cjs").finish();require('./shared.cjs').finish();assert.deepEqual([pills,whispers,promotions],[25,8,1]);assert(boosts);assert.equal(finished,420);assert(runoffs);console.log({pills,whispers,promotions,boosts,steps,finished,runoffs});});
+}).on('close',()=>{require("./clock.cjs").finish();require("./dialogue.cjs").finish();require("./scouts.cjs").finish();require("./team.cjs").finish();require("./sequential.cjs").finish();require("./bots.cjs").finish();require('./shared.cjs').finish();assert.deepEqual([pills,whispers,promotions],[25,8,1]);assert(boosts);assert.equal(finished,420);assert(runoffs);console.log({pills,whispers,promotions,boosts,steps,finished,runoffs});});

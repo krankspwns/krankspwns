@@ -4,21 +4,43 @@ using System.Linq;
 using static TrainNight;
 
 sealed partial class TrainJourney {
+    int speakerSeat;
+    bool BotSpeaking=>phase=="lounge"&&speakerSeat>0;
+    void AppendLine(string line){
+        ledger+=ledger.Length==0?line:"\n"+line;
+    }
     void Debate(int accused,string speech=null){
         candidates=Live;
         speeches.RemoveAll(s=>s.round<round-1);
-        if(alive[0]&&night.gag!=0&&speech!=null)speeches.Add((round,speech));
-        ledger=string.Join("\n",Live.Select(i=>{
-            if(i==night.gag)return Name(i)+" is silenced";
-            if(i!=0){
-                string claim=Statement(i);
+        ledger="";
+        if(night.gag>=0&&alive[night.gag])AppendLine(Name(night.gag)+" is silenced");
+        if(alive[0]&&night.gag!=0){
+            if(speech!=null)speeches.Add((round,speech));
+            AppendLine(speech!=null?"You    "+speech:accused<0?"You pass":"You suspect "+Name(accused));
+        }
+        speakerSeat=0;
+        AdvanceSpeaker();
+    }
+    void AdvanceSpeaker(){
+        // In untimed practice, finish the same speaking order immediately.
+        while(true){
+            if(speakerSeat>0){
+                string claim=Statement(speakerSeat);
                 speeches.Add((round,claim));
-                return Name(i)+"    "+claim;
+                AppendLine(Name(speakerSeat)+"    "+claim);
             }
-            if(speech!=null)return "You    "+speech;
-            return accused<0?"You pass":"You suspect "+Name(accused);
-        }));
+            do{speakerSeat++;}while(speakerSeat<size&&(!alive[speakerSeat]||speakerSeat==night.gag));
+            if(speakerSeat==size)break;
+            if(timed){
+                // Same delay range as practice-bots.due. Start from the actual
+                // transition so a suspended player won't miss several speeches.
+                deadline=now()+random.Next(1000,2800);
+                return;
+            }
+        }
+        speakerSeat=0;
         log.Add("Lounge "+round+"\n"+ledger);
+        ClearMenus();
         OpenVote();
     }
     bool DoubleBallot(int i,int choice,bool requested)=>choice>=0&&roles[i]=="speaker"&&!spent[i]&&(i!=0||requested);
@@ -164,6 +186,13 @@ sealed partial class TrainJourney {
                     v.phase="Morning roll call";v.detail=ledger;
                     Add("Continue",Discussion);break;
                 case "lounge":
+                    if(BotSpeaking){
+                        v.active=speakerSeat;
+                        v.phase="Lounge    /    "+Name(speakerSeat)+" is speaking";
+                        v.detail=string.Join("\n",ledger.Split('\n').Reverse());
+                        Add("Next speaker",AdvanceSpeaker);
+                        break;
+                    }
                     v.phase="Lounge";v.detail="Name a suspect, write a public message or pass.";
                     if(alive[0]&&night.gag!=0)foreach(int i in Live.Where(j=>j!=0))Add(Name(i),()=>Debate(i));
                     Add(alive[0]&&night.gag!=0?"Pass":"Listen",()=>Debate(-1));break;

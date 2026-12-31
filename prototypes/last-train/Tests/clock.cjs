@@ -1,5 +1,20 @@
 const assert=require('node:assert/strict'),R=require('../../../lib/last-train-rules');
+let discussions=0;
 module.exports=t=>{
+    if(t.orderCase){
+        const players=Array.from({length:t.seats},(_,i)=>({id:'p'+i,alive:i!==t.outSeat}));
+        const room={round:1,players,settings:{},seatOrder:players.map(p=>p.id),speeches:[],
+            gag:t.gag<0?null:{round:1,id:'p'+t.gag}};
+        R.beginDiscussion(room);
+        const order=[];
+        while(room.phase==='discussion'){
+            const id=room.speakingOrder[room.speakerIndex];
+            order.push(Number(id.slice(1)));
+            R.speak(room,players[order.at(-1)],'Present');
+        }
+        assert.equal(room.phase,'voting');
+        assert.deepEqual(t.order,order);discussions++;return;
+    }
     const players=['passenger','passenger','inspector','saboteur','speaker'].map((role,i)=>
         ({id:'p'+i,role,originalRole:role,alive:true,used:{},reports:[]}));
     const room={phase:'briefing',nightMode:'shared',settings:{events:false,quick:t.fast},players,
@@ -39,3 +54,4 @@ module.exports=t=>{
         assert.throws(()=>R.lastWords(room,players[0],'again'),/already shared/);
     }finally{Date.now=clock;}
 };
+module.exports.finish=()=>{assert.equal(discussions,96);console.log('96 speaking orders matched legacy discussions');};
