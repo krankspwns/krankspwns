@@ -106,9 +106,9 @@ public sealed partial class PartyTable {
             state.poll=false;
             return;
         }
-        if(sample=="train-notebook"){
+        if(sample=="train-notebook"||sample=="train-sketch"){
             savedTrain=state;state=NotebookFixture(state);
-            openBook=state.notebook;bookSeat=11;bookPage=1;privateOpen=true;
+            openBook=state.notebook;bookSeat=11;bookPage=sample=="train-sketch"?3:1;privateOpen=true;
             return;
         }
         if(sample.StartsWith("roles-")){
@@ -571,6 +571,20 @@ public sealed partial class PartyTable {
             if(key=="gallery-claims")Expect(!privateOpen&&!galleryCardVisible&&savedGallery==null,"Dossier remained visible");
             if(IsGallerySample(key))CheckGallery(key,pixels);
             if(key=="last-train")Expect(stage.PatrolClosed()&&Mathf.Abs(seats[0].root.position.y-.42f)<.01f,"Patrol did not release the table");
+            if(key=="train-sketch"){
+                Expect(privateOpen&&bookPage==3&&bookPaper&&openBook==state.notebook,"Missing sketch page");
+                var d=Display();
+                Color32 Sample(int x,int y){
+                    int row=Screen.height-1-(int)(d.y+(254+y)*d.scale);
+                    return pixels[row*Screen.width+(int)(d.x+(100+x)*d.scale)];
+                }
+                var blue=Sample(200,120);
+                var red=Sample(370,215);
+                var gap=Sample(300,120);
+                Expect(blue.b>blue.r+50&&red.r>red.b+40&&gap.r>210&&gap.g>210,"Wrong ink or eraser gap");
+                privateOpen=false;CloseBook();state=savedTrain;savedTrain=null;
+                Expect(bookPaper==null&&openBook==null,"Private paper retained");
+            }
             if(key=="train-notebook"){
                 Expect(privateOpen&&openBook==state.notebook&&bookSeat==11&&bookPage==1,"Missing people page");
                 var display=Display();

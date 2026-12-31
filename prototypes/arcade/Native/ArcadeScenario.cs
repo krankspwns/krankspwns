@@ -44,6 +44,10 @@ public sealed partial class PartyTable {
         entry.mark=TrainNotebook.Mark.Suspect;
         entry.path=true;entry.Write("Seen by the doors");
         book.Write("Compare stories after roll call.");
+        var sketch=book.Sketch;
+        sketch.Pen(4);sketch.Begin(1,120,120);sketch.Move(1,960,120);sketch.End(1);
+        sketch.Pen(2);sketch.Begin(1,200,310);sketch.Move(1,540,120);sketch.Move(1,880,310);sketch.End(1);
+        sketch.Pen(0);sketch.Begin(1,300,120);sketch.End(1);
         book.Attach(sample);
         return sample;
     }
@@ -508,9 +512,11 @@ public sealed partial class PartyTable {
                     var boardingCard=Read().secret;
                     var notebook=Read().notebook;
                     Expect(notebook!=null&&Read().refreshPrivate&&notebook.Person(11).text=="","Missing fresh private notes");
-                    pose("train-notebook");
-                    yield return FrameOnly;
-                    capture("train-notebook");
+                    foreach(string sample in new[]{"train-notebook","train-sketch"}){
+                        pose(sample);
+                        yield return FrameOnly;
+                        capture(sample);
+                    }
                     Expect(Read().notebook==notebook&&notebook.Person(11).text==""&&Read().secret==boardingCard,"Sample entered practice");
                     yield return Choose("Roles This Journey");
                     Expect(Read().secret==null&&Read().notebook==null&&Read().activity is TrainManifest manifest&&
