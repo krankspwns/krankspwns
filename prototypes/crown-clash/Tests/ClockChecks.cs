@@ -14,6 +14,36 @@ sealed partial class CrownMatch {
             v=m.Step(-2);
         }
         var initial=Board();
+        for(int n=2;n<=12;n++){
+            var room=new CrownCalls{seats=n,roomSeats=new int[n],roomFirst=3};
+            for(int i=0;i<=4*n;i++){
+                var press=room.press;
+                foreach(int? finger in new int?[]{null,0,6}){
+                    press.Begin(i,finger,12,18);
+                    press.Track(finger,false,0,0,false); // repaint has no position
+                    press.Track(finger,false,15,22,true);
+                    Check(press.Release(i)&&!press.Release(i),"single release");
+                    press.Begin(i,finger,12,18);
+                    Check(!press.Release((i+n)%(4*n+1)),"different row");
+                    press.Begin(i,finger,12,18);
+                    press.Track(finger,false,20,18,true);
+                    press.Track(finger,false,12,18,true);
+                    Check(!press.Release(i),"drag back");
+                    press.Begin(i,finger,12,18);
+                    press.Track(finger,true,12,18,false);
+                    Check(!press.Release(i),"cancel");
+                    press.Begin(i,finger,12,18);
+                    press.Track(7,false,12,18,false);
+                    Check(!press.Release(i),"finger replacement");
+                }
+                if(i==4*n)continue;
+                var next=new CrownCalls{seats=n,roomSeats=new int[n],roomFirst=3};
+                press.Begin(i,0,0,0);
+                Check(!next.press.Release(i),"stale room release");
+                int target=i%n==n-1?CrownCalls.Skip:i%n+1;
+                Check(press.Release(i)&&next.Pick(i/n,target)&&next.PickAction()==3+i,"room mapping");
+            }
+        }
         Check(!initial.Pick(-1,1)&&!initial.Pick(4,1)&&!initial.Pick(1,0)&&!initial.Pick(1,4)&&
             !initial.Pick(2,-2)&&initial.decided==0,"invalid row or target");
         Pick(3,2);Pick(1,-1);

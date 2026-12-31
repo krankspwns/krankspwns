@@ -3,6 +3,7 @@ using System.Linq;
 
 // Public board snapshots. Calls never include another player's hand or predictions.
 sealed class CrownCalls {
+    public readonly CrownPress press=new CrownPress();
     public string[] rows,predictions;
     public int current,decided,late;
     public long remaining,duration;

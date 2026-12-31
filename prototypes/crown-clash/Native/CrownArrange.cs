@@ -2,9 +2,31 @@
 using UnityEngine;
 #endif
 
+// Each board owns its button press. A release cannot carry over to the next
+// view, even when a new control occupies the same place.
+sealed class CrownPress {
+    int active=-1;
+    int? owner;
+    float x,y;
+    public bool Held(int id)=>id>=0&&active==id;
+    public void Begin(int id,int? finger,float px,float py){
+        active=id;owner=finger;x=px;y=py;
+    }
+    public void Track(int? finger,bool interrupted,float px,float py,bool pointer){
+        if(interrupted||owner!=finger||pointer&&((px-x)*(px-x)+(py-y)*(py-y)>=64))
+            active=-1;
+    }
+    public bool Release(int id){
+        bool valid=Held(id);
+        active=-1;
+        return valid;
+    }
+}
+
 // One hand owns its pointer through clock refreshes. A release requests one
 // atomic action, so expiry cannot split a swap into two unrelated taps.
 public sealed class CrownArrange {
+    internal readonly CrownPress press=new CrownPress();
     public int source {get;private set;}=-1;
     public int target {get;private set;}=-1;
     public bool moving {get;private set;}
@@ -51,6 +73,25 @@ public sealed class CrownArrange {
 
 #if UNITY_5_3_OR_NEWER
 partial class PartyTable {
+    bool CrownButton(CrownPress press,int id,Rect rect,string label,bool selected=false){
+        var e=Event.current;
+        var p=e.mousePosition;
+        bool down=e.type==EventType.MouseDown&&e.button==0&&GUIUtility.hotControl==0&&rect.Contains(p);
+        if(down||press.Held(id)){
+            int? finger=null;
+            bool interrupted=waiting||Input.touchCount>1||e.rawType==EventType.Ignore||!Application.isFocused;
+            if(Input.touchCount==1){
+                var touch=Input.GetTouch(0);
+                finger=touch.fingerId;
+                interrupted|=touch.phase==TouchPhase.Canceled;
+            }
+            if(down)press.Begin(id,finger,p.x,p.y);
+            press.Track(finger,interrupted,p.x,p.y,e.isMouse);
+        }
+        bool up=e.type==EventType.MouseUp&&e.button==0&&press.Held(id);
+        bool clicked=Button(rect,label,selected);
+        return up&&press.Release(id)&&clicked;
+    }
     CrownArrange heldCrown;
     int crownControl;
     void CheckCrownCapture(){
@@ -131,7 +172,7 @@ partial class PartyTable {
                 Label(new Rect(60,693,560,66),CallText("Tap to place or return","点牌放置或收回","點牌放置或收回")+"   "+(7-hand.pocket.Length)+" / 7",20,Gold);
             for(int i=7;i<state.options.Length;i++){
                 int column=i-7+(hand.pocket.Length>0?1:0);
-                if(Button(new Rect(60+column*580,693,560,66),state.options[i],column==0)&&!waiting){
+                if(CrownButton(hand.press,i,new Rect(60+column*580,693,560,66),state.options[i],column==0)){
                     Send(i);return;
                 }
             }
@@ -139,7 +180,7 @@ partial class PartyTable {
             var r=new Rect(60+i*390,693,378,66);
             if(i==0&&hand.pocket.Length>0){
                 Label(r,CallText("Tap to place","点牌放置","點牌放置")+"   "+(7-hand.pocket.Length)+" / 7",21,Gold);
-            }else if(Button(r,state.options[i+7],i==0)&&!waiting){Send(i+7);return;}
+            }else if(CrownButton(hand.press,i+7,r,state.options[i+7],i==0)){Send(i+7);return;}
         }
         if(hand.moving)DrawFace(new Rect(p.x-57,p.y-86,114,121),
             hand.source<7?state.cards[hand.source]:hand.pocket[hand.source-7],Gold,Color.white);
