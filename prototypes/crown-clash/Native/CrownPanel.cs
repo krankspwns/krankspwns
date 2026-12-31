@@ -9,6 +9,7 @@ public sealed partial class PartyTable {
     partial void SampleCrownTime(ref float age);
     readonly int[] strikeTarget=new int[1];
     partial void PrepareShowdown(ref int[] targets,ref float elapsed,ref bool customStrike){
+        CheckCrownCapture();
         var show=state.activity as CrownShowdown;
         if(show?.style!="swords")stage.ClearVolley();
         if(show?.style!="fist")stage.ClearHammer();
@@ -112,6 +113,7 @@ public sealed partial class PartyTable {
     partial void DrawCrownPanel(ref bool handled){
         if(DrawCallSheet()){handled=true;return;}
         if(privateOpen)return;
+        if(state.activity is CrownArrange hand){handled=true;DrawArrangement(hand);return;}
         if(state.activity is CrownCalls calls){
             handled=true;
             DrawCallGrid(calls);

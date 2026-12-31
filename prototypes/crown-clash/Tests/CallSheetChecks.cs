@@ -42,7 +42,7 @@ sealed partial class CrownMatch {
                 }
                 var end=(CrownCallSheet)m.Step(0).activity;
                 if(first.board!=null||end.board?.order.Length!=size||end.board.ranks[0]!=1)throw new Exception("Session disclosure");
-                if(m.Step(0).activity!=null)throw new Exception("Stale calls");
+                if(!(m.Step(0).activity is CrownArrange fresh)||fresh.source!=-1||fresh.submitted)throw new Exception("Stale calls");
                 for(int i=0;i<size;i++){
                     if(end.Points(i,true)!=previous[i]||first.Result(i,3,true)!=(first.Target(i,3)<0?Skip:Pending))
                         throw new Exception("Snapshot mutated");
