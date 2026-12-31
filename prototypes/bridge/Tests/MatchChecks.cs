@@ -17,6 +17,19 @@ public sealed partial class BridgeMatch {
             Check(index>=0,"Missing "+label);
             v=m.Step(index);
         }
+        for(int winner=0;winner<4;winner++)for(int index=0;index<4;index++){
+            float lastScale=1;
+            for(int ms=0;ms<=1600;ms++){
+                var pose=new BridgeCollection(index,winner,ms,false);
+                var calm=new BridgeCollection(index,winner,ms,true);
+                Check(calm.x==883.5f+92*index&&calm.y==467.5f&&calm.scale==1&&calm.angle==0&&calm.opacity==1,"Calm collection");
+                Check(pose.scale<=lastScale&&pose.scale>.279f&&pose.opacity>=.25f&&pose.opacity<=1,"Collection fade");
+                lastScale=pose.scale;
+                if(ms==0)Check(pose.x==calm.x&&pose.y==calm.y,"Trick origin");
+                if(ms==460)Check(pose.x==1021.5f+2*index&&pose.y==467.5f+2*index&&pose.angle==index*4-6,"Trick stack");
+                if(ms==1600)Check(pose.x==286+296*winner&&pose.y==530&&pose.angle==0&&pose.opacity==.25f,"Wrong pile");
+            }
+        }
         var flight=new BridgeFlight(200,451,1050);
         Check(flight.Progress(1049,false)==0&&flight.Progress(1470,false)==1&&flight.Progress(1050,true)==1,"Play limits");
         Check(BridgeFlight.Deal(660,12,false)==0&&BridgeFlight.Deal(1080,12,false)==1&&

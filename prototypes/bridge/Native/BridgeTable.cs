@@ -53,7 +53,7 @@ sealed class BridgeTable {
         cards=collecting?deal.Last:deal.Trick.ToArray();
         flights=plays==null?new BridgeFlight[cards.Length]:plays.Take(cards.Length).ToArray();
         winner=collecting?deal.Winner:-1;
-        collectedAt=collectUntil-1600;
+        collectedAt=collectUntil-BridgeCollection.Duration;
         if(deal.Phase=="playing"||collecting){
             target=deal.Target;
             remaining=13-tricks.Sum();
@@ -106,16 +106,25 @@ public sealed partial class PartyTable {
                 table.partner<0?"":i==table.partner?"Partner":"Defender";
             string score=state.names[i]+"  "+table.scores[i]+" pts";
             if(role!="")score+="  "+role;
-            if(table.auction==null)score+="  "+count+(count==1?" trick":" tricks")+"  "+table.counts[i]+" left";
-            else if(i==table.dealer)score+="   /   Dealer";
-            Label(new Rect(x,515,290,31),score,14,i==state.active?Gold:Color.white);
+            if(table.auction==null){
+                score+="  "+table.counts[i]+" left";
+                float pile=BridgeCollection.PileX(i);
+                for(int j=0;j<Math.Min(count,6);j++){
+                    float left=pile-9-4*j;
+                    Box(new Rect(left,519,18,23),Gold);
+                    Box(new Rect(left+2,521,14,19),new Color(.09f,.27f,.33f));
+                }
+                Label(new Rect(pile+10,515,42,31),count.ToString(),17,Gold);
+            }else if(i==table.dealer)score+="   /   Dealer";
+            Label(new Rect(x,515,table.auction==null?205:290,31),score,14,i==state.active?Gold:Color.white);
         }
     }
     partial void DrawBridgeHand(ref bool drawn){
         if(!(state.activity is BridgeTable table)||privateOpen)return;
         drawn=true;
         Box(new Rect(38,366,1204,186),HiddenAllianceRendering.Palette.Felt);
-        Label(new Rect(49,370,770,30),table.status,19,Gold);
+        Label(new Rect(49,370,770,30),table.notice==null?table.status:
+            table.status+"    /    "+table.notice,19,Gold);
         Label(new Rect(823,370,405,30),table.caption,17,Color.white);
         int n=state.cards.Length;
         long time=table.clock();
@@ -162,25 +171,28 @@ public sealed partial class PartyTable {
             }
         }
         if(table.auction!=null)DrawAuction(table);
-        if(table.notice!=null)Label(new Rect(54,512,1170,34),table.notice,17,Color.white);
-        else DrawBridgeScores(table);
-        float progress=table.winner<0||reduce?0:Mathf.SmoothStep(0,1,(time-table.collectedAt-950)/650f);
+        DrawBridgeScores(table);
         int winIndex=System.Array.FindIndex(table.cards,p=>p.seat==table.winner);
         for(int k=0;k<table.cards.Length;k++){
             int i=(k+winIndex+1)%table.cards.Length;
             var play=table.cards[i];
             float x=849+92*i;
             Label(new Rect(x-9,401,90,24),state.names[play.seat],16,play.seat==table.winner?Gold:Color.white);
-            x=Mathf.Lerp(x,849+92*winIndex,progress);
+            var pose=new BridgeCollection(i,table.winner,time-table.collectedAt,reduce);
             var flight=table.flights[i];
             float p=flight.Progress(time,reduce);
-            var slot=new Rect(x,428,69,79);
+            var slot=new Rect(0,0,69,79);
+            slot.center=new Vector2(pose.x,pose.y);
             if(p<1){
                 var center=Vector2.Lerp(new Vector2(flight.x,flight.y),slot.center,p);
                 slot.size*=.55f+.45f*p;
                 slot.center=center;
             }
+            var matrix=GUI.matrix;
+            GUIUtility.RotateAroundPivot(pose.angle,slot.center);
+            GUIUtility.ScaleAroundPivot(Vector2.one*pose.scale,slot.center);
             BridgeFace(slot,play.card,play.seat==table.winner,false);
+            GUI.matrix=matrix;
         }
     }
 }

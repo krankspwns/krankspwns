@@ -68,7 +68,7 @@ public sealed partial class BridgeMatch {
             flights[d.Trick.Count]=d.Turn==seat
                 ?new BridgeFlight(BridgeFlight.HandCenter(hand.IndexOf(code),hand.Count),451,time)
                 :new BridgeFlight(195+296*d.Turn,530,time);
-            if(d.Trick.Count==3)collectUntil=time+1600;
+            if(d.Trick.Count==3)collectUntil=time+BridgeCollection.Duration;
         }
         int actor=d.Turn;
         string before=d.Phase;
