@@ -7,7 +7,7 @@ Written and compared with the web game outside Unity. Nothing here has run on Me
 - HD map, gems, chests, crates, gear in the hand, both Guardians and their ten attacks.
 - Match screen, menus, sounds, lobby and results.
 - First-person hands for all avatars (`HdHands.cs`). Fourteen poses match the web view. First person is the normal view when HD is on.
-- Full-body moves and cameras (`RoomPoses.cs`). Joint angles match the web in 17 of 18 poses. The spear throw differs because these bodies have no elbow.
+- Full-body moves and cameras (`RoomPoses.cs`). Joint angles match the web in 16 of 18 poses. The two spear throw poses differ in the right arm because these bodies have no elbow.
 
 Still open: 43 avatar bodies, robot suits, charge and swing effects on weapons, impact bursts, magnet field ring, voice chat, podium characters.
 
