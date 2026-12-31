@@ -7,6 +7,12 @@ sealed class CrownCalls {
     public int current;
 }
 sealed class CrownShowdown {
+    public CrownCallSheet sheet;
+    public bool Settled(float age,bool skipped){
+        if(tier==0)return skipped||age>=cascade+CrownClash.Lead+CrownClash.End;
+        foreach(int seat in targets)if(age<Contact(seat))return false;
+        return age>=cascade+.16f;
+    }
     static readonly string[] styles={"dragon","eagle","thunder","comet","meteors","shark","ninja","blackhole","fist",
         "ice","cannon","ufo","katana","kitsune","wolf","cards","kraken","swords"};
     static readonly string[] marks={"burnt","claws","zap","crater","cracked","bitten","sliced","warp","smashed",

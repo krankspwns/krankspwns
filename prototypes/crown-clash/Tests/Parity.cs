@@ -7,6 +7,7 @@ partial class Parity {
     static void Check(bool ok){if(!ok)throw new Exception("Crown practice mismatch");}
     static void Main(){
         CrownMatch.CheckClocks();
+        CrownMatch.CheckSheets();
         CheckVolley();
         CheckHammer();
         CheckIce();

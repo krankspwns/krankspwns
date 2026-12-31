@@ -17,6 +17,7 @@ sealed partial class CrownMatch {
         long t=now();
         foreach(int i in seats)if(i>0)botReady[i]=t+rng.Next(6000,14000);
         arrangeEnd=pace==0?0:t+timers[pace]*1000;
+        Array.Clear(losses,0,4);Array.Clear(penalties,0,4);
         guessing=editing=false;verdict=null;shownHands=null;late=-1;
         for(int i=0;i<4;i++)calls[0,i]=-1;
     }
@@ -32,6 +33,7 @@ sealed partial class CrownMatch {
         shownHands=seats.Select(i=>Slice(cards[i],row)).ToArray();
         verdict=Evaluate(row,shownHands);
         verdict.penalty=(int)Math.Ceiling(verdict.penalty*factors[mult]);
+        losses[row]=verdict.losers;penalties[row]=verdict.penalty;
         foreach(int i in seats){
             if(verdict.losers.Contains(i)){score[i]+=verdict.penalty;lost[i]++;}
             if(verdict.losers.Length>0&&calls[i,row]>=0)attempts[i]++;

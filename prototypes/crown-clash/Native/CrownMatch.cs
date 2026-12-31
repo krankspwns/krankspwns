@@ -59,6 +59,7 @@ public sealed partial class CrownMatch {
             v.phase=winners.Length==count?"Draw":"Winner   /   "+string.Join(" + ",winners.Select(i=>names[i]));
             v.active=winners.Length==1?winners[0]:-1;
             v.detail=string.Join("\n",seats.OrderBy(i=>score[i]).Select(i=>$"{names[i]}     {score[i]} penalty points     {hits[i]} correct calls     {wins[i]} wins"+(i==late?"    Late +1":"")+"    "+session[i].title));
+            v.activity=PublicCalls();
             v.secret=SessionReport();
             v.options=new[]{"Deal again","Settings"};
         }else{
@@ -67,7 +68,7 @@ public sealed partial class CrownMatch {
             v.champions=result.losers.Length==0?Array.Empty<int>():result.champions;
             v.hits=result.losers;v.active=v.hits.Length==0?-1:v.hits[0];
             v.activity=new CrownShowdown(session[0].rounds+(row==3?0:1),row,result,hands,
-                seats.Select(i=>calls[i,row]<0?"Skip":names[calls[i,row]]).ToArray());
+                seats.Select(i=>calls[i,row]<0?"Skip":names[calls[i,row]]).ToArray()){sheet=PublicCalls()};
             v.phase=titles[row]+"   /   "+(v.active<0?"Tie":string.Join(" + ",v.hits.Select(i=>names[i]))+"  +"+result.penalty);
             var lines=new string[count];
             foreach(int i in seats){
