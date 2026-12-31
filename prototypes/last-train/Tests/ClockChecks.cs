@@ -44,7 +44,7 @@ sealed partial class TrainJourney {
             Check(m.phase=="vote","Ballot");
             m.VoteResult(-1);Record();
             m.alive[0]=false;m.VoteResult(0);Record();v=m.Step(-1);
-            Click("Last words");Check(v.draftLimit==120,"Limit");
+            Click("Last words");Check(v.countCodePoints&&v.draftLimit==120,"Limit");
             v.draft="  Good\u200b  luck  ";v=m.Step(-2);Click("Share once");
             Check(v.detail.Contains("Good luck")&&!v.options.Contains("Last words"),"Public farewell");
             Console.WriteLine(JsonSerializer.Serialize(new{clockCase=true,fast,durations,message=m.log.Last()}));
@@ -56,8 +56,8 @@ sealed partial class TrainJourney {
             m.night.gag=-1;m.Discussion();v=m.Step(-1);
             long duration=m.deadline-t;
             Click("Pin suspect");Check(!v.options.Contains("You"),"Self pin");Click("Ollie");
-            Check(v.detail.Contains("Your pin    Ollie"),"Pin missing");
-            Click("Speak");v.draft="  Watch\u200b  closely  ";v=m.Step(-2);Click("Speak now");
+            Check(!v.detail.Contains("Your pin")&&v.secret.Contains("Your pin    Ollie"),"Pin missing");
+            Click("Speak");Check(v.countCodePoints&&v.draftLimit==280,"Speech length");v.draft="  Watch\u200b  closely  ";v=m.Step(-2);Click("Speak now");
             Check(m.phase=="vote"&&!v.options.Contains("Speak")&&m.ledger.StartsWith("You    Watch closely"),"Speech lost");
             Click("Pin suspect");Click("Remove pin");Check(m.pin<0,"Pin stuck");
             Console.WriteLine(JsonSerializer.Serialize(new{speechCase=true,seconds,fast,key,duration,m.ledger}));
