@@ -61,7 +61,7 @@ public sealed partial class PartyTable : MonoBehaviour {
  }
  void Send(int index){
     if(waiting)return;
-    privateOpen=false;
+    if(index!=-2||state?.refreshPrivate!=true)privateOpen=false;
     waiting=true;
     sent=Time.realtimeSinceStartup;
     try{
@@ -196,7 +196,7 @@ public sealed partial class PartyTable : MonoBehaviour {
        var next=pending;pending=null;
        next.RestoreEditor(state);
        BindRoomActivity(next);
-       if(state==null||!state.poll||state.game!=next.game||state.phase!=next.phase){
+       if(state==null||(!state.poll&&!(privateOpen&&next.refreshPrivate))||state.game!=next.game||state.phase!=next.phase){
           changed=Time.time;scroll=Vector2.zero;page=0;privateOpen=false;
        }
        if(state?.game!=next.game||local==null)guide.Close();
@@ -208,7 +208,7 @@ public sealed partial class PartyTable : MonoBehaviour {
     if(waiting&&Time.realtimeSinceStartup-sent>10)error="Rules process timed out. Check the player log.";
     UpdateActivity(state?.activity,!guide.Open&&!privacy.Hidden&&!waiting&&!privateOpen);
     if(seats==null)return;
-    if(state.poll&&!waiting&&!privateOpen&&(!Input.GetMouseButton(0)||!string.IsNullOrEmpty(state.roomActivity))&&Time.realtimeSinceStartup-lastPoll>(state.map!=null&&state.map.Length>0?.1f:.5f))Send(-2);
+    if(state.poll&&!waiting&&(!privateOpen||state.refreshPrivate)&&(!Input.GetMouseButton(0)||!string.IsNullOrEmpty(state.roomActivity))&&Time.realtimeSinceStartup-lastPoll>(state.map!=null&&state.map.Length>0?.1f:.5f))Send(-2);
     stage.Animate(reduce?0:Time.time);
     float phaseTime=Mathf.Clamp01((Time.time-changed)/.84f);
     stage.Strike(reduce?null:state.hits,state.champions,seats,phaseTime,SeatScale);
