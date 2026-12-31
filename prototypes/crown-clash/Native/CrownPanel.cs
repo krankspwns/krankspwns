@@ -6,10 +6,22 @@ public sealed partial class PartyTable {
     string crownMark;
     Texture2D crownDamage,crownGlow;
     static readonly Color crownFelt=new Color(.08f,.18f,.25f),crownLoss=new Color(.46f,.11f,.16f);
-    partial void PrepareShowdown(ref int[] targets,ref float elapsed){
+    readonly int[] volleyTarget=new int[1];
+    partial void PrepareShowdown(ref int[] targets,ref float elapsed,ref bool customStrike){
+        if(!(state.activity is CrownShowdown current)||current.style!="swords")stage.ClearVolley();
         if(!(state.activity is CrownShowdown show))return;
         targets=show.targets;
         elapsed-=show.cascade;
+        if(show.style!="swords")return;
+        customStrike=true;
+        var volley=new CrownVolley(elapsed,show.tier,targets.Length,reduce||privacy.Hidden);
+        if(!volley.Visible){stage.ClearVolley();targets=null;elapsed=-1;return;}
+        int seat=targets[volley.index];
+        stage.DrawVolley(volley,seats[seat].root.position,SeatScale,show.tier);
+        volleyTarget[0]=seat;
+        targets=volleyTarget;
+        // The standard seat pose starts recoiling at 45% of an 840 ms strike.
+        elapsed=volley.age-CrownVolley.Impact+.45f*.84f;
     }
     partial void DrawCrownPanel(ref bool handled){
         if(privateOpen)return;
@@ -46,7 +58,7 @@ public sealed partial class PartyTable {
         for(int i=0;i<show.cards.Length;i++){
             float x=48+i%columnsPerRow*pitch,y=368+i/columnsPerRow*112;
             float flip=Mathf.Clamp01((age-show.Delay(i))/.16f);
-            bool hit=Array.IndexOf(state.hits,i)>=0&&age>=show.cascade+.395f;
+            bool hit=Array.IndexOf(state.hits,i)>=0&&age>=show.Contact(i);
             bool lead=Array.IndexOf(state.champions,i)>=0;
             Color bg=hit?crownLoss:crownFelt;
             Box(new Rect(x,y,pitch-9,104),bg);
@@ -66,7 +78,7 @@ public sealed partial class PartyTable {
                 }else{
                     if(crownDamage)GUI.DrawTexture(rect,crownDamage);
                     if(crownGlow){
-                        GUI.color=new Color(1,1,1,reduce?.55f:.55f+.45f*Mathf.Cos(8*(age-show.cascade-.395f)));
+                        GUI.color=new Color(1,1,1,reduce?.55f:.55f+.45f*Mathf.Cos(8*(age-show.Contact(i))));
                         GUI.DrawTexture(rect,crownGlow);GUI.color=Color.white;
                     }
                 }
