@@ -113,7 +113,7 @@ public sealed class LastLaugh {
             Add("Rearrange",()=>{round=null;arrangeCount=count;});
         }else{
             var hands=round.Hands;
-            view.names=view.names.Select((name,i)=>name+"   "+(hands[i].Count==0?"Out":hands[i].Count.ToString())).ToArray();
+            view.activity=new JokerCircle(round);
             view.phase="Turn "+(round.Turn+1)+"   /   "+names[round.Taker]+" draw from "+names[round.Source];
             view.active=round.Taker;
             view.cards=hands[0].Select(c=>c=="JK"?c:c.Substring(1)+c[0]).ToArray();
@@ -135,5 +135,23 @@ public sealed class LastLaugh {
         }
         view.options=labels.ToArray();
         return view;
+    }
+}
+
+// Snapshot only the public information. No hand references or draw identities.
+sealed class JokerCircle {
+    public readonly int[] counts,pairs,places;
+    public readonly int taker,source,total;
+    public JokerCircle(JokerRound round){
+        counts=round.Hands.Select(hand=>hand.Count).ToArray();
+        pairs=round.Pairs.ToArray();
+        total=pairs.Sum();
+        places=Enumerable.Range(0,counts.Length).Select(i=>round.Placed.IndexOf(i)+1).ToArray();
+        taker=round.Taker;
+        source=round.Source;
+    }
+    public static (float x,float y) Spot(int seat,int size){
+        double angle=2*Math.PI*seat/size;
+        return (304-211*(float)Math.Sin(angle),545+189*(float)Math.Cos(angle));
     }
 }

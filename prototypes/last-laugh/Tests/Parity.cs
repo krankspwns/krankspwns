@@ -6,12 +6,22 @@ class Parity {
     static void Check(bool ok){if(!ok)throw new Exception("Practice invariant failed");}
     static void Emit(object obj)=>Console.WriteLine(JsonSerializer.Serialize(obj));
     static void Main(){
+        for(int size=3;size<=10;size++)for(int i=0;i<size;i++){
+            var (x,y)=JokerCircle.Spot(i,size);
+            Check(x-51>=31&&x+53<=577&&y-37>=314&&y+41<=779);
+            Check(Math.Abs(x-304)>=156||Math.Abs(y-545)>=100);
+            if(i==0)Check(x==304&&y==734);
+            for(int j=0;j<i;j++){
+                var (a,b)=JokerCircle.Spot(j,size);
+                Check(Math.Abs(x-a)>=104||Math.Abs(y-b)>=78);
+            }
+        }
         var rng=new Random(9367);
         for(int game=0;game<240;game++){
             int count=3+game%8;
             var deck=JokerRound.Cards().OrderBy(_=>rng.Next()).ToArray();
             var r=new JokerRound(count,rng,deck);
-            Emit(new {deck,count,r.Taker,r.Hands});
+            Emit(new {deck,count,r.Taker,r.Pairs,r.Hands});
             while(r.Loser<0){
                 Check(r.Turn<2000);
                 int move=-1;
@@ -22,12 +32,22 @@ class Parity {
                     try{r.ShuffleMine();throw new Exception("Locked hand shuffled");}
                     catch(InvalidOperationException){}
                 }
+                var before=new JokerCircle(r);
+                Check(before.counts.Sum()+2*before.total==53);
+                Check(before.source==r.Source&&before.taker==r.Taker);
+                for(int i=0;i<count;i++){
+                    Check(before.counts[i]==r.Hands[i].Count);
+                    Check(before.places[i]==r.Placed.IndexOf(i)+1);
+                }
                 int pick=r.BotPick();
                 int actor=r.Taker;
                 string drawn=r.Hands[r.Source][pick];
                 string pair=r.Draw(pick);
+                Check(before.total==before.pairs.Sum());
+                Check(before.total+(pair==null?0:1)==r.Pairs.Sum());
+                if(r.Loser>=0)Check(r.Pairs.Sum()==26);
                 int insert=r.Hands[actor].IndexOf(drawn);
-                Emit(new {move,pick,insert,pair,r.Hands,r.Taker,r.Source,r.Placed,r.Loser});
+                Emit(new {move,pick,insert,pair,r.Pairs,r.Hands,r.Taker,r.Source,r.Placed,r.Loser});
             }
         }
         long now=0;
@@ -49,6 +69,9 @@ class Parity {
             for(int n=0;v.cards!=null&&n<2000;n++){
                 Check(v.actors[0]=="fox"&&v.names.Length==3+i%8);
                 Check(v.poll&&v.drawNumber==n);
+                var circle=(JokerCircle)v.activity;
+                Check(circle.taker==v.active&&circle.source!=v.active&&circle.counts[0]==v.cards.Length);
+                Check(v.hiddenCount==(v.active==0?circle.counts[circle.source]:0));
                 Check(v.hiddenCount==v.options.TakeWhile(o=>o.StartsWith("Card ")).Count());
                 Check((v.hiddenCount>0)==(v.active==0));
                 Check((v.shuffleAction>=0)==(v.handActions!=null));

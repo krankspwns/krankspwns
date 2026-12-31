@@ -6,6 +6,7 @@ using System.Linq;
 public sealed class JokerRound {
     static readonly string[] ranks="A 2 3 4 5 6 7 8 9 10 J Q K".Split(' ');
     public readonly List<string>[] Hands;
+    public readonly int[] Pairs;
     public readonly List<int> Placed=new();
     public int Turn { get; private set; }
     public int Taker { get; private set; }
@@ -26,9 +27,10 @@ public sealed class JokerRound {
         }else if(deck.Length!=53||!new HashSet<string>(deck).SetEquals(Cards())){
             throw new ArgumentException("Invalid deck");
         }
+        Pairs=new int[count];
         Hands=Enumerable.Range(0,count).Select(_=>new List<string>()).ToArray();
         for(int i=0;i<deck.Length;i++)Hands[i%count].Add(deck[i]);
-        for(int i=0;i<count;i++){ClearPairs(Hands[i]);Place(i);}
+        for(int i=0;i<count;i++){ClearPairs(i);Place(i);}
         var live=Enumerable.Range(0,count).Where(i=>Hands[i].Count>0).ToArray();
         Taker=live[random.Next(live.Length)];
         FinishIfLast();
@@ -49,14 +51,15 @@ public sealed class JokerRound {
         if(from<0||from>=hand.Count||to<0||to>=hand.Count)throw new ArgumentOutOfRangeException();
         string card=hand[from];hand.RemoveAt(from);hand.Insert(to,card);
     }
-    static string ClearPairs(List<string> hand){
+    string ClearPairs(int seat){
+        var hand=Hands[seat];
         string pair=null;
         var unmatched=new Dictionary<string,string>();
         foreach(string card in hand.ToArray()){
             if(card=="JK")continue;
             string rank=card.Substring(1);
             if(unmatched.TryGetValue(rank,out var first)){
-                hand.Remove(first);hand.Remove(card);unmatched.Remove(rank);pair=rank;
+                Pairs[seat]++;hand.Remove(first);hand.Remove(card);unmatched.Remove(rank);pair=rank;
             }else unmatched[rank]=card;
         }
         return pair;
@@ -88,7 +91,7 @@ public sealed class JokerRound {
         var prev=Hands[source];var hand=Hands[Taker];
         string card=prev[index];prev.RemoveAt(index);
         hand.Insert(random.Next(hand.Count+1),card);
-        string pair=ClearPairs(hand);
+        string pair=ClearPairs(Taker);
         Turn++;
         Place(source);Place(Taker);
         if(!FinishIfLast())Taker=Neighbour(1);

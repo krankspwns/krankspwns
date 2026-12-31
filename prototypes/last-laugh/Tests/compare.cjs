@@ -2,7 +2,7 @@
 const R=require('../../../lib/hot-joker-rules');
 const assert=require('node:assert/strict');
 const lines=require('node:readline').createInterface({input:process.stdin});
-let order,hands,taker,placed,games=0,draws=0,finished=0;
+let pairs,order,hands,taker,placed,games=0,draws=0,finished=0;
 function place(i){if(!hands[i].length&&!placed.includes(i))placed.push(i);}
 lines.on('line',line=>{
  const row=JSON.parse(line);
@@ -12,7 +12,12 @@ lines.on('line',line=>{
    order=Array.from({length:row.count},(_,i)=>i);
    hands=order.map(()=>[]);placed=[];
    row.deck.forEach((card,i)=>hands[i%row.count].push(card));
-   for(const i of order){hands[i]=R.layDown(hands[i]).hand;place(i);}
+   pairs=[];
+   for(const i of order){
+     const laid=R.layDown(hands[i]);
+     pairs.push(laid.ranks.length);
+     hands[i]=laid.hand;place(i);
+   }
    taker=row.Taker;
    assert(R.alive(order,hands).includes(taker));
  }else{
@@ -26,6 +31,7 @@ lines.on('line',line=>{
    hands[taker].splice(Math.max(0,row.insert),0,card);
    const laid=R.layDown(hands[taker]);
    assert.equal(row.pair,laid.ranks[0]??null);
+   pairs[taker]+=laid.ranks.length;
    hands[taker]=laid.hand;place(from);place(taker);
    assert.deepEqual(row.Placed,placed);
    if(R.alive(order,hands).length===1){
@@ -39,6 +45,7 @@ lines.on('line',line=>{
      assert.equal(row.Loser,-1);
    }
  }
+ assert.deepEqual(row.Pairs,pairs);
  assert.deepEqual(row.Hands,hands);
 });
 lines.on('close',()=>{
