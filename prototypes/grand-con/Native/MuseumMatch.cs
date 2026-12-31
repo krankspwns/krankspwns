@@ -57,6 +57,9 @@ partial class MuseumMatch {
     int size=6,thefts,publicDone,publicTotal;
     readonly List<(Point at,Point direction,long time)> tracks=new();
     long witnessedUntil;
+    Point impactAt,pingAt;
+    bool targeted;
+    long pingUntil;
     string witnessed;
     long now,lastMeeting,deadline,attack,sabotageReady,sabotageEnd;
     string phase="briefing",verdict,notice,reason;
@@ -92,7 +95,7 @@ partial class MuseumMatch {
         ClearSabotage();Spawn();publicDone=Done;publicTotal=Total;
     }
     void Spawn(){
-        lastPullUpdate=now;bodies.Clear();tracks.Clear();grip=null;witnessedUntil=0;puzzle=null;
+        lastPullUpdate=now;bodies.Clear();tracks.Clear();grip=null;witnessedUntil=pingUntil=0;puzzle=null;
         foreach(var p in players){
             p.pos=Rooms[0].at.Offset(190+p.id%4*28,200+p.id/4*28);
             p.attack=Math.Max(p.attack,now+15000);
@@ -155,7 +158,8 @@ partial class MuseumMatch {
     void Knock(Player p,Player q){
         foreach(var observer in Living)
             if(observer!=p&&Witnesses(observer,p.pos,q.pos))observer.suspect=p.id;
-        if(me.alive&&(me==q||me.suspect==p.id&&Witnesses(me,p.pos,q.pos))){
+        if(me.alive&&(me==q||Witnesses(me,p.pos,q.pos))){
+            impactAt=q.pos;targeted=me==q;
             witnessed=p.name+" knocked out "+q.name;
             witnessedUntil=now+5000;
         }

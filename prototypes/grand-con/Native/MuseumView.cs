@@ -32,6 +32,7 @@ partial class MuseumMatch {
         if(index==-2&&target==null)MoveOnFloor(elapsed);else floor=null;
         if(!practice)Tick(elapsed);
         if(target is Point destination&&phase=="live"&&previous=="live"&&puzzle==null){
+            pingAt=destination;pingUntil=now+600;
             notice=null;Go(me,destination);
         }
         if(previous!=phase||wasAlive!=me.alive||inPuzzle!=(puzzle!=null)){CloseChat();index=-2;}
@@ -147,12 +148,13 @@ partial class MuseumMatch {
         for(int i=0;i<Statues.Length;i++)if(pulls[i]<6000)markers.Add((Statues[i].at,"II"));
         if(me.bag!=null)markers.Add((me.bag.dest.at,"Deliver"));
         Marker(me.pos,me);
+        bool showEvent=witnessedUntil>now&&(me.alive||targeted);
         v.phase=Room(me.pos)+"    /    Last count "+publicDone+" of "+publicTotal+(me.alive?"":"    /    Ghost");
         v.detail="Nearby    "+string.Join(", ",visible.Select(p=>p.name))+
             "\n"+(me.bag!=null?"Deliver to "+Room(me.bag.dest.at):me.path?.Count>0?"Walking to "+Room(me.path.Last()):"Choose a destination or job.")+
             (sabotageEnd>now?"\n"+(world.closed?.name??"Lights")+" disabled    "+SecondsLeft(sabotageEnd)+"s":"")+
             (me.hold>=0&&pulls[me.hold]<6000?"\nHolding statue with "+Helpers(me.hold)+" of 2 players":"")+
-            (witnessedUntil>now?"\n"+witnessed:"")+
+            (showEvent?"\n"+witnessed:"")+
             (notice==null?"":"\n"+notice);
         int camera=-1,attackAction=-1,steal=-1;
         if(me.alive){
@@ -179,13 +181,15 @@ partial class MuseumMatch {
         }
         v.map=tiles.ToArray();
         v.activity=floor=new MuseumFloor{center=me.pos,vision=Vision(me),
+            ping=pingUntil>now?new MuseumFloor.Signal(pingAt,now-pingUntil+600,false):default,
+            impact=showEvent?new MuseumFloor.Signal(impactAt,now-witnessedUntil+5000,true):default,
             guests=guests.OrderByDescending(g=>g.down).ThenBy(g=>g.pos.y).ToArray(),
             jobs=markers.ToArray(),prints=prints.ToArray(),route=me.path?.ToArray()??Array.Empty<Point>()};
         GuideFloor();
         if(me.alive&&me.camera>now){
             floor.feed=Living.Where(p=>OnCamera(me,p.pos)).Select(p=>new MuseumFloor.Guest(p.pos,p.name,p.look,p.bag!=null)).ToArray();
             floor.cameraStatus="CCTV    /    "+SecondsLeft(me.camera)+"s    /    "+
-                (witnessedUntil>now?witnessed:"Move to exit    /    + carrying");
+                (showEvent?witnessed:"Move to exit    /    + carrying");
         }
         if(grip!=null){
             grip.progress=pulls[grip.statue];grip.helpers=Helpers(grip.statue);

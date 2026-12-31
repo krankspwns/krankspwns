@@ -33,6 +33,7 @@ sealed partial class MuseumFloor {
     public readonly struct Projection {
         public readonly float sx,sy,left,top;
         public Projection(Point center,bool close){
+            if(close)center=Focus(center);
             sx=close?1:PlanWidth/Width;
             sy=close?1:PlanHeight/Height;
             left=close?PlanWidth/2-(float)center.x:0;

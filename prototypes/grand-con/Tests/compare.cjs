@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict');
 const R=require('../../../lib/heist-rules');
 const spots=[[18,20],[50,14],[82,24],[14,55],[86,58],[30,86],[70,84]].map(([x,y])=>({x:x/100,y:y/100}));
-let timeoutBallots=0,approaches=0,trails=0,cameras=0;
+let events=0,timeoutBallots=0,approaches=0,trails=0,cameras=0;
 let botChecks=0,paths=0,wins=0,votes=0,matches=0,meetings=0;
 const sites=[...R.W.STATIONS,...R.W.TRANSPORT,...R.W.JOINTS,R.W.EMERGENCY,R.W.CCTV];
 let circuits=0,completed=0;
@@ -9,6 +9,28 @@ async function verify(){
 for await(const line of require('node:readline').createInterface({input:process.stdin})){
  const a=JSON.parse(line);
  if(a.approach){require("./approach.cjs")(a);approaches++;continue;}
+ if("eventCase" in a){
+   const clock=Date.now;
+   try{
+     let now=100000;
+     Date.now=()=>now;
+     const players=Array.from({length:6},(_,id)=>({id,team:id===1?"thief":"staff",alive:true,
+       pos:id===4?R.W.CCTV:{x:[245,240,250,690,240,240][id],y:240},jobs:[{done:false}]}));
+     players[4].camera={until:125000};
+     const room={phase:"live",step:1,players,bodies:[],events:[]};
+     R.knockout(room,players[1],{step:1,targetId:2});
+     now+=a.eventCase;
+     const event=R.view(room,players[a.observer]).events[0];
+     assert.equal(a.caption,!!event);
+     if(event&&a.eventCase<1200){
+       assert.equal(a.x,event.x);assert.equal(a.y,event.y);
+       assert(Math.abs(a.radius-(18+a.eventCase*.02))<1e-5);
+       assert(Math.abs(a.opacity-(1-a.eventCase/1200))<1e-6);
+     }else assert.equal(a.opacity,0);
+     events++;
+   }finally{Date.now=clock;}
+   continue;
+ }
  if("trailCase" in a){
    const clock=Date.now;
    try{
@@ -119,7 +141,7 @@ require("./repairs.cjs").finish();
 require("./statues.cjs").finish();
 assert.equal(timeoutBallots,8);
 assert.equal(approaches,240);
-assert.equal(trails,48);
+assert.equal(trails,48);assert.equal(events,30);
 assert.equal(cameras,5);
 assert.equal(circuits,4096);
 assert.equal(completed,400);
