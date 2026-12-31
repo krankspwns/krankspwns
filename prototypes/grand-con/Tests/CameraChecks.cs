@@ -36,6 +36,10 @@ partial class MuseumMatch {
             v=m.Render();
             Require(!v.options.Any(s=>s.Contains("Report ")||s.Contains("Revive ")),"Remote body actions");
             var f=(MuseumFloor)v.activity;
+            if(ms<25000){
+                Require(f.feed.Single(g=>g.look==p[4].look).bag,"Camera bag");
+                Require(!f.guests.Any(g=>g.look==p[4].look),"Camera leaked into floor");
+            }
             Emit(new{cameraCase=ms,players=p.Select(q=>new{id=q.name,q.alive,pos=new{q.pos.x,q.pos.y},bag=q.bag!=null}),
                 nearby=v.map.Where(a=>a.w==0&&a.label!="You").Select(a=>a.label),
                 feed=f.feed?.Select(a=>new{id=a.name,a.bag}),ready=v.options.Contains("CCTV")});
