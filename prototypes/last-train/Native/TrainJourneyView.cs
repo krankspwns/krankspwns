@@ -112,6 +112,7 @@ sealed partial class TrainJourney {
         }else{
             v.names=Enumerable.Range(0,size).Select(i=>Name(i)+(alive[i]?"":" OUT")).ToArray();
             v.secret=PrivateCard();
+            book.Attach(v);
             if(guessing){
                 GuessOptions(v);EventBanner(v);v.options=labels.ToArray();return v;
             }

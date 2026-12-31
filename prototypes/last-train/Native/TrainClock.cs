@@ -66,6 +66,9 @@ sealed partial class TrainJourney {
         string Left(long end)=>Math.Max(0,(end-t+999)/1000)+"s";
         string label=RunningClock?"Time left    "+Left(deadline):"";
         if(MoonWindow)label+="    Attack    "+Left(stageStart+15000);
+#if UNITY_5_3_OR_NEWER || ARCADE_TESTS
+        v.notebookClock=label;
+#endif
         v.detail=label+"\n"+v.detail;
     }
 }
