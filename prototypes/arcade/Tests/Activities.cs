@@ -171,7 +171,7 @@ public sealed partial class PartyTable {
         View Journal(int id,int[] slots,bool enabled=true,string message="Sample"){
             var view=new View{game="last-train",phase="night",localRoom=true,secret="Role",names=new string[slots.Length],
                 journal=new JournalPacket{journey=id,seconds=9,enabled=enabled,cabins=slots,
-                    reports=new[]{new JournalReport{night=1,kind="check",message=message}}}};
+                    reports=new[]{new JournalReport{night=1,kind="check",message=message,facts=new[]{"Guest","good","dust"}}}}};
             table.BindRoomActivity(view);
             return view;
         }
@@ -212,6 +212,8 @@ public sealed partial class PartyTable {
         Expect(Journal(1,original,false).notebook==null,"Private panel replaced");
         Expect(Journal(1,new[]{0,2,2}).notebook==null,"Ambiguous seats");
         var resumed=Journal(1,new[]{0,2,3,4,5},true,"Changed").notebook;
+        Expect(resumed.Reports[0].Text(1)=="Guest 的查验结果为好人。有灰尘痕迹。"&&
+            resumed.Reports[0].Text(2)=="Guest 的查驗結果為好人。有灰塵痕跡。","Guest report localization");
         Expect(resumed.text=="Private"&&resumed.Sketch==sketch&&resumed.Reports[0].message=="Changed","Lost journey");
         Expect(resumed.Person(1).text=="Window"&&resumed.Person(1).mark==TrainNotebook.Mark.Trust&&
             resumed.Person(2).text=="","Notes changed passenger");

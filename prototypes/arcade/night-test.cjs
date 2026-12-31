@@ -146,6 +146,9 @@ assert.equal(spy.room.night.choices[spy.me.id].attackId,'private-1');
    {type:'lock',round:2,time:'2:30 AM',near:[2,6]}
  ];
  const rows=night.journalReports(R.view(room,me));
+ assert.deepEqual(rows.slice(0,6).map(r=>r.facts),[
+   ['medic','backup'],['Seat 1','inspector'],['Seat 4','inspector'],['check'],[''],['Seat 1','Seat 3']
+ ]);
  assert(rows[0].message.includes('lose your previous power'));
  assert.equal(rows[1].message,'Seat 1 cannot be the Inspector.');
  assert.equal(rows[2].message,'Seat 4 is the Inspector.');
@@ -168,6 +171,9 @@ for(const part of ['Watch','Seat 2','Possible origins 2, 3','Stayed in','Seat 1'
 assert(!card.includes('private-'));
 const rows=night.journalReports(R.view(t.room,t.me));
 assert.deepEqual(rows.map(q=>q.night),[1,1,1,2]);
+assert.deepEqual(rows.map(q=>q.facts),[
+ ['Seat 1','Watch','Seat 2'],['1:30 AM','2','3'],['Seat 2','Seat 1'],['Seat 1','in']
+]);
 assert(!JSON.stringify(rows).includes('private-'));
 assert(rows[0].message.includes('Watch'));
 assert(!JSON.stringify(night.journalReports(R.view(t.room,t.room.players.find(p=>p!==t.me)))).includes('Watch'));

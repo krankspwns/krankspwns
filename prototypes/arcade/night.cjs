@@ -102,6 +102,24 @@ function controls(s,v,doIt,visiting=false){
 function journalReports(s){
  const name=id=>s.players.find(p=>p.id===id)?.name||'Unknown';
  const cabin=seat=>s.players.find(p=>p.seat===seat)?.name||'Cabin '+seat;
+ // Only disclose the same visible values as the English journal. In
+ // particular, a blocked action must never carry the intended result.
+ function facts(q){
+   switch(q.type){
+     case 'clue':case 'ghostReveal':return [name(q.targetId),q.role];
+     case 'promotion':return [q.role,q.backup?'backup':'trainee'];
+     case 'check':return [name(q.targetId),q.alignment,q.dust?'dust':''];
+     case 'watch':return [q.targetId?name(q.targetId):''];
+     case 'manifest':return [name(q.targetId),q.walked?'out':'in'];
+     case 'glimpse':return q.ids.map(name);
+     case 'post':return [name(q.targetId),...q.ids.map(name)];
+     case 'sleep':return [];
+     case 'footsteps':return [q.time,...q.from.map(String)];
+     case 'lock':return [q.time,...[...new Set(q.near)].map(cabin)];
+     case 'ghostWhisper':return [name(q.from),q.word,q.aboutId?name(q.aboutId):''];
+     default:return q.type.endsWith('-blocked')?[q.type.slice(0,-8)]:null;
+   }
+ }
  function message(q){
    const role=s.catalog?.[q.role]?.name||q.role;
    const target=name(q.targetId);
@@ -123,7 +141,7 @@ function journalReports(s){
    }
  }
  return (s.me.reports||[]).map(q=>({
-   night:q.round,kind:q.type.endsWith('-blocked')?'blocked':q.type,message:message(q)
+   night:q.round,kind:q.type.endsWith('-blocked')?'blocked':q.type,message:message(q),facts:facts(q)
  }));
 }
 // Render only the current guest's team projection. Never copy a vote or
