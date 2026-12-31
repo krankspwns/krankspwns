@@ -100,12 +100,13 @@ public sealed partial class PartyTable {
                 case "gallery":
                     yield return Choose("12 players");
                     if(Read().draft==null)yield return 0;
-                    Expect(Read().draft!=null,"Missing claims board");
+                    Expect(Read().draft!=null&&Read().countCodePoints,"Missing claims board");
+                    Expect(Read().activity is GalleryExhibit lot&&lot.tile>=0&&lot.tile<8&&lot.verdict==null,"Premature verdict");
                     Read().draft="Check the seal";
                     yield return Choose("Claim REAL.");
                     Expect(Read().detail.Contains("Check the seal"),"Lost claim");
                     yield return Choose("Vote REAL");
-                    Expect(Read().detail.Contains("Original evidence"),"No reveal");
+                    Expect(Read().detail.Contains("Original evidence")&&Read().activity is GalleryExhibit reveal&&reveal.verdict!=null,"No reveal");
                     capture(route);
                     break;
             }

@@ -9,7 +9,7 @@ Development build only. The legacy web client and production routing stay intact
 | Hidden Alliance | bridge | Bidding, partner calls, trick collection, timers, standings and deal reviews |
 | Last Laugh | last-laugh | 3–10 seats, opponent swaps, draws, pairs, Joker elimination and draw history |
 | The Grand Con | grand-con | Museum map, navigation, tasks, bots and meetings |
-| Grand Con Gallery | gallery | 4–12 seats, rotating forgers, original-clue checks, editable claims, majority votes and case files |
+| Grand Con Gallery | gallery | 4–12 seats, illustrated lots, rotating forgers, original-clue checks, editable claims, timed votes and case files |
 
 The arcade branch assembles these six branches and the avatars branch. Shared artwork lives in ../shared-unity, including the 46 converted characters. Characters equips free looks for the current practice session. Both shops provide previews only. Keep this build private because it contains development practice for restricted titles.
 
@@ -69,3 +69,10 @@ A timeout passes the bid, calls a missing ace if available or plays the lowest l
 Settings lets you set the arrangement clock and the time shared by all four calls. Deal new hand resets the session. Deal again preserves wins and streaks. The last player ready takes one extra point. When the clock expires the game locks your current arrangement. After locking, the cards stay hidden until their row opens.
 
 You can edit a completed call before the window closes or choose Reveal now. Unanswered calls count as skips. The private card shows the attack leaders on each reveal and the session record at standings. Motion off suppresses strikes and recoil.
+
+
+## Gallery practice
+
+At table selection, cycle Guided pace to Timed auto or choose a 60, 90 or 120 second discussion. Auto allows 10 seconds per player with a 60-second minimum. The forger has 30 seconds to seal one replacement. If they miss the deadline, the game chooses an eligible clue. Review your private card after delivery. You have one audit per match.
+
+Timed claims require text. Wait two seconds between edits. Add 30 seconds once per lot or start the vote early. A missed vote counts toward the majority threshold and provides no approval. Case files show the verdict, changed clue, votes and original evidence paired with claims. Opening a case file leaves the clock running.
