@@ -5,9 +5,12 @@ using System.Collections.Concurrent;
 
 // One private rules process per practice table. Only the local seat view reaches Unity.
 public sealed class PartyTable : MonoBehaviour {
+ [Serializable] public class MapItem {public float x,y,w,h;public string label;}
  [Serializable] public class View {
     public string title,phase,detail,secret,game;
-    public bool poll;
+    public bool poll,arcade;
+    public MapItem[] map;
+    public int[] hits;
     public string[] options,actors,names,cards;
     public int selected=-1;
     public int active=-1;
@@ -100,12 +103,18 @@ public sealed class PartyTable : MonoBehaviour {
     if(seats==null)return;
     if(state.poll&&!waiting&&!privateOpen&&Time.realtimeSinceStartup-lastPoll>.5f)Send(-2);
     stage.Animate(reduce?0:Time.time);
+    float phaseTime=Mathf.Clamp01((Time.time-changed)/.84f);
+    stage.Strike(reduce?null:state.hits,seats,phaseTime);
     float t=reduce?0:Time.time;
     float impact=reduce?0:Mathf.Sin(Mathf.Clamp01((Time.time-changed)*2.3f)*Mathf.PI);
 
     for(int i=0;i<seats.Length;i++){
        float lift=i==state.active?impact:0;
+       bool hit=!reduce&&state.hits!=null&&Array.IndexOf(state.hits,i)>=0;
+       float recoil=hit?Mathf.Sin(Mathf.Clamp01((phaseTime-.45f)*2)*Mathf.PI):0;
        var a=seats[i];
+       a.Joint("Torso").localRotation=Quaternion.Euler(-18*recoil,0,10*recoil);
+       a.Joint("Arm_L").localRotation=Quaternion.Euler(-74*recoil,0,0);
        a.root.localScale=Vector3.one*(1+.09f*lift);
        a.Joint("Head").localRotation=Quaternion.Euler(3*Mathf.Sin(t*2+i)-14*lift,6*Mathf.Sin(t+i),0);
        a.Joint("Arm_R").localRotation=Quaternion.Euler(-100*lift,0,0);
@@ -146,13 +155,27 @@ public sealed class PartyTable : MonoBehaviour {
     }
     Label(new Rect(40,510,1200,46),state.detail,18,Color.white);
  }
+ void DrawMap(){
+    foreach(var q in state.map){
+       float x=66+q.x*.245f,y=365+q.y*.176f;
+       if(q.w>0){
+          Box(new Rect(x,y,q.w*.245f-1,q.h*.176f-1),new Color(.15f,.29f,.37f));
+          Label(new Rect(x,y+1,q.w*.245f,24),q.label,14,Color.white);
+       }else{
+          var col=q.label=="You"?Gold:Color.cyan;
+          Box(new Rect(x-4,y-4,9,9),col);
+          Label(new Rect(x-41,y+3,82,20),q.label,13,col);
+       }
+    }
+    Label(new Rect(510,370,690,184),state.detail,20,Color.white);
+ }
  void OnGUI(){
     if(error!=null||state==null){GUI.Label(new Rect(20,20,900,90),error??"Setting the table...");return;}
     float scale=Mathf.Min(Screen.width/1280f,Screen.height/800f);
     GUI.matrix=Matrix4x4.TRS(new Vector3((Screen.width-1280*scale)/2,(Screen.height-800*scale)/2,0),Quaternion.identity,new Vector3(scale,scale,1));
     Box(new Rect(0,0,1280,63),Ink);
     if(Button(new Rect(18,10,176,42),reduce?"Motion off":"Motion on"))reduce=!reduce;
-    Label(new Rect(0,8,1280,55),state.title,36,Gold);
+    Label(new Rect(324,8,632,55),state.title,30,Gold);
     for(int i=0;i<seats.Length;i++){
        float x=640+(i-(seats.Length-1)*.5f)*1.95f*800/7.1f;
        Box(new Rect(x-102,260,204,37),Ink);
@@ -160,7 +183,9 @@ public sealed class PartyTable : MonoBehaviour {
     }
     Box(new Rect(18,305,1244,483),Ink);
     Label(new Rect(40,315,1200,50),state.phase,28,Gold);
-    if(state.cards!=null&&state.cards.Length>0)DrawHand();
+    if(state.arcade&&!privateOpen&&Button(new Rect(202,10,120,42),"Games")&&!waiting)Send(-3);
+    if(state.map!=null&&state.map.Length>0)DrawMap();
+    else if(state.cards!=null&&state.cards.Length>0)DrawHand();
     else {
     var layout=new GUIStyle(GUI.skin.label){fontSize=21,wordWrap=true,richText=false};
     float height=Mathf.Max(180,layout.CalcHeight(new GUIContent(state.detail),1120)+16);
