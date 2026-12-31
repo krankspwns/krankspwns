@@ -272,6 +272,7 @@ public sealed partial class PartyTable : MonoBehaviour {
     }
     DressPracticeSeat(state.practiceSeat,accessory);
  }
+ partial void ReadTrainKeys(ref bool handled);
  partial void ReadTaskKeys(ref bool handled);
  partial void ReadFloorKeys(ref bool ownsArrows);
  void Update(){
@@ -286,7 +287,8 @@ public sealed partial class PartyTable : MonoBehaviour {
     }
     else if(guide.Open&&!privacy.Hidden)ReadGuideKeys();
     if(!escape&&!help&&!fittingDrag.Active&&!leave.Open&&!guide.Open&&!privacy.Hidden&&!waiting&&!privateOpen&&state!=null){
-       bool taskInput=false;ReadTaskKeys(ref taskInput);
+       bool taskInput=false;ReadTrainKeys(ref taskInput);
+       if(!taskInput)ReadTaskKeys(ref taskInput);
        bool ownsArrows=taskInput||state.fitting>0;ReadFloorKeys(ref ownsArrows);
        if(state.fitting>0)taskInput|=FittingKeys();
        if(!taskInput&&state.draft==null)for(int k=0;k<10;k++){
