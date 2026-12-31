@@ -14,20 +14,29 @@ public sealed class LastLaugh {
     JokerRound round;
     int selected=-1;
     string notice="";
-    public LastLaugh(string avatar){
+    readonly Func<long> clock;
+    long deadline;
+    int seconds=40;
+    public LastLaugh(string avatar,Func<long> now=null){
+        var watch=System.Diagnostics.Stopwatch.StartNew();
+        clock=now??(()=>watch.ElapsedMilliseconds);
         if(!string.IsNullOrEmpty(avatar))actors[0]=avatar;
+    }
+    void SetDeadline(){
+        if(round.Loser>=0){losses[round.Loser]++;return;}
+        deadline=clock()+(round.Taker==0?seconds*1000:random.Next(900,2700));
     }
     void Deal(int count){
         round=new JokerRound(count,random);
         selected=-1;notice="Opening pairs cleared";
-        if(round.Loser>=0)losses[round.Loser]++;
+        SetDeadline();
     }
     void Take(int index){
         int from=round.Source,to=round.Taker;
         var pair=round.Draw(index);
         selected=-1;
         notice=names[to]+" drew from "+names[from]+(pair==null?"":"   •   Paired "+pair);
-        if(round.Loser>=0)losses[round.Loser]++;
+        SetDeadline();
     }
     void Select(int slot){
         if(selected<0){selected=slot;return;}
@@ -35,7 +44,12 @@ public sealed class LastLaugh {
         selected=-1;
     }
     public PartyTable.View Step(int index){
-        if(index>=0)actions[index]();
+        // A late press belongs to the old seat. Never replay it on the new turn.
+        if(round!=null&&round.Loser<0&&clock()>=deadline){
+            bool timeout=round.Taker==0;
+            Take(timeout?random.Next(round.Hands[round.Source].Count):round.BotPick());
+            if(timeout)notice="Time up   •   "+notice;
+        }else if(index>=0)actions[index]();
         actions.Clear();
         var labels=new List<string>();
         int Add(string label,Action fn){
@@ -45,9 +59,10 @@ public sealed class LastLaugh {
         var view=new PartyTable.View{game="last-laugh",title="LAST LAUGH",
             actors=actors.Take(count).ToArray(),names=names.Take(count).ToArray()};
         if(round==null){
-            view.phase="Pass the Joker";
+            view.phase="Pass the Joker   /   "+seconds+"s per turn";
             view.detail="Draw a hidden card from your neighbour. Matching ranks leave the table. Whoever holds the Joker at the end loses.";
             foreach(int n in Enumerable.Range(3,4))Add(n+" players",()=>Deal(n));
+            foreach(int duration in new[]{20,40,60})Add(duration+" seconds",()=>seconds=duration);
         }else if(round.Loser>=0){
             view.active=round.Loser;
             view.phase=names[round.Loser]+" held the Joker";
@@ -61,11 +76,13 @@ public sealed class LastLaugh {
             view.phase="Turn "+(round.Turn+1)+"   /   "+names[round.Taker]+" draw from "+names[round.Source];
             view.active=round.Taker;
             view.cards=hands[0].Select(c=>c=="JK"?c:c.Substring(1)+c[0]).ToArray();
+            view.poll=true;
             view.detail=notice;
+            if(round.Taker==0)view.detail+="   •   "+Math.Max(0,(deadline-clock()+999)/1000)+"s left";
             if(round.Taker==0){
                 foreach(int slot in Enumerable.Range(0,hands[round.Source].Count))
                     Add("Card "+(slot+1),()=>Take(slot));
-            }else Add("Continue",()=>Take(round.BotPick()));
+            }
             if(round.CanMove){
                 view.selected=selected;
                 view.detail+=selected<0?"   •   Tap a card to move it":"   •   Tap its destination or tap again to cancel";

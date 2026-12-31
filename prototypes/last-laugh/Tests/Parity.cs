@@ -14,6 +14,7 @@ public class PartyTable {
     public static void Register(string key,Func<string,Step> factory){}
     public class View {
         public string game,title,phase,detail;
+        public bool poll;
         public string[] actors,names,cards,options;
         public int active=-1,selected=-1;
         public int[] handActions;
@@ -47,13 +48,24 @@ class Parity {
                 Emit(new {move,pick,insert,pair,r.Hands,r.Taker,r.Source,r.Placed,r.Loser});
             }
         }
-        var table=new LastLaugh("fox");
+        long now=0;
+        var table=new LastLaugh("fox",()=>now);
         var v=table.Step(-1);
         int moves=0;
         for(int i=0;i<40;i++){
+            v=table.Step(4+i%3);
+            int seconds=new[]{20,40,60}[i%3];
+            Check(v.phase.Contains(seconds+"s per turn"));
             v=table.Step(i%4);
             for(int n=0;v.cards!=null&&n<2000;n++){
                 Check(v.actors[0]=="fox"&&v.names.Length==3+i%4);
+                Check(v.poll);
+                bool human=v.active==0;
+                if(human&&i%3==1){v=table.Step(0);Check(!v.detail.Contains("Time up"));continue;}
+                string before=v.phase;
+                now+=human?seconds*1000-1:899;
+                v=table.Step(-2);
+                Check(v.phase==before);
                 if(v.handActions!=null){
                     var old=v.cards;
                     v=table.Step(v.handActions[0]);
@@ -62,7 +74,12 @@ class Parity {
                     Check(v.cards.Last()==old.First()&&v.selected<0);
                     moves++;
                 }
-                v=table.Step(0);
+                now+=human?1:1801;
+                v=table.Step(human&&i%2==0?0:-2);
+                Check(v.phase!=before);
+                if(human&&v.cards!=null)Check(v.detail.Contains("Time up"));
+                string after=v.phase;
+                if(v.cards!=null)Check(table.Step(-2).phase==after);
             }
             Check(v.phase.EndsWith("held the Joker"));
             v=table.Step(0);
