@@ -12,6 +12,11 @@ public class AvatarRig
     [Serializable] class Part { public int node, count, tri, texture, glow; public int style; public bool skin, twoSided, shadow; public float metal; }
     [Serializable] class Header { public Node[] nodes; public Part[] meshes; public int[] textures; }
     public Transform root;
+    readonly System.Collections.Generic.List<UnityEngine.Object> assets=new();
+    public void Dispose(){
+        foreach(var asset in assets)UnityEngine.Object.Destroy(asset);
+        UnityEngine.Object.Destroy(root.gameObject);
+    }
     Transform[] bones;
     public Transform Joint(string name) => Array.Find(bones, b => b.name == name);
     static Vector3 Read3(BinaryReader r) => new Vector3(r.ReadSingle(), r.ReadSingle(), -r.ReadSingle());
@@ -43,6 +48,7 @@ public class AvatarRig
         var textures = Array.ConvertAll(header.textures, length => {
             var tex = new Texture2D(2, 2, TextureFormat.RGBA32, true);
             if (!tex.LoadImage(r.ReadBytes(length), true)) throw new InvalidDataException(id);
+            assets.Add(tex);
             return tex;
         });
         var shader = Resources.Load<Shader>("PartyFabric");
@@ -97,6 +103,7 @@ public class AvatarRig
             var mat = new Material(shader);
             if(part.texture>=0) mat.mainTexture=textures[part.texture];
             mat.SetFloat("_Metal",part.metal);
+            assets.Add(mesh);assets.Add(mat);
             renderer.sharedMaterial=mat;
             mesh.UploadMeshData(true);
         }
