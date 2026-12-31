@@ -60,11 +60,9 @@ public sealed class HudPaint
     // Above Top, for a confirm step opened over a Top sheet (hd-play-012).
     public void Front()=>to=layers[3];
     // An opaque fill under a panel, so nothing drawn beneath shows through it, as the web's dialogs are solid.
-    // Three steps inside the panel's round corners, so no square corner shows past them (hd-play-013).
-    public void Solid(float x,float y,float w,float h,float edge,Color c){
-        float r=edge*.75f,s=r*.3f;x+=2;y+=2;w-=4;h-=4;
-        Put("white",x+r,y,w-2*r,h,c);Put("white",x,y+r,w,h-2*r,c);Put("white",x+s,y+s,w-2*s,h-2*s,c);
-    }
+    // The panel's own art drawn dark several times, so the fill has exactly the panel's rounded shape and builds up
+    // to nearly opaque; rectangles showed square steps past the round corners (hd-play-013, hd-play-014).
+    public void Solid(float x,float y,float w,float h,float edge,Color c){for(int i=0;i<5;i++)Sheet("panel",x,y,w,h,edge,c);}
     public void Finish(){foreach(var l in layers){Rest(l.art,l.a);Rest(l.text,l.t);Rest(l.ring,l.r);}}
     static void Rest(List<Slot> list,int used){for(int i=used;i<list.Count;i++)if(list[i].look.on){list[i].look.on=false;list[i].box.gameObject.SetActive(false);}}
     Slot Take(List<Slot> list,ref int n,Transform parent,int kind)
@@ -134,11 +132,12 @@ public sealed class HudPaint
         Quad(plain?new Rect(p.uv.x+p.uv.width*u,p.uv.y,-p.uv.width*u,p.uv.height):new Rect(p.uv.x+p.uv.width*(1-u),p.uv.y,p.uv.width*u,p.uv.height),x+w-end,y,end,h,0,tint);
     }
     // A panel of any size, in nine pieces.
-    public void Sheet(string name,float x,float y,float w,float h,float edge)
+    public void Sheet(string name,float x,float y,float w,float h,float edge)=>Sheet(name,x,y,w,h,edge,Color.white);
+    public void Sheet(string name,float x,float y,float w,float h,float edge,Color tint)
     {
         var p=pieces[name];float[] X={0,edge,w-edge,w},Y={0,edge,h-edge,h},U={0,edge/p.size.x,1-edge/p.size.x,1},V={0,edge/p.size.y,1-edge/p.size.y,1};
         for(int i=0;i<3;i++)for(int j=0;j<3;j++)
-            Quad(new Rect(p.uv.x+p.uv.width*U[i],p.uv.y+p.uv.height*(1-V[j+1]),p.uv.width*(U[i+1]-U[i]),p.uv.height*(V[j+1]-V[j])),x+X[i],y+Y[j],X[i+1]-X[i],Y[j+1]-Y[j],0,Color.white);
+            Quad(new Rect(p.uv.x+p.uv.width*U[i],p.uv.y+p.uv.height*(1-V[j+1]),p.uv.width*(U[i+1]-U[i]),p.uv.height*(V[j+1]-V[j])),x+X[i],y+Y[j],X[i+1]-X[i],Y[j+1]-Y[j],0,tint);
     }
     public void Ring(float x,float y,float across,float full,Color tint)
     {

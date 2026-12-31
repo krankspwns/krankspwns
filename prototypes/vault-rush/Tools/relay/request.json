@@ -1,11 +1,10 @@
 {
-  "id": "hd-play-014",
-  "original_id": "hd-play-013",
+  "id": "hd-play-015",
+  "original_id": "hd-play-014",
   "mode": "quick",
-  "focus": "Rerun the quick suite, then recheck hd-play-013's two small findings and, only in a scratch copy, the opt-in LiveKit build fixes from the hd-play-011 retry. Never sign in to the live site or use a real account. No timed suites.",
+  "focus": "Rerun the quick suite, then recheck the panel corners only. Never sign in to the live site or use a real account. No timed suites.",
   "audit_checks": [
     "Q1 Quick suite end to end with no player exception in any log, on the default build without LiveKit.",
-    "C1 With TestPilot signed in on a fresh site.cjs, open Mochi's card and a bot's card at 1280x720 and 1160x536: the account chip must not show over the card or its close button, and must come back when the card closes. Look at all four corners of the card, the Remove and Leave confirms and the account, Friends and shop sheets: no dark square corners past the round edge. Photograph each.",
-    "V2 Only if the owner still allows the LiveKit retry setup: in a scratch copy, run Tools/voice/add-livekit.sh with the same per-process arm64 Git and Git LFS as the retry, and build the Mac player with no hand steps. Report whether Contents/PlugIns/liblivekit_ffi.dylib is in the app (lipo -info), whether codesign --verify passes, whether the build needed any camera metadata by hand, and that a lobby on loopback with no LiveKit settings says \"Voice isn't set up on this server yet.\" Don't change global Git settings or Command Line Tools, and restore the tracked manifest and lockfile afterwards."
+    "C1 On a fresh site.cjs with TestPilot signed in, repeat hd-play-014's native-resolution corner crops for the same seven panels (Mochi's card, the bot's card, Remove, Leave, account, Friends, shop) at 1280x720 and 1160x536. No dark fill may show outside any rounded outline, and nothing under the panels may show through them. Compare the panel border with hd-play-013's: say if it looks heavier."
   ]
 }
