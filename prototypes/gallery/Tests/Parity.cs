@@ -4,6 +4,9 @@ using System.Text.Json;
 public sealed partial class GalleryMatch {
     static void Main(){
         EvidenceChecks();TimedChecks();DossierChecks();MotionChecks();
+        foreach(int code in new[]{1,2})
+            foreach(string label in new[]{"Ready","Talk","Vote","Answer","First to 3"})
+                if(GalleryText.Word(code,label)==label)throw new Exception("Untranslated progress");
         var rng=new GalleryRolls(918);
         var m=new GalleryMatch("fox",rng);
         var v=m.Step(-1);
@@ -32,6 +35,8 @@ public sealed partial class GalleryMatch {
             int audited=0;bool edited=false;
             for(int t=0;t<32&&m.phase!="finished";t++){
                 var art=(GalleryExhibit)v.activity;
+                int step=Array.IndexOf(new[]{"forging","discussion","voting","reveal"},m.phase);
+                if(art.step!=step||art.truthPoints!=m.house||art.liePoints!=m.con)throw new Exception("Progress mismatch");
                 m.CheckSecret(v.secret);
                 if(m.phase=="forging"||m.phase=="discussion"||m.phase=="voting"){
                     var note=art.question;
@@ -109,10 +114,13 @@ public sealed partial class GalleryMatch {
             }
             if(m.phase!="finished"||audited!=1)throw new Exception("Game did not finish");
             var end=(GalleryExhibit)v.activity;
+            if(end.step!=4||end.truthPoints!=m.house||end.liePoints!=m.con)throw new Exception("Final score");
             if(end.lieTeam.Length!=count||v.secret!=null||v.champions.Length==0)throw new Exception("Standings");
             Console.WriteLine(JsonSerializer.Serialize(new {standings=true,end.lieTeam,v.champions,m.ring,m.house,m.con}));
             Click("Case files");
             for(int i=m.number;i>=0;i--){
+                var past=(GalleryExhibit)v.activity;
+                if(past.step!=3||past.truthPoints+past.liePoints!=i+1)throw new Exception("Case score leaked future lot");
                 if(v.secret!=null||snapshots[i]!=JsonSerializer.Serialize(((GalleryExhibit)v.activity).record,json))
                     throw new Exception("Changed archive or stale dossier");
                 if(v.detail!=m.history[i]||!v.phase.Contains(m.lots[i].name))throw new Exception("History");
