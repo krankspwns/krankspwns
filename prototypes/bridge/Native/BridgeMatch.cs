@@ -1,52 +1,152 @@
 using System;
 using System.Linq;
+using System.Collections.Generic;
 
-public sealed class BridgeMatch {
+public sealed partial class BridgeMatch {
     [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.BeforeSceneLoad)]
     static void Register()=>PartyTable.Register("bridge",avatar=>new BridgeMatch(avatar).Step);
     readonly string[] names={"You","Jade","Kai","Luna"},actors={"rabbit","dragon","tiger","owl"};
-    readonly Random rng=new();
+    readonly Random rng;
+    readonly Func<long> now;
     readonly int[] scores=new int[4];
+    readonly List<string> history=new();
+    readonly List<(string label,Action act)> buttons=new();
     BridgeDeal d;
-    int board,limit;
+    int board,limit,seat,seconds=60,review=-1;
+    long due,collectUntil;
+    bool instant,finished;
+    string notice;
     static string Card(string c)=>(c[1]=='T'?"10":c[1].ToString())+c[0];
     static string Bid(string c)=>c=="P"?"Pass":c.Replace("N","NT");
-    public BridgeMatch(string avatar){if(!string.IsNullOrEmpty(avatar))actors[0]=avatar;}
-    public PartyTable.View Step(int action){
-        var v=new PartyTable.View{title="HIDDEN ALLIANCE",game="bridge",names=names,actors=actors};
-        if(action<0||d?.Phase=="reveal"&&board==limit){
-            d=null;board=0;Array.Clear(scores,0,4);
-            v.phase="Singaporean Bridge";
-            v.detail="Bid for tricks, call a secret partner and follow suit. Most points wins.";
-            v.options=new[]{"2 deals","4 deals","6 deals","8 deals"};return v;
+    public BridgeMatch(string avatar):this(avatar,new Random(),null){}
+    BridgeMatch(string avatar,Random random,Func<long> clock){
+        if(!string.IsNullOrEmpty(avatar))actors[0]=avatar;
+        rng=random;
+        var watch=System.Diagnostics.Stopwatch.StartNew();
+        now=clock??(()=>watch.ElapsedMilliseconds);
+    }
+    void Add(string label,Action act)=>buttons.Add((label,act));
+    void Shuffle(){
+        for(int i=3;i>0;i--){
+            int j=rng.Next(i+1);
+            (names[i],names[j])=(names[j],names[i]);
+            (actors[i],actors[j])=(actors[j],actors[i]);
         }
-        if(d==null)limit=2*(action+1);
-        if(d==null||d.Phase=="reveal")d=new BridgeDeal(++board,rng);
-        else d.Act(d.Options()[action]);
-        while(d.Phase!="reveal"&&d.Turn!=0)d.Act(d.Bot());
-        v.title+=$"   /   {board} of {limit}";
+        seat=Array.IndexOf(names,"You");
+    }
+    void Reset(){
+        d=null;board=0;review=-1;finished=false;
+        history.Clear();Array.Clear(scores,0,4);
+    }
+    void Start(int count){Reset();limit=count;NextDeal();}
+    void NextDeal(){
+        d=new BridgeDeal(++board,rng);
+        collectUntil=0;notice=null;Schedule();
+    }
+    void Schedule(){
         if(d.Phase=="reveal"){
             for(int i=0;i<4;i++)scores[i]+=d.Delta[i];
-            v.phase=d.Contract==null?"All passed":Bid(d.Contract)+(d.Made?" made":" defeated")+"   /   "+
-                names[d.Declarer]+(d.Declarer==d.Partner?" solo":" + "+names[d.Partner]);
-            v.detail=string.Join("\n",Enumerable.Range(0,4).OrderByDescending(i=>scores[i]).Select(i=>
-                $"{names[i]}     {d.Tricks[i]} tricks     +{d.Delta[i]}     Total {scores[i]}"));
-            v.options=new[]{board==limit?"New match":"Next deal"};return v;
+            history.Add(Record());
+            return;
         }
-        v.active=0;v.cards=d.Hands[0].Select(Card).ToArray();
-        var opts=d.Options();
-        v.options=opts.Select(c=>d.Phase=="bidding"?Bid(c):Card(c)).ToArray();
-        v.detail=d.Calls.Count==0?"Choose your opening bid":string.Join("    ",d.Calls.Skip(Math.Max(0,d.Calls.Count-5)).Select(b=>names[b.seat]+" "+Bid(b.call)));
-        if(d.Phase=="bidding")v.phase="Auction   /   "+BridgeDeal.Points(d.Hands[0])+" points";
-        else if(d.Phase=="calling")v.phase="Call a partner card   /   Your own card means solo";
+        long start=Math.Max(now(),collectUntil);
+        due=d.Turn==seat?(seconds==0?long.MaxValue:start+seconds*1000):start+(instant?0:rng.Next(900,2700));
+    }
+    void Move(string code){
+        if(d.Trick.Count==3&&!instant)collectUntil=now()+1600;
+        d.Act(code);Schedule();
+    }
+    // A stale click can advance the old turn, never choose for the next one.
+    bool Tick(){
+        if(d==null||finished||d.Phase=="reveal"||now()<collectUntil)return false;
+        if(d.Turn==seat){
+            if(now()<=due)return false;
+            string op=d.Timeout();
+            notice="Time expired    "+(d.Phase=="bidding"?Bid(op):Card(op));
+            Move(op);return true;
+        }
+        if(now()<due)return false;
+        Move(d.Bot());return true;
+    }
+    public PartyTable.View Step(int action){
+        if(action==-1)Reset();
+        bool advanced=Tick();
+        if(!advanced&&action>=0&&action<buttons.Count)buttons[action].act();
+        if(instant)while(d!=null&&!finished&&d.Phase!="reveal"&&d.Turn!=seat)Move(d.Bot());
+        buttons.Clear();
+        var v=new PartyTable.View{title="HIDDEN ALLIANCE",game="bridge",names=names.ToArray(),actors=actors.ToArray()};
+        if(d==null)Setup(v);
         else{
-            v.handActions=d.Hands[0].Select(c=>Array.IndexOf(opts,c)).ToArray();
-            v.phase=Bid(d.Contract)+"   /   "+names[d.Declarer]+" called "+Card(d.Called)+"   /   "+
-                (d.Revealed?names[d.Partner]:d.Partner==0?"You hold the call":"Partner hidden");
-            string Show((int seat,string card) c)=>names[c.seat]+" "+Card(c.card);
-            v.detail=(d.Last==null?"":"Last   "+string.Join("   ",d.Last.Select(Show))+"   •   "+names[d.Winner]+" won\n")+
-                "Trick "+(d.Tricks.Sum()+1)+"   "+string.Join("   ",d.Trick.Select(Show));
+            v.title+=$"   /   {board} of {limit}";
+            if(review>=0){
+                v.phase="Deal "+(review+1)+"    /    Original hands";
+                v.detail=history[review];Add("Back",()=>review=-1);
+            }else if(d.Phase=="reveal"&&now()>=collectUntil)Results(v);
+            else Table(v);
         }
+        v.options=buttons.Select(b=>b.label).ToArray();
         return v;
+    }
+    void Setup(PartyTable.View v){
+        v.phase="Singaporean Bridge";
+        v.detail="Bid for tricks, call a secret partner and follow suit. Most points wins. The dealer rotates clockwise.\n"+
+            string.Join("    ",names.Select((n,i)=>(i+1)+"  "+n));
+        foreach(int count in new[]{2,4,6,8})Add(count+" deals",()=>Start(count));
+        Add(seconds==0?"No time limit":"Turn    "+seconds+"s",()=>seconds=seconds switch{60=>90,90=>0,0=>30,_=>60});
+        Add(instant?"Instant bots":"Paced bots",()=>instant=!instant);
+        Add("Shuffle seats",Shuffle);
+    }
+    string Outcome()=>d.Contract==null?"All passed":Bid(d.Contract)+(d.Made?" made":" defeated")+"   /   "+
+        names[d.Declarer]+(d.Declarer==d.Partner?" solo":" + "+names[d.Partner]);
+    string Auction()=>string.Join("    ",d.Calls.Select(b=>names[b.seat]+" "+Bid(b.call)));
+    string Show((int seat,string card) c)=>names[c.seat]+" "+Card(c.card);
+    string Record(){
+        string result="Dealer    "+names[(board-1)%4]+"    /    "+Outcome();
+        if(d.Contract!=null)result+=$"\nCalled {Card(d.Called)}    /    {d.SideTricks} of {d.Target} tricks    /    {13-d.Tricks.Sum()} unplayed";
+        return result+"\n"+Auction()+"\n\n"+string.Join("\n",Enumerable.Range(0,4).Select(i=>
+            $"{names[i]}    {d.Tricks[i]} tricks    +{d.Delta[i]}    "+string.Join(" ",d.Original[i].Select(Card))));
+    }
+    void Results(PartyTable.View v){
+        int Place(int i)=>1+scores.Count(s=>s>scores[i]);
+        v.phase=finished?"Winners    "+string.Join(" + ",names.Where((_,i)=>Place(i)==1)):Outcome();
+        v.detail=string.Join("\n",Enumerable.Range(0,4).OrderByDescending(i=>scores[i]).Select(i=>
+            $"{Place(i)}.    {names[i]}    "+(finished?"":$"{d.Tricks[i]} tricks    +{d.Delta[i]}    ")+$"Total {scores[i]}"));
+        if(finished){
+            Add("New match",Reset);Add("Rematch",()=>Start(limit));
+        }else if(board<limit)Add("Next deal",NextDeal);
+        else Add("Final standings",()=>finished=true);
+        foreach(int i in Enumerable.Range(0,history.Count))Add("Review deal "+(i+1),()=>review=i);
+    }
+    void Table(PartyTable.View v){
+        long time=now();
+        bool collecting=time<collectUntil;
+        bool mine=!collecting&&d.Turn==seat;
+        v.poll=!mine||seconds>0;
+        v.active=collecting?d.Winner:d.Turn;
+        v.cards=d.Hands[seat].Select(Card).ToArray();
+        string status=collecting?names[d.Winner]+" won":!mine?names[d.Turn]+" thinking":
+            seconds==0?"Your turn":"Your turn    "+Math.Max(0,(due-time+999)/1000)+"s";
+        v.activity=new BridgeTable(d,seat,status,collectUntil,collecting,now);
+        var opts=mine?d.Options():Array.Empty<string>();
+        foreach(string op in opts)Add(d.Phase=="bidding"?Bid(op):Card(op),()=>{notice=null;Move(op);});
+        v.secret="Auction    "+Auction()+"\n"+string.Join("    ",names.Select((n,i)=>n+" "+scores[i]));
+        if(d.Phase=="bidding"||d.Phase=="calling"){
+            v.phase=d.Phase=="bidding"?"Auction   /   "+BridgeDeal.Points(d.Hands[seat])+" points":
+                "Call a partner card   /   Your own card means solo";
+            v.detail=d.Calls.Count==0?"Opening bid    "+names[d.Turn]:string.Join("    ",d.Calls.Skip(Math.Max(0,d.Calls.Count-5)).Select(b=>names[b.seat]+" "+Bid(b.call)));
+        }else{
+            v.handActions=d.Hands[seat].Select(c=>Array.IndexOf(opts,c)).ToArray();
+            string partner=d.Revealed?(d.Partner==d.Declarer?"Solo":names[d.Partner]):"Partner hidden";
+            v.phase=Bid(d.Contract)+"    /    "+names[d.Declarer]+" called "+Card(d.Called)+"    /    "+partner;
+            v.detail=collecting?string.Join("    ",d.Last.Select(Show)):
+                "Trick "+(d.Tricks.Sum()+1)+"    "+string.Join("    ",d.Trick.Select(Show));
+            v.secret+=$"\nTarget {d.Target}    Defenders need {14-d.Target}    {13-d.Tricks.Sum()} remaining";
+            if(d.Revealed||d.Partner==seat){
+                if(!d.Revealed)v.secret+=d.Declarer==seat?"\nYou called your own card":"\nYou hold the call";
+                v.secret+=$"\nDeclarer side {d.SideTricks}    Defenders {d.Tricks.Sum()-d.SideTricks}";
+            }
+            if(d.Last!=null)v.secret+="\nLast    "+string.Join("    ",d.Last.Select(Show))+"    "+names[d.Winner]+" won";
+        }
+        if(notice!=null)v.detail=notice+"    /    "+v.detail;
     }
 }

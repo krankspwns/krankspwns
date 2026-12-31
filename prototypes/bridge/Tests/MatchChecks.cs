@@ -1,0 +1,82 @@
+using System;
+using System.Linq;
+
+public sealed partial class BridgeMatch {
+    public static void TestTable(){
+        long time=1000;
+        var random=new Random(384);
+        var m=new BridgeMatch("fox",new Random(163),()=>time);
+        var v=m.Step(-1);
+        int collections=0,deals=0,hidden=0;
+        void Check(bool ok,string key){
+            if(!ok)throw new Exception(key+" in "+v.phase);
+        }
+        void Click(string label){
+            int index=Array.IndexOf(v.options,label);
+            Check(index>=0,"Missing "+label);
+            v=m.Step(index);
+        }
+        Check(m.seconds==60,"Default time");
+        Click("Turn    60s");Click("Turn    90s");Click("2 deals");
+        time+=500000;v=m.Step(-2);Check(!v.poll&&v.options.Contains("7NT"),"Unlimited");
+        v=m.Step(-1);Click("No time limit");Click("2 deals");
+        time+=30000;v=m.Step(-2);Check(v.options.Contains("7NT"),"Exact deadline");
+        time++;Click("7NT");Check(m.d.Calls.Single().call=="P"&&v.options.Length==0,"Stale bid");
+        Check(m.due>=time+900&&m.due<time+2700,"Bot delay");
+        time=m.due-1;v=m.Step(-2);Check(m.d.Calls.Count==1,"Early bot");
+        v=m.Step(-1);
+        for(int i=0;i<12;i++){
+            Click("Shuffle seats");
+            Check(v.actors[m.seat]=="fox"&&v.names[m.seat]=="You","Equipped avatar");
+            if(i==6)Click("Paced bots");
+            int count=2*(1+i%4);
+            Click(count+" deals");
+            int completed=0;
+            for(int step=0;step<2500&&!m.finished;step++){
+                var d=m.d;
+                if(time<m.collectUntil){
+                    Check(v.poll&&v.options.Length==0&&m.collectUntil-time==1600,"Collect lock");
+                    var collection=(BridgeTable)v.activity;
+                    Check(collection.cards.SequenceEqual(d.Last)&&collection.winner==d.Winner,"Collection view");
+                    time=m.collectUntil-1;v=m.Step(-2);
+                    Check(v.options.Length==0&&v.detail.Contains(Card(d.Last[0].card)),"Winning trick");
+                    time++;v=m.Step(-2);collections++;continue;
+                }
+                if(d.Phase=="reveal"){
+                    deals++;completed++;
+                    var score=m.scores.ToArray();
+                    v=m.Step(-2);
+                    Click("Review deal "+completed);
+                    foreach(var hand in d.Original)
+                        Check(v.detail.Contains(string.Join(" ",hand.Select(Card))),"Original hand");
+                    Click("Back");Check(score.SequenceEqual(m.scores)&&m.history.Count==completed,"Idempotent score");
+                    Click(completed==count?"Final standings":"Next deal");continue;
+                }
+                Check(v.cards.SequenceEqual(d.Hands[m.seat].Select(Card)),"Own hand");
+                var table=(BridgeTable)v.activity;
+                Check(table.hand.SequenceEqual(d.Hands[m.seat])&&table.cards.SequenceEqual(d.Trick),"Rendered cards");
+                Check(!v.options.Any(s=>s.StartsWith("Review deal")),"Live history");
+                if(d.Phase=="playing"){
+                    bool known=d.Revealed||m.seat==d.Partner;
+                    Check(v.secret.Contains("Declarer side")==known,"Team count privacy");
+                    if(!d.Revealed){Check(v.phase.Contains("Partner hidden"),"Hidden partner");hidden++;}
+                }
+                if(d.Turn!=m.seat){
+                    Check(v.options.Length==0&&v.poll,"Waiting");
+                    time=m.due;v=m.Step(-2);
+                }else{
+                    Check(v.options.Length==d.Options().Length,"Available moves");
+                    if(i<3){time=m.due+1;v=m.Step(0);}
+                    else v=m.Step(random.Next(v.options.Length));
+                }
+            }
+            Check(m.finished&&completed==count,"Complete match");
+            foreach(int j in Enumerable.Range(0,4))
+                Check(v.phase.Contains(m.names[j])==(m.scores[j]==m.scores.Max()),"Shared place");
+            Click("Review deal 1");Click("Back");Click("New match");
+            Check(m.history.Count==0&&m.scores.Sum()==0,"Reset");
+        }
+        Check(deals==60&&hidden>0&&collections>0,"Coverage");
+        Console.Error.WriteLine($"{deals} table deals, {collections} collections, {hidden} hidden partner views");
+    }
+}
