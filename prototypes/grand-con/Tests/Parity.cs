@@ -20,24 +20,41 @@ partial class MuseumTasks {
                 Check(i>=0);
                 v=m.Step(i);
             }
-            if(kind==1){
-                clock=3999;v=m.Step(-2);Check(v.options.Length==1);
-                clock=4000;v=m.Step(-2);
-            }
-            if(kind<2){
-                Click(Colors[m.target[0]]);
-                Click(Colors[Enumerable.Range(0,4).First(j=>j!=m.target[0]&&j!=m.target[1])]);
-                Check(m.answers.Count==0);
+            if(kind==0){
+                Click("Right "+Colors[0]);Check(m.answers.All(i=>i<0));
+                foreach(int k in Enumerable.Range(0,6).Reverse()){
+                    int c=m.target[k];
+                    Click("Left "+Colors[c]);Click("Right "+Colors[(c+1)%6]);
+                    Check(m.answers.Count(i=>i>=0)==5-k&&m.selected==k);
+                    Click("Right "+Colors[c]);Check(m.selected==-1);
+                }
+            }else if(kind==1){
+                for(int k=0;k<7;k++){
+                    Check(m.Flash(k*600)==m.target[k]&&m.Flash(k*600+399)==m.target[k]);
+                    Check(m.Flash(k*600+400)==-1);
+                }
+                clock=4199;v=m.Step(-2);Check(v.options.Length==2&&m.Flash(clock)==-1);
+                clock=4200;v=m.Step(-2);
+                Click(Colors[m.target[0]]);Click(Colors[(m.target[1]+1)%4]);Check(m.answers.Count==0);
+                Click(Colors[m.target[0]]);Click("Watch again");
+                Check(m.answers.Count==0&&m.watchAge==0);
+                clock=8400;v=m.Step(-2);
                 foreach(int i in m.target)Click(Colors[i]);
             }else if(kind==2){
-                foreach(string zone in Zones)Click(zone);
+                m.Scan(-2,4);Check(m.cursor==(0,1));
+                m.Scan(double.NaN,.1);Check(m.cursor==(0,1));
+                foreach(var spot in Spots){
+                    m.Scan(spot.x+.01,spot.y-.03);
+                    m.Scan(spot.x,spot.y);
+                }
+                Check(m.hits.Count==5);v=m.Step(-2);
             }else{
                 int[] goal={0,0,2,0,0,3};
                 for(int i=0;i<6;i++)for(int t=0;t<3&&m.answers[i]!=goal[i];t++)v=m.Step(i);
             }
-            clock=Minimum[kind]-1;Check(!m.Step(-2).options.Contains("Finish"));
-            clock=seed%2==0?Minimum[kind]:90000;v=m.Step(-2);Click("Finish");Check(v.detail=="Task complete");
-            Console.WriteLine(JsonSerializer.Serialize(new {kind,m.target,m.right,m.answers}));
+            if(kind!=1){clock=Minimum[kind]-1;Check(!m.Step(-2).options.Contains("Finish"));}
+            clock=seed%2==0?Math.Max(clock,Minimum[kind]):90000;v=m.Step(-2);Click("Finish");Check(v.detail=="Task complete");
+            Console.WriteLine(JsonSerializer.Serialize(new {kind,m.target,m.right,m.answers,hits=m.hits.Select(h=>new{h.x,h.y})}));
             Click("Retry");clock+=90001;Check(m.Step(0).detail=="Time expired");
             Check(m.Step(1).options.Length==4);
         }

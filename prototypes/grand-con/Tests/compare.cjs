@@ -71,10 +71,10 @@ for await(const line of require('node:readline').createInterface({input:process.
    R.resolveVote(room);assert.equal(a.removed,Number(room.verdict.out??-1));votes++;continue;
  }
  if(a.reason){matches++;meetings+=a.meetings;continue;}
- const {r,ok,kind,target,right,answers}=JSON.parse(line);
+ const {r,ok,kind,target,right,answers,hits}=JSON.parse(line);
  if(r){assert.equal(R.W.circuitValid(r),ok);circuits++;continue;}
  const puzzle={left:target,right,sequence:target,spots:target?.map(i=>spots[i])};
- assert(R.proofValid({kind:['wires','memory','scan','circuit'][kind],puzzle},kind===2?answers.map(i=>spots[i]):answers));
+ assert(R.proofValid({kind:['wires','memory','scan','circuit'][kind],puzzle},kind===2?hits:answers));
  completed++;
 }
 require("./routes.cjs").finish();
