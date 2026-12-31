@@ -34,7 +34,7 @@ public sealed partial class PartyTable : MonoBehaviour {
        var rules=Environment.GetEnvironmentVariable("PARTY_RULES");
        if(string.IsNullOrEmpty(node)||string.IsNullOrEmpty(rules)){
           if(Application.productName!="arcade")throw new InvalidOperationException("Missing practice module.");
-          OpenOffline();
+          OpenOffline(Environment.GetEnvironmentVariable("PARTY_SOCKET"));
           StartChecks();
           return;
        }
@@ -54,22 +54,26 @@ public sealed partial class PartyTable : MonoBehaviour {
     public int index;
     public string editor,text;
  }
+ string EncodeAction(int index){
+    if(index>=0&&state!=null&&!string.IsNullOrEmpty(state.editor)&&state.submitPlusOne==index+1)
+       return JsonUtility.ToJson(new RoomMessage{index=index,editor=state.editor,text=state.draft});
+    return index.ToString(System.Globalization.CultureInfo.InvariantCulture);
+ }
  void Send(int index){
     if(waiting)return;
     privateOpen=false;
     waiting=true;
     sent=Time.realtimeSinceStartup;
     try{
-       if(!Dispatch(state,index)){
-          if(index>=0&&state!=null&&!string.IsNullOrEmpty(state.editor)&&state.submitPlusOne==index+1)
-             engine.StandardInput.WriteLine(JsonUtility.ToJson(new RoomMessage{index=index,editor=state.editor,text=state.draft}));
-          else engine.StandardInput.WriteLine(index);
+       if(!RouteSeat(state,index,EncodeAction)&&!Dispatch(state,index)){
+          engine.StandardInput.WriteLine(EncodeAction(index));
           engine.StandardInput.Flush();
        }
     }
     catch(Exception e){error=e.Message;}
  }
  void OnDestroy(){
+    seat?.Dispose();
     foreach(var mark in marks)if(mark)Destroy(mark);
     UpdateActivity(null,false);
     stage?.Dispose();
@@ -172,6 +176,7 @@ public sealed partial class PartyTable : MonoBehaviour {
        if(!ownsArrows&&state.draft==null&&page>0&&Input.GetKeyDown(KeyCode.LeftArrow))page--;
        if(!ownsArrows&&state.draft==null&&(page+1)*10<state.options.Length&&Input.GetKeyDown(KeyCode.RightArrow))page++;
     }
+    if(waiting&&seat!=null)ReadSeat(line=>JsonUtility.FromJson<View>(line),Time.realtimeSinceStartup-sent>9);
     if(pending==null&&inbox.TryDequeue(out var line))pending=JsonUtility.FromJson<View>(line);
     if(pending!=null){
        waiting=false;
