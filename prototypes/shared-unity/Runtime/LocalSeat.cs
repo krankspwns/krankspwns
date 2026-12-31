@@ -7,7 +7,10 @@ using System.Threading.Tasks;
 // One connection per seat, only to the launcher's temporary Unix socket.
 // No account data, network listener or service credentials in the player.
 internal sealed class LocalSeat : IDisposable {
-    readonly Socket socket=new Socket(AddressFamily.Unix,SocketType.Stream,ProtocolType.Unspecified);
+    Socket socket;
+    readonly object gate=new object();
+    bool disposed;
+    string resume;
     readonly UnixDomainSocketEndPoint endpoint;
     readonly byte[] block=new byte[4096];
     static readonly Encoding utf8=new UTF8Encoding(false,true);
@@ -25,12 +28,40 @@ internal sealed class LocalSeat : IDisposable {
     public LocalSeat(string path){
         if(!Supported(path))throw new ArgumentException(nameof(path));
         endpoint=new UnixDomainSocketEndPoint(path);
-        socket.ReceiveTimeout=socket.SendTimeout=6000;
+    }
+    void Open(string hello){
+        lock(gate){
+            if(disposed)throw new ObjectDisposedException(nameof(LocalSeat));
+            socket?.Dispose();
+            socket=new Socket(AddressFamily.Unix,SocketType.Stream,ProtocolType.Unspecified);
+            socket.ReceiveTimeout=socket.SendTimeout=6000;
+        }
+        socket.Connect(endpoint);
+        var reply=Exchange(hello);
+        if(reply.Length!=65||reply[0]!='~')throw new InvalidDataException();
+        for(int i=1;i<reply.Length;i++)if(!Uri.IsHexDigit(reply[i]))throw new InvalidDataException();
+        resume=reply;
+    }
+    string SendOrResume(string line){
+        if(resume==null){
+            Open("~open");
+            return Exchange(line);
+        }
+        try{return Exchange(line);}
+        catch(Exception e) when(e is SocketException||e is EndOfStreamException||e is ObjectDisposedException){
+            // The service may already have committed the input. Never replay it.
+            for(int i=0;i<3;i++){
+                System.Threading.Thread.Sleep(60*(i+1));
+                try{Open(resume);break;}
+                catch(EndOfStreamException) when(i<2){}
+            }
+            return Exchange("-2");
+        }
     }
     public void Send(string line){
         if(request!=null||line.Length>8192||line.Contains("\r")||line.Contains("\n"))throw new InvalidOperationException();
         request=Task.Run(()=>{
-            try{return Exchange(line);}
+            try{return SendOrResume(line);}
             catch(Exception){return null;}
         });
     }
@@ -41,7 +72,7 @@ internal sealed class LocalSeat : IDisposable {
         return true;
     }
     string Exchange(string line){
-        if(!socket.Connected)socket.Connect(endpoint);
+
         byte[] bytes=utf8.GetBytes(line+"\n");
         for(int i=0;i<bytes.Length;){
             int sent=socket.Send(bytes,i,bytes.Length-i,SocketFlags.None);
@@ -51,13 +82,31 @@ internal sealed class LocalSeat : IDisposable {
         using var data=new MemoryStream();
         while(true){
             int count=socket.Receive(block);
-            if(count<=0||data.Length+count>1024*1024)throw new InvalidDataException();
+            if(count<=0)throw new EndOfStreamException();
+            if(data.Length+count>1024*1024)throw new InvalidDataException();
             int end=Array.IndexOf(block,(byte)10,0,count);
             if(end>=0&&end!=count-1)throw new InvalidDataException();
             data.Write(block,0,end<0?count:end);
             if(end>=0)return utf8.GetString(data.GetBuffer(),0,(int)data.Length);
         }
     }
-    // EOF invokes the service's normal leave handler even if a poll is outstanding.
-    public void Dispose()=>socket.Dispose();
+#if ARCADE_TESTS
+    internal void DropConnection()=>socket.Dispose();
+#endif
+    public void Dispose(){
+        lock(gate){
+            if(disposed)return;
+            disposed=true;
+            if(socket==null)return;
+            try{
+                // Explicit idle exits release immediately. Otherwise the service
+                // retires the detached seat after its short grace period.
+                if(request==null&&socket.Connected){
+                    socket.Blocking=false;
+                    socket.Send(utf8.GetBytes("-3\n"));
+                }
+            }catch(SocketException){}catch(ObjectDisposedException){}
+            finally{socket.Dispose();}
+        }
+    }
 }
