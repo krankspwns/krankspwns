@@ -60,6 +60,7 @@ public sealed partial class PartyTable {
         if(art.lieTeam!=null){
             openCase=null;
             DrawGalleryTeams(art);
+            GalleryPaper();
         }else DrawGalleryCase(art);
         float stride=1160f/state.options.Length;
         for(int i=0;i<state.options.Length;i++)
@@ -121,9 +122,10 @@ public sealed partial class PartyTable {
         Box(new Rect(66,366,292,292),tint);
         if(exhibits)GUI.DrawTextureWithTexCoords(new Rect(70,370,284,284),exhibits,
             new Rect(art.tile%4*.25f,(1-art.tile/4)*.5f,.25f,.5f));
-        Box(new Rect(70,598,284,56),Ink);
-        Label(new Rect(70,598,284,56),art.verdict==true?"REAL":"FAKE",29,tint);
-        Label(new Rect(64,657,296,36),art.caption,21,Gold);
+        var pose=GalleryPose(art.verdict==true,!state.phase.EndsWith("    /    reveal"));
+        GalleryStamp(pose,art.verdict==true);
+        Label(new Rect(54,657,316,36),art.caption,Mathf.RoundToInt(21*(1+.12f*pose.point)),
+            Color.Lerp(Gold,Color.white,pose.point));
         for(int i=0;i<caseTabs.Length;i++)
             if(Button(new Rect(390+i*276,367,266,43),caseTabs[i],caseTab==i)&&caseTab!=i){
                 caseTab=i;caseScroll=Vector2.zero;
@@ -142,21 +144,23 @@ public sealed partial class PartyTable {
             return;
         }
         var style=new GUIStyle(GUI.skin.label){fontSize=19,wordWrap=true,richText=false,alignment=TextAnchor.UpperLeft};
-        float top=0;
+        float top=0;bool unseal=false;
         void Line(string text,Color c,bool draw){
             float height=style.CalcHeight(new GUIContent(text),780)+9;
             if(draw){
+                if(unseal)c.a*=pose.clue;
                 style.normal.textColor=c;
-                GUI.Label(new Rect(0,top,780,height),text,style);
+                GUI.Label(new Rect(0,top+(unseal?8*(1-pose.clue):0),780,height),text,style);
             }
             top+=height;
         }
         void Content(bool draw){
-            top=0;
+            top=0;unseal=false;
             if(caseTab==0){
                 Line(record.explanation,Color.white,draw);
                 Line("Group answer    "+(record.approvals>=record.required?"REAL":"FAKE")+"    /    "+
                     record.approvals+" of "+state.names.Length+" voted real    /    "+record.required+" needed",Gold,draw);
+                unseal=true;
                 int i=record.changed;
                 Line("Changed clue    /    "+state.names[i]+"    /    "+record.sources[i],lieTint,draw);
                 Line("Received    "+record.received[i],Color.white,draw);
