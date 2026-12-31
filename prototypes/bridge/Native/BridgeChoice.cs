@@ -39,12 +39,44 @@ sealed class BridgeChoice {
         if(!CanBid(number))return;
         string previous=pick;
         level=number;
-        if(previous!=null)index=System.Array.IndexOf(legal,level.ToString()+previous[1]);
+        index=previous?.Length==2?System.Array.IndexOf(legal,level.ToString()+previous[1]):-1;
     }
     public bool Allows(string op)=>!string.IsNullOrEmpty(op)&&op.Length==2&&
         (phase!="bidding"||op[0]=='0'+level)&&legal.Contains(op);
     public void Select(string op){
         if(Allows(op))index=System.Array.IndexOf(legal,op);
+    }
+    public void DraftPass(){
+        if(phase!="bidding")return;
+        pressed=null;
+        level=0;
+        index=System.Array.IndexOf(legal,"P");
+    }
+    public void Number(int slot,string[] hand){
+        pressed=null;
+        if(phase=="bidding")Level(slot+1);
+        else if(phase=="playing"&&slot>=0&&slot<hand.Length)Select(hand[slot]);
+    }
+    public void Navigate(int dx,int dy){
+        pressed=null;
+        if(legal.Length==0)return;
+        if(phase=="calling"){
+            int row=index<0?0:Suits.IndexOf(pick[0]);
+            int col=index<0?0:Ranks.IndexOf(pick[1]);
+            if(index>=0){
+                row=(row+dy+Suits.Length)%Suits.Length;
+                col=(col+dx+Ranks.Length)%Ranks.Length;
+            }
+            Select(Call(row,col));
+            return;
+        }
+        int step=dx!=0?dx:dy;
+        if(phase=="bidding"&&level>0&&index<0){
+            // Start on a legal suit of the chosen level.
+            index=step>0?System.Array.FindIndex(legal,c=>c[0]=='0'+level):
+                System.Array.FindLastIndex(legal,c=>c[0]=='0'+level);
+        }else index=index<0?(step>0?0:legal.Length-1):(index+step+legal.Length)%legal.Length;
+        if(phase=="bidding")level=pick=="P"?0:pick[0]-'0';
     }
     public int Tap(string card){
         if(phase!="playing"||!Allows(card))return -1;
@@ -57,6 +89,23 @@ sealed class BridgeChoice {
 
 #if UNITY_5_3_OR_NEWER
 public sealed partial class PartyTable {
+    partial void ReadBridgeKeys(ref bool handled){
+        if(!(state.activity is BridgeTable table))return;
+        handled=true;
+        var choice=table.choice;
+        if(choice==null)return;
+        for(int k=0;k<10;k++){
+            if(!Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha0+(k+1)%10)))continue;
+            choice.Number(k,table.hand);
+            return;
+        }
+        if(Input.GetKeyDown(KeyCode.LeftArrow))choice.Navigate(-1,0);
+        else if(Input.GetKeyDown(KeyCode.RightArrow))choice.Navigate(1,0);
+        else if(Input.GetKeyDown(KeyCode.UpArrow))choice.Navigate(0,-1);
+        else if(Input.GetKeyDown(KeyCode.DownArrow))choice.Navigate(0,1);
+        else if(Input.GetKeyDown(KeyCode.P))choice.DraftPass();
+        else if(choice.index>=0&&(Input.GetKeyDown(KeyCode.Return)||Input.GetKeyDown(KeyCode.KeypadEnter)))Send(choice.index);
+    }
     string BridgeSuit(int index)=>index switch{
         0=>language.Pick("Clubs","梅花","梅花"),
         1=>language.Pick("Diamonds","方块","方塊"),
@@ -135,9 +184,10 @@ public sealed partial class PartyTable {
             }
             index=choice.index;
             Label(new Rect(52,701,530,63),choice.level==0?
-                language.Pick("Choose a number, then a suit or No Trump.","先选阶数，再选花色或无将。","先選階數，再選花色或無將。"):
+                language.Pick("Choose level and suit, or use arrows and Enter.","选择阶数和花色，或用方向键和回车。","選擇階數和花色，或用方向鍵和回車。"):
                 language.Pick($"Your team needs {choice.level+6} tricks.",$"你方需要赢得 {choice.level+6} 墩。",$"你方需要贏得 {choice.level+6} 墩。"),19,Color.white);
             if(BridgeOption(new Rect(590,701,393,63),index<0?language.Pick("Confirm bid","确认叫牌","確認叫牌"):
+                choice.pick=="P"?language.Pick("Confirm pass","确认不叫","確認不叫"):
                 language.Pick("Bid ","叫 ","叫 ")+choice.level+" "+BridgeSuit(BridgeChoice.Denoms.IndexOf(choice.pick[1])),index>=0,true,choice))Send(index);
             if(BridgePress(choice,new Rect(995,701,226,63),language.Pick("Pass","不叫","不叫")))Send(System.Array.IndexOf(state.options,"Pass"));
         }else if(choice.phase=="calling"){
@@ -164,8 +214,8 @@ public sealed partial class PartyTable {
                 language.Pick("Trumps cannot lead until broken.","将牌尚未打出，不能首出将牌。","將牌尚未打出，不能首出將牌。")):
                 language.Pick("Choose any highlighted card.","选择任意亮起的牌。","選擇任意亮起的牌。");
             Label(new Rect(58,574,748,61),hint,21,Gold);
-            Label(new Rect(58,640,748,66),language.Pick("Tap a card to select it. Tap it again or press Play.",
-                "点选一张牌，再点一次或按出牌。","點選一張牌，再點一次或按出牌。"),19,Color.white);
+            Label(new Rect(58,640,748,66),language.Pick("Tap twice, press Play, or use arrows and Enter.",
+                "点两次、按出牌，或用方向键和回车。","點兩次、按出牌，或用方向鍵和回車。"),19,Color.white);
             if(BridgeOption(new Rect(833,604,377,84),index<0?language.Pick("Select a card","选牌","選牌"):language.Pick("Play ","出牌 ","出牌 ")+selected,index>=0,true,choice))Send(index);
         }
     }
