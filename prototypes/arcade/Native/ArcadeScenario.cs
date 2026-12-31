@@ -292,14 +292,29 @@ public sealed partial class PartyTable {
                     Expect(Read().activity is BridgeTable bridge&&bridge.hand.Length==13&&bridge.cards.Length==0,"Bridge failed to deal");
                     Expect(((BridgeTable)Read().activity).auction[0]=="...","Missing opening bidder");
                     capture(route);
-                    yield return Choose("7NT");
+                    var bidDraft=((BridgeTable)Read().activity).choice;
+                    bidDraft.Level(7);
+                    bidDraft.Select("7N");
+                    yield return -2;
+                    Expect(((BridgeTable)Read().activity).choice==bidDraft&&bidDraft.index==Choose("7NT"),"Bridge bid draft");
+                    capture("bridge-bid");
+                    yield return bidDraft.index;
                     Expect(((BridgeTable)Read().activity).auction.SequenceEqual(new[]{"7NT","Pass","Pass","Pass"}),"Closing bids");
+                    var callTable=(BridgeTable)Read().activity;
+                    Expect(callTable.choice.index==-1,"Bid persisted into partner selection");
+                    callTable.choice.Select(callTable.hand[0]);
+                    yield return -2;
+                    Expect(((BridgeTable)Read().activity).choice==callTable.choice&&callTable.choice.index==Choose(Read().cards[0]),"Solo preview");
                     capture("bridge-call");
-                    yield return Choose(Read().cards[0]);
+                    yield return callTable.choice.index;
                     Expect(Read().activity is BridgeTable play&&play.auction==null&&play.tricks.Sum()==0&&
                         play.scores.Sum()==0&&Read().handActions.Length==13,"Bridge opening lead");
+                    var leadTable=(BridgeTable)Read().activity;
+                    Expect(leadTable.choice.index==-1&&leadTable.choice.Tap(leadTable.hand[0])==-1,"Premature lead");
+                    yield return -2;
+                    Expect(((BridgeTable)Read().activity).choice==leadTable.choice&&leadTable.choice.index==0,"Lead selection");
                     capture("bridge-lead");
-                    yield return 0;
+                    yield return leadTable.choice.Tap(leadTable.hand[0]);
                     break;
                 case "last-laugh":
                     yield return Choose("10 players");
