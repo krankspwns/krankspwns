@@ -21,7 +21,7 @@ class Parity {
             int count=3+game%8;
             var deck=JokerRound.Cards().OrderBy(_=>rng.Next()).ToArray();
             var r=new JokerRound(count,rng,deck);
-            Emit(new {deck,count,r.Taker,r.Pairs,r.Hands});
+            Emit(new {deck,count,r.Taker,r.Pairs,r.Discards,r.Hands});
             while(r.Loser<0){
                 Check(r.Turn<2000);
                 int move=-1;
@@ -33,6 +33,11 @@ class Parity {
                     catch(InvalidOperationException){}
                 }
                 var before=new JokerCircle(r);
+                Check(before.book.total==before.total);
+                Check(before.book.rows.All(row=>row.cards.Length>0&&row.cards.Length<=JokerBook.PerRow));
+                for(int i=0;i<count;i++)
+                    Check(before.book.rows.Where(row=>row.seat==i).SelectMany(row=>row.cards).SelectMany(pair=>pair)
+                        .SequenceEqual(r.Discards[i].SelectMany(pair=>pair)));
                 Check(before.counts.Sum()+2*before.total==53);
                 Check(before.source==r.Source&&before.taker==r.Taker);
                 for(int i=0;i<count;i++){
@@ -40,14 +45,11 @@ class Parity {
                     Check(before.places[i]==r.Placed.IndexOf(i)+1);
                 }
                 int pick=r.BotPick();
-                int actor=r.Taker;
-                string drawn=r.Hands[r.Source][pick];
-                string pair=r.Draw(pick);
+                string pair=r.Draw(pick,out int insert);
                 Check(before.total==before.pairs.Sum());
                 Check(before.total+(pair==null?0:1)==r.Pairs.Sum());
                 if(r.Loser>=0)Check(r.Pairs.Sum()==26);
-                int insert=r.Hands[actor].IndexOf(drawn);
-                Emit(new {move,pick,insert,pair,r.Pairs,r.Hands,r.Taker,r.Source,r.Placed,r.Loser});
+                Emit(new {move,pick,insert,pair,r.Pairs,r.Discards,r.Hands,r.Taker,r.Source,r.Placed,r.Loser});
             }
         }
         long now=0;
@@ -103,6 +105,13 @@ class Parity {
                 if(v.cards!=null)Check(table.Step(-2).phase==after);
             }
             Check(v.phase.EndsWith("held the Joker"));
+            var result=(JokerFinal)v.activity;
+            Check(result.order.Last()==v.active&&result.losses[v.active]>0&&result.order.Distinct().Count()==3+i%8);
+            Check(result.book.page==-1&&result.book.total==26);
+            var gone=result.book.rows.SelectMany(row=>row.cards).SelectMany(pair=>pair).ToArray();
+            Check(gone.Length==52&&gone.Distinct().Count()==52&&!gone.Contains("JK"));
+            result.book.page=result.book.Pages-1;
+            Check(((JokerFinal)table.Step(-2).activity).book.page==result.book.page);
             v=table.Step(2);
             Check(v.phase.StartsWith("Draw history")&&!v.detail.Contains("JK")&&v.detail.Split('\n').Length<=60);
             v=table.Step(0);

@@ -60,7 +60,7 @@ public sealed partial class PartyTable {
         Box(new Rect(201,486,206,118),Ink);
         Label(new Rect(201,493,206,28),"PAIRS DOWN",16,Gold);
         Label(new Rect(201,520,206,44),circle.total+" / 26",30,Pearl);
-        Label(new Rect(201,564,206,30),"Turn "+(state.drawNumber+1),17,Gold);
+        if(Button(new Rect(213,563,182,36),"View pairs"))circle.book.page=0;
         for(int i=0;i<seats;i++){
             var (x,y)=JokerCircle.Spot(i,seats);
             int count=circle.counts[i],place=circle.places[i];
@@ -82,20 +82,73 @@ public sealed partial class PartyTable {
                 circle.pairs[i]+(circle.pairs[i]==1?" pair":" pairs"),14,edge);
         }
     }
+    void DrawJokerBook(JokerBook book){
+        Box(new Rect(31,314,546,465),Velvet);
+        Label(new Rect(42,317,524,43),"PAIRS DOWN    /    "+book.total+" of 26",21,Gold);
+        if(book.total==0)Label(new Rect(54,450,500,60),"No pairs yet",20,Pearl);
+        for(int i=0;i<JokerBook.PerPage;i++){
+            int index=book.page*JokerBook.PerPage+i;
+            if(index>=book.rows.Count)break;
+            var row=book.rows[index];
+            float y=363+i*70;
+            Box(new Rect(42,y,524,66),Ink);
+            Label(new Rect(42,y,99,66),state.names[row.seat],17,row.seat==0?Gold:Pearl);
+            for(int j=0;j<row.cards.Length;j++)
+                for(int k=0;k<2;k++)
+                    DrawFace(new Rect(141+j*85+k*37,y+4,36,55),row.cards[j][k],Ruby,Pearl,true);
+        }
+        if(book.page>0&&Button(new Rect(43,721,105,46),"Back"))book.page--;
+        Label(new Rect(151,721,90,46),(book.page+1)+" / "+book.Pages,18,Pearl);
+        if(book.page+1<book.Pages&&Button(new Rect(244,721,105,46),"Next"))book.page++;
+        if(Button(new Rect(361,721,203,46),"Close pairs",true))book.page=-1;
+    }
+    void DrawJokerFinal(JokerFinal result,float age){
+        Box(new Rect(18,305,1244,483),Ink);
+        if(result.book.page>=0)DrawJokerBook(result.book);
+        else{
+            Box(new Rect(31,314,546,465),Velvet);
+            Label(new Rect(40,321,528,40),"GAME OVER",21,Gold);
+            float turn=reduce?1:Mathf.SmoothStep(0,1,age/.65f);
+            float width=168*Mathf.Abs(Mathf.Cos(turn*Mathf.PI));
+            var card=new Rect(304-width/2,375,width,225);
+            if(width>24){
+                if(turn<.5f)Back(card,"?",false);
+                else DrawFace(card,"JK",Gold,Pearl);
+            }
+            Label(new Rect(40,611,528,56),state.active==0?"You’re stuck with the Joker!":
+                state.names[state.active]+" is stuck with the Joker!",24,Gold);
+            Label(new Rect(40,664,528,37),state.active==0?"Better luck next round.":"Everyone else got out safely.",18,Pearl);
+            if(Button(new Rect(156,715,296,50),"View all pairs"))result.book.page=0;
+        }
+        Label(new Rect(606,316,311,43),"FINISH ORDER",19,Gold);
+        Label(new Rect(922,316,287,43),"JOKERS HELD",19,Gold);
+        for(int i=0;i<result.order.Length;i++){
+            int seat=result.order[i];
+            float y=364+i*31;
+            Box(new Rect(605,y,620,29),seat==state.active?Ruby:Velvet);
+            Label(new Rect(611,y,84,29),seat==state.active?"JK":"#"+(i+1),17,Pearl);
+            Label(new Rect(696,y,212,29),state.names[seat],17,seat==0?Gold:Pearl);
+            Label(new Rect(922,y,287,29),result.losses[seat].ToString(),17,Pearl);
+        }
+        for(int i=0;i<state.options.Length;i++)
+            if(Button(new Rect(604+i%2*317,679+i/2*51,307,44),state.options[i],i==1)&&!waiting)Send(i);
+    }
     partial void DrawCardTable(ref bool handled){
         if(state.game!="last-laugh"||state.drawNotice==null||privateOpen)return;
         float t=Time.time-changed;
         DrawTransfer(t);
+        if(state.activity is JokerFinal result){handled=true;DrawJokerFinal(result,t);return;}
         if(!(state.activity is JokerCircle circle)){
             Label(new Rect(45,66,1190,30),state.drawNotice,18,Gold);
             return;
         }
         handled=true;
         Box(new Rect(18,305,1244,483),Ink);
-        DrawJokerCircle(circle);
+        if(circle.book.page>=0)DrawJokerBook(circle.book);
+        else DrawJokerCircle(circle);
         string taking=circle.taker==0?"Draw from "+state.names[circle.source]:
             state.names[circle.taker]+" draws from "+state.names[circle.source];
-        Label(new Rect(584,313,660,51),taking,25,Gold);
+        Label(new Rect(584,313,660,51),"Turn "+(state.drawNumber+1)+"   /   "+taking,23,Gold);
         Box(new Rect(589,368,652,148),Velvet);
         if(state.hiddenCount>0){
             int count=state.hiddenCount;
