@@ -56,8 +56,9 @@ public partial class Encounter
             reach=snap*reset;plant=Rise(-930,-565,a)*reset;lean=Rise(-285,32,a)*(1-Rise(80,460,a));look=Rise(-840,-310,a)*(1-Rise(-245,-42,a));finish=Rise(0,160,a)*reset;
             Y+=.14f*wind-.39f*look+.27f*reach;X+=.09f*reach;Z+=.14f*draw-.13f*finish;
         }
+        var place=root.position;
         Transform right=rig.right,left=rig.left,rightLeg=rig.leg[1],leftLeg=rig.leg[0],head=rig.head,torso=rig.torso;
-        if(!flat){
+        if(!flat&&!Yes(p,"robot")){
             float cheer=1-Rise(0,740,now-System.Math.Max(Ms(p,"koed"),System.Math.Max(Ms(p,"banked"),Ms(p,"opened")))),recoil=hit*hit,falling=Max(0,-rig.drive),rising=Max(0,rig.drive);
             if(Ms(p,"koed")==0&&Ms(p,"banked")==0&&Ms(p,"opened")==0)cheer=0;
             float flight=surf?0:rig.flight*(1-slide),apex=flight*(1-Min(1,Abs(rig.drive))),planted=!airborne&&slide==0&&!surf?1-Min(1,rig.pace*2.5f):0;
@@ -103,6 +104,11 @@ public partial class Encounter
                 if(stood){leftLeg.localPosition+=Vector3.back*.1f*plant;rightLeg.localPosition+=Vector3.forward*.085f*plant;Add(leftLeg,-.46f*plant+.27f*reach);Add(rightLeg,.38f*plant+.24f*reach);drop+=.05f*plant;}
             }
             root.position+=new Vector3(Sin(rig.face),0,-Cos(rig.face))*((swung?.12f:.07f)*step);
+        }
+        if(Yes(p,"robot")){
+            // The suit supplies the strikes and the walk. Its pilot rises into the chest and stays put.
+            float fit=Ms(p,"assembleUntil")>now?Rise((now-Ms(p,"boarded")-240)/1060f):1;root.position=place+Vector3.up*.97f*fit;
+            root.rotation=WebTurn(0,Num(p,"angle"),0);root.localScale=Vector3.one*(1+.04f*fit);return;
         }
         root.position+=Vector3.down*drop;
         root.rotation=WebTurn(X,Y,Z);

@@ -68,7 +68,7 @@ public partial class Encounter
         Vector3 focus=actors.TryGetValue(me??"",out var self)&&self!=null?Web(self.root.position):Web(view.transform.position);
         Treasure(now,t,focus);Chests(now,t,focus);Crates(world,now,t,focus);
         if(world!=null&&world.Type==JTokenType.Object){Supply(world,now,t,focus);Stations(world,now);Traps(world,now);Flights(world,now,t);}
-        Gates(t);Carried(now,t);
+        Gates(t);Carried(now,t);Summons(world,now,t);
         if(Hands&&localRunner!=null&&!Yes(localRunner,"returnTrip")&&!Yes(localRunner,"robot")&&!Yes(localRunner,"out"))DrawHands(localRunner,now,Min(.1f,Time.deltaTime));
         var guards=world?["guards"] as JArray;
         for(int i=0;i<2;i++){

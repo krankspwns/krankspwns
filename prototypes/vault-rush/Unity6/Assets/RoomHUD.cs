@@ -382,6 +382,13 @@ public partial class Encounter {
             float row=(wh+wg+7)/2;
             paint.Text(health,pos.x-row,y+30,12.2f,flat||hp<=.3f*limit?Hex(0xff877d):Mint,0);paint.Text(gold,pos.x+row,y+30,12.2f,Hex(0xffdb76),2);
         }
+        foreach(var (where,text,tone) in plaques){
+            var v=view.WorldToScreenPoint(where);if(v.z<.3f)continue;var s=ScreenUI(v);
+            // The web hangs a 4.3 by .94 metre plate here, so it shrinks with distance.
+            float high=.94f*paint.H/(2*v.z*Tan(view.fieldOfView*Deg2Rad/2)),k=high/112;if(high<5||s.x<-high*3||s.x>paint.W+high*3)continue;
+            paint.Pill("tag",s.x-250*k,s.y-48*k,500*k,94*k,1,32*k/34);
+            paint.Text(text,s.x+(paint.Width(text,40*k)>382*k?0:12*k),s.y,Min(40*k,40*k*430*k/Max(1,paint.Width(text,40*k))),tone);
+        }
         if(marks!=null)foreach(var (where,full,tier) in marks){
             var v=view.WorldToScreenPoint(where);if(v.z<.3f)continue;var s=ScreenUI(v);float k=Clamp(9/v.z,.45f,1.3f)*58;
             paint.Put("white",s.x-k/2-1.5f,s.y-4,k+3,8,Hex(0x111b32,.9f));paint.Put("white",s.x-k/2,s.y-2.5f,k*Clamp01(full),5,tier==2?Hex(0xff9adf):tier==1?Hex(0xffcb58):Hex(0x72e6ff));

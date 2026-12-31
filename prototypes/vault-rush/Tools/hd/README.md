@@ -9,3 +9,5 @@ The Unity HD map draws the web game's own files, so both games show the same pla
 `python3 Tools/hd/refresh.py <extras.json>` rebuilds all of them, including their import settings.
 Leave out the argument to keep the current extras. Raise nothing by hand in the Unity inspector:
 light and relief pictures must stay linear, and the tiles must repeat.
+
+`node Tools/hd/items.js suits` saves the robot suits, summoning crystals and arrivals to `suits.bytes`. It is loaded the first time a match has summoning crystals.

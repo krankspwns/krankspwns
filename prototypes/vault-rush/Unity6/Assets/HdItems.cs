@@ -42,10 +42,7 @@ public sealed class HdItems : IDisposable
     public HdItems(HdMap map)
     {
         this.map=map;
-        var data=HdCodec.Unzip(HdMap.File("items"));int size=BitConverter.ToInt32(data,0);var head=JObject.Parse(System.Text.Encoding.UTF8.GetString(data,4,size));int body=4+size;
-        foreach(var s in head["shapes"])shapes.Add(Read(data,body+(int)s["at"],(int)s["n"],(int)s["t"]));
-        foreach(var l in head["looks"])looks.Add(Finish(l));
-        foreach(var pair in (JObject)head["items"])models[pair.Key]=Plan(pair.Value);
+        var head=Load("items");
         foreach(var pair in (JObject)head["places"]){var list=(JArray)pair.Value;var spots=places[pair.Key]=new Vector2[list.Count];for(int i=0;i<spots.Length;i++)spots[i]=new((float)list[i][0],(float)list[i][1]);}
         int k=0;
         foreach(var c in head["cuts"]){
@@ -54,6 +51,15 @@ public sealed class HdItems : IDisposable
             m.SetVectorArray("_Sides",planes);m.SetFloat("_Count",list.Count/4);m.SetVector("_Tint",Tone(c["tint"],1));cutShape[k++]=(int)c["shape"];
         }
         spark=map.Make("HdSpark");glowMesh.MarkDynamic();glowMesh.name="hd-sparks";owned.Add(glowMesh);
+    }
+    // Reads one saved file of models. Suits stay on disk until somebody summons one.
+    public JObject Load(string file)
+    {
+        var data=HdCodec.Unzip(HdMap.File(file));int size=BitConverter.ToInt32(data,0);var head=JObject.Parse(System.Text.Encoding.UTF8.GetString(data,4,size));int body=4+size,shape0=shapes.Count,look0=looks.Count;
+        foreach(var s in head["shapes"])shapes.Add(Read(data,body+(int)s["at"],(int)s["n"],(int)s["t"]));
+        foreach(var l in head["looks"])looks.Add(Finish(l));
+        foreach(var pair in (JObject)head["items"]){var m=models[pair.Key]=Plan(pair.Value);for(int i=0;i<m.parts.Length;i++){m.parts[i].shape+=shape0;m.parts[i].look+=look0;}}
+        return head;
     }
     static Vector4 Tone(JToken t,float a)=>new((float)t[0],(float)t[1],(float)t[2],a);
     static Vector3 Three(JToken t)=>new((float)t[0],(float)t[1],(float)t[2]);
@@ -84,7 +90,7 @@ public sealed class HdItems : IDisposable
             }
             return m;
         }
-        if(type=="lit"&&alpha<.999f){m=map.Make("HdSheet");m.SetVector("_Tint",Tone(l["tint"],1));m.SetFloat("_Power",alpha);return m;}
+        if(type=="lit"&&alpha<.999f){m=map.Make((bool)l["add"]?"HdRay":"HdSheet");m.SetVector("_Tint",Tone(l["tint"],1));m.SetFloat("_Power",alpha);return m;}
         int kind=type switch{"armor"=>1,"wood"=>4,"cloth"=>2,"skin"=>3,"stone"=>4,"goldplate"=>5,"darkplate"=>6,"lit"=>7,_=>0};
         m=map.Make("HdItem");m.SetTexture("_Lines",map.Picture(kind==6?"chipped":"engraved"));m.SetTexture("_Worn",map.Picture("stone"));
         // Emit.w lets the bright enamel on treasure and gear shine by itself.

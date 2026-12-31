@@ -8,4 +8,4 @@ def write(path,body=''):
 folder=assets/'Resources/Roster'
 write(folder,'folderAsset: yes\n')
 for f in sorted(folder.glob('*.bytes')):write(f)
-for f in ('HdAvatar.cs','Resources/HD/HdRunner.shader','Resources/HD/HdRunnerVeil.shader','Resources/HD/HdRunnerSkin.hlsl'):write(assets/f)
+for f in ('HdAvatar.cs','Resources/HD/HdRunner.shader','Resources/HD/HdRunnerVeil.shader','Resources/HD/HdRunnerSkin.hlsl','HdSuits.cs','Resources/HD/HdRay.shader','Resources/HD/suits.bytes'):write(assets/f)

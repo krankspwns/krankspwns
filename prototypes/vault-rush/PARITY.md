@@ -10,7 +10,9 @@ Written and compared with the web game outside Unity. Nothing here has run on Me
 - Full-body moves and cameras (`RoomPoses.cs`). Joint angles match the web in all 18 poses, checked on the fox, princess and robot.
 - All 46 avatars with their web finish, moves and 14 accessories (`HdAvatar.cs`, `HdRunner.shader`). Bodies come from the shared roster. Every checked joint matches the web to within 0.1 mm through standing, walking, jogging, running, backing up and celebrating. Player rings and ground shadows are in. Not yet run in Unity.
 
-Still open: robot suits, charge and swing effects on weapons, impact bursts, magnet field ring, voice chat, podium characters.
+- Both robot suits with assembly, punches, tech skills and pulses, the four summoning crystals, and Guardian arrivals (`HdSuits.cs`). Eight moments match the web view side by side.
+
+Still open: charge and swing effects on weapons, impact bursts, magnet field ring, voice chat, podium characters.
 
 ## Phase 6A implementation checkpoint
 
