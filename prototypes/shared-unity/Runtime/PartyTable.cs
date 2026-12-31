@@ -351,7 +351,8 @@ public sealed partial class PartyTable : MonoBehaviour {
        }
     }
     else if(state.map!=null&&state.map.Length>0)DrawMap();
-    else if(state.cards!=null&&state.cards.Length>0)DrawHand();
+    // A Bridge hand can empty before the last trick finishes animating.
+    else if(state.cards!=null&&(state.cards.Length>0||state.game=="bridge"&&state.activity!=null))DrawHand();
     else {
     float inset=0;DrawIllustration(ref inset);
     var layout=new GUIStyle(GUI.skin.label){fontSize=21,wordWrap=true,richText=false};
