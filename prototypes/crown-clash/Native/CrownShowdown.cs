@@ -21,6 +21,7 @@ sealed class CrownShowdown {
         int index=Array.IndexOf(targets,seat);
         if(index<0)index=targets.Length-1;
         return cascade+(style switch {
+            "katana"=>CrownKatana.Impact(tier,index)+(index>=0&&seat!=targets[index]?.65f:0),
             "blackhole"=>CrownBlackHole.Impact+index*CrownBlackHole.Interval+(index>=0&&seat!=targets[index]?1.5f:0),
             "ninja"=>CrownNinja.Impact(tier)+index*CrownNinja.Interval,
             "shark"=>CrownShark.Release(cards[seat].Length)+index*CrownShark.Interval,

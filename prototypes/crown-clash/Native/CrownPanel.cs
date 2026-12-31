@@ -23,7 +23,15 @@ public sealed partial class PartyTable {
         customStrike=true;
         bool hidden=reduce||privacy.Hidden;
         float sinceHit;
-        if(show.style=="blackhole"){
+        if(show.style=="katana"){
+            sinceHit=-1;
+            for(int i=0;i<targets.Length;i++){
+                float delta=elapsed-CrownKatana.Impact(show.tier,i);
+                if(hidden||delta<0||delta>=.42f)continue;
+                strikeTarget[0]=targets[i];sinceHit=delta;
+            }
+            if(sinceHit<0){targets=null;elapsed=-1;return;}
+        }else if(show.style=="blackhole"){
             int i=(int)(elapsed/CrownBlackHole.Interval);
             sinceHit=elapsed-i*CrownBlackHole.Interval-CrownBlackHole.Impact;
             if(hidden||i<0||i>=targets.Length||sinceHit<0||sinceHit>=.42f){targets=null;elapsed=-1;return;}
@@ -128,7 +136,7 @@ public sealed partial class PartyTable {
         float age=Time.time-changed;
         SampleCrownTime(ref age);
         age=CrownShowdown.BoardAge(age,reduce);
-        if(Event.current.type==EventType.Repaint)sharkSample=default;
+        if(Event.current.type==EventType.Repaint){sharkSample=default;splitHands=0;}
         int columnsPerRow=Math.Min(4,show.cards.Length);
         float pitch=1188f/columnsPerRow;
         for(int i=0;i<show.cards.Length;i++){
@@ -160,7 +168,12 @@ public sealed partial class PartyTable {
             string[] hand=show.cards[i];
             int shark=show.style=="shark"?Array.IndexOf(show.targets,i):-1;
             int side=CrownShark.Direction(i,columnsPerRow);
-            for(int j=0;j<hand.Length;j++){
+            int blade=show.style=="katana"&&!reduce&&!privacy.Hidden?Array.IndexOf(show.targets,i):-1;
+            int axis=tile.center.x>=640?1:-1;
+            float split=blade<0?0:new CrownKatana(age-show.cascade,show.tier,blade,axis).Split;
+            if(split>0&&Event.current.type==EventType.Repaint)
+                DrawSplitHand(hand,x+8,y+8,axis,split);
+            for(int j=0;j<hand.Length&&split==0;j++){
                 float width=42*Mathf.Abs(Mathf.Cos(flip*Mathf.PI));
                 var rect=new Rect(x+29+44*j-width/2,y+8,width,61);
                 if(flip<.5f){Box(rect,Gold);continue;}
@@ -209,6 +222,9 @@ public sealed partial class PartyTable {
             meteorSample=default;
             ninjaSample=default;
             holeSample=default;
+            bladeSample=default;
+            if(show.style=="katana"&&!reduce&&!privacy.Hidden&&show.targets.Length>0)
+                DrawKatana(show,age-show.cascade,columnsPerRow,pitch,state.champions[0]);
             if(show.style=="blackhole"&&!reduce&&!privacy.Hidden)
                 DrawBlackHoles(show,age-show.cascade,columnsPerRow,pitch);
             if(show.style=="ninja"&&!reduce&&!privacy.Hidden&&show.targets.Length>0)
