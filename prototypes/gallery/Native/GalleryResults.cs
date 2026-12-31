@@ -25,6 +25,11 @@ public sealed partial class PartyTable {
             if(append)questionScroll.y=Mathf.Max(0,style.CalcHeight(new GUIContent(note.Text),width-10)-92);
         }
     }
+    void DrawGalleryTimer(GalleryExhibit art,Rect bounds){
+        if(art.secondsLeft<=0||!turnHints||!CanGuide||turnHint==null)return;
+        Box(bounds,Ink);
+        Label(bounds,art.secondsLeft+(language.index==0?"s":" 秒"),21,art.secondsLeft<=10?lieTint:Gold);
+    }
     void DrawGalleryCard(GalleryExhibit art){
         var card=art.card;
         var note=art.question;
@@ -32,6 +37,7 @@ public sealed partial class PartyTable {
         float enter=GalleryMotion.Unseal(Time.unscaledTime-galleryCardAt,reduce);
         Box(new Rect(18,70,1244,718),Ink);
         Label(new Rect(65,86,1150,42),GalleryLabel("YOUR SECRET CARD    /    KEEP PRIVATE"),24,Gold);
+        DrawGalleryTimer(art,new Rect(1085,85,115,42));
         string text=GalleryText.Card(language.index,state.secret);
         if(!editing&&!string.IsNullOrWhiteSpace(note?.Text))text+="\n\n"+GalleryLabel("Your private question")+"\n"+note.Text;
         if(card?.selected>=0){
@@ -83,6 +89,7 @@ public sealed partial class PartyTable {
             }
             Label(new Rect(x+220,70,44,42),points.ToString(),23,team);
         }
+        DrawGalleryTimer(lot,new Rect(582,116,116,36));
         Score(56,"Truth Team",lot.truthPoints,truthTint);
         Score(960,"Lie Team",lot.liePoints,lieTint);
         if(lot.step==4){
@@ -149,10 +156,12 @@ public sealed partial class PartyTable {
         }
         string prompt=locks[0]?GalleryLabel("Vote saved. Open your private card to check it."):ballot.selection<0?
             GalleryLabel("Does the item match the seller’s claim? Choose REAL or FAKE."):GalleryLabel("You can change your choice until you confirm.");
-        Label(new Rect(58,563,804,56),prompt,21,Gold);
+        Label(new Rect(58,553,804,39),prompt,20,Gold);
+        Label(new Rect(58,593,804,38),ballot.VoteRule(language.index),18,Color.white);
         int count=state.options.Length;
-        if(count==0){
-            Label(new Rect(64,662,1152,64),GalleryLabel("Waiting for the other votes"),24,Color.white);
+        if(locks[0]){
+            Label(new Rect(64,663,count==0?1152:785,64),GalleryLabel("Waiting for the other votes"),24,Color.white);
+            if(count==1&&Button(new Rect(871,656,335,75),GalleryLabel(state.options[0]))&&!waiting)Send(0);
             return;
         }
         float stride=1160f/count;

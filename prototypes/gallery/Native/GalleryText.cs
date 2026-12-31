@@ -41,6 +41,8 @@ static partial class GalleryText {
             case "Choose a table":return language==1?"选择人数":"選擇人數";
             case "Ready":return language==1?"准备":"準備";
             case "Talk":return language==1?"讨论":"討論";
+            case "Extra time added":return language==1?"已加时 30 秒":"已加時 30 秒";
+            case "Update your claim":return language==1?"更新你的发言":"更新你的發言";
             case "Vote":return "投票";
             case "Answer":return language==1?"揭晓":"揭曉";
             case "First to 3":return language==1?"先得 3 分获胜":"先得 3 分獲勝";
@@ -87,8 +89,7 @@ static partial class GalleryText {
             case "Your public claim":return language==1?"你的公开发言":"你的公開發言";
             case "Your opinion":return "你的看法";
             case "Keep your claim within 180 characters.":return language==1?"发言请勿超过 180 字。":"發言請勿超過 180 字。";
-            case "Write a short claim first.":return language==1?"请先写下简短发言。":"請先寫下簡短髮言。";
-            case "Wait two seconds between claims.":return language==1?"请间隔两秒再发言。":"請間隔兩秒再發言。";
+            case "Write a short claim first.":return language==1?"请先写下简短发言。":"請先寫下簡短發言。";
             case "Verdict":return language==1?"结论":"結論";
             case "Votes":return language==1?"票数":"票數";
             case "True clues":return language==1?"原始线索":"原始線索";

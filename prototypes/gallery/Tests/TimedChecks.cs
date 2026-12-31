@@ -28,6 +28,7 @@ public sealed partial class GalleryMatch {
                 while(m.phase!="finished"){
                     var tile=(GalleryExhibit)v.activity;
                     Check(m.phase=="forging"&&v.poll&&tile.verdict==null&&artIds[tile.tile]==m.Current.id,"catalog");
+                    Check(tile.secondsLeft==30&&!tile.posted&&!tile.extended,"fresh countdown");
                     var note=tile.question;
                     Check(note.Editable&&note.Text==""&&tile.privateLie==m.ring.Contains(0),"new dossier");
                     note.Write("personal-only 🚂");
@@ -46,7 +47,7 @@ public sealed partial class GalleryMatch {
                     Check(!v.detail.Contains(m.Received(m.changed)),"early clue");
                     if(m.number>0){
                         Click("Case files");
-                        Check(((GalleryExhibit)v.activity).verdict!=null,"history verdict");
+                        Check(((GalleryExhibit)v.activity).verdict!=null&&((GalleryExhibit)v.activity).secondsLeft==0,"history verdict");
                         Check(!v.secret.Contains(m.docs[0].question),"history leak");
                     }
                     Wait();
@@ -54,6 +55,7 @@ public sealed partial class GalleryMatch {
                     Check(((GalleryExhibit)v.activity).question==note&&!note.Editable&&note.Text=="personal-only 🚂","sealed note");
                     Check(!v.detail.Contains("personal-only")&&!v.secret.Contains("personal-only"),"question leaked");
                     long discussion=m.deadline-t;
+                    Check(((GalleryExhibit)v.activity).secondsLeft==discussion/1000,"discussion clock");
                     var claimAt=Delays();
                     Check(m.claimOrder.Count==0,"early bot claims");
                     Check(m.phase=="discussion"&&v.secret.Contains(m.Received(0))&&v.draft=="","delivery");
@@ -62,15 +64,23 @@ public sealed partial class GalleryMatch {
                     v.draft="Trail ";v=m.Step(-2);Check(v.draft=="Trail ","trailing space");
                     v.draft+="one";Click("Share claim");
                     Check(v.draft==""&&((GalleryExhibit)v.activity).opinion==2&&m.stances[0]=="approve","reset");
+                    Check(((GalleryExhibit)v.activity).editSeconds==2&&((GalleryExhibit)v.activity).posted,"initial edit timer");
                     v.draft="Changed";Click("FAKE");t+=1999;Click("Update claim");
                     Check(m.claims[0].Contains("Trail one")&&v.draft=="Changed"&&((GalleryExhibit)v.activity).opinion==1,"early edit");
-                    t++;Click("Update claim");Check(m.claims[0]=="Changed"&&v.detail.Contains("Changed   /   FAKE."),"edit");
+                    Check(((GalleryExhibit)v.activity).editSeconds==1,"last millisecond");
+                    t++;
+                    Check(m.EditSeconds==0&&((GalleryExhibit)v.activity).notice==null&&v.draft=="Changed","edit ready");
+                    Click("Update claim");Check(m.claims[0]=="Changed"&&v.detail.Contains("Changed   /   FAKE."),"edit");
                     Click("Add 30 seconds");Check(!v.options.Contains("Add 30 seconds")&&m.deadline-t==discussion+28000,"extension");
+                    Check(((GalleryExhibit)v.activity).extended&&((GalleryExhibit)v.activity).secondsLeft==discussion/1000+28,"extension marker");
                     t+=800;v=m.Step(-2);
                     Check(m.claimOrder.Count==count&&m.claimOrder[0]==0,"publication order");
                     t+=500;v=m.Step(-2);
                     if(m.number%2==0)Wait();else Click("Start vote");
                     long voting=m.deadline-t;
+                    var ballot=(GalleryExhibit)v.activity;
+                    Check(ballot.secondsLeft==30&&!ballot.extended&&ballot.required==count/2+1,"vote deadline and majority");
+                    foreach(int lang in new[]{0,1,2})Check(ballot.VoteRule(lang).Contains(ballot.required.ToString()),"localized vote threshold");
                     var voteAt=Delays();
                     Check(((GalleryExhibit)v.activity).question==note&&!v.detail.Contains("personal-only"),"voting note");
                     Check(m.phase=="voting"&&v.draft==null&&!v.options.Contains("Edit claim"),"locked");

@@ -170,6 +170,7 @@ public sealed partial class GalleryMatch {
             if(phase=="discussion"){
                 Discussion(v,art,Add);
             }else{
+                art.required=Majority;
                 art.locked=seats.Select(i=>voted[i]).ToArray();
                 if(voted[0]){
                     v.secret+="\nYour saved vote    /    "+(votes[0]?"REAL":"FAKE");
