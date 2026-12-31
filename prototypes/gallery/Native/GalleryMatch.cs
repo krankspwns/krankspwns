@@ -51,7 +51,7 @@ public sealed partial class GalleryMatch {
     public GalleryMatch(string avatar,Random random=null,Func<long> clock=null){
         var watch=System.Diagnostics.Stopwatch.StartNew();
         now=clock??(()=>watch.ElapsedMilliseconds);
-        if(!string.IsNullOrEmpty(avatar))actors[0]=avatar;
+        PracticeSeats.Equip(actors,avatar);
         rng=random??new Random();
         foreach(var r in Catalog.SelectMany(l=>l.records)){
             opposite[r.real]=r.altReal;opposite[r.fake]=r.altFake;
