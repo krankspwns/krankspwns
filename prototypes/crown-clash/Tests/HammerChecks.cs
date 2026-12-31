@@ -1,0 +1,56 @@
+using System;
+using System.Linq;
+
+partial class Parity {
+    static void CheckHammer(){
+        for(int tier=1;tier<=3;tier++){
+            var hands=Enumerable.Range(0,12).Select(i=>new[]{i<tier?"AS":i<8?"8D":"3C"}).ToArray();
+            var result=CrownRules.Evaluate(0,hands);
+            var board=new CrownShowdown(8,0,result,hands,new string[12]);
+            Check(board.style=="fist"&&board.tier==tier&&board.mark=="smashed");
+            Check(board.targets.SequenceEqual(new[]{8,9,10})&&result.losers.Length==4);
+            float strike=tier==3?1.90f:1.44f,interval=strike+1.45f;
+            for(int i=0;i<3;i++){
+                float start=i*interval;
+                CrownHammer At(float s)=>new CrownHammer(start+s,tier,3,false);
+                Check(Math.Abs(board.Contact(i+8)-board.cascade-start-strike)<.0001f);
+                Check(At(.5f).index==i&&At(.5f).Visible&&At(.5f).spin>0&&At(.5f).flight==0);
+                Check(At(1.05f).spin>.999f&&Math.Abs(At(1.245f).flight-.25f)<.0001f);
+                Check(Math.Abs(At(1.44f).SinceHit)<.0001f&&At(1.44f).flight>.999f);
+                if(tier==3){
+                    Check(At(1.68f).rebound>.999f&&At(1.89f).Fracture<0);
+                    Check(At(1.901f).SinceHit<.002f&&At(1.901f).rebound==0);
+                }else Check(At(1.68f).rebound==0);
+                Check(At(strike+.31f).scale>.92f&&At(strike+.79f).scale<.06f&&At(strike+.81f).scale==0);
+            }
+            Check(board.Contact(11)==board.Contact(10));
+            for(int tick=-10;tick<11000;tick+=5){
+                float time=tick/1000f;
+                var h=new CrownHammer(time,tier,3,false);
+                Check(!new CrownHammer(time,tier,3,true).Visible);
+                if(h.Visible)Check(h.index>=0&&h.index<3&&h.scale>=0&&h.scale<=1&&h.rebound>=0&&h.rebound<=1);
+            }
+        }
+    }
+}
+
+sealed partial class CrownMatch {
+    public static void CheckDoubleHit(){
+        long t=0;
+        var m=new CrownMatch("cat",new Random(24),()=>t);
+        m.Step(-1);
+        m.session[0].rounds=4;
+        string[] top={"AS","AH","AD","3C"};
+        for(int i=0;i<4;i++)m.cards[i][0]=top[i];
+        m.Step(7);
+        for(int i=0;i<4;i++)m.Step(3);
+        int before=m.score[3];
+        var show=(CrownShowdown)m.Step(0).activity;
+        if(show.style!="fist"||show.tier!=3)throw new Exception("Expected double slam");
+        foreach(int ms in new[]{0,1440,1680,1900,2700,3350}){
+            t=ms+270;
+            m.Step(-2);
+            if(m.score[3]!=before+show.penalty||m.lost[3]!=1)throw new Exception("Repeated penalty");
+        }
+    }
+}

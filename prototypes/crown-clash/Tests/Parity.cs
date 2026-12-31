@@ -8,6 +8,8 @@ partial class Parity {
     static void Main(){
         CrownMatch.CheckClocks();
         CheckVolley();
+        CheckHammer();
+        CrownMatch.CheckDoubleHit();
         CrownMatch.CheckSession();
         var rng=new Random(20);
         void Test(int row,string[][] hands){
