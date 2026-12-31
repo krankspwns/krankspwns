@@ -28,6 +28,9 @@ public sealed partial class GalleryMatch {
                 while(m.phase!="finished"){
                     var tile=(GalleryExhibit)v.activity;
                     Check(m.phase=="forging"&&v.poll&&tile.verdict==null&&artIds[tile.tile]==m.Current.id,"catalog");
+                    var note=tile.question;
+                    Check(note.Editable&&note.Text==""&&tile.privateLie==m.ring.Contains(0),"new dossier");
+                    note.Write("personal-only 🚂");
                     long forge=m.deadline-t;
                     var sealAt=Delays();
                     Check(m.changed<0,"early seal");
@@ -47,6 +50,9 @@ public sealed partial class GalleryMatch {
                         Check(!v.secret.Contains(m.docs[0].question),"history leak");
                     }
                     Wait();
+                    note.Write("late replacement");
+                    Check(((GalleryExhibit)v.activity).question==note&&!note.Editable&&note.Text=="personal-only 🚂","sealed note");
+                    Check(!v.detail.Contains("personal-only")&&!v.secret.Contains("personal-only"),"question leaked");
                     long discussion=m.deadline-t;
                     var claimAt=Delays();
                     Check(m.claimOrder.Count==0,"early bot claims");
@@ -66,6 +72,7 @@ public sealed partial class GalleryMatch {
                     if(m.number%2==0)Wait();else Click("Start vote");
                     long voting=m.deadline-t;
                     var voteAt=Delays();
+                    Check(((GalleryExhibit)v.activity).question==note&&!v.detail.Contains("personal-only"),"voting note");
                     Check(m.phase=="voting"&&v.draft==null&&!v.options.Contains("Edit claim"),"locked");
                     Check(!v.options.Any(x=>x.StartsWith("Confirm ")),"early confirm");
                     Click("Vote FAKE");Click("Vote REAL");
@@ -83,6 +90,7 @@ public sealed partial class GalleryMatch {
                     Check(progress.locked.SequenceEqual(m.voted.Take(count))&&progress.record==null&&progress.verdict==null,"ballot privacy");
                     if(m.number!=2){t+=1300;v=m.Step(-2);}
                     if(m.number%2==0){t=m.deadline;Click("Confirm REAL");Check(m.missed&&v.detail.Contains("MISSED"),"expired vote");}
+                    Check(((GalleryExhibit)v.activity).question==null&&!v.detail.Contains("personal-only"),"archive leak");
                     Check(m.phase=="reveal"&&((GalleryExhibit)v.activity).verdict==m.genuine&&!v.poll,"reveal");
                     Check(v.detail.Contains("Claim    Changed")&&v.detail.Contains(m.Original(m.changed)),"record");
                     var record=((GalleryExhibit)v.activity).record;

@@ -79,7 +79,7 @@ public sealed partial class GalleryMatch {
         lots=Shuffle(Catalog);Begin();
     }
     void Begin(){
-        card=null;
+        card=null;question=new GalleryQuestion();
         docs=Shuffle(Current.records.Take(seats.Length));genuine=rng.Next(2)==0;
         draft="";opinion=2;changed=-1;phase="forging";extended=missed=false;editAfter=0;warning=null;SetClock(30);Array.Clear(claims,0,claims.Length);
         Array.Clear(stances,0,stances.Length);Array.Fill(auditTarget,-1);
@@ -88,6 +88,7 @@ public sealed partial class GalleryMatch {
         else if(ring[number%ring.Length]!=0){SealBot();Deliver(changed);}
     }
     void Deliver(int seat){
+        if(Timed||CanForge)question.Seal();
         changed=seat;phase="discussion";
         if(Timed){SetClock(DiscussionSeconds);ScheduleBots();}
         else for(int i=1;i<seats.Length;i++)PostClaim(i);

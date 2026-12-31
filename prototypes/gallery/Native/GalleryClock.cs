@@ -18,6 +18,7 @@ public sealed partial class GalleryMatch {
     string LivePhase=>phase=="history"?returnPhase:phase;
     void SetClock(int seconds){deadline=Timed?now()+seconds*1000L:0;}
     void OpenVote(){
+        question.Seal();
         phase="voting";pendingVote=null;warning=null;SetClock(30);
         Array.Clear(voted,0,voted.Length);votes=new bool[seats.Length];ScheduleBots();
     }

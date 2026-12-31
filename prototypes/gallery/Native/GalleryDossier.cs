@@ -1,6 +1,20 @@
 using System;
 using System.Linq;
 
+// Player-only scratch space. Never copy this field into a claim, archive or bot input.
+sealed class GalleryQuestion {
+    public const int Limit=180;
+    public string Text{get;private set;}="";
+    public int Length{get;private set;}
+    public bool Editable{get;private set;}=true;
+    public void Seal()=>Editable=false;
+    public void Write(string value){
+        if(!Editable)return;
+        Text=PartyText.Limit(value??"",Limit,out int length);
+        Length=length;
+    }
+}
+
 // Local interaction state. Each card belongs to one phase of one lot.
 sealed class GalleryDossier {
     public readonly bool forging;
@@ -23,6 +37,7 @@ sealed class GalleryDossier {
 
 public sealed partial class GalleryMatch {
     GalleryDossier card;
+    GalleryQuestion question;
     bool CanForge=>phase=="forging"&&ring[number%ring.Length]==0&&changed<0;
     bool CanCheck=>phase=="discussion"&&audit==null;
     void ApplyCard(){
@@ -39,6 +54,10 @@ public sealed partial class GalleryMatch {
     }
     void Dossier(PartyTable.View v,GalleryExhibit art){
         bool lie=ring.Contains(0);
+        if(phase=="forging"||phase=="discussion"||phase=="voting"){
+            art.question=question;
+            art.privateLie=lie;
+        }
         v.secret=lie?"Lie Team    /    Aim for a "+(genuine?"FAKE":"REAL")+" vote. This lot is "+(genuine?"REAL":"FAKE")+
             ".\nYour team    "+string.Join(", ",ring.Select(i=>names[i]))+"\n"+(genuine?Current.truth:Current.fake):
             $"Truth Team    /    Identify the real lots.\n{seats.Length-ring.Length} on Truth Team    /    {ring.Length} on Lie Team";
