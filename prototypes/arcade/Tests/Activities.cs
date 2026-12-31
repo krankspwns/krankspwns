@@ -1,8 +1,41 @@
 using System;
 
 public sealed partial class PartyTable {
+    static void CheckRoomReveals(PartyTable table){
+        int count=0;
+        for(int size=2;size<=12;size++)for(int row=0;row<=4;row++){
+            var board=new RevealPacket{row=row,seats=new int[size],points=new int[size],losses=new int[size],
+                faces=new string[size*7],ages=new int[size*7],received=10};
+            for(int i=0;i<size;i++){
+                board.seats[i]=size-i-1;
+                board.losses[i]=(1<<row)-1;
+                for(int j=0;j<7;j++){
+                    int k=i*7+j;
+                    bool up=RevealPacket.Group(j)<row;
+                    board.faces[k]=up?(j==6?"JK":"10S"):"";
+                    board.ages[k]=up?0:-1;
+                    Expect(board.Flip(k,10,false)==0&&board.Flip(k,11,false)==(up?1:0)&&
+                        board.Flip(k,10,true)==(up?1:0),"Hidden face, timing or reduced motion");
+                    if(up){
+                        board.ages[k]=600;
+                        Expect(board.Flip(k,10,false)==1,"Replayed public card");
+                    }
+                    count++;
+                }
+            }
+            var v=new View{game="crown-clash",localRoom=true,names=new string[size],options=new[]{"Table chat"},reveal=board};
+            table.BindCrownRoom(v);
+            Expect(v.activity==board,"Valid reveal rejected");
+            board.seats[0]=board.seats[1];Expect(!board.Valid(size),"Repeated seat");
+            board.seats[0]=size-1;
+            board.faces[6]=row<3?"AS":"invalid";board.ages[6]=0;
+            Expect(!board.Valid(size),"Future or malformed card");
+        }
+        Console.WriteLine(count+" guest Crown reveal positions checked across 2–12 seats");
+    }
     static void CheckRoomChallenges(){
         var table=new PartyTable();
+        CheckRoomReveals(table);
         View PublicSheet(){
             return new View{game="crown-clash",phase="Table predictions",localRoom=true,
                 options=new[]{"Back to table"},names=new[]{"Spectator","A","B","C"},

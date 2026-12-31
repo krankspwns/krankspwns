@@ -1,12 +1,13 @@
 // Per-seat UI state. Scores, penalties and the end of the call window
 // always come from the existing game handler.
 const rows=['High','Low','Closest to 10.5','Pattern'];
+function points(s,p){
+ const late=s.latePen[p.id]||0;
+ const total=s.rowResults.reduce((n,r)=>n+(!r.tie&&r.losers.includes(p.id)?r.penalty:0),late);
+ return {name:p.name,total,late};
+}
 function totals(s){
- return s.players.filter(p=>!p.spectator).map(p=>{
-   const late=s.latePen[p.id]||0;
-   const total=s.rowResults.reduce((n,r)=>n+(!r.tie&&r.losers.includes(p.id)?r.penalty:0),late);
-   return {name:p.name,total,late};
- }).sort((a,b)=>a.total-b.total);
+ return s.players.filter(p=>!p.spectator).map(p=>points(s,p)).sort((a,b)=>a.total-b.total);
 }
 function pending(s){
  if(!s.settings.drink||!s.allReady)return;
@@ -20,7 +21,33 @@ function pending(s){
 }
 function crownRoom(){
  let panel,round,reactTo;
- function reset(){reactTo=round=panel=null;}
+ const flips=new Map();
+ function reset(){reactTo=round=panel=null;flips.clear();}
+ function reveal(s,visible){
+   const now=Date.now(),row=s.currentRow;
+   const board={row,seats:[],faces:[],ages:[],points:[],losses:[]};
+   const limit=[1,2,4,7,7][row];
+   visible.forEach((p,seat)=>{
+     if(p.spectator)return;
+     board.seats.push(seat);
+     board.points.push(points(s,p).total);
+     board.losses.push(s.rowResults.reduce((mask,r)=>
+       !r.tie&&r.losers.includes(p.id)?mask|(1<<r.row):mask,0));
+     if(!flips.has(p.id))flips.set(p.id,[]);
+     const times=flips.get(p.id);
+     for(let i=0;i<7;i++){
+       const card=p.board[i];
+       if(i>=limit||!card?.up||card.c==='?'){
+         board.faces.push('');board.ages.push(-1);continue;
+       }
+       // A poll, score sheet or seat reordering must not restart a flip.
+       times[i]??=now;
+       board.faces.push(card.c);
+       board.ages.push(Math.min(1000,Math.max(0,now-times[i])));
+     }
+   });
+   return board;
+ }
  reset();
  function draw(s,v,add,send,compose,visible){
    const host=s.isHost,me=s.players.find(p=>p.id===s.meId);
@@ -162,6 +189,7 @@ function crownRoom(){
      add('Back to table',()=>{panel=null;});
      return true;
    }
+   if(s.allCalls&&s.phase==='dealt')v.reveal=reveal(s,visible);
    const lines=s.rowResults.map(r=>'Row '+(r.row+1)+'   /   '+rows[r.row]+'   /   '+
      (r.tie?'Tie':r.losers.map(name).join(', ')+' +'+r.penalty)+'\n'+
      r.entries.map(e=>e.name+' '+e.cards.join(' ')).join('    ')+

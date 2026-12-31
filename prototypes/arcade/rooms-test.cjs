@@ -35,11 +35,14 @@ checkPredictionRoster();
    board:Array.from({length:7},()=>({c:'PRIVATE',up:false}))}));
  players[0].board[4]={c:'AS',up:true};
  players[1].board[6]={c:'KD',up:true};
- const s={phase:'dealt',round:2,players,meId:'A',settings:{},latePen:{A:1,B:1},rowResults:[],currentRow:3};
+ const s={phase:'dealt',round:2,players,allCalls:{},meId:'A',settings:{},latePen:{A:1,B:1},rowResults:[],currentRow:3};
  const room=require('./crown-room.cjs').crownRoom(),view={};
  room.draw(s,view,()=>{},null,null,players);
  assert(view.detail.includes('AS — —')&&view.detail.includes('— — KD'));
  assert(!JSON.stringify(view).includes('PRIVATE'));
+ assert.deepEqual(view.reveal.faces.filter(Boolean),['AS','KD']);
+ assert.equal(view.reveal.ages.filter(age=>age===-1).length,12);
+ assert.deepEqual(view.reveal.points,[1,1]);
 }
 const clock=Date.now;
 let elapsed=0;
@@ -159,7 +162,7 @@ process.env.PARTY_SOCKET=path;
      v=await a(7);peer=await b(7);assert(!v.cards&&!peer.cards);
      function prediction(view,row,column){
        const grid=view.prediction;
-       assert(grid&&!view.cards&&!view.crown);
+       assert(grid&&!view.cards&&!view.crown&&!view.reveal);
        assert.equal(view.options.length,grid.first+4*grid.seats.length);
        assert.equal(view.options[grid.chatPlusOne-1],'Table chat');
        return grid.first+row*grid.seats.length+column;
@@ -199,13 +202,17 @@ process.env.PARTY_SOCKET=path;
      for(let row=1;row<=4;row++){
        v=await a(-2);
        if(row===1){
-         assert(!v.prediction);await host('Table predictions');assert(v.detail.includes('Skip'));
+         assert(!v.prediction&&v.reveal.faces.every(c=>c===''));
+         await host('Table predictions');assert(!v.reveal);assert(v.detail.includes('Skip'));
          assert.deepEqual(v.publicCalls.targets,[-1,1,1,1,0,0,0,0]);
          assert.deepEqual(v.publicCalls.penalties,[]);
          assert.deepEqual(v.publicCalls.late,[0,1]);
          assert(!v.cards&&!v.crown&&!v.prediction);
          await host('Back to table');
          await host('Reveal my row');peer=await b(-2);
+         assert.deepEqual(peer.reveal.faces.filter(Boolean),[arranged[0]]);
+         assert.equal(peer.reveal.ages[7],0);
+         elapsed+=600;peer=await b(-2);assert(peer.reveal.ages[7]>=600);
          assert(peer.detail.includes('Face up')&&peer.detail.includes(arranged[0]));
          for(const hidden of arranged.slice(1).concat(other))assert(!peer.detail.split('\n')[0].split(' ').includes(hidden));
          assert(!peer.detail.includes('Row 1')&&!peer.options.includes('Reveal next'));
@@ -214,6 +221,12 @@ process.env.PARTY_SOCKET=path;
        v=await a(v.options.indexOf('Reveal next'));
        peer=await b(-2);
        assert(peer.detail.includes('Row '+row),JSON.stringify(v));
+       const up=[0,1,2,4,7][row];
+       assert.equal(peer.reveal.row,row);
+       assert.deepEqual(peer.reveal.faces.slice(7).filter(Boolean),arranged.slice(0,up));
+       assert.equal(peer.reveal.faces.filter(Boolean).length,2*up);
+       assert.deepEqual(peer.reveal.points,v.reveal.points.slice().reverse());
+       if(row===1)assert(peer.reveal.ages[7]>=600&&peer.reveal.ages[0]===0);
        elapsed+=3000;
      }
      assert(v.detail.includes('Penalty totals')&&v.detail===peer.detail);
@@ -239,7 +252,7 @@ process.env.PARTY_SOCKET=path;
      await host('Settings');await host('Enable drink');await host('Back to table');
      for(let i=0;i<5&&v.options.includes('Continue for everyone');i++)await host('Continue for everyone');
      v=await a(v.options.indexOf('Deal again'));
-     assert.equal(v.cards?.length,7,JSON.stringify(v));
+     assert(!v.reveal);assert.equal(v.cards?.length,7,JSON.stringify(v));
      peer=await b(-2);
      for(let i=0;i<7;i++){v=await a(0);peer=await b(0);}
      await host('Lock hand');await b(peer.options.indexOf('Lock hand'));

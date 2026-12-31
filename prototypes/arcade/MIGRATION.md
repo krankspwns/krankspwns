@@ -12,13 +12,21 @@ No game has native player sign-off yet. Offline checks cover rules and menu rout
 | Gallery | C# practice for 4–12 seats with eight illustrated cases, opening artwork and seller statements, rotating forgers, guided and timed turns, editable claims, private bot audits, animated verdicts and clue reveals, case files and team standings with confetti | Unity player checks, artwork and reveal animation review, live room timing and owner-authorized rooms |
 | Shared | 46 converted avatars with four fitting room clips each, 14 priced accessories with animated try-on and simulated owned equipment, prototype stages, private views, six practice guides with 18 interactive examples and optional turn hints, saved motion and effects choices, privacy muting, English and Chinese practice menus, native practice routing, desktop menu, character selector, shop previews, local room service and direct C# guest client | Native socket verification, legacy UI and animation parity, avatar equipment, accessibility, audio, guided turns on the table, per-game translations, touch and mobile builds, guest/account access, inventory, progression, friends, invites, shops and room services |
 
+## Crown Clash animated guest cards
+
+Crown `424bb07` renders each active player's seven positions in four groups with running penalties and red borders on losing rows. Row details retains the text summary. Each socket tracks the first public appearance of each card for that deal. Face-down values stay out of the animation data. Reduced motion shows public cards immediately.
+
+The two-seat test checked hidden hands during voting, a partial reveal, a second poll 600 ms later, a newly flipped opponent card, the full four-row sequence, seat-relative scores and redeal. C# tests checked 2,695 card positions across 2–12 seats, reduced motion, future rows, malformed faces and repeated seats. All 24 arcade scenarios passed with 3,566 actions. Asset, room, launcher and rules checks passed. Compilation against Unity references returned 16 warnings and no errors.
+
+The native player still needs visual checks for flip timing, text and spacing at maximum capacity. Guest attack effects and reconnect remain open. No performance request.
+
 ## Crown Clash guest reveals and scoring
 
 Crown `f0b39bf` displays public predictions by active seat with pending, hit, miss, tie and skip states. An unanswered row displays a dash. Penalty totals include every late player. Local room text now shows face-up cards as soon as a player reveals them, before the row settles.
 
 Two socket clients checked that predictions stayed private until close, that each seat saw the same losses in its own display order and that final penalties matched the public sheet. A partial three-card fixture checked that hidden values never entered shared text. C# checks covered spectator offsets, shared losses, ties, multiple late penalties and invalid packets. Crown parity passed 2,360 rows and 500 bot comparisons. All 24 arcade practice scenarios passed with 3,543 actions. Asset, room, launch and rules checks passed. Unity reference compilation returned 16 warnings and no errors.
 
-The guest reveal still uses text for card faces. Animated room reveals, native layout, reconnect and touch checks remain open. Next, compare guest card presentation with the practice table. No performance handoff.
+See the subsequent animated guest card update for face rendering. Native layout, reconnect and touch checks remain open. Next, compare guest card presentation with the practice table. No performance handoff.
 
 ## Crown Clash private guest predictions
 
