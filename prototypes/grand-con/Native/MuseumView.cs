@@ -93,12 +93,8 @@ partial class MuseumMatch {
         }else if(!me.alive&&ghostOpen&&phase!="finished"){
             Compose(v);Add("Close chat",CloseChat);
         }else if(phase=="live")Live(v);
-        else if(phase=="finished"){
-            v.phase=reason;
-            v.detail=string.Join("\n",players.Select(p=>p.name+"    /    "+p.role));
-            if(history.Count>0)v.detail+="\n\n"+string.Join("\n\n",history);
-            Add("Play again",Start);
-        }else{
+        else if(phase=="finished")ShowFinale(v);
+        else{
             string time=Math.Max(0,SecondsLeft(deadline))+"s";
             v.phase="Meeting "+(history.Count+(phase=="verdict"?0:1))+"    /    "+phase+"    /    "+time;
             if(phase=="discussion"){

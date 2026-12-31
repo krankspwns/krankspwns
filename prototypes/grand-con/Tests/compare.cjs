@@ -60,7 +60,7 @@ for await(const line of require('node:readline').createInterface({input:process.
    const route=R.W.route(sites[j],sites[k],d<0?[]:[R.W.DOORS[d].id]);
    assert.deepEqual(path,route?.slice(1).map(({x,y})=>({x,y}))??null);paths++;continue;
  }
- if('winner' in a){
+ if('bad' in a){
    const players=Array.from({length:a.bad+a.good},(_,i)=>({alive:true,team:i<a.bad?'thief':'staff'}));
    assert.equal(a.winner,R.win({players,joints:[{done:a.done>=1},{done:a.done>=2}]}));wins++;continue;
  }
@@ -90,7 +90,18 @@ for await(const line of require('node:readline').createInterface({input:process.
      votes:a.votes.map(i=>i<0?null:String(i)),history:[],chat:[],step:0};
    R.resolveVote(room);assert.equal(a.why,room.verdict.reason);assert.equal(a.removed,Number(room.verdict.out??-1));votes++;continue;
  }
- if(a.reason){matches++;meetings+=a.meetings;continue;}
+ if(a.reason){
+   const room={players:a.players,joints:a.joints,recovery:a.recovery,phase:'live',step:1};
+   const winner=R.win(room);
+   assert.equal(a.winner,winner);
+   R.finish(room,winner);
+   assert.equal(a.reason,room.reason);
+   assert.deepEqual({done:a.publicDone,total:a.publicTotal},room.publicProgress);
+   const roles=R.view(room,room.players[0]).roles;
+   assert.deepEqual(a.champions,roles.filter(p=>p.team===winner).map(p=>p.id));
+   assert.deepEqual(a.roles,roles.map(p=>p.role[0].toUpperCase()+p.role.slice(1)));
+   matches++;meetings+=a.meetings;continue;
+ }
  const {r,ok,kind,target,right,answers,hits}=JSON.parse(line);
  if(r){assert.equal(R.W.circuitValid(r),ok);circuits++;continue;}
  const puzzle={left:target,right,sequence:target,spots:target?.map(i=>spots[i])};

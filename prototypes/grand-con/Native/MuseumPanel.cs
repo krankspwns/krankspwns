@@ -37,7 +37,7 @@ partial class PartyTable {
         GUI.color=Color.white;
     }
     partial void ReadTaskKeys(ref bool handled){
-        if(state.activity is MuseumBallots){handled=true;return;}
+        if(state.activity is MuseumBallots||state.activity is MuseumFinale){handled=true;return;}
         if(!(state.activity is MuseumTasks m))return;
         handled=true;
         int finish=System.Array.IndexOf(state.options,"Finish");
@@ -87,6 +87,9 @@ partial class PartyTable {
         }
     }
     partial void DrawMuseumTask(ref bool handled){
+        if(state.activity is MuseumFinale finale){
+            handled=true;DrawFinale(finale);return;
+        }
         if(state.activity is MuseumBallots board&&!privateOpen){
             handled=true;DrawBallots(board);return;
         }
