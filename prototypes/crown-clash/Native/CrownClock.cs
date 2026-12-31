@@ -85,6 +85,8 @@ sealed partial class CrownMatch {
     string PickName(int i)=>calls[0,i]<0?"Skip":names[calls[0,i]];
     void Calls(PartyTable.View v){
         v.poll=true;
+        v.activity=new CrownCalls{rows=titles,predictions=Enumerable.Range(0,4)
+            .Select(i=>i==picks?"Choose":editing||i<picks?PickName(i):"—").ToArray(),current=picks};
         v.phase=picks<4?"Call the loser   /   "+titles[picks]:"Calls complete";
         v.title+="    /    "+Left(callEnd);
         v.detail="Last ready    "+names[late]+"  +1 penalty\n"+

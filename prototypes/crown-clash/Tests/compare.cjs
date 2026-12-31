@@ -1,13 +1,27 @@
 const assert=require('node:assert/strict');
 const {evaluateRow}=require('../../../api/game');
 const {quality}=require('../../../lib/crown-clash-bot');
+const styles='dragon eagle thunder comet meteors shark ninja blackhole fist ice cannon ufo katana kitsune wolf cards kraken swords'.split(' ');
+const marks='burnt claws zap crater cracked bitten sliced warp smashed frozen hole beam katana foxfire wolfclaw cardcut inked impaled'.split(' ');
+const seen=new Set();
+function attack(t,n,round){
+ const index=(round*5+t.row*3+n)%styles.length;
+ assert.equal(t.style,n?styles[index]:null);
+ assert.equal(t.mark,n?marks[index]:null);
+ if(n)seen.add(t.style);
+}
 let rows=0,bots=0,jokers=0;
 require('node:readline').createInterface({input:process.stdin}).on('line',s=>{
  const t=JSON.parse(s);
+ if(t.showdown){
+   attack(t,t.hits.length,t.round);
+   assert.equal(t.tier,Math.min(3,t.champions.length));
+   return;
+ }
  if(t.sessionCase)return require("./session.cjs")(t);
  if(t.hand){assert(Math.abs(t.quality-quality(t.hand))<1e-9);bots++;return;}
  const r=evaluateRow(t.row,t.hands.map((cards,id)=>({cards,id})));
- assert.deepEqual(t.losers,r.losers);
+ assert.deepEqual(t.losers,r.losers);attack(t,r.losers.length,1);
  const order=["none","pair","straight","flush","triple","sflush","royal"];
  const strength=r.entries.map(e=>[e.val,-e.val,e.bust?-100-e.total:e.total,order.indexOf(e.hand)][t.row]);
  const champs=r.entries.filter(e=>strength[e.id]===Math.max(...strength)).map(e=>e.id);
@@ -18,5 +32,5 @@ require('node:readline').createInterface({input:process.stdin}).on('line',s=>{
  rows++;
 }).on('close',()=>{
  assert.equal(rows,2360);assert.equal(bots,500);assert(jokers>0);
- console.log({rows,bots,jokers});
+ assert.equal(seen.size,18);console.log({rows,bots,jokers,styles:seen.size});
 });
