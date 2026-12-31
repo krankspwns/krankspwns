@@ -70,10 +70,10 @@ public sealed partial class PartyTable {
         if(tapSource&&!muted&&!privacy.Hidden&&!checkingOptions)tapSource.Play();
     }
     void DrawOptions(){
-        if(Button(new Rect(12,10,128,42),reduce?"Motion off":"Motion on")){
+        if(Button(new Rect(12,10,128,42),Caption(reduce?"Motion off":"Motion on"))){
             reduce=!reduce;SaveOptions();
         }
-        if(Button(new Rect(148,10,128,42),muted?"Effects off":"Effects on")){
+        if(Button(new Rect(148,10,128,42),Caption(muted?"Effects off":"Effects on"))){
             muted=!muted;SaveOptions();
             if(!muted)Tap();
         }
