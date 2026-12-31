@@ -12,11 +12,17 @@ Active migration covers Last Laugh, Hidden Alliance, Crown Clash and Last Train.
 | Gallery | C# practice for 4–12 seats with eight illustrated cases, opening artwork and seller statements, rotating forgers, guided and timed turns, editable claims, private bot audits, animated verdicts and clue reveals, case files and team standings with confetti | Unity player checks, artwork and reveal animation review, live room timing and owner-authorized rooms |
 | Shared | 46 converted avatars with four fitting room clips each, 14 priced accessories with animated try-on and simulated owned equipment, prototype stages, private views, six practice guides with 18 interactive examples and optional turn hints, saved motion and effects choices, privacy muting, English and Chinese practice menus, native practice routing, desktop menu, saved free guest character, shop previews, local room service with desktop JS and direct C# seat recovery | Native socket verification, legacy UI and animation parity, avatar equipment, accessibility, audio, guided turns on the table, per-game translations, touch and mobile builds, guest/account access, inventory, progression, friends, invites, shops and room services |
 
+## Last Laugh setup and draw history
+
+[Setup and history](../last-laugh/Native/LastLaugh.cs) now use the selected English, Simplified Chinese or Traditional Chinese display language. The newest 60 entries preserve the names from the finished deal even after editing the next lineup. Draw entries contain only turn, players and any publicly discarded pair rank. Opening history clears the separate last-draw banner.
+
+[Practice checks](../last-laugh/Tests/Parity.cs) exercised both Chinese scripts across 3–10 seats, three clock settings, history limits and reopening after rematch edits. Legacy comparisons passed 240 games and 16,117 draws. The integrated suite passed 24 scenarios with 3,617 actions, shared asset validation and both isolated C# room clients. Unity reference compilation produced 16 warnings and zero errors. Native scrolling, glyphs, touch and owner-authorized rooms remain unverified.
+
 ## Last Laugh practice table languages
 
 [Turn prompts](../last-laugh/Native/LastLaugh.cs) now use the same countdown, seat order, timeout and public pair data in English and both Chinese scripts. The [table](../last-laugh/Native/JokerTable.cs) translates the draw circle, hand controls, private draw notices, safe spectator instructions and pair pages. Names stay intact. Public notices omit the identity of the hidden card.
 
-[Parity checks](../last-laugh/Tests/Parity.cs) compared English hints and checked both Chinese scripts for countdowns, timeouts, locked hands and public pair ranks. Legacy comparisons passed 240 games and 16,117 draws. The integration suite passed 24 scenarios with 3,618 actions, shared asset validation and both isolated room clients. Unity reference compilation had 16 warnings and zero errors. The draw history screen still needs translation. Native layout, glyphs, touch and owner-authorized room play remain unverified.
+[Parity checks](../last-laugh/Tests/Parity.cs) compared English hints and checked both Chinese scripts for countdowns, timeouts, locked hands and public pair ranks. Legacy comparisons passed 240 games and 16,117 draws. The integration suite passed 24 scenarios with 3,618 actions, shared asset validation and both isolated room clients. Unity reference compilation had 16 warnings and zero errors. Native layout, glyphs, touch and owner-authorized room play remain unverified.
 
 ## Last Train team votes
 
