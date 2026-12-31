@@ -2,7 +2,9 @@ using UnityEngine;
 
 partial class PartyTable {
     bool compareLooks,closeLook,turning;
-    float turnAngle;
+    float turnAngle,previewAge;
+    int previewClip;
+    static readonly string[] previewLabels={"Idle","Walk","Celebrate"};
     readonly Texture2D[] photos=new Texture2D[2];
     void ClearPhotos(){
         for(int i=0;i<photos.Length;i++){
@@ -31,7 +33,7 @@ partial class PartyTable {
         string id=state.actors[0],look=FittingCatalog.Look(id);
         bool paired=look!=null&&compareLooks;
         var e=Event.current;
-        var frame=new Rect(20,130,866,470);
+        var frame=new Rect(20,130,866,paired?470:415);
         if(paired){
             Box(frame,Ink);
             Photo(0,id);Photo(1,id);
@@ -43,7 +45,11 @@ partial class PartyTable {
                 turnAngle-=e.delta.x*5*Mathf.Rad2Deg/frame.width;e.Use();
             }
             if(e.rawType==EventType.MouseUp)turning=false;
-            Label(new Rect(26,555,854,43),"Drag to turn",19,Gold);
+            Label(new Rect(23,548,278,50),reduce?"Motion off • Drag to turn":"Drag to turn",18,Gold);
+            for(int i=0;i<previewLabels.Length;i++)
+                if(Button(new Rect(304+i*190,550,180,44),previewLabels[i],previewClip==i)){
+                    previewClip=i;previewAge=0;
+                }
         }
         Box(new Rect(18,65,870,63),Ink);
         Label(new Rect(25,71,855,49),state.phase+(look==null?"":"    /    "+look),23,Gold);
