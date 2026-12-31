@@ -23,6 +23,7 @@ public sealed partial class PartyTable : MonoBehaviour {
  static readonly System.Collections.Generic.Dictionary<string,Func<string,Step>> nativeGames=new();
  public static void Register(string game,Func<string,Step> factory)=>nativeGames[game]=factory;
  Step local;
+ OfflineRoom offline;
  View menu,pending;
  void LocalAction(int index){
     if(index==-3&&menu!=null){
@@ -59,19 +60,9 @@ public sealed partial class PartyTable : MonoBehaviour {
        var node=Environment.GetEnvironmentVariable("PARTY_NODE");
        var rules=Environment.GetEnvironmentVariable("PARTY_RULES");
        if(string.IsNullOrEmpty(node)||string.IsNullOrEmpty(rules)){
-          if(Application.productName=="grand-con"&&nativeGames.TryGetValue("museum-tasks",out var tasks)){
-             local=tasks(null);
-             Send(-1);
-             return;
-          }
           if(Application.productName!="arcade")throw new InvalidOperationException("Missing practice module.");
-          pending=new View{
-             title="THE GAME ROOM",game="arcade",phase="Offline practice",
-             detail="Use the desktop launcher for shops and local rooms.",
-             actors=new[]{"fox","panda","rabbit","ninja"},names=new[]{"You","Mochi","Pip","Kira"},
-             options=new[]{"Crown Clash","Last Train","Hidden Alliance","Last Laugh","The Grand Con","Gallery"},
-             routes=new[]{"crown-clash","last-train","bridge","last-laugh","grand-con","gallery"}
-          };
+          offline=new OfflineRoom();
+          pending=offline.Step(-1);
           foreach(var route in pending.routes)if(!nativeGames.ContainsKey(route))
              throw new InvalidOperationException("Missing practice module: "+route);
           return;
@@ -101,6 +92,7 @@ public sealed partial class PartyTable : MonoBehaviour {
           index=-1;
        }
        if(local!=null)LocalAction(index);
+       else if(offline!=null)pending=offline.Step(index);
        else{engine.StandardInput.WriteLine(index);engine.StandardInput.Flush();}
     }
     catch(Exception e){error=e.Message;}
