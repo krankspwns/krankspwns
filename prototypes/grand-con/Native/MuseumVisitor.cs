@@ -39,6 +39,14 @@ public sealed partial class PartyStage {
         public readonly Transform[] hips=new Transform[2],arms=new Transform[2];
         public MuseumStride stride;
         public bool seen;
+        public float coverage=1;
+        public Renderer[] parts;
+        public void Fade(float opacity,MaterialPropertyBlock block){
+            if(coverage==opacity)return;
+            coverage=opacity;
+            block.SetFloat("_Coverage",opacity);
+            foreach(var piece in parts)piece.SetPropertyBlock(opacity==1?null:block);
+        }
         public void Hide(){
             if(!stride.visible)return;
             root.gameObject.SetActive(false);
@@ -47,6 +55,8 @@ public sealed partial class PartyStage {
     }
     // A reported body and a moving ghost can share the same appearance.
     readonly VisitorRig[] rigs=new VisitorRig[24];
+    MaterialPropertyBlock coverageBlock;
+    Shader visitorShader;
     VisitorRig BuildVisitor(int i,bool down){
         Transform Pivot(Transform parent,float x,float y,float z){
             var t=new GameObject("Guest joint").transform;
@@ -54,6 +64,9 @@ public sealed partial class PartyStage {
             t.localPosition=new Vector3(x,y,-z);
             return t;
         }
+        if(!visitorShader)visitorShader=Resources.Load<Shader>("Museum/Visitor");
+        coverageBlock??=new MaterialPropertyBlock();
+        var canvas=interior.GetComponent<MuseumCanvas>();
         var root=Pivot(interior,0,0,0);
         root.name="Museum guest "+i+(down?" resting":"");
         visitors.Add(root);
@@ -63,6 +76,8 @@ public sealed partial class PartyStage {
             if(kind==PrimitiveType.Capsule||kind==PrimitiveType.Cylinder)h*=.5f;
             var t=Part(kind,new Vector3(x,y,-z),new Vector3(w,h,d),color);
             t.SetParent(parent?parent:root,false);
+            if(visitorShader&&visitorShader.isSupported)
+                t.GetComponent<Renderer>().sharedMaterial=canvas.VisitorFinish(visitorShader,color);
             t.localRotation=Quaternion.Euler(0,0,tilt);
             return t;
         }
@@ -123,6 +138,7 @@ public sealed partial class PartyStage {
                 Shape(gold,s*.19f+.14f*Mathf.Cos(a),3.3f+.119f*Mathf.Sin(a),.49f,.028f,.078f,.028f,kind:box,tilt:k*30);
             }
         }
+        rig.parts=root.GetComponentsInChildren<Renderer>(true);
         return rig;
     }
     void ClearVisitors(){foreach(var rig in rigs)rig?.Hide();}
@@ -133,6 +149,7 @@ public sealed partial class PartyStage {
             int slot=g.look+(g.down?12:0);
             var rig=rigs[slot]??=BuildVisitor(g.look,g.down);
             rig.seen=true;
+            rig.Fade((float)f.Opacity(g),coverageBlock);
             rig.stride.Sample(g,Time.unscaledDeltaTime,calm);
             var p=rig.stride;
             rig.root.gameObject.SetActive(true);
