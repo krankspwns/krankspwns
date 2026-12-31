@@ -113,7 +113,7 @@ public sealed partial class PartyTable {
     partial void DrawCrownPanel(ref bool handled){
         if(DrawCallSheet()){handled=true;return;}
         if(privateOpen)return;
-        if(state.activity is CrownArrange hand){handled=true;DrawArrangement(hand);return;}
+        if(state.activity is CrownArrange arranging){handled=true;DrawArrangement(arranging);return;}
         if(state.activity is CrownCalls calls){
             handled=true;
             DrawCallGrid(calls);
