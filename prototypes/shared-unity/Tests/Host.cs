@@ -17,6 +17,8 @@ public class PartyTable {
     [NonSerialized] public Func<float,bool,(float needle,float progress)> balance;
         public MapItem[] map;
         [NonSerialized] public object activity;
+    // Local practice only. The turn owner may be a different player.
+    [NonSerialized] public int practiceSeat;
     [NonSerialized] public bool refreshPrivate;
         [NonSerialized] public int[] champions;
         public string game,title,phase,detail,secret,draft,draftLabel;
