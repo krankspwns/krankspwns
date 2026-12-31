@@ -57,6 +57,7 @@ public partial class Encounter {
         bool fresh=false;
         while(link.frames.TryDequeue(out var data)){Accept(data);fresh=true;}
         if(lobby==null)return;
+        if(!Finished)CloseStage();
         if((string)lobby["phase"]=="lobby"){
             if(automation!=""&&link.id==(string)lobby["hostId"]){
                 if(!announced){Debug.Log("Pilot code "+link.code);announced=true;}

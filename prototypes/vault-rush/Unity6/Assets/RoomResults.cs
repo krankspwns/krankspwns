@@ -26,15 +26,7 @@ public partial class Encounter
     }
     // Returns true while the podium has the camera.
     bool DrawStage(){
-        if(!Finished){
-            if(stage!=null){
-                stage.Dispose();stage=null;hd.Relight();view.orthographic=false;RenderSettings.sun.transform.rotation=daylight;
-                view.transform.position=new Vector3(0,4,-10);view.transform.LookAt(Vector3.up);
-                foreach(var a in actors.Values)a.Drop();
-                actors.Clear();poses.Clear();strikes.Clear();
-            }
-            return false;
-        }
+        if(!Finished){CloseStage();return false;}
         var ranks=Ranking(lobby);bool team=Yes(lobby,"team"),draw=team&&ranks[0].total==ranks[1].total;
         if(stage==null){
             foreach(var a in actors.Values)a.root.gameObject.SetActive(false);
@@ -48,6 +40,15 @@ public partial class Encounter
         var b=paint.Bleed;var box=StageBox(paint.W,paint.H);
         stage.Draw(view,new((box.x-b.x)/b.width,1-(box.yMax-b.y)/b.height,box.width/b.width,box.height/b.height),Time.unscaledTime-shownAt,Min(.1f,Time.unscaledDeltaTime));
         return true;
+    }
+    // Called from RoomFrame too, before the lobby or a new run builds its avatars, so the
+    // teardown never clears what that frame has just set up (hd-play-003, R2).
+    void CloseStage(){
+        if(stage==null)return;
+        stage.Dispose();stage=null;hd.Relight();view.orthographic=false;RenderSettings.sun.transform.rotation=daylight;
+        view.transform.position=new Vector3(0,4,-10);view.transform.LookAt(Vector3.up);
+        foreach(var a in actors.Values)a.Drop();
+        actors.Clear();poses.Clear();strikes.Clear();
     }
     string Fit(string s,float room,float size,int weight=1){
         s??="";if(paint.Width(s,size,weight)<=room)return s;
