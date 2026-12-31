@@ -18,13 +18,14 @@ public sealed partial class PartyTable {
         return changed>before.Length/3000;
     }
     // An isolated visual fixture, never fed back into the match or its scoring.
-    static bool IsStrike(string sample)=>sample.StartsWith("kitsune-")||sample.StartsWith("katana-")||sample.StartsWith("blackhole-")||sample.StartsWith("ninja-")||sample.StartsWith("shark-")||sample.StartsWith("meteors-")||sample.StartsWith("swords-")||sample.StartsWith("hammer-")||sample.StartsWith("ice-")||sample.StartsWith("cannon-")||sample.StartsWith("comet-")||sample.StartsWith("saucer-");
+    static bool IsStrike(string sample)=>sample.StartsWith("wolf-")||sample.StartsWith("kitsune-")||sample.StartsWith("katana-")||sample.StartsWith("blackhole-")||sample.StartsWith("ninja-")||sample.StartsWith("shark-")||sample.StartsWith("meteors-")||sample.StartsWith("swords-")||sample.StartsWith("hammer-")||sample.StartsWith("ice-")||sample.StartsWith("cannon-")||sample.StartsWith("comet-")||sample.StartsWith("saucer-");
     static View StrikeFixture(View live,string sample){
         var (round,style,label)=sample.Split('-')[0] switch {
             "hammer"=>(5,"fist","Titan hammer"),
             "ice"=>(16,"ice","Ice lance"),
             "swords"=>(14,"swords","Sword volley"),
             "saucer"=>(2,"ufo","Orbital strike"),
+            "wolf"=>(17,"wolf",sample=="wolf-frost"?"Frostfang":sample=="wolf-blood"?"Bloodmoon":"Eclipse Fenrir"),
             "kitsune"=>(6,"kitsune","Celestial foxfire"),
             "katana"=>(13,"katana","Crossing blades"),
             "blackhole"=>(12,"blackhole","Supermassive singularity"),
@@ -35,14 +36,15 @@ public sealed partial class PartyTable {
             "cannon"=>(9,"cannon","Imperial siege"),
             _=>throw new InvalidOperationException("Unknown fixture")
         };
-        bool twins=sample=="meteors-twins"||sample=="meteors-first"||sample=="meteors-second";
-        string[][] hands={new[]{"AS"},new[]{"AH"},new[]{twins?"8D":"AD"},new[]{"3C"}};
+        bool twins=sample=="meteors-twins"||sample=="meteors-first"||sample=="meteors-second"||sample=="wolf-blood";
+        bool solo=sample=="wolf-frost";
+        string[][] hands={new[]{"AS"},new[]{solo?"KH":"AH"},new[]{twins||solo?"8D":"AD"},new[]{"3C"}};
         int row=style=="shark"?3:0;
         if(row==3)hands=new[]{new[]{"AS","AH","AD"},new[]{"KS","KH","KD"},
             new[]{"QS","QH","QD"},new[]{"3C","6S","8H"}};
         var result=CrownRules.Evaluate(row,hands);
         var show=new CrownShowdown(round,row,result,hands,new[]{"Skip","Skip","Skip","Skip"});
-        Expect(show.style==style&&show.tier==(twins?2:3)&&show.targets.SequenceEqual(new[]{3}),"Strike fixture");
+        Expect(show.style==style&&show.tier==(solo?1:twins?2:3)&&show.targets.SequenceEqual(new[]{3}),"Strike fixture");
         return new View{game=live.game,title="CROWN CLASH    /    VISUAL CHECK",phase=(row==3?"Pattern":"High card")+"    /    "+label,
             names=live.names,actors=live.actors,activity=show,hits=result.losers,champions=result.champions,
             active=3,options=new[]{"Reveal next row"}};
@@ -163,6 +165,7 @@ public sealed partial class PartyTable {
                         "saucer-scan","saucer-lift","saucer-impact","saucer-reduced",
                         "comet-approach","comet-first","comet-blast","comet-reduced",
                         "meteors-shower","meteors-twins","meteors-first","meteors-second","meteors-impact","meteors-reduced",
+                        "wolf-frost","wolf-blood","wolf-lunge","wolf-bite","wolf-claws","wolf-fade","wolf-reduced",
                         "kitsune-leap","kitsune-orbit","kitsune-fire","kitsune-impact","kitsune-fade","kitsune-reduced",
                         "katana-draw","katana-split","katana-cross","katana-hold","katana-release","katana-reduced",
                         "blackhole-open","blackhole-pull","blackhole-collapse","blackhole-impact","blackhole-reduced",
