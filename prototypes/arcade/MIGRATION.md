@@ -12,6 +12,12 @@ Active migration covers Last Laugh, Hidden Alliance, Crown Clash and Last Train.
 | Gallery | C# practice for 4–12 seats with eight illustrated cases, opening artwork and seller statements, rotating forgers, guided and timed turns, editable claims, private bot audits, animated verdicts and clue reveals, case files and team standings with confetti | Unity player checks, artwork and reveal animation review, live room timing and owner-authorized rooms |
 | Shared | 46 converted avatars with four fitting room clips each, 14 priced accessories with animated try-on and simulated owned equipment, prototype stages, private views, six practice guides with 18 interactive examples and optional turn hints, saved motion and effects choices, privacy muting, English and Chinese practice menus, native practice routing, desktop menu, saved free guest character, shop previews, local room service with desktop JS and direct C# seat recovery | Native socket verification, legacy UI and animation parity, avatar equipment, accessibility, audio, guided turns on the table, per-game translations, touch and mobile builds, guest/account access, inventory, progression, friends, invites, shops and room services |
 
+## Last Train team votes
+
+[Practice](../last-train/Native/TrainTeam.cs) uses one patrol timestamp for English and both Chinese scripts. [Guest cards and team chat](night.cjs) distinguish pending choices from skips, show current doors and replace proposals with the settled attack. The notebook preserves typed messages and falls back to the original log on a mismatched prefix.
+
+[Team tests](../last-train/Tests/TeamChecks.cs) covered 144 combinations of table size, role and delay. [Guest tests](night-test.cjs) checked doors, executor disclosure and clearing of team data. All 441 shared journeys, 420 sequential completions, 24 integrated practice scenarios with 3,634 actions, shared asset checks and both isolated room clients passed. Unity reference compilation produced 16 warnings and zero errors. Native rendering, online rooms and translation of social notices remain open.
+
 ## Mac 001 rendering regression check
 
 [Player capture](Native/ArcadePlayerCheck.cs) now saves the Crown Clash and Last Train main frames before flagging near-magenta coverage of at least 0.25%. The extracted C# counter flagged 14,113 pixels in [Crown selection](../crown-clash/Reports/001/selected.jpg) and 8,667 in [Train morning](../last-train/Reports/001/morning.jpg) at 1280 × 800. The hand and cabin controls each returned zero. Unity reference compilation passed with 16 warnings. This heuristic can flag genuine bright art or miss smaller errors. A new native run and visual inspection of base colors remain necessary.
@@ -24,7 +30,7 @@ Active migration covers Last Laugh, Hidden Alliance, Crown Clash and Last Train.
 
 [Guest quest and supply checks](Tests/Activities.cs) now cover both Chinese scripts, a pending end-of-journey quest and a mismatched card. [Quest tests](../last-train/Tests/QuestChecks.cs) covered all eight quests and four medicine states. The room adapter withholds interim counts for pending end-only quests. The integration rerun passed 24 scenarios with 3,603 actions and both local C# room clients. Unity reference compilation had 16 warnings and zero errors.
 
-Some text remains English, including team vote labels, social notices and public history. Native layout, font coverage, touch and online rooms still need verification.
+Some text remains English, including social notices and public history. Native layout, font coverage, touch and online rooms still need verification.
 
 ## Last Train notebook languages
 

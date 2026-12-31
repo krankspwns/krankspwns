@@ -91,6 +91,8 @@ assert(!rest.has('Enter hall'));rest.choose('Search 1');assert(!rest.has('Search
  assert(night.teamChat(state()).teamLog.includes('Seat 3   /   Pending   /   Door 4'));
  R.corridor(room,ally,{op:'step',dir:-1});
  assert(card().includes('Door 3'));
+ assert(night.teamCopy(state()).teamTw.includes('Seat 3   /   待決定   /   房門 3'));
+ assert(night.teamCopy(state()).teamZh.includes('队伍投票'));
  R.corridor(room,ally,{op:'mark',targetId:passenger.id});
  assert(card().includes('Seat 3   /   Seat 2')&&!card().includes('Door 3'));
  R.submitNight(room,me,{power:'pass'});
@@ -104,8 +106,11 @@ assert(!rest.has('Enter hall'));rest.choose('Search 1');assert(!rest.has('Search
    const changed={...live,...change};
    assert(!night.reports(changed).includes('Team votes'));
    assert.equal(night.teamChat(changed),null);
+   assert.deepEqual(night.teamCopy(changed),{});
  }
  R.settleAttack(room);room.night.index=1;
+ assert(night.teamCopy(state()).teamTw.includes('執行者   /   Seat 0'));
+ assert(!night.teamCopy(state()).teamZh.includes('队伍投票'));
  assert(card().includes('Attack target   /   Seat 2')&&card().includes('Executor   /   Seat 0'));
  assert(!card().includes('Team votes')&&!card().includes('private-'));
  assert.equal(night.teamChat(state()),null);

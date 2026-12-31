@@ -251,6 +251,21 @@ public sealed partial class PartyTable {
         medic.journal.questKey="nose";
         table.BindRoomActivity(medic);
         Expect(medic.PrivateText(1).EndsWith(pendingQuest+tail),"Mismatched quest replaced");
+        var ally=Journal(1,original);
+        var teamPacket=ally.journal;
+        teamPacket.sent=2;teamPacket.cardRole="saboteur";teamPacket.reports=Array.Empty<JournalReport>();
+        teamPacket.teamStatus="Team votes\nYou   /   Skip";
+        teamPacket.teamZh="队伍投票\n你   /   跳过";teamPacket.teamTw="隊伍投票\n你   /   跳過";
+        const string message="\nSkip   Team votes 🌙";
+        teamPacket.teamLog="Team only    /    2 of 6 sent\n"+teamPacket.teamStatus+message;
+        ally.secret="saboteur\n"+teamPacket.teamStatus;
+        teamPacket.cardStart=ally.secret.Length;
+        ally.secret+=message;
+        table.BindRoomActivity(ally);
+        Expect(ally.PrivateText(1)=="破坏者\n"+teamPacket.teamZh+message&&
+            teamPacket.TeamText(2)=="僅隊友可見    /    已傳送 2 / 6\n"+teamPacket.teamTw+message,"Translated team projection");
+        teamPacket.sent=3;
+        Expect(teamPacket.TeamText(1)==teamPacket.teamLog,"Mismatched team count");
         var fresh=Journal(2,original).notebook;
         Expect(fresh.text==""&&fresh.Person(2).text==""&&fresh.Sketch!=sketch,"Notes crossed journeys");
         table.BindRoomActivity(new View());

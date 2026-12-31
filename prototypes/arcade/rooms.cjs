@@ -200,7 +200,7 @@ function roomSeat(user,requestSeat=request){
      const night=require('./night.cjs'),reports=night.journalReports(s);
      const header=night.cardHeader(s);
      v.secret=night.reports(s,reports,header);
-     Object.assign(v.journal,{enabled:true,reports,cardStart:header.length,cardRole:s.me.role});
+     Object.assign(v.journal,night.teamCopy(s),{enabled:true,reports,cardStart:header.length,cardRole:s.me.role});
      const quest=s.me.quest;
      if(quest){
        v.journal.questKey=quest.key;

@@ -150,31 +150,37 @@ function teamActive(s){
  const m=s.me;
  return s.phase==='night'&&!s.paused&&m.alive&&!m.departed&&!m.observer&&m.group==='saboteur';
 }
-function teamStatus(s){
+function teamStatus(s,lang=0){
+ const t=(en,zh,tw)=>lang===1?zh:lang===2?tw:en;
  if(!teamActive(s))return [];
  const m=s.me,hall=s.corridor;
  const names=new Map(s.players.map(p=>[p.id,p.name]));
- const name=id=>names.get(id)||'Unknown';
+ const name=id=>names.get(id)||t('Unknown','未知','未知');
  const allies=new Set((m.allies||[]).filter(p=>p.alive).map(p=>p.id));
  allies.add(s.meId);
  const lines=[];
  if(s.nightPhase===2){
-   lines.push('Attack target   /   '+(m.attackId?name(m.attackId):'No attack'));
+   lines.push(t('Attack target','袭击目标','襲擊目標')+'   /   '+(m.attackId?name(m.attackId):t('No attack','无人','無人')));
    if(hall?.strike&&allies.has(hall.strike.by))
-     lines.push('Executor   /   '+name(hall.strike.by)+(hall.strike.bomb?'   /   Bomb':''));
+     lines.push(t('Executor','执行者','執行者')+'   /   '+name(hall.strike.by)+(hall.strike.bomb?'   /   '+t('Bomb','炸弹','炸彈'):''));
    return lines;
  }
  if(s.nightRole!=='saboteur'||!Array.isArray(m.teamChoices))return [];
- if(allies.has(hall?.lead))lines.push('Lead   /   '+name(hall.lead));
- lines.push('Team votes');
+ if(allies.has(hall?.lead))lines.push(t('Lead','领队','領隊')+'   /   '+name(hall.lead));
+ lines.push(t('Team votes','队伍投票','隊伍投票'));
  for(const q of m.teamChoices){
    if(!allies.has(q.id))continue;
-   const vote=!q.selected?'Pending':q.attackId?name(q.attackId):'Skip';
+   const vote=!q.selected?t('Pending','待决定','待決定'):q.attackId?name(q.attackId):t('Skip','跳过','跳過');
    const door=q.id===s.meId?hall?.at:hall?.team?.find(p=>p.id===q.id)?.seat;
-   const where=Number.isInteger(door)&&door>0&&door<=s.players.length?'   /   Door '+door:'';
-   lines.push((q.id===s.meId?'You':name(q.id))+'   /   '+vote+where);
+   const where=Number.isInteger(door)&&door>0&&door<=s.players.length?'   /   '+t('Door','房门','房門')+' '+door:'';
+   lines.push((q.id===s.meId?t('You','你','你'):name(q.id))+'   /   '+vote+where);
  }
  return lines;
+}
+function teamCopy(s){
+ const teamStatusText=teamStatus(s).join('\n');
+ if(!teamStatusText)return {};
+ return {teamStatus:teamStatusText,teamZh:teamStatus(s,1).join('\n'),teamTw:teamStatus(s,2).join('\n')};
 }
 function cardHeader(s){
  const supplies=s.me.role==='medic'&&s.me.alive&&s.me.medicine;
@@ -191,7 +197,7 @@ function teamChat(s){
  const sent=m.whispers.filter(q=>q.id===s.meId).length;
  const names=new Map(s.players.map(p=>[p.id,p.name]));
  const lines=m.whispers.slice().reverse().map(q=>(names.get(q.id)||'Former traveller')+'   /   '+q.text);
- return {teamRound:s.round,incoming:m.whispers.length-sent,
+ return {teamRound:s.round,sent,incoming:m.whispers.length-sent,
    teamLog:['Team only    /    '+sent+' of 6 sent',...teamStatus(s),...lines].join('\n')};
 }
-module.exports={teamChat,controls,cardHeader,reports,journalReports,visitAfter};
+module.exports={teamChat,teamCopy,controls,cardHeader,reports,journalReports,visitAfter};
