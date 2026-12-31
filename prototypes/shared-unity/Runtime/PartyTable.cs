@@ -291,6 +291,7 @@ public sealed partial class PartyTable : MonoBehaviour {
  partial void DrawActivity(ref bool playing);
  partial void DrawIllustration(ref float inset);
  partial void DrawBridgeHand(ref bool drawn);
+ partial void DrawGalleryPanel(ref bool handled);
  partial void DrawMuseumTask(ref bool handled);
  partial void DrawCardTable(ref bool handled);
  void OnGUI(){
@@ -326,6 +327,7 @@ public sealed partial class PartyTable : MonoBehaviour {
     Label(new Rect(40,315,1200,50),state.phase,28,Gold);
     if(state.arcade&&!privateOpen&&Button(new Rect(202,10,120,42),menu!=null&&menu.game!="arcade"?"Back":"Games")&&!waiting)Send(-3);
     bool handled=false;
+    DrawGalleryPanel(ref handled);if(handled)return;
     DrawMuseumTask(ref handled);if(handled)return;
     DrawCardTable(ref handled);
     if(handled)return;
