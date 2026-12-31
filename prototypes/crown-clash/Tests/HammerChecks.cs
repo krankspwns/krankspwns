@@ -38,20 +38,22 @@ sealed partial class CrownMatch {
     public static void CheckDoubleHit(){
         CheckDoubleHit(4,"fist",new[]{0,1440,1680,1900,2700,3350});
         CheckDoubleHit(3,"comet",new[]{0,1700,1810,2030,3110});
+        CheckDoubleHit(14,"meteors",new[]{0,1240,1880,2000,2500,3300});
+        CheckDoubleHit(14,"meteors",new[]{0,1220,1280,1880,1960,2050,3260},2);
         CheckDoubleHit(8,"cannon",new[]{0,1100,1440,1710,1980,2880});
     }
-    static void CheckDoubleHit(int rounds,string style,int[] samples){
+    static void CheckDoubleHit(int rounds,string style,int[] samples,int tier=3){
         long t=0;
         var m=new CrownMatch("cat",new Random(24),()=>t);
         m.Step(-1);
         m.session[0].rounds=rounds;
-        string[] top={"AS","AH","AD","3C"};
+        string[] top={"AS","AH",tier==2?"8D":"AD","3C"};
         for(int i=0;i<4;i++)m.cards[i][0]=top[i];
         m.Step(7);
         for(int i=0;i<4;i++)m.Step(3);
         int before=m.score[3];
         var show=(CrownShowdown)m.Step(0).activity;
-        if(show.style!=style||show.tier!=3)throw new Exception("Expected double slam");
+        if(show.style!=style||show.tier!=tier)throw new Exception("Expected double slam");
         foreach(int ms in samples){
             t=ms+270;
             m.Step(-2);
