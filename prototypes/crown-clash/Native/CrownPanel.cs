@@ -23,7 +23,15 @@ public sealed partial class PartyTable {
         customStrike=true;
         bool hidden=reduce||privacy.Hidden;
         float sinceHit;
-        if(show.style=="meteors"){
+        if(show.style=="shark"){
+            sinceHit=-1;
+            for(int i=0;i<targets.Length;i++){
+                float delta=elapsed-i*CrownShark.Interval-CrownShark.First;
+                if(hidden||delta<0||delta>=.42f)continue;
+                strikeTarget[0]=targets[i];sinceHit=delta;
+            }
+            if(sinceHit<0){targets=null;elapsed=-1;return;}
+        }else if(show.style=="meteors"){
             sinceHit=-1;
             for(int i=0;i<targets.Length;i++){
                 var shower=new CrownMeteors(elapsed,show.tier,i,targets.Length,hidden);
@@ -113,6 +121,7 @@ public sealed partial class PartyTable {
         float age=Time.time-changed;
         SampleCrownTime(ref age);
         age=CrownShowdown.BoardAge(age,reduce);
+        if(Event.current.type==EventType.Repaint)sharkSample=default;
         int columnsPerRow=Math.Min(4,show.cards.Length);
         float pitch=1188f/columnsPerRow;
         for(int i=0;i<show.cards.Length;i++){
@@ -129,6 +138,8 @@ public sealed partial class PartyTable {
             Color bg=hit?crownLoss:crownFelt;
             Box(new Rect(x,y,pitch-9,104),bg);
             string[] hand=show.cards[i];
+            int shark=show.style=="shark"?Array.IndexOf(show.targets,i):-1;
+            int side=CrownShark.Direction(i,columnsPerRow);
             for(int j=0;j<hand.Length;j++){
                 float width=42*Mathf.Abs(Mathf.Cos(flip*Mathf.PI));
                 var rect=new Rect(x+29+44*j-width/2,y+8,width,61);
@@ -149,11 +160,13 @@ public sealed partial class PartyTable {
                         GUI.DrawTexture(rect,crownGlow);GUI.color=Color.white;
                     }
                 }
-                if(!hit)continue;
+                bool bitten=shark>=0&&age>=show.cascade+shark*CrownShark.Interval+CrownShark.Bite(j,hand.Length,side);
+                if(!hit&&!bitten)continue;
                 if(crownMark=="bitten"){
+                    sharkSample.cuts++;
                     for(int k=0;k<5;k++){
                         float bite=4+Mathf.Sin(k*Mathf.PI/4)*9;
-                        Box(new Rect(rect.xMax-bite,rect.y+21+k*7,bite+1,6),bg);
+                        Box(new Rect(side>0?rect.x:rect.xMax-bite,rect.y+21+k*7,bite+1,6),bg);
                     }
                 }else{
                     if(crownDamage)GUI.DrawTexture(rect,crownDamage);
@@ -172,6 +185,8 @@ public sealed partial class PartyTable {
         }
         if(Event.current.type==EventType.Repaint){
             meteorSample=default;
+            if(show.style=="shark"&&!reduce&&!privacy.Hidden)
+                DrawSharks(show,age-show.cascade,columnsPerRow,pitch);
             if(show.style=="meteors"&&!reduce&&!privacy.Hidden)
                 DrawMeteors(show,age-show.cascade,columnsPerRow,pitch);
         }
