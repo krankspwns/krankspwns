@@ -61,6 +61,13 @@ sealed partial class TrainJourney {
                     if(m.phase!="end"||m.winner==null)throw new Exception("Stalled "+role+" "+n);
                     if(m.locked&&!view.detail.Contains(m.GuessResult()))throw new Exception("Missing ghost result");
                     var snapshot=m.honours;
+                    Click("Side quests");
+                    var board=(QuestBoard)view.activity;
+                    if(board.rows.Length!=n||board.completed!=m.quests.Count(q=>q.Done)||
+                        board.rows.Take(board.completed).Any(row=>!QuestBoard.Done(row))||
+                        !board.rows.Select(row=>row.player).OrderBy(x=>x).SequenceEqual(m.names.Take(n).OrderBy(x=>x)))
+                        throw new Exception("Missing or misordered quests");
+                    Click("Back");
                     Click("Journey awards");
                     if(view.detail!=snapshot||!snapshot.Contains("Guardian")||view.activity!=m.medals||m.medals.recipients.Length!=3)throw new Exception("Missing honours");
                     Click("Back");

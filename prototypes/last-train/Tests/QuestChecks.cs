@@ -23,6 +23,19 @@ sealed partial class TrainJourney {
             Console.WriteLine(JsonSerializer.Serialize(new{questCase=true,bad,n,
                 goals=pool.Select(q=>new{q.key,q.name,q.goal,q.target,q.team,q.minimum,q.end})}));
         }
+        foreach(var goal in goals){
+            var row=new TrainQuestRow{key=goal.key,player="You"};
+            Check(QuestBoard.Score(row)=="0/"+goal.target,"quest fraction");
+            for(int lang=0;lang<3;lang++){
+                var text=QuestBoard.Describe(row,lang);
+                Check(lang==0?text.title==goal.name&&text.rule==goal.goal:
+                    text.title!=goal.name&&text.rule!=goal.goal,"quest copy");
+            }
+            row.count=goal.target;Check(QuestBoard.Score(row)=="+10 C","quest prize");
+            row.count++;Check(QuestBoard.From(new[]{row})==null,"invalid count");
+        }
+        Check(QuestBoard.From(null)==null&&QuestBoard.From(new TrainQuestRow[13])==null&&
+            QuestBoard.From(new[]{new TrainQuestRow{key="unknown",player="You"}})==null,"invalid board");
         Setup("penpal");
         var v=m.Step(-2);
         void Click(string label){

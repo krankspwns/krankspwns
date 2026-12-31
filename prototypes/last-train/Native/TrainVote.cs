@@ -56,7 +56,26 @@ public sealed partial class PartyTable {
         Label(new Rect(85,590,1110,78),info.rule,20,Color.white);
         if(Button(new Rect(450,704,380,60),language.Pick("Back to boarding","返回登车界面","返回登車畫面"),true)&&!waiting)Send(0);
     }
+    void DrawQuestBoard(TrainJourney.QuestBoard board){
+        Box(new Rect(24,307,1232,478),Ink);
+        string header=language.Pick("Side quests completed","支线任务完成数","支線任務完成數");
+        Label(new Rect(40,308,1200,45),header+"    "+board.completed+" / "+board.rows.Length,24,Gold);
+        for(int i=0;i<board.rows.Length;i++){
+            float x=44+602*(i%2),y=355+60*(i/2);
+            var row=board.rows[i];
+            bool done=TrainJourney.QuestBoard.Done(row);
+            var goal=TrainJourney.QuestBoard.Describe(row,language.index);
+            Box(new Rect(x,y,590,56),done?new Color(.09f,.27f,.23f):new Color(.11f,.16f,.22f));
+            if(done)Box(new Rect(x,y,6,56),Gold);
+            Label(new Rect(x+10,y,200,28),row.player,17,Color.white);
+            Label(new Rect(x+210,y,275,28),goal.title,17,Gold);
+            Label(new Rect(x+485,y,100,28),TrainJourney.QuestBoard.Score(row),17,done?Gold:Color.white);
+            Label(new Rect(x+8,y+27,575,27),goal.rule,16,Color.white);
+        }
+        if(Button(new Rect(450,718,380,54),language.Pick("Back to results","返回结果","返回結果"),true)&&!waiting)Send(0);
+    }
     partial void DrawTrainChoices(ref bool handled){
+        if(state.activity is TrainJourney.QuestBoard quests){handled=true;DrawQuestBoard(quests);return;}
         if(state.activity is TrainManifest panel){handled=true;DrawManifest(panel);return;}
         if(!(state.activity is TrainVote vote))return;
         handled=true;

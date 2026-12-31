@@ -81,3 +81,50 @@ sealed partial class TrainJourney {
         return q.goal.name+"    /    "+status;
     }
 }
+
+[Serializable]
+public sealed class TrainQuestRow {
+    public string player,key;
+    public int count;
+}
+
+sealed partial class TrainJourney {
+    internal sealed class QuestBoard {
+        public readonly TrainQuestRow[] rows;
+        public readonly int completed;
+        QuestBoard(TrainQuestRow[] entries){
+            rows=entries.OrderByDescending(Done).ToArray();
+            completed=rows.Count(Done);
+        }
+        public static QuestBoard From(TrainQuestRow[] entries){
+            if(entries==null||entries.Length<1||entries.Length>12)return null;
+            foreach(var row in entries){
+                if(row==null||string.IsNullOrWhiteSpace(row.player))return null;
+                var q=goals.FirstOrDefault(g=>g.key==row.key);
+                if(q==null||row.count<0||row.count>q.target)return null;
+            }
+            return new QuestBoard(entries);
+        }
+        static Quest Goal(TrainQuestRow row)=>goals.First(g=>g.key==row.key);
+        public static bool Done(TrainQuestRow row)=>row.count==Goal(row).target;
+        public static string Score(TrainQuestRow row)=>Done(row)?"+"+QuestCoins+" C":row.count+"/"+Goal(row).target;
+        public static (string title,string rule) Describe(TrainQuestRow row,int language){
+            var q=Goal(row);
+            if(language==0)return (q.name,q.goal);
+            bool zh=language==1;
+            return row.key switch{
+                "crowd"=>zh?("随大流","两次投中被票选出局的旅客。"):("隨大流","兩次投中被票選出局的旅客。"),
+                "lowkey"=>zh?("低调行事","两次投票开始时无人标记你。"):("低調行事","兩次投票開始時無人標記你。"),
+                "penpal"=>zh?("笔友","写信给三位不同的旅客。"):("筆友","寫信給三位不同的旅客。"),
+                "longhaul"=>zh?("长途旅客","第三夜结束后仍在车上。"):("長途旅客","第三夜結束後仍在車上。"),
+                "clean"=>zh?("清白车票","留到终点且从未被投票。"):("清白車票","留到終點且從未被投票。"),
+                "hunter"=>zh?("破坏者猎人","两次投票给破坏者。"):("破壞者獵人","兩次投票給破壞者。"),
+                "nose"=>zh?("敏锐嗅觉","两次投票开始时标记了破坏者。"):("敏銳嗅覺","兩次投票開始時標記了破壞者。"),
+                _=>zh?("误导","协助票选一名好人出局。"):("誤導","協助票選一名好人出局。")
+            };
+        }
+    }
+    QuestBoard QuestResults()=>QuestBoard.From(quests.Select((q,i)=>new TrainQuestRow{
+        player=Name(i),key=q.goal.key,count=q.count
+    }).ToArray());
+}
