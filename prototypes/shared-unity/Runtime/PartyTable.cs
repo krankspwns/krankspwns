@@ -194,11 +194,12 @@ public sealed partial class PartyTable : MonoBehaviour {
     bool drawn=false;DrawBridgeHand(ref drawn);if(drawn)return;
     int n=state.cards.Length;
     float pitch=Mathf.Min(123,1130f/n);
+    bool crown=n==7&&(state.game??Application.productName)=="crown-clash";
     float progress=reduce?1:Mathf.Clamp01((Time.time-changed)*3);
     for(int i=0;i<n;i++){
        string code=state.cards[i];
        bool selected=state.selected==i;
-       float x=CardArt.Center(i,n,pitch)-(pitch-9)/2;
+       float x=(crown?CardArt.CrownCenter(i):CardArt.Center(i,n,pitch))-(pitch-9)/2;
        float y=386+(1-progress)*6-(selected?14:0);
        var slot=new Rect(x,y,pitch-9,113);
        DrawFace(slot,code,selected?Gold:Ink,selected?Color.Lerp(Color.white,Gold,.28f):Color.white);
