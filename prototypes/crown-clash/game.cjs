@@ -34,10 +34,10 @@ function session(){
      if(choice===8)selected=-1;
    }else if(hands[0].calls.length<4)hands[0].calls.push(choice===3?null:String(choice+1));
    else row++;
-   const view={title:'CROWN CLASH',actors,names,active:0};
+   const view={game:'crown-clash',title:'CROWN CLASH',actors,names,active:0};
    const layout=()=>titles.map((s,i)=>s+'   '+slice(hands[0],i).map(card).join('  /  ')).join('\n');
    if(row<0)return {...view,phase:'Arrange seven cards   /   Tap two to swap',
-     detail:layout()+'\nAvoid penalties. Aces high, faces worth half in 10.5. Weakest pattern loses.',
+     cards:hands[0].cards.slice(),selected,detail:'1   High card        2   Low card        3 – 4   Closest to 10.5        5 – 7   Strongest pattern',
      options:[...hands[0].cards.map((c,i)=>(i===selected?'[ '+card(c)+' ]':card(c))),'Lock hand','Auto arrange']};
    if(hands[0].calls.length<4)return {...view,phase:'Call the loser   /   '+titles[hands[0].calls.length],
      detail:layout(),options:[...names.slice(1),'Skip call']};
@@ -54,7 +54,7 @@ function session(){
      if(result.losers.includes(p.id))p.score+=result.penalty;
      if(result.losers.includes(p.calls[row]))p.hits++;
    }
-   return {...view,active:result.tie?-1:+result.losers[0],phase:titles[row]+'   /   '+(result.tie?'Tie':result.losers.map(i=>names[i]).join(' + ')+'  +'+result.penalty),
+   return {...view,hits:result.losers.map(Number),active:result.tie?-1:+result.losers[0],phase:titles[row]+'   /   '+(result.tie?'Tie':result.losers.map(i=>names[i]).join(' + ')+'  +'+result.penalty),
      detail:result.entries.map(e=>e.name+'    '+e.cards.map(card).join(' / ')+'    '+(e.hand??e.total??'')+'     Call: '+(names[hands[e.id].calls[row]]||'skip')).join('\n'),
      options:[row===3?'Standings':'Reveal next row']};
  };

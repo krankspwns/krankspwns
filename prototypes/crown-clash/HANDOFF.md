@@ -1,6 +1,6 @@
 # Crown Clash • Mac verification 001
 
-Status REQUESTED. Use a clean separate clone of prototypes/unity6-crown. Run first when Vault is idle, then close the app before Last Train. The shared launcher holds the same lock through player exit. Do not start another build or benchmark during a run.
+Status CLOSED for 001. See Reports/001. No performance review requested. Use a clean separate clone of prototypes/unity6-crown. Run first when Vault is idle, then close the app before Last Train. The shared launcher holds the same lock through player exit. Do not start another build or benchmark during a run.
 
 With Node 22.18+ and licensed Unity 6000.0.62f1 with Mac support, from repository root run
 
