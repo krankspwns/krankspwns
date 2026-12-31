@@ -11,6 +11,18 @@ public sealed partial class PartyTable {
     [NonSerialized] public bool refreshPrivate;
         [NonSerialized] public int[] champions;
     public string title,phase,detail,secret,game;
+    // Localized copies belong to this exact view. Preserve later additions
+    // such as letters, and discard the copy if a different panel takes over.
+    [NonSerialized] string privateSource,privateZh,privateTw;
+    internal void SetPrivateCopy(string zh,string tw){
+        privateSource=secret;privateZh=zh;privateTw=tw;
+    }
+    internal string PrivateText(int language){
+        string copy=language==1?privateZh:language==2?privateTw:null;
+        if(copy==null||string.IsNullOrEmpty(privateSource)||secret==null||
+           !secret.StartsWith(privateSource,StringComparison.Ordinal))return secret;
+        return secret.Length==privateSource.Length?copy:copy+secret.Substring(privateSource.Length);
+    }
     public string editor,editorLabel;
     public string roomActivity,activityKey;
     public int courseSeed;
