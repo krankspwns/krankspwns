@@ -6,7 +6,7 @@ Development build only. The legacy web client and production routing stay intact
 | --- | --- | --- |
 | Crown Clash | crown | Arrange and lock a hand, predict, reveal, score and redeal |
 | Last Train | train | Shared nights with 19 roles and 5–12 seats, sequential practice with 14 selectable roles, reports, discussion, weighted votes, ghost guesses, whispers and a journey log |
-| Hidden Alliance | bridge | Bidding, partner call, tricks and boards |
+| Hidden Alliance | bridge | Bidding, partner calls, trick collection, timers, standings and deal reviews |
 | Last Laugh | last-laugh | 3–10 seats, opponent swaps, draws, pairs, Joker elimination and draw history |
 | The Grand Con | grand-con | Museum map, navigation, tasks, bots and meetings |
 | Grand Con Gallery | gallery | 4–12 seats, rotating forgers, original-clue checks, editable claims, majority votes and case files |
@@ -55,3 +55,10 @@ Opening the built arcade player without the launcher selects offline practice. A
 - Complete account, guest recovery, friends, invites, inventory, progression, authorized shops, real room discovery, reconnect and voice. Local guest rooms cover Crown and Train only. Keep owner checks on the four restricted games.
 - Replace the desktop-only process dependency for standalone and mobile distribution. Test on devices and against isolated web peers.
 - After functional and visual parity is signed off, request one Mac performance review at a time. Keep the web version available.
+
+
+## Hidden Alliance practice
+
+Choose 2, 4, 6 or 8 deals. The turn control cycles through 60 seconds, 90 seconds, unlimited and 30 seconds. Shuffle seats to move your character before play. Switch Paced bots to Instant bots for immediate moves without the collection delay.
+
+A timeout passes the bid, calls a missing ace if available or plays the lowest legal rank. Gold outlines mark playable cards. Check the private card for the auction, last trick and known team totals. Review a completed deal to see the original hands, then return to the results. Rematch keeps the table settings.

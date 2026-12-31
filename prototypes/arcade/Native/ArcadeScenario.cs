@@ -70,8 +70,11 @@ public sealed partial class PartyTable {
                     capture(route);
                     break;
                 case "bridge":
+                    yield return Choose("Turn    60s");
+                    yield return Choose("Turn    90s");
+                    Expect(Read().options.Contains("No time limit"),"Bridge clock setting");
                     yield return Choose("2 deals");
-                    Expect(Read().phase!="Singaporean Bridge","Bridge failed to deal");
+                    Expect(Read().activity is BridgeTable bridge&&bridge.hand.Length==13&&bridge.cards.Length==0,"Bridge failed to deal");
                     capture(route);
                     yield return 0;
                     break;
