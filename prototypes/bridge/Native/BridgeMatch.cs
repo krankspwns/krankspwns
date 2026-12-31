@@ -111,6 +111,8 @@ public sealed partial class BridgeMatch {
         if(action==-1)Reset();
         bool advanced=Tick();
         if(!advanced&&action>=0&&action<buttons.Count)buttons[action].act();
+        // Show the room straight away, rather than one more practice frame.
+        if(online!=null)return online.Step(-2);
         if(instant)while(d!=null&&!finished&&d.Phase!="reveal"&&d.Turn!=seat)Move(d.Bot());
         buttons.Clear();
         var v=new PartyTable.View{title="HIDDEN ALLIANCE",game="bridge",practiceSeat=seat,names=names.ToArray(),actors=actors.ToArray()};
