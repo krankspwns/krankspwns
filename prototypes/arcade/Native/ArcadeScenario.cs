@@ -64,12 +64,36 @@ public sealed partial class PartyTable {
             names=live.names,actors=live.actors,activity=show,hits=result.losers,champions=result.champions,
             active=3,options=new[]{"Reveal next row"}};
     }
-    static bool IsMeetingSample(string key)=>key=="museum-discussion"||key=="museum-ghost-chat"||key=="museum-voting";
+    static bool IsResultSample(string key)=>key=="museum-verdict"||key=="museum-tie"||key=="museum-skip"||
+        key=="museum-winners"||key=="museum-roles"||key=="museum-history";
+    static bool IsMeetingSample(string key)=>IsResultSample(key)||key=="museum-discussion"||key=="museum-ghost-chat"||key=="museum-voting";
     static View MeetingFixture(View live,string key){
         var looks=Enumerable.Range(0,live.names.Length).Select(i=>(i*5+2)%12).ToArray();
         var present=looks.Select((_,i)=>i!=2).ToArray();
         var v=new View{title=live.title,game=live.game,actors=live.actors,names=live.names,phase="Meeting 1    /    Discussion    /    35s"};
-        if(key=="museum-voting"){
+        if(IsResultSample(key)){
+            bool tie=key=="museum-tie",skip=key=="museum-skip";
+            var record=new MuseumVerdict{
+                names=live.names,looks=looks,removed=tie||skip?-1:1,
+                alignment=tie||skip?null:"Thief",reason=tie?"tie":skip?"skip":"voted",
+                groups=tie?new[]{(v.names[1],new[]{0,3,4}),("Skip",new[]{1,2,5})}:
+                    skip?new[]{("Skip",new[]{0,1,2,3,4,5})}:
+                    new[]{(v.names[1],new[]{0,3,4}),(v.names[3],new[]{1,2}),("Skip",new[]{5})}
+            };
+            if(key=="museum-verdict"||tie||skip){
+                v.phase="The museum has spoken    /    6s";
+                v.activity=new MuseumBallots{ledger=record,age=2};
+                v.options=Array.Empty<string>();
+            }else{
+                int page=key=="museum-winners"?0:key=="museum-roles"?1:2;
+                v.phase=page==0?"The Museum Is Safe":page==1?"Everyone’s Roles":"The Story of the Heist    /    1 of 1";
+                v.detail=page==2?"Meeting 1    /    Emergency meeting    /    Finn removed":"All thieves caught";
+                v.activity=new MuseumFinale{page=page,team="staff",meetings=1,looks=looks,result=page==2?record:null,
+                    roles=new[]{"Medic","Thief","Staff","Staff","Staff","Staff"}};
+                v.champions=new[]{0,2,3,4,5};
+                v.options=new[]{"Winners","All roles","Meeting history","Play again"}.Where((_,i)=>i!=page).ToArray();
+            }
+        }else if(key=="museum-voting"){
             v.phase="Meeting 1    /    Voting    /    18s";
             v.detail="Choose a player or Skip. Votes remain sealed until the verdict.";
             v.activity=new MuseumBallots{eligible=true,looks=looks,choice=v.names[1],
@@ -333,7 +357,9 @@ public sealed partial class PartyTable {
                     Expect(gallery==Choose("Gallery"),"Map route mismatch");
                     yield return gallery;
                     capture(route);
-                    foreach(string sample in new[]{"museum-discussion","museum-ghost-chat","museum-voting","museum-inspect","museum-statue-wait","museum-statue-pulling","museum-signals","museum-ghost","museum-cctv","museum-exhibit","museum-lit","museum-blackout"}){
+                    foreach(string sample in new[]{"museum-discussion","museum-ghost-chat","museum-voting",
+                        "museum-verdict","museum-tie","museum-skip","museum-winners","museum-roles","museum-history",
+                        "museum-inspect","museum-statue-wait","museum-statue-pulling","museum-signals","museum-ghost","museum-cctv","museum-exhibit","museum-lit","museum-blackout"}){
                         pose(sample);
                         yield return FrameOnly;
                         capture(sample);

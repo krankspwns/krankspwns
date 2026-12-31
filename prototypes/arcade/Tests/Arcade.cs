@@ -54,7 +54,15 @@ public sealed partial class PartyTable {
                 if(IsMeetingSample(sample)){
                     var visual=MeetingFixture(table.pending,sample);
                     Expect(table.pending.activity is MuseumFloor&&!visual.poll,"Meeting mutated live floor");
-                    if(sample=="museum-voting"){
+                    if(visual.activity is MuseumFinale finale){
+                        Expect(visual.champions.Length==5&&!visual.champions.Contains(1)&&finale.roles[1]=="Thief","Wrong winners");
+                        Expect((finale.result!=null)==(sample=="museum-history")&&finale.looks.Length==6,"Missing history or portraits");
+                    }else if(IsResultSample(sample)){
+                        var record=((MuseumBallots)visual.activity).ledger;
+                        Expect(record.groups.SelectMany(g=>g.seats).OrderBy(i=>i).SequenceEqual(Enumerable.Range(0,6)),"Missing votes");
+                        Expect(sample=="museum-verdict"?record.removed==1&&record.alignment=="Thief":
+                            record.removed<0&&record.alignment==null&&record.reason==sample.Substring(7),"Wrong verdict");
+                    }else if(sample=="museum-voting"){
                         Expect(visual.activity is MuseumBallots b&&b.ledger==null&&b.looks.Length==6&&b.status[2]=="Out"&&
                             visual.draft==null&&!visual.options.Contains(visual.names[2]),"Invalid ballot privacy");
                     }else{
@@ -157,7 +165,7 @@ public sealed partial class PartyTable {
                 Expect(table.Dispatch(table.pending,action),"Unexpected desktop fallback");
                 actions++;
             }
-            Expect(seen.Count==155&&seen.Contains("crown-calls")&&seen.Contains("crown-showdown")&&seen.Contains("gallery-claims")&&seen.Contains("gallery-ballot")&&staged==null,"Missing capture");
+            Expect(seen.Count==161&&seen.Contains("crown-calls")&&seen.Contains("crown-showdown")&&seen.Contains("gallery-claims")&&seen.Contains("gallery-ballot")&&staged==null,"Missing capture");
         }
         Console.WriteLine("24 six-game practice checks passed with "+actions+" actions");
     }

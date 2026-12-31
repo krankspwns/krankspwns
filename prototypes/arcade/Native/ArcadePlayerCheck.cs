@@ -193,8 +193,14 @@ public sealed partial class PartyTable {
             if(IsMeetingSample(key)){
                 Expect(museumMeeting&&museumMeeting.width==1024&&museumMeeting.height==512,"Missing meeting portraits");
                 var d=Display();
-                bool vote=key=="museum-voting";
-                int faceX=vote?95:87,faceY=vote?483:289;
+                (int faceX,int faceY)=key switch {
+                    "museum-voting"=>(95,483),
+                    "museum-verdict" or "museum-tie" or "museum-skip"=>(80,342),
+                    "museum-winners" or "museum-roles"=>(345,463),
+                    "museum-history"=>(80,196),
+                    _=>(87,289)
+                };
+                if(key=="museum-winners"||key=="museum-roles")Expect(museumTrophy,"Missing museum trophy");
                 int variation=0;
                 for(int y=faceY-18;y<=faceY+18;y++)for(int x=faceX-18;x<=faceX+18;x++){
                     int row=Screen.height-1-(int)(d.y+y*d.scale);
