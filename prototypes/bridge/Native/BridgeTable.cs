@@ -6,6 +6,7 @@ using UnityEngine;
 // Only public cards and seats enter the trick renderer. A face-down partner stays private.
 sealed class BridgeTable {
     public BridgeChoice choice;
+    public BridgeBubble[] bubbles=System.Array.Empty<BridgeBubble>();
     public readonly (int seat,string card)[] cards;
     public readonly string status,caption,notice;
     public readonly string[] hand;
@@ -118,6 +119,24 @@ public sealed partial class PartyTable {
         Label(new Rect(823,370,405,30),table.caption,17,Color.white);
         int n=state.cards.Length;
         long time=table.clock();
+        for(int j=table.bubbles.Length-1;j>=0;j--){
+            var bubble=table.bubbles[j];
+            var frame=bubble.Frame(time,reduce);
+            if(frame.alpha<=0)continue;
+            int row=0;
+            for(int k=j+1;k<table.bubbles.Length;k++)
+                if(table.bubbles[k].seat==bubble.seat)row++;
+            if(row>=3)continue;
+            float x=640+(bubble.seat-1.5f)*1.95f*SeatScale*800/7.1f;
+            float width=170*frame.scale;
+            var rect=new Rect(x-width/2,224-38*row-frame.lift,width,32);
+            var tint=bubble.text=="Pass"?Color.white:bubble.text=="Wins the trick!"?
+                new Color(.6f,1,.73f):Gold;
+            tint.a=frame.alpha;
+            Box(rect,tint);
+            Box(new Rect(rect.x+2,rect.y+2,width-4,28),new Color(.06f,.1f,.16f,frame.alpha));
+            Label(rect,bubble.text,Mathf.RoundToInt(16*frame.scale),tint);
+        }
         float pitch=BridgeFlight.Pitch(n);
         for(int i=0;i<n;i++){
             string code=table.hand[i];

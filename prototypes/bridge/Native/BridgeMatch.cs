@@ -16,6 +16,7 @@ public sealed partial class BridgeMatch {
     BridgeReview browser;
     int board,limit,seat,seconds=60,review=-1;
     long due,collectUntil,dealtAt;
+    readonly List<BridgeBubble> bubbles=new();
     readonly BridgeFlight[] flights=new BridgeFlight[4];
     bool instant,finished;
     string notice;
@@ -44,6 +45,7 @@ public sealed partial class BridgeMatch {
     void Start(int count){Reset();limit=count;NextDeal();}
     void NextDeal(){
         d=new BridgeDeal(++board,rng);
+        bubbles.Clear();
         dealtAt=now();collectUntil=0;notice=null;Schedule();
     }
     void Schedule(){
@@ -68,7 +70,24 @@ public sealed partial class BridgeMatch {
                 :new BridgeFlight(195+296*d.Turn,530,time);
             if(d.Trick.Count==3)collectUntil=time+1600;
         }
-        d.Act(code);Schedule();
+        int actor=d.Turn;
+        string before=d.Phase;
+        bool shown=d.Revealed,broken=d.Broken;
+        d.Act(code);
+        long stamp=now();
+        bubbles.RemoveAll(b=>stamp-b.start>=1500);
+        void Show(int who,string message){
+            bubbles.Add(new BridgeBubble(who,message,stamp));
+        }
+        if(before=="bidding"){
+            Show(actor,Bid(code));
+            if(d.Phase=="calling")Show(d.Declarer,"Contract "+Bid(d.Contract));
+        }else if(before=="playing"){
+            if(!shown&&d.Revealed)Show(actor,actor==d.Declarer?"Solo":"Partner revealed!");
+            if(!broken&&d.Broken)Show(actor,"Trumps are open!");
+            if(d.Trick.Count==0)Show(d.Winner,"Wins the trick!");
+        }
+        Schedule();
     }
     // A stale click can advance the old turn, never choose for the next one.
     bool Tick(){
@@ -143,7 +162,7 @@ public sealed partial class BridgeMatch {
         v.cards=d.Hands[seat].Select(Card).ToArray();
         string status=collecting?names[d.Winner]+" won":!mine?names[d.Turn]+" thinking":
             seconds==0?"Your turn":"Your turn    "+Math.Max(0,(due-time+999)/1000)+"s";
-        v.activity=new BridgeTable(d,seat,status,collectUntil,collecting,now,scores,notice,instant?null:flights,dealtAt){choice=mine?this.choice:null};
+        v.activity=new BridgeTable(d,seat,status,collectUntil,collecting,now,scores,notice,instant?null:flights,dealtAt){choice=mine?this.choice:null,bubbles=bubbles.ToArray()};
         var opts=mine?d.Options():Array.Empty<string>();
         foreach(string op in opts)Add(d.Phase=="bidding"?Bid(op):Card(op),()=>{notice=null;Move(op);});
         v.secret="Auction    "+Auction()+"\n"+string.Join("    ",names.Select((n,i)=>n+" "+((BridgeTable)v.activity).scores[i]));
