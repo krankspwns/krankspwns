@@ -141,13 +141,32 @@ public sealed partial class BridgeMatch {
     }
     string Outcome()=>d.Contract==null?"All passed":Bid(d.Contract)+(d.Made?" made":" defeated")+"   /   "+
         names[d.Declarer]+(d.Declarer==d.Partner?" solo":" + "+names[d.Partner]);
-    static string PrivateRole(BridgeDeal deal,int seat){
+    static string PrivateRole(BridgeDeal deal,int seat,int lang=0){
+        string T(string en,string zh,string tw)=>lang==1?zh:lang==2?tw:en;
         if(seat==deal.Declarer)return seat==deal.Partner?
-            "You called your own card. You are playing solo.":"You are the declarer. Win the contract with your partner.";
+            T("You called your own card. You are playing solo.","你指定了自己的牌。本局你独自应战。","你指定了自己的牌。本局你獨自應戰。"):
+            T("You are the declarer. Win the contract with your partner.","你是庄家。与搭档一起完成定约。","你是莊家。與搭檔一起完成定約。");
         if(seat==deal.Partner)return deal.Revealed?
-            "You are the declarer’s partner. Help win the contract.":
-            "You hold the called card. You are the secret partner until you play it.";
-        return "You are a defender. Stop the declarer from reaching the target.";
+            T("You are the declarer’s partner. Help win the contract.","你是庄家的搭档。协助庄家完成定约。","你是莊家的搭檔。協助莊家完成定約。"):
+            T("You hold the called card. You are the secret partner until you play it.","你持有指定牌。在打出这张牌之前，你是秘密搭档。","你持有指定牌。在打出這張牌之前，你是秘密搭檔。");
+        return T("You are a defender. Stop the declarer from reaching the target.","你是防守方。阻止庄家完成定约。","你是防守方。阻止莊家完成定約。");
+    }
+    string PrivateCard(BridgeTable table,int lang){
+        string T(string en,string zh,string tw)=>lang==1?zh:lang==2?tw:en;
+        string Player(int i)=>lang!=0&&i==seat?"你":names[i];
+        string calls=string.Join("    ",d.Calls.Select(b=>Player(b.seat)+" "+(b.call=="P"?T("Pass","不叫","不叫"):Bid(b.call))));
+        string card=T("Auction","叫牌","叫牌")+"    "+calls+"\n"+
+            string.Join("    ",table.scores.Select((score,i)=>Player(i)+" "+score));
+        if(d.Phase=="bidding"||d.Phase=="calling")return card;
+        int played=d.Tricks.Sum();
+        card=PrivateRole(d,seat,lang)+"\n"+card+"\n"+T("Target ","目标 ","目標 ")+d.Target+
+            T("    Defenders need "," 墩    防守方需要 "," 墩    防守方需要 ")+(14-d.Target)+
+            T("    "," 墩    "," 墩    ")+(13-played)+T(" remaining"," 墩未打"," 墩未打");
+        if(d.Revealed||d.Partner==seat)
+            card+="\n"+T("Declarer side ","庄家方 ","莊家方 ")+d.SideTricks+T("    Defenders ","    防守方 ","    防守方 ")+(played-d.SideTricks);
+        if(d.Last!=null)card+="\n"+T("Last    ","上一墩    ","上一墩    ")+
+            string.Join("    ",d.Last.Select(c=>Player(c.seat)+" "+Card(c.card)))+"    "+Player(d.Winner)+T(" won"," 胜出"," 勝出");
+        return card;
     }
     string Auction()=>string.Join("    ",d.Calls.Select(b=>names[b.seat]+" "+Bid(b.call)));
     string Show((int seat,string card) c)=>names[c.seat]+" "+Card(c.card);
@@ -183,7 +202,11 @@ public sealed partial class BridgeMatch {
         v.activity=new BridgeTable(d,seat,status,collectUntil,collecting,now,scores,notice,instant?null:flights,dealtAt){choice=mine?this.choice:null,bubbles=bubbles.ToArray()};
         var opts=mine?d.Options():Array.Empty<string>();
         foreach(string op in opts)Add(d.Phase=="bidding"?Bid(op):Card(op),()=>{notice=null;Move(op);});
-        v.secret="Auction    "+Auction()+"\n"+string.Join("    ",names.Select((n,i)=>n+" "+((BridgeTable)v.activity).scores[i]));
+        var table=(BridgeTable)v.activity;
+        v.secret=PrivateCard(table,0);
+#if UNITY_5_3_OR_NEWER || ARCADE_TESTS
+        v.SetPrivateCopy(PrivateCard(table,1),PrivateCard(table,2));
+#endif
         if(d.Phase=="bidding"||d.Phase=="calling"){
             v.phase=d.Phase=="bidding"?"Auction   /   "+BridgeDeal.Points(d.Hands[seat])+" points":
                 "Call a partner card   /   Your own card means solo";
@@ -194,12 +217,6 @@ public sealed partial class BridgeMatch {
             v.phase=Bid(d.Contract)+"    /    "+names[d.Declarer]+" called "+Card(d.Called)+"    /    "+partner;
             v.detail=collecting?string.Join("    ",d.Last.Select(Show)):
                 "Trick "+(d.Tricks.Sum()+1)+"    "+string.Join("    ",d.Trick.Select(Show));
-            v.secret=PrivateRole(d,seat)+"\n"+v.secret;
-            v.secret+=$"\nTarget {d.Target}    Defenders need {14-d.Target}    {13-d.Tricks.Sum()} remaining";
-            if(d.Revealed||d.Partner==seat){
-                v.secret+=$"\nDeclarer side {d.SideTricks}    Defenders {d.Tricks.Sum()-d.SideTricks}";
-            }
-            if(d.Last!=null)v.secret+="\nLast    "+string.Join("    ",d.Last.Select(Show))+"    "+names[d.Winner]+" won";
         }
         if(notice!=null)v.detail=notice+"    /    "+v.detail;
     }

@@ -10,6 +10,8 @@ sealed class BridgeTable {
     public readonly (int seat,string card)[] cards;
     public readonly string status,caption,notice;
     public readonly string[] hand;
+    // Local hand only. Never attach this marker to a seat or a flying card.
+    public readonly int calledSlot=-1;
     public readonly long collectedAt,dealtAt;
     public readonly BridgeFlight[] flights;
     public readonly int[] counts;
@@ -57,6 +59,8 @@ sealed class BridgeTable {
             if(deal.Contract!=null)highCell=System.Array.LastIndexOf(auction,deal.Contract.Replace("N","NT"));
         }
         hand=deal.Hands[seat].ToArray();
+        if(seat!=deal.Declarer&&!deal.Revealed&&deal.Called!=null)
+            calledSlot=System.Array.IndexOf(hand,deal.Called);
         cards=collecting?deal.Last:deal.Trick.ToArray();
         flights=plays==null?new BridgeFlight[cards.Length]:plays.Take(cards.Length).ToArray();
         winner=collecting?deal.Winner:-1;
@@ -175,14 +179,20 @@ public sealed partial class PartyTable {
                     rect.center=center;
                 }
             }
-            if(table.choice?.phase=="playing"&&table.choice.pick==code){
-                rect.y-=7;
+            bool selected=table.choice?.phase=="playing"&&table.choice.pick==code;
+            if(selected)rect.y-=7;
+            if(i==table.calledSlot){
+                // Keep the gold selection border visible inside the violet outline.
+                float pad=selected?4:2;
+                Box(new Rect(rect.x-pad,rect.y-pad,rect.width+2*pad,rect.height+2*pad),new Color(.79f,.62f,.93f));
+            }
+            if(selected){
                 Box(new Rect(rect.x-2,rect.y-2,rect.width+4,rect.height+4),Gold);
             }
             BridgeFace(rect,code,action>=0,state.handActions!=null&&action<0&&state.options.Length>0);
             if(action>=0&&table.choice!=null&&BridgePress(table.choice,rect,code,hand:true)){
-                int selected=table.choice.Tap(code);
-                if(selected==action)Send(action);
+                int tappedAction=table.choice.Tap(code);
+                if(tappedAction==action)Send(action);
             }
         }
         if(table.auction!=null)DrawAuction(table);
