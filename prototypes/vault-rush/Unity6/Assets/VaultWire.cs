@@ -99,6 +99,16 @@ public sealed class VaultLink:IDisposable {
             finally{http.Dispose();}
         });
     }
+    // The web's 'voice' action: op join, sync or leave with the call's session. The seat always comes from this link.
+    // Answers the HTTP status and the reply; a lost connection throws, as a fetch does. A leave still goes out after Farewell.
+    public async Task<(int status,JObject reply)> Voice(string op,string session){
+        if(id==null||token==null)return (409,null);
+        var data=new JObject{["action"]="voice",["code"]=code,["pid"]=id,["tok"]=token,["op"]=op,["session"]=session}.ToString(Formatting.None);
+        using var response=await http.PostAsync(gateway,new StringContent(data,Encoding.UTF8,"application/json"),op=="leave"?CancellationToken.None:cancel);
+        var body=await response.Content.ReadAsStringAsync();
+        JObject reply=null;try{reply=JObject.Parse(body);}catch(JsonException){}
+        return ((int)response.StatusCode,reply);
+    }
     sealed class Denied:Exception {public Denied(string reason):base(reason){}}
     async Task<JObject> Request(string op,string name=null,JObject extra=null){
         var data=new JObject{["action"]=op,["code"]=code,["name"]=name,["pid"]=id,["tok"]=token};

@@ -1,0 +1,25 @@
+{
+    "name": "VaultVoiceLiveKit",
+    "rootNamespace": "",
+    "references": [
+        "VaultVoiceCall",
+        "LiveKit"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "VAULT_LIVEKIT"
+    ],
+    "versionDefines": [
+        {
+            "name": "io.livekit.livekit-sdk",
+            "expression": "2.2.0",
+            "define": "VAULT_LIVEKIT"
+        }
+    ],
+    "noEngineReferences": false
+}
