@@ -1,0 +1,170 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+// Six travellers in sequential practice. Shared online nights stay server-owned.
+public sealed partial class TrainMatch {
+    [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.BeforeSceneLoad)]
+    static void Register()=>PartyTable.Register("last-train",avatar=>new TrainMatch(avatar).Step);
+    static readonly string[] Roles={"Inspector","Medic","Saboteur","Witness","Brave","Careful","Conductor","Guard","Porter","Signalman","Passenger"};
+    static readonly string[] Help={
+        "Check another traveller’s alignment.",
+        "Use one heal and one poison per journey. Choose only one per night.",
+        "Remove all Crew or all Passengers before you are discovered.",
+        "Two sightings per journey. Watch an attack or glimpse a group containing the Saboteur.",
+        "Protect one traveller once. Combined with a heal this causes an overdose.",
+        "Lock your door against an attack once.",
+        "Learn whether a traveller walked tonight.",
+        "Take a fatal attack for another traveller. Change targets each night.",
+        "Watch a door for visitors. Change doors each night.",
+        "Once per journey, cancel removal on a tied ballot.",
+        "Use the discussion and your vote to find the Saboteur."};
+    readonly string[] names={"You","Ollie","Mochi","Casper","Fenn","Pip"},actors={"cat","owl","panda","ghost","fox","rabbit"};
+    readonly Random rng;
+    readonly List<Action> actions=new();
+    readonly List<string> clues=new();
+    readonly int[] all={0,1,2,3,4,5};
+    readonly bool[] alive=new bool[6];
+    int[] roles,runoff;
+    int round,attack,last,sights,known;
+    bool healed,poisoned,spent,signal;
+    string phase="menu",result,ledger;
+    IEnumerable<int> Live=>all.Where(i=>alive[i]);
+    int Find(int r)=>Array.FindIndex(roles,x=>x==r);
+    int Pick(IEnumerable<int> source){
+        var list=source.ToArray();return list.Length==0?-1:list[rng.Next(list.Length)];
+    }
+    string Name(int i)=>i<0?"Skip":names[i];
+    bool Passenger(int i)=>roles[i]==10||roles[i]>=3&&roles[i]<=5;
+    public TrainMatch(string avatar,Random random=null){
+        if(!string.IsNullOrEmpty(avatar))actors[0]=avatar;
+        rng=random??new Random();
+    }
+    void Start(int role){
+        var others=new[]{role==2?0:2,role==1?0:1,10,10,10};
+        roles=new[]{role}.Concat(others.OrderBy(_=>rng.Next())).ToArray();
+        foreach(int i in all)alive[i]=true;
+        clues.Clear();round=sights=0;last=known=-1;result=null;
+        healed=poisoned=spent=false;
+        Begin();
+    }
+    void Begin(){
+        round++;phase="night";signal=false;runoff=null;
+        int bad=Find(2);
+        attack=bad==0?-1:Pick(Live.Where(i=>i!=bad));
+        if(!alive[0]||roles[0]==10)Night("pass");
+    }
+    void Remove(params int[] outIds){
+        foreach(int i in outIds)if(i>=0)alive[i]=false;
+        if(!alive[Find(2)])result="Travellers win";
+        else if(!Live.Any(Passenger)||!Live.Any(i=>roles[i]!=2&&!Passenger(i)))result="Saboteur wins";
+    }
+    void Night(string op,int target=-1){
+        if(op=="attack")attack=target;
+        int doctor=Find(1),bad=Find(2);
+        bool heal=op=="heal"||doctor>0&&alive[doctor]&&!healed&&attack>=0&&rng.Next(4)!=0;
+        healed|=heal;poisoned|=op=="poison";
+        signal=op=="signal";spent|=signal||op=="lock"||op=="cover";
+        last=op=="guard"||op=="post"?target:-1;
+        string report=null;
+        if(op=="check")report=Name(target)+(target==bad?"   bad":"   good");
+        if(op=="manifest")report=Name(target)+(target==bad&&attack>=0?" walked":" stayed in");
+        if(op=="post")report=Name(target)+"   Visitors: "+(attack==target?Name(bad):"none");
+        if(op=="watch"){sights++;report=attack<0?"No attack":"Target   "+Name(attack);}
+        if(op=="glimpse"){
+            sights++;
+            var group=Live.Where(i=>i!=0&&i!=bad).OrderBy(_=>rng.Next()).Take(2).Append(bad).OrderBy(_=>rng.Next());
+            report="One Saboteur   "+string.Join(", ",group.Select(Name));
+        }
+        if(report!=null)clues.Add("Night "+round+"   "+report);
+        int inspector=Find(0);
+        if(inspector>0&&alive[inspector]&&Pick(Live.Where(i=>i!=inspector))==bad)known=bad;
+        bool covered=op=="cover"&&target==attack;
+        int victim=heal||covered||op=="lock"&&attack==0?-1:op=="guard"&&target==attack?0:attack;
+        Remove(victim,covered&&heal?attack:-1,op=="poison"?target:-1);
+        phase="morning";
+    }
+    int Suspect(int voter,IEnumerable<int> pool){
+        var choices=pool.Where(i=>i!=voter).ToArray();
+        if(roles[voter]==0&&choices.Contains(known))return known;
+        return Pick(choices);
+    }
+    int[] candidates;
+    string statements;
+    void Discuss(int accused){
+        candidates=Live.ToArray();
+        var messages=new List<string>();
+        foreach(int i in Live){
+            int target=i==0?accused:Suspect(i,Live);
+            messages.Add(Name(i)+(target<0?" passes":" suspects "+Name(target)));
+        }
+        statements=string.Join("\n",messages);phase="vote";
+    }
+    int[] ballots;
+    void Vote(int choice){
+        ballots=all.Select(i=>!alive[i]?-1:i==0?choice:Suspect(i,candidates)).ToArray();
+        var counts=ballots.Where(i=>i>=0).GroupBy(i=>i).ToArray();
+        var leaders=counts.Where(g=>g.Count()==counts.Max(c=>c.Count())).Select(g=>g.Key).ToArray();
+        ledger=string.Join("\n",Live.Select(i=>Name(i)+"    →    "+Name(ballots[i])));
+        if(leaders.Length>1&&!signal&&runoff==null){
+            runoff=candidates=leaders;phase="tie";return;
+        }
+        int removed=leaders.Length>1&&signal?-1:Pick(leaders.Length==0&&runoff!=null?runoff:leaders);
+        ledger+="\n"+(removed<0?"Nobody removed":Name(removed)+" removed");
+        Remove(removed);phase="result";
+    }
+    public PartyTable.View Step(int index){
+        if(index>=0)actions[index]();
+        actions.Clear();var labels=new List<string>();
+        void Add(string label,Action a){labels.Add(label);actions.Add(a);}
+        var v=new PartyTable.View{title="LAST TRAIN",game="last-train",train=true,actors=actors,names=names};
+        if(phase=="menu"){
+            v.phase="Choose your role";v.detail="Find the Saboteur before the Crew or the Passengers disappear.";
+            foreach(int role in Enumerable.Range(0,Roles.Length))Add(Roles[role],()=>Start(role));
+        }else{
+            int role=roles[0];
+            v.title+="   /   Night "+round;
+            v.names=all.Select(i=>Name(i)+(alive[i]?"":"   OUT")).ToArray();
+            v.secret=Roles[role]+"   /   "+Help[role]+"\n"+string.Join("\n",clues.Skip(Math.Max(0,clues.Count-5)));
+            var others=Live.Where(i=>i!=0);
+            switch(phase){
+                case "night":
+                    v.phase="Cabin actions";v.detail="Check your private card before acting.";
+                    if(role==1){
+                        if(!healed&&attack>=0)Add("Heal "+Name(attack),()=>Night("heal"));
+                        if(!poisoned)foreach(int i in others)Add("Poison "+Name(i),()=>Night("poison",i));
+                    }else if(role==3&&sights<2){
+                        Add("Watch",()=>Night("watch"));Add("Glimpse",()=>Night("glimpse"));
+                    }else if(role==5&&!spent)Add("Lock door",()=>Night("lock"));
+                    else if(role==9&&!spent)Add("Signal stop",()=>Night("signal"));
+                    else{
+                        string op=role switch{0=>"check",2=>"attack",4 when !spent=>"cover",6=>"manifest",7=>"guard",8=>"post",_=>null};
+                        if(op!=null)foreach(int i in others.Where(i=>i!=last))Add(op+" "+Name(i),()=>Night(op,i));
+                    }
+                    Add("Stay in",()=>Night("pass"));break;
+                case "morning":
+                    v.phase="Morning roll call";
+                    v.detail=string.Join("\n",all.Where(i=>!alive[i]).Select(i=>Name(i)+(roles[i]==2?"   bad":"   good")));
+                    if(v.detail=="")v.detail="Everyone is still aboard.";
+                    Add("Continue",()=>{if(result!=null)phase="end";else if(!alive[0])Discuss(-1);else phase="talk";});break;
+                case "talk":
+                    v.phase="Lounge";v.detail="Name a suspect or pass.";
+                    foreach(int i in others)Add(Name(i),()=>Discuss(i));
+                    Add("Pass",()=>Discuss(-1));break;
+                case "vote":
+                    v.phase=runoff==null?"Vote to remove a suspect":"Runoff vote";v.detail=statements;
+                    if(alive[0])foreach(int i in candidates.Where(i=>i!=0))Add(Name(i),()=>Vote(i));
+                    Add(alive[0]?"Skip vote":"Watch vote",()=>Vote(-1));break;
+                case "tie":
+                    v.phase="Tie   /   Vote again";v.detail=ledger;Add("Continue",()=>phase="vote");break;
+                case "result":
+                    v.phase="Ballot results";v.detail=ledger;
+                    Add("Continue",()=>{if(result!=null)phase="end";else Begin();});break;
+                case "end":
+                    v.phase=result;v.detail=string.Join("\n",all.Select(i=>Name(i)+"   "+Roles[roles[i]]));
+                    Add("Board again",()=>Start(role));Add("Change role",()=>phase="menu");break;
+            }
+        }
+        v.options=labels.ToArray();return v;
+    }
+}
