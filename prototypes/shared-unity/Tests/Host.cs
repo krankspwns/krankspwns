@@ -16,6 +16,7 @@ public class PartyTable {
     public class View {
     [NonSerialized] public Func<float,bool,(float needle,float progress)> balance;
         public MapItem[] map;
+        [NonSerialized] public object activity;
         public string game,title,phase,detail,secret,draft,draftLabel;
         public int draftLimit=180;
         public bool poll,train,arcade;

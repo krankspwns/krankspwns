@@ -5,6 +5,7 @@ public sealed partial class PartyTable {
  [Serializable] public class MapItem {public int actionPlusOne;public float x,y,w,h;public string label;}
  [Serializable] public class View {
     [NonSerialized] public Func<float,bool,(float needle,float progress)> balance;
+    [NonSerialized] public object activity;
     public string title,phase,detail,secret,game;
     [NonSerialized] public string draft,draftLabel;
     [NonSerialized] public int draftLimit=180;

@@ -61,6 +61,7 @@ public sealed partial class PartyTable : MonoBehaviour {
     catch(Exception e){error=e.Message;}
  }
  void OnDestroy(){
+    UpdateActivity(null,false);
     stage?.Dispose();
     if(seats!=null)foreach(var seat in seats)seat?.Dispose();
     try{if(engine!=null&&!engine.HasExited)engine.StandardInput.Close();engine?.Dispose();}catch(InvalidOperationException){}
@@ -139,6 +140,7 @@ public sealed partial class PartyTable : MonoBehaviour {
        lastPoll=Time.realtimeSinceStartup;
     }
     if(waiting&&Time.realtimeSinceStartup-sent>10)error="Rules process timed out. Check the player log.";
+    UpdateActivity(state?.activity,!privacy.Hidden&&!waiting&&!privateOpen);
     if(seats==null)return;
     if(state.poll&&!waiting&&!privateOpen&&!Input.GetMouseButton(0)&&Time.realtimeSinceStartup-lastPoll>.5f)Send(-2);
     stage.Animate(reduce?0:Time.time);
@@ -213,6 +215,8 @@ public sealed partial class PartyTable : MonoBehaviour {
     }
     Label(new Rect(510,370,690,184),state.detail,20,Color.white);
  }
+ partial void UpdateActivity(object activity,bool interactive);
+ partial void DrawActivity(ref bool playing);
  partial void DrawCardTable(ref bool handled);
  void OnGUI(){
     var display=Display();
@@ -230,6 +234,7 @@ public sealed partial class PartyTable : MonoBehaviour {
        return;
     }
     if(error!=null||state==null){GUI.Label(new Rect(20,20,900,90),error??"Setting the table...");return;}
+    bool playing=false;DrawActivity(ref playing);if(playing)return;
     Box(new Rect(0,0,1280,63),Ink);
     if(Button(new Rect(18,10,176,42),reduce?"Motion off":"Motion on"))reduce=!reduce;
     Label(new Rect(324,8,552,55),state.title,27,Gold);
