@@ -115,17 +115,19 @@ public sealed partial class PartyTable : MonoBehaviour {
        stage.Base(actor.root.position,SeatScale);
     }
  }
+ partial void ReadFloorKeys(ref bool ownsArrows);
  void Update(){
     if(error!=null)return;
     if(cam)FitCamera();
     if(Input.GetKeyDown(KeyCode.Escape))privateOpen=false;
     if(!privacy.Hidden&&!waiting&&!privateOpen&&state!=null){
+       bool ownsArrows=false;ReadFloorKeys(ref ownsArrows);
        if(state.draft==null)for(int k=0;k<10;k++){
           int slot=page*10+k;
           if(slot<state.options.Length&&Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha0+(k+1)%10))){Send(slot);break;}
        }
-       if(state.draft==null&&page>0&&Input.GetKeyDown(KeyCode.LeftArrow))page--;
-       if(state.draft==null&&(page+1)*10<state.options.Length&&Input.GetKeyDown(KeyCode.RightArrow))page++;
+       if(!ownsArrows&&state.draft==null&&page>0&&Input.GetKeyDown(KeyCode.LeftArrow))page--;
+       if(!ownsArrows&&state.draft==null&&(page+1)*10<state.options.Length&&Input.GetKeyDown(KeyCode.RightArrow))page++;
     }
     if(pending==null&&inbox.TryDequeue(out var line))pending=JsonUtility.FromJson<View>(line);
     if(pending!=null){
