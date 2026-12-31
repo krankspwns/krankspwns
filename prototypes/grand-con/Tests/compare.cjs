@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict');
 const R=require('../../../lib/heist-rules');
 const spots=[[18,20],[50,14],[82,24],[14,55],[86,58],[30,86],[70,84]].map(([x,y])=>({x:x/100,y:y/100}));
-let approaches=0,trails=0,cameras=0;
+let timeoutBallots=0,approaches=0,trails=0,cameras=0;
 let botChecks=0,paths=0,wins=0,votes=0,matches=0,meetings=0;
 const sites=[...R.W.STATIONS,...R.W.TRANSPORT,...R.W.JOINTS,R.W.EMERGENCY,R.W.CCTV];
 let circuits=0,completed=0;
@@ -64,11 +64,31 @@ for await(const line of require('node:readline').createInterface({input:process.
    const players=Array.from({length:a.bad+a.good},(_,i)=>({alive:true,team:i<a.bad?'thief':'staff'}));
    assert.equal(a.winner,R.win({players,joints:[{done:a.done>=1},{done:a.done>=2}]}));wins++;continue;
  }
+ if(a.timeoutBallot){
+   const clock=Date.now;
+   try{
+     let now=20000;
+     Date.now=()=>now;
+     const players=Array.from({length:a.timeoutBallot},(_,i)=>({id:String(i),alive:true,team:i===1?'thief':'staff',jobs:[{done:false}]}));
+     const room={players,step:0,chat:[],history:[]};
+     R.beginVote(room);
+     for(const [i,v] of a.votes.entries())R.vote(room,players[i+1],{step:room.step,targetId:v<0?null:String(v)});
+     now+=24999;R.tick(room);
+     assert.equal(room.phase,'voting');
+     now++;R.tick(room);
+     assert.equal(room.phase,'verdict');
+     assert.equal(room.verdict.ballots[0].target,null);
+     assert.equal(Number(room.verdict.out??-1),a.removed);
+     assert.equal(room.deadline-now,8000);
+     timeoutBallots++;
+   }finally{Date.now=clock;}
+   continue;
+ }
  if(a.votes){
    const electorate=a.votes.map((_,i)=>String(i));
    const room={players:electorate.map(id=>({id,team:'staff',alive:true})),electorate,
      votes:a.votes.map(i=>i<0?null:String(i)),history:[],chat:[],step:0};
-   R.resolveVote(room);assert.equal(a.removed,Number(room.verdict.out??-1));votes++;continue;
+   R.resolveVote(room);assert.equal(a.why,room.verdict.reason);assert.equal(a.removed,Number(room.verdict.out??-1));votes++;continue;
  }
  if(a.reason){matches++;meetings+=a.meetings;continue;}
  const {r,ok,kind,target,right,answers,hits}=JSON.parse(line);
@@ -80,6 +100,7 @@ for await(const line of require('node:readline').createInterface({input:process.
 require("./routes.cjs").finish();
 require("./repairs.cjs").finish();
 require("./statues.cjs").finish();
+assert.equal(timeoutBallots,8);
 assert.equal(approaches,240);
 assert.equal(trails,48);
 assert.equal(cameras,5);

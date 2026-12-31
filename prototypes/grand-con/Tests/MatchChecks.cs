@@ -8,6 +8,7 @@ partial class MuseumMatch {
     static void Emit(object data)=>Console.WriteLine(JsonSerializer.Serialize(data));
     public static void RunChecks(){
         InteractionChecks();
+        BallotChecks();
         CameraChecks();
         FloorChecks();
         ApproachChecks();
@@ -31,7 +32,8 @@ partial class MuseumMatch {
         for(int i=0;i<500;i++){
             int n=rng.Next(2,13);
             var votes=Enumerable.Range(0,n).Select(_=>rng.Next(-1,n)).ToArray();
-            Emit(new{votes,removed=Tally(votes)});
+            var (removed,why)=Result(votes);
+            Emit(new{votes,removed,why});
         }
         for(int seed=0;seed<48;seed++){
             long t=0;
@@ -52,9 +54,14 @@ partial class MuseumMatch {
             int meetings=0;
             for(int tick=0;tick<1200&&m.phase!="finished";tick++){
                 t+=500;
-                if(m.phase=="discussion"){meetings++;Click("Begin vote");}
-                else if(m.phase=="voting")Click("Skip");
-                else if(m.phase=="verdict")Click("Continue");
+                if(m.phase=="discussion"){
+                    meetings++;t=m.lastMeeting+10000;v=m.Step(-2);Click("Begin vote");
+                }
+                else if(m.phase=="voting"){
+                    if(v.options.Contains("Skip")){Click("Skip");Click("Seal vote / Skip");}
+                    else v=m.Step(-2);
+                }
+                else if(m.phase=="verdict"){t=m.deadline;v=m.Step(-2);}
                 else if(m.me.thief&&m.me.alive&&v.options.Any(a=>a.StartsWith("Knock out ")))
                     Click(v.options.First(a=>a.StartsWith("Knock out ")));
                 else if(m.me.thief&&m.me.alive&&tick%12==0&&m.Living.Any(q=>!q.thief)){

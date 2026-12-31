@@ -34,7 +34,7 @@ partial class MuseumMatch {
         m.Knock(thief,m.me);m.Think(medic);
         Require(m.phase=="live","Repeated action before 650ms");
         m.now+=650;m.Think(medic);
-        Require(m.phase=="discussion"&&m.chat.Count==1+m.Living.Count(),"Bot report and alibis");
+        Require(m.phase=="discussion"&&m.report.Contains("reported You")&&m.chat.Count==m.Living.Count(),"Bot report and alibis");
         m.Start();m.phase="live";
         foreach(var p in m.players){p.role="staff";p.pos=new Point(1260,150);}
         thief=m.players[1];thief.role="thief";thief.attack=0;thief.pos=new Point(240,240);

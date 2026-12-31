@@ -1,0 +1,36 @@
+using System;
+using System.Linq;
+
+partial class MuseumMatch {
+    static void BallotChecks(){
+        for(int count=5;count<=12;count++){
+            long time=20000;
+            var m=new MuseumMatch("cat",()=>time,new Random(count));
+            m.size=count;m.Start();m.phase="live";m.Meeting(m.me,null);
+            time=m.deadline;
+            var v=m.Step(-2);
+            Require(m.phase=="voting"&&m.deadline==time+25000,"Voting deadline");
+            Require(v.activity is MuseumBallots fresh&&fresh.choice==null&&!fresh.locked&&fresh.status.Length==count,"Fresh ballot");
+            v=m.Step(Array.IndexOf(v.options,"Finn"));
+            int stale=Array.IndexOf(v.options,"Seal vote / Finn");
+            Require(stale>=0,"Missing confirmation");
+            time=m.deadline-1;
+            v=m.Step(-2);
+            var pending=(MuseumBallots)v.activity;
+            Require(pending.choice=="Finn"&&!pending.locked&&pending.status.Count(s=>s=="Sealed")==count-1,"Vote status");
+            Require(v.options[stale]=="Seal vote / Finn"&&!v.detail.Contains(" voted "),"Leaked choices");
+            var votes=m.players.Skip(1).Select(p=>m.sealedVotes[p.id]).ToArray();
+            time++;
+            v=m.Step(stale);
+            Require(m.phase=="verdict"&&v.detail.StartsWith("You voted Skip")&&m.deadline==time+8000,"Late vote accepted");
+            var ledger=((MuseumBallots)v.activity).ledger;
+            Require(ledger.Sum(g=>g.count)==count&&ledger.Any(g=>g.target=="Skip"&&g.voters.Contains("You")),"Verdict ledger");
+            Require(!m.sealedVotes.ContainsKey(0)&&m.history.Count==1,"Counted unsealed pick");
+            Emit(new{timeoutBallot=count,votes,removed=Array.FindIndex(m.players,p=>!p.alive),m.verdict});
+            time+=7999;v=m.Step(-2);
+            Require(m.phase=="verdict"&&!v.options.Contains("Continue"),"Early verdict exit");
+            time++;m.Step(-2);
+            Require(m.phase=="live"||m.phase=="finished","Verdict timeout");
+        }
+    }
+}

@@ -62,7 +62,16 @@ partial class MuseumMatch {
         t+=1000;v.draft=string.Concat(Enumerable.Repeat("🗝",280));Click("Send message");
         Require(v.draft==""&&m.chat.Last().EndsWith("🗝"),"Unicode limit");
         t+=1000;v.draft=new string('a',281);Click("Send message");Require(v.draft.Length==281,"Oversize rejection");
-        Click("Begin vote");Require(v.draft==null,"Voting editor leak");Click("Finn");Click("Continue");
+        t=m.lastMeeting+9999;v=m.Step(-2);Require(!v.options.Contains("Begin vote"),"Early vote");
+        t++;v=m.Step(-2);Click("Begin vote");
+        Require(v.draft==null&&!v.options.Contains("Lex")&&!v.detail.Contains("Café"),"Voting leak");
+        Click("Finn");Click("Skip");Click("Finn");
+        Require(m.sealedVotes.Count==0&&!v.options.Contains("Seal vote / Skip"),"Draft counted");
+        Click("Seal vote / Finn");
+        Require(!v.options.Any()&&m.sealedVotes.Count==1&&m.phase=="voting","Sealed twice");
+        t+=649;v=m.Step(-2);Require(!v.detail.Contains(" voted "),"Early reveal");
+        t++;v=m.Step(-2);Require(m.phase=="verdict"&&v.detail.Contains("You voted Finn"),"Vote reveal");
+        t=m.deadline;v=m.Step(-2);
         Require(v.detail.Contains("Café Lobby")&&v.detail.Contains("voted"),"Meeting record");
         Require(m.phase=="finished"&&m.reason.Contains("caught"),"Witness vote");
         Click("Play again");Click("Enter museum");
@@ -78,6 +87,8 @@ partial class MuseumMatch {
         Require(!v.detail.Contains("ghost secret")&&v.draft==null,"Ghost discussion leak");
         Click("Ghost chat");Require(v.detail.Contains("ghost secret"),"Ghost history");
         t=m.deadline;v=m.Step(-2);
-        Require(v.draft==null&&!m.history.Last().Contains("ghost secret"),"Private history leak");
+        Require(v.draft==null&&v.activity is MuseumBallots board&&!board.eligible&&!v.options.Contains("Skip"),"Ghost vote");
+        t+=650;v=m.Step(-2);
+        Require(m.phase=="verdict"&&!m.history.Last().Contains("ghost secret")&&!v.detail.Contains("You voted"),"Private history leak");
     }
 }

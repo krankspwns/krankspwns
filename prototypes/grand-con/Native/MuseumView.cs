@@ -99,18 +99,17 @@ partial class MuseumMatch {
             if(history.Count>0)v.detail+="\n\n"+string.Join("\n\n",history);
             Add("Play again",Start);
         }else{
-            v.phase=(phase=="verdict"?verdict:phase)+"    /    "+Math.Max(0,(deadline-now+999)/1000)+"s";
-            v.detail=string.Join("\n",chat);
+            string time=Math.Max(0,SecondsLeft(deadline))+"s";
+            v.phase="Meeting "+(history.Count+(phase=="verdict"?0:1))+"    /    "+phase+"    /    "+time;
             if(phase=="discussion"){
                 if(me.alive){
                     Compose(v);
                     foreach(var p in Living.Where(p=>p!=me))Add("Suspect "+p.name,()=>Post("I suspect "+p.name));
-                }
-                Add("Begin vote",Vote);
-            }else if(phase=="voting"){
-                foreach(var p in Living)Add(p.name,()=>Resolve(p.id));
-                Add("Skip",()=>Resolve(-1));
-            }else Add("Continue",()=>{if(!Won()){Spawn();phase="live";}});
+                }else v.detail="Out of play. Use ghost chat to speak to other ghosts.";
+                v.detail=MeetingHeader()+"\n"+v.detail;
+                if(now-lastMeeting>=10000)Add("Begin vote",Vote);
+                else v.phase+="    /    Voting opens in "+SecondsLeft(lastMeeting+10000)+"s";
+            }else ShowBallots(v);
         }
         if(!me.alive&&!ghostOpen&&phase!="finished"&&phase!="briefing")Add("Ghost chat",()=>ghostOpen=true);
         v.options=labels.ToArray();return v;
