@@ -1,0 +1,17 @@
+{
+  "id": "hd-play-011",
+  "request_sha": "8f316983ae83c0764745e261819167ded6beded9",
+  "tested_sha": "8f316983ae83c0764745e261819167ded6beded9",
+  "checkout_sha": "7c4e69fe5b386d22d5f268a6d6498b18dcac378c",
+  "mode": "quick",
+  "status": "passed",
+  "run": "relay-hd-play-011-retry4",
+  "exit_code": 0,
+  "local_adjustments": [
+    "arm64 Git and LFS",
+    "camera usage metadata",
+    "bundled LiveKit native library",
+    "pilot result logging"
+  ],
+  "scope": "Q1 only. See mac.md for supplemental results and earlier failures."
+}
