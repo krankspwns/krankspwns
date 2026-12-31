@@ -7,6 +7,17 @@ class CollectionCheck {
     static void Main(){
         DisplayChecks.Run();
         MotionChecks.Run();
+        Check(GuestPortrait.Enabled("arcade",Array.Empty<string>()));
+        Check(!GuestPortrait.Enabled("arcade",new[]{"-arcadeCheck","captures"}));
+        Check(!GuestPortrait.Enabled("arcade",new[]{"-partyMultiSeat"}));
+        Check(!GuestPortrait.Enabled("bridge",Array.Empty<string>()));
+        var preference=new GuestPortrait(true,"cat");
+        var isolated=new GuestPortrait(false,"cat");
+        Check(preference.initial=="cat"&&isolated.initial==null);
+        foreach(string value in new[]{null,"","CAT","cat ","cat\n","../cat","hat","not-an-avatar"}){
+            Check(new GuestPortrait(true,value).initial==null);
+            Check(new OfflineRoom(Array.Empty<string>(),value).SelectedAvatar=="fox");
+        }
         var guest=new OfflineRoom();
         Check(guest.Accessory==-1&&!guest.SetAccessory(-2)&&!guest.SetAccessory(14));
         var inventory=new[]{"hat","unknown"};
@@ -64,7 +75,27 @@ class CollectionCheck {
                 string id=view.actors[0];
                 Check(all.Add(id));
                 Check(view.options.Contains("Equip")== (group==0));
+                preference.Begin(view,2);
+                isolated.Begin(view,2);
                 var back=room.Step(2);
+                Check(isolated.Accept(back)==null);
+                string saved=preference.Accept(back);
+                Check(saved==(group==0?id:null)&&preference.Accept(back)==null);
+                var restored=new OfflineRoom(Array.Empty<string>(),id);
+                Check(restored.SelectedAvatar==(group==0?id:"fox")&&restored.Accessory==-1);
+                var reopened=restored.Step(-1);
+                Check(reopened.actors.Distinct().Count()==reopened.actors.Length);
+                Check(restored.Step(6).actors[0]==restored.SelectedAvatar);
+                if(group==0){
+                    Check(restored.RoomHello==room.RoomHello);
+                    preference.Begin(view,3);
+                    Check(preference.Accept(back)==null);
+                    preference.Begin(view,2);
+                    Check(preference.Accept(view)==null&&preference.Accept(back)==null);
+                    preference.Begin(view,2);
+                    reopened.actors[0]="another";
+                    Check(preference.Accept(reopened)==null&&preference.Accept(back)==null);
+                }
                 if(group==0)equipped=id;
                 Check(back.actors[0]==equipped);
                 using var hello=System.Text.Json.JsonDocument.Parse(room.RoomHello);
@@ -81,6 +112,6 @@ class CollectionCheck {
             Check(room.Step(-3).actors[0]==equipped);
         }
         Check(all.Count==46&&new OfflineRoom().Step(-1).actors[0]=="fox");
-        Console.WriteLine("Offline collection passed all 46 previews, equip restrictions and session reset");
+        Console.WriteLine("Offline collection passed all 46 previews, guest portrait restoration, session isolation and equip restrictions");
     }
 }
