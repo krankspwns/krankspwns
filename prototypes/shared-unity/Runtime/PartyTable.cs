@@ -227,7 +227,7 @@ public sealed partial class PartyTable : MonoBehaviour {
  void LayoutStage(){
     string game=state.game??Application.productName;
     int accessory=PracticeAccessory(state);
-    string key=game+":"+accessory+":"+string.Join(",",state.actors);
+    string key=game+":"+state.practiceSeat+":"+accessory+":"+string.Join(",",state.actors);
     if(stageKey==key)return;
     stageKey=key;CloseGear();DisposePracticePiece();
     ClearPhotos();
@@ -245,7 +245,7 @@ public sealed partial class PartyTable : MonoBehaviour {
        if(state.fitting>0)actor.PreparePreview(state.actors[i]);
        stage.Base(actor.root.position,state.fitting>0?actor.root.localScale.x:SeatScale);
     }
-    DressPracticeSeat(accessory);
+    DressPracticeSeat(state.practiceSeat,accessory);
  }
  partial void ReadTaskKeys(ref bool handled);
  partial void ReadFloorKeys(ref bool ownsArrows);
