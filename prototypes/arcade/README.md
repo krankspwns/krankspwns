@@ -9,7 +9,7 @@ Development build only. The legacy web client and production routing stay intact
 | Hidden Alliance | bridge | Bidding, partner call, tricks and boards |
 | Last Laugh | last-laugh | 3–10 seats, opponent swaps, draws, pairs, Joker elimination and draw history |
 | The Grand Con | grand-con | Museum map, navigation, tasks, bots and meetings |
-| Grand Con Gallery | gallery | Lots, forgery, votes and team outcomes |
+| Grand Con Gallery | gallery | 4–12 seats, rotating forgers, original-clue checks, editable claims, majority votes and case files |
 
 The arcade branch assembles these six branches and the avatars branch. Shared artwork lives in ../shared-unity, including the 46 converted characters. Characters equips free looks for the current practice session. Both shops provide previews only. Keep this build private because it contains development practice for restricted titles.
 

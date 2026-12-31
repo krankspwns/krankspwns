@@ -9,7 +9,7 @@ No game has native player sign-off yet. Offline simulation results cover game ru
 | Last Train | C# sequential practice with 14 roles, ghost guesses, whispers, a journey log and local guest room journey tests | Bot parity, native room client, complete role and event coverage, cabin and corridor scenes, lounge, ghost activities and voice |
 | Hidden Alliance | C# bidding, calls, tricks and boards | Unity player checks, complete modes, visuals and owner-authorized rooms |
 | The Grand Con | C# 5–12 seat playtest with movement, four integrated puzzles, transport, statues, theft, rescues, sabotage, meetings and replay | Bot strategy, live chat, detailed museum scenes, direct controls, real group tests and owner-authorized rooms |
-| Gallery | C# practice with eight original cases, forgery, audits and team votes | Unity player checks, collection art, reveal sequences and owner-authorized rooms |
+| Gallery | C# practice for 4–12 seats with eight original cases, rotating forgers, editable claims, audits, team votes and case files | Unity player checks, collection art, reveal sequences and owner-authorized rooms |
 | Shared | 46 converted avatars, prototype stages, private views, offline practice menu, native practice routing, desktop menu, character selector, shop previews, local room service | Standalone room clients, legacy UI and animation parity, avatar equipment, accessibility, audio, help, languages, touch and mobile builds, guest/account access, inventory, progression, friends, invites, shops and room services |
 
 ## Practice checks
@@ -21,7 +21,7 @@ Each game has a Tests/Parity.csproj harness. Run the commands below in each game
 - Crown Clash checks 2,360 scoring rows against web rules, including two-joker hands, 500 bot evaluations and 88 table configurations. Open Settings to change seats, jokers or penalty multipliers before redealing.
 - Hidden Alliance checks legal plays, team disclosure and scoring over 120 deals.
 - Last Train compares winners and ballots across 420 journeys, including 205 runoffs and 13 doubled votes. Focused tests compare 25 Steward cases, Medic inheritance and eight whisper words to web rules. Sequential practice uses one Saboteur and simplified bot choices. Shared nights, additional Saboteur powers and ghost climbing are still pending.
-- Gallery checks grading, tampering and votes over 100 matches. Run `node prototypes/gallery/export-cases.cjs --check` from the repository root to check the eight cases.
+- Gallery checks grading, tampering and votes over 180 matches. Run `node prototypes/gallery/export-cases.cjs --check` from the repository root to check the eight cases.
 - The Grand Con checks all 4096 circuit configurations and 400 timed puzzle attempts. The C# match harness finished 48 seeded matches with 108 meetings. It compared 176 paths, 500 ballots and 108 win scenarios to web rules. Interaction checks include puzzle completion, transport, rescues, witness voting and ghost privacy. Run `node prototypes/grand-con/export-world.cjs --check` for geometry drift. Bots use simplified destination and witness choices and simulated job durations. These results do not establish multiplayer or visual parity.
 - Last Laugh checks draw and placement traces as described below.
 
@@ -40,5 +40,5 @@ The expanded C# parity run matched 16,117 draws across 240 games. The legacy JS 
 
 ## Next work
 
-Extend Gallery practice to the original range of table sizes and Last Train beyond sequential practice. Gallery practice passed 100 headless matches, including 363 lot decisions and 80 tied votes. Test the Last Laugh visuals on a native player when available. Continue remaining native game and shared flows. Require functional, visual and native evidence for every title and shared flow before any performance handoff.
+Extend Last Train beyond sequential practice and implement native functional checks for the arcade. Gallery practice passed 180 headless matches, including 657 lot decisions and 73 tied votes. The local claim editor uses a 180 UTF-16 unit cap and permits immediate edits. Verify keyboard and touch input in Unity. Test the Last Laugh visuals on a native player when available. Continue remaining native game and shared flows. Require functional, visual and native evidence for every title and shared flow before any performance handoff.
 Crown Clash matched 2,360 rows and 500 bot evaluations. Hidden Alliance matched 5,331 actions over 120 deals. Use the same test commands as Last Laugh in crown-clash and bridge.
