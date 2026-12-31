@@ -50,10 +50,11 @@ public sealed partial class PartyTable {
         ApplySound();
     }
     void ApplySound(){
+        if(!tapSource)return; // Focus events can precede Start and the original volume snapshot.
         var options=new TablePreferences(reduce,muted);
         bool audible=options.Audible(privacy.Hidden);
         AudioListener.volume=audible?originalVolume:0;
-        if(!audible&&tapSource)tapSource.Stop();
+        if(!audible)tapSource.Stop();
     }
     void SaveOptions(){
         ApplySound();
