@@ -59,7 +59,7 @@ public sealed class PartyTable : MonoBehaviour {
  }
  void OnDestroy(){
     stage?.Dispose();
-    try{engine?.StandardInput.Close();engine?.Dispose();}catch(InvalidOperationException){}
+    try{if(engine!=null&&!engine.HasExited)engine.StandardInput.Close();engine?.Dispose();}catch(InvalidOperationException){}
  }
  void OnApplicationFocus(bool focus){if(!focus)privateOpen=false;}
  void Scene(){
@@ -95,8 +95,8 @@ public sealed class PartyTable : MonoBehaviour {
           int slot=page*10+k;
           if(slot<state.options.Length&&Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha0+(k+1)%10))){Send(slot);break;}
        }
-       if(Input.GetKeyDown(KeyCode.LeftArrow))page--;
-       if(Input.GetKeyDown(KeyCode.RightArrow))page++;
+       if(page>0&&Input.GetKeyDown(KeyCode.LeftArrow))page--;
+       if((page+1)*10<state.options.Length&&Input.GetKeyDown(KeyCode.RightArrow))page++;
     }
     if(inbox.TryDequeue(out var line)){
        waiting=false;
@@ -161,7 +161,7 @@ public sealed class PartyTable : MonoBehaviour {
        Box(new Rect(x,y,pitch-9,113),state.selected==i?Gold:Color.white);
        Label(new Rect(x,y+10,pitch-9,56),face,35,tint);
        Label(new Rect(x,y+64,pitch-9,24),mark,15,tint);
-       if(!waiting&&!privateOpen&&state.game=="crown-clash"&&state.options.Length==9&&GUI.Button(new Rect(x,y,pitch-9,113),GUIContent.none,GUIStyle.none))Send(i);
+       if(!waiting&&!privateOpen&&(state.game??Application.productName)=="crown-clash"&&state.options.Length>=n&&GUI.Button(new Rect(x,y,pitch-9,113),GUIContent.none,GUIStyle.none))Send(i);
     }
     Label(new Rect(40,510,1200,46),state.detail,18,Color.white);
  }
