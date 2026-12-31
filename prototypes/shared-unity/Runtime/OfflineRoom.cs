@@ -16,6 +16,8 @@ partial class OfflineRoom {
     int section=-1,index;
     Item[] pool;
     Item selected=Roster.Single(a=>a.id=="fox"&&a.group==0);
+    // Only a catalog-backed free selection crosses the local socket.
+    public string RoomHello=>"{\"index\":-1,\"avatar\":\""+selected.id+"\"}";
     PartyTable.View Home(){
         section=-1;
         var actors=new[]{"fox","panda","rabbit","ninja"};
