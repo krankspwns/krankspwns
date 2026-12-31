@@ -14,6 +14,14 @@ public sealed partial class PartyTable {
             foreach(var method in type.GetMethods(BindingFlags.NonPublic|BindingFlags.Static))
                 if(method.IsDefined(typeof(UnityEngine.RuntimeInitializeOnLoadMethodAttribute)))
                     method.Invoke(null,null);
+        View Form(string key)=>new View{editor=key,editorLabel="Letter",submitPlusOne=1,textLimit=500,options=new[]{"Send"}};
+        var first=Form("one");first.RestoreEditor(null);
+        Expect(first.draft==""&&first.draftLimit==500&&first.countCodePoints,"Missing room editor");
+        first.draft="private 🚂";
+        var poll=Form("one");poll.RestoreEditor(first);
+        Expect(poll.draft==first.draft,"Lost draft during poll");
+        var other=Form("two");other.RestoreEditor(poll);
+        Expect(other.draft=="","Draft exposed after recipient change");
         CheckSeats();
         int actions=0;
         for(int repeat=0;repeat<24;repeat++){

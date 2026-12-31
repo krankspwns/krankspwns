@@ -77,13 +77,38 @@ process.env.PARTY_SOCKET=path;
      await host('Resume');
      assert.equal(v.phase,'briefing');await host('Ready');
      peer=await b(-2);assert(peer.options.includes('Ready'));await b(peer.options.indexOf('Ready'));
-     let walked=false;
+     let walked=false,whispered=false,lastWords=false,discussion=false;
      const phases=new Set();
      for(let tick=0;tick<240;tick++){
        elapsed+=6000;
        v=await a(-2);peer=await b(-2);
        phases.add(v.phase);
        if(v.phase==='finished')break;
+       if(v.phase==='night'&&!whispered){
+         for(const [client,view,other] of [[a,v,b],[b,peer,a]])if(view.options.includes('Team chat')){
+           let team=await client(view.options.indexOf('Team chat'));
+           assert.equal(team.textLimit,160);
+           const text='Midnight signal';
+           team=await client({editor:team.editor,index:team.submitPlusOne-1,text});
+           assert(team.secret.includes(text)&&!team.detail.includes(text));
+           const outside=await other(-2);
+           if(!outside.options.includes('Team chat'))assert(!JSON.stringify(outside).includes(text));
+           await client(team.options.indexOf('Back to night'));
+           whispered=true;
+           break;
+         }
+       }
+       if(v.phase==='voteResult'){
+         for(const [client,view,other] of [[a,v,b],[b,peer,a]])if(view.editor){
+           assert.equal(view.textLimit,120);
+           const text='Good luck';
+           const sent=await client({editor:view.editor,index:view.submitPlusOne-1,text});
+           assert(!sent.editor);
+           assert((await other(-2)).detail.includes(text));
+           lastWords=true;
+           break;
+         }
+       }
        if(v.phase==='morning'&&v.map){
          const tile=v.map.find(t=>t.label==='3 minutes');
          v=await a(tile.actionPlusOne-1);
@@ -92,6 +117,17 @@ process.env.PARTY_SOCKET=path;
          assert(v.detail.includes('Undecided'));
        }
        if(v.phase==='discussion'&&v.options.includes('End discussion')){
+         for(const [client,view] of [[a,v],[b,peer]])if(view.editor){
+           assert.equal(view.textLimit,280);
+           const message={editor:view.editor,index:view.submitPlusOne-1,text:'Meet by the window'};
+           const sent=await client(message);
+           assert.notEqual(sent.editor,message.editor,sent.detail);
+           const other=await (client===a?b:a)(-2);
+           assert(other.detail.includes(message.text),other.detail);
+           discussion=true;
+           v=await a(-2);
+           break;
+         }
          await host('Lounge floor');
          assert(v.map.length>=28);
          const tile=v.map.find(t=>t.actionPlusOne>0);
@@ -107,6 +143,7 @@ process.env.PARTY_SOCKET=path;
        }
        if(v.phase==='voting')for(const [client,view] of [[a,v],[b,peer]])if(view.options.includes('Skip'))await client(0);
      }
+     console.log("Message paths",{whispered,lastWords,discussion});
      for(const phase of ['night','morning','discussion','voting','finished'])assert(phases.has(phase),JSON.stringify([...phases]));
    }
    await b(-3);await a(-3);

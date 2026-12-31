@@ -22,6 +22,7 @@ npm ci --ignore-scripts --no-audit --no-fund
 node prototypes/shared-unity/validate.cjs
 node prototypes/arcade/test.cjs
 env -i "$(command -v node)" prototypes/arcade/rooms-test.cjs
+env -i "$(command -v node)" prototypes/arcade/letters-test.cjs
 node test_rules.js
 dotnet run --project prototypes/arcade/Tests/Arcade.csproj
 ```
@@ -47,6 +48,8 @@ In Last Train practice, choose Next on the role menu, then Shared night. Choose 
 For local multiplayer choose Local rooms in both windows, create in one and join the matching code in the other. Add four bots for a six-seat Train journey. The private socket and in-memory room service last only for this session.
 
 Last Train hosts can fill up to 12 seats, switch between shuffled and standard roles, set timed speeches with Open lounge off, and pause or resume a journey. With Open lounge on, choose a time zone at dawn or clear your choice. During discussion, select Lounge floor to walk to an unoccupied tile. Nearby travellers appear as punch targets. Select Read messages to return to the transcript. A Speaker with an unused double vote can choose a Double action for an eligible traveller.
+
+In Last Train local rooms, choose Letters and an eligible human traveller to send a private message. Open Private card in the letterbox to read the current page and use Mark page read to clear its unread count. Drafts stay on this client during polling. Switching recipients, leaving the editor or advancing to another phase can clear a draft. Discussion messages appear to the room. When Team chat is available at night, open Private card to read your team’s messages. Last words become public when sent.
 
 Opening the built arcade player without the launcher selects offline practice. All six practice tables run in C#. Characters, Shop and Royal Shop work offline with session-only free equipment and preview-only paid items. Use the Node launcher for local rooms. The Grand Con is a playtest with 5–12 seats including bots. In the museum briefing choose Practice tasks to rehearse or Enter museum to play. Click a room on the map or choose its name from the actions. The build script uses Node for validation. The original JS version remains available for comparison. The tests exercise the data exchanged with Unity. They do not run the Unity player.
 

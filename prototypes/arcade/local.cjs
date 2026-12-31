@@ -9,9 +9,10 @@ function server(path){
     try{
       let last;
       for await(const raw of readline.createInterface({input:socket})){
-        const action=Number(raw);
+        const input=require('../shared-unity/room-input.cjs')(raw,last);
+        const action=input.index;
         if(!Number.isSafeInteger(action)||action< -3||action>=0&&(!last||action>=last.options.length))break;
-        last=await seat(action);
+        last=await seat(action,input.text);
         if(action===-3)break;
         socket.write(JSON.stringify(last)+'\n');
       }
@@ -33,7 +34,7 @@ function connect(path){
     if(ended||pending)throw Error('Seat unavailable');
     return new Promise((resolve,reject)=>{
       pending={resolve,reject};
-      socket.write(String(i??-1)+'\n');
+      socket.write(JSON.stringify(i??-1)+'\n');
     });
   };
 }
