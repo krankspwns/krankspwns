@@ -79,7 +79,7 @@ partial class MuseumMatch {
         var looks=Enumerable.Range(0,12).OrderBy(_=>wardrobe.Next()).ToArray();
         foreach(var p in players)p.look=looks[p.id];
         var order=players.OrderBy(_=>random.Next()).ToArray();
-        int bad=size<=6?1:2;
+        int bad=MuseumBriefing.Thieves(size);
         for(int i=0;i<bad;i++)order[i].role="thief";
         if(medicEnabled)order[bad].role="medic";
         for(int i=roster.Length-1;i>1;i--){
