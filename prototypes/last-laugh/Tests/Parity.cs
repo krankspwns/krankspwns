@@ -16,6 +16,7 @@ class Parity {
                 Check(Math.Abs(x-a)>=104||Math.Abs(y-b)>=78);
             }
         }
+        int observed=0,received=0,lost=0,hidden=0,matched=0,multiple=0;
         var rng=new Random(9367);
         for(int game=0;game<240;game++){
             int count=3+game%8;
@@ -32,7 +33,17 @@ class Parity {
                     try{r.ShuffleMine();throw new Exception("Locked hand shuffled");}
                     catch(InvalidOperationException){}
                 }
-                var before=new JokerCircle(r);
+                var before=new JokerLocalTable(r);
+                Check((before.watch!=null)==(r.Hands[0].Count==0));
+                if(before.watch!=null){
+                    observed++;
+                    if(before.watch.Length>JokerLocalTable.Rows)multiple++;
+                    Check(before.watch.Select(row=>row.seat).SequenceEqual(
+                        Enumerable.Range(1,count-1).Where(i=>r.Hands[i].Count>0)));
+                    foreach(var row in before.watch)Check(row.hand.SequenceEqual(r.Hands[row.seat]));
+                    Check(before.watch.SelectMany(row=>row.hand).Count(c=>c=="JK")==1);
+                }
+                if(r.Turn==0)Check(!before.last.HasValue);
                 Check(before.book.total==before.total);
                 Check(before.book.rows.All(row=>row.cards.Length>0&&row.cards.Length<=JokerBook.PerRow));
                 for(int i=0;i<count;i++)
@@ -45,13 +56,29 @@ class Parity {
                     Check(before.places[i]==r.Placed.IndexOf(i)+1);
                 }
                 int pick=r.BotPick();
+                string card=r.Hands[r.Source][pick];
                 string pair=r.Draw(pick,out int insert);
+                var after=new JokerLocalTable(r);
+                if(r.Loser>=0||before.source!=0&&before.taker!=0){
+                    Check(!after.last.HasValue);
+                    hidden++;
+                }else{
+                    var note=after.last.Value;
+                    Check(note.card==card&&note.received==(before.taker==0));
+                    Check(note.other==(before.taker==0?before.source:before.taker));
+                    if(note.received)received++;else lost++;
+                    if(pair!=null)matched++;
+                }
+                if(before.watch!=null)foreach(var row in before.watch)Check(row.hand.Length==before.counts[row.seat]);
+                if(r.Loser>=0)Check(after.watch==null);
                 Check(before.total==before.pairs.Sum());
                 Check(before.total+(pair==null?0:1)==r.Pairs.Sum());
                 if(r.Loser>=0)Check(r.Pairs.Sum()==26);
                 Emit(new {move,pick,insert,pair,r.Pairs,r.Discards,r.Hands,r.Taker,r.Source,r.Placed,r.Loser});
             }
         }
+        Check(observed>0&&received>0&&lost>0&&hidden>0&&matched>0&&multiple>0);
+        Console.Error.WriteLine($"{observed} observer views ({multiple} paged), {received} received, {lost} lost, {matched} paired, {hidden} withheld");
         long now=0;
         var table=new LastLaugh("fox",()=>now);
         var v=table.Step(-1);
@@ -71,7 +98,11 @@ class Parity {
             for(int n=0;v.cards!=null&&n<2000;n++){
                 Check(v.actors[0]=="fox"&&v.names.Length==3+i%8);
                 Check(v.poll&&v.drawNumber==n);
-                var circle=(JokerCircle)v.activity;
+                var circle=(JokerLocalTable)v.activity;
+                Check((circle.watch!=null)==(v.cards.Length==0));
+                if(circle.watch!=null)Check(v.options.Length==0&&v.handActions==null&&v.hiddenCount==0);
+                Check(circle.last.HasValue==(n>0&&(v.sourceSeat==0||v.targetSeat==0)));
+                Check(v.secret==null&&!v.detail.Contains("JK"));
                 Check(circle.taker==v.active&&circle.source!=v.active&&circle.counts[0]==v.cards.Length);
                 Check(v.hiddenCount==(v.active==0?circle.counts[circle.source]:0));
                 Check(v.hiddenCount==v.options.TakeWhile(o=>o.StartsWith("Card ")).Count());

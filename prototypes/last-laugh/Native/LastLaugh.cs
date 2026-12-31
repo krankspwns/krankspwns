@@ -116,7 +116,7 @@ public sealed class LastLaugh {
             Add("Rearrange",()=>{round=null;arrangeCount=count;});
         }else{
             var hands=round.Hands;
-            view.activity=new JokerCircle(round,book);
+            view.activity=new JokerLocalTable(round,book);
             view.phase="Turn "+(round.Turn+1)+"   /   "+names[round.Taker]+" draw from "+names[round.Source];
             view.active=round.Taker;
             view.cards=hands[0].Select(c=>c=="JK"?c:c.Substring(1)+c[0]).ToArray();
@@ -142,7 +142,7 @@ public sealed class LastLaugh {
 }
 
 // Snapshot only the public information. No hand references or draw identities.
-sealed class JokerCircle {
+class JokerCircle {
     public readonly int[] counts,pairs,places;
     public readonly int taker,source,total;
     public readonly JokerBook book;
@@ -189,5 +189,19 @@ sealed class JokerFinal {
         losses=scores.Take(order.Length).ToArray();
         this.book=book;
         book.Refresh(round);
+    }
+}
+
+// Local-only snapshot in View.activity. The circle and history never need card identities.
+sealed class JokerLocalTable : JokerCircle {
+    public readonly (string card,int other,bool received)? last;
+    public readonly (int seat,string[] hand)[] watch;
+    public const int Rows=3;
+    public JokerLocalTable(JokerRound round,JokerBook book=null):base(round,book){
+        if(round.Loser>=0)return;
+        last=round.LocalDraw;
+        if(counts[0]==0&&places[0]>0)
+            watch=Enumerable.Range(1,counts.Length-1).Where(i=>counts[i]>0)
+                .Select(i=>(i,round.Hands[i].ToArray())).ToArray();
     }
 }

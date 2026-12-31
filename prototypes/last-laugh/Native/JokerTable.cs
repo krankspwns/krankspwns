@@ -133,6 +133,42 @@ public sealed partial class PartyTable {
         for(int i=0;i<state.options.Length;i++)
             if(Button(new Rect(604+i%2*317,679+i/2*51,307,44),state.options[i],i==1)&&!waiting)Send(i);
     }
+    int jokerWatchPage;
+    void DrawPrivateDraw(JokerLocalTable table){
+        if(!table.last.HasValue)return;
+        var last=table.last.Value;
+        Box(new Rect(590,717,430,66),Velvet);
+        DrawFace(new Rect(599,720,41,58),last.card,Gold,Pearl,true);
+        Label(new Rect(648,719,365,24),"ONLY YOU CAN SEE THIS",14,Gold);
+        string other=state.names[last.other];
+        Label(new Rect(648,742,365,34),last.received?"You took this card from "+other:
+            other+" took this card from you",17,Pearl);
+    }
+    void DrawSafeHands(JokerLocalTable table){
+        var watch=table.watch;
+        int pages=(watch.Length+JokerLocalTable.Rows-1)/JokerLocalTable.Rows;
+        jokerWatchPage=Mathf.Clamp(jokerWatchPage,0,pages-1);
+        Label(new Rect(590,313,650,39),"Safe #"+table.places[0]+"    /    "+watch.Length+" players left",22,Gold);
+        Label(new Rect(590,351,650,29),"Only safe players can watch. Keep these cards private.",16,Pearl);
+        for(int row=0;row<JokerLocalTable.Rows;row++){
+            int index=jokerWatchPage*JokerLocalTable.Rows+row;
+            if(index>=watch.Length)break;
+            var (seat,hand)=watch[index];
+            float y=385+row*109;
+            Box(new Rect(590,y,652,102),seat==table.source?Ruby:Velvet);
+            Label(new Rect(592,y+8,121,36),state.names[seat],18,seat==table.taker?Gold:Pearl);
+            Label(new Rect(592,y+43,121,46),seat==table.taker?"Taking":seat==table.source?"Taken from":
+                hand.Length+(hand.Length==1?" card":" cards"),15,Gold);
+            float pitch=Mathf.Min(65,521f/hand.Length);
+            for(int i=0;i<hand.Length;i++)
+                DrawFace(new Rect(716+i*pitch,y+8,pitch-4,83),hand[i],Gold,Pearl,true);
+        }
+        if(pages>1){
+            if(jokerWatchPage>0&&Button(new Rect(1027,725,69,47),"Prev"))jokerWatchPage--;
+            Label(new Rect(1096,725,75,47),(jokerWatchPage+1)+" / "+pages,16,Pearl);
+            if(jokerWatchPage+1<pages&&Button(new Rect(1171,725,71,47),"Next"))jokerWatchPage++;
+        }
+    }
     partial void DrawCardTable(ref bool handled){
         if(state.game!="last-laugh"||state.drawNotice==null||privateOpen)return;
         float t=Time.time-changed;
@@ -146,6 +182,11 @@ public sealed partial class PartyTable {
         Box(new Rect(18,305,1244,483),Ink);
         if(circle.book.page>=0)DrawJokerBook(circle.book);
         else DrawJokerCircle(circle);
+        if(circle is JokerLocalTable local){
+            DrawPrivateDraw(local);
+            if(local.watch!=null){DrawSafeHands(local);return;}
+        }
+        jokerWatchPage=0;
         string taking=circle.taker==0?"Draw from "+state.names[circle.source]:
             state.names[circle.taker]+" draws from "+state.names[circle.source];
         Label(new Rect(584,313,660,51),"Turn "+(state.drawNumber+1)+"   /   "+taking,23,Gold);
@@ -188,7 +229,7 @@ public sealed partial class PartyTable {
             if(state.handActions!=null&&GUI.Button(slot,GUIContent.none,GUIStyle.none)&&!waiting)
                 Send(state.handActions[i]);
         }
-        if(state.shuffleAction>=0&&Button(new Rect(770,728,290,44),"Shuffle my hand")&&!waiting)
+        if(state.shuffleAction>=0&&Button(new Rect(1027,725,215,47),"Shuffle my hand")&&!waiting)
             Send(state.shuffleAction);
     }
 }
