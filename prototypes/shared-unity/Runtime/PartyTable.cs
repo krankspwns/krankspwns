@@ -112,7 +112,7 @@ public sealed partial class PartyTable : MonoBehaviour {
     catch(Exception e){error=e.Message;}
  }
  void OnDestroy(){
-    CloseGear();
+    CloseGear();DisposePracticePiece();
     DisposeOptions();
     if(tableFont)Destroy(tableFont);
     ClearPhotos();
@@ -226,9 +226,10 @@ public sealed partial class PartyTable : MonoBehaviour {
  float SeatScale=>Mathf.Min(1f,5.7f/seats.Length);
  void LayoutStage(){
     string game=state.game??Application.productName;
-    string key=game+":"+string.Join(",",state.actors);
+    int accessory=PracticeAccessory(state);
+    string key=game+":"+accessory+":"+string.Join(",",state.actors);
     if(stageKey==key)return;
-    stageKey=key;CloseGear();
+    stageKey=key;CloseGear();DisposePracticePiece();
     ClearPhotos();
     CancelRotation();turnAngle=0;
     previewAge=0;
@@ -244,6 +245,7 @@ public sealed partial class PartyTable : MonoBehaviour {
        if(state.fitting>0)actor.PreparePreview(state.actors[i]);
        stage.Base(actor.root.position,state.fitting>0?actor.root.localScale.x:SeatScale);
     }
+    DressPracticeSeat(accessory);
  }
  partial void ReadTaskKeys(ref bool handled);
  partial void ReadFloorKeys(ref bool ownsArrows);

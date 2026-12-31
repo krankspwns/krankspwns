@@ -1,5 +1,6 @@
 const fs=require('node:fs'),assert=require('node:assert/strict'),z=require('node:zlib');
 const {avatars,accessories}=require('../../public/models/avatars/manifest.json');
+assert.equal(fs.readFileSync(__dirname+'/Runtime/GearCatalog.cs','utf8'),require('./gear-catalog.cjs')());
 for(const [folder,roster] of [['Roster',avatars],['Gear',accessories]]){
 const dir=__dirname+'/Runtime/Resources/'+folder+'/';
 assert.deepEqual(fs.readdirSync(dir).filter(n=>n.endsWith('.bytes')).sort(),roster.map(a=>a.id+'.bytes').sort());
