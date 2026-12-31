@@ -180,6 +180,33 @@ class Parity {
                     int original=physical==0?j:physical==j?0:physical;
                     Check(after.names[i]==before.names[original]&&after.actors[i]==before.actors[original]);
                 }
+                string[] Physical(PartyTable.View seatView){
+                    var seats=(JokerMove)seatView.activity;
+                    int controls=seatView.options.Length-seats.count;
+                    var labels=Enumerable.Range(0,controls).Select(k=>seatView.options[seats.ControlAction(k,controls)]).ToArray();
+                    Check(labels[0]=="Deal"&&labels[1]=="Shuffle"&&labels.Last()=="Back");
+                    Check(labels.Contains("Add bot")== (seats.count<10)&&labels.Contains("Remove bot")== (seats.count>3));
+                    Check(labels.Distinct().Count()==controls&&seatView.names[0]=="You"&&seatView.actors[0]=="fox");
+                    return Enumerable.Range(0,seats.count).OrderBy(seats.SeatNumber).Select(k=>seatView.names[k]).ToArray();
+                }
+                var physicalOrder=Physical(after);
+                if(count<10){
+                    var bigger=lobby.Step(Array.IndexOf(after.options,"Add bot"));
+                    Check(Physical(bigger).Take(count).SequenceEqual(physicalOrder));
+                    after=lobby.Step(Array.IndexOf(bigger.options,"Remove bot"));
+                    Check(Physical(after).SequenceEqual(physicalOrder));
+                }
+                if(count>3){
+                    var smaller=lobby.Step(Array.IndexOf(after.options,"Remove bot"));
+                    int lastBot=Array.FindLastIndex(physicalOrder,name=>name!="You");
+                    Check(Physical(smaller).SequenceEqual(physicalOrder.Where((name,k)=>k!=lastBot)));
+                    after=lobby.Step(Array.IndexOf(smaller.options,"Add bot"));
+                    if(j==count-1){
+                        var change=lobby.Step(Array.IndexOf(after.options,"You"));
+                        after=lobby.Step(Array.IndexOf(change.options,physicalOrder[lastBot]));
+                    }
+                    Check(Physical(after).SequenceEqual(physicalOrder));
+                }
                 var pick=lobby.Step(Array.IndexOf(after.options,"You"));
                 Check(pick.selected==0);
                 var undo=lobby.Step(Array.IndexOf(pick.options,after.names[first]));
@@ -327,12 +354,28 @@ class Parity {
             Check(v.phase.StartsWith("Draw history")&&!v.detail.Contains("JK")&&v.detail.Split('\n').Length<=60);
             v=table.Step(0);
             Check(v.pairRank==null&&v.sourceSeat==-1&&v.targetSeat==-1);
+            var finished=v;
             v=table.Step(3);
-            Check(v.activity is JokerMove);
+            Check(v.activity is JokerMove seatsAgain&&seatsAgain.rematch);
             v=table.Step(Array.IndexOf(v.options,"You"));
             v=table.Step(Array.IndexOf(v.options,v.names[1]));
             Check(v.names[0]=="You"&&v.actors[0]=="fox");
+            v=table.Step(Array.IndexOf(v.options,v.names.Length==10?"Remove bot":"Add bot"));
+            var lineup=v;
+            var seatsNext=(JokerMove)v.activity;
+            for(int k=0;k<v.names.Length;k++)Check(seatsNext.held[k]==held.GetValueOrDefault(v.names[k]));
             v=table.Step(Array.IndexOf(v.options,"Back"));
+            var same=(JokerFinal)v.activity;
+            Check(v.names.SequenceEqual(finished.names)&&v.actors.SequenceEqual(finished.actors)&&v.active==finished.active&&
+                v.detail==finished.detail&&same.losses.SequenceEqual(result.losses)&&same.order.SequenceEqual(result.order)&&
+                same.nextCount==lineup.names.Length);
+            v=table.Step(3);
+            Check(v.names.SequenceEqual(lineup.names)&&v.actors.SequenceEqual(lineup.actors));
+            v=table.Step(Array.IndexOf(v.options,"Back"));
+            if(i==79){
+                v=table.Step(1);
+                Check(v.names.SequenceEqual(lineup.names)&&v.actors.SequenceEqual(lineup.actors)&&v.cards!=null);
+            }else v=table.Step(0);
         }
         Check(moves>0&&expired>0);
         Console.Error.WriteLine($"{moves} hand moves and {expired} expired drops");
