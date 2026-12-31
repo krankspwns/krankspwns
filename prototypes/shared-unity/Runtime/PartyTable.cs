@@ -409,6 +409,7 @@ public sealed partial class PartyTable : MonoBehaviour {
     DrawCrownPanel(ref handled);if(handled)return;
     DrawGalleryPanel(ref handled);if(handled)return;
     DrawMuseumTask(ref handled);if(handled)return;
+    DrawBridgeReview(ref handled);if(handled)return;
     DrawCardTable(ref handled);
     if(handled)return;
     if(state.balance!=null&&!privateOpen){
