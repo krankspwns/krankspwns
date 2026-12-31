@@ -27,6 +27,7 @@ partial class MuseumMatch {
         bool inPuzzle=puzzle!=null;
         string chosen=index>=0&&index<labels.Count?labels[index]:null;
         var target=index==-2?floor?.target:null;
+        walked=false;
         if(index==-2&&target==null)MoveOnFloor(elapsed);else floor=null;
         if(!practice)Tick(elapsed);
         if(target is Point destination&&phase=="live"&&previous=="live"&&puzzle==null){
@@ -121,9 +122,15 @@ partial class MuseumMatch {
             }else if(world.closed==r)tile.label="X";
             tiles.Add(tile);
         }
-        void Marker(Point pt,string text)=>tiles.Add(new PartyTable.MapItem{x=(float)pt.x,y=(float)pt.y,label=text});
-        foreach(var p in visible)Marker(p.pos,p.name);
-        if(!me.alive)foreach(var b in bodies.Where(b=>b.victim==me))Marker(b.at,"Down");
+        var guests=new List<MuseumFloor.Guest>();
+        void Marker(Point pt,Player person,bool down=false){
+            string text=down?"Down":person.name;
+            tiles.Add(new PartyTable.MapItem{x=(float)pt.x,y=(float)pt.y,label=text});
+            guests.Add(new MuseumFloor.Guest(pt,text,person.look,!down&&person.bag!=null,
+                !down&&person==me,!down&&!me.alive,down,!down&&(person.path?.Count>0||(person==me&&walked))));
+        }
+        foreach(var p in visible)Marker(p.pos,p);
+        if(!me.alive)foreach(var b in bodies.Where(b=>b.victim==me))Marker(b.at,b.victim,true);
         var prints=new List<(Point,float)>();
         if(me.alive)foreach(var track in tracks.Where(t=>now-t.time<18000&&Sees(me,t.at))){
             float opacity=1-(now-track.time)/18000f;
@@ -137,7 +144,7 @@ partial class MuseumMatch {
             markers.Add((job.site.at,job.dest==null?"!":"↑"));
         for(int i=0;i<Statues.Length;i++)if(pulls[i]<6000)markers.Add((Statues[i].at,"II"));
         if(me.bag!=null)markers.Add((me.bag.dest.at,"Deliver"));
-        Marker(me.pos,"You");
+        Marker(me.pos,me);
         v.phase=Room(me.pos)+"    /    Last count "+publicDone+" of "+publicTotal+(me.alive?"":"    /    Ghost");
         v.detail="Nearby    "+string.Join(", ",visible.Select(p=>p.name))+
             "\n"+(me.bag!=null?"Deliver to "+Room(me.bag.dest.at):me.path?.Count>0?"Walking to "+Room(me.path.Last()):"Choose a destination or job.")+
@@ -148,7 +155,7 @@ partial class MuseumMatch {
         int camera=-1,attackAction=-1,steal=-1;
         if(me.alive){
             foreach(var b in bodies.Where(b=>Sees(me,b.at))){
-                Marker(b.at,"Down");
+                Marker(b.at,b.victim,true);
                 Route("Report "+b.victim.name,b.at,()=>Meeting(me,b),58);
                 if(me.role=="medic"&&!me.rescued&&now-b.time<20000)Route("Revive "+b.victim.name,b.at,()=>Revive(me,b));
             }
@@ -169,9 +176,11 @@ partial class MuseumMatch {
             }
         }
         v.map=tiles.ToArray();
-        v.activity=floor=new MuseumFloor{center=me.pos,jobs=markers.ToArray(),prints=prints.ToArray(),route=me.path?.ToArray()??Array.Empty<Point>()};
+        v.activity=floor=new MuseumFloor{center=me.pos,
+            guests=guests.OrderByDescending(g=>g.down).ThenBy(g=>g.pos.y).ToArray(),
+            jobs=markers.ToArray(),prints=prints.ToArray(),route=me.path?.ToArray()??Array.Empty<Point>()};
         if(me.alive&&me.camera>now){
-            floor.feed=Living.Where(p=>OnCamera(me,p.pos)).Select(p=>(p.pos,p.name,p.bag!=null)).ToArray();
+            floor.feed=Living.Where(p=>OnCamera(me,p.pos)).Select(p=>new MuseumFloor.Guest(p.pos,p.name,p.look,p.bag!=null)).ToArray();
             floor.cameraStatus="CCTV    /    "+SecondsLeft(me.camera)+"s    /    "+
                 (witnessedUntil>now?witnessed:"Move to exit    /    + carrying");
         }

@@ -15,7 +15,7 @@ partial class MuseumMatch {
         public Job(Spot s,Spot d=null){site=s;dest=d;}
     }
     class Player {
-        public int id;
+        public int id,look;
         public string name,role;
         public bool thief=>role=="thief";
         public bool alive=true,known,rescued,emergency=true;
@@ -46,6 +46,8 @@ partial class MuseumMatch {
     readonly List<string> chat=new();
     readonly long[] pulls=new long[2];
     readonly Random random;
+    // Cosmetic shuffling must not change the seeded simulation or signal roles.
+    readonly Random wardrobe=new Random(Guid.NewGuid().GetHashCode());
     readonly Func<long> clock;
     Player[] players;
     Player me=>players[0];
@@ -68,6 +70,8 @@ partial class MuseumMatch {
     }
     void Start(){
         players=Enumerable.Range(0,size).Select(i=>new Player{id=i,name=names[i],role="staff"}).ToArray();
+        var looks=Enumerable.Range(0,12).OrderBy(_=>wardrobe.Next()).ToArray();
+        foreach(var p in players)p.look=looks[p.id];
         var order=players.OrderBy(_=>random.Next()).ToArray();
         int bad=size<=6?1:2;
         for(int i=0;i<bad;i++)order[i].role="thief";

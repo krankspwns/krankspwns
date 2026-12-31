@@ -3,7 +3,27 @@ using static MuseumWorld;
 
 // Each rendered plan carries input for one simulation step only.
 sealed class MuseumFloor {
-    public (Point pos,string name,bool bag)[] feed;
+    public readonly struct Guest {
+        public readonly Point pos;
+        public readonly string name;
+        public readonly int look;
+        public readonly bool bag,own,ghost,down,moving;
+        public Guest(Point pos,string name,int look,bool bag,bool own=false,bool ghost=false,bool down=false,bool moving=false){
+            this.pos=pos;this.name=name;this.look=look;this.bag=bag;
+            this.own=own;this.ghost=ghost;this.down=down;this.moving=moving;
+        }
+        // Each group in the sheet stores still, left stride and right stride.
+        public int Row(float time,bool reduced){
+            if(down)return 12;
+            int stride=0;
+            if(moving&&!reduced){
+                double step=Math.Sin(time/.105);
+                stride=step>.5?1:step<-.5?2:0;
+            }
+            return (own?6:0)+(bag?3:0)+stride;
+        }
+    }
+    public Guest[] feed,guests;
     public string cameraStatus;
     public Point center;
     public (Point at,string symbol)[] jobs;
@@ -34,6 +54,7 @@ sealed class MuseumFloor {
 }
 partial class MuseumMatch {
     MuseumFloor floor;
+    bool walked;
     void MoveOnFloor(long elapsed){
         var input=floor;floor=null;
         if(input==null||phase!="live"||puzzle!=null)return;
@@ -43,7 +64,7 @@ partial class MuseumMatch {
             double distance=Speed*Math.Clamp(elapsed,0L,150L)/1000d;
             double scale=distance/Math.Sqrt(delta.x*delta.x+delta.y*delta.y);
             var end=me.pos.Offset(delta.x*scale,delta.y*scale);
-            if(world.Line(me.pos,end))me.pos=end;
+            if(world.Line(me.pos,end)){walked=distance>0;me.pos=end;}
         }
     }
 }

@@ -4,7 +4,29 @@ using static MuseumWorld;
 
 partial class PartyTable {
     bool inspectFloor;
-    Texture2D museumFloorArt;
+    Texture2D museumFloorArt,museumGuests;
+    void DrawGuest(MuseumFloor.Guest person,float x,float y,float scale,bool camera){
+        if(!museumGuests)museumGuests=Resources.Load<Texture2D>("Museum/guests");
+        Color color=person.down?new Color(1,.4f,.3f):person.own||person.bag?Gold:Color.cyan;
+        if(museumGuests){
+            int row=person.Row(Time.time,reduce);
+            var uv=new Rect(person.look/16f,(15-row)/16f,1/16f,1/16f);
+            var dest=new Rect(x-32*scale,y-40*scale,64*scale,64*scale);
+            var tint=GUI.color;
+            if(person.ghost)GUI.color=new Color(1,1,1,.38f);
+            GUI.DrawTextureWithTexCoords(dest,museumGuests,uv);
+            GUI.color=tint;
+        }else Box(new Rect(x-3,y-3,6,6),color);
+        // The overview compresses 28-unit spawn spacing to seven pixels.
+        // Keep names in the nearby list until the player zooms in.
+        if(camera||(scale<1&&!person.own&&!person.down))return;
+        float above=y-(person.down?15:31)*scale-17;
+        float labelY=above<0?y+17*scale:above;
+        float w=person.name.Length*8+12;
+        var plate=new Rect(Mathf.Clamp(x-w/2,0,MuseumFloor.PlanWidth-w),labelY,w,17);
+        Box(plate,new Color(.03f,.09f,.13f,.86f));
+        Label(plate,person.name,12,color);
+    }
     void DrawMuseumGround(MuseumFloor.Projection plan){
         if(!museumFloorArt)museumFloorArt=Resources.Load<Texture2D>("Museum/floor");
         if(museumFloorArt)
@@ -54,18 +76,16 @@ partial class PartyTable {
             Box(new Rect(x-w/2,y-8,w,16),color);
             Label(new Rect(x-w/2,y-10,w,20),job.symbol,12,Ink);
         }
-        foreach(var m in state.map){
-            if(m.w>0)continue;
-            float x=left+m.x*sx,y=top+m.y*sy;
-            var color=m.label=="You"?Gold:m.label=="Down"?new Color(1,.4f,.3f):Color.cyan;
-            Box(new Rect(x-4,y-4,9,9),color);
-            Label(new Rect(x-40,y>168?y-22:y+3,80,20),m.label,13,color);
-        }
         foreach(var print in f.prints){
             float x=left+(float)print.at.x*sx,y=top+(float)print.at.y*sy;
             var color=new Color(.91f,.78f,.49f,print.opacity);
             Box(new Rect(x-2,y-4,4,5),color);
             Box(new Rect(x-1.5f,y+2,3,2),color);
+        }
+        foreach(var guest in f.guests){
+            float x=plan.X(guest.pos),y=plan.Y(guest.pos);
+            if(x<0||x>MuseumFloor.PlanWidth||y<0||y>MuseumFloor.PlanHeight)continue;
+            DrawGuest(guest,x,y,plan.sx==1?1:.4f,false);
         }
         GUI.EndGroup();
         if(f.feed!=null){DrawCameras(f);return;}
@@ -88,9 +108,9 @@ partial class PartyTable {
             string names="";
             foreach(var person in f.feed){
                 if(!room.Has(person.pos))continue;
-                float px=Mathf.Clamp(lens.X(person.pos),3,77);
-                float py=Mathf.Clamp(lens.Y(person.pos),3,71);
-                Box(new Rect(px-3,py-3,6,6),person.bag?Gold:Color.cyan);
+                float px=Mathf.Clamp(lens.X(person.pos),5,74);
+                float py=Mathf.Clamp(lens.Y(person.pos),9,69);
+                DrawGuest(person,px,py,.28f,true);
                 names+=(names.Length==0?"":" ")+person.name+(person.bag?"+":"");
             }
             Box(new Rect(0,0,80,74),new Color(.47f,.77f,.7f,.07f));

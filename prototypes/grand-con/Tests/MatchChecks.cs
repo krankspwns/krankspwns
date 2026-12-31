@@ -10,6 +10,7 @@ partial class MuseumMatch {
         InteractionChecks();
         BallotChecks();
         CameraChecks();
+        GuestChecks();
         FloorChecks();
         ApproachChecks();
         BotChecks();
