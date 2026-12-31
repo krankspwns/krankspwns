@@ -14,7 +14,7 @@ No game has native player sign-off yet. Offline checks cover rules and menu rout
 
 ## Crown Clash shark attack
 
-Crown branch `251e566` adds the illustrated shark in three tiers, with one to three fins, a breach, sequential card bites and a dive. Up to three sharks start 450 ms apart. The first bite lands after 3.11 seconds. Each bite pauses for 120 ms and the following speed ramp uses the continuous integral of the legacy curve. Bite marks appear one by one from the approach side. The penalty is still scored once at reveal.
+Crown branch `2cce2f7` adds the illustrated shark in three tiers, with one to three fins, a breach, sequential card bites and a dive. Up to three sharks start 450 ms apart. The first bite lands after 3.11 seconds. Each bite pauses for 120 ms and the following speed ramp uses the continuous integral of the legacy curve. Bite marks appear one by one from the approach side. The penalty is still scored once at reveal.
 
 With Playwright and ImageMagick available, run `CHROMIUM_PATH=/usr/bin/chromium node prototypes/crown-clash/export-shark.cjs --check`. Chromium 156 reproduced all 96 poses from the legacy illustrated renderer. Tests covered both directions, one through three cards, all tiers, jaw alignment, release timing, overlapping targets and single scoring. All 2,360 row comparisons, 500 bot comparisons and 24 integrated scenario runs passed. Unity reference compilation passed with 16 serialization warnings.
 
