@@ -27,6 +27,8 @@ internal static class CardArt {
             _=>false
         };
     }
+    // Leave a wider gap between the four scoring rows (1, 1, 2, 3).
+    public static float CrownCenter(int i)=>Center(i,7,123)+48*((i<2?i:i<4?2:3)-1.5f);
     public static float Center(int i,int count,float pitch)=>640+(i-(count-1)*.5f)*pitch;
 }
 
@@ -50,7 +52,9 @@ public sealed partial class PartyTable {
         return marks[index]=texture;
     }
     void DrawFace(Rect r,string code,Color border,Color paper,bool suitFirst=false){
+        if(string.IsNullOrEmpty(code)||code.Length<2){Box(r,Ink);return;}
         var (rank,suit)=CardArt.Decode(code,suitFirst);
+        if(CardArt.Suits.IndexOf(suit)<0){Box(r,Ink);return;}
         Color ink=suit=='H'||suit=='D'||suit=='J'?new Color(.68f,.04f,.14f):Ink;
         Box(new Rect(r.x+2,r.y+4,r.width,r.height),Color.black);
         Box(r,border);
