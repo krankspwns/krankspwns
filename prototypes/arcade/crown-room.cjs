@@ -46,6 +46,19 @@ function crownRoom(){
        board.ages.push(Math.min(1000,Math.max(0,now-times[i])));
      }
    });
+   const verdict=s.rowResults.find(r=>r.row===row-1);
+   // The stage uses the displayed seat indices. Keep the ordinary grid when
+   // a spectator or roster change would shift a strike to a different avatar.
+   if(verdict&&Number.isSafeInteger(verdict.at)&&visible.length===board.seats.length&&
+      verdict.entries.length===visible.length&&verdict.entries.every(e=>visible.some(p=>p.id===e.id))){
+     const seat=id=>visible.findIndex(p=>p.id===id);
+     board.strike={deal:s.round,age:Math.max(0,Math.min(60000,now-verdict.at)),
+       penalty:verdict.penalty,order:verdict.entries.map(e=>seat(e.id)),
+       picks:visible.map(p=>{
+         const id=s.allCalls[p.id]?.[row-1];
+         return id==='-'?-1:seat(id)>=0?seat(id):-2;
+       })};
+   }
    return board;
  }
  reset();

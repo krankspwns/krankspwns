@@ -1,7 +1,48 @@
 using System;
 
 public sealed partial class PartyTable {
+    static void CheckGuestStrikes(PartyTable table){
+        View Verdict(int deal){
+            var board=new RevealPacket{row=1,seats=new[]{0,1,2,3},points=new[]{2,0,2,0},losses=new[]{1,0,1,0},
+                faces=new string[28],ages=new int[28],received=10,
+                strike=new StrikePacket{deal=deal,penalty=2,age=250,order=new[]{3,2,1,0},picks=new[]{1,-2,-1,0}}};
+            Array.Fill(board.ages,-1);
+            for(int i=0;i<4;i++){
+                board.faces[7*i]=new[]{"2S","AS","2H","AH"}[i];
+                board.ages[7*i]=1000;
+            }
+            return new View{localRoom=true,game="crown-clash",names=new[]{"A","B","C","D"},
+                options=new[]{"Reveal next"},reveal=board};
+        }
+        var styles=new System.Collections.Generic.HashSet<string>();
+        for(int d=1;d<=18;d++){
+            var v=Verdict(d);
+            table.BindCrownRoom(v);
+            var strike=table.guestStrike;
+            Expect(strike!=null&&strike.show.penalty==2&&strike.show.tier==2&&strike.show.cards[0].Length==1&&
+                strike.hits[0]==2&&strike.leaders[0]==3&&strike.show.predictions[3]=="A","Wrong guest verdict");
+            styles.Add(strike.show.style);
+            Expect(strike.Playing(10,false)&&!strike.Playing(10,true)&&!strike.Playing(100,false),"Strike timing");
+            strike.skipped=true;
+            v.reveal.received=11;v.reveal.strike.age=1250;table.BindCrownRoom(v);
+            Expect(table.guestStrike==strike&&!strike.Playing(11,false),"Skipped guest strike replayed");
+        }
+        Expect(styles.Count==18,"Missing guest style");
+        var tie=Verdict(19);
+        tie.reveal.faces[0]="AD";tie.reveal.faces[14]="AC";
+        tie.reveal.losses=new int[4];tie.reveal.strike.penalty=0;
+        table.BindCrownRoom(tie);
+        Expect(table.guestStrike.show.clash!=null&&table.guestStrike.hits.Length==0,"Room tie");
+        foreach(var corrupt in new Action<RevealPacket>[]{
+            b=>b.strike.age=1500,b=>b.strike.order[1]=3,b=>b.strike.picks[0]=0,
+            b=>b.losses[0]=0,b=>b.strike.penalty=0,b=>b.strike=null}){
+            var v=Verdict(20);corrupt(v.reveal);table.BindCrownRoom(v);
+            Expect(table.guestStrike==null&&v.activity==v.reveal,"Invalid guest strike displaced board");
+        }
+        Console.WriteLine("18 guest strikes, tie, table order, skip, expiry and invalid verdicts passed");
+    }
     static void CheckRoomReveals(PartyTable table){
+        CheckGuestStrikes(table);
         int count=0;
         for(int size=2;size<=12;size++)for(int row=0;row<=4;row++){
             var board=new RevealPacket{row=row,seats=new int[size],points=new int[size],losses=new int[size],
