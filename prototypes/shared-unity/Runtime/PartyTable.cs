@@ -239,8 +239,10 @@ public sealed partial class PartyTable : MonoBehaviour {
        a.Joint("Arm_R").localRotation=Quaternion.Euler(-100*lift,0,0);
     }
     AnimateTrain();
+    UpdateMuseumView();
  }
  partial void AnimateTrain();
+ partial void UpdateMuseumView();
  static void Box(Rect r, Color c){GUI.color=c;GUI.DrawTexture(r,Texture2D.whiteTexture);GUI.color=Color.white;}
  static void Label(Rect rect,string text,int size,Color c){
     var s=new GUIStyle(GUI.skin.label){fontSize=size,alignment=TextAnchor.MiddleCenter,wordWrap=true,richText=false};
