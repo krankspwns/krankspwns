@@ -18,4 +18,31 @@ cp -R Runtime Editor "$project/Assets/"
 cp manifest.json "$project/Packages/"
 echo "m_EditorVersion: 6000.0.62f1" > "$project/ProjectSettings/ProjectVersion.txt"
 "$editor" -batchmode -quit -projectPath "$project" -buildTarget StandaloneOSX -executeMethod BuildParty.Build -logFile "$project/build.log"
-"$project/Output/$game.app/Contents/MacOS/$game" -screen-fullscreen 0 -screen-width 1280 -screen-height 800 -logFile "$project/player.log"
+player="$project/Output/$game.app/Contents/MacOS/$game"
+unset PARTY_SOCKET
+if [[ "$game" == arcade ]]; then
+  run=$(mktemp -d /tmp/party.XXXXXXXX)
+  export PARTY_SOCKET="$run/table.sock"
+  env -i "$PARTY_NODE" "$src/local.cjs" "$PARTY_SOCKET" &
+  service=$!
+  cleanup(){
+    kill "$service" 2>/dev/null || true
+    wait "$service" 2>/dev/null || true
+    rm -f "$PARTY_SOCKET"
+    rmdir "$run" "$lock"
+  }
+  trap cleanup EXIT
+  for i in {1..100}; do [[ -S "$PARTY_SOCKET" ]] && break; sleep .05; done
+  [[ -S "$PARTY_SOCKET" ]] || exit 1
+  count=${LOCAL_SEATS:-1}
+  [[ "$count" =~ ^[1-6]$ ]] || { echo "Choose 1 to 6 local seats."; exit 2; }
+  clients=()
+  for ((i=1;i<=count;++i)); do
+    "$player" -screen-fullscreen 0 -screen-width 1280 -screen-height 800 -logFile "$project/player-$i.log" &
+    clients+=("$!")
+  done
+  code=0
+  for client in "${clients[@]}"; do wait "$client" || code=$?; done
+  exit "$code"
+fi
+"$player" -screen-fullscreen 0 -screen-width 1280 -screen-height 800 -logFile "$project/player.log"
