@@ -6,10 +6,25 @@ public sealed partial class PartyTable {
     static void Expect(bool ok,string message){
         if(!ok)throw new InvalidOperationException(message);
     }
-    static bool IsTrainSample(string key)=>key=="train-sealed"||key=="train-open";
+    static bool IsTrainSample(string key)=>key=="train-sealed"||key=="train-open"||key=="train-pick"||key=="train-runoff";
     static View TrainSample(View live,string key){
         bool hidden=key=="train-sealed";
         string[] names=live.names.Select(n=>n.Replace(" OUT","")).ToArray();
+        if(key=="train-pick"||key=="train-runoff"){
+            bool first=key=="train-pick";
+            var vote=new TrainVote(first?Enumerable.Range(0,names.Length).ToArray():new[]{2,7},first);
+            var options=new List<string>();
+            foreach(int i in vote.seats){
+                options.Add(names[i]);
+                if(first)options.Add("Double "+names[i]);
+            }
+            options.AddRange(new[]{"Skip","React","Write letter","Pin suspect"});
+            if(first)vote.Toggle();
+            vote.Select(first?11:TrainVote.Skip);
+            return new View{game=live.game,title=live.title,phase=first?"Vote":"Runoff",train=true,
+                names=names,actors=live.actors,detail=first?"Time left    32s":"Only tied travellers enter the runoff.",
+                activity=vote,options=options.ToArray()};
+        }
         var rows=names.Select((name,i)=>(name,i==0?"Skip":names[1],i==2?2:1)).ToArray();
         return new View{game=live.game,title=live.title,phase="Ballot result",train=true,
             names=names,actors=live.actors,detail=hidden?"Votes open in the final journey log.":"Highest vote total.",
@@ -328,7 +343,7 @@ public sealed partial class PartyTable {
                     yield return Choose("Continue");
                     Expect(Read().phase=="Morning roll call"&&Read().actors.Length==12,"Shared night did not resolve");
                     capture(route);
-                    foreach(string sample in new[]{"train-open","train-sealed"}){
+                    foreach(string sample in new[]{"train-pick","train-runoff","train-open","train-sealed"}){
                         pose(sample);
                         yield return FrameOnly;
                         capture(sample);

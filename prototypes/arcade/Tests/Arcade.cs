@@ -53,6 +53,13 @@ public sealed partial class PartyTable {
             foreach(int action in Scenario(()=>table.pending,Capture,sample=>{
                 if(IsTrainSample(sample)){
                     var visual=TrainSample(table.pending,sample);
+                    if(visual.activity is TrainVote vote){
+                        int index=vote.Action(visual);
+                        Expect(index>=0&&visual.options[index]==(sample=="train-pick"?"Double "+visual.names[11]:"Skip"),"Vote confirmation");
+                        Expect(vote.seats.Length==(sample=="train-pick"?12:2)&&visual.secret==null,"Candidate count or role leak");
+                        staged=sample;
+                        return;
+                    }
                     var ballot=(TrainBallot)visual.activity;
                     Expect(visual.secret==null&&table.pending.phase=="Morning roll call","Train fixture disclosure");
                     Expect(sample=="train-sealed"?ballot.rows==null&&ballot.alignment==null:
@@ -187,7 +194,7 @@ public sealed partial class PartyTable {
                 Expect(table.Dispatch(table.pending,action),"Unexpected desktop fallback");
                 actions++;
             }
-            Expect(seen.Count==174&&seen.Count(IsTrainSample)==2&&seen.Contains("joker-seating")&&seen.Count(IsJokerPrivateSample)==3&&seen.Contains("joker-final")&&seen.Contains("joker-pairs")&&seen.Contains("last-laugh-three")&&seen.Contains("last-laugh")&&seen.Contains("bridge-bid")&&seen.Contains("bridge-call")&&seen.Contains("bridge-lead")&&seen.Contains("museum-briefing")&&seen.Contains("crown-calls")&&seen.Contains("crown-showdown")&&seen.Contains("gallery-claims")&&seen.Contains("gallery-ballot")&&staged==null,"Missing capture");
+            Expect(seen.Count==176&&seen.Count(IsTrainSample)==4&&seen.Contains("joker-seating")&&seen.Count(IsJokerPrivateSample)==3&&seen.Contains("joker-final")&&seen.Contains("joker-pairs")&&seen.Contains("last-laugh-three")&&seen.Contains("last-laugh")&&seen.Contains("bridge-bid")&&seen.Contains("bridge-call")&&seen.Contains("bridge-lead")&&seen.Contains("museum-briefing")&&seen.Contains("crown-calls")&&seen.Contains("crown-showdown")&&seen.Contains("gallery-claims")&&seen.Contains("gallery-ballot")&&staged==null,"Missing capture");
         }
         Console.WriteLine("24 six-game practice checks passed with "+actions+" actions");
     }

@@ -204,12 +204,14 @@ public sealed partial class PartyTable {
             if(IsTrainSample(key)){
                 var display=Display();
                 int bright=0;
-                for(int y=411;y<545;y++)for(int x=65;x<750;x+=2){
+                bool choosing=state.activity is TrainVote;
+                int top=choosing?676:411,bottom=choosing?723:545;
+                for(int y=top;y<bottom;y++)for(int x=65;x<750;x+=2){
                     int row=Screen.height-1-(int)(display.y+y*display.scale);
                     var pixel=pixels[row*Screen.width+(int)(display.x+x*display.scale)];
                     if(pixel.r>180&&pixel.g>150)bright++;
                 }
-                Expect(bright>130,"Missing train ballot content");
+                Expect(bright>(choosing?1200:130),"Missing train ballot content for "+key);
                 state=savedTrain;savedTrain=null;
             }
             if(IsJokerSample(key)){
