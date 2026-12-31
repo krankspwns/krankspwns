@@ -76,6 +76,7 @@ public partial class Encounter {
             bool self=id==link.id;
             if(!actors.TryGetValue(id,out var avatar)){
                 avatar=actors[id]=new VaultModel(Equipment.Body((string)p["av"],(string)p["acc"]));
+                avatar.Wear((string)p["acc"]);
                 poses[id]=new Rig(avatar);strikes[id]=0;
             }
             Transform root=avatar.root;
@@ -93,7 +94,7 @@ public partial class Encounter {
             float hurt=1-Ease(0,330,now-p.Value<long>("hit"));
             bool lying=Lies(p,now),riding=Ms(p,"rocketUntil")>now;
             root.position=pos;
-            AnimateRunner(pose,root,dist>.45f||sliding||lying||riding?0:dist,dt,lift,age,0,0,
+            if(!avatar.Dressed)AnimateRunner(pose,root,dist>.45f||sliding||lying||riding?0:dist,dt,lift,age,0,0,
                           ref pose.stridePhase,ref pose.walkWeight);
             PoseRunner(p,pose,root,self?Heading:p.Value<float>("angle"),pos.y-ClassicFootY(pos)-.02f,now,dt);
             if(p.Value<long>("hit")>strikes[id]){

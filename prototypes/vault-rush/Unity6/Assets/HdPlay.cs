@@ -10,7 +10,7 @@ using UnityEngine.Rendering.Universal;
 public partial class Encounter
 {
     static readonly bool HdWanted=!Arg("-classicMap")&&Environment.GetEnvironmentVariable("VAULT_MAP")!="classic";
-    static bool HdOn=>Refined&&HdWanted;
+    public static bool HdOn=>Refined&&HdWanted;
     HdMap hd;
     readonly List<Vector3> crowd=new();
     int chased=-1; // the frame the follow camera last ran

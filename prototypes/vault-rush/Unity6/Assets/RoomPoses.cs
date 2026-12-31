@@ -48,6 +48,8 @@ public partial class Encounter
         if(Yes(p,"rushAt")){X=.57f;Y=Num(p,"rushAngle");}
         Y-=wind*(braced?.14f:.52f);if(hammer)Z-=.14f*wind;
 
+        // The avatar's own idle, walk and run come first. Everything below bends that pose.
+        rig.model.Move(dt,flat||Yes(p,"robot")?0:rig.pace*(1-slide)*(1-.65f*jab),false);
         float bend=0,up=0,draw=0,raise=0,reach=0,plant=0,lean=0,look=0,finish=0;
         if(cast is float a){
             float reset=1-Rise(75,480,a),snap=Rise(-184,0,a);up=Rise(-790,-490,a);bend=Rise(-1000,-765,a)*reset;draw=Rise(-550,-245,a)*(1-snap);raise=up*(1-Rise(-58,215,a));up*=reset;
@@ -91,7 +93,12 @@ public partial class Encounter
                 bool stood=slide==0&&!airborne&&!moving;Add(torso,.51f*lean-.2f*draw);Add(head,-.28f*lean);
                 // These avatars have no elbow, so the arm follows the middle of the web pose's two halves.
                 var above=new Vector3(-1.04f+.67f*reach+.52f*finish,-1+1.42f*up-.34f*reach-.88f*finish,-.36f-.44f*draw+1.52f*reach).normalized;var fore=new Vector3(-.28f+.26f*reach,.28f+1.25f*raise-.44f*reach-.95f*finish,1-1.78f*draw+.56f*reach).normalized;
-                var to=above+fore*.9f;to.z=-to.z;right.localRotation=Quaternion.Slerp(right.localRotation,Quaternion.FromToRotation(new Vector3(-.3f,-1,0),to),bend);
+                above.z=-above.z;fore.z=-fore.z;
+                if(rig.elbow){
+                    // The elbow leads the hand, then the forearm straightens through the release.
+                    right.localRotation=Quaternion.Slerp(right.localRotation,Quaternion.FromToRotation(rig.palm,above),bend);
+                    rig.elbow.localRotation=Quaternion.Slerp(Quaternion.identity,Quaternion.Inverse(right.localRotation)*Quaternion.FromToRotation(rig.palm,fore),bend);
+                }else right.localRotation=Quaternion.Slerp(right.localRotation,Quaternion.FromToRotation(rig.palm,above+fore*.9f),bend);
                 Add(head,-.1f*reach,.37f*look-.22f*reach);Add(left,-1.42f*look+.88f*reach);
                 if(stood){leftLeg.localPosition+=Vector3.back*.1f*plant;rightLeg.localPosition+=Vector3.forward*.085f*plant;Add(leftLeg,-.46f*plant+.27f*reach);Add(rightLeg,.38f*plant+.24f*reach);drop+=.05f*plant;}
             }

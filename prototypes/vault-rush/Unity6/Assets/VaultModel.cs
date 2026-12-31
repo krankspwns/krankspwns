@@ -6,7 +6,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 
 // Exporter writes rest transforms in world space. Mirror Z once at import.
-public class VaultModel
+public partial class VaultModel
 {
     [Serializable] class Node { public string name; public int parent; public float[] pos; }
     [Serializable] class Part { public int node, count, tri, texture, glow; public int style; public bool skin, twoSided, shadow; public float metal; }
@@ -31,10 +31,13 @@ public class VaultModel
             // Map by hierarchy indices. Repeated eye and socket names are intentional.
             Transform Counterpart(Transform t)=>t==original.root?root:Counterpart(t.parent).GetChild(t.GetSiblingIndex());
             bones=Array.ConvertAll(original.bones,Counterpart);
+            kit=original.kit;Rest();
             return;
         }
         if(enhanced) templates[id]=this;
-        LoadBody(id);
+        // A finished body when the HD map is on. The older look stays for comparison runs.
+        if(!(Encounter.HdOn&&LoadDressed(id)))LoadBody(id);
+        Rest();
     }
     bool highlighted;
     public void Highlight(Material mask){

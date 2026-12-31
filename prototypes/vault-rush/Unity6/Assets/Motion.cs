@@ -11,16 +11,19 @@ public partial class Encounter
     static readonly Color Spark=new(1.9f,.68f,.055f,1);
     sealed class Rig
     {
+        public readonly VaultModel model; public readonly Transform elbow; public readonly Vector3 palm;
         public readonly Transform eyeL,eyeR,mouth;
         public readonly Transform hips,torso,head,left,right;
         public readonly Transform[] leg;
         public readonly Vector3 hipRest;
         public readonly Vector3[] rest;
         public Rig(VaultModel m){
+            model=m;
             eyeL=m.Joint("eyeL");eyeR=m.Joint("eyeR");mouth=m.Joint("MouthOpen");
             hips=m.Joint("Hips");torso=m.Joint("Torso");head=m.Joint("Head");
             left=m.Joint("Arm_L");right=m.Joint("Arm_R");
             leg=new[]{m.Joint("Leg_L"),m.Joint("Leg_R")};
+            elbow=m.Joint("Elbow_R");palm=elbow?elbow.localPosition.normalized:new Vector3(-.3f,-1,0);
             hipRest=hips.localPosition;
             rest=new[]{leg[0].localPosition,leg[1].localPosition};
         }

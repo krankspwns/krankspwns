@@ -7,9 +7,10 @@ Written and compared with the web game outside Unity. Nothing here has run on Me
 - HD map, gems, chests, crates, gear in the hand, both Guardians and their ten attacks.
 - Match screen, menus, sounds, lobby and results.
 - First-person hands for all avatars (`HdHands.cs`). Fourteen poses match the web view. First person is the normal view when HD is on.
-- Full-body moves and cameras (`RoomPoses.cs`). Joint angles match the web in 16 of 18 poses. The two spear throw poses differ in the right arm because these bodies have no elbow.
+- Full-body moves and cameras (`RoomPoses.cs`). Joint angles match the web in all 18 poses, checked on the fox, princess and robot.
+- All 46 avatars with their web finish, moves and 14 accessories (`HdAvatar.cs`, `HdRunner.shader`). Bodies come from the shared roster. Every checked joint matches the web to within 0.1 mm through standing, walking, jogging, running, backing up and celebrating. Player rings and ground shadows are in. Not yet run in Unity.
 
-Still open: 43 avatar bodies, robot suits, charge and swing effects on weapons, impact bursts, magnet field ring, voice chat, podium characters.
+Still open: robot suits, charge and swing effects on weapons, impact bursts, magnet field ring, voice chat, podium characters.
 
 ## Phase 6A implementation checkpoint
 
@@ -32,7 +33,7 @@ The Unity lab currently supports an offline, fixed-deal Classic encounter, Fox, 
 
 ## Roster
 
-The authoritative inventory for asset preparation is `public/models/avatars/manifest.json`. Verify entitlements separately against the account API. There are 46 models, three exported and 43 outstanding.
+The authoritative inventory for asset preparation is `public/models/avatars/manifest.json`. Verify entitlements separately against the account API. All 46 are in `Resources/Roster`.
 
 | Tier | Exported | Still to export and validate |
 |---|---|---|

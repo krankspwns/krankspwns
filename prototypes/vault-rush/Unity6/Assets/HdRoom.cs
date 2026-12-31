@@ -12,7 +12,7 @@ public partial class Encounter
     static readonly string[] AllGear={"bubble","mine","magnet","hook","medkit","rocket","spear","hammer","bomb","net"}; // the server's ITEMS order
     HdItems items; HdGuardian[] hdGuards; readonly Dictionary<string,List<HdItems.Figure>> pool=new(); readonly Dictionary<string,int> taken=new();
     readonly Dictionary<HdItems.Figure,Material[]> tinted=new(); readonly Dictionary<string,long> bankSeen=new(); readonly Dictionary<long,float> healSince=new();
-    Material supplyEdge,supplyFill,bubbleLook,bubbleWorn; Mesh supplyRing,supplyBand,bubbleMesh;
+    Material supplyEdge,supplyFill,bubbleLook,bubbleWorn; Mesh supplyRing,supplyBand,bubbleMesh,footRing,footShade; Material shadeLook; readonly Material[] footLooks=new Material[5];
 
     static float Num(JToken g,string k,float other=0)=>g[k]==null||g[k].Type==JTokenType.Null?other:g[k].Type==JTokenType.Boolean?((bool)g[k]?1:0):(float)g[k];
     static long Ms(JToken g,string k)=>g[k]==null||g[k].Type==JTokenType.Null?0:(long)(double)g[k];
@@ -28,6 +28,9 @@ public partial class Encounter
         items=new HdItems(hd);
         hdGuards=new[]{new HdGuardian(hd,items,false,WebFloor),new HdGuardian(hd,items,true,WebFloor)};
         supplyEdge=hd.Make("HdSheet");supplyFill=hd.Make("HdSheet");supplyFill.SetVector("_Tint",HdMap.Linear(0x76ffdb));supplyFill.SetFloat("_Power",.9f);supplyEdge.SetFloat("_Power",.95f);
+        footRing=HdGuardian.Flat(.635f/.71f,1,48);footShade=HdGuardian.Flat(0,1,24);shadeLook=hd.Make("HdSheet");shadeLook.SetVector("_Tint",HdMap.Linear(0x141a24));shadeLook.SetFloat("_Power",.22f);
+        // Ally, rival, sped up, you, and anyone in a free-for-all.
+        for(int i=0;i<5;i++){footLooks[i]=hd.Make("HdSheet");footLooks[i].SetVector("_Tint",HdMap.Linear(new[]{0x45ffcf,0xff5367,0xfff4a9,0x62ffef,0xffcc69}[i]));footLooks[i].SetFloat("_Power",1);}
         supplyRing=HdGuardian.Flat(.94f,1,64);supplyBand=HdGuardian.Flat(.955f,1,64);
     }
     HdItems.Figure Next(string name)
@@ -289,6 +292,10 @@ public partial class Encounter
         foreach(var p in snapshot["players"]){
             string id=(string)p["id"];if(!actors.TryGetValue(id,out var body)||body==null||!body.root.gameObject.activeInHierarchy)continue;
             var root=body.root;var feet=Web(root.position);var rig=Frame3(root);
+            // A soft shadow and a coloured ring mark where everyone stands.
+            float floor=WebFloor(feet.x,feet.z);bool team=Yes(lobby,"team")&&localRunner!=null,ally=team&&Num(p,"side")==Num(localRunner,"side"),self=id==link.id;
+            Lay(footShade,shadeLook,new(feet.x,floor+.05f,feet.z),.5f);
+            Lay(footRing,footLooks[team?ally?0:1:Ms(p,"boost")>now?2:self?3:4],new(feet.x,floor+.07f,feet.z),team&&ally&&!self?.71f*1.22f:.71f);
             // The sack grows quickly at first, then keeps bulging.
             float bag=Num(p,"bag"),load=bag>0?.13f+.05f*Sqrt(bag/25):0;
             if(load>0){var s=Next("sack");s.show[s["coins"]]=bag>=60;s.root=rig*Set(new(0,.62f+load*.5f,-.3f-load),0,load);items.Draw(s);}
