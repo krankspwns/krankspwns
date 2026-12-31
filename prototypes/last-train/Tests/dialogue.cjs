@@ -1,6 +1,7 @@
 const assert=require('node:assert/strict');
 const strategy=require('../../../public/last-train-test-strategy');
-let count=0;
+let count=0,variants=0;
+const styles=new Set();
 module.exports=t=>{
  const {role,round,scenario,power,names,pid}=t;
  const players=names.map((name,id)=>({name,id:String(id),alive:true}));
@@ -15,11 +16,21 @@ module.exports=t=>{
  if(power==='post'&&!blocked)report('post',{targetId:'2',ids:['3']});
  const me={role,group:t.bad?'saboteur':'crew',reports,nightChoice:choice,allies:[],
    used:{lock:t.spent,cover:t.spent,double:t.spent,signal:t.spent}};
- const bot={pid,memory:{match:1,round,blocked,medicine:choice,attackId:'2'}};
- const line=strategy.statement(bot,{match:1,meId:'1',players,me,round,mix:t.mix.map(role=>({role}))});
- // Browser personas vary the greeting and role introduction. Compare the actual statement.
- const body=t.text.slice(t.text.indexOf('. ')+2);
- assert(line.includes(body),JSON.stringify({role,scenario,line,body}));
- count++;
+ const match=t.match||1;
+ if(t.match){
+   players[3].alive=false;
+   if(t.bad)me.allies=[players[2]];
+   styles.add(strategy.persona(pid));
+   variants++;
+ }
+ const bot={pid,memory:{match,round,blocked,medicine:choice,attackId:'2'}};
+ const line=strategy.statement(bot,{match,meId:'1',players,me,round,mix:t.mix.map(role=>({role}))});
+ assert.equal(t.text,line,JSON.stringify({role,scenario,line,text:t.text}));
+ if(!t.match)count++;
 };
-module.exports.finish=()=>{assert.equal(count,133);console.log('133 role statements matched the browser strategy');};
+module.exports.finish=()=>{
+ assert.equal(count,133);
+ assert.equal(variants,528);
+ assert.equal(styles.size,4);
+ console.log('133 role statements and 528 full lines across four personalities matched the browser strategy');
+};

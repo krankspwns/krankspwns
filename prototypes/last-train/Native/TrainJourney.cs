@@ -55,7 +55,7 @@ sealed partial class TrainJourney {
         alive=Enumerable.Repeat(true,size).ToArray();
         last=Enumerable.Repeat(-1,size).ToArray();ResetEvidence();nightClaims=null;
         sights=new int[size];spent=new bool[size];
-        ResetHonours();DealQuests();log.Clear();reports.Clear();winner=null;round=0;leader=-1;
+        ResetHonours();dialogueMatch=standings[0].journeys+1;DealQuests();log.Clear();reports.Clear();winner=null;round=0;leader=-1;
         healed=poisoned=false;phase="briefing";
     }
     void Remove(int[] outs,bool atNight){

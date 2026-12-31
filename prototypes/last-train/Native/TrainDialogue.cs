@@ -43,7 +43,7 @@ sealed partial class TrainJourney {
         }
     }
     static string Availability(bool used)=>used?"already used.":"still available.";
-    string Statement(int i){
+    string CoreStatement(int i){
         if(Bad(roles[i]))return CoverStory(i);
         var m=night.moves[i];
         if(night.roles[i]!=roles[i]&&(roles[i]=="inspector"||roles[i]=="medic")){
