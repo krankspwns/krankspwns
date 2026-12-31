@@ -185,15 +185,17 @@ public sealed partial class PartyTable {
         Expect(cam&&seats?.Length==state.actors.Length,"Missing camera or actors");
         var frame=new Texture2D(Screen.width,Screen.height,TextureFormat.RGB24,false);
         try{
+            if(key=="museum-briefing")Expect(!privateOpen,"Secret card open during public capture");
             frame.ReadPixels(new Rect(0,0,Screen.width,Screen.height),0,0);
             frame.Apply();
             var pixels=frame.GetPixels32();
             if(key.StartsWith("fitting-"))CheckPreview(key,pixels);
             if(key.StartsWith("museum-"))CheckMuseumPuzzle(key,pixels);
-            if(IsMeetingSample(key)){
+            if(IsMeetingSample(key)||key=="museum-briefing"){
                 Expect(museumMeeting&&museumMeeting.width==1024&&museumMeeting.height==512,"Missing meeting portraits");
                 var d=Display();
                 (int faceX,int faceY)=key switch {
+                    "museum-briefing"=>(150,267),
                     "museum-voting"=>(95,483),
                     "museum-verdict" or "museum-tie" or "museum-skip"=>(80,342),
                     "museum-winners" or "museum-roles"=>(345,463),
@@ -208,7 +210,7 @@ public sealed partial class PartyTable {
                     if(p.r>p.b+15)variation++;
                 }
                 Expect(variation>12,"Missing first portrait for "+key);
-                state=savedMuseum;savedMuseum=null;
+                if(key!="museum-briefing"){state=savedMuseum;savedMuseum=null;}
             }
             if(IsFloorSample(key)){
                 Expect(museumFloorArt&&savedMuseum!=null,"Missing museum floor art or live table");

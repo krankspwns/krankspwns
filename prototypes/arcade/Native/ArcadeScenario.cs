@@ -328,6 +328,10 @@ public sealed partial class PartyTable {
                     }
                     yield return Choose("90s discussion");
                     Expect(Read().detail.Contains("90 seconds"),"Museum discussion setting");
+                    Expect(Read().activity is MuseumBriefing setup&&setup.looks.Length==6&&
+                        setup.looks.Distinct().Count()==6&&setup.discussion==90&&setup.medic&&
+                        setup.card.look==setup.looks[0],"Museum roster and role");
+                    capture("museum-briefing");
                     yield return Choose("Disable medic");
                     Expect(Read().actors.Distinct().Count()==Read().actors.Length,"Duplicate museum character");
                     yield return Choose("Enable medic");
