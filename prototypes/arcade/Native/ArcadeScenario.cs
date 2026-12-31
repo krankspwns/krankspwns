@@ -543,6 +543,11 @@ public sealed partial class PartyTable {
                     Expect(gallery==Choose("Gallery"),"Map route mismatch");
                     yield return gallery;
                     capture(route);
+                    foreach(string locale in new[]{"floor-zh","floor-zht"}){
+                        pose(locale);
+                        yield return FrameOnly;
+                        capture(locale);
+                    }
                     foreach(string sample in new[]{"museum-discussion","museum-ghost-chat","museum-voting",
                         "museum-verdict","museum-tie","museum-skip","museum-winners","museum-roles","museum-history","museum-history-zh","museum-history-zht",
                         "museum-inspect","museum-statue-wait","museum-statue-pulling","museum-signals","museum-guests","museum-close","museum-ghost","museum-cctv","museum-exhibit","museum-lit","museum-blackout"}){
