@@ -45,6 +45,7 @@ exports.check=t=>{
  night.index=1;
  for(const i of t.living)if(R.activeRole(room,players[i])!=='rest')submit(i);
  R.resolveNight(room);
+ assert.deepEqual(players.filter(p=>room.stats?.[p.id]?.saves).map(p=>p.id),t.saver<0?[]:[id(t.saver)]);
  assert.equal(room.signalRound===t.round,t.signal);
  assert.equal(room.gag?.id??null,id(t.gag));
  assert.deepEqual(players.filter(p=>p.alive).map(p=>p.id),t.after.map(id));
@@ -70,4 +71,13 @@ exports.ghost=t=>{
  const g=room.ghosts.p0;
  ghosts.add(g.kind);
  assert.deepEqual(g.roles??g.ids.map(()=>'saboteur'),t.jobs);
+};
+
+exports.honours=t=>{
+ const players=t.roles.map((role,i)=>({id:id(i),role,alive:!t.stats[i].outRound}));
+ const history=t.stats.flatMap((s,i)=>s.outRound?[{round:s.outRound,outs:[players[i]]}]:[]);
+ const stats=Object.fromEntries(t.stats.map((s,i)=>[id(i),s]));
+ const room={players,history,stats,round:t.round,winner:t.winner==='Saboteurs win'?'bad':'good',settings:{}};
+ R.finish(room);
+ assert.deepEqual(room.awards,{eye:t.sharp.map(id),liar:t.liars.map(id),guard:t.guardians.map(id)});
 };

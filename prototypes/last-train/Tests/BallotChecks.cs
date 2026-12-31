@@ -46,6 +46,9 @@ sealed partial class TrainJourney {
                 if(m.phase=="tie"||m.removedSeat<0)Check(ballot.departure==null,"spurious launch");
                 else Check(ballot.departure.seat==m.removedSeat&&ballot.departure.Age==0,"wrong departing seat");
                 Check(!v.options.Contains("Journey log"),"live log");
+                Check(v.secret.Contains("PUBLIC RECORD")&&!v.secret.Contains("Attack:"),"public history");
+                Check(v.secret.Contains("You    Ollie ×2")==!seal,"history sealing");
+                if(!first)Check(v.secret.Contains("Runoff "),"runoff history");
                 if(seal){
                     hidden++;
                     Check(ballot.rows==null&&!v.detail.Contains("×2")&&!v.detail.Contains("You    Ollie"),"sealed vote");
@@ -82,7 +85,9 @@ sealed partial class TrainJourney {
                 time+=1249;
                 var before=m.Step(-2);
                 Check(before.poll&&((TrainBallot)before.activity).alignment==null,"6999ms");
+                Check(before.secret.Contains("Alignment pending"),"early history result");
                 time++;
+                Check(!m.Step(-2).secret.Contains("Alignment pending"),"stale history result");
                 var after=(TrainBallot)m.Step(-2).activity;
                 Check(after.alignment==(TrainNight.Bad(m.roles[seat])?"Saboteur":"Good"),"7000ms");
                 Check((after.rows==null)==seal,"reveal exposed votes");

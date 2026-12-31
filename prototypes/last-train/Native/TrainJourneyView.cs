@@ -32,6 +32,7 @@ sealed partial class TrainJourney {
         foreach(int i in Live){
             int choice=i==0?target:BotVote(i);
             bool boost=DoubleBallot(i,choice,doubleVote);
+            CountChoice(i,choice,boost?2:1);
             if(boost)spent[i]=true;
             if(choice>=0)tally[choice]+=boost?2:1;
             votes.Add((Name(i),choice<0?"Skip":Name(choice),boost?2:1));
@@ -45,6 +46,7 @@ sealed partial class TrainJourney {
         if(top.Length>1&&!night.signal&&!runoff){
             outcome="Vote again between "+string.Join(", ",top.Select(Name))+".";
             ballotText=ledger;
+            RecordBallot(false,-1);
             candidates=top;runoff=true;SetPhase("tie",7,5);return;
         }
         int removed=night.signal&&top.Length>1?-1:Pick(top.Length==0&&runoff?candidates:top);
@@ -52,6 +54,7 @@ sealed partial class TrainJourney {
         ballotText=ledger;
         outcome=night.signal&&top.Length>1?"Signal Stop prevented a runoff.":
             removed<0?"Everyone abstained.":top.Length>1||top.Length==0?"Random choice after the runoff.":"Highest vote total.";
+        RecordBallot(runoff,removed);
         SettlePrediction(removed);
         if(removed>=0)Remove(new[]{removed},false);
         VoteResult(removed);
@@ -77,7 +80,7 @@ sealed partial class TrainJourney {
         if(spent[0])card+="\nOne-use power spent";
         if(alive[0]&&phase=="responses"&&role=="medic"&&!night.Stopped(0))card+="\nAttack target: "+Name(night.attack);
         if(!alive[0]&&!eventsOn)card+="\nPractice coins    "+coins[0];
-        return card+"\n"+string.Join("\n",reports);
+        return card+"\n"+string.Join("\n",reports)+PublicRecord();
     }
     public PartyTable.View Step(int index){
         if(Expired())index=-2;
@@ -169,11 +172,15 @@ sealed partial class TrainJourney {
                     Add("Continue",AfterVote);
                     break;
                 case "end":
+                    FinishHonours();
                     v.phase=winner;
                     v.detail=string.Join("\n",roles.Select((r,i)=>Name(i)+"    "+Title(r)));
                     if(locked)v.detail+="\n"+GuessResult();
                     Add("Journey log",()=>phase="history");Add("Play again",()=>Start(preferred));
-                    Add("Change table",()=>phase="size");Add("Back",()=>phase="exit");break;
+                    Add("Change table",()=>{standings=null;phase="size";});Add("Back",()=>phase="exit");
+                    if(honours!=null)Add("Journey awards",()=>phase="awards");break;
+                case "awards":
+                    v.phase="Journey awards";v.activity=medals;v.detail=honours;Add("Back",()=>phase="end");break;
                 case "history":
                     v.phase="Journey log";v.detail=string.Join("\n\n",log);Add("Back",()=>phase="end");break;
             }

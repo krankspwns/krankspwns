@@ -35,13 +35,20 @@ sealed partial class TrainJourney {
                         Console.WriteLine(JsonSerializer.Serialize(new{
                             shared=true,m.round,m.rotation,a.roles,a.living,
                             moves=a.moves.Select(x=>new{x.power,x.target,x.attack}),
-                            a.attack,a.executor,a.sleep,a.blocked,a.disguise,a.frame,a.gag,a.silent,a.signal,
+                            a.attack,a.executor,a.saver,a.sleep,a.blocked,a.disguise,a.frame,a.gag,a.silent,a.signal,
                             walks=a.walks.Select(w=>new[]{w.by,w.to}),after=m.Live,m.winner,
                             suspicious=a.living.Select(a.Suspicious),walked=a.living.Select(a.Walked)
                         }));
                     }
                     if(m.phase!="end"||m.winner==null)throw new Exception("Stalled "+role+" "+n);
                     if(m.locked&&!view.detail.Contains(m.GuessResult()))throw new Exception("Missing ghost result");
+                    var snapshot=m.honours;
+                    Click("Journey awards");
+                    if(view.detail!=snapshot||!snapshot.Contains("Guardian")||view.activity!=m.medals||m.medals.recipients.Length!=3)throw new Exception("Missing honours");
+                    Click("Back");
+                    if(m.standings.Any(s=>s.journeys!=1))throw new Exception("Duplicate award");
+                    Console.WriteLine(JsonSerializer.Serialize(new{honours=true,m.roles,m.round,m.winner,
+                        m.sharp,m.liars,m.guardians,stats=m.stats.Select(s=>new{s.eye,s.heat,s.saves,s.outRound})}));
                     Click("Journey log");Click("Back");Click("Change table");
                 }
             }
