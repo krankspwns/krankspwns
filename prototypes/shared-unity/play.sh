@@ -75,8 +75,10 @@ if [[ "$game" == arcade ]]; then
   [[ "$count" =~ ^[1-6]$ ]] || { echo "Choose 1 to 6 local seats."; exit 2; }
   if [[ "${NATIVE_ROOMS:-0}" == 1 ]]; then unset PARTY_NODE PARTY_RULES; fi
   clients=()
+  flags=(-screen-fullscreen 0 -screen-width 1280 -screen-height 800)
+  if ((count>1)); then flags+=(-partyMultiSeat); fi
   for ((i=1;i<=count;++i)); do
-    "$player" -screen-fullscreen 0 -screen-width 1280 -screen-height 800 -logFile "$project/player-$i.log" &
+    "$player" "${flags[@]}" -logFile "$project/player-$i.log" &
     clients+=("$!")
   done
   code=0

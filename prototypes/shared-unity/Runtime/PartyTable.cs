@@ -31,6 +31,27 @@ public sealed partial class PartyTable : MonoBehaviour {
  float sent,changed;
  Vector2 scroll,privateScroll;
  static Color Ink=new Color(.037f,.062f,.12f), Gold=new Color(1,.78f,.34f);
+ const string PortraitKey="party.guest.avatar.v1";
+ GuestPortrait portrait;
+ void LoadPortrait(){
+    bool enabled=GuestPortrait.Enabled(Application.productName,Environment.GetCommandLineArgs());
+    string saved=null;
+    if(enabled){
+       try{saved=PlayerPrefs.GetString(PortraitKey,"");}
+       catch(PlayerPrefsException){UnityEngine.Debug.LogWarning("Guest character unavailable.");}
+    }
+    portrait=new GuestPortrait(enabled,saved);
+ }
+ void ConfirmPortrait(View view){
+    string id=portrait?.Accept(view);
+    if(id==null)return;
+    try{
+       PlayerPrefs.SetString(PortraitKey,id);
+       PlayerPrefs.Save();
+    }catch(PlayerPrefsException){
+       UnityEngine.Debug.LogWarning("Guest character applies for this session only.");
+    }
+ }
  partial void StartChecks();
  void Start(){
     Application.targetFrameRate=60;
@@ -42,11 +63,12 @@ public sealed partial class PartyTable : MonoBehaviour {
           Send(-1);
           return;
        }
+       LoadPortrait();
        var node=Environment.GetEnvironmentVariable("PARTY_NODE");
        var rules=Environment.GetEnvironmentVariable("PARTY_RULES");
        if(string.IsNullOrEmpty(node)||string.IsNullOrEmpty(rules)){
           if(Application.productName!="arcade")throw new InvalidOperationException("Missing practice module.");
-          OpenOffline(Environment.GetEnvironmentVariable("PARTY_SOCKET"));
+          OpenOffline(Environment.GetEnvironmentVariable("PARTY_SOCKET"),portrait.initial);
           StartChecks();
           return;
        }
@@ -56,6 +78,7 @@ public sealed partial class PartyTable : MonoBehaviour {
        engine.StartInfo.EnvironmentVariables.Clear();
        var socket=Environment.GetEnvironmentVariable("PARTY_SOCKET");
        if(!String.IsNullOrEmpty(socket))engine.StartInfo.EnvironmentVariables["PARTY_SOCKET"]=socket;
+       if(portrait.initial!=null)engine.StartInfo.EnvironmentVariables["PARTY_GUEST_AVATAR"]=portrait.initial;
        engine.OutputDataReceived+=(_,e)=>{if(e.Data!=null)inbox.Enqueue(e.Data);};
        engine.Start();
        engine.BeginOutputReadLine();
@@ -104,6 +127,7 @@ public sealed partial class PartyTable : MonoBehaviour {
     waiting=true;
     sent=Time.realtimeSinceStartup;
     try{
+       portrait?.Begin(state,index);
        if(!RouteSeat(state,index,EncodeAction)&&!Dispatch(state,index)){
           engine.StandardInput.WriteLine(EncodeAction(index));
           engine.StandardInput.Flush();
@@ -276,6 +300,7 @@ public sealed partial class PartyTable : MonoBehaviour {
     if(pending!=null){
        waiting=false;
        var next=pending;pending=null;
+       ConfirmPortrait(next);
        next.RestoreEditor(state);
        BindRoomActivity(next);
        BindCrownRoom(next);
