@@ -10,15 +10,13 @@ sealed partial class TrainJourney {
         if(alive[0]&&night.gag!=0&&speech!=null)speeches.Add((round,speech));
         ledger=string.Join("\n",Live.Select(i=>{
             if(i==night.gag)return Name(i)+" is silenced";
-            if(i!=0&&roles[i]=="inspector"){
-                string claim=InspectorClaim(i);
+            if(i!=0){
+                string claim=Statement(i);
                 speeches.Add((round,claim));
                 return Name(i)+"    "+claim;
             }
-            int suspect=i==0?accused:Suspect(i);
-            if(i==0&&speech!=null)return "You    "+speech;
-            if(i==0)return suspect<0?"You pass":"You suspect "+Name(suspect);
-            return Name(i)+(suspect<0?" passes":" suspects "+Name(suspect));
+            if(speech!=null)return "You    "+speech;
+            return accused<0?"You pass":"You suspect "+Name(accused);
         }));
         log.Add("Lounge "+round+"\n"+ledger);
         OpenVote();
