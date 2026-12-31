@@ -77,7 +77,14 @@ public sealed partial class PartyTable {
     }
     float savedYaw;
     bool savedInside;
+    int languageBefore;
     void StagePose(string sample){
+        if(sample.StartsWith("language-")){
+            Expect(HomeScreen,"Language control missing");
+            SetLanguage(sample=="language-zh"?1:2,true);
+            Expect(sample=="language-"+language.Code&&tableFont,"Missing Chinese system font");
+            return;
+        }
         if(sample.StartsWith("hint-")){
             Expect(!guide.Open&&turnHints&&CanGuide&&HeaderTitle==PracticeTip(state),"Guide did not return to hints");
             return;
@@ -282,6 +289,16 @@ public sealed partial class PartyTable {
             frame.ReadPixels(new Rect(0,0,Screen.width,Screen.height),0,0);
             frame.Apply();
             var pixels=frame.GetPixels32();
+            if(key.StartsWith("language-")){
+                Expect(key=="language-"+language.Code,"Unexpected menu language");
+                foreach(string option in state.options){
+                    string text=Caption(option);
+                    Expect(text!=option,"Missing menu translation for "+option);
+                    foreach(char ch in text)Expect(tableFont.HasCharacter(ch),"Missing menu glyph "+ch);
+                }
+                Expect(PlayerPrefs.GetInt(LanguageKey,-1)==languageBefore,"Language check modified settings");
+                SetLanguage(0,false);
+            }
             if(key.StartsWith("hint-")){
                 Expect(HeaderTitle!=null&&HeaderTitle==turnHint&&HeaderTitle!=state.title,"No active turn hint");
                 var display=Display();
@@ -557,6 +574,7 @@ public sealed partial class PartyTable {
         }finally{Destroy(frame);}
     }
     void CheckOptions(){
+        languageBefore=PlayerPrefs.GetInt(LanguageKey,-1);
         int before=PlayerPrefs.GetInt(PreferencesKey,-1);
         Expect(tapSource&&tapClip&&tapSource.clip==tapClip&&tapClip.samples==1200&&
             tapClip.frequency==TablePreferences.Rate,"Missing table tap");

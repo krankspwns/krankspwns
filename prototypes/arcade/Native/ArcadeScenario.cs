@@ -283,6 +283,12 @@ public sealed partial class PartyTable {
         }
         var first=Read();
         Expect(first.game=="arcade"&&first.routes?.Length==6,"Missing arcade");
+        foreach(string key in new[]{"language-zh","language-zht"}){
+            pose(key);
+            yield return FrameOnly;
+            capture(key);
+            Expect(Read()==first&&Choose("Crown Clash")==0&&Choose("Characters")==6,"Language changed route order");
+        }
         foreach(var (group,name,id) in new[]{("Characters","Cat","cat"),("Shop","Ghost","ghost"),("Royal Shop","Star Witch","witch")}){
             yield return Choose(group);
             yield return Choose(name);
