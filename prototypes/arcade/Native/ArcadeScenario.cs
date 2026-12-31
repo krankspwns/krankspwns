@@ -406,6 +406,11 @@ public sealed partial class PartyTable {
                     pose("calls-final");
                     yield return FrameOnly;
                     capture("calls-final");
+                    var board=((CrownCallSheet)Read().activity).board;
+                    Expect(board.deals==1&&board.order.Length==4&&board.ranks[0]==1,"Missing Crown session");
+                    pose("crown-session");
+                    yield return FrameOnly;
+                    capture("crown-session");
                     yield return Choose("Deal again");
                     Expect(Read().activity==null,"Stale call sheet after redeal");
                     Expect(Read().cards?.Length==7,"Redeal failed");

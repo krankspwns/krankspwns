@@ -90,6 +90,12 @@ public sealed partial class PartyTable {
                     book.auction=true;
                     staged=sample;return;
                 }
+                if(sample=="crown-session"){
+                    var sheet=(CrownCallSheet)table.pending.activity;
+                    foreach(var entry in sheet.board.order)
+                        Expect(entry.points==sheet.Points(entry.seat,true),"Session and first deal disagree");
+                    staged=sample;return;
+                }
                 if(sample=="calls-first"||sample=="calls-final"){
                     var sheet=(table.pending.activity as CrownShowdown)?.sheet??table.pending.activity as CrownCallSheet;
                     Expect(sheet!=null&&sheet.rows==(sample=="calls-first"?1:4)&&sheet.Count==4,"Missing calls");
@@ -347,7 +353,7 @@ public sealed partial class PartyTable {
                 Expect(table.Dispatch(table.pending,action),"Unexpected desktop fallback");
                 actions++;
             }
-            Expect(seen.Count==249&&seen.Contains("gallery-first-case")&&seen.Contains("museum-full")&&seen.Count(k=>k.StartsWith("leave-"))==6&&seen.Contains("joker-recent")&&seen.Contains("joker-flip")&&seen.Contains("joker-calm")&&seen.Contains("bridge-review")&&seen.Contains("bridge-history")&&seen.Contains("train-awards")&&seen.Contains("calls-first")&&seen.Contains("calls-final")&&seen.Contains("ballot-zh")&&seen.Contains("ballot-zht")&&seen.Contains("floor-zh")&&seen.Contains("floor-zht")&&seen.Contains("museum-history-zh")&&seen.Contains("museum-history-zht")&&seen.Contains("brief-zh")&&seen.Contains("brief-zht")&&seen.Count(k=>k.StartsWith("guide-"))==12&&seen.Contains("language-zh")&&seen.Contains("language-zht")&&seen.Count(k=>k.StartsWith("hint-"))==6&&seen.Count(k=>k.StartsWith("example-"))==12&&!tutorial.Open&&seen.Contains("museum-close")&&seen.Contains("museum-guests")&&seen.Count(IsGallerySample)==5&&seen.Contains("train-aisle")&&seen.Contains("train-cabin")&&seen.Count(IsTrainSample)==13&&seen.Contains("joker-seating")&&seen.Count(IsJokerPrivateSample)==5&&seen.Contains("joker-final")&&seen.Contains("joker-pairs")&&seen.Contains("last-laugh-three")&&seen.Contains("last-laugh")&&seen.Contains("bridge-bid")&&seen.Contains("bridge-call")&&seen.Contains("bridge-lead")&&seen.Contains("museum-briefing")&&seen.Contains("crown-calls")&&seen.Contains("crown-showdown")&&seen.Contains("gallery-claims")&&seen.Contains("gallery-ballot")&&staged==null,"Missing capture");
+            Expect(seen.Count==250&&seen.Contains("crown-session")&&seen.Contains("gallery-first-case")&&seen.Contains("museum-full")&&seen.Count(k=>k.StartsWith("leave-"))==6&&seen.Contains("joker-recent")&&seen.Contains("joker-flip")&&seen.Contains("joker-calm")&&seen.Contains("bridge-review")&&seen.Contains("bridge-history")&&seen.Contains("train-awards")&&seen.Contains("calls-first")&&seen.Contains("calls-final")&&seen.Contains("ballot-zh")&&seen.Contains("ballot-zht")&&seen.Contains("floor-zh")&&seen.Contains("floor-zht")&&seen.Contains("museum-history-zh")&&seen.Contains("museum-history-zht")&&seen.Contains("brief-zh")&&seen.Contains("brief-zht")&&seen.Count(k=>k.StartsWith("guide-"))==12&&seen.Contains("language-zh")&&seen.Contains("language-zht")&&seen.Count(k=>k.StartsWith("hint-"))==6&&seen.Count(k=>k.StartsWith("example-"))==12&&!tutorial.Open&&seen.Contains("museum-close")&&seen.Contains("museum-guests")&&seen.Count(IsGallerySample)==5&&seen.Contains("train-aisle")&&seen.Contains("train-cabin")&&seen.Count(IsTrainSample)==13&&seen.Contains("joker-seating")&&seen.Count(IsJokerPrivateSample)==5&&seen.Contains("joker-final")&&seen.Contains("joker-pairs")&&seen.Contains("last-laugh-three")&&seen.Contains("last-laugh")&&seen.Contains("bridge-bid")&&seen.Contains("bridge-call")&&seen.Contains("bridge-lead")&&seen.Contains("museum-briefing")&&seen.Contains("crown-calls")&&seen.Contains("crown-showdown")&&seen.Contains("gallery-claims")&&seen.Contains("gallery-ballot")&&staged==null,"Missing capture");
         }
         Console.WriteLine("24 six-game practice checks passed with "+actions+" actions");
     }

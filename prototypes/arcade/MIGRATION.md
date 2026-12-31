@@ -12,6 +12,12 @@ No game has native player sign-off yet. Offline checks cover rules and menu rout
 | Gallery | C# practice for 4–12 seats with eight illustrated cases, rotating forgers, guided and timed turns, editable claims, private bot audits, animated verdicts and clue reveals, case files and team standings with confetti | Unity player checks, artwork and reveal animation review, live room timing and owner-authorized rooms |
 | Shared | 46 converted avatars with three fitting room clips each, prototype stages, private views, six practice guides with 18 interactive examples and optional turn hints, saved motion and effects choices, privacy muting, English and Chinese practice menus, native practice routing, desktop menu, character selector, shop previews, local room service and direct C# guest client | Native socket verification, legacy UI and animation parity, avatar equipment, accessibility, audio, guided turns on the table, per-game translations, touch and mobile builds, guest/account access, inventory, progression, friends, invites, shops and room services |
 
+## Crown Clash session scoreboard
+
+Crown Clash `c9f828f` adds a scoreboard at practice standings. Equal wins and penalties share rank. Hits and then names order tied players. Most Wins, Best Caller and Fewest Penalties can each name two winners. Larger ties suppress the award. The board shows practice rows lost and best streak. It omits account balances, room identifiers and sharing.
+
+The Crown suite checked 50 consecutive session deals, shared awards, 12,320 public prediction cells across 110 deals, 2,360 row results and 18 attack styles. Integrated checks passed 24 six-game scenarios with 3,059 actions and zero Unity reference compilation errors. The native scenario stages the board after closing All calls and checks the first medal. Native input, medal rendering, long names, 12-seat readability and live room parity remain open.
+
 ## Gallery round progress and score
 
 Gallery `7e60db6` shows Ready, Talk, Vote and Answer, with three point markers per team. Archived cases preserve the score when the lot settled. The strip uses the public phase and team totals alone, and hides during private card review. Both Chinese scripts include the new labels.
@@ -678,5 +684,5 @@ The expanded C# parity run matched 16,117 draws across 240 games. The legacy JS 
 
 ## Next work
 
-Continue The Grand Con guest presentation and shared flows. Run the expanded 249-frame functional check when a licensed Unity environment is available. Gallery practice passed 180 headless matches, including 641 lot decisions and 53 tied votes. The claim editor counts 180 Unicode code points. Guided mode permits immediate edits, timed mode enforces the two-second delay. Verify keyboard and touch input in Unity. Test the Last Laugh visuals on a native player when available. Continue remaining native game and shared flows. Require functional, visual and native evidence for every title and shared flow before any performance handoff.
+Continue The Grand Con guest presentation and shared flows. Run the expanded 250-frame functional check when a licensed Unity environment is available. Gallery practice passed 180 headless matches, including 641 lot decisions and 53 tied votes. The claim editor counts 180 Unicode code points. Guided mode permits immediate edits, timed mode enforces the two-second delay. Verify keyboard and touch input in Unity. Test the Last Laugh visuals on a native player when available. Continue remaining native game and shared flows. Require functional, visual and native evidence for every title and shared flow before any performance handoff.
 Crown Clash matched 2,360 rows and 500 bot evaluations. Hidden Alliance matched 5,539 legal action sets and bot decisions over 120 deals. Use the same test commands as Last Laugh in crown-clash and bridge.

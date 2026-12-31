@@ -92,6 +92,11 @@ public sealed partial class PartyTable {
             ((BridgeReview)state.activity).auction=true;
             return;
         }
+        if(sample=="crown-session"){
+            Expect(!privateOpen&&openCalls==null,"Call sheet remained open");
+            privateOpen=true;
+            return;
+        }
         if(sample=="calls-first"||sample=="calls-final"){
             var sheet=(state.activity as CrownShowdown)?.sheet??state.activity as CrownCallSheet;
             Expect(sheet!=null&&!privateOpen,"Missing public calls");
@@ -355,6 +360,19 @@ public sealed partial class PartyTable {
                     if(pixel.r>190&&pixel.g>190&&pixel.b>160)faces++;
                 }
                 Expect(book.auction?faces<2500:faces>11000,"Unexpected review card coverage");
+            }
+            if(key=="crown-session"){
+                Expect(privateOpen&&openCalls==null&&state.activity is CrownCallSheet sheet&&sheet.board!=null,
+                    "Expected session scoreboard");
+                var area=Display();
+                int goldPixels=0;
+                for(int y=259;y<281;y++)for(int x=120;x<158;x++){
+                    int row=Screen.height-1-(int)(area.y+y*area.scale);
+                    var pixel=pixels[row*Screen.width+(int)(area.x+x*area.scale)];
+                    if(pixel.r>190&&pixel.g>140&&pixel.b<165)goldPixels++;
+                }
+                Expect(goldPixels>400,"Missing Crown first place medal");
+                privateOpen=false;
             }
             if(key=="calls-first"||key=="calls-final"){
                 Expect(privateOpen&&openCalls!=null&&openCalls.Count==state.names.Length&&
