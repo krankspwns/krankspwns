@@ -31,6 +31,7 @@ sealed partial class TrainJourney {
             Check(c.target>0&&c.target!=2&&!TrainNight.Bad(c.excluded)&&m.original.Contains(c.excluded)&&m.original[c.target]!=c.excluded&&m.roles[c.target]!=c.excluded,"truth");
         }
         m.GiveClues();Check(m.reports.Last().Contains("Lost luggage"),"clue");
+        Check(m.book.Reports.Single().kind=="clue","private luggage report");
         m.ApplyEvent("snack");Check(m.coins[0]==30&&m.coins[2]==25,"reward");
         Setup("passenger","sealed");m.Debate(1);m.Ballot(1,false);
         Check(!m.ledger.Contains("You")||m.ledger.Contains("You removed"),"public ballot");

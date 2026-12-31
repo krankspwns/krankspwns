@@ -4,7 +4,7 @@ using UnityEngine;
 #endif
 
 // Owned by one practice journey. Never copied to social actions, bots or reports.
-sealed class TrainNotebook {
+sealed partial class TrainNotebook {
     public enum Mark { Unsure,Trust,Suspect }
     public sealed class Entry {
         public Mark mark;
@@ -70,13 +70,15 @@ public sealed partial class PartyTable {
         if(Button(new Rect(1060,22,177,50),T("Close","关闭","關閉"),true)){
             privateOpen=false;CloseBook();return;
         }
-        string[] tabs={Caption("Private card"),T("People","旅客","旅客"),T("Notes","笔记","筆記"),T("Draw","绘图","繪圖")};
+        string[] tabs={Caption("Private card"),T("People","旅客","旅客"),T("Notes","笔记","筆記"),T("Draw","绘图","繪圖"),
+            T("Reports","报告","報告")+" ("+book.Reports.Count+")"};
         for(int i=0;i<tabs.Length;i++)
-            if(Button(new Rect(58+i*294,100,282,56),tabs[i],bookPage==i))BookPage(i);
+            if(Button(new Rect(58+i*235,100,223,56),tabs[i],bookPage==i))BookPage(i);
         var style=new GUIStyle(bookPage==0?GUI.skin.label:GUI.skin.textArea){
             fontSize=22,wordWrap=true,richText=false,alignment=TextAnchor.UpperLeft};
         if(tableFont)style.font=tableFont;
-        if(bookPage==3)DrawSketch(book.Sketch);
+        if(bookPage==4)DrawReports(book);
+        else if(bookPage==3)DrawSketch(book.Sketch);
         else if(bookPage==1){
             for(int i=1;i<state.names.Length;i++){
                 if(Button(new Rect(58,177+(i-1)*49,282,43),state.names[i],bookSeat==i)){

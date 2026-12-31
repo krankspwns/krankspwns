@@ -27,6 +27,8 @@ sealed partial class TrainJourney {
         m.ListenAtDawn();
         Check(m.reports.Last().Contains("Walker A from left\nWalker B from right\nWalker A from left"));
         Check(!m.reports.Last().Contains(m.Name(7)));
+        var heard=m.book.Reports.Single();
+        Check(heard.kind=="footsteps"&&heard.message=="Walker A from left\nWalker B from right\nWalker A from left");
         m.Start("medic");m.Begin();
         m.flips=2;v=m.Step(-1);Click("Listen");
         for(int i=0;i<15;i++)Click("Rub "+i+" / 15");
@@ -42,6 +44,7 @@ sealed partial class TrainJourney {
         m.ListenAtDawn();
         Check(m.reports.Last().Contains("Possible origins: "+m.Name(7)+", "+m.Name(6))&&!m.reports.Last().Contains(m.Name(5)));
         Check(m.reports.Last().Contains("Door locked: "+m.Name(1)));
+        Check(m.book.Reports.Last().kind=="lock"&&m.book.Reports.Last().message=="Door locked: "+m.Name(1));
         m.Begin();Check(!m.heads&&m.progress==0&&m.flips==0&&!m.listeningMenu);
     }
 }

@@ -49,7 +49,7 @@ sealed partial class TrainJourney {
         if(currentEvent!="luggage")return;
         foreach(int i in Live){
             var clue=Luggage(i);
-            if(i==0&&clue.excluded!=null)reports.Add("Lost luggage    "+Name(clue.target)+" cannot be "+Title(clue.excluded));
+            if(i==0&&clue.excluded!=null)PrivateReport("clue","Lost luggage    "+Name(clue.target)+" cannot be "+Title(clue.excluded));
         }
     }
     int speakSeconds=20;

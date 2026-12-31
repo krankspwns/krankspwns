@@ -67,6 +67,7 @@ public sealed partial class TrainMatch {
         foreach(int i in outIds)if(i>=0)alive[i]=false;
         if(alive[0]&&roles[0]==13&&outIds.Any(i=>i>=0&&roles[i]==1)){
             promoted=round;roles[0]=1;clues.Add("You inherited the Medic role.");
+            book.Record(round,"promotion",clues[clues.Count-1]);
         }
         if(!alive[Find(2)])result="Travellers win";
         else if(!Live.Any(Passenger)||!Live.Any(i=>roles[i]!=2&&!Passenger(i)))result="Saboteur wins";
@@ -92,7 +93,10 @@ public sealed partial class TrainMatch {
             var group=Live.Where(i=>i!=0&&i!=bad).OrderBy(_=>rng.Next()).Take(2).Append(bad).OrderBy(_=>rng.Next());
             report="One Saboteur   "+string.Join(", ",group.Select(Name));
         }
-        if(report!=null)clues.Add("Night "+round+"   "+report);
+        if(report!=null){
+            clues.Add("Night "+round+"   "+report);
+            book.Record(round,op,report);
+        }
         int inspector=Find(0);
         if(inspector>0&&alive[inspector]&&inspector!=sleeper){
             int checkedSeat=Inspect(inspector);

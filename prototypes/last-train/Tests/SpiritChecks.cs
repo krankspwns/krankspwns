@@ -17,6 +17,7 @@ sealed partial class TrainJourney {
         Ghost();Click("Ghost whisper");Click("Ollie");Check(!v.options.Contains("Ollie"),"self subject");
         Click("Mochi");Click("Trust");Check(!v.options.Contains("Ghost whisper"),"spent");
         m.DeliverMessages();Check(m.reports.Last().Contains("delivered"),"survivor");
+        Check(!m.book.Reports.Any(),"sender confirmation recorded");
         Click("Ghost climb");Click("Start climb");
         Check(v.activity==m.climb&&v.activity!=null,"course");
         t=13000;v=m.Step(-2);Check(v.activity!=null,"time alone");
@@ -26,6 +27,7 @@ sealed partial class TrainJourney {
         for(int i=0;i<10;i++)m.climb.Step(.016,0,0,false);
         v=m.Step(-2);Click("Ollie");
         Check(v.secret.Contains("Signal    Ollie    "+Title(m.roles[1]))&&!v.detail.Contains("Signal"),"private reveal");
+        Check(m.book.Reports.Single().kind=="ghostReveal","signal report");
         Console.WriteLine(JsonSerializer.Serialize(new{spirit=true,m.roles,words=TrainMatch.Words,role=m.roles[1]}));
         Click("Ghost climb");Click("Start climb");m.climb.summit=true;t+=11999;v=m.Step(-2);
         Check(v.poll&&!v.options.Contains("Mochi"),"early reveal");t++;v=m.Step(-2);

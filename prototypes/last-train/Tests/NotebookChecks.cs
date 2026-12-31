@@ -48,7 +48,12 @@ partial class TrainMatch {
         if(note.text!="Only I know"||next.detail!=v.detail||next.secret!=v.secret||next.draft!=v.draft)
             throw new Exception("Notes leaked");
         b.Sketch.Begin(1,200,100);b.FinishSketch();
+        m.Night("check",1);
+        m.Step(-2);m.Step(-2);
+        if(b.Reports.Count!=1||b.Reports[0].kind!="check"||b.Reports[0].night!=1||
+            !b.Reports[0].message.Contains(m.Name(1)))throw new Exception("Private check history");
         m.Start(0);
+        if(m.book.Reports.Count!=0)throw new Exception("Reports survived replay");
         if(m.book.Sketch.CanUndo||m.book.Sketch.At(200,100)!=0)throw new Exception("Sketch replay leak");
         if(m.book==b||m.book.text!=""||m.book.Person(5).text!="")throw new Exception("Sequential replay");
         TrainJourney.CheckNotebook();
