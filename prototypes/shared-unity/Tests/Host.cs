@@ -14,6 +14,7 @@ public class PartyTable {
     public static void Register(string key,Func<string,Step> factory){}
     public class MapItem {public float x,y,w,h; public int actionPlusOne; public string label;}
     public class View {
+    [NonSerialized] public Func<float,bool,(float needle,float progress)> balance;
         public MapItem[] map;
         public string game,title,phase,detail,secret,draft;
         public bool poll,train,arcade;
