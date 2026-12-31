@@ -3,7 +3,7 @@ using System.Linq;
 using System.Text.Json;
 public sealed partial class GalleryMatch {
     static void Main(){
-        TimedChecks();DossierChecks();
+        TimedChecks();DossierChecks();MotionChecks();
         var rng=new GalleryRolls(918);
         var m=new GalleryMatch("fox",rng);
         var v=m.Step(-1);
