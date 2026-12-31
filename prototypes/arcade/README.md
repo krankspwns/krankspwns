@@ -15,6 +15,8 @@ The arcade branch assembles these six branches and the avatars branch. Shared ar
 
 In Crown Clash the four groups from left to right score high card, low card, closest to 10.5 and strongest pattern. Tap two faces to swap them. In all three card games the Joker, when present, uses JK and a crown. Each standard suit has a distinct shape.
 
+Select **Rules** in the practice toolbar or press **F1** for the current game’s objective and three steps. Close the private card first. Choose **Return to table**, press **Esc** or press **F1** again to close the guide. Timers continue while you read.
+
 ## Reproduce
 
 Use a clean checkout of prototypes/unity6-arcade with Node 22.18+ and locked dependencies. From the repository root run

@@ -10,7 +10,11 @@ No game has native player sign-off yet. Offline checks cover rules and menu rout
 | Hidden Alliance | C# bidding, partner calls, 2–8 deal sets, optional turn clocks, paced bots, seat shuffling, trick collection, standings, original hands and rematches | Player and touch checks, presentation parity, bot strategy comparisons and owner-authorized rooms |
 | The Grand Con | C# 5–12 seat playtest with movement, four integrated puzzles, transport, statues, theft, rescues, sabotage, optional medic, local meeting and ghost messages, ballots and replay | Bot strategy, network chat, detailed museum scenes, native input checks, real group tests and owner-authorized rooms |
 | Gallery | C# practice for 4–12 seats with eight illustrated cases, rotating forgers, guided and timed turns, editable claims, audits, verdicts and case files | Unity player checks, artwork and reveal animation review, bot parity and owner-authorized rooms |
-| Shared | 46 converted avatars, prototype stages, private views, offline practice menu, native practice routing, desktop menu, character selector, shop previews, local room service | Standalone room clients, legacy UI and animation parity, avatar equipment, accessibility, audio, help, languages, touch and mobile builds, guest/account access, inventory, progression, friends, invites, shops and room services |
+| Shared | 46 converted avatars, prototype stages, private views, six practice guides, offline practice menu, native practice routing, desktop menu, character selector, shop previews, local room service | Standalone room clients, legacy UI and animation parity, avatar equipment, accessibility, audio, interactive tutorials, languages, touch and mobile builds, guest/account access, inventory, progression, friends, invites, shops and room services |
+
+## Practice guides
+
+The six guides show only public instructions. Rules and F1 open a panel over native practice. Opening it clears buffered museum movement and blocks action shortcuts while timed rounds continue. Privacy cover closes the panel. Shared tests check the page structure and unknown routes. The integrated test opens each registered module and checks its displayed game, including the separate museum puzzle launcher. Native checks still needed include touch and F1, private card exclusion, focus loss, timed progression, claim editing and returning to an active puzzle.
 
 ## Card presentation
 
@@ -70,5 +74,5 @@ The expanded C# parity run matched 16,117 draws across 240 games. The legacy JS 
 
 ## Next work
 
-Add game-specific help accessible during practice and run the functional player check when a licensed Unity environment is available. Gallery practice passed 180 headless matches, including 657 lot decisions and 73 tied votes. The claim editor counts 180 Unicode code points. Guided mode permits immediate edits, timed mode enforces the two-second delay. Verify keyboard and touch input in Unity. Test the Last Laugh visuals on a native player when available. Continue remaining native game and shared flows. Require functional, visual and native evidence for every title and shared flow before any performance handoff.
+Implement standalone local room entry for the two public games and run the functional player check when a licensed Unity environment is available. Gallery practice passed 180 headless matches, including 657 lot decisions and 73 tied votes. The claim editor counts 180 Unicode code points. Guided mode permits immediate edits, timed mode enforces the two-second delay. Verify keyboard and touch input in Unity. Test the Last Laugh visuals on a native player when available. Continue remaining native game and shared flows. Require functional, visual and native evidence for every title and shared flow before any performance handoff.
 Crown Clash matched 2,360 rows and 500 bot evaluations. Hidden Alliance matched 5,331 actions over 120 deals. Use the same test commands as Last Laugh in crown-clash and bridge.
