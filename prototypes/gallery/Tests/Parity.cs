@@ -33,7 +33,7 @@ public sealed partial class GalleryMatch {
                     if(m.changed!=seat||m.phase!="discussion")throw new Exception("Delivery");
                     continue;
                 }
-                int i=rng.Next(v.options.Count(s=>s!="Case files")+(m.phase=="discussion"&&m.audit==null?count-1:0));
+                int i=rng.Next((m.phase=="discussion"?3:v.options.Count(s=>s!="Case files"))+(m.phase=="discussion"&&m.audit==null?count-1:0));
                 const string raw="   Case  42\n\u202e ready  ";
                 if(m.phase=="discussion"&&m.audit==null){
                     if(v.draft!="")throw new Exception("Draft carried over");
@@ -47,15 +47,27 @@ public sealed partial class GalleryMatch {
                     continue;
                 }else if(m.phase=="discussion"&&!edited){
                     if(v.draft!=raw)throw new Exception("Lost draft during audit");
-                    Click("Claim REAL.");Click("Vote FAKE");Click("Edit claim");
-                    v.draft="Updated claim";Click("Claim FAKE.");
+                    Click("REAL");
+                    if(m.claims[0]!=null||v.draft!=raw)throw new Exception("Premature post");
+                    Click("Share claim");
+                    var snapshot=((GalleryExhibit)v.activity).posts;
+                    if(snapshot.Last().text!="Case 42 ready"||snapshot.Last().opinion!="REAL"||v.draft!="")throw new Exception("Post");
+                    Click("Start vote");Click("Vote FAKE");Click("Edit claim");
+                    if(v.draft!="Case 42 ready")throw new Exception("Missing edit");
+                    v.draft="Updated claim";Click("FAKE");Click("Update claim");
+                    var revised=((GalleryExhibit)v.activity).posts;
+                    if(revised.Length!=count||revised.Last().opinion!="FAKE"||snapshot.Last().opinion!="REAL")throw new Exception("Claim order");
+                    Click("Start vote");
                     if(!v.detail.Contains("Updated claim")||v.detail.Contains("Case 42 ready"))throw new Exception("Stale claim");
                     edited=true;continue;
                 }else if(m.phase=="discussion"&&n%3==0){
                     v.draft=m.Received(0);
-                    Click("Claim Unsure");
+                    Click("Not sure");Click("Share claim");Click("Start vote");
                     if(m.claimWeights[0]!=m.Signal(m.Received(0)))throw new Exception("Quote ignored");
                     continue;
+                }else if(m.phase=="discussion"){
+                    v.draft=new[]{"REAL.","FAKE.","Unsure"}[i];
+                    v=m.Step(i);Click("Share claim");Click("Start vote");continue;
                 }else if(m.phase=="voting"){
                     if(art.selection!=-1||art.locked.Any(x=>x)||v.options.Any(s=>s.StartsWith("Confirm ")))throw new Exception("Stale vote");
                     int pick=rng.Next(2);

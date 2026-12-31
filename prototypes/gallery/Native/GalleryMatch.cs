@@ -81,7 +81,7 @@ public sealed partial class GalleryMatch {
     void Begin(){
         card=null;
         docs=Shuffle(Current.records.Take(seats.Length));genuine=rng.Next(2)==0;
-        draft="";changed=-1;phase="forging";extended=missed=false;editAfter=0;warning=null;SetClock(30);Array.Clear(claims,0,claims.Length);
+        draft="";opinion=2;changed=-1;phase="forging";extended=missed=false;editAfter=0;warning=null;SetClock(30);Array.Clear(claims,0,claims.Length);
         Array.Clear(stances,0,stances.Length);Array.Fill(auditTarget,-1);
         claimOrder.Clear();
         if(Timed)ScheduleBots();
@@ -131,7 +131,7 @@ public sealed partial class GalleryMatch {
         deadline=0;phase="reveal";
     }
     public PartyTable.View Step(int index){
-        if(lastView?.draft!=null)draft=index==-2?lastView.draft:Clean(lastView.draft);
+        if(lastView?.draft!=null)draft=lastView.draft;
         if(index==-1){phase="seats";deadline=0;lastView=null;}
         else if(!Expired()){
             string previous=phase;
@@ -163,15 +163,10 @@ public sealed partial class GalleryMatch {
             if(Timed)v.detail+=" Clues arrive when the timer ends.";
         }else if(phase=="discussion"||phase=="voting"){
             v.detail=Current.claim+"\n"+Majority+" approvals needed\n"+Claims;
+            art.seller=Current.claim;
+            art.posts=claimOrder.Select(i=>new GalleryPost(i,claims[i],opinions[Array.IndexOf(choices,stances[i])])).ToArray();
             if(phase=="discussion"){
-                v.countCodePoints=true;v.draft=draft;
-                v.detail=(Timed?"Post a claim, check a clue privately or start the vote.":"Write a claim or choose a stance alone.")+"\n"+v.detail;
-                foreach(string choice in new[]{"REAL.","FAKE.","Unsure"})
-                    Add("Claim "+choice,()=>Claim(choice));
-                if(Timed){
-                    Add("Start vote",OpenVote);
-                    if(!extended)Add("Add 30 seconds",()=>{extended=true;deadline+=30000;});
-                }
+                Discussion(v,art,Add);
             }else{
                 art.locked=seats.Select(i=>voted[i]).ToArray();
                 if(voted[0]){
@@ -184,7 +179,7 @@ public sealed partial class GalleryMatch {
                         art.selection=choice?0:1;
                         Add(choice?"Confirm REAL":"Confirm FAKE",()=>Vote(choice));
                     }
-                    if(!Timed)Add("Edit claim",()=>phase="discussion");
+                    if(!Timed)Add("Edit claim",()=>{phase="discussion";if(draft==""&&claims[0]!=null){draft=claims[0];opinion=Array.IndexOf(choices,stances[0]);}});
                 }
             }
         }else if(phase=="reveal"){

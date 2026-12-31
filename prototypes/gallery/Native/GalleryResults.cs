@@ -42,6 +42,10 @@ public sealed partial class PartyTable {
         if(privateOpen&&state.refreshPrivate&&state.activity is GalleryExhibit privateArt){
             handled=true;DrawGalleryCard(privateArt.card);return;
         }
+        if(!privateOpen&&state.activity is GalleryExhibit discussion&&discussion.posts!=null&&state.draft!=null){
+            handled=true;openCase=null;
+            DrawGalleryDiscussion(discussion);return;
+        }
         if(!privateOpen&&state.activity is GalleryExhibit ballot&&ballot.locked!=null){
             handled=true;openCase=null;
             DrawGalleryBallot(ballot);return;
@@ -62,17 +66,10 @@ public sealed partial class PartyTable {
             if(Button(new Rect(64+i*stride,705,stride-10,60),state.options[i],i==0)&&!waiting)Send(i);
     }
     void DrawGalleryBallot(GalleryExhibit ballot){
-        if(!waiting&&Button(new Rect(1000,16,235,49),"Private card")){
-            privateScroll=Vector2.zero;privateOpen=true;return;
-        }
+        GalleryPrivateButton();
         float inset=0;
         DrawIllustration(ref inset);
-        var style=new GUIStyle(GUI.skin.label){fontSize=20,wordWrap=true,richText=false,alignment=TextAnchor.UpperLeft};
-        style.normal.textColor=Color.white;
-        float height=Mathf.Max(175,style.CalcHeight(new GUIContent(state.detail),595)+12);
-        scroll=GUI.BeginScrollView(new Rect(234,372,625,175),scroll,new Rect(0,0,595,height));
-        GUI.Label(new Rect(0,0,595,height),state.detail,style);
-        GUI.EndScrollView();
+        DrawGalleryPosts(ballot,new Rect(234,372,625,175));
         var locks=ballot.locked;
         Box(new Rect(882,368,338,252),new Color(.08f,.14f,.21f));
         Label(new Rect(892,373,318,38),"VOTED    "+locks.Count(x=>x)+" / "+locks.Length,20,Gold);
