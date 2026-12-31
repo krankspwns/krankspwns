@@ -107,7 +107,7 @@ public sealed partial class BridgeMatch {
         if(!advanced&&action>=0&&action<buttons.Count)buttons[action].act();
         if(instant)while(d!=null&&!finished&&d.Phase!="reveal"&&d.Turn!=seat)Move(d.Bot());
         buttons.Clear();
-        var v=new PartyTable.View{title="HIDDEN ALLIANCE",game="bridge",names=names.ToArray(),actors=actors.ToArray()};
+        var v=new PartyTable.View{title="HIDDEN ALLIANCE",game="bridge",practiceSeat=seat,names=names.ToArray(),actors=actors.ToArray()};
         if(d==null)Setup(v);
         else{
             v.title+=$"   /   {board} of {limit}";
