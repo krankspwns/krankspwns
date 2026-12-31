@@ -12,6 +12,12 @@ No game has native player sign-off yet. Offline checks cover rules and menu rout
 | Gallery | C# practice for 4–12 seats with eight illustrated cases, opening artwork and seller statements, rotating forgers, guided and timed turns, editable claims, private bot audits, animated verdicts and clue reveals, case files and team standings with confetti | Unity player checks, artwork and reveal animation review, live room timing and owner-authorized rooms |
 | Shared | 46 converted avatars with four fitting room clips each, 14 priced accessories with animated try-on and simulated owned equipment, prototype stages, private views, six practice guides with 18 interactive examples and optional turn hints, saved motion and effects choices, privacy muting, English and Chinese practice menus, native practice routing, desktop menu, character selector, shop previews, local room service and direct C# guest client | Native socket verification, legacy UI and animation parity, avatar equipment, accessibility, audio, guided turns on the table, per-game translations, touch and mobile builds, guest/account access, inventory, progression, friends, invites, shops and room services |
 
+## Gallery private countdown
+
+Gallery `c058de7` shows the legacy minutes and seconds clock and final ten-second warning on the phase rail and inside the private card, independent of practice hints. Dossier tests cover rounding at 10.001 seconds, the warning boundary, the last millisecond, the two-minute discussion, an expired private check, a missed ballot and clearing the timer at reveal.
+
+The comparison passed 180 guided matches and 36 timed matches across 779 lots. All 24 arcade scenarios passed with 3,562 actions. Launch, asset, room and rule tests passed. Unity reference compilation produced 16 warnings and no errors. Native readability, interaction and live room timing still need verification. Next, check Hidden Alliance public call feedback. No performance request.
+
 ## The Grand Con museum controls
 
 Grand Con `1bb47fd` adds keyboard selection and activation for wires, memory and circuits. Wires show progress in all three languages. Live tasks explain how to retry after the 90-second limit. Tests cover keyboard completion, replay during memory play, flash input locking, translations, expiry and reopening.
