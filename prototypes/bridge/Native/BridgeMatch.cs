@@ -9,10 +9,11 @@ public sealed partial class BridgeMatch {
     readonly Random rng;
     readonly Func<long> now;
     readonly int[] scores=new int[4];
-    readonly List<string> history=new();
+    readonly List<BridgeRecord> history=new();
     readonly List<(string label,Action act)> buttons=new();
     BridgeDeal d;
     BridgeChoice choice;
+    BridgeReview browser;
     int board,limit,seat,seconds=60,review=-1;
     long due,collectUntil;
     bool instant,finished;
@@ -37,7 +38,7 @@ public sealed partial class BridgeMatch {
     }
     void Reset(){
         d=null;board=0;review=-1;finished=false;
-        history.Clear();Array.Clear(scores,0,4);
+        browser=null;history.Clear();Array.Clear(scores,0,4);
     }
     void Start(int count){Reset();limit=count;NextDeal();}
     void NextDeal(){
@@ -46,9 +47,12 @@ public sealed partial class BridgeMatch {
     }
     void Schedule(){
         choice=d.Phase!="reveal"&&d.Turn==seat?new BridgeChoice(d.Phase,d.Options()):null;
+        if(choice!=null&&history.Count>0)choice.past=new BridgeReview(history.ToArray(),history.Count-1);
         if(d.Phase=="reveal"){
             for(int i=0;i<4;i++)scores[i]+=d.Delta[i];
-            history.Add(Record());
+            string summary=Outcome();
+            if(d.Contract!=null)summary+="    /    Called "+Card(d.Called)+"    /    "+d.SideTricks+" of "+d.Target+" tricks";
+            history.Add(new BridgeRecord(d,board,summary,Record()));
             return;
         }
         long start=Math.Max(now(),collectUntil);
@@ -81,8 +85,10 @@ public sealed partial class BridgeMatch {
         else{
             v.title+=$"   /   {board} of {limit}";
             if(review>=0){
-                v.phase="Deal "+(review+1)+"    /    Original hands";
-                v.detail=history[review];Add("Back",()=>review=-1);
+                browser??=new BridgeReview(history.ToArray(),review);
+                v.activity=browser;
+                v.phase="Deal "+browser.Current.number+"    /    Original hands";
+                v.detail=browser.Current.detail;Add("Back",()=>{review=-1;browser=null;});
             }else if(d.Phase=="reveal"&&now()>=collectUntil)Results(v);
             else Table(v);
         }
@@ -124,6 +130,7 @@ public sealed partial class BridgeMatch {
         bool collecting=time<collectUntil;
         bool mine=!collecting&&d.Turn==seat;
         v.poll=!mine||seconds>0;
+        v.refreshPrivate=mine&&seconds>0;
         v.active=collecting?d.Winner:d.Turn;
         v.cards=d.Hands[seat].Select(Card).ToArray();
         string status=collecting?names[d.Winner]+" won":!mine?names[d.Turn]+" thinking":
@@ -131,7 +138,7 @@ public sealed partial class BridgeMatch {
         v.activity=new BridgeTable(d,seat,status,collectUntil,collecting,now,scores,notice){choice=mine?this.choice:null};
         var opts=mine?d.Options():Array.Empty<string>();
         foreach(string op in opts)Add(d.Phase=="bidding"?Bid(op):Card(op),()=>{notice=null;Move(op);});
-        v.secret="Auction    "+Auction()+"\n"+string.Join("    ",names.Select((n,i)=>n+" "+scores[i]));
+        v.secret="Auction    "+Auction()+"\n"+string.Join("    ",names.Select((n,i)=>n+" "+((BridgeTable)v.activity).scores[i]));
         if(d.Phase=="bidding"||d.Phase=="calling"){
             v.phase=d.Phase=="bidding"?"Auction   /   "+BridgeDeal.Points(d.Hands[seat])+" points":
                 "Call a partner card   /   Your own card means solo";
