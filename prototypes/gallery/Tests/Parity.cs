@@ -6,13 +6,30 @@ public sealed partial class GalleryMatch {
         var rng=new Random(918);
         var m=new GalleryMatch("fox",rng);
         var v=m.Step(-1);
-        for(int n=0;n<100;n++){
-            int audited=0;
+        void Click(string label){
+            int slot=Array.IndexOf(v.options,label);
+            if(slot<0)throw new Exception(label);
+            v=m.Step(slot);
+        }
+        for(int n=0;n<180;n++){
+            int count=4+n%9;
+            Click(count+" players");
+            if(v.actors.Length!=count||v.actors[0]!="fox"||m.ring.Length!=count/3)throw new Exception("Seats");
+            int audited=0;bool edited=false;
             for(int t=0;t<32&&m.phase!="finished";t++){
-                if(m.phase=="forging"&&(!m.ring.Contains(0)||v.detail.Contains(m.Altered(0))))throw new Exception("Private forgery");
-                int i=rng.Next(v.options.Length);
-                if(m.phase=="discussion"&&m.audit==null){i=0;audited++;}
-                if(m.phase=="discussion"&&m.audit!=null&&v.options.Length!=3)throw new Exception("Repeated audit");
+                if(m.phase=="forging"&&(!m.ring.Contains(0)||m.Altered(0)!=""&&v.detail.Contains(m.Altered(0))))throw new Exception("Private forgery");
+                int i=rng.Next(v.options.Count(s=>s!="Case files"));
+                if(m.phase=="discussion"&&m.audit==null){
+                    if(v.draft!="")throw new Exception("Draft carried over");
+                    v.draft="   Case  42\n\u202e ready  ";i=0;audited++;
+                }else if(m.phase=="discussion"&&!edited){
+                    if(v.draft!="Case 42 ready")throw new Exception("Lost draft during audit");
+                    Click("Claim REAL.");Click("Edit claim");
+                    v.draft="Updated claim";Click("Claim FAKE.");
+                    if(!v.detail.Contains("Updated claim")||v.detail.Contains("Case 42 ready"))throw new Exception("Stale claim");
+                    edited=true;continue;
+                }else if(m.phase=="voting")i=rng.Next(2);
+                if(m.phase=="discussion"&&m.audit!=null&&v.options.Any(s=>s.StartsWith("Audit ")))throw new Exception("Repeated audit");
                 v=m.Step(i);
                 if(m.phase=="reveal"){
                     if(!v.detail.Contains(m.Original(m.changed))||!v.detail.Contains(m.Received(m.changed)))throw new Exception("Reveal");
@@ -21,7 +38,12 @@ public sealed partial class GalleryMatch {
                 }
             }
             if(m.phase!="finished"||audited!=1)throw new Exception("Game did not finish");
-            v=m.Step(0);
+            Click("Case files");
+            for(int i=m.number;i>=0;i--){
+                if(v.detail!=m.history[i]||!v.phase.Contains(m.lots[i].name))throw new Exception("History");
+                if(i>0)Click("Previous lot");
+            }
+            Click("Back");Click("Change table");
         }
     }
 }
