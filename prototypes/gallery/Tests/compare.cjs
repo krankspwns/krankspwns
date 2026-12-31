@@ -2,6 +2,7 @@ const R=require('../../../api/grand-con')._rules,cases=require('../../../lib/gra
 let score,finished=0,lots=0,ties=0;
 require('node:readline').createInterface({input:process.stdin}).on('line',line=>{
  const t=JSON.parse(line);
+ if(t.timed)return require("./timed.cjs")(t);
  if(!t.number)score={house:0,ring:0};
  const c=cases.find(c=>c.id===t.id),electorate=t.owners.map((_,i)=>String(i));
  const documents=t.owners.map((source,i)=>{
