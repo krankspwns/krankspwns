@@ -94,18 +94,18 @@ sealed partial class TrainJourney {
             "trainee"=>"Inherit the Inspector or Medic job if its holder is removed.",
             _=>TrainMatch.RoleHelp(role)
     };
-    string PrivateCard(){
+    string PrivateCard(string votes,string record){
         string role=roles[0];
         var card=Title(role)+"    /    "+(Bad(role)?"Saboteurs":Crew.Contains(role)?"Crew":"Passengers");
         card+="\n"+RoleRule(role);
-        if(Bad(role))card+="\nSaboteurs: "+string.Join(", ",Live.Where(i=>Bad(roles[i])).Select(Name))+TeamVotes();
+        if(Bad(role))card+="\nSaboteurs: "+string.Join(", ",Live.Where(i=>Bad(roles[i])).Select(Name))+votes;
         if(role=="medic")card+="\nHeal "+(healed?"used":"available")+"    Poison "+(poisoned?"used":"available");
         if(role=="witness")card+="\nSightings left: "+(2-sights[0]);
         if(spent[0])card+="\nOne-use power spent";
         if(alive[0]&&phase=="responses"&&role=="medic"&&!night.Stopped(0))card+="\nAttack target: "+Name(night.attack);
         if(!alive[0]&&!eventsOn)card+="\nPractice coins    "+coins[0];
         card+="\nSide quest    "+QuestStatus(quests[0],honours!=null)+"\n"+quests[0].goal.goal;
-        return card+"\n"+string.Join("\n",reports)+PublicRecord();
+        return card+"\n"+string.Join("\n",reports)+record;
     }
     public PartyTable.View Step(int index){
         if(Expired())index=-2;
@@ -136,7 +136,12 @@ sealed partial class TrainJourney {
         }else{
             v.names=Enumerable.Range(0,size).Select(i=>Name(i)+(alive[i]?"":" OUT")).ToArray();
             if(phase=="end")FinishHonours();
-            v.secret=PrivateCard();
+            string votes=Bad(roles[0])?TeamVotes():"";
+            string record=PublicRecord();
+            v.secret=PrivateCard(votes,record);
+#if UNITY_5_3_OR_NEWER || ARCADE_TESTS
+            v.SetPrivateCopy(LocalCard(1,votes,record),LocalCard(2,votes,record));
+#endif
             book.Attach(v);
             if(guessing){
                 GuessOptions(v);EventBanner(v);v.options=labels.ToArray();return v;

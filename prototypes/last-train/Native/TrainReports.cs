@@ -9,6 +9,24 @@ sealed partial class TrainNotebook {
         string supplies=role=="Medic"?" Heal "+(healed?"used":"available")+". Poison "+(poisoned?"used":"available")+".":"";
         return source+"You inherited the "+role+" role. Your new power starts next night."+supplies;
     }
+    internal static string Heading(string kind,int language){
+        string T(string en,string zh,string tw)=>language==1?zh:language==2?tw:en;
+        return kind switch{
+            "check"=>T("Inspector check","查验","查驗"),
+            "manifest"=>T("Ticket check","查票","查票"),
+            "watch"=>T("Witness","目击","目擊"),
+            "post"=>T("Door watch","守门","守門"),
+            "glimpse"=>T("Corridor glimpse","走廊一瞥","走廊一瞥"),
+            "promotion"=>T("New role","新身份","新身分"),
+            "blocked"=>T("Power blocked","行动受阻","行動受阻"),
+            "sleep"=>T("Sleeping pill","安眠药","安眠藥"),
+            "footsteps"=>T("Listening","听声","聽聲"),
+            "lock"=>T("Lock click","锁门声","鎖門聲"),
+            "clue"=>T("Lost luggage","遗失行李","遺失行李"),
+            "ghostWhisper"=>T("Ghost whisper","幽灵耳语","幽靈耳語"),
+            "ghostReveal"=>T("Ghost climb","幽灵攀登","幽靈攀登"),
+            _=>T("Report","报告","報告")};
+    }
     public readonly struct Report {
         public readonly int night;
         public readonly string kind,message;
@@ -32,6 +50,7 @@ sealed partial class TrainJourney {
     void PrivateReport(string kind,string message,string[] facts=null){
         reports.Add(message);
         book.Record(round,kind,message,facts);
+        book.Link(reports.Count-1,false);
     }
 }
 
@@ -39,21 +58,6 @@ sealed partial class TrainJourney {
 public sealed partial class PartyTable {
     void DrawReports(TrainNotebook book){
         string T(string en,string zh,string tw)=>language.Pick(en,zh,tw);
-        string Heading(string kind)=>kind switch{
-            "check"=>T("Inspector check","查验","查驗"),
-            "manifest"=>T("Ticket check","查票","查票"),
-            "watch"=>T("Witness","目击","目擊"),
-            "post"=>T("Door watch","守门","守門"),
-            "glimpse"=>T("Corridor glimpse","走廊一瞥","走廊一瞥"),
-            "promotion"=>T("New role","新身份","新身分"),
-            "blocked"=>T("Power blocked","行动受阻","行動受阻"),
-            "sleep"=>T("Sleeping pill","安眠药","安眠藥"),
-            "footsteps"=>T("Listening","听声","聽聲"),
-            "lock"=>T("Lock click","锁门声","鎖門聲"),
-            "clue"=>T("Lost luggage","遗失行李","遺失行李"),
-            "ghostWhisper"=>T("Ghost whisper","幽灵耳语","幽靈耳語"),
-            "ghostReveal"=>T("Ghost climb","幽灵攀登","幽靈攀登"),
-            _=>T("Report","报告","報告")};
         if(book.Reports.Count==0){
             Label(new Rect(90,226,1080,60),T("No private reports yet.","暂无私人报告。","暫無私人報告。"),23,Gold);
             return;
@@ -74,7 +78,7 @@ public sealed partial class PartyTable {
                 float h=Mathf.Max(56,style.CalcHeight(message,822)+24);
                 if(draw){
                     Box(new Rect(0,y,1108,h),new Color(.09f,.17f,.25f));
-                    Label(new Rect(18,y,236,h),Heading(r.kind),20,new Color(.52f,.89f,.86f));
+                    Label(new Rect(18,y,236,h),TrainNotebook.Heading(r.kind,language.index),20,new Color(.52f,.89f,.86f));
                     GUI.Label(new Rect(264,y,822,h),message,style);
                 }
                 y+=h+7;

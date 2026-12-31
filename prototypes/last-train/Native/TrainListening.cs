@@ -106,6 +106,7 @@ sealed partial class TrainJourney {
                 tw.Add("腳步聲來自"+direction+"    可能的出發點 "+names);
             }
         }
+        int first=book.Reports.Count;
         int steps=heard.Count;
         if(heads)foreach(int j in new[]{1,size-1}){
             if(night.moves[j].power=="lock"&&!night.Stopped(j)){
@@ -118,6 +119,7 @@ sealed partial class TrainJourney {
         if(steps>0||heard.Count==0)
             Save("footsteps",0,steps);
         if(heard.Count>steps)Save("lock",steps,heard.Count-steps);
+        book.Link(reports.Count,true,first);
         reports.Add("Night "+round+"    "+(heard.Count==0?"No sounds":string.Join("\n",heard)));
     }
 }

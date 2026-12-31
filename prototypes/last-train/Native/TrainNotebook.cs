@@ -134,7 +134,7 @@ public sealed partial class PartyTable {
             var value=GUI.TextArea(new Rect(389,493,790,149),entry.text,80,style);
             if(value!=entry.text)entry.Write(value);
         }else{
-            string value=bookPage==5?state.journal.teamLog:bookPage==0?state.secret:book.text;
+            string value=bookPage==5?state.journal.teamLog:bookPage==0?state.PrivateText(language.index):book.text;
             float Height(string s)=>Mathf.Max(510,style.CalcHeight(new GUIContent(s),1090)+24);
             var area=new Rect(0,0,1110,Height(value));
             bookScroll=GUI.BeginScrollView(new Rect(77,192,1140,510),bookScroll,area);

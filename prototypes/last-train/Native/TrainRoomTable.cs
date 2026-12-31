@@ -34,7 +34,8 @@ public sealed partial class PartyTable {
         }.Attach(v,data.available);
     }
     [System.Serializable] public sealed class JournalPacket {
-        public int journey,seconds;
+        public int journey,seconds,cardStart;
+        public string cardRole;
         public int teamRound,incoming,teamPlusOne;
         public string teamLog;
         public bool enabled;
@@ -73,6 +74,7 @@ public sealed partial class PartyTable {
            data.cabins.Length!=v.names?.Length||!roomBook.SetCabins(data.cabins))return;
         roomBook.ReplaceReports(data.reports);
         roomBook.Attach(v);
+        roomBook.LocalizeGuest(v,data);
         int slot=data.teamPlusOne-1,unread=UnreadTeam(v);
         if(unread>0&&slot>=0&&v.options!=null&&slot<v.options.Length&&v.options[slot]=="Team chat")
             v.options[slot]+=" ("+unread+")";
@@ -106,6 +108,33 @@ public sealed partial class PartyTable {
     }
 }
 sealed partial class TrainNotebook {
+    internal void LocalizeGuest(PartyTable.View view,PartyTable.JournalPacket data){
+        // Only translate a complete, matching projection. Never search names,
+        // chat or quest text for strings that resemble report entries.
+        var role=data.cardRole;
+        int start=data.cardStart;
+        var card=view.secret;
+        if(string.IsNullOrEmpty(role)||start<role.Length||start>card.Length||
+           !card.StartsWith(role+"\n",System.StringComparison.Ordinal)&&card!=role||
+           history.Count!=data.reports.Length)return;
+        if(!TrainNight.Bad(role)&&role!="passenger"&&System.Array.IndexOf(TrainNight.Crew,role)<0&&
+           System.Array.IndexOf(TrainNight.Passengers,role)<0)return;
+        string Rows(int lang){
+            var text=new System.Text.StringBuilder();
+            for(int i=history.Count-1;i>=0;i--){
+                var r=history[i];
+                text.Append("\n").Append(lang==0?"Night "+r.night:"第 "+r.night+" 夜")
+                    .Append("   /   ").Append(lang==0?r.kind:Heading(r.kind,lang))
+                    .Append("   /   ").Append(r.Text(lang));
+            }
+            return text.ToString();
+        }
+        var expected=Rows(0);
+        if(expected.Length>card.Length-start||string.CompareOrdinal(card,start,expected,0,expected.Length)!=0)return;
+        string Copy(int lang)=>TrainManifest.Describe(role,lang).name+
+            card.Substring(role.Length,start-role.Length)+Rows(lang)+card.Substring(start+expected.Length);
+        view.SetPrivateCopy(Copy(1),Copy(2));
+    }
     internal void ReplaceReports(PartyTable.JournalReport[] records){
         // Each room poll is a complete per-seat projection, not an append event.
         history.Clear();
