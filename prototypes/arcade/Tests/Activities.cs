@@ -238,6 +238,19 @@ public sealed partial class PartyTable {
         mismatch.journal.cardStart=head.Length;
         table.BindRoomActivity(mismatch);
         Expect(mismatch.PrivateText(1)==mismatch.secret,"Mismatched report replaced another panel");
+        var medic=Journal(1,original);
+        const string supplies="medic\nHeal used   /   Poison available";
+        var pendingQuest=TrainJourney.QuestBoard.GuestCard("clean",-1,0);
+        medic.secret=supplies+pendingQuest+tail;
+        medic.journal.reports=Array.Empty<JournalReport>();
+        medic.journal.cardRole="medic";medic.journal.cardStart=supplies.Length;
+        medic.journal.questKey="clean";medic.journal.questCount=-1;
+        table.BindRoomActivity(medic);
+        Expect(medic.PrivateText(2).StartsWith("醫生\n治療已用   /   毒藥可用")&&
+            medic.PrivateText(2).Contains("旅程結束時計算")&&medic.PrivateText(1).EndsWith(tail),"Guest pending quest");
+        medic.journal.questKey="nose";
+        table.BindRoomActivity(medic);
+        Expect(medic.PrivateText(1).EndsWith(pendingQuest+tail),"Mismatched quest replaced");
         var fresh=Journal(2,original).notebook;
         Expect(fresh.text==""&&fresh.Person(2).text==""&&fresh.Sketch!=sketch,"Notes crossed journeys");
         table.BindRoomActivity(new View());

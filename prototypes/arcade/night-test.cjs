@@ -244,6 +244,7 @@ module.exports=async function trainMessages(){
    if(action==='lastWords')R.lastWords(room,me,args.text);
    return {...R.view(room,me),code:'TEST',...(action==='create'?{tok:'fixture'}:{})};
  });
+ room.quests[me.id]={key:'clean',n:0,done:false};
  me.reports=[{type:'watch',round:1,targetId:null},{type:'check-blocked',round:2}];
  R.whisper(room,ally,'Team signal');
  await client(-1);
@@ -254,6 +255,9 @@ module.exports=async function trainMessages(){
  assert.equal(chat.textLimit,160);
  for(const screen of [v,chat]){
    assert.equal(screen.journal.cardRole,me.role);
+   assert.equal(screen.journal.questKey,'clean');
+   assert.equal(screen.journal.questCount,-1);
+   assert(screen.secret.includes('Scored at journey end'));
    assert(screen.secret.slice(screen.journal.cardStart).startsWith('\nNight 2   /   blocked'));
    assert(screen.secret.indexOf('Team signal')>screen.journal.cardStart);
    assert(screen.journal.teamLog.includes('Team votes')&&screen.secret.includes('Team votes'));

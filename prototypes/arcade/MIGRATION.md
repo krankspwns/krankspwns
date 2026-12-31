@@ -18,7 +18,9 @@ Active migration covers Last Laugh, Hidden Alliance, Crown Clash and Last Train.
 
 [Practice tests](../last-train/Tests/NotebookChecks.cs) covered all 14 sequential roles and four inherited supply combinations. [Guest tests](Tests/Activities.cs) covered emoji in the header, report-like team text, appended letters, stale panels and mismatched reports. The [room adapter](night-test.cjs) retained private chat after two reports and cleared it on role change. Checks passed across 441 shared journeys, 420 completed sequential games and 24 integrated scenarios with 3,602 actions. Unity reference compilation produced 16 warnings and zero errors.
 
-Some text remains English, including guest quest and supply labels, team vote labels, social notices and public history. Native layout, font coverage, touch and online rooms still need verification.
+[Guest quest and supply checks](Tests/Activities.cs) now cover both Chinese scripts, a pending end-of-journey quest and a mismatched card. [Quest tests](../last-train/Tests/QuestChecks.cs) covered all eight quests and four medicine states. The room adapter withholds interim counts for pending end-only quests. The integration rerun passed 24 scenarios with 3,603 actions and both local C# room clients. Unity reference compilation had 16 warnings and zero errors.
+
+Some text remains English, including team vote labels, social notices and public history. Native layout, font coverage, touch and online rooms still need verification.
 
 ## Last Train notebook languages
 

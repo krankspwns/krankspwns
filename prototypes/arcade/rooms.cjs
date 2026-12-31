@@ -201,7 +201,12 @@ function roomSeat(user,requestSeat=request){
      const header=night.cardHeader(s);
      v.secret=night.reports(s,reports,header);
      Object.assign(v.journal,{enabled:true,reports,cardStart:header.length,cardRole:s.me.role});
-     v.secret+=require('./train-social.cjs').questCard(s.me.quest);
+     const quest=s.me.quest;
+     if(quest){
+       v.journal.questKey=quest.key;
+       v.journal.questCount=quest.done?quest.target:quest.end?-1:quest.n;
+     }
+     v.secret+=require('./train-social.cjs').questCard(quest);
      if(s.paused){
        v.phase='Paused';
        v.detail='Journey paused    /    '+s.phase;
