@@ -28,7 +28,11 @@ static class MotionChecks {
             foreach(var item in gear){
                 var fit=fits.Find(id,item.id);
                 Check(fit!=null&&names.Contains(fit.socket)&&(!fit.hide||names.Contains("Headpiece")));
-                Check(fit.size>0&&float.IsFinite(fit.size)&&float.IsFinite(fit.y));
+                for(int clip=0;clip<4;clip++){
+                    var frame=fit.Frame(clip);
+                    Check(frame.scale>0&&frame.scale<=TableDisplay.FittingScale&&float.IsFinite(frame.height));
+                    Check(frame==(clip==3?(fit.jumpSize,fit.jumpY):(fit.size,fit.y)));
+                }
                 foreach(var pose in new[]{fit.mount,fit.piece}){
                     Check(pose.pos.Length==3&&pose.pos.All(float.IsFinite));
                     Check(pose.scale.Length==3&&pose.scale.All(n=>n>0&&float.IsFinite(n)));
@@ -40,6 +44,17 @@ static class MotionChecks {
             Check(motion.scale>0&&motion.scale<=TableDisplay.FittingScale);
             Check(motion.clips.Length==4&&motion.jumpScale>0&&motion.jumpScale<=TableDisplay.FittingScale);
             for(int i=0;i<4;i++){
+                var playback=new GearMotion();
+                playback.Select(i);
+                playback.Tick(motion,.05f,true,false);
+                playback.Tick(motion,.05f,false,true);
+                Check(playback.age==0&&playback.clip==i);
+                playback.Tick(motion,.05f,false,false);
+                Check(playback.age==.05f&&playback.clip==i);
+                playback.age=motion.duration[i]-.01f;
+                playback.Tick(motion,.03f,false,false);
+                Check(playback.clip==(i>=2?0:i)&&Math.Abs(playback.age-.02f)<.0001f);
+                playback.Select(i);Check(playback.age==0&&playback.clip==i);
                 int selected=i;
                 float age=motion.duration[i]-.01f;
                 motion.Advance(ref selected,ref age,0);
