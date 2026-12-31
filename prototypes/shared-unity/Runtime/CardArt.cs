@@ -51,14 +51,16 @@ public sealed partial class PartyTable {
         texture.Apply(true,true);
         return marks[index]=texture;
     }
-    void DrawFace(Rect r,string code,Color border,Color paper,bool suitFirst=false){
-        if(string.IsNullOrEmpty(code)||code.Length<2){Box(r,Ink);return;}
+    void DrawFace(Rect r,string code,Color border,Color paper,bool suitFirst=false,float opacity=1){
+        Color Fade(Color color){color.a*=opacity;return color;}
+        if(string.IsNullOrEmpty(code)||code.Length<2){Box(r,Fade(Ink));return;}
         var (rank,suit)=CardArt.Decode(code,suitFirst);
-        if(CardArt.Suits.IndexOf(suit)<0){Box(r,Ink);return;}
+        if(CardArt.Suits.IndexOf(suit)<0){Box(r,Fade(Ink));return;}
         Color ink=suit=='H'||suit=='D'||suit=='J'?new Color(.68f,.04f,.14f):Ink;
-        Box(new Rect(r.x+2,r.y+4,r.width,r.height),Color.black);
-        Box(r,border);
-        Box(new Rect(r.x+3,r.y+3,r.width-6,r.height-6),paper);
+        Box(new Rect(r.x+2,r.y+4,r.width,r.height),Fade(Color.black));
+        Box(r,Fade(border));
+        Box(new Rect(r.x+3,r.y+3,r.width-6,r.height-6),Fade(paper));
+        ink=Fade(ink);
         float h=r.height*.44f;
         int font=Mathf.FloorToInt(Mathf.Min(h*.71f,(r.width-12)*.59f));
         Label(new Rect(r.x+3,r.y+4,r.width-6,h),rank,font,ink);
