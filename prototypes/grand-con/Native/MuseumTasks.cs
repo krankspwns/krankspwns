@@ -21,7 +21,7 @@ partial class MuseumTasks {
     int task=-1;
     int[] target,right;
     string outcome,feedback;
-    MuseumTasks(string avatar, Func<long> time=null, Random random=null){
+    public MuseumTasks(string avatar, Func<long> time=null, Random random=null){
         this.avatar=avatar??"cat";
         var watch=Stopwatch.StartNew();
         now=time??(()=>watch.ElapsedMilliseconds);
@@ -37,7 +37,7 @@ partial class MuseumTasks {
     }
     static bool Connected(IList<int> r)=>r.Count==6 && r[2]==2 && r[5]==3 &&
         (r[0]|r[1]|r[3]|r[4])%2==0;
-    void Begin(int kind){
+    public void Begin(int kind){
         task=kind;
         start=now();
         outcome=feedback=null;
@@ -54,7 +54,9 @@ partial class MuseumTasks {
         if(color==target[answers.Count]){answers.Add(index);feedback=null;}
         else{answers.Clear();feedback="Mismatch. Start again.";}
     }
-    PartyTable.View Step(int index){
+    public bool Complete=>outcome=="Task complete";
+    public bool Stopped=>task<0||outcome!=null;
+    public PartyTable.View Step(int index){
         if(task>=0 && outcome==null && now()-start>=90000)outcome="Time expired";
         else if(index>=0 && index<actions.Count)actions[index]();
         actions.Clear();

@@ -1,8 +1,28 @@
 const assert=require('node:assert/strict');
 const R=require('../../../lib/heist-rules');
 const spots=[[18,20],[50,14],[82,24],[14,55],[86,58],[30,86],[70,84]].map(([x,y])=>({x:x/100,y:y/100}));
+let paths=0,wins=0,votes=0,matches=0,meetings=0;
+const sites=[...R.W.STATIONS,...R.W.TRANSPORT,...R.W.JOINTS,R.W.EMERGENCY,R.W.CCTV];
 let circuits=0,completed=0;
-for(const line of require('fs').readFileSync(0,'utf8').trim().split('\n')){
+async function verify(){
+for await(const line of require('node:readline').createInterface({input:process.stdin})){
+ const a=JSON.parse(line);
+ if('path' in a){
+   const {d,j,k,path}=a;
+   const route=R.W.route(sites[j],sites[k],d<0?[]:[R.W.DOORS[d].id]);
+   assert.deepEqual(path,route?.slice(1).map(({x,y})=>({x,y}))??null);paths++;continue;
+ }
+ if('winner' in a){
+   const players=Array.from({length:a.bad+a.good},(_,i)=>({alive:true,team:i<a.bad?'thief':'staff'}));
+   assert.equal(a.winner,R.win({players,joints:[{done:a.done>=1},{done:a.done>=2}]}));wins++;continue;
+ }
+ if(a.votes){
+   const electorate=a.votes.map((_,i)=>String(i));
+   const room={players:electorate.map(id=>({id,team:'staff',alive:true})),electorate,
+     votes:a.votes.map(i=>i<0?null:String(i)),history:[],chat:[],step:0};
+   R.resolveVote(room);assert.equal(a.removed,Number(room.verdict.out??-1));votes++;continue;
+ }
+ if(a.reason){matches++;meetings+=a.meetings;continue;}
  const {r,ok,kind,target,right,answers}=JSON.parse(line);
  if(r){assert.equal(R.W.circuitValid(r),ok);circuits++;continue;}
  const puzzle={left:target,right,sequence:target,spots:target?.map(i=>spots[i])};
@@ -11,4 +31,7 @@ for(const line of require('fs').readFileSync(0,'utf8').trim().split('\n')){
 }
 assert.equal(circuits,4096);
 assert.equal(completed,400);
-console.log({circuits,completed});
+assert.deepEqual([paths,wins,votes,matches],[176,108,500,48]);
+console.log({circuits,completed,paths,wins,votes,matches,meetings});
+}
+verify().catch(e=>{console.error(e);process.exitCode=1;});

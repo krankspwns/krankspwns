@@ -5,6 +5,7 @@ using System.Text.Json;
 partial class MuseumTasks {
     static void Check(bool ok){if(!ok)throw new Exception("Practice action failed");}
     static void Main(){
+        MuseumMatch.RunChecks();
         for(int i=0;i<4096;i++){
             var r=Enumerable.Range(0,6).Select(j=>(i>>(j*2))&3).ToArray();
             Console.WriteLine(JsonSerializer.Serialize(new {r,ok=Connected(r)}));
