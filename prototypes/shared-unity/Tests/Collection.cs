@@ -6,6 +6,7 @@ class CollectionCheck {
     static void Check(bool ok){if(!ok)throw new Exception("Offline collection mismatch");}
     static void Main(){
         DisplayChecks.Run();
+        MotionChecks.Run();
         var room=new OfflineRoom();
         var home=room.Step(-1);
         var all=new HashSet<string>();
