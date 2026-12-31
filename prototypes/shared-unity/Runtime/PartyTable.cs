@@ -4,7 +4,7 @@ using System.Diagnostics;
 using System.Collections.Concurrent;
 
 // Native practice tables register before the scene loads. Other tables use the legacy bridge.
-public sealed class PartyTable : MonoBehaviour {
+public sealed partial class PartyTable : MonoBehaviour {
  [Serializable] public class MapItem {public float x,y,w,h;public string label;}
  [Serializable] public class View {
     public string title,phase,detail,secret,game;
@@ -13,6 +13,8 @@ public sealed class PartyTable : MonoBehaviour {
     public int[] hits;
     public string[] options,actors,names,cards,routes;
     public int[] handActions;
+    public int hiddenCount,drawNumber,shuffleAction=-1,sourceSeat=-1,targetSeat=-1;
+    public string pairRank,drawNotice;
     public int selected=-1;
     public int active=-1;
     public bool train;
@@ -210,6 +212,7 @@ public sealed class PartyTable : MonoBehaviour {
     }
     Label(new Rect(510,370,690,184),state.detail,20,Color.white);
  }
+ partial void DrawCardTable(ref bool handled);
  void OnGUI(){
     if(error!=null||state==null){GUI.Label(new Rect(20,20,900,90),error??"Setting the table...");return;}
     float scale=Mathf.Min(Screen.width/1280f,Screen.height/800f);
@@ -225,6 +228,9 @@ public sealed class PartyTable : MonoBehaviour {
     Box(new Rect(18,305,1244,483),Ink);
     Label(new Rect(40,315,1200,50),state.phase,28,Gold);
     if(state.arcade&&!privateOpen&&Button(new Rect(202,10,120,42),"Games")&&!waiting)Send(-3);
+    bool handled=false;
+    DrawCardTable(ref handled);
+    if(handled)return;
     if(state.map!=null&&state.map.Length>0)DrawMap();
     else if(state.cards!=null&&state.cards.Length>0)DrawHand();
     else {
