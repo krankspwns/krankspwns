@@ -1,6 +1,6 @@
 # Last Train • Mac verification 001
 
-Status REQUESTED. Use a clean separate clone of prototypes/unity6-train. Wait for an idle Mac after Vault and Crown Clash. Run one Unity job at a time. The launcher holds the shared lock until the app closes.
+Status CLOSED for 001. See Reports/001. No performance review requested. Use a clean separate clone of prototypes/unity6-train. Wait for an idle Mac after Vault and Crown Clash. Run one Unity job at a time. The launcher holds the shared lock until the app closes.
 
 With Node 22.18+ and licensed Unity 6000.0.62f1 with Mac support, from repository root run
 

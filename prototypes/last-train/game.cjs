@@ -4,17 +4,19 @@ const bot=require('../../lib/last-train-bot');
 const dialogue=require('../../public/last-train-test-strategy');
 const actors=['cat','owl','panda','ghost','fox','rabbit'];
 const names=['You','Ollie','Mochi','Casper','Fenn','Pip'];
-function setup(){
+const selectable=['inspector','medic','saboteur','witness','brave','careful','conductor','guard','porter','signalman','passenger'];
+function setup(role){
  const roles=['saboteur','medic','passenger','passenger','passenger'];
+ if(role==='medic'||role==='saboteur')roles[roles.indexOf(role)]='inspector';
  for(let i=roles.length-1;i>0;i--){
    const j=Math.floor(Math.random()*(i+1));
    [roles[i],roles[j]]=[roles[j],roles[i]];
  }
- roles.unshift('inspector');
+ roles.unshift(role);
  const players=roles.map((role,i)=>({id:'p'+i,name:names[i],role,originalRole:role,
    alive:true,bot:i!==0,used:{},reports:[],botMemory:{pid:'p'+i}}));
  const room={code:'DEMO',hostId:'p0',nightMode:'legacy',rulesVersion:2,version:1,
-   nightOrder:['saboteur','medic','inspector'],match:1,round:0,step:0,
+   nightOrder:['careful','saboteur','medic','brave','guard','conductor','porter','signalman','witness','inspector'],match:1,round:0,step:0,
    settings:{discussion:'chat',events:false},medicine:{heal:1,poison:1},
    history:[],speeches:[],players,seatOrder:players.map(p=>p.id)};
  R.beginNight(room);
@@ -30,25 +32,51 @@ function act(room,p){
  if(m.action==='speak')R.speak(room,p,m.text);
  if(m.action==='vote')R.vote(room,p,m);
 }
-function session(){
+function session(role){
  let room,actions;
  function render(){
    const me=room.players[0];
    const v=R.view(room,me);
    const name=id=>room.players.find(p=>p.id===id)?.name||'Skip';
    const others=v.players.filter(p=>p.alive&&p.id!==me.id);
-   const clues=v.me.reports.filter(r=>r.type==='check').map(r=>name(r.targetId)+'   '+r.alignment);
-   const view={train:true,title:'LAST TRAIN    /    Night '+v.round,active:-1,actors,
+   const clues=v.me.reports.map(r=>{
+     const subject=r.targetId?name(r.targetId):'Nobody';
+     if(r.type==='check')return subject+'   '+r.alignment;
+     if(r.type==='manifest')return subject+(r.walked?' walked':' stayed in');
+     if(r.type==='watch')return 'Target   '+subject;
+     if(r.ids)return r.type+'   '+r.ids.map(name).join(', ');
+     return r.type+'   '+(r.time||'');
+   });
+   const view={game:'last-train',train:true,title:'LAST TRAIN    /    Night '+v.round,active:-1,actors,
      names:v.players.map(p=>p.name+(p.alive?'':'   OUT')),
-     secret:'Inspector   /   Crew\nCheck one traveller each night. Vote out the Saboteur.\n'+clues.slice(-6).join('\n')};
+     secret:R.ROLES[me.role].name+'   /   '+v.me.group+'\n'+R.ROLES[me.role].description+'\n'+clues.slice(-5).join('\n')};
    actions=[];
    const add=(label,fn)=>actions.push({label,fn});
    const advance=()=>R.advance(room);
    switch(v.phase){
     case 'night':
       view.phase='Cabin inspection';
-      view.detail='One Saboteur travels among six passengers.\nChoose a cabin to inspect. Open your private card at dawn.';
-      for(const p of others)add(p.name,()=>{R.nightChoice(room,me,{power:'check',targetId:p.id});advance();});
+      view.detail='Open your private card to check your objective. Select a night action or stay in.';
+      function use(power,targetId){
+        R.nightChoice(room,me,{power,targetId});advance();
+      }
+      if(me.role==='medic'){
+        if(v.me.patientId&&v.me.medicine.heal)add('Heal '+name(v.me.patientId),()=>{R.medicineChoice(room,me,{power:'heal'});advance();});
+        if(v.me.medicine.poison)for(const p of others)add('Poison '+p.name,()=>{R.medicineChoice(room,me,{power:'poison',targetId:p.id});advance();});
+      }else if(me.role==='saboteur'){
+        for(const p of others)add('Attack '+p.name,()=>{R.nightChoice(room,me,{attackId:p.id});advance();});
+      }else if(me.role==='witness'){
+        if(R.sightsLeft(me))for(const key of ['watch','glimpse'])add(key,()=>use(key));
+      }else if(['careful','signalman'].includes(me.role)){
+        const power=me.role==='careful'?'lock':'signal';
+        if(!me.used[power])add(power,()=>use(power));
+      }else{
+        const power={inspector:'check',guard:'guard',porter:'post',conductor:'manifest',brave:'cover'}[me.role];
+        if(power&&!me.used[power])for(const p of others){
+          if(me.used.last?.round===v.round-1&&me.used.last.targetId===p.id)continue;
+          add(p.name,()=>use(power,p.id));
+        }
+      }
       add('Stay in',advance);
       break;
     case 'morning':
@@ -79,7 +107,7 @@ function session(){
     case 'finished':
       view.phase=v.winner==='bad'?'Saboteur wins':'Travellers win';
       view.detail=v.players.map(p=>p.name+'    '+R.ROLES[p.role].name).join('\n');
-      add('Board again',()=>{room=setup();});
+      add('Board again',()=>{room=setup(role);});
       break;
     default:throw Error(v.phase);
    }
@@ -87,12 +115,17 @@ function session(){
    return view;
  }
  return function step(index){
-   if(!room)room=setup();else actions[index].fn();
+   if(!room){
+     if(!role&&index===undefined)return {game:'last-train',title:'LAST TRAIN',phase:'Choose a practice role',
+       detail:'Play a six-seat journey. Use clues, discussion and voting to reach your team objective.',
+       names,actors,options:selectable.map(k=>R.ROLES[k].name)};
+     role=role||selectable[index];room=setup(role);
+   }else actions[index].fn();
    for(let i=0;i<40;i++){
      const me=room.players[0];
      if(['settling','gathering'].includes(room.phase)){R.advance(room);continue;}
      if(room.phase==='night'){
-       if(me.alive&&R.nightRole(room)==='inspector')return render();
+       if(me.alive&&R.nightRole(room)===me.role)return render();
        for(const p of R.alive(room).filter(p=>p.bot&&p.role===R.nightRole(room)))act(room,p);
        R.advance(room);continue;
      }

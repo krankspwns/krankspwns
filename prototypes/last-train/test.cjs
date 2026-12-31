@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict');
-const step=require('./game.cjs')();
+const step=require('./game.cjs')('inspector');
 let v=step(),inspected=0,voted=0;
 for(let match=0;match<100;match++){
  assert.equal(v.phase,'Cabin inspection');
@@ -26,3 +26,17 @@ for(let match=0;match<100;match++){
 }
 assert(inspected&&voted);
 console.log('100 journeys passed',inspected,'private checks',voted,'ballots');
+for(let i=0;i<11;i++){
+ const play=require('./game.cjs')();
+ const menu=play();
+ let current=play(i);
+ for(let round=0;round<15;round++){
+  for(let t=0;t<120&&!current.phase.endsWith('wins');t++){
+    assert(current.options.length);
+    current=play(Math.floor(Math.random()*current.options.length));
+  }
+  assert.match(current.phase,/wins$/,menu.options[i]);
+  current=play(0);
+ }
+}
+console.log('11 role paths x 15 journeys passed');
