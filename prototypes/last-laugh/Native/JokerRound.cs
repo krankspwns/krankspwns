@@ -7,6 +7,7 @@ public sealed class JokerRound {
     static readonly string[] ranks="A 2 3 4 5 6 7 8 9 10 J Q K".Split(' ');
     public readonly List<string>[] Hands;
     public readonly int[] Pairs;
+    public readonly List<string[]>[] Discards;
     public readonly List<int> Placed=new();
     public int Turn { get; private set; }
     public int Taker { get; private set; }
@@ -28,6 +29,7 @@ public sealed class JokerRound {
             throw new ArgumentException("Invalid deck");
         }
         Pairs=new int[count];
+        Discards=Enumerable.Range(0,count).Select(_=>new List<string[]>()).ToArray();
         Hands=Enumerable.Range(0,count).Select(_=>new List<string>()).ToArray();
         for(int i=0;i<deck.Length;i++)Hands[i%count].Add(deck[i]);
         for(int i=0;i<count;i++){ClearPairs(i);Place(i);}
@@ -54,13 +56,15 @@ public sealed class JokerRound {
     string ClearPairs(int seat){
         var hand=Hands[seat];
         string pair=null;
-        var unmatched=new Dictionary<string,string>();
-        foreach(string card in hand.ToArray()){
-            if(card=="JK")continue;
-            string rank=card.Substring(1);
-            if(unmatched.TryGetValue(rank,out var first)){
-                Pairs[seat]++;hand.Remove(first);hand.Remove(card);unmatched.Remove(rank);pair=rank;
-            }else unmatched[rank]=card;
+        // Opening sets follow the legacy rank order, preserving suit order within each pair.
+        foreach(string rank in ranks){
+            var cards=hand.Where(c=>c!="JK"&&c.Substring(1)==rank).ToArray();
+            for(int i=0;i+1<cards.Length;i+=2){
+                Discards[seat].Add(new[]{cards[i],cards[i+1]});
+                hand.Remove(cards[i]);hand.Remove(cards[i+1]);
+                Pairs[seat]++;
+                pair=rank;
+            }
         }
         return pair;
     }
@@ -85,12 +89,14 @@ public sealed class JokerRound {
         if(count>2&&random.Next(100)<30)return random.Next(2)==0?0:count-1;
         return random.Next(count);
     }
-    public string Draw(int index){
+    public string Draw(int index)=>Draw(index,out _);
+    internal string Draw(int index,out int insertion){
         int source=Source;
         if(source<0)throw new InvalidOperationException("Round ended");
         var prev=Hands[source];var hand=Hands[Taker];
         string card=prev[index];prev.RemoveAt(index);
-        hand.Insert(random.Next(hand.Count+1),card);
+        insertion=random.Next(hand.Count+1);
+        hand.Insert(insertion,card);
         string pair=ClearPairs(Taker);
         Turn++;
         Place(source);Place(Taker);

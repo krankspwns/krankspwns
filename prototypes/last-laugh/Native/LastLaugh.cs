@@ -23,6 +23,7 @@ public sealed class LastLaugh {
     readonly Random random=new();
     readonly List<Action> actions=new();
     JokerRound round;
+    JokerBook book;
     int selected=-1;
     string notice="",pairRank;
     int previousSource=-1,previousTarget=-1;
@@ -35,11 +36,12 @@ public sealed class LastLaugh {
         PracticeSeats.Equip(actors,avatar);
     }
     void SetDeadline(){
-        if(round.Loser>=0){losses[round.Loser]++;return;}
+        if(round.Loser>=0){losses[round.Loser]++;book.page=-1;return;}
         deadline=clock()+(round.Taker==0?seconds*1000:random.Next(900,2700));
     }
     void Deal(int count){
         round=new JokerRound(count,random);
+        book=new JokerBook();
         history.Clear();showHistory=false;
         if(round.Taker>=0)history.Enqueue("First draw    "+names[round.Taker]);
         arrangeCount=0;moveFrom=-1;
@@ -104,6 +106,7 @@ public sealed class LastLaugh {
             Add("Standings",()=>showHistory=false);
         }else if(round.Loser>=0){
             view.active=round.Loser;
+            view.activity=new JokerFinal(round,losses,book);
             view.phase=names[round.Loser]+" held the Joker";
             view.detail=string.Join("\n",round.Placed.Concat(new[]{round.Loser}).Select((p,i)=>
                 (i+1)+"    "+names[p]+"     Losses "+losses[p]));
@@ -113,7 +116,7 @@ public sealed class LastLaugh {
             Add("Rearrange",()=>{round=null;arrangeCount=count;});
         }else{
             var hands=round.Hands;
-            view.activity=new JokerCircle(round);
+            view.activity=new JokerCircle(round,book);
             view.phase="Turn "+(round.Turn+1)+"   /   "+names[round.Taker]+" draw from "+names[round.Source];
             view.active=round.Taker;
             view.cards=hands[0].Select(c=>c=="JK"?c:c.Substring(1)+c[0]).ToArray();
@@ -142,7 +145,10 @@ public sealed class LastLaugh {
 sealed class JokerCircle {
     public readonly int[] counts,pairs,places;
     public readonly int taker,source,total;
-    public JokerCircle(JokerRound round){
+    public readonly JokerBook book;
+    public JokerCircle(JokerRound round,JokerBook book=null){
+        this.book=book??new JokerBook();
+        this.book.Refresh(round);
         counts=round.Hands.Select(hand=>hand.Count).ToArray();
         pairs=round.Pairs.ToArray();
         total=pairs.Sum();
@@ -153,5 +159,35 @@ sealed class JokerCircle {
     public static (float x,float y) Spot(int seat,int size){
         double angle=2*Math.PI*seat/size;
         return (304-211*(float)Math.Sin(angle),545+189*(float)Math.Cos(angle));
+    }
+}
+
+// Page -1 leaves the table or reveal visible. Only discarded pairs enter this view.
+sealed class JokerBook {
+    public const int PerRow=5,PerPage=5;
+    public int page=-1;
+    public int total {get;private set;}
+    public readonly System.Collections.Generic.List<(int seat,string[][] cards)> rows=new();
+    public int Pages=>Math.Max(1,(rows.Count+PerPage-1)/PerPage);
+    public void Refresh(JokerRound round){
+        int count=round.Pairs.Sum();
+        if(total==count)return;
+        rows.Clear();total=count;
+        for(int seat=0;seat<round.Discards.Length;seat++){
+            var sets=round.Discards[seat];
+            for(int start=0;start<sets.Count;start+=PerRow)
+                rows.Add((seat,sets.Skip(start).Take(PerRow).Select(pair=>pair.ToArray()).ToArray()));
+        }
+    }
+}
+sealed class JokerFinal {
+    public readonly int[] order,losses;
+    public readonly JokerBook book;
+    public JokerFinal(JokerRound round,int[] scores,JokerBook book){
+        if(round.Loser<0)throw new InvalidOperationException("Unfinished round");
+        order=round.Placed.Append(round.Loser).ToArray();
+        losses=scores.Take(order.Length).ToArray();
+        this.book=book;
+        book.Refresh(round);
     }
 }
