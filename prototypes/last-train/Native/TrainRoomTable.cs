@@ -2,6 +2,7 @@
 public sealed partial class PartyTable {
     public partial class View {
         public PatrolPacket patrol;
+        public JournalPacket journal;
     }
     [System.Serializable] public sealed class PatrolPacket {
         public int at,remaining;
@@ -31,11 +32,39 @@ public sealed partial class PartyTable {
             inside=data.empty||data.visiting,figures=visible.ToArray()
         }.Attach(v,data.available);
     }
+    [System.Serializable] public sealed class JournalPacket {
+        public int journey,seconds;
+        public bool enabled;
+        public int[] cabins;
+        public JournalReport[] reports;
+    }
+    [System.Serializable] public sealed class JournalReport {
+        public int night;
+        public string kind,message;
+    }
+    int roomJourney;
+    TrainNotebook roomBook;
+    void BindJournal(View v){
+        var data=v.journal;
+        if(v.game!="last-train"||!v.localRoom||data==null||data.journey<=0||v.phase=="lobby"||v.phase=="finished"){
+            roomJourney=0;roomBook=null;return;
+        }
+        if(roomJourney!=data.journey){
+            roomJourney=data.journey;roomBook=new TrainNotebook(12);
+        }
+        // Other private panels (including the letterbox) keep their own card.
+        if(!data.enabled||data.reports==null||string.IsNullOrEmpty(v.secret)||data.cabins==null||
+           data.cabins.Length!=v.names?.Length||!roomBook.SetCabins(data.cabins))return;
+        roomBook.ReplaceReports(data.reports);
+        roomBook.Attach(v);
+        v.notebookClock=data.seconds>0?v.phase+"    /    "+data.seconds+"s":v.phase;
+    }
     string savedKey;
     TrainBalance roomMeter;
     TrainClimb roomCourse;
 
     partial void BindRoomActivity(View next){
+        BindJournal(next);
         // A poll or temporary return to the table retains the current attempt.
         // A different room, night or course must never inherit its progress.
         if(savedKey!=next.activityKey){
@@ -50,6 +79,16 @@ public sealed partial class PartyTable {
         }else if(next.roomActivity=="balance"){
             roomMeter??=new TrainBalance(new System.Random());
             next.balance=roomMeter.Step;
+        }
+    }
+}
+sealed partial class TrainNotebook {
+    internal void ReplaceReports(PartyTable.JournalReport[] records){
+        // Each room poll is a complete per-seat projection, not an append event.
+        history.Clear();
+        foreach(var row in records){
+            if(row==null||row.night<0||string.IsNullOrEmpty(row.message))continue;
+            Record(row.night,row.kind,row.message);
         }
     }
 }
