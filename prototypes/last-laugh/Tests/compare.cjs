@@ -42,6 +42,6 @@ lines.on('line',line=>{
  assert.deepEqual(row.Hands,hands);
 });
 lines.on('close',()=>{
- assert.equal(finished,120);
+ assert.equal(finished,240);
  console.log('Last Laugh parity passed for',finished,'games and',draws,'draws');
 });

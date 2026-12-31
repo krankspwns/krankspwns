@@ -6,9 +6,20 @@ public sealed class LastLaugh {
     [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.BeforeSceneLoad)]
     static void Register()=>PartyTable.Register("last-laugh",avatar=>new LastLaugh(avatar).Step);
 
-    readonly string[] names={"You","Maple","Pip","Luna","Teddy","Mochi"};
-    readonly string[] actors={"cat","fox","rabbit","owl","bear","panda"};
-    readonly int[] losses=new int[6];
+    readonly string[] names={"You","Maple","Pip","Luna","Teddy","Mochi","Ray","Wren","Sage","Lou"};
+    readonly string[] actors={"cat","fox","rabbit","owl","bear","panda","frog","dog","lion","koala"};
+    readonly int[] losses=new int[10];
+    readonly Queue<string> history=new();
+    bool showHistory;
+    int arrangeCount,moveFrom=-1;
+    void Swap(int i,int j){
+        (names[i],names[j])=(names[j],names[i]);
+        (actors[i],actors[j])=(actors[j],actors[i]);
+        (losses[i],losses[j])=(losses[j],losses[i]);
+    }
+    void ShuffleSeats(int count){
+        for(int i=count-1;i>1;i--)Swap(i,random.Next(1,i+1));
+    }
     readonly Random random=new();
     readonly List<Action> actions=new();
     JokerRound round;
@@ -29,6 +40,9 @@ public sealed class LastLaugh {
     }
     void Deal(int count){
         round=new JokerRound(count,random);
+        history.Clear();showHistory=false;
+        if(round.Taker>=0)history.Enqueue("First draw    "+names[round.Taker]);
+        arrangeCount=0;moveFrom=-1;
         previousSource=previousTarget=-1;pairRank=null;
         selected=-1;notice="Opening pairs cleared";
         SetDeadline();
@@ -39,6 +53,8 @@ public sealed class LastLaugh {
         var pair=pairRank=round.Draw(index);
         selected=-1;
         notice=names[to]+" drew from "+names[from]+(pair==null?"":"   •   Paired "+pair);
+        history.Enqueue(round.Turn+"    "+notice);
+        if(history.Count>60)history.Dequeue();
         SetDeadline();
     }
     void Select(int slot){
@@ -58,18 +74,34 @@ public sealed class LastLaugh {
         int Add(string label,Action fn){
             labels.Add(label);actions.Add(fn);return actions.Count-1;
         }
-        int count=round?.Hands.Length??6;
+        int count=round?.Hands.Length??(arrangeCount>0?arrangeCount:6);
         var view=new PartyTable.View{game="last-laugh",title="LAST LAUGH",
             actors=actors.Take(count).ToArray(),names=names.Take(count).ToArray()};
         if(round!=null){
             view.drawNumber=round.Turn;view.drawNotice=notice;view.pairRank=pairRank;
             view.sourceSeat=previousSource;view.targetSeat=previousTarget;
         }
-        if(round==null){
+        if(arrangeCount>0){
+            view.phase=moveFrom<0?"Seating order":"Swap "+names[moveFrom]+" with another seat";
+            view.detail="You sit first. Select two other travellers to exchange seats. Losses stay with each traveller.\n"+string.Join("    •    ",names.Take(count));
+            if(moveFrom<0){
+                Add("Deal",()=>Deal(count));
+                Add("Shuffle",()=>ShuffleSeats(count));
+                Add("Back",()=>arrangeCount=0);
+            }else Add("Cancel",()=>moveFrom=-1);
+            foreach(int i in Enumerable.Range(1,count-1))Add(names[i],()=>{
+                if(moveFrom<0)moveFrom=i;
+                else{Swap(i,moveFrom);moveFrom=-1;}
+            });
+        }else if(round==null){
             view.phase="Pass the Joker   /   "+seconds+"s per turn";
             view.detail="Draw a hidden card from your neighbour. Matching ranks leave the table. Whoever holds the Joker at the end loses.";
-            foreach(int n in Enumerable.Range(3,4))Add(n+" players",()=>Deal(n));
-            foreach(int duration in new[]{20,40,60})Add(duration+" seconds",()=>seconds=duration);
+            foreach(int n in Enumerable.Range(3,8))Add(n+" players",()=>arrangeCount=n);
+            Add("Turn time: "+seconds+"s",()=>seconds=seconds==60?20:seconds+20);
+        }else if(showHistory){
+            view.phase="Draw history   /   "+round.Turn+" turns";
+            view.detail=string.Join("\n",history.Reverse());
+            Add("Standings",()=>showHistory=false);
         }else if(round.Loser>=0){
             view.active=round.Loser;
             view.phase=names[round.Loser]+" held the Joker";
@@ -77,6 +109,8 @@ public sealed class LastLaugh {
                 (i+1)+"    "+names[p]+"     Losses "+losses[p]));
             Add("Seats",()=>round=null);
             Add("Deal again",()=>Deal(count));
+            Add("Draw history",()=>showHistory=true);
+            Add("Rearrange",()=>{round=null;arrangeCount=count;});
         }else{
             var hands=round.Hands;
             view.names=view.names.Select((name,i)=>name+"   "+(hands[i].Count==0?"Out":hands[i].Count.ToString())).ToArray();

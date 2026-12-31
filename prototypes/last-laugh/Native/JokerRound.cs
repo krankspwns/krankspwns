@@ -18,7 +18,7 @@ public sealed class JokerRound {
         "SHDC".SelectMany(s=>ranks.Select(r=>s+r)).Concat(new[]{"JK"}).ToArray();
 
     public JokerRound(int count, Random rng, string[] deck=null){
-        if(count<3||count>6)throw new ArgumentOutOfRangeException(nameof(count));
+        if(count<3||count>10)throw new ArgumentOutOfRangeException(nameof(count));
         random=rng;
         if(deck==null){
             deck=Cards();
