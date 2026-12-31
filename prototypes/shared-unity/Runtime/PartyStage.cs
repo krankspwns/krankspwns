@@ -87,19 +87,43 @@ public sealed class PartyStage {
     Piece(.77f,.12f,.09f,brass);
     return pivot;
  }
- public void Strike(int[] hits,AvatarRig[] seats,float u){
+ readonly List<Transform> bursts=new();
+ Transform Burst(){
+    var pivot=new GameObject("Impact rays").transform;
+    pivot.SetParent(set,false);
+    for(int i=0;i<8;i++){
+       var rotation=Quaternion.Euler(0,0,45*i);
+       var ray=Panel(0,0,0,.046f,.23f,i%2==0?brass:Color.white);
+       ray.SetParent(pivot,false);
+       ray.localPosition=rotation*Vector3.up*.48f;
+       ray.localRotation=rotation;
+    }
+    return pivot;
+ }
+ public void Strike(int[] hits,int[] champions,AvatarRig[] seats,float u,float scale){
     int count=hits==null||u>=1?0:hits.Length;
-    while(swords.Count<count)swords.Add(Blade());
+    while(swords.Count<count){swords.Add(Blade());bursts.Add(Burst());}
+    bool directed=champions!=null&&champions.Length>0;
+    int tier=directed?Mathf.Min(3,champions.Length):1;
     for(int i=0;i<swords.Count;i++){
        var blade=swords[i];
+       var burst=bursts[i];
+       burst.gameObject.SetActive(i<count&&directed&&u>=.47f&&u<.84f);
        blade.gameObject.SetActive(i<count);
        if(i>=count)continue;
        float down=Mathf.SmoothStep(0,1,u/.47f);
        float recover=Mathf.Clamp01((u-.5f)*2);
-       var origin=seats[hits[i]].root.position;
-       blade.position=origin+new Vector3(-1.45f+down*.97f,1.9f-down*1.17f+recover*.48f,-1.4f);
-       blade.localRotation=Quaternion.Euler(0,0,80-133*down+recover*34);
-       blade.localScale=Vector3.one*(1-recover);
+       var target=seats[hits[i]].root.position+Vector3.up*(.78f*scale)+Vector3.back*1.4f;
+       var origin=directed?seats[champions[i%champions.Length]].root.position+Vector3.up*(1.25f*scale)+Vector3.back*1.4f:
+          target+new Vector3(-1.45f,1.1f,0);
+       float side=origin.x<target.x?1:-1;
+       blade.position=Vector3.Lerp(origin,target,down)+Vector3.up*scale*(.85f*Mathf.Sin(down*Mathf.PI)+recover*.48f);
+       blade.localRotation=Quaternion.Euler(0,0,side*(80-133*down+recover*34));
+       blade.localScale=Vector3.one*(1-recover)*scale*(.9f+.15f*tier);
+       float pulse=Mathf.Clamp01((u-.47f)/.37f);
+       burst.position=target+Vector3.back*.12f;
+       burst.localRotation=Quaternion.Euler(0,0,35*pulse);
+       burst.localScale=Vector3.one*scale*(1+.25f*tier)*Mathf.Sin(pulse*Mathf.PI);
     }
  }
  public void Dispose(){

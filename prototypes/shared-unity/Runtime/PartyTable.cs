@@ -115,17 +115,19 @@ public sealed partial class PartyTable : MonoBehaviour {
        stage.Base(actor.root.position,SeatScale);
     }
  }
+ partial void ReadFloorKeys(ref bool ownsArrows);
  void Update(){
     if(error!=null)return;
     if(cam)FitCamera();
     if(Input.GetKeyDown(KeyCode.Escape))privateOpen=false;
     if(!privacy.Hidden&&!waiting&&!privateOpen&&state!=null){
+       bool ownsArrows=false;ReadFloorKeys(ref ownsArrows);
        if(state.draft==null)for(int k=0;k<10;k++){
           int slot=page*10+k;
           if(slot<state.options.Length&&Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha0+(k+1)%10))){Send(slot);break;}
        }
-       if(state.draft==null&&page>0&&Input.GetKeyDown(KeyCode.LeftArrow))page--;
-       if(state.draft==null&&(page+1)*10<state.options.Length&&Input.GetKeyDown(KeyCode.RightArrow))page++;
+       if(!ownsArrows&&state.draft==null&&page>0&&Input.GetKeyDown(KeyCode.LeftArrow))page--;
+       if(!ownsArrows&&state.draft==null&&(page+1)*10<state.options.Length&&Input.GetKeyDown(KeyCode.RightArrow))page++;
     }
     if(pending==null&&inbox.TryDequeue(out var line))pending=JsonUtility.FromJson<View>(line);
     if(pending!=null){
@@ -142,15 +144,16 @@ public sealed partial class PartyTable : MonoBehaviour {
     if(waiting&&Time.realtimeSinceStartup-sent>10)error="Rules process timed out. Check the player log.";
     UpdateActivity(state?.activity,!privacy.Hidden&&!waiting&&!privateOpen);
     if(seats==null)return;
-    if(state.poll&&!waiting&&!privateOpen&&!Input.GetMouseButton(0)&&Time.realtimeSinceStartup-lastPoll>.5f)Send(-2);
+    if(state.poll&&!waiting&&!privateOpen&&!Input.GetMouseButton(0)&&Time.realtimeSinceStartup-lastPoll>(state.map!=null&&state.map.Length>0?.1f:.5f))Send(-2);
     stage.Animate(reduce?0:Time.time);
     float phaseTime=Mathf.Clamp01((Time.time-changed)/.84f);
-    stage.Strike(reduce?null:state.hits,seats,phaseTime);
+    stage.Strike(reduce?null:state.hits,state.champions,seats,phaseTime,SeatScale);
     float t=reduce?0:Time.time;
     float impact=reduce?0:Mathf.Sin(Mathf.Clamp01((Time.time-changed)*2.3f)*Mathf.PI);
 
     for(int i=0;i<seats.Length;i++){
-       float lift=i==state.active?impact:0;
+       bool leads=state.champions==null?i==state.active:Array.IndexOf(state.champions,i)>=0;
+       float lift=leads?impact:0;
        bool hit=!reduce&&state.hits!=null&&Array.IndexOf(state.hits,i)>=0;
        float recoil=hit?Mathf.Sin(Mathf.Clamp01((phaseTime-.45f)*2)*Mathf.PI):0;
        var a=seats[i];
@@ -176,6 +179,7 @@ public sealed partial class PartyTable : MonoBehaviour {
     return GUI.Button(rect,GUIContent.none,GUIStyle.none);
  }
  void DrawHand(){
+    bool drawn=false;DrawBridgeHand(ref drawn);if(drawn)return;
     int n=state.cards.Length;
     float pitch=Mathf.Min(123,1130f/n);
     float progress=reduce?1:Mathf.Clamp01((Time.time-changed)*3);
@@ -198,7 +202,9 @@ public sealed partial class PartyTable : MonoBehaviour {
     }
     Label(new Rect(40,510,1200,46),state.detail,18,Color.white);
  }
+ partial void DrawFloorPlan(ref bool drawn);
  void DrawMap(){
+    bool drawn=false;DrawFloorPlan(ref drawn);if(drawn)return;
     foreach(var q in state.map){
        float x=66+q.x*.245f,y=365+q.y*.176f;
        if(q.w>0){
@@ -217,6 +223,8 @@ public sealed partial class PartyTable : MonoBehaviour {
  }
  partial void UpdateActivity(object activity,bool interactive);
  partial void DrawActivity(ref bool playing);
+ partial void DrawIllustration(ref float inset);
+ partial void DrawBridgeHand(ref bool drawn);
  partial void DrawCardTable(ref bool handled);
  void OnGUI(){
     var display=Display();
@@ -264,10 +272,11 @@ public sealed partial class PartyTable : MonoBehaviour {
     else if(state.map!=null&&state.map.Length>0)DrawMap();
     else if(state.cards!=null&&state.cards.Length>0)DrawHand();
     else {
+    float inset=0;DrawIllustration(ref inset);
     var layout=new GUIStyle(GUI.skin.label){fontSize=21,wordWrap=true,richText=false};
-    float height=Mathf.Max(180,layout.CalcHeight(new GUIContent(state.detail),1120)+16);
-    scroll=GUI.BeginScrollView(new Rect(55,370,1170,state.draft==null?184:125),scroll,new Rect(0,0,1130,height));
-    Label(new Rect(0,0,1130,height),state.detail,21,Color.white);
+    float height=Mathf.Max(180,layout.CalcHeight(new GUIContent(state.detail),1120-inset)+16);
+    scroll=GUI.BeginScrollView(new Rect(55+inset,370,1170-inset,state.draft==null?184:125),scroll,new Rect(0,0,1130-inset,height));
+    Label(new Rect(0,0,1130-inset,height),state.detail,21,Color.white);
     GUI.EndScrollView();
     }
     if(privateOpen){
@@ -284,8 +293,10 @@ public sealed partial class PartyTable : MonoBehaviour {
     if(state.draft!=null){
        var style=new GUIStyle(GUI.skin.textField){fontSize=21,richText=false,alignment=TextAnchor.MiddleLeft};
        Label(new Rect(48,503,180,50),state.draftLabel??"Your claim",19,Gold);
-       state.draft=GUI.TextField(new Rect(230,503,875,50),state.draft,state.draftLimit,style);
-       Label(new Rect(1107,503,120,50),state.draft.Length+"/"+state.draftLimit,17,Color.white);
+       state.draft=GUI.TextField(new Rect(230,503,875,50),state.draft,state.draftLimit*(state.countCodePoints?2:1),style);
+       int length=state.draft.Length;
+       if(state.countCodePoints)state.draft=PartyText.Limit(state.draft,state.draftLimit,out length);
+       Label(new Rect(1107,503,120,50),length+"/"+state.draftLimit,17,Color.white);
     }
     int total=state.options.Length;
     const int size=10;
