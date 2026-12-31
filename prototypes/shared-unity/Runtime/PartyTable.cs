@@ -41,6 +41,8 @@ public sealed class PartyTable : MonoBehaviour {
           RedirectStandardInput=true,RedirectStandardOutput=true,UseShellExecute=false
        }};
        engine.StartInfo.EnvironmentVariables.Clear();
+       var socket=Environment.GetEnvironmentVariable("PARTY_SOCKET");
+       if(!String.IsNullOrEmpty(socket))engine.StartInfo.EnvironmentVariables["PARTY_SOCKET"]=socket;
        engine.OutputDataReceived+=(_,e)=>{if(e.Data!=null)inbox.Enqueue(e.Data);};
        engine.Start();
        engine.BeginOutputReadLine();
@@ -99,7 +101,7 @@ public sealed class PartyTable : MonoBehaviour {
     if(inbox.TryDequeue(out var line)){
        waiting=false;
        var next=JsonUtility.FromJson<View>(line);
-       if(state==null||!state.poll||state.game!=next.game||state.phase!=next.phase&&!next.poll){
+       if(state==null||!state.poll||state.game!=next.game||state.phase!=next.phase){
           changed=Time.time;scroll=Vector2.zero;page=0;privateOpen=false;
        }
        state=next;
