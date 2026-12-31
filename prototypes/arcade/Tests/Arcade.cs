@@ -76,6 +76,10 @@ public sealed partial class PartyTable {
                 }else if(IsStrike(sample)){
                     var visual=StrikeFixture(table.pending,sample);
                     Expect(visual.actors.Length==4&&visual.hits.Length==1,"Crown sample");
+                    if(sample.StartsWith("kitsune-")){
+                        var attack=(CrownShowdown)visual.activity;
+                        Expect(attack.mark=="foxfire"&&Math.Abs(attack.Contact(3)-1.55f)<.0001f,"Kitsune timing");
+                    }
                     if(sample.StartsWith("katana-")){
                         var attack=(CrownShowdown)visual.activity;
                         Expect(attack.mark=="katana"&&Math.Abs(attack.Contact(3)-2.63f)<.0001f,"Katana timing");
@@ -100,7 +104,7 @@ public sealed partial class PartyTable {
                 Expect(table.Dispatch(table.pending,action),"Unexpected desktop fallback");
                 actions++;
             }
-            Expect(seen.Count==93&&seen.Contains("crown-calls")&&seen.Contains("crown-showdown")&&seen.Contains("gallery-claims")&&seen.Contains("gallery-ballot")&&staged==null,"Missing capture");
+            Expect(seen.Count==99&&seen.Contains("crown-calls")&&seen.Contains("crown-showdown")&&seen.Contains("gallery-claims")&&seen.Contains("gallery-ballot")&&staged==null,"Missing capture");
         }
         Console.WriteLine("24 six-game practice checks passed with "+actions+" actions");
     }

@@ -18,13 +18,14 @@ public sealed partial class PartyTable {
         return changed>before.Length/3000;
     }
     // An isolated visual fixture, never fed back into the match or its scoring.
-    static bool IsStrike(string sample)=>sample.StartsWith("katana-")||sample.StartsWith("blackhole-")||sample.StartsWith("ninja-")||sample.StartsWith("shark-")||sample.StartsWith("meteors-")||sample.StartsWith("swords-")||sample.StartsWith("hammer-")||sample.StartsWith("ice-")||sample.StartsWith("cannon-")||sample.StartsWith("comet-")||sample.StartsWith("saucer-");
+    static bool IsStrike(string sample)=>sample.StartsWith("kitsune-")||sample.StartsWith("katana-")||sample.StartsWith("blackhole-")||sample.StartsWith("ninja-")||sample.StartsWith("shark-")||sample.StartsWith("meteors-")||sample.StartsWith("swords-")||sample.StartsWith("hammer-")||sample.StartsWith("ice-")||sample.StartsWith("cannon-")||sample.StartsWith("comet-")||sample.StartsWith("saucer-");
     static View StrikeFixture(View live,string sample){
         var (round,style,label)=sample.Split('-')[0] switch {
             "hammer"=>(5,"fist","Titan hammer"),
             "ice"=>(16,"ice","Ice lance"),
             "swords"=>(14,"swords","Sword volley"),
             "saucer"=>(2,"ufo","Orbital strike"),
+            "kitsune"=>(6,"kitsune","Celestial foxfire"),
             "katana"=>(13,"katana","Crossing blades"),
             "blackhole"=>(12,"blackhole","Supermassive singularity"),
             "ninja"=>(1,"ninja","Phantom blades"),
@@ -162,6 +163,7 @@ public sealed partial class PartyTable {
                         "saucer-scan","saucer-lift","saucer-impact","saucer-reduced",
                         "comet-approach","comet-first","comet-blast","comet-reduced",
                         "meteors-shower","meteors-twins","meteors-first","meteors-second","meteors-impact","meteors-reduced",
+                        "kitsune-leap","kitsune-orbit","kitsune-fire","kitsune-impact","kitsune-fade","kitsune-reduced",
                         "katana-draw","katana-split","katana-cross","katana-hold","katana-release","katana-reduced",
                         "blackhole-open","blackhole-pull","blackhole-collapse","blackhole-impact","blackhole-reduced",
                         "ninja-cast","ninja-lock","ninja-cross","ninja-slash","ninja-reduced",

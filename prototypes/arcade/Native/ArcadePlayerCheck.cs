@@ -51,6 +51,7 @@ public sealed partial class PartyTable {
                 "swords-impact"=>1.87f,"hammer-charge"=>.78f,"hammer-rebound"=>1.68f,"hammer-crush"=>2.10f,
                 "ice-draw"=>.94f,"ice-frozen"=>2.24f,"ice-shatter"=>2.46f,
                 "cannon-fuse"=>.95f,"cannon-opening"=>1.27f,"cannon-final"=>1.71f,"cannon-impact"=>2.16f,
+                "kitsune-leap"=>.38f,"kitsune-orbit"=>.66f,"kitsune-fire"=>1.075f,"kitsune-impact"=>1.36f,"kitsune-fade"=>1.83f,
                 "katana-draw"=>.70f,"katana-split"=>1.47f,"katana-cross"=>1.85f,"katana-hold"=>2.185f,"katana-release"=>2.60f,
                 "blackhole-open"=>.39f,"blackhole-pull"=>1.46f,"blackhole-collapse"=>1.76f,"blackhole-impact"=>2.31f,
                 "ninja-cast"=>.835f,"ninja-lock"=>1.9f,"ninja-cross"=>2.86f,"ninja-slash"=>3.39f,
@@ -181,6 +182,13 @@ public sealed partial class PartyTable {
                     "katana-release"=>(0,0,0,1),_=>(0,0,0,0)
                 };
                 Expect(bladeSample==strokes,"Unexpected katana draws for "+key+" "+bladeSample);
+                var shrine=key switch {
+                    "kitsune-leap"=>(1,1,8,0),"kitsune-orbit"=>(1,1,8,0),"kitsune-fire"=>(1,1,5,0),
+                    "kitsune-impact"=>(1,1,0,1),"kitsune-fade"=>(1,1,0,1),_=>(0,0,0,0)
+                };
+                Expect(foxSample==shrine,"Unexpected Kitsune draws for "+key+" "+foxSample);
+                if(key.StartsWith("kitsune-")&&!reduce)
+                    Expect(foxSheets[2]&&foxSheets[2].width==2048&&foxSheets[2].height==2048,"Missing Kitsune sheet");
                 Expect(splitHands==(key=="katana-split"||key=="katana-cross"||key=="katana-hold"?1:0),"Incorrect hand split for "+key);
                 if(key.StartsWith("katana-")&&!reduce)
                     Expect(katanaSheets[2]&&katanaSheets[2].width==2048&&katanaSheets[2].height==2048,"Missing katana sheet");
