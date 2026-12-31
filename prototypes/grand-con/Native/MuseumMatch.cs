@@ -11,6 +11,7 @@ partial class MuseumMatch {
     class Job {
         public Spot site,dest;
         public bool done;
+        public long repairUntil;
         public Job(Spot s,Spot d=null){site=s;dest=d;}
     }
     class Player {
@@ -134,8 +135,18 @@ partial class MuseumMatch {
         p.attack=now+30000;attack=now+10000;
         Won();
     }
+    Job Repair(){
+        var d=world.closed;
+        var pt=d==null?Stations[3].at:d.w>d.h?
+            d.at.Offset(me.pos.x<d.at.x+d.w/2?-10:d.w+10,d.h/2):
+            d.at.Offset(d.w/2,me.pos.y<d.at.y+d.h/2?-10:d.h+10);
+        var site=new Spot((int)pt.x,(int)pt.y,0,0,d==null?"Restore power":"Restore door",d==null?0:3);
+        return new Job(site){repairUntil=sabotageEnd};
+    }
+    long SecondsLeft(long end)=>(end-now+999)/1000;
     void ClearSabotage(){world.closed=null;sabotageEnd=0;}
     void Sabotage(Spot door){
+        if(now<sabotageReady)return;
         world.closed=door;sabotageReady=now+35000;sabotageEnd=now+(door==null?20000:12000);
         foreach(var p in players){
             p.path=null;

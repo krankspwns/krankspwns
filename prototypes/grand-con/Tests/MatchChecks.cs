@@ -11,6 +11,7 @@ partial class MuseumMatch {
         BotChecks();
         RouteChecks();
         StatueChecks();
+        RepairChecks();
         var w=new MuseumWorld();
         var rng=new Random(41);
         var sites=Stations.Concat(Crates).Concat(Statues).Concat(Controls).ToArray();
