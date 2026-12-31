@@ -1,0 +1,66 @@
+#if UNITY_5_3_OR_NEWER
+using UnityEngine;
+
+public sealed partial class PartyTable {
+    Texture2D sharkAtlas;
+    (int fins,int bodies,int cuts) sharkSample;
+    void DrawSharks(CrownShowdown show,float elapsed,int columns,float pitch){
+        if(elapsed<0)return;
+        if(!sharkAtlas)sharkAtlas=Resources.Load<Texture2D>("Crown/shark");
+        if(!sharkAtlas)return;
+        var original=GUI.color;
+        GUI.BeginGroup(new Rect(0,64,1280,646));
+        var saved=GUI.matrix;
+        for(int i=0;i<show.targets.Length;i++){
+            int seat=show.targets[i],count=show.cards[seat].Length;
+            float cx=77+seat%columns*pitch,cy=342.5f+seat/columns*112;
+            int dir=CrownShark.Direction(seat,columns);
+            var s=new CrownShark(elapsed,i,show.tier,count,dir,cx,cy);
+            if(!s.visible)continue;
+            float line=cy+105,mid=cx+(count-1)*22;
+            var foam=s.tier==3?new Color(.48f,.96f,1):s.tier==2?new Color(1,.65f,.71f):new Color(.78f,.92f,1);
+            var sea=s.tier==3?new Color(.13f,.68f,.84f):s.tier==2?new Color(.47f,.25f,.37f):new Color(.27f,.58f,.86f);
+            for(int x=0;x<1280;x+=16){
+                float surface=line+6+Mathf.Sin(x*.035f+s.age*2.4f)*(5+s.tier*1.5f)+Mathf.Sin(x*.09f-s.age*3.1f)*2.5f;
+                sea.a=.44f*s.water;foam.a=.83f*s.water;
+                Box(new Rect(x,surface,16,170),sea);
+                Box(new Rect(x,surface,16,2),foam);
+            }
+            for(int j=0;j<s.Fins;j++){
+                float scale=j==2?.85f:j==1?.9f:s.tier==1?1:1.15f;
+                float x=mid-dir*s.fin*(j==1?-1:j==2?.45f:1);
+                float y=line+4+46*s.sink+(j==1?6:j==2?-6:0);
+                GUI.matrix=saved*Matrix4x4.TRS(new Vector3(x,y),Quaternion.identity,new Vector3((j==1?-dir:dir)*scale,scale,1));
+                GUI.color=new Color(1,1,1,s.finAlpha);
+                GUI.DrawTextureWithTexCoords(new Rect(-64,-96,128,128),sharkAtlas,new Rect((s.tier-1)/16f,0,1/16f,1/16f));
+                sharkSample.fins++;
+            }
+            GUI.matrix=saved;
+            if(s.body){
+                GUI.matrix=saved*Matrix4x4.TRS(new Vector3(s.x,s.y),Quaternion.Euler(0,0,s.angle),new Vector3(dir*s.size,s.size,1));
+                GUI.color=Color.white;
+                int row=(s.tier-1)*4+s.JawPose;
+                GUI.DrawTextureWithTexCoords(new Rect(-192,-120,384,240),sharkAtlas,
+                    new Rect(s.Frame/8f,1-(row+1)*160/2048f,1/8f,160/2048f));
+                if(s.scrap>0){
+                    GUI.color=new Color(1,1,1,s.scrap);
+                    GUI.DrawTextureWithTexCoords(new Rect(80,-19,64,64),sharkAtlas,new Rect(428/2048f,32/2048f,64/2048f,64/2048f));
+                }
+                GUI.matrix=saved;
+                sharkSample.bodies++;
+            }
+            for(int j=0;j<count;j++){
+                float t=s.age-CrownShark.Bite(j,count,dir);
+                if(t<0||t>=.48f)continue;
+                for(int n=0;n<14;n++){
+                    float a=n*2.4f,r=(100+n*12)*t;
+                    foam.a=1-t/.48f;
+                    Box(new Rect(cx+j*44-dir*8+Mathf.Cos(a)*r,cy+Mathf.Sin(a)*r+300*t*t,4,5),foam);
+                }
+            }
+        }
+        GUI.EndGroup();
+        GUI.color=original;
+    }
+}
+#endif
