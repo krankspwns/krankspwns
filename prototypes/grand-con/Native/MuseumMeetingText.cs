@@ -2,6 +2,13 @@ using System.Text;
 
 // Only public facts about the call. Never infer a name or room by splitting a chat line.
 sealed class MuseumReport {
+    // Only locally generated testimony is registered, never chat submitted by a player.
+    readonly System.Collections.Generic.Dictionary<string,(string zh,string zht)> testimony=new();
+    public void Remember(string line,string zh,string zht)=>testimony.Add(line,(zh,zht));
+    public string Display(string line,int language){
+        if(language==0||!testimony.TryGetValue(line,out var localized))return line;
+        return language==1?localized.zh:localized.zht;
+    }
     public string caller,victim,room;
     public int number,done,total;
 }
@@ -51,7 +58,7 @@ readonly partial struct MuseumText {
         var record=finale.result;
         if(record?.call==null||record.votes==null||record.messages==null)return fallback;
         var text=new StringBuilder(Report(record.call,""));
-        foreach(string message in record.messages)text.Append('\n').Append(message);
+        foreach(string message in record.messages)text.Append('\n').Append(record.call.Display(message,code));
         foreach(var vote in record.votes){
             text.Append('\n').Append(record.names[vote.seat]);
             if(vote.target<0)text.Append("    /    ").Append(Word("Skip"));

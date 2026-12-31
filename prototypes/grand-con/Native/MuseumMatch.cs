@@ -60,7 +60,7 @@ partial class MuseumMatch {
     Point impactAt,pingAt;
     bool targeted;
     long pingUntil;
-    string witnessed;
+    string witnessed,witnessAttacker,witnessVictim;
     long now,lastMeeting,deadline,attack,sabotageReady,sabotageEnd;
     string phase="briefing",verdict,notice,reason;
     MuseumTasks puzzle;
@@ -160,6 +160,7 @@ partial class MuseumMatch {
             if(observer!=p&&Witnesses(observer,p.pos,q.pos))observer.suspect=p.id;
         if(me.alive&&(me==q||Witnesses(me,p.pos,q.pos))){
             impactAt=q.pos;targeted=me==q;
+            witnessAttacker=p.name;witnessVictim=q.name;
             witnessed=p.name+" knocked out "+q.name;
             witnessedUntil=now+5000;
         }
@@ -204,7 +205,12 @@ partial class MuseumMatch {
         foreach(var b in bodies)b.victim.known=true;
         foreach(var p in players){
             p.camera=0;p.hold=-1;p.path=null;p.working=null;
-            if(p!=me&&p.alive)chat.Add(p.name+"    /    "+Statement(p));
+            if(p!=me&&p.alive){
+                string prefix=p.name+"    /    ";
+                string line=prefix+Statement(p);
+                meetingCall.Remember(line,prefix+Statement(p,1),prefix+Statement(p,2));
+                chat.Add(line);
+            }
         }
     }
     void Revive(Player p,Body b){

@@ -25,7 +25,7 @@ partial class PartyTable {
         float w=person.name.Length*8+12;
         var plate=new Rect(Mathf.Clamp(x-w/2,0,MuseumFloor.PlanWidth-w),labelY,w,17);
         Box(plate,new Color(.03f,.09f,.13f,.86f));
-        Label(plate,person.name,12,color);
+        Label(plate,person.down?MuseumLabel("Down"):person.name,12,color);
     }
     void DrawMuseumGround(MuseumFloor.Projection plan){
         if(!museumFloorArt)museumFloorArt=Resources.Load<Texture2D>("Museum/floor");
@@ -96,13 +96,13 @@ partial class PartyTable {
         if(f.feed!=null){DrawCameras(f);return;}
         if(DrawDestinationPicker(f))return;
         if(f.use>=0){
-            if(!privateOpen&&!waiting&&Button(new Rect(675,364,365,32),"E    /    "+state.options[f.use],true))Send(f.use);
+            if(!privateOpen&&!waiting&&Button(new Rect(675,364,365,32),"E    /    "+MuseumWords.FloorAction(state.options[f.use]),true))Send(f.use);
             Label(new Rect(1045,365,160,30),MuseumLabel("R report"),17,Gold);
         }else Label(new Rect(665,365,540,30),MuseumLabel("Tap to walk    /    WASD or arrows    /    E interact    /    R report"),17,Gold);
-        Label(new Rect(527,397,680,125),state.detail,18,Color.white);
+        Label(new Rect(527,397,680,125),MuseumWords.FloorSummary(f,state.detail),18,Color.white);
     }
     void DrawCameras(MuseumFloor f){
-        Label(new Rect(527,358,680,26),f.cameraStatus,17,Gold);
+        Label(new Rect(527,358,680,26),MuseumWords.Cameras(f),17,Gold);
         for(int i=0;i<Rooms.Length;i++){
             var room=Rooms[i];
             float x=527+228*(i%3),y=386+88*(i/3);

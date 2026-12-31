@@ -47,7 +47,9 @@ partial class PartyTable {
         var style=new GUIStyle(GUI.skin.label){richText=false,wordWrap=true,fontSize=18,alignment=TextAnchor.UpperLeft};
         if(tableFont)style.font=tableFont;
         style.normal.textColor=Color.white;
-        string log=board.lines.Length==0?MuseumWords.Pick("No messages yet","暂无消息","尚無訊息"):string.Join("\n\n",board.lines);
+        var messages=board.call==null||language.index==0?board.lines:
+            System.Array.ConvertAll(board.lines,line=>board.call.Display(line,language.index));
+        string log=messages.Length==0?MuseumWords.Pick("No messages yet","暂无消息","尚無訊息"):string.Join("\n\n",messages);
         float h=Mathf.Max(360,style.CalcHeight(new GUIContent(log),576)+10);
         Box(new Rect(594,257,633,379),new Color(.06f,.14f,.18f));
         discussionScroll=GUI.BeginScrollView(new Rect(606,266,610,360),discussionScroll,new Rect(0,0,582,h));

@@ -2,7 +2,14 @@ using System.Linq;
 using static MuseumWorld;
 
 partial class MuseumMatch {
-    string Statement(Player p){
+    string Statement(Player p,int language=0){
+        if(language!=0){
+            var words=new MuseumText(language);
+            string place=words.Word(Room(p.pos));
+            if(p.thief)return "我在"+place+words.Pick("","检查展品。","檢查展品。");
+            if(p.suspect>=0)return "我看到 "+names[p.suspect]+words.Pick(""," 击倒了一个人。"," 擊倒了一個人。");
+            return "我在"+place+words.Pick("","工作。有人看到谁离开了吗？","工作。有人看到誰離開了嗎？");
+        }
         string room=Room(p.pos);
         if(room=="Hallway")room="hall";
         if(p.thief)return "I was checking an exhibit in the "+room+".";
