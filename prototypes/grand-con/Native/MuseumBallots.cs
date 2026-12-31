@@ -6,7 +6,8 @@ using System.Linq;
 sealed class MuseumBallots {
     public string[] status;
     public int[] looks;
-    public (string target,string voters,int count)[] ledger;
+    public MuseumVerdict ledger;
+    public float age;
     public string choice;
     public bool locked,eligible;
 }
@@ -15,7 +16,7 @@ partial class MuseumMatch {
     const int Unset=-2,Skip=-1;
     int pendingVote=Unset;
     string report;
-    (string target,string voters,int count)[] ledger;
+    readonly List<(string text,MuseumVerdict result)> history=new();
     readonly Dictionary<int,int> sealedVotes=new();
     long botVoteAt;
 
@@ -34,9 +35,9 @@ partial class MuseumMatch {
     }
     void ShowBallots(PartyTable.View v){
         if(phase=="verdict"){
-            v.phase=verdict+"    /    "+SecondsLeft(deadline)+"s";
+            v.phase="The museum has spoken    /    "+SecondsLeft(deadline)+"s";
             v.detail=string.Join("\n",chat);
-            v.activity=new MuseumBallots{ledger=ledger};
+            v.activity=new MuseumBallots{ledger=history.Last().result,age=(8000+now-deadline)/1000f};
             return;
         }
         bool locked=sealedVotes.ContainsKey(me.id);
@@ -70,17 +71,20 @@ partial class MuseumMatch {
             lines.Add(p.name+" voted "+Choice(target));
         }
         var electorate=Living.ToArray();
-        ledger=electorate.Select((p,i)=>(p.name,target:votes[i])).GroupBy(b=>b.target)
-            .OrderByDescending(g=>g.Count())
-            .Select(g=>(Choice(g.Key),string.Join(", ",g.Select(b=>b.name)),g.Count())).ToArray();
+        var groups=electorate.Select((p,i)=>(p.id,target:votes[i])).GroupBy(b=>b.target)
+            .Select(g=>(Choice(g.Key),g.Select(b=>b.id).ToArray())).ToArray();
         var (outId,why)=Result(votes);
         verdict=why=="tie"?"Tie    /    No removal":"Skipped    /    No removal";
         if(outId>=0){
             var q=players[outId];q.known=true;q.alive=false;q.bag=null;
             verdict=q.name+" removed    /    "+(q.thief?"Thief":"Staff");
         }
-        history.Add("Meeting "+(history.Count+1)+"    /    "+MeetingHeader()+"\n"+
-            string.Join("\n",chat)+"\n"+string.Join("\n",lines)+"\n"+verdict);
+        var result=new MuseumVerdict{
+            removed=outId,reason=why,alignment=outId<0?null:players[outId].thief?"Thief":"Staff",
+            groups=groups,looks=players.Select(p=>p.look).ToArray(),names=players.Select(p=>p.name).ToArray()
+        };
+        history.Add(("Meeting "+(history.Count+1)+"    /    "+MeetingHeader()+"\n"+
+            string.Join("\n",chat)+"\n"+string.Join("\n",lines)+"\n"+verdict,result));
         chat.Clear();chat.AddRange(lines);phase="verdict";deadline=now+8000;
     }
 }

@@ -15,7 +15,7 @@ sealed class MuseumDiscussion {
 
 partial class MuseumMatch {
     int discussionSeconds=60;
-    readonly List<string> ghosts=new(),history=new();
+    readonly List<string> ghosts=new();
     PartyTable.View editor;
     bool ghostOpen;
     long nextMessage;

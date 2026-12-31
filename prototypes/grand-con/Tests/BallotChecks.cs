@@ -3,6 +3,10 @@ using System.Linq;
 
 partial class MuseumMatch {
     static void BallotChecks(){
+        Require(MuseumVerdict.Escort(0,false)==(-80f,.9f,0f),"Escort entry");
+        Require(MuseumVerdict.Escort(1.6f,false)==(0f,1f,1f)&&MuseumVerdict.Escort(0,true)==(0f,1f,1f),"Escort end");
+        var half=MuseumVerdict.Escort(.8f,false);
+        Require(half.alpha==1&&Math.Abs(half.offset+4.31f)<.1f,"Escort easing");
         for(int count=5;count<=12;count++){
             long time=20000;
             var m=new MuseumMatch("cat",()=>time,new Random(count));
@@ -25,13 +29,29 @@ partial class MuseumMatch {
             v=m.Step(stale);
             Require(m.phase=="verdict"&&v.detail.StartsWith("You voted Skip")&&m.deadline==time+8000,"Late vote accepted");
             var ledger=((MuseumBallots)v.activity).ledger;
-            Require(ledger.Sum(g=>g.count)==count&&ledger.Any(g=>g.target=="Skip"&&g.voters.Contains("You")),"Verdict ledger");
+            Require(ledger.groups.Sum(g=>g.seats.Length)==count&&ledger.groups.Any(g=>g.target=="Skip"&&g.seats.Contains(0)),"Verdict ledger");
+            Require(ledger.looks.SequenceEqual(m.players.Select(p=>p.look))&&ledger.names.SequenceEqual(m.players.Select(p=>p.name)),"Verdict identity");
+            Require(ledger.groups.SelectMany(g=>g.seats).OrderBy(i=>i).SequenceEqual(Enumerable.Range(0,count)),"Missing voter");
+            Require(ledger.removed<0?ledger.alignment==null:ledger.alignment==(m.players[ledger.removed].thief?"Thief":"Staff"),"Alignment disclosure");
             Require(!m.sealedVotes.ContainsKey(0)&&m.history.Count==1,"Counted unsealed pick");
             Emit(new{timeoutBallot=count,votes,removed=Array.FindIndex(m.players,p=>!p.alive),m.verdict});
             time+=7999;v=m.Step(-2);
             Require(m.phase=="verdict"&&!v.options.Contains("Continue"),"Early verdict exit");
             time++;m.Step(-2);
             Require(m.phase=="live"||m.phase=="finished","Verdict timeout");
+        }
+        // All compact group layouts, including one voter per candidate and unanimous skips.
+        for(int mask=0;mask<2048;mask++){
+            var layout=new System.Collections.Generic.List<(string,int[])>();
+            int run=1;
+            for(int i=0;i<12;i++){
+                if(i==11||(mask&(1<<i))!=0){layout.Add(("Group",new int[run]));run=1;}
+                else run++;
+            }
+            var record=new MuseumVerdict{groups=layout.ToArray()};
+            int height=0;
+            for(int i=0;i<layout.Count;i+=3)height+=record.RowHeight(i);
+            Require(height<=395,"Ledger covers controls");
         }
     }
 }

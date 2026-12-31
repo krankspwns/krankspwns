@@ -87,12 +87,14 @@ partial class MuseumMatch {
             if(m.history.Any()){
                 Click("Meeting history");
                 for(int i=0;i<m.history.Count;i++){
-                    Require(v.detail==m.history[i]&&v.options.Contains("Earlier")==(i>0),"Previous meeting");
+                    var page=(MuseumFinale)v.activity;
+                    Require(page.result==m.history[i].result&&page.looks.SequenceEqual(page.result.looks),"History portraits or ballots changed");
+                    Require(v.detail==m.history[i].text&&v.options.Contains("Earlier")==(i>0),"Previous meeting");
                     Require(v.options.Contains("Later")==(i+1<m.history.Count),"Next meeting");
                     if(i+1<m.history.Count)Click("Later");
                 }
                 while(v.options.Contains("Earlier"))Click("Earlier");
-                Require(v.detail==m.history[0],"History rewind");
+                Require(v.detail==m.history[0].text,"History rewind");
             }
             Click("Winners");Require(((MuseumFinale)v.activity).page==0,"Return to lineup");
             Click("Play again");
