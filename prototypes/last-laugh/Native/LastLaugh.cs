@@ -87,6 +87,8 @@ public sealed class LastLaugh {
         var watch=System.Diagnostics.Stopwatch.StartNew();
         clock=now??(()=>watch.ElapsedMilliseconds);
         PracticeSeats.Equip(actors,avatar);
+        chosen=avatar;
+        web=RoomLink.Open?.Invoke("hot-joker");
     }
     void SetDeadline(){
         if(round.Loser>=0){losses[round.Loser]++;book.Close();return;}
@@ -125,7 +127,11 @@ public sealed class LastLaugh {
         Arrange(selected,slot);
         selected=-1;
     }
+    JokerRoom online;
+    readonly string chosen;
+    readonly RoomLink web;
     public PartyTable.View Step(int index){
+        if(online!=null)return online.Step(index);
         // A late press belongs to the old seat. Never replay it on the new turn.
         if(round!=null&&round.Loser<0&&clock()>=deadline){
             bool timeout=round.Taker==0;
@@ -180,6 +186,8 @@ public sealed class LastLaugh {
             view.detail="Draw a hidden card from your neighbour. Matching ranks leave the table. Whoever holds the Joker at the end loses.";
             foreach(int n in Enumerable.Range(3,8))Add(n+" players",()=>{home=0;arrangeCount=n;});
             Add("Turn time: "+seconds+"s",()=>seconds=seconds==60?20:seconds+20);
+            // Web rooms appear only when the player has a room service address.
+            if(web!=null)Add("Online room",()=>online=new JokerRoom(web,RoomLink.SavedName(),chosen??actors[0],()=>online=null));
         }else if(showHistory){
             view.phase="Draw history   /   "+round.Turn+" turns";
             var log=new JokerPage(round.Turn,history.Reverse().ToArray());
