@@ -8,22 +8,26 @@ partial class PartyTable {
     bool gearTurning,gearSpin;
     void CloseGear(){
         if(gear==null)return;
+        RemoveTryOn();
         gear.root.gameObject.SetActive(false);
         gear.Dispose();gear=null;gearTurning=false;
         if(seats!=null&&seats.Length==1)seats[0].root.gameObject.SetActive(true);
     }
-    void InspectGear(int index){
+    void InspectGear(int index)=>InspectGear(index,tryingOn);
+    void InspectGear(int index,bool wear){
         CloseGear();
         turning=false;gearIndex=GearCatalog.Wrap(index);
         gear=AvatarRig.Accessory(gearIndex);
         seats[0].root.gameObject.SetActive(false);
         gear.root.position=new Vector3(TableDisplay.FittingX,-.35f,-3);
-        gearYaw=.33f;gearSpin=true;
+        gearYaw=wear?0:.33f;gearSpin=!wear;
+        if(wear)TryGear();
         RotateGear(0);
     }
     void RotateGear(float seconds){
         if(gearSpin&&!reduce&&!privacy.Hidden)gearYaw-=seconds*.85f;
-        gear.root.rotation=Quaternion.Euler(18.78f,0,0)*Quaternion.AngleAxis(gearYaw*Mathf.Rad2Deg,Vector3.up);
+        if(tryingOn)seats[0].root.rotation=Quaternion.AngleAxis(gearYaw*Mathf.Rad2Deg,Vector3.up);
+        else gear.root.rotation=Quaternion.Euler(18.78f,0,0)*Quaternion.AngleAxis(gearYaw*Mathf.Rad2Deg,Vector3.up);
     }
     void DrawGear(){
         string T(string en,string zh,string tw)=>language.Pick(en,zh,tw);
@@ -39,8 +43,12 @@ partial class PartyTable {
         Box(new Rect(18,65,870,63),Ink);
         Label(new Rect(25,71,855,49),GearCatalog.Items[gearIndex].name+"    /    "+(gearIndex+1)+" of "+GearCatalog.Items.Length,24,Gold);
         Box(new Rect(18,551,870,237),Ink);
-        Label(new Rect(28,560,850,56),T("Preview only. Your balance and inventory stay unchanged.",
+        Label(new Rect(28,560,540,56),T("Preview only. Your balance and inventory stay unchanged.",
             "仅供预览，不会更改余额或物品。","僅供預覽，不會變更餘額或物品。"),20,Color.white);
+        if(Button(new Rect(590,560,272,56),tryingOn?T("Item only","仅看饰品","僅看飾品"):
+            T("Try on","试戴","試戴")+"    /    "+state.names[0],true)){
+            InspectGear(gearIndex,!tryingOn);return;
+        }
         Label(new Rect(30,634,259,50),Caption("Drag to turn"),18,Gold);
         if(Button(new Rect(300,630,275,53),Caption("Face forward"))){gearSpin=false;gearYaw=0;RotateGear(0);}
         if(!reduce&&Button(new Rect(590,630,272,53),gearSpin?T("Pause","暂停","暫停"):T("Rotate","旋转","旋轉")))
