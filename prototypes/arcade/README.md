@@ -5,7 +5,7 @@ Development build only. The legacy web client and production routing stay intact
 | Practice game | Branch suffix after prototypes/unity6- | Local coverage |
 | --- | --- | --- |
 | Crown Clash | crown | Arrange and lock a hand, predict, reveal, score and redeal |
-| Last Train | train | Sequential practice with 14 selectable roles, reports, discussion, weighted votes, ghost guesses, whispers and a journey log |
+| Last Train | train | Shared nights with 19 roles and 5–12 seats, sequential practice with 14 selectable roles, reports, discussion, weighted votes, ghost guesses, whispers and a journey log |
 | Hidden Alliance | bridge | Bidding, partner call, tricks and boards |
 | Last Laugh | last-laugh | 3–10 seats, opponent swaps, draws, pairs, Joker elimination and draw history |
 | The Grand Con | grand-con | Museum map, navigation, tasks, bots and meetings |
@@ -41,6 +41,8 @@ LOCAL_SEATS=2 bash prototypes/shared-unity/play.sh arcade
 The functional run starts one visible player. Leave it in the foreground. It writes seven PNGs and a player log to a fresh check directory in `prototypes/arcade/BenchRuns/Unity6/Output`. It exits on routing errors, missing actors or a flat capture. Review the captures for legibility and the log for shader issues. This check dispatches option indices and cannot validate physical input, layout quality or multiplayer. It collects no performance metrics.
 
 Use Games to return, number keys or buttons to act and arrows to page. While editing a claim, use buttons to choose actions. Hide covers the table. Focus loss or a pause also covers the screen until you choose Show table after returning. Turn timers keep running. Test app-switcher previews on actual devices because the operating system may take a snapshot before Unity receives a focus event.
+
+In Last Train practice, choose Next on the role menu, then Shared night. Choose a table size and role. Confirm moves first, then responses. Each stage advances locally with bots. A ghost can guess surviving Saboteurs or, on the opposing team, identify the remaining travellers with powers.
 
 For local multiplayer choose Local rooms in both windows, create in one and join the matching code in the other. Add four bots for a six-seat Train journey. The private socket and in-memory room service last only for this session.
 

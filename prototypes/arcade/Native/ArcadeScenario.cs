@@ -58,6 +58,15 @@ public sealed partial class PartyTable {
                     Expect(Read().secret.StartsWith("Inspector")&&Read().train,"Missing private role");
                     yield return 0;
                     Expect(Read().phase=="Morning roll call","No morning");
+                    yield return -3;
+                    yield return Choose("Last Train");
+                    yield return Choose("Shared night");
+                    yield return Choose("12 travellers");
+                    yield return Choose("Steward");
+                    yield return Choose("Depart");
+                    yield return Choose("Pill Ollie");
+                    yield return Choose("Continue");
+                    Expect(Read().phase=="Morning roll call"&&Read().actors.Length==12,"Shared night did not resolve");
                     capture(route);
                     break;
                 case "bridge":
