@@ -23,18 +23,20 @@ public sealed partial class PartyTable {
     }
     byte[] priorPreview;
     View savedCrown;
-    float swordAge;
+    float strikeAge;
     bool savedMotion;
     partial void SampleCrownTime(ref float age){
-        if(savedCrown!=null)age=swordAge;
+        if(savedCrown!=null)age=strikeAge;
     }
     void StagePose(string sample){
-        if(sample.StartsWith("swords-")){
+        if(IsStrike(sample)){
             Expect(state.activity is CrownShowdown&&seats.Length==4,"Missing Crown table");
             savedCrown=state;savedMotion=reduce;
-            state=SwordFixture(state);
-            reduce=sample=="swords-reduced";
-            swordAge=((CrownShowdown)state.activity).cascade+(sample=="swords-impact"?1.87f:.61f);
+            state=StrikeFixture(state,sample);
+            reduce=sample.EndsWith("-reduced");
+            strikeAge=((CrownShowdown)state.activity).cascade+(sample switch {
+                "swords-impact"=>1.87f,"hammer-charge"=>.78f,"hammer-rebound"=>1.68f,"hammer-crush"=>2.10f,_=>.61f
+            });
             return;
         }
         Expect(!reduce&&state.fitting>0,"Need an animated preview");
@@ -86,7 +88,10 @@ public sealed partial class PartyTable {
             if(savedCrown!=null){
                 int expected=key=="swords-fan"?9:key=="swords-impact"?1:0;
                 Expect(stage.VisibleFan()==expected,"Unexpected visible blade count for "+key);
-                Expect(crownDamage&&crownGlow,"Missing sword impact art");
+                bool hammer=key.StartsWith("hammer-");
+                Expect(stage.VisibleHammer()==(hammer&&!reduce),"Unexpected hammer for "+key);
+                Expect(stage.ActiveFractures()==(key=="hammer-crush"?12:0),"Unexpected fracture count for "+key);
+                Expect(crownDamage&&crownGlow&&crownMark==(hammer?"smashed":"impaled"),"Missing impact art for "+key);
                 state=savedCrown;savedCrown=null;reduce=savedMotion;
             }
             int light=0,dark=0;
@@ -126,6 +131,17 @@ public sealed partial class PartyTable {
 }
 
 public sealed partial class PartyStage {
+    internal bool VisibleHammer(){
+        if(!grip||!grip.gameObject.activeInHierarchy)return false;
+        foreach(var renderer in grip.GetComponentsInChildren<Renderer>())
+            if(renderer.enabled&&renderer.isVisible)return true;
+        return false;
+    }
+    internal int ActiveFractures(){
+        int count=0;
+        foreach(var ray in cracks)if(ray&&ray.gameObject.activeInHierarchy)count++;
+        return count;
+    }
     internal int VisibleFan(){
         if(!volleyRoot||!volleyRoot.gameObject.activeInHierarchy)return 0;
         int count=0;

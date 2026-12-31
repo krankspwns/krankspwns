@@ -12,6 +12,12 @@ No game has native player sign-off yet. Offline checks cover rules and menu rout
 | Gallery | C# practice for 4–12 seats with eight illustrated cases, rotating forgers, guided and timed turns, editable claims, private bot audits, verdicts, case files and team standings | Unity player checks, artwork and reveal animation review, live room timing and owner-authorized rooms |
 | Shared | 46 converted avatars with three fitting room clips each, prototype stages, private views, six practice guides, offline practice menu, native practice routing, desktop menu, character selector, shop previews, local room service and direct C# guest client | Native socket verification, legacy UI and animation parity, avatar equipment, accessibility, audio, interactive tutorials, languages, touch and mobile builds, guest/account access, inventory, progression, friends, invites, shops and room services |
 
+## Crown Clash hammer
+
+The hammer spins around its grip for 1.05 seconds and accelerates toward the target for 390 ms. The top tier rebounds for 240 ms and falls again for 220 ms. Both hits trigger recoil. The final impact marks the cards and starts the fracture effect. A 320 ms hold and 480 ms retreat precede the next target. The practice score remains independent of animation.
+
+C# checks covered all three tiers, four losers with three animated seats, reduced motion and one penalty during a two-hit reveal. All 2,360 row comparisons and 500 bot evaluations passed. The 24 integrated runs scheduled 39 frames including hammer charge, rebound, crush and reduced motion. The Unity reference build passed. A native player still needs to check model framing, contact, visible fractures and transitions. The prototype uses a procedural hammer and shorter fracture fade. Legacy electrical effects, sound and camera motion remain open.
+
 ## Crown Clash sword volley
 
 The Swords style now summons five, seven or nine blades, releases them from the center outward and follows with a larger sword. Recoil and the card mark start at the finishing hit. Up to three targets receive consecutive volleys. Other losers retain their full penalties and receive their marks at the final hit. Reduced motion skips the animation and displays settled results.
@@ -22,7 +28,7 @@ The C# checks cover three tiers with four losers, staggered arrival, impact at 1
 
 The practice call grid fits all eleven opponents and Skip on one page. It shows only the local predictions. Each revealed row displays the cards, joker substitutions, calls, leaders and penalties. Cards turn over at 90 ms intervals with a 700 ms cap on the stagger. Up to three losing seats receive animated strikes. All losses still count. Reduced motion shows the settled board immediately.
 
-The C# suite checked 2,360 rows and 500 bot evaluations, including 310 rows with jokers. It covered the 18 style selections and repeated deals, plus seat counts from two to twelve. The shared player check now selects an opponent, checks the public prediction and requests captures of calls and the reveal. The 34 overlay and glow PNGs match the legacy files byte for byte. Shark bites use a procedural edge. Styles other than Swords still use the shared strike. Themed figures, tie clashes, damage masks and native visual verification remain open.
+The C# suite checked 2,360 rows and 500 bot evaluations, including 310 rows with jokers. It covered the 18 style selections and repeated deals, plus seat counts from two to twelve. The shared player check now selects an opponent, checks the public prediction and requests captures of calls and the reveal. The 34 overlay and glow PNGs match the legacy files byte for byte. Shark bites use a procedural edge. Styles other than Swords and Hammer still use the shared strike. Themed figures, tie clashes, damage masks and native visual verification remain open.
 
 ## Gallery public claims
 
@@ -224,5 +230,5 @@ The expanded C# parity run matched 16,117 draws across 240 games. The legacy JS 
 
 ## Next work
 
-Implement Crown Clash’s hammer strike and compare its impact and recovery with the legacy game. Run the expanded 35-frame functional check when a licensed Unity environment is available. Gallery practice passed 180 headless matches, including 641 lot decisions and 53 tied votes. The claim editor counts 180 Unicode code points. Guided mode permits immediate edits, timed mode enforces the two-second delay. Verify keyboard and touch input in Unity. Test the Last Laugh visuals on a native player when available. Continue remaining native game and shared flows. Require functional, visual and native evidence for every title and shared flow before any performance handoff.
+Implement the Crown Clash ice lance, including its orbiting shards and frozen card timing. Run the expanded 39-frame functional check when a licensed Unity environment is available. Gallery practice passed 180 headless matches, including 641 lot decisions and 53 tied votes. The claim editor counts 180 Unicode code points. Guided mode permits immediate edits, timed mode enforces the two-second delay. Verify keyboard and touch input in Unity. Test the Last Laugh visuals on a native player when available. Continue remaining native game and shared flows. Require functional, visual and native evidence for every title and shared flow before any performance handoff.
 Crown Clash matched 2,360 rows and 500 bot evaluations. Hidden Alliance matched 5,539 legal action sets and bot decisions over 120 deals. Use the same test commands as Last Laugh in crown-clash and bridge.
