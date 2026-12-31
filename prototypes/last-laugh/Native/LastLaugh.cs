@@ -37,7 +37,7 @@ public sealed class LastLaugh {
         PracticeSeats.Equip(actors,avatar);
     }
     void SetDeadline(){
-        if(round.Loser>=0){losses[round.Loser]++;book.page=-1;return;}
+        if(round.Loser>=0){losses[round.Loser]++;book.Close();return;}
         deadline=clock()+(round.Taker==0?seconds*1000:random.Next(900,2700));
     }
     void Deal(int count){
@@ -181,10 +181,21 @@ class JokerCircle {
 sealed class JokerBook {
     public const int PerRow=5,PerPage=5;
     public int page=-1;
+    public bool recent;
+    public (int turn,int seat,string rank)[] events=Array.Empty<(int,int,string)>();
+    int lastTurn=-1;
+    public int EventPages=>Math.Max(1,(events.Length+PerPage-1)/PerPage);
+    public void Close(){page=-1;recent=false;}
+    public void Toggle(){page=0;recent=!recent;}
     public int total {get;private set;}
     public readonly System.Collections.Generic.List<(int seat,string[][] cards)> rows=new();
     public int Pages=>Math.Max(1,(rows.Count+PerPage-1)/PerPage);
     public void Refresh(JokerRound round){
+        if(lastTurn!=round.Turn){
+            lastTurn=round.Turn;
+            events=round.RecentPairs.Reverse().ToArray();
+            if(recent)page=Math.Min(page,EventPages-1);
+        }
         int count=round.Pairs.Sum();
         if(total==count)return;
         rows.Clear();total=count;
@@ -211,11 +222,16 @@ sealed class JokerFinal {
 sealed class JokerLocalTable : JokerCircle {
     public JokerMove move;
     public readonly (string card,int other,bool received)? last;
+    public readonly int startSlot=-1,startCount,arrival=-1;
     public readonly (int seat,string[] hand)[] watch;
     public const int Rows=3;
     public JokerLocalTable(JokerRound round,JokerBook book=null):base(round,book){
         if(round.Loser>=0)return;
         last=round.LocalDraw;
+        if(last.HasValue){
+            startSlot=round.LocalSlot;startCount=round.LocalCount;
+            if(last.Value.received)arrival=round.Hands[0].IndexOf(last.Value.card);
+        }
         if(counts[0]==0&&places[0]>0)
             watch=Enumerable.Range(1,counts.Length-1).Where(i=>counts[i]>0)
                 .Select(i=>(i,round.Hands[i].ToArray())).ToArray();
@@ -255,4 +271,21 @@ sealed class JokerMove {
         return true;
     }
     public void Cancel(){from=to=-1;keep=dragging=false;}
+}
+
+// The picked card turns in place, holds briefly, then lands. The reverse
+// direction conceals the face as it travels to the opponent's seat.
+readonly struct JokerFlight {
+    public readonly float progress,width,scale;
+    public readonly bool active,face;
+    public JokerFlight(float age,bool received,bool reduced){
+        float u=Math.Clamp(age/(received?1.1f:.42f),0f,1f);
+        active=!reduced&&age>=0&&u<1;
+        float Ease(float t){t=Math.Clamp(t,0f,1f);return t*t*(3-2*t);}
+        float flip=received?Ease(u/.35f):1-Ease(u/.48f);
+        width=(float)Math.Abs(Math.Cos(Math.PI*flip));
+        face=flip>=.5f;
+        progress=received?Ease((u-.45f)/.55f):Ease(u);
+        scale=received?1+.18f*Ease(u/.30f)*(1-progress):1;
+    }
 }
