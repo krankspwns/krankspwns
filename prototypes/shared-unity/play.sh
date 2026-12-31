@@ -15,6 +15,18 @@ editor=${UNITY:-/Applications/Unity/Hub/Editor/6000.0.62f1/Unity.app/Contents/Ma
 project="$src/BenchRuns/Unity6"
 mkdir -p "$project"/{Assets,Packages,ProjectSettings,Output}
 cp -R Runtime Editor "$project/Assets/"
+# Stage only native modules belonging to this player in its generated project.
+native="$project/Assets/PartyModules"
+mkdir -p "$native"
+for module in crown-clash last-train bridge last-laugh grand-con gallery; do
+  if [[ "$game" == arcade || "$game" == "$module" ]]; then
+    source_dir="$root/prototypes/$module/Native"
+    if [[ -d "$source_dir" ]]; then
+      mkdir -p "$native/$module"
+      cp "$source_dir"/*.cs "$native/$module/"
+    fi
+  fi
+done
 cp manifest.json "$project/Packages/"
 echo "m_EditorVersion: 6000.0.62f1" > "$project/ProjectSettings/ProjectVersion.txt"
 "$editor" -batchmode -quit -projectPath "$project" -buildTarget StandaloneOSX -executeMethod BuildParty.Build -logFile "$project/build.log"
