@@ -15,11 +15,20 @@ public sealed partial class GalleryMatch {
             int count=4+n%9;
             Click(count+" players");
             if(v.actors.Length!=count||v.actors[0]!="fox"||m.ring.Length!=count/3)throw new Exception("Seats");
-            int audited=0;
+            int audited=0;bool edited=false;
             for(int t=0;t<32&&m.phase!="finished";t++){
                 if(m.phase=="forging"&&(!m.ring.Contains(0)||m.Altered(0)!=""&&v.detail.Contains(m.Altered(0))))throw new Exception("Private forgery");
                 int i=rng.Next(v.options.Count(s=>s!="Case files"));
-                if(m.phase=="discussion"&&m.audit==null){i=0;audited++;}
+                if(m.phase=="discussion"&&m.audit==null){
+                    if(v.draft!="")throw new Exception("Draft carried over");
+                    v.draft="   Case  42\n\u202e ready  ";i=0;audited++;
+                }else if(m.phase=="discussion"&&!edited){
+                    if(v.draft!="Case 42 ready")throw new Exception("Lost draft during audit");
+                    Click("Claim REAL.");Click("Edit claim");
+                    v.draft="Updated claim";Click("Claim FAKE.");
+                    if(!v.detail.Contains("Updated claim")||v.detail.Contains("Case 42 ready"))throw new Exception("Stale claim");
+                    edited=true;continue;
+                }else if(m.phase=="voting")i=rng.Next(2);
                 if(m.phase=="discussion"&&m.audit!=null&&v.options.Any(s=>s.StartsWith("Audit ")))throw new Exception("Repeated audit");
                 v=m.Step(i);
                 if(m.phase=="reveal"){

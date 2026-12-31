@@ -22,7 +22,14 @@ public sealed partial class GalleryMatch {
     int[] seats;
     readonly List<string> history=new();
     int page;
-    string returnPhase;
+    string returnPhase,draft;
+    PartyTable.View lastView;
+    static string Clean(string text){
+        var clean=System.Text.RegularExpressions.Regex.Replace(text,@"[\s\p{Cc}\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff]+"," ").Trim();
+        if(clean.Length>180)clean=clean.Substring(0,180);
+        if(clean.Length>0&&char.IsHighSurrogate(clean[clean.Length-1]))clean=clean.Substring(0,clean.Length-1);
+        return System.Text.Encoding.UTF8.GetString(System.Text.Encoding.UTF8.GetBytes(clean)).Normalize();
+    }
     int Majority=>seats.Length/2+1;
     string Claims=>string.Join("\n",seats.Where(i=>claims[i]!=null).Select(i=>names[i]+"    "+claims[i]));
     readonly List<Action> actions=new();
@@ -67,7 +74,7 @@ public sealed partial class GalleryMatch {
     }
     void Begin(){
         docs=Shuffle(Current.records.Take(seats.Length));genuine=rng.Next(2)==0;
-        changed=-1;phase="forging";Array.Clear(claims,0,claims.Length);
+        draft="";changed=-1;phase="forging";Array.Clear(claims,0,claims.Length);
         if(ring[number%ring.Length]!=0){
             var targets=seats.Where(i=>!ring.Contains(i)&&Altered(i)!="").ToArray();
             Deliver(Pick(targets.Length>0?targets:seats.Where(i=>Altered(i)!="").ToArray()));
@@ -105,6 +112,7 @@ public sealed partial class GalleryMatch {
         phase="reveal";
     }
     public PartyTable.View Step(int index){
+        if(lastView?.draft!=null)draft=Clean(lastView.draft);
         if(index==-1)phase="seats";else actions[index]();
         actions.Clear();
         var labels=new List<string>();
@@ -130,12 +138,15 @@ public sealed partial class GalleryMatch {
         }else if(phase=="discussion"||phase=="voting"){
             v.detail=Current.claim+"\n"+Majority+" approvals needed\n"+Claims;
             if(phase=="discussion"){
+                v.draft=draft;
+                v.detail="Write a claim or choose a stance alone. Your private clue stays hidden until you share it.\n"+v.detail;
                 if(audit==null)foreach(int i in seats.Skip(1))
                     Add("Audit "+names[i],()=>audit=$"Audit of lot {number+1} • {names[i]}   {Original(i)}");
                 foreach(string choice in new[]{"REAL.","FAKE.","Unsure"})
-                    Add("Claim "+choice,()=>{claims[0]=choice;phase="voting";});
+                    Add("Claim "+choice,()=>{claims[0]=draft==""?choice:draft+"   /   "+choice;phase="voting";});
             }else{
                 Add("Vote REAL",()=>Vote(true));Add("Vote FAKE",()=>Vote(false));
+                Add("Edit claim",()=>phase="discussion");
             }
         }else if(phase=="reveal"){
             v.detail=history[number];
@@ -153,6 +164,6 @@ public sealed partial class GalleryMatch {
             Add("Play again",Start);Add("Change table",()=>phase="seats");
         }
         if(history.Count>0&&phase!="history")Add("Case files",()=>{returnPhase=phase;phase="history";page=history.Count-1;});
-        v.options=labels.ToArray();return v;
+        v.options=labels.ToArray();lastView=v;return v;
     }
 }
