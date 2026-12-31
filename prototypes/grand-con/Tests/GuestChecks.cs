@@ -3,7 +3,50 @@ using System.Linq;
 using static MuseumWorld;
 
 partial class MuseumMatch {
+    static void GlideChecks(){
+        var map=new MuseumWorld();
+        var f=new MuseumFloor{center=new Point(240,260)};
+        var glide=new MuseumGlide();
+        MuseumFloor.Guest Move(double x,double y=260,bool calm=false,bool down=false,bool ghost=false)=>
+            glide.Frame(f,new MuseumFloor.Guest(new Point(x,y),"Walker",2,true,ghost:ghost,down:down),.016,calm,map);
+        Require(Move(267).pos.x==267,"First position");
+        var next=Move(286);
+        Require(next.pos.x>267&&next.pos.x<270&&next.moving&&next.bag&&!f.Named(next),"Close visitor drift");
+        for(int i=0;i<12;i++)next=Move(286);
+        Require(next.pos.x==286&&!next.moving&&f.Named(next),"Overshoot or stale walking");
+        Require(Move(360).pos.x==360&&Move(330,calm:true).pos.x==330,"Teleport or calm mode");
+        Require(Move(310,ghost:true).pos.x==310&&Move(300,down:true).pos.x==300,"Changed guest state");
+        Require(Move(270).pos.x==270,"Standing up");
+        f.center=new Point(274,260);
+        Require(Move(297).pos.x==297,"Crossing viewer");
+        f.center=new Point(400,260);f.vision=110;
+        glide=default;Move(270);
+        Require(Move(300).pos.x==300,"Blackout boundary");
+        f.center=new Point(490,260);
+        glide=default;Move(530);map.closed=Doors[0];
+        Require(Move(510).pos.x==510,"Glided through shutter");
+        map.closed=null;f.center=new Point(210,230);
+        glide=default;Move(170,190);
+        Require(Move(210,190).pos.x==210,"Glided through obstacle");
+        f.center=new Point(240,260);f.vision=260;
+        foreach(int hz in new[]{30,60,120}){
+            glide=default;
+            double previous=280;
+            Move(previous);
+            for(int tick=1;tick<=10;tick++){
+                double target=280+tick*Speed*.1;
+                var sample=new MuseumFloor.Guest(new Point(target,260),"Walker",5,false,moving:true);
+                for(int frame=0;frame<hz/10;frame++){
+                    var visual=glide.Frame(f,sample,1d/hz,false,map);
+                    Require(visual.pos.x>=previous&&visual.pos.x<=target&&visual.pos.x-previous<=Speed*1.25/hz+1e-6,"Step bounds");
+                    previous=visual.pos.x;
+                }
+                Require(previous==target&&sample.pos.x==target,"Missed sample");
+            }
+        }
+    }
     static void GuestChecks(){
+        GlideChecks();
         var hands=new MuseumHands();
         var at=new Point(240,240);
         var nearby=new MuseumFloor.Guest(at,"Guest",4,true,moving:true);

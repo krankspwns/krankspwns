@@ -4,6 +4,28 @@ using static MuseumWorld;
 using UnityEngine;
 #endif
 
+// Smooth only positions already observed. Interaction, CCTV and the plan
+// continue to use the simulation snapshot, including its visibility checks.
+struct MuseumGlide {
+    Point shown;
+    bool active,ghost;
+    public MuseumFloor.Guest Frame(MuseumFloor floor,MuseumFloor.Guest g,double dt,bool calm,MuseumWorld map){
+        double gap=shown.Distance(g.pos);
+        bool interpolate=active&&!calm&&!g.down&&ghost==g.ghost&&dt>0&&gap>.01&&gap<=Speed*.45;
+        active=!g.down;
+        ghost=g.ghost;
+        var start=shown;
+        shown=g.pos;
+        if(!interpolate)return g;
+        double step=Math.Min(gap,Math.Max(Speed*1.25,gap*4)*dt);
+        var point=start.Towards(g.pos,step/gap);
+        double distance=floor.center.Distance(point);
+        if(distance<8||distance>floor.vision||!map.Line(start,g.pos)||!map.Line(floor.center,point))return g;
+        shown=point;
+        return new MuseumFloor.Guest(point,g.name,g.look,g.bag,g.own,g.ghost,g.down,step>8*dt);
+    }
+}
+
 // Orientation uses the reflected map axis. Never predict a position beyond the visible sample.
 struct MuseumStride {
     Point last;
@@ -38,7 +60,8 @@ public sealed partial class PartyStage {
         public Transform root,bag,body;
         public readonly Transform[] hips=new Transform[2],arms=new Transform[2];
         public MuseumStride stride;
-        public bool seen;
+        public MuseumGlide glide;
+        public bool seen,named;
         public float coverage=1;
         public Renderer[] parts;
         public void Fade(float opacity,MaterialPropertyBlock block){
@@ -50,7 +73,7 @@ public sealed partial class PartyStage {
         public void Hide(){
             if(!stride.visible)return;
             root.gameObject.SetActive(false);
-            stride=default;
+            stride=default;glide=default;
         }
     }
     // A reported body and a moving ghost can share the same appearance.
@@ -142,13 +165,16 @@ public sealed partial class PartyStage {
         return rig;
     }
     void ClearVisitors(){foreach(var rig in rigs)rig?.Hide();}
+    readonly MuseumWorld visitorMap=new MuseumWorld();
     void DrawVisitors(MuseumFloor f,bool calm){
+        visitorMap.closed=f.shutter;
         foreach(var r in rigs)if(r!=null)r.seen=false;
-        foreach(var g in f.guests){
-            if(!f.ShowVisitor(g)||g.look<0||g.look>=12)continue;
-            int slot=g.look+(g.down?12:0);
-            var rig=rigs[slot]??=BuildVisitor(g.look,g.down);
-            rig.seen=true;
+        foreach(var sample in f.guests){
+            if(!f.ShowVisitor(sample)||sample.look<0||sample.look>=12)continue;
+            int slot=sample.look+(sample.down?12:0);
+            var rig=rigs[slot]??=BuildVisitor(sample.look,sample.down);
+            var g=rig.glide.Frame(f,sample,Time.unscaledDeltaTime,calm,visitorMap);
+            rig.seen=true;rig.named=f.Named(g);
             rig.Fade((float)f.Opacity(g),coverageBlock);
             rig.stride.Sample(g,Time.unscaledDeltaTime,calm);
             var p=rig.stride;
