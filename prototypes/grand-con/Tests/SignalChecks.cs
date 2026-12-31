@@ -15,6 +15,15 @@ partial class MuseumMatch {
             var a=plan.World(0,0);var b=plan.World(MuseumFloor.PlanWidth,MuseumFloor.PlanHeight);
             Require(a.x>=0&&a.y>=0&&b.x<=Width&&b.y<=Height,"Map edge");
         }
+        var scene=new MuseumFloor{center=start,impact=new MuseumFloor.Signal(start.Offset(130,0),0,true)};
+        Require(scene.ImpactRing(0,false)==(1f,1f)&&scene.ImpactRing(.6f,false)==(2.5f,.5f),"3D impact curve");
+        Require(scene.ImpactRing(1.2f,false)==default&&scene.ImpactRing(.6f,true)==(2.5f,1f)&&
+            scene.ImpactRing(1.2f,true)==default,"3D impact expiry");
+        scene.vision=110;Require(scene.ImpactRing(0,false)==default,"Impact outside blackout range");
+        scene.vision=260;scene.feed=Array.Empty<MuseumFloor.Guest>();
+        Require(scene.ImpactRing(0,false)==default,"CCTV impact leak");
+        scene.feed=null;scene.grip=new MuseumGrip();
+        Require(scene.ImpactRing(0,false)==default,"Statue impact leak");
         long time=100000;
         foreach(int observer in new[]{0,1,2,3,4}){
             var m=new MuseumMatch("cat",()=>time,new Random(37));
@@ -34,6 +43,8 @@ partial class MuseumMatch {
                 var view=m.Render();
                 var f=(MuseumFloor)view.activity;
                 var signal=f.impact;
+                var ring=f.ImpactRing(0,false);
+                Require(ring.alpha==(f.feed==null&&f.center.Distance(signal.at)<=f.vision?signal.opacity:0),"Witness visibility");
                 Emit(new{eventCase=ms,observer,caption=view.detail.Contains("knocked out"),signal.opacity,
                     signal.radius,signal.at.x,signal.at.y});
             }

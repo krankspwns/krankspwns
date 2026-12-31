@@ -29,7 +29,49 @@ public sealed class MuseumCanvas : MonoBehaviour {
         }
         return material;
     }
+    Mesh impactMesh;
+    Material impactTint;
+    Transform impact;
+    float sampledOpacity;
+    float sampled;
+    public bool ImpactVisible=>impact&&impact.gameObject.activeInHierarchy;
+    internal void ShowImpact(MuseumFloor floor,bool calm,bool live){
+        if(sampledOpacity!=floor.impact.opacity){sampledOpacity=floor.impact.opacity;sampled=Time.unscaledTime;}
+        var ring=floor.ImpactRing(live?Time.unscaledTime-sampled:0,calm);
+        if(ring.alpha<=0){
+            if(impact)impact.gameObject.SetActive(false);
+            return;
+        }
+        if(!impact){
+            var shader=Resources.Load<Shader>("Museum/Impact");
+            if(!shader||!shader.isSupported)return;
+            const int segments=28;
+            var vertices=new Vector3[segments*2];
+            var indices=new int[segments*6];
+            for(int i=0;i<segments;i++){
+                float angle=2*Mathf.PI*i/segments;
+                var ray=new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle));
+                int a=2*i,b=(a+2)%vertices.Length,k=6*i;
+                vertices[a]=ray*.9f;vertices[a+1]=ray*1.15f;
+                indices[k]=a;indices[k+1]=b;indices[k+2]=a+1;
+                indices[k+3]=a+1;indices[k+4]=b;indices[k+5]=b+1;
+            }
+            impactMesh=new Mesh{name="Witness ring",vertices=vertices,triangles=indices};
+            impactTint=new Material(shader);
+            var mark=new GameObject("Witnessed knockout");
+            impact=mark.transform;impact.SetParent(transform,false);
+            mark.AddComponent<MeshFilter>().sharedMesh=impactMesh;
+            mark.AddComponent<MeshRenderer>().sharedMaterial=impactTint;
+        }
+        var at=floor.impact.at;
+        impact.localPosition=new Vector3((float)at.x*.1f,.08f,-(float)at.y*.1f);
+        impact.localScale=Vector3.one*ring.scale;
+        impactTint.color=new Color(243/255f,142/255f,172/255f,ring.alpha);
+        impact.gameObject.SetActive(true);
+    }
     void OnDestroy(){
+        if(impactMesh)Destroy(impactMesh);
+        if(impactTint)Destroy(impactTint);
         foreach(var print in prints)if(print)Destroy(print);
         foreach(var finish in clay.Values)if(finish)Destroy(finish);
     }

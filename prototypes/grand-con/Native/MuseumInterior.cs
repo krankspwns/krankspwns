@@ -62,12 +62,14 @@ partial class PartyTable {
         var d=Display();
         var area=new Rect(d.x,Screen.height-d.y-260*d.scale,1280*d.scale,197*d.scale);
         museumYaw+=((Input.GetKey(KeyCode.T)?1:0)-(Input.GetKey(KeyCode.Q)?1:0))*Time.unscaledDeltaTime*110;
-        stage.ShowMuseum(f,area,cam.depth,museumYaw,(float)museumTouch.pitch*Mathf.Rad2Deg,reduce);
+        stage.ShowMuseum(f,area,cam.depth,museumYaw,(float)museumTouch.pitch*Mathf.Rad2Deg,reduce,state.poll);
     }
 }
 
 public sealed partial class PartyStage {
     Transform interior;
+    MuseumCanvas museumCanvas;
+    internal bool ImpactVisible=>museumCanvas&&museumCanvas.ImpactVisible;
     Camera eye;
     readonly Transform[] gates=new Transform[Doors.Length];
     readonly List<Transform> visitors=new List<Transform>();
@@ -83,7 +85,7 @@ public sealed partial class PartyStage {
         interior=new GameObject("Museum interior").transform;
         interior.SetParent(set,false);
         interior.localPosition=Vector3.up*1800;
-        var canvas=interior.gameObject.AddComponent<MuseumCanvas>();
+        var canvas=museumCanvas=interior.gameObject.AddComponent<MuseumCanvas>();
         eye=new GameObject("Visitor camera").AddComponent<Camera>();
         eye.transform.SetParent(interior,false);
         eye.nearClipPlane=.08f;eye.fieldOfView=36;
@@ -143,7 +145,7 @@ public sealed partial class PartyStage {
         }
     }
     internal void HideMuseum(){if(interior&&interior.gameObject.activeSelf){ClearVisitors();handsPose=default;interior.gameObject.SetActive(false);}}
-    internal void ShowMuseum(MuseumFloor f,Rect area,float depth,float heading,float pitch,bool calm){
+    internal void ShowMuseum(MuseumFloor f,Rect area,float depth,float heading,float pitch,bool calm,bool live){
         if(!interior)BuildMuseum();
         interior.gameObject.SetActive(true);
         eye.depth=depth+1;eye.pixelRect=area;
@@ -154,6 +156,7 @@ public sealed partial class PartyStage {
         eye.transform.localRotation=Quaternion.Euler(pitch,heading,0);
         for(int i=0;i<gates.Length;i++)gates[i].gameObject.SetActive(f.shutter==Doors[i]);
         DrawVisitors(f,calm);
+        museumCanvas.ShowImpact(f,calm,live);
     }
 }
 #endif
