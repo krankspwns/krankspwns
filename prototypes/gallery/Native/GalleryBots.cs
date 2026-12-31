@@ -9,6 +9,7 @@ public sealed partial class GalleryMatch {
     readonly string[] stances=new string[12];
     readonly double[] claimWeights=new double[12];
     void Publish(int seat,string text,string stance){
+        if(claims[seat]==null)claimOrder.Add(seat);
         claims[seat]=text;
         stances[seat]=stance;
         // A quoted clue takes precedence over a declared stance. Parse it once
@@ -18,10 +19,39 @@ public sealed partial class GalleryMatch {
     }
     int BotPick(int[] options)=>options[(int)(rng.NextDouble()*options.Length)];
 
-    // Practice posts bot claims in seat order, then the player's claim.
-    IEnumerable<int> OtherClaims(int i){
-        for(int j=1;j<seats.Length;j++)if(i!=j&&claims[j]!=null)yield return j;
-        if(claims[0]!=null)yield return 0;
+    readonly List<int> claimOrder=new();
+    IEnumerable<int> OtherClaims(int i)=>claimOrder.Where(j=>j!=i);
+
+    readonly long[] botReady=new long[12];
+    readonly bool[] voted=new bool[12];
+    void ScheduleBots(){
+        if(!Timed)return;
+        long start=now();
+        foreach(int i in seats.Skip(1))botReady[i]=start+1000+rng.Next(1800);
+    }
+    void SealBot(){
+        var targets=seats.Where(i=>!ring.Contains(i)&&Altered(i)!="").ToArray();
+        changed=BotPick(targets.Length>0?targets:seats.Where(i=>Altered(i)!="").ToArray());
+    }
+    void BotTick(){
+        if(!Timed||deadline==0)return;
+        long time=now();
+        foreach(int i in seats.Skip(1)){
+            if(time<botReady[i])continue;
+            switch(LivePhase){
+                case "forging":
+                    if(changed<0&&ring[number%ring.Length]==i)SealBot();
+                    break;
+                case "discussion":
+                    if(claims[i]==null)PostClaim(i);
+                    else ConsiderAudit(i);
+                    break;
+                case "voting":
+                    if(!voted[i]){votes[i]=Verdict(i);voted[i]=true;}
+                    break;
+            }
+        }
+        if(LivePhase=="voting"&&seats.All(i=>voted[i]))Settle();
     }
     bool Verdict(int i){
         if(ring.Contains(i))return !genuine;

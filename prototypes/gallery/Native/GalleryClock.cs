@@ -19,12 +19,13 @@ public sealed partial class GalleryMatch {
     void SetClock(int seconds){deadline=Timed?now()+seconds*1000L:0;}
     void OpenVote(){
         phase="voting";warning=null;SetClock(30);
+        Array.Clear(voted,0,voted.Length);votes=new bool[seats.Length];ScheduleBots();
     }
     void Claim(string choice){
         if(Timed&&draft==""){warning="Write a short claim before choosing a stance.";return;}
         if(Timed&&now()<editAfter){warning="Wait two seconds between claims.";return;}
         string stance=choice=="REAL."?"approve":choice=="FAKE."?"reject":"unsure";
-        Publish(0,draft==""?choice:draft+"   /   "+choice,stance);
+        Publish(0,draft==""?choice:draft,stance);
         if(Timed)editAfter=now()+2000;
         else OpenVote();
     }
@@ -36,7 +37,7 @@ public sealed partial class GalleryMatch {
                 Deliver(changed>=0?changed:Pick(seats.Where(i=>Altered(i)!="").ToArray()));
                 break;
             case "discussion":OpenVote();break;
-            case "voting":missed=true;Vote(false);break;
+            case "voting":missed=!voted[0];Settle();break;
         }
         return true;
     }

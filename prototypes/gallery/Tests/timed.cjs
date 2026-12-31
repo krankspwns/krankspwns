@@ -13,7 +13,7 @@ module.exports=t=>{
         for(const duration of [t.forge,t.discussion,t.voting]){
             assert.equal(room.deadline-now,duration);
             if(room.phase==='voting')players.forEach(({id},i)=>{
-                if(i!==0||!t.missed)room.votes[id]=t.votes[i]?'approve':'reject';
+                if(t.voted[i])room.votes[id]=t.votes[i]?'approve':'reject';
             });
             now=room.deadline-1;assert(!R.timed(room));now++;assert(R.timed(room));
         }
