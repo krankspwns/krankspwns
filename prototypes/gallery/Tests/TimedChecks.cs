@@ -7,7 +7,7 @@ public sealed partial class GalleryMatch {
         if(Clean(symbols+"a")!=symbols||PartyText.Limit("A🎨B",2,out int used)!="A🎨"||used!=2||
             Clean("A\ud83c")!="A")throw new Exception("Claim character boundary");
         long t=10000;
-        var m=new GalleryMatch("cat",new Random(730),()=>t);
+        var m=new GalleryMatch("cat",new GalleryRolls(730),()=>t);
         var v=m.Step(-1);
         void Check(bool ok,string message){if(!ok)throw new Exception(message+" / "+v.phase);}
         void Click(string label){
@@ -52,7 +52,7 @@ public sealed partial class GalleryMatch {
                     else Click("Vote REAL");
                     Check(m.phase=="reveal"&&((GalleryExhibit)v.activity).verdict==m.genuine&&!v.poll,"reveal");
                     Check(v.detail.Contains("Claim    Changed")&&v.detail.Contains(m.Original(m.changed)),"record");
-                    Console.WriteLine(JsonSerializer.Serialize(new{timed=true,count,mode,forge,discussion,voting,m.missed,
+                    Console.WriteLine(JsonSerializer.Serialize(new{bots=m.TraceBots(),timed=true,count,mode,forge,discussion,voting,m.missed,
                         m.votes,m.genuine,m.Current.id,m.Tile,m.house,m.con,m.number}));
                     Click(m.house==3||m.con==3?"Standings":"Next lot");
                 }

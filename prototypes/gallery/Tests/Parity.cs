@@ -4,7 +4,7 @@ using System.Text.Json;
 public sealed partial class GalleryMatch {
     static void Main(){
         TimedChecks();
-        var rng=new Random(918);
+        var rng=new GalleryRolls(918);
         var m=new GalleryMatch("fox",rng);
         var v=m.Step(-1);
         void Click(string label){
@@ -29,12 +29,17 @@ public sealed partial class GalleryMatch {
                     v.draft="Updated claim";Click("Claim FAKE.");
                     if(!v.detail.Contains("Updated claim")||v.detail.Contains("Case 42 ready"))throw new Exception("Stale claim");
                     edited=true;continue;
+                }else if(m.phase=="discussion"&&n%3==0){
+                    v.draft=m.Received(0);
+                    Click("Claim Unsure");
+                    if(m.claimWeights[0]!=m.Signal(m.Received(0)))throw new Exception("Quote ignored");
+                    continue;
                 }else if(m.phase=="voting")i=rng.Next(2);
                 if(m.phase=="discussion"&&m.audit!=null&&v.options.Any(s=>s.StartsWith("Audit ")))throw new Exception("Repeated audit");
                 v=m.Step(i);
                 if(m.phase=="reveal"){
                     if(!v.detail.Contains(m.Original(m.changed))||!v.detail.Contains(m.Received(m.changed)))throw new Exception("Reveal");
-                    Console.WriteLine(JsonSerializer.Serialize(new {m.Current.id,m.number,m.genuine,m.votes,m.house,m.con,
+                    Console.WriteLine(JsonSerializer.Serialize(new {bots=m.TraceBots(),m.Current.id,m.number,m.genuine,m.votes,m.house,m.con,
                         owners=m.docs.Select(d=>d.source),m.changed,original=m.Original(m.changed),received=m.Received(m.changed)}));
                 }
             }
