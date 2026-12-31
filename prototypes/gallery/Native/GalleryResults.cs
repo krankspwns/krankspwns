@@ -1,0 +1,107 @@
+#if UNITY_5_3_OR_NEWER
+using System.Linq;
+using UnityEngine;
+
+public sealed partial class PartyTable {
+    GalleryExhibit openCase;
+    int caseTab;
+    Vector2 caseScroll;
+    static readonly string[] caseTabs={"Verdict","Votes","True clues"};
+    static readonly Color truthTint=new Color(.44f,.92f,.79f),lieTint=new Color(1,.58f,.55f);
+    partial void DrawGalleryPanel(ref bool handled){
+        if(!(state.activity is GalleryExhibit art)||privateOpen||
+            (art.record==null&&art.lieTeam==null)){
+            openCase=null;
+            return;
+        }
+        handled=true;
+        LoadGalleryArt();
+        if(art.lieTeam!=null){
+            openCase=null;
+            DrawGalleryTeams(art);
+        }else DrawGalleryCase(art);
+        float stride=1160f/state.options.Length;
+        for(int i=0;i<state.options.Length;i++)
+            if(Button(new Rect(64+i*stride,705,stride-10,60),state.options[i],i==0)&&!waiting)Send(i);
+    }
+    void DrawGalleryTeams(GalleryExhibit art){
+        if(trophy)GUI.DrawTexture(new Rect(527,382,226,226),trophy,ScaleMode.ScaleToFit);
+        Label(new Rect(452,610,376,52),art.caption,20,Gold);
+        for(int side=0;side<2;side++){
+            bool lie=side==1;
+            float x=lie?835:65;
+            Color tint=lie?lieTint:truthTint;
+            Box(new Rect(x,368,380,310),new Color(.08f,.14f,.21f));
+            Label(new Rect(x,377,380,36),lie?"Lie Team":"Truth Team",24,tint);
+            Label(new Rect(x,413,380,28),lie?"Sell the lie":"Find the truth",17,Color.white);
+            int row=0;
+            for(int i=0;i<state.names.Length;i++){
+                if(art.lieTeam[i]!=lie)continue;
+                Label(new Rect(x,445+row++*28,380,28),state.names[i],19,i==0?Gold:Color.white);
+            }
+        }
+    }
+    void DrawGalleryCase(GalleryExhibit art){
+        if(openCase!=art){
+            openCase=art;caseTab=0;caseScroll=Vector2.zero;
+        }
+        var record=art.record;
+        Color tint=art.verdict==true?truthTint:lieTint;
+        Box(new Rect(66,366,292,292),tint);
+        if(exhibits)GUI.DrawTextureWithTexCoords(new Rect(70,370,284,284),exhibits,
+            new Rect(art.tile%4*.25f,(1-art.tile/4)*.5f,.25f,.5f));
+        Box(new Rect(70,598,284,56),Ink);
+        Label(new Rect(70,598,284,56),art.verdict==true?"REAL":"FAKE",29,tint);
+        Label(new Rect(64,657,296,36),art.caption,21,Gold);
+        for(int i=0;i<caseTabs.Length;i++)
+            if(Button(new Rect(390+i*276,367,266,43),caseTabs[i],caseTab==i)&&caseTab!=i){
+                caseTab=i;caseScroll=Vector2.zero;
+            }
+        if(caseTab==1){
+            int row=0;
+            foreach(var choice in new[]{"REAL","FAKE","MISSED"}){
+                var group=state.names.Where((_,i)=>record.votes[i]==choice).ToArray();
+                if(group.Length==0)continue;
+                float y=428+row++*85;
+                Box(new Rect(390,y,818,78),new Color(.08f,.14f,.21f));
+                Label(new Rect(390,y,188,78),choice+"  ("+group.Length+")",20,
+                    choice=="REAL"?truthTint:choice=="FAKE"?lieTint:Gold);
+                Label(new Rect(580,y,615,78),string.Join(", ",group),19,Color.white);
+            }
+            return;
+        }
+        var style=new GUIStyle(GUI.skin.label){fontSize=19,wordWrap=true,richText=false,alignment=TextAnchor.UpperLeft};
+        float top=0;
+        void Line(string text,Color c,bool draw){
+            float height=style.CalcHeight(new GUIContent(text),780)+9;
+            if(draw){
+                style.normal.textColor=c;
+                GUI.Label(new Rect(0,top,780,height),text,style);
+            }
+            top+=height;
+        }
+        void Content(bool draw){
+            top=0;
+            if(caseTab==0){
+                Line(record.explanation,Color.white,draw);
+                Line("Group answer    "+(record.approvals>=record.required?"REAL":"FAKE")+"    /    "+
+                    record.approvals+" of "+state.names.Length+" voted real    /    "+record.required+" needed",Gold,draw);
+                int i=record.changed;
+                Line("Changed clue    /    "+state.names[i]+"    /    "+record.sources[i],lieTint,draw);
+                Line("Received    "+record.received[i],Color.white,draw);
+                Line("Original    "+record.originals[i],truthTint,draw);
+                Line("The recipient could belong to either team.",Gold,draw);
+            }else for(int i=0;i<state.names.Length;i++){
+                Line(state.names[i]+"    /    "+record.sources[i]+(record.changed==i?"    /    Changed clue":""),Gold,draw);
+                Line(record.originals[i],truthTint,draw);
+                if(record.claims[i]!=null)Line("Claim    "+record.claims[i],Color.white,draw);
+                top+=14;
+            }
+        }
+        Content(false);
+        caseScroll=GUI.BeginScrollView(new Rect(395,427,817,258),caseScroll,new Rect(0,0,785,Mathf.Max(top,258)));
+        Content(true);
+        GUI.EndScrollView();
+    }
+}
+#endif

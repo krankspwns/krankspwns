@@ -2,11 +2,20 @@
 using UnityEngine;
 #endif
 
+// Snapshot only settled information. Never retain a reference to the live claim or vote arrays.
+sealed class GalleryCase {
+    public string explanation;
+    public int approvals,required,changed;
+    public string[] sources,originals,received,claims,votes;
+}
+
 // A public projection only. The verdict is attached after the vote closes.
 sealed class GalleryExhibit {
     public readonly int tile;
     public readonly string caption;
     public readonly bool? verdict;
+    public GalleryCase record;
+    public bool[] lieTeam;
     public GalleryExhibit(int tile,string caption,bool? verdict=null){
         this.tile=tile;this.caption=caption;this.verdict=verdict;
     }
@@ -15,13 +24,16 @@ sealed class GalleryExhibit {
 #if UNITY_5_3_OR_NEWER
 public sealed partial class PartyTable {
     Texture2D exhibits,invitation,trophy;
-    partial void DrawIllustration(ref float inset){
-        if(!(state.activity is GalleryExhibit exhibit))return;
+    void LoadGalleryArt(){
         if(!exhibits){
             exhibits=Resources.Load<Texture2D>("Gallery/lots");
             invitation=Resources.Load<Texture2D>("Gallery/gallery");
             trophy=Resources.Load<Texture2D>("Gallery/trophy");
         }
+    }
+    partial void DrawIllustration(ref float inset){
+        if(!(state.activity is GalleryExhibit exhibit))return;
+        LoadGalleryArt();
         int i=exhibit.tile;
         Texture2D image=i==-1?invitation:i==-2?trophy:exhibits;
         if(!image)return;

@@ -12,12 +12,16 @@ public sealed partial class GalleryMatch {
             if(slot<0)throw new Exception(label);
             v=m.Step(slot);
         }
+        var json=new JsonSerializerOptions{IncludeFields=true};
         for(int n=0;n<180;n++){
+            var snapshots=new System.Collections.Generic.List<string>();
             int count=4+n%9;
             Click(count+" players");
             if(v.actors.Length!=count||v.actors[0]!="fox"||m.ring.Length!=count/3)throw new Exception("Seats");
             int audited=0;bool edited=false;
             for(int t=0;t<32&&m.phase!="finished";t++){
+                var art=(GalleryExhibit)v.activity;
+                if(art.lieTeam!=null||v.champions!=null||(art.record!=null)!=(m.phase=="reveal"))throw new Exception("Early disclosure");
                 if(m.phase=="forging"&&(!m.ring.Contains(0)||m.Altered(0)!=""&&v.detail.Contains(m.Altered(0))))throw new Exception("Private forgery");
                 int i=rng.Next(v.options.Count(s=>s!="Case files"));
                 if(m.phase=="discussion"&&m.audit==null){
@@ -39,17 +43,28 @@ public sealed partial class GalleryMatch {
                 v=m.Step(i);
                 if(m.phase=="reveal"){
                     if(!v.detail.Contains(m.Original(m.changed))||!v.detail.Contains(m.Received(m.changed)))throw new Exception("Reveal");
-                    Console.WriteLine(JsonSerializer.Serialize(new {bots=m.TraceBots(),m.Current.id,m.number,m.genuine,m.votes,m.house,m.con,
-                        owners=m.docs.Select(d=>d.source),m.changed,original=m.Original(m.changed),received=m.Received(m.changed)}));
+                    var record=((GalleryExhibit)v.activity).record;
+                    snapshots.Add(JsonSerializer.Serialize(record,json));
+                    Console.WriteLine(JsonSerializer.Serialize(new {record,bots=m.TraceBots(),m.Current.id,m.number,m.genuine,m.votes,m.house,m.con,
+                        owners=m.docs.Select(d=>d.source),m.changed,original=m.Original(m.changed),received=m.Received(m.changed)},json));
                 }
             }
             if(m.phase!="finished"||audited!=1)throw new Exception("Game did not finish");
+            var end=(GalleryExhibit)v.activity;
+            if(end.lieTeam.Length!=count||v.secret!=null||v.champions.Length==0)throw new Exception("Standings");
+            Console.WriteLine(JsonSerializer.Serialize(new {standings=true,end.lieTeam,v.champions,m.ring,m.house,m.con}));
             Click("Case files");
             for(int i=m.number;i>=0;i--){
+                if(v.secret!=null||snapshots[i]!=JsonSerializer.Serialize(((GalleryExhibit)v.activity).record,json))
+                    throw new Exception("Changed archive or stale dossier");
                 if(v.detail!=m.history[i]||!v.phase.Contains(m.lots[i].name))throw new Exception("History");
                 if(i>0)Click("Previous lot");
             }
-            Click("Back");Click("Change table");
+            Click("Back");
+            Click("Guided pace");
+            if(!v.options.Contains("Timed auto"))throw new Exception("Pace");
+            Click("Timed auto");Click("Timed 60s");Click("Timed 90s");Click("Timed 120s");
+            Click("Change table");
         }
     }
 }

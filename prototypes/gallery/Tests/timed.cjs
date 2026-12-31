@@ -19,6 +19,7 @@ module.exports=t=>{
         }
         assert.deepEqual(room.score,{house:t.house,ring:t.con});
         assert.equal(room.history[0].votes[0].choice,t.missed?'missed':'approve');
+        assert.deepEqual(t.choices,room.history[0].votes.map(v=>({approve:'REAL',reject:'FAKE',missed:'MISSED'})[v.choice]));
         total++;if(t.missed)missed++;
         if(t.house===3||t.con===3)finished++;
     }finally{Date.now=clock;}
