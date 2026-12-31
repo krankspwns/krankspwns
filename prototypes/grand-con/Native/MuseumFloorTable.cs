@@ -58,8 +58,10 @@ partial class PartyTable {
                 Box(badge,new Color(.03f,.22f,.27f,.95f));
                 Label(badge,MuseumWords.Cooldown("CCTV",f.cameraWait),17,Color.white);
             }
-            Box(new Rect(415,219,450,36),new Color(.03f,.06f,.12f,.86f));
-            Label(new Rect(415,219,450,36),ShowMuseumStick?language.Pick("Drag to look    •    Stick to walk","拖动观察    •    摇杆移动","拖動觀察    •    搖桿移動"):MuseumLabel("Look    Q / T or drag     •     Walk    WASD"),17,Color.white);
+            var hint=new Rect(f.cameraWait>0&&f.attackWait==0?42:788,219,450,36);
+            if(f.attackWait>0&&f.cameraWait>0)hint.y=175;
+            Box(hint,new Color(.03f,.06f,.12f,.86f));
+            Label(hint,ShowMuseumStick?language.Pick("Drag to look    •    Stick to walk","拖动观察    •    摇杆移动","拖動觀察    •    搖桿移動"):MuseumLabel("Look    Q / T or drag     •     Walk    WASD"),17,Color.white);
         }
         if(directionsPage<0&&!privateOpen&&f.feed==null&&Button(new Rect(524,364,138,32),inspectFloor?MuseumLabel("Full map"):MuseumLabel("Inspect")))
             inspectFloor=!inspectFloor;

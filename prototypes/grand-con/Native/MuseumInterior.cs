@@ -142,14 +142,15 @@ public sealed partial class PartyStage {
             }
         }
     }
-    internal void HideMuseum(){if(interior&&interior.gameObject.activeSelf){ClearVisitors();interior.gameObject.SetActive(false);}}
+    internal void HideMuseum(){if(interior&&interior.gameObject.activeSelf){ClearVisitors();handsPose=default;interior.gameObject.SetActive(false);}}
     internal void ShowMuseum(MuseumFloor f,Rect area,float depth,float heading,float pitch,bool calm){
         if(!interior)BuildMuseum();
         interior.gameObject.SetActive(true);
         eye.depth=depth+1;eye.pixelRect=area;
         eye.backgroundColor=f.vision==110?dark:new Color(.53f,.51f,.69f);
         eye.farClipPlane=f.vision*.125f;
-        eye.transform.localPosition=InteriorPoint(f.center.x,33.5,f.center.y);
+        DrawHands(f,calm);
+        eye.transform.localPosition=InteriorPoint(f.center.x,33.5+handsPose.Bob*10,f.center.y);
         eye.transform.localRotation=Quaternion.Euler(pitch,heading,0);
         for(int i=0;i<gates.Length;i++)gates[i].gameObject.SetActive(f.shutter==Doors[i]);
         DrawVisitors(f,calm);
