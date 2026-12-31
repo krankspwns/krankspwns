@@ -422,6 +422,13 @@ public sealed partial class PartyTable {
                 yield return FrameOnly;
                 capture(key);
                 Expect(Read()==currentFit,"Try-on changed character");
+                if(item=="hat")foreach(string step in new[]{"takeoff","peak"}){
+                    string sample=key+"-"+step;
+                    pose(sample);
+                    yield return FrameOnly;
+                    capture(sample);
+                    Expect(Read()==currentFit,"Jump changed character");
+                }
             }
             yield return -3;
             Expect(Read().actors[0]==first.actors[0],"Preview equipped "+id);

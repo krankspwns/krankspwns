@@ -25,6 +25,7 @@ public sealed partial class PartyTable {
         if(type==LogType.Error||type==LogType.Exception||type==LogType.Assert)checkFailure=message;
     }
     byte[] priorPreview;
+    float takeoffHeight;
     View savedCrown;
     float strikeAge;
     bool savedMotion;
@@ -271,9 +272,17 @@ public sealed partial class PartyTable {
             return;
         }
         if(sample.StartsWith("wear-")){
-            int index=Array.FindIndex(GearCatalog.Items,g=>sample=="wear-"+state.actors[0]+"-"+g.id);
+            bool jump=sample=="wear-cat-hat-takeoff"||sample=="wear-cat-hat-peak";
+            string key=jump?"wear-cat-hat":sample;
+            int index=Array.FindIndex(GearCatalog.Items,g=>key=="wear-"+state.actors[0]+"-"+g.id);
             Expect(index>=0&&state.fitting>0,"Invalid try-on");
             InspectGear(index,true);
+            if(jump){
+                wornMotion.Select(RosterMotion.Jump);
+                wornMotion.age=sample.EndsWith("-peak")?.42f:.09f;
+            }else if(sample=="wear-dragon-firewing")wornMotion.Select(1);
+            else if(sample=="wear-witch-halo")wornMotion.Select(2);
+            RotateGear(0);
             return;
         }
         if(sample.StartsWith("gear-")){
@@ -306,6 +315,9 @@ public sealed partial class PartyTable {
             Debug.Log("ARCADE_POSE "+key+" "+previewLabels[previewClip]+" "+previewAge);
         }
         if(!compareLooks&&previewClip!=1&&previewClip!=RosterMotion.Jump)return;
+        ComparePose(key,pixels);
+    }
+    void ComparePose(string key,Color32[] pixels){
         // Sample the preview only, excluding controls, title and sidebar.
         var d=Display();
         var rgb=new byte[200*96*3];
@@ -315,7 +327,7 @@ public sealed partial class PartyTable {
             var pixel=pixels[row*Screen.width+(int)(d.x+x*d.scale)];
             rgb[n++]=pixel.r;rgb[n++]=pixel.g;rgb[n++]=pixel.b;
         }
-        if(key.EndsWith("-walk-a")||key.EndsWith("-jump-a")||key.EndsWith("-compare"))priorPreview=rgb;
+        if(key.EndsWith("-takeoff")||key.EndsWith("-walk-a")||key.EndsWith("-jump-a")||key.EndsWith("-compare"))priorPreview=rgb;
         else{
             Expect(ChangedPreview(priorPreview,rgb),"Unchanged preview for "+key);
             priorPreview=null;
@@ -732,6 +744,13 @@ public sealed partial class PartyTable {
                 Expect(!fit.hide||(hat&&!hat.gameObject.activeSelf),"Conflicting headpiece");
                 var visible=gear.root.GetComponentsInChildren<Renderer>();
                 Expect(visible.Length>0&&visible.All(r=>r.isVisible&&r.sharedMaterial.shader.isSupported),"Missing worn item");
+                if(key=="wear-cat-hat-takeoff"||key=="wear-cat-hat-peak"){
+                    Expect(wornMotion.clip==RosterMotion.Jump&&Mathf.Abs(actor.root.localScale.x-fit.jumpSize)<.0001f,
+                        "Wrong jump framing");
+                    if(key.EndsWith("-takeoff"))takeoffHeight=gear.root.position.y;
+                    else Expect(gear.root.position.y>takeoffHeight+.05f,"Hat did not rise with the head");
+                    ComparePose(key,pixels);
+                }
                 CloseGear();
                 Expect(!tryingOn&&gear==null&&(!fit.hide||hat.gameObject.activeSelf),"Failed to restore headpiece");
             }
