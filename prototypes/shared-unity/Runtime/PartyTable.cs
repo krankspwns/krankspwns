@@ -245,7 +245,18 @@ public sealed partial class PartyTable : MonoBehaviour {
     bool handled=false;
     DrawCardTable(ref handled);
     if(handled)return;
-    if(state.map!=null&&state.map.Length>0)DrawMap();
+    if(state.balance!=null&&!privateOpen){
+       bool held=GUI.RepeatButton(new Rect(465,480,350,65),"Hold to lean in")||Input.GetKey(KeyCode.Space);
+       if(Event.current.type==EventType.Repaint){
+          var b=state.balance(Time.unscaledDeltaTime,held);
+          Label(new Rect(60,368,1160,44),b.progress>=1?"Sharp ears tonight":state.detail,20,Color.white);
+          Box(new Rect(190,416,900,28),new Color(.28f,.15f,.15f));
+          Box(new Rect(532,416,216,28),new Color(.08f,.55f,.36f));
+          Box(new Rect(185+900*b.needle,410,10,40),Gold);
+          Box(new Rect(190,456,900*b.progress,8),Gold);
+       }
+    }
+    else if(state.map!=null&&state.map.Length>0)DrawMap();
     else if(state.cards!=null&&state.cards.Length>0)DrawHand();
     else {
     var layout=new GUIStyle(GUI.skin.label){fontSize=21,wordWrap=true,richText=false};
