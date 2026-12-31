@@ -29,7 +29,7 @@ public sealed partial class PartyTable {
             for(int i=0;i<calls.seats;i++){
                 int target=i==calls.seats-1?CrownCalls.Skip:i+1;
                 string label=target==CrownCalls.Skip?CallText("Skip","跳过","跳過"):state.names[room?calls.roomSeats[target]:target];
-                if(Button(new Rect(253+i*step,y,step-6,58),label,calls.targets[r]==target)&&!waiting&&calls.Pick(r,target)){
+                if(CrownButton(calls.press,r*calls.seats+i,new Rect(253+i*step,y,step-6,58),label,calls.targets[r]==target)&&calls.Pick(r,target)){
                     Send(calls.PickAction());return;
                 }
             }
@@ -37,9 +37,9 @@ public sealed partial class PartyTable {
         Label(new Rect(48,706,835,56),CallText("Pick any row. Tap a selected player or Skip again to clear.",
             "任选一行。再次点选同一玩家或跳过可撤销。","任選一行。再次點選同一玩家或跳過可撤銷。"),18,Color.white);
         if(room){
-            if(calls.roomChat>=0&&Button(new Rect(906,706,320,56),CallText("Table chat","牌桌聊天","牌桌聊天"))&&!waiting)
+            if(calls.roomChat>=0&&CrownButton(calls.press,4*calls.seats,new Rect(906,706,320,56),CallText("Table chat","牌桌聊天","牌桌聊天")))
                 Send(calls.roomChat);
-        }else if(calls.current==4&&Button(new Rect(906,706,320,56),CallText("Reveal now","立即揭牌","立即揭牌"),true)&&!waiting)Send(0);
+        }else if(calls.current==4&&CrownButton(calls.press,4*calls.seats,new Rect(906,706,320,56),CallText("Reveal now","立即揭牌","立即揭牌"),true))Send(0);
     }
     void DrawCrownBoard(CrownBoard board){
         Box(new Rect(18,64,1244,724),Ink);
