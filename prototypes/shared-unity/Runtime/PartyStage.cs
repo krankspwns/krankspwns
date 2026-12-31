@@ -72,6 +72,36 @@ public sealed class PartyStage {
     for(int i=0;i<details.Count;i++)
        details[i].localScale=Vector3.one*(.15f+.012f*Mathf.Sin(time*2+i));
  }
+ readonly List<Transform> swords=new();
+ Transform Blade(){
+    var pivot=new GameObject("Royal strike").transform;
+    pivot.SetParent(set,false);
+    void Piece(float y,float w,float h,Color color){
+       var t=Panel(0,y,0,w,h,color);
+       t.SetParent(pivot,false);
+    }
+    Piece(.08f,.089f,.66f,Color.white);
+    Piece(.08f,.029f,.68f,brass);
+    Piece(.48f,.38f,.077f,brass);
+    Piece(.62f,.075f,.23f,wood);
+    Piece(.77f,.12f,.09f,brass);
+    return pivot;
+ }
+ public void Strike(int[] hits,AvatarRig[] seats,float u){
+    int count=hits==null||u>=1?0:hits.Length;
+    while(swords.Count<count)swords.Add(Blade());
+    for(int i=0;i<swords.Count;i++){
+       var blade=swords[i];
+       blade.gameObject.SetActive(i<count);
+       if(i>=count)continue;
+       float down=Mathf.SmoothStep(0,1,u/.47f);
+       float recover=Mathf.Clamp01((u-.5f)*2);
+       var origin=seats[hits[i]].root.position;
+       blade.position=origin+new Vector3(-1.45f+down*.97f,1.9f-down*1.17f+recover*.48f,-1.4f);
+       blade.localRotation=Quaternion.Euler(0,0,80-133*down+recover*34);
+       blade.localScale=Vector3.one*(1-recover);
+    }
+ }
  public void Dispose(){
     Object.Destroy(set.gameObject);
     foreach(var m in finishes.Values)Object.Destroy(m);
