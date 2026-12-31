@@ -4,6 +4,8 @@ using System.Linq;
 
 // This view carries only public seal status and the local player's own selection.
 sealed class MuseumBallots {
+    public MuseumReport call;
+    public long seconds;
     public string[] status;
     public int[] looks;
     public MuseumVerdict ledger;
@@ -16,6 +18,7 @@ partial class MuseumMatch {
     const int Unset=-2,Skip=-1;
     int pendingVote=Unset;
     string report;
+    MuseumReport meetingCall;
     readonly List<(string text,MuseumVerdict result)> history=new();
     readonly Dictionary<int,int> sealedVotes=new();
     long botVoteAt;
@@ -37,11 +40,12 @@ partial class MuseumMatch {
         if(phase=="verdict"){
             v.phase="The museum has spoken    /    "+SecondsLeft(deadline)+"s";
             v.detail=string.Join("\n",chat);
-            v.activity=new MuseumBallots{ledger=history.Last().result,age=(8000+now-deadline)/1000f};
+            v.activity=new MuseumBallots{seconds=SecondsLeft(deadline),ledger=history.Last().result,age=(8000+now-deadline)/1000f};
             return;
         }
         bool locked=sealedVotes.ContainsKey(me.id);
         var board=new MuseumBallots{
+            call=meetingCall,seconds=SecondsLeft(deadline),
             looks=players.Select(p=>p.look).ToArray(),
             choice=Choice(pendingVote),eligible=me.alive,locked=locked,
             status=players.Select(p=>!p.alive?"Out":sealedVotes.ContainsKey(p.id)?"Sealed":"Voting").ToArray()
@@ -80,6 +84,7 @@ partial class MuseumMatch {
             verdict=q.name+" removed    /    "+(q.thief?"Thief":"Staff");
         }
         var result=new MuseumVerdict{
+            call=meetingCall,messages=chat.ToArray(),votes=electorate.Select((p,i)=>(p.id,votes[i])).ToArray(),
             removed=outId,reason=why,alignment=outId<0?null:players[outId].thief?"Thief":"Staff",
             groups=groups,looks=players.Select(p=>p.look).ToArray(),names=players.Select(p=>p.name).ToArray()
         };

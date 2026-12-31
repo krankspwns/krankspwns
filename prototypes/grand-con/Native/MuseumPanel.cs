@@ -59,7 +59,11 @@ partial class PartyTable {
             DrawMuseumVerdict(board);
             return;
         }
-        Label(new Rect(55,366,1170,68),state.detail,20,Color.white);
+        if(language.index!=0){
+            Box(new Rect(40,315,1200,50),Ink);
+            Label(new Rect(40,315,1200,50),MuseumWords.MeetingClock(board.call,board.seconds,true,state.phase),28,Gold);
+        }
+        Label(new Rect(55,366,1170,68),MuseumWords.Ballot(board,state.detail),20,Color.white);
         for(int i=0;i<board.status.Length;i++){
             var r=new Rect(62+i%6*194,443+i/6*94,184,82);
             string name=state.names[i];

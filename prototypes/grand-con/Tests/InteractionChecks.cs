@@ -57,6 +57,7 @@ partial class MuseumMatch {
         Click("Report Lex");Require(m.publicDone==2,"Meeting count");
         Require(m.deadline==t+45000&&v.draft==""&&v.countCodePoints,"Discussion settings");
         var roster=(MuseumDiscussion)v.activity;
+        Require(roster.call.victim=="Lex"&&roster.call.done==2&&roster.seconds==45,"Meeting report snapshot");
         Require(!roster.ghosts&&!roster.present[2]&&roster.looks.SequenceEqual(m.players.Select(p=>p.look)),"Meeting roster");
         Require(!v.options.Contains("Suspect Lex")&&roster.lines.Length==4,"Discussion eligibility");
         v.draft="  Cafe\u0301\u202eLobby  ";v=m.Step(-2);
@@ -83,6 +84,18 @@ partial class MuseumMatch {
         Click("Meeting history");
         Require(v.detail.Contains("Café Lobby")&&v.detail.Contains("voted"),"Meeting record");
         Require(m.phase=="finished"&&m.reason.Contains("caught"),"Witness vote");
+        var finale=(MuseumFinale)v.activity;
+        foreach(int code in new[]{1,2}){
+            var labels=new MuseumText(code);
+            string translated=finale.Detail(code,v.detail);
+            Require(translated==labels.FinaleDetail(finale,v.detail)&&finale.Detail(0,v.detail)==v.detail,"History language switching");
+            Require(translated.Contains("Café Lobby")&&translated.Contains("I suspect Finn")&&
+                translated.Contains("Lex")&&translated.Contains("Finn")&&!translated.Contains(" voted ")&&
+                !translated.Contains("my unsent note")&&!translated.Contains("second"),"History copy or draft leak");
+            Require(translated.Contains(labels.Word("Thief"))&&!translated.Contains(labels.Word("Medic")),"History disclosed role");
+            Require(labels.FinaleTitle(finale,v.phase).Contains("1 / 1"),"Lost meeting number");
+            Require(new MuseumText(0).FinaleDetail(finale,v.detail)==v.detail,"English history changed");
+        }
         Click("Play again");Click("Enter museum");
         Require(m.history.Count==0&&v.draft==null,"Replay chat leak");
         hero=m.me;hero.role="staff";m.players[1].role="thief";
@@ -102,6 +115,7 @@ partial class MuseumMatch {
         t=m.deadline;v=m.Step(-2);
         Require(v.draft==null&&v.activity is MuseumBallots board&&!board.eligible&&!v.options.Contains("Skip"),"Ghost vote");
         t+=650;v=m.Step(-2);
+        Require(!m.history.Last().result.messages.Any(x=>x.Contains("ghost secret")),"Ghost entered translated history");
         Require(m.phase=="verdict"&&!m.history.Last().text.Contains("ghost secret")&&!v.detail.Contains("You voted"),"Private history leak");
     }
 }

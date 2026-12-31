@@ -23,12 +23,20 @@ partial class MuseumMatch {
             v=m.Step(-2);
             var pending=(MuseumBallots)v.activity;
             Require(pending.choice=="Finn"&&!pending.locked&&pending.status.Count(s=>s=="Sealed")==count-1,"Vote status");
+            Require(pending.ledger==null&&pending.call.victim==null&&pending.call.number==1,"Premature result");
+            foreach(int code in new[]{1,2}){
+                string prompt=new MuseumText(code).Ballot(pending,v.detail);
+                Require(prompt.Contains("You")&&!prompt.Contains("Finn")&&!prompt.Contains(" voted "),"Translation leaked vote");
+            }
             Require(v.options[stale]=="Seal vote / Finn"&&!v.detail.Contains(" voted "),"Leaked choices");
             var votes=m.players.Skip(1).Select(p=>m.sealedVotes[p.id]).ToArray();
             time++;
             v=m.Step(stale);
             Require(m.phase=="verdict"&&v.detail.StartsWith("You voted Skip")&&m.deadline==time+8000,"Late vote accepted");
             var ledger=((MuseumBallots)v.activity).ledger;
+            Require(ledger.votes.Length==count&&ledger.votes[0]==(0,Skip),"Late ballot in translated result");
+            foreach(var ballot in ledger.votes)
+                Require(ledger.groups.Single(g=>g.seats.Contains(ballot.seat)).target==m.Choice(ballot.target),"Translated ballot mismatch");
             Require(ledger.groups.Sum(g=>g.seats.Length)==count&&ledger.groups.Any(g=>g.target=="Skip"&&g.seats.Contains(0)),"Verdict ledger");
             Require(ledger.looks.SequenceEqual(m.players.Select(p=>p.look))&&ledger.names.SequenceEqual(m.players.Select(p=>p.name)),"Verdict identity");
             Require(ledger.groups.SelectMany(g=>g.seats).OrderBy(i=>i).SequenceEqual(Enumerable.Range(0,count)),"Missing voter");
