@@ -24,6 +24,10 @@ for module in arcade crown-clash last-train bridge last-laugh grand-con gallery;
     if [[ -d "$source_dir" ]]; then
       mkdir -p "$native/$module"
       cp "$source_dir"/*.cs "$native/$module/"
+      if [[ -d "$source_dir/Resources" ]]; then
+        mkdir -p "$native/$module/Resources"
+        cp -R "$source_dir/Resources/." "$native/$module/Resources/"
+      fi
     fi
   fi
 done
