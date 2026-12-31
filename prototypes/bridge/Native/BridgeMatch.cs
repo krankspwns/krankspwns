@@ -20,7 +20,7 @@ public sealed partial class BridgeMatch {
     static string Bid(string c)=>c=="P"?"Pass":c.Replace("N","NT");
     public BridgeMatch(string avatar):this(avatar,new Random(),null){}
     BridgeMatch(string avatar,Random random,Func<long> clock){
-        if(!string.IsNullOrEmpty(avatar))actors[0]=avatar;
+        PracticeSeats.Equip(actors,avatar);
         rng=random;
         var watch=System.Diagnostics.Stopwatch.StartNew();
         now=clock??(()=>watch.ElapsedMilliseconds);
