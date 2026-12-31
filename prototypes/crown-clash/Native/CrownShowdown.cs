@@ -24,6 +24,7 @@ sealed class CrownShowdown {
     public readonly CrownThunder thunder;
     public readonly CrownEagle eagle;
     public readonly CrownDragon dragon;
+    public readonly CrownClash clash;
     // Integrate the legacy post-freeze speed curve over 1.8 pause lengths.
     public static float Recover(float elapsed,float hit,float pause){
         if(elapsed<=hit)return elapsed;
@@ -64,7 +65,10 @@ sealed class CrownShowdown {
         cascade=Math.Min(.7f,(cards.Length-1)*.09f);
         targets=result.losers.Take(3).ToArray();
         tier=targets.Length==0?0:result.Tier;
-        if(tier==0)return;
+        if(tier==0){
+            if(shown.Length>=2)clash=new CrownClash(round,row,shown.Length);
+            return;
+        }
         int index=(round*5+row*3+result.losers.Length)%styles.Length;
         style=styles[index];mark=marks[index];
         if(style=="eagle")eagle=new CrownEagle(tier,result.champions[0],targets,shown);
