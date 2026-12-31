@@ -267,9 +267,11 @@ public partial class Encounter
     void Profile(JToken q){
         // Its own layer, so the Players sheet's text can't draw over it (hd-play-010).
         paint.Top();drawn=400;var b=paint.Bleed;paint.Put("white",b.x,b.y,b.width,b.height,Hex(0x060c1d,.5f));
-        float w=Min(330,paint.W-40),h=Min(300,paint.H-28),x=(paint.W-w)/2,y=(paint.H-h)/2;
-        paint.Sheet("panel",x,y,w,h,24);
         string id=(string)q["id"];bool own=id==link.id,bot=Yes(q,"bot");
+        // Another player's card on your account seat also gets the web's Add Friend and their saved stats.
+        bool social=!own&&!bot&&Account.SignedIn&&AccountRooms&&!Yes(lobby,"guestSeat");
+        float w=Min(330,paint.W-40),h=Min(social?392:300,paint.H-28),x=(paint.W-w)/2,y=(paint.H-h)/2;
+        paint.Sheet("panel",x,y,w,h,24);
         paint.Text(Fit(Name(q,"name"),w-90,17),x+18,y+26,17,Hex(0xffdf8c),0,2);
         if(Press("lob_roomCode","×",x+w-16-34,y+12,34,30,19))profileId=null;
         float face=Min(104,h-150);paint.Face(Name(q,"av"),x+18,y+54,face);
@@ -277,7 +279,8 @@ public partial class Encounter
         foreach(var (label,key) in new[]{("Avatar",Name(q,"av")),("Border",Name(q,"bd")),("Accessory",Name(q,"acc"))}){
             paint.Text(label,dx,dy,10,Hex(0xa9bad4),0,0);paint.Text(ItemName(key),dx,dy+15,13,White,0);dy+=34;
         }
-        string note=bot?"Practice bot · No saved stats":own?!Yes(lobby,"guestSeat")?"Your account · Your matches save to it.":AccountRooms?"Guest · Sign in or Use account to save your matches.":"Guest · Sign in on the web before joining to save your matches.":"Stats and friend requests need a signed-in account, which this version can't use yet.";
+        if(social)CardFriend(q,x+16,y+h-58-96,w-32);
+        string note=bot?"Practice bot · No saved stats":own?!Yes(lobby,"guestSeat")?"Your account · Your matches save to it.":AccountRooms?"Guest · Sign in or Use account to save your matches.":"Guest · Sign in on the web before joining to save your matches.":social?"Friend requests and stats come from their account.":Account.SignedIn?"Use your account in this room to add friends and see stats.":"Sign in to add friends and see their stats.";
         float ny=y+h-58;paint.Put("white",x+16,ny,w-32,42,Hex(0x0b1630,.55f));
         if(paint.Width(note,11,0)<=w-48)paint.Text(note,x+w/2,ny+21,11,Hex(0xc8def6),1,0);
         else{int cut=note.LastIndexOf(' ',note.Length/2+6);if(cut<0)cut=note.Length/2;paint.Text(note[..cut],x+w/2,ny+13,11,Hex(0xc8def6),1,0);paint.Text(note[(cut+1)..],x+w/2,ny+29,11,Hex(0xc8def6),1,0);}

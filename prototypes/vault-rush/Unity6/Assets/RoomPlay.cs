@@ -40,6 +40,8 @@ public partial class Encounter {
             return;
         }
         if(carriedGuest!=null){guest=carriedGuest;joinCode=carriedCode??"";carriedGuest=carriedCode=null;}
+        // A friend's invite opened from another room: join it after the leave's reload, as the web's link does.
+        if(inviteRoom!=null&&automation==""){joinCode=inviteRoom;inviteRoom=null;ConnectRoom();return;}
         if(automation!=""){
             // hd-play-003: both windowed pilots stalled on the locked Mac waiting on vsync. Players with
             // vsync off kept going. A mitigation, as Lab does, not a proven cause.
@@ -61,6 +63,7 @@ public partial class Encounter {
     }
     void RoomFrame(){
         if(!roomStarted)return;
+        FriendFrame();
         if(link==null){LobbyStage(null);return;}
         if(Input.GetKeyDown(KeyCode.F2))Configure(!high);
         bool fresh=false;

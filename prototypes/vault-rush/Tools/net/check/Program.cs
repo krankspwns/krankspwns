@@ -191,6 +191,56 @@ class Check{
     foreach(var l in new[]{host,guest,other,late,twice,after})l.Farewell();
     Console.WriteLine("C# site OK: readiness, account seat with its look, guest seat, Use account, one seat per account, sign out");
  }
+ // Friends on the loopback site, with the web's bodies: codes, a request and accept, an invite to a Vault Rush
+ // lobby opened and joined, the card's friend state and saved stats, a guest, presence, and removing.
+ // Needs `node Tools/net/site.cjs`, fresh each run.
+ static async Task FriendsCheck(){
+    JObject Latest(VaultLink l,JObject seen){while(l.frames.TryDequeue(out var f))seen=f;return seen;}
+    async Task<JObject> Open(VaultLink l,string code,string name){
+        var t=l.Enter(code,name);await Until(()=>l.status=="Lobby"||t.IsCompleted);if(!l.ready||l.failed)throw new Exception(l.status);
+        JObject r=null;await Until(()=>(r=Latest(l,r))!=null&&(string)r["phase"]=="lobby");return r;
+    }
+    async Task Done(VaultAccount v,Task t,string what){await t;Expect(v.error==null,what+": "+v.error);}
+    using var a=new VaultAccount(VaultLink.Loopback);using var b=new VaultAccount(VaultLink.Loopback);
+    await Done(a,a.Redeem("ABCDEFGHijklmnop"),"Sign-in");await Done(b,b.Redeem("FRIENDfriend1234"),"Second sign-in");
+    await Done(a,a.LoadFriends(),"List");await Done(b,b.LoadFriends(),"Second list");
+    string codeA=(string)a.friends["code"],codeB=(string)b.friends["code"];
+    Expect(codeA.Length==10&&codeB.Length==10&&codeA!=codeB&&a.FriendCode.Length==11,"Friend codes: "+codeA+" "+codeB);
+    await b.AddFriend("ZZZZZZZZZZ");Expect(b.error!=null,"An unknown code was accepted");
+    await b.AddFriend(codeB);Expect(b.error=="That’s your own friend code.","Own code: "+b.error);
+    await Done(b,b.AddFriend(codeA[..5]+"-"+codeA[5..]),"Request");
+    Expect(b.People("outgoing").Length==1&&b.friendNote=="Request sent","Request not shown as sent");
+    await Done(a,a.LoadFriends(),"List after request");Expect(a.People("incoming").Length==1&&a.Waiting==1,"Request not received");
+    await Done(a,a.AcceptFriend(codeB),"Accept");Expect(a.People("friend").Length==1&&(string)a.People("friend")[0]["name"]=="Mochi","Accept didn't apply");
+    // TestPilot waits in a lobby on the account seat and invites Mochi, who opens the invite and joins it.
+    using var host=VaultServers.Link(false,a);var room=await Open(host,"","Typed");
+    Expect(room.Value<bool?>("guestSeat")==false,"Host should hold the account seat");
+    a.Presence(host.code,host.id,host.Token);
+    await Done(a,a.InviteFriend(codeB,host.code),"Invite");Expect(a.friendNote=="Invite sent · Valid for 10 minutes","Invite note: "+a.friendNote);
+    await Done(b,b.LoadFriends(),"List with invite");
+    var inv=b.Invites.FirstOrDefault();Expect(inv!=null&&(string)inv["invite"]["room"]==host.code&&(string)inv["invite"]["game"]=="vault"&&b.Waiting==1,"Invite not received");
+    long expires=(long)inv["invite"]["expires"];
+    await Done(b,b.OpenInvite(codeA,expires),"Open invite");
+    Expect(b.opened is {} o&&o.game=="vault"&&o.room==host.code&&o.friend==codeA&&o.expires==expires,"Opened invite wrong");
+    using var joiner=VaultServers.Link(false,b);room=await Open(joiner,host.code,"");
+    Expect(room.Value<bool?>("guestSeat")==false&&((JArray)room["players"]).Count==2,"Invited join");
+    await Done(b,b.DismissInvite(codeA,expires),"Dismiss");await Done(b,b.LoadFriends(),"List after dismiss");Expect(b.Invites.Length==0,"Invite still waiting");
+    // The card: friend state and saved stats from the room seat, and a guest.
+    await a.Seat(host.code,host.id,host.Token,joiner.id);
+    a.seats.TryGetValue(joiner.id,out var s);
+    Expect(s.error==null&&s.state=="friend"&&(int)s.profile["stats"]["vault"]["played"]==3&&(string)s.profile["joined"]=="2026-09","Card for a friend: "+s.state+" "+s.error+" "+s.profile);
+    using var guest=VaultServers.Link(false,null);await Open(guest,host.code,"Mint");
+    await a.Seat(host.code,host.id,host.Token,guest.id);a.seats.TryGetValue(guest.id,out s);
+    Expect(s.error==null&&s.state=="guest","Card for a guest: "+s.state+" "+s.error);
+    await a.Seat(host.code,host.id,"wrong-token",joiner.id);a.seats.TryGetValue(joiner.id,out s);Expect(s.error!=null,"A wrong seat token was accepted");
+    // Removing ends the friendship on both sides; the card can then send a request again.
+    await Done(a,a.RemoveFriend(codeB),"Remove");Expect(a.People("friend").Length==0,"Remove didn't apply");
+    await a.Seat(host.code,host.id,host.Token,joiner.id,"trainStatus");a.seats.TryGetValue(joiner.id,out s);Expect(s.state=="none","After remove: "+s.state+" "+s.error);
+    await a.Seat(host.code,host.id,host.Token,joiner.id,"trainRequest");a.seats.TryGetValue(joiner.id,out s);Expect(s.state=="outgoing","Card request: "+s.state+" "+s.error);
+    await b.Seat(host.code,joiner.id,joiner.Token,host.id,"trainAccept");b.seats.TryGetValue(host.id,out s);Expect(s.state=="friend","Card accept: "+s.state+" "+s.error);
+    foreach(var l in new[]{host,joiner,guest})l.Farewell();
+    Console.WriteLine("C# friends OK: codes, request, accept, invite opened and joined, dismiss, card state and stats, guest, remove, card request and accept");
+ }
  // The shop against the real account endpoint, with the web's bodies: buy with Crowns, equip, take off, the
  // site's refusals, a retried requestId applied once, and unlocking with Royals already in the account.
  // Needs `node Tools/net/account.cjs` (fresh each run). Never sends gemCheckout: the fixture refuses it.
@@ -236,6 +286,7 @@ class Check{
     if(args.Contains("account")){await AccountCheck();return;}
     if(args.Contains("servers")){await ServersCheck();return;}
     if(args.Contains("site")){await SiteCheck();return;}
+    if(args.Contains("friends")){await FriendsCheck();return;}
     if(args.Contains("shop")){await ShopCheck();return;}
     if(!args.Contains("local"))return;
     var faults=new Faults();

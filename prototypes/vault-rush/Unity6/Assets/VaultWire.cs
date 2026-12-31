@@ -63,6 +63,7 @@ public sealed class VaultLink:IDisposable {
     public string id,code;
     public string Site=>gateway.GetLeftPart(UriPartial.Authority);
     string token;
+    public string Token=>token; // the seat secret, for the friends service's room requests as the web sends them
     public long skew;
     long bestRtt=long.MaxValue,window;
     bool synced;

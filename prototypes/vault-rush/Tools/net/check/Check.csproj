@@ -10,6 +10,7 @@
     <Compile Include="../../../Unity6/Assets/VaultServers.cs" />
     <Compile Include="../../../Unity6/Assets/VaultReadiness.cs" />
     <Compile Include="../../../Unity6/Assets/VaultShop.cs" />
+    <Compile Include="../../../Unity6/Assets/VaultFriends.cs" />
     <Compile Include="../../../Unity6/Assets/Runner*.cs" />
     <Reference Include="Newtonsoft.Json" HintPath="$(MSBuildSDKsPath)/../Newtonsoft.Json.dll" />
   </ItemGroup>

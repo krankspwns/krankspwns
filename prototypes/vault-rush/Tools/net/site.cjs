@@ -1,6 +1,7 @@
 // Test only: the site's room gateway (api/vault.js) and account endpoint (api/platform.js) together on loopback
 // 3193, sharing one in-memory store as they share one on the live site, so a signed-in session joins rooms as its
-// account. Seeds the account and two single-use app sign-in codes of Tools/net/account.cjs. The real-time server
+// account. Seeds the account and two single-use app sign-in codes of Tools/net/account.cjs, and a second
+// account, Mochi, with code FRIENDfriend1234 for the friends check. The real-time server
 // runs on 3194 as in local.cjs when server/vault's npm packages are installed. Without them a stand-in answers only
 // the health probe, enough for the lobby. Never pass production keys. Restart it before each check run.
 //   node Tools/net/site.cjs                then  dotnet run --project Tools/net/check -- site
@@ -33,6 +34,9 @@ async function realtime(secret){
   const id='test-user';
   await kv.cas('acct:'+id,0,{id,v:0,provider:'google',nick:'TestPilot',created:Date.UTC(2026,5,1),last:Date.now(),records:{vault:{played:5,wins:2}},eq:{av:'panda',acc:'crown',bd:'frost'},sessions:[],applied:[]});
   for(const code of ['ABCDEFGHijklmnop','QRSTUVWXqrstuvwx'])await kv.set('app-login:'+P.sha(code),{uid:id,epoch:0,created:false},600);
+  // A second account for the friends check: Mochi, with one code of its own.
+  await kv.cas('acct:test-friend',0,{id:'test-friend',v:0,provider:'apple',nick:'Mochi',created:Date.UTC(2026,8,1),last:Date.now(),records:{vault:{played:3,wins:1}},eq:{av:'cat'},sessions:[],applied:[]});
+  await kv.set('app-login:'+P.sha('FRIENDfriend1234'),{uid:'test-friend',epoch:0,created:false},600);
   await listen(http.createServer(async(req,res)=>{
     try{
       const u=new URL(req.url,origin);

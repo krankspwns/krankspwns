@@ -27,8 +27,10 @@ public partial class Encounter
 
     // Drawn last, on its own layer. Anything under it takes no presses while it is open.
     void AccountSheet(){
-        if(!accountOpen){if(signInBox)signInBox.gameObject.SetActive(false);return;}
+        if(!accountOpen){if(signInBox)signInBox.gameObject.SetActive(false);if(friendBox)friendBox.gameObject.SetActive(false);return;}
         if(shopOpen&&sheet==Sheet.Mine){ShopSheet();return;}
+        if(friendsOpen&&sheet==Sheet.Mine){FriendsSheet();return;}
+        if(friendBox)friendBox.gameObject.SetActive(false);
         var a=Account;
         if(sheet==Sheet.SignIn&&a.SignedIn&&!a.busy){
             // Signed in: use the account's name for the next room, unless the player typed their own.
@@ -66,7 +68,10 @@ public partial class Encounter
             paint.Text("Outfit · "+ItemName(a.Look("av"))+" · "+ItemName(a.Look("bd"))+" · "+ItemName(a.Look("acc")),x+18,ry+20,10.5f,Hex(0xc8def6),0,0);
             paint.Text(AccountRooms?"Rooms you join use this account's name and look.":"Rooms on this test server use your name only, not your account.",x+w/2,ry+44,10,Hex(0xacc2e0),1,0);
             // The web's Customise Avatar: its shop, with your Crowns.
-            if(Press("lob_invite","Shop · "+a.Crowns+" Crowns",x+16,y+h-136,w-32,40,14,a.busy))OpenShop();
+            float pair=(w-42)/2;int waiting=a.Waiting;
+            if(Press("lob_invite","Shop · "+a.Crowns+" Crowns",x+16,y+h-136,pair,40,13,a.busy))OpenShop();
+            // The web's Friends, with the count of requests and invites waiting, as its dock shows.
+            if(Press("lob_invite",InviteTo!=null?"Invite friends":"Friends"+(waiting>0?" · "+waiting:""),x+26+pair,y+h-136,pair,40,13,a.busy))OpenFriends();
             if(a.error!=null)paint.Text(Fit(a.error,w-32,11,0),x+w/2,y+h-70,11,Coral,1,0);
             float half=(w-42)/2;
             if(Press("note",a.busy?"…":"Refresh",x+16,y+h-56,half,40,13,a.busy))_=a.Refresh();
@@ -74,6 +79,7 @@ public partial class Encounter
             if(!a.SignedIn&&!a.busy&&a.error==null)close=true;
         }
         if(close){accountOpen=false;if(signInBox)signInBox.gameObject.SetActive(false);}
+        if(!a.SignedIn){friendsOpen=false;a.friends=null;a.seats.Clear();}
     }
     static string Month(string ym){
         if(string.IsNullOrEmpty(ym)||ym.Length<7||!int.TryParse(ym[5..7],out int m)||m<1||m>12)return "—";
