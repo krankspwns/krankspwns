@@ -21,7 +21,7 @@ sealed partial class TrainJourney {
     }
     void Speak(){
         string text=Message(editor.draft,280);
-        if(text.Length==0||!alive[0]||night.gag==0||phase!="lounge")return;
+        if(text.Length==0||!alive[0]||night.gag==0||BotSpeaking||phase!="lounge")return;
         social=null;editor=null;
         Debate(-1,text);
     }
@@ -55,7 +55,7 @@ sealed partial class TrainJourney {
             if(phase=="result"&&removedSeat==0&&!saidFarewell)Add("Last words",()=>{social="farewell";editor=null;});
             if(day||currentEvent!="quiet")Add("Write letter",()=>social="address");
             if(day&&phase!="result"&&alive[0])Add("Pin suspect",()=>social="pin");
-            if(phase=="lounge"&&alive[0]&&night.gag!=0)Add("Speak",()=>{social="speech";editor=null;});
+            if(phase=="lounge"&&!BotSpeaking&&alive[0]&&night.gag!=0)Add("Speak",()=>{social="speech";editor=null;});
             return;
         }
         actions.Clear();labels.Clear();v.phase="Carriage    /    "+social;

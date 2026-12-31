@@ -23,7 +23,7 @@ sealed partial class TrainJourney {
         physical=walk;eventsOn=events;Begin();
     }
     void ResetEvents(){
-        currentEvent=lastEvent=null;eventsOn=timed=quick=false;removedSeat=-1;deadline=0;
+        speakerSeat=0;currentEvent=lastEvent=null;eventsOn=timed=quick=false;removedSeat=-1;deadline=0;
         coins=Enumerable.Repeat(25,size).ToArray();
         ResetSocial();
     }
@@ -62,7 +62,10 @@ sealed partial class TrainJourney {
     }
     void Discussion(){
         phase=winner==null?"lounge":"end";
-        if(eventsOn&&phase=="lounge")deadline=now()+1000*SpeakingTime;
+        speakerSeat=0;
+        if(phase!="lounge")return;
+        if(timed&&(!alive[0]||night.gag==0)){Debate(-1);return;}
+        if(eventsOn)deadline=now()+1000*SpeakingTime;
     }
     TrainVote voteDraft;
     void OpenVote(){

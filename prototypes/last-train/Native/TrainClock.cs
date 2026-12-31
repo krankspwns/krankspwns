@@ -37,6 +37,8 @@ sealed partial class TrainJourney {
     // time, matching the room timer when a suspended client comes back.
     bool Expired(){
         if(RunningClock&&now()>=deadline){
+            // Don't dismiss a letter, pin or ghost editor between bot turns.
+            if(BotSpeaking){AdvanceSpeaker();return true;}
             ClearMenus();
             switch(phase){
                 case "boarding":Begin();break;
@@ -64,7 +66,7 @@ sealed partial class TrainJourney {
         v.poll=true;
         long t=now();
         string Left(long end)=>Math.Max(0,(end-t+999)/1000)+"s";
-        string label=RunningClock?"Time left    "+Left(deadline):"";
+        string label=RunningClock?(BotSpeaking?"Next speaker    ":"Time left    ")+Left(deadline):"";
         if(MoonWindow)label+="    Attack    "+Left(stageStart+15000);
 #if UNITY_5_3_OR_NEWER || ARCADE_TESTS
         v.notebookClock=label;

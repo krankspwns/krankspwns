@@ -40,7 +40,8 @@ sealed partial class TrainJourney {
             Check(m.readyAt==t+3200,"Receiver not assembled");
             t+=3200;v=m.Step(-2);Check(v.detail.Contains("Listening."),"Door travel");
             Timeout();Record();Check(m.phase=="gathering"&&!m.listeningMenu,"Gather");
-            Timeout();Record();Timeout();Record();Timeout();Record();
+            Timeout();Record();Timeout();Record();
+            do{Timeout();}while(m.BotSpeaking);Record();
             Check(m.phase=="vote","Ballot");
             m.VoteResult(-1);Record();
             m.alive[0]=false;m.VoteResult(0);Record();v=m.Step(-1);
@@ -58,12 +59,48 @@ sealed partial class TrainJourney {
             Click("Pin suspect");Check(!v.options.Contains("You"),"Self pin");Click("Ollie");
             Check(!v.detail.Contains("Your pin")&&v.secret.Contains("Your pin    Ollie"),"Pin missing");
             Click("Speak");Check(v.countCodePoints&&v.draftLimit==280,"Speech length");v.draft="  Watch\u200b  closely  ";v=m.Step(-2);Click("Speak now");
+            Check(m.BotSpeaking&&!v.options.Contains("Speak")&&m.speeches.Count==1,"Unpublished speech");
+            while(m.BotSpeaking)Timeout();
             Check(m.phase=="vote"&&!v.options.Contains("Speak")&&m.ledger.StartsWith("You    Watch closely"),"Speech lost");
             Click("Pin suspect");Click("Remove pin");Check(m.pin<0,"Pin stuck");
             Console.WriteLine(JsonSerializer.Serialize(new{speechCase=true,seconds,fast,key,duration,m.ledger}));
         }
         Enter("speaker");m.night.gag=0;m.Discussion();v=m.Step(-1);
         Check(!v.options.Contains("Speak"),"Silence bypass");
+        // Local seat first, then living speakers in table order. Expired taps
+        // must not advance a second speaker or vote on a newly opened ballot.
+        for(int seats=5;seats<=12;seats++)
+        foreach(int outSeat in new[]{-1,0,2})
+        foreach(int gag in new[]{-1,0,1,2}){
+            m.size=seats;Enter("passenger");
+            if(outSeat>=0)m.alive[outSeat]=false;
+            m.night.gag=gag;m.Discussion();v=m.Step(-1);
+            var order=new List<int>();
+            if(!m.BotSpeaking){
+                order.Add(0);Click("Pass");
+            }
+            while(m.BotSpeaking){
+                int seat=m.speakerSeat;
+                order.Add(seat);
+                Check(v.active==seat&&!v.options.Contains("Speak")&&v.poll,"Wrong speaker controls");
+                Check(m.deadline-t>=1000&&m.deadline-t<2800,"Bot delay");
+                Check(m.speeches.Count==order.Count-(order[0]==0?2:1),"Early statement");
+                t=m.deadline-1;v=m.Step(-2);
+                Check(m.speakerSeat==seat,"Early transition");
+                int next=Array.IndexOf(v.options,"Next speaker");
+                Check(next>=0,"Missing advance");
+                t+=30000;v=m.Step(next);
+                Check(m.speeches.Last().text==m.Statement(seat),"Wrong statement");
+            }
+            Check(m.phase=="vote"&&m.deadline>t&&m.log.Last().EndsWith(m.ledger),"Ballot transition");
+            Console.WriteLine(JsonSerializer.Serialize(new{orderCase=true,seats,outSeat,gag,order}));
+        }
+        m.size=8;Enter("passenger");m.night.gag=-1;m.Discussion();v=m.Step(-1);
+        Click("Pass");Click("Next speaker");Check(v.active==2,"Manual advance");
+        Click("Write letter");Click("Ollie");v.draft="saved draft";
+        Timeout();Check(v.draft=="saved draft"&&m.speakerSeat==3,"Letter lost");
+        Click("Back");Click("Pin suspect");Click("Ollie");
+        Check(m.pin==1&&!v.options.Contains("Speak"),"Pin during bot statement");
         Enter("passenger");Click("Continue");Click("Search cabin");
         t=m.deadline-1999;Click("Lamp");Check(m.searching<0,"Late search started");
         Timeout();Check(m.phase=="gathering","Receiver stuck");
