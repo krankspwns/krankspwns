@@ -24,7 +24,7 @@ public sealed partial class PartyTable {
     [NonSerialized] public string draft,draftLabel;
     [NonSerialized] public int draftLimit=180;
     [NonSerialized] public bool countCodePoints;
-    public bool poll,arcade,localRoom;
+    public bool poll,arcade,localRoom,unconfirmedAction;
     public MapItem[] map;
     public int[] hits;
     public string[] options,actors,names,cards,routes;
@@ -122,6 +122,7 @@ public sealed partial class PartyTable {
             ExitSeat(true);return;
         }
         next.arcade=true;
+        next.unconfirmedAction=seat.UnconfirmedAction;
         next.routes=null;
         pending=next;
     }catch(Exception){ExitSeat(true);}

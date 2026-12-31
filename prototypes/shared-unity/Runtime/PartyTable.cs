@@ -151,6 +151,7 @@ public sealed partial class PartyTable : MonoBehaviour {
  readonly PracticeGuide guide=new();
  bool turnHints;
  string turnHint;
+ float checkTableUntil;
  string HeaderTitle=>turnHints&&CanGuide&&turnHint!=null?language.Guide(turnHint):LocalCopy?.Title(language.index,state.title)??state.title;
  bool CanGuide=>local!=null&&!privateOpen&&PracticeGuide.Find(state?.game)!=null;
  partial void ClearFloorKeys();
@@ -302,6 +303,8 @@ public sealed partial class PartyTable : MonoBehaviour {
        var next=pending;pending=null;
        ConfirmPortrait(next);
        next.RestoreEditor(state);
+       if(!next.localRoom||state?.game!=next.game)checkTableUntil=0;
+       if(next.localRoom&&next.unconfirmedAction)checkTableUntil=Time.realtimeSinceStartup+6;
        BindRoomActivity(next);
        BindCrownRoom(next);
        PlayCards(next);
@@ -451,7 +454,9 @@ public sealed partial class PartyTable : MonoBehaviour {
     DrawOptions();
     DrawLanguage();
     bool hint=turnHints&&CanGuide&&turnHint!=null;
-    Label(new Rect(396,8,CanGuide?364:480,55),HomeScreen||state.fitting>0?Caption(HeaderTitle):HeaderTitle,hint?17:CanGuide?23:27,hint?new Color(.52f,1,.86f):Gold);
+    if(state.localRoom&&Time.realtimeSinceStartup<checkTableUntil)
+       Label(new Rect(396,8,480,55),language.Pick("Reconnected. Check before retrying.","已重新连接，请先检查再重试。","已重新連線，請先檢查再重試。"),19,Gold);
+    else Label(new Rect(396,8,CanGuide?364:480,55),HomeScreen||state.fitting>0?Caption(HeaderTitle):HeaderTitle,hint?17:CanGuide?23:27,hint?new Color(.52f,1,.86f):Gold);
     if(CanGuide&&Button(new Rect(766,10,106,42),Caption("Rules"))){OpenGuide();return;}
     if(Button(new Rect(880,10,108,42),Caption("Hide"))){CoverTable();return;}
     if(state.fitting>0){DrawFitting();return;}
