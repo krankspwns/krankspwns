@@ -570,6 +570,17 @@ public sealed partial class PartyTable {
                 }
                 state=savedTrain;savedTrain=null;reduce=savedMotion;
             }
+            if(key=="joker-seating"){
+                var layout=(JokerMove)state.activity;
+                Expect(layout.SeatNumber(0)==2&&layout.SeatNumber(9)==1,"Incorrect clockwise order");
+                var display=Display();
+                for(int i=0;i<10;i++){
+                    var center=JokerMove.SeatCenter(i,10);
+                    var color=frame.GetPixel((int)(display.x+(center.x-70)*display.scale),
+                        Screen.height-1-(int)(display.y+center.y*display.scale));
+                    Expect((color.r>.42f)==(i==state.selected),"Seat selection mismatch");
+                }
+            }
             if(IsJokerSample(key)){
                 var display=Display();
                 int paper=0;

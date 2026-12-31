@@ -535,12 +535,20 @@ public sealed partial class PartyTable {
                         yield return Choose(size+" players");
                         var seating=(JokerMove)Read().activity;
                         var previous=Read().names;
-                        Expect(!seating.Begin(0,0,0)&&seating.Begin(1,0,0),"Local seat moved");
+                        Expect(seating.Begin(1,0,0),"Seat drag failed");
                         seating.Track(10,0);
                         Expect(seating.Drop(size-1),"Seat drop rejected");
                         yield return JokerMove.Commit;
                         Expect(Read().names[size-1]==previous[1]&&Read().names[1]==previous[size-1]&&
                             Read().actors[0]==avatar,"Seat swap or avatar changed");
+                        var swap=(JokerMove)Read().activity;
+                        var order=Read().names;
+                        Expect(swap.Begin(0,0,0),"Local seat locked");
+                        swap.Track(30,10);
+                        Expect(swap.Drop(1),"Local seat drop failed");
+                        yield return JokerMove.Commit;
+                        Expect(((JokerMove)Read().activity).SeatNumber(0)==2&&Read().actors[0]==avatar&&
+                            Read().names[0]=="You"&&Read().names[size-1]==order[1],"Seat rotation lost player");
                         if(size==10){
                             yield return Choose(Read().names[9]);
                             Expect(Read().selected==9,"Missing seat highlight");

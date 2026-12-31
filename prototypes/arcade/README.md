@@ -9,7 +9,7 @@ Selecting Games during practice or from a seated local room asks before leaving.
 | Crown Clash | crown | Timed arrangement, editable predictions, leader strikes, scoring and session records |
 | Last Train | train | Shared nights with 19 roles and 5–12 seats, sequential practice with 14 selectable roles, reports, discussion, weighted votes, ghost guesses, whispers and a journey log |
 | Hidden Alliance | bridge | Bidding, partner calls, trick collection, timers, standings and deal reviews |
-| Last Laugh | last-laugh | 3–10 seats, opponent swaps, draws, pairs, Joker elimination and draw history |
+| Last Laugh | last-laugh | 3–10 seats, clockwise drag or tap swaps including your own seat, draws, pairs, Joker elimination and draw history |
 | The Grand Con | grand-con | First-person museum above the floor plan. Turn with Q and T or drag the view. WASD moves relative to the camera. Arrows and map taps follow the plan. E for the highlighted action, R to report, cooperative statues, tasks, bots and 45/60/90-second discussions. Practice messages stay local. Ghost messages are excluded from the final meeting record. |
 | Grand Con Gallery | gallery | 4–12 seats, illustrated lots, rotating forgers, original-clue checks, editable claims, timed votes and case files |
 
