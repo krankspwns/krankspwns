@@ -10,6 +10,7 @@ public sealed partial class PartyTable {
     public string title,phase,detail,secret,game;
     [NonSerialized] public string draft,draftLabel;
     [NonSerialized] public int draftLimit=180;
+    [NonSerialized] public bool countCodePoints;
     public bool poll,arcade;
     public MapItem[] map;
     public int[] hits;

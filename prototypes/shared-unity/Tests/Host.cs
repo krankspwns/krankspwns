@@ -20,6 +20,7 @@ public class PartyTable {
         [NonSerialized] public int[] champions;
         public string game,title,phase,detail,secret,draft,draftLabel;
         public int draftLimit=180;
+    [NonSerialized] public bool countCodePoints;
         public bool poll,train,arcade;
         public int hiddenCount,drawNumber,shuffleAction=-1,sourceSeat=-1,targetSeat=-1;
         public string pairRank,drawNotice;
