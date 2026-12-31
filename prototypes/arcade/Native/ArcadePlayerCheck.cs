@@ -83,7 +83,14 @@ public sealed partial class PartyTable {
     float savedYaw;
     bool savedInside;
     int languageBefore;
+    View savedBridge;
     void StagePose(string sample){
+        if(sample=="bridge-progress"){
+            savedBridge=state;
+            state=BridgeMatch.CollectedTrick(state.actors[0]);
+            state.poll=false;
+            return;
+        }
         if(sample.StartsWith("roles-")){
             int code=sample=="roles-en"?0:sample=="roles-zh"?1:2;
             var list=(TrainManifest)state.activity;
@@ -356,6 +363,20 @@ public sealed partial class PartyTable {
                 var button=frame.GetPixel((int)(area.x+340*area.scale),Screen.height-1-(int)(area.y+430*area.scale));
                 Expect(button.r>.8f&&button.g>.55f&&button.b<.6f,"Missing Stay button");
                 leave.Cancel();
+            }
+            if(key=="bridge-lead"||key=="bridge-progress"){
+                var live=(BridgeTable)state.activity;
+                var area=Display();
+                int row=Screen.height-1-(int)(area.y+758*area.scale);
+                bool Filled(int x){
+                    var pixel=pixels[row*Screen.width+(int)(area.x+x*area.scale)];
+                    return pixel.g>145;
+                }
+                Expect(Filled(74)==(live.declarerWon>0)&&Filled(774)==(live.defendersWon>0),"Wrong visible trick count");
+                if(key=="bridge-progress"){
+                    Expect(savedBridge!=null&&live.remaining==12&&live.declarerWon+live.defendersWon==1,"Wrong collected trick");
+                    state=savedBridge;savedBridge=null;
+                }
             }
             if(key=="bridge-review"||key=="bridge-history"){
                 var book=(BridgeReview)state.activity;

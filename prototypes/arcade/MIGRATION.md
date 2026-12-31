@@ -12,6 +12,12 @@ No game has native player sign-off yet. Offline checks cover rules and menu rout
 | Gallery | C# practice for 4–12 seats with eight illustrated cases, rotating forgers, guided and timed turns, editable claims, private bot audits, animated verdicts and clue reveals, case files and team standings with confetti | Unity player checks, artwork and reveal animation review, live room timing and owner-authorized rooms |
 | Shared | 46 converted avatars with three fitting room clips each, prototype stages, private views, six practice guides with 18 interactive examples and optional turn hints, saved motion and effects choices, privacy muting, English and Chinese practice menus, native practice routing, desktop menu, character selector, shop previews, local room service and direct C# guest client | Native socket verification, legacy UI and animation parity, avatar equipment, accessibility, audio, guided turns on the table, per-game translations, touch and mobile builds, guest/account access, inventory, progression, friends, invites, shops and room services |
 
+## Hidden Alliance contract progress
+
+Bridge `b18a0ad` shows goals for the declaring side and defenders, plus tricks remaining. Until the called card appears, both team totals stay hidden publicly, including when the declarer calls their own card. The holder can still see totals on their private card. After reveal, the bars show won tricks and how many more each side needs.
+
+The legacy comparison passed 120 deals and 5,539 moves. Separate table checks covered 60 deals, 208 collections and 589 hidden partner views. The integrated suite passed 24 scenarios with 3,122 actions and compiled against Unity references. The native check samples the empty bars at the lead and a separate seeded deal during first trick collection. Actual rendering, readability and touch controls still need player verification.
+
 ## Last Train public boarding roles
 
 Train `286f726` adds Roles This Journey to shared night practice before departure. It groups powers by Passengers, Crew and Saboteurs in a fixed order. Select a role for its rule in English, Simplified Chinese or Traditional Chinese. Returning to boarding preserves the original private card.
@@ -690,5 +696,5 @@ The expanded C# parity run matched 16,117 draws across 240 games. The legacy JS 
 
 ## Next work
 
-Continue The Grand Con guest presentation and shared flows. Run the expanded 253-frame functional check when a licensed Unity environment is available. Gallery practice passed 180 headless matches, including 641 lot decisions and 53 tied votes. The claim editor counts 180 Unicode code points. Guided mode permits immediate edits, timed mode enforces the two-second delay. Verify keyboard and touch input in Unity. Test the Last Laugh visuals on a native player when available. Continue remaining native game and shared flows. Require functional, visual and native evidence for every title and shared flow before any performance handoff.
+Continue The Grand Con guest presentation and shared flows. Run the expanded 254-frame functional check when a licensed Unity environment is available. Gallery practice passed 180 headless matches, including 641 lot decisions and 53 tied votes. The claim editor counts 180 Unicode code points. Guided mode permits immediate edits, timed mode enforces the two-second delay. Verify keyboard and touch input in Unity. Test the Last Laugh visuals on a native player when available. Continue remaining native game and shared flows. Require functional, visual and native evidence for every title and shared flow before any performance handoff.
 Crown Clash matched 2,360 rows and 500 bot evaluations. Hidden Alliance matched 5,539 legal action sets and bot decisions over 120 deals. Use the same test commands as Last Laugh in crown-clash and bridge.
