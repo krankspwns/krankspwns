@@ -33,15 +33,21 @@ public sealed partial class PartyTable {
             float x=Mathf.Lerp(x0,x1,u);
             float y=190-85*4*u*(1-u);
             Back(new Rect(x-23,y,46,62),"?",false);
-        }else if(state.pairRank!=null){
-            float u=(time-.42f)/.43f;
-            for(int side=-1;side<=1;side+=2){
-                float dx=side*Mathf.Lerp(62,23,Mathf.SmoothStep(0,1,u));
-                var r=new Rect(x1+dx-20,182-72*u,40,56);
-                CardFrame(r,Gold,Pearl);
-                Label(r,state.pairRank,21,Ruby);
-            }
-            Label(new Rect(x1-90,194,180,50),"PAIR!",24,Gold);
+        }
+    }
+    void DrawPairFlight(JokerBook book,float age,bool received,bool final){
+        if(state.pairRank==null||book.owner<0||book.owner!=state.targetSeat)return;
+        float x=received?901:SeatX(book.owner,state.names.Length);
+        float y=received?636:200;
+        for(int k=0;k<2;k++){
+            float u=book.Flight(age,k,received,reduce);
+            if(u<0)continue;
+            float side=k==0?-1:1;
+            float cx=Mathf.Lerp(x+side*36,304+side*24,u);
+            float cy=Mathf.Lerp(y,final?550:530,u)-280*u*(1-u);
+            float w=Mathf.Lerp(64,44,u);
+            DrawFace(new Rect(cx-w/2,cy-w*.7f,w,w*1.4f),book.landed[k],Gold,Pearl,true,Mathf.Clamp01((1-u)*6));
+            if(k==0)Label(new Rect(x-90,y-86,180,36),"PAIR!",22,Gold);
         }
     }
     void DrawJokerCircle(JokerCircle circle){
@@ -321,10 +327,12 @@ public sealed partial class PartyTable {
             settledJokerAt=changed;
         var flight=involved?new JokerFlight(t,table.last.Value.received,reduce||settledJokerAt==changed):default;
         if(!involved)DrawTransfer(t);
-        else if(t>=1.1f&&state.pairRank!=null&&table.last.Value.received)
-            DrawTransfer(t-1.1f+.42f);
-        else if(t>=.42f&&!table.last.Value.received)DrawTransfer(t);
-        if(state.activity is JokerFinal result){handled=true;DrawJokerFinal(result,t);return;}
+        if(state.activity is JokerFinal result){
+            handled=true;
+            DrawJokerFinal(result,t);
+            DrawPairFlight(result.book,t,false,true);
+            return;
+        }
         if(!(state.activity is JokerCircle circle)){
             Label(new Rect(45,66,1190,30),state.drawNotice,18,Gold);
             return;
@@ -335,6 +343,7 @@ public sealed partial class PartyTable {
         else DrawJokerCircle(circle);
         DrawJokerPlay(circle,move,t,flight);
         if(flight.active)DrawPrivateFlight(table,flight);
+        DrawPairFlight(circle.book,t,involved&&table.last.Value.received,false);
     }
     void DrawJokerPlay(JokerCircle circle,JokerMove move,float t,JokerFlight flight){
         bool flying=flight.active;
