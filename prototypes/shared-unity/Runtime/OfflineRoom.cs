@@ -1,7 +1,32 @@
 using System;
 using System.Linq;
 
-// Equipment applies only to this local practice session.
+// Store only a catalog key, never a profile, inventory or preview. A menu
+// acknowledgement must match the character chosen before it can be saved.
+sealed class GuestPortrait {
+    public readonly bool enabled;
+    public readonly string initial;
+    string requested;
+    public GuestPortrait(bool enabled,string saved){
+        this.enabled=enabled;
+        initial=enabled?OfflineRoom.FreePortrait(saved):null;
+    }
+    public static bool Enabled(string product,string[] args)=>product=="arcade"&&
+        !args.Contains("-arcadeCheck")&&!args.Contains("-partyMultiSeat");
+    public void Begin(PartyTable.View current,int action){
+        requested=null;
+        if(enabled&&current?.game=="arcade"&&current.fitting==4&&action==2&&
+            current.options?.Length>2&&current.options[2]=="Equip"&&current.actors?.Length==1)
+            requested=OfflineRoom.FreePortrait(current.actors[0]);
+    }
+    public string Accept(PartyTable.View next){
+        string id=requested;requested=null;
+        return id!=null&&next?.game=="arcade"&&next.routes?.Length>0&&next.fitting==0&&
+            next.actors?.Length>0&&next.actors[0]==id?id:null;
+    }
+}
+
+// Accessories apply only to this local practice session.
 partial class OfflineRoom {
     class Item {
         public readonly string id,name,tier,price;
@@ -20,8 +45,10 @@ partial class OfflineRoom {
     readonly bool[] ownedAccessories=new bool[GearCatalog.Items.Length];
     public string SelectedAvatar=>selected.id;
     public int Accessory {get;private set;}=-1;
+    internal static string FreePortrait(string id)=>Roster.FirstOrDefault(a=>a.group==0&&a.id==id)?.id;
     public OfflineRoom():this(Array.Empty<string>()){}
-    internal OfflineRoom(string[] owned){
+    internal OfflineRoom(string[] owned,string portrait=null){
+        selected=Roster.FirstOrDefault(a=>a.group==0&&a.id==portrait)??selected;
         for(int i=0;i<ownedAccessories.Length;i++)
             ownedAccessories[i]=Array.IndexOf(owned,GearCatalog.Items[i].id)>=0;
     }
@@ -67,7 +94,7 @@ partial class OfflineRoom {
             game="arcade",title=Sections[section].ToUpperInvariant(),phase=item.name+"    /    "+item.tier.ToUpperInvariant(),
             actors=new[]{item.id},names=new[]{item.name},active=0,arcade=true,
             detail=item.price+"    /    "+(index+1)+" of "+pool.Length+"\n"+
-                (item.group==0?(selected==item?"Currently equipped":"Equip for this practice session"):"Preview only. Your balance and inventory stay unchanged."),
+                (item.group==0?(selected==item?"Currently equipped":"Equip as your guest character"):"Preview only. Your balance and inventory stay unchanged."),
             fitting=controls.Length,options=controls.Concat(pool.Select(a=>a.name)).ToArray()
         };
     }
