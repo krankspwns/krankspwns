@@ -15,7 +15,7 @@ sealed partial class TrainJourney {
         social=reaction=null;editor=null;mailTimes.Clear();outbox.Clear();
     }
     static string Message(string text,int limit){
-        if(string.IsNullOrWhiteSpace(text)||text.Length>limit)return "";
+        if(string.IsNullOrWhiteSpace(text)||PartyText.Limit(text,limit,out _)!=text)return "";
         try{text=text.Normalize();}catch(ArgumentException){return "";}
         return Regex.Replace(text,@"[\s\p{Cc}\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff]+"," ").Trim();
     }
@@ -45,12 +45,12 @@ sealed partial class TrainJourney {
         bool day=phase=="gathering"||phase=="morning"||phase=="lounge"||phase=="vote"||phase=="tie"||phase=="result";
         if((!nightTime&&!day)||walking||listeningMenu)return;
         long t=now();
-        if(day&&reaction!=null&&t-reacted<8000){
+        if(day&&currentEvent!="fog"&&reaction!=null&&t-reacted<8000){
             v.detail+="\nYou    "+Title(reaction);v.poll=true;
         }
         if(outbox.Count>0)v.secret+="\nSent letters\n"+string.Join("\n",outbox.Reverse());
         if(social==null){
-            if(day&&phase!="result"&&pin>=0)v.detail+="\nYour pin    "+Name(pin);
+            if(day&&phase!="result"&&pin>=0)v.secret+="\nYour pin    "+Name(pin);
             if(day&&currentEvent!="fog")Add("React",()=>social="react");
             if(phase=="result"&&removedSeat==0&&!saidFarewell)Add("Last words",()=>{social="farewell";editor=null;});
             if(day||currentEvent!="quiet")Add("Write letter",()=>social="address");
@@ -65,11 +65,11 @@ sealed partial class TrainJourney {
             if(pin>=0)Add("Remove pin",()=>{pin=-1;social=null;});
         }else if(social=="speech"){
             v.detail="Share a public message to finish your speaking turn.";
-            v.draft=editor?.draft??"";v.draftLimit=280;v.draftLabel="Speech";editor=v;
+            v.countCodePoints=true;v.draft=editor?.draft??"";v.draftLimit=280;v.draftLabel="Speech";editor=v;
             Add("Speak now",Speak);
         }else if(social=="farewell"){
             v.detail="Share one final public message. It will appear in the journey log.";
-            v.draft=editor?.draft??"";v.draftLimit=120;v.draftLabel="Last words";editor=v;
+            v.countCodePoints=true;v.draft=editor?.draft??"";v.draftLimit=120;v.draftLabel="Last words";editor=v;
             Add("Share once",Farewell);
         }else if(social=="react"){
             v.detail="Choose a lounge reaction.";
@@ -84,7 +84,7 @@ sealed partial class TrainJourney {
             if(labels.Count==0&&!v.poll)v.detail="No other traveller can receive your letter.";
         }else{
             v.detail="To "+Name(recipient)+"    /    Write a local practice letter.";
-            v.draft=editor?.draft??"";v.draftLimit=500;v.draftLabel="Letter";editor=v;
+            v.countCodePoints=true;v.draft=editor?.draft??"";v.draftLimit=500;v.draftLabel="Letter";editor=v;
             Add("Send letter",Letter);
         }
         Add("Back",()=>{social=null;editor=null;});

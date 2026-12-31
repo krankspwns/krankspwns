@@ -37,8 +37,12 @@ sealed partial class TrainJourney {
         Check(m.log.Last().Contains("You    Ollie")&&m.ledger.StartsWith("Ballots sealed"),"sealed");
         Setup("passenger","quiet");Check(!v.options.Contains("Write letter"),"quiet");
         m.phase="morning";v=m.Step(-1);
+        foreach(var limit in new[]{120,280,500}){
+            string full=string.Concat(Enumerable.Repeat("🚂",limit));
+            Check(Message(full,limit)==full&&Message(full+"!",limit)=="","Code point boundary");
+        }
         for(int i=0;i<8;i++){
-            Click("Write letter");Click("Ollie");v.draft=" Hello\u200b    there ";Click("Send letter");
+            Click("Write letter");Click("Ollie");Check(v.countCodePoints&&v.draftLimit==500,"Letter length");v.draft=" Hello\u200b    there ";Click("Send letter");
             Check(!v.detail.Contains("Hello")&&v.secret.Contains("Hello there"),"mail privacy");
         }
         Click("Write letter");Check(!v.options.Contains("Ollie"),"letter throttle");t+=60000;

@@ -5,6 +5,6 @@
     <LangVersion>9</LangVersion>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../Native/*.cs;../../shared-unity/Tests/Host.cs;../../shared-unity/Runtime/PracticeSeats.cs" />
+    <Compile Include="../Native/*.cs;../../shared-unity/Tests/Host.cs;../../shared-unity/Runtime/PracticeSeats.cs;../../shared-unity/Runtime/PartyText.cs" />
   </ItemGroup>
 </Project>
