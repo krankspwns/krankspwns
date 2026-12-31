@@ -224,10 +224,19 @@ public sealed partial class PartyTable {
         var handle=At(pulling?1009:927,515);
         Expect(handle.r>150&&handle.g>120&&handle.r>handle.b+25,"Missing statue handle");
     }
+    int litInterior;
     void CheckMuseumLight(string key,Color32[] pixels){
         if(key!="museum-lit"&&key!="museum-blackout")return;
         var d=Display();
         int brightness=0,green=0;
+        int interiorLight=0;
+        for(int y=80;y<205;y+=3)for(int x=110;x<1170;x+=4){
+            int row=Screen.height-1-(int)(d.y+y*d.scale);
+            var sample=pixels[row*Screen.width+(int)(d.x+x*d.scale)];
+            interiorLight+=sample.r+sample.g+sample.b;
+        }
+        if(key=="museum-lit")litInterior=interiorLight;
+        else Expect(litInterior>0&&interiorLight<litInterior*.9f,"Blackout did not dim the interior");
         // Compare the same unoccupied floor on the right of the guest.
         for(int y=435;y<479;y+=2)for(int x=416;x<465;x+=2){
             int row=Screen.height-1-(int)(d.y+y*d.scale);
@@ -337,6 +346,7 @@ public sealed partial class PartyTable {
                 if(key!="museum-briefing"){state=savedMuseum;savedMuseum=null;}
             }
             if(IsFloorSample(key)){
+                Expect(stage.CheckInterior((MuseumFloor)state.activity),"Incorrect visitor camera or guest visibility for "+key);
                 Expect(museumFloorArt&&savedMuseum!=null,"Missing museum floor art or live table");
                 Expect(museumGuests&&museumGuests.width==1024&&museumGuests.height==1024,"Guest sheet missing or rescaled");
                 Expect(museumExhibits&&normalSight&&limitedSight,"Missing exhibits or vision textures");
@@ -518,6 +528,16 @@ public sealed partial class PartyTable {
 }
 
 public sealed partial class PartyStage {
+    internal bool CheckInterior(MuseumFloor floor){
+        if(floor.grip!=null||floor.feed!=null)return !eye||!eye.isActiveAndEnabled;
+        if(!eye||!eye.isActiveAndEnabled||!interior.GetComponent<MuseumCanvas>().Ready())return false;
+        if(Vector3.Distance(eye.transform.localPosition,InteriorPoint(floor.center.x,33.5,floor.center.y))>.001f)return false;
+        for(int i=0;i<gates.Length;i++)if(gates[i].gameObject.activeSelf!=(floor.shutter==MuseumWorld.Doors[i]))return false;
+        int count=0;
+        foreach(var visitor in visitors)if(visitor.gameObject.activeInHierarchy)count++;
+        foreach(var guest in floor.guests)if(floor.ShowVisitor(guest))count--;
+        return count==0;
+    }
     internal bool PatrolClosed()=>lastDoor<0&&(!hallCamera||!hallCamera.isActiveAndEnabled);
     internal bool PatrolVisible(TrainPatrol patrol,AvatarRig traveller){
         if(patrol==null||!hallCamera||!hallCamera.isActiveAndEnabled||lastDoor!=patrol.door)return false;

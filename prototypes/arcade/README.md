@@ -8,7 +8,7 @@ Development build only. The legacy web client and production routing stay intact
 | Last Train | train | Shared nights with 19 roles and 5–12 seats, sequential practice with 14 selectable roles, reports, discussion, weighted votes, ghost guesses, whispers and a journey log |
 | Hidden Alliance | bridge | Bidding, partner calls, trick collection, timers, standings and deal reviews |
 | Last Laugh | last-laugh | 3–10 seats, opponent swaps, draws, pairs, Joker elimination and draw history |
-| The Grand Con | grand-con | Museum floor travel by tap, WASD or arrows, E for the highlighted action, R to report, cooperative statues, tasks, bots and 45/60/90-second discussions. Practice messages stay local. Ghost messages are excluded from the final meeting record. |
+| The Grand Con | grand-con | First-person museum above the floor plan. Turn with Q and T or drag the view. WASD moves relative to the camera. Arrows and map taps follow the plan. E for the highlighted action, R to report, cooperative statues, tasks, bots and 45/60/90-second discussions. Practice messages stay local. Ghost messages are excluded from the final meeting record. |
 | Grand Con Gallery | gallery | 4–12 seats, illustrated lots, rotating forgers, original-clue checks, editable claims, timed votes and case files |
 
 The arcade branch assembles these six branches and the avatars branch. Shared artwork lives in ../shared-unity, including the 46 converted characters. Characters equips free looks for the current practice session. Both shops provide previews only. Keep this build private because it contains development practice for restricted titles.
