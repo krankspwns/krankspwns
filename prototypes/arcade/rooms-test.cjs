@@ -84,6 +84,8 @@ process.env.PARTY_SOCKET=path;
 (async()=>{
  await once(server,'listening');
  await trainMessages();
+ await require('./recovery-test.cjs')(dir+'/resume.sock');
+ elapsed+=61000;
  await require('./equipment-test.cjs')(path);
  elapsed+=61000; // Begin the gameplay fixtures in a new local admission window.
  await require('./ghost-test.cjs')();

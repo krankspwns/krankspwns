@@ -49,6 +49,7 @@ public sealed partial class PartyTable {
             if(game=="Crown Clash"){
                 var editor=Pick(host,"Table chat");
                 editor.draft="Ready 🦊";
+                host.seat.DropConnection();
                 var refreshed=Move(host,-2);
                 Expect(refreshed.draft==editor.draft&&refreshed.textLimit==140,"Draft lost on poll");
                 Move(host,refreshed.submitPlusOne-1,refreshed.draft);
@@ -60,9 +61,26 @@ public sealed partial class PartyTable {
             var other=Move(guest,-2);
             Expect(start.actors[0]==actor&&other.actors[0]=="fox"&&other.actors[Array.IndexOf(other.names,start.names[0])]==actor,"Character lost on start");
             Expect(start.phase==other.phase&&start.phase==(game=="Crown Clash"?"dealt":"briefing"),"Start mismatch");
+            // Lose the transport before a button reaches the room. A reconnect
+            // reads the current state only, even for a non-idempotent action.
+            host.seat.DropConnection();
+            var recovered=Move(host,0);
+            Expect(recovered.title==start.title&&recovered.names.SequenceEqual(start.names)&&
+                recovered.phase==start.phase&&recovered.options.SequenceEqual(start.options),"Host seat lost or action replayed");
+            guest.seat.DropConnection();
+            var rejoined=Move(guest,-2);
+            Expect(rejoined.names.SequenceEqual(other.names)&&rejoined.title==other.title&&
+                rejoined.secret==other.secret,"Private guest state changed");
             if(game=="Crown Clash"){
-                Expect(start.cards.Length==7&&other.cards.Length==7&&!start.cards.Intersect(other.cards).Any(),"Hand separation");
-                Move(host,0);Move(host,1);Pick(host,"Lock hand");
+                var mine=start.crown.pocket;
+                var theirs=other.crown.pocket;
+                Expect(recovered.crown.pocket.SequenceEqual(mine)&&rejoined.crown.pocket.SequenceEqual(theirs),"Hands changed");
+                Expect(mine.Length==7&&theirs.Length==7&&!mine.Intersect(theirs).Any(),"Hand separation");
+                for(int i=0;i<7;i++){
+                    var placed=Move(host,0);
+                    Expect(placed.cards[i]==mine[i]&&placed.crown.pocket.Length==6-i,"Placement after reconnect");
+                }
+                Pick(host,"Lock hand");
                 Expect(Pick(host,"Unlock hand").cards.Length==7,"Unlock");
             }else Expect(other.names.Length==6&&start.names.Length==6,"Train count");
             Move(guest,-3);
@@ -72,6 +90,6 @@ public sealed partial class PartyTable {
         host.OpenOffline(absent);
         var fallback=Pick(host,"Local rooms");
         Expect(host.seat==null&&fallback.routes?.Length==6&&fallback.detail.Contains("unavailable"),"Closed socket fallback");
-        Console.WriteLine("C# seats passed both room starts, hand privacy, chat, equipment, exit and failure recovery");
+        Console.WriteLine("C# seats passed both room starts, hand privacy, chat, equipment, exit and dropped connection recovery");
     }
 }
