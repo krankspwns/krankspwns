@@ -26,8 +26,7 @@ public sealed partial class GalleryMatch {
     PartyTable.View lastView;
     static string Clean(string text){
         var clean=System.Text.RegularExpressions.Regex.Replace(text,@"[\s\p{Cc}\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff]+"," ").Trim();
-        if(clean.Length>180)clean=clean.Substring(0,180);
-        if(clean.Length>0&&char.IsHighSurrogate(clean[clean.Length-1]))clean=clean.Substring(0,clean.Length-1);
+        clean=PartyText.Limit(clean,180,out _);
         return System.Text.Encoding.UTF8.GetString(System.Text.Encoding.UTF8.GetBytes(clean)).Normalize();
     }
     int Majority=>seats.Length/2+1;
@@ -158,7 +157,7 @@ public sealed partial class GalleryMatch {
         }else if(phase=="discussion"||phase=="voting"){
             v.detail=Current.claim+"\n"+Majority+" approvals needed\n"+Claims;
             if(phase=="discussion"){
-                v.draft=draft;
+                v.countCodePoints=true;v.draft=draft;
                 v.detail=(Timed?"Post a claim, check a clue or start the vote.":"Write a claim or choose a stance alone.")+"\n"+v.detail;
                 if(audit==null)foreach(int i in seats.Skip(1))
                     Add("Audit "+names[i],()=>audit=$"Audit of lot {number+1} • {names[i]}   {docs[i].source}   {Original(i)}");

@@ -3,6 +3,9 @@ using System.Linq;
 using System.Text.Json;
 public sealed partial class GalleryMatch {
     static void TimedChecks(){
+        string symbols=string.Concat(Enumerable.Repeat("🎨",180));
+        if(Clean(symbols+"a")!=symbols||PartyText.Limit("A🎨B",2,out int used)!="A🎨"||used!=2||
+            Clean("A\ud83c")!="A")throw new Exception("Claim character boundary");
         long t=10000;
         var m=new GalleryMatch("cat",new Random(730),()=>t);
         var v=m.Step(-1);
