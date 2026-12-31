@@ -82,12 +82,32 @@ class Parity {
         long now=0;
         var table=new LastLaugh("fox",()=>now);
         var v=table.Step(-1);
-        int moves=0;
+        int moves=0,expired=0;
+        var gesture=new JokerMove(4,0);
+        Check(!gesture.Begin(-1,0,0)&&!gesture.Begin(4,0,0));
+        Check(gesture.Begin(2,20,10));
+        gesture.Track(24,14);Check(!gesture.dragging);
+        gesture.Track(28,10);Check(gesture.dragging);
+        gesture.Cancel();Check(!gesture.Drop(1));
+        Check(gesture.Begin(2,0,0));gesture.Track(8,0);Check(!gesture.Drop(-1));
+        Check(!gesture.Nudge(0,-1)&&!gesture.Nudge(3,1)&&!gesture.Nudge(1,2));
         for(int i=0;i<80;i++){
             v=table.Step(8);
             int seconds=new[]{60,20,40}[i%3];
             Check(v.phase.Contains(seconds+"s per turn"));
             v=table.Step(i%8);
+            var seats=(JokerMove)v.activity;
+            Check(!seats.Begin(0,0,0)&&!seats.Nudge(1,1));
+            Check(seats.Begin(1,0,0));seats.Track(20,10);Check(!seats.Drop(0));
+            var order=v.names.ToArray();
+            var actors=v.actors.ToArray();
+            int end=order.Length-1;
+            Check(seats.Begin(1,0,0));seats.Track(10,0);Check(seats.Drop(end));
+            v=table.Step(JokerMove.Commit);
+            Check(v.names[end]==order[1]&&v.names[1]==order[end]&&v.names[0]==order[0]);
+            Check(v.actors[end]==actors[1]&&v.actors[1]==actors[end]&&v.actors[0]==actors[0]);
+            v=table.Step(JokerMove.Commit);
+            Check(v.names[end]==order[1]);
             string oldName=v.names[1];
             v=table.Step(3);
             v=table.Step(2);
@@ -99,6 +119,8 @@ class Parity {
                 Check(v.actors[0]=="fox"&&v.names.Length==3+i%8);
                 Check(v.poll&&v.drawNumber==n);
                 var circle=(JokerLocalTable)v.activity;
+                Check((circle.move!=null)==(v.handActions!=null));
+                if(circle.source==0)Check(circle.move==null);
                 Check((circle.watch!=null)==(v.cards.Length==0));
                 if(circle.watch!=null)Check(v.options.Length==0&&v.handActions==null&&v.hiddenCount==0);
                 Check(circle.last.HasValue==(n>0&&(v.sourceSeat==0||v.targetSeat==0)));
@@ -126,10 +148,28 @@ class Parity {
                     Check(v.selected==0);
                     v=table.Step(v.handActions.Last());
                     Check(v.cards.Last()==old.First()&&v.selected<0);
+                    var drag=((JokerLocalTable)v.activity).move;
+                    Check(drag.Begin(old.Length-1,0,0));drag.Track(0,10);Check(drag.Drop(0));
+                    v=table.Step(JokerMove.Commit);
+                    Check(v.cards.SequenceEqual(old)&&v.selected<0);
+                    v=table.Step(v.handActions[0]);
+                    Check(((JokerLocalTable)v.activity).move.Nudge(0,1));
+                    v=table.Step(JokerMove.Commit);
+                    Check(v.selected==1&&v.cards[1]==old[0]);
+                    Check(((JokerLocalTable)v.activity).move.Nudge(1,-1));
+                    v=table.Step(JokerMove.Commit);
+                    Check(v.selected==0&&v.cards.SequenceEqual(old));
                     moves++;
                 }
+                var late=((JokerLocalTable)v.activity).move;
+                bool delay=!human&&late!=null;
+                if(delay){
+                    late.Begin(0,0,0);late.Track(20,0);Check(late.Drop(1));expired++;
+                }
+                var snapshot=v.cards;
                 now+=human?1:1801;
-                v=table.Step(human&&i%2==0?0:-2);
+                v=table.Step(delay?JokerMove.Commit:human&&i%2==0?0:-2);
+                if(delay)Check(v.cards.SequenceEqual(snapshot));
                 Check(v.phase!=before);
                 if(human&&v.cards!=null)Check(v.detail.Contains("Time up"));
                 string after=v.phase;
@@ -148,6 +188,7 @@ class Parity {
             v=table.Step(0);
             v=table.Step(0);
         }
-        Check(moves>0);
+        Check(moves>0&&expired>0);
+        Console.Error.WriteLine($"{moves} hand moves and {expired} expired drops");
     }
 }

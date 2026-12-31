@@ -169,8 +169,82 @@ public sealed partial class PartyTable {
             if(jokerWatchPage+1<pages&&Button(new Rect(1171,725,71,47),"Next"))jokerWatchPage++;
         }
     }
+    int jokerControl;
+    JokerMove heldJoker;
+    Rect JokerSlot(int i,int count,bool seating){
+        if(seating){
+            int cols=Mathf.Min(5,count);
+            float width=1160f/cols;
+            return new Rect(60+i%cols*width,426+i/cols*112,width-10,99);
+        }
+        float pitch=Mathf.Min(96,636f/count);
+        return new Rect(915+(i-count*.5f)*pitch+3,598-(state.selected==i?14:0),pitch-6,111);
+    }
+    int JokerPointer(JokerMove move,bool seating){
+        if(move==null||waiting)return -1;
+        int id=GUIUtility.GetControlID(FocusType.Passive);
+        var e=Event.current;
+        var p=e.mousePosition;
+        int hit=-1;
+        for(int i=move.first;i<move.count;i++){
+            var r=JokerSlot(i,move.count,seating);
+            if(!seating){r.xMin-=3;r.xMax+=3;}
+            if(r.Contains(p)){hit=i;break;}
+        }
+        if(e.type==EventType.MouseDown&&e.button==0&&GUIUtility.hotControl==0&&move.Begin(hit,p.x,p.y)){
+            heldJoker=move;
+            GUIUtility.hotControl=jokerControl=id;
+            e.Use();
+        }else if(heldJoker==move&&GUIUtility.hotControl==jokerControl){
+            if(e.type==EventType.MouseDrag||e.type==EventType.MouseUp){
+                move.Track(p.x,p.y);
+                if(e.type==EventType.MouseUp){
+                    GUIUtility.hotControl=jokerControl=0;heldJoker=null;
+                    bool tap=!move.dragging&&hit==move.from;
+                    if(move.Drop(hit))Send(JokerMove.Commit);
+                    else if(tap)Send(seating?System.Array.IndexOf(state.options,state.names[hit]):state.handActions[hit]);
+                }
+                e.Use();
+            }else if(e.type==EventType.Ignore||e.type==EventType.KeyDown&&e.keyCode==KeyCode.Escape){
+                move.Cancel();heldJoker=null;GUIUtility.hotControl=jokerControl=0;
+            }
+        }
+        return move.dragging?hit:-1;
+    }
+    void JokerGhost(JokerMove move,bool seating){
+        if(move==null||!move.dragging||Event.current.type!=EventType.Repaint)return;
+        var p=Event.current.mousePosition;
+        var r=JokerSlot(move.from,move.count,seating);
+        r.center=p;
+        if(seating){
+            CardFrame(r,Gold,Ruby);
+            Label(r,state.names[move.from],23,Pearl);
+        }else DrawFace(r,state.cards[move.from],Gold,Pearl);
+    }
+    void DrawJokerSeats(JokerMove seats){
+        int hit=JokerPointer(seats,true);
+        Label(new Rect(60,364,1160,50),"Drag a player onto another seat or tap two names. Your seat stays first.",20,Pearl);
+        for(int i=0;i<seats.count;i++){
+            var slot=JokerSlot(i,seats.count,true);
+            bool mark=i==hit||i==state.selected;
+            CardFrame(slot,mark?Gold:i==0?Pearl:Ruby,mark?Ruby:Velvet);
+            Label(new Rect(slot.x,slot.y+10,slot.width,32),i==0?"SEAT 1   /   FIXED":"SEAT "+(i+1),16,Gold);
+            Label(new Rect(slot.x,slot.y+41,slot.width,45),state.names[i],23,Pearl);
+        }
+        int controls=state.selected<0?3:1;
+        for(int i=0;i<controls;i++)
+            if(Button(new Rect(640+(i-controls*.5f)*345,678,330,68),state.options[i],i==0)&&!waiting)Send(i);
+        JokerGhost(seats,true);
+    }
     partial void DrawCardTable(ref bool handled){
-        if(state.game!="last-laugh"||state.drawNotice==null||privateOpen)return;
+        var move=state.activity as JokerMove??(state.activity as JokerLocalTable)?.move;
+        if(heldJoker!=null&&(move!=heldJoker||GUIUtility.hotControl!=jokerControl)){
+            if(GUIUtility.hotControl==jokerControl)GUIUtility.hotControl=0;
+            heldJoker.Cancel();heldJoker=null;jokerControl=0;
+        }
+        if(state.game!="last-laugh"||privateOpen)return;
+        if(state.activity is JokerMove seating){handled=true;DrawJokerSeats(seating);return;}
+        if(state.drawNotice==null)return;
         float t=Time.time-changed;
         DrawTransfer(t);
         if(state.activity is JokerFinal result){handled=true;DrawJokerFinal(result,t);return;}
@@ -213,12 +287,12 @@ public sealed partial class PartyTable {
         Label(new Rect(591,519,648,60),hint,17,Pearl);
         int n=state.cards.Length;
         if(n==0)return;
-        float spacing=Mathf.Min(96,636f/n);
+        int hit=JokerPointer(move,false);
         for(int i=0;i<n;i++){
             string code=state.cards[i];
-            bool selected=i==state.selected;
-            float x=915+(i-n*.5f)*spacing+3,y=598-(selected?14:0);
-            var slot=new Rect(x,y,spacing-6,111);
+            bool selected=i==state.selected||i==hit;
+            var slot=JokerSlot(i,n,false);
+            float x=slot.x;
             var r=slot;
             if(!reduce&&state.drawNumber==0){
                 float u=Mathf.SmoothStep(0,1,(t-i*.032f)/.26f);
@@ -226,10 +300,12 @@ public sealed partial class PartyTable {
                 r.y+=42*(1-u);
             }
             DrawFace(r,code,selected?Gold:Ruby,selected?Color.Lerp(Pearl,Gold,.28f):Pearl);
-            if(state.handActions!=null&&GUI.Button(slot,GUIContent.none,GUIStyle.none)&&!waiting)
-                Send(state.handActions[i]);
+
         }
-        if(state.shuffleAction>=0&&Button(new Rect(1027,725,215,47),"Shuffle my hand")&&!waiting)
-            Send(state.shuffleAction);
+        if(move==null)return;
+        if(state.selected>0&&Button(new Rect(1024,725,58,47),"<")&&!waiting&&move.Nudge(state.selected,-1))Send(JokerMove.Commit);
+        if(Button(new Rect(1088,725,93,47),"Shuffle")&&!waiting)Send(state.shuffleAction);
+        if(state.selected>=0&&state.selected<n-1&&Button(new Rect(1187,725,58,47),">")&&!waiting&&move.Nudge(state.selected,1))Send(JokerMove.Commit);
+        JokerGhost(move,false);
     }
 }
