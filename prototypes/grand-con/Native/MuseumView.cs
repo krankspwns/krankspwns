@@ -79,6 +79,7 @@ partial class MuseumMatch {
         var v=new PartyTable.View{title="THE GRAND CON   /   PLAYTEST",game="grand-con",actors=roster.Take(size).ToArray(),
             names=players.Select(p=>p.name+(p.known?" OUT":"")).ToArray(),phase=phase,poll=phase!="briefing"&&phase!="finished",
             secret="Your role    /    "+me.role+(me.thief?"\nTeam: "+string.Join(", ",players.Where(p=>p.thief).Select(p=>p.name)):"")};
+        if(me.thief&&phase=="live")v.secret+="\nYour personal jobs are cover. They do not secure the museum.";
         if(me.thief&&me.alive&&phase=="live")
             v.secret+=sabotageReady>now?"\nTeam sabotage ready in "+SecondsLeft(sabotageReady)+"s":
                 "\nLights 20s    /    Door 12s    /    Shared cooldown 35s";
@@ -206,8 +207,14 @@ partial class MuseumMatch {
         }
         foreach(int i in Enumerable.Range(0,2))if(pulls[i]<6000)
             Route("Statue / "+Room(Statues[i].at),Statues[i].at,()=>grip=new MuseumGrip{statue=i,next=now+550});
-        var reset=recovery.FirstOrDefault(j=>!j.done);
-        if(reset!=null)Route("Reset display / "+Room(reset.site.at),reset.site.at,()=>Open(reset));
+        // Recovery jobs can share the Vault station. Keep their action labels
+        // stable so rechecking a stale click cannot open the next puzzle.
+        for(int i=0;i<recovery.Count;i++){
+            var reset=recovery[i];
+            if(reset.done)continue;
+            string label=i==0?"Reset display":"Reset display "+(i+1);
+            Route(label+" / "+Room(reset.site.at),reset.site.at,()=>Open(reset));
+        }
         if(sabotageEnd>now){
             var repair=Repair();
             Route(repair.site.name,repair.site.at,()=>Open(repair));

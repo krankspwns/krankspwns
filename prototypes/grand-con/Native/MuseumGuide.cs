@@ -1,19 +1,27 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
+#if UNITY_5_3_OR_NEWER
+using UnityEngine;
+#endif
 using static MuseumWorld;
 
 sealed partial class MuseumFloor {
     public readonly struct Destination {
         public readonly Spot site;
         public readonly Point at;
-        public readonly string label;
-        public Destination(Spot site,bool room=false){
-            this.site=site;
+        public readonly string title,room;
+        public readonly bool complete;
+        public readonly object key;
+        public string label=>room==null?title:title+" / "+room;
+        public Destination(Spot site,bool complete=false,object key=null,string title=null,bool room=false){
+            this.site=site;this.complete=complete;
+            this.key=key??site;
             at=room?site.at.Offset(site.w/2,site.h/2):site.at;
-            label=room?site.name:site.name+" / "+Room(at);
+            this.title=title??site.name;
+            this.room=room?null:Room(at);
         }
     }
+    public int selected;
     public Destination[] choices=Array.Empty<Destination>();
     public Point[] guidePath=Array.Empty<Point>();
     public string guidance;
@@ -24,27 +32,43 @@ sealed partial class MuseumFloor {
 }
 
 partial class MuseumMatch {
-    Spot manualGuide,cachedDoor;
+    object manualGuide;
+    Spot cachedDoor;
     Point cachedStart,cachedGoal;
     Point[] cachedGuide;
     void ReadGuide(){
-        if(floor?.requestGuide is int index&&phase=="live"&&index>=0&&index<floor.choices.Length)
-            manualGuide=floor.choices[index].site;
+        if(phase!="live"||!(floor?.requestGuide is int index)||index<0||index>=floor.choices.Length)return;
+        var choice=floor.choices[index];
+        if(!choice.complete)manualGuide=choice.key;
     }
     void GuideFloor(){
-        var open=new List<MuseumFloor.Destination>();
-        foreach(var j in me.jobs.Concat(recovery))
-            if(!j.done)open.Add(new MuseumFloor.Destination(j.site));
-        int personal=open.Count;
+        // The menu keeps finished entries in place. Automatic guidance considers
+        // personal and recovery jobs first, then shared statues for staff.
+        var menu=new List<MuseumFloor.Destination>{default};
+        MuseumFloor.Destination nearest=default,statue=default;
+        void Consider(MuseumFloor.Destination item,bool joint=false){
+            menu.Add(item);
+            if(item.complete)return;
+            var best=joint?statue:nearest;
+            if(best.site!=null&&best.at.Distance(me.pos)<=item.at.Distance(me.pos))return;
+            if(joint)statue=item;else nearest=item;
+        }
+        foreach(var job in me.jobs)
+            Consider(new MuseumFloor.Destination(job.site,job.done,job.guideKey,job.dest==null?job.site.name:"Move Exhibit"));
         for(int i=0;i<Statues.Length;i++)
-            if(pulls[i]<6000)open.Add(new MuseumFloor.Destination(Statues[i]));
-        int eligible=personal>0||me.thief?personal:open.Count;
-        foreach(var room in Rooms)open.Add(new MuseumFloor.Destination(room,true));
-        open.Insert(0,default);
-        floor.choices=open.ToArray();
-        var manual=open.Find(d=>d.site==manualGuide);
-        if(manual.site==null||manual.at.Distance(me.pos)<30)manualGuide=null;
+            Consider(new MuseumFloor.Destination(Statues[i],pulls[i]>=6000),true);
+        for(int i=0;i<recovery.Count;i++){
+            var job=recovery[i];
+            string title=i==0?"Reset Stolen Display":"Reset Stolen Display "+(i+1);
+            Consider(new MuseumFloor.Destination(job.site,job.done,job.guideKey,title));
+        }
+        foreach(var room in Rooms)menu.Add(new MuseumFloor.Destination(room,room:true));
+        floor.choices=menu.ToArray();
+        int index=manualGuide==null?0:menu.FindIndex(d=>d.key==manualGuide);
+        var manual=index>0?menu[index]:default;
+        if(manual.site==null||manual.complete||manual.at.Distance(me.pos)<30)manualGuide=null;
         floor.manual=manualGuide!=null;
+        floor.selected=floor.manual?index:0;
         Point target;
         string label;
         if(floor.manual){
@@ -52,11 +76,8 @@ partial class MuseumMatch {
         }else if(me.bag?.dest!=null){
             target=me.bag.dest.at;label="Deliver exhibit / "+Room(target);
         }else{
-            if(eligible==0)return;
-            // Stable distance order keeps private jobs ahead of recovery jobs on ties.
-            var nearest=open[1];
-            for(int i=2;i<=eligible;i++)
-                if(open[i].at.Distance(me.pos)<nearest.at.Distance(me.pos))nearest=open[i];
+            if(nearest.site==null&&!me.thief)nearest=statue;
+            if(nearest.site==null)return;
             target=nearest.at;label=nearest.label;
         }
         floor.guidance=label;
@@ -73,8 +94,8 @@ partial class MuseumMatch {
 partial class PartyTable {
     int directionsPage=-1;
     void DrawDirections(MuseumFloor f,MuseumFloor.Projection plan){
-        if(UnityEngine.Event.current.type!=UnityEngine.EventType.Repaint)return;
-        double offset=MuseumFloor.DashOffset(UnityEngine.Time.time,reduce);
+        if(Event.current.type!=EventType.Repaint)return;
+        double offset=MuseumFloor.DashOffset(Time.time,reduce);
         var prev=f.center;
         foreach(var next in f.guidePath){
             double length=prev.Distance(next);
@@ -83,8 +104,8 @@ partial class PartyTable {
                 float x=plan.X(point),y=plan.Y(point);
                 if(x<0||x>MuseumFloor.PlanWidth||y<0||y>MuseumFloor.PlanHeight)continue;
                 float r=plan.sx==1?2:1;
-                Box(new UnityEngine.Rect(x-2*r,y-2*r,4*r,4*r),new UnityEngine.Color(1,.84f,.42f,.22f));
-                Box(new UnityEngine.Rect(x-r,y-r,2*r,2*r),Gold);
+                Box(new Rect(x-2*r,y-2*r,4*r,4*r),new Color(1,.84f,.42f,.22f));
+                Box(new Rect(x-r,y-r,2*r,2*r),Gold);
             }
             offset-=length;prev=next;
         }
@@ -93,23 +114,33 @@ partial class PartyTable {
         if(f.choices.Length==0||privateOpen)return false;
         if(directionsPage<0){
             string target=f.guidance??"No unfinished jobs";
-            if(Button(new UnityEngine.Rect(528,524,680,34),(f.manual?"Chosen":"Guide")+"    /    "+target))
+            if(Button(new Rect(528,524,680,34),(f.manual?"Chosen":"Guide")+"    /    "+target))
                 directionsPage=0;
             return false;
         }
         int pages=Math.Max(1,(f.choices.Length-1+5)/6);
         directionsPage=Math.Min(directionsPage,pages-1);
-        if(Button(new UnityEngine.Rect(528,364,208,36),"Automatic",!f.manual)&&!waiting){
+        if(Button(new Rect(528,364,208,36),"Automatic",!f.manual)&&f.manual&&!waiting){
             f.requestGuide=0;directionsPage=-1;Send(-2);return true;
         }
-        if(Button(new UnityEngine.Rect(744,364,246,36),"Next    "+(directionsPage+1)+" / "+pages))
+        if(Button(new Rect(744,364,246,36),"Next    "+(directionsPage+1)+" / "+pages))
             directionsPage=(directionsPage+1)%pages;
-        if(Button(new UnityEngine.Rect(998,364,210,36),"Close")){directionsPage=-1;return true;}
+        if(Button(new Rect(998,364,210,36),"Close")){directionsPage=-1;return true;}
         for(int i=0;i<6;i++){
             int slot=1+directionsPage*6+i;
             if(slot>=f.choices.Length)break;
-            var rect=new UnityEngine.Rect(528+i%2*344,410+i/2*50,336,44);
-            if(Button(rect,f.choices[slot].label)&&!waiting){
+            var rect=new Rect(528+i%2*344,410+i/2*50,336,44);
+            var choice=f.choices[slot];
+            bool selected=slot==f.selected;
+            bool clicked=false;
+            if(choice.complete)Box(rect,new Color(.09f,.19f,.20f));
+            else clicked=Button(rect,"",selected);
+            string action=choice.complete?"Complete":selected?"Guiding":"Show the way";
+            if(choice.room!=null)action=choice.room+"    /    "+action;
+            Label(new Rect(rect.x,rect.y,rect.width,23),choice.title,17,selected?Ink:Color.white);
+            Label(new Rect(rect.x,rect.y+22,rect.width,20),action,14,
+                selected?Ink:choice.complete?new Color(.57f,.92f,.74f):Gold);
+            if(clicked&&!waiting){
                 f.requestGuide=slot;directionsPage=-1;Send(-2);return true;
             }
         }
