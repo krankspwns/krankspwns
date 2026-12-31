@@ -11,6 +11,7 @@ public sealed class BridgeDeal {
     public static int Points(List<string> hand)=>hand.Sum(High)+Suits.Sum(s=>Math.Max(0,hand.Count(c=>c[0]==s)-4));
     readonly Random rng;
     public readonly List<string>[] Hands=new List<string>[4];
+    public readonly string[][] Original;
     public readonly int[] Tricks=new int[4],Delta=new int[4];
     public readonly List<(int seat,string card)> Trick=new();
     public readonly List<(int seat,string call)> Calls=new();
@@ -31,6 +32,7 @@ public sealed class BridgeDeal {
             for(int i=0;i<4;i++)Hands[i]=cards.Skip(i*13).Take(13)
                 .OrderByDescending(c=>Suits.IndexOf(c[0])).ThenByDescending(Rank).ToList();
         }while(Hands.Any(h=>Points(h)<4));
+        Original=Hands.Select(h=>h.ToArray()).ToArray();
     }
     public string[] Options(){
         if(Phase=="bidding")return new[]{"P"}.Concat(Bids.Skip(Array.IndexOf(Bids,Contract)+1)).ToArray();
@@ -39,6 +41,16 @@ public sealed class BridgeDeal {
         var hand=Hands[Turn];
         var required=hand.Where(c=>Trick.Count==0?!Broken&&c[0]!=Trump:c[0]==Trick[0].card[0]).ToArray();
         return required.Length>0?required:hand.ToArray();
+    }
+    public int SideTricks=>Tricks[Declarer]+(Partner==Declarer?0:Tricks[Partner]);
+    public int Target=>6+Contract[0]-'0';
+    public string Timeout(){
+        if(Phase=="bidding")return "P";
+        if(Phase=="calling"){
+            var missing=Deck.Except(Hands[Turn]);
+            return missing.LastOrDefault(c=>c[1]=='A')??missing.First();
+        }
+        return Options().OrderBy(Rank).First();
     }
     bool Beats(string a,string b)=>a[0]==b[0]?Rank(a)>Rank(b):a[0]==Trump;
     (int seat,string card) Best()=>Trick.Aggregate((a,b)=>Beats(b.card,a.card)?b:a);
@@ -61,8 +73,8 @@ public sealed class BridgeDeal {
             if(Trick.Count<4){Turn=(Turn+1)%4;return;}
             Turn=Winner=Best().seat;Tricks[Turn]++;
             Last=Trick.ToArray();Trick.Clear();
-            int level=Contract[0]-'0',target=6+level;
-            int got=Tricks[Declarer]+(Partner==Declarer?0:Tricks[Partner]);
+            int level=Contract[0]-'0',target=Target;
+            int got=SideTricks;
             Made=got>=target;
             int remaining=13-Tricks.Sum();
             if(!Made&&got+remaining>=target)return;
