@@ -8,7 +8,7 @@ Development build only. The legacy web client and production routing stay intact
 | Last Train | train | Shared nights with 19 roles and 5–12 seats, sequential practice with 14 selectable roles, reports, discussion, weighted votes, ghost guesses, whispers and a journey log |
 | Hidden Alliance | bridge | Bidding, partner calls, trick collection, timers, standings and deal reviews |
 | Last Laugh | last-laugh | 3–10 seats, opponent swaps, draws, pairs, Joker elimination and draw history |
-| The Grand Con | grand-con | Museum floor travel by tap, WASD or arrows, E for a nearby job, R to report, cooperative statues, tasks, bots and 45/60/90-second discussions. Practice messages stay local. Ghost messages are excluded from the final meeting record. |
+| The Grand Con | grand-con | Museum floor travel by tap, WASD or arrows, E for the highlighted action, R to report, cooperative statues, tasks, bots and 45/60/90-second discussions. Practice messages stay local. Ghost messages are excluded from the final meeting record. |
 | Grand Con Gallery | gallery | 4–12 seats, illustrated lots, rotating forgers, original-clue checks, editable claims, timed votes and case files |
 
 The arcade branch assembles these six branches and the avatars branch. Shared artwork lives in ../shared-unity, including the 46 converted characters. Characters equips free looks for the current practice session. Both shops provide previews only. Keep this build private because it contains development practice for restricted titles.
@@ -70,7 +70,9 @@ Eliminated travellers can choose Ghost climb. Starting closes the unused whisper
 
 In Last Train local rooms, choose Reactions during social phases. Suspicion pins shows public totals. Your private card identifies your own pin and personal quest. After the journey, choose Journey summary for roles, awards, quests, weighted ballots, night actions and session standings.
 
-In The Grand Con, approach a statue and select its action. Drag the handle into green or hold Space. Two players must pull together for six seconds. If your helper leaves, keep pulling to preserve progress. Select Leave statue to return to the floor.
+In The Grand Con, discussion lasts 45, 60 or 90 seconds. You can start voting after the first ten seconds. Choose a player or Skip, then select Seal vote to confirm. You can change the selection before sealing. An unsealed vote counts as Skip after 25 seconds. A tie removes nobody. The verdict shows the ballots for eight seconds.
+
+To move a statue, approach it and select its action. Drag the handle into green or hold Space. Two players must pull together for six seconds. If your helper leaves, keep pulling to preserve progress. Select Leave statue to return to the floor.
 
 A locked door reopens after 12 seconds and power returns after 20 seconds. To restore either sooner, approach the locked door from either side or visit Security for power. Finish the repair before the displayed countdown ends. Thieves can check their shared 35-second cooldown on the private card.
 
