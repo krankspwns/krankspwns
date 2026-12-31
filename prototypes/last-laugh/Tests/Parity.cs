@@ -15,6 +15,8 @@ public class PartyTable {
     public class View {
         public string game,title,phase,detail;
         public bool poll;
+        public int hiddenCount,drawNumber,shuffleAction=-1,sourceSeat=-1,targetSeat=-1;
+        public string pairRank,drawNotice;
         public string[] actors,names,cards,options;
         public int active=-1,selected=-1;
         public int[] handActions;
@@ -59,7 +61,16 @@ class Parity {
             v=table.Step(i%4);
             for(int n=0;v.cards!=null&&n<2000;n++){
                 Check(v.actors[0]=="fox"&&v.names.Length==3+i%4);
-                Check(v.poll);
+                Check(v.poll&&v.drawNumber==n);
+                Check(v.hiddenCount==v.options.TakeWhile(o=>o.StartsWith("Card ")).Count());
+                Check((v.hiddenCount>0)==(v.active==0));
+                Check((v.shuffleAction>=0)==(v.handActions!=null));
+                if(n==0)Check(v.sourceSeat==-1&&v.targetSeat==-1&&v.pairRank==null);
+                else{
+                    Check(v.sourceSeat>=0&&v.targetSeat>=0&&v.sourceSeat!=v.targetSeat);
+                    Check(!v.drawNotice.Contains("JK"));
+                    if(v.pairRank!=null)Check(v.drawNotice.Contains("Paired "+v.pairRank));
+                }
                 bool human=v.active==0;
                 if(human&&i%3==1){v=table.Step(0);Check(!v.detail.Contains("Time up"));continue;}
                 string before=v.phase;

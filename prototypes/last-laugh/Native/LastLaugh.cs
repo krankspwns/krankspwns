@@ -13,7 +13,8 @@ public sealed class LastLaugh {
     readonly List<Action> actions=new();
     JokerRound round;
     int selected=-1;
-    string notice="";
+    string notice="",pairRank;
+    int previousSource=-1,previousTarget=-1;
     readonly Func<long> clock;
     long deadline;
     int seconds=40;
@@ -28,12 +29,14 @@ public sealed class LastLaugh {
     }
     void Deal(int count){
         round=new JokerRound(count,random);
+        previousSource=previousTarget=-1;pairRank=null;
         selected=-1;notice="Opening pairs cleared";
         SetDeadline();
     }
     void Take(int index){
         int from=round.Source,to=round.Taker;
-        var pair=round.Draw(index);
+        previousSource=from;previousTarget=to;
+        var pair=pairRank=round.Draw(index);
         selected=-1;
         notice=names[to]+" drew from "+names[from]+(pair==null?"":"   •   Paired "+pair);
         SetDeadline();
@@ -58,6 +61,10 @@ public sealed class LastLaugh {
         int count=round?.Hands.Length??6;
         var view=new PartyTable.View{game="last-laugh",title="LAST LAUGH",
             actors=actors.Take(count).ToArray(),names=names.Take(count).ToArray()};
+        if(round!=null){
+            view.drawNumber=round.Turn;view.drawNotice=notice;view.pairRank=pairRank;
+            view.sourceSeat=previousSource;view.targetSeat=previousTarget;
+        }
         if(round==null){
             view.phase="Pass the Joker   /   "+seconds+"s per turn";
             view.detail="Draw a hidden card from your neighbour. Matching ranks leave the table. Whoever holds the Joker at the end loses.";
@@ -80,13 +87,14 @@ public sealed class LastLaugh {
             view.detail=notice;
             if(round.Taker==0)view.detail+="   •   "+Math.Max(0,(deadline-clock()+999)/1000)+"s left";
             if(round.Taker==0){
+                view.hiddenCount=hands[round.Source].Count;
                 foreach(int slot in Enumerable.Range(0,hands[round.Source].Count))
                     Add("Card "+(slot+1),()=>Take(slot));
             }
             if(round.CanMove){
                 view.selected=selected;
                 view.detail+=selected<0?"   •   Tap a card to move it":"   •   Tap its destination or tap again to cancel";
-                Add("Shuffle mine",()=>{round.ShuffleMine();selected=-1;});
+                view.shuffleAction=Add("Shuffle mine",()=>{round.ShuffleMine();selected=-1;});
                 view.handActions=Enumerable.Range(0,hands[0].Count).Select(slot=>
                     Add((selected<0?"Move ":"To ")+(slot+1),()=>Select(slot))).ToArray();
             }else if(round.Source==0)view.detail+="   •   Your hand is locked for this draw";
