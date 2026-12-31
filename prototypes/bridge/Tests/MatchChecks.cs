@@ -87,7 +87,28 @@ public sealed partial class BridgeMatch {
                 if(deal.Phase=="bidding")expected.Add("...");
                 while(expected.Count%4!=0)expected.Add(null);
                 Check(grid.auction.SequenceEqual(expected.Skip(Math.Max(0,expected.Count-16))),"Auction rotation");
+                var top=deal.Calls.LastOrDefault(c=>c.call!="P");
+                if(top.call==null)Check(grid.highCell==-1&&grid.HighSeat==-1,"Phantom bid");
+                else Check(grid.HighSeat==top.seat&&grid.auction[grid.highCell]==Bid(top.call),"Highest bid after pass");
                 if(op!="end")deal.Act(op);
+            }
+        }
+        for(int dealer=0;dealer<4;dealer++)
+        for(int holder=0;holder<4;holder++){
+            var deal=new BridgeDeal(dealer+1,new Random(721));
+            foreach(string bid in new[]{"1N","P","P","P"})deal.Act(bid);
+            deal.Act(deal.Hands[holder][0]);
+            foreach(bool revealed in new[]{false,true}){
+                deal.Revealed=revealed;
+                for(int viewer=0;viewer<4;viewer++){
+                    string role=PrivateRole(deal,viewer);
+                    Check(viewer==dealer?role.Contains(holder==dealer?"solo":"declarer"):
+                        viewer==holder?role.Contains(revealed?"declarer’s partner":"secret partner"):
+                        role.Contains("defender"),"Private team guidance");
+                    var table=new BridgeTable(deal,viewer,"",0,false,()=>0,new int[4],null);
+                    Check(table.partner==(revealed?holder:-1)&&table.HighSeat==-1&&
+                        table.declarerWon.HasValue==revealed,"Private role exposed on public table");
+                }
             }
         }
         Check(m.seconds==60,"Default time");
@@ -149,6 +170,8 @@ public sealed partial class BridgeMatch {
                         table.partner==(d.Revealed?d.Partner:-1),"Public seat labels");
                     if(d.Revealed)Check(table.declarerWon==d.SideTricks&&table.defendersWon==d.Tricks.Sum()-d.SideTricks,"Team trick totals");
                     else Check(table.declarerWon==null&&table.defendersWon==null,"Hidden team progress leaked");
+                    string role=PrivateRole(d,m.seat);
+                    Check(v.secret.StartsWith(role)&&!v.detail.Contains(role)&&!v.phase.Contains(role),"Private role location");
                     bool known=d.Revealed||m.seat==d.Partner;
                     Check(v.secret.Contains("Declarer side")==known,"Team count privacy");
                     if(!d.Revealed){Check(v.phase.Contains("Partner hidden"),"Hidden partner");hidden++;}
