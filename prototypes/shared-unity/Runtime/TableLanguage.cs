@@ -86,7 +86,7 @@ partial class OfflineRoom {
         if(lang.index==0||section<0)return original;
         var item=pool[index];
         string note=item.group!=0?lang.Pick("","仅供预览，余额和物品不会改变。","僅供預覽，餘額和物品不會改變。"):
-            item==selected?lang.Pick("","已装备","已裝備"):lang.Pick("","仅在本次练习中装备","僅在本次練習中裝備");
+            item==selected?lang.Pick("","已装备","已裝備"):lang.Pick("","设为访客角色","設為訪客角色");
         return lang.Caption(item.price)+"    /    "+(index+1)+" / "+pool.Length+"\n"+note;
     }
     public string CollectionHeading(TableLanguage lang,string original){
