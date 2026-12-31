@@ -143,6 +143,7 @@ public sealed partial class PartyTable : MonoBehaviour {
        waiting=false;
        var next=pending;pending=null;
        next.RestoreEditor(state);
+       BindRoomActivity(next);
        if(state==null||!state.poll||state.game!=next.game||state.phase!=next.phase){
           changed=Time.time;scroll=Vector2.zero;page=0;privateOpen=false;
        }
@@ -154,7 +155,7 @@ public sealed partial class PartyTable : MonoBehaviour {
     if(waiting&&Time.realtimeSinceStartup-sent>10)error="Rules process timed out. Check the player log.";
     UpdateActivity(state?.activity,!privacy.Hidden&&!waiting&&!privateOpen);
     if(seats==null)return;
-    if(state.poll&&!waiting&&!privateOpen&&!Input.GetMouseButton(0)&&Time.realtimeSinceStartup-lastPoll>(state.map!=null&&state.map.Length>0?.1f:.5f))Send(-2);
+    if(state.poll&&!waiting&&!privateOpen&&(!Input.GetMouseButton(0)||!string.IsNullOrEmpty(state.roomActivity))&&Time.realtimeSinceStartup-lastPoll>(state.map!=null&&state.map.Length>0?.1f:.5f))Send(-2);
     stage.Animate(reduce?0:Time.time);
     float phaseTime=Mathf.Clamp01((Time.time-changed)/.84f);
     stage.Strike(reduce?null:state.hits,state.champions,seats,phaseTime,SeatScale);
@@ -272,6 +273,7 @@ public sealed partial class PartyTable : MonoBehaviour {
        bool held=GUI.RepeatButton(new Rect(465,480,350,65),"Hold to lean in")||Input.GetKey(KeyCode.Space);
        if(Event.current.type==EventType.Repaint){
           var b=state.balance(Time.unscaledDeltaTime,held);
+          if(b.progress>=1&&state.roomActivity=="balance"&&!waiting)Send(-4);
           Label(new Rect(60,368,1160,44),b.progress>=1?"Sharp ears tonight":state.detail,20,Color.white);
           Box(new Rect(190,416,900,28),new Color(.28f,.15f,.15f));
           Box(new Rect(532,416,216,28),new Color(.08f,.55f,.36f));
