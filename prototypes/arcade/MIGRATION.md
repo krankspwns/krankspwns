@@ -12,6 +12,12 @@ No game has native player sign-off yet. Offline checks cover rules and menu rout
 | Gallery | C# practice for 4–12 seats with eight illustrated cases, rotating forgers, guided and timed turns, editable claims, private bot audits, verdicts, case files and team standings | Unity player checks, artwork and reveal animation review, live room timing and owner-authorized rooms |
 | Shared | 46 converted avatars with three fitting room clips each, prototype stages, private views, six practice guides, offline practice menu, native practice routing, desktop menu, character selector, shop previews, local room service and direct C# guest client | Native socket verification, legacy UI and animation parity, avatar equipment, accessibility, audio, interactive tutorials, languages, touch and mobile builds, guest/account access, inventory, progression, friends, invites, shops and room services |
 
+## Gallery private actions
+
+In practice, the rotating forger previews a replacement on the private card. Players can change targets before confirming. A private check reveals one other player’s original clue and keeps the current claim draft intact. The clock continues while the card is open.
+
+Across 180 guided matches the tests exercised one check per match and compared forgery previews with the delivered clues. The 36 timed matches covered sealed choices and forger eligibility. A separate 12-seat test verified that a pending choice survived polling and that confirmation at expiry spent no check. All 24 arcade scenarios exercised private checks through the local controller. Unity still needs a hands-on check for scrolling, visibility, target selection and card closure on phase changes.
+
 ## Gallery results and case files
 
 Each settled lot preserves the explanation, vote groups, changed clue, original documents and claims independently of later rounds. Verdict, Votes and True clues share the same archived record. Standings reveal the Truth Team and Lie Team, highlight winning seats, clear the private dossier and allow pace changes before replay.

@@ -111,7 +111,7 @@ You can edit a completed call before the window closes or choose Reveal now. Una
 
 ## Gallery practice
 
-At table selection, cycle Guided pace to Timed auto or choose a 60, 90 or 120 second discussion. Auto allows 10 seconds per player with a 60-second minimum. The forger has 30 seconds to seal one replacement. If they miss the deadline, the game chooses an eligible clue. Review your private card after delivery. You have one audit per match. House bots can also use one private audit when claims disagree. Each report helps only its reader on that lot. Bots give quoted evidence more weight than a bare stance.
+At table selection, cycle Guided pace to Timed auto or choose a 60, 90 or 120 second discussion. Auto allows 10 seconds per player with a 60-second minimum. The forger has 30 seconds to seal one replacement. If they miss the deadline, the game chooses an eligible clue. Open Private card to preview the original and replacement clues, then confirm the change. During discussion, select another player on the card and confirm to see their original clue. You have one audit per match. The clock runs while the card is open. House bots can also use one private audit when claims disagree. Each report helps only its reader on that lot. Bots give quoted evidence more weight than a bare stance.
 
 In timed play, bots post and vote at different times. A new or edited claim can prompt a private audit. Your vote locks when you submit it. The verdict appears when everyone has voted or the timer runs out.
 

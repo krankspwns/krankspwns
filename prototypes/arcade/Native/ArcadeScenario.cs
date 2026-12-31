@@ -20,10 +20,15 @@ public sealed partial class PartyTable {
     static IEnumerable<int> Scenario(Func<View> current,Action<string> capture,Action<string> pose){
         View Read(){
             var v=current();
-            Expect(v!=null&&v.options!=null&&(v.options.Length>0||v.poll),"No interactive view");
+            Expect(v!=null&&v.options!=null&&(v.options.Length>0||v.poll||(v.activity as GalleryExhibit)?.card?.forging==true),"No interactive view");
             Expect(v.actors?.Length>0&&v.names?.Length==v.actors.Length,"Invalid seats in "+v.game);
             Expect(v.options.All(s=>!string.IsNullOrWhiteSpace(s)),"Empty action in "+v.game);
             return v;
+        }
+        int Forge(){
+            var card=((GalleryExhibit)Read().activity).card;
+            Expect(card!=null&&card.forging&&card.Select(card.targets[0])&&card.Confirm(),"Missing private change");
+            return -2;
         }
         int Choose(string label){
             var v=Read();
@@ -156,10 +161,15 @@ public sealed partial class PartyTable {
                     break;
                 case "gallery":
                     yield return Choose("12 players");
-                    if(Read().draft==null)yield return 0;
+                    if(Read().draft==null)yield return Forge();
                     Expect(Read().draft!=null&&Read().countCodePoints,"Missing claims board");
                     Expect(Read().activity is GalleryExhibit lot&&lot.tile>=0&&lot.tile<8&&lot.verdict==null,"Premature verdict");
                     Read().draft="Check the seal";
+                    var check=((GalleryExhibit)Read().activity).card;
+                    Expect(check!=null&&!check.forging&&check.Select(1)&&check.Confirm(),"Missing private check");
+                    yield return -2;
+                    Expect(Read().secret.Contains("Original clue")&&Read().draft=="Check the seal"&&
+                        ((GalleryExhibit)Read().activity).card==null,"Lost private report or claim draft");
                     yield return Choose("Claim REAL.");
                     Expect(Read().detail.Contains("Check the seal"),"Lost claim");
                     yield return Choose("Vote REAL");
@@ -171,7 +181,7 @@ public sealed partial class PartyTable {
                     while(Read().options.Contains("Next lot")){
                         Expect(++lotCount<=5,"Gallery failed to settle");
                         yield return Choose("Next lot");
-                        if(Read().draft==null)yield return 0;
+                        if(Read().draft==null)yield return Forge();
                         yield return Choose("Claim Unsure");
                         yield return Choose("Vote FAKE");
                         Expect(Read().champions==null&&((GalleryExhibit)Read().activity).lieTeam==null,"Early team reveal");
