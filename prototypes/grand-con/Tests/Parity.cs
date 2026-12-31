@@ -36,9 +36,9 @@ partial class MuseumTasks {
                 for(int i=0;i<6;i++)for(int t=0;t<3&&m.answers[i]!=goal[i];t++)v=m.Step(i);
             }
             clock=Minimum[kind]-1;Check(!m.Step(-2).options.Contains("Finish"));
-            clock++;v=m.Step(-2);Click("Finish");Check(v.detail=="Task complete");
+            clock=seed%2==0?Minimum[kind]:90000;v=m.Step(-2);Click("Finish");Check(v.detail=="Task complete");
             Console.WriteLine(JsonSerializer.Serialize(new {kind,m.target,m.right,m.answers}));
-            Click("Retry");clock+=90000;Check(m.Step(0).detail=="Time expired");
+            Click("Retry");clock+=90001;Check(m.Step(0).detail=="Time expired");
             Check(m.Step(1).options.Length==4);
         }
     }

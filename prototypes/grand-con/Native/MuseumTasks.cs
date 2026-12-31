@@ -11,6 +11,7 @@ partial class MuseumTasks {
     static readonly string[] Colors={"Red","Teal","Blue","Gold","Pink","White"};
     static readonly string[] Zones={"NW","North","NE","West","East","SW","SE"};
     static readonly string[] Elbows={"NE","ES","SW","WN"};
+    internal const int ChallengeLimit=90000;
     internal static int BotDuration(int kind)=>Minimum[kind]+700;
     static readonly int[] Minimum={6000,8000,6000,4500};
     readonly List<Action> actions=new();
@@ -58,7 +59,7 @@ partial class MuseumTasks {
     public bool Complete=>outcome=="Task complete";
     public bool Stopped=>task<0||outcome!=null;
     public PartyTable.View Step(int index){
-        if(task>=0 && outcome==null && now()-start>=90000)outcome="Time expired";
+        if(task>=0 && outcome==null && now()-start>ChallengeLimit)outcome="Time expired";
         else if(index>=0 && index<actions.Count)actions[index]();
         actions.Clear();
         var options=new List<string>();
