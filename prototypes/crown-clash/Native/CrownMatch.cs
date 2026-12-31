@@ -16,6 +16,7 @@ public sealed partial class CrownMatch {
     readonly string[][] cards=new string[12][];
     readonly int[] score=new int[12],hits=new int[12];
     int selected,row,picks;
+    CrownArrange arrangement;
     public CrownMatch(string avatar,Random random=null,Func<long> clock=null){
         var watch=System.Diagnostics.Stopwatch.StartNew();
         now=clock??(()=>watch.ElapsedMilliseconds);
@@ -35,13 +36,19 @@ public sealed partial class CrownMatch {
         row=selected=-1;picks=0;StartClock();
     }
     public PartyTable.View Step(int action){
+        var hand=arrangement;
+        if(action!=-2||hand?.submitted==true)arrangement=null;
         var input=callBoard;callBoard=null;
         if(action==-1){setup=false;Deal();}
         else if(!Expire()){
-            if(guessing&&action==-2&&input!=null&&input.requestedRow>=0)
+            if(!setup&&row<0&&action==-2&&hand?.submitted==true){
+                if(hand.moving)selected=hand.source;
+                Choose(hand.target);
+            }else if(guessing&&action==-2&&input!=null&&input.requestedRow>=0)
                 SetCall(input.requestedRow,input.requestedTarget);
             else if(action>=0)Choose(action);
         }
+        if(row>=0||setup)arrangement=null;
         var v=new PartyTable.View{game="crown-clash",title="CROWN CLASH",names=names.Take(count).ToArray(),actors=actors.Take(count).ToArray(),active=0};
         if(setup){
             v.phase="Practice settings";
@@ -51,6 +58,7 @@ public sealed partial class CrownMatch {
         }else if(row<0){
             v.phase="Arrange seven cards   /   Tap two to swap";
             v.detail="1   High      2   Low      3–4   Closest to 10.5      5–7   Strongest pattern";
+            v.activity=arrangement??=new CrownArrange();
             v.poll=true;
             int ready=seats.Count(i=>i!=0&&now()>=botReady[i]);
             v.detail+="    /    Ready "+ready+" of "+count;

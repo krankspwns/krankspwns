@@ -36,7 +36,45 @@ sealed partial class CrownMatch {
         m.Step(-1);v=m.Step(7);
         Check(Board().decided==0&&Board().targets.All(x=>x==-2),"new deal reset");
     }
+    static void CheckArrangement(){
+        long time=0;
+        var m=new CrownMatch("cat",new Random(233),()=>time);
+        var v=m.Step(-1);
+        void Check(bool ok,string key){if(!ok)throw new Exception("Arrangement "+key);}
+        CrownArrange Board()=>(CrownArrange)v.activity;
+        for(int a=0;a<7;a++)for(int b=0;b<7;b++){
+            var hand=Board();
+            var expected=v.cards.ToArray();
+            Check(hand.Begin(a,0,0,0,9)&&!hand.Begin(b,0,0,0,10),"capture");
+            v=m.Step(-2);
+            Check(Board()==hand,"clock poll");
+            Check(hand.Point(b,120,0,.08f,9,true)==(a!=b),"drop");
+            if(a!=b)(expected[a],expected[b])=(expected[b],expected[a]);
+            v=m.Step(-2);
+            Check(v.cards.SequenceEqual(expected)&&v.selected==-1,"atomic swap");
+            Check(m.Step(-2).cards.SequenceEqual(expected),"once");
+        }
+        var h=Board();
+        Check(!h.Begin(7,0,0,0,null)&&h.Begin(0,0,0,0,2)&&!h.Track(1,false),"finger change");
+        Check(h.Begin(0,0,0,0,1)&&!h.Track(1,true),"interrupted");
+        Check(h.Begin(0,0,0,0,1)&&!h.Point(1,9,0,.02f,1,true)&&h.source<0,"early scroll");
+        Check(h.Begin(0,0,0,0,null)&&!h.Point(-1,9,0,.02f,null,true)&&h.source<0,"outside");
+        Check(h.Begin(2,0,0,0,null)&&h.Point(2,4,0,.02f,null,true),"tap");
+        v=m.Step(-2);
+        Check(v.selected==2,"tap selects");
+        var first=v.cards;
+        Check(Board().Begin(1,0,0,0,null)&&Board().Point(6,99,0,.02f,null,true),"mouse drag");
+        v=m.Step(-2);
+        Check(v.selected==-1&&v.cards[2]==first[2]&&v.cards[1]==first[6],"selection replaced");
+        m.Step(9);m.Step(5);v=m.Step(4);
+        first=v.cards;
+        Check(Board().Begin(2,0,0,0,null)&&Board().Point(4,99,0,1,null,true),"timeout drag");
+        time=m.arrangeEnd;
+        v=m.Step(-2);
+        Check(v.activity is CrownCalls&&v.cards==null&&first.SequenceEqual(m.cards[0]),"deadline wins");
+    }
     public static void CheckClocks(){
+        CheckArrangement();
         CheckCallGrid();
         long t=10000;
         var m=new CrownMatch("cat",new Random(25),()=>t);
