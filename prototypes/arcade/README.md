@@ -72,6 +72,8 @@ In Last Train local rooms, choose Reactions during social phases. Suspicion pins
 
 In The Grand Con, approach a statue and select its action. Drag the handle into green or hold Space. Two players must pull together for six seconds. If your helper leaves, keep pulling to preserve progress. Select Leave statue to return to the floor.
 
+A locked door reopens after 12 seconds and power returns after 20 seconds. To restore either sooner, approach the locked door from either side or visit Security for power. Finish the repair before the displayed countdown ends. Thieves can check their shared 35-second cooldown on the private card.
+
 Opening the built arcade player without the launcher selects offline practice. All six practice tables run in C#. Characters, Shop and Royal Shop work offline with session-only free equipment and preview-only paid items. Use the launcher for local rooms. The Grand Con is a playtest with 5–12 seats including bots. In the museum briefing choose Practice tasks to rehearse or Enter museum to play. At meetings, compare witness accounts and alibis. Bots can skip a vote, and a thief can bluff about checking an exhibit. Click a room on the map or choose its name from the actions. The build script uses Node for validation. The original JS version remains available for comparison. The tests exercise the data exchanged with Unity. They do not run the Unity player.
 
 ## Remaining acceptance work
