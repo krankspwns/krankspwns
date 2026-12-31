@@ -45,6 +45,20 @@ public sealed partial class PartyTable {
             for(int route=0;route<home.routes.Length;route++){
                 Expect(sandbox.Dispatch(home,route)&&sandbox.PracticeAccessory(sandbox.pending)==i,"Practice outfit");
                 var practice=sandbox.pending;
+                if(practice.game=="bridge"){
+                    for(int wearer=0;wearer<4;wearer++){
+                        var shuffled=BridgeMatch.ShuffledOutfit("cat",wearer);
+                        Expect(shuffled.practiceSeat==wearer&&shuffled.names[wearer]=="You"&&
+                            sandbox.PracticeAccessory(shuffled)==i,"Shuffled accessory lost");
+                        shuffled.localRoom=true;
+                        Expect(sandbox.PracticeAccessory(shuffled)==-1,"Room inherited shuffled outfit");
+                        shuffled.localRoom=false;
+                        foreach(int invalid in new[]{-1,4,(wearer+1)%4}){
+                            shuffled.practiceSeat=invalid;
+                            Expect(sandbox.PracticeAccessory(shuffled)==-1,"Accessory moved to another player");
+                        }
+                    }
+                }
                 practice.localRoom=true;
                 Expect(sandbox.PracticeAccessory(practice)==-1,"Room inherited practice inventory");
                 practice.localRoom=false;
@@ -74,10 +88,14 @@ public sealed partial class PartyTable {
             var cues=new HashSet<string>();
             string staged=null;
             var tutorial=new PracticeGuide();
-            View beforeTutorial=null;
+            View beforeTutorial=null,beforeShuffle=null;
             void Capture(string key){
                 if(key.StartsWith("outfit-")){
                     Expect(staged==key&&table.PracticeAccessory(table.pending)==0,"Missing practice hat");
+                    if(key=="outfit-bridge-shuffled"){
+                        Expect(table.pending.practiceSeat==3&&beforeShuffle!=null,"Missing rotated outfit");
+                        table.pending=beforeShuffle;beforeShuffle=null;
+                    }
                     table.offline=guestInventory;
                     Expect(!table.offline.OwnsAccessory(0),"Fixture changed guest inventory");
                 }
@@ -106,6 +124,10 @@ public sealed partial class PartyTable {
                 if(sample.StartsWith("outfit-")){
                     Expect(table.PracticeAccessory(table.pending)==-1,"Unexpected guest gear");
                     table.offline=OutfitFixture(table.pending.actors[0],0);
+                    if(sample=="outfit-bridge-shuffled"){
+                        beforeShuffle=table.pending;
+                        table.pending=BridgeMatch.ShuffledOutfit(table.offline.SelectedAvatar,3);
+                    }
                     staged=sample;return;
                 }
                 if(sample=="train-notebook"||sample=="train-sketch"||sample=="train-reports"){
@@ -482,7 +504,7 @@ public sealed partial class PartyTable {
             }
             Expect(cues.Contains("crown-clash/Deal")&&cues.Contains("bridge/Deal")&&cues.Contains("bridge/Slide")&&
                 cues.Contains("last-laugh/Deal"),"Missing card effects in "+string.Join(",",cues));
-            Expect(seen.Count==303&&seen.Contains("joker-landing")&&seen.Contains("crown-pocket")&&seen.Count(k=>k.StartsWith("outfit-"))==6&&seen.Contains("museum-markers")&&seen.Count(k=>k.EndsWith("-profile"))==3&&seen.Count(k=>k.StartsWith("wear-"))==6&&seen.Contains("wear-cat-hat-peak")&&seen.Contains("wear-dragon-firewing")&&seen.Count(k=>k.StartsWith("gear-"))==14&&seen.Contains("museum-carry")&&seen.Contains("bridge-flight")&&seen.Contains("bridge-calm")&&seen.Contains("train-reports")&&seen.Contains("train-sketch")&&seen.Contains("train-notebook")&&seen.Contains("crown-grid")&&seen.Contains("gallery-edit")&&seen.Contains("museum-touch")&&seen.Contains("museum-cooldown")&&seen.Count(k=>k.EndsWith("-jump-a")||k.EndsWith("-jump-b"))==6&&seen.Contains("bridge-progress")&&seen.Count(k=>k.StartsWith("roles-"))==3&&seen.Contains("crown-session")&&seen.Contains("gallery-first-case")&&seen.Contains("museum-full")&&seen.Count(k=>k.StartsWith("leave-"))==6&&seen.Contains("joker-recent")&&seen.Contains("joker-flip")&&seen.Contains("joker-calm")&&seen.Contains("bridge-review")&&seen.Contains("bridge-history")&&seen.Contains("train-awards")&&seen.Contains("calls-first")&&seen.Contains("calls-final")&&seen.Contains("ballot-zh")&&seen.Contains("ballot-zht")&&seen.Contains("floor-zh")&&seen.Contains("floor-zht")&&seen.Contains("museum-history-zh")&&seen.Contains("museum-history-zht")&&seen.Contains("brief-zh")&&seen.Contains("brief-zht")&&seen.Count(k=>k.StartsWith("guide-"))==12&&seen.Contains("language-zh")&&seen.Contains("language-zht")&&seen.Count(k=>k.StartsWith("hint-"))==6&&seen.Count(k=>k.StartsWith("example-"))==12&&!tutorial.Open&&seen.Contains("museum-close")&&seen.Contains("museum-guests")&&seen.Count(IsGallerySample)==7&&seen.Contains("train-aisle")&&seen.Contains("train-cabin")&&seen.Count(IsTrainSample)==13&&seen.Contains("joker-seating")&&seen.Count(IsJokerPrivateSample)==6&&seen.Contains("joker-final")&&seen.Contains("joker-pairs")&&seen.Contains("last-laugh-three")&&seen.Contains("last-laugh")&&seen.Contains("bridge-bid")&&seen.Contains("bridge-call")&&seen.Contains("bridge-lead")&&seen.Contains("museum-briefing")&&seen.Contains("crown-calls")&&seen.Contains("crown-showdown")&&seen.Contains("gallery-claims")&&seen.Contains("gallery-ballot")&&staged==null,"Missing capture");
+            Expect(seen.Count==304&&seen.Contains("outfit-bridge-shuffled")&&seen.Contains("joker-landing")&&seen.Contains("crown-pocket")&&seen.Count(k=>k.StartsWith("outfit-"))==7&&seen.Contains("museum-markers")&&seen.Count(k=>k.EndsWith("-profile"))==3&&seen.Count(k=>k.StartsWith("wear-"))==6&&seen.Contains("wear-cat-hat-peak")&&seen.Contains("wear-dragon-firewing")&&seen.Count(k=>k.StartsWith("gear-"))==14&&seen.Contains("museum-carry")&&seen.Contains("bridge-flight")&&seen.Contains("bridge-calm")&&seen.Contains("train-reports")&&seen.Contains("train-sketch")&&seen.Contains("train-notebook")&&seen.Contains("crown-grid")&&seen.Contains("gallery-edit")&&seen.Contains("museum-touch")&&seen.Contains("museum-cooldown")&&seen.Count(k=>k.EndsWith("-jump-a")||k.EndsWith("-jump-b"))==6&&seen.Contains("bridge-progress")&&seen.Count(k=>k.StartsWith("roles-"))==3&&seen.Contains("crown-session")&&seen.Contains("gallery-first-case")&&seen.Contains("museum-full")&&seen.Count(k=>k.StartsWith("leave-"))==6&&seen.Contains("joker-recent")&&seen.Contains("joker-flip")&&seen.Contains("joker-calm")&&seen.Contains("bridge-review")&&seen.Contains("bridge-history")&&seen.Contains("train-awards")&&seen.Contains("calls-first")&&seen.Contains("calls-final")&&seen.Contains("ballot-zh")&&seen.Contains("ballot-zht")&&seen.Contains("floor-zh")&&seen.Contains("floor-zht")&&seen.Contains("museum-history-zh")&&seen.Contains("museum-history-zht")&&seen.Contains("brief-zh")&&seen.Contains("brief-zht")&&seen.Count(k=>k.StartsWith("guide-"))==12&&seen.Contains("language-zh")&&seen.Contains("language-zht")&&seen.Count(k=>k.StartsWith("hint-"))==6&&seen.Count(k=>k.StartsWith("example-"))==12&&!tutorial.Open&&seen.Contains("museum-close")&&seen.Contains("museum-guests")&&seen.Count(IsGallerySample)==7&&seen.Contains("train-aisle")&&seen.Contains("train-cabin")&&seen.Count(IsTrainSample)==13&&seen.Contains("joker-seating")&&seen.Count(IsJokerPrivateSample)==6&&seen.Contains("joker-final")&&seen.Contains("joker-pairs")&&seen.Contains("last-laugh-three")&&seen.Contains("last-laugh")&&seen.Contains("bridge-bid")&&seen.Contains("bridge-call")&&seen.Contains("bridge-lead")&&seen.Contains("museum-briefing")&&seen.Contains("crown-calls")&&seen.Contains("crown-showdown")&&seen.Contains("gallery-claims")&&seen.Contains("gallery-ballot")&&staged==null,"Missing capture");
         }
         Console.WriteLine("24 six-game practice checks passed with "+actions+" actions");
     }

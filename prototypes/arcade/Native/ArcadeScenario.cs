@@ -4,6 +4,18 @@ using System.Linq;
 
 // Freeze a separate deal during collection, after the called card is played.
 public sealed partial class BridgeMatch {
+    internal static PartyTable.View ShuffledOutfit(string avatar,int target){
+        var match=new BridgeMatch(avatar,new Random(929),()=>10000);
+        for(int i=0;i<100;i++){
+            match.Shuffle();
+            if(match.seat!=target)continue;
+            match.Start(2);
+            var v=match.Step(-2);
+            v.arcade=true;v.poll=false;
+            return v;
+        }
+        throw new InvalidOperationException("Missing shuffled seat");
+    }
     internal static PartyTable.View CollectedTrick(string avatar,bool leading=false){
         long time=10000;
         var match=new BridgeMatch(avatar,new Random(149),()=>time);
@@ -490,6 +502,11 @@ public sealed partial class PartyTable {
             pose("outfit-"+route);
             yield return FrameOnly;
             capture("outfit-"+route);
+            if(route=="bridge"){
+                pose("outfit-bridge-shuffled");
+                yield return FrameOnly;
+                capture("outfit-bridge-shuffled");
+            }
             foreach(string key in new[]{"example-retry-"+route,"guide-zh-"+route,"guide-zht-"+route,"example-solved-"+route}){
                 pose(key);
                 yield return FrameOnly;

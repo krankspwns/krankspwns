@@ -12,6 +12,12 @@ Active migration covers Last Laugh, Hidden Alliance, Crown Clash and Last Train.
 | Gallery | C# practice for 4–12 seats with eight illustrated cases, opening artwork and seller statements, rotating forgers, guided and timed turns, editable claims, private bot audits, animated verdicts and clue reveals, case files and team standings with confetti | Unity player checks, artwork and reveal animation review, live room timing and owner-authorized rooms |
 | Shared | 46 converted avatars with four fitting room clips each, 14 priced accessories with animated try-on and simulated owned equipment, prototype stages, private views, six practice guides with 18 interactive examples and optional turn hints, saved motion and effects choices, privacy muting, English and Chinese practice menus, native practice routing, desktop menu, character selector, shop previews, local room service and direct C# guest client | Native socket verification, legacy UI and animation parity, avatar equipment, accessibility, audio, guided turns on the table, per-game translations, touch and mobile builds, guest/account access, inventory, progression, friends, invites, shops and room services |
 
+## Equipment after shuffling seats
+
+Shared runtime `afff44c` and Hidden Alliance `1ef0b08` carry the local practice seat through setup, play and review. Equipment lookup and attachment use that seat even when a bot leads. The stage refreshes after the seat changes. Missing, invalid and mismatched seats cannot inherit the selected appearance item. Guest inventory stays empty and room messages are unchanged.
+
+The C# host verified 14 simulated owned items at all four shuffled seats, including wrong-seat and room isolation. Collection checks covered 46 models and 184 preview clips. Hidden Alliance passed 60 table deals and 5,539 move comparisons. All four active host projects compiled. The combined suite passed 24 scenarios, launches, local rooms, rules and assets. Unity reference compilation completed with 16 existing warnings. The new outfit-bridge-shuffled player check targets the fourth seat and checks the attachment socket. Native captures and real inventory integration remain outstanding.
+
 ## Hidden Alliance auction and private roles
 
 Bridge `b3bd64a` keeps the high bidder and bid visible through passes and partner selection. The private card explains solo, declarer, partner and defender roles. The public score strip still withholds team totals until the called card appears. Bid, partner selection and play controls now use the selected English, Simplified Chinese or Traditional Chinese captions.
@@ -1032,5 +1038,5 @@ The expanded C# parity run matched 16,117 draws across 240 games. The legacy JS 
 
 ## Next work
 
-Continue Last Laugh, Hidden Alliance, Crown Clash, Last Train and shared flows. Keep Gallery and The Grand Con paused. Run the 303-frame functional check when a licensed Unity environment is available. Require functional, visual and native evidence for every original title and shared flow before any performance handoff.
+Continue Last Laugh, Hidden Alliance, Crown Clash, Last Train and shared flows. Keep Gallery and The Grand Con paused. Run the 304-frame functional check when a licensed Unity environment is available. Require functional, visual and native evidence for every original title and shared flow before any performance handoff.
 Crown Clash matched 2,360 rows and 500 bot evaluations. Hidden Alliance matched 5,539 legal action sets and bot decisions over 120 deals. Use the same test commands as Last Laugh in crown-clash and bridge.
