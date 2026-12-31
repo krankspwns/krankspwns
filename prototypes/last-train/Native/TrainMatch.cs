@@ -47,7 +47,9 @@ public sealed partial class TrainMatch {
         PracticeSeats.Equip(actors,avatar);
         rng=random??new Random();
     }
+    TrainNotebook book;
     void Start(int role){
+        book=new TrainNotebook(names.Length);
         var others=new[]{role==2?0:2,role==1?0:1,10,10,10};
         roles=new[]{role}.Concat(others.OrderBy(_=>rng.Next())).ToArray();
         foreach(int i in all)alive[i]=true;
@@ -164,6 +166,7 @@ public sealed partial class TrainMatch {
             v.names=all.Select(i=>Name(i)+(alive[i]?"":"   OUT")).ToArray();
             v.secret=Roles[role]+"   /   "+Help[role]+"\n"+string.Join("\n",clues.Skip(Math.Max(0,clues.Count-5)));
             v.secret+=GhostRecord();
+            book.Attach(v);
             if(ghostPage!=null){
                 GhostActions(v,Add);
                 v.options=labels.ToArray();return v;

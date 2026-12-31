@@ -3,6 +3,7 @@ using System.Linq;
 using System.Text.Json;
 public sealed partial class TrainMatch {
     static void Main(){
+        NotebookChecks();
         SpecialChecks();
         CheckSequentialBots();
         TrainJourney.BotChecks();

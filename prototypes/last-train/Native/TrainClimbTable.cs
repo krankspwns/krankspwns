@@ -85,6 +85,7 @@ public sealed partial class PartyTable {
     }
     Vector2 oldPointer;
     partial void UpdateActivity(object activity,bool interactive){
+        if(!privateOpen||state?.notebook!=openBook)CloseBook();
         var next=activity as TrainClimb;
         if(next!=run){
             if(mountain){mountain.gameObject.SetActive(false);Destroy(mountain.gameObject);}
@@ -126,6 +127,7 @@ public sealed partial class PartyTable {
         view.localPosition=specter.localPosition+Vector3.up*.94f-view.localRotation*Vector3.forward*4.3f;
     }
     partial void DrawActivity(ref bool playing){
+        if(privateOpen&&state.notebook!=null&&run==null){playing=true;DrawBook(state.notebook);return;}
         if(run==null)return;
         playing=true;
         Box(new Rect(0,0,1280,85),Ink);

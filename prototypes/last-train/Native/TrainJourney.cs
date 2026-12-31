@@ -33,7 +33,9 @@ sealed partial class TrainJourney {
         random=rng;
         var watch=System.Diagnostics.Stopwatch.StartNew();now=()=>watch.ElapsedMilliseconds;
     }
+    TrainNotebook book;
     void Start(string role){
+        book=new TrainNotebook(size);
         preferred=role;
         var team=new List<string>{role};
         if(role=="trainee")team.Add(random.Next(2)==0?"medic":"inspector");
