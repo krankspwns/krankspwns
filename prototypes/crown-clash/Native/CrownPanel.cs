@@ -28,7 +28,7 @@ public sealed partial class PartyTable {
             sinceHit=show.thunder!=null?show.thunder.Recoil(elapsed,out index):show.eagle.Recoil(elapsed,out index);
             if(hidden||index<0){targets=null;elapsed=-1;return;}
             strikeTarget[0]=targets[index];
-        }else if(show.style=="katana"||show.kitsune!=null||show.wolf!=null||show.tarot!=null||show.kraken!=null){
+        }else if(show.style=="katana"||show.kitsune!=null||show.wolf!=null||show.tarot!=null||show.kraken!=null||show.dragon!=null){
             sinceHit=-1;
             for(int i=0;i<targets.Length;i++){
                 float delta=elapsed-(show.Contact(targets[i])-show.cascade);
@@ -229,6 +229,8 @@ public sealed partial class PartyTable {
             holeSample=default;
             bladeSample=default;
             eagleSample=default;
+            dragonSample=default;
+            if(show.dragon!=null&&!reduce&&!privacy.Hidden)DrawDragons(show.dragon,age-show.cascade);
             if(show.eagle!=null&&!reduce&&!privacy.Hidden)DrawEagles(show.eagle,age-show.cascade);
             thunderSample=default;
             if(show.thunder!=null&&!reduce&&!privacy.Hidden)DrawThunder(show.thunder,age-show.cascade);

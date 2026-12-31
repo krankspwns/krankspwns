@@ -23,6 +23,7 @@ sealed class CrownShowdown {
     public readonly CrownKraken kraken;
     public readonly CrownThunder thunder;
     public readonly CrownEagle eagle;
+    public readonly CrownDragon dragon;
     // Integrate the legacy post-freeze speed curve over 1.8 pause lengths.
     public static float Recover(float elapsed,float hit,float pause){
         if(elapsed<=hit)return elapsed;
@@ -34,6 +35,7 @@ sealed class CrownShowdown {
         if(index<0)index=targets.Length-1;
         return cascade+(style switch {
             "eagle"=>eagle.Release(index)+(seat!=targets[index]?.76f:0),
+            "dragon"=>dragon.Impact(index)+(seat!=targets[index]?.95f:0),
             "thunder"=>thunder.storms[index].Release+(seat!=targets[index]?1.3f:0),
             "kraken"=>kraken.Impact(index)+(seat!=targets[index]?kraken.Extra:0),
             "cards"=>tarot.Impact(index)+(seat!=targets[index]?tarot.Extra:0),
@@ -66,6 +68,7 @@ sealed class CrownShowdown {
         int index=(round*5+row*3+result.losers.Length)%styles.Length;
         style=styles[index];mark=marks[index];
         if(style=="eagle")eagle=new CrownEagle(tier,result.champions[0],targets,shown);
+        if(style=="dragon")dragon=new CrownDragon(tier,result.champions[0],targets,shown);
         if(style=="thunder")thunder=new CrownThunder(tier,targets,shown);
         if(style=="kraken")kraken=new CrownKraken(tier,targets,shown.Length);
         if(style=="cards")tarot=new CrownTarot(tier,result.champions[0],targets,shown);
