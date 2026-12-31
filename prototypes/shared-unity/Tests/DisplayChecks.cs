@@ -48,6 +48,19 @@ static class DisplayChecks {
             Check(x>=57&&x<=1223);
             if(i>0)Check(x-CardArt.CrownCenter(i-1)==(i==1||i==2||i==4?171:123));
         }
+        string Hint(string game,string phase,params string[] buttons)=>
+            PracticeGuide.Hint(game,phase,buttons,false,false,false);
+        Check(Hint("arcade","Morning roll call","Lock hand")==null);
+        Check(Hint("grand-con","Meeting 3","Skip").Contains("vote"));
+        Check(Hint("gallery","Lot 3","Confirm REAL").Contains("Confirm"));
+        Check(Hint("crown-clash","Calls","Skip call").Contains("Predict"));
+        Check(Hint("bridge","Auction   /   15 points","Pass").Contains("Bid"));
+        Check(Hint("last-train","Morning roll call").Contains("visits"));
+        Check(Hint("last-laugh","Turn 7 PRIVATE","Card 1").Contains("Pick"));
+        Check(!Hint("last-laugh","Turn 7 PRIVATE","Card 1").Contains("PRIVATE"));
+        Check(PracticeGuide.Hint("gallery",null,null,false,false,true).Contains("claim"));
+        Check(PracticeGuide.Hint("bridge",null,new[]{"AS"},false,true,false).Contains("suit"));
+        Check(PracticeGuide.Hint("grand-con",null,null,true,false,false).Contains("destination"));
         var guide=new PracticeGuide();
         Check(!guide.Open);
         var titles=new System.Collections.Generic.HashSet<string>();

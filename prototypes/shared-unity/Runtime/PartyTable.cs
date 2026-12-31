@@ -85,6 +85,9 @@ public sealed partial class PartyTable : MonoBehaviour {
  }
  readonly TablePrivacy privacy=new();
  readonly PracticeGuide guide=new();
+ bool turnHints;
+ string turnHint;
+ string HeaderTitle=>turnHints&&CanGuide&&turnHint!=null?turnHint:state.title;
  bool CanGuide=>local!=null&&!privateOpen&&PracticeGuide.Find(state?.game)!=null;
  partial void ClearFloorKeys();
  void OpenGuide(){
@@ -127,9 +130,10 @@ public sealed partial class PartyTable : MonoBehaviour {
     if(guide.Active!=null)DrawExample();
     else DrawOverview(page);
     Label(new Rect(80,628,1120,46),"Timers keep running. Esc or F1 returns to play. Use arrows to change pages.",19,Color.white);
-    if(Button(new Rect(206,690,410,68),guide.Active==null?"Try examples":"Rules overview"))
+    if(Button(new Rect(70,690,358,68),turnHints?"Turn hints on":"Turn hints off",turnHints))turnHints=!turnHints;
+    if(Button(new Rect(461,690,358,68),guide.Active==null?"Try examples":"Rules overview"))
        guide.Go(guide.Active==null?0:-1);
-    if(Button(new Rect(664,690,410,68),"Return to table",true))guide.Close();
+    if(Button(new Rect(852,690,358,68),"Return to table",true))guide.Close();
  }
  void DrawOverview(PracticeGuide.Page page){
     Label(new Rect(54,98,1172,72),page.goal,24,Color.white);
@@ -237,6 +241,9 @@ public sealed partial class PartyTable : MonoBehaviour {
           changed=Time.time;scroll=Vector2.zero;page=0;privateOpen=false;
        }
        if(state?.game!=next.game||local==null)guide.Close();
+       if(state?.game!=next.game||local==null)turnHints=false;
+       turnHint=local==null?null:PracticeGuide.Hint(next.game,next.phase,next.options,
+           next.map?.Length>0,next.handActions!=null,next.draft!=null);
        state=next;
        try{if(!cam)Scene();LayoutStage();}
        catch(Exception e){error=e.Message;UnityEngine.Debug.LogException(e);return;}
@@ -367,7 +374,8 @@ public sealed partial class PartyTable : MonoBehaviour {
     bool playing=false;DrawActivity(ref playing);if(playing)return;
     Box(new Rect(0,0,1280,63),Ink);
     DrawOptions();
-    Label(new Rect(396,8,CanGuide?364:480,55),state.title,CanGuide?23:27,Gold);
+    bool hint=turnHints&&CanGuide&&turnHint!=null;
+    Label(new Rect(396,8,CanGuide?364:480,55),HeaderTitle,hint?17:CanGuide?23:27,hint?new Color(.52f,1,.86f):Gold);
     if(CanGuide&&Button(new Rect(766,10,106,42),"Rules")){OpenGuide();return;}
     if(Button(new Rect(880,10,108,42),"Hide")){CoverTable();return;}
     if(state.fitting>0){DrawFitting();return;}
