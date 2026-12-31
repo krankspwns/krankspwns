@@ -14,6 +14,14 @@ public sealed class CrownArrange {
     public CrownArrange(string[] cards,string[] pocket){
         board=(string[])cards.Clone();this.pocket=pocket;
     }
+    internal int[] roomMoves;
+    internal int ReleaseAction(){
+        if(roomMoves==null)return -2;
+        int column=target;
+        if(!moving)column=source<7?7:System.Array.IndexOf(board,null);
+        else if(column>=7)column=7;
+        return submitted&&column>=0?roomMoves[source*8+column]-1:-1;
+    }
     float x,y,start;
     int? owner;
     public bool Begin(int slot,float px,float py,float seconds,int? finger){
@@ -93,7 +101,11 @@ partial class PartyTable {
             if(hand.source<0||up){
                 if(GUIUtility.hotControl==crownControl)GUIUtility.hotControl=0;
                 heldCrown=null;
-                if(submit){Tap();Send(-2);return;}
+                if(submit){
+                    int action=hand.ReleaseAction();
+                    if(action==-1){hand.Cancel();return;}
+                    Tap();Send(action);return;
+                }
             }
         }
         for(int i=0;i<7;i++){
@@ -114,7 +126,16 @@ partial class PartyTable {
         }
         if(hand.pocket.Length==0)
             Label(tray,CallText("Tap a card to return it here or drag to swap","点牌收回，拖动交换","點牌收回，拖動交換"),20,Gold);
-        for(int i=0;i<3;i++){
+        if(hand.roomMoves!=null){
+            if(hand.pocket.Length>0)
+                Label(new Rect(60,693,560,66),CallText("Tap to place or return","点牌放置或收回","點牌放置或收回")+"   "+(7-hand.pocket.Length)+" / 7",20,Gold);
+            for(int i=7;i<state.options.Length;i++){
+                int column=i-7+(hand.pocket.Length>0?1:0);
+                if(Button(new Rect(60+column*580,693,560,66),state.options[i],column==0)&&!waiting){
+                    Send(i);return;
+                }
+            }
+        }else for(int i=0;i<3;i++){
             var r=new Rect(60+i*390,693,378,66);
             if(i==0&&hand.pocket.Length>0){
                 Label(r,CallText("Tap to place","点牌放置","點牌放置")+"   "+(7-hand.pocket.Length)+" / 7",21,Gold);
