@@ -118,6 +118,14 @@ With Playwright and ImageMagick available, run `CHROMIUM_PATH=/usr/bin/chromium 
 
 Six scripted player frames check draw counts, including both twin hits and reduced motion. They have not run in Unity. Verify texture import, readability and framing on a native player. Scatter is deterministic. Sparks and rings approximate the web effects. Sound, camera shake and hit pauses remain open.
 
+## The Grand Con discussions and voting
+
+Grand Con commit `70317e7` uses all 12 legacy guest portraits in the discussion roster and voting tiles. A scrollable message panel accepts Send or Enter. Naming a suspect preserves typed text. Ghost drafts survive closing and reopening the panel within a phase. Phase and life changes clear the editor. Voting shows public seal status and the local choice until resolution. Holding the private card button shows the local role.
+
+Chromium 156 reproduced the meeting artwork with `CHROMIUM_PATH=/usr/bin/chromium node prototypes/grand-con/export-meeting.cjs --check`. C# tests checked roster identity, ghost status, out-player exclusion, quick messages, draft isolation, sealed choices and timeouts. Legacy comparisons covered 500 vote counts and 48 matches with 156 meetings.
+
+All 24 practice checks passed across 2,545 actions. The Unity reference build reported 16 warnings and zero errors. Scripted player captures cover discussion, ghost chat and voting. Verify portrait visibility, message scrolling, keyboard composition, touch and role concealment on a native player. Practice chat is local. Live group communication remains open.
+
 ## The Grand Con cooperative statue panel
 
 Grand Con commit `331a0ff` isolates the handle from unrelated room actions, restores the rook and progress gradient and shows when a partner joins. The slider uses integer percentages. Releasing the handle or leaving the panel ends local input. The last pull expires after 1.5 seconds. The floor now clears the holding label at expiry.
@@ -420,5 +428,5 @@ The expanded C# parity run matched 16,117 draws across 240 games. The legacy JS 
 
 ## Next work
 
-Continue Grand Con presentation. Run the expanded 152-frame functional check when a licensed Unity environment is available. Gallery practice passed 180 headless matches, including 641 lot decisions and 53 tied votes. The claim editor counts 180 Unicode code points. Guided mode permits immediate edits, timed mode enforces the two-second delay. Verify keyboard and touch input in Unity. Test the Last Laugh visuals on a native player when available. Continue remaining native game and shared flows. Require functional, visual and native evidence for every title and shared flow before any performance handoff.
+Continue Grand Con presentation. Run the expanded 155-frame functional check when a licensed Unity environment is available. Gallery practice passed 180 headless matches, including 641 lot decisions and 53 tied votes. The claim editor counts 180 Unicode code points. Guided mode permits immediate edits, timed mode enforces the two-second delay. Verify keyboard and touch input in Unity. Test the Last Laugh visuals on a native player when available. Continue remaining native game and shared flows. Require functional, visual and native evidence for every title and shared flow before any performance handoff.
 Crown Clash matched 2,360 rows and 500 bot evaluations. Hidden Alliance matched 5,539 legal action sets and bot decisions over 120 deals. Use the same test commands as Last Laugh in crown-clash and bridge.

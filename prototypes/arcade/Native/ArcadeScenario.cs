@@ -64,6 +64,29 @@ public sealed partial class PartyTable {
             names=live.names,actors=live.actors,activity=show,hits=result.losers,champions=result.champions,
             active=3,options=new[]{"Reveal next row"}};
     }
+    static bool IsMeetingSample(string key)=>key=="museum-discussion"||key=="museum-ghost-chat"||key=="museum-voting";
+    static View MeetingFixture(View live,string key){
+        var looks=Enumerable.Range(0,live.names.Length).Select(i=>(i*5+2)%12).ToArray();
+        var present=looks.Select((_,i)=>i!=2).ToArray();
+        var v=new View{title=live.title,game=live.game,actors=live.actors,names=live.names,phase="Meeting 1    /    Discussion    /    35s"};
+        if(key=="museum-voting"){
+            v.phase="Meeting 1    /    Voting    /    18s";
+            v.detail="Choose a player or Skip. Votes remain sealed until the verdict.";
+            v.activity=new MuseumBallots{eligible=true,looks=looks,choice=v.names[1],
+                status=present.Select((active,i)=>!active?"Out":i==0?"Voting":"Sealed").ToArray()};
+            v.options=v.names.Where((_,i)=>present[i]).Concat(new[]{"Skip","Seal vote / "+v.names[1]}).ToArray();
+        }else{
+            bool ghost=key=="museum-ghost-chat";
+            present[0]=!ghost;
+            v.activity=new MuseumDiscussion{looks=looks,present=present,meeting=1,ghosts=ghost,
+                heading=ghost?"Only out players can read this chat.":"You reported Lex in the Lobby    /    4 of 12 jobs",
+                lines=ghost?new[]{"You    /    I can still finish my jobs."}:new[]{"Finn    /    I was checking the gallery.","You    /    Who went through the lobby?"}};
+            v.draft=ghost?"My next job is in the vault.":"I saw someone near the exit.";
+            v.draftLimit=280;
+            v.options=ghost?new[]{"Send message","Close chat"}:new[]{"Send message","Suspect Finn","Begin vote"};
+        }
+        return v;
+    }
     static bool IsFloorSample(string key)=>key.StartsWith("museum-statue-")||key=="museum-signals"||key=="museum-jobs"||key=="museum-guide"||key=="museum-lit"||key=="museum-blackout"||key=="museum-exhibit"||key=="museum-inspect"||key=="museum-ghost"||key=="museum-cctv";
     static View FloorFixture(View live,string key){
         if(key.StartsWith("museum-statue-")){
@@ -310,7 +333,7 @@ public sealed partial class PartyTable {
                     Expect(gallery==Choose("Gallery"),"Map route mismatch");
                     yield return gallery;
                     capture(route);
-                    foreach(string sample in new[]{"museum-inspect","museum-statue-wait","museum-statue-pulling","museum-signals","museum-ghost","museum-cctv","museum-exhibit","museum-lit","museum-blackout"}){
+                    foreach(string sample in new[]{"museum-discussion","museum-ghost-chat","museum-voting","museum-inspect","museum-statue-wait","museum-statue-pulling","museum-signals","museum-ghost","museum-cctv","museum-exhibit","museum-lit","museum-blackout"}){
                         pose(sample);
                         yield return FrameOnly;
                         capture(sample);

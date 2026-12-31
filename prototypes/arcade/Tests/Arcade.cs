@@ -1,3 +1,4 @@
+using System.Linq;
 using System;
 using System.Reflection;
 using System.Collections.Generic;
@@ -46,11 +47,23 @@ public sealed partial class PartyTable {
             string staged=null;
             void Capture(string key){
                 Expect(seen.Add(key),"Duplicate capture");
-                if(key.StartsWith("fitting-")||IsStrike(key)||IsFloorSample(key))Expect(key==staged,"Wrong model or sample");
+                if(key.StartsWith("fitting-")||IsStrike(key)||IsFloorSample(key)||IsMeetingSample(key))Expect(key==staged,"Wrong model or sample");
                 staged=null;
             }
             foreach(int action in Scenario(()=>table.pending,Capture,sample=>{
-                if(IsFloorSample(sample)){
+                if(IsMeetingSample(sample)){
+                    var visual=MeetingFixture(table.pending,sample);
+                    Expect(table.pending.activity is MuseumFloor&&!visual.poll,"Meeting mutated live floor");
+                    if(sample=="museum-voting"){
+                        Expect(visual.activity is MuseumBallots b&&b.ledger==null&&b.looks.Length==6&&b.status[2]=="Out"&&
+                            visual.draft==null&&!visual.options.Contains(visual.names[2]),"Invalid ballot privacy");
+                    }else{
+                        var board=(MuseumDiscussion)visual.activity;
+                        Expect(board.looks.Distinct().Count()==6&&board.ghosts==(sample=="museum-ghost-chat"),"Wrong discussion roster");
+                        Expect(board.lines.Any(s=>s.Contains("Finn"))!=board.ghosts,"Chat crossed channels");
+                    }
+                    staged=sample;
+                }else if(IsFloorSample(sample)){
                     var visual=FloorFixture(table.pending,sample);
                     var floor=(MuseumFloor)visual.activity;
                     Expect(!visual.poll&&floor!=table.pending.activity&&((MuseumFloor)table.pending.activity).feed==null,"Fixture leaked");
@@ -144,7 +157,7 @@ public sealed partial class PartyTable {
                 Expect(table.Dispatch(table.pending,action),"Unexpected desktop fallback");
                 actions++;
             }
-            Expect(seen.Count==152&&seen.Contains("crown-calls")&&seen.Contains("crown-showdown")&&seen.Contains("gallery-claims")&&seen.Contains("gallery-ballot")&&staged==null,"Missing capture");
+            Expect(seen.Count==155&&seen.Contains("crown-calls")&&seen.Contains("crown-showdown")&&seen.Contains("gallery-claims")&&seen.Contains("gallery-ballot")&&staged==null,"Missing capture");
         }
         Console.WriteLine("24 six-game practice checks passed with "+actions+" actions");
     }

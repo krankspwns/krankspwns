@@ -32,6 +32,10 @@ public sealed partial class PartyTable {
     bool savedInspect;
     int savedDirections;
     void StagePose(string sample){
+        if(IsMeetingSample(sample)){
+            savedMuseum=state;state=MeetingFixture(state,sample);
+            return;
+        }
         if(IsFloorSample(sample)){
             savedMuseum=state;
             savedInspect=inspectFloor;
@@ -186,6 +190,20 @@ public sealed partial class PartyTable {
             var pixels=frame.GetPixels32();
             if(key.StartsWith("fitting-"))CheckPreview(key,pixels);
             if(key.StartsWith("museum-"))CheckMuseumPuzzle(key,pixels);
+            if(IsMeetingSample(key)){
+                Expect(museumMeeting&&museumMeeting.width==1024&&museumMeeting.height==512,"Missing meeting portraits");
+                var d=Display();
+                bool vote=key=="museum-voting";
+                int faceX=vote?95:87,faceY=vote?483:289;
+                int variation=0;
+                for(int y=faceY-18;y<=faceY+18;y++)for(int x=faceX-18;x<=faceX+18;x++){
+                    int row=Screen.height-1-(int)(d.y+y*d.scale);
+                    var p=pixels[row*Screen.width+(int)(d.x+x*d.scale)];
+                    if(p.r>p.b+15)variation++;
+                }
+                Expect(variation>12,"Missing first portrait for "+key);
+                state=savedMuseum;savedMuseum=null;
+            }
             if(IsFloorSample(key)){
                 Expect(museumFloorArt&&savedMuseum!=null,"Missing museum floor art or live table");
                 Expect(museumGuests&&museumGuests.width==1024&&museumGuests.height==1024,"Guest sheet missing or rescaled");
