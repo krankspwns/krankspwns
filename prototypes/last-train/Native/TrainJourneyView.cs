@@ -136,11 +136,13 @@ sealed partial class TrainJourney {
         }else{
             v.names=Enumerable.Range(0,size).Select(i=>Name(i)+(alive[i]?"":" OUT")).ToArray();
             if(phase=="end")FinishHonours();
-            string votes=Bad(roles[0])?TeamVotes():"";
+            // All languages must show the same patrol instant.
+            long voteTime=Bad(roles[0])&&alive[0]&&(phase=="moves"||phase=="special")?now():0;
+            string votes=TeamVotes(0,voteTime);
             string record=PublicRecord();
             v.secret=PrivateCard(votes,record);
 #if UNITY_5_3_OR_NEWER || ARCADE_TESTS
-            v.SetPrivateCopy(LocalCard(1,votes,record),LocalCard(2,votes,record));
+            v.SetPrivateCopy(LocalCard(1,TeamVotes(1,voteTime),record),LocalCard(2,TeamVotes(2,voteTime),record));
 #endif
             book.Attach(v);
             if(guessing){

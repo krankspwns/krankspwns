@@ -38,7 +38,17 @@ public sealed partial class PartyTable {
         public string cardRole,questKey;
         public int questCount;
         public int teamRound,incoming,teamPlusOne;
-        public string teamLog;
+        public string teamLog,teamStatus,teamZh,teamTw;
+        public int sent;
+        internal string Status(int lang)=>lang==1?teamZh:lang==2?teamTw:teamStatus;
+        internal string TeamText(int lang){
+            string translated=Status(lang);
+            if(lang==0||string.IsNullOrEmpty(translated)||string.IsNullOrEmpty(teamStatus)||teamLog==null)return teamLog;
+            string prefix="Team only    /    "+sent+" of 6 sent\n"+teamStatus;
+            if(teamLog!=prefix&&!teamLog.StartsWith(prefix+"\n",System.StringComparison.Ordinal))return teamLog;
+            return (lang==1?"仅队友可见    /    已发送 ":"僅隊友可見    /    已傳送 ")+sent+" / 6\n"+
+                translated+teamLog.Substring(prefix.Length);
+        }
         public bool enabled;
         public int[] cabins;
         public JournalReport[] reports;
@@ -139,8 +149,10 @@ sealed partial class TrainNotebook {
         string Copy(int lang){
             string extra=matching?TrainJourney.QuestBoard.GuestCard(data.questKey,data.questCount,lang)+
                 tail.Substring(quest.Length):tail;
-            return TrainManifest.Describe(role,lang).name+
-                (role=="medic"?MedicHeader(header,lang):header)+Rows(lang)+extra;
+            string details=role=="medic"?MedicHeader(header,lang):header;
+            if(TrainNight.Bad(role)&&!string.IsNullOrEmpty(data.Status(lang))&&header=="\n"+data.teamStatus)
+                details="\n"+data.Status(lang);
+            return TrainManifest.Describe(role,lang).name+details+Rows(lang)+extra;
         }
         view.SetPrivateCopy(Copy(1),Copy(2));
     }

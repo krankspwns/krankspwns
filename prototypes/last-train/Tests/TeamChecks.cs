@@ -24,6 +24,7 @@ sealed partial class TrainJourney {
                         Check(i>=0,label);v=m.Step(i);
                     }
                     Check(v.secret.Contains("Team votes")&&v.secret.Contains("You    /    Pending")&&!v.detail.Contains("Team votes"),"private choices");
+                    Check(m.TeamVotes(1,time).Contains("你    /    待决定")&&m.TeamVotes(2,time).Contains("你    /    待決定"),"localized pending");
                     var bots=m.rotation.Where(i=>i!=0).ToArray();
                     var powers=bots.Select(i=>(m.night.moves[i].power,m.night.moves[i].target)).ToArray();
                     var targets=m.Live.Where(i=>!Bad(m.roles[i])).Take(2).ToArray();
@@ -44,9 +45,11 @@ sealed partial class TrainJourney {
                     Choose(targets[0]);Click("Change target");Choose(targets[1]);
                     Click("Change target");Choose(-1);
                     Check(v.secret.Contains("You    /    Skip"),"explicit skip");
+                    Check(m.TeamVotes(1,time).Contains("你    /    跳过")&&m.TeamVotes(2,time).Contains("你    /    跳過"),"localized skip");
                     m.Settle();
                     if(!m.physical)Check(m.night.attack<0,"direct skip");
                     v=m.Step(-2);
+                    Check(m.TeamVotes(2,time).StartsWith("\n襲擊目標")&&!m.TeamVotes(1,time).Contains("队伍投票"),"localized result");
                     Check(!v.secret.Contains("Team votes")&&v.secret.Contains("Attack target"),"settled choice");
                 }
             }

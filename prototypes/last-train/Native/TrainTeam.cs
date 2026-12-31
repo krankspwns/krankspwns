@@ -27,17 +27,18 @@ sealed partial class TrainJourney {
         }
         phase="special";
     }
-    string TeamVotes(){
+    string TeamVotes(int lang,long time){
+        string T(string en,string zh,string tw)=>lang==1?zh:lang==2?tw:en;
         if(!alive[0]||!Bad(roles[0]))return "";
-        if(phase=="responses")return "\nAttack target    "+Name(night.attack);
+        if(phase=="responses")return "\n"+T("Attack target","袭击目标","襲擊目標")+"    "+
+            (night.attack<0?T("Nobody","无人","無人"):Name(night.attack));
         if(phase!="moves"&&phase!="special")return "";
-        long time=now();
-        return "\nTeam votes\n"+string.Join("\n",Live.Where(i=>Bad(roles[i])).Select(i=>{
+        return "\n"+T("Team votes","队伍投票","隊伍投票")+"\n"+string.Join("\n",Live.Where(i=>Bad(roles[i])).Select(i=>{
             int target=night.moves[i].attack;
-            string choice=!Selected(i,time)?"Pending":target<0?"Skip":Name(target);
+            string choice=!Selected(i,time)?T("Pending","待决定","待決定"):target<0?T("Skip","跳过","跳過"):Name(target);
             int at=physical&&i!=0?Location(i,time).seat:-1;
-            if(at>=0)choice+="    Door "+(at+1);
-            return Name(i)+"    /    "+choice;
+            if(at>=0)choice+="    "+T("Door ","房门 ","房門 ")+(at+1);
+            return (i==0&&lang!=0?"你":Name(i))+"    /    "+choice;
         }));
     }
 }
