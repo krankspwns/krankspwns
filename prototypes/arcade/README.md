@@ -70,7 +70,7 @@ Eliminated travellers can choose Ghost climb. Starting closes the unused whisper
 
 In Last Train local rooms, choose Reactions during social phases. Suspicion pins shows public totals. Your private card identifies your own pin and personal quest. After the journey, choose Journey summary for roles, awards, quests, weighted ballots, night actions and session standings.
 
-In The Grand Con, discussion lasts 45, 60 or 90 seconds. You can start voting after the first ten seconds. Choose a player or Skip, then select Seal vote to confirm. You can change the selection before sealing. An unsealed vote counts as Skip after 25 seconds. A tie removes nobody. The verdict shows the ballots for eight seconds.
+In The Grand Con, discussion lasts 45, 60 or 90 seconds. You can start voting after the first ten seconds. Choose a player or Skip, then select Seal vote to confirm. You can change the selection before sealing. An unsealed vote counts as Skip after 25 seconds. A tie removes nobody. The verdict shows the ballots for eight seconds. After the match, select All roles to reveal the roster or Meeting history to review reports, discussion and ballots. Play again clears the previous match.
 
 To move a statue, approach it and select its action. Drag the handle into green or hold Space. Two players must pull together for six seconds. If your helper leaves, keep pulling to preserve progress. Select Leave statue to return to the floor.
 
