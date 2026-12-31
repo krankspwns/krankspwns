@@ -110,6 +110,7 @@ public sealed partial class PartyTable {
         elapsed=sinceHit+.45f*.84f;
     }
     partial void DrawCrownPanel(ref bool handled){
+        if(DrawCallSheet()){handled=true;return;}
         if(privateOpen)return;
         if(state.activity is CrownCalls calls){
             handled=true;
@@ -131,6 +132,7 @@ public sealed partial class PartyTable {
         }
         if(!(state.activity is CrownShowdown show))return;
         handled=true;
+        if(show.sheet!=null&&!waiting&&Button(new Rect(1000,76,235,49),CallsButton)){OpenCalls(show.sheet);return;}
         if(Button(new Rect(1000,16,235,49),"Row details")&&!waiting){privateScroll=Vector2.zero;privateOpen=true;return;}
         if(crownMark!=show.mark){
             crownMark=show.mark;
