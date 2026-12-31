@@ -294,6 +294,7 @@ public sealed partial class PartyTable : MonoBehaviour {
  partial void UpdateActivity(object activity,bool interactive);
  partial void DrawActivity(ref bool playing);
  partial void DrawIllustration(ref float inset);
+ partial void DrawBridgeChoices(ref bool handled);
  partial void DrawBridgeHand(ref bool drawn);
  partial void PrepareShowdown(ref int[] targets,ref float elapsed,ref bool customStrike);
  partial void DrawCrownPanel(ref bool handled);
@@ -380,6 +381,7 @@ public sealed partial class PartyTable : MonoBehaviour {
        if(state.countCodePoints)state.draft=PartyText.Limit(state.draft,state.draftLimit,out length);
        Label(new Rect(1107,503,120,50),length+"/"+state.draftLimit,17,Color.white);
     }
+    DrawBridgeChoices(ref handled);if(handled)return;
     int total=state.options.Length;
     const int size=10;
     page=Mathf.Clamp(page,0,Mathf.Max(0,(total-1)/size));
