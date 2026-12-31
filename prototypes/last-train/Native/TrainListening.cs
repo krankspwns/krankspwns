@@ -23,7 +23,7 @@ sealed partial class TrainJourney {
         needle=.2f;speed=progress=0;heads=listeningMenu=false;
     }
     (float,float) Balance(float dt,bool lean){
-        if(progress<8){
+        if(progress<8&&phase=="moves"&&(!timed||now()<deadline)){
             dt=Math.Min(.05f,Math.Max(0,dt));
             speed+=((lean?-1.1f:.9f)+((float)soundRandom.NextDouble()-.5f)*2.4f)*dt;
             speed*=.96f;
@@ -51,12 +51,15 @@ sealed partial class TrainJourney {
         }
         if(!v.poll)Add("Back",()=>listeningMenu=false);
     }
-    void Receiver(PartyTable.View v){
-        long time=now();
+    void FinishSearch(long time){
         if(searching>=0&&time>=searchEnd){
             tried.Add(searching);searching=-1;
             if(hidden.All(tried.Contains))readyAt=searchEnd+3200;
         }
+    }
+    bool CanSearch=>!timed||phase=="moves"||deadline-now()>=2000;
+    void Receiver(PartyTable.View v){
+        long time=now();FinishSearch(time);
         v.phase="Receiver    /    "+Zones[zone];
         if(readyAt>0){
             v.poll=time<readyAt;
@@ -68,13 +71,14 @@ sealed partial class TrainJourney {
             v.detail="Find two receiver parts. Searched "+tried.Count+" of 15. Parts: "+hidden.Count(tried.Contains)+" of 2.";
             if(zone>0)Add("Left",()=>{zone--;arriveAt=now()+550;});
             if(zone<4)Add("Right",()=>{zone++;arriveAt=now()+550;});
+            if(!CanSearch){v.detail+=" Too late to search.";return;}
             foreach(int i in Enumerable.Range(3*zone,3).Where(i=>!tried.Contains(i)))
-                Add(Items[i],()=>{searching=i;searchEnd=now()+2000;});
+                Add(Items[i],()=>{if(CanSearch){searching=i;searchEnd=now()+2000;}});
         }
     }
     // Local bots use the planned shortest walk. A real room reports physical passes.
     void ListenAtDawn(){
-        bool receiver=readyAt>0&&now()>=readyAt;
+        bool receiver=readyAt>0&&(timed?Math.Min(now(),deadline):now())>=readyAt;
         if(!receiver&&!heads)return;
         var heard=new List<string>();
         var anonymous=new List<int>();

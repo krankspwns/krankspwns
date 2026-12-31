@@ -9,16 +9,31 @@ sealed partial class TrainJourney {
     readonly Queue<string> outbox=new();
     string social,reaction;
     long reacted;
-    int recipient;
+    int recipient,pin=-1;
     PartyTable.View editor;
     void ResetSocial(){
         social=reaction=null;editor=null;mailTimes.Clear();outbox.Clear();
     }
+    static string Message(string text,int limit){
+        if(string.IsNullOrWhiteSpace(text)||text.Length>limit)return "";
+        try{text=text.Normalize();}catch(ArgumentException){return "";}
+        return Regex.Replace(text,@"[\s\p{Cc}\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff]+"," ").Trim();
+    }
+    void Speak(){
+        string text=Message(editor.draft,280);
+        if(text.Length==0||!alive[0]||night.gag==0||phase!="lounge")return;
+        social=null;editor=null;
+        Debate(-1,text);
+    }
+    void Farewell(){
+        string text=Message(editor.draft,120);
+        if(text.Length==0||saidFarewell||removedSeat!=0||phase!="result")return;
+        string line="Your last words    "+text;
+        ledger+="\n"+line;log.Add(line);saidFarewell=true;
+        social=null;editor=null;
+    }
     void Letter(){
-        string text=editor.draft;
-        if(string.IsNullOrWhiteSpace(text)||text.Length>500)return;
-        try{text=text.Normalize();}catch(ArgumentException){return;}
-        text=Regex.Replace(text,@"[\s\p{Cc}\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff]+"," ").Trim();
+        string text=Message(editor.draft,500);
         if(text.Length==0||mailTimes.Count>=8)return;
         mailTimes.Enqueue(now());
         outbox.Enqueue("Round "+round+"    To "+Name(recipient)+"    "+text);
@@ -27,7 +42,7 @@ sealed partial class TrainJourney {
     }
     void Social(PartyTable.View v){
         bool nightTime=phase=="moves"||phase=="responses";
-        bool day=phase=="morning"||phase=="lounge"||phase=="vote"||phase=="tie"||phase=="result";
+        bool day=phase=="gathering"||phase=="morning"||phase=="lounge"||phase=="vote"||phase=="tie"||phase=="result";
         if((!nightTime&&!day)||walking||listeningMenu)return;
         long t=now();
         if(day&&reaction!=null&&t-reacted<8000){
@@ -35,12 +50,28 @@ sealed partial class TrainJourney {
         }
         if(outbox.Count>0)v.secret+="\nSent letters\n"+string.Join("\n",outbox.Reverse());
         if(social==null){
+            if(day&&phase!="result"&&pin>=0)v.detail+="\nYour pin    "+Name(pin);
             if(day&&currentEvent!="fog")Add("React",()=>social="react");
+            if(phase=="result"&&removedSeat==0&&!saidFarewell)Add("Last words",()=>{social="farewell";editor=null;});
             if(day||currentEvent!="quiet")Add("Write letter",()=>social="address");
+            if(day&&phase!="result"&&alive[0])Add("Pin suspect",()=>social="pin");
+            if(phase=="lounge"&&alive[0]&&night.gag!=0)Add("Speak",()=>{social="speech";editor=null;});
             return;
         }
         actions.Clear();labels.Clear();v.phase="Carriage    /    "+social;
-        if(social=="react"){
+        if(social=="pin"){
+            v.detail="Mark one suspect without casting a vote.";
+            foreach(int i in Live.Where(i=>i!=0))Add(Name(i),()=>{pin=i;social=null;});
+            if(pin>=0)Add("Remove pin",()=>{pin=-1;social=null;});
+        }else if(social=="speech"){
+            v.detail="Share a public message to finish your speaking turn.";
+            v.draft=editor?.draft??"";v.draftLimit=280;v.draftLabel="Speech";editor=v;
+            Add("Speak now",Speak);
+        }else if(social=="farewell"){
+            v.detail="Share one final public message. It will appear in the journey log.";
+            v.draft=editor?.draft??"";v.draftLimit=120;v.draftLabel="Last words";editor=v;
+            Add("Share once",Farewell);
+        }else if(social=="react"){
             v.detail="Choose a lounge reaction.";
             if(reaction!=null&&t-reacted<900){v.poll=true;v.detail="Give it a moment.";}
             else foreach(string key in Reactions)Add(Title(key),()=>{reaction=key;reacted=now();social=null;});

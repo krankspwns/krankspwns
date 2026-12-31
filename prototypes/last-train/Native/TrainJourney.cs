@@ -76,8 +76,9 @@ sealed partial class TrainJourney {
         if(seat==0)reports.Add("Your new role is "+Title(role));
     }
     void Begin(){
-        round++;phase="moves";proposed=-1;runoff=false;
-        ResetListening();ResetPatrol();ApplyEvent(DrawEvent());
+        round++;phase="moves";proposed=pin=-1;runoff=false;
+        ResetListening();ApplyEvent(DrawEvent());
+        if(timed)SetPhase("settling",4,3);else OpenMoves();
         night=new TrainNight(roles,Live);
         rotation=Live.Where(i=>Bad(roles[i])).OrderBy(i=>(i-leader-1+size)%size).ToArray();
         leader=rotation[0];
@@ -131,12 +132,15 @@ sealed partial class TrainJourney {
         var choice=pool[random.Next(pool.Length)];Commit(i,choice.power,choice.target);
     }
     void Settle(){
+        FinishSearch(timed?Math.Min(now(),deadline):now());
+        arriveAt=0;
         night.Settle(rotation,random);
         if(night.executor>=0)leader=night.executor;
-        phase="responses";ResetPatrol();
+        phase="responses";ResetPatrol();deadline=timed?stageStart+NightLimit:0;
         foreach(int i in Live.Where(i=>i!=0))Bot(i,true);
     }
     void Dawn(){
+        FinishSearch(timed?Math.Min(now(),deadline):now());
         foreach(int i in Live){
             var m=night.moves[i];
             last[i]=m.power=="pill"||m.power=="guard"||m.power=="post"?m.target:-1;
@@ -165,6 +169,7 @@ sealed partial class TrainJourney {
         if(night.gag>=0&& !outs.Contains(night.gag))ledger+="\n"+Name(night.gag)+" cannot speak today.";
         log.Add("Night "+round+"    Attack: "+Name(night.attack)+(planted&&night.executor==0&&night.attack==proposed?" (bomb)":"")+"\n"+string.Join("\n",Live.Where(i=>night.moves[i].power!="pass")
             .Select(i=>Name(i)+"   "+night.moves[i].power+(night.moves[i].target<0?"":"   "+Name(night.moves[i].target))+(night.Stopped(i)?" (stopped)":"")))+"\n"+ledger);
-        Remove(outs,true);GiveClues();DeliverMessages();phase="morning";
+        Remove(outs,true);GiveClues();DeliverMessages();
+        if(timed)SetPhase("gathering",4,3);else RollCall();
     }
 }

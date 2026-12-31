@@ -9,14 +9,16 @@ sealed partial class TrainJourney {
         if(options.Contains(known[i]))return known[i];
         return Pick(options);
     }
-    void Debate(int accused){
+    void Debate(int accused,string speech=null){
         candidates=Live;
         ledger=string.Join("\n",Live.Select(i=>{
             if(i==night.gag)return Name(i)+" is silenced";
             int suspect=i==0?accused:Suspect(i,Live);
+            if(i==0&&speech!=null)return "You    "+speech;
             if(i==0)return suspect<0?"You pass":"You suspect "+Name(suspect);
             return Name(i)+(suspect<0?" passes":" suspects "+Name(suspect));
         }));
+        log.Add("Lounge "+round+"\n"+ledger);
         OpenVote();
     }
     void Ballot(int target,bool doubleVote){
@@ -34,13 +36,13 @@ sealed partial class TrainJourney {
         int max=tally.Max();
         var top=candidates.Where(i=>max>0&&tally[i]==max).ToArray();
         if(top.Length>1&&!night.signal&&!runoff){
-            candidates=top;runoff=true;phase="tie";return;
+            candidates=top;runoff=true;SetPhase("tie",7,5);return;
         }
         int removed=night.signal&&top.Length>1?-1:Pick(top.Length==0&&runoff?candidates:top);
         ledger+="\n"+(removed<0?"Nobody removed":Name(removed)+" removed");
         SettlePrediction(removed);
         if(removed>=0)Remove(new[]{removed},false);
-        phase="result";
+        VoteResult(removed);
     }
     readonly List<string> labels=new();
     void Add(string label,Action action){labels.Add(label);actions.Add(action);}
@@ -97,7 +99,20 @@ sealed partial class TrainJourney {
                     Add("Depart",()=>Depart(false,false));
                     Add("Walk every visit",()=>Depart(true,false));
                     Add("Depart with events",()=>Depart(false,true));
-                    Add("Walk with events",()=>Depart(true,true));break;
+                    Add("Walk with events",()=>Depart(true,true));
+                    Add("Timed journey",()=>Board(false));
+                    Add("Quick journey",()=>Board(true));
+                    Add("Speaking time    "+speakSeconds+"s",()=>speakSeconds=speakSeconds switch{15=>20,20=>30,30=>45,_=>15});
+                    v.detail+=" Timed and Quick include events and corridor visits with 45 or 30 seconds per night stage.";break;
+                case "boarding":
+                    v.phase="Departing";v.detail="Check your private role card before the first night.";
+                    Add("Continue",Begin);break;
+                case "settling":
+                    v.phase="Night "+round+"    /    Settling";v.detail="Return to your cabin.";
+                    Add("Continue",OpenMoves);break;
+                case "gathering":
+                    v.phase="Gathering";v.detail="Return to the lounge for roll call.";
+                    Add("Continue",RollCall);break;
                 case "moves":
                     v.phase="Night "+round+"    /    Moves";
                     v.detail="Choose a cabin action. Skipping saves unused powers.";
@@ -118,12 +133,14 @@ sealed partial class TrainJourney {
                 case "responses":
                     v.phase="Night "+round+"    /    Responses";
                     v.detail="Movements are locked. Check your private card before responding.";
-                    NightActions(true);break;
+                    NightActions(true);
+                    if(alive[0]&&roles[0]=="passenger")Add("Search cabin",()=>listeningMenu=true);
+                    break;
                 case "morning":
                     v.phase="Morning roll call";v.detail=ledger;
                     Add("Continue",Discussion);break;
                 case "lounge":
-                    v.phase="Lounge";v.detail="Name a suspect or pass.";
+                    v.phase="Lounge";v.detail="Name a suspect, write a public message or pass.";
                     if(alive[0]&&night.gag!=0)foreach(int i in Live.Where(j=>j!=0))Add(Name(i),()=>Debate(i));
                     Add(alive[0]&&night.gag!=0?"Pass":"Listen",()=>Debate(-1));break;
                 case "vote":
@@ -137,7 +154,8 @@ sealed partial class TrainJourney {
                     v.phase="Tied ballot";v.detail=ledger;Add("Vote again",OpenVote);break;
                 case "result":
                     v.phase="Ballot result";v.detail=ledger;
-                    Add("Continue",()=>{if(winner==null)Begin();else phase="end";});break;
+                    Add("Continue",AfterVote);
+                    break;
                 case "end":
                     v.phase=winner;
                     v.detail=string.Join("\n",roles.Select((r,i)=>Name(i)+"    "+Title(r)));
