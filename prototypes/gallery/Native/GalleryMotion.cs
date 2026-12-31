@@ -65,7 +65,7 @@ public sealed partial class PartyTable {
                 Box(real?(side<0?new Rect(150,602,26,4):new Rect(139,602,15,4)):new Rect(144,595,26,4),tint);
                 GUI.matrix=before;
             }
-            Label(new Rect(179,568,112,58),real?"REAL":"FAKE",28,tint);
+            Label(new Rect(179,568,112,58),real?GalleryLabel("REAL"):GalleryLabel("FAKE"),28,tint);
         }finally{GUI.matrix=saved;}
     }
     void GalleryPaper(){

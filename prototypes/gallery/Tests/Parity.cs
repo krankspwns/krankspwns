@@ -8,6 +8,17 @@ public sealed partial class GalleryMatch {
         var m=new GalleryMatch("fox",rng);
         var v=m.Step(-1);
         void Click(string label){
+            var exhibit=(GalleryExhibit)v.activity;
+            if(exhibit.Phase(0,v.phase)!=v.phase)throw new Exception("English phase changed");
+            foreach(int code in new[]{1,2}){
+                string title=exhibit.Phase(code,v.phase);
+                if(title==v.phase||title.Any(c=>c>='A'&&c<='z'))throw new Exception("Phase "+title);
+                foreach(string action in v.options)
+                    if(exhibit.Option(code,action)==action||exhibit.Option(0,action)!=action)
+                        throw new Exception("Action "+action);
+                if(v.options.Select(key=>exhibit.Option(code,key)).Distinct().Count()!=v.options.Length)
+                    throw new Exception("Ambiguous buttons");
+            }
             int slot=Array.IndexOf(v.options,label);
             if(slot<0)throw new Exception(label);
             v=m.Step(slot);

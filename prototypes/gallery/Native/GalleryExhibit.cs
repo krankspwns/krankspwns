@@ -18,7 +18,7 @@ sealed class GalleryPost {
 }
 
 // The local card is drawn only inside the private panel. Results never contain a card.
-sealed class GalleryExhibit {
+sealed partial class GalleryExhibit {
     public readonly int tile;
     public readonly string caption;
     public readonly bool? verdict;
@@ -69,10 +69,10 @@ public sealed partial class PartyTable {
             float scale=reduce?1:Mathf.Clamp01((progress-.55f)/.45f);
             if(scale>0){
                 Box(new Rect(64,371+size-32,width,32),Ink);
-                Label(new Rect(64,371+size-32,width,32),exhibit.verdict.Value?"REAL":"FAKE",Mathf.RoundToInt(21*scale)+1,trim);
+                Label(new Rect(64,371+size-32,width,32),exhibit.verdict.Value?GalleryLabel("REAL"):GalleryLabel("FAKE"),Mathf.RoundToInt(21*scale)+1,trim);
             }
         }
-        Label(new Rect(47,378+size,width+34,26),exhibit.caption,15,trim);
+        Label(new Rect(47,378+size,width+34,26),GalleryLabel(exhibit.caption),15,trim);
     }
 }
 #endif
