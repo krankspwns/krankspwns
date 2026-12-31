@@ -88,10 +88,18 @@ public sealed class PartyTable : MonoBehaviour {
     if(error!=null)return;
     if(seats!=null)cam.orthographicSize=3.55f*Mathf.Max(1,1.6f*Screen.height/Screen.width);
     if(Input.GetKeyDown(KeyCode.Escape))privateOpen=false;
+    if(!waiting&&!privateOpen&&state!=null){
+       for(int k=0;k<10;k++){
+          int slot=page*10+k;
+          if(slot<state.options.Length&&Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha0+(k+1)%10))){Send(slot);break;}
+       }
+       if(Input.GetKeyDown(KeyCode.LeftArrow))page--;
+       if(Input.GetKeyDown(KeyCode.RightArrow))page++;
+    }
     if(inbox.TryDequeue(out var line)){
        waiting=false;
        var next=JsonUtility.FromJson<View>(line);
-       if(state==null||!state.poll||state.phase!=next.phase){
+       if(state==null||!state.poll||state.game!=next.game||state.phase!=next.phase&&!next.poll){
           changed=Time.time;scroll=Vector2.zero;page=0;privateOpen=false;
        }
        state=next;
@@ -101,7 +109,7 @@ public sealed class PartyTable : MonoBehaviour {
     }
     if(waiting&&Time.realtimeSinceStartup-sent>10)error="Rules process timed out. Check the player log.";
     if(seats==null)return;
-    if(state.poll&&!waiting&&!privateOpen&&Time.realtimeSinceStartup-lastPoll>.5f)Send(-2);
+    if(state.poll&&!waiting&&!privateOpen&&!Input.GetMouseButton(0)&&Time.realtimeSinceStartup-lastPoll>.5f)Send(-2);
     stage.Animate(reduce?0:Time.time);
     float phaseTime=Mathf.Clamp01((Time.time-changed)/.84f);
     stage.Strike(reduce?null:state.hits,seats,phaseTime);
@@ -151,7 +159,7 @@ public sealed class PartyTable : MonoBehaviour {
        Box(new Rect(x,y,pitch-9,113),state.selected==i?Gold:Color.white);
        Label(new Rect(x,y+10,pitch-9,56),face,35,tint);
        Label(new Rect(x,y+64,pitch-9,24),mark,15,tint);
-       if(!waiting&&state.game=="crown-clash"&&state.options.Length==9&&GUI.Button(new Rect(x,y,pitch-9,113),GUIContent.none,GUIStyle.none))Send(i);
+       if(!waiting&&!privateOpen&&state.game=="crown-clash"&&state.options.Length==9&&GUI.Button(new Rect(x,y,pitch-9,113),GUIContent.none,GUIStyle.none))Send(i);
     }
     Label(new Rect(40,510,1200,46),state.detail,18,Color.white);
  }
@@ -199,7 +207,7 @@ public sealed class PartyTable : MonoBehaviour {
        if(Button(new Rect(465,690,350,65),"Hide private card",true)) privateOpen=false;
        return;
     }
-    if(!String.IsNullOrEmpty(state.secret)&&Button(new Rect(1000,16,235,49),"Private card"))privateOpen=true;
+    if(!waiting&&!String.IsNullOrEmpty(state.secret)&&Button(new Rect(1000,16,235,49),"Private card"))privateOpen=true;
     int total=state.options.Length;
     const int size=10;
     page=Mathf.Clamp(page,0,Mathf.Max(0,(total-1)/size));
