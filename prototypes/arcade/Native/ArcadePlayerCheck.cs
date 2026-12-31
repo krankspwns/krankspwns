@@ -415,6 +415,19 @@ public sealed partial class PartyTable {
                 }
                 Expect(book.auction?faces<2500:faces>11000,"Unexpected review card coverage");
             }
+            if(key=="crown-grid"){
+                var board=(CrownCalls)state.activity;
+                var area=Display();
+                for(int r=0;r<4;r++)for(int col=0;col<board.seats;col++){
+                    int x=265+col*980/board.seats;
+                    int y=429+r*71;
+                    int row=Screen.height-1-(int)(area.y+y*area.scale);
+                    var pixel=pixels[row*Screen.width+(int)(area.x+x*area.scale)];
+                    bool marked=pixel.r>190&&pixel.g>145&&pixel.b<170;
+                    bool selected=r==2&&col==board.seats-1||r==3&&col==1;
+                    Expect(marked==selected,"Wrong call highlight at "+r+"/"+col);
+                }
+            }
             if(key=="crown-session"){
                 Expect(privateOpen&&openCalls==null&&state.activity is CrownCallSheet sheet&&sheet.board!=null,
                     "Expected session scoreboard");

@@ -426,8 +426,21 @@ public sealed partial class PartyTable {
                     yield return Choose("Lock hand");
                     Expect(Read().activity is CrownCalls calls&&calls.current==0&&Read().hits==null,"Calls exposed results");
                     capture("crown-calls");
+                    Expect(((CrownCalls)Read().activity).Pick(3,2),"Cannot pick the last row first");
+                    yield return -2;
+                    Expect(((CrownCalls)Read().activity).Pick(2,CrownCalls.Skip),"Cannot skip row three");
+                    yield return -2;
+                    Expect(Read().activity is CrownCalls grid&&grid.decided==2&&grid.current==0&&
+                        grid.targets.SequenceEqual(new[]{-2,-2,-1,2})&&Read().hits==null&&Read().cards==null,"Out-of-order calls");
+                    capture("crown-grid");
+                    Expect(((CrownCalls)Read().activity).Pick(2,CrownCalls.Skip),"Cannot undo skip");
+                    yield return -2;
+                    Expect(Read().activity is CrownCalls undone&&undone.current==2&&undone.decided==1&&
+                        undone.targets[3]==2&&undone.remaining<=undone.duration,"Clearing skip changed another call");
+                    Expect(((CrownCalls)Read().activity).Pick(3,CrownCalls.Skip),"Cannot replace last call");
+                    yield return -2;
                     yield return Choose(Read().names[1]);
-                    for(int i=1;i<4;i++)yield return Choose("Skip call");
+                    for(int i=1;i<3;i++)yield return Choose("Skip call");
                     if(Read().options.Contains("Reveal now"))yield return Choose("Reveal now");
                     Expect(Read().hits!=null&&Read().champions!=null,"Crown reveal missing");
                     Expect(Read().activity is CrownShowdown show&&show.targets.SequenceEqual(Read().hits.Take(3))&&
