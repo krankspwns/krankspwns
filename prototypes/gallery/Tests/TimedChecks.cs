@@ -29,6 +29,10 @@ public sealed partial class GalleryMatch {
                     var tile=(GalleryExhibit)v.activity;
                     Check(m.phase=="forging"&&v.poll&&tile.verdict==null&&artIds[tile.tile]==m.Current.id,"catalog");
                     Check(tile.secondsLeft==30&&!tile.posted&&!tile.extended,"fresh countdown");
+                    Check(tile.timedOpening&&tile.round==m.number+1&&tile.seller==m.Current.claim&&tile.OpeningFraction==1,"opening");
+                    Check(tile.posts==null&&tile.locked==null&&tile.record==null&&tile.lieTeam==null,"opening privacy");
+                    foreach(int lang in new[]{0,1,2})
+                        Check(tile.OpeningHelp(lang).Contains("30")&&(lang==0||GalleryText.Word(lang,tile.seller)!=tile.seller),"opening translation");
                     var note=tile.question;
                     Check(note.Editable&&note.Text==""&&tile.privateLie==m.ring.Contains(0),"new dossier");
                     note.Write("personal-only 🚂");

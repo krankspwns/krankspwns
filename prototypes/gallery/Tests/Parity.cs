@@ -51,6 +51,9 @@ public sealed partial class GalleryMatch {
                 if(m.phase=="forging"&&(!m.ring.Contains(0)||m.Altered(0)!=""&&v.detail.Contains(m.Altered(0))))throw new Exception("Private forgery");
                 if(v.options.Any(s=>s.StartsWith("Audit ")))throw new Exception("Public check");
                 if(m.phase=="forging"){
+                    var opening=(GalleryExhibit)v.activity;
+                    if(opening.timedOpening||opening.OpeningFraction!=0||opening.seller!=m.Current.claim||
+                        opening.round!=m.number+1||opening.OpeningHelp(0).Contains("30"))throw new Exception("Guided opening");
                     var menu=art.card;
                     int seat=menu.targets[rng.Next(menu.targets.Length)];
                     if(!menu.forging||menu.Confirm()||!menu.Select(seat)||!menu.previews[seat].Contains(m.Original(seat))||

@@ -161,6 +161,7 @@ public sealed partial class GalleryMatch {
             v.refreshPrivate=true;
         }
         if(phase=="forging"){
+            art.seller=Current.claim;art.round=number+1;art.timedOpening=Timed;
             v.detail=Current.claim+"\nOne clue is being changed. Check your private card.";
             if(Timed)v.detail+=" Clues arrive when the timer ends.";
         }else if(phase=="discussion"||phase=="voting"){

@@ -103,6 +103,29 @@ public sealed partial class PartyTable {
             Label(new Rect(x,74,142,36),(i+1)+"   "+GalleryLabel(gallerySteps[i]),18,current?Ink:i<lot.step?truthTint:Color.white);
         }
     }
+    void DrawGalleryOpening(GalleryExhibit lot){
+        GalleryPrivateButton();
+        LoadGalleryArt();
+        Box(new Rect(64,371,380,380),Gold);
+        Box(new Rect(68,375,372,372),Ink);
+        if(exhibits)GUI.DrawTextureWithTexCoords(new Rect(76,383,356,356),exhibits,GalleryTile(lot.tile));
+        Box(new Rect(468,371,744,380),new Color(.08f,.14f,.21f));
+        string badge=language.index==0?"ROUND "+lot.round.ToString("00"):"第 "+lot.round+" 回合";
+        Label(new Rect(488,386,704,32),badge+"    /    "+GalleryLabel("SELLER’S CLAIM"),19,Gold);
+        Label(new Rect(496,421,688,92),GalleryLabel(lot.seller),23,Color.white);
+        Box(new Rect(502,525,676,5),Ink);
+        if(lot.timedOpening)Box(new Rect(502,525,676*lot.OpeningFraction,5),lot.secondsLeft<=10?lieTint:Gold);
+        string intro=language.index==0?"One clue is being changed. Check your team and write a private question.":
+            language.index==1?"一条线索正在被篡改。查看你的队伍并写下私人问题。":"一條線索正在被篡改。查看你的隊伍並寫下私人問題。";
+        Label(new Rect(496,540,688,54),intro,19,Gold);
+        Label(new Rect(496,595,688,65),lot.OpeningHelp(language.index),18,Color.white);
+        float stride=676f/(1+state.options.Length);
+        if(Button(new Rect(502,672,stride-6,57),GalleryLabel("Private card"),true)&&!waiting){
+            privateScroll=Vector2.zero;privateOpen=true;return;
+        }
+        for(int i=0;i<state.options.Length;i++)
+            if(Button(new Rect(502+(i+1)*stride,672,stride-6,57),GalleryLabel(state.options[i]))&&!waiting){Send(i);return;}
+    }
     partial void DrawGalleryPanel(ref bool handled){
         if(!privateOpen&&state.activity is GalleryExhibit progress&&progress.step>=0)GalleryProgress(progress);
         if(privateOpen&&state.refreshPrivate&&state.activity is GalleryExhibit privateArt){
@@ -114,6 +137,9 @@ public sealed partial class PartyTable {
         }
         if(galleryCardVisible){
             galleryCardVisible=false;GUI.FocusControl(null);
+        }
+        if(!privateOpen&&state.activity is GalleryExhibit opening&&opening.step==0&&opening.seller!=null){
+            handled=true;openCase=null;DrawGalleryOpening(opening);return;
         }
         if(!privateOpen&&state.activity is GalleryExhibit discussion&&discussion.posts!=null&&state.draft!=null){
             handled=true;openCase=null;

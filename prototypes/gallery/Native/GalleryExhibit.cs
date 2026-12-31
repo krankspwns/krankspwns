@@ -48,6 +48,21 @@ sealed partial class GalleryExhibit {
         _=>"REAL needs "+required+" votes. Ties count as FAKE. Missed votes add nothing."
     };
     public string notice,seller;
+    public int round;
+    public bool timedOpening;
+    public float OpeningFraction=>timedOpening?System.Math.Max(0,System.Math.Min(30,secondsLeft))/30f:0;
+    public string OpeningHelp(int language){
+        if(timedOpening)return language switch{
+            1=>"30 秒后发放线索。如果没人选择，系统将自动选择一条线索。",
+            2=>"30 秒後發放線索。如果沒人選擇，系統將自動選擇一條線索。",
+            _=>"Clues arrive when the 30 seconds end. If no one chooses a clue, the game picks one."
+        };
+        return language switch{
+            1=>"打开私密卡，选择并确认要更改的线索。确认后立即发放线索。",
+            2=>"打開私密卡，選擇並確認要更改的線索。確認後立即發放線索。",
+            _=>"Open your private card to choose a clue to change. Everyone gets their clue when you confirm."
+        };
+    }
     public GalleryPost[] posts;
     public GalleryExhibit(int tile,string caption,bool? verdict=null,int truthPoints=0,int liePoints=0,int step=-1){
         this.truthPoints=truthPoints;this.liePoints=liePoints;this.step=step;
@@ -65,6 +80,7 @@ public sealed partial class PartyTable {
             trophy=Resources.Load<Texture2D>("Gallery/trophy");
         }
     }
+    static Rect GalleryTile(int i)=>new Rect(i%4*.25f,(1-i/4)*.5f,.25f,.5f);
     partial void DrawIllustration(ref float inset){
         if(!(state.activity is GalleryExhibit exhibit))return;
         LoadGalleryArt();
@@ -81,7 +97,7 @@ public sealed partial class PartyTable {
         Box(new Rect(left-5,366,w+10,size+10),trim);
         Box(new Rect(left-3,368,w+6,size+6),Ink);
         // Unity texture coordinates start at the lower left. The web atlas starts at the top.
-        Rect uv=i<0?new Rect(0,0,1,1):new Rect(i%4*.25f,(1-i/4)*.5f,.25f,.5f);
+        Rect uv=i<0?new Rect(0,0,1,1):GalleryTile(i);
         GUI.color=Color.white;
         GUI.DrawTextureWithTexCoords(new Rect(left,371,w,size),image,uv);
         if(exhibit.verdict!=null){
