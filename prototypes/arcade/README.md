@@ -40,7 +40,9 @@ LOCAL_SEATS=2 bash prototypes/shared-unity/play.sh arcade
 
 The functional run starts one visible player. Leave it in the foreground. It writes seven PNGs and a player log to a fresh check directory in `prototypes/arcade/BenchRuns/Unity6/Output`. It exits on routing errors, missing actors or a flat capture. Review the captures for legibility and the log for shader issues. This check dispatches option indices and cannot validate physical input, layout quality or multiplayer. It collects no performance metrics.
 
-Use Games to return, number keys or buttons to act and arrows to page. For local multiplayer choose Local rooms in both windows, create in one and join the matching code in the other. Add four bots for a six-seat Train journey. The private socket and in-memory room service last only for this session.
+Use Games to return, number keys or buttons to act and arrows to page. While editing a claim, use buttons to choose actions. Hide covers the table. Focus loss or a pause also covers the screen until you choose Show table after returning. Turn timers keep running. Test app-switcher previews on actual devices because the operating system may take a snapshot before Unity receives a focus event.
+
+For local multiplayer choose Local rooms in both windows, create in one and join the matching code in the other. Add four bots for a six-seat Train journey. The private socket and in-memory room service last only for this session.
 
 Opening the built arcade player without the launcher selects offline practice. All six practice tables run in C#. Characters, Shop and Royal Shop work offline with session-only free equipment and preview-only paid items. Use the Node launcher for local rooms. The Grand Con is a playtest with 5–12 seats including bots. In the museum briefing choose Practice tasks to rehearse or Enter museum to play. Click a room on the map or choose its name from the actions. The build script uses Node for validation. The original JS version remains available for comparison. The tests exercise the data exchanged with Unity. They do not run the Unity player.
 

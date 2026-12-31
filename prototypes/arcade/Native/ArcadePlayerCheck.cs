@@ -50,6 +50,7 @@ public sealed partial class PartyTable {
             yield return new WaitForEndOfFrame();
             try{
                 Expect(error==null&&checkFailure==null,error??checkFailure);
+                Expect(!privacy.Hidden,"Functional check interrupted by a hidden table");
                 Expect(Time.realtimeSinceStartup-start<120,"Functional check timeout");
                 if(waiting||pending!=null||state==null||Time.time-changed<.9f)continue;
                 if(!steps.MoveNext()){passed=true;break;}

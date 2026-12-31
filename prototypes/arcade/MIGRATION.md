@@ -14,6 +14,8 @@ No game has native player sign-off yet. Offline checks cover rules and menu rout
 
 ## Practice checks
 
+The shared collection test also exercises focus and pause in both orders, manual reveal and 1,000 randomized inset viewports for camera and seat alignment. These are state and geometry checks only. Device safe areas, physical taps, background snapshots and small-screen legibility need native checks.
+
 The integrated .NET scenario passed 24 six-game runs including offline registration, character selection, shop restrictions, gameplay actions and returns. The same scenario has an opt-in Unity player check with seven frame captures. No native run or visual sign-off is recorded here. See README.md for both commands.
 
 Run `dotnet run --project prototypes/shared-unity/Tests/Collection.csproj` and `node prototypes/shared-unity/export-collection.cjs --check` to check the offline menu. All 46 previews, free character selection, restricted item checks and session reset passed. No purchases or account changes are supported.
