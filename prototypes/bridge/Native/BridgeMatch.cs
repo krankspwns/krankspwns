@@ -25,6 +25,8 @@ public sealed partial class BridgeMatch {
     public BridgeMatch(string avatar):this(avatar,new Random(),null){}
     BridgeMatch(string avatar,Random random,Func<long> clock){
         PracticeSeats.Equip(actors,avatar);
+        chosen=avatar;
+        web=clock==null?RoomLink.Open?.Invoke("bridge"):null;
         rng=random;
         var watch=System.Diagnostics.Stopwatch.StartNew();
         now=clock??(()=>watch.ElapsedMilliseconds);
@@ -101,7 +103,11 @@ public sealed partial class BridgeMatch {
         if(now()<due)return false;
         Move(d.Bot());return true;
     }
+    BridgeRoom online;
+    RoomLink web;
+    string chosen;
     public PartyTable.View Step(int action){
+        if(online!=null)return online.Step(action);
         if(action==-1)Reset();
         bool advanced=Tick();
         if(!advanced&&action>=0&&action<buttons.Count)buttons[action].act();
@@ -130,6 +136,8 @@ public sealed partial class BridgeMatch {
         Add(seconds==0?"No time limit":"Turn    "+seconds+"s",()=>seconds=seconds switch{60=>90,90=>0,0=>30,_=>60});
         Add(instant?"Instant bots":"Paced bots",()=>instant=!instant);
         Add("Shuffle seats",Shuffle);
+        // Web rooms appear only when the player has a room service address.
+        if(web!=null)Add("Online room",()=>online=new BridgeRoom(web,RoomLink.SavedName(),chosen??actors[0],now,()=>online=null));
     }
     string Outcome()=>d.Contract==null?"All passed":Bid(d.Contract)+(d.Made?" made":" defeated")+"   /   "+
         names[d.Declarer]+(d.Declarer==d.Partner?" solo":" + "+names[d.Partner]);

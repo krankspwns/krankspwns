@@ -34,6 +34,15 @@ public sealed class BridgeDeal {
         }while(Hands.Any(h=>Points(h)<4));
         Original=Hands.Select(h=>h.ToArray()).ToArray();
     }
+    // A read-only snapshot of a web room deal in absolute seat order. Hidden
+    // hands hold placeholders. The room's rules remain authoritative.
+    internal BridgeDeal(List<string>[] hands,string[][] original,int[] tricks,int[] delta,
+        IEnumerable<(int seat,string card)> trick,IEnumerable<(int seat,string call)> calls){
+        for(int i=0;i<4;i++)Hands[i]=hands[i];
+        Original=original;
+        tricks.CopyTo(Tricks,0);delta.CopyTo(Delta,0);
+        Trick.AddRange(trick);Calls.AddRange(calls);
+    }
     public string[] Options(){
         if(Phase=="bidding")return new[]{"P"}.Concat(Bids.Skip(Array.IndexOf(Bids,Contract)+1)).ToArray();
         if(Phase=="calling")return Deck.ToArray();
