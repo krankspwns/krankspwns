@@ -23,6 +23,27 @@ class Parity {
                 if(n==0)Test(row,h.Select(_=>h[0]).ToArray());
             }
         }
+        Test(2,new[]{new[]{"JK","JK"},new[]{"2C","8H"}});
+        Test(3,new[]{new[]{"JK","10D","JK"},new[]{"AS","AS","KH"}});
+        for(int size=2;size<=12;size++)for(int mode=0;mode<8;mode++){
+            bool wild=mode%2==0;
+            var pack=Deck(size,wild);
+            int decks=size>7?2:1;
+            Check(pack.Length==decks*(wild?53:52)&&pack.Count(c=>c=="JK")== (wild?decks:0));
+            Shuffle(pack,rng);
+            for(int j=0;j<4;j++)Test(j,Enumerable.Range(0,size).Select(i=>Slice(pack.Skip(i*7).Take(7).ToArray(),j)).ToArray());
+            var table=new CrownMatch("cat",new Random(size));
+            table.Step(-1);table.Step(9);
+            for(int j=0;j<Math.Abs(size-4);j++)table.Step(size<4?0:1);
+            if(!wild)table.Step(2);
+            for(int j=0;j<mode/2;j++)table.Step(3);
+            var hand=table.Step(4);
+            Check(hand.actors.Length==size&&hand.cards.Length==7&&(wild||!hand.cards.Contains("JK")));
+            var phase=table.Step(7);
+            for(int j=0;j<4;j++){Check(phase.options.Length==size);phase=table.Step(size-1);}
+            for(int j=0;j<4;j++){Check(phase.detail.Split('\n').Length==size);phase=table.Step(0);}
+            Check(phase.detail.Split('\n').Length==size&&table.Step(1).phase=="Practice settings");
+        }
         var match=new CrownMatch("cat",rng);
         var v=match.Step(-1);
         for(int n=0;n<60;n++){

@@ -8,7 +8,11 @@ public static class CrownRules {
     static readonly string[] patterns={"No pattern","Pair","Straight","Flush","Triple","Straight flush","Royal flush"};
     static readonly int[] bonuses={0,0,0,2,3,4,5};
     static readonly int[] start={0,1,2,4,7};
-    public static string[] Deck()=>cards.Append("JK").ToArray();
+    public static string[] Deck(int players=4,bool jokers=true){
+        if(players<2||players>12)throw new ArgumentOutOfRangeException(nameof(players));
+        var pack=jokers?cards.Append("JK"):cards;
+        return Enumerable.Range(0,(players*7+51)/52).SelectMany(_=>pack).ToArray();
+    }
     public static string[] Slice(string[] h,int row)=>h.Skip(start[row]).Take(start[row+1]-start[row]).ToArray();
     static int Rank(string c)=>c=="JK"?14:Array.IndexOf(ranks,c.Substring(0,c.Length-1))+2;
     static int Points(string c){
@@ -30,15 +34,22 @@ public static class CrownRules {
         if(row<2)return new[]{row==0?"AS":"2S"};
         var work=hand.ToArray();
         int best=int.MinValue;
-        string winner=null;
-        foreach(string c in row==2?values:cards){
-            work[slot]=c;
-            int score=Value(row,work);
-            if(row==2&&score>21)score=-score;
-            if(score>best){best=score;winner=c;}
+        string[] winner=null;
+        void TrySlot(int index){
+            if(index<0){
+                int score=Value(row,work);
+                if(row==2&&score>21)score=-score;
+                if(score>best){best=score;winner=work.ToArray();}
+                return;
+            }
+            int next=Array.IndexOf(hand,"JK",index+1);
+            foreach(string c in row==2?values:cards){
+                work[index]=c;
+                TrySlot(next);
+            }
         }
-        work[slot]=winner;
-        return work;
+        TrySlot(slot);
+        return winner;
     }
     public sealed class Result {
         public int[] losers;
