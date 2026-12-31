@@ -148,6 +148,22 @@ public sealed partial class PartyTable {
                 Expect(museumFloorArt&&savedMuseum!=null,"Missing museum floor art or live table");
                 Expect(museumGuests&&museumGuests.width==1024&&museumGuests.height==1024,"Guest sheet missing or rescaled");
                 Expect(museumExhibits&&normalSight&&limitedSight,"Missing exhibits or vision textures");
+                if(key=="museum-signals"){
+                    Expect(museumSignals&&museumSignalSample==(true,true),"Missing museum signals");
+                    var display=Display();
+                    int pink=0,gold=0;
+                    for(int y=425;y<445;y++)for(int x=240;x<281;x++){
+                        int row=Screen.height-1-(int)(display.y+y*display.scale);
+                        var p=pixels[row*Screen.width+(int)(display.x+x*display.scale)];
+                        if(p.r>180&&p.r>p.g+45&&p.b>p.g+10)pink++;
+                    }
+                    for(int y=479;y<500;y++)for(int x=343;x<364;x++){
+                        int row=Screen.height-1-(int)(display.y+y*display.scale);
+                        var p=pixels[row*Screen.width+(int)(display.x+x*display.scale)];
+                        if(p.r>165&&p.g>150&&p.g>p.b+25)gold++;
+                    }
+                    Expect(pink>=6&&gold>=4,"Missing knockout arc or tap ring at left map edge");
+                }
                 CheckMuseumLight(key,pixels);
                 state=savedMuseum;savedMuseum=null;
                 inspectFloor=savedInspect;directionsPage=savedDirections;

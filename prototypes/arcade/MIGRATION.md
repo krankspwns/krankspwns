@@ -118,6 +118,12 @@ With Playwright and ImageMagick available, run `CHROMIUM_PATH=/usr/bin/chromium 
 
 Six scripted player frames check draw counts, including both twin hits and reduced motion. They have not run in Unity. Verify texture import, readability and framing on a native player. Scatter is deterministic. Sparks and rings approximate the web effects. Sound, camera shake and hit pauses remain open.
 
+## The Grand Con movement and knockout feedback
+
+Grand Con commit `aa79689` keeps Inspect within the museum, smooths tracking at the legacy 60 Hz rate and maps taps through the displayed camera. A tap shows a gold ring for 600 ms. A knockout shows a pink arc for 1.2 seconds and text for five seconds. The attacker now sees the same event as in the web game. Witness eligibility is captured at the time of the attack. Reduced motion fixes marker sizes and snaps the camera.
+
+The C# and JavaScript comparison passed 30 event cases across attacker, victim, nearby witness, distant observer and CCTV at six timestamps. Tests covered map edges, pan rate and tap expiry, plus 48 matches, 400 puzzle completions and 4,096 circuit layouts. All 24 integrated practice checks passed across 2,552 actions. The Unity reference build reported 16 warnings and zero errors. The new player capture checks arc and ring pixels by the left wall. Verify touch targeting while moving, reduced motion and readability on an actual player. The floor remains a 2D view and live group timing remains open.
+
 ## The Grand Con job list
 
 Grand Con branch `85e4552` keeps personal jobs, statues and stolen display resets in the list after completion. Completed entries are disabled. The selected destination shows Guiding. Each job has a separate identity even when a personal alarm and multiple shared resets occupy the same Vault station. Stable numbered reset actions prevent a late click from starting another puzzle. Thieves receive the cover job explanation on their private card.
@@ -398,5 +404,5 @@ The expanded C# parity run matched 16,117 draws across 240 games. The legacy JS 
 
 ## Next work
 
-Continue Grand Con presentation. Run the expanded 149-frame functional check when a licensed Unity environment is available. Gallery practice passed 180 headless matches, including 641 lot decisions and 53 tied votes. The claim editor counts 180 Unicode code points. Guided mode permits immediate edits, timed mode enforces the two-second delay. Verify keyboard and touch input in Unity. Test the Last Laugh visuals on a native player when available. Continue remaining native game and shared flows. Require functional, visual and native evidence for every title and shared flow before any performance handoff.
+Continue Grand Con presentation. Run the expanded 150-frame functional check when a licensed Unity environment is available. Gallery practice passed 180 headless matches, including 641 lot decisions and 53 tied votes. The claim editor counts 180 Unicode code points. Guided mode permits immediate edits, timed mode enforces the two-second delay. Verify keyboard and touch input in Unity. Test the Last Laugh visuals on a native player when available. Continue remaining native game and shared flows. Require functional, visual and native evidence for every title and shared flow before any performance handoff.
 Crown Clash matched 2,360 rows and 500 bot evaluations. Hidden Alliance matched 5,539 legal action sets and bot decisions over 120 deals. Use the same test commands as Last Laugh in crown-clash and bridge.

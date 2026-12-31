@@ -64,7 +64,7 @@ public sealed partial class PartyTable {
             names=live.names,actors=live.actors,activity=show,hits=result.losers,champions=result.champions,
             active=3,options=new[]{"Reveal next row"}};
     }
-    static bool IsFloorSample(string key)=>key=="museum-jobs"||key=="museum-guide"||key=="museum-lit"||key=="museum-blackout"||key=="museum-exhibit"||key=="museum-inspect"||key=="museum-ghost"||key=="museum-cctv";
+    static bool IsFloorSample(string key)=>key=="museum-signals"||key=="museum-jobs"||key=="museum-guide"||key=="museum-lit"||key=="museum-blackout"||key=="museum-exhibit"||key=="museum-inspect"||key=="museum-ghost"||key=="museum-cctv";
     static View FloorFixture(View live,string key){
         var source=(MuseumFloor)live.activity;
         var floor=new MuseumFloor{vision=source.vision,guests=source.guests,center=source.center,route=source.route,jobs=source.jobs,prints=source.prints};
@@ -94,6 +94,18 @@ public sealed partial class PartyTable {
             floor.guests=new[]{new MuseumFloor.Guest(floor.center,"You",4,!wall,own:true)};
             floor.jobs=wall?new[]{(MuseumWorld.Stations[0].at,"!")}:
                 new[]{(MuseumWorld.Stations[6].at,"!"),(MuseumWorld.Crates[0].at,"Deliver")};
+        }else if(key=="museum-signals"){
+            floor.center=new MuseumWorld.Point(120,240);
+            var victim=floor.center.Offset(80,0);
+            floor.impact=new MuseumFloor.Signal(victim,100,true);
+            floor.ping=new MuseumFloor.Signal(floor.center.Offset(173,30),60,false);
+            floor.route=Array.Empty<MuseumWorld.Point>();
+            floor.jobs=Array.Empty<(MuseumWorld.Point,string)>();
+            floor.prints=Array.Empty<(MuseumWorld.Point,float)>();
+            floor.guests=new[]{
+                new MuseumFloor.Guest(floor.center,"You",1,false,own:true),
+                new MuseumFloor.Guest(victim,"Down",2,false,down:true)
+            };
         }else if(key=="museum-ghost"){
             floor.center=new MuseumWorld.Point(280,250);
             floor.guests=new[]{
@@ -289,7 +301,7 @@ public sealed partial class PartyTable {
                     Expect(gallery==Choose("Gallery"),"Map route mismatch");
                     yield return gallery;
                     capture(route);
-                    foreach(string sample in new[]{"museum-inspect","museum-ghost","museum-cctv","museum-exhibit","museum-lit","museum-blackout"}){
+                    foreach(string sample in new[]{"museum-inspect","museum-signals","museum-ghost","museum-cctv","museum-exhibit","museum-lit","museum-blackout"}){
                         pose(sample);
                         yield return FrameOnly;
                         capture(sample);
