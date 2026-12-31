@@ -6,9 +6,14 @@ public sealed partial class PartyTable {
     static void Expect(bool ok,string message){
         if(!ok)throw new InvalidOperationException(message);
     }
-    static bool IsTrainSample(string key)=>key=="train-sealed"||key=="train-open"||key=="train-pick"||key=="train-runoff";
+    static int FlightTime(string key)=>key switch{
+        "train-walk"=>1450,"train-load"=>2850,"train-fuse"=>4200,"train-fire"=>4800,
+        "train-flight"=>5270,"train-space"=>6300,"train-reveal"=>7500,"train-calm"=>7500,_=>-1
+    };
+    static bool IsTrainSample(string key)=>FlightTime(key)>=0||key=="train-sealed"||key=="train-open"||key=="train-pick"||key=="train-runoff";
     static View TrainSample(View live,string key){
-        bool hidden=key=="train-sealed";
+        int age=FlightTime(key);
+        bool hidden=key=="train-sealed"||age>=0;
         string[] names=live.names.Select(n=>n.Replace(" OUT","")).ToArray();
         if(key=="train-pick"||key=="train-runoff"){
             bool first=key=="train-pick";
@@ -28,7 +33,8 @@ public sealed partial class PartyTable {
         var rows=names.Select((name,i)=>(name,i==0?"Skip":names[1],i==2?2:1)).ToArray();
         return new View{game=live.game,title=live.title,phase="Ballot result",train=true,
             names=names,actors=live.actors,detail=hidden?"Votes open in the final journey log.":"Highest vote total.",
-            activity=new TrainBallot(names[1]+" removed",hidden?null:rows,hidden?null:"Good"),
+            activity=new TrainBallot(names[1]+" removed",hidden?null:rows,age>=7000?"Saboteur":hidden?null:"Good",
+                age<0?null:new TrainDeparture(1,()=>age,0)),
             options=new[]{"Continue","React","Write letter"}};
     }
     static bool IsJokerPrivateSample(string key)=>key=="joker-watch"||key=="joker-got"||key=="joker-lost";
@@ -343,7 +349,8 @@ public sealed partial class PartyTable {
                     yield return Choose("Continue");
                     Expect(Read().phase=="Morning roll call"&&Read().actors.Length==12,"Shared night did not resolve");
                     capture(route);
-                    foreach(string sample in new[]{"train-pick","train-runoff","train-open","train-sealed"}){
+                    foreach(string sample in new[]{"train-pick","train-runoff","train-open","train-sealed","train-walk",
+                        "train-load","train-fuse","train-fire","train-flight","train-space","train-reveal","train-calm"}){
                         pose(sample);
                         yield return FrameOnly;
                         capture(sample);

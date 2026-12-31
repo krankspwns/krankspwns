@@ -62,14 +62,21 @@ public sealed partial class PartyTable {
                     }
                     var ballot=(TrainBallot)visual.activity;
                     Expect(visual.secret==null&&table.pending.phase=="Morning roll call","Train fixture disclosure");
-                    Expect(sample=="train-sealed"?ballot.rows==null&&ballot.alignment==null:
+                    int age=FlightTime(sample);
+                    if(age>=0)Expect(ballot.departure.seat==1&&Math.Abs(ballot.departure.Age*1000-age)<.01&&
+                        ballot.rows==null&&ballot.alignment==(age>=7000?"Saboteur":null),"Flight disclosure");
+                    else Expect(sample=="train-sealed"?ballot.rows==null&&ballot.alignment==null:
                         ballot.rows.Length==12&&ballot.rows[2].weight==2&&ballot.rows[0].target=="Skip","Train sample");
                     staged=sample;
                 }else if(IsJokerSample(sample)){
                     var visual=JokerFixture(table.pending,sample);
                     if(IsJokerPrivateSample(sample)){
                         var local=(JokerLocalTable)visual.activity;
-                        Expect(!visual.poll&&table.pending.activity!=local&&visual.cards!=table.pending.cards,"Private fixture leaked");
+                        // Empty hands can share Array.Empty<string>(). Check every populated hand instead.
+                        var live=(JokerLocalTable)table.pending.activity;
+                        Expect(!visual.poll&&live!=local&&(visual.cards.Length==0||visual.cards!=table.pending.cards),"Private fixture leaked");
+                        if(local.watch!=null)foreach(var row in local.watch)
+                            Expect(row.hand!=table.pending.cards&&(live.watch==null||live.watch.All(other=>other.hand!=row.hand)),"Shared spectator hand");
                         if(sample=="joker-watch")Expect(local.watch.Length>3&&visual.cards.Length==0,"Observer pages");
                         else Expect(local.watch==null&&local.last.Value.received==(sample=="joker-got"),"Wrong draw note");
                         staged=sample;
@@ -194,7 +201,7 @@ public sealed partial class PartyTable {
                 Expect(table.Dispatch(table.pending,action),"Unexpected desktop fallback");
                 actions++;
             }
-            Expect(seen.Count==176&&seen.Count(IsTrainSample)==4&&seen.Contains("joker-seating")&&seen.Count(IsJokerPrivateSample)==3&&seen.Contains("joker-final")&&seen.Contains("joker-pairs")&&seen.Contains("last-laugh-three")&&seen.Contains("last-laugh")&&seen.Contains("bridge-bid")&&seen.Contains("bridge-call")&&seen.Contains("bridge-lead")&&seen.Contains("museum-briefing")&&seen.Contains("crown-calls")&&seen.Contains("crown-showdown")&&seen.Contains("gallery-claims")&&seen.Contains("gallery-ballot")&&staged==null,"Missing capture");
+            Expect(seen.Count==184&&seen.Count(IsTrainSample)==12&&seen.Contains("joker-seating")&&seen.Count(IsJokerPrivateSample)==3&&seen.Contains("joker-final")&&seen.Contains("joker-pairs")&&seen.Contains("last-laugh-three")&&seen.Contains("last-laugh")&&seen.Contains("bridge-bid")&&seen.Contains("bridge-call")&&seen.Contains("bridge-lead")&&seen.Contains("museum-briefing")&&seen.Contains("crown-calls")&&seen.Contains("crown-showdown")&&seen.Contains("gallery-claims")&&seen.Contains("gallery-ballot")&&staged==null,"Missing capture");
         }
         Console.WriteLine("24 six-game practice checks passed with "+actions+" actions");
     }

@@ -36,6 +36,8 @@ public sealed partial class PartyTable {
     int savedDirections;
     void StagePose(string sample){
         if(IsTrainSample(sample)){
+            savedMotion=reduce;
+            if(FlightTime(sample)>=0)reduce=sample=="train-calm";
             savedTrain=state;state=TrainSample(state,sample);
             return;
         }
@@ -212,7 +214,12 @@ public sealed partial class PartyTable {
                     if(pixel.r>180&&pixel.g>150)bright++;
                 }
                 Expect(bright>(choosing?1200:130),"Missing train ballot content for "+key);
-                state=savedTrain;savedTrain=null;
+                int flight=FlightTime(key);
+                if(flight>=0){
+                    Expect(stage.DepartureVisible(flight,reduce),"Incorrect departure scene for "+key);
+                    Expect(seats[1].root.position.z<0,"Traveller stayed on the platform");
+                }
+                state=savedTrain;savedTrain=null;reduce=savedMotion;
             }
             if(IsJokerSample(key)){
                 var display=Display();
@@ -447,6 +454,12 @@ public sealed partial class PartyTable {
 }
 
 public sealed partial class PartyStage {
+    internal bool DepartureVisible(int ms,bool calm){
+        bool beyond=ms>=5750;
+        return previousExit==1&&stars&&stars.gameObject.activeSelf==beyond&&
+            trainDoor.gameObject.activeSelf!=beyond&&launcher.gameObject.activeSelf==(ms>=2250&&!beyond&&!calm)&&
+            (!beyond||moon.GetComponent<Renderer>().isVisible);
+    }
     internal (int cores,int blasts,int echoes) VisibleComets(){
         int cores=0,blasts=0,echoes=0;
         foreach(var r in comets){
