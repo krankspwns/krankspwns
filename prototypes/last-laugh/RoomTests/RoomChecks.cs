@@ -33,6 +33,15 @@ class RoomChecks {
     }
     static void Main(){
         using var host=new RoomHost(RoomHost.Root());
+        // The practice lobby offers rooms only when a service address exists.
+        RoomLink.Open=game=>new RoomLink(host.url,game,new HttpRooms(),Now);
+        var practice=new LastLaugh("fox");
+        var menu=practice.Step(-1);
+        int online=Option(menu,"Online room");
+        Check(online>=0,"practice lobby offers rooms");
+        Check(Option(practice.Step(online),"Create room")>=0,"online room opens at once");
+        RoomLink.Open=null;
+        Check(Option(new LastLaugh("fox").Step(-1),"Online room")<0,"no rooms without an address");
         var ann=new Client(host.url,"Ann","fox");
         var bo=new Client(host.url,"Bo","cat");
         Check(Option(ann.view,"Create room")>=0&&Option(ann.view,"Practice")>=0,"entry options");

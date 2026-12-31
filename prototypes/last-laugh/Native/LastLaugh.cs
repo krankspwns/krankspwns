@@ -147,6 +147,8 @@ public sealed class LastLaugh {
                 }
             }
         }else if(index>=0)actions[index]();
+        // Show the room straight away, rather than one more practice frame.
+        if(online!=null)return online.Step(-2);
         move=null;
         actions.Clear();
         var labels=new List<string>();
