@@ -34,6 +34,8 @@ public sealed partial class PartyTable {
     }
     [System.Serializable] public sealed class JournalPacket {
         public int journey,seconds;
+        public int teamRound,incoming,teamPlusOne;
+        public string teamLog;
         public bool enabled;
         public int[] cabins;
         public JournalReport[] reports;
@@ -42,7 +44,18 @@ public sealed partial class PartyTable {
         public int night;
         public string kind,message;
     }
-    int roomJourney;
+    int roomJourney,readNight,readCount;
+    static bool HasTeam(View view)=>view.notebook!=null&&view.journal?.teamRound>0&&
+        (view.phase=="night"||view.phase=="Team chat")&&!string.IsNullOrEmpty(view.journal.teamLog);
+    int UnreadTeam(View view){
+        if(!HasTeam(view))return 0;
+        var data=view.journal;
+        return System.Math.Max(0,data.incoming-(readNight==data.teamRound?readCount:0));
+    }
+    void ReadTeam(View view){
+        if(!HasTeam(view))return;
+        readNight=view.journal.teamRound;readCount=view.journal.incoming;
+    }
     TrainNotebook roomBook;
     void BindJournal(View v){
         var data=v.journal;
@@ -50,6 +63,7 @@ public sealed partial class PartyTable {
             roomJourney=0;roomBook=null;return;
         }
         if(roomJourney!=data.journey){
+            readNight=readCount=0;
             roomJourney=data.journey;roomBook=new TrainNotebook(12);
         }
         // Other private panels (including the letterbox) keep their own card.
@@ -57,6 +71,9 @@ public sealed partial class PartyTable {
            data.cabins.Length!=v.names?.Length||!roomBook.SetCabins(data.cabins))return;
         roomBook.ReplaceReports(data.reports);
         roomBook.Attach(v);
+        int slot=data.teamPlusOne-1,unread=UnreadTeam(v);
+        if(unread>0&&slot>=0&&v.options!=null&&slot<v.options.Length&&v.options[slot]=="Team chat")
+            v.options[slot]+=" ("+unread+")";
         v.notebookClock=data.seconds>0?v.phase+"    /    "+data.seconds+"s":v.phase;
     }
     string savedKey;
