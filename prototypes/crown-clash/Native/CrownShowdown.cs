@@ -18,9 +18,10 @@ sealed class CrownShowdown {
     public readonly string[] labels,predictions;
     public readonly float cascade;
     public float Contact(int seat){
-        if(style!="swords"&&style!="fist")return cascade+.395f;
+        if(style!="swords"&&style!="fist"&&style!="ice")return cascade+.395f;
         int index=Array.IndexOf(targets,seat);
         if(index<0)index=targets.Length-1;
+        if(style=="ice")return cascade+CrownIce.Start(index)+CrownIce.Shatter(index);
         if(style=="fist")return cascade+CrownHammer.Final(tier)+index*CrownHammer.Interval(tier);
         return cascade+CrownVolley.Impact+index*CrownVolley.Interval;
     }
