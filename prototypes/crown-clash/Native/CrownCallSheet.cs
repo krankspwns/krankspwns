@@ -6,9 +6,11 @@ sealed class CrownCallSheet {
     readonly int[,] targets;
     readonly Outcome[,] outcomes;
     readonly int[] points,previous;
+    public readonly CrownBoard board;
     public readonly int rows;
     public int Count=>points.Length;
-    public CrownCallSheet(int count,int[,] calls,int[][] losses,int[] penalties,int late,int revealed){
+    public CrownCallSheet(int count,int[,] calls,int[][] losses,int[] penalties,int late,int revealed,CrownBoard board=null){
+        this.board=board;
         rows=revealed;
         targets=new int[count,4];outcomes=new Outcome[count,4];
         points=new int[count];previous=new int[count];
@@ -34,5 +36,5 @@ sealed class CrownCallSheet {
 sealed partial class CrownMatch {
     readonly int[][] losses=new int[4][];
     readonly int[] penalties=new int[4];
-    CrownCallSheet PublicCalls()=>new CrownCallSheet(count,calls,losses,penalties,late,Math.Min(row+1,4));
+    CrownCallSheet PublicCalls()=>new CrownCallSheet(count,calls,losses,penalties,late,Math.Min(row+1,4),row==4?Board():null);
 }

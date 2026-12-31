@@ -1,7 +1,46 @@
 using System;
 using System.Linq;
 
+// Snapshot only completed deals. Rank ties use wins and penalties alone.
+sealed class CrownBoard {
+    public readonly struct Entry {
+        public readonly int seat,wins,points,rows,hits,calls,best;
+        public Entry(int seat,int wins,int points,int rows,int hits,int calls,int best){
+            this.seat=seat;this.wins=wins;this.points=points;this.rows=rows;
+            this.hits=hits;this.calls=calls;this.best=best;
+        }
+    }
+    public readonly int deals;
+    public readonly Entry[] order;
+    public readonly int[] ranks;
+    public readonly string most,caller,clean;
+    public CrownBoard(int deals,Entry[] entries,string[] names){
+        this.deals=deals;
+        order=entries.OrderByDescending(e=>e.wins).ThenBy(e=>e.points).ThenByDescending(e=>e.hits)
+            .ThenBy(e=>names[e.seat],StringComparer.OrdinalIgnoreCase).ToArray();
+        ranks=new int[order.Length];
+        for(int i=0;i<order.Length;i++)
+            ranks[i]=i>0&&order[i].wins==order[i-1].wins&&order[i].points==order[i-1].points?ranks[i-1]:i+1;
+        string Award(Func<Entry,bool> eligible,Func<Entry,int> value){
+            var pool=order.Where(eligible).ToArray();
+            if(pool.Length==0)return "";
+            int high=pool.Max(value);
+            var leaders=pool.Where(e=>value(e)==high).Select(e=>names[e.seat]).ToArray();
+            return leaders.Length>2?"":string.Join(" & ",leaders);
+        }
+        if(deals==0){most=caller=clean="";return;}
+        most=Award(e=>e.wins>0,e=>e.wins);
+        caller=Award(e=>e.hits>0,e=>100*e.hits-e.calls);
+        // Practice resets the session on roster changes, so all seats played equally often.
+        clean=order.Length>1?Award(e=>true,e=>-e.points):"";
+    }
+}
+
 sealed partial class CrownMatch {
+    CrownBoard Board()=>new CrownBoard(session[0].rounds,seats.Select(i=>{
+        var r=session[i];
+        return new CrownBoard.Entry(i,wins[i],r.pen,r.rows,r.hits,r.calls,r.best);
+    }).ToArray(),names);
     sealed class Record {
         public int rounds,pen,rows,hits,calls,streak,best;
         public string title="";
