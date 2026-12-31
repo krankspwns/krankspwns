@@ -112,7 +112,7 @@ public partial class Encounter {
         var guards=snapshot["world"]?["guards"] as JArray;
         for(int i=0;i<2;i++){
             var guard=guardians[i].root;
-            bool show=guards!=null&&guards.Count>i&&guards[i].Value<int>("hp")>0;
+            bool show=hd==null&&guards!=null&&guards.Count>i&&guards[i].Value<int>("hp")>0;
             guard.gameObject.SetActive(show);
             if(!show)continue;
             var g=guards[i];var pos=GuardPosition(g,i);pos.y=ClassicFootY(pos);
@@ -121,7 +121,7 @@ public partial class Encounter {
             fx.Contact(pos+Vector3.up*.032f,1.9f,.61f);
         }
         for(int n=warningCount;n<warnings.Count;n++)warnings[n].enabled=false;
-        if(snapshot["loot"] is JArray coins)foreach(var item in coins){
+        if(hd==null&&snapshot["loot"] is JArray coins)foreach(var item in coins){
             if(item.Value<long>("wait")>now||item.Value<long>("taken")>0)continue;
             Vector3 spot=World(item);
             spot.y=ClassicFootY(spot)+.42f+.09f*Sin(sceneTime*3+spot.x);

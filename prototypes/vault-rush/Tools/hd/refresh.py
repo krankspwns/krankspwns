@@ -8,7 +8,7 @@ out=root/'Unity6/Assets/Resources/HD'
 out.mkdir(exist_ok=True)
 COLOUR={'stone','moss','bark','sky','leaf','blossom','maple','ivy','fern','palm','fir'}
 CARDS={'leaf','blossom','maple','ivy','fern','palm','fir'}
-TILES={'stone','stone-n','moss','moss-n','bark','bark-n','engraved'}
+TILES={'stone','stone-n','moss','moss-n','bark','bark-n','engraved','chipped'}
 guid=lambda name:hashlib.md5(('vault-rush-hd/'+name).encode()).hexdigest()
 def meta(path,extra=''):
     path.with_name(path.name+'.meta').write_text(f'fileFormatVersion: 2\nguid: {guid(path.name)}\n{extra}')
@@ -32,7 +32,7 @@ def picture(path,name):
     meta(path,s)
 for f in sorted(web.glob('*.webp')):
     name=f.stem
-    if name.endswith('-s') or name=='chipped':continue
+    if name.endswith('-s'):continue
     im=Image.open(f)
     path=out/(name+('.png' if name in CARDS else '.jpg'))
     if name in CARDS:im.convert('RGBA').save(path,optimize=True)
@@ -48,7 +48,10 @@ if len(sys.argv)>1:
         parts.append(dict(name=p['name'],garden=p['garden'],corners=len(p['P'])//3,ids=len(p['I']),**{k:p[k] for k in('matrix','sides') if k in p}))
     head=json.dumps(dict(parts=parts,falls=data['falls'],hung=data['hung'])).encode()
     path=out/'extras.bytes';path.write_bytes(gzip.compress(struct.pack('<i',len(head))+head+bytes(body),9,mtime=0));meta(path)
+items=Path(__file__).with_name('items.bytes') # made by items.js
+if items.exists():shutil.move(items,out/'items.bytes')
+meta(out/'items.bytes')
 for f in sorted([*out.glob('*.shader'),*out.glob('*.hlsl')]):meta(f)
 (out.parent/'HD.meta').write_text(f'fileFormatVersion: 2\nguid: {guid("HD")}\nfolderAsset: yes\n')
-for name in ('HdMap.cs','HdPlay.cs','HdCodec.cs'):meta(root/'Unity6/Assets'/name)
+for name in ('HdMap.cs','HdPlay.cs','HdCodec.cs','HdItems.cs','HdGuardian.cs','HdRoom.cs'):meta(root/'Unity6/Assets'/name)
 print(sum(f.stat().st_size for f in out.iterdir())>>20,'MB')

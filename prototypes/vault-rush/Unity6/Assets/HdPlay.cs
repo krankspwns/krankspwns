@@ -48,6 +48,7 @@ public partial class Encounter
         hd.SetMood(stage,Online?Time.deltaTime:0);
         // Fixed lenses look at nothing in particular, so nothing opens up for them.
         var aim=Online&&localRunner!=null&&actors.TryGetValue(link?.id??"",out var me)?me.root.position+Vector3.up:chased==Time.frameCount?cameraFocus:view.transform.position;
+        if(Online&&snapshot!=null&&lobby!=null&&(string)lobby["phase"]=="run"&&localRunner!=null)DrawRoomItems();
         hd.Draw(view,aim,Shader.GetGlobalFloat("_RushTime"),Time.deltaTime,crowd);
     }
 }

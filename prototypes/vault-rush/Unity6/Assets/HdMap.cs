@@ -38,13 +38,13 @@ public sealed class HdMap : IDisposable
 
     // ---- loading ----
     Shader Look(string name)=>Resources.Load<Shader>("HD/"+name)??throw new InvalidOperationException("Missing shader "+name);
-    Material Make(string shader){var m=new Material(Look(shader)){enableInstancing=false};owned.Add(m);return m;}
-    Texture2D Picture(string name){
+    internal Material Make(string shader){var m=new Material(Look(shader)){enableInstancing=false};owned.Add(m);return m;}
+    internal Texture2D Picture(string name){
         if(!pictures.TryGetValue(name,out var t))pictures[name]=t=Resources.Load<Texture2D>("HD/"+name)??throw new InvalidOperationException("Missing picture "+name);
         return t;
     }
-    static byte[] File(string name)=>(Resources.Load<TextAsset>("HD/"+name)??throw new InvalidOperationException("Missing file "+name)).bytes;
-    static Vector4 Linear(int hex)=>(Vector4)((Color)new Color32((byte)(hex>>16),(byte)(hex>>8),(byte)hex,255)).linear;
+    internal static byte[] File(string name)=>(Resources.Load<TextAsset>("HD/"+name)??throw new InvalidOperationException("Missing file "+name)).bytes;
+    internal static Vector4 Linear(int hex)=>(Vector4)((Color)new Color32((byte)(hex>>16),(byte)(hex>>8),(byte)hex,255)).linear;
     static int Glow(string area)=>area switch{"court"=>0xff9d45,"vault"=>0xffa548,"verdant"=>0x7dffac,"astral"=>0xff8fd6,"glacier"=>0x86dcff,_=>0xff6a26};
 
     public HdMap()
@@ -415,9 +415,9 @@ public sealed class HdMap : IDisposable
 
     // ---- placing ----
     // Web matrices use right-handed axes. Mirroring Z on both sides gives the Unity one.
-    static Matrix4x4 Flip(Matrix4x4 m){for(int r=0;r<3;r++){m[r,2]=-m[r,2];}for(int c=0;c<4;c++)m[2,c]=-m[2,c];return m;}
-    static Matrix4x4 Move(float x,float y,float z)=>Matrix4x4.Translate(new(x,y,z));
-    static Matrix4x4 Turn(int axis,float a){
+    internal static Matrix4x4 Flip(Matrix4x4 m){for(int r=0;r<3;r++){m[r,2]=-m[r,2];}for(int c=0;c<4;c++)m[2,c]=-m[2,c];return m;}
+    internal static Matrix4x4 Move(float x,float y,float z)=>Matrix4x4.Translate(new(x,y,z));
+    internal static Matrix4x4 Turn(int axis,float a){
         var m=Matrix4x4.identity;float c=Cos(a),s=Sin(a);int i=(axis+1)%3,j=(axis+2)%3;m[i,i]=c;m[j,j]=c;m[i,j]=-s;m[j,i]=s;return m;}
     static readonly Matrix4x4 Vault=Move(0,2.15f,-34.5f), Model=Move(38.9f,1.6f,38.9f)*Turn(1,-3*PI/4);
 
@@ -469,7 +469,7 @@ public sealed class HdMap : IDisposable
     }
 
     // ---- drawing ----
-    static bool Inside(Vector4[] cone,Bounds b){
+    internal static bool Inside(Vector4[] cone,Bounds b){
         Vector3 c=b.center,e=b.extents;
         for(int i=0;i<6;i++){var p=cone[i];if(p.x*c.x+p.y*c.y+p.z*c.z+p.w+Abs(p.x)*e.x+Abs(p.y)*e.y+Abs(p.z)*e.z<0)return false;}
         return true;
