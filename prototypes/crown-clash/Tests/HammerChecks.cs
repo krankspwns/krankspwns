@@ -57,10 +57,10 @@ sealed partial class CrownMatch {
         long t=0;
         var m=new CrownMatch("cat",new Random(24),()=>t);
         m.Step(-1);
-        m.session[0].rounds=rounds;
+        m.PlaceAll();m.session[0].rounds=rounds;
         string[] top={"AS","AH",tier==2?"8D":"AD","3C"};
         for(int i=0;i<4;i++)m.cards[i][0]=top[i];
-        m.Step(7);
+        m.ReadyForTest();
         for(int i=0;i<4;i++)m.Step(3);
         int before=m.score[3];
         var show=(CrownShowdown)m.Step(0).activity;

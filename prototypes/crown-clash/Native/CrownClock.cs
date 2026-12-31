@@ -24,6 +24,7 @@ sealed partial class CrownMatch {
         for(int i=0;i<4;i++)calls[0,i]=-1;
     }
     void Lock(long t){
+        Fill();
         row=0;selected=-1;guessing=true;
         // Remaining bots finish immediately after the human presses Ready.
         late=seats.LastOrDefault(i=>i>0&&botReady[i]>t);
@@ -66,10 +67,11 @@ sealed partial class CrownMatch {
             else if(action==0)Deal();
         }else if(row<0){
             if(action==9)setup=true;
-            else if(action==7)Lock(now());
-            else if(action==8){cards[0]=Arrange(cards[0],rng);selected=-1;}
+            else if(action==7&&pocket.Count==0)Lock(now());
+            else if(action>=10)Place(action-10,Array.IndexOf(cards[0],null));
+            else if(action==8){Fill();cards[0]=Arrange(cards[0],rng);selected=-1;}
             else if(action<7){
-                if(selected<0)selected=action;
+                if(selected<0){if(cards[0][action]!=null)selected=action;}
                 else{
                     var hand=cards[0];
                     (hand[action],hand[selected])=(hand[selected],hand[action]);selected=-1;

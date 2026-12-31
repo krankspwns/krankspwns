@@ -11,7 +11,7 @@ sealed partial class CrownMatch {
             while(m.count!=size)m.Step(m.count<size?1:0);
             m.Step(4);
             for(int deal=0;deal<10;deal++){
-                var v=m.Step(7);
+                var v=m.ReadyForTest();
                 for(int r=0;r<4;r++){
                     if(!(v.activity is CrownCalls)||v.hits!=null)throw new Exception("Premature calls");
                     v=m.Step((deal+r)%size);
