@@ -9,10 +9,13 @@ using UnityEngine.Rendering.Universal;
 // The HD map is what players see. `-classicMap`, or VAULT_MAP=classic, keeps the older scenery for comparisons.
 public partial class Encounter
 {
-    // A launch flag decides for test runs. Otherwise the player's last pick, kept on this device as the web keeps vr-options.
-    static readonly bool MapForced=Arg("-classicMap")||Environment.GetEnvironmentVariable("VAULT_MAP")=="classic";
+    // A launch flag decides for test runs: -classicMap or VAULT_MAP=classic, -hdMap or VAULT_MAP=hd.
+    // Pilots and lab captures stay on HD, as the Mac's checks expect. Everyone else gets their last
+    // pick, kept on this device as the web keeps vr-options, and starts on Classic as the web does.
+    static readonly string MapFlag=Arg("-classicMap")?"classic":Arg("-hdMap")?"hd":Environment.GetEnvironmentVariable("VAULT_MAP") is "classic" or "hd"?Environment.GetEnvironmentVariable("VAULT_MAP"):null;
+    static bool MapForced=>MapFlag!=null||automation!=""||LabMode;
     static bool? hdChoice;
-    static bool HdWanted=>!MapForced&&(hdChoice??=PlayerPrefs.GetString("vr-map","hd")!="classic");
+    static bool HdWanted=>MapFlag!=null?MapFlag=="hd":automation!=""||LabMode||(hdChoice??=PlayerPrefs.GetString("vr-map","classic")=="hd");
     public static bool HdOn=>Refined&&HdWanted;
     // The room link and entry fields, kept across the reload a map switch needs.
     static VaultLink carried; static string carriedGuest,carriedCode;
