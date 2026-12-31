@@ -71,6 +71,7 @@ public sealed partial class MuseumCanvas : MonoBehaviour {
     }
     void OnDestroy(){
         DisposeTrails();
+        if(arrow)Destroy(arrow);
         DisposeMarkers();
         if(impactMesh)Destroy(impactMesh);
         if(impactTint)Destroy(impactTint);

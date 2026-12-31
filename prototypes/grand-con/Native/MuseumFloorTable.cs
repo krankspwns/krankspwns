@@ -46,6 +46,7 @@ partial class PartyTable {
         drawn=true;
         if(f.feed==null&&!privateOpen){
             if(f.vision==110)Box(new Rect(0,63,1280,197),new Color(.04f,.025f,.13f,.58f));
+            DrawMuseumCompass(f);
             DrawGuestLabels(f);
             DrawMuseumStick();
             if(f.attackWait>0){
