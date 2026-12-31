@@ -26,10 +26,7 @@ sealed partial class TrainJourney {
             "brave" when !spent[i]||i!=0&&night.moves[i].power=="cover"=>"cover",_=>null
         };
     }
-    int Offset(int from,int to){
-        int d=to-from;
-        return Math.Abs(d)>size/2?d-Math.Sign(d)*size:d;
-    }
+    int Offset(int from,int to)=>TrainPatrol.Offset(size,from,to);
     // The web practice patrol uses one-based seats and eight 1.25 s stages.
     // Derive the current stage from time so UI redraws never advance a scout.
     (int seat,bool visiting,int dir) Location(int i,long time){
@@ -90,16 +87,11 @@ sealed partial class TrainJourney {
         v.poll=true;v.phase="Night "+round+"    /    Corridor";
         bool empty=inside&&(job=="check"||job=="attack");
         v.detail=$"{Title(job)}    /    {(until-time)/1000f:0.0}s    /    Door {door+1}    {Name(door)}";
-        v.map=Enumerable.Range(0,size).Select(i=>new PartyTable.MapItem{
-            x=10+275*(i%6),y=20+420*(i/6),w=272,h=360,
-            label=(door==i?"▶ ":"")+(i+1)+(alive[i]?"":" ×")
-        }).ToArray();
         var figures=Nearby(time).Select(x=>(offset:Offset(door,x.seat),x.dir,ally:x.ally<0?null:Name(x.ally))).ToArray();
-        v.activity=new TrainPatrol{
+        new TrainPatrol{
             inside=inside,empty=empty,hidden=concealed,door=door,budget=Math.Max(0,until-time)/(float)PatrolBudget,
-            bays=Enumerable.Range(0,size).Select(i=>(offset:Offset(door,i),seat:i,open:alive[i]))
-                .Where(x=>Math.Abs(x.offset)<=3).ToArray(),figures=figures
-        };
+            figures=figures
+        }.Attach(v,alive);
         if(inside){
             if(empty){
                 v.detail+="\nEmpty cabin";
