@@ -51,7 +51,8 @@ sealed partial class MuseumFloor {
     }
     public Point? target;
     public Point[] route;
-    public int dx,dy,use=-1,report=-1;
+    public double dx,dy;
+    public int use=-1,report=-1;
 }
 partial class MuseumMatch {
     MuseumFloor floor;
@@ -61,11 +62,11 @@ partial class MuseumMatch {
         if(input==null||phase!="live"||puzzle!=null)return;
         if(input.dx!=0||input.dy!=0){
             me.path=null;me.camera=0;me.hold=-1;me.working=null;
-            var delta=new Point(Math.Sign(input.dx),Math.Sign(input.dy));
+            var delta=new Point(input.dx,input.dy);
             double distance=Speed*Math.Clamp(elapsed,0L,150L)/1000d;
             double scale=distance/Math.Sqrt(delta.x*delta.x+delta.y*delta.y);
-            var end=me.pos.Offset(delta.x*scale,delta.y*scale);
-            if(world.Line(me.pos,end)){walked=distance>0;me.pos=end;}
+            var end=world.ManualStep(me.pos,delta.x*scale,delta.y*scale);
+            walked=me.pos.Distance(end)>.0001;me.pos=end;
         }
     }
 }
@@ -88,10 +89,15 @@ partial class PartyTable {
             if(UnityEngine.Time.realtimeSinceStartup-lastPoll>.1f)Send(-2);
             return;
         }
-        int Held(UnityEngine.KeyCode a,UnityEngine.KeyCode b)=>
-            UnityEngine.Input.GetKey(a)||UnityEngine.Input.GetKey(b)?1:0;
-        f.dx=Held(UnityEngine.KeyCode.D,UnityEngine.KeyCode.RightArrow)-Held(UnityEngine.KeyCode.A,UnityEngine.KeyCode.LeftArrow);
-        f.dy=Held(UnityEngine.KeyCode.S,UnityEngine.KeyCode.DownArrow)-Held(UnityEngine.KeyCode.W,UnityEngine.KeyCode.UpArrow);
+        int Held(UnityEngine.KeyCode a)=>
+            UnityEngine.Input.GetKey(a)?1:0;
+        int x=Held(UnityEngine.KeyCode.RightArrow)-Held(UnityEngine.KeyCode.LeftArrow);
+        int y=Held(UnityEngine.KeyCode.DownArrow)-Held(UnityEngine.KeyCode.UpArrow);
+        var move=x!=0||y!=0?new Point(x,y):MuseumFloor.Relative(
+            Held(UnityEngine.KeyCode.D)-Held(UnityEngine.KeyCode.A),
+            Held(UnityEngine.KeyCode.S)-Held(UnityEngine.KeyCode.W),
+            museumYaw*UnityEngine.Mathf.Deg2Rad);
+        f.dx=move.x;f.dy=move.y;
     }
 }
 #endif

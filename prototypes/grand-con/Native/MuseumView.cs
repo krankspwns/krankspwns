@@ -190,7 +190,7 @@ partial class MuseumMatch {
             }
         }
         v.map=tiles.ToArray();
-        v.activity=floor=new MuseumFloor{center=me.pos,vision=Vision(me),
+        v.activity=floor=new MuseumFloor{center=me.pos,vision=Vision(me),shutter=world.closed,
             ping=pingUntil>now?new MuseumFloor.Signal(pingAt,now-pingUntil+600,false):default,
             impact=showEvent?new MuseumFloor.Signal(impactAt,now-witnessedUntil+5000,true):default,
             guests=guests.OrderByDescending(g=>g.down).ThenBy(g=>g.pos.y).ToArray(),
