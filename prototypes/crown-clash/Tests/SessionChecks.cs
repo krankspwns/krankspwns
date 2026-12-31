@@ -18,7 +18,7 @@ sealed partial class CrownMatch {
         m.Step(-1);
         for(int round=1;round<=50;round++){
             t+=round%2==0?5000:16000;
-            m.Step(7);
+            m.ReadyForTest();
             for(int i=0;i<4;i++)m.Step((round+i)%4);
             var rows=new object[4];
             for(int i=0;i<4;i++){

@@ -64,8 +64,8 @@ partial class Parity {
             if(!wild)table.Step(2);
             for(int j=0;j<mode/2;j++)table.Step(3);
             var hand=table.Step(4);
-            Check(hand.actors.Length==size&&hand.cards.Length==7&&(wild||!hand.cards.Contains("JK")));
-            var phase=table.Step(7);
+            Check(hand.actors.Length==size&&hand.cards.Length==7&&(wild||!((CrownArrange)hand.activity).pocket.Contains("JK")));
+            var phase=table.ReadyForTest();
             for(int j=0;j<4;j++){Check(phase.options.Length==size&&phase.activity is CrownCalls c&&c.current==j&&
                     c.predictions[j]=="Choose"&&phase.options.Take(size-1).SequenceEqual(phase.names.Skip(1)));phase=table.Step(size-1);}
             phase=table.Step(0);
@@ -76,7 +76,7 @@ partial class Parity {
         var v=match.Step(-1);
         for(int n=0;n<60;n++){
             Check(v.actors[0]=="cat"&&v.cards.Length==7);
-            var initial=v.cards;
+            v=match.PlaceAll();var initial=v.cards;
             Check(match.Step(0).selected==0);
             Check(match.Step(6).cards[6]==initial[0]);
             var arranged=match.Step(8).cards;

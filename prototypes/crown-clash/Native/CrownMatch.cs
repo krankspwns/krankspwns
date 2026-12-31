@@ -17,6 +17,31 @@ public sealed partial class CrownMatch {
     readonly int[] score=new int[12],hits=new int[12];
     int selected,row,picks;
     CrownArrange arrangement;
+    readonly System.Collections.Generic.List<string> pocket=new System.Collections.Generic.List<string>(7);
+    void Place(int index,int slot){
+        if(index<0||index>=pocket.Count||slot<0||slot>=7)return;
+        var board=cards[0];
+        string card=pocket[index];
+        pocket.RemoveAt(index);
+        if(board[slot]!=null)pocket.Add(board[slot]);
+        board[slot]=card;selected=-1;
+    }
+    void Fill(){
+        for(int i=0;i<7;i++)if(cards[0][i]==null)Place(0,i);
+    }
+    void Drop(CrownArrange hand){
+        int from=hand.source,to=hand.target;
+        var board=cards[0];
+        selected=-1;
+        if(from>=7){
+            if(!hand.moving)to=Array.IndexOf(board,null);
+            Place(from-7,to);
+        }else if(board[from]!=null){
+            if(!hand.moving||to>=7){
+                pocket.Add(board[from]);board[from]=null;
+            }else (board[from],board[to])=(board[to],board[from]);
+        }
+    }
     public CrownMatch(string avatar,Random random=null,Func<long> clock=null){
         var watch=System.Diagnostics.Stopwatch.StartNew();
         now=clock??(()=>watch.ElapsedMilliseconds);
@@ -33,6 +58,7 @@ public sealed partial class CrownMatch {
             cards[i]=Arrange(cards[i],rng);
             for(int j=0;j<4;j++)calls[i,j]=rng.Next(5)==0?-1:(i+1+rng.Next(count-1))%count;
         }
+        pocket.Clear();pocket.AddRange(cards[0]);Array.Clear(cards[0],0,7);
         row=selected=-1;picks=0;StartClock();
     }
     public PartyTable.View Step(int action){
@@ -42,8 +68,7 @@ public sealed partial class CrownMatch {
         if(action==-1){setup=false;Deal();}
         else if(!Expire()){
             if(!setup&&row<0&&action==-2&&hand?.submitted==true){
-                if(hand.moving)selected=hand.source;
-                Choose(hand.target);
+                Drop(hand);
             }else if(guessing&&action==-2&&input!=null&&input.requestedRow>=0)
                 SetCall(input.requestedRow,input.requestedTarget);
             else if(action>=0)Choose(action);
@@ -56,15 +81,16 @@ public sealed partial class CrownMatch {
             v.options=new[]{"Fewer players","More players","Toggle jokers","Change penalty","Deal new hand",
                 timers[pace]==0?"Arrange untimed":"Arrange "+timers[pace]+"s","Calls "+windows[window]+"s"};
         }else if(row<0){
-            v.phase="Arrange seven cards   /   Tap two to swap";
+            v.phase="Arrange seven cards";
             v.detail="1   High      2   Low      3–4   Closest to 10.5      5–7   Strongest pattern";
-            v.activity=arrangement??=new CrownArrange();
+            v.activity=arrangement??=new CrownArrange(cards[0],pocket.ToArray());
             v.poll=true;
             int ready=seats.Count(i=>i!=0&&now()>=botReady[i]);
             v.detail+="    /    Ready "+ready+" of "+count;
             if(arrangeEnd>0)v.detail+="    /    "+Left(arrangeEnd);
             v.cards=cards[0].ToArray();v.selected=selected;
-            v.options=v.cards.Select((c,i)=>selected==i?"[ "+c+" ]":c).Concat(new[]{"Lock hand","Auto arrange","Settings"}).ToArray();
+            v.options=v.cards.Select((c,i)=>selected==i?"[ "+c+" ]":c??"—")
+                .Concat(new[]{"Lock hand","Auto arrange","Settings"}).Concat(pocket).ToArray();
         }else if(guessing){
             Calls(v);
         }else if(row==4){

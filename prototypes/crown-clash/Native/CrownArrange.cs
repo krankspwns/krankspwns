@@ -9,10 +9,15 @@ public sealed class CrownArrange {
     public int target {get;private set;}=-1;
     public bool moving {get;private set;}
     public bool submitted {get;private set;}
+    public readonly string[] pocket;
+    readonly string[] board;
+    public CrownArrange(string[] cards,string[] pocket){
+        board=(string[])cards.Clone();this.pocket=pocket;
+    }
     float x,y,start;
     int? owner;
     public bool Begin(int slot,float px,float py,float seconds,int? finger){
-        if(slot<0||slot>=7||source>=0||submitted)return false;
+        if(slot<0||slot>=7+pocket.Length||slot<7&&board[slot]==null||source>=0||submitted)return false;
         source=slot;x=px;y=py;start=seconds;owner=finger;return true;
     }
     public void Cancel(){
@@ -29,9 +34,9 @@ public sealed class CrownArrange {
         if(owner.HasValue&&seconds-start<.05f){
             if(d>64){Cancel();return false;}
         }else if(d>=36)moving=true;
-        target=slot>=0&&slot<7?slot:-1;
+        target=slot>=0&&slot<=14?slot:-1;
         if(!release)return false;
-        if(target<0||(source==target)==moving){Cancel();return false;}
+        if(target<0||moving&&source>=7&&target>=7||(source==target)==moving){Cancel();return false;}
         submitted=true;return true;
     }
 }
@@ -47,6 +52,8 @@ partial class PartyTable {
     }
     void DrawArrangement(CrownArrange hand){
         Rect Slot(int i)=>new Rect(CardArt.CrownCenter(i)-57,390-(state.selected==i?12:0),114,121);
+        Rect InHand(int i)=>new Rect(640+(i-(hand.pocket.Length-1)*.5f)*126-50,563,100,109);
+        var tray=new Rect(110,555,1060,125);
         var e=Event.current;
         var p=e.mousePosition;
         int slot=-1;
@@ -56,6 +63,10 @@ partial class PartyTable {
             if(r.Contains(p)){slot=i;break;}
             float d=(r.center-p).sqrMagnitude;
             if(hand.source>=0&&d<best){best=d;slot=i;}
+        }
+        if(tray.Contains(p)){
+            slot=14;
+            for(int i=0;i<hand.pocket.Length;i++)if(InHand(i).Contains(p))slot=7+i;
         }
         int? finger=null;
         bool interrupted=waiting||Input.touchCount>1||e.rawType==EventType.Ignore;
@@ -88,17 +99,29 @@ partial class PartyTable {
         for(int i=0;i<7;i++){
             var r=Slot(i);
             bool selected=state.selected==i||hand.moving&&hand.target==i;
-            DrawFace(r,state.cards[i],selected?Gold:Ink,selected?Color.Lerp(Color.white,Gold,.28f):Color.white);
+            if(state.cards[i]==null){
+                Box(r,selected?Gold:Ink);
+                Label(r,""+(i+1),26,selected?Ink:Gold);
+            }else DrawFace(r,state.cards[i],selected?Gold:Ink,selected?Color.Lerp(Color.white,Gold,.28f):Color.white);
             if(hand.moving&&hand.source==i)Box(r,new Color(0,0,0,.55f));
         }
-        Label(new Rect(40,515,1200,46),state.detail,18,Color.white);
-        for(int i=0;i<3;i++){
-            var r=new Rect(60+i*390,583,378,76);
-            if(Button(r,state.options[i+7],i==0)&&!waiting){Send(i+7);return;}
+        Label(new Rect(40,511,1200,42),state.detail,18,Color.white);
+        Box(tray,hand.moving&&hand.target>=7&&hand.source<7?crownFelt:Ink);
+        for(int i=0;i<hand.pocket.Length;i++){
+            var r=InHand(i);
+            DrawFace(r,hand.pocket[i],Ink,Color.white);
+            if(hand.moving&&hand.source==7+i)Box(r,new Color(0,0,0,.55f));
         }
-        Label(new Rect(40,684,1200,42),CallText("Drag a card onto another or tap two cards to swap",
-            "拖动一张牌到另一张牌上，或点选两张牌来交换","拖動一張牌到另一張牌上，或點選兩張牌來交換"),20,Gold);
-        if(hand.moving)DrawFace(new Rect(p.x-57,p.y-86,114,121),state.cards[hand.source],Gold,Color.white);
+        if(hand.pocket.Length==0)
+            Label(tray,CallText("Tap a card to return it here or drag to swap","点牌收回，拖动交换","點牌收回，拖動交換"),20,Gold);
+        for(int i=0;i<3;i++){
+            var r=new Rect(60+i*390,693,378,66);
+            if(i==0&&hand.pocket.Length>0){
+                Label(r,CallText("Tap to place","点牌放置","點牌放置")+"   "+(7-hand.pocket.Length)+" / 7",21,Gold);
+            }else if(Button(r,state.options[i+7],i==0)&&!waiting){Send(i+7);return;}
+        }
+        if(hand.moving)DrawFace(new Rect(p.x-57,p.y-86,114,121),
+            hand.source<7?state.cards[hand.source]:hand.pocket[hand.source-7],Gold,Color.white);
     }
 }
 #endif

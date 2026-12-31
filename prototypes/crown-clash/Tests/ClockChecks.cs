@@ -6,7 +6,7 @@ sealed partial class CrownMatch {
         long time=10000;
         var m=new CrownMatch("cat",new Random(44),()=>time);
         m.Step(-1);
-        var v=m.Step(7);
+        var v=m.ReadyForTest();
         CrownCalls Board()=>(CrownCalls)v.activity;
         void Check(bool ok,string key){if(!ok)throw new Exception("Call grid "+key);}
         void Pick(int row,int target){
@@ -33,13 +33,13 @@ sealed partial class CrownMatch {
         Check(Board().remaining==100,"cap at original cutoff");
         time+=100;Pick(0,1);
         Check(v.activity is CrownShowdown show&&show.predictions[0]==v.names[3]&&m.calls[0,3]==-1,"stale grid selection");
-        m.Step(-1);v=m.Step(7);
+        m.Step(-1);v=m.ReadyForTest();
         Check(Board().decided==0&&Board().targets.All(x=>x==-2),"new deal reset");
     }
     static void CheckArrangement(){
         long time=0;
         var m=new CrownMatch("cat",new Random(233),()=>time);
-        var v=m.Step(-1);
+        m.Step(-1);var v=m.PlaceAll();
         void Check(bool ok,string key){if(!ok)throw new Exception("Arrangement "+key);}
         CrownArrange Board()=>(CrownArrange)v.activity;
         for(int a=0;a<7;a++)for(int b=0;b<7;b++){
@@ -61,12 +61,13 @@ sealed partial class CrownMatch {
         Check(h.Begin(0,0,0,0,null)&&!h.Point(-1,9,0,.02f,null,true)&&h.source<0,"outside");
         Check(h.Begin(2,0,0,0,null)&&h.Point(2,4,0,.02f,null,true),"tap");
         v=m.Step(-2);
-        Check(v.selected==2,"tap selects");
+        Check(v.cards[2]==null&&Board().pocket.Length==1,"tap returns");
+        v=m.Step(10);v=m.Step(2);Check(v.selected==2,"number selects");
         var first=v.cards;
         Check(Board().Begin(1,0,0,0,null)&&Board().Point(6,99,0,.02f,null,true),"mouse drag");
         v=m.Step(-2);
         Check(v.selected==-1&&v.cards[2]==first[2]&&v.cards[1]==first[6],"selection replaced");
-        m.Step(9);m.Step(5);v=m.Step(4);
+        m.Step(9);m.Step(5);m.Step(4);v=m.PlaceAll();
         first=v.cards;
         Check(Board().Begin(2,0,0,0,null)&&Board().Point(4,99,0,1,null,true),"timeout drag");
         time=m.arrangeEnd;
@@ -74,6 +75,7 @@ sealed partial class CrownMatch {
         Check(v.activity is CrownCalls&&v.cards==null&&first.SequenceEqual(m.cards[0]),"deadline wins");
     }
     public static void CheckClocks(){
+        CheckPocket();
         CheckArrangement();
         CheckCallGrid();
         long t=10000;
@@ -83,14 +85,14 @@ sealed partial class CrownMatch {
         void Click(int i){v=m.Step(i);}
         for(int i=0;i<6;i++){
             Click(9);Click(5);Click(6);Click(4);
-            var initial=v.cards;
+            v=m.PlaceAll();var initial=v.cards;
             int limit=timers[m.pace];
             if(limit>0){
                 t+=limit*1000-1;Click(1);Check(v.selected==1,"early timeout");
                 t++;Click(3);Check(m.late==0&&m.picks==0&&initial.SequenceEqual(m.cards[0]),"stale swap");
             }else{
                 t+=200000;Click(-2);Check(v.cards!=null,"unlimited");
-                Click(7);
+                v=m.ReadyForTest();
             }
             Check(m.score[0]==1&&v.cards==null&&!v.detail.Contains("JK"),"late point and ready privacy");
             Click(0);Click(1);t+=windows[m.window]*1000-1;Click(-2);
@@ -105,7 +107,7 @@ sealed partial class CrownMatch {
             }
             Check(m.row==4,"standings");Click(0);
         }
-        Click(7);Check(m.late==3&&m.score[3]==1,"bot finishes last");
+        v=m.ReadyForTest();Check(m.late==3&&m.score[3]==1,"bot finishes last");
         Click(0);Click(1);Click(2);Click(3);
         Check(m.callEnd==t+1200,"minimum window");
         t+=500;Click(2);Check(m.picks==1&&m.callEnd==m.fullEnd,"reopen call");
@@ -115,7 +117,7 @@ sealed partial class CrownMatch {
         t++;Click(-2);Check(m.row==0&&!m.guessing,"automatic reveal");
         for(int i=0;i<4;i++)Click(0);
         Click(1);Click(0);Click(0);Click(4);
-        Click(7);for(int i=0;i<4;i++)Click(1);
+        v=m.ReadyForTest();for(int i=0;i<4;i++)Click(1);
         for(int i=0;i<5;i++)Click(0);
         Check(m.row==4&&m.seats.Length==2&&v.detail.Split('\n').Length==2,"shrinking table");
     }
