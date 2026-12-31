@@ -33,6 +33,24 @@ partial class TrainMatch {
     }
     static void NotebookChecks(){
         SketchChecks();
+        const string literal="Medic is GOOD <b>👻</b>";
+        string Read(string kind,int lang,params string[] facts)=>new TrainNotebook.Report(1,kind,"fallback",facts).Text(lang);
+        foreach(int lang in new[]{1,2}){
+            foreach(var roles in new[]{TrainNight.Crew,TrainNight.Passengers,TrainNight.Special,new[]{"passenger","saboteur"}})
+                foreach(string key in roles){
+                    var title=TrainManifest.Describe(key,lang).name;
+                    if(Read("clue",lang,literal,key)!=literal+" 不可能是"+title+"。"||
+                       Read("ghostReveal",lang,literal,key)!=literal+" 是"+title+"。")throw new Exception("Role disclosure");
+                }
+            if(!Read("check",lang,literal,"bad","dust").StartsWith(literal)||
+               !Read("check",lang,literal,"bad","dust").Contains(lang==1?"灰尘":"灰塵")||
+               Read("check",lang,literal,"unknown","")!="fallback"||
+               Read("promotion",lang,"unknown","backup")!="fallback"||
+               new TrainNotebook.Report(1,"sleep","legacy").Text(lang)!="legacy"||
+               Read("blocked",lang,"check").Contains(literal)||!Read("blocked",lang,"check").Contains("未知")||
+               Read("ghostWhisper",lang,literal,"Watch","A").IndexOf("Watch",StringComparison.Ordinal)<0)
+                throw new Exception("Translated report");
+        }
         var local=new TrainNotebook(12);
         int[] order={0,5,1,11};
         if(!local.SetCabins(order))throw new Exception("Local notebook seats");
@@ -60,7 +78,7 @@ partial class TrainMatch {
         m.Night("check",1);
         m.Step(-2);m.Step(-2);
         if(b.Reports.Count!=1||b.Reports[0].kind!="check"||b.Reports[0].night!=1||
-            !b.Reports[0].message.Contains(m.Name(1)))throw new Exception("Private check history");
+            !b.Reports[0].Text(2).Contains("查驗")||!b.Reports[0].message.Contains(m.Name(1)))throw new Exception("Private check history");
         m.Start(0);
         if(m.book.Reports.Count!=0)throw new Exception("Reports survived replay");
         if(m.book.Sketch.CanUndo||m.book.Sketch.At(200,100)!=0)throw new Exception("Sketch replay leak");
@@ -77,7 +95,9 @@ partial class TrainJourney {
             m.healed=heal;m.poisoned=poison;
             m.Promote(0,"medic",true);
             string report=m.book.Reports[0].message;
-            if(!report.Contains("Five-player backup")||!report.Contains("next night")||
+            if(!m.book.Reports[0].Text(2).Contains(heal?"治療已用":"治療可用")||
+               !m.book.Reports[0].Text(1).Contains(poison?"毒药已用":"毒药可用")||
+               !report.Contains("Five-player backup")||!report.Contains("next night")||
                !report.Contains(heal?"Heal used":"Heal available")||!report.Contains(poison?"Poison used":"Poison available"))
                 throw new Exception("Incomplete backup information");
             m.Start("passenger");

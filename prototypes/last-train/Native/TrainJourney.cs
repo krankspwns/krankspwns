@@ -75,7 +75,7 @@ sealed partial class TrainJourney {
     void Promote(int seat,string role,bool backup=false){
         roles[seat]=role;spent[seat]=false;
         log.Add(Name(seat)+" took over as "+Title(role));
-        if(seat==0)PrivateReport("promotion",TrainNotebook.Promotion(Title(role),backup,healed,poisoned));
+        if(seat==0)PrivateReport("promotion",TrainNotebook.Promotion(Title(role),backup,healed,poisoned),TrainNotebook.PromotionFacts(role,backup,healed,poisoned));
     }
     void Begin(){
         publicVotes=null;ballotText=outcome=null;
@@ -142,22 +142,28 @@ sealed partial class TrainJourney {
             if(m.power=="check"&&!night.Stopped(i))checks[i].Add((m.target,night.Suspicious(m.target),round));
             if(i!=0){nightClaims[i]=ReportClaim(i);continue;}
             if(night.Stopped(i)){
-                PrivateReport(night.sleep==0?"sleep":"blocked",night.sleep==0?"You slept through the night.":"Your power was blocked.");
+                PrivateReport(night.sleep==0?"sleep":"blocked",night.sleep==0?"You slept through the night.":"Your power was blocked.",night.sleep==0?Array.Empty<string>():new[]{""});
                 continue;
             }
+            string[] facts=m.power switch{
+                "check"=>new[]{Name(m.target),night.Suspicious(m.target)?"bad":"good",""},
+                "manifest"=>new[]{Name(m.target),night.Walked(m.target)?"out":"in"},
+                "watch"=>new[]{night.attack<0?"":Name(night.attack)},
+                "post"=>new[]{Name(m.target)}.Concat(night.Visitors(0).Select(Name)).ToArray(),
+                _=>null};
             string clue=m.power switch{
                 "check"=>Name(m.target)+(night.Suspicious(m.target)?" read as bad":" read as good"),
                 "manifest"=>Name(m.target)+(night.Walked(m.target)?" walked":" stayed in"),
                 "watch"=>"Attack target: "+Name(night.attack),
-                "post"=>"Visitors to "+Name(m.target)+": "+string.Join(", ",night.Visitors(0).Select(Name).DefaultIfEmpty("none")),
+                "post"=>"Visitors to "+Name(m.target)+": "+string.Join(", ",facts.Skip(1).DefaultIfEmpty("none")),
                 _=>null};
             if(m.power=="glimpse"){
-                var group=Glimpse(i);
-                clue="One Saboteur among "+string.Join(", ",group.Select(Name));
+                facts=Glimpse(i).Select(Name).ToArray();
+                clue="One Saboteur among "+string.Join(", ",facts);
             }
             if(clue!=null){
                 reports.Add("Night "+round+"    "+clue);
-                book.Record(round,m.power,clue);
+                book.Record(round,m.power,clue,facts);
             }
         }
         ListenAtDawn();
