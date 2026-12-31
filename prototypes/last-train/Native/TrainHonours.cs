@@ -35,6 +35,7 @@ sealed partial class TrainJourney {
     }
     void FinishHonours(){
         if(honours!=null||winner==null)return;
+        FinishQuests();
         var cast=Enumerable.Range(0,size).ToArray();
         int[] Best(IEnumerable<int> seats,Func<int,int> score){
             int high=seats.Select(score).DefaultIfEmpty().Max();

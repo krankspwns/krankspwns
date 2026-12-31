@@ -69,6 +69,7 @@ sealed partial class TrainJourney {
     }
     TrainVote voteDraft;
     void OpenVote(){
+        QuestPins();
         voteDraft=alive[0]?new TrainVote(candidates,roles[0]=="speaker"&&!spent[0]):null;
         phase="vote";
         if(eventsOn)deadline=now()+(quick?25000:currentEvent=="express"?30000:45000);

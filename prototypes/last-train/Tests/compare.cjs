@@ -12,6 +12,7 @@ require('node:readline').createInterface({input:process.stdin}).on('line',s=>{
  if(t.course)return require("./climb.cjs")(t);
  if(t.spirit)return require("./spirit.cjs")(t);
  if(t.orderCase||t.clockCase||t.speechCase)return require("./clock.cjs")(t);
+ if(t.questCase)return require("./quests.cjs")(t);
  if(t.eventCase)return require("./events.cjs")(t);
  if(t.honours)return require("./shared.cjs").honours(t);
  if(t.shared)return require("./shared.cjs").check(t);

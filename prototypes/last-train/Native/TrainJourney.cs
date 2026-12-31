@@ -55,7 +55,7 @@ sealed partial class TrainJourney {
         alive=Enumerable.Repeat(true,size).ToArray();
         last=Enumerable.Repeat(-1,size).ToArray();ResetEvidence();nightClaims=null;
         sights=new int[size];spent=new bool[size];
-        ResetHonours();log.Clear();reports.Clear();winner=null;round=0;leader=-1;
+        ResetHonours();DealQuests();log.Clear();reports.Clear();winner=null;round=0;leader=-1;
         healed=poisoned=false;phase="briefing";
     }
     void Remove(int[] outs,bool atNight){
@@ -169,6 +169,7 @@ sealed partial class TrainJourney {
         log.Add("Night "+round+"    Attack: "+Name(night.attack)+(planted&&night.executor==0&&night.attack==proposed?" (bomb)":"")+"\n"+string.Join("\n",Live.Where(i=>night.moves[i].power!="pass")
             .Select(i=>Name(i)+"   "+night.moves[i].power+(night.moves[i].target<0?"":"   "+Name(night.moves[i].target))+(night.Stopped(i)?" (stopped)":"")))+"\n"+ledger);
         Remove(outs,true);GiveClues();DeliverMessages();
+        if(round>=3)foreach(int i in Live)Credit(i,"longhaul");
         if(timed)SetPhase("gathering",4,3);else RollCall();
     }
 }

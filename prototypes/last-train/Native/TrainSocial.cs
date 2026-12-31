@@ -36,6 +36,7 @@ sealed partial class TrainJourney {
         string text=Message(editor.draft,500);
         if(text.Length==0||mailTimes.Count>=8)return;
         mailTimes.Enqueue(now());
+        if(correspondents.Add(recipient))Credit(0,"penpal");
         outbox.Enqueue("Round "+round+"    To "+Name(recipient)+"    "+text);
         if(outbox.Count>400)outbox.Dequeue();
         social=null;editor=null;

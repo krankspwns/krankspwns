@@ -49,9 +49,11 @@ sealed partial class TrainJourney {
         var lines=new List<string>();
         var votes=new List<(string voter,string target,int weight)>();
         var tally=new int[size];
+        var choices=Enumerable.Repeat(-1,size).ToArray();
         foreach(int i in Live){
             int choice=i==0?target:BotVote(i);
             bool boost=DoubleBallot(i,choice,doubleVote);
+            choices[i]=choice;QuestVote(i,choice);
             CountChoice(i,choice,boost?2:1);
             if(boost)spent[i]=true;
             if(choice>=0)tally[choice]+=boost?2:1;
@@ -70,6 +72,7 @@ sealed partial class TrainJourney {
             candidates=top;runoff=true;SetPhase("tie",7,5);return;
         }
         int removed=night.signal&&top.Length>1?-1:Pick(top.Length==0&&runoff?candidates:top);
+        QuestRemoval(choices,removed);
         ledger+="\n"+(removed<0?"Nobody removed":Name(removed)+" removed");
         ballotText=ledger;
         outcome=night.signal&&top.Length>1?"Signal Stop prevented a runoff.":
@@ -101,6 +104,7 @@ sealed partial class TrainJourney {
         if(spent[0])card+="\nOne-use power spent";
         if(alive[0]&&phase=="responses"&&role=="medic"&&!night.Stopped(0))card+="\nAttack target: "+Name(night.attack);
         if(!alive[0]&&!eventsOn)card+="\nPractice coins    "+coins[0];
+        card+="\nSide quest    "+QuestStatus(quests[0],honours!=null)+"\n"+quests[0].goal.goal;
         return card+"\n"+string.Join("\n",reports)+PublicRecord();
     }
     public PartyTable.View Step(int index){
@@ -131,6 +135,7 @@ sealed partial class TrainJourney {
             Add("Change size",()=>phase="size");
         }else{
             v.names=Enumerable.Range(0,size).Select(i=>Name(i)+(alive[i]?"":" OUT")).ToArray();
+            if(phase=="end")FinishHonours();
             v.secret=PrivateCard();
             book.Attach(v);
             if(guessing){
@@ -210,7 +215,6 @@ sealed partial class TrainJourney {
                     Add("Continue",AfterVote);
                     break;
                 case "end":
-                    FinishHonours();
                     v.phase=winner;
                     v.detail=string.Join("\n",roles.Select((r,i)=>Name(i)+"    "+Title(r)));
                     if(locked)v.detail+="\n"+GuessResult();
