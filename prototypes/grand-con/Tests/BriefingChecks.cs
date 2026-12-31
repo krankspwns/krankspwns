@@ -3,6 +3,20 @@ using System.Linq;
 
 partial class MuseumMatch {
     static void BriefingChecks(){
+        foreach(int code in new[]{1,2}){
+            var words=new MuseumText(code);
+            Require(words.Action("Seal vote / Gallery").EndsWith(" / Gallery"),"Translated voter name");
+            Require(words.Status("Team sabotage ready in 12s").Contains("12"),"Cooldown lost");
+            Require(MuseumWorld.Rooms.All(r=>words.Word(r.name)!=r.name),"Untranslated room");
+            var trial=new MuseumTasks("fox",()=>1000,new Random(77));
+            var menu=trial.Step(-1);
+            for(int i=0;i<4;i++){
+                var task=trial.Step(i);
+                Require(words.Word(task.phase)!=task.phase&&words.Task(task.detail).Contains("90")&&
+                    !words.Task(task.detail).Any(char.IsAsciiLetter),"Task instructions "+task.phase);
+                trial.Step(Array.IndexOf(task.options,"Choose task"));
+            }
+        }
         foreach(bool medic in new[]{false,true})for(int count=5;count<=12;count++){
             var m=new MuseumMatch("cat",()=>100000,new Random(count)){size=count,medicEnabled=medic};
             m.Start();
@@ -25,6 +39,13 @@ partial class MuseumMatch {
                 var view=m.Render();
                 var card=((MuseumBriefing)view.activity).card;
                 Require(view.detail==detail&&view.secret==card.Text&&card.look==p[0].look,"Private briefing crossed channels");
+                foreach(int code in new[]{1,2}){
+                    var labels=new MuseumText(code);
+                    Require(labels.Word(card.role)!=card.role&&!labels.Role(card).Any(char.IsAsciiLetter),"Untranslated role");
+                    Require(view.options.All(o=>labels.Action(o)!=o),"Untranslated briefing control");
+                    Require(view.secret==card.Text&&new MuseumText(0).Role(card)==card.description,"Translated private state");
+                    if(card.status!=null)Require(labels.Status(card.status)!=card.status,"Untranslated status");
+                }
                 Require(card.role.ToLowerInvariant()==p[0].role,"Role title");
                 if(p[0].thief){
                     var partner=p.SingleOrDefault(q=>q!=p[0]&&q.thief);

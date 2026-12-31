@@ -52,7 +52,7 @@ partial class PartyTable {
     }
     void DrawTaskOption(string text,Rect area,bool accent=false){
         int slot=System.Array.IndexOf(state.options,text);
-        if(slot>=0&&Button(area,text,accent)&&!waiting)Send(slot);
+        if(slot>=0&&Button(area,MuseumWords.Action(text),accent)&&!waiting)Send(slot);
     }
     void DrawBallots(MuseumBallots board){
         if(board.ledger!=null){
@@ -68,15 +68,15 @@ partial class PartyTable {
             Box(r,selected?Gold:slot<0?new Color(.09f,.16f,.23f):new Color(.13f,.26f,.39f));
             MeetingFace(board.looks[i],new Rect(r.x+3,r.y+10,60,60),board.status[i]=="Out");
             Label(new Rect(r.x+62,r.y+6,r.width-65,36),name,18,selected?Ink:Color.white);
-            Label(new Rect(r.x+62,r.y+42,r.width-65,32),board.status[i],16,selected?Ink:Gold);
+            Label(new Rect(r.x+62,r.y+42,r.width-65,32),MuseumLabel(board.status[i]),16,selected?Ink:Gold);
             if(slot>=0&&!waiting&&GUI.Button(r,GUIContent.none,GUIStyle.none))Send(slot);
         }
         if(!board.eligible)DrawTaskOption("Ghost chat",new Rect(465,659,350,65));
-        else if(board.locked)Label(new Rect(260,659,760,64),"Sealed    /    "+board.choice,24,Gold);
+        else if(board.locked)Label(new Rect(260,659,760,64),MuseumLabel("Sealed")+"    /    "+(board.choice=="Skip"?MuseumLabel("Skip"):board.choice),24,Gold);
         else{
             DrawTaskOption("Skip",new Rect(220,659,260,65),board.choice=="Skip");
             if(board.choice!=null)DrawTaskOption("Seal vote / "+board.choice,new Rect(524,659,510,65),true);
-            else Label(new Rect(524,659,510,65),"Select a vote before sealing it",20,Color.white);
+            else Label(new Rect(524,659,510,65),MuseumLabel("Select a vote before sealing it"),20,Color.white);
         }
     }
     partial void DrawMuseumTask(ref bool handled){
@@ -98,11 +98,22 @@ partial class PartyTable {
         if(state.activity is MuseumBallots board&&!privateOpen){
             handled=true;DrawBallots(board);MuseumRole();return;
         }
+        if(state.game=="grand-con"&&state.activity==null&&language.index!=0&&
+            (state.phase=="Museum practice"||state.detail=="Task complete"||state.detail=="Time expired")){
+            handled=true;
+            Box(new Rect(18,305,1244,483),Ink);
+            Label(new Rect(40,330,1200,60),MuseumLabel(state.phase),28,Gold);
+            Label(new Rect(50,418,1180,86),MuseumLabel(state.detail),23,Color.white);
+            float width=1160f/state.options.Length;
+            for(int i=0;i<state.options.Length;i++)
+                DrawTaskOption(state.options[i],new Rect(60+i*width,566,width-10,72),i==0);
+            return;
+        }
         if(!(state.activity is MuseumTasks m))return;
         handled=true;
         Box(new Rect(18,70,1244,718),Ink);
-        Label(new Rect(100,80,1080,48),state.phase,31,Gold);
-        Label(new Rect(80,129,1120,72),state.detail,21,Color.white);
+        Label(new Rect(100,80,1080,48),MuseumLabel(state.phase),31,Gold);
+        Label(new Rect(80,129,1120,72),MuseumWords.Task(state.detail),21,Color.white);
         if(!museumPuzzles)museumPuzzles=Resources.Load<Texture2D>("Museum/puzzles");
         switch(m.task){
             case 0: DrawWires(m);break;
@@ -111,7 +122,7 @@ partial class PartyTable {
             case 3: DrawCircuit(m);break;
         }
         DrawTaskOption(state.options[state.options.Length-1],new Rect(195,701,245,55));
-        if(System.Array.IndexOf(state.options,"Finish")>=0)Label(new Rect(840,701,245,55),"Finishing...",21,Gold);
+        if(System.Array.IndexOf(state.options,"Finish")>=0)Label(new Rect(840,701,245,55),MuseumLabel("Finishing..."),21,Gold);
     }
     Texture2D museumPuzzles;
     void PuzzleStamp(Rect area,int x,int y,int w,int h,Color tint,bool flip=false){
@@ -139,7 +150,7 @@ partial class PartyTable {
             Box(r,plugs[shape]);
             Box(new Rect(r.x+2,r.y+2,r.width-4,r.height-4),connected?Color.Lerp(Ink,plugs[shape],.22f):Ink);
             Shape(shape,new Rect(r.x+10,r.y+10,38,38),plugs[shape]);
-            Label(new Rect(r.x+46,r.y,193,r.height),MuseumTasks.Colors[shape]+(connected?"   OK":""),21,plugs[shape]);
+            Label(new Rect(r.x+46,r.y,193,r.height),MuseumLabel(MuseumTasks.Colors[shape])+(connected?"   OK":""),21,plugs[shape]);
             if(GUI.Button(r,GUIContent.none,GUIStyle.none)&&!waiting)Send(i);
         }
     }
@@ -147,7 +158,7 @@ partial class PartyTable {
         long age=m.watchAge+(long)((Time.realtimeSinceStartup-lastPoll)*1000);
         int active=m.Flash(age);
         if(age<4200||m.RepeatFailed)
-            Label(new Rect(355,641,570,49),age<4200?"WATCH":"TRY AGAIN",22,Gold);
+            Label(new Rect(355,641,570,49),age<4200?MuseumLabel("WATCH"):MuseumLabel("TRY AGAIN"),22,Gold);
         else for(int j=0;j<m.target.Length;j++){
             var dot=new Rect(538+j*31,656,18,18);
             Shape(1,dot,Gold);
@@ -160,7 +171,7 @@ partial class PartyTable {
             Box(r,c);
             if(active!=i)Box(new Rect(r.x+3,r.y+3,r.width-6,r.height-6),new Color(.078f,.173f,.192f));
             Shape(i,new Rect(r.x+100,r.y+25,80,80),active==i?Ink:c);
-            Label(new Rect(r.x,r.y+108,r.width,75),MuseumTasks.Colors[i],active==i&&!reduce?33:25,active==i?Ink:c);
+            Label(new Rect(r.x,r.y+108,r.width,75),MuseumLabel(MuseumTasks.Colors[i]),active==i&&!reduce?33:25,active==i?Ink:c);
             if(GUI.Button(r,GUIContent.none,GUIStyle.none)&&!waiting&&state.options[0]==MuseumTasks.Colors[0])Send(i);
         }
         DrawTaskOption("Watch again",new Rect(518,701,244,55));
@@ -203,8 +214,8 @@ partial class PartyTable {
         }
         Box(new Rect(290,324,12,12),track);
         Box(new Rect(290,544,12,12),track);
-        Label(new Rect(195,300,92,60),"IN",22,track);
-        Label(new Rect(195,520,92,60),"OUT",22,track);
+        Label(new Rect(195,300,92,60),MuseumLabel("IN"),22,track);
+        Label(new Rect(195,520,92,60),MuseumLabel("OUT"),22,track);
     }
 }
 #endif

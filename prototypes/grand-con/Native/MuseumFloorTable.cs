@@ -48,9 +48,9 @@ partial class PartyTable {
             if(f.vision==110)Box(new Rect(0,63,1280,197),new Color(.04f,.025f,.13f,.58f));
             DrawGuestLabels(f);
             Box(new Rect(415,219,450,36),new Color(.03f,.06f,.12f,.86f));
-            Label(new Rect(415,219,450,36),"Look    Q / T or drag     •     Walk    WASD",17,Color.white);
+            Label(new Rect(415,219,450,36),MuseumLabel("Look    Q / T or drag     •     Walk    WASD"),17,Color.white);
         }
-        if(directionsPage<0&&!privateOpen&&f.feed==null&&Button(new Rect(524,364,138,32),inspectFloor?"Full map":"Inspect"))
+        if(directionsPage<0&&!privateOpen&&f.feed==null&&Button(new Rect(524,364,138,32),inspectFloor?MuseumLabel("Full map"):MuseumLabel("Inspect")))
             inspectFloor=!inspectFloor;
         var plan=FloorCamera(f);
         float sx=plan.sx,sy=plan.sy,left=plan.left,top=plan.top;
@@ -72,7 +72,7 @@ partial class PartyTable {
             if(tile.w<=0||tile.actionPlusOne==0)continue;
             float x=left+tile.x*sx,y=top+tile.y*sy;
             Box(new Rect(x,y+1,tile.w*sx,19),new Color(.04f,.1f,.14f,.86f));
-            Label(new Rect(x,y+1,tile.w*sx,19),tile.label,13,Color.white);
+            Label(new Rect(x,y+1,tile.w*sx,19),MuseumLabel(tile.label),13,Color.white);
         }
         DrawDirections(f,plan);
         foreach(var p in f.route)
@@ -97,8 +97,8 @@ partial class PartyTable {
         if(DrawDestinationPicker(f))return;
         if(f.use>=0){
             if(!privateOpen&&!waiting&&Button(new Rect(675,364,365,32),"E    /    "+state.options[f.use],true))Send(f.use);
-            Label(new Rect(1045,365,160,30),"R report",17,Gold);
-        }else Label(new Rect(665,365,540,30),"Tap to walk    /    WASD or arrows    /    E interact    /    R report",17,Gold);
+            Label(new Rect(1045,365,160,30),MuseumLabel("R report"),17,Gold);
+        }else Label(new Rect(665,365,540,30),MuseumLabel("Tap to walk    /    WASD or arrows    /    E interact    /    R report"),17,Gold);
         Label(new Rect(527,397,680,125),state.detail,18,Color.white);
     }
     void DrawCameras(MuseumFloor f){
@@ -120,7 +120,7 @@ partial class PartyTable {
             }
             Box(new Rect(0,0,80,74),new Color(.47f,.77f,.7f,.07f));
             GUI.EndGroup();
-            Label(new Rect(x+85,y,138,22),room.name,15,Gold);
+            Label(new Rect(x+85,y,138,22),MuseumLabel(room.name),15,Gold);
             Label(new Rect(x+85,y+22,138,60),names,names.Length>38?11:14,Color.white);
         }
     }
@@ -134,8 +134,8 @@ partial class PartyTable {
             e.Use();
         if(e.rawType==EventType.MouseUp)g.Release();
         Box(new Rect(18,70,1244,718),Ink);
-        Label(new Rect(100,93,1080,48),"MOVE STATUE TOGETHER    /    "+Room(Statues[g.statue].at),30,Gold);
-        Label(new Rect(100,147,1080,35),"Two players must hold their handles in the green zone for six seconds.",21,Color.white);
+        Label(new Rect(100,93,1080,48),MuseumLabel("MOVE STATUE TOGETHER")+"    /    "+MuseumLabel(Room(Statues[g.statue].at)),30,Gold);
+        Label(new Rect(100,147,1080,35),MuseumLabel("Two players must hold their handles in the green zone for six seconds."),21,Color.white);
         float fraction=g.progress/6000f;
         var fill=new Rect(230,355,820*fraction,16);
         Box(new Rect(230,355,820,16),new Color(.027f,.114f,.137f));
@@ -143,16 +143,16 @@ partial class PartyTable {
             GUI.DrawTextureWithTexCoords(new Rect(512,156,256,220),museumStatue,new Rect(0,36/256f,1,220/256f));
             if(fraction>0)GUI.DrawTextureWithTexCoords(fill,museumStatue,new Rect(0,9/256f,1,10/256f));
         }else if(fraction>0)Box(fill,Gold);
-        Label(new Rect(230,386,820,36),g.helpers+" pulling    /    "+(g.progress/1000f).ToString("0.0")+" of 6 seconds",21,Gold);
+        Label(new Rect(230,386,820,36),g.helpers+MuseumWords.Pick(" pulling    /    "," 人拉动    /    "," 人拉動    /    ")+(g.progress/1000f).ToString("0.0")+MuseumWords.Pick(" of 6 seconds"," / 6 秒"," / 6 秒"),21,Gold);
         string prompt=!g.Strong?"Pull your handle to the right":g.helpers<2?"Keep holding. Waiting for a helper.":"Pulling together";
-        Label(new Rect(230,426,820,42),prompt,24,Color.white);
+        Label(new Rect(230,426,820,42),MuseumLabel(prompt),24,Color.white);
         Box(track,new Color(.12f,.23f,.3f));
         Box(new Rect(track.x+track.width*.8f,track.y,track.width*.2f,track.height),new Color(.12f,.54f,.39f));
         float handle=track.x+g.pull*track.width;
         if(g.pull>0)Box(new Rect(track.x,track.y+24,g.pull*track.width,6),Gold);
         Box(new Rect(handle-14,track.y-6,28,66),Gold);
         for(int i=-1;i<=1;i++)Box(new Rect(handle-7,track.y+26+i*6,14,2),Ink);
-        Label(new Rect(230,578,820,40),"Drag and hold, or hold Space or Right Arrow. Release to let go.",19,Color.white);
+        Label(new Rect(230,578,820,40),MuseumLabel("Drag and hold, or hold Space or Right Arrow. Release to let go."),19,Color.white);
         DrawTaskOption("Leave statue",new Rect(465,668,350,64));
     }
 }

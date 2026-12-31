@@ -26,9 +26,9 @@ partial class PartyTable {
         if(!museumMeeting)museumMeeting=Resources.Load<Texture2D>("Museum/meeting");
         Box(new Rect(18,70,1244,718),Ink);
         if(museumMeeting)GUI.DrawTextureWithTexCoords(new Rect(52,90,1176,115),museumMeeting,new Rect(0,.75f,1,.25f));
-        Label(new Rect(65,101,1150,42),board.ghosts?"GHOST CHAT    /    Local practice":state.phase,24,Gold);
+        Label(new Rect(65,101,1150,42),board.ghosts?MuseumLabel("GHOST CHAT    /    Local practice"):state.phase,24,Gold);
         Label(new Rect(65,146,1150,46),board.heading,21,Color.white);
-        Label(new Rect(52,214,525,37),board.ghosts?"Guests":"Select a guest to name a suspect",19,Gold);
+        Label(new Rect(52,214,525,37),board.ghosts?MuseumLabel("Guests"):MuseumLabel("Select a guest to name a suspect"),19,Gold);
         for(int i=0;i<board.looks.Length;i++){
             var r=new Rect(52+i%2*265,257+i/2*70,256,63);
             int slot=board.ghosts?-1:System.Array.IndexOf(state.options,"Suspect "+state.names[i]);
@@ -39,11 +39,11 @@ partial class PartyTable {
         }
         if(board.ghosts)DrawTaskOption("Close chat",new Rect(52,697,521,62));
         else if(System.Array.IndexOf(state.options,"Begin vote")>=0)DrawTaskOption("Begin vote",new Rect(52,697,521,62));
-        else Label(new Rect(52,697,521,62),"Voting opens after ten seconds",18,Color.white);
+        else Label(new Rect(52,697,521,62),MuseumLabel("Voting opens after ten seconds"),18,Color.white);
         if(discussionNumber!=board.meeting||discussionGhost!=board.ghosts||discussionCount!=board.lines.Length)
             discussionScroll=Vector2.zero;
         discussionNumber=board.meeting;discussionGhost=board.ghosts;discussionCount=board.lines.Length;
-        Label(new Rect(594,214,633,37),board.ghosts?"Out players only":"Meeting messages    /    Local practice",19,Gold);
+        Label(new Rect(594,214,633,37),board.ghosts?MuseumLabel("Out players only"):MuseumLabel("Meeting messages    /    Local practice"),19,Gold);
         var style=new GUIStyle(GUI.skin.label){richText=false,wordWrap=true,fontSize=18,alignment=TextAnchor.UpperLeft};
         style.normal.textColor=Color.white;
         string log=board.lines.Length==0?"No messages yet":string.Join("\n\n",board.lines);
@@ -52,7 +52,7 @@ partial class PartyTable {
         discussionScroll=GUI.BeginScrollView(new Rect(606,266,610,360),discussionScroll,new Rect(0,0,582,h));
         GUI.Label(new Rect(0,0,576,h),log,style);
         GUI.EndScrollView();
-        Label(new Rect(594,644,506,36),board.feedback??"Newest messages first",17,Gold);
+        Label(new Rect(594,644,506,36),board.feedback??MuseumLabel("Newest messages first"),17,Gold);
         var e=Event.current;
         bool enter=e.type==EventType.KeyDown&&(e.keyCode==KeyCode.Return||e.keyCode==KeyCode.KeypadEnter)
             &&GUI.GetNameOfFocusedControl()=="MuseumMessage"&&Input.compositionString.Length==0;
@@ -62,7 +62,7 @@ partial class PartyTable {
         state.draft=GUI.TextField(new Rect(594,697,482,62),state.draft,state.draftLimit*2,input);
         state.draft=PartyText.Limit(state.draft,state.draftLimit,out int length);
         Label(new Rect(1100,644,127,36),length+" / "+state.draftLimit,17,Color.white);
-        if((Button(new Rect(1088,697,139,62),"Send",true)||enter)&&!waiting)
+        if((Button(new Rect(1088,697,139,62),MuseumLabel("Send"),true)||enter)&&!waiting)
             Send(System.Array.IndexOf(state.options,"Send message"));
     }
 }

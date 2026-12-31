@@ -50,24 +50,24 @@ partial class PartyTable {
     void DrawMuseumPass(MuseumPass pass){
         Box(new Rect(18,70,1244,718),Ink);
         Box(new Rect(208,105,864,625),new Color(.09f,.17f,.21f));
-        Label(new Rect(224,122,832,44),"YOUR SECRET CARD",23,Gold);
+        Label(new Rect(224,122,832,44),MuseumLabel("YOUR SECRET CARD"),23,Gold);
         MeetingFace(pass.look,new Rect(561,170,158,158),false);
-        Label(new Rect(230,330,820,48),pass.role,33,pass.role=="Thief"?new Color(1,.68f,.78f):new Color(.57f,.93f,.76f));
-        Label(new Rect(272,384,736,106),pass.description,22,Color.white);
+        Label(new Rect(230,330,820,48),MuseumLabel(pass.role),33,pass.role=="Thief"?new Color(1,.68f,.78f):new Color(.57f,.93f,.76f));
+        Label(new Rect(272,384,736,106),MuseumWords.Role(pass),22,Color.white);
         if(pass.ally!=null){
             MeetingFace(pass.allyLook,new Rect(478,494,66,66),false);
-            Label(new Rect(551,494,275,66),"Teammate    /    "+pass.ally,22,Gold);
+            Label(new Rect(551,494,275,66),MuseumLabel("Teammate")+"    /    "+pass.ally,22,Gold);
         }
-        if(!string.IsNullOrEmpty(pass.status))Label(new Rect(236,562,808,65),pass.status,19,Gold);
-        if(Button(new Rect(451,647,378,57),"Keep it secret",true))privateOpen=false;
+        if(!string.IsNullOrEmpty(pass.status))Label(new Rect(236,562,808,65),MuseumWords.Status(pass.status),19,Gold);
+        if(Button(new Rect(451,647,378,57),MuseumLabel("Keep it secret"),true))privateOpen=false;
     }
     void DrawMuseumBriefing(MuseumBriefing setup){
         if(privateOpen){DrawMuseumPass(setup.card);return;}
         if(!museumMeeting)museumMeeting=Resources.Load<Texture2D>("Museum/meeting");
         Box(new Rect(18,70,1244,718),Ink);
         if(museumMeeting)GUI.DrawTextureWithTexCoords(new Rect(52,89,1176,120),museumMeeting,new Rect(0,.75f,1,.25f));
-        Label(new Rect(72,102,1136,48),state.phase,29,Gold);
-        Label(new Rect(72,151,1136,44),"Read your private card before entering. Changing the roster or Medic setting deals new roles.",19,Color.white);
+        Label(new Rect(72,102,1136,48),MuseumWords.Pick(state.phase,"博物馆简报    /    "+setup.looks.Length+" 人","博物館簡報    /    "+setup.looks.Length+" 人"),29,Gold);
+        Label(new Rect(72,151,1136,44),MuseumLabel("Read your private card before entering. Changing the roster or Medic setting deals new roles."),19,Color.white);
         int n=setup.looks.Length,columns=Mathf.Min(6,n);
         float pitch=1176f/columns;
         for(int i=0;i<n;i++){
@@ -79,12 +79,12 @@ partial class PartyTable {
         DrawTaskOption("More players",new Rect(336,482,240,53));
         DrawTaskOption(setup.medic?"Disable medic":"Enable medic",new Rect(594,482,260,53));
         DrawTaskOption("Practice tasks",new Rect(872,482,330,53));
-        Label(new Rect(79,554,240,55),"Discussion",20,Gold);
+        Label(new Rect(79,554,240,55),MuseumLabel("Discussion"),20,Gold);
         for(int i=0;i<3;i++){
             int seconds=i==0?45:i==1?60:90;
             DrawTaskOption(seconds+"s discussion",new Rect(336+i*293,554,280,55),setup.discussion==seconds);
         }
-        if(Button(new Rect(79,657,497,72),"Your secret card")&&!waiting)privateOpen=true;
+        if(Button(new Rect(79,657,497,72),MuseumLabel("Your secret card"))&&!waiting)privateOpen=true;
         DrawTaskOption("Enter museum",new Rect(594,657,608,72),true);
     }
 }
