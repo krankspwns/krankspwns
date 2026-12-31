@@ -30,7 +30,12 @@ public sealed partial class GalleryMatch {
         return System.Text.Encoding.UTF8.GetString(System.Text.Encoding.UTF8.GetBytes(clean)).Normalize();
     }
     int Majority=>seats.Length/2+1;
-    string Claims=>string.Join("\n",seats.Where(i=>claims[i]!=null).Select(i=>names[i]+"    "+claims[i]));
+    string DisplayClaim(int i){
+        if(i!=0)return claims[i];
+        string choice=stances[i]=="approve"?"REAL.":stances[i]=="reject"?"FAKE.":"Unsure";
+        return claims[i]==choice?choice:claims[i]+"   /   "+choice;
+    }
+    string Claims=>string.Join("\n",claimOrder.Select(i=>names[i]+"    "+DisplayClaim(i)));
     readonly List<Action> actions=new();
     readonly string[] claims=new string[12];
     readonly Dictionary<string,int> evidence=new();
@@ -77,24 +82,31 @@ public sealed partial class GalleryMatch {
         docs=Shuffle(Current.records.Take(seats.Length));genuine=rng.Next(2)==0;
         draft="";changed=-1;phase="forging";extended=missed=false;editAfter=0;warning=null;SetClock(30);Array.Clear(claims,0,claims.Length);
         Array.Clear(stances,0,stances.Length);Array.Fill(auditTarget,-1);
-        if(ring[number%ring.Length]!=0){
-            var targets=seats.Where(i=>!ring.Contains(i)&&Altered(i)!="").ToArray();
-            changed=BotPick(targets.Length>0?targets:seats.Where(i=>Altered(i)!="").ToArray());
-            if(!Timed)Deliver(changed);
-        }
+        claimOrder.Clear();
+        if(Timed)ScheduleBots();
+        else if(ring[number%ring.Length]!=0){SealBot();Deliver(changed);}
     }
     void Deliver(int seat){
-        changed=seat;phase="discussion";if(Timed)SetClock(DiscussionSeconds);
-        for(int i=1;i<seats.Length;i++)PostClaim(i);
+        changed=seat;phase="discussion";
+        if(Timed){SetClock(DiscussionSeconds);ScheduleBots();}
+        else for(int i=1;i<seats.Length;i++)PostClaim(i);
     }
     void Vote(bool real){
-        // A second discussion pass includes the player's final edited claim.
+        if(Timed){
+            if(voted[0])return;
+            votes[0]=real;voted[0]=true;
+            if(seats.All(i=>voted[i]))Settle();
+            return;
+        }
         for(int i=1;i<seats.Length;i++)ConsiderAudit(i);
         votes=seats.Select(i=>i==0?real:Verdict(i)).ToArray();
+        Settle();
+    }
+    void Settle(){
         int approvals=votes.Count(x=>x);
         bool housePoint=(approvals>=Majority)==genuine;
         if(housePoint)house++;else con++;
-        string Choice(int i)=>missed&&i==0?"MISSED":votes[i]?"REAL":"FAKE";
+        string Choice(int i)=>Timed&&!voted[i]?"MISSED":votes[i]?"REAL":"FAKE";
         var ballot=seats.GroupBy(Choice).Select(g=>g.Key+"    "+g.Count()+"    "+string.Join(", ",g.Select(i=>names[i])));
         string summary=(genuine?"REAL":"FAKE")+"    •    Point to "+(housePoint?"House":"Ring")+
             "\n"+(genuine?Current.truth:Current.fake)+
@@ -112,7 +124,11 @@ public sealed partial class GalleryMatch {
     public PartyTable.View Step(int index){
         if(lastView?.draft!=null)draft=index==-2?lastView.draft:Clean(lastView.draft);
         if(index==-1){phase="seats";deadline=0;lastView=null;}
-        else if(!Expired()&&index>=0&&index<actions.Count){warning=null;actions[index]();}
+        else if(!Expired()){
+            string previous=phase;
+            BotTick();
+            if(previous==phase&&index>=0&&index<actions.Count){warning=null;actions[index]();}
+        }
         actions.Clear();
         var labels=new List<string>();
         void Add(string label,Action act){labels.Add(label);actions.Add(act);}
@@ -156,7 +172,9 @@ public sealed partial class GalleryMatch {
                     if(!extended)Add("Add 30 seconds",()=>{extended=true;deadline+=30000;});
                 }
             }else{
-                Add("Vote REAL",()=>Vote(true));Add("Vote FAKE",()=>Vote(false));
+                if(Timed)v.detail="Locked votes    "+seats.Count(i=>voted[i])+" / "+seats.Length+"\n"+v.detail;
+                if(Timed&&voted[0])v.detail="Your vote is locked. Waiting for others.\n"+v.detail;
+                else{Add("Vote REAL",()=>Vote(true));Add("Vote FAKE",()=>Vote(false));}
                 if(!Timed)Add("Edit claim",()=>phase="discussion");
             }
         }else if(phase=="reveal"){
