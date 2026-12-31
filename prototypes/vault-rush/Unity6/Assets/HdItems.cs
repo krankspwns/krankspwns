@@ -103,6 +103,18 @@ public sealed class HdItems : IDisposable
         var halos=(JArray)j["halos"];m.halos=new Halo[halos.Count];for(int i=0;i<halos.Count;i++)m.halos[i]=new Halo{node=(int)halos[i]["node"],tint=(Color)Tone(halos[i]["tint"],(float)halos[i]["alpha"]),size=1};
         return m;
     }
+    // Shapes from another saved file, such as the hands. Returns the number of the first one.
+    public int Add(byte[] data,int body,JToken list){int first=shapes.Count;foreach(var s in list)shapes.Add(Read(data,body+(int)s["at"],(int)s["n"],(int)s["t"]));return first;}
+    // The same shape seen in a mirror, for the left hand. A flipped matrix would turn it inside out.
+    readonly Dictionary<int,int> twins=new();
+    public int Twin(int id){
+        if(twins.TryGetValue(id,out int at))return at;
+        var from=shapes[id].mesh;var P=from.vertices;var N=from.normals;var I=from.triangles;
+        for(int i=0;i<P.Length;i++){P[i].x=-P[i].x;N[i].x=-N[i].x;}for(int i=0;i<I.Length;i+=3)(I[i+1],I[i+2])=(I[i+2],I[i+1]);
+        var mesh=new Mesh{name="hd-item",indexFormat=from.indexFormat};mesh.SetVertices(P);mesh.SetNormals(N);mesh.SetColors(from.colors);mesh.SetUVs(0,from.uv);mesh.SetTriangles(I,0);mesh.RecalculateBounds();owned.Add(mesh);
+        var box=mesh.bounds;shapes.Add(new Shape{mesh=mesh,center=box.center,radius=box.extents.magnitude});return twins[id]=shapes.Count-1;
+    }
+    public Material Plain(){var m=map.Make("HdItem");m.SetTexture("_Lines",map.Picture("engraved"));m.SetTexture("_Worn",map.Picture("sleeves"));m.SetFloat("_Sunlit",1);return m;}
     public bool Has(string name)=>models.ContainsKey(name);
     public Figure Take(string name)=>new(models[name]);
     // Gives this copy its own material for the parts hanging from one node.

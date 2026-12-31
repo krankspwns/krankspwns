@@ -1,14 +1,20 @@
 {
-  "id": "hd-map-001",
-  "original_id": "audit-6a-002",
+  "id": "hd-play-002",
+  "original_id": "hd-map-001",
   "mode": "quick",
-  "focus": "First Metal build of the HD map. Check it loads, compiles and matches the web HD map. No timed suites.",
+  "focus": "First Metal build of the HD map and the online match screen, items, bosses, hands and moves. Replaces hd-map-001. If that run has finished, reuse its HD1 to HD6 results. No timed suites.",
   "audit_checks": [
     "HD1 Build log and every captured run: no shader errors, exceptions, missing pictures or 'HD distance shapes do not fit' warnings. Copy the 'HD map ready in' line for each profile.",
     "HD2 Compare all 19 inspect views in balanced, high and ultra with the web HD map (public/vault, HD on). Note colour, brightness, missing or mirrored pieces, plants, light maps and sky direction. Previous must still show the older scenery.",
     "HD3 Check water, mist, waterfalls, lamp glow and dust for wrong brightness, black boxes or hard edges.",
     "HD4 Walk clip: pieces between camera and player open up, feet stay on the ground, player shadows fall on the stone and point away from the sun.",
     "HD5 Check for flicker or popping where distant shapes change, and for grass appearing near the camera.",
-    "HD6 Record imported HD texture formats and total texture memory if available."
+    "HD6 Record imported HD texture formats and total texture memory if available.",
+    "PL1 Play a local match with bots (Tools/net fixtures, never a live room). It must open in first person with HD on. Photograph bare hands, a punch from each hand, block, slide, hammer held, hammer hit, spear held, spear throw, medkit, net, magnet, crown and rocket ride. Hands must not be inside out, cut by the camera or missing. Compare with the web game in first person.",
+    "PL2 Switch to the character view (V or the view button). Check punch, hammer, throw, jump, landing, slide, knockout, rocket board and celebration. Feet stay on the ground and the body leans the same way as on the web.",
+    "PL3 Match screen: photograph health, score, clock, map, item buttons, pause menu, lobby and results on a wide window and a phone-shaped window. Report missing pictures or fonts.",
+    "PL4 Golden and Obsidian Guardians: photograph both at rest and one attack each. Check gems, chests, crates and supply drops.",
+    "PL5 Sounds: report any audio import error, and whether hits, pickups and banking play. Note anything far too loud or quiet.",
+    "PL6 Unity 6 import: list every warning for files under Resources/HD, Resources/HUD and Resources/Sound."
   ]
 }

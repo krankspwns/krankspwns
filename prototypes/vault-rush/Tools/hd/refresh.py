@@ -6,7 +6,7 @@ root=Path(__file__).resolve().parents[2]
 web=root.parents[1]/'public/models/vault/hd'
 out=root/'Unity6/Assets/Resources/HD'
 out.mkdir(exist_ok=True)
-COLOUR={'stone','moss','bark','sky','leaf','blossom','maple','ivy','fern','palm','fir'}
+COLOUR={'stone','moss','bark','sky','sleeves','leaf','blossom','maple','ivy','fern','palm','fir'}
 CARDS={'leaf','blossom','maple','ivy','fern','palm','fir'}
 TILES={'stone','stone-n','moss','moss-n','bark','bark-n','engraved','chipped'}
 guid=lambda name:hashlib.md5(('vault-rush-hd/'+name).encode()).hexdigest()
@@ -51,7 +51,9 @@ if len(sys.argv)>1:
 items=Path(__file__).with_name('items.bytes') # made by items.js
 if items.exists():shutil.move(items,out/'items.bytes')
 meta(out/'items.bytes')
+# Made by Tools/hud/hands.js.
+meta(out/'hands.bytes');picture(out/'sleeves.png','sleeves')
 for f in sorted([*out.glob('*.shader'),*out.glob('*.hlsl')]):meta(f)
 (out.parent/'HD.meta').write_text(f'fileFormatVersion: 2\nguid: {guid("HD")}\nfolderAsset: yes\n')
-for name in ('HdMap.cs','HdPlay.cs','HdCodec.cs','HdItems.cs','HdGuardian.cs','HdRoom.cs','HdStrikes.cs'):meta(root/'Unity6/Assets'/name)
+for name in ('HdMap.cs','HdPlay.cs','HdCodec.cs','HdItems.cs','HdGuardian.cs','HdRoom.cs','HdStrikes.cs','HdHands.cs','RoomPoses.cs'):meta(root/'Unity6/Assets'/name)
 print(sum(f.stat().st_size for f in out.iterdir())>>20,'MB')

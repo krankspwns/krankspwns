@@ -66,6 +66,7 @@ public partial class Encounter
         Treasure(now,t,focus);Chests(now,t,focus);Crates(world,now,t,focus);
         if(world!=null&&world.Type==JTokenType.Object){Supply(world,now,t,focus);Stations(world,now);Traps(world,now);Flights(world,now,t);}
         Gates(t);Carried(now,t);
+        if(Hands&&localRunner!=null&&!Yes(localRunner,"returnTrip")&&!Yes(localRunner,"robot")&&!Yes(localRunner,"out"))DrawHands(localRunner,now,Min(.1f,Time.deltaTime));
         var guards=world?["guards"] as JArray;
         for(int i=0;i<2;i++){
             JToken g=null;Vector2 spot=default;
@@ -287,7 +288,7 @@ public partial class Encounter
     {
         foreach(var p in snapshot["players"]){
             string id=(string)p["id"];if(!actors.TryGetValue(id,out var body)||body==null||!body.root.gameObject.activeInHierarchy)continue;
-            var root=body.root;float yaw=-root.eulerAngles.y*Deg2Rad;var feet=Web(root.position);var rig=Set(feet,yaw);
+            var root=body.root;var feet=Web(root.position);var rig=Frame3(root);
             // The sack grows quickly at first, then keeps bulging.
             float bag=Num(p,"bag"),load=bag>0?.13f+.05f*Sqrt(bag/25):0;
             if(load>0){var s=Next("sack");s.show[s["coins"]]=bag>=60;s.root=rig*Set(new(0,.62f+load*.5f,-.3f-load),0,load);items.Draw(s);}
@@ -297,6 +298,15 @@ public partial class Encounter
             }
             if(Ms(p,"shield")>now||Ms(p,"safe")>now)Shell(feet+Vector3.up*.95f,p,now,t);
             long banked=Ms(p,"banked");if(banked>0&&now-banked<1600){if(!bankSeen.TryGetValue(id,out long old)||old!=banked){bankSeen[id]=banked;hd.Banked(Shader.GetGlobalFloat("_RushTime"));}}
+            if(Ms(p,"rocketUntil")>now&&items.Has("rocket")){
+                // The rocket lies under both boots, nose forward, with its flame behind.
+                float age=now-Ms(p,"launch"),big=Rise(0,180,age)*Rise(0,160,Ms(p,"rocketUntil")-now);
+                var ride=Set(feet+Vector3.up*(-.43f*big-.42f*Sin(PI*Rise(0,340,age))),Num(p,"angle")+PI,Max(.001f,big));
+                var board=Next("rocket");Unfold(board,"rocket",age,.35f);board.root=ride*HdItems.Join(new(0,-.12f,.72f),Vector3.zero,Vector3.one*6);items.Draw(board);
+                float lick=1+.13f*Sin(t*38);
+                for(int i=0;i<5;i++)items.Glow(ride.MultiplyPoint3x4(new(0,0,1.45f+i*.26f*lick)),(1.5f-.22f*i)*big,(Color)HdMap.Linear(i<2?0xd8ffff:0x6fffff),.55f-.08f*i);
+                continue;
+            }
             string kind=InHand(p,now);
             if(!holding.TryGetValue(id,out var had)||had.kind!=kind)holding[id]=had=(kind,t);
             if(kind==""||!items.Has(kind))continue;

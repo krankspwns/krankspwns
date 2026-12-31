@@ -20,7 +20,7 @@ public partial class Encounter {
     readonly Dictionary<string,Rig> poses=new();
     readonly Dictionary<string,long> strikes=new();
     readonly VaultModel[] guardians=new VaultModel[2];
-    bool roomStarted,firstPerson,pausedControls;
+    bool roomStarted,firstPerson=true,pausedControls; // first person is the web game's normal view
     float lookPitch=-.14f,sensitivity=1;
     int visibleFrames;
     void InitializeRoom(){
@@ -80,28 +80,22 @@ public partial class Encounter {
             }
             Transform root=avatar.root;
             bool gone=p.Value<bool>("departed")||p.Value<bool>("out");
-            if(self)Mark(firstPerson||gone?null:avatar);
-            root.gameObject.SetActive(!gone&&!(self&&firstPerson));
+            bool unseen=self&&Hands&&!Yes(p,"returnTrip")&&!Yes(p,"robot");
+            if(self)Mark(unseen||gone?null:avatar);
+            root.gameObject.SetActive(!gone&&!unseen);
             if(gone)continue;
             Vector3 pos=self?mine:SamplePeer(p);
-            float dist=Vector2.Distance(new Vector2(pos.x,pos.z),new Vector2(root.position.x,root.position.z));
-            var pose=poses[id];
+            float dist=Vector2.Distance(new Vector2(pos.x,pos.z),new Vector2(poses[id].place.x,poses[id].place.z));
+            var pose=poses[id];pose.place=pos;pose.online=true;
             float lift=Max(0,pos.y-ClassicFootY(pos)-.02f);
-            float age=(now-p.Value<long>("swing"))*.001f;
+            float age=9; // blows are posed by PoseRunner
             bool sliding=now-p.Value<long>("slide")<620;
             float hurt=1-Ease(0,330,now-p.Value<long>("hit"));
+            bool lying=Lies(p,now),riding=Ms(p,"rocketUntil")>now;
             root.position=pos;
-            var yaw=self? -Heading*Rad2Deg:-p.Value<float>("angle")*Rad2Deg;
-            root.rotation=Quaternion.Euler(0,yaw,0);
-            AnimateRunner(pose,root,dist>.45f||sliding?0:dist,dt,lift,age,0,hurt,
+            AnimateRunner(pose,root,dist>.45f||sliding||lying||riding?0:dist,dt,lift,age,0,0,
                           ref pose.stridePhase,ref pose.walkWeight);
-            pose.torso.localRotation*=Quaternion.Euler(sliding?36:0,0,p.Value<long>("wall")>0?18*p.Value<int>("wallSide"):0);
-            if(sliding){
-                pose.hips.localPosition=pose.hipRest-Vector3.up*.26f;
-                pose.leg[0].localRotation=Quaternion.Euler(78,0,0);
-                pose.leg[1].localRotation=Quaternion.Euler(-38,0,0);
-            }
-            if(p.Value<long>("charge")>now-3000)pose.right.localRotation=Quaternion.Euler(-39,0,-26);
+            PoseRunner(p,pose,root,self?Heading:p.Value<float>("angle"),pos.y-ClassicFootY(pos)-.02f,now,dt);
             if(p.Value<long>("hit")>strikes[id]){
                 strikes[id]=p.Value<long>("hit");var from=p.Value<float>("from");
                 fx.Burst(pos+Vector3.up,hurt==0?0:16,3,Spark,new Vector3(-Sin(from),.3f,Cos(from)));
@@ -127,16 +121,7 @@ public partial class Encounter {
             spot.y=ClassicFootY(spot)+.42f+.09f*Sin(sceneTime*3+spot.x);
             if((mine-spot).sqrMagnitude<576)fx.Treasure(spot,view.transform,item.Value<int>("value"));
         }
-        var focus=mine+Vector3.up*1.19f;
-        var aim=Quaternion.Euler(-lookPitch*Rad2Deg,orbit+(lookBack?180:0),0);
-        var offset=aim*Vector3.back*5+Vector3.up*.73f;
-        float distance=offset.magnitude;
-        if(Physics.SphereCast(focus,.21f,offset.normalized,out var hit,distance,1<<8,QueryTriggerInteraction.Ignore))
-            distance=Max(.34f,hit.distance-.18f);
-        cameraRange=Min(distance,Lerp(cameraRange,distance,1-Exp(-9*dt)));
-        view.transform.SetPositionAndRotation(firstPerson?focus:focus+offset.normalized*cameraRange,aim);
-        view.fieldOfView=firstPerson?77:64;
-        Shader.SetGlobalVector("_SightTarget",firstPerson?Vector4.zero:new Vector4(mine.x,mine.y+.82f,mine.z,1));
+        PlaceCamera(localRunner,mine,now,dt);
         Shader.SetGlobalVector("_Runner",mine);Shader.SetGlobalFloat("_RushTime",sceneTime);
         fx.Finish(view,dt,sceneTime,high);
         if(automation!="")MeasurePilot(now);

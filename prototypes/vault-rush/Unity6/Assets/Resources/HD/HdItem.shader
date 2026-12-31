@@ -5,10 +5,11 @@ Shader "Vault/HD Item"
     [NoScaleOffset] _Worn("Wear",2D)="gray"{}
     _Tint("Colour",Vector)=(1,1,1,1)
     _Emit("Glow",Vector)=(0,0,0,0)
-    _Kind("0 plain, 1 armour, 2 cloth, 3 skin, 4 stone, 5 gold plate, 6 dark plate, 7 light",Float)=0
+    _Kind("0 plain, 1 armour, 2 cloth, 3 skin, 4 stone, 5 gold plate, 6 dark plate, 7 light, 8 sleeve",Float)=0
     _Metal("Metal",Float)=0
     _Rough("Roughness",Float)=.5
     _Scale("Engraving size",Float)=2.2
+    _Sunlit("Never shaded",Float)=0
     [Enum(UnityEngine.Rendering.CullMode)] _Cull("Cull",Float)=2
  }
  SubShader {
@@ -24,7 +25,7 @@ Shader "Vault/HD Item"
    #pragma multi_compile_fragment _ _SHADOWS_SOFT
    #include "HdCommon.hlsl"
    CBUFFER_START(UnityPerMaterial)
-     float4 _Tint,_Emit;float _Kind,_Metal,_Rough,_Scale;
+     float4 _Tint,_Emit;float _Kind,_Metal,_Rough,_Scale,_Sunlit;
    CBUFFER_END
    #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
    TEXTURE2D(_Lines); SAMPLER(sampler_Lines); TEXTURE2D(_Worn); SAMPLER(sampler_Worn);
@@ -40,11 +41,13 @@ Shader "Vault/HD Item"
    float Worn(float2 st){return SAMPLE_TEXTURE2D(_Worn,sampler_Worn,float2(st.x,-st.y)).g;}
    float4 Frag(Spot i,bool front:SV_IsFrontFace):SV_Target {
       float3 base=i.c;int kind=(int)(_Kind+.5);
+      // Sleeves are painted in one picture, eight across. _Emit.xy says which.
+      if(kind==8){float2 at=clamp(i.wear,.004,.996);base*=SAMPLE_TEXTURE2D_LOD(_Worn,sampler_Worn,float2((_Emit.x+at.x)/8.,1.-(_Emit.y+at.y)/8.),0.).rgb;}
       if(kind==7)return float4(Fogged(saturate(base),i.w),1.);
-      float3 N=normalize(i.n)*(front?1.:-1.),V=normalize(HdCamera()-i.w),side=normalize(i.m),n=N,c=base,emit=_Emit.rgb;
+      float3 N=normalize(i.n)*(front?1.:-1.),V=normalize(HdCamera()-i.w),side=normalize(i.m),n=N,c=base,emit=kind==8?0.:_Emit.rgb;
       float3 px=ddx(i.w),py=ddy(i.w),dp=ddx(i.p),dq=ddy(i.p),n1=ddx(side),n2=ddy(side);
       float metal=_Metal,rough=_Rough,openD=1.,openS=1.;
-      if(kind>0){
+      if(kind>0&&kind<8){
          float3 w=pow(abs(side),6.);w/=w.x+w.y+w.z;bool plate=kind>4;float3 q=i.p*_Scale;
          float3 a=Lines(q.zy),b=Lines(q.xz),d=Lines(q.xy),e=plate?i.p*.55:q*.62+.31;
          float lines=a.b*w.x+b.b*w.y+d.b*w.z,worn=Worn(e.zy)*w.x+Worn(e.xz)*w.y+Worn(e.xy)*w.z,grit=0.;
@@ -98,7 +101,7 @@ Shader "Vault/HD Item"
       }
       float3 b1=max(abs(ddx(N)),abs(ddy(N)));rough=min(max(rough,.0525)+max(b1.x,max(b1.y,b1.z)),1.);
       Light key=GetMainLight(TransformWorldToShadowCoord(Web(i.w)));
-      float3 H=normalize(_HdSun.xyz+V),sun=_HdSunColor.rgb/.86*key.shadowAttenuation;float nl=max(dot(n,_HdSun.xyz),0.),nv=max(dot(n,V),.001),nh=max(dot(n,H),0.),vh=max(dot(V,H),0.);
+      float3 H=normalize(_HdSun.xyz+V),sun=_HdSunColor.rgb/.86*max(key.shadowAttenuation,_Sunlit);float nl=max(dot(n,_HdSun.xyz),0.),nv=max(dot(n,V),.001),nh=max(dot(n,H),0.),vh=max(dot(V,H),0.);
       float3 f0=lerp(.04,c,metal),matte=c*(1.-metal);float a2=rough*rough;a2*=a2;float den=nh*nh*(a2-1.)+1.,D=a2/(3.14159*den*den),G=.5/max(nl*sqrt(nv*nv*(1.-a2)+a2)+nv*sqrt(nl*nl*(1.-a2)+a2),1e-4);
       float3 F=f0+(1.-f0)*pow(1.-vh,5.),E=f0+(max(1.-rough,f0)-f0)*pow(1.-nv,5.);
       float3 o=sun*nl*(matte*.3183+F*D*G)+matte*(lerp(_HdDown.rgb/.66,_HdUp.rgb/1.02,n.y*.5+.5)*.207+SkyAt(float3(n.x,abs(n.y)*.5+.3,n.z),7.)*.68)*openD+SkyAt(reflect(-V,n),lerp(0.,8.,rough))*E*.68*openS+emit;

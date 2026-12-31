@@ -25,6 +25,8 @@ public partial class Encounter
             rest=new[]{leg[0].localPosition,leg[1].localPosition};
         }
         public float stridePhase,walkWeight;
+        // Weight and momentum of an online runner.
+        public float face=float.NaN,squash,drive,turn,flight,peak,weight,pace; public bool airborne,online; public long landedAt; public Vector3 place;
         public void Face(float time,float strain){
             float blink=1-.9f*Max(0,1-Abs(Repeat(time,3.71f)-2.9f)*14);
             if(eyeL)eyeL.localScale=new Vector3(1,blink,1);
@@ -84,6 +86,7 @@ public partial class Encounter
     {
         float speed=meters/Max(dt,.00001f);
         float run=Ease(1.8f,5,speed),air=Ease(0,.23f,height);
+        float leap=rig.online?0:air; // PoseRunner has its own jump
         float duty=Refined?.42f:Lerp(.6f,.30f,run);
         float cycle=rig.hipRest.y*1.30f/duty;
         float previous=step;
@@ -102,8 +105,8 @@ public partial class Encounter
             float swing=Clamp01((u-duty)/(1-duty));
             float travel=u<duty?u/duty:1-SmoothStep(0,1,swing);
             float angle=Asin((.5f-travel)*1.30f)*weight;
-            angle+=air*(i==0?.91f:-.46f);
-            float raise=.12f*Sin(PI*swing)*weight+air*.035f;
+            angle+=leap*(i==0?.91f:-.46f);
+            float raise=.12f*Sin(PI*swing)*weight+leap*.035f;
             var foot=rig.leg[i];
             foot.localRotation=Quaternion.Euler(angle*Rad2Deg,0,0);
             float ground=0;
@@ -116,11 +119,11 @@ public partial class Encounter
         }
         if(Refined)rig.Face(sceneTime,Max(lunge,stagger));
         float arm=beat*weight*Lerp(23,55,run);
-        rig.left.localRotation=Quaternion.Euler(arm+22*air+38*lunge,0,13*air);
-        rig.right.localRotation=Quaternion.Euler(-arm*(1-lunge)-26*load+103*lunge,0,-16*air);
+        rig.left.localRotation=Quaternion.Euler(arm+22*leap+38*lunge,0,13*leap);
+        rig.right.localRotation=Quaternion.Euler(-arm*(1-lunge)-26*load+103*lunge,0,-16*leap);
         rig.torso.localRotation=Quaternion.Euler(-weight*(4+9*run)-10*squeeze-13*lunge+20*stagger,
             -9*beat*weight+29*lunge-17*load,4*beat*weight);
-        rig.head.localRotation=Quaternion.Euler(5*weight+5*air,-12*lunge,-2*beat*weight);
+        rig.head.localRotation=Quaternion.Euler(5*weight+5*leap,-12*lunge,-2*beat*weight);
         if(height==0 && FloorToInt(previous*2)!=FloorToInt(step*2))
             fx.Burst(runner.position,2,.58f,Dust);
     }

@@ -1,5 +1,16 @@
 # Vault Rush • Phase 6 parity plan
 
+## Online match checkpoint
+
+Written and compared with the web game outside Unity. Nothing here has run on Metal yet.
+
+- HD map, gems, chests, crates, gear in the hand, both Guardians and their ten attacks.
+- Match screen, menus, sounds, lobby and results.
+- First-person hands for all avatars (`HdHands.cs`). Fourteen poses match the web view. First person is the normal view when HD is on.
+- Full-body moves and cameras (`RoomPoses.cs`). Joint angles match the web in 17 of 18 poses. The spear throw differs because these bodies have no elbow.
+
+Still open: 43 avatar bodies, robot suits, charge and swing effects on weapons, impact bursts, magnet field ring, voice chat, podium characters.
+
 ## Phase 6A implementation checkpoint
 
 The following inventory updates the original planning audit below. All Unity rendering, native input, Metal timings, mixed Unity sessions and physical phones await Mac verification.

@@ -8,3 +8,5 @@ The Unity screen uses pictures and sounds taken from the web game, so both look 
 4. `metas.py` writes the import settings.
 
 `HudPaint.cs` draws with Unity UI, `RoomHUD.cs` places everything, `HudEvents.cs` picks messages and sounds, `HudSound.cs` plays them.
+
+`hands.js` saves the first-person hands of every avatar from the running web game: `node hands.js <address> <web folder> <Assets/Resources/HD>`. It writes `hands.bytes` (shapes and what each avatar wears) and `sleeves.png` (43 painted sleeves in one picture). Then run `Tools/hd/refresh.py`.
