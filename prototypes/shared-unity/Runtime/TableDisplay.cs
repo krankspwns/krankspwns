@@ -2,6 +2,7 @@ using System;
 
 // Unity gives the safe area from the bottom left. IMGUI starts at the top left.
 readonly struct TableDisplay {
+    public const float FittingX=-1.64f,FittingY=-2.18f,FittingScale=2.16f;
     public readonly float x,y,scale,cameraX,cameraY,halfHeight;
     public TableDisplay(float width,float height,float left,float bottom,float safeWidth,float safeHeight){
         width=Math.Max(1,width);height=Math.Max(1,height);
