@@ -23,6 +23,10 @@ class CollectionCheck {
                 var back=room.Step(2);
                 if(group==0)equipped=id;
                 Check(back.actors[0]==equipped);
+                using var hello=System.Text.Json.JsonDocument.Parse(room.RoomHello);
+                Check(hello.RootElement.GetProperty("avatar").GetString()==equipped);
+                Check(hello.RootElement.GetProperty("index").GetInt32()==-1);
+                Check(hello.RootElement.EnumerateObject().Count()==2);
                 Check(back.actors.Distinct().Count()==back.actors.Length);
                 view=room.Step(6+group);
                 int guard=47;
