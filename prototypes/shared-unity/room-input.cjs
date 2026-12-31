@@ -12,6 +12,7 @@ module.exports=function parse(line,view){
  }
  if(!/^-?\d+$/.test(line))throw Error('Invalid action');
  const index=Number(line);
+ if(index===-4&&!(view?.activityKey&&["climb","balance"].includes(view.roomActivity)))throw Error("No active room challenge");
  if(!Number.isSafeInteger(index)||index>=0&&view?.submitPlusOne===index+1)throw Error('Invalid action');
  return {index};
 };
