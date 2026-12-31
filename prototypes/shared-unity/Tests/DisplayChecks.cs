@@ -1,7 +1,45 @@
+using static TablePreferences.CardSound;
 using System;
 static class DisplayChecks {
     static void Check(bool ok){if(!ok)throw new Exception("Display invariant");}
+    static void CheckPaper(){
+        var deal=TablePreferences.Paper(true);
+        var slide=TablePreferences.Paper(false);
+        Check(deal.Length==2880&&slide.Length==2000);
+        foreach(var sound in new[]{deal,slide}){
+            double energy=0,tail=0;
+            for(int i=0;i<sound.Length;i++){
+                Check(Math.Abs(sound[i])<=.22);
+                energy+=sound[i]*sound[i];
+                if(i>=1680)tail+=sound[i]*sound[i];
+                if(sound==deal&&i>=1200&&i<1680)Check(sound[i]==0);
+            }
+            Check(energy>1&&sound[0]==0&&sound[^1]==0);
+            if(sound==deal)Check(tail>1);
+        }
+        PartyTable.View Hand(string game,int count,int draw=0)=>new PartyTable.View{
+            game=game,cards=count<0?null:new string[count],drawNumber=draw};
+        var soundOn=new TablePreferences(true,false);
+        var bridge=Hand("bridge",13);
+        var joker=Hand("last-laugh",5);
+        var crown=Hand("crown-clash",7);
+        foreach(var hand in new[]{bridge,joker,crown}){
+            var setup=Hand(hand.game,-1);
+            Check(soundOn.Cards(setup,hand,false)==Deal);
+            Check(soundOn.Cards(hand,hand,false)==None);
+            Check(soundOn.Cards(setup,hand,true)==None);
+            Check(new TablePreferences(false,true).Cards(setup,hand,false)==None);
+            Check(soundOn.Cards(hand,setup,false)==None);
+        }
+        Check(soundOn.Cards(bridge,Hand("bridge",12),false)==Slide);
+        Check(soundOn.Cards(joker,Hand("last-laugh",5,1),false)==Slide);
+        Check(soundOn.Cards(joker,Hand("last-laugh",-1,1),false)==Slide);
+        Check(soundOn.Cards(joker,Hand("last-laugh",5,1),true)==None);
+        Check(soundOn.Cards(joker,crown,false)==None);
+        Check(soundOn.Cards(Hand("gallery",-1),Hand("gallery",7),false)==None);
+    }
     public static void Run(){
+        CheckPaper();
         for(int flags=0;flags<4;flags++){
             var options=TablePreferences.Decode(flags);
             Check(options.Encode()==flags&&options.calm==(flags%2==1));
