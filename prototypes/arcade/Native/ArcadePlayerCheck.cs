@@ -79,6 +79,11 @@ public sealed partial class PartyTable {
     bool savedInside;
     int languageBefore;
     void StagePose(string sample){
+        if(sample.StartsWith("brief-")){
+            Expect(!privateOpen&&state.activity is MuseumBriefing,"Expected public briefing");
+            SetLanguage(sample=="brief-zh"?1:2,false);
+            return;
+        }
         if(sample.StartsWith("language-")){
             Expect(HomeScreen,"Language control missing");
             SetLanguage(sample=="language-zh"?1:2,true);
@@ -298,6 +303,15 @@ public sealed partial class PartyTable {
             frame.ReadPixels(new Rect(0,0,Screen.width,Screen.height),0,0);
             frame.Apply();
             var pixels=frame.GetPixels32();
+            if(key.StartsWith("brief-")){
+                Expect(key=="brief-"+language.Code&&!privateOpen&&tableFont,"Unsafe briefing capture");
+                foreach(string option in state.options){
+                    string label=MuseumWords.Action(option);
+                    Expect(label!=option,"Missing briefing control");
+                    foreach(char ch in label)if(ch>127)Expect(tableFont.HasCharacter(ch),"Missing briefing glyph");
+                }
+                SetLanguage(0,false);
+            }
             if(key.StartsWith("language-")){
                 Expect(key=="language-"+language.Code,"Unexpected menu language");
                 foreach(string option in state.options){

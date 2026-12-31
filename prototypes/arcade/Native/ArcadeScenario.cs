@@ -506,6 +506,11 @@ public sealed partial class PartyTable {
                         setup.looks.Distinct().Count()==6&&setup.discussion==90&&setup.medic&&
                         setup.card.look==setup.looks[0],"Museum roster and role");
                     capture("museum-briefing");
+                    foreach(string script in new[]{"brief-zh","brief-zht"}){
+                        pose(script);
+                        yield return FrameOnly;
+                        capture(script);
+                    }
                     yield return Choose("Disable medic");
                     Expect(Read().actors.Distinct().Count()==Read().actors.Length,"Duplicate museum character");
                     yield return Choose("Enable medic");
