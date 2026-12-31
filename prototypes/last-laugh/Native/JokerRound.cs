@@ -9,6 +9,8 @@ public sealed class JokerRound {
     public readonly int[] Pairs;
     public readonly List<string[]>[] Discards;
     public readonly List<int> Placed=new();
+    // Offline practice always seats the local player at zero.
+    internal (string card,int other,bool received)? LocalDraw {get;private set;}
     public int Turn { get; private set; }
     public int Taker { get; private set; }
     public int Source => Neighbour(-1);
@@ -98,9 +100,11 @@ public sealed class JokerRound {
         insertion=random.Next(hand.Count+1);
         hand.Insert(insertion,card);
         string pair=ClearPairs(Taker);
+        LocalDraw=Taker==0?(card,source,true):source==0?(card,Taker,false):null;
         Turn++;
         Place(source);Place(Taker);
         if(!FinishIfLast())Taker=Neighbour(1);
+        else LocalDraw=null;
         return pair;
     }
 }
