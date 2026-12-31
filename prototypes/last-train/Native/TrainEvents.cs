@@ -77,7 +77,7 @@ sealed partial class TrainJourney {
     bool TimedFloor=>eventsOn&&(phase=="vote"||phase=="lounge");
     bool MoonWindow=>currentEvent=="full-moon"&&phase=="moves"&&!moonClosed&&alive[0]&&Bad(roles[0]);
     void EventBanner(PartyTable.View v){
-        if(!eventsOn||phase=="size"||phase=="role"||phase=="briefing"||phase=="end"||phase=="history"||phase=="awards")return;
+        if(!eventsOn||phase=="size"||phase=="role"||phase=="briefing"||phase=="end"||phase=="history"||phase=="awards"||phase=="quests")return;
         if(currentEvent!=null&&!walking){
             string text=Events[currentEvent];
             if(currentEvent=="express")text=$"Express Stop    /    {SpeakingTime} seconds to speak and {(quick?25:30)} to vote.";

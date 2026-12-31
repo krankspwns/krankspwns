@@ -220,7 +220,16 @@ sealed partial class TrainJourney {
                     if(locked)v.detail+="\n"+GuessResult();
                     Add("Journey log",()=>phase="history");Add("Play again",()=>Start(preferred));
                     Add("Change table",()=>{standings=null;phase="size";});Add("Back",()=>phase="exit");
-                    if(honours!=null)Add("Journey awards",()=>phase="awards");break;
+                    if(honours!=null){
+                        Add("Journey awards",()=>phase="awards");
+                        Add("Side quests",()=>phase="quests");
+                    }
+                    break;
+                case "quests":
+                    var results=QuestResults();
+                    v.phase="Side quests";v.activity=results;
+                    v.detail=results.completed+" / "+results.rows.Length+" completed";
+                    Add("Back",()=>phase="end");break;
                 case "awards":
                     v.phase="Journey awards";v.activity=medals;v.detail=honours;Add("Back",()=>phase="end");break;
                 case "history":

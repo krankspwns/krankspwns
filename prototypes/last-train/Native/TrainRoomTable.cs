@@ -2,6 +2,7 @@
 public sealed partial class PartyTable {
     public partial class View {
         public PatrolPacket patrol;
+        public TrainQuestRow[] questRows;
         public JournalPacket journal;
     }
     [System.Serializable] public sealed class PatrolPacket {
@@ -88,6 +89,10 @@ public sealed partial class PartyTable {
             roomCourse=null;roomMeter=null;savedKey=next.activityKey;
         }
         if(next.game!="last-train")return;
+        if(next.localRoom&&next.phase=="Side quests"&&next.options?.Length==1&&next.options[0]=="Back to results"){
+            next.activity=TrainJourney.QuestBoard.From(next.questRows);
+            return;
+        }
         if(next.roomActivity=="patrol"){BindPatrol(next);return;}
         if(string.IsNullOrEmpty(savedKey))return;
         if(next.roomActivity=="climb"){
