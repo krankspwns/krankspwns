@@ -102,7 +102,7 @@ public partial class Encounter
         if(link.notice!=null&&link.notice!=shownNotice){shownNotice=link.notice;Toast(link.notice);movingNote=null;}
         if(asking==Ask.Remove&&!people.Any(q=>(string)q["id"]==removing))asking=Ask.None;
         bool covered=rosterOpen||asking!=Ask.None;
-        if(Input.GetKeyDown(KeyCode.Escape)){if(asking!=Ask.None)asking=Ask.None;else rosterOpen=false;covered=rosterOpen;}
+        if(Input.GetKeyDown(KeyCode.Escape)){if(profileId!=null)profileId=null;else if(asking!=Ask.None)asking=Ask.None;else rosterOpen=false;covered=rosterOpen;}
 
         // Names over the party, behind the panel: each straight above its own player with the full name, as
         // the web's labels are. Far rows draw first so nearer plates sit on top. Hidden under an open sheet.
@@ -175,7 +175,8 @@ public partial class Encounter
         if(!link.failed&&Press("lob_invite","Leave",paint.W-86,12,72,30,12))asking=Ask.Leave;
         inert=false;
 
-        if(rosterOpen&&asking==Ask.None)Roster(people,host,team);
+        if(profileId!=null&&!people.Any(q=>(string)q["id"]==profileId))profileId=null;
+        if(rosterOpen&&asking==Ask.None){inert=profileId!=null;Roster(people,host,team);inert=false;if(profileId!=null)Profile(people.First(q=>(string)q["id"]==profileId));}
         if(asking!=Ask.None)Confirm();
         if(Time.unscaledTime-toastAt<2.3f&&!string.IsNullOrEmpty(toast)){
             paint.Over();float tw=Min(paint.W-40,paint.Width(toast,13)+36);paint.Pill("note",mid-tw/2,paint.H-58,tw,38);paint.Text(toast,mid,paint.H-39,13,Pale);
@@ -192,7 +193,7 @@ public partial class Encounter
         paint.Sheet("panel",x,top,w,h,24);
         float at=top+16;
         paint.Text("Players · "+Count(people.Count)+"/12",left,at+14,19,Hex(0xffdf8c),0,2);
-        if(Press("lob_roomCode","×",x+w-16-36,at,36,32,20))rosterOpen=false;
+        if(Press("lob_roomCode","×",x+w-16-36,at,36,32,20)){rosterOpen=false;profileId=null;}
         at+=40;
         if(host){
             bool bots=people.Any(q=>Yes(q,"bot"));
@@ -240,12 +241,44 @@ public partial class Encounter
                         Order(new JObject{["action"]="assign",["target"]=id,["side"]=side});movingNote="Moving "+name+" to "+(side==1?"Coral":"Jade")+"…";
                     }
                 }
+                // The portrait and name open the player's card, as the web's do.
+                if(Hit(cx,cy,tx-cx+paint.Width(name,big)+8,line))profileId=id;
                 cy+=line+6;
             }
         }
     }
     bool removingBot;
 
+    // A press over an area with nothing drawn, released over the same area, like Press.
+    bool Hit(float x,float y,float w,float h){
+        int me=drawn++;bool over=!inert&&new Rect(x,y,w,h).Contains(ScreenUI(Input.mousePosition));
+        if(over&&Input.GetMouseButtonDown(0))hot=me;
+        if(!Input.GetMouseButtonUp(0)||!over||hot!=me)return false;
+        hot=-1;sound.Play("click");return true;
+    }
+    string profileId;
+    // The web's player card for what a room knows: portrait, avatar, border and accessory, and who they are.
+    // Saved stats and friend requests come from the player's account, which this client can't sign in to yet.
+    void Profile(JToken q){
+        paint.Over();drawn=400;var b=paint.Bleed;paint.Put("white",b.x,b.y,b.width,b.height,Hex(0x060c1d,.5f));
+        float w=Min(330,paint.W-40),h=Min(300,paint.H-28),x=(paint.W-w)/2,y=(paint.H-h)/2;
+        paint.Sheet("panel",x,y,w,h,24);
+        string id=(string)q["id"];bool own=id==link.id,bot=Yes(q,"bot");
+        paint.Text(Fit(Name(q,"name"),w-90,17),x+18,y+26,17,Hex(0xffdf8c),0,2);
+        if(Press("lob_roomCode","×",x+w-16-34,y+12,34,30,19))profileId=null;
+        float face=Min(104,h-150);paint.Face(Name(q,"av"),x+18,y+54,face);
+        float dx=x+30+face,dy=y+62;
+        foreach(var (label,key) in new[]{("Avatar",Name(q,"av")),("Border",Name(q,"bd")),("Accessory",Name(q,"acc"))}){
+            paint.Text(label,dx,dy,10,Hex(0xa9bad4),0,0);paint.Text(ItemName(key),dx,dy+15,13,White,0);dy+=34;
+        }
+        string note=bot?"Practice bot · No saved stats":own?"Guest · Sign in on the web before joining to save your matches.":"Stats and friend requests need a signed-in account, which this version can't use yet.";
+        float ny=y+h-58;paint.Put("white",x+16,ny,w-32,42,Hex(0x0b1630,.55f));
+        if(paint.Width(note,11,0)<=w-48)paint.Text(note,x+w/2,ny+21,11,Hex(0xc8def6),1,0);
+        else{int cut=note.LastIndexOf(' ',note.Length/2+6);if(cut<0)cut=note.Length/2;paint.Text(note[..cut],x+w/2,ny+13,11,Hex(0xc8def6),1,0);paint.Text(note[(cut+1)..],x+w/2,ny+29,11,Hex(0xc8def6),1,0);}
+    }
+    // The web's names for items; anything else is shown capitalised, as the web does.
+    static readonly Dictionary<string,string> ItemNames=new(){{"ember","Ember"},{"frost","Glacier"},{"jade","Jade"},{"firewing","Flame Wings"},{"icecrown","Frostspire"},{"laurel","Jade Laurel"},{"chronarch","Chronarch"},{"oni","Cinder Oni"},{"lotus","Lotus Queen"},{"sunfox","Sun Fox"},{"solar","Solar"},{"prism","Prism"},{"abyss","Abyss"},{"suncrest","Sun Crest"},{"aureole","Aureole"},{"tidehorns","Tide Horns"},{"astral","Celestial"},{"eclipse","Eclipse"},{"sovereign","Sovereign"},{"phoenix","Phoenix"},{"shadowphoenix","Shadow Phoenix"},{"moonwolf","Moon Wolf"},{"samurai","Samurai"},{"thundertiger","Thunder Tiger"},{"goldlion","Gold Lion"},{"reaper","Reaper"},{"princess","Rose Princess"},{"fairy","Butterfly Fairy"},{"witch","Star Witch"},{"popstar","Pop Star"},{"mermaid","Pearl Mermaid"},{"moongoddess","Moon Goddess"}};
+    static string ItemName(string key)=>string.IsNullOrEmpty(key)?"None":ItemNames.TryGetValue(key,out var n)?n:char.ToUpperInvariant(key[0])+key[1..];
     void Confirm(){
         paint.Over();drawn=300;var b=paint.Bleed;paint.Put("white",b.x,b.y,b.width,b.height,Hex(0x060c1d,.62f));
         float w=Min(340,paint.W-40),h=150,x=(paint.W-w)/2,y=(paint.H-h)/2;

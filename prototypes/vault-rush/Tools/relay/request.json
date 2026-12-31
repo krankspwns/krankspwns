@@ -1,11 +1,12 @@
 {
-  "id": "hd-play-009",
-  "original_id": "hd-play-008",
+  "id": "hd-play-010",
+  "original_id": "hd-play-009",
   "mode": "quick",
-  "focus": "Rerun the quick suite, then compare the lobby name plates with the web now that they use the web's label size and anchor. No timed suites.",
+  "focus": "Rerun the quick suite, then the new player card in the lobby's Players sheet. No timed suites.",
   "audit_checks": [
     "Q1 Quick suite end to end with no player exception in any log.",
-    "L1 Web and Unity lobbies side by side at 2, 4, 8 and 12 seats, 1280x720 and 1160x536, Classic, same seat order, AlexandriaWinter hosting. Compare plate text size, plate height and how high plates sit over the heads. Report pills that touch or names that run together in Unity but not on the web.",
-    "L2 Host plate clearance from the panel at every size, in px, for both clients. Report how far any Unity plate slid sideways from its own player."
+    "P1 In the Players sheet, tap a player's portrait or name for the host, a guest and a bot. The card must show the portrait, name, Avatar, Border and Accessory (None when empty) and the right note: Practice bot for bots, Guest for your own seat, the signed-in note for others. Photograph each beside the web's player card for the same seat.",
+    "P2 While the card is open, buttons under it must do nothing. The x and Escape close the card only; Escape again closes the sheet. Closing the sheet and reopening it shows no card. A card for a player who leaves or is removed closes by itself.",
+    "P3 Check the card at 1280x720 and 1160x536 with a 16-letter name: nothing clipped outside the card."
   ]
 }
