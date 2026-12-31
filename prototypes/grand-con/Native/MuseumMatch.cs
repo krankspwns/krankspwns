@@ -9,6 +9,8 @@ partial class MuseumMatch {
     [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.BeforeSceneLoad)]
     static void Register()=>PartyTable.Register("grand-con",avatar=>new MuseumMatch(avatar).Step);
     class Job {
+        // Several recovery jobs can share a station. Never expose the job itself to the UI.
+        public readonly object guideKey=new object();
         public Spot site,dest;
         public bool done;
         public long repairUntil;
