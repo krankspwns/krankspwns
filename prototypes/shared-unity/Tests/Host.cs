@@ -12,12 +12,14 @@ namespace UnityEngine {
 public class PartyTable {
     public delegate View Step(int index);
     public static void Register(string key,Func<string,Step> factory){}
+    public class MapItem {public float x,y,w,h; public int actionPlusOne; public string label;}
     public class View {
+        public MapItem[] map;
         public string game,title,phase,detail,secret;
-        public bool poll,train;
+        public bool poll,train,arcade;
         public int hiddenCount,drawNumber,shuffleAction=-1,sourceSeat=-1,targetSeat=-1;
         public string pairRank,drawNotice;
-        public string[] actors,names,cards,options;
+        public string[] actors,names,cards,options,routes;
         public int active=-1,selected=-1;
         public int[] handActions,hits;
     }
