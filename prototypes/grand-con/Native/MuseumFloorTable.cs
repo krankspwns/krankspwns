@@ -50,7 +50,7 @@ partial class PartyTable {
         }
         if(directionsPage<0&&!privateOpen&&f.feed==null&&Button(new Rect(524,364,138,32),inspectFloor?"Full map":"Inspect"))
             inspectFloor=!inspectFloor;
-        var plan=new MuseumFloor.Projection(f.center,inspectFloor&&f.feed==null);
+        var plan=FloorCamera(f);
         float sx=plan.sx,sy=plan.sy,left=plan.left,top=plan.top;
         var bounds=new Rect(60,364,MuseumFloor.PlanWidth,MuseumFloor.PlanHeight);
         var e=Event.current;
@@ -87,7 +87,10 @@ partial class PartyTable {
             if(x<0||x>MuseumFloor.PlanWidth||y<0||y>MuseumFloor.PlanHeight)continue;
             DrawGuest(guest,x,y,plan.sx==1?1:.4f,false);
         }
+        DrawMuseumSignal(f.impact,plan,true);
+        DrawMuseumSignal(f.ping,plan,false);
         GUI.EndGroup();
+        if(Event.current.type==EventType.Repaint)museumSignalSample=(f.ping.opacity>0,f.impact.opacity>0);
         if(f.feed!=null){DrawCameras(f);return;}
         if(DrawDestinationPicker(f))return;
         if(f.use>=0){

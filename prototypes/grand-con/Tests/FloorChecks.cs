@@ -61,7 +61,7 @@ partial class MuseumMatch {
                 var map=new MuseumFloor.Projection(site.at,close);
                 float x=map.left+(float)site.at.x*map.sx,y=map.top+(float)site.at.y*map.sy;
                 Require(map.World(x,y).Distance(site.at)<.001,"Map projection");
-                if(close)Require(x==MuseumFloor.PlanWidth/2&&y==MuseumFloor.PlanHeight/2,"Inspection center");
+                if(close)Require(map.left<=0&&map.top<=0&&map.left+Width>=MuseumFloor.PlanWidth&&map.top+Height>=MuseumFloor.PlanHeight,"Inspection edges");
             }
         }
     }
