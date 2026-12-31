@@ -114,10 +114,7 @@ const out=path.join(__dirname,'Runtime/Resources',gear?'Gear':'Roster');
     }
     if(gear){
       const file=path.join(__dirname,'Runtime/GearCatalog.cs');
-      const source=['// Generated from the legacy accessory manifest by export.cjs --gear.',
-        'static class GearCatalog {','    public static readonly (string id,string name)[] Items={',
-        ...catalog.accessories.map(a=>'        ('+JSON.stringify(a.id)+','+JSON.stringify(a.name)+'),'),
-        '    };','    public static int Wrap(int index)=>(index%Items.Length+Items.Length)%Items.Length;','}',''].join('\n');
+      const source=require('./gear-catalog.cjs')();
       if(check){
         if(fs.readFileSync(file,'utf8')!==source)throw Error('Changed accessory catalog');
       }else fs.writeFileSync(file,source);

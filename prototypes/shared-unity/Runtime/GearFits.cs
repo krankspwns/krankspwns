@@ -57,29 +57,47 @@ partial class PartyTable {
     GearFits fits;
     Transform gearMount,hiddenHat;
     bool tryingOn=>gearMount!=null;
-    void TryGear(){
+    AvatarRig practicePiece;
+    void DisposePracticePiece(){
+        if(practicePiece==null)return;
+        practicePiece.Dispose();practicePiece=null;
+    }
+    GearFits.Fit FitFor(string avatar,int slot){
         if(fits==null){
             var file=Resources.Load<TextAsset>("GearFits");
             try{fits=JsonUtility.FromJson<GearFits>(file.text);}
             finally{Resources.UnloadAsset(file);}
         }
-        var actor=seats[0];
-        var fit=wornFit=fits.Find(state.actors[0],GearCatalog.Items[gearIndex].id);
+        return fits.Find(avatar,GearCatalog.Items[slot].id);
+    }
+    static Transform MountPiece(AvatarRig actor,AvatarRig piece,GearFits.Fit fit,out Transform hidden){
         var socket=actor.Joint(fit.socket);
         if(!socket)throw new InvalidOperationException("Missing accessory socket");
-        actor.RestPose();
-        actor.root.gameObject.SetActive(true);
+        hidden=null;
         var hat=actor.Joint("Headpiece");
         if(fit.hide&&hat&&hat.gameObject.activeSelf){
-            hiddenHat=hat;
-            hat.gameObject.SetActive(false);
+            hidden=hat;hat.gameObject.SetActive(false);
         }
         // Two transforms preserve nonuniform socket scale under rotation.
-        gearMount=new GameObject("Accessory mount").transform;
-        gearMount.SetParent(socket,false);
-        fit.mount.Apply(gearMount);
-        gear.root.SetParent(gearMount,false);
-        fit.piece.Apply(gear.root);
+        var mount=new GameObject("Accessory mount").transform;
+        mount.SetParent(socket,false);
+        fit.mount.Apply(mount);
+        piece.root.SetParent(mount,false);
+        fit.piece.Apply(piece.root);
+        return mount;
+    }
+    void DressPracticeSeat(int slot){
+        if(slot<0)return;
+        var fit=FitFor(state.actors[0],slot);
+        practicePiece=AvatarRig.Accessory(slot);
+        MountPiece(seats[0],practicePiece,fit,out _);
+    }
+    void TryGear(){
+        var actor=seats[0];
+        wornFit=FitFor(state.actors[0],gearIndex);
+        actor.RestPose();
+        actor.root.gameObject.SetActive(true);
+        gearMount=MountPiece(actor,gear,wornFit,out hiddenHat);
         RotateGear(0);
     }
     void RemoveTryOn(){

@@ -36,9 +36,15 @@ partial class PartyTable {
         string T(string en,string zh,string tw)=>language.Pick(en,zh,tw);
         ReadRotation();
         Box(new Rect(18,65,870,63),Ink);
-        Label(new Rect(25,71,855,49),GearCatalog.Items[gearIndex].name+"    /    "+(gearIndex+1)+" of "+GearCatalog.Items.Length,24,Gold);
+        var item=GearCatalog.Items[gearIndex];
+        string cost=item.price+" "+(item.royal?T("Royals","皇家币","皇家幣"):T("Crowns","皇冠","皇冠"));
+        Label(new Rect(25,71,855,49),item.name+"    /    "+cost+"    /    "+(gearIndex+1)+" of "+GearCatalog.Items.Length,24,Gold);
         Box(new Rect(18,551,870,237),Ink);
-        Label(new Rect(28,560,540,56),T("Preview only. Your balance and inventory stay unchanged.",
+        if(offline?.OwnsAccessory(gearIndex)==true&&state.actors[0]==offline.SelectedAvatar){
+            bool worn=offline.Accessory==gearIndex;
+            if(Button(new Rect(38,560,520,56),worn?T("Remove for practice","练习时取下","練習時取下"):
+                T("Equip for practice","练习时佩戴","練習時佩戴"),worn))offline.SetAccessory(worn?-1:gearIndex);
+        }else Label(new Rect(28,560,540,56),T("Preview only. Your balance and inventory stay unchanged.",
             "仅供预览，不会更改余额或物品。","僅供預覽，不會變更餘額或物品。"),20,Color.white);
         if(Button(new Rect(590,560,272,56),tryingOn?T("Item only","仅看饰品","僅看飾品"):
             T("Try on","试戴","試戴")+"    /    "+state.names[0],true)){

@@ -16,6 +16,22 @@ partial class OfflineRoom {
     int section=-1,index;
     Item[] pool;
     Item selected=Roster.Single(a=>a.id=="fox"&&a.group==0);
+    // Guest inventories are empty. Tests supply a separate owned-item snapshot.
+    readonly bool[] ownedAccessories=new bool[GearCatalog.Items.Length];
+    public string SelectedAvatar=>selected.id;
+    public int Accessory {get;private set;}=-1;
+    public OfflineRoom():this(Array.Empty<string>()){}
+    internal OfflineRoom(string[] owned){
+        for(int i=0;i<ownedAccessories.Length;i++)
+            ownedAccessories[i]=Array.IndexOf(owned,GearCatalog.Items[i].id)>=0;
+    }
+    public bool OwnsAccessory(int slot)=>slot>=0&&slot<ownedAccessories.Length&&ownedAccessories[slot];
+    public bool SetAccessory(int slot){
+        if(slot!=-1&&!OwnsAccessory(slot))return false;
+        Accessory=slot;
+        return true;
+    }
+    public int AccessoryFor(string actor)=>actor==selected.id?Accessory:-1;
     // Only a catalog-backed free selection crosses the local socket.
     public string RoomHello=>"{\"index\":-1,\"avatar\":\""+selected.id+"\"}";
     PartyTable.View Home(){

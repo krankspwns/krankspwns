@@ -7,6 +7,24 @@ class CollectionCheck {
     static void Main(){
         DisplayChecks.Run();
         MotionChecks.Run();
+        var guest=new OfflineRoom();
+        Check(guest.Accessory==-1&&!guest.SetAccessory(-2)&&!guest.SetAccessory(14));
+        var inventory=new[]{"hat","unknown"};
+        var sandbox=new OfflineRoom(inventory);
+        inventory[0]="crown";
+        Check(sandbox.SetAccessory(0)&&!sandbox.SetAccessory(2)&&sandbox.Accessory==0);
+        Check(sandbox.AccessoryFor("fox")==0&&sandbox.AccessoryFor("cat")==-1&&sandbox.RoomHello==guest.RoomHello);
+        Check(sandbox.SetAccessory(-1)&&sandbox.AccessoryFor("fox")==-1);
+        foreach(var item in GearCatalog.Items){
+            int slot=Array.FindIndex(GearCatalog.Items,x=>x.id==item.id);
+            Check(!guest.SetAccessory(slot)&&guest.Accessory==-1);
+            var owned=new OfflineRoom(new[]{item.id});
+            Check(owned.SetAccessory(slot)&&owned.AccessoryFor("fox")==slot);
+            var pool=owned.Step(6);
+            owned.Step(Array.IndexOf(pool.options,"Cat"));owned.Step(2);
+            Check(owned.AccessoryFor("fox")==-1&&owned.AccessoryFor("cat")==slot);
+            Check(owned.RoomHello=="{\"index\":-1,\"avatar\":\"cat\"}");
+        }
         var room=new OfflineRoom();
         var home=room.Step(-1);
         var en=new TableLanguage(0);
