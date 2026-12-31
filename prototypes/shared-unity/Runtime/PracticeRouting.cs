@@ -61,6 +61,7 @@ public sealed partial class PartyTable {
  static readonly System.Collections.Generic.Dictionary<string,Func<string,Step>> nativeGames=new();
  public static void Register(string game,Func<string,Step> factory)=>nativeGames[game]=factory;
  partial void BindRoomActivity(View next);
+ partial void BindCrownRoom(View next);
  Step local;
  OfflineRoom offline;
  View menu,pending;

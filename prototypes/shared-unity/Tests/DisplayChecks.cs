@@ -70,6 +70,9 @@ static class DisplayChecks {
         Check(!TableInput.CanPoll("last-laugh",null,true,false));
         Check(!TableInput.CanPoll("last-laugh","",false,true));
         Check(TableInput.CanPoll("last-laugh",null,false,false));
+        Check(!TableInput.CanPoll("crown-clash",null,true,false));
+        Check(!TableInput.CanPoll("crown-clash",null,false,true));
+        Check(TableInput.CanPoll("crown-clash",null,false,false));
         Check(TableInput.CanPoll("bridge",null,false,true));
         Check(TableInput.CanPoll("last-train","patrol",true,false));
         for(int flags=0;flags<4;flags++){
