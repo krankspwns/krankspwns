@@ -121,6 +121,13 @@ partial class MuseumMatch {
         v=m.Step(-2);
         Require(((MuseumFloor)v.activity).use==Array.IndexOf(v.options,"Fix Alarm / Vault"),"Nearby job shortcut");
         Click("Fix Alarm / Vault");
+        var expired=m.puzzle;
+        t+=90001;v=m.Step(0);
+        Require(expired.Expired&&!hero.jobs[0].done&&v.activity is MuseumFloor&&
+            v.detail.Contains("Time expired. Reopen the job to retry."),"Missing expiry feedback");
+        foreach(var q in m.players.Skip(1)){q.think=t+100000;q.attack=t+100000;}
+        Click("Fix Alarm / Vault");
+        Require(m.puzzle!=expired&&m.puzzle.focus==-1&&m.puzzle.answers.All(i=>i==-1),"Retry retained inputs");
         foreach(var c in m.puzzle.WireSolution())Click(c);
         t+=6000;v=m.Step(-2);Click("Finish");
         Require(hero.jobs[0].done&&m.Done==1&&m.publicDone==0,"Task or progress disclosure");

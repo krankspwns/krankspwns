@@ -49,7 +49,8 @@ partial class MuseumMatch {
                 }else if(!puzzle.Stopped){
                     v.options=v.options.Select(s=>s=="Choose task"?"Cancel":s).ToArray();
                     return v;
-                }else if(puzzle.Complete){
+                }else if(puzzle.Expired)notice="Time expired. Reopen the job to retry.";
+                else if(puzzle.Complete){
                     if(!Near(me,current.site.at))notice="Move closer and reopen the job";
                     else if(current.repairUntil!=0){
                         ClearSabotage();notice=current.site.kind==0?"Power restored":"Door unlocked";

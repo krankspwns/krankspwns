@@ -56,6 +56,8 @@ readonly partial struct MuseumText {
             "Drag or use arrow keys to scan each mark" => t?"拖動或使用方向鍵掃描每個標記":"拖动或使用方向键扫描每个标记",
             "Circuit connected" => t?"電路已接通":"电路已接通",
             "Rotate each tile to connect IN to OUT through all six tiles." => t?"旋轉方塊，讓線路經過全部六塊，連接入口和出口。":"旋转方块，让线路经过全部六块，连接入口和出口。",
+            "Wire connected." => t?"電線已連接。":"电线已连接。",
+            "Time expired. Reopen the job to retry." => t?"時間到。重新開啟任務再試。":"时间到。重新开启任务再试。",
             "Try another plug." => t?"試試另一個插頭。":"试试另一个插头。",
             "Try again." => t?"請再試一次。":"请再试一次。",
             "Diamond" => "菱形",
@@ -187,6 +189,7 @@ readonly partial struct MuseumText {
         int progress=instruction.IndexOf("    ",StringComparison.Ordinal);
         string timer=detail.Substring(end+1).Replace("s left to repair   ",Pick(""," 秒内修复   "," 秒內修復   "))
             .Replace("s left   ",Pick(""," 秒剩余   "," 秒剩餘   "))
+            .Replace("Wire connected.",Word("Wire connected."))
             .Replace("Try another plug.",Word("Try another plug.")).Replace("Try again.",Word("Try again."))
             .Replace("Calibrating ",Pick("","校准中 ","校準中 "));
         return (progress<0?Word(instruction):Word(instruction.Substring(0,progress))+instruction.Substring(progress))+"\n"+timer;

@@ -4,7 +4,56 @@ using System.Text.Json;
 
 partial class MuseumTasks {
     static void Check(bool ok){if(!ok)throw new Exception("Practice action failed");}
+    static void CheckKeys(){
+        long t=0;
+        var m=new MuseumTasks("cat",()=>t,new Random(401));
+        foreach(int kind in new[]{0,1,2,3}){
+            m.Begin(kind);
+            var v=m.Step(-2);
+            Check(m.focus==-1);
+            if(kind==2){m.Navigate(1,1);Check(m.Activate()==-1&&m.focus==-1);continue;}
+            if(kind==1){
+                t+=4199;m.Step(-2);Check(m.Activate()==-1);
+                t++;v=m.Step(-2);
+            }
+            int columns=kind==3?3:2,rows=kind==0?6:2;
+            void Focus(int index){
+                for(int i=0;i<6;i++)m.Navigate(-1,-1);
+                for(int i=0;i<(kind==0?index/6:index%columns);i++)m.Navigate(1,0);
+                for(int i=0;i<(kind==0?index%6:index/columns);i++)m.Navigate(0,1);
+                Check(m.Activate()==index);
+            }
+            for(int i=0;i<rows*columns;i++)Focus(i);
+            m.Navigate(1,1);Check(m.Activate()==columns*rows-1);
+            if(kind==0){
+                for(int i=0;i<6;i++){
+                    Focus(i);v=m.Step(m.Activate());
+                    Focus(6+Array.IndexOf(m.right,m.target[i]));v=m.Step(m.Activate());
+                    Check(m.selected==-1&&m.answers[i]>=0);
+                    if(i==5)continue;
+                    Check(v.detail.Contains("Wire connected.")&&v.detail.Contains((i+1)+" / 6"));
+                    for(int lang=1;lang<=2;lang++){
+                        var translated=new MuseumText(lang).Task(v.detail);
+                        Check(!translated.Contains("Wire connected.")&&translated.Contains((i+1)+" / 6"));
+                    }
+                }
+            }else if(kind==1){
+                foreach(int pad in m.target){Focus(pad);v=m.Step(m.Activate());}
+                Check(m.Activate()==-1);
+                v=m.Step(Array.IndexOf(v.options,"Watch again"));
+                Check(m.Activate()==-1&&m.answers.Count==0);
+            }else{
+                int[] goal={0,0,2,0,0,3};
+                for(int i=0;i<6;i++){
+                    Focus(i);
+                    for(int n=0;n<3&&m.answers[i]!=goal[i];n++)m.Step(m.Activate());
+                }
+                Check(Connected(m.answers));
+            }
+        }
+    }
     static void Main(){
+        CheckKeys();
         MuseumMatch.RunChecks();
         for(int i=0;i<6;i++)for(int j=0;j<6;j++){
             var mask=WireMask(i,j);
