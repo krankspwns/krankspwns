@@ -325,6 +325,8 @@ public sealed partial class PartyTable {
                         Expect(floor.feed.Length==6&&floor.feed[1].bag,"Camera count or carried exhibit");
                         for(int i=0;i<6;i++)Expect(MuseumWorld.Rooms[i].Has(floor.feed[i].pos),"Wrong camera");
                     }else if(sample=="museum-markers"){
+                        Expect(floor.Bearing(-Math.PI/2,out double heading,out int meters)&&Math.Abs(heading)<.001&&meters==12&&
+                            floor.Chevrons(new MuseumFloor.Chevron[90],0,true)==10,"Station compass");
                         Expect(floor.Marker(0,0,true,out var beacon)&&beacon.near&&beacon.title=="Unlock Display"&&
                             floor.center.Distance(beacon.at)==120,"Station label outside capture");
                     }else if(sample=="museum-lit"||sample=="museum-blackout"){

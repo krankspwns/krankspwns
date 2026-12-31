@@ -339,6 +339,8 @@ public sealed partial class PartyTable {
             floor.vision=260;
             floor.guests=new[]{new MuseumFloor.Guest(floor.center,"You",4,false,own:true)};
             floor.jobs=new[]{(MuseumWorld.Stations[0].at,"!")};
+            floor.guidePath=new[]{MuseumWorld.Stations[0].at};
+            floor.guidance="Unlock Display / Lobby";
             floor.route=Array.Empty<MuseumWorld.Point>();
             floor.prints=Array.Empty<(MuseumWorld.Point,float)>();
         }else if(key=="museum-cooldown"){

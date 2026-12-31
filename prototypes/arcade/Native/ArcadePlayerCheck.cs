@@ -917,6 +917,14 @@ public sealed partial class PartyTable {
                 if(key=="museum-markers"){
                     Expect(stage.VisibleMuseumMarkers==1&&markerLabelCount==1,"Missing nearby job or label");
                     var area=Display();
+                    int compassPixels=0;
+                    for(int y=78;y<109;y++)for(int x=457;x<489;x++){
+                        int row=Screen.height-1-(int)(area.y+y*area.scale);
+                        var px=pixels[row*Screen.width+(int)(area.x+x*area.scale)];
+                        if(px.r>175&&px.g>145&&px.g>px.b+25)compassPixels++;
+                    }
+                    Expect(stage.VisibleRouteArrows>=9&&stage.VisibleRouteArrows<=10&&compassPixels>24,
+                        "Missing route arrows or compass");
                     int goldPixels=0;
                     for(int y=228;y<259;y++)for(int x=593;x<687;x++){
                         int row=Screen.height-1-(int)(area.y+y*area.scale);
@@ -927,6 +935,7 @@ public sealed partial class PartyTable {
                 }
                 if(key=="museum-lit"||key=="museum-blackout")
                     Expect(stage.VisibleMuseumMarkers==(key=="museum-lit"?2:0),"Delivery marker visibility");
+                if(key=="museum-lit")Expect(stage.VisibleRouteArrows==0,"Stale route arrows");
                 CheckMuseumLight(key,pixels);
                 state=savedMuseum;savedMuseum=null;
                 inspectFloor=savedInspect;directionsPage=savedDirections;
