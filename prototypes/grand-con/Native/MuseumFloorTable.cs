@@ -56,7 +56,10 @@ partial class PartyTable {
         }
         GUI.EndGroup();
         if(f.feed!=null){DrawCameras(f);return;}
-        Label(new Rect(665,365,540,30),"Tap to walk    /    WASD or arrows    /    E job    /    R report",17,Gold);
+        if(f.use>=0){
+            if(!privateOpen&&!waiting&&Button(new Rect(675,364,365,32),"E    /    "+state.options[f.use],true))Send(f.use);
+            Label(new Rect(1045,365,160,30),"R report",17,Gold);
+        }else Label(new Rect(665,365,540,30),"Tap to walk    /    WASD or arrows    /    E interact    /    R report",17,Gold);
         Label(new Rect(527,397,680,134),state.detail,18,Color.white);
         Label(new Rect(527,532,680,24),"! Job     /     ↑ Exhibit     /     II Statue     /     Inspect to see footprints",15,Gold);
     }

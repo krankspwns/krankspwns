@@ -59,20 +59,6 @@ partial class MuseumMatch {
         return joint>=0?pulls[joint]<6000:!j.done;
     }
     static bool AtRouteEnd(Player p)=>p.path==null||p.path.Count==0||p.pos.Distance(p.path.Last())<6;
-    // The web rules count the destination as standing when at most 40
-    // units of the actual path remain, even on the last turn around a wall.
-    bool CanStart(Player p,Point station){
-        Point here=p.pos;
-        if(p.path!=null){
-            double left=0;
-            foreach(var point in p.path){
-                left+=here.Distance(point);
-                if(left>40)return Near(p,station);
-                here=point;
-            }
-        }
-        return here.Distance(station)<=48&&world.Line(here,station);
-    }
     void Think(Player p){
         if(p.think>now||!p.alive&&p.thief)return;
         p.think=now+650;

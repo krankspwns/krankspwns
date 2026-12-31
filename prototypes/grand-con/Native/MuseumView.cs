@@ -6,9 +6,13 @@ using static MuseumWorld;
 partial class MuseumMatch {
     readonly List<string> labels=new();
     void Add(string name,Action action){labels.Add(name);actions.Add(action);}
-    void Route(string label,Point pt,Action act,int range=48){
-        if(Near(me,pt,range))Add(label,()=>{me.path=null;grip=null;me.hold=-1;act();});
-        else Add("Go: "+label,()=>Go(me,pt));
+    int Route(string label,Point pt,Action act,int range=48){
+        if(CanInteract(pt,range)){
+            Add(label,()=>{me.path=null;grip=null;me.hold=-1;act();});
+            return labels.Count-1;
+        }
+        Add("Go: "+label,()=>Go(me,pt));
+        return -1;
     }
     void Open(Job job){
         me.camera=0;
@@ -142,23 +146,27 @@ partial class MuseumMatch {
             (me.hold>=0&&pulls[me.hold]<6000?"\nHolding statue with "+Helpers(me.hold)+" of 2 players":"")+
             (witnessedUntil>now?"\n"+witnessed:"")+
             (notice==null?"":"\n"+notice);
+        int camera=-1,attackAction=-1,steal=-1;
         if(me.alive){
             foreach(var b in bodies.Where(b=>Sees(me,b.at))){
                 Marker(b.at,"Down");
                 Route("Report "+b.victim.name,b.at,()=>Meeting(me,b),58);
-                if(me.role=="medic"&&!me.rescued&&now-b.time<=20000)Route("Revive "+b.victim.name,b.at,()=>Revive(me,b));
+                if(me.role=="medic"&&!me.rescued&&now-b.time<20000)Route("Revive "+b.victim.name,b.at,()=>Revive(me,b));
             }
             if(me.emergency&&now-lastMeeting>=15000)Route("Emergency",Controls[0].at,()=>{me.emergency=false;Meeting(me,null);},55);
-            if(me.cameraReady<=now)Route("CCTV",Controls[1].at,()=>{me.camera=now+25000;me.cameraReady=now+33000;},55);
+            if(me.cameraReady<=now)camera=Route("CCTV",Controls[1].at,()=>{me.camera=now+25000;me.cameraReady=now+33000;},55);
             if(me.thief){
                 if(me.bag==null&&now>=Math.Max(attack,me.attack))
-                    foreach(var p in visible.Where(p=>!p.thief&&Near(me,p.pos,40)))Add("Knock out "+p.name,()=>Knock(me,p));
+                    foreach(var p in visible.Where(p=>!p.thief&&CanInteract(p.pos,40))){
+                        if(attackAction<0)attackAction=labels.Count;
+                        Add("Knock out "+p.name,()=>Knock(me,p));
+                    }
                 if(sabotageReady<=now){
                     Add("Lights out",()=>Sabotage(null));
                     foreach(var d in Doors)Add("Lock "+d.name,()=>Sabotage(d));
                 }
                 if(me.bag==null&&thefts<2)foreach(var c in Crates.Skip(1).Take(2))
-                    Route("Steal in "+Room(c.at),c.at,()=>{thefts++;me.bag=new Job(c,Crates[5]);});
+                    steal=Math.Max(steal,Route("Steal in "+Room(c.at),c.at,()=>{thefts++;me.bag=new Job(c,Crates[5]);}));
             }
         }
         v.map=tiles.ToArray();
@@ -179,19 +187,22 @@ partial class MuseumMatch {
         if(!me.alive&&me.thief)return;
         int firstJob=labels.Count;
         if(me.bag!=null)Route("Deliver",me.bag.dest.at,()=>Deliver(me));
-        foreach(var j in me.jobs.Concat(recovery.Where(j=>!j.done).Take(1)).Where(j=>!j.done)){
+        else foreach(var j in me.jobs.Where(j=>!j.done)){
             var site=j.site;
             string where=" / "+Room(site.at);
             if(j.dest!=null){
-                if(me.bag==null)Route("Move exhibit"+where,site.at,()=>me.bag=j);
-            }else Route((recovery.Contains(j)?"Reset display":site.name)+where,site.at,()=>Open(j));
+                Route("Move exhibit"+where,site.at,()=>me.bag=j);
+            }else Route(site.name+where,site.at,()=>Open(j));
         }
         foreach(int i in Enumerable.Range(0,2))if(pulls[i]<6000)
             Route("Statue / "+Room(Statues[i].at),Statues[i].at,()=>grip=new MuseumGrip{statue=i,next=now+550});
+        var reset=recovery.FirstOrDefault(j=>!j.done);
+        if(reset!=null)Route("Reset display / "+Room(reset.site.at),reset.site.at,()=>Open(reset));
         if(sabotageEnd>now){
             var repair=Repair();
             Route(repair.site.name,repair.site.at,()=>Open(repair));
         }
-        floor.use=labels.FindIndex(firstJob,s=>!s.StartsWith("Go: ",StringComparison.Ordinal));
+        int jobAction=labels.FindIndex(firstJob,s=>!s.StartsWith("Go: ",StringComparison.Ordinal));
+        floor.use=floor.report>=0?floor.report:jobAction>=0?jobAction:attackAction>=0?attackAction:steal>=0?steal:camera;
     }
 }
