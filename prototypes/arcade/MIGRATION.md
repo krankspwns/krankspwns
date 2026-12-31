@@ -5,7 +5,7 @@ No game has native player sign-off yet. Offline simulation results cover game ru
 | Area | Implemented and checked in source | Remaining work |
 |---|---|---|
 | Last Laugh | C# practice for 3–6 seats, manual reordering, shuffle, locked hands, edge-biased bots, 20/40/60 second turns, timed bot draws, pair removal, placements, rematch and loss counts. Both standalone and arcade route to the native module. Covered draw choices, tap-to-move hand, staggered dealing, face-down handoff and rank-only pair reveal are implemented with reduced motion. | Unity visual and interaction checks, full table presentation and owner-authorized rooms |
-| Crown Clash | C# four-seat practice with arrangement, calls, wildcards, reveals, standings and replay plus isolated guest room tests through predictions, reveals and redeal | Unity player checks, multiplayer recovery, settings, attacks and stage parity |
+| Crown Clash | C# 2–12 seat practice with arrangement, calls, wildcards, reveals, standings and replay plus isolated guest room tests through predictions, reveals and redeal | Unity player checks, multiplayer recovery, timers, attacks and stage parity |
 | Last Train | C# sequential practice with 11 roles and local guest room journey tests | Bot parity, native room client, complete role and event coverage, cabin and corridor scenes, lounge, ghost activities and voice |
 | Hidden Alliance | C# bidding, calls, tricks and boards | Unity player checks, complete modes, visuals and owner-authorized rooms |
 | The Grand Con | C# timed practice for all four tasks, clickable map, JS-backed museum match and meetings | Native full match, movement and integrated tasks, full museum, controls and owner-authorized rooms |
@@ -16,7 +16,7 @@ No game has native player sign-off yet. Offline simulation results cover game ru
 
 Each game has a Tests/Parity.csproj harness. Run the commands below in each game folder. The checks cover different parts of each game.
 
-- Crown Clash checks hand ranking including jokers, bot arrangement quality and practice rounds.
+- Crown Clash checks 2,360 scoring rows against web rules, including two-joker hands, 500 bot evaluations and 88 table configurations. Open Settings to change seats, jokers or penalty multipliers before redealing.
 - Hidden Alliance checks legal plays, team disclosure and scoring over 120 deals.
 - Last Train checks winner decisions across 330 journeys. Its bot policies differ from the web bots.
 - Gallery checks grading, tampering and votes over 100 matches. Run `node prototypes/gallery/export-cases.cjs --check` from the repository root to check the eight cases.
