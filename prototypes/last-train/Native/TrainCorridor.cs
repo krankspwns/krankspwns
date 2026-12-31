@@ -94,6 +94,12 @@ sealed partial class TrainJourney {
             x=10+275*(i%6),y=20+420*(i/6),w=272,h=360,
             label=(door==i?"▶ ":"")+(i+1)+(alive[i]?"":" ×")
         }).ToArray();
+        var figures=Nearby(time).Select(x=>(offset:Offset(door,x.seat),x.dir,ally:x.ally<0?null:Name(x.ally))).ToArray();
+        v.activity=new TrainPatrol{
+            inside=inside,empty=empty,hidden=concealed,door=door,budget=Math.Max(0,until-time)/(float)PatrolBudget,
+            bays=Enumerable.Range(0,size).Select(i=>(offset:Offset(door,i),seat:i,open:alive[i]))
+                .Where(x=>Math.Abs(x.offset)<=3).ToArray(),figures=figures
+        };
         if(inside){
             if(empty){
                 v.detail+="\nEmpty cabin";
@@ -102,8 +108,8 @@ sealed partial class TrainJourney {
                 Add(Title(option.power)+" "+Name(door),()=>ChooseDoor(option.power));
             Add("Leave cabin",()=>inside=false);
         }else{
-            var nearby=Nearby(time).Select(x=>"Door "+(x.seat+1)+"  "+
-                (x.ally<0?"Figure":Name(x.ally))+(x.dir<0?" ←":x.dir>0?" →":""));
+            var nearby=figures.Select(x=>"Door "+((door+x.offset+size)%size+1)+"  "+
+                (x.ally??"Figure")+(x.dir<0?" ←":x.dir>0?" →":""));
             v.detail+="\n"+(concealed?"Hidden":"In the aisle")+"    "+string.Join("  ·  ",nearby.DefaultIfEmpty("Quiet"));
             Add("Step left",()=>Walk(-1));Add("Step right",()=>Walk(1));
             Add(concealed?"Show yourself":"Hide",()=>concealed=!concealed);
