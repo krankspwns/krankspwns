@@ -31,6 +31,23 @@ partial class MuseumTasks {
     long replay;
     internal long watchAge;
     internal int selected;
+    internal int focus=-1;
+    internal void Navigate(int dx,int dy){
+        if(Stopped||task==2)return;
+        int columns=task==3?3:2,rows=task==0?6:2;
+        int index=Math.Max(0,focus);
+        int x=task==0?index/6:index%columns;
+        int y=task==0?index%6:index/columns;
+        x=Math.Clamp(x+dx,0,columns-1);
+        y=Math.Clamp(y+dy,0,rows-1);
+        focus=task==0?x*6+y:y*columns+x;
+    }
+    internal int Activate(){
+        if(Stopped||task==2||task==1&&(watchAge<4200||answers.Count==target.Length))return -1;
+        Navigate(0,0);
+        return focus;
+    }
+    internal bool Expired=>outcome=="Time expired";
     internal int Flash(long elapsed)=>elapsed>=0&&elapsed<4200&&elapsed%600<400?target[elapsed/600]:-1;
     internal void Scan(double x,double y){
         if(task!=2||outcome!=null||now()-start>ChallengeLimit||double.IsNaN(x)||double.IsNaN(y)||double.IsInfinity(x)||double.IsInfinity(y))return;
@@ -75,7 +92,7 @@ partial class MuseumTasks {
         repairUntil=repairEnd;
         task=kind;
         start=replay=now();
-        ReleaseScanner();selected=-1;cursor=(.5,.5);hits.Clear();
+        ReleaseScanner();selected=focus=-1;cursor=(.5,.5);hits.Clear();
         outcome=feedback=null;
         answers.Clear();
         if(task==0){target=Shuffle(6);right=Shuffle(6);answers.AddRange(Enumerable.Repeat(-1,6));}
@@ -89,7 +106,7 @@ partial class MuseumTasks {
     void Connect(int plug){
         if(selected<0)return;
         if(target[selected]!=right[plug]){feedback="Try another plug.";return;}
-        answers[selected]=plug;selected=-1;feedback=null;
+        answers[selected]=plug;selected=-1;feedback=answers.Contains(-1)?"Wire connected.":null;
     }
     void Repeat(int color){
         if(color==target[answers.Count]){answers.Add(color);feedback=null;}
@@ -121,8 +138,8 @@ partial class MuseumTasks {
             v.activity=this;
             bool solved=task==0?answers.All(i=>i>=0):task==3?Connected(answers):n==target.Length;
             if(task==0){
-                v.detail=solved?"All wires connected":"Select a left plug, then match its shape on the right.";
-                foreach(int i in Enumerable.Range(0,6))Add("Left "+Colors[target[i]],()=>selected=i);
+                v.detail=solved?"All wires connected":"Select a left plug, then match its shape on the right.    "+answers.Count(i=>i>=0)+" / 6";
+                foreach(int i in Enumerable.Range(0,6))Add("Left "+Colors[target[i]],()=>{selected=i;feedback=null;});
                 foreach(int i in Enumerable.Range(0,6))Add("Right "+Colors[right[i]],()=>Connect(i));
             }else if(task==1){
                 watchAge=now()-replay;

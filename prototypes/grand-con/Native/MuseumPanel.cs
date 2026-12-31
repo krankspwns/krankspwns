@@ -43,9 +43,22 @@ partial class PartyTable {
         int finish=System.Array.IndexOf(state.options,"Finish");
         if(finish>=0){Send(finish);return;}
         if(Input.GetMouseButton(0)&&Time.realtimeSinceStartup-lastPoll>.3f){Send(-2);return;}
-        if(m.task!=2)return;
         int Axis(KeyCode up,KeyCode down)=>(Input.GetKeyDown(up)?1:0)-(Input.GetKeyDown(down)?1:0);
         int x=Axis(KeyCode.RightArrow,KeyCode.LeftArrow),y=Axis(KeyCode.DownArrow,KeyCode.UpArrow);
+        if(m.task!=2){
+            if(Input.GetMouseButtonDown(0))m.focus=-1;
+            if(x!=0||y!=0)m.Navigate(x,y);
+            if(m.task==1&&Input.GetKeyDown(KeyCode.R)){
+                int replay=System.Array.IndexOf(state.options,"Watch again");
+                if(replay>=0)Send(replay);
+                return;
+            }
+            if(Input.GetKeyDown(KeyCode.Return)||Input.GetKeyDown(KeyCode.KeypadEnter)||Input.GetKeyDown(KeyCode.Space)){
+                int slot=m.Activate();
+                if(slot>=0)Send(slot);
+            }
+            return;
+        }
         if(x==0&&y==0)return;
         m.Scan(m.cursor.x+x*.05,m.cursor.y+y*.05);
         Send(-2);
@@ -126,6 +139,9 @@ partial class PartyTable {
             case 3: DrawCircuit(m);break;
         }
         DrawTaskOption(state.options[state.options.Length-1],new Rect(195,701,245,55));
+        if(m.task!=2&&System.Array.IndexOf(state.options,"Finish")<0)
+            Label(new Rect(780,701,453,55),MuseumWords.Pick("Arrows + Enter","方向键 + 回车","方向鍵 + Enter")+
+                (m.task==1?MuseumWords.Pick("    R to replay","    R 重播","    R 重播"):""),17,Gold);
         if(System.Array.IndexOf(state.options,"Finish")>=0)Label(new Rect(840,701,245,55),MuseumLabel("Finishing..."),21,Gold);
     }
     Texture2D museumPuzzles;
@@ -135,6 +151,10 @@ partial class PartyTable {
         GUI.DrawTextureWithTexCoords(area,museumPuzzles,
             new Rect(x/1024f,1-(y+(flip?0:h))/1024f,w/1024f,(flip?-h:h)/1024f));
         GUI.color=saved;
+    }
+    void TaskFocus(Rect rect){
+        Box(new Rect(rect.x-4,rect.y-4,rect.width+8,rect.height+8),Gold);
+        Box(new Rect(rect.x-2,rect.y-2,rect.width+4,rect.height+4),Ink);
     }
     void DrawWires(MuseumTasks m){
         for(int i=0;i<6;i++){
@@ -151,6 +171,7 @@ partial class PartyTable {
             var r=new Rect(left?195:842,218+row*76,243,58);
             bool connected=left?m.answers[row]>=0:m.answers.Contains(row);
             if(left&&m.selected==row)Box(new Rect(r.x-5,r.y-5,r.width+10,r.height+10),Color.white);
+            if(m.focus==i)TaskFocus(r);
             Box(r,plugs[shape]);
             Box(new Rect(r.x+2,r.y+2,r.width-4,r.height-4),connected?Color.Lerp(Ink,plugs[shape],.22f):Ink);
             Shape(shape,new Rect(r.x+10,r.y+10,38,38),plugs[shape]);
@@ -172,6 +193,7 @@ partial class PartyTable {
             var r=new Rect(355+i%2*290,230+i/2*208,280,198);
             Color c=pads[i];
             if(active==i&&!reduce)Box(new Rect(r.x-4,r.y-4,r.width+8,r.height+8),Color.Lerp(Ink,c,.4f));
+            if(m.focus==i)TaskFocus(r);
             Box(r,c);
             if(active!=i)Box(new Rect(r.x+3,r.y+3,r.width-6,r.height-6),new Color(.078f,.173f,.192f));
             Shape(i,new Rect(r.x+100,r.y+25,80,80),active==i?Ink:c);
@@ -208,6 +230,7 @@ partial class PartyTable {
         for(int i=0;i<6;i++){
             float x=310+i%3*220,y=220+i/3*220;
             var r=new Rect(x+4,y+4,212,212);
+            if(m.focus==i)TaskFocus(r);
             Box(r,new Color(.216f,.38f,.416f));
             Box(new Rect(x+6,y+6,208,208),new Color(.09f,.2f,.24f));
             var saved=GUI.matrix;
