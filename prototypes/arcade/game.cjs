@@ -12,7 +12,7 @@ function arcade(){
  function home(){
    play=null;
    const v={title:'THE GAME ROOM',phase:'Practice tables',game:'arcade',active:0,
-     actors:[wallet.eq.av||'fox','panda','rabbit','ninja'],names:['You','Mochi','Pip','Kira'],
+     routes:games.map(([,id])=>id),actors:[wallet.eq.av||'fox','panda','rabbit','ninja'],names:['You','Mochi','Pip','Kira'],
      detail:'Local practice    /    Select a table to begin\nChoose Games to return here. Arrows change pages. Keys 1–9 and 0 select actions.',
      options:[...games.map(g=>g[0]),'Characters','Shop','Royal Shop',...(process.env.PARTY_SOCKET?['Local rooms']:[])]};
    ui=i=>{

@@ -4,6 +4,7 @@ const {join}=require('node:path');
 const games=['crown-clash','last-train','bridge','last-laugh','grand-con','gallery'];
 const avatars=new Set();
 let v=arcade();
+assert.deepEqual(v.routes,games);
 for(const [i,n] of [20,6,20].entries()){
  v=arcade(6+i);
  for(let j=0;j<n;j++){
@@ -14,7 +15,7 @@ for(const [i,n] of [20,6,20].entries()){
 }
 assert.equal(avatars.size,46);
 for(const [i,id] of games.entries()){
- v=arcade(i);assert.equal(v.game,id);assert.equal(v.actors[0],'cat');
+ assert.equal(v.routes[i],id);v=arcade(i);assert.equal(v.game,id);assert.equal(v.actors[0],'cat');
  v=arcade(-3);assert.equal(v.game,'arcade');assert(!v.secret);
  const run=spawnSync(process.execPath,[join(__dirname,'..',id,'test.cjs')],{env:{},encoding:'utf8',timeout:90000});
  assert.equal(run.status,0,run.stderr);
