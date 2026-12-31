@@ -8,6 +8,14 @@ public sealed partial class PartyTable {
     [NonSerialized] public object activity;
         [NonSerialized] public int[] champions;
     public string title,phase,detail,secret,game;
+    public string editor,editorLabel;
+    public int submitPlusOne,textLimit;
+    public void RestoreEditor(View previous){
+        if(string.IsNullOrEmpty(editor)||submitPlusOne<=0||submitPlusOne>options.Length||
+           textLimit<=0||textLimit>500)return;
+        countCodePoints=true;draftLimit=textLimit;draftLabel=editorLabel;
+        draft=previous?.editor==editor?previous.draft??"":"";
+    }
     [NonSerialized] public string draft,draftLabel;
     [NonSerialized] public int draftLimit=180;
     [NonSerialized] public bool countCodePoints;

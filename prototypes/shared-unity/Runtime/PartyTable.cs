@@ -50,13 +50,22 @@ public sealed partial class PartyTable : MonoBehaviour {
        Send(-1);
     }catch(Exception e){error=e.Message;}
  }
+ [Serializable] sealed class RoomMessage {
+    public int index;
+    public string editor,text;
+ }
  void Send(int index){
     if(waiting)return;
     privateOpen=false;
     waiting=true;
     sent=Time.realtimeSinceStartup;
     try{
-       if(!Dispatch(state,index)){engine.StandardInput.WriteLine(index);engine.StandardInput.Flush();}
+       if(!Dispatch(state,index)){
+          if(index>=0&&state!=null&&!string.IsNullOrEmpty(state.editor)&&state.submitPlusOne==index+1)
+             engine.StandardInput.WriteLine(JsonUtility.ToJson(new RoomMessage{index=index,editor=state.editor,text=state.draft}));
+          else engine.StandardInput.WriteLine(index);
+          engine.StandardInput.Flush();
+       }
     }
     catch(Exception e){error=e.Message;}
  }
@@ -133,6 +142,7 @@ public sealed partial class PartyTable : MonoBehaviour {
     if(pending!=null){
        waiting=false;
        var next=pending;pending=null;
+       next.RestoreEditor(state);
        if(state==null||!state.poll||state.game!=next.game||state.phase!=next.phase){
           changed=Time.time;scroll=Vector2.zero;page=0;privateOpen=false;
        }
