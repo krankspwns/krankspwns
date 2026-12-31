@@ -53,11 +53,11 @@ sealed partial class TrainJourney {
         alive=Enumerable.Repeat(true,size).ToArray();
         last=Enumerable.Repeat(-1,size).ToArray();ResetEvidence();
         sights=new int[size];spent=new bool[size];
-        log.Clear();reports.Clear();winner=null;round=0;leader=-1;
+        ResetHonours();log.Clear();reports.Clear();winner=null;round=0;leader=-1;
         healed=poisoned=false;phase="briefing";
     }
     void Remove(int[] outs,bool atNight){
-        foreach(int i in outs)alive[i]=false;
+        foreach(int i in outs){alive[i]=false;stats[i].outRound=round;}
         foreach(var lost in new[]{"inspector","medic"}){
             if(!outs.Any(i=>roles[i]==lost))continue;
             int heir=Pick(Live.Where(i=>roles[i]=="trainee"));
@@ -157,6 +157,8 @@ sealed partial class TrainJourney {
         }
         ListenAtDawn();
         int[] outs=night.Resolve();
+        if(night.saver>=0)stats[night.saver].saves++;
+        RecordNight(outs);
         ledger=outs.Length==0?"Everyone is still aboard.":string.Join("\n",outs.Select(i=>Name(i)+" left the train"));
         if(night.gag>=0&& !outs.Contains(night.gag))ledger+="\n"+Name(night.gag)+" cannot speak today.";
         log.Add("Night "+round+"    Attack: "+Name(night.attack)+(planted&&night.executor==0&&night.attack==proposed?" (bomb)":"")+"\n"+string.Join("\n",Live.Where(i=>night.moves[i].power!="pass")

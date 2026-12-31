@@ -55,14 +55,23 @@ sealed class TrainNight {
     public bool Suspicious(int target)=>(Bad(roles[target])&&target!=disguise)||target==frame;
     public bool Walked(int target)=>target!=disguise&&walks.Any(w=>w.by==target);
     public IEnumerable<int> Visitors(int seat)=>walks.Where(w=>w.to==moves[seat].target&&w.by!=seat).Select(w=>w.by).Distinct();
+    public int saver=-1;
     public int[] Resolve(){
         var dead=new List<int>();
         int heal=Effective("heal"),cover=Effective("cover"),poison=Effective("poison");
         int signaller=Actor("signal");
         signal=signaller>=0&&!Stopped(signaller);
         bool locked=attack>=0&&moves[attack].power=="lock"&&!Stopped(attack);
-        if(attack>=0&&!locked&&attack!=sleep&&attack!=cover&&attack!=heal)
-            dead.Add(Effective("guard")==attack?Actor("guard"):attack);
+        saver=-1;
+        if(attack>=0){
+            if(locked)saver=attack;
+            else if(attack==sleep)saver=Actor("pill");
+            else if(attack==cover)saver=Actor("cover");
+            else if(attack==heal)saver=Actor("heal");
+            else if(Effective("guard")==attack){saver=Actor("guard");dead.Add(saver);}
+            else dead.Add(attack);
+            if(attack==heal&&heal==cover)saver=-1;
+        }
         if(heal>=0&&heal==cover)dead.Add(heal);
         if(poison>=0)dead.Add(poison);
         return dead.Distinct().ToArray();
