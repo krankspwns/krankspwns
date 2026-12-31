@@ -359,7 +359,8 @@ public sealed partial class PartyTable {
             floor.ping=new MuseumFloor.Signal(floor.center.Offset(223,30),60,false);
             floor.route=Array.Empty<MuseumWorld.Point>();
             floor.jobs=Array.Empty<(MuseumWorld.Point,string)>();
-            floor.prints=Array.Empty<(MuseumWorld.Point,float)>();
+            floor.prints=Enumerable.Range(0,4).Select(i=>
+                (floor.center.Offset(142+i*9+(i%2==0?-3:3),-26),1f)).ToArray();
             floor.guests=new[]{
                 new MuseumFloor.Guest(floor.center,"You",1,false,own:true),
                 new MuseumFloor.Guest(victim,"Down",2,false,down:true)
@@ -367,6 +368,7 @@ public sealed partial class PartyTable {
         }else if(key=="museum-guests"||key=="museum-close"){
             floor.center=new MuseumWorld.Point(280,300);
             floor.vision=260;
+            floor.prints=Array.Empty<(MuseumWorld.Point,float)>();
             floor.guests=new[]{
                 new MuseumFloor.Guest(floor.center,"You",0,false,own:true),
                 new MuseumFloor.Guest(floor.center.Offset(-45,-90),"Walk",6,false,moving:true),

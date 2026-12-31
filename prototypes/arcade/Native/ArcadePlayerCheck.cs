@@ -884,6 +884,14 @@ public sealed partial class PartyTable {
                 if(key=="museum-signals"){
                     Expect(museumSignals&&museumSignalSample==(true,true),"Missing museum signals");
                     var display=Display();
+                    Expect(stage.VisibleMuseumPrints==4&&stage.VisibleMuseumTap,"Missing destination or trail geometry");
+                    int trailPixels=0;
+                    for(int y=215;y<243;y++)for(int x=572;x<603;x++){
+                        int row=Screen.height-1-(int)(display.y+y*display.scale);
+                        var px=pixels[row*Screen.width+(int)(display.x+x*display.scale)];
+                        if(px.r>155&&px.g>125&&px.g>px.b+25)trailPixels++;
+                    }
+                    Expect(trailPixels>=4,"Missing first-person trail color");
                     int ringPixels=0;
                     for(int y=216;y<259;y++)for(int x=555;x<725;x++){
                         int row=Screen.height-1-(int)(display.y+y*display.scale);
@@ -904,7 +912,8 @@ public sealed partial class PartyTable {
                     }
                     Expect(pink>=6&&gold>=4,"Missing knockout arc or tap ring at left map edge");
                 }
-                if(key=="museum-guests")Expect(!stage.ImpactVisible,"Stale impact after witness event");
+                if(key=="museum-guests")Expect(!stage.ImpactVisible&&!stage.VisibleMuseumTap&&stage.VisibleMuseumPrints==0,
+                    "Stale cues after witness event");
                 if(key=="museum-markers"){
                     Expect(stage.VisibleMuseumMarkers==1&&markerLabelCount==1,"Missing nearby job or label");
                     var area=Display();

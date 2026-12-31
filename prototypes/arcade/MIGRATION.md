@@ -12,6 +12,14 @@ No game has native player sign-off yet. Offline checks cover rules and menu rout
 | Gallery | C# practice for 4–12 seats with eight illustrated cases, opening artwork and seller statements, rotating forgers, guided and timed turns, editable claims, private bot audits, animated verdicts and clue reveals, case files and team standings with confetti | Unity player checks, artwork and reveal animation review, live room timing and owner-authorized rooms |
 | Shared | 46 converted avatars with four fitting room clips each, 14 accessories with animated character try-on, prototype stages, private views, six practice guides with 18 interactive examples and optional turn hints, saved motion and effects choices, privacy muting, English and Chinese practice menus, native practice routing, desktop menu, character selector, shop previews, local room service and direct C# guest client | Native socket verification, legacy UI and animation parity, avatar equipment, accessibility, audio, guided turns on the table, per-game translations, touch and mobile builds, guest/account access, inventory, progression, friends, invites, shops and room services |
 
+## The Grand Con footprint trails and destination pulse
+
+Commit `efb3f28` draws four staggered gold prints for each visible trail in the first-person museum. They fade over 18 seconds. Ghost, CCTV and statue views suppress the prints. The destination ring lasts 700 ms in the room and 600 ms on the plan. Reduced motion keeps the room ring at a fixed size.
+
+The museum suite passed the web trail comparisons across 48 combinations of time, distance, ghost state and lighting. It also passed 126 routes, 800 bot checks and 48 matches. Arcade passed 24 scenarios with 3,409 actions, local rooms, all six launch paths, assets and rules. Unity reference compilation reported 16 warnings and no errors.
+
+The player fixture checks trail color, four active prints, a tap ring and clearing on the next guest view. Native rendering, depth and camera placement remain unverified. Next, review directional guidance in the first-person museum.
+
 ## The Grand Con first-person task markers
 
 Commit `fe772d9` adds colored rings and beams for unfinished tasks, shared statues, recovery work and exhibit pickups. A larger mint ring indicates delivery. Nearby labels use the guide translations and share space with visitor names. Reduced motion holds the rings and beams steady.

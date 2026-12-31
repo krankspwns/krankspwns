@@ -341,6 +341,8 @@ public sealed partial class PartyTable {
                         Expect(floor.cameraWait==8&&floor.attackWait==15&&floor.coolingTarget=="Gallery","Museum cooldown badges");
                     }else if(sample=="museum-signals"){
                         var plan=new MuseumFloor.Projection(floor.center,true);
+                        Expect(floor.prints.Length==4&&floor.TrailAlpha(3,0)==.8f&&floor.TrailAlpha(3,18)==0&&
+                            floor.TapRing(0,false).alpha>.9f&&floor.TapRing(.7f,false)==default,"Trail or destination timing");
                         var ring=floor.ImpactRing(0,false);
                         Expect(Math.Abs(ring.scale-1.25f)<.001&&ring.alpha>.91&&floor.ImpactRing(1.2f,false)==default,"Impact timing");
                         Expect(plan.left==0&&plan.X(floor.impact.at)==200&&plan.Y(floor.impact.at)==95,"Witness framing");
