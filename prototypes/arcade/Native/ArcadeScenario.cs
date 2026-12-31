@@ -621,6 +621,12 @@ public sealed partial class PartyTable {
                         yield return Choose(size+" players");
                         var seating=(JokerMove)Read().activity;
                         var previous=Read().names;
+                        Expect(seating.Begin(1,0,0,0),"Seat touch failed");
+                        seating.Track(10,0);
+                        Expect(!seating.Retain(0,true)&&!seating.Drop(size-1),"Canceled touch swapped seats");
+                        yield return JokerMove.Commit;
+                        Expect(Read().names.SequenceEqual(previous)&&Read().selected<0,"Canceled seat changed the roster");
+                        seating=(JokerMove)Read().activity;
                         Expect(seating.Begin(1,0,0),"Seat drag failed");
                         seating.Track(10,0);
                         Expect(seating.Drop(size-1),"Seat drop rejected");

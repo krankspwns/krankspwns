@@ -12,6 +12,12 @@ No game has native player sign-off yet. Offline checks cover rules and menu rout
 | Gallery | C# practice for 4–12 seats with eight illustrated cases, rotating forgers, guided and timed turns, editable claims, private bot audits, animated verdicts and clue reveals, case files and team standings with confetti | Unity player checks, artwork and reveal animation review, live room timing and owner-authorized rooms |
 | Shared | 46 converted avatars with four fitting room clips each, prototype stages, private views, six practice guides with 18 interactive examples and optional turn hints, saved motion and effects choices, privacy muting, English and Chinese practice menus, native practice routing, desktop menu, character selector, shop previews, local room service and direct C# guest client | Native socket verification, legacy UI and animation parity, avatar equipment, accessibility, audio, guided turns on the table, per-game translations, touch and mobile builds, guest/account access, inventory, progression, friends, invites, shops and room services |
 
+## Last Laugh interrupted drags
+
+Last Laugh `79e251b` cancels a seat or hand drag when its touch is canceled, disappears, changes identity or is joined by another finger. Shared runtime `80ea474` defers a local Last Laugh poll on the release frame so Unity can deliver the drop before refreshing the hand. The rules still check the turn deadline first.
+
+Offline parity passed 240 games with 16,117 draws. Interaction tests exercised 2,732 hand moves and 2,375 expired drops. Canceled drags preserved seat and card order. The shared display, privacy and roster checks passed. All 24 integrated scenarios passed with 3,254 actions, including canceled swaps at three and ten seats. Unity reference compilation and local room tests passed. Real touch cancellation, focus loss and release timing still need a native device check.
+
 ## Hidden Alliance card motion and seat information
 
 Bridge commit `99f2a26` uses the web game's 55 ms spacing and 420 ms curves for the deal and card plays. Local plays start at the old hand position. Opponent cards start at public score plates. The partner and defenders appear only after the call is played. Reduced motion skips the transitions.
