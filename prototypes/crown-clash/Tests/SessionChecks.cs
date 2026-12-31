@@ -4,6 +4,9 @@ using System.Text.Json;
 
 sealed partial class CrownMatch {
     public static void CheckSession(){
+        var tied=new[]{3,1,1,7,3};
+        if(!Enumerable.Range(0,5).Select(i=>CrownBoard.Place(tied,i)).SequenceEqual(new[]{3,1,1,5,3})||
+           CrownBoard.Place(new[]{4,4,4},1)!=0)throw new Exception("Deal places");
         var names=new[]{"Zoo","Ann","Bob","Ted"};
         var entries=new[]{
             new CrownBoard.Entry(0,3,4,2,2,4,1),new CrownBoard.Entry(1,3,4,1,3,5,2),
@@ -36,6 +39,7 @@ sealed partial class CrownMatch {
             }
             if(!v.secret.Contains(round+" deals"))throw new Exception("Session");
             Console.WriteLine(JsonSerializer.Serialize(new{sessionCase=true,round,m.late,rows,
+                standings=snapshot.latest.Select(e=>new{e.seat,e.rank,e.points,e.rows,e.hits,e.calls,e.late,e.wins,e.title}),
                 wins=m.wins.Take(4),stats=m.session.Take(4).Select(r=>new{r.pen,r.rounds,r.rows,r.streak,r.best,r.calls,r.hits,r.title})}));
             m.Step(0);
         }

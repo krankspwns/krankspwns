@@ -13,6 +13,16 @@ module.exports=t=>{
         return row;
     });
     tallyWins(room);
+    const totals=room.players.map((p,i)=>room.results.reduce((sum,row)=>
+        sum+(row.losers.includes(p.id)?row.penalty:0),Number(i===t.late)));
+    const standings=room.players.map(({id},seat)=>({
+        seat,rank:room.winners.length?1+totals.filter(n=>n<totals[seat]).length:0,
+        points:totals[seat],rows:room.results.filter(row=>row.losers.includes(id)).length,
+        hits:room.results.filter(row=>row.hitIds.includes(id)).length,
+        calls:room.results.filter(row=>!row.tie&&row.picks[id]).length,
+        late:seat===t.late,wins:room.wins[id]||0,title:room.titles[id],
+    })).sort((a,b)=>a.points-b.points);
+    assert.deepEqual(t.standings,standings);
     for(let i=0;i<4;i++){
         assert.equal(t.wins[i],room.wins[id(i)]||0);
         assert.deepEqual(t.stats[i],{...room.sess[id(i)],title:room.titles[id(i)]});

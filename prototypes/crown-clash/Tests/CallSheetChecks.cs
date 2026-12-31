@@ -42,9 +42,14 @@ sealed partial class CrownMatch {
                 }
                 var end=(CrownCallSheet)m.Step(0).activity;
                 if(first.board!=null||end.board?.order.Length!=size||end.board.ranks[0]!=1)throw new Exception("Session disclosure");
+                var results=end.board.latest;
+                if(results.Length!=size||!results.Select(e=>e.seat).SequenceEqual(m.seats.OrderBy(i=>previous[i]))||
+                    results.Count(e=>e.late)!=1||results.Any(e=>e.points!=end.Points(e.seat,true)||
+                        e.hits>e.calls||e.calls>4||e.title!=m.session[e.seat].title))
+                    throw new Exception("Final deal summary");
                 if(!(m.Step(0).activity is CrownArrange fresh)||fresh.source!=-1||fresh.submitted)throw new Exception("Stale calls");
                 for(int i=0;i<size;i++){
-                    if(end.Points(i,true)!=previous[i]||first.Result(i,3,true)!=(first.Target(i,3)<0?Skip:Pending))
+                    if(results.Single(e=>e.seat==i).points!=previous[i]||end.Points(i,true)!=previous[i]||first.Result(i,3,true)!=(first.Target(i,3)<0?Skip:Pending))
                         throw new Exception("Snapshot mutated");
                 }
             }

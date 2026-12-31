@@ -10,11 +10,27 @@ sealed class CrownBoard {
             this.hits=hits;this.calls=calls;this.best=best;
         }
     }
+    public readonly struct DealEntry {
+        public readonly int seat,rank,points,rows,hits,calls,wins;
+        public readonly bool late;
+        public readonly string title;
+        public DealEntry(int seat,int rank,int points,int rows,int hits,int calls,int wins,bool late,string title){
+            this.seat=seat;this.rank=rank;this.points=points;this.rows=rows;
+            this.hits=hits;this.calls=calls;this.wins=wins;this.late=late;this.title=title;
+        }
+    }
+    // A deal ranks by this deal's penalties alone. In a complete draw nobody wins.
+    public static int Place(int[] totals,int seat){
+        if(totals.All(p=>p==totals[seat]))return 0;
+        return 1+totals.Count(p=>p<totals[seat]);
+    }
+    public readonly DealEntry[] latest;
     public readonly int deals;
     public readonly Entry[] order;
     public readonly int[] ranks;
     public readonly string most,caller,clean;
-    public CrownBoard(int deals,Entry[] entries,string[] names){
+    public CrownBoard(int deals,Entry[] entries,string[] names,DealEntry[] results=null){
+        latest=results??Array.Empty<DealEntry>();
         this.deals=deals;
         order=entries.OrderByDescending(e=>e.wins).ThenBy(e=>e.points).ThenByDescending(e=>e.hits)
             .ThenBy(e=>names[e.seat],StringComparer.OrdinalIgnoreCase).ToArray();
@@ -37,10 +53,16 @@ sealed class CrownBoard {
 }
 
 sealed partial class CrownMatch {
-    CrownBoard Board()=>new CrownBoard(session[0].rounds,seats.Select(i=>{
-        var r=session[i];
-        return new CrownBoard.Entry(i,wins[i],r.pen,r.rows,r.hits,r.calls,r.best);
-    }).ToArray(),names);
+    CrownBoard Board(){
+        var totals=score.Take(count).ToArray();
+        var results=seats.OrderBy(i=>totals[i]).Select(i=>new CrownBoard.DealEntry(
+            i,CrownBoard.Place(totals,i),totals[i],lost[i],hits[i],attempts[i],wins[i],late==i,session[i].title)).ToArray();
+        var entries=seats.Select(i=>{
+            var r=session[i];
+            return new CrownBoard.Entry(i,wins[i],r.pen,r.rows,r.hits,r.calls,r.best);
+        }).ToArray();
+        return new CrownBoard(session[0].rounds,entries,names,results);
+    }
     sealed class Record {
         public int rounds,pen,rows,hits,calls,streak,best;
         public string title="";
