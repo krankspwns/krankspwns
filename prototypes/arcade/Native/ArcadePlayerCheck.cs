@@ -849,6 +849,18 @@ public sealed partial class PartyTable {
                 }
                 state=savedTrain;savedTrain=null;reduce=savedMotion;
             }
+            if(key=="joker-bots"){
+                var display=Display();
+                for(int i=2;i<=3;i++){
+                    int letters=0;
+                    for(int y=695;y<728;y++)for(int x=82+i*236;x<248+i*236;x++){
+                        int row=Screen.height-1-(int)(display.y+y*display.scale);
+                        var pixel=pixels[row*Screen.width+(int)(display.x+x*display.scale)];
+                        if(pixel.r>180&&pixel.g>180&&pixel.b>180)letters++;
+                    }
+                    Expect(letters>45,"Missing bot control "+i);
+                }
+            }
             if(key=="joker-seating"){
                 var layout=(JokerMove)state.activity;
                 Expect(layout.SeatNumber(0)==2&&layout.SeatNumber(9)==1,"Incorrect clockwise order");

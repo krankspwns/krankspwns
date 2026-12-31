@@ -776,7 +776,19 @@ public sealed partial class PartyTable {
                         yield return JokerMove.Commit;
                         Expect(((JokerMove)Read().activity).SeatNumber(0)==2&&Read().actors[0]==avatar&&
                             Read().names[0]=="You"&&Read().names[size-1]==order[1],"Seat rotation lost player");
-                        if(size==10){
+                        if(size==3){
+                            var beforeResize=Read();
+                            Expect(!beforeResize.options.Contains("Remove bot"),"Below minimum table size");
+                            yield return Choose("Add bot");
+                            Expect(Read().names.Length==4&&Read().actors[0]==avatar&&
+                                Read().options.Take(5).SequenceEqual(new[]{"Deal","Shuffle","Add bot","Remove bot","Back"}),
+                                "Incorrect seating controls");
+                            capture("joker-bots");
+                            yield return Choose("Remove bot");
+                            Expect(Read().names.SequenceEqual(beforeResize.names)&&Read().actors.SequenceEqual(beforeResize.actors)&&
+                                ((JokerMove)Read().activity).SeatNumber(0)==2,"Table changed after removing extra bot");
+                        }else{
+                            Expect(!Read().options.Contains("Add bot"),"Above maximum table size");
                             yield return Choose(Read().names[9]);
                             Expect(Read().selected==9,"Missing seat highlight");
                             capture("joker-seating");
