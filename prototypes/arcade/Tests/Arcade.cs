@@ -24,6 +24,11 @@ public sealed partial class PartyTable {
         Expect(other.draft=="","Draft exposed after recipient change");
         CheckRoomChallenges();
         CheckSeats();
+        // The museum task launcher and the museum match share the Grand Con view.
+        foreach(var entry in nativeGames){
+            var view=entry.Value(null)(-1);
+            Expect(PracticeGuide.Find(view.game)!=null,"Missing practice guide for "+entry.Key);
+        }
         int actions=0;
         for(int repeat=0;repeat<24;repeat++){
             var table=new PartyTable();
