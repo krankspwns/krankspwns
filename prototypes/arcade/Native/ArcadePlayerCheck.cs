@@ -51,6 +51,7 @@ public sealed partial class PartyTable {
                 "swords-impact"=>1.87f,"hammer-charge"=>.78f,"hammer-rebound"=>1.68f,"hammer-crush"=>2.10f,
                 "ice-draw"=>.94f,"ice-frozen"=>2.24f,"ice-shatter"=>2.46f,
                 "cannon-fuse"=>.95f,"cannon-opening"=>1.27f,"cannon-final"=>1.71f,"cannon-impact"=>2.16f,
+                "katana-draw"=>.70f,"katana-split"=>1.47f,"katana-cross"=>1.85f,"katana-hold"=>2.185f,"katana-release"=>2.60f,
                 "blackhole-open"=>.39f,"blackhole-pull"=>1.46f,"blackhole-collapse"=>1.76f,"blackhole-impact"=>2.31f,
                 "ninja-cast"=>.835f,"ninja-lock"=>1.9f,"ninja-cross"=>2.86f,"ninja-slash"=>3.39f,
                 "shark-fins"=>.58f,"shark-breach"=>2.48f,"shark-first"=>3.17f,"shark-second"=>3.84f,
@@ -174,6 +175,15 @@ public sealed partial class PartyTable {
                     "blackhole-collapse"=>(1,0,0,0),"blackhole-impact"=>(0,0,2,94),_=>(0,0,0,0)
                 };
                 Expect(holeSample==wells,"Unexpected black hole draws for "+key+" "+holeSample);
+                var strokes=key switch {
+                    "katana-draw"=>(1,0,0,0),"katana-split"=>(0,1,1,0),
+                    "katana-cross"=>(0,1,3,0),"katana-hold"=>(0,0,2,0),
+                    "katana-release"=>(0,0,0,1),_=>(0,0,0,0)
+                };
+                Expect(bladeSample==strokes,"Unexpected katana draws for "+key+" "+bladeSample);
+                Expect(splitHands==(key=="katana-split"||key=="katana-cross"||key=="katana-hold"?1:0),"Incorrect hand split for "+key);
+                if(key.StartsWith("katana-")&&!reduce)
+                    Expect(katanaSheets[2]&&katanaSheets[2].width==2048&&katanaSheets[2].height==2048,"Missing katana sheet");
                 if(key.StartsWith("blackhole-")&&!reduce)
                     Expect(holeSheet&&holeSheet.width==2048&&holeSheet.height==2048,"Missing black hole sheet");
                 if(key.StartsWith("ninja-")&&!reduce)
