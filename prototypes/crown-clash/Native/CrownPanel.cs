@@ -154,6 +154,10 @@ public sealed partial class PartyTable {
         float pitch=1188f/columnsPerRow;
         for(int i=0;i<show.cards.Length;i++){
             float x=48+i%columnsPerRow*pitch,y=368+i/columnsPerRow*112;
+            if(show.cards[i].Length==0){
+                Label(new Rect(x,y,pitch-9,104),state.names[i]+"   /   Spectator",17,Color.white);
+                continue;
+            }
             float flip=Mathf.Clamp01((age-show.Delay(i))/.16f);
             bool lost=Array.IndexOf(state.hits,i)>=0;
             float contact=show.Contact(i);

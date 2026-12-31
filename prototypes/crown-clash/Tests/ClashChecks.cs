@@ -3,6 +3,14 @@ using System.Linq;
 
 partial class Parity {
     static void CheckClash(){
+        // Spectators may occupy either end of the grid or an entire first row.
+        for(int first=0;first<11;first++)for(int last=first+1;last<12;last++){
+            var tie=new CrownClash(1,0,12,first,last);
+            Check(tie.Agent(false,0).y==420+112*(first/4));
+            Check(tie.by==420+112*(last/4)&&Math.Abs(tie.Agent(true,0).y-tie.by)<10);
+            for(int seat=0;seat<12;seat++)
+                Check((tie.Highlight(seat,.32f)>0)==(seat==first||seat==last));
+        }
         for(int count=2;count<=12;count++)for(int round=1;round<=4;round++){
             var hands=Enumerable.Range(0,count).Select(i=>new[]{"8D"}).ToArray();
             var result=CrownRules.Evaluate(0,hands);
