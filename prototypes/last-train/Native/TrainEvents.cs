@@ -33,7 +33,7 @@ sealed partial class TrainJourney {
         return pool[random.Next(pool.Length)];
     }
     void ApplyEvent(string key){
-        currentEvent=key;moonClosed=false;deadline=0;
+        currentEvent=key;reaction=null;moonClosed=false;deadline=0;
         if(key==null)return;
         lastEvent=key;
         log.Add("Round "+round+"    "+Events[key]);

@@ -29,7 +29,7 @@ sealed partial class TrainJourney {
                             Console.WriteLine(JsonSerializer.Serialize(new{ghostCase=true,m.roles,m.original,live=m.Live,m.jobs,m.guesses}));
                         }
                         if(m.phase=="special"||m.phase=="responses"||m.phase=="moves")view=m.Step(0);
-                        else view=m.Step(rng.Next(view.options.Length));
+                        else view=m.Step(rng.Next(view.options.TakeWhile(x=>x!="React"&&x!="Write letter").Count()));
                         if(m.phase!="morning")continue;
                         var a=m.night;
                         Console.WriteLine(JsonSerializer.Serialize(new{

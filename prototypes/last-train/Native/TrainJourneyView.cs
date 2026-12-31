@@ -14,6 +14,7 @@ sealed partial class TrainJourney {
         ledger=string.Join("\n",Live.Select(i=>{
             if(i==night.gag)return Name(i)+" is silenced";
             int suspect=i==0?accused:Suspect(i,Live);
+            if(i==0)return suspect<0?"You pass":"You suspect "+Name(suspect);
             return Name(i)+(suspect<0?" passes":" suspects "+Name(suspect));
         }));
         OpenVote();
