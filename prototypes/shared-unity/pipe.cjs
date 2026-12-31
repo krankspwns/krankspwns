@@ -10,4 +10,5 @@ module.exports=async function serve(table){
     else throw Error('Invalid action');
     process.stdout.write(JSON.stringify(view)+'\n');
   }
+  if(view?.arcade&&view.poll)await table(-3);
 };
