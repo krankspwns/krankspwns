@@ -1,11 +1,13 @@
 // node items.js          treasure, gear and Guardians -> items.bytes
 // node items.js suits    robot suits, summoning crystals and arrivals -> suits.bytes
-const KIND=process.argv[2]==='suits'?'suits':'items';
+// node items.js effects  sparks, springs, return cannons, garden signs -> effects.bytes and two scar pictures
+const KIND=['suits','effects'].includes(process.argv[2])?process.argv[2]:'items';
 const {chromium}=require('playwright'),fs=require('fs'),zlib=require('zlib');(async()=>{
 const b=await chromium.launch({executablePath:'/opt/pw-browsers/chromium',args:['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']});const p=await b.newPage({viewport:{width:960,height:540}});p.on('pageerror',e=>console.log('PAGE',e.message.slice(0,400)));p.on('console',m=>/warn|error/.test(m.type())&&!/GL Driver|KHR/.test(m.text())&&console.log(m.text().slice(0,300)));
 await p.addInitScript(()=>{Object.defineProperty(navigator,'hardwareConcurrency',{value:8});Object.defineProperty(navigator,'deviceMemory',{value:8})});
 // The web module keeps its builders to itself.
 await p.route('**/vault/summons.js*',async q=>{const w=await q.fetch();q.fulfill({response:w,body:await w.text()+'\nexport {chassis,altar,arrival};'})});
+for(const [file,names] of [['healing','sculpture,basin,bud,crest,cross,cut'],['dive-impact','fractures']])await p.route('**/vault/'+file+'.js*',async q=>{const w=await q.fetch();q.fulfill({response:w,body:await w.text()+'\nexport {'+names+'};'})});
 await p.goto('http://127.0.0.1:3399/_t/items.html');await p.waitForFunction(()=>document.title==='ready',null,{timeout:90000});
 const out=await p.evaluate(async KIND=>{
  step([0,5,20],[0,2,0],42,0);
@@ -55,6 +57,37 @@ const out=await p.evaluate(async KIND=>{
   for(const slot of [0,1]){const hold=new T.Group();summons.arrival(hold,make,slot);const fx=hold.children[0].children.find(o=>o.isGroup);fx.children.find(o=>o.isGroup).name='cracks';fx.children.filter(o=>o.isMesh).forEach((o,i)=>o.name=i?'circle'+(i-1):'beam');save('arrive'+slot,fx)}
   return {items,shapes,looks,cuts:[],places:{}};
  }
+ if(KIND==='effects'){
+  // Loose shapes that Unity repeats many times a frame.
+  const plain=make.lit(0xffffff),flat=(name,geo)=>{const g=new T.Group();g.add(new T.Mesh(geo,plain));save(name,g)},V=T.Vector2,tau=Math.PI*2;
+  const spokes=[];for(let i=0;i<12;i++){const a=i*Math.PI/6+.09*Math.sin(i*3),x=Math.cos(a),y=Math.sin(a),r=i%3===0?1.13:i%2?.87:.66;spokes.push(.32*x-.048*y,.32*y+.048*x,0,.32*x+.048*y,.32*y-.048*x,0,x*r,y*r,0)}
+  const raw=(p,i)=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));if(i)g.setIndex(i);return g};
+  const corners=[],tri=[];for(let arm=0;arm<2;arm++)for(let i=0;i<=36;i++){const u=i/36,a=u*8.4+arm*Math.PI+.15*Math.sin(i*2.1),radius=(.24+.06*Math.sin(i*2.7))*Math.sin(u*Math.PI),j=corners.length/3;for(const side of [-1,1]){const q=radius+side*.028*Math.sin(u*Math.PI);corners.push(q*Math.cos(a),q*Math.sin(a),1.2-u*1.47)}if(i)tri.push(j-2,j-1,j,j,j-1,j+1)}
+  flat('~octa',new T.OctahedronGeometry(1));flat('~box',new T.BoxGeometry(1,1,1));flat('~ball',new T.IcosahedronGeometry(1,1));flat('~drum',new T.CylinderGeometry(1,1,1,8));flat('~cone',new T.ConeGeometry(1,1,8).rotateX(-Math.PI/2));
+  flat('~spokes',raw(spokes));flat('~coil',raw(corners,tri));flat('~streak',raw([-.042,.04,0,-.035,.052,0,.03,.11,.28,-.027,.056,.005,-.022,.06,.005,.028,.095,.21]));
+  flat('~hit',new T.RingGeometry(.82,1,40));flat('~edge',new T.RingGeometry(3.92,4,64));flat('~mark',new T.RingGeometry(3.45,3.82,4,1,0,.24));flat('~disc',new T.CircleGeometry(4,64));flat('~bullseye',new T.RingGeometry(.42,.57,24));
+  flat('~halo',new T.TorusGeometry(1,.039,5,36));flat('~inlay',new T.TorusGeometry(1,.029,5,48));flat('~wave',new T.TorusGeometry(1,.032,6,72));flat('~hoop',new T.TorusGeometry(1,.022,6,48).rotateX(Math.PI/2));flat('~shock',new T.TorusGeometry(1,.048,6,32));flat('~crownring',new T.TorusGeometry(2.6,.048,6,72).rotateX(Math.PI/2));
+  flat('~curtain',new T.CylinderGeometry(.76,1,1,32,1,true).translate(0,.5,0));flat('~cross',healing.cut(healing.cross,.06,.03));
+  const place=new T.Shape();[[-.48,-1],[.48,-1],[.99,.56],[.62,.92],[-.62,.92],[-.99,.56]].forEach(([x,y],i)=>i?place.lineTo(x,y):place.moveTo(x,y));place.closePath();
+  {const g=new T.Group();g.add(new T.Mesh(new T.ExtrudeGeometry(place,{depth:.12,bevelThickness:.045,bevelSize:.04,bevelSegments:2}),new T.MeshStandardMaterial({metalness:.48,roughness:.28})));save('plate',g)}
+  // Healing springs.
+  const metal=new T.MeshStandardMaterial({vertexColors:true,roughness:.28,metalness:.35});kit.finery?.finish(metal,{scale:1.2});
+  for(const k of ['basin','bud','crest']){const g=new T.Group();g.add(new T.Mesh(healing.sculpture(healing[k]),metal));save(k,g)}
+  // Return cannon, crown beacon and one garden sign.
+  const stage=new T.Scene();island.islandEffects(stage,make);const [seal,,,,cannon,,,,beacon]=stage.children;
+  cannon.position.set(0,0,0);cannon.rotation.set(0,0,0);const tube=cannon.getObjectByName('Return cannon'),muzzle=tube.children.at(-1);tube.name='barrel';muzzle.children[0].name='trail';muzzle.children[1].name='ring';save('cannon',cannon);
+  const flare=beacon.children[0];flare.position.set(0,0,0);flare.children.find(o=>o.isGroup).name='coronet';save('beacon',flare);
+  const [spin,gate]=seal.children.filter(o=>o.isGroup);spin.name='spin';spin.children[0].name='light';gate.name='gate';for(const c of [...gate.children])if(c.isSprite)gate.remove(c);gate.children[0].name='trim';seal.position.set(0,0,0);gate.position.set(0,0,0);gate.rotation.set(0,0,0);save('seal',seal);
+  {const g=new T.Group();make.beam(g,0xffc95c,.55,16,.5);save('shaft',g)}{const g=new T.Group();make.beam(g,0xffc95c,.4,14,.45);save('pillar',g)}
+  // Jump mushrooms, near and far, and the diamond light at the centre.
+  const pads={};scene.traverse(o=>{if(o.isInstancedMesh&&['Pedestals','Stems','Caps'].includes(o.name))(pads[o.name]||=[]).push(o)});
+  for(const [n,list] of Object.entries(pads)){const size=o=>o.geometry.attributes.position.count;list.sort((a,b)=>size(b)-size(a));list.forEach((o,i)=>{const g=new T.Group();g.name='cap';g.add(new T.Mesh(o.geometry,o.material));g.children[0].name='body';save('pad'+n+(i?'Far':''),g)})}
+  flat('~count',new T.RingGeometry(1.83,1.95,48).rotateX(-Math.PI/2));
+  flat('~launch',new T.TorusGeometry(1,.033,5,40).rotateX(-Math.PI/2));
+  {const g=new T.Group(),d=new T.Mesh(new T.OctahedronGeometry(),make.std(0x9ff8ff,.05,.1,{emissive:0x2bd8f0,emissiveIntensity:1.3,flatShading:true}));d.name='diamond';d.position.set(0,6.5,0);d.scale.set(.62,1.05,.62);d.castShadow=true;g.add(d);make.glow(g,0x6ff0ff,5,0,6.5,0,.65);const c=make.beam(g,0x7df3ff,1.35,6.2,.22);c.rotation.x=Math.PI;save('centre',g)}
+  const scars=[false,true].map(ice=>dives.fractures(ice).image.toDataURL('image/png').split(',')[1]);
+  return {items,shapes,looks,cuts:[],places:{},scars};
+ }
  // The browser flags the animated groups by order; name them so Unity can find them.
  const chest=make.chest();await new Promise(f=>setTimeout(f,400));
  for(const tier of [0,1,2]){chest.children[0].name='model';for(const c of chest.children[0].children)if(c.isGroup)c.name=Math.abs(c.position.z+.47)<.01&&Math.abs(c.position.y-.67)<.01?'lid':'lock';chest.pose(-1,0,true,0,100+50*tier,Infinity,false,tier);save('chest'+tier,chest)}
@@ -75,6 +108,7 @@ const out=await p.evaluate(async KIND=>{
   for(const n of head.children)if(n.isSprite)n.name='eyeglow';save(['golden','obsidian'][i],m)});
  const m=vaultMap,xz=p=>[p.x,p.z];return {items,shapes,looks,cuts,places:{crates:m.crates.map(xz),drops:m.drops.map(xz),passages:m.passages.map(xz)}}},KIND);
 await b.close();
+if(out.scars){out.scars.forEach((x,i)=>fs.writeFileSync(['scar-fire.png','scar-ice.png'][i],Buffer.from(x,'base64')));delete out.scars}
 const blob=[];let at=0;for(const s of out.shapes){s.at=at;for(const d of s.d){const x=Buffer.from(d,'base64');blob.push(x);at+=x.length}delete s.d}
 const head=Buffer.from(JSON.stringify(out)),n=Buffer.alloc(4);n.writeInt32LE(head.length);const gz=zlib.gzipSync(Buffer.concat([n,head,...blob]),{level:9});fs.writeFileSync(KIND+'.bytes',gz);fs.writeFileSync(KIND+'.json',head);
 console.log('size',gz.length,'shapes',out.shapes.length,'cuts',out.cuts.length,out.cuts.map(c=>c.sides.length/4));

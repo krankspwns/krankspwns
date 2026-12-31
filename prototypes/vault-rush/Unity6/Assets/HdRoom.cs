@@ -31,7 +31,7 @@ public partial class Encounter
         footRing=HdGuardian.Flat(.635f/.71f,1,48);footShade=HdGuardian.Flat(0,1,24);shadeLook=hd.Make("HdSheet");shadeLook.SetVector("_Tint",HdMap.Linear(0x141a24));shadeLook.SetFloat("_Power",.22f);
         // Ally, rival, sped up, you, and anyone in a free-for-all.
         for(int i=0;i<5;i++){footLooks[i]=hd.Make("HdSheet");footLooks[i].SetVector("_Tint",HdMap.Linear(new[]{0x45ffcf,0xff5367,0xfff4a9,0x62ffef,0xffcc69}[i]));footLooks[i].SetFloat("_Power",1);}
-        supplyRing=HdGuardian.Flat(.94f,1,64);supplyBand=HdGuardian.Flat(.955f,1,64);
+        supplyRing=HdGuardian.Flat(.94f,1,64);supplyBand=HdGuardian.Flat(.955f,1,64);LoadEffects();
     }
     HdItems.Figure Next(string name)
     {
@@ -63,8 +63,8 @@ public partial class Encounter
     void DrawRoomItems()
     {
         if(items==null)LoadItems();
-        taken.Clear();items.Begin(view);
-        long now=link.Clock;float t=sceneTime;var world=snapshot["world"];string me=link.id;
+        taken.Clear();signs.Clear();items.Begin(view);paint3.Begin(view);scarred=0;
+        long now=link.Clock;float t=sceneTime,step=Min(.1f,Time.deltaTime);beatWas=beatNow;beatNow=t;var world=snapshot["world"];string me=link.id;
         Vector3 focus=actors.TryGetValue(me??"",out var self)&&self!=null?Web(self.root.position):Web(view.transform.position);
         Treasure(now,t,focus);Chests(now,t,focus);Crates(world,now,t,focus);
         if(world!=null&&world.Type==JTokenType.Object){Supply(world,now,t,focus);Stations(world,now);Traps(world,now);Flights(world,now,t);}
@@ -76,13 +76,14 @@ public partial class Encounter
             if(guards!=null)for(int j=0;j<guards.Count;j++)if((string)guards[j]["kind"]==(i==0?"golden":"obsidian")||guards[j]["kind"]==null&&j==i){g=guards[j];var p=GuardPosition(g,j);spot=new(p.x,-p.z);}
             hdGuards[i].Draw(view,g,spot,now,t,Min(.1f,Time.deltaTime),me);
         }
-        items.End();
+        Effects(world,now,t,focus,step);items.End();paint3.End();
     }
 
     int Jackpot(long now)=>(int)(Math.Max(0,now-Ms(lobby,"start"))/30000)%4;
     void Prize(Vector3 at,bool royal,float t)
     {
         var f=Next(royal?"royal":"crown");f.root=HdItems.Join(at,new(.12f,t*1.4f,0),Vector3.one*(royal?1.7f:1.35f));items.Draw(f);
+        var beam=Next("shaft");beam.root=Set(new(at.x,0,at.z));items.Draw(beam,false);
     }
     void Treasure(long now,float t,Vector3 focus)
     {
@@ -150,8 +151,7 @@ public partial class Encounter
             foreach(var p in f.model.parts)if(items.LookOf(f,Array.IndexOf(f.model.parts,p)).EndsWith("Beam"))f.show[p.node]=u>0;
             items.Draw(f);
             if(!open&&(new Vector2(x-focus.x,z-focus.z)).sqrMagnitude<64)marks.Add((new Vector3(x,WebFloor(x,z)+1.99f,-z),Num(c,"hp")/Chestful[tier],tier));
-            if(!open&&hitAge<180&&Fresh("chest"+i,Ms(c,"hit"))){fx.Burst(new Vector3(x,.9f,-z),8,2.6f,Spark);}
-            if(open&&Fresh("open"+i,Ms(c,"open")))fx.Burst(new Vector3(x,.9f,-z),26,4.2f,Spark);
+            if(!open&&hitAge<180&&Fresh("chest"+i,Ms(c,"hit"))){Hit(x,.74f,z,.74f);Sparks(new(x,WebFloor(x,z),z),Light,6,.84f);}
         }
     }
     static readonly float[] Chestful={100,150,200};
@@ -178,7 +178,7 @@ public partial class Encounter
                 int roll=(int)Num(c,"roll");if(roll<0||roll>=AllGear.Length)continue;string kind=AllGear[roll];var gear=Next(kind);
                 Unfold(gear,kind,1000,0);gear.root=Set(new(x,y+f.at[core].y,z),s*1.7f,kind=="spear"?.47f:kind=="hammer"?.83f:1.65f);items.Draw(gear);
             }
-            if(c!=null&&Yes(c,"broken")&&now-Ms(c,"broken")<450&&Fresh("crate"+i,Ms(c,"broken")))fx.Burst(new Vector3(x,y+.8f,-z),20,3.4f,Spark);
+            if(c!=null&&Yes(c,"broken")&&now-Ms(c,"broken")<450&&Fresh("crate"+i,Ms(c,"broken"))){Sparks(new(x,y,z),Light,16,1.6f);Hit(x,y+.8f,z,1.35f);}
         }
     }
     void Gates(float t)
@@ -248,12 +248,17 @@ public partial class Encounter
     {
         if(world["toss"] is JArray toss)foreach(var d in toss){var f=Next("crown");f.root=HdItems.Join(new(Num(d,"x"),Num(d,"y"),Num(d,"z")),new(t*9,t*5,0),Vector3.one);items.Draw(f);}
         float ahead=Clamp((now-Ms(snapshot,"tick"))/1000f,0,.05f);
-        if(world["shots"] is JArray shots)foreach(var d in shots){
+        var flying=world["shots"] is JArray shots?new List<JToken>(shots):new List<JToken>();
+        if(world["plunges"] is JArray dives)foreach(var d in dives){
+            long land=Ms(d,"land"),release=Ms(d,"release");float age=now-land,span=Math.Max(1,land-release),f=Clamp01(1+age/span),x=Num(d,"x"),y=Num(d,"y"),z=Num(d,"z"),sx=Num(d,"sx"),sy=Num(d,"sy"),sz=Num(d,"sz"),fall=(y-sy-1.4f)*1000/span;
+            flying.Add(new JObject{["kind"]="spear",["plunge"]=true,["by"]=d["by"],["at"]=release,["vx"]=(x-sx)*1000/span,["vy"]=fall,["vz"]=(z-sz)*1000/span,["x"]=sx+(x-sx)*f,["z"]=sz+(z-sz)*f,["y"]=sy+1.4f+fall*f*span/1000,["pinAt"]=age>=0?land:0,["until"]=land+650});
+        }
+        foreach(var d in flying){
             string kind=(string)d["kind"];if(kind==null||!items.Has(kind))continue;
             float vx=Num(d,"vx"),vy=Num(d,"vy"),vz=Num(d,"vz"),age=now-Ms(d,"at");bool lodged=Yes(d,"pinAt");var at=new Vector3(Num(d,"x"),Num(d,"y"),Num(d,"z"));if(!lodged)at+=new Vector3(vx,vy,vz)*ahead;
             var f=Next(kind);Unfold(f,kind,age,kind=="bomb"?.45f+.45f*Sin(age*.026f):1);
             if(kind=="spear"){
-                float bloom=Rise(0,155,age),length=1.25f+1.75f*Rise(50,300,age),width=lodged?2.2f:1.25f+6.15f*bloom,leave=lodged?0:1-Rise(0,110,age);if(lodged&&now>=Ms(d,"until"))continue;
+                float bloom=Rise(0,155,age),length=1.25f+1.75f*Rise(50,300,age),width=lodged?2.2f:Yes(d,"plunge")?1.3f+2.5f*Rise(95,245,age):1.25f+6.15f*bloom,leave=lodged?0:1-Rise(0,110,age);if(lodged&&now>=Ms(d,"until"))continue;
                 var aim=HdItems.Join(at,new(Atan2(vy,Sqrt(vx*vx+vz*vz)),Atan2(-vx,-vz),0),Vector3.one,true);float spin=((lodged?Ms(d,"pinAt"):now)-Ms(d,"at"))*.012f;
                 f.root=aim*HdItems.Join(new(.38f*leave,-.16f*leave,(lodged?-.35f:0)+1.42f*length*(1-leave)),new(0,0,spin),new(width,width,length));items.Draw(f);
                 if(!lodged){var w=Next("wake");w.root=aim*HdItems.Join(Vector3.zero,new(0,0,spin),Vector3.one*1.3f*(.18f+.82f*bloom));items.Draw(w,false);}
@@ -261,15 +266,6 @@ public partial class Encounter
                 var turn=HdItems.Join(at,new(age*.008f,age*.005f,0),Vector3.one*(1.55f+.39f*Rise(800,1150,age)));f.root=turn;items.Draw(f);
                 if(kind=="bomb"){var fuse=turn.MultiplyPoint3x4(new(.074f,.338f,-.078f));items.Glow(fuse,.9f,(Color)HdMap.Linear(0xff8e20),.55f+.25f*Sin(t*35)+.2f*Rise(650,1100,age));}
             }
-        }
-        if(world["nets"] is JArray nets)foreach(var d in nets){
-            float age=now-Ms(d,"at");if(age>900)continue;var p=new Vector3(Num(d,"x")+Num(d,"dx")*age*.014f,Num(d,"y"),Num(d,"z")+Num(d,"dz")*age*.014f);
-            for(int i=0;i<16;i++){float a=i*PI/8,r=.25f+Min(1.35f,age*.0045f);items.Glow(p+new Vector3(Num(d,"dz")*Cos(a)*r,Sin(a)*r,-Num(d,"dx")*Cos(a)*r),.22f,(Color)HdMap.Linear(0x7ff2ff),.8f*(1-Rise(500,900,age)));}
-        }
-        if(world["blasts"] is JArray blasts)foreach(var b in blasts){
-            float age=now-Ms(b,"at");if(age<0||age>500)continue;var p=World(b);p.y=Ground(p);string kind=(string)b["kind"];bool big=kind is "bomb" or "rocket" or "mine";
-            if(Fresh("blast"+Num(b,"x")+"/"+Num(b,"z"),Ms(b,"at"))){fx.Burst(p+Vector3.up*.4f,big?48:22,big?7:4,Spark);fx.Burst(p+Vector3.up*.2f,big?26:10,big?4.4f:2.4f,Dust);}
-            items.Glow(Web(p)+Vector3.up*.7f,Num(b,"r",3)*(1.1f+age*.004f),(Color)HdMap.Linear(big?0xffa047:0xffe0a0),1.4f*(1-Rise(0,420,age)));
         }
     }
 
@@ -301,9 +297,9 @@ public partial class Encounter
             if(load>0){var s=Next("sack");s.show[s["coins"]]=bag>=60;s.root=rig*Set(new(0,.62f+load*.5f,-.3f-load),0,load);items.Draw(s);}
             if(Yes(p,"crown")){
                 var c=Next("crown");c.root=rig*Set(new(0,2.02f,0),t,.72f);items.Draw(c);
-                if(id!=link.id)items.Glow(feet+Vector3.up*2.1f,1.7f,(Color)HdMap.Linear(0xffc95c),.45f);
+                if(id!=link.id){var beam=Next("pillar");beam.root=Set(feet);items.Draw(beam,false);}
             }
-            if(Ms(p,"shield")>now||Ms(p,"safe")>now)Shell(feet+Vector3.up*.95f,p,now,t);
+            if(Ms(p,"shield")>now||Ms(p,"safe")>now||Yes(p,"popped")&&now-Ms(p,"popped")<145)Shell(feet+Vector3.up*.95f,p,now,t);
             long banked=Ms(p,"banked");if(banked>0&&now-banked<1600){if(!bankSeen.TryGetValue(id,out long old)||old!=banked){bankSeen[id]=banked;hd.Banked(Shader.GetGlobalFloat("_RushTime"));}}
             if(Ms(p,"rocketUntil")>now&&items.Has("rocket")){
                 // The rocket lies under both boots, nose forward, with its flame behind.
@@ -319,15 +315,22 @@ public partial class Encounter
             if(kind==""||!items.Has(kind))continue;
             if(!palms.TryGetValue(body,out var hands))palms[body]=hands=new[]{body.Joint("HandSocket_R")??body.Joint("Arm_R"),body.Joint("HandSocket_L")??body.Joint("Arm_L")};
             var hand=hands[kind is "bubble" or "magnet"?1:0];if(!hand)continue;
-            var palm=rig.inverse.MultiplyPoint3x4(Web(hand.position));float ms=now-Ms(p,"swing"),grip=ms>=0&&ms<440?Rise(0,80,ms)*(1-Rise(140,440,ms)):0,use=Rise(0,90,now-Ms(p,"used"))*(1-Rise(180,360,now-Ms(p,"used")));
-            var shift=Vector3.zero;
+            var palm=rig.inverse.MultiplyPoint3x4(Web(hand.position));float ms=now-Ms(p,"swing"),use=Rise(0,90,now-Ms(p,"used"))*(1-Rise(180,360,now-Ms(p,"used")));
+            var shift=Vector3.zero;var pose0=poses[id];float grip=pose0.grip,wind=pose0.wind;float? cast=Lies(p,now)?null:Cast(p,now);
             // Gear points along the web model's -Z, so it is turned to face the way the player does.
-            float tip=kind=="hammer"?-1.24f+1.52f*grip:kind=="medkit"?0:kind=="net"?-.06f+.26f*use:-.38f+.38f*grip+(kind=="spear"?.33f*grip:0);
-            var pose=HdMap.Turn(0,tip)*HdMap.Turn(1,PI);if(kind=="hammer")pose=HdMap.Turn(2,(palm.x<0?1:-1)*.36f*(1-grip))*pose;
+            float tip=kind=="hammer"?-1.24f+1.52f*grip+.38f*(pose0.sweep-grip)-.83f*wind:kind=="medkit"?0:kind=="net"?-.06f+.26f*use:-.38f+.38f*grip+(kind=="spear"?.33f*grip+.29f*wind:0),spun=PI-pose0.twist*1.5f+(kind=="spear"?.18f*wind:0);
+            Matrix4x4 pose;
+            if(kind=="hammer")pose=HdMap.Turn(2,(palm.x<0?1:-1)*(.36f-.21f*wind)*(1-grip))*HdMap.Turn(0,tip)*HdMap.Turn(1,spun);
+            else if(kind=="spear"&&cast is float thrown){
+                // While it is being thrown, the spear points where the player aims, whatever the body does.
+                float back=1-Rise(75,480,thrown),snap=Rise(-184,0,thrown);var level=rig;level.m03=level.m13=level.m23=0;for(int i=0;i<3;i++){Vector3 col=level.GetColumn(i);col=col.normalized;level.SetColumn(i,new(col.x,col.y,col.z,0));}
+                pose=level.inverse*HdMap.Turn(1,pose0.face+PI)*HdMap.Turn(0,.38f-.35f*Rise(-790,-490,thrown)*back-.21f*snap*back+.37f*Rise(-550,-245,thrown)*(1-snap));
+            }else pose=HdMap.Turn(0,tip)*HdMap.Turn(1,spun)*HdMap.Turn(2,Lifts(p)?.42f*use:0);
             const float size=1.25f;float roll=kind=="hammer"?PI/2:0;
             if(kind=="medkit")shift.y=-.155f*size;else if(kind=="hook")shift.y=.105f;else if(kind is not("hammer" or "spear" or "bomb" or "net"))shift.z=-.105f;
             var g=Next(kind);Unfold(g,kind,(t-had.since)*1000,Max(grip,use));
             g.root=rig*Matrix4x4.Translate(palm)*pose*HdItems.Join(shift,new(0,0,roll),Vector3.one*size);items.Draw(g);
+            if(kind is "hammer" or "spear"){Energize(g.root,kind=="hammer",WindUp(p,now,ChargeTime(p),Lies(p,now)),t,false);Trace(id,rig,g.root,kind,Ms(p,"swing"),ms,high&&grip>0&&kind==Name(p,"weapon"));}
         }
     }
     void Shell(Vector3 web,JToken p,long now,float t)
@@ -335,6 +338,7 @@ public partial class Encounter
         bool shield=Ms(p,"shield")>now;float hit=Yes(p,"shieldHit")?1-Rise(0,420,now-Ms(p,"shieldHit")):0,grow=shield?Rise(0,220,now-Ms(p,"used")):1;
         if(!bubbleLook){bubbleLook=hd.Make("HdBubble");bubbleWorn=hd.Make("HdBubble");bubbleWorn.SetFloat("_Cracked",1);bubbleMesh=Ball(28,18);}
         bool worn=Yes(p,"popped")&&now-Ms(p,"popped")<145||shield&&Num(p,"shieldHits")==1;
+        float pop=now-Ms(p,"popped");if(Yes(p,"popped")&&pop>=0&&pop<145){Lay(bubbleMesh,bubbleWorn,web,(1+.48f*Rise(0,145,pop))*1.15f);return;}
         Lay(bubbleMesh,worn?bubbleWorn:bubbleLook,web,(shield?.35f+.65f*Max(grow,.01f)+.015f*Sin(t*3)-.17f*hit:.95f)*1.15f);
     }
     static Mesh Ball(int around,int up)

@@ -5,7 +5,7 @@ Shader "Vault/HD Item"
     [NoScaleOffset] _Worn("Wear",2D)="gray"{}
     _Tint("Colour",Vector)=(1,1,1,1)
     _Emit("Glow",Vector)=(0,0,0,0)
-    _Kind("0 plain, 1 armour, 2 cloth, 3 skin, 4 stone, 5 gold plate, 6 dark plate, 7 light, 8 sleeve",Float)=0
+    _Kind("0 plain, 1 armour, 2 cloth, 3 skin, 4 stone, 5 gold plate, 6 dark plate, 7 light, 8 sleeve, 9 mushroom",Float)=0
     _Metal("Metal",Float)=0
     _Rough("Roughness",Float)=.5
     _Scale("Engraving size",Float)=2.2
@@ -47,8 +47,8 @@ Shader "Vault/HD Item"
       float3 N=normalize(i.n)*(front?1.:-1.),V=normalize(HdCamera()-i.w),side=normalize(i.m),n=N,c=base,emit=kind==8?0.:_Emit.rgb;
       float3 px=ddx(i.w),py=ddy(i.w),dp=ddx(i.p),dq=ddy(i.p),n1=ddx(side),n2=ddy(side);
       float metal=_Metal,rough=_Rough,openD=1.,openS=1.;
-      if(kind>0&&kind<8){
-         float3 w=pow(abs(side),6.);w/=w.x+w.y+w.z;bool plate=kind>4;float3 q=i.p*_Scale;
+      if(kind>0&&kind!=8){
+         float3 w=pow(abs(side),6.);w/=w.x+w.y+w.z;bool plate=kind==5||kind==6;float3 q=i.p*_Scale;
          float3 a=Lines(q.zy),b=Lines(q.xz),d=Lines(q.xy),e=plate?i.p*.55:q*.62+.31;
          float lines=a.b*w.x+b.b*w.y+d.b*w.z,worn=Worn(e.zy)*w.x+Worn(e.xz)*w.y+Worn(e.xy)*w.z,grit=0.;
          a.xy=a.xy*2.-1.;b.xy=b.xy*2.-1.;d.xy=d.xy*2.-1.;
@@ -90,6 +90,11 @@ Shader "Vault/HD Item"
                c=base*lerp(.62,1.12,worn)*lerp(lerp(.78,1.12,weave),.95,far);rough=.96;slope=0.;grit=.035*worn;
             }else if(kind==3){
                c=base*lerp(.74,1.12,worn);c=lerp(c,c*float3(.55,.38,.25),smoothstep(.62,.80,worn)*.6);rough=lerp(.52,.78,worn);slope=0.;grit=.008*worn;
+            }else if(kind==9){
+               float at=atan2(i.p.x,i.p.z),ray=.5+.5*sin(at*90.+1.2*sin(at*7.+i.p.y*9.)),spot=smoothstep(.55,.72,min(base.r,min(base.g,base.b)));
+               ray=lerp(ray,.5,saturate(fwidth(at)*60.));
+               c=base*lerp(lerp(.90,1.05,ray)*lerp(.70,1.22,worn)*lerp(.80,1.12,smoothstep(0.,.55,i.p.y)),lerp(.86,1.05,worn),spot);
+               rough=lerp(.14,.32,worn);slope=0.;grit=.012*worn;
             }else{
                c=base*lerp(.42,1.30,worn)*lerp(1.,1.25,edge);rough=lerp(.92,.60,worn);slope*=.12;grit=.06*worn;
             }
@@ -98,6 +103,7 @@ Shader "Vault/HD Item"
          float3 r1=cross(py,N),r2=cross(N,px);float det=dot(px,r1);
          float3 grad=(det<0.?-1.:1.)*((dot(slope,dp)+ddx(grit))*r1+(dot(slope,dq)+ddy(grit))*r2);
          n=normalize(abs(det)*N-grad);
+         if(kind==9)emit+=c*(.05+.42*pow(1.-abs(dot(V,n)),2.5));
       }
       float3 b1=max(abs(ddx(N)),abs(ddy(N)));rough=min(max(rough,.0525)+max(b1.x,max(b1.y,b1.z)),1.);
       Light key=GetMainLight(TransformWorldToShadowCoord(Web(i.w)));

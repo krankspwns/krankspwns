@@ -25,7 +25,7 @@ Shader "Vault/HD Bubble"
       float3 ice=lerp(float3(.08,.68,1.),float3(.72,1.,.94),smoothstep(.42,.93,rim));float wave=sin(_HdTime*3.+n.y*10.+n.x*2.),sheen=smoothstep(.91,1.,wave)*smoothstep(.06,.55,rim);
       float3 opal=lerp(float3(.32,.1,.93),ice,smoothstep(-.7,.65,n.y+.3*wave));float glint=pow(max(0.,dot(n,normalize(float3(-.6,.7,.4)))),32.);
       if(_Cracked>.5){float3 c=abs(frac(n*2.6+.06*sin(n.yzx*29.))-.5);float seam=1.-smoothstep(.006,.025,min(c.x,min(c.y,c.z)));opal=lerp(opal,float3(1.,.46,.13),.32+seam*.55);sheen+=seam*1.8;}
-      return Veil(ToScreen(opal+float3(.48,.62,.5)*sheen+glint),saturate(.04+.84*rim*rim+.18*sheen+.24*glint),i.clip);
+      return Veil(opal+float3(.48,.62,.5)*sheen+glint,saturate(.04+.84*rim*rim+.18*sheen+.24*glint),i.clip);
    }
    ENDHLSL
   }

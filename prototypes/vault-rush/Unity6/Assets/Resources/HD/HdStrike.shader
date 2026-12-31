@@ -87,7 +87,7 @@ Shader "Vault/HD Strike"
       float2 p=i.v*2.-1.;float4 c;
       if(_Kind<.5)c=Iris(p);else if(_Kind<1.5)c=Jet(i.v);else if(_Kind<2.5)c=Cut(p);else if(_Kind<3.5)c=Cracks(p);else if(_Kind<4.5)c=Seal(p);else if(_Kind<5.5)c=Column(p);
       else if(_Kind<6.5)c=Wave(p);else if(_Kind<7.5)c=Orbit(p);else if(_Kind<8.5)c=Hole(p);else if(_Kind<9.5)c=Sunfire(p);else c=Rift(p);
-      return Veil(c.rgb,saturate(c.a*_Power),i.clip);
+      return Veil(FromScreen(saturate(c.rgb)),saturate(c.a*_Power),i.clip);
    }
    ENDHLSL
   }

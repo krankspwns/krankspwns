@@ -30,7 +30,7 @@ Shader "Vault/HD Portal"
       float n=16.,turn=(a/6.2831853+.5)*n,cell=floor(turn),u=frac(turn)-.5,h=Hash(float2(cell,3.));float2 g=float2(u*r*6.2831853/n,r-1.16);
       float mark=max((1.-smoothstep(.006,.016,abs(g.x+(h-.5)*.09)))*step(abs(g.y),.075),max((1.-smoothstep(.006,.016,abs(g.y-(h-.5)*.07-g.x*(h>.5?1.:-1.)*.8)))*step(abs(g.x),.085),(1.-smoothstep(.006,.016,abs(length(g-float2(.03,.02))-.045)))*step(.6,h)));
       c+=tint*mark*2.2*(.65+.35*sin(t*2.-cell*.79));float rim=1.-smoothstep(.004,.020,abs(r-1.29));c+=tint*(1.-smoothstep(.004,.020,abs(r-1.03))+rim*.7);
-      return Veil(ToScreen(c),saturate((1.-smoothstep(.98,1.06,r))*.92+max(mark,rim))*step(r,1.32),i.clip);
+      return Veil(c,saturate((1.-smoothstep(.98,1.06,r))*.92+max(mark,rim))*step(r,1.32),i.clip);
    }
    ENDHLSL
   }

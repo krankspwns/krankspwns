@@ -29,6 +29,7 @@ public partial class Encounter
         }
         public float stridePhase,walkWeight;
         // Weight and momentum of an online runner.
+        public float twist,wind,grip,sweep; public bool blowing;
         public float face=float.NaN,squash,drive,turn,flight,peak,weight,pace; public bool airborne,online; public long landedAt; public Vector3 place;
         public void Face(float time,float strain){
             float blink=1-.9f*Max(0,1-Abs(Repeat(time,3.71f)-2.9f)*14);

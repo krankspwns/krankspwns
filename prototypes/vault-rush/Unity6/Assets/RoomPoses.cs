@@ -37,6 +37,7 @@ public partial class Encounter
         float pelvis=!blow?0:swung?.6f*hips:side*(spear?.16f:.2f)*hips,chest=!blow?0:swung?.52f*chestTurn:side*(.3f*chestTurn-.2f*load);
         float X=.22f*jab-.67f*hit-.38f*upper,Y=rig.face+(blow?pelvis:hammer?sweep*1.05f:spear?jab*.32f:side*.28f*jab),Z=.38f*hit+(Yes(p,"wall")?.42f*Num(p,"wallSide"):0),drop=0;
 
+        rig.twist=blow?pelvis+chest:hammer?sweep*1.05f:spear?jab*.32f:side*.28f*jab;rig.wind=wind;rig.grip=Num(p,"hand")==1?jab:0;rig.sweep=sweep;
         if(Yes(p,"returnTrip")){X=.59f;Y=aim;Z=0;}
         if(surf){Y=aim;X=.19f;}
         float slip=Yes(p,"slip")?Max(0,1-(now-Ms(p,"slip"))/780f):0;if(slip>0)X=-1.35f*Sin(slip*PI);
@@ -84,7 +85,7 @@ public partial class Encounter
                 Add(right,0,0,-.47f*recoil-(held!=""?.24f:.46f)*falling-(held!=""?0:.5f)*rising-(braced?.64f:.28f)*wind);Add(left,0,0,.57f*recoil+.46f*falling+.5f*rising+1.38f*cheer);
                 Add(right,(hammer?-.16f:spear?-.22f:.89f)*wind+.46f*rig.drive);Add(left,-.73f*wind-.38f*rig.drive-.62f*cheer);
             }
-            float grip=side>0?jab:0,lift=Lifts(p)?use:0;
+            float grip=Num(p,"hand")==1?jab:0,lift=Lifts(p)?use:0;
             Add(right,(held!=""?-.48f:0)+.55f*slide-1.7f*grip-1.28f*use-1.96f*block-.74f*upper);
             if(hammer)Add(right,0,0,-.34f*(1-grip));if(held=="medkit")Add(right,-.48f*(1-use));
             Add(left,-.38f*slide-1.7f*(jab-grip)-.85f*lift-1.96f*block-.74f*upper);

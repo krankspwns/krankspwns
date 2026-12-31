@@ -12,7 +12,8 @@ Written and compared with the web game outside Unity. Nothing here has run on Me
 
 - Both robot suits with assembly, punches, tech skills and pulses, the four summoning crystals, and Guardian arrivals (`HdSuits.cs`). Eight moments match the web view side by side.
 
-Still open: charge and swing effects on weapons, impact bursts, magnet field ring, voice chat, podium characters.
+Item and island effects (sparks, charge and swing effects, impacts, nets, springs, return cannons, jump mushrooms, garden signs) are ported and were compared with the web game in a browser harness, not in Unity.
+Still open: voice chat, podium characters.
 
 ## Phase 6A implementation checkpoint
 

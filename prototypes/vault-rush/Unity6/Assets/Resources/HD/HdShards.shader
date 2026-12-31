@@ -20,7 +20,7 @@ Shader "Vault/HD Shards"
    // Loose crystals, sparks and rubble. Each facet's light is baked into its corners.
    struct Spot { float4 clip:SV_POSITION; float3 w:TEXCOORD0; float3 c:TEXCOORD1; };
    Spot Vert(float3 pos:POSITION,float4 tint:COLOR){Spot o;float3 world=TransformObjectToWorld(pos);o.w=Web(world);o.c=tint.rgb;o.clip=TransformWorldToHClip(world);return o;}
-   float4 Frag(Spot i):SV_Target {return float4(Out(Fogged(saturate(i.c*_Tint.rgb),i.w)),1.);}
+   float4 Frag(Spot i):SV_Target {return float4(Fogged(saturate(i.c*_Tint.rgb),i.w),1.);}
    ENDHLSL
   }
  }

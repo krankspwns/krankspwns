@@ -389,6 +389,18 @@ public partial class Encounter {
             paint.Pill("tag",s.x-250*k,s.y-48*k,500*k,94*k,1,32*k/34);
             paint.Text(text,s.x+(paint.Width(text,40*k)>382*k?0:12*k),s.y,Min(40*k,40*k*430*k/Max(1,paint.Width(text,40*k))),tone);
         }
+        // Spring timers, and the board over each garden bridge. Scenery hides them, as on the web.
+        foreach(var (where,top,text,tone,full,wide) in signs){
+            var v=view.WorldToScreenPoint(where);if(v.z<.3f)continue;var s=ScreenUI(v);
+            float high=(wide?3.875f:.72f)*paint.H/(2*v.z*Tan(view.fieldOfView*Deg2Rad/2)),k=high/(wide?160:96),half=wide?249*k:91*k;
+            if(high<(wide?12:7)||s.x<-half||s.x>paint.W+half||Physics.Linecast(view.transform.position,where,1<<8,QueryTriggerInteraction.Ignore))continue;
+            if(!wide){paint.Pill("tag",s.x-91*k,s.y-43*k,182*k,86*k,1,.5f);paint.Text(text,s.x,s.y,48*k,Hex(0xfff4d4));continue;}
+            paint.Put("white",s.x-249*k,s.y-74*k,498*k,135*k,new Color(tone.r*.16f,tone.g*.24f,tone.b*.3f,.94f));
+            paint.Put("white",s.x-249*k,s.y-74*k,498*k,4*k,tone);paint.Put("white",s.x-249*k,s.y+57*k,498*k,4*k,tone);
+            paint.Text(top,s.x,s.y-40*k,Min(30*k,30*k*444*k/Max(1,paint.Width(top,30*k))),tone);
+            paint.Text(text,s.x,s.y+13*k,Min(44*k,44*k*444*k/Max(1,paint.Width(text,44*k))),White);
+            paint.Put("white",s.x-223*k,s.y+46*k,446*k*Clamp01(full),5*k,tone);
+        }
         if(marks!=null)foreach(var (where,full,tier) in marks){
             var v=view.WorldToScreenPoint(where);if(v.z<.3f)continue;var s=ScreenUI(v);float k=Clamp(9/v.z,.45f,1.3f)*58;
             paint.Put("white",s.x-k/2-1.5f,s.y-4,k+3,8,Hex(0x111b32,.9f));paint.Put("white",s.x-k/2,s.y-2.5f,k*Clamp01(full),5,tier==2?Hex(0xff9adf):tier==1?Hex(0xffcb58):Hex(0x72e6ff));

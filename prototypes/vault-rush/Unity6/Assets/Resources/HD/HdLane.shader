@@ -29,7 +29,7 @@ Shader "Vault/HD Lane"
       float x=abs(i.v.x*2.-1.),z=i.v.y*_Length,rim=min((1.-x)*1.5,min(z,_Length-z));
       float border=1.-smoothstep(.048,.048+max(.018,fwidth(rim)),rim),head=abs(frac((z+x*1.2-_Scroll)/1.85)-.5);
       float arrows=(1.-smoothstep(.048,.08,head))*(1.-smoothstep(.66,.72,x)),reached=1.-smoothstep(_Charge-.015,_Charge+.015,i.v.y),light=max(border,arrows*.69);
-      return Veil(saturate(lerp(_Tint.rgb,_Edge.rgb,light)+.52*border),_Power*(.32+.24*reached+.44*light),i.clip);
+      return Veil(FromScreen(saturate(lerp(_Tint.rgb,_Edge.rgb,light)+.52*border)),_Power*(.32+.24*reached+.44*light),i.clip);
    }
    ENDHLSL
   }

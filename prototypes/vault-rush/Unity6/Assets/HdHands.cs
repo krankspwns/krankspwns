@@ -126,7 +126,10 @@ public partial class Encounter
             n.root=eye*HdItems.Join(new(.22f*(1-lift),-.17f-.43f*lift,-.46f+.035f*lift),new(.13f*(1-lift),0,0),Vector3.one*(.75f+.91f*lift));items.Draw(n,false);
         }
         var right=eye*HdItems.Join(R.at,R.turn,Vector3.one,R.yxz);
-        Show(g,R,right,eye,1);Show(g,L,eye*HdItems.Join(L.at,L.turn,Vector3.one),eye,-1);
+        Show(g,R,right,eye,1);var leftHand=eye*HdItems.Join(L.at,L.turn,Vector3.one);Show(g,L,leftHand,eye,-1);
+        if(high&&sw>.01f&&Name(p,"weapon")==""&&!Yes(p,"crown"))paint3.Veil("~streak",(left?leftHand*Matrix4x4.Scale(new(-1,1,1)):right),paint3.Tone(heavy?0xffcd57:0xe3faff,.66f*sw));
+        bool ready=Ms(p,"counter")>now;if(kind=="")items.Glow(right.MultiplyPoint3x4(new(0,-.05f,0)),.5f,paint3.Tone(ready||guard>0?0x53ffeb:0xffb14a),ready?.8f:Max(guard,wind)*.9f);
+        if(p["hook"] is JObject line)Rope(right.MultiplyPoint3x4(Vector3.zero),line);
         if(kind=="hammer"&&g.bare)items.Put(cuff.shape,cuff.look,Forearm(R,right,eye),false);
         if(kind==""||!items.Has(kind)||shrink>=.99f)return;
         float size=(HandSize.TryGetValue(kind,out var z)?z:1)*(1-shrink);var spot=new Vector3(0,-.033f,-.027f);var roll=Vector3.zero;var twist=Matrix4x4.identity;bool turned=false;
@@ -140,6 +143,9 @@ public partial class Encounter
         if(activating)spot=new(0,-.052f-.063f*raise,-.038f-.045f*raise);
         var gear=Next(kind);Unfold(gear,kind,(t-handDrawn(kind,t))*1000,Max(r0,Max(wind,use)));
         gear.root=right*(turned?HdItems.Join(spot,Vector3.zero,Vector3.one)*twist*Matrix4x4.Scale(Vector3.one*size):HdItems.Join(spot,roll,Vector3.one*size));items.Draw(gear,false);
+        if(!weapon)return;
+        bool diving=p["dive"] is JObject fall0&&Name(fall0,"kind")=="spear";Energize(gear.root,kind=="hammer",cast is float since&&diving?Clamp01(1+since/1000):wind,t,true,diving&&cast!=null);
+        Trace("me",eye,gear.root,kind,swing,now-swing,high&&kind==Name(p,"weapon"));
     }
     long slamAt; string drawnKind=""; float drawnAt;
     float handDrawn(string kind,float t){if(kind!=drawnKind){drawnKind=kind;drawnAt=t;}return drawnAt;}

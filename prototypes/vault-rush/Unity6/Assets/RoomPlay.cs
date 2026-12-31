@@ -93,13 +93,14 @@ public partial class Encounter {
             bool sliding=now-p.Value<long>("slide")<620;
             float hurt=1-Ease(0,330,now-p.Value<long>("hit"));
             bool lying=Lies(p,now),riding=Ms(p,"rocketUntil")>now;
-            root.position=pos;
+            root.position=hd!=null&&!gone?pos+Vector3.up*Max(0,SpringLift(pos.x,-pos.z)-Max(0,pos.y-.02f)):pos;
             if(!avatar.Dressed)AnimateRunner(pose,root,dist>.45f||sliding||lying||riding?0:dist,dt,lift,age,0,0,
                           ref pose.stridePhase,ref pose.walkWeight);
             PoseRunner(p,pose,root,self?Heading:p.Value<float>("angle"),pos.y-ClassicFootY(pos)-.02f,now,dt);
+            if(hd!=null&&!gone&&!lying)root.position+=Vector3.up*Max(0,PadLift(pos.x,-pos.z)-Max(0,root.position.y-WebFloor(pos.x,-pos.z)));
             if(p.Value<long>("hit")>strikes[id]){
                 strikes[id]=p.Value<long>("hit");var from=p.Value<float>("from");
-                fx.Burst(pos+Vector3.up,hurt==0?0:16,3,Spark,new Vector3(-Sin(from),.3f,Cos(from)));
+                if(hd==null)fx.Burst(pos+Vector3.up,hurt==0?0:16,3,Spark,new Vector3(-Sin(from),.3f,Cos(from)));
             }
             fx.Contact(new Vector3(pos.x,ClassicFootY(pos)+.02f,pos.z),.62f,.48f/(1+Max(0,lift)));
         }

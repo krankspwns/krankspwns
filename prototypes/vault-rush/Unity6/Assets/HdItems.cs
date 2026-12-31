@@ -91,11 +91,11 @@ public sealed class HdItems : IDisposable
             return m;
         }
         if(type=="lit"&&alpha<.999f){m=map.Make((bool)l["add"]?"HdRay":"HdSheet");m.SetVector("_Tint",Tone(l["tint"],1));m.SetFloat("_Power",alpha);return m;}
-        int kind=type switch{"armor"=>1,"wood"=>4,"cloth"=>2,"skin"=>3,"stone"=>4,"goldplate"=>5,"darkplate"=>6,"lit"=>7,_=>0};
+        int kind=type switch{"armor"=>1,"wood"=>4,"cloth"=>2,"skin"=>3,"stone"=>4,"cap"=>9,"goldplate"=>5,"darkplate"=>6,"lit"=>7,_=>0};
         m=map.Make("HdItem");m.SetTexture("_Lines",map.Picture(kind==6?"chipped":"engraved"));m.SetTexture("_Worn",map.Picture("stone"));
         // Emit.w lets the bright enamel on treasure and gear shine by itself.
         m.SetVector("_Tint",Tone(l["tint"],1));m.SetVector("_Emit",Tone(l["emit"],(bool)l["vc"]?1:0));m.SetFloat("_Kind",kind);m.SetFloat("_Metal",(float)l["metal"]);m.SetFloat("_Rough",(float)l["rough"]);
-        m.SetFloat("_Scale",kind==5?1.15f:kind==6?.5f:(float)l["scale"]);m.SetFloat("_Cull",(bool)l["two"]?0:2);return m;
+        m.SetFloat("_Scale",kind==5?1.15f:kind==6?.5f:(float)l["scale"]);m.SetFloat("_Cull",(bool)l["two"]?0:2);if(kind==9)m.SetFloat("_Sunlit",1);return m;
     }
     Model Plan(JToken j)
     {
@@ -121,6 +121,10 @@ public sealed class HdItems : IDisposable
         var box=mesh.bounds;shapes.Add(new Shape{mesh=mesh,center=box.center,radius=box.extents.magnitude});return twins[id]=shapes.Count-1;
     }
     public Material Plain(){var m=map.Make("HdItem");m.SetTexture("_Lines",map.Picture("engraved"));m.SetTexture("_Worn",map.Picture("sleeves"));m.SetFloat("_Sunlit",1);return m;}
+    // The bare corners of a one-piece model, back in web axes.
+    public HdPaint.Stamp Stamped(string name){
+        var m=shapes[models[name].parts[0].shape].mesh;var P=m.vertices;var N=m.normals;for(int i=0;i<P.Length;i++){P[i].z=-P[i].z;N[i].z=-N[i].z;}return new(){at=P,normal=N,ids=m.triangles};
+    }
     public bool Has(string name)=>models.ContainsKey(name);
     public Figure Take(string name)=>new(models[name]);
     // Gives this copy its own material for the parts hanging from one node.
