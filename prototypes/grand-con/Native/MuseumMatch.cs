@@ -58,11 +58,7 @@ partial class MuseumMatch {
     Job current;
     bool practice,medicEnabled=true;
     public MuseumMatch(string avatar,Func<long> time=null,Random rng=null){
-        if(!string.IsNullOrEmpty(avatar)){
-            int duplicate=Array.IndexOf(roster,avatar);
-            if(duplicate>0)roster[duplicate]=roster[0];
-            roster[0]=avatar;
-        }
+        PracticeSeats.Equip(roster,avatar);
         var watch=Stopwatch.StartNew();
         clock=time??(()=>watch.ElapsedMilliseconds);
         random=rng??new Random();
