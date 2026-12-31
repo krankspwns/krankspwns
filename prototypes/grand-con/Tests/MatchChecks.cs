@@ -1,0 +1,63 @@
+using System;
+using System.Linq;
+using System.Text.Json;
+using static MuseumWorld;
+
+partial class MuseumMatch {
+    static void Require(bool value,string message){if(!value)throw new Exception(message);}
+    static void Emit(object data)=>Console.WriteLine(JsonSerializer.Serialize(data));
+    public static void RunChecks(){
+        InteractionChecks();
+        var w=new MuseumWorld();
+        var rng=new Random(41);
+        var sites=Stations.Concat(Crates).Concat(Statues).Concat(Controls).ToArray();
+        for(int d=-1;d<Doors.Length;d++){
+            w.closed=d<0?null:Doors[d];
+            for(int j=0;j<sites.Length;j++){
+                int k=rng.Next(sites.Length);
+                var path=w.Route(sites[j].at,sites[k].at);
+                Emit(new{d,j,k,path=path?.Select(p=>new{p.x,p.y})});
+            }
+        }
+        for(int bad=0;bad<=2;bad++)for(int good=0;good<=11;good++)for(int done=0;done<=2;done++)
+            Emit(new{bad,good,done,winner=Winner(bad,good,done,2)});
+        for(int i=0;i<500;i++){
+            int n=rng.Next(2,13);
+            var votes=Enumerable.Range(0,n).Select(_=>rng.Next(-1,n)).ToArray();
+            Emit(new{votes,removed=Tally(votes)});
+        }
+        for(int seed=0;seed<48;seed++){
+            long t=0;
+            var m=new MuseumMatch("fox",()=>t,new Random(seed));
+            var v=m.Step(-1);
+            void Click(string text){
+                int slot=Array.IndexOf(v.options,text);
+                Require(slot>=0,"Missing "+text+" in "+v.phase);
+                v=m.Step(slot);
+            }
+            int seats=5+seed%8;
+            while(m.size!=seats)Click(m.size<seats?"More players":"Fewer players");
+            Require(m.Living.Count(p=>p.thief)==(seats>6?2:1)&&m.Living.Count(p=>p.role=="medic")==1,"Roles");
+            Click("Enter museum");
+            Require(v.map!=null&&v.map.Take(6).All(tile=>v.options[tile.actionPlusOne-1]==tile.label),"Map");
+            Click("Gallery");
+            int meetings=0;
+            for(int tick=0;tick<1200&&m.phase!="finished";tick++){
+                t+=500;
+                if(m.phase=="discussion"){meetings++;Click("Begin vote");}
+                else if(m.phase=="voting")Click("Skip");
+                else if(m.phase=="verdict")Click("Continue");
+                else if(m.me.thief&&m.me.alive&&v.options.Any(a=>a.StartsWith("Knock out ")))
+                    Click(v.options.First(a=>a.StartsWith("Knock out ")));
+                else if(m.me.thief&&m.me.alive&&tick%12==0&&m.Living.Any(q=>!q.thief)){
+                    var q=m.Living.First(p=>!p.thief);
+                    m.Go(m.me,q.pos);v=m.Step(-2);
+                }else v=m.Step(-2);
+            }
+            Require(m.phase=="finished","Stalled seed "+seed+" "+m.me.role+" "+m.Done+"/"+m.Total);
+            Emit(new{seats,meetings,m.reason});
+            Click("Play again");
+            Require(m.phase=="briefing"&&m.Done==0&&m.bodies.Count==0,"Replay");
+        }
+    }
+}

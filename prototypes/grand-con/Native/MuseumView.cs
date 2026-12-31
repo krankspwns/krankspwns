@@ -1,0 +1,151 @@
+using System;
+using System.Linq;
+using System.Collections.Generic;
+using static MuseumWorld;
+
+partial class MuseumMatch {
+    readonly List<string> labels=new();
+    void Add(string name,Action action){labels.Add(name);actions.Add(action);}
+    void Route(string label,Point pt,Action act,int range=48){
+        if(Near(me,pt,range))Add(label,()=>{me.path=null;me.hold=-1;act();});
+        else Add("Go: "+label,()=>Go(me,pt));
+    }
+    void Open(Job job){
+        me.camera=0;
+        current=job;
+        puzzle=new MuseumTasks(roster[0],()=>now,random);
+        puzzle.Begin(job.site.kind);
+    }
+    PartyTable.View Step(int index){
+        long time=clock(),elapsed=time-now;now=time;
+        string previous=phase;
+        bool inPuzzle=puzzle!=null;
+        string chosen=index>=0&&index<labels.Count?labels[index]:null;
+        if(!practice)Tick(elapsed);
+        if(previous!=phase||inPuzzle!=(puzzle!=null))index=-2;
+        if(puzzle!=null){
+            if(current!=null&&!StaffJobs.Contains(current)&&!me.jobs.Contains(current)&&sabotageEnd==0)puzzle=null;
+            else{
+                var v=puzzle.Step(index);
+                if(practice){
+                    if(v.phase!="Museum practice")return v;
+                    practice=false;
+                }else if(!puzzle.Stopped){
+                    v.options=v.options.Select(s=>s=="Choose task"?"Cancel":s).ToArray();
+                    return v;
+                }else if(puzzle.Complete){
+                    if(StaffJobs.Contains(current)||me.jobs.Contains(current))current.done=true;
+                    else ClearSabotage();
+                    notice="Task complete";
+                }
+                puzzle=null;
+            }
+        }else if(index>=0&&chosen!=null){
+            // Recheck eligibility after movement, cooldowns and bot actions.
+            Render();
+            int slot=labels.IndexOf(chosen);
+            notice=null;
+            if(slot>=0)actions[slot]();
+            if(puzzle!=null)return puzzle.Step(-1);
+            if(phase=="live")Won();
+        }
+        return Render();
+    }
+    PartyTable.View Render(){
+        labels.Clear();actions.Clear();
+        var v=new PartyTable.View{title="THE GRAND CON   /   PLAYTEST",game="grand-con",actors=roster.Take(size).ToArray(),
+            names=players.Select(p=>p.name+(p.known?" OUT":"")).ToArray(),phase=phase,poll=phase!="briefing"&&phase!="finished",
+            secret="Your role    /    "+me.role+(me.thief?"\nTeam: "+string.Join(", ",players.Where(p=>p.thief).Select(p=>p.name)):"")};
+        if(phase=="briefing"){
+            v.phase="Museum briefing    /    "+size+" players";
+            v.detail="Check your private card. Staff must finish jobs or catch every thief. Thieves win at equal numbers.\nChoose a destination, then select the action on arrival. Ghost staff can finish their jobs.";
+            Add("Enter museum",()=>{Spawn();lastMeeting=now;phase="live";});
+            Add("Practice tasks",()=>{practice=true;current=null;puzzle=new MuseumTasks(roster[0],()=>now,random);});
+            if(size>5)Add("Fewer players",()=>{size--;Start();});
+            if(size<12)Add("More players",()=>{size++;Start();});
+        }else if(phase=="live")Live(v);
+        else if(phase=="finished"){
+            v.phase=reason;
+            v.detail=string.Join("\n",players.Select(p=>p.name+"    /    "+p.role));
+            Add("Play again",Start);
+        }else{
+            v.phase=(phase=="verdict"?verdict:phase)+"    /    "+Math.Max(0,(deadline-now+999)/1000)+"s";
+            v.detail=string.Join("\n",chat);
+            if(phase=="discussion"){
+                if(me.alive)foreach(var p in Living.Where(p=>p!=me))Add("Suspect "+p.name,()=>chat.Add("You suspect "+p.name));
+                Add("Begin vote",Vote);
+            }else if(phase=="voting"){
+                foreach(var p in Living)Add(p.name,()=>Resolve(p.id));
+                Add("Skip",()=>Resolve(-1));
+            }else Add("Continue",()=>{if(!Won()){Spawn();phase="live";}});
+        }
+        v.options=labels.ToArray();return v;
+    }
+    void Live(PartyTable.View v){
+        var visible=players.Where(p=>p!=me&&p.alive==me.alive&&Sees(me,p.pos)).ToArray();
+        var tiles=new List<PartyTable.MapItem>();
+        foreach(var r in Rooms.Concat(Doors)){
+            var tile=new PartyTable.MapItem{x=(float)r.at.x,y=(float)r.at.y,w=r.w,h=r.h,label=""};
+            if(Rooms.Contains(r)){
+                tile.label=r.name;tile.actionPlusOne=labels.Count+1;
+                Add(r.name,()=>Go(me,r.at.Offset(120,110)));
+            }else if(world.closed==r)tile.label="X";
+            tiles.Add(tile);
+        }
+        void Marker(Point pt,string text)=>tiles.Add(new PartyTable.MapItem{x=(float)pt.x,y=(float)pt.y,label=text});
+        foreach(var p in visible)Marker(p.pos,p.name);
+        if(!me.alive)foreach(var b in bodies.Where(b=>b.victim==me))Marker(b.at,"Down");
+        if(me.alive)foreach(var track in tracks.Where(t=>now-t.time<18000&&Near(me,t.at,sabotageEnd>now&&world.closed==null&&!me.thief?110:260))){
+            var dir=track.direction;
+            Marker(track.at.Offset(dir.x*55,dir.y*55),"Trail");
+        }
+        Marker(me.pos,"You");
+        v.phase=Room(me.pos)+"    /    Last count "+publicDone+" of "+publicTotal+(me.alive?"":"    /    Ghost");
+        v.detail=(me.camera>now?"CCTV":"Nearby")+"    "+string.Join(", ",visible.Select(p=>p.name))+
+            "\n"+(me.bag!=null?"Deliver to "+Room(me.bag.dest.at):me.path?.Count>0?"Walking to "+Room(me.path.Last()):"Choose a destination or job.")+
+            (sabotageEnd>now?"\n"+(world.closed?.name??"Lights")+" disabled":"")+
+            (me.hold>=0&&pulls[me.hold]<6000?"\nHolding statue with "+players.Count(p=>p.hold==me.hold)+" of 2 players":"")+
+            (witnessedUntil>now?"\n"+witnessed:"")+
+            (notice==null?"":"\n"+notice);
+        if(me.alive){
+            foreach(var b in bodies.Where(b=>Sees(me,b.at))){
+                Marker(b.at,"Down");
+                Route("Report "+b.victim.name,b.at,()=>Meeting(me,b),58);
+                if(me.role=="medic"&&!me.rescued&&now-b.time<=20000)Route("Revive "+b.victim.name,b.at,()=>Revive(me,b));
+            }
+            if(me.emergency&&now-lastMeeting>=15000)Route("Emergency",Controls[0].at,()=>{me.emergency=false;Meeting(me,null);},55);
+            if(me.cameraReady<=now)Route("CCTV",Controls[1].at,()=>{me.camera=now+25000;me.cameraReady=now+33000;},55);
+            if(me.thief){
+                if(me.bag==null&&now>=Math.Max(attack,me.attack))
+                    foreach(var p in visible.Where(p=>!p.thief&&Near(me,p.pos,40)))Add("Knock out "+p.name,()=>Knock(me,p));
+                if(sabotageReady<=now){
+                    Add("Lights out",()=>Sabotage(null));
+                    foreach(var d in Doors)Add("Lock "+d.name,()=>Sabotage(d));
+                }
+                if(me.bag==null&&thefts<2)foreach(var c in Crates.Skip(1).Take(2))
+                    Route("Steal in "+Room(c.at),c.at,()=>{thefts++;me.bag=new Job(c,Crates[5]);});
+            }
+        }
+        v.map=tiles.ToArray();
+        if(!me.alive&&me.thief)return;
+        if(me.bag!=null)Route("Deliver",me.bag.dest.at,()=>Deliver(me));
+        foreach(var j in me.jobs.Concat(recovery.Where(j=>!j.done).Take(1)).Where(j=>!j.done)){
+            var site=j.site;
+            string where=" / "+Room(site.at);
+            if(j.dest!=null){
+                if(me.bag==null)Route("Move exhibit"+where,site.at,()=>me.bag=j);
+            }else Route((recovery.Contains(j)?"Reset display":site.name)+where,site.at,()=>Open(j));
+        }
+        foreach(int i in Enumerable.Range(0,2))if(pulls[i]<6000)
+            Route("Statue / "+Room(Statues[i].at),Statues[i].at,()=>me.hold=i);
+        if(sabotageEnd>now){
+            var d=world.closed;
+            if(d==null)Route("Restore power",Stations[3].at,()=>Open(new Job(new Spot(0,0,0,0,"Power",0))));
+            else{
+                var pt=d.w>d.h?d.at.Offset(me.pos.x<d.at.x+d.w/2?-10:d.w+10,d.h/2):
+                    d.at.Offset(d.w/2,me.pos.y<d.at.y+d.h/2?-10:d.h+10);
+                Route("Restore door",pt,()=>Open(new Job(new Spot(0,0,0,0,"Door",3))));
+            }
+        }
+    }
+}
