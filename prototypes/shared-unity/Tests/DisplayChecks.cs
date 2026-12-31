@@ -28,6 +28,11 @@ static class DisplayChecks {
                 Check(end<1280);
             }
         }
+        for(int i=0;i<7;i++){
+            float x=CardArt.CrownCenter(i);
+            Check(x>=57&&x<=1223);
+            if(i>0)Check(x-CardArt.CrownCenter(i-1)==(i==1||i==2||i==4?171:123));
+        }
         var p=new TablePrivacy();
         Check(!p.Hidden);
         p.Focus(false);p.Reveal();Check(p.Hidden);
