@@ -105,6 +105,18 @@ sealed partial class TrainJourney {
             }
             return new QuestBoard(entries);
         }
+        // Only the displayed progress crosses the room boundary. A pending
+        // end-of-journey quest must never disclose an interim result.
+        internal static string GuestCard(string key,int count,int lang){
+            var q=goals.FirstOrDefault(g=>g.key==key);
+            if(q==null||count>q.target||(q.end?count!=-1&&count!=q.target:count<0))return null;
+            string T(string en,string zh,string tw)=>lang==1?zh:lang==2?tw:en;
+            var text=Describe(new TrainQuestRow{key=key},lang);
+            string status=count==q.target?T("Complete","已完成","已完成"):
+                count==-1?T("Scored at journey end","旅程结束时结算","旅程結束時計算"):count+"/"+q.target;
+            return "\n"+T("Side quest","支线任务","支線任務")+"    /    +"+QuestCoins+" C\n"+
+                text.title+"    /    "+status+"\n"+text.rule;
+        }
         static Quest Goal(TrainQuestRow row)=>goals.First(g=>g.key==row.key);
         public static bool Done(TrainQuestRow row)=>row.count==Goal(row).target;
         public static string Score(TrainQuestRow row)=>Done(row)?"+"+QuestCoins+" C":row.count+"/"+Goal(row).target;

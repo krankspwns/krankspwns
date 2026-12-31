@@ -3,6 +3,20 @@ using System.Collections.Generic;
 using System.Linq;
 
 sealed partial class TrainNotebook {
+    // A Medic has no team vote header. Only replace an entire known supply
+    // line, leaving an absent line or any other panel untouched.
+    internal static string MedicHeader(string line,int lang){
+        string Status(bool ready)=>ready?"可用":"已用";
+        string Supply(bool heal,bool poison)=>
+            (lang==2?"\n治療":"\n治疗")+Status(heal)+(lang==2?"   /   毒藥":"   /   毒药")+Status(poison);
+        return line switch{
+            "\nHeal available   /   Poison available"=>Supply(true,true),
+            "\nHeal available   /   Poison used"=>Supply(true,false),
+            "\nHeal used   /   Poison available"=>Supply(false,true),
+            "\nHeal used   /   Poison used"=>Supply(false,false),
+            _=>line};
+    }
+
     // Practice cards interleave notebook deliveries with other events. Remember
     // the exact range at delivery so equal text and repeated names stay distinct.
     readonly Dictionary<int,(int start,int end,bool dated)> deliveries=new();

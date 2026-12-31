@@ -31,11 +31,22 @@ sealed partial class TrainJourney {
                 Check(lang==0?text.title==goal.name&&text.rule==goal.goal:
                     text.title!=goal.name&&text.rule!=goal.goal,"quest copy");
             }
+            for(int lang=1;lang<=2;lang++){
+                string pending=QuestBoard.GuestCard(goal.key,goal.end?-1:0,lang);
+                Check(pending.Contains(goal.end?(lang==1?"旅程结束":"旅程結束"):"0/"+goal.target),"guest progress");
+                Check(QuestBoard.GuestCard(goal.key,goal.target,lang).Contains("已完成"),"guest completion");
+                Check(QuestBoard.GuestCard(goal.key,goal.end?0:-1,lang)==null,"invalid guest progress");
+            }
             row.count=goal.target;Check(QuestBoard.Score(row)=="+10 C","quest prize");
             row.count++;Check(QuestBoard.From(new[]{row})==null,"invalid count");
         }
         Check(QuestBoard.From(null)==null&&QuestBoard.From(new TrainQuestRow[13])==null&&
             QuestBoard.From(new[]{new TrainQuestRow{key="unknown",player="You"}})==null,"invalid board");
+        foreach(bool heal in new[]{false,true})foreach(bool poison in new[]{false,true}){
+            string header="\nHeal "+(heal?"available":"used")+"   /   Poison "+(poison?"available":"used");
+            Check(TrainNotebook.MedicHeader(header,1)=="\n治疗"+(heal?"可用":"已用")+"   /   毒药"+(poison?"可用":"已用"),"guest medicine");
+            Check(TrainNotebook.MedicHeader(header+"!",2)==header+"!","unrecognized header");
+        }
         Setup("penpal");
         var v=m.Step(-2);
         void Click(string label){

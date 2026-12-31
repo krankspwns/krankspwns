@@ -35,7 +35,8 @@ public sealed partial class PartyTable {
     }
     [System.Serializable] public sealed class JournalPacket {
         public int journey,seconds,cardStart;
-        public string cardRole;
+        public string cardRole,questKey;
+        public int questCount;
         public int teamRound,incoming,teamPlusOne;
         public string teamLog;
         public bool enabled;
@@ -131,8 +132,16 @@ sealed partial class TrainNotebook {
         }
         var expected=Rows(0);
         if(expected.Length>card.Length-start||string.CompareOrdinal(card,start,expected,0,expected.Length)!=0)return;
-        string Copy(int lang)=>TrainManifest.Describe(role,lang).name+
-            card.Substring(role.Length,start-role.Length)+Rows(lang)+card.Substring(start+expected.Length);
+        string header=card.Substring(role.Length,start-role.Length);
+        string tail=card.Substring(start+expected.Length);
+        var quest=TrainJourney.QuestBoard.GuestCard(data.questKey,data.questCount,0);
+        bool matching=quest!=null&&tail.StartsWith(quest,System.StringComparison.Ordinal);
+        string Copy(int lang){
+            string extra=matching?TrainJourney.QuestBoard.GuestCard(data.questKey,data.questCount,lang)+
+                tail.Substring(quest.Length):tail;
+            return TrainManifest.Describe(role,lang).name+
+                (role=="medic"?MedicHeader(header,lang):header)+Rows(lang)+extra;
+        }
         view.SetPrivateCopy(Copy(1),Copy(2));
     }
     internal void ReplaceReports(PartyTable.JournalReport[] records){
