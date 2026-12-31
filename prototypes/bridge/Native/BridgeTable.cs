@@ -109,7 +109,7 @@ public sealed partial class PartyTable {
             if(table.auction==null){
                 score+="  "+table.counts[i]+" left";
                 float pile=BridgeCollection.PileX(i);
-                for(int j=0;j<Math.Min(count,6);j++){
+                for(int j=0;j<System.Math.Min(count,6);j++){
                     float left=pile-9-4*j;
                     Box(new Rect(left,519,18,23),Gold);
                     Box(new Rect(left+2,521,14,19),new Color(.09f,.27f,.33f));
