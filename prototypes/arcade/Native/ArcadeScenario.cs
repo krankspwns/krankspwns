@@ -13,7 +13,7 @@ public sealed partial class BridgeMatch {
         match.Move(called);
         match.Move(called);
         if(!leading)for(int i=0;i<3;i++)match.Move(match.d.Options()[0]);
-        time+=leading?160:550;
+        time+=leading?160:460;
         return match.Step(-2);
     }
 }

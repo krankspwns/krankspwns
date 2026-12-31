@@ -491,6 +491,21 @@ public sealed partial class PartyTable {
                 }
                 Expect(Filled(74)==(live.declarerWon>0)&&Filled(774)==(live.defendersWon>0),"Wrong visible trick count");
                 if(key=="bridge-progress"){
+                    // In the stack hold, the outer slots are empty and the
+                    // winner alone has a blue-backed trick in the score strip.
+                    for(int seat=0;seat<4;seat++){
+                        int py=Screen.height-1-(int)(area.y+BridgeCollection.PileY*area.scale);
+                        int px=(int)(area.x+BridgeCollection.PileX(seat)*area.scale);
+                        var back=pixels[py*Screen.width+px];
+                        Expect((back.g>45&&back.b>55)==(seat==live.winner),"Trick pile on wrong seat");
+                    }
+                    int paper=0;
+                    for(int y=440;y<495;y+=3)for(int x=1000;x<1045;x+=3){
+                        int py=Screen.height-1-(int)(area.y+y*area.scale);
+                        var pixel=pixels[py*Screen.width+(int)(area.x+x*area.scale)];
+                        if(pixel.r>205&&pixel.g>195&&pixel.b>175)paper++;
+                    }
+                    Expect(paper>90,"Missing collected stack");
                     Expect(savedBridge!=null&&live.remaining==12&&live.declarerWon+live.defendersWon==1,"Wrong collected trick");
                     state=savedBridge;savedBridge=null;reduce=savedMotion;
                 }

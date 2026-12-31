@@ -146,6 +146,10 @@ public sealed partial class PartyTable {
                 if(sample=="bridge-progress"){
                     var fixture=BridgeMatch.CollectedTrick(table.pending.actors[0]);
                     var collected=(BridgeTable)fixture.activity;
+                    for(int i=0;i<4;i++){
+                        var stack=new BridgeCollection(i,collected.winner,collected.clock()-collected.collectedAt,false);
+                        Expect(stack.angle==i*4-6&&stack.scale==1&&stack.x==1021.5f+i*2,"Missing trick stack");
+                    }
                     Expect(collected.cards.Length==4&&collected.target==9&&collected.remaining==12&&
                         collected.declarerWon+collected.defendersWon==1&&collected.winner>=0,"Missing trick progress");
                     staged=sample;return;
