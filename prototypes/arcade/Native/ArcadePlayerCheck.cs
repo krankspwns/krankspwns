@@ -197,6 +197,10 @@ public sealed partial class PartyTable {
             savedMuseum=state;
             savedInspect=inspectFloor;
             savedYaw=museumYaw;savedInside=inMuseum;
+            if(sample=="museum-touch"){
+                StageTouch(museumTouch);
+                inMuseum=true;museumYaw=(float)museumTouch.turn*Mathf.Rad2Deg;
+            }
             if(sample=="museum-guests"||sample=="museum-close"){inMuseum=true;museumYaw=0;}
             savedDirections=directionsPage;
             state=FloorFixture(state,sample);
@@ -656,6 +660,18 @@ public sealed partial class PartyTable {
                 Expect(museumGuests&&museumGuests.width==1024&&museumGuests.height==1024,"Guest sheet missing or rescaled");
                 Expect(museumExhibits&&normalSight&&limitedSight,"Missing exhibits or vision textures");
                 if(key.StartsWith("museum-statue-"))CheckStatue(key,pixels);
+                if(key=="museum-touch"){
+                    Expect(stage.CheckTouchLook(),"Camera did not follow the second finger");
+                    var display=Display();
+                    int gold=0;
+                    for(int y=101;y<117;y++)for(int x=134;x<150;x++){
+                        int row=Screen.height-1-(int)(display.y+y*display.scale);
+                        var p=pixels[row*Screen.width+(int)(display.x+x*display.scale)];
+                        if(p.r>215&&p.g>150&&p.b<180)gold++;
+                    }
+                    Expect(gold>180,"Missing displaced thumb stick");
+                    museumTouch.Clear(true);
+                }
                 if(key=="museum-cooldown"){
                     var display=Display();
                     foreach(int left in new[]{30,885}){
@@ -874,6 +890,8 @@ public sealed partial class PartyTable {
 }
 
 public sealed partial class PartyStage {
+    internal bool CheckTouchLook()=>eye&&Quaternion.Angle(eye.transform.localRotation,
+        Quaternion.Euler(.1f*Mathf.Rad2Deg,.26f*Mathf.Rad2Deg,0))<.1f;
     internal bool CheckInterior(MuseumFloor floor){
         if(floor.grip!=null||floor.feed!=null)return !eye||!eye.isActiveAndEnabled;
         if(!eye||!eye.isActiveAndEnabled||!interior.GetComponent<MuseumCanvas>().Ready())return false;

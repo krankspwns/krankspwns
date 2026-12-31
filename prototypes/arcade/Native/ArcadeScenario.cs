@@ -233,7 +233,18 @@ public sealed partial class PartyTable {
         }
         return v;
     }
-    static bool IsFloorSample(string key)=>(key=="museum-guests"||key=="museum-close")||key.StartsWith("museum-statue-")||key=="museum-cooldown"||key=="museum-signals"||key=="museum-jobs"||key=="museum-guide"||key=="museum-lit"||key=="museum-blackout"||key=="museum-exhibit"||key=="museum-inspect"||key=="museum-ghost"||key=="museum-cctv";
+    static void StageTouch(MuseumTouch pad){
+        pad.Clear(true);
+        pad.BeginFrame();
+        pad.Pointer(1,MuseumTouch.X,MuseumTouch.Y,true,true);
+        pad.Pointer(2,600,135,true,true);
+        pad.EndFrame();
+        pad.BeginFrame();
+        pad.Pointer(2,640,155,false,true);
+        pad.Pointer(1,MuseumTouch.X+32,MuseumTouch.Y-32,false,true);
+        pad.EndFrame();
+    }
+    static bool IsFloorSample(string key)=>(key=="museum-guests"||key=="museum-close")||key.StartsWith("museum-statue-")||key=="museum-touch"||key=="museum-cooldown"||key=="museum-signals"||key=="museum-jobs"||key=="museum-guide"||key=="museum-lit"||key=="museum-blackout"||key=="museum-exhibit"||key=="museum-inspect"||key=="museum-ghost"||key=="museum-cctv";
     static View FloorFixture(View live,string key){
         if(key.StartsWith("museum-statue-")){
             bool pulling=key=="museum-statue-pulling";
@@ -261,7 +272,7 @@ public sealed partial class PartyTable {
             floor.cameraStatus="CCTV    /    Sample    /    + carrying";
             floor.feed=MuseumWorld.Rooms.Select((room,i)=>new MuseumFloor.Guest(
                 room.at.Offset(120+40*i,160),live.names[i],i,i==1)).ToArray();
-        }else if(key=="museum-lit"||key=="museum-blackout"||key=="museum-exhibit"){
+        }else if(key=="museum-touch"||key=="museum-lit"||key=="museum-blackout"||key=="museum-exhibit"){
             bool wall=key=="museum-exhibit";
             floor.center=new MuseumWorld.Point(280,wall?150:300);
             floor.vision=key=="museum-blackout"?110:260;
@@ -659,7 +670,7 @@ public sealed partial class PartyTable {
                     }
                     foreach(string sample in new[]{"museum-discussion","museum-ghost-chat","museum-voting",
                         "museum-verdict","museum-tie","museum-skip","museum-winners","museum-roles","museum-history","museum-history-zh","museum-history-zht",
-                        "museum-inspect","museum-statue-wait","museum-statue-pulling","museum-signals","museum-cooldown","museum-guests","museum-close","museum-ghost","museum-cctv","museum-exhibit","museum-lit","museum-blackout"}){
+                        "museum-inspect","museum-statue-wait","museum-statue-pulling","museum-signals","museum-touch","museum-cooldown","museum-guests","museum-close","museum-ghost","museum-cctv","museum-exhibit","museum-lit","museum-blackout"}){
                         pose(sample);
                         yield return FrameOnly;
                         capture(sample);
