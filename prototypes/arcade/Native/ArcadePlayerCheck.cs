@@ -270,6 +270,13 @@ public sealed partial class PartyTable {
             });
             return;
         }
+        if(sample.StartsWith("gear-")){
+            int index=Array.FindIndex(GearCatalog.Items,g=>sample=="gear-"+g.id);
+            Expect(index>=0&&state.fitting>0,"Invalid accessory preview");
+            InspectGear(index);
+            gearSpin=false;
+            return;
+        }
         Expect(!reduce&&state.fitting>0,"Need an animated preview");
         compareLooks=sample=="compare"||sample=="close";
         closeLook=sample=="close";
@@ -709,6 +716,14 @@ public sealed partial class PartyTable {
                     if(pixel.r>180&&pixel.g>180&&pixel.b>180)bright++;
                 }
                 Expect(bright>30,"Missing pair counter in "+key);
+            }
+            if(key.StartsWith("gear-")){
+                Expect(gear!=null&&key=="gear-"+GearCatalog.Items[gearIndex].id&&!seats[0].root.gameObject.activeSelf,
+                    "Accessory replaced the wrong model");
+                var parts=gear.root.GetComponentsInChildren<Renderer>();
+                Expect(parts.Length>0&&parts.All(r=>r.isVisible&&r.sharedMaterial.shader.isSupported),"Invisible accessory "+key);
+                CloseGear();
+                Expect(gear==null&&seats[0].root.gameObject.activeSelf,"Character failed to return");
             }
             if(key.StartsWith("fitting-"))CheckPreview(key,pixels);
             if(key.StartsWith("museum-"))CheckMuseumPuzzle(key,pixels);

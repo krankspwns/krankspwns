@@ -6,7 +6,7 @@
     <DefineConstants>$(DefineConstants);ARCADE_TESTS</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../../shared-unity/Runtime/PracticeRouting.cs;../../shared-unity/Runtime/TablePreferences.cs;../../shared-unity/Runtime/LocalSeat.cs;../../shared-unity/Runtime/PracticeGuide.cs;../../shared-unity/Runtime/PracticeSeats.cs;../../shared-unity/Runtime/PartyText.cs;../../shared-unity/Runtime/OfflineRoom.cs;../../shared-unity/Runtime/TableLanguage.cs;../../shared-unity/Runtime/GuideText.cs;../../shared-unity/Runtime/CollectionData.cs;../Native/ArcadeScenario.cs" />
+    <Compile Include="../../shared-unity/Runtime/PracticeRouting.cs;../../shared-unity/Runtime/TablePreferences.cs;../../shared-unity/Runtime/LocalSeat.cs;../../shared-unity/Runtime/PracticeGuide.cs;../../shared-unity/Runtime/PracticeSeats.cs;../../shared-unity/Runtime/PartyText.cs;../../shared-unity/Runtime/OfflineRoom.cs;../../shared-unity/Runtime/TableLanguage.cs;../../shared-unity/Runtime/GuideText.cs;../../shared-unity/Runtime/CollectionData.cs;../../shared-unity/Runtime/GearCatalog.cs;../Native/ArcadeScenario.cs" />
     <Compile Include="../../*/Native/*.cs" Exclude="../../arcade/Native/*.cs;../../last-laugh/Native/JokerTable.cs" />
   </ItemGroup>
 </Project>

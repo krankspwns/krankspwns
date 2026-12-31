@@ -407,6 +407,13 @@ public sealed partial class PartyTable {
                 yield return FrameOnly;
                 capture("fitting-"+id+"-"+sample);
             }
+            if(id=="cat")foreach(var item in GearCatalog.Items){
+                string key="gear-"+item.id;
+                pose(key);
+                yield return FrameOnly;
+                capture(key);
+                Expect(Read()==fitting&&Read().actors[0]==id,"Accessory changed character");
+            }
             yield return -3;
             Expect(Read().actors[0]==first.actors[0],"Preview equipped "+id);
         }
