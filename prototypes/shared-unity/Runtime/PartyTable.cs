@@ -210,10 +210,13 @@ public sealed partial class PartyTable : MonoBehaviour {
     if(seats==null)return;
     if(state.poll&&!waiting&&(!privateOpen||state.refreshPrivate)&&(!Input.GetMouseButton(0)||!string.IsNullOrEmpty(state.roomActivity))&&Time.realtimeSinceStartup-lastPoll>(state.map!=null&&state.map.Length>0?.1f:.5f))Send(-2);
     stage.Animate(reduce?0:Time.time);
-    float phaseTime=Mathf.Clamp01((Time.time-changed)/.84f);
-    stage.Strike(reduce?null:state.hits,state.champions,seats,phaseTime,SeatScale);
+    float elapsed=Time.time-changed;
+    int[] targets=state.hits;
+    PrepareShowdown(ref targets,ref elapsed);
+    float phaseTime=Mathf.Clamp01(elapsed/.84f);
+    stage.Strike(reduce||elapsed<0?null:targets,state.champions,seats,phaseTime,SeatScale);
     float t=reduce?0:Time.time;
-    float impact=reduce?0:Mathf.Sin(Mathf.Clamp01((Time.time-changed)*2.3f)*Mathf.PI);
+    float impact=reduce?0:Mathf.Sin(Mathf.Clamp01(elapsed*2.3f)*Mathf.PI);
 
     for(int i=0;i<seats.Length;i++){
        if(state.fitting>0){
@@ -225,7 +228,7 @@ public sealed partial class PartyTable : MonoBehaviour {
        }
        bool leads=state.champions==null?i==state.active:Array.IndexOf(state.champions,i)>=0;
        float lift=leads?impact:0;
-       bool hit=!reduce&&state.hits!=null&&Array.IndexOf(state.hits,i)>=0;
+       bool hit=!reduce&&targets!=null&&Array.IndexOf(targets,i)>=0;
        float recoil=hit?Mathf.Sin(Mathf.Clamp01((phaseTime-.45f)*2)*Mathf.PI):0;
        var a=seats[i];
        a.Joint("Torso").localRotation=Quaternion.Euler(-18*recoil,0,10*recoil);
@@ -291,6 +294,8 @@ public sealed partial class PartyTable : MonoBehaviour {
  partial void DrawActivity(ref bool playing);
  partial void DrawIllustration(ref float inset);
  partial void DrawBridgeHand(ref bool drawn);
+ partial void PrepareShowdown(ref int[] targets,ref float elapsed);
+ partial void DrawCrownPanel(ref bool handled);
  partial void DrawGalleryPanel(ref bool handled);
  partial void DrawMuseumTask(ref bool handled);
  partial void DrawCardTable(ref bool handled);
@@ -327,6 +332,7 @@ public sealed partial class PartyTable : MonoBehaviour {
     Label(new Rect(40,315,1200,50),state.phase,28,Gold);
     if(state.arcade&&!privateOpen&&Button(new Rect(202,10,120,42),menu!=null&&menu.game!="arcade"?"Back":"Games")&&!waiting)Send(-3);
     bool handled=false;
+    DrawCrownPanel(ref handled);if(handled)return;
     DrawGalleryPanel(ref handled);if(handled)return;
     DrawMuseumTask(ref handled);if(handled)return;
     DrawCardTable(ref handled);
