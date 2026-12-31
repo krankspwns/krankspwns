@@ -36,6 +36,27 @@ public sealed partial class PartyTable {
         view.actors=live.actors;
         return view;
     }
+    static View GalleryEditFixture(View live){
+        long time=10000;
+        var demo=new GalleryMatch(live.actors[0],new Random(812),()=>time);
+        var view=demo.Step(-1);
+        void Choose(string key){
+            int action=Array.IndexOf(view.options,key);
+            Expect(action>=0,"Missing timed claim action "+key);
+            view=demo.Step(action);
+        }
+        Choose("Guided pace");
+        Choose("12 players");
+        time+=30000;
+        view=demo.Step(-2);
+        Choose("Add 30 seconds");
+        time+=142000;
+        view.draft="Check the date on the receipt.";
+        Choose("Share claim");
+        view.draft=string.Join("\n",Enumerable.Repeat("Compare the dates.",9));
+        view.poll=false;
+        return view;
+    }
     static View GalleryCardFixture(View live){
         var note=new GalleryQuestion();
         note.Write("Which stamp identifies the maker?");
@@ -47,7 +68,7 @@ public sealed partial class PartyTable {
             activity=exhibit,actors=live.actors,names=live.names,options=Array.Empty<string>(),
             secret="Sample clue    /    Workshop ledger\nThe maker recorded two deliveries in April."};
     }
-    static bool IsGallerySample(string key)=>key=="gallery-dossier"||key=="gallery-before"||key=="gallery-calm"||
+    static bool IsGallerySample(string key)=>key=="gallery-edit"||key=="gallery-dossier"||key=="gallery-before"||key=="gallery-calm"||
         key=="gallery-quiet"||key=="gallery-paper";
     static int FlightTime(string key)=>key switch{
         "train-walk"=>1450,"train-load"=>2850,"train-fuse"=>4200,"train-fire"=>4800,
@@ -695,6 +716,9 @@ public sealed partial class PartyTable {
                     yield return Choose("Share claim");
                     Expect(Read().draft==""&&((GalleryExhibit)Read().activity).posts.Last().opinion=="REAL","Missing opinion");
                     capture("gallery-claims");
+                    pose("gallery-edit");
+                    yield return FrameOnly;
+                    capture("gallery-edit");
                     yield return Choose("Start vote");
                     Expect(Read().detail.Contains("Check the seal"),"Lost claim");
                     yield return Choose("Vote FAKE");

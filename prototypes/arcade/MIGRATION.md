@@ -12,6 +12,14 @@ No game has native player sign-off yet. Offline checks cover rules and menu rout
 | Gallery | C# practice for 4–12 seats with eight illustrated cases, rotating forgers, guided and timed turns, editable claims, private bot audits, animated verdicts and clue reveals, case files and team standings with confetti | Unity player checks, artwork and reveal animation review, live room timing and owner-authorized rooms |
 | Shared | 46 converted avatars with four fitting room clips each, prototype stages, private views, six practice guides with 18 interactive examples and optional turn hints, saved motion and effects choices, privacy muting, English and Chinese practice menus, native practice routing, desktop menu, character selector, shop previews, local room service and direct C# guest client | Native socket verification, legacy UI and animation parity, avatar equipment, accessibility, audio, guided turns on the table, per-game translations, touch and mobile builds, guest/account access, inventory, progression, friends, invites, shops and room services |
 
+## Gallery discussion and voting
+
+Gallery commits `e9c9e98` and `6559f64` add a scrolling claim editor, a countdown for the two-second edit delay and confirmation of the one-time discussion extension. Turn hints leave the live deadline visible. Ballots show the required REAL count before confirmation in English and both Chinese scripts. The waiting message remains visible when case files are available. Individual saved choices stay on the private card.
+
+Gallery passed 180 guided and 36 timed matches across 779 lots, with 989 private audits. Tests covered the final millisecond of edit lockout, draft preservation, majority thresholds for 4–12 seats, extension timing, clock reset and archive isolation. Both translated catalogs passed. All 24 integrated scenarios passed with 3,156 actions. Roster, launch, local room and rules checks passed. The Unity reference build had 16 warnings and zero errors.
+
+The new `gallery-edit` player sample stages a nine-line draft and an eight-second discussion countdown alongside a hint. Native rendering, touch scrolling, text selection, keyboard focus and Chinese glyph checks remain outstanding.
+
 ## The Grand Con touch movement
 
 Grand Con commit `7bdbc79` adds a touch stick and independent look control to the museum. The stick follows the camera heading and supports partial speed with the legacy 18% dead zone. The look control clamps pitch to ±0.7 radians. Mouse dragging now includes vertical look. Existing plan taps, arrow movement and WASD remain available.
@@ -728,5 +736,5 @@ The expanded C# parity run matched 16,117 draws across 240 games. The legacy JS 
 
 ## Next work
 
-Continue The Grand Con guest presentation and shared flows. Run the expanded 262-frame functional check when a licensed Unity environment is available. Gallery practice passed 180 headless matches, including 641 lot decisions and 53 tied votes. The claim editor counts 180 Unicode code points. Guided mode permits immediate edits, timed mode enforces the two-second delay. Verify keyboard and touch input in Unity. Test the Last Laugh visuals on a native player when available. Continue remaining native game and shared flows. Require functional, visual and native evidence for every title and shared flow before any performance handoff.
+Continue The Grand Con guest presentation and shared flows. Run the expanded 263-frame functional check when a licensed Unity environment is available. Gallery practice passed 180 headless matches, including 641 lot decisions and 53 tied votes. The claim editor counts 180 Unicode code points. Guided mode permits immediate edits, timed mode enforces the two-second delay. Verify keyboard and touch input in Unity. Test the Last Laugh visuals on a native player when available. Continue remaining native game and shared flows. Require functional, visual and native evidence for every title and shared flow before any performance handoff.
 Crown Clash matched 2,360 rows and 500 bot evaluations. Hidden Alliance matched 5,539 legal action sets and bot decisions over 120 deals. Use the same test commands as Last Laugh in crown-clash and bridge.

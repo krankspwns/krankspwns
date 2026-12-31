@@ -42,12 +42,27 @@ public sealed partial class PartyTable {
     bool savedInspect;
     int savedDirections;
     View savedGallery;
+    bool savedGalleryHints;
+    string savedGalleryTip;
     float galleryAge=-1;
     Color32[] galleryBaseline;
     partial void SampleGalleryTime(ref float age){
         if(galleryAge>=0)age=galleryAge;
     }
     void CheckGallery(string key,Color32[] pixels){
+        if(key=="gallery-edit"){
+            var display=Display();
+            int ink=0;
+            for(int y=117;y<151;y++)for(int x=600;x<680;x++){
+                int row=Screen.height-1-(int)(display.y+y*display.scale);
+                var p=pixels[row*Screen.width+(int)(display.x+x*display.scale)];
+                if(p.r>190&&p.r>p.g+20&&p.r>p.b+20)ink++;
+            }
+            Expect(turnHints&&turnHint!=null&&HeaderTitle==language.Guide(turnHint)&&ink>12,"Missing discussion timer alongside hint");
+            turnHints=savedGalleryHints;turnHint=savedGalleryTip;
+            state=savedGallery;savedGallery=null;claimScroll=Vector2.zero;
+            return;
+        }
         if(key=="gallery-dossier"){
             Expect(privateOpen&&galleryCardVisible&&state.secret.StartsWith("Sample clue")&&savedGallery!=null,"Missing sample dossier");
             var screen=Display();
@@ -163,6 +178,12 @@ public sealed partial class PartyTable {
         }
         if(IsGallerySample(sample)){
             savedMotion=reduce;
+            if(sample=="gallery-edit"){
+                savedGallery=state;state=GalleryEditFixture(state);
+                savedGalleryHints=turnHints;savedGalleryTip=turnHint;
+                turnHints=true;turnHint=PracticeTip(state);
+                return;
+            }
             if(sample=="gallery-dossier"){
                 savedGallery=state;state=GalleryCardFixture(state);
                 privateOpen=reduce=true;privateScroll=Vector2.zero;return;
@@ -417,6 +438,9 @@ public sealed partial class PartyTable {
                 Expect(key=="ballot-"+language.Code&&tableFont&&!privateOpen,"Missing localized ballot");
                 var ballot=(GalleryExhibit)state.activity;
                 Expect(ballot.selection==0&&ballot.locked!=null&&!ballot.locked[0],"Ballot changed");
+                string rule=ballot.VoteRule(language.index);
+                Expect(ballot.required==7&&rule.Contains("7"),"Missing 12-seat majority");
+                foreach(char ch in rule)if(ch>127)Expect(tableFont.HasCharacter(ch),"Missing vote rule glyph");
                 string seller=GalleryLabel(ballot.seller);
                 Expect(seller!=ballot.seller,"Seller claim untranslated");
                 foreach(char ch in seller)if(ch>127)Expect(tableFont.HasCharacter(ch),"Missing seller glyph");
