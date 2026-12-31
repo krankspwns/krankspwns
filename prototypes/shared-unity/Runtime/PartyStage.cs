@@ -2,7 +2,7 @@ using UnityEngine;
 using System.Collections.Generic;
 
 // Explicit Resources material on every primitive, including dynamically spawned bases.
-public sealed class PartyStage {
+public sealed partial class PartyStage {
  readonly Shader shader=Resources.Load<Shader>("StageMetal");
  readonly Dictionary<Color,Material> finishes=new();
  readonly List<Transform> details=new();
