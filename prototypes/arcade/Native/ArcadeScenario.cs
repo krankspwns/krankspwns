@@ -317,11 +317,22 @@ public sealed partial class PartyTable {
                     yield return leadTable.choice.Tap(leadTable.hand[0]);
                     break;
                 case "last-laugh":
-                    yield return Choose("10 players");
-                    yield return Choose("Shuffle");
-                    yield return Choose("Deal");
-                    Expect(Read().names.Length==10&&Read().poll,"Missing ten-seat table");
-                    capture(route);
+                    foreach(int size in new[]{3,10}){
+                        if(size==10){
+                            yield return -3;
+                            yield return Array.IndexOf(Read().routes,route);
+                        }
+                        yield return Choose(size+" players");
+                        yield return Choose("Shuffle");
+                        yield return Choose("Deal");
+                        var table=Read();
+                        Expect(table.names.Length==size&&table.poll&&table.activity is JokerCircle,"Missing Last Laugh seats");
+                        var circle=(JokerCircle)table.activity;
+                        Expect(circle.counts.Length==size&&circle.counts.Sum()+2*circle.total==53&&
+                            circle.counts[0]==table.cards.Length&&circle.taker==table.active&&
+                            circle.source!=circle.taker&&circle.counts[circle.source]>0,"Last Laugh circle counts");
+                        capture(size==3?"last-laugh-three":route);
+                    }
                     yield return -2;
                     break;
                 case "grand-con":

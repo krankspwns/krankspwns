@@ -189,6 +189,16 @@ public sealed partial class PartyTable {
             frame.ReadPixels(new Rect(0,0,Screen.width,Screen.height),0,0);
             frame.Apply();
             var pixels=frame.GetPixels32();
+            if(key=="last-laugh"||key=="last-laugh-three"){
+                var display=Display();
+                int bright=0;
+                for(int y=520;y<564;y++)for(int x=210;x<398;x++){
+                    int row=Screen.height-1-(int)(display.y+y*display.scale);
+                    var pixel=pixels[row*Screen.width+(int)(display.x+x*display.scale)];
+                    if(pixel.r>180&&pixel.g>180&&pixel.b>180)bright++;
+                }
+                Expect(bright>30,"Missing pair counter in "+key);
+            }
             if(key.StartsWith("fitting-"))CheckPreview(key,pixels);
             if(key.StartsWith("museum-"))CheckMuseumPuzzle(key,pixels);
             if(IsMeetingSample(key)||key=="museum-briefing"){
