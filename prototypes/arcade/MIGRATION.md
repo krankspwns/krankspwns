@@ -12,6 +12,12 @@ No game has native player sign-off yet. Offline checks cover rules and menu rout
 | Gallery | C# practice for 4–12 seats with eight illustrated cases, rotating forgers, guided and timed turns, editable claims, private bot audits, animated verdicts and clue reveals, case files and team standings with confetti | Unity player checks, artwork and reveal animation review, live room timing and owner-authorized rooms |
 | Shared | 46 converted avatars with three fitting room clips each, prototype stages, private views, six practice guides with 18 interactive examples and optional turn hints, saved motion and effects choices, privacy muting, English and Chinese practice menus, native practice routing, desktop menu, character selector, shop previews, local room service and direct C# guest client | Native socket verification, legacy UI and animation parity, avatar equipment, accessibility, audio, guided turns on the table, per-game translations, touch and mobile builds, guest/account access, inventory, progression, friends, invites, shops and room services |
 
+## The Grand Con guest roster
+
+Grand Con `9e5df94` shows the public staff and thief counts, team objectives, host and bot labels and the 5–12 guest limits in English and both Chinese scripts. The count follows the legacy threshold of two thieves starting at seven seats. Medic counts toward staff. The public display uses seat count alone.
+
+Briefing checks covered each table size with and without Medic. The rules comparison passed 48 matches, 500 votes and 800 bot checks. The integrated test ran 24 six-game scenarios with 3,085 actions and compiled against Unity references with zero errors. The new `museum-full` fixture fills a separate practice roster and checks the twelfth portrait over the existing stage. Native screenshots, text fit, real guest connections and recovery remain open.
+
 ## Shared practice and local room exits
 
 Shared runtime through `f485f89` adds English and both Chinese scripts for exit confirmation. Games asks before ending practice or vacating a local seat. The explicit local Leave option also asks, including number shortcuts. Stay and Esc cancel. Room polling continues and a change of phase invalidates a pending room action. The room supplies the action position so a changing option list or a player named Leave cannot redirect confirmation.
@@ -666,5 +672,5 @@ The expanded C# parity run matched 16,117 draws across 240 games. The legacy JS 
 
 ## Next work
 
-Continue The Grand Con guest presentation and shared flows. Run the expanded 247-frame functional check when a licensed Unity environment is available. Gallery practice passed 180 headless matches, including 641 lot decisions and 53 tied votes. The claim editor counts 180 Unicode code points. Guided mode permits immediate edits, timed mode enforces the two-second delay. Verify keyboard and touch input in Unity. Test the Last Laugh visuals on a native player when available. Continue remaining native game and shared flows. Require functional, visual and native evidence for every title and shared flow before any performance handoff.
+Continue The Grand Con guest presentation and shared flows. Run the expanded 248-frame functional check when a licensed Unity environment is available. Gallery practice passed 180 headless matches, including 641 lot decisions and 53 tied votes. The claim editor counts 180 Unicode code points. Guided mode permits immediate edits, timed mode enforces the two-second delay. Verify keyboard and touch input in Unity. Test the Last Laugh visuals on a native player when available. Continue remaining native game and shared flows. Require functional, visual and native evidence for every title and shared flow before any performance handoff.
 Crown Clash matched 2,360 rows and 500 bot evaluations. Hidden Alliance matched 5,539 legal action sets and bot decisions over 120 deals. Use the same test commands as Last Laugh in crown-clash and bridge.

@@ -164,6 +164,10 @@ public sealed partial class PartyTable {
             savedJoker=state;state=JokerFixture(state,sample);
             return;
         }
+        if(sample=="museum-full"){
+            savedMuseum=state;state=FullBriefing(state);
+            return;
+        }
         if(IsMeetingSample(sample)){
             savedMuseum=state;state=MeetingFixture(state,sample);
             if(sample.StartsWith("museum-history-"))SetLanguage(sample.EndsWith("-zh")?1:2,false);
@@ -390,6 +394,9 @@ public sealed partial class PartyTable {
             }
             if(key.StartsWith("brief-")){
                 Expect(key=="brief-"+language.Code&&!privateOpen&&tableFont,"Unsafe briefing capture");
+                var roster=(MuseumBriefing)state.activity;
+                foreach(char ch in roster.Team(true,MuseumWords)+roster.Team(false,MuseumWords))
+                    if(ch>127)Expect(tableFont.HasCharacter(ch),"Missing team glyph");
                 foreach(string option in state.options){
                     string label=MuseumWords.Action(option);
                     Expect(label!=option,"Missing briefing control");
@@ -512,11 +519,13 @@ public sealed partial class PartyTable {
             }
             if(key.StartsWith("fitting-"))CheckPreview(key,pixels);
             if(key.StartsWith("museum-"))CheckMuseumPuzzle(key,pixels);
-            if(IsMeetingSample(key)||key=="museum-briefing"){
+            if(IsMeetingSample(key)||key=="museum-briefing"||key=="museum-full"){
+                if(key=="museum-full")Expect(!privateOpen&&state.names.Length==12,"Unsafe roster capture");
                 Expect(museumMeeting&&museumMeeting.width==1024&&museumMeeting.height==512,"Missing meeting portraits");
                 var d=Display();
                 (int faceX,int faceY)=key switch {
                     "museum-briefing"=>(150,267),
+                    "museum-full"=>(1130,391),
                     "museum-voting"=>(95,483),
                     "museum-verdict" or "museum-tie" or "museum-skip"=>(80,342),
                     "museum-winners" or "museum-roles"=>(345,463),

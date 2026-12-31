@@ -8,6 +8,20 @@ public sealed partial class PartyTable {
     }
     static string PracticeTip(View view)=>PracticeGuide.Hint(view.game,view.phase,view.options,
         view.map?.Length>0,view.handActions!=null,view.draft!=null);
+    static View FullBriefing(View live){
+        var step=nativeGames["grand-con"](live.actors[0]);
+        var view=step(-1);
+        for(int n=6;n<12;n++){
+            int add=Array.IndexOf(view.options,"More players");
+            Expect(add>=0&&view.names.Length==n,"Missing bot slot");
+            view=step(add);
+            Expect(view.activity is MuseumBriefing roster&&roster.thieves==2&&roster.staff==n-1,"Team count after adding bot");
+        }
+        Expect(view.names.Length==12&&!view.options.Contains("More players"),"Full roster overflow");
+        // The overlay draws twelve portraits independently of the underlying practice stage.
+        view.actors=live.actors;
+        return view;
+    }
     static View GalleryCardFixture(View live){
         var note=new GalleryQuestion();
         note.Write("Which stamp identifies the maker?");
@@ -545,6 +559,9 @@ public sealed partial class PartyTable {
                         setup.looks.Distinct().Count()==6&&setup.discussion==90&&setup.medic&&
                         setup.card.look==setup.looks[0],"Museum roster and role");
                     capture("museum-briefing");
+                    pose("museum-full");
+                    yield return FrameOnly;
+                    capture("museum-full");
                     foreach(string script in new[]{"brief-zh","brief-zht"}){
                         pose(script);
                         yield return FrameOnly;
