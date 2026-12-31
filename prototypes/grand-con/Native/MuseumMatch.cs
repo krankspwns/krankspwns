@@ -69,6 +69,7 @@ partial class MuseumMatch {
         now=clock();Start();
     }
     void Start(){
+        manualGuide=null;cachedGuide=null;
         players=Enumerable.Range(0,size).Select(i=>new Player{id=i,name=names[i],role="staff"}).ToArray();
         var looks=Enumerable.Range(0,12).OrderBy(_=>wardrobe.Next()).ToArray();
         foreach(var p in players)p.look=looks[p.id];
