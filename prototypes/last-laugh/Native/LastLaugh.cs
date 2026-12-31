@@ -9,7 +9,7 @@ public sealed class LastLaugh {
     readonly string[] names={"You","Maple","Pip","Luna","Teddy","Mochi","Ray","Wren","Sage","Lou"};
     readonly string[] actors={"cat","fox","rabbit","owl","bear","panda","frog","dog","lion","koala"};
     readonly int[] losses=new int[10];
-    readonly Queue<string> history=new();
+    readonly Queue<JokerPage.Draw> history=new();
     bool showHistory;
     int arrangeCount,moveFrom=-1;
     void Swap(int i,int j){
@@ -97,7 +97,7 @@ public sealed class LastLaugh {
         round=new JokerRound(count,random,firstSeat:(count-home)%count);
         book=new JokerBook();
         history.Clear();showHistory=false;
-        if(round.Taker>=0)history.Enqueue("First draw    "+names[round.Taker]);
+        if(round.Taker>=0)history.Enqueue(new JokerPage.Draw(0,names[round.Taker]));
         arrangeCount=0;moveFrom=-1;
         previousSource=previousTarget=-1;pairRank=null;
         expiredDraw=false;selected=-1;notice="Opening pairs cleared";
@@ -110,7 +110,7 @@ public sealed class LastLaugh {
         var pair=pairRank=round.Draw(index);
         selected=-1;
         notice=names[to]+" drew from "+names[from]+(pair==null?"":"   •   Paired "+pair);
-        history.Enqueue(round.Turn+"    "+notice);
+        history.Enqueue(new JokerPage.Draw(round.Turn,names[to],names[from],pair));
         if(history.Count>60)history.Dequeue();
         SetDeadline();
     }
@@ -175,13 +175,17 @@ public sealed class LastLaugh {
                 else{Exchange(i,moveFrom);moveFrom=-1;}
             });
         }else if(round==null){
+            view.activity=new JokerPage(seconds);
             view.phase="Pass the Joker   /   "+seconds+"s per turn";
             view.detail="Draw a hidden card from your neighbour. Matching ranks leave the table. Whoever holds the Joker at the end loses.";
             foreach(int n in Enumerable.Range(3,8))Add(n+" players",()=>{home=0;arrangeCount=n;});
             Add("Turn time: "+seconds+"s",()=>seconds=seconds==60?20:seconds+20);
         }else if(showHistory){
             view.phase="Draw history   /   "+round.Turn+" turns";
-            view.detail=string.Join("\n",history.Reverse());
+            var log=new JokerPage(round.Turn,history.Reverse().ToArray());
+            view.activity=log;
+            view.drawNotice=null;
+            view.detail=log.Detail(0,"");
             Add("Standings",()=>showHistory=false);
         }else if(round.Loser>=0){
             view.active=round.Loser;
@@ -463,5 +467,58 @@ readonly struct JokerFlight {
         face=flip>=.5f;
         progress=received?Ease((u-.45f)/.55f):Ease(u);
         scale=received?1+.18f*Ease(u/.30f)*(1-progress):1;
+    }
+}
+
+// Preserve the original seats even when a rematch has a different roster.
+// Only the public discard rank is carried into history.
+sealed class JokerPage
+#if UNITY_5_3_OR_NEWER
+    : PartyTable.IPracticeLabels, PartyTable.IPracticeCopy
+#endif
+{
+    internal readonly struct Draw {
+        readonly int turn;
+        readonly string taker,source,pair;
+        public Draw(int turn,string taker,string source=null,string pair=null){
+            this.turn=turn;this.taker=taker;this.source=source;this.pair=pair;
+        }
+        public string Line(int language){
+            if(language==0)return turn==0?"First draw    "+taker:
+                turn+"    "+taker+" drew from "+source+(pair==null?"":"   •   Paired "+pair);
+            string Name(string seat)=>seat=="You"?"你":seat;
+            if(turn==0)return "首先抽牌    "+Name(taker);
+            bool tw=language==2;
+            return "第 "+turn+" 回合    "+Name(taker)+(tw?" 從 ":" 从 ")+Name(source)+" 抽牌"+
+                (pair==null?"":(tw?"   •   配成一對 ":"   •   配成一对 ")+pair);
+        }
+    }
+    readonly int value;
+    readonly string[] log;
+    public JokerPage(int seconds){value=seconds;}
+    public JokerPage(int turns,Draw[] entries){
+        value=turns;
+        log=new string[3];
+        for(int lang=0;lang<log.Length;lang++)
+            log[lang]=string.Join("\n",entries.Select(entry=>entry.Line(lang)));
+    }
+    public string Title(int lang,string original)=>lang==1?"笑到最后":lang==2?"笑到最後":original;
+    public string Phase(int lang,string original){
+        if(lang!=1&&lang!=2)return original;
+        return log==null?"抽鬼牌   /   每回合 "+value+" 秒":
+            (lang==1?"抽牌记录":"抽牌紀錄")+"   /   "+value+" 回合";
+    }
+    public string Detail(int lang,string original){
+        if(log!=null&&lang>=0&&lang<log.Length)return log[lang];
+        if(lang==1)return "从相邻玩家手中抽一张暗牌。点数相同的两张牌组成对子并移出牌桌。最后持有鬼牌的人输掉本局。";
+        if(lang==2)return "從相鄰玩家手中抽一張暗牌。點數相同的兩張牌組成對子並移出牌桌。最後持有鬼牌的人輸掉本局。";
+        return original;
+    }
+    public string Option(int lang,string action){
+        if(lang!=1&&lang!=2)return action;
+        if(log!=null)return action=="Standings"?"本局排名":action;
+        if(action=="Turn time: "+value+"s")return (lang==1?"回合时间":"回合時間")+"    "+value+" 秒";
+        for(int n=3;n<=10;n++)if(action==n+" players")return n+" 人";
+        return action;
     }
 }
