@@ -1,0 +1,38 @@
+using System;
+using static MuseumWorld;
+
+// Each rendered plan carries input for one simulation step only.
+sealed class MuseumFloor {
+    public Point? target;
+    public Point[] route;
+    public int dx,dy,use=-1,report=-1;
+}
+partial class MuseumMatch {
+    MuseumFloor floor;
+    void MoveOnFloor(long elapsed){
+        var input=floor;floor=null;
+        if(input==null||phase!="live"||puzzle!=null)return;
+        if(input.dx!=0||input.dy!=0){
+            me.path=null;me.camera=0;me.hold=-1;me.working=null;
+            var delta=new Point(Math.Sign(input.dx),Math.Sign(input.dy));
+            double distance=Speed*Math.Clamp(elapsed,0L,150L)/1000d;
+            double scale=distance/Math.Sqrt(delta.x*delta.x+delta.y*delta.y);
+            var end=me.pos.Offset(delta.x*scale,delta.y*scale);
+            if(world.Line(me.pos,end))me.pos=end;
+        }
+    }
+}
+#if UNITY_5_3_OR_NEWER
+partial class PartyTable {
+    partial void ReadFloorKeys(ref bool ownsArrows){
+        if(!(state.activity is MuseumFloor f))return;
+        ownsArrows=true;
+        if(f.report>=0&&UnityEngine.Input.GetKeyDown(UnityEngine.KeyCode.R)){Send(f.report);return;}
+        if(f.use>=0&&UnityEngine.Input.GetKeyDown(UnityEngine.KeyCode.E)){Send(f.use);return;}
+        int Held(UnityEngine.KeyCode a,UnityEngine.KeyCode b)=>
+            UnityEngine.Input.GetKey(a)||UnityEngine.Input.GetKey(b)?1:0;
+        f.dx=Held(UnityEngine.KeyCode.D,UnityEngine.KeyCode.RightArrow)-Held(UnityEngine.KeyCode.A,UnityEngine.KeyCode.LeftArrow);
+        f.dy=Held(UnityEngine.KeyCode.S,UnityEngine.KeyCode.DownArrow)-Held(UnityEngine.KeyCode.W,UnityEngine.KeyCode.UpArrow);
+    }
+}
+#endif
