@@ -33,6 +33,21 @@ static class DisplayChecks {
             Check(x>=57&&x<=1223);
             if(i>0)Check(x-CardArt.CrownCenter(i-1)==(i==1||i==2||i==4?171:123));
         }
+        var guide=new PracticeGuide();
+        Check(!guide.Open);
+        var titles=new System.Collections.Generic.HashSet<string>();
+        foreach(var id in new[]{"grand-con","gallery","last-train","last-laugh","bridge","crown-clash"}){
+            guide.Show(id);
+            var page=guide.Current;
+            Check(guide.Open&&titles.Add(page.title)&&page.goal.Length<=100&&page.steps.Length==3);
+            foreach(var step in page.steps)
+                Check(step.heading.Length<=28&&step.text.Length>0&&step.text.Length<=180);
+            guide.Close();
+            Check(!guide.Open);
+        }
+        foreach(string id in new string[]{null,"arcade","unknown"}){
+            guide.Show("gallery");guide.Show(id);Check(!guide.Open);
+        }
         var p=new TablePrivacy();
         Check(!p.Hidden);
         p.Focus(false);p.Reveal();Check(p.Hidden);
