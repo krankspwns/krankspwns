@@ -8,6 +8,7 @@ public sealed partial class PartyTable : MonoBehaviour {
  [Serializable] public class MapItem {public int actionPlusOne;public float x,y,w,h;public string label;}
  [Serializable] public class View {
     public string title,phase,detail,secret,game;
+    [NonSerialized] public string draft;
     public bool poll,arcade;
     public MapItem[] map;
     public int[] hits;
@@ -132,12 +133,12 @@ public sealed partial class PartyTable : MonoBehaviour {
     if(seats!=null)cam.orthographicSize=3.55f*Mathf.Max(1,1.6f*Screen.height/Screen.width);
     if(Input.GetKeyDown(KeyCode.Escape))privateOpen=false;
     if(!waiting&&!privateOpen&&state!=null){
-       for(int k=0;k<10;k++){
+       if(state.draft==null)for(int k=0;k<10;k++){
           int slot=page*10+k;
           if(slot<state.options.Length&&Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha0+(k+1)%10))){Send(slot);break;}
        }
-       if(page>0&&Input.GetKeyDown(KeyCode.LeftArrow))page--;
-       if((page+1)*10<state.options.Length&&Input.GetKeyDown(KeyCode.RightArrow))page++;
+       if(state.draft==null&&page>0&&Input.GetKeyDown(KeyCode.LeftArrow))page--;
+       if(state.draft==null&&(page+1)*10<state.options.Length&&Input.GetKeyDown(KeyCode.RightArrow))page++;
     }
     if(pending==null&&inbox.TryDequeue(out var line))pending=JsonUtility.FromJson<View>(line);
     if(pending!=null){
@@ -250,7 +251,7 @@ public sealed partial class PartyTable : MonoBehaviour {
     else {
     var layout=new GUIStyle(GUI.skin.label){fontSize=21,wordWrap=true,richText=false};
     float height=Mathf.Max(180,layout.CalcHeight(new GUIContent(state.detail),1120)+16);
-    scroll=GUI.BeginScrollView(new Rect(55,370,1170,184),scroll,new Rect(0,0,1130,height));
+    scroll=GUI.BeginScrollView(new Rect(55,370,1170,state.draft==null?184:125),scroll,new Rect(0,0,1130,height));
     Label(new Rect(0,0,1130,height),state.detail,21,Color.white);
     GUI.EndScrollView();
     }
@@ -265,6 +266,12 @@ public sealed partial class PartyTable : MonoBehaviour {
        return;
     }
     if(!waiting&&!String.IsNullOrEmpty(state.secret)&&Button(new Rect(1000,16,235,49),"Private card")){privateScroll=Vector2.zero;privateOpen=true;}
+    if(state.draft!=null){
+       var style=new GUIStyle(GUI.skin.textField){fontSize=21,richText=false,alignment=TextAnchor.MiddleLeft};
+       Label(new Rect(48,503,180,50),"Your claim",19,Gold);
+       state.draft=GUI.TextField(new Rect(230,503,875,50),state.draft,180,style);
+       Label(new Rect(1107,503,120,50),state.draft.Length+"/180",17,Color.white);
+    }
     int total=state.options.Length;
     const int size=10;
     page=Mathf.Clamp(page,0,Mathf.Max(0,(total-1)/size));
