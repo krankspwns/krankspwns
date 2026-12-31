@@ -44,6 +44,17 @@ public sealed class JokerRound {
         Taker=live[random.Next(live.Length)];
         FinishIfLast();
     }
+    // A read-only snapshot of a web room, rotated so the local seat is zero.
+    // Hidden hands hold placeholders. Only the room's rules change it.
+    internal JokerRound(List<string>[] hands,List<string[]>[] discards,IEnumerable<int> placed,int turn,int taker,int loser,
+        (string card,int other,bool received)? localDraw,int localSlot,int localCount,IEnumerable<(int turn,int seat,string rank)> recent){
+        Hands=hands;Discards=discards;
+        Pairs=discards.Select(d=>d.Count).ToArray();
+        Placed.AddRange(placed);
+        Turn=turn;Taker=taker;Loser=loser;
+        LocalDraw=localDraw;LocalSlot=localSlot;LocalCount=localCount;
+        foreach(var e in recent)RecentPairs.Enqueue(e);
+    }
     void Shuffle(IList<string> hand){
         for(int i=hand.Count-1;i>0;i--){
             int j=random.Next(i+1);
