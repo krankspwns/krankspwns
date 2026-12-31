@@ -9,7 +9,7 @@ using Newtonsoft.Json.Linq;
 // Signs in to the site's existing account service the way the web's app sign-in does: the browser shows a
 // one-time code after Google or Apple sign-in, and the game trades that code for a session. The session lives
 // in memory only, never in PlayerPrefs or on disk, so every launch signs in again. No Unity objects here.
-public sealed class VaultAccount : IDisposable
+public sealed partial class VaultAccount : IDisposable
 {
     public const string Live = "https://krankspwns.vercel.app";
     public readonly Uri site;

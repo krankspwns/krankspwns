@@ -190,6 +190,41 @@ class Check{
     Expect((string)me["name"]=="Pine"&&room.Value<bool?>("guestSeat")==true,"Signed out but joined as the account");
     foreach(var l in new[]{host,guest,other,late,twice,after})l.Farewell();
     Console.WriteLine("C# site OK: readiness, account seat with its look, guest seat, Use account, one seat per account, sign out");
+ // The shop against the real account endpoint, with the web's bodies: buy with Crowns, equip, take off, the
+ // site's refusals, a retried requestId applied once, and unlocking with Royals already in the account.
+ // Needs `node Tools/net/account.cjs` (fresh each run). Never sends gemCheckout: the fixture refuses it.
+ static async Task ShopCheck(){
+    using var a=new VaultAccount("http://127.0.0.1:3195");
+    async Task Ok(Task t,string what){await t;if(a.error!=null)throw new Exception(what+": "+a.error);}
+    async Task Refused(Task t,string expect){await t;if(a.error!=expect)throw new Exception("Expected \""+expect+"\", got \""+a.error+"\"");}
+    await Ok(a.Redeem("SHOPshop12345678"),"Sign-in");
+    await Ok(a.LoadShop(),"Catalogue");
+    if(a.Crowns!=60||a.Royals!=250)throw new Exception("Wallet wrong: "+a.Crowns+" C, "+a.Royals+" Royals");
+    if(a.Prices("av").First(p=>p.key=="dragon").price!=30||a.Prices("av").First(p=>p.key=="phoenix").price!=null||a.FreeAvatars.Count()!=20||a.GiftUses!=3)throw new Exception("Catalogue wrong");
+    if(a.RoyalTier("av","phoenix")!="legendary"||a.RoyalPrice("legendary","av")!=200||a.RoyalsOn||!a.Packs.SequenceEqual(new[]{100,500,1000}))throw new Exception("Royals catalogue wrong");
+    var id=VaultAccount.RequestId();
+    await Ok(a.Buy("av","dragon",id),"Buy");
+    if(!a.Owns("av","dragon")||a.Crowns!=30)throw new Exception("Buy didn't apply: "+a.Crowns);
+    await Ok(a.Buy("av","dragon",id),"Retried buy");
+    if(a.Crowns!=30)throw new Exception("A retried requestId charged twice");
+    await Refused(a.Buy("av","dragon"),"You already own that.");
+    await Ok(a.Equip("av","dragon"),"Equip");
+    if(a.Wearing("av")!="dragon"||a.Look("av")!="dragon")throw new Exception("Equip didn't apply");
+    await Ok(a.Buy("bd","silver"),"Buy border");await Ok(a.Equip("bd","silver"),"Wear border");
+    if(a.Crowns!=15||a.Wearing("bd")!="silver")throw new Exception("Border wrong");
+    await Ok(a.Equip("bd",""),"Take off");if(a.Wearing("bd")!="")throw new Exception("Take off didn't apply");
+    await Refused(a.Buy("bd","gold"),"Not enough Crowns.");
+    await Refused(a.Buy("bd","ember"),"This item requires Royals.");
+    await Refused(a.Equip("acc","halo"),"You do not own that yet.");
+    await Ok(a.Buy("gift","rose"),"Buy gifts");if(a.GiftsLeft("rose")!=3||a.Crowns!=5)throw new Exception("Gift pack wrong");
+    await Ok(a.RoyalBuy("av","phoenix"),"Unlock with Royals");
+    if(!a.Owns("av","phoenix")||a.Royals!=50)throw new Exception("Royals unlock wrong: "+a.Royals);
+    await Refused(a.RoyalBuy("acc","suncrest"),"Not enough Royals.");
+    await Ok(a.Equip("av","phoenix"),"Equip Royals item");
+    await Ok(a.LoadShop(),"Reload");if(a.Wearing("av")!="phoenix"||a.Crowns!=5||a.Royals!=50)throw new Exception("Not saved on the site");
+    await Ok(a.Equip("av","panda"),"Free avatar"); // back to the seeded look, so the account check can follow on the same fixture
+    await a.SignOut();if(a.SignedIn)throw new Exception("Still signed in");
+    Console.WriteLine("C# shop OK: catalogue, buy with Crowns, equip, take off, refusals, retry once, Royals unlock");
  }
  static async Task Main(string[] args){
     VaultWire.Check(File.ReadAllText("Unity6/Assets/Resources/Wire.json"));
@@ -200,6 +235,7 @@ class Check{
     if(args.Contains("account")){await AccountCheck();return;}
     if(args.Contains("servers")){await ServersCheck();return;}
     if(args.Contains("site")){await SiteCheck();return;}
+    if(args.Contains("shop")){await ShopCheck();return;}
     if(!args.Contains("local"))return;
     var faults=new Faults();
     using var a=new VaultLink(new Uri(VaultLink.Loopback),faults,u=>u.AbsoluteUri=="ws://127.0.0.1:3194/play");
