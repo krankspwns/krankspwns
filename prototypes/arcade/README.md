@@ -57,6 +57,8 @@ In local Last Train rooms, eligible travellers can choose Listen at door during 
 
 Eliminated travellers can choose Ghost climb. Starting closes the unused whisper option. Use WASD or arrows to move, Space to jump and Q or E to turn. Gold platforms save checkpoints. Back returns to the table and Resume climb restores the current attempt in the same session. At the peak, choose one role to reveal on the private card.
 
+In Last Train local rooms, choose Reactions during social phases. Suspicion pins shows public totals. Your private card identifies your own pin and personal quest. After the journey, choose Journey summary for roles, awards, quests, weighted ballots, night actions and session standings.
+
 Opening the built arcade player without the launcher selects offline practice. All six practice tables run in C#. Characters, Shop and Royal Shop work offline with session-only free equipment and preview-only paid items. Use the Node launcher for local rooms. The Grand Con is a playtest with 5–12 seats including bots. In the museum briefing choose Practice tasks to rehearse or Enter museum to play. Click a room on the map or choose its name from the actions. The build script uses Node for validation. The original JS version remains available for comparison. The tests exercise the data exchanged with Unity. They do not run the Unity player.
 
 ## Remaining acceptance work
