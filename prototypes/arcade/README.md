@@ -84,6 +84,8 @@ In Last Train local rooms, choose Reactions during social phases. Suspicion pins
 
 In The Grand Con, the host can start voting after ten seconds of discussion. Seal your vote within 25 seconds. Unsealed choices count as skips, including when play resumes after the deadline. The verdict lasts eight seconds.
 
+In The Grand Con, use arrows to select a wire plug, memory tile or circuit tile and Enter or Space to activate it. Press R to replay the memory sequence. Reopen an expired job to try again.
+
 In The Grand Con, start scanner drags inside the pad or use the arrow keys. Scan all five numbered marks in any order. Watch again clears the memory sequence input and leaves the deadline unchanged.
 
 In The Grand Con, drag the upper view horizontally and vertically to look around. On touch devices, hold the circular stick on the left to walk. Move it partway to slow down. A second finger can turn the camera while you walk. Release the stick to stop.

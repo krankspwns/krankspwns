@@ -12,6 +12,12 @@ No game has native player sign-off yet. Offline checks cover rules and menu rout
 | Gallery | C# practice for 4–12 seats with eight illustrated cases, opening artwork and seller statements, rotating forgers, guided and timed turns, editable claims, private bot audits, animated verdicts and clue reveals, case files and team standings with confetti | Unity player checks, artwork and reveal animation review, live room timing and owner-authorized rooms |
 | Shared | 46 converted avatars with four fitting room clips each, 14 priced accessories with animated try-on and simulated owned equipment, prototype stages, private views, six practice guides with 18 interactive examples and optional turn hints, saved motion and effects choices, privacy muting, English and Chinese practice menus, native practice routing, desktop menu, character selector, shop previews, local room service and direct C# guest client | Native socket verification, legacy UI and animation parity, avatar equipment, accessibility, audio, guided turns on the table, per-game translations, touch and mobile builds, guest/account access, inventory, progression, friends, invites, shops and room services |
 
+## The Grand Con museum controls
+
+Grand Con `1bb47fd` adds keyboard selection and activation for wires, memory and circuits. Wires show progress in all three languages. Live tasks explain how to retry after the 90-second limit. Tests cover keyboard completion, replay during memory play, flash input locking, translations, expiry and reopening.
+
+All 4,096 circuit configurations, 400 puzzle completions and 48 match comparisons passed. The integrated suite passed 24 scenarios with 3,569 actions, launch, asset, room and rule tests. Unity reference compilation produced 16 warnings and no errors. Keyboard focus, touch, timing and layout still need player checks. Gallery private evidence and phase timing are next. Performance remains on hold.
+
 ## The Grand Con meeting deadlines
 
 Grand Con `2845a33` resolves an expired vote before bots can act. The regression test reproduced late bot votes after a gap in polling. Sealed votes now count and all missing ballots become skips. Discussion shows the countdown to the host's early voting control. Ghost chat shows the remaining public phase time without receiving meeting messages or individual votes.
