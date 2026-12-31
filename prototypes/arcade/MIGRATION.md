@@ -12,6 +12,14 @@ Active migration covers Last Laugh, Hidden Alliance, Crown Clash and Last Train.
 | Gallery | C# practice for 4–12 seats with eight illustrated cases, opening artwork and seller statements, rotating forgers, guided and timed turns, editable claims, private bot audits, animated verdicts and clue reveals, case files and team standings with confetti | Unity player checks, artwork and reveal animation review, live room timing and owner-authorized rooms |
 | Shared | 46 converted avatars with four fitting room clips each, 14 priced accessories with animated try-on and simulated owned equipment, prototype stages, private views, six practice guides with 18 interactive examples and optional turn hints, saved motion and effects choices, privacy muting, English and Chinese practice menus, native practice routing, desktop menu, character selector, shop previews, local room service and direct C# guest client | Native socket verification, legacy UI and animation parity, avatar equipment, accessibility, audio, guided turns on the table, per-game translations, touch and mobile builds, guest/account access, inventory, progression, friends, invites, shops and room services |
 
+## Local guest seat recovery
+
+Shared runtime `115e28c` and arcade `87a4992` support a short reconnect attempt for the direct C# client in Crown Clash and Last Train. The local service retains a detached seat for up to 12 seconds. The client fetches the current state without resending the failed input. The service rotates the in-memory handle on recovery and refuses connected, expired and explicitly released seats. The four active branches now carry the same shared runtime.
+
+The C# socket harness recovered both host and guest seats, Crown pockets and an unsent draft. Its hand test now checks private pockets and places all seven cards before locking. The service test covered a lost response after adding a bot, expiry with a shortened test timer, rotation, explicit leave and lobby cleanup. All four standalone source sets and the integrated source compiled against Unity references. Collection, asset, arcade practice, launch, isolated room and rules checks passed.
+
+These tests used Linux local sockets. The optional direct client still needs macOS player checks. Recovery does not span process restarts or restore a session through the default JS adapter. Hidden Alliance and Last Laugh still need authorized room support. No performance handoff.
+
 ## Last Train private team messages
 
 Train `2d01df2` and the arcade adapter add an unread badge and newest-first Team chat tab for living saboteurs on their night turn. Viewing the tab marks incoming messages read locally. Own replies do not count. A new night or journey resets the count. A rejected message triggers a room refresh without resubmission.
