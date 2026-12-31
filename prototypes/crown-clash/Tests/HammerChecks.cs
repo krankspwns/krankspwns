@@ -37,6 +37,7 @@ partial class Parity {
 sealed partial class CrownMatch {
     public static void CheckDoubleHit(){
         CheckDoubleHit(4,"fist",new[]{0,1440,1680,1900,2700,3350});
+        CheckDoubleHit(3,"comet",new[]{0,1700,1810,2030,3110});
         CheckDoubleHit(8,"cannon",new[]{0,1100,1440,1710,1980,2880});
     }
     static void CheckDoubleHit(int rounds,string style,int[] samples){
