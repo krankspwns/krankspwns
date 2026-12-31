@@ -44,7 +44,7 @@ public sealed partial class TrainMatch {
     string Name(int i)=>i<0?"Skip":names[i];
     bool Passenger(int i)=>roles[i]==10||roles[i]==11||roles[i]>=3&&roles[i]<=5;
     public TrainMatch(string avatar,Random random=null){
-        if(!string.IsNullOrEmpty(avatar))actors[0]=avatar;
+        PracticeSeats.Equip(actors,avatar);
         rng=random??new Random();
     }
     void Start(int role){
