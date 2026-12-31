@@ -38,6 +38,7 @@ sealed partial class CrownMatch {
     public static void CheckDoubleHit(){
         CheckDoubleHit(4,"fist",new[]{0,1440,1680,1900,2700,3350});
         CheckDoubleHit(7,"shark",new[]{0,2030,3110,3751,4811});
+        CheckDoubleHit(0,"ninja",new[]{0,1540,2470,3013,3353,3900});
         CheckDoubleHit(3,"comet",new[]{0,1700,1810,2030,3110});
         CheckDoubleHit(14,"meteors",new[]{0,1240,1880,2000,2500,3300});
         CheckDoubleHit(14,"meteors",new[]{0,1220,1280,1880,1960,2050,3260},2);
