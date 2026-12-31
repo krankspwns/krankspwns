@@ -11,6 +11,13 @@ public partial class Encounter {
     sealed class Kill { public string left,right; public int kind; public float at; }
     readonly List<Kill> feed=new();
 
+    float BannerY=>106+(paint.H-390)*.3f;
+    // Names step aside while a banner is up, so neither is written over the other.
+    bool UnderBanner(Vector2 s,float half,float tall){
+        if(Time.unscaledTime-bannerAt>=3)return false;
+        float wide=Mathf.Max(Mathf.Min(paint.Width(banner,45.5f),paint.W-250),paint.Width(bannerSub,15.2f,0))/2+8;
+        return Mathf.Abs(s.x-paint.W/2)<wide+half&&s.y>BannerY-26&&s.y-tall<BannerY+42;
+    }
     void Announce(string title,string sub,string tone=""){banner=title.ToUpperInvariant();bannerSub=sub;bannerTone=tone;bannerAt=Time.unscaledTime;}
     void Tell(string text){note=text;noteAt=Time.unscaledTime;}
     bool News(JToken p,string id,string key,long now,long limit=500){return Fresh2(id+key,Ms(p,key),now,limit);}
@@ -152,7 +159,7 @@ public partial class Encounter {
         paint.Over();
         float b=time-bannerAt;
         if(b<3.1f){
-            float t=Clamp01(b/.45f),grow=1+.35f*Pow(1-t,3)*Cos(t*4),a=Min(1,t*2.5f),y=106+(paint.H-390)*.3f;
+            float t=Clamp01(b/.45f),grow=1+.35f*Pow(1-t,3)*Cos(t*4),a=Min(1,t*2.5f),y=BannerY;
             if(bannerTone is "golden" or "obsidian"){float bw=Max(paint.Width(banner,27),paint.Width(bannerSub,15.2f,0))+72;paint.Put("banner_"+bannerTone,mid-bw/2,y-24,bw,70,a);}
             float size=(bannerTone is "golden" or "obsidian"?27:45.5f)*grow;float fit=Min(1,(paint.W-250)/paint.Width(banner,size));
             paint.Text(banner,mid,y,size*fit,Alpha(bannerTone switch{"gold"=>Hex(0xffd45e),"red"=>Hex(0xff8261),"golden"=>Hex(0xffd56f),"obsidian"=>Hex(0xcf9aff),_=>White},a));

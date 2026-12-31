@@ -122,15 +122,19 @@ public partial class Encounter
         float yaw=orbit*Deg2Rad+(lookBack?PI:0),dx=Sin(yaw),dz=Cos(yaw),floor=ClassicFootY(feet)-.018f,height=feet.y-.018f,speed=new Vector2(Num(p,"dx"),Num(p,"dz")).magnitude;
         bool out0=Lies(p,now),first=Hands&&!Yes(p,"returnTrip")&&!Yes(p,"robot"),grounded=Abs(height-floor)<.05f;float slide=Sliding(p,now),hurt=Yes(p,"hit")?Max(0,1-(now-Ms(p,"hit"))/480f):0;
         if(grounded&&slide==0&&speed>.6f&&Ms(p,"stun")<=now)gait+=dt*speed*1.42f;
-        float jolt=0;
+        // Your own slam or spear landing punches the lens and dips the view.
+        float pulse=0,slamDip=0;
+        if(p["slam"] is JObject slam&&now-Ms(slam,"at") is >=0 and <620){long since=now-Ms(slam,"at");pulse=1-Rise(0,245,since);slamDip=1-Rise(70,380,since);}
+        if(snapshot["world"]?["plunges"] is JArray hits)foreach(var d in hits)if(Name(d,"by")==link.id&&now>=Ms(d,"land"))pulse=Max(pulse,1-Rise(0,220,now-Ms(d,"land")));
+        float jolt=pulse*.8f;
         if(snapshot["world"]?["guards"] is JArray guards)foreach(var g in guards){float far=Away(p,g);if(Yes(g,"slam"))jolt=Max(jolt,Max(0,1-(now-Ms(g,"slam"))/520f)*Max(0,1-far/16));if(Name(g,"mode")=="hunt")jolt=Max(jolt,Pow(Abs(Cos(Num(g,"steps")*2.1f)),14)*Max(0,1-far/11)*.3f);}
-        if(snapshot["world"]?["plunges"] is JArray plunges)foreach(var d in plunges)if(Name(d,"by")==link.id&&now>=Ms(d,"land"))jolt=Max(jolt,.8f*(1-Rise(0,220,now-Ms(d,"land"))));
         jolt=Max(jolt,Max(hurt*.55f,Yes(p,"landed")&&now-Ms(p,"landed")<140?.35f:0));
         Vector3 eye,aim;float t=sceneTime,roll=0;
         if(first){
             float bob=grounded?(1-slide)*Min(1,speed/4.65f):0;crouch+=(slide*.72f-crouch)*Min(1,dt*15);
             eye=new Vector3(feet.x,1.48f-crouch+height-poses[link.id].squash*.13f+Abs(Sin(gait))*.04f*bob,feet.z);
             float pitch=lookPitch;
+            if(slamDip>0&&!lookBack&&!out0){pitch+=Min(0,-.72f-pitch)*slamDip;eye.y-=.19f*pulse;}
             if(p["dive"] is JObject dive&&!lookBack){eye.y=height+1.48f;if(Yes(dive,"land")){float tilt=Atan2(Num(dive,"y")-eye.y,Max(1.5f,Away(dive,p)));pitch+=(tilt-pitch)*Rise(0,100,now-Ms(dive,"release"));}}
             aim=eye+new Vector3(dx,Tan(pitch),dz);
             float strafe=(Num(p,"dx")*Cos(yaw)+Num(p,"dz")*Sin(yaw))/4.65f;
@@ -161,7 +165,7 @@ public partial class Encounter
         view.transform.position=eye;view.transform.LookAt(aim);if(roll!=0)view.transform.Rotate(0,0,roll*Rad2Deg,Space.Self);
         float wide=first?72+(Ms(p,"dash")>now-240||Ms(p,"slide")>now-300?9:5*Min(1,Num(p,"run")/1000))+(Ms(p,"boost")>now?6:0)+(Yes(p,"hook")||Ms(p,"launch")>now-500?9:0):59;
         if(Yes(p,"bounce")&&Ms(p,"bounce")>now-650)wide+=7*(1-Rise(100,650,now-Ms(p,"bounce")));
-        fovNow+=(wide-fovNow)*Min(1,dt*10);view.fieldOfView=fovNow;view.nearClipPlane=first?.08f:.19f;
+        fovNow+=(wide+pulse*8-fovNow)*Min(1,dt*10);view.fieldOfView=fovNow;view.nearClipPlane=first?.08f:.19f;
         Shader.SetGlobalVector("_SightTarget",first?Vector4.zero:new Vector4(feet.x,feet.y+.82f,feet.z,1));
     }
     // Hands need the HD map's materials. The older map stays in chase view.

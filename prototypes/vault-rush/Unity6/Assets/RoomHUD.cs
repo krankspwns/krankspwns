@@ -374,8 +374,8 @@ public partial class Encounter {
             var tone=team?ally?Jade:Coral:Hex(0xffcc69);
             float limit=Yes(q,"robot")?300:FullHP(q),hp=flat?0:q["hull"]!=null&&q["hull"].Type!=JTokenType.Null?Num(q,"hull"):Num(q,"hp",limit);
             string health=flat?"KO":Count(CeilToInt(hp))+(limit!=100?"/"+Count((int)limit):"")+(Yes(q,"robot")?" Hull":" HP"),gold=Count(Haul(q))+" G";
-            if(at3.z>19){float bw=paint.Width(name,10)+12;paint.Put("white",pos.x-bw/2,pos.y-18,bw,16,Hex(0x180e21,.88f));paint.Text(name,pos.x,pos.y-10,10,team?tone:White);continue;}
-            float wn=paint.Width(name,13.5f),wh=paint.Width(health,12.2f),wg=paint.Width(gold,12.2f),wide=Max(wn,wh+wg+7)+16,x=pos.x-wide/2,y=pos.y-50;float fade=flat?.65f:1;
+            if(at3.z>19){float bw=paint.Width(name,10)+12;if(UnderBanner(pos,bw/2,18))continue;paint.Put("white",pos.x-bw/2,pos.y-18,bw,16,Hex(0x180e21,.88f));paint.Text(name,pos.x,pos.y-10,10,team?tone:White);continue;}
+            float wn=paint.Width(name,13.5f),wh=paint.Width(health,12.2f),wg=paint.Width(gold,12.2f),wide=Max(wn,wh+wg+7)+16,x=pos.x-wide/2,y=pos.y-50;if(UnderBanner(pos,wide/2+5,53))continue;float fade=flat?.65f:1;
             paint.Pill("tag",x-5,y-3,wide+10,53,fade,.22f);
             paint.Put("white",x+6,y+40.5f,wide-12,4,new Color(.17f,.14f,.2f,fade));
             paint.Put("white",x+6,y+40.5f,(wide-12)*Clamp01(hp/limit),4,hp<=.3f*limit?Hex(0xff5a45):Hex(0x5fdc62));

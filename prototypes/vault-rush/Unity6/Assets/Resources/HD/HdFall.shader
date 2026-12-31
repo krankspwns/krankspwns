@@ -28,6 +28,8 @@ Shader "Vault/HD Fall"
       float2 u=i.uv;float s=Foam(float2(u.x*9.,u.y*5.+_HdTime*1.9))*.6+Foam(float2(u.x*23.,u.y*11.+_HdTime*3.1))*.4,side=smoothstep(0.,.13,u.x)*(1.-smoothstep(.87,1.,u.x));
       float3 c=lerp(_Low.rgb,_High.rgb,s*s);float a=.71+.45*s;
       if(_Molten>.5){c=lerp(float3(.38,.004,0.),lerp(_Low.rgb,_High.rgb,smoothstep(.44,.84,s)),smoothstep(.12,.43,s));a=1.;}
+      // The web sheet stops at a ruler-straight line. Break it into a soft, moving crest.
+      float lip=1.-.11*Foam(float2(u.x*8.,_HdTime*.7));side*=1.-smoothstep(lip-.09,lip,u.y);
       return Veil(Out(c),saturate(side*smoothstep(0.,.45,u.y)*a),i.clip);
    }
    ENDHLSL
