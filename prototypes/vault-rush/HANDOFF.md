@@ -230,3 +230,28 @@ The classic benchmark uses the crowded E combat camera with the new world loaded
 Balanced, high and ultra now show the web game's HD map. Previous keeps the older scenery. Use `-classicMap` or `VAULT_MAP=classic` to compare. `HdCodec.cs` unpacks the web files, `HdMap.cs` draws them, `HdPlay.cs` connects them to the game, and the shaders are in `Resources/HD`. Collisions still come from the Classic model and Obstacles.json, whose looks are hidden. Refresh the files with `Tools/hd/refresh.py` after the web map changes.
 
 Checked without Unity: the C# compiled against older Unity 2021 references, all 33 shader versions compiled with a generic HLSL compiler, and the loader's own draw list was replayed in a browser next to the web map for the 19 inspect views. Not checked: Unity import, Metal, blending of water, mist and glow against the scene, real shadows and speed. Characters, Guardians, gear and gems still have their earlier look, and web-only gameplay is still missing.
+
+## Phones • iPhone and Android builds
+
+`Assets/Editor/VaultBuild.cs` builds the phone players (menu Vault Rush › Build iPhone / Build Android, or `-executeMethod VaultBuild.IOS` / `VaultBuild.Android`). It sets landscape only (either way round), full screen into the safe area, the app name **Vault Rush**, bundle ID **com.krankspwns.vaultrush** (the Expo app has none; override with `VAULT_BUNDLE_ID`), IL2CPP ARM64 and Internet permission on Android, and the enhanced pipeline of the Mac's plus build. Every player setting is put back after the build, and `Tools/phones/build.sh` restores committed ProjectSettings if Unity still rewrites them and they were clean before. `Assets/Phone.cs` keeps phones landscape, at 60 FPS (Unity's phone default is 30) and on the Ultra quality level the Mac's Balanced was checked at. On phones Encounter starts in room mode with Balanced, and the entry card, lobby and menus take touch through Unity's touch-to-mouse simulation.
+
+Install Unity Hub's iOS Build Support and Android Build Support (with OpenJDK, SDK and NDK) for 6000.0.62f1 and Xcode. Signing comes only from the environment. Never put a team ID, keystore or password in the repo, a commit or a report. Use a fresh ID each time, from prototypes/vault-rush.
+
+```bash
+run=phones-$(date +%Y%m%d-%H%M%S)
+# iPhone: an Xcode project. Without VAULT_IOS_TEAM_ID choose the team in Xcode's Signing tab.
+VAULT_IOS_TEAM_ID=YOURTEAMID bash Tools/phones/build.sh "$run" ios
+open "BenchRuns/$run/ios/Xcode/Unity-iPhone.xcodeproj"   # select the iPhone, then Product › Run
+# Android: a debug-signed APK for a test phone with USB debugging on.
+bash Tools/phones/build.sh "$run" android
+adb=/Applications/Unity/Hub/Editor/6000.0.62f1/PlaybackEngines/AndroidPlayer/SDK/platform-tools/adb
+"$adb" devices
+"$adb" install -r "BenchRuns/$run/android/VaultRush.apk"
+"$adb" logcat -s Unity
+```
+
+For a release Android build keep the keystore outside the checkout (the script refuses one inside it) and type the passwords without echo: `read -rs VAULT_ANDROID_KEYSTORE_PASS; export VAULT_ANDROID_KEYSTORE_PASS`, then `VAULT_ANDROID_KEYSTORE=~/Keys/vaultrush.keystore VAULT_ANDROID_KEY_ALIAS=vaultrush VAULT_ANDROID_BUNDLE=1 VAULT_BUILD_NUMBER=2 bash Tools/phones/build.sh "$run" android` makes `VaultRush.aab`. `VAULT_DEVELOPMENT=1` makes a development player for logs and the profiler. `VAULT_VERSION` and `VAULT_APP_NAME` override the version and name.
+
+The owner provides an Apple ID in Xcode (a free personal team installs on their own iPhone for seven days; TestFlight needs the paid Apple Developer Program), the team ID, an iPhone with Developer Mode on and the Mac trusted, an Android phone with USB debugging, and for Google Play a Play Console account and a backed-up upload keystore.
+
+Not verified: no Unity, Xcode or device has run any of this. Check that both players build without shader errors (Vulkan, with the GLES3 fallback, and Metal), that the app opens in landscape and never rotates to portrait, that the entry card sits inside the notch and home indicator on iPhone and the cutout on Android, that taps work on Create room, Map, Sign in and the name and room fields with the phone keyboard, the frame rate on the lobby, memory and load time on first play, and heat after ten minutes. **Rooms are blocked on a phone:** VaultLink only allows the loopback test gateway, so Create room on a phone shows "Gateway unavailable" and Back. A phone needs an approved https test gateway before the touch stick, aim and action buttons can be checked in a run. No URL scheme is registered, so the Expo app keeps `krankspwns`.
