@@ -184,11 +184,13 @@ public sealed partial class PartyTable {
                         if(local.watch!=null)foreach(var row in local.watch)
                             Expect(row.hand!=table.pending.cards&&(live.watch==null||live.watch.All(other=>other.hand!=row.hand)),"Shared spectator hand");
                         if(sample=="joker-watch")Expect(local.watch.Length>3&&visual.cards.Length==0,"Observer pages");
-                        else Expect(local.watch==null&&local.last.Value.received==(sample=="joker-got"),"Wrong draw note");
+                        else Expect(local.watch==null&&local.last.Value.received==(sample!="joker-lost"),"Wrong draw note");
                         staged=sample;
                         return;
                     }
                     var result=(JokerFinal)visual.activity;
+                    if(sample=="joker-recent")Expect(result.book.recent&&result.book.events.Length>0&&
+                        result.book.events.All(e=>e.rank!="JK"),"Missing public pair events");
                     Expect(table.pending.activity is JokerCircle&&result.book.total==26&&
                         result.order.Last()==visual.active&&result.book.Pages>=2&&
                         result.book.page==(sample=="joker-final"?-1:0),"Joker reveal or pair pages");
@@ -319,7 +321,7 @@ public sealed partial class PartyTable {
                 Expect(table.Dispatch(table.pending,action),"Unexpected desktop fallback");
                 actions++;
             }
-            Expect(seen.Count==238&&seen.Contains("bridge-review")&&seen.Contains("bridge-history")&&seen.Contains("train-awards")&&seen.Contains("calls-first")&&seen.Contains("calls-final")&&seen.Contains("ballot-zh")&&seen.Contains("ballot-zht")&&seen.Contains("floor-zh")&&seen.Contains("floor-zht")&&seen.Contains("museum-history-zh")&&seen.Contains("museum-history-zht")&&seen.Contains("brief-zh")&&seen.Contains("brief-zht")&&seen.Count(k=>k.StartsWith("guide-"))==12&&seen.Contains("language-zh")&&seen.Contains("language-zht")&&seen.Count(k=>k.StartsWith("hint-"))==6&&seen.Count(k=>k.StartsWith("example-"))==12&&!tutorial.Open&&seen.Contains("museum-close")&&seen.Contains("museum-guests")&&seen.Count(IsGallerySample)==5&&seen.Contains("train-aisle")&&seen.Contains("train-cabin")&&seen.Count(IsTrainSample)==13&&seen.Contains("joker-seating")&&seen.Count(IsJokerPrivateSample)==3&&seen.Contains("joker-final")&&seen.Contains("joker-pairs")&&seen.Contains("last-laugh-three")&&seen.Contains("last-laugh")&&seen.Contains("bridge-bid")&&seen.Contains("bridge-call")&&seen.Contains("bridge-lead")&&seen.Contains("museum-briefing")&&seen.Contains("crown-calls")&&seen.Contains("crown-showdown")&&seen.Contains("gallery-claims")&&seen.Contains("gallery-ballot")&&staged==null,"Missing capture");
+            Expect(seen.Count==241&&seen.Contains("joker-recent")&&seen.Contains("joker-flip")&&seen.Contains("joker-calm")&&seen.Contains("bridge-review")&&seen.Contains("bridge-history")&&seen.Contains("train-awards")&&seen.Contains("calls-first")&&seen.Contains("calls-final")&&seen.Contains("ballot-zh")&&seen.Contains("ballot-zht")&&seen.Contains("floor-zh")&&seen.Contains("floor-zht")&&seen.Contains("museum-history-zh")&&seen.Contains("museum-history-zht")&&seen.Contains("brief-zh")&&seen.Contains("brief-zht")&&seen.Count(k=>k.StartsWith("guide-"))==12&&seen.Contains("language-zh")&&seen.Contains("language-zht")&&seen.Count(k=>k.StartsWith("hint-"))==6&&seen.Count(k=>k.StartsWith("example-"))==12&&!tutorial.Open&&seen.Contains("museum-close")&&seen.Contains("museum-guests")&&seen.Count(IsGallerySample)==5&&seen.Contains("train-aisle")&&seen.Contains("train-cabin")&&seen.Count(IsTrainSample)==13&&seen.Contains("joker-seating")&&seen.Count(IsJokerPrivateSample)==5&&seen.Contains("joker-final")&&seen.Contains("joker-pairs")&&seen.Contains("last-laugh-three")&&seen.Contains("last-laugh")&&seen.Contains("bridge-bid")&&seen.Contains("bridge-call")&&seen.Contains("bridge-lead")&&seen.Contains("museum-briefing")&&seen.Contains("crown-calls")&&seen.Contains("crown-showdown")&&seen.Contains("gallery-claims")&&seen.Contains("gallery-ballot")&&staged==null,"Missing capture");
         }
         Console.WriteLine("24 six-game practice checks passed with "+actions+" actions");
     }

@@ -32,6 +32,10 @@ public sealed partial class PartyTable {
     }
     View savedTrain;
     View savedJoker;
+    float jokerAge;
+    partial void SampleJokerTime(ref float age){
+        if(savedJoker!=null)age=jokerAge;
+    }
     int savedWatchPage;
     View savedMuseum;
     bool savedInspect;
@@ -149,6 +153,8 @@ public sealed partial class PartyTable {
             return;
         }
         if(IsJokerSample(sample)){
+            savedMotion=reduce;reduce=sample=="joker-calm";
+            jokerAge=sample=="joker-flip"||sample=="joker-calm"?.44f:2f;
             savedWatchPage=jokerWatchPage;jokerWatchPage=0;
             savedJoker=state;state=JokerFixture(state,sample);
             return;
@@ -462,7 +468,9 @@ public sealed partial class PartyTable {
                 int paper=0;
                 (int left,int top,int right,int bottom,int minimum)=key switch {
                     "joker-watch"=>(716,393,1235,690,500),
-                    "joker-got" or "joker-lost"=>(599,720,640,778,120),
+                    "joker-flip"=>(590,376,1238,502,400),
+                    "joker-recent"=>(447,363,549,711,300),
+                    "joker-got" or "joker-lost" or "joker-calm"=>(599,720,640,778,120),
                     "joker-final"=>(150,380,545,600,3000),
                     _=>(150,380,545,600,400)
                 };
@@ -472,6 +480,11 @@ public sealed partial class PartyTable {
                     if(pixel.r>200&&pixel.g>200&&pixel.b>180)paper++;
                 }
                 Expect(paper>minimum,"Missing card faces for "+key);
+                if(key=="joker-flip"||key=="joker-calm"){
+                    var draw=(JokerLocalTable)state.activity;
+                    Expect(draw.arrival>=0&&draw.last.Value.received&&reduce==(key=="joker-calm"),"Wrong private draw");
+                }
+                reduce=savedMotion;
                 jokerWatchPage=savedWatchPage;
                 state=savedJoker;savedJoker=null;
             }
