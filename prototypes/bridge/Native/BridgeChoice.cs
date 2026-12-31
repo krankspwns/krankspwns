@@ -8,6 +8,24 @@ sealed class BridgeChoice {
     public const string Denoms="CDHSN",Suits="SHDC",Ranks="AKQJT98765432";
     public readonly string phase;
     public BridgeReview past;
+    // A new turn owns a fresh press. A cancelled touch may still produce a
+    // synthetic MouseUp, so Button returning true is insufficient on its own.
+    string pressed;
+    public bool Pressing(string target)=>pressed!=null&&pressed==target;
+    int? finger;
+    float startX,startY;
+    public void BeginPress(string target,int? contact,float x,float y){
+        pressed=target;finger=contact;startX=x;startY=y;
+    }
+    public void TrackPress(int? contact,bool interrupted,float x,float y){
+        if(interrupted||finger!=contact||(x-startX)*(x-startX)+(y-startY)*(y-startY)>=64)
+            pressed=null;
+    }
+    public bool FinishPress(string target){
+        bool valid=Pressing(target);
+        pressed=null;
+        return valid;
+    }
     readonly string[] legal;
     public int level {get;private set;}
     public int index {get;private set;}=-1;
@@ -46,7 +64,29 @@ public sealed partial class PartyTable {
         3=>language.Pick("Spades","黑桃","黑桃"),
         _=>language.Pick("No Trump","无将","無將")
     };
-    bool BridgeOption(Rect rect,string label,bool enabled,bool selected=false){
+    bool BridgePress(BridgeChoice choice,Rect rect,string label,bool selected=false,bool hand=false,string key=null){
+        var e=Event.current;
+        var p=e.mousePosition;
+        string target=key??label;
+        bool begin=e.type==EventType.MouseDown&&e.button==0&&GUIUtility.hotControl==0&&rect.Contains(p);
+        if(begin||choice.Pressing(target)){
+            int? finger=null;
+            bool cancel=waiting||Input.touchCount>1||e.type==EventType.Ignore;
+            if(Input.touchCount==1){
+                var touch=Input.GetTouch(0);
+                finger=touch.fingerId;
+                cancel|=touch.phase==TouchPhase.Canceled;
+            }
+            if(begin)choice.BeginPress(target,finger,p.x,p.y);
+            // Layout and repaint events may have no pointer position.
+            if(cancel||e.isMouse)choice.TrackPress(finger,cancel,p.x,p.y);
+        }
+        bool release=e.type==EventType.MouseUp&&e.button==0&&choice.Pressing(target);
+        bool clicked=hand?GUI.Button(rect,GUIContent.none,GUIStyle.none):Button(rect,label,selected);
+        return release&&choice.FinishPress(target)&&clicked;
+    }
+    bool BridgeOption(Rect rect,string label,bool enabled,bool selected=false,BridgeChoice choice=null){
+        if(enabled&&choice!=null)return BridgePress(choice,rect,label,selected);
         if(enabled)return Button(rect,label,selected)&&!waiting;
         Box(rect,new Color(.09f,.16f,.2f));
         Label(rect,label,18,new Color(.58f,.65f,.69f));
@@ -87,19 +127,19 @@ public sealed partial class PartyTable {
         if(choice.phase=="bidding"){
             Label(new Rect(52,563,172,53),language.Pick("1. Number","1. 阶数","1. 階數"),20,Gold);
             for(int n=1;n<=7;n++)
-                if(BridgeOption(new Rect(230+(n-1)*143,563,134,53),n.ToString(),choice.CanBid(n),choice.level==n))choice.Level(n);
+                if(BridgeOption(new Rect(230+(n-1)*143,563,134,53),n.ToString(),choice.CanBid(n),choice.level==n,choice))choice.Level(n);
             Label(new Rect(52,629,172,53),language.Pick("2. Suit","2. 花色","2. 花色"),20,Gold);
             for(int i=0;i<5;i++){
                 string op=choice.level.ToString()+BridgeChoice.Denoms[i];
-                if(BridgeOption(new Rect(230+i*200,629,191,53),BridgeSuit(i),choice.Allows(op),choice.pick==op))choice.Select(op);
+                if(BridgeOption(new Rect(230+i*200,629,191,53),BridgeSuit(i),choice.Allows(op),choice.pick==op,choice))choice.Select(op);
             }
             index=choice.index;
             Label(new Rect(52,701,530,63),choice.level==0?
                 language.Pick("Choose a number, then a suit or No Trump.","先选阶数，再选花色或无将。","先選階數，再選花色或無將。"):
                 language.Pick($"Your team needs {choice.level+6} tricks.",$"你方需要赢得 {choice.level+6} 墩。",$"你方需要贏得 {choice.level+6} 墩。"),19,Color.white);
             if(BridgeOption(new Rect(590,701,393,63),index<0?language.Pick("Confirm bid","确认叫牌","確認叫牌"):
-                language.Pick("Bid ","叫 ","叫 ")+choice.level+" "+BridgeSuit(BridgeChoice.Denoms.IndexOf(choice.pick[1])),index>=0,true))Send(index);
-            if(Button(new Rect(995,701,226,63),language.Pick("Pass","不叫","不叫"))&&!waiting)Send(System.Array.IndexOf(state.options,"Pass"));
+                language.Pick("Bid ","叫 ","叫 ")+choice.level+" "+BridgeSuit(BridgeChoice.Denoms.IndexOf(choice.pick[1])),index>=0,true,choice))Send(index);
+            if(BridgePress(choice,new Rect(995,701,226,63),language.Pick("Pass","不叫","不叫")))Send(System.Array.IndexOf(state.options,"Pass"));
         }else if(choice.phase=="calling"){
             for(int row=0;row<4;row++){
                 float y=560+row*54;
@@ -107,7 +147,7 @@ public sealed partial class PartyTable {
                 for(int col=0;col<13;col++){
                     string code=BridgeChoice.Call(row,col);
                     var rect=new Rect(170+col*63,y,57,46);
-                    if(Button(rect,code[1]=='T'?"10":code[1].ToString(),choice.pick==code)&&!waiting)choice.Select(code);
+                    if(BridgePress(choice,rect,code[1]=='T'?"10":code[1].ToString(),choice.pick==code,key:code))choice.Select(code);
                     if(table.hand.Contains(code))Box(new Rect(rect.x+6,y+41,45,4),choice.pick==code?Ink:Gold);
                 }
             }
@@ -117,7 +157,7 @@ public sealed partial class PartyTable {
                 language.Pick("Underlined cards are yours. Call one to play solo.","下划线表示你的牌。选自己的牌将单独作战。","底線表示你的牌。選自己的牌將單獨作戰。"):
                 own?language.Pick("Your card. You will play solo.","这是你的牌，你将单独作战。","這是你的牌，你將單獨作戰。"):
                 language.Pick("The holder becomes your secret partner.","持牌者将成为你的秘密搭档。","持牌者將成為你的秘密搭檔。"),18,Color.white);
-            if(BridgeOption(new Rect(1005,684,220,75),index<0?language.Pick("Choose a card","选择一张牌","選擇一張牌"):language.Pick("Call ","指定 ","指定 ")+selected,index>=0,true))Send(index);
+            if(BridgeOption(new Rect(1005,684,220,75),index<0?language.Pick("Choose a card","选择一张牌","選擇一張牌"):language.Pick("Call ","指定 ","指定 ")+selected,index>=0,true,choice))Send(index);
         }else{
             string hint=state.handActions.Contains(-1)?(table.cards.Length>0?
                 language.Pick("Follow the led suit.","必须跟出首张牌的花色。","必須跟出首張牌的花色。"):
@@ -126,7 +166,7 @@ public sealed partial class PartyTable {
             Label(new Rect(58,574,748,61),hint,21,Gold);
             Label(new Rect(58,640,748,66),language.Pick("Tap a card to select it. Tap it again or press Play.",
                 "点选一张牌，再点一次或按出牌。","點選一張牌，再點一次或按出牌。"),19,Color.white);
-            if(BridgeOption(new Rect(833,604,377,84),index<0?language.Pick("Select a card","选牌","選牌"):language.Pick("Play ","出牌 ","出牌 ")+selected,index>=0,true))Send(index);
+            if(BridgeOption(new Rect(833,604,377,84),index<0?language.Pick("Select a card","选牌","選牌"):language.Pick("Play ","出牌 ","出牌 ")+selected,index>=0,true,choice))Send(index);
         }
     }
 }

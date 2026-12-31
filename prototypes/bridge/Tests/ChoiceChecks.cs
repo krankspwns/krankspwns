@@ -6,6 +6,22 @@ public sealed partial class BridgeMatch {
         void Require(bool ok,string message){
             if(!ok)throw new Exception(message);
         }
+        void CheckPress(BridgeChoice choice,string target){
+            int before=choice.index;
+            foreach(var invalid in new (int? id,bool cancel,float x)[]{(2,true,0),(3,false,0),(null,false,0),(2,false,8)}){
+                choice.BeginPress(target,2,0,0);
+                choice.TrackPress(invalid.id,invalid.cancel,invalid.x,0);
+                choice.TrackPress(2,false,0,0);
+                Require(!choice.FinishPress(target)&&choice.index==before,"Interrupted press");
+            }
+            foreach(var id in new int?[]{null,0,7}){
+                choice.BeginPress(target,id,10,20);
+                Require(!choice.FinishPress("other"),"Different target");
+                choice.BeginPress(target,id,10,20);
+                choice.TrackPress(id,false,13,24);
+                Require(choice.FinishPress(target)&&!choice.FinishPress(target),"Single press");
+            }
+        }
         var deal=new BridgeDeal(1,new Random(2));
         var all=deal.Options().Skip(1).ToArray();
         for(int high=0;high<=all.Length;high++){
@@ -40,9 +56,14 @@ public sealed partial class BridgeMatch {
         bid.Level(7);bid.Select("7N");
         v=match.Step(-2);
         Require(((BridgeTable)v.activity).choice==bid&&v.options[bid.index]=="7NT","Poll lost bid");
+        CheckPress(bid,"Pass");
+        CheckPress(bid,"Bid 7 No Trump");
+        bid.BeginPress("7",1,0,0);
         v=match.Step(bid.index);
         var call=((BridgeTable)v.activity).choice;
         Require(call.phase=="calling"&&call.index==-1,"Old bid carried into call");
+        Require(!call.FinishPress("7"),"Press crossed turn");
+        CheckPress(call,"Call SA");
         var grid=Enumerable.Range(0,52).Select(i=>BridgeChoice.Call(i/13,i%13)).ToArray();
         Require(grid.Distinct().Count()==52&&grid.First()=="SA"&&grid.Last()=="C2","Call layout");
         foreach(var code in grid){
@@ -55,6 +76,8 @@ public sealed partial class BridgeMatch {
         var hand=match.d.Hands[0];
         Require(play.index==-1&&play.Tap(hand[0])==-1&&play.Tap(hand[1])==-1,"Premature play");
         Require(play.Tap("ZZ")==-1&&play.pick==hand[1],"Illegal play");
+        CheckPress(play,hand[1]);
+        CheckPress(play,"Play "+hand[1]);
         int action=play.Tap(hand[1]);
         Require(action>=0&&v.options[action]==Card(hand[1]),"Second tap");
         v=match.Step(action);
