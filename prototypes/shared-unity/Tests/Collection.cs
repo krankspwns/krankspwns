@@ -13,7 +13,15 @@ class CollectionCheck {
         Check(home.routes.Length==6&&home.routes.Distinct().Count()==6);
         for(int group=0;group<3;group++){
             var view=room.Step(6+group);
+            int offset=group==0?4:3;
+            Check(view.fitting==offset&&view.options.Length-offset==(group==1?6:20));
             string first=view.actors[0];
+            for(int i=view.options.Length-1;i>=offset;i--){
+                var direct=room.Step(i);
+                Check(direct.names[0]==view.options[i]);
+                Check((FittingCatalog.Look(direct.actors[0])!=null)==(group<2));
+            }
+            view=room.Step(Array.IndexOf(view.options,view.names[0],offset));
             room.Step(0);
             Check(room.Step(1).actors[0]==first);
             do{
