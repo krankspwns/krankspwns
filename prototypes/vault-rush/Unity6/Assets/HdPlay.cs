@@ -41,7 +41,7 @@ public partial class Encounter
     }
     void DrawHd()
     {
-        if(hd==null)return;
+        if(hd==null||DrawStage())return;
         crowd.Clear();
         foreach(var actor in Online?actors.Values:party.Concat(cast))if(actor!=null&&actor.root&&actor.root.gameObject.activeInHierarchy)crowd.Add(actor.root.position);
         int stage=0;

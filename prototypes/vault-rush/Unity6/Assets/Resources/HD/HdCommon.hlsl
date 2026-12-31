@@ -8,7 +8,7 @@ float4 _HdSun,_HdSunColor,_HdUp,_HdDown,_HdAir,_HdTone,_HdEye,_HdSight,_HdPush[4
 TEXTURE2D(_HdSky); SAMPLER(sampler_HdSky);
 float3 Web(float3 v){return float3(v.x,v.y,-v.z);}
 float3 HdCamera(){return Web(_WorldSpaceCameraPos);}
-float2 SkySpot(float3 d){return float2(atan2(d.x,-d.z)*.1591549+.5,asin(clamp(d.y,-1.,1.))*.3183099+.5);}
+float2 SkySpot(float3 d){return float2(atan2(d.x,abs(d.z)<1e-6?1e-6:-d.z)*.1591549+.5,asin(clamp(d.y,-1.,1.))*.3183099+.5);}
 float3 SkyAt(float3 d,float lod){return SAMPLE_TEXTURE2D_LOD(_HdSky,sampler_HdSky,SkySpot(d),lod).rgb*_HdTone.rgb;}
 // Haze with distance, and mist that thickens down in the valley.
 float3 Air(float3 c,float3 p){

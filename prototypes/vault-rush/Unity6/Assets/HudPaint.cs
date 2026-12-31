@@ -9,7 +9,7 @@ public sealed class HudPaint
 {
     public struct Piece { public Rect uv; public Vector2 size; public Rect at; }
     struct Look { public string text; public Rect uv; public Vector2 pos,size; public float spin; public Color tint; public int font; public bool on; }
-    sealed class Slot { public RectTransform box; public RawImage art; public Text text; public Image ring; public Shadow shade; public Look look; }
+    sealed class Slot { public RectTransform box; public RawImage art; public Text text; public Image ring; public bool face; public Shadow shade; public Look look; }
     sealed class Layer { public Transform arts,texts,rings; public readonly List<Slot> art=new(),text=new(),ring=new(); public int a,t,r; }
     readonly Dictionary<string,Piece> pieces=new();
     readonly Layer[] layers=new Layer[2];
@@ -85,6 +85,7 @@ public sealed class HudPaint
     {
         var s=Take(to.art,ref to.a,to.arts,0);
         if(s.look.uv!=uv){s.look.uv=uv;s.art.uvRect=uv;}
+        if(s.face!=portrait){s.face=portrait;s.art.texture=portrait?faces:sheet;}
         if(s.look.tint!=tint)s.art.color=tint;
         Place(s,new Vector2(x+w/2,-(y+h/2)),new Vector2(w,h),spin,tint);
     }
@@ -102,6 +103,14 @@ public sealed class HudPaint
     {
         if(until<=from)return;var p=pieces[name];
         Quad(new Rect(p.uv.x+p.uv.width*from,p.uv.y,p.uv.width*(until-from),p.uv.height),p.at.x+dx+p.at.width*from,p.at.y+dy,p.at.width*(until-from),p.at.height,0,tint);
+    }
+    // A round portrait.
+    Texture2D faces; string[] faceNames; bool portrait;
+    public void Face(string name,float x,float y,float size)
+    {
+        if(!faces){faces=Resources.Load<Texture2D>("HUD/faces");faceNames=Resources.Load<TextAsset>("HUD/faces").text.Split(' ');}
+        int i=System.Array.IndexOf(faceNames,name);if(i<0)i=System.Array.IndexOf(faceNames,"fox");
+        portrait=true;Quad(new Rect((i%10*102+1)/1024f,1-(i/10*102+101)/512f,100/1024f,100/512f),x,y,size,size,0,Color.white);portrait=false;
     }
     // A capsule of any width. The round ends keep their shape.
     public void Pill(string name,float x,float y,float w,float h,float alpha=1,float cap=.5f,bool plain=false)

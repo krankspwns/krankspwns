@@ -41,7 +41,7 @@ Shader "Vault/HD Eye"
       float d=Edge(q);float2 sunk=q+float2(V3.x*side,V3.y)*.018;float d2=Edge(sunk);
       float2 h=sunk-float2(-.012,-.018)-float2(_Look.x*side,_Look.y)*.022,m=float2(h.x*.92+h.y*.39,h.y*.92-h.x*.39);float r=length(m*float2(.46,1.15)),e=smoothstep(.010,.098,r);
       float2 k=m*float2(.55,1.);float f1=Ring(k,46.,15.),f2=Ring(k,112.,24.),f3=Ring(k,15.,9.);
-      float fibre=.28+1.05*pow(f1,1.6)+.55*f2*f2+.25*(f3-.5);
+      float fibre=.28+1.05*pow(max(f1,0.),1.6)+.55*f2*f2+.25*(f3-.5);
       float3 iris=lerp(float3(1.35,.62,1.55),float3(.92,.10,1.30),smoothstep(.10,.55,e+.22*(f3-.5)));iris=lerp(iris,float3(.26,.02,.72),smoothstep(.55,1.,e+.15*(f1-.5)));iris*=fibre*1.3;
       iris+=float3(1.5,1.05,1.6)*(1.-smoothstep(0.,.16,abs(e-.34-.18*(f3-.5))))*(.25+.75*f1)*.45;
       float beat=.90+.10*sin(_HdTime*2.2);iris=lerp(iris,float3(2.1,1.75,2.2)*beat,(1.-smoothstep(0.,.34,e+.16*(f3-.5)))*(.88+.12*heat));
@@ -57,7 +57,7 @@ Shader "Vault/HD Eye"
       float2 q=(vP.xy-_Home.xy)/_Home.z,z=q-V3.xy*.16;float r=length(q);
       float2 t=z-float2(0.,.17);float hole=min(length(t)-.255,max(abs(z.x)-(.105-.20*(z.y+.1)),max(z.y-.12,-z.y-.54)));
       float e=saturate(hole/.62);float2 k=float2(z.x,(z.y+.06)*.72);float f1=Ring(k,48.,4.5),f2=Ring(k,120.,7.),f3=Ring(k,17.,3.);
-      float fibre=.30+1.05*pow(f1,1.6)+.50*f2*f2+.25*(f3-.5);
+      float fibre=.30+1.05*pow(max(f1,0.),1.6)+.50*f2*f2+.25*(f3-.5);
       float3 gem=lerp(float3(1.10,.24,1.45),float3(.50,.06,1.15),smoothstep(.12,.6,e+.2*(f3-.5)));gem=lerp(gem,float3(.12,.01,.42),smoothstep(.55,1.,e+.15*(f1-.5)));gem*=fibre*.92;gem*=lerp(.30,1.,smoothstep(0.,.13,hole));
       gem+=float3(1.4,.85,1.5)*exp(-max(hole,0.)*24.)*(.16+.26*f1+.20*heat);
       float3 light=lerp(float3(2.2,2.,2.2),float3(1.75,.95,1.8),smoothstep(-.13,-.02,hole+.03*(Soft(z*7.-float2(0.,_HdTime*.7))-.5)))*(.92+.08*sin(_HdTime*2.2)+.15*heat);
@@ -70,7 +70,7 @@ Shader "Vault/HD Eye"
       float2 lean=V3.xy/max(V3.z,.35),q=vP.xy-lean*.080;float r=length(q);
       float w=lerp(.056,.032,saturate(heat*.35-.4))+.003*sin(_HdTime*1.9),slit=pow(abs(q.x)/w,1.35)+pow(abs(q.y)/.180,1.7)-1.;
       float2 s1=float2(q.x,q.y*.62);float e=smoothstep(.05,.226,r);
-      float f1=Ring(s1,54.,13.),f2=Ring(s1,130.,20.),f3=Ring(s1,19.,7.),fibre=.30+1.05*pow(f1,1.7)+.55*f2*f2+.25*(f3-.5);
+      float f1=Ring(s1,54.,13.),f2=Ring(s1,130.,20.),f3=Ring(s1,19.,7.),fibre=.30+1.05*pow(max(f1,0.),1.7)+.55*f2*f2+.25*(f3-.5);
       float3 iris=lerp(float3(.28,1.05,1.15),float3(.03,.48,1.05),smoothstep(.15,.62,e+.20*(f3-.5)));
       iris=lerp(iris,float3(.06,.10,.62),smoothstep(.62,1.,e+.12*(f1-.5)));iris*=fibre*1.25;
       iris+=float3(.40,1.15,1.10)*(1.-smoothstep(0.,.13,abs(e-.36-.16*(f3-.5))))*(.25+.75*f1)*.60;

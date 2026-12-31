@@ -53,7 +53,7 @@ public sealed class VaultLink:IDisposable {
     readonly Func<Uri,bool> trusted;
     readonly Random random=new(419);
     public volatile string status="Checking server",input;
-    public volatile bool launch,disconnect,ready,failed;
+    public volatile bool launch,again,disconnect,ready,failed;
     public volatile int ping,gap,retries,packets;
     public readonly ConcurrentQueue<JObject> frames=new();
     public string id,code;
@@ -121,7 +121,14 @@ public sealed class VaultLink:IDisposable {
                     string phase=(string)room["phase"];
                     var grant=room["live"];room.Remove("live");
                     Offer(room);
-                    if(phase=="results"){status="Results";return;}
+                    if(phase=="results"){
+                        // Stay for the next run. Only the host can open the lobby again.
+                        status="Results";for(int i=0;i<10&&!again;i++)await Task.Delay(100,cancel);
+                        bool reopen=again;again=false;
+                        // A lost reply can leave the lobby already open. A second reset is then refused, so just look again.
+                        if(reopen)try{room=await Request("reset");failures=0;continue;}catch(Denied){}
+                        room=await Request("state");failures=0;continue;
+                    }
                     if(phase=="lobby"){
                         status="Lobby";await Task.Delay(400,cancel);
                         bool start=launch;launch=false;

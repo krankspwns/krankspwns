@@ -1,20 +1,18 @@
 {
-  "id": "hd-play-002",
-  "original_id": "hd-map-001",
+  "id": "hd-play-003",
+  "original_id": "hd-play-002",
   "mode": "quick",
-  "focus": "First Metal build of the HD map and the online match screen, items, bosses, hands and moves. Replaces hd-map-001. If that run has finished, reuse its HD1 to HD6 results. No timed suites.",
+  "focus": "Confirm the sky repair on Metal, then the first run of the shared avatars, suits, effects and the winners' podium. Replaces hd-play-002. Reuse earlier results that did not change. No timed suites.",
   "audit_checks": [
-    "HD1 Build log and every captured run: no shader errors, exceptions, missing pictures or 'HD distance shapes do not fit' warnings. Copy the 'HD map ready in' line for each profile.",
-    "HD2 Compare all 19 inspect views in balanced, high and ultra with the web HD map (public/vault, HD on). Note colour, brightness, missing or mirrored pieces, plants, light maps and sky direction. Previous must still show the older scenery.",
-    "HD3 Check water, mist, waterfalls, lamp glow and dust for wrong brightness, black boxes or hard edges.",
-    "HD4 Walk clip: pieces between camera and player open up, feet stay on the ground, player shadows fall on the stone and point away from the sun.",
-    "HD5 Check for flicker or popping where distant shapes change, and for grass appearing near the camera.",
-    "HD6 Record imported HD texture formats and total texture memory if available.",
-    "PL1 Play a local match with bots (Tools/net fixtures, never a live room). It must open in first person with HD on. Photograph bare hands, a punch from each hand, block, slide, hammer held, hammer hit, spear held, spear throw, medkit, net, magnet, crown and rocket ride. Hands must not be inside out, cut by the camera or missing. Compare with the web game in first person.",
-    "PL2 Switch to the character view (V or the view button). Check punch, hammer, throw, jump, landing, slide, knockout, rocket board and celebration. Feet stay on the ground and the body leans the same way as on the web.",
-    "PL3 Match screen: photograph health, score, clock, map, item buttons, pause menu, lobby and results on a wide window and a phone-shaped window. Report missing pictures or fonts.",
-    "PL4 Golden and Obsidian Guardians: photograph both at rest and one attack each. Check gems, chests, crates and supply drops.",
-    "PL5 Sounds: report any audio import error, and whether hits, pickups and banking play. Note anything far too loud or quiet.",
-    "PL6 Unity 6 import: list every warning for files under Resources/HD, Resources/HUD and Resources/Sound."
+    "S1 Sky: photograph views 1, 7 and 15 beside the web HD map. Clouds, colour gradient and far islands must show. If the sky is still flat cyan, report the skybox material, its pass list and any shader message.",
+    "S2 Look again at the waterfall top edge, forge base disk, ice and washed-out overview with the right sky.",
+    "S3 List every shader warning under Resources/HD. The five from hd-play-002 should be gone.",
+    "A1 Avatars: photograph all 46 in a row, front and side. Report spikes, holes, missing parts, wrong colours or parts that should be see-through (alien, dragon, fairy, ghost, goldlion, moonwolf, seraph, thundertiger, wizard).",
+    "A2 Walk, jog, run, jump and celebrate with fox, princess, robot, ghost and dragon. Feet on the ground, accessories on the head.",
+    "A3 Both robot suits: assembly, punch, tech skill, pulse and break. All four summoning crystals.",
+    "E1 Effects: hammer charge and hit, spear flight and hit, bomb, net, spring, return cannon, jump mushroom, banking ring and garden signs. Look for black boxes, hard edges and wrong brightness.",
+    "R1 Finish a real loopback match with 2, 6 and 12 seats, solo and team, using Tools/net fixtures and never a live room. Photograph the podium and scoreboard on a wide and a phone-shaped window, and Match awards. Include a team draw, which should show no podium.",
+    "R2 Host presses Back to lobby, then starts a second run. Both clients must follow, with no leftover podium, wrong lens, wrong sun or duplicate characters. Guest presses Leave room.",
+    "P1 Copy the HD map ready line and texture memory. Note any stall when the podium first appears."
   ]
 }

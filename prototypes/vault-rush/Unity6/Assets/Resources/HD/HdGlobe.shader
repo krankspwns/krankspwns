@@ -36,10 +36,10 @@ Shader "Vault/HD Globe"
       float3 deep=normalize(p+d*.55*nv);
       float3 g=deep;g.y+=.30*g.x;float r=acos(clamp(dot(normalize(g),normalize(float3(.25,.20,.95))),-1.,1.)),a=atan2(g.y,g.x);
       float cloud=Soft(deep*3.2+_HdTime*.02)*.6+Soft(deep*7.+3.)*.3+Soft(deep*15.)*.1;
-      float arm=pow(.5+.5*cos(a*2.-log(r+.16)*5.2-_HdTime*.10),2.)*exp(-r*1.35)*(.45+1.1*cloud);
+      float arm=pow(max(0.,.5+.5*cos(a*2.-log(r+.16)*5.2-_HdTime*.10)),2.)*exp(-r*1.35)*(.45+1.1*cloud);
       float band=smoothstep(.45,.0,abs(g.y*.9-.25*sin(g.x*2.+g.z)))*cloud;
       float3 c=lerp(float3(.012,.010,.060),float3(.10,.03,.26),cloud*1.2);
-      c+=float3(.34,.10,.78)*band*.55+float3(.95,.30,.80)*pow(band*cloud*1.5,3.)*.55;
+      c+=float3(.34,.10,.78)*band*.55+float3(.95,.30,.80)*pow(max(0.,band*cloud*1.5),3.)*.55;
       c+=lerp(float3(.42,.35,1.),float3(1.,.55,.85),smoothstep(.1,1.2,r))*arm*1.5+float3(1.,.86,.66)*exp(-r*r*26.)*1.7;
       c+=float3(.86,.90,1.)*(Stars(p,15.,.80)*1.25+Stars(deep,27.,.72)*.7);
       float f=.05+.95*pow(1.-nv,4.);

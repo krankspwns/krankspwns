@@ -23,6 +23,7 @@ public partial class VaultModel
     {
         if(enhanced && templates.TryGetValue(id,out var original)){
             root=UnityEngine.Object.Instantiate(original.root.gameObject).transform;
+            root.localScale=Vector3.one;root.gameObject.SetActive(true);
 
             // Templates may currently be the controlled player. Never inherit
             // the owner's additional silhouette material on another character.
@@ -38,6 +39,25 @@ public partial class VaultModel
         // A finished body when the HD map is on. The older look stays for comparison runs.
         if(!(Encounter.HdOn&&LoadDressed(id)))LoadBody(id);
         Rest();
+    }
+    // Finished with this one. The first of each kind is what others are copied from, so it is only put away.
+    public void Drop(){
+        Highlight(null);
+        if(templates.ContainsValue(this)){root.gameObject.SetActive(false);root.localScale=Vector3.one;}
+        else UnityEngine.Object.Destroy(root.gameObject);
+    }
+    // The space it takes at rest. Bare leaves out a headpiece of its own.
+    public Bounds Span(bool bare){
+        var all=new Bounds();bool any=false;var hat=bare&&kit!=null&&kit.headpiece>=0?bones[kit.headpiece]:null;
+        foreach(var part in root.GetComponentsInChildren<Renderer>(false)){
+            if(hat&&part.transform.IsChildOf(hat))continue;
+            var mesh=part is SkinnedMeshRenderer skin?skin.sharedMesh:part.GetComponent<MeshFilter>().sharedMesh;var b=mesh.bounds;var m=part.transform.localToWorldMatrix;
+            for(int i=0;i<8;i++){
+                var p=m.MultiplyPoint3x4(new Vector3((i&1)==0?b.min.x:b.max.x,(i&2)==0?b.min.y:b.max.y,(i&4)==0?b.min.z:b.max.z));
+                if(any)all.Encapsulate(p);else{all=new Bounds(p,Vector3.zero);any=true;}
+            }
+        }
+        return all;
     }
     bool highlighted;
     public void Highlight(Material mask){

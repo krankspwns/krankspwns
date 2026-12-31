@@ -162,7 +162,8 @@ public partial class Encounter {
         if(Screen.width<Screen.height){paint.Pill("note",mid-130,paint.H/2-20,260,42);paint.Text("Rotate to landscape",mid,paint.H/2,15,Amber);paint.Finish();sound.Mood(-1,0,Time.unscaledDeltaTime);return;}
         bool run=lobby!=null&&(string)lobby["phase"]=="run"&&localRunner!=null&&link!=null;
         ShowEntry(link==null);
-        if(!run)Waiting(mid);
+        if(Finished)Results();
+        else if(!run)Waiting(mid);
         else if(!link.ready){
             Match();paint.Over();paint.Pill("note",mid-150,120,300,46);paint.Text(link.status,mid,143,14,Coral);
             if(Press("lob_invite","Back",mid-70,180,140))Leave();
@@ -489,7 +490,7 @@ public partial class Encounter {
     }
     void Waiting(float mid){
         drawn=0;sound.Mood(-1,0,Time.unscaledDeltaTime);
-        bool results=(string)lobby?["phase"]=="results";float y=70;
+        float y=70;
         paint.Text("VAULT",36,32,32,White,0,2);paint.Text("RUSH",36+paint.Width("VAULT ",32,2),32,32,Hex(0xffc24a),0,2);
         if(link==null){
             paint.Sheet("panel",22,96,302,218,24);paint.Text("RAID PARTY",38,120,17,Hex(0xffdf8c),0,2);
@@ -499,26 +500,23 @@ public partial class Encounter {
             return;
         }
         var roster=lobby?["players"] as JArray;
-        paint.Sheet("panel",22,y,results?420:302,paint.H-y-22,24);
-        paint.Text(results?"HALL OF FAME":"RAID PARTY · "+(roster?.Count??0)+"/12",38,y+22,17,Hex(0xffdf8c),0,2);
-        if(!results)paint.Text(link.status,308,y+22,11,link.failed?Coral:Mint,2);
+        paint.Sheet("panel",22,y,302,paint.H-y-22,24);
+        paint.Text("RAID PARTY · "+(roster?.Count??0)+"/12",38,y+22,17,Hex(0xffdf8c),0,2);
+        paint.Text(link.status,308,y+22,11,link.failed?Coral:Mint,2);
         if(roster!=null){
             bool team=Yes(lobby,"team");int i=0;
-            foreach(var q in results?roster.OrderByDescending(q=>Num(q,"score")):roster.AsEnumerable()){
-                float x=38+i/6*(results?200:140),top=y+(results?46:88)+i%6*(results?34:23);
+            foreach(var q in roster){
+                float x=38+i/6*140,top=y+88+i%6*23;
                 var tone=team?Num(q,"side")==0?Jade:Coral:(string)q["id"]==link.id?Hex(0x8cf6ff):White;
-                if(results){paint.Text(Count(i+1),x,top,14,Hex(0xffdf8c),0);paint.Text((string)q["name"],x+20,top-6,13,tone,0);paint.Text(Count((int)Num(q,"score"))+" gold · "+Count((int)Num(q["st"]??new JObject(),"kos"))+" KO",x+20,top+8,10,Hex(0xacc2e0),0);}
-                else paint.Text((string)q["name"],x,top,12.5f,tone,0);
+                paint.Text((string)q["name"],x,top,12.5f,tone,0);
                 i++;
             }
         }
         float foot=paint.H-70;
-        if(!results){
-            paint.Pill("lob_roomCode",35,y+36,275,38,1,.5f,true);paint.Text(link.code??"····",172,y+55,18,White,1,2);
-            if(link.id==(string)lobby?["hostId"]){if(Press("lob_start",link.launch?"Starting…":"Start run",35,foot,267,41,20,link.launch))link.launch=true;}
-            else paint.Text("Waiting for the host to start",172,foot+20,12,Hex(0xacc2e0));
-        }
-        if((link.failed||results)&&Press("lob_invite","Back",results?300:35,foot,results?126:267))Leave();
+        paint.Pill("lob_roomCode",35,y+36,275,38,1,.5f,true);paint.Text(link.code??"····",172,y+55,18,White,1,2);
+        if(link.id==(string)lobby?["hostId"]){if(Press("lob_start",link.launch?"Starting…":"Start run",35,foot,267,41,20,link.launch))link.launch=true;}
+        else paint.Text("Waiting for the host to start",172,foot+20,12,Hex(0xacc2e0));
+        if(link.failed&&Press("lob_invite","Back",35,foot,267))Leave();
     }
     void Paused(float mid){
         paint.Over();drawn=100;var b=paint.Bleed;paint.Put("white",b.x,b.y,b.width,b.height,Hex(0x060c1d,.62f));

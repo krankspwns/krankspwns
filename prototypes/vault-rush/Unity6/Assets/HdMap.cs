@@ -437,6 +437,7 @@ public sealed class HdMap : IDisposable
     // Clear afternoon, gold alarm light, then a burning dusk for the final minute.
     static readonly (int mid,int low,int sun,float power,int up,int down,int lit)[] Moods={
         (0xb4b4e6,0xffd2b4,0xffd9a8,3.5f,0xb9c4ff,0xc79a74,0xffffff),(0xc492ac,0xffbd8a,0xffb673,3.4f,0xb9aee8,0xb5805c,0xffdcb8),(0xa04a63,0xf08058,0xff8648,3.2f,0x9a86d2,0x9a5240,0xf29a86)};
+    public void Relight()=>mood=-9; // somebody else borrowed the light
     public void SetMood(float goal,float dt)
     {
         if(dt<=0)target=goal;else target+=(goal-target)*(1-Exp(-dt*.7f));

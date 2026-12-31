@@ -111,6 +111,7 @@ public partial class VaultModel
             if(look.cloth>=0||look.scarf!=null&&look.scarf.Length==3){
                 mesh.SetUVs(2,Array.ConvertAll(v,p=>new Vector3(p.x,p.y,-p.z)));mesh.SetUVs(3,Array.ConvertAll(normals,p=>new Vector3(p.x,p.y,-p.z)));
             }
+            if(part.skin)for(int i=0;i<n;i++)Whole(ref weights[i]);
             bool sleeve=!part.skin&&elbow>=0&&home.IsChildOf(bones[arm])&&!home.IsChildOf(bones[palm]);
             if(elbow>=0&&(part.skin||sleeve)){
                 // Past the middle of the arm, hand each point over to the forearm.
@@ -141,6 +142,12 @@ public partial class VaultModel
         kit.nodes[id]=new Bone{name="Elbow_R",at=half,turn=new[]{0f,0,0,1},size=new[]{1f,1,1}};
         bones[palm].SetParent(joint,false);kit.nodes[palm].at=half;bones[palm].localPosition=Spot(half);
         return id;
+    }
+    // Stored weights are rounded, and any shortfall pulls a point toward the world's centre. Make each set add up to one.
+    static void Whole(ref BoneWeight w)
+    {
+        float sum=w.weight0+w.weight1+w.weight2+w.weight3;if(sum<=0){w.weight0=1;return;}
+        w.weight0/=sum;w.weight1/=sum;w.weight2/=sum;w.weight3/=sum;
     }
     static void Bend(ref BoneWeight w,int arm,int elbow,float past)
     {

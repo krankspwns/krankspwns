@@ -2,7 +2,7 @@
 
 ## Online match checkpoint
 
-Written and compared with the web game outside Unity. Nothing here has run on Metal yet.
+Compared with the web game outside Unity. The map, items, Guardians, hands, match screen and sounds have run on Metal once (`Reports/Relay/hd-play-002`). Avatars, suits, effects, the winners' podium and the sky repair have not.
 
 - HD map, gems, chests, crates, gear in the hand, both Guardians and their ten attacks.
 - Match screen, menus, sounds, lobby and results.
@@ -13,7 +13,8 @@ Written and compared with the web game outside Unity. Nothing here has run on Me
 - Both robot suits with assembly, punches, tech skills and pulses, the four summoning crystals, and Guardian arrivals (`HdSuits.cs`). Eight moments match the web view side by side.
 
 Item and island effects (sparks, charge and swing effects, impacts, nets, springs, return cannons, jump mushrooms, garden signs) are ported and were compared with the web game in a browser harness, not in Unity.
-Still open: voice chat, podium characters.
+Winners' podium and scoreboard with celebrating characters, confetti, portraits and match awards (`HdStage.cs`, `RoomResults.cs`). The host can return the room to the lobby for another run. Compared with the web layout for solo, three a side and twelve players in the same harness.
+Still open: voice chat, a lobby as full as the web one.
 
 ## Phase 6A implementation checkpoint
 

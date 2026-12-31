@@ -6,7 +6,7 @@ Shader "Vault/HD Sky"
  SubShader {
   Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Background" "Queue"="Background" "PreviewType"="Skybox" }
   Pass {
-   Tags { "LightMode"="UniversalForwardOnly" }
+   // No LightMode here: Unity skips a labelled pass when it draws the skybox.
    Cull Off ZWrite Off
    HLSLPROGRAM
    #pragma target 3.5
