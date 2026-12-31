@@ -23,6 +23,7 @@ partial class Parity {
         CheckKraken();
         CheckThunder();
         CheckEagle();
+        CheckDragon();
         CheckSharks();
         CrownMatch.CheckDoubleHit();
         CrownMatch.CheckSession();
