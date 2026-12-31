@@ -75,6 +75,12 @@ sealed partial class TrainJourney {
         bool receiver=readyAt>0&&(timed?Math.Min(now(),deadline):now())>=readyAt;
         if(!receiver&&!heads)return;
         var heard=new List<string>();
+        var zh=new List<string>();
+        var tw=new List<string>();
+        void Save(string kind,int start,int count){
+            string Lines(List<string> lines,string empty)=>count==0?empty:string.Join("\n",lines.Skip(start).Take(count));
+            book.Record(new TrainNotebook.Report(round,kind,Lines(heard,"No sounds"),Lines(zh,"没有声音"),Lines(tw,"沒有聲音")));
+        }
         var anonymous=new List<int>();
         foreach(var walk in night.walks){
             if(walk.by==0||walk.to==0||walk.by==walk.to)continue;
@@ -84,23 +90,34 @@ sealed partial class TrainJourney {
             int past=dir>0?size-walk.by:walk.by;
             if(past>=distance)continue;
             string side=dir>0?"left":"right";
+            string direction=dir>0?"左方":"右方";
             if(receiver){
                 if(!anonymous.Contains(walk.by))anonymous.Add(walk.by);
-                heard.Add("Walker "+(char)('A'+anonymous.IndexOf(walk.by))+" from "+side);
+                char label=(char)('A'+anonymous.IndexOf(walk.by));
+                heard.Add("Walker "+label+" from "+side);
+                zh.Add("行人 "+label+" 来自"+direction);
+                tw.Add("行人 "+label+" 來自"+direction);
             }else{
                 int reach=(size-1)/2;
                 var origins=Enumerable.Range(1,reach).Select(k=>(size-dir*k)%size).Where(i=>alive[i]).Take(progress>=8?2:reach);
-                heard.Add("Steps from "+side+"    Possible origins: "+string.Join(", ",origins.Select(Name)));
+                string names=string.Join(", ",origins.Select(Name));
+                heard.Add("Steps from "+side+"    Possible origins: "+names);
+                zh.Add("脚步声来自"+direction+"    可能的出发点 "+names);
+                tw.Add("腳步聲來自"+direction+"    可能的出發點 "+names);
             }
         }
         int steps=heard.Count;
         if(heads)foreach(int j in new[]{1,size-1}){
-            if(night.moves[j].power=="lock"&&!night.Stopped(j))
+            if(night.moves[j].power=="lock"&&!night.Stopped(j)){
+                string doors=progress>=8?Name(j):Name(1)+" 或 "+Name(size-1);
+                zh.Add("锁门声来自 "+doors);
+                tw.Add("鎖門聲來自 "+doors);
                 heard.Add(progress>=8?"Door locked: "+Name(j):"Door locked beside you: "+Name(1)+" or "+Name(size-1));
+            }
         }
         if(steps>0||heard.Count==0)
-            book.Record(round,"footsteps",steps==0?"No sounds":string.Join("\n",heard.Take(steps)));
-        if(heard.Count>steps)book.Record(round,"lock",string.Join("\n",heard.Skip(steps)));
+            Save("footsteps",0,steps);
+        if(heard.Count>steps)Save("lock",steps,heard.Count-steps);
         reports.Add("Night "+round+"    "+(heard.Count==0?"No sounds":string.Join("\n",heard)));
     }
 }

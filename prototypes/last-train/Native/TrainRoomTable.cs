@@ -44,6 +44,7 @@ public sealed partial class PartyTable {
     [System.Serializable] public sealed class JournalReport {
         public int night;
         public string kind,message;
+        public string[] facts;
     }
     int roomJourney,readNight,readCount;
     static bool HasTeam(View view)=>view.notebook!=null&&view.journal?.teamRound>0&&
@@ -110,7 +111,7 @@ sealed partial class TrainNotebook {
         history.Clear();
         foreach(var row in records){
             if(row==null||row.night<0||string.IsNullOrEmpty(row.message))continue;
-            Record(row.night,row.kind,row.message);
+            Record(row.night,row.kind,row.message,row.facts);
         }
     }
 }

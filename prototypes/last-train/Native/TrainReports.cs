@@ -12,20 +12,26 @@ sealed partial class TrainNotebook {
     public readonly struct Report {
         public readonly int night;
         public readonly string kind,message;
-        public Report(int night,string kind,string message){
+        readonly string zh,tw;
+        public string Text(int language)=>language==1?zh:language==2?tw:message;
+        public Report(int night,string kind,string message,string[] facts=null)
+            :this(night,kind,message,Translate(kind,facts,message,1),Translate(kind,facts,message,2)){}
+        internal Report(int night,string kind,string message,string zh,string tw){
             this.night=night;this.kind=kind;this.message=message;
+            this.zh=zh;this.tw=tw;
         }
     }
     readonly List<Report> history=new List<Report>();
     public IReadOnlyList<Report> Reports=>history;
-    public void Record(int night,string kind,string message)=>history.Add(new Report(night,kind,message));
+    internal void Record(Report report)=>history.Add(report);
+    public void Record(int night,string kind,string message,string[] facts=null)=>history.Add(new Report(night,kind,message,facts));
 }
 
 sealed partial class TrainJourney {
     // Only call at delivery, using the same information the private card discloses.
-    void PrivateReport(string kind,string message){
+    void PrivateReport(string kind,string message,string[] facts=null){
         reports.Add(message);
-        book.Record(round,kind,message);
+        book.Record(round,kind,message,facts);
     }
 }
 
@@ -64,7 +70,7 @@ public sealed partial class PartyTable {
                     if(draw)Label(new Rect(10,y,1020,48),T("Night "+night,"第 "+night+" 夜","第 "+night+" 夜"),24,Gold);
                     y+=48;
                 }
-                var message=new GUIContent(r.message);
+                var message=new GUIContent(r.Text(language.index));
                 float h=Mathf.Max(56,style.CalcHeight(message,822)+24);
                 if(draw){
                     Box(new Rect(0,y,1108,h),new Color(.09f,.17f,.25f));
