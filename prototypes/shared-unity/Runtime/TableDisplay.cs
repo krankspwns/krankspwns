@@ -37,9 +37,9 @@ sealed class TablePrivacy {
     }
 }
 
-// Update runs before IMGUI processes MouseUp. Replacing the Last Laugh view
+// Update runs before IMGUI processes MouseUp. Replacing a card view
 // on that frame would discard the held card before the drop reaches the rules.
 static class TableInput {
     public static bool CanPoll(string game,string roomActivity,bool pressed,bool released)=>
-        !string.IsNullOrEmpty(roomActivity)||(!pressed&&!(released&&game=="last-laugh"));
+        !string.IsNullOrEmpty(roomActivity)||(!pressed&&!(released&&(game=="last-laugh"||game=="crown-clash")));
 }

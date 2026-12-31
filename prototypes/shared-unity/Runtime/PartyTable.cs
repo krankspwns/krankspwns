@@ -278,6 +278,7 @@ public sealed partial class PartyTable : MonoBehaviour {
        var next=pending;pending=null;
        next.RestoreEditor(state);
        BindRoomActivity(next);
+       BindCrownRoom(next);
        PlayCards(next);
        if(state==null||(!state.poll&&!(privateOpen&&next.refreshPrivate))||state.game!=next.game||state.phase!=next.phase){
           changed=Time.time;scroll=Vector2.zero;page=0;privateOpen=false;
