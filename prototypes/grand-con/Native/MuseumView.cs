@@ -7,7 +7,7 @@ partial class MuseumMatch {
     readonly List<string> labels=new();
     void Add(string name,Action action){labels.Add(name);actions.Add(action);}
     void Route(string label,Point pt,Action act,int range=48){
-        if(Near(me,pt,range))Add(label,()=>{me.path=null;me.hold=-1;act();});
+        if(Near(me,pt,range))Add(label,()=>{me.path=null;grip=null;me.hold=-1;act();});
         else Add("Go: "+label,()=>Go(me,pt));
     }
     void Open(Job job){
@@ -30,7 +30,8 @@ partial class MuseumMatch {
         }
         if(previous!=phase||wasAlive!=me.alive||inPuzzle!=(puzzle!=null)){CloseChat();index=-2;}
         if(puzzle!=null){
-            if(current!=null&&!StaffJobs.Contains(current)&&!me.jobs.Contains(current)&&sabotageEnd==0)puzzle=null;
+            if(current?.done==true){puzzle=null;notice="Another player finished this job";}
+            else if(current!=null&&!StaffJobs.Contains(current)&&!me.jobs.Contains(current)&&sabotageEnd==0)puzzle=null;
             else{
                 var v=puzzle.Step(index);
                 if(practice){
@@ -121,7 +122,7 @@ partial class MuseumMatch {
         v.detail=(me.camera>now?"CCTV":"Nearby")+"    "+string.Join(", ",visible.Select(p=>p.name))+
             "\n"+(me.bag!=null?"Deliver to "+Room(me.bag.dest.at):me.path?.Count>0?"Walking to "+Room(me.path.Last()):"Choose a destination or job.")+
             (sabotageEnd>now?"\n"+(world.closed?.name??"Lights")+" disabled":"")+
-            (me.hold>=0&&pulls[me.hold]<6000?"\nHolding statue with "+players.Count(p=>p.hold==me.hold)+" of 2 players":"")+
+            (me.hold>=0&&pulls[me.hold]<6000?"\nHolding statue with "+Helpers(me.hold)+" of 2 players":"")+
             (witnessedUntil>now?"\n"+witnessed:"")+
             (notice==null?"":"\n"+notice);
         if(me.alive){
@@ -145,6 +146,13 @@ partial class MuseumMatch {
         }
         v.map=tiles.ToArray();
         v.activity=floor=new MuseumFloor{route=me.path?.ToArray()??Array.Empty<Point>()};
+        if(grip!=null){
+            grip.progress=pulls[grip.statue];grip.helpers=Helpers(grip.statue);
+            floor.grip=grip;
+            Add("Leave statue",()=>grip=null);
+            floor.use=labels.Count-1;
+            return;
+        }
         floor.report=labels.FindIndex(s=>s.StartsWith("Report ",StringComparison.Ordinal));
         if(!me.alive&&me.thief)return;
         int firstJob=labels.Count;
@@ -157,7 +165,7 @@ partial class MuseumMatch {
             }else Route((recovery.Contains(j)?"Reset display":site.name)+where,site.at,()=>Open(j));
         }
         foreach(int i in Enumerable.Range(0,2))if(pulls[i]<6000)
-            Route("Statue / "+Room(Statues[i].at),Statues[i].at,()=>me.hold=i);
+            Route("Statue / "+Room(Statues[i].at),Statues[i].at,()=>grip=new MuseumGrip{statue=i,next=now+550});
         if(sabotageEnd>now){
             var d=world.closed;
             if(d==null)Route("Restore power",Stations[3].at,()=>Open(new Job(new Spot(0,0,0,0,"Power",0))));

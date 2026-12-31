@@ -3,6 +3,7 @@ using static MuseumWorld;
 
 // Each rendered plan carries input for one simulation step only.
 sealed class MuseumFloor {
+    public MuseumGrip grip;
     public Point? target;
     public Point[] route;
     public int dx,dy,use=-1,report=-1;
@@ -25,13 +26,21 @@ partial class MuseumMatch {
 #if UNITY_5_3_OR_NEWER
 partial class PartyTable {
     partial void ClearFloorKeys(){
-        if(state?.activity is MuseumFloor f)f.dx=f.dy=0;
+        if(state?.activity is MuseumFloor f){f.dx=f.dy=0;f.grip?.Release();}
     }
     partial void ReadFloorKeys(ref bool ownsArrows){
         if(!(state.activity is MuseumFloor f))return;
         ownsArrows=true;
         if(f.report>=0&&UnityEngine.Input.GetKeyDown(UnityEngine.KeyCode.R)){Send(f.report);return;}
         if(f.use>=0&&UnityEngine.Input.GetKeyDown(UnityEngine.KeyCode.E)){Send(f.use);return;}
+        if(f.grip!=null){
+            var g=f.grip;
+            if(!UnityEngine.Input.GetMouseButton(0)){
+                g.Release();
+                if(UnityEngine.Input.GetKey(UnityEngine.KeyCode.Space))g.pull=1;
+            }else if(UnityEngine.Time.realtimeSinceStartup-lastPoll>.1f)Send(-2);
+            return;
+        }
         int Held(UnityEngine.KeyCode a,UnityEngine.KeyCode b)=>
             UnityEngine.Input.GetKey(a)||UnityEngine.Input.GetKey(b)?1:0;
         f.dx=Held(UnityEngine.KeyCode.D,UnityEngine.KeyCode.RightArrow)-Held(UnityEngine.KeyCode.A,UnityEngine.KeyCode.LeftArrow);

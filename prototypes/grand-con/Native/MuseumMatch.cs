@@ -22,7 +22,7 @@ partial class MuseumMatch {
         public Point pos;
         public Queue<Point> path;
         public Job bag,working,plan;
-        public long finishAt;
+        public long finishAt,heldAt;
         public int hold=-1,suspect=-1;
         public List<Job> jobs=new();
         public void Walk(long ms){
@@ -84,7 +84,7 @@ partial class MuseumMatch {
         ClearSabotage();Spawn();publicDone=Done;publicTotal=Total;
     }
     void Spawn(){
-        bodies.Clear();tracks.Clear();witnessedUntil=0;puzzle=null;
+        lastPullUpdate=now;bodies.Clear();tracks.Clear();grip=null;witnessedUntil=0;puzzle=null;
         foreach(var p in players){
             p.pos=Rooms[0].at.Offset(190+p.id%4*28,200+p.id/4*28);
             p.attack=Math.Max(p.attack,now+15000);
@@ -109,6 +109,7 @@ partial class MuseumMatch {
     void Go(Player p,Point pt){
         var route=world.Route(p.pos,pt);
         if(route==null){if(p==me)notice="Route closed";return;}
+        if(p==me)grip=null;
         p.path=route;p.hold=-1;p.working=null;p.camera=0;
     }
     void Deliver(Player p){
@@ -129,7 +130,7 @@ partial class MuseumMatch {
         if(tracks.Count>10)tracks.RemoveAt(0);
         bodies.Add(new Body{victim=q,at=q.pos,time=now});
         q.alive=false;q.bag=q.working=null;q.path=null;q.camera=0;q.hold=-1;
-        if(q==me)puzzle=null;
+        if(q==me){puzzle=null;grip=null;}
         p.attack=now+30000;attack=now+10000;
         Won();
     }
@@ -142,7 +143,7 @@ partial class MuseumMatch {
         }
     }
     void Meeting(Player caller,Body body){
-        publicDone=Done;publicTotal=Total;phase="discussion";deadline=now+discussionSeconds*1000;lastMeeting=now;puzzle=null;ClearSabotage();
+        publicDone=Done;publicTotal=Total;phase="discussion";deadline=now+discussionSeconds*1000;lastMeeting=now;grip=null;puzzle=null;ClearSabotage();
         chat.Clear();chat.Add(caller.name+(body==null?" called an emergency meeting":" reported "+body.victim.name+" in "+Room(body.at)));
         foreach(var b in bodies)b.victim.known=true;
         foreach(var p in players){
@@ -182,12 +183,8 @@ partial class MuseumMatch {
         if(phase!="live")return;
         if(now>=sabotageEnd)ClearSabotage();
         foreach(var p in players)p.Walk(elapsed);
-        for(int i=0;i<2;i++){
-            if(pulls[i]>=6000)continue;
-            int n=players.Count(p=>p.hold==i&&Near(p,Statues[i].at));
-            if(n>=2)pulls[i]+=Math.Min(elapsed,1000);
-            if(n==0)pulls[i]=0;
-        }
+        RefreshGrip();
+        UpdateStatues();
         foreach(var bot in players.Skip(1)){
             Think(bot);
             if(phase!="live")return;

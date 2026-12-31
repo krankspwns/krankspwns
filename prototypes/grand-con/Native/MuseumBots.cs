@@ -108,7 +108,7 @@ partial class MuseumMatch {
         }
         if(job.dest==null)p.path=null;
         int joint=System.Array.IndexOf(jointPlans,job);
-        if(joint>=0)p.hold=joint;
+        if(joint>=0)Pull(p,joint);
         else if(job.dest!=null)p.bag=job;
         else{p.working=job;p.finishAt=now+MuseumTasks.BotDuration(job.site.kind);}
     }
